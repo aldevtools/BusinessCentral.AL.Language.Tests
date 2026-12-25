@@ -3,7 +3,9 @@
 // Fixtures used: Probe Observer (codeunit 69160), table 67698 "W3 Row", table 67699 "W3 Child"
 // Probe (al-runner issue 11504): what FilterPageBuilder keeps when a [FilterPageHandler] points its RecordRef at another record instead of
 //   setting filters on it. No test needs a row in the database.
-//   Test name: <route>_<what the handler does>_<answer of the handler>. The builder starts with the filter Id 1..3.
+//   Already pinned: the handler that only sets filters (codeunit 67763), and four steps on an AddRecord table with the answer true
+//   (codeunit 76624, FilterPageHandler_PointsRecordRefElsewhere). The Record_*_Yes tests here also read the handler's view and the caller's filter.
+//   Test name: <route>_<what the handler does>_<answer of the handler>_<outcome>. The builder starts with the filter Id 1..3.
 //   Route Table: AddTable and SetView, then AddFieldNo of field 1.
 //   Route Record: AddRecord of a filtered record, then AddFieldNo of field 1.
 //   Route RecRef: AddRecordRef of a filtered RecordRef, then AddFieldNo of field 1.
@@ -12,6 +14,8 @@
 //   GetTableFiltered: GetTable of a filtered record of the same table.
 //   GetTableRecFilter: GetTable of a record of the same table after SetRecFilter.
 //   GetTableNoFilter: GetTable of a record of the same table without filters.
+//   GetTableOtherField: GetTable of a record of the same table with a filter on Id and on a field that was not added to the builder.
+//   GetTableSorted: GetTable of a filtered record of the same table with another key, descending.
 //   GetTableTemp: GetTable of a filtered temporary record of the same table.
 //   GetTableOther: GetTable of a filtered record of another table.
 //   GetTableThenFilter: GetTable of a filtered record of the same table, then SetFilter on the RecordRef.
@@ -24,9 +28,17 @@
 //   CloseOnly: Close.
 //   ClearOnly: Clear of the RecordRef.
 //   RunAgain_*: a second RunModal of the same builder, where the handler leaves the RecordRef alone.
-//   TwoTables_*: a builder with two tables; the handler does the step for "W3 Row" only.
+//   TwoTables_*: a builder with two tables; the handler has one RecordRef per table and does the step for the first one only.
 //   Observed: RunModal, the views the handler saw, GetView (field numbers and names), Count, Name, and the filter of the caller's record.
-// Results: still measuring (every test ends with Observer.Finish until the values of BC are in).
+// Results (BC 27.5, 28.5 and 29.0 gave the same values, on Linux containers):
+//   The builder has no copy of its own: after RunModal, GetView gives the view of the RecordRef as the handler left it, also when that is a
+//     RecordRef on another table, and also when the handler answers false (RunModal then returns false). Filters do not add up.
+//   After Close or Clear in the handler GetView raises RecordNotOpened.
+//   AddRecord: the caller's record keeps its filter. AddRecordRef: the caller's RecordRef is the one the handler changes, its table included.
+//   A second RunModal starts with the filters the table was added with: 1..3 for AddRecord and AddRecordRef, none for AddTable (the view of
+//     SetView is gone), on the table the first handler left. After Close it returns false and calls no handler.
+//   A handler with one RecordRef for a builder with two tables fails with a TargetParameterCountException of .NET (not kept as a test).
+//   Not confirmed by BC yet: the *_GetTableOtherField_*, *_GetTableSorted_* and TwoTables_* tests.
 // BC versions: 27, 28, 29
 
 codeunit 80091 "PAG FPH RecordRef Tests"
@@ -48,90 +60,115 @@ codeunit 80091 "PAG FPH RecordRef Tests"
 
     [FilterPageHandler]
     procedure StepHandler(var RecRef: RecordRef): Boolean
+    begin
+        HandlerLog += '[in ' + ViewOf(RecRef);
+        DoStep(RecRef);
+        HandlerLog += ' out ' + ViewOf(RecRef) + ']';
+        exit(Answer);
+    end;
+
+    [FilterPageHandler]
+    procedure TwoTablesHandler(var RecRef: RecordRef; var ChildRef: RecordRef): Boolean
+    begin
+        HandlerLog += '[in ' + ViewOf(RecRef) + ' and ' + ViewOf(ChildRef);
+        DoStep(RecRef);
+        HandlerLog += ' out ' + ViewOf(RecRef) + ' and ' + ViewOf(ChildRef) + ']';
+        exit(Answer);
+    end;
+
+    local procedure DoStep(var RecRef: RecordRef)
     var
         Row: Record "W3 Row";
         TempRow: Record "W3 Row" temporary;
         Child: Record "W3 Child";
         Other: RecordRef;
     begin
-        HandlerLog += '[in ' + ViewOf(RecRef);
-        if Mode <> 'Untouched' then
-            if RecRef.Number() = Database::"W3 Row" then
-                case Mode of
-                    'SetFilter':
-                        RecRef.Field(1).SetFilter('7');
-                    'GetTableFiltered':
-                        begin
-                            Row.SetFilter(Id, '7');
-                            RecRef.GetTable(Row);
-                        end;
-                    'GetTableRecFilter':
-                        begin
-                            Row.Id := 7;
-                            Row.SetRecFilter();
-                            RecRef.GetTable(Row);
-                        end;
-                    'GetTableNoFilter':
-                        RecRef.GetTable(Row);
-                    'GetTableTemp':
-                        begin
-                            TempRow.SetFilter(Id, '7');
-                            RecRef.GetTable(TempRow);
-                        end;
-                    'GetTableOther':
-                        begin
-                            Child.SetFilter(Id, '7');
-                            RecRef.GetTable(Child);
-                        end;
-                    'GetTableThenFilter':
-                        begin
-                            Row.SetFilter(Id, '7');
-                            RecRef.GetTable(Row);
-                            RecRef.Field(1).SetFilter('8');
-                        end;
-                    'FilterThenGetTable':
-                        begin
-                            RecRef.Field(1).SetFilter('8');
-                            Row.SetFilter(Id, '7');
-                            RecRef.GetTable(Row);
-                        end;
-                    'CloseOpenSame':
-                        begin
-                            RecRef.Close();
-                            RecRef.Open(Database::"W3 Row");
-                            RecRef.Field(1).SetFilter('7');
-                        end;
-                    'CloseOpenOther':
-                        begin
-                            RecRef.Close();
-                            RecRef.Open(Database::"W3 Child");
-                            RecRef.Field(1).SetFilter('7');
-                        end;
-                    'AssignSame':
-                        begin
-                            Other.Open(Database::"W3 Row");
-                            Other.Field(1).SetFilter('7');
-                            RecRef := Other;
-                        end;
-                    'AssignOther':
-                        begin
-                            Other.Open(Database::"W3 Child");
-                            Other.Field(1).SetFilter('7');
-                            RecRef := Other;
-                        end;
-                    'CopySame':
-                        begin
-                            Other.Open(Database::"W3 Row");
-                            Other.Field(1).SetFilter('7');
-                            RecRef.Copy(Other);
-                        end;
-                    'CloseOnly':
-                        RecRef.Close();
-                    'ClearOnly':
-                        Clear(RecRef);
+        case Mode of
+            'SetFilter':
+                RecRef.Field(1).SetFilter('7');
+            'GetTableFiltered':
+                begin
+                    Row.SetFilter(Id, '7');
+                    RecRef.GetTable(Row);
                 end;
-        HandlerLog += ' out ' + ViewOf(RecRef) + ']';
-        exit(Answer);
+            'GetTableRecFilter':
+                begin
+                    Row.Id := 7;
+                    Row.SetRecFilter();
+                    RecRef.GetTable(Row);
+                end;
+            'GetTableNoFilter':
+                RecRef.GetTable(Row);
+            'GetTableOtherField':
+                begin
+                    Row.SetFilter(Id, '7');
+                    Row.SetFilter(Name, 'x');
+                    RecRef.GetTable(Row);
+                end;
+            'GetTableSorted':
+                begin
+                    Row.SetCurrentKey(Name, Id);
+                    Row.Ascending(false);
+                    Row.SetFilter(Id, '7');
+                    RecRef.GetTable(Row);
+                end;
+            'GetTableTemp':
+                begin
+                    TempRow.SetFilter(Id, '7');
+                    RecRef.GetTable(TempRow);
+                end;
+            'GetTableOther':
+                begin
+                    Child.SetFilter(Id, '7');
+                    RecRef.GetTable(Child);
+                end;
+            'GetTableThenFilter':
+                begin
+                    Row.SetFilter(Id, '7');
+                    RecRef.GetTable(Row);
+                    RecRef.Field(1).SetFilter('8');
+                end;
+            'FilterThenGetTable':
+                begin
+                    RecRef.Field(1).SetFilter('8');
+                    Row.SetFilter(Id, '7');
+                    RecRef.GetTable(Row);
+                end;
+            'CloseOpenSame':
+                begin
+                    RecRef.Close();
+                    RecRef.Open(Database::"W3 Row");
+                    RecRef.Field(1).SetFilter('7');
+                end;
+            'CloseOpenOther':
+                begin
+                    RecRef.Close();
+                    RecRef.Open(Database::"W3 Child");
+                    RecRef.Field(1).SetFilter('7');
+                end;
+            'AssignSame':
+                begin
+                    Other.Open(Database::"W3 Row");
+                    Other.Field(1).SetFilter('7');
+                    RecRef := Other;
+                end;
+            'AssignOther':
+                begin
+                    Other.Open(Database::"W3 Child");
+                    Other.Field(1).SetFilter('7');
+                    RecRef := Other;
+                end;
+            'CopySame':
+                begin
+                    Other.Open(Database::"W3 Row");
+                    Other.Field(1).SetFilter('7');
+                    RecRef.Copy(Other);
+                end;
+            'CloseOnly':
+                RecRef.Close();
+            'ClearOnly':
+                Clear(RecRef);
+        end;
     end;
 
     local procedure ViewOf(var RecRef: RecordRef): Text
@@ -217,7 +254,8 @@ codeunit 80091 "PAG FPH RecordRef Tests"
 
     [Test]
     [HandlerFunctions('StepHandler')]
-    procedure Table_Untouched_Yes()
+    procedure Table_Untouched_Yes_KeepsView()
+    // CLAIM: AddTable and SetView; handler: the handler leaves the RecordRef alone, answer true: GetView gives the view from before RunModal.
     var
         Observer: Codeunit "Probe Observer";
         FPB: FilterPageBuilder;
@@ -225,12 +263,19 @@ codeunit 80091 "PAG FPH RecordRef Tests"
         Initialize('Untouched', true);
         BuildTable(FPB);
         RunAndObserve(Observer, FPB);
-        Observer.Finish();
+        Observer.Expect('RunModal', 'true');
+        Observer.Expect('handler', '[in 67698 VERSION(1) SORTING(Field1) WHERE(Field1=1(1..3)) out 67698 VERSION(1) SORTING(Field1) WHERE(Field1=1(1..3))]');
+        Observer.Expect('view', 'VERSION(1) SORTING(Field1) WHERE(Field1=1(1..3))');
+        Observer.Expect('view names', 'VERSION(1) SORTING(Id) WHERE(Id=FILTER(1..3))');
+        Observer.Expect('Count', '1');
+        Observer.Expect('Name', 'Rows');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('StepHandler')]
-    procedure Table_Untouched_No()
+    procedure Table_Untouched_No_KeepsView()
+    // CLAIM: AddTable and SetView; handler: the handler leaves the RecordRef alone, answer false: GetView gives the view from before RunModal.
     var
         Observer: Codeunit "Probe Observer";
         FPB: FilterPageBuilder;
@@ -238,12 +283,19 @@ codeunit 80091 "PAG FPH RecordRef Tests"
         Initialize('Untouched', false);
         BuildTable(FPB);
         RunAndObserve(Observer, FPB);
-        Observer.Finish();
+        Observer.Expect('RunModal', 'false');
+        Observer.Expect('handler', '[in 67698 VERSION(1) SORTING(Field1) WHERE(Field1=1(1..3)) out 67698 VERSION(1) SORTING(Field1) WHERE(Field1=1(1..3))]');
+        Observer.Expect('view', 'VERSION(1) SORTING(Field1) WHERE(Field1=1(1..3))');
+        Observer.Expect('view names', 'VERSION(1) SORTING(Id) WHERE(Id=FILTER(1..3))');
+        Observer.Expect('Count', '1');
+        Observer.Expect('Name', 'Rows');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('StepHandler')]
-    procedure Table_SetFilter_Yes()
+    procedure Table_SetFilter_Yes_TakesHandlerView()
+    // CLAIM: AddTable and SetView; handler: SetFilter on a field of the RecordRef, answer true: GetView gives the view of the RecordRef as the handler left it.
     var
         Observer: Codeunit "Probe Observer";
         FPB: FilterPageBuilder;
@@ -251,12 +303,19 @@ codeunit 80091 "PAG FPH RecordRef Tests"
         Initialize('SetFilter', true);
         BuildTable(FPB);
         RunAndObserve(Observer, FPB);
-        Observer.Finish();
+        Observer.Expect('RunModal', 'true');
+        Observer.Expect('handler', '[in 67698 VERSION(1) SORTING(Field1) WHERE(Field1=1(1..3)) out 67698 VERSION(1) SORTING(Field1) WHERE(Field1=1(7))]');
+        Observer.Expect('view', 'VERSION(1) SORTING(Field1) WHERE(Field1=1(7))');
+        Observer.Expect('view names', 'VERSION(1) SORTING(Id) WHERE(Id=FILTER(7))');
+        Observer.Expect('Count', '1');
+        Observer.Expect('Name', 'Rows');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('StepHandler')]
-    procedure Table_SetFilter_No()
+    procedure Table_SetFilter_No_TakesHandlerView()
+    // CLAIM: AddTable and SetView; handler: SetFilter on a field of the RecordRef, answer false: GetView gives the view of the RecordRef as the handler left it.
     var
         Observer: Codeunit "Probe Observer";
         FPB: FilterPageBuilder;
@@ -264,12 +323,19 @@ codeunit 80091 "PAG FPH RecordRef Tests"
         Initialize('SetFilter', false);
         BuildTable(FPB);
         RunAndObserve(Observer, FPB);
-        Observer.Finish();
+        Observer.Expect('RunModal', 'false');
+        Observer.Expect('handler', '[in 67698 VERSION(1) SORTING(Field1) WHERE(Field1=1(1..3)) out 67698 VERSION(1) SORTING(Field1) WHERE(Field1=1(7))]');
+        Observer.Expect('view', 'VERSION(1) SORTING(Field1) WHERE(Field1=1(7))');
+        Observer.Expect('view names', 'VERSION(1) SORTING(Id) WHERE(Id=FILTER(7))');
+        Observer.Expect('Count', '1');
+        Observer.Expect('Name', 'Rows');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('StepHandler')]
-    procedure Table_GetTableFiltered_Yes()
+    procedure Table_GetTableFiltered_Yes_TakesHandlerView()
+    // CLAIM: AddTable and SetView; handler: GetTable of a filtered record of the same table, answer true: GetView gives the view of the RecordRef as the handler left it.
     var
         Observer: Codeunit "Probe Observer";
         FPB: FilterPageBuilder;
@@ -277,12 +343,19 @@ codeunit 80091 "PAG FPH RecordRef Tests"
         Initialize('GetTableFiltered', true);
         BuildTable(FPB);
         RunAndObserve(Observer, FPB);
-        Observer.Finish();
+        Observer.Expect('RunModal', 'true');
+        Observer.Expect('handler', '[in 67698 VERSION(1) SORTING(Field1) WHERE(Field1=1(1..3)) out 67698 VERSION(1) SORTING(Field1) WHERE(Field1=1(7))]');
+        Observer.Expect('view', 'VERSION(1) SORTING(Field1) WHERE(Field1=1(7))');
+        Observer.Expect('view names', 'VERSION(1) SORTING(Id) WHERE(Id=FILTER(7))');
+        Observer.Expect('Count', '1');
+        Observer.Expect('Name', 'Rows');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('StepHandler')]
-    procedure Table_GetTableFiltered_No()
+    procedure Table_GetTableFiltered_No_TakesHandlerView()
+    // CLAIM: AddTable and SetView; handler: GetTable of a filtered record of the same table, answer false: GetView gives the view of the RecordRef as the handler left it.
     var
         Observer: Codeunit "Probe Observer";
         FPB: FilterPageBuilder;
@@ -290,12 +363,19 @@ codeunit 80091 "PAG FPH RecordRef Tests"
         Initialize('GetTableFiltered', false);
         BuildTable(FPB);
         RunAndObserve(Observer, FPB);
-        Observer.Finish();
+        Observer.Expect('RunModal', 'false');
+        Observer.Expect('handler', '[in 67698 VERSION(1) SORTING(Field1) WHERE(Field1=1(1..3)) out 67698 VERSION(1) SORTING(Field1) WHERE(Field1=1(7))]');
+        Observer.Expect('view', 'VERSION(1) SORTING(Field1) WHERE(Field1=1(7))');
+        Observer.Expect('view names', 'VERSION(1) SORTING(Id) WHERE(Id=FILTER(7))');
+        Observer.Expect('Count', '1');
+        Observer.Expect('Name', 'Rows');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('StepHandler')]
-    procedure Table_GetTableRecFilter_Yes()
+    procedure Table_GetTableRecFilter_Yes_TakesHandlerView()
+    // CLAIM: AddTable and SetView; handler: GetTable of a record of the same table after SetRecFilter, answer true: GetView gives the view of the RecordRef as the handler left it.
     var
         Observer: Codeunit "Probe Observer";
         FPB: FilterPageBuilder;
@@ -303,12 +383,19 @@ codeunit 80091 "PAG FPH RecordRef Tests"
         Initialize('GetTableRecFilter', true);
         BuildTable(FPB);
         RunAndObserve(Observer, FPB);
-        Observer.Finish();
+        Observer.Expect('RunModal', 'true');
+        Observer.Expect('handler', '[in 67698 VERSION(1) SORTING(Field1) WHERE(Field1=1(1..3)) out 67698 VERSION(1) SORTING(Field1) WHERE(Field1=1(7))]');
+        Observer.Expect('view', 'VERSION(1) SORTING(Field1) WHERE(Field1=1(7))');
+        Observer.Expect('view names', 'VERSION(1) SORTING(Id) WHERE(Id=FILTER(7))');
+        Observer.Expect('Count', '1');
+        Observer.Expect('Name', 'Rows');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('StepHandler')]
-    procedure Table_GetTableRecFilter_No()
+    procedure Table_GetTableRecFilter_No_TakesHandlerView()
+    // CLAIM: AddTable and SetView; handler: GetTable of a record of the same table after SetRecFilter, answer false: GetView gives the view of the RecordRef as the handler left it.
     var
         Observer: Codeunit "Probe Observer";
         FPB: FilterPageBuilder;
@@ -316,12 +403,19 @@ codeunit 80091 "PAG FPH RecordRef Tests"
         Initialize('GetTableRecFilter', false);
         BuildTable(FPB);
         RunAndObserve(Observer, FPB);
-        Observer.Finish();
+        Observer.Expect('RunModal', 'false');
+        Observer.Expect('handler', '[in 67698 VERSION(1) SORTING(Field1) WHERE(Field1=1(1..3)) out 67698 VERSION(1) SORTING(Field1) WHERE(Field1=1(7))]');
+        Observer.Expect('view', 'VERSION(1) SORTING(Field1) WHERE(Field1=1(7))');
+        Observer.Expect('view names', 'VERSION(1) SORTING(Id) WHERE(Id=FILTER(7))');
+        Observer.Expect('Count', '1');
+        Observer.Expect('Name', 'Rows');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('StepHandler')]
-    procedure Table_GetTableNoFilter_Yes()
+    procedure Table_GetTableNoFilter_Yes_TakesHandlerView()
+    // CLAIM: AddTable and SetView; handler: GetTable of a record of the same table without filters, answer true: GetView gives the view of the RecordRef as the handler left it.
     var
         Observer: Codeunit "Probe Observer";
         FPB: FilterPageBuilder;
@@ -329,12 +423,19 @@ codeunit 80091 "PAG FPH RecordRef Tests"
         Initialize('GetTableNoFilter', true);
         BuildTable(FPB);
         RunAndObserve(Observer, FPB);
-        Observer.Finish();
+        Observer.Expect('RunModal', 'true');
+        Observer.Expect('handler', '[in 67698 VERSION(1) SORTING(Field1) WHERE(Field1=1(1..3)) out 67698 VERSION(1) SORTING(Field1)]');
+        Observer.Expect('view', 'VERSION(1) SORTING(Field1)');
+        Observer.Expect('view names', 'VERSION(1) SORTING(Id)');
+        Observer.Expect('Count', '1');
+        Observer.Expect('Name', 'Rows');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('StepHandler')]
-    procedure Table_GetTableNoFilter_No()
+    procedure Table_GetTableNoFilter_No_TakesHandlerView()
+    // CLAIM: AddTable and SetView; handler: GetTable of a record of the same table without filters, answer false: GetView gives the view of the RecordRef as the handler left it.
     var
         Observer: Codeunit "Probe Observer";
         FPB: FilterPageBuilder;
@@ -342,12 +443,59 @@ codeunit 80091 "PAG FPH RecordRef Tests"
         Initialize('GetTableNoFilter', false);
         BuildTable(FPB);
         RunAndObserve(Observer, FPB);
-        Observer.Finish();
+        Observer.Expect('RunModal', 'false');
+        Observer.Expect('handler', '[in 67698 VERSION(1) SORTING(Field1) WHERE(Field1=1(1..3)) out 67698 VERSION(1) SORTING(Field1)]');
+        Observer.Expect('view', 'VERSION(1) SORTING(Field1)');
+        Observer.Expect('view names', 'VERSION(1) SORTING(Id)');
+        Observer.Expect('Count', '1');
+        Observer.Expect('Name', 'Rows');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('StepHandler')]
-    procedure Table_GetTableTemp_Yes()
+    procedure Table_GetTableOtherField_Yes_TakesHandlerView()
+    // CLAIM: AddTable and SetView; handler: GetTable of a record of the same table with a filter on Id and on a field that was not added to the builder, answer true: GetView gives the view of the RecordRef as the handler left it.
+    var
+        Observer: Codeunit "Probe Observer";
+        FPB: FilterPageBuilder;
+    begin
+        Initialize('GetTableOtherField', true);
+        BuildTable(FPB);
+        RunAndObserve(Observer, FPB);
+        Observer.Expect('RunModal', 'true');
+        Observer.Expect('handler', '[in 67698 VERSION(1) SORTING(Field1) WHERE(Field1=1(1..3)) out 67698 VERSION(1) SORTING(Field1) WHERE(Field1=1(7),Field2=1(x))]');
+        Observer.Expect('view', 'VERSION(1) SORTING(Field1) WHERE(Field1=1(7),Field2=1(x))');
+        Observer.Expect('view names', 'VERSION(1) SORTING(Id) WHERE(Id=FILTER(7),Name=FILTER(x))');
+        Observer.Expect('Count', '1');
+        Observer.Expect('Name', 'Rows');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('StepHandler')]
+    procedure Table_GetTableSorted_Yes_TakesHandlerView()
+    // CLAIM: AddTable and SetView; handler: GetTable of a filtered record of the same table with another key, descending, answer true: GetView gives the view of the RecordRef as the handler left it.
+    var
+        Observer: Codeunit "Probe Observer";
+        FPB: FilterPageBuilder;
+    begin
+        Initialize('GetTableSorted', true);
+        BuildTable(FPB);
+        RunAndObserve(Observer, FPB);
+        Observer.Expect('RunModal', 'true');
+        Observer.Expect('handler', '[in 67698 VERSION(1) SORTING(Field1) WHERE(Field1=1(1..3)) out 67698 VERSION(1) SORTING(Field2,Field1) ORDER(1) WHERE(Field1=1(7))]');
+        Observer.Expect('view', 'VERSION(1) SORTING(Field2,Field1) ORDER(1) WHERE(Field1=1(7))');
+        Observer.Expect('view names', 'VERSION(1) SORTING(Name,Id) ORDER(Descending) WHERE(Id=FILTER(7))');
+        Observer.Expect('Count', '1');
+        Observer.Expect('Name', 'Rows');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('StepHandler')]
+    procedure Table_GetTableTemp_Yes_TakesHandlerView()
+    // CLAIM: AddTable and SetView; handler: GetTable of a filtered temporary record of the same table, answer true: GetView gives the view of the RecordRef as the handler left it.
     var
         Observer: Codeunit "Probe Observer";
         FPB: FilterPageBuilder;
@@ -355,12 +503,19 @@ codeunit 80091 "PAG FPH RecordRef Tests"
         Initialize('GetTableTemp', true);
         BuildTable(FPB);
         RunAndObserve(Observer, FPB);
-        Observer.Finish();
+        Observer.Expect('RunModal', 'true');
+        Observer.Expect('handler', '[in 67698 VERSION(1) SORTING(Field1) WHERE(Field1=1(1..3)) out 67698 VERSION(1) SORTING(Field1) WHERE(Field1=1(7))]');
+        Observer.Expect('view', 'VERSION(1) SORTING(Field1) WHERE(Field1=1(7))');
+        Observer.Expect('view names', 'VERSION(1) SORTING(Id) WHERE(Id=FILTER(7))');
+        Observer.Expect('Count', '1');
+        Observer.Expect('Name', 'Rows');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('StepHandler')]
-    procedure Table_GetTableTemp_No()
+    procedure Table_GetTableTemp_No_TakesHandlerView()
+    // CLAIM: AddTable and SetView; handler: GetTable of a filtered temporary record of the same table, answer false: GetView gives the view of the RecordRef as the handler left it.
     var
         Observer: Codeunit "Probe Observer";
         FPB: FilterPageBuilder;
@@ -368,12 +523,19 @@ codeunit 80091 "PAG FPH RecordRef Tests"
         Initialize('GetTableTemp', false);
         BuildTable(FPB);
         RunAndObserve(Observer, FPB);
-        Observer.Finish();
+        Observer.Expect('RunModal', 'false');
+        Observer.Expect('handler', '[in 67698 VERSION(1) SORTING(Field1) WHERE(Field1=1(1..3)) out 67698 VERSION(1) SORTING(Field1) WHERE(Field1=1(7))]');
+        Observer.Expect('view', 'VERSION(1) SORTING(Field1) WHERE(Field1=1(7))');
+        Observer.Expect('view names', 'VERSION(1) SORTING(Id) WHERE(Id=FILTER(7))');
+        Observer.Expect('Count', '1');
+        Observer.Expect('Name', 'Rows');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('StepHandler')]
-    procedure Table_GetTableOther_Yes()
+    procedure Table_GetTableOther_Yes_TakesHandlerView()
+    // CLAIM: AddTable and SetView; handler: GetTable of a filtered record of another table, answer true: GetView gives the view of the RecordRef as the handler left it.
     var
         Observer: Codeunit "Probe Observer";
         FPB: FilterPageBuilder;
@@ -381,12 +543,19 @@ codeunit 80091 "PAG FPH RecordRef Tests"
         Initialize('GetTableOther', true);
         BuildTable(FPB);
         RunAndObserve(Observer, FPB);
-        Observer.Finish();
+        Observer.Expect('RunModal', 'true');
+        Observer.Expect('handler', '[in 67698 VERSION(1) SORTING(Field1) WHERE(Field1=1(1..3)) out 67699 VERSION(1) SORTING(Field1) WHERE(Field1=1(7))]');
+        Observer.Expect('view', 'VERSION(1) SORTING(Field1) WHERE(Field1=1(7))');
+        Observer.Expect('view names', 'VERSION(1) SORTING(Id) WHERE(Id=FILTER(7))');
+        Observer.Expect('Count', '1');
+        Observer.Expect('Name', 'Rows');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('StepHandler')]
-    procedure Table_GetTableOther_No()
+    procedure Table_GetTableOther_No_TakesHandlerView()
+    // CLAIM: AddTable and SetView; handler: GetTable of a filtered record of another table, answer false: GetView gives the view of the RecordRef as the handler left it.
     var
         Observer: Codeunit "Probe Observer";
         FPB: FilterPageBuilder;
@@ -394,12 +563,19 @@ codeunit 80091 "PAG FPH RecordRef Tests"
         Initialize('GetTableOther', false);
         BuildTable(FPB);
         RunAndObserve(Observer, FPB);
-        Observer.Finish();
+        Observer.Expect('RunModal', 'false');
+        Observer.Expect('handler', '[in 67698 VERSION(1) SORTING(Field1) WHERE(Field1=1(1..3)) out 67699 VERSION(1) SORTING(Field1) WHERE(Field1=1(7))]');
+        Observer.Expect('view', 'VERSION(1) SORTING(Field1) WHERE(Field1=1(7))');
+        Observer.Expect('view names', 'VERSION(1) SORTING(Id) WHERE(Id=FILTER(7))');
+        Observer.Expect('Count', '1');
+        Observer.Expect('Name', 'Rows');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('StepHandler')]
-    procedure Table_GetTableThenFilter_Yes()
+    procedure Table_GetTableThenFilter_Yes_TakesHandlerView()
+    // CLAIM: AddTable and SetView; handler: GetTable of a filtered record of the same table, then SetFilter on the RecordRef, answer true: GetView gives the view of the RecordRef as the handler left it.
     var
         Observer: Codeunit "Probe Observer";
         FPB: FilterPageBuilder;
@@ -407,12 +583,19 @@ codeunit 80091 "PAG FPH RecordRef Tests"
         Initialize('GetTableThenFilter', true);
         BuildTable(FPB);
         RunAndObserve(Observer, FPB);
-        Observer.Finish();
+        Observer.Expect('RunModal', 'true');
+        Observer.Expect('handler', '[in 67698 VERSION(1) SORTING(Field1) WHERE(Field1=1(1..3)) out 67698 VERSION(1) SORTING(Field1) WHERE(Field1=1(8))]');
+        Observer.Expect('view', 'VERSION(1) SORTING(Field1) WHERE(Field1=1(8))');
+        Observer.Expect('view names', 'VERSION(1) SORTING(Id) WHERE(Id=FILTER(8))');
+        Observer.Expect('Count', '1');
+        Observer.Expect('Name', 'Rows');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('StepHandler')]
-    procedure Table_GetTableThenFilter_No()
+    procedure Table_GetTableThenFilter_No_TakesHandlerView()
+    // CLAIM: AddTable and SetView; handler: GetTable of a filtered record of the same table, then SetFilter on the RecordRef, answer false: GetView gives the view of the RecordRef as the handler left it.
     var
         Observer: Codeunit "Probe Observer";
         FPB: FilterPageBuilder;
@@ -420,12 +603,19 @@ codeunit 80091 "PAG FPH RecordRef Tests"
         Initialize('GetTableThenFilter', false);
         BuildTable(FPB);
         RunAndObserve(Observer, FPB);
-        Observer.Finish();
+        Observer.Expect('RunModal', 'false');
+        Observer.Expect('handler', '[in 67698 VERSION(1) SORTING(Field1) WHERE(Field1=1(1..3)) out 67698 VERSION(1) SORTING(Field1) WHERE(Field1=1(8))]');
+        Observer.Expect('view', 'VERSION(1) SORTING(Field1) WHERE(Field1=1(8))');
+        Observer.Expect('view names', 'VERSION(1) SORTING(Id) WHERE(Id=FILTER(8))');
+        Observer.Expect('Count', '1');
+        Observer.Expect('Name', 'Rows');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('StepHandler')]
-    procedure Table_FilterThenGetTable_Yes()
+    procedure Table_FilterThenGetTable_Yes_TakesHandlerView()
+    // CLAIM: AddTable and SetView; handler: SetFilter on the RecordRef, then GetTable of a filtered record of the same table, answer true: GetView gives the view of the RecordRef as the handler left it.
     var
         Observer: Codeunit "Probe Observer";
         FPB: FilterPageBuilder;
@@ -433,12 +623,19 @@ codeunit 80091 "PAG FPH RecordRef Tests"
         Initialize('FilterThenGetTable', true);
         BuildTable(FPB);
         RunAndObserve(Observer, FPB);
-        Observer.Finish();
+        Observer.Expect('RunModal', 'true');
+        Observer.Expect('handler', '[in 67698 VERSION(1) SORTING(Field1) WHERE(Field1=1(1..3)) out 67698 VERSION(1) SORTING(Field1) WHERE(Field1=1(7))]');
+        Observer.Expect('view', 'VERSION(1) SORTING(Field1) WHERE(Field1=1(7))');
+        Observer.Expect('view names', 'VERSION(1) SORTING(Id) WHERE(Id=FILTER(7))');
+        Observer.Expect('Count', '1');
+        Observer.Expect('Name', 'Rows');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('StepHandler')]
-    procedure Table_FilterThenGetTable_No()
+    procedure Table_FilterThenGetTable_No_TakesHandlerView()
+    // CLAIM: AddTable and SetView; handler: SetFilter on the RecordRef, then GetTable of a filtered record of the same table, answer false: GetView gives the view of the RecordRef as the handler left it.
     var
         Observer: Codeunit "Probe Observer";
         FPB: FilterPageBuilder;
@@ -446,12 +643,19 @@ codeunit 80091 "PAG FPH RecordRef Tests"
         Initialize('FilterThenGetTable', false);
         BuildTable(FPB);
         RunAndObserve(Observer, FPB);
-        Observer.Finish();
+        Observer.Expect('RunModal', 'false');
+        Observer.Expect('handler', '[in 67698 VERSION(1) SORTING(Field1) WHERE(Field1=1(1..3)) out 67698 VERSION(1) SORTING(Field1) WHERE(Field1=1(7))]');
+        Observer.Expect('view', 'VERSION(1) SORTING(Field1) WHERE(Field1=1(7))');
+        Observer.Expect('view names', 'VERSION(1) SORTING(Id) WHERE(Id=FILTER(7))');
+        Observer.Expect('Count', '1');
+        Observer.Expect('Name', 'Rows');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('StepHandler')]
-    procedure Table_CloseOpenSame_Yes()
+    procedure Table_CloseOpenSame_Yes_TakesHandlerView()
+    // CLAIM: AddTable and SetView; handler: Close, Open of the same table, SetFilter, answer true: GetView gives the view of the RecordRef as the handler left it.
     var
         Observer: Codeunit "Probe Observer";
         FPB: FilterPageBuilder;
@@ -459,12 +663,19 @@ codeunit 80091 "PAG FPH RecordRef Tests"
         Initialize('CloseOpenSame', true);
         BuildTable(FPB);
         RunAndObserve(Observer, FPB);
-        Observer.Finish();
+        Observer.Expect('RunModal', 'true');
+        Observer.Expect('handler', '[in 67698 VERSION(1) SORTING(Field1) WHERE(Field1=1(1..3)) out 67698 VERSION(1) SORTING(Field1) WHERE(Field1=1(7))]');
+        Observer.Expect('view', 'VERSION(1) SORTING(Field1) WHERE(Field1=1(7))');
+        Observer.Expect('view names', 'VERSION(1) SORTING(Id) WHERE(Id=FILTER(7))');
+        Observer.Expect('Count', '1');
+        Observer.Expect('Name', 'Rows');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('StepHandler')]
-    procedure Table_CloseOpenSame_No()
+    procedure Table_CloseOpenSame_No_TakesHandlerView()
+    // CLAIM: AddTable and SetView; handler: Close, Open of the same table, SetFilter, answer false: GetView gives the view of the RecordRef as the handler left it.
     var
         Observer: Codeunit "Probe Observer";
         FPB: FilterPageBuilder;
@@ -472,12 +683,19 @@ codeunit 80091 "PAG FPH RecordRef Tests"
         Initialize('CloseOpenSame', false);
         BuildTable(FPB);
         RunAndObserve(Observer, FPB);
-        Observer.Finish();
+        Observer.Expect('RunModal', 'false');
+        Observer.Expect('handler', '[in 67698 VERSION(1) SORTING(Field1) WHERE(Field1=1(1..3)) out 67698 VERSION(1) SORTING(Field1) WHERE(Field1=1(7))]');
+        Observer.Expect('view', 'VERSION(1) SORTING(Field1) WHERE(Field1=1(7))');
+        Observer.Expect('view names', 'VERSION(1) SORTING(Id) WHERE(Id=FILTER(7))');
+        Observer.Expect('Count', '1');
+        Observer.Expect('Name', 'Rows');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('StepHandler')]
-    procedure Table_CloseOpenOther_Yes()
+    procedure Table_CloseOpenOther_Yes_TakesHandlerView()
+    // CLAIM: AddTable and SetView; handler: Close, Open of another table, SetFilter, answer true: GetView gives the view of the RecordRef as the handler left it.
     var
         Observer: Codeunit "Probe Observer";
         FPB: FilterPageBuilder;
@@ -485,12 +703,19 @@ codeunit 80091 "PAG FPH RecordRef Tests"
         Initialize('CloseOpenOther', true);
         BuildTable(FPB);
         RunAndObserve(Observer, FPB);
-        Observer.Finish();
+        Observer.Expect('RunModal', 'true');
+        Observer.Expect('handler', '[in 67698 VERSION(1) SORTING(Field1) WHERE(Field1=1(1..3)) out 67699 VERSION(1) SORTING(Field1) WHERE(Field1=1(7))]');
+        Observer.Expect('view', 'VERSION(1) SORTING(Field1) WHERE(Field1=1(7))');
+        Observer.Expect('view names', 'VERSION(1) SORTING(Id) WHERE(Id=FILTER(7))');
+        Observer.Expect('Count', '1');
+        Observer.Expect('Name', 'Rows');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('StepHandler')]
-    procedure Table_CloseOpenOther_No()
+    procedure Table_CloseOpenOther_No_TakesHandlerView()
+    // CLAIM: AddTable and SetView; handler: Close, Open of another table, SetFilter, answer false: GetView gives the view of the RecordRef as the handler left it.
     var
         Observer: Codeunit "Probe Observer";
         FPB: FilterPageBuilder;
@@ -498,12 +723,19 @@ codeunit 80091 "PAG FPH RecordRef Tests"
         Initialize('CloseOpenOther', false);
         BuildTable(FPB);
         RunAndObserve(Observer, FPB);
-        Observer.Finish();
+        Observer.Expect('RunModal', 'false');
+        Observer.Expect('handler', '[in 67698 VERSION(1) SORTING(Field1) WHERE(Field1=1(1..3)) out 67699 VERSION(1) SORTING(Field1) WHERE(Field1=1(7))]');
+        Observer.Expect('view', 'VERSION(1) SORTING(Field1) WHERE(Field1=1(7))');
+        Observer.Expect('view names', 'VERSION(1) SORTING(Id) WHERE(Id=FILTER(7))');
+        Observer.Expect('Count', '1');
+        Observer.Expect('Name', 'Rows');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('StepHandler')]
-    procedure Table_AssignSame_Yes()
+    procedure Table_AssignSame_Yes_TakesHandlerView()
+    // CLAIM: AddTable and SetView; handler: := of another filtered RecordRef on the same table, answer true: GetView gives the view of the RecordRef as the handler left it.
     var
         Observer: Codeunit "Probe Observer";
         FPB: FilterPageBuilder;
@@ -511,12 +743,19 @@ codeunit 80091 "PAG FPH RecordRef Tests"
         Initialize('AssignSame', true);
         BuildTable(FPB);
         RunAndObserve(Observer, FPB);
-        Observer.Finish();
+        Observer.Expect('RunModal', 'true');
+        Observer.Expect('handler', '[in 67698 VERSION(1) SORTING(Field1) WHERE(Field1=1(1..3)) out 67698 VERSION(1) SORTING(Field1) WHERE(Field1=1(7))]');
+        Observer.Expect('view', 'VERSION(1) SORTING(Field1) WHERE(Field1=1(7))');
+        Observer.Expect('view names', 'VERSION(1) SORTING(Id) WHERE(Id=FILTER(7))');
+        Observer.Expect('Count', '1');
+        Observer.Expect('Name', 'Rows');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('StepHandler')]
-    procedure Table_AssignSame_No()
+    procedure Table_AssignSame_No_TakesHandlerView()
+    // CLAIM: AddTable and SetView; handler: := of another filtered RecordRef on the same table, answer false: GetView gives the view of the RecordRef as the handler left it.
     var
         Observer: Codeunit "Probe Observer";
         FPB: FilterPageBuilder;
@@ -524,12 +763,19 @@ codeunit 80091 "PAG FPH RecordRef Tests"
         Initialize('AssignSame', false);
         BuildTable(FPB);
         RunAndObserve(Observer, FPB);
-        Observer.Finish();
+        Observer.Expect('RunModal', 'false');
+        Observer.Expect('handler', '[in 67698 VERSION(1) SORTING(Field1) WHERE(Field1=1(1..3)) out 67698 VERSION(1) SORTING(Field1) WHERE(Field1=1(7))]');
+        Observer.Expect('view', 'VERSION(1) SORTING(Field1) WHERE(Field1=1(7))');
+        Observer.Expect('view names', 'VERSION(1) SORTING(Id) WHERE(Id=FILTER(7))');
+        Observer.Expect('Count', '1');
+        Observer.Expect('Name', 'Rows');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('StepHandler')]
-    procedure Table_AssignOther_Yes()
+    procedure Table_AssignOther_Yes_TakesHandlerView()
+    // CLAIM: AddTable and SetView; handler: := of a filtered RecordRef on another table, answer true: GetView gives the view of the RecordRef as the handler left it.
     var
         Observer: Codeunit "Probe Observer";
         FPB: FilterPageBuilder;
@@ -537,12 +783,19 @@ codeunit 80091 "PAG FPH RecordRef Tests"
         Initialize('AssignOther', true);
         BuildTable(FPB);
         RunAndObserve(Observer, FPB);
-        Observer.Finish();
+        Observer.Expect('RunModal', 'true');
+        Observer.Expect('handler', '[in 67698 VERSION(1) SORTING(Field1) WHERE(Field1=1(1..3)) out 67699 VERSION(1) SORTING(Field1) WHERE(Field1=1(7))]');
+        Observer.Expect('view', 'VERSION(1) SORTING(Field1) WHERE(Field1=1(7))');
+        Observer.Expect('view names', 'VERSION(1) SORTING(Id) WHERE(Id=FILTER(7))');
+        Observer.Expect('Count', '1');
+        Observer.Expect('Name', 'Rows');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('StepHandler')]
-    procedure Table_AssignOther_No()
+    procedure Table_AssignOther_No_TakesHandlerView()
+    // CLAIM: AddTable and SetView; handler: := of a filtered RecordRef on another table, answer false: GetView gives the view of the RecordRef as the handler left it.
     var
         Observer: Codeunit "Probe Observer";
         FPB: FilterPageBuilder;
@@ -550,12 +803,19 @@ codeunit 80091 "PAG FPH RecordRef Tests"
         Initialize('AssignOther', false);
         BuildTable(FPB);
         RunAndObserve(Observer, FPB);
-        Observer.Finish();
+        Observer.Expect('RunModal', 'false');
+        Observer.Expect('handler', '[in 67698 VERSION(1) SORTING(Field1) WHERE(Field1=1(1..3)) out 67699 VERSION(1) SORTING(Field1) WHERE(Field1=1(7))]');
+        Observer.Expect('view', 'VERSION(1) SORTING(Field1) WHERE(Field1=1(7))');
+        Observer.Expect('view names', 'VERSION(1) SORTING(Id) WHERE(Id=FILTER(7))');
+        Observer.Expect('Count', '1');
+        Observer.Expect('Name', 'Rows');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('StepHandler')]
-    procedure Table_CopySame_Yes()
+    procedure Table_CopySame_Yes_TakesHandlerView()
+    // CLAIM: AddTable and SetView; handler: Copy of another filtered RecordRef on the same table, answer true: GetView gives the view of the RecordRef as the handler left it.
     var
         Observer: Codeunit "Probe Observer";
         FPB: FilterPageBuilder;
@@ -563,12 +823,19 @@ codeunit 80091 "PAG FPH RecordRef Tests"
         Initialize('CopySame', true);
         BuildTable(FPB);
         RunAndObserve(Observer, FPB);
-        Observer.Finish();
+        Observer.Expect('RunModal', 'true');
+        Observer.Expect('handler', '[in 67698 VERSION(1) SORTING(Field1) WHERE(Field1=1(1..3)) out 67698 VERSION(1) SORTING(Field1) WHERE(Field1=1(7))]');
+        Observer.Expect('view', 'VERSION(1) SORTING(Field1) WHERE(Field1=1(7))');
+        Observer.Expect('view names', 'VERSION(1) SORTING(Id) WHERE(Id=FILTER(7))');
+        Observer.Expect('Count', '1');
+        Observer.Expect('Name', 'Rows');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('StepHandler')]
-    procedure Table_CopySame_No()
+    procedure Table_CopySame_No_TakesHandlerView()
+    // CLAIM: AddTable and SetView; handler: Copy of another filtered RecordRef on the same table, answer false: GetView gives the view of the RecordRef as the handler left it.
     var
         Observer: Codeunit "Probe Observer";
         FPB: FilterPageBuilder;
@@ -576,12 +843,19 @@ codeunit 80091 "PAG FPH RecordRef Tests"
         Initialize('CopySame', false);
         BuildTable(FPB);
         RunAndObserve(Observer, FPB);
-        Observer.Finish();
+        Observer.Expect('RunModal', 'false');
+        Observer.Expect('handler', '[in 67698 VERSION(1) SORTING(Field1) WHERE(Field1=1(1..3)) out 67698 VERSION(1) SORTING(Field1) WHERE(Field1=1(7))]');
+        Observer.Expect('view', 'VERSION(1) SORTING(Field1) WHERE(Field1=1(7))');
+        Observer.Expect('view names', 'VERSION(1) SORTING(Id) WHERE(Id=FILTER(7))');
+        Observer.Expect('Count', '1');
+        Observer.Expect('Name', 'Rows');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('StepHandler')]
-    procedure Table_CloseOnly_Yes()
+    procedure Table_CloseOnly_Yes_GetViewRaises()
+    // CLAIM: AddTable and SetView; handler: Close, answer true: GetView raises RecordNotOpened.
     var
         Observer: Codeunit "Probe Observer";
         FPB: FilterPageBuilder;
@@ -589,12 +863,21 @@ codeunit 80091 "PAG FPH RecordRef Tests"
         Initialize('CloseOnly', true);
         BuildTable(FPB);
         RunAndObserve(Observer, FPB);
-        Observer.Finish();
+        Observer.Expect('RunModal', 'true');
+        Observer.Expect('handler', '[in 67698 VERSION(1) SORTING(Field1) WHERE(Field1=1(1..3)) out error RecordNotOpened]');
+        Observer.Expect('view|text', 'The record is not open.');
+        Observer.Expect('view|code', 'RecordNotOpened');
+        Observer.Expect('view names|text', 'The record is not open.');
+        Observer.Expect('view names|code', 'RecordNotOpened');
+        Observer.Expect('Count', '1');
+        Observer.Expect('Name', 'Rows');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('StepHandler')]
-    procedure Table_CloseOnly_No()
+    procedure Table_CloseOnly_No_GetViewRaises()
+    // CLAIM: AddTable and SetView; handler: Close, answer false: GetView raises RecordNotOpened.
     var
         Observer: Codeunit "Probe Observer";
         FPB: FilterPageBuilder;
@@ -602,12 +885,21 @@ codeunit 80091 "PAG FPH RecordRef Tests"
         Initialize('CloseOnly', false);
         BuildTable(FPB);
         RunAndObserve(Observer, FPB);
-        Observer.Finish();
+        Observer.Expect('RunModal', 'false');
+        Observer.Expect('handler', '[in 67698 VERSION(1) SORTING(Field1) WHERE(Field1=1(1..3)) out error RecordNotOpened]');
+        Observer.Expect('view|text', 'The record is not open.');
+        Observer.Expect('view|code', 'RecordNotOpened');
+        Observer.Expect('view names|text', 'The record is not open.');
+        Observer.Expect('view names|code', 'RecordNotOpened');
+        Observer.Expect('Count', '1');
+        Observer.Expect('Name', 'Rows');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('StepHandler')]
-    procedure Table_ClearOnly_Yes()
+    procedure Table_ClearOnly_Yes_GetViewRaises()
+    // CLAIM: AddTable and SetView; handler: Clear of the RecordRef, answer true: GetView raises RecordNotOpened.
     var
         Observer: Codeunit "Probe Observer";
         FPB: FilterPageBuilder;
@@ -615,12 +907,21 @@ codeunit 80091 "PAG FPH RecordRef Tests"
         Initialize('ClearOnly', true);
         BuildTable(FPB);
         RunAndObserve(Observer, FPB);
-        Observer.Finish();
+        Observer.Expect('RunModal', 'true');
+        Observer.Expect('handler', '[in 67698 VERSION(1) SORTING(Field1) WHERE(Field1=1(1..3)) out error RecordNotOpened]');
+        Observer.Expect('view|text', 'The record is not open.');
+        Observer.Expect('view|code', 'RecordNotOpened');
+        Observer.Expect('view names|text', 'The record is not open.');
+        Observer.Expect('view names|code', 'RecordNotOpened');
+        Observer.Expect('Count', '1');
+        Observer.Expect('Name', 'Rows');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('StepHandler')]
-    procedure Table_ClearOnly_No()
+    procedure Table_ClearOnly_No_GetViewRaises()
+    // CLAIM: AddTable and SetView; handler: Clear of the RecordRef, answer false: GetView raises RecordNotOpened.
     var
         Observer: Codeunit "Probe Observer";
         FPB: FilterPageBuilder;
@@ -628,12 +929,21 @@ codeunit 80091 "PAG FPH RecordRef Tests"
         Initialize('ClearOnly', false);
         BuildTable(FPB);
         RunAndObserve(Observer, FPB);
-        Observer.Finish();
+        Observer.Expect('RunModal', 'false');
+        Observer.Expect('handler', '[in 67698 VERSION(1) SORTING(Field1) WHERE(Field1=1(1..3)) out error RecordNotOpened]');
+        Observer.Expect('view|text', 'The record is not open.');
+        Observer.Expect('view|code', 'RecordNotOpened');
+        Observer.Expect('view names|text', 'The record is not open.');
+        Observer.Expect('view names|code', 'RecordNotOpened');
+        Observer.Expect('Count', '1');
+        Observer.Expect('Name', 'Rows');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('StepHandler')]
-    procedure Record_Untouched_Yes()
+    procedure Record_Untouched_Yes_KeepsView()
+    // CLAIM: AddRecord of a filtered record; handler: the handler leaves the RecordRef alone, answer true: GetView gives the view from before RunModal.
     var
         Observer: Codeunit "Probe Observer";
         FPB: FilterPageBuilder;
@@ -643,12 +953,20 @@ codeunit 80091 "PAG FPH RecordRef Tests"
         BuildRecord(FPB, Row);
         RunAndObserve(Observer, FPB);
         Observer.Observe('caller', Row.GetView(false));
-        Observer.Finish();
+        Observer.Expect('RunModal', 'true');
+        Observer.Expect('handler', '[in 67698 VERSION(1) SORTING(Field1) WHERE(Field1=1(1..3)) out 67698 VERSION(1) SORTING(Field1) WHERE(Field1=1(1..3))]');
+        Observer.Expect('view', 'VERSION(1) SORTING(Field1) WHERE(Field1=1(1..3))');
+        Observer.Expect('view names', 'VERSION(1) SORTING(Id) WHERE(Id=FILTER(1..3))');
+        Observer.Expect('Count', '1');
+        Observer.Expect('Name', 'Rows');
+        Observer.Expect('caller', 'VERSION(1) SORTING(Field1) WHERE(Field1=1(1..3))');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('StepHandler')]
-    procedure Record_Untouched_No()
+    procedure Record_Untouched_No_KeepsView()
+    // CLAIM: AddRecord of a filtered record; handler: the handler leaves the RecordRef alone, answer false: GetView gives the view from before RunModal.
     var
         Observer: Codeunit "Probe Observer";
         FPB: FilterPageBuilder;
@@ -658,12 +976,20 @@ codeunit 80091 "PAG FPH RecordRef Tests"
         BuildRecord(FPB, Row);
         RunAndObserve(Observer, FPB);
         Observer.Observe('caller', Row.GetView(false));
-        Observer.Finish();
+        Observer.Expect('RunModal', 'false');
+        Observer.Expect('handler', '[in 67698 VERSION(1) SORTING(Field1) WHERE(Field1=1(1..3)) out 67698 VERSION(1) SORTING(Field1) WHERE(Field1=1(1..3))]');
+        Observer.Expect('view', 'VERSION(1) SORTING(Field1) WHERE(Field1=1(1..3))');
+        Observer.Expect('view names', 'VERSION(1) SORTING(Id) WHERE(Id=FILTER(1..3))');
+        Observer.Expect('Count', '1');
+        Observer.Expect('Name', 'Rows');
+        Observer.Expect('caller', 'VERSION(1) SORTING(Field1) WHERE(Field1=1(1..3))');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('StepHandler')]
-    procedure Record_SetFilter_Yes()
+    procedure Record_SetFilter_Yes_TakesHandlerView()
+    // CLAIM: AddRecord of a filtered record; handler: SetFilter on a field of the RecordRef, answer true: GetView gives the view of the RecordRef as the handler left it.
     var
         Observer: Codeunit "Probe Observer";
         FPB: FilterPageBuilder;
@@ -673,12 +999,20 @@ codeunit 80091 "PAG FPH RecordRef Tests"
         BuildRecord(FPB, Row);
         RunAndObserve(Observer, FPB);
         Observer.Observe('caller', Row.GetView(false));
-        Observer.Finish();
+        Observer.Expect('RunModal', 'true');
+        Observer.Expect('handler', '[in 67698 VERSION(1) SORTING(Field1) WHERE(Field1=1(1..3)) out 67698 VERSION(1) SORTING(Field1) WHERE(Field1=1(7))]');
+        Observer.Expect('view', 'VERSION(1) SORTING(Field1) WHERE(Field1=1(7))');
+        Observer.Expect('view names', 'VERSION(1) SORTING(Id) WHERE(Id=FILTER(7))');
+        Observer.Expect('Count', '1');
+        Observer.Expect('Name', 'Rows');
+        Observer.Expect('caller', 'VERSION(1) SORTING(Field1) WHERE(Field1=1(1..3))');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('StepHandler')]
-    procedure Record_SetFilter_No()
+    procedure Record_SetFilter_No_TakesHandlerView()
+    // CLAIM: AddRecord of a filtered record; handler: SetFilter on a field of the RecordRef, answer false: GetView gives the view of the RecordRef as the handler left it.
     var
         Observer: Codeunit "Probe Observer";
         FPB: FilterPageBuilder;
@@ -688,12 +1022,20 @@ codeunit 80091 "PAG FPH RecordRef Tests"
         BuildRecord(FPB, Row);
         RunAndObserve(Observer, FPB);
         Observer.Observe('caller', Row.GetView(false));
-        Observer.Finish();
+        Observer.Expect('RunModal', 'false');
+        Observer.Expect('handler', '[in 67698 VERSION(1) SORTING(Field1) WHERE(Field1=1(1..3)) out 67698 VERSION(1) SORTING(Field1) WHERE(Field1=1(7))]');
+        Observer.Expect('view', 'VERSION(1) SORTING(Field1) WHERE(Field1=1(7))');
+        Observer.Expect('view names', 'VERSION(1) SORTING(Id) WHERE(Id=FILTER(7))');
+        Observer.Expect('Count', '1');
+        Observer.Expect('Name', 'Rows');
+        Observer.Expect('caller', 'VERSION(1) SORTING(Field1) WHERE(Field1=1(1..3))');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('StepHandler')]
-    procedure Record_GetTableFiltered_Yes()
+    procedure Record_GetTableFiltered_Yes_TakesHandlerView()
+    // CLAIM: AddRecord of a filtered record; handler: GetTable of a filtered record of the same table, answer true: GetView gives the view of the RecordRef as the handler left it.
     var
         Observer: Codeunit "Probe Observer";
         FPB: FilterPageBuilder;
@@ -703,12 +1045,20 @@ codeunit 80091 "PAG FPH RecordRef Tests"
         BuildRecord(FPB, Row);
         RunAndObserve(Observer, FPB);
         Observer.Observe('caller', Row.GetView(false));
-        Observer.Finish();
+        Observer.Expect('RunModal', 'true');
+        Observer.Expect('handler', '[in 67698 VERSION(1) SORTING(Field1) WHERE(Field1=1(1..3)) out 67698 VERSION(1) SORTING(Field1) WHERE(Field1=1(7))]');
+        Observer.Expect('view', 'VERSION(1) SORTING(Field1) WHERE(Field1=1(7))');
+        Observer.Expect('view names', 'VERSION(1) SORTING(Id) WHERE(Id=FILTER(7))');
+        Observer.Expect('Count', '1');
+        Observer.Expect('Name', 'Rows');
+        Observer.Expect('caller', 'VERSION(1) SORTING(Field1) WHERE(Field1=1(1..3))');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('StepHandler')]
-    procedure Record_GetTableFiltered_No()
+    procedure Record_GetTableFiltered_No_TakesHandlerView()
+    // CLAIM: AddRecord of a filtered record; handler: GetTable of a filtered record of the same table, answer false: GetView gives the view of the RecordRef as the handler left it.
     var
         Observer: Codeunit "Probe Observer";
         FPB: FilterPageBuilder;
@@ -718,12 +1068,20 @@ codeunit 80091 "PAG FPH RecordRef Tests"
         BuildRecord(FPB, Row);
         RunAndObserve(Observer, FPB);
         Observer.Observe('caller', Row.GetView(false));
-        Observer.Finish();
+        Observer.Expect('RunModal', 'false');
+        Observer.Expect('handler', '[in 67698 VERSION(1) SORTING(Field1) WHERE(Field1=1(1..3)) out 67698 VERSION(1) SORTING(Field1) WHERE(Field1=1(7))]');
+        Observer.Expect('view', 'VERSION(1) SORTING(Field1) WHERE(Field1=1(7))');
+        Observer.Expect('view names', 'VERSION(1) SORTING(Id) WHERE(Id=FILTER(7))');
+        Observer.Expect('Count', '1');
+        Observer.Expect('Name', 'Rows');
+        Observer.Expect('caller', 'VERSION(1) SORTING(Field1) WHERE(Field1=1(1..3))');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('StepHandler')]
-    procedure Record_GetTableRecFilter_Yes()
+    procedure Record_GetTableRecFilter_Yes_TakesHandlerView()
+    // CLAIM: AddRecord of a filtered record; handler: GetTable of a record of the same table after SetRecFilter, answer true: GetView gives the view of the RecordRef as the handler left it.
     var
         Observer: Codeunit "Probe Observer";
         FPB: FilterPageBuilder;
@@ -733,12 +1091,20 @@ codeunit 80091 "PAG FPH RecordRef Tests"
         BuildRecord(FPB, Row);
         RunAndObserve(Observer, FPB);
         Observer.Observe('caller', Row.GetView(false));
-        Observer.Finish();
+        Observer.Expect('RunModal', 'true');
+        Observer.Expect('handler', '[in 67698 VERSION(1) SORTING(Field1) WHERE(Field1=1(1..3)) out 67698 VERSION(1) SORTING(Field1) WHERE(Field1=1(7))]');
+        Observer.Expect('view', 'VERSION(1) SORTING(Field1) WHERE(Field1=1(7))');
+        Observer.Expect('view names', 'VERSION(1) SORTING(Id) WHERE(Id=FILTER(7))');
+        Observer.Expect('Count', '1');
+        Observer.Expect('Name', 'Rows');
+        Observer.Expect('caller', 'VERSION(1) SORTING(Field1) WHERE(Field1=1(1..3))');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('StepHandler')]
-    procedure Record_GetTableRecFilter_No()
+    procedure Record_GetTableRecFilter_No_TakesHandlerView()
+    // CLAIM: AddRecord of a filtered record; handler: GetTable of a record of the same table after SetRecFilter, answer false: GetView gives the view of the RecordRef as the handler left it.
     var
         Observer: Codeunit "Probe Observer";
         FPB: FilterPageBuilder;
@@ -748,12 +1114,20 @@ codeunit 80091 "PAG FPH RecordRef Tests"
         BuildRecord(FPB, Row);
         RunAndObserve(Observer, FPB);
         Observer.Observe('caller', Row.GetView(false));
-        Observer.Finish();
+        Observer.Expect('RunModal', 'false');
+        Observer.Expect('handler', '[in 67698 VERSION(1) SORTING(Field1) WHERE(Field1=1(1..3)) out 67698 VERSION(1) SORTING(Field1) WHERE(Field1=1(7))]');
+        Observer.Expect('view', 'VERSION(1) SORTING(Field1) WHERE(Field1=1(7))');
+        Observer.Expect('view names', 'VERSION(1) SORTING(Id) WHERE(Id=FILTER(7))');
+        Observer.Expect('Count', '1');
+        Observer.Expect('Name', 'Rows');
+        Observer.Expect('caller', 'VERSION(1) SORTING(Field1) WHERE(Field1=1(1..3))');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('StepHandler')]
-    procedure Record_GetTableNoFilter_Yes()
+    procedure Record_GetTableNoFilter_Yes_TakesHandlerView()
+    // CLAIM: AddRecord of a filtered record; handler: GetTable of a record of the same table without filters, answer true: GetView gives the view of the RecordRef as the handler left it.
     var
         Observer: Codeunit "Probe Observer";
         FPB: FilterPageBuilder;
@@ -763,12 +1137,20 @@ codeunit 80091 "PAG FPH RecordRef Tests"
         BuildRecord(FPB, Row);
         RunAndObserve(Observer, FPB);
         Observer.Observe('caller', Row.GetView(false));
-        Observer.Finish();
+        Observer.Expect('RunModal', 'true');
+        Observer.Expect('handler', '[in 67698 VERSION(1) SORTING(Field1) WHERE(Field1=1(1..3)) out 67698 VERSION(1) SORTING(Field1)]');
+        Observer.Expect('view', 'VERSION(1) SORTING(Field1)');
+        Observer.Expect('view names', 'VERSION(1) SORTING(Id)');
+        Observer.Expect('Count', '1');
+        Observer.Expect('Name', 'Rows');
+        Observer.Expect('caller', 'VERSION(1) SORTING(Field1) WHERE(Field1=1(1..3))');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('StepHandler')]
-    procedure Record_GetTableNoFilter_No()
+    procedure Record_GetTableNoFilter_No_TakesHandlerView()
+    // CLAIM: AddRecord of a filtered record; handler: GetTable of a record of the same table without filters, answer false: GetView gives the view of the RecordRef as the handler left it.
     var
         Observer: Codeunit "Probe Observer";
         FPB: FilterPageBuilder;
@@ -778,12 +1160,66 @@ codeunit 80091 "PAG FPH RecordRef Tests"
         BuildRecord(FPB, Row);
         RunAndObserve(Observer, FPB);
         Observer.Observe('caller', Row.GetView(false));
-        Observer.Finish();
+        Observer.Expect('RunModal', 'false');
+        Observer.Expect('handler', '[in 67698 VERSION(1) SORTING(Field1) WHERE(Field1=1(1..3)) out 67698 VERSION(1) SORTING(Field1)]');
+        Observer.Expect('view', 'VERSION(1) SORTING(Field1)');
+        Observer.Expect('view names', 'VERSION(1) SORTING(Id)');
+        Observer.Expect('Count', '1');
+        Observer.Expect('Name', 'Rows');
+        Observer.Expect('caller', 'VERSION(1) SORTING(Field1) WHERE(Field1=1(1..3))');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('StepHandler')]
-    procedure Record_GetTableTemp_Yes()
+    procedure Record_GetTableOtherField_Yes_TakesHandlerView()
+    // CLAIM: AddRecord of a filtered record; handler: GetTable of a record of the same table with a filter on Id and on a field that was not added to the builder, answer true: GetView gives the view of the RecordRef as the handler left it.
+    var
+        Observer: Codeunit "Probe Observer";
+        FPB: FilterPageBuilder;
+        Row: Record "W3 Row";
+    begin
+        Initialize('GetTableOtherField', true);
+        BuildRecord(FPB, Row);
+        RunAndObserve(Observer, FPB);
+        Observer.Observe('caller', Row.GetView(false));
+        Observer.Expect('RunModal', 'true');
+        Observer.Expect('handler', '[in 67698 VERSION(1) SORTING(Field1) WHERE(Field1=1(1..3)) out 67698 VERSION(1) SORTING(Field1) WHERE(Field1=1(7),Field2=1(x))]');
+        Observer.Expect('view', 'VERSION(1) SORTING(Field1) WHERE(Field1=1(7),Field2=1(x))');
+        Observer.Expect('view names', 'VERSION(1) SORTING(Id) WHERE(Id=FILTER(7),Name=FILTER(x))');
+        Observer.Expect('Count', '1');
+        Observer.Expect('Name', 'Rows');
+        Observer.Expect('caller', 'VERSION(1) SORTING(Field1) WHERE(Field1=1(1..3))');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('StepHandler')]
+    procedure Record_GetTableSorted_Yes_TakesHandlerView()
+    // CLAIM: AddRecord of a filtered record; handler: GetTable of a filtered record of the same table with another key, descending, answer true: GetView gives the view of the RecordRef as the handler left it.
+    var
+        Observer: Codeunit "Probe Observer";
+        FPB: FilterPageBuilder;
+        Row: Record "W3 Row";
+    begin
+        Initialize('GetTableSorted', true);
+        BuildRecord(FPB, Row);
+        RunAndObserve(Observer, FPB);
+        Observer.Observe('caller', Row.GetView(false));
+        Observer.Expect('RunModal', 'true');
+        Observer.Expect('handler', '[in 67698 VERSION(1) SORTING(Field1) WHERE(Field1=1(1..3)) out 67698 VERSION(1) SORTING(Field2,Field1) ORDER(1) WHERE(Field1=1(7))]');
+        Observer.Expect('view', 'VERSION(1) SORTING(Field2,Field1) ORDER(1) WHERE(Field1=1(7))');
+        Observer.Expect('view names', 'VERSION(1) SORTING(Name,Id) ORDER(Descending) WHERE(Id=FILTER(7))');
+        Observer.Expect('Count', '1');
+        Observer.Expect('Name', 'Rows');
+        Observer.Expect('caller', 'VERSION(1) SORTING(Field1) WHERE(Field1=1(1..3))');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('StepHandler')]
+    procedure Record_GetTableTemp_Yes_TakesHandlerView()
+    // CLAIM: AddRecord of a filtered record; handler: GetTable of a filtered temporary record of the same table, answer true: GetView gives the view of the RecordRef as the handler left it.
     var
         Observer: Codeunit "Probe Observer";
         FPB: FilterPageBuilder;
@@ -793,12 +1229,20 @@ codeunit 80091 "PAG FPH RecordRef Tests"
         BuildRecord(FPB, Row);
         RunAndObserve(Observer, FPB);
         Observer.Observe('caller', Row.GetView(false));
-        Observer.Finish();
+        Observer.Expect('RunModal', 'true');
+        Observer.Expect('handler', '[in 67698 VERSION(1) SORTING(Field1) WHERE(Field1=1(1..3)) out 67698 VERSION(1) SORTING(Field1) WHERE(Field1=1(7))]');
+        Observer.Expect('view', 'VERSION(1) SORTING(Field1) WHERE(Field1=1(7))');
+        Observer.Expect('view names', 'VERSION(1) SORTING(Id) WHERE(Id=FILTER(7))');
+        Observer.Expect('Count', '1');
+        Observer.Expect('Name', 'Rows');
+        Observer.Expect('caller', 'VERSION(1) SORTING(Field1) WHERE(Field1=1(1..3))');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('StepHandler')]
-    procedure Record_GetTableTemp_No()
+    procedure Record_GetTableTemp_No_TakesHandlerView()
+    // CLAIM: AddRecord of a filtered record; handler: GetTable of a filtered temporary record of the same table, answer false: GetView gives the view of the RecordRef as the handler left it.
     var
         Observer: Codeunit "Probe Observer";
         FPB: FilterPageBuilder;
@@ -808,12 +1252,20 @@ codeunit 80091 "PAG FPH RecordRef Tests"
         BuildRecord(FPB, Row);
         RunAndObserve(Observer, FPB);
         Observer.Observe('caller', Row.GetView(false));
-        Observer.Finish();
+        Observer.Expect('RunModal', 'false');
+        Observer.Expect('handler', '[in 67698 VERSION(1) SORTING(Field1) WHERE(Field1=1(1..3)) out 67698 VERSION(1) SORTING(Field1) WHERE(Field1=1(7))]');
+        Observer.Expect('view', 'VERSION(1) SORTING(Field1) WHERE(Field1=1(7))');
+        Observer.Expect('view names', 'VERSION(1) SORTING(Id) WHERE(Id=FILTER(7))');
+        Observer.Expect('Count', '1');
+        Observer.Expect('Name', 'Rows');
+        Observer.Expect('caller', 'VERSION(1) SORTING(Field1) WHERE(Field1=1(1..3))');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('StepHandler')]
-    procedure Record_GetTableOther_Yes()
+    procedure Record_GetTableOther_Yes_TakesHandlerView()
+    // CLAIM: AddRecord of a filtered record; handler: GetTable of a filtered record of another table, answer true: GetView gives the view of the RecordRef as the handler left it.
     var
         Observer: Codeunit "Probe Observer";
         FPB: FilterPageBuilder;
@@ -823,12 +1275,20 @@ codeunit 80091 "PAG FPH RecordRef Tests"
         BuildRecord(FPB, Row);
         RunAndObserve(Observer, FPB);
         Observer.Observe('caller', Row.GetView(false));
-        Observer.Finish();
+        Observer.Expect('RunModal', 'true');
+        Observer.Expect('handler', '[in 67698 VERSION(1) SORTING(Field1) WHERE(Field1=1(1..3)) out 67699 VERSION(1) SORTING(Field1) WHERE(Field1=1(7))]');
+        Observer.Expect('view', 'VERSION(1) SORTING(Field1) WHERE(Field1=1(7))');
+        Observer.Expect('view names', 'VERSION(1) SORTING(Id) WHERE(Id=FILTER(7))');
+        Observer.Expect('Count', '1');
+        Observer.Expect('Name', 'Rows');
+        Observer.Expect('caller', 'VERSION(1) SORTING(Field1) WHERE(Field1=1(1..3))');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('StepHandler')]
-    procedure Record_GetTableOther_No()
+    procedure Record_GetTableOther_No_TakesHandlerView()
+    // CLAIM: AddRecord of a filtered record; handler: GetTable of a filtered record of another table, answer false: GetView gives the view of the RecordRef as the handler left it.
     var
         Observer: Codeunit "Probe Observer";
         FPB: FilterPageBuilder;
@@ -838,12 +1298,20 @@ codeunit 80091 "PAG FPH RecordRef Tests"
         BuildRecord(FPB, Row);
         RunAndObserve(Observer, FPB);
         Observer.Observe('caller', Row.GetView(false));
-        Observer.Finish();
+        Observer.Expect('RunModal', 'false');
+        Observer.Expect('handler', '[in 67698 VERSION(1) SORTING(Field1) WHERE(Field1=1(1..3)) out 67699 VERSION(1) SORTING(Field1) WHERE(Field1=1(7))]');
+        Observer.Expect('view', 'VERSION(1) SORTING(Field1) WHERE(Field1=1(7))');
+        Observer.Expect('view names', 'VERSION(1) SORTING(Id) WHERE(Id=FILTER(7))');
+        Observer.Expect('Count', '1');
+        Observer.Expect('Name', 'Rows');
+        Observer.Expect('caller', 'VERSION(1) SORTING(Field1) WHERE(Field1=1(1..3))');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('StepHandler')]
-    procedure Record_GetTableThenFilter_Yes()
+    procedure Record_GetTableThenFilter_Yes_TakesHandlerView()
+    // CLAIM: AddRecord of a filtered record; handler: GetTable of a filtered record of the same table, then SetFilter on the RecordRef, answer true: GetView gives the view of the RecordRef as the handler left it.
     var
         Observer: Codeunit "Probe Observer";
         FPB: FilterPageBuilder;
@@ -853,12 +1321,20 @@ codeunit 80091 "PAG FPH RecordRef Tests"
         BuildRecord(FPB, Row);
         RunAndObserve(Observer, FPB);
         Observer.Observe('caller', Row.GetView(false));
-        Observer.Finish();
+        Observer.Expect('RunModal', 'true');
+        Observer.Expect('handler', '[in 67698 VERSION(1) SORTING(Field1) WHERE(Field1=1(1..3)) out 67698 VERSION(1) SORTING(Field1) WHERE(Field1=1(8))]');
+        Observer.Expect('view', 'VERSION(1) SORTING(Field1) WHERE(Field1=1(8))');
+        Observer.Expect('view names', 'VERSION(1) SORTING(Id) WHERE(Id=FILTER(8))');
+        Observer.Expect('Count', '1');
+        Observer.Expect('Name', 'Rows');
+        Observer.Expect('caller', 'VERSION(1) SORTING(Field1) WHERE(Field1=1(1..3))');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('StepHandler')]
-    procedure Record_GetTableThenFilter_No()
+    procedure Record_GetTableThenFilter_No_TakesHandlerView()
+    // CLAIM: AddRecord of a filtered record; handler: GetTable of a filtered record of the same table, then SetFilter on the RecordRef, answer false: GetView gives the view of the RecordRef as the handler left it.
     var
         Observer: Codeunit "Probe Observer";
         FPB: FilterPageBuilder;
@@ -868,12 +1344,20 @@ codeunit 80091 "PAG FPH RecordRef Tests"
         BuildRecord(FPB, Row);
         RunAndObserve(Observer, FPB);
         Observer.Observe('caller', Row.GetView(false));
-        Observer.Finish();
+        Observer.Expect('RunModal', 'false');
+        Observer.Expect('handler', '[in 67698 VERSION(1) SORTING(Field1) WHERE(Field1=1(1..3)) out 67698 VERSION(1) SORTING(Field1) WHERE(Field1=1(8))]');
+        Observer.Expect('view', 'VERSION(1) SORTING(Field1) WHERE(Field1=1(8))');
+        Observer.Expect('view names', 'VERSION(1) SORTING(Id) WHERE(Id=FILTER(8))');
+        Observer.Expect('Count', '1');
+        Observer.Expect('Name', 'Rows');
+        Observer.Expect('caller', 'VERSION(1) SORTING(Field1) WHERE(Field1=1(1..3))');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('StepHandler')]
-    procedure Record_FilterThenGetTable_Yes()
+    procedure Record_FilterThenGetTable_Yes_TakesHandlerView()
+    // CLAIM: AddRecord of a filtered record; handler: SetFilter on the RecordRef, then GetTable of a filtered record of the same table, answer true: GetView gives the view of the RecordRef as the handler left it.
     var
         Observer: Codeunit "Probe Observer";
         FPB: FilterPageBuilder;
@@ -883,12 +1367,20 @@ codeunit 80091 "PAG FPH RecordRef Tests"
         BuildRecord(FPB, Row);
         RunAndObserve(Observer, FPB);
         Observer.Observe('caller', Row.GetView(false));
-        Observer.Finish();
+        Observer.Expect('RunModal', 'true');
+        Observer.Expect('handler', '[in 67698 VERSION(1) SORTING(Field1) WHERE(Field1=1(1..3)) out 67698 VERSION(1) SORTING(Field1) WHERE(Field1=1(7))]');
+        Observer.Expect('view', 'VERSION(1) SORTING(Field1) WHERE(Field1=1(7))');
+        Observer.Expect('view names', 'VERSION(1) SORTING(Id) WHERE(Id=FILTER(7))');
+        Observer.Expect('Count', '1');
+        Observer.Expect('Name', 'Rows');
+        Observer.Expect('caller', 'VERSION(1) SORTING(Field1) WHERE(Field1=1(1..3))');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('StepHandler')]
-    procedure Record_FilterThenGetTable_No()
+    procedure Record_FilterThenGetTable_No_TakesHandlerView()
+    // CLAIM: AddRecord of a filtered record; handler: SetFilter on the RecordRef, then GetTable of a filtered record of the same table, answer false: GetView gives the view of the RecordRef as the handler left it.
     var
         Observer: Codeunit "Probe Observer";
         FPB: FilterPageBuilder;
@@ -898,12 +1390,20 @@ codeunit 80091 "PAG FPH RecordRef Tests"
         BuildRecord(FPB, Row);
         RunAndObserve(Observer, FPB);
         Observer.Observe('caller', Row.GetView(false));
-        Observer.Finish();
+        Observer.Expect('RunModal', 'false');
+        Observer.Expect('handler', '[in 67698 VERSION(1) SORTING(Field1) WHERE(Field1=1(1..3)) out 67698 VERSION(1) SORTING(Field1) WHERE(Field1=1(7))]');
+        Observer.Expect('view', 'VERSION(1) SORTING(Field1) WHERE(Field1=1(7))');
+        Observer.Expect('view names', 'VERSION(1) SORTING(Id) WHERE(Id=FILTER(7))');
+        Observer.Expect('Count', '1');
+        Observer.Expect('Name', 'Rows');
+        Observer.Expect('caller', 'VERSION(1) SORTING(Field1) WHERE(Field1=1(1..3))');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('StepHandler')]
-    procedure Record_CloseOpenSame_Yes()
+    procedure Record_CloseOpenSame_Yes_TakesHandlerView()
+    // CLAIM: AddRecord of a filtered record; handler: Close, Open of the same table, SetFilter, answer true: GetView gives the view of the RecordRef as the handler left it.
     var
         Observer: Codeunit "Probe Observer";
         FPB: FilterPageBuilder;
@@ -913,12 +1413,20 @@ codeunit 80091 "PAG FPH RecordRef Tests"
         BuildRecord(FPB, Row);
         RunAndObserve(Observer, FPB);
         Observer.Observe('caller', Row.GetView(false));
-        Observer.Finish();
+        Observer.Expect('RunModal', 'true');
+        Observer.Expect('handler', '[in 67698 VERSION(1) SORTING(Field1) WHERE(Field1=1(1..3)) out 67698 VERSION(1) SORTING(Field1) WHERE(Field1=1(7))]');
+        Observer.Expect('view', 'VERSION(1) SORTING(Field1) WHERE(Field1=1(7))');
+        Observer.Expect('view names', 'VERSION(1) SORTING(Id) WHERE(Id=FILTER(7))');
+        Observer.Expect('Count', '1');
+        Observer.Expect('Name', 'Rows');
+        Observer.Expect('caller', 'VERSION(1) SORTING(Field1) WHERE(Field1=1(1..3))');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('StepHandler')]
-    procedure Record_CloseOpenSame_No()
+    procedure Record_CloseOpenSame_No_TakesHandlerView()
+    // CLAIM: AddRecord of a filtered record; handler: Close, Open of the same table, SetFilter, answer false: GetView gives the view of the RecordRef as the handler left it.
     var
         Observer: Codeunit "Probe Observer";
         FPB: FilterPageBuilder;
@@ -928,12 +1436,20 @@ codeunit 80091 "PAG FPH RecordRef Tests"
         BuildRecord(FPB, Row);
         RunAndObserve(Observer, FPB);
         Observer.Observe('caller', Row.GetView(false));
-        Observer.Finish();
+        Observer.Expect('RunModal', 'false');
+        Observer.Expect('handler', '[in 67698 VERSION(1) SORTING(Field1) WHERE(Field1=1(1..3)) out 67698 VERSION(1) SORTING(Field1) WHERE(Field1=1(7))]');
+        Observer.Expect('view', 'VERSION(1) SORTING(Field1) WHERE(Field1=1(7))');
+        Observer.Expect('view names', 'VERSION(1) SORTING(Id) WHERE(Id=FILTER(7))');
+        Observer.Expect('Count', '1');
+        Observer.Expect('Name', 'Rows');
+        Observer.Expect('caller', 'VERSION(1) SORTING(Field1) WHERE(Field1=1(1..3))');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('StepHandler')]
-    procedure Record_CloseOpenOther_Yes()
+    procedure Record_CloseOpenOther_Yes_TakesHandlerView()
+    // CLAIM: AddRecord of a filtered record; handler: Close, Open of another table, SetFilter, answer true: GetView gives the view of the RecordRef as the handler left it.
     var
         Observer: Codeunit "Probe Observer";
         FPB: FilterPageBuilder;
@@ -943,12 +1459,20 @@ codeunit 80091 "PAG FPH RecordRef Tests"
         BuildRecord(FPB, Row);
         RunAndObserve(Observer, FPB);
         Observer.Observe('caller', Row.GetView(false));
-        Observer.Finish();
+        Observer.Expect('RunModal', 'true');
+        Observer.Expect('handler', '[in 67698 VERSION(1) SORTING(Field1) WHERE(Field1=1(1..3)) out 67699 VERSION(1) SORTING(Field1) WHERE(Field1=1(7))]');
+        Observer.Expect('view', 'VERSION(1) SORTING(Field1) WHERE(Field1=1(7))');
+        Observer.Expect('view names', 'VERSION(1) SORTING(Id) WHERE(Id=FILTER(7))');
+        Observer.Expect('Count', '1');
+        Observer.Expect('Name', 'Rows');
+        Observer.Expect('caller', 'VERSION(1) SORTING(Field1) WHERE(Field1=1(1..3))');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('StepHandler')]
-    procedure Record_CloseOpenOther_No()
+    procedure Record_CloseOpenOther_No_TakesHandlerView()
+    // CLAIM: AddRecord of a filtered record; handler: Close, Open of another table, SetFilter, answer false: GetView gives the view of the RecordRef as the handler left it.
     var
         Observer: Codeunit "Probe Observer";
         FPB: FilterPageBuilder;
@@ -958,12 +1482,20 @@ codeunit 80091 "PAG FPH RecordRef Tests"
         BuildRecord(FPB, Row);
         RunAndObserve(Observer, FPB);
         Observer.Observe('caller', Row.GetView(false));
-        Observer.Finish();
+        Observer.Expect('RunModal', 'false');
+        Observer.Expect('handler', '[in 67698 VERSION(1) SORTING(Field1) WHERE(Field1=1(1..3)) out 67699 VERSION(1) SORTING(Field1) WHERE(Field1=1(7))]');
+        Observer.Expect('view', 'VERSION(1) SORTING(Field1) WHERE(Field1=1(7))');
+        Observer.Expect('view names', 'VERSION(1) SORTING(Id) WHERE(Id=FILTER(7))');
+        Observer.Expect('Count', '1');
+        Observer.Expect('Name', 'Rows');
+        Observer.Expect('caller', 'VERSION(1) SORTING(Field1) WHERE(Field1=1(1..3))');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('StepHandler')]
-    procedure Record_AssignSame_Yes()
+    procedure Record_AssignSame_Yes_TakesHandlerView()
+    // CLAIM: AddRecord of a filtered record; handler: := of another filtered RecordRef on the same table, answer true: GetView gives the view of the RecordRef as the handler left it.
     var
         Observer: Codeunit "Probe Observer";
         FPB: FilterPageBuilder;
@@ -973,12 +1505,20 @@ codeunit 80091 "PAG FPH RecordRef Tests"
         BuildRecord(FPB, Row);
         RunAndObserve(Observer, FPB);
         Observer.Observe('caller', Row.GetView(false));
-        Observer.Finish();
+        Observer.Expect('RunModal', 'true');
+        Observer.Expect('handler', '[in 67698 VERSION(1) SORTING(Field1) WHERE(Field1=1(1..3)) out 67698 VERSION(1) SORTING(Field1) WHERE(Field1=1(7))]');
+        Observer.Expect('view', 'VERSION(1) SORTING(Field1) WHERE(Field1=1(7))');
+        Observer.Expect('view names', 'VERSION(1) SORTING(Id) WHERE(Id=FILTER(7))');
+        Observer.Expect('Count', '1');
+        Observer.Expect('Name', 'Rows');
+        Observer.Expect('caller', 'VERSION(1) SORTING(Field1) WHERE(Field1=1(1..3))');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('StepHandler')]
-    procedure Record_AssignSame_No()
+    procedure Record_AssignSame_No_TakesHandlerView()
+    // CLAIM: AddRecord of a filtered record; handler: := of another filtered RecordRef on the same table, answer false: GetView gives the view of the RecordRef as the handler left it.
     var
         Observer: Codeunit "Probe Observer";
         FPB: FilterPageBuilder;
@@ -988,12 +1528,20 @@ codeunit 80091 "PAG FPH RecordRef Tests"
         BuildRecord(FPB, Row);
         RunAndObserve(Observer, FPB);
         Observer.Observe('caller', Row.GetView(false));
-        Observer.Finish();
+        Observer.Expect('RunModal', 'false');
+        Observer.Expect('handler', '[in 67698 VERSION(1) SORTING(Field1) WHERE(Field1=1(1..3)) out 67698 VERSION(1) SORTING(Field1) WHERE(Field1=1(7))]');
+        Observer.Expect('view', 'VERSION(1) SORTING(Field1) WHERE(Field1=1(7))');
+        Observer.Expect('view names', 'VERSION(1) SORTING(Id) WHERE(Id=FILTER(7))');
+        Observer.Expect('Count', '1');
+        Observer.Expect('Name', 'Rows');
+        Observer.Expect('caller', 'VERSION(1) SORTING(Field1) WHERE(Field1=1(1..3))');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('StepHandler')]
-    procedure Record_AssignOther_Yes()
+    procedure Record_AssignOther_Yes_TakesHandlerView()
+    // CLAIM: AddRecord of a filtered record; handler: := of a filtered RecordRef on another table, answer true: GetView gives the view of the RecordRef as the handler left it.
     var
         Observer: Codeunit "Probe Observer";
         FPB: FilterPageBuilder;
@@ -1003,12 +1551,20 @@ codeunit 80091 "PAG FPH RecordRef Tests"
         BuildRecord(FPB, Row);
         RunAndObserve(Observer, FPB);
         Observer.Observe('caller', Row.GetView(false));
-        Observer.Finish();
+        Observer.Expect('RunModal', 'true');
+        Observer.Expect('handler', '[in 67698 VERSION(1) SORTING(Field1) WHERE(Field1=1(1..3)) out 67699 VERSION(1) SORTING(Field1) WHERE(Field1=1(7))]');
+        Observer.Expect('view', 'VERSION(1) SORTING(Field1) WHERE(Field1=1(7))');
+        Observer.Expect('view names', 'VERSION(1) SORTING(Id) WHERE(Id=FILTER(7))');
+        Observer.Expect('Count', '1');
+        Observer.Expect('Name', 'Rows');
+        Observer.Expect('caller', 'VERSION(1) SORTING(Field1) WHERE(Field1=1(1..3))');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('StepHandler')]
-    procedure Record_AssignOther_No()
+    procedure Record_AssignOther_No_TakesHandlerView()
+    // CLAIM: AddRecord of a filtered record; handler: := of a filtered RecordRef on another table, answer false: GetView gives the view of the RecordRef as the handler left it.
     var
         Observer: Codeunit "Probe Observer";
         FPB: FilterPageBuilder;
@@ -1018,12 +1574,20 @@ codeunit 80091 "PAG FPH RecordRef Tests"
         BuildRecord(FPB, Row);
         RunAndObserve(Observer, FPB);
         Observer.Observe('caller', Row.GetView(false));
-        Observer.Finish();
+        Observer.Expect('RunModal', 'false');
+        Observer.Expect('handler', '[in 67698 VERSION(1) SORTING(Field1) WHERE(Field1=1(1..3)) out 67699 VERSION(1) SORTING(Field1) WHERE(Field1=1(7))]');
+        Observer.Expect('view', 'VERSION(1) SORTING(Field1) WHERE(Field1=1(7))');
+        Observer.Expect('view names', 'VERSION(1) SORTING(Id) WHERE(Id=FILTER(7))');
+        Observer.Expect('Count', '1');
+        Observer.Expect('Name', 'Rows');
+        Observer.Expect('caller', 'VERSION(1) SORTING(Field1) WHERE(Field1=1(1..3))');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('StepHandler')]
-    procedure Record_CopySame_Yes()
+    procedure Record_CopySame_Yes_TakesHandlerView()
+    // CLAIM: AddRecord of a filtered record; handler: Copy of another filtered RecordRef on the same table, answer true: GetView gives the view of the RecordRef as the handler left it.
     var
         Observer: Codeunit "Probe Observer";
         FPB: FilterPageBuilder;
@@ -1033,12 +1597,20 @@ codeunit 80091 "PAG FPH RecordRef Tests"
         BuildRecord(FPB, Row);
         RunAndObserve(Observer, FPB);
         Observer.Observe('caller', Row.GetView(false));
-        Observer.Finish();
+        Observer.Expect('RunModal', 'true');
+        Observer.Expect('handler', '[in 67698 VERSION(1) SORTING(Field1) WHERE(Field1=1(1..3)) out 67698 VERSION(1) SORTING(Field1) WHERE(Field1=1(7))]');
+        Observer.Expect('view', 'VERSION(1) SORTING(Field1) WHERE(Field1=1(7))');
+        Observer.Expect('view names', 'VERSION(1) SORTING(Id) WHERE(Id=FILTER(7))');
+        Observer.Expect('Count', '1');
+        Observer.Expect('Name', 'Rows');
+        Observer.Expect('caller', 'VERSION(1) SORTING(Field1) WHERE(Field1=1(1..3))');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('StepHandler')]
-    procedure Record_CopySame_No()
+    procedure Record_CopySame_No_TakesHandlerView()
+    // CLAIM: AddRecord of a filtered record; handler: Copy of another filtered RecordRef on the same table, answer false: GetView gives the view of the RecordRef as the handler left it.
     var
         Observer: Codeunit "Probe Observer";
         FPB: FilterPageBuilder;
@@ -1048,12 +1620,20 @@ codeunit 80091 "PAG FPH RecordRef Tests"
         BuildRecord(FPB, Row);
         RunAndObserve(Observer, FPB);
         Observer.Observe('caller', Row.GetView(false));
-        Observer.Finish();
+        Observer.Expect('RunModal', 'false');
+        Observer.Expect('handler', '[in 67698 VERSION(1) SORTING(Field1) WHERE(Field1=1(1..3)) out 67698 VERSION(1) SORTING(Field1) WHERE(Field1=1(7))]');
+        Observer.Expect('view', 'VERSION(1) SORTING(Field1) WHERE(Field1=1(7))');
+        Observer.Expect('view names', 'VERSION(1) SORTING(Id) WHERE(Id=FILTER(7))');
+        Observer.Expect('Count', '1');
+        Observer.Expect('Name', 'Rows');
+        Observer.Expect('caller', 'VERSION(1) SORTING(Field1) WHERE(Field1=1(1..3))');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('StepHandler')]
-    procedure Record_CloseOnly_Yes()
+    procedure Record_CloseOnly_Yes_GetViewRaises()
+    // CLAIM: AddRecord of a filtered record; handler: Close, answer true: GetView raises RecordNotOpened.
     var
         Observer: Codeunit "Probe Observer";
         FPB: FilterPageBuilder;
@@ -1063,12 +1643,22 @@ codeunit 80091 "PAG FPH RecordRef Tests"
         BuildRecord(FPB, Row);
         RunAndObserve(Observer, FPB);
         Observer.Observe('caller', Row.GetView(false));
-        Observer.Finish();
+        Observer.Expect('RunModal', 'true');
+        Observer.Expect('handler', '[in 67698 VERSION(1) SORTING(Field1) WHERE(Field1=1(1..3)) out error RecordNotOpened]');
+        Observer.Expect('view|text', 'The record is not open.');
+        Observer.Expect('view|code', 'RecordNotOpened');
+        Observer.Expect('view names|text', 'The record is not open.');
+        Observer.Expect('view names|code', 'RecordNotOpened');
+        Observer.Expect('Count', '1');
+        Observer.Expect('Name', 'Rows');
+        Observer.Expect('caller', 'VERSION(1) SORTING(Field1) WHERE(Field1=1(1..3))');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('StepHandler')]
-    procedure Record_CloseOnly_No()
+    procedure Record_CloseOnly_No_GetViewRaises()
+    // CLAIM: AddRecord of a filtered record; handler: Close, answer false: GetView raises RecordNotOpened.
     var
         Observer: Codeunit "Probe Observer";
         FPB: FilterPageBuilder;
@@ -1078,12 +1668,22 @@ codeunit 80091 "PAG FPH RecordRef Tests"
         BuildRecord(FPB, Row);
         RunAndObserve(Observer, FPB);
         Observer.Observe('caller', Row.GetView(false));
-        Observer.Finish();
+        Observer.Expect('RunModal', 'false');
+        Observer.Expect('handler', '[in 67698 VERSION(1) SORTING(Field1) WHERE(Field1=1(1..3)) out error RecordNotOpened]');
+        Observer.Expect('view|text', 'The record is not open.');
+        Observer.Expect('view|code', 'RecordNotOpened');
+        Observer.Expect('view names|text', 'The record is not open.');
+        Observer.Expect('view names|code', 'RecordNotOpened');
+        Observer.Expect('Count', '1');
+        Observer.Expect('Name', 'Rows');
+        Observer.Expect('caller', 'VERSION(1) SORTING(Field1) WHERE(Field1=1(1..3))');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('StepHandler')]
-    procedure Record_ClearOnly_Yes()
+    procedure Record_ClearOnly_Yes_GetViewRaises()
+    // CLAIM: AddRecord of a filtered record; handler: Clear of the RecordRef, answer true: GetView raises RecordNotOpened.
     var
         Observer: Codeunit "Probe Observer";
         FPB: FilterPageBuilder;
@@ -1093,12 +1693,22 @@ codeunit 80091 "PAG FPH RecordRef Tests"
         BuildRecord(FPB, Row);
         RunAndObserve(Observer, FPB);
         Observer.Observe('caller', Row.GetView(false));
-        Observer.Finish();
+        Observer.Expect('RunModal', 'true');
+        Observer.Expect('handler', '[in 67698 VERSION(1) SORTING(Field1) WHERE(Field1=1(1..3)) out error RecordNotOpened]');
+        Observer.Expect('view|text', 'The record is not open.');
+        Observer.Expect('view|code', 'RecordNotOpened');
+        Observer.Expect('view names|text', 'The record is not open.');
+        Observer.Expect('view names|code', 'RecordNotOpened');
+        Observer.Expect('Count', '1');
+        Observer.Expect('Name', 'Rows');
+        Observer.Expect('caller', 'VERSION(1) SORTING(Field1) WHERE(Field1=1(1..3))');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('StepHandler')]
-    procedure Record_ClearOnly_No()
+    procedure Record_ClearOnly_No_GetViewRaises()
+    // CLAIM: AddRecord of a filtered record; handler: Clear of the RecordRef, answer false: GetView raises RecordNotOpened.
     var
         Observer: Codeunit "Probe Observer";
         FPB: FilterPageBuilder;
@@ -1108,12 +1718,22 @@ codeunit 80091 "PAG FPH RecordRef Tests"
         BuildRecord(FPB, Row);
         RunAndObserve(Observer, FPB);
         Observer.Observe('caller', Row.GetView(false));
-        Observer.Finish();
+        Observer.Expect('RunModal', 'false');
+        Observer.Expect('handler', '[in 67698 VERSION(1) SORTING(Field1) WHERE(Field1=1(1..3)) out error RecordNotOpened]');
+        Observer.Expect('view|text', 'The record is not open.');
+        Observer.Expect('view|code', 'RecordNotOpened');
+        Observer.Expect('view names|text', 'The record is not open.');
+        Observer.Expect('view names|code', 'RecordNotOpened');
+        Observer.Expect('Count', '1');
+        Observer.Expect('Name', 'Rows');
+        Observer.Expect('caller', 'VERSION(1) SORTING(Field1) WHERE(Field1=1(1..3))');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('StepHandler')]
-    procedure RecRef_Untouched_Yes()
+    procedure RecRef_Untouched_Yes_KeepsView()
+    // CLAIM: AddRecordRef of a filtered RecordRef; handler: the handler leaves the RecordRef alone, answer true: GetView gives the view from before RunModal.
     var
         Observer: Codeunit "Probe Observer";
         FPB: FilterPageBuilder;
@@ -1123,12 +1743,20 @@ codeunit 80091 "PAG FPH RecordRef Tests"
         BuildRecRef(FPB, CallerRef);
         RunAndObserve(Observer, FPB);
         Observer.Observe('caller', ViewOf(CallerRef));
-        Observer.Finish();
+        Observer.Expect('RunModal', 'true');
+        Observer.Expect('handler', '[in 67698 VERSION(1) SORTING(Field1) WHERE(Field1=1(1..3)) out 67698 VERSION(1) SORTING(Field1) WHERE(Field1=1(1..3))]');
+        Observer.Expect('view', 'VERSION(1) SORTING(Field1) WHERE(Field1=1(1..3))');
+        Observer.Expect('view names', 'VERSION(1) SORTING(Id) WHERE(Id=FILTER(1..3))');
+        Observer.Expect('Count', '1');
+        Observer.Expect('Name', 'Rows');
+        Observer.Expect('caller', '67698 VERSION(1) SORTING(Field1) WHERE(Field1=1(1..3))');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('StepHandler')]
-    procedure RecRef_Untouched_No()
+    procedure RecRef_Untouched_No_KeepsView()
+    // CLAIM: AddRecordRef of a filtered RecordRef; handler: the handler leaves the RecordRef alone, answer false: GetView gives the view from before RunModal.
     var
         Observer: Codeunit "Probe Observer";
         FPB: FilterPageBuilder;
@@ -1138,12 +1766,20 @@ codeunit 80091 "PAG FPH RecordRef Tests"
         BuildRecRef(FPB, CallerRef);
         RunAndObserve(Observer, FPB);
         Observer.Observe('caller', ViewOf(CallerRef));
-        Observer.Finish();
+        Observer.Expect('RunModal', 'false');
+        Observer.Expect('handler', '[in 67698 VERSION(1) SORTING(Field1) WHERE(Field1=1(1..3)) out 67698 VERSION(1) SORTING(Field1) WHERE(Field1=1(1..3))]');
+        Observer.Expect('view', 'VERSION(1) SORTING(Field1) WHERE(Field1=1(1..3))');
+        Observer.Expect('view names', 'VERSION(1) SORTING(Id) WHERE(Id=FILTER(1..3))');
+        Observer.Expect('Count', '1');
+        Observer.Expect('Name', 'Rows');
+        Observer.Expect('caller', '67698 VERSION(1) SORTING(Field1) WHERE(Field1=1(1..3))');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('StepHandler')]
-    procedure RecRef_SetFilter_Yes()
+    procedure RecRef_SetFilter_Yes_TakesHandlerView()
+    // CLAIM: AddRecordRef of a filtered RecordRef; handler: SetFilter on a field of the RecordRef, answer true: GetView gives the view of the RecordRef as the handler left it.
     var
         Observer: Codeunit "Probe Observer";
         FPB: FilterPageBuilder;
@@ -1153,12 +1789,20 @@ codeunit 80091 "PAG FPH RecordRef Tests"
         BuildRecRef(FPB, CallerRef);
         RunAndObserve(Observer, FPB);
         Observer.Observe('caller', ViewOf(CallerRef));
-        Observer.Finish();
+        Observer.Expect('RunModal', 'true');
+        Observer.Expect('handler', '[in 67698 VERSION(1) SORTING(Field1) WHERE(Field1=1(1..3)) out 67698 VERSION(1) SORTING(Field1) WHERE(Field1=1(7))]');
+        Observer.Expect('view', 'VERSION(1) SORTING(Field1) WHERE(Field1=1(7))');
+        Observer.Expect('view names', 'VERSION(1) SORTING(Id) WHERE(Id=FILTER(7))');
+        Observer.Expect('Count', '1');
+        Observer.Expect('Name', 'Rows');
+        Observer.Expect('caller', '67698 VERSION(1) SORTING(Field1) WHERE(Field1=1(7))');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('StepHandler')]
-    procedure RecRef_SetFilter_No()
+    procedure RecRef_SetFilter_No_TakesHandlerView()
+    // CLAIM: AddRecordRef of a filtered RecordRef; handler: SetFilter on a field of the RecordRef, answer false: GetView gives the view of the RecordRef as the handler left it.
     var
         Observer: Codeunit "Probe Observer";
         FPB: FilterPageBuilder;
@@ -1168,12 +1812,20 @@ codeunit 80091 "PAG FPH RecordRef Tests"
         BuildRecRef(FPB, CallerRef);
         RunAndObserve(Observer, FPB);
         Observer.Observe('caller', ViewOf(CallerRef));
-        Observer.Finish();
+        Observer.Expect('RunModal', 'false');
+        Observer.Expect('handler', '[in 67698 VERSION(1) SORTING(Field1) WHERE(Field1=1(1..3)) out 67698 VERSION(1) SORTING(Field1) WHERE(Field1=1(7))]');
+        Observer.Expect('view', 'VERSION(1) SORTING(Field1) WHERE(Field1=1(7))');
+        Observer.Expect('view names', 'VERSION(1) SORTING(Id) WHERE(Id=FILTER(7))');
+        Observer.Expect('Count', '1');
+        Observer.Expect('Name', 'Rows');
+        Observer.Expect('caller', '67698 VERSION(1) SORTING(Field1) WHERE(Field1=1(7))');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('StepHandler')]
-    procedure RecRef_GetTableFiltered_Yes()
+    procedure RecRef_GetTableFiltered_Yes_TakesHandlerView()
+    // CLAIM: AddRecordRef of a filtered RecordRef; handler: GetTable of a filtered record of the same table, answer true: GetView gives the view of the RecordRef as the handler left it.
     var
         Observer: Codeunit "Probe Observer";
         FPB: FilterPageBuilder;
@@ -1183,12 +1835,20 @@ codeunit 80091 "PAG FPH RecordRef Tests"
         BuildRecRef(FPB, CallerRef);
         RunAndObserve(Observer, FPB);
         Observer.Observe('caller', ViewOf(CallerRef));
-        Observer.Finish();
+        Observer.Expect('RunModal', 'true');
+        Observer.Expect('handler', '[in 67698 VERSION(1) SORTING(Field1) WHERE(Field1=1(1..3)) out 67698 VERSION(1) SORTING(Field1) WHERE(Field1=1(7))]');
+        Observer.Expect('view', 'VERSION(1) SORTING(Field1) WHERE(Field1=1(7))');
+        Observer.Expect('view names', 'VERSION(1) SORTING(Id) WHERE(Id=FILTER(7))');
+        Observer.Expect('Count', '1');
+        Observer.Expect('Name', 'Rows');
+        Observer.Expect('caller', '67698 VERSION(1) SORTING(Field1) WHERE(Field1=1(7))');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('StepHandler')]
-    procedure RecRef_GetTableFiltered_No()
+    procedure RecRef_GetTableFiltered_No_TakesHandlerView()
+    // CLAIM: AddRecordRef of a filtered RecordRef; handler: GetTable of a filtered record of the same table, answer false: GetView gives the view of the RecordRef as the handler left it.
     var
         Observer: Codeunit "Probe Observer";
         FPB: FilterPageBuilder;
@@ -1198,12 +1858,20 @@ codeunit 80091 "PAG FPH RecordRef Tests"
         BuildRecRef(FPB, CallerRef);
         RunAndObserve(Observer, FPB);
         Observer.Observe('caller', ViewOf(CallerRef));
-        Observer.Finish();
+        Observer.Expect('RunModal', 'false');
+        Observer.Expect('handler', '[in 67698 VERSION(1) SORTING(Field1) WHERE(Field1=1(1..3)) out 67698 VERSION(1) SORTING(Field1) WHERE(Field1=1(7))]');
+        Observer.Expect('view', 'VERSION(1) SORTING(Field1) WHERE(Field1=1(7))');
+        Observer.Expect('view names', 'VERSION(1) SORTING(Id) WHERE(Id=FILTER(7))');
+        Observer.Expect('Count', '1');
+        Observer.Expect('Name', 'Rows');
+        Observer.Expect('caller', '67698 VERSION(1) SORTING(Field1) WHERE(Field1=1(7))');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('StepHandler')]
-    procedure RecRef_GetTableRecFilter_Yes()
+    procedure RecRef_GetTableRecFilter_Yes_TakesHandlerView()
+    // CLAIM: AddRecordRef of a filtered RecordRef; handler: GetTable of a record of the same table after SetRecFilter, answer true: GetView gives the view of the RecordRef as the handler left it.
     var
         Observer: Codeunit "Probe Observer";
         FPB: FilterPageBuilder;
@@ -1213,12 +1881,20 @@ codeunit 80091 "PAG FPH RecordRef Tests"
         BuildRecRef(FPB, CallerRef);
         RunAndObserve(Observer, FPB);
         Observer.Observe('caller', ViewOf(CallerRef));
-        Observer.Finish();
+        Observer.Expect('RunModal', 'true');
+        Observer.Expect('handler', '[in 67698 VERSION(1) SORTING(Field1) WHERE(Field1=1(1..3)) out 67698 VERSION(1) SORTING(Field1) WHERE(Field1=1(7))]');
+        Observer.Expect('view', 'VERSION(1) SORTING(Field1) WHERE(Field1=1(7))');
+        Observer.Expect('view names', 'VERSION(1) SORTING(Id) WHERE(Id=FILTER(7))');
+        Observer.Expect('Count', '1');
+        Observer.Expect('Name', 'Rows');
+        Observer.Expect('caller', '67698 VERSION(1) SORTING(Field1) WHERE(Field1=1(7))');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('StepHandler')]
-    procedure RecRef_GetTableRecFilter_No()
+    procedure RecRef_GetTableRecFilter_No_TakesHandlerView()
+    // CLAIM: AddRecordRef of a filtered RecordRef; handler: GetTable of a record of the same table after SetRecFilter, answer false: GetView gives the view of the RecordRef as the handler left it.
     var
         Observer: Codeunit "Probe Observer";
         FPB: FilterPageBuilder;
@@ -1228,12 +1904,20 @@ codeunit 80091 "PAG FPH RecordRef Tests"
         BuildRecRef(FPB, CallerRef);
         RunAndObserve(Observer, FPB);
         Observer.Observe('caller', ViewOf(CallerRef));
-        Observer.Finish();
+        Observer.Expect('RunModal', 'false');
+        Observer.Expect('handler', '[in 67698 VERSION(1) SORTING(Field1) WHERE(Field1=1(1..3)) out 67698 VERSION(1) SORTING(Field1) WHERE(Field1=1(7))]');
+        Observer.Expect('view', 'VERSION(1) SORTING(Field1) WHERE(Field1=1(7))');
+        Observer.Expect('view names', 'VERSION(1) SORTING(Id) WHERE(Id=FILTER(7))');
+        Observer.Expect('Count', '1');
+        Observer.Expect('Name', 'Rows');
+        Observer.Expect('caller', '67698 VERSION(1) SORTING(Field1) WHERE(Field1=1(7))');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('StepHandler')]
-    procedure RecRef_GetTableNoFilter_Yes()
+    procedure RecRef_GetTableNoFilter_Yes_TakesHandlerView()
+    // CLAIM: AddRecordRef of a filtered RecordRef; handler: GetTable of a record of the same table without filters, answer true: GetView gives the view of the RecordRef as the handler left it.
     var
         Observer: Codeunit "Probe Observer";
         FPB: FilterPageBuilder;
@@ -1243,12 +1927,20 @@ codeunit 80091 "PAG FPH RecordRef Tests"
         BuildRecRef(FPB, CallerRef);
         RunAndObserve(Observer, FPB);
         Observer.Observe('caller', ViewOf(CallerRef));
-        Observer.Finish();
+        Observer.Expect('RunModal', 'true');
+        Observer.Expect('handler', '[in 67698 VERSION(1) SORTING(Field1) WHERE(Field1=1(1..3)) out 67698 VERSION(1) SORTING(Field1)]');
+        Observer.Expect('view', 'VERSION(1) SORTING(Field1)');
+        Observer.Expect('view names', 'VERSION(1) SORTING(Id)');
+        Observer.Expect('Count', '1');
+        Observer.Expect('Name', 'Rows');
+        Observer.Expect('caller', '67698 VERSION(1) SORTING(Field1)');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('StepHandler')]
-    procedure RecRef_GetTableNoFilter_No()
+    procedure RecRef_GetTableNoFilter_No_TakesHandlerView()
+    // CLAIM: AddRecordRef of a filtered RecordRef; handler: GetTable of a record of the same table without filters, answer false: GetView gives the view of the RecordRef as the handler left it.
     var
         Observer: Codeunit "Probe Observer";
         FPB: FilterPageBuilder;
@@ -1258,12 +1950,66 @@ codeunit 80091 "PAG FPH RecordRef Tests"
         BuildRecRef(FPB, CallerRef);
         RunAndObserve(Observer, FPB);
         Observer.Observe('caller', ViewOf(CallerRef));
-        Observer.Finish();
+        Observer.Expect('RunModal', 'false');
+        Observer.Expect('handler', '[in 67698 VERSION(1) SORTING(Field1) WHERE(Field1=1(1..3)) out 67698 VERSION(1) SORTING(Field1)]');
+        Observer.Expect('view', 'VERSION(1) SORTING(Field1)');
+        Observer.Expect('view names', 'VERSION(1) SORTING(Id)');
+        Observer.Expect('Count', '1');
+        Observer.Expect('Name', 'Rows');
+        Observer.Expect('caller', '67698 VERSION(1) SORTING(Field1)');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('StepHandler')]
-    procedure RecRef_GetTableTemp_Yes()
+    procedure RecRef_GetTableOtherField_Yes_TakesHandlerView()
+    // CLAIM: AddRecordRef of a filtered RecordRef; handler: GetTable of a record of the same table with a filter on Id and on a field that was not added to the builder, answer true: GetView gives the view of the RecordRef as the handler left it.
+    var
+        Observer: Codeunit "Probe Observer";
+        FPB: FilterPageBuilder;
+        CallerRef: RecordRef;
+    begin
+        Initialize('GetTableOtherField', true);
+        BuildRecRef(FPB, CallerRef);
+        RunAndObserve(Observer, FPB);
+        Observer.Observe('caller', ViewOf(CallerRef));
+        Observer.Expect('RunModal', 'true');
+        Observer.Expect('handler', '[in 67698 VERSION(1) SORTING(Field1) WHERE(Field1=1(1..3)) out 67698 VERSION(1) SORTING(Field1) WHERE(Field1=1(7),Field2=1(x))]');
+        Observer.Expect('view', 'VERSION(1) SORTING(Field1) WHERE(Field1=1(7),Field2=1(x))');
+        Observer.Expect('view names', 'VERSION(1) SORTING(Id) WHERE(Id=FILTER(7),Name=FILTER(x))');
+        Observer.Expect('Count', '1');
+        Observer.Expect('Name', 'Rows');
+        Observer.Expect('caller', '67698 VERSION(1) SORTING(Field1) WHERE(Field1=1(7),Field2=1(x))');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('StepHandler')]
+    procedure RecRef_GetTableSorted_Yes_TakesHandlerView()
+    // CLAIM: AddRecordRef of a filtered RecordRef; handler: GetTable of a filtered record of the same table with another key, descending, answer true: GetView gives the view of the RecordRef as the handler left it.
+    var
+        Observer: Codeunit "Probe Observer";
+        FPB: FilterPageBuilder;
+        CallerRef: RecordRef;
+    begin
+        Initialize('GetTableSorted', true);
+        BuildRecRef(FPB, CallerRef);
+        RunAndObserve(Observer, FPB);
+        Observer.Observe('caller', ViewOf(CallerRef));
+        Observer.Expect('RunModal', 'true');
+        Observer.Expect('handler', '[in 67698 VERSION(1) SORTING(Field1) WHERE(Field1=1(1..3)) out 67698 VERSION(1) SORTING(Field2,Field1) ORDER(1) WHERE(Field1=1(7))]');
+        Observer.Expect('view', 'VERSION(1) SORTING(Field2,Field1) ORDER(1) WHERE(Field1=1(7))');
+        Observer.Expect('view names', 'VERSION(1) SORTING(Name,Id) ORDER(Descending) WHERE(Id=FILTER(7))');
+        Observer.Expect('Count', '1');
+        Observer.Expect('Name', 'Rows');
+        Observer.Expect('caller', '67698 VERSION(1) SORTING(Field2,Field1) ORDER(1) WHERE(Field1=1(7))');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('StepHandler')]
+    procedure RecRef_GetTableTemp_Yes_TakesHandlerView()
+    // CLAIM: AddRecordRef of a filtered RecordRef; handler: GetTable of a filtered temporary record of the same table, answer true: GetView gives the view of the RecordRef as the handler left it.
     var
         Observer: Codeunit "Probe Observer";
         FPB: FilterPageBuilder;
@@ -1273,12 +2019,20 @@ codeunit 80091 "PAG FPH RecordRef Tests"
         BuildRecRef(FPB, CallerRef);
         RunAndObserve(Observer, FPB);
         Observer.Observe('caller', ViewOf(CallerRef));
-        Observer.Finish();
+        Observer.Expect('RunModal', 'true');
+        Observer.Expect('handler', '[in 67698 VERSION(1) SORTING(Field1) WHERE(Field1=1(1..3)) out 67698 VERSION(1) SORTING(Field1) WHERE(Field1=1(7))]');
+        Observer.Expect('view', 'VERSION(1) SORTING(Field1) WHERE(Field1=1(7))');
+        Observer.Expect('view names', 'VERSION(1) SORTING(Id) WHERE(Id=FILTER(7))');
+        Observer.Expect('Count', '1');
+        Observer.Expect('Name', 'Rows');
+        Observer.Expect('caller', '67698 VERSION(1) SORTING(Field1) WHERE(Field1=1(7))');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('StepHandler')]
-    procedure RecRef_GetTableTemp_No()
+    procedure RecRef_GetTableTemp_No_TakesHandlerView()
+    // CLAIM: AddRecordRef of a filtered RecordRef; handler: GetTable of a filtered temporary record of the same table, answer false: GetView gives the view of the RecordRef as the handler left it.
     var
         Observer: Codeunit "Probe Observer";
         FPB: FilterPageBuilder;
@@ -1288,12 +2042,20 @@ codeunit 80091 "PAG FPH RecordRef Tests"
         BuildRecRef(FPB, CallerRef);
         RunAndObserve(Observer, FPB);
         Observer.Observe('caller', ViewOf(CallerRef));
-        Observer.Finish();
+        Observer.Expect('RunModal', 'false');
+        Observer.Expect('handler', '[in 67698 VERSION(1) SORTING(Field1) WHERE(Field1=1(1..3)) out 67698 VERSION(1) SORTING(Field1) WHERE(Field1=1(7))]');
+        Observer.Expect('view', 'VERSION(1) SORTING(Field1) WHERE(Field1=1(7))');
+        Observer.Expect('view names', 'VERSION(1) SORTING(Id) WHERE(Id=FILTER(7))');
+        Observer.Expect('Count', '1');
+        Observer.Expect('Name', 'Rows');
+        Observer.Expect('caller', '67698 VERSION(1) SORTING(Field1) WHERE(Field1=1(7))');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('StepHandler')]
-    procedure RecRef_GetTableOther_Yes()
+    procedure RecRef_GetTableOther_Yes_TakesHandlerView()
+    // CLAIM: AddRecordRef of a filtered RecordRef; handler: GetTable of a filtered record of another table, answer true: GetView gives the view of the RecordRef as the handler left it.
     var
         Observer: Codeunit "Probe Observer";
         FPB: FilterPageBuilder;
@@ -1303,12 +2065,20 @@ codeunit 80091 "PAG FPH RecordRef Tests"
         BuildRecRef(FPB, CallerRef);
         RunAndObserve(Observer, FPB);
         Observer.Observe('caller', ViewOf(CallerRef));
-        Observer.Finish();
+        Observer.Expect('RunModal', 'true');
+        Observer.Expect('handler', '[in 67698 VERSION(1) SORTING(Field1) WHERE(Field1=1(1..3)) out 67699 VERSION(1) SORTING(Field1) WHERE(Field1=1(7))]');
+        Observer.Expect('view', 'VERSION(1) SORTING(Field1) WHERE(Field1=1(7))');
+        Observer.Expect('view names', 'VERSION(1) SORTING(Id) WHERE(Id=FILTER(7))');
+        Observer.Expect('Count', '1');
+        Observer.Expect('Name', 'Rows');
+        Observer.Expect('caller', '67699 VERSION(1) SORTING(Field1) WHERE(Field1=1(7))');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('StepHandler')]
-    procedure RecRef_GetTableOther_No()
+    procedure RecRef_GetTableOther_No_TakesHandlerView()
+    // CLAIM: AddRecordRef of a filtered RecordRef; handler: GetTable of a filtered record of another table, answer false: GetView gives the view of the RecordRef as the handler left it.
     var
         Observer: Codeunit "Probe Observer";
         FPB: FilterPageBuilder;
@@ -1318,12 +2088,20 @@ codeunit 80091 "PAG FPH RecordRef Tests"
         BuildRecRef(FPB, CallerRef);
         RunAndObserve(Observer, FPB);
         Observer.Observe('caller', ViewOf(CallerRef));
-        Observer.Finish();
+        Observer.Expect('RunModal', 'false');
+        Observer.Expect('handler', '[in 67698 VERSION(1) SORTING(Field1) WHERE(Field1=1(1..3)) out 67699 VERSION(1) SORTING(Field1) WHERE(Field1=1(7))]');
+        Observer.Expect('view', 'VERSION(1) SORTING(Field1) WHERE(Field1=1(7))');
+        Observer.Expect('view names', 'VERSION(1) SORTING(Id) WHERE(Id=FILTER(7))');
+        Observer.Expect('Count', '1');
+        Observer.Expect('Name', 'Rows');
+        Observer.Expect('caller', '67699 VERSION(1) SORTING(Field1) WHERE(Field1=1(7))');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('StepHandler')]
-    procedure RecRef_GetTableThenFilter_Yes()
+    procedure RecRef_GetTableThenFilter_Yes_TakesHandlerView()
+    // CLAIM: AddRecordRef of a filtered RecordRef; handler: GetTable of a filtered record of the same table, then SetFilter on the RecordRef, answer true: GetView gives the view of the RecordRef as the handler left it.
     var
         Observer: Codeunit "Probe Observer";
         FPB: FilterPageBuilder;
@@ -1333,12 +2111,20 @@ codeunit 80091 "PAG FPH RecordRef Tests"
         BuildRecRef(FPB, CallerRef);
         RunAndObserve(Observer, FPB);
         Observer.Observe('caller', ViewOf(CallerRef));
-        Observer.Finish();
+        Observer.Expect('RunModal', 'true');
+        Observer.Expect('handler', '[in 67698 VERSION(1) SORTING(Field1) WHERE(Field1=1(1..3)) out 67698 VERSION(1) SORTING(Field1) WHERE(Field1=1(8))]');
+        Observer.Expect('view', 'VERSION(1) SORTING(Field1) WHERE(Field1=1(8))');
+        Observer.Expect('view names', 'VERSION(1) SORTING(Id) WHERE(Id=FILTER(8))');
+        Observer.Expect('Count', '1');
+        Observer.Expect('Name', 'Rows');
+        Observer.Expect('caller', '67698 VERSION(1) SORTING(Field1) WHERE(Field1=1(8))');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('StepHandler')]
-    procedure RecRef_GetTableThenFilter_No()
+    procedure RecRef_GetTableThenFilter_No_TakesHandlerView()
+    // CLAIM: AddRecordRef of a filtered RecordRef; handler: GetTable of a filtered record of the same table, then SetFilter on the RecordRef, answer false: GetView gives the view of the RecordRef as the handler left it.
     var
         Observer: Codeunit "Probe Observer";
         FPB: FilterPageBuilder;
@@ -1348,12 +2134,20 @@ codeunit 80091 "PAG FPH RecordRef Tests"
         BuildRecRef(FPB, CallerRef);
         RunAndObserve(Observer, FPB);
         Observer.Observe('caller', ViewOf(CallerRef));
-        Observer.Finish();
+        Observer.Expect('RunModal', 'false');
+        Observer.Expect('handler', '[in 67698 VERSION(1) SORTING(Field1) WHERE(Field1=1(1..3)) out 67698 VERSION(1) SORTING(Field1) WHERE(Field1=1(8))]');
+        Observer.Expect('view', 'VERSION(1) SORTING(Field1) WHERE(Field1=1(8))');
+        Observer.Expect('view names', 'VERSION(1) SORTING(Id) WHERE(Id=FILTER(8))');
+        Observer.Expect('Count', '1');
+        Observer.Expect('Name', 'Rows');
+        Observer.Expect('caller', '67698 VERSION(1) SORTING(Field1) WHERE(Field1=1(8))');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('StepHandler')]
-    procedure RecRef_FilterThenGetTable_Yes()
+    procedure RecRef_FilterThenGetTable_Yes_TakesHandlerView()
+    // CLAIM: AddRecordRef of a filtered RecordRef; handler: SetFilter on the RecordRef, then GetTable of a filtered record of the same table, answer true: GetView gives the view of the RecordRef as the handler left it.
     var
         Observer: Codeunit "Probe Observer";
         FPB: FilterPageBuilder;
@@ -1363,12 +2157,20 @@ codeunit 80091 "PAG FPH RecordRef Tests"
         BuildRecRef(FPB, CallerRef);
         RunAndObserve(Observer, FPB);
         Observer.Observe('caller', ViewOf(CallerRef));
-        Observer.Finish();
+        Observer.Expect('RunModal', 'true');
+        Observer.Expect('handler', '[in 67698 VERSION(1) SORTING(Field1) WHERE(Field1=1(1..3)) out 67698 VERSION(1) SORTING(Field1) WHERE(Field1=1(7))]');
+        Observer.Expect('view', 'VERSION(1) SORTING(Field1) WHERE(Field1=1(7))');
+        Observer.Expect('view names', 'VERSION(1) SORTING(Id) WHERE(Id=FILTER(7))');
+        Observer.Expect('Count', '1');
+        Observer.Expect('Name', 'Rows');
+        Observer.Expect('caller', '67698 VERSION(1) SORTING(Field1) WHERE(Field1=1(7))');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('StepHandler')]
-    procedure RecRef_FilterThenGetTable_No()
+    procedure RecRef_FilterThenGetTable_No_TakesHandlerView()
+    // CLAIM: AddRecordRef of a filtered RecordRef; handler: SetFilter on the RecordRef, then GetTable of a filtered record of the same table, answer false: GetView gives the view of the RecordRef as the handler left it.
     var
         Observer: Codeunit "Probe Observer";
         FPB: FilterPageBuilder;
@@ -1378,12 +2180,20 @@ codeunit 80091 "PAG FPH RecordRef Tests"
         BuildRecRef(FPB, CallerRef);
         RunAndObserve(Observer, FPB);
         Observer.Observe('caller', ViewOf(CallerRef));
-        Observer.Finish();
+        Observer.Expect('RunModal', 'false');
+        Observer.Expect('handler', '[in 67698 VERSION(1) SORTING(Field1) WHERE(Field1=1(1..3)) out 67698 VERSION(1) SORTING(Field1) WHERE(Field1=1(7))]');
+        Observer.Expect('view', 'VERSION(1) SORTING(Field1) WHERE(Field1=1(7))');
+        Observer.Expect('view names', 'VERSION(1) SORTING(Id) WHERE(Id=FILTER(7))');
+        Observer.Expect('Count', '1');
+        Observer.Expect('Name', 'Rows');
+        Observer.Expect('caller', '67698 VERSION(1) SORTING(Field1) WHERE(Field1=1(7))');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('StepHandler')]
-    procedure RecRef_CloseOpenSame_Yes()
+    procedure RecRef_CloseOpenSame_Yes_TakesHandlerView()
+    // CLAIM: AddRecordRef of a filtered RecordRef; handler: Close, Open of the same table, SetFilter, answer true: GetView gives the view of the RecordRef as the handler left it.
     var
         Observer: Codeunit "Probe Observer";
         FPB: FilterPageBuilder;
@@ -1393,12 +2203,20 @@ codeunit 80091 "PAG FPH RecordRef Tests"
         BuildRecRef(FPB, CallerRef);
         RunAndObserve(Observer, FPB);
         Observer.Observe('caller', ViewOf(CallerRef));
-        Observer.Finish();
+        Observer.Expect('RunModal', 'true');
+        Observer.Expect('handler', '[in 67698 VERSION(1) SORTING(Field1) WHERE(Field1=1(1..3)) out 67698 VERSION(1) SORTING(Field1) WHERE(Field1=1(7))]');
+        Observer.Expect('view', 'VERSION(1) SORTING(Field1) WHERE(Field1=1(7))');
+        Observer.Expect('view names', 'VERSION(1) SORTING(Id) WHERE(Id=FILTER(7))');
+        Observer.Expect('Count', '1');
+        Observer.Expect('Name', 'Rows');
+        Observer.Expect('caller', '67698 VERSION(1) SORTING(Field1) WHERE(Field1=1(7))');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('StepHandler')]
-    procedure RecRef_CloseOpenSame_No()
+    procedure RecRef_CloseOpenSame_No_TakesHandlerView()
+    // CLAIM: AddRecordRef of a filtered RecordRef; handler: Close, Open of the same table, SetFilter, answer false: GetView gives the view of the RecordRef as the handler left it.
     var
         Observer: Codeunit "Probe Observer";
         FPB: FilterPageBuilder;
@@ -1408,12 +2226,20 @@ codeunit 80091 "PAG FPH RecordRef Tests"
         BuildRecRef(FPB, CallerRef);
         RunAndObserve(Observer, FPB);
         Observer.Observe('caller', ViewOf(CallerRef));
-        Observer.Finish();
+        Observer.Expect('RunModal', 'false');
+        Observer.Expect('handler', '[in 67698 VERSION(1) SORTING(Field1) WHERE(Field1=1(1..3)) out 67698 VERSION(1) SORTING(Field1) WHERE(Field1=1(7))]');
+        Observer.Expect('view', 'VERSION(1) SORTING(Field1) WHERE(Field1=1(7))');
+        Observer.Expect('view names', 'VERSION(1) SORTING(Id) WHERE(Id=FILTER(7))');
+        Observer.Expect('Count', '1');
+        Observer.Expect('Name', 'Rows');
+        Observer.Expect('caller', '67698 VERSION(1) SORTING(Field1) WHERE(Field1=1(7))');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('StepHandler')]
-    procedure RecRef_CloseOpenOther_Yes()
+    procedure RecRef_CloseOpenOther_Yes_TakesHandlerView()
+    // CLAIM: AddRecordRef of a filtered RecordRef; handler: Close, Open of another table, SetFilter, answer true: GetView gives the view of the RecordRef as the handler left it.
     var
         Observer: Codeunit "Probe Observer";
         FPB: FilterPageBuilder;
@@ -1423,12 +2249,20 @@ codeunit 80091 "PAG FPH RecordRef Tests"
         BuildRecRef(FPB, CallerRef);
         RunAndObserve(Observer, FPB);
         Observer.Observe('caller', ViewOf(CallerRef));
-        Observer.Finish();
+        Observer.Expect('RunModal', 'true');
+        Observer.Expect('handler', '[in 67698 VERSION(1) SORTING(Field1) WHERE(Field1=1(1..3)) out 67699 VERSION(1) SORTING(Field1) WHERE(Field1=1(7))]');
+        Observer.Expect('view', 'VERSION(1) SORTING(Field1) WHERE(Field1=1(7))');
+        Observer.Expect('view names', 'VERSION(1) SORTING(Id) WHERE(Id=FILTER(7))');
+        Observer.Expect('Count', '1');
+        Observer.Expect('Name', 'Rows');
+        Observer.Expect('caller', '67699 VERSION(1) SORTING(Field1) WHERE(Field1=1(7))');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('StepHandler')]
-    procedure RecRef_CloseOpenOther_No()
+    procedure RecRef_CloseOpenOther_No_TakesHandlerView()
+    // CLAIM: AddRecordRef of a filtered RecordRef; handler: Close, Open of another table, SetFilter, answer false: GetView gives the view of the RecordRef as the handler left it.
     var
         Observer: Codeunit "Probe Observer";
         FPB: FilterPageBuilder;
@@ -1438,12 +2272,20 @@ codeunit 80091 "PAG FPH RecordRef Tests"
         BuildRecRef(FPB, CallerRef);
         RunAndObserve(Observer, FPB);
         Observer.Observe('caller', ViewOf(CallerRef));
-        Observer.Finish();
+        Observer.Expect('RunModal', 'false');
+        Observer.Expect('handler', '[in 67698 VERSION(1) SORTING(Field1) WHERE(Field1=1(1..3)) out 67699 VERSION(1) SORTING(Field1) WHERE(Field1=1(7))]');
+        Observer.Expect('view', 'VERSION(1) SORTING(Field1) WHERE(Field1=1(7))');
+        Observer.Expect('view names', 'VERSION(1) SORTING(Id) WHERE(Id=FILTER(7))');
+        Observer.Expect('Count', '1');
+        Observer.Expect('Name', 'Rows');
+        Observer.Expect('caller', '67699 VERSION(1) SORTING(Field1) WHERE(Field1=1(7))');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('StepHandler')]
-    procedure RecRef_AssignSame_Yes()
+    procedure RecRef_AssignSame_Yes_TakesHandlerView()
+    // CLAIM: AddRecordRef of a filtered RecordRef; handler: := of another filtered RecordRef on the same table, answer true: GetView gives the view of the RecordRef as the handler left it.
     var
         Observer: Codeunit "Probe Observer";
         FPB: FilterPageBuilder;
@@ -1453,12 +2295,20 @@ codeunit 80091 "PAG FPH RecordRef Tests"
         BuildRecRef(FPB, CallerRef);
         RunAndObserve(Observer, FPB);
         Observer.Observe('caller', ViewOf(CallerRef));
-        Observer.Finish();
+        Observer.Expect('RunModal', 'true');
+        Observer.Expect('handler', '[in 67698 VERSION(1) SORTING(Field1) WHERE(Field1=1(1..3)) out 67698 VERSION(1) SORTING(Field1) WHERE(Field1=1(7))]');
+        Observer.Expect('view', 'VERSION(1) SORTING(Field1) WHERE(Field1=1(7))');
+        Observer.Expect('view names', 'VERSION(1) SORTING(Id) WHERE(Id=FILTER(7))');
+        Observer.Expect('Count', '1');
+        Observer.Expect('Name', 'Rows');
+        Observer.Expect('caller', '67698 VERSION(1) SORTING(Field1) WHERE(Field1=1(7))');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('StepHandler')]
-    procedure RecRef_AssignSame_No()
+    procedure RecRef_AssignSame_No_TakesHandlerView()
+    // CLAIM: AddRecordRef of a filtered RecordRef; handler: := of another filtered RecordRef on the same table, answer false: GetView gives the view of the RecordRef as the handler left it.
     var
         Observer: Codeunit "Probe Observer";
         FPB: FilterPageBuilder;
@@ -1468,12 +2318,20 @@ codeunit 80091 "PAG FPH RecordRef Tests"
         BuildRecRef(FPB, CallerRef);
         RunAndObserve(Observer, FPB);
         Observer.Observe('caller', ViewOf(CallerRef));
-        Observer.Finish();
+        Observer.Expect('RunModal', 'false');
+        Observer.Expect('handler', '[in 67698 VERSION(1) SORTING(Field1) WHERE(Field1=1(1..3)) out 67698 VERSION(1) SORTING(Field1) WHERE(Field1=1(7))]');
+        Observer.Expect('view', 'VERSION(1) SORTING(Field1) WHERE(Field1=1(7))');
+        Observer.Expect('view names', 'VERSION(1) SORTING(Id) WHERE(Id=FILTER(7))');
+        Observer.Expect('Count', '1');
+        Observer.Expect('Name', 'Rows');
+        Observer.Expect('caller', '67698 VERSION(1) SORTING(Field1) WHERE(Field1=1(7))');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('StepHandler')]
-    procedure RecRef_AssignOther_Yes()
+    procedure RecRef_AssignOther_Yes_TakesHandlerView()
+    // CLAIM: AddRecordRef of a filtered RecordRef; handler: := of a filtered RecordRef on another table, answer true: GetView gives the view of the RecordRef as the handler left it.
     var
         Observer: Codeunit "Probe Observer";
         FPB: FilterPageBuilder;
@@ -1483,12 +2341,20 @@ codeunit 80091 "PAG FPH RecordRef Tests"
         BuildRecRef(FPB, CallerRef);
         RunAndObserve(Observer, FPB);
         Observer.Observe('caller', ViewOf(CallerRef));
-        Observer.Finish();
+        Observer.Expect('RunModal', 'true');
+        Observer.Expect('handler', '[in 67698 VERSION(1) SORTING(Field1) WHERE(Field1=1(1..3)) out 67699 VERSION(1) SORTING(Field1) WHERE(Field1=1(7))]');
+        Observer.Expect('view', 'VERSION(1) SORTING(Field1) WHERE(Field1=1(7))');
+        Observer.Expect('view names', 'VERSION(1) SORTING(Id) WHERE(Id=FILTER(7))');
+        Observer.Expect('Count', '1');
+        Observer.Expect('Name', 'Rows');
+        Observer.Expect('caller', '67699 VERSION(1) SORTING(Field1) WHERE(Field1=1(7))');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('StepHandler')]
-    procedure RecRef_AssignOther_No()
+    procedure RecRef_AssignOther_No_TakesHandlerView()
+    // CLAIM: AddRecordRef of a filtered RecordRef; handler: := of a filtered RecordRef on another table, answer false: GetView gives the view of the RecordRef as the handler left it.
     var
         Observer: Codeunit "Probe Observer";
         FPB: FilterPageBuilder;
@@ -1498,12 +2364,20 @@ codeunit 80091 "PAG FPH RecordRef Tests"
         BuildRecRef(FPB, CallerRef);
         RunAndObserve(Observer, FPB);
         Observer.Observe('caller', ViewOf(CallerRef));
-        Observer.Finish();
+        Observer.Expect('RunModal', 'false');
+        Observer.Expect('handler', '[in 67698 VERSION(1) SORTING(Field1) WHERE(Field1=1(1..3)) out 67699 VERSION(1) SORTING(Field1) WHERE(Field1=1(7))]');
+        Observer.Expect('view', 'VERSION(1) SORTING(Field1) WHERE(Field1=1(7))');
+        Observer.Expect('view names', 'VERSION(1) SORTING(Id) WHERE(Id=FILTER(7))');
+        Observer.Expect('Count', '1');
+        Observer.Expect('Name', 'Rows');
+        Observer.Expect('caller', '67699 VERSION(1) SORTING(Field1) WHERE(Field1=1(7))');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('StepHandler')]
-    procedure RecRef_CopySame_Yes()
+    procedure RecRef_CopySame_Yes_TakesHandlerView()
+    // CLAIM: AddRecordRef of a filtered RecordRef; handler: Copy of another filtered RecordRef on the same table, answer true: GetView gives the view of the RecordRef as the handler left it.
     var
         Observer: Codeunit "Probe Observer";
         FPB: FilterPageBuilder;
@@ -1513,12 +2387,20 @@ codeunit 80091 "PAG FPH RecordRef Tests"
         BuildRecRef(FPB, CallerRef);
         RunAndObserve(Observer, FPB);
         Observer.Observe('caller', ViewOf(CallerRef));
-        Observer.Finish();
+        Observer.Expect('RunModal', 'true');
+        Observer.Expect('handler', '[in 67698 VERSION(1) SORTING(Field1) WHERE(Field1=1(1..3)) out 67698 VERSION(1) SORTING(Field1) WHERE(Field1=1(7))]');
+        Observer.Expect('view', 'VERSION(1) SORTING(Field1) WHERE(Field1=1(7))');
+        Observer.Expect('view names', 'VERSION(1) SORTING(Id) WHERE(Id=FILTER(7))');
+        Observer.Expect('Count', '1');
+        Observer.Expect('Name', 'Rows');
+        Observer.Expect('caller', '67698 VERSION(1) SORTING(Field1) WHERE(Field1=1(7))');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('StepHandler')]
-    procedure RecRef_CopySame_No()
+    procedure RecRef_CopySame_No_TakesHandlerView()
+    // CLAIM: AddRecordRef of a filtered RecordRef; handler: Copy of another filtered RecordRef on the same table, answer false: GetView gives the view of the RecordRef as the handler left it.
     var
         Observer: Codeunit "Probe Observer";
         FPB: FilterPageBuilder;
@@ -1528,12 +2410,20 @@ codeunit 80091 "PAG FPH RecordRef Tests"
         BuildRecRef(FPB, CallerRef);
         RunAndObserve(Observer, FPB);
         Observer.Observe('caller', ViewOf(CallerRef));
-        Observer.Finish();
+        Observer.Expect('RunModal', 'false');
+        Observer.Expect('handler', '[in 67698 VERSION(1) SORTING(Field1) WHERE(Field1=1(1..3)) out 67698 VERSION(1) SORTING(Field1) WHERE(Field1=1(7))]');
+        Observer.Expect('view', 'VERSION(1) SORTING(Field1) WHERE(Field1=1(7))');
+        Observer.Expect('view names', 'VERSION(1) SORTING(Id) WHERE(Id=FILTER(7))');
+        Observer.Expect('Count', '1');
+        Observer.Expect('Name', 'Rows');
+        Observer.Expect('caller', '67698 VERSION(1) SORTING(Field1) WHERE(Field1=1(7))');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('StepHandler')]
-    procedure RecRef_CloseOnly_Yes()
+    procedure RecRef_CloseOnly_Yes_GetViewRaises()
+    // CLAIM: AddRecordRef of a filtered RecordRef; handler: Close, answer true: GetView raises RecordNotOpened.
     var
         Observer: Codeunit "Probe Observer";
         FPB: FilterPageBuilder;
@@ -1543,12 +2433,22 @@ codeunit 80091 "PAG FPH RecordRef Tests"
         BuildRecRef(FPB, CallerRef);
         RunAndObserve(Observer, FPB);
         Observer.Observe('caller', ViewOf(CallerRef));
-        Observer.Finish();
+        Observer.Expect('RunModal', 'true');
+        Observer.Expect('handler', '[in 67698 VERSION(1) SORTING(Field1) WHERE(Field1=1(1..3)) out error RecordNotOpened]');
+        Observer.Expect('view|text', 'The record is not open.');
+        Observer.Expect('view|code', 'RecordNotOpened');
+        Observer.Expect('view names|text', 'The record is not open.');
+        Observer.Expect('view names|code', 'RecordNotOpened');
+        Observer.Expect('Count', '1');
+        Observer.Expect('Name', 'Rows');
+        Observer.Expect('caller', 'error RecordNotOpened');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('StepHandler')]
-    procedure RecRef_CloseOnly_No()
+    procedure RecRef_CloseOnly_No_GetViewRaises()
+    // CLAIM: AddRecordRef of a filtered RecordRef; handler: Close, answer false: GetView raises RecordNotOpened.
     var
         Observer: Codeunit "Probe Observer";
         FPB: FilterPageBuilder;
@@ -1558,12 +2458,22 @@ codeunit 80091 "PAG FPH RecordRef Tests"
         BuildRecRef(FPB, CallerRef);
         RunAndObserve(Observer, FPB);
         Observer.Observe('caller', ViewOf(CallerRef));
-        Observer.Finish();
+        Observer.Expect('RunModal', 'false');
+        Observer.Expect('handler', '[in 67698 VERSION(1) SORTING(Field1) WHERE(Field1=1(1..3)) out error RecordNotOpened]');
+        Observer.Expect('view|text', 'The record is not open.');
+        Observer.Expect('view|code', 'RecordNotOpened');
+        Observer.Expect('view names|text', 'The record is not open.');
+        Observer.Expect('view names|code', 'RecordNotOpened');
+        Observer.Expect('Count', '1');
+        Observer.Expect('Name', 'Rows');
+        Observer.Expect('caller', 'error RecordNotOpened');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('StepHandler')]
-    procedure RecRef_ClearOnly_Yes()
+    procedure RecRef_ClearOnly_Yes_GetViewRaises()
+    // CLAIM: AddRecordRef of a filtered RecordRef; handler: Clear of the RecordRef, answer true: GetView raises RecordNotOpened.
     var
         Observer: Codeunit "Probe Observer";
         FPB: FilterPageBuilder;
@@ -1573,12 +2483,22 @@ codeunit 80091 "PAG FPH RecordRef Tests"
         BuildRecRef(FPB, CallerRef);
         RunAndObserve(Observer, FPB);
         Observer.Observe('caller', ViewOf(CallerRef));
-        Observer.Finish();
+        Observer.Expect('RunModal', 'true');
+        Observer.Expect('handler', '[in 67698 VERSION(1) SORTING(Field1) WHERE(Field1=1(1..3)) out error RecordNotOpened]');
+        Observer.Expect('view|text', 'The record is not open.');
+        Observer.Expect('view|code', 'RecordNotOpened');
+        Observer.Expect('view names|text', 'The record is not open.');
+        Observer.Expect('view names|code', 'RecordNotOpened');
+        Observer.Expect('Count', '1');
+        Observer.Expect('Name', 'Rows');
+        Observer.Expect('caller', 'error RecordNotOpened');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('StepHandler')]
-    procedure RecRef_ClearOnly_No()
+    procedure RecRef_ClearOnly_No_GetViewRaises()
+    // CLAIM: AddRecordRef of a filtered RecordRef; handler: Clear of the RecordRef, answer false: GetView raises RecordNotOpened.
     var
         Observer: Codeunit "Probe Observer";
         FPB: FilterPageBuilder;
@@ -1588,12 +2508,22 @@ codeunit 80091 "PAG FPH RecordRef Tests"
         BuildRecRef(FPB, CallerRef);
         RunAndObserve(Observer, FPB);
         Observer.Observe('caller', ViewOf(CallerRef));
-        Observer.Finish();
+        Observer.Expect('RunModal', 'false');
+        Observer.Expect('handler', '[in 67698 VERSION(1) SORTING(Field1) WHERE(Field1=1(1..3)) out error RecordNotOpened]');
+        Observer.Expect('view|text', 'The record is not open.');
+        Observer.Expect('view|code', 'RecordNotOpened');
+        Observer.Expect('view names|text', 'The record is not open.');
+        Observer.Expect('view names|code', 'RecordNotOpened');
+        Observer.Expect('Count', '1');
+        Observer.Expect('Name', 'Rows');
+        Observer.Expect('caller', 'error RecordNotOpened');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('StepHandler')]
-    procedure RunAgain_Table_SetFilter()
+    procedure RunAgain_Table_SetFilter_SecondStartsWithoutFilter()
+    // CLAIM: AddTable and SetView; handler: SetFilter on a field of the RecordRef, answer true: the second RunModal starts without a filter.
     var
         Observer: Codeunit "Probe Observer";
         FPB: FilterPageBuilder;
@@ -1604,12 +2534,26 @@ codeunit 80091 "PAG FPH RecordRef Tests"
         Initialize('Untouched', true);
         Observer.Observe('next', 'second RunModal');
         RunAndObserve(Observer, FPB);
-        Observer.Finish();
+        Observer.Expect('RunModal', 'true');
+        Observer.Expect('handler', '[in 67698 VERSION(1) SORTING(Field1) WHERE(Field1=1(1..3)) out 67698 VERSION(1) SORTING(Field1) WHERE(Field1=1(7))]');
+        Observer.Expect('view', 'VERSION(1) SORTING(Field1) WHERE(Field1=1(7))');
+        Observer.Expect('view names', 'VERSION(1) SORTING(Id) WHERE(Id=FILTER(7))');
+        Observer.Expect('Count', '1');
+        Observer.Expect('Name', 'Rows');
+        Observer.Expect('next', 'second RunModal');
+        Observer.Expect('RunModal', 'true');
+        Observer.Expect('handler', '[in 67698 VERSION(1) SORTING(Field1) out 67698 VERSION(1) SORTING(Field1)]');
+        Observer.Expect('view', 'VERSION(1) SORTING(Field1)');
+        Observer.Expect('view names', 'VERSION(1) SORTING(Id)');
+        Observer.Expect('Count', '1');
+        Observer.Expect('Name', 'Rows');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('StepHandler')]
-    procedure RunAgain_Table_GetTableFiltered()
+    procedure RunAgain_Table_GetTableFiltered_SecondStartsWithoutFilter()
+    // CLAIM: AddTable and SetView; handler: GetTable of a filtered record of the same table, answer true: the second RunModal starts without a filter.
     var
         Observer: Codeunit "Probe Observer";
         FPB: FilterPageBuilder;
@@ -1620,12 +2564,26 @@ codeunit 80091 "PAG FPH RecordRef Tests"
         Initialize('Untouched', true);
         Observer.Observe('next', 'second RunModal');
         RunAndObserve(Observer, FPB);
-        Observer.Finish();
+        Observer.Expect('RunModal', 'true');
+        Observer.Expect('handler', '[in 67698 VERSION(1) SORTING(Field1) WHERE(Field1=1(1..3)) out 67698 VERSION(1) SORTING(Field1) WHERE(Field1=1(7))]');
+        Observer.Expect('view', 'VERSION(1) SORTING(Field1) WHERE(Field1=1(7))');
+        Observer.Expect('view names', 'VERSION(1) SORTING(Id) WHERE(Id=FILTER(7))');
+        Observer.Expect('Count', '1');
+        Observer.Expect('Name', 'Rows');
+        Observer.Expect('next', 'second RunModal');
+        Observer.Expect('RunModal', 'true');
+        Observer.Expect('handler', '[in 67698 VERSION(1) SORTING(Field1) out 67698 VERSION(1) SORTING(Field1)]');
+        Observer.Expect('view', 'VERSION(1) SORTING(Field1)');
+        Observer.Expect('view names', 'VERSION(1) SORTING(Id)');
+        Observer.Expect('Count', '1');
+        Observer.Expect('Name', 'Rows');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('StepHandler')]
-    procedure RunAgain_Table_GetTableOther()
+    procedure RunAgain_Table_GetTableOther_SecondStartsWithoutFilter()
+    // CLAIM: AddTable and SetView; handler: GetTable of a filtered record of another table, answer true: the second RunModal starts without a filter.
     var
         Observer: Codeunit "Probe Observer";
         FPB: FilterPageBuilder;
@@ -1636,12 +2594,26 @@ codeunit 80091 "PAG FPH RecordRef Tests"
         Initialize('Untouched', true);
         Observer.Observe('next', 'second RunModal');
         RunAndObserve(Observer, FPB);
-        Observer.Finish();
+        Observer.Expect('RunModal', 'true');
+        Observer.Expect('handler', '[in 67698 VERSION(1) SORTING(Field1) WHERE(Field1=1(1..3)) out 67699 VERSION(1) SORTING(Field1) WHERE(Field1=1(7))]');
+        Observer.Expect('view', 'VERSION(1) SORTING(Field1) WHERE(Field1=1(7))');
+        Observer.Expect('view names', 'VERSION(1) SORTING(Id) WHERE(Id=FILTER(7))');
+        Observer.Expect('Count', '1');
+        Observer.Expect('Name', 'Rows');
+        Observer.Expect('next', 'second RunModal');
+        Observer.Expect('RunModal', 'true');
+        Observer.Expect('handler', '[in 67699 VERSION(1) SORTING(Field1) out 67699 VERSION(1) SORTING(Field1)]');
+        Observer.Expect('view', 'VERSION(1) SORTING(Field1)');
+        Observer.Expect('view names', 'VERSION(1) SORTING(Id)');
+        Observer.Expect('Count', '1');
+        Observer.Expect('Name', 'Rows');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('StepHandler')]
-    procedure RunAgain_Table_AssignSame()
+    procedure RunAgain_Table_AssignSame_SecondStartsWithoutFilter()
+    // CLAIM: AddTable and SetView; handler: := of another filtered RecordRef on the same table, answer true: the second RunModal starts without a filter.
     var
         Observer: Codeunit "Probe Observer";
         FPB: FilterPageBuilder;
@@ -1652,12 +2624,26 @@ codeunit 80091 "PAG FPH RecordRef Tests"
         Initialize('Untouched', true);
         Observer.Observe('next', 'second RunModal');
         RunAndObserve(Observer, FPB);
-        Observer.Finish();
+        Observer.Expect('RunModal', 'true');
+        Observer.Expect('handler', '[in 67698 VERSION(1) SORTING(Field1) WHERE(Field1=1(1..3)) out 67698 VERSION(1) SORTING(Field1) WHERE(Field1=1(7))]');
+        Observer.Expect('view', 'VERSION(1) SORTING(Field1) WHERE(Field1=1(7))');
+        Observer.Expect('view names', 'VERSION(1) SORTING(Id) WHERE(Id=FILTER(7))');
+        Observer.Expect('Count', '1');
+        Observer.Expect('Name', 'Rows');
+        Observer.Expect('next', 'second RunModal');
+        Observer.Expect('RunModal', 'true');
+        Observer.Expect('handler', '[in 67698 VERSION(1) SORTING(Field1) out 67698 VERSION(1) SORTING(Field1)]');
+        Observer.Expect('view', 'VERSION(1) SORTING(Field1)');
+        Observer.Expect('view names', 'VERSION(1) SORTING(Id)');
+        Observer.Expect('Count', '1');
+        Observer.Expect('Name', 'Rows');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('StepHandler')]
-    procedure RunAgain_Table_CloseOnly()
+    procedure RunAgain_Table_CloseOnly_SecondRunModalFalse()
+    // CLAIM: AddTable and SetView; handler: Close, answer true: the second RunModal returns false and calls no handler.
     var
         Observer: Codeunit "Probe Observer";
         FPB: FilterPageBuilder;
@@ -1668,12 +2654,30 @@ codeunit 80091 "PAG FPH RecordRef Tests"
         Initialize('Untouched', true);
         Observer.Observe('next', 'second RunModal');
         RunAndObserve(Observer, FPB);
-        Observer.Finish();
+        Observer.Expect('RunModal', 'true');
+        Observer.Expect('handler', '[in 67698 VERSION(1) SORTING(Field1) WHERE(Field1=1(1..3)) out error RecordNotOpened]');
+        Observer.Expect('view|text', 'The record is not open.');
+        Observer.Expect('view|code', 'RecordNotOpened');
+        Observer.Expect('view names|text', 'The record is not open.');
+        Observer.Expect('view names|code', 'RecordNotOpened');
+        Observer.Expect('Count', '1');
+        Observer.Expect('Name', 'Rows');
+        Observer.Expect('next', 'second RunModal');
+        Observer.Expect('RunModal', 'false');
+        Observer.Expect('handler', '');
+        Observer.Expect('view|text', 'The record is not open.');
+        Observer.Expect('view|code', 'RecordNotOpened');
+        Observer.Expect('view names|text', 'The record is not open.');
+        Observer.Expect('view names|code', 'RecordNotOpened');
+        Observer.Expect('Count', '1');
+        Observer.Expect('Name', 'Rows');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('StepHandler')]
-    procedure RunAgain_Record_SetFilter()
+    procedure RunAgain_Record_SetFilter_SecondStartsWithAddedFilter()
+    // CLAIM: AddRecord of a filtered record; handler: SetFilter on a field of the RecordRef, answer true: the second RunModal starts with the filter the table was added with.
     var
         Observer: Codeunit "Probe Observer";
         FPB: FilterPageBuilder;
@@ -1686,12 +2690,27 @@ codeunit 80091 "PAG FPH RecordRef Tests"
         Observer.Observe('next', 'second RunModal');
         RunAndObserve(Observer, FPB);
         Observer.Observe('caller', Row.GetView(false));
-        Observer.Finish();
+        Observer.Expect('RunModal', 'true');
+        Observer.Expect('handler', '[in 67698 VERSION(1) SORTING(Field1) WHERE(Field1=1(1..3)) out 67698 VERSION(1) SORTING(Field1) WHERE(Field1=1(7))]');
+        Observer.Expect('view', 'VERSION(1) SORTING(Field1) WHERE(Field1=1(7))');
+        Observer.Expect('view names', 'VERSION(1) SORTING(Id) WHERE(Id=FILTER(7))');
+        Observer.Expect('Count', '1');
+        Observer.Expect('Name', 'Rows');
+        Observer.Expect('next', 'second RunModal');
+        Observer.Expect('RunModal', 'true');
+        Observer.Expect('handler', '[in 67698 VERSION(1) SORTING(Field1) WHERE(Field1=1(1..3)) out 67698 VERSION(1) SORTING(Field1) WHERE(Field1=1(1..3))]');
+        Observer.Expect('view', 'VERSION(1) SORTING(Field1) WHERE(Field1=1(1..3))');
+        Observer.Expect('view names', 'VERSION(1) SORTING(Id) WHERE(Id=FILTER(1..3))');
+        Observer.Expect('Count', '1');
+        Observer.Expect('Name', 'Rows');
+        Observer.Expect('caller', 'VERSION(1) SORTING(Field1) WHERE(Field1=1(1..3))');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('StepHandler')]
-    procedure RunAgain_Record_GetTableFiltered()
+    procedure RunAgain_Record_GetTableFiltered_SecondStartsWithAddedFilter()
+    // CLAIM: AddRecord of a filtered record; handler: GetTable of a filtered record of the same table, answer true: the second RunModal starts with the filter the table was added with.
     var
         Observer: Codeunit "Probe Observer";
         FPB: FilterPageBuilder;
@@ -1704,12 +2723,27 @@ codeunit 80091 "PAG FPH RecordRef Tests"
         Observer.Observe('next', 'second RunModal');
         RunAndObserve(Observer, FPB);
         Observer.Observe('caller', Row.GetView(false));
-        Observer.Finish();
+        Observer.Expect('RunModal', 'true');
+        Observer.Expect('handler', '[in 67698 VERSION(1) SORTING(Field1) WHERE(Field1=1(1..3)) out 67698 VERSION(1) SORTING(Field1) WHERE(Field1=1(7))]');
+        Observer.Expect('view', 'VERSION(1) SORTING(Field1) WHERE(Field1=1(7))');
+        Observer.Expect('view names', 'VERSION(1) SORTING(Id) WHERE(Id=FILTER(7))');
+        Observer.Expect('Count', '1');
+        Observer.Expect('Name', 'Rows');
+        Observer.Expect('next', 'second RunModal');
+        Observer.Expect('RunModal', 'true');
+        Observer.Expect('handler', '[in 67698 VERSION(1) SORTING(Field1) WHERE(Field1=1(1..3)) out 67698 VERSION(1) SORTING(Field1) WHERE(Field1=1(1..3))]');
+        Observer.Expect('view', 'VERSION(1) SORTING(Field1) WHERE(Field1=1(1..3))');
+        Observer.Expect('view names', 'VERSION(1) SORTING(Id) WHERE(Id=FILTER(1..3))');
+        Observer.Expect('Count', '1');
+        Observer.Expect('Name', 'Rows');
+        Observer.Expect('caller', 'VERSION(1) SORTING(Field1) WHERE(Field1=1(1..3))');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('StepHandler')]
-    procedure RunAgain_Record_GetTableOther()
+    procedure RunAgain_Record_GetTableOther_SecondStartsWithAddedFilter()
+    // CLAIM: AddRecord of a filtered record; handler: GetTable of a filtered record of another table, answer true: the second RunModal starts with the filter the table was added with.
     var
         Observer: Codeunit "Probe Observer";
         FPB: FilterPageBuilder;
@@ -1722,12 +2756,27 @@ codeunit 80091 "PAG FPH RecordRef Tests"
         Observer.Observe('next', 'second RunModal');
         RunAndObserve(Observer, FPB);
         Observer.Observe('caller', Row.GetView(false));
-        Observer.Finish();
+        Observer.Expect('RunModal', 'true');
+        Observer.Expect('handler', '[in 67698 VERSION(1) SORTING(Field1) WHERE(Field1=1(1..3)) out 67699 VERSION(1) SORTING(Field1) WHERE(Field1=1(7))]');
+        Observer.Expect('view', 'VERSION(1) SORTING(Field1) WHERE(Field1=1(7))');
+        Observer.Expect('view names', 'VERSION(1) SORTING(Id) WHERE(Id=FILTER(7))');
+        Observer.Expect('Count', '1');
+        Observer.Expect('Name', 'Rows');
+        Observer.Expect('next', 'second RunModal');
+        Observer.Expect('RunModal', 'true');
+        Observer.Expect('handler', '[in 67699 VERSION(1) SORTING(Field1) WHERE(Field1=1(1..3)) out 67699 VERSION(1) SORTING(Field1) WHERE(Field1=1(1..3))]');
+        Observer.Expect('view', 'VERSION(1) SORTING(Field1) WHERE(Field1=1(1..3))');
+        Observer.Expect('view names', 'VERSION(1) SORTING(Id) WHERE(Id=FILTER(1..3))');
+        Observer.Expect('Count', '1');
+        Observer.Expect('Name', 'Rows');
+        Observer.Expect('caller', 'VERSION(1) SORTING(Field1) WHERE(Field1=1(1..3))');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('StepHandler')]
-    procedure RunAgain_Record_AssignSame()
+    procedure RunAgain_Record_AssignSame_SecondStartsWithAddedFilter()
+    // CLAIM: AddRecord of a filtered record; handler: := of another filtered RecordRef on the same table, answer true: the second RunModal starts with the filter the table was added with.
     var
         Observer: Codeunit "Probe Observer";
         FPB: FilterPageBuilder;
@@ -1740,12 +2789,27 @@ codeunit 80091 "PAG FPH RecordRef Tests"
         Observer.Observe('next', 'second RunModal');
         RunAndObserve(Observer, FPB);
         Observer.Observe('caller', Row.GetView(false));
-        Observer.Finish();
+        Observer.Expect('RunModal', 'true');
+        Observer.Expect('handler', '[in 67698 VERSION(1) SORTING(Field1) WHERE(Field1=1(1..3)) out 67698 VERSION(1) SORTING(Field1) WHERE(Field1=1(7))]');
+        Observer.Expect('view', 'VERSION(1) SORTING(Field1) WHERE(Field1=1(7))');
+        Observer.Expect('view names', 'VERSION(1) SORTING(Id) WHERE(Id=FILTER(7))');
+        Observer.Expect('Count', '1');
+        Observer.Expect('Name', 'Rows');
+        Observer.Expect('next', 'second RunModal');
+        Observer.Expect('RunModal', 'true');
+        Observer.Expect('handler', '[in 67698 VERSION(1) SORTING(Field1) WHERE(Field1=1(1..3)) out 67698 VERSION(1) SORTING(Field1) WHERE(Field1=1(1..3))]');
+        Observer.Expect('view', 'VERSION(1) SORTING(Field1) WHERE(Field1=1(1..3))');
+        Observer.Expect('view names', 'VERSION(1) SORTING(Id) WHERE(Id=FILTER(1..3))');
+        Observer.Expect('Count', '1');
+        Observer.Expect('Name', 'Rows');
+        Observer.Expect('caller', 'VERSION(1) SORTING(Field1) WHERE(Field1=1(1..3))');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('StepHandler')]
-    procedure RunAgain_Record_CloseOnly()
+    procedure RunAgain_Record_CloseOnly_SecondRunModalFalse()
+    // CLAIM: AddRecord of a filtered record; handler: Close, answer true: the second RunModal returns false and calls no handler.
     var
         Observer: Codeunit "Probe Observer";
         FPB: FilterPageBuilder;
@@ -1758,12 +2822,31 @@ codeunit 80091 "PAG FPH RecordRef Tests"
         Observer.Observe('next', 'second RunModal');
         RunAndObserve(Observer, FPB);
         Observer.Observe('caller', Row.GetView(false));
-        Observer.Finish();
+        Observer.Expect('RunModal', 'true');
+        Observer.Expect('handler', '[in 67698 VERSION(1) SORTING(Field1) WHERE(Field1=1(1..3)) out error RecordNotOpened]');
+        Observer.Expect('view|text', 'The record is not open.');
+        Observer.Expect('view|code', 'RecordNotOpened');
+        Observer.Expect('view names|text', 'The record is not open.');
+        Observer.Expect('view names|code', 'RecordNotOpened');
+        Observer.Expect('Count', '1');
+        Observer.Expect('Name', 'Rows');
+        Observer.Expect('next', 'second RunModal');
+        Observer.Expect('RunModal', 'false');
+        Observer.Expect('handler', '');
+        Observer.Expect('view|text', 'The record is not open.');
+        Observer.Expect('view|code', 'RecordNotOpened');
+        Observer.Expect('view names|text', 'The record is not open.');
+        Observer.Expect('view names|code', 'RecordNotOpened');
+        Observer.Expect('Count', '1');
+        Observer.Expect('Name', 'Rows');
+        Observer.Expect('caller', 'VERSION(1) SORTING(Field1) WHERE(Field1=1(1..3))');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('StepHandler')]
-    procedure RunAgain_RecRef_SetFilter()
+    procedure RunAgain_RecRef_SetFilter_SecondStartsWithAddedFilter()
+    // CLAIM: AddRecordRef of a filtered RecordRef; handler: SetFilter on a field of the RecordRef, answer true: the second RunModal starts with the filter the table was added with.
     var
         Observer: Codeunit "Probe Observer";
         FPB: FilterPageBuilder;
@@ -1776,12 +2859,27 @@ codeunit 80091 "PAG FPH RecordRef Tests"
         Observer.Observe('next', 'second RunModal');
         RunAndObserve(Observer, FPB);
         Observer.Observe('caller', ViewOf(CallerRef));
-        Observer.Finish();
+        Observer.Expect('RunModal', 'true');
+        Observer.Expect('handler', '[in 67698 VERSION(1) SORTING(Field1) WHERE(Field1=1(1..3)) out 67698 VERSION(1) SORTING(Field1) WHERE(Field1=1(7))]');
+        Observer.Expect('view', 'VERSION(1) SORTING(Field1) WHERE(Field1=1(7))');
+        Observer.Expect('view names', 'VERSION(1) SORTING(Id) WHERE(Id=FILTER(7))');
+        Observer.Expect('Count', '1');
+        Observer.Expect('Name', 'Rows');
+        Observer.Expect('next', 'second RunModal');
+        Observer.Expect('RunModal', 'true');
+        Observer.Expect('handler', '[in 67698 VERSION(1) SORTING(Field1) WHERE(Field1=1(1..3)) out 67698 VERSION(1) SORTING(Field1) WHERE(Field1=1(1..3))]');
+        Observer.Expect('view', 'VERSION(1) SORTING(Field1) WHERE(Field1=1(1..3))');
+        Observer.Expect('view names', 'VERSION(1) SORTING(Id) WHERE(Id=FILTER(1..3))');
+        Observer.Expect('Count', '1');
+        Observer.Expect('Name', 'Rows');
+        Observer.Expect('caller', '67698 VERSION(1) SORTING(Field1) WHERE(Field1=1(1..3))');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('StepHandler')]
-    procedure RunAgain_RecRef_GetTableFiltered()
+    procedure RunAgain_RecRef_GetTableFiltered_SecondStartsWithAddedFilter()
+    // CLAIM: AddRecordRef of a filtered RecordRef; handler: GetTable of a filtered record of the same table, answer true: the second RunModal starts with the filter the table was added with.
     var
         Observer: Codeunit "Probe Observer";
         FPB: FilterPageBuilder;
@@ -1794,12 +2892,27 @@ codeunit 80091 "PAG FPH RecordRef Tests"
         Observer.Observe('next', 'second RunModal');
         RunAndObserve(Observer, FPB);
         Observer.Observe('caller', ViewOf(CallerRef));
-        Observer.Finish();
+        Observer.Expect('RunModal', 'true');
+        Observer.Expect('handler', '[in 67698 VERSION(1) SORTING(Field1) WHERE(Field1=1(1..3)) out 67698 VERSION(1) SORTING(Field1) WHERE(Field1=1(7))]');
+        Observer.Expect('view', 'VERSION(1) SORTING(Field1) WHERE(Field1=1(7))');
+        Observer.Expect('view names', 'VERSION(1) SORTING(Id) WHERE(Id=FILTER(7))');
+        Observer.Expect('Count', '1');
+        Observer.Expect('Name', 'Rows');
+        Observer.Expect('next', 'second RunModal');
+        Observer.Expect('RunModal', 'true');
+        Observer.Expect('handler', '[in 67698 VERSION(1) SORTING(Field1) WHERE(Field1=1(1..3)) out 67698 VERSION(1) SORTING(Field1) WHERE(Field1=1(1..3))]');
+        Observer.Expect('view', 'VERSION(1) SORTING(Field1) WHERE(Field1=1(1..3))');
+        Observer.Expect('view names', 'VERSION(1) SORTING(Id) WHERE(Id=FILTER(1..3))');
+        Observer.Expect('Count', '1');
+        Observer.Expect('Name', 'Rows');
+        Observer.Expect('caller', '67698 VERSION(1) SORTING(Field1) WHERE(Field1=1(1..3))');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('StepHandler')]
-    procedure RunAgain_RecRef_GetTableOther()
+    procedure RunAgain_RecRef_GetTableOther_SecondStartsWithAddedFilter()
+    // CLAIM: AddRecordRef of a filtered RecordRef; handler: GetTable of a filtered record of another table, answer true: the second RunModal starts with the filter the table was added with.
     var
         Observer: Codeunit "Probe Observer";
         FPB: FilterPageBuilder;
@@ -1812,12 +2925,27 @@ codeunit 80091 "PAG FPH RecordRef Tests"
         Observer.Observe('next', 'second RunModal');
         RunAndObserve(Observer, FPB);
         Observer.Observe('caller', ViewOf(CallerRef));
-        Observer.Finish();
+        Observer.Expect('RunModal', 'true');
+        Observer.Expect('handler', '[in 67698 VERSION(1) SORTING(Field1) WHERE(Field1=1(1..3)) out 67699 VERSION(1) SORTING(Field1) WHERE(Field1=1(7))]');
+        Observer.Expect('view', 'VERSION(1) SORTING(Field1) WHERE(Field1=1(7))');
+        Observer.Expect('view names', 'VERSION(1) SORTING(Id) WHERE(Id=FILTER(7))');
+        Observer.Expect('Count', '1');
+        Observer.Expect('Name', 'Rows');
+        Observer.Expect('next', 'second RunModal');
+        Observer.Expect('RunModal', 'true');
+        Observer.Expect('handler', '[in 67699 VERSION(1) SORTING(Field1) WHERE(Field1=1(1..3)) out 67699 VERSION(1) SORTING(Field1) WHERE(Field1=1(1..3))]');
+        Observer.Expect('view', 'VERSION(1) SORTING(Field1) WHERE(Field1=1(1..3))');
+        Observer.Expect('view names', 'VERSION(1) SORTING(Id) WHERE(Id=FILTER(1..3))');
+        Observer.Expect('Count', '1');
+        Observer.Expect('Name', 'Rows');
+        Observer.Expect('caller', '67699 VERSION(1) SORTING(Field1) WHERE(Field1=1(1..3))');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('StepHandler')]
-    procedure RunAgain_RecRef_AssignSame()
+    procedure RunAgain_RecRef_AssignSame_SecondStartsWithAddedFilter()
+    // CLAIM: AddRecordRef of a filtered RecordRef; handler: := of another filtered RecordRef on the same table, answer true: the second RunModal starts with the filter the table was added with.
     var
         Observer: Codeunit "Probe Observer";
         FPB: FilterPageBuilder;
@@ -1830,12 +2958,27 @@ codeunit 80091 "PAG FPH RecordRef Tests"
         Observer.Observe('next', 'second RunModal');
         RunAndObserve(Observer, FPB);
         Observer.Observe('caller', ViewOf(CallerRef));
-        Observer.Finish();
+        Observer.Expect('RunModal', 'true');
+        Observer.Expect('handler', '[in 67698 VERSION(1) SORTING(Field1) WHERE(Field1=1(1..3)) out 67698 VERSION(1) SORTING(Field1) WHERE(Field1=1(7))]');
+        Observer.Expect('view', 'VERSION(1) SORTING(Field1) WHERE(Field1=1(7))');
+        Observer.Expect('view names', 'VERSION(1) SORTING(Id) WHERE(Id=FILTER(7))');
+        Observer.Expect('Count', '1');
+        Observer.Expect('Name', 'Rows');
+        Observer.Expect('next', 'second RunModal');
+        Observer.Expect('RunModal', 'true');
+        Observer.Expect('handler', '[in 67698 VERSION(1) SORTING(Field1) WHERE(Field1=1(1..3)) out 67698 VERSION(1) SORTING(Field1) WHERE(Field1=1(1..3))]');
+        Observer.Expect('view', 'VERSION(1) SORTING(Field1) WHERE(Field1=1(1..3))');
+        Observer.Expect('view names', 'VERSION(1) SORTING(Id) WHERE(Id=FILTER(1..3))');
+        Observer.Expect('Count', '1');
+        Observer.Expect('Name', 'Rows');
+        Observer.Expect('caller', '67698 VERSION(1) SORTING(Field1) WHERE(Field1=1(1..3))');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('StepHandler')]
-    procedure RunAgain_RecRef_CloseOnly()
+    procedure RunAgain_RecRef_CloseOnly_SecondRunModalFalse()
+    // CLAIM: AddRecordRef of a filtered RecordRef; handler: Close, answer true: the second RunModal returns false and calls no handler.
     var
         Observer: Codeunit "Probe Observer";
         FPB: FilterPageBuilder;
@@ -1848,12 +2991,31 @@ codeunit 80091 "PAG FPH RecordRef Tests"
         Observer.Observe('next', 'second RunModal');
         RunAndObserve(Observer, FPB);
         Observer.Observe('caller', ViewOf(CallerRef));
-        Observer.Finish();
+        Observer.Expect('RunModal', 'true');
+        Observer.Expect('handler', '[in 67698 VERSION(1) SORTING(Field1) WHERE(Field1=1(1..3)) out error RecordNotOpened]');
+        Observer.Expect('view|text', 'The record is not open.');
+        Observer.Expect('view|code', 'RecordNotOpened');
+        Observer.Expect('view names|text', 'The record is not open.');
+        Observer.Expect('view names|code', 'RecordNotOpened');
+        Observer.Expect('Count', '1');
+        Observer.Expect('Name', 'Rows');
+        Observer.Expect('next', 'second RunModal');
+        Observer.Expect('RunModal', 'false');
+        Observer.Expect('handler', '');
+        Observer.Expect('view|text', 'The record is not open.');
+        Observer.Expect('view|code', 'RecordNotOpened');
+        Observer.Expect('view names|text', 'The record is not open.');
+        Observer.Expect('view names|code', 'RecordNotOpened');
+        Observer.Expect('Count', '1');
+        Observer.Expect('Name', 'Rows');
+        Observer.Expect('caller', 'error RecordNotOpened');
+        Observer.Verify();
     end;
 
     [Test]
-    [HandlerFunctions('StepHandler')]
-    procedure TwoTables_SetFilter()
+    [HandlerFunctions('TwoTablesHandler')]
+    procedure TwoTables_SetFilter_TakesHandlerView()
+    // CLAIM: AddTable with SetView and a second table; handler: SetFilter on a field of the RecordRef, answer true: GetView gives the view of the RecordRef as the handler left it.
     var
         Observer: Codeunit "Probe Observer";
         FPB: FilterPageBuilder;
@@ -1866,12 +3028,20 @@ codeunit 80091 "PAG FPH RecordRef Tests"
         FPB.AddFieldNo('Children', 1);
         RunAndObserve(Observer, FPB);
         ObserveView(Observer, FPB, 'Children', false, 'view of the other table');
-        Observer.Finish();
+        Observer.Expect('RunModal', 'true');
+        Observer.Expect('handler', '[in 67698 VERSION(1) SORTING(Field1) WHERE(Field1=1(1..3)) and 67699 VERSION(1) SORTING(Field1) WHERE(Field1=1(4)) out 67698 VERSION(1) SORTING(Field1) WHERE(Field1=1(7)) and 67699 VERSION(1) SORTING(Field1) WHERE(Field1=1(4))]');
+        Observer.Expect('view', 'VERSION(1) SORTING(Field1) WHERE(Field1=1(7))');
+        Observer.Expect('view names', 'VERSION(1) SORTING(Id) WHERE(Id=FILTER(7))');
+        Observer.Expect('Count', '2');
+        Observer.Expect('Name', 'Rows');
+        Observer.Expect('view of the other table', 'VERSION(1) SORTING(Field1) WHERE(Field1=1(4))');
+        Observer.Verify();
     end;
 
     [Test]
-    [HandlerFunctions('StepHandler')]
-    procedure TwoTables_GetTableFiltered()
+    [HandlerFunctions('TwoTablesHandler')]
+    procedure TwoTables_GetTableFiltered_TakesHandlerView()
+    // CLAIM: AddTable with SetView and a second table; handler: GetTable of a filtered record of the same table, answer true: GetView gives the view of the RecordRef as the handler left it.
     var
         Observer: Codeunit "Probe Observer";
         FPB: FilterPageBuilder;
@@ -1884,12 +3054,20 @@ codeunit 80091 "PAG FPH RecordRef Tests"
         FPB.AddFieldNo('Children', 1);
         RunAndObserve(Observer, FPB);
         ObserveView(Observer, FPB, 'Children', false, 'view of the other table');
-        Observer.Finish();
+        Observer.Expect('RunModal', 'true');
+        Observer.Expect('handler', '[in 67698 VERSION(1) SORTING(Field1) WHERE(Field1=1(1..3)) and 67699 VERSION(1) SORTING(Field1) WHERE(Field1=1(4)) out 67698 VERSION(1) SORTING(Field1) WHERE(Field1=1(7)) and 67699 VERSION(1) SORTING(Field1) WHERE(Field1=1(4))]');
+        Observer.Expect('view', 'VERSION(1) SORTING(Field1) WHERE(Field1=1(7))');
+        Observer.Expect('view names', 'VERSION(1) SORTING(Id) WHERE(Id=FILTER(7))');
+        Observer.Expect('Count', '2');
+        Observer.Expect('Name', 'Rows');
+        Observer.Expect('view of the other table', 'VERSION(1) SORTING(Field1) WHERE(Field1=1(4))');
+        Observer.Verify();
     end;
 
     [Test]
-    [HandlerFunctions('StepHandler')]
-    procedure TwoTables_GetTableOther()
+    [HandlerFunctions('TwoTablesHandler')]
+    procedure TwoTables_GetTableOther_TakesHandlerView()
+    // CLAIM: AddTable with SetView and a second table; handler: GetTable of a filtered record of another table, answer true: GetView gives the view of the RecordRef as the handler left it.
     var
         Observer: Codeunit "Probe Observer";
         FPB: FilterPageBuilder;
@@ -1902,12 +3080,20 @@ codeunit 80091 "PAG FPH RecordRef Tests"
         FPB.AddFieldNo('Children', 1);
         RunAndObserve(Observer, FPB);
         ObserveView(Observer, FPB, 'Children', false, 'view of the other table');
-        Observer.Finish();
+        Observer.Expect('RunModal', 'true');
+        Observer.Expect('handler', '[in 67698 VERSION(1) SORTING(Field1) WHERE(Field1=1(1..3)) and 67699 VERSION(1) SORTING(Field1) WHERE(Field1=1(4)) out 67699 VERSION(1) SORTING(Field1) WHERE(Field1=1(7)) and 67699 VERSION(1) SORTING(Field1) WHERE(Field1=1(4))]');
+        Observer.Expect('view', 'VERSION(1) SORTING(Field1) WHERE(Field1=1(7))');
+        Observer.Expect('view names', 'VERSION(1) SORTING(Id) WHERE(Id=FILTER(7))');
+        Observer.Expect('Count', '2');
+        Observer.Expect('Name', 'Rows');
+        Observer.Expect('view of the other table', 'VERSION(1) SORTING(Field1) WHERE(Field1=1(4))');
+        Observer.Verify();
     end;
 
     [Test]
-    [HandlerFunctions('StepHandler')]
-    procedure TwoTables_AssignSame()
+    [HandlerFunctions('TwoTablesHandler')]
+    procedure TwoTables_AssignSame_TakesHandlerView()
+    // CLAIM: AddTable with SetView and a second table; handler: := of another filtered RecordRef on the same table, answer true: GetView gives the view of the RecordRef as the handler left it.
     var
         Observer: Codeunit "Probe Observer";
         FPB: FilterPageBuilder;
@@ -1920,12 +3106,20 @@ codeunit 80091 "PAG FPH RecordRef Tests"
         FPB.AddFieldNo('Children', 1);
         RunAndObserve(Observer, FPB);
         ObserveView(Observer, FPB, 'Children', false, 'view of the other table');
-        Observer.Finish();
+        Observer.Expect('RunModal', 'true');
+        Observer.Expect('handler', '[in 67698 VERSION(1) SORTING(Field1) WHERE(Field1=1(1..3)) and 67699 VERSION(1) SORTING(Field1) WHERE(Field1=1(4)) out 67698 VERSION(1) SORTING(Field1) WHERE(Field1=1(7)) and 67699 VERSION(1) SORTING(Field1) WHERE(Field1=1(4))]');
+        Observer.Expect('view', 'VERSION(1) SORTING(Field1) WHERE(Field1=1(7))');
+        Observer.Expect('view names', 'VERSION(1) SORTING(Id) WHERE(Id=FILTER(7))');
+        Observer.Expect('Count', '2');
+        Observer.Expect('Name', 'Rows');
+        Observer.Expect('view of the other table', 'VERSION(1) SORTING(Field1) WHERE(Field1=1(4))');
+        Observer.Verify();
     end;
 
     [Test]
-    [HandlerFunctions('StepHandler')]
-    procedure TwoTables_CloseOnly()
+    [HandlerFunctions('TwoTablesHandler')]
+    procedure TwoTables_CloseOnly_GetViewRaises()
+    // CLAIM: AddTable with SetView and a second table; handler: Close, answer true: GetView raises RecordNotOpened.
     var
         Observer: Codeunit "Probe Observer";
         FPB: FilterPageBuilder;
@@ -1938,6 +3132,15 @@ codeunit 80091 "PAG FPH RecordRef Tests"
         FPB.AddFieldNo('Children', 1);
         RunAndObserve(Observer, FPB);
         ObserveView(Observer, FPB, 'Children', false, 'view of the other table');
-        Observer.Finish();
+        Observer.Expect('RunModal', 'true');
+        Observer.Expect('handler', '[in 67698 VERSION(1) SORTING(Field1) WHERE(Field1=1(1..3)) and 67699 VERSION(1) SORTING(Field1) WHERE(Field1=1(4)) out error RecordNotOpened and 67699 VERSION(1) SORTING(Field1) WHERE(Field1=1(4))]');
+        Observer.Expect('view|text', 'The record is not open.');
+        Observer.Expect('view|code', 'RecordNotOpened');
+        Observer.Expect('view names|text', 'The record is not open.');
+        Observer.Expect('view names|code', 'RecordNotOpened');
+        Observer.Expect('Count', '2');
+        Observer.Expect('Name', 'Rows');
+        Observer.Expect('view of the other table', 'VERSION(1) SORTING(Field1) WHERE(Field1=1(4))');
+        Observer.Verify();
     end;
 }
