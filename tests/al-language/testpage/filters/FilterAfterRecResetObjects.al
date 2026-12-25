@@ -49,6 +49,18 @@ codeunit 69860 "LT FSR Ctl"
         Armed: Boolean;
         ArmRefresh: Boolean;
         LogText: Text;
+        HostUpdateMode: Integer;
+
+    // 0: the host action does not call the host's CurrPage.Update; 1: Update(false); 2: Update(true).
+    procedure SetHostUpdate(Mode: Integer)
+    begin
+        HostUpdateMode := Mode;
+    end;
+
+    procedure HostUpdate(): Integer
+    begin
+        exit(HostUpdateMode);
+    end;
 
     procedure Setup(NewOp: Text; NewUpdate: Boolean; NewPlace: Text; NewArmRefresh: Boolean)
     begin
@@ -57,6 +69,7 @@ codeunit 69860 "LT FSR Ctl"
         DoUpdate := NewUpdate;
         Place := NewPlace;
         Armed := false;
+        HostUpdateMode := 0;
         LogText := '';
     end;
 
@@ -103,6 +116,8 @@ codeunit 69860 "LT FSR Ctl"
                     Rec.SetFilter("Component No.", 'WHEEL|SADDLE');
                     Rec.FilterGroup(0);
                 end;
+            'qty':
+                Rec.SetRange(Qty, 2, 3);
             'copy':
                 Rec.Copy(Other);
             'copyfiltered':
@@ -200,6 +215,11 @@ page 69740 "LT FSR List"
     var
         Ctl: Codeunit "LT FSR Ctl";
 
+    procedure PeekRec()
+    begin
+        Ctl.Peek(Rec);
+    end;
+
     procedure DoChange()
     begin
         Ctl.Apply(Rec);
@@ -262,6 +282,11 @@ page 69741 "LT FSR Temp List"
         Ctl.Fill(Rec);
     end;
 
+    procedure PeekRec()
+    begin
+        Ctl.Peek(Rec);
+    end;
+
     procedure DoChange()
     begin
         Ctl.Apply(Rec);
@@ -317,6 +342,11 @@ page 69742 "LT FSR Part"
 
     var
         Ctl: Codeunit "LT FSR Ctl";
+
+    procedure PeekRec()
+    begin
+        Ctl.Peek(Rec);
+    end;
 
     procedure DoChange()
     begin
@@ -380,6 +410,11 @@ page 69743 "LT FSR Temp Part"
         Ctl.Fill(Rec);
     end;
 
+    procedure PeekRec()
+    begin
+        Ctl.Peek(Rec);
+    end;
+
     procedure DoChange()
     begin
         Ctl.Apply(Rec);
@@ -415,10 +450,26 @@ page 69744 "LT FSR Src Host"
                 trigger OnAction()
                 begin
                     CurrPage.Lines.Page.DoChange();
+                    if Ctl.HostUpdate() = 1 then
+                        CurrPage.Update(false);
+                    if Ctl.HostUpdate() = 2 then
+                        CurrPage.Update(true);
+                end;
+            }
+            action(HostPeek)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    CurrPage.Lines.Page.PeekRec();
                 end;
             }
         }
     }
+
+    var
+        Ctl: Codeunit "LT FSR Ctl";
 }
 
 // local object: a host with a source table over "LT FSR Temp Part" is the shape under test.
@@ -448,10 +499,26 @@ page 69745 "LT FSR Src Temp Host"
                 trigger OnAction()
                 begin
                     CurrPage.Lines.Page.DoChange();
+                    if Ctl.HostUpdate() = 1 then
+                        CurrPage.Update(false);
+                    if Ctl.HostUpdate() = 2 then
+                        CurrPage.Update(true);
+                end;
+            }
+            action(HostPeek)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    CurrPage.Lines.Page.PeekRec();
                 end;
             }
         }
     }
+
+    var
+        Ctl: Codeunit "LT FSR Ctl";
 }
 
 // local object: a host without a source table over "LT FSR Part" is the shape under test.
@@ -480,10 +547,26 @@ page 69746 "LT FSR Host"
                 trigger OnAction()
                 begin
                     CurrPage.Lines.Page.DoChange();
+                    if Ctl.HostUpdate() = 1 then
+                        CurrPage.Update(false);
+                    if Ctl.HostUpdate() = 2 then
+                        CurrPage.Update(true);
+                end;
+            }
+            action(HostPeek)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    CurrPage.Lines.Page.PeekRec();
                 end;
             }
         }
     }
+
+    var
+        Ctl: Codeunit "LT FSR Ctl";
 }
 
 // local object: a host without a source table over "LT FSR Temp Part" is the shape under test.
@@ -512,10 +595,26 @@ page 69747 "LT FSR Temp Host"
                 trigger OnAction()
                 begin
                     CurrPage.Lines.Page.DoChange();
+                    if Ctl.HostUpdate() = 1 then
+                        CurrPage.Update(false);
+                    if Ctl.HostUpdate() = 2 then
+                        CurrPage.Update(true);
+                end;
+            }
+            action(HostPeek)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    CurrPage.Lines.Page.PeekRec();
                 end;
             }
         }
     }
+
+    var
+        Ctl: Codeunit "LT FSR Ctl";
 }
 
 // local object: a List over a stored table whose triggers change Rec is the shape under test.
@@ -588,6 +687,11 @@ page 69748 "LT FSR Trg List"
         if Ctl.Take('FIND') then
             DoChange();
         exit(Rec.Find(Which));
+    end;
+
+    procedure PeekRec()
+    begin
+        Ctl.Peek(Rec);
     end;
 
     procedure DoChange()
@@ -670,6 +774,11 @@ page 69749 "LT FSR Trg Part"
         exit(Rec.Find(Which));
     end;
 
+    procedure PeekRec()
+    begin
+        Ctl.Peek(Rec);
+    end;
+
     procedure DoChange()
     begin
         Ctl.Apply(Rec);
@@ -704,8 +813,24 @@ page 69750 "LT FSR Trg Host"
                 trigger OnAction()
                 begin
                     CurrPage.Lines.Page.DoChange();
+                    if Ctl.HostUpdate() = 1 then
+                        CurrPage.Update(false);
+                    if Ctl.HostUpdate() = 2 then
+                        CurrPage.Update(true);
+                end;
+            }
+            action(HostPeek)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    CurrPage.Lines.Page.PeekRec();
                 end;
             }
         }
     }
+
+    var
+        Ctl: Codeunit "LT FSR Ctl";
 }
