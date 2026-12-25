@@ -3,14 +3,19 @@
 // Fixtures used: Probe Observer (69160)
 //
 // What a filter the test set on a page (or on a part) does after page code changed the filters of Rec (al-runner 11805).
-// Fact (asserted cells, the same values on BC 27.5, 28.5 and 29.0):
-//   - A host action changes a part's Rec (Reset, cleared or other SetRange, Copy) and calls no CurrPage.Update: the part
-//     still shows the rows of the test filter, Filter.GetFilter still answers it, and the part's next own action reads it
-//     back on Rec. Parts over stored and temporary tables, hosts with and without a source table.
-//   - The same with the part's own CurrPage.Update(false), or from the part's own action or a List's own action (with or
-//     without Update): the page shows the rows of Rec's new filters.
-//   - The same from OnFindRecord, or from OnAfterGetRecord armed after the filter: the rows of Rec's new filters. Armed
-//     before the filter, the page shows the test filter's rows (Reset and SetRange of another value).
+// Fact (asserted cells, the same values on BC 27.5, 28.5 and 29.0). A walk lists one line more than Rec counts: the
+// fixture has one SADDLE and one WHEEL row, so 'SADDLE|SADDLE|' is that row and the line past it.
+//   - A host action changes a part's Rec and calls no CurrPage.Update: the part still shows the rows of the test filter,
+//     Filter.GetFilter still answers it, and the part's next own action reads it back on Rec. Measured with Reset and a
+//     SetRange of another value on parts over stored and temporary tables, on hosts with and without a source table;
+//     with a cleared SetRange and Copy only on a temporary part on a host without a source table.
+//   - The same change followed by the part's own CurrPage.Update(false): the page shows the rows of Rec's new filters.
+//   - The same change from the part's own action (Reset, SetRange of another value) or a List's own action, with or
+//     without Update: the rows of Rec's new filters.
+//   - From OnFindRecord after the filter: the rows of Rec's new filters. From OnAfterGetRecord armed after the filter:
+//     the same after Reset and a cleared SetRange; after a SetRange of another value the walk shows SADDLE, WHEEL, WHEEL.
+//   - A trigger armed before the filter has already run during the arm action. A test filter set after page code set
+//     Rec to WHEEL shows SADDLE.
 //   - A FilterGroup(2) filter page code adds stays and narrows the rows the test filter shows.
 //   - Rec.Copy of an unfiltered record: a List's own action without Update shows a blank line first and Rec then counts
 //     a fifth row; from OnAfterGetRecord the walk shows BELL, CHAIN, SADDLE, a blank and then all four rows.
@@ -124,7 +129,7 @@ codeunit 69861 "LT FSR Test"
     begin
         Initialize(Op, DoUpdate, 'OWN', ArmRefresh);
         P.OpenEdit();
-        // 'armfirst': the trigger is armed before the test's filter, so it runs at the reads the filter makes.
+        // 'armfirst': the trigger is armed before the test's filter. 'log after arm' shows whether it has run by then.
         if ThenFilter = 'armfirst' then begin
             if not TryChange_List_OWN(P) then
                 Observer.ObserveError('change');
@@ -243,7 +248,7 @@ codeunit 69861 "LT FSR Test"
     begin
         Initialize(Op, DoUpdate, 'OWN', ArmRefresh);
         P.OpenEdit();
-        // 'armfirst': the trigger is armed before the test's filter, so it runs at the reads the filter makes.
+        // 'armfirst': the trigger is armed before the test's filter. 'log after arm' shows whether it has run by then.
         if ThenFilter = 'armfirst' then begin
             if not TryChange_TList_OWN(P) then
                 Observer.ObserveError('change');
@@ -372,7 +377,7 @@ codeunit 69861 "LT FSR Test"
         if ThenFilter = 'hostupdtrue' then
             Ctl.SetHostUpdate(2);
         P.OpenEdit();
-        // 'armfirst': the trigger is armed before the test's filter, so it runs at the reads the filter makes.
+        // 'armfirst': the trigger is armed before the test's filter. 'log after arm' shows whether it has run by then.
         if ThenFilter = 'armfirst' then begin
             if not TryChange_SrcPart_HOST(P) then
                 Observer.ObserveError('change');
@@ -431,7 +436,7 @@ codeunit 69861 "LT FSR Test"
     begin
         Initialize(Op, DoUpdate, 'PART', ArmRefresh);
         P.OpenEdit();
-        // 'armfirst': the trigger is armed before the test's filter, so it runs at the reads the filter makes.
+        // 'armfirst': the trigger is armed before the test's filter. 'log after arm' shows whether it has run by then.
         if ThenFilter = 'armfirst' then begin
             if not TryChange_SrcPart_PART(P) then
                 Observer.ObserveError('change');
@@ -560,7 +565,7 @@ codeunit 69861 "LT FSR Test"
         if ThenFilter = 'hostupdtrue' then
             Ctl.SetHostUpdate(2);
         P.OpenEdit();
-        // 'armfirst': the trigger is armed before the test's filter, so it runs at the reads the filter makes.
+        // 'armfirst': the trigger is armed before the test's filter. 'log after arm' shows whether it has run by then.
         if ThenFilter = 'armfirst' then begin
             if not TryChange_SrcTPart_HOST(P) then
                 Observer.ObserveError('change');
@@ -695,7 +700,7 @@ codeunit 69861 "LT FSR Test"
         if ThenFilter = 'hostupdtrue' then
             Ctl.SetHostUpdate(2);
         P.OpenEdit();
-        // 'armfirst': the trigger is armed before the test's filter, so it runs at the reads the filter makes.
+        // 'armfirst': the trigger is armed before the test's filter. 'log after arm' shows whether it has run by then.
         if ThenFilter = 'armfirst' then begin
             if not TryChange_Part_HOST(P) then
                 Observer.ObserveError('change');
@@ -830,7 +835,7 @@ codeunit 69861 "LT FSR Test"
         if ThenFilter = 'hostupdtrue' then
             Ctl.SetHostUpdate(2);
         P.OpenEdit();
-        // 'armfirst': the trigger is armed before the test's filter, so it runs at the reads the filter makes.
+        // 'armfirst': the trigger is armed before the test's filter. 'log after arm' shows whether it has run by then.
         if ThenFilter = 'armfirst' then begin
             if not TryChange_TPart_HOST(P) then
                 Observer.ObserveError('change');
@@ -889,7 +894,7 @@ codeunit 69861 "LT FSR Test"
     begin
         Initialize(Op, DoUpdate, 'PART', ArmRefresh);
         P.OpenEdit();
-        // 'armfirst': the trigger is armed before the test's filter, so it runs at the reads the filter makes.
+        // 'armfirst': the trigger is armed before the test's filter. 'log after arm' shows whether it has run by then.
         if ThenFilter = 'armfirst' then begin
             if not TryChange_TPart_PART(P) then
                 Observer.ObserveError('change');
@@ -1008,7 +1013,7 @@ codeunit 69861 "LT FSR Test"
     begin
         Initialize(Op, DoUpdate, 'AGR', ArmRefresh);
         P.OpenEdit();
-        // 'armfirst': the trigger is armed before the test's filter, so it runs at the reads the filter makes.
+        // 'armfirst': the trigger is armed before the test's filter. 'log after arm' shows whether it has run by then.
         if ThenFilter = 'armfirst' then begin
             if not TryChange_TrgList_AGR(P) then
                 Observer.ObserveError('change');
@@ -1061,7 +1066,7 @@ codeunit 69861 "LT FSR Test"
     begin
         Initialize(Op, DoUpdate, 'FIND', ArmRefresh);
         P.OpenEdit();
-        // 'armfirst': the trigger is armed before the test's filter, so it runs at the reads the filter makes.
+        // 'armfirst': the trigger is armed before the test's filter. 'log after arm' shows whether it has run by then.
         if ThenFilter = 'armfirst' then begin
             if not TryChange_TrgList_FIND(P) then
                 Observer.ObserveError('change');
@@ -1180,7 +1185,7 @@ codeunit 69861 "LT FSR Test"
     begin
         Initialize(Op, DoUpdate, 'AGR', ArmRefresh);
         P.OpenEdit();
-        // 'armfirst': the trigger is armed before the test's filter, so it runs at the reads the filter makes.
+        // 'armfirst': the trigger is armed before the test's filter. 'log after arm' shows whether it has run by then.
         if ThenFilter = 'armfirst' then begin
             if not TryChange_TrgPart_AGR(P) then
                 Observer.ObserveError('change');
@@ -1233,7 +1238,7 @@ codeunit 69861 "LT FSR Test"
     begin
         Initialize(Op, DoUpdate, 'FIND', ArmRefresh);
         P.OpenEdit();
-        // 'armfirst': the trigger is armed before the test's filter, so it runs at the reads the filter makes.
+        // 'armfirst': the trigger is armed before the test's filter. 'log after arm' shows whether it has run by then.
         if ThenFilter = 'armfirst' then begin
             if not TryChange_TrgPart_FIND(P) then
                 Observer.ObserveError('change');
