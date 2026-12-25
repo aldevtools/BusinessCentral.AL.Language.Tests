@@ -1,0 +1,139 @@
+// BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/testfield/testfield-asdate-method
+// Scope: in-scope
+// Fixtures used: Probe Observer (69160)
+// local object: the page under test binds an Integer and a BigInteger variable whose values the test writes.
+// Probe: what TestPage field AsDate() answers or raises for a control that holds a whole number, over a dense series of
+//   numbers (al-runner 11458). Follows TestPageAsConversionVars.al, where 0, 1 and 1000 give a date and 5 and -5 raise.
+// BC versions: 27-29
+
+page 69655 "LT ADS Numbers"
+{
+    PageType = Card;
+    ApplicationArea = All;
+    Caption = 'LT ADS Numbers';
+
+    layout
+    {
+        area(Content)
+        {
+            group(General)
+            {
+                field(Num; Num) { ApplicationArea = All; }
+                field(BigNum; BigNum) { ApplicationArea = All; }
+            }
+        }
+    }
+
+    var
+        Num: Integer;
+        BigNum: BigInteger;
+}
+
+codeunit 69655 "LT ADS Series Tests"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+
+    var
+        Observer: Codeunit "Probe Observer";
+        P: TestPage "LT ADS Numbers";
+
+    [Test]
+    procedure TestField_AsDate_WholeSeries_MinusTenToTwenty()
+    begin
+        Series('-10,-9,-8,-7,-6,-5,-4,-3,-2,-1,0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20');
+    end;
+
+    [Test]
+    procedure TestField_AsDate_WholeSeries_TwentyOneToSeventy()
+    begin
+        Series('21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64,65,66,67,68,69,70');
+    end;
+
+    [Test]
+    procedure TestField_AsDate_WholeSeries_AroundHundreds()
+    begin
+        Series('71,72,99,100,101,102,103,104,105,110,111,112,120,121,122,123,127,128,129,130,131,132,199,200,201,202,203,204,205,228,229,230,231,232,255,256,257');
+    end;
+
+    [Test]
+    procedure TestField_AsDate_WholeSeries_AroundThousands()
+    begin
+        Series('300,301,310,311,312,313,365,366,367,400,401,499,500,501,600,601,700,731,800,900,999,1000,1001,1002,1011,1012,1022,1023,1024,1025,1100,1101,1201,1230,1231,1232,1300,1301');
+    end;
+
+    [Test]
+    procedure TestField_AsDate_WholeSeries_Large()
+    begin
+        Series('2000,2001,2023,2024,2228,2229,3000,3101,3600,5000,9999,10000,10001,10101,10102,11231,12000,12311,32767,32768,36500,65535,65536,100000,101000,1000000,1010001,3652058,3652059,10000000,20240101,86400000,2147483647');
+    end;
+
+    [Test]
+    procedure TestField_AsDate_WholeSeries_LargeNegative()
+    begin
+        Series('-11,-12,-20,-99,-100,-101,-365,-999,-1000,-1001,-10000,-100000,-2147483647');
+    end;
+
+    [Test]
+    procedure TestField_AsDate_WholeBig_ResultPerValue()
+    var
+        Value: BigInteger;
+        Item: Text;
+    begin
+        P.OpenView();
+        foreach Item in '0,1,5,1000,2147483647,2147483648,3000000000,-1,-3000000000'.Split(',') do begin
+            Evaluate(Value, Item, 9);
+            P.BigNum.SetValue(Value);
+            ReadBig(Item);
+        end;
+        P.Close();
+        Observer.Verify();
+    end;
+
+    local procedure Series(Numbers: Text)
+    var
+        Item: Text;
+        Value: Integer;
+    begin
+        P.OpenView();
+        foreach Item in Numbers.Split(',') do begin
+            Evaluate(Value, Item, 9);
+            P.Num.SetValue(Value);
+            Read(Item);
+        end;
+        P.Close();
+        Observer.Verify();
+    end;
+
+    local procedure Read(Item: Text)
+    var
+        Answer: Text;
+    begin
+        if TryNum(Answer) then
+            Observer.Observe(Item, 'ok ' + Answer)
+        else
+            Observer.ObserveError(Item);
+    end;
+
+    local procedure ReadBig(Item: Text)
+    var
+        Answer: Text;
+    begin
+        if TryBig(Answer) then
+            Observer.Observe(Item, 'ok ' + Answer)
+        else
+            Observer.ObserveError(Item);
+    end;
+
+    [TryFunction]
+    local procedure TryNum(var Answer: Text)
+    begin
+        Answer := Format(P.Num.AsDate(), 0, 9);
+    end;
+
+    [TryFunction]
+    local procedure TryBig(var Answer: Text)
+    begin
+        Answer := Format(P.BigNum.AsDate(), 0, 9);
+    end;
+}
