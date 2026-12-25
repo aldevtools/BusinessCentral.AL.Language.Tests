@@ -15,7 +15,7 @@
 // - A `//` comment reads after a brace, a member, a comma and a colon, also when a carriage return ends it, but not between a key and its colon.
 // - A whole number with a leading zero is octal (010 is 8, 08 is not JSON), with a sign it is not (-010 is -10). 01.5 and 01e2 are not JSON, -01.5 is.
 //   0x10 is 16, without a sign and up to 64 bits (0xFFFFFFFFFFFFFFFF is -1). .5, 5. and .5e1 read as decimals, 1e400 as the text Infinity, 1e-400 as 0.0.
-//   `undefined`, Infinity and -Infinity read as a member value at any depth. An array may have empty elements (`undefined`).
+// - The same numbers, `undefined`, Infinity and -Infinity read as a member value at any depth, as an element and as the whole text. An array may have empty elements (`undefined`).
 // Measured with a standalone app on local BC 28.5 (Linux, W1, en-US session) on 2026-12-25; 27.5 and 29.0 by the CI of the pull request.
 // BC versions: 27, 28, 29 (corpus CI)
 
@@ -496,6 +496,41 @@ codeunit 80504 "LT AY Json ReadFrom Tolerant"
         Assert.AreEqual('ok {"o":{"a":[0.5,5.0,16,-1.5,"Infinity",undefined,"Infinity","-Infinity"]}}', ReadAll('object', '{"o":{"a":[.5,5.,0x10,-01.5,1e400,undefined,Infinity,-Infinity]}}'), 'o-deeper-elements');
         Assert.AreEqual('E InvalidJsonData The data does not represent a valid JSON token.', ReadAll('object', '{"o":{"a":01.5}}'), 'o-deeper-leading-zero-fraction');
         Assert.AreEqual('ok {"o":{"a":[undefined,1]}}', ReadAll('object', '{"o":{"a":[,1]}}'), 'o-deeper-empty-element');
+    end;
+
+    [Test]
+    procedure ReadFrom_RootArray_NumbersAndWords()
+    // CLAIM: the same numbers, words and empty elements as elements of the root array.
+    begin
+        Assert.AreEqual('ok [0.5,5.0,-0.5,16,-1.5,"Infinity","-Infinity",8,-10,0]', ReadAll('array', '[.5,5.,-.5,0x10,-01.5,1e400,-1e400,010,-010,00]'), 'a-numbers');
+        Assert.AreEqual('ok [undefined,"Infinity","-Infinity","NaN"]', ReadAll('array', '[undefined,Infinity,-Infinity,NaN]'), 'a-words');
+        Assert.AreEqual('ok [undefined,1,undefined,2,undefined]', ReadAll('array', '[,1,,2,,]'), 'a-empty-elements');
+        Assert.AreEqual('ok [[undefined,0.5],[8,{"a":[undefined]}]]', ReadAll('array', '[[,.5],[010,{"a":[,]}]]'), 'a-nested');
+        Assert.AreEqual('E InvalidJsonData The data does not represent a valid JSON token.', ReadAll('array', '[08]'), 'a-zero-eight');
+        Assert.AreEqual('E InvalidJsonData The data does not represent a valid JSON token.', ReadAll('array', '[01.5]'), 'a-leading-zero-fraction');
+        Assert.AreEqual('E InvalidJsonData The data does not represent a valid JSON token.', ReadAll('array', '[01e2]'), 'a-leading-zero-exponent');
+        Assert.AreEqual('E InvalidJsonData The data does not represent a valid JSON token.', ReadAll('array', '[-0x10]'), 'a-hex-minus');
+    end;
+
+    [Test]
+    procedure ReadFrom_RootValue_NumbersAndWords()
+    // CLAIM: the same numbers and words as the whole text.
+    begin
+        Assert.AreEqual('ok 0.5', ReadAll('scalar', '.5'), 's-leading-point');
+        Assert.AreEqual('ok 5.0', ReadAll('scalar', '5.'), 's-trailing-point');
+        Assert.AreEqual('ok 16', ReadAll('scalar', '0x10'), 's-hexadecimal');
+        Assert.AreEqual('ok -1.5', ReadAll('scalar', '-01.5'), 's-minus-leading-zero-fraction');
+        Assert.AreEqual('ok "Infinity"', ReadAll('scalar', '1e400'), 's-beyond-double');
+        Assert.AreEqual('ok "-Infinity"', ReadAll('scalar', '-1e400'), 's-minus-beyond-double');
+        Assert.AreEqual('ok 8', ReadAll('scalar', '010'), 's-zero-ten');
+        Assert.AreEqual('ok -10', ReadAll('scalar', '-010'), 's-minus-zero-ten');
+        Assert.AreEqual('E InvalidJsonData The data does not represent a valid JSON token.', ReadAll('scalar', '08'), 's-zero-eight');
+        Assert.AreEqual('E InvalidJsonData The data does not represent a valid JSON token.', ReadAll('scalar', '01.5'), 's-leading-zero-fraction');
+        Assert.AreEqual('ok undefined', ReadAll('scalar', 'undefined'), 's-undefined');
+        Assert.AreEqual('ok "Infinity"', ReadAll('scalar', 'Infinity'), 's-infinity');
+        Assert.AreEqual('ok "-Infinity"', ReadAll('scalar', '-Infinity'), 's-minus-infinity');
+        Assert.AreEqual('ok "NaN"', ReadAll('scalar', 'NaN'), 's-nan');
+        Assert.AreEqual('E InvalidJsonData The data does not represent a valid JSON token.', ReadAll('scalar', 'undefinedx'), 's-word-more');
     end;
 
     [Test]
