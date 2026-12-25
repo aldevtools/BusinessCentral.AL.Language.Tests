@@ -1,27 +1,30 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-report-request-page
 // Scope: in-scope
-// Fixtures used: Probe Observer (69160), SH Trace (53001), LT Y Line (75530), ALT Triggered (60002), ALT Trigger Log (60003); own reports 81430 - 81438, 81440 and 81441
+// Fixtures used: Probe Observer (69160), SH Trace (53001), LT Y Line (75530), ALT Triggered (60002) with its extension ALTTriggeredOrder.TableExt.al (60024), ALT Trigger Log (60003),
+//   the subscribers ALTTableEventSubscriber.al (60016) and ALTGlobalTriggerSubscriber.al (60025); own reports 81430 - 81438, 81440 and 81441
 // Probe (al-runner issue 6924): what OK and Cancel do with a row that a request page handler changed. Dimensions: a temporary source table, with
 //   and without a row; a database table; a table with and without its own code; OnModifyRecord that returns true or false; ModifyAllowed = false.
 //   The result line has, in order: what the controls showed at the open; 'set', logged by the handler after its last SetValue and before OK or
 //   Cancel, on a database table with the rows and triggers stored at that point; for OnModifyRecord, OnQueryClosePage, OnClosePage and OnPreReport the
 //   fields of Rec and the rows of its table; then the stored rows and the table triggers that ran.
-//   Codeunit 60025 "ALT Global Trigger Sub" turns on the global triggers for table ALT Triggered, so the DbTableCode tests also log
-//   OnGlobalModify and the like.
+//   The code of table ALT Triggered: TABLEEXTON... comes from its table extension 60024, TABLEONBEFORE... and TABLEONAFTER... from the subscribers of
+//   codeunit 60016, ONGLOBAL... and ONDATABASE... from those of codeunit 60025, which turns the global triggers on for this table.
+//   In the Raises tests 'steps' says which lines the handler logged: 'opened' before SetValue, 'set' after the last one.
 // Results (27.5, 28.5 and 29.0 alike):
 //   When: a changed row is written when the request page closes, after the last SetValue and before OnQueryClosePage. Cancel writes it as OK does.
 //     A temporary source table and a database table behave the same.
 //   OnModifyRecord runs once, before the write. When it returns false, or with ModifyAllowed = false, the row is not written. After OK, Rec then keeps
 //     the typed values up to OnPreReport; after Cancel, Rec is back at the stored values in OnQueryClosePage.
 //   A table with code: the validate triggers run at each SetValue, the modify triggers once at the close, on a temporary table too. Only the database
-//     table also runs the global and database modify triggers.
+//     table also runs the global and database modify triggers. So the save of the request page raises OnGlobalModify, which a Modify from AL code does
+//     not (TriggerOrder_GlobalTriggerDispatch_MatchesObservedRuntime in TestTriggerDispatchOrder.al).
 //   A field set and set back to its first value still counts as a change: OnModifyRecord and the modify triggers of the table run. With no field set, none
 //     of them runs.
 //   Report.RunRequestPage does the same; it returns a text after OK and an empty text after Cancel.
-//   A temporary table without a row: SetValue raises, for OK and for Cancel.
+//   A temporary table without a row: SetValue raises in the handler, before it answers OK or Cancel.
 // Already pinned elsewhere: OK on a database row of a table without code (RsRequestPageRec.al, YRequestPage.al), here as a control; the page
 //   triggers of a report extension (Y80ReportExtRequestPage.al).
-// Not measured: a table extension trigger or an event subscriber on the table, two rows and a move between them, New() on the request page.
+// Not measured: two rows and a move between them, New() on the request page.
 // BC versions: 27.5, 28.5, 29.0
 
 // local object: the request page, its source table and its triggers are what is measured
@@ -800,8 +803,8 @@ codeunit 81439 "RPT RQS Tests"
 
     [Test]
     [HandlerFunctions('TempPlainHandler')]
-    procedure RequestPage_TempPlain_Run_Untouched_OK_NothingWritten()
-    // CLAIM: Report.Run: temporary table without code, row with a blank key inserted in OnOpenPage; no field set, then OK: nothing is written and no modify trigger runs.
+    procedure RequestPage_TempPlain_Run_Untouched_OK_ValuesKept()
+    // CLAIM: Report.Run: temporary table without code, row with a blank key inserted in OnOpenPage; no field set, then OK: Rec and the rows keep their values.
     begin
         Initialize();
         Change := 'Untouched';
@@ -1136,8 +1139,8 @@ codeunit 81439 "RPT RQS Tests"
 
     [Test]
     [HandlerFunctions('TempLockedHandler')]
-    procedure RequestPage_TempLocked_Run_Untouched_OK_NothingWritten()
-    // CLAIM: Report.Run: the same with ModifyAllowed = false; no field set, then OK: nothing is written and no modify trigger runs.
+    procedure RequestPage_TempLocked_Run_Untouched_OK_ValuesKept()
+    // CLAIM: Report.Run: the same with ModifyAllowed = false; no field set, then OK: Rec and the rows keep their values.
     begin
         Initialize();
         Change := 'Untouched';
@@ -1186,8 +1189,10 @@ codeunit 81439 "RPT RQS Tests"
         CloseWith := 'OK';
         asserterror Report.Run(Report::"RPT RQS TempNoRow");
         Observer.Observe('result', 'error ' + GetLastErrorText());
+        Observer.Observe('steps', 'opened ' + Format(Log.Joined().Contains('opened [')) + ', set ' + Format(Log.Joined().Contains(';set')));
         CleanUp();
         Observer.Expect('result', 'error The row does not exist on the TestPage.');
+        Observer.Expect('steps', 'opened Yes, set No');
         Observer.Verify();
     end;
 
@@ -1201,8 +1206,10 @@ codeunit 81439 "RPT RQS Tests"
         CloseWith := 'Cancel';
         asserterror Report.Run(Report::"RPT RQS TempNoRow");
         Observer.Observe('result', 'error ' + GetLastErrorText());
+        Observer.Observe('steps', 'opened ' + Format(Log.Joined().Contains('opened [')) + ', set ' + Format(Log.Joined().Contains(';set')));
         CleanUp();
         Observer.Expect('result', 'error The row does not exist on the TestPage.');
+        Observer.Expect('steps', 'opened Yes, set No');
         Observer.Verify();
     end;
 
@@ -1216,8 +1223,10 @@ codeunit 81439 "RPT RQS Tests"
         CloseWith := 'OK';
         asserterror Report.Run(Report::"RPT RQS TempNoRow");
         Observer.Observe('result', 'error ' + GetLastErrorText());
+        Observer.Observe('steps', 'opened ' + Format(Log.Joined().Contains('opened [')) + ', set ' + Format(Log.Joined().Contains(';set')));
         CleanUp();
         Observer.Expect('result', 'error The row does not exist on the TestPage.');
+        Observer.Expect('steps', 'opened Yes, set No');
         Observer.Verify();
     end;
 
@@ -1231,8 +1240,10 @@ codeunit 81439 "RPT RQS Tests"
         CloseWith := 'Cancel';
         asserterror Report.Run(Report::"RPT RQS TempNoRow");
         Observer.Observe('result', 'error ' + GetLastErrorText());
+        Observer.Observe('steps', 'opened ' + Format(Log.Joined().Contains('opened [')) + ', set ' + Format(Log.Joined().Contains(';set')));
         CleanUp();
         Observer.Expect('result', 'error The row does not exist on the TestPage.');
+        Observer.Expect('steps', 'opened Yes, set No');
         Observer.Verify();
     end;
 
@@ -1246,15 +1257,17 @@ codeunit 81439 "RPT RQS Tests"
         CloseWith := 'OK';
         asserterror Report.Run(Report::"RPT RQS TempNoRow");
         Observer.Observe('result', 'error ' + GetLastErrorText());
+        Observer.Observe('steps', 'opened ' + Format(Log.Joined().Contains('opened [')) + ', set ' + Format(Log.Joined().Contains(';set')));
         CleanUp();
         Observer.Expect('result', 'error The row does not exist on the TestPage.');
+        Observer.Expect('steps', 'opened Yes, set No');
         Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('TempNoRowHandler')]
-    procedure RequestPage_TempNoRow_Run_Untouched_OK_NothingWritten()
-    // CLAIM: Report.Run: temporary table, OnOpenPage inserts no row; no field set, then OK: nothing is written and no modify trigger runs.
+    procedure RequestPage_TempNoRow_Run_Untouched_OK_ValuesKept()
+    // CLAIM: Report.Run: temporary table, OnOpenPage inserts no row; no field set, then OK: Rec and the rows keep their values.
     begin
         Initialize();
         Change := 'Untouched';
@@ -1275,8 +1288,10 @@ codeunit 81439 "RPT RQS Tests"
         CloseWith := 'OK';
         asserterror Log.Add('returned text ' + Report.RunRequestPage(Report::"RPT RQS TempNoRow"));
         Observer.Observe('result', 'error ' + GetLastErrorText());
+        Observer.Observe('steps', 'opened ' + Format(Log.Joined().Contains('opened [')) + ', set ' + Format(Log.Joined().Contains(';set')));
         CleanUp();
         Observer.Expect('result', 'error The row does not exist on the TestPage.');
+        Observer.Expect('steps', 'opened Yes, set No');
         Observer.Verify();
     end;
 
@@ -1290,8 +1305,10 @@ codeunit 81439 "RPT RQS Tests"
         CloseWith := 'Cancel';
         asserterror Log.Add('returned text ' + Report.RunRequestPage(Report::"RPT RQS TempNoRow"));
         Observer.Observe('result', 'error ' + GetLastErrorText());
+        Observer.Observe('steps', 'opened ' + Format(Log.Joined().Contains('opened [')) + ', set ' + Format(Log.Joined().Contains(';set')));
         CleanUp();
         Observer.Expect('result', 'error The row does not exist on the TestPage.');
+        Observer.Expect('steps', 'opened Yes, set No');
         Observer.Verify();
     end;
 
@@ -1703,8 +1720,8 @@ codeunit 81439 "RPT RQS Tests"
 
     [Test]
     [HandlerFunctions('DbPlainHandler')]
-    procedure RequestPage_DbPlain_Run_Untouched_OK_NothingWritten()
-    // CLAIM: Report.Run: database table without code (control); no field set, then OK: nothing is written and no modify trigger runs.
+    procedure RequestPage_DbPlain_Run_Untouched_OK_ValuesKept()
+    // CLAIM: Report.Run: database table without code (control); no field set, then OK: Rec and the rows keep their values.
     begin
         Initialize();
         Change := 'Untouched';
@@ -1927,8 +1944,8 @@ codeunit 81439 "RPT RQS Tests"
 
     [Test]
     [HandlerFunctions('DbLockedHandler')]
-    procedure RequestPage_DbLocked_Run_Untouched_OK_NothingWritten()
-    // CLAIM: Report.Run: database table without code, ModifyAllowed = false; no field set, then OK: nothing is written and no modify trigger runs.
+    procedure RequestPage_DbLocked_Run_Untouched_OK_ValuesKept()
+    // CLAIM: Report.Run: database table without code, ModifyAllowed = false; no field set, then OK: Rec and the rows keep their values.
     begin
         Initialize();
         Change := 'Untouched';
