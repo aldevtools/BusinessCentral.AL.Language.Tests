@@ -47,8 +47,8 @@ codeunit 65274 "TPG CAM Q Tests"
 
     [Test]
     [HandlerFunctions('CamQueryMessageHandler')]
-    procedure Page_CloseInAction_EdYes_CloseOnly_Edit_Observed()
-    // CLAIM: on an editable List, opened with OpenEdit, an action that only calls CurrPage.Close() runs an OnQueryClosePage that raises once and then returns true
+    procedure Page_CloseInAction_EdYes_CloseOnly_Edit_ClosedBySecondQuery()
+    // CLAIM: on an editable List, opened with OpenEdit, an action that only calls CurrPage.Close() closes the page when the second OnQueryClosePage returns true
     var
         Observer: Codeunit "Probe Observer";
         Log: Codeunit "SH Trace";
@@ -67,13 +67,26 @@ codeunit 65274 "TPG CAM Q Tests"
         Observer.ObserveError('close');
         Observer.Observe('close-log', Log.Take());
         Observer.Observe('stored', Stored());
-        Observer.Finish();
+        Observer.Expect('invoke-ok', 'Yes');
+        Observer.Expect('invoke|text', '');
+        Observer.Expect('invoke|code', 'PageCloseRequest');
+        Observer.Expect('action', 'R(A.a);Q(A.a x=A.a a=OK);M(query close);E(A.a x=A.a f= k=No. Yes);R(A.a);Q(A.a x=A.a a=OK);');
+        Observer.Expect('shown-ok', 'No');
+        Observer.Expect('shown-error|text', 'The TestPage is not open.');
+        Observer.Expect('shown-error|code', 'TestPageNotOpened');
+        Observer.Expect('shown-log', '');
+        Observer.Expect('close-ok', 'No');
+        Observer.Expect('close|text', 'The TestPage is not open.');
+        Observer.Expect('close|code', 'TestPageNotOpened');
+        Observer.Expect('close-log', '');
+        Observer.Expect('stored', 'A.a B.b C.c ');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('CamQueryMessageHandler')]
-    procedure Page_CloseInAction_EdYes_Walk_Edit_Observed()
-    // CLAIM: on an editable List, opened with OpenEdit, an action that walks Rec to the last row and calls CurrPage.Close() runs an OnQueryClosePage that raises once and then returns true
+    procedure Page_CloseInAction_EdYes_Walk_Edit_ClosedBySecondQuery()
+    // CLAIM: on an editable List, opened with OpenEdit, an action that walks Rec to the last row and calls CurrPage.Close() closes the page when the second OnQueryClosePage returns true
     var
         Observer: Codeunit "Probe Observer";
         Log: Codeunit "SH Trace";
@@ -92,13 +105,26 @@ codeunit 65274 "TPG CAM Q Tests"
         Observer.ObserveError('close');
         Observer.Observe('close-log', Log.Take());
         Observer.Observe('stored', Stored());
-        Observer.Finish();
+        Observer.Expect('invoke-ok', 'Yes');
+        Observer.Expect('invoke|text', '');
+        Observer.Expect('invoke|code', 'PageCloseRequest');
+        Observer.Expect('action', 'R(A.a);R(A.a);Q(A.a x=A.a a=OK);M(query close);E(A.a x=A.a f= k=No. Yes);R(A.a);Q(A.a x=A.a a=OK);');
+        Observer.Expect('shown-ok', 'No');
+        Observer.Expect('shown-error|text', 'The TestPage is not open.');
+        Observer.Expect('shown-error|code', 'TestPageNotOpened');
+        Observer.Expect('shown-log', '');
+        Observer.Expect('close-ok', 'No');
+        Observer.Expect('close|text', 'The TestPage is not open.');
+        Observer.Expect('close|code', 'TestPageNotOpened');
+        Observer.Expect('close-log', '');
+        Observer.Expect('stored', 'A.a B.b C.c ');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('CamQueryMessageHandler')]
-    procedure Page_CloseInAction_EdNo_CloseOnly_Edit_Observed()
-    // CLAIM: on an editable List, opened with OpenEdit, an action that only calls CurrPage.Close() runs an OnQueryClosePage that raises once and then returns false
+    procedure Page_CloseInAction_EdNo_CloseOnly_Edit_PageStaysOpen()
+    // CLAIM: on an editable List, opened with OpenEdit, an action that only calls CurrPage.Close() leaves the page open when the second OnQueryClosePage returns false
     var
         Observer: Codeunit "Probe Observer";
         Log: Codeunit "SH Trace";
@@ -117,13 +143,27 @@ codeunit 65274 "TPG CAM Q Tests"
         Observer.ObserveError('close');
         Observer.Observe('close-log', Log.Take());
         Observer.Observe('stored', Stored());
-        Observer.Finish();
+        Observer.Expect('invoke-ok', 'Yes');
+        Observer.Expect('invoke|text', '');
+        Observer.Expect('invoke|code', 'PageCloseRequest');
+        Observer.Expect('action', 'R(A.a);Q(A.a x=A.a a=OK);M(query close);E(A.a x=A.a f= k=No. Yes);R(A.a);Q(A.a x=A.a a=OK);');
+        Observer.Expect('shown', 'A.a');
+        Observer.Expect('shown-ok', 'Yes');
+        Observer.Expect('shown-error|text', '');
+        Observer.Expect('shown-error|code', '');
+        Observer.Expect('shown-log', '');
+        Observer.Expect('close-ok', 'Yes');
+        Observer.Expect('close|text', 'The page cannot be closed at this time.');
+        Observer.Expect('close|code', 'FormCloseNotAllowed');
+        Observer.Expect('close-log', 'Q(A.a x=A.a a=OK);');
+        Observer.Expect('stored', 'A.a B.b C.c ');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('CamQueryMessageHandler')]
-    procedure Page_CloseInAction_EdNo_Walk_Edit_Observed()
-    // CLAIM: on an editable List, opened with OpenEdit, an action that walks Rec to the last row and calls CurrPage.Close() runs an OnQueryClosePage that raises once and then returns false
+    procedure Page_CloseInAction_EdNo_Walk_Edit_PageStaysOpen()
+    // CLAIM: on an editable List, opened with OpenEdit, an action that walks Rec to the last row and calls CurrPage.Close() leaves the page open when the second OnQueryClosePage returns false
     var
         Observer: Codeunit "Probe Observer";
         Log: Codeunit "SH Trace";
@@ -142,13 +182,27 @@ codeunit 65274 "TPG CAM Q Tests"
         Observer.ObserveError('close');
         Observer.Observe('close-log', Log.Take());
         Observer.Observe('stored', Stored());
-        Observer.Finish();
+        Observer.Expect('invoke-ok', 'Yes');
+        Observer.Expect('invoke|text', '');
+        Observer.Expect('invoke|code', 'PageCloseRequest');
+        Observer.Expect('action', 'R(A.a);R(A.a);Q(A.a x=A.a a=OK);M(query close);E(A.a x=A.a f= k=No. Yes);R(A.a);Q(A.a x=A.a a=OK);');
+        Observer.Expect('shown', 'A.a');
+        Observer.Expect('shown-ok', 'Yes');
+        Observer.Expect('shown-error|text', '');
+        Observer.Expect('shown-error|code', '');
+        Observer.Expect('shown-log', '');
+        Observer.Expect('close-ok', 'Yes');
+        Observer.Expect('close|text', 'The page cannot be closed at this time.');
+        Observer.Expect('close|code', 'FormCloseNotAllowed');
+        Observer.Expect('close-log', 'Q(A.a x=A.a a=OK);');
+        Observer.Expect('stored', 'A.a B.b C.c ');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('CamQueryMessageHandler')]
-    procedure Page_CloseInAction_SwYes_CloseOnly_Switch_Observed()
-    // CLAIM: on an editable List, opened with OpenEdit and switched with the View action, an action that only calls CurrPage.Close() runs an OnQueryClosePage that raises once and then returns true
+    procedure Page_CloseInAction_SwYes_CloseOnly_Switch_ClosedBySecondQuery()
+    // CLAIM: on an editable List, opened with OpenEdit and switched with the View action, an action that only calls CurrPage.Close() closes the page when the second OnQueryClosePage returns true
     var
         Observer: Codeunit "Probe Observer";
         Log: Codeunit "SH Trace";
@@ -169,13 +223,27 @@ codeunit 65274 "TPG CAM Q Tests"
         Observer.ObserveError('close');
         Observer.Observe('close-log', Log.Take());
         Observer.Observe('stored', Stored());
-        Observer.Finish();
+        Observer.Expect('editable', 'No');
+        Observer.Expect('invoke-ok', 'Yes');
+        Observer.Expect('invoke|text', '');
+        Observer.Expect('invoke|code', 'PageCloseRequest');
+        Observer.Expect('action', 'R(A.a);Q(A.a x=A.a a=OK);M(query close);E(A.a x=A.a f= k=No. Yes);R(A.a);Q(A.a x=A.a a=OK);');
+        Observer.Expect('shown-ok', 'No');
+        Observer.Expect('shown-error|text', 'The TestPage is not open.');
+        Observer.Expect('shown-error|code', 'TestPageNotOpened');
+        Observer.Expect('shown-log', '');
+        Observer.Expect('close-ok', 'No');
+        Observer.Expect('close|text', 'The TestPage is not open.');
+        Observer.Expect('close|code', 'TestPageNotOpened');
+        Observer.Expect('close-log', '');
+        Observer.Expect('stored', 'A.a B.b C.c ');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('CamQueryMessageHandler')]
-    procedure Page_CloseInAction_SwYes_Walk_Switch_Observed()
-    // CLAIM: on an editable List, opened with OpenEdit and switched with the View action, an action that walks Rec to the last row and calls CurrPage.Close() runs an OnQueryClosePage that raises once and then returns true
+    procedure Page_CloseInAction_SwYes_Walk_Switch_ClosedBySecondQuery()
+    // CLAIM: on an editable List, opened with OpenEdit and switched with the View action, an action that walks Rec to the last row and calls CurrPage.Close() closes the page when the second OnQueryClosePage returns true
     var
         Observer: Codeunit "Probe Observer";
         Log: Codeunit "SH Trace";
@@ -196,13 +264,27 @@ codeunit 65274 "TPG CAM Q Tests"
         Observer.ObserveError('close');
         Observer.Observe('close-log', Log.Take());
         Observer.Observe('stored', Stored());
-        Observer.Finish();
+        Observer.Expect('editable', 'No');
+        Observer.Expect('invoke-ok', 'Yes');
+        Observer.Expect('invoke|text', '');
+        Observer.Expect('invoke|code', 'PageCloseRequest');
+        Observer.Expect('action', 'R(A.a);R(A.a);Q(A.a x=A.a a=OK);M(query close);E(A.a x=A.a f= k=No. Yes);R(A.a);Q(A.a x=A.a a=OK);');
+        Observer.Expect('shown-ok', 'No');
+        Observer.Expect('shown-error|text', 'The TestPage is not open.');
+        Observer.Expect('shown-error|code', 'TestPageNotOpened');
+        Observer.Expect('shown-log', '');
+        Observer.Expect('close-ok', 'No');
+        Observer.Expect('close|text', 'The TestPage is not open.');
+        Observer.Expect('close|code', 'TestPageNotOpened');
+        Observer.Expect('close-log', '');
+        Observer.Expect('stored', 'A.a B.b C.c ');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('CamQueryMessageHandler')]
-    procedure Page_CloseInAction_SwNo_CloseOnly_Switch_Observed()
-    // CLAIM: on an editable List, opened with OpenEdit and switched with the View action, an action that only calls CurrPage.Close() runs an OnQueryClosePage that raises once and then returns false
+    procedure Page_CloseInAction_SwNo_CloseOnly_Switch_PageStaysOpen()
+    // CLAIM: on an editable List, opened with OpenEdit and switched with the View action, an action that only calls CurrPage.Close() leaves the page open when the second OnQueryClosePage returns false
     var
         Observer: Codeunit "Probe Observer";
         Log: Codeunit "SH Trace";
@@ -223,13 +305,28 @@ codeunit 65274 "TPG CAM Q Tests"
         Observer.ObserveError('close');
         Observer.Observe('close-log', Log.Take());
         Observer.Observe('stored', Stored());
-        Observer.Finish();
+        Observer.Expect('editable', 'No');
+        Observer.Expect('invoke-ok', 'Yes');
+        Observer.Expect('invoke|text', '');
+        Observer.Expect('invoke|code', 'PageCloseRequest');
+        Observer.Expect('action', 'R(A.a);Q(A.a x=A.a a=OK);M(query close);E(A.a x=A.a f= k=No. Yes);R(A.a);Q(A.a x=A.a a=OK);');
+        Observer.Expect('shown', 'A.a');
+        Observer.Expect('shown-ok', 'Yes');
+        Observer.Expect('shown-error|text', '');
+        Observer.Expect('shown-error|code', '');
+        Observer.Expect('shown-log', '');
+        Observer.Expect('close-ok', 'Yes');
+        Observer.Expect('close|text', 'The page cannot be closed at this time.');
+        Observer.Expect('close|code', 'FormCloseNotAllowed');
+        Observer.Expect('close-log', 'Q(A.a x=A.a a=OK);');
+        Observer.Expect('stored', 'A.a B.b C.c ');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('CamQueryMessageHandler')]
-    procedure Page_CloseInAction_SwNo_Walk_Switch_Observed()
-    // CLAIM: on an editable List, opened with OpenEdit and switched with the View action, an action that walks Rec to the last row and calls CurrPage.Close() runs an OnQueryClosePage that raises once and then returns false
+    procedure Page_CloseInAction_SwNo_Walk_Switch_PageStaysOpen()
+    // CLAIM: on an editable List, opened with OpenEdit and switched with the View action, an action that walks Rec to the last row and calls CurrPage.Close() leaves the page open when the second OnQueryClosePage returns false
     var
         Observer: Codeunit "Probe Observer";
         Log: Codeunit "SH Trace";
@@ -250,13 +347,28 @@ codeunit 65274 "TPG CAM Q Tests"
         Observer.ObserveError('close');
         Observer.Observe('close-log', Log.Take());
         Observer.Observe('stored', Stored());
-        Observer.Finish();
+        Observer.Expect('editable', 'No');
+        Observer.Expect('invoke-ok', 'Yes');
+        Observer.Expect('invoke|text', '');
+        Observer.Expect('invoke|code', 'PageCloseRequest');
+        Observer.Expect('action', 'R(A.a);R(A.a);Q(A.a x=A.a a=OK);M(query close);E(A.a x=A.a f= k=No. Yes);R(A.a);Q(A.a x=A.a a=OK);');
+        Observer.Expect('shown', 'A.a');
+        Observer.Expect('shown-ok', 'Yes');
+        Observer.Expect('shown-error|text', '');
+        Observer.Expect('shown-error|code', '');
+        Observer.Expect('shown-log', '');
+        Observer.Expect('close-ok', 'Yes');
+        Observer.Expect('close|text', 'The page cannot be closed at this time.');
+        Observer.Expect('close|code', 'FormCloseNotAllowed');
+        Observer.Expect('close-log', 'Q(A.a x=A.a a=OK);');
+        Observer.Expect('stored', 'A.a B.b C.c ');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('CamQueryMessageHandler,CamMdYesCloseOnlyModalHandler')]
-    procedure Page_CloseInAction_MdYes_CloseOnly_Modal_Observed()
-    // CLAIM: on a read-only List, run with Page.RunModal into a ModalPageHandler, an action that only calls CurrPage.Close() runs an OnQueryClosePage that raises once and then returns true
+    procedure Page_CloseInAction_MdYes_CloseOnly_Modal_ClosedBySecondQuery()
+    // CLAIM: on a read-only List, run with Page.RunModal into a ModalPageHandler, an action that only calls CurrPage.Close() closes the page when the second OnQueryClosePage returns true
     var
         Observer: Codeunit "Probe Observer";
         Log: Codeunit "SH Trace";
@@ -266,13 +378,18 @@ codeunit 65274 "TPG CAM Q Tests"
         Observer.ObserveError('run');
         Observer.Observe('log', Log.Take());
         Observer.Observe('stored', Stored());
-        Observer.Finish();
+        Observer.Expect('run-ok', 'Yes');
+        Observer.Expect('run|text', 'The TestPage is not open.');
+        Observer.Expect('run|code', 'TestPageNotOpened');
+        Observer.Expect('log', 'H.in;R(A.a);Q(A.a x=A.a a=OK);M(query close);E(A.a x=A.a f= k=No. Yes);R(A.a);Q(A.a x=A.a a=OK);H.out;H.shown-error The TestPage is not open.;');
+        Observer.Expect('stored', 'A.a B.b C.c ');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('CamQueryMessageHandler,CamMdYesWalkModalHandler')]
-    procedure Page_CloseInAction_MdYes_Walk_Modal_Observed()
-    // CLAIM: on a read-only List, run with Page.RunModal into a ModalPageHandler, an action that walks Rec to the last row and calls CurrPage.Close() runs an OnQueryClosePage that raises once and then returns true
+    procedure Page_CloseInAction_MdYes_Walk_Modal_ClosedBySecondQuery()
+    // CLAIM: on a read-only List, run with Page.RunModal into a ModalPageHandler, an action that walks Rec to the last row and calls CurrPage.Close() closes the page when the second OnQueryClosePage returns true
     var
         Observer: Codeunit "Probe Observer";
         Log: Codeunit "SH Trace";
@@ -282,13 +399,18 @@ codeunit 65274 "TPG CAM Q Tests"
         Observer.ObserveError('run');
         Observer.Observe('log', Log.Take());
         Observer.Observe('stored', Stored());
-        Observer.Finish();
+        Observer.Expect('run-ok', 'Yes');
+        Observer.Expect('run|text', 'The TestPage is not open.');
+        Observer.Expect('run|code', 'TestPageNotOpened');
+        Observer.Expect('log', 'H.in;R(A.a);R(A.a);Q(A.a x=A.a a=OK);M(query close);E(A.a x=A.a f= k=No. Yes);R(A.a);Q(A.a x=A.a a=OK);H.out;H.shown-error The TestPage is not open.;');
+        Observer.Expect('stored', 'A.a B.b C.c ');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('CamQueryMessageHandler,CamMdNoCloseOnlyModalHandler')]
-    procedure Page_CloseInAction_MdNo_CloseOnly_Modal_Observed()
-    // CLAIM: on a read-only List, run with Page.RunModal into a ModalPageHandler, an action that only calls CurrPage.Close() runs an OnQueryClosePage that raises once and then returns false
+    procedure Page_CloseInAction_MdNo_CloseOnly_Modal_PageStaysOpen()
+    // CLAIM: on a read-only List, run with Page.RunModal into a ModalPageHandler, an action that only calls CurrPage.Close() leaves the page open when the second OnQueryClosePage returns false
     var
         Observer: Codeunit "Probe Observer";
         Log: Codeunit "SH Trace";
@@ -298,13 +420,18 @@ codeunit 65274 "TPG CAM Q Tests"
         Observer.ObserveError('run');
         Observer.Observe('log', Log.Take());
         Observer.Observe('stored', Stored());
-        Observer.Finish();
+        Observer.Expect('run-ok', 'Yes');
+        Observer.Expect('run|text', 'The page cannot be closed at this time.');
+        Observer.Expect('run|code', 'FormCloseNotAllowed');
+        Observer.Expect('log', 'H.in;R(A.a);Q(A.a x=A.a a=OK);M(query close);E(A.a x=A.a f= k=No. Yes);R(A.a);Q(A.a x=A.a a=OK);H.out;H.shown A.a;Q(A.a x=A.a a=OK);');
+        Observer.Expect('stored', 'A.a B.b C.c ');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('CamQueryMessageHandler,CamMdNoWalkModalHandler')]
-    procedure Page_CloseInAction_MdNo_Walk_Modal_Observed()
-    // CLAIM: on a read-only List, run with Page.RunModal into a ModalPageHandler, an action that walks Rec to the last row and calls CurrPage.Close() runs an OnQueryClosePage that raises once and then returns false
+    procedure Page_CloseInAction_MdNo_Walk_Modal_PageStaysOpen()
+    // CLAIM: on a read-only List, run with Page.RunModal into a ModalPageHandler, an action that walks Rec to the last row and calls CurrPage.Close() leaves the page open when the second OnQueryClosePage returns false
     var
         Observer: Codeunit "Probe Observer";
         Log: Codeunit "SH Trace";
@@ -314,13 +441,18 @@ codeunit 65274 "TPG CAM Q Tests"
         Observer.ObserveError('run');
         Observer.Observe('log', Log.Take());
         Observer.Observe('stored', Stored());
-        Observer.Finish();
+        Observer.Expect('run-ok', 'Yes');
+        Observer.Expect('run|text', 'The page cannot be closed at this time.');
+        Observer.Expect('run|code', 'FormCloseNotAllowed');
+        Observer.Expect('log', 'H.in;R(A.a);R(A.a);Q(A.a x=A.a a=OK);M(query close);E(A.a x=A.a f= k=No. Yes);R(A.a);Q(A.a x=A.a a=OK);H.out;H.shown A.a;Q(A.a x=A.a a=OK);');
+        Observer.Expect('stored', 'A.a B.b C.c ');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('CamQueryMessageHandler')]
-    procedure Page_CloseInAction_TpYes_CloseOnly_Observed()
-    // CLAIM: on a List on a temporary source, opened with OpenView, an action that only calls CurrPage.Close() runs an OnQueryClosePage that raises once and then returns true
+    procedure Page_CloseInAction_TpYes_CloseOnly_ClosedBySecondQuery()
+    // CLAIM: on a List on a temporary source, opened with OpenView, an action that only calls CurrPage.Close() closes the page when the second OnQueryClosePage returns true
     var
         Observer: Codeunit "Probe Observer";
         Log: Codeunit "SH Trace";
@@ -339,13 +471,26 @@ codeunit 65274 "TPG CAM Q Tests"
         Observer.ObserveError('close');
         Observer.Observe('close-log', Log.Take());
         Observer.Observe('stored', Stored());
-        Observer.Finish();
+        Observer.Expect('invoke-ok', 'Yes');
+        Observer.Expect('invoke|text', '');
+        Observer.Expect('invoke|code', 'PageCloseRequest');
+        Observer.Expect('action', 'R(A.a);Q(A.a x=A.a a=OK);M(query close);E(A.a x=A.a f= k=No. Yes);R(A.a);Q(A.a x=A.a a=OK);');
+        Observer.Expect('shown-ok', 'No');
+        Observer.Expect('shown-error|text', 'The TestPage is not open.');
+        Observer.Expect('shown-error|code', 'TestPageNotOpened');
+        Observer.Expect('shown-log', '');
+        Observer.Expect('close-ok', 'No');
+        Observer.Expect('close|text', 'The TestPage is not open.');
+        Observer.Expect('close|code', 'TestPageNotOpened');
+        Observer.Expect('close-log', '');
+        Observer.Expect('stored', 'A.a B.b C.c ');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('CamQueryMessageHandler')]
-    procedure Page_CloseInAction_TpYes_Walk_Observed()
-    // CLAIM: on a List on a temporary source, opened with OpenView, an action that walks Rec to the last row and calls CurrPage.Close() runs an OnQueryClosePage that raises once and then returns true
+    procedure Page_CloseInAction_TpYes_Walk_ClosedBySecondQuery()
+    // CLAIM: on a List on a temporary source, opened with OpenView, an action that walks Rec to the last row and calls CurrPage.Close() closes the page when the second OnQueryClosePage returns true
     var
         Observer: Codeunit "Probe Observer";
         Log: Codeunit "SH Trace";
@@ -364,13 +509,26 @@ codeunit 65274 "TPG CAM Q Tests"
         Observer.ObserveError('close');
         Observer.Observe('close-log', Log.Take());
         Observer.Observe('stored', Stored());
-        Observer.Finish();
+        Observer.Expect('invoke-ok', 'Yes');
+        Observer.Expect('invoke|text', '');
+        Observer.Expect('invoke|code', 'PageCloseRequest');
+        Observer.Expect('action', 'R(A.a);R(A.a);Q(A.a x=A.a a=OK);M(query close);E(A.a x=A.a f= k=No. Yes);R(A.a);Q(A.a x=A.a a=OK);');
+        Observer.Expect('shown-ok', 'No');
+        Observer.Expect('shown-error|text', 'The TestPage is not open.');
+        Observer.Expect('shown-error|code', 'TestPageNotOpened');
+        Observer.Expect('shown-log', '');
+        Observer.Expect('close-ok', 'No');
+        Observer.Expect('close|text', 'The TestPage is not open.');
+        Observer.Expect('close|code', 'TestPageNotOpened');
+        Observer.Expect('close-log', '');
+        Observer.Expect('stored', 'A.a B.b C.c ');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('CamQueryMessageHandler')]
-    procedure Page_CloseInAction_TpNo_CloseOnly_Observed()
-    // CLAIM: on a List on a temporary source, opened with OpenView, an action that only calls CurrPage.Close() runs an OnQueryClosePage that raises once and then returns false
+    procedure Page_CloseInAction_TpNo_CloseOnly_PageStaysOpen()
+    // CLAIM: on a List on a temporary source, opened with OpenView, an action that only calls CurrPage.Close() leaves the page open when the second OnQueryClosePage returns false
     var
         Observer: Codeunit "Probe Observer";
         Log: Codeunit "SH Trace";
@@ -389,13 +547,27 @@ codeunit 65274 "TPG CAM Q Tests"
         Observer.ObserveError('close');
         Observer.Observe('close-log', Log.Take());
         Observer.Observe('stored', Stored());
-        Observer.Finish();
+        Observer.Expect('invoke-ok', 'Yes');
+        Observer.Expect('invoke|text', '');
+        Observer.Expect('invoke|code', 'PageCloseRequest');
+        Observer.Expect('action', 'R(A.a);Q(A.a x=A.a a=OK);M(query close);E(A.a x=A.a f= k=No. Yes);R(A.a);Q(A.a x=A.a a=OK);');
+        Observer.Expect('shown', 'A.a');
+        Observer.Expect('shown-ok', 'Yes');
+        Observer.Expect('shown-error|text', '');
+        Observer.Expect('shown-error|code', '');
+        Observer.Expect('shown-log', '');
+        Observer.Expect('close-ok', 'Yes');
+        Observer.Expect('close|text', 'The page cannot be closed at this time.');
+        Observer.Expect('close|code', 'FormCloseNotAllowed');
+        Observer.Expect('close-log', 'Q(A.a x=A.a a=OK);');
+        Observer.Expect('stored', 'A.a B.b C.c ');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('CamQueryMessageHandler')]
-    procedure Page_CloseInAction_TpNo_Walk_Observed()
-    // CLAIM: on a List on a temporary source, opened with OpenView, an action that walks Rec to the last row and calls CurrPage.Close() runs an OnQueryClosePage that raises once and then returns false
+    procedure Page_CloseInAction_TpNo_Walk_PageStaysOpen()
+    // CLAIM: on a List on a temporary source, opened with OpenView, an action that walks Rec to the last row and calls CurrPage.Close() leaves the page open when the second OnQueryClosePage returns false
     var
         Observer: Codeunit "Probe Observer";
         Log: Codeunit "SH Trace";
@@ -414,13 +586,27 @@ codeunit 65274 "TPG CAM Q Tests"
         Observer.ObserveError('close');
         Observer.Observe('close-log', Log.Take());
         Observer.Observe('stored', Stored());
-        Observer.Finish();
+        Observer.Expect('invoke-ok', 'Yes');
+        Observer.Expect('invoke|text', '');
+        Observer.Expect('invoke|code', 'PageCloseRequest');
+        Observer.Expect('action', 'R(A.a);R(A.a);Q(A.a x=A.a a=OK);M(query close);E(A.a x=A.a f= k=No. Yes);R(A.a);Q(A.a x=A.a a=OK);');
+        Observer.Expect('shown', 'A.a');
+        Observer.Expect('shown-ok', 'Yes');
+        Observer.Expect('shown-error|text', '');
+        Observer.Expect('shown-error|code', '');
+        Observer.Expect('shown-log', '');
+        Observer.Expect('close-ok', 'Yes');
+        Observer.Expect('close|text', 'The page cannot be closed at this time.');
+        Observer.Expect('close|code', 'FormCloseNotAllowed');
+        Observer.Expect('close-log', 'Q(A.a x=A.a a=OK);');
+        Observer.Expect('stored', 'A.a B.b C.c ');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('CamQueryMessageHandler')]
-    procedure Page_CloseInAction_WsYes_CloseOnly_Edit_Observed()
-    // CLAIM: on a Worksheet, opened with OpenEdit, an action that only calls CurrPage.Close() runs an OnQueryClosePage that raises once and then returns true
+    procedure Page_CloseInAction_WsYes_CloseOnly_Edit_ClosedBySecondQuery()
+    // CLAIM: on a Worksheet, opened with OpenEdit, an action that only calls CurrPage.Close() closes the page when the second OnQueryClosePage returns true
     var
         Observer: Codeunit "Probe Observer";
         Log: Codeunit "SH Trace";
@@ -439,13 +625,26 @@ codeunit 65274 "TPG CAM Q Tests"
         Observer.ObserveError('close');
         Observer.Observe('close-log', Log.Take());
         Observer.Observe('stored', Stored());
-        Observer.Finish();
+        Observer.Expect('invoke-ok', 'Yes');
+        Observer.Expect('invoke|text', '');
+        Observer.Expect('invoke|code', 'PageCloseRequest');
+        Observer.Expect('action', 'R(A.a);Q(A.a x=A.a a=OK);M(query close);E(A.a x=A.a f= k=No. Yes);R(A.a);Q(A.a x=A.a a=OK);');
+        Observer.Expect('shown-ok', 'No');
+        Observer.Expect('shown-error|text', 'The TestPage is not open.');
+        Observer.Expect('shown-error|code', 'TestPageNotOpened');
+        Observer.Expect('shown-log', '');
+        Observer.Expect('close-ok', 'No');
+        Observer.Expect('close|text', 'The TestPage is not open.');
+        Observer.Expect('close|code', 'TestPageNotOpened');
+        Observer.Expect('close-log', '');
+        Observer.Expect('stored', 'A.a B.b C.c ');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('CamQueryMessageHandler')]
-    procedure Page_CloseInAction_WsYes_Walk_Edit_Observed()
-    // CLAIM: on a Worksheet, opened with OpenEdit, an action that walks Rec to the last row and calls CurrPage.Close() runs an OnQueryClosePage that raises once and then returns true
+    procedure Page_CloseInAction_WsYes_Walk_Edit_ClosedBySecondQuery()
+    // CLAIM: on a Worksheet, opened with OpenEdit, an action that walks Rec to the last row and calls CurrPage.Close() closes the page when the second OnQueryClosePage returns true
     var
         Observer: Codeunit "Probe Observer";
         Log: Codeunit "SH Trace";
@@ -464,13 +663,26 @@ codeunit 65274 "TPG CAM Q Tests"
         Observer.ObserveError('close');
         Observer.Observe('close-log', Log.Take());
         Observer.Observe('stored', Stored());
-        Observer.Finish();
+        Observer.Expect('invoke-ok', 'Yes');
+        Observer.Expect('invoke|text', '');
+        Observer.Expect('invoke|code', 'PageCloseRequest');
+        Observer.Expect('action', 'R(A.a);R(A.a);Q(A.a x=A.a a=OK);M(query close);E(A.a x=A.a f= k=No. Yes);R(A.a);Q(A.a x=A.a a=OK);');
+        Observer.Expect('shown-ok', 'No');
+        Observer.Expect('shown-error|text', 'The TestPage is not open.');
+        Observer.Expect('shown-error|code', 'TestPageNotOpened');
+        Observer.Expect('shown-log', '');
+        Observer.Expect('close-ok', 'No');
+        Observer.Expect('close|text', 'The TestPage is not open.');
+        Observer.Expect('close|code', 'TestPageNotOpened');
+        Observer.Expect('close-log', '');
+        Observer.Expect('stored', 'A.a B.b C.c ');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('CamQueryMessageHandler')]
-    procedure Page_CloseInAction_WsNo_CloseOnly_Edit_Observed()
-    // CLAIM: on a Worksheet, opened with OpenEdit, an action that only calls CurrPage.Close() runs an OnQueryClosePage that raises once and then returns false
+    procedure Page_CloseInAction_WsNo_CloseOnly_Edit_PageStaysOpen()
+    // CLAIM: on a Worksheet, opened with OpenEdit, an action that only calls CurrPage.Close() leaves the page open when the second OnQueryClosePage returns false
     var
         Observer: Codeunit "Probe Observer";
         Log: Codeunit "SH Trace";
@@ -489,13 +701,27 @@ codeunit 65274 "TPG CAM Q Tests"
         Observer.ObserveError('close');
         Observer.Observe('close-log', Log.Take());
         Observer.Observe('stored', Stored());
-        Observer.Finish();
+        Observer.Expect('invoke-ok', 'Yes');
+        Observer.Expect('invoke|text', '');
+        Observer.Expect('invoke|code', 'PageCloseRequest');
+        Observer.Expect('action', 'R(A.a);Q(A.a x=A.a a=OK);M(query close);E(A.a x=A.a f= k=No. Yes);R(A.a);Q(A.a x=A.a a=OK);');
+        Observer.Expect('shown', 'A.a');
+        Observer.Expect('shown-ok', 'Yes');
+        Observer.Expect('shown-error|text', '');
+        Observer.Expect('shown-error|code', '');
+        Observer.Expect('shown-log', '');
+        Observer.Expect('close-ok', 'Yes');
+        Observer.Expect('close|text', 'The page cannot be closed at this time.');
+        Observer.Expect('close|code', 'FormCloseNotAllowed');
+        Observer.Expect('close-log', 'Q(A.a x=A.a a=OK);');
+        Observer.Expect('stored', 'A.a B.b C.c ');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('CamQueryMessageHandler')]
-    procedure Page_CloseInAction_WsNo_Walk_Edit_Observed()
-    // CLAIM: on a Worksheet, opened with OpenEdit, an action that walks Rec to the last row and calls CurrPage.Close() runs an OnQueryClosePage that raises once and then returns false
+    procedure Page_CloseInAction_WsNo_Walk_Edit_PageStaysOpen()
+    // CLAIM: on a Worksheet, opened with OpenEdit, an action that walks Rec to the last row and calls CurrPage.Close() leaves the page open when the second OnQueryClosePage returns false
     var
         Observer: Codeunit "Probe Observer";
         Log: Codeunit "SH Trace";
@@ -514,13 +740,27 @@ codeunit 65274 "TPG CAM Q Tests"
         Observer.ObserveError('close');
         Observer.Observe('close-log', Log.Take());
         Observer.Observe('stored', Stored());
-        Observer.Finish();
+        Observer.Expect('invoke-ok', 'Yes');
+        Observer.Expect('invoke|text', '');
+        Observer.Expect('invoke|code', 'PageCloseRequest');
+        Observer.Expect('action', 'R(A.a);R(A.a);Q(A.a x=A.a a=OK);M(query close);E(A.a x=A.a f= k=No. Yes);R(A.a);Q(A.a x=A.a a=OK);');
+        Observer.Expect('shown', 'A.a');
+        Observer.Expect('shown-ok', 'Yes');
+        Observer.Expect('shown-error|text', '');
+        Observer.Expect('shown-error|code', '');
+        Observer.Expect('shown-log', '');
+        Observer.Expect('close-ok', 'Yes');
+        Observer.Expect('close|text', 'The page cannot be closed at this time.');
+        Observer.Expect('close|code', 'FormCloseNotAllowed');
+        Observer.Expect('close-log', 'Q(A.a x=A.a a=OK);');
+        Observer.Expect('stored', 'A.a B.b C.c ');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('CamQueryMessageHandler')]
-    procedure Page_CloseInAction_CrYes_CloseOnly_Observed()
-    // CLAIM: on a List with both read triggers, opened with OpenView, an action that only calls CurrPage.Close() runs an OnQueryClosePage that raises once and then returns true
+    procedure Page_CloseInAction_CrYes_CloseOnly_ClosedBySecondQuery()
+    // CLAIM: on a List with both read triggers, opened with OpenView, an action that only calls CurrPage.Close() closes the page when the second OnQueryClosePage returns true
     var
         Observer: Codeunit "Probe Observer";
         Log: Codeunit "SH Trace";
@@ -539,13 +779,26 @@ codeunit 65274 "TPG CAM Q Tests"
         Observer.ObserveError('close');
         Observer.Observe('close-log', Log.Take());
         Observer.Observe('stored', Stored());
-        Observer.Finish();
+        Observer.Expect('invoke-ok', 'Yes');
+        Observer.Expect('invoke|text', '');
+        Observer.Expect('invoke|code', 'PageCloseRequest');
+        Observer.Expect('action', 'R(A.a);Q(A.a x=A.a a=OK);M(query close);E(A.a x=A.a f= k=No. Yes);R(A.a);Q(A.a x=A.a a=OK);');
+        Observer.Expect('shown-ok', 'No');
+        Observer.Expect('shown-error|text', 'The TestPage is not open.');
+        Observer.Expect('shown-error|code', 'TestPageNotOpened');
+        Observer.Expect('shown-log', '');
+        Observer.Expect('close-ok', 'No');
+        Observer.Expect('close|text', 'The TestPage is not open.');
+        Observer.Expect('close|code', 'TestPageNotOpened');
+        Observer.Expect('close-log', '');
+        Observer.Expect('stored', 'A.a B.b C.c ');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('CamQueryMessageHandler')]
-    procedure Page_CloseInAction_CrYes_Walk_Observed()
-    // CLAIM: on a List with both read triggers, opened with OpenView, an action that walks Rec to the last row and calls CurrPage.Close() runs an OnQueryClosePage that raises once and then returns true
+    procedure Page_CloseInAction_CrYes_Walk_ClosedBySecondQuery()
+    // CLAIM: on a List with both read triggers, opened with OpenView, an action that walks Rec to the last row and calls CurrPage.Close() closes the page when the second OnQueryClosePage returns true
     var
         Observer: Codeunit "Probe Observer";
         Log: Codeunit "SH Trace";
@@ -564,13 +817,26 @@ codeunit 65274 "TPG CAM Q Tests"
         Observer.ObserveError('close');
         Observer.Observe('close-log', Log.Take());
         Observer.Observe('stored', Stored());
-        Observer.Finish();
+        Observer.Expect('invoke-ok', 'Yes');
+        Observer.Expect('invoke|text', '');
+        Observer.Expect('invoke|code', 'PageCloseRequest');
+        Observer.Expect('action', 'R(A.a);R(A.a);Q(A.a x=A.a a=OK);M(query close);E(A.a x=A.a f= k=No. Yes);R(A.a);Q(A.a x=A.a a=OK);');
+        Observer.Expect('shown-ok', 'No');
+        Observer.Expect('shown-error|text', 'The TestPage is not open.');
+        Observer.Expect('shown-error|code', 'TestPageNotOpened');
+        Observer.Expect('shown-log', '');
+        Observer.Expect('close-ok', 'No');
+        Observer.Expect('close|text', 'The TestPage is not open.');
+        Observer.Expect('close|code', 'TestPageNotOpened');
+        Observer.Expect('close-log', '');
+        Observer.Expect('stored', 'A.a B.b C.c ');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('CamQueryMessageHandler')]
-    procedure Page_CloseInAction_CrNo_CloseOnly_Observed()
-    // CLAIM: on a List with both read triggers, opened with OpenView, an action that only calls CurrPage.Close() runs an OnQueryClosePage that raises once and then returns false
+    procedure Page_CloseInAction_CrNo_CloseOnly_PageStaysOpen()
+    // CLAIM: on a List with both read triggers, opened with OpenView, an action that only calls CurrPage.Close() leaves the page open when the second OnQueryClosePage returns false
     var
         Observer: Codeunit "Probe Observer";
         Log: Codeunit "SH Trace";
@@ -589,13 +855,27 @@ codeunit 65274 "TPG CAM Q Tests"
         Observer.ObserveError('close');
         Observer.Observe('close-log', Log.Take());
         Observer.Observe('stored', Stored());
-        Observer.Finish();
+        Observer.Expect('invoke-ok', 'Yes');
+        Observer.Expect('invoke|text', '');
+        Observer.Expect('invoke|code', 'PageCloseRequest');
+        Observer.Expect('action', 'R(A.a);Q(A.a x=A.a a=OK);M(query close);E(A.a x=A.a f= k=No. Yes);R(A.a);Q(A.a x=A.a a=OK);');
+        Observer.Expect('shown', 'A.a');
+        Observer.Expect('shown-ok', 'Yes');
+        Observer.Expect('shown-error|text', '');
+        Observer.Expect('shown-error|code', '');
+        Observer.Expect('shown-log', '');
+        Observer.Expect('close-ok', 'Yes');
+        Observer.Expect('close|text', 'The page cannot be closed at this time.');
+        Observer.Expect('close|code', 'FormCloseNotAllowed');
+        Observer.Expect('close-log', 'Q(A.a x=A.a a=OK);');
+        Observer.Expect('stored', 'A.a B.b C.c ');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('CamQueryMessageHandler')]
-    procedure Page_CloseInAction_CrNo_Walk_Observed()
-    // CLAIM: on a List with both read triggers, opened with OpenView, an action that walks Rec to the last row and calls CurrPage.Close() runs an OnQueryClosePage that raises once and then returns false
+    procedure Page_CloseInAction_CrNo_Walk_PageStaysOpen()
+    // CLAIM: on a List with both read triggers, opened with OpenView, an action that walks Rec to the last row and calls CurrPage.Close() leaves the page open when the second OnQueryClosePage returns false
     var
         Observer: Codeunit "Probe Observer";
         Log: Codeunit "SH Trace";
@@ -614,13 +894,27 @@ codeunit 65274 "TPG CAM Q Tests"
         Observer.ObserveError('close');
         Observer.Observe('close-log', Log.Take());
         Observer.Observe('stored', Stored());
-        Observer.Finish();
+        Observer.Expect('invoke-ok', 'Yes');
+        Observer.Expect('invoke|text', '');
+        Observer.Expect('invoke|code', 'PageCloseRequest');
+        Observer.Expect('action', 'R(A.a);R(A.a);Q(A.a x=A.a a=OK);M(query close);E(A.a x=A.a f= k=No. Yes);R(A.a);Q(A.a x=A.a a=OK);');
+        Observer.Expect('shown', 'A.a');
+        Observer.Expect('shown-ok', 'Yes');
+        Observer.Expect('shown-error|text', '');
+        Observer.Expect('shown-error|code', '');
+        Observer.Expect('shown-log', '');
+        Observer.Expect('close-ok', 'Yes');
+        Observer.Expect('close|text', 'The page cannot be closed at this time.');
+        Observer.Expect('close|code', 'FormCloseNotAllowed');
+        Observer.Expect('close-log', 'Q(A.a x=A.a a=OK);');
+        Observer.Expect('stored', 'A.a B.b C.c ');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('CamQueryMessageHandler')]
-    procedure Page_CloseInAction_CpYes_CloseOnly_Observed()
-    // CLAIM: on a List with OnClosePage, opened with OpenView, an action that only calls CurrPage.Close() runs an OnQueryClosePage that raises once and then returns true
+    procedure Page_CloseInAction_CpYes_CloseOnly_ClosedBySecondQuery()
+    // CLAIM: on a List with OnClosePage, opened with OpenView, an action that only calls CurrPage.Close() closes the page when the second OnQueryClosePage returns true
     var
         Observer: Codeunit "Probe Observer";
         Log: Codeunit "SH Trace";
@@ -639,13 +933,26 @@ codeunit 65274 "TPG CAM Q Tests"
         Observer.ObserveError('close');
         Observer.Observe('close-log', Log.Take());
         Observer.Observe('stored', Stored());
-        Observer.Finish();
+        Observer.Expect('invoke-ok', 'Yes');
+        Observer.Expect('invoke|text', '');
+        Observer.Expect('invoke|code', 'PageCloseRequest');
+        Observer.Expect('action', 'R(A.a);Q(A.a x=A.a a=OK);M(query close);E(A.a x=A.a f= k=No. Yes);R(A.a);Q(A.a x=A.a a=OK);X(A.a x=A.a);');
+        Observer.Expect('shown-ok', 'No');
+        Observer.Expect('shown-error|text', 'The TestPage is not open.');
+        Observer.Expect('shown-error|code', 'TestPageNotOpened');
+        Observer.Expect('shown-log', '');
+        Observer.Expect('close-ok', 'No');
+        Observer.Expect('close|text', 'The TestPage is not open.');
+        Observer.Expect('close|code', 'TestPageNotOpened');
+        Observer.Expect('close-log', '');
+        Observer.Expect('stored', 'A.a B.b C.c ');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('CamQueryMessageHandler')]
-    procedure Page_CloseInAction_CpYes_Walk_Observed()
-    // CLAIM: on a List with OnClosePage, opened with OpenView, an action that walks Rec to the last row and calls CurrPage.Close() runs an OnQueryClosePage that raises once and then returns true
+    procedure Page_CloseInAction_CpYes_Walk_ClosedBySecondQuery()
+    // CLAIM: on a List with OnClosePage, opened with OpenView, an action that walks Rec to the last row and calls CurrPage.Close() closes the page when the second OnQueryClosePage returns true
     var
         Observer: Codeunit "Probe Observer";
         Log: Codeunit "SH Trace";
@@ -664,13 +971,26 @@ codeunit 65274 "TPG CAM Q Tests"
         Observer.ObserveError('close');
         Observer.Observe('close-log', Log.Take());
         Observer.Observe('stored', Stored());
-        Observer.Finish();
+        Observer.Expect('invoke-ok', 'Yes');
+        Observer.Expect('invoke|text', '');
+        Observer.Expect('invoke|code', 'PageCloseRequest');
+        Observer.Expect('action', 'R(A.a);R(A.a);Q(A.a x=A.a a=OK);M(query close);E(A.a x=A.a f= k=No. Yes);R(A.a);Q(A.a x=A.a a=OK);X(A.a x=A.a);');
+        Observer.Expect('shown-ok', 'No');
+        Observer.Expect('shown-error|text', 'The TestPage is not open.');
+        Observer.Expect('shown-error|code', 'TestPageNotOpened');
+        Observer.Expect('shown-log', '');
+        Observer.Expect('close-ok', 'No');
+        Observer.Expect('close|text', 'The TestPage is not open.');
+        Observer.Expect('close|code', 'TestPageNotOpened');
+        Observer.Expect('close-log', '');
+        Observer.Expect('stored', 'A.a B.b C.c ');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('CamQueryMessageHandler')]
-    procedure Page_CloseInAction_CpNo_CloseOnly_Observed()
-    // CLAIM: on a List with OnClosePage, opened with OpenView, an action that only calls CurrPage.Close() runs an OnQueryClosePage that raises once and then returns false
+    procedure Page_CloseInAction_CpNo_CloseOnly_PageStaysOpen()
+    // CLAIM: on a List with OnClosePage, opened with OpenView, an action that only calls CurrPage.Close() leaves the page open when the second OnQueryClosePage returns false
     var
         Observer: Codeunit "Probe Observer";
         Log: Codeunit "SH Trace";
@@ -689,13 +1009,27 @@ codeunit 65274 "TPG CAM Q Tests"
         Observer.ObserveError('close');
         Observer.Observe('close-log', Log.Take());
         Observer.Observe('stored', Stored());
-        Observer.Finish();
+        Observer.Expect('invoke-ok', 'Yes');
+        Observer.Expect('invoke|text', '');
+        Observer.Expect('invoke|code', 'PageCloseRequest');
+        Observer.Expect('action', 'R(A.a);Q(A.a x=A.a a=OK);M(query close);E(A.a x=A.a f= k=No. Yes);R(A.a);Q(A.a x=A.a a=OK);');
+        Observer.Expect('shown', 'A.a');
+        Observer.Expect('shown-ok', 'Yes');
+        Observer.Expect('shown-error|text', '');
+        Observer.Expect('shown-error|code', '');
+        Observer.Expect('shown-log', '');
+        Observer.Expect('close-ok', 'Yes');
+        Observer.Expect('close|text', 'The page cannot be closed at this time.');
+        Observer.Expect('close|code', 'FormCloseNotAllowed');
+        Observer.Expect('close-log', 'Q(A.a x=A.a a=OK);');
+        Observer.Expect('stored', 'A.a B.b C.c ');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('CamQueryMessageHandler')]
-    procedure Page_CloseInAction_CpNo_Walk_Observed()
-    // CLAIM: on a List with OnClosePage, opened with OpenView, an action that walks Rec to the last row and calls CurrPage.Close() runs an OnQueryClosePage that raises once and then returns false
+    procedure Page_CloseInAction_CpNo_Walk_PageStaysOpen()
+    // CLAIM: on a List with OnClosePage, opened with OpenView, an action that walks Rec to the last row and calls CurrPage.Close() leaves the page open when the second OnQueryClosePage returns false
     var
         Observer: Codeunit "Probe Observer";
         Log: Codeunit "SH Trace";
@@ -714,13 +1048,27 @@ codeunit 65274 "TPG CAM Q Tests"
         Observer.ObserveError('close');
         Observer.Observe('close-log', Log.Take());
         Observer.Observe('stored', Stored());
-        Observer.Finish();
+        Observer.Expect('invoke-ok', 'Yes');
+        Observer.Expect('invoke|text', '');
+        Observer.Expect('invoke|code', 'PageCloseRequest');
+        Observer.Expect('action', 'R(A.a);R(A.a);Q(A.a x=A.a a=OK);M(query close);E(A.a x=A.a f= k=No. Yes);R(A.a);Q(A.a x=A.a a=OK);');
+        Observer.Expect('shown', 'A.a');
+        Observer.Expect('shown-ok', 'Yes');
+        Observer.Expect('shown-error|text', '');
+        Observer.Expect('shown-error|code', '');
+        Observer.Expect('shown-log', '');
+        Observer.Expect('close-ok', 'Yes');
+        Observer.Expect('close|text', 'The page cannot be closed at this time.');
+        Observer.Expect('close|code', 'FormCloseNotAllowed');
+        Observer.Expect('close-log', 'Q(A.a x=A.a a=OK);');
+        Observer.Expect('stored', 'A.a B.b C.c ');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('CamQueryMessageHandler')]
-    procedure Page_CloseInAction_NrYes_CloseOnly_Observed()
-    // CLAIM: on a List without read triggers, opened with OpenView, an action that only calls CurrPage.Close() runs an OnQueryClosePage that raises once and then returns true
+    procedure Page_CloseInAction_NrYes_CloseOnly_ClosedBySecondQuery()
+    // CLAIM: on a List without read triggers, opened with OpenView, an action that only calls CurrPage.Close() closes the page when the second OnQueryClosePage returns true
     var
         Observer: Codeunit "Probe Observer";
         Log: Codeunit "SH Trace";
@@ -739,13 +1087,26 @@ codeunit 65274 "TPG CAM Q Tests"
         Observer.ObserveError('close');
         Observer.Observe('close-log', Log.Take());
         Observer.Observe('stored', Stored());
-        Observer.Finish();
+        Observer.Expect('invoke-ok', 'Yes');
+        Observer.Expect('invoke|text', '');
+        Observer.Expect('invoke|code', 'PageCloseRequest');
+        Observer.Expect('action', 'Q(A.a x=A.a a=OK);M(query close);E(A.a x=A.a f= k=No. Yes);Q(A.a x=A.a a=OK);');
+        Observer.Expect('shown-ok', 'No');
+        Observer.Expect('shown-error|text', 'The TestPage is not open.');
+        Observer.Expect('shown-error|code', 'TestPageNotOpened');
+        Observer.Expect('shown-log', '');
+        Observer.Expect('close-ok', 'No');
+        Observer.Expect('close|text', 'The TestPage is not open.');
+        Observer.Expect('close|code', 'TestPageNotOpened');
+        Observer.Expect('close-log', '');
+        Observer.Expect('stored', 'A.a B.b C.c ');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('CamQueryMessageHandler')]
-    procedure Page_CloseInAction_NrYes_Walk_Observed()
-    // CLAIM: on a List without read triggers, opened with OpenView, an action that walks Rec to the last row and calls CurrPage.Close() runs an OnQueryClosePage that raises once and then returns true
+    procedure Page_CloseInAction_NrYes_Walk_ClosedBySecondQuery()
+    // CLAIM: on a List without read triggers, opened with OpenView, an action that walks Rec to the last row and calls CurrPage.Close() closes the page when the second OnQueryClosePage returns true
     var
         Observer: Codeunit "Probe Observer";
         Log: Codeunit "SH Trace";
@@ -764,13 +1125,26 @@ codeunit 65274 "TPG CAM Q Tests"
         Observer.ObserveError('close');
         Observer.Observe('close-log', Log.Take());
         Observer.Observe('stored', Stored());
-        Observer.Finish();
+        Observer.Expect('invoke-ok', 'Yes');
+        Observer.Expect('invoke|text', '');
+        Observer.Expect('invoke|code', 'PageCloseRequest');
+        Observer.Expect('action', 'Q(A.a x=A.a a=OK);M(query close);E(A.a x=A.a f= k=No. Yes);Q(A.a x=A.a a=OK);');
+        Observer.Expect('shown-ok', 'No');
+        Observer.Expect('shown-error|text', 'The TestPage is not open.');
+        Observer.Expect('shown-error|code', 'TestPageNotOpened');
+        Observer.Expect('shown-log', '');
+        Observer.Expect('close-ok', 'No');
+        Observer.Expect('close|text', 'The TestPage is not open.');
+        Observer.Expect('close|code', 'TestPageNotOpened');
+        Observer.Expect('close-log', '');
+        Observer.Expect('stored', 'A.a B.b C.c ');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('CamQueryMessageHandler')]
-    procedure Page_CloseInAction_NrNo_CloseOnly_Observed()
-    // CLAIM: on a List without read triggers, opened with OpenView, an action that only calls CurrPage.Close() runs an OnQueryClosePage that raises once and then returns false
+    procedure Page_CloseInAction_NrNo_CloseOnly_PageStaysOpen()
+    // CLAIM: on a List without read triggers, opened with OpenView, an action that only calls CurrPage.Close() leaves the page open when the second OnQueryClosePage returns false
     var
         Observer: Codeunit "Probe Observer";
         Log: Codeunit "SH Trace";
@@ -789,13 +1163,27 @@ codeunit 65274 "TPG CAM Q Tests"
         Observer.ObserveError('close');
         Observer.Observe('close-log', Log.Take());
         Observer.Observe('stored', Stored());
-        Observer.Finish();
+        Observer.Expect('invoke-ok', 'Yes');
+        Observer.Expect('invoke|text', '');
+        Observer.Expect('invoke|code', 'PageCloseRequest');
+        Observer.Expect('action', 'Q(A.a x=A.a a=OK);M(query close);E(A.a x=A.a f= k=No. Yes);Q(A.a x=A.a a=OK);');
+        Observer.Expect('shown', 'A.a');
+        Observer.Expect('shown-ok', 'Yes');
+        Observer.Expect('shown-error|text', '');
+        Observer.Expect('shown-error|code', '');
+        Observer.Expect('shown-log', '');
+        Observer.Expect('close-ok', 'Yes');
+        Observer.Expect('close|text', 'The page cannot be closed at this time.');
+        Observer.Expect('close|code', 'FormCloseNotAllowed');
+        Observer.Expect('close-log', 'Q(A.a x=A.a a=OK);');
+        Observer.Expect('stored', 'A.a B.b C.c ');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('CamQueryMessageHandler')]
-    procedure Page_CloseInAction_NrNo_Walk_Observed()
-    // CLAIM: on a List without read triggers, opened with OpenView, an action that walks Rec to the last row and calls CurrPage.Close() runs an OnQueryClosePage that raises once and then returns false
+    procedure Page_CloseInAction_NrNo_Walk_PageStaysOpen()
+    // CLAIM: on a List without read triggers, opened with OpenView, an action that walks Rec to the last row and calls CurrPage.Close() leaves the page open when the second OnQueryClosePage returns false
     var
         Observer: Codeunit "Probe Observer";
         Log: Codeunit "SH Trace";
@@ -814,7 +1202,21 @@ codeunit 65274 "TPG CAM Q Tests"
         Observer.ObserveError('close');
         Observer.Observe('close-log', Log.Take());
         Observer.Observe('stored', Stored());
-        Observer.Finish();
+        Observer.Expect('invoke-ok', 'Yes');
+        Observer.Expect('invoke|text', '');
+        Observer.Expect('invoke|code', 'PageCloseRequest');
+        Observer.Expect('action', 'Q(A.a x=A.a a=OK);M(query close);E(A.a x=A.a f= k=No. Yes);Q(A.a x=A.a a=OK);');
+        Observer.Expect('shown', 'A.a');
+        Observer.Expect('shown-ok', 'Yes');
+        Observer.Expect('shown-error|text', '');
+        Observer.Expect('shown-error|code', '');
+        Observer.Expect('shown-log', '');
+        Observer.Expect('close-ok', 'Yes');
+        Observer.Expect('close|text', 'The page cannot be closed at this time.');
+        Observer.Expect('close|code', 'FormCloseNotAllowed');
+        Observer.Expect('close-log', 'Q(A.a x=A.a a=OK);');
+        Observer.Expect('stored', 'A.a B.b C.c ');
+        Observer.Verify();
     end;
 
     [TryFunction]
@@ -1207,6 +1609,7 @@ codeunit 65274 "TPG CAM Q Tests"
         Log: Codeunit "SH Trace";
         Shown: Text;
     begin
+        Log.Take();
         Log.Add('H.in');
         if TryInvokeMdYesCloseOnly(List) then
             Log.Add('H.out')
@@ -1224,6 +1627,7 @@ codeunit 65274 "TPG CAM Q Tests"
         Log: Codeunit "SH Trace";
         Shown: Text;
     begin
+        Log.Take();
         Log.Add('H.in');
         if TryInvokeMdYesWalk(List) then
             Log.Add('H.out')
@@ -1241,6 +1645,7 @@ codeunit 65274 "TPG CAM Q Tests"
         Log: Codeunit "SH Trace";
         Shown: Text;
     begin
+        Log.Take();
         Log.Add('H.in');
         if TryInvokeMdNoCloseOnly(List) then
             Log.Add('H.out')
@@ -1258,6 +1663,7 @@ codeunit 65274 "TPG CAM Q Tests"
         Log: Codeunit "SH Trace";
         Shown: Text;
     begin
+        Log.Take();
         Log.Add('H.in');
         if TryInvokeMdNoWalk(List) then
             Log.Add('H.out')
