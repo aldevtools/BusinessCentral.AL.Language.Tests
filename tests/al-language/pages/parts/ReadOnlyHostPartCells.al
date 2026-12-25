@@ -64,8 +64,16 @@
 //   the View action, where the part's field of Rec reads No and its page variables and array element stay Yes (on a host over a table the host's own field of Rec
 //   reads No there as well), and on a host over a table that stands on no row, where the host's own field of Rec reads No
 //   and every other read stays Yes.
-//   Probe (al-runner issue 11681, observe round): the same host, parts that do not say InsertAllowed or DeleteAllowed (pages
-//   81600 to 81614), by every route and host state above, and host calls (Caption, Visible, Enabled, moves, filter) after OpenView.
+//   Probe (al-runner issue 11681): Card hosts (81607 to 81609, 81611, 81612, 81614) with parts that say neither
+//   InsertAllowed nor DeleteAllowed (81600, 81604 to 81606, 81610, 81613), beside parts that say them (81601 to 81603).
+//   Result (BC 27.5, 28.5 and 29.0 the same): under a host that says Editable = false every field of every part reads No,
+//   on a Card with and without a source table, by each route, host state and call above, after Next(), Last(), GoToKey()
+//   and a filter on the host after OpenView as after OpenEdit, and on a host that shows no row. On the editable hosts
+//   every field reads Yes by OpenEdit; by OpenView the Card over a table reads its parts' field of Rec No, the Card
+//   without one Yes. With no line rows, the editable Card over a table reads its unlinked CardPart's field of Rec No.
+//   New() on the part raises DB:ClientInsertDenied on the read-only Card over a table and raises nothing on the one
+//   without; SetValue on the part's field of Rec raises nothing on either.
+//   Not measured again: a host that calls CurrPage.Editable(false), Document and ListPlus hosts.
 // BC versions: 27-29
 
 table 80777 "LT RHP Line"
@@ -4916,7 +4924,25 @@ codeunit 80792 "LT RHP Tests"
         Initialize(1);
         StepBarePlain(Host, HostPage, 'OpenEdit', Observer);
         ReadBarePlain(Host, Observer);
-        Observer.Finish();
+        Observer.Expect('host', 'N');
+        Observer.Expect('Bare', 'C1 NNNN');
+        Observer.Expect('NoIns', 'C1 NNNN');
+        Observer.Expect('NoDel', 'C1 NNNN');
+        Observer.Expect('Allow', 'C1 NNNN');
+        Observer.Expect('BareCard', 'C1 NNNN');
+        Observer.Expect('BareEd', 'C1 NNNN');
+        Observer.Expect('BareRo', 'C1 NNNN');
+        Observer.Expect('Code', 'C1 NNNN');
+        Observer.Expect('EdOn', 'C1 NNNN');
+        Observer.Expect('Upd', 'C1 NNNN');
+        Observer.Expect('Vis', 'C1 NNNN');
+        Observer.Expect('EnVar', 'C1 NNNN');
+        Observer.Expect('EdVar', 'C1 NNNN');
+        Observer.Expect('EnOff', 'C1 NNNN');
+        Observer.Expect('Cap', 'C1 NNNN');
+        Observer.Expect('Grp', 'C1 NNNN');
+        Observer.Expect('Fb', 'C1 NNNN');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4930,7 +4956,25 @@ codeunit 80792 "LT RHP Tests"
         Initialize(1);
         StepBarePlain(Host, HostPage, 'OpenView', Observer);
         ReadBarePlain(Host, Observer);
-        Observer.Finish();
+        Observer.Expect('host', 'N');
+        Observer.Expect('Bare', 'C1 NNNN');
+        Observer.Expect('NoIns', 'C1 NNNN');
+        Observer.Expect('NoDel', 'C1 NNNN');
+        Observer.Expect('Allow', 'C1 NNNN');
+        Observer.Expect('BareCard', 'C1 NNNN');
+        Observer.Expect('BareEd', 'C1 NNNN');
+        Observer.Expect('BareRo', 'C1 NNNN');
+        Observer.Expect('Code', 'C1 NNNN');
+        Observer.Expect('EdOn', 'C1 NNNN');
+        Observer.Expect('Upd', 'C1 NNNN');
+        Observer.Expect('Vis', 'C1 NNNN');
+        Observer.Expect('EnVar', 'C1 NNNN');
+        Observer.Expect('EdVar', 'C1 NNNN');
+        Observer.Expect('EnOff', 'C1 NNNN');
+        Observer.Expect('Cap', 'C1 NNNN');
+        Observer.Expect('Grp', 'C1 NNNN');
+        Observer.Expect('Fb', 'C1 NNNN');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4944,7 +4988,25 @@ codeunit 80792 "LT RHP Tests"
         Initialize(0);
         StepBarePlain(Host, HostPage, 'OpenEdit', Observer);
         ReadBarePlain(Host, Observer);
-        Observer.Finish();
+        Observer.Expect('host', 'N');
+        Observer.Expect('Bare', ' NNNN');
+        Observer.Expect('NoIns', ' NNNN');
+        Observer.Expect('NoDel', ' NNNN');
+        Observer.Expect('Allow', ' NNNN');
+        Observer.Expect('BareCard', ' NNNN');
+        Observer.Expect('BareEd', ' NNNN');
+        Observer.Expect('BareRo', ' NNNN');
+        Observer.Expect('Code', ' NNNN');
+        Observer.Expect('EdOn', ' NNNN');
+        Observer.Expect('Upd', ' NNNN');
+        Observer.Expect('Vis', ' NNNN');
+        Observer.Expect('EnVar', ' NNNN');
+        Observer.Expect('EdVar', ' NNNN');
+        Observer.Expect('EnOff', ' NNNN');
+        Observer.Expect('Cap', ' NNNN');
+        Observer.Expect('Grp', ' NNNN');
+        Observer.Expect('Fb', ' NNNN');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4958,7 +5020,25 @@ codeunit 80792 "LT RHP Tests"
         Initialize(0);
         StepBarePlain(Host, HostPage, 'OpenView', Observer);
         ReadBarePlain(Host, Observer);
-        Observer.Finish();
+        Observer.Expect('host', 'N');
+        Observer.Expect('Bare', ' NNNN');
+        Observer.Expect('NoIns', ' NNNN');
+        Observer.Expect('NoDel', ' NNNN');
+        Observer.Expect('Allow', ' NNNN');
+        Observer.Expect('BareCard', ' NNNN');
+        Observer.Expect('BareEd', ' NNNN');
+        Observer.Expect('BareRo', ' NNNN');
+        Observer.Expect('Code', ' NNNN');
+        Observer.Expect('EdOn', ' NNNN');
+        Observer.Expect('Upd', ' NNNN');
+        Observer.Expect('Vis', ' NNNN');
+        Observer.Expect('EnVar', ' NNNN');
+        Observer.Expect('EdVar', ' NNNN');
+        Observer.Expect('EnOff', ' NNNN');
+        Observer.Expect('Cap', ' NNNN');
+        Observer.Expect('Grp', ' NNNN');
+        Observer.Expect('Fb', ' NNNN');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4972,7 +5052,25 @@ codeunit 80792 "LT RHP Tests"
         Initialize(1);
         Clear(HandlerObserver);
         StepBarePlain(Host, HostPage, 'PageRun', HandlerObserver);
-        HandlerObserver.Finish();
+        HandlerObserver.Expect('host', 'N');
+        HandlerObserver.Expect('Bare', 'C1 NNNN');
+        HandlerObserver.Expect('NoIns', 'C1 NNNN');
+        HandlerObserver.Expect('NoDel', 'C1 NNNN');
+        HandlerObserver.Expect('Allow', 'C1 NNNN');
+        HandlerObserver.Expect('BareCard', 'C1 NNNN');
+        HandlerObserver.Expect('BareEd', 'C1 NNNN');
+        HandlerObserver.Expect('BareRo', 'C1 NNNN');
+        HandlerObserver.Expect('Code', 'C1 NNNN');
+        HandlerObserver.Expect('EdOn', 'C1 NNNN');
+        HandlerObserver.Expect('Upd', 'C1 NNNN');
+        HandlerObserver.Expect('Vis', 'C1 NNNN');
+        HandlerObserver.Expect('EnVar', 'C1 NNNN');
+        HandlerObserver.Expect('EdVar', 'C1 NNNN');
+        HandlerObserver.Expect('EnOff', 'C1 NNNN');
+        HandlerObserver.Expect('Cap', 'C1 NNNN');
+        HandlerObserver.Expect('Grp', 'C1 NNNN');
+        HandlerObserver.Expect('Fb', 'C1 NNNN');
+        HandlerObserver.Verify();
     end;
 
     [Test]
@@ -4986,7 +5084,25 @@ codeunit 80792 "LT RHP Tests"
         Initialize(1);
         Clear(HandlerObserver);
         StepBarePlain(Host, HostPage, 'VarRun', HandlerObserver);
-        HandlerObserver.Finish();
+        HandlerObserver.Expect('host', 'N');
+        HandlerObserver.Expect('Bare', 'C1 NNNN');
+        HandlerObserver.Expect('NoIns', 'C1 NNNN');
+        HandlerObserver.Expect('NoDel', 'C1 NNNN');
+        HandlerObserver.Expect('Allow', 'C1 NNNN');
+        HandlerObserver.Expect('BareCard', 'C1 NNNN');
+        HandlerObserver.Expect('BareEd', 'C1 NNNN');
+        HandlerObserver.Expect('BareRo', 'C1 NNNN');
+        HandlerObserver.Expect('Code', 'C1 NNNN');
+        HandlerObserver.Expect('EdOn', 'C1 NNNN');
+        HandlerObserver.Expect('Upd', 'C1 NNNN');
+        HandlerObserver.Expect('Vis', 'C1 NNNN');
+        HandlerObserver.Expect('EnVar', 'C1 NNNN');
+        HandlerObserver.Expect('EdVar', 'C1 NNNN');
+        HandlerObserver.Expect('EnOff', 'C1 NNNN');
+        HandlerObserver.Expect('Cap', 'C1 NNNN');
+        HandlerObserver.Expect('Grp', 'C1 NNNN');
+        HandlerObserver.Expect('Fb', 'C1 NNNN');
+        HandlerObserver.Verify();
     end;
 
     [Test]
@@ -5000,7 +5116,25 @@ codeunit 80792 "LT RHP Tests"
         Initialize(1);
         Clear(HandlerObserver);
         StepBarePlain(Host, HostPage, 'RunModal', HandlerObserver);
-        HandlerObserver.Finish();
+        HandlerObserver.Expect('host', 'N');
+        HandlerObserver.Expect('Bare', 'C1 NNNN');
+        HandlerObserver.Expect('NoIns', 'C1 NNNN');
+        HandlerObserver.Expect('NoDel', 'C1 NNNN');
+        HandlerObserver.Expect('Allow', 'C1 NNNN');
+        HandlerObserver.Expect('BareCard', 'C1 NNNN');
+        HandlerObserver.Expect('BareEd', 'C1 NNNN');
+        HandlerObserver.Expect('BareRo', 'C1 NNNN');
+        HandlerObserver.Expect('Code', 'C1 NNNN');
+        HandlerObserver.Expect('EdOn', 'C1 NNNN');
+        HandlerObserver.Expect('Upd', 'C1 NNNN');
+        HandlerObserver.Expect('Vis', 'C1 NNNN');
+        HandlerObserver.Expect('EnVar', 'C1 NNNN');
+        HandlerObserver.Expect('EdVar', 'C1 NNNN');
+        HandlerObserver.Expect('EnOff', 'C1 NNNN');
+        HandlerObserver.Expect('Cap', 'C1 NNNN');
+        HandlerObserver.Expect('Grp', 'C1 NNNN');
+        HandlerObserver.Expect('Fb', 'C1 NNNN');
+        HandlerObserver.Verify();
     end;
 
     [Test]
@@ -5014,7 +5148,25 @@ codeunit 80792 "LT RHP Tests"
         Initialize(1);
         Clear(HandlerObserver);
         StepBarePlain(Host, HostPage, 'VarRunModal', HandlerObserver);
-        HandlerObserver.Finish();
+        HandlerObserver.Expect('host', 'N');
+        HandlerObserver.Expect('Bare', 'C1 NNNN');
+        HandlerObserver.Expect('NoIns', 'C1 NNNN');
+        HandlerObserver.Expect('NoDel', 'C1 NNNN');
+        HandlerObserver.Expect('Allow', 'C1 NNNN');
+        HandlerObserver.Expect('BareCard', 'C1 NNNN');
+        HandlerObserver.Expect('BareEd', 'C1 NNNN');
+        HandlerObserver.Expect('BareRo', 'C1 NNNN');
+        HandlerObserver.Expect('Code', 'C1 NNNN');
+        HandlerObserver.Expect('EdOn', 'C1 NNNN');
+        HandlerObserver.Expect('Upd', 'C1 NNNN');
+        HandlerObserver.Expect('Vis', 'C1 NNNN');
+        HandlerObserver.Expect('EnVar', 'C1 NNNN');
+        HandlerObserver.Expect('EdVar', 'C1 NNNN');
+        HandlerObserver.Expect('EnOff', 'C1 NNNN');
+        HandlerObserver.Expect('Cap', 'C1 NNNN');
+        HandlerObserver.Expect('Grp', 'C1 NNNN');
+        HandlerObserver.Expect('Fb', 'C1 NNNN');
+        HandlerObserver.Verify();
     end;
 
     [Test]
@@ -5029,7 +5181,25 @@ codeunit 80792 "LT RHP Tests"
         StepBarePlain(Host, HostPage, 'Trap', Observer);
         StepBarePlain(Host, HostPage, 'PageRun', Observer);
         ReadBarePlain(Host, Observer);
-        Observer.Finish();
+        Observer.Expect('host', 'N');
+        Observer.Expect('Bare', 'C1 NNNN');
+        Observer.Expect('NoIns', 'C1 NNNN');
+        Observer.Expect('NoDel', 'C1 NNNN');
+        Observer.Expect('Allow', 'C1 NNNN');
+        Observer.Expect('BareCard', 'C1 NNNN');
+        Observer.Expect('BareEd', 'C1 NNNN');
+        Observer.Expect('BareRo', 'C1 NNNN');
+        Observer.Expect('Code', 'C1 NNNN');
+        Observer.Expect('EdOn', 'C1 NNNN');
+        Observer.Expect('Upd', 'C1 NNNN');
+        Observer.Expect('Vis', 'C1 NNNN');
+        Observer.Expect('EnVar', 'C1 NNNN');
+        Observer.Expect('EdVar', 'C1 NNNN');
+        Observer.Expect('EnOff', 'C1 NNNN');
+        Observer.Expect('Cap', 'C1 NNNN');
+        Observer.Expect('Grp', 'C1 NNNN');
+        Observer.Expect('Fb', 'C1 NNNN');
+        Observer.Verify();
     end;
 
     [Test]
@@ -5044,7 +5214,25 @@ codeunit 80792 "LT RHP Tests"
         StepBarePlain(Host, HostPage, 'Trap', Observer);
         StepBarePlain(Host, HostPage, 'VarRun', Observer);
         ReadBarePlain(Host, Observer);
-        Observer.Finish();
+        Observer.Expect('host', 'N');
+        Observer.Expect('Bare', 'C1 NNNN');
+        Observer.Expect('NoIns', 'C1 NNNN');
+        Observer.Expect('NoDel', 'C1 NNNN');
+        Observer.Expect('Allow', 'C1 NNNN');
+        Observer.Expect('BareCard', 'C1 NNNN');
+        Observer.Expect('BareEd', 'C1 NNNN');
+        Observer.Expect('BareRo', 'C1 NNNN');
+        Observer.Expect('Code', 'C1 NNNN');
+        Observer.Expect('EdOn', 'C1 NNNN');
+        Observer.Expect('Upd', 'C1 NNNN');
+        Observer.Expect('Vis', 'C1 NNNN');
+        Observer.Expect('EnVar', 'C1 NNNN');
+        Observer.Expect('EdVar', 'C1 NNNN');
+        Observer.Expect('EnOff', 'C1 NNNN');
+        Observer.Expect('Cap', 'C1 NNNN');
+        Observer.Expect('Grp', 'C1 NNNN');
+        Observer.Expect('Fb', 'C1 NNNN');
+        Observer.Verify();
     end;
 
     [Test]
@@ -5059,7 +5247,25 @@ codeunit 80792 "LT RHP Tests"
         StepBarePlain(Host, HostPage, 'OpenEdit', Observer);
         StepBarePlain(Host, HostPage, 'View', Observer);
         ReadBarePlain(Host, Observer);
-        Observer.Finish();
+        Observer.Expect('host', 'N');
+        Observer.Expect('Bare', 'C1 NNNN');
+        Observer.Expect('NoIns', 'C1 NNNN');
+        Observer.Expect('NoDel', 'C1 NNNN');
+        Observer.Expect('Allow', 'C1 NNNN');
+        Observer.Expect('BareCard', 'C1 NNNN');
+        Observer.Expect('BareEd', 'C1 NNNN');
+        Observer.Expect('BareRo', 'C1 NNNN');
+        Observer.Expect('Code', 'C1 NNNN');
+        Observer.Expect('EdOn', 'C1 NNNN');
+        Observer.Expect('Upd', 'C1 NNNN');
+        Observer.Expect('Vis', 'C1 NNNN');
+        Observer.Expect('EnVar', 'C1 NNNN');
+        Observer.Expect('EdVar', 'C1 NNNN');
+        Observer.Expect('EnOff', 'C1 NNNN');
+        Observer.Expect('Cap', 'C1 NNNN');
+        Observer.Expect('Grp', 'C1 NNNN');
+        Observer.Expect('Fb', 'C1 NNNN');
+        Observer.Verify();
     end;
 
     [Test]
@@ -5074,7 +5280,26 @@ codeunit 80792 "LT RHP Tests"
         StepBarePlain(Host, HostPage, 'OpenEdit', Observer);
         StepBarePlain(Host, HostPage, 'PartNext', Observer);
         ReadBarePlain(Host, Observer);
-        Observer.Finish();
+        Observer.Expect('PartNext', 'Yes');
+        Observer.Expect('host', 'N');
+        Observer.Expect('Bare', 'C2 NNNN');
+        Observer.Expect('NoIns', 'C1 NNNN');
+        Observer.Expect('NoDel', 'C1 NNNN');
+        Observer.Expect('Allow', 'C1 NNNN');
+        Observer.Expect('BareCard', 'C1 NNNN');
+        Observer.Expect('BareEd', 'C1 NNNN');
+        Observer.Expect('BareRo', 'C1 NNNN');
+        Observer.Expect('Code', 'C1 NNNN');
+        Observer.Expect('EdOn', 'C1 NNNN');
+        Observer.Expect('Upd', 'C1 NNNN');
+        Observer.Expect('Vis', 'C1 NNNN');
+        Observer.Expect('EnVar', 'C1 NNNN');
+        Observer.Expect('EdVar', 'C1 NNNN');
+        Observer.Expect('EnOff', 'C1 NNNN');
+        Observer.Expect('Cap', 'C1 NNNN');
+        Observer.Expect('Grp', 'C1 NNNN');
+        Observer.Expect('Fb', 'C1 NNNN');
+        Observer.Verify();
     end;
 
     [Test]
@@ -5090,7 +5315,27 @@ codeunit 80792 "LT RHP Tests"
         StepBarePlain(Host, HostPage, 'PartLast', Observer);
         StepBarePlain(Host, HostPage, 'PartNext', Observer);
         ReadBarePlain(Host, Observer);
-        Observer.Finish();
+        Observer.Expect('PartLast', 'Yes');
+        Observer.Expect('PartNext', 'No');
+        Observer.Expect('host', 'N');
+        Observer.Expect('Bare', 'C2 NNNN');
+        Observer.Expect('NoIns', 'C1 NNNN');
+        Observer.Expect('NoDel', 'C1 NNNN');
+        Observer.Expect('Allow', 'C1 NNNN');
+        Observer.Expect('BareCard', 'C1 NNNN');
+        Observer.Expect('BareEd', 'C1 NNNN');
+        Observer.Expect('BareRo', 'C1 NNNN');
+        Observer.Expect('Code', 'C1 NNNN');
+        Observer.Expect('EdOn', 'C1 NNNN');
+        Observer.Expect('Upd', 'C1 NNNN');
+        Observer.Expect('Vis', 'C1 NNNN');
+        Observer.Expect('EnVar', 'C1 NNNN');
+        Observer.Expect('EdVar', 'C1 NNNN');
+        Observer.Expect('EnOff', 'C1 NNNN');
+        Observer.Expect('Cap', 'C1 NNNN');
+        Observer.Expect('Grp', 'C1 NNNN');
+        Observer.Expect('Fb', 'C1 NNNN');
+        Observer.Verify();
     end;
 
     [Test]
@@ -5105,7 +5350,25 @@ codeunit 80792 "LT RHP Tests"
         StepBarePlain(Host, HostPage, 'OpenEdit', Observer);
         StepBarePlain(Host, HostPage, 'PartNew', Observer);
         ReadBarePlain(Host, Observer);
-        Observer.Finish();
+        Observer.Expect('host', 'N');
+        Observer.Expect('Bare', ' NNNN');
+        Observer.Expect('NoIns', 'C1 NNNN');
+        Observer.Expect('NoDel', 'C1 NNNN');
+        Observer.Expect('Allow', 'C1 NNNN');
+        Observer.Expect('BareCard', 'C1 NNNN');
+        Observer.Expect('BareEd', 'C1 NNNN');
+        Observer.Expect('BareRo', 'C1 NNNN');
+        Observer.Expect('Code', 'C1 NNNN');
+        Observer.Expect('EdOn', 'C1 NNNN');
+        Observer.Expect('Upd', 'C1 NNNN');
+        Observer.Expect('Vis', 'C1 NNNN');
+        Observer.Expect('EnVar', 'C1 NNNN');
+        Observer.Expect('EdVar', 'C1 NNNN');
+        Observer.Expect('EnOff', 'C1 NNNN');
+        Observer.Expect('Cap', 'C1 NNNN');
+        Observer.Expect('Grp', 'C1 NNNN');
+        Observer.Expect('Fb', 'C1 NNNN');
+        Observer.Verify();
     end;
 
     [Test]
@@ -5121,7 +5384,26 @@ codeunit 80792 "LT RHP Tests"
         StepBarePlain(Host, HostPage, 'PartSet', Observer);
         StepBarePlain(Host, HostPage, 'PartQty', Observer);
         ReadBarePlain(Host, Observer);
-        Observer.Finish();
+        Observer.Expect('PartQty', '9.00');
+        Observer.Expect('host', 'N');
+        Observer.Expect('Bare', 'C1 NNNN');
+        Observer.Expect('NoIns', 'C1 NNNN');
+        Observer.Expect('NoDel', 'C1 NNNN');
+        Observer.Expect('Allow', 'C1 NNNN');
+        Observer.Expect('BareCard', 'C1 NNNN');
+        Observer.Expect('BareEd', 'C1 NNNN');
+        Observer.Expect('BareRo', 'C1 NNNN');
+        Observer.Expect('Code', 'C1 NNNN');
+        Observer.Expect('EdOn', 'C1 NNNN');
+        Observer.Expect('Upd', 'C1 NNNN');
+        Observer.Expect('Vis', 'C1 NNNN');
+        Observer.Expect('EnVar', 'C1 NNNN');
+        Observer.Expect('EdVar', 'C1 NNNN');
+        Observer.Expect('EnOff', 'C1 NNNN');
+        Observer.Expect('Cap', 'C1 NNNN');
+        Observer.Expect('Grp', 'C1 NNNN');
+        Observer.Expect('Fb', 'C1 NNNN');
+        Observer.Verify();
     end;
 
     [Test]
@@ -5136,7 +5418,26 @@ codeunit 80792 "LT RHP Tests"
         StepBarePlain(Host, HostPage, 'OpenEdit', Observer);
         StepBarePlain(Host, HostPage, 'Editable', Observer);
         ReadBarePlain(Host, Observer);
-        Observer.Finish();
+        Observer.Expect('Editable', 'N');
+        Observer.Expect('host', 'N');
+        Observer.Expect('Bare', 'C1 NNNN');
+        Observer.Expect('NoIns', 'C1 NNNN');
+        Observer.Expect('NoDel', 'C1 NNNN');
+        Observer.Expect('Allow', 'C1 NNNN');
+        Observer.Expect('BareCard', 'C1 NNNN');
+        Observer.Expect('BareEd', 'C1 NNNN');
+        Observer.Expect('BareRo', 'C1 NNNN');
+        Observer.Expect('Code', 'C1 NNNN');
+        Observer.Expect('EdOn', 'C1 NNNN');
+        Observer.Expect('Upd', 'C1 NNNN');
+        Observer.Expect('Vis', 'C1 NNNN');
+        Observer.Expect('EnVar', 'C1 NNNN');
+        Observer.Expect('EdVar', 'C1 NNNN');
+        Observer.Expect('EnOff', 'C1 NNNN');
+        Observer.Expect('Cap', 'C1 NNNN');
+        Observer.Expect('Grp', 'C1 NNNN');
+        Observer.Expect('Fb', 'C1 NNNN');
+        Observer.Verify();
     end;
 
     [Test]
@@ -5151,7 +5452,26 @@ codeunit 80792 "LT RHP Tests"
         StepBarePlain(Host, HostPage, 'OpenEdit', Observer);
         StepBarePlain(Host, HostPage, 'Caption', Observer);
         ReadBarePlain(Host, Observer);
-        Observer.Finish();
+        Observer.Expect('Caption', 'HostPlain');
+        Observer.Expect('host', 'N');
+        Observer.Expect('Bare', 'C1 NNNN');
+        Observer.Expect('NoIns', 'C1 NNNN');
+        Observer.Expect('NoDel', 'C1 NNNN');
+        Observer.Expect('Allow', 'C1 NNNN');
+        Observer.Expect('BareCard', 'C1 NNNN');
+        Observer.Expect('BareEd', 'C1 NNNN');
+        Observer.Expect('BareRo', 'C1 NNNN');
+        Observer.Expect('Code', 'C1 NNNN');
+        Observer.Expect('EdOn', 'C1 NNNN');
+        Observer.Expect('Upd', 'C1 NNNN');
+        Observer.Expect('Vis', 'C1 NNNN');
+        Observer.Expect('EnVar', 'C1 NNNN');
+        Observer.Expect('EdVar', 'C1 NNNN');
+        Observer.Expect('EnOff', 'C1 NNNN');
+        Observer.Expect('Cap', 'C1 NNNN');
+        Observer.Expect('Grp', 'C1 NNNN');
+        Observer.Expect('Fb', 'C1 NNNN');
+        Observer.Verify();
     end;
 
     [Test]
@@ -5166,7 +5486,26 @@ codeunit 80792 "LT RHP Tests"
         StepBarePlain(Host, HostPage, 'OpenEdit', Observer);
         StepBarePlain(Host, HostPage, 'Visible', Observer);
         ReadBarePlain(Host, Observer);
-        Observer.Finish();
+        Observer.Expect('Visible', 'Y');
+        Observer.Expect('host', 'N');
+        Observer.Expect('Bare', 'C1 NNNN');
+        Observer.Expect('NoIns', 'C1 NNNN');
+        Observer.Expect('NoDel', 'C1 NNNN');
+        Observer.Expect('Allow', 'C1 NNNN');
+        Observer.Expect('BareCard', 'C1 NNNN');
+        Observer.Expect('BareEd', 'C1 NNNN');
+        Observer.Expect('BareRo', 'C1 NNNN');
+        Observer.Expect('Code', 'C1 NNNN');
+        Observer.Expect('EdOn', 'C1 NNNN');
+        Observer.Expect('Upd', 'C1 NNNN');
+        Observer.Expect('Vis', 'C1 NNNN');
+        Observer.Expect('EnVar', 'C1 NNNN');
+        Observer.Expect('EdVar', 'C1 NNNN');
+        Observer.Expect('EnOff', 'C1 NNNN');
+        Observer.Expect('Cap', 'C1 NNNN');
+        Observer.Expect('Grp', 'C1 NNNN');
+        Observer.Expect('Fb', 'C1 NNNN');
+        Observer.Verify();
     end;
 
     [Test]
@@ -5181,7 +5520,26 @@ codeunit 80792 "LT RHP Tests"
         StepBarePlain(Host, HostPage, 'OpenEdit', Observer);
         StepBarePlain(Host, HostPage, 'Enabled', Observer);
         ReadBarePlain(Host, Observer);
-        Observer.Finish();
+        Observer.Expect('Enabled', 'Y');
+        Observer.Expect('host', 'N');
+        Observer.Expect('Bare', 'C1 NNNN');
+        Observer.Expect('NoIns', 'C1 NNNN');
+        Observer.Expect('NoDel', 'C1 NNNN');
+        Observer.Expect('Allow', 'C1 NNNN');
+        Observer.Expect('BareCard', 'C1 NNNN');
+        Observer.Expect('BareEd', 'C1 NNNN');
+        Observer.Expect('BareRo', 'C1 NNNN');
+        Observer.Expect('Code', 'C1 NNNN');
+        Observer.Expect('EdOn', 'C1 NNNN');
+        Observer.Expect('Upd', 'C1 NNNN');
+        Observer.Expect('Vis', 'C1 NNNN');
+        Observer.Expect('EnVar', 'C1 NNNN');
+        Observer.Expect('EdVar', 'C1 NNNN');
+        Observer.Expect('EnOff', 'C1 NNNN');
+        Observer.Expect('Cap', 'C1 NNNN');
+        Observer.Expect('Grp', 'C1 NNNN');
+        Observer.Expect('Fb', 'C1 NNNN');
+        Observer.Verify();
     end;
 
     [Test]
@@ -5196,7 +5554,26 @@ codeunit 80792 "LT RHP Tests"
         StepBarePlain(Host, HostPage, 'OpenView', Observer);
         StepBarePlain(Host, HostPage, 'Editable', Observer);
         ReadBarePlain(Host, Observer);
-        Observer.Finish();
+        Observer.Expect('Editable', 'N');
+        Observer.Expect('host', 'N');
+        Observer.Expect('Bare', 'C1 NNNN');
+        Observer.Expect('NoIns', 'C1 NNNN');
+        Observer.Expect('NoDel', 'C1 NNNN');
+        Observer.Expect('Allow', 'C1 NNNN');
+        Observer.Expect('BareCard', 'C1 NNNN');
+        Observer.Expect('BareEd', 'C1 NNNN');
+        Observer.Expect('BareRo', 'C1 NNNN');
+        Observer.Expect('Code', 'C1 NNNN');
+        Observer.Expect('EdOn', 'C1 NNNN');
+        Observer.Expect('Upd', 'C1 NNNN');
+        Observer.Expect('Vis', 'C1 NNNN');
+        Observer.Expect('EnVar', 'C1 NNNN');
+        Observer.Expect('EdVar', 'C1 NNNN');
+        Observer.Expect('EnOff', 'C1 NNNN');
+        Observer.Expect('Cap', 'C1 NNNN');
+        Observer.Expect('Grp', 'C1 NNNN');
+        Observer.Expect('Fb', 'C1 NNNN');
+        Observer.Verify();
     end;
 
     [Test]
@@ -5211,7 +5588,26 @@ codeunit 80792 "LT RHP Tests"
         StepBarePlain(Host, HostPage, 'OpenView', Observer);
         StepBarePlain(Host, HostPage, 'Caption', Observer);
         ReadBarePlain(Host, Observer);
-        Observer.Finish();
+        Observer.Expect('Caption', 'HostPlain');
+        Observer.Expect('host', 'N');
+        Observer.Expect('Bare', 'C1 NNNN');
+        Observer.Expect('NoIns', 'C1 NNNN');
+        Observer.Expect('NoDel', 'C1 NNNN');
+        Observer.Expect('Allow', 'C1 NNNN');
+        Observer.Expect('BareCard', 'C1 NNNN');
+        Observer.Expect('BareEd', 'C1 NNNN');
+        Observer.Expect('BareRo', 'C1 NNNN');
+        Observer.Expect('Code', 'C1 NNNN');
+        Observer.Expect('EdOn', 'C1 NNNN');
+        Observer.Expect('Upd', 'C1 NNNN');
+        Observer.Expect('Vis', 'C1 NNNN');
+        Observer.Expect('EnVar', 'C1 NNNN');
+        Observer.Expect('EdVar', 'C1 NNNN');
+        Observer.Expect('EnOff', 'C1 NNNN');
+        Observer.Expect('Cap', 'C1 NNNN');
+        Observer.Expect('Grp', 'C1 NNNN');
+        Observer.Expect('Fb', 'C1 NNNN');
+        Observer.Verify();
     end;
 
     [Test]
@@ -5226,7 +5622,26 @@ codeunit 80792 "LT RHP Tests"
         StepBarePlain(Host, HostPage, 'OpenView', Observer);
         StepBarePlain(Host, HostPage, 'Visible', Observer);
         ReadBarePlain(Host, Observer);
-        Observer.Finish();
+        Observer.Expect('Visible', 'Y');
+        Observer.Expect('host', 'N');
+        Observer.Expect('Bare', 'C1 NNNN');
+        Observer.Expect('NoIns', 'C1 NNNN');
+        Observer.Expect('NoDel', 'C1 NNNN');
+        Observer.Expect('Allow', 'C1 NNNN');
+        Observer.Expect('BareCard', 'C1 NNNN');
+        Observer.Expect('BareEd', 'C1 NNNN');
+        Observer.Expect('BareRo', 'C1 NNNN');
+        Observer.Expect('Code', 'C1 NNNN');
+        Observer.Expect('EdOn', 'C1 NNNN');
+        Observer.Expect('Upd', 'C1 NNNN');
+        Observer.Expect('Vis', 'C1 NNNN');
+        Observer.Expect('EnVar', 'C1 NNNN');
+        Observer.Expect('EdVar', 'C1 NNNN');
+        Observer.Expect('EnOff', 'C1 NNNN');
+        Observer.Expect('Cap', 'C1 NNNN');
+        Observer.Expect('Grp', 'C1 NNNN');
+        Observer.Expect('Fb', 'C1 NNNN');
+        Observer.Verify();
     end;
 
     [Test]
@@ -5241,7 +5656,26 @@ codeunit 80792 "LT RHP Tests"
         StepBarePlain(Host, HostPage, 'OpenView', Observer);
         StepBarePlain(Host, HostPage, 'Enabled', Observer);
         ReadBarePlain(Host, Observer);
-        Observer.Finish();
+        Observer.Expect('Enabled', 'Y');
+        Observer.Expect('host', 'N');
+        Observer.Expect('Bare', 'C1 NNNN');
+        Observer.Expect('NoIns', 'C1 NNNN');
+        Observer.Expect('NoDel', 'C1 NNNN');
+        Observer.Expect('Allow', 'C1 NNNN');
+        Observer.Expect('BareCard', 'C1 NNNN');
+        Observer.Expect('BareEd', 'C1 NNNN');
+        Observer.Expect('BareRo', 'C1 NNNN');
+        Observer.Expect('Code', 'C1 NNNN');
+        Observer.Expect('EdOn', 'C1 NNNN');
+        Observer.Expect('Upd', 'C1 NNNN');
+        Observer.Expect('Vis', 'C1 NNNN');
+        Observer.Expect('EnVar', 'C1 NNNN');
+        Observer.Expect('EdVar', 'C1 NNNN');
+        Observer.Expect('EnOff', 'C1 NNNN');
+        Observer.Expect('Cap', 'C1 NNNN');
+        Observer.Expect('Grp', 'C1 NNNN');
+        Observer.Expect('Fb', 'C1 NNNN');
+        Observer.Verify();
     end;
 
     [Test]
@@ -5255,7 +5689,27 @@ codeunit 80792 "LT RHP Tests"
         Initialize(1);
         StepBareSrc(Host, HostPage, 'OpenEdit', Observer);
         ReadBareSrc(Host, Observer);
-        Observer.Finish();
+        Observer.Expect('host', 'NNH1');
+        Observer.Expect('Bare', 'C1 NNNN');
+        Observer.Expect('NoIns', 'C1 NNNN');
+        Observer.Expect('NoDel', 'C1 NNNN');
+        Observer.Expect('Allow', 'C1 NNNN');
+        Observer.Expect('BareCard', 'C1 NNNN');
+        Observer.Expect('BareEd', 'C1 NNNN');
+        Observer.Expect('BareRo', 'C1 NNNN');
+        Observer.Expect('Code', 'C1 NNNN');
+        Observer.Expect('EdOn', 'C1 NNNN');
+        Observer.Expect('Upd', 'C1 NNNN');
+        Observer.Expect('Vis', 'C1 NNNN');
+        Observer.Expect('EnVar', 'C1 NNNN');
+        Observer.Expect('EdVar', 'C1 NNNN');
+        Observer.Expect('EnOff', 'C1 NNNN');
+        Observer.Expect('Cap', 'C1 NNNN');
+        Observer.Expect('Grp', 'C1 NNNN');
+        Observer.Expect('Fb', 'C1 NNNN');
+        Observer.Expect('Linked', 'C1 NNNN');
+        Observer.Expect('LinkedCard', 'C1 NNNN');
+        Observer.Verify();
     end;
 
     [Test]
@@ -5269,7 +5723,27 @@ codeunit 80792 "LT RHP Tests"
         Initialize(1);
         StepBareSrc(Host, HostPage, 'OpenView', Observer);
         ReadBareSrc(Host, Observer);
-        Observer.Finish();
+        Observer.Expect('host', 'NNH1');
+        Observer.Expect('Bare', 'C1 NNNN');
+        Observer.Expect('NoIns', 'C1 NNNN');
+        Observer.Expect('NoDel', 'C1 NNNN');
+        Observer.Expect('Allow', 'C1 NNNN');
+        Observer.Expect('BareCard', 'C1 NNNN');
+        Observer.Expect('BareEd', 'C1 NNNN');
+        Observer.Expect('BareRo', 'C1 NNNN');
+        Observer.Expect('Code', 'C1 NNNN');
+        Observer.Expect('EdOn', 'C1 NNNN');
+        Observer.Expect('Upd', 'C1 NNNN');
+        Observer.Expect('Vis', 'C1 NNNN');
+        Observer.Expect('EnVar', 'C1 NNNN');
+        Observer.Expect('EdVar', 'C1 NNNN');
+        Observer.Expect('EnOff', 'C1 NNNN');
+        Observer.Expect('Cap', 'C1 NNNN');
+        Observer.Expect('Grp', 'C1 NNNN');
+        Observer.Expect('Fb', 'C1 NNNN');
+        Observer.Expect('Linked', 'C1 NNNN');
+        Observer.Expect('LinkedCard', 'C1 NNNN');
+        Observer.Verify();
     end;
 
     [Test]
@@ -5283,7 +5757,27 @@ codeunit 80792 "LT RHP Tests"
         Initialize(0);
         StepBareSrc(Host, HostPage, 'OpenEdit', Observer);
         ReadBareSrc(Host, Observer);
-        Observer.Finish();
+        Observer.Expect('host', 'NNH1');
+        Observer.Expect('Bare', ' NNNN');
+        Observer.Expect('NoIns', ' NNNN');
+        Observer.Expect('NoDel', ' NNNN');
+        Observer.Expect('Allow', ' NNNN');
+        Observer.Expect('BareCard', ' NNNN');
+        Observer.Expect('BareEd', ' NNNN');
+        Observer.Expect('BareRo', ' NNNN');
+        Observer.Expect('Code', ' NNNN');
+        Observer.Expect('EdOn', ' NNNN');
+        Observer.Expect('Upd', ' NNNN');
+        Observer.Expect('Vis', ' NNNN');
+        Observer.Expect('EnVar', ' NNNN');
+        Observer.Expect('EdVar', ' NNNN');
+        Observer.Expect('EnOff', ' NNNN');
+        Observer.Expect('Cap', ' NNNN');
+        Observer.Expect('Grp', ' NNNN');
+        Observer.Expect('Fb', ' NNNN');
+        Observer.Expect('Linked', ' NNNN');
+        Observer.Expect('LinkedCard', ' NNNN');
+        Observer.Verify();
     end;
 
     [Test]
@@ -5297,7 +5791,27 @@ codeunit 80792 "LT RHP Tests"
         Initialize(0);
         StepBareSrc(Host, HostPage, 'OpenView', Observer);
         ReadBareSrc(Host, Observer);
-        Observer.Finish();
+        Observer.Expect('host', 'NNH1');
+        Observer.Expect('Bare', ' NNNN');
+        Observer.Expect('NoIns', ' NNNN');
+        Observer.Expect('NoDel', ' NNNN');
+        Observer.Expect('Allow', ' NNNN');
+        Observer.Expect('BareCard', ' NNNN');
+        Observer.Expect('BareEd', ' NNNN');
+        Observer.Expect('BareRo', ' NNNN');
+        Observer.Expect('Code', ' NNNN');
+        Observer.Expect('EdOn', ' NNNN');
+        Observer.Expect('Upd', ' NNNN');
+        Observer.Expect('Vis', ' NNNN');
+        Observer.Expect('EnVar', ' NNNN');
+        Observer.Expect('EdVar', ' NNNN');
+        Observer.Expect('EnOff', ' NNNN');
+        Observer.Expect('Cap', ' NNNN');
+        Observer.Expect('Grp', ' NNNN');
+        Observer.Expect('Fb', ' NNNN');
+        Observer.Expect('Linked', ' NNNN');
+        Observer.Expect('LinkedCard', ' NNNN');
+        Observer.Verify();
     end;
 
     [Test]
@@ -5311,7 +5825,27 @@ codeunit 80792 "LT RHP Tests"
         Initialize(1);
         Clear(HandlerObserver);
         StepBareSrc(Host, HostPage, 'PageRun', HandlerObserver);
-        HandlerObserver.Finish();
+        HandlerObserver.Expect('host', 'NNH1');
+        HandlerObserver.Expect('Bare', 'C1 NNNN');
+        HandlerObserver.Expect('NoIns', 'C1 NNNN');
+        HandlerObserver.Expect('NoDel', 'C1 NNNN');
+        HandlerObserver.Expect('Allow', 'C1 NNNN');
+        HandlerObserver.Expect('BareCard', 'C1 NNNN');
+        HandlerObserver.Expect('BareEd', 'C1 NNNN');
+        HandlerObserver.Expect('BareRo', 'C1 NNNN');
+        HandlerObserver.Expect('Code', 'C1 NNNN');
+        HandlerObserver.Expect('EdOn', 'C1 NNNN');
+        HandlerObserver.Expect('Upd', 'C1 NNNN');
+        HandlerObserver.Expect('Vis', 'C1 NNNN');
+        HandlerObserver.Expect('EnVar', 'C1 NNNN');
+        HandlerObserver.Expect('EdVar', 'C1 NNNN');
+        HandlerObserver.Expect('EnOff', 'C1 NNNN');
+        HandlerObserver.Expect('Cap', 'C1 NNNN');
+        HandlerObserver.Expect('Grp', 'C1 NNNN');
+        HandlerObserver.Expect('Fb', 'C1 NNNN');
+        HandlerObserver.Expect('Linked', 'C1 NNNN');
+        HandlerObserver.Expect('LinkedCard', 'C1 NNNN');
+        HandlerObserver.Verify();
     end;
 
     [Test]
@@ -5325,7 +5859,27 @@ codeunit 80792 "LT RHP Tests"
         Initialize(1);
         Clear(HandlerObserver);
         StepBareSrc(Host, HostPage, 'VarRun', HandlerObserver);
-        HandlerObserver.Finish();
+        HandlerObserver.Expect('host', 'NNH1');
+        HandlerObserver.Expect('Bare', 'C1 NNNN');
+        HandlerObserver.Expect('NoIns', 'C1 NNNN');
+        HandlerObserver.Expect('NoDel', 'C1 NNNN');
+        HandlerObserver.Expect('Allow', 'C1 NNNN');
+        HandlerObserver.Expect('BareCard', 'C1 NNNN');
+        HandlerObserver.Expect('BareEd', 'C1 NNNN');
+        HandlerObserver.Expect('BareRo', 'C1 NNNN');
+        HandlerObserver.Expect('Code', 'C1 NNNN');
+        HandlerObserver.Expect('EdOn', 'C1 NNNN');
+        HandlerObserver.Expect('Upd', 'C1 NNNN');
+        HandlerObserver.Expect('Vis', 'C1 NNNN');
+        HandlerObserver.Expect('EnVar', 'C1 NNNN');
+        HandlerObserver.Expect('EdVar', 'C1 NNNN');
+        HandlerObserver.Expect('EnOff', 'C1 NNNN');
+        HandlerObserver.Expect('Cap', 'C1 NNNN');
+        HandlerObserver.Expect('Grp', 'C1 NNNN');
+        HandlerObserver.Expect('Fb', 'C1 NNNN');
+        HandlerObserver.Expect('Linked', 'C1 NNNN');
+        HandlerObserver.Expect('LinkedCard', 'C1 NNNN');
+        HandlerObserver.Verify();
     end;
 
     [Test]
@@ -5339,7 +5893,27 @@ codeunit 80792 "LT RHP Tests"
         Initialize(1);
         Clear(HandlerObserver);
         StepBareSrc(Host, HostPage, 'RunModal', HandlerObserver);
-        HandlerObserver.Finish();
+        HandlerObserver.Expect('host', 'NNH1');
+        HandlerObserver.Expect('Bare', 'C1 NNNN');
+        HandlerObserver.Expect('NoIns', 'C1 NNNN');
+        HandlerObserver.Expect('NoDel', 'C1 NNNN');
+        HandlerObserver.Expect('Allow', 'C1 NNNN');
+        HandlerObserver.Expect('BareCard', 'C1 NNNN');
+        HandlerObserver.Expect('BareEd', 'C1 NNNN');
+        HandlerObserver.Expect('BareRo', 'C1 NNNN');
+        HandlerObserver.Expect('Code', 'C1 NNNN');
+        HandlerObserver.Expect('EdOn', 'C1 NNNN');
+        HandlerObserver.Expect('Upd', 'C1 NNNN');
+        HandlerObserver.Expect('Vis', 'C1 NNNN');
+        HandlerObserver.Expect('EnVar', 'C1 NNNN');
+        HandlerObserver.Expect('EdVar', 'C1 NNNN');
+        HandlerObserver.Expect('EnOff', 'C1 NNNN');
+        HandlerObserver.Expect('Cap', 'C1 NNNN');
+        HandlerObserver.Expect('Grp', 'C1 NNNN');
+        HandlerObserver.Expect('Fb', 'C1 NNNN');
+        HandlerObserver.Expect('Linked', 'C1 NNNN');
+        HandlerObserver.Expect('LinkedCard', 'C1 NNNN');
+        HandlerObserver.Verify();
     end;
 
     [Test]
@@ -5353,7 +5927,27 @@ codeunit 80792 "LT RHP Tests"
         Initialize(1);
         Clear(HandlerObserver);
         StepBareSrc(Host, HostPage, 'VarRunModal', HandlerObserver);
-        HandlerObserver.Finish();
+        HandlerObserver.Expect('host', 'NNH1');
+        HandlerObserver.Expect('Bare', 'C1 NNNN');
+        HandlerObserver.Expect('NoIns', 'C1 NNNN');
+        HandlerObserver.Expect('NoDel', 'C1 NNNN');
+        HandlerObserver.Expect('Allow', 'C1 NNNN');
+        HandlerObserver.Expect('BareCard', 'C1 NNNN');
+        HandlerObserver.Expect('BareEd', 'C1 NNNN');
+        HandlerObserver.Expect('BareRo', 'C1 NNNN');
+        HandlerObserver.Expect('Code', 'C1 NNNN');
+        HandlerObserver.Expect('EdOn', 'C1 NNNN');
+        HandlerObserver.Expect('Upd', 'C1 NNNN');
+        HandlerObserver.Expect('Vis', 'C1 NNNN');
+        HandlerObserver.Expect('EnVar', 'C1 NNNN');
+        HandlerObserver.Expect('EdVar', 'C1 NNNN');
+        HandlerObserver.Expect('EnOff', 'C1 NNNN');
+        HandlerObserver.Expect('Cap', 'C1 NNNN');
+        HandlerObserver.Expect('Grp', 'C1 NNNN');
+        HandlerObserver.Expect('Fb', 'C1 NNNN');
+        HandlerObserver.Expect('Linked', 'C1 NNNN');
+        HandlerObserver.Expect('LinkedCard', 'C1 NNNN');
+        HandlerObserver.Verify();
     end;
 
     [Test]
@@ -5368,7 +5962,27 @@ codeunit 80792 "LT RHP Tests"
         StepBareSrc(Host, HostPage, 'Trap', Observer);
         StepBareSrc(Host, HostPage, 'PageRun', Observer);
         ReadBareSrc(Host, Observer);
-        Observer.Finish();
+        Observer.Expect('host', 'NNH1');
+        Observer.Expect('Bare', 'C1 NNNN');
+        Observer.Expect('NoIns', 'C1 NNNN');
+        Observer.Expect('NoDel', 'C1 NNNN');
+        Observer.Expect('Allow', 'C1 NNNN');
+        Observer.Expect('BareCard', 'C1 NNNN');
+        Observer.Expect('BareEd', 'C1 NNNN');
+        Observer.Expect('BareRo', 'C1 NNNN');
+        Observer.Expect('Code', 'C1 NNNN');
+        Observer.Expect('EdOn', 'C1 NNNN');
+        Observer.Expect('Upd', 'C1 NNNN');
+        Observer.Expect('Vis', 'C1 NNNN');
+        Observer.Expect('EnVar', 'C1 NNNN');
+        Observer.Expect('EdVar', 'C1 NNNN');
+        Observer.Expect('EnOff', 'C1 NNNN');
+        Observer.Expect('Cap', 'C1 NNNN');
+        Observer.Expect('Grp', 'C1 NNNN');
+        Observer.Expect('Fb', 'C1 NNNN');
+        Observer.Expect('Linked', 'C1 NNNN');
+        Observer.Expect('LinkedCard', 'C1 NNNN');
+        Observer.Verify();
     end;
 
     [Test]
@@ -5383,7 +5997,27 @@ codeunit 80792 "LT RHP Tests"
         StepBareSrc(Host, HostPage, 'Trap', Observer);
         StepBareSrc(Host, HostPage, 'VarRun', Observer);
         ReadBareSrc(Host, Observer);
-        Observer.Finish();
+        Observer.Expect('host', 'NNH1');
+        Observer.Expect('Bare', 'C1 NNNN');
+        Observer.Expect('NoIns', 'C1 NNNN');
+        Observer.Expect('NoDel', 'C1 NNNN');
+        Observer.Expect('Allow', 'C1 NNNN');
+        Observer.Expect('BareCard', 'C1 NNNN');
+        Observer.Expect('BareEd', 'C1 NNNN');
+        Observer.Expect('BareRo', 'C1 NNNN');
+        Observer.Expect('Code', 'C1 NNNN');
+        Observer.Expect('EdOn', 'C1 NNNN');
+        Observer.Expect('Upd', 'C1 NNNN');
+        Observer.Expect('Vis', 'C1 NNNN');
+        Observer.Expect('EnVar', 'C1 NNNN');
+        Observer.Expect('EdVar', 'C1 NNNN');
+        Observer.Expect('EnOff', 'C1 NNNN');
+        Observer.Expect('Cap', 'C1 NNNN');
+        Observer.Expect('Grp', 'C1 NNNN');
+        Observer.Expect('Fb', 'C1 NNNN');
+        Observer.Expect('Linked', 'C1 NNNN');
+        Observer.Expect('LinkedCard', 'C1 NNNN');
+        Observer.Verify();
     end;
 
     [Test]
@@ -5398,7 +6032,27 @@ codeunit 80792 "LT RHP Tests"
         StepBareSrc(Host, HostPage, 'OpenEdit', Observer);
         StepBareSrc(Host, HostPage, 'View', Observer);
         ReadBareSrc(Host, Observer);
-        Observer.Finish();
+        Observer.Expect('host', 'NNH1');
+        Observer.Expect('Bare', 'C1 NNNN');
+        Observer.Expect('NoIns', 'C1 NNNN');
+        Observer.Expect('NoDel', 'C1 NNNN');
+        Observer.Expect('Allow', 'C1 NNNN');
+        Observer.Expect('BareCard', 'C1 NNNN');
+        Observer.Expect('BareEd', 'C1 NNNN');
+        Observer.Expect('BareRo', 'C1 NNNN');
+        Observer.Expect('Code', 'C1 NNNN');
+        Observer.Expect('EdOn', 'C1 NNNN');
+        Observer.Expect('Upd', 'C1 NNNN');
+        Observer.Expect('Vis', 'C1 NNNN');
+        Observer.Expect('EnVar', 'C1 NNNN');
+        Observer.Expect('EdVar', 'C1 NNNN');
+        Observer.Expect('EnOff', 'C1 NNNN');
+        Observer.Expect('Cap', 'C1 NNNN');
+        Observer.Expect('Grp', 'C1 NNNN');
+        Observer.Expect('Fb', 'C1 NNNN');
+        Observer.Expect('Linked', 'C1 NNNN');
+        Observer.Expect('LinkedCard', 'C1 NNNN');
+        Observer.Verify();
     end;
 
     [Test]
@@ -5413,7 +6067,28 @@ codeunit 80792 "LT RHP Tests"
         StepBareSrc(Host, HostPage, 'OpenEdit', Observer);
         StepBareSrc(Host, HostPage, 'PartNext', Observer);
         ReadBareSrc(Host, Observer);
-        Observer.Finish();
+        Observer.Expect('PartNext', 'Yes');
+        Observer.Expect('host', 'NNH1');
+        Observer.Expect('Bare', 'C2 NNNN');
+        Observer.Expect('NoIns', 'C1 NNNN');
+        Observer.Expect('NoDel', 'C1 NNNN');
+        Observer.Expect('Allow', 'C1 NNNN');
+        Observer.Expect('BareCard', 'C1 NNNN');
+        Observer.Expect('BareEd', 'C1 NNNN');
+        Observer.Expect('BareRo', 'C1 NNNN');
+        Observer.Expect('Code', 'C1 NNNN');
+        Observer.Expect('EdOn', 'C1 NNNN');
+        Observer.Expect('Upd', 'C1 NNNN');
+        Observer.Expect('Vis', 'C1 NNNN');
+        Observer.Expect('EnVar', 'C1 NNNN');
+        Observer.Expect('EdVar', 'C1 NNNN');
+        Observer.Expect('EnOff', 'C1 NNNN');
+        Observer.Expect('Cap', 'C1 NNNN');
+        Observer.Expect('Grp', 'C1 NNNN');
+        Observer.Expect('Fb', 'C1 NNNN');
+        Observer.Expect('Linked', 'C1 NNNN');
+        Observer.Expect('LinkedCard', 'C1 NNNN');
+        Observer.Verify();
     end;
 
     [Test]
@@ -5429,7 +6104,29 @@ codeunit 80792 "LT RHP Tests"
         StepBareSrc(Host, HostPage, 'PartLast', Observer);
         StepBareSrc(Host, HostPage, 'PartNext', Observer);
         ReadBareSrc(Host, Observer);
-        Observer.Finish();
+        Observer.Expect('PartLast', 'Yes');
+        Observer.Expect('PartNext', 'No');
+        Observer.Expect('host', 'NNH1');
+        Observer.Expect('Bare', 'C2 NNNN');
+        Observer.Expect('NoIns', 'C1 NNNN');
+        Observer.Expect('NoDel', 'C1 NNNN');
+        Observer.Expect('Allow', 'C1 NNNN');
+        Observer.Expect('BareCard', 'C1 NNNN');
+        Observer.Expect('BareEd', 'C1 NNNN');
+        Observer.Expect('BareRo', 'C1 NNNN');
+        Observer.Expect('Code', 'C1 NNNN');
+        Observer.Expect('EdOn', 'C1 NNNN');
+        Observer.Expect('Upd', 'C1 NNNN');
+        Observer.Expect('Vis', 'C1 NNNN');
+        Observer.Expect('EnVar', 'C1 NNNN');
+        Observer.Expect('EdVar', 'C1 NNNN');
+        Observer.Expect('EnOff', 'C1 NNNN');
+        Observer.Expect('Cap', 'C1 NNNN');
+        Observer.Expect('Grp', 'C1 NNNN');
+        Observer.Expect('Fb', 'C1 NNNN');
+        Observer.Expect('Linked', 'C1 NNNN');
+        Observer.Expect('LinkedCard', 'C1 NNNN');
+        Observer.Verify();
     end;
 
     [Test]
@@ -5444,7 +6141,29 @@ codeunit 80792 "LT RHP Tests"
         StepBareSrc(Host, HostPage, 'OpenEdit', Observer);
         StepBareSrc(Host, HostPage, 'PartNew', Observer);
         ReadBareSrc(Host, Observer);
-        Observer.Finish();
+        Observer.Expect('PartNew-err|text', 'New method failed because Insert is not allowed. Page = LT RHP Bare Cells, Id = 81600.');
+        Observer.Expect('PartNew-err|code', 'DB:ClientInsertDenied');
+        Observer.Expect('host', 'NNH1');
+        Observer.Expect('Bare', 'C1 NNNN');
+        Observer.Expect('NoIns', 'C1 NNNN');
+        Observer.Expect('NoDel', 'C1 NNNN');
+        Observer.Expect('Allow', 'C1 NNNN');
+        Observer.Expect('BareCard', 'C1 NNNN');
+        Observer.Expect('BareEd', 'C1 NNNN');
+        Observer.Expect('BareRo', 'C1 NNNN');
+        Observer.Expect('Code', 'C1 NNNN');
+        Observer.Expect('EdOn', 'C1 NNNN');
+        Observer.Expect('Upd', 'C1 NNNN');
+        Observer.Expect('Vis', 'C1 NNNN');
+        Observer.Expect('EnVar', 'C1 NNNN');
+        Observer.Expect('EdVar', 'C1 NNNN');
+        Observer.Expect('EnOff', 'C1 NNNN');
+        Observer.Expect('Cap', 'C1 NNNN');
+        Observer.Expect('Grp', 'C1 NNNN');
+        Observer.Expect('Fb', 'C1 NNNN');
+        Observer.Expect('Linked', 'C1 NNNN');
+        Observer.Expect('LinkedCard', 'C1 NNNN');
+        Observer.Verify();
     end;
 
     [Test]
@@ -5460,7 +6179,28 @@ codeunit 80792 "LT RHP Tests"
         StepBareSrc(Host, HostPage, 'PartSet', Observer);
         StepBareSrc(Host, HostPage, 'PartQty', Observer);
         ReadBareSrc(Host, Observer);
-        Observer.Finish();
+        Observer.Expect('PartQty', '9.00');
+        Observer.Expect('host', 'NNH1');
+        Observer.Expect('Bare', 'C1 NNNN');
+        Observer.Expect('NoIns', 'C1 NNNN');
+        Observer.Expect('NoDel', 'C1 NNNN');
+        Observer.Expect('Allow', 'C1 NNNN');
+        Observer.Expect('BareCard', 'C1 NNNN');
+        Observer.Expect('BareEd', 'C1 NNNN');
+        Observer.Expect('BareRo', 'C1 NNNN');
+        Observer.Expect('Code', 'C1 NNNN');
+        Observer.Expect('EdOn', 'C1 NNNN');
+        Observer.Expect('Upd', 'C1 NNNN');
+        Observer.Expect('Vis', 'C1 NNNN');
+        Observer.Expect('EnVar', 'C1 NNNN');
+        Observer.Expect('EdVar', 'C1 NNNN');
+        Observer.Expect('EnOff', 'C1 NNNN');
+        Observer.Expect('Cap', 'C1 NNNN');
+        Observer.Expect('Grp', 'C1 NNNN');
+        Observer.Expect('Fb', 'C1 NNNN');
+        Observer.Expect('Linked', 'C1 NNNN');
+        Observer.Expect('LinkedCard', 'C1 NNNN');
+        Observer.Verify();
     end;
 
     [Test]
@@ -5475,7 +6215,28 @@ codeunit 80792 "LT RHP Tests"
         StepBareSrc(Host, HostPage, 'OpenEdit', Observer);
         StepBareSrc(Host, HostPage, 'Editable', Observer);
         ReadBareSrc(Host, Observer);
-        Observer.Finish();
+        Observer.Expect('Editable', 'N');
+        Observer.Expect('host', 'NNH1');
+        Observer.Expect('Bare', 'C1 NNNN');
+        Observer.Expect('NoIns', 'C1 NNNN');
+        Observer.Expect('NoDel', 'C1 NNNN');
+        Observer.Expect('Allow', 'C1 NNNN');
+        Observer.Expect('BareCard', 'C1 NNNN');
+        Observer.Expect('BareEd', 'C1 NNNN');
+        Observer.Expect('BareRo', 'C1 NNNN');
+        Observer.Expect('Code', 'C1 NNNN');
+        Observer.Expect('EdOn', 'C1 NNNN');
+        Observer.Expect('Upd', 'C1 NNNN');
+        Observer.Expect('Vis', 'C1 NNNN');
+        Observer.Expect('EnVar', 'C1 NNNN');
+        Observer.Expect('EdVar', 'C1 NNNN');
+        Observer.Expect('EnOff', 'C1 NNNN');
+        Observer.Expect('Cap', 'C1 NNNN');
+        Observer.Expect('Grp', 'C1 NNNN');
+        Observer.Expect('Fb', 'C1 NNNN');
+        Observer.Expect('Linked', 'C1 NNNN');
+        Observer.Expect('LinkedCard', 'C1 NNNN');
+        Observer.Verify();
     end;
 
     [Test]
@@ -5490,7 +6251,28 @@ codeunit 80792 "LT RHP Tests"
         StepBareSrc(Host, HostPage, 'OpenEdit', Observer);
         StepBareSrc(Host, HostPage, 'Caption', Observer);
         ReadBareSrc(Host, Observer);
-        Observer.Finish();
+        Observer.Expect('Caption', 'HostPlain');
+        Observer.Expect('host', 'NNH1');
+        Observer.Expect('Bare', 'C1 NNNN');
+        Observer.Expect('NoIns', 'C1 NNNN');
+        Observer.Expect('NoDel', 'C1 NNNN');
+        Observer.Expect('Allow', 'C1 NNNN');
+        Observer.Expect('BareCard', 'C1 NNNN');
+        Observer.Expect('BareEd', 'C1 NNNN');
+        Observer.Expect('BareRo', 'C1 NNNN');
+        Observer.Expect('Code', 'C1 NNNN');
+        Observer.Expect('EdOn', 'C1 NNNN');
+        Observer.Expect('Upd', 'C1 NNNN');
+        Observer.Expect('Vis', 'C1 NNNN');
+        Observer.Expect('EnVar', 'C1 NNNN');
+        Observer.Expect('EdVar', 'C1 NNNN');
+        Observer.Expect('EnOff', 'C1 NNNN');
+        Observer.Expect('Cap', 'C1 NNNN');
+        Observer.Expect('Grp', 'C1 NNNN');
+        Observer.Expect('Fb', 'C1 NNNN');
+        Observer.Expect('Linked', 'C1 NNNN');
+        Observer.Expect('LinkedCard', 'C1 NNNN');
+        Observer.Verify();
     end;
 
     [Test]
@@ -5505,7 +6287,28 @@ codeunit 80792 "LT RHP Tests"
         StepBareSrc(Host, HostPage, 'OpenEdit', Observer);
         StepBareSrc(Host, HostPage, 'Visible', Observer);
         ReadBareSrc(Host, Observer);
-        Observer.Finish();
+        Observer.Expect('Visible', 'Y');
+        Observer.Expect('host', 'NNH1');
+        Observer.Expect('Bare', 'C1 NNNN');
+        Observer.Expect('NoIns', 'C1 NNNN');
+        Observer.Expect('NoDel', 'C1 NNNN');
+        Observer.Expect('Allow', 'C1 NNNN');
+        Observer.Expect('BareCard', 'C1 NNNN');
+        Observer.Expect('BareEd', 'C1 NNNN');
+        Observer.Expect('BareRo', 'C1 NNNN');
+        Observer.Expect('Code', 'C1 NNNN');
+        Observer.Expect('EdOn', 'C1 NNNN');
+        Observer.Expect('Upd', 'C1 NNNN');
+        Observer.Expect('Vis', 'C1 NNNN');
+        Observer.Expect('EnVar', 'C1 NNNN');
+        Observer.Expect('EdVar', 'C1 NNNN');
+        Observer.Expect('EnOff', 'C1 NNNN');
+        Observer.Expect('Cap', 'C1 NNNN');
+        Observer.Expect('Grp', 'C1 NNNN');
+        Observer.Expect('Fb', 'C1 NNNN');
+        Observer.Expect('Linked', 'C1 NNNN');
+        Observer.Expect('LinkedCard', 'C1 NNNN');
+        Observer.Verify();
     end;
 
     [Test]
@@ -5520,7 +6323,28 @@ codeunit 80792 "LT RHP Tests"
         StepBareSrc(Host, HostPage, 'OpenEdit', Observer);
         StepBareSrc(Host, HostPage, 'Enabled', Observer);
         ReadBareSrc(Host, Observer);
-        Observer.Finish();
+        Observer.Expect('Enabled', 'Y');
+        Observer.Expect('host', 'NNH1');
+        Observer.Expect('Bare', 'C1 NNNN');
+        Observer.Expect('NoIns', 'C1 NNNN');
+        Observer.Expect('NoDel', 'C1 NNNN');
+        Observer.Expect('Allow', 'C1 NNNN');
+        Observer.Expect('BareCard', 'C1 NNNN');
+        Observer.Expect('BareEd', 'C1 NNNN');
+        Observer.Expect('BareRo', 'C1 NNNN');
+        Observer.Expect('Code', 'C1 NNNN');
+        Observer.Expect('EdOn', 'C1 NNNN');
+        Observer.Expect('Upd', 'C1 NNNN');
+        Observer.Expect('Vis', 'C1 NNNN');
+        Observer.Expect('EnVar', 'C1 NNNN');
+        Observer.Expect('EdVar', 'C1 NNNN');
+        Observer.Expect('EnOff', 'C1 NNNN');
+        Observer.Expect('Cap', 'C1 NNNN');
+        Observer.Expect('Grp', 'C1 NNNN');
+        Observer.Expect('Fb', 'C1 NNNN');
+        Observer.Expect('Linked', 'C1 NNNN');
+        Observer.Expect('LinkedCard', 'C1 NNNN');
+        Observer.Verify();
     end;
 
     [Test]
@@ -5535,7 +6359,28 @@ codeunit 80792 "LT RHP Tests"
         StepBareSrc(Host, HostPage, 'OpenView', Observer);
         StepBareSrc(Host, HostPage, 'Editable', Observer);
         ReadBareSrc(Host, Observer);
-        Observer.Finish();
+        Observer.Expect('Editable', 'N');
+        Observer.Expect('host', 'NNH1');
+        Observer.Expect('Bare', 'C1 NNNN');
+        Observer.Expect('NoIns', 'C1 NNNN');
+        Observer.Expect('NoDel', 'C1 NNNN');
+        Observer.Expect('Allow', 'C1 NNNN');
+        Observer.Expect('BareCard', 'C1 NNNN');
+        Observer.Expect('BareEd', 'C1 NNNN');
+        Observer.Expect('BareRo', 'C1 NNNN');
+        Observer.Expect('Code', 'C1 NNNN');
+        Observer.Expect('EdOn', 'C1 NNNN');
+        Observer.Expect('Upd', 'C1 NNNN');
+        Observer.Expect('Vis', 'C1 NNNN');
+        Observer.Expect('EnVar', 'C1 NNNN');
+        Observer.Expect('EdVar', 'C1 NNNN');
+        Observer.Expect('EnOff', 'C1 NNNN');
+        Observer.Expect('Cap', 'C1 NNNN');
+        Observer.Expect('Grp', 'C1 NNNN');
+        Observer.Expect('Fb', 'C1 NNNN');
+        Observer.Expect('Linked', 'C1 NNNN');
+        Observer.Expect('LinkedCard', 'C1 NNNN');
+        Observer.Verify();
     end;
 
     [Test]
@@ -5550,7 +6395,28 @@ codeunit 80792 "LT RHP Tests"
         StepBareSrc(Host, HostPage, 'OpenView', Observer);
         StepBareSrc(Host, HostPage, 'Caption', Observer);
         ReadBareSrc(Host, Observer);
-        Observer.Finish();
+        Observer.Expect('Caption', 'HostPlain');
+        Observer.Expect('host', 'NNH1');
+        Observer.Expect('Bare', 'C1 NNNN');
+        Observer.Expect('NoIns', 'C1 NNNN');
+        Observer.Expect('NoDel', 'C1 NNNN');
+        Observer.Expect('Allow', 'C1 NNNN');
+        Observer.Expect('BareCard', 'C1 NNNN');
+        Observer.Expect('BareEd', 'C1 NNNN');
+        Observer.Expect('BareRo', 'C1 NNNN');
+        Observer.Expect('Code', 'C1 NNNN');
+        Observer.Expect('EdOn', 'C1 NNNN');
+        Observer.Expect('Upd', 'C1 NNNN');
+        Observer.Expect('Vis', 'C1 NNNN');
+        Observer.Expect('EnVar', 'C1 NNNN');
+        Observer.Expect('EdVar', 'C1 NNNN');
+        Observer.Expect('EnOff', 'C1 NNNN');
+        Observer.Expect('Cap', 'C1 NNNN');
+        Observer.Expect('Grp', 'C1 NNNN');
+        Observer.Expect('Fb', 'C1 NNNN');
+        Observer.Expect('Linked', 'C1 NNNN');
+        Observer.Expect('LinkedCard', 'C1 NNNN');
+        Observer.Verify();
     end;
 
     [Test]
@@ -5565,7 +6431,28 @@ codeunit 80792 "LT RHP Tests"
         StepBareSrc(Host, HostPage, 'OpenView', Observer);
         StepBareSrc(Host, HostPage, 'Visible', Observer);
         ReadBareSrc(Host, Observer);
-        Observer.Finish();
+        Observer.Expect('Visible', 'Y');
+        Observer.Expect('host', 'NNH1');
+        Observer.Expect('Bare', 'C1 NNNN');
+        Observer.Expect('NoIns', 'C1 NNNN');
+        Observer.Expect('NoDel', 'C1 NNNN');
+        Observer.Expect('Allow', 'C1 NNNN');
+        Observer.Expect('BareCard', 'C1 NNNN');
+        Observer.Expect('BareEd', 'C1 NNNN');
+        Observer.Expect('BareRo', 'C1 NNNN');
+        Observer.Expect('Code', 'C1 NNNN');
+        Observer.Expect('EdOn', 'C1 NNNN');
+        Observer.Expect('Upd', 'C1 NNNN');
+        Observer.Expect('Vis', 'C1 NNNN');
+        Observer.Expect('EnVar', 'C1 NNNN');
+        Observer.Expect('EdVar', 'C1 NNNN');
+        Observer.Expect('EnOff', 'C1 NNNN');
+        Observer.Expect('Cap', 'C1 NNNN');
+        Observer.Expect('Grp', 'C1 NNNN');
+        Observer.Expect('Fb', 'C1 NNNN');
+        Observer.Expect('Linked', 'C1 NNNN');
+        Observer.Expect('LinkedCard', 'C1 NNNN');
+        Observer.Verify();
     end;
 
     [Test]
@@ -5580,7 +6467,28 @@ codeunit 80792 "LT RHP Tests"
         StepBareSrc(Host, HostPage, 'OpenView', Observer);
         StepBareSrc(Host, HostPage, 'Enabled', Observer);
         ReadBareSrc(Host, Observer);
-        Observer.Finish();
+        Observer.Expect('Enabled', 'Y');
+        Observer.Expect('host', 'NNH1');
+        Observer.Expect('Bare', 'C1 NNNN');
+        Observer.Expect('NoIns', 'C1 NNNN');
+        Observer.Expect('NoDel', 'C1 NNNN');
+        Observer.Expect('Allow', 'C1 NNNN');
+        Observer.Expect('BareCard', 'C1 NNNN');
+        Observer.Expect('BareEd', 'C1 NNNN');
+        Observer.Expect('BareRo', 'C1 NNNN');
+        Observer.Expect('Code', 'C1 NNNN');
+        Observer.Expect('EdOn', 'C1 NNNN');
+        Observer.Expect('Upd', 'C1 NNNN');
+        Observer.Expect('Vis', 'C1 NNNN');
+        Observer.Expect('EnVar', 'C1 NNNN');
+        Observer.Expect('EdVar', 'C1 NNNN');
+        Observer.Expect('EnOff', 'C1 NNNN');
+        Observer.Expect('Cap', 'C1 NNNN');
+        Observer.Expect('Grp', 'C1 NNNN');
+        Observer.Expect('Fb', 'C1 NNNN');
+        Observer.Expect('Linked', 'C1 NNNN');
+        Observer.Expect('LinkedCard', 'C1 NNNN');
+        Observer.Verify();
     end;
 
     [Test]
@@ -5594,7 +6502,27 @@ codeunit 80792 "LT RHP Tests"
         Initialize(1);
         StepBareSrc(Host, HostPage, 'OpenNew', Observer);
         ReadBareSrc(Host, Observer);
-        Observer.Finish();
+        Observer.Expect('host', 'NNH1');
+        Observer.Expect('Bare', 'C1 NNNN');
+        Observer.Expect('NoIns', 'C1 NNNN');
+        Observer.Expect('NoDel', 'C1 NNNN');
+        Observer.Expect('Allow', 'C1 NNNN');
+        Observer.Expect('BareCard', 'C1 NNNN');
+        Observer.Expect('BareEd', 'C1 NNNN');
+        Observer.Expect('BareRo', 'C1 NNNN');
+        Observer.Expect('Code', 'C1 NNNN');
+        Observer.Expect('EdOn', 'C1 NNNN');
+        Observer.Expect('Upd', 'C1 NNNN');
+        Observer.Expect('Vis', 'C1 NNNN');
+        Observer.Expect('EnVar', 'C1 NNNN');
+        Observer.Expect('EdVar', 'C1 NNNN');
+        Observer.Expect('EnOff', 'C1 NNNN');
+        Observer.Expect('Cap', 'C1 NNNN');
+        Observer.Expect('Grp', 'C1 NNNN');
+        Observer.Expect('Fb', 'C1 NNNN');
+        Observer.Expect('Linked', 'C1 NNNN');
+        Observer.Expect('LinkedCard', 'C1 NNNN');
+        Observer.Verify();
     end;
 
     [Test]
@@ -5611,7 +6539,28 @@ codeunit 80792 "LT RHP Tests"
         StepBareSrc(Host, HostPage, 'RunRecord', Observer);
         StepBareSrc(Host, HostPage, 'HostNo', Observer);
         ReadBareSrc(Host, Observer);
-        Observer.Finish();
+        Observer.Expect('HostNo', 'H2');
+        Observer.Expect('host', 'NNH2');
+        Observer.Expect('Bare', 'C1 NNNN');
+        Observer.Expect('NoIns', 'C1 NNNN');
+        Observer.Expect('NoDel', 'C1 NNNN');
+        Observer.Expect('Allow', 'C1 NNNN');
+        Observer.Expect('BareCard', 'C1 NNNN');
+        Observer.Expect('BareEd', 'C1 NNNN');
+        Observer.Expect('BareRo', 'C1 NNNN');
+        Observer.Expect('Code', 'C1 NNNN');
+        Observer.Expect('EdOn', 'C1 NNNN');
+        Observer.Expect('Upd', 'C1 NNNN');
+        Observer.Expect('Vis', 'C1 NNNN');
+        Observer.Expect('EnVar', 'C1 NNNN');
+        Observer.Expect('EdVar', 'C1 NNNN');
+        Observer.Expect('EnOff', 'C1 NNNN');
+        Observer.Expect('Cap', 'C1 NNNN');
+        Observer.Expect('Grp', 'C1 NNNN');
+        Observer.Expect('Fb', 'C1 NNNN');
+        Observer.Expect('Linked', 'C2 NNNN');
+        Observer.Expect('LinkedCard', 'C2 NNNN');
+        Observer.Verify();
     end;
 
     [Test]
@@ -5629,7 +6578,28 @@ codeunit 80792 "LT RHP Tests"
         StepBareSrc(Host, HostPage, 'VarRun', Observer);
         StepBareSrc(Host, HostPage, 'HostNo', Observer);
         ReadBareSrc(Host, Observer);
-        Observer.Finish();
+        Observer.Expect('HostNo', 'H2');
+        Observer.Expect('host', 'NNH2');
+        Observer.Expect('Bare', 'C1 NNNN');
+        Observer.Expect('NoIns', 'C1 NNNN');
+        Observer.Expect('NoDel', 'C1 NNNN');
+        Observer.Expect('Allow', 'C1 NNNN');
+        Observer.Expect('BareCard', 'C1 NNNN');
+        Observer.Expect('BareEd', 'C1 NNNN');
+        Observer.Expect('BareRo', 'C1 NNNN');
+        Observer.Expect('Code', 'C1 NNNN');
+        Observer.Expect('EdOn', 'C1 NNNN');
+        Observer.Expect('Upd', 'C1 NNNN');
+        Observer.Expect('Vis', 'C1 NNNN');
+        Observer.Expect('EnVar', 'C1 NNNN');
+        Observer.Expect('EdVar', 'C1 NNNN');
+        Observer.Expect('EnOff', 'C1 NNNN');
+        Observer.Expect('Cap', 'C1 NNNN');
+        Observer.Expect('Grp', 'C1 NNNN');
+        Observer.Expect('Fb', 'C1 NNNN');
+        Observer.Expect('Linked', 'C2 NNNN');
+        Observer.Expect('LinkedCard', 'C2 NNNN');
+        Observer.Verify();
     end;
 
     [Test]
@@ -5644,7 +6614,27 @@ codeunit 80792 "LT RHP Tests"
         NoHeads();
         StepBareSrc(Host, HostPage, 'OpenEdit', Observer);
         ReadBareSrc(Host, Observer);
-        Observer.Finish();
+        Observer.Expect('host', 'NN');
+        Observer.Expect('Bare', 'C1 NNNN');
+        Observer.Expect('NoIns', 'C1 NNNN');
+        Observer.Expect('NoDel', 'C1 NNNN');
+        Observer.Expect('Allow', 'C1 NNNN');
+        Observer.Expect('BareCard', 'C1 NNNN');
+        Observer.Expect('BareEd', 'C1 NNNN');
+        Observer.Expect('BareRo', 'C1 NNNN');
+        Observer.Expect('Code', 'C1 NNNN');
+        Observer.Expect('EdOn', 'C1 NNNN');
+        Observer.Expect('Upd', 'C1 NNNN');
+        Observer.Expect('Vis', 'C1 NNNN');
+        Observer.Expect('EnVar', 'C1 NNNN');
+        Observer.Expect('EdVar', 'C1 NNNN');
+        Observer.Expect('EnOff', 'C1 NNNN');
+        Observer.Expect('Cap', 'C1 NNNN');
+        Observer.Expect('Grp', 'C1 NNNN');
+        Observer.Expect('Fb', 'C1 NNNN');
+        Observer.Expect('Linked', ' NNNN');
+        Observer.Expect('LinkedCard', ' NNNN');
+        Observer.Verify();
     end;
 
     [Test]
@@ -5661,7 +6651,29 @@ codeunit 80792 "LT RHP Tests"
         StepBareSrc(Host, HostPage, 'Next', Observer);
         StepBareSrc(Host, HostPage, 'HostNo', Observer);
         ReadBareSrc(Host, Observer);
-        Observer.Finish();
+        Observer.Expect('Next', 'Yes');
+        Observer.Expect('HostNo', 'H2');
+        Observer.Expect('host', 'NNH2');
+        Observer.Expect('Bare', 'C1 NNNN');
+        Observer.Expect('NoIns', 'C1 NNNN');
+        Observer.Expect('NoDel', 'C1 NNNN');
+        Observer.Expect('Allow', 'C1 NNNN');
+        Observer.Expect('BareCard', 'C1 NNNN');
+        Observer.Expect('BareEd', 'C1 NNNN');
+        Observer.Expect('BareRo', 'C1 NNNN');
+        Observer.Expect('Code', 'C1 NNNN');
+        Observer.Expect('EdOn', 'C1 NNNN');
+        Observer.Expect('Upd', 'C1 NNNN');
+        Observer.Expect('Vis', 'C1 NNNN');
+        Observer.Expect('EnVar', 'C1 NNNN');
+        Observer.Expect('EdVar', 'C1 NNNN');
+        Observer.Expect('EnOff', 'C1 NNNN');
+        Observer.Expect('Cap', 'C1 NNNN');
+        Observer.Expect('Grp', 'C1 NNNN');
+        Observer.Expect('Fb', 'C1 NNNN');
+        Observer.Expect('Linked', 'C2 NNNN');
+        Observer.Expect('LinkedCard', 'C2 NNNN');
+        Observer.Verify();
     end;
 
     [Test]
@@ -5678,7 +6690,29 @@ codeunit 80792 "LT RHP Tests"
         StepBareSrc(Host, HostPage, 'Last', Observer);
         StepBareSrc(Host, HostPage, 'HostNo', Observer);
         ReadBareSrc(Host, Observer);
-        Observer.Finish();
+        Observer.Expect('Last', 'Yes');
+        Observer.Expect('HostNo', 'H2');
+        Observer.Expect('host', 'NNH2');
+        Observer.Expect('Bare', 'C1 NNNN');
+        Observer.Expect('NoIns', 'C1 NNNN');
+        Observer.Expect('NoDel', 'C1 NNNN');
+        Observer.Expect('Allow', 'C1 NNNN');
+        Observer.Expect('BareCard', 'C1 NNNN');
+        Observer.Expect('BareEd', 'C1 NNNN');
+        Observer.Expect('BareRo', 'C1 NNNN');
+        Observer.Expect('Code', 'C1 NNNN');
+        Observer.Expect('EdOn', 'C1 NNNN');
+        Observer.Expect('Upd', 'C1 NNNN');
+        Observer.Expect('Vis', 'C1 NNNN');
+        Observer.Expect('EnVar', 'C1 NNNN');
+        Observer.Expect('EdVar', 'C1 NNNN');
+        Observer.Expect('EnOff', 'C1 NNNN');
+        Observer.Expect('Cap', 'C1 NNNN');
+        Observer.Expect('Grp', 'C1 NNNN');
+        Observer.Expect('Fb', 'C1 NNNN');
+        Observer.Expect('Linked', 'C2 NNNN');
+        Observer.Expect('LinkedCard', 'C2 NNNN');
+        Observer.Verify();
     end;
 
     [Test]
@@ -5695,7 +6729,29 @@ codeunit 80792 "LT RHP Tests"
         StepBareSrc(Host, HostPage, 'GoToKey', Observer);
         StepBareSrc(Host, HostPage, 'HostNo', Observer);
         ReadBareSrc(Host, Observer);
-        Observer.Finish();
+        Observer.Expect('GoToKey', 'Yes');
+        Observer.Expect('HostNo', 'H2');
+        Observer.Expect('host', 'NNH2');
+        Observer.Expect('Bare', 'C1 NNNN');
+        Observer.Expect('NoIns', 'C1 NNNN');
+        Observer.Expect('NoDel', 'C1 NNNN');
+        Observer.Expect('Allow', 'C1 NNNN');
+        Observer.Expect('BareCard', 'C1 NNNN');
+        Observer.Expect('BareEd', 'C1 NNNN');
+        Observer.Expect('BareRo', 'C1 NNNN');
+        Observer.Expect('Code', 'C1 NNNN');
+        Observer.Expect('EdOn', 'C1 NNNN');
+        Observer.Expect('Upd', 'C1 NNNN');
+        Observer.Expect('Vis', 'C1 NNNN');
+        Observer.Expect('EnVar', 'C1 NNNN');
+        Observer.Expect('EdVar', 'C1 NNNN');
+        Observer.Expect('EnOff', 'C1 NNNN');
+        Observer.Expect('Cap', 'C1 NNNN');
+        Observer.Expect('Grp', 'C1 NNNN');
+        Observer.Expect('Fb', 'C1 NNNN');
+        Observer.Expect('Linked', 'C2 NNNN');
+        Observer.Expect('LinkedCard', 'C2 NNNN');
+        Observer.Verify();
     end;
 
     [Test]
@@ -5712,7 +6768,28 @@ codeunit 80792 "LT RHP Tests"
         StepBareSrc(Host, HostPage, 'Filter', Observer);
         StepBareSrc(Host, HostPage, 'HostNo', Observer);
         ReadBareSrc(Host, Observer);
-        Observer.Finish();
+        Observer.Expect('HostNo', 'H2');
+        Observer.Expect('host', 'NNH2');
+        Observer.Expect('Bare', 'C1 NNNN');
+        Observer.Expect('NoIns', 'C1 NNNN');
+        Observer.Expect('NoDel', 'C1 NNNN');
+        Observer.Expect('Allow', 'C1 NNNN');
+        Observer.Expect('BareCard', 'C1 NNNN');
+        Observer.Expect('BareEd', 'C1 NNNN');
+        Observer.Expect('BareRo', 'C1 NNNN');
+        Observer.Expect('Code', 'C1 NNNN');
+        Observer.Expect('EdOn', 'C1 NNNN');
+        Observer.Expect('Upd', 'C1 NNNN');
+        Observer.Expect('Vis', 'C1 NNNN');
+        Observer.Expect('EnVar', 'C1 NNNN');
+        Observer.Expect('EdVar', 'C1 NNNN');
+        Observer.Expect('EnOff', 'C1 NNNN');
+        Observer.Expect('Cap', 'C1 NNNN');
+        Observer.Expect('Grp', 'C1 NNNN');
+        Observer.Expect('Fb', 'C1 NNNN');
+        Observer.Expect('Linked', 'C2 NNNN');
+        Observer.Expect('LinkedCard', 'C2 NNNN');
+        Observer.Verify();
     end;
 
     [Test]
@@ -5726,7 +6803,11 @@ codeunit 80792 "LT RHP Tests"
         Initialize(1);
         StepBareEd(Host, HostPage, 'OpenEdit', Observer);
         ReadBareEd(Host, Observer);
-        Observer.Finish();
+        Observer.Expect('host', 'YYH1');
+        Observer.Expect('Bare', 'C1 YYYY');
+        Observer.Expect('BareCard', 'C1 YYYY');
+        Observer.Expect('Linked', 'C1 YYYY');
+        Observer.Verify();
     end;
 
     [Test]
@@ -5741,7 +6822,27 @@ codeunit 80792 "LT RHP Tests"
         NoHeads();
         StepBareSrc(Host, HostPage, 'OpenView', Observer);
         ReadBareSrc(Host, Observer);
-        Observer.Finish();
+        Observer.Expect('host', 'NN');
+        Observer.Expect('Bare', 'C1 NNNN');
+        Observer.Expect('NoIns', 'C1 NNNN');
+        Observer.Expect('NoDel', 'C1 NNNN');
+        Observer.Expect('Allow', 'C1 NNNN');
+        Observer.Expect('BareCard', 'C1 NNNN');
+        Observer.Expect('BareEd', 'C1 NNNN');
+        Observer.Expect('BareRo', 'C1 NNNN');
+        Observer.Expect('Code', 'C1 NNNN');
+        Observer.Expect('EdOn', 'C1 NNNN');
+        Observer.Expect('Upd', 'C1 NNNN');
+        Observer.Expect('Vis', 'C1 NNNN');
+        Observer.Expect('EnVar', 'C1 NNNN');
+        Observer.Expect('EdVar', 'C1 NNNN');
+        Observer.Expect('EnOff', 'C1 NNNN');
+        Observer.Expect('Cap', 'C1 NNNN');
+        Observer.Expect('Grp', 'C1 NNNN');
+        Observer.Expect('Fb', 'C1 NNNN');
+        Observer.Expect('Linked', ' NNNN');
+        Observer.Expect('LinkedCard', ' NNNN');
+        Observer.Verify();
     end;
 
     [Test]
@@ -5758,7 +6859,29 @@ codeunit 80792 "LT RHP Tests"
         StepBareSrc(Host, HostPage, 'Next', Observer);
         StepBareSrc(Host, HostPage, 'HostNo', Observer);
         ReadBareSrc(Host, Observer);
-        Observer.Finish();
+        Observer.Expect('Next', 'Yes');
+        Observer.Expect('HostNo', 'H2');
+        Observer.Expect('host', 'NNH2');
+        Observer.Expect('Bare', 'C1 NNNN');
+        Observer.Expect('NoIns', 'C1 NNNN');
+        Observer.Expect('NoDel', 'C1 NNNN');
+        Observer.Expect('Allow', 'C1 NNNN');
+        Observer.Expect('BareCard', 'C1 NNNN');
+        Observer.Expect('BareEd', 'C1 NNNN');
+        Observer.Expect('BareRo', 'C1 NNNN');
+        Observer.Expect('Code', 'C1 NNNN');
+        Observer.Expect('EdOn', 'C1 NNNN');
+        Observer.Expect('Upd', 'C1 NNNN');
+        Observer.Expect('Vis', 'C1 NNNN');
+        Observer.Expect('EnVar', 'C1 NNNN');
+        Observer.Expect('EdVar', 'C1 NNNN');
+        Observer.Expect('EnOff', 'C1 NNNN');
+        Observer.Expect('Cap', 'C1 NNNN');
+        Observer.Expect('Grp', 'C1 NNNN');
+        Observer.Expect('Fb', 'C1 NNNN');
+        Observer.Expect('Linked', 'C2 NNNN');
+        Observer.Expect('LinkedCard', 'C2 NNNN');
+        Observer.Verify();
     end;
 
     [Test]
@@ -5775,7 +6898,29 @@ codeunit 80792 "LT RHP Tests"
         StepBareSrc(Host, HostPage, 'Last', Observer);
         StepBareSrc(Host, HostPage, 'HostNo', Observer);
         ReadBareSrc(Host, Observer);
-        Observer.Finish();
+        Observer.Expect('Last', 'Yes');
+        Observer.Expect('HostNo', 'H2');
+        Observer.Expect('host', 'NNH2');
+        Observer.Expect('Bare', 'C1 NNNN');
+        Observer.Expect('NoIns', 'C1 NNNN');
+        Observer.Expect('NoDel', 'C1 NNNN');
+        Observer.Expect('Allow', 'C1 NNNN');
+        Observer.Expect('BareCard', 'C1 NNNN');
+        Observer.Expect('BareEd', 'C1 NNNN');
+        Observer.Expect('BareRo', 'C1 NNNN');
+        Observer.Expect('Code', 'C1 NNNN');
+        Observer.Expect('EdOn', 'C1 NNNN');
+        Observer.Expect('Upd', 'C1 NNNN');
+        Observer.Expect('Vis', 'C1 NNNN');
+        Observer.Expect('EnVar', 'C1 NNNN');
+        Observer.Expect('EdVar', 'C1 NNNN');
+        Observer.Expect('EnOff', 'C1 NNNN');
+        Observer.Expect('Cap', 'C1 NNNN');
+        Observer.Expect('Grp', 'C1 NNNN');
+        Observer.Expect('Fb', 'C1 NNNN');
+        Observer.Expect('Linked', 'C2 NNNN');
+        Observer.Expect('LinkedCard', 'C2 NNNN');
+        Observer.Verify();
     end;
 
     [Test]
@@ -5792,7 +6937,29 @@ codeunit 80792 "LT RHP Tests"
         StepBareSrc(Host, HostPage, 'GoToKey', Observer);
         StepBareSrc(Host, HostPage, 'HostNo', Observer);
         ReadBareSrc(Host, Observer);
-        Observer.Finish();
+        Observer.Expect('GoToKey', 'Yes');
+        Observer.Expect('HostNo', 'H2');
+        Observer.Expect('host', 'NNH2');
+        Observer.Expect('Bare', 'C1 NNNN');
+        Observer.Expect('NoIns', 'C1 NNNN');
+        Observer.Expect('NoDel', 'C1 NNNN');
+        Observer.Expect('Allow', 'C1 NNNN');
+        Observer.Expect('BareCard', 'C1 NNNN');
+        Observer.Expect('BareEd', 'C1 NNNN');
+        Observer.Expect('BareRo', 'C1 NNNN');
+        Observer.Expect('Code', 'C1 NNNN');
+        Observer.Expect('EdOn', 'C1 NNNN');
+        Observer.Expect('Upd', 'C1 NNNN');
+        Observer.Expect('Vis', 'C1 NNNN');
+        Observer.Expect('EnVar', 'C1 NNNN');
+        Observer.Expect('EdVar', 'C1 NNNN');
+        Observer.Expect('EnOff', 'C1 NNNN');
+        Observer.Expect('Cap', 'C1 NNNN');
+        Observer.Expect('Grp', 'C1 NNNN');
+        Observer.Expect('Fb', 'C1 NNNN');
+        Observer.Expect('Linked', 'C2 NNNN');
+        Observer.Expect('LinkedCard', 'C2 NNNN');
+        Observer.Verify();
     end;
 
     [Test]
@@ -5809,7 +6976,28 @@ codeunit 80792 "LT RHP Tests"
         StepBareSrc(Host, HostPage, 'Filter', Observer);
         StepBareSrc(Host, HostPage, 'HostNo', Observer);
         ReadBareSrc(Host, Observer);
-        Observer.Finish();
+        Observer.Expect('HostNo', 'H2');
+        Observer.Expect('host', 'NNH2');
+        Observer.Expect('Bare', 'C1 NNNN');
+        Observer.Expect('NoIns', 'C1 NNNN');
+        Observer.Expect('NoDel', 'C1 NNNN');
+        Observer.Expect('Allow', 'C1 NNNN');
+        Observer.Expect('BareCard', 'C1 NNNN');
+        Observer.Expect('BareEd', 'C1 NNNN');
+        Observer.Expect('BareRo', 'C1 NNNN');
+        Observer.Expect('Code', 'C1 NNNN');
+        Observer.Expect('EdOn', 'C1 NNNN');
+        Observer.Expect('Upd', 'C1 NNNN');
+        Observer.Expect('Vis', 'C1 NNNN');
+        Observer.Expect('EnVar', 'C1 NNNN');
+        Observer.Expect('EdVar', 'C1 NNNN');
+        Observer.Expect('EnOff', 'C1 NNNN');
+        Observer.Expect('Cap', 'C1 NNNN');
+        Observer.Expect('Grp', 'C1 NNNN');
+        Observer.Expect('Fb', 'C1 NNNN');
+        Observer.Expect('Linked', 'C2 NNNN');
+        Observer.Expect('LinkedCard', 'C2 NNNN');
+        Observer.Verify();
     end;
 
     [Test]
@@ -5823,7 +7011,11 @@ codeunit 80792 "LT RHP Tests"
         Initialize(1);
         StepBareEd(Host, HostPage, 'OpenView', Observer);
         ReadBareEd(Host, Observer);
-        Observer.Finish();
+        Observer.Expect('host', 'YNH1');
+        Observer.Expect('Bare', 'C1 NYYY');
+        Observer.Expect('BareCard', 'C1 NYYY');
+        Observer.Expect('Linked', 'C1 NYYY');
+        Observer.Verify();
     end;
 
     [Test]
@@ -5837,7 +7029,10 @@ codeunit 80792 "LT RHP Tests"
         Initialize(1);
         StepBareEdPlain(Host, HostPage, 'OpenEdit', Observer);
         ReadBareEdPlain(Host, Observer);
-        Observer.Finish();
+        Observer.Expect('host', 'Y');
+        Observer.Expect('Bare', 'C1 YYYY');
+        Observer.Expect('BareCard', 'C1 YYYY');
+        Observer.Verify();
     end;
 
     [Test]
@@ -5851,7 +7046,10 @@ codeunit 80792 "LT RHP Tests"
         Initialize(1);
         StepBareCode(Host, HostPage, 'OpenEdit', Observer);
         ReadBareCode(Host, Observer);
-        Observer.Finish();
+        Observer.Expect('host', 'N');
+        Observer.Expect('Bare', 'C1 NNNN');
+        Observer.Expect('BareCard', 'C1 NNNN');
+        Observer.Verify();
     end;
 
     [Test]
@@ -5865,7 +7063,10 @@ codeunit 80792 "LT RHP Tests"
         Initialize(1);
         StepBareEdPlain(Host, HostPage, 'OpenView', Observer);
         ReadBareEdPlain(Host, Observer);
-        Observer.Finish();
+        Observer.Expect('host', 'Y');
+        Observer.Expect('Bare', 'C1 YYYY');
+        Observer.Expect('BareCard', 'C1 YYYY');
+        Observer.Verify();
     end;
 
     [Test]
@@ -5879,7 +7080,10 @@ codeunit 80792 "LT RHP Tests"
         Initialize(1);
         StepBareCode(Host, HostPage, 'OpenView', Observer);
         ReadBareCode(Host, Observer);
-        Observer.Finish();
+        Observer.Expect('host', 'N');
+        Observer.Expect('Bare', 'C1 NNNN');
+        Observer.Expect('BareCard', 'C1 NNNN');
+        Observer.Verify();
     end;
 
     [Test]
@@ -5893,7 +7097,11 @@ codeunit 80792 "LT RHP Tests"
         Initialize(0);
         StepBareEd(Host, HostPage, 'OpenEdit', Observer);
         ReadBareEd(Host, Observer);
-        Observer.Finish();
+        Observer.Expect('host', 'YYH1');
+        Observer.Expect('Bare', ' YYYY');
+        Observer.Expect('BareCard', ' NYYY');
+        Observer.Expect('Linked', ' YYYY');
+        Observer.Verify();
     end;
 
     [PageHandler]
@@ -6652,7 +7860,8 @@ codeunit 80792 "LT RHP Tests"
             Observer.Observe('Props', Result)
         else
             Observer.ObserveError('Props');
-        Observer.Finish();
+        Observer.Expect('Props', 'C1 NNNNNNNNNNNN');
+        Observer.Verify();
     end;
 
     [Test]
@@ -6669,7 +7878,8 @@ codeunit 80792 "LT RHP Tests"
             Observer.Observe('Props', Result)
         else
             Observer.ObserveError('Props');
-        Observer.Finish();
+        Observer.Expect('Props', 'C1 NNNNNNNNNNNN');
+        Observer.Verify();
     end;
 
     [TryFunction]
