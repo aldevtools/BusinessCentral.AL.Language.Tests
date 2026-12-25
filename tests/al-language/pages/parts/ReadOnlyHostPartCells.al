@@ -83,8 +83,9 @@
 //   Further 11681 cells: every read is No too after First() and Previous() from the second row, after GoToRecord(), after Next(),
 //   Last() and GoToKey() on a host that shows no row, after Next() and Last() on the host without a source table, on hosts
 //   81619 (both pages with a Caption) and 81620 (part with ModifyAllowed false), each by OpenEdit and OpenView.
-//   Also No: after First(), Previous() and GoToRecord() on a host that shows no row, a head row added after the open, then First(), First() then a filter that leaves no
-//   row, and First() and Previous() on the host without a source table, each by OpenEdit and OpenView.
+//   Also No: after First(), Previous() and GoToRecord() on a host that shows no row, a head row added after the open, then
+//   First(), First() then a filter that leaves no row, and First() and Previous() on the host without a source table,
+//   each by OpenEdit and OpenView.
 // BC versions: 27-29
 
 table 80777 "LT RHP Line"
