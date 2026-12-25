@@ -2865,7 +2865,6 @@ codeunit 95286 "RHV Report Handler View Tests"
         Rep: Report "RHV BatchPreview";
     begin
         Start(Row);
-        Rep.UseRequestPage(false);
         Rep.RunModal();
         Log.Add('ran');
         Assert.AreEqual('init;rp.init;H;ran;', Log.Take(), 'what ran');
@@ -2891,7 +2890,6 @@ codeunit 95286 "RHV Report Handler View Tests"
         Rep: Report "RHV BatchLinks";
     begin
         Start(Row);
-        Rep.UseRequestPage(false);
         Rep.RunModal();
         Log.Add('ran');
         Assert.AreEqual('init;rp.init;H;ran;', Log.Take(), 'what ran');
@@ -2917,7 +2915,6 @@ codeunit 95286 "RHV Report Handler View Tests"
         Rep: Report "RHV BatchLayout";
     begin
         Start(Row);
-        Rep.UseRequestPage(false);
         Rep.RunModal();
         Log.Add('ran');
         Assert.AreEqual('init;rp.init;H;ran;', Log.Take(), 'what ran');
