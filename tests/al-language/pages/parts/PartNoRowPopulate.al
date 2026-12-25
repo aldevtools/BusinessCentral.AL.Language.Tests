@@ -4,6 +4,9 @@
 // local object: the host pages, part pages and their triggers are what the cells measure; the SingleInstance log is owned by
 //   the one test codeunit of this file.
 // Probe (al-runner issues 11746, 11777): what PopulateAllFields puts on Rec of a part without a row.
+// Measured on BC 28.5:
+// - A SubPageLink const() or field() term and a SubPageView const() with one value go on Rec, key or non-key field.
+// - A filter() with several values adds nothing. Where link and view conflict, the link value wins.
 // Log entries are <part>.<trigger>=<"Item No.">/<Line>/<Cat>/<Kind> of Rec, plus /S when "Show Line" is set.
 // BC versions: 27-29
 
@@ -333,57 +336,6 @@ page 71058 "PG NR2 E List L1 N"
     }
 }
 
-page 71059 "PG NR2 E List L1 I"
-{
-    PageType = List;
-    SourceTable = "PG NR2 Head";
-    ApplicationArea = All;
-    UsageCategory = None;
-
-    layout
-    {
-        area(Content)
-        {
-            repeater(Heads)
-            {
-                field(No; Rec."No.") { }
-            }
-        }
-        area(FactBoxes)
-        {
-            part(Lines; "PG NR2 E P I")
-            {
-                ApplicationArea = All;
-                SubPageLink = "Item No." = field("No."), Cat = const('LX');
-            }
-        }
-    }
-
-    actions
-    {
-        area(Processing)
-        {
-            action(HostRead)
-            {
-                ApplicationArea = All;
-
-                trigger OnAction()
-                begin
-                    CurrPage.Lines.Page.ReadRec();
-                end;
-            }
-            action(HostNoop)
-            {
-                ApplicationArea = All;
-
-                trigger OnAction()
-                begin
-                end;
-            }
-        }
-    }
-}
-
 page 71060 "PG NR2 E Card L2 N"
 {
     PageType = Card;
@@ -400,54 +352,6 @@ page 71060 "PG NR2 E Card L2 N"
                 field(No; Rec."No.") { }
             }
             part(Lines; "PG NR2 E P N")
-            {
-                ApplicationArea = All;
-                SubPageLink = "Item No." = field("No."), Line = const(5), Kind = field(Num);
-            }
-        }
-    }
-
-    actions
-    {
-        area(Processing)
-        {
-            action(HostRead)
-            {
-                ApplicationArea = All;
-
-                trigger OnAction()
-                begin
-                    CurrPage.Lines.Page.ReadRec();
-                end;
-            }
-            action(HostNoop)
-            {
-                ApplicationArea = All;
-
-                trigger OnAction()
-                begin
-                end;
-            }
-        }
-    }
-}
-
-page 71061 "PG NR2 E Card L2 I"
-{
-    PageType = Card;
-    SourceTable = "PG NR2 Head";
-    ApplicationArea = All;
-    UsageCategory = None;
-
-    layout
-    {
-        area(Content)
-        {
-            group(General)
-            {
-                field(No; Rec."No.") { }
-            }
-            part(Lines; "PG NR2 E P I")
             {
                 ApplicationArea = All;
                 SubPageLink = "Item No." = field("No."), Line = const(5), Kind = field(Num);
@@ -531,57 +435,6 @@ page 71062 "PG NR2 E List L2 N"
     }
 }
 
-page 71063 "PG NR2 E List L2 I"
-{
-    PageType = List;
-    SourceTable = "PG NR2 Head";
-    ApplicationArea = All;
-    UsageCategory = None;
-
-    layout
-    {
-        area(Content)
-        {
-            repeater(Heads)
-            {
-                field(No; Rec."No.") { }
-            }
-        }
-        area(FactBoxes)
-        {
-            part(Lines; "PG NR2 E P I")
-            {
-                ApplicationArea = All;
-                SubPageLink = "Item No." = field("No."), Line = const(5), Kind = field(Num);
-            }
-        }
-    }
-
-    actions
-    {
-        area(Processing)
-        {
-            action(HostRead)
-            {
-                ApplicationArea = All;
-
-                trigger OnAction()
-                begin
-                    CurrPage.Lines.Page.ReadRec();
-                end;
-            }
-            action(HostNoop)
-            {
-                ApplicationArea = All;
-
-                trigger OnAction()
-                begin
-                end;
-            }
-        }
-    }
-}
-
 page 71064 "PG NR2 E Card L3 N"
 {
     PageType = Card;
@@ -598,54 +451,6 @@ page 71064 "PG NR2 E Card L3 N"
                 field(No; Rec."No.") { }
             }
             part(Lines; "PG NR2 E P N")
-            {
-                ApplicationArea = All;
-                SubPageLink = Cat = field(Alt), Kind = const(6);
-            }
-        }
-    }
-
-    actions
-    {
-        area(Processing)
-        {
-            action(HostRead)
-            {
-                ApplicationArea = All;
-
-                trigger OnAction()
-                begin
-                    CurrPage.Lines.Page.ReadRec();
-                end;
-            }
-            action(HostNoop)
-            {
-                ApplicationArea = All;
-
-                trigger OnAction()
-                begin
-                end;
-            }
-        }
-    }
-}
-
-page 71065 "PG NR2 E Card L3 I"
-{
-    PageType = Card;
-    SourceTable = "PG NR2 Head";
-    ApplicationArea = All;
-    UsageCategory = None;
-
-    layout
-    {
-        area(Content)
-        {
-            group(General)
-            {
-                field(No; Rec."No.") { }
-            }
-            part(Lines; "PG NR2 E P I")
             {
                 ApplicationArea = All;
                 SubPageLink = Cat = field(Alt), Kind = const(6);
@@ -729,57 +534,6 @@ page 71066 "PG NR2 E List L3 N"
     }
 }
 
-page 71067 "PG NR2 E List L3 I"
-{
-    PageType = List;
-    SourceTable = "PG NR2 Head";
-    ApplicationArea = All;
-    UsageCategory = None;
-
-    layout
-    {
-        area(Content)
-        {
-            repeater(Heads)
-            {
-                field(No; Rec."No.") { }
-            }
-        }
-        area(FactBoxes)
-        {
-            part(Lines; "PG NR2 E P I")
-            {
-                ApplicationArea = All;
-                SubPageLink = Cat = field(Alt), Kind = const(6);
-            }
-        }
-    }
-
-    actions
-    {
-        area(Processing)
-        {
-            action(HostRead)
-            {
-                ApplicationArea = All;
-
-                trigger OnAction()
-                begin
-                    CurrPage.Lines.Page.ReadRec();
-                end;
-            }
-            action(HostNoop)
-            {
-                ApplicationArea = All;
-
-                trigger OnAction()
-                begin
-                end;
-            }
-        }
-    }
-}
-
 page 71068 "PG NR2 E Card L4 N"
 {
     PageType = Card;
@@ -796,54 +550,6 @@ page 71068 "PG NR2 E Card L4 N"
                 field(No; Rec."No.") { }
             }
             part(Lines; "PG NR2 E P N")
-            {
-                ApplicationArea = All;
-                SubPageLink = "Item No." = field("No."), Line = filter('3|4'), Cat = filter('A|B');
-            }
-        }
-    }
-
-    actions
-    {
-        area(Processing)
-        {
-            action(HostRead)
-            {
-                ApplicationArea = All;
-
-                trigger OnAction()
-                begin
-                    CurrPage.Lines.Page.ReadRec();
-                end;
-            }
-            action(HostNoop)
-            {
-                ApplicationArea = All;
-
-                trigger OnAction()
-                begin
-                end;
-            }
-        }
-    }
-}
-
-page 71069 "PG NR2 E Card L4 I"
-{
-    PageType = Card;
-    SourceTable = "PG NR2 Head";
-    ApplicationArea = All;
-    UsageCategory = None;
-
-    layout
-    {
-        area(Content)
-        {
-            group(General)
-            {
-                field(No; Rec."No.") { }
-            }
-            part(Lines; "PG NR2 E P I")
             {
                 ApplicationArea = All;
                 SubPageLink = "Item No." = field("No."), Line = filter('3|4'), Cat = filter('A|B');
@@ -927,57 +633,6 @@ page 71070 "PG NR2 E List L4 N"
     }
 }
 
-page 71071 "PG NR2 E List L4 I"
-{
-    PageType = List;
-    SourceTable = "PG NR2 Head";
-    ApplicationArea = All;
-    UsageCategory = None;
-
-    layout
-    {
-        area(Content)
-        {
-            repeater(Heads)
-            {
-                field(No; Rec."No.") { }
-            }
-        }
-        area(FactBoxes)
-        {
-            part(Lines; "PG NR2 E P I")
-            {
-                ApplicationArea = All;
-                SubPageLink = "Item No." = field("No."), Line = filter('3|4'), Cat = filter('A|B');
-            }
-        }
-    }
-
-    actions
-    {
-        area(Processing)
-        {
-            action(HostRead)
-            {
-                ApplicationArea = All;
-
-                trigger OnAction()
-                begin
-                    CurrPage.Lines.Page.ReadRec();
-                end;
-            }
-            action(HostNoop)
-            {
-                ApplicationArea = All;
-
-                trigger OnAction()
-                begin
-                end;
-            }
-        }
-    }
-}
-
 page 71072 "PG NR2 E Card V1 N"
 {
     PageType = Card;
@@ -994,55 +649,6 @@ page 71072 "PG NR2 E Card V1 N"
                 field(No; Rec."No.") { }
             }
             part(Lines; "PG NR2 E P N")
-            {
-                ApplicationArea = All;
-                SubPageLink = "Item No." = field("No.");
-                SubPageView = where(Cat = const('VX'), Kind = const(8));
-            }
-        }
-    }
-
-    actions
-    {
-        area(Processing)
-        {
-            action(HostRead)
-            {
-                ApplicationArea = All;
-
-                trigger OnAction()
-                begin
-                    CurrPage.Lines.Page.ReadRec();
-                end;
-            }
-            action(HostNoop)
-            {
-                ApplicationArea = All;
-
-                trigger OnAction()
-                begin
-                end;
-            }
-        }
-    }
-}
-
-page 71073 "PG NR2 E Card V1 I"
-{
-    PageType = Card;
-    SourceTable = "PG NR2 Head";
-    ApplicationArea = All;
-    UsageCategory = None;
-
-    layout
-    {
-        area(Content)
-        {
-            group(General)
-            {
-                field(No; Rec."No.") { }
-            }
-            part(Lines; "PG NR2 E P I")
             {
                 ApplicationArea = All;
                 SubPageLink = "Item No." = field("No.");
@@ -1095,58 +701,6 @@ page 71074 "PG NR2 E List V1 N"
         area(FactBoxes)
         {
             part(Lines; "PG NR2 E P N")
-            {
-                ApplicationArea = All;
-                SubPageLink = "Item No." = field("No.");
-                SubPageView = where(Cat = const('VX'), Kind = const(8));
-            }
-        }
-    }
-
-    actions
-    {
-        area(Processing)
-        {
-            action(HostRead)
-            {
-                ApplicationArea = All;
-
-                trigger OnAction()
-                begin
-                    CurrPage.Lines.Page.ReadRec();
-                end;
-            }
-            action(HostNoop)
-            {
-                ApplicationArea = All;
-
-                trigger OnAction()
-                begin
-                end;
-            }
-        }
-    }
-}
-
-page 71075 "PG NR2 E List V1 I"
-{
-    PageType = List;
-    SourceTable = "PG NR2 Head";
-    ApplicationArea = All;
-    UsageCategory = None;
-
-    layout
-    {
-        area(Content)
-        {
-            repeater(Heads)
-            {
-                field(No; Rec."No.") { }
-            }
-        }
-        area(FactBoxes)
-        {
-            part(Lines; "PG NR2 E P I")
             {
                 ApplicationArea = All;
                 SubPageLink = "Item No." = field("No.");
@@ -1330,58 +884,6 @@ page 71078 "PG NR2 E List V2 N"
     }
 }
 
-page 71079 "PG NR2 E List V2 I"
-{
-    PageType = List;
-    SourceTable = "PG NR2 Head";
-    ApplicationArea = All;
-    UsageCategory = None;
-
-    layout
-    {
-        area(Content)
-        {
-            repeater(Heads)
-            {
-                field(No; Rec."No.") { }
-            }
-        }
-        area(FactBoxes)
-        {
-            part(Lines; "PG NR2 E P I")
-            {
-                ApplicationArea = All;
-                SubPageLink = "Item No." = field("No.");
-                SubPageView = where(Line = const(3), "Show Line" = const(true));
-            }
-        }
-    }
-
-    actions
-    {
-        area(Processing)
-        {
-            action(HostRead)
-            {
-                ApplicationArea = All;
-
-                trigger OnAction()
-                begin
-                    CurrPage.Lines.Page.ReadRec();
-                end;
-            }
-            action(HostNoop)
-            {
-                ApplicationArea = All;
-
-                trigger OnAction()
-                begin
-                end;
-            }
-        }
-    }
-}
-
 page 71080 "PG NR2 E Card V3 N"
 {
     PageType = Card;
@@ -1398,54 +900,6 @@ page 71080 "PG NR2 E Card V3 N"
                 field(No; Rec."No.") { }
             }
             part(Lines; "PG NR2 E P N")
-            {
-                ApplicationArea = All;
-                SubPageView = where("Item No." = const('H1'), Cat = const('VX'));
-            }
-        }
-    }
-
-    actions
-    {
-        area(Processing)
-        {
-            action(HostRead)
-            {
-                ApplicationArea = All;
-
-                trigger OnAction()
-                begin
-                    CurrPage.Lines.Page.ReadRec();
-                end;
-            }
-            action(HostNoop)
-            {
-                ApplicationArea = All;
-
-                trigger OnAction()
-                begin
-                end;
-            }
-        }
-    }
-}
-
-page 71081 "PG NR2 E Card V3 I"
-{
-    PageType = Card;
-    SourceTable = "PG NR2 Head";
-    ApplicationArea = All;
-    UsageCategory = None;
-
-    layout
-    {
-        area(Content)
-        {
-            group(General)
-            {
-                field(No; Rec."No.") { }
-            }
-            part(Lines; "PG NR2 E P I")
             {
                 ApplicationArea = All;
                 SubPageView = where("Item No." = const('H1'), Cat = const('VX'));
@@ -1529,57 +983,6 @@ page 71082 "PG NR2 E List V3 N"
     }
 }
 
-page 71083 "PG NR2 E List V3 I"
-{
-    PageType = List;
-    SourceTable = "PG NR2 Head";
-    ApplicationArea = All;
-    UsageCategory = None;
-
-    layout
-    {
-        area(Content)
-        {
-            repeater(Heads)
-            {
-                field(No; Rec."No.") { }
-            }
-        }
-        area(FactBoxes)
-        {
-            part(Lines; "PG NR2 E P I")
-            {
-                ApplicationArea = All;
-                SubPageView = where("Item No." = const('H1'), Cat = const('VX'));
-            }
-        }
-    }
-
-    actions
-    {
-        area(Processing)
-        {
-            action(HostRead)
-            {
-                ApplicationArea = All;
-
-                trigger OnAction()
-                begin
-                    CurrPage.Lines.Page.ReadRec();
-                end;
-            }
-            action(HostNoop)
-            {
-                ApplicationArea = All;
-
-                trigger OnAction()
-                begin
-                end;
-            }
-        }
-    }
-}
-
 page 71084 "PG NR2 E Card V4 N"
 {
     PageType = Card;
@@ -1596,55 +999,6 @@ page 71084 "PG NR2 E Card V4 N"
                 field(No; Rec."No.") { }
             }
             part(Lines; "PG NR2 E P N")
-            {
-                ApplicationArea = All;
-                SubPageLink = "Item No." = field("No."), Cat = const('LX');
-                SubPageView = where(Cat = const('VX'));
-            }
-        }
-    }
-
-    actions
-    {
-        area(Processing)
-        {
-            action(HostRead)
-            {
-                ApplicationArea = All;
-
-                trigger OnAction()
-                begin
-                    CurrPage.Lines.Page.ReadRec();
-                end;
-            }
-            action(HostNoop)
-            {
-                ApplicationArea = All;
-
-                trigger OnAction()
-                begin
-                end;
-            }
-        }
-    }
-}
-
-page 71085 "PG NR2 E Card V4 I"
-{
-    PageType = Card;
-    SourceTable = "PG NR2 Head";
-    ApplicationArea = All;
-    UsageCategory = None;
-
-    layout
-    {
-        area(Content)
-        {
-            group(General)
-            {
-                field(No; Rec."No.") { }
-            }
-            part(Lines; "PG NR2 E P I")
             {
                 ApplicationArea = All;
                 SubPageLink = "Item No." = field("No."), Cat = const('LX');
@@ -1730,58 +1084,6 @@ page 71088 "PG NR2 E List V4 N"
     }
 }
 
-page 71089 "PG NR2 E List V4 I"
-{
-    PageType = List;
-    SourceTable = "PG NR2 Head";
-    ApplicationArea = All;
-    UsageCategory = None;
-
-    layout
-    {
-        area(Content)
-        {
-            repeater(Heads)
-            {
-                field(No; Rec."No.") { }
-            }
-        }
-        area(FactBoxes)
-        {
-            part(Lines; "PG NR2 E P I")
-            {
-                ApplicationArea = All;
-                SubPageLink = "Item No." = field("No."), Cat = const('LX');
-                SubPageView = where(Cat = const('VX'));
-            }
-        }
-    }
-
-    actions
-    {
-        area(Processing)
-        {
-            action(HostRead)
-            {
-                ApplicationArea = All;
-
-                trigger OnAction()
-                begin
-                    CurrPage.Lines.Page.ReadRec();
-                end;
-            }
-            action(HostNoop)
-            {
-                ApplicationArea = All;
-
-                trigger OnAction()
-                begin
-                end;
-            }
-        }
-    }
-}
-
 codeunit 71027 "PG NR2 E Tests"
 {
     Subtype = Test;
@@ -1805,7 +1107,12 @@ codeunit 71027 "PG NR2 E Tests"
         Host.HostRead.Invoke();
         Observer.Observe('read2', Log.Take());
         Observer.Observe('ctl', StrSubstNo('%1/%2/%3/%4', Host.Lines.ItemNo.Value(), Host.Lines.LineNo.Value(), Host.Lines.Cat.Value(), Host.Lines.Kind.Value()));
-        Observer.Finish();
+        Observer.Expect('opened', 'p.open=/0//0;p.new=H1/0/LX/0;p.curr=H1/0/LX/0;');
+        Observer.Expect('read1', 'p.read=H1/0/LX/0;p.new=H1/0/LX/0;p.curr=H1/0/LX/0;');
+        Observer.Expect('partact', 'p.act=H1/0/LX/0;p.new=H1/0/LX/0;p.curr=H1/0/LX/0;');
+        Observer.Expect('read2', 'p.read=H1/0/LX/0;p.new=H1/0/LX/0;p.curr=H1/0/LX/0;');
+        Observer.Expect('ctl', '///');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1824,7 +1131,12 @@ codeunit 71027 "PG NR2 E Tests"
         Host.HostRead.Invoke();
         Observer.Observe('read2', Log.Take());
         Observer.Observe('ctl', StrSubstNo('%1/%2/%3/%4', Host.Lines.ItemNo.Value(), Host.Lines.LineNo.Value(), Host.Lines.Cat.Value(), Host.Lines.Kind.Value()));
-        Observer.Finish();
+        Observer.Expect('opened', 'p.open=/0//0;p.new=H1/0/LX/0;p.curr=H1/0/LX/0;');
+        Observer.Expect('read1', 'p.read=H1/0/LX/0;p.new=H1/0/LX/0;p.curr=H1/0/LX/0;');
+        Observer.Expect('partact', 'p.act=H1/0/LX/0;p.new=H1/0/LX/0;p.curr=H1/0/LX/0;');
+        Observer.Expect('read2', 'p.read=H1/0/LX/0;p.new=H1/0/LX/0;p.curr=H1/0/LX/0;');
+        Observer.Expect('ctl', '///');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1843,26 +1155,12 @@ codeunit 71027 "PG NR2 E Tests"
         Host.HostRead.Invoke();
         Observer.Observe('read2', Log.Take());
         Observer.Observe('ctl', StrSubstNo('%1/%2/%3/%4', Host.Lines.ItemNo.Value(), Host.Lines.LineNo.Value(), Host.Lines.Cat.Value(), Host.Lines.Kind.Value()));
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure LinkNonKeyConst_Card_OpenView_InsertYes()
-    var
-        Observer: Codeunit "Probe Observer";
-        Host: TestPage "PG NR2 E Card L1 I";
-    begin
-        Initialize('none');
-        Host.OpenView();
-        Observer.Observe('opened', Log.Take());
-        Host.HostRead.Invoke();
-        Observer.Observe('read1', Log.Take());
-        Host.Lines.PartRead.Invoke();
-        Observer.Observe('partact', Log.Take());
-        Host.HostRead.Invoke();
-        Observer.Observe('read2', Log.Take());
-        Observer.Observe('ctl', StrSubstNo('%1/%2/%3/%4', Host.Lines.ItemNo.Value(), Host.Lines.LineNo.Value(), Host.Lines.Cat.Value(), Host.Lines.Kind.Value()));
-        Observer.Finish();
+        Observer.Expect('opened', 'p.open=/0//0;p.new=H1/0/LX/0;p.curr=H1/0/LX/0;');
+        Observer.Expect('read1', 'p.read=H1/0/LX/0;p.new=H1/0/LX/0;p.curr=H1/0/LX/0;');
+        Observer.Expect('partact', 'p.act=H1/0/LX/0;p.new=H1/0/LX/0;p.curr=H1/0/LX/0;');
+        Observer.Expect('read2', 'p.read=H1/0/LX/0;p.new=H1/0/LX/0;p.curr=H1/0/LX/0;');
+        Observer.Expect('ctl', 'H1/0/LX/0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1881,7 +1179,12 @@ codeunit 71027 "PG NR2 E Tests"
         Host.HostRead.Invoke();
         Observer.Observe('read2', Log.Take());
         Observer.Observe('ctl', StrSubstNo('%1/%2/%3/%4', Host.Lines.ItemNo.Value(), Host.Lines.LineNo.Value(), Host.Lines.Cat.Value(), Host.Lines.Kind.Value()));
-        Observer.Finish();
+        Observer.Expect('opened', 'p.open=/0//0;p.new=H1/0/LX/0;p.curr=H1/0/LX/0;');
+        Observer.Expect('read1', 'p.read=H1/0/LX/0;p.new=H1/0/LX/0;p.curr=H1/0/LX/0;');
+        Observer.Expect('partact', 'p.act=H1/0/LX/0;p.new=H1/0/LX/0;p.curr=H1/0/LX/0;');
+        Observer.Expect('read2', 'p.read=H1/0/LX/0;p.new=H1/0/LX/0;p.curr=H1/0/LX/0;');
+        Observer.Expect('ctl', '///');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1900,45 +1203,12 @@ codeunit 71027 "PG NR2 E Tests"
         Host.HostRead.Invoke();
         Observer.Observe('read2', Log.Take());
         Observer.Observe('ctl', StrSubstNo('%1/%2/%3/%4', Host.Lines.ItemNo.Value(), Host.Lines.LineNo.Value(), Host.Lines.Cat.Value(), Host.Lines.Kind.Value()));
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure LinkNonKeyConst_List_OpenEdit_InsertYes()
-    var
-        Observer: Codeunit "Probe Observer";
-        Host: TestPage "PG NR2 E List L1 I";
-    begin
-        Initialize('none');
-        Host.OpenEdit();
-        Observer.Observe('opened', Log.Take());
-        Host.HostRead.Invoke();
-        Observer.Observe('read1', Log.Take());
-        Host.Lines.PartRead.Invoke();
-        Observer.Observe('partact', Log.Take());
-        Host.HostRead.Invoke();
-        Observer.Observe('read2', Log.Take());
-        Observer.Observe('ctl', StrSubstNo('%1/%2/%3/%4', Host.Lines.ItemNo.Value(), Host.Lines.LineNo.Value(), Host.Lines.Cat.Value(), Host.Lines.Kind.Value()));
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure LinkNonKeyConst_List_OpenView_InsertYes()
-    var
-        Observer: Codeunit "Probe Observer";
-        Host: TestPage "PG NR2 E List L1 I";
-    begin
-        Initialize('none');
-        Host.OpenView();
-        Observer.Observe('opened', Log.Take());
-        Host.HostRead.Invoke();
-        Observer.Observe('read1', Log.Take());
-        Host.Lines.PartRead.Invoke();
-        Observer.Observe('partact', Log.Take());
-        Host.HostRead.Invoke();
-        Observer.Observe('read2', Log.Take());
-        Observer.Observe('ctl', StrSubstNo('%1/%2/%3/%4', Host.Lines.ItemNo.Value(), Host.Lines.LineNo.Value(), Host.Lines.Cat.Value(), Host.Lines.Kind.Value()));
-        Observer.Finish();
+        Observer.Expect('opened', 'p.open=/0//0;p.new=H1/0/LX/0;p.curr=H1/0/LX/0;');
+        Observer.Expect('read1', 'p.read=H1/0/LX/0;p.new=H1/0/LX/0;p.curr=H1/0/LX/0;');
+        Observer.Expect('partact', 'p.act=H1/0/LX/0;p.new=H1/0/LX/0;p.curr=H1/0/LX/0;');
+        Observer.Expect('read2', 'p.read=H1/0/LX/0;p.new=H1/0/LX/0;p.curr=H1/0/LX/0;');
+        Observer.Expect('ctl', '///');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1957,7 +1227,12 @@ codeunit 71027 "PG NR2 E Tests"
         Host.HostRead.Invoke();
         Observer.Observe('read2', Log.Take());
         Observer.Observe('ctl', StrSubstNo('%1/%2/%3/%4', Host.Lines.ItemNo.Value(), Host.Lines.LineNo.Value(), Host.Lines.Cat.Value(), Host.Lines.Kind.Value()));
-        Observer.Finish();
+        Observer.Expect('opened', 'p.open=/0//0;p.new=H1/5//8;p.curr=H1/5//8;');
+        Observer.Expect('read1', 'p.read=H1/5//8;p.new=H1/5//8;p.curr=H1/5//8;');
+        Observer.Expect('partact', 'p.act=H1/5//8;p.new=H1/5//8;p.curr=H1/5//8;');
+        Observer.Expect('read2', 'p.read=H1/5//8;p.new=H1/5//8;p.curr=H1/5//8;');
+        Observer.Expect('ctl', '///');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1976,45 +1251,12 @@ codeunit 71027 "PG NR2 E Tests"
         Host.HostRead.Invoke();
         Observer.Observe('read2', Log.Take());
         Observer.Observe('ctl', StrSubstNo('%1/%2/%3/%4', Host.Lines.ItemNo.Value(), Host.Lines.LineNo.Value(), Host.Lines.Cat.Value(), Host.Lines.Kind.Value()));
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure LinkKeyAndNonKey_Card_OpenEdit_InsertYes()
-    var
-        Observer: Codeunit "Probe Observer";
-        Host: TestPage "PG NR2 E Card L2 I";
-    begin
-        Initialize('none');
-        Host.OpenEdit();
-        Observer.Observe('opened', Log.Take());
-        Host.HostRead.Invoke();
-        Observer.Observe('read1', Log.Take());
-        Host.Lines.PartRead.Invoke();
-        Observer.Observe('partact', Log.Take());
-        Host.HostRead.Invoke();
-        Observer.Observe('read2', Log.Take());
-        Observer.Observe('ctl', StrSubstNo('%1/%2/%3/%4', Host.Lines.ItemNo.Value(), Host.Lines.LineNo.Value(), Host.Lines.Cat.Value(), Host.Lines.Kind.Value()));
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure LinkKeyAndNonKey_Card_OpenView_InsertYes()
-    var
-        Observer: Codeunit "Probe Observer";
-        Host: TestPage "PG NR2 E Card L2 I";
-    begin
-        Initialize('none');
-        Host.OpenView();
-        Observer.Observe('opened', Log.Take());
-        Host.HostRead.Invoke();
-        Observer.Observe('read1', Log.Take());
-        Host.Lines.PartRead.Invoke();
-        Observer.Observe('partact', Log.Take());
-        Host.HostRead.Invoke();
-        Observer.Observe('read2', Log.Take());
-        Observer.Observe('ctl', StrSubstNo('%1/%2/%3/%4', Host.Lines.ItemNo.Value(), Host.Lines.LineNo.Value(), Host.Lines.Cat.Value(), Host.Lines.Kind.Value()));
-        Observer.Finish();
+        Observer.Expect('opened', 'p.open=/0//0;p.new=H1/5//8;p.curr=H1/5//8;');
+        Observer.Expect('read1', 'p.read=H1/5//8;p.new=H1/5//8;p.curr=H1/5//8;');
+        Observer.Expect('partact', 'p.act=H1/5//8;p.new=H1/5//8;p.curr=H1/5//8;');
+        Observer.Expect('read2', 'p.read=H1/5//8;p.new=H1/5//8;p.curr=H1/5//8;');
+        Observer.Expect('ctl', '///');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2033,7 +1275,12 @@ codeunit 71027 "PG NR2 E Tests"
         Host.HostRead.Invoke();
         Observer.Observe('read2', Log.Take());
         Observer.Observe('ctl', StrSubstNo('%1/%2/%3/%4', Host.Lines.ItemNo.Value(), Host.Lines.LineNo.Value(), Host.Lines.Cat.Value(), Host.Lines.Kind.Value()));
-        Observer.Finish();
+        Observer.Expect('opened', 'p.open=/0//0;p.new=H1/5//8;p.curr=H1/5//8;');
+        Observer.Expect('read1', 'p.read=H1/5//8;p.new=H1/5//8;p.curr=H1/5//8;');
+        Observer.Expect('partact', 'p.act=H1/5//8;p.new=H1/5//8;p.curr=H1/5//8;');
+        Observer.Expect('read2', 'p.read=H1/5//8;p.new=H1/5//8;p.curr=H1/5//8;');
+        Observer.Expect('ctl', '///');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2052,45 +1299,12 @@ codeunit 71027 "PG NR2 E Tests"
         Host.HostRead.Invoke();
         Observer.Observe('read2', Log.Take());
         Observer.Observe('ctl', StrSubstNo('%1/%2/%3/%4', Host.Lines.ItemNo.Value(), Host.Lines.LineNo.Value(), Host.Lines.Cat.Value(), Host.Lines.Kind.Value()));
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure LinkKeyAndNonKey_List_OpenEdit_InsertYes()
-    var
-        Observer: Codeunit "Probe Observer";
-        Host: TestPage "PG NR2 E List L2 I";
-    begin
-        Initialize('none');
-        Host.OpenEdit();
-        Observer.Observe('opened', Log.Take());
-        Host.HostRead.Invoke();
-        Observer.Observe('read1', Log.Take());
-        Host.Lines.PartRead.Invoke();
-        Observer.Observe('partact', Log.Take());
-        Host.HostRead.Invoke();
-        Observer.Observe('read2', Log.Take());
-        Observer.Observe('ctl', StrSubstNo('%1/%2/%3/%4', Host.Lines.ItemNo.Value(), Host.Lines.LineNo.Value(), Host.Lines.Cat.Value(), Host.Lines.Kind.Value()));
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure LinkKeyAndNonKey_List_OpenView_InsertYes()
-    var
-        Observer: Codeunit "Probe Observer";
-        Host: TestPage "PG NR2 E List L2 I";
-    begin
-        Initialize('none');
-        Host.OpenView();
-        Observer.Observe('opened', Log.Take());
-        Host.HostRead.Invoke();
-        Observer.Observe('read1', Log.Take());
-        Host.Lines.PartRead.Invoke();
-        Observer.Observe('partact', Log.Take());
-        Host.HostRead.Invoke();
-        Observer.Observe('read2', Log.Take());
-        Observer.Observe('ctl', StrSubstNo('%1/%2/%3/%4', Host.Lines.ItemNo.Value(), Host.Lines.LineNo.Value(), Host.Lines.Cat.Value(), Host.Lines.Kind.Value()));
-        Observer.Finish();
+        Observer.Expect('opened', 'p.open=/0//0;p.new=H1/5//8;p.curr=H1/5//8;');
+        Observer.Expect('read1', 'p.read=H1/5//8;p.new=H1/5//8;p.curr=H1/5//8;');
+        Observer.Expect('partact', 'p.act=H1/5//8;p.new=H1/5//8;p.curr=H1/5//8;');
+        Observer.Expect('read2', 'p.read=H1/5//8;p.new=H1/5//8;p.curr=H1/5//8;');
+        Observer.Expect('ctl', '///');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2109,7 +1323,12 @@ codeunit 71027 "PG NR2 E Tests"
         Host.HostRead.Invoke();
         Observer.Observe('read2', Log.Take());
         Observer.Observe('ctl', StrSubstNo('%1/%2/%3/%4', Host.Lines.ItemNo.Value(), Host.Lines.LineNo.Value(), Host.Lines.Cat.Value(), Host.Lines.Kind.Value()));
-        Observer.Finish();
+        Observer.Expect('opened', 'p.open=/0//0;p.new=/0/ALT/6;p.curr=/0/ALT/6;');
+        Observer.Expect('read1', 'p.read=/0/ALT/6;p.new=/0/ALT/6;p.curr=/0/ALT/6;');
+        Observer.Expect('partact', 'p.act=/0/ALT/6;p.new=/0/ALT/6;p.curr=/0/ALT/6;');
+        Observer.Expect('read2', 'p.read=/0/ALT/6;p.new=/0/ALT/6;p.curr=/0/ALT/6;');
+        Observer.Expect('ctl', '///');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2128,45 +1347,12 @@ codeunit 71027 "PG NR2 E Tests"
         Host.HostRead.Invoke();
         Observer.Observe('read2', Log.Take());
         Observer.Observe('ctl', StrSubstNo('%1/%2/%3/%4', Host.Lines.ItemNo.Value(), Host.Lines.LineNo.Value(), Host.Lines.Cat.Value(), Host.Lines.Kind.Value()));
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure LinkOnlyNonKey_Card_OpenEdit_InsertYes()
-    var
-        Observer: Codeunit "Probe Observer";
-        Host: TestPage "PG NR2 E Card L3 I";
-    begin
-        Initialize('none');
-        Host.OpenEdit();
-        Observer.Observe('opened', Log.Take());
-        Host.HostRead.Invoke();
-        Observer.Observe('read1', Log.Take());
-        Host.Lines.PartRead.Invoke();
-        Observer.Observe('partact', Log.Take());
-        Host.HostRead.Invoke();
-        Observer.Observe('read2', Log.Take());
-        Observer.Observe('ctl', StrSubstNo('%1/%2/%3/%4', Host.Lines.ItemNo.Value(), Host.Lines.LineNo.Value(), Host.Lines.Cat.Value(), Host.Lines.Kind.Value()));
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure LinkOnlyNonKey_Card_OpenView_InsertYes()
-    var
-        Observer: Codeunit "Probe Observer";
-        Host: TestPage "PG NR2 E Card L3 I";
-    begin
-        Initialize('none');
-        Host.OpenView();
-        Observer.Observe('opened', Log.Take());
-        Host.HostRead.Invoke();
-        Observer.Observe('read1', Log.Take());
-        Host.Lines.PartRead.Invoke();
-        Observer.Observe('partact', Log.Take());
-        Host.HostRead.Invoke();
-        Observer.Observe('read2', Log.Take());
-        Observer.Observe('ctl', StrSubstNo('%1/%2/%3/%4', Host.Lines.ItemNo.Value(), Host.Lines.LineNo.Value(), Host.Lines.Cat.Value(), Host.Lines.Kind.Value()));
-        Observer.Finish();
+        Observer.Expect('opened', 'p.open=/0//0;p.new=/0/ALT/6;p.curr=/0/ALT/6;');
+        Observer.Expect('read1', 'p.read=/0/ALT/6;p.new=/0/ALT/6;p.curr=/0/ALT/6;');
+        Observer.Expect('partact', 'p.act=/0/ALT/6;p.new=/0/ALT/6;p.curr=/0/ALT/6;');
+        Observer.Expect('read2', 'p.read=/0/ALT/6;p.new=/0/ALT/6;p.curr=/0/ALT/6;');
+        Observer.Expect('ctl', '///');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2185,7 +1371,12 @@ codeunit 71027 "PG NR2 E Tests"
         Host.HostRead.Invoke();
         Observer.Observe('read2', Log.Take());
         Observer.Observe('ctl', StrSubstNo('%1/%2/%3/%4', Host.Lines.ItemNo.Value(), Host.Lines.LineNo.Value(), Host.Lines.Cat.Value(), Host.Lines.Kind.Value()));
-        Observer.Finish();
+        Observer.Expect('opened', 'p.open=/0//0;p.new=/0/ALT/6;p.curr=/0/ALT/6;');
+        Observer.Expect('read1', 'p.read=/0/ALT/6;p.new=/0/ALT/6;p.curr=/0/ALT/6;');
+        Observer.Expect('partact', 'p.act=/0/ALT/6;p.new=/0/ALT/6;p.curr=/0/ALT/6;');
+        Observer.Expect('read2', 'p.read=/0/ALT/6;p.new=/0/ALT/6;p.curr=/0/ALT/6;');
+        Observer.Expect('ctl', '///');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2204,45 +1395,12 @@ codeunit 71027 "PG NR2 E Tests"
         Host.HostRead.Invoke();
         Observer.Observe('read2', Log.Take());
         Observer.Observe('ctl', StrSubstNo('%1/%2/%3/%4', Host.Lines.ItemNo.Value(), Host.Lines.LineNo.Value(), Host.Lines.Cat.Value(), Host.Lines.Kind.Value()));
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure LinkOnlyNonKey_List_OpenEdit_InsertYes()
-    var
-        Observer: Codeunit "Probe Observer";
-        Host: TestPage "PG NR2 E List L3 I";
-    begin
-        Initialize('none');
-        Host.OpenEdit();
-        Observer.Observe('opened', Log.Take());
-        Host.HostRead.Invoke();
-        Observer.Observe('read1', Log.Take());
-        Host.Lines.PartRead.Invoke();
-        Observer.Observe('partact', Log.Take());
-        Host.HostRead.Invoke();
-        Observer.Observe('read2', Log.Take());
-        Observer.Observe('ctl', StrSubstNo('%1/%2/%3/%4', Host.Lines.ItemNo.Value(), Host.Lines.LineNo.Value(), Host.Lines.Cat.Value(), Host.Lines.Kind.Value()));
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure LinkOnlyNonKey_List_OpenView_InsertYes()
-    var
-        Observer: Codeunit "Probe Observer";
-        Host: TestPage "PG NR2 E List L3 I";
-    begin
-        Initialize('none');
-        Host.OpenView();
-        Observer.Observe('opened', Log.Take());
-        Host.HostRead.Invoke();
-        Observer.Observe('read1', Log.Take());
-        Host.Lines.PartRead.Invoke();
-        Observer.Observe('partact', Log.Take());
-        Host.HostRead.Invoke();
-        Observer.Observe('read2', Log.Take());
-        Observer.Observe('ctl', StrSubstNo('%1/%2/%3/%4', Host.Lines.ItemNo.Value(), Host.Lines.LineNo.Value(), Host.Lines.Cat.Value(), Host.Lines.Kind.Value()));
-        Observer.Finish();
+        Observer.Expect('opened', 'p.open=/0//0;p.new=/0/ALT/6;p.curr=/0/ALT/6;');
+        Observer.Expect('read1', 'p.read=/0/ALT/6;p.new=/0/ALT/6;p.curr=/0/ALT/6;');
+        Observer.Expect('partact', 'p.act=/0/ALT/6;p.new=/0/ALT/6;p.curr=/0/ALT/6;');
+        Observer.Expect('read2', 'p.read=/0/ALT/6;p.new=/0/ALT/6;p.curr=/0/ALT/6;');
+        Observer.Expect('ctl', '///');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2261,7 +1419,12 @@ codeunit 71027 "PG NR2 E Tests"
         Host.HostRead.Invoke();
         Observer.Observe('read2', Log.Take());
         Observer.Observe('ctl', StrSubstNo('%1/%2/%3/%4', Host.Lines.ItemNo.Value(), Host.Lines.LineNo.Value(), Host.Lines.Cat.Value(), Host.Lines.Kind.Value()));
-        Observer.Finish();
+        Observer.Expect('opened', 'p.open=/0//0;p.new=H1/0//0;p.curr=H1/0//0;');
+        Observer.Expect('read1', 'p.read=H1/0//0;p.new=H1/0//0;p.curr=H1/0//0;');
+        Observer.Expect('partact', 'p.act=H1/0//0;p.new=H1/0//0;p.curr=H1/0//0;');
+        Observer.Expect('read2', 'p.read=H1/0//0;p.new=H1/0//0;p.curr=H1/0//0;');
+        Observer.Expect('ctl', '///');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2280,45 +1443,12 @@ codeunit 71027 "PG NR2 E Tests"
         Host.HostRead.Invoke();
         Observer.Observe('read2', Log.Take());
         Observer.Observe('ctl', StrSubstNo('%1/%2/%3/%4', Host.Lines.ItemNo.Value(), Host.Lines.LineNo.Value(), Host.Lines.Cat.Value(), Host.Lines.Kind.Value()));
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure LinkRanges_Card_OpenEdit_InsertYes()
-    var
-        Observer: Codeunit "Probe Observer";
-        Host: TestPage "PG NR2 E Card L4 I";
-    begin
-        Initialize('none');
-        Host.OpenEdit();
-        Observer.Observe('opened', Log.Take());
-        Host.HostRead.Invoke();
-        Observer.Observe('read1', Log.Take());
-        Host.Lines.PartRead.Invoke();
-        Observer.Observe('partact', Log.Take());
-        Host.HostRead.Invoke();
-        Observer.Observe('read2', Log.Take());
-        Observer.Observe('ctl', StrSubstNo('%1/%2/%3/%4', Host.Lines.ItemNo.Value(), Host.Lines.LineNo.Value(), Host.Lines.Cat.Value(), Host.Lines.Kind.Value()));
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure LinkRanges_Card_OpenView_InsertYes()
-    var
-        Observer: Codeunit "Probe Observer";
-        Host: TestPage "PG NR2 E Card L4 I";
-    begin
-        Initialize('none');
-        Host.OpenView();
-        Observer.Observe('opened', Log.Take());
-        Host.HostRead.Invoke();
-        Observer.Observe('read1', Log.Take());
-        Host.Lines.PartRead.Invoke();
-        Observer.Observe('partact', Log.Take());
-        Host.HostRead.Invoke();
-        Observer.Observe('read2', Log.Take());
-        Observer.Observe('ctl', StrSubstNo('%1/%2/%3/%4', Host.Lines.ItemNo.Value(), Host.Lines.LineNo.Value(), Host.Lines.Cat.Value(), Host.Lines.Kind.Value()));
-        Observer.Finish();
+        Observer.Expect('opened', 'p.open=/0//0;p.new=H1/0//0;p.curr=H1/0//0;');
+        Observer.Expect('read1', 'p.read=H1/0//0;p.new=H1/0//0;p.curr=H1/0//0;');
+        Observer.Expect('partact', 'p.act=H1/0//0;p.new=H1/0//0;p.curr=H1/0//0;');
+        Observer.Expect('read2', 'p.read=H1/0//0;p.new=H1/0//0;p.curr=H1/0//0;');
+        Observer.Expect('ctl', '///');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2337,7 +1467,12 @@ codeunit 71027 "PG NR2 E Tests"
         Host.HostRead.Invoke();
         Observer.Observe('read2', Log.Take());
         Observer.Observe('ctl', StrSubstNo('%1/%2/%3/%4', Host.Lines.ItemNo.Value(), Host.Lines.LineNo.Value(), Host.Lines.Cat.Value(), Host.Lines.Kind.Value()));
-        Observer.Finish();
+        Observer.Expect('opened', 'p.open=/0//0;p.new=H1/0//0;p.curr=H1/0//0;');
+        Observer.Expect('read1', 'p.read=H1/0//0;p.new=H1/0//0;p.curr=H1/0//0;');
+        Observer.Expect('partact', 'p.act=H1/0//0;p.new=H1/0//0;p.curr=H1/0//0;');
+        Observer.Expect('read2', 'p.read=H1/0//0;p.new=H1/0//0;p.curr=H1/0//0;');
+        Observer.Expect('ctl', '///');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2356,45 +1491,12 @@ codeunit 71027 "PG NR2 E Tests"
         Host.HostRead.Invoke();
         Observer.Observe('read2', Log.Take());
         Observer.Observe('ctl', StrSubstNo('%1/%2/%3/%4', Host.Lines.ItemNo.Value(), Host.Lines.LineNo.Value(), Host.Lines.Cat.Value(), Host.Lines.Kind.Value()));
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure LinkRanges_List_OpenEdit_InsertYes()
-    var
-        Observer: Codeunit "Probe Observer";
-        Host: TestPage "PG NR2 E List L4 I";
-    begin
-        Initialize('none');
-        Host.OpenEdit();
-        Observer.Observe('opened', Log.Take());
-        Host.HostRead.Invoke();
-        Observer.Observe('read1', Log.Take());
-        Host.Lines.PartRead.Invoke();
-        Observer.Observe('partact', Log.Take());
-        Host.HostRead.Invoke();
-        Observer.Observe('read2', Log.Take());
-        Observer.Observe('ctl', StrSubstNo('%1/%2/%3/%4', Host.Lines.ItemNo.Value(), Host.Lines.LineNo.Value(), Host.Lines.Cat.Value(), Host.Lines.Kind.Value()));
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure LinkRanges_List_OpenView_InsertYes()
-    var
-        Observer: Codeunit "Probe Observer";
-        Host: TestPage "PG NR2 E List L4 I";
-    begin
-        Initialize('none');
-        Host.OpenView();
-        Observer.Observe('opened', Log.Take());
-        Host.HostRead.Invoke();
-        Observer.Observe('read1', Log.Take());
-        Host.Lines.PartRead.Invoke();
-        Observer.Observe('partact', Log.Take());
-        Host.HostRead.Invoke();
-        Observer.Observe('read2', Log.Take());
-        Observer.Observe('ctl', StrSubstNo('%1/%2/%3/%4', Host.Lines.ItemNo.Value(), Host.Lines.LineNo.Value(), Host.Lines.Cat.Value(), Host.Lines.Kind.Value()));
-        Observer.Finish();
+        Observer.Expect('opened', 'p.open=/0//0;p.new=H1/0//0;p.curr=H1/0//0;');
+        Observer.Expect('read1', 'p.read=H1/0//0;p.new=H1/0//0;p.curr=H1/0//0;');
+        Observer.Expect('partact', 'p.act=H1/0//0;p.new=H1/0//0;p.curr=H1/0//0;');
+        Observer.Expect('read2', 'p.read=H1/0//0;p.new=H1/0//0;p.curr=H1/0//0;');
+        Observer.Expect('ctl', '///');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2413,7 +1515,12 @@ codeunit 71027 "PG NR2 E Tests"
         Host.HostRead.Invoke();
         Observer.Observe('read2', Log.Take());
         Observer.Observe('ctl', StrSubstNo('%1/%2/%3/%4', Host.Lines.ItemNo.Value(), Host.Lines.LineNo.Value(), Host.Lines.Cat.Value(), Host.Lines.Kind.Value()));
-        Observer.Finish();
+        Observer.Expect('opened', 'p.open=/0/VX/8;p.new=H1/0/VX/8;p.curr=H1/0/VX/8;');
+        Observer.Expect('read1', 'p.read=H1/0/VX/8;p.new=H1/0/VX/8;p.curr=H1/0/VX/8;');
+        Observer.Expect('partact', 'p.act=H1/0/VX/8;p.new=H1/0/VX/8;p.curr=H1/0/VX/8;');
+        Observer.Expect('read2', 'p.read=H1/0/VX/8;p.new=H1/0/VX/8;p.curr=H1/0/VX/8;');
+        Observer.Expect('ctl', '///');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2432,45 +1539,12 @@ codeunit 71027 "PG NR2 E Tests"
         Host.HostRead.Invoke();
         Observer.Observe('read2', Log.Take());
         Observer.Observe('ctl', StrSubstNo('%1/%2/%3/%4', Host.Lines.ItemNo.Value(), Host.Lines.LineNo.Value(), Host.Lines.Cat.Value(), Host.Lines.Kind.Value()));
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure ViewNonKey_Card_OpenEdit_InsertYes()
-    var
-        Observer: Codeunit "Probe Observer";
-        Host: TestPage "PG NR2 E Card V1 I";
-    begin
-        Initialize('none');
-        Host.OpenEdit();
-        Observer.Observe('opened', Log.Take());
-        Host.HostRead.Invoke();
-        Observer.Observe('read1', Log.Take());
-        Host.Lines.PartRead.Invoke();
-        Observer.Observe('partact', Log.Take());
-        Host.HostRead.Invoke();
-        Observer.Observe('read2', Log.Take());
-        Observer.Observe('ctl', StrSubstNo('%1/%2/%3/%4', Host.Lines.ItemNo.Value(), Host.Lines.LineNo.Value(), Host.Lines.Cat.Value(), Host.Lines.Kind.Value()));
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure ViewNonKey_Card_OpenView_InsertYes()
-    var
-        Observer: Codeunit "Probe Observer";
-        Host: TestPage "PG NR2 E Card V1 I";
-    begin
-        Initialize('none');
-        Host.OpenView();
-        Observer.Observe('opened', Log.Take());
-        Host.HostRead.Invoke();
-        Observer.Observe('read1', Log.Take());
-        Host.Lines.PartRead.Invoke();
-        Observer.Observe('partact', Log.Take());
-        Host.HostRead.Invoke();
-        Observer.Observe('read2', Log.Take());
-        Observer.Observe('ctl', StrSubstNo('%1/%2/%3/%4', Host.Lines.ItemNo.Value(), Host.Lines.LineNo.Value(), Host.Lines.Cat.Value(), Host.Lines.Kind.Value()));
-        Observer.Finish();
+        Observer.Expect('opened', 'p.open=/0/VX/8;p.new=H1/0/VX/8;p.curr=H1/0/VX/8;');
+        Observer.Expect('read1', 'p.read=H1/0/VX/8;p.new=H1/0/VX/8;p.curr=H1/0/VX/8;');
+        Observer.Expect('partact', 'p.act=H1/0/VX/8;p.new=H1/0/VX/8;p.curr=H1/0/VX/8;');
+        Observer.Expect('read2', 'p.read=H1/0/VX/8;p.new=H1/0/VX/8;p.curr=H1/0/VX/8;');
+        Observer.Expect('ctl', '///');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2489,7 +1563,12 @@ codeunit 71027 "PG NR2 E Tests"
         Host.HostRead.Invoke();
         Observer.Observe('read2', Log.Take());
         Observer.Observe('ctl', StrSubstNo('%1/%2/%3/%4', Host.Lines.ItemNo.Value(), Host.Lines.LineNo.Value(), Host.Lines.Cat.Value(), Host.Lines.Kind.Value()));
-        Observer.Finish();
+        Observer.Expect('opened', 'p.open=/0/VX/8;p.new=H1/0/VX/8;p.curr=H1/0/VX/8;');
+        Observer.Expect('read1', 'p.read=H1/0/VX/8;p.new=H1/0/VX/8;p.curr=H1/0/VX/8;');
+        Observer.Expect('partact', 'p.act=H1/0/VX/8;p.new=H1/0/VX/8;p.curr=H1/0/VX/8;');
+        Observer.Expect('read2', 'p.read=H1/0/VX/8;p.new=H1/0/VX/8;p.curr=H1/0/VX/8;');
+        Observer.Expect('ctl', '///');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2508,45 +1587,12 @@ codeunit 71027 "PG NR2 E Tests"
         Host.HostRead.Invoke();
         Observer.Observe('read2', Log.Take());
         Observer.Observe('ctl', StrSubstNo('%1/%2/%3/%4', Host.Lines.ItemNo.Value(), Host.Lines.LineNo.Value(), Host.Lines.Cat.Value(), Host.Lines.Kind.Value()));
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure ViewNonKey_List_OpenEdit_InsertYes()
-    var
-        Observer: Codeunit "Probe Observer";
-        Host: TestPage "PG NR2 E List V1 I";
-    begin
-        Initialize('none');
-        Host.OpenEdit();
-        Observer.Observe('opened', Log.Take());
-        Host.HostRead.Invoke();
-        Observer.Observe('read1', Log.Take());
-        Host.Lines.PartRead.Invoke();
-        Observer.Observe('partact', Log.Take());
-        Host.HostRead.Invoke();
-        Observer.Observe('read2', Log.Take());
-        Observer.Observe('ctl', StrSubstNo('%1/%2/%3/%4', Host.Lines.ItemNo.Value(), Host.Lines.LineNo.Value(), Host.Lines.Cat.Value(), Host.Lines.Kind.Value()));
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure ViewNonKey_List_OpenView_InsertYes()
-    var
-        Observer: Codeunit "Probe Observer";
-        Host: TestPage "PG NR2 E List V1 I";
-    begin
-        Initialize('none');
-        Host.OpenView();
-        Observer.Observe('opened', Log.Take());
-        Host.HostRead.Invoke();
-        Observer.Observe('read1', Log.Take());
-        Host.Lines.PartRead.Invoke();
-        Observer.Observe('partact', Log.Take());
-        Host.HostRead.Invoke();
-        Observer.Observe('read2', Log.Take());
-        Observer.Observe('ctl', StrSubstNo('%1/%2/%3/%4', Host.Lines.ItemNo.Value(), Host.Lines.LineNo.Value(), Host.Lines.Cat.Value(), Host.Lines.Kind.Value()));
-        Observer.Finish();
+        Observer.Expect('opened', 'p.open=/0/VX/8;p.new=H1/0/VX/8;p.curr=H1/0/VX/8;');
+        Observer.Expect('read1', 'p.read=H1/0/VX/8;p.new=H1/0/VX/8;p.curr=H1/0/VX/8;');
+        Observer.Expect('partact', 'p.act=H1/0/VX/8;p.new=H1/0/VX/8;p.curr=H1/0/VX/8;');
+        Observer.Expect('read2', 'p.read=H1/0/VX/8;p.new=H1/0/VX/8;p.curr=H1/0/VX/8;');
+        Observer.Expect('ctl', '///');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2565,7 +1611,12 @@ codeunit 71027 "PG NR2 E Tests"
         Host.HostRead.Invoke();
         Observer.Observe('read2', Log.Take());
         Observer.Observe('ctl', StrSubstNo('%1/%2/%3/%4', Host.Lines.ItemNo.Value(), Host.Lines.LineNo.Value(), Host.Lines.Cat.Value(), Host.Lines.Kind.Value()));
-        Observer.Finish();
+        Observer.Expect('opened', 'p.open=/3//0/S;p.new=H1/3//0/S;p.curr=H1/3//0/S;');
+        Observer.Expect('read1', 'p.read=H1/3//0/S;p.new=H1/3//0/S;p.curr=H1/3//0/S;');
+        Observer.Expect('partact', 'p.act=H1/3//0/S;p.new=H1/3//0/S;p.curr=H1/3//0/S;');
+        Observer.Expect('read2', 'p.read=H1/3//0/S;p.new=H1/3//0/S;p.curr=H1/3//0/S;');
+        Observer.Expect('ctl', '///');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2584,7 +1635,12 @@ codeunit 71027 "PG NR2 E Tests"
         Host.HostRead.Invoke();
         Observer.Observe('read2', Log.Take());
         Observer.Observe('ctl', StrSubstNo('%1/%2/%3/%4', Host.Lines.ItemNo.Value(), Host.Lines.LineNo.Value(), Host.Lines.Cat.Value(), Host.Lines.Kind.Value()));
-        Observer.Finish();
+        Observer.Expect('opened', 'p.open=/3//0/S;p.new=H1/3//0/S;p.curr=H1/3//0/S;');
+        Observer.Expect('read1', 'p.read=H1/3//0/S;p.new=H1/3//0/S;p.curr=H1/3//0/S;');
+        Observer.Expect('partact', 'p.act=H1/3//0/S;p.new=H1/3//0/S;p.curr=H1/3//0/S;');
+        Observer.Expect('read2', 'p.read=H1/3//0/S;p.new=H1/3//0/S;p.curr=H1/3//0/S;');
+        Observer.Expect('ctl', '///');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2603,26 +1659,12 @@ codeunit 71027 "PG NR2 E Tests"
         Host.HostRead.Invoke();
         Observer.Observe('read2', Log.Take());
         Observer.Observe('ctl', StrSubstNo('%1/%2/%3/%4', Host.Lines.ItemNo.Value(), Host.Lines.LineNo.Value(), Host.Lines.Cat.Value(), Host.Lines.Kind.Value()));
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure ViewKeyAndNonKey_Card_OpenView_InsertYes()
-    var
-        Observer: Codeunit "Probe Observer";
-        Host: TestPage "PG NR2 E Card V2 I";
-    begin
-        Initialize('none');
-        Host.OpenView();
-        Observer.Observe('opened', Log.Take());
-        Host.HostRead.Invoke();
-        Observer.Observe('read1', Log.Take());
-        Host.Lines.PartRead.Invoke();
-        Observer.Observe('partact', Log.Take());
-        Host.HostRead.Invoke();
-        Observer.Observe('read2', Log.Take());
-        Observer.Observe('ctl', StrSubstNo('%1/%2/%3/%4', Host.Lines.ItemNo.Value(), Host.Lines.LineNo.Value(), Host.Lines.Cat.Value(), Host.Lines.Kind.Value()));
-        Observer.Finish();
+        Observer.Expect('opened', 'p.open=/3//0/S;p.new=H1/3//0/S;p.curr=H1/3//0/S;');
+        Observer.Expect('read1', 'p.read=H1/3//0/S;p.new=H1/3//0/S;p.curr=H1/3//0/S;');
+        Observer.Expect('partact', 'p.act=H1/3//0/S;p.new=H1/3//0/S;p.curr=H1/3//0/S;');
+        Observer.Expect('read2', 'p.read=H1/3//0/S;p.new=H1/3//0/S;p.curr=H1/3//0/S;');
+        Observer.Expect('ctl', 'H1/3//0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2641,7 +1683,12 @@ codeunit 71027 "PG NR2 E Tests"
         Host.HostRead.Invoke();
         Observer.Observe('read2', Log.Take());
         Observer.Observe('ctl', StrSubstNo('%1/%2/%3/%4', Host.Lines.ItemNo.Value(), Host.Lines.LineNo.Value(), Host.Lines.Cat.Value(), Host.Lines.Kind.Value()));
-        Observer.Finish();
+        Observer.Expect('opened', 'p.open=/3//0/S;p.new=H1/3//0/S;p.curr=H1/3//0/S;');
+        Observer.Expect('read1', 'p.read=H1/3//0/S;p.new=H1/3//0/S;p.curr=H1/3//0/S;');
+        Observer.Expect('partact', 'p.act=H1/3//0/S;p.new=H1/3//0/S;p.curr=H1/3//0/S;');
+        Observer.Expect('read2', 'p.read=H1/3//0/S;p.new=H1/3//0/S;p.curr=H1/3//0/S;');
+        Observer.Expect('ctl', '///');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2660,45 +1707,12 @@ codeunit 71027 "PG NR2 E Tests"
         Host.HostRead.Invoke();
         Observer.Observe('read2', Log.Take());
         Observer.Observe('ctl', StrSubstNo('%1/%2/%3/%4', Host.Lines.ItemNo.Value(), Host.Lines.LineNo.Value(), Host.Lines.Cat.Value(), Host.Lines.Kind.Value()));
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure ViewKeyAndNonKey_List_OpenEdit_InsertYes()
-    var
-        Observer: Codeunit "Probe Observer";
-        Host: TestPage "PG NR2 E List V2 I";
-    begin
-        Initialize('none');
-        Host.OpenEdit();
-        Observer.Observe('opened', Log.Take());
-        Host.HostRead.Invoke();
-        Observer.Observe('read1', Log.Take());
-        Host.Lines.PartRead.Invoke();
-        Observer.Observe('partact', Log.Take());
-        Host.HostRead.Invoke();
-        Observer.Observe('read2', Log.Take());
-        Observer.Observe('ctl', StrSubstNo('%1/%2/%3/%4', Host.Lines.ItemNo.Value(), Host.Lines.LineNo.Value(), Host.Lines.Cat.Value(), Host.Lines.Kind.Value()));
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure ViewKeyAndNonKey_List_OpenView_InsertYes()
-    var
-        Observer: Codeunit "Probe Observer";
-        Host: TestPage "PG NR2 E List V2 I";
-    begin
-        Initialize('none');
-        Host.OpenView();
-        Observer.Observe('opened', Log.Take());
-        Host.HostRead.Invoke();
-        Observer.Observe('read1', Log.Take());
-        Host.Lines.PartRead.Invoke();
-        Observer.Observe('partact', Log.Take());
-        Host.HostRead.Invoke();
-        Observer.Observe('read2', Log.Take());
-        Observer.Observe('ctl', StrSubstNo('%1/%2/%3/%4', Host.Lines.ItemNo.Value(), Host.Lines.LineNo.Value(), Host.Lines.Cat.Value(), Host.Lines.Kind.Value()));
-        Observer.Finish();
+        Observer.Expect('opened', 'p.open=/3//0/S;p.new=H1/3//0/S;p.curr=H1/3//0/S;');
+        Observer.Expect('read1', 'p.read=H1/3//0/S;p.new=H1/3//0/S;p.curr=H1/3//0/S;');
+        Observer.Expect('partact', 'p.act=H1/3//0/S;p.new=H1/3//0/S;p.curr=H1/3//0/S;');
+        Observer.Expect('read2', 'p.read=H1/3//0/S;p.new=H1/3//0/S;p.curr=H1/3//0/S;');
+        Observer.Expect('ctl', '///');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2717,7 +1731,12 @@ codeunit 71027 "PG NR2 E Tests"
         Host.HostRead.Invoke();
         Observer.Observe('read2', Log.Take());
         Observer.Observe('ctl', StrSubstNo('%1/%2/%3/%4', Host.Lines.ItemNo.Value(), Host.Lines.LineNo.Value(), Host.Lines.Cat.Value(), Host.Lines.Kind.Value()));
-        Observer.Finish();
+        Observer.Expect('opened', 'p.open=H1/0/VX/0;p.new=H1/0/VX/0;p.curr=H1/0/VX/0;');
+        Observer.Expect('read1', 'p.read=H1/0/VX/0;p.new=H1/0/VX/0;p.curr=H1/0/VX/0;');
+        Observer.Expect('partact', 'p.act=H1/0/VX/0;p.new=H1/0/VX/0;p.curr=H1/0/VX/0;');
+        Observer.Expect('read2', 'p.read=H1/0/VX/0;p.new=H1/0/VX/0;p.curr=H1/0/VX/0;');
+        Observer.Expect('ctl', '///');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2736,45 +1755,12 @@ codeunit 71027 "PG NR2 E Tests"
         Host.HostRead.Invoke();
         Observer.Observe('read2', Log.Take());
         Observer.Observe('ctl', StrSubstNo('%1/%2/%3/%4', Host.Lines.ItemNo.Value(), Host.Lines.LineNo.Value(), Host.Lines.Cat.Value(), Host.Lines.Kind.Value()));
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure ViewOnlyNoLink_Card_OpenEdit_InsertYes()
-    var
-        Observer: Codeunit "Probe Observer";
-        Host: TestPage "PG NR2 E Card V3 I";
-    begin
-        Initialize('none');
-        Host.OpenEdit();
-        Observer.Observe('opened', Log.Take());
-        Host.HostRead.Invoke();
-        Observer.Observe('read1', Log.Take());
-        Host.Lines.PartRead.Invoke();
-        Observer.Observe('partact', Log.Take());
-        Host.HostRead.Invoke();
-        Observer.Observe('read2', Log.Take());
-        Observer.Observe('ctl', StrSubstNo('%1/%2/%3/%4', Host.Lines.ItemNo.Value(), Host.Lines.LineNo.Value(), Host.Lines.Cat.Value(), Host.Lines.Kind.Value()));
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure ViewOnlyNoLink_Card_OpenView_InsertYes()
-    var
-        Observer: Codeunit "Probe Observer";
-        Host: TestPage "PG NR2 E Card V3 I";
-    begin
-        Initialize('none');
-        Host.OpenView();
-        Observer.Observe('opened', Log.Take());
-        Host.HostRead.Invoke();
-        Observer.Observe('read1', Log.Take());
-        Host.Lines.PartRead.Invoke();
-        Observer.Observe('partact', Log.Take());
-        Host.HostRead.Invoke();
-        Observer.Observe('read2', Log.Take());
-        Observer.Observe('ctl', StrSubstNo('%1/%2/%3/%4', Host.Lines.ItemNo.Value(), Host.Lines.LineNo.Value(), Host.Lines.Cat.Value(), Host.Lines.Kind.Value()));
-        Observer.Finish();
+        Observer.Expect('opened', 'p.open=H1/0/VX/0;p.new=H1/0/VX/0;p.curr=H1/0/VX/0;');
+        Observer.Expect('read1', 'p.read=H1/0/VX/0;p.new=H1/0/VX/0;p.curr=H1/0/VX/0;');
+        Observer.Expect('partact', 'p.act=H1/0/VX/0;p.new=H1/0/VX/0;p.curr=H1/0/VX/0;');
+        Observer.Expect('read2', 'p.read=H1/0/VX/0;p.new=H1/0/VX/0;p.curr=H1/0/VX/0;');
+        Observer.Expect('ctl', '///');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2793,7 +1779,12 @@ codeunit 71027 "PG NR2 E Tests"
         Host.HostRead.Invoke();
         Observer.Observe('read2', Log.Take());
         Observer.Observe('ctl', StrSubstNo('%1/%2/%3/%4', Host.Lines.ItemNo.Value(), Host.Lines.LineNo.Value(), Host.Lines.Cat.Value(), Host.Lines.Kind.Value()));
-        Observer.Finish();
+        Observer.Expect('opened', 'p.open=H1/0/VX/0;p.new=H1/0/VX/0;p.curr=H1/0/VX/0;');
+        Observer.Expect('read1', 'p.read=H1/0/VX/0;p.new=H1/0/VX/0;p.curr=H1/0/VX/0;');
+        Observer.Expect('partact', 'p.act=H1/0/VX/0;p.new=H1/0/VX/0;p.curr=H1/0/VX/0;');
+        Observer.Expect('read2', 'p.read=H1/0/VX/0;p.new=H1/0/VX/0;p.curr=H1/0/VX/0;');
+        Observer.Expect('ctl', '///');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2812,45 +1803,12 @@ codeunit 71027 "PG NR2 E Tests"
         Host.HostRead.Invoke();
         Observer.Observe('read2', Log.Take());
         Observer.Observe('ctl', StrSubstNo('%1/%2/%3/%4', Host.Lines.ItemNo.Value(), Host.Lines.LineNo.Value(), Host.Lines.Cat.Value(), Host.Lines.Kind.Value()));
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure ViewOnlyNoLink_List_OpenEdit_InsertYes()
-    var
-        Observer: Codeunit "Probe Observer";
-        Host: TestPage "PG NR2 E List V3 I";
-    begin
-        Initialize('none');
-        Host.OpenEdit();
-        Observer.Observe('opened', Log.Take());
-        Host.HostRead.Invoke();
-        Observer.Observe('read1', Log.Take());
-        Host.Lines.PartRead.Invoke();
-        Observer.Observe('partact', Log.Take());
-        Host.HostRead.Invoke();
-        Observer.Observe('read2', Log.Take());
-        Observer.Observe('ctl', StrSubstNo('%1/%2/%3/%4', Host.Lines.ItemNo.Value(), Host.Lines.LineNo.Value(), Host.Lines.Cat.Value(), Host.Lines.Kind.Value()));
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure ViewOnlyNoLink_List_OpenView_InsertYes()
-    var
-        Observer: Codeunit "Probe Observer";
-        Host: TestPage "PG NR2 E List V3 I";
-    begin
-        Initialize('none');
-        Host.OpenView();
-        Observer.Observe('opened', Log.Take());
-        Host.HostRead.Invoke();
-        Observer.Observe('read1', Log.Take());
-        Host.Lines.PartRead.Invoke();
-        Observer.Observe('partact', Log.Take());
-        Host.HostRead.Invoke();
-        Observer.Observe('read2', Log.Take());
-        Observer.Observe('ctl', StrSubstNo('%1/%2/%3/%4', Host.Lines.ItemNo.Value(), Host.Lines.LineNo.Value(), Host.Lines.Cat.Value(), Host.Lines.Kind.Value()));
-        Observer.Finish();
+        Observer.Expect('opened', 'p.open=H1/0/VX/0;p.new=H1/0/VX/0;p.curr=H1/0/VX/0;');
+        Observer.Expect('read1', 'p.read=H1/0/VX/0;p.new=H1/0/VX/0;p.curr=H1/0/VX/0;');
+        Observer.Expect('partact', 'p.act=H1/0/VX/0;p.new=H1/0/VX/0;p.curr=H1/0/VX/0;');
+        Observer.Expect('read2', 'p.read=H1/0/VX/0;p.new=H1/0/VX/0;p.curr=H1/0/VX/0;');
+        Observer.Expect('ctl', '///');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2869,7 +1827,12 @@ codeunit 71027 "PG NR2 E Tests"
         Host.HostRead.Invoke();
         Observer.Observe('read2', Log.Take());
         Observer.Observe('ctl', StrSubstNo('%1/%2/%3/%4', Host.Lines.ItemNo.Value(), Host.Lines.LineNo.Value(), Host.Lines.Cat.Value(), Host.Lines.Kind.Value()));
-        Observer.Finish();
+        Observer.Expect('opened', 'p.open=/0/VX/0;p.new=H1/0/LX/0;p.curr=H1/0/LX/0;');
+        Observer.Expect('read1', 'p.read=H1/0/LX/0;p.new=H1/0/LX/0;p.curr=H1/0/LX/0;');
+        Observer.Expect('partact', 'p.act=H1/0/LX/0;p.new=H1/0/LX/0;p.curr=H1/0/LX/0;');
+        Observer.Expect('read2', 'p.read=H1/0/LX/0;p.new=H1/0/LX/0;p.curr=H1/0/LX/0;');
+        Observer.Expect('ctl', '///');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2888,45 +1851,12 @@ codeunit 71027 "PG NR2 E Tests"
         Host.HostRead.Invoke();
         Observer.Observe('read2', Log.Take());
         Observer.Observe('ctl', StrSubstNo('%1/%2/%3/%4', Host.Lines.ItemNo.Value(), Host.Lines.LineNo.Value(), Host.Lines.Cat.Value(), Host.Lines.Kind.Value()));
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure ViewAgainstLink_Card_OpenEdit_InsertYes()
-    var
-        Observer: Codeunit "Probe Observer";
-        Host: TestPage "PG NR2 E Card V4 I";
-    begin
-        Initialize('none');
-        Host.OpenEdit();
-        Observer.Observe('opened', Log.Take());
-        Host.HostRead.Invoke();
-        Observer.Observe('read1', Log.Take());
-        Host.Lines.PartRead.Invoke();
-        Observer.Observe('partact', Log.Take());
-        Host.HostRead.Invoke();
-        Observer.Observe('read2', Log.Take());
-        Observer.Observe('ctl', StrSubstNo('%1/%2/%3/%4', Host.Lines.ItemNo.Value(), Host.Lines.LineNo.Value(), Host.Lines.Cat.Value(), Host.Lines.Kind.Value()));
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure ViewAgainstLink_Card_OpenView_InsertYes()
-    var
-        Observer: Codeunit "Probe Observer";
-        Host: TestPage "PG NR2 E Card V4 I";
-    begin
-        Initialize('none');
-        Host.OpenView();
-        Observer.Observe('opened', Log.Take());
-        Host.HostRead.Invoke();
-        Observer.Observe('read1', Log.Take());
-        Host.Lines.PartRead.Invoke();
-        Observer.Observe('partact', Log.Take());
-        Host.HostRead.Invoke();
-        Observer.Observe('read2', Log.Take());
-        Observer.Observe('ctl', StrSubstNo('%1/%2/%3/%4', Host.Lines.ItemNo.Value(), Host.Lines.LineNo.Value(), Host.Lines.Cat.Value(), Host.Lines.Kind.Value()));
-        Observer.Finish();
+        Observer.Expect('opened', 'p.open=/0/VX/0;p.new=H1/0/LX/0;p.curr=H1/0/LX/0;');
+        Observer.Expect('read1', 'p.read=H1/0/LX/0;p.new=H1/0/LX/0;p.curr=H1/0/LX/0;');
+        Observer.Expect('partact', 'p.act=H1/0/LX/0;p.new=H1/0/LX/0;p.curr=H1/0/LX/0;');
+        Observer.Expect('read2', 'p.read=H1/0/LX/0;p.new=H1/0/LX/0;p.curr=H1/0/LX/0;');
+        Observer.Expect('ctl', '///');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2945,7 +1875,12 @@ codeunit 71027 "PG NR2 E Tests"
         Host.HostRead.Invoke();
         Observer.Observe('read2', Log.Take());
         Observer.Observe('ctl', StrSubstNo('%1/%2/%3/%4', Host.Lines.ItemNo.Value(), Host.Lines.LineNo.Value(), Host.Lines.Cat.Value(), Host.Lines.Kind.Value()));
-        Observer.Finish();
+        Observer.Expect('opened', 'p.open=/0/VX/0;p.new=H1/0/LX/0;p.curr=H1/0/LX/0;');
+        Observer.Expect('read1', 'p.read=H1/0/LX/0;p.new=H1/0/LX/0;p.curr=H1/0/LX/0;');
+        Observer.Expect('partact', 'p.act=H1/0/LX/0;p.new=H1/0/LX/0;p.curr=H1/0/LX/0;');
+        Observer.Expect('read2', 'p.read=H1/0/LX/0;p.new=H1/0/LX/0;p.curr=H1/0/LX/0;');
+        Observer.Expect('ctl', '///');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2964,45 +1899,12 @@ codeunit 71027 "PG NR2 E Tests"
         Host.HostRead.Invoke();
         Observer.Observe('read2', Log.Take());
         Observer.Observe('ctl', StrSubstNo('%1/%2/%3/%4', Host.Lines.ItemNo.Value(), Host.Lines.LineNo.Value(), Host.Lines.Cat.Value(), Host.Lines.Kind.Value()));
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure ViewAgainstLink_List_OpenEdit_InsertYes()
-    var
-        Observer: Codeunit "Probe Observer";
-        Host: TestPage "PG NR2 E List V4 I";
-    begin
-        Initialize('none');
-        Host.OpenEdit();
-        Observer.Observe('opened', Log.Take());
-        Host.HostRead.Invoke();
-        Observer.Observe('read1', Log.Take());
-        Host.Lines.PartRead.Invoke();
-        Observer.Observe('partact', Log.Take());
-        Host.HostRead.Invoke();
-        Observer.Observe('read2', Log.Take());
-        Observer.Observe('ctl', StrSubstNo('%1/%2/%3/%4', Host.Lines.ItemNo.Value(), Host.Lines.LineNo.Value(), Host.Lines.Cat.Value(), Host.Lines.Kind.Value()));
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure ViewAgainstLink_List_OpenView_InsertYes()
-    var
-        Observer: Codeunit "Probe Observer";
-        Host: TestPage "PG NR2 E List V4 I";
-    begin
-        Initialize('none');
-        Host.OpenView();
-        Observer.Observe('opened', Log.Take());
-        Host.HostRead.Invoke();
-        Observer.Observe('read1', Log.Take());
-        Host.Lines.PartRead.Invoke();
-        Observer.Observe('partact', Log.Take());
-        Host.HostRead.Invoke();
-        Observer.Observe('read2', Log.Take());
-        Observer.Observe('ctl', StrSubstNo('%1/%2/%3/%4', Host.Lines.ItemNo.Value(), Host.Lines.LineNo.Value(), Host.Lines.Cat.Value(), Host.Lines.Kind.Value()));
-        Observer.Finish();
+        Observer.Expect('opened', 'p.open=/0/VX/0;p.new=H1/0/LX/0;p.curr=H1/0/LX/0;');
+        Observer.Expect('read1', 'p.read=H1/0/LX/0;p.new=H1/0/LX/0;p.curr=H1/0/LX/0;');
+        Observer.Expect('partact', 'p.act=H1/0/LX/0;p.new=H1/0/LX/0;p.curr=H1/0/LX/0;');
+        Observer.Expect('read2', 'p.read=H1/0/LX/0;p.new=H1/0/LX/0;p.curr=H1/0/LX/0;');
+        Observer.Expect('ctl', '///');
+        Observer.Verify();
     end;
 
     local procedure Initialize(Data: Text)

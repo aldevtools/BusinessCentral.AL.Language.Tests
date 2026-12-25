@@ -4,6 +4,8 @@
 // local object: the host pages, part pages and their triggers are what the cells measure; the SingleInstance log is owned by
 //   the one test codeunit of this file.
 // Probe (al-runner issues 11746, 11777): which triggers run when an action of a part without a row is invoked.
+// Measured on BC 28.5:
+// - The action runs, then OnNewRecord, then OnAfterGetCurrRecord. With a row: OnAfterGetRecord, the action, OnAfterGetCurrRecord.
 // Log entries are <part>.<trigger>=<"Item No.">/<Line>/<Cat>/<Kind> of Rec, plus /S when "Show Line" is set.
 // BC versions: 27-29
 
@@ -328,54 +330,6 @@ page 71022 "PG NR2 B Doc N"
     }
 }
 
-page 71023 "PG NR2 B Doc I"
-{
-    PageType = Document;
-    SourceTable = "PG NR2 Head";
-    ApplicationArea = All;
-    UsageCategory = None;
-
-    layout
-    {
-        area(Content)
-        {
-            group(General)
-            {
-                field(No; Rec."No.") { }
-            }
-            part(Lines; "PG NR2 B P I")
-            {
-                ApplicationArea = All;
-                SubPageLink = "Item No." = field("No.");
-            }
-        }
-    }
-
-    actions
-    {
-        area(Processing)
-        {
-            action(HostRead)
-            {
-                ApplicationArea = All;
-
-                trigger OnAction()
-                begin
-                    CurrPage.Lines.Page.ReadRec();
-                end;
-            }
-            action(HostNoop)
-            {
-                ApplicationArea = All;
-
-                trigger OnAction()
-                begin
-                end;
-            }
-        }
-    }
-}
-
 page 71024 "PG NR2 B LP N"
 {
     PageType = ListPlus;
@@ -392,54 +346,6 @@ page 71024 "PG NR2 B LP N"
                 field(No; Rec."No.") { }
             }
             part(Lines; "PG NR2 B P N")
-            {
-                ApplicationArea = All;
-                SubPageLink = "Item No." = field("No.");
-            }
-        }
-    }
-
-    actions
-    {
-        area(Processing)
-        {
-            action(HostRead)
-            {
-                ApplicationArea = All;
-
-                trigger OnAction()
-                begin
-                    CurrPage.Lines.Page.ReadRec();
-                end;
-            }
-            action(HostNoop)
-            {
-                ApplicationArea = All;
-
-                trigger OnAction()
-                begin
-                end;
-            }
-        }
-    }
-}
-
-page 71025 "PG NR2 B LP I"
-{
-    PageType = ListPlus;
-    SourceTable = "PG NR2 Head";
-    ApplicationArea = All;
-    UsageCategory = None;
-
-    layout
-    {
-        area(Content)
-        {
-            group(General)
-            {
-                field(No; Rec."No.") { }
-            }
-            part(Lines; "PG NR2 B P I")
             {
                 ApplicationArea = All;
                 SubPageLink = "Item No." = field("No.");
@@ -523,57 +429,6 @@ page 71026 "PG NR2 B List N"
     }
 }
 
-page 71027 "PG NR2 B List I"
-{
-    PageType = List;
-    SourceTable = "PG NR2 Head";
-    ApplicationArea = All;
-    UsageCategory = None;
-
-    layout
-    {
-        area(Content)
-        {
-            repeater(Heads)
-            {
-                field(No; Rec."No.") { }
-            }
-        }
-        area(FactBoxes)
-        {
-            part(Lines; "PG NR2 B P I")
-            {
-                ApplicationArea = All;
-                SubPageLink = "Item No." = field("No.");
-            }
-        }
-    }
-
-    actions
-    {
-        area(Processing)
-        {
-            action(HostRead)
-            {
-                ApplicationArea = All;
-
-                trigger OnAction()
-                begin
-                    CurrPage.Lines.Page.ReadRec();
-                end;
-            }
-            action(HostNoop)
-            {
-                ApplicationArea = All;
-
-                trigger OnAction()
-                begin
-                end;
-            }
-        }
-    }
-}
-
 page 71028 "PG NR2 B Wks N"
 {
     PageType = Worksheet;
@@ -593,57 +448,6 @@ page 71028 "PG NR2 B Wks N"
         area(FactBoxes)
         {
             part(Lines; "PG NR2 B P N")
-            {
-                ApplicationArea = All;
-                SubPageLink = "Item No." = field("No.");
-            }
-        }
-    }
-
-    actions
-    {
-        area(Processing)
-        {
-            action(HostRead)
-            {
-                ApplicationArea = All;
-
-                trigger OnAction()
-                begin
-                    CurrPage.Lines.Page.ReadRec();
-                end;
-            }
-            action(HostNoop)
-            {
-                ApplicationArea = All;
-
-                trigger OnAction()
-                begin
-                end;
-            }
-        }
-    }
-}
-
-page 71029 "PG NR2 B Wks I"
-{
-    PageType = Worksheet;
-    SourceTable = "PG NR2 Head";
-    ApplicationArea = All;
-    UsageCategory = None;
-
-    layout
-    {
-        area(Content)
-        {
-            repeater(Heads)
-            {
-                field(No; Rec."No.") { }
-            }
-        }
-        area(FactBoxes)
-        {
-            part(Lines; "PG NR2 B P I")
             {
                 ApplicationArea = All;
                 SubPageLink = "Item No." = field("No.");
@@ -817,7 +621,12 @@ codeunit 71007 "PG NR2 B Tests"
         Observer.Observe('read', Log.Take());
         Host.Close();
         Observer.Observe('close', Log.Take());
-        Observer.Finish();
+        Observer.Expect('opened', 'p.open=/0//0;p.new=H1/0//0;p.curr=H1/0//0;');
+        Observer.Expect('act1', 'p.act=H1/0//0;p.new=H1/0//0;p.curr=H1/0//0;');
+        Observer.Expect('act2', 'p.act=H1/0//0;p.new=H1/0//0;p.curr=H1/0//0;');
+        Observer.Expect('read', 'p.read=H1/0//0;p.new=H1/0//0;p.curr=H1/0//0;');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -837,7 +646,12 @@ codeunit 71007 "PG NR2 B Tests"
         Observer.Observe('read', Log.Take());
         Host.Close();
         Observer.Observe('close', Log.Take());
-        Observer.Finish();
+        Observer.Expect('opened', 'p.open=/0//0;p.new=H1/0//0;p.curr=H1/0//0;');
+        Observer.Expect('act1', 'p.act=H1/0//0;p.new=H1/0//0;p.curr=H1/0//0;');
+        Observer.Expect('act2', 'p.act=H1/0//0;p.new=H1/0//0;p.curr=H1/0//0;');
+        Observer.Expect('read', 'p.read=H1/0//0;p.new=H1/0//0;p.curr=H1/0//0;');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -857,27 +671,12 @@ codeunit 71007 "PG NR2 B Tests"
         Observer.Observe('read', Log.Take());
         Host.Close();
         Observer.Observe('close', Log.Take());
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure OwnAction_Card_OpenView_InsertYes()
-    var
-        Observer: Codeunit "Probe Observer";
-        Host: TestPage "PG NR2 B Card I";
-    begin
-        Initialize('none');
-        Host.OpenView();
-        Observer.Observe('opened', Log.Take());
-        Host.Lines.PartRead.Invoke();
-        Observer.Observe('act1', Log.Take());
-        Host.Lines.PartRead.Invoke();
-        Observer.Observe('act2', Log.Take());
-        Host.HostRead.Invoke();
-        Observer.Observe('read', Log.Take());
-        Host.Close();
-        Observer.Observe('close', Log.Take());
-        Observer.Finish();
+        Observer.Expect('opened', 'p.open=/0//0;p.new=H1/0//0;p.curr=H1/0//0;');
+        Observer.Expect('act1', 'p.act=H1/0//0;p.new=H1/0//0;p.curr=H1/0//0;');
+        Observer.Expect('act2', 'p.act=H1/0//0;p.new=H1/0//0;p.curr=H1/0//0;');
+        Observer.Expect('read', 'p.read=H1/0//0;p.new=H1/0//0;p.curr=H1/0//0;');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -897,7 +696,12 @@ codeunit 71007 "PG NR2 B Tests"
         Observer.Observe('read', Log.Take());
         Host.Close();
         Observer.Observe('close', Log.Take());
-        Observer.Finish();
+        Observer.Expect('opened', 'p.open=/0//0;p.new=H1/0//0;p.curr=H1/0//0;');
+        Observer.Expect('act1', 'p.act=H1/0//0;p.new=H1/0//0;p.curr=H1/0//0;');
+        Observer.Expect('act2', 'p.act=H1/0//0;p.new=H1/0//0;p.curr=H1/0//0;');
+        Observer.Expect('read', 'p.read=H1/0//0;p.new=H1/0//0;p.curr=H1/0//0;');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -917,47 +721,12 @@ codeunit 71007 "PG NR2 B Tests"
         Observer.Observe('read', Log.Take());
         Host.Close();
         Observer.Observe('close', Log.Take());
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure OwnAction_Document_OpenEdit_InsertYes()
-    var
-        Observer: Codeunit "Probe Observer";
-        Host: TestPage "PG NR2 B Doc I";
-    begin
-        Initialize('none');
-        Host.OpenEdit();
-        Observer.Observe('opened', Log.Take());
-        Host.Lines.PartRead.Invoke();
-        Observer.Observe('act1', Log.Take());
-        Host.Lines.PartRead.Invoke();
-        Observer.Observe('act2', Log.Take());
-        Host.HostRead.Invoke();
-        Observer.Observe('read', Log.Take());
-        Host.Close();
-        Observer.Observe('close', Log.Take());
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure OwnAction_Document_OpenView_InsertYes()
-    var
-        Observer: Codeunit "Probe Observer";
-        Host: TestPage "PG NR2 B Doc I";
-    begin
-        Initialize('none');
-        Host.OpenView();
-        Observer.Observe('opened', Log.Take());
-        Host.Lines.PartRead.Invoke();
-        Observer.Observe('act1', Log.Take());
-        Host.Lines.PartRead.Invoke();
-        Observer.Observe('act2', Log.Take());
-        Host.HostRead.Invoke();
-        Observer.Observe('read', Log.Take());
-        Host.Close();
-        Observer.Observe('close', Log.Take());
-        Observer.Finish();
+        Observer.Expect('opened', 'p.open=/0//0;p.new=H1/0//0;p.curr=H1/0//0;');
+        Observer.Expect('act1', 'p.act=H1/0//0;p.new=H1/0//0;p.curr=H1/0//0;');
+        Observer.Expect('act2', 'p.act=H1/0//0;p.new=H1/0//0;p.curr=H1/0//0;');
+        Observer.Expect('read', 'p.read=H1/0//0;p.new=H1/0//0;p.curr=H1/0//0;');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -977,7 +746,12 @@ codeunit 71007 "PG NR2 B Tests"
         Observer.Observe('read', Log.Take());
         Host.Close();
         Observer.Observe('close', Log.Take());
-        Observer.Finish();
+        Observer.Expect('opened', 'p.open=/0//0;p.new=H1/0//0;p.curr=H1/0//0;');
+        Observer.Expect('act1', 'p.act=H1/0//0;p.new=H1/0//0;p.curr=H1/0//0;');
+        Observer.Expect('act2', 'p.act=H1/0//0;p.new=H1/0//0;p.curr=H1/0//0;');
+        Observer.Expect('read', 'p.read=H1/0//0;p.new=H1/0//0;p.curr=H1/0//0;');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -997,47 +771,12 @@ codeunit 71007 "PG NR2 B Tests"
         Observer.Observe('read', Log.Take());
         Host.Close();
         Observer.Observe('close', Log.Take());
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure OwnAction_ListPlus_OpenEdit_InsertYes()
-    var
-        Observer: Codeunit "Probe Observer";
-        Host: TestPage "PG NR2 B LP I";
-    begin
-        Initialize('none');
-        Host.OpenEdit();
-        Observer.Observe('opened', Log.Take());
-        Host.Lines.PartRead.Invoke();
-        Observer.Observe('act1', Log.Take());
-        Host.Lines.PartRead.Invoke();
-        Observer.Observe('act2', Log.Take());
-        Host.HostRead.Invoke();
-        Observer.Observe('read', Log.Take());
-        Host.Close();
-        Observer.Observe('close', Log.Take());
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure OwnAction_ListPlus_OpenView_InsertYes()
-    var
-        Observer: Codeunit "Probe Observer";
-        Host: TestPage "PG NR2 B LP I";
-    begin
-        Initialize('none');
-        Host.OpenView();
-        Observer.Observe('opened', Log.Take());
-        Host.Lines.PartRead.Invoke();
-        Observer.Observe('act1', Log.Take());
-        Host.Lines.PartRead.Invoke();
-        Observer.Observe('act2', Log.Take());
-        Host.HostRead.Invoke();
-        Observer.Observe('read', Log.Take());
-        Host.Close();
-        Observer.Observe('close', Log.Take());
-        Observer.Finish();
+        Observer.Expect('opened', 'p.open=/0//0;p.new=H1/0//0;p.curr=H1/0//0;');
+        Observer.Expect('act1', 'p.act=H1/0//0;p.new=H1/0//0;p.curr=H1/0//0;');
+        Observer.Expect('act2', 'p.act=H1/0//0;p.new=H1/0//0;p.curr=H1/0//0;');
+        Observer.Expect('read', 'p.read=H1/0//0;p.new=H1/0//0;p.curr=H1/0//0;');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1057,7 +796,12 @@ codeunit 71007 "PG NR2 B Tests"
         Observer.Observe('read', Log.Take());
         Host.Close();
         Observer.Observe('close', Log.Take());
-        Observer.Finish();
+        Observer.Expect('opened', 'p.open=/0//0;p.new=H1/0//0;p.curr=H1/0//0;');
+        Observer.Expect('act1', 'p.act=H1/0//0;p.new=H1/0//0;p.curr=H1/0//0;');
+        Observer.Expect('act2', 'p.act=H1/0//0;p.new=H1/0//0;p.curr=H1/0//0;');
+        Observer.Expect('read', 'p.read=H1/0//0;p.new=H1/0//0;p.curr=H1/0//0;');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1077,47 +821,12 @@ codeunit 71007 "PG NR2 B Tests"
         Observer.Observe('read', Log.Take());
         Host.Close();
         Observer.Observe('close', Log.Take());
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure OwnAction_List_OpenEdit_InsertYes()
-    var
-        Observer: Codeunit "Probe Observer";
-        Host: TestPage "PG NR2 B List I";
-    begin
-        Initialize('none');
-        Host.OpenEdit();
-        Observer.Observe('opened', Log.Take());
-        Host.Lines.PartRead.Invoke();
-        Observer.Observe('act1', Log.Take());
-        Host.Lines.PartRead.Invoke();
-        Observer.Observe('act2', Log.Take());
-        Host.HostRead.Invoke();
-        Observer.Observe('read', Log.Take());
-        Host.Close();
-        Observer.Observe('close', Log.Take());
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure OwnAction_List_OpenView_InsertYes()
-    var
-        Observer: Codeunit "Probe Observer";
-        Host: TestPage "PG NR2 B List I";
-    begin
-        Initialize('none');
-        Host.OpenView();
-        Observer.Observe('opened', Log.Take());
-        Host.Lines.PartRead.Invoke();
-        Observer.Observe('act1', Log.Take());
-        Host.Lines.PartRead.Invoke();
-        Observer.Observe('act2', Log.Take());
-        Host.HostRead.Invoke();
-        Observer.Observe('read', Log.Take());
-        Host.Close();
-        Observer.Observe('close', Log.Take());
-        Observer.Finish();
+        Observer.Expect('opened', 'p.open=/0//0;p.new=H1/0//0;p.curr=H1/0//0;');
+        Observer.Expect('act1', 'p.act=H1/0//0;p.new=H1/0//0;p.curr=H1/0//0;');
+        Observer.Expect('act2', 'p.act=H1/0//0;p.new=H1/0//0;p.curr=H1/0//0;');
+        Observer.Expect('read', 'p.read=H1/0//0;p.new=H1/0//0;p.curr=H1/0//0;');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1137,7 +846,12 @@ codeunit 71007 "PG NR2 B Tests"
         Observer.Observe('read', Log.Take());
         Host.Close();
         Observer.Observe('close', Log.Take());
-        Observer.Finish();
+        Observer.Expect('opened', 'p.open=/0//0;p.new=H1/0//0;p.curr=H1/0//0;');
+        Observer.Expect('act1', 'p.act=H1/0//0;p.new=H1/0//0;p.curr=H1/0//0;');
+        Observer.Expect('act2', 'p.act=H1/0//0;p.new=H1/0//0;p.curr=H1/0//0;');
+        Observer.Expect('read', 'p.read=H1/0//0;p.new=H1/0//0;p.curr=H1/0//0;');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1157,47 +871,12 @@ codeunit 71007 "PG NR2 B Tests"
         Observer.Observe('read', Log.Take());
         Host.Close();
         Observer.Observe('close', Log.Take());
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure OwnAction_Worksheet_OpenEdit_InsertYes()
-    var
-        Observer: Codeunit "Probe Observer";
-        Host: TestPage "PG NR2 B Wks I";
-    begin
-        Initialize('none');
-        Host.OpenEdit();
-        Observer.Observe('opened', Log.Take());
-        Host.Lines.PartRead.Invoke();
-        Observer.Observe('act1', Log.Take());
-        Host.Lines.PartRead.Invoke();
-        Observer.Observe('act2', Log.Take());
-        Host.HostRead.Invoke();
-        Observer.Observe('read', Log.Take());
-        Host.Close();
-        Observer.Observe('close', Log.Take());
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure OwnAction_Worksheet_OpenView_InsertYes()
-    var
-        Observer: Codeunit "Probe Observer";
-        Host: TestPage "PG NR2 B Wks I";
-    begin
-        Initialize('none');
-        Host.OpenView();
-        Observer.Observe('opened', Log.Take());
-        Host.Lines.PartRead.Invoke();
-        Observer.Observe('act1', Log.Take());
-        Host.Lines.PartRead.Invoke();
-        Observer.Observe('act2', Log.Take());
-        Host.HostRead.Invoke();
-        Observer.Observe('read', Log.Take());
-        Host.Close();
-        Observer.Observe('close', Log.Take());
-        Observer.Finish();
+        Observer.Expect('opened', 'p.open=/0//0;p.new=H1/0//0;p.curr=H1/0//0;');
+        Observer.Expect('act1', 'p.act=H1/0//0;p.new=H1/0//0;p.curr=H1/0//0;');
+        Observer.Expect('act2', 'p.act=H1/0//0;p.new=H1/0//0;p.curr=H1/0//0;');
+        Observer.Expect('read', 'p.read=H1/0//0;p.new=H1/0//0;p.curr=H1/0//0;');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1217,7 +896,12 @@ codeunit 71007 "PG NR2 B Tests"
         Observer.Observe('read', Log.Take());
         Host.Close();
         Observer.Observe('close', Log.Take());
-        Observer.Finish();
+        Observer.Expect('opened', 'p.open=/0//0;p.new=H1/0//0;p.curr=H1/0//0;');
+        Observer.Expect('act1', 'p.act=H1/0//0;p.new=H1/0//0;p.curr=H1/0//0;');
+        Observer.Expect('act2', 'p.act=H1/0//0;p.new=H1/0//0;p.curr=H1/0//0;');
+        Observer.Expect('read', 'p.read=H1/0//0;p.new=H1/0//0;p.curr=H1/0//0;');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1237,7 +921,12 @@ codeunit 71007 "PG NR2 B Tests"
         Observer.Observe('read', Log.Take());
         Host.Close();
         Observer.Observe('close', Log.Take());
-        Observer.Finish();
+        Observer.Expect('opened', 'p.open=/0//0;p.new=H1/0//0;p.curr=H1/0//0;');
+        Observer.Expect('act1', 'p.act=H1/0//0;p.new=H1/0//0;p.curr=H1/0//0;');
+        Observer.Expect('act2', 'p.act=H1/0//0;p.new=H1/0//0;p.curr=H1/0//0;');
+        Observer.Expect('read', 'p.read=H1/0//0;p.new=H1/0//0;p.curr=H1/0//0;');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1257,7 +946,12 @@ codeunit 71007 "PG NR2 B Tests"
         Observer.Observe('read', Log.Take());
         Host.Close();
         Observer.Observe('close', Log.Take());
-        Observer.Finish();
+        Observer.Expect('opened', 'p.open=/0//0;p.rec=H1/1/R/1;p.curr=H1/1/R/1;');
+        Observer.Expect('act1', 'p.rec=H1/1/R/1;p.act=H1/1/R/1;p.curr=H1/1/R/1;');
+        Observer.Expect('act2', 'p.rec=H1/1/R/1;p.act=H1/1/R/1;p.curr=H1/1/R/1;');
+        Observer.Expect('read', 'p.read=H1/1/R/1;p.rec=H1/1/R/1;p.curr=H1/1/R/1;');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1277,7 +971,12 @@ codeunit 71007 "PG NR2 B Tests"
         Observer.Observe('read', Log.Take());
         Host.Close();
         Observer.Observe('close', Log.Take());
-        Observer.Finish();
+        Observer.Expect('opened', 'p.open=/0//0;p.rec=H1/1/R/1;p.curr=H1/1/R/1;');
+        Observer.Expect('act1', 'p.rec=H1/1/R/1;p.act=H1/1/R/1;p.curr=H1/1/R/1;');
+        Observer.Expect('act2', 'p.rec=H1/1/R/1;p.act=H1/1/R/1;p.curr=H1/1/R/1;');
+        Observer.Expect('read', 'p.read=H1/1/R/1;p.rec=H1/1/R/1;p.curr=H1/1/R/1;');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
     local procedure Initialize(Data: Text)

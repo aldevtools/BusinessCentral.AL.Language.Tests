@@ -4,6 +4,11 @@
 // local object: the host pages, part pages and their triggers are what the cells measure; the SingleInstance log is owned by
 //   the one test codeunit of this file.
 // Probe (al-runner issues 11746, 11777): New() on a part of a host that is read-only or does not allow inserts.
+// Measured on BC 28.5:
+// - Part in a FactBoxes area: New() raises nothing and no row is created.
+// - Part in the content area of an editable host: New() and SetValue create the row, also with InsertAllowed = false on the host.
+// - Part in the content area of a host that is not editable: New() raises DB:ClientInsertDenied.
+// -   Exception: a Worksheet host opened with OpenView creates the row.
 // Log entries are <part>.<trigger>=<"Item No.">/<Line>/<Cat>/<Kind> of Rec, plus /S when "Show Line" is set.
 // BC versions: 27-29
 
@@ -1692,6 +1697,428 @@ page 71121 "PG NR2 F Wks CodeRO Content"
     end;
 }
 
+page 71122 "PG NR2 F Doc Plain FactBox"
+{
+    PageType = Document;
+    SourceTable = "PG NR2 Head";
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            group(General)
+            {
+                field(No; Rec."No.") { }
+            }
+        }
+        area(FactBoxes)
+        {
+            part(Lines; "PG NR2 F Bare")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Item No." = field("No.");
+            }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(HostRead)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    CurrPage.Lines.Page.ReadRec();
+                end;
+            }
+            action(HostNoop)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                end;
+            }
+        }
+    }
+}
+
+page 71123 "PG NR2 F Doc ReadOnly FactBox"
+{
+    PageType = Document;
+    SourceTable = "PG NR2 Head";
+    Editable = false;
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            group(General)
+            {
+                field(No; Rec."No.") { }
+            }
+        }
+        area(FactBoxes)
+        {
+            part(Lines; "PG NR2 F Bare")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Item No." = field("No.");
+            }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(HostRead)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    CurrPage.Lines.Page.ReadRec();
+                end;
+            }
+            action(HostNoop)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                end;
+            }
+        }
+    }
+}
+
+page 71124 "PG NR2 F Doc NoInsert FactBox"
+{
+    PageType = Document;
+    SourceTable = "PG NR2 Head";
+    InsertAllowed = false;
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            group(General)
+            {
+                field(No; Rec."No.") { }
+            }
+        }
+        area(FactBoxes)
+        {
+            part(Lines; "PG NR2 F Bare")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Item No." = field("No.");
+            }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(HostRead)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    CurrPage.Lines.Page.ReadRec();
+                end;
+            }
+            action(HostNoop)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                end;
+            }
+        }
+    }
+}
+
+page 71125 "PG NR2 F Doc CodeRO FactBox"
+{
+    PageType = Document;
+    SourceTable = "PG NR2 Head";
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            group(General)
+            {
+                field(No; Rec."No.") { }
+            }
+        }
+        area(FactBoxes)
+        {
+            part(Lines; "PG NR2 F Bare")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Item No." = field("No.");
+            }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(HostRead)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    CurrPage.Lines.Page.ReadRec();
+                end;
+            }
+            action(HostNoop)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                end;
+            }
+        }
+    }
+
+    trigger OnOpenPage()
+    begin
+        CurrPage.Editable(false);
+    end;
+}
+
+page 71126 "PG NR2 F LP Plain FactBox"
+{
+    PageType = ListPlus;
+    SourceTable = "PG NR2 Head";
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            group(General)
+            {
+                field(No; Rec."No.") { }
+            }
+        }
+        area(FactBoxes)
+        {
+            part(Lines; "PG NR2 F Bare")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Item No." = field("No.");
+            }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(HostRead)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    CurrPage.Lines.Page.ReadRec();
+                end;
+            }
+            action(HostNoop)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                end;
+            }
+        }
+    }
+}
+
+page 71127 "PG NR2 F LP ReadOnly FactBox"
+{
+    PageType = ListPlus;
+    SourceTable = "PG NR2 Head";
+    Editable = false;
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            group(General)
+            {
+                field(No; Rec."No.") { }
+            }
+        }
+        area(FactBoxes)
+        {
+            part(Lines; "PG NR2 F Bare")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Item No." = field("No.");
+            }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(HostRead)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    CurrPage.Lines.Page.ReadRec();
+                end;
+            }
+            action(HostNoop)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                end;
+            }
+        }
+    }
+}
+
+page 71128 "PG NR2 F LP NoInsert FactBox"
+{
+    PageType = ListPlus;
+    SourceTable = "PG NR2 Head";
+    InsertAllowed = false;
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            group(General)
+            {
+                field(No; Rec."No.") { }
+            }
+        }
+        area(FactBoxes)
+        {
+            part(Lines; "PG NR2 F Bare")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Item No." = field("No.");
+            }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(HostRead)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    CurrPage.Lines.Page.ReadRec();
+                end;
+            }
+            action(HostNoop)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                end;
+            }
+        }
+    }
+}
+
+page 71129 "PG NR2 F LP CodeRO FactBox"
+{
+    PageType = ListPlus;
+    SourceTable = "PG NR2 Head";
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            group(General)
+            {
+                field(No; Rec."No.") { }
+            }
+        }
+        area(FactBoxes)
+        {
+            part(Lines; "PG NR2 F Bare")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Item No." = field("No.");
+            }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(HostRead)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    CurrPage.Lines.Page.ReadRec();
+                end;
+            }
+            action(HostNoop)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                end;
+            }
+        }
+    }
+
+    trigger OnOpenPage()
+    begin
+        CurrPage.Editable(false);
+    end;
+}
+
 codeunit 71029 "PG NR2 F Tests"
 {
     Subtype = Test;
@@ -1722,7 +2149,18 @@ codeunit 71029 "PG NR2 F Tests"
         Host.Close();
         Observer.Observe('close', Log.Take());
         Observer.Observe('rows', Rows());
-        Observer.Finish();
+        Observer.Expect('opened', 'p.open=/0//0;p.new=H1/0//0;p.curr=H1/0//0;');
+        Observer.Expect('new', 'p.new=H1/0//0;p.curr=H1/0//0;');
+        Observer.Expect('ctl', 'H1/0//0');
+        Observer.Expect('editable', 'Yes');
+        Observer.Expect('set', '');
+        Observer.Expect('ctlset', 'H1/0/C/0');
+        Observer.Expect('rowsset', '');
+        Observer.Expect('next', 'p.new=H1/0//0;p.curr=H1/0//0;');
+        Observer.Expect('rowsnext', 'H1/0/C/0;');
+        Observer.Expect('close', '');
+        Observer.Expect('rows', 'H1/0/C/0;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1748,7 +2186,18 @@ codeunit 71029 "PG NR2 F Tests"
         Host.Close();
         Observer.Observe('close', Log.Take());
         Observer.Observe('rows', Rows());
-        Observer.Finish();
+        Observer.Expect('opened', 'p.open=/0//0;p.rec=H1/1/R/1;p.curr=H1/1/R/1;');
+        Observer.Expect('new', 'p.new=H1/0//0;p.curr=H1/0//0;');
+        Observer.Expect('ctl', 'H1/0//0');
+        Observer.Expect('editable', 'Yes');
+        Observer.Expect('set', '');
+        Observer.Expect('ctlset', 'H1/0/C/0');
+        Observer.Expect('rowsset', 'H1/1/R/1;');
+        Observer.Expect('next', 'p.new=H1/0//0;p.curr=H1/0//0;');
+        Observer.Expect('rowsnext', 'H1/0/C/0;H1/1/R/1;');
+        Observer.Expect('close', '');
+        Observer.Expect('rows', 'H1/0/C/0;H1/1/R/1;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1764,7 +2213,11 @@ codeunit 71029 "PG NR2 F Tests"
         asserterror Host.Lines.New();
         Observer.ObserveError('step1');
         Observer.Observe('step1|log', Log.Take());
-        Observer.Finish();
+        Observer.Expect('opened', 'p.open=/0//0;p.new=H1/0//0;p.curr=H1/0//0;');
+        Observer.Expect('step1|text', 'New method failed because Insert is not allowed. Page = PG NR2 F Bare, Id = 71090.');
+        Observer.Expect('step1|code', 'DB:ClientInsertDenied');
+        Observer.Expect('step1|log', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1780,7 +2233,11 @@ codeunit 71029 "PG NR2 F Tests"
         asserterror Host.Lines.New();
         Observer.ObserveError('step1');
         Observer.Observe('step1|log', Log.Take());
-        Observer.Finish();
+        Observer.Expect('opened', 'p.open=/0//0;p.rec=H1/1/R/1;p.curr=H1/1/R/1;');
+        Observer.Expect('step1|text', 'New method failed because Insert is not allowed. Page = PG NR2 F Bare, Id = 71090.');
+        Observer.Expect('step1|code', 'DB:ClientInsertDenied');
+        Observer.Expect('step1|log', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1806,33 +2263,18 @@ codeunit 71029 "PG NR2 F Tests"
         Host.Close();
         Observer.Observe('close', Log.Take());
         Observer.Observe('rows', Rows());
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure New_Card_NoInsert_OpenEdit_OneRow()
-    var
-        Observer: Codeunit "Probe Observer";
-        Host: TestPage "PG NR2 F Card NoInsert";
-    begin
-        Initialize('h1');
-        Host.OpenEdit();
-        Observer.Observe('opened', Log.Take());
-        Host.Lines.New();
-        Observer.Observe('new', Log.Take());
-        Observer.Observe('ctl', StrSubstNo('%1/%2/%3/%4', Host.Lines.ItemNo.Value(), Host.Lines.LineNo.Value(), Host.Lines.Cat.Value(), Host.Lines.Kind.Value()));
-        Observer.Observe('editable', Format(Host.Lines.Cat.Editable()));
-        Host.Lines.Cat.SetValue('C');
-        Observer.Observe('set', Log.Take());
-        Observer.Observe('ctlset', StrSubstNo('%1/%2/%3/%4', Host.Lines.ItemNo.Value(), Host.Lines.LineNo.Value(), Host.Lines.Cat.Value(), Host.Lines.Kind.Value()));
-        Observer.Observe('rowsset', Rows());
-        Host.Lines.Next();
-        Observer.Observe('next', Log.Take());
-        Observer.Observe('rowsnext', Rows());
-        Host.Close();
-        Observer.Observe('close', Log.Take());
-        Observer.Observe('rows', Rows());
-        Observer.Finish();
+        Observer.Expect('opened', 'p.open=/0//0;p.new=H1/0//0;p.curr=H1/0//0;');
+        Observer.Expect('new', 'p.new=H1/0//0;p.curr=H1/0//0;');
+        Observer.Expect('ctl', 'H1/0//0');
+        Observer.Expect('editable', 'Yes');
+        Observer.Expect('set', '');
+        Observer.Expect('ctlset', 'H1/0/C/0');
+        Observer.Expect('rowsset', '');
+        Observer.Expect('next', 'p.new=H1/0//0;p.curr=H1/0//0;');
+        Observer.Expect('rowsnext', 'H1/0/C/0;');
+        Observer.Expect('close', '');
+        Observer.Expect('rows', 'H1/0/C/0;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1848,7 +2290,11 @@ codeunit 71029 "PG NR2 F Tests"
         asserterror Host.Lines.New();
         Observer.ObserveError('step1');
         Observer.Observe('step1|log', Log.Take());
-        Observer.Finish();
+        Observer.Expect('opened', 'p.open=/0//0;p.new=H1/0//0;p.curr=H1/0//0;');
+        Observer.Expect('step1|text', 'New method failed because Insert is not allowed. Page = , Id = 71090.');
+        Observer.Expect('step1|code', 'DB:ClientInsertDenied');
+        Observer.Expect('step1|log', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1864,7 +2310,11 @@ codeunit 71029 "PG NR2 F Tests"
         asserterror Host.Lines.New();
         Observer.ObserveError('step1');
         Observer.Observe('step1|log', Log.Take());
-        Observer.Finish();
+        Observer.Expect('opened', 'p.open=/0//0;p.rec=H1/1/R/1;p.curr=H1/1/R/1;');
+        Observer.Expect('step1|text', 'New method failed because Insert is not allowed. Page = , Id = 71090.');
+        Observer.Expect('step1|code', 'DB:ClientInsertDenied');
+        Observer.Expect('step1|log', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1890,7 +2340,18 @@ codeunit 71029 "PG NR2 F Tests"
         Host.Close();
         Observer.Observe('close', Log.Take());
         Observer.Observe('rows', Rows());
-        Observer.Finish();
+        Observer.Expect('opened', 'p.open=/0//0;p.new=H1/0//0;p.curr=H1/0//0;');
+        Observer.Expect('new', 'p.new=H1/0//0;p.curr=H1/0//0;');
+        Observer.Expect('ctl', 'H1/0//0');
+        Observer.Expect('editable', 'No');
+        Observer.Expect('set', '');
+        Observer.Expect('ctlset', 'H1/0/C/0');
+        Observer.Expect('rowsset', '');
+        Observer.Expect('next', '');
+        Observer.Expect('rowsnext', '');
+        Observer.Expect('close', '');
+        Observer.Expect('rows', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1916,7 +2377,18 @@ codeunit 71029 "PG NR2 F Tests"
         Host.Close();
         Observer.Observe('close', Log.Take());
         Observer.Observe('rows', Rows());
-        Observer.Finish();
+        Observer.Expect('opened', 'p.open=/0//0;p.rec=H1/1/R/1;p.curr=H1/1/R/1;');
+        Observer.Expect('new', 'p.new=H1/0//0;p.curr=H1/0//0;');
+        Observer.Expect('ctl', 'H1/0//0');
+        Observer.Expect('editable', 'No');
+        Observer.Expect('set', '');
+        Observer.Expect('ctlset', 'H1/0/C/0');
+        Observer.Expect('rowsset', 'H1/1/R/1;');
+        Observer.Expect('next', '');
+        Observer.Expect('rowsnext', 'H1/1/R/1;');
+        Observer.Expect('close', '');
+        Observer.Expect('rows', 'H1/1/R/1;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1942,7 +2414,18 @@ codeunit 71029 "PG NR2 F Tests"
         Host.Close();
         Observer.Observe('close', Log.Take());
         Observer.Observe('rows', Rows());
-        Observer.Finish();
+        Observer.Expect('opened', 'p.open=/0//0;p.new=H1/0//0;p.curr=H1/0//0;');
+        Observer.Expect('new', 'p.new=H1/0//0;p.curr=H1/0//0;');
+        Observer.Expect('ctl', 'H1/0//0');
+        Observer.Expect('editable', 'No');
+        Observer.Expect('set', '');
+        Observer.Expect('ctlset', 'H1/0/C/0');
+        Observer.Expect('rowsset', '');
+        Observer.Expect('next', '');
+        Observer.Expect('rowsnext', '');
+        Observer.Expect('close', '');
+        Observer.Expect('rows', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1968,7 +2451,18 @@ codeunit 71029 "PG NR2 F Tests"
         Host.Close();
         Observer.Observe('close', Log.Take());
         Observer.Observe('rows', Rows());
-        Observer.Finish();
+        Observer.Expect('opened', 'p.open=/0//0;p.rec=H1/1/R/1;p.curr=H1/1/R/1;');
+        Observer.Expect('new', 'p.new=H1/0//0;p.curr=H1/0//0;');
+        Observer.Expect('ctl', 'H1/0//0');
+        Observer.Expect('editable', 'No');
+        Observer.Expect('set', '');
+        Observer.Expect('ctlset', 'H1/0/C/0');
+        Observer.Expect('rowsset', 'H1/1/R/1;');
+        Observer.Expect('next', '');
+        Observer.Expect('rowsnext', 'H1/1/R/1;');
+        Observer.Expect('close', '');
+        Observer.Expect('rows', 'H1/1/R/1;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1994,33 +2488,18 @@ codeunit 71029 "PG NR2 F Tests"
         Host.Close();
         Observer.Observe('close', Log.Take());
         Observer.Observe('rows', Rows());
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure New_Card_PartFactBox_ReadOnly_OpenEdit_OneRow()
-    var
-        Observer: Codeunit "Probe Observer";
-        Host: TestPage "PG NR2 F Card ReadOnly FactBox";
-    begin
-        Initialize('h1');
-        Host.OpenEdit();
-        Observer.Observe('opened', Log.Take());
-        Host.Lines.New();
-        Observer.Observe('new', Log.Take());
-        Observer.Observe('ctl', StrSubstNo('%1/%2/%3/%4', Host.Lines.ItemNo.Value(), Host.Lines.LineNo.Value(), Host.Lines.Cat.Value(), Host.Lines.Kind.Value()));
-        Observer.Observe('editable', Format(Host.Lines.Cat.Editable()));
-        Host.Lines.Cat.SetValue('C');
-        Observer.Observe('set', Log.Take());
-        Observer.Observe('ctlset', StrSubstNo('%1/%2/%3/%4', Host.Lines.ItemNo.Value(), Host.Lines.LineNo.Value(), Host.Lines.Cat.Value(), Host.Lines.Kind.Value()));
-        Observer.Observe('rowsset', Rows());
-        Host.Lines.Next();
-        Observer.Observe('next', Log.Take());
-        Observer.Observe('rowsnext', Rows());
-        Host.Close();
-        Observer.Observe('close', Log.Take());
-        Observer.Observe('rows', Rows());
-        Observer.Finish();
+        Observer.Expect('opened', 'p.open=/0//0;p.new=H1/0//0;p.curr=H1/0//0;');
+        Observer.Expect('new', 'p.new=H1/0//0;p.curr=H1/0//0;');
+        Observer.Expect('ctl', 'H1/0//0');
+        Observer.Expect('editable', 'No');
+        Observer.Expect('set', '');
+        Observer.Expect('ctlset', 'H1/0/C/0');
+        Observer.Expect('rowsset', '');
+        Observer.Expect('next', '');
+        Observer.Expect('rowsnext', '');
+        Observer.Expect('close', '');
+        Observer.Expect('rows', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2046,33 +2525,18 @@ codeunit 71029 "PG NR2 F Tests"
         Host.Close();
         Observer.Observe('close', Log.Take());
         Observer.Observe('rows', Rows());
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure New_Card_PartFactBox_NoInsert_OpenEdit_OneRow()
-    var
-        Observer: Codeunit "Probe Observer";
-        Host: TestPage "PG NR2 F Card NoInsert FactBox";
-    begin
-        Initialize('h1');
-        Host.OpenEdit();
-        Observer.Observe('opened', Log.Take());
-        Host.Lines.New();
-        Observer.Observe('new', Log.Take());
-        Observer.Observe('ctl', StrSubstNo('%1/%2/%3/%4', Host.Lines.ItemNo.Value(), Host.Lines.LineNo.Value(), Host.Lines.Cat.Value(), Host.Lines.Kind.Value()));
-        Observer.Observe('editable', Format(Host.Lines.Cat.Editable()));
-        Host.Lines.Cat.SetValue('C');
-        Observer.Observe('set', Log.Take());
-        Observer.Observe('ctlset', StrSubstNo('%1/%2/%3/%4', Host.Lines.ItemNo.Value(), Host.Lines.LineNo.Value(), Host.Lines.Cat.Value(), Host.Lines.Kind.Value()));
-        Observer.Observe('rowsset', Rows());
-        Host.Lines.Next();
-        Observer.Observe('next', Log.Take());
-        Observer.Observe('rowsnext', Rows());
-        Host.Close();
-        Observer.Observe('close', Log.Take());
-        Observer.Observe('rows', Rows());
-        Observer.Finish();
+        Observer.Expect('opened', 'p.open=/0//0;p.new=H1/0//0;p.curr=H1/0//0;');
+        Observer.Expect('new', 'p.new=H1/0//0;p.curr=H1/0//0;');
+        Observer.Expect('ctl', 'H1/0//0');
+        Observer.Expect('editable', 'No');
+        Observer.Expect('set', '');
+        Observer.Expect('ctlset', 'H1/0/C/0');
+        Observer.Expect('rowsset', '');
+        Observer.Expect('next', '');
+        Observer.Expect('rowsnext', '');
+        Observer.Expect('close', '');
+        Observer.Expect('rows', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2098,33 +2562,18 @@ codeunit 71029 "PG NR2 F Tests"
         Host.Close();
         Observer.Observe('close', Log.Take());
         Observer.Observe('rows', Rows());
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure New_Card_PartFactBox_CodeRO_OpenEdit_OneRow()
-    var
-        Observer: Codeunit "Probe Observer";
-        Host: TestPage "PG NR2 F Card CodeRO FactBox";
-    begin
-        Initialize('h1');
-        Host.OpenEdit();
-        Observer.Observe('opened', Log.Take());
-        Host.Lines.New();
-        Observer.Observe('new', Log.Take());
-        Observer.Observe('ctl', StrSubstNo('%1/%2/%3/%4', Host.Lines.ItemNo.Value(), Host.Lines.LineNo.Value(), Host.Lines.Cat.Value(), Host.Lines.Kind.Value()));
-        Observer.Observe('editable', Format(Host.Lines.Cat.Editable()));
-        Host.Lines.Cat.SetValue('C');
-        Observer.Observe('set', Log.Take());
-        Observer.Observe('ctlset', StrSubstNo('%1/%2/%3/%4', Host.Lines.ItemNo.Value(), Host.Lines.LineNo.Value(), Host.Lines.Cat.Value(), Host.Lines.Kind.Value()));
-        Observer.Observe('rowsset', Rows());
-        Host.Lines.Next();
-        Observer.Observe('next', Log.Take());
-        Observer.Observe('rowsnext', Rows());
-        Host.Close();
-        Observer.Observe('close', Log.Take());
-        Observer.Observe('rows', Rows());
-        Observer.Finish();
+        Observer.Expect('opened', 'p.open=/0//0;p.new=H1/0//0;p.curr=H1/0//0;');
+        Observer.Expect('new', 'p.new=H1/0//0;p.curr=H1/0//0;');
+        Observer.Expect('ctl', 'H1/0//0');
+        Observer.Expect('editable', 'No');
+        Observer.Expect('set', '');
+        Observer.Expect('ctlset', 'H1/0/C/0');
+        Observer.Expect('rowsset', '');
+        Observer.Expect('next', '');
+        Observer.Expect('rowsnext', '');
+        Observer.Expect('close', '');
+        Observer.Expect('rows', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2150,7 +2599,18 @@ codeunit 71029 "PG NR2 F Tests"
         Host.Close();
         Observer.Observe('close', Log.Take());
         Observer.Observe('rows', Rows());
-        Observer.Finish();
+        Observer.Expect('opened', 'p.open=/0//0;p.new=H1/0//0;p.curr=H1/0//0;');
+        Observer.Expect('new', 'p.new=H1/0//0;p.curr=H1/0//0;');
+        Observer.Expect('ctl', 'H1/0//0');
+        Observer.Expect('editable', 'Yes');
+        Observer.Expect('set', '');
+        Observer.Expect('ctlset', 'H1/0/C/0');
+        Observer.Expect('rowsset', '');
+        Observer.Expect('next', 'p.new=H1/0//0;p.curr=H1/0//0;');
+        Observer.Expect('rowsnext', 'H1/0/C/0;');
+        Observer.Expect('close', '');
+        Observer.Expect('rows', 'H1/0/C/0;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2176,7 +2636,18 @@ codeunit 71029 "PG NR2 F Tests"
         Host.Close();
         Observer.Observe('close', Log.Take());
         Observer.Observe('rows', Rows());
-        Observer.Finish();
+        Observer.Expect('opened', 'p.open=/0//0;p.rec=H1/1/R/1;p.curr=H1/1/R/1;');
+        Observer.Expect('new', 'p.new=H1/0//0;p.curr=H1/0//0;');
+        Observer.Expect('ctl', 'H1/0//0');
+        Observer.Expect('editable', 'Yes');
+        Observer.Expect('set', '');
+        Observer.Expect('ctlset', 'H1/0/C/0');
+        Observer.Expect('rowsset', 'H1/1/R/1;');
+        Observer.Expect('next', 'p.new=H1/0//0;p.curr=H1/0//0;');
+        Observer.Expect('rowsnext', 'H1/0/C/0;H1/1/R/1;');
+        Observer.Expect('close', '');
+        Observer.Expect('rows', 'H1/0/C/0;H1/1/R/1;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2192,7 +2663,11 @@ codeunit 71029 "PG NR2 F Tests"
         asserterror Host.Lines.New();
         Observer.ObserveError('step1');
         Observer.Observe('step1|log', Log.Take());
-        Observer.Finish();
+        Observer.Expect('opened', 'p.open=/0//0;p.new=H1/0//0;p.curr=H1/0//0;');
+        Observer.Expect('step1|text', 'New method failed because Insert is not allowed. Page = PG NR2 F Bare, Id = 71090.');
+        Observer.Expect('step1|code', 'DB:ClientInsertDenied');
+        Observer.Expect('step1|log', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2208,7 +2683,11 @@ codeunit 71029 "PG NR2 F Tests"
         asserterror Host.Lines.New();
         Observer.ObserveError('step1');
         Observer.Observe('step1|log', Log.Take());
-        Observer.Finish();
+        Observer.Expect('opened', 'p.open=/0//0;p.rec=H1/1/R/1;p.curr=H1/1/R/1;');
+        Observer.Expect('step1|text', 'New method failed because Insert is not allowed. Page = PG NR2 F Bare, Id = 71090.');
+        Observer.Expect('step1|code', 'DB:ClientInsertDenied');
+        Observer.Expect('step1|log', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2224,7 +2703,11 @@ codeunit 71029 "PG NR2 F Tests"
         asserterror Host.Lines.New();
         Observer.ObserveError('step1');
         Observer.Observe('step1|log', Log.Take());
-        Observer.Finish();
+        Observer.Expect('opened', 'p.open=/0//0;p.new=H1/0//0;p.curr=H1/0//0;');
+        Observer.Expect('step1|text', 'New method failed because Insert is not allowed. Page = PG NR2 F Bare, Id = 71090.');
+        Observer.Expect('step1|code', 'DB:ClientInsertDenied');
+        Observer.Expect('step1|log', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2240,7 +2723,11 @@ codeunit 71029 "PG NR2 F Tests"
         asserterror Host.Lines.New();
         Observer.ObserveError('step1');
         Observer.Observe('step1|log', Log.Take());
-        Observer.Finish();
+        Observer.Expect('opened', 'p.open=/0//0;p.rec=H1/1/R/1;p.curr=H1/1/R/1;');
+        Observer.Expect('step1|text', 'New method failed because Insert is not allowed. Page = PG NR2 F Bare, Id = 71090.');
+        Observer.Expect('step1|code', 'DB:ClientInsertDenied');
+        Observer.Expect('step1|log', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2266,33 +2753,18 @@ codeunit 71029 "PG NR2 F Tests"
         Host.Close();
         Observer.Observe('close', Log.Take());
         Observer.Observe('rows', Rows());
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure New_Document_NoInsert_OpenEdit_OneRow()
-    var
-        Observer: Codeunit "Probe Observer";
-        Host: TestPage "PG NR2 F Doc NoInsert";
-    begin
-        Initialize('h1');
-        Host.OpenEdit();
-        Observer.Observe('opened', Log.Take());
-        Host.Lines.New();
-        Observer.Observe('new', Log.Take());
-        Observer.Observe('ctl', StrSubstNo('%1/%2/%3/%4', Host.Lines.ItemNo.Value(), Host.Lines.LineNo.Value(), Host.Lines.Cat.Value(), Host.Lines.Kind.Value()));
-        Observer.Observe('editable', Format(Host.Lines.Cat.Editable()));
-        Host.Lines.Cat.SetValue('C');
-        Observer.Observe('set', Log.Take());
-        Observer.Observe('ctlset', StrSubstNo('%1/%2/%3/%4', Host.Lines.ItemNo.Value(), Host.Lines.LineNo.Value(), Host.Lines.Cat.Value(), Host.Lines.Kind.Value()));
-        Observer.Observe('rowsset', Rows());
-        Host.Lines.Next();
-        Observer.Observe('next', Log.Take());
-        Observer.Observe('rowsnext', Rows());
-        Host.Close();
-        Observer.Observe('close', Log.Take());
-        Observer.Observe('rows', Rows());
-        Observer.Finish();
+        Observer.Expect('opened', 'p.open=/0//0;p.new=H1/0//0;p.curr=H1/0//0;');
+        Observer.Expect('new', 'p.new=H1/0//0;p.curr=H1/0//0;');
+        Observer.Expect('ctl', 'H1/0//0');
+        Observer.Expect('editable', 'Yes');
+        Observer.Expect('set', '');
+        Observer.Expect('ctlset', 'H1/0/C/0');
+        Observer.Expect('rowsset', '');
+        Observer.Expect('next', 'p.new=H1/0//0;p.curr=H1/0//0;');
+        Observer.Expect('rowsnext', 'H1/0/C/0;');
+        Observer.Expect('close', '');
+        Observer.Expect('rows', 'H1/0/C/0;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2308,23 +2780,11 @@ codeunit 71029 "PG NR2 F Tests"
         asserterror Host.Lines.New();
         Observer.ObserveError('step1');
         Observer.Observe('step1|log', Log.Take());
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure New_Document_CodeRO_OpenEdit_OneRow()
-    var
-        Observer: Codeunit "Probe Observer";
-        Host: TestPage "PG NR2 F Doc CodeRO";
-    begin
-        Initialize('h1');
-        Commit();
-        Host.OpenEdit();
-        Observer.Observe('opened', Log.Take());
-        asserterror Host.Lines.New();
-        Observer.ObserveError('step1');
-        Observer.Observe('step1|log', Log.Take());
-        Observer.Finish();
+        Observer.Expect('opened', 'p.open=/0//0;p.new=H1/0//0;p.curr=H1/0//0;');
+        Observer.Expect('step1|text', 'New method failed because Insert is not allowed. Page = , Id = 71090.');
+        Observer.Expect('step1|code', 'DB:ClientInsertDenied');
+        Observer.Expect('step1|log', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2350,7 +2810,18 @@ codeunit 71029 "PG NR2 F Tests"
         Host.Close();
         Observer.Observe('close', Log.Take());
         Observer.Observe('rows', Rows());
-        Observer.Finish();
+        Observer.Expect('opened', 'p.open=/0//0;p.new=H1/0//0;p.curr=H1/0//0;');
+        Observer.Expect('new', 'p.new=H1/0//0;p.curr=H1/0//0;');
+        Observer.Expect('ctl', 'H1/0//0');
+        Observer.Expect('editable', 'Yes');
+        Observer.Expect('set', '');
+        Observer.Expect('ctlset', 'H1/0/C/0');
+        Observer.Expect('rowsset', '');
+        Observer.Expect('next', 'p.new=H1/0//0;p.curr=H1/0//0;');
+        Observer.Expect('rowsnext', 'H1/0/C/0;');
+        Observer.Expect('close', '');
+        Observer.Expect('rows', 'H1/0/C/0;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2376,7 +2847,18 @@ codeunit 71029 "PG NR2 F Tests"
         Host.Close();
         Observer.Observe('close', Log.Take());
         Observer.Observe('rows', Rows());
-        Observer.Finish();
+        Observer.Expect('opened', 'p.open=/0//0;p.rec=H1/1/R/1;p.curr=H1/1/R/1;');
+        Observer.Expect('new', 'p.new=H1/0//0;p.curr=H1/0//0;');
+        Observer.Expect('ctl', 'H1/0//0');
+        Observer.Expect('editable', 'Yes');
+        Observer.Expect('set', '');
+        Observer.Expect('ctlset', 'H1/0/C/0');
+        Observer.Expect('rowsset', 'H1/1/R/1;');
+        Observer.Expect('next', 'p.new=H1/0//0;p.curr=H1/0//0;');
+        Observer.Expect('rowsnext', 'H1/0/C/0;H1/1/R/1;');
+        Observer.Expect('close', '');
+        Observer.Expect('rows', 'H1/0/C/0;H1/1/R/1;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2392,7 +2874,11 @@ codeunit 71029 "PG NR2 F Tests"
         asserterror Host.Lines.New();
         Observer.ObserveError('step1');
         Observer.Observe('step1|log', Log.Take());
-        Observer.Finish();
+        Observer.Expect('opened', 'p.open=/0//0;p.new=H1/0//0;p.curr=H1/0//0;');
+        Observer.Expect('step1|text', 'New method failed because Insert is not allowed. Page = PG NR2 F Bare, Id = 71090.');
+        Observer.Expect('step1|code', 'DB:ClientInsertDenied');
+        Observer.Expect('step1|log', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2408,7 +2894,11 @@ codeunit 71029 "PG NR2 F Tests"
         asserterror Host.Lines.New();
         Observer.ObserveError('step1');
         Observer.Observe('step1|log', Log.Take());
-        Observer.Finish();
+        Observer.Expect('opened', 'p.open=/0//0;p.rec=H1/1/R/1;p.curr=H1/1/R/1;');
+        Observer.Expect('step1|text', 'New method failed because Insert is not allowed. Page = PG NR2 F Bare, Id = 71090.');
+        Observer.Expect('step1|code', 'DB:ClientInsertDenied');
+        Observer.Expect('step1|log', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2424,23 +2914,11 @@ codeunit 71029 "PG NR2 F Tests"
         asserterror Host.Lines.New();
         Observer.ObserveError('step1');
         Observer.Observe('step1|log', Log.Take());
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure New_ListPlus_ReadOnly_OpenEdit_OneRow()
-    var
-        Observer: Codeunit "Probe Observer";
-        Host: TestPage "PG NR2 F LP ReadOnly";
-    begin
-        Initialize('h1');
-        Commit();
-        Host.OpenEdit();
-        Observer.Observe('opened', Log.Take());
-        asserterror Host.Lines.New();
-        Observer.ObserveError('step1');
-        Observer.Observe('step1|log', Log.Take());
-        Observer.Finish();
+        Observer.Expect('opened', 'p.open=/0//0;p.new=H1/0//0;p.curr=H1/0//0;');
+        Observer.Expect('step1|text', 'New method failed because Insert is not allowed. Page = PG NR2 F Bare, Id = 71090.');
+        Observer.Expect('step1|code', 'DB:ClientInsertDenied');
+        Observer.Expect('step1|log', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2466,33 +2944,18 @@ codeunit 71029 "PG NR2 F Tests"
         Host.Close();
         Observer.Observe('close', Log.Take());
         Observer.Observe('rows', Rows());
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure New_ListPlus_NoInsert_OpenEdit_OneRow()
-    var
-        Observer: Codeunit "Probe Observer";
-        Host: TestPage "PG NR2 F LP NoInsert";
-    begin
-        Initialize('h1');
-        Host.OpenEdit();
-        Observer.Observe('opened', Log.Take());
-        Host.Lines.New();
-        Observer.Observe('new', Log.Take());
-        Observer.Observe('ctl', StrSubstNo('%1/%2/%3/%4', Host.Lines.ItemNo.Value(), Host.Lines.LineNo.Value(), Host.Lines.Cat.Value(), Host.Lines.Kind.Value()));
-        Observer.Observe('editable', Format(Host.Lines.Cat.Editable()));
-        Host.Lines.Cat.SetValue('C');
-        Observer.Observe('set', Log.Take());
-        Observer.Observe('ctlset', StrSubstNo('%1/%2/%3/%4', Host.Lines.ItemNo.Value(), Host.Lines.LineNo.Value(), Host.Lines.Cat.Value(), Host.Lines.Kind.Value()));
-        Observer.Observe('rowsset', Rows());
-        Host.Lines.Next();
-        Observer.Observe('next', Log.Take());
-        Observer.Observe('rowsnext', Rows());
-        Host.Close();
-        Observer.Observe('close', Log.Take());
-        Observer.Observe('rows', Rows());
-        Observer.Finish();
+        Observer.Expect('opened', 'p.open=/0//0;p.new=H1/0//0;p.curr=H1/0//0;');
+        Observer.Expect('new', 'p.new=H1/0//0;p.curr=H1/0//0;');
+        Observer.Expect('ctl', 'H1/0//0');
+        Observer.Expect('editable', 'Yes');
+        Observer.Expect('set', '');
+        Observer.Expect('ctlset', 'H1/0/C/0');
+        Observer.Expect('rowsset', '');
+        Observer.Expect('next', 'p.new=H1/0//0;p.curr=H1/0//0;');
+        Observer.Expect('rowsnext', 'H1/0/C/0;');
+        Observer.Expect('close', '');
+        Observer.Expect('rows', 'H1/0/C/0;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2508,23 +2971,11 @@ codeunit 71029 "PG NR2 F Tests"
         asserterror Host.Lines.New();
         Observer.ObserveError('step1');
         Observer.Observe('step1|log', Log.Take());
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure New_ListPlus_CodeRO_OpenEdit_OneRow()
-    var
-        Observer: Codeunit "Probe Observer";
-        Host: TestPage "PG NR2 F LP CodeRO";
-    begin
-        Initialize('h1');
-        Commit();
-        Host.OpenEdit();
-        Observer.Observe('opened', Log.Take());
-        asserterror Host.Lines.New();
-        Observer.ObserveError('step1');
-        Observer.Observe('step1|log', Log.Take());
-        Observer.Finish();
+        Observer.Expect('opened', 'p.open=/0//0;p.new=H1/0//0;p.curr=H1/0//0;');
+        Observer.Expect('step1|text', 'New method failed because Insert is not allowed. Page = , Id = 71090.');
+        Observer.Expect('step1|code', 'DB:ClientInsertDenied');
+        Observer.Expect('step1|log', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2550,7 +3001,18 @@ codeunit 71029 "PG NR2 F Tests"
         Host.Close();
         Observer.Observe('close', Log.Take());
         Observer.Observe('rows', Rows());
-        Observer.Finish();
+        Observer.Expect('opened', 'p.open=/0//0;p.new=H1/0//0;p.curr=H1/0//0;');
+        Observer.Expect('new', 'p.new=H1/0//0;p.curr=H1/0//0;');
+        Observer.Expect('ctl', 'H1/0//0');
+        Observer.Expect('editable', 'No');
+        Observer.Expect('set', '');
+        Observer.Expect('ctlset', 'H1/0/C/0');
+        Observer.Expect('rowsset', '');
+        Observer.Expect('next', '');
+        Observer.Expect('rowsnext', '');
+        Observer.Expect('close', '');
+        Observer.Expect('rows', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2576,7 +3038,18 @@ codeunit 71029 "PG NR2 F Tests"
         Host.Close();
         Observer.Observe('close', Log.Take());
         Observer.Observe('rows', Rows());
-        Observer.Finish();
+        Observer.Expect('opened', 'p.open=/0//0;p.rec=H1/1/R/1;p.curr=H1/1/R/1;');
+        Observer.Expect('new', 'p.new=H1/0//0;p.curr=H1/0//0;');
+        Observer.Expect('ctl', 'H1/0//0');
+        Observer.Expect('editable', 'No');
+        Observer.Expect('set', '');
+        Observer.Expect('ctlset', 'H1/0/C/0');
+        Observer.Expect('rowsset', 'H1/1/R/1;');
+        Observer.Expect('next', '');
+        Observer.Expect('rowsnext', 'H1/1/R/1;');
+        Observer.Expect('close', '');
+        Observer.Expect('rows', 'H1/1/R/1;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2602,7 +3075,18 @@ codeunit 71029 "PG NR2 F Tests"
         Host.Close();
         Observer.Observe('close', Log.Take());
         Observer.Observe('rows', Rows());
-        Observer.Finish();
+        Observer.Expect('opened', 'p.open=/0//0;p.new=H1/0//0;p.curr=H1/0//0;');
+        Observer.Expect('new', 'p.new=H1/0//0;p.curr=H1/0//0;');
+        Observer.Expect('ctl', 'H1/0//0');
+        Observer.Expect('editable', 'No');
+        Observer.Expect('set', '');
+        Observer.Expect('ctlset', 'H1/0/C/0');
+        Observer.Expect('rowsset', '');
+        Observer.Expect('next', '');
+        Observer.Expect('rowsnext', '');
+        Observer.Expect('close', '');
+        Observer.Expect('rows', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2628,7 +3112,18 @@ codeunit 71029 "PG NR2 F Tests"
         Host.Close();
         Observer.Observe('close', Log.Take());
         Observer.Observe('rows', Rows());
-        Observer.Finish();
+        Observer.Expect('opened', 'p.open=/0//0;p.rec=H1/1/R/1;p.curr=H1/1/R/1;');
+        Observer.Expect('new', 'p.new=H1/0//0;p.curr=H1/0//0;');
+        Observer.Expect('ctl', 'H1/0//0');
+        Observer.Expect('editable', 'No');
+        Observer.Expect('set', '');
+        Observer.Expect('ctlset', 'H1/0/C/0');
+        Observer.Expect('rowsset', 'H1/1/R/1;');
+        Observer.Expect('next', '');
+        Observer.Expect('rowsnext', 'H1/1/R/1;');
+        Observer.Expect('close', '');
+        Observer.Expect('rows', 'H1/1/R/1;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2654,33 +3149,18 @@ codeunit 71029 "PG NR2 F Tests"
         Host.Close();
         Observer.Observe('close', Log.Take());
         Observer.Observe('rows', Rows());
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure New_List_ReadOnly_OpenEdit_OneRow()
-    var
-        Observer: Codeunit "Probe Observer";
-        Host: TestPage "PG NR2 F List ReadOnly";
-    begin
-        Initialize('h1');
-        Host.OpenEdit();
-        Observer.Observe('opened', Log.Take());
-        Host.Lines.New();
-        Observer.Observe('new', Log.Take());
-        Observer.Observe('ctl', StrSubstNo('%1/%2/%3/%4', Host.Lines.ItemNo.Value(), Host.Lines.LineNo.Value(), Host.Lines.Cat.Value(), Host.Lines.Kind.Value()));
-        Observer.Observe('editable', Format(Host.Lines.Cat.Editable()));
-        Host.Lines.Cat.SetValue('C');
-        Observer.Observe('set', Log.Take());
-        Observer.Observe('ctlset', StrSubstNo('%1/%2/%3/%4', Host.Lines.ItemNo.Value(), Host.Lines.LineNo.Value(), Host.Lines.Cat.Value(), Host.Lines.Kind.Value()));
-        Observer.Observe('rowsset', Rows());
-        Host.Lines.Next();
-        Observer.Observe('next', Log.Take());
-        Observer.Observe('rowsnext', Rows());
-        Host.Close();
-        Observer.Observe('close', Log.Take());
-        Observer.Observe('rows', Rows());
-        Observer.Finish();
+        Observer.Expect('opened', 'p.open=/0//0;p.new=H1/0//0;p.curr=H1/0//0;');
+        Observer.Expect('new', 'p.new=H1/0//0;p.curr=H1/0//0;');
+        Observer.Expect('ctl', 'H1/0//0');
+        Observer.Expect('editable', 'No');
+        Observer.Expect('set', '');
+        Observer.Expect('ctlset', 'H1/0/C/0');
+        Observer.Expect('rowsset', '');
+        Observer.Expect('next', '');
+        Observer.Expect('rowsnext', '');
+        Observer.Expect('close', '');
+        Observer.Expect('rows', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2706,33 +3186,18 @@ codeunit 71029 "PG NR2 F Tests"
         Host.Close();
         Observer.Observe('close', Log.Take());
         Observer.Observe('rows', Rows());
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure New_List_NoInsert_OpenEdit_OneRow()
-    var
-        Observer: Codeunit "Probe Observer";
-        Host: TestPage "PG NR2 F List NoInsert";
-    begin
-        Initialize('h1');
-        Host.OpenEdit();
-        Observer.Observe('opened', Log.Take());
-        Host.Lines.New();
-        Observer.Observe('new', Log.Take());
-        Observer.Observe('ctl', StrSubstNo('%1/%2/%3/%4', Host.Lines.ItemNo.Value(), Host.Lines.LineNo.Value(), Host.Lines.Cat.Value(), Host.Lines.Kind.Value()));
-        Observer.Observe('editable', Format(Host.Lines.Cat.Editable()));
-        Host.Lines.Cat.SetValue('C');
-        Observer.Observe('set', Log.Take());
-        Observer.Observe('ctlset', StrSubstNo('%1/%2/%3/%4', Host.Lines.ItemNo.Value(), Host.Lines.LineNo.Value(), Host.Lines.Cat.Value(), Host.Lines.Kind.Value()));
-        Observer.Observe('rowsset', Rows());
-        Host.Lines.Next();
-        Observer.Observe('next', Log.Take());
-        Observer.Observe('rowsnext', Rows());
-        Host.Close();
-        Observer.Observe('close', Log.Take());
-        Observer.Observe('rows', Rows());
-        Observer.Finish();
+        Observer.Expect('opened', 'p.open=/0//0;p.new=H1/0//0;p.curr=H1/0//0;');
+        Observer.Expect('new', 'p.new=H1/0//0;p.curr=H1/0//0;');
+        Observer.Expect('ctl', 'H1/0//0');
+        Observer.Expect('editable', 'No');
+        Observer.Expect('set', '');
+        Observer.Expect('ctlset', 'H1/0/C/0');
+        Observer.Expect('rowsset', '');
+        Observer.Expect('next', '');
+        Observer.Expect('rowsnext', '');
+        Observer.Expect('close', '');
+        Observer.Expect('rows', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2758,33 +3223,18 @@ codeunit 71029 "PG NR2 F Tests"
         Host.Close();
         Observer.Observe('close', Log.Take());
         Observer.Observe('rows', Rows());
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure New_List_CodeRO_OpenEdit_OneRow()
-    var
-        Observer: Codeunit "Probe Observer";
-        Host: TestPage "PG NR2 F List CodeRO";
-    begin
-        Initialize('h1');
-        Host.OpenEdit();
-        Observer.Observe('opened', Log.Take());
-        Host.Lines.New();
-        Observer.Observe('new', Log.Take());
-        Observer.Observe('ctl', StrSubstNo('%1/%2/%3/%4', Host.Lines.ItemNo.Value(), Host.Lines.LineNo.Value(), Host.Lines.Cat.Value(), Host.Lines.Kind.Value()));
-        Observer.Observe('editable', Format(Host.Lines.Cat.Editable()));
-        Host.Lines.Cat.SetValue('C');
-        Observer.Observe('set', Log.Take());
-        Observer.Observe('ctlset', StrSubstNo('%1/%2/%3/%4', Host.Lines.ItemNo.Value(), Host.Lines.LineNo.Value(), Host.Lines.Cat.Value(), Host.Lines.Kind.Value()));
-        Observer.Observe('rowsset', Rows());
-        Host.Lines.Next();
-        Observer.Observe('next', Log.Take());
-        Observer.Observe('rowsnext', Rows());
-        Host.Close();
-        Observer.Observe('close', Log.Take());
-        Observer.Observe('rows', Rows());
-        Observer.Finish();
+        Observer.Expect('opened', 'p.open=/0//0;p.new=H1/0//0;p.curr=H1/0//0;');
+        Observer.Expect('new', 'p.new=H1/0//0;p.curr=H1/0//0;');
+        Observer.Expect('ctl', 'H1/0//0');
+        Observer.Expect('editable', 'No');
+        Observer.Expect('set', '');
+        Observer.Expect('ctlset', 'H1/0/C/0');
+        Observer.Expect('rowsset', '');
+        Observer.Expect('next', '');
+        Observer.Expect('rowsnext', '');
+        Observer.Expect('close', '');
+        Observer.Expect('rows', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2810,7 +3260,18 @@ codeunit 71029 "PG NR2 F Tests"
         Host.Close();
         Observer.Observe('close', Log.Take());
         Observer.Observe('rows', Rows());
-        Observer.Finish();
+        Observer.Expect('opened', 'p.open=/0//0;p.new=H1/0//0;p.curr=H1/0//0;');
+        Observer.Expect('new', 'p.new=H1/0//0;p.curr=H1/0//0;');
+        Observer.Expect('ctl', 'H1/0//0');
+        Observer.Expect('editable', 'Yes');
+        Observer.Expect('set', '');
+        Observer.Expect('ctlset', 'H1/0/C/0');
+        Observer.Expect('rowsset', '');
+        Observer.Expect('next', 'p.new=H1/0//0;p.curr=H1/0//0;');
+        Observer.Expect('rowsnext', 'H1/0/C/0;');
+        Observer.Expect('close', '');
+        Observer.Expect('rows', 'H1/0/C/0;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2836,7 +3297,18 @@ codeunit 71029 "PG NR2 F Tests"
         Host.Close();
         Observer.Observe('close', Log.Take());
         Observer.Observe('rows', Rows());
-        Observer.Finish();
+        Observer.Expect('opened', 'p.open=/0//0;p.rec=H1/1/R/1;p.curr=H1/1/R/1;');
+        Observer.Expect('new', 'p.new=H1/0//0;p.curr=H1/0//0;');
+        Observer.Expect('ctl', 'H1/0//0');
+        Observer.Expect('editable', 'Yes');
+        Observer.Expect('set', '');
+        Observer.Expect('ctlset', 'H1/0/C/0');
+        Observer.Expect('rowsset', 'H1/1/R/1;');
+        Observer.Expect('next', 'p.new=H1/0//0;p.curr=H1/0//0;');
+        Observer.Expect('rowsnext', 'H1/0/C/0;H1/1/R/1;');
+        Observer.Expect('close', '');
+        Observer.Expect('rows', 'H1/0/C/0;H1/1/R/1;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2846,23 +3318,17 @@ codeunit 71029 "PG NR2 F Tests"
         Host: TestPage "PG NR2 F List Plain Content";
     begin
         Initialize('none');
+        Commit();
         Host.OpenView();
         Observer.Observe('opened', Log.Take());
-        Host.Lines.New();
-        Observer.Observe('new', Log.Take());
-        Observer.Observe('ctl', StrSubstNo('%1/%2/%3/%4', Host.Lines.ItemNo.Value(), Host.Lines.LineNo.Value(), Host.Lines.Cat.Value(), Host.Lines.Kind.Value()));
-        Observer.Observe('editable', Format(Host.Lines.Cat.Editable()));
-        Host.Lines.Cat.SetValue('C');
-        Observer.Observe('set', Log.Take());
-        Observer.Observe('ctlset', StrSubstNo('%1/%2/%3/%4', Host.Lines.ItemNo.Value(), Host.Lines.LineNo.Value(), Host.Lines.Cat.Value(), Host.Lines.Kind.Value()));
-        Observer.Observe('rowsset', Rows());
-        Host.Lines.Next();
-        Observer.Observe('next', Log.Take());
-        Observer.Observe('rowsnext', Rows());
-        Host.Close();
-        Observer.Observe('close', Log.Take());
-        Observer.Observe('rows', Rows());
-        Observer.Finish();
+        asserterror Host.Lines.New();
+        Observer.ObserveError('step1');
+        Observer.Observe('step1|log', Log.Take());
+        Observer.Expect('opened', 'p.open=/0//0;p.new=H1/0//0;p.curr=H1/0//0;');
+        Observer.Expect('step1|text', 'New method failed because Insert is not allowed. Page = PG NR2 F Bare, Id = 71090.');
+        Observer.Expect('step1|code', 'DB:ClientInsertDenied');
+        Observer.Expect('step1|log', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2872,23 +3338,17 @@ codeunit 71029 "PG NR2 F Tests"
         Host: TestPage "PG NR2 F List Plain Content";
     begin
         Initialize('h1');
+        Commit();
         Host.OpenView();
         Observer.Observe('opened', Log.Take());
-        Host.Lines.New();
-        Observer.Observe('new', Log.Take());
-        Observer.Observe('ctl', StrSubstNo('%1/%2/%3/%4', Host.Lines.ItemNo.Value(), Host.Lines.LineNo.Value(), Host.Lines.Cat.Value(), Host.Lines.Kind.Value()));
-        Observer.Observe('editable', Format(Host.Lines.Cat.Editable()));
-        Host.Lines.Cat.SetValue('C');
-        Observer.Observe('set', Log.Take());
-        Observer.Observe('ctlset', StrSubstNo('%1/%2/%3/%4', Host.Lines.ItemNo.Value(), Host.Lines.LineNo.Value(), Host.Lines.Cat.Value(), Host.Lines.Kind.Value()));
-        Observer.Observe('rowsset', Rows());
-        Host.Lines.Next();
-        Observer.Observe('next', Log.Take());
-        Observer.Observe('rowsnext', Rows());
-        Host.Close();
-        Observer.Observe('close', Log.Take());
-        Observer.Observe('rows', Rows());
-        Observer.Finish();
+        asserterror Host.Lines.New();
+        Observer.ObserveError('step1');
+        Observer.Observe('step1|log', Log.Take());
+        Observer.Expect('opened', 'p.open=/0//0;p.rec=H1/1/R/1;p.curr=H1/1/R/1;');
+        Observer.Expect('step1|text', 'New method failed because Insert is not allowed. Page = PG NR2 F Bare, Id = 71090.');
+        Observer.Expect('step1|code', 'DB:ClientInsertDenied');
+        Observer.Expect('step1|log', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2898,49 +3358,17 @@ codeunit 71029 "PG NR2 F Tests"
         Host: TestPage "PG NR2 F List ReadOnly Content";
     begin
         Initialize('none');
+        Commit();
         Host.OpenEdit();
         Observer.Observe('opened', Log.Take());
-        Host.Lines.New();
-        Observer.Observe('new', Log.Take());
-        Observer.Observe('ctl', StrSubstNo('%1/%2/%3/%4', Host.Lines.ItemNo.Value(), Host.Lines.LineNo.Value(), Host.Lines.Cat.Value(), Host.Lines.Kind.Value()));
-        Observer.Observe('editable', Format(Host.Lines.Cat.Editable()));
-        Host.Lines.Cat.SetValue('C');
-        Observer.Observe('set', Log.Take());
-        Observer.Observe('ctlset', StrSubstNo('%1/%2/%3/%4', Host.Lines.ItemNo.Value(), Host.Lines.LineNo.Value(), Host.Lines.Cat.Value(), Host.Lines.Kind.Value()));
-        Observer.Observe('rowsset', Rows());
-        Host.Lines.Next();
-        Observer.Observe('next', Log.Take());
-        Observer.Observe('rowsnext', Rows());
-        Host.Close();
-        Observer.Observe('close', Log.Take());
-        Observer.Observe('rows', Rows());
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure New_List_PartContent_ReadOnly_OpenEdit_OneRow()
-    var
-        Observer: Codeunit "Probe Observer";
-        Host: TestPage "PG NR2 F List ReadOnly Content";
-    begin
-        Initialize('h1');
-        Host.OpenEdit();
-        Observer.Observe('opened', Log.Take());
-        Host.Lines.New();
-        Observer.Observe('new', Log.Take());
-        Observer.Observe('ctl', StrSubstNo('%1/%2/%3/%4', Host.Lines.ItemNo.Value(), Host.Lines.LineNo.Value(), Host.Lines.Cat.Value(), Host.Lines.Kind.Value()));
-        Observer.Observe('editable', Format(Host.Lines.Cat.Editable()));
-        Host.Lines.Cat.SetValue('C');
-        Observer.Observe('set', Log.Take());
-        Observer.Observe('ctlset', StrSubstNo('%1/%2/%3/%4', Host.Lines.ItemNo.Value(), Host.Lines.LineNo.Value(), Host.Lines.Cat.Value(), Host.Lines.Kind.Value()));
-        Observer.Observe('rowsset', Rows());
-        Host.Lines.Next();
-        Observer.Observe('next', Log.Take());
-        Observer.Observe('rowsnext', Rows());
-        Host.Close();
-        Observer.Observe('close', Log.Take());
-        Observer.Observe('rows', Rows());
-        Observer.Finish();
+        asserterror Host.Lines.New();
+        Observer.ObserveError('step1');
+        Observer.Observe('step1|log', Log.Take());
+        Observer.Expect('opened', 'p.open=/0//0;p.new=H1/0//0;p.curr=H1/0//0;');
+        Observer.Expect('step1|text', 'New method failed because Insert is not allowed. Page = PG NR2 F Bare, Id = 71090.');
+        Observer.Expect('step1|code', 'DB:ClientInsertDenied');
+        Observer.Expect('step1|log', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2966,33 +3394,18 @@ codeunit 71029 "PG NR2 F Tests"
         Host.Close();
         Observer.Observe('close', Log.Take());
         Observer.Observe('rows', Rows());
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure New_List_PartContent_NoInsert_OpenEdit_OneRow()
-    var
-        Observer: Codeunit "Probe Observer";
-        Host: TestPage "PG NR2 F List NoInsert Content";
-    begin
-        Initialize('h1');
-        Host.OpenEdit();
-        Observer.Observe('opened', Log.Take());
-        Host.Lines.New();
-        Observer.Observe('new', Log.Take());
-        Observer.Observe('ctl', StrSubstNo('%1/%2/%3/%4', Host.Lines.ItemNo.Value(), Host.Lines.LineNo.Value(), Host.Lines.Cat.Value(), Host.Lines.Kind.Value()));
-        Observer.Observe('editable', Format(Host.Lines.Cat.Editable()));
-        Host.Lines.Cat.SetValue('C');
-        Observer.Observe('set', Log.Take());
-        Observer.Observe('ctlset', StrSubstNo('%1/%2/%3/%4', Host.Lines.ItemNo.Value(), Host.Lines.LineNo.Value(), Host.Lines.Cat.Value(), Host.Lines.Kind.Value()));
-        Observer.Observe('rowsset', Rows());
-        Host.Lines.Next();
-        Observer.Observe('next', Log.Take());
-        Observer.Observe('rowsnext', Rows());
-        Host.Close();
-        Observer.Observe('close', Log.Take());
-        Observer.Observe('rows', Rows());
-        Observer.Finish();
+        Observer.Expect('opened', 'p.open=/0//0;p.new=H1/0//0;p.curr=H1/0//0;');
+        Observer.Expect('new', 'p.new=H1/0//0;p.curr=H1/0//0;');
+        Observer.Expect('ctl', 'H1/0//0');
+        Observer.Expect('editable', 'Yes');
+        Observer.Expect('set', '');
+        Observer.Expect('ctlset', 'H1/0/C/0');
+        Observer.Expect('rowsset', '');
+        Observer.Expect('next', 'p.new=H1/0//0;p.curr=H1/0//0;');
+        Observer.Expect('rowsnext', 'H1/0/C/0;');
+        Observer.Expect('close', '');
+        Observer.Expect('rows', 'H1/0/C/0;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3002,49 +3415,17 @@ codeunit 71029 "PG NR2 F Tests"
         Host: TestPage "PG NR2 F List CodeRO Content";
     begin
         Initialize('none');
+        Commit();
         Host.OpenEdit();
         Observer.Observe('opened', Log.Take());
-        Host.Lines.New();
-        Observer.Observe('new', Log.Take());
-        Observer.Observe('ctl', StrSubstNo('%1/%2/%3/%4', Host.Lines.ItemNo.Value(), Host.Lines.LineNo.Value(), Host.Lines.Cat.Value(), Host.Lines.Kind.Value()));
-        Observer.Observe('editable', Format(Host.Lines.Cat.Editable()));
-        Host.Lines.Cat.SetValue('C');
-        Observer.Observe('set', Log.Take());
-        Observer.Observe('ctlset', StrSubstNo('%1/%2/%3/%4', Host.Lines.ItemNo.Value(), Host.Lines.LineNo.Value(), Host.Lines.Cat.Value(), Host.Lines.Kind.Value()));
-        Observer.Observe('rowsset', Rows());
-        Host.Lines.Next();
-        Observer.Observe('next', Log.Take());
-        Observer.Observe('rowsnext', Rows());
-        Host.Close();
-        Observer.Observe('close', Log.Take());
-        Observer.Observe('rows', Rows());
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure New_List_PartContent_CodeRO_OpenEdit_OneRow()
-    var
-        Observer: Codeunit "Probe Observer";
-        Host: TestPage "PG NR2 F List CodeRO Content";
-    begin
-        Initialize('h1');
-        Host.OpenEdit();
-        Observer.Observe('opened', Log.Take());
-        Host.Lines.New();
-        Observer.Observe('new', Log.Take());
-        Observer.Observe('ctl', StrSubstNo('%1/%2/%3/%4', Host.Lines.ItemNo.Value(), Host.Lines.LineNo.Value(), Host.Lines.Cat.Value(), Host.Lines.Kind.Value()));
-        Observer.Observe('editable', Format(Host.Lines.Cat.Editable()));
-        Host.Lines.Cat.SetValue('C');
-        Observer.Observe('set', Log.Take());
-        Observer.Observe('ctlset', StrSubstNo('%1/%2/%3/%4', Host.Lines.ItemNo.Value(), Host.Lines.LineNo.Value(), Host.Lines.Cat.Value(), Host.Lines.Kind.Value()));
-        Observer.Observe('rowsset', Rows());
-        Host.Lines.Next();
-        Observer.Observe('next', Log.Take());
-        Observer.Observe('rowsnext', Rows());
-        Host.Close();
-        Observer.Observe('close', Log.Take());
-        Observer.Observe('rows', Rows());
-        Observer.Finish();
+        asserterror Host.Lines.New();
+        Observer.ObserveError('step1');
+        Observer.Observe('step1|log', Log.Take());
+        Observer.Expect('opened', 'p.open=/0//0;p.new=H1/0//0;p.curr=H1/0//0;');
+        Observer.Expect('step1|text', 'New method failed because Insert is not allowed. Page = , Id = 71090.');
+        Observer.Expect('step1|code', 'DB:ClientInsertDenied');
+        Observer.Expect('step1|log', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3070,7 +3451,18 @@ codeunit 71029 "PG NR2 F Tests"
         Host.Close();
         Observer.Observe('close', Log.Take());
         Observer.Observe('rows', Rows());
-        Observer.Finish();
+        Observer.Expect('opened', 'p.open=/0//0;p.new=H1/0//0;p.curr=H1/0//0;');
+        Observer.Expect('new', 'p.new=H1/0//0;p.curr=H1/0//0;');
+        Observer.Expect('ctl', 'H1/0//0');
+        Observer.Expect('editable', 'No');
+        Observer.Expect('set', '');
+        Observer.Expect('ctlset', 'H1/0/C/0');
+        Observer.Expect('rowsset', '');
+        Observer.Expect('next', '');
+        Observer.Expect('rowsnext', '');
+        Observer.Expect('close', '');
+        Observer.Expect('rows', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3096,7 +3488,18 @@ codeunit 71029 "PG NR2 F Tests"
         Host.Close();
         Observer.Observe('close', Log.Take());
         Observer.Observe('rows', Rows());
-        Observer.Finish();
+        Observer.Expect('opened', 'p.open=/0//0;p.rec=H1/1/R/1;p.curr=H1/1/R/1;');
+        Observer.Expect('new', 'p.new=H1/0//0;p.curr=H1/0//0;');
+        Observer.Expect('ctl', 'H1/0//0');
+        Observer.Expect('editable', 'No');
+        Observer.Expect('set', '');
+        Observer.Expect('ctlset', 'H1/0/C/0');
+        Observer.Expect('rowsset', 'H1/1/R/1;');
+        Observer.Expect('next', '');
+        Observer.Expect('rowsnext', 'H1/1/R/1;');
+        Observer.Expect('close', '');
+        Observer.Expect('rows', 'H1/1/R/1;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3122,7 +3525,18 @@ codeunit 71029 "PG NR2 F Tests"
         Host.Close();
         Observer.Observe('close', Log.Take());
         Observer.Observe('rows', Rows());
-        Observer.Finish();
+        Observer.Expect('opened', 'p.open=/0//0;p.new=H1/0//0;p.curr=H1/0//0;');
+        Observer.Expect('new', 'p.new=H1/0//0;p.curr=H1/0//0;');
+        Observer.Expect('ctl', 'H1/0//0');
+        Observer.Expect('editable', 'No');
+        Observer.Expect('set', '');
+        Observer.Expect('ctlset', 'H1/0/C/0');
+        Observer.Expect('rowsset', '');
+        Observer.Expect('next', '');
+        Observer.Expect('rowsnext', '');
+        Observer.Expect('close', '');
+        Observer.Expect('rows', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3148,7 +3562,18 @@ codeunit 71029 "PG NR2 F Tests"
         Host.Close();
         Observer.Observe('close', Log.Take());
         Observer.Observe('rows', Rows());
-        Observer.Finish();
+        Observer.Expect('opened', 'p.open=/0//0;p.rec=H1/1/R/1;p.curr=H1/1/R/1;');
+        Observer.Expect('new', 'p.new=H1/0//0;p.curr=H1/0//0;');
+        Observer.Expect('ctl', 'H1/0//0');
+        Observer.Expect('editable', 'No');
+        Observer.Expect('set', '');
+        Observer.Expect('ctlset', 'H1/0/C/0');
+        Observer.Expect('rowsset', 'H1/1/R/1;');
+        Observer.Expect('next', '');
+        Observer.Expect('rowsnext', 'H1/1/R/1;');
+        Observer.Expect('close', '');
+        Observer.Expect('rows', 'H1/1/R/1;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3174,33 +3599,18 @@ codeunit 71029 "PG NR2 F Tests"
         Host.Close();
         Observer.Observe('close', Log.Take());
         Observer.Observe('rows', Rows());
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure New_Worksheet_ReadOnly_OpenEdit_OneRow()
-    var
-        Observer: Codeunit "Probe Observer";
-        Host: TestPage "PG NR2 F Wks ReadOnly";
-    begin
-        Initialize('h1');
-        Host.OpenEdit();
-        Observer.Observe('opened', Log.Take());
-        Host.Lines.New();
-        Observer.Observe('new', Log.Take());
-        Observer.Observe('ctl', StrSubstNo('%1/%2/%3/%4', Host.Lines.ItemNo.Value(), Host.Lines.LineNo.Value(), Host.Lines.Cat.Value(), Host.Lines.Kind.Value()));
-        Observer.Observe('editable', Format(Host.Lines.Cat.Editable()));
-        Host.Lines.Cat.SetValue('C');
-        Observer.Observe('set', Log.Take());
-        Observer.Observe('ctlset', StrSubstNo('%1/%2/%3/%4', Host.Lines.ItemNo.Value(), Host.Lines.LineNo.Value(), Host.Lines.Cat.Value(), Host.Lines.Kind.Value()));
-        Observer.Observe('rowsset', Rows());
-        Host.Lines.Next();
-        Observer.Observe('next', Log.Take());
-        Observer.Observe('rowsnext', Rows());
-        Host.Close();
-        Observer.Observe('close', Log.Take());
-        Observer.Observe('rows', Rows());
-        Observer.Finish();
+        Observer.Expect('opened', 'p.open=/0//0;p.new=H1/0//0;p.curr=H1/0//0;');
+        Observer.Expect('new', 'p.new=H1/0//0;p.curr=H1/0//0;');
+        Observer.Expect('ctl', 'H1/0//0');
+        Observer.Expect('editable', 'No');
+        Observer.Expect('set', '');
+        Observer.Expect('ctlset', 'H1/0/C/0');
+        Observer.Expect('rowsset', '');
+        Observer.Expect('next', '');
+        Observer.Expect('rowsnext', '');
+        Observer.Expect('close', '');
+        Observer.Expect('rows', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3226,33 +3636,18 @@ codeunit 71029 "PG NR2 F Tests"
         Host.Close();
         Observer.Observe('close', Log.Take());
         Observer.Observe('rows', Rows());
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure New_Worksheet_NoInsert_OpenEdit_OneRow()
-    var
-        Observer: Codeunit "Probe Observer";
-        Host: TestPage "PG NR2 F Wks NoInsert";
-    begin
-        Initialize('h1');
-        Host.OpenEdit();
-        Observer.Observe('opened', Log.Take());
-        Host.Lines.New();
-        Observer.Observe('new', Log.Take());
-        Observer.Observe('ctl', StrSubstNo('%1/%2/%3/%4', Host.Lines.ItemNo.Value(), Host.Lines.LineNo.Value(), Host.Lines.Cat.Value(), Host.Lines.Kind.Value()));
-        Observer.Observe('editable', Format(Host.Lines.Cat.Editable()));
-        Host.Lines.Cat.SetValue('C');
-        Observer.Observe('set', Log.Take());
-        Observer.Observe('ctlset', StrSubstNo('%1/%2/%3/%4', Host.Lines.ItemNo.Value(), Host.Lines.LineNo.Value(), Host.Lines.Cat.Value(), Host.Lines.Kind.Value()));
-        Observer.Observe('rowsset', Rows());
-        Host.Lines.Next();
-        Observer.Observe('next', Log.Take());
-        Observer.Observe('rowsnext', Rows());
-        Host.Close();
-        Observer.Observe('close', Log.Take());
-        Observer.Observe('rows', Rows());
-        Observer.Finish();
+        Observer.Expect('opened', 'p.open=/0//0;p.new=H1/0//0;p.curr=H1/0//0;');
+        Observer.Expect('new', 'p.new=H1/0//0;p.curr=H1/0//0;');
+        Observer.Expect('ctl', 'H1/0//0');
+        Observer.Expect('editable', 'No');
+        Observer.Expect('set', '');
+        Observer.Expect('ctlset', 'H1/0/C/0');
+        Observer.Expect('rowsset', '');
+        Observer.Expect('next', '');
+        Observer.Expect('rowsnext', '');
+        Observer.Expect('close', '');
+        Observer.Expect('rows', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3278,33 +3673,18 @@ codeunit 71029 "PG NR2 F Tests"
         Host.Close();
         Observer.Observe('close', Log.Take());
         Observer.Observe('rows', Rows());
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure New_Worksheet_CodeRO_OpenEdit_OneRow()
-    var
-        Observer: Codeunit "Probe Observer";
-        Host: TestPage "PG NR2 F Wks CodeRO";
-    begin
-        Initialize('h1');
-        Host.OpenEdit();
-        Observer.Observe('opened', Log.Take());
-        Host.Lines.New();
-        Observer.Observe('new', Log.Take());
-        Observer.Observe('ctl', StrSubstNo('%1/%2/%3/%4', Host.Lines.ItemNo.Value(), Host.Lines.LineNo.Value(), Host.Lines.Cat.Value(), Host.Lines.Kind.Value()));
-        Observer.Observe('editable', Format(Host.Lines.Cat.Editable()));
-        Host.Lines.Cat.SetValue('C');
-        Observer.Observe('set', Log.Take());
-        Observer.Observe('ctlset', StrSubstNo('%1/%2/%3/%4', Host.Lines.ItemNo.Value(), Host.Lines.LineNo.Value(), Host.Lines.Cat.Value(), Host.Lines.Kind.Value()));
-        Observer.Observe('rowsset', Rows());
-        Host.Lines.Next();
-        Observer.Observe('next', Log.Take());
-        Observer.Observe('rowsnext', Rows());
-        Host.Close();
-        Observer.Observe('close', Log.Take());
-        Observer.Observe('rows', Rows());
-        Observer.Finish();
+        Observer.Expect('opened', 'p.open=/0//0;p.new=H1/0//0;p.curr=H1/0//0;');
+        Observer.Expect('new', 'p.new=H1/0//0;p.curr=H1/0//0;');
+        Observer.Expect('ctl', 'H1/0//0');
+        Observer.Expect('editable', 'No');
+        Observer.Expect('set', '');
+        Observer.Expect('ctlset', 'H1/0/C/0');
+        Observer.Expect('rowsset', '');
+        Observer.Expect('next', '');
+        Observer.Expect('rowsnext', '');
+        Observer.Expect('close', '');
+        Observer.Expect('rows', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3330,7 +3710,18 @@ codeunit 71029 "PG NR2 F Tests"
         Host.Close();
         Observer.Observe('close', Log.Take());
         Observer.Observe('rows', Rows());
-        Observer.Finish();
+        Observer.Expect('opened', 'p.open=/0//0;p.new=H1/0//0;p.curr=H1/0//0;');
+        Observer.Expect('new', 'p.new=H1/0//0;p.curr=H1/0//0;');
+        Observer.Expect('ctl', 'H1/0//0');
+        Observer.Expect('editable', 'Yes');
+        Observer.Expect('set', '');
+        Observer.Expect('ctlset', 'H1/0/C/0');
+        Observer.Expect('rowsset', '');
+        Observer.Expect('next', 'p.new=H1/0//0;p.curr=H1/0//0;');
+        Observer.Expect('rowsnext', 'H1/0/C/0;');
+        Observer.Expect('close', '');
+        Observer.Expect('rows', 'H1/0/C/0;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3356,7 +3747,18 @@ codeunit 71029 "PG NR2 F Tests"
         Host.Close();
         Observer.Observe('close', Log.Take());
         Observer.Observe('rows', Rows());
-        Observer.Finish();
+        Observer.Expect('opened', 'p.open=/0//0;p.rec=H1/1/R/1;p.curr=H1/1/R/1;');
+        Observer.Expect('new', 'p.new=H1/0//0;p.curr=H1/0//0;');
+        Observer.Expect('ctl', 'H1/0//0');
+        Observer.Expect('editable', 'Yes');
+        Observer.Expect('set', '');
+        Observer.Expect('ctlset', 'H1/0/C/0');
+        Observer.Expect('rowsset', 'H1/1/R/1;');
+        Observer.Expect('next', 'p.new=H1/0//0;p.curr=H1/0//0;');
+        Observer.Expect('rowsnext', 'H1/0/C/0;H1/1/R/1;');
+        Observer.Expect('close', '');
+        Observer.Expect('rows', 'H1/0/C/0;H1/1/R/1;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3382,7 +3784,18 @@ codeunit 71029 "PG NR2 F Tests"
         Host.Close();
         Observer.Observe('close', Log.Take());
         Observer.Observe('rows', Rows());
-        Observer.Finish();
+        Observer.Expect('opened', 'p.open=/0//0;p.new=H1/0//0;p.curr=H1/0//0;');
+        Observer.Expect('new', 'p.new=H1/0//0;p.curr=H1/0//0;');
+        Observer.Expect('ctl', 'H1/0//0');
+        Observer.Expect('editable', 'Yes');
+        Observer.Expect('set', '');
+        Observer.Expect('ctlset', 'H1/0/C/0');
+        Observer.Expect('rowsset', '');
+        Observer.Expect('next', 'p.new=H1/0//0;p.curr=H1/0//0;');
+        Observer.Expect('rowsnext', 'H1/0/C/0;');
+        Observer.Expect('close', '');
+        Observer.Expect('rows', 'H1/0/C/0;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3408,7 +3821,18 @@ codeunit 71029 "PG NR2 F Tests"
         Host.Close();
         Observer.Observe('close', Log.Take());
         Observer.Observe('rows', Rows());
-        Observer.Finish();
+        Observer.Expect('opened', 'p.open=/0//0;p.rec=H1/1/R/1;p.curr=H1/1/R/1;');
+        Observer.Expect('new', 'p.new=H1/0//0;p.curr=H1/0//0;');
+        Observer.Expect('ctl', 'H1/0//0');
+        Observer.Expect('editable', 'Yes');
+        Observer.Expect('set', '');
+        Observer.Expect('ctlset', 'H1/0/C/0');
+        Observer.Expect('rowsset', 'H1/1/R/1;');
+        Observer.Expect('next', 'p.new=H1/0//0;p.curr=H1/0//0;');
+        Observer.Expect('rowsnext', 'H1/0/C/0;H1/1/R/1;');
+        Observer.Expect('close', '');
+        Observer.Expect('rows', 'H1/0/C/0;H1/1/R/1;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3418,49 +3842,17 @@ codeunit 71029 "PG NR2 F Tests"
         Host: TestPage "PG NR2 F Wks ReadOnly Content";
     begin
         Initialize('none');
+        Commit();
         Host.OpenEdit();
         Observer.Observe('opened', Log.Take());
-        Host.Lines.New();
-        Observer.Observe('new', Log.Take());
-        Observer.Observe('ctl', StrSubstNo('%1/%2/%3/%4', Host.Lines.ItemNo.Value(), Host.Lines.LineNo.Value(), Host.Lines.Cat.Value(), Host.Lines.Kind.Value()));
-        Observer.Observe('editable', Format(Host.Lines.Cat.Editable()));
-        Host.Lines.Cat.SetValue('C');
-        Observer.Observe('set', Log.Take());
-        Observer.Observe('ctlset', StrSubstNo('%1/%2/%3/%4', Host.Lines.ItemNo.Value(), Host.Lines.LineNo.Value(), Host.Lines.Cat.Value(), Host.Lines.Kind.Value()));
-        Observer.Observe('rowsset', Rows());
-        Host.Lines.Next();
-        Observer.Observe('next', Log.Take());
-        Observer.Observe('rowsnext', Rows());
-        Host.Close();
-        Observer.Observe('close', Log.Take());
-        Observer.Observe('rows', Rows());
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure New_Worksheet_PartContent_ReadOnly_OpenEdit_OneRow()
-    var
-        Observer: Codeunit "Probe Observer";
-        Host: TestPage "PG NR2 F Wks ReadOnly Content";
-    begin
-        Initialize('h1');
-        Host.OpenEdit();
-        Observer.Observe('opened', Log.Take());
-        Host.Lines.New();
-        Observer.Observe('new', Log.Take());
-        Observer.Observe('ctl', StrSubstNo('%1/%2/%3/%4', Host.Lines.ItemNo.Value(), Host.Lines.LineNo.Value(), Host.Lines.Cat.Value(), Host.Lines.Kind.Value()));
-        Observer.Observe('editable', Format(Host.Lines.Cat.Editable()));
-        Host.Lines.Cat.SetValue('C');
-        Observer.Observe('set', Log.Take());
-        Observer.Observe('ctlset', StrSubstNo('%1/%2/%3/%4', Host.Lines.ItemNo.Value(), Host.Lines.LineNo.Value(), Host.Lines.Cat.Value(), Host.Lines.Kind.Value()));
-        Observer.Observe('rowsset', Rows());
-        Host.Lines.Next();
-        Observer.Observe('next', Log.Take());
-        Observer.Observe('rowsnext', Rows());
-        Host.Close();
-        Observer.Observe('close', Log.Take());
-        Observer.Observe('rows', Rows());
-        Observer.Finish();
+        asserterror Host.Lines.New();
+        Observer.ObserveError('step1');
+        Observer.Observe('step1|log', Log.Take());
+        Observer.Expect('opened', 'p.open=/0//0;p.new=H1/0//0;p.curr=H1/0//0;');
+        Observer.Expect('step1|text', 'New method failed because Insert is not allowed. Page = PG NR2 F Bare, Id = 71090.');
+        Observer.Expect('step1|code', 'DB:ClientInsertDenied');
+        Observer.Expect('step1|log', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3486,33 +3878,18 @@ codeunit 71029 "PG NR2 F Tests"
         Host.Close();
         Observer.Observe('close', Log.Take());
         Observer.Observe('rows', Rows());
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure New_Worksheet_PartContent_NoInsert_OpenEdit_OneRow()
-    var
-        Observer: Codeunit "Probe Observer";
-        Host: TestPage "PG NR2 F Wks NoInsert Content";
-    begin
-        Initialize('h1');
-        Host.OpenEdit();
-        Observer.Observe('opened', Log.Take());
-        Host.Lines.New();
-        Observer.Observe('new', Log.Take());
-        Observer.Observe('ctl', StrSubstNo('%1/%2/%3/%4', Host.Lines.ItemNo.Value(), Host.Lines.LineNo.Value(), Host.Lines.Cat.Value(), Host.Lines.Kind.Value()));
-        Observer.Observe('editable', Format(Host.Lines.Cat.Editable()));
-        Host.Lines.Cat.SetValue('C');
-        Observer.Observe('set', Log.Take());
-        Observer.Observe('ctlset', StrSubstNo('%1/%2/%3/%4', Host.Lines.ItemNo.Value(), Host.Lines.LineNo.Value(), Host.Lines.Cat.Value(), Host.Lines.Kind.Value()));
-        Observer.Observe('rowsset', Rows());
-        Host.Lines.Next();
-        Observer.Observe('next', Log.Take());
-        Observer.Observe('rowsnext', Rows());
-        Host.Close();
-        Observer.Observe('close', Log.Take());
-        Observer.Observe('rows', Rows());
-        Observer.Finish();
+        Observer.Expect('opened', 'p.open=/0//0;p.new=H1/0//0;p.curr=H1/0//0;');
+        Observer.Expect('new', 'p.new=H1/0//0;p.curr=H1/0//0;');
+        Observer.Expect('ctl', 'H1/0//0');
+        Observer.Expect('editable', 'Yes');
+        Observer.Expect('set', '');
+        Observer.Expect('ctlset', 'H1/0/C/0');
+        Observer.Expect('rowsset', '');
+        Observer.Expect('next', 'p.new=H1/0//0;p.curr=H1/0//0;');
+        Observer.Expect('rowsnext', 'H1/0/C/0;');
+        Observer.Expect('close', '');
+        Observer.Expect('rows', 'H1/0/C/0;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3520,6 +3897,26 @@ codeunit 71029 "PG NR2 F Tests"
     var
         Observer: Codeunit "Probe Observer";
         Host: TestPage "PG NR2 F Wks CodeRO Content";
+    begin
+        Initialize('none');
+        Commit();
+        Host.OpenEdit();
+        Observer.Observe('opened', Log.Take());
+        asserterror Host.Lines.New();
+        Observer.ObserveError('step1');
+        Observer.Observe('step1|log', Log.Take());
+        Observer.Expect('opened', 'p.open=/0//0;p.new=H1/0//0;p.curr=H1/0//0;');
+        Observer.Expect('step1|text', 'New method failed because Insert is not allowed. Page = , Id = 71090.');
+        Observer.Expect('step1|code', 'DB:ClientInsertDenied');
+        Observer.Expect('step1|log', '');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure New_Document_PartFactBox_Plain_OpenEdit_NoRow()
+    var
+        Observer: Codeunit "Probe Observer";
+        Host: TestPage "PG NR2 F Doc Plain FactBox";
     begin
         Initialize('none');
         Host.OpenEdit();
@@ -3538,14 +3935,25 @@ codeunit 71029 "PG NR2 F Tests"
         Host.Close();
         Observer.Observe('close', Log.Take());
         Observer.Observe('rows', Rows());
-        Observer.Finish();
+        Observer.Expect('opened', 'p.open=/0//0;p.new=H1/0//0;p.curr=H1/0//0;');
+        Observer.Expect('new', 'p.new=H1/0//0;p.curr=H1/0//0;');
+        Observer.Expect('ctl', 'H1/0//0');
+        Observer.Expect('editable', 'No');
+        Observer.Expect('set', '');
+        Observer.Expect('ctlset', 'H1/0/C/0');
+        Observer.Expect('rowsset', '');
+        Observer.Expect('next', '');
+        Observer.Expect('rowsnext', '');
+        Observer.Expect('close', '');
+        Observer.Expect('rows', '');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure New_Worksheet_PartContent_CodeRO_OpenEdit_OneRow()
+    procedure New_Document_PartFactBox_Plain_OpenEdit_OneRow()
     var
         Observer: Codeunit "Probe Observer";
-        Host: TestPage "PG NR2 F Wks CodeRO Content";
+        Host: TestPage "PG NR2 F Doc Plain FactBox";
     begin
         Initialize('h1');
         Host.OpenEdit();
@@ -3564,7 +3972,462 @@ codeunit 71029 "PG NR2 F Tests"
         Host.Close();
         Observer.Observe('close', Log.Take());
         Observer.Observe('rows', Rows());
-        Observer.Finish();
+        Observer.Expect('opened', 'p.open=/0//0;p.rec=H1/1/R/1;p.curr=H1/1/R/1;');
+        Observer.Expect('new', 'p.new=H1/0//0;p.curr=H1/0//0;');
+        Observer.Expect('ctl', 'H1/0//0');
+        Observer.Expect('editable', 'No');
+        Observer.Expect('set', '');
+        Observer.Expect('ctlset', 'H1/0/C/0');
+        Observer.Expect('rowsset', 'H1/1/R/1;');
+        Observer.Expect('next', '');
+        Observer.Expect('rowsnext', 'H1/1/R/1;');
+        Observer.Expect('close', '');
+        Observer.Expect('rows', 'H1/1/R/1;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure New_Document_PartFactBox_Plain_OpenView_NoRow()
+    var
+        Observer: Codeunit "Probe Observer";
+        Host: TestPage "PG NR2 F Doc Plain FactBox";
+    begin
+        Initialize('none');
+        Host.OpenView();
+        Observer.Observe('opened', Log.Take());
+        Host.Lines.New();
+        Observer.Observe('new', Log.Take());
+        Observer.Observe('ctl', StrSubstNo('%1/%2/%3/%4', Host.Lines.ItemNo.Value(), Host.Lines.LineNo.Value(), Host.Lines.Cat.Value(), Host.Lines.Kind.Value()));
+        Observer.Observe('editable', Format(Host.Lines.Cat.Editable()));
+        Host.Lines.Cat.SetValue('C');
+        Observer.Observe('set', Log.Take());
+        Observer.Observe('ctlset', StrSubstNo('%1/%2/%3/%4', Host.Lines.ItemNo.Value(), Host.Lines.LineNo.Value(), Host.Lines.Cat.Value(), Host.Lines.Kind.Value()));
+        Observer.Observe('rowsset', Rows());
+        Host.Lines.Next();
+        Observer.Observe('next', Log.Take());
+        Observer.Observe('rowsnext', Rows());
+        Host.Close();
+        Observer.Observe('close', Log.Take());
+        Observer.Observe('rows', Rows());
+        Observer.Expect('opened', 'p.open=/0//0;p.new=H1/0//0;p.curr=H1/0//0;');
+        Observer.Expect('new', 'p.new=H1/0//0;p.curr=H1/0//0;');
+        Observer.Expect('ctl', 'H1/0//0');
+        Observer.Expect('editable', 'No');
+        Observer.Expect('set', '');
+        Observer.Expect('ctlset', 'H1/0/C/0');
+        Observer.Expect('rowsset', '');
+        Observer.Expect('next', '');
+        Observer.Expect('rowsnext', '');
+        Observer.Expect('close', '');
+        Observer.Expect('rows', '');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure New_Document_PartFactBox_Plain_OpenView_OneRow()
+    var
+        Observer: Codeunit "Probe Observer";
+        Host: TestPage "PG NR2 F Doc Plain FactBox";
+    begin
+        Initialize('h1');
+        Host.OpenView();
+        Observer.Observe('opened', Log.Take());
+        Host.Lines.New();
+        Observer.Observe('new', Log.Take());
+        Observer.Observe('ctl', StrSubstNo('%1/%2/%3/%4', Host.Lines.ItemNo.Value(), Host.Lines.LineNo.Value(), Host.Lines.Cat.Value(), Host.Lines.Kind.Value()));
+        Observer.Observe('editable', Format(Host.Lines.Cat.Editable()));
+        Host.Lines.Cat.SetValue('C');
+        Observer.Observe('set', Log.Take());
+        Observer.Observe('ctlset', StrSubstNo('%1/%2/%3/%4', Host.Lines.ItemNo.Value(), Host.Lines.LineNo.Value(), Host.Lines.Cat.Value(), Host.Lines.Kind.Value()));
+        Observer.Observe('rowsset', Rows());
+        Host.Lines.Next();
+        Observer.Observe('next', Log.Take());
+        Observer.Observe('rowsnext', Rows());
+        Host.Close();
+        Observer.Observe('close', Log.Take());
+        Observer.Observe('rows', Rows());
+        Observer.Expect('opened', 'p.open=/0//0;p.rec=H1/1/R/1;p.curr=H1/1/R/1;');
+        Observer.Expect('new', 'p.new=H1/0//0;p.curr=H1/0//0;');
+        Observer.Expect('ctl', 'H1/0//0');
+        Observer.Expect('editable', 'No');
+        Observer.Expect('set', '');
+        Observer.Expect('ctlset', 'H1/0/C/0');
+        Observer.Expect('rowsset', 'H1/1/R/1;');
+        Observer.Expect('next', '');
+        Observer.Expect('rowsnext', 'H1/1/R/1;');
+        Observer.Expect('close', '');
+        Observer.Expect('rows', 'H1/1/R/1;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure New_Document_PartFactBox_ReadOnly_OpenEdit_NoRow()
+    var
+        Observer: Codeunit "Probe Observer";
+        Host: TestPage "PG NR2 F Doc ReadOnly FactBox";
+    begin
+        Initialize('none');
+        Host.OpenEdit();
+        Observer.Observe('opened', Log.Take());
+        Host.Lines.New();
+        Observer.Observe('new', Log.Take());
+        Observer.Observe('ctl', StrSubstNo('%1/%2/%3/%4', Host.Lines.ItemNo.Value(), Host.Lines.LineNo.Value(), Host.Lines.Cat.Value(), Host.Lines.Kind.Value()));
+        Observer.Observe('editable', Format(Host.Lines.Cat.Editable()));
+        Host.Lines.Cat.SetValue('C');
+        Observer.Observe('set', Log.Take());
+        Observer.Observe('ctlset', StrSubstNo('%1/%2/%3/%4', Host.Lines.ItemNo.Value(), Host.Lines.LineNo.Value(), Host.Lines.Cat.Value(), Host.Lines.Kind.Value()));
+        Observer.Observe('rowsset', Rows());
+        Host.Lines.Next();
+        Observer.Observe('next', Log.Take());
+        Observer.Observe('rowsnext', Rows());
+        Host.Close();
+        Observer.Observe('close', Log.Take());
+        Observer.Observe('rows', Rows());
+        Observer.Expect('opened', 'p.open=/0//0;p.new=H1/0//0;p.curr=H1/0//0;');
+        Observer.Expect('new', 'p.new=H1/0//0;p.curr=H1/0//0;');
+        Observer.Expect('ctl', 'H1/0//0');
+        Observer.Expect('editable', 'No');
+        Observer.Expect('set', '');
+        Observer.Expect('ctlset', 'H1/0/C/0');
+        Observer.Expect('rowsset', '');
+        Observer.Expect('next', '');
+        Observer.Expect('rowsnext', '');
+        Observer.Expect('close', '');
+        Observer.Expect('rows', '');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure New_Document_PartFactBox_NoInsert_OpenEdit_NoRow()
+    var
+        Observer: Codeunit "Probe Observer";
+        Host: TestPage "PG NR2 F Doc NoInsert FactBox";
+    begin
+        Initialize('none');
+        Host.OpenEdit();
+        Observer.Observe('opened', Log.Take());
+        Host.Lines.New();
+        Observer.Observe('new', Log.Take());
+        Observer.Observe('ctl', StrSubstNo('%1/%2/%3/%4', Host.Lines.ItemNo.Value(), Host.Lines.LineNo.Value(), Host.Lines.Cat.Value(), Host.Lines.Kind.Value()));
+        Observer.Observe('editable', Format(Host.Lines.Cat.Editable()));
+        Host.Lines.Cat.SetValue('C');
+        Observer.Observe('set', Log.Take());
+        Observer.Observe('ctlset', StrSubstNo('%1/%2/%3/%4', Host.Lines.ItemNo.Value(), Host.Lines.LineNo.Value(), Host.Lines.Cat.Value(), Host.Lines.Kind.Value()));
+        Observer.Observe('rowsset', Rows());
+        Host.Lines.Next();
+        Observer.Observe('next', Log.Take());
+        Observer.Observe('rowsnext', Rows());
+        Host.Close();
+        Observer.Observe('close', Log.Take());
+        Observer.Observe('rows', Rows());
+        Observer.Expect('opened', 'p.open=/0//0;p.new=H1/0//0;p.curr=H1/0//0;');
+        Observer.Expect('new', 'p.new=H1/0//0;p.curr=H1/0//0;');
+        Observer.Expect('ctl', 'H1/0//0');
+        Observer.Expect('editable', 'No');
+        Observer.Expect('set', '');
+        Observer.Expect('ctlset', 'H1/0/C/0');
+        Observer.Expect('rowsset', '');
+        Observer.Expect('next', '');
+        Observer.Expect('rowsnext', '');
+        Observer.Expect('close', '');
+        Observer.Expect('rows', '');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure New_Document_PartFactBox_CodeRO_OpenEdit_NoRow()
+    var
+        Observer: Codeunit "Probe Observer";
+        Host: TestPage "PG NR2 F Doc CodeRO FactBox";
+    begin
+        Initialize('none');
+        Host.OpenEdit();
+        Observer.Observe('opened', Log.Take());
+        Host.Lines.New();
+        Observer.Observe('new', Log.Take());
+        Observer.Observe('ctl', StrSubstNo('%1/%2/%3/%4', Host.Lines.ItemNo.Value(), Host.Lines.LineNo.Value(), Host.Lines.Cat.Value(), Host.Lines.Kind.Value()));
+        Observer.Observe('editable', Format(Host.Lines.Cat.Editable()));
+        Host.Lines.Cat.SetValue('C');
+        Observer.Observe('set', Log.Take());
+        Observer.Observe('ctlset', StrSubstNo('%1/%2/%3/%4', Host.Lines.ItemNo.Value(), Host.Lines.LineNo.Value(), Host.Lines.Cat.Value(), Host.Lines.Kind.Value()));
+        Observer.Observe('rowsset', Rows());
+        Host.Lines.Next();
+        Observer.Observe('next', Log.Take());
+        Observer.Observe('rowsnext', Rows());
+        Host.Close();
+        Observer.Observe('close', Log.Take());
+        Observer.Observe('rows', Rows());
+        Observer.Expect('opened', 'p.open=/0//0;p.new=H1/0//0;p.curr=H1/0//0;');
+        Observer.Expect('new', 'p.new=H1/0//0;p.curr=H1/0//0;');
+        Observer.Expect('ctl', 'H1/0//0');
+        Observer.Expect('editable', 'No');
+        Observer.Expect('set', '');
+        Observer.Expect('ctlset', 'H1/0/C/0');
+        Observer.Expect('rowsset', '');
+        Observer.Expect('next', '');
+        Observer.Expect('rowsnext', '');
+        Observer.Expect('close', '');
+        Observer.Expect('rows', '');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure New_ListPlus_PartFactBox_Plain_OpenEdit_NoRow()
+    var
+        Observer: Codeunit "Probe Observer";
+        Host: TestPage "PG NR2 F LP Plain FactBox";
+    begin
+        Initialize('none');
+        Host.OpenEdit();
+        Observer.Observe('opened', Log.Take());
+        Host.Lines.New();
+        Observer.Observe('new', Log.Take());
+        Observer.Observe('ctl', StrSubstNo('%1/%2/%3/%4', Host.Lines.ItemNo.Value(), Host.Lines.LineNo.Value(), Host.Lines.Cat.Value(), Host.Lines.Kind.Value()));
+        Observer.Observe('editable', Format(Host.Lines.Cat.Editable()));
+        Host.Lines.Cat.SetValue('C');
+        Observer.Observe('set', Log.Take());
+        Observer.Observe('ctlset', StrSubstNo('%1/%2/%3/%4', Host.Lines.ItemNo.Value(), Host.Lines.LineNo.Value(), Host.Lines.Cat.Value(), Host.Lines.Kind.Value()));
+        Observer.Observe('rowsset', Rows());
+        Host.Lines.Next();
+        Observer.Observe('next', Log.Take());
+        Observer.Observe('rowsnext', Rows());
+        Host.Close();
+        Observer.Observe('close', Log.Take());
+        Observer.Observe('rows', Rows());
+        Observer.Expect('opened', 'p.open=/0//0;p.new=H1/0//0;p.curr=H1/0//0;');
+        Observer.Expect('new', 'p.new=H1/0//0;p.curr=H1/0//0;');
+        Observer.Expect('ctl', 'H1/0//0');
+        Observer.Expect('editable', 'No');
+        Observer.Expect('set', '');
+        Observer.Expect('ctlset', 'H1/0/C/0');
+        Observer.Expect('rowsset', '');
+        Observer.Expect('next', '');
+        Observer.Expect('rowsnext', '');
+        Observer.Expect('close', '');
+        Observer.Expect('rows', '');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure New_ListPlus_PartFactBox_Plain_OpenEdit_OneRow()
+    var
+        Observer: Codeunit "Probe Observer";
+        Host: TestPage "PG NR2 F LP Plain FactBox";
+    begin
+        Initialize('h1');
+        Host.OpenEdit();
+        Observer.Observe('opened', Log.Take());
+        Host.Lines.New();
+        Observer.Observe('new', Log.Take());
+        Observer.Observe('ctl', StrSubstNo('%1/%2/%3/%4', Host.Lines.ItemNo.Value(), Host.Lines.LineNo.Value(), Host.Lines.Cat.Value(), Host.Lines.Kind.Value()));
+        Observer.Observe('editable', Format(Host.Lines.Cat.Editable()));
+        Host.Lines.Cat.SetValue('C');
+        Observer.Observe('set', Log.Take());
+        Observer.Observe('ctlset', StrSubstNo('%1/%2/%3/%4', Host.Lines.ItemNo.Value(), Host.Lines.LineNo.Value(), Host.Lines.Cat.Value(), Host.Lines.Kind.Value()));
+        Observer.Observe('rowsset', Rows());
+        Host.Lines.Next();
+        Observer.Observe('next', Log.Take());
+        Observer.Observe('rowsnext', Rows());
+        Host.Close();
+        Observer.Observe('close', Log.Take());
+        Observer.Observe('rows', Rows());
+        Observer.Expect('opened', 'p.open=/0//0;p.rec=H1/1/R/1;p.curr=H1/1/R/1;');
+        Observer.Expect('new', 'p.new=H1/0//0;p.curr=H1/0//0;');
+        Observer.Expect('ctl', 'H1/0//0');
+        Observer.Expect('editable', 'No');
+        Observer.Expect('set', '');
+        Observer.Expect('ctlset', 'H1/0/C/0');
+        Observer.Expect('rowsset', 'H1/1/R/1;');
+        Observer.Expect('next', '');
+        Observer.Expect('rowsnext', 'H1/1/R/1;');
+        Observer.Expect('close', '');
+        Observer.Expect('rows', 'H1/1/R/1;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure New_ListPlus_PartFactBox_Plain_OpenView_NoRow()
+    var
+        Observer: Codeunit "Probe Observer";
+        Host: TestPage "PG NR2 F LP Plain FactBox";
+    begin
+        Initialize('none');
+        Host.OpenView();
+        Observer.Observe('opened', Log.Take());
+        Host.Lines.New();
+        Observer.Observe('new', Log.Take());
+        Observer.Observe('ctl', StrSubstNo('%1/%2/%3/%4', Host.Lines.ItemNo.Value(), Host.Lines.LineNo.Value(), Host.Lines.Cat.Value(), Host.Lines.Kind.Value()));
+        Observer.Observe('editable', Format(Host.Lines.Cat.Editable()));
+        Host.Lines.Cat.SetValue('C');
+        Observer.Observe('set', Log.Take());
+        Observer.Observe('ctlset', StrSubstNo('%1/%2/%3/%4', Host.Lines.ItemNo.Value(), Host.Lines.LineNo.Value(), Host.Lines.Cat.Value(), Host.Lines.Kind.Value()));
+        Observer.Observe('rowsset', Rows());
+        Host.Lines.Next();
+        Observer.Observe('next', Log.Take());
+        Observer.Observe('rowsnext', Rows());
+        Host.Close();
+        Observer.Observe('close', Log.Take());
+        Observer.Observe('rows', Rows());
+        Observer.Expect('opened', 'p.open=/0//0;p.new=H1/0//0;p.curr=H1/0//0;');
+        Observer.Expect('new', 'p.new=H1/0//0;p.curr=H1/0//0;');
+        Observer.Expect('ctl', 'H1/0//0');
+        Observer.Expect('editable', 'No');
+        Observer.Expect('set', '');
+        Observer.Expect('ctlset', 'H1/0/C/0');
+        Observer.Expect('rowsset', '');
+        Observer.Expect('next', '');
+        Observer.Expect('rowsnext', '');
+        Observer.Expect('close', '');
+        Observer.Expect('rows', '');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure New_ListPlus_PartFactBox_Plain_OpenView_OneRow()
+    var
+        Observer: Codeunit "Probe Observer";
+        Host: TestPage "PG NR2 F LP Plain FactBox";
+    begin
+        Initialize('h1');
+        Host.OpenView();
+        Observer.Observe('opened', Log.Take());
+        Host.Lines.New();
+        Observer.Observe('new', Log.Take());
+        Observer.Observe('ctl', StrSubstNo('%1/%2/%3/%4', Host.Lines.ItemNo.Value(), Host.Lines.LineNo.Value(), Host.Lines.Cat.Value(), Host.Lines.Kind.Value()));
+        Observer.Observe('editable', Format(Host.Lines.Cat.Editable()));
+        Host.Lines.Cat.SetValue('C');
+        Observer.Observe('set', Log.Take());
+        Observer.Observe('ctlset', StrSubstNo('%1/%2/%3/%4', Host.Lines.ItemNo.Value(), Host.Lines.LineNo.Value(), Host.Lines.Cat.Value(), Host.Lines.Kind.Value()));
+        Observer.Observe('rowsset', Rows());
+        Host.Lines.Next();
+        Observer.Observe('next', Log.Take());
+        Observer.Observe('rowsnext', Rows());
+        Host.Close();
+        Observer.Observe('close', Log.Take());
+        Observer.Observe('rows', Rows());
+        Observer.Expect('opened', 'p.open=/0//0;p.rec=H1/1/R/1;p.curr=H1/1/R/1;');
+        Observer.Expect('new', 'p.new=H1/0//0;p.curr=H1/0//0;');
+        Observer.Expect('ctl', 'H1/0//0');
+        Observer.Expect('editable', 'No');
+        Observer.Expect('set', '');
+        Observer.Expect('ctlset', 'H1/0/C/0');
+        Observer.Expect('rowsset', 'H1/1/R/1;');
+        Observer.Expect('next', '');
+        Observer.Expect('rowsnext', 'H1/1/R/1;');
+        Observer.Expect('close', '');
+        Observer.Expect('rows', 'H1/1/R/1;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure New_ListPlus_PartFactBox_ReadOnly_OpenEdit_NoRow()
+    var
+        Observer: Codeunit "Probe Observer";
+        Host: TestPage "PG NR2 F LP ReadOnly FactBox";
+    begin
+        Initialize('none');
+        Host.OpenEdit();
+        Observer.Observe('opened', Log.Take());
+        Host.Lines.New();
+        Observer.Observe('new', Log.Take());
+        Observer.Observe('ctl', StrSubstNo('%1/%2/%3/%4', Host.Lines.ItemNo.Value(), Host.Lines.LineNo.Value(), Host.Lines.Cat.Value(), Host.Lines.Kind.Value()));
+        Observer.Observe('editable', Format(Host.Lines.Cat.Editable()));
+        Host.Lines.Cat.SetValue('C');
+        Observer.Observe('set', Log.Take());
+        Observer.Observe('ctlset', StrSubstNo('%1/%2/%3/%4', Host.Lines.ItemNo.Value(), Host.Lines.LineNo.Value(), Host.Lines.Cat.Value(), Host.Lines.Kind.Value()));
+        Observer.Observe('rowsset', Rows());
+        Host.Lines.Next();
+        Observer.Observe('next', Log.Take());
+        Observer.Observe('rowsnext', Rows());
+        Host.Close();
+        Observer.Observe('close', Log.Take());
+        Observer.Observe('rows', Rows());
+        Observer.Expect('opened', 'p.open=/0//0;p.new=H1/0//0;p.curr=H1/0//0;');
+        Observer.Expect('new', 'p.new=H1/0//0;p.curr=H1/0//0;');
+        Observer.Expect('ctl', 'H1/0//0');
+        Observer.Expect('editable', 'No');
+        Observer.Expect('set', '');
+        Observer.Expect('ctlset', 'H1/0/C/0');
+        Observer.Expect('rowsset', '');
+        Observer.Expect('next', '');
+        Observer.Expect('rowsnext', '');
+        Observer.Expect('close', '');
+        Observer.Expect('rows', '');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure New_ListPlus_PartFactBox_NoInsert_OpenEdit_NoRow()
+    var
+        Observer: Codeunit "Probe Observer";
+        Host: TestPage "PG NR2 F LP NoInsert FactBox";
+    begin
+        Initialize('none');
+        Host.OpenEdit();
+        Observer.Observe('opened', Log.Take());
+        Host.Lines.New();
+        Observer.Observe('new', Log.Take());
+        Observer.Observe('ctl', StrSubstNo('%1/%2/%3/%4', Host.Lines.ItemNo.Value(), Host.Lines.LineNo.Value(), Host.Lines.Cat.Value(), Host.Lines.Kind.Value()));
+        Observer.Observe('editable', Format(Host.Lines.Cat.Editable()));
+        Host.Lines.Cat.SetValue('C');
+        Observer.Observe('set', Log.Take());
+        Observer.Observe('ctlset', StrSubstNo('%1/%2/%3/%4', Host.Lines.ItemNo.Value(), Host.Lines.LineNo.Value(), Host.Lines.Cat.Value(), Host.Lines.Kind.Value()));
+        Observer.Observe('rowsset', Rows());
+        Host.Lines.Next();
+        Observer.Observe('next', Log.Take());
+        Observer.Observe('rowsnext', Rows());
+        Host.Close();
+        Observer.Observe('close', Log.Take());
+        Observer.Observe('rows', Rows());
+        Observer.Expect('opened', 'p.open=/0//0;p.new=H1/0//0;p.curr=H1/0//0;');
+        Observer.Expect('new', 'p.new=H1/0//0;p.curr=H1/0//0;');
+        Observer.Expect('ctl', 'H1/0//0');
+        Observer.Expect('editable', 'No');
+        Observer.Expect('set', '');
+        Observer.Expect('ctlset', 'H1/0/C/0');
+        Observer.Expect('rowsset', '');
+        Observer.Expect('next', '');
+        Observer.Expect('rowsnext', '');
+        Observer.Expect('close', '');
+        Observer.Expect('rows', '');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure New_ListPlus_PartFactBox_CodeRO_OpenEdit_NoRow()
+    var
+        Observer: Codeunit "Probe Observer";
+        Host: TestPage "PG NR2 F LP CodeRO FactBox";
+    begin
+        Initialize('none');
+        Host.OpenEdit();
+        Observer.Observe('opened', Log.Take());
+        Host.Lines.New();
+        Observer.Observe('new', Log.Take());
+        Observer.Observe('ctl', StrSubstNo('%1/%2/%3/%4', Host.Lines.ItemNo.Value(), Host.Lines.LineNo.Value(), Host.Lines.Cat.Value(), Host.Lines.Kind.Value()));
+        Observer.Observe('editable', Format(Host.Lines.Cat.Editable()));
+        Host.Lines.Cat.SetValue('C');
+        Observer.Observe('set', Log.Take());
+        Observer.Observe('ctlset', StrSubstNo('%1/%2/%3/%4', Host.Lines.ItemNo.Value(), Host.Lines.LineNo.Value(), Host.Lines.Cat.Value(), Host.Lines.Kind.Value()));
+        Observer.Observe('rowsset', Rows());
+        Host.Lines.Next();
+        Observer.Observe('next', Log.Take());
+        Observer.Observe('rowsnext', Rows());
+        Host.Close();
+        Observer.Observe('close', Log.Take());
+        Observer.Observe('rows', Rows());
+        Observer.Expect('opened', 'p.open=/0//0;p.new=H1/0//0;p.curr=H1/0//0;');
+        Observer.Expect('new', 'p.new=H1/0//0;p.curr=H1/0//0;');
+        Observer.Expect('ctl', 'H1/0//0');
+        Observer.Expect('editable', 'No');
+        Observer.Expect('set', '');
+        Observer.Expect('ctlset', 'H1/0/C/0');
+        Observer.Expect('rowsset', '');
+        Observer.Expect('next', '');
+        Observer.Expect('rowsnext', '');
+        Observer.Expect('close', '');
+        Observer.Expect('rows', '');
+        Observer.Verify();
     end;
 
     local procedure Initialize(Data: Text)

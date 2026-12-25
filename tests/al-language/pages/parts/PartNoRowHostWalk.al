@@ -4,6 +4,9 @@
 // local object: the host pages, part pages and their triggers are what the cells measure; the SingleInstance log is owned by
 //   the one test codeunit of this file.
 // Probe (al-runner issues 11746, 11777): what a part without a row runs when GoToRecord or GoToKey passes rows of a List host.
+// Measured on BC 28.5:
+// - At each row passed, every part runs, one part after the other in page order; a host OnAfterGetCurrRecord runs first.
+// - GoToRecord or GoToKey to the current row runs nothing, and Rec keeps what OnNewRecord set.
 // Log entries are <part>.<trigger>=<"Item No.">/<Line>/<Cat>/<Kind> of Rec, plus /S when "Show Line" is set.
 // BC versions: 27-29
 
@@ -912,7 +915,11 @@ codeunit 71018 "PG NR2 D Tests"
         Host.HostRead.Invoke();
         Observer.Observe('read1', Log.Take());
         Observer.Observe('at', Host.No.Value());
-        Observer.Finish();
+        Observer.Expect('opened', 'p1.open=/0//0;p1.new=H1/0//0;p1.curr=H1/0//0;');
+        Observer.Expect('move1', 'p1.new=H2/0//0;p1.curr=H2/0//0;p1.new=H3/0//0;p1.curr=H3/0//0;');
+        Observer.Expect('read1', 'p1.read=H3/0//0;p1.new=H3/0//0;p1.curr=H3/0//0;');
+        Observer.Expect('at', 'H3');
+        Observer.Verify();
     end;
 
     [Test]
@@ -929,7 +936,11 @@ codeunit 71018 "PG NR2 D Tests"
         Host.HostRead.Invoke();
         Observer.Observe('read1', Log.Take());
         Observer.Observe('at', Host.No.Value());
-        Observer.Finish();
+        Observer.Expect('opened', 'p1.open=/0//0;p1.new=H1/0//0;p1.curr=H1/0//0;');
+        Observer.Expect('move1', 'p1.new=H2/0//0;p1.curr=H2/0//0;p1.new=H3/0//0;p1.curr=H3/0//0;');
+        Observer.Expect('read1', 'p1.read=H3/0//0;p1.new=H3/0//0;p1.curr=H3/0//0;');
+        Observer.Expect('at', 'H3');
+        Observer.Verify();
     end;
 
     [Test]
@@ -953,7 +964,13 @@ codeunit 71018 "PG NR2 D Tests"
         Host.HostRead.Invoke();
         Observer.Observe('read2', Log.Take());
         Observer.Observe('at', Host.No.Value());
-        Observer.Finish();
+        Observer.Expect('opened', 'p1.open=/0//0;p1.new=H1/0//0;p1.curr=H1/0//0;');
+        Observer.Expect('move1', 'p1.new=H2/0//0;p1.curr=H2/0//0;p1.new=H3/0//0;p1.curr=H3/0//0;');
+        Observer.Expect('read1', 'p1.read=H3/0//0;p1.new=H3/0//0;p1.curr=H3/0//0;');
+        Observer.Expect('move2', 'p1.new=H1/0//0;p1.curr=H1/0//0;');
+        Observer.Expect('read2', 'p1.read=H1/0//0;p1.new=H1/0//0;p1.curr=H1/0//0;');
+        Observer.Expect('at', 'H1');
+        Observer.Verify();
     end;
 
     [Test]
@@ -972,7 +989,11 @@ codeunit 71018 "PG NR2 D Tests"
         Host.HostRead.Invoke();
         Observer.Observe('read1', Log.Take());
         Observer.Observe('at', Host.No.Value());
-        Observer.Finish();
+        Observer.Expect('opened', 'p1.open=/0//0;p1.new=H1/0//0;p1.curr=H1/0//0;');
+        Observer.Expect('move1', 'p1.new=H2/0//0;p1.curr=H2/0//0;');
+        Observer.Expect('read1', 'p1.read=H2/0//0;p1.new=H2/0//0;p1.curr=H2/0//0;');
+        Observer.Expect('at', 'H2');
+        Observer.Verify();
     end;
 
     [Test]
@@ -991,7 +1012,11 @@ codeunit 71018 "PG NR2 D Tests"
         Host.HostRead.Invoke();
         Observer.Observe('read1', Log.Take());
         Observer.Observe('at', Host.No.Value());
-        Observer.Finish();
+        Observer.Expect('opened', 'p1.open=/0//0;p1.new=H1/0//0;p1.curr=H1/0//0;');
+        Observer.Expect('move1', 'p1.new=H2/0//0;p1.curr=H2/0//0;p1.new=H3/0//0;p1.curr=H3/0//0;');
+        Observer.Expect('read1', 'p1.read=H3/0//0;p1.new=H3/0//0;p1.curr=H3/0//0;');
+        Observer.Expect('at', 'H3');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1008,7 +1033,11 @@ codeunit 71018 "PG NR2 D Tests"
         Host.HostRead.Invoke();
         Observer.Observe('read1', Log.Take());
         Observer.Observe('at', Host.No.Value());
-        Observer.Finish();
+        Observer.Expect('opened', 'p1.open=/0//0;p1.new=H1/0//0;p1.curr=H1/0//0;');
+        Observer.Expect('move1', 'p1.new=H2/0//0;p1.curr=H2/0//0;p1.new=H3/0//0;p1.curr=H3/0//0;');
+        Observer.Expect('read1', 'p1.read=H3/0//0;p1.new=H3/0//0;p1.curr=H3/0//0;');
+        Observer.Expect('at', 'H3');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1032,7 +1061,13 @@ codeunit 71018 "PG NR2 D Tests"
         Host.HostRead.Invoke();
         Observer.Observe('read2', Log.Take());
         Observer.Observe('at', Host.No.Value());
-        Observer.Finish();
+        Observer.Expect('opened', 'p1.open=/0//0;p1.new=H1/0//0;p1.curr=H1/0//0;');
+        Observer.Expect('move1', 'p1.new=H2/0//0;p1.curr=H2/0//0;p1.new=H3/0//0;p1.curr=H3/0//0;');
+        Observer.Expect('read1', 'p1.read=H3/0//0;p1.new=H3/0//0;p1.curr=H3/0//0;');
+        Observer.Expect('move2', 'p1.new=H1/0//0;p1.curr=H1/0//0;');
+        Observer.Expect('read2', 'p1.read=H1/0//0;p1.new=H1/0//0;p1.curr=H1/0//0;');
+        Observer.Expect('at', 'H1');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1051,7 +1086,11 @@ codeunit 71018 "PG NR2 D Tests"
         Host.HostRead.Invoke();
         Observer.Observe('read1', Log.Take());
         Observer.Observe('at', Host.No.Value());
-        Observer.Finish();
+        Observer.Expect('opened', 'p1.open=/0//0;p1.new=H1/0//0;p1.curr=H1/0//0;');
+        Observer.Expect('move1', 'p1.new=H2/0//0;p1.curr=H2/0//0;');
+        Observer.Expect('read1', 'p1.read=H2/0//0;p1.new=H2/0//0;p1.curr=H2/0//0;');
+        Observer.Expect('at', 'H2');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1070,7 +1109,11 @@ codeunit 71018 "PG NR2 D Tests"
         Host.HostRead.Invoke();
         Observer.Observe('read1', Log.Take());
         Observer.Observe('at', Host.No.Value());
-        Observer.Finish();
+        Observer.Expect('opened', 'p1.open=/0//0;p2.open=/0//0;p1.new=H1/0//0;p1.curr=H1/0//0;p2.new=H1/0//0;p2.curr=H1/0//0;');
+        Observer.Expect('move1', 'p1.new=H2/0//0;p1.curr=H2/0//0;p2.new=H2/0//0;p2.curr=H2/0//0;p1.new=H3/0//0;p1.curr=H3/0//0;p2.new=H3/0//0;p2.curr=H3/0//0;');
+        Observer.Expect('read1', 'p1.read=H3/0//0;p2.read=H3/0//0;p1.new=H3/0//0;p1.curr=H3/0//0;p2.new=H3/0//0;p2.curr=H3/0//0;');
+        Observer.Expect('at', 'H3');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1087,7 +1130,11 @@ codeunit 71018 "PG NR2 D Tests"
         Host.HostRead.Invoke();
         Observer.Observe('read1', Log.Take());
         Observer.Observe('at', Host.No.Value());
-        Observer.Finish();
+        Observer.Expect('opened', 'p1.open=/0//0;p2.open=/0//0;p1.new=H1/0//0;p1.curr=H1/0//0;p2.new=H1/0//0;p2.curr=H1/0//0;');
+        Observer.Expect('move1', 'p1.new=H2/0//0;p1.curr=H2/0//0;p2.new=H2/0//0;p2.curr=H2/0//0;p1.new=H3/0//0;p1.curr=H3/0//0;p2.new=H3/0//0;p2.curr=H3/0//0;');
+        Observer.Expect('read1', 'p1.read=H3/0//0;p2.read=H3/0//0;p1.new=H3/0//0;p1.curr=H3/0//0;p2.new=H3/0//0;p2.curr=H3/0//0;');
+        Observer.Expect('at', 'H3');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1111,7 +1158,13 @@ codeunit 71018 "PG NR2 D Tests"
         Host.HostRead.Invoke();
         Observer.Observe('read2', Log.Take());
         Observer.Observe('at', Host.No.Value());
-        Observer.Finish();
+        Observer.Expect('opened', 'p1.open=/0//0;p2.open=/0//0;p1.new=H1/0//0;p1.curr=H1/0//0;p2.new=H1/0//0;p2.curr=H1/0//0;');
+        Observer.Expect('move1', 'p1.new=H2/0//0;p1.curr=H2/0//0;p2.new=H2/0//0;p2.curr=H2/0//0;p1.new=H3/0//0;p1.curr=H3/0//0;p2.new=H3/0//0;p2.curr=H3/0//0;');
+        Observer.Expect('read1', 'p1.read=H3/0//0;p2.read=H3/0//0;p1.new=H3/0//0;p1.curr=H3/0//0;p2.new=H3/0//0;p2.curr=H3/0//0;');
+        Observer.Expect('move2', 'p1.new=H1/0//0;p1.curr=H1/0//0;p2.new=H1/0//0;p2.curr=H1/0//0;');
+        Observer.Expect('read2', 'p1.read=H1/0//0;p2.read=H1/0//0;p1.new=H1/0//0;p1.curr=H1/0//0;p2.new=H1/0//0;p2.curr=H1/0//0;');
+        Observer.Expect('at', 'H1');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1130,86 +1183,11 @@ codeunit 71018 "PG NR2 D Tests"
         Host.HostRead.Invoke();
         Observer.Observe('read1', Log.Take());
         Observer.Observe('at', Host.No.Value());
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure GoToRecordToH3_NoLines_Plain_TwoParts_OpenView()
-    var
-        Observer: Codeunit "Probe Observer";
-        Host: TestPage "PG NR2 D Plain 2";
-        Head: Record "PG NR2 Head";
-    begin
-        Initialize('none');
-        Host.OpenView();
-        Observer.Observe('opened', Log.Take());
-        Head.Get('H3');
-        Host.GoToRecord(Head);
-        Observer.Observe('move1', Log.Take());
-        Host.HostRead.Invoke();
-        Observer.Observe('read1', Log.Take());
-        Observer.Observe('at', Host.No.Value());
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure GoToKeyToH3_NoLines_Plain_TwoParts_OpenView()
-    var
-        Observer: Codeunit "Probe Observer";
-        Host: TestPage "PG NR2 D Plain 2";
-    begin
-        Initialize('none');
-        Host.OpenView();
-        Observer.Observe('opened', Log.Take());
-        Host.GoToKey('H3');
-        Observer.Observe('move1', Log.Take());
-        Host.HostRead.Invoke();
-        Observer.Observe('read1', Log.Take());
-        Observer.Observe('at', Host.No.Value());
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure GoToRecordH3ThenH1_NoLines_Plain_TwoParts_OpenView()
-    var
-        Observer: Codeunit "Probe Observer";
-        Host: TestPage "PG NR2 D Plain 2";
-        Head: Record "PG NR2 Head";
-    begin
-        Initialize('none');
-        Host.OpenView();
-        Observer.Observe('opened', Log.Take());
-        Head.Get('H3');
-        Host.GoToRecord(Head);
-        Observer.Observe('move1', Log.Take());
-        Host.HostRead.Invoke();
-        Observer.Observe('read1', Log.Take());
-        Head.Get('H1');
-        Host.GoToRecord(Head);
-        Observer.Observe('move2', Log.Take());
-        Host.HostRead.Invoke();
-        Observer.Observe('read2', Log.Take());
-        Observer.Observe('at', Host.No.Value());
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure GoToRecordToH2_NoLines_Plain_TwoParts_OpenView()
-    var
-        Observer: Codeunit "Probe Observer";
-        Host: TestPage "PG NR2 D Plain 2";
-        Head: Record "PG NR2 Head";
-    begin
-        Initialize('none');
-        Host.OpenView();
-        Observer.Observe('opened', Log.Take());
-        Head.Get('H2');
-        Host.GoToRecord(Head);
-        Observer.Observe('move1', Log.Take());
-        Host.HostRead.Invoke();
-        Observer.Observe('read1', Log.Take());
-        Observer.Observe('at', Host.No.Value());
-        Observer.Finish();
+        Observer.Expect('opened', 'p1.open=/0//0;p2.open=/0//0;p1.new=H1/0//0;p1.curr=H1/0//0;p2.new=H1/0//0;p2.curr=H1/0//0;');
+        Observer.Expect('move1', 'p1.new=H2/0//0;p1.curr=H2/0//0;p2.new=H2/0//0;p2.curr=H2/0//0;');
+        Observer.Expect('read1', 'p1.read=H2/0//0;p2.read=H2/0//0;p1.new=H2/0//0;p1.curr=H2/0//0;p2.new=H2/0//0;p2.curr=H2/0//0;');
+        Observer.Expect('at', 'H2');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1228,7 +1206,11 @@ codeunit 71018 "PG NR2 D Tests"
         Host.HostRead.Invoke();
         Observer.Observe('read1', Log.Take());
         Observer.Observe('at', Host.No.Value());
-        Observer.Finish();
+        Observer.Expect('opened', 'p1.open=/0//0;p1.new=H1/0//0;p1.curr=H1/0//0;');
+        Observer.Expect('move1', 'p1.new=H2/0//0;p1.curr=H2/0//0;p1.new=H3/0//0;p1.curr=H3/0//0;');
+        Observer.Expect('read1', 'p1.read=H3/0//0;p1.new=H3/0//0;p1.curr=H3/0//0;');
+        Observer.Expect('at', 'H3');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1247,7 +1229,11 @@ codeunit 71018 "PG NR2 D Tests"
         Host.HostRead.Invoke();
         Observer.Observe('read1', Log.Take());
         Observer.Observe('at', Host.No.Value());
-        Observer.Finish();
+        Observer.Expect('opened', 'p1.open=/0//0;p1.new=H1/0//0;p1.curr=H1/0//0;');
+        Observer.Expect('move1', 'p1.rec=H2/1/R/1;p1.rec=H2/2/R/2;p1.curr=H2/1/R/1;p1.new=H3/0//0;p1.curr=H3/0//0;');
+        Observer.Expect('read1', 'p1.read=H3/0//0;p1.new=H3/0//0;p1.curr=H3/0//0;');
+        Observer.Expect('at', 'H3');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1264,7 +1250,11 @@ codeunit 71018 "PG NR2 D Tests"
         Host.HostRead.Invoke();
         Observer.Observe('read1', Log.Take());
         Observer.Observe('at', Host.No.Value());
-        Observer.Finish();
+        Observer.Expect('opened', 'p1.open=/0//0;p1.new=H1/0//0;p1.curr=H1/0//0;');
+        Observer.Expect('move1', 'p1.rec=H2/1/R/1;p1.rec=H2/2/R/2;p1.curr=H2/1/R/1;p1.new=H3/0//0;p1.curr=H3/0//0;');
+        Observer.Expect('read1', 'p1.read=H3/0//0;p1.new=H3/0//0;p1.curr=H3/0//0;');
+        Observer.Expect('at', 'H3');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1288,7 +1278,13 @@ codeunit 71018 "PG NR2 D Tests"
         Host.HostRead.Invoke();
         Observer.Observe('read2', Log.Take());
         Observer.Observe('at', Host.No.Value());
-        Observer.Finish();
+        Observer.Expect('opened', 'p1.open=/0//0;p1.new=H1/0//0;p1.curr=H1/0//0;');
+        Observer.Expect('move1', 'p1.rec=H2/1/R/1;p1.rec=H2/2/R/2;p1.curr=H2/1/R/1;p1.new=H3/0//0;p1.curr=H3/0//0;');
+        Observer.Expect('read1', 'p1.read=H3/0//0;p1.new=H3/0//0;p1.curr=H3/0//0;');
+        Observer.Expect('move2', 'p1.new=H1/0//0;p1.curr=H1/0//0;');
+        Observer.Expect('read2', 'p1.read=H1/0//0;p1.new=H1/0//0;p1.curr=H1/0//0;');
+        Observer.Expect('at', 'H1');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1307,7 +1303,11 @@ codeunit 71018 "PG NR2 D Tests"
         Host.HostRead.Invoke();
         Observer.Observe('read1', Log.Take());
         Observer.Observe('at', Host.No.Value());
-        Observer.Finish();
+        Observer.Expect('opened', 'p1.open=/0//0;p1.new=H1/0//0;p1.curr=H1/0//0;');
+        Observer.Expect('move1', 'p1.rec=H2/1/R/1;p1.rec=H2/2/R/2;p1.curr=H2/1/R/1;');
+        Observer.Expect('read1', 'p1.read=H2/1/R/1;p1.rec=H2/1/R/1;p1.rec=H2/2/R/2;p1.curr=H2/1/R/1;');
+        Observer.Expect('at', 'H2');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1326,7 +1326,11 @@ codeunit 71018 "PG NR2 D Tests"
         Host.HostRead.Invoke();
         Observer.Observe('read1', Log.Take());
         Observer.Observe('at', Host.No.Value());
-        Observer.Finish();
+        Observer.Expect('opened', 'p1.open=/0//0;p1.new=H1/0//0;p1.curr=H1/0//0;');
+        Observer.Expect('move1', 'p1.rec=H2/1/R/1;p1.rec=H2/2/R/2;p1.curr=H2/1/R/1;p1.new=H3/0//0;p1.curr=H3/0//0;');
+        Observer.Expect('read1', 'p1.read=H3/0//0;p1.new=H3/0//0;p1.curr=H3/0//0;');
+        Observer.Expect('at', 'H3');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1343,7 +1347,11 @@ codeunit 71018 "PG NR2 D Tests"
         Host.HostRead.Invoke();
         Observer.Observe('read1', Log.Take());
         Observer.Observe('at', Host.No.Value());
-        Observer.Finish();
+        Observer.Expect('opened', 'p1.open=/0//0;p1.new=H1/0//0;p1.curr=H1/0//0;');
+        Observer.Expect('move1', 'p1.rec=H2/1/R/1;p1.rec=H2/2/R/2;p1.curr=H2/1/R/1;p1.new=H3/0//0;p1.curr=H3/0//0;');
+        Observer.Expect('read1', 'p1.read=H3/0//0;p1.new=H3/0//0;p1.curr=H3/0//0;');
+        Observer.Expect('at', 'H3');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1367,7 +1375,13 @@ codeunit 71018 "PG NR2 D Tests"
         Host.HostRead.Invoke();
         Observer.Observe('read2', Log.Take());
         Observer.Observe('at', Host.No.Value());
-        Observer.Finish();
+        Observer.Expect('opened', 'p1.open=/0//0;p1.new=H1/0//0;p1.curr=H1/0//0;');
+        Observer.Expect('move1', 'p1.rec=H2/1/R/1;p1.rec=H2/2/R/2;p1.curr=H2/1/R/1;p1.new=H3/0//0;p1.curr=H3/0//0;');
+        Observer.Expect('read1', 'p1.read=H3/0//0;p1.new=H3/0//0;p1.curr=H3/0//0;');
+        Observer.Expect('move2', 'p1.new=H1/0//0;p1.curr=H1/0//0;');
+        Observer.Expect('read2', 'p1.read=H1/0//0;p1.new=H1/0//0;p1.curr=H1/0//0;');
+        Observer.Expect('at', 'H1');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1386,7 +1400,11 @@ codeunit 71018 "PG NR2 D Tests"
         Host.HostRead.Invoke();
         Observer.Observe('read1', Log.Take());
         Observer.Observe('at', Host.No.Value());
-        Observer.Finish();
+        Observer.Expect('opened', 'p1.open=/0//0;p1.new=H1/0//0;p1.curr=H1/0//0;');
+        Observer.Expect('move1', 'p1.rec=H2/1/R/1;p1.rec=H2/2/R/2;p1.curr=H2/1/R/1;');
+        Observer.Expect('read1', 'p1.read=H2/1/R/1;p1.rec=H2/1/R/1;p1.rec=H2/2/R/2;p1.curr=H2/1/R/1;');
+        Observer.Expect('at', 'H2');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1405,7 +1423,11 @@ codeunit 71018 "PG NR2 D Tests"
         Host.HostRead.Invoke();
         Observer.Observe('read1', Log.Take());
         Observer.Observe('at', Host.No.Value());
-        Observer.Finish();
+        Observer.Expect('opened', 'p1.open=/0//0;p2.open=/0//0;p1.new=H1/0//0;p1.curr=H1/0//0;p2.new=H1/0//0;p2.curr=H1/0//0;');
+        Observer.Expect('move1', 'p1.rec=H2/1/R/1;p1.rec=H2/2/R/2;p1.curr=H2/1/R/1;p2.rec=H2/1/R/1;p2.rec=H2/2/R/2;p2.curr=H2/1/R/1;p1.new=H3/0//0;p1.curr=H3/0//0;p2.new=H3/0//0;p2.curr=H3/0//0;');
+        Observer.Expect('read1', 'p1.read=H3/0//0;p2.read=H3/0//0;p1.new=H3/0//0;p1.curr=H3/0//0;p2.new=H3/0//0;p2.curr=H3/0//0;');
+        Observer.Expect('at', 'H3');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1422,7 +1444,11 @@ codeunit 71018 "PG NR2 D Tests"
         Host.HostRead.Invoke();
         Observer.Observe('read1', Log.Take());
         Observer.Observe('at', Host.No.Value());
-        Observer.Finish();
+        Observer.Expect('opened', 'p1.open=/0//0;p2.open=/0//0;p1.new=H1/0//0;p1.curr=H1/0//0;p2.new=H1/0//0;p2.curr=H1/0//0;');
+        Observer.Expect('move1', 'p1.rec=H2/1/R/1;p1.rec=H2/2/R/2;p1.curr=H2/1/R/1;p2.rec=H2/1/R/1;p2.rec=H2/2/R/2;p2.curr=H2/1/R/1;p1.new=H3/0//0;p1.curr=H3/0//0;p2.new=H3/0//0;p2.curr=H3/0//0;');
+        Observer.Expect('read1', 'p1.read=H3/0//0;p2.read=H3/0//0;p1.new=H3/0//0;p1.curr=H3/0//0;p2.new=H3/0//0;p2.curr=H3/0//0;');
+        Observer.Expect('at', 'H3');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1446,7 +1472,13 @@ codeunit 71018 "PG NR2 D Tests"
         Host.HostRead.Invoke();
         Observer.Observe('read2', Log.Take());
         Observer.Observe('at', Host.No.Value());
-        Observer.Finish();
+        Observer.Expect('opened', 'p1.open=/0//0;p2.open=/0//0;p1.new=H1/0//0;p1.curr=H1/0//0;p2.new=H1/0//0;p2.curr=H1/0//0;');
+        Observer.Expect('move1', 'p1.rec=H2/1/R/1;p1.rec=H2/2/R/2;p1.curr=H2/1/R/1;p2.rec=H2/1/R/1;p2.rec=H2/2/R/2;p2.curr=H2/1/R/1;p1.new=H3/0//0;p1.curr=H3/0//0;p2.new=H3/0//0;p2.curr=H3/0//0;');
+        Observer.Expect('read1', 'p1.read=H3/0//0;p2.read=H3/0//0;p1.new=H3/0//0;p1.curr=H3/0//0;p2.new=H3/0//0;p2.curr=H3/0//0;');
+        Observer.Expect('move2', 'p1.new=H1/0//0;p1.curr=H1/0//0;p2.new=H1/0//0;p2.curr=H1/0//0;');
+        Observer.Expect('read2', 'p1.read=H1/0//0;p2.read=H1/0//0;p1.new=H1/0//0;p1.curr=H1/0//0;p2.new=H1/0//0;p2.curr=H1/0//0;');
+        Observer.Expect('at', 'H1');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1465,86 +1497,11 @@ codeunit 71018 "PG NR2 D Tests"
         Host.HostRead.Invoke();
         Observer.Observe('read1', Log.Take());
         Observer.Observe('at', Host.No.Value());
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure GoToRecordToH3_MidLines_Plain_TwoParts_OpenView()
-    var
-        Observer: Codeunit "Probe Observer";
-        Host: TestPage "PG NR2 D Plain 2";
-        Head: Record "PG NR2 Head";
-    begin
-        Initialize('mid');
-        Host.OpenView();
-        Observer.Observe('opened', Log.Take());
-        Head.Get('H3');
-        Host.GoToRecord(Head);
-        Observer.Observe('move1', Log.Take());
-        Host.HostRead.Invoke();
-        Observer.Observe('read1', Log.Take());
-        Observer.Observe('at', Host.No.Value());
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure GoToKeyToH3_MidLines_Plain_TwoParts_OpenView()
-    var
-        Observer: Codeunit "Probe Observer";
-        Host: TestPage "PG NR2 D Plain 2";
-    begin
-        Initialize('mid');
-        Host.OpenView();
-        Observer.Observe('opened', Log.Take());
-        Host.GoToKey('H3');
-        Observer.Observe('move1', Log.Take());
-        Host.HostRead.Invoke();
-        Observer.Observe('read1', Log.Take());
-        Observer.Observe('at', Host.No.Value());
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure GoToRecordH3ThenH1_MidLines_Plain_TwoParts_OpenView()
-    var
-        Observer: Codeunit "Probe Observer";
-        Host: TestPage "PG NR2 D Plain 2";
-        Head: Record "PG NR2 Head";
-    begin
-        Initialize('mid');
-        Host.OpenView();
-        Observer.Observe('opened', Log.Take());
-        Head.Get('H3');
-        Host.GoToRecord(Head);
-        Observer.Observe('move1', Log.Take());
-        Host.HostRead.Invoke();
-        Observer.Observe('read1', Log.Take());
-        Head.Get('H1');
-        Host.GoToRecord(Head);
-        Observer.Observe('move2', Log.Take());
-        Host.HostRead.Invoke();
-        Observer.Observe('read2', Log.Take());
-        Observer.Observe('at', Host.No.Value());
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure GoToRecordToH2_MidLines_Plain_TwoParts_OpenView()
-    var
-        Observer: Codeunit "Probe Observer";
-        Host: TestPage "PG NR2 D Plain 2";
-        Head: Record "PG NR2 Head";
-    begin
-        Initialize('mid');
-        Host.OpenView();
-        Observer.Observe('opened', Log.Take());
-        Head.Get('H2');
-        Host.GoToRecord(Head);
-        Observer.Observe('move1', Log.Take());
-        Host.HostRead.Invoke();
-        Observer.Observe('read1', Log.Take());
-        Observer.Observe('at', Host.No.Value());
-        Observer.Finish();
+        Observer.Expect('opened', 'p1.open=/0//0;p2.open=/0//0;p1.new=H1/0//0;p1.curr=H1/0//0;p2.new=H1/0//0;p2.curr=H1/0//0;');
+        Observer.Expect('move1', 'p1.rec=H2/1/R/1;p1.rec=H2/2/R/2;p1.curr=H2/1/R/1;p2.rec=H2/1/R/1;p2.rec=H2/2/R/2;p2.curr=H2/1/R/1;');
+        Observer.Expect('read1', 'p1.read=H2/1/R/1;p2.read=H2/1/R/1;p1.rec=H2/1/R/1;p1.rec=H2/2/R/2;p1.curr=H2/1/R/1;p2.rec=H2/1/R/1;p2.rec=H2/2/R/2;p2.curr=H2/1/R/1;');
+        Observer.Expect('at', 'H2');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1563,7 +1520,11 @@ codeunit 71018 "PG NR2 D Tests"
         Host.HostRead.Invoke();
         Observer.Observe('read1', Log.Take());
         Observer.Observe('at', Host.No.Value());
-        Observer.Finish();
+        Observer.Expect('opened', 'p1.open=/0//0;p1.new=H1/0//0;p1.curr=H1/0//0;');
+        Observer.Expect('move1', 'p1.rec=H2/1/R/1;p1.rec=H2/2/R/2;p1.curr=H2/1/R/1;p1.new=H3/0//0;p1.curr=H3/0//0;');
+        Observer.Expect('read1', 'p1.read=H3/0//0;p1.new=H3/0//0;p1.curr=H3/0//0;');
+        Observer.Expect('at', 'H3');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1582,7 +1543,11 @@ codeunit 71018 "PG NR2 D Tests"
         Host.HostRead.Invoke();
         Observer.Observe('read1', Log.Take());
         Observer.Observe('at', Host.No.Value());
-        Observer.Finish();
+        Observer.Expect('opened', 'p1.open=/0//0;host.curr=H1;p1.new=H1/0//0;p1.curr=H1/0//0;');
+        Observer.Expect('move1', 'host.curr=H2;p1.new=H2/0//0;p1.curr=H2/0//0;host.curr=H3;p1.new=H3/0//0;p1.curr=H3/0//0;');
+        Observer.Expect('read1', 'p1.read=H3/0//0;host.curr=H3;p1.new=H3/0//0;p1.curr=H3/0//0;');
+        Observer.Expect('at', 'H3');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1599,7 +1564,11 @@ codeunit 71018 "PG NR2 D Tests"
         Host.HostRead.Invoke();
         Observer.Observe('read1', Log.Take());
         Observer.Observe('at', Host.No.Value());
-        Observer.Finish();
+        Observer.Expect('opened', 'p1.open=/0//0;host.curr=H1;p1.new=H1/0//0;p1.curr=H1/0//0;');
+        Observer.Expect('move1', 'host.curr=H2;p1.new=H2/0//0;p1.curr=H2/0//0;host.curr=H3;p1.new=H3/0//0;p1.curr=H3/0//0;');
+        Observer.Expect('read1', 'p1.read=H3/0//0;host.curr=H3;p1.new=H3/0//0;p1.curr=H3/0//0;');
+        Observer.Expect('at', 'H3');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1623,7 +1592,13 @@ codeunit 71018 "PG NR2 D Tests"
         Host.HostRead.Invoke();
         Observer.Observe('read2', Log.Take());
         Observer.Observe('at', Host.No.Value());
-        Observer.Finish();
+        Observer.Expect('opened', 'p1.open=/0//0;host.curr=H1;p1.new=H1/0//0;p1.curr=H1/0//0;');
+        Observer.Expect('move1', 'host.curr=H2;p1.new=H2/0//0;p1.curr=H2/0//0;host.curr=H3;p1.new=H3/0//0;p1.curr=H3/0//0;');
+        Observer.Expect('read1', 'p1.read=H3/0//0;host.curr=H3;p1.new=H3/0//0;p1.curr=H3/0//0;');
+        Observer.Expect('move2', 'host.curr=H1;p1.new=H1/0//0;p1.curr=H1/0//0;');
+        Observer.Expect('read2', 'p1.read=H1/0//0;host.curr=H1;p1.new=H1/0//0;p1.curr=H1/0//0;');
+        Observer.Expect('at', 'H1');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1642,86 +1617,11 @@ codeunit 71018 "PG NR2 D Tests"
         Host.HostRead.Invoke();
         Observer.Observe('read1', Log.Take());
         Observer.Observe('at', Host.No.Value());
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure GoToRecordToH3_NoLines_Curr_OnePart_OpenView()
-    var
-        Observer: Codeunit "Probe Observer";
-        Host: TestPage "PG NR2 D Curr 1";
-        Head: Record "PG NR2 Head";
-    begin
-        Initialize('none');
-        Host.OpenView();
-        Observer.Observe('opened', Log.Take());
-        Head.Get('H3');
-        Host.GoToRecord(Head);
-        Observer.Observe('move1', Log.Take());
-        Host.HostRead.Invoke();
-        Observer.Observe('read1', Log.Take());
-        Observer.Observe('at', Host.No.Value());
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure GoToKeyToH3_NoLines_Curr_OnePart_OpenView()
-    var
-        Observer: Codeunit "Probe Observer";
-        Host: TestPage "PG NR2 D Curr 1";
-    begin
-        Initialize('none');
-        Host.OpenView();
-        Observer.Observe('opened', Log.Take());
-        Host.GoToKey('H3');
-        Observer.Observe('move1', Log.Take());
-        Host.HostRead.Invoke();
-        Observer.Observe('read1', Log.Take());
-        Observer.Observe('at', Host.No.Value());
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure GoToRecordH3ThenH1_NoLines_Curr_OnePart_OpenView()
-    var
-        Observer: Codeunit "Probe Observer";
-        Host: TestPage "PG NR2 D Curr 1";
-        Head: Record "PG NR2 Head";
-    begin
-        Initialize('none');
-        Host.OpenView();
-        Observer.Observe('opened', Log.Take());
-        Head.Get('H3');
-        Host.GoToRecord(Head);
-        Observer.Observe('move1', Log.Take());
-        Host.HostRead.Invoke();
-        Observer.Observe('read1', Log.Take());
-        Head.Get('H1');
-        Host.GoToRecord(Head);
-        Observer.Observe('move2', Log.Take());
-        Host.HostRead.Invoke();
-        Observer.Observe('read2', Log.Take());
-        Observer.Observe('at', Host.No.Value());
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure GoToRecordToH2_NoLines_Curr_OnePart_OpenView()
-    var
-        Observer: Codeunit "Probe Observer";
-        Host: TestPage "PG NR2 D Curr 1";
-        Head: Record "PG NR2 Head";
-    begin
-        Initialize('none');
-        Host.OpenView();
-        Observer.Observe('opened', Log.Take());
-        Head.Get('H2');
-        Host.GoToRecord(Head);
-        Observer.Observe('move1', Log.Take());
-        Host.HostRead.Invoke();
-        Observer.Observe('read1', Log.Take());
-        Observer.Observe('at', Host.No.Value());
-        Observer.Finish();
+        Observer.Expect('opened', 'p1.open=/0//0;host.curr=H1;p1.new=H1/0//0;p1.curr=H1/0//0;');
+        Observer.Expect('move1', 'host.curr=H2;p1.new=H2/0//0;p1.curr=H2/0//0;');
+        Observer.Expect('read1', 'p1.read=H2/0//0;host.curr=H2;p1.new=H2/0//0;p1.curr=H2/0//0;');
+        Observer.Expect('at', 'H2');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1740,7 +1640,11 @@ codeunit 71018 "PG NR2 D Tests"
         Host.HostRead.Invoke();
         Observer.Observe('read1', Log.Take());
         Observer.Observe('at', Host.No.Value());
-        Observer.Finish();
+        Observer.Expect('opened', 'p1.open=/0//0;p2.open=/0//0;host.curr=H1;p1.new=H1/0//0;p1.curr=H1/0//0;p2.new=H1/0//0;p2.curr=H1/0//0;');
+        Observer.Expect('move1', 'host.curr=H2;p1.new=H2/0//0;p1.curr=H2/0//0;p2.new=H2/0//0;p2.curr=H2/0//0;host.curr=H3;p1.new=H3/0//0;p1.curr=H3/0//0;p2.new=H3/0//0;p2.curr=H3/0//0;');
+        Observer.Expect('read1', 'p1.read=H3/0//0;p2.read=H3/0//0;host.curr=H3;p1.new=H3/0//0;p1.curr=H3/0//0;p2.new=H3/0//0;p2.curr=H3/0//0;');
+        Observer.Expect('at', 'H3');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1757,7 +1661,11 @@ codeunit 71018 "PG NR2 D Tests"
         Host.HostRead.Invoke();
         Observer.Observe('read1', Log.Take());
         Observer.Observe('at', Host.No.Value());
-        Observer.Finish();
+        Observer.Expect('opened', 'p1.open=/0//0;p2.open=/0//0;host.curr=H1;p1.new=H1/0//0;p1.curr=H1/0//0;p2.new=H1/0//0;p2.curr=H1/0//0;');
+        Observer.Expect('move1', 'host.curr=H2;p1.new=H2/0//0;p1.curr=H2/0//0;p2.new=H2/0//0;p2.curr=H2/0//0;host.curr=H3;p1.new=H3/0//0;p1.curr=H3/0//0;p2.new=H3/0//0;p2.curr=H3/0//0;');
+        Observer.Expect('read1', 'p1.read=H3/0//0;p2.read=H3/0//0;host.curr=H3;p1.new=H3/0//0;p1.curr=H3/0//0;p2.new=H3/0//0;p2.curr=H3/0//0;');
+        Observer.Expect('at', 'H3');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1781,7 +1689,13 @@ codeunit 71018 "PG NR2 D Tests"
         Host.HostRead.Invoke();
         Observer.Observe('read2', Log.Take());
         Observer.Observe('at', Host.No.Value());
-        Observer.Finish();
+        Observer.Expect('opened', 'p1.open=/0//0;p2.open=/0//0;host.curr=H1;p1.new=H1/0//0;p1.curr=H1/0//0;p2.new=H1/0//0;p2.curr=H1/0//0;');
+        Observer.Expect('move1', 'host.curr=H2;p1.new=H2/0//0;p1.curr=H2/0//0;p2.new=H2/0//0;p2.curr=H2/0//0;host.curr=H3;p1.new=H3/0//0;p1.curr=H3/0//0;p2.new=H3/0//0;p2.curr=H3/0//0;');
+        Observer.Expect('read1', 'p1.read=H3/0//0;p2.read=H3/0//0;host.curr=H3;p1.new=H3/0//0;p1.curr=H3/0//0;p2.new=H3/0//0;p2.curr=H3/0//0;');
+        Observer.Expect('move2', 'host.curr=H1;p1.new=H1/0//0;p1.curr=H1/0//0;p2.new=H1/0//0;p2.curr=H1/0//0;');
+        Observer.Expect('read2', 'p1.read=H1/0//0;p2.read=H1/0//0;host.curr=H1;p1.new=H1/0//0;p1.curr=H1/0//0;p2.new=H1/0//0;p2.curr=H1/0//0;');
+        Observer.Expect('at', 'H1');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1800,86 +1714,11 @@ codeunit 71018 "PG NR2 D Tests"
         Host.HostRead.Invoke();
         Observer.Observe('read1', Log.Take());
         Observer.Observe('at', Host.No.Value());
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure GoToRecordToH3_NoLines_Curr_TwoParts_OpenView()
-    var
-        Observer: Codeunit "Probe Observer";
-        Host: TestPage "PG NR2 D Curr 2";
-        Head: Record "PG NR2 Head";
-    begin
-        Initialize('none');
-        Host.OpenView();
-        Observer.Observe('opened', Log.Take());
-        Head.Get('H3');
-        Host.GoToRecord(Head);
-        Observer.Observe('move1', Log.Take());
-        Host.HostRead.Invoke();
-        Observer.Observe('read1', Log.Take());
-        Observer.Observe('at', Host.No.Value());
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure GoToKeyToH3_NoLines_Curr_TwoParts_OpenView()
-    var
-        Observer: Codeunit "Probe Observer";
-        Host: TestPage "PG NR2 D Curr 2";
-    begin
-        Initialize('none');
-        Host.OpenView();
-        Observer.Observe('opened', Log.Take());
-        Host.GoToKey('H3');
-        Observer.Observe('move1', Log.Take());
-        Host.HostRead.Invoke();
-        Observer.Observe('read1', Log.Take());
-        Observer.Observe('at', Host.No.Value());
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure GoToRecordH3ThenH1_NoLines_Curr_TwoParts_OpenView()
-    var
-        Observer: Codeunit "Probe Observer";
-        Host: TestPage "PG NR2 D Curr 2";
-        Head: Record "PG NR2 Head";
-    begin
-        Initialize('none');
-        Host.OpenView();
-        Observer.Observe('opened', Log.Take());
-        Head.Get('H3');
-        Host.GoToRecord(Head);
-        Observer.Observe('move1', Log.Take());
-        Host.HostRead.Invoke();
-        Observer.Observe('read1', Log.Take());
-        Head.Get('H1');
-        Host.GoToRecord(Head);
-        Observer.Observe('move2', Log.Take());
-        Host.HostRead.Invoke();
-        Observer.Observe('read2', Log.Take());
-        Observer.Observe('at', Host.No.Value());
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure GoToRecordToH2_NoLines_Curr_TwoParts_OpenView()
-    var
-        Observer: Codeunit "Probe Observer";
-        Host: TestPage "PG NR2 D Curr 2";
-        Head: Record "PG NR2 Head";
-    begin
-        Initialize('none');
-        Host.OpenView();
-        Observer.Observe('opened', Log.Take());
-        Head.Get('H2');
-        Host.GoToRecord(Head);
-        Observer.Observe('move1', Log.Take());
-        Host.HostRead.Invoke();
-        Observer.Observe('read1', Log.Take());
-        Observer.Observe('at', Host.No.Value());
-        Observer.Finish();
+        Observer.Expect('opened', 'p1.open=/0//0;p2.open=/0//0;host.curr=H1;p1.new=H1/0//0;p1.curr=H1/0//0;p2.new=H1/0//0;p2.curr=H1/0//0;');
+        Observer.Expect('move1', 'host.curr=H2;p1.new=H2/0//0;p1.curr=H2/0//0;p2.new=H2/0//0;p2.curr=H2/0//0;');
+        Observer.Expect('read1', 'p1.read=H2/0//0;p2.read=H2/0//0;host.curr=H2;p1.new=H2/0//0;p1.curr=H2/0//0;p2.new=H2/0//0;p2.curr=H2/0//0;');
+        Observer.Expect('at', 'H2');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1898,7 +1737,11 @@ codeunit 71018 "PG NR2 D Tests"
         Host.HostRead.Invoke();
         Observer.Observe('read1', Log.Take());
         Observer.Observe('at', Host.No.Value());
-        Observer.Finish();
+        Observer.Expect('opened', 'p1.open=/0//0;host.curr=H1;p1.new=H1/0//0;p1.curr=H1/0//0;');
+        Observer.Expect('move1', 'host.curr=H2;p1.new=H2/0//0;p1.curr=H2/0//0;host.curr=H3;p1.new=H3/0//0;p1.curr=H3/0//0;');
+        Observer.Expect('read1', 'p1.read=H3/0//0;host.curr=H3;p1.new=H3/0//0;p1.curr=H3/0//0;');
+        Observer.Expect('at', 'H3');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1917,7 +1760,11 @@ codeunit 71018 "PG NR2 D Tests"
         Host.HostRead.Invoke();
         Observer.Observe('read1', Log.Take());
         Observer.Observe('at', Host.No.Value());
-        Observer.Finish();
+        Observer.Expect('opened', 'p1.open=/0//0;host.curr=H1;p1.new=H1/0//0;p1.curr=H1/0//0;');
+        Observer.Expect('move1', 'host.curr=H2;p1.rec=H2/1/R/1;p1.rec=H2/2/R/2;p1.curr=H2/1/R/1;host.curr=H3;p1.new=H3/0//0;p1.curr=H3/0//0;');
+        Observer.Expect('read1', 'p1.read=H3/0//0;host.curr=H3;p1.new=H3/0//0;p1.curr=H3/0//0;');
+        Observer.Expect('at', 'H3');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1934,7 +1781,11 @@ codeunit 71018 "PG NR2 D Tests"
         Host.HostRead.Invoke();
         Observer.Observe('read1', Log.Take());
         Observer.Observe('at', Host.No.Value());
-        Observer.Finish();
+        Observer.Expect('opened', 'p1.open=/0//0;host.curr=H1;p1.new=H1/0//0;p1.curr=H1/0//0;');
+        Observer.Expect('move1', 'host.curr=H2;p1.rec=H2/1/R/1;p1.rec=H2/2/R/2;p1.curr=H2/1/R/1;host.curr=H3;p1.new=H3/0//0;p1.curr=H3/0//0;');
+        Observer.Expect('read1', 'p1.read=H3/0//0;host.curr=H3;p1.new=H3/0//0;p1.curr=H3/0//0;');
+        Observer.Expect('at', 'H3');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1958,7 +1809,13 @@ codeunit 71018 "PG NR2 D Tests"
         Host.HostRead.Invoke();
         Observer.Observe('read2', Log.Take());
         Observer.Observe('at', Host.No.Value());
-        Observer.Finish();
+        Observer.Expect('opened', 'p1.open=/0//0;host.curr=H1;p1.new=H1/0//0;p1.curr=H1/0//0;');
+        Observer.Expect('move1', 'host.curr=H2;p1.rec=H2/1/R/1;p1.rec=H2/2/R/2;p1.curr=H2/1/R/1;host.curr=H3;p1.new=H3/0//0;p1.curr=H3/0//0;');
+        Observer.Expect('read1', 'p1.read=H3/0//0;host.curr=H3;p1.new=H3/0//0;p1.curr=H3/0//0;');
+        Observer.Expect('move2', 'host.curr=H1;p1.new=H1/0//0;p1.curr=H1/0//0;');
+        Observer.Expect('read2', 'p1.read=H1/0//0;host.curr=H1;p1.new=H1/0//0;p1.curr=H1/0//0;');
+        Observer.Expect('at', 'H1');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1977,86 +1834,11 @@ codeunit 71018 "PG NR2 D Tests"
         Host.HostRead.Invoke();
         Observer.Observe('read1', Log.Take());
         Observer.Observe('at', Host.No.Value());
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure GoToRecordToH3_MidLines_Curr_OnePart_OpenView()
-    var
-        Observer: Codeunit "Probe Observer";
-        Host: TestPage "PG NR2 D Curr 1";
-        Head: Record "PG NR2 Head";
-    begin
-        Initialize('mid');
-        Host.OpenView();
-        Observer.Observe('opened', Log.Take());
-        Head.Get('H3');
-        Host.GoToRecord(Head);
-        Observer.Observe('move1', Log.Take());
-        Host.HostRead.Invoke();
-        Observer.Observe('read1', Log.Take());
-        Observer.Observe('at', Host.No.Value());
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure GoToKeyToH3_MidLines_Curr_OnePart_OpenView()
-    var
-        Observer: Codeunit "Probe Observer";
-        Host: TestPage "PG NR2 D Curr 1";
-    begin
-        Initialize('mid');
-        Host.OpenView();
-        Observer.Observe('opened', Log.Take());
-        Host.GoToKey('H3');
-        Observer.Observe('move1', Log.Take());
-        Host.HostRead.Invoke();
-        Observer.Observe('read1', Log.Take());
-        Observer.Observe('at', Host.No.Value());
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure GoToRecordH3ThenH1_MidLines_Curr_OnePart_OpenView()
-    var
-        Observer: Codeunit "Probe Observer";
-        Host: TestPage "PG NR2 D Curr 1";
-        Head: Record "PG NR2 Head";
-    begin
-        Initialize('mid');
-        Host.OpenView();
-        Observer.Observe('opened', Log.Take());
-        Head.Get('H3');
-        Host.GoToRecord(Head);
-        Observer.Observe('move1', Log.Take());
-        Host.HostRead.Invoke();
-        Observer.Observe('read1', Log.Take());
-        Head.Get('H1');
-        Host.GoToRecord(Head);
-        Observer.Observe('move2', Log.Take());
-        Host.HostRead.Invoke();
-        Observer.Observe('read2', Log.Take());
-        Observer.Observe('at', Host.No.Value());
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure GoToRecordToH2_MidLines_Curr_OnePart_OpenView()
-    var
-        Observer: Codeunit "Probe Observer";
-        Host: TestPage "PG NR2 D Curr 1";
-        Head: Record "PG NR2 Head";
-    begin
-        Initialize('mid');
-        Host.OpenView();
-        Observer.Observe('opened', Log.Take());
-        Head.Get('H2');
-        Host.GoToRecord(Head);
-        Observer.Observe('move1', Log.Take());
-        Host.HostRead.Invoke();
-        Observer.Observe('read1', Log.Take());
-        Observer.Observe('at', Host.No.Value());
-        Observer.Finish();
+        Observer.Expect('opened', 'p1.open=/0//0;host.curr=H1;p1.new=H1/0//0;p1.curr=H1/0//0;');
+        Observer.Expect('move1', 'host.curr=H2;p1.rec=H2/1/R/1;p1.rec=H2/2/R/2;p1.curr=H2/1/R/1;');
+        Observer.Expect('read1', 'p1.read=H2/1/R/1;host.curr=H2;p1.rec=H2/1/R/1;p1.rec=H2/2/R/2;p1.curr=H2/1/R/1;');
+        Observer.Expect('at', 'H2');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2075,7 +1857,11 @@ codeunit 71018 "PG NR2 D Tests"
         Host.HostRead.Invoke();
         Observer.Observe('read1', Log.Take());
         Observer.Observe('at', Host.No.Value());
-        Observer.Finish();
+        Observer.Expect('opened', 'p1.open=/0//0;p2.open=/0//0;host.curr=H1;p1.new=H1/0//0;p1.curr=H1/0//0;p2.new=H1/0//0;p2.curr=H1/0//0;');
+        Observer.Expect('move1', 'host.curr=H2;p1.rec=H2/1/R/1;p1.rec=H2/2/R/2;p1.curr=H2/1/R/1;p2.rec=H2/1/R/1;p2.rec=H2/2/R/2;p2.curr=H2/1/R/1;host.curr=H3;p1.new=H3/0//0;p1.curr=H3/0//0;p2.new=H3/0//0;p2.curr=H3/0//0;');
+        Observer.Expect('read1', 'p1.read=H3/0//0;p2.read=H3/0//0;host.curr=H3;p1.new=H3/0//0;p1.curr=H3/0//0;p2.new=H3/0//0;p2.curr=H3/0//0;');
+        Observer.Expect('at', 'H3');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2092,7 +1878,11 @@ codeunit 71018 "PG NR2 D Tests"
         Host.HostRead.Invoke();
         Observer.Observe('read1', Log.Take());
         Observer.Observe('at', Host.No.Value());
-        Observer.Finish();
+        Observer.Expect('opened', 'p1.open=/0//0;p2.open=/0//0;host.curr=H1;p1.new=H1/0//0;p1.curr=H1/0//0;p2.new=H1/0//0;p2.curr=H1/0//0;');
+        Observer.Expect('move1', 'host.curr=H2;p1.rec=H2/1/R/1;p1.rec=H2/2/R/2;p1.curr=H2/1/R/1;p2.rec=H2/1/R/1;p2.rec=H2/2/R/2;p2.curr=H2/1/R/1;host.curr=H3;p1.new=H3/0//0;p1.curr=H3/0//0;p2.new=H3/0//0;p2.curr=H3/0//0;');
+        Observer.Expect('read1', 'p1.read=H3/0//0;p2.read=H3/0//0;host.curr=H3;p1.new=H3/0//0;p1.curr=H3/0//0;p2.new=H3/0//0;p2.curr=H3/0//0;');
+        Observer.Expect('at', 'H3');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2116,7 +1906,13 @@ codeunit 71018 "PG NR2 D Tests"
         Host.HostRead.Invoke();
         Observer.Observe('read2', Log.Take());
         Observer.Observe('at', Host.No.Value());
-        Observer.Finish();
+        Observer.Expect('opened', 'p1.open=/0//0;p2.open=/0//0;host.curr=H1;p1.new=H1/0//0;p1.curr=H1/0//0;p2.new=H1/0//0;p2.curr=H1/0//0;');
+        Observer.Expect('move1', 'host.curr=H2;p1.rec=H2/1/R/1;p1.rec=H2/2/R/2;p1.curr=H2/1/R/1;p2.rec=H2/1/R/1;p2.rec=H2/2/R/2;p2.curr=H2/1/R/1;host.curr=H3;p1.new=H3/0//0;p1.curr=H3/0//0;p2.new=H3/0//0;p2.curr=H3/0//0;');
+        Observer.Expect('read1', 'p1.read=H3/0//0;p2.read=H3/0//0;host.curr=H3;p1.new=H3/0//0;p1.curr=H3/0//0;p2.new=H3/0//0;p2.curr=H3/0//0;');
+        Observer.Expect('move2', 'host.curr=H1;p1.new=H1/0//0;p1.curr=H1/0//0;p2.new=H1/0//0;p2.curr=H1/0//0;');
+        Observer.Expect('read2', 'p1.read=H1/0//0;p2.read=H1/0//0;host.curr=H1;p1.new=H1/0//0;p1.curr=H1/0//0;p2.new=H1/0//0;p2.curr=H1/0//0;');
+        Observer.Expect('at', 'H1');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2135,86 +1931,11 @@ codeunit 71018 "PG NR2 D Tests"
         Host.HostRead.Invoke();
         Observer.Observe('read1', Log.Take());
         Observer.Observe('at', Host.No.Value());
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure GoToRecordToH3_MidLines_Curr_TwoParts_OpenView()
-    var
-        Observer: Codeunit "Probe Observer";
-        Host: TestPage "PG NR2 D Curr 2";
-        Head: Record "PG NR2 Head";
-    begin
-        Initialize('mid');
-        Host.OpenView();
-        Observer.Observe('opened', Log.Take());
-        Head.Get('H3');
-        Host.GoToRecord(Head);
-        Observer.Observe('move1', Log.Take());
-        Host.HostRead.Invoke();
-        Observer.Observe('read1', Log.Take());
-        Observer.Observe('at', Host.No.Value());
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure GoToKeyToH3_MidLines_Curr_TwoParts_OpenView()
-    var
-        Observer: Codeunit "Probe Observer";
-        Host: TestPage "PG NR2 D Curr 2";
-    begin
-        Initialize('mid');
-        Host.OpenView();
-        Observer.Observe('opened', Log.Take());
-        Host.GoToKey('H3');
-        Observer.Observe('move1', Log.Take());
-        Host.HostRead.Invoke();
-        Observer.Observe('read1', Log.Take());
-        Observer.Observe('at', Host.No.Value());
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure GoToRecordH3ThenH1_MidLines_Curr_TwoParts_OpenView()
-    var
-        Observer: Codeunit "Probe Observer";
-        Host: TestPage "PG NR2 D Curr 2";
-        Head: Record "PG NR2 Head";
-    begin
-        Initialize('mid');
-        Host.OpenView();
-        Observer.Observe('opened', Log.Take());
-        Head.Get('H3');
-        Host.GoToRecord(Head);
-        Observer.Observe('move1', Log.Take());
-        Host.HostRead.Invoke();
-        Observer.Observe('read1', Log.Take());
-        Head.Get('H1');
-        Host.GoToRecord(Head);
-        Observer.Observe('move2', Log.Take());
-        Host.HostRead.Invoke();
-        Observer.Observe('read2', Log.Take());
-        Observer.Observe('at', Host.No.Value());
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure GoToRecordToH2_MidLines_Curr_TwoParts_OpenView()
-    var
-        Observer: Codeunit "Probe Observer";
-        Host: TestPage "PG NR2 D Curr 2";
-        Head: Record "PG NR2 Head";
-    begin
-        Initialize('mid');
-        Host.OpenView();
-        Observer.Observe('opened', Log.Take());
-        Head.Get('H2');
-        Host.GoToRecord(Head);
-        Observer.Observe('move1', Log.Take());
-        Host.HostRead.Invoke();
-        Observer.Observe('read1', Log.Take());
-        Observer.Observe('at', Host.No.Value());
-        Observer.Finish();
+        Observer.Expect('opened', 'p1.open=/0//0;p2.open=/0//0;host.curr=H1;p1.new=H1/0//0;p1.curr=H1/0//0;p2.new=H1/0//0;p2.curr=H1/0//0;');
+        Observer.Expect('move1', 'host.curr=H2;p1.rec=H2/1/R/1;p1.rec=H2/2/R/2;p1.curr=H2/1/R/1;p2.rec=H2/1/R/1;p2.rec=H2/2/R/2;p2.curr=H2/1/R/1;');
+        Observer.Expect('read1', 'p1.read=H2/1/R/1;p2.read=H2/1/R/1;host.curr=H2;p1.rec=H2/1/R/1;p1.rec=H2/2/R/2;p1.curr=H2/1/R/1;p2.rec=H2/1/R/1;p2.rec=H2/2/R/2;p2.curr=H2/1/R/1;');
+        Observer.Expect('at', 'H2');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2233,7 +1954,11 @@ codeunit 71018 "PG NR2 D Tests"
         Host.HostRead.Invoke();
         Observer.Observe('read1', Log.Take());
         Observer.Observe('at', Host.No.Value());
-        Observer.Finish();
+        Observer.Expect('opened', 'p1.open=/0//0;host.curr=H1;p1.new=H1/0//0;p1.curr=H1/0//0;');
+        Observer.Expect('move1', 'host.curr=H2;p1.rec=H2/1/R/1;p1.rec=H2/2/R/2;p1.curr=H2/1/R/1;host.curr=H3;p1.new=H3/0//0;p1.curr=H3/0//0;');
+        Observer.Expect('read1', 'p1.read=H3/0//0;host.curr=H3;p1.new=H3/0//0;p1.curr=H3/0//0;');
+        Observer.Expect('at', 'H3');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2254,7 +1979,12 @@ codeunit 71018 "PG NR2 D Tests"
         Host.HostRead.Invoke();
         Observer.Observe('after', Log.Take());
         Observer.Observe('ctl', StrSubstNo('%1/%2/%3/%4', Host.Lines.ItemNo.Value(), Host.Lines.LineNo.Value(), Host.Lines.Cat.Value(), Host.Lines.Kind.Value()));
-        Observer.Finish();
+        Observer.Expect('opened', 'p1.open=/0//0;p1.new=H1/0//0;p1.curr=H1/99/NEW/7;');
+        Observer.Expect('before', 'p1.read=H1/99/NEW/7;p1.new=H1/0//0;p1.curr=H1/99/NEW/7;');
+        Observer.Expect('same', '');
+        Observer.Expect('after', 'p1.read=H1/99/NEW/7;p1.new=H1/0//0;p1.curr=H1/99/NEW/7;');
+        Observer.Expect('ctl', '///');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2273,7 +2003,12 @@ codeunit 71018 "PG NR2 D Tests"
         Host.HostRead.Invoke();
         Observer.Observe('after', Log.Take());
         Observer.Observe('ctl', StrSubstNo('%1/%2/%3/%4', Host.Lines.ItemNo.Value(), Host.Lines.LineNo.Value(), Host.Lines.Cat.Value(), Host.Lines.Kind.Value()));
-        Observer.Finish();
+        Observer.Expect('opened', 'p1.open=/0//0;p1.new=H1/0//0;p1.curr=H1/99/NEW/7;');
+        Observer.Expect('before', 'p1.read=H1/99/NEW/7;p1.new=H1/0//0;p1.curr=H1/99/NEW/7;');
+        Observer.Expect('same', '');
+        Observer.Expect('after', 'p1.read=H1/99/NEW/7;p1.new=H1/0//0;p1.curr=H1/99/NEW/7;');
+        Observer.Expect('ctl', '///');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2294,7 +2029,12 @@ codeunit 71018 "PG NR2 D Tests"
         Host.HostRead.Invoke();
         Observer.Observe('after', Log.Take());
         Observer.Observe('ctl', StrSubstNo('%1/%2/%3/%4', Host.Lines.ItemNo.Value(), Host.Lines.LineNo.Value(), Host.Lines.Cat.Value(), Host.Lines.Kind.Value()));
-        Observer.Finish();
+        Observer.Expect('opened', 'p1.open=/0//0;p1.new=H1/0//0;p1.curr=H1/99/NEW/7;');
+        Observer.Expect('before', 'p1.read=H1/99/NEW/7;p1.new=H1/0//0;p1.curr=H1/99/NEW/7;');
+        Observer.Expect('same', '');
+        Observer.Expect('after', 'p1.read=H1/99/NEW/7;p1.new=H1/0//0;p1.curr=H1/99/NEW/7;');
+        Observer.Expect('ctl', '///');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2313,7 +2053,12 @@ codeunit 71018 "PG NR2 D Tests"
         Host.HostRead.Invoke();
         Observer.Observe('after', Log.Take());
         Observer.Observe('ctl', StrSubstNo('%1/%2/%3/%4', Host.Lines.ItemNo.Value(), Host.Lines.LineNo.Value(), Host.Lines.Cat.Value(), Host.Lines.Kind.Value()));
-        Observer.Finish();
+        Observer.Expect('opened', 'p1.open=/0//0;p1.new=H1/0//0;p1.curr=H1/99/NEW/7;');
+        Observer.Expect('before', 'p1.read=H1/99/NEW/7;p1.new=H1/0//0;p1.curr=H1/99/NEW/7;');
+        Observer.Expect('same', '');
+        Observer.Expect('after', 'p1.read=H1/99/NEW/7;p1.new=H1/0//0;p1.curr=H1/99/NEW/7;');
+        Observer.Expect('ctl', '///');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2334,7 +2079,12 @@ codeunit 71018 "PG NR2 D Tests"
         Host.HostRead.Invoke();
         Observer.Observe('after', Log.Take());
         Observer.Observe('ctl', StrSubstNo('%1/%2/%3/%4', Host.Lines.ItemNo.Value(), Host.Lines.LineNo.Value(), Host.Lines.Cat.Value(), Host.Lines.Kind.Value()));
-        Observer.Finish();
+        Observer.Expect('opened', 'p1.open=/0//0;p1.new=H1/0//0;p1.curr=H1/99/NEW/7;');
+        Observer.Expect('before', 'p1.read=H1/99/NEW/7;p1.new=H1/0//0;p1.curr=H1/99/NEW/7;');
+        Observer.Expect('same', '');
+        Observer.Expect('after', 'p1.read=H1/99/NEW/7;p1.new=H1/0//0;p1.curr=H1/99/NEW/7;');
+        Observer.Expect('ctl', '///');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2353,47 +2103,12 @@ codeunit 71018 "PG NR2 D Tests"
         Host.HostRead.Invoke();
         Observer.Observe('after', Log.Take());
         Observer.Observe('ctl', StrSubstNo('%1/%2/%3/%4', Host.Lines.ItemNo.Value(), Host.Lines.LineNo.Value(), Host.Lines.Cat.Value(), Host.Lines.Kind.Value()));
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure GoToRecordSameRow_SameI_OpenView()
-    var
-        Observer: Codeunit "Probe Observer";
-        Host: TestPage "PG NR2 D Same I";
-        Head: Record "PG NR2 Head";
-    begin
-        Initialize('none');
-        Host.OpenView();
-        Observer.Observe('opened', Log.Take());
-        Host.HostRead.Invoke();
-        Observer.Observe('before', Log.Take());
-        Head.Get('H1');
-        Host.GoToRecord(Head);
-        Observer.Observe('same', Log.Take());
-        Host.HostRead.Invoke();
-        Observer.Observe('after', Log.Take());
-        Observer.Observe('ctl', StrSubstNo('%1/%2/%3/%4', Host.Lines.ItemNo.Value(), Host.Lines.LineNo.Value(), Host.Lines.Cat.Value(), Host.Lines.Kind.Value()));
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure GoToKeySameRow_SameI_OpenView()
-    var
-        Observer: Codeunit "Probe Observer";
-        Host: TestPage "PG NR2 D Same I";
-    begin
-        Initialize('none');
-        Host.OpenView();
-        Observer.Observe('opened', Log.Take());
-        Host.HostRead.Invoke();
-        Observer.Observe('before', Log.Take());
-        Host.GoToKey('H1');
-        Observer.Observe('same', Log.Take());
-        Host.HostRead.Invoke();
-        Observer.Observe('after', Log.Take());
-        Observer.Observe('ctl', StrSubstNo('%1/%2/%3/%4', Host.Lines.ItemNo.Value(), Host.Lines.LineNo.Value(), Host.Lines.Cat.Value(), Host.Lines.Kind.Value()));
-        Observer.Finish();
+        Observer.Expect('opened', 'p1.open=/0//0;p1.new=H1/0//0;p1.curr=H1/99/NEW/7;');
+        Observer.Expect('before', 'p1.read=H1/99/NEW/7;p1.new=H1/0//0;p1.curr=H1/99/NEW/7;');
+        Observer.Expect('same', '');
+        Observer.Expect('after', 'p1.read=H1/99/NEW/7;p1.new=H1/0//0;p1.curr=H1/99/NEW/7;');
+        Observer.Expect('ctl', '///');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2414,7 +2129,12 @@ codeunit 71018 "PG NR2 D Tests"
         Host.HostRead.Invoke();
         Observer.Observe('after', Log.Take());
         Observer.Observe('ctl', StrSubstNo('%1/%2/%3/%4', Host.Lines.ItemNo.Value(), Host.Lines.LineNo.Value(), Host.Lines.Cat.Value(), Host.Lines.Kind.Value()));
-        Observer.Finish();
+        Observer.Expect('opened', 'p1.open=/0//0;p1.new=H1/0//0;p1.curr=H1/99/NEW/7;');
+        Observer.Expect('before', 'p1.read=H1/99/NEW/7;p1.new=H1/0//0;p1.curr=H1/99/NEW/7;');
+        Observer.Expect('same', '');
+        Observer.Expect('after', 'p1.read=H1/99/NEW/7;p1.new=H1/0//0;p1.curr=H1/99/NEW/7;');
+        Observer.Expect('ctl', '///');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2433,7 +2153,12 @@ codeunit 71018 "PG NR2 D Tests"
         Host.HostRead.Invoke();
         Observer.Observe('after', Log.Take());
         Observer.Observe('ctl', StrSubstNo('%1/%2/%3/%4', Host.Lines.ItemNo.Value(), Host.Lines.LineNo.Value(), Host.Lines.Cat.Value(), Host.Lines.Kind.Value()));
-        Observer.Finish();
+        Observer.Expect('opened', 'p1.open=/0//0;p1.new=H1/0//0;p1.curr=H1/99/NEW/7;');
+        Observer.Expect('before', 'p1.read=H1/99/NEW/7;p1.new=H1/0//0;p1.curr=H1/99/NEW/7;');
+        Observer.Expect('same', '');
+        Observer.Expect('after', 'p1.read=H1/99/NEW/7;p1.new=H1/0//0;p1.curr=H1/99/NEW/7;');
+        Observer.Expect('ctl', '///');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2454,7 +2179,12 @@ codeunit 71018 "PG NR2 D Tests"
         Host.HostRead.Invoke();
         Observer.Observe('after', Log.Take());
         Observer.Observe('ctl', StrSubstNo('%1/%2/%3/%4', Host.Lines.ItemNo.Value(), Host.Lines.LineNo.Value(), Host.Lines.Cat.Value(), Host.Lines.Kind.Value()));
-        Observer.Finish();
+        Observer.Expect('opened', 'p1.open=/0//0;p1.new=H1/0//0;p1.curr=H1/99/NEW/7;');
+        Observer.Expect('before', 'p1.read=H1/99/NEW/7;p1.new=H1/0//0;p1.curr=H1/99/NEW/7;');
+        Observer.Expect('same', '');
+        Observer.Expect('after', 'p1.read=H1/99/NEW/7;p1.new=H1/0//0;p1.curr=H1/99/NEW/7;');
+        Observer.Expect('ctl', '///');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2473,7 +2203,12 @@ codeunit 71018 "PG NR2 D Tests"
         Host.HostRead.Invoke();
         Observer.Observe('after', Log.Take());
         Observer.Observe('ctl', StrSubstNo('%1/%2/%3/%4', Host.Lines.ItemNo.Value(), Host.Lines.LineNo.Value(), Host.Lines.Cat.Value(), Host.Lines.Kind.Value()));
-        Observer.Finish();
+        Observer.Expect('opened', 'p1.open=/0//0;p1.new=H1/0//0;p1.curr=H1/99/NEW/7;');
+        Observer.Expect('before', 'p1.read=H1/99/NEW/7;p1.new=H1/0//0;p1.curr=H1/99/NEW/7;');
+        Observer.Expect('same', '');
+        Observer.Expect('after', 'p1.read=H1/99/NEW/7;p1.new=H1/0//0;p1.curr=H1/99/NEW/7;');
+        Observer.Expect('ctl', '///');
+        Observer.Verify();
     end;
 
     local procedure Initialize(Data: Text)
