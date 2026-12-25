@@ -5,7 +5,7 @@
 // Fixtures used: Probe Observer (codeunit 69160)
 // Area covered by TestResponse_SetStatus_*: HttpStatusCode set at run time on a response variable: every Integer from -1000 to 5000 and ten
 // values far outside, both error texts in English, German, Danish and French, which Windows
-// languages have a translation, and inside a report, the call and assignment forms, the value types Integer, BigInteger,
+// languages have a translation, after the call that set the language has ended, and inside a report, the call and assignment forms, the value types Integer, BigInteger,
 // Decimal, Option and Variant, what a refused value leaves behind, and the default ReasonPhrase of every accepted code.
 // Skipped: `+=` (AL0129) and literals (AL0883, AL0884).
 // BC versions: 29 (27 and 28 by CI)
@@ -366,6 +366,101 @@ codeunit 72027 "LT HtT Test Messages"
         Observer.Observe('translated', Translated);
         Observer.Expect('translated', '1026 1028=3076 1029 1030 1031=3079 1032 1034=2058=3082 1035 1036=2060=4108 1038 1039 1040=2064 1041 1042 1043=2067 1044 1045 1046 1048 1049 1050 1051 1053 1054 1055 1058 1060 1061 1062 1063 1066 2052 2055 2070 3084 9242 ');
         Observer.Verify();
+    end;
+
+    // The text follows the language that a call still running has set. After the call has returned or failed, GlobalLanguage() keeps the new
+    // value and the text is in the old language again.
+    [Test]
+    procedure TestResponse_SetStatus_RefusedCodes_LanguageSetInACalledProcedure()
+    var
+        Setter: Codeunit "HTTP Mock Status Language";
+        Before: Integer;
+    begin
+        Initialize();
+        Before := GlobalLanguage();
+        GlobalLanguage(1033);
+        SetLanguage(1031);
+        Observer.Observe('set by a procedure', Format(GlobalLanguage(), 0, 9) + ' ' + RefusedText(418));
+        GlobalLanguage(1033);
+        Setter.SetLanguage(1031);
+        Observer.Observe('set by another codeunit', Format(GlobalLanguage(), 0, 9) + ' ' + RefusedText(418));
+        GlobalLanguage(1033);
+        if Codeunit.Run(Codeunit::"HTTP Mock Status Language") then;
+        Observer.Observe('set by Codeunit.Run', Format(GlobalLanguage(), 0, 9) + ' ' + RefusedText(418));
+        GlobalLanguage(1033);
+        if TrySetLanguage(1031, false) then;
+        Observer.Observe('set by a TryFunction', Format(GlobalLanguage(), 0, 9) + ' ' + RefusedText(418));
+        GlobalLanguage(1033);
+        if TrySetLanguage(1031, true) then;
+        Observer.Observe('set by a TryFunction that fails', Format(GlobalLanguage(), 0, 9) + ' ' + RefusedText(418));
+        GlobalLanguage(1033);
+        asserterror SetLanguageAndFail(1031);
+        Observer.Observe('set by a procedure that fails', Format(GlobalLanguage(), 0, 9) + ' ' + RefusedText(418));
+        GlobalLanguage(1033);
+        Observer.Observe('inside the procedure that sets it', RefusedTextIn(1031, 418));
+        GlobalLanguage(1031);
+        Setter.SetLanguage(1033);
+        Observer.Observe('1031 here, then 1033 by another codeunit', Format(GlobalLanguage(), 0, 9) + ' ' + RefusedText(418));
+        asserterror SetLanguageAndFail(1033);
+        Observer.Observe('1031 here, then 1033 by a procedure that fails', Format(GlobalLanguage(), 0, 9) + ' ' + RefusedText(418));
+        GlobalLanguage(Before);
+        Observer.Expect('set by a procedure', '1031 ' + 'The value ''418'' is not a valid HTTP status code.|InvalidValue');
+        Observer.Expect('set by another codeunit', '1031 ' + 'The value ''418'' is not a valid HTTP status code.|InvalidValue');
+        Observer.Expect('set by Codeunit.Run', '1031 ' + 'The value ''418'' is not a valid HTTP status code.|InvalidValue');
+        Observer.Expect('set by a TryFunction', '1031 ' + 'The value ''418'' is not a valid HTTP status code.|InvalidValue');
+        Observer.Expect('set by a TryFunction that fails', '1031 ' + 'The value ''418'' is not a valid HTTP status code.|InvalidValue');
+        Observer.Expect('set by a procedure that fails', '1031 ' + 'The value ''418'' is not a valid HTTP status code.|InvalidValue');
+        Observer.Expect('inside the procedure that sets it', 'Der Wert „418“ ist kein zulässiger HTTP-Statuscode.|InvalidValue');
+        Observer.Expect('1031 here, then 1033 by another codeunit', '1033 ' + 'Der Wert „418“ ist kein zulässiger HTTP-Statuscode.|InvalidValue');
+        Observer.Expect('1031 here, then 1033 by a procedure that fails', '1033 ' + 'Der Wert „418“ ist kein zulässiger HTTP-Statuscode.|InvalidValue');
+        Observer.Verify();
+    end;
+
+    // This test leaves its language behind for the next one.
+    [Test]
+    procedure TestResponse_SetStatus_RefusedCodes_LanguageLeftSet()
+    begin
+        Initialize();
+        GlobalLanguage(1031);
+        Observer.Observe('418', RefusedText(418));
+        Observer.Expect('418', 'Der Wert „418“ ist kein zulässiger HTTP-Statuscode.|InvalidValue');
+        Observer.Verify();
+    end;
+
+    // The text is not in the language the test before it set.
+    [Test]
+    procedure TestResponse_SetStatus_RefusedCodes_LanguageSetByTheTestBefore()
+    begin
+        Initialize();
+        Observer.Observe('418', RefusedText(418));
+        GlobalLanguage(1033);
+        Observer.Expect('418', 'The value ''418'' is not a valid HTTP status code.|InvalidValue');
+        Observer.Verify();
+    end;
+
+    local procedure SetLanguage(NewLanguage: Integer)
+    begin
+        GlobalLanguage(NewLanguage);
+    end;
+
+    local procedure SetLanguageAndFail(NewLanguage: Integer)
+    begin
+        GlobalLanguage(NewLanguage);
+        Error('After the language is set');
+    end;
+
+    [TryFunction]
+    local procedure TrySetLanguage(NewLanguage: Integer; Fail: Boolean)
+    begin
+        GlobalLanguage(NewLanguage);
+        if Fail then
+            Error('After the language is set');
+    end;
+
+    local procedure RefusedTextIn(NewLanguage: Integer; Status: Integer): Text
+    begin
+        GlobalLanguage(NewLanguage);
+        exit(RefusedText(Status));
     end;
 
     local procedure RefusedInReport(ReportLanguage: Integer; Status: Integer): Text
