@@ -995,6 +995,15 @@ codeunit 64390 "LT WR2 H3 Counts Tests"
     // CLAIM: a temporary Worksheet with two header filter fields, 2 to 45 rows, RunModal; Cell(45, '', 'fsno:I3'): the rows shown, the trigger log, each step's result and the rows are those of the expected text.
     [Test]
     [HandlerFunctions('HH')]
+    procedure H3_45_NoneBlank()
+    begin
+        Observer.Discard();
+        Expected := 'open=A1:A1 A2 A3 A4 A5 A6 A7 A8 A9 A10 A11 A12 A13 A14 A15 A16 A17 A18 A19 A20 A1|ord:P9=ok::[A1 ]A1|ord:=ok:B22:[ ] B22 B21 B20 B19 B18 B17 B16 B15 B14 B13 B12 B11 B10 B9 B8 B7 B6 B5 B4 B3 B2|all=B22:B22 B22 S(A1,A2,A3,A4,A5,A6,A7,A8,A9,A10,A11,A12,A13,A14,A15,A16,A17,A18,A19,A20,A21,A22,A23,B1,B2,B3,B4,B5,B6,B7,B8,B9,B10,B11,B12,B13,B14,B15,B16,B17,B18,B19,B20,B21,B22,) B22 B22 B21 B20 B19 B18 B17 B16 B15 B14 B13 B12 B11 B10 B9 B8 B7 B6 B5 B4 B3 B2|ok=ok|res=OK:B22 || first=Yes:A1:B22 B2 B1 A23 A22 A21 A20 A19 A18 A17 A16 A15 A14 A13 A12 A11 A10 A9 A8 A7 A6 A5 A4 A3 A2 A1|rows=A1,A2,A3,A4,A5,A6,A7,A8,A9,A10,A11,A12,A13,A14,A15,A16,A17,A18,A19,A20,A21,A22,A23,B1,B2,B3,B4,B5,B6,B7,B8,B9,B10,B11,B12,B13,B14,B15,B16,B17,B18,B19,B20,B21,B22,|ok=ok|res=OK:B22 || next=No:B22:|next2=No:B22:|sel=ok:B22:B22 v:B22|ok=ok|res=OK:';
+        Cell(45, '', 'ord:P9;ord:');
+    end;
+
+    [Test]
+    [HandlerFunctions('HH')]
     procedure H3_45_FsItem()
     begin
         Observer.Discard();
