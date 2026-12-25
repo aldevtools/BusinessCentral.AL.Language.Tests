@@ -21,12 +21,17 @@
 //   the table after Close and the triggers of the close.
 // Log: O = OnOpenPage, W:<batch> = OnNewRecord, R:<no> = OnAfterGetRecord, C:<no> = OnAfterGetCurrRecord, V / v = start / end of the control's
 //   OnValidate, A:<no> / a:<no> = start / end of the action with the No. of Rec.
-// Results (27.5, 28.5 and 29.0 alike):
+// Results (the cells that set the control twice and the FromFirstRow cells were first measured on 28.5, the others on 27.5, 28.5 and 29.0):
 //   OpenEdit, from the new line: the page is on a blank new line after the header control and after the action, and Next() answers No.
-//   Header control, OpenEdit, from the new line to a view with rows (pages RecNew and Both): OnAfterGetRecord runs for the rows from the first one on,
-//     with three rows once more for the first one, then OnNewRecord runs once.
+//   Header control, OpenEdit, from the new line to a view with rows (pages RecNew and Both): OnAfterGetRecord runs for the rows from the
+//     first one on, and with three rows once more for the first one. Page Both then runs OnAfterGetRecord and OnAfterGetCurrRecord for the
+//     first row. Then OnNewRecord runs once (on Both, followed by OnAfterGetCurrRecord for the new line).
 //   Header control, to a view without rows, OpenEdit: the page is on the new line of that view; OnNewRecord runs twice (RecNew and Both).
 //   Header control, from C1 to three rows that all sort before it: the page is on the last one, B3.
+//   Header control, from A1 to three rows that all sort after it: the page is on the first one, B1. It stays there after AddUpd.
+//   Header control set twice, the second time to one row: from a row the page is on A1; with OpenEdit from the new line it stays on a new line.
+//   Header control set twice, the second time to no row: Next() and First() answer No.
+//   Header control set twice, from C1: on page RecNew the second change starts with OnAfterGetRecord for B3; on page Both it does not.
 //   RecNew with OpenEdit: Upd gives the same as Nothing, and AddUpd the same as Add.
 //   OpenView, no row shown, then AddUpd: the page is on the first of the two new rows.
 // Not measured: SaveValues, Update(true), filter group 0, rows that sort first, other page types.
@@ -928,218 +933,266 @@ codeunit 80990 "HFA Tests"
     end;
 
     [Test]
-    procedure RecNew_Edit_FromNewLine_ThreeRowsThenNoRow_None()
-    // CLAIM: page RecNew, OpenEdit, from a view without rows, the header control sets a view with three rows and then one with no row: the row the page shows and the triggers.
+    procedure RecNew_Edit_FromNewLine_ThreeRowsThenNoRow_None_NewLine()
+    // CLAIM: page RecNew, OpenEdit, from a view without rows, the header control sets a view with three rows and then one with no row: the page is on the blank new line.
     begin
         Initialize(0);
         CellRecNew(true, 3, 5, 'None');
-        Observer.Finish();
+        Expect('/0:O;W:0;W:0;', '/3:V;v;R:B1;R:B2;R:B3;R:B1;W:3;', 'set2', '/5:V;v;W:5;W:5;',
+            'N,:', 'N,:', 'A1=1,B1=3,B2=3,B3=3,C1=9,C2=9,C3=9,:');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure RecNew_Edit_FromNewLine_ThreeRowsThenOneRow_None()
-    // CLAIM: page RecNew, OpenEdit, from a view without rows, the header control sets a view with three rows and then one with one row: the row the page shows and the triggers.
+    procedure RecNew_Edit_FromNewLine_ThreeRowsThenOneRow_None_NewLine()
+    // CLAIM: page RecNew, OpenEdit, from a view without rows, the header control sets a view with three rows and then one with one row: the page is on the blank new line.
     begin
         Initialize(0);
         CellRecNew(true, 3, 1, 'None');
-        Observer.Finish();
+        Expect('/0:O;W:0;W:0;', '/3:V;v;R:B1;R:B2;R:B3;R:B1;W:3;', 'set2', '/1:V;v;R:A1;W:1;',
+            'N,:', 'Y,A1:', 'A1=1,B1=3,B2=3,B3=3,C1=9,C2=9,C3=9,:R:A1;');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure RecNew_Edit_FromRow_ThreeRowsThenNoRow_None()
-    // CLAIM: page RecNew, OpenEdit, from row C1, the header control sets a view with three rows and then one with no row: the row the page shows and the triggers.
+    procedure RecNew_Edit_FromRow_ThreeRowsThenNoRow_None_NewLine()
+    // CLAIM: page RecNew, OpenEdit, from row C1, the header control sets a view with three rows and then one with no row: the page is on the blank new line.
     begin
         Initialize(9);
         CellRecNew(true, 3, 5, 'None');
-        Observer.Finish();
+        Expect('C1/9:O;R:C1;R:C2;R:C3;R:C1;', 'B3/3:V;v;R:B3;R:B2;R:B1;', 'set2', '/5:R:B3;V;v;W:5;W:5;',
+            'N,:', 'N,:', 'A1=1,B1=3,B2=3,B3=3,C1=9,C2=9,C3=9,:');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure RecNew_Edit_FromRow_ThreeRowsThenOneRow_None()
-    // CLAIM: page RecNew, OpenEdit, from row C1, the header control sets a view with three rows and then one with one row: the row the page shows and the triggers.
+    procedure RecNew_Edit_FromRow_ThreeRowsThenOneRow_None_RowA1()
+    // CLAIM: page RecNew, OpenEdit, from row C1, the header control sets a view with three rows and then one with one row: the page is on row A1.
     begin
         Initialize(9);
         CellRecNew(true, 3, 1, 'None');
-        Observer.Finish();
+        Expect('C1/9:O;R:C1;R:C2;R:C3;R:C1;', 'B3/3:V;v;R:B3;R:B2;R:B1;', 'set2', 'A1/1:R:B3;V;v;R:A1;',
+            'Y,:W:1;', 'Y,A1:', 'A1=1,B1=3,B2=3,B3=3,C1=9,C2=9,C3=9,:R:A1;');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure RecNew_Edit_FromFirstRow_ThreeRows_None()
-    // CLAIM: page RecNew, OpenEdit, from row A1, the header control sets a view with three rows: the row the page shows and the triggers.
+    procedure RecNew_Edit_FromFirstRow_ThreeRows_None_RowB1()
+    // CLAIM: page RecNew, OpenEdit, from row A1, the header control sets a view with three rows: the page is on row B1.
     begin
         Initialize(1);
         CellRecNew(true, 3, 0, 'None');
-        Observer.Finish();
+        Expect('A1/1:O;R:A1;', 'B1/3:V;v;R:B1;R:B2;R:B3;R:B1;', 'act', 'B1/3:',
+            'Y,B2:', 'Y,B1:', 'A1=1,B1=3,B2=3,B3=3,C1=9,C2=9,C3=9,:');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure RecNew_Edit_FromFirstRow_ThreeRows_AddUpd()
-    // CLAIM: page RecNew, OpenEdit, from row A1, the header control sets a view with three rows, then an action that inserts two rows and calls CurrPage.Update(false): the row the page shows and the triggers.
+    procedure RecNew_Edit_FromFirstRow_ThreeRows_AddUpd_RowB1()
+    // CLAIM: page RecNew, OpenEdit, from row A1, the header control sets a view with three rows, then an action that inserts two rows and calls CurrPage.Update(false): the page is on row B1.
     begin
         Initialize(1);
         CellRecNew(true, 3, 0, 'AddUpd');
-        Observer.Finish();
+        Expect('A1/1:O;R:A1;', 'B1/3:V;v;R:B1;R:B2;R:B3;R:B1;', 'act', 'B1/3:R:B1;A:B1;a:B1;R:B1;R:B1;R:B2;R:B3;R:Z1;R:Z2;R:B1;',
+            'Y,B2:', 'Y,B1:', 'A1=1,B1=3,B2=3,B3=3,C1=9,C2=9,C3=9,Z1=3,Z2=3,:');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure RecNew_View_FromNewLine_ThreeRowsThenNoRow_None()
-    // CLAIM: page RecNew, OpenView, from a view without rows, the header control sets a view with three rows and then one with no row: the row the page shows and the triggers.
+    procedure RecNew_View_FromNewLine_ThreeRowsThenNoRow_None_NoRowShown()
+    // CLAIM: page RecNew, OpenView, from a view without rows, the header control sets a view with three rows and then one with no row: the page shows no row.
     begin
         Initialize(0);
         CellRecNew(false, 3, 5, 'None');
-        Observer.Finish();
+        Expect('/:O;', 'B1/3:V;v;R:B1;R:B2;R:B3;R:B1;', 'set2', '/:V;v;',
+            'N,:', 'N,:', 'A1=1,B1=3,B2=3,B3=3,C1=9,C2=9,C3=9,:');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure RecNew_View_FromNewLine_ThreeRowsThenOneRow_None()
-    // CLAIM: page RecNew, OpenView, from a view without rows, the header control sets a view with three rows and then one with one row: the row the page shows and the triggers.
+    procedure RecNew_View_FromNewLine_ThreeRowsThenOneRow_None_RowA1()
+    // CLAIM: page RecNew, OpenView, from a view without rows, the header control sets a view with three rows and then one with one row: the page is on row A1.
     begin
         Initialize(0);
         CellRecNew(false, 3, 1, 'None');
-        Observer.Finish();
+        Expect('/:O;', 'B1/3:V;v;R:B1;R:B2;R:B3;R:B1;', 'set2', 'A1/1:V;v;R:A1;',
+            'N,A1:', 'Y,A1:', 'A1=1,B1=3,B2=3,B3=3,C1=9,C2=9,C3=9,:');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure RecNew_View_FromRow_ThreeRowsThenNoRow_None()
-    // CLAIM: page RecNew, OpenView, from row C1, the header control sets a view with three rows and then one with no row: the row the page shows and the triggers.
+    procedure RecNew_View_FromRow_ThreeRowsThenNoRow_None_NoRowShown()
+    // CLAIM: page RecNew, OpenView, from row C1, the header control sets a view with three rows and then one with no row: the page shows no row.
     begin
         Initialize(9);
         CellRecNew(false, 3, 5, 'None');
-        Observer.Finish();
+        Expect('C1/9:O;R:C1;R:C2;R:C3;R:C1;', 'B3/3:V;v;R:B3;R:B2;R:B1;', 'set2', '/:R:B3;V;v;',
+            'N,:', 'N,:', 'A1=1,B1=3,B2=3,B3=3,C1=9,C2=9,C3=9,:');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure RecNew_View_FromRow_ThreeRowsThenOneRow_None()
-    // CLAIM: page RecNew, OpenView, from row C1, the header control sets a view with three rows and then one with one row: the row the page shows and the triggers.
+    procedure RecNew_View_FromRow_ThreeRowsThenOneRow_None_RowA1()
+    // CLAIM: page RecNew, OpenView, from row C1, the header control sets a view with three rows and then one with one row: the page is on row A1.
     begin
         Initialize(9);
         CellRecNew(false, 3, 1, 'None');
-        Observer.Finish();
+        Expect('C1/9:O;R:C1;R:C2;R:C3;R:C1;', 'B3/3:V;v;R:B3;R:B2;R:B1;', 'set2', 'A1/1:R:B3;V;v;R:A1;',
+            'N,A1:', 'Y,A1:', 'A1=1,B1=3,B2=3,B3=3,C1=9,C2=9,C3=9,:');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure RecNew_View_FromFirstRow_ThreeRows_None()
-    // CLAIM: page RecNew, OpenView, from row A1, the header control sets a view with three rows: the row the page shows and the triggers.
+    procedure RecNew_View_FromFirstRow_ThreeRows_None_RowB1()
+    // CLAIM: page RecNew, OpenView, from row A1, the header control sets a view with three rows: the page is on row B1.
     begin
         Initialize(1);
         CellRecNew(false, 3, 0, 'None');
-        Observer.Finish();
+        Expect('A1/1:O;R:A1;', 'B1/3:V;v;R:B1;R:B2;R:B3;R:B1;', 'act', 'B1/3:',
+            'Y,B2:', 'Y,B1:', 'A1=1,B1=3,B2=3,B3=3,C1=9,C2=9,C3=9,:');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure RecNew_View_FromFirstRow_ThreeRows_AddUpd()
-    // CLAIM: page RecNew, OpenView, from row A1, the header control sets a view with three rows, then an action that inserts two rows and calls CurrPage.Update(false): the row the page shows and the triggers.
+    procedure RecNew_View_FromFirstRow_ThreeRows_AddUpd_RowB1()
+    // CLAIM: page RecNew, OpenView, from row A1, the header control sets a view with three rows, then an action that inserts two rows and calls CurrPage.Update(false): the page is on row B1.
     begin
         Initialize(1);
         CellRecNew(false, 3, 0, 'AddUpd');
-        Observer.Finish();
+        Expect('A1/1:O;R:A1;', 'B1/3:V;v;R:B1;R:B2;R:B3;R:B1;', 'act', 'B1/3:R:B1;A:B1;a:B1;R:B1;R:B1;R:B2;R:B3;R:Z1;R:Z2;R:B1;',
+            'Y,B2:', 'Y,B1:', 'A1=1,B1=3,B2=3,B3=3,C1=9,C2=9,C3=9,Z1=3,Z2=3,:');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure Both_Edit_FromNewLine_ThreeRowsThenNoRow_None()
-    // CLAIM: page Both, OpenEdit, from a view without rows, the header control sets a view with three rows and then one with no row: the row the page shows and the triggers.
+    procedure Both_Edit_FromNewLine_ThreeRowsThenNoRow_None_NewLine()
+    // CLAIM: page Both, OpenEdit, from a view without rows, the header control sets a view with three rows and then one with no row: the page is on the blank new line.
     begin
         Initialize(0);
         CellBoth(true, 3, 5, 'None');
-        Observer.Finish();
+        Expect('/0:O;W:0;C:;W:0;C:;', '/3:V;v;R:B1;R:B2;R:B3;R:B1;R:B1;C:B1;W:3;C:;', 'set2', '/5:V;v;W:5;C:;W:5;C:;',
+            'N,:', 'N,:', 'A1=1,B1=3,B2=3,B3=3,C1=9,C2=9,C3=9,:');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure Both_Edit_FromNewLine_ThreeRowsThenOneRow_None()
-    // CLAIM: page Both, OpenEdit, from a view without rows, the header control sets a view with three rows and then one with one row: the row the page shows and the triggers.
+    procedure Both_Edit_FromNewLine_ThreeRowsThenOneRow_None_NewLine()
+    // CLAIM: page Both, OpenEdit, from a view without rows, the header control sets a view with three rows and then one with one row: the page is on the blank new line.
     begin
         Initialize(0);
         CellBoth(true, 3, 1, 'None');
-        Observer.Finish();
+        Expect('/0:O;W:0;C:;W:0;C:;', '/3:V;v;R:B1;R:B2;R:B3;R:B1;R:B1;C:B1;W:3;C:;', 'set2', '/1:V;v;R:A1;R:A1;C:A1;W:1;C:;',
+            'N,:', 'Y,A1:R:A1;R:A1;C:A1;', 'A1=1,B1=3,B2=3,B3=3,C1=9,C2=9,C3=9,:');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure Both_Edit_FromRow_ThreeRowsThenNoRow_None()
-    // CLAIM: page Both, OpenEdit, from row C1, the header control sets a view with three rows and then one with no row: the row the page shows and the triggers.
+    procedure Both_Edit_FromRow_ThreeRowsThenNoRow_None_NewLine()
+    // CLAIM: page Both, OpenEdit, from row C1, the header control sets a view with three rows and then one with no row: the page is on the blank new line.
     begin
         Initialize(9);
         CellBoth(true, 3, 5, 'None');
-        Observer.Finish();
+        Expect('C1/9:O;R:C1;R:C2;R:C3;R:C1;R:C1;C:C1;', 'B3/3:V;v;R:B3;R:B2;R:B1;R:B3;R:B3;C:B3;', 'set2', '/5:V;v;W:5;C:;W:5;C:;',
+            'N,:', 'N,:', 'A1=1,B1=3,B2=3,B3=3,C1=9,C2=9,C3=9,:');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure Both_Edit_FromRow_ThreeRowsThenOneRow_None()
-    // CLAIM: page Both, OpenEdit, from row C1, the header control sets a view with three rows and then one with one row: the row the page shows and the triggers.
+    procedure Both_Edit_FromRow_ThreeRowsThenOneRow_None_RowA1()
+    // CLAIM: page Both, OpenEdit, from row C1, the header control sets a view with three rows and then one with one row: the page is on row A1.
     begin
         Initialize(9);
         CellBoth(true, 3, 1, 'None');
-        Observer.Finish();
+        Expect('C1/9:O;R:C1;R:C2;R:C3;R:C1;R:C1;C:C1;', 'B3/3:V;v;R:B3;R:B2;R:B1;R:B3;R:B3;C:B3;', 'set2', 'A1/1:V;v;R:A1;R:A1;C:A1;',
+            'Y,:W:1;C:;', 'Y,A1:R:A1;R:A1;C:A1;', 'A1=1,B1=3,B2=3,B3=3,C1=9,C2=9,C3=9,:');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure Both_Edit_FromFirstRow_ThreeRows_None()
-    // CLAIM: page Both, OpenEdit, from row A1, the header control sets a view with three rows: the row the page shows and the triggers.
+    procedure Both_Edit_FromFirstRow_ThreeRows_None_RowB1()
+    // CLAIM: page Both, OpenEdit, from row A1, the header control sets a view with three rows: the page is on row B1.
     begin
         Initialize(1);
         CellBoth(true, 3, 0, 'None');
-        Observer.Finish();
+        Expect('A1/1:O;R:A1;R:A1;C:A1;', 'B1/3:V;v;R:B1;R:B2;R:B3;R:B1;R:B1;C:B1;', 'act', 'B1/3:',
+            'Y,B2:R:B2;R:B2;C:B2;', 'Y,B1:R:B1;R:B1;C:B1;', 'A1=1,B1=3,B2=3,B3=3,C1=9,C2=9,C3=9,:');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure Both_Edit_FromFirstRow_ThreeRows_AddUpd()
-    // CLAIM: page Both, OpenEdit, from row A1, the header control sets a view with three rows, then an action that inserts two rows and calls CurrPage.Update(false): the row the page shows and the triggers.
+    procedure Both_Edit_FromFirstRow_ThreeRows_AddUpd_RowB1()
+    // CLAIM: page Both, OpenEdit, from row A1, the header control sets a view with three rows, then an action that inserts two rows and calls CurrPage.Update(false): the page is on row B1.
     begin
         Initialize(1);
         CellBoth(true, 3, 0, 'AddUpd');
-        Observer.Finish();
+        Expect('A1/1:O;R:A1;R:A1;C:A1;', 'B1/3:V;v;R:B1;R:B2;R:B3;R:B1;R:B1;C:B1;', 'act', 'B1/3:R:B1;A:B1;a:B1;R:B1;R:B1;R:B2;R:B3;R:Z1;R:Z2;R:B1;R:B1;C:B1;',
+            'Y,B2:R:B2;R:B2;C:B2;', 'Y,B1:R:B1;R:B1;C:B1;', 'A1=1,B1=3,B2=3,B3=3,C1=9,C2=9,C3=9,Z1=3,Z2=3,:');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure Curr_Edit_FromNewLine_ThreeRowsThenNoRow_None()
-    // CLAIM: page Curr, OpenEdit, from a view without rows, the header control sets a view with three rows and then one with no row: the row the page shows and the triggers.
+    procedure Curr_Edit_FromNewLine_ThreeRowsThenNoRow_None_NewLine()
+    // CLAIM: page Curr, OpenEdit, from a view without rows, the header control sets a view with three rows and then one with no row: the page is on the blank new line.
     begin
         Initialize(0);
         CellCurr(true, 3, 5, 'None');
-        Observer.Finish();
+        Expect('/0:O;C:;C:;', '/0:V;v;C:B1;C:;', 'set2', '/0:V;v;C:;C:;',
+            'N,:', 'N,:', 'A1=1,B1=3,B2=3,B3=3,C1=9,C2=9,C3=9,:');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure Curr_Edit_FromNewLine_ThreeRowsThenOneRow_None()
-    // CLAIM: page Curr, OpenEdit, from a view without rows, the header control sets a view with three rows and then one with one row: the row the page shows and the triggers.
+    procedure Curr_Edit_FromNewLine_ThreeRowsThenOneRow_None_NewLine()
+    // CLAIM: page Curr, OpenEdit, from a view without rows, the header control sets a view with three rows and then one with one row: the page is on the blank new line.
     begin
         Initialize(0);
         CellCurr(true, 3, 1, 'None');
-        Observer.Finish();
+        Expect('/0:O;C:;C:;', '/0:V;v;C:B1;C:;', 'set2', '/0:V;v;C:A1;C:;',
+            'N,:', 'Y,A1:C:A1;', 'A1=1,B1=3,B2=3,B3=3,C1=9,C2=9,C3=9,:');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure Curr_Edit_FromRow_ThreeRowsThenNoRow_None()
-    // CLAIM: page Curr, OpenEdit, from row C1, the header control sets a view with three rows and then one with no row: the row the page shows and the triggers.
+    procedure Curr_Edit_FromRow_ThreeRowsThenNoRow_None_NewLine()
+    // CLAIM: page Curr, OpenEdit, from row C1, the header control sets a view with three rows and then one with no row: the page is on the blank new line.
     begin
         Initialize(9);
         CellCurr(true, 3, 5, 'None');
-        Observer.Finish();
+        Expect('C1/9:O;C:C1;', 'B3/3:V;v;C:B3;', 'set2', '/0:V;v;C:;C:;',
+            'N,:', 'N,:', 'A1=1,B1=3,B2=3,B3=3,C1=9,C2=9,C3=9,:');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure Curr_Edit_FromRow_ThreeRowsThenOneRow_None()
-    // CLAIM: page Curr, OpenEdit, from row C1, the header control sets a view with three rows and then one with one row: the row the page shows and the triggers.
+    procedure Curr_Edit_FromRow_ThreeRowsThenOneRow_None_RowA1()
+    // CLAIM: page Curr, OpenEdit, from row C1, the header control sets a view with three rows and then one with one row: the page is on row A1.
     begin
         Initialize(9);
         CellCurr(true, 3, 1, 'None');
-        Observer.Finish();
+        Expect('C1/9:O;C:C1;', 'B3/3:V;v;C:B3;', 'set2', 'A1/1:V;v;C:A1;',
+            'Y,:C:;', 'Y,A1:C:A1;', 'A1=1,B1=3,B2=3,B3=3,C1=9,C2=9,C3=9,:');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure Curr_Edit_FromFirstRow_ThreeRows_None()
-    // CLAIM: page Curr, OpenEdit, from row A1, the header control sets a view with three rows: the row the page shows and the triggers.
+    procedure Curr_Edit_FromFirstRow_ThreeRows_None_RowB1()
+    // CLAIM: page Curr, OpenEdit, from row A1, the header control sets a view with three rows: the page is on row B1.
     begin
         Initialize(1);
         CellCurr(true, 3, 0, 'None');
-        Observer.Finish();
+        Expect('A1/1:O;C:A1;', 'B1/3:V;v;C:B1;', 'act', 'B1/3:',
+            'Y,B2:C:B2;', 'Y,B1:C:B1;', 'A1=1,B1=3,B2=3,B3=3,C1=9,C2=9,C3=9,:');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure Curr_Edit_FromFirstRow_ThreeRows_AddUpd()
-    // CLAIM: page Curr, OpenEdit, from row A1, the header control sets a view with three rows, then an action that inserts two rows and calls CurrPage.Update(false): the row the page shows and the triggers.
+    procedure Curr_Edit_FromFirstRow_ThreeRows_AddUpd_RowB1()
+    // CLAIM: page Curr, OpenEdit, from row A1, the header control sets a view with three rows, then an action that inserts two rows and calls CurrPage.Update(false): the page is on row B1.
     begin
         Initialize(1);
         CellCurr(true, 3, 0, 'AddUpd');
-        Observer.Finish();
+        Expect('A1/1:O;C:A1;', 'B1/3:V;v;C:B1;', 'act', 'B1/3:A:B1;a:B1;C:B1;',
+            'Y,B2:C:B2;', 'Y,B1:C:B1;', 'A1=1,B1=3,B2=3,B3=3,C1=9,C2=9,C3=9,Z1=3,Z2=3,:');
+        Observer.Verify();
     end;
 }
