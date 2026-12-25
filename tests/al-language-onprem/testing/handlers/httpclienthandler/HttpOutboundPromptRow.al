@@ -1,13 +1,13 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/httpclient/httpclient-get-method
-// Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160), self-contained codeunits 85666, 85667, 85668 and 85669
+// Scope: in-scope (OnPrem app: the [HttpClientHandler] attribute and TestHttpRequestMessage / TestHttpResponseMessage are Scope = OnPrem)
+// Fixtures used: Probe Observer (codeunit 69160), self-contained codeunits 98714, 98715, 98716 and 98717
 // Probe: follow-up of "LT Http Prompt Scope" (runner issue 10323): an [HttpClientHandler] that returns true under each
 //   TestHttpRequestPolicy, a stored "NAV App Setting" row under each policy, and the prompt next to the test's own StrMenu calls.
 // HELD (LT_HELD_BCLINUX_HTTP_PROMPT): see HttpSendFailurePrompt.al. PR CI neither compiles nor runs these codeunits. Measured as a
 //   standalone app on the BC on Linux image with patch 43 off (BC_DISABLE_PATCHES=43). The single request and prompt cells were the
-//   same on the CI artifacts of 27.5, 28.5 and 29.0; these codeunits as written ran on 28.5. No Windows run yet.
+//   same on the CI artifacts of 27.5, 28.5 and 29.0; this test code ran on 28.5 in an OnPrem app. No Windows run yet.
 #if LT_HELD_BCLINUX_HTTP_PROMPT
-codeunit 85666 "LT Http Prompt FromHandler"
+codeunit 98714 "LT Http Prompt FromHandler"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -389,7 +389,7 @@ codeunit 85666 "LT Http Prompt FromHandler"
     end;
 }
 
-codeunit 85667 "LT Http Prompt BlockPolicy"
+codeunit 98715 "LT Http Prompt BlockPolicy"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -625,7 +625,7 @@ codeunit 85667 "LT Http Prompt BlockPolicy"
     end;
 }
 
-codeunit 85668 "LT Http Prompt AllowAll Row"
+codeunit 98716 "LT Http Prompt AllowAll Row"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -866,7 +866,7 @@ codeunit 85668 "LT Http Prompt AllowAll Row"
     end;
 }
 
-codeunit 85669 "LT Http Prompt Row Seq"
+codeunit 98717 "LT Http Prompt Row Seq"
 {
     Subtype = Test;
     TestPermissions = Disabled;
