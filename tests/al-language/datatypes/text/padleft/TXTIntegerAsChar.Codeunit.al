@@ -9,6 +9,8 @@
 //   A Variant passed as the fill converts as a Variant passed to a Char parameter: a digit text above one character is the
 //   character with that code ('12' is character 12), a Boolean is character 1 or 0, an Option or Enum its ordinal. A Variant
 //   error differs from the plain number's: BigInteger 3000000000 raises TypeConversion, Decimal 65.5 names System.Int32.
+//   The Value, GetRangeMin and GetRangeMax of a FieldRef differ from a Variant variable: a number takes the plain number's
+//   errors, and a Text or Code raises Conversion whatever it holds, also 'x' and '12'.
 // BC versions: 27.5, 28.5, 29.0
 // Lead: al-runner issue 11921.
 //
@@ -1125,6 +1127,692 @@ codeunit 78095 "TXT Integer As Char Tests"
         Observer.Observe('r', Codes(Result));
         Observer.Expect('r', '2: 65 121');
         Observer.Verify();
+    end;
+
+    [Test]
+    procedure Pad_FieldRefInteger65()
+    var
+        RecRef: RecordRef;
+        FldRef: FieldRef;
+        Result: Text;
+    begin
+        RecRef.Open(Database::"TXT Pad Fill Row", true);
+        FldRef := RecRef.Field(2);
+        FldRef.Value := 65;
+        if TryPadFieldRef(FldRef, Result) then
+            Observer.Observe('left', Codes(Result))
+        else
+            Observer.ObserveError('left');
+        Observer.Expect('left', '4: 65 65 97 98');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Pad_FieldRefErrorInteger70000()
+    var
+        RecRef: RecordRef;
+        FldRef: FieldRef;
+        Result: Text;
+    begin
+        RecRef.Open(Database::"TXT Pad Fill Row", true);
+        FldRef := RecRef.Field(2);
+        FldRef.Value := 70000;
+        if TryPadFieldRef(FldRef, Result) then
+            Observer.Observe('left', Codes(Result))
+        else
+            Observer.ObserveError('left');
+        Observer.Expect('left|text', 'Overflow under conversion of System.Int32 value 70000 to System.Char.');
+        Observer.Expect('left|code', 'ConversionCast');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Pad_FieldRefDecimal65()
+    var
+        RecRef: RecordRef;
+        FldRef: FieldRef;
+        Result: Text;
+    begin
+        RecRef.Open(Database::"TXT Pad Fill Row", true);
+        FldRef := RecRef.Field(3);
+        FldRef.Value := 65;
+        if TryPadFieldRef(FldRef, Result) then
+            Observer.Observe('left', Codes(Result))
+        else
+            Observer.ObserveError('left');
+        Observer.Expect('left', '4: 65 65 97 98');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Pad_FieldRefErrorDecimalFraction()
+    var
+        RecRef: RecordRef;
+        FldRef: FieldRef;
+        Result: Text;
+    begin
+        RecRef.Open(Database::"TXT Pad Fill Row", true);
+        FldRef := RecRef.Field(3);
+        FldRef.Value := 65.5;
+        if TryPadFieldRef(FldRef, Result) then
+            Observer.Observe('left', Codes(Result))
+        else
+            Observer.ObserveError('left');
+        Observer.Expect('left|text', 'Overflow under conversion of Microsoft.Dynamics.Nav.Runtime.Decimal18 value 65.5 to System.Char.');
+        Observer.Expect('left|code', 'ConversionCast');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Pad_FieldRefErrorBigInteger3000000000()
+    var
+        RecRef: RecordRef;
+        FldRef: FieldRef;
+        Result: Text;
+    begin
+        RecRef.Open(Database::"TXT Pad Fill Row", true);
+        FldRef := RecRef.Field(4);
+        FldRef.Value := 3000000000L;
+        if TryPadFieldRef(FldRef, Result) then
+            Observer.Observe('left', Codes(Result))
+        else
+            Observer.ObserveError('left');
+        Observer.Expect('left|text', 'Overflow under conversion of System.Int64 value 3000000000 to System.Char.');
+        Observer.Expect('left|code', 'ConversionCast');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Pad_FieldRefErrorText12()
+    var
+        RecRef: RecordRef;
+        FldRef: FieldRef;
+        Result: Text;
+    begin
+        RecRef.Open(Database::"TXT Pad Fill Row", true);
+        FldRef := RecRef.Field(5);
+        FldRef.Value := '12';
+        if TryPadFieldRef(FldRef, Result) then
+            Observer.Observe('left', Codes(Result))
+        else
+            Observer.ObserveError('left');
+        Observer.Expect('left|text', 'Unable to convert from Microsoft.Dynamics.Nav.Runtime.NavText to System.Char.');
+        Observer.Expect('left|code', 'Conversion');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Pad_FieldRefErrorTextX()
+    var
+        RecRef: RecordRef;
+        FldRef: FieldRef;
+        Result: Text;
+    begin
+        RecRef.Open(Database::"TXT Pad Fill Row", true);
+        FldRef := RecRef.Field(5);
+        FldRef.Value := 'x';
+        if TryPadFieldRef(FldRef, Result) then
+            Observer.Observe('left', Codes(Result))
+        else
+            Observer.ObserveError('left');
+        Observer.Expect('left|text', 'Unable to convert from Microsoft.Dynamics.Nav.Runtime.NavText to System.Char.');
+        Observer.Expect('left|code', 'Conversion');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Pad_FieldRefErrorTextEmpty()
+    var
+        RecRef: RecordRef;
+        FldRef: FieldRef;
+        Result: Text;
+    begin
+        RecRef.Open(Database::"TXT Pad Fill Row", true);
+        FldRef := RecRef.Field(5);
+        FldRef.Value := '';
+        if TryPadFieldRef(FldRef, Result) then
+            Observer.Observe('left', Codes(Result))
+        else
+            Observer.ObserveError('left');
+        Observer.Expect('left|text', 'Unable to convert from Microsoft.Dynamics.Nav.Runtime.NavText to System.Char.');
+        Observer.Expect('left|code', 'Conversion');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Pad_FieldRefBooleanTrue()
+    var
+        RecRef: RecordRef;
+        FldRef: FieldRef;
+        Result: Text;
+    begin
+        RecRef.Open(Database::"TXT Pad Fill Row", true);
+        FldRef := RecRef.Field(6);
+        FldRef.Value := true;
+        if TryPadFieldRef(FldRef, Result) then
+            Observer.Observe('left', Codes(Result))
+        else
+            Observer.ObserveError('left');
+        Observer.Expect('left', '4: 1 1 97 98');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Pad_FieldRefOption()
+    var
+        RecRef: RecordRef;
+        FldRef: FieldRef;
+        Result: Text;
+    begin
+        RecRef.Open(Database::"TXT Pad Fill Row", true);
+        FldRef := RecRef.Field(7);
+        FldRef.Value := 1;
+        if TryPadFieldRef(FldRef, Result) then
+            Observer.Observe('left', Codes(Result))
+        else
+            Observer.ObserveError('left');
+        Observer.Expect('left', '4: 1 1 97 98');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Pad_FieldRefEnum()
+    var
+        RecRef: RecordRef;
+        FldRef: FieldRef;
+        Result: Text;
+    begin
+        RecRef.Open(Database::"TXT Pad Fill Row", true);
+        FldRef := RecRef.Field(8);
+        FldRef.Value := Enum::"TXT Pad Fill Enum"::One;
+        if TryPadFieldRef(FldRef, Result) then
+            Observer.Observe('left', Codes(Result))
+        else
+            Observer.ObserveError('left');
+        Observer.Expect('left', '4: 1 1 97 98');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Pad_FieldRefErrorCodeX()
+    var
+        RecRef: RecordRef;
+        FldRef: FieldRef;
+        Result: Text;
+    begin
+        RecRef.Open(Database::"TXT Pad Fill Row", true);
+        FldRef := RecRef.Field(9);
+        FldRef.Value := 'x';
+        if TryPadFieldRef(FldRef, Result) then
+            Observer.Observe('left', Codes(Result))
+        else
+            Observer.ObserveError('left');
+        Observer.Expect('left|text', 'Unable to convert from Microsoft.Dynamics.Nav.Runtime.NavCode to System.Char.');
+        Observer.Expect('left|code', 'Conversion');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Pad_FieldRefErrorCodeEmpty()
+    var
+        RecRef: RecordRef;
+        FldRef: FieldRef;
+        Result: Text;
+    begin
+        RecRef.Open(Database::"TXT Pad Fill Row", true);
+        FldRef := RecRef.Field(9);
+        FldRef.Value := '';
+        if TryPadFieldRef(FldRef, Result) then
+            Observer.Observe('left', Codes(Result))
+        else
+            Observer.ObserveError('left');
+        Observer.Expect('left|text', 'Unable to convert from Microsoft.Dynamics.Nav.Runtime.NavCode to System.Char.');
+        Observer.Expect('left|code', 'Conversion');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Pad_FieldRefDuration()
+    var
+        RecRef: RecordRef;
+        FldRef: FieldRef;
+        Result: Text;
+    begin
+        RecRef.Open(Database::"TXT Pad Fill Row", true);
+        FldRef := RecRef.Field(10);
+        FldRef.Value := 65;
+        if TryPadFieldRef(FldRef, Result) then
+            Observer.Observe('left', Codes(Result))
+        else
+            Observer.ObserveError('left');
+        Observer.Expect('left', '4: 65 65 97 98');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Pad_FieldRefRangeMinInteger65()
+    var
+        RecRef: RecordRef;
+        FldRef: FieldRef;
+        Result: Text;
+    begin
+        RecRef.Open(Database::"TXT Pad Fill Row", true);
+        FldRef := RecRef.Field(2);
+        FldRef.SetRange(65);
+        if TryPadRangeMin(FldRef, Result) then
+            Observer.Observe('left', Codes(Result))
+        else
+            Observer.ObserveError('left');
+        Observer.Expect('left', '4: 65 65 97 98');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Pad_FieldRefRangeMaxErrorInteger70000()
+    var
+        RecRef: RecordRef;
+        FldRef: FieldRef;
+        Result: Text;
+    begin
+        RecRef.Open(Database::"TXT Pad Fill Row", true);
+        FldRef := RecRef.Field(2);
+        FldRef.SetRange(70000);
+        if TryPadRangeMax(FldRef, Result) then
+            Observer.Observe('left', Codes(Result))
+        else
+            Observer.ObserveError('left');
+        Observer.Expect('left|text', 'Overflow under conversion of System.Int32 value 70000 to System.Char.');
+        Observer.Expect('left|code', 'ConversionCast');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Pad_FieldRefRangeMaxErrorDecimalFraction()
+    var
+        RecRef: RecordRef;
+        FldRef: FieldRef;
+        Result: Text;
+    begin
+        RecRef.Open(Database::"TXT Pad Fill Row", true);
+        FldRef := RecRef.Field(3);
+        FldRef.SetRange(65.5);
+        if TryPadRangeMax(FldRef, Result) then
+            Observer.Observe('left', Codes(Result))
+        else
+            Observer.ObserveError('left');
+        Observer.Expect('left|text', 'Overflow under conversion of Microsoft.Dynamics.Nav.Runtime.Decimal18 value 65.5 to System.Char.');
+        Observer.Expect('left|code', 'ConversionCast');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Pad_FieldRefRangeMinErrorBigInteger3000000000()
+    var
+        RecRef: RecordRef;
+        FldRef: FieldRef;
+        Result: Text;
+    begin
+        RecRef.Open(Database::"TXT Pad Fill Row", true);
+        FldRef := RecRef.Field(4);
+        FldRef.SetRange(3000000000L);
+        if TryPadRangeMin(FldRef, Result) then
+            Observer.Observe('left', Codes(Result))
+        else
+            Observer.ObserveError('left');
+        Observer.Expect('left|text', 'Overflow under conversion of System.Int64 value 3000000000 to System.Char.');
+        Observer.Expect('left|code', 'ConversionCast');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Pad_FieldRefRangeMinErrorText12()
+    var
+        RecRef: RecordRef;
+        FldRef: FieldRef;
+        Result: Text;
+    begin
+        RecRef.Open(Database::"TXT Pad Fill Row", true);
+        FldRef := RecRef.Field(5);
+        FldRef.SetRange('12');
+        if TryPadRangeMin(FldRef, Result) then
+            Observer.Observe('left', Codes(Result))
+        else
+            Observer.ObserveError('left');
+        Observer.Expect('left|text', 'Unable to convert from Microsoft.Dynamics.Nav.Runtime.NavText to System.Char.');
+        Observer.Expect('left|code', 'Conversion');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Pad_FieldRefRangeMaxErrorTextX()
+    var
+        RecRef: RecordRef;
+        FldRef: FieldRef;
+        Result: Text;
+    begin
+        RecRef.Open(Database::"TXT Pad Fill Row", true);
+        FldRef := RecRef.Field(5);
+        FldRef.SetRange('x');
+        if TryPadRangeMax(FldRef, Result) then
+            Observer.Observe('left', Codes(Result))
+        else
+            Observer.ObserveError('left');
+        Observer.Expect('left|text', 'Unable to convert from Microsoft.Dynamics.Nav.Runtime.NavText to System.Char.');
+        Observer.Expect('left|code', 'Conversion');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Pad_FieldRefRangeMaxBooleanTrue()
+    var
+        RecRef: RecordRef;
+        FldRef: FieldRef;
+        Result: Text;
+    begin
+        RecRef.Open(Database::"TXT Pad Fill Row", true);
+        FldRef := RecRef.Field(6);
+        FldRef.SetRange(true);
+        if TryPadRangeMax(FldRef, Result) then
+            Observer.Observe('left', Codes(Result))
+        else
+            Observer.ObserveError('left');
+        Observer.Expect('left', '4: 1 1 97 98');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Pad_FieldRefRangeMaxOption()
+    var
+        RecRef: RecordRef;
+        FldRef: FieldRef;
+        Result: Text;
+    begin
+        RecRef.Open(Database::"TXT Pad Fill Row", true);
+        FldRef := RecRef.Field(7);
+        FldRef.SetRange(1);
+        if TryPadRangeMax(FldRef, Result) then
+            Observer.Observe('left', Codes(Result))
+        else
+            Observer.ObserveError('left');
+        Observer.Expect('left', '4: 1 1 97 98');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Pad_FieldRefRangeMinEnum()
+    var
+        RecRef: RecordRef;
+        FldRef: FieldRef;
+        Result: Text;
+    begin
+        RecRef.Open(Database::"TXT Pad Fill Row", true);
+        FldRef := RecRef.Field(8);
+        FldRef.SetRange("TXT Pad Fill Enum"::One);
+        if TryPadRangeMin(FldRef, Result) then
+            Observer.Observe('left', Codes(Result))
+        else
+            Observer.ObserveError('left');
+        Observer.Expect('left', '4: 1 1 97 98');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Pad_FieldRefRangeMinErrorCodeX()
+    var
+        RecRef: RecordRef;
+        FldRef: FieldRef;
+        Result: Text;
+    begin
+        RecRef.Open(Database::"TXT Pad Fill Row", true);
+        FldRef := RecRef.Field(9);
+        FldRef.SetRange('x');
+        if TryPadRangeMin(FldRef, Result) then
+            Observer.Observe('left', Codes(Result))
+        else
+            Observer.ObserveError('left');
+        Observer.Expect('left|text', 'Unable to convert from Microsoft.Dynamics.Nav.Runtime.NavCode to System.Char.');
+        Observer.Expect('left|code', 'Conversion');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Pad_FieldRefRangeMaxErrorCodeEmpty()
+    var
+        RecRef: RecordRef;
+        FldRef: FieldRef;
+        Result: Text;
+    begin
+        RecRef.Open(Database::"TXT Pad Fill Row", true);
+        FldRef := RecRef.Field(9);
+        FldRef.SetRange('');
+        if TryPadRangeMax(FldRef, Result) then
+            Observer.Observe('left', Codes(Result))
+        else
+            Observer.ObserveError('left');
+        Observer.Expect('left|text', 'Unable to convert from Microsoft.Dynamics.Nav.Runtime.NavCode to System.Char.');
+        Observer.Expect('left|code', 'Conversion');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Pad_FieldRefRangeMinDuration()
+    var
+        RecRef: RecordRef;
+        FldRef: FieldRef;
+        Result: Text;
+    begin
+        RecRef.Open(Database::"TXT Pad Fill Row", true);
+        FldRef := RecRef.Field(10);
+        FldRef.SetRange(65);
+        if TryPadRangeMin(FldRef, Result) then
+            Observer.Observe('left', Codes(Result))
+        else
+            Observer.ObserveError('left');
+        Observer.Expect('left', '4: 65 65 97 98');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Pad_RecordRangeMinInteger65()
+    var
+        Row: Record "TXT Pad Fill Row" temporary;
+        Result: Text;
+    begin
+        Row.SetRange(IntegerValue, 65);
+        if TryPadRecordRangeMinIntegerValue(Row, Result) then
+            Observer.Observe('left', Codes(Result))
+        else
+            Observer.ObserveError('left');
+        Observer.Expect('left', '4: 65 65 97 98');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Pad_RecordRangeMaxErrorDecimalFraction()
+    var
+        Row: Record "TXT Pad Fill Row" temporary;
+        Result: Text;
+    begin
+        Row.SetRange(DecimalValue, 65.5);
+        if TryPadRecordRangeMaxDecimalValue(Row, Result) then
+            Observer.Observe('left', Codes(Result))
+        else
+            Observer.ObserveError('left');
+        Observer.Expect('left|text', 'Overflow under conversion of Microsoft.Dynamics.Nav.Runtime.Decimal18 value 65.5 to System.Char.');
+        Observer.Expect('left|code', 'ConversionCast');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Pad_VariantErrorCodeEmpty()
+    var
+        Value: Code[10];
+        Fill: Variant;
+        Result: Text;
+    begin
+        Value := '';
+        Fill := Value;
+        if TryPadLeftVariant(Fill, Result) then
+            Observer.Observe('left', Codes(Result))
+        else
+            Observer.ObserveError('left');
+        Observer.Expect('left|text', 'The expression Variant cannot be type-converted to a Char value.');
+        Observer.Expect('left|code', 'TypeConversion:Format');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Pad_VariantErrorCode70000()
+    var
+        Value: Code[10];
+        Fill: Variant;
+        Result: Text;
+    begin
+        Value := '70000';
+        Fill := Value;
+        if TryPadLeftVariant(Fill, Result) then
+            Observer.Observe('left', Codes(Result))
+        else
+            Observer.ObserveError('left');
+        Observer.Expect('left|text', 'Overflow under conversion of System.Int32 value 70000 to System.Char.');
+        Observer.Expect('left|code', 'ConversionCast');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Pad_VariantErrorText65536()
+    var
+        Value: Text;
+        Fill: Variant;
+        Result: Text;
+    begin
+        Value := '65536';
+        Fill := Value;
+        if TryPadLeftVariant(Fill, Result) then
+            Observer.Observe('left', Codes(Result))
+        else
+            Observer.ObserveError('left');
+        Observer.Expect('left|text', 'Overflow under conversion of System.Int32 value 65536 to System.Char.');
+        Observer.Expect('left|code', 'ConversionCast');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Pad_VariantErrorCode65536()
+    var
+        Value: Code[10];
+        Fill: Variant;
+        Result: Text;
+    begin
+        Value := '65536';
+        Fill := Value;
+        if TryPadLeftVariant(Fill, Result) then
+            Observer.Observe('left', Codes(Result))
+        else
+            Observer.ObserveError('left');
+        Observer.Expect('left|text', 'Overflow under conversion of System.Int32 value 65536 to System.Char.');
+        Observer.Expect('left|code', 'ConversionCast');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Pad_VariantText65535()
+    var
+        Value: Text;
+        Fill: Variant;
+        Result: Text;
+    begin
+        Value := '65535';
+        Fill := Value;
+        if TryPadLeftVariant(Fill, Result) then
+            Observer.Observe('left', Codes(Result))
+        else
+            Observer.ObserveError('left');
+        Observer.Expect('left', '4: 65535 65535 97 98');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Pad_VariantCode65535()
+    var
+        Value: Code[10];
+        Fill: Variant;
+        Result: Text;
+    begin
+        Value := '65535';
+        Fill := Value;
+        if TryPadLeftVariant(Fill, Result) then
+            Observer.Observe('left', Codes(Result))
+        else
+            Observer.ObserveError('left');
+        Observer.Expect('left', '4: 65535 65535 97 98');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Pad_VariantErrorText2147483647()
+    var
+        Value: Text;
+        Fill: Variant;
+        Result: Text;
+    begin
+        Value := '2147483647';
+        Fill := Value;
+        if TryPadLeftVariant(Fill, Result) then
+            Observer.Observe('left', Codes(Result))
+        else
+            Observer.ObserveError('left');
+        Observer.Expect('left|text', 'Overflow under conversion of System.Int32 value 2147483647 to System.Char.');
+        Observer.Expect('left|code', 'ConversionCast');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Pad_VariantErrorCode2147483647()
+    var
+        Value: Code[10];
+        Fill: Variant;
+        Result: Text;
+    begin
+        Value := '2147483647';
+        Fill := Value;
+        if TryPadLeftVariant(Fill, Result) then
+            Observer.Observe('left', Codes(Result))
+        else
+            Observer.ObserveError('left');
+        Observer.Expect('left|text', 'Overflow under conversion of System.Int32 value 2147483647 to System.Char.');
+        Observer.Expect('left|code', 'ConversionCast');
+        Observer.Verify();
+    end;
+
+    [TryFunction]
+    local procedure TryPadFieldRef(FldRef: FieldRef; var Result: Text)
+    begin
+        Result := 'ab'.PadLeft(4, FldRef.Value);
+    end;
+
+    [TryFunction]
+    local procedure TryPadRangeMin(FldRef: FieldRef; var Result: Text)
+    begin
+        Result := 'ab'.PadLeft(4, FldRef.GetRangeMin);
+    end;
+
+    [TryFunction]
+    local procedure TryPadRangeMax(FldRef: FieldRef; var Result: Text)
+    begin
+        Result := 'ab'.PadLeft(4, FldRef.GetRangeMax);
+    end;
+
+    [TryFunction]
+    local procedure TryPadRecordRangeMinIntegerValue(var Row: Record "TXT Pad Fill Row" temporary; var Result: Text)
+    begin
+        Result := 'ab'.PadLeft(4, Row.GetRangeMin(IntegerValue));
+    end;
+
+    [TryFunction]
+    local procedure TryPadRecordRangeMaxDecimalValue(var Row: Record "TXT Pad Fill Row" temporary; var Result: Text)
+    begin
+        Result := 'ab'.PadLeft(4, Row.GetRangeMax(DecimalValue));
     end;
 
     [TryFunction]
