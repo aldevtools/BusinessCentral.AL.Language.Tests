@@ -5,10 +5,10 @@
 //   session: the encryption key (creates one when there is none), the language (1031), the application area (#Basic,#Suite), the Random
 //   seed (42, one draw), a filter in filter group 1 on "HLS Row", table connections, and it leaves a caught error behind.
 // An app of its own: a login that sets the language changes every test that runs after it.
-// Object ids 86650-86653.
+// Object ids 87240-87243.
 // BC versions: 27.5, 28.5, 29.0
 
-table 86650 "HLS Row"
+table 87240 "HLS Row"
 {
     DataClassification = SystemMetadata;
 
@@ -24,7 +24,7 @@ table 86650 "HLS Row"
 }
 
 // What the login of each session read right after it set a kind of state.
-table 86651 "HLS Seen"
+table 87241 "HLS Seen"
 {
     DataClassification = SystemMetadata;
 
@@ -42,7 +42,7 @@ table 86651 "HLS Seen"
 }
 
 // singleinstance-shared-on-purpose: counts the logins of one session; only the login writes it.
-codeunit 86652 "HLS State"
+codeunit 87242 "HLS State"
 {
     SingleInstance = true;
 
@@ -60,7 +60,7 @@ codeunit 86652 "HLS State"
     end;
 }
 
-codeunit 86653 "HLS Login Subs"
+codeunit 87243 "HLS Login Subs"
 {
     [EventSubscriber(ObjectType::Codeunit, Codeunit::"System Initialization", 'OnAfterLogin', '', false, false)]
     local procedure AfterLogin()

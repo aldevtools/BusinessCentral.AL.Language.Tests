@@ -4,7 +4,7 @@
 // Fixtures used: Probe Observer (69160)
 // Probe (al-runner PR 11666, the login held across test codeunits): which session state set by the login of a dependency app
 //   (tests/al-language-held-state-login) later test codeunits read.
-// Harness: BC 28+ legs run 86662 to 86665 and 86668 through the TestRunnerHub in one session, and 86666 and 86667 (TestPermissions =
+// Harness: BC 28+ legs run 87252 to 87255 and 87258 through the TestRunnerHub in one session, and 87256 and 87257 (TestPermissions =
 //   NonRestrictive) through runner 130450 in one other session. The test codeunits exist only on BC 28+ (#if BC28PLUS).
 // Measured on BC 28.5 (standalone app on a local BC on Linux, 2026-12-25):
 //   - Hub, under Disabled, Codeunit and Function isolation: the language, the application area, the Random sequence (it goes on from
@@ -15,10 +15,10 @@
 //   - The encryption key exists and encryption is enabled everywhere (it is database state).
 // Not measured: a login that creates the first encryption key (the database already had one), GetLastErrorObject (OnPrem only),
 //   BC 27.5 (no TestRunnerHub).
-// Object ids 86661-86668.
+// Object ids 87251-87258.
 // BC versions: 27.5, 28.5, 29.0
 
-codeunit 86661 "HLS Probe"
+codeunit 87251 "HLS Probe"
 {
     procedure ObserveLogin(var Observer: Codeunit "Probe Observer")
     var
@@ -74,7 +74,7 @@ codeunit 86661 "HLS Probe"
 }
 
 #if BC28PLUS
-codeunit 86662 "HLS Anchor"
+codeunit 87252 "HLS Anchor"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -145,7 +145,7 @@ codeunit 86662 "HLS Anchor"
     end;
 }
 
-codeunit 86663 "HLS Read Disabled"
+codeunit 87253 "HLS Read Disabled"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -195,7 +195,7 @@ codeunit 86663 "HLS Read Disabled"
     end;
 }
 
-codeunit 86664 "HLS Read Codeunit"
+codeunit 87254 "HLS Read Codeunit"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -248,7 +248,7 @@ codeunit 86664 "HLS Read Codeunit"
     end;
 }
 
-codeunit 86665 "HLS Read Function"
+codeunit 87255 "HLS Read Function"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -301,7 +301,7 @@ codeunit 86665 "HLS Read Function"
     end;
 }
 
-codeunit 86666 "HLS Runner A"
+codeunit 87256 "HLS Runner A"
 {
     Subtype = Test;
     TestPermissions = NonRestrictive;
@@ -371,7 +371,7 @@ codeunit 86666 "HLS Runner A"
     end;
 }
 
-codeunit 86667 "HLS Runner B"
+codeunit 87257 "HLS Runner B"
 {
     Subtype = Test;
     TestPermissions = NonRestrictive;
@@ -403,7 +403,7 @@ codeunit 86667 "HLS Runner B"
 }
 
 // The first draws after Randomize(42), to place the draws the other codeunits read.
-codeunit 86668 "HLS Seed Reference"
+codeunit 87258 "HLS Seed Reference"
 {
     Subtype = Test;
     TestPermissions = Disabled;

@@ -1856,7 +1856,7 @@ jobs:
         tests/al-language
         tests/al-language-held-state-login
       test_app_dirs:        "tests/al-language-held-state"
-      codeunit_range:       ${{ fromJson(needs.prepare.outputs.subset)['tests/al-language-held-state'] || '86661..86668' }}
+      codeunit_range:       ${{ fromJson(needs.prepare.outputs.subset)['tests/al-language-held-state'] || '87251..87258' }}
       preprocessor_symbols: ${{ matrix.preprocessor_symbols }}
       al_tool_version:      "30.0.43.45776-beta"
       runtime_version:      ${{ matrix.runtime }}
