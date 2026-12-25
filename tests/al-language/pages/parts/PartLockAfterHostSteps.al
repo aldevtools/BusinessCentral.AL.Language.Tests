@@ -8,7 +8,8 @@
 //   show it: no Editable, Editable = a page variable, Editable = Rec.Open. The tests turn the variable or Rec.Open with one
 //   step of the host (a find, a move over a row, a drill-down, an assist edit, a lookup, a relation lookup, a filter, a new
 //   row, an assignment to Value) and back with the next one, without a read between. The answer per part is Quantity.Editable(),
-//   Quantity.Enabled() and Free.Editable() (Free is a page variable).
+//   Quantity.Enabled() and Free.Editable() (Free is a page variable). The PartFirst tests turn an expression between the
+//   open of the parts and the first row of the host: true at OnOpenPage, then taken from the row.
 // BC versions: 27, 28, 29
 
 table 68007 "LT PLS Head"
@@ -29,6 +30,7 @@ table 68007 "LT PLS Head"
             end;
         }
         field(4; Related; Code[10]) { Caption = 'Related'; }
+        field(5; Status; Option) { Caption = 'Status'; OptionMembers = Open,Released; OptionCaption = 'Open,Released'; }
     }
 
     keys
@@ -243,6 +245,18 @@ page 68070 "LT PLS Card"
                 Editable = Rec.Open;
                 SubPageLink = Head = field("No.");
             }
+            part(EdStatus; "LT PLS Lines")
+            {
+                ApplicationArea = All;
+                Editable = Rec.Status = Rec.Status::Open;
+                SubPageLink = Head = field("No.");
+            }
+            part(EdShown; "LT PLS Lines")
+            {
+                ApplicationArea = All;
+                Editable = Shown;
+                SubPageLink = Head = field("No.");
+            }
         }
     }
 
@@ -279,23 +293,37 @@ page 68070 "LT PLS Card"
                     Error('Stop');
                 end;
             }
+            action(Reopen)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Status := Rec.Status::Open;
+                    Rec.Modify(false);
+                    Shown := true;
+                end;
+            }
         }
     }
 
     trigger OnOpenPage()
     begin
         Flag := Mode.GetFlag();
+        Shown := true;
     end;
 
     trigger OnAfterGetCurrRecord()
     begin
         if Mode.MoveTurns() then
             Flag := Mode.GetFlag() <> (Rec."No." in ['H2', '']);
+        Shown := Rec.Status = Rec.Status::Open;
     end;
 
     var
         Mode: Codeunit "LT PLS Mode";
         Flag: Boolean;
+        Shown: Boolean;
         V1, V2, V3, V4, V5, V6, V7, V8, V9, V10: Text[30];
 }
 
@@ -453,6 +481,18 @@ page 68071 "LT PLS Document"
                 Editable = Rec.Open;
                 SubPageLink = Head = field("No.");
             }
+            part(EdStatus; "LT PLS Lines")
+            {
+                ApplicationArea = All;
+                Editable = Rec.Status = Rec.Status::Open;
+                SubPageLink = Head = field("No.");
+            }
+            part(EdShown; "LT PLS Lines")
+            {
+                ApplicationArea = All;
+                Editable = Shown;
+                SubPageLink = Head = field("No.");
+            }
         }
     }
 
@@ -489,23 +529,37 @@ page 68071 "LT PLS Document"
                     Error('Stop');
                 end;
             }
+            action(Reopen)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Status := Rec.Status::Open;
+                    Rec.Modify(false);
+                    Shown := true;
+                end;
+            }
         }
     }
 
     trigger OnOpenPage()
     begin
         Flag := Mode.GetFlag();
+        Shown := true;
     end;
 
     trigger OnAfterGetCurrRecord()
     begin
         if Mode.MoveTurns() then
             Flag := Mode.GetFlag() <> (Rec."No." in ['H2', '']);
+        Shown := Rec.Status = Rec.Status::Open;
     end;
 
     var
         Mode: Codeunit "LT PLS Mode";
         Flag: Boolean;
+        Shown: Boolean;
         V1, V2, V3, V4, V5, V6, V7, V8, V9, V10: Text[30];
 }
 
@@ -575,6 +629,7 @@ codeunit 68040 "LT PLS Tests"
         for I := 1 to Rows do begin
             Head."No." := CopyStr(StrSubstNo('H%1', I), 1, 10);
             Head.Open := Flag <> (I = 2);
+            Head.Status := Head.Status::Released;
             Head.Insert(false);
             Related."No." := Head."No.";
             Related.Insert(false);
@@ -586,11 +641,24 @@ codeunit 68040 "LT PLS Tests"
         Mode.Start(Flag, Move);
     end;
 
+    local procedure SetStatusOpen()
+    var
+        Head: Record "LT PLS Head";
+    begin
+        Head.ModifyAll(Status, Head.Status::Open, false);
+    end;
+
     local procedure ReadCard(var Host: TestPage "LT PLS Card")
     begin
         Mode.Put(' ' + Mode.YN(Host.Plain.Quantity.Editable()) + Mode.YN(Host.Plain.Quantity.Enabled()) + Mode.YN(Host.Plain.Free.Editable()));
         Mode.Put(' ' + Mode.YN(Host.EdFlag.Quantity.Editable()) + Mode.YN(Host.EdFlag.Quantity.Enabled()) + Mode.YN(Host.EdFlag.Free.Editable()));
         Mode.Put(' ' + Mode.YN(Host.EdRec.Quantity.Editable()) + Mode.YN(Host.EdRec.Quantity.Enabled()) + Mode.YN(Host.EdRec.Free.Editable()));
+    end;
+
+    local procedure ReadFirst(var Host: TestPage "LT PLS Card")
+    begin
+        Mode.Put(' ' + Mode.YN(Host.EdStatus.Quantity.Editable()) + Mode.YN(Host.EdStatus.Quantity.Enabled()) + Mode.YN(Host.EdStatus.Free.Editable()));
+        Mode.Put(' ' + Mode.YN(Host.EdShown.Quantity.Editable()) + Mode.YN(Host.EdShown.Quantity.Enabled()) + Mode.YN(Host.EdShown.Free.Editable()));
     end;
 
     [ModalPageHandler]
@@ -1685,6 +1753,64 @@ codeunit 68040 "LT PLS Tests"
         Observer.Verify();
     end;
 
+    [Test]
+    procedure PartFirst_Card_Read()
+    var
+        Host: TestPage "LT PLS Card";
+    begin
+        Initialize(false, false, 1);
+        Host.OpenEdit();
+        ReadFirst(Host);
+        Observer.Observe('reads', Mode.Take());
+        Observer.Expect('reads', ' NYN NYN');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure PartFirst_Card_Reopen()
+    var
+        Host: TestPage "LT PLS Card";
+    begin
+        Initialize(false, false, 1);
+        Host.OpenEdit();
+        Host.Reopen.Invoke();
+        ReadFirst(Host);
+        Observer.Observe('reads', Mode.Take());
+        Observer.Expect('reads', ' YYY YYY');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure PartFirst_Card_ReadReopen()
+    var
+        Host: TestPage "LT PLS Card";
+    begin
+        Initialize(false, false, 1);
+        Host.OpenEdit();
+        ReadFirst(Host);
+        Host.Reopen.Invoke();
+        ReadFirst(Host);
+        Observer.Observe('reads', Mode.Take());
+        Observer.Expect('reads', ' NYN NYN YYY YYY');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure PartFirst_Card_OpenRow()
+    var
+        Host: TestPage "LT PLS Card";
+    begin
+        Initialize(false, false, 1);
+        SetStatusOpen();
+        Host.OpenEdit();
+        ReadFirst(Host);
+        Host.Reopen.Invoke();
+        ReadFirst(Host);
+        Observer.Observe('reads', Mode.Take());
+        Observer.Expect('reads', ' NYN NYN NYN NYN');
+        Observer.Verify();
+    end;
+
     local procedure ReadDocument(var Host: TestPage "LT PLS Document")
     begin
         Mode.Put(' ' + Mode.YN(Host.Plain.Quantity.Editable()) + Mode.YN(Host.Plain.Quantity.Enabled()) + Mode.YN(Host.Plain.Free.Editable()));
@@ -2771,6 +2897,64 @@ codeunit 68040 "LT PLS Tests"
         ReadDocument(Host);
         Observer.Observe('reads', Mode.Take());
         Observer.Expect('reads', ' NYN NYN YYY');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure PartFirst_Document_Read()
+    var
+        Host: TestPage "LT PLS Document";
+    begin
+        Initialize(false, false, 1);
+        Host.OpenEdit();
+        ReadFirst(Host);
+        Observer.Observe('reads', Mode.Take());
+        Observer.Expect('reads', ' NYN NYN');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure PartFirst_Document_Reopen()
+    var
+        Host: TestPage "LT PLS Document";
+    begin
+        Initialize(false, false, 1);
+        Host.OpenEdit();
+        Host.Reopen.Invoke();
+        ReadFirst(Host);
+        Observer.Observe('reads', Mode.Take());
+        Observer.Expect('reads', ' YYY YYY');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure PartFirst_Document_ReadReopen()
+    var
+        Host: TestPage "LT PLS Document";
+    begin
+        Initialize(false, false, 1);
+        Host.OpenEdit();
+        ReadFirst(Host);
+        Host.Reopen.Invoke();
+        ReadFirst(Host);
+        Observer.Observe('reads', Mode.Take());
+        Observer.Expect('reads', ' NYN NYN YYY YYY');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure PartFirst_Document_OpenRow()
+    var
+        Host: TestPage "LT PLS Document";
+    begin
+        Initialize(false, false, 1);
+        SetStatusOpen();
+        Host.OpenEdit();
+        ReadFirst(Host);
+        Host.Reopen.Invoke();
+        ReadFirst(Host);
+        Observer.Observe('reads', Mode.Take());
+        Observer.Expect('reads', ' NYN NYN NYN NYN');
         Observer.Verify();
     end;
 
