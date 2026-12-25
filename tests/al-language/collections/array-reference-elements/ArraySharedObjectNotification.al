@@ -51,6 +51,7 @@ codeunit 83086 "COL ASO NT Tests"
     var
         G: array[3] of Notification;
         R: array[3] of Notification;
+        One: Notification;
 
     [Test]
     procedure Notification_CopyArray_WriteThroughEitherArray()
@@ -928,6 +929,102 @@ codeunit 83086 "COL ASO NT Tests"
     end;
 
     [Test]
+    procedure Notification_Variant_ClearedVariable()
+    var
+        Observer: Codeunit "Probe Observer";
+        X: Notification;
+        Z: Notification;
+        V: Variant;
+    begin
+        Initialize();
+
+        Wr(X, 'x');
+        V := X;
+        Clear(X);
+        Z := V;
+        Observer.Observe('z', Rd(Z));
+        Wr(X, 'w');
+        Z := V;
+        Observer.Observe('zw', Rd(Z));
+        Observer.Expect('z', '');
+        Observer.Expect('zw', 'w');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Notification_Variant_FromReturnedGlobal_GlobalAssignedAndCleared()
+    var
+        Observer: Codeunit "Probe Observer";
+        Y: Notification;
+        Z: Notification;
+        V: Variant;
+    begin
+        Initialize();
+
+        Wr(One, 'a');
+        Wr(Y, 'y');
+        V := RetOne();
+        One := Y;
+        Z := V;
+        Observer.Observe('z', Rd(Z));
+        Clear(One);
+        Z := V;
+        Observer.Observe('zc', Rd(Z));
+        Wr(One, 'b');
+        Z := V;
+        Observer.Observe('zb', Rd(Z));
+        Observer.Expect('z', 'a');
+        Observer.Expect('zc', 'a');
+        Observer.Expect('zb', 'a');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Notification_Variant_FromGlobal_ClearAll()
+    var
+        Observer: Codeunit "Probe Observer";
+        Z: Notification;
+        V: Variant;
+    begin
+        Initialize();
+
+        Wr(One, 'a');
+        V := One;
+        ClearAll();
+        Observer.Observe('one', Rd(One));
+        Z := V;
+        Observer.Observe('z', Rd(Z));
+        Wr(One, 'b');
+        Z := V;
+        Observer.Observe('zb', Rd(Z));
+        Observer.Expect('one', '');
+        Observer.Expect('z', 'a');
+        Observer.Expect('zb', 'a');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Notification_Variable_FromReturnedGlobal_GlobalAssigned()
+    var
+        Observer: Codeunit "Probe Observer";
+        X: Notification;
+        Y: Notification;
+    begin
+        Initialize();
+
+        Wr(One, 'a');
+        Wr(Y, 'y');
+        X := RetOne();
+        One := Y;
+        Observer.Observe('x', Rd(X));
+        Wr(X, 'x');
+        Observer.Observe('one', Rd(One));
+        Observer.Expect('x', 'a');
+        Observer.Expect('one', 'y');
+        Observer.Verify();
+    end;
+
+    [Test]
     procedure Notification_Variant_KeepsOrFollows_AssignedVariable()
     var
         Observer: Codeunit "Probe Observer";
@@ -1021,6 +1118,11 @@ codeunit 83086 "COL ASO NT Tests"
         Observer.Expect('b2', '');
         Observer.Expect('b3', '');
         Observer.Verify();
+    end;
+
+    local procedure RetOne(): Notification
+    begin
+        exit(One);
     end;
 
     local procedure Initialize()
