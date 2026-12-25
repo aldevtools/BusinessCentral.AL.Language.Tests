@@ -224,6 +224,8 @@ ALLOWED_SUBSCRIBERS = {
     'tests/al-language-install-session codeunit 75438',  # "LT NCI Subs"
     # Same probe: writes only `if Insert() then;` into the table of XApp A that the reads look at. (NciXaRows.al)
     'tests/al-language-xapp-a codeunit 88571',  # "LT NCI XA Seed"
+    # reads Microsoft tables 50, 308, 3901 and 8888, never writes them. (NciFlowField.al)
+    'tests/al-language-install-session codeunit 79282',  # "LT NCF Subs"
 }
 SUBSCRIBER = re.compile(r'\bEventSubscriber\s*\(\s*ObjectType::Codeunit\s*,\s*(?:Codeunit::\s*(?:System\.Environment\.Configuration\.|System\.)?"Extension Triggers"|2000000008)'
                         r'\s*,\s*\'?On(?:Install|Upgrade)', re.I)
