@@ -60,6 +60,7 @@ codeunit 54200 "LT XSM Tests"
     var
         Log: Codeunit "XA XSM Log";
         XsmMode: Codeunit "XA XSM Mode";
+        XptErrorText: Text;
 
     local procedure Start()
     var
@@ -4863,18 +4864,19 @@ codeunit 54200 "LT XSM Tests"
     //   Pages: XRecPartCallerObjects.al (51636-51651), seven list parts on Location in host pages on Country/Region.
     // Area (one test per cell):
     //   part: the seven parts; host: Card, and Document for the parts Plain and Var; the part shows 0 rows, or 2 rows with New() called on the first or on the
-    //   last one; typed: the key only, the key and Name, or two new rows after each other (part Var: Name, or Name and Name 2, because its OnInsertRecord sets
-    //   the key); opened by the test (OpenEdit) or by Page.RunModal.
+    //   last one (0 rows with OpenEdit: the host goes to country XPS, whose part shows the row XPA, and then to XPT without rows); typed: the key only, the key
+    //   and Name, or two new rows after each other (part Var: Name, or Name and Name 2, because its OnInsertRecord sets the key); opened by the test (OpenEdit) or by Page.RunModal.
     //   The parts Update and Save have the cells that type Name only: without it they are the part Delayed.
+    //   Where SetValue of Name raises (names *_NameRaises), only the error text of that step is observed.
     // Observed: the log lines (l1, l2, ...) with a line #new, #key, #name, #name2, #close after each step, so the step that inserts is visible; the stored
     //   rows (Code|Name|Name 2). PAGE lines: Code|Name|Country/Region Code of Rec and xRec.
-    // Not measured: a part without SubPageLink, a link field in the primary key, a part of a list or worksheet host, a temporary part, AutoSplitKey, Rec.Insert(true) called by code of the
+    // Not measured: whether insert triggers ran before SetValue of Name raises, a part without SubPageLink, a link field in the primary key, a part of a list or worksheet host, a temporary part, AutoSplitKey, Rec.Insert(true) called by code of the
     //   part, the chains of Location_Chain_*, Modify, Rename and Delete from a part.
-    // Results (BC 27.5, 28.5 and 29.0 gave the same values):
+    // Results (BC 27.5, 28.5 and 29.0 gave the same values; the cells with 0 rows had a demo data row in place of XPA):
     //   - Within one insert every insert trigger of every extension reads the same xRec, in a local procedure (x=) and in a table extension procedure (rp=).
     //   - The page inserts the row when the row is left (New() on the next row, or Close): xRec is the row the part stood on before New() (XPT1 after First(),
-    //     XPT2 after Last(), the first new row as stored for the second new row). With no row in the part it is EAST, a demo data row outside the link,
-    //     when the host was opened on another country first (OpenEdit, then GoToKey), and a blank record when Page.RunModal opened the host on XPT.
+    //     XPT2 after Last(), the first new row as stored for the second new row). With no row in the part it is the row that the part showed for the country
+    //     before (XPA of XPS), and a blank record when Page.RunModal opened the host on XPT.
     //   - CurrPage.Update(true) or CurrPage.SaveRecord() in the OnValidate of a control inserts the row: xRec is the new row as it was before that
     //     control was typed (part Update and Save: XPT5 without Name; part Var: a blank record).
     //   - OnInsertRecord (PAGE.IR) reads the same xRec as the triggers of the table. OnNewRecord (PAGE.NR) reads the last row (XPT2), also after First().
@@ -4884,32 +4886,41 @@ codeunit 54200 "LT XSM Tests"
 
     local procedure StartXpt(TwoRows: Boolean)
     var
-        Country: Record "Country/Region";
         Loc: Record Location;
     begin
         XsmMode.SetMode('');
-        Loc.SetFilter(Code, 'XPT*');
+        XptErrorText := '';
+        Loc.SetFilter(Code, 'XPA|XPT*');
         Loc.DeleteAll(false);
-        if not Country.Get('XPT') then begin
-            Country.Init();
-            Country.Code := 'XPT';
-            Country.Insert(false);
-        end;
+        SeedXptCountry('XPS');
+        SeedXptCountry('XPT');
+        SeedXpt('XPA', 'OUT', 'XPS');
         if TwoRows then begin
-            SeedXpt('XPT1', 'ONE');
-            SeedXpt('XPT2', 'TWO');
+            SeedXpt('XPT1', 'ONE', 'XPT');
+            SeedXpt('XPT2', 'TWO', 'XPT');
         end;
         Log.Reset();
     end;
 
-    local procedure SeedXpt(CodeValue: Code[10]; NameValue: Text[100])
+    local procedure SeedXptCountry(CodeValue: Code[10])
+    var
+        Country: Record "Country/Region";
+    begin
+        if Country.Get(CodeValue) then
+            exit;
+        Country.Init();
+        Country.Code := CodeValue;
+        Country.Insert(false);
+    end;
+
+    local procedure SeedXpt(CodeValue: Code[10]; NameValue: Text[100]; CountryCode: Code[10])
     var
         Loc: Record Location;
     begin
         Loc.Init();
         Loc.Code := CodeValue;
         Loc.Name := NameValue;
-        Loc."Country/Region Code" := 'XPT';
+        Loc."Country/Region Code" := CountryCode;
         Loc.Insert(false);
     end;
 
@@ -4943,8 +4954,9 @@ codeunit 54200 "LT XSM Tests"
         Host.Lines.CodeF.SetValue('XPT5');
         Log.Add('#key');
         if SecondStep then begin
-            Host.Lines.NameF.SetValue('PAGE');
-            Log.Add('#name');
+            asserterror Host.Lines.NameF.SetValue('PAGE');
+            XptErrorText := GetLastErrorText();
+            exit;
         end;
         if SecondRow then begin
             Host.Lines.New();
@@ -4960,8 +4972,14 @@ codeunit 54200 "LT XSM Tests"
     begin
         StartXpt(TwoRows);
         Host.OpenEdit();
+        if not TwoRows then begin
+            Host.GoToKey('XPS');
+            Host.Lines.NameF.AssertEquals('OUT');
+        end;
         Host.GoToKey('XPT');
         StepsXptCardPlain(Host, TwoRows, AtLast, SecondStep, SecondRow);
+        if SecondStep then
+            exit;
         Host.Close();
         ObserveXpt(Observer);
     end;
@@ -4996,6 +5014,10 @@ codeunit 54200 "LT XSM Tests"
     begin
         StartXpt(TwoRows);
         Host.OpenEdit();
+        if not TwoRows then begin
+            Host.GoToKey('XPS');
+            Host.Lines.NameF.AssertEquals('OUT');
+        end;
         Host.GoToKey('XPT');
         StepsXptCardDelayed(Host, TwoRows, AtLast, SecondStep, SecondRow);
         Host.Close();
@@ -5015,8 +5037,9 @@ codeunit 54200 "LT XSM Tests"
         Host.Lines.CodeF.SetValue('XPT5');
         Log.Add('#key');
         if SecondStep then begin
-            Host.Lines.NameF.SetValue('PAGE');
-            Log.Add('#name');
+            asserterror Host.Lines.NameF.SetValue('PAGE');
+            XptErrorText := GetLastErrorText();
+            exit;
         end;
         if SecondRow then begin
             Host.Lines.New();
@@ -5032,8 +5055,14 @@ codeunit 54200 "LT XSM Tests"
     begin
         StartXpt(TwoRows);
         Host.OpenEdit();
+        if not TwoRows then begin
+            Host.GoToKey('XPS');
+            Host.Lines.NameF.AssertEquals('OUT');
+        end;
         Host.GoToKey('XPT');
         StepsXptCardNew(Host, TwoRows, AtLast, SecondStep, SecondRow);
+        if SecondStep then
+            exit;
         Host.Close();
         ObserveXpt(Observer);
     end;
@@ -5051,8 +5080,9 @@ codeunit 54200 "LT XSM Tests"
         Host.Lines.CodeF.SetValue('XPT5');
         Log.Add('#key');
         if SecondStep then begin
-            Host.Lines.NameF.SetValue('PAGE');
-            Log.Add('#name');
+            asserterror Host.Lines.NameF.SetValue('PAGE');
+            XptErrorText := GetLastErrorText();
+            exit;
         end;
         if SecondRow then begin
             Host.Lines.New();
@@ -5068,8 +5098,14 @@ codeunit 54200 "LT XSM Tests"
     begin
         StartXpt(TwoRows);
         Host.OpenEdit();
+        if not TwoRows then begin
+            Host.GoToKey('XPS');
+            Host.Lines.NameF.AssertEquals('OUT');
+        end;
         Host.GoToKey('XPT');
         StepsXptCardTrig(Host, TwoRows, AtLast, SecondStep, SecondRow);
+        if SecondStep then
+            exit;
         Host.Close();
         ObserveXpt(Observer);
     end;
@@ -5104,6 +5140,10 @@ codeunit 54200 "LT XSM Tests"
     begin
         StartXpt(TwoRows);
         Host.OpenEdit();
+        if not TwoRows then begin
+            Host.GoToKey('XPS');
+            Host.Lines.NameF.AssertEquals('OUT');
+        end;
         Host.GoToKey('XPT');
         StepsXptCardUpdate(Host, TwoRows, AtLast, SecondStep, SecondRow);
         Host.Close();
@@ -5140,6 +5180,10 @@ codeunit 54200 "LT XSM Tests"
     begin
         StartXpt(TwoRows);
         Host.OpenEdit();
+        if not TwoRows then begin
+            Host.GoToKey('XPS');
+            Host.Lines.NameF.AssertEquals('OUT');
+        end;
         Host.GoToKey('XPT');
         StepsXptCardSave(Host, TwoRows, AtLast, SecondStep, SecondRow);
         Host.Close();
@@ -5176,6 +5220,10 @@ codeunit 54200 "LT XSM Tests"
     begin
         StartXpt(TwoRows);
         Host.OpenEdit();
+        if not TwoRows then begin
+            Host.GoToKey('XPS');
+            Host.Lines.NameF.AssertEquals('OUT');
+        end;
         Host.GoToKey('XPT');
         StepsXptCardVar(Host, TwoRows, AtLast, SecondStep, SecondRow);
         Host.Close();
@@ -5195,8 +5243,9 @@ codeunit 54200 "LT XSM Tests"
         Host.Lines.CodeF.SetValue('XPT5');
         Log.Add('#key');
         if SecondStep then begin
-            Host.Lines.NameF.SetValue('PAGE');
-            Log.Add('#name');
+            asserterror Host.Lines.NameF.SetValue('PAGE');
+            XptErrorText := GetLastErrorText();
+            exit;
         end;
         if SecondRow then begin
             Host.Lines.New();
@@ -5212,8 +5261,14 @@ codeunit 54200 "LT XSM Tests"
     begin
         StartXpt(TwoRows);
         Host.OpenEdit();
+        if not TwoRows then begin
+            Host.GoToKey('XPS');
+            Host.Lines.NameF.AssertEquals('OUT');
+        end;
         Host.GoToKey('XPT');
         StepsXptDocumentPlain(Host, TwoRows, AtLast, SecondStep, SecondRow);
+        if SecondStep then
+            exit;
         Host.Close();
         ObserveXpt(Observer);
     end;
@@ -5248,6 +5303,10 @@ codeunit 54200 "LT XSM Tests"
     begin
         StartXpt(TwoRows);
         Host.OpenEdit();
+        if not TwoRows then begin
+            Host.GoToKey('XPS');
+            Host.Lines.NameF.AssertEquals('OUT');
+        end;
         Host.GoToKey('XPT');
         StepsXptDocumentVar(Host, TwoRows, AtLast, SecondStep, SecondRow);
         Host.Close();
@@ -5262,14 +5321,13 @@ codeunit 54200 "LT XSM Tests"
         StepsXptCardPlain(Host, Loc.Get('XPT1'), false, true, false);
     end;
 
-    local procedure RunModalXptCardPlain(var Observer: Codeunit "Probe Observer"; TwoRows: Boolean)
+    local procedure RunModalXptCardPlain(TwoRows: Boolean)
     var
         Country: Record "Country/Region";
     begin
         StartXpt(TwoRows);
         Country.Get('XPT');
         Page.RunModal(Page::"LT XPT Card Plain", Country);
-        ObserveXpt(Observer);
     end;
 
     [ModalPageHandler]
@@ -5328,21 +5386,21 @@ codeunit 54200 "LT XSM Tests"
 
     [Test]
     procedure PartInsertXRec_Card_Plain_0Rows_KeyOnly_xRecOutsideRow()
-    // CLAIM: Card host, a part without triggers (no DelayedInsert), no row in the part, only the key typed: in the insert triggers xRec is a row outside the link (EAST).
+    // CLAIM: Card host, a part without triggers (no DelayedInsert), no row in the part, only the key typed: in the insert triggers xRec is the row of the other country that the host showed before (XPA).
     var
         Observer: Codeunit "Probe Observer";
     begin
         RunXptCardPlain(Observer, false, false, false, false);
         Observer.Expect('l1', '#new');
         Observer.Expect('l2', '#key');
-        Observer.Expect('l3', 'B.LO.BI r=XPT5||Yes x=EAST|East Warehouse|Yes f=No rp=EAST|East Warehouse|Yes');
-        Observer.Expect('l4', 'D.LO.BI r=XPT5||Yes x=EAST|East Warehouse|Yes f=No rp=EAST|East Warehouse|Yes');
-        Observer.Expect('l5', 'M.LO.BI r=XPT5||Yes x=EAST|East Warehouse|Yes f=No rp=EAST|East Warehouse|Yes');
-        Observer.Expect('l6', 'B.LO.I r=XPT5||Yes x=EAST|East Warehouse|Yes f=No rp=EAST|East Warehouse|Yes');
-        Observer.Expect('l7', 'M.LO.I r=XPT5||Yes x=EAST|East Warehouse|Yes f=No rp=EAST|East Warehouse|Yes');
-        Observer.Expect('l8', 'B.LO.AI r=XPT5||Yes x=EAST|East Warehouse|Yes f=No rp=EAST|East Warehouse|Yes');
-        Observer.Expect('l9', 'C.LO.AI r=XPT5||Yes x=EAST|East Warehouse|Yes f=No rp=EAST|East Warehouse|Yes');
-        Observer.Expect('l10', 'M.LO.AI r=XPT5||Yes x=EAST|East Warehouse|Yes f=No rp=EAST|East Warehouse|Yes');
+        Observer.Expect('l3', 'B.LO.BI r=XPT5||Yes x=XPA|OUT|Yes f=No rp=XPA|OUT|Yes');
+        Observer.Expect('l4', 'D.LO.BI r=XPT5||Yes x=XPA|OUT|Yes f=No rp=XPA|OUT|Yes');
+        Observer.Expect('l5', 'M.LO.BI r=XPT5||Yes x=XPA|OUT|Yes f=No rp=XPA|OUT|Yes');
+        Observer.Expect('l6', 'B.LO.I r=XPT5||Yes x=XPA|OUT|Yes f=No rp=XPA|OUT|Yes');
+        Observer.Expect('l7', 'M.LO.I r=XPT5||Yes x=XPA|OUT|Yes f=No rp=XPA|OUT|Yes');
+        Observer.Expect('l8', 'B.LO.AI r=XPT5||Yes x=XPA|OUT|Yes f=No rp=XPA|OUT|Yes');
+        Observer.Expect('l9', 'C.LO.AI r=XPT5||Yes x=XPA|OUT|Yes f=No rp=XPA|OUT|Yes');
+        Observer.Expect('l10', 'M.LO.AI r=XPT5||Yes x=XPA|OUT|Yes f=No rp=XPA|OUT|Yes');
         Observer.Expect('l11', '#close');
         Observer.Expect('stored', 'XPT5||');
         Observer.Verify();
@@ -5350,12 +5408,12 @@ codeunit 54200 "LT XSM Tests"
 
     [Test]
     procedure PartInsertXRec_Card_Plain_0Rows_KeyAndName_NameRaises()
-    // CLAIM: Card host, a part without triggers (no DelayedInsert), no row in the part, the key and Name typed: SetValue of Name raises, because the new row is outside the link of the part.
+    // CLAIM: Card host, a part without triggers (no DelayedInsert), no row in the part, the key and Name typed: SetValue of Name after the key raises, because the new row is outside the link of the part.
     var
         Observer: Codeunit "Probe Observer";
     begin
-        asserterror RunXptCardPlain(Observer, false, false, true, false);
-        Observer.Observe('error', GetLastErrorText());
+        RunXptCardPlain(Observer, false, false, true, false);
+        Observer.Observe('error', XptErrorText);
         Observer.Expect('error', 'Validation error for Field: ,  Message = ''The view is filtered, and the entry is outside the filter. Some actions may not work.''');
         Observer.Verify();
     end;
@@ -5384,12 +5442,12 @@ codeunit 54200 "LT XSM Tests"
 
     [Test]
     procedure PartInsertXRec_Card_Plain_First_KeyAndName_NameRaises()
-    // CLAIM: Card host, a part without triggers (no DelayedInsert), New() on the first of 2 rows, the key and Name typed: SetValue of Name raises, because the new row is outside the link of the part.
+    // CLAIM: Card host, a part without triggers (no DelayedInsert), New() on the first of 2 rows, the key and Name typed: SetValue of Name after the key raises, because the new row is outside the link of the part.
     var
         Observer: Codeunit "Probe Observer";
     begin
-        asserterror RunXptCardPlain(Observer, true, false, true, false);
-        Observer.Observe('error', GetLastErrorText());
+        RunXptCardPlain(Observer, true, false, true, false);
+        Observer.Observe('error', XptErrorText);
         Observer.Expect('error', 'Validation error for Field: ,  Message = ''The view is filtered, and the entry is outside the filter. Some actions may not work.''');
         Observer.Verify();
     end;
@@ -5418,33 +5476,33 @@ codeunit 54200 "LT XSM Tests"
 
     [Test]
     procedure PartInsertXRec_Card_Plain_Last_KeyAndName_NameRaises()
-    // CLAIM: Card host, a part without triggers (no DelayedInsert), New() on the last of 2 rows, the key and Name typed: SetValue of Name raises, because the new row is outside the link of the part.
+    // CLAIM: Card host, a part without triggers (no DelayedInsert), New() on the last of 2 rows, the key and Name typed: SetValue of Name after the key raises, because the new row is outside the link of the part.
     var
         Observer: Codeunit "Probe Observer";
     begin
-        asserterror RunXptCardPlain(Observer, true, true, true, false);
-        Observer.Observe('error', GetLastErrorText());
+        RunXptCardPlain(Observer, true, true, true, false);
+        Observer.Observe('error', XptErrorText);
         Observer.Expect('error', 'Validation error for Field: ,  Message = ''The view is filtered, and the entry is outside the filter. Some actions may not work.''');
         Observer.Verify();
     end;
 
     [Test]
     procedure PartInsertXRec_Card_Plain_0Rows_TwoNewRows_xRecOutsideRowThenFirstNewRow()
-    // CLAIM: Card host, a part without triggers (no DelayedInsert), no row in the part, the key typed in two new rows after each other: in the insert triggers xRec is a row outside the link (EAST) for the first new row, and the first new row for the second.
+    // CLAIM: Card host, a part without triggers (no DelayedInsert), no row in the part, the key typed in two new rows after each other: in the insert triggers xRec is the row of the other country that the host showed before (XPA) for the first new row, and the first new row for the second.
     var
         Observer: Codeunit "Probe Observer";
     begin
         RunXptCardPlain(Observer, false, false, false, true);
         Observer.Expect('l1', '#new');
         Observer.Expect('l2', '#key');
-        Observer.Expect('l3', 'B.LO.BI r=XPT5||Yes x=EAST|East Warehouse|Yes f=No rp=EAST|East Warehouse|Yes');
-        Observer.Expect('l4', 'D.LO.BI r=XPT5||Yes x=EAST|East Warehouse|Yes f=No rp=EAST|East Warehouse|Yes');
-        Observer.Expect('l5', 'M.LO.BI r=XPT5||Yes x=EAST|East Warehouse|Yes f=No rp=EAST|East Warehouse|Yes');
-        Observer.Expect('l6', 'B.LO.I r=XPT5||Yes x=EAST|East Warehouse|Yes f=No rp=EAST|East Warehouse|Yes');
-        Observer.Expect('l7', 'M.LO.I r=XPT5||Yes x=EAST|East Warehouse|Yes f=No rp=EAST|East Warehouse|Yes');
-        Observer.Expect('l8', 'B.LO.AI r=XPT5||Yes x=EAST|East Warehouse|Yes f=No rp=EAST|East Warehouse|Yes');
-        Observer.Expect('l9', 'C.LO.AI r=XPT5||Yes x=EAST|East Warehouse|Yes f=No rp=EAST|East Warehouse|Yes');
-        Observer.Expect('l10', 'M.LO.AI r=XPT5||Yes x=EAST|East Warehouse|Yes f=No rp=EAST|East Warehouse|Yes');
+        Observer.Expect('l3', 'B.LO.BI r=XPT5||Yes x=XPA|OUT|Yes f=No rp=XPA|OUT|Yes');
+        Observer.Expect('l4', 'D.LO.BI r=XPT5||Yes x=XPA|OUT|Yes f=No rp=XPA|OUT|Yes');
+        Observer.Expect('l5', 'M.LO.BI r=XPT5||Yes x=XPA|OUT|Yes f=No rp=XPA|OUT|Yes');
+        Observer.Expect('l6', 'B.LO.I r=XPT5||Yes x=XPA|OUT|Yes f=No rp=XPA|OUT|Yes');
+        Observer.Expect('l7', 'M.LO.I r=XPT5||Yes x=XPA|OUT|Yes f=No rp=XPA|OUT|Yes');
+        Observer.Expect('l8', 'B.LO.AI r=XPT5||Yes x=XPA|OUT|Yes f=No rp=XPA|OUT|Yes');
+        Observer.Expect('l9', 'C.LO.AI r=XPT5||Yes x=XPA|OUT|Yes f=No rp=XPA|OUT|Yes');
+        Observer.Expect('l10', 'M.LO.AI r=XPT5||Yes x=XPA|OUT|Yes f=No rp=XPA|OUT|Yes');
         Observer.Expect('l11', '#new');
         Observer.Expect('l12', '#key');
         Observer.Expect('l13', 'B.LO.BI r=XPT6||Yes x=XPT5||Yes f=No rp=XPT5||Yes');
@@ -5462,21 +5520,21 @@ codeunit 54200 "LT XSM Tests"
 
     [Test]
     procedure PartInsertXRec_Card_Delayed_0Rows_KeyOnly_xRecOutsideRow()
-    // CLAIM: Card host, a part with DelayedInsert = true, no row in the part, only the key typed: in the insert triggers xRec is a row outside the link (EAST).
+    // CLAIM: Card host, a part with DelayedInsert = true, no row in the part, only the key typed: in the insert triggers xRec is the row of the other country that the host showed before (XPA).
     var
         Observer: Codeunit "Probe Observer";
     begin
         RunXptCardDelayed(Observer, false, false, false, false);
         Observer.Expect('l1', '#new');
         Observer.Expect('l2', '#key');
-        Observer.Expect('l3', 'B.LO.BI r=XPT5||Yes x=EAST|East Warehouse|Yes f=No rp=EAST|East Warehouse|Yes');
-        Observer.Expect('l4', 'D.LO.BI r=XPT5||Yes x=EAST|East Warehouse|Yes f=No rp=EAST|East Warehouse|Yes');
-        Observer.Expect('l5', 'M.LO.BI r=XPT5||Yes x=EAST|East Warehouse|Yes f=No rp=EAST|East Warehouse|Yes');
-        Observer.Expect('l6', 'B.LO.I r=XPT5||Yes x=EAST|East Warehouse|Yes f=No rp=EAST|East Warehouse|Yes');
-        Observer.Expect('l7', 'M.LO.I r=XPT5||Yes x=EAST|East Warehouse|Yes f=No rp=EAST|East Warehouse|Yes');
-        Observer.Expect('l8', 'B.LO.AI r=XPT5||Yes x=EAST|East Warehouse|Yes f=No rp=EAST|East Warehouse|Yes');
-        Observer.Expect('l9', 'C.LO.AI r=XPT5||Yes x=EAST|East Warehouse|Yes f=No rp=EAST|East Warehouse|Yes');
-        Observer.Expect('l10', 'M.LO.AI r=XPT5||Yes x=EAST|East Warehouse|Yes f=No rp=EAST|East Warehouse|Yes');
+        Observer.Expect('l3', 'B.LO.BI r=XPT5||Yes x=XPA|OUT|Yes f=No rp=XPA|OUT|Yes');
+        Observer.Expect('l4', 'D.LO.BI r=XPT5||Yes x=XPA|OUT|Yes f=No rp=XPA|OUT|Yes');
+        Observer.Expect('l5', 'M.LO.BI r=XPT5||Yes x=XPA|OUT|Yes f=No rp=XPA|OUT|Yes');
+        Observer.Expect('l6', 'B.LO.I r=XPT5||Yes x=XPA|OUT|Yes f=No rp=XPA|OUT|Yes');
+        Observer.Expect('l7', 'M.LO.I r=XPT5||Yes x=XPA|OUT|Yes f=No rp=XPA|OUT|Yes');
+        Observer.Expect('l8', 'B.LO.AI r=XPT5||Yes x=XPA|OUT|Yes f=No rp=XPA|OUT|Yes');
+        Observer.Expect('l9', 'C.LO.AI r=XPT5||Yes x=XPA|OUT|Yes f=No rp=XPA|OUT|Yes');
+        Observer.Expect('l10', 'M.LO.AI r=XPT5||Yes x=XPA|OUT|Yes f=No rp=XPA|OUT|Yes');
         Observer.Expect('l11', '#close');
         Observer.Expect('stored', 'XPT5||');
         Observer.Verify();
@@ -5484,7 +5542,7 @@ codeunit 54200 "LT XSM Tests"
 
     [Test]
     procedure PartInsertXRec_Card_Delayed_0Rows_KeyAndName_xRecOutsideRow()
-    // CLAIM: Card host, a part with DelayedInsert = true, no row in the part, the key and Name typed: in the insert triggers xRec is a row outside the link (EAST).
+    // CLAIM: Card host, a part with DelayedInsert = true, no row in the part, the key and Name typed: in the insert triggers xRec is the row of the other country that the host showed before (XPA).
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -5492,14 +5550,14 @@ codeunit 54200 "LT XSM Tests"
         Observer.Expect('l1', '#new');
         Observer.Expect('l2', '#key');
         Observer.Expect('l3', '#name');
-        Observer.Expect('l4', 'B.LO.BI r=XPT5|PAGE|Yes x=EAST|East Warehouse|Yes f=No rp=EAST|East Warehouse|Yes');
-        Observer.Expect('l5', 'D.LO.BI r=XPT5|PAGE|Yes x=EAST|East Warehouse|Yes f=No rp=EAST|East Warehouse|Yes');
-        Observer.Expect('l6', 'M.LO.BI r=XPT5|PAGE|Yes x=EAST|East Warehouse|Yes f=No rp=EAST|East Warehouse|Yes');
-        Observer.Expect('l7', 'B.LO.I r=XPT5|PAGE|Yes x=EAST|East Warehouse|Yes f=No rp=EAST|East Warehouse|Yes');
-        Observer.Expect('l8', 'M.LO.I r=XPT5|PAGE|Yes x=EAST|East Warehouse|Yes f=No rp=EAST|East Warehouse|Yes');
-        Observer.Expect('l9', 'B.LO.AI r=XPT5|PAGE|Yes x=EAST|East Warehouse|Yes f=No rp=EAST|East Warehouse|Yes');
-        Observer.Expect('l10', 'C.LO.AI r=XPT5|PAGE|Yes x=EAST|East Warehouse|Yes f=No rp=EAST|East Warehouse|Yes');
-        Observer.Expect('l11', 'M.LO.AI r=XPT5|PAGE|Yes x=EAST|East Warehouse|Yes f=No rp=EAST|East Warehouse|Yes');
+        Observer.Expect('l4', 'B.LO.BI r=XPT5|PAGE|Yes x=XPA|OUT|Yes f=No rp=XPA|OUT|Yes');
+        Observer.Expect('l5', 'D.LO.BI r=XPT5|PAGE|Yes x=XPA|OUT|Yes f=No rp=XPA|OUT|Yes');
+        Observer.Expect('l6', 'M.LO.BI r=XPT5|PAGE|Yes x=XPA|OUT|Yes f=No rp=XPA|OUT|Yes');
+        Observer.Expect('l7', 'B.LO.I r=XPT5|PAGE|Yes x=XPA|OUT|Yes f=No rp=XPA|OUT|Yes');
+        Observer.Expect('l8', 'M.LO.I r=XPT5|PAGE|Yes x=XPA|OUT|Yes f=No rp=XPA|OUT|Yes');
+        Observer.Expect('l9', 'B.LO.AI r=XPT5|PAGE|Yes x=XPA|OUT|Yes f=No rp=XPA|OUT|Yes');
+        Observer.Expect('l10', 'C.LO.AI r=XPT5|PAGE|Yes x=XPA|OUT|Yes f=No rp=XPA|OUT|Yes');
+        Observer.Expect('l11', 'M.LO.AI r=XPT5|PAGE|Yes x=XPA|OUT|Yes f=No rp=XPA|OUT|Yes');
         Observer.Expect('l12', '#close');
         Observer.Expect('stored', 'XPT5|PAGE|');
         Observer.Verify();
@@ -5597,21 +5655,21 @@ codeunit 54200 "LT XSM Tests"
 
     [Test]
     procedure PartInsertXRec_Card_Delayed_0Rows_TwoNewRows_xRecOutsideRowThenFirstNewRow()
-    // CLAIM: Card host, a part with DelayedInsert = true, no row in the part, the key typed in two new rows after each other: in the insert triggers xRec is a row outside the link (EAST) for the first new row, and the first new row for the second.
+    // CLAIM: Card host, a part with DelayedInsert = true, no row in the part, the key typed in two new rows after each other: in the insert triggers xRec is the row of the other country that the host showed before (XPA) for the first new row, and the first new row for the second.
     var
         Observer: Codeunit "Probe Observer";
     begin
         RunXptCardDelayed(Observer, false, false, false, true);
         Observer.Expect('l1', '#new');
         Observer.Expect('l2', '#key');
-        Observer.Expect('l3', 'B.LO.BI r=XPT5||Yes x=EAST|East Warehouse|Yes f=No rp=EAST|East Warehouse|Yes');
-        Observer.Expect('l4', 'D.LO.BI r=XPT5||Yes x=EAST|East Warehouse|Yes f=No rp=EAST|East Warehouse|Yes');
-        Observer.Expect('l5', 'M.LO.BI r=XPT5||Yes x=EAST|East Warehouse|Yes f=No rp=EAST|East Warehouse|Yes');
-        Observer.Expect('l6', 'B.LO.I r=XPT5||Yes x=EAST|East Warehouse|Yes f=No rp=EAST|East Warehouse|Yes');
-        Observer.Expect('l7', 'M.LO.I r=XPT5||Yes x=EAST|East Warehouse|Yes f=No rp=EAST|East Warehouse|Yes');
-        Observer.Expect('l8', 'B.LO.AI r=XPT5||Yes x=EAST|East Warehouse|Yes f=No rp=EAST|East Warehouse|Yes');
-        Observer.Expect('l9', 'C.LO.AI r=XPT5||Yes x=EAST|East Warehouse|Yes f=No rp=EAST|East Warehouse|Yes');
-        Observer.Expect('l10', 'M.LO.AI r=XPT5||Yes x=EAST|East Warehouse|Yes f=No rp=EAST|East Warehouse|Yes');
+        Observer.Expect('l3', 'B.LO.BI r=XPT5||Yes x=XPA|OUT|Yes f=No rp=XPA|OUT|Yes');
+        Observer.Expect('l4', 'D.LO.BI r=XPT5||Yes x=XPA|OUT|Yes f=No rp=XPA|OUT|Yes');
+        Observer.Expect('l5', 'M.LO.BI r=XPT5||Yes x=XPA|OUT|Yes f=No rp=XPA|OUT|Yes');
+        Observer.Expect('l6', 'B.LO.I r=XPT5||Yes x=XPA|OUT|Yes f=No rp=XPA|OUT|Yes');
+        Observer.Expect('l7', 'M.LO.I r=XPT5||Yes x=XPA|OUT|Yes f=No rp=XPA|OUT|Yes');
+        Observer.Expect('l8', 'B.LO.AI r=XPT5||Yes x=XPA|OUT|Yes f=No rp=XPA|OUT|Yes');
+        Observer.Expect('l9', 'C.LO.AI r=XPT5||Yes x=XPA|OUT|Yes f=No rp=XPA|OUT|Yes');
+        Observer.Expect('l10', 'M.LO.AI r=XPT5||Yes x=XPA|OUT|Yes f=No rp=XPA|OUT|Yes');
         Observer.Expect('l11', '#new');
         Observer.Expect('l12', '#key');
         Observer.Expect('l13', 'B.LO.BI r=XPT6||Yes x=XPT5||Yes f=No rp=XPT5||Yes');
@@ -5629,22 +5687,22 @@ codeunit 54200 "LT XSM Tests"
 
     [Test]
     procedure PartInsertXRec_Card_New_0Rows_KeyOnly_xRecOutsideRow()
-    // CLAIM: Card host, a part whose OnNewRecord sets Name to DEF (no DelayedInsert), no row in the part, only the key typed: in the insert triggers xRec is a row outside the link (EAST).
+    // CLAIM: Card host, a part whose OnNewRecord sets Name to DEF (no DelayedInsert), no row in the part, only the key typed: in the insert triggers xRec is the row of the other country that the host showed before (XPA).
     var
         Observer: Codeunit "Probe Observer";
     begin
         RunXptCardNew(Observer, false, false, false, false);
-        Observer.Expect('l1', 'PAGE.NR r=|| x=EAST|East Warehouse|GB');
+        Observer.Expect('l1', 'PAGE.NR r=|| x=XPA|OUT|XPS');
         Observer.Expect('l2', '#new');
         Observer.Expect('l3', '#key');
-        Observer.Expect('l4', 'B.LO.BI r=XPT5|DEF|Yes x=EAST|East Warehouse|Yes f=No rp=EAST|East Warehouse|Yes');
-        Observer.Expect('l5', 'D.LO.BI r=XPT5|DEF|Yes x=EAST|East Warehouse|Yes f=No rp=EAST|East Warehouse|Yes');
-        Observer.Expect('l6', 'M.LO.BI r=XPT5|DEF|Yes x=EAST|East Warehouse|Yes f=No rp=EAST|East Warehouse|Yes');
-        Observer.Expect('l7', 'B.LO.I r=XPT5|DEF|Yes x=EAST|East Warehouse|Yes f=No rp=EAST|East Warehouse|Yes');
-        Observer.Expect('l8', 'M.LO.I r=XPT5|DEF|Yes x=EAST|East Warehouse|Yes f=No rp=EAST|East Warehouse|Yes');
-        Observer.Expect('l9', 'B.LO.AI r=XPT5|DEF|Yes x=EAST|East Warehouse|Yes f=No rp=EAST|East Warehouse|Yes');
-        Observer.Expect('l10', 'C.LO.AI r=XPT5|DEF|Yes x=EAST|East Warehouse|Yes f=No rp=EAST|East Warehouse|Yes');
-        Observer.Expect('l11', 'M.LO.AI r=XPT5|DEF|Yes x=EAST|East Warehouse|Yes f=No rp=EAST|East Warehouse|Yes');
+        Observer.Expect('l4', 'B.LO.BI r=XPT5|DEF|Yes x=XPA|OUT|Yes f=No rp=XPA|OUT|Yes');
+        Observer.Expect('l5', 'D.LO.BI r=XPT5|DEF|Yes x=XPA|OUT|Yes f=No rp=XPA|OUT|Yes');
+        Observer.Expect('l6', 'M.LO.BI r=XPT5|DEF|Yes x=XPA|OUT|Yes f=No rp=XPA|OUT|Yes');
+        Observer.Expect('l7', 'B.LO.I r=XPT5|DEF|Yes x=XPA|OUT|Yes f=No rp=XPA|OUT|Yes');
+        Observer.Expect('l8', 'M.LO.I r=XPT5|DEF|Yes x=XPA|OUT|Yes f=No rp=XPA|OUT|Yes');
+        Observer.Expect('l9', 'B.LO.AI r=XPT5|DEF|Yes x=XPA|OUT|Yes f=No rp=XPA|OUT|Yes');
+        Observer.Expect('l10', 'C.LO.AI r=XPT5|DEF|Yes x=XPA|OUT|Yes f=No rp=XPA|OUT|Yes');
+        Observer.Expect('l11', 'M.LO.AI r=XPT5|DEF|Yes x=XPA|OUT|Yes f=No rp=XPA|OUT|Yes');
         Observer.Expect('l12', '#close');
         Observer.Expect('stored', 'XPT5|DEF|');
         Observer.Verify();
@@ -5652,12 +5710,12 @@ codeunit 54200 "LT XSM Tests"
 
     [Test]
     procedure PartInsertXRec_Card_New_0Rows_KeyAndName_NameRaises()
-    // CLAIM: Card host, a part whose OnNewRecord sets Name to DEF (no DelayedInsert), no row in the part, the key and Name typed: SetValue of Name raises, because the new row is outside the link of the part.
+    // CLAIM: Card host, a part whose OnNewRecord sets Name to DEF (no DelayedInsert), no row in the part, the key and Name typed: SetValue of Name after the key raises, because the new row is outside the link of the part.
     var
         Observer: Codeunit "Probe Observer";
     begin
-        asserterror RunXptCardNew(Observer, false, false, true, false);
-        Observer.Observe('error', GetLastErrorText());
+        RunXptCardNew(Observer, false, false, true, false);
+        Observer.Observe('error', XptErrorText);
         Observer.Expect('error', 'Validation error for Field: ,  Message = ''The view is filtered, and the entry is outside the filter. Some actions may not work.''');
         Observer.Verify();
     end;
@@ -5687,12 +5745,12 @@ codeunit 54200 "LT XSM Tests"
 
     [Test]
     procedure PartInsertXRec_Card_New_First_KeyAndName_NameRaises()
-    // CLAIM: Card host, a part whose OnNewRecord sets Name to DEF (no DelayedInsert), New() on the first of 2 rows, the key and Name typed: SetValue of Name raises, because the new row is outside the link of the part.
+    // CLAIM: Card host, a part whose OnNewRecord sets Name to DEF (no DelayedInsert), New() on the first of 2 rows, the key and Name typed: SetValue of Name after the key raises, because the new row is outside the link of the part.
     var
         Observer: Codeunit "Probe Observer";
     begin
-        asserterror RunXptCardNew(Observer, true, false, true, false);
-        Observer.Observe('error', GetLastErrorText());
+        RunXptCardNew(Observer, true, false, true, false);
+        Observer.Observe('error', XptErrorText);
         Observer.Expect('error', 'Validation error for Field: ,  Message = ''The view is filtered, and the entry is outside the filter. Some actions may not work.''');
         Observer.Verify();
     end;
@@ -5722,34 +5780,34 @@ codeunit 54200 "LT XSM Tests"
 
     [Test]
     procedure PartInsertXRec_Card_New_Last_KeyAndName_NameRaises()
-    // CLAIM: Card host, a part whose OnNewRecord sets Name to DEF (no DelayedInsert), New() on the last of 2 rows, the key and Name typed: SetValue of Name raises, because the new row is outside the link of the part.
+    // CLAIM: Card host, a part whose OnNewRecord sets Name to DEF (no DelayedInsert), New() on the last of 2 rows, the key and Name typed: SetValue of Name after the key raises, because the new row is outside the link of the part.
     var
         Observer: Codeunit "Probe Observer";
     begin
-        asserterror RunXptCardNew(Observer, true, true, true, false);
-        Observer.Observe('error', GetLastErrorText());
+        RunXptCardNew(Observer, true, true, true, false);
+        Observer.Observe('error', XptErrorText);
         Observer.Expect('error', 'Validation error for Field: ,  Message = ''The view is filtered, and the entry is outside the filter. Some actions may not work.''');
         Observer.Verify();
     end;
 
     [Test]
     procedure PartInsertXRec_Card_New_0Rows_TwoNewRows_xRecOutsideRowThenFirstNewRow()
-    // CLAIM: Card host, a part whose OnNewRecord sets Name to DEF (no DelayedInsert), no row in the part, the key typed in two new rows after each other: in the insert triggers xRec is a row outside the link (EAST) for the first new row, and the first new row for the second.
+    // CLAIM: Card host, a part whose OnNewRecord sets Name to DEF (no DelayedInsert), no row in the part, the key typed in two new rows after each other: in the insert triggers xRec is the row of the other country that the host showed before (XPA) for the first new row, and the first new row for the second.
     var
         Observer: Codeunit "Probe Observer";
     begin
         RunXptCardNew(Observer, false, false, false, true);
-        Observer.Expect('l1', 'PAGE.NR r=|| x=EAST|East Warehouse|GB');
+        Observer.Expect('l1', 'PAGE.NR r=|| x=XPA|OUT|XPS');
         Observer.Expect('l2', '#new');
         Observer.Expect('l3', '#key');
-        Observer.Expect('l4', 'B.LO.BI r=XPT5|DEF|Yes x=EAST|East Warehouse|Yes f=No rp=EAST|East Warehouse|Yes');
-        Observer.Expect('l5', 'D.LO.BI r=XPT5|DEF|Yes x=EAST|East Warehouse|Yes f=No rp=EAST|East Warehouse|Yes');
-        Observer.Expect('l6', 'M.LO.BI r=XPT5|DEF|Yes x=EAST|East Warehouse|Yes f=No rp=EAST|East Warehouse|Yes');
-        Observer.Expect('l7', 'B.LO.I r=XPT5|DEF|Yes x=EAST|East Warehouse|Yes f=No rp=EAST|East Warehouse|Yes');
-        Observer.Expect('l8', 'M.LO.I r=XPT5|DEF|Yes x=EAST|East Warehouse|Yes f=No rp=EAST|East Warehouse|Yes');
-        Observer.Expect('l9', 'B.LO.AI r=XPT5|DEF|Yes x=EAST|East Warehouse|Yes f=No rp=EAST|East Warehouse|Yes');
-        Observer.Expect('l10', 'C.LO.AI r=XPT5|DEF|Yes x=EAST|East Warehouse|Yes f=No rp=EAST|East Warehouse|Yes');
-        Observer.Expect('l11', 'M.LO.AI r=XPT5|DEF|Yes x=EAST|East Warehouse|Yes f=No rp=EAST|East Warehouse|Yes');
+        Observer.Expect('l4', 'B.LO.BI r=XPT5|DEF|Yes x=XPA|OUT|Yes f=No rp=XPA|OUT|Yes');
+        Observer.Expect('l5', 'D.LO.BI r=XPT5|DEF|Yes x=XPA|OUT|Yes f=No rp=XPA|OUT|Yes');
+        Observer.Expect('l6', 'M.LO.BI r=XPT5|DEF|Yes x=XPA|OUT|Yes f=No rp=XPA|OUT|Yes');
+        Observer.Expect('l7', 'B.LO.I r=XPT5|DEF|Yes x=XPA|OUT|Yes f=No rp=XPA|OUT|Yes');
+        Observer.Expect('l8', 'M.LO.I r=XPT5|DEF|Yes x=XPA|OUT|Yes f=No rp=XPA|OUT|Yes');
+        Observer.Expect('l9', 'B.LO.AI r=XPT5|DEF|Yes x=XPA|OUT|Yes f=No rp=XPA|OUT|Yes');
+        Observer.Expect('l10', 'C.LO.AI r=XPT5|DEF|Yes x=XPA|OUT|Yes f=No rp=XPA|OUT|Yes');
+        Observer.Expect('l11', 'M.LO.AI r=XPT5|DEF|Yes x=XPA|OUT|Yes f=No rp=XPA|OUT|Yes');
         Observer.Expect('l12', 'PAGE.NR r=|| x=XPT5|DEF|');
         Observer.Expect('l13', '#new');
         Observer.Expect('l14', '#key');
@@ -5768,22 +5826,22 @@ codeunit 54200 "LT XSM Tests"
 
     [Test]
     procedure PartInsertXRec_Card_Trig_0Rows_KeyOnly_xRecOutsideRow()
-    // CLAIM: Card host, a part whose OnInsertRecord sets Name to TRIG and lets the page insert (no DelayedInsert), no row in the part, only the key typed: in the insert triggers xRec is a row outside the link (EAST).
+    // CLAIM: Card host, a part whose OnInsertRecord sets Name to TRIG and lets the page insert (no DelayedInsert), no row in the part, only the key typed: in the insert triggers xRec is the row of the other country that the host showed before (XPA).
     var
         Observer: Codeunit "Probe Observer";
     begin
         RunXptCardTrig(Observer, false, false, false, false);
         Observer.Expect('l1', '#new');
         Observer.Expect('l2', '#key');
-        Observer.Expect('l3', 'PAGE.IR r=XPT5|| x=EAST|East Warehouse|GB');
-        Observer.Expect('l4', 'B.LO.BI r=XPT5|TRIG|Yes x=EAST|East Warehouse|Yes f=No rp=EAST|East Warehouse|Yes');
-        Observer.Expect('l5', 'D.LO.BI r=XPT5|TRIG|Yes x=EAST|East Warehouse|Yes f=No rp=EAST|East Warehouse|Yes');
-        Observer.Expect('l6', 'M.LO.BI r=XPT5|TRIG|Yes x=EAST|East Warehouse|Yes f=No rp=EAST|East Warehouse|Yes');
-        Observer.Expect('l7', 'B.LO.I r=XPT5|TRIG|Yes x=EAST|East Warehouse|Yes f=No rp=EAST|East Warehouse|Yes');
-        Observer.Expect('l8', 'M.LO.I r=XPT5|TRIG|Yes x=EAST|East Warehouse|Yes f=No rp=EAST|East Warehouse|Yes');
-        Observer.Expect('l9', 'B.LO.AI r=XPT5|TRIG|Yes x=EAST|East Warehouse|Yes f=No rp=EAST|East Warehouse|Yes');
-        Observer.Expect('l10', 'C.LO.AI r=XPT5|TRIG|Yes x=EAST|East Warehouse|Yes f=No rp=EAST|East Warehouse|Yes');
-        Observer.Expect('l11', 'M.LO.AI r=XPT5|TRIG|Yes x=EAST|East Warehouse|Yes f=No rp=EAST|East Warehouse|Yes');
+        Observer.Expect('l3', 'PAGE.IR r=XPT5|| x=XPA|OUT|XPS');
+        Observer.Expect('l4', 'B.LO.BI r=XPT5|TRIG|Yes x=XPA|OUT|Yes f=No rp=XPA|OUT|Yes');
+        Observer.Expect('l5', 'D.LO.BI r=XPT5|TRIG|Yes x=XPA|OUT|Yes f=No rp=XPA|OUT|Yes');
+        Observer.Expect('l6', 'M.LO.BI r=XPT5|TRIG|Yes x=XPA|OUT|Yes f=No rp=XPA|OUT|Yes');
+        Observer.Expect('l7', 'B.LO.I r=XPT5|TRIG|Yes x=XPA|OUT|Yes f=No rp=XPA|OUT|Yes');
+        Observer.Expect('l8', 'M.LO.I r=XPT5|TRIG|Yes x=XPA|OUT|Yes f=No rp=XPA|OUT|Yes');
+        Observer.Expect('l9', 'B.LO.AI r=XPT5|TRIG|Yes x=XPA|OUT|Yes f=No rp=XPA|OUT|Yes');
+        Observer.Expect('l10', 'C.LO.AI r=XPT5|TRIG|Yes x=XPA|OUT|Yes f=No rp=XPA|OUT|Yes');
+        Observer.Expect('l11', 'M.LO.AI r=XPT5|TRIG|Yes x=XPA|OUT|Yes f=No rp=XPA|OUT|Yes');
         Observer.Expect('l12', '#close');
         Observer.Expect('stored', 'XPT5|TRIG|');
         Observer.Verify();
@@ -5791,12 +5849,12 @@ codeunit 54200 "LT XSM Tests"
 
     [Test]
     procedure PartInsertXRec_Card_Trig_0Rows_KeyAndName_NameRaises()
-    // CLAIM: Card host, a part whose OnInsertRecord sets Name to TRIG and lets the page insert (no DelayedInsert), no row in the part, the key and Name typed: SetValue of Name raises, because the new row is outside the link of the part.
+    // CLAIM: Card host, a part whose OnInsertRecord sets Name to TRIG and lets the page insert (no DelayedInsert), no row in the part, the key and Name typed: SetValue of Name after the key raises, because the new row is outside the link of the part.
     var
         Observer: Codeunit "Probe Observer";
     begin
-        asserterror RunXptCardTrig(Observer, false, false, true, false);
-        Observer.Observe('error', GetLastErrorText());
+        RunXptCardTrig(Observer, false, false, true, false);
+        Observer.Observe('error', XptErrorText);
         Observer.Expect('error', 'Validation error for Field: ,  Message = ''The view is filtered, and the entry is outside the filter. Some actions may not work.''');
         Observer.Verify();
     end;
@@ -5826,12 +5884,12 @@ codeunit 54200 "LT XSM Tests"
 
     [Test]
     procedure PartInsertXRec_Card_Trig_First_KeyAndName_NameRaises()
-    // CLAIM: Card host, a part whose OnInsertRecord sets Name to TRIG and lets the page insert (no DelayedInsert), New() on the first of 2 rows, the key and Name typed: SetValue of Name raises, because the new row is outside the link of the part.
+    // CLAIM: Card host, a part whose OnInsertRecord sets Name to TRIG and lets the page insert (no DelayedInsert), New() on the first of 2 rows, the key and Name typed: SetValue of Name after the key raises, because the new row is outside the link of the part.
     var
         Observer: Codeunit "Probe Observer";
     begin
-        asserterror RunXptCardTrig(Observer, true, false, true, false);
-        Observer.Observe('error', GetLastErrorText());
+        RunXptCardTrig(Observer, true, false, true, false);
+        Observer.Observe('error', XptErrorText);
         Observer.Expect('error', 'Validation error for Field: ,  Message = ''The view is filtered, and the entry is outside the filter. Some actions may not work.''');
         Observer.Verify();
     end;
@@ -5861,34 +5919,34 @@ codeunit 54200 "LT XSM Tests"
 
     [Test]
     procedure PartInsertXRec_Card_Trig_Last_KeyAndName_NameRaises()
-    // CLAIM: Card host, a part whose OnInsertRecord sets Name to TRIG and lets the page insert (no DelayedInsert), New() on the last of 2 rows, the key and Name typed: SetValue of Name raises, because the new row is outside the link of the part.
+    // CLAIM: Card host, a part whose OnInsertRecord sets Name to TRIG and lets the page insert (no DelayedInsert), New() on the last of 2 rows, the key and Name typed: SetValue of Name after the key raises, because the new row is outside the link of the part.
     var
         Observer: Codeunit "Probe Observer";
     begin
-        asserterror RunXptCardTrig(Observer, true, true, true, false);
-        Observer.Observe('error', GetLastErrorText());
+        RunXptCardTrig(Observer, true, true, true, false);
+        Observer.Observe('error', XptErrorText);
         Observer.Expect('error', 'Validation error for Field: ,  Message = ''The view is filtered, and the entry is outside the filter. Some actions may not work.''');
         Observer.Verify();
     end;
 
     [Test]
     procedure PartInsertXRec_Card_Trig_0Rows_TwoNewRows_xRecOutsideRowThenFirstNewRow()
-    // CLAIM: Card host, a part whose OnInsertRecord sets Name to TRIG and lets the page insert (no DelayedInsert), no row in the part, the key typed in two new rows after each other: in the insert triggers xRec is a row outside the link (EAST) for the first new row, and the first new row for the second.
+    // CLAIM: Card host, a part whose OnInsertRecord sets Name to TRIG and lets the page insert (no DelayedInsert), no row in the part, the key typed in two new rows after each other: in the insert triggers xRec is the row of the other country that the host showed before (XPA) for the first new row, and the first new row for the second.
     var
         Observer: Codeunit "Probe Observer";
     begin
         RunXptCardTrig(Observer, false, false, false, true);
         Observer.Expect('l1', '#new');
         Observer.Expect('l2', '#key');
-        Observer.Expect('l3', 'PAGE.IR r=XPT5|| x=EAST|East Warehouse|GB');
-        Observer.Expect('l4', 'B.LO.BI r=XPT5|TRIG|Yes x=EAST|East Warehouse|Yes f=No rp=EAST|East Warehouse|Yes');
-        Observer.Expect('l5', 'D.LO.BI r=XPT5|TRIG|Yes x=EAST|East Warehouse|Yes f=No rp=EAST|East Warehouse|Yes');
-        Observer.Expect('l6', 'M.LO.BI r=XPT5|TRIG|Yes x=EAST|East Warehouse|Yes f=No rp=EAST|East Warehouse|Yes');
-        Observer.Expect('l7', 'B.LO.I r=XPT5|TRIG|Yes x=EAST|East Warehouse|Yes f=No rp=EAST|East Warehouse|Yes');
-        Observer.Expect('l8', 'M.LO.I r=XPT5|TRIG|Yes x=EAST|East Warehouse|Yes f=No rp=EAST|East Warehouse|Yes');
-        Observer.Expect('l9', 'B.LO.AI r=XPT5|TRIG|Yes x=EAST|East Warehouse|Yes f=No rp=EAST|East Warehouse|Yes');
-        Observer.Expect('l10', 'C.LO.AI r=XPT5|TRIG|Yes x=EAST|East Warehouse|Yes f=No rp=EAST|East Warehouse|Yes');
-        Observer.Expect('l11', 'M.LO.AI r=XPT5|TRIG|Yes x=EAST|East Warehouse|Yes f=No rp=EAST|East Warehouse|Yes');
+        Observer.Expect('l3', 'PAGE.IR r=XPT5|| x=XPA|OUT|XPS');
+        Observer.Expect('l4', 'B.LO.BI r=XPT5|TRIG|Yes x=XPA|OUT|Yes f=No rp=XPA|OUT|Yes');
+        Observer.Expect('l5', 'D.LO.BI r=XPT5|TRIG|Yes x=XPA|OUT|Yes f=No rp=XPA|OUT|Yes');
+        Observer.Expect('l6', 'M.LO.BI r=XPT5|TRIG|Yes x=XPA|OUT|Yes f=No rp=XPA|OUT|Yes');
+        Observer.Expect('l7', 'B.LO.I r=XPT5|TRIG|Yes x=XPA|OUT|Yes f=No rp=XPA|OUT|Yes');
+        Observer.Expect('l8', 'M.LO.I r=XPT5|TRIG|Yes x=XPA|OUT|Yes f=No rp=XPA|OUT|Yes');
+        Observer.Expect('l9', 'B.LO.AI r=XPT5|TRIG|Yes x=XPA|OUT|Yes f=No rp=XPA|OUT|Yes');
+        Observer.Expect('l10', 'C.LO.AI r=XPT5|TRIG|Yes x=XPA|OUT|Yes f=No rp=XPA|OUT|Yes');
+        Observer.Expect('l11', 'M.LO.AI r=XPT5|TRIG|Yes x=XPA|OUT|Yes f=No rp=XPA|OUT|Yes');
         Observer.Expect('l12', '#new');
         Observer.Expect('l13', '#key');
         Observer.Expect('l14', 'PAGE.IR r=XPT6|| x=XPT5|TRIG|');
@@ -6050,7 +6108,7 @@ codeunit 54200 "LT XSM Tests"
         Observer: Codeunit "Probe Observer";
     begin
         RunXptCardVar(Observer, false, false, false, false);
-        Observer.Expect('l1', 'PAGE.NR r=|| x=EAST|East Warehouse|GB');
+        Observer.Expect('l1', 'PAGE.NR r=|| x=XPA|OUT|XPS');
         Observer.Expect('l2', '#new');
         Observer.Expect('l3', 'PAGE.IR r=|PAGE| x=||');
         Observer.Expect('l4', 'B.LO.BI r=XPT1|PAGE|Yes x=||Yes f=No rp=||Yes');
@@ -6077,7 +6135,7 @@ codeunit 54200 "LT XSM Tests"
         Observer: Codeunit "Probe Observer";
     begin
         RunXptCardVar(Observer, false, false, true, false);
-        Observer.Expect('l1', 'PAGE.NR r=|| x=EAST|East Warehouse|GB');
+        Observer.Expect('l1', 'PAGE.NR r=|| x=XPA|OUT|XPS');
         Observer.Expect('l2', '#new');
         Observer.Expect('l3', 'PAGE.IR r=|PAGE| x=||');
         Observer.Expect('l4', 'B.LO.BI r=XPT1|PAGE|Yes x=||Yes f=No rp=||Yes');
@@ -6215,7 +6273,7 @@ codeunit 54200 "LT XSM Tests"
         Observer: Codeunit "Probe Observer";
     begin
         RunXptCardVar(Observer, false, false, false, true);
-        Observer.Expect('l1', 'PAGE.NR r=|| x=EAST|East Warehouse|GB');
+        Observer.Expect('l1', 'PAGE.NR r=|| x=XPA|OUT|XPS');
         Observer.Expect('l2', '#new');
         Observer.Expect('l3', 'PAGE.IR r=|PAGE| x=||');
         Observer.Expect('l4', 'B.LO.BI r=XPT1|PAGE|Yes x=||Yes f=No rp=||Yes');
@@ -6251,37 +6309,103 @@ codeunit 54200 "LT XSM Tests"
     end;
 
     [Test]
-    procedure PartInsertXRec_Document_Plain_0Rows_KeyAndName_NameRaises()
-    // CLAIM: Document host, a part without triggers (no DelayedInsert), no row in the part, the key and Name typed: SetValue of Name raises, because the new row is outside the link of the part.
+    procedure PartInsertXRec_Document_Plain_0Rows_KeyOnly_xRecOutsideRow()
+    // CLAIM: Document host, a part without triggers (no DelayedInsert), no row in the part, only the key typed: in the insert triggers xRec is the row of the other country that the host showed before (XPA).
     var
         Observer: Codeunit "Probe Observer";
     begin
-        asserterror RunXptDocumentPlain(Observer, false, false, true, false);
-        Observer.Observe('error', GetLastErrorText());
+        RunXptDocumentPlain(Observer, false, false, false, false);
+        Observer.Expect('l1', '#new');
+        Observer.Expect('l2', '#key');
+        Observer.Expect('l3', 'B.LO.BI r=XPT5||Yes x=XPA|OUT|Yes f=No rp=XPA|OUT|Yes');
+        Observer.Expect('l4', 'D.LO.BI r=XPT5||Yes x=XPA|OUT|Yes f=No rp=XPA|OUT|Yes');
+        Observer.Expect('l5', 'M.LO.BI r=XPT5||Yes x=XPA|OUT|Yes f=No rp=XPA|OUT|Yes');
+        Observer.Expect('l6', 'B.LO.I r=XPT5||Yes x=XPA|OUT|Yes f=No rp=XPA|OUT|Yes');
+        Observer.Expect('l7', 'M.LO.I r=XPT5||Yes x=XPA|OUT|Yes f=No rp=XPA|OUT|Yes');
+        Observer.Expect('l8', 'B.LO.AI r=XPT5||Yes x=XPA|OUT|Yes f=No rp=XPA|OUT|Yes');
+        Observer.Expect('l9', 'C.LO.AI r=XPT5||Yes x=XPA|OUT|Yes f=No rp=XPA|OUT|Yes');
+        Observer.Expect('l10', 'M.LO.AI r=XPT5||Yes x=XPA|OUT|Yes f=No rp=XPA|OUT|Yes');
+        Observer.Expect('l11', '#close');
+        Observer.Expect('stored', 'XPT5||');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure PartInsertXRec_Document_Plain_0Rows_KeyAndName_NameRaises()
+    // CLAIM: Document host, a part without triggers (no DelayedInsert), no row in the part, the key and Name typed: SetValue of Name after the key raises, because the new row is outside the link of the part.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        RunXptDocumentPlain(Observer, false, false, true, false);
+        Observer.Observe('error', XptErrorText);
         Observer.Expect('error', 'Validation error for Field: ,  Message = ''The view is filtered, and the entry is outside the filter. Some actions may not work.''');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure PartInsertXRec_Document_Plain_First_KeyOnly_xRecCursorRow()
+    // CLAIM: Document host, a part without triggers (no DelayedInsert), New() on the first of 2 rows, only the key typed: in the insert triggers xRec is the row the part stood on before New() (XPT1).
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        RunXptDocumentPlain(Observer, true, false, false, false);
+        Observer.Expect('l1', '#new');
+        Observer.Expect('l2', '#key');
+        Observer.Expect('l3', 'B.LO.BI r=XPT5||Yes x=XPT1|ONE|Yes f=No rp=XPT1|ONE|Yes');
+        Observer.Expect('l4', 'D.LO.BI r=XPT5||Yes x=XPT1|ONE|Yes f=No rp=XPT1|ONE|Yes');
+        Observer.Expect('l5', 'M.LO.BI r=XPT5||Yes x=XPT1|ONE|Yes f=No rp=XPT1|ONE|Yes');
+        Observer.Expect('l6', 'B.LO.I r=XPT5||Yes x=XPT1|ONE|Yes f=No rp=XPT1|ONE|Yes');
+        Observer.Expect('l7', 'M.LO.I r=XPT5||Yes x=XPT1|ONE|Yes f=No rp=XPT1|ONE|Yes');
+        Observer.Expect('l8', 'B.LO.AI r=XPT5||Yes x=XPT1|ONE|Yes f=No rp=XPT1|ONE|Yes');
+        Observer.Expect('l9', 'C.LO.AI r=XPT5||Yes x=XPT1|ONE|Yes f=No rp=XPT1|ONE|Yes');
+        Observer.Expect('l10', 'M.LO.AI r=XPT5||Yes x=XPT1|ONE|Yes f=No rp=XPT1|ONE|Yes');
+        Observer.Expect('l11', '#close');
+        Observer.Expect('stored', 'XPT1|ONE| XPT2|TWO| XPT5||');
         Observer.Verify();
     end;
 
     [Test]
     procedure PartInsertXRec_Document_Plain_First_KeyAndName_NameRaises()
-    // CLAIM: Document host, a part without triggers (no DelayedInsert), New() on the first of 2 rows, the key and Name typed: SetValue of Name raises, because the new row is outside the link of the part.
+    // CLAIM: Document host, a part without triggers (no DelayedInsert), New() on the first of 2 rows, the key and Name typed: SetValue of Name after the key raises, because the new row is outside the link of the part.
     var
         Observer: Codeunit "Probe Observer";
     begin
-        asserterror RunXptDocumentPlain(Observer, true, false, true, false);
-        Observer.Observe('error', GetLastErrorText());
+        RunXptDocumentPlain(Observer, true, false, true, false);
+        Observer.Observe('error', XptErrorText);
         Observer.Expect('error', 'Validation error for Field: ,  Message = ''The view is filtered, and the entry is outside the filter. Some actions may not work.''');
         Observer.Verify();
     end;
 
     [Test]
-    procedure PartInsertXRec_Document_Plain_Last_KeyAndName_NameRaises()
-    // CLAIM: Document host, a part without triggers (no DelayedInsert), New() on the last of 2 rows, the key and Name typed: SetValue of Name raises, because the new row is outside the link of the part.
+    procedure PartInsertXRec_Document_Plain_Last_KeyOnly_xRecCursorRow()
+    // CLAIM: Document host, a part without triggers (no DelayedInsert), New() on the last of 2 rows, only the key typed: in the insert triggers xRec is the row the part stood on before New() (XPT2).
     var
         Observer: Codeunit "Probe Observer";
     begin
-        asserterror RunXptDocumentPlain(Observer, true, true, true, false);
-        Observer.Observe('error', GetLastErrorText());
+        RunXptDocumentPlain(Observer, true, true, false, false);
+        Observer.Expect('l1', '#new');
+        Observer.Expect('l2', '#key');
+        Observer.Expect('l3', 'B.LO.BI r=XPT5||Yes x=XPT2|TWO|Yes f=No rp=XPT2|TWO|Yes');
+        Observer.Expect('l4', 'D.LO.BI r=XPT5||Yes x=XPT2|TWO|Yes f=No rp=XPT2|TWO|Yes');
+        Observer.Expect('l5', 'M.LO.BI r=XPT5||Yes x=XPT2|TWO|Yes f=No rp=XPT2|TWO|Yes');
+        Observer.Expect('l6', 'B.LO.I r=XPT5||Yes x=XPT2|TWO|Yes f=No rp=XPT2|TWO|Yes');
+        Observer.Expect('l7', 'M.LO.I r=XPT5||Yes x=XPT2|TWO|Yes f=No rp=XPT2|TWO|Yes');
+        Observer.Expect('l8', 'B.LO.AI r=XPT5||Yes x=XPT2|TWO|Yes f=No rp=XPT2|TWO|Yes');
+        Observer.Expect('l9', 'C.LO.AI r=XPT5||Yes x=XPT2|TWO|Yes f=No rp=XPT2|TWO|Yes');
+        Observer.Expect('l10', 'M.LO.AI r=XPT5||Yes x=XPT2|TWO|Yes f=No rp=XPT2|TWO|Yes');
+        Observer.Expect('l11', '#close');
+        Observer.Expect('stored', 'XPT1|ONE| XPT2|TWO| XPT5||');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure PartInsertXRec_Document_Plain_Last_KeyAndName_NameRaises()
+    // CLAIM: Document host, a part without triggers (no DelayedInsert), New() on the last of 2 rows, the key and Name typed: SetValue of Name after the key raises, because the new row is outside the link of the part.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        RunXptDocumentPlain(Observer, true, true, true, false);
+        Observer.Observe('error', XptErrorText);
         Observer.Expect('error', 'Validation error for Field: ,  Message = ''The view is filtered, and the entry is outside the filter. Some actions may not work.''');
         Observer.Verify();
     end;
@@ -6293,7 +6417,7 @@ codeunit 54200 "LT XSM Tests"
         Observer: Codeunit "Probe Observer";
     begin
         RunXptDocumentVar(Observer, false, false, false, false);
-        Observer.Expect('l1', 'PAGE.NR r=|| x=EAST|East Warehouse|GB');
+        Observer.Expect('l1', 'PAGE.NR r=|| x=XPA|OUT|XPS');
         Observer.Expect('l2', '#new');
         Observer.Expect('l3', 'PAGE.IR r=|PAGE| x=||');
         Observer.Expect('l4', 'B.LO.BI r=XPT1|PAGE|Yes x=||Yes f=No rp=||Yes');
@@ -6320,7 +6444,7 @@ codeunit 54200 "LT XSM Tests"
         Observer: Codeunit "Probe Observer";
     begin
         RunXptDocumentVar(Observer, false, false, true, false);
-        Observer.Expect('l1', 'PAGE.NR r=|| x=EAST|East Warehouse|GB');
+        Observer.Expect('l1', 'PAGE.NR r=|| x=XPA|OUT|XPS');
         Observer.Expect('l2', '#new');
         Observer.Expect('l3', 'PAGE.IR r=|PAGE| x=||');
         Observer.Expect('l4', 'B.LO.BI r=XPT1|PAGE|Yes x=||Yes f=No rp=||Yes');
@@ -6454,12 +6578,12 @@ codeunit 54200 "LT XSM Tests"
     [Test]
     [HandlerFunctions('HandleXptCardPlain')]
     procedure PartInsertXRec_Card_Plain_0Rows_KeyAndName_RunModal_NameRaises()
-    // CLAIM: Card host, a part without triggers (no DelayedInsert), no row in the part, the key and Name typed, opened by Page.RunModal: SetValue of Name raises, because the new row is outside the link of the part.
+    // CLAIM: Card host, a part without triggers (no DelayedInsert), no row in the part, the key and Name typed, opened by Page.RunModal: SetValue of Name after the key raises, because the new row is outside the link of the part.
     var
         Observer: Codeunit "Probe Observer";
     begin
-        asserterror RunModalXptCardPlain(Observer, false);
-        Observer.Observe('error', GetLastErrorText());
+        RunModalXptCardPlain(false);
+        Observer.Observe('error', XptErrorText);
         Observer.Expect('error', 'Validation error for Field: ,  Message = ''The view is filtered, and the entry is outside the filter. Some actions may not work.''');
         Observer.Verify();
     end;
@@ -6467,12 +6591,12 @@ codeunit 54200 "LT XSM Tests"
     [Test]
     [HandlerFunctions('HandleXptCardPlain')]
     procedure PartInsertXRec_Card_Plain_First_KeyAndName_RunModal_NameRaises()
-    // CLAIM: Card host, a part without triggers (no DelayedInsert), New() on the first of 2 rows, the key and Name typed, opened by Page.RunModal: SetValue of Name raises, because the new row is outside the link of the part.
+    // CLAIM: Card host, a part without triggers (no DelayedInsert), New() on the first of 2 rows, the key and Name typed, opened by Page.RunModal: SetValue of Name after the key raises, because the new row is outside the link of the part.
     var
         Observer: Codeunit "Probe Observer";
     begin
-        asserterror RunModalXptCardPlain(Observer, true);
-        Observer.Observe('error', GetLastErrorText());
+        RunModalXptCardPlain(true);
+        Observer.Observe('error', XptErrorText);
         Observer.Expect('error', 'Validation error for Field: ,  Message = ''The view is filtered, and the entry is outside the filter. Some actions may not work.''');
         Observer.Verify();
     end;
