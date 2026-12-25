@@ -578,9 +578,6 @@ codeunit 76622 "REC MarkAfter Tests"
         Evaluate(RowNo, CopyStr(Pos, 1, 1));
     end;
 
-    var
-        Cell: Codeunit "REC MarkAfter Cell";
-
     [Test]
     procedure C_1u_Nnnn_Close()
     begin
