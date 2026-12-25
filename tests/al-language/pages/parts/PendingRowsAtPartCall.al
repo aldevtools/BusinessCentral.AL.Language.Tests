@@ -2,8 +2,8 @@
 // Scope: in-scope
 // Fixtures used: none
 // local object: the host pages (their type, the area of their parts, their triggers), their four parts and the tables below are under
-//   test (tables 62500-62503, log codeunit 62500, pages 62500-62531, test codeunit 62501: one test codeunit, as the log codeunit is
-//   SingleInstance).
+//   test (tables 62500-62503, log codeunit 62500, pages 62500-62531, test codeunit 62501). The other PendingRows*.al files use the
+//   same tables, parts and log codeunit.
 // Probe: which test call on a page part stores what is pending on the page: the edited or new host row, and the edited or new row of
 //   another part? LinkedPartCallSavesHostEdit.al and NewHostTypedPartCallShapes.al measure it for a host with one part. This file
 //   has five parts on one page (Lines, linked to the host's key; Others without a link; Extras, a CardPart; Fbx and FbxExtras in the
@@ -60,13 +60,53 @@ table 62500 "PPH Host"
     trigger OnInsert()
     begin
         Log.Add('H.I:' + Format(Rec."No.") + '/' + Format(Rec."Name") + '/' + Format(Rec."Qty"));
+        if Rec."No." = 'FAIL' then
+            Error('PPH insert failed');
+        if Rec."No." = 'DUP' then begin
+            Extra.Code := 'E1';
+            Extra.Insert();
+        end;
     end;
 
     trigger OnModify()
     begin
         Log.Add('H.M:' + Format(Rec."No.") + '/' + Format(Rec."Name") + '/' + Format(Rec."Qty"));
-        if Rec.Name = 'FAIL' then
-            Error('PPH modify failed');
+        case Rec.Name of
+            'FAIL':
+                Error('PPH modify failed');
+            'EMPTY':
+                Error('');
+            'DIV':
+                Rec.Qty := 1 div Zero;
+            'FERR':
+                Rec.FieldError(Name);
+            'GET':
+                Extra.Get('NONE');
+            'EVAL':
+                Evaluate(Zero, 'x');
+            'CHANGE':
+                begin
+                    Rec.Qty := 9;
+                    Error('PPH modify failed');
+                end;
+            'DUP':
+                begin
+                    Extra.Code := 'E1';
+                    Extra.Insert();
+                end;
+            'DUPREAD':
+                begin
+                    Extra.Code := 'E1';
+                    Extra.Insert();
+                    Extra.FindFirst();
+                end;
+            'WRITE':
+                begin
+                    Extra.Code := 'W';
+                    Extra.Insert();
+                    Error('PPH modify failed');
+                end;
+        end;
     end;
 
     trigger OnRename()
@@ -76,6 +116,8 @@ table 62500 "PPH Host"
 
     var
         Log: Codeunit "PPH Log";
+        Extra: Record "PPH Extra";
+        Zero: Integer;
 }
 
 table 62501 "PPH Line"
@@ -134,6 +176,12 @@ table 62502 "PPH Other"
     trigger OnModify()
     begin
         Log.Add('O.M:' + Format(Rec."Code") + '/' + Format(Rec."Note"));
+        if Rec.Note = 'FAIL' then
+            Error('PPH other failed');
+        if Rec.Note = 'DUP' then begin
+            Extra.Code := 'E1';
+            Extra.Insert();
+        end;
     end;
 
     trigger OnRename()
@@ -143,6 +191,7 @@ table 62502 "PPH Other"
 
     var
         Log: Codeunit "PPH Log";
+        Extra: Record "PPH Extra";
 }
 
 table 62503 "PPH Extra"
