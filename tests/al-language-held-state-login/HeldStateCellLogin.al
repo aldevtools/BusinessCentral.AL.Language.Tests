@@ -4,45 +4,45 @@
 // Probe (al-runner PR 11666): the login half of HeldStateCellTests.al in tests/al-language-held-state. The subscriber rewrites the rows,
 //   isolated storage and number sequence its tests change, in every Web session. A second subscriber raises an error when BC asks a
 //   second time for the database triggers of one of two tables.
-// Object ids 87400-87409.
+// Object ids 89600-89609.
 // BC versions: 27.5, 28.5, 29.0
 
-table 87400 "HLS Cell Row"
+table 89600 "HLS Cell Row"
 {
     DataClassification = SystemMetadata;
     fields { field(1; "No."; Integer) { } field(2; Val; Integer) { } }
     keys { key(PK; "No.") { Clustered = true; } }
 }
 
-table 87401 "HLS Cell Emptied"
+table 89601 "HLS Cell Emptied"
 {
     DataClassification = SystemMetadata;
     fields { field(1; "No."; Integer) { } field(2; Val; Integer) { } }
     keys { key(PK; "No.") { Clustered = true; } }
 }
 
-table 87402 "HLS Cell Other"
+table 89602 "HLS Cell Other"
 {
     DataClassification = SystemMetadata;
     fields { field(1; "No."; Integer) { } field(2; Val; Integer) { } }
     keys { key(PK; "No.") { Clustered = true; } }
 }
 
-table 87403 "HLS Cell Asked"
+table 89603 "HLS Cell Asked"
 {
     DataClassification = SystemMetadata;
     fields { field(1; "No."; Integer) { } field(2; Val; Integer) { } }
     keys { key(PK; "No.") { Clustered = true; } }
 }
 
-table 87404 "HLS Cell Late"
+table 89604 "HLS Cell Late"
 {
     DataClassification = SystemMetadata;
     fields { field(1; "No."; Integer) { } field(2; Val; Integer) { } }
     keys { key(PK; "No.") { Clustered = true; } }
 }
 
-table 87405 "HLS Cell Seen"
+table 89605 "HLS Cell Seen"
 {
     DataClassification = SystemMetadata;
     fields { field(1; "Session No."; Integer) { } field(2; Name; Code[30]) { } field(3; Value; Text[250]) { } }
@@ -50,14 +50,15 @@ table 87405 "HLS Cell Seen"
 }
 
 // The id of the hub session, written by the first hub codeunit. No login writes it.
-table 87406 "HLS Cell Hub"
+table 89606 "HLS Cell Hub"
 {
     DataClassification = SystemMetadata;
     fields { field(1; "Entry No."; Integer) { } field(2; "Session No."; Integer) { } }
     keys { key(PK; "Entry No.") { Clustered = true; } }
 }
 
-codeunit 87407 "HLS Cell State"
+// singleinstance-shared-on-purpose: the state of one session, which every test codeunit of the probe reads.
+codeunit 89607 "HLS Cell State"
 {
     SingleInstance = true;
 
@@ -109,7 +110,7 @@ codeunit 87407 "HLS Cell State"
     end;
 }
 
-codeunit 87408 "HLS Cell Subs"
+codeunit 89608 "HLS Cell Subs"
 {
     [EventSubscriber(ObjectType::Codeunit, Codeunit::"Global Triggers", 'GetDatabaseTableTriggerSetup', '', false, false)]
     local procedure Setup(TableId: Integer; var OnDatabaseInsert: Boolean; var OnDatabaseModify: Boolean; var OnDatabaseDelete: Boolean; var OnDatabaseRename: Boolean)
@@ -174,7 +175,7 @@ codeunit 87408 "HLS Cell Subs"
 }
 
 // Isolated storage of DataScope::Module belongs to the app whose code calls it: the tests reach the login's entries through this.
-codeunit 87409 "HLS Cell Store"
+codeunit 89609 "HLS Cell Store"
 {
     procedure Set(Name: Text; Value: Text)
     begin

@@ -3,7 +3,7 @@
 // Scope: in-scope
 // Fixtures used: Probe Observer (69160)
 // Probe (al-runner PR 11666, the login held across test codeunits): what later test codeunits read after the one login of a session.
-// Harness: as HeldStateTests.al. BC 28+ legs run 87411 to 87415 through the TestRunnerHub in one session, then 87416 to 87420
+// Harness: as HeldStateTests.al. BC 28+ legs run 89611 to 89615 through the TestRunnerHub in one session, then 89616 to 89620
 //   through runner 130450 in one other session, each leg in object id order. The order matters.
 // Measured on BC 28.5 (standalone app on a local BC on Linux, 2026-12-25):
 //   - BC asks for the database triggers of a table once per session, also across test codeunits of every isolation.
@@ -14,11 +14,11 @@
 //   - The login runs once per session: the time and GUID it kept in a SingleInstance codeunit are those of its one row.
 //   - From runner 130450, the hub session is not active and StopSession of its id returns false without an error.
 // Not asserted: the rows of Active Session in the hub session (it listed one more session of the Web Service client type).
-// Object ids 87410-87420.
+// Object ids 89610-89620.
 // BC versions: 27.5, 28.5, 29.0
 
 #if BC28PLUS
-codeunit 87410 "HLS Cell Probe"
+codeunit 89610 "HLS Cell Probe"
 {
     procedure Rows(TableId: Integer) Result: Text
     var
@@ -113,7 +113,7 @@ codeunit 87410 "HLS Cell Probe"
     end;
 }
 
-codeunit 87411 "HLS Cell Hub Anchor"
+codeunit 89611 "HLS Cell Hub Anchor"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -171,7 +171,7 @@ codeunit 87411 "HLS Cell Hub Anchor"
     end;
 }
 
-codeunit 87412 "HLS Cell Hub Writer"
+codeunit 89612 "HLS Cell Hub Writer"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -231,7 +231,7 @@ codeunit 87412 "HLS Cell Hub Writer"
     end;
 }
 
-codeunit 87413 "HLS Cell Hub Read Disabled"
+codeunit 89613 "HLS Cell Hub Read Disabled"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -279,7 +279,7 @@ codeunit 87413 "HLS Cell Hub Read Disabled"
     end;
 }
 
-codeunit 87414 "HLS Cell Hub Read Codeunit"
+codeunit 89614 "HLS Cell Hub Read Codeunit"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -327,7 +327,7 @@ codeunit 87414 "HLS Cell Hub Read Codeunit"
     end;
 }
 
-codeunit 87415 "HLS Cell Hub Read Function"
+codeunit 89615 "HLS Cell Hub Read Function"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -386,7 +386,7 @@ codeunit 87415 "HLS Cell Hub Read Function"
     end;
 }
 
-codeunit 87416 "HLS Cell Run First"
+codeunit 89616 "HLS Cell Run First"
 {
     Subtype = Test;
     TestPermissions = NonRestrictive;
@@ -459,7 +459,7 @@ codeunit 87416 "HLS Cell Run First"
     end;
 }
 
-codeunit 87417 "HLS Cell Run Writer"
+codeunit 89617 "HLS Cell Run Writer"
 {
     Subtype = Test;
     TestPermissions = NonRestrictive;
@@ -542,7 +542,7 @@ codeunit 87417 "HLS Cell Run Writer"
     end;
 }
 
-codeunit 87418 "HLS Cell Run Reader"
+codeunit 89618 "HLS Cell Run Reader"
 {
     Subtype = Test;
     TestPermissions = NonRestrictive;
@@ -589,7 +589,7 @@ codeunit 87418 "HLS Cell Run Reader"
     end;
 }
 
-codeunit 87419 "HLS Cell Run Writer Commit"
+codeunit 89619 "HLS Cell Run Writer Commit"
 {
     Subtype = Test;
     TestPermissions = NonRestrictive;
@@ -663,7 +663,7 @@ codeunit 87419 "HLS Cell Run Writer Commit"
     end;
 }
 
-codeunit 87420 "HLS Cell Run Reader Two"
+codeunit 89620 "HLS Cell Run Reader Two"
 {
     Subtype = Test;
     TestPermissions = NonRestrictive;
