@@ -1,7 +1,7 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/testpage/testpage-caption-method
 // Scope: in-scope (Cloud). TestPage.Caption of a ListPart page opened by itself (not shown as a part): the neighbours of
 //   ListPartPageOwnCaption.al (corpus PR 2244).
-// Fixtures used: Probe Observer (69160); own tables 82830 to 82834, pages 82835 to 82848, page extension 82849, codeunit 82850
+// Fixtures used: Probe Observer (69160); own tables 82830 to 82834, pages 82835 to 82848 and 82851 to 82855, page extension 82849, codeunit 82850
 // local object: the ListPart pages under test (their key, caption source, data caption properties, source table view, temporary
 //   source table and extension are what the cells measure) and the tables with the keys and data caption fields they show.
 // Probe (al-runner issue 10829): ListPartPageOwnCaption.al shows a ListPart page opened by itself with OpenView or OpenEdit
@@ -16,12 +16,18 @@
 //   - the moves: GoToKey, GoToRecord, Last, Last then Previous;
 //   - the route: OpenEdit, OpenNew, New() after OpenEdit, a value changed with SetValue, Trap of the static Page.Run(Id, Rec),
 //     a PageHandler of the static Page.Run(Id, Rec), a ModalPageHandler of the static Page.RunModal(Id, Rec);
-//   - a page extension of the ListPart that adds a field.
-//   Every call that may raise goes through a TryFunction; the close after SetValue does not (it saves the row).
+//   - a page extension of the ListPart that adds a field;
+//   - New() after OpenEdit: over no row (empty table, a filter on Description no row meets), over one row, from the last and a
+//     middle row, twice; a write on that new line (a page variable, a refused value in a page variable and in a key field,
+//     Description); SetValue on a page variable before New();
+//   - SetValue on an OpenEdit row and CurrPage.Caption with a filter on the key, with the page's DataCaptionFields, with both;
+//     SetValue after a move and twice; CurrPage.Caption then Next(), a blank one and one of three spaces;
+//   - First, Last, Next, Previous, GoToKey, GoToRecord, FindFirstField, FindNextField and FindPreviousField on the line OpenEdit over no row stands on (then New()), and after New().
+//   Every call that may raise goes through a TryFunction; the close that saves a written row does not.
 // Fact: on every measured shape TestPage.Caption() of a ListPart page opened by itself reads as a Card's: its caption, " - " and
 //   the primary key of the row it stands on, or the table's DataCaptionFields in place of the key; the page's own
-//   DataCaptionFields and the filter add nothing; on no row (or a blank key) its caption alone; a new row from OpenNew has
-//   "New - " in front, a new row from New() after OpenEdit has not.
+//   DataCaptionFields and the filter add nothing; on a blank key, and on OpenView over no row, its caption alone; a new row from
+//   OpenNew has "New - " in front; a new row from New(), or the one OpenEdit over no row stands on, has not.
 // Result: (BC 27.5, 28.5 and 29.0 the same, every cell)
 //   - OpenView, OpenEdit, the trapped Page.Run, its PageHandler and the RunModal's ModalPageHandler: "LT LPN Lines - R1 ∙ 10000"
 //     on R1/10000, "LT LPN Lines - R2 ∙ 10000" on R2/10000 (GoToKey, Last, the Page.Run and RunModal routes),
@@ -35,10 +41,18 @@
 //     R1 ∙ 20000"; the DataCaptionExpression: "LT LPN Dce Lines - D11", after Next() "LT LPN Dce Lines - D12";
 //   - "LT LPN Own Caption - R1 ∙ 10000", "LT LPN Ml Caption - R1 ∙ 10000", "LT LPN Set Caption - R1 ∙ 10000";
 //   - "LT LPN View Lines - R2 ∙ 10000", "LT LPN Temp Lines - T1 ∙ 10000", "LT LPN Ext Lines - R1 ∙ 10000".
-//   Not measured: a key or table data caption field of another type (Date, Option, Enum, Decimal, Guid, ...), a table data
-//   caption field of Code or Integer, two table data caption fields, a SetValue on a key field, a caption set anywhere but
-//   OnOpenPage, a page extension that sets a property, the page's DataCaptionFields with a filter and no row, a Page
-//   variable's run, lookup mode, a value read after New() is filled in.
+//   - OpenEdit over no row stands on a new line that reads "LT LPN Lines - 0" before any New(); New() reads the same from
+//     every row and after every write on the new line listed above ("LT LPN Note Lines - 0" on the page with variables);
+//     SetValue and CurrPage.Caption read "<caption> - <key>" with and without the filter and the page's DataCaptionFields;
+//     CurrPage.Caption := '' reads " - R1 ∙ 10000", three spaces read "    - R1 ∙ 10000".
+//     No move on the line over no row, before or after New(), changes "LT LPN Lines - 0", also Previous() after New() on an
+//     empty table, which returns true; a move from the New() line to a row reads that row's caption.
+//   Not measured: a successful SetValue of a key field on a new line or a stored row, a key or table data caption field of
+//   another type (Date, Option, Enum, Decimal, Guid, ...), a table data caption field of Code or Integer, two table data
+//   caption fields, a caption set anywhere but OnOpenPage, a page extension that sets a property, the page's
+//   DataCaptionFields with a filter and no row, New() with a filter on the key or on a page with a data caption property or a
+//   caption source, CurrPage.Caption with a filter or DataCaptionFields on a route other than OpenView, a Page variable's run,
+//   lookup mode, a value read after New() is filled in.
 // BC versions: 27-29
 
 table 82830 "LT LPN Line"
@@ -440,6 +454,134 @@ pageextension 82849 "LT LPN Ext Lines Ext" extends "LT LPN Ext Lines"
             field(Description; Rec.Description) { ApplicationArea = All; }
         }
     }
+}
+
+page 82851 "LT LPN Note Lines"
+{
+    PageType = ListPart;
+    SourceTable = "LT LPN Line";
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(General)
+            {
+                field("Doc No."; Rec."Doc No.") { }
+                field("Line No."; Rec."Line No.") { }
+                field(Description; Rec.Description) { }
+                field(Note; NoteText) { }
+                field(Number; NumberValue) { }
+            }
+        }
+    }
+
+    var
+        NoteText: Text[30];
+        NumberValue: Integer;
+}
+
+page 82852 "LT LPN Fdcf Lines"
+{
+    PageType = ListPart;
+    SourceTable = "LT LPN Line";
+    DataCaptionFields = "Doc No.";
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(General)
+            {
+                field("Doc No."; Rec."Doc No.") { }
+                field("Line No."; Rec."Line No.") { }
+                field(Description; Rec.Description) { }
+            }
+        }
+    }
+}
+
+page 82853 "LT LPN Fdcf Set Lines"
+{
+    PageType = ListPart;
+    SourceTable = "LT LPN Line";
+    DataCaptionFields = "Doc No.";
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(General)
+            {
+                field("Doc No."; Rec."Doc No.") { }
+                field("Line No."; Rec."Line No.") { }
+                field(Description; Rec.Description) { }
+            }
+        }
+    }
+
+    trigger OnOpenPage()
+    begin
+        CurrPage.Caption := 'LT LPN Fdcf Set Caption';
+    end;
+}
+
+page 82854 "LT LPN Blank Lines"
+{
+    PageType = ListPart;
+    SourceTable = "LT LPN Line";
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(General)
+            {
+                field("Doc No."; Rec."Doc No.") { }
+                field("Line No."; Rec."Line No.") { }
+                field(Description; Rec.Description) { }
+            }
+        }
+    }
+
+    trigger OnOpenPage()
+    begin
+        CurrPage.Caption := '';
+    end;
+}
+
+page 82855 "LT LPN Space Lines"
+{
+    PageType = ListPart;
+    SourceTable = "LT LPN Line";
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(General)
+            {
+                field("Doc No."; Rec."Doc No.") { }
+                field("Line No."; Rec."Line No.") { }
+                field(Description; Rec.Description) { }
+            }
+        }
+    }
+
+    trigger OnOpenPage()
+    begin
+        CurrPage.Caption := '   ';
+    end;
 }
 
 codeunit 82850 "LT LPN Tests"
@@ -1024,7 +1166,1208 @@ codeunit 82850 "LT LPN Tests"
         Note('h Caption', TryLines(P, 'Caption', '', Result), Result);
     end;
 
+    // New() after OpenEdit over no row.
+    [Test]
+    procedure OpenEdit_EmptyTable_New_Caption()
+    var
+        P: TestPage "LT LPN Lines";
+        Result: Text;
+    begin
+        Initialize();
+        EmptyLines();
+        Note('openedit', TryLines(P, 'openedit', '', Result), Result);
+        Note('Row', TryLines(P, 'Row', '', Result), Result);
+        Note('Caption', TryLines(P, 'Caption', '', Result), Result);
+        Note('new', TryLines(P, 'new', '', Result), Result);
+        Note('Row', TryLines(P, 'Row', '', Result), Result);
+        Note('Caption', TryLines(P, 'Caption', '', Result), Result);
+        Note('close', TryLines(P, 'close', '', Result), Result);
+        Observer.Expect('openedit', '');
+        Observer.Expect('Row', '/0');
+        Observer.Expect('Caption', 'LT LPN Lines - 0');
+        Observer.Expect('new', '');
+        Observer.Expect('Row', '/0');
+        Observer.Expect('Caption', 'LT LPN Lines - 0');
+        Observer.Expect('close', '');
+        Observer.Verify();
+    end;
+
+    // New() after OpenEdit, a filter on Description that no row meets.
+    [Test]
+    procedure OpenEdit_NoMatch_New_Caption()
+    var
+        P: TestPage "LT LPN Lines";
+        Result: Text;
+    begin
+        Initialize();
+        Note('openedit', TryLines(P, 'openedit', '', Result), Result);
+        Note('filterdesc', TryLines(P, 'filterdesc', 'NONE', Result), Result);
+        Note('Row', TryLines(P, 'Row', '', Result), Result);
+        Note('Caption', TryLines(P, 'Caption', '', Result), Result);
+        Note('new', TryLines(P, 'new', '', Result), Result);
+        Note('Row', TryLines(P, 'Row', '', Result), Result);
+        Note('Caption', TryLines(P, 'Caption', '', Result), Result);
+        Note('close', TryLines(P, 'close', '', Result), Result);
+        Observer.Expect('openedit', '');
+        Observer.Expect('filterdesc', '');
+        Observer.Expect('Row', '/0');
+        Observer.Expect('Caption', 'LT LPN Lines - 0');
+        Observer.Expect('new', '');
+        Observer.Expect('Row', '/0');
+        Observer.Expect('Caption', 'LT LPN Lines - 0');
+        Observer.Expect('close', '');
+        Observer.Verify();
+    end;
+
+    // New() after OpenEdit over one row.
+    [Test]
+    procedure OpenEdit_OneRow_New_Caption()
+    var
+        P: TestPage "LT LPN Lines";
+        Result: Text;
+    begin
+        Initialize();
+        EmptyLines();
+        InsertOneLine();
+        Note('openedit', TryLines(P, 'openedit', '', Result), Result);
+        Note('new', TryLines(P, 'new', '', Result), Result);
+        Note('Row', TryLines(P, 'Row', '', Result), Result);
+        Note('Caption', TryLines(P, 'Caption', '', Result), Result);
+        Note('close', TryLines(P, 'close', '', Result), Result);
+        Observer.Expect('openedit', '');
+        Observer.Expect('new', '');
+        Observer.Expect('Row', '/0');
+        Observer.Expect('Caption', 'LT LPN Lines - 0');
+        Observer.Expect('close', '');
+        Observer.Verify();
+    end;
+
+    // New() from the last row.
+    [Test]
+    procedure OpenEdit_Last_New_Caption()
+    var
+        P: TestPage "LT LPN Lines";
+        Result: Text;
+    begin
+        Initialize();
+        Note('openedit', TryLines(P, 'openedit', '', Result), Result);
+        Note('last', TryLines(P, 'last', '', Result), Result);
+        Note('new', TryLines(P, 'new', '', Result), Result);
+        Note('Row', TryLines(P, 'Row', '', Result), Result);
+        Note('Caption', TryLines(P, 'Caption', '', Result), Result);
+        Note('close', TryLines(P, 'close', '', Result), Result);
+        Observer.Expect('openedit', '');
+        Observer.Expect('last', 'Yes');
+        Observer.Expect('new', '');
+        Observer.Expect('Row', '/0');
+        Observer.Expect('Caption', 'LT LPN Lines - 0');
+        Observer.Expect('close', '');
+        Observer.Verify();
+    end;
+
+    // New() from a middle row.
+    [Test]
+    procedure OpenEdit_Middle_New_Caption()
+    var
+        P: TestPage "LT LPN Lines";
+        Result: Text;
+    begin
+        Initialize();
+        Note('openedit', TryLines(P, 'openedit', '', Result), Result);
+        Note('gotorecord', TryLines(P, 'gotorecord', '', Result), Result);
+        Note('new', TryLines(P, 'new', '', Result), Result);
+        Note('Row', TryLines(P, 'Row', '', Result), Result);
+        Note('Caption', TryLines(P, 'Caption', '', Result), Result);
+        Note('close', TryLines(P, 'close', '', Result), Result);
+        Observer.Expect('openedit', '');
+        Observer.Expect('gotorecord', 'Yes');
+        Observer.Expect('new', '');
+        Observer.Expect('Row', '/0');
+        Observer.Expect('Caption', 'LT LPN Lines - 0');
+        Observer.Expect('close', '');
+        Observer.Verify();
+    end;
+
+    // New() twice.
+    [Test]
+    procedure OpenEdit_NewTwice_Caption()
+    var
+        P: TestPage "LT LPN Lines";
+        Result: Text;
+    begin
+        Initialize();
+        Note('openedit', TryLines(P, 'openedit', '', Result), Result);
+        Note('new', TryLines(P, 'new', '', Result), Result);
+        Note('new', TryLines(P, 'new', '', Result), Result);
+        Note('Row', TryLines(P, 'Row', '', Result), Result);
+        Note('Caption', TryLines(P, 'Caption', '', Result), Result);
+        Note('close', TryLines(P, 'close', '', Result), Result);
+        Observer.Expect('openedit', '');
+        Observer.Expect('new', '');
+        Observer.Expect('new', '');
+        Observer.Expect('Row', '/0');
+        Observer.Expect('Caption', 'LT LPN Lines - 0');
+        Observer.Expect('close', '');
+        Observer.Verify();
+    end;
+
+    // New(), then SetValue on a page variable.
+    [Test]
+    procedure OpenEdit_New_SetVariable_Caption()
+    var
+        P: TestPage "LT LPN Note Lines";
+        Result: Text;
+    begin
+        Initialize();
+        Note('openedit', TryNote(P, 'openedit', '', Result), Result);
+        Note('new', TryNote(P, 'new', '', Result), Result);
+        Note('setnote', TryNote(P, 'setnote', 'X1', Result), Result);
+        Note('Row', TryNote(P, 'Row', '', Result), Result);
+        Note('Caption', TryNote(P, 'Caption', '', Result), Result);
+        P.Close();
+        Observer.Observe('close', '');
+        Observer.Expect('openedit', '');
+        Observer.Expect('new', '');
+        Observer.Expect('setnote', '');
+        Observer.Expect('Row', '/0');
+        Observer.Expect('Caption', 'LT LPN Note Lines - 0');
+        Observer.Expect('close', '');
+        Observer.Verify();
+    end;
+
+    // New(), then a refused SetValue on an Integer page variable.
+    [Test]
+    procedure OpenEdit_New_SetVariableRefused_Caption()
+    var
+        P: TestPage "LT LPN Note Lines";
+        Result: Text;
+    begin
+        Initialize();
+        Note('openedit', TryNote(P, 'openedit', '', Result), Result);
+        Note('new', TryNote(P, 'new', '', Result), Result);
+        Note('setnumber', TryNote(P, 'setnumber', 'abc', Result), Result);
+        Note('Row', TryNote(P, 'Row', '', Result), Result);
+        Note('Caption', TryNote(P, 'Caption', '', Result), Result);
+        Note('close', TryNote(P, 'close', '', Result), Result);
+        Observer.Expect('openedit', '');
+        Observer.Expect('new', '');
+        Observer.Expect('setnumber|text', 'Validation error for Field: Number,  Message = ''Your entry of ''abc'' is not an acceptable value for ''Number''. The value "abc" can''t be evaluated into type Integer.''');
+        Observer.Expect('setnumber|code', 'TestValidation');
+        Observer.Expect('Row', '/0');
+        Observer.Expect('Caption', 'LT LPN Note Lines - 0');
+        Observer.Expect('close', '');
+        Observer.Verify();
+    end;
+
+    // New(), then a refused SetValue on a key field.
+    [Test]
+    procedure OpenEdit_New_SetLineNoRefused_Caption()
+    var
+        P: TestPage "LT LPN Note Lines";
+        Result: Text;
+    begin
+        Initialize();
+        Note('openedit', TryNote(P, 'openedit', '', Result), Result);
+        Note('new', TryNote(P, 'new', '', Result), Result);
+        Note('setline', TryNote(P, 'setline', 'abc', Result), Result);
+        Note('Row', TryNote(P, 'Row', '', Result), Result);
+        Note('Caption', TryNote(P, 'Caption', '', Result), Result);
+        Note('close', TryNote(P, 'close', '', Result), Result);
+        Observer.Expect('openedit', '');
+        Observer.Expect('new', '');
+        Observer.Expect('setline|text', 'Validation error for Field: Line No.,  Message = ''Your entry of ''abc'' is not an acceptable value for ''Line No.''. The value "abc" can''t be evaluated into type Integer.''');
+        Observer.Expect('setline|code', 'TestValidation');
+        Observer.Expect('Row', '/0');
+        Observer.Expect('Caption', 'LT LPN Note Lines - 0');
+        Observer.Expect('close', '');
+        Observer.Verify();
+    end;
+
+    // New(), then SetValue on Description.
+    [Test]
+    procedure OpenEdit_New_SetDescription_Caption()
+    var
+        P: TestPage "LT LPN Note Lines";
+        Result: Text;
+    begin
+        Initialize();
+        Note('openedit', TryNote(P, 'openedit', '', Result), Result);
+        Note('new', TryNote(P, 'new', '', Result), Result);
+        Note('setdesc', TryNote(P, 'setdesc', 'X1', Result), Result);
+        Note('Row', TryNote(P, 'Row', '', Result), Result);
+        Note('Caption', TryNote(P, 'Caption', '', Result), Result);
+        P.Close();
+        Observer.Observe('close', '');
+        Observer.Expect('openedit', '');
+        Observer.Expect('new', '');
+        Observer.Expect('setdesc', '');
+        Observer.Expect('Row', '/0');
+        Observer.Expect('Caption', 'LT LPN Note Lines - 0');
+        Observer.Expect('close', '');
+        Observer.Verify();
+    end;
+
+    // SetValue on a page variable, then New().
+    [Test]
+    procedure OpenEdit_SetVariable_New_Caption()
+    var
+        P: TestPage "LT LPN Note Lines";
+        Result: Text;
+    begin
+        Initialize();
+        Note('openedit', TryNote(P, 'openedit', '', Result), Result);
+        Note('setnote', TryNote(P, 'setnote', 'X1', Result), Result);
+        Note('new', TryNote(P, 'new', '', Result), Result);
+        Note('Row', TryNote(P, 'Row', '', Result), Result);
+        Note('Caption', TryNote(P, 'Caption', '', Result), Result);
+        Note('close', TryNote(P, 'close', '', Result), Result);
+        Observer.Expect('openedit', '');
+        Observer.Expect('setnote', '');
+        Observer.Expect('new', '');
+        Observer.Expect('Row', '/0');
+        Observer.Expect('Caption', 'LT LPN Note Lines - 0');
+        Observer.Expect('close', '');
+        Observer.Verify();
+    end;
+
+    // The page's DataCaptionFields and a filter on the key, then SetValue.
+    [Test]
+    procedure OpenEdit_FdcfFilter_SetValue_Caption()
+    var
+        P: TestPage "LT LPN Fdcf Lines";
+        Result: Text;
+    begin
+        Initialize();
+        Note('openedit', TryFdcf(P, 'openedit', '', Result), Result);
+        Note('filter', TryFdcf(P, 'filter', 'R1', Result), Result);
+        Note('setdesc', TryFdcf(P, 'setdesc', 'X1', Result), Result);
+        Note('Row', TryFdcf(P, 'Row', '', Result), Result);
+        Note('Caption', TryFdcf(P, 'Caption', '', Result), Result);
+        P.Close();
+        Observer.Observe('close', '');
+        Observer.Expect('openedit', '');
+        Observer.Expect('filter', '');
+        Observer.Expect('setdesc', '');
+        Observer.Expect('Row', 'R1/10000');
+        Observer.Expect('Caption', 'LT LPN Fdcf Lines - R1 ∙ 10000');
+        Observer.Expect('close', '');
+        Observer.Verify();
+    end;
+
+    // The page's DataCaptionFields, no filter, then SetValue.
+    [Test]
+    procedure OpenEdit_Fdcf_SetValue_Caption()
+    var
+        P: TestPage "LT LPN Fdcf Lines";
+        Result: Text;
+    begin
+        Initialize();
+        Note('openedit', TryFdcf(P, 'openedit', '', Result), Result);
+        Note('setdesc', TryFdcf(P, 'setdesc', 'X1', Result), Result);
+        Note('Row', TryFdcf(P, 'Row', '', Result), Result);
+        Note('Caption', TryFdcf(P, 'Caption', '', Result), Result);
+        P.Close();
+        Observer.Observe('close', '');
+        Observer.Expect('openedit', '');
+        Observer.Expect('setdesc', '');
+        Observer.Expect('Row', 'R1/10000');
+        Observer.Expect('Caption', 'LT LPN Fdcf Lines - R1 ∙ 10000');
+        Observer.Expect('close', '');
+        Observer.Verify();
+    end;
+
+    // A filter on the key, then SetValue.
+    [Test]
+    procedure OpenEdit_Filter_SetValue_Caption()
+    var
+        P: TestPage "LT LPN Lines";
+        Result: Text;
+    begin
+        Initialize();
+        Note('openedit', TryLines(P, 'openedit', '', Result), Result);
+        Note('filter', TryLines(P, 'filter', 'R1', Result), Result);
+        Note('setdesc', TryLines(P, 'setdesc', 'X1', Result), Result);
+        Note('Row', TryLines(P, 'Row', '', Result), Result);
+        Note('Caption', TryLines(P, 'Caption', '', Result), Result);
+        P.Close();
+        Observer.Observe('close', '');
+        Observer.Expect('openedit', '');
+        Observer.Expect('filter', '');
+        Observer.Expect('setdesc', '');
+        Observer.Expect('Row', 'R1/10000');
+        Observer.Expect('Caption', 'LT LPN Lines - R1 ∙ 10000');
+        Observer.Expect('close', '');
+        Observer.Verify();
+    end;
+
+    // A move, then SetValue.
+    [Test]
+    procedure OpenEdit_GoToRecord_SetValue_Caption()
+    var
+        P: TestPage "LT LPN Lines";
+        Result: Text;
+    begin
+        Initialize();
+        Note('openedit', TryLines(P, 'openedit', '', Result), Result);
+        Note('gotorecord', TryLines(P, 'gotorecord', '', Result), Result);
+        Note('setdesc', TryLines(P, 'setdesc', 'X1', Result), Result);
+        Note('Row', TryLines(P, 'Row', '', Result), Result);
+        Note('Caption', TryLines(P, 'Caption', '', Result), Result);
+        P.Close();
+        Observer.Observe('close', '');
+        Observer.Expect('openedit', '');
+        Observer.Expect('gotorecord', 'Yes');
+        Observer.Expect('setdesc', '');
+        Observer.Expect('Row', 'R1/20000');
+        Observer.Expect('Caption', 'LT LPN Lines - R1 ∙ 20000');
+        Observer.Expect('close', '');
+        Observer.Verify();
+    end;
+
+    // SetValue twice.
+    [Test]
+    procedure OpenEdit_SetValueTwice_Caption()
+    var
+        P: TestPage "LT LPN Lines";
+        Result: Text;
+    begin
+        Initialize();
+        Note('openedit', TryLines(P, 'openedit', '', Result), Result);
+        Note('setdesc', TryLines(P, 'setdesc', 'X1', Result), Result);
+        Note('setdesc', TryLines(P, 'setdesc', 'X2', Result), Result);
+        Note('Row', TryLines(P, 'Row', '', Result), Result);
+        Note('Caption', TryLines(P, 'Caption', '', Result), Result);
+        P.Close();
+        Observer.Observe('close', '');
+        Observer.Expect('openedit', '');
+        Observer.Expect('setdesc', '');
+        Observer.Expect('setdesc', '');
+        Observer.Expect('Row', 'R1/10000');
+        Observer.Expect('Caption', 'LT LPN Lines - R1 ∙ 10000');
+        Observer.Expect('close', '');
+        Observer.Verify();
+    end;
+
+    // CurrPage.Caption, the page's DataCaptionFields and a filter on the key.
+    [Test]
+    procedure OpenView_FdcfFilter_CurrPageCaption_Caption()
+    var
+        P: TestPage "LT LPN Fdcf Set Lines";
+        Result: Text;
+    begin
+        Initialize();
+        Note('openview', TryFdcfSet(P, 'openview', '', Result), Result);
+        Note('filter', TryFdcfSet(P, 'filter', 'R1', Result), Result);
+        Note('Row', TryFdcfSet(P, 'Row', '', Result), Result);
+        Note('Caption', TryFdcfSet(P, 'Caption', '', Result), Result);
+        Note('close', TryFdcfSet(P, 'close', '', Result), Result);
+        Observer.Expect('openview', '');
+        Observer.Expect('filter', '');
+        Observer.Expect('Row', 'R1/10000');
+        Observer.Expect('Caption', 'LT LPN Fdcf Set Caption - R1 ∙ 10000');
+        Observer.Expect('close', '');
+        Observer.Verify();
+    end;
+
+    // CurrPage.Caption and the page's DataCaptionFields, no filter.
+    [Test]
+    procedure OpenView_Fdcf_CurrPageCaption_Caption()
+    var
+        P: TestPage "LT LPN Fdcf Set Lines";
+        Result: Text;
+    begin
+        Initialize();
+        Note('openview', TryFdcfSet(P, 'openview', '', Result), Result);
+        Note('Row', TryFdcfSet(P, 'Row', '', Result), Result);
+        Note('Caption', TryFdcfSet(P, 'Caption', '', Result), Result);
+        Note('close', TryFdcfSet(P, 'close', '', Result), Result);
+        Observer.Expect('openview', '');
+        Observer.Expect('Row', 'R1/10000');
+        Observer.Expect('Caption', 'LT LPN Fdcf Set Caption - R1 ∙ 10000');
+        Observer.Expect('close', '');
+        Observer.Verify();
+    end;
+
+    // CurrPage.Caption and a filter on the key.
+    [Test]
+    procedure OpenView_Filter_CurrPageCaption_Caption()
+    var
+        P: TestPage "LT LPN Set Lines";
+        Result: Text;
+    begin
+        Initialize();
+        Note('openview', TrySetC(P, 'openview', '', Result), Result);
+        Note('filter', TrySetC(P, 'filter', 'R1', Result), Result);
+        Note('Row', TrySetC(P, 'Row', '', Result), Result);
+        Note('Caption', TrySetC(P, 'Caption', '', Result), Result);
+        Note('close', TrySetC(P, 'close', '', Result), Result);
+        Observer.Expect('openview', '');
+        Observer.Expect('filter', '');
+        Observer.Expect('Row', 'R1/10000');
+        Observer.Expect('Caption', 'LT LPN Set Caption - R1 ∙ 10000');
+        Observer.Expect('close', '');
+        Observer.Verify();
+    end;
+
+    // CurrPage.Caption, then Next().
+    [Test]
+    procedure OpenView_CurrPageCaption_Next_Caption()
+    var
+        P: TestPage "LT LPN Set Lines";
+        Result: Text;
+    begin
+        Initialize();
+        Note('openview', TrySetC(P, 'openview', '', Result), Result);
+        Note('next', TrySetC(P, 'next', '', Result), Result);
+        Note('Row', TrySetC(P, 'Row', '', Result), Result);
+        Note('Caption', TrySetC(P, 'Caption', '', Result), Result);
+        Note('close', TrySetC(P, 'close', '', Result), Result);
+        Observer.Expect('openview', '');
+        Observer.Expect('next', 'Yes');
+        Observer.Expect('Row', 'R1/20000');
+        Observer.Expect('Caption', 'LT LPN Set Caption - R1 ∙ 20000');
+        Observer.Expect('close', '');
+        Observer.Verify();
+    end;
+
+    // CurrPage.Caption := ''.
+    [Test]
+    procedure OpenView_BlankCurrPageCaption_Caption()
+    var
+        P: TestPage "LT LPN Blank Lines";
+        Result: Text;
+    begin
+        Initialize();
+        Note('openview', TryBlank(P, 'openview', '', Result), Result);
+        Note('Row', TryBlank(P, 'Row', '', Result), Result);
+        Note('Caption', TryBlank(P, 'Caption', '', Result), Result);
+        Note('close', TryBlank(P, 'close', '', Result), Result);
+        Observer.Expect('openview', '');
+        Observer.Expect('Row', 'R1/10000');
+        Observer.Expect('Caption', ' - R1 ∙ 10000');
+        Observer.Expect('close', '');
+        Observer.Verify();
+    end;
+
+    // CurrPage.Caption := three spaces.
+    [Test]
+    procedure OpenView_SpaceCurrPageCaption_Caption()
+    var
+        P: TestPage "LT LPN Space Lines";
+        Result: Text;
+    begin
+        Initialize();
+        Note('openview', TrySpace(P, 'openview', '', Result), Result);
+        Note('Row', TrySpace(P, 'Row', '', Result), Result);
+        Note('Caption', TrySpace(P, 'Caption', '', Result), Result);
+        Note('close', TrySpace(P, 'close', '', Result), Result);
+        Observer.Expect('openview', '');
+        Observer.Expect('Row', 'R1/10000');
+        Observer.Expect('Caption', '    - R1 ∙ 10000');
+        Observer.Expect('close', '');
+        Observer.Verify();
+    end;
+
     // Lines R1/10000 (D11), R1/20000 (D12) and R2/10000 (D21) in both line tables; K1 and K2; 12345 and 23456; Alpha and Beta.
+    // A move over no row (empty table) after OpenEdit, then New().
+    [Test]
+    procedure OpenEdit_EmptyTable_First_New_Caption()
+    var
+        P: TestPage "LT LPN Lines";
+        Result: Text;
+    begin
+        Initialize();
+        EmptyLines();
+        Note('openedit', TryLines(P, 'openedit', '', Result), Result);
+        Note('first', TryLines(P, 'first', '', Result), Result);
+        Note('Row', TryLines(P, 'Row', '', Result), Result);
+        Note('Caption', TryLines(P, 'Caption', '', Result), Result);
+        Note('new', TryLines(P, 'new', '', Result), Result);
+        Note('Row', TryLines(P, 'Row', '', Result), Result);
+        Note('Caption', TryLines(P, 'Caption', '', Result), Result);
+        Observer.Expect('openedit', '');
+        Observer.Expect('first', 'No');
+        Observer.Expect('Row', '/0');
+        Observer.Expect('Caption', 'LT LPN Lines - 0');
+        Observer.Expect('new', '');
+        Observer.Expect('Row', '/0');
+        Observer.Expect('Caption', 'LT LPN Lines - 0');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure OpenEdit_EmptyTable_Last_New_Caption()
+    var
+        P: TestPage "LT LPN Lines";
+        Result: Text;
+    begin
+        Initialize();
+        EmptyLines();
+        Note('openedit', TryLines(P, 'openedit', '', Result), Result);
+        Note('last', TryLines(P, 'last', '', Result), Result);
+        Note('Row', TryLines(P, 'Row', '', Result), Result);
+        Note('Caption', TryLines(P, 'Caption', '', Result), Result);
+        Note('new', TryLines(P, 'new', '', Result), Result);
+        Note('Row', TryLines(P, 'Row', '', Result), Result);
+        Note('Caption', TryLines(P, 'Caption', '', Result), Result);
+        Observer.Expect('openedit', '');
+        Observer.Expect('last', 'No');
+        Observer.Expect('Row', '/0');
+        Observer.Expect('Caption', 'LT LPN Lines - 0');
+        Observer.Expect('new', '');
+        Observer.Expect('Row', '/0');
+        Observer.Expect('Caption', 'LT LPN Lines - 0');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure OpenEdit_EmptyTable_Next_New_Caption()
+    var
+        P: TestPage "LT LPN Lines";
+        Result: Text;
+    begin
+        Initialize();
+        EmptyLines();
+        Note('openedit', TryLines(P, 'openedit', '', Result), Result);
+        Note('next', TryLines(P, 'next', '', Result), Result);
+        Note('Row', TryLines(P, 'Row', '', Result), Result);
+        Note('Caption', TryLines(P, 'Caption', '', Result), Result);
+        Note('new', TryLines(P, 'new', '', Result), Result);
+        Note('Row', TryLines(P, 'Row', '', Result), Result);
+        Note('Caption', TryLines(P, 'Caption', '', Result), Result);
+        Observer.Expect('openedit', '');
+        Observer.Expect('next', 'No');
+        Observer.Expect('Row', '/0');
+        Observer.Expect('Caption', 'LT LPN Lines - 0');
+        Observer.Expect('new', '');
+        Observer.Expect('Row', '/0');
+        Observer.Expect('Caption', 'LT LPN Lines - 0');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure OpenEdit_EmptyTable_Previous_New_Caption()
+    var
+        P: TestPage "LT LPN Lines";
+        Result: Text;
+    begin
+        Initialize();
+        EmptyLines();
+        Note('openedit', TryLines(P, 'openedit', '', Result), Result);
+        Note('previous', TryLines(P, 'previous', '', Result), Result);
+        Note('Row', TryLines(P, 'Row', '', Result), Result);
+        Note('Caption', TryLines(P, 'Caption', '', Result), Result);
+        Note('new', TryLines(P, 'new', '', Result), Result);
+        Note('Row', TryLines(P, 'Row', '', Result), Result);
+        Note('Caption', TryLines(P, 'Caption', '', Result), Result);
+        Observer.Expect('openedit', '');
+        Observer.Expect('previous', 'No');
+        Observer.Expect('Row', '/0');
+        Observer.Expect('Caption', 'LT LPN Lines - 0');
+        Observer.Expect('new', '');
+        Observer.Expect('Row', '/0');
+        Observer.Expect('Caption', 'LT LPN Lines - 0');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure OpenEdit_EmptyTable_GoToKey_New_Caption()
+    var
+        P: TestPage "LT LPN Lines";
+        Result: Text;
+    begin
+        Initialize();
+        EmptyLines();
+        Note('openedit', TryLines(P, 'openedit', '', Result), Result);
+        Note('gotokey', TryLines(P, 'gotokey', '', Result), Result);
+        Note('Row', TryLines(P, 'Row', '', Result), Result);
+        Note('Caption', TryLines(P, 'Caption', '', Result), Result);
+        Note('new', TryLines(P, 'new', '', Result), Result);
+        Note('Row', TryLines(P, 'Row', '', Result), Result);
+        Note('Caption', TryLines(P, 'Caption', '', Result), Result);
+        Observer.Expect('openedit', '');
+        Observer.Expect('gotokey', 'No');
+        Observer.Expect('Row', '/0');
+        Observer.Expect('Caption', 'LT LPN Lines - 0');
+        Observer.Expect('new', '');
+        Observer.Expect('Row', '/0');
+        Observer.Expect('Caption', 'LT LPN Lines - 0');
+        Observer.Verify();
+    end;
+
+    // The same over a filter on Description that no row meets.
+    [Test]
+    procedure OpenEdit_NoMatch_First_New_Caption()
+    var
+        P: TestPage "LT LPN Lines";
+        Result: Text;
+    begin
+        Initialize();
+        Note('openedit', TryLines(P, 'openedit', '', Result), Result);
+        Note('filterdesc', TryLines(P, 'filterdesc', 'NONE', Result), Result);
+        Note('first', TryLines(P, 'first', '', Result), Result);
+        Note('Row', TryLines(P, 'Row', '', Result), Result);
+        Note('Caption', TryLines(P, 'Caption', '', Result), Result);
+        Note('new', TryLines(P, 'new', '', Result), Result);
+        Note('Row', TryLines(P, 'Row', '', Result), Result);
+        Note('Caption', TryLines(P, 'Caption', '', Result), Result);
+        Observer.Expect('openedit', '');
+        Observer.Expect('filterdesc', '');
+        Observer.Expect('first', 'No');
+        Observer.Expect('Row', '/0');
+        Observer.Expect('Caption', 'LT LPN Lines - 0');
+        Observer.Expect('new', '');
+        Observer.Expect('Row', '/0');
+        Observer.Expect('Caption', 'LT LPN Lines - 0');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure OpenEdit_NoMatch_Last_New_Caption()
+    var
+        P: TestPage "LT LPN Lines";
+        Result: Text;
+    begin
+        Initialize();
+        Note('openedit', TryLines(P, 'openedit', '', Result), Result);
+        Note('filterdesc', TryLines(P, 'filterdesc', 'NONE', Result), Result);
+        Note('last', TryLines(P, 'last', '', Result), Result);
+        Note('Row', TryLines(P, 'Row', '', Result), Result);
+        Note('Caption', TryLines(P, 'Caption', '', Result), Result);
+        Note('new', TryLines(P, 'new', '', Result), Result);
+        Note('Row', TryLines(P, 'Row', '', Result), Result);
+        Note('Caption', TryLines(P, 'Caption', '', Result), Result);
+        Observer.Expect('openedit', '');
+        Observer.Expect('filterdesc', '');
+        Observer.Expect('last', 'No');
+        Observer.Expect('Row', '/0');
+        Observer.Expect('Caption', 'LT LPN Lines - 0');
+        Observer.Expect('new', '');
+        Observer.Expect('Row', '/0');
+        Observer.Expect('Caption', 'LT LPN Lines - 0');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure OpenEdit_NoMatch_Next_New_Caption()
+    var
+        P: TestPage "LT LPN Lines";
+        Result: Text;
+    begin
+        Initialize();
+        Note('openedit', TryLines(P, 'openedit', '', Result), Result);
+        Note('filterdesc', TryLines(P, 'filterdesc', 'NONE', Result), Result);
+        Note('next', TryLines(P, 'next', '', Result), Result);
+        Note('Row', TryLines(P, 'Row', '', Result), Result);
+        Note('Caption', TryLines(P, 'Caption', '', Result), Result);
+        Note('new', TryLines(P, 'new', '', Result), Result);
+        Note('Row', TryLines(P, 'Row', '', Result), Result);
+        Note('Caption', TryLines(P, 'Caption', '', Result), Result);
+        Observer.Expect('openedit', '');
+        Observer.Expect('filterdesc', '');
+        Observer.Expect('next', 'No');
+        Observer.Expect('Row', '/0');
+        Observer.Expect('Caption', 'LT LPN Lines - 0');
+        Observer.Expect('new', '');
+        Observer.Expect('Row', '/0');
+        Observer.Expect('Caption', 'LT LPN Lines - 0');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure OpenEdit_NoMatch_Previous_New_Caption()
+    var
+        P: TestPage "LT LPN Lines";
+        Result: Text;
+    begin
+        Initialize();
+        Note('openedit', TryLines(P, 'openedit', '', Result), Result);
+        Note('filterdesc', TryLines(P, 'filterdesc', 'NONE', Result), Result);
+        Note('previous', TryLines(P, 'previous', '', Result), Result);
+        Note('Row', TryLines(P, 'Row', '', Result), Result);
+        Note('Caption', TryLines(P, 'Caption', '', Result), Result);
+        Note('new', TryLines(P, 'new', '', Result), Result);
+        Note('Row', TryLines(P, 'Row', '', Result), Result);
+        Note('Caption', TryLines(P, 'Caption', '', Result), Result);
+        Observer.Expect('openedit', '');
+        Observer.Expect('filterdesc', '');
+        Observer.Expect('previous', 'No');
+        Observer.Expect('Row', '/0');
+        Observer.Expect('Caption', 'LT LPN Lines - 0');
+        Observer.Expect('new', '');
+        Observer.Expect('Row', '/0');
+        Observer.Expect('Caption', 'LT LPN Lines - 0');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure OpenEdit_NoMatch_GoToKey_New_Caption()
+    var
+        P: TestPage "LT LPN Lines";
+        Result: Text;
+    begin
+        Initialize();
+        Note('openedit', TryLines(P, 'openedit', '', Result), Result);
+        Note('filterdesc', TryLines(P, 'filterdesc', 'NONE', Result), Result);
+        Note('gotokey', TryLines(P, 'gotokey', '', Result), Result);
+        Note('Row', TryLines(P, 'Row', '', Result), Result);
+        Note('Caption', TryLines(P, 'Caption', '', Result), Result);
+        Note('new', TryLines(P, 'new', '', Result), Result);
+        Note('Row', TryLines(P, 'Row', '', Result), Result);
+        Note('Caption', TryLines(P, 'Caption', '', Result), Result);
+        Observer.Expect('openedit', '');
+        Observer.Expect('filterdesc', '');
+        Observer.Expect('gotokey', 'No');
+        Observer.Expect('Row', '/0');
+        Observer.Expect('Caption', 'LT LPN Lines - 0');
+        Observer.Expect('new', '');
+        Observer.Expect('Row', '/0');
+        Observer.Expect('Caption', 'LT LPN Lines - 0');
+        Observer.Verify();
+    end;
+
+    // New() over no row, then a move.
+    [Test]
+    procedure OpenEdit_EmptyTable_New_First_Caption()
+    var
+        P: TestPage "LT LPN Lines";
+        Result: Text;
+    begin
+        Initialize();
+        EmptyLines();
+        Note('openedit', TryLines(P, 'openedit', '', Result), Result);
+        Note('new', TryLines(P, 'new', '', Result), Result);
+        Note('first', TryLines(P, 'first', '', Result), Result);
+        Note('Row', TryLines(P, 'Row', '', Result), Result);
+        Note('Caption', TryLines(P, 'Caption', '', Result), Result);
+        Observer.Expect('openedit', '');
+        Observer.Expect('new', '');
+        Observer.Expect('first', 'No');
+        Observer.Expect('Row', '/0');
+        Observer.Expect('Caption', 'LT LPN Lines - 0');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure OpenEdit_EmptyTable_New_Last_Caption()
+    var
+        P: TestPage "LT LPN Lines";
+        Result: Text;
+    begin
+        Initialize();
+        EmptyLines();
+        Note('openedit', TryLines(P, 'openedit', '', Result), Result);
+        Note('new', TryLines(P, 'new', '', Result), Result);
+        Note('last', TryLines(P, 'last', '', Result), Result);
+        Note('Row', TryLines(P, 'Row', '', Result), Result);
+        Note('Caption', TryLines(P, 'Caption', '', Result), Result);
+        Observer.Expect('openedit', '');
+        Observer.Expect('new', '');
+        Observer.Expect('last', 'No');
+        Observer.Expect('Row', '/0');
+        Observer.Expect('Caption', 'LT LPN Lines - 0');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure OpenEdit_EmptyTable_New_Next_Caption()
+    var
+        P: TestPage "LT LPN Lines";
+        Result: Text;
+    begin
+        Initialize();
+        EmptyLines();
+        Note('openedit', TryLines(P, 'openedit', '', Result), Result);
+        Note('new', TryLines(P, 'new', '', Result), Result);
+        Note('next', TryLines(P, 'next', '', Result), Result);
+        Note('Row', TryLines(P, 'Row', '', Result), Result);
+        Note('Caption', TryLines(P, 'Caption', '', Result), Result);
+        Observer.Expect('openedit', '');
+        Observer.Expect('new', '');
+        Observer.Expect('next', 'No');
+        Observer.Expect('Row', '/0');
+        Observer.Expect('Caption', 'LT LPN Lines - 0');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure OpenEdit_EmptyTable_New_Previous_Caption()
+    var
+        P: TestPage "LT LPN Lines";
+        Result: Text;
+    begin
+        Initialize();
+        EmptyLines();
+        Note('openedit', TryLines(P, 'openedit', '', Result), Result);
+        Note('new', TryLines(P, 'new', '', Result), Result);
+        Note('previous', TryLines(P, 'previous', '', Result), Result);
+        Note('Row', TryLines(P, 'Row', '', Result), Result);
+        Note('Caption', TryLines(P, 'Caption', '', Result), Result);
+        Observer.Expect('openedit', '');
+        Observer.Expect('new', '');
+        Observer.Expect('previous', 'Yes');
+        Observer.Expect('Row', '/0');
+        Observer.Expect('Caption', 'LT LPN Lines - 0');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure OpenEdit_EmptyTable_New_GoToKey_Caption()
+    var
+        P: TestPage "LT LPN Lines";
+        Result: Text;
+    begin
+        Initialize();
+        EmptyLines();
+        Note('openedit', TryLines(P, 'openedit', '', Result), Result);
+        Note('new', TryLines(P, 'new', '', Result), Result);
+        Note('gotokey', TryLines(P, 'gotokey', '', Result), Result);
+        Note('Row', TryLines(P, 'Row', '', Result), Result);
+        Note('Caption', TryLines(P, 'Caption', '', Result), Result);
+        Observer.Expect('openedit', '');
+        Observer.Expect('new', '');
+        Observer.Expect('gotokey', 'No');
+        Observer.Expect('Row', '/0');
+        Observer.Expect('Caption', 'LT LPN Lines - 0');
+        Observer.Verify();
+    end;
+
+    // New() from the first row, then a move.
+    [Test]
+    procedure OpenEdit_New_First_Caption()
+    var
+        P: TestPage "LT LPN Lines";
+        Result: Text;
+    begin
+        Initialize();
+        Note('openedit', TryLines(P, 'openedit', '', Result), Result);
+        Note('new', TryLines(P, 'new', '', Result), Result);
+        Note('first', TryLines(P, 'first', '', Result), Result);
+        Note('Row', TryLines(P, 'Row', '', Result), Result);
+        Note('Caption', TryLines(P, 'Caption', '', Result), Result);
+        Observer.Expect('openedit', '');
+        Observer.Expect('new', '');
+        Observer.Expect('first', 'Yes');
+        Observer.Expect('Row', 'R1/10000');
+        Observer.Expect('Caption', 'LT LPN Lines - R1 ∙ 10000');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure OpenEdit_New_Last_Caption()
+    var
+        P: TestPage "LT LPN Lines";
+        Result: Text;
+    begin
+        Initialize();
+        Note('openedit', TryLines(P, 'openedit', '', Result), Result);
+        Note('new', TryLines(P, 'new', '', Result), Result);
+        Note('last', TryLines(P, 'last', '', Result), Result);
+        Note('Row', TryLines(P, 'Row', '', Result), Result);
+        Note('Caption', TryLines(P, 'Caption', '', Result), Result);
+        Observer.Expect('openedit', '');
+        Observer.Expect('new', '');
+        Observer.Expect('last', 'Yes');
+        Observer.Expect('Row', 'R2/10000');
+        Observer.Expect('Caption', 'LT LPN Lines - R2 ∙ 10000');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure OpenEdit_New_Next_Caption()
+    var
+        P: TestPage "LT LPN Lines";
+        Result: Text;
+    begin
+        Initialize();
+        Note('openedit', TryLines(P, 'openedit', '', Result), Result);
+        Note('new', TryLines(P, 'new', '', Result), Result);
+        Note('next', TryLines(P, 'next', '', Result), Result);
+        Note('Row', TryLines(P, 'Row', '', Result), Result);
+        Note('Caption', TryLines(P, 'Caption', '', Result), Result);
+        Observer.Expect('openedit', '');
+        Observer.Expect('new', '');
+        Observer.Expect('next', 'No');
+        Observer.Expect('Row', '/0');
+        Observer.Expect('Caption', 'LT LPN Lines - 0');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure OpenEdit_New_Previous_Caption()
+    var
+        P: TestPage "LT LPN Lines";
+        Result: Text;
+    begin
+        Initialize();
+        Note('openedit', TryLines(P, 'openedit', '', Result), Result);
+        Note('new', TryLines(P, 'new', '', Result), Result);
+        Note('previous', TryLines(P, 'previous', '', Result), Result);
+        Note('Row', TryLines(P, 'Row', '', Result), Result);
+        Note('Caption', TryLines(P, 'Caption', '', Result), Result);
+        Observer.Expect('openedit', '');
+        Observer.Expect('new', '');
+        Observer.Expect('previous', 'Yes');
+        Observer.Expect('Row', 'R1/10000');
+        Observer.Expect('Caption', 'LT LPN Lines - R1 ∙ 10000');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure OpenEdit_New_GoToKey_Caption()
+    var
+        P: TestPage "LT LPN Lines";
+        Result: Text;
+    begin
+        Initialize();
+        Note('openedit', TryLines(P, 'openedit', '', Result), Result);
+        Note('new', TryLines(P, 'new', '', Result), Result);
+        Note('gotokey', TryLines(P, 'gotokey', '', Result), Result);
+        Note('Row', TryLines(P, 'Row', '', Result), Result);
+        Note('Caption', TryLines(P, 'Caption', '', Result), Result);
+        Observer.Expect('openedit', '');
+        Observer.Expect('new', '');
+        Observer.Expect('gotokey', 'No');
+        Observer.Expect('Row', '/0');
+        Observer.Expect('Caption', 'LT LPN Lines - 0');
+        Observer.Verify();
+    end;
+
+    // The other calls that move, over no row.
+    [Test]
+    procedure OpenEdit_NoMatch_GoToRecord_New_Caption()
+    var
+        P: TestPage "LT LPN Lines";
+        Result: Text;
+    begin
+        Initialize();
+        Note('openedit', TryLines(P, 'openedit', '', Result), Result);
+        Note('filterdesc', TryLines(P, 'filterdesc', 'NONE', Result), Result);
+        Note('gotorecord', TryLines(P, 'gotorecord', '', Result), Result);
+        Note('Row', TryLines(P, 'Row', '', Result), Result);
+        Note('Caption', TryLines(P, 'Caption', '', Result), Result);
+        Note('new', TryLines(P, 'new', '', Result), Result);
+        Note('Row', TryLines(P, 'Row', '', Result), Result);
+        Note('Caption', TryLines(P, 'Caption', '', Result), Result);
+        Observer.Expect('openedit', '');
+        Observer.Expect('filterdesc', '');
+        Observer.Expect('gotorecord', 'No');
+        Observer.Expect('Row', '/0');
+        Observer.Expect('Caption', 'LT LPN Lines - 0');
+        Observer.Expect('new', '');
+        Observer.Expect('Row', '/0');
+        Observer.Expect('Caption', 'LT LPN Lines - 0');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure OpenEdit_NoMatch_FindFirstField_New_Caption()
+    var
+        P: TestPage "LT LPN Lines";
+        Result: Text;
+    begin
+        Initialize();
+        Note('openedit', TryLines(P, 'openedit', '', Result), Result);
+        Note('filterdesc', TryLines(P, 'filterdesc', 'NONE', Result), Result);
+        Note('findfirst', TryLines(P, 'findfirst', '', Result), Result);
+        Note('Row', TryLines(P, 'Row', '', Result), Result);
+        Note('Caption', TryLines(P, 'Caption', '', Result), Result);
+        Note('new', TryLines(P, 'new', '', Result), Result);
+        Note('Row', TryLines(P, 'Row', '', Result), Result);
+        Note('Caption', TryLines(P, 'Caption', '', Result), Result);
+        Observer.Expect('openedit', '');
+        Observer.Expect('filterdesc', '');
+        Observer.Expect('findfirst', 'No');
+        Observer.Expect('Row', '/0');
+        Observer.Expect('Caption', 'LT LPN Lines - 0');
+        Observer.Expect('new', '');
+        Observer.Expect('Row', '/0');
+        Observer.Expect('Caption', 'LT LPN Lines - 0');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure OpenEdit_NoMatch_FindNextField_New_Caption()
+    var
+        P: TestPage "LT LPN Lines";
+        Result: Text;
+    begin
+        Initialize();
+        Note('openedit', TryLines(P, 'openedit', '', Result), Result);
+        Note('filterdesc', TryLines(P, 'filterdesc', 'NONE', Result), Result);
+        Note('findnext', TryLines(P, 'findnext', '', Result), Result);
+        Note('Row', TryLines(P, 'Row', '', Result), Result);
+        Note('Caption', TryLines(P, 'Caption', '', Result), Result);
+        Note('new', TryLines(P, 'new', '', Result), Result);
+        Note('Row', TryLines(P, 'Row', '', Result), Result);
+        Note('Caption', TryLines(P, 'Caption', '', Result), Result);
+        Observer.Expect('openedit', '');
+        Observer.Expect('filterdesc', '');
+        Observer.Expect('findnext', 'No');
+        Observer.Expect('Row', '/0');
+        Observer.Expect('Caption', 'LT LPN Lines - 0');
+        Observer.Expect('new', '');
+        Observer.Expect('Row', '/0');
+        Observer.Expect('Caption', 'LT LPN Lines - 0');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure OpenEdit_NoMatch_FindPreviousField_New_Caption()
+    var
+        P: TestPage "LT LPN Lines";
+        Result: Text;
+    begin
+        Initialize();
+        Note('openedit', TryLines(P, 'openedit', '', Result), Result);
+        Note('filterdesc', TryLines(P, 'filterdesc', 'NONE', Result), Result);
+        Note('findprevious', TryLines(P, 'findprevious', '', Result), Result);
+        Note('Row', TryLines(P, 'Row', '', Result), Result);
+        Note('Caption', TryLines(P, 'Caption', '', Result), Result);
+        Note('new', TryLines(P, 'new', '', Result), Result);
+        Note('Row', TryLines(P, 'Row', '', Result), Result);
+        Note('Caption', TryLines(P, 'Caption', '', Result), Result);
+        Observer.Expect('openedit', '');
+        Observer.Expect('filterdesc', '');
+        Observer.Expect('findprevious', 'No');
+        Observer.Expect('Row', '/0');
+        Observer.Expect('Caption', 'LT LPN Lines - 0');
+        Observer.Expect('new', '');
+        Observer.Expect('Row', '/0');
+        Observer.Expect('Caption', 'LT LPN Lines - 0');
+        Observer.Verify();
+    end;
+
+    // The same after New() over no row.
+    [Test]
+    procedure OpenEdit_NoMatch_New_GoToRecord_Caption()
+    var
+        P: TestPage "LT LPN Lines";
+        Result: Text;
+    begin
+        Initialize();
+        Note('openedit', TryLines(P, 'openedit', '', Result), Result);
+        Note('filterdesc', TryLines(P, 'filterdesc', 'NONE', Result), Result);
+        Note('new', TryLines(P, 'new', '', Result), Result);
+        Note('gotorecord', TryLines(P, 'gotorecord', '', Result), Result);
+        Note('Row', TryLines(P, 'Row', '', Result), Result);
+        Note('Caption', TryLines(P, 'Caption', '', Result), Result);
+        Observer.Expect('openedit', '');
+        Observer.Expect('filterdesc', '');
+        Observer.Expect('new', '');
+        Observer.Expect('gotorecord', 'No');
+        Observer.Expect('Row', '/0');
+        Observer.Expect('Caption', 'LT LPN Lines - 0');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure OpenEdit_NoMatch_New_FindFirstField_Caption()
+    var
+        P: TestPage "LT LPN Lines";
+        Result: Text;
+    begin
+        Initialize();
+        Note('openedit', TryLines(P, 'openedit', '', Result), Result);
+        Note('filterdesc', TryLines(P, 'filterdesc', 'NONE', Result), Result);
+        Note('new', TryLines(P, 'new', '', Result), Result);
+        Note('findfirst', TryLines(P, 'findfirst', '', Result), Result);
+        Note('Row', TryLines(P, 'Row', '', Result), Result);
+        Note('Caption', TryLines(P, 'Caption', '', Result), Result);
+        Observer.Expect('openedit', '');
+        Observer.Expect('filterdesc', '');
+        Observer.Expect('new', '');
+        Observer.Expect('findfirst', 'No');
+        Observer.Expect('Row', '/0');
+        Observer.Expect('Caption', 'LT LPN Lines - 0');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure OpenEdit_NoMatch_New_FindNextField_Caption()
+    var
+        P: TestPage "LT LPN Lines";
+        Result: Text;
+    begin
+        Initialize();
+        Note('openedit', TryLines(P, 'openedit', '', Result), Result);
+        Note('filterdesc', TryLines(P, 'filterdesc', 'NONE', Result), Result);
+        Note('new', TryLines(P, 'new', '', Result), Result);
+        Note('findnext', TryLines(P, 'findnext', '', Result), Result);
+        Note('Row', TryLines(P, 'Row', '', Result), Result);
+        Note('Caption', TryLines(P, 'Caption', '', Result), Result);
+        Observer.Expect('openedit', '');
+        Observer.Expect('filterdesc', '');
+        Observer.Expect('new', '');
+        Observer.Expect('findnext', 'No');
+        Observer.Expect('Row', '/0');
+        Observer.Expect('Caption', 'LT LPN Lines - 0');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure OpenEdit_NoMatch_New_FindPreviousField_Caption()
+    var
+        P: TestPage "LT LPN Lines";
+        Result: Text;
+    begin
+        Initialize();
+        Note('openedit', TryLines(P, 'openedit', '', Result), Result);
+        Note('filterdesc', TryLines(P, 'filterdesc', 'NONE', Result), Result);
+        Note('new', TryLines(P, 'new', '', Result), Result);
+        Note('findprevious', TryLines(P, 'findprevious', '', Result), Result);
+        Note('Row', TryLines(P, 'Row', '', Result), Result);
+        Note('Caption', TryLines(P, 'Caption', '', Result), Result);
+        Observer.Expect('openedit', '');
+        Observer.Expect('filterdesc', '');
+        Observer.Expect('new', '');
+        Observer.Expect('findprevious', 'No');
+        Observer.Expect('Row', '/0');
+        Observer.Expect('Caption', 'LT LPN Lines - 0');
+        Observer.Verify();
+    end;
+
+    // The same after New() from the first row.
+    [Test]
+    procedure OpenEdit_New_GoToRecord_Caption()
+    var
+        P: TestPage "LT LPN Lines";
+        Result: Text;
+    begin
+        Initialize();
+        Note('openedit', TryLines(P, 'openedit', '', Result), Result);
+        Note('new', TryLines(P, 'new', '', Result), Result);
+        Note('gotorecord', TryLines(P, 'gotorecord', '', Result), Result);
+        Note('Row', TryLines(P, 'Row', '', Result), Result);
+        Note('Caption', TryLines(P, 'Caption', '', Result), Result);
+        Observer.Expect('openedit', '');
+        Observer.Expect('new', '');
+        Observer.Expect('gotorecord', 'No');
+        Observer.Expect('Row', '/0');
+        Observer.Expect('Caption', 'LT LPN Lines - 0');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure OpenEdit_New_FindFirstField_Caption()
+    var
+        P: TestPage "LT LPN Lines";
+        Result: Text;
+    begin
+        Initialize();
+        Note('openedit', TryLines(P, 'openedit', '', Result), Result);
+        Note('new', TryLines(P, 'new', '', Result), Result);
+        Note('findfirst', TryLines(P, 'findfirst', '', Result), Result);
+        Note('Row', TryLines(P, 'Row', '', Result), Result);
+        Note('Caption', TryLines(P, 'Caption', '', Result), Result);
+        Observer.Expect('openedit', '');
+        Observer.Expect('new', '');
+        Observer.Expect('findfirst', 'Yes');
+        Observer.Expect('Row', 'R1/10000');
+        Observer.Expect('Caption', 'LT LPN Lines - R1 ∙ 10000');
+        Observer.Verify();
+    end;
+
     local procedure Initialize()
     var
         Line: Record "LT LPN Line";
@@ -1112,8 +2455,20 @@ codeunit 82850 "LT LPN Tests"
                 Result := Format(P.Last());
             'previous':
                 Result := Format(P.Previous());
+            'first':
+                Result := Format(P.First());
+            'next':
+                Result := Format(P.Next());
+            'findfirst':
+                Result := Format(P.FindFirstField(Description, 'D11'));
+            'findnext':
+                Result := Format(P.FindNextField(Description, 'D11'));
+            'findprevious':
+                Result := Format(P.FindPreviousField(Description, 'D11'));
             'setdesc':
                 P.Description.SetValue(Arg);
+            'filterdesc':
+                P.Filter.SetFilter(Description, Arg);
             'Row':
                 Result := P."Doc No.".Value() + '/' + P."Line No.".Value();
             'Caption':
@@ -1335,5 +2690,167 @@ codeunit 82850 "LT LPN Tests"
             'close':
                 P.Close();
         end;
+    end;
+
+    [TryFunction]
+    local procedure TryNote(var P: TestPage "LT LPN Note Lines"; What: Text; Arg: Text; var Result: Text)
+    begin
+        Result := '';
+        case What of
+            'openview':
+                P.OpenView();
+            'openedit':
+                P.OpenEdit();
+            'filter':
+                P.Filter.SetFilter("Doc No.", Arg);
+            'next':
+                Result := Format(P.Next());
+            'Row':
+                Result := P."Doc No.".Value() + '/' + P."Line No.".Value();
+            'Caption':
+                Result := P.Caption();
+            'close':
+                P.Close();
+            'new':
+                P.New();
+            'setnote':
+                P.Note.SetValue(Arg);
+            'setnumber':
+                P.Number.SetValue(Arg);
+            'setline':
+                P."Line No.".SetValue(Arg);
+            'setdesc':
+                P.Description.SetValue(Arg);
+        end;
+    end;
+
+    [TryFunction]
+    local procedure TryFdcf(var P: TestPage "LT LPN Fdcf Lines"; What: Text; Arg: Text; var Result: Text)
+    begin
+        Result := '';
+        case What of
+            'openview':
+                P.OpenView();
+            'openedit':
+                P.OpenEdit();
+            'filter':
+                P.Filter.SetFilter("Doc No.", Arg);
+            'next':
+                Result := Format(P.Next());
+            'Row':
+                Result := P."Doc No.".Value() + '/' + P."Line No.".Value();
+            'Caption':
+                Result := P.Caption();
+            'close':
+                P.Close();
+            'setdesc':
+                P.Description.SetValue(Arg);
+        end;
+    end;
+
+    [TryFunction]
+    local procedure TryFdcfSet(var P: TestPage "LT LPN Fdcf Set Lines"; What: Text; Arg: Text; var Result: Text)
+    begin
+        Result := '';
+        case What of
+            'openview':
+                P.OpenView();
+            'openedit':
+                P.OpenEdit();
+            'filter':
+                P.Filter.SetFilter("Doc No.", Arg);
+            'next':
+                Result := Format(P.Next());
+            'Row':
+                Result := P."Doc No.".Value() + '/' + P."Line No.".Value();
+            'Caption':
+                Result := P.Caption();
+            'close':
+                P.Close();
+        end;
+    end;
+
+    [TryFunction]
+    local procedure TrySetC(var P: TestPage "LT LPN Set Lines"; What: Text; Arg: Text; var Result: Text)
+    begin
+        Result := '';
+        case What of
+            'openview':
+                P.OpenView();
+            'openedit':
+                P.OpenEdit();
+            'filter':
+                P.Filter.SetFilter("Doc No.", Arg);
+            'next':
+                Result := Format(P.Next());
+            'Row':
+                Result := P."Doc No.".Value() + '/' + P."Line No.".Value();
+            'Caption':
+                Result := P.Caption();
+            'close':
+                P.Close();
+        end;
+    end;
+
+    [TryFunction]
+    local procedure TryBlank(var P: TestPage "LT LPN Blank Lines"; What: Text; Arg: Text; var Result: Text)
+    begin
+        Result := '';
+        case What of
+            'openview':
+                P.OpenView();
+            'openedit':
+                P.OpenEdit();
+            'filter':
+                P.Filter.SetFilter("Doc No.", Arg);
+            'next':
+                Result := Format(P.Next());
+            'Row':
+                Result := P."Doc No.".Value() + '/' + P."Line No.".Value();
+            'Caption':
+                Result := P.Caption();
+            'close':
+                P.Close();
+        end;
+    end;
+
+    [TryFunction]
+    local procedure TrySpace(var P: TestPage "LT LPN Space Lines"; What: Text; Arg: Text; var Result: Text)
+    begin
+        Result := '';
+        case What of
+            'openview':
+                P.OpenView();
+            'openedit':
+                P.OpenEdit();
+            'filter':
+                P.Filter.SetFilter("Doc No.", Arg);
+            'next':
+                Result := Format(P.Next());
+            'Row':
+                Result := P."Doc No.".Value() + '/' + P."Line No.".Value();
+            'Caption':
+                Result := P.Caption();
+            'close':
+                P.Close();
+        end;
+    end;
+
+    // InsertLine would insert the data caption table's row again.
+    local procedure InsertOneLine()
+    var
+        Line: Record "LT LPN Line";
+    begin
+        Line."Doc No." := 'R1';
+        Line."Line No." := 10000;
+        Line.Description := 'D11';
+        Line.Insert();
+    end;
+
+    local procedure EmptyLines()
+    var
+        Line: Record "LT LPN Line";
+    begin
+        Line.DeleteAll();
     end;
 }

@@ -6,7 +6,7 @@ The report object: running, dataset and data items, request pages, layouts and S
 
 - (area folder itself): 98 AL files that are about the area as a whole or were not given a topic yet.
 - `bare-report-member/`: report members used without a variable (1 AL file).
-- `dataset/`: datasets, data items and columns (17 AL files).
+- `dataset/`: datasets, data items and columns (19 AL files).
 - `excel-multiple-data-sheets/`: reports with ExcelLayoutMultipleDataSheets, through report variables and Report.SaveAs with a RecordRef (1 AL file).
 - `extension-settableview/`: SetTableView of report extensions (2 AL files).
 - `extensions/`: extension objects of this object type (10 AL files).
@@ -27,7 +27,7 @@ A new topic gets a line here in the same pull request (standing rule 8 in CONTRI
 
 ## Shared fixtures used here
 
-- codeunit 69160 "Probe Observer": 172 files
+- codeunit 69160 "Probe Observer": 173 files
 - table 67698 "W3 Row": 15 files
 - codeunit 67703 "W3 Dataset": 8 files
 - codeunit 67702 "W3 Runner": 8 files
