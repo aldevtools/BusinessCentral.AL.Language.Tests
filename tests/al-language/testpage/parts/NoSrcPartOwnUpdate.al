@@ -158,7 +158,8 @@
 //               once, after the second host load, with two entries (three of each), and after each host load with three
 //               entries (two of each): the entries decide it, not the count of parts or extensions. The third entry is the
 //               one on "Boolean Field", so the cells do not tell its field type from the number of entries.
-//   cells Lnk_<link>_Action_Quiet (table 65320 and pages 65321..65344 in NoSrcPartOwnUpdateLinkPages.al): one linked subform and
+//   cells Lnk_<link>_Action_Quiet (table 69231, pages 69231..69243 and page extensions 69234..69244 in
+//               NoSrcPartOwnUpdateLinkPages.al): one linked subform and
 //               one linked list factbox with one row each, to tell the SubPageLink's field types and unchanged values from the
 //               number of its entries. D = the value differs between the two host rows, S = it is the same.
 //   Result: not measured yet (observe).
@@ -8013,6 +8014,63 @@ codeunit 62470 "TP NSU Own Update Tests"
 
     [Test]
     procedure Lnk_BoolD_Action_Quiet_More1()
+    begin
+        LnkObserver.More();
+    end;
+
+    // Lnk_BoolS_Action_Quiet: one Boolean entry with the same value. OpenEdit, GoToRecord(row 2), the action.
+    // CLAIM: observe, not measured yet.
+    [Test]
+    procedure Lnk_BoolS_Action_Quiet()
+    var
+        Row: Record "ALT Universal";
+        Link: Record "TP NSU Link Row";
+        Host: TestPage "TP NSU Lnk BoolD";
+        PartText: Text;
+        Found: Boolean;
+        Ok: Boolean;
+    begin
+        LnkObserver.Discard();
+        Initialize();
+        SeedRows();
+        Row.Get(1);
+        Row."Boolean Field" := false;
+        Row.Modify();
+        Row.Get(2);
+        Row."Boolean Field" := false;
+        Row.Modify();
+        Link.DeleteAll();
+        Link.Init();
+        Link."Line No." := 1;
+        Link."Boolean Field" := false;
+        Link.Message := 'Child 1';
+        Link.Insert();
+        Ok := TryOpenBoolD(Host);
+        SibSee(LnkObserver, 'open', Ok, Log.Take());
+        Ok := TryReadLinesBoolD(Host, PartText);
+        SibSee(LnkObserver, 'lines', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadBoxBoolD(Host, PartText);
+        SibSee(LnkObserver, 'box', Ok, PartText + ' [' + Log.Take() + ']');
+        Row.Get(2);
+        Ok := TryGoToBoolD(Host, Row, Found);
+        SibSee(LnkObserver, 'next', Ok, Format(Found) + ' [' + Log.Take() + ']');
+        Ok := TryReadLinesBoolD(Host, PartText);
+        SibSee(LnkObserver, 'lines next', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadBoxBoolD(Host, PartText);
+        SibSee(LnkObserver, 'box next', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryInvokeBoolD(Host);
+        SibSee(LnkObserver, 'invoke', Ok, Log.Take());
+        Ok := TryReadLinesBoolD(Host, PartText);
+        SibSee(LnkObserver, 'lines invoke', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadBoxBoolD(Host, PartText);
+        SibSee(LnkObserver, 'box invoke', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryCloseBoolD(Host);
+        SibSee(LnkObserver, 'close', Ok, Log.Take());
+        LnkObserver.Finish();
+    end;
+
+    [Test]
+    procedure Lnk_BoolS_Action_Quiet_More1()
     begin
         LnkObserver.More();
     end;

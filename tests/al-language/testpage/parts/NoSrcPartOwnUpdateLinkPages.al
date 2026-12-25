@@ -7,7 +7,7 @@
 // each of the two host rows.
 
 // local object: the rows of the linked parts, one per distinct linked value.
-table 65320 "TP NSU Link Row"
+table 69231 "TP NSU Link Row"
 {
     DataClassification = SystemMetadata;
 
@@ -29,7 +29,7 @@ table 65320 "TP NSU Link Row"
 }
 
 // local object: the linked subform, with a logged OnAfterGetRecord.
-page 65321 "TP NSU Link Lines"
+page 69231 "TP NSU Link Lines"
 {
     PageType = ListPart;
     SourceTable = "TP NSU Link Row";
@@ -56,7 +56,7 @@ page 65321 "TP NSU Link Lines"
 }
 
 // local object: the linked list factbox, with a logged OnAfterGetCurrRecord.
-page 65322 "TP NSU Link Box"
+page 69232 "TP NSU Link Box"
 {
     PageType = ListPart;
     SourceTable = "TP NSU Link Row";
@@ -83,7 +83,7 @@ page 65322 "TP NSU Link Box"
 }
 
 // local object: the host whose two parts link on one Boolean entry whose value differs.
-page 65323 "TP NSU Lnk BoolD"
+page 69233 "TP NSU Lnk BoolD"
 {
     PageType = Document;
     SourceTable = "ALT Universal";
@@ -129,7 +129,7 @@ page 65323 "TP NSU Lnk BoolD"
 }
 
 // local object: a logged OnAfterGetCurrRecord and an action for TP NSU Lnk BoolD.
-pageextension 65334 "TP NSU Lnk BoolD Ext" extends "TP NSU Lnk BoolD"
+pageextension 69234 "TP NSU Lnk BoolD Ext" extends "TP NSU Lnk BoolD"
 {
     actions
     {
@@ -157,7 +157,7 @@ pageextension 65334 "TP NSU Lnk BoolD Ext" extends "TP NSU Lnk BoolD"
 }
 
 // local object: the host whose two parts link on one Integer entry with the same value.
-page 65324 "TP NSU Lnk IntS"
+page 69234 "TP NSU Lnk IntS"
 {
     PageType = Document;
     SourceTable = "ALT Universal";
@@ -203,7 +203,7 @@ page 65324 "TP NSU Lnk IntS"
 }
 
 // local object: a logged OnAfterGetCurrRecord and an action for TP NSU Lnk IntS.
-pageextension 65335 "TP NSU Lnk IntS Ext" extends "TP NSU Lnk IntS"
+pageextension 69235 "TP NSU Lnk IntS Ext" extends "TP NSU Lnk IntS"
 {
     actions
     {
@@ -231,7 +231,7 @@ pageextension 65335 "TP NSU Lnk IntS Ext" extends "TP NSU Lnk IntS"
 }
 
 // local object: the host whose two parts link on one Code entry with the same value.
-page 65325 "TP NSU Lnk CodeS"
+page 69235 "TP NSU Lnk CodeS"
 {
     PageType = Document;
     SourceTable = "ALT Universal";
@@ -277,7 +277,7 @@ page 65325 "TP NSU Lnk CodeS"
 }
 
 // local object: a logged OnAfterGetCurrRecord and an action for TP NSU Lnk CodeS.
-pageextension 65336 "TP NSU Lnk CodeS Ext" extends "TP NSU Lnk CodeS"
+pageextension 69236 "TP NSU Lnk CodeS Ext" extends "TP NSU Lnk CodeS"
 {
     actions
     {
@@ -305,7 +305,7 @@ pageextension 65336 "TP NSU Lnk CodeS Ext" extends "TP NSU Lnk CodeS"
 }
 
 // local object: the host whose two parts link on one Text entry with the same value.
-page 65326 "TP NSU Lnk TextS"
+page 69236 "TP NSU Lnk TextS"
 {
     PageType = Document;
     SourceTable = "ALT Universal";
@@ -351,7 +351,7 @@ page 65326 "TP NSU Lnk TextS"
 }
 
 // local object: a logged OnAfterGetCurrRecord and an action for TP NSU Lnk TextS.
-pageextension 65337 "TP NSU Lnk TextS Ext" extends "TP NSU Lnk TextS"
+pageextension 69237 "TP NSU Lnk TextS Ext" extends "TP NSU Lnk TextS"
 {
     actions
     {
@@ -379,7 +379,7 @@ pageextension 65337 "TP NSU Lnk TextS Ext" extends "TP NSU Lnk TextS"
 }
 
 // local object: the host whose two parts link on one Option entry with the same value.
-page 65327 "TP NSU Lnk OptS"
+page 69237 "TP NSU Lnk OptS"
 {
     PageType = Document;
     SourceTable = "ALT Universal";
@@ -425,7 +425,7 @@ page 65327 "TP NSU Lnk OptS"
 }
 
 // local object: a logged OnAfterGetCurrRecord and an action for TP NSU Lnk OptS.
-pageextension 65338 "TP NSU Lnk OptS Ext" extends "TP NSU Lnk OptS"
+pageextension 69238 "TP NSU Lnk OptS Ext" extends "TP NSU Lnk OptS"
 {
     actions
     {
@@ -453,7 +453,7 @@ pageextension 65338 "TP NSU Lnk OptS Ext" extends "TP NSU Lnk OptS"
 }
 
 // local object: the host whose two parts link on one Code entry whose value differs.
-page 65328 "TP NSU Lnk CodeD"
+page 69238 "TP NSU Lnk CodeD"
 {
     PageType = Document;
     SourceTable = "ALT Universal";
@@ -499,7 +499,7 @@ page 65328 "TP NSU Lnk CodeD"
 }
 
 // local object: a logged OnAfterGetCurrRecord and an action for TP NSU Lnk CodeD.
-pageextension 65339 "TP NSU Lnk CodeD Ext" extends "TP NSU Lnk CodeD"
+pageextension 69239 "TP NSU Lnk CodeD Ext" extends "TP NSU Lnk CodeD"
 {
     actions
     {
@@ -527,7 +527,7 @@ pageextension 65339 "TP NSU Lnk CodeD Ext" extends "TP NSU Lnk CodeD"
 }
 
 // local object: the host whose two parts link on one Text entry whose value differs.
-page 65329 "TP NSU Lnk TextD"
+page 69239 "TP NSU Lnk TextD"
 {
     PageType = Document;
     SourceTable = "ALT Universal";
@@ -573,7 +573,7 @@ page 65329 "TP NSU Lnk TextD"
 }
 
 // local object: a logged OnAfterGetCurrRecord and an action for TP NSU Lnk TextD.
-pageextension 65340 "TP NSU Lnk TextD Ext" extends "TP NSU Lnk TextD"
+pageextension 69240 "TP NSU Lnk TextD Ext" extends "TP NSU Lnk TextD"
 {
     actions
     {
@@ -601,7 +601,7 @@ pageextension 65340 "TP NSU Lnk TextD Ext" extends "TP NSU Lnk TextD"
 }
 
 // local object: the host whose two parts link on one Option entry whose value differs.
-page 65330 "TP NSU Lnk OptD"
+page 69240 "TP NSU Lnk OptD"
 {
     PageType = Document;
     SourceTable = "ALT Universal";
@@ -647,7 +647,7 @@ page 65330 "TP NSU Lnk OptD"
 }
 
 // local object: a logged OnAfterGetCurrRecord and an action for TP NSU Lnk OptD.
-pageextension 65341 "TP NSU Lnk OptD Ext" extends "TP NSU Lnk OptD"
+pageextension 69241 "TP NSU Lnk OptD Ext" extends "TP NSU Lnk OptD"
 {
     actions
     {
@@ -675,7 +675,7 @@ pageextension 65341 "TP NSU Lnk OptD Ext" extends "TP NSU Lnk OptD"
 }
 
 // local object: the host whose two parts link on an Integer entry with the same value and a Text entry that differs.
-page 65331 "TP NSU Lnk IntSTextD"
+page 69241 "TP NSU Lnk IntSTextD"
 {
     PageType = Document;
     SourceTable = "ALT Universal";
@@ -721,7 +721,7 @@ page 65331 "TP NSU Lnk IntSTextD"
 }
 
 // local object: a logged OnAfterGetCurrRecord and an action for TP NSU Lnk IntSTextD.
-pageextension 65342 "TP NSU Lnk IntSTextD Ext" extends "TP NSU Lnk IntSTextD"
+pageextension 69242 "TP NSU Lnk IntSTextD Ext" extends "TP NSU Lnk IntSTextD"
 {
     actions
     {
@@ -749,7 +749,7 @@ pageextension 65342 "TP NSU Lnk IntSTextD Ext" extends "TP NSU Lnk IntSTextD"
 }
 
 // local object: the host whose two parts link on an Integer entry that differs and a Text entry with the same value.
-page 65332 "TP NSU Lnk IntDTextS"
+page 69242 "TP NSU Lnk IntDTextS"
 {
     PageType = Document;
     SourceTable = "ALT Universal";
@@ -795,7 +795,7 @@ page 65332 "TP NSU Lnk IntDTextS"
 }
 
 // local object: a logged OnAfterGetCurrRecord and an action for TP NSU Lnk IntDTextS.
-pageextension 65343 "TP NSU Lnk IntDTextS Ext" extends "TP NSU Lnk IntDTextS"
+pageextension 69243 "TP NSU Lnk IntDTextS Ext" extends "TP NSU Lnk IntDTextS"
 {
     actions
     {
@@ -823,7 +823,7 @@ pageextension 65343 "TP NSU Lnk IntDTextS Ext" extends "TP NSU Lnk IntDTextS"
 }
 
 // local object: the host whose two parts link on Integer, Text and Boolean entries that all differ.
-page 65333 "TP NSU Lnk ThreeD"
+page 69243 "TP NSU Lnk ThreeD"
 {
     PageType = Document;
     SourceTable = "ALT Universal";
@@ -869,7 +869,7 @@ page 65333 "TP NSU Lnk ThreeD"
 }
 
 // local object: a logged OnAfterGetCurrRecord and an action for TP NSU Lnk ThreeD.
-pageextension 65344 "TP NSU Lnk ThreeD Ext" extends "TP NSU Lnk ThreeD"
+pageextension 69244 "TP NSU Lnk ThreeD Ext" extends "TP NSU Lnk ThreeD"
 {
     actions
     {
