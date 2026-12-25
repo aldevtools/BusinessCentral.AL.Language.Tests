@@ -7,8 +7,6 @@
 // or the error. Observe round: every test ends with Observer.Finish().
 // BC versions: 27, 28, 29
 
-using Microsoft.Purchases.Document;
-
 codeunit 95500 "LT TFF Tests"
 {
     Subtype = Test;
@@ -38,7 +36,14 @@ codeunit 95500 "LT TFF Tests"
         RunCase('temp_two_fields', 'LT TFF Parent R', 9);
         RunCase('temp_ext_count', 'LT TFF Parent R', 10);
         Y19Helper.RestoreMock(Mock, WasStarted);
+        Cleanup();
         Observer.Finish();
+    end;
+
+    [Test]
+    procedure TempMethods_More1()
+    begin
+        Observer.More();
     end;
 
     [Test]
@@ -51,8 +56,17 @@ codeunit 95500 "LT TFF Tests"
         RunCase('stored_average', 'LT TFF Parent R', 21);
         RunCase('stored_min', 'LT TFF Parent R', 22);
         RunCase('stored_max', 'LT TFF Parent R', 23);
+        RunCase('stored_sum_child_read', 'LT TFF Both R', 20);
+        RunCase('ms_stored_amount', 'LT TFF Other', 52);
         Y19Helper.RestoreMock(Mock, WasStarted);
+        Cleanup();
         Observer.Finish();
+    end;
+
+    [Test]
+    procedure StoredControls_More1()
+    begin
+        Observer.More();
     end;
 
     [Test]
@@ -73,7 +87,14 @@ codeunit 95500 "LT TFF Tests"
         RunCase('temp_empty_table_lookup', 'LT TFF Parent R', 2);
         NoChildren := false;
         Y19Helper.RestoreMock(Mock, WasStarted);
+        Cleanup();
         Observer.Finish();
+    end;
+
+    [Test]
+    procedure TempSetsAndRows_More1()
+    begin
+        Observer.More();
     end;
 
     [Test]
@@ -89,7 +110,14 @@ codeunit 95500 "LT TFF Tests"
         RunCase('temp_filter_count', 'LT TFF Parent R', 34);
         RunCase('temp_filter_findfirst', 'LT TFF Parent R', 35);
         Y19Helper.RestoreMock(Mock, WasStarted);
+        Cleanup();
         Observer.Finish();
+    end;
+
+    [Test]
+    procedure TempRoutes_More1()
+    begin
+        Observer.More();
     end;
 
     [Test]
@@ -103,7 +131,14 @@ codeunit 95500 "LT TFF Tests"
         RunCase('chain_no_read', 'LT TFF Parent R', 13);
         RunCase('chain_child_read_only', 'LT TFF Child R', 13);
         Y19Helper.RestoreMock(Mock, WasStarted);
+        Cleanup();
         Observer.Finish();
+    end;
+
+    [Test]
+    procedure PagesAndChain_More1()
+    begin
+        Observer.More();
     end;
 
     // A temporary record of a Microsoft table over another Microsoft table, the shape of the report.
@@ -116,6 +151,7 @@ codeunit 95500 "LT TFF Tests"
         RunCase('ms_perm', 'LT TFF Other', 50);
         RunCase('ms_temp_amount', 'LT TFF Other', 51);
         Y19Helper.RestoreMock(Mock, WasStarted);
+        Cleanup();
         Observer.Finish();
     end;
 
@@ -169,6 +205,20 @@ codeunit 95500 "LT TFF Tests"
         Grand.Insert();
     end;
 
+    local procedure Cleanup()
+    var
+        Parent: Record "LT TFF Parent";
+        Child: Record "LT TFF Child";
+        Grand: Record "LT TFF Grand";
+        PurchaseLine: Record "Purchase Line";
+    begin
+        Parent.DeleteAll();
+        Child.DeleteAll();
+        Grand.DeleteAll();
+        PurchaseLine.SetRange("Document No.", 'LT-TFF');
+        PurchaseLine.DeleteAll();
+    end;
+
     [TryFunction]
     local procedure TryOp(Which: Integer)
     var
@@ -176,12 +226,21 @@ codeunit 95500 "LT TFF Tests"
         Stored: Record "LT TFF Parent";
         Child: Record "LT TFF Child";
         TempHeader: Record "Purchase Header" temporary;
+        StoredHeader: Record "Purchase Header";
         TempCard: TestPage "LT TFF Temp Card";
         BufferCard: TestPage "LT TFF Buffer Card";
         RecRef: RecordRef;
         FldRef: FieldRef;
     begin
         Temp.Id := 1;
+        if Which in [34, 35] then begin
+            // A second row with no children, so a filter that does nothing shows.
+            Temp.Id := 0;
+            Temp.Insert();
+            Temp.Id := 1;
+        end;
+        if Which = 12 then
+            Temp.Id := 3;
         if Which <> 11 then
             Temp.Insert();
         // A stale value shows a CalcFields that does nothing.
@@ -243,7 +302,6 @@ codeunit 95500 "LT TFF Tests"
                 end;
             12:
                 begin
-                    Temp.Id := 3;
                     Temp.CalcFields(SumAmount);
                     Got := Format(Temp.SumAmount);
                 end;
@@ -332,6 +390,16 @@ codeunit 95500 "LT TFF Tests"
                     TempHeader.Insert();
                     TempHeader.CalcFields(Amount);
                     Got := Format(TempHeader.Amount, 0, 9);
+                end;
+            52:
+                begin
+                    TempHeader."Document Type" := TempHeader."Document Type"::Order;
+                    TempHeader."No." := 'LT-TFF';
+                    TempHeader.Insert();
+                    StoredHeader."Document Type" := StoredHeader."Document Type"::Order;
+                    StoredHeader."No." := 'LT-TFF';
+                    StoredHeader.CalcFields(Amount);
+                    Got := Format(StoredHeader.Amount, 0, 9);
                 end;
         end;
     end;

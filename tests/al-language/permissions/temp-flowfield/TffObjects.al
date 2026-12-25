@@ -3,6 +3,7 @@
 // Fixtures used: none (own objects).
 // Objects for the probe of al-runner issue 11796: FlowFields of a temporary record under permission sets that give no read on the
 // CalcFormula table.
+// local object: tables and FlowFields over tables no other set grants, pages with a temporary source and the sets under test.
 
 table 95500 "LT TFF Parent"
 {
@@ -185,6 +186,12 @@ permissionset 95502 "LT TFF Child R"
 permissionset 95503 "LT TFF Excluded"
 {
     Assignable = true;
-    IncludedPermissionSets = "LT TFF Parent R", "LT TFF Child R";
+    IncludedPermissionSets = "LT TFF Both R";
     ExcludedPermissionSets = "LT TFF Child R";
+}
+
+permissionset 95504 "LT TFF Both R"
+{
+    Assignable = true;
+    IncludedPermissionSets = "LT TFF Parent R", "LT TFF Child R";
 }
