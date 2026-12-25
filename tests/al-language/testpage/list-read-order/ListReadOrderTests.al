@@ -372,6 +372,102 @@ codeunit 65501 "TPG LRD Tests"
     end;
 
     [Test]
+    [HandlerFunctions('LrdClosingSeedHandler')]
+    procedure TestPageListReads_ClosingModal_ThenTwoOpens_SameTest()
+    // CLAIM: two lists no other test opens, opened one after the other behind a Page.RunModal whose action calls CurrPage.Close()
+    var
+        Observer: Codeunit "Probe Observer";
+        Log: Codeunit "SH Trace";
+        First: TestPage "TPG LRD ClosingAfterA";
+        Second: TestPage "TPG LRD ClosingAfterB";
+    begin
+        Initialize();
+        Page.RunModal(Page::"TPG LRD ClosingSeed");
+        Observer.Observe('modal', Log.Take());
+        First.OpenView();
+        Observer.Observe('first-open', Log.Take());
+        Second.OpenView();
+        Observer.Observe('second-open', Log.Take());
+        Observer.Finish();
+    end;
+
+    [Test]
+    [HandlerFunctions('LrdClosingSplitSeedHandler')]
+    procedure TestPageListReads_ClosingModal_Before()
+    // CLAIM: a test that ends after a Page.RunModal whose action calls CurrPage.Close()
+    var
+        Observer: Codeunit "Probe Observer";
+        Log: Codeunit "SH Trace";
+    begin
+        Initialize();
+        Page.RunModal(Page::"TPG LRD ClosingSplitSeed");
+        Observer.Observe('modal', Log.Take());
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure TestPageListReads_ClosingModal_NextTest()
+    // CLAIM: the next test after one that ran Page.RunModal whose action calls CurrPage.Close(), opening a list no other test opens
+    var
+        Observer: Codeunit "Probe Observer";
+        Log: Codeunit "SH Trace";
+        List: TestPage "TPG LRD ClosingNext";
+    begin
+        Initialize();
+        List.OpenView();
+        Observer.Observe('open', Log.Take());
+        Observer.Finish();
+    end;
+
+    [Test]
+    [HandlerFunctions('LrdStayingSeedHandler')]
+    procedure TestPageListReads_StayingModal_ThenTwoOpens_SameTest()
+    // CLAIM: two lists no other test opens, opened one after the other behind a Page.RunModal whose action leaves it open
+    var
+        Observer: Codeunit "Probe Observer";
+        Log: Codeunit "SH Trace";
+        First: TestPage "TPG LRD StayingAfterA";
+        Second: TestPage "TPG LRD StayingAfterB";
+    begin
+        Initialize();
+        Page.RunModal(Page::"TPG LRD StayingSeed");
+        Observer.Observe('modal', Log.Take());
+        First.OpenView();
+        Observer.Observe('first-open', Log.Take());
+        Second.OpenView();
+        Observer.Observe('second-open', Log.Take());
+        Observer.Finish();
+    end;
+
+    [Test]
+    [HandlerFunctions('LrdStayingSplitSeedHandler')]
+    procedure TestPageListReads_StayingModal_Before()
+    // CLAIM: a test that ends after a Page.RunModal whose action leaves it open
+    var
+        Observer: Codeunit "Probe Observer";
+        Log: Codeunit "SH Trace";
+    begin
+        Initialize();
+        Page.RunModal(Page::"TPG LRD StayingSplitSeed");
+        Observer.Observe('modal', Log.Take());
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure TestPageListReads_StayingModal_NextTest()
+    // CLAIM: the next test after one that ran Page.RunModal whose action leaves it open, opening a list no other test opens
+    var
+        Observer: Codeunit "Probe Observer";
+        Log: Codeunit "SH Trace";
+        List: TestPage "TPG LRD StayingNext";
+    begin
+        Initialize();
+        List.OpenView();
+        Observer.Observe('open', Log.Take());
+        Observer.Finish();
+    end;
+
+    [Test]
     [HandlerFunctions('LrdMessageHandler')]
     procedure TestPageListReads_OnClosePageErrorAfterSecondQuery_Edit()
     // CLAIM: on an editable List, OnClosePage raising after the second OnQueryClosePage returned true
@@ -447,6 +543,18 @@ codeunit 65501 "TPG LRD Tests"
     end;
 
     [TryFunction]
+    local procedure TryInvokeModalErr(var List: TestPage "TPG LRD ModalErr")
+    begin
+        List.Peek.Invoke();
+    end;
+
+    [TryFunction]
+    local procedure TryReadModalErr(var List: TestPage "TPG LRD ModalErr"; var Shown: Text)
+    begin
+        Shown := List.NoF.Value();
+    end;
+
+    [TryFunction]
     local procedure TryRunModalResult()
     var
         List: Page "TPG LRD ModalResult";
@@ -459,24 +567,90 @@ codeunit 65501 "TPG LRD Tests"
         Log.Add('result=' + Format(Result) + ' row=' + Row."No.");
     end;
 
+    [TryFunction]
+    local procedure TryInvokeModalResult(var List: TestPage "TPG LRD ModalResult")
+    begin
+        List.Peek.Invoke();
+    end;
+
+    [TryFunction]
+    local procedure TryReadModalResult(var List: TestPage "TPG LRD ModalResult"; var Shown: Text)
+    begin
+        Shown := List.NoF.Value();
+    end;
+
+    [ModalPageHandler]
+    procedure LrdClosingSeedHandler(var List: TestPage "TPG LRD ClosingSeed")
+    var
+        Log: Codeunit "SH Trace";
+    begin
+        Log.Add('H.in');
+        List.Peek.Invoke();
+        Log.Add('H.out');
+    end;
+
+    [ModalPageHandler]
+    procedure LrdClosingSplitSeedHandler(var List: TestPage "TPG LRD ClosingSplitSeed")
+    var
+        Log: Codeunit "SH Trace";
+    begin
+        Log.Add('H.in');
+        List.Peek.Invoke();
+        Log.Add('H.out');
+    end;
+
+    [ModalPageHandler]
+    procedure LrdStayingSeedHandler(var List: TestPage "TPG LRD StayingSeed")
+    var
+        Log: Codeunit "SH Trace";
+    begin
+        Log.Add('H.in');
+        List.Peek.Invoke();
+        Log.Add('H.out');
+    end;
+
+    [ModalPageHandler]
+    procedure LrdStayingSplitSeedHandler(var List: TestPage "TPG LRD StayingSplitSeed")
+    var
+        Log: Codeunit "SH Trace";
+    begin
+        Log.Add('H.in');
+        List.Peek.Invoke();
+        Log.Add('H.out');
+    end;
+
     [ModalPageHandler]
     procedure LrdModalErrHandler(var List: TestPage "TPG LRD ModalErr")
     var
         Log: Codeunit "SH Trace";
+        Shown: Text;
     begin
-        Log.Take();
-        List.Peek.Invoke();
-        Log.Add('H.out');
+        Log.Add('H.in');
+        if TryInvokeModalErr(List) then
+            Log.Add('H.out')
+        else
+            Log.Add('H.invoke-error ' + GetLastErrorText());
+        if TryReadModalErr(List, Shown) then
+            Log.Add('H.shown ' + Shown)
+        else
+            Log.Add('H.shown-error ' + GetLastErrorText());
     end;
 
     [ModalPageHandler]
     procedure LrdModalResultHandler(var List: TestPage "TPG LRD ModalResult")
     var
         Log: Codeunit "SH Trace";
+        Shown: Text;
     begin
-        Log.Take();
-        List.Peek.Invoke();
-        Log.Add('H.out');
+        Log.Add('H.in');
+        if TryInvokeModalResult(List) then
+            Log.Add('H.out')
+        else
+            Log.Add('H.invoke-error ' + GetLastErrorText());
+        if TryReadModalResult(List, Shown) then
+            Log.Add('H.shown ' + Shown)
+        else
+            Log.Add('H.shown-error ' + GetLastErrorText());
     end;
 
     [MessageHandler]
