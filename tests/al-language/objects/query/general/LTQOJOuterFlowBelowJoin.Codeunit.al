@@ -57,7 +57,7 @@
 //     GlobalLanguage, then ENU.
 //   - The captions of system fields follow neither the report nor a GlobalLanguage(n) of a called procedure that has returned: they have the language
 //     that the running procedure or one of its callers set.
-//   Left out: GlobalLanguage(n) inside a report, and CaptionML under 1028, 1078, 2052 and 3076, and a CaptionML that a table extension puts over a CaptionML.
+//   Left out: GlobalLanguage(n) inside a report, and CaptionML under 1028, 1078, 2052 and 3076. More captions set by table extensions: LTQFECaptionSetters.Codeunit.al.
 //   Left out: a Count over a virtual or a temporary table, because BC refuses such a query (28.5: "Query not supported due to FlowField").
 // BC versions: 27, 28, 29
 

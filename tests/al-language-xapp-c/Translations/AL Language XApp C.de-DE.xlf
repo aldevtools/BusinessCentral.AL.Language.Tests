@@ -64,6 +64,12 @@
           <target>Eigene und zwei fremde</target>
           <note from="Xliff Generator" annotates="general" priority="3">Table TlCap Own And Two Foreign - Property Caption</note>
         </trans-unit>
+        <trans-unit id="TableExtension 1181184533 - Field 2336676041 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve" al-object-target="Table 1638008909">
+          <source>C Changed Unit C</source>
+          <target>C Changed Unit C de</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">TableExtension LT QFE Union XApp C - Field C Changed Unit - Property Caption</note>
+        </trans-unit>
       </group>
     </body>
   </file>

@@ -9,6 +9,24 @@
           <note from="Developer" annotates="general" priority="2"></note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit LOC LabelGen Lang - NamedType LanguageLbl</note>
         </trans-unit>
+        <trans-unit id="TableExtension 1181184533 - Field 3988108047 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve" al-object-target="Table 1638008909">
+          <source>C Unit C</source>
+          <target>C Unit C da</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">TableExtension LT QFE Union XApp C - Field C Unit - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="TableExtension 1181184533 - Field 881168603 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve" al-object-target="Table 1638008909">
+          <source>C Changed C</source>
+          <target>C Changed C da</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">TableExtension LT QFE Union XApp C - Field C Changed - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="TableExtension 1181184533 - Field 2336676041 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve" al-object-target="Table 1638008909">
+          <source>C Changed Unit C</source>
+          <target>C Changed Unit C da</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">TableExtension LT QFE Union XApp C - Field C Changed Unit - Property Caption</note>
+        </trans-unit>
       </group>
     </body>
   </file>
