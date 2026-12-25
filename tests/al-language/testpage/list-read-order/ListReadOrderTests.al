@@ -3,9 +3,9 @@
 // Fixtures used: Probe Observer (codeunit 69160), SH Trace, "TPG CAM Row"; ListReadOrderObjects.al
 // BC versions: 27.5+ (observed by the corpus CI)
 // Area: the rows a list page reads for a TestPage before and after an action (al-runner 11547): after a sort set by the test,
-// after Last(), First() and GoToKey, and on a second open of the same page. Also two cells of al-runner 11249: OnClosePage
+// after Last(), First(), GoToKey and Next(), before a field read, and on a second open of the same page. Also two cells of al-runner 11249: OnClosePage
 // raising after a second OnQueryClosePage allowed the close, and what RunModal returns there.
-// Not measured: more than three rows, a Code[10] single-field key only, no filters, no other page type.
+// Not measured: more than three rows, no filters, no other page type, no multi-field key.
 
 codeunit 65501 "TPG LRD Tests"
 {
@@ -67,7 +67,14 @@ codeunit 65501 "TPG LRD Tests"
         Observer.Observe('shown-log', Log.Take());
         List.Peek.Invoke();
         Observer.Observe('action2', Log.Take());
-        Observer.Finish();
+        Observer.Expect('open', 'R(A.a);R(B.b);R(C.c);R(A.a);');
+        Observer.Expect('step1', 'R(A.a);R(B.b);R(C.c);');
+        Observer.Expect('step2', 'R(C.c);R(B.b);R(A.a);');
+        Observer.Expect('action', 'R(C.c);R(C.c);E(C.c);R(C.c);R(C.c);R(C.c);R(B.b);R(A.a);R(C.c);');
+        Observer.Expect('shown', 'C');
+        Observer.Expect('shown-log', '');
+        Observer.Expect('action2', 'R(C.c);E(C.c);R(C.c);R(C.c);R(C.c);R(B.b);R(A.a);R(C.c);');
+        Observer.Verify();
     end;
 
     [Test]
@@ -91,7 +98,14 @@ codeunit 65501 "TPG LRD Tests"
         Observer.Observe('shown-log', Log.Take());
         List.Peek.Invoke();
         Observer.Observe('action2', Log.Take());
-        Observer.Finish();
+        Observer.Expect('open', 'R(A.a);R(B.b);R(C.c);R(A.a);');
+        Observer.Expect('step1', 'R(A.a);R(B.b);R(C.c);');
+        Observer.Expect('step2', 'R(C.c);R(B.b);R(A.a);');
+        Observer.Expect('action', 'R(C.c);R(C.c);E(C.c);R(C.c);R(C.c);R(C.c);R(B.b);R(A.a);R(C.c);');
+        Observer.Expect('shown', 'C');
+        Observer.Expect('shown-log', '');
+        Observer.Expect('action2', 'R(C.c);E(C.c);R(C.c);R(C.c);R(C.c);R(B.b);R(A.a);R(C.c);');
+        Observer.Verify();
     end;
 
     [Test]
@@ -111,7 +125,12 @@ codeunit 65501 "TPG LRD Tests"
         Observer.Observe('action', Log.Take());
         Observer.Observe('shown', List.NoF.Value());
         Observer.Observe('shown-log', Log.Take());
-        Observer.Finish();
+        Observer.Expect('open', 'R(A.a);R(B.b);R(C.c);R(A.a);');
+        Observer.Expect('step1', 'R(C.c);R(B.b);R(A.a);');
+        Observer.Expect('action', 'R(C.c);R(C.c);E(C.c);R(C.c);R(C.c);R(B.b);R(A.a);R(C.c);');
+        Observer.Expect('shown', 'C');
+        Observer.Expect('shown-log', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -133,7 +152,13 @@ codeunit 65501 "TPG LRD Tests"
         Observer.Observe('shown-log', Log.Take());
         List.Peek.Invoke();
         Observer.Observe('action2', Log.Take());
-        Observer.Finish();
+        Observer.Expect('open', 'R(A.a);R(B.b);R(C.c);R(A.a);');
+        Observer.Expect('step1', '');
+        Observer.Expect('action', 'R(C.c);R(C.c);E(C.c);R(C.c);R(C.c);R(B.b);R(A.a);');
+        Observer.Expect('shown', 'C');
+        Observer.Expect('shown-log', '');
+        Observer.Expect('action2', 'R(C.c);R(C.c);E(C.c);R(C.c);R(C.c);R(B.b);R(A.a);');
+        Observer.Verify();
     end;
 
     [Test]
@@ -155,7 +180,13 @@ codeunit 65501 "TPG LRD Tests"
         Observer.Observe('shown-log', Log.Take());
         List.Peek.Invoke();
         Observer.Observe('action2', Log.Take());
-        Observer.Finish();
+        Observer.Expect('open', 'R(A.a);R(B.b);R(C.c);R(A.a);');
+        Observer.Expect('step1', '');
+        Observer.Expect('action', 'R(C.c);R(C.c);E(C.c);R(C.c);R(C.c);R(B.b);R(A.a);');
+        Observer.Expect('shown', 'C');
+        Observer.Expect('shown-log', '');
+        Observer.Expect('action2', 'R(C.c);R(C.c);E(C.c);R(C.c);R(C.c);R(B.b);R(A.a);');
+        Observer.Verify();
     end;
 
     [Test]
@@ -177,7 +208,13 @@ codeunit 65501 "TPG LRD Tests"
         Observer.Observe('action', Log.Take());
         Observer.Observe('shown', List.NoF.Value());
         Observer.Observe('shown-log', Log.Take());
-        Observer.Finish();
+        Observer.Expect('open', 'R(A.a);R(B.b);R(C.c);R(A.a);');
+        Observer.Expect('step1', '');
+        Observer.Expect('step2', '');
+        Observer.Expect('action', 'R(A.a);E(A.a);R(A.a);R(A.a);R(B.b);R(C.c);R(A.a);');
+        Observer.Expect('shown', 'A');
+        Observer.Expect('shown-log', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -197,7 +234,12 @@ codeunit 65501 "TPG LRD Tests"
         Observer.Observe('action', Log.Take());
         Observer.Observe('shown', List.NoF.Value());
         Observer.Observe('shown-log', Log.Take());
-        Observer.Finish();
+        Observer.Expect('open', 'R(A.a);R(B.b);R(C.c);R(A.a);');
+        Observer.Expect('step1', '');
+        Observer.Expect('action', 'R(C.c);R(C.c);E(C.c);R(C.c);R(C.c);R(B.b);R(A.a);');
+        Observer.Expect('shown', 'C');
+        Observer.Expect('shown-log', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -215,7 +257,11 @@ codeunit 65501 "TPG LRD Tests"
         Observer.Observe('action', Log.Take());
         Observer.Observe('shown', List.NoF.Value());
         Observer.Observe('shown-log', Log.Take());
-        Observer.Finish();
+        Observer.Expect('open', 'R(A.a);R(B.b);R(C.c);R(A.a);');
+        Observer.Expect('action', 'R(A.a);E(A.a);R(A.a);R(A.a);R(B.b);R(C.c);R(A.a);');
+        Observer.Expect('shown', 'A');
+        Observer.Expect('shown-log', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -237,7 +283,13 @@ codeunit 65501 "TPG LRD Tests"
         Observer.Observe('action', Log.Take());
         Observer.Observe('shown', List.NoF.Value());
         Observer.Observe('shown-log', Log.Take());
-        Observer.Finish();
+        Observer.Expect('open', 'R(A.a);R(B.b);R(C.c);R(A.a);R(A.a);C(A.a);');
+        Observer.Expect('step1', 'R(A.a);R(B.b);R(C.c);R(A.a);R(A.a);R(A.a);C(A.a);');
+        Observer.Expect('step2', 'R(C.c);R(B.b);R(A.a);R(C.c);R(C.c);R(C.c);C(C.c);');
+        Observer.Expect('action', 'R(C.c);E(C.c);R(C.c);R(C.c);R(C.c);R(B.b);R(A.a);R(C.c);R(C.c);R(C.c);C(C.c);');
+        Observer.Expect('shown', 'C');
+        Observer.Expect('shown-log', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -257,7 +309,12 @@ codeunit 65501 "TPG LRD Tests"
         Observer.Observe('action', Log.Take());
         Observer.Observe('shown', List.NoF.Value());
         Observer.Observe('shown-log', Log.Take());
-        Observer.Finish();
+        Observer.Expect('open', 'R(A.a);R(B.b);R(C.c);R(A.a);R(A.a);C(A.a);');
+        Observer.Expect('step1', 'R(C.c);R(B.b);R(A.a);R(C.c);R(C.c);C(C.c);');
+        Observer.Expect('action', 'R(C.c);E(C.c);R(C.c);R(C.c);R(B.b);R(A.a);R(C.c);R(C.c);C(C.c);');
+        Observer.Expect('shown', 'C');
+        Observer.Expect('shown-log', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -277,7 +334,12 @@ codeunit 65501 "TPG LRD Tests"
         Observer.Observe('action', Log.Take());
         Observer.Observe('shown', List.NoF.Value());
         Observer.Observe('shown-log', Log.Take());
-        Observer.Finish();
+        Observer.Expect('open', 'R(A.a);R(B.b);R(C.c);R(A.a);R(A.a);C(A.a);');
+        Observer.Expect('step1', 'R(C.c);R(C.c);C(C.c);');
+        Observer.Expect('action', 'R(C.c);E(C.c);R(C.c);R(C.c);R(B.b);R(A.a);R(C.c);R(C.c);C(C.c);');
+        Observer.Expect('shown', 'C');
+        Observer.Expect('shown-log', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -299,7 +361,13 @@ codeunit 65501 "TPG LRD Tests"
         Observer.Observe('action', Log.Take());
         Observer.Observe('shown', List.NoF.Value());
         Observer.Observe('shown-log', Log.Take());
-        Observer.Finish();
+        Observer.Expect('open', 'R(A.a);R(B.b);R(C.c);R(A.a);R(A.a);C(A.a);');
+        Observer.Expect('step1', 'R(C.c);R(C.c);C(C.c);');
+        Observer.Expect('step2', 'R(A.a);R(A.a);C(A.a);');
+        Observer.Expect('action', 'R(A.a);E(A.a);R(A.a);R(A.a);R(B.b);R(C.c);R(A.a);R(A.a);C(A.a);');
+        Observer.Expect('shown', 'A');
+        Observer.Expect('shown-log', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -319,7 +387,12 @@ codeunit 65501 "TPG LRD Tests"
         Observer.Observe('action', Log.Take());
         Observer.Observe('shown', List.NoF.Value());
         Observer.Observe('shown-log', Log.Take());
-        Observer.Finish();
+        Observer.Expect('open', 'R(A.a);R(B.b);R(C.c);R(A.a);R(A.a);C(A.a);');
+        Observer.Expect('step1', 'R(B.b);R(B.b);C(B.b);R(C.c);R(C.c);C(C.c);');
+        Observer.Expect('action', 'R(C.c);E(C.c);R(C.c);R(C.c);R(B.b);R(A.a);R(C.c);R(C.c);C(C.c);');
+        Observer.Expect('shown', 'C');
+        Observer.Expect('shown-log', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -337,7 +410,11 @@ codeunit 65501 "TPG LRD Tests"
         Observer.Observe('action', Log.Take());
         Observer.Observe('shown', List.NoF.Value());
         Observer.Observe('shown-log', Log.Take());
-        Observer.Finish();
+        Observer.Expect('open', 'R(A.a);R(B.b);R(C.c);R(A.a);R(A.a);C(A.a);');
+        Observer.Expect('action', 'R(A.a);E(A.a);R(A.a);R(A.a);R(B.b);R(C.c);R(A.a);R(A.a);C(A.a);');
+        Observer.Expect('shown', 'A');
+        Observer.Expect('shown-log', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -361,7 +438,13 @@ codeunit 65501 "TPG LRD Tests"
         Observer.Observe('second-action', Log.Take());
         List.Close();
         Observer.Observe('second-close', Log.Take());
-        Observer.Finish();
+        Observer.Expect('first-open', 'R(A.a);R(B.b);R(C.c);R(A.a);');
+        Observer.Expect('first-action', 'R(A.a);E(A.a);R(A.a);R(A.a);R(B.b);R(C.c);R(A.a);');
+        Observer.Expect('first-close', '');
+        Observer.Expect('second-open', 'R(A.a);R(B.b);R(C.c);R(A.a);');
+        Observer.Expect('second-action', 'R(A.a);E(A.a);R(A.a);R(A.a);R(B.b);R(C.c);R(A.a);');
+        Observer.Expect('second-close', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -387,7 +470,13 @@ codeunit 65501 "TPG LRD Tests"
         Observer.Observe('second-action', Log.Take());
         List.Close();
         Observer.Observe('second-close', Log.Take());
-        Observer.Finish();
+        Observer.Expect('first-open', 'R(A.a);R(B.b);R(C.c);R(A.a);');
+        Observer.Expect('first-action', 'R(C.c);R(C.c);E(C.c);R(C.c);R(C.c);R(B.b);R(A.a);');
+        Observer.Expect('first-close', 'R(C.c);');
+        Observer.Expect('second-open', 'R(A.a);R(B.b);R(C.c);R(A.a);');
+        Observer.Expect('second-action', 'R(C.c);R(C.c);E(C.c);R(C.c);R(C.c);R(B.b);R(A.a);');
+        Observer.Expect('second-close', 'R(C.c);');
+        Observer.Verify();
     end;
 
     [Test]
@@ -408,7 +497,12 @@ codeunit 65501 "TPG LRD Tests"
         Observer.Observe('action', Log.Take());
         Observer.Observe('shown', List.NoF.Value());
         Observer.Observe('shown-log', Log.Take());
-        Observer.Finish();
+        Observer.Expect('open', 'R(A.b);R(B.c);R(C.a);R(A.b);');
+        Observer.Expect('step1', 'R(C.a);R(A.b);R(B.c);');
+        Observer.Expect('action', 'R(C.a);R(C.a);E(C.a);R(C.a);R(C.a);R(C.a);R(A.b);R(B.c);R(C.a);');
+        Observer.Expect('shown', 'C');
+        Observer.Expect('shown-log', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -431,7 +525,13 @@ codeunit 65501 "TPG LRD Tests"
         Observer.Observe('action', Log.Take());
         Observer.Observe('shown', List.NoF.Value());
         Observer.Observe('shown-log', Log.Take());
-        Observer.Finish();
+        Observer.Expect('open', 'R(A.b);R(B.c);R(C.a);R(A.b);');
+        Observer.Expect('step1', 'R(C.a);R(A.b);R(B.c);');
+        Observer.Expect('step2', 'R(B.c);R(A.b);R(C.a);');
+        Observer.Expect('action', 'R(B.c);R(B.c);E(B.c);R(B.c);R(B.c);R(B.c);R(A.b);R(C.a);R(B.c);');
+        Observer.Expect('shown', 'B');
+        Observer.Expect('shown-log', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -452,7 +552,12 @@ codeunit 65501 "TPG LRD Tests"
         Observer.Observe('action', Log.Take());
         Observer.Observe('shown', List.NoF.Value());
         Observer.Observe('shown-log', Log.Take());
-        Observer.Finish();
+        Observer.Expect('open', 'R(A.b);R(B.c);R(C.a);R(A.b);R(A.b);C(A.b);');
+        Observer.Expect('step1', 'R(C.a);R(A.b);R(B.c);R(C.a);R(C.a);R(C.a);C(C.a);');
+        Observer.Expect('action', 'R(C.a);E(C.a);R(C.a);R(C.a);R(C.a);R(A.b);R(B.c);R(C.a);R(C.a);R(C.a);C(C.a);');
+        Observer.Expect('shown', 'C');
+        Observer.Expect('shown-log', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -475,7 +580,13 @@ codeunit 65501 "TPG LRD Tests"
         Observer.Observe('action', Log.Take());
         Observer.Observe('shown', List.NoF.Value());
         Observer.Observe('shown-log', Log.Take());
-        Observer.Finish();
+        Observer.Expect('open', 'R(A.b);R(B.c);R(C.a);R(A.b);R(A.b);C(A.b);');
+        Observer.Expect('step1', 'R(C.a);R(A.b);R(B.c);R(C.a);R(C.a);R(C.a);C(C.a);');
+        Observer.Expect('step2', 'R(B.c);R(A.b);R(C.a);R(B.c);R(B.c);R(B.c);C(B.c);');
+        Observer.Expect('action', 'R(B.c);E(B.c);R(B.c);R(B.c);R(B.c);R(A.b);R(C.a);R(B.c);R(B.c);R(B.c);C(B.c);');
+        Observer.Expect('shown', 'B');
+        Observer.Expect('shown-log', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -493,7 +604,10 @@ codeunit 65501 "TPG LRD Tests"
         Observer.Observe('step1', Log.Take());
         List.Peek.Invoke();
         Observer.Observe('action', Log.Take());
-        Observer.Finish();
+        Observer.Expect('open', 'R(A.a);R(B.b);R(C.c);R(A.a);');
+        Observer.Expect('step1', '');
+        Observer.Expect('action', 'R(B.b);R(B.b);E(B.b);R(B.b);R(B.b);R(C.c);R(B.b);R(A.a);');
+        Observer.Verify();
     end;
 
     [Test]
@@ -511,7 +625,10 @@ codeunit 65501 "TPG LRD Tests"
         Observer.Observe('step1', Log.Take());
         List.Peek.Invoke();
         Observer.Observe('action', Log.Take());
-        Observer.Finish();
+        Observer.Expect('open', 'R(A.a);R(B.b);R(C.c);R(A.a);');
+        Observer.Expect('step1', '');
+        Observer.Expect('action', 'R(B.b);R(B.b);E(B.b);R(B.b);R(B.b);R(C.c);R(B.b);R(A.a);');
+        Observer.Verify();
     end;
 
     [Test]
@@ -531,7 +648,12 @@ codeunit 65501 "TPG LRD Tests"
         Observer.Observe('value-log', Log.Take());
         List.Peek.Invoke();
         Observer.Observe('action', Log.Take());
-        Observer.Finish();
+        Observer.Expect('open', 'R(A.a);R(B.b);R(C.c);R(A.a);');
+        Observer.Expect('step1', '');
+        Observer.Expect('value', 'C');
+        Observer.Expect('value-log', '');
+        Observer.Expect('action', 'R(C.c);R(C.c);E(C.c);R(C.c);R(C.c);R(B.b);R(A.a);');
+        Observer.Verify();
     end;
 
     [Test]
@@ -553,7 +675,13 @@ codeunit 65501 "TPG LRD Tests"
         Observer.Observe('value-log', Log.Take());
         List.Peek.Invoke();
         Observer.Observe('action', Log.Take());
-        Observer.Finish();
+        Observer.Expect('open', 'R(A.a);R(B.b);R(C.c);R(A.a);');
+        Observer.Expect('step1', 'R(A.a);R(B.b);R(C.c);');
+        Observer.Expect('step2', 'R(C.c);R(B.b);R(A.a);');
+        Observer.Expect('value', 'C');
+        Observer.Expect('value-log', '');
+        Observer.Expect('action', 'R(C.c);R(C.c);E(C.c);R(C.c);R(C.c);R(C.c);R(B.b);R(A.a);R(C.c);');
+        Observer.Verify();
     end;
 
     [Test]
@@ -569,7 +697,9 @@ codeunit 65501 "TPG LRD Tests"
         Observer.Observe('open', Log.Take());
         List.Peek.Invoke();
         Observer.Observe('action', Log.Take());
-        Observer.Finish();
+        Observer.Expect('open', 'R(A.a);R(B.b);R(C.c);R(A.a);');
+        Observer.Expect('action', 'R(A.a);E(A.a);R(A.a);R(A.a);R(B.b);R(C.c);R(A.a);');
+        Observer.Verify();
     end;
 
     [Test]
@@ -585,7 +715,9 @@ codeunit 65501 "TPG LRD Tests"
         Observer.Observe('open', Log.Take());
         List.Peek.Invoke();
         Observer.Observe('action', Log.Take());
-        Observer.Finish();
+        Observer.Expect('open', 'R(A.a);R(B.b);R(C.c);R(A.a);');
+        Observer.Expect('action', 'R(A.a);E(A.a);R(A.a);R(A.a);R(B.b);R(C.c);R(A.a);');
+        Observer.Verify();
     end;
 
     [Test]
@@ -605,7 +737,10 @@ codeunit 65501 "TPG LRD Tests"
         Observer.Observe('first-open', Log.Take());
         Second.OpenView();
         Observer.Observe('second-open', Log.Take());
-        Observer.Finish();
+        Observer.Expect('modal', 'R(A.a);R(B.b);R(C.c);R(A.a);H.in;R(A.a);E(A.a);R(A.a);H.out;');
+        Observer.Expect('first-open', 'R(A.a);R(B.b);R(C.c);R(A.a);');
+        Observer.Expect('second-open', 'R(A.a);R(B.b);R(C.c);R(A.a);');
+        Observer.Verify();
     end;
 
     [Test]
@@ -619,7 +754,8 @@ codeunit 65501 "TPG LRD Tests"
         Initialize();
         Page.RunModal(Page::"TPG LRD ClosingSplitSeed");
         Observer.Observe('modal', Log.Take());
-        Observer.Finish();
+        Observer.Expect('modal', 'R(A.a);R(B.b);R(C.c);R(A.a);H.in;R(A.a);E(A.a);R(A.a);H.out;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -633,7 +769,8 @@ codeunit 65501 "TPG LRD Tests"
         Initialize();
         List.OpenView();
         Observer.Observe('open', Log.Take());
-        Observer.Finish();
+        Observer.Expect('open', 'R(A.a);R(B.b);R(C.c);R(A.a);');
+        Observer.Verify();
     end;
 
     [Test]
@@ -653,7 +790,10 @@ codeunit 65501 "TPG LRD Tests"
         Observer.Observe('first-open', Log.Take());
         Second.OpenView();
         Observer.Observe('second-open', Log.Take());
-        Observer.Finish();
+        Observer.Expect('modal', 'R(A.a);R(B.b);R(C.c);R(A.a);H.in;R(A.a);E(A.a);R(A.a);R(A.a);R(B.b);R(C.c);R(A.a);H.out;');
+        Observer.Expect('first-open', 'R(A.a);R(B.b);R(C.c);R(A.a);');
+        Observer.Expect('second-open', 'R(A.a);R(B.b);R(C.c);R(A.a);');
+        Observer.Verify();
     end;
 
     [Test]
@@ -667,7 +807,8 @@ codeunit 65501 "TPG LRD Tests"
         Initialize();
         Page.RunModal(Page::"TPG LRD StayingSplitSeed");
         Observer.Observe('modal', Log.Take());
-        Observer.Finish();
+        Observer.Expect('modal', 'R(A.a);R(B.b);R(C.c);R(A.a);H.in;R(A.a);E(A.a);R(A.a);R(A.a);R(B.b);R(C.c);R(A.a);H.out;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -681,7 +822,8 @@ codeunit 65501 "TPG LRD Tests"
         Initialize();
         List.OpenView();
         Observer.Observe('open', Log.Take());
-        Observer.Finish();
+        Observer.Expect('open', 'R(A.a);R(B.b);R(C.c);R(A.a);');
+        Observer.Verify();
     end;
 
     [Test]
@@ -705,7 +847,19 @@ codeunit 65501 "TPG LRD Tests"
         Observer.Observe('close-ok', Format(TryClose(List)));
         Observer.ObserveError('close');
         Observer.Observe('close-log', Log.Take());
-        Observer.Finish();
+        Observer.Expect('invoke-ok', 'No');
+        Observer.Expect('invoke|text', 'One or more errors occurred while closing the page.\\close page');
+        Observer.Expect('invoke|code', 'TestWrapped');
+        Observer.Expect('action', 'R(A.a);Q(OK);M(query close);E(A.a);R(A.a);Q(OK);X;');
+        Observer.Expect('shown-ok', 'No');
+        Observer.Expect('shown-error|text', 'The TestPage is not open.');
+        Observer.Expect('shown-error|code', 'TestPageNotOpened');
+        Observer.Expect('shown-log', '');
+        Observer.Expect('close-ok', 'No');
+        Observer.Expect('close|text', 'The TestPage is not open.');
+        Observer.Expect('close|code', 'TestPageNotOpened');
+        Observer.Expect('close-log', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -720,7 +874,11 @@ codeunit 65501 "TPG LRD Tests"
         Observer.Observe('run-ok', Format(TryRunModalErr()));
         Observer.ObserveError('run');
         Observer.Observe('log', Log.Take());
-        Observer.Finish();
+        Observer.Expect('run-ok', 'Yes');
+        Observer.Expect('run|text', 'The TestPage is not open.');
+        Observer.Expect('run|code', 'TestPageNotOpened');
+        Observer.Expect('log', 'R(A.a);R(B.b);R(C.c);R(A.a);H.in;R(A.a);Q(OK);M(query close);E(A.a);R(A.a);Q(OK);X;H.invoke-error One or more errors occurred while closing the page.\\close page;H.shown-error The TestPage is not open.;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -735,7 +893,11 @@ codeunit 65501 "TPG LRD Tests"
         Observer.Observe('run-ok', Format(TryRunModalResult()));
         Observer.ObserveError('run');
         Observer.Observe('log', Log.Take());
-        Observer.Finish();
+        Observer.Expect('run-ok', 'Yes');
+        Observer.Expect('run|text', 'The TestPage is not open.');
+        Observer.Expect('run|code', 'TestPageNotOpened');
+        Observer.Expect('log', 'R(A.a);R(B.b);R(C.c);R(A.a);H.in;R(A.a);Q(OK);M(query close);E(A.a);R(A.a);Q(OK);X;H.out;H.shown-error The TestPage is not open.;result=OK row=A;');
+        Observer.Verify();
     end;
 
     [TryFunction]
