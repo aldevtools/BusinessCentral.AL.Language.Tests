@@ -10,7 +10,7 @@ codeunit 84916 "CNP Session Kind Test"
 
     [Test]
     procedure SameSession_Library()
-    // CLAIM: the control: the test session runs the worker; the library path gives the values of the same-session call kind cells.
+    // CLAIM: the control: the test session runs the worker; the path through a library codeunit gives, when the owner writes (mode 1) and when the owner runs the register (mode 2), the values of the same-session call kind cells.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -22,7 +22,7 @@ codeunit 84916 "CNP Session Kind Test"
 #if BC28PLUS
     [Test]
     procedure StartSession_Library()
-    // CLAIM: a session StartSession started runs the worker; the library path gives the values of the same-session call kind cells.
+    // CLAIM: a session StartSession started runs the worker; the path through a library codeunit gives, when the owner writes (mode 1) and when the owner runs the register (mode 2), the values of the same-session call kind cells.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -34,7 +34,7 @@ codeunit 84916 "CNP Session Kind Test"
 
     [Test]
     procedure SameSession_TableExt()
-    // CLAIM: the control: the test session runs the worker; the library path gives the values of the same-session call kind cells.
+    // CLAIM: the control: the test session runs the worker; the path through a table extension procedure gives, when the owner writes (mode 1) and when the owner runs the register (mode 2), the values of the same-session call kind cells.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -46,7 +46,7 @@ codeunit 84916 "CNP Session Kind Test"
 #if BC28PLUS
     [Test]
     procedure StartSession_TableExt()
-    // CLAIM: a session StartSession started runs the worker; the library path gives the values of the same-session call kind cells.
+    // CLAIM: a session StartSession started runs the worker; the path through a table extension procedure gives, when the owner writes (mode 1) and when the owner runs the register (mode 2), the values of the same-session call kind cells.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -58,7 +58,7 @@ codeunit 84916 "CNP Session Kind Test"
 
     [Test]
     procedure SameSession_ErrorInWorker()
-    // CLAIM: the control: the test session runs the worker; the library path gives the values of the same-session call kind cells.
+    // CLAIM: the control: the test session runs the worker; the library path with an error after the holder gives, when the owner writes (mode 1) and when the owner runs the register (mode 2), the values of the same-session call kind cells.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -70,7 +70,7 @@ codeunit 84916 "CNP Session Kind Test"
 #if BC28PLUS
     [Test]
     procedure StartSession_ErrorInWorker()
-    // CLAIM: a session StartSession started runs the worker; the library path gives the values of the same-session call kind cells.
+    // CLAIM: a session StartSession started runs the worker; the library path with an error after the holder gives, when the owner writes (mode 1) and when the owner runs the register (mode 2), the values of the same-session call kind cells.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -82,7 +82,7 @@ codeunit 84916 "CNP Session Kind Test"
 
     [Test]
     procedure SameSession_LibraryNoCommit()
-    // CLAIM: the control: the test session runs the worker; a library without a Commit gives the values of the same-session call kind cells.
+    // CLAIM: the control: the test session runs the worker; the path through a library codeunit without a Commit gives, when the owner writes (mode 1, the only mode this cell runs), the values of the same-session call kind cells.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -94,7 +94,7 @@ codeunit 84916 "CNP Session Kind Test"
 #if BC28PLUS
     [Test]
     procedure StartSession_LibraryNoCommit()
-    // CLAIM: a session StartSession started runs the worker; a library without a Commit gives the values of the same-session call kind cells.
+    // CLAIM: a session StartSession started runs the worker; the path through a library codeunit without a Commit gives, when the owner writes (mode 1, the only mode this cell runs), the values of the same-session call kind cells.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -106,7 +106,7 @@ codeunit 84916 "CNP Session Kind Test"
 
     [Test]
     procedure SameSession_TableExtNoCommit()
-    // CLAIM: the control: the test session runs the worker; a library without a Commit gives the values of the same-session call kind cells.
+    // CLAIM: the control: the test session runs the worker; the table extension path to a library without a Commit gives, when the owner writes (mode 1, the only mode this cell runs), the values of the same-session call kind cells.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -118,7 +118,7 @@ codeunit 84916 "CNP Session Kind Test"
 #if BC28PLUS
     [Test]
     procedure StartSession_TableExtNoCommit()
-    // CLAIM: a session StartSession started runs the worker; a library without a Commit gives the values of the same-session call kind cells.
+    // CLAIM: a session StartSession started runs the worker; the table extension path to a library without a Commit gives, when the owner writes (mode 1, the only mode this cell runs), the values of the same-session call kind cells.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -130,7 +130,7 @@ codeunit 84916 "CNP Session Kind Test"
 
     [Test]
     procedure SameSession_ErrorInWorkerNoCommit()
-    // CLAIM: the control: the test session runs the worker; a library without a Commit gives the values of the same-session call kind cells.
+    // CLAIM: the control: the test session runs the worker; the path through a library without a Commit, with an error after the holder, gives, when the owner writes (mode 1, the only mode this cell runs), the values of the same-session call kind cells.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -142,7 +142,7 @@ codeunit 84916 "CNP Session Kind Test"
 #if BC28PLUS
     [Test]
     procedure StartSession_ErrorInWorkerNoCommit()
-    // CLAIM: a session StartSession started runs the worker; a library without a Commit gives the values of the same-session call kind cells.
+    // CLAIM: a session StartSession started runs the worker; the path through a library without a Commit, with an error after the holder, gives, when the owner writes (mode 1, the only mode this cell runs), the values of the same-session call kind cells.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -154,7 +154,7 @@ codeunit 84916 "CNP Session Kind Test"
 
     [Test]
     procedure BackgroundTask_Library()
-    // CLAIM: a page background task runs the worker; the library path gives the values of the same-session call kind cells.
+    // CLAIM: a page background task runs the worker; the path through a library codeunit gives, when the owner writes (mode 1, the only mode this cell runs), the values of the same-session call kind cells.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -165,7 +165,7 @@ codeunit 84916 "CNP Session Kind Test"
 
     [Test]
     procedure BackgroundTask_TableExt()
-    // CLAIM: a page background task runs the worker; the library path gives the values of the same-session call kind cells.
+    // CLAIM: a page background task runs the worker; the path through a table extension procedure gives, when the owner writes (mode 1, the only mode this cell runs), the values of the same-session call kind cells.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -176,7 +176,7 @@ codeunit 84916 "CNP Session Kind Test"
 
     [Test]
     procedure BackgroundTask_ErrorInWorker()
-    // CLAIM: a page background task runs the worker; the library path gives the values of the same-session call kind cells.
+    // CLAIM: a page background task runs the worker; the library path with an error after the holder gives, when the owner writes (mode 1, the only mode this cell runs), the values of the same-session call kind cells.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -187,7 +187,7 @@ codeunit 84916 "CNP Session Kind Test"
 
     [Test]
     procedure BackgroundTask_LibraryNoCommit()
-    // CLAIM: a page background task runs the worker; a library without a Commit gives the values of the same-session call kind cells.
+    // CLAIM: a page background task runs the worker; the path through a library codeunit without a Commit gives, when the owner writes (mode 1, the only mode this cell runs), the values of the same-session call kind cells.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -198,7 +198,7 @@ codeunit 84916 "CNP Session Kind Test"
 
     [Test]
     procedure BackgroundTask_TableExtNoCommit()
-    // CLAIM: a page background task runs the worker; a library without a Commit gives the values of the same-session call kind cells.
+    // CLAIM: a page background task runs the worker; the table extension path to a library without a Commit gives, when the owner writes (mode 1, the only mode this cell runs), the values of the same-session call kind cells.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -209,7 +209,7 @@ codeunit 84916 "CNP Session Kind Test"
 
     [Test]
     procedure BackgroundTask_ErrorInWorkerNoCommit()
-    // CLAIM: a page background task runs the worker; a library without a Commit gives the values of the same-session call kind cells.
+    // CLAIM: a page background task runs the worker; the path through a library without a Commit, with an error after the holder, gives, when the owner writes (mode 1, the only mode this cell runs), the values of the same-session call kind cells.
     var
         Observer: Codeunit "Probe Observer";
     begin
