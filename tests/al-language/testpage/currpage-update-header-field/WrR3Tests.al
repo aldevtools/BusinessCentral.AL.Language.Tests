@@ -660,7 +660,7 @@ codeunit 64405 "LT WR3 H1 ListPlus Tests"
     end;
 }
 
-codeunit 64412 "LT WR3 H1 Ws Tests"
+codeunit 64601 "LT WR3 H1 Ws Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -988,7 +988,7 @@ codeunit 64412 "LT WR3 H1 Ws Tests"
     end;
 }
 
-codeunit 64413 "LT WR3 H1 WsIns Tests"
+codeunit 64602 "LT WR3 H1 WsIns Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;

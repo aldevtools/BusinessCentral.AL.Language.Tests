@@ -3,7 +3,7 @@
 // At 20 rows nothing more is read. At OK and Close BC reads the current row when the last OnAfterGetRecord ran for another row.
 // It also reads it after a walk to the end of 40, 60, 80 or 100 rows (not after Last).
 
-codeunit 64422 "LT WR3 H2 Walk Tests"
+codeunit 64603 "LT WR3 H2 Walk Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;
