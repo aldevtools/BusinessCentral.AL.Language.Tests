@@ -40,7 +40,7 @@
 //     seed+1 (P1, P1N, P1O, P4, P4N, P4O), after two seed+2 (P2, P5), after Range(3) seed+3 (P3, P6). Current reads the seed
 //     after one Next (the first Next returns the seed).
 //   - X: the key is there, and the sequences read as inserted (Current seed, Next seed): the guarded codeunit took nothing.
-// Not built on the Windows nightly (LT_WINDOWS_HOST): it runs every codeunit through 130450 on BC 28 and later too, where these codeunits report no result or fail (Harness, above).
+// Not built on the Windows nightly (LT_WINDOWS_HOST): it runs every codeunit through 130450 on BC 28 and later too, where some of these codeunits report no result or fail (Harness, above).
 // BC versions: 28.5, 29.0
 
 #if BC28PLUS and not LT_WINDOWS_HOST
