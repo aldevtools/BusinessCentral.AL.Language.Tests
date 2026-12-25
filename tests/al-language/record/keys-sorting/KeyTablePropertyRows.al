@@ -1,6 +1,9 @@
 // Pins the columns of the Key virtual table that come from the key's own properties: SQLIndex, Enabled, MaintainSQLIndex,
 // MaintainSIFTIndex, Clustered and ObsoleteState (AL Runner issues 11181 and 8583). Every table below declares its own keys,
 // because the keys are what is under test.
+// The tests also read the "Key" and SumIndexFields columns, the rows each table type has, KeyRef.Active(), KeyCount,
+// and SetView, SetCurrentKey, CurrentKeyIndex and KeyIndex on a temporary-type table.
+// Documentation: https://learn.microsoft.com/dynamics365/business-central/dev-itpro/developer/devenv-table-keys
 // local object: the test enumerates the table's keys.
 
 table 83300 "LT Key Prop A"
@@ -1013,7 +1016,8 @@ codeunit 83300 "LT Key Property Rows"
     begin
         Ref.Open(Database::"LT Key Prop H");
         asserterror Ref.CurrentKeyIndex(2);
-        Assert.ExpectedError('table does not have an active key at index 2');
+        Assert.AreEqual('DB:KeyNotFound', GetLastErrorCode(), 'code');
+        Assert.AreEqual('The LT Key Prop H table does not have an active key at index 2.', GetLastErrorText(), 'text');
     end;
 
     [Test]
