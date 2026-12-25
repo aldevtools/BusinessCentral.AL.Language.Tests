@@ -18,4 +18,37 @@ page 94397 "ASN Card"
             }
         }
     }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(DoNothing)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                end;
+            }
+            action(UpdatePage)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    CurrPage.Update(false);
+                end;
+            }
+            action(UpdateAndSave)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    CurrPage.Update(true);
+                end;
+            }
+        }
+    }
 }
