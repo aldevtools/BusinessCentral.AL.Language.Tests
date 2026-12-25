@@ -24,6 +24,12 @@ table 69812 "LT FSR2 Row"
             FieldClass = FlowField;
             CalcFormula = count("LT FSR2 Use" where("Component No." = field("Component No.")));
         }
+        field(9; Moment; DateTime) { DataClassification = CustomerContent; }
+        field(10; Hour; Time) { DataClassification = CustomerContent; }
+        field(11; Token; Guid) { DataClassification = CustomerContent; }
+        field(12; Big; BigInteger) { DataClassification = CustomerContent; }
+        field(13; Formula; DateFormula) { DataClassification = CustomerContent; }
+        field(14; Span; Duration) { DataClassification = CustomerContent; }
     }
 
     keys
@@ -93,6 +99,16 @@ codeunit 69862 "LT FSR2 Ctl"
                 end;
             'setfilter':
                 Rec.SetFilter("Component No.", 'W*|C*');
+            'getchain':
+                begin
+                    Rec.Reset();
+                    if Rec.Get('CHAIN') then;
+                end;
+            'findlast':
+                begin
+                    Rec.Reset();
+                    if Rec.FindLast() then;
+                end;
             'nomatch':
                 begin
                     Rec.Reset();
@@ -143,6 +159,21 @@ codeunit 69862 "LT FSR2 Ctl"
             Rec.Day := 20260101D;
             Rec.Amount := 1.5;
         end;
+        if ComponentNo = 'SADDLE' then begin
+            Rec.Moment := CreateDateTime(20260102D, 100000T);
+            Rec.Hour := 100000T;
+            Rec.Token := '{22222222-2222-2222-2222-222222222222}';
+            Rec.Big := 5000000002L;
+            Evaluate(Rec.Formula, '<2D>');
+            Rec.Span := 120000;
+        end else begin
+            Rec.Moment := CreateDateTime(20260101D, 090000T);
+            Rec.Hour := 090000T;
+            Rec.Token := '{11111111-1111-1111-1111-111111111111}';
+            Rec.Big := 5000000001L;
+            Evaluate(Rec.Formula, '<1D>');
+            Rec.Span := 60000;
+        end;
         Rec.Name := LowerCase(ComponentNo);
         Rec.Insert();
     end;
@@ -171,6 +202,12 @@ page 69751 "LT FSR2 Temp Part"
                 field(Amount; Rec.Amount) { ApplicationArea = All; }
                 field(Name; Rec.Name) { ApplicationArea = All; }
                 field(Uses; Rec.Uses) { ApplicationArea = All; }
+                field(Moment; Rec.Moment) { ApplicationArea = All; }
+                field(Hour; Rec.Hour) { ApplicationArea = All; }
+                field(Token; Rec.Token) { ApplicationArea = All; }
+                field(Big; Rec.Big) { ApplicationArea = All; }
+                field(Formula; Rec.Formula) { ApplicationArea = All; }
+                field(Span; Rec.Span) { ApplicationArea = All; }
             }
         }
     }
@@ -216,6 +253,12 @@ page 69752 "LT FSR2 Part"
                 field(Amount; Rec.Amount) { ApplicationArea = All; }
                 field(Name; Rec.Name) { ApplicationArea = All; }
                 field(Uses; Rec.Uses) { ApplicationArea = All; }
+                field(Moment; Rec.Moment) { ApplicationArea = All; }
+                field(Hour; Rec.Hour) { ApplicationArea = All; }
+                field(Token; Rec.Token) { ApplicationArea = All; }
+                field(Big; Rec.Big) { ApplicationArea = All; }
+                field(Formula; Rec.Formula) { ApplicationArea = All; }
+                field(Span; Rec.Span) { ApplicationArea = All; }
             }
         }
     }
@@ -257,6 +300,12 @@ page 69753 "LT FSR2 Card Part"
                 field(Amount; Rec.Amount) { ApplicationArea = All; }
                 field(Name; Rec.Name) { ApplicationArea = All; }
                 field(Uses; Rec.Uses) { ApplicationArea = All; }
+                field(Moment; Rec.Moment) { ApplicationArea = All; }
+                field(Hour; Rec.Hour) { ApplicationArea = All; }
+                field(Token; Rec.Token) { ApplicationArea = All; }
+                field(Big; Rec.Big) { ApplicationArea = All; }
+                field(Formula; Rec.Formula) { ApplicationArea = All; }
+                field(Span; Rec.Span) { ApplicationArea = All; }
             }
         }
     }
@@ -538,15 +587,6 @@ page 69758 "LT FSR2 Mixed Host"
                 trigger OnAction()
                 begin
                     CurrPage.Lines.Page.PeekRec();
-                end;
-            }
-            action(PeekInfo)
-            {
-                ApplicationArea = All;
-
-                trigger OnAction()
-                begin
-                    CurrPage.Info.Page.PeekRec();
                 end;
             }
         }

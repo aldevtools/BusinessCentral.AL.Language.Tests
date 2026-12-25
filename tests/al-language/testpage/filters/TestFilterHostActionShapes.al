@@ -17,7 +17,8 @@
 // The walk is the same before and after, also when Next, Last or a value read is the first test call. When the action
 // leaves no row that the filter matches (temporary and stored), First answers No and GetFilter still answers the filter.
 // A walk can list a line past the last row: 'SADDLE|SADDLE|' is the SADDLE row and that line.
-// Not measured: an unfiltered part beside the filtered one (only its Rec is read), a filtered part the action does not
+// Not measured: an unfiltered part beside the filtered one (only its Rec, and only in
+// the ChangeLast cells), a filtered part the action does not
 // change, a part over a table with a SubPageLink, a host with a source table, a CardPart as the changed part, a second
 // change, a part's CurrPage.Update, OpenView without a temporary part, and the full cross of these groups.
 // Every cell: filter, walk, the action, what the page code saw, the first test call, walk, TestPage Filter.GetFilter, then a
@@ -90,6 +91,8 @@ codeunit 69863 "LT FSR2 Test"
                 Answer := Format(P.Lines.Next(), 0, 9) + ' ';
             'last':
                 Answer := Format(P.Lines.Last(), 0, 9) + ' ';
+            'previous':
+                Answer := Format(P.Lines.Previous(), 0, 9) + ' ';
         end;
         Answer += P.Lines.ComponentNo.Value;
     end;
@@ -137,6 +140,8 @@ codeunit 69863 "LT FSR2 Test"
                 Answer := Format(P.Lines.Next(), 0, 9) + ' ';
             'last':
                 Answer := Format(P.Lines.Last(), 0, 9) + ' ';
+            'previous':
+                Answer := Format(P.Lines.Previous(), 0, 9) + ' ';
         end;
         Answer += P.Lines.ComponentNo.Value;
     end;
@@ -184,6 +189,8 @@ codeunit 69863 "LT FSR2 Test"
                 Answer := Format(P.Lines.Next(), 0, 9) + ' ';
             'last':
                 Answer := Format(P.Lines.Last(), 0, 9) + ' ';
+            'previous':
+                Answer := Format(P.Lines.Previous(), 0, 9) + ' ';
         end;
         Answer += P.Lines.ComponentNo.Value;
     end;
@@ -231,6 +238,8 @@ codeunit 69863 "LT FSR2 Test"
                 Answer := Format(P.Lines.Next(), 0, 9) + ' ';
             'last':
                 Answer := Format(P.Lines.Last(), 0, 9) + ' ';
+            'previous':
+                Answer := Format(P.Lines.Previous(), 0, 9) + ' ';
         end;
         Answer += P.Lines.ComponentNo.Value;
     end;
@@ -278,6 +287,8 @@ codeunit 69863 "LT FSR2 Test"
                 Answer := Format(P.Third.Next(), 0, 9) + ' ';
             'last':
                 Answer := Format(P.Third.Last(), 0, 9) + ' ';
+            'previous':
+                Answer := Format(P.Third.Previous(), 0, 9) + ' ';
         end;
         Answer += P.Third.ComponentNo.Value;
     end;
@@ -325,6 +336,8 @@ codeunit 69863 "LT FSR2 Test"
                 Answer := Format(P.Lines.Next(), 0, 9) + ' ';
             'last':
                 Answer := Format(P.Lines.Last(), 0, 9) + ' ';
+            'previous':
+                Answer := Format(P.Lines.Previous(), 0, 9) + ' ';
         end;
         Answer += P.Lines.ComponentNo.Value;
     end;
@@ -372,6 +385,8 @@ codeunit 69863 "LT FSR2 Test"
                 Answer := Format(P.Other.Next(), 0, 9) + ' ';
             'last':
                 Answer := Format(P.Other.Last(), 0, 9) + ' ';
+            'previous':
+                Answer := Format(P.Other.Previous(), 0, 9) + ' ';
         end;
         Answer += P.Other.ComponentNo.Value;
     end;
@@ -1400,5 +1415,523 @@ codeunit 69863 "LT FSR2 Test"
         Observer.Expect('getfilter Lines', 'SADDLE;;;;;;;');
         Observer.Expect('rec', 'before [Component No.: SADDLE;n=1] after [;n=4] peek [Component No.: SADDLE;n=1] ');
         Observer.Verify();
+    end;
+
+    [Test]
+    procedure TempPart_RecBefore_ThenNext()
+    var
+        P: TestPage "LT FSR2 Temp Host";
+        Seen: Text;
+    begin
+        Initialize('getchain');
+        P.OpenEdit();
+        P.Lines.Filter.SetFilter("Component No.", 'SADDLE');
+        Look_TempHost_Lines(P, 'walk0 Lines');
+        P.Lines.First();
+        if not TryAct_TempHost_HostChange(P) then
+            Observer.ObserveError('change');
+        Observer.Observe('log after change', Ctl.Log());
+        if not TryMove_TempHost_Lines(P, 'next', Seen) then
+            Observer.ObserveError('move');
+        Observer.Observe('first call', Seen);
+        Seen := '';
+        Look_TempHost_Lines(P, 'walk1 Lines');
+        if not TryShown_TempHost_Lines(P, Seen) then
+            Observer.ObserveError('getfilter Lines');
+        Observer.Observe('getfilter Lines', Seen);
+        Seen := '';
+        if not TryAct_TempHost_HostPeek(P) then
+            Observer.ObserveError('peek');
+        Observer.Observe('rec', Ctl.Log());
+        P.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure TempPart_RecBefore_ThenPrevious()
+    var
+        P: TestPage "LT FSR2 Temp Host";
+        Seen: Text;
+    begin
+        Initialize('getchain');
+        P.OpenEdit();
+        P.Lines.Filter.SetFilter("Component No.", 'SADDLE');
+        Look_TempHost_Lines(P, 'walk0 Lines');
+        P.Lines.First();
+        if not TryAct_TempHost_HostChange(P) then
+            Observer.ObserveError('change');
+        Observer.Observe('log after change', Ctl.Log());
+        if not TryMove_TempHost_Lines(P, 'previous', Seen) then
+            Observer.ObserveError('move');
+        Observer.Observe('first call', Seen);
+        Seen := '';
+        Look_TempHost_Lines(P, 'walk1 Lines');
+        if not TryShown_TempHost_Lines(P, Seen) then
+            Observer.ObserveError('getfilter Lines');
+        Observer.Observe('getfilter Lines', Seen);
+        Seen := '';
+        if not TryAct_TempHost_HostPeek(P) then
+            Observer.ObserveError('peek');
+        Observer.Observe('rec', Ctl.Log());
+        P.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure TempPart_RecBefore_ThenValue()
+    var
+        P: TestPage "LT FSR2 Temp Host";
+        Seen: Text;
+    begin
+        Initialize('getchain');
+        P.OpenEdit();
+        P.Lines.Filter.SetFilter("Component No.", 'SADDLE');
+        Look_TempHost_Lines(P, 'walk0 Lines');
+        P.Lines.First();
+        if not TryAct_TempHost_HostChange(P) then
+            Observer.ObserveError('change');
+        Observer.Observe('log after change', Ctl.Log());
+        if not TryMove_TempHost_Lines(P, 'value', Seen) then
+            Observer.ObserveError('move');
+        Observer.Observe('first call', Seen);
+        Seen := '';
+        Look_TempHost_Lines(P, 'walk1 Lines');
+        if not TryShown_TempHost_Lines(P, Seen) then
+            Observer.ObserveError('getfilter Lines');
+        Observer.Observe('getfilter Lines', Seen);
+        Seen := '';
+        if not TryAct_TempHost_HostPeek(P) then
+            Observer.ObserveError('peek');
+        Observer.Observe('rec', Ctl.Log());
+        P.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure TempPart_RecAfter_ThenNext()
+    var
+        P: TestPage "LT FSR2 Temp Host";
+        Seen: Text;
+    begin
+        Initialize('findlast');
+        P.OpenEdit();
+        P.Lines.Filter.SetFilter("Component No.", 'SADDLE');
+        Look_TempHost_Lines(P, 'walk0 Lines');
+        P.Lines.First();
+        if not TryAct_TempHost_HostChange(P) then
+            Observer.ObserveError('change');
+        Observer.Observe('log after change', Ctl.Log());
+        if not TryMove_TempHost_Lines(P, 'next', Seen) then
+            Observer.ObserveError('move');
+        Observer.Observe('first call', Seen);
+        Seen := '';
+        Look_TempHost_Lines(P, 'walk1 Lines');
+        if not TryShown_TempHost_Lines(P, Seen) then
+            Observer.ObserveError('getfilter Lines');
+        Observer.Observe('getfilter Lines', Seen);
+        Seen := '';
+        if not TryAct_TempHost_HostPeek(P) then
+            Observer.ObserveError('peek');
+        Observer.Observe('rec', Ctl.Log());
+        P.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure TempPart_RecAfter_ThenPrevious()
+    var
+        P: TestPage "LT FSR2 Temp Host";
+        Seen: Text;
+    begin
+        Initialize('findlast');
+        P.OpenEdit();
+        P.Lines.Filter.SetFilter("Component No.", 'SADDLE');
+        Look_TempHost_Lines(P, 'walk0 Lines');
+        P.Lines.First();
+        if not TryAct_TempHost_HostChange(P) then
+            Observer.ObserveError('change');
+        Observer.Observe('log after change', Ctl.Log());
+        if not TryMove_TempHost_Lines(P, 'previous', Seen) then
+            Observer.ObserveError('move');
+        Observer.Observe('first call', Seen);
+        Seen := '';
+        Look_TempHost_Lines(P, 'walk1 Lines');
+        if not TryShown_TempHost_Lines(P, Seen) then
+            Observer.ObserveError('getfilter Lines');
+        Observer.Observe('getfilter Lines', Seen);
+        Seen := '';
+        if not TryAct_TempHost_HostPeek(P) then
+            Observer.ObserveError('peek');
+        Observer.Observe('rec', Ctl.Log());
+        P.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure TempPart_RecAfter_ThenValue()
+    var
+        P: TestPage "LT FSR2 Temp Host";
+        Seen: Text;
+    begin
+        Initialize('findlast');
+        P.OpenEdit();
+        P.Lines.Filter.SetFilter("Component No.", 'SADDLE');
+        Look_TempHost_Lines(P, 'walk0 Lines');
+        P.Lines.First();
+        if not TryAct_TempHost_HostChange(P) then
+            Observer.ObserveError('change');
+        Observer.Observe('log after change', Ctl.Log());
+        if not TryMove_TempHost_Lines(P, 'value', Seen) then
+            Observer.ObserveError('move');
+        Observer.Observe('first call', Seen);
+        Seen := '';
+        Look_TempHost_Lines(P, 'walk1 Lines');
+        if not TryShown_TempHost_Lines(P, Seen) then
+            Observer.ObserveError('getfilter Lines');
+        Observer.Observe('getfilter Lines', Seen);
+        Seen := '';
+        if not TryAct_TempHost_HostPeek(P) then
+            Observer.ObserveError('peek');
+        Observer.Observe('rec', Ctl.Log());
+        P.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure TempPart_RecInRange_ThenNext()
+    var
+        P: TestPage "LT FSR2 Temp Host";
+        Seen: Text;
+    begin
+        Initialize('getchain');
+        P.OpenEdit();
+        P.Lines.Filter.SetFilter("Component No.", 'BELL..SADDLE');
+        Look_TempHost_Lines(P, 'walk0 Lines');
+        P.Lines.First();
+        if not TryAct_TempHost_HostChange(P) then
+            Observer.ObserveError('change');
+        Observer.Observe('log after change', Ctl.Log());
+        if not TryMove_TempHost_Lines(P, 'next', Seen) then
+            Observer.ObserveError('move');
+        Observer.Observe('first call', Seen);
+        Seen := '';
+        Look_TempHost_Lines(P, 'walk1 Lines');
+        if not TryShown_TempHost_Lines(P, Seen) then
+            Observer.ObserveError('getfilter Lines');
+        Observer.Observe('getfilter Lines', Seen);
+        Seen := '';
+        if not TryAct_TempHost_HostPeek(P) then
+            Observer.ObserveError('peek');
+        Observer.Observe('rec', Ctl.Log());
+        P.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure TempPart_RecInRange_ThenPrevious()
+    var
+        P: TestPage "LT FSR2 Temp Host";
+        Seen: Text;
+    begin
+        Initialize('getchain');
+        P.OpenEdit();
+        P.Lines.Filter.SetFilter("Component No.", 'BELL..SADDLE');
+        Look_TempHost_Lines(P, 'walk0 Lines');
+        P.Lines.First();
+        if not TryAct_TempHost_HostChange(P) then
+            Observer.ObserveError('change');
+        Observer.Observe('log after change', Ctl.Log());
+        if not TryMove_TempHost_Lines(P, 'previous', Seen) then
+            Observer.ObserveError('move');
+        Observer.Observe('first call', Seen);
+        Seen := '';
+        Look_TempHost_Lines(P, 'walk1 Lines');
+        if not TryShown_TempHost_Lines(P, Seen) then
+            Observer.ObserveError('getfilter Lines');
+        Observer.Observe('getfilter Lines', Seen);
+        Seen := '';
+        if not TryAct_TempHost_HostPeek(P) then
+            Observer.ObserveError('peek');
+        Observer.Observe('rec', Ctl.Log());
+        P.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure TempPart_RecInRange_ThenValue()
+    var
+        P: TestPage "LT FSR2 Temp Host";
+        Seen: Text;
+    begin
+        Initialize('getchain');
+        P.OpenEdit();
+        P.Lines.Filter.SetFilter("Component No.", 'BELL..SADDLE');
+        Look_TempHost_Lines(P, 'walk0 Lines');
+        P.Lines.First();
+        if not TryAct_TempHost_HostChange(P) then
+            Observer.ObserveError('change');
+        Observer.Observe('log after change', Ctl.Log());
+        if not TryMove_TempHost_Lines(P, 'value', Seen) then
+            Observer.ObserveError('move');
+        Observer.Observe('first call', Seen);
+        Seen := '';
+        Look_TempHost_Lines(P, 'walk1 Lines');
+        if not TryShown_TempHost_Lines(P, Seen) then
+            Observer.ObserveError('getfilter Lines');
+        Observer.Observe('getfilter Lines', Seen);
+        Seen := '';
+        if not TryAct_TempHost_HostPeek(P) then
+            Observer.ObserveError('peek');
+        Observer.Observe('rec', Ctl.Log());
+        P.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure TempPart_RecBlank_ThenNext()
+    var
+        P: TestPage "LT FSR2 Temp Host";
+        Seen: Text;
+    begin
+        Initialize('copy');
+        P.OpenEdit();
+        P.Lines.Filter.SetFilter("Component No.", 'SADDLE');
+        Look_TempHost_Lines(P, 'walk0 Lines');
+        P.Lines.First();
+        if not TryAct_TempHost_HostChange(P) then
+            Observer.ObserveError('change');
+        Observer.Observe('log after change', Ctl.Log());
+        if not TryMove_TempHost_Lines(P, 'next', Seen) then
+            Observer.ObserveError('move');
+        Observer.Observe('first call', Seen);
+        Seen := '';
+        Look_TempHost_Lines(P, 'walk1 Lines');
+        if not TryShown_TempHost_Lines(P, Seen) then
+            Observer.ObserveError('getfilter Lines');
+        Observer.Observe('getfilter Lines', Seen);
+        Seen := '';
+        if not TryAct_TempHost_HostPeek(P) then
+            Observer.ObserveError('peek');
+        Observer.Observe('rec', Ctl.Log());
+        P.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure TempPart_RecBlank_ThenPrevious()
+    var
+        P: TestPage "LT FSR2 Temp Host";
+        Seen: Text;
+    begin
+        Initialize('copy');
+        P.OpenEdit();
+        P.Lines.Filter.SetFilter("Component No.", 'SADDLE');
+        Look_TempHost_Lines(P, 'walk0 Lines');
+        P.Lines.First();
+        if not TryAct_TempHost_HostChange(P) then
+            Observer.ObserveError('change');
+        Observer.Observe('log after change', Ctl.Log());
+        if not TryMove_TempHost_Lines(P, 'previous', Seen) then
+            Observer.ObserveError('move');
+        Observer.Observe('first call', Seen);
+        Seen := '';
+        Look_TempHost_Lines(P, 'walk1 Lines');
+        if not TryShown_TempHost_Lines(P, Seen) then
+            Observer.ObserveError('getfilter Lines');
+        Observer.Observe('getfilter Lines', Seen);
+        Seen := '';
+        if not TryAct_TempHost_HostPeek(P) then
+            Observer.ObserveError('peek');
+        Observer.Observe('rec', Ctl.Log());
+        P.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure TempPart_RecBlank_ThenValue()
+    var
+        P: TestPage "LT FSR2 Temp Host";
+        Seen: Text;
+    begin
+        Initialize('copy');
+        P.OpenEdit();
+        P.Lines.Filter.SetFilter("Component No.", 'SADDLE');
+        Look_TempHost_Lines(P, 'walk0 Lines');
+        P.Lines.First();
+        if not TryAct_TempHost_HostChange(P) then
+            Observer.ObserveError('change');
+        Observer.Observe('log after change', Ctl.Log());
+        if not TryMove_TempHost_Lines(P, 'value', Seen) then
+            Observer.ObserveError('move');
+        Observer.Observe('first call', Seen);
+        Seen := '';
+        Look_TempHost_Lines(P, 'walk1 Lines');
+        if not TryShown_TempHost_Lines(P, Seen) then
+            Observer.ObserveError('getfilter Lines');
+        Observer.Observe('getfilter Lines', Seen);
+        Seen := '';
+        if not TryAct_TempHost_HostPeek(P) then
+            Observer.ObserveError('peek');
+        Observer.Observe('rec', Ctl.Log());
+        P.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure TempPart_DateTimeFilter_Reset()
+    var
+        P: TestPage "LT FSR2 Temp Host";
+        Seen: Text;
+    begin
+        Initialize('reset');
+        P.OpenEdit();
+        P.Lines.Filter.SetFilter(Moment, Format(CreateDateTime(20260102D, 100000T)));
+        Look_TempHost_Lines(P, 'walk0 Lines');
+        if not TryAct_TempHost_HostChange(P) then
+            Observer.ObserveError('change');
+        Observer.Observe('log after change', Ctl.Log());
+        Observer.Observe('getfilter Moment', P.Lines.Filter.GetFilter(Moment));
+        Look_TempHost_Lines(P, 'walk1 Lines');
+        if not TryShown_TempHost_Lines(P, Seen) then
+            Observer.ObserveError('getfilter Lines');
+        Observer.Observe('getfilter Lines', Seen);
+        Seen := '';
+        if not TryAct_TempHost_HostPeek(P) then
+            Observer.ObserveError('peek');
+        Observer.Observe('rec', Ctl.Log());
+        P.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure TempPart_TimeFilter_Reset()
+    var
+        P: TestPage "LT FSR2 Temp Host";
+        Seen: Text;
+    begin
+        Initialize('reset');
+        P.OpenEdit();
+        P.Lines.Filter.SetFilter(Hour, Format(100000T));
+        Look_TempHost_Lines(P, 'walk0 Lines');
+        if not TryAct_TempHost_HostChange(P) then
+            Observer.ObserveError('change');
+        Observer.Observe('log after change', Ctl.Log());
+        Observer.Observe('getfilter Hour', P.Lines.Filter.GetFilter(Hour));
+        Look_TempHost_Lines(P, 'walk1 Lines');
+        if not TryShown_TempHost_Lines(P, Seen) then
+            Observer.ObserveError('getfilter Lines');
+        Observer.Observe('getfilter Lines', Seen);
+        Seen := '';
+        if not TryAct_TempHost_HostPeek(P) then
+            Observer.ObserveError('peek');
+        Observer.Observe('rec', Ctl.Log());
+        P.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure TempPart_GuidFilter_Reset()
+    var
+        P: TestPage "LT FSR2 Temp Host";
+        Seen: Text;
+    begin
+        Initialize('reset');
+        P.OpenEdit();
+        P.Lines.Filter.SetFilter(Token, '{22222222-2222-2222-2222-222222222222}');
+        Look_TempHost_Lines(P, 'walk0 Lines');
+        if not TryAct_TempHost_HostChange(P) then
+            Observer.ObserveError('change');
+        Observer.Observe('log after change', Ctl.Log());
+        Observer.Observe('getfilter Token', P.Lines.Filter.GetFilter(Token));
+        Look_TempHost_Lines(P, 'walk1 Lines');
+        if not TryShown_TempHost_Lines(P, Seen) then
+            Observer.ObserveError('getfilter Lines');
+        Observer.Observe('getfilter Lines', Seen);
+        Seen := '';
+        if not TryAct_TempHost_HostPeek(P) then
+            Observer.ObserveError('peek');
+        Observer.Observe('rec', Ctl.Log());
+        P.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure TempPart_BigIntegerFilter_Reset()
+    var
+        P: TestPage "LT FSR2 Temp Host";
+        Seen: Text;
+    begin
+        Initialize('reset');
+        P.OpenEdit();
+        P.Lines.Filter.SetFilter(Big, '5000000002');
+        Look_TempHost_Lines(P, 'walk0 Lines');
+        if not TryAct_TempHost_HostChange(P) then
+            Observer.ObserveError('change');
+        Observer.Observe('log after change', Ctl.Log());
+        Observer.Observe('getfilter Big', P.Lines.Filter.GetFilter(Big));
+        Look_TempHost_Lines(P, 'walk1 Lines');
+        if not TryShown_TempHost_Lines(P, Seen) then
+            Observer.ObserveError('getfilter Lines');
+        Observer.Observe('getfilter Lines', Seen);
+        Seen := '';
+        if not TryAct_TempHost_HostPeek(P) then
+            Observer.ObserveError('peek');
+        Observer.Observe('rec', Ctl.Log());
+        P.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure TempPart_DateFormulaFilter_Reset()
+    var
+        P: TestPage "LT FSR2 Temp Host";
+        Seen: Text;
+    begin
+        Initialize('reset');
+        P.OpenEdit();
+        P.Lines.Filter.SetFilter(Formula, '2D');
+        Look_TempHost_Lines(P, 'walk0 Lines');
+        if not TryAct_TempHost_HostChange(P) then
+            Observer.ObserveError('change');
+        Observer.Observe('log after change', Ctl.Log());
+        Observer.Observe('getfilter Formula', P.Lines.Filter.GetFilter(Formula));
+        Look_TempHost_Lines(P, 'walk1 Lines');
+        if not TryShown_TempHost_Lines(P, Seen) then
+            Observer.ObserveError('getfilter Lines');
+        Observer.Observe('getfilter Lines', Seen);
+        Seen := '';
+        if not TryAct_TempHost_HostPeek(P) then
+            Observer.ObserveError('peek');
+        Observer.Observe('rec', Ctl.Log());
+        P.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure TempPart_DurationFilter_Reset()
+    var
+        P: TestPage "LT FSR2 Temp Host";
+        Seen: Text;
+        Span: Duration;
+    begin
+        Span := 120000;
+        Initialize('reset');
+        P.OpenEdit();
+        P.Lines.Filter.SetFilter(Span, Format(Span));
+        Look_TempHost_Lines(P, 'walk0 Lines');
+        if not TryAct_TempHost_HostChange(P) then
+            Observer.ObserveError('change');
+        Observer.Observe('log after change', Ctl.Log());
+        Observer.Observe('getfilter Span', P.Lines.Filter.GetFilter(Span));
+        Look_TempHost_Lines(P, 'walk1 Lines');
+        if not TryShown_TempHost_Lines(P, Seen) then
+            Observer.ObserveError('getfilter Lines');
+        Observer.Observe('getfilter Lines', Seen);
+        Seen := '';
+        if not TryAct_TempHost_HostPeek(P) then
+            Observer.ObserveError('peek');
+        Observer.Observe('rec', Ctl.Log());
+        P.Close();
+        Observer.Finish();
     end;
 }
