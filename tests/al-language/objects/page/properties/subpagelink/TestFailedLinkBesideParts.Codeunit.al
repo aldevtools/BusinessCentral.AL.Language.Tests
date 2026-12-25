@@ -1,0 +1,9597 @@
+// BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/properties/devenv-subpagelink-property
+//   https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/properties/devenv-updatepropagation-property
+// Scope: in-scope (Cloud-compatible)
+// Fixtures used: Probe Observer (codeunit 69160)
+// BC versions: 27.5+
+//
+// Area: a Card or Document opens on a stored row, and the value a part's SubPageLink puts on its blank line fails its validation in the
+//   table (al-runner issue 7392). "PGA LV Link Validate Hosts" (codeunit 64753) measures the failing part alone; this file measures what is
+//   around it, every cell on both hosts:
+//   - the test types another value, the same value or a blank one into the host field the link reads, or an action changes it;
+//   - a second, third or fifth part before or after it: linked or not, with rows or without, one that fails too, one in the FactBoxes area;
+//   - the failing part in the FactBoxes area, where BC validates nothing;
+//   - a link value the TableRelation of the field refuses;
+//   - Editable of the host's fields, and an action whose code changes Rec and saves;
+//   - two link fields of the key. BC validates them in the order of the key: that order, the field numbers and the order in the
+//     SubPageLink differ here (KindFirstInKey_ and CodeFirstInKey_ tests).
+// Observed: per step ok or the error, and the log (V and K = the OnValidate of the link fields, NEW and AGCR = the part's OnNewRecord and
+//   OnAfterGetCurrRecord, Q. = the other part); at the end the stored rows.
+// The parts log only for the test that opened them (AddFrom): BC may run the triggers of a part of an earlier test's page once more.
+// local object: the pages, their links and the validation of the linked fields are what the tests check
+codeunit 56699 "PGF Failed Link Beside Tests"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+
+    var
+        Observer: Codeunit "Probe Observer";
+        LinkLog: Codeunit "PGF Link Log";
+
+    local procedure Initialize()
+    var
+        LinkRow: Record "PGF Link Row";
+        QuietRow: Record "PGF Quiet Row";
+        KnownCode: Record "PGF Known Code";
+        RelationRow: Record "PGF Relation Row";
+        KindFirstRow: Record "PGF Kind First Row";
+        CodeFirstRow: Record "PGF Code First Row";
+        HostRow: Record "PGF Host Row";
+    begin
+        Observer.Discard();
+        LinkRow.DeleteAll();
+        QuietRow.DeleteAll();
+        KnownCode.DeleteAll();
+        RelationRow.DeleteAll();
+        KindFirstRow.DeleteAll();
+        CodeFirstRow.DeleteAll();
+        HostRow.DeleteAll();
+    end;
+
+    local procedure Seed(Refused: Text; Rows: Text)
+    var
+        HostRow: Record "PGF Host Row";
+        LinkRow: Record "PGF Link Row";
+        QuietRow: Record "PGF Quiet Row";
+        KnownCode: Record "PGF Known Code";
+        i: Integer;
+    begin
+        HostRow."Code" := 'H1';
+        HostRow.Note := 'note 1';
+        HostRow.Kind := 'K1';
+        HostRow.Insert();
+        case Rows of
+            'L':
+                begin
+                    LinkRow."Head Code" := 'K9';
+                    LinkRow."Line No." := 10000;
+                    LinkRow.Descr := 'stored';
+                    LinkRow.Insert();
+                end;
+            'Q':
+                for i := 1 to 2 do begin
+                    QuietRow."Head Code" := 'H1';
+                    QuietRow."Line No." := i * 10000;
+                    QuietRow.Descr := 'quiet ' + Format(i);
+                    QuietRow.Insert();
+                end;
+            'R':
+                begin
+                    KnownCode."Code" := 'H1';
+                    KnownCode.Insert();
+                end;
+        end;
+        LinkLog.Reset(Refused);
+    end;
+
+    local procedure ObserveStep(StepName: Text; Succeeded: Boolean; Result: Text)
+    begin
+        if Succeeded then
+            Observer.Observe(StepName, 'ok ' + Result)
+        else
+            Observer.ObserveError(StepName);
+        Observer.Observe('log-' + StepName, LinkLog.Take());
+    end;
+
+    local procedure ObserveEnd()
+    var
+        HostRow: Record "PGF Host Row";
+        LinkRow: Record "PGF Link Row";
+        QuietRow: Record "PGF Quiet Row";
+        RelationRow: Record "PGF Relation Row";
+        Stored: Text;
+    begin
+        Observer.Observe('log-close', LinkLog.Take());
+        if HostRow.FindSet() then
+            repeat
+                Stored += HostRow."Code" + ':' + HostRow.Note + ':' + HostRow.Kind + ';';
+            until HostRow.Next() = 0;
+        if LinkRow.FindSet() then
+            repeat
+                Stored += 'L' + LinkRow."Head Code" + ':' + Format(LinkRow."Line No.") + ':' + LinkRow.Descr + ':' + LinkRow.Kind + ';';
+            until LinkRow.Next() = 0;
+        if QuietRow.FindSet() then
+            repeat
+                Stored += 'Q' + QuietRow."Head Code" + ':' + Format(QuietRow."Line No.") + ':' + QuietRow.Descr + ';';
+            until QuietRow.Next() = 0;
+        if RelationRow.FindSet() then
+            repeat
+                Stored += 'R' + RelationRow."Head Code" + ':' + Format(RelationRow."Line No.") + ':' + RelationRow.Descr + ';';
+            until RelationRow.Next() = 0;
+        Observer.Observe('stored', Stored);
+    end;
+
+    [TryFunction]
+    local procedure TryStep1(var P: TestPage "PGF Card Kind Link"; var Result: Text)
+    begin
+        Result := '';
+        P.OpenEdit();
+        P.GoToKey('H1');
+    end;
+
+    [TryFunction]
+    local procedure TryStep2(var P: TestPage "PGF Card Kind Link"; var Result: Text)
+    begin
+        Result := '';
+        Result := Format(P.Lines.Last());
+    end;
+
+    [TryFunction]
+    local procedure TryStep3(var P: TestPage "PGF Card Kind Link"; var Result: Text)
+    begin
+        Result := '';
+        P.Kind.SetValue('K9');
+    end;
+
+    [TryFunction]
+    local procedure TryStep4(var P: TestPage "PGF Card Kind Link"; var Result: Text)
+    begin
+        Result := '';
+        P.Lines.Descr.SetValue('typed');
+    end;
+
+    [TryFunction]
+    local procedure TryStep5(var P: TestPage "PGF Card Kind Link"; var Result: Text)
+    begin
+        Result := '';
+        P.Kind.SetValue('K8');
+    end;
+
+    [TryFunction]
+    local procedure TryStep6(var P: TestPage "PGF Card Kind Link"; var Result: Text)
+    begin
+        Result := '';
+        P.RefreshPage.Invoke();
+    end;
+
+    [TryFunction]
+    local procedure TryStep7(var P: TestPage "PGF Card Kind Link"; var Result: Text)
+    begin
+        Result := '';
+        P.Kind.SetValue('K1');
+    end;
+
+    [TryFunction]
+    local procedure TryStep8(var P: TestPage "PGF Card Kind Link"; var Result: Text)
+    begin
+        Result := '';
+        Result := Format(P.Lines.First());
+    end;
+
+    [TryFunction]
+    local procedure TryStep9(var P: TestPage "PGF Card Kind Link"; var Result: Text)
+    begin
+        Result := '';
+        Result := Format(P.Lines.Next());
+    end;
+
+    [TryFunction]
+    local procedure TryStep10(var P: TestPage "PGF Card Kind Link"; var Result: Text)
+    begin
+        Result := '';
+        P.Lines.New();
+    end;
+
+    [TryFunction]
+    local procedure TryStep11(var P: TestPage "PGF Card Kind Link"; var Result: Text)
+    begin
+        Result := '';
+        Result := Format(P.Note.Editable());
+    end;
+
+    [TryFunction]
+    local procedure TryStep12(var P: TestPage "PGF Card Kind Link"; var Result: Text)
+    begin
+        Result := '';
+        Result := Format(P."Code".Editable());
+    end;
+
+    [TryFunction]
+    local procedure TryStep13(var P: TestPage "PGF Card Kind Link"; var Result: Text)
+    begin
+        Result := '';
+        Result := Format(P.Kind.Editable());
+    end;
+
+    [TryFunction]
+    local procedure TryStep14(var P: TestPage "PGF Card Kind Link"; var Result: Text)
+    begin
+        Result := '';
+        P.Kind.SetValue('');
+    end;
+
+    [TryFunction]
+    local procedure TryStep15(var P: TestPage "PGF Card Kind Link"; var Result: Text)
+    begin
+        Result := '';
+        Result := P.Lines.Descr.Value();
+    end;
+
+    [TryFunction]
+    local procedure TryStep16(var P: TestPage "PGF Card Kind Link"; var Result: Text)
+    begin
+        Result := '';
+        P.ChangeKind.Invoke();
+    end;
+
+    [TryFunction]
+    local procedure TryStep17(var P: TestPage "PGF Card Second Link"; var Result: Text)
+    begin
+        Result := '';
+        P.OpenEdit();
+        P.GoToKey('H1');
+    end;
+
+    [TryFunction]
+    local procedure TryStep18(var P: TestPage "PGF Card Second Link"; var Result: Text)
+    begin
+        Result := '';
+        Result := Format(P.Lines.Last());
+    end;
+
+    [TryFunction]
+    local procedure TryStep19(var P: TestPage "PGF Card Second Link"; var Result: Text)
+    begin
+        Result := '';
+        P.Kind.SetValue('K2');
+    end;
+
+    [TryFunction]
+    local procedure TryStep20(var P: TestPage "PGF Card Second Link"; var Result: Text)
+    begin
+        Result := '';
+        P.Lines.Descr.SetValue('typed');
+    end;
+
+    [TryFunction]
+    local procedure TryStep21(var P: TestPage "PGF Card Second Link"; var Result: Text)
+    begin
+        Result := '';
+        P.Kind.SetValue('K1');
+    end;
+
+    [TryFunction]
+    local procedure TryStep22(var P: TestPage "PGF Card Const Link"; var Result: Text)
+    begin
+        Result := '';
+        P.OpenEdit();
+        P.GoToKey('H1');
+    end;
+
+    [TryFunction]
+    local procedure TryStep23(var P: TestPage "PGF Card Const Link"; var Result: Text)
+    begin
+        Result := '';
+        P.RefreshPage.Invoke();
+    end;
+
+    [TryFunction]
+    local procedure TryStep24(var P: TestPage "PGF Card Const Link"; var Result: Text)
+    begin
+        Result := '';
+        Result := Format(P.Lines.Last());
+    end;
+
+    [TryFunction]
+    local procedure TryStep25(var P: TestPage "PGF Card Const Link"; var Result: Text)
+    begin
+        Result := '';
+        P.Lines.Descr.SetValue('typed');
+    end;
+
+    [TryFunction]
+    local procedure TryStep26(var P: TestPage "PGF Card Const Link"; var Result: Text)
+    begin
+        Result := '';
+        P.Note.SetValue('n');
+    end;
+
+    [TryFunction]
+    local procedure TryStep27(var P: TestPage "PGF Card Const Link"; var Result: Text)
+    begin
+        Result := '';
+        P.ChangeNote.Invoke();
+    end;
+
+    [TryFunction]
+    local procedure TryStep28(var P: TestPage "PGF Card Const Link"; var Result: Text)
+    begin
+        Result := '';
+        Result := P.Note.Value();
+    end;
+
+    [TryFunction]
+    local procedure TryStep29(var P: TestPage "PGF Card Const Link"; var Result: Text)
+    begin
+        Result := '';
+        P.SaveNote.Invoke();
+    end;
+
+    [TryFunction]
+    local procedure TryStep30(var P: TestPage "PGF Card Kind Quiet"; var Result: Text)
+    begin
+        Result := '';
+        P.OpenEdit();
+        P.GoToKey('H1');
+    end;
+
+    [TryFunction]
+    local procedure TryStep31(var P: TestPage "PGF Card Kind Quiet"; var Result: Text)
+    begin
+        Result := '';
+        P.Kind.SetValue('K9');
+    end;
+
+    [TryFunction]
+    local procedure TryStep32(var P: TestPage "PGF Card Kind Quiet"; var Result: Text)
+    begin
+        Result := '';
+        Result := Format(P.Lines.Last());
+    end;
+
+    [TryFunction]
+    local procedure TryStep33(var P: TestPage "PGF Card Kind Quiet"; var Result: Text)
+    begin
+        Result := '';
+        P.Lines.Descr.SetValue('typed');
+    end;
+
+    [TryFunction]
+    local procedure TryStep34(var P: TestPage "PGF Card Kind Quiet"; var Result: Text)
+    begin
+        Result := '';
+        Result := Format(P.Quiet.Last());
+    end;
+
+    [TryFunction]
+    local procedure TryStep35(var P: TestPage "PGF Card Kind Quiet"; var Result: Text)
+    begin
+        Result := '';
+        P.Quiet.Descr.SetValue('q');
+    end;
+
+    [TryFunction]
+    local procedure TryStep36(var P: TestPage "PGF Card Lines Only"; var Result: Text)
+    begin
+        Result := '';
+        P.OpenEdit();
+        P.GoToKey('H1');
+    end;
+
+    [TryFunction]
+    local procedure TryStep37(var P: TestPage "PGF Card Lines Only"; var Result: Text)
+    begin
+        Result := '';
+        Result := Format(P.Note.Editable());
+    end;
+
+    [TryFunction]
+    local procedure TryStep38(var P: TestPage "PGF Card Lines Only"; var Result: Text)
+    begin
+        Result := '';
+        Result := Format(P."Code".Editable());
+    end;
+
+    [TryFunction]
+    local procedure TryStep39(var P: TestPage "PGF Card Lines Only"; var Result: Text)
+    begin
+        Result := '';
+        Result := Format(P.Kind.Editable());
+    end;
+
+    [TryFunction]
+    local procedure TryStep40(var P: TestPage "PGF Card Lines Only"; var Result: Text)
+    begin
+        Result := '';
+        Result := Format(P.Lines.Last());
+    end;
+
+    [TryFunction]
+    local procedure TryStep41(var P: TestPage "PGF Card Lines Only"; var Result: Text)
+    begin
+        Result := '';
+        P.Note.SetValue('n');
+    end;
+
+    [TryFunction]
+    local procedure TryStep42(var P: TestPage "PGF Card Lines Only"; var Result: Text)
+    begin
+        Result := '';
+        P.RefreshPage.Invoke();
+    end;
+
+    [TryFunction]
+    local procedure TryStep43(var P: TestPage "PGF Card Linked Before"; var Result: Text)
+    begin
+        Result := '';
+        P.OpenEdit();
+        P.GoToKey('H1');
+    end;
+
+    [TryFunction]
+    local procedure TryStep44(var P: TestPage "PGF Card Linked Before"; var Result: Text)
+    begin
+        Result := '';
+        Result := Format(P.Lines.Last());
+    end;
+
+    [TryFunction]
+    local procedure TryStep45(var P: TestPage "PGF Card Linked Before"; var Result: Text)
+    begin
+        Result := '';
+        P.Lines.Descr.SetValue('typed');
+    end;
+
+    [TryFunction]
+    local procedure TryStep46(var P: TestPage "PGF Card Linked Before"; var Result: Text)
+    begin
+        Result := '';
+        Result := P.Quiet.Descr.Value();
+    end;
+
+    [TryFunction]
+    local procedure TryStep47(var P: TestPage "PGF Card Linked Before"; var Result: Text)
+    begin
+        Result := '';
+        Result := Format(P.Quiet.Last());
+    end;
+
+    [TryFunction]
+    local procedure TryStep48(var P: TestPage "PGF Card Linked Before"; var Result: Text)
+    begin
+        Result := '';
+        Result := Format(P.Quiet.First());
+    end;
+
+    [TryFunction]
+    local procedure TryStep49(var P: TestPage "PGF Card Linked Before"; var Result: Text)
+    begin
+        Result := '';
+        P.Quiet.Descr.SetValue('q');
+    end;
+
+    [TryFunction]
+    local procedure TryStep50(var P: TestPage "PGF Card Linked Before"; var Result: Text)
+    begin
+        Result := '';
+        Result := Format(P.Quiet.Descr.Editable());
+    end;
+
+    [TryFunction]
+    local procedure TryStep51(var P: TestPage "PGF Card Linked Before"; var Result: Text)
+    begin
+        Result := '';
+        Result := Format(P.Quiet.Next());
+    end;
+
+    [TryFunction]
+    local procedure TryStep52(var P: TestPage "PGF Card Linked Before"; var Result: Text)
+    begin
+        Result := '';
+        Result := Format(P.Quiet.Previous());
+    end;
+
+    [TryFunction]
+    local procedure TryStep53(var P: TestPage "PGF Card Linked Before"; var Result: Text)
+    begin
+        Result := '';
+        P.Note.SetValue('n');
+    end;
+
+    [TryFunction]
+    local procedure TryStep54(var P: TestPage "PGF Card Linked Before"; var Result: Text)
+    begin
+        Result := '';
+        P.RefreshPage.Invoke();
+    end;
+
+    [TryFunction]
+    local procedure TryStep55(var P: TestPage "PGF Card Linked Before"; var Result: Text)
+    begin
+        Result := '';
+        P.Quiet.New();
+    end;
+
+    [TryFunction]
+    local procedure TryStep56(var P: TestPage "PGF Card Linked After"; var Result: Text)
+    begin
+        Result := '';
+        P.OpenEdit();
+        P.GoToKey('H1');
+    end;
+
+    [TryFunction]
+    local procedure TryStep57(var P: TestPage "PGF Card Linked After"; var Result: Text)
+    begin
+        Result := '';
+        Result := Format(P.Lines.Last());
+    end;
+
+    [TryFunction]
+    local procedure TryStep58(var P: TestPage "PGF Card Linked After"; var Result: Text)
+    begin
+        Result := '';
+        P.Lines.Descr.SetValue('typed');
+    end;
+
+    [TryFunction]
+    local procedure TryStep59(var P: TestPage "PGF Card Linked After"; var Result: Text)
+    begin
+        Result := '';
+        Result := P.Quiet.Descr.Value();
+    end;
+
+    [TryFunction]
+    local procedure TryStep60(var P: TestPage "PGF Card Linked After"; var Result: Text)
+    begin
+        Result := '';
+        Result := Format(P.Quiet.Last());
+    end;
+
+    [TryFunction]
+    local procedure TryStep61(var P: TestPage "PGF Card Linked After"; var Result: Text)
+    begin
+        Result := '';
+        Result := Format(P.Quiet.First());
+    end;
+
+    [TryFunction]
+    local procedure TryStep62(var P: TestPage "PGF Card Linked After"; var Result: Text)
+    begin
+        Result := '';
+        P.Quiet.Descr.SetValue('q');
+    end;
+
+    [TryFunction]
+    local procedure TryStep63(var P: TestPage "PGF Card Linked After"; var Result: Text)
+    begin
+        Result := '';
+        Result := Format(P.Quiet.Descr.Editable());
+    end;
+
+    [TryFunction]
+    local procedure TryStep64(var P: TestPage "PGF Card Linked After"; var Result: Text)
+    begin
+        Result := '';
+        Result := Format(P.Quiet.Next());
+    end;
+
+    [TryFunction]
+    local procedure TryStep65(var P: TestPage "PGF Card Linked After"; var Result: Text)
+    begin
+        Result := '';
+        Result := Format(P.Quiet.Previous());
+    end;
+
+    [TryFunction]
+    local procedure TryStep66(var P: TestPage "PGF Card Linked After"; var Result: Text)
+    begin
+        Result := '';
+        P.Note.SetValue('n');
+    end;
+
+    [TryFunction]
+    local procedure TryStep67(var P: TestPage "PGF Card Linked After"; var Result: Text)
+    begin
+        Result := '';
+        P.RefreshPage.Invoke();
+    end;
+
+    [TryFunction]
+    local procedure TryStep68(var P: TestPage "PGF Card Linked After"; var Result: Text)
+    begin
+        Result := '';
+        P.Quiet.New();
+    end;
+
+    [TryFunction]
+    local procedure TryStep69(var P: TestPage "PGF Card Unlinked Before"; var Result: Text)
+    begin
+        Result := '';
+        P.OpenEdit();
+        P.GoToKey('H1');
+    end;
+
+    [TryFunction]
+    local procedure TryStep70(var P: TestPage "PGF Card Unlinked Before"; var Result: Text)
+    begin
+        Result := '';
+        Result := Format(P.Lines.Last());
+    end;
+
+    [TryFunction]
+    local procedure TryStep71(var P: TestPage "PGF Card Unlinked Before"; var Result: Text)
+    begin
+        Result := '';
+        P.Lines.Descr.SetValue('typed');
+    end;
+
+    [TryFunction]
+    local procedure TryStep72(var P: TestPage "PGF Card Unlinked Before"; var Result: Text)
+    begin
+        Result := '';
+        Result := P.Quiet.Descr.Value();
+    end;
+
+    [TryFunction]
+    local procedure TryStep73(var P: TestPage "PGF Card Unlinked Before"; var Result: Text)
+    begin
+        Result := '';
+        Result := Format(P.Quiet.Last());
+    end;
+
+    [TryFunction]
+    local procedure TryStep74(var P: TestPage "PGF Card Unlinked Before"; var Result: Text)
+    begin
+        Result := '';
+        Result := Format(P.Quiet.First());
+    end;
+
+    [TryFunction]
+    local procedure TryStep75(var P: TestPage "PGF Card Unlinked Before"; var Result: Text)
+    begin
+        Result := '';
+        P.Quiet.Descr.SetValue('q');
+    end;
+
+    [TryFunction]
+    local procedure TryStep76(var P: TestPage "PGF Card Unlinked Before"; var Result: Text)
+    begin
+        Result := '';
+        Result := Format(P.Quiet.Descr.Editable());
+    end;
+
+    [TryFunction]
+    local procedure TryStep77(var P: TestPage "PGF Card Unlinked Before"; var Result: Text)
+    begin
+        Result := '';
+        Result := Format(P.Quiet.Next());
+    end;
+
+    [TryFunction]
+    local procedure TryStep78(var P: TestPage "PGF Card Unlinked After"; var Result: Text)
+    begin
+        Result := '';
+        P.OpenEdit();
+        P.GoToKey('H1');
+    end;
+
+    [TryFunction]
+    local procedure TryStep79(var P: TestPage "PGF Card Unlinked After"; var Result: Text)
+    begin
+        Result := '';
+        Result := Format(P.Lines.Last());
+    end;
+
+    [TryFunction]
+    local procedure TryStep80(var P: TestPage "PGF Card Unlinked After"; var Result: Text)
+    begin
+        Result := '';
+        P.Lines.Descr.SetValue('typed');
+    end;
+
+    [TryFunction]
+    local procedure TryStep81(var P: TestPage "PGF Card Unlinked After"; var Result: Text)
+    begin
+        Result := '';
+        Result := P.Quiet.Descr.Value();
+    end;
+
+    [TryFunction]
+    local procedure TryStep82(var P: TestPage "PGF Card Unlinked After"; var Result: Text)
+    begin
+        Result := '';
+        Result := Format(P.Quiet.Last());
+    end;
+
+    [TryFunction]
+    local procedure TryStep83(var P: TestPage "PGF Card Unlinked After"; var Result: Text)
+    begin
+        Result := '';
+        Result := Format(P.Quiet.First());
+    end;
+
+    [TryFunction]
+    local procedure TryStep84(var P: TestPage "PGF Card Unlinked After"; var Result: Text)
+    begin
+        Result := '';
+        P.Quiet.Descr.SetValue('q');
+    end;
+
+    [TryFunction]
+    local procedure TryStep85(var P: TestPage "PGF Card Unlinked After"; var Result: Text)
+    begin
+        Result := '';
+        Result := Format(P.Quiet.Descr.Editable());
+    end;
+
+    [TryFunction]
+    local procedure TryStep86(var P: TestPage "PGF Card Unlinked After"; var Result: Text)
+    begin
+        Result := '';
+        Result := Format(P.Quiet.Next());
+    end;
+
+    [TryFunction]
+    local procedure TryStep87(var P: TestPage "PGF Card Four Parts"; var Result: Text)
+    begin
+        Result := '';
+        P.OpenEdit();
+        P.GoToKey('H1');
+    end;
+
+    [TryFunction]
+    local procedure TryStep88(var P: TestPage "PGF Card Four Parts"; var Result: Text)
+    begin
+        Result := '';
+        Result := Format(P.Lines.Last());
+    end;
+
+    [TryFunction]
+    local procedure TryStep89(var P: TestPage "PGF Card Four Parts"; var Result: Text)
+    begin
+        Result := '';
+        P.Lines.Descr.SetValue('typed');
+    end;
+
+    [TryFunction]
+    local procedure TryStep90(var P: TestPage "PGF Card Four Parts"; var Result: Text)
+    begin
+        Result := '';
+        Result := Format(P.Quiet.Last());
+    end;
+
+    [TryFunction]
+    local procedure TryStep91(var P: TestPage "PGF Card Four Parts"; var Result: Text)
+    begin
+        Result := '';
+        Result := Format(P.Quiet3.Last());
+    end;
+
+    [TryFunction]
+    local procedure TryStep92(var P: TestPage "PGF Card Both Fail"; var Result: Text)
+    begin
+        Result := '';
+        P.OpenEdit();
+        P.GoToKey('H1');
+    end;
+
+    [TryFunction]
+    local procedure TryStep93(var P: TestPage "PGF Card Both Fail"; var Result: Text)
+    begin
+        Result := '';
+        Result := Format(P.Lines.Last());
+    end;
+
+    [TryFunction]
+    local procedure TryStep94(var P: TestPage "PGF Card Both Fail"; var Result: Text)
+    begin
+        Result := '';
+        P.Lines.Descr.SetValue('typed');
+    end;
+
+    [TryFunction]
+    local procedure TryStep95(var P: TestPage "PGF Card Both Fail"; var Result: Text)
+    begin
+        Result := '';
+        Result := Format(P.Lines2.Last());
+    end;
+
+    [TryFunction]
+    local procedure TryStep96(var P: TestPage "PGF Card Both Fail"; var Result: Text)
+    begin
+        Result := '';
+        P.Lines2.Descr.SetValue('typed');
+    end;
+
+    [TryFunction]
+    local procedure TryStep97(var P: TestPage "PGF Card Kind After"; var Result: Text)
+    begin
+        Result := '';
+        P.OpenEdit();
+        P.GoToKey('H1');
+    end;
+
+    [TryFunction]
+    local procedure TryStep98(var P: TestPage "PGF Card Kind After"; var Result: Text)
+    begin
+        Result := '';
+        Result := Format(P.Lines.Last());
+    end;
+
+    [TryFunction]
+    local procedure TryStep99(var P: TestPage "PGF Card Kind After"; var Result: Text)
+    begin
+        Result := '';
+        P.Lines.Descr.SetValue('typed');
+    end;
+
+    [TryFunction]
+    local procedure TryStep100(var P: TestPage "PGF Card Kind After"; var Result: Text)
+    begin
+        Result := '';
+        Result := Format(P.Lines2.Last());
+    end;
+
+    [TryFunction]
+    local procedure TryStep101(var P: TestPage "PGF Card Kind After"; var Result: Text)
+    begin
+        Result := '';
+        P.Lines2.Descr.SetValue('typed');
+    end;
+
+    [TryFunction]
+    local procedure TryStep102(var P: TestPage "PGF Card Quiet Factbox"; var Result: Text)
+    begin
+        Result := '';
+        P.OpenEdit();
+        P.GoToKey('H1');
+    end;
+
+    [TryFunction]
+    local procedure TryStep103(var P: TestPage "PGF Card Quiet Factbox"; var Result: Text)
+    begin
+        Result := '';
+        Result := Format(P.Lines.Last());
+    end;
+
+    [TryFunction]
+    local procedure TryStep104(var P: TestPage "PGF Card Quiet Factbox"; var Result: Text)
+    begin
+        Result := '';
+        P.Lines.Descr.SetValue('typed');
+    end;
+
+    [TryFunction]
+    local procedure TryStep105(var P: TestPage "PGF Card Quiet Factbox"; var Result: Text)
+    begin
+        Result := '';
+        Result := Format(P.Quiet.Last());
+    end;
+
+    [TryFunction]
+    local procedure TryStep106(var P: TestPage "PGF Card Quiet Factbox"; var Result: Text)
+    begin
+        Result := '';
+        P.Quiet.Descr.SetValue('q');
+    end;
+
+    [TryFunction]
+    local procedure TryStep107(var P: TestPage "PGF Card Quiet Factbox"; var Result: Text)
+    begin
+        Result := '';
+        Result := P.Quiet.Descr.Value();
+    end;
+
+    [TryFunction]
+    local procedure TryStep108(var P: TestPage "PGF Card Lines Factbox"; var Result: Text)
+    begin
+        Result := '';
+        P.OpenEdit();
+        P.GoToKey('H1');
+    end;
+
+    [TryFunction]
+    local procedure TryStep109(var P: TestPage "PGF Card Lines Factbox"; var Result: Text)
+    begin
+        Result := '';
+        Result := Format(P.Lines.Last());
+    end;
+
+    [TryFunction]
+    local procedure TryStep110(var P: TestPage "PGF Card Lines Factbox"; var Result: Text)
+    begin
+        Result := '';
+        P.Lines.Descr.SetValue('typed');
+    end;
+
+    [TryFunction]
+    local procedure TryStep111(var P: TestPage "PGF Card Lines Factbox"; var Result: Text)
+    begin
+        Result := '';
+        P.RefreshPage.Invoke();
+    end;
+
+    [TryFunction]
+    local procedure TryStep112(var P: TestPage "PGF Card Lines Factbox"; var Result: Text)
+    begin
+        Result := '';
+        Result := Format(P.Note.Editable());
+    end;
+
+    [TryFunction]
+    local procedure TryStep113(var P: TestPage "PGF Card Lines Factbox"; var Result: Text)
+    begin
+        Result := '';
+        Result := Format(P."Code".Editable());
+    end;
+
+    [TryFunction]
+    local procedure TryStep114(var P: TestPage "PGF Card Lines Factbox"; var Result: Text)
+    begin
+        Result := '';
+        Result := Format(P.Kind.Editable());
+    end;
+
+    [TryFunction]
+    local procedure TryStep115(var P: TestPage "PGF Card Relation Link"; var Result: Text)
+    begin
+        Result := '';
+        P.OpenEdit();
+        P.GoToKey('H1');
+    end;
+
+    [TryFunction]
+    local procedure TryStep116(var P: TestPage "PGF Card Relation Link"; var Result: Text)
+    begin
+        Result := '';
+        Result := Format(P.Lines.Last());
+    end;
+
+    [TryFunction]
+    local procedure TryStep117(var P: TestPage "PGF Card Relation Link"; var Result: Text)
+    begin
+        Result := '';
+        P.Lines.Descr.SetValue('typed');
+    end;
+
+    [TryFunction]
+    local procedure TryStep118(var P: TestPage "PGF Card Relation Link"; var Result: Text)
+    begin
+        Result := '';
+        P.Note.SetValue('n');
+    end;
+
+    [TryFunction]
+    local procedure TryStep119(var P: TestPage "PGF Card Relation Link"; var Result: Text)
+    begin
+        Result := '';
+        P.RefreshPage.Invoke();
+    end;
+
+    [TryFunction]
+    local procedure TryStep120(var P: TestPage "PGF Card Relation Quiet"; var Result: Text)
+    begin
+        Result := '';
+        P.OpenEdit();
+        P.GoToKey('H1');
+    end;
+
+    [TryFunction]
+    local procedure TryStep121(var P: TestPage "PGF Card Relation Quiet"; var Result: Text)
+    begin
+        Result := '';
+        Result := Format(P.Lines.Last());
+    end;
+
+    [TryFunction]
+    local procedure TryStep122(var P: TestPage "PGF Card Relation Quiet"; var Result: Text)
+    begin
+        Result := '';
+        P.Lines.Descr.SetValue('typed');
+    end;
+
+    [TryFunction]
+    local procedure TryStep123(var P: TestPage "PGF Card Relation Quiet"; var Result: Text)
+    begin
+        Result := '';
+        Result := Format(P.Quiet.Last());
+    end;
+
+    [TryFunction]
+    local procedure TryStep124(var P: TestPage "PGF Card Relation Quiet"; var Result: Text)
+    begin
+        Result := '';
+        P.Quiet.Descr.SetValue('q');
+    end;
+
+    [TryFunction]
+    local procedure TryStep125(var P: TestPage "PGF Card Kind First LK"; var Result: Text)
+    begin
+        Result := '';
+        P.OpenEdit();
+        P.GoToKey('H1');
+    end;
+
+    [TryFunction]
+    local procedure TryStep126(var P: TestPage "PGF Card Kind First LK"; var Result: Text)
+    begin
+        Result := '';
+        Result := Format(P.Lines.Last());
+    end;
+
+    [TryFunction]
+    local procedure TryStep127(var P: TestPage "PGF Card Kind First LC"; var Result: Text)
+    begin
+        Result := '';
+        P.OpenEdit();
+        P.GoToKey('H1');
+    end;
+
+    [TryFunction]
+    local procedure TryStep128(var P: TestPage "PGF Card Kind First LC"; var Result: Text)
+    begin
+        Result := '';
+        Result := Format(P.Lines.Last());
+    end;
+
+    [TryFunction]
+    local procedure TryStep129(var P: TestPage "PGF Card Code First LK"; var Result: Text)
+    begin
+        Result := '';
+        P.OpenEdit();
+        P.GoToKey('H1');
+    end;
+
+    [TryFunction]
+    local procedure TryStep130(var P: TestPage "PGF Card Code First LK"; var Result: Text)
+    begin
+        Result := '';
+        Result := Format(P.Lines.Last());
+    end;
+
+    [TryFunction]
+    local procedure TryStep131(var P: TestPage "PGF Card Code First LC"; var Result: Text)
+    begin
+        Result := '';
+        P.OpenEdit();
+        P.GoToKey('H1');
+    end;
+
+    [TryFunction]
+    local procedure TryStep132(var P: TestPage "PGF Card Code First LC"; var Result: Text)
+    begin
+        Result := '';
+        Result := Format(P.Lines.Last());
+    end;
+
+    [TryFunction]
+    local procedure TryStep133(var P: TestPage "PGF Document Kind Link"; var Result: Text)
+    begin
+        Result := '';
+        P.OpenEdit();
+        P.GoToKey('H1');
+    end;
+
+    [TryFunction]
+    local procedure TryStep134(var P: TestPage "PGF Document Kind Link"; var Result: Text)
+    begin
+        Result := '';
+        Result := Format(P.Lines.Last());
+    end;
+
+    [TryFunction]
+    local procedure TryStep135(var P: TestPage "PGF Document Kind Link"; var Result: Text)
+    begin
+        Result := '';
+        P.Kind.SetValue('K9');
+    end;
+
+    [TryFunction]
+    local procedure TryStep136(var P: TestPage "PGF Document Kind Link"; var Result: Text)
+    begin
+        Result := '';
+        P.Lines.Descr.SetValue('typed');
+    end;
+
+    [TryFunction]
+    local procedure TryStep137(var P: TestPage "PGF Document Kind Link"; var Result: Text)
+    begin
+        Result := '';
+        P.Kind.SetValue('K8');
+    end;
+
+    [TryFunction]
+    local procedure TryStep138(var P: TestPage "PGF Document Kind Link"; var Result: Text)
+    begin
+        Result := '';
+        P.RefreshPage.Invoke();
+    end;
+
+    [TryFunction]
+    local procedure TryStep139(var P: TestPage "PGF Document Kind Link"; var Result: Text)
+    begin
+        Result := '';
+        P.Kind.SetValue('K1');
+    end;
+
+    [TryFunction]
+    local procedure TryStep140(var P: TestPage "PGF Document Kind Link"; var Result: Text)
+    begin
+        Result := '';
+        Result := Format(P.Lines.First());
+    end;
+
+    [TryFunction]
+    local procedure TryStep141(var P: TestPage "PGF Document Kind Link"; var Result: Text)
+    begin
+        Result := '';
+        Result := Format(P.Lines.Next());
+    end;
+
+    [TryFunction]
+    local procedure TryStep142(var P: TestPage "PGF Document Kind Link"; var Result: Text)
+    begin
+        Result := '';
+        P.Lines.New();
+    end;
+
+    [TryFunction]
+    local procedure TryStep143(var P: TestPage "PGF Document Kind Link"; var Result: Text)
+    begin
+        Result := '';
+        Result := Format(P.Note.Editable());
+    end;
+
+    [TryFunction]
+    local procedure TryStep144(var P: TestPage "PGF Document Kind Link"; var Result: Text)
+    begin
+        Result := '';
+        Result := Format(P."Code".Editable());
+    end;
+
+    [TryFunction]
+    local procedure TryStep145(var P: TestPage "PGF Document Kind Link"; var Result: Text)
+    begin
+        Result := '';
+        Result := Format(P.Kind.Editable());
+    end;
+
+    [TryFunction]
+    local procedure TryStep146(var P: TestPage "PGF Document Kind Link"; var Result: Text)
+    begin
+        Result := '';
+        P.Kind.SetValue('');
+    end;
+
+    [TryFunction]
+    local procedure TryStep147(var P: TestPage "PGF Document Kind Link"; var Result: Text)
+    begin
+        Result := '';
+        Result := P.Lines.Descr.Value();
+    end;
+
+    [TryFunction]
+    local procedure TryStep148(var P: TestPage "PGF Document Kind Link"; var Result: Text)
+    begin
+        Result := '';
+        P.ChangeKind.Invoke();
+    end;
+
+    [TryFunction]
+    local procedure TryStep149(var P: TestPage "PGF Document Second Link"; var Result: Text)
+    begin
+        Result := '';
+        P.OpenEdit();
+        P.GoToKey('H1');
+    end;
+
+    [TryFunction]
+    local procedure TryStep150(var P: TestPage "PGF Document Second Link"; var Result: Text)
+    begin
+        Result := '';
+        Result := Format(P.Lines.Last());
+    end;
+
+    [TryFunction]
+    local procedure TryStep151(var P: TestPage "PGF Document Second Link"; var Result: Text)
+    begin
+        Result := '';
+        P.Kind.SetValue('K2');
+    end;
+
+    [TryFunction]
+    local procedure TryStep152(var P: TestPage "PGF Document Second Link"; var Result: Text)
+    begin
+        Result := '';
+        P.Lines.Descr.SetValue('typed');
+    end;
+
+    [TryFunction]
+    local procedure TryStep153(var P: TestPage "PGF Document Second Link"; var Result: Text)
+    begin
+        Result := '';
+        P.Kind.SetValue('K1');
+    end;
+
+    [TryFunction]
+    local procedure TryStep154(var P: TestPage "PGF Document Const Link"; var Result: Text)
+    begin
+        Result := '';
+        P.OpenEdit();
+        P.GoToKey('H1');
+    end;
+
+    [TryFunction]
+    local procedure TryStep155(var P: TestPage "PGF Document Const Link"; var Result: Text)
+    begin
+        Result := '';
+        P.RefreshPage.Invoke();
+    end;
+
+    [TryFunction]
+    local procedure TryStep156(var P: TestPage "PGF Document Const Link"; var Result: Text)
+    begin
+        Result := '';
+        Result := Format(P.Lines.Last());
+    end;
+
+    [TryFunction]
+    local procedure TryStep157(var P: TestPage "PGF Document Const Link"; var Result: Text)
+    begin
+        Result := '';
+        P.Lines.Descr.SetValue('typed');
+    end;
+
+    [TryFunction]
+    local procedure TryStep158(var P: TestPage "PGF Document Const Link"; var Result: Text)
+    begin
+        Result := '';
+        P.Note.SetValue('n');
+    end;
+
+    [TryFunction]
+    local procedure TryStep159(var P: TestPage "PGF Document Const Link"; var Result: Text)
+    begin
+        Result := '';
+        P.ChangeNote.Invoke();
+    end;
+
+    [TryFunction]
+    local procedure TryStep160(var P: TestPage "PGF Document Const Link"; var Result: Text)
+    begin
+        Result := '';
+        Result := P.Note.Value();
+    end;
+
+    [TryFunction]
+    local procedure TryStep161(var P: TestPage "PGF Document Const Link"; var Result: Text)
+    begin
+        Result := '';
+        P.SaveNote.Invoke();
+    end;
+
+    [TryFunction]
+    local procedure TryStep162(var P: TestPage "PGF Document Kind Quiet"; var Result: Text)
+    begin
+        Result := '';
+        P.OpenEdit();
+        P.GoToKey('H1');
+    end;
+
+    [TryFunction]
+    local procedure TryStep163(var P: TestPage "PGF Document Kind Quiet"; var Result: Text)
+    begin
+        Result := '';
+        P.Kind.SetValue('K9');
+    end;
+
+    [TryFunction]
+    local procedure TryStep164(var P: TestPage "PGF Document Kind Quiet"; var Result: Text)
+    begin
+        Result := '';
+        Result := Format(P.Lines.Last());
+    end;
+
+    [TryFunction]
+    local procedure TryStep165(var P: TestPage "PGF Document Kind Quiet"; var Result: Text)
+    begin
+        Result := '';
+        P.Lines.Descr.SetValue('typed');
+    end;
+
+    [TryFunction]
+    local procedure TryStep166(var P: TestPage "PGF Document Kind Quiet"; var Result: Text)
+    begin
+        Result := '';
+        Result := Format(P.Quiet.Last());
+    end;
+
+    [TryFunction]
+    local procedure TryStep167(var P: TestPage "PGF Document Kind Quiet"; var Result: Text)
+    begin
+        Result := '';
+        P.Quiet.Descr.SetValue('q');
+    end;
+
+    [TryFunction]
+    local procedure TryStep168(var P: TestPage "PGF Document Lines Only"; var Result: Text)
+    begin
+        Result := '';
+        P.OpenEdit();
+        P.GoToKey('H1');
+    end;
+
+    [TryFunction]
+    local procedure TryStep169(var P: TestPage "PGF Document Lines Only"; var Result: Text)
+    begin
+        Result := '';
+        Result := Format(P.Note.Editable());
+    end;
+
+    [TryFunction]
+    local procedure TryStep170(var P: TestPage "PGF Document Lines Only"; var Result: Text)
+    begin
+        Result := '';
+        Result := Format(P."Code".Editable());
+    end;
+
+    [TryFunction]
+    local procedure TryStep171(var P: TestPage "PGF Document Lines Only"; var Result: Text)
+    begin
+        Result := '';
+        Result := Format(P.Kind.Editable());
+    end;
+
+    [TryFunction]
+    local procedure TryStep172(var P: TestPage "PGF Document Lines Only"; var Result: Text)
+    begin
+        Result := '';
+        Result := Format(P.Lines.Last());
+    end;
+
+    [TryFunction]
+    local procedure TryStep173(var P: TestPage "PGF Document Lines Only"; var Result: Text)
+    begin
+        Result := '';
+        P.Note.SetValue('n');
+    end;
+
+    [TryFunction]
+    local procedure TryStep174(var P: TestPage "PGF Document Lines Only"; var Result: Text)
+    begin
+        Result := '';
+        P.RefreshPage.Invoke();
+    end;
+
+    [TryFunction]
+    local procedure TryStep175(var P: TestPage "PGF Document Linked Before"; var Result: Text)
+    begin
+        Result := '';
+        P.OpenEdit();
+        P.GoToKey('H1');
+    end;
+
+    [TryFunction]
+    local procedure TryStep176(var P: TestPage "PGF Document Linked Before"; var Result: Text)
+    begin
+        Result := '';
+        Result := Format(P.Lines.Last());
+    end;
+
+    [TryFunction]
+    local procedure TryStep177(var P: TestPage "PGF Document Linked Before"; var Result: Text)
+    begin
+        Result := '';
+        P.Lines.Descr.SetValue('typed');
+    end;
+
+    [TryFunction]
+    local procedure TryStep178(var P: TestPage "PGF Document Linked Before"; var Result: Text)
+    begin
+        Result := '';
+        Result := P.Quiet.Descr.Value();
+    end;
+
+    [TryFunction]
+    local procedure TryStep179(var P: TestPage "PGF Document Linked Before"; var Result: Text)
+    begin
+        Result := '';
+        Result := Format(P.Quiet.Last());
+    end;
+
+    [TryFunction]
+    local procedure TryStep180(var P: TestPage "PGF Document Linked Before"; var Result: Text)
+    begin
+        Result := '';
+        Result := Format(P.Quiet.First());
+    end;
+
+    [TryFunction]
+    local procedure TryStep181(var P: TestPage "PGF Document Linked Before"; var Result: Text)
+    begin
+        Result := '';
+        P.Quiet.Descr.SetValue('q');
+    end;
+
+    [TryFunction]
+    local procedure TryStep182(var P: TestPage "PGF Document Linked Before"; var Result: Text)
+    begin
+        Result := '';
+        Result := Format(P.Quiet.Descr.Editable());
+    end;
+
+    [TryFunction]
+    local procedure TryStep183(var P: TestPage "PGF Document Linked Before"; var Result: Text)
+    begin
+        Result := '';
+        Result := Format(P.Quiet.Next());
+    end;
+
+    [TryFunction]
+    local procedure TryStep184(var P: TestPage "PGF Document Linked Before"; var Result: Text)
+    begin
+        Result := '';
+        Result := Format(P.Quiet.Previous());
+    end;
+
+    [TryFunction]
+    local procedure TryStep185(var P: TestPage "PGF Document Linked Before"; var Result: Text)
+    begin
+        Result := '';
+        P.Note.SetValue('n');
+    end;
+
+    [TryFunction]
+    local procedure TryStep186(var P: TestPage "PGF Document Linked Before"; var Result: Text)
+    begin
+        Result := '';
+        P.RefreshPage.Invoke();
+    end;
+
+    [TryFunction]
+    local procedure TryStep187(var P: TestPage "PGF Document Linked Before"; var Result: Text)
+    begin
+        Result := '';
+        P.Quiet.New();
+    end;
+
+    [TryFunction]
+    local procedure TryStep188(var P: TestPage "PGF Document Linked After"; var Result: Text)
+    begin
+        Result := '';
+        P.OpenEdit();
+        P.GoToKey('H1');
+    end;
+
+    [TryFunction]
+    local procedure TryStep189(var P: TestPage "PGF Document Linked After"; var Result: Text)
+    begin
+        Result := '';
+        Result := Format(P.Lines.Last());
+    end;
+
+    [TryFunction]
+    local procedure TryStep190(var P: TestPage "PGF Document Linked After"; var Result: Text)
+    begin
+        Result := '';
+        P.Lines.Descr.SetValue('typed');
+    end;
+
+    [TryFunction]
+    local procedure TryStep191(var P: TestPage "PGF Document Linked After"; var Result: Text)
+    begin
+        Result := '';
+        Result := P.Quiet.Descr.Value();
+    end;
+
+    [TryFunction]
+    local procedure TryStep192(var P: TestPage "PGF Document Linked After"; var Result: Text)
+    begin
+        Result := '';
+        Result := Format(P.Quiet.Last());
+    end;
+
+    [TryFunction]
+    local procedure TryStep193(var P: TestPage "PGF Document Linked After"; var Result: Text)
+    begin
+        Result := '';
+        Result := Format(P.Quiet.First());
+    end;
+
+    [TryFunction]
+    local procedure TryStep194(var P: TestPage "PGF Document Linked After"; var Result: Text)
+    begin
+        Result := '';
+        P.Quiet.Descr.SetValue('q');
+    end;
+
+    [TryFunction]
+    local procedure TryStep195(var P: TestPage "PGF Document Linked After"; var Result: Text)
+    begin
+        Result := '';
+        Result := Format(P.Quiet.Descr.Editable());
+    end;
+
+    [TryFunction]
+    local procedure TryStep196(var P: TestPage "PGF Document Linked After"; var Result: Text)
+    begin
+        Result := '';
+        Result := Format(P.Quiet.Next());
+    end;
+
+    [TryFunction]
+    local procedure TryStep197(var P: TestPage "PGF Document Linked After"; var Result: Text)
+    begin
+        Result := '';
+        Result := Format(P.Quiet.Previous());
+    end;
+
+    [TryFunction]
+    local procedure TryStep198(var P: TestPage "PGF Document Linked After"; var Result: Text)
+    begin
+        Result := '';
+        P.Note.SetValue('n');
+    end;
+
+    [TryFunction]
+    local procedure TryStep199(var P: TestPage "PGF Document Linked After"; var Result: Text)
+    begin
+        Result := '';
+        P.RefreshPage.Invoke();
+    end;
+
+    [TryFunction]
+    local procedure TryStep200(var P: TestPage "PGF Document Linked After"; var Result: Text)
+    begin
+        Result := '';
+        P.Quiet.New();
+    end;
+
+    [TryFunction]
+    local procedure TryStep201(var P: TestPage "PGF Document Unlinked Before"; var Result: Text)
+    begin
+        Result := '';
+        P.OpenEdit();
+        P.GoToKey('H1');
+    end;
+
+    [TryFunction]
+    local procedure TryStep202(var P: TestPage "PGF Document Unlinked Before"; var Result: Text)
+    begin
+        Result := '';
+        Result := Format(P.Lines.Last());
+    end;
+
+    [TryFunction]
+    local procedure TryStep203(var P: TestPage "PGF Document Unlinked Before"; var Result: Text)
+    begin
+        Result := '';
+        P.Lines.Descr.SetValue('typed');
+    end;
+
+    [TryFunction]
+    local procedure TryStep204(var P: TestPage "PGF Document Unlinked Before"; var Result: Text)
+    begin
+        Result := '';
+        Result := P.Quiet.Descr.Value();
+    end;
+
+    [TryFunction]
+    local procedure TryStep205(var P: TestPage "PGF Document Unlinked Before"; var Result: Text)
+    begin
+        Result := '';
+        Result := Format(P.Quiet.Last());
+    end;
+
+    [TryFunction]
+    local procedure TryStep206(var P: TestPage "PGF Document Unlinked Before"; var Result: Text)
+    begin
+        Result := '';
+        Result := Format(P.Quiet.First());
+    end;
+
+    [TryFunction]
+    local procedure TryStep207(var P: TestPage "PGF Document Unlinked Before"; var Result: Text)
+    begin
+        Result := '';
+        P.Quiet.Descr.SetValue('q');
+    end;
+
+    [TryFunction]
+    local procedure TryStep208(var P: TestPage "PGF Document Unlinked Before"; var Result: Text)
+    begin
+        Result := '';
+        Result := Format(P.Quiet.Descr.Editable());
+    end;
+
+    [TryFunction]
+    local procedure TryStep209(var P: TestPage "PGF Document Unlinked Before"; var Result: Text)
+    begin
+        Result := '';
+        Result := Format(P.Quiet.Next());
+    end;
+
+    [TryFunction]
+    local procedure TryStep210(var P: TestPage "PGF Document Unlinked After"; var Result: Text)
+    begin
+        Result := '';
+        P.OpenEdit();
+        P.GoToKey('H1');
+    end;
+
+    [TryFunction]
+    local procedure TryStep211(var P: TestPage "PGF Document Unlinked After"; var Result: Text)
+    begin
+        Result := '';
+        Result := Format(P.Lines.Last());
+    end;
+
+    [TryFunction]
+    local procedure TryStep212(var P: TestPage "PGF Document Unlinked After"; var Result: Text)
+    begin
+        Result := '';
+        P.Lines.Descr.SetValue('typed');
+    end;
+
+    [TryFunction]
+    local procedure TryStep213(var P: TestPage "PGF Document Unlinked After"; var Result: Text)
+    begin
+        Result := '';
+        Result := P.Quiet.Descr.Value();
+    end;
+
+    [TryFunction]
+    local procedure TryStep214(var P: TestPage "PGF Document Unlinked After"; var Result: Text)
+    begin
+        Result := '';
+        Result := Format(P.Quiet.Last());
+    end;
+
+    [TryFunction]
+    local procedure TryStep215(var P: TestPage "PGF Document Unlinked After"; var Result: Text)
+    begin
+        Result := '';
+        Result := Format(P.Quiet.First());
+    end;
+
+    [TryFunction]
+    local procedure TryStep216(var P: TestPage "PGF Document Unlinked After"; var Result: Text)
+    begin
+        Result := '';
+        P.Quiet.Descr.SetValue('q');
+    end;
+
+    [TryFunction]
+    local procedure TryStep217(var P: TestPage "PGF Document Unlinked After"; var Result: Text)
+    begin
+        Result := '';
+        Result := Format(P.Quiet.Descr.Editable());
+    end;
+
+    [TryFunction]
+    local procedure TryStep218(var P: TestPage "PGF Document Unlinked After"; var Result: Text)
+    begin
+        Result := '';
+        Result := Format(P.Quiet.Next());
+    end;
+
+    [TryFunction]
+    local procedure TryStep219(var P: TestPage "PGF Document Four Parts"; var Result: Text)
+    begin
+        Result := '';
+        P.OpenEdit();
+        P.GoToKey('H1');
+    end;
+
+    [TryFunction]
+    local procedure TryStep220(var P: TestPage "PGF Document Four Parts"; var Result: Text)
+    begin
+        Result := '';
+        Result := Format(P.Lines.Last());
+    end;
+
+    [TryFunction]
+    local procedure TryStep221(var P: TestPage "PGF Document Four Parts"; var Result: Text)
+    begin
+        Result := '';
+        P.Lines.Descr.SetValue('typed');
+    end;
+
+    [TryFunction]
+    local procedure TryStep222(var P: TestPage "PGF Document Four Parts"; var Result: Text)
+    begin
+        Result := '';
+        Result := Format(P.Quiet.Last());
+    end;
+
+    [TryFunction]
+    local procedure TryStep223(var P: TestPage "PGF Document Four Parts"; var Result: Text)
+    begin
+        Result := '';
+        Result := Format(P.Quiet3.Last());
+    end;
+
+    [TryFunction]
+    local procedure TryStep224(var P: TestPage "PGF Document Both Fail"; var Result: Text)
+    begin
+        Result := '';
+        P.OpenEdit();
+        P.GoToKey('H1');
+    end;
+
+    [TryFunction]
+    local procedure TryStep225(var P: TestPage "PGF Document Both Fail"; var Result: Text)
+    begin
+        Result := '';
+        Result := Format(P.Lines.Last());
+    end;
+
+    [TryFunction]
+    local procedure TryStep226(var P: TestPage "PGF Document Both Fail"; var Result: Text)
+    begin
+        Result := '';
+        P.Lines.Descr.SetValue('typed');
+    end;
+
+    [TryFunction]
+    local procedure TryStep227(var P: TestPage "PGF Document Both Fail"; var Result: Text)
+    begin
+        Result := '';
+        Result := Format(P.Lines2.Last());
+    end;
+
+    [TryFunction]
+    local procedure TryStep228(var P: TestPage "PGF Document Both Fail"; var Result: Text)
+    begin
+        Result := '';
+        P.Lines2.Descr.SetValue('typed');
+    end;
+
+    [TryFunction]
+    local procedure TryStep229(var P: TestPage "PGF Document Kind After"; var Result: Text)
+    begin
+        Result := '';
+        P.OpenEdit();
+        P.GoToKey('H1');
+    end;
+
+    [TryFunction]
+    local procedure TryStep230(var P: TestPage "PGF Document Kind After"; var Result: Text)
+    begin
+        Result := '';
+        Result := Format(P.Lines.Last());
+    end;
+
+    [TryFunction]
+    local procedure TryStep231(var P: TestPage "PGF Document Kind After"; var Result: Text)
+    begin
+        Result := '';
+        P.Lines.Descr.SetValue('typed');
+    end;
+
+    [TryFunction]
+    local procedure TryStep232(var P: TestPage "PGF Document Kind After"; var Result: Text)
+    begin
+        Result := '';
+        Result := Format(P.Lines2.Last());
+    end;
+
+    [TryFunction]
+    local procedure TryStep233(var P: TestPage "PGF Document Kind After"; var Result: Text)
+    begin
+        Result := '';
+        P.Lines2.Descr.SetValue('typed');
+    end;
+
+    [TryFunction]
+    local procedure TryStep234(var P: TestPage "PGF Document Quiet Factbox"; var Result: Text)
+    begin
+        Result := '';
+        P.OpenEdit();
+        P.GoToKey('H1');
+    end;
+
+    [TryFunction]
+    local procedure TryStep235(var P: TestPage "PGF Document Quiet Factbox"; var Result: Text)
+    begin
+        Result := '';
+        Result := Format(P.Lines.Last());
+    end;
+
+    [TryFunction]
+    local procedure TryStep236(var P: TestPage "PGF Document Quiet Factbox"; var Result: Text)
+    begin
+        Result := '';
+        P.Lines.Descr.SetValue('typed');
+    end;
+
+    [TryFunction]
+    local procedure TryStep237(var P: TestPage "PGF Document Quiet Factbox"; var Result: Text)
+    begin
+        Result := '';
+        Result := Format(P.Quiet.Last());
+    end;
+
+    [TryFunction]
+    local procedure TryStep238(var P: TestPage "PGF Document Quiet Factbox"; var Result: Text)
+    begin
+        Result := '';
+        P.Quiet.Descr.SetValue('q');
+    end;
+
+    [TryFunction]
+    local procedure TryStep239(var P: TestPage "PGF Document Quiet Factbox"; var Result: Text)
+    begin
+        Result := '';
+        Result := P.Quiet.Descr.Value();
+    end;
+
+    [TryFunction]
+    local procedure TryStep240(var P: TestPage "PGF Document Lines Factbox"; var Result: Text)
+    begin
+        Result := '';
+        P.OpenEdit();
+        P.GoToKey('H1');
+    end;
+
+    [TryFunction]
+    local procedure TryStep241(var P: TestPage "PGF Document Lines Factbox"; var Result: Text)
+    begin
+        Result := '';
+        Result := Format(P.Lines.Last());
+    end;
+
+    [TryFunction]
+    local procedure TryStep242(var P: TestPage "PGF Document Lines Factbox"; var Result: Text)
+    begin
+        Result := '';
+        P.Lines.Descr.SetValue('typed');
+    end;
+
+    [TryFunction]
+    local procedure TryStep243(var P: TestPage "PGF Document Lines Factbox"; var Result: Text)
+    begin
+        Result := '';
+        P.RefreshPage.Invoke();
+    end;
+
+    [TryFunction]
+    local procedure TryStep244(var P: TestPage "PGF Document Lines Factbox"; var Result: Text)
+    begin
+        Result := '';
+        Result := Format(P.Note.Editable());
+    end;
+
+    [TryFunction]
+    local procedure TryStep245(var P: TestPage "PGF Document Lines Factbox"; var Result: Text)
+    begin
+        Result := '';
+        Result := Format(P."Code".Editable());
+    end;
+
+    [TryFunction]
+    local procedure TryStep246(var P: TestPage "PGF Document Lines Factbox"; var Result: Text)
+    begin
+        Result := '';
+        Result := Format(P.Kind.Editable());
+    end;
+
+    [TryFunction]
+    local procedure TryStep247(var P: TestPage "PGF Document Relation Link"; var Result: Text)
+    begin
+        Result := '';
+        P.OpenEdit();
+        P.GoToKey('H1');
+    end;
+
+    [TryFunction]
+    local procedure TryStep248(var P: TestPage "PGF Document Relation Link"; var Result: Text)
+    begin
+        Result := '';
+        Result := Format(P.Lines.Last());
+    end;
+
+    [TryFunction]
+    local procedure TryStep249(var P: TestPage "PGF Document Relation Link"; var Result: Text)
+    begin
+        Result := '';
+        P.Lines.Descr.SetValue('typed');
+    end;
+
+    [TryFunction]
+    local procedure TryStep250(var P: TestPage "PGF Document Relation Link"; var Result: Text)
+    begin
+        Result := '';
+        P.Note.SetValue('n');
+    end;
+
+    [TryFunction]
+    local procedure TryStep251(var P: TestPage "PGF Document Relation Link"; var Result: Text)
+    begin
+        Result := '';
+        P.RefreshPage.Invoke();
+    end;
+
+    [TryFunction]
+    local procedure TryStep252(var P: TestPage "PGF Document Relation Quiet"; var Result: Text)
+    begin
+        Result := '';
+        P.OpenEdit();
+        P.GoToKey('H1');
+    end;
+
+    [TryFunction]
+    local procedure TryStep253(var P: TestPage "PGF Document Relation Quiet"; var Result: Text)
+    begin
+        Result := '';
+        Result := Format(P.Lines.Last());
+    end;
+
+    [TryFunction]
+    local procedure TryStep254(var P: TestPage "PGF Document Relation Quiet"; var Result: Text)
+    begin
+        Result := '';
+        P.Lines.Descr.SetValue('typed');
+    end;
+
+    [TryFunction]
+    local procedure TryStep255(var P: TestPage "PGF Document Relation Quiet"; var Result: Text)
+    begin
+        Result := '';
+        Result := Format(P.Quiet.Last());
+    end;
+
+    [TryFunction]
+    local procedure TryStep256(var P: TestPage "PGF Document Relation Quiet"; var Result: Text)
+    begin
+        Result := '';
+        P.Quiet.Descr.SetValue('q');
+    end;
+
+    [TryFunction]
+    local procedure TryStep257(var P: TestPage "PGF Document Kind First LK"; var Result: Text)
+    begin
+        Result := '';
+        P.OpenEdit();
+        P.GoToKey('H1');
+    end;
+
+    [TryFunction]
+    local procedure TryStep258(var P: TestPage "PGF Document Kind First LK"; var Result: Text)
+    begin
+        Result := '';
+        Result := Format(P.Lines.Last());
+    end;
+
+    [TryFunction]
+    local procedure TryStep259(var P: TestPage "PGF Document Kind First LC"; var Result: Text)
+    begin
+        Result := '';
+        P.OpenEdit();
+        P.GoToKey('H1');
+    end;
+
+    [TryFunction]
+    local procedure TryStep260(var P: TestPage "PGF Document Kind First LC"; var Result: Text)
+    begin
+        Result := '';
+        Result := Format(P.Lines.Last());
+    end;
+
+    [TryFunction]
+    local procedure TryStep261(var P: TestPage "PGF Document Code First LK"; var Result: Text)
+    begin
+        Result := '';
+        P.OpenEdit();
+        P.GoToKey('H1');
+    end;
+
+    [TryFunction]
+    local procedure TryStep262(var P: TestPage "PGF Document Code First LK"; var Result: Text)
+    begin
+        Result := '';
+        Result := Format(P.Lines.Last());
+    end;
+
+    [TryFunction]
+    local procedure TryStep263(var P: TestPage "PGF Document Code First LC"; var Result: Text)
+    begin
+        Result := '';
+        P.OpenEdit();
+        P.GoToKey('H1');
+    end;
+
+    [TryFunction]
+    local procedure TryStep264(var P: TestPage "PGF Document Code First LC"; var Result: Text)
+    begin
+        Result := '';
+        Result := Format(P.Lines.Last());
+    end;
+
+    [Test]
+    procedure Card_LinkField_RefusedAgainTwice()
+    var
+        P: TestPage "PGF Card Kind Link";
+        Result: Text;
+    begin
+        Initialize();
+        Seed('all', '');
+        ObserveStep('open', TryStep1(P, Result), Result);
+        ObserveStep('last', TryStep2(P, Result), Result);
+        ObserveStep('write-k9', TryStep3(P, Result), Result);
+        ObserveStep('last#2', TryStep2(P, Result), Result);
+        ObserveStep('type', TryStep4(P, Result), Result);
+        ObserveStep('write-k8', TryStep5(P, Result), Result);
+        ObserveStep('last#3', TryStep2(P, Result), Result);
+        ObserveStep('type#2', TryStep4(P, Result), Result);
+        P.Close();
+        ObserveEnd();
+        Observer.Expect('open', 'ok ');
+        Observer.Expect('log-open', 'V(K1) NEW(K1 0) AGCR(K1 0)');
+        Observer.Expect('last', 'ok No');
+        Observer.Expect('log-last', '');
+        Observer.Expect('write-k9', 'ok ');
+        Observer.Expect('log-write-k9', 'V(K9) NEW(K9 0) AGCR(K9 0)');
+        Observer.Expect('last#2', 'ok No');
+        Observer.Expect('log-last#2', '');
+        Observer.Expect('type|text', 'The row does not exist on the TestPage.');
+        Observer.Expect('type|code', 'TestRowNotFound');
+        Observer.Expect('log-type', '');
+        Observer.Expect('write-k8', 'ok ');
+        Observer.Expect('log-write-k8', 'V(K8) NEW(K8 0) AGCR(K8 0)');
+        Observer.Expect('last#3', 'ok No');
+        Observer.Expect('log-last#3', '');
+        Observer.Expect('type#2|text', 'The row does not exist on the TestPage.');
+        Observer.Expect('type#2|code', 'TestRowNotFound');
+        Observer.Expect('log-type#2', '');
+        Observer.Expect('log-close', '');
+        Observer.Expect('stored', 'H1:note 1:K8;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Card_LinkField_RefusedAgain_Refresh()
+    var
+        P: TestPage "PGF Card Kind Link";
+        Result: Text;
+    begin
+        Initialize();
+        Seed('all', '');
+        ObserveStep('open', TryStep1(P, Result), Result);
+        ObserveStep('write-k9', TryStep3(P, Result), Result);
+        ObserveStep('refresh', TryStep6(P, Result), Result);
+        ObserveStep('last', TryStep2(P, Result), Result);
+        ObserveStep('type', TryStep4(P, Result), Result);
+        P.Close();
+        ObserveEnd();
+        Observer.Expect('open', 'ok ');
+        Observer.Expect('log-open', 'V(K1) NEW(K1 0) AGCR(K1 0)');
+        Observer.Expect('write-k9', 'ok ');
+        Observer.Expect('log-write-k9', 'V(K9) NEW(K9 0) AGCR(K9 0)');
+        Observer.Expect('refresh', 'ok ');
+        Observer.Expect('log-refresh', '');
+        Observer.Expect('last', 'ok No');
+        Observer.Expect('log-last', '');
+        Observer.Expect('type|text', 'The row does not exist on the TestPage.');
+        Observer.Expect('type|code', 'TestRowNotFound');
+        Observer.Expect('log-type', '');
+        Observer.Expect('log-close', '');
+        Observer.Expect('stored', 'H1:note 1:K9;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Card_LinkField_RefusedAgain_BackToFirst()
+    var
+        P: TestPage "PGF Card Kind Link";
+        Result: Text;
+    begin
+        Initialize();
+        Seed('all', '');
+        ObserveStep('open', TryStep1(P, Result), Result);
+        ObserveStep('write-k9', TryStep3(P, Result), Result);
+        ObserveStep('write-k1', TryStep7(P, Result), Result);
+        ObserveStep('last', TryStep2(P, Result), Result);
+        ObserveStep('type', TryStep4(P, Result), Result);
+        P.Close();
+        ObserveEnd();
+        Observer.Expect('open', 'ok ');
+        Observer.Expect('log-open', 'V(K1) NEW(K1 0) AGCR(K1 0)');
+        Observer.Expect('write-k9', 'ok ');
+        Observer.Expect('log-write-k9', 'V(K9) NEW(K9 0) AGCR(K9 0)');
+        Observer.Expect('write-k1', 'ok ');
+        Observer.Expect('log-write-k1', 'V(K1) NEW(K1 0) AGCR(K1 0)');
+        Observer.Expect('last', 'ok No');
+        Observer.Expect('log-last', '');
+        Observer.Expect('type|text', 'The row does not exist on the TestPage.');
+        Observer.Expect('type|code', 'TestRowNotFound');
+        Observer.Expect('log-type', '');
+        Observer.Expect('log-close', '');
+        Observer.Expect('stored', 'H1:note 1:K1;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Card_LinkField_AcceptedValue()
+    var
+        P: TestPage "PGF Card Kind Link";
+        Result: Text;
+    begin
+        Initialize();
+        Seed('K1', '');
+        ObserveStep('open', TryStep1(P, Result), Result);
+        ObserveStep('write-k9', TryStep3(P, Result), Result);
+        ObserveStep('last', TryStep2(P, Result), Result);
+        ObserveStep('type', TryStep4(P, Result), Result);
+        P.Close();
+        ObserveEnd();
+        Observer.Expect('open', 'ok ');
+        Observer.Expect('log-open', 'V(K1) NEW(K1 0) AGCR(K1 0)');
+        Observer.Expect('write-k9', 'ok ');
+        Observer.Expect('log-write-k9', 'V(K9) NEW(K9 0) AGCR(K9 0) NEW(K9 0) AGCR(K9 0) V(K9) NEW(K9 0) AGCR(K9 0)');
+        Observer.Expect('last', 'ok No');
+        Observer.Expect('log-last', 'V(K9) NEW(K9 0) AGCR(K9 0) V(K9) NEW(K9 0) AGCR(K9 0)');
+        Observer.Expect('type', 'ok ');
+        Observer.Expect('log-type', '');
+        Observer.Expect('log-close', '');
+        Observer.Expect('stored', 'H1:note 1:K9;LK9:10000:typed:;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Card_LinkField_AcceptedValue_WithoutLast()
+    var
+        P: TestPage "PGF Card Kind Link";
+        Result: Text;
+    begin
+        Initialize();
+        Seed('K1', '');
+        ObserveStep('open', TryStep1(P, Result), Result);
+        ObserveStep('write-k9', TryStep3(P, Result), Result);
+        ObserveStep('type', TryStep4(P, Result), Result);
+        P.Close();
+        ObserveEnd();
+        Observer.Expect('open', 'ok ');
+        Observer.Expect('log-open', 'V(K1) NEW(K1 0) AGCR(K1 0)');
+        Observer.Expect('write-k9', 'ok ');
+        Observer.Expect('log-write-k9', 'V(K9) NEW(K9 0) AGCR(K9 0) NEW(K9 0) AGCR(K9 0) V(K9) NEW(K9 0) AGCR(K9 0)');
+        Observer.Expect('type', 'ok ');
+        Observer.Expect('log-type', '');
+        Observer.Expect('log-close', '');
+        Observer.Expect('stored', 'H1:note 1:K9;LK9:10000:typed:;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Card_LinkField_AcceptedValue_Refresh()
+    var
+        P: TestPage "PGF Card Kind Link";
+        Result: Text;
+    begin
+        Initialize();
+        Seed('K1', '');
+        ObserveStep('open', TryStep1(P, Result), Result);
+        ObserveStep('write-k9', TryStep3(P, Result), Result);
+        ObserveStep('refresh', TryStep6(P, Result), Result);
+        ObserveStep('last', TryStep2(P, Result), Result);
+        ObserveStep('type', TryStep4(P, Result), Result);
+        P.Close();
+        ObserveEnd();
+        Observer.Expect('open', 'ok ');
+        Observer.Expect('log-open', 'V(K1) NEW(K1 0) AGCR(K1 0)');
+        Observer.Expect('write-k9', 'ok ');
+        Observer.Expect('log-write-k9', 'V(K9) NEW(K9 0) AGCR(K9 0) NEW(K9 0) AGCR(K9 0) V(K9) NEW(K9 0) AGCR(K9 0)');
+        Observer.Expect('refresh', 'ok ');
+        Observer.Expect('log-refresh', 'V(K9) NEW(K9 0) AGCR(K9 0) NEW(K9 0) AGCR(K9 0) V(K9) NEW(K9 0) AGCR(K9 0)');
+        Observer.Expect('last', 'ok No');
+        Observer.Expect('log-last', 'V(K9) NEW(K9 0) AGCR(K9 0) V(K9) NEW(K9 0) AGCR(K9 0)');
+        Observer.Expect('type', 'ok ');
+        Observer.Expect('log-type', '');
+        Observer.Expect('log-close', '');
+        Observer.Expect('stored', 'H1:note 1:K9;LK9:10000:typed:;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Card_LinkField_AcceptedValue_Moves()
+    var
+        P: TestPage "PGF Card Kind Link";
+        Result: Text;
+    begin
+        Initialize();
+        Seed('K1', '');
+        ObserveStep('open', TryStep1(P, Result), Result);
+        ObserveStep('write-k9', TryStep3(P, Result), Result);
+        ObserveStep('first', TryStep8(P, Result), Result);
+        ObserveStep('next', TryStep9(P, Result), Result);
+        ObserveStep('new', TryStep10(P, Result), Result);
+        ObserveStep('type', TryStep4(P, Result), Result);
+        P.Close();
+        ObserveEnd();
+        Observer.Expect('open', 'ok ');
+        Observer.Expect('log-open', 'V(K1) NEW(K1 0) AGCR(K1 0)');
+        Observer.Expect('write-k9', 'ok ');
+        Observer.Expect('log-write-k9', 'V(K9) NEW(K9 0) AGCR(K9 0) NEW(K9 0) AGCR(K9 0) V(K9) NEW(K9 0) AGCR(K9 0)');
+        Observer.Expect('first', 'ok No');
+        Observer.Expect('log-first', '');
+        Observer.Expect('next', 'ok No');
+        Observer.Expect('log-next', '');
+        Observer.Expect('new', 'ok ');
+        Observer.Expect('log-new', 'V(K9) NEW(K9 0) AGCR(K9 0)');
+        Observer.Expect('type', 'ok ');
+        Observer.Expect('log-type', '');
+        Observer.Expect('log-close', '');
+        Observer.Expect('stored', 'H1:note 1:K9;LK9:20000:typed:;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Card_LinkField_AcceptedThenRefused()
+    var
+        P: TestPage "PGF Card Kind Link";
+        Result: Text;
+    begin
+        Initialize();
+        Seed('K1', '');
+        ObserveStep('open', TryStep1(P, Result), Result);
+        ObserveStep('write-k9', TryStep3(P, Result), Result);
+        ObserveStep('write-k1', TryStep7(P, Result), Result);
+        ObserveStep('last', TryStep2(P, Result), Result);
+        ObserveStep('type', TryStep4(P, Result), Result);
+        P.Close();
+        ObserveEnd();
+        Observer.Expect('open', 'ok ');
+        Observer.Expect('log-open', 'V(K1) NEW(K1 0) AGCR(K1 0)');
+        Observer.Expect('write-k9', 'ok ');
+        Observer.Expect('log-write-k9', 'V(K9) NEW(K9 0) AGCR(K9 0) NEW(K9 0) AGCR(K9 0) V(K9) NEW(K9 0) AGCR(K9 0)');
+        Observer.Expect('write-k1|text', 'Validation error for Field: ,  Message = ''The link value K1 is refused.''');
+        Observer.Expect('write-k1|code', 'TestValidation');
+        Observer.Expect('log-write-k1', 'V(K1) NEW(K1 0) AGCR(K1 0)');
+        Observer.Expect('last', 'ok No');
+        Observer.Expect('log-last', '');
+        Observer.Expect('type|text', 'The row does not exist on the TestPage.');
+        Observer.Expect('type|code', 'TestRowNotFound');
+        Observer.Expect('log-type', '');
+        Observer.Expect('log-close', '');
+        Observer.Expect('stored', 'H1:note 1:K1;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Card_LinkField_AcceptedValue_HostEditable()
+    var
+        P: TestPage "PGF Card Kind Link";
+        Result: Text;
+    begin
+        Initialize();
+        Seed('K1', '');
+        ObserveStep('open', TryStep1(P, Result), Result);
+        ObserveStep('note-editable', TryStep11(P, Result), Result);
+        ObserveStep('code-editable', TryStep12(P, Result), Result);
+        ObserveStep('kind-editable', TryStep13(P, Result), Result);
+        ObserveStep('write-k9', TryStep3(P, Result), Result);
+        ObserveStep('note-editable-2', TryStep11(P, Result), Result);
+        ObserveStep('code-editable-2', TryStep12(P, Result), Result);
+        ObserveStep('kind-editable-2', TryStep13(P, Result), Result);
+        P.Close();
+        ObserveEnd();
+        Observer.Expect('open', 'ok ');
+        Observer.Expect('log-open', 'V(K1) NEW(K1 0) AGCR(K1 0)');
+        Observer.Expect('note-editable', 'ok No');
+        Observer.Expect('log-note-editable', '');
+        Observer.Expect('code-editable', 'ok No');
+        Observer.Expect('log-code-editable', '');
+        Observer.Expect('kind-editable', 'ok No');
+        Observer.Expect('log-kind-editable', '');
+        Observer.Expect('write-k9', 'ok ');
+        Observer.Expect('log-write-k9', 'V(K9) NEW(K9 0) AGCR(K9 0) NEW(K9 0) AGCR(K9 0) V(K9) NEW(K9 0) AGCR(K9 0)');
+        Observer.Expect('note-editable-2', 'ok Yes');
+        Observer.Expect('log-note-editable-2', '');
+        Observer.Expect('code-editable-2', 'ok Yes');
+        Observer.Expect('log-code-editable-2', '');
+        Observer.Expect('kind-editable-2', 'ok Yes');
+        Observer.Expect('log-kind-editable-2', '');
+        Observer.Expect('log-close', '');
+        Observer.Expect('stored', 'H1:note 1:K9;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Card_LinkField_SameValue()
+    var
+        P: TestPage "PGF Card Kind Link";
+        Result: Text;
+    begin
+        Initialize();
+        Seed('all', '');
+        ObserveStep('open', TryStep1(P, Result), Result);
+        ObserveStep('write-k1', TryStep7(P, Result), Result);
+        ObserveStep('last', TryStep2(P, Result), Result);
+        ObserveStep('type', TryStep4(P, Result), Result);
+        P.Close();
+        ObserveEnd();
+        Observer.Expect('open', 'ok ');
+        Observer.Expect('log-open', 'V(K1) NEW(K1 0) AGCR(K1 0)');
+        Observer.Expect('write-k1', 'ok ');
+        Observer.Expect('log-write-k1', '');
+        Observer.Expect('last', 'ok No');
+        Observer.Expect('log-last', '');
+        Observer.Expect('type|text', 'The row does not exist on the TestPage.');
+        Observer.Expect('type|code', 'TestRowNotFound');
+        Observer.Expect('log-type', '');
+        Observer.Expect('log-close', '');
+        Observer.Expect('stored', 'H1:note 1:K1;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Card_LinkField_BlankValue()
+    var
+        P: TestPage "PGF Card Kind Link";
+        Result: Text;
+    begin
+        Initialize();
+        Seed('all', '');
+        ObserveStep('open', TryStep1(P, Result), Result);
+        ObserveStep('write-blank', TryStep14(P, Result), Result);
+        ObserveStep('last', TryStep2(P, Result), Result);
+        ObserveStep('type', TryStep4(P, Result), Result);
+        P.Close();
+        ObserveEnd();
+        Observer.Expect('open', 'ok ');
+        Observer.Expect('log-open', 'V(K1) NEW(K1 0) AGCR(K1 0)');
+        Observer.Expect('write-blank', 'ok ');
+        Observer.Expect('log-write-blank', 'V() NEW( 0) AGCR( 0) V() NEW( 0) AGCR( 0)');
+        Observer.Expect('last', 'ok No');
+        Observer.Expect('log-last', '');
+        Observer.Expect('type|text', 'The row does not exist on the TestPage.');
+        Observer.Expect('type|code', 'TestRowNotFound');
+        Observer.Expect('log-type', '');
+        Observer.Expect('log-close', '');
+        Observer.Expect('stored', 'H1:note 1:;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Card_LinkField_ValueWithLine()
+    var
+        P: TestPage "PGF Card Kind Link";
+        Result: Text;
+    begin
+        Initialize();
+        Seed('all', 'L');
+        ObserveStep('open', TryStep1(P, Result), Result);
+        ObserveStep('write-k9', TryStep3(P, Result), Result);
+        ObserveStep('last', TryStep2(P, Result), Result);
+        ObserveStep('value', TryStep15(P, Result), Result);
+        ObserveStep('type', TryStep4(P, Result), Result);
+        P.Close();
+        ObserveEnd();
+        Observer.Expect('open', 'ok ');
+        Observer.Expect('log-open', 'V(K1) NEW(K1 0) AGCR(K1 0)');
+        Observer.Expect('write-k9', 'ok ');
+        Observer.Expect('log-write-k9', 'AGCR(K9 10000)');
+        Observer.Expect('last', 'ok Yes');
+        Observer.Expect('log-last', 'V(K9) AGCR(K9 10000)');
+        Observer.Expect('value', 'ok stored');
+        Observer.Expect('log-value', '');
+        Observer.Expect('type', 'ok ');
+        Observer.Expect('log-type', '');
+        Observer.Expect('log-close', '');
+        Observer.Expect('stored', 'H1:note 1:K9;LK9:10000:typed:;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Card_LinkField_RefreshOnly()
+    var
+        P: TestPage "PGF Card Kind Link";
+        Result: Text;
+    begin
+        Initialize();
+        Seed('all', '');
+        ObserveStep('open', TryStep1(P, Result), Result);
+        ObserveStep('refresh', TryStep6(P, Result), Result);
+        ObserveStep('last', TryStep2(P, Result), Result);
+        ObserveStep('type', TryStep4(P, Result), Result);
+        P.Close();
+        ObserveEnd();
+        Observer.Expect('open', 'ok ');
+        Observer.Expect('log-open', 'V(K1) NEW(K1 0) AGCR(K1 0)');
+        Observer.Expect('refresh', 'ok ');
+        Observer.Expect('log-refresh', '');
+        Observer.Expect('last', 'ok No');
+        Observer.Expect('log-last', '');
+        Observer.Expect('type|text', 'The row does not exist on the TestPage.');
+        Observer.Expect('type|code', 'TestRowNotFound');
+        Observer.Expect('log-type', '');
+        Observer.Expect('log-close', '');
+        Observer.Expect('stored', 'H1:note 1:K1;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Card_LinkField_ChangedByAction_Refused()
+    var
+        P: TestPage "PGF Card Kind Link";
+        Result: Text;
+    begin
+        Initialize();
+        Seed('all', '');
+        ObserveStep('open', TryStep1(P, Result), Result);
+        ObserveStep('change-kind', TryStep16(P, Result), Result);
+        ObserveStep('last', TryStep2(P, Result), Result);
+        ObserveStep('type', TryStep4(P, Result), Result);
+        P.Close();
+        ObserveEnd();
+        Observer.Expect('open', 'ok ');
+        Observer.Expect('log-open', 'V(K1) NEW(K1 0) AGCR(K1 0)');
+        Observer.Expect('change-kind', 'ok ');
+        Observer.Expect('log-change-kind', '');
+        Observer.Expect('last', 'ok No');
+        Observer.Expect('log-last', '');
+        Observer.Expect('type|text', 'The row does not exist on the TestPage.');
+        Observer.Expect('type|code', 'TestRowNotFound');
+        Observer.Expect('log-type', '');
+        Observer.Expect('log-close', '');
+        Observer.Expect('stored', 'H1:note 1:K1;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Card_LinkField_ChangedByAction_Accepted()
+    var
+        P: TestPage "PGF Card Kind Link";
+        Result: Text;
+    begin
+        Initialize();
+        Seed('K1', '');
+        ObserveStep('open', TryStep1(P, Result), Result);
+        ObserveStep('change-kind', TryStep16(P, Result), Result);
+        ObserveStep('last', TryStep2(P, Result), Result);
+        ObserveStep('type', TryStep4(P, Result), Result);
+        P.Close();
+        ObserveEnd();
+        Observer.Expect('open', 'ok ');
+        Observer.Expect('log-open', 'V(K1) NEW(K1 0) AGCR(K1 0)');
+        Observer.Expect('change-kind', 'ok ');
+        Observer.Expect('log-change-kind', '');
+        Observer.Expect('last', 'ok No');
+        Observer.Expect('log-last', '');
+        Observer.Expect('type|text', 'The row does not exist on the TestPage.');
+        Observer.Expect('type|code', 'TestRowNotFound');
+        Observer.Expect('log-type', '');
+        Observer.Expect('log-close', '');
+        Observer.Expect('stored', 'H1:note 1:K1;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Card_SecondLinkField_OtherValue()
+    var
+        P: TestPage "PGF Card Second Link";
+        Result: Text;
+    begin
+        Initialize();
+        Seed('all', '');
+        ObserveStep('open', TryStep17(P, Result), Result);
+        ObserveStep('last', TryStep18(P, Result), Result);
+        ObserveStep('write-k2', TryStep19(P, Result), Result);
+        ObserveStep('last#2', TryStep18(P, Result), Result);
+        ObserveStep('type', TryStep20(P, Result), Result);
+        P.Close();
+        ObserveEnd();
+        Observer.Expect('open', 'ok ');
+        Observer.Expect('log-open', 'V(H1) NEW(H1 0) AGCR(H1 0)');
+        Observer.Expect('last', 'ok No');
+        Observer.Expect('log-last', '');
+        Observer.Expect('write-k2', 'ok ');
+        Observer.Expect('log-write-k2', 'V(H1) NEW(H1 0) AGCR(H1 0)');
+        Observer.Expect('last#2', 'ok No');
+        Observer.Expect('log-last#2', '');
+        Observer.Expect('type|text', 'The row does not exist on the TestPage.');
+        Observer.Expect('type|code', 'TestRowNotFound');
+        Observer.Expect('log-type', '');
+        Observer.Expect('log-close', '');
+        Observer.Expect('stored', 'H1:note 1:K2;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Card_SecondLinkField_SameValue()
+    var
+        P: TestPage "PGF Card Second Link";
+        Result: Text;
+    begin
+        Initialize();
+        Seed('all', '');
+        ObserveStep('open', TryStep17(P, Result), Result);
+        ObserveStep('write-k1', TryStep21(P, Result), Result);
+        ObserveStep('last', TryStep18(P, Result), Result);
+        ObserveStep('type', TryStep20(P, Result), Result);
+        P.Close();
+        ObserveEnd();
+        Observer.Expect('open', 'ok ');
+        Observer.Expect('log-open', 'V(H1) NEW(H1 0) AGCR(H1 0)');
+        Observer.Expect('write-k1', 'ok ');
+        Observer.Expect('log-write-k1', '');
+        Observer.Expect('last', 'ok No');
+        Observer.Expect('log-last', '');
+        Observer.Expect('type|text', 'The row does not exist on the TestPage.');
+        Observer.Expect('type|code', 'TestRowNotFound');
+        Observer.Expect('log-type', '');
+        Observer.Expect('log-close', '');
+        Observer.Expect('stored', 'H1:note 1:K1;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Card_ConstLink_Refresh()
+    var
+        P: TestPage "PGF Card Const Link";
+        Result: Text;
+    begin
+        Initialize();
+        Seed('all', '');
+        ObserveStep('open', TryStep22(P, Result), Result);
+        ObserveStep('refresh', TryStep23(P, Result), Result);
+        ObserveStep('last', TryStep24(P, Result), Result);
+        ObserveStep('type', TryStep25(P, Result), Result);
+        P.Close();
+        ObserveEnd();
+        Observer.Expect('open', 'ok ');
+        Observer.Expect('log-open', 'V(H1) NEW(H1 0) AGCR(H1 0)');
+        Observer.Expect('refresh', 'ok ');
+        Observer.Expect('log-refresh', '');
+        Observer.Expect('last', 'ok No');
+        Observer.Expect('log-last', '');
+        Observer.Expect('type|text', 'The row does not exist on the TestPage.');
+        Observer.Expect('type|code', 'TestRowNotFound');
+        Observer.Expect('log-type', '');
+        Observer.Expect('log-close', '');
+        Observer.Expect('stored', 'H1:note 1:K1;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Card_ConstLink_WriteHost()
+    var
+        P: TestPage "PGF Card Const Link";
+        Result: Text;
+    begin
+        Initialize();
+        Seed('all', '');
+        ObserveStep('open', TryStep22(P, Result), Result);
+        ObserveStep('write-note', TryStep26(P, Result), Result);
+        ObserveStep('last', TryStep24(P, Result), Result);
+        ObserveStep('type', TryStep25(P, Result), Result);
+        P.Close();
+        ObserveEnd();
+        Observer.Expect('open', 'ok ');
+        Observer.Expect('log-open', 'V(H1) NEW(H1 0) AGCR(H1 0)');
+        Observer.Expect('write-note', 'ok ');
+        Observer.Expect('log-write-note', '');
+        Observer.Expect('last', 'ok No');
+        Observer.Expect('log-last', '');
+        Observer.Expect('type|text', 'The row does not exist on the TestPage.');
+        Observer.Expect('type|code', 'TestRowNotFound');
+        Observer.Expect('log-type', '');
+        Observer.Expect('log-close', '');
+        Observer.Expect('stored', 'H1:n:K1;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Card_NoteChangedByAction_Update()
+    var
+        P: TestPage "PGF Card Const Link";
+        Result: Text;
+    begin
+        Initialize();
+        Seed('all', '');
+        ObserveStep('open', TryStep22(P, Result), Result);
+        ObserveStep('change-note', TryStep27(P, Result), Result);
+        ObserveStep('note', TryStep28(P, Result), Result);
+        ObserveStep('last', TryStep24(P, Result), Result);
+        ObserveStep('type', TryStep25(P, Result), Result);
+        P.Close();
+        ObserveEnd();
+        Observer.Expect('open', 'ok ');
+        Observer.Expect('log-open', 'V(H1) NEW(H1 0) AGCR(H1 0)');
+        Observer.Expect('change-note', 'ok ');
+        Observer.Expect('log-change-note', '');
+        Observer.Expect('note', 'ok note 1');
+        Observer.Expect('log-note', '');
+        Observer.Expect('last', 'ok No');
+        Observer.Expect('log-last', '');
+        Observer.Expect('type|text', 'The row does not exist on the TestPage.');
+        Observer.Expect('type|code', 'TestRowNotFound');
+        Observer.Expect('log-type', '');
+        Observer.Expect('log-close', '');
+        Observer.Expect('stored', 'H1:note 1:K1;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Card_NoteChangedByAction_Save()
+    var
+        P: TestPage "PGF Card Const Link";
+        Result: Text;
+    begin
+        Initialize();
+        Seed('all', '');
+        ObserveStep('open', TryStep22(P, Result), Result);
+        ObserveStep('save-note', TryStep29(P, Result), Result);
+        ObserveStep('note', TryStep28(P, Result), Result);
+        ObserveStep('last', TryStep24(P, Result), Result);
+        ObserveStep('type', TryStep25(P, Result), Result);
+        P.Close();
+        ObserveEnd();
+        Observer.Expect('open', 'ok ');
+        Observer.Expect('log-open', 'V(H1) NEW(H1 0) AGCR(H1 0)');
+        Observer.Expect('save-note', 'ok ');
+        Observer.Expect('log-save-note', '');
+        Observer.Expect('note', 'ok note 1');
+        Observer.Expect('log-note', '');
+        Observer.Expect('last', 'ok No');
+        Observer.Expect('log-last', '');
+        Observer.Expect('type|text', 'The row does not exist on the TestPage.');
+        Observer.Expect('type|code', 'TestRowNotFound');
+        Observer.Expect('log-type', '');
+        Observer.Expect('log-close', '');
+        Observer.Expect('stored', 'H1:note 1:K1;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Card_LinkField_RefusedAgain_PartAfter()
+    var
+        P: TestPage "PGF Card Kind Quiet";
+        Result: Text;
+    begin
+        Initialize();
+        Seed('all', '');
+        ObserveStep('open', TryStep30(P, Result), Result);
+        ObserveStep('write-k9', TryStep31(P, Result), Result);
+        ObserveStep('last', TryStep32(P, Result), Result);
+        ObserveStep('type', TryStep33(P, Result), Result);
+        ObserveStep('quiet-last', TryStep34(P, Result), Result);
+        ObserveStep('quiet-type', TryStep35(P, Result), Result);
+        P.Close();
+        ObserveEnd();
+        Observer.Expect('open', 'ok ');
+        Observer.Expect('log-open', 'V(K1) NEW(K1 0) AGCR(K1 0) Q.NEW(H1 0) Q.AGCR(H1 0) Q.NEW(H1 0) Q.AGCR(H1 0)');
+        Observer.Expect('write-k9', 'ok ');
+        Observer.Expect('log-write-k9', 'Q.NEW(H1 0) Q.AGCR(H1 0) V(K9) NEW(K9 0) AGCR(K9 0)');
+        Observer.Expect('last', 'ok No');
+        Observer.Expect('log-last', '');
+        Observer.Expect('type|text', 'The row does not exist on the TestPage.');
+        Observer.Expect('type|code', 'TestRowNotFound');
+        Observer.Expect('log-type', '');
+        Observer.Expect('quiet-last', 'ok No');
+        Observer.Expect('log-quiet-last', '');
+        Observer.Expect('quiet-type|text', 'The row does not exist on the TestPage.');
+        Observer.Expect('quiet-type|code', 'TestRowNotFound');
+        Observer.Expect('log-quiet-type', '');
+        Observer.Expect('log-close', '');
+        Observer.Expect('stored', 'H1:note 1:K9;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Card_LinkField_AcceptedValue_PartAfter()
+    var
+        P: TestPage "PGF Card Kind Quiet";
+        Result: Text;
+    begin
+        Initialize();
+        Seed('K1', '');
+        ObserveStep('open', TryStep30(P, Result), Result);
+        ObserveStep('write-k9', TryStep31(P, Result), Result);
+        ObserveStep('quiet-last', TryStep34(P, Result), Result);
+        ObserveStep('quiet-type', TryStep35(P, Result), Result);
+        ObserveStep('last', TryStep32(P, Result), Result);
+        ObserveStep('type', TryStep33(P, Result), Result);
+        P.Close();
+        ObserveEnd();
+        Observer.Expect('open', 'ok ');
+        Observer.Expect('log-open', 'V(K1) NEW(K1 0) AGCR(K1 0) Q.NEW(H1 0) Q.AGCR(H1 0) Q.NEW(H1 0) Q.AGCR(H1 0)');
+        Observer.Expect('write-k9', 'ok ');
+        Observer.Expect('log-write-k9', 'Q.NEW(H1 0) Q.AGCR(H1 0) V(K9) NEW(K9 0) AGCR(K9 0) NEW(K9 0) AGCR(K9 0) V(K9) NEW(K9 0) AGCR(K9 0)');
+        Observer.Expect('quiet-last', 'ok No');
+        Observer.Expect('log-quiet-last', 'Q.NEW(H1 0) Q.AGCR(H1 0) Q.NEW(H1 0) Q.AGCR(H1 0)');
+        Observer.Expect('quiet-type', 'ok ');
+        Observer.Expect('log-quiet-type', '');
+        Observer.Expect('last', 'ok No');
+        Observer.Expect('log-last', 'V(K9) NEW(K9 0) AGCR(K9 0) V(K9) NEW(K9 0) AGCR(K9 0)');
+        Observer.Expect('type', 'ok ');
+        Observer.Expect('log-type', '');
+        Observer.Expect('log-close', '');
+        Observer.Expect('stored', 'H1:note 1:K9;LK9:10000:typed:;QH1:10000:q;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Card_HostEditable()
+    var
+        P: TestPage "PGF Card Lines Only";
+        Result: Text;
+    begin
+        Initialize();
+        Seed('all', '');
+        ObserveStep('open', TryStep36(P, Result), Result);
+        ObserveStep('note-editable', TryStep37(P, Result), Result);
+        ObserveStep('code-editable', TryStep38(P, Result), Result);
+        ObserveStep('kind-editable', TryStep39(P, Result), Result);
+        ObserveStep('last', TryStep40(P, Result), Result);
+        ObserveStep('write-note', TryStep41(P, Result), Result);
+        ObserveStep('note-editable-2', TryStep37(P, Result), Result);
+        ObserveStep('code-editable-2', TryStep38(P, Result), Result);
+        ObserveStep('kind-editable-2', TryStep39(P, Result), Result);
+        ObserveStep('refresh', TryStep42(P, Result), Result);
+        ObserveStep('note-editable-3', TryStep37(P, Result), Result);
+        ObserveStep('code-editable-3', TryStep38(P, Result), Result);
+        ObserveStep('kind-editable-3', TryStep39(P, Result), Result);
+        P.Close();
+        ObserveEnd();
+        Observer.Expect('open', 'ok ');
+        Observer.Expect('log-open', 'V(H1) NEW(H1 0) AGCR(H1 0)');
+        Observer.Expect('note-editable', 'ok No');
+        Observer.Expect('log-note-editable', '');
+        Observer.Expect('code-editable', 'ok No');
+        Observer.Expect('log-code-editable', '');
+        Observer.Expect('kind-editable', 'ok No');
+        Observer.Expect('log-kind-editable', '');
+        Observer.Expect('last', 'ok No');
+        Observer.Expect('log-last', '');
+        Observer.Expect('write-note', 'ok ');
+        Observer.Expect('log-write-note', '');
+        Observer.Expect('note-editable-2', 'ok No');
+        Observer.Expect('log-note-editable-2', '');
+        Observer.Expect('code-editable-2', 'ok No');
+        Observer.Expect('log-code-editable-2', '');
+        Observer.Expect('kind-editable-2', 'ok No');
+        Observer.Expect('log-kind-editable-2', '');
+        Observer.Expect('refresh', 'ok ');
+        Observer.Expect('log-refresh', '');
+        Observer.Expect('note-editable-3', 'ok No');
+        Observer.Expect('log-note-editable-3', '');
+        Observer.Expect('code-editable-3', 'ok No');
+        Observer.Expect('log-code-editable-3', '');
+        Observer.Expect('kind-editable-3', 'ok No');
+        Observer.Expect('log-kind-editable-3', '');
+        Observer.Expect('log-close', '');
+        Observer.Expect('stored', 'H1:n:K1;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Card_LinkedPartBefore_Empty()
+    var
+        P: TestPage "PGF Card Linked Before";
+        Result: Text;
+    begin
+        Initialize();
+        Seed('all', '');
+        ObserveStep('open', TryStep43(P, Result), Result);
+        ObserveStep('last', TryStep44(P, Result), Result);
+        ObserveStep('type', TryStep45(P, Result), Result);
+        ObserveStep('quiet-value', TryStep46(P, Result), Result);
+        ObserveStep('quiet-last', TryStep47(P, Result), Result);
+        ObserveStep('quiet-first', TryStep48(P, Result), Result);
+        ObserveStep('quiet-type', TryStep49(P, Result), Result);
+        ObserveStep('quiet-editable', TryStep50(P, Result), Result);
+        P.Close();
+        ObserveEnd();
+        Observer.Expect('open', 'ok ');
+        Observer.Expect('log-open', 'Q.NEW(H1 0) Q.AGCR(H1 0) Q.NEW(H1 0) Q.AGCR(H1 0) Q.NEW(H1 0) Q.AGCR(H1 0) V(H1) NEW(H1 0) AGCR(H1 0)');
+        Observer.Expect('last', 'ok No');
+        Observer.Expect('log-last', '');
+        Observer.Expect('type|text', 'The row does not exist on the TestPage.');
+        Observer.Expect('type|code', 'TestRowNotFound');
+        Observer.Expect('log-type', '');
+        Observer.Expect('quiet-value', 'ok ');
+        Observer.Expect('log-quiet-value', '');
+        Observer.Expect('quiet-last', 'ok No');
+        Observer.Expect('log-quiet-last', '');
+        Observer.Expect('quiet-first', 'ok No');
+        Observer.Expect('log-quiet-first', '');
+        Observer.Expect('quiet-type|text', 'The row does not exist on the TestPage.');
+        Observer.Expect('quiet-type|code', 'TestRowNotFound');
+        Observer.Expect('log-quiet-type', '');
+        Observer.Expect('quiet-editable', 'ok No');
+        Observer.Expect('log-quiet-editable', '');
+        Observer.Expect('log-close', '');
+        Observer.Expect('stored', 'H1:note 1:K1;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Card_LinkedPartBefore_Rows()
+    var
+        P: TestPage "PGF Card Linked Before";
+        Result: Text;
+    begin
+        Initialize();
+        Seed('all', 'Q');
+        ObserveStep('open', TryStep43(P, Result), Result);
+        ObserveStep('last', TryStep44(P, Result), Result);
+        ObserveStep('type', TryStep45(P, Result), Result);
+        ObserveStep('quiet-value', TryStep46(P, Result), Result);
+        ObserveStep('quiet-first', TryStep48(P, Result), Result);
+        ObserveStep('quiet-next', TryStep51(P, Result), Result);
+        ObserveStep('quiet-last', TryStep47(P, Result), Result);
+        ObserveStep('quiet-editable', TryStep50(P, Result), Result);
+        ObserveStep('quiet-type', TryStep49(P, Result), Result);
+        P.Close();
+        ObserveEnd();
+        Observer.Expect('open', 'ok ');
+        Observer.Expect('log-open', 'Q.AGCR(H1 10000) V(H1) NEW(H1 0) AGCR(H1 0)');
+        Observer.Expect('last', 'ok No');
+        Observer.Expect('log-last', '');
+        Observer.Expect('type|text', 'The row does not exist on the TestPage.');
+        Observer.Expect('type|code', 'TestRowNotFound');
+        Observer.Expect('log-type', '');
+        Observer.Expect('quiet-value', 'ok quiet 1');
+        Observer.Expect('log-quiet-value', '');
+        Observer.Expect('quiet-first', 'ok Yes');
+        Observer.Expect('log-quiet-first', '');
+        Observer.Expect('quiet-next', 'ok Yes');
+        Observer.Expect('log-quiet-next', 'Q.AGCR(H1 20000)');
+        Observer.Expect('quiet-last', 'ok Yes');
+        Observer.Expect('log-quiet-last', '');
+        Observer.Expect('quiet-editable', 'ok No');
+        Observer.Expect('log-quiet-editable', '');
+        Observer.Expect('quiet-type', 'ok ');
+        Observer.Expect('log-quiet-type', '');
+        Observer.Expect('log-close', '');
+        Observer.Expect('stored', 'H1:note 1:K1;QH1:10000:quiet 1;QH1:20000:q;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Card_LinkedPartBefore_Rows_PastEnd()
+    var
+        P: TestPage "PGF Card Linked Before";
+        Result: Text;
+    begin
+        Initialize();
+        Seed('all', 'Q');
+        ObserveStep('open', TryStep43(P, Result), Result);
+        ObserveStep('quiet-last', TryStep47(P, Result), Result);
+        ObserveStep('quiet-next', TryStep51(P, Result), Result);
+        ObserveStep('quiet-value', TryStep46(P, Result), Result);
+        ObserveStep('quiet-previous', TryStep52(P, Result), Result);
+        ObserveStep('quiet-type', TryStep49(P, Result), Result);
+        P.Close();
+        ObserveEnd();
+        Observer.Expect('open', 'ok ');
+        Observer.Expect('log-open', 'Q.AGCR(H1 10000) V(H1) NEW(H1 0) AGCR(H1 0)');
+        Observer.Expect('quiet-last', 'ok Yes');
+        Observer.Expect('log-quiet-last', 'Q.AGCR(H1 20000)');
+        Observer.Expect('quiet-next', 'ok No');
+        Observer.Expect('log-quiet-next', '');
+        Observer.Expect('quiet-value', 'ok quiet 2');
+        Observer.Expect('log-quiet-value', '');
+        Observer.Expect('quiet-previous', 'ok Yes');
+        Observer.Expect('log-quiet-previous', 'Q.AGCR(H1 10000)');
+        Observer.Expect('quiet-type', 'ok ');
+        Observer.Expect('log-quiet-type', '');
+        Observer.Expect('log-close', '');
+        Observer.Expect('stored', 'H1:note 1:K1;QH1:10000:q;QH1:20000:quiet 2;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Card_LinkedPartBefore_Empty_HostSteps()
+    var
+        P: TestPage "PGF Card Linked Before";
+        Result: Text;
+    begin
+        Initialize();
+        Seed('all', '');
+        ObserveStep('open', TryStep43(P, Result), Result);
+        ObserveStep('write-note', TryStep53(P, Result), Result);
+        ObserveStep('quiet-last', TryStep47(P, Result), Result);
+        ObserveStep('refresh', TryStep54(P, Result), Result);
+        ObserveStep('quiet-last#2', TryStep47(P, Result), Result);
+        ObserveStep('last', TryStep44(P, Result), Result);
+        ObserveStep('quiet-type', TryStep49(P, Result), Result);
+        P.Close();
+        ObserveEnd();
+        Observer.Expect('open', 'ok ');
+        Observer.Expect('log-open', 'Q.NEW(H1 0) Q.AGCR(H1 0) Q.NEW(H1 0) Q.AGCR(H1 0) Q.NEW(H1 0) Q.AGCR(H1 0) V(H1) NEW(H1 0) AGCR(H1 0)');
+        Observer.Expect('write-note', 'ok ');
+        Observer.Expect('log-write-note', '');
+        Observer.Expect('quiet-last', 'ok No');
+        Observer.Expect('log-quiet-last', '');
+        Observer.Expect('refresh', 'ok ');
+        Observer.Expect('log-refresh', '');
+        Observer.Expect('quiet-last#2', 'ok No');
+        Observer.Expect('log-quiet-last#2', '');
+        Observer.Expect('last', 'ok No');
+        Observer.Expect('log-last', '');
+        Observer.Expect('quiet-type|text', 'The row does not exist on the TestPage.');
+        Observer.Expect('quiet-type|code', 'TestRowNotFound');
+        Observer.Expect('log-quiet-type', '');
+        Observer.Expect('log-close', '');
+        Observer.Expect('stored', 'H1:n:K1;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Card_LinkedPartBefore_Empty_New()
+    var
+        P: TestPage "PGF Card Linked Before";
+        Result: Text;
+    begin
+        Initialize();
+        Seed('all', '');
+        ObserveStep('open', TryStep43(P, Result), Result);
+        ObserveStep('quiet-new', TryStep55(P, Result), Result);
+        ObserveStep('quiet-type', TryStep49(P, Result), Result);
+        P.Close();
+        ObserveEnd();
+        Observer.Expect('open', 'ok ');
+        Observer.Expect('log-open', 'Q.NEW(H1 0) Q.AGCR(H1 0) Q.NEW(H1 0) Q.AGCR(H1 0) Q.NEW(H1 0) Q.AGCR(H1 0) V(H1) NEW(H1 0) AGCR(H1 0)');
+        Observer.Expect('quiet-new|text', 'New method failed because Insert is not allowed. Page = PGF Quiet Part, Id = 56710.');
+        Observer.Expect('quiet-new|code', 'DB:ClientInsertDenied');
+        Observer.Expect('log-quiet-new', '');
+        Observer.Expect('quiet-type|text', 'The row does not exist on the TestPage.');
+        Observer.Expect('quiet-type|code', 'TestRowNotFound');
+        Observer.Expect('log-quiet-type', '');
+        Observer.Expect('log-close', '');
+        Observer.Expect('stored', 'H1:note 1:K1;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Card_LinkedPartBefore_Rows_HostSteps()
+    var
+        P: TestPage "PGF Card Linked Before";
+        Result: Text;
+    begin
+        Initialize();
+        Seed('all', 'Q');
+        ObserveStep('open', TryStep43(P, Result), Result);
+        ObserveStep('write-note', TryStep53(P, Result), Result);
+        ObserveStep('quiet-last', TryStep47(P, Result), Result);
+        ObserveStep('refresh', TryStep54(P, Result), Result);
+        ObserveStep('quiet-last#2', TryStep47(P, Result), Result);
+        ObserveStep('last', TryStep44(P, Result), Result);
+        ObserveStep('quiet-type', TryStep49(P, Result), Result);
+        P.Close();
+        ObserveEnd();
+        Observer.Expect('open', 'ok ');
+        Observer.Expect('log-open', 'Q.AGCR(H1 10000) V(H1) NEW(H1 0) AGCR(H1 0)');
+        Observer.Expect('write-note', 'ok ');
+        Observer.Expect('log-write-note', '');
+        Observer.Expect('quiet-last', 'ok Yes');
+        Observer.Expect('log-quiet-last', 'Q.AGCR(H1 20000)');
+        Observer.Expect('refresh', 'ok ');
+        Observer.Expect('log-refresh', '');
+        Observer.Expect('quiet-last#2', 'ok Yes');
+        Observer.Expect('log-quiet-last#2', '');
+        Observer.Expect('last', 'ok No');
+        Observer.Expect('log-last', '');
+        Observer.Expect('quiet-type', 'ok ');
+        Observer.Expect('log-quiet-type', '');
+        Observer.Expect('log-close', '');
+        Observer.Expect('stored', 'H1:n:K1;QH1:10000:quiet 1;QH1:20000:q;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Card_LinkedPartBefore_Rows_New()
+    var
+        P: TestPage "PGF Card Linked Before";
+        Result: Text;
+    begin
+        Initialize();
+        Seed('all', 'Q');
+        ObserveStep('open', TryStep43(P, Result), Result);
+        ObserveStep('quiet-new', TryStep55(P, Result), Result);
+        ObserveStep('quiet-type', TryStep49(P, Result), Result);
+        P.Close();
+        ObserveEnd();
+        Observer.Expect('open', 'ok ');
+        Observer.Expect('log-open', 'Q.AGCR(H1 10000) V(H1) NEW(H1 0) AGCR(H1 0)');
+        Observer.Expect('quiet-new|text', 'New method failed because Insert is not allowed. Page = PGF Quiet Part, Id = 56710.');
+        Observer.Expect('quiet-new|code', 'DB:ClientInsertDenied');
+        Observer.Expect('log-quiet-new', '');
+        Observer.Expect('quiet-type', 'ok ');
+        Observer.Expect('log-quiet-type', '');
+        Observer.Expect('log-close', '');
+        Observer.Expect('stored', 'H1:note 1:K1;QH1:10000:q;QH1:20000:quiet 2;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Card_LinkedPartBefore_NoError()
+    var
+        P: TestPage "PGF Card Linked Before";
+        Result: Text;
+    begin
+        Initialize();
+        Seed('', '');
+        ObserveStep('open', TryStep43(P, Result), Result);
+        ObserveStep('quiet-last', TryStep47(P, Result), Result);
+        ObserveStep('quiet-type', TryStep49(P, Result), Result);
+        P.Close();
+        ObserveEnd();
+        Observer.Expect('open', 'ok ');
+        Observer.Expect('log-open', 'Q.NEW(H1 0) Q.AGCR(H1 0) Q.NEW(H1 0) Q.AGCR(H1 0) Q.NEW(H1 0) Q.AGCR(H1 0) V(H1) NEW(H1 0) AGCR(H1 0) NEW(H1 0) AGCR(H1 0) V(H1) NEW(H1 0) AGCR(H1 0)');
+        Observer.Expect('quiet-last', 'ok No');
+        Observer.Expect('log-quiet-last', 'Q.NEW(H1 0) Q.AGCR(H1 0) Q.NEW(H1 0) Q.AGCR(H1 0)');
+        Observer.Expect('quiet-type', 'ok ');
+        Observer.Expect('log-quiet-type', '');
+        Observer.Expect('log-close', '');
+        Observer.Expect('stored', 'H1:note 1:K1;QH1:10000:q;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Card_LinkedPartAfter_Empty()
+    var
+        P: TestPage "PGF Card Linked After";
+        Result: Text;
+    begin
+        Initialize();
+        Seed('all', '');
+        ObserveStep('open', TryStep56(P, Result), Result);
+        ObserveStep('last', TryStep57(P, Result), Result);
+        ObserveStep('type', TryStep58(P, Result), Result);
+        ObserveStep('quiet-value', TryStep59(P, Result), Result);
+        ObserveStep('quiet-last', TryStep60(P, Result), Result);
+        ObserveStep('quiet-first', TryStep61(P, Result), Result);
+        ObserveStep('quiet-type', TryStep62(P, Result), Result);
+        ObserveStep('quiet-editable', TryStep63(P, Result), Result);
+        P.Close();
+        ObserveEnd();
+        Observer.Expect('open', 'ok ');
+        Observer.Expect('log-open', 'V(H1) NEW(H1 0) AGCR(H1 0) Q.NEW(H1 0) Q.AGCR(H1 0) Q.NEW(H1 0) Q.AGCR(H1 0)');
+        Observer.Expect('last', 'ok No');
+        Observer.Expect('log-last', '');
+        Observer.Expect('type|text', 'The row does not exist on the TestPage.');
+        Observer.Expect('type|code', 'TestRowNotFound');
+        Observer.Expect('log-type', '');
+        Observer.Expect('quiet-value', 'ok ');
+        Observer.Expect('log-quiet-value', '');
+        Observer.Expect('quiet-last', 'ok No');
+        Observer.Expect('log-quiet-last', '');
+        Observer.Expect('quiet-first', 'ok No');
+        Observer.Expect('log-quiet-first', '');
+        Observer.Expect('quiet-type|text', 'The row does not exist on the TestPage.');
+        Observer.Expect('quiet-type|code', 'TestRowNotFound');
+        Observer.Expect('log-quiet-type', '');
+        Observer.Expect('quiet-editable', 'ok No');
+        Observer.Expect('log-quiet-editable', '');
+        Observer.Expect('log-close', '');
+        Observer.Expect('stored', 'H1:note 1:K1;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Card_LinkedPartAfter_Rows()
+    var
+        P: TestPage "PGF Card Linked After";
+        Result: Text;
+    begin
+        Initialize();
+        Seed('all', 'Q');
+        ObserveStep('open', TryStep56(P, Result), Result);
+        ObserveStep('last', TryStep57(P, Result), Result);
+        ObserveStep('type', TryStep58(P, Result), Result);
+        ObserveStep('quiet-value', TryStep59(P, Result), Result);
+        ObserveStep('quiet-first', TryStep61(P, Result), Result);
+        ObserveStep('quiet-next', TryStep64(P, Result), Result);
+        ObserveStep('quiet-last', TryStep60(P, Result), Result);
+        ObserveStep('quiet-editable', TryStep63(P, Result), Result);
+        ObserveStep('quiet-type', TryStep62(P, Result), Result);
+        P.Close();
+        ObserveEnd();
+        Observer.Expect('open', 'ok ');
+        Observer.Expect('log-open', 'V(H1) NEW(H1 0) AGCR(H1 0) Q.AGCR(H1 10000)');
+        Observer.Expect('last', 'ok No');
+        Observer.Expect('log-last', '');
+        Observer.Expect('type|text', 'The row does not exist on the TestPage.');
+        Observer.Expect('type|code', 'TestRowNotFound');
+        Observer.Expect('log-type', '');
+        Observer.Expect('quiet-value', 'ok quiet 1');
+        Observer.Expect('log-quiet-value', '');
+        Observer.Expect('quiet-first', 'ok Yes');
+        Observer.Expect('log-quiet-first', '');
+        Observer.Expect('quiet-next', 'ok Yes');
+        Observer.Expect('log-quiet-next', 'Q.AGCR(H1 20000)');
+        Observer.Expect('quiet-last', 'ok Yes');
+        Observer.Expect('log-quiet-last', '');
+        Observer.Expect('quiet-editable', 'ok No');
+        Observer.Expect('log-quiet-editable', '');
+        Observer.Expect('quiet-type', 'ok ');
+        Observer.Expect('log-quiet-type', '');
+        Observer.Expect('log-close', '');
+        Observer.Expect('stored', 'H1:note 1:K1;QH1:10000:quiet 1;QH1:20000:q;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Card_LinkedPartAfter_Rows_PastEnd()
+    var
+        P: TestPage "PGF Card Linked After";
+        Result: Text;
+    begin
+        Initialize();
+        Seed('all', 'Q');
+        ObserveStep('open', TryStep56(P, Result), Result);
+        ObserveStep('quiet-last', TryStep60(P, Result), Result);
+        ObserveStep('quiet-next', TryStep64(P, Result), Result);
+        ObserveStep('quiet-value', TryStep59(P, Result), Result);
+        ObserveStep('quiet-previous', TryStep65(P, Result), Result);
+        ObserveStep('quiet-type', TryStep62(P, Result), Result);
+        P.Close();
+        ObserveEnd();
+        Observer.Expect('open', 'ok ');
+        Observer.Expect('log-open', 'V(H1) NEW(H1 0) AGCR(H1 0) Q.AGCR(H1 10000)');
+        Observer.Expect('quiet-last', 'ok Yes');
+        Observer.Expect('log-quiet-last', 'Q.AGCR(H1 20000)');
+        Observer.Expect('quiet-next', 'ok No');
+        Observer.Expect('log-quiet-next', '');
+        Observer.Expect('quiet-value', 'ok quiet 2');
+        Observer.Expect('log-quiet-value', '');
+        Observer.Expect('quiet-previous', 'ok Yes');
+        Observer.Expect('log-quiet-previous', 'Q.AGCR(H1 10000)');
+        Observer.Expect('quiet-type', 'ok ');
+        Observer.Expect('log-quiet-type', '');
+        Observer.Expect('log-close', '');
+        Observer.Expect('stored', 'H1:note 1:K1;QH1:10000:q;QH1:20000:quiet 2;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Card_LinkedPartAfter_Empty_HostSteps()
+    var
+        P: TestPage "PGF Card Linked After";
+        Result: Text;
+    begin
+        Initialize();
+        Seed('all', '');
+        ObserveStep('open', TryStep56(P, Result), Result);
+        ObserveStep('write-note', TryStep66(P, Result), Result);
+        ObserveStep('quiet-last', TryStep60(P, Result), Result);
+        ObserveStep('refresh', TryStep67(P, Result), Result);
+        ObserveStep('quiet-last#2', TryStep60(P, Result), Result);
+        ObserveStep('last', TryStep57(P, Result), Result);
+        ObserveStep('quiet-type', TryStep62(P, Result), Result);
+        P.Close();
+        ObserveEnd();
+        Observer.Expect('open', 'ok ');
+        Observer.Expect('log-open', 'V(H1) NEW(H1 0) AGCR(H1 0) Q.NEW(H1 0) Q.AGCR(H1 0) Q.NEW(H1 0) Q.AGCR(H1 0)');
+        Observer.Expect('write-note', 'ok ');
+        Observer.Expect('log-write-note', '');
+        Observer.Expect('quiet-last', 'ok No');
+        Observer.Expect('log-quiet-last', '');
+        Observer.Expect('refresh', 'ok ');
+        Observer.Expect('log-refresh', '');
+        Observer.Expect('quiet-last#2', 'ok No');
+        Observer.Expect('log-quiet-last#2', '');
+        Observer.Expect('last', 'ok No');
+        Observer.Expect('log-last', '');
+        Observer.Expect('quiet-type|text', 'The row does not exist on the TestPage.');
+        Observer.Expect('quiet-type|code', 'TestRowNotFound');
+        Observer.Expect('log-quiet-type', '');
+        Observer.Expect('log-close', '');
+        Observer.Expect('stored', 'H1:n:K1;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Card_LinkedPartAfter_Empty_New()
+    var
+        P: TestPage "PGF Card Linked After";
+        Result: Text;
+    begin
+        Initialize();
+        Seed('all', '');
+        ObserveStep('open', TryStep56(P, Result), Result);
+        ObserveStep('quiet-new', TryStep68(P, Result), Result);
+        ObserveStep('quiet-type', TryStep62(P, Result), Result);
+        P.Close();
+        ObserveEnd();
+        Observer.Expect('open', 'ok ');
+        Observer.Expect('log-open', 'V(H1) NEW(H1 0) AGCR(H1 0) Q.NEW(H1 0) Q.AGCR(H1 0) Q.NEW(H1 0) Q.AGCR(H1 0)');
+        Observer.Expect('quiet-new|text', 'New method failed because Insert is not allowed. Page = PGF Quiet Part, Id = 56710.');
+        Observer.Expect('quiet-new|code', 'DB:ClientInsertDenied');
+        Observer.Expect('log-quiet-new', '');
+        Observer.Expect('quiet-type|text', 'The row does not exist on the TestPage.');
+        Observer.Expect('quiet-type|code', 'TestRowNotFound');
+        Observer.Expect('log-quiet-type', '');
+        Observer.Expect('log-close', '');
+        Observer.Expect('stored', 'H1:note 1:K1;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Card_LinkedPartAfter_Rows_HostSteps()
+    var
+        P: TestPage "PGF Card Linked After";
+        Result: Text;
+    begin
+        Initialize();
+        Seed('all', 'Q');
+        ObserveStep('open', TryStep56(P, Result), Result);
+        ObserveStep('write-note', TryStep66(P, Result), Result);
+        ObserveStep('quiet-last', TryStep60(P, Result), Result);
+        ObserveStep('refresh', TryStep67(P, Result), Result);
+        ObserveStep('quiet-last#2', TryStep60(P, Result), Result);
+        ObserveStep('last', TryStep57(P, Result), Result);
+        ObserveStep('quiet-type', TryStep62(P, Result), Result);
+        P.Close();
+        ObserveEnd();
+        Observer.Expect('open', 'ok ');
+        Observer.Expect('log-open', 'V(H1) NEW(H1 0) AGCR(H1 0) Q.AGCR(H1 10000)');
+        Observer.Expect('write-note', 'ok ');
+        Observer.Expect('log-write-note', '');
+        Observer.Expect('quiet-last', 'ok Yes');
+        Observer.Expect('log-quiet-last', 'Q.AGCR(H1 20000)');
+        Observer.Expect('refresh', 'ok ');
+        Observer.Expect('log-refresh', '');
+        Observer.Expect('quiet-last#2', 'ok Yes');
+        Observer.Expect('log-quiet-last#2', '');
+        Observer.Expect('last', 'ok No');
+        Observer.Expect('log-last', '');
+        Observer.Expect('quiet-type', 'ok ');
+        Observer.Expect('log-quiet-type', '');
+        Observer.Expect('log-close', '');
+        Observer.Expect('stored', 'H1:n:K1;QH1:10000:quiet 1;QH1:20000:q;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Card_LinkedPartAfter_Rows_New()
+    var
+        P: TestPage "PGF Card Linked After";
+        Result: Text;
+    begin
+        Initialize();
+        Seed('all', 'Q');
+        ObserveStep('open', TryStep56(P, Result), Result);
+        ObserveStep('quiet-new', TryStep68(P, Result), Result);
+        ObserveStep('quiet-type', TryStep62(P, Result), Result);
+        P.Close();
+        ObserveEnd();
+        Observer.Expect('open', 'ok ');
+        Observer.Expect('log-open', 'V(H1) NEW(H1 0) AGCR(H1 0) Q.AGCR(H1 10000)');
+        Observer.Expect('quiet-new|text', 'New method failed because Insert is not allowed. Page = PGF Quiet Part, Id = 56710.');
+        Observer.Expect('quiet-new|code', 'DB:ClientInsertDenied');
+        Observer.Expect('log-quiet-new', '');
+        Observer.Expect('quiet-type', 'ok ');
+        Observer.Expect('log-quiet-type', '');
+        Observer.Expect('log-close', '');
+        Observer.Expect('stored', 'H1:note 1:K1;QH1:10000:q;QH1:20000:quiet 2;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Card_LinkedPartAfter_NoError()
+    var
+        P: TestPage "PGF Card Linked After";
+        Result: Text;
+    begin
+        Initialize();
+        Seed('', '');
+        ObserveStep('open', TryStep56(P, Result), Result);
+        ObserveStep('quiet-last', TryStep60(P, Result), Result);
+        ObserveStep('quiet-type', TryStep62(P, Result), Result);
+        P.Close();
+        ObserveEnd();
+        Observer.Expect('open', 'ok ');
+        Observer.Expect('log-open', 'V(H1) NEW(H1 0) AGCR(H1 0) NEW(H1 0) AGCR(H1 0) V(H1) NEW(H1 0) AGCR(H1 0) Q.NEW(H1 0) Q.AGCR(H1 0) Q.NEW(H1 0) Q.AGCR(H1 0) Q.NEW(H1 0) Q.AGCR(H1 0)');
+        Observer.Expect('quiet-last', 'ok No');
+        Observer.Expect('log-quiet-last', 'Q.NEW(H1 0) Q.AGCR(H1 0) Q.NEW(H1 0) Q.AGCR(H1 0)');
+        Observer.Expect('quiet-type', 'ok ');
+        Observer.Expect('log-quiet-type', '');
+        Observer.Expect('log-close', '');
+        Observer.Expect('stored', 'H1:note 1:K1;QH1:10000:q;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Card_UnlinkedPartBefore_Empty()
+    var
+        P: TestPage "PGF Card Unlinked Before";
+        Result: Text;
+    begin
+        Initialize();
+        Seed('all', '');
+        ObserveStep('open', TryStep69(P, Result), Result);
+        ObserveStep('last', TryStep70(P, Result), Result);
+        ObserveStep('type', TryStep71(P, Result), Result);
+        ObserveStep('quiet-value', TryStep72(P, Result), Result);
+        ObserveStep('quiet-last', TryStep73(P, Result), Result);
+        ObserveStep('quiet-first', TryStep74(P, Result), Result);
+        ObserveStep('quiet-type', TryStep75(P, Result), Result);
+        ObserveStep('quiet-editable', TryStep76(P, Result), Result);
+        P.Close();
+        ObserveEnd();
+        Observer.Expect('open', 'ok ');
+        Observer.Expect('log-open', 'Q.NEW( 0) Q.AGCR( 0) Q.NEW( 0) Q.AGCR( 0) Q.NEW( 0) Q.AGCR( 0) V(H1) NEW(H1 0) AGCR(H1 0)');
+        Observer.Expect('last', 'ok No');
+        Observer.Expect('log-last', '');
+        Observer.Expect('type|text', 'The row does not exist on the TestPage.');
+        Observer.Expect('type|code', 'TestRowNotFound');
+        Observer.Expect('log-type', '');
+        Observer.Expect('quiet-value', 'ok ');
+        Observer.Expect('log-quiet-value', '');
+        Observer.Expect('quiet-last', 'ok No');
+        Observer.Expect('log-quiet-last', '');
+        Observer.Expect('quiet-first', 'ok No');
+        Observer.Expect('log-quiet-first', '');
+        Observer.Expect('quiet-type|text', 'The row does not exist on the TestPage.');
+        Observer.Expect('quiet-type|code', 'TestRowNotFound');
+        Observer.Expect('log-quiet-type', '');
+        Observer.Expect('quiet-editable', 'ok No');
+        Observer.Expect('log-quiet-editable', '');
+        Observer.Expect('log-close', '');
+        Observer.Expect('stored', 'H1:note 1:K1;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Card_UnlinkedPartBefore_Rows()
+    var
+        P: TestPage "PGF Card Unlinked Before";
+        Result: Text;
+    begin
+        Initialize();
+        Seed('all', 'Q');
+        ObserveStep('open', TryStep69(P, Result), Result);
+        ObserveStep('last', TryStep70(P, Result), Result);
+        ObserveStep('type', TryStep71(P, Result), Result);
+        ObserveStep('quiet-value', TryStep72(P, Result), Result);
+        ObserveStep('quiet-first', TryStep74(P, Result), Result);
+        ObserveStep('quiet-next', TryStep77(P, Result), Result);
+        ObserveStep('quiet-last', TryStep73(P, Result), Result);
+        ObserveStep('quiet-editable', TryStep76(P, Result), Result);
+        ObserveStep('quiet-type', TryStep75(P, Result), Result);
+        P.Close();
+        ObserveEnd();
+        Observer.Expect('open', 'ok ');
+        Observer.Expect('log-open', 'Q.AGCR(H1 10000) V(H1) NEW(H1 0) AGCR(H1 0)');
+        Observer.Expect('last', 'ok No');
+        Observer.Expect('log-last', '');
+        Observer.Expect('type|text', 'The row does not exist on the TestPage.');
+        Observer.Expect('type|code', 'TestRowNotFound');
+        Observer.Expect('log-type', '');
+        Observer.Expect('quiet-value', 'ok quiet 1');
+        Observer.Expect('log-quiet-value', '');
+        Observer.Expect('quiet-first', 'ok Yes');
+        Observer.Expect('log-quiet-first', '');
+        Observer.Expect('quiet-next', 'ok Yes');
+        Observer.Expect('log-quiet-next', 'Q.AGCR(H1 20000)');
+        Observer.Expect('quiet-last', 'ok Yes');
+        Observer.Expect('log-quiet-last', '');
+        Observer.Expect('quiet-editable', 'ok No');
+        Observer.Expect('log-quiet-editable', '');
+        Observer.Expect('quiet-type', 'ok ');
+        Observer.Expect('log-quiet-type', '');
+        Observer.Expect('log-close', '');
+        Observer.Expect('stored', 'H1:note 1:K1;QH1:10000:quiet 1;QH1:20000:q;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Card_UnlinkedPartAfter_Empty()
+    var
+        P: TestPage "PGF Card Unlinked After";
+        Result: Text;
+    begin
+        Initialize();
+        Seed('all', '');
+        ObserveStep('open', TryStep78(P, Result), Result);
+        ObserveStep('last', TryStep79(P, Result), Result);
+        ObserveStep('type', TryStep80(P, Result), Result);
+        ObserveStep('quiet-value', TryStep81(P, Result), Result);
+        ObserveStep('quiet-last', TryStep82(P, Result), Result);
+        ObserveStep('quiet-first', TryStep83(P, Result), Result);
+        ObserveStep('quiet-type', TryStep84(P, Result), Result);
+        ObserveStep('quiet-editable', TryStep85(P, Result), Result);
+        P.Close();
+        ObserveEnd();
+        Observer.Expect('open', 'ok ');
+        Observer.Expect('log-open', 'V(H1) NEW(H1 0) AGCR(H1 0) Q.NEW( 0) Q.AGCR( 0) Q.NEW( 0) Q.AGCR( 0)');
+        Observer.Expect('last', 'ok No');
+        Observer.Expect('log-last', '');
+        Observer.Expect('type|text', 'The row does not exist on the TestPage.');
+        Observer.Expect('type|code', 'TestRowNotFound');
+        Observer.Expect('log-type', '');
+        Observer.Expect('quiet-value', 'ok ');
+        Observer.Expect('log-quiet-value', '');
+        Observer.Expect('quiet-last', 'ok No');
+        Observer.Expect('log-quiet-last', '');
+        Observer.Expect('quiet-first', 'ok No');
+        Observer.Expect('log-quiet-first', '');
+        Observer.Expect('quiet-type|text', 'The row does not exist on the TestPage.');
+        Observer.Expect('quiet-type|code', 'TestRowNotFound');
+        Observer.Expect('log-quiet-type', '');
+        Observer.Expect('quiet-editable', 'ok No');
+        Observer.Expect('log-quiet-editable', '');
+        Observer.Expect('log-close', '');
+        Observer.Expect('stored', 'H1:note 1:K1;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Card_UnlinkedPartAfter_Rows()
+    var
+        P: TestPage "PGF Card Unlinked After";
+        Result: Text;
+    begin
+        Initialize();
+        Seed('all', 'Q');
+        ObserveStep('open', TryStep78(P, Result), Result);
+        ObserveStep('last', TryStep79(P, Result), Result);
+        ObserveStep('type', TryStep80(P, Result), Result);
+        ObserveStep('quiet-value', TryStep81(P, Result), Result);
+        ObserveStep('quiet-first', TryStep83(P, Result), Result);
+        ObserveStep('quiet-next', TryStep86(P, Result), Result);
+        ObserveStep('quiet-last', TryStep82(P, Result), Result);
+        ObserveStep('quiet-editable', TryStep85(P, Result), Result);
+        ObserveStep('quiet-type', TryStep84(P, Result), Result);
+        P.Close();
+        ObserveEnd();
+        Observer.Expect('open', 'ok ');
+        Observer.Expect('log-open', 'V(H1) NEW(H1 0) AGCR(H1 0) Q.AGCR(H1 10000)');
+        Observer.Expect('last', 'ok No');
+        Observer.Expect('log-last', '');
+        Observer.Expect('type|text', 'The row does not exist on the TestPage.');
+        Observer.Expect('type|code', 'TestRowNotFound');
+        Observer.Expect('log-type', '');
+        Observer.Expect('quiet-value', 'ok quiet 1');
+        Observer.Expect('log-quiet-value', '');
+        Observer.Expect('quiet-first', 'ok Yes');
+        Observer.Expect('log-quiet-first', '');
+        Observer.Expect('quiet-next', 'ok Yes');
+        Observer.Expect('log-quiet-next', 'Q.AGCR(H1 20000)');
+        Observer.Expect('quiet-last', 'ok Yes');
+        Observer.Expect('log-quiet-last', '');
+        Observer.Expect('quiet-editable', 'ok No');
+        Observer.Expect('log-quiet-editable', '');
+        Observer.Expect('quiet-type', 'ok ');
+        Observer.Expect('log-quiet-type', '');
+        Observer.Expect('log-close', '');
+        Observer.Expect('stored', 'H1:note 1:K1;QH1:10000:quiet 1;QH1:20000:q;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Card_FourPartsBeside()
+    var
+        P: TestPage "PGF Card Four Parts";
+        Result: Text;
+    begin
+        Initialize();
+        Seed('all', '');
+        ObserveStep('open', TryStep87(P, Result), Result);
+        ObserveStep('last', TryStep88(P, Result), Result);
+        ObserveStep('type', TryStep89(P, Result), Result);
+        ObserveStep('quiet-last', TryStep90(P, Result), Result);
+        ObserveStep('quiet3-last', TryStep91(P, Result), Result);
+        P.Close();
+        ObserveEnd();
+        Observer.Expect('open', 'ok ');
+        Observer.Expect('log-open', 'Q.NEW(H1 0) Q.AGCR(H1 0) Q.NEW(H1 0) Q.AGCR(H1 0) Q.NEW(H1 0) Q.AGCR(H1 0) Q.NEW(H1 0) Q.AGCR(H1 0) Q.NEW(H1 0) Q.AGCR(H1 0) Q.NEW(H1 0) Q.AGCR(H1 0) V(H1) NEW(H1 0) AGCR(H1 0) Q.NEW(H1 0) Q.AGCR(H1 0) Q.NEW(H1 0) Q.AGCR(H1 0) Q.NEW(H1 0) Q.AGCR(H1 0) Q.NEW(H1 0) Q.AGCR(H1 0)');
+        Observer.Expect('last', 'ok No');
+        Observer.Expect('log-last', '');
+        Observer.Expect('type|text', 'The row does not exist on the TestPage.');
+        Observer.Expect('type|code', 'TestRowNotFound');
+        Observer.Expect('log-type', '');
+        Observer.Expect('quiet-last', 'ok No');
+        Observer.Expect('log-quiet-last', '');
+        Observer.Expect('quiet3-last', 'ok No');
+        Observer.Expect('log-quiet3-last', '');
+        Observer.Expect('log-close', '');
+        Observer.Expect('stored', 'H1:note 1:K1;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Card_BothFail()
+    var
+        P: TestPage "PGF Card Both Fail";
+        Result: Text;
+    begin
+        Initialize();
+        Seed('all', '');
+        ObserveStep('open', TryStep92(P, Result), Result);
+        ObserveStep('last', TryStep93(P, Result), Result);
+        ObserveStep('type', TryStep94(P, Result), Result);
+        ObserveStep('last2', TryStep95(P, Result), Result);
+        ObserveStep('type2', TryStep96(P, Result), Result);
+        P.Close();
+        ObserveEnd();
+        Observer.Expect('open', 'ok ');
+        Observer.Expect('log-open', 'V(H1) NEW(H1 0) AGCR(H1 0) V(H1) NEW(H1 0) AGCR(H1 0)');
+        Observer.Expect('last', 'ok No');
+        Observer.Expect('log-last', '');
+        Observer.Expect('type|text', 'The row does not exist on the TestPage.');
+        Observer.Expect('type|code', 'TestRowNotFound');
+        Observer.Expect('log-type', '');
+        Observer.Expect('last2', 'ok No');
+        Observer.Expect('log-last2', '');
+        Observer.Expect('type2|text', 'The row does not exist on the TestPage.');
+        Observer.Expect('type2|code', 'TestRowNotFound');
+        Observer.Expect('log-type2', '');
+        Observer.Expect('log-close', '');
+        Observer.Expect('stored', 'H1:note 1:K1;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Card_OtherPartAccepted_After()
+    var
+        P: TestPage "PGF Card Kind After";
+        Result: Text;
+    begin
+        Initialize();
+        Seed('H1', '');
+        ObserveStep('open', TryStep97(P, Result), Result);
+        ObserveStep('last', TryStep98(P, Result), Result);
+        ObserveStep('type', TryStep99(P, Result), Result);
+        ObserveStep('last2', TryStep100(P, Result), Result);
+        ObserveStep('type2', TryStep101(P, Result), Result);
+        P.Close();
+        ObserveEnd();
+        Observer.Expect('open', 'ok ');
+        Observer.Expect('log-open', 'V(H1) NEW(H1 0) AGCR(H1 0) V(K1) NEW(K1 0) AGCR(K1 0) NEW(K1 0) AGCR(K1 0)');
+        Observer.Expect('last', 'ok No');
+        Observer.Expect('log-last', '');
+        Observer.Expect('type|text', 'The row does not exist on the TestPage.');
+        Observer.Expect('type|code', 'TestRowNotFound');
+        Observer.Expect('log-type', '');
+        Observer.Expect('last2', 'ok No');
+        Observer.Expect('log-last2', '');
+        Observer.Expect('type2|text', 'The row does not exist on the TestPage.');
+        Observer.Expect('type2|code', 'TestRowNotFound');
+        Observer.Expect('log-type2', '');
+        Observer.Expect('log-close', '');
+        Observer.Expect('stored', 'H1:note 1:K1;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Card_OtherPartFails_After()
+    var
+        P: TestPage "PGF Card Kind After";
+        Result: Text;
+    begin
+        Initialize();
+        Seed('K1', '');
+        ObserveStep('open', TryStep97(P, Result), Result);
+        ObserveStep('last', TryStep98(P, Result), Result);
+        ObserveStep('type', TryStep99(P, Result), Result);
+        ObserveStep('last2', TryStep100(P, Result), Result);
+        ObserveStep('type2', TryStep101(P, Result), Result);
+        P.Close();
+        ObserveEnd();
+        Observer.Expect('open', 'ok ');
+        Observer.Expect('log-open', 'V(H1) NEW(H1 0) AGCR(H1 0) NEW(H1 0) AGCR(H1 0) V(H1) NEW(H1 0) AGCR(H1 0) V(K1) NEW(K1 0) AGCR(K1 0)');
+        Observer.Expect('last', 'ok No');
+        Observer.Expect('log-last', '');
+        Observer.Expect('type|text', 'The row does not exist on the TestPage.');
+        Observer.Expect('type|code', 'TestRowNotFound');
+        Observer.Expect('log-type', '');
+        Observer.Expect('last2', 'ok No');
+        Observer.Expect('log-last2', '');
+        Observer.Expect('type2|text', 'The row does not exist on the TestPage.');
+        Observer.Expect('type2|code', 'TestRowNotFound');
+        Observer.Expect('log-type2', '');
+        Observer.Expect('log-close', '');
+        Observer.Expect('stored', 'H1:note 1:K1;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Card_FactboxBeside_Empty()
+    var
+        P: TestPage "PGF Card Quiet Factbox";
+        Result: Text;
+    begin
+        Initialize();
+        Seed('all', '');
+        ObserveStep('open', TryStep102(P, Result), Result);
+        ObserveStep('last', TryStep103(P, Result), Result);
+        ObserveStep('type', TryStep104(P, Result), Result);
+        ObserveStep('quiet-last', TryStep105(P, Result), Result);
+        ObserveStep('quiet-type', TryStep106(P, Result), Result);
+        P.Close();
+        ObserveEnd();
+        Observer.Expect('open', 'ok ');
+        Observer.Expect('log-open', 'V(H1) NEW(H1 0) AGCR(H1 0) Q.NEW(H1 0) Q.AGCR(H1 0)');
+        Observer.Expect('last', 'ok No');
+        Observer.Expect('log-last', '');
+        Observer.Expect('type|text', 'The row does not exist on the TestPage.');
+        Observer.Expect('type|code', 'TestRowNotFound');
+        Observer.Expect('log-type', '');
+        Observer.Expect('quiet-last', 'ok No');
+        Observer.Expect('log-quiet-last', '');
+        Observer.Expect('quiet-type|text', 'The row does not exist on the TestPage.');
+        Observer.Expect('quiet-type|code', 'TestRowNotFound');
+        Observer.Expect('log-quiet-type', '');
+        Observer.Expect('log-close', '');
+        Observer.Expect('stored', 'H1:note 1:K1;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Card_FactboxBeside_Rows()
+    var
+        P: TestPage "PGF Card Quiet Factbox";
+        Result: Text;
+    begin
+        Initialize();
+        Seed('all', 'Q');
+        ObserveStep('open', TryStep102(P, Result), Result);
+        ObserveStep('last', TryStep103(P, Result), Result);
+        ObserveStep('type', TryStep104(P, Result), Result);
+        ObserveStep('quiet-value', TryStep107(P, Result), Result);
+        ObserveStep('quiet-last', TryStep105(P, Result), Result);
+        P.Close();
+        ObserveEnd();
+        Observer.Expect('open', 'ok ');
+        Observer.Expect('log-open', 'V(H1) NEW(H1 0) AGCR(H1 0) Q.AGCR(H1 10000)');
+        Observer.Expect('last', 'ok No');
+        Observer.Expect('log-last', '');
+        Observer.Expect('type|text', 'The row does not exist on the TestPage.');
+        Observer.Expect('type|code', 'TestRowNotFound');
+        Observer.Expect('log-type', '');
+        Observer.Expect('quiet-value', 'ok quiet 1');
+        Observer.Expect('log-quiet-value', '');
+        Observer.Expect('quiet-last', 'ok Yes');
+        Observer.Expect('log-quiet-last', 'Q.AGCR(H1 20000)');
+        Observer.Expect('log-close', '');
+        Observer.Expect('stored', 'H1:note 1:K1;QH1:10000:quiet 1;QH1:20000:quiet 2;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Card_Factbox_Refused()
+    var
+        P: TestPage "PGF Card Lines Factbox";
+        Result: Text;
+    begin
+        Initialize();
+        Seed('all', '');
+        ObserveStep('open', TryStep108(P, Result), Result);
+        ObserveStep('last', TryStep109(P, Result), Result);
+        ObserveStep('type', TryStep110(P, Result), Result);
+        ObserveStep('refresh', TryStep111(P, Result), Result);
+        ObserveStep('last#2', TryStep109(P, Result), Result);
+        P.Close();
+        ObserveEnd();
+        Observer.Expect('open', 'ok ');
+        Observer.Expect('log-open', 'NEW(H1 0) AGCR(H1 0)');
+        Observer.Expect('last', 'ok No');
+        Observer.Expect('log-last', '');
+        Observer.Expect('type|text', 'The row does not exist on the TestPage.');
+        Observer.Expect('type|code', 'TestRowNotFound');
+        Observer.Expect('log-type', '');
+        Observer.Expect('refresh', 'ok ');
+        Observer.Expect('log-refresh', 'NEW(H1 0) AGCR(H1 0)');
+        Observer.Expect('last#2', 'ok No');
+        Observer.Expect('log-last#2', '');
+        Observer.Expect('log-close', '');
+        Observer.Expect('stored', 'H1:note 1:K1;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Card_Factbox_Accepted()
+    var
+        P: TestPage "PGF Card Lines Factbox";
+        Result: Text;
+    begin
+        Initialize();
+        Seed('', '');
+        ObserveStep('open', TryStep108(P, Result), Result);
+        ObserveStep('last', TryStep109(P, Result), Result);
+        ObserveStep('type', TryStep110(P, Result), Result);
+        ObserveStep('refresh', TryStep111(P, Result), Result);
+        ObserveStep('last#2', TryStep109(P, Result), Result);
+        P.Close();
+        ObserveEnd();
+        Observer.Expect('open', 'ok ');
+        Observer.Expect('log-open', 'NEW(H1 0) AGCR(H1 0)');
+        Observer.Expect('last', 'ok No');
+        Observer.Expect('log-last', '');
+        Observer.Expect('type|text', 'The row does not exist on the TestPage.');
+        Observer.Expect('type|code', 'TestRowNotFound');
+        Observer.Expect('log-type', '');
+        Observer.Expect('refresh', 'ok ');
+        Observer.Expect('log-refresh', 'NEW(H1 0) AGCR(H1 0)');
+        Observer.Expect('last#2', 'ok No');
+        Observer.Expect('log-last#2', '');
+        Observer.Expect('log-close', '');
+        Observer.Expect('stored', 'H1:note 1:K1;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Card_Factbox_Refused_HostEditable()
+    var
+        P: TestPage "PGF Card Lines Factbox";
+        Result: Text;
+    begin
+        Initialize();
+        Seed('all', '');
+        ObserveStep('open', TryStep108(P, Result), Result);
+        ObserveStep('note-editable', TryStep112(P, Result), Result);
+        ObserveStep('code-editable', TryStep113(P, Result), Result);
+        ObserveStep('kind-editable', TryStep114(P, Result), Result);
+        P.Close();
+        ObserveEnd();
+        Observer.Expect('open', 'ok ');
+        Observer.Expect('log-open', 'NEW(H1 0) AGCR(H1 0)');
+        Observer.Expect('note-editable', 'ok Yes');
+        Observer.Expect('log-note-editable', '');
+        Observer.Expect('code-editable', 'ok Yes');
+        Observer.Expect('log-code-editable', '');
+        Observer.Expect('kind-editable', 'ok Yes');
+        Observer.Expect('log-kind-editable', '');
+        Observer.Expect('log-close', '');
+        Observer.Expect('stored', 'H1:note 1:K1;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Card_RelationMissing()
+    var
+        P: TestPage "PGF Card Relation Link";
+        Result: Text;
+    begin
+        Initialize();
+        Seed('', '');
+        ObserveStep('open', TryStep115(P, Result), Result);
+        ObserveStep('last', TryStep116(P, Result), Result);
+        ObserveStep('type', TryStep117(P, Result), Result);
+        ObserveEnd();
+        Observer.Expect('open|text', 'The field Head Code of table PGF Relation Row contains a value (H1) that cannot be found in the related table (PGF Known Code).');
+        Observer.Expect('open|code', 'TestWrapped');
+        Observer.Expect('log-open', 'NEW(H1 0) AGCR(H1 0)');
+        Observer.Expect('last|text', 'The TestPage is not open.');
+        Observer.Expect('last|code', 'TestPageNotOpened');
+        Observer.Expect('log-last', '');
+        Observer.Expect('type|text', 'The TestPage is not open.');
+        Observer.Expect('type|code', 'TestPageNotOpened');
+        Observer.Expect('log-type', '');
+        Observer.Expect('log-close', '');
+        Observer.Expect('stored', 'H1:note 1:K1;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Card_RelationFound()
+    var
+        P: TestPage "PGF Card Relation Link";
+        Result: Text;
+    begin
+        Initialize();
+        Seed('', 'R');
+        ObserveStep('open', TryStep115(P, Result), Result);
+        ObserveStep('last', TryStep116(P, Result), Result);
+        ObserveStep('type', TryStep117(P, Result), Result);
+        P.Close();
+        ObserveEnd();
+        Observer.Expect('open', 'ok ');
+        Observer.Expect('log-open', 'V(H1) NEW(H1 0) AGCR(H1 0) NEW(H1 0) AGCR(H1 0) V(H1) NEW(H1 0) AGCR(H1 0)');
+        Observer.Expect('last', 'ok No');
+        Observer.Expect('log-last', 'V(H1) NEW(H1 0) AGCR(H1 0) V(H1) NEW(H1 0) AGCR(H1 0)');
+        Observer.Expect('type', 'ok ');
+        Observer.Expect('log-type', '');
+        Observer.Expect('log-close', '');
+        Observer.Expect('stored', 'H1:note 1:K1;RH1:10000:typed;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Card_RelationMissing_HostSteps()
+    var
+        P: TestPage "PGF Card Relation Link";
+        Result: Text;
+    begin
+        Initialize();
+        Seed('', '');
+        ObserveStep('open', TryStep115(P, Result), Result);
+        ObserveStep('write-note', TryStep118(P, Result), Result);
+        ObserveStep('refresh', TryStep119(P, Result), Result);
+        ObserveStep('last', TryStep116(P, Result), Result);
+        ObserveEnd();
+        Observer.Expect('open|text', 'The field Head Code of table PGF Relation Row contains a value (H1) that cannot be found in the related table (PGF Known Code).');
+        Observer.Expect('open|code', 'TestWrapped');
+        Observer.Expect('log-open', 'NEW(H1 0) AGCR(H1 0)');
+        Observer.Expect('write-note|text', 'The TestPage is not open.');
+        Observer.Expect('write-note|code', 'TestPageNotOpened');
+        Observer.Expect('log-write-note', '');
+        Observer.Expect('refresh|text', 'The TestPage is not open.');
+        Observer.Expect('refresh|code', 'TestPageNotOpened');
+        Observer.Expect('log-refresh', '');
+        Observer.Expect('last|text', 'The TestPage is not open.');
+        Observer.Expect('last|code', 'TestPageNotOpened');
+        Observer.Expect('log-last', '');
+        Observer.Expect('log-close', '');
+        Observer.Expect('stored', 'H1:note 1:K1;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Card_RelationMissing_PartAfter()
+    var
+        P: TestPage "PGF Card Relation Quiet";
+        Result: Text;
+    begin
+        Initialize();
+        Seed('', '');
+        ObserveStep('open', TryStep120(P, Result), Result);
+        ObserveStep('last', TryStep121(P, Result), Result);
+        ObserveStep('type', TryStep122(P, Result), Result);
+        ObserveStep('quiet-last', TryStep123(P, Result), Result);
+        ObserveStep('quiet-type', TryStep124(P, Result), Result);
+        ObserveEnd();
+        Observer.Expect('open|text', 'The field Head Code of table PGF Relation Row contains a value (H1) that cannot be found in the related table (PGF Known Code).');
+        Observer.Expect('open|code', 'TestWrapped');
+        Observer.Expect('log-open', 'NEW(H1 0) AGCR(H1 0)');
+        Observer.Expect('last|text', 'The TestPage is not open.');
+        Observer.Expect('last|code', 'TestPageNotOpened');
+        Observer.Expect('log-last', '');
+        Observer.Expect('type|text', 'The TestPage is not open.');
+        Observer.Expect('type|code', 'TestPageNotOpened');
+        Observer.Expect('log-type', '');
+        Observer.Expect('quiet-last|text', 'The TestPage is not open.');
+        Observer.Expect('quiet-last|code', 'TestPageNotOpened');
+        Observer.Expect('log-quiet-last', '');
+        Observer.Expect('quiet-type|text', 'The TestPage is not open.');
+        Observer.Expect('quiet-type|code', 'TestPageNotOpened');
+        Observer.Expect('log-quiet-type', '');
+        Observer.Expect('log-close', '');
+        Observer.Expect('stored', 'H1:note 1:K1;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Card_KindFirstInKey_KindLinkFirst_KindRefused()
+    var
+        P: TestPage "PGF Card Kind First LK";
+        Result: Text;
+    begin
+        Initialize();
+        Seed('K1', '');
+        ObserveStep('open', TryStep125(P, Result), Result);
+        ObserveStep('last', TryStep126(P, Result), Result);
+        P.Close();
+        ObserveEnd();
+        Observer.Expect('open', 'ok ');
+        Observer.Expect('log-open', 'K(K1 H1) NEW(H1 0) AGCR(H1 0)');
+        Observer.Expect('last', 'ok No');
+        Observer.Expect('log-last', '');
+        Observer.Expect('log-close', '');
+        Observer.Expect('stored', 'H1:note 1:K1;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Card_KindFirstInKey_KindLinkFirst_CodeRefused()
+    var
+        P: TestPage "PGF Card Kind First LK";
+        Result: Text;
+    begin
+        Initialize();
+        Seed('H1', '');
+        ObserveStep('open', TryStep125(P, Result), Result);
+        ObserveStep('last', TryStep126(P, Result), Result);
+        P.Close();
+        ObserveEnd();
+        Observer.Expect('open', 'ok ');
+        Observer.Expect('log-open', 'K(K1 H1) V(K1 H1) NEW(H1 0) AGCR(H1 0)');
+        Observer.Expect('last', 'ok No');
+        Observer.Expect('log-last', '');
+        Observer.Expect('log-close', '');
+        Observer.Expect('stored', 'H1:note 1:K1;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Card_KindFirstInKey_CodeLinkFirst_KindRefused()
+    var
+        P: TestPage "PGF Card Kind First LC";
+        Result: Text;
+    begin
+        Initialize();
+        Seed('K1', '');
+        ObserveStep('open', TryStep127(P, Result), Result);
+        ObserveStep('last', TryStep128(P, Result), Result);
+        P.Close();
+        ObserveEnd();
+        Observer.Expect('open', 'ok ');
+        Observer.Expect('log-open', 'K(K1 H1) NEW(H1 0) AGCR(H1 0)');
+        Observer.Expect('last', 'ok No');
+        Observer.Expect('log-last', '');
+        Observer.Expect('log-close', '');
+        Observer.Expect('stored', 'H1:note 1:K1;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Card_KindFirstInKey_CodeLinkFirst_CodeRefused()
+    var
+        P: TestPage "PGF Card Kind First LC";
+        Result: Text;
+    begin
+        Initialize();
+        Seed('H1', '');
+        ObserveStep('open', TryStep127(P, Result), Result);
+        ObserveStep('last', TryStep128(P, Result), Result);
+        P.Close();
+        ObserveEnd();
+        Observer.Expect('open', 'ok ');
+        Observer.Expect('log-open', 'K(K1 H1) V(K1 H1) NEW(H1 0) AGCR(H1 0)');
+        Observer.Expect('last', 'ok No');
+        Observer.Expect('log-last', '');
+        Observer.Expect('log-close', '');
+        Observer.Expect('stored', 'H1:note 1:K1;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Card_CodeFirstInKey_KindLinkFirst_KindRefused()
+    var
+        P: TestPage "PGF Card Code First LK";
+        Result: Text;
+    begin
+        Initialize();
+        Seed('K1', '');
+        ObserveStep('open', TryStep129(P, Result), Result);
+        ObserveStep('last', TryStep130(P, Result), Result);
+        P.Close();
+        ObserveEnd();
+        Observer.Expect('open', 'ok ');
+        Observer.Expect('log-open', 'V(K1 H1) K(K1 H1) NEW(H1 0) AGCR(H1 0)');
+        Observer.Expect('last', 'ok No');
+        Observer.Expect('log-last', '');
+        Observer.Expect('log-close', '');
+        Observer.Expect('stored', 'H1:note 1:K1;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Card_CodeFirstInKey_KindLinkFirst_CodeRefused()
+    var
+        P: TestPage "PGF Card Code First LK";
+        Result: Text;
+    begin
+        Initialize();
+        Seed('H1', '');
+        ObserveStep('open', TryStep129(P, Result), Result);
+        ObserveStep('last', TryStep130(P, Result), Result);
+        P.Close();
+        ObserveEnd();
+        Observer.Expect('open', 'ok ');
+        Observer.Expect('log-open', 'V(K1 H1) NEW(H1 0) AGCR(H1 0)');
+        Observer.Expect('last', 'ok No');
+        Observer.Expect('log-last', '');
+        Observer.Expect('log-close', '');
+        Observer.Expect('stored', 'H1:note 1:K1;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Card_CodeFirstInKey_CodeLinkFirst_KindRefused()
+    var
+        P: TestPage "PGF Card Code First LC";
+        Result: Text;
+    begin
+        Initialize();
+        Seed('K1', '');
+        ObserveStep('open', TryStep131(P, Result), Result);
+        ObserveStep('last', TryStep132(P, Result), Result);
+        P.Close();
+        ObserveEnd();
+        Observer.Expect('open', 'ok ');
+        Observer.Expect('log-open', 'V(K1 H1) K(K1 H1) NEW(H1 0) AGCR(H1 0)');
+        Observer.Expect('last', 'ok No');
+        Observer.Expect('log-last', '');
+        Observer.Expect('log-close', '');
+        Observer.Expect('stored', 'H1:note 1:K1;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Card_CodeFirstInKey_CodeLinkFirst_CodeRefused()
+    var
+        P: TestPage "PGF Card Code First LC";
+        Result: Text;
+    begin
+        Initialize();
+        Seed('H1', '');
+        ObserveStep('open', TryStep131(P, Result), Result);
+        ObserveStep('last', TryStep132(P, Result), Result);
+        P.Close();
+        ObserveEnd();
+        Observer.Expect('open', 'ok ');
+        Observer.Expect('log-open', 'V(K1 H1) NEW(H1 0) AGCR(H1 0)');
+        Observer.Expect('last', 'ok No');
+        Observer.Expect('log-last', '');
+        Observer.Expect('log-close', '');
+        Observer.Expect('stored', 'H1:note 1:K1;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Document_LinkField_RefusedAgainTwice()
+    var
+        P: TestPage "PGF Document Kind Link";
+        Result: Text;
+    begin
+        Initialize();
+        Seed('all', '');
+        ObserveStep('open', TryStep133(P, Result), Result);
+        ObserveStep('last', TryStep134(P, Result), Result);
+        ObserveStep('write-k9', TryStep135(P, Result), Result);
+        ObserveStep('last#2', TryStep134(P, Result), Result);
+        ObserveStep('type', TryStep136(P, Result), Result);
+        ObserveStep('write-k8', TryStep137(P, Result), Result);
+        ObserveStep('last#3', TryStep134(P, Result), Result);
+        ObserveStep('type#2', TryStep136(P, Result), Result);
+        P.Close();
+        ObserveEnd();
+        Observer.Expect('open', 'ok ');
+        Observer.Expect('log-open', 'V(K1) NEW(K1 0) AGCR(K1 0)');
+        Observer.Expect('last', 'ok No');
+        Observer.Expect('log-last', '');
+        Observer.Expect('write-k9', 'ok ');
+        Observer.Expect('log-write-k9', 'V(K9) NEW(K9 0) AGCR(K9 0)');
+        Observer.Expect('last#2', 'ok No');
+        Observer.Expect('log-last#2', '');
+        Observer.Expect('type|text', 'The row does not exist on the TestPage.');
+        Observer.Expect('type|code', 'TestRowNotFound');
+        Observer.Expect('log-type', '');
+        Observer.Expect('write-k8', 'ok ');
+        Observer.Expect('log-write-k8', 'V(K8) NEW(K8 0) AGCR(K8 0)');
+        Observer.Expect('last#3', 'ok No');
+        Observer.Expect('log-last#3', '');
+        Observer.Expect('type#2|text', 'The row does not exist on the TestPage.');
+        Observer.Expect('type#2|code', 'TestRowNotFound');
+        Observer.Expect('log-type#2', '');
+        Observer.Expect('log-close', '');
+        Observer.Expect('stored', 'H1:note 1:K8;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Document_LinkField_RefusedAgain_Refresh()
+    var
+        P: TestPage "PGF Document Kind Link";
+        Result: Text;
+    begin
+        Initialize();
+        Seed('all', '');
+        ObserveStep('open', TryStep133(P, Result), Result);
+        ObserveStep('write-k9', TryStep135(P, Result), Result);
+        ObserveStep('refresh', TryStep138(P, Result), Result);
+        ObserveStep('last', TryStep134(P, Result), Result);
+        ObserveStep('type', TryStep136(P, Result), Result);
+        P.Close();
+        ObserveEnd();
+        Observer.Expect('open', 'ok ');
+        Observer.Expect('log-open', 'V(K1) NEW(K1 0) AGCR(K1 0)');
+        Observer.Expect('write-k9', 'ok ');
+        Observer.Expect('log-write-k9', 'V(K9) NEW(K9 0) AGCR(K9 0)');
+        Observer.Expect('refresh', 'ok ');
+        Observer.Expect('log-refresh', '');
+        Observer.Expect('last', 'ok No');
+        Observer.Expect('log-last', '');
+        Observer.Expect('type|text', 'The row does not exist on the TestPage.');
+        Observer.Expect('type|code', 'TestRowNotFound');
+        Observer.Expect('log-type', '');
+        Observer.Expect('log-close', '');
+        Observer.Expect('stored', 'H1:note 1:K9;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Document_LinkField_RefusedAgain_BackToFirst()
+    var
+        P: TestPage "PGF Document Kind Link";
+        Result: Text;
+    begin
+        Initialize();
+        Seed('all', '');
+        ObserveStep('open', TryStep133(P, Result), Result);
+        ObserveStep('write-k9', TryStep135(P, Result), Result);
+        ObserveStep('write-k1', TryStep139(P, Result), Result);
+        ObserveStep('last', TryStep134(P, Result), Result);
+        ObserveStep('type', TryStep136(P, Result), Result);
+        P.Close();
+        ObserveEnd();
+        Observer.Expect('open', 'ok ');
+        Observer.Expect('log-open', 'V(K1) NEW(K1 0) AGCR(K1 0)');
+        Observer.Expect('write-k9', 'ok ');
+        Observer.Expect('log-write-k9', 'V(K9) NEW(K9 0) AGCR(K9 0)');
+        Observer.Expect('write-k1', 'ok ');
+        Observer.Expect('log-write-k1', 'V(K1) NEW(K1 0) AGCR(K1 0)');
+        Observer.Expect('last', 'ok No');
+        Observer.Expect('log-last', '');
+        Observer.Expect('type|text', 'The row does not exist on the TestPage.');
+        Observer.Expect('type|code', 'TestRowNotFound');
+        Observer.Expect('log-type', '');
+        Observer.Expect('log-close', '');
+        Observer.Expect('stored', 'H1:note 1:K1;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Document_LinkField_AcceptedValue()
+    var
+        P: TestPage "PGF Document Kind Link";
+        Result: Text;
+    begin
+        Initialize();
+        Seed('K1', '');
+        ObserveStep('open', TryStep133(P, Result), Result);
+        ObserveStep('write-k9', TryStep135(P, Result), Result);
+        ObserveStep('last', TryStep134(P, Result), Result);
+        ObserveStep('type', TryStep136(P, Result), Result);
+        P.Close();
+        ObserveEnd();
+        Observer.Expect('open', 'ok ');
+        Observer.Expect('log-open', 'V(K1) NEW(K1 0) AGCR(K1 0)');
+        Observer.Expect('write-k9', 'ok ');
+        Observer.Expect('log-write-k9', 'V(K9) NEW(K9 0) AGCR(K9 0) NEW(K9 0) AGCR(K9 0) V(K9) NEW(K9 0) AGCR(K9 0)');
+        Observer.Expect('last', 'ok No');
+        Observer.Expect('log-last', 'V(K9) NEW(K9 0) AGCR(K9 0) V(K9) NEW(K9 0) AGCR(K9 0)');
+        Observer.Expect('type', 'ok ');
+        Observer.Expect('log-type', '');
+        Observer.Expect('log-close', '');
+        Observer.Expect('stored', 'H1:note 1:K9;LK9:10000:typed:;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Document_LinkField_AcceptedValue_WithoutLast()
+    var
+        P: TestPage "PGF Document Kind Link";
+        Result: Text;
+    begin
+        Initialize();
+        Seed('K1', '');
+        ObserveStep('open', TryStep133(P, Result), Result);
+        ObserveStep('write-k9', TryStep135(P, Result), Result);
+        ObserveStep('type', TryStep136(P, Result), Result);
+        P.Close();
+        ObserveEnd();
+        Observer.Expect('open', 'ok ');
+        Observer.Expect('log-open', 'V(K1) NEW(K1 0) AGCR(K1 0)');
+        Observer.Expect('write-k9', 'ok ');
+        Observer.Expect('log-write-k9', 'V(K9) NEW(K9 0) AGCR(K9 0) NEW(K9 0) AGCR(K9 0) V(K9) NEW(K9 0) AGCR(K9 0)');
+        Observer.Expect('type', 'ok ');
+        Observer.Expect('log-type', '');
+        Observer.Expect('log-close', '');
+        Observer.Expect('stored', 'H1:note 1:K9;LK9:10000:typed:;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Document_LinkField_AcceptedValue_Refresh()
+    var
+        P: TestPage "PGF Document Kind Link";
+        Result: Text;
+    begin
+        Initialize();
+        Seed('K1', '');
+        ObserveStep('open', TryStep133(P, Result), Result);
+        ObserveStep('write-k9', TryStep135(P, Result), Result);
+        ObserveStep('refresh', TryStep138(P, Result), Result);
+        ObserveStep('last', TryStep134(P, Result), Result);
+        ObserveStep('type', TryStep136(P, Result), Result);
+        P.Close();
+        ObserveEnd();
+        Observer.Expect('open', 'ok ');
+        Observer.Expect('log-open', 'V(K1) NEW(K1 0) AGCR(K1 0)');
+        Observer.Expect('write-k9', 'ok ');
+        Observer.Expect('log-write-k9', 'V(K9) NEW(K9 0) AGCR(K9 0) NEW(K9 0) AGCR(K9 0) V(K9) NEW(K9 0) AGCR(K9 0)');
+        Observer.Expect('refresh', 'ok ');
+        Observer.Expect('log-refresh', 'V(K9) NEW(K9 0) AGCR(K9 0) NEW(K9 0) AGCR(K9 0) V(K9) NEW(K9 0) AGCR(K9 0)');
+        Observer.Expect('last', 'ok No');
+        Observer.Expect('log-last', 'V(K9) NEW(K9 0) AGCR(K9 0) V(K9) NEW(K9 0) AGCR(K9 0)');
+        Observer.Expect('type', 'ok ');
+        Observer.Expect('log-type', '');
+        Observer.Expect('log-close', '');
+        Observer.Expect('stored', 'H1:note 1:K9;LK9:10000:typed:;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Document_LinkField_AcceptedValue_Moves()
+    var
+        P: TestPage "PGF Document Kind Link";
+        Result: Text;
+    begin
+        Initialize();
+        Seed('K1', '');
+        ObserveStep('open', TryStep133(P, Result), Result);
+        ObserveStep('write-k9', TryStep135(P, Result), Result);
+        ObserveStep('first', TryStep140(P, Result), Result);
+        ObserveStep('next', TryStep141(P, Result), Result);
+        ObserveStep('new', TryStep142(P, Result), Result);
+        ObserveStep('type', TryStep136(P, Result), Result);
+        P.Close();
+        ObserveEnd();
+        Observer.Expect('open', 'ok ');
+        Observer.Expect('log-open', 'V(K1) NEW(K1 0) AGCR(K1 0)');
+        Observer.Expect('write-k9', 'ok ');
+        Observer.Expect('log-write-k9', 'V(K9) NEW(K9 0) AGCR(K9 0) NEW(K9 0) AGCR(K9 0) V(K9) NEW(K9 0) AGCR(K9 0)');
+        Observer.Expect('first', 'ok No');
+        Observer.Expect('log-first', '');
+        Observer.Expect('next', 'ok No');
+        Observer.Expect('log-next', '');
+        Observer.Expect('new', 'ok ');
+        Observer.Expect('log-new', 'V(K9) NEW(K9 0) AGCR(K9 0)');
+        Observer.Expect('type', 'ok ');
+        Observer.Expect('log-type', '');
+        Observer.Expect('log-close', '');
+        Observer.Expect('stored', 'H1:note 1:K9;LK9:20000:typed:;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Document_LinkField_AcceptedThenRefused()
+    var
+        P: TestPage "PGF Document Kind Link";
+        Result: Text;
+    begin
+        Initialize();
+        Seed('K1', '');
+        ObserveStep('open', TryStep133(P, Result), Result);
+        ObserveStep('write-k9', TryStep135(P, Result), Result);
+        ObserveStep('write-k1', TryStep139(P, Result), Result);
+        ObserveStep('last', TryStep134(P, Result), Result);
+        ObserveStep('type', TryStep136(P, Result), Result);
+        P.Close();
+        ObserveEnd();
+        Observer.Expect('open', 'ok ');
+        Observer.Expect('log-open', 'V(K1) NEW(K1 0) AGCR(K1 0)');
+        Observer.Expect('write-k9', 'ok ');
+        Observer.Expect('log-write-k9', 'V(K9) NEW(K9 0) AGCR(K9 0) NEW(K9 0) AGCR(K9 0) V(K9) NEW(K9 0) AGCR(K9 0)');
+        Observer.Expect('write-k1|text', 'Validation error for Field: ,  Message = ''The link value K1 is refused.''');
+        Observer.Expect('write-k1|code', 'TestValidation');
+        Observer.Expect('log-write-k1', 'V(K1) NEW(K1 0) AGCR(K1 0)');
+        Observer.Expect('last', 'ok No');
+        Observer.Expect('log-last', '');
+        Observer.Expect('type|text', 'The row does not exist on the TestPage.');
+        Observer.Expect('type|code', 'TestRowNotFound');
+        Observer.Expect('log-type', '');
+        Observer.Expect('log-close', '');
+        Observer.Expect('stored', 'H1:note 1:K1;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Document_LinkField_AcceptedValue_HostEditable()
+    var
+        P: TestPage "PGF Document Kind Link";
+        Result: Text;
+    begin
+        Initialize();
+        Seed('K1', '');
+        ObserveStep('open', TryStep133(P, Result), Result);
+        ObserveStep('note-editable', TryStep143(P, Result), Result);
+        ObserveStep('code-editable', TryStep144(P, Result), Result);
+        ObserveStep('kind-editable', TryStep145(P, Result), Result);
+        ObserveStep('write-k9', TryStep135(P, Result), Result);
+        ObserveStep('note-editable-2', TryStep143(P, Result), Result);
+        ObserveStep('code-editable-2', TryStep144(P, Result), Result);
+        ObserveStep('kind-editable-2', TryStep145(P, Result), Result);
+        P.Close();
+        ObserveEnd();
+        Observer.Expect('open', 'ok ');
+        Observer.Expect('log-open', 'V(K1) NEW(K1 0) AGCR(K1 0)');
+        Observer.Expect('note-editable', 'ok No');
+        Observer.Expect('log-note-editable', '');
+        Observer.Expect('code-editable', 'ok No');
+        Observer.Expect('log-code-editable', '');
+        Observer.Expect('kind-editable', 'ok No');
+        Observer.Expect('log-kind-editable', '');
+        Observer.Expect('write-k9', 'ok ');
+        Observer.Expect('log-write-k9', 'V(K9) NEW(K9 0) AGCR(K9 0) NEW(K9 0) AGCR(K9 0) V(K9) NEW(K9 0) AGCR(K9 0)');
+        Observer.Expect('note-editable-2', 'ok Yes');
+        Observer.Expect('log-note-editable-2', '');
+        Observer.Expect('code-editable-2', 'ok Yes');
+        Observer.Expect('log-code-editable-2', '');
+        Observer.Expect('kind-editable-2', 'ok Yes');
+        Observer.Expect('log-kind-editable-2', '');
+        Observer.Expect('log-close', '');
+        Observer.Expect('stored', 'H1:note 1:K9;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Document_LinkField_SameValue()
+    var
+        P: TestPage "PGF Document Kind Link";
+        Result: Text;
+    begin
+        Initialize();
+        Seed('all', '');
+        ObserveStep('open', TryStep133(P, Result), Result);
+        ObserveStep('write-k1', TryStep139(P, Result), Result);
+        ObserveStep('last', TryStep134(P, Result), Result);
+        ObserveStep('type', TryStep136(P, Result), Result);
+        P.Close();
+        ObserveEnd();
+        Observer.Expect('open', 'ok ');
+        Observer.Expect('log-open', 'V(K1) NEW(K1 0) AGCR(K1 0)');
+        Observer.Expect('write-k1', 'ok ');
+        Observer.Expect('log-write-k1', '');
+        Observer.Expect('last', 'ok No');
+        Observer.Expect('log-last', '');
+        Observer.Expect('type|text', 'The row does not exist on the TestPage.');
+        Observer.Expect('type|code', 'TestRowNotFound');
+        Observer.Expect('log-type', '');
+        Observer.Expect('log-close', '');
+        Observer.Expect('stored', 'H1:note 1:K1;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Document_LinkField_BlankValue()
+    var
+        P: TestPage "PGF Document Kind Link";
+        Result: Text;
+    begin
+        Initialize();
+        Seed('all', '');
+        ObserveStep('open', TryStep133(P, Result), Result);
+        ObserveStep('write-blank', TryStep146(P, Result), Result);
+        ObserveStep('last', TryStep134(P, Result), Result);
+        ObserveStep('type', TryStep136(P, Result), Result);
+        P.Close();
+        ObserveEnd();
+        Observer.Expect('open', 'ok ');
+        Observer.Expect('log-open', 'V(K1) NEW(K1 0) AGCR(K1 0)');
+        Observer.Expect('write-blank', 'ok ');
+        Observer.Expect('log-write-blank', 'V() NEW( 0) AGCR( 0) V() NEW( 0) AGCR( 0)');
+        Observer.Expect('last', 'ok No');
+        Observer.Expect('log-last', '');
+        Observer.Expect('type|text', 'The row does not exist on the TestPage.');
+        Observer.Expect('type|code', 'TestRowNotFound');
+        Observer.Expect('log-type', '');
+        Observer.Expect('log-close', '');
+        Observer.Expect('stored', 'H1:note 1:;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Document_LinkField_ValueWithLine()
+    var
+        P: TestPage "PGF Document Kind Link";
+        Result: Text;
+    begin
+        Initialize();
+        Seed('all', 'L');
+        ObserveStep('open', TryStep133(P, Result), Result);
+        ObserveStep('write-k9', TryStep135(P, Result), Result);
+        ObserveStep('last', TryStep134(P, Result), Result);
+        ObserveStep('value', TryStep147(P, Result), Result);
+        ObserveStep('type', TryStep136(P, Result), Result);
+        P.Close();
+        ObserveEnd();
+        Observer.Expect('open', 'ok ');
+        Observer.Expect('log-open', 'V(K1) NEW(K1 0) AGCR(K1 0)');
+        Observer.Expect('write-k9', 'ok ');
+        Observer.Expect('log-write-k9', 'AGCR(K9 10000)');
+        Observer.Expect('last', 'ok Yes');
+        Observer.Expect('log-last', 'V(K9) AGCR(K9 10000)');
+        Observer.Expect('value', 'ok stored');
+        Observer.Expect('log-value', '');
+        Observer.Expect('type', 'ok ');
+        Observer.Expect('log-type', '');
+        Observer.Expect('log-close', '');
+        Observer.Expect('stored', 'H1:note 1:K9;LK9:10000:typed:;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Document_LinkField_RefreshOnly()
+    var
+        P: TestPage "PGF Document Kind Link";
+        Result: Text;
+    begin
+        Initialize();
+        Seed('all', '');
+        ObserveStep('open', TryStep133(P, Result), Result);
+        ObserveStep('refresh', TryStep138(P, Result), Result);
+        ObserveStep('last', TryStep134(P, Result), Result);
+        ObserveStep('type', TryStep136(P, Result), Result);
+        P.Close();
+        ObserveEnd();
+        Observer.Expect('open', 'ok ');
+        Observer.Expect('log-open', 'V(K1) NEW(K1 0) AGCR(K1 0)');
+        Observer.Expect('refresh', 'ok ');
+        Observer.Expect('log-refresh', '');
+        Observer.Expect('last', 'ok No');
+        Observer.Expect('log-last', '');
+        Observer.Expect('type|text', 'The row does not exist on the TestPage.');
+        Observer.Expect('type|code', 'TestRowNotFound');
+        Observer.Expect('log-type', '');
+        Observer.Expect('log-close', '');
+        Observer.Expect('stored', 'H1:note 1:K1;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Document_LinkField_ChangedByAction_Refused()
+    var
+        P: TestPage "PGF Document Kind Link";
+        Result: Text;
+    begin
+        Initialize();
+        Seed('all', '');
+        ObserveStep('open', TryStep133(P, Result), Result);
+        ObserveStep('change-kind', TryStep148(P, Result), Result);
+        ObserveStep('last', TryStep134(P, Result), Result);
+        ObserveStep('type', TryStep136(P, Result), Result);
+        P.Close();
+        ObserveEnd();
+        Observer.Expect('open', 'ok ');
+        Observer.Expect('log-open', 'V(K1) NEW(K1 0) AGCR(K1 0)');
+        Observer.Expect('change-kind', 'ok ');
+        Observer.Expect('log-change-kind', '');
+        Observer.Expect('last', 'ok No');
+        Observer.Expect('log-last', '');
+        Observer.Expect('type|text', 'The row does not exist on the TestPage.');
+        Observer.Expect('type|code', 'TestRowNotFound');
+        Observer.Expect('log-type', '');
+        Observer.Expect('log-close', '');
+        Observer.Expect('stored', 'H1:note 1:K1;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Document_LinkField_ChangedByAction_Accepted()
+    var
+        P: TestPage "PGF Document Kind Link";
+        Result: Text;
+    begin
+        Initialize();
+        Seed('K1', '');
+        ObserveStep('open', TryStep133(P, Result), Result);
+        ObserveStep('change-kind', TryStep148(P, Result), Result);
+        ObserveStep('last', TryStep134(P, Result), Result);
+        ObserveStep('type', TryStep136(P, Result), Result);
+        P.Close();
+        ObserveEnd();
+        Observer.Expect('open', 'ok ');
+        Observer.Expect('log-open', 'V(K1) NEW(K1 0) AGCR(K1 0)');
+        Observer.Expect('change-kind', 'ok ');
+        Observer.Expect('log-change-kind', '');
+        Observer.Expect('last', 'ok No');
+        Observer.Expect('log-last', '');
+        Observer.Expect('type|text', 'The row does not exist on the TestPage.');
+        Observer.Expect('type|code', 'TestRowNotFound');
+        Observer.Expect('log-type', '');
+        Observer.Expect('log-close', '');
+        Observer.Expect('stored', 'H1:note 1:K1;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Document_SecondLinkField_OtherValue()
+    var
+        P: TestPage "PGF Document Second Link";
+        Result: Text;
+    begin
+        Initialize();
+        Seed('all', '');
+        ObserveStep('open', TryStep149(P, Result), Result);
+        ObserveStep('last', TryStep150(P, Result), Result);
+        ObserveStep('write-k2', TryStep151(P, Result), Result);
+        ObserveStep('last#2', TryStep150(P, Result), Result);
+        ObserveStep('type', TryStep152(P, Result), Result);
+        P.Close();
+        ObserveEnd();
+        Observer.Expect('open', 'ok ');
+        Observer.Expect('log-open', 'V(H1) NEW(H1 0) AGCR(H1 0)');
+        Observer.Expect('last', 'ok No');
+        Observer.Expect('log-last', '');
+        Observer.Expect('write-k2', 'ok ');
+        Observer.Expect('log-write-k2', 'V(H1) NEW(H1 0) AGCR(H1 0)');
+        Observer.Expect('last#2', 'ok No');
+        Observer.Expect('log-last#2', '');
+        Observer.Expect('type|text', 'The row does not exist on the TestPage.');
+        Observer.Expect('type|code', 'TestRowNotFound');
+        Observer.Expect('log-type', '');
+        Observer.Expect('log-close', '');
+        Observer.Expect('stored', 'H1:note 1:K2;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Document_SecondLinkField_SameValue()
+    var
+        P: TestPage "PGF Document Second Link";
+        Result: Text;
+    begin
+        Initialize();
+        Seed('all', '');
+        ObserveStep('open', TryStep149(P, Result), Result);
+        ObserveStep('write-k1', TryStep153(P, Result), Result);
+        ObserveStep('last', TryStep150(P, Result), Result);
+        ObserveStep('type', TryStep152(P, Result), Result);
+        P.Close();
+        ObserveEnd();
+        Observer.Expect('open', 'ok ');
+        Observer.Expect('log-open', 'V(H1) NEW(H1 0) AGCR(H1 0)');
+        Observer.Expect('write-k1', 'ok ');
+        Observer.Expect('log-write-k1', '');
+        Observer.Expect('last', 'ok No');
+        Observer.Expect('log-last', '');
+        Observer.Expect('type|text', 'The row does not exist on the TestPage.');
+        Observer.Expect('type|code', 'TestRowNotFound');
+        Observer.Expect('log-type', '');
+        Observer.Expect('log-close', '');
+        Observer.Expect('stored', 'H1:note 1:K1;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Document_ConstLink_Refresh()
+    var
+        P: TestPage "PGF Document Const Link";
+        Result: Text;
+    begin
+        Initialize();
+        Seed('all', '');
+        ObserveStep('open', TryStep154(P, Result), Result);
+        ObserveStep('refresh', TryStep155(P, Result), Result);
+        ObserveStep('last', TryStep156(P, Result), Result);
+        ObserveStep('type', TryStep157(P, Result), Result);
+        P.Close();
+        ObserveEnd();
+        Observer.Expect('open', 'ok ');
+        Observer.Expect('log-open', 'V(H1) NEW(H1 0) AGCR(H1 0)');
+        Observer.Expect('refresh', 'ok ');
+        Observer.Expect('log-refresh', '');
+        Observer.Expect('last', 'ok No');
+        Observer.Expect('log-last', '');
+        Observer.Expect('type|text', 'The row does not exist on the TestPage.');
+        Observer.Expect('type|code', 'TestRowNotFound');
+        Observer.Expect('log-type', '');
+        Observer.Expect('log-close', '');
+        Observer.Expect('stored', 'H1:note 1:K1;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Document_ConstLink_WriteHost()
+    var
+        P: TestPage "PGF Document Const Link";
+        Result: Text;
+    begin
+        Initialize();
+        Seed('all', '');
+        ObserveStep('open', TryStep154(P, Result), Result);
+        ObserveStep('write-note', TryStep158(P, Result), Result);
+        ObserveStep('last', TryStep156(P, Result), Result);
+        ObserveStep('type', TryStep157(P, Result), Result);
+        P.Close();
+        ObserveEnd();
+        Observer.Expect('open', 'ok ');
+        Observer.Expect('log-open', 'V(H1) NEW(H1 0) AGCR(H1 0)');
+        Observer.Expect('write-note', 'ok ');
+        Observer.Expect('log-write-note', '');
+        Observer.Expect('last', 'ok No');
+        Observer.Expect('log-last', '');
+        Observer.Expect('type|text', 'The row does not exist on the TestPage.');
+        Observer.Expect('type|code', 'TestRowNotFound');
+        Observer.Expect('log-type', '');
+        Observer.Expect('log-close', '');
+        Observer.Expect('stored', 'H1:n:K1;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Document_NoteChangedByAction_Update()
+    var
+        P: TestPage "PGF Document Const Link";
+        Result: Text;
+    begin
+        Initialize();
+        Seed('all', '');
+        ObserveStep('open', TryStep154(P, Result), Result);
+        ObserveStep('change-note', TryStep159(P, Result), Result);
+        ObserveStep('note', TryStep160(P, Result), Result);
+        ObserveStep('last', TryStep156(P, Result), Result);
+        ObserveStep('type', TryStep157(P, Result), Result);
+        P.Close();
+        ObserveEnd();
+        Observer.Expect('open', 'ok ');
+        Observer.Expect('log-open', 'V(H1) NEW(H1 0) AGCR(H1 0)');
+        Observer.Expect('change-note', 'ok ');
+        Observer.Expect('log-change-note', '');
+        Observer.Expect('note', 'ok note 1');
+        Observer.Expect('log-note', '');
+        Observer.Expect('last', 'ok No');
+        Observer.Expect('log-last', '');
+        Observer.Expect('type|text', 'The row does not exist on the TestPage.');
+        Observer.Expect('type|code', 'TestRowNotFound');
+        Observer.Expect('log-type', '');
+        Observer.Expect('log-close', '');
+        Observer.Expect('stored', 'H1:note 1:K1;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Document_NoteChangedByAction_Save()
+    var
+        P: TestPage "PGF Document Const Link";
+        Result: Text;
+    begin
+        Initialize();
+        Seed('all', '');
+        ObserveStep('open', TryStep154(P, Result), Result);
+        ObserveStep('save-note', TryStep161(P, Result), Result);
+        ObserveStep('note', TryStep160(P, Result), Result);
+        ObserveStep('last', TryStep156(P, Result), Result);
+        ObserveStep('type', TryStep157(P, Result), Result);
+        P.Close();
+        ObserveEnd();
+        Observer.Expect('open', 'ok ');
+        Observer.Expect('log-open', 'V(H1) NEW(H1 0) AGCR(H1 0)');
+        Observer.Expect('save-note', 'ok ');
+        Observer.Expect('log-save-note', '');
+        Observer.Expect('note', 'ok note 1');
+        Observer.Expect('log-note', '');
+        Observer.Expect('last', 'ok No');
+        Observer.Expect('log-last', '');
+        Observer.Expect('type|text', 'The row does not exist on the TestPage.');
+        Observer.Expect('type|code', 'TestRowNotFound');
+        Observer.Expect('log-type', '');
+        Observer.Expect('log-close', '');
+        Observer.Expect('stored', 'H1:note 1:K1;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Document_LinkField_RefusedAgain_PartAfter()
+    var
+        P: TestPage "PGF Document Kind Quiet";
+        Result: Text;
+    begin
+        Initialize();
+        Seed('all', '');
+        ObserveStep('open', TryStep162(P, Result), Result);
+        ObserveStep('write-k9', TryStep163(P, Result), Result);
+        ObserveStep('last', TryStep164(P, Result), Result);
+        ObserveStep('type', TryStep165(P, Result), Result);
+        ObserveStep('quiet-last', TryStep166(P, Result), Result);
+        ObserveStep('quiet-type', TryStep167(P, Result), Result);
+        P.Close();
+        ObserveEnd();
+        Observer.Expect('open', 'ok ');
+        Observer.Expect('log-open', 'V(K1) NEW(K1 0) AGCR(K1 0) Q.NEW(H1 0) Q.AGCR(H1 0) Q.NEW(H1 0) Q.AGCR(H1 0)');
+        Observer.Expect('write-k9', 'ok ');
+        Observer.Expect('log-write-k9', 'Q.NEW(H1 0) Q.AGCR(H1 0) V(K9) NEW(K9 0) AGCR(K9 0)');
+        Observer.Expect('last', 'ok No');
+        Observer.Expect('log-last', '');
+        Observer.Expect('type|text', 'The row does not exist on the TestPage.');
+        Observer.Expect('type|code', 'TestRowNotFound');
+        Observer.Expect('log-type', '');
+        Observer.Expect('quiet-last', 'ok No');
+        Observer.Expect('log-quiet-last', '');
+        Observer.Expect('quiet-type|text', 'The row does not exist on the TestPage.');
+        Observer.Expect('quiet-type|code', 'TestRowNotFound');
+        Observer.Expect('log-quiet-type', '');
+        Observer.Expect('log-close', '');
+        Observer.Expect('stored', 'H1:note 1:K9;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Document_LinkField_AcceptedValue_PartAfter()
+    var
+        P: TestPage "PGF Document Kind Quiet";
+        Result: Text;
+    begin
+        Initialize();
+        Seed('K1', '');
+        ObserveStep('open', TryStep162(P, Result), Result);
+        ObserveStep('write-k9', TryStep163(P, Result), Result);
+        ObserveStep('quiet-last', TryStep166(P, Result), Result);
+        ObserveStep('quiet-type', TryStep167(P, Result), Result);
+        ObserveStep('last', TryStep164(P, Result), Result);
+        ObserveStep('type', TryStep165(P, Result), Result);
+        P.Close();
+        ObserveEnd();
+        Observer.Expect('open', 'ok ');
+        Observer.Expect('log-open', 'V(K1) NEW(K1 0) AGCR(K1 0) Q.NEW(H1 0) Q.AGCR(H1 0) Q.NEW(H1 0) Q.AGCR(H1 0)');
+        Observer.Expect('write-k9', 'ok ');
+        Observer.Expect('log-write-k9', 'Q.NEW(H1 0) Q.AGCR(H1 0) V(K9) NEW(K9 0) AGCR(K9 0) NEW(K9 0) AGCR(K9 0) V(K9) NEW(K9 0) AGCR(K9 0)');
+        Observer.Expect('quiet-last', 'ok No');
+        Observer.Expect('log-quiet-last', 'Q.NEW(H1 0) Q.AGCR(H1 0) Q.NEW(H1 0) Q.AGCR(H1 0)');
+        Observer.Expect('quiet-type', 'ok ');
+        Observer.Expect('log-quiet-type', '');
+        Observer.Expect('last', 'ok No');
+        Observer.Expect('log-last', 'V(K9) NEW(K9 0) AGCR(K9 0) V(K9) NEW(K9 0) AGCR(K9 0)');
+        Observer.Expect('type', 'ok ');
+        Observer.Expect('log-type', '');
+        Observer.Expect('log-close', '');
+        Observer.Expect('stored', 'H1:note 1:K9;LK9:10000:typed:;QH1:10000:q;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Document_HostEditable()
+    var
+        P: TestPage "PGF Document Lines Only";
+        Result: Text;
+    begin
+        Initialize();
+        Seed('all', '');
+        ObserveStep('open', TryStep168(P, Result), Result);
+        ObserveStep('note-editable', TryStep169(P, Result), Result);
+        ObserveStep('code-editable', TryStep170(P, Result), Result);
+        ObserveStep('kind-editable', TryStep171(P, Result), Result);
+        ObserveStep('last', TryStep172(P, Result), Result);
+        ObserveStep('write-note', TryStep173(P, Result), Result);
+        ObserveStep('note-editable-2', TryStep169(P, Result), Result);
+        ObserveStep('code-editable-2', TryStep170(P, Result), Result);
+        ObserveStep('kind-editable-2', TryStep171(P, Result), Result);
+        ObserveStep('refresh', TryStep174(P, Result), Result);
+        ObserveStep('note-editable-3', TryStep169(P, Result), Result);
+        ObserveStep('code-editable-3', TryStep170(P, Result), Result);
+        ObserveStep('kind-editable-3', TryStep171(P, Result), Result);
+        P.Close();
+        ObserveEnd();
+        Observer.Expect('open', 'ok ');
+        Observer.Expect('log-open', 'V(H1) NEW(H1 0) AGCR(H1 0)');
+        Observer.Expect('note-editable', 'ok No');
+        Observer.Expect('log-note-editable', '');
+        Observer.Expect('code-editable', 'ok No');
+        Observer.Expect('log-code-editable', '');
+        Observer.Expect('kind-editable', 'ok No');
+        Observer.Expect('log-kind-editable', '');
+        Observer.Expect('last', 'ok No');
+        Observer.Expect('log-last', '');
+        Observer.Expect('write-note', 'ok ');
+        Observer.Expect('log-write-note', '');
+        Observer.Expect('note-editable-2', 'ok No');
+        Observer.Expect('log-note-editable-2', '');
+        Observer.Expect('code-editable-2', 'ok No');
+        Observer.Expect('log-code-editable-2', '');
+        Observer.Expect('kind-editable-2', 'ok No');
+        Observer.Expect('log-kind-editable-2', '');
+        Observer.Expect('refresh', 'ok ');
+        Observer.Expect('log-refresh', '');
+        Observer.Expect('note-editable-3', 'ok No');
+        Observer.Expect('log-note-editable-3', '');
+        Observer.Expect('code-editable-3', 'ok No');
+        Observer.Expect('log-code-editable-3', '');
+        Observer.Expect('kind-editable-3', 'ok No');
+        Observer.Expect('log-kind-editable-3', '');
+        Observer.Expect('log-close', '');
+        Observer.Expect('stored', 'H1:n:K1;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Document_LinkedPartBefore_Empty()
+    var
+        P: TestPage "PGF Document Linked Before";
+        Result: Text;
+    begin
+        Initialize();
+        Seed('all', '');
+        ObserveStep('open', TryStep175(P, Result), Result);
+        ObserveStep('last', TryStep176(P, Result), Result);
+        ObserveStep('type', TryStep177(P, Result), Result);
+        ObserveStep('quiet-value', TryStep178(P, Result), Result);
+        ObserveStep('quiet-last', TryStep179(P, Result), Result);
+        ObserveStep('quiet-first', TryStep180(P, Result), Result);
+        ObserveStep('quiet-type', TryStep181(P, Result), Result);
+        ObserveStep('quiet-editable', TryStep182(P, Result), Result);
+        P.Close();
+        ObserveEnd();
+        Observer.Expect('open', 'ok ');
+        Observer.Expect('log-open', 'Q.NEW(H1 0) Q.AGCR(H1 0) Q.NEW(H1 0) Q.AGCR(H1 0) Q.NEW(H1 0) Q.AGCR(H1 0) V(H1) NEW(H1 0) AGCR(H1 0)');
+        Observer.Expect('last', 'ok No');
+        Observer.Expect('log-last', '');
+        Observer.Expect('type|text', 'The row does not exist on the TestPage.');
+        Observer.Expect('type|code', 'TestRowNotFound');
+        Observer.Expect('log-type', '');
+        Observer.Expect('quiet-value', 'ok ');
+        Observer.Expect('log-quiet-value', '');
+        Observer.Expect('quiet-last', 'ok No');
+        Observer.Expect('log-quiet-last', '');
+        Observer.Expect('quiet-first', 'ok No');
+        Observer.Expect('log-quiet-first', '');
+        Observer.Expect('quiet-type|text', 'The row does not exist on the TestPage.');
+        Observer.Expect('quiet-type|code', 'TestRowNotFound');
+        Observer.Expect('log-quiet-type', '');
+        Observer.Expect('quiet-editable', 'ok No');
+        Observer.Expect('log-quiet-editable', '');
+        Observer.Expect('log-close', '');
+        Observer.Expect('stored', 'H1:note 1:K1;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Document_LinkedPartBefore_Rows()
+    var
+        P: TestPage "PGF Document Linked Before";
+        Result: Text;
+    begin
+        Initialize();
+        Seed('all', 'Q');
+        ObserveStep('open', TryStep175(P, Result), Result);
+        ObserveStep('last', TryStep176(P, Result), Result);
+        ObserveStep('type', TryStep177(P, Result), Result);
+        ObserveStep('quiet-value', TryStep178(P, Result), Result);
+        ObserveStep('quiet-first', TryStep180(P, Result), Result);
+        ObserveStep('quiet-next', TryStep183(P, Result), Result);
+        ObserveStep('quiet-last', TryStep179(P, Result), Result);
+        ObserveStep('quiet-editable', TryStep182(P, Result), Result);
+        ObserveStep('quiet-type', TryStep181(P, Result), Result);
+        P.Close();
+        ObserveEnd();
+        Observer.Expect('open', 'ok ');
+        Observer.Expect('log-open', 'Q.AGCR(H1 10000) V(H1) NEW(H1 0) AGCR(H1 0)');
+        Observer.Expect('last', 'ok No');
+        Observer.Expect('log-last', '');
+        Observer.Expect('type|text', 'The row does not exist on the TestPage.');
+        Observer.Expect('type|code', 'TestRowNotFound');
+        Observer.Expect('log-type', '');
+        Observer.Expect('quiet-value', 'ok quiet 1');
+        Observer.Expect('log-quiet-value', '');
+        Observer.Expect('quiet-first', 'ok Yes');
+        Observer.Expect('log-quiet-first', '');
+        Observer.Expect('quiet-next', 'ok Yes');
+        Observer.Expect('log-quiet-next', 'Q.AGCR(H1 20000)');
+        Observer.Expect('quiet-last', 'ok Yes');
+        Observer.Expect('log-quiet-last', '');
+        Observer.Expect('quiet-editable', 'ok No');
+        Observer.Expect('log-quiet-editable', '');
+        Observer.Expect('quiet-type', 'ok ');
+        Observer.Expect('log-quiet-type', '');
+        Observer.Expect('log-close', '');
+        Observer.Expect('stored', 'H1:note 1:K1;QH1:10000:quiet 1;QH1:20000:q;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Document_LinkedPartBefore_Rows_PastEnd()
+    var
+        P: TestPage "PGF Document Linked Before";
+        Result: Text;
+    begin
+        Initialize();
+        Seed('all', 'Q');
+        ObserveStep('open', TryStep175(P, Result), Result);
+        ObserveStep('quiet-last', TryStep179(P, Result), Result);
+        ObserveStep('quiet-next', TryStep183(P, Result), Result);
+        ObserveStep('quiet-value', TryStep178(P, Result), Result);
+        ObserveStep('quiet-previous', TryStep184(P, Result), Result);
+        ObserveStep('quiet-type', TryStep181(P, Result), Result);
+        P.Close();
+        ObserveEnd();
+        Observer.Expect('open', 'ok ');
+        Observer.Expect('log-open', 'Q.AGCR(H1 10000) V(H1) NEW(H1 0) AGCR(H1 0)');
+        Observer.Expect('quiet-last', 'ok Yes');
+        Observer.Expect('log-quiet-last', 'Q.AGCR(H1 20000)');
+        Observer.Expect('quiet-next', 'ok No');
+        Observer.Expect('log-quiet-next', '');
+        Observer.Expect('quiet-value', 'ok quiet 2');
+        Observer.Expect('log-quiet-value', '');
+        Observer.Expect('quiet-previous', 'ok Yes');
+        Observer.Expect('log-quiet-previous', 'Q.AGCR(H1 10000)');
+        Observer.Expect('quiet-type', 'ok ');
+        Observer.Expect('log-quiet-type', '');
+        Observer.Expect('log-close', '');
+        Observer.Expect('stored', 'H1:note 1:K1;QH1:10000:q;QH1:20000:quiet 2;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Document_LinkedPartBefore_Empty_HostSteps()
+    var
+        P: TestPage "PGF Document Linked Before";
+        Result: Text;
+    begin
+        Initialize();
+        Seed('all', '');
+        ObserveStep('open', TryStep175(P, Result), Result);
+        ObserveStep('write-note', TryStep185(P, Result), Result);
+        ObserveStep('quiet-last', TryStep179(P, Result), Result);
+        ObserveStep('refresh', TryStep186(P, Result), Result);
+        ObserveStep('quiet-last#2', TryStep179(P, Result), Result);
+        ObserveStep('last', TryStep176(P, Result), Result);
+        ObserveStep('quiet-type', TryStep181(P, Result), Result);
+        P.Close();
+        ObserveEnd();
+        Observer.Expect('open', 'ok ');
+        Observer.Expect('log-open', 'Q.NEW(H1 0) Q.AGCR(H1 0) Q.NEW(H1 0) Q.AGCR(H1 0) Q.NEW(H1 0) Q.AGCR(H1 0) V(H1) NEW(H1 0) AGCR(H1 0)');
+        Observer.Expect('write-note', 'ok ');
+        Observer.Expect('log-write-note', '');
+        Observer.Expect('quiet-last', 'ok No');
+        Observer.Expect('log-quiet-last', '');
+        Observer.Expect('refresh', 'ok ');
+        Observer.Expect('log-refresh', '');
+        Observer.Expect('quiet-last#2', 'ok No');
+        Observer.Expect('log-quiet-last#2', '');
+        Observer.Expect('last', 'ok No');
+        Observer.Expect('log-last', '');
+        Observer.Expect('quiet-type|text', 'The row does not exist on the TestPage.');
+        Observer.Expect('quiet-type|code', 'TestRowNotFound');
+        Observer.Expect('log-quiet-type', '');
+        Observer.Expect('log-close', '');
+        Observer.Expect('stored', 'H1:n:K1;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Document_LinkedPartBefore_Empty_New()
+    var
+        P: TestPage "PGF Document Linked Before";
+        Result: Text;
+    begin
+        Initialize();
+        Seed('all', '');
+        ObserveStep('open', TryStep175(P, Result), Result);
+        ObserveStep('quiet-new', TryStep187(P, Result), Result);
+        ObserveStep('quiet-type', TryStep181(P, Result), Result);
+        P.Close();
+        ObserveEnd();
+        Observer.Expect('open', 'ok ');
+        Observer.Expect('log-open', 'Q.NEW(H1 0) Q.AGCR(H1 0) Q.NEW(H1 0) Q.AGCR(H1 0) Q.NEW(H1 0) Q.AGCR(H1 0) V(H1) NEW(H1 0) AGCR(H1 0)');
+        Observer.Expect('quiet-new|text', 'New method failed because Insert is not allowed. Page = PGF Quiet Part, Id = 56710.');
+        Observer.Expect('quiet-new|code', 'DB:ClientInsertDenied');
+        Observer.Expect('log-quiet-new', '');
+        Observer.Expect('quiet-type|text', 'The row does not exist on the TestPage.');
+        Observer.Expect('quiet-type|code', 'TestRowNotFound');
+        Observer.Expect('log-quiet-type', '');
+        Observer.Expect('log-close', '');
+        Observer.Expect('stored', 'H1:note 1:K1;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Document_LinkedPartBefore_Rows_HostSteps()
+    var
+        P: TestPage "PGF Document Linked Before";
+        Result: Text;
+    begin
+        Initialize();
+        Seed('all', 'Q');
+        ObserveStep('open', TryStep175(P, Result), Result);
+        ObserveStep('write-note', TryStep185(P, Result), Result);
+        ObserveStep('quiet-last', TryStep179(P, Result), Result);
+        ObserveStep('refresh', TryStep186(P, Result), Result);
+        ObserveStep('quiet-last#2', TryStep179(P, Result), Result);
+        ObserveStep('last', TryStep176(P, Result), Result);
+        ObserveStep('quiet-type', TryStep181(P, Result), Result);
+        P.Close();
+        ObserveEnd();
+        Observer.Expect('open', 'ok ');
+        Observer.Expect('log-open', 'Q.AGCR(H1 10000) V(H1) NEW(H1 0) AGCR(H1 0)');
+        Observer.Expect('write-note', 'ok ');
+        Observer.Expect('log-write-note', '');
+        Observer.Expect('quiet-last', 'ok Yes');
+        Observer.Expect('log-quiet-last', 'Q.AGCR(H1 20000)');
+        Observer.Expect('refresh', 'ok ');
+        Observer.Expect('log-refresh', '');
+        Observer.Expect('quiet-last#2', 'ok Yes');
+        Observer.Expect('log-quiet-last#2', '');
+        Observer.Expect('last', 'ok No');
+        Observer.Expect('log-last', '');
+        Observer.Expect('quiet-type', 'ok ');
+        Observer.Expect('log-quiet-type', '');
+        Observer.Expect('log-close', '');
+        Observer.Expect('stored', 'H1:n:K1;QH1:10000:quiet 1;QH1:20000:q;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Document_LinkedPartBefore_Rows_New()
+    var
+        P: TestPage "PGF Document Linked Before";
+        Result: Text;
+    begin
+        Initialize();
+        Seed('all', 'Q');
+        ObserveStep('open', TryStep175(P, Result), Result);
+        ObserveStep('quiet-new', TryStep187(P, Result), Result);
+        ObserveStep('quiet-type', TryStep181(P, Result), Result);
+        P.Close();
+        ObserveEnd();
+        Observer.Expect('open', 'ok ');
+        Observer.Expect('log-open', 'Q.AGCR(H1 10000) V(H1) NEW(H1 0) AGCR(H1 0)');
+        Observer.Expect('quiet-new|text', 'New method failed because Insert is not allowed. Page = PGF Quiet Part, Id = 56710.');
+        Observer.Expect('quiet-new|code', 'DB:ClientInsertDenied');
+        Observer.Expect('log-quiet-new', '');
+        Observer.Expect('quiet-type', 'ok ');
+        Observer.Expect('log-quiet-type', '');
+        Observer.Expect('log-close', '');
+        Observer.Expect('stored', 'H1:note 1:K1;QH1:10000:q;QH1:20000:quiet 2;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Document_LinkedPartBefore_NoError()
+    var
+        P: TestPage "PGF Document Linked Before";
+        Result: Text;
+    begin
+        Initialize();
+        Seed('', '');
+        ObserveStep('open', TryStep175(P, Result), Result);
+        ObserveStep('quiet-last', TryStep179(P, Result), Result);
+        ObserveStep('quiet-type', TryStep181(P, Result), Result);
+        P.Close();
+        ObserveEnd();
+        Observer.Expect('open', 'ok ');
+        Observer.Expect('log-open', 'Q.NEW(H1 0) Q.AGCR(H1 0) Q.NEW(H1 0) Q.AGCR(H1 0) Q.NEW(H1 0) Q.AGCR(H1 0) V(H1) NEW(H1 0) AGCR(H1 0) NEW(H1 0) AGCR(H1 0) V(H1) NEW(H1 0) AGCR(H1 0)');
+        Observer.Expect('quiet-last', 'ok No');
+        Observer.Expect('log-quiet-last', 'Q.NEW(H1 0) Q.AGCR(H1 0) Q.NEW(H1 0) Q.AGCR(H1 0)');
+        Observer.Expect('quiet-type', 'ok ');
+        Observer.Expect('log-quiet-type', '');
+        Observer.Expect('log-close', '');
+        Observer.Expect('stored', 'H1:note 1:K1;QH1:10000:q;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Document_LinkedPartAfter_Empty()
+    var
+        P: TestPage "PGF Document Linked After";
+        Result: Text;
+    begin
+        Initialize();
+        Seed('all', '');
+        ObserveStep('open', TryStep188(P, Result), Result);
+        ObserveStep('last', TryStep189(P, Result), Result);
+        ObserveStep('type', TryStep190(P, Result), Result);
+        ObserveStep('quiet-value', TryStep191(P, Result), Result);
+        ObserveStep('quiet-last', TryStep192(P, Result), Result);
+        ObserveStep('quiet-first', TryStep193(P, Result), Result);
+        ObserveStep('quiet-type', TryStep194(P, Result), Result);
+        ObserveStep('quiet-editable', TryStep195(P, Result), Result);
+        P.Close();
+        ObserveEnd();
+        Observer.Expect('open', 'ok ');
+        Observer.Expect('log-open', 'V(H1) NEW(H1 0) AGCR(H1 0) Q.NEW(H1 0) Q.AGCR(H1 0) Q.NEW(H1 0) Q.AGCR(H1 0)');
+        Observer.Expect('last', 'ok No');
+        Observer.Expect('log-last', '');
+        Observer.Expect('type|text', 'The row does not exist on the TestPage.');
+        Observer.Expect('type|code', 'TestRowNotFound');
+        Observer.Expect('log-type', '');
+        Observer.Expect('quiet-value', 'ok ');
+        Observer.Expect('log-quiet-value', '');
+        Observer.Expect('quiet-last', 'ok No');
+        Observer.Expect('log-quiet-last', '');
+        Observer.Expect('quiet-first', 'ok No');
+        Observer.Expect('log-quiet-first', '');
+        Observer.Expect('quiet-type|text', 'The row does not exist on the TestPage.');
+        Observer.Expect('quiet-type|code', 'TestRowNotFound');
+        Observer.Expect('log-quiet-type', '');
+        Observer.Expect('quiet-editable', 'ok No');
+        Observer.Expect('log-quiet-editable', '');
+        Observer.Expect('log-close', '');
+        Observer.Expect('stored', 'H1:note 1:K1;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Document_LinkedPartAfter_Rows()
+    var
+        P: TestPage "PGF Document Linked After";
+        Result: Text;
+    begin
+        Initialize();
+        Seed('all', 'Q');
+        ObserveStep('open', TryStep188(P, Result), Result);
+        ObserveStep('last', TryStep189(P, Result), Result);
+        ObserveStep('type', TryStep190(P, Result), Result);
+        ObserveStep('quiet-value', TryStep191(P, Result), Result);
+        ObserveStep('quiet-first', TryStep193(P, Result), Result);
+        ObserveStep('quiet-next', TryStep196(P, Result), Result);
+        ObserveStep('quiet-last', TryStep192(P, Result), Result);
+        ObserveStep('quiet-editable', TryStep195(P, Result), Result);
+        ObserveStep('quiet-type', TryStep194(P, Result), Result);
+        P.Close();
+        ObserveEnd();
+        Observer.Expect('open', 'ok ');
+        Observer.Expect('log-open', 'V(H1) NEW(H1 0) AGCR(H1 0) Q.AGCR(H1 10000)');
+        Observer.Expect('last', 'ok No');
+        Observer.Expect('log-last', '');
+        Observer.Expect('type|text', 'The row does not exist on the TestPage.');
+        Observer.Expect('type|code', 'TestRowNotFound');
+        Observer.Expect('log-type', '');
+        Observer.Expect('quiet-value', 'ok quiet 1');
+        Observer.Expect('log-quiet-value', '');
+        Observer.Expect('quiet-first', 'ok Yes');
+        Observer.Expect('log-quiet-first', '');
+        Observer.Expect('quiet-next', 'ok Yes');
+        Observer.Expect('log-quiet-next', 'Q.AGCR(H1 20000)');
+        Observer.Expect('quiet-last', 'ok Yes');
+        Observer.Expect('log-quiet-last', '');
+        Observer.Expect('quiet-editable', 'ok No');
+        Observer.Expect('log-quiet-editable', '');
+        Observer.Expect('quiet-type', 'ok ');
+        Observer.Expect('log-quiet-type', '');
+        Observer.Expect('log-close', '');
+        Observer.Expect('stored', 'H1:note 1:K1;QH1:10000:quiet 1;QH1:20000:q;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Document_LinkedPartAfter_Rows_PastEnd()
+    var
+        P: TestPage "PGF Document Linked After";
+        Result: Text;
+    begin
+        Initialize();
+        Seed('all', 'Q');
+        ObserveStep('open', TryStep188(P, Result), Result);
+        ObserveStep('quiet-last', TryStep192(P, Result), Result);
+        ObserveStep('quiet-next', TryStep196(P, Result), Result);
+        ObserveStep('quiet-value', TryStep191(P, Result), Result);
+        ObserveStep('quiet-previous', TryStep197(P, Result), Result);
+        ObserveStep('quiet-type', TryStep194(P, Result), Result);
+        P.Close();
+        ObserveEnd();
+        Observer.Expect('open', 'ok ');
+        Observer.Expect('log-open', 'V(H1) NEW(H1 0) AGCR(H1 0) Q.AGCR(H1 10000)');
+        Observer.Expect('quiet-last', 'ok Yes');
+        Observer.Expect('log-quiet-last', 'Q.AGCR(H1 20000)');
+        Observer.Expect('quiet-next', 'ok No');
+        Observer.Expect('log-quiet-next', '');
+        Observer.Expect('quiet-value', 'ok quiet 2');
+        Observer.Expect('log-quiet-value', '');
+        Observer.Expect('quiet-previous', 'ok Yes');
+        Observer.Expect('log-quiet-previous', 'Q.AGCR(H1 10000)');
+        Observer.Expect('quiet-type', 'ok ');
+        Observer.Expect('log-quiet-type', '');
+        Observer.Expect('log-close', '');
+        Observer.Expect('stored', 'H1:note 1:K1;QH1:10000:q;QH1:20000:quiet 2;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Document_LinkedPartAfter_Empty_HostSteps()
+    var
+        P: TestPage "PGF Document Linked After";
+        Result: Text;
+    begin
+        Initialize();
+        Seed('all', '');
+        ObserveStep('open', TryStep188(P, Result), Result);
+        ObserveStep('write-note', TryStep198(P, Result), Result);
+        ObserveStep('quiet-last', TryStep192(P, Result), Result);
+        ObserveStep('refresh', TryStep199(P, Result), Result);
+        ObserveStep('quiet-last#2', TryStep192(P, Result), Result);
+        ObserveStep('last', TryStep189(P, Result), Result);
+        ObserveStep('quiet-type', TryStep194(P, Result), Result);
+        P.Close();
+        ObserveEnd();
+        Observer.Expect('open', 'ok ');
+        Observer.Expect('log-open', 'V(H1) NEW(H1 0) AGCR(H1 0) Q.NEW(H1 0) Q.AGCR(H1 0) Q.NEW(H1 0) Q.AGCR(H1 0)');
+        Observer.Expect('write-note', 'ok ');
+        Observer.Expect('log-write-note', '');
+        Observer.Expect('quiet-last', 'ok No');
+        Observer.Expect('log-quiet-last', '');
+        Observer.Expect('refresh', 'ok ');
+        Observer.Expect('log-refresh', '');
+        Observer.Expect('quiet-last#2', 'ok No');
+        Observer.Expect('log-quiet-last#2', '');
+        Observer.Expect('last', 'ok No');
+        Observer.Expect('log-last', '');
+        Observer.Expect('quiet-type|text', 'The row does not exist on the TestPage.');
+        Observer.Expect('quiet-type|code', 'TestRowNotFound');
+        Observer.Expect('log-quiet-type', '');
+        Observer.Expect('log-close', '');
+        Observer.Expect('stored', 'H1:n:K1;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Document_LinkedPartAfter_Empty_New()
+    var
+        P: TestPage "PGF Document Linked After";
+        Result: Text;
+    begin
+        Initialize();
+        Seed('all', '');
+        ObserveStep('open', TryStep188(P, Result), Result);
+        ObserveStep('quiet-new', TryStep200(P, Result), Result);
+        ObserveStep('quiet-type', TryStep194(P, Result), Result);
+        P.Close();
+        ObserveEnd();
+        Observer.Expect('open', 'ok ');
+        Observer.Expect('log-open', 'V(H1) NEW(H1 0) AGCR(H1 0) Q.NEW(H1 0) Q.AGCR(H1 0) Q.NEW(H1 0) Q.AGCR(H1 0)');
+        Observer.Expect('quiet-new|text', 'New method failed because Insert is not allowed. Page = PGF Quiet Part, Id = 56710.');
+        Observer.Expect('quiet-new|code', 'DB:ClientInsertDenied');
+        Observer.Expect('log-quiet-new', '');
+        Observer.Expect('quiet-type|text', 'The row does not exist on the TestPage.');
+        Observer.Expect('quiet-type|code', 'TestRowNotFound');
+        Observer.Expect('log-quiet-type', '');
+        Observer.Expect('log-close', '');
+        Observer.Expect('stored', 'H1:note 1:K1;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Document_LinkedPartAfter_Rows_HostSteps()
+    var
+        P: TestPage "PGF Document Linked After";
+        Result: Text;
+    begin
+        Initialize();
+        Seed('all', 'Q');
+        ObserveStep('open', TryStep188(P, Result), Result);
+        ObserveStep('write-note', TryStep198(P, Result), Result);
+        ObserveStep('quiet-last', TryStep192(P, Result), Result);
+        ObserveStep('refresh', TryStep199(P, Result), Result);
+        ObserveStep('quiet-last#2', TryStep192(P, Result), Result);
+        ObserveStep('last', TryStep189(P, Result), Result);
+        ObserveStep('quiet-type', TryStep194(P, Result), Result);
+        P.Close();
+        ObserveEnd();
+        Observer.Expect('open', 'ok ');
+        Observer.Expect('log-open', 'V(H1) NEW(H1 0) AGCR(H1 0) Q.AGCR(H1 10000)');
+        Observer.Expect('write-note', 'ok ');
+        Observer.Expect('log-write-note', '');
+        Observer.Expect('quiet-last', 'ok Yes');
+        Observer.Expect('log-quiet-last', 'Q.AGCR(H1 20000)');
+        Observer.Expect('refresh', 'ok ');
+        Observer.Expect('log-refresh', '');
+        Observer.Expect('quiet-last#2', 'ok Yes');
+        Observer.Expect('log-quiet-last#2', '');
+        Observer.Expect('last', 'ok No');
+        Observer.Expect('log-last', '');
+        Observer.Expect('quiet-type', 'ok ');
+        Observer.Expect('log-quiet-type', '');
+        Observer.Expect('log-close', '');
+        Observer.Expect('stored', 'H1:n:K1;QH1:10000:quiet 1;QH1:20000:q;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Document_LinkedPartAfter_Rows_New()
+    var
+        P: TestPage "PGF Document Linked After";
+        Result: Text;
+    begin
+        Initialize();
+        Seed('all', 'Q');
+        ObserveStep('open', TryStep188(P, Result), Result);
+        ObserveStep('quiet-new', TryStep200(P, Result), Result);
+        ObserveStep('quiet-type', TryStep194(P, Result), Result);
+        P.Close();
+        ObserveEnd();
+        Observer.Expect('open', 'ok ');
+        Observer.Expect('log-open', 'V(H1) NEW(H1 0) AGCR(H1 0) Q.AGCR(H1 10000)');
+        Observer.Expect('quiet-new|text', 'New method failed because Insert is not allowed. Page = PGF Quiet Part, Id = 56710.');
+        Observer.Expect('quiet-new|code', 'DB:ClientInsertDenied');
+        Observer.Expect('log-quiet-new', '');
+        Observer.Expect('quiet-type', 'ok ');
+        Observer.Expect('log-quiet-type', '');
+        Observer.Expect('log-close', '');
+        Observer.Expect('stored', 'H1:note 1:K1;QH1:10000:q;QH1:20000:quiet 2;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Document_LinkedPartAfter_NoError()
+    var
+        P: TestPage "PGF Document Linked After";
+        Result: Text;
+    begin
+        Initialize();
+        Seed('', '');
+        ObserveStep('open', TryStep188(P, Result), Result);
+        ObserveStep('quiet-last', TryStep192(P, Result), Result);
+        ObserveStep('quiet-type', TryStep194(P, Result), Result);
+        P.Close();
+        ObserveEnd();
+        Observer.Expect('open', 'ok ');
+        Observer.Expect('log-open', 'V(H1) NEW(H1 0) AGCR(H1 0) NEW(H1 0) AGCR(H1 0) V(H1) NEW(H1 0) AGCR(H1 0) Q.NEW(H1 0) Q.AGCR(H1 0) Q.NEW(H1 0) Q.AGCR(H1 0) Q.NEW(H1 0) Q.AGCR(H1 0)');
+        Observer.Expect('quiet-last', 'ok No');
+        Observer.Expect('log-quiet-last', 'Q.NEW(H1 0) Q.AGCR(H1 0) Q.NEW(H1 0) Q.AGCR(H1 0)');
+        Observer.Expect('quiet-type', 'ok ');
+        Observer.Expect('log-quiet-type', '');
+        Observer.Expect('log-close', '');
+        Observer.Expect('stored', 'H1:note 1:K1;QH1:10000:q;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Document_UnlinkedPartBefore_Empty()
+    var
+        P: TestPage "PGF Document Unlinked Before";
+        Result: Text;
+    begin
+        Initialize();
+        Seed('all', '');
+        ObserveStep('open', TryStep201(P, Result), Result);
+        ObserveStep('last', TryStep202(P, Result), Result);
+        ObserveStep('type', TryStep203(P, Result), Result);
+        ObserveStep('quiet-value', TryStep204(P, Result), Result);
+        ObserveStep('quiet-last', TryStep205(P, Result), Result);
+        ObserveStep('quiet-first', TryStep206(P, Result), Result);
+        ObserveStep('quiet-type', TryStep207(P, Result), Result);
+        ObserveStep('quiet-editable', TryStep208(P, Result), Result);
+        P.Close();
+        ObserveEnd();
+        Observer.Expect('open', 'ok ');
+        Observer.Expect('log-open', 'Q.NEW( 0) Q.AGCR( 0) Q.NEW( 0) Q.AGCR( 0) Q.NEW( 0) Q.AGCR( 0) V(H1) NEW(H1 0) AGCR(H1 0)');
+        Observer.Expect('last', 'ok No');
+        Observer.Expect('log-last', '');
+        Observer.Expect('type|text', 'The row does not exist on the TestPage.');
+        Observer.Expect('type|code', 'TestRowNotFound');
+        Observer.Expect('log-type', '');
+        Observer.Expect('quiet-value', 'ok ');
+        Observer.Expect('log-quiet-value', '');
+        Observer.Expect('quiet-last', 'ok No');
+        Observer.Expect('log-quiet-last', '');
+        Observer.Expect('quiet-first', 'ok No');
+        Observer.Expect('log-quiet-first', '');
+        Observer.Expect('quiet-type|text', 'The row does not exist on the TestPage.');
+        Observer.Expect('quiet-type|code', 'TestRowNotFound');
+        Observer.Expect('log-quiet-type', '');
+        Observer.Expect('quiet-editable', 'ok No');
+        Observer.Expect('log-quiet-editable', '');
+        Observer.Expect('log-close', '');
+        Observer.Expect('stored', 'H1:note 1:K1;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Document_UnlinkedPartBefore_Rows()
+    var
+        P: TestPage "PGF Document Unlinked Before";
+        Result: Text;
+    begin
+        Initialize();
+        Seed('all', 'Q');
+        ObserveStep('open', TryStep201(P, Result), Result);
+        ObserveStep('last', TryStep202(P, Result), Result);
+        ObserveStep('type', TryStep203(P, Result), Result);
+        ObserveStep('quiet-value', TryStep204(P, Result), Result);
+        ObserveStep('quiet-first', TryStep206(P, Result), Result);
+        ObserveStep('quiet-next', TryStep209(P, Result), Result);
+        ObserveStep('quiet-last', TryStep205(P, Result), Result);
+        ObserveStep('quiet-editable', TryStep208(P, Result), Result);
+        ObserveStep('quiet-type', TryStep207(P, Result), Result);
+        P.Close();
+        ObserveEnd();
+        Observer.Expect('open', 'ok ');
+        Observer.Expect('log-open', 'Q.AGCR(H1 10000) V(H1) NEW(H1 0) AGCR(H1 0)');
+        Observer.Expect('last', 'ok No');
+        Observer.Expect('log-last', '');
+        Observer.Expect('type|text', 'The row does not exist on the TestPage.');
+        Observer.Expect('type|code', 'TestRowNotFound');
+        Observer.Expect('log-type', '');
+        Observer.Expect('quiet-value', 'ok quiet 1');
+        Observer.Expect('log-quiet-value', '');
+        Observer.Expect('quiet-first', 'ok Yes');
+        Observer.Expect('log-quiet-first', '');
+        Observer.Expect('quiet-next', 'ok Yes');
+        Observer.Expect('log-quiet-next', 'Q.AGCR(H1 20000)');
+        Observer.Expect('quiet-last', 'ok Yes');
+        Observer.Expect('log-quiet-last', '');
+        Observer.Expect('quiet-editable', 'ok No');
+        Observer.Expect('log-quiet-editable', '');
+        Observer.Expect('quiet-type', 'ok ');
+        Observer.Expect('log-quiet-type', '');
+        Observer.Expect('log-close', '');
+        Observer.Expect('stored', 'H1:note 1:K1;QH1:10000:quiet 1;QH1:20000:q;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Document_UnlinkedPartAfter_Empty()
+    var
+        P: TestPage "PGF Document Unlinked After";
+        Result: Text;
+    begin
+        Initialize();
+        Seed('all', '');
+        ObserveStep('open', TryStep210(P, Result), Result);
+        ObserveStep('last', TryStep211(P, Result), Result);
+        ObserveStep('type', TryStep212(P, Result), Result);
+        ObserveStep('quiet-value', TryStep213(P, Result), Result);
+        ObserveStep('quiet-last', TryStep214(P, Result), Result);
+        ObserveStep('quiet-first', TryStep215(P, Result), Result);
+        ObserveStep('quiet-type', TryStep216(P, Result), Result);
+        ObserveStep('quiet-editable', TryStep217(P, Result), Result);
+        P.Close();
+        ObserveEnd();
+        Observer.Expect('open', 'ok ');
+        Observer.Expect('log-open', 'V(H1) NEW(H1 0) AGCR(H1 0) Q.NEW( 0) Q.AGCR( 0) Q.NEW( 0) Q.AGCR( 0)');
+        Observer.Expect('last', 'ok No');
+        Observer.Expect('log-last', '');
+        Observer.Expect('type|text', 'The row does not exist on the TestPage.');
+        Observer.Expect('type|code', 'TestRowNotFound');
+        Observer.Expect('log-type', '');
+        Observer.Expect('quiet-value', 'ok ');
+        Observer.Expect('log-quiet-value', '');
+        Observer.Expect('quiet-last', 'ok No');
+        Observer.Expect('log-quiet-last', '');
+        Observer.Expect('quiet-first', 'ok No');
+        Observer.Expect('log-quiet-first', '');
+        Observer.Expect('quiet-type|text', 'The row does not exist on the TestPage.');
+        Observer.Expect('quiet-type|code', 'TestRowNotFound');
+        Observer.Expect('log-quiet-type', '');
+        Observer.Expect('quiet-editable', 'ok No');
+        Observer.Expect('log-quiet-editable', '');
+        Observer.Expect('log-close', '');
+        Observer.Expect('stored', 'H1:note 1:K1;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Document_UnlinkedPartAfter_Rows()
+    var
+        P: TestPage "PGF Document Unlinked After";
+        Result: Text;
+    begin
+        Initialize();
+        Seed('all', 'Q');
+        ObserveStep('open', TryStep210(P, Result), Result);
+        ObserveStep('last', TryStep211(P, Result), Result);
+        ObserveStep('type', TryStep212(P, Result), Result);
+        ObserveStep('quiet-value', TryStep213(P, Result), Result);
+        ObserveStep('quiet-first', TryStep215(P, Result), Result);
+        ObserveStep('quiet-next', TryStep218(P, Result), Result);
+        ObserveStep('quiet-last', TryStep214(P, Result), Result);
+        ObserveStep('quiet-editable', TryStep217(P, Result), Result);
+        ObserveStep('quiet-type', TryStep216(P, Result), Result);
+        P.Close();
+        ObserveEnd();
+        Observer.Expect('open', 'ok ');
+        Observer.Expect('log-open', 'V(H1) NEW(H1 0) AGCR(H1 0) Q.AGCR(H1 10000)');
+        Observer.Expect('last', 'ok No');
+        Observer.Expect('log-last', '');
+        Observer.Expect('type|text', 'The row does not exist on the TestPage.');
+        Observer.Expect('type|code', 'TestRowNotFound');
+        Observer.Expect('log-type', '');
+        Observer.Expect('quiet-value', 'ok quiet 1');
+        Observer.Expect('log-quiet-value', '');
+        Observer.Expect('quiet-first', 'ok Yes');
+        Observer.Expect('log-quiet-first', '');
+        Observer.Expect('quiet-next', 'ok Yes');
+        Observer.Expect('log-quiet-next', 'Q.AGCR(H1 20000)');
+        Observer.Expect('quiet-last', 'ok Yes');
+        Observer.Expect('log-quiet-last', '');
+        Observer.Expect('quiet-editable', 'ok No');
+        Observer.Expect('log-quiet-editable', '');
+        Observer.Expect('quiet-type', 'ok ');
+        Observer.Expect('log-quiet-type', '');
+        Observer.Expect('log-close', '');
+        Observer.Expect('stored', 'H1:note 1:K1;QH1:10000:quiet 1;QH1:20000:q;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Document_FourPartsBeside()
+    var
+        P: TestPage "PGF Document Four Parts";
+        Result: Text;
+    begin
+        Initialize();
+        Seed('all', '');
+        ObserveStep('open', TryStep219(P, Result), Result);
+        ObserveStep('last', TryStep220(P, Result), Result);
+        ObserveStep('type', TryStep221(P, Result), Result);
+        ObserveStep('quiet-last', TryStep222(P, Result), Result);
+        ObserveStep('quiet3-last', TryStep223(P, Result), Result);
+        P.Close();
+        ObserveEnd();
+        Observer.Expect('open', 'ok ');
+        Observer.Expect('log-open', 'Q.NEW(H1 0) Q.AGCR(H1 0) Q.NEW(H1 0) Q.AGCR(H1 0) Q.NEW(H1 0) Q.AGCR(H1 0) Q.NEW(H1 0) Q.AGCR(H1 0) Q.NEW(H1 0) Q.AGCR(H1 0) Q.NEW(H1 0) Q.AGCR(H1 0) V(H1) NEW(H1 0) AGCR(H1 0) Q.NEW(H1 0) Q.AGCR(H1 0) Q.NEW(H1 0) Q.AGCR(H1 0) Q.NEW(H1 0) Q.AGCR(H1 0) Q.NEW(H1 0) Q.AGCR(H1 0)');
+        Observer.Expect('last', 'ok No');
+        Observer.Expect('log-last', '');
+        Observer.Expect('type|text', 'The row does not exist on the TestPage.');
+        Observer.Expect('type|code', 'TestRowNotFound');
+        Observer.Expect('log-type', '');
+        Observer.Expect('quiet-last', 'ok No');
+        Observer.Expect('log-quiet-last', '');
+        Observer.Expect('quiet3-last', 'ok No');
+        Observer.Expect('log-quiet3-last', '');
+        Observer.Expect('log-close', '');
+        Observer.Expect('stored', 'H1:note 1:K1;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Document_BothFail()
+    var
+        P: TestPage "PGF Document Both Fail";
+        Result: Text;
+    begin
+        Initialize();
+        Seed('all', '');
+        ObserveStep('open', TryStep224(P, Result), Result);
+        ObserveStep('last', TryStep225(P, Result), Result);
+        ObserveStep('type', TryStep226(P, Result), Result);
+        ObserveStep('last2', TryStep227(P, Result), Result);
+        ObserveStep('type2', TryStep228(P, Result), Result);
+        P.Close();
+        ObserveEnd();
+        Observer.Expect('open', 'ok ');
+        Observer.Expect('log-open', 'V(H1) NEW(H1 0) AGCR(H1 0) V(H1) NEW(H1 0) AGCR(H1 0)');
+        Observer.Expect('last', 'ok No');
+        Observer.Expect('log-last', '');
+        Observer.Expect('type|text', 'The row does not exist on the TestPage.');
+        Observer.Expect('type|code', 'TestRowNotFound');
+        Observer.Expect('log-type', '');
+        Observer.Expect('last2', 'ok No');
+        Observer.Expect('log-last2', '');
+        Observer.Expect('type2|text', 'The row does not exist on the TestPage.');
+        Observer.Expect('type2|code', 'TestRowNotFound');
+        Observer.Expect('log-type2', '');
+        Observer.Expect('log-close', '');
+        Observer.Expect('stored', 'H1:note 1:K1;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Document_OtherPartAccepted_After()
+    var
+        P: TestPage "PGF Document Kind After";
+        Result: Text;
+    begin
+        Initialize();
+        Seed('H1', '');
+        ObserveStep('open', TryStep229(P, Result), Result);
+        ObserveStep('last', TryStep230(P, Result), Result);
+        ObserveStep('type', TryStep231(P, Result), Result);
+        ObserveStep('last2', TryStep232(P, Result), Result);
+        ObserveStep('type2', TryStep233(P, Result), Result);
+        P.Close();
+        ObserveEnd();
+        Observer.Expect('open', 'ok ');
+        Observer.Expect('log-open', 'V(H1) NEW(H1 0) AGCR(H1 0) V(K1) NEW(K1 0) AGCR(K1 0) NEW(K1 0) AGCR(K1 0)');
+        Observer.Expect('last', 'ok No');
+        Observer.Expect('log-last', '');
+        Observer.Expect('type|text', 'The row does not exist on the TestPage.');
+        Observer.Expect('type|code', 'TestRowNotFound');
+        Observer.Expect('log-type', '');
+        Observer.Expect('last2', 'ok No');
+        Observer.Expect('log-last2', '');
+        Observer.Expect('type2|text', 'The row does not exist on the TestPage.');
+        Observer.Expect('type2|code', 'TestRowNotFound');
+        Observer.Expect('log-type2', '');
+        Observer.Expect('log-close', '');
+        Observer.Expect('stored', 'H1:note 1:K1;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Document_OtherPartFails_After()
+    var
+        P: TestPage "PGF Document Kind After";
+        Result: Text;
+    begin
+        Initialize();
+        Seed('K1', '');
+        ObserveStep('open', TryStep229(P, Result), Result);
+        ObserveStep('last', TryStep230(P, Result), Result);
+        ObserveStep('type', TryStep231(P, Result), Result);
+        ObserveStep('last2', TryStep232(P, Result), Result);
+        ObserveStep('type2', TryStep233(P, Result), Result);
+        P.Close();
+        ObserveEnd();
+        Observer.Expect('open', 'ok ');
+        Observer.Expect('log-open', 'V(H1) NEW(H1 0) AGCR(H1 0) NEW(H1 0) AGCR(H1 0) V(H1) NEW(H1 0) AGCR(H1 0) V(K1) NEW(K1 0) AGCR(K1 0)');
+        Observer.Expect('last', 'ok No');
+        Observer.Expect('log-last', '');
+        Observer.Expect('type|text', 'The row does not exist on the TestPage.');
+        Observer.Expect('type|code', 'TestRowNotFound');
+        Observer.Expect('log-type', '');
+        Observer.Expect('last2', 'ok No');
+        Observer.Expect('log-last2', '');
+        Observer.Expect('type2|text', 'The row does not exist on the TestPage.');
+        Observer.Expect('type2|code', 'TestRowNotFound');
+        Observer.Expect('log-type2', '');
+        Observer.Expect('log-close', '');
+        Observer.Expect('stored', 'H1:note 1:K1;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Document_FactboxBeside_Empty()
+    var
+        P: TestPage "PGF Document Quiet Factbox";
+        Result: Text;
+    begin
+        Initialize();
+        Seed('all', '');
+        ObserveStep('open', TryStep234(P, Result), Result);
+        ObserveStep('last', TryStep235(P, Result), Result);
+        ObserveStep('type', TryStep236(P, Result), Result);
+        ObserveStep('quiet-last', TryStep237(P, Result), Result);
+        ObserveStep('quiet-type', TryStep238(P, Result), Result);
+        P.Close();
+        ObserveEnd();
+        Observer.Expect('open', 'ok ');
+        Observer.Expect('log-open', 'V(H1) NEW(H1 0) AGCR(H1 0) Q.NEW(H1 0) Q.AGCR(H1 0)');
+        Observer.Expect('last', 'ok No');
+        Observer.Expect('log-last', '');
+        Observer.Expect('type|text', 'The row does not exist on the TestPage.');
+        Observer.Expect('type|code', 'TestRowNotFound');
+        Observer.Expect('log-type', '');
+        Observer.Expect('quiet-last', 'ok No');
+        Observer.Expect('log-quiet-last', '');
+        Observer.Expect('quiet-type|text', 'The row does not exist on the TestPage.');
+        Observer.Expect('quiet-type|code', 'TestRowNotFound');
+        Observer.Expect('log-quiet-type', '');
+        Observer.Expect('log-close', '');
+        Observer.Expect('stored', 'H1:note 1:K1;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Document_FactboxBeside_Rows()
+    var
+        P: TestPage "PGF Document Quiet Factbox";
+        Result: Text;
+    begin
+        Initialize();
+        Seed('all', 'Q');
+        ObserveStep('open', TryStep234(P, Result), Result);
+        ObserveStep('last', TryStep235(P, Result), Result);
+        ObserveStep('type', TryStep236(P, Result), Result);
+        ObserveStep('quiet-value', TryStep239(P, Result), Result);
+        ObserveStep('quiet-last', TryStep237(P, Result), Result);
+        P.Close();
+        ObserveEnd();
+        Observer.Expect('open', 'ok ');
+        Observer.Expect('log-open', 'V(H1) NEW(H1 0) AGCR(H1 0) Q.AGCR(H1 10000)');
+        Observer.Expect('last', 'ok No');
+        Observer.Expect('log-last', '');
+        Observer.Expect('type|text', 'The row does not exist on the TestPage.');
+        Observer.Expect('type|code', 'TestRowNotFound');
+        Observer.Expect('log-type', '');
+        Observer.Expect('quiet-value', 'ok quiet 1');
+        Observer.Expect('log-quiet-value', '');
+        Observer.Expect('quiet-last', 'ok Yes');
+        Observer.Expect('log-quiet-last', 'Q.AGCR(H1 20000)');
+        Observer.Expect('log-close', '');
+        Observer.Expect('stored', 'H1:note 1:K1;QH1:10000:quiet 1;QH1:20000:quiet 2;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Document_Factbox_Refused()
+    var
+        P: TestPage "PGF Document Lines Factbox";
+        Result: Text;
+    begin
+        Initialize();
+        Seed('all', '');
+        ObserveStep('open', TryStep240(P, Result), Result);
+        ObserveStep('last', TryStep241(P, Result), Result);
+        ObserveStep('type', TryStep242(P, Result), Result);
+        ObserveStep('refresh', TryStep243(P, Result), Result);
+        ObserveStep('last#2', TryStep241(P, Result), Result);
+        P.Close();
+        ObserveEnd();
+        Observer.Expect('open', 'ok ');
+        Observer.Expect('log-open', 'NEW(H1 0) AGCR(H1 0)');
+        Observer.Expect('last', 'ok No');
+        Observer.Expect('log-last', '');
+        Observer.Expect('type|text', 'The row does not exist on the TestPage.');
+        Observer.Expect('type|code', 'TestRowNotFound');
+        Observer.Expect('log-type', '');
+        Observer.Expect('refresh', 'ok ');
+        Observer.Expect('log-refresh', 'NEW(H1 0) AGCR(H1 0)');
+        Observer.Expect('last#2', 'ok No');
+        Observer.Expect('log-last#2', '');
+        Observer.Expect('log-close', '');
+        Observer.Expect('stored', 'H1:note 1:K1;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Document_Factbox_Accepted()
+    var
+        P: TestPage "PGF Document Lines Factbox";
+        Result: Text;
+    begin
+        Initialize();
+        Seed('', '');
+        ObserveStep('open', TryStep240(P, Result), Result);
+        ObserveStep('last', TryStep241(P, Result), Result);
+        ObserveStep('type', TryStep242(P, Result), Result);
+        ObserveStep('refresh', TryStep243(P, Result), Result);
+        ObserveStep('last#2', TryStep241(P, Result), Result);
+        P.Close();
+        ObserveEnd();
+        Observer.Expect('open', 'ok ');
+        Observer.Expect('log-open', 'NEW(H1 0) AGCR(H1 0)');
+        Observer.Expect('last', 'ok No');
+        Observer.Expect('log-last', '');
+        Observer.Expect('type|text', 'The row does not exist on the TestPage.');
+        Observer.Expect('type|code', 'TestRowNotFound');
+        Observer.Expect('log-type', '');
+        Observer.Expect('refresh', 'ok ');
+        Observer.Expect('log-refresh', 'NEW(H1 0) AGCR(H1 0)');
+        Observer.Expect('last#2', 'ok No');
+        Observer.Expect('log-last#2', '');
+        Observer.Expect('log-close', '');
+        Observer.Expect('stored', 'H1:note 1:K1;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Document_Factbox_Refused_HostEditable()
+    var
+        P: TestPage "PGF Document Lines Factbox";
+        Result: Text;
+    begin
+        Initialize();
+        Seed('all', '');
+        ObserveStep('open', TryStep240(P, Result), Result);
+        ObserveStep('note-editable', TryStep244(P, Result), Result);
+        ObserveStep('code-editable', TryStep245(P, Result), Result);
+        ObserveStep('kind-editable', TryStep246(P, Result), Result);
+        P.Close();
+        ObserveEnd();
+        Observer.Expect('open', 'ok ');
+        Observer.Expect('log-open', 'NEW(H1 0) AGCR(H1 0)');
+        Observer.Expect('note-editable', 'ok Yes');
+        Observer.Expect('log-note-editable', '');
+        Observer.Expect('code-editable', 'ok Yes');
+        Observer.Expect('log-code-editable', '');
+        Observer.Expect('kind-editable', 'ok Yes');
+        Observer.Expect('log-kind-editable', '');
+        Observer.Expect('log-close', '');
+        Observer.Expect('stored', 'H1:note 1:K1;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Document_RelationMissing()
+    var
+        P: TestPage "PGF Document Relation Link";
+        Result: Text;
+    begin
+        Initialize();
+        Seed('', '');
+        ObserveStep('open', TryStep247(P, Result), Result);
+        ObserveStep('last', TryStep248(P, Result), Result);
+        ObserveStep('type', TryStep249(P, Result), Result);
+        ObserveEnd();
+        Observer.Expect('open|text', 'The field Head Code of table PGF Relation Row contains a value (H1) that cannot be found in the related table (PGF Known Code).');
+        Observer.Expect('open|code', 'TestWrapped');
+        Observer.Expect('log-open', 'NEW(H1 0) AGCR(H1 0)');
+        Observer.Expect('last|text', 'The TestPage is not open.');
+        Observer.Expect('last|code', 'TestPageNotOpened');
+        Observer.Expect('log-last', '');
+        Observer.Expect('type|text', 'The TestPage is not open.');
+        Observer.Expect('type|code', 'TestPageNotOpened');
+        Observer.Expect('log-type', '');
+        Observer.Expect('log-close', '');
+        Observer.Expect('stored', 'H1:note 1:K1;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Document_RelationFound()
+    var
+        P: TestPage "PGF Document Relation Link";
+        Result: Text;
+    begin
+        Initialize();
+        Seed('', 'R');
+        ObserveStep('open', TryStep247(P, Result), Result);
+        ObserveStep('last', TryStep248(P, Result), Result);
+        ObserveStep('type', TryStep249(P, Result), Result);
+        P.Close();
+        ObserveEnd();
+        Observer.Expect('open', 'ok ');
+        Observer.Expect('log-open', 'V(H1) NEW(H1 0) AGCR(H1 0) NEW(H1 0) AGCR(H1 0) V(H1) NEW(H1 0) AGCR(H1 0)');
+        Observer.Expect('last', 'ok No');
+        Observer.Expect('log-last', 'V(H1) NEW(H1 0) AGCR(H1 0) V(H1) NEW(H1 0) AGCR(H1 0)');
+        Observer.Expect('type', 'ok ');
+        Observer.Expect('log-type', '');
+        Observer.Expect('log-close', '');
+        Observer.Expect('stored', 'H1:note 1:K1;RH1:10000:typed;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Document_RelationMissing_HostSteps()
+    var
+        P: TestPage "PGF Document Relation Link";
+        Result: Text;
+    begin
+        Initialize();
+        Seed('', '');
+        ObserveStep('open', TryStep247(P, Result), Result);
+        ObserveStep('write-note', TryStep250(P, Result), Result);
+        ObserveStep('refresh', TryStep251(P, Result), Result);
+        ObserveStep('last', TryStep248(P, Result), Result);
+        ObserveEnd();
+        Observer.Expect('open|text', 'The field Head Code of table PGF Relation Row contains a value (H1) that cannot be found in the related table (PGF Known Code).');
+        Observer.Expect('open|code', 'TestWrapped');
+        Observer.Expect('log-open', 'NEW(H1 0) AGCR(H1 0)');
+        Observer.Expect('write-note|text', 'The TestPage is not open.');
+        Observer.Expect('write-note|code', 'TestPageNotOpened');
+        Observer.Expect('log-write-note', '');
+        Observer.Expect('refresh|text', 'The TestPage is not open.');
+        Observer.Expect('refresh|code', 'TestPageNotOpened');
+        Observer.Expect('log-refresh', '');
+        Observer.Expect('last|text', 'The TestPage is not open.');
+        Observer.Expect('last|code', 'TestPageNotOpened');
+        Observer.Expect('log-last', '');
+        Observer.Expect('log-close', '');
+        Observer.Expect('stored', 'H1:note 1:K1;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Document_RelationMissing_PartAfter()
+    var
+        P: TestPage "PGF Document Relation Quiet";
+        Result: Text;
+    begin
+        Initialize();
+        Seed('', '');
+        ObserveStep('open', TryStep252(P, Result), Result);
+        ObserveStep('last', TryStep253(P, Result), Result);
+        ObserveStep('type', TryStep254(P, Result), Result);
+        ObserveStep('quiet-last', TryStep255(P, Result), Result);
+        ObserveStep('quiet-type', TryStep256(P, Result), Result);
+        ObserveEnd();
+        Observer.Expect('open|text', 'The field Head Code of table PGF Relation Row contains a value (H1) that cannot be found in the related table (PGF Known Code).');
+        Observer.Expect('open|code', 'TestWrapped');
+        Observer.Expect('log-open', 'NEW(H1 0) AGCR(H1 0)');
+        Observer.Expect('last|text', 'The TestPage is not open.');
+        Observer.Expect('last|code', 'TestPageNotOpened');
+        Observer.Expect('log-last', '');
+        Observer.Expect('type|text', 'The TestPage is not open.');
+        Observer.Expect('type|code', 'TestPageNotOpened');
+        Observer.Expect('log-type', '');
+        Observer.Expect('quiet-last|text', 'The TestPage is not open.');
+        Observer.Expect('quiet-last|code', 'TestPageNotOpened');
+        Observer.Expect('log-quiet-last', '');
+        Observer.Expect('quiet-type|text', 'The TestPage is not open.');
+        Observer.Expect('quiet-type|code', 'TestPageNotOpened');
+        Observer.Expect('log-quiet-type', '');
+        Observer.Expect('log-close', '');
+        Observer.Expect('stored', 'H1:note 1:K1;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Document_KindFirstInKey_KindLinkFirst_KindRefused()
+    var
+        P: TestPage "PGF Document Kind First LK";
+        Result: Text;
+    begin
+        Initialize();
+        Seed('K1', '');
+        ObserveStep('open', TryStep257(P, Result), Result);
+        ObserveStep('last', TryStep258(P, Result), Result);
+        P.Close();
+        ObserveEnd();
+        Observer.Expect('open', 'ok ');
+        Observer.Expect('log-open', 'K(K1 H1) NEW(H1 0) AGCR(H1 0)');
+        Observer.Expect('last', 'ok No');
+        Observer.Expect('log-last', '');
+        Observer.Expect('log-close', '');
+        Observer.Expect('stored', 'H1:note 1:K1;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Document_KindFirstInKey_KindLinkFirst_CodeRefused()
+    var
+        P: TestPage "PGF Document Kind First LK";
+        Result: Text;
+    begin
+        Initialize();
+        Seed('H1', '');
+        ObserveStep('open', TryStep257(P, Result), Result);
+        ObserveStep('last', TryStep258(P, Result), Result);
+        P.Close();
+        ObserveEnd();
+        Observer.Expect('open', 'ok ');
+        Observer.Expect('log-open', 'K(K1 H1) V(K1 H1) NEW(H1 0) AGCR(H1 0)');
+        Observer.Expect('last', 'ok No');
+        Observer.Expect('log-last', '');
+        Observer.Expect('log-close', '');
+        Observer.Expect('stored', 'H1:note 1:K1;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Document_KindFirstInKey_CodeLinkFirst_KindRefused()
+    var
+        P: TestPage "PGF Document Kind First LC";
+        Result: Text;
+    begin
+        Initialize();
+        Seed('K1', '');
+        ObserveStep('open', TryStep259(P, Result), Result);
+        ObserveStep('last', TryStep260(P, Result), Result);
+        P.Close();
+        ObserveEnd();
+        Observer.Expect('open', 'ok ');
+        Observer.Expect('log-open', 'K(K1 H1) NEW(H1 0) AGCR(H1 0)');
+        Observer.Expect('last', 'ok No');
+        Observer.Expect('log-last', '');
+        Observer.Expect('log-close', '');
+        Observer.Expect('stored', 'H1:note 1:K1;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Document_KindFirstInKey_CodeLinkFirst_CodeRefused()
+    var
+        P: TestPage "PGF Document Kind First LC";
+        Result: Text;
+    begin
+        Initialize();
+        Seed('H1', '');
+        ObserveStep('open', TryStep259(P, Result), Result);
+        ObserveStep('last', TryStep260(P, Result), Result);
+        P.Close();
+        ObserveEnd();
+        Observer.Expect('open', 'ok ');
+        Observer.Expect('log-open', 'K(K1 H1) V(K1 H1) NEW(H1 0) AGCR(H1 0)');
+        Observer.Expect('last', 'ok No');
+        Observer.Expect('log-last', '');
+        Observer.Expect('log-close', '');
+        Observer.Expect('stored', 'H1:note 1:K1;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Document_CodeFirstInKey_KindLinkFirst_KindRefused()
+    var
+        P: TestPage "PGF Document Code First LK";
+        Result: Text;
+    begin
+        Initialize();
+        Seed('K1', '');
+        ObserveStep('open', TryStep261(P, Result), Result);
+        ObserveStep('last', TryStep262(P, Result), Result);
+        P.Close();
+        ObserveEnd();
+        Observer.Expect('open', 'ok ');
+        Observer.Expect('log-open', 'V(K1 H1) K(K1 H1) NEW(H1 0) AGCR(H1 0)');
+        Observer.Expect('last', 'ok No');
+        Observer.Expect('log-last', '');
+        Observer.Expect('log-close', '');
+        Observer.Expect('stored', 'H1:note 1:K1;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Document_CodeFirstInKey_KindLinkFirst_CodeRefused()
+    var
+        P: TestPage "PGF Document Code First LK";
+        Result: Text;
+    begin
+        Initialize();
+        Seed('H1', '');
+        ObserveStep('open', TryStep261(P, Result), Result);
+        ObserveStep('last', TryStep262(P, Result), Result);
+        P.Close();
+        ObserveEnd();
+        Observer.Expect('open', 'ok ');
+        Observer.Expect('log-open', 'V(K1 H1) NEW(H1 0) AGCR(H1 0)');
+        Observer.Expect('last', 'ok No');
+        Observer.Expect('log-last', '');
+        Observer.Expect('log-close', '');
+        Observer.Expect('stored', 'H1:note 1:K1;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Document_CodeFirstInKey_CodeLinkFirst_KindRefused()
+    var
+        P: TestPage "PGF Document Code First LC";
+        Result: Text;
+    begin
+        Initialize();
+        Seed('K1', '');
+        ObserveStep('open', TryStep263(P, Result), Result);
+        ObserveStep('last', TryStep264(P, Result), Result);
+        P.Close();
+        ObserveEnd();
+        Observer.Expect('open', 'ok ');
+        Observer.Expect('log-open', 'V(K1 H1) K(K1 H1) NEW(H1 0) AGCR(H1 0)');
+        Observer.Expect('last', 'ok No');
+        Observer.Expect('log-last', '');
+        Observer.Expect('log-close', '');
+        Observer.Expect('stored', 'H1:note 1:K1;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Document_CodeFirstInKey_CodeLinkFirst_CodeRefused()
+    var
+        P: TestPage "PGF Document Code First LC";
+        Result: Text;
+    begin
+        Initialize();
+        Seed('H1', '');
+        ObserveStep('open', TryStep263(P, Result), Result);
+        ObserveStep('last', TryStep264(P, Result), Result);
+        P.Close();
+        ObserveEnd();
+        Observer.Expect('open', 'ok ');
+        Observer.Expect('log-open', 'V(K1 H1) NEW(H1 0) AGCR(H1 0)');
+        Observer.Expect('last', 'ok No');
+        Observer.Expect('log-last', '');
+        Observer.Expect('log-close', '');
+        Observer.Expect('stored', 'H1:note 1:K1;');
+        Observer.Verify();
+    end;
+}
+
+table 56701 "PGF Host Row"
+{
+    DataClassification = SystemMetadata;
+
+    fields
+    {
+        field(1; "Code"; Code[10]) { DataClassification = SystemMetadata; }
+        field(2; Note; Text[30]) { DataClassification = SystemMetadata; }
+        field(3; Kind; Code[10]) { DataClassification = SystemMetadata; }
+    }
+
+    keys
+    {
+        key(PK; "Code") { Clustered = true; }
+    }
+}
+
+table 56702 "PGF Link Row"
+{
+    DataClassification = SystemMetadata;
+
+    fields
+    {
+        field(1; "Head Code"; Code[10])
+        {
+            DataClassification = SystemMetadata;
+
+            trigger OnValidate()
+            var
+                Log: Codeunit "PGF Link Log";
+            begin
+                Log.Add('V(' + "Head Code" + ')');
+                Log.RaiseFor("Head Code");
+            end;
+        }
+        field(2; "Line No."; Integer) { DataClassification = SystemMetadata; }
+        field(3; Descr; Text[30]) { DataClassification = SystemMetadata; }
+        field(4; Kind; Code[10])
+        {
+            DataClassification = SystemMetadata;
+
+            trigger OnValidate()
+            var
+                Log: Codeunit "PGF Link Log";
+            begin
+                Log.Add('K(' + Kind + ')');
+                Log.RaiseFor(Kind);
+            end;
+        }
+    }
+
+    keys
+    {
+        key(PK; "Head Code", "Line No.") { Clustered = true; }
+    }
+}
+
+table 56703 "PGF Quiet Row"
+{
+    DataClassification = SystemMetadata;
+
+    fields
+    {
+        field(1; "Head Code"; Code[10]) { DataClassification = SystemMetadata; }
+        field(2; "Line No."; Integer) { DataClassification = SystemMetadata; }
+        field(3; Descr; Text[30]) { DataClassification = SystemMetadata; }
+    }
+
+    keys
+    {
+        key(PK; "Head Code", "Line No.") { Clustered = true; }
+    }
+}
+
+table 56704 "PGF Known Code"
+{
+    DataClassification = SystemMetadata;
+
+    fields
+    {
+        field(1; "Code"; Code[10]) { DataClassification = SystemMetadata; }
+    }
+
+    keys
+    {
+        key(PK; "Code") { Clustered = true; }
+    }
+}
+
+table 56705 "PGF Relation Row"
+{
+    DataClassification = SystemMetadata;
+
+    fields
+    {
+        field(1; "Head Code"; Code[10])
+        {
+            DataClassification = SystemMetadata;
+            TableRelation = "PGF Known Code";
+
+            trigger OnValidate()
+            var
+                Log: Codeunit "PGF Link Log";
+            begin
+                Log.Add('V(' + "Head Code" + ')');
+                Log.RaiseFor("Head Code");
+            end;
+        }
+        field(2; "Line No."; Integer) { DataClassification = SystemMetadata; }
+        field(3; Descr; Text[30]) { DataClassification = SystemMetadata; }
+    }
+
+    keys
+    {
+        key(PK; "Head Code", "Line No.") { Clustered = true; }
+    }
+}
+
+table 56706 "PGF Kind First Row"
+{
+    DataClassification = SystemMetadata;
+
+    fields
+    {
+        field(1; Kind; Code[10])
+        {
+            DataClassification = SystemMetadata;
+
+            trigger OnValidate()
+            var
+                Log: Codeunit "PGF Link Log";
+            begin
+                Log.Add('K(' + Kind + ' ' + "Head Code" + ')');
+                Log.RaiseFor(Kind);
+            end;
+        }
+        field(2; "Head Code"; Code[10])
+        {
+            DataClassification = SystemMetadata;
+
+            trigger OnValidate()
+            var
+                Log: Codeunit "PGF Link Log";
+            begin
+                Log.Add('V(' + Kind + ' ' + "Head Code" + ')');
+                Log.RaiseFor("Head Code");
+            end;
+        }
+        field(3; "Line No."; Integer) { DataClassification = SystemMetadata; }
+        field(4; Descr; Text[30]) { DataClassification = SystemMetadata; }
+    }
+
+    keys
+    {
+        key(PK; Kind, "Head Code", "Line No.") { Clustered = true; }
+    }
+}
+
+table 56707 "PGF Code First Row"
+{
+    DataClassification = SystemMetadata;
+
+    fields
+    {
+        field(1; Kind; Code[10])
+        {
+            DataClassification = SystemMetadata;
+
+            trigger OnValidate()
+            var
+                Log: Codeunit "PGF Link Log";
+            begin
+                Log.Add('K(' + Kind + ' ' + "Head Code" + ')');
+                Log.RaiseFor(Kind);
+            end;
+        }
+        field(2; "Head Code"; Code[10])
+        {
+            DataClassification = SystemMetadata;
+
+            trigger OnValidate()
+            var
+                Log: Codeunit "PGF Link Log";
+            begin
+                Log.Add('V(' + Kind + ' ' + "Head Code" + ')');
+                Log.RaiseFor("Head Code");
+            end;
+        }
+        field(3; "Line No."; Integer) { DataClassification = SystemMetadata; }
+        field(4; Descr; Text[30]) { DataClassification = SystemMetadata; }
+    }
+
+    keys
+    {
+        key(PK; "Head Code", Kind, "Line No.") { Clustered = true; }
+    }
+}
+
+codeunit 56708 "PGF Link Log"
+{
+    SingleInstance = true;
+
+    var
+        Entries: Text;
+        Refused: Text;
+        TestNo: Integer;
+
+    procedure Reset(NewRefused: Text)
+    begin
+        TestNo += 1;
+        Entries := '';
+        Refused := NewRefused;
+    end;
+
+    procedure RaiseFor(LinkValue: Code[10])
+    begin
+        if (Refused = 'all') or ((LinkValue <> '') and (Refused = LinkValue)) then
+            Error('The link value %1 is refused.', LinkValue);
+    end;
+
+    procedure CurrentTest(): Integer
+    begin
+        exit(TestNo);
+    end;
+
+    procedure AddFrom(OpenedInTest: Integer; Line: Text)
+    begin
+        // BC may run the triggers of a part of an earlier test's page once more while the next test opens its page.
+        if OpenedInTest = TestNo then
+            Add(Line);
+    end;
+
+    procedure Add(Line: Text)
+    begin
+        if Entries <> '' then
+            Entries += ' ';
+        Entries += Line;
+    end;
+
+    procedure Take() Result: Text
+    begin
+        Result := Entries;
+        Entries := '';
+    end;
+}
+
+page 56709 "PGF Link Part"
+{
+    PageType = ListPart;
+    SourceTable = "PGF Link Row";
+    AutoSplitKey = true;
+    DelayedInsert = true;
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Rows)
+            {
+                field(Descr; Rec.Descr) { ApplicationArea = All; }
+            }
+        }
+    }
+
+    trigger OnOpenPage()
+    var
+        Log: Codeunit "PGF Link Log";
+    begin
+        OpenedInTest := Log.CurrentTest();
+    end;
+
+    trigger OnNewRecord(BelowxRec: Boolean)
+    var
+        Log: Codeunit "PGF Link Log";
+    begin
+        Log.AddFrom(OpenedInTest, 'NEW(' + Rec."Head Code" + ' ' + Format(Rec."Line No.") + ')');
+    end;
+
+    trigger OnAfterGetCurrRecord()
+    var
+        Log: Codeunit "PGF Link Log";
+    begin
+        Log.AddFrom(OpenedInTest, 'AGCR(' + Rec."Head Code" + ' ' + Format(Rec."Line No.") + ')');
+    end;
+
+    var
+        OpenedInTest: Integer;
+}
+
+page 56710 "PGF Quiet Part"
+{
+    PageType = ListPart;
+    SourceTable = "PGF Quiet Row";
+    AutoSplitKey = true;
+    DelayedInsert = true;
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Rows)
+            {
+                field(Descr; Rec.Descr) { ApplicationArea = All; }
+            }
+        }
+    }
+
+    trigger OnOpenPage()
+    var
+        Log: Codeunit "PGF Link Log";
+    begin
+        OpenedInTest := Log.CurrentTest();
+    end;
+
+    trigger OnNewRecord(BelowxRec: Boolean)
+    var
+        Log: Codeunit "PGF Link Log";
+    begin
+        Log.AddFrom(OpenedInTest, 'Q.NEW(' + Rec."Head Code" + ' ' + Format(Rec."Line No.") + ')');
+    end;
+
+    trigger OnAfterGetCurrRecord()
+    var
+        Log: Codeunit "PGF Link Log";
+    begin
+        Log.AddFrom(OpenedInTest, 'Q.AGCR(' + Rec."Head Code" + ' ' + Format(Rec."Line No.") + ')');
+    end;
+
+    var
+        OpenedInTest: Integer;
+}
+
+page 56711 "PGF Relation Part"
+{
+    PageType = ListPart;
+    SourceTable = "PGF Relation Row";
+    AutoSplitKey = true;
+    DelayedInsert = true;
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Rows)
+            {
+                field(Descr; Rec.Descr) { ApplicationArea = All; }
+            }
+        }
+    }
+
+    trigger OnOpenPage()
+    var
+        Log: Codeunit "PGF Link Log";
+    begin
+        OpenedInTest := Log.CurrentTest();
+    end;
+
+    trigger OnNewRecord(BelowxRec: Boolean)
+    var
+        Log: Codeunit "PGF Link Log";
+    begin
+        Log.AddFrom(OpenedInTest, 'NEW(' + Rec."Head Code" + ' ' + Format(Rec."Line No.") + ')');
+    end;
+
+    trigger OnAfterGetCurrRecord()
+    var
+        Log: Codeunit "PGF Link Log";
+    begin
+        Log.AddFrom(OpenedInTest, 'AGCR(' + Rec."Head Code" + ' ' + Format(Rec."Line No.") + ')');
+    end;
+
+    var
+        OpenedInTest: Integer;
+}
+
+page 56712 "PGF Kind First Part"
+{
+    PageType = ListPart;
+    SourceTable = "PGF Kind First Row";
+    AutoSplitKey = true;
+    DelayedInsert = true;
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Rows)
+            {
+                field(Descr; Rec.Descr) { ApplicationArea = All; }
+            }
+        }
+    }
+
+    trigger OnOpenPage()
+    var
+        Log: Codeunit "PGF Link Log";
+    begin
+        OpenedInTest := Log.CurrentTest();
+    end;
+
+    trigger OnNewRecord(BelowxRec: Boolean)
+    var
+        Log: Codeunit "PGF Link Log";
+    begin
+        Log.AddFrom(OpenedInTest, 'NEW(' + Rec."Head Code" + ' ' + Format(Rec."Line No.") + ')');
+    end;
+
+    trigger OnAfterGetCurrRecord()
+    var
+        Log: Codeunit "PGF Link Log";
+    begin
+        Log.AddFrom(OpenedInTest, 'AGCR(' + Rec."Head Code" + ' ' + Format(Rec."Line No.") + ')');
+    end;
+
+    var
+        OpenedInTest: Integer;
+}
+
+page 56713 "PGF Code First Part"
+{
+    PageType = ListPart;
+    SourceTable = "PGF Code First Row";
+    AutoSplitKey = true;
+    DelayedInsert = true;
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Rows)
+            {
+                field(Descr; Rec.Descr) { ApplicationArea = All; }
+            }
+        }
+    }
+
+    trigger OnOpenPage()
+    var
+        Log: Codeunit "PGF Link Log";
+    begin
+        OpenedInTest := Log.CurrentTest();
+    end;
+
+    trigger OnNewRecord(BelowxRec: Boolean)
+    var
+        Log: Codeunit "PGF Link Log";
+    begin
+        Log.AddFrom(OpenedInTest, 'NEW(' + Rec."Head Code" + ' ' + Format(Rec."Line No.") + ')');
+    end;
+
+    trigger OnAfterGetCurrRecord()
+    var
+        Log: Codeunit "PGF Link Log";
+    begin
+        Log.AddFrom(OpenedInTest, 'AGCR(' + Rec."Head Code" + ' ' + Format(Rec."Line No.") + ')');
+    end;
+
+    var
+        OpenedInTest: Integer;
+}
+
+page 56714 "PGF Card Kind Link"
+{
+    PageType = Card;
+    SourceTable = "PGF Host Row";
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            group(General)
+            {
+                field("Code"; Rec."Code") { ApplicationArea = All; }
+                field(Note; Rec.Note) { ApplicationArea = All; }
+                field(Kind; Rec.Kind) { ApplicationArea = All; }
+            }
+            part(Lines; "PGF Link Part")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Head Code" = field(Kind);
+                UpdatePropagation = Both;
+            }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(RefreshPage)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    CurrPage.Update(false);
+                end;
+            }
+            action(ChangeKind)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Kind := 'K9';
+                    CurrPage.Update(true);
+                end;
+            }
+            action(ChangeNote)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Note := 'code';
+                    CurrPage.Update(true);
+                end;
+            }
+            action(SaveNote)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Note := 'code';
+                    CurrPage.SaveRecord();
+                end;
+            }
+        }
+    }
+}
+
+page 56715 "PGF Card Second Link"
+{
+    PageType = Card;
+    SourceTable = "PGF Host Row";
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            group(General)
+            {
+                field("Code"; Rec."Code") { ApplicationArea = All; }
+                field(Note; Rec.Note) { ApplicationArea = All; }
+                field(Kind; Rec.Kind) { ApplicationArea = All; }
+            }
+            part(Lines; "PGF Link Part")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Head Code" = field("Code"), Kind = field(Kind);
+                UpdatePropagation = Both;
+            }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(RefreshPage)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    CurrPage.Update(false);
+                end;
+            }
+            action(ChangeKind)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Kind := 'K9';
+                    CurrPage.Update(true);
+                end;
+            }
+            action(ChangeNote)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Note := 'code';
+                    CurrPage.Update(true);
+                end;
+            }
+            action(SaveNote)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Note := 'code';
+                    CurrPage.SaveRecord();
+                end;
+            }
+        }
+    }
+}
+
+page 56716 "PGF Card Const Link"
+{
+    PageType = Card;
+    SourceTable = "PGF Host Row";
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            group(General)
+            {
+                field("Code"; Rec."Code") { ApplicationArea = All; }
+                field(Note; Rec.Note) { ApplicationArea = All; }
+                field(Kind; Rec.Kind) { ApplicationArea = All; }
+            }
+            part(Lines; "PGF Link Part")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Head Code" = field("Code"), Kind = const('K1');
+                UpdatePropagation = Both;
+            }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(RefreshPage)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    CurrPage.Update(false);
+                end;
+            }
+            action(ChangeKind)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Kind := 'K9';
+                    CurrPage.Update(true);
+                end;
+            }
+            action(ChangeNote)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Note := 'code';
+                    CurrPage.Update(true);
+                end;
+            }
+            action(SaveNote)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Note := 'code';
+                    CurrPage.SaveRecord();
+                end;
+            }
+        }
+    }
+}
+
+page 56717 "PGF Card Kind Quiet"
+{
+    PageType = Card;
+    SourceTable = "PGF Host Row";
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            group(General)
+            {
+                field("Code"; Rec."Code") { ApplicationArea = All; }
+                field(Note; Rec.Note) { ApplicationArea = All; }
+                field(Kind; Rec.Kind) { ApplicationArea = All; }
+            }
+            part(Lines; "PGF Link Part")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Head Code" = field(Kind);
+                UpdatePropagation = Both;
+            }
+            part(Quiet; "PGF Quiet Part")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Head Code" = field("Code");
+                UpdatePropagation = Both;
+            }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(RefreshPage)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    CurrPage.Update(false);
+                end;
+            }
+            action(ChangeKind)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Kind := 'K9';
+                    CurrPage.Update(true);
+                end;
+            }
+            action(ChangeNote)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Note := 'code';
+                    CurrPage.Update(true);
+                end;
+            }
+            action(SaveNote)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Note := 'code';
+                    CurrPage.SaveRecord();
+                end;
+            }
+        }
+    }
+}
+
+page 56718 "PGF Card Lines Only"
+{
+    PageType = Card;
+    SourceTable = "PGF Host Row";
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            group(General)
+            {
+                field("Code"; Rec."Code") { ApplicationArea = All; }
+                field(Note; Rec.Note) { ApplicationArea = All; }
+                field(Kind; Rec.Kind) { ApplicationArea = All; }
+            }
+            part(Lines; "PGF Link Part")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Head Code" = field("Code");
+                UpdatePropagation = Both;
+            }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(RefreshPage)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    CurrPage.Update(false);
+                end;
+            }
+            action(ChangeKind)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Kind := 'K9';
+                    CurrPage.Update(true);
+                end;
+            }
+            action(ChangeNote)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Note := 'code';
+                    CurrPage.Update(true);
+                end;
+            }
+            action(SaveNote)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Note := 'code';
+                    CurrPage.SaveRecord();
+                end;
+            }
+        }
+    }
+}
+
+page 56719 "PGF Card Linked Before"
+{
+    PageType = Card;
+    SourceTable = "PGF Host Row";
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            group(General)
+            {
+                field("Code"; Rec."Code") { ApplicationArea = All; }
+                field(Note; Rec.Note) { ApplicationArea = All; }
+                field(Kind; Rec.Kind) { ApplicationArea = All; }
+            }
+            part(Quiet; "PGF Quiet Part")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Head Code" = field("Code");
+                UpdatePropagation = Both;
+            }
+            part(Lines; "PGF Link Part")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Head Code" = field("Code");
+                UpdatePropagation = Both;
+            }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(RefreshPage)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    CurrPage.Update(false);
+                end;
+            }
+            action(ChangeKind)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Kind := 'K9';
+                    CurrPage.Update(true);
+                end;
+            }
+            action(ChangeNote)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Note := 'code';
+                    CurrPage.Update(true);
+                end;
+            }
+            action(SaveNote)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Note := 'code';
+                    CurrPage.SaveRecord();
+                end;
+            }
+        }
+    }
+}
+
+page 56720 "PGF Card Linked After"
+{
+    PageType = Card;
+    SourceTable = "PGF Host Row";
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            group(General)
+            {
+                field("Code"; Rec."Code") { ApplicationArea = All; }
+                field(Note; Rec.Note) { ApplicationArea = All; }
+                field(Kind; Rec.Kind) { ApplicationArea = All; }
+            }
+            part(Lines; "PGF Link Part")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Head Code" = field("Code");
+                UpdatePropagation = Both;
+            }
+            part(Quiet; "PGF Quiet Part")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Head Code" = field("Code");
+                UpdatePropagation = Both;
+            }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(RefreshPage)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    CurrPage.Update(false);
+                end;
+            }
+            action(ChangeKind)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Kind := 'K9';
+                    CurrPage.Update(true);
+                end;
+            }
+            action(ChangeNote)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Note := 'code';
+                    CurrPage.Update(true);
+                end;
+            }
+            action(SaveNote)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Note := 'code';
+                    CurrPage.SaveRecord();
+                end;
+            }
+        }
+    }
+}
+
+page 56721 "PGF Card Unlinked Before"
+{
+    PageType = Card;
+    SourceTable = "PGF Host Row";
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            group(General)
+            {
+                field("Code"; Rec."Code") { ApplicationArea = All; }
+                field(Note; Rec.Note) { ApplicationArea = All; }
+                field(Kind; Rec.Kind) { ApplicationArea = All; }
+            }
+            part(Quiet; "PGF Quiet Part")
+            {
+                ApplicationArea = All;
+                UpdatePropagation = Both;
+            }
+            part(Lines; "PGF Link Part")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Head Code" = field("Code");
+                UpdatePropagation = Both;
+            }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(RefreshPage)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    CurrPage.Update(false);
+                end;
+            }
+            action(ChangeKind)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Kind := 'K9';
+                    CurrPage.Update(true);
+                end;
+            }
+            action(ChangeNote)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Note := 'code';
+                    CurrPage.Update(true);
+                end;
+            }
+            action(SaveNote)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Note := 'code';
+                    CurrPage.SaveRecord();
+                end;
+            }
+        }
+    }
+}
+
+page 56722 "PGF Card Unlinked After"
+{
+    PageType = Card;
+    SourceTable = "PGF Host Row";
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            group(General)
+            {
+                field("Code"; Rec."Code") { ApplicationArea = All; }
+                field(Note; Rec.Note) { ApplicationArea = All; }
+                field(Kind; Rec.Kind) { ApplicationArea = All; }
+            }
+            part(Lines; "PGF Link Part")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Head Code" = field("Code");
+                UpdatePropagation = Both;
+            }
+            part(Quiet; "PGF Quiet Part")
+            {
+                ApplicationArea = All;
+                UpdatePropagation = Both;
+            }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(RefreshPage)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    CurrPage.Update(false);
+                end;
+            }
+            action(ChangeKind)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Kind := 'K9';
+                    CurrPage.Update(true);
+                end;
+            }
+            action(ChangeNote)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Note := 'code';
+                    CurrPage.Update(true);
+                end;
+            }
+            action(SaveNote)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Note := 'code';
+                    CurrPage.SaveRecord();
+                end;
+            }
+        }
+    }
+}
+
+page 56723 "PGF Card Four Parts"
+{
+    PageType = Card;
+    SourceTable = "PGF Host Row";
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            group(General)
+            {
+                field("Code"; Rec."Code") { ApplicationArea = All; }
+                field(Note; Rec.Note) { ApplicationArea = All; }
+                field(Kind; Rec.Kind) { ApplicationArea = All; }
+            }
+            part(Quiet; "PGF Quiet Part")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Head Code" = field("Code");
+                UpdatePropagation = Both;
+            }
+            part(Quiet1; "PGF Quiet Part")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Head Code" = field("Code");
+                UpdatePropagation = Both;
+            }
+            part(Lines; "PGF Link Part")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Head Code" = field("Code");
+                UpdatePropagation = Both;
+            }
+            part(Quiet2; "PGF Quiet Part")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Head Code" = field("Code");
+                UpdatePropagation = Both;
+            }
+            part(Quiet3; "PGF Quiet Part")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Head Code" = field("Code");
+                UpdatePropagation = Both;
+            }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(RefreshPage)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    CurrPage.Update(false);
+                end;
+            }
+            action(ChangeKind)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Kind := 'K9';
+                    CurrPage.Update(true);
+                end;
+            }
+            action(ChangeNote)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Note := 'code';
+                    CurrPage.Update(true);
+                end;
+            }
+            action(SaveNote)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Note := 'code';
+                    CurrPage.SaveRecord();
+                end;
+            }
+        }
+    }
+}
+
+page 56724 "PGF Card Both Fail"
+{
+    PageType = Card;
+    SourceTable = "PGF Host Row";
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            group(General)
+            {
+                field("Code"; Rec."Code") { ApplicationArea = All; }
+                field(Note; Rec.Note) { ApplicationArea = All; }
+                field(Kind; Rec.Kind) { ApplicationArea = All; }
+            }
+            part(Lines; "PGF Link Part")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Head Code" = field("Code");
+                UpdatePropagation = Both;
+            }
+            part(Lines2; "PGF Link Part")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Head Code" = field("Code");
+                UpdatePropagation = Both;
+            }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(RefreshPage)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    CurrPage.Update(false);
+                end;
+            }
+            action(ChangeKind)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Kind := 'K9';
+                    CurrPage.Update(true);
+                end;
+            }
+            action(ChangeNote)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Note := 'code';
+                    CurrPage.Update(true);
+                end;
+            }
+            action(SaveNote)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Note := 'code';
+                    CurrPage.SaveRecord();
+                end;
+            }
+        }
+    }
+}
+
+page 56725 "PGF Card Kind After"
+{
+    PageType = Card;
+    SourceTable = "PGF Host Row";
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            group(General)
+            {
+                field("Code"; Rec."Code") { ApplicationArea = All; }
+                field(Note; Rec.Note) { ApplicationArea = All; }
+                field(Kind; Rec.Kind) { ApplicationArea = All; }
+            }
+            part(Lines; "PGF Link Part")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Head Code" = field("Code");
+                UpdatePropagation = Both;
+            }
+            part(Lines2; "PGF Link Part")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Head Code" = field(Kind);
+                UpdatePropagation = Both;
+            }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(RefreshPage)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    CurrPage.Update(false);
+                end;
+            }
+            action(ChangeKind)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Kind := 'K9';
+                    CurrPage.Update(true);
+                end;
+            }
+            action(ChangeNote)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Note := 'code';
+                    CurrPage.Update(true);
+                end;
+            }
+            action(SaveNote)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Note := 'code';
+                    CurrPage.SaveRecord();
+                end;
+            }
+        }
+    }
+}
+
+page 56726 "PGF Card Quiet Factbox"
+{
+    PageType = Card;
+    SourceTable = "PGF Host Row";
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            group(General)
+            {
+                field("Code"; Rec."Code") { ApplicationArea = All; }
+                field(Note; Rec.Note) { ApplicationArea = All; }
+                field(Kind; Rec.Kind) { ApplicationArea = All; }
+            }
+            part(Lines; "PGF Link Part")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Head Code" = field("Code");
+                UpdatePropagation = Both;
+            }
+        }
+        area(FactBoxes)
+        {
+            part(Quiet; "PGF Quiet Part")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Head Code" = field("Code");
+                UpdatePropagation = Both;
+            }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(RefreshPage)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    CurrPage.Update(false);
+                end;
+            }
+            action(ChangeKind)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Kind := 'K9';
+                    CurrPage.Update(true);
+                end;
+            }
+            action(ChangeNote)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Note := 'code';
+                    CurrPage.Update(true);
+                end;
+            }
+            action(SaveNote)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Note := 'code';
+                    CurrPage.SaveRecord();
+                end;
+            }
+        }
+    }
+}
+
+page 56727 "PGF Card Lines Factbox"
+{
+    PageType = Card;
+    SourceTable = "PGF Host Row";
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            group(General)
+            {
+                field("Code"; Rec."Code") { ApplicationArea = All; }
+                field(Note; Rec.Note) { ApplicationArea = All; }
+                field(Kind; Rec.Kind) { ApplicationArea = All; }
+            }
+        }
+        area(FactBoxes)
+        {
+            part(Lines; "PGF Link Part")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Head Code" = field("Code");
+                UpdatePropagation = Both;
+            }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(RefreshPage)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    CurrPage.Update(false);
+                end;
+            }
+            action(ChangeKind)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Kind := 'K9';
+                    CurrPage.Update(true);
+                end;
+            }
+            action(ChangeNote)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Note := 'code';
+                    CurrPage.Update(true);
+                end;
+            }
+            action(SaveNote)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Note := 'code';
+                    CurrPage.SaveRecord();
+                end;
+            }
+        }
+    }
+}
+
+page 56728 "PGF Card Relation Link"
+{
+    PageType = Card;
+    SourceTable = "PGF Host Row";
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            group(General)
+            {
+                field("Code"; Rec."Code") { ApplicationArea = All; }
+                field(Note; Rec.Note) { ApplicationArea = All; }
+                field(Kind; Rec.Kind) { ApplicationArea = All; }
+            }
+            part(Lines; "PGF Relation Part")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Head Code" = field("Code");
+                UpdatePropagation = Both;
+            }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(RefreshPage)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    CurrPage.Update(false);
+                end;
+            }
+            action(ChangeKind)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Kind := 'K9';
+                    CurrPage.Update(true);
+                end;
+            }
+            action(ChangeNote)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Note := 'code';
+                    CurrPage.Update(true);
+                end;
+            }
+            action(SaveNote)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Note := 'code';
+                    CurrPage.SaveRecord();
+                end;
+            }
+        }
+    }
+}
+
+page 56729 "PGF Card Relation Quiet"
+{
+    PageType = Card;
+    SourceTable = "PGF Host Row";
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            group(General)
+            {
+                field("Code"; Rec."Code") { ApplicationArea = All; }
+                field(Note; Rec.Note) { ApplicationArea = All; }
+                field(Kind; Rec.Kind) { ApplicationArea = All; }
+            }
+            part(Lines; "PGF Relation Part")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Head Code" = field("Code");
+                UpdatePropagation = Both;
+            }
+            part(Quiet; "PGF Quiet Part")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Head Code" = field("Code");
+                UpdatePropagation = Both;
+            }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(RefreshPage)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    CurrPage.Update(false);
+                end;
+            }
+            action(ChangeKind)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Kind := 'K9';
+                    CurrPage.Update(true);
+                end;
+            }
+            action(ChangeNote)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Note := 'code';
+                    CurrPage.Update(true);
+                end;
+            }
+            action(SaveNote)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Note := 'code';
+                    CurrPage.SaveRecord();
+                end;
+            }
+        }
+    }
+}
+
+page 56730 "PGF Card Kind First LK"
+{
+    PageType = Card;
+    SourceTable = "PGF Host Row";
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            group(General)
+            {
+                field("Code"; Rec."Code") { ApplicationArea = All; }
+                field(Note; Rec.Note) { ApplicationArea = All; }
+                field(Kind; Rec.Kind) { ApplicationArea = All; }
+            }
+            part(Lines; "PGF Kind First Part")
+            {
+                ApplicationArea = All;
+                SubPageLink = Kind = field(Kind), "Head Code" = field("Code");
+                UpdatePropagation = Both;
+            }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(RefreshPage)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    CurrPage.Update(false);
+                end;
+            }
+            action(ChangeKind)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Kind := 'K9';
+                    CurrPage.Update(true);
+                end;
+            }
+            action(ChangeNote)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Note := 'code';
+                    CurrPage.Update(true);
+                end;
+            }
+            action(SaveNote)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Note := 'code';
+                    CurrPage.SaveRecord();
+                end;
+            }
+        }
+    }
+}
+
+page 56731 "PGF Card Kind First LC"
+{
+    PageType = Card;
+    SourceTable = "PGF Host Row";
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            group(General)
+            {
+                field("Code"; Rec."Code") { ApplicationArea = All; }
+                field(Note; Rec.Note) { ApplicationArea = All; }
+                field(Kind; Rec.Kind) { ApplicationArea = All; }
+            }
+            part(Lines; "PGF Kind First Part")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Head Code" = field("Code"), Kind = field(Kind);
+                UpdatePropagation = Both;
+            }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(RefreshPage)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    CurrPage.Update(false);
+                end;
+            }
+            action(ChangeKind)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Kind := 'K9';
+                    CurrPage.Update(true);
+                end;
+            }
+            action(ChangeNote)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Note := 'code';
+                    CurrPage.Update(true);
+                end;
+            }
+            action(SaveNote)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Note := 'code';
+                    CurrPage.SaveRecord();
+                end;
+            }
+        }
+    }
+}
+
+page 56732 "PGF Card Code First LK"
+{
+    PageType = Card;
+    SourceTable = "PGF Host Row";
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            group(General)
+            {
+                field("Code"; Rec."Code") { ApplicationArea = All; }
+                field(Note; Rec.Note) { ApplicationArea = All; }
+                field(Kind; Rec.Kind) { ApplicationArea = All; }
+            }
+            part(Lines; "PGF Code First Part")
+            {
+                ApplicationArea = All;
+                SubPageLink = Kind = field(Kind), "Head Code" = field("Code");
+                UpdatePropagation = Both;
+            }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(RefreshPage)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    CurrPage.Update(false);
+                end;
+            }
+            action(ChangeKind)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Kind := 'K9';
+                    CurrPage.Update(true);
+                end;
+            }
+            action(ChangeNote)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Note := 'code';
+                    CurrPage.Update(true);
+                end;
+            }
+            action(SaveNote)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Note := 'code';
+                    CurrPage.SaveRecord();
+                end;
+            }
+        }
+    }
+}
+
+page 56733 "PGF Card Code First LC"
+{
+    PageType = Card;
+    SourceTable = "PGF Host Row";
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            group(General)
+            {
+                field("Code"; Rec."Code") { ApplicationArea = All; }
+                field(Note; Rec.Note) { ApplicationArea = All; }
+                field(Kind; Rec.Kind) { ApplicationArea = All; }
+            }
+            part(Lines; "PGF Code First Part")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Head Code" = field("Code"), Kind = field(Kind);
+                UpdatePropagation = Both;
+            }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(RefreshPage)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    CurrPage.Update(false);
+                end;
+            }
+            action(ChangeKind)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Kind := 'K9';
+                    CurrPage.Update(true);
+                end;
+            }
+            action(ChangeNote)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Note := 'code';
+                    CurrPage.Update(true);
+                end;
+            }
+            action(SaveNote)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Note := 'code';
+                    CurrPage.SaveRecord();
+                end;
+            }
+        }
+    }
+}
+
+page 56734 "PGF Document Kind Link"
+{
+    PageType = Document;
+    SourceTable = "PGF Host Row";
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            group(General)
+            {
+                field("Code"; Rec."Code") { ApplicationArea = All; }
+                field(Note; Rec.Note) { ApplicationArea = All; }
+                field(Kind; Rec.Kind) { ApplicationArea = All; }
+            }
+            part(Lines; "PGF Link Part")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Head Code" = field(Kind);
+                UpdatePropagation = Both;
+            }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(RefreshPage)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    CurrPage.Update(false);
+                end;
+            }
+            action(ChangeKind)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Kind := 'K9';
+                    CurrPage.Update(true);
+                end;
+            }
+            action(ChangeNote)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Note := 'code';
+                    CurrPage.Update(true);
+                end;
+            }
+            action(SaveNote)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Note := 'code';
+                    CurrPage.SaveRecord();
+                end;
+            }
+        }
+    }
+}
+
+page 56735 "PGF Document Second Link"
+{
+    PageType = Document;
+    SourceTable = "PGF Host Row";
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            group(General)
+            {
+                field("Code"; Rec."Code") { ApplicationArea = All; }
+                field(Note; Rec.Note) { ApplicationArea = All; }
+                field(Kind; Rec.Kind) { ApplicationArea = All; }
+            }
+            part(Lines; "PGF Link Part")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Head Code" = field("Code"), Kind = field(Kind);
+                UpdatePropagation = Both;
+            }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(RefreshPage)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    CurrPage.Update(false);
+                end;
+            }
+            action(ChangeKind)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Kind := 'K9';
+                    CurrPage.Update(true);
+                end;
+            }
+            action(ChangeNote)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Note := 'code';
+                    CurrPage.Update(true);
+                end;
+            }
+            action(SaveNote)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Note := 'code';
+                    CurrPage.SaveRecord();
+                end;
+            }
+        }
+    }
+}
+
+page 56736 "PGF Document Const Link"
+{
+    PageType = Document;
+    SourceTable = "PGF Host Row";
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            group(General)
+            {
+                field("Code"; Rec."Code") { ApplicationArea = All; }
+                field(Note; Rec.Note) { ApplicationArea = All; }
+                field(Kind; Rec.Kind) { ApplicationArea = All; }
+            }
+            part(Lines; "PGF Link Part")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Head Code" = field("Code"), Kind = const('K1');
+                UpdatePropagation = Both;
+            }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(RefreshPage)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    CurrPage.Update(false);
+                end;
+            }
+            action(ChangeKind)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Kind := 'K9';
+                    CurrPage.Update(true);
+                end;
+            }
+            action(ChangeNote)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Note := 'code';
+                    CurrPage.Update(true);
+                end;
+            }
+            action(SaveNote)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Note := 'code';
+                    CurrPage.SaveRecord();
+                end;
+            }
+        }
+    }
+}
+
+page 56737 "PGF Document Kind Quiet"
+{
+    PageType = Document;
+    SourceTable = "PGF Host Row";
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            group(General)
+            {
+                field("Code"; Rec."Code") { ApplicationArea = All; }
+                field(Note; Rec.Note) { ApplicationArea = All; }
+                field(Kind; Rec.Kind) { ApplicationArea = All; }
+            }
+            part(Lines; "PGF Link Part")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Head Code" = field(Kind);
+                UpdatePropagation = Both;
+            }
+            part(Quiet; "PGF Quiet Part")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Head Code" = field("Code");
+                UpdatePropagation = Both;
+            }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(RefreshPage)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    CurrPage.Update(false);
+                end;
+            }
+            action(ChangeKind)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Kind := 'K9';
+                    CurrPage.Update(true);
+                end;
+            }
+            action(ChangeNote)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Note := 'code';
+                    CurrPage.Update(true);
+                end;
+            }
+            action(SaveNote)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Note := 'code';
+                    CurrPage.SaveRecord();
+                end;
+            }
+        }
+    }
+}
+
+page 56738 "PGF Document Lines Only"
+{
+    PageType = Document;
+    SourceTable = "PGF Host Row";
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            group(General)
+            {
+                field("Code"; Rec."Code") { ApplicationArea = All; }
+                field(Note; Rec.Note) { ApplicationArea = All; }
+                field(Kind; Rec.Kind) { ApplicationArea = All; }
+            }
+            part(Lines; "PGF Link Part")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Head Code" = field("Code");
+                UpdatePropagation = Both;
+            }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(RefreshPage)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    CurrPage.Update(false);
+                end;
+            }
+            action(ChangeKind)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Kind := 'K9';
+                    CurrPage.Update(true);
+                end;
+            }
+            action(ChangeNote)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Note := 'code';
+                    CurrPage.Update(true);
+                end;
+            }
+            action(SaveNote)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Note := 'code';
+                    CurrPage.SaveRecord();
+                end;
+            }
+        }
+    }
+}
+
+page 56739 "PGF Document Linked Before"
+{
+    PageType = Document;
+    SourceTable = "PGF Host Row";
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            group(General)
+            {
+                field("Code"; Rec."Code") { ApplicationArea = All; }
+                field(Note; Rec.Note) { ApplicationArea = All; }
+                field(Kind; Rec.Kind) { ApplicationArea = All; }
+            }
+            part(Quiet; "PGF Quiet Part")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Head Code" = field("Code");
+                UpdatePropagation = Both;
+            }
+            part(Lines; "PGF Link Part")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Head Code" = field("Code");
+                UpdatePropagation = Both;
+            }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(RefreshPage)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    CurrPage.Update(false);
+                end;
+            }
+            action(ChangeKind)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Kind := 'K9';
+                    CurrPage.Update(true);
+                end;
+            }
+            action(ChangeNote)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Note := 'code';
+                    CurrPage.Update(true);
+                end;
+            }
+            action(SaveNote)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Note := 'code';
+                    CurrPage.SaveRecord();
+                end;
+            }
+        }
+    }
+}
+
+page 56740 "PGF Document Linked After"
+{
+    PageType = Document;
+    SourceTable = "PGF Host Row";
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            group(General)
+            {
+                field("Code"; Rec."Code") { ApplicationArea = All; }
+                field(Note; Rec.Note) { ApplicationArea = All; }
+                field(Kind; Rec.Kind) { ApplicationArea = All; }
+            }
+            part(Lines; "PGF Link Part")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Head Code" = field("Code");
+                UpdatePropagation = Both;
+            }
+            part(Quiet; "PGF Quiet Part")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Head Code" = field("Code");
+                UpdatePropagation = Both;
+            }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(RefreshPage)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    CurrPage.Update(false);
+                end;
+            }
+            action(ChangeKind)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Kind := 'K9';
+                    CurrPage.Update(true);
+                end;
+            }
+            action(ChangeNote)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Note := 'code';
+                    CurrPage.Update(true);
+                end;
+            }
+            action(SaveNote)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Note := 'code';
+                    CurrPage.SaveRecord();
+                end;
+            }
+        }
+    }
+}
+
+page 56741 "PGF Document Unlinked Before"
+{
+    PageType = Document;
+    SourceTable = "PGF Host Row";
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            group(General)
+            {
+                field("Code"; Rec."Code") { ApplicationArea = All; }
+                field(Note; Rec.Note) { ApplicationArea = All; }
+                field(Kind; Rec.Kind) { ApplicationArea = All; }
+            }
+            part(Quiet; "PGF Quiet Part")
+            {
+                ApplicationArea = All;
+                UpdatePropagation = Both;
+            }
+            part(Lines; "PGF Link Part")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Head Code" = field("Code");
+                UpdatePropagation = Both;
+            }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(RefreshPage)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    CurrPage.Update(false);
+                end;
+            }
+            action(ChangeKind)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Kind := 'K9';
+                    CurrPage.Update(true);
+                end;
+            }
+            action(ChangeNote)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Note := 'code';
+                    CurrPage.Update(true);
+                end;
+            }
+            action(SaveNote)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Note := 'code';
+                    CurrPage.SaveRecord();
+                end;
+            }
+        }
+    }
+}
+
+page 56742 "PGF Document Unlinked After"
+{
+    PageType = Document;
+    SourceTable = "PGF Host Row";
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            group(General)
+            {
+                field("Code"; Rec."Code") { ApplicationArea = All; }
+                field(Note; Rec.Note) { ApplicationArea = All; }
+                field(Kind; Rec.Kind) { ApplicationArea = All; }
+            }
+            part(Lines; "PGF Link Part")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Head Code" = field("Code");
+                UpdatePropagation = Both;
+            }
+            part(Quiet; "PGF Quiet Part")
+            {
+                ApplicationArea = All;
+                UpdatePropagation = Both;
+            }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(RefreshPage)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    CurrPage.Update(false);
+                end;
+            }
+            action(ChangeKind)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Kind := 'K9';
+                    CurrPage.Update(true);
+                end;
+            }
+            action(ChangeNote)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Note := 'code';
+                    CurrPage.Update(true);
+                end;
+            }
+            action(SaveNote)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Note := 'code';
+                    CurrPage.SaveRecord();
+                end;
+            }
+        }
+    }
+}
+
+page 56743 "PGF Document Four Parts"
+{
+    PageType = Document;
+    SourceTable = "PGF Host Row";
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            group(General)
+            {
+                field("Code"; Rec."Code") { ApplicationArea = All; }
+                field(Note; Rec.Note) { ApplicationArea = All; }
+                field(Kind; Rec.Kind) { ApplicationArea = All; }
+            }
+            part(Quiet; "PGF Quiet Part")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Head Code" = field("Code");
+                UpdatePropagation = Both;
+            }
+            part(Quiet1; "PGF Quiet Part")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Head Code" = field("Code");
+                UpdatePropagation = Both;
+            }
+            part(Lines; "PGF Link Part")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Head Code" = field("Code");
+                UpdatePropagation = Both;
+            }
+            part(Quiet2; "PGF Quiet Part")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Head Code" = field("Code");
+                UpdatePropagation = Both;
+            }
+            part(Quiet3; "PGF Quiet Part")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Head Code" = field("Code");
+                UpdatePropagation = Both;
+            }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(RefreshPage)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    CurrPage.Update(false);
+                end;
+            }
+            action(ChangeKind)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Kind := 'K9';
+                    CurrPage.Update(true);
+                end;
+            }
+            action(ChangeNote)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Note := 'code';
+                    CurrPage.Update(true);
+                end;
+            }
+            action(SaveNote)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Note := 'code';
+                    CurrPage.SaveRecord();
+                end;
+            }
+        }
+    }
+}
+
+page 56744 "PGF Document Both Fail"
+{
+    PageType = Document;
+    SourceTable = "PGF Host Row";
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            group(General)
+            {
+                field("Code"; Rec."Code") { ApplicationArea = All; }
+                field(Note; Rec.Note) { ApplicationArea = All; }
+                field(Kind; Rec.Kind) { ApplicationArea = All; }
+            }
+            part(Lines; "PGF Link Part")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Head Code" = field("Code");
+                UpdatePropagation = Both;
+            }
+            part(Lines2; "PGF Link Part")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Head Code" = field("Code");
+                UpdatePropagation = Both;
+            }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(RefreshPage)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    CurrPage.Update(false);
+                end;
+            }
+            action(ChangeKind)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Kind := 'K9';
+                    CurrPage.Update(true);
+                end;
+            }
+            action(ChangeNote)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Note := 'code';
+                    CurrPage.Update(true);
+                end;
+            }
+            action(SaveNote)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Note := 'code';
+                    CurrPage.SaveRecord();
+                end;
+            }
+        }
+    }
+}
+
+page 56745 "PGF Document Kind After"
+{
+    PageType = Document;
+    SourceTable = "PGF Host Row";
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            group(General)
+            {
+                field("Code"; Rec."Code") { ApplicationArea = All; }
+                field(Note; Rec.Note) { ApplicationArea = All; }
+                field(Kind; Rec.Kind) { ApplicationArea = All; }
+            }
+            part(Lines; "PGF Link Part")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Head Code" = field("Code");
+                UpdatePropagation = Both;
+            }
+            part(Lines2; "PGF Link Part")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Head Code" = field(Kind);
+                UpdatePropagation = Both;
+            }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(RefreshPage)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    CurrPage.Update(false);
+                end;
+            }
+            action(ChangeKind)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Kind := 'K9';
+                    CurrPage.Update(true);
+                end;
+            }
+            action(ChangeNote)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Note := 'code';
+                    CurrPage.Update(true);
+                end;
+            }
+            action(SaveNote)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Note := 'code';
+                    CurrPage.SaveRecord();
+                end;
+            }
+        }
+    }
+}
+
+page 56746 "PGF Document Quiet Factbox"
+{
+    PageType = Document;
+    SourceTable = "PGF Host Row";
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            group(General)
+            {
+                field("Code"; Rec."Code") { ApplicationArea = All; }
+                field(Note; Rec.Note) { ApplicationArea = All; }
+                field(Kind; Rec.Kind) { ApplicationArea = All; }
+            }
+            part(Lines; "PGF Link Part")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Head Code" = field("Code");
+                UpdatePropagation = Both;
+            }
+        }
+        area(FactBoxes)
+        {
+            part(Quiet; "PGF Quiet Part")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Head Code" = field("Code");
+                UpdatePropagation = Both;
+            }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(RefreshPage)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    CurrPage.Update(false);
+                end;
+            }
+            action(ChangeKind)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Kind := 'K9';
+                    CurrPage.Update(true);
+                end;
+            }
+            action(ChangeNote)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Note := 'code';
+                    CurrPage.Update(true);
+                end;
+            }
+            action(SaveNote)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Note := 'code';
+                    CurrPage.SaveRecord();
+                end;
+            }
+        }
+    }
+}
+
+page 56747 "PGF Document Lines Factbox"
+{
+    PageType = Document;
+    SourceTable = "PGF Host Row";
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            group(General)
+            {
+                field("Code"; Rec."Code") { ApplicationArea = All; }
+                field(Note; Rec.Note) { ApplicationArea = All; }
+                field(Kind; Rec.Kind) { ApplicationArea = All; }
+            }
+        }
+        area(FactBoxes)
+        {
+            part(Lines; "PGF Link Part")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Head Code" = field("Code");
+                UpdatePropagation = Both;
+            }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(RefreshPage)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    CurrPage.Update(false);
+                end;
+            }
+            action(ChangeKind)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Kind := 'K9';
+                    CurrPage.Update(true);
+                end;
+            }
+            action(ChangeNote)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Note := 'code';
+                    CurrPage.Update(true);
+                end;
+            }
+            action(SaveNote)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Note := 'code';
+                    CurrPage.SaveRecord();
+                end;
+            }
+        }
+    }
+}
+
+page 56748 "PGF Document Relation Link"
+{
+    PageType = Document;
+    SourceTable = "PGF Host Row";
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            group(General)
+            {
+                field("Code"; Rec."Code") { ApplicationArea = All; }
+                field(Note; Rec.Note) { ApplicationArea = All; }
+                field(Kind; Rec.Kind) { ApplicationArea = All; }
+            }
+            part(Lines; "PGF Relation Part")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Head Code" = field("Code");
+                UpdatePropagation = Both;
+            }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(RefreshPage)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    CurrPage.Update(false);
+                end;
+            }
+            action(ChangeKind)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Kind := 'K9';
+                    CurrPage.Update(true);
+                end;
+            }
+            action(ChangeNote)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Note := 'code';
+                    CurrPage.Update(true);
+                end;
+            }
+            action(SaveNote)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Note := 'code';
+                    CurrPage.SaveRecord();
+                end;
+            }
+        }
+    }
+}
+
+page 56749 "PGF Document Relation Quiet"
+{
+    PageType = Document;
+    SourceTable = "PGF Host Row";
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            group(General)
+            {
+                field("Code"; Rec."Code") { ApplicationArea = All; }
+                field(Note; Rec.Note) { ApplicationArea = All; }
+                field(Kind; Rec.Kind) { ApplicationArea = All; }
+            }
+            part(Lines; "PGF Relation Part")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Head Code" = field("Code");
+                UpdatePropagation = Both;
+            }
+            part(Quiet; "PGF Quiet Part")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Head Code" = field("Code");
+                UpdatePropagation = Both;
+            }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(RefreshPage)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    CurrPage.Update(false);
+                end;
+            }
+            action(ChangeKind)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Kind := 'K9';
+                    CurrPage.Update(true);
+                end;
+            }
+            action(ChangeNote)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Note := 'code';
+                    CurrPage.Update(true);
+                end;
+            }
+            action(SaveNote)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Note := 'code';
+                    CurrPage.SaveRecord();
+                end;
+            }
+        }
+    }
+}
+
+page 56750 "PGF Document Kind First LK"
+{
+    PageType = Document;
+    SourceTable = "PGF Host Row";
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            group(General)
+            {
+                field("Code"; Rec."Code") { ApplicationArea = All; }
+                field(Note; Rec.Note) { ApplicationArea = All; }
+                field(Kind; Rec.Kind) { ApplicationArea = All; }
+            }
+            part(Lines; "PGF Kind First Part")
+            {
+                ApplicationArea = All;
+                SubPageLink = Kind = field(Kind), "Head Code" = field("Code");
+                UpdatePropagation = Both;
+            }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(RefreshPage)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    CurrPage.Update(false);
+                end;
+            }
+            action(ChangeKind)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Kind := 'K9';
+                    CurrPage.Update(true);
+                end;
+            }
+            action(ChangeNote)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Note := 'code';
+                    CurrPage.Update(true);
+                end;
+            }
+            action(SaveNote)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Note := 'code';
+                    CurrPage.SaveRecord();
+                end;
+            }
+        }
+    }
+}
+
+page 56751 "PGF Document Kind First LC"
+{
+    PageType = Document;
+    SourceTable = "PGF Host Row";
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            group(General)
+            {
+                field("Code"; Rec."Code") { ApplicationArea = All; }
+                field(Note; Rec.Note) { ApplicationArea = All; }
+                field(Kind; Rec.Kind) { ApplicationArea = All; }
+            }
+            part(Lines; "PGF Kind First Part")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Head Code" = field("Code"), Kind = field(Kind);
+                UpdatePropagation = Both;
+            }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(RefreshPage)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    CurrPage.Update(false);
+                end;
+            }
+            action(ChangeKind)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Kind := 'K9';
+                    CurrPage.Update(true);
+                end;
+            }
+            action(ChangeNote)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Note := 'code';
+                    CurrPage.Update(true);
+                end;
+            }
+            action(SaveNote)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Note := 'code';
+                    CurrPage.SaveRecord();
+                end;
+            }
+        }
+    }
+}
+
+page 56752 "PGF Document Code First LK"
+{
+    PageType = Document;
+    SourceTable = "PGF Host Row";
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            group(General)
+            {
+                field("Code"; Rec."Code") { ApplicationArea = All; }
+                field(Note; Rec.Note) { ApplicationArea = All; }
+                field(Kind; Rec.Kind) { ApplicationArea = All; }
+            }
+            part(Lines; "PGF Code First Part")
+            {
+                ApplicationArea = All;
+                SubPageLink = Kind = field(Kind), "Head Code" = field("Code");
+                UpdatePropagation = Both;
+            }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(RefreshPage)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    CurrPage.Update(false);
+                end;
+            }
+            action(ChangeKind)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Kind := 'K9';
+                    CurrPage.Update(true);
+                end;
+            }
+            action(ChangeNote)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Note := 'code';
+                    CurrPage.Update(true);
+                end;
+            }
+            action(SaveNote)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Note := 'code';
+                    CurrPage.SaveRecord();
+                end;
+            }
+        }
+    }
+}
+
+page 56753 "PGF Document Code First LC"
+{
+    PageType = Document;
+    SourceTable = "PGF Host Row";
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            group(General)
+            {
+                field("Code"; Rec."Code") { ApplicationArea = All; }
+                field(Note; Rec.Note) { ApplicationArea = All; }
+                field(Kind; Rec.Kind) { ApplicationArea = All; }
+            }
+            part(Lines; "PGF Code First Part")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Head Code" = field("Code"), Kind = field(Kind);
+                UpdatePropagation = Both;
+            }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(RefreshPage)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    CurrPage.Update(false);
+                end;
+            }
+            action(ChangeKind)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Kind := 'K9';
+                    CurrPage.Update(true);
+                end;
+            }
+            action(ChangeNote)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Note := 'code';
+                    CurrPage.Update(true);
+                end;
+            }
+            action(SaveNote)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Note := 'code';
+                    CurrPage.SaveRecord();
+                end;
+            }
+        }
+    }
+}
