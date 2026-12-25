@@ -132,7 +132,7 @@ codeunit 75210 "HT Rendered Text Tests"
         Observer.Verify();
     end;
 
-    // The stream of a saved Html body has a length above zero, and that length equals itself.
+    // The stream of a saved Html body has a length above zero.
     [Test]
     procedure Html_Stream_LengthComparisons()
     var
@@ -150,16 +150,100 @@ codeunit 75210 "HT Rendered Text Tests"
         Observer.Observe('> 0', Format(InS.Length() > 0));
         Observer.Observe('= 0', Format(InS.Length() = 0));
         Observer.Observe('<> 0', Format(InS.Length() <> 0));
-        Observer.Observe('= itself', Format(InS.Length() = InS.Length()));
-        Observer.Observe('< itself', Format(InS.Length() < InS.Length()));
         Observer.Expect('< 1', 'No');
         Observer.Expect('<= 0', 'No');
         Observer.Expect('>= 1', 'Yes');
         Observer.Expect('> 0', 'Yes');
         Observer.Expect('= 0', 'No');
         Observer.Expect('<> 0', 'Yes');
+        Observer.Verify();
+    end;
+
+    // A copy of the length of the saved body's stream compares equal to it, with all six operators.
+    [Test]
+    procedure Html_Stream_LengthCopies()
+    var
+        Observer: Codeunit "Probe Observer";
+        TempBlob: Codeunit "Temp Blob";
+        InS: InStream;
+        Saved: Boolean;
+        A: BigInteger;
+        B: BigInteger;
+        N: Integer;
+        D: Decimal;
+    begin
+        Rows(2);
+        TrySaveHtml(Report::"HT Word Rpt", TempBlob, Saved);
+        TempBlob.CreateInStream(InS, TextEncoding::UTF8);
+        A := InS.Length();
+        B := A;
+        N := A;
+        D := A;
+        Observer.Observe('copy =', Format(A = B));
+        Observer.Observe('copy <>', Format(A <> B));
+        Observer.Observe('copy <', Format(A < B));
+        Observer.Observe('copy <=', Format(A <= B));
+        Observer.Observe('copy >', Format(A > B));
+        Observer.Observe('copy >=', Format(A >= B));
+        Observer.Observe('Integer copy =', Format(N = A));
+        Observer.Observe('Integer copy <>', Format(N <> A));
+        Observer.Observe('Integer copy <', Format(N < A));
+        Observer.Observe('Integer copy <=', Format(N <= A));
+        Observer.Observe('Integer copy >', Format(N > A));
+        Observer.Observe('Integer copy >=', Format(N >= A));
+        Observer.Observe('Decimal copy =', Format(D = A));
+        Observer.Observe('Decimal copy <>', Format(D <> A));
+        Observer.Observe('Decimal copy <', Format(D < A));
+        Observer.Observe('Decimal copy <=', Format(D <= A));
+        Observer.Observe('Decimal copy >', Format(D > A));
+        Observer.Observe('Decimal copy >=', Format(D >= A));
+        Observer.Observe('<= MaxInt', Format(A <= 2147483647));
+        Observer.Expect('copy =', 'Yes');
+        Observer.Expect('copy <>', 'No');
+        Observer.Expect('copy <', 'No');
+        Observer.Expect('copy <=', 'Yes');
+        Observer.Expect('copy >', 'No');
+        Observer.Expect('copy >=', 'Yes');
+        Observer.Expect('Integer copy =', 'Yes');
+        Observer.Expect('Integer copy <>', 'No');
+        Observer.Expect('Integer copy <', 'No');
+        Observer.Expect('Integer copy <=', 'Yes');
+        Observer.Expect('Integer copy >', 'No');
+        Observer.Expect('Integer copy >=', 'Yes');
+        Observer.Expect('Decimal copy =', 'Yes');
+        Observer.Expect('Decimal copy <>', 'No');
+        Observer.Expect('Decimal copy <', 'No');
+        Observer.Expect('Decimal copy <=', 'Yes');
+        Observer.Expect('Decimal copy >', 'No');
+        Observer.Expect('Decimal copy >=', 'Yes');
+        Observer.Expect('<= MaxInt', 'Yes');
+        Observer.Verify();
+    end;
+
+    // Two reads of the length are equal, their difference is zero and neither is above the largest Integer.
+    [Test]
+    procedure Html_Stream_LengthTwoReads()
+    var
+        Observer: Codeunit "Probe Observer";
+        TempBlob: Codeunit "Temp Blob";
+        InS: InStream;
+        Saved: Boolean;
+        A: BigInteger;
+        B: BigInteger;
+    begin
+        Rows(2);
+        TrySaveHtml(Report::"HT Word Rpt", TempBlob, Saved);
+        TempBlob.CreateInStream(InS, TextEncoding::UTF8);
+        A := InS.Length();
+        B := A;
+        Observer.Observe('= itself', Format(InS.Length() = InS.Length()));
+        Observer.Observe('< itself', Format(InS.Length() < InS.Length()));
+        Observer.Observe('A - B = 0', Format(A - B = 0));
+        Observer.Observe('> MaxInt', Format(A > 2147483647));
         Observer.Expect('= itself', 'Yes');
         Observer.Expect('< itself', 'No');
+        Observer.Expect('A - B = 0', 'Yes');
+        Observer.Expect('> MaxInt', 'No');
         Observer.Verify();
     end;
 
