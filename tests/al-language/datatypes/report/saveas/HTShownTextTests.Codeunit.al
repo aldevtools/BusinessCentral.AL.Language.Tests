@@ -304,6 +304,7 @@ codeunit 85702 "HT Shown Text Tests"
     end;
 
     // ExtendedDatatype = Masked shows ten bullets for a short and for a long rendered body.
+    // Cell on BC 28.5: ShownBody_Masked_ShortAndLong, run in a standalone app.
     [Test]
     procedure ShownBody_Masked_ShortAndLong()
     var
@@ -312,13 +313,13 @@ codeunit 85702 "HT Shown Text Tests"
         Lengths: array[2] of Integer;
     begin
         Clear(Letters);
-        Held.SetText(RenderRepeated(1));
+        Held.SetText(RenderBody(1));
         Lengths[1] := StrLen(Held.GetText());
         BodyPage.OpenView();
         Put('short PXMask', BodyPage.PXMask.Value());
         Put('short MXMask', BodyPage.MXMask.Value());
         BodyPage.Close();
-        Held.SetText(RenderRepeated(200));
+        Held.SetText(RenderStatic());
         Lengths[2] := StrLen(Held.GetText());
         BodyPage.OpenView();
         Put('long PXMask', BodyPage.PXMask.Value());
@@ -2614,23 +2615,14 @@ codeunit 85702 "HT Shown Text Tests"
         exit(Body);
     end;
 
-    // The body of HtMain.docx, whose repeater prints every row, so more rows give a longer text.
-    local procedure RenderRepeated(Rows: Integer): Text
+    // The body of the hand-built layout HtMain.docx, a longer text than the one of the generated layout of HT Word Rpt.
+    local procedure RenderStatic(): Text
     var
-        Row: Record "HT Row";
         TempBlob: Codeunit "Temp Blob";
         OutS: OutStream;
         InS: InStream;
         Body: Text;
-        I: Integer;
     begin
-        Row.DeleteAll();
-        for I := 1 to Rows do begin
-            Row.Init();
-            Row.Id := I;
-            Row.Txt := 'HTROW' + Format(I);
-            Row.Insert();
-        end;
         Commit();
         TempBlob.CreateOutStream(OutS, TextEncoding::UTF8);
         Report.SaveAs(Report::"HT Static Rpt", '', ReportFormat::Html, OutS);

@@ -100,6 +100,7 @@ codeunit 75210 "HT Rendered Text Tests"
     end;
 
     // Format with format number 0, 1, 2 or 9 gives the text of a rendered body unchanged, on a Text and on a Variant.
+    // Cell on BC 28.5: Html_Body_FormatWithNumber, run in a standalone app.
     [Test]
     procedure Html_Body_FormatWithNumber()
     var
@@ -133,6 +134,7 @@ codeunit 75210 "HT Rendered Text Tests"
     end;
 
     // The stream of a saved Html body has a length above zero.
+    // Cell on BC 28.5: Html_Stream_LengthComparisons, run in a standalone app.
     [Test]
     procedure Html_Stream_LengthComparisons()
     var
@@ -160,6 +162,7 @@ codeunit 75210 "HT Rendered Text Tests"
     end;
 
     // A copy of the length of the saved body's stream compares equal to it, with all six operators.
+    // Cell on BC 28.5: Html_Stream_LengthCopies, run in a standalone app.
     [Test]
     procedure Html_Stream_LengthCopies()
     var
@@ -221,6 +224,7 @@ codeunit 75210 "HT Rendered Text Tests"
     end;
 
     // Two reads of the length are equal, their difference is zero and neither is above the largest Integer.
+    // Cell on BC 28.5: Html_Stream_LengthTwoReads, run in a standalone app.
     [Test]
     procedure Html_Stream_LengthTwoReads()
     var
