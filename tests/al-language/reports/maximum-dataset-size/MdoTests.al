@@ -8,7 +8,7 @@
 //     statement it raises it. The same for every trigger, no layout, an RDLC and a Word layout, a reportextension, Xml, Pdf and Word.
 //     An inner SaveAs with its result used answers false and the outer report goes on. BC 27 only, and not in every cell: the outer
 //     report is cancelled too, at the first AG1 or PostDI from the inner run on; from OnPostReport SaveAs answers false or raises with the
-//     whole output in the stream (measured on BC 27.5 in 69 cells of corpus CI run 51598514265; ReadSecondAnswerAsFirst);
+//     whole output in the stream (measured in 69 cells on the BC 27.5 leg of corpus CI on 2026-12-24; ReadSecondAnswerAsFirst);
 //   - a row that the outer report's trigger wrote before the cancel stays;
 //   - OnInitReport: Report.SaveAs(Id, ..) with its result used answers false, SaveAs on a report variable raises, also with its result
 //     used. The same for the limit error and for Error('text').

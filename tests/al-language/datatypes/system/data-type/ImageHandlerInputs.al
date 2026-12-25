@@ -14,7 +14,7 @@
 //     as the input.
 //   - JPEG: baseline and progressive give 16x8. A file cut after its start marker, after the first segment or inside the frame header gives
 //     1x1; a file cut after the frame header, before the scan or inside the scan gives 8x4. ScaleDown writes an output
-//     as long as the input for the 1x1 ones and resizes the others; a resized JPEG is a JPEG, as on Windows BC 28.4 (nightly run 51026542949,
+//     as long as the input for the 1x1 ones and resizes the others; a resized JPEG is a JPEG, as on Windows BC 28.4 (Windows nightly of 2026-12-22,
 //     LT IH Scale). Its length is not asserted: the bc-linux image writes 759 bytes with its own encoder, Windows BC has not been read for it.
 //   - BMP: the 54-byte header alone, a cut body and a top-down bitmap (negative height) give 8x4; the 14-byte file header alone gives 1x1.
 //     A bitmap with the 12-byte OS/2 core header gives 262152x1572865, the header read as if it were the 40-byte one.
