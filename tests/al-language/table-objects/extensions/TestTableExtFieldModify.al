@@ -35,7 +35,8 @@
 // the table and the extension use, and the other languages stay. Several extensions of one app apply by object id, so for each
 // language (ENU and DEU measured) the highest id that sets it stands, whatever their names and places in the file. A field without a caption
 // has its name as the ENU entry. A TableFilter and the error of a page control name the field by the same caption. A page control over a
-// field whose CaptionML has no ENU entry shows the name of the control, in Caption() and in the error. OptionCaption and
+// field whose CaptionML has no ENU entry shows the name of the control under
+// GlobalLanguage 1033, in Caption() and in the error. OptionCaption and
 // OptionCaptionML behave the same under GlobalLanguage 1033.
 
 codeunit 60500 "TableExt Field Modify"
@@ -673,6 +674,58 @@ codeunit 60500 "TableExt Field Modify"
     end;
 
     [Test]
+    procedure PageControl_OwnCaptionML_OverFieldCaptions()
+    // CLAIM: the caption a page control with a CaptionML of its own shows, over fields with and without a caption that an extension
+    // changes, on a page opened under GlobalLanguage 1033 and under 1031, and the caption in the error of a value it does not take.
+    var
+        Card: TestPage "TableExt Caption Card";
+        Language: Integer;
+        Observer: Codeunit "Probe Observer";
+    begin
+        Card.OpenView();
+        Observer.Observe('noCaption', Card.OwnA.Caption());
+        Observer.Observe('caption', Card.OwnB.Caption());
+        Observer.Observe('captionML', Card.OwnC.Caption());
+        Observer.Observe('changedCaptionML', Card.OwnD.Caption());
+        Observer.Observe('captionChangedByCaptionML', Card.OwnE.Caption());
+        Observer.Observe('ownDeuOnly', Card.OwnF.Caption());
+        Observer.Observe('ownBoth', Card.OwnG.Caption());
+        Card.Close();
+        Card.OpenNew();
+        asserterror Card.OwnNumber.SetValue('abc');
+        Observer.Observe('error', GetLastErrorText());
+        Card.Close();
+        Language := GlobalLanguage();
+        GlobalLanguage(1031);
+        Card.OpenView();
+        Observer.Observe('noCaptionGerman', Card.OwnA.Caption());
+        Observer.Observe('captionGerman', Card.OwnB.Caption());
+        Observer.Observe('captionMLGerman', Card.OwnC.Caption());
+        Observer.Observe('changedCaptionMLGerman', Card.OwnD.Caption());
+        Observer.Observe('captionChangedByCaptionMLGerman', Card.OwnE.Caption());
+        Observer.Observe('ownDeuOnlyGerman', Card.OwnF.Caption());
+        Observer.Observe('ownBothGerman', Card.OwnG.Caption());
+        Card.Close();
+        GlobalLanguage(Language);
+        Observer.Expect('noCaption', 'Control A');
+        Observer.Expect('caption', 'Control B');
+        Observer.Expect('captionML', 'Control C');
+        Observer.Expect('changedCaptionML', 'Control D');
+        Observer.Expect('captionChangedByCaptionML', 'Control E');
+        Observer.Expect('ownDeuOnly', 'Base ML 26');
+        Observer.Expect('ownBoth', 'Control G');
+        Observer.Expect('error', 'Validation error for Field: OwnNumber,  Message = ''Your entry of ''abc'' is not an acceptable value for ''Control Number''. The value "abc" can''t be evaluated into type Integer. (Select Refresh to discard errors)''');
+        Observer.Expect('noCaptionGerman', 'Control A');
+        Observer.Expect('captionGerman', 'Control B');
+        Observer.Expect('captionMLGerman', 'Control C');
+        Observer.Expect('changedCaptionMLGerman', 'Control D');
+        Observer.Expect('captionChangedByCaptionMLGerman', 'Control E');
+        Observer.Expect('ownDeuOnlyGerman', 'Element F');
+        Observer.Expect('ownBothGerman', 'Element G');
+        Observer.Verify();
+    end;
+
+    [Test]
     procedure TableExtModify_CaptionOfSeveralExtensions_German()
     // CLAIM: the caption of the fields that several extensions of one app change, under GlobalLanguage 1031.
     var
@@ -1090,6 +1143,14 @@ page 88287 "TableExt Caption Card"
             field(Cell88290; Rec."Cell 88290") { }
             field(Cell88291; Rec."Cell 88291") { }
             field(Number88292; Rec."Number 88292") { }
+            field(OwnA; Rec."Cell 88287") { CaptionML = ENU = 'Control A'; }
+            field(OwnB; Rec."Cell 14") { CaptionML = ENU = 'Control B'; }
+            field(OwnC; Rec."Cell 26") { CaptionML = ENU = 'Control C'; }
+            field(OwnD; Rec."Cell 12") { CaptionML = ENU = 'Control D'; }
+            field(OwnE; Rec."Cell 10") { CaptionML = ENU = 'Control E'; }
+            field(OwnF; Rec."Cell 26") { CaptionML = DEU = 'Element F'; }
+            field(OwnG; Rec."Cell 26") { CaptionML = ENU = 'Control G', DEU = 'Element G'; }
+            field(OwnNumber; Rec."Number 50") { CaptionML = ENU = 'Control Number'; }
         }
     }
 }
