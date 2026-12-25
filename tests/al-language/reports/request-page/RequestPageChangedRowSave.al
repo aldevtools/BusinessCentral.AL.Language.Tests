@@ -8,11 +8,21 @@
 //   fields of Rec and the rows of its table; then the stored rows and the table triggers that ran.
 //   Codeunit 60025 "ALT Global Trigger Sub" turns on the global triggers for table ALT Triggered, so the DbTableCode tests also log
 //   OnGlobalModify and the like.
-// Results: still measuring (every test ends with Observer.Finish until the values of BC are in).
+// Results (27.5, 28.5 and 29.0 alike):
+//   When: a changed row is written when the request page closes, after the last SetValue and before OnQueryClosePage. Cancel writes it as OK does.
+//     A temporary source table and a database table behave the same.
+//   OnModifyRecord runs once, before the write. When it returns false, or with ModifyAllowed = false, the row is not written. After OK, Rec then keeps
+//     the typed values up to OnPreReport; after Cancel, Rec is back at the stored values in OnQueryClosePage.
+//   A table with code: the validate triggers run at each SetValue, the modify triggers once at the close, on a temporary table too. Only the database
+//     table also runs the global and database modify triggers.
+//   A field set and set back to its first value still counts as a change: OnModifyRecord and the modify triggers of the table run. With no field set, none
+//     of them runs.
+//   Report.RunRequestPage does the same; it returns a text after OK and an empty text after Cancel.
+//   A temporary table without a row: SetValue raises, for OK and for Cancel.
 // Already pinned elsewhere: OK on a database row of a table without code (RsRequestPageRec.al, YRequestPage.al), here as a control; the page
 //   triggers of a report extension (Y80ReportExtRequestPage.al).
 // Not measured: a table extension trigger or an event subscriber on the table, two rows and a move between them, New() on the request page.
-// BC versions: 27, 28, 29
+// BC versions: 27.5, 28.5, 29.0
 
 // local object: the request page, its source table and its triggers are what is measured
 // temporary table without code, row with a blank key inserted in OnOpenPage
@@ -720,1146 +730,1241 @@ codeunit 81439 "RPT RQS Tests"
 
     [Test]
     [HandlerFunctions('TempPlainHandler')]
-    procedure RequestPage_TempPlain_Run_SetOne_OK()
-    // CLAIM: Report.Run: temporary table without code, row with a blank key inserted in OnOpenPage; one field set, then OK.
+    procedure RequestPage_TempPlain_Run_SetOne_OK_RowWritten()
+    // CLAIM: Report.Run: temporary table without code, row with a blank key inserted in OnOpenPage; one field set, then OK: the row is written before OnQueryClosePage.
     begin
         Initialize();
         Change := 'SetOne';
         CloseWith := 'OK';
         Report.Run(Report::"RPT RQS TempPlain");
         Observer.Observe('result', Result());
-        Observer.Finish();
+        Observer.Expect('result', 'opened [|0.00];set;OnQueryClosePage OK rec=[typed|0] rows=[typed|0];OnClosePage rec=[typed|0] rows=[typed|0];OnPreReport rec=[typed|0] rows=[typed|0]; stored[stored|0][stored|0] triggers');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('TempPlainHandler')]
-    procedure RequestPage_TempPlain_Run_SetOne_Cancel()
-    // CLAIM: Report.Run: temporary table without code, row with a blank key inserted in OnOpenPage; one field set, then Cancel.
+    procedure RequestPage_TempPlain_Run_SetOne_Cancel_RowWritten()
+    // CLAIM: Report.Run: temporary table without code, row with a blank key inserted in OnOpenPage; one field set, then Cancel: the row is written before OnQueryClosePage.
     begin
         Initialize();
         Change := 'SetOne';
         CloseWith := 'Cancel';
         Report.Run(Report::"RPT RQS TempPlain");
         Observer.Observe('result', Result());
-        Observer.Finish();
+        Observer.Expect('result', 'opened [|0.00];set;OnQueryClosePage Cancel rec=[typed|0] rows=[typed|0];OnClosePage rec=[typed|0] rows=[typed|0]; stored[stored|0][stored|0] triggers');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('TempPlainHandler')]
-    procedure RequestPage_TempPlain_Run_SetTwo_OK()
-    // CLAIM: Report.Run: temporary table without code, row with a blank key inserted in OnOpenPage; two fields set, then OK (the blocker).
+    procedure RequestPage_TempPlain_Run_SetTwo_OK_RowWritten()
+    // CLAIM: Report.Run: temporary table without code, row with a blank key inserted in OnOpenPage; two fields set, then OK (the blocker): the row is written before OnQueryClosePage.
     begin
         Initialize();
         Change := 'SetTwo';
         CloseWith := 'OK';
         Report.Run(Report::"RPT RQS TempPlain");
         Observer.Observe('result', Result());
-        Observer.Finish();
+        Observer.Expect('result', 'opened [|0.00];set;OnQueryClosePage OK rec=[typed|7] rows=[typed|7];OnClosePage rec=[typed|7] rows=[typed|7];OnPreReport rec=[typed|7] rows=[typed|7]; stored[stored|0][stored|0] triggers');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('TempPlainHandler')]
-    procedure RequestPage_TempPlain_Run_SetTwo_Cancel()
-    // CLAIM: Report.Run: temporary table without code, row with a blank key inserted in OnOpenPage; two fields set, then Cancel.
+    procedure RequestPage_TempPlain_Run_SetTwo_Cancel_RowWritten()
+    // CLAIM: Report.Run: temporary table without code, row with a blank key inserted in OnOpenPage; two fields set, then Cancel: the row is written before OnQueryClosePage.
     begin
         Initialize();
         Change := 'SetTwo';
         CloseWith := 'Cancel';
         Report.Run(Report::"RPT RQS TempPlain");
         Observer.Observe('result', Result());
-        Observer.Finish();
+        Observer.Expect('result', 'opened [|0.00];set;OnQueryClosePage Cancel rec=[typed|7] rows=[typed|7];OnClosePage rec=[typed|7] rows=[typed|7]; stored[stored|0][stored|0] triggers');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('TempPlainHandler')]
-    procedure RequestPage_TempPlain_Run_SetBack_OK()
-    // CLAIM: Report.Run: temporary table without code, row with a blank key inserted in OnOpenPage; a field set and set back to its first value, then OK.
+    procedure RequestPage_TempPlain_Run_SetBack_OK_ValuesUnchanged()
+    // CLAIM: Report.Run: temporary table without code, row with a blank key inserted in OnOpenPage; a field set and set back to its first value, then OK: the row keeps its values.
     begin
         Initialize();
         Change := 'SetBack';
         CloseWith := 'OK';
         Report.Run(Report::"RPT RQS TempPlain");
         Observer.Observe('result', Result());
-        Observer.Finish();
+        Observer.Expect('result', 'opened [|0.00];set;OnQueryClosePage OK rec=[|0] rows=[|0];OnClosePage rec=[|0] rows=[|0];OnPreReport rec=[|0] rows=[|0]; stored[stored|0][stored|0] triggers');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('TempPlainHandler')]
-    procedure RequestPage_TempPlain_Run_Untouched_OK()
-    // CLAIM: Report.Run: temporary table without code, row with a blank key inserted in OnOpenPage; no field set, then OK.
+    procedure RequestPage_TempPlain_Run_Untouched_OK_NothingWritten()
+    // CLAIM: Report.Run: temporary table without code, row with a blank key inserted in OnOpenPage; no field set, then OK: nothing is written and no modify trigger runs.
     begin
         Initialize();
         Change := 'Untouched';
         CloseWith := 'OK';
         Report.Run(Report::"RPT RQS TempPlain");
         Observer.Observe('result', Result());
-        Observer.Finish();
+        Observer.Expect('result', 'opened [|0.00];set;OnQueryClosePage OK rec=[|0] rows=[|0];OnClosePage rec=[|0] rows=[|0];OnPreReport rec=[|0] rows=[|0]; stored[stored|0][stored|0] triggers');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('TempPlainHandler')]
-    procedure RequestPage_TempPlain_RunRequestPage_SetTwo_OK()
-    // CLAIM: Report.RunRequestPage: temporary table without code, row with a blank key inserted in OnOpenPage; two fields set, then OK (the blocker).
+    procedure RequestPage_TempPlain_RunRequestPage_SetTwo_OK_RowWritten()
+    // CLAIM: Report.RunRequestPage: temporary table without code, row with a blank key inserted in OnOpenPage; two fields set, then OK (the blocker): the row is written before OnQueryClosePage.
     begin
         Initialize();
         Change := 'SetTwo';
         CloseWith := 'OK';
         Log.Add('returned text ' + Format(Report.RunRequestPage(Report::"RPT RQS TempPlain") <> ''));
         Observer.Observe('result', Result());
-        Observer.Finish();
+        Observer.Expect('result', 'opened [|0.00];set;OnQueryClosePage OK rec=[typed|7] rows=[typed|7];OnClosePage rec=[typed|7] rows=[typed|7];returned text Yes; stored[stored|0][stored|0] triggers');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('TempPlainHandler')]
-    procedure RequestPage_TempPlain_RunRequestPage_SetTwo_Cancel()
-    // CLAIM: Report.RunRequestPage: temporary table without code, row with a blank key inserted in OnOpenPage; two fields set, then Cancel.
+    procedure RequestPage_TempPlain_RunRequestPage_SetTwo_Cancel_RowWritten()
+    // CLAIM: Report.RunRequestPage: temporary table without code, row with a blank key inserted in OnOpenPage; two fields set, then Cancel: the row is written before OnQueryClosePage.
     begin
         Initialize();
         Change := 'SetTwo';
         CloseWith := 'Cancel';
         Log.Add('returned text ' + Format(Report.RunRequestPage(Report::"RPT RQS TempPlain") <> ''));
         Observer.Observe('result', Result());
-        Observer.Finish();
+        Observer.Expect('result', 'opened [|0.00];set;OnQueryClosePage Cancel rec=[typed|7] rows=[typed|7];OnClosePage rec=[typed|7] rows=[typed|7];returned text No; stored[stored|0][stored|0] triggers');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('TempModifyTrueHandler')]
-    procedure RequestPage_TempModifyTrue_Run_SetOne_OK()
-    // CLAIM: Report.Run: the same with OnModifyRecord that returns true; one field set, then OK.
+    procedure RequestPage_TempModifyTrue_Run_SetOne_OK_RowWritten()
+    // CLAIM: Report.Run: the same with OnModifyRecord that returns true; one field set, then OK: the row is written before OnQueryClosePage.
     begin
         Initialize();
         Change := 'SetOne';
         CloseWith := 'OK';
         Report.Run(Report::"RPT RQS TempModifyTrue");
         Observer.Observe('result', Result());
-        Observer.Finish();
+        Observer.Expect('result', 'opened [|0.00];set;OnModifyRecord rec=[typed|0] rows=[|0];OnQueryClosePage OK rec=[typed|0] rows=[typed|0];OnClosePage rec=[typed|0] rows=[typed|0];OnPreReport rec=[typed|0] rows=[typed|0]; stored[stored|0][stored|0] triggers');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('TempModifyTrueHandler')]
-    procedure RequestPage_TempModifyTrue_Run_SetOne_Cancel()
-    // CLAIM: Report.Run: the same with OnModifyRecord that returns true; one field set, then Cancel.
+    procedure RequestPage_TempModifyTrue_Run_SetOne_Cancel_RowWritten()
+    // CLAIM: Report.Run: the same with OnModifyRecord that returns true; one field set, then Cancel: the row is written before OnQueryClosePage.
     begin
         Initialize();
         Change := 'SetOne';
         CloseWith := 'Cancel';
         Report.Run(Report::"RPT RQS TempModifyTrue");
         Observer.Observe('result', Result());
-        Observer.Finish();
+        Observer.Expect('result', 'opened [|0.00];set;OnModifyRecord rec=[typed|0] rows=[|0];OnQueryClosePage Cancel rec=[typed|0] rows=[typed|0];OnClosePage rec=[typed|0] rows=[typed|0]; stored[stored|0][stored|0] triggers');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('TempModifyTrueHandler')]
-    procedure RequestPage_TempModifyTrue_Run_SetTwo_OK()
-    // CLAIM: Report.Run: the same with OnModifyRecord that returns true; two fields set, then OK (the blocker).
+    procedure RequestPage_TempModifyTrue_Run_SetTwo_OK_RowWritten()
+    // CLAIM: Report.Run: the same with OnModifyRecord that returns true; two fields set, then OK (the blocker): the row is written before OnQueryClosePage.
     begin
         Initialize();
         Change := 'SetTwo';
         CloseWith := 'OK';
         Report.Run(Report::"RPT RQS TempModifyTrue");
         Observer.Observe('result', Result());
-        Observer.Finish();
+        Observer.Expect('result', 'opened [|0.00];set;OnModifyRecord rec=[typed|7] rows=[|0];OnQueryClosePage OK rec=[typed|7] rows=[typed|7];OnClosePage rec=[typed|7] rows=[typed|7];OnPreReport rec=[typed|7] rows=[typed|7]; stored[stored|0][stored|0] triggers');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('TempModifyTrueHandler')]
-    procedure RequestPage_TempModifyTrue_Run_SetTwo_Cancel()
-    // CLAIM: Report.Run: the same with OnModifyRecord that returns true; two fields set, then Cancel.
+    procedure RequestPage_TempModifyTrue_Run_SetTwo_Cancel_RowWritten()
+    // CLAIM: Report.Run: the same with OnModifyRecord that returns true; two fields set, then Cancel: the row is written before OnQueryClosePage.
     begin
         Initialize();
         Change := 'SetTwo';
         CloseWith := 'Cancel';
         Report.Run(Report::"RPT RQS TempModifyTrue");
         Observer.Observe('result', Result());
-        Observer.Finish();
+        Observer.Expect('result', 'opened [|0.00];set;OnModifyRecord rec=[typed|7] rows=[|0];OnQueryClosePage Cancel rec=[typed|7] rows=[typed|7];OnClosePage rec=[typed|7] rows=[typed|7]; stored[stored|0][stored|0] triggers');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('TempModifyTrueHandler')]
-    procedure RequestPage_TempModifyTrue_Run_SetBack_OK()
-    // CLAIM: Report.Run: the same with OnModifyRecord that returns true; a field set and set back to its first value, then OK.
+    procedure RequestPage_TempModifyTrue_Run_SetBack_OK_ValuesUnchanged()
+    // CLAIM: Report.Run: the same with OnModifyRecord that returns true; a field set and set back to its first value, then OK: the row keeps its values.
     begin
         Initialize();
         Change := 'SetBack';
         CloseWith := 'OK';
         Report.Run(Report::"RPT RQS TempModifyTrue");
         Observer.Observe('result', Result());
-        Observer.Finish();
+        Observer.Expect('result', 'opened [|0.00];set;OnModifyRecord rec=[|0] rows=[|0];OnQueryClosePage OK rec=[|0] rows=[|0];OnClosePage rec=[|0] rows=[|0];OnPreReport rec=[|0] rows=[|0]; stored[stored|0][stored|0] triggers');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('TempModifyTrueHandler')]
-    procedure RequestPage_TempModifyTrue_Run_Untouched_OK()
-    // CLAIM: Report.Run: the same with OnModifyRecord that returns true; no field set, then OK.
+    procedure RequestPage_TempModifyTrue_Run_Untouched_OK_NothingWritten()
+    // CLAIM: Report.Run: the same with OnModifyRecord that returns true; no field set, then OK: nothing is written and no modify trigger runs.
     begin
         Initialize();
         Change := 'Untouched';
         CloseWith := 'OK';
         Report.Run(Report::"RPT RQS TempModifyTrue");
         Observer.Observe('result', Result());
-        Observer.Finish();
+        Observer.Expect('result', 'opened [|0.00];set;OnQueryClosePage OK rec=[|0] rows=[|0];OnClosePage rec=[|0] rows=[|0];OnPreReport rec=[|0] rows=[|0]; stored[stored|0][stored|0] triggers');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('TempModifyTrueHandler')]
-    procedure RequestPage_TempModifyTrue_RunRequestPage_SetTwo_OK()
-    // CLAIM: Report.RunRequestPage: the same with OnModifyRecord that returns true; two fields set, then OK (the blocker).
+    procedure RequestPage_TempModifyTrue_RunRequestPage_SetTwo_OK_RowWritten()
+    // CLAIM: Report.RunRequestPage: the same with OnModifyRecord that returns true; two fields set, then OK (the blocker): the row is written before OnQueryClosePage.
     begin
         Initialize();
         Change := 'SetTwo';
         CloseWith := 'OK';
         Log.Add('returned text ' + Format(Report.RunRequestPage(Report::"RPT RQS TempModifyTrue") <> ''));
         Observer.Observe('result', Result());
-        Observer.Finish();
+        Observer.Expect('result', 'opened [|0.00];set;OnModifyRecord rec=[typed|7] rows=[|0];OnQueryClosePage OK rec=[typed|7] rows=[typed|7];OnClosePage rec=[typed|7] rows=[typed|7];returned text Yes; stored[stored|0][stored|0] triggers');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('TempModifyTrueHandler')]
-    procedure RequestPage_TempModifyTrue_RunRequestPage_SetTwo_Cancel()
-    // CLAIM: Report.RunRequestPage: the same with OnModifyRecord that returns true; two fields set, then Cancel.
+    procedure RequestPage_TempModifyTrue_RunRequestPage_SetTwo_Cancel_RowWritten()
+    // CLAIM: Report.RunRequestPage: the same with OnModifyRecord that returns true; two fields set, then Cancel: the row is written before OnQueryClosePage.
     begin
         Initialize();
         Change := 'SetTwo';
         CloseWith := 'Cancel';
         Log.Add('returned text ' + Format(Report.RunRequestPage(Report::"RPT RQS TempModifyTrue") <> ''));
         Observer.Observe('result', Result());
-        Observer.Finish();
+        Observer.Expect('result', 'opened [|0.00];set;OnModifyRecord rec=[typed|7] rows=[|0];OnQueryClosePage Cancel rec=[typed|7] rows=[typed|7];OnClosePage rec=[typed|7] rows=[typed|7];returned text No; stored[stored|0][stored|0] triggers');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('TempModifyFalseHandler')]
-    procedure RequestPage_TempModifyFalse_Run_SetOne_OK()
-    // CLAIM: Report.Run: the same with OnModifyRecord that returns false; one field set, then OK.
+    procedure RequestPage_TempModifyFalse_Run_SetOne_OK_OnlyRecChanged()
+    // CLAIM: Report.Run: the same with OnModifyRecord that returns false; one field set, then OK: the row is not written, and Rec keeps the typed values.
     begin
         Initialize();
         Change := 'SetOne';
         CloseWith := 'OK';
         Report.Run(Report::"RPT RQS TempModifyFalse");
         Observer.Observe('result', Result());
-        Observer.Finish();
+        Observer.Expect('result', 'opened [|0.00];set;OnModifyRecord rec=[typed|0] rows=[|0];OnQueryClosePage OK rec=[typed|0] rows=[|0];OnClosePage rec=[typed|0] rows=[|0];OnPreReport rec=[typed|0] rows=[|0]; stored[stored|0][stored|0] triggers');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('TempModifyFalseHandler')]
-    procedure RequestPage_TempModifyFalse_Run_SetOne_Cancel()
-    // CLAIM: Report.Run: the same with OnModifyRecord that returns false; one field set, then Cancel.
+    procedure RequestPage_TempModifyFalse_Run_SetOne_Cancel_ChangeDropped()
+    // CLAIM: Report.Run: the same with OnModifyRecord that returns false; one field set, then Cancel: the row is not written, and Rec is back at the stored values.
     begin
         Initialize();
         Change := 'SetOne';
         CloseWith := 'Cancel';
         Report.Run(Report::"RPT RQS TempModifyFalse");
         Observer.Observe('result', Result());
-        Observer.Finish();
+        Observer.Expect('result', 'opened [|0.00];set;OnModifyRecord rec=[typed|0] rows=[|0];OnQueryClosePage Cancel rec=[|0] rows=[|0];OnClosePage rec=[|0] rows=[|0]; stored[stored|0][stored|0] triggers');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('TempModifyFalseHandler')]
-    procedure RequestPage_TempModifyFalse_Run_SetTwo_OK()
-    // CLAIM: Report.Run: the same with OnModifyRecord that returns false; two fields set, then OK (the blocker).
+    procedure RequestPage_TempModifyFalse_Run_SetTwo_OK_OnlyRecChanged()
+    // CLAIM: Report.Run: the same with OnModifyRecord that returns false; two fields set, then OK (the blocker): the row is not written, and Rec keeps the typed values.
     begin
         Initialize();
         Change := 'SetTwo';
         CloseWith := 'OK';
         Report.Run(Report::"RPT RQS TempModifyFalse");
         Observer.Observe('result', Result());
-        Observer.Finish();
+        Observer.Expect('result', 'opened [|0.00];set;OnModifyRecord rec=[typed|7] rows=[|0];OnQueryClosePage OK rec=[typed|7] rows=[|0];OnClosePage rec=[typed|7] rows=[|0];OnPreReport rec=[typed|7] rows=[|0]; stored[stored|0][stored|0] triggers');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('TempModifyFalseHandler')]
-    procedure RequestPage_TempModifyFalse_Run_SetTwo_Cancel()
-    // CLAIM: Report.Run: the same with OnModifyRecord that returns false; two fields set, then Cancel.
+    procedure RequestPage_TempModifyFalse_Run_SetTwo_Cancel_ChangeDropped()
+    // CLAIM: Report.Run: the same with OnModifyRecord that returns false; two fields set, then Cancel: the row is not written, and Rec is back at the stored values.
     begin
         Initialize();
         Change := 'SetTwo';
         CloseWith := 'Cancel';
         Report.Run(Report::"RPT RQS TempModifyFalse");
         Observer.Observe('result', Result());
-        Observer.Finish();
+        Observer.Expect('result', 'opened [|0.00];set;OnModifyRecord rec=[typed|7] rows=[|0];OnQueryClosePage Cancel rec=[|0] rows=[|0];OnClosePage rec=[|0] rows=[|0]; stored[stored|0][stored|0] triggers');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('TempModifyFalseHandler')]
-    procedure RequestPage_TempModifyFalse_Run_SetBack_OK()
-    // CLAIM: Report.Run: the same with OnModifyRecord that returns false; a field set and set back to its first value, then OK.
+    procedure RequestPage_TempModifyFalse_Run_SetBack_OK_ValuesUnchanged()
+    // CLAIM: Report.Run: the same with OnModifyRecord that returns false; a field set and set back to its first value, then OK: the row keeps its values.
     begin
         Initialize();
         Change := 'SetBack';
         CloseWith := 'OK';
         Report.Run(Report::"RPT RQS TempModifyFalse");
         Observer.Observe('result', Result());
-        Observer.Finish();
+        Observer.Expect('result', 'opened [|0.00];set;OnModifyRecord rec=[|0] rows=[|0];OnQueryClosePage OK rec=[|0] rows=[|0];OnClosePage rec=[|0] rows=[|0];OnPreReport rec=[|0] rows=[|0]; stored[stored|0][stored|0] triggers');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('TempModifyFalseHandler')]
-    procedure RequestPage_TempModifyFalse_Run_Untouched_OK()
-    // CLAIM: Report.Run: the same with OnModifyRecord that returns false; no field set, then OK.
+    procedure RequestPage_TempModifyFalse_Run_Untouched_OK_NothingWritten()
+    // CLAIM: Report.Run: the same with OnModifyRecord that returns false; no field set, then OK: nothing is written and no modify trigger runs.
     begin
         Initialize();
         Change := 'Untouched';
         CloseWith := 'OK';
         Report.Run(Report::"RPT RQS TempModifyFalse");
         Observer.Observe('result', Result());
-        Observer.Finish();
+        Observer.Expect('result', 'opened [|0.00];set;OnQueryClosePage OK rec=[|0] rows=[|0];OnClosePage rec=[|0] rows=[|0];OnPreReport rec=[|0] rows=[|0]; stored[stored|0][stored|0] triggers');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('TempModifyFalseHandler')]
-    procedure RequestPage_TempModifyFalse_RunRequestPage_SetTwo_OK()
-    // CLAIM: Report.RunRequestPage: the same with OnModifyRecord that returns false; two fields set, then OK (the blocker).
+    procedure RequestPage_TempModifyFalse_RunRequestPage_SetTwo_OK_OnlyRecChanged()
+    // CLAIM: Report.RunRequestPage: the same with OnModifyRecord that returns false; two fields set, then OK (the blocker): the row is not written, and Rec keeps the typed values.
     begin
         Initialize();
         Change := 'SetTwo';
         CloseWith := 'OK';
         Log.Add('returned text ' + Format(Report.RunRequestPage(Report::"RPT RQS TempModifyFalse") <> ''));
         Observer.Observe('result', Result());
-        Observer.Finish();
+        Observer.Expect('result', 'opened [|0.00];set;OnModifyRecord rec=[typed|7] rows=[|0];OnQueryClosePage OK rec=[typed|7] rows=[|0];OnClosePage rec=[typed|7] rows=[|0];returned text Yes; stored[stored|0][stored|0] triggers');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('TempModifyFalseHandler')]
-    procedure RequestPage_TempModifyFalse_RunRequestPage_SetTwo_Cancel()
-    // CLAIM: Report.RunRequestPage: the same with OnModifyRecord that returns false; two fields set, then Cancel.
+    procedure RequestPage_TempModifyFalse_RunRequestPage_SetTwo_Cancel_ChangeDropped()
+    // CLAIM: Report.RunRequestPage: the same with OnModifyRecord that returns false; two fields set, then Cancel: the row is not written, and Rec is back at the stored values.
     begin
         Initialize();
         Change := 'SetTwo';
         CloseWith := 'Cancel';
         Log.Add('returned text ' + Format(Report.RunRequestPage(Report::"RPT RQS TempModifyFalse") <> ''));
         Observer.Observe('result', Result());
-        Observer.Finish();
+        Observer.Expect('result', 'opened [|0.00];set;OnModifyRecord rec=[typed|7] rows=[|0];OnQueryClosePage Cancel rec=[|0] rows=[|0];OnClosePage rec=[|0] rows=[|0];returned text No; stored[stored|0][stored|0] triggers');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('TempLockedHandler')]
-    procedure RequestPage_TempLocked_Run_SetOne_OK()
-    // CLAIM: Report.Run: the same with ModifyAllowed = false; one field set, then OK.
+    procedure RequestPage_TempLocked_Run_SetOne_OK_OnlyRecChanged()
+    // CLAIM: Report.Run: the same with ModifyAllowed = false; one field set, then OK: the row is not written, and Rec keeps the typed values.
     begin
         Initialize();
         Change := 'SetOne';
         CloseWith := 'OK';
         Report.Run(Report::"RPT RQS TempLocked");
         Observer.Observe('result', Result());
-        Observer.Finish();
+        Observer.Expect('result', 'opened [|0.00];set;OnQueryClosePage OK rec=[typed|0] rows=[|0];OnClosePage rec=[typed|0] rows=[|0];OnPreReport rec=[typed|0] rows=[|0]; stored[stored|0][stored|0] triggers');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('TempLockedHandler')]
-    procedure RequestPage_TempLocked_Run_SetOne_Cancel()
-    // CLAIM: Report.Run: the same with ModifyAllowed = false; one field set, then Cancel.
+    procedure RequestPage_TempLocked_Run_SetOne_Cancel_ChangeDropped()
+    // CLAIM: Report.Run: the same with ModifyAllowed = false; one field set, then Cancel: the row is not written, and Rec is back at the stored values.
     begin
         Initialize();
         Change := 'SetOne';
         CloseWith := 'Cancel';
         Report.Run(Report::"RPT RQS TempLocked");
         Observer.Observe('result', Result());
-        Observer.Finish();
+        Observer.Expect('result', 'opened [|0.00];set;OnQueryClosePage Cancel rec=[|0] rows=[|0];OnClosePage rec=[|0] rows=[|0]; stored[stored|0][stored|0] triggers');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('TempLockedHandler')]
-    procedure RequestPage_TempLocked_Run_SetTwo_OK()
-    // CLAIM: Report.Run: the same with ModifyAllowed = false; two fields set, then OK (the blocker).
+    procedure RequestPage_TempLocked_Run_SetTwo_OK_OnlyRecChanged()
+    // CLAIM: Report.Run: the same with ModifyAllowed = false; two fields set, then OK (the blocker): the row is not written, and Rec keeps the typed values.
     begin
         Initialize();
         Change := 'SetTwo';
         CloseWith := 'OK';
         Report.Run(Report::"RPT RQS TempLocked");
         Observer.Observe('result', Result());
-        Observer.Finish();
+        Observer.Expect('result', 'opened [|0.00];set;OnQueryClosePage OK rec=[typed|7] rows=[|0];OnClosePage rec=[typed|7] rows=[|0];OnPreReport rec=[typed|7] rows=[|0]; stored[stored|0][stored|0] triggers');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('TempLockedHandler')]
-    procedure RequestPage_TempLocked_Run_SetTwo_Cancel()
-    // CLAIM: Report.Run: the same with ModifyAllowed = false; two fields set, then Cancel.
+    procedure RequestPage_TempLocked_Run_SetTwo_Cancel_ChangeDropped()
+    // CLAIM: Report.Run: the same with ModifyAllowed = false; two fields set, then Cancel: the row is not written, and Rec is back at the stored values.
     begin
         Initialize();
         Change := 'SetTwo';
         CloseWith := 'Cancel';
         Report.Run(Report::"RPT RQS TempLocked");
         Observer.Observe('result', Result());
-        Observer.Finish();
+        Observer.Expect('result', 'opened [|0.00];set;OnQueryClosePage Cancel rec=[|0] rows=[|0];OnClosePage rec=[|0] rows=[|0]; stored[stored|0][stored|0] triggers');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('TempLockedHandler')]
-    procedure RequestPage_TempLocked_Run_SetBack_OK()
-    // CLAIM: Report.Run: the same with ModifyAllowed = false; a field set and set back to its first value, then OK.
+    procedure RequestPage_TempLocked_Run_SetBack_OK_ValuesUnchanged()
+    // CLAIM: Report.Run: the same with ModifyAllowed = false; a field set and set back to its first value, then OK: the row keeps its values.
     begin
         Initialize();
         Change := 'SetBack';
         CloseWith := 'OK';
         Report.Run(Report::"RPT RQS TempLocked");
         Observer.Observe('result', Result());
-        Observer.Finish();
+        Observer.Expect('result', 'opened [|0.00];set;OnQueryClosePage OK rec=[|0] rows=[|0];OnClosePage rec=[|0] rows=[|0];OnPreReport rec=[|0] rows=[|0]; stored[stored|0][stored|0] triggers');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('TempLockedHandler')]
-    procedure RequestPage_TempLocked_Run_Untouched_OK()
-    // CLAIM: Report.Run: the same with ModifyAllowed = false; no field set, then OK.
+    procedure RequestPage_TempLocked_Run_Untouched_OK_NothingWritten()
+    // CLAIM: Report.Run: the same with ModifyAllowed = false; no field set, then OK: nothing is written and no modify trigger runs.
     begin
         Initialize();
         Change := 'Untouched';
         CloseWith := 'OK';
         Report.Run(Report::"RPT RQS TempLocked");
         Observer.Observe('result', Result());
-        Observer.Finish();
+        Observer.Expect('result', 'opened [|0.00];set;OnQueryClosePage OK rec=[|0] rows=[|0];OnClosePage rec=[|0] rows=[|0];OnPreReport rec=[|0] rows=[|0]; stored[stored|0][stored|0] triggers');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('TempLockedHandler')]
-    procedure RequestPage_TempLocked_RunRequestPage_SetTwo_OK()
-    // CLAIM: Report.RunRequestPage: the same with ModifyAllowed = false; two fields set, then OK (the blocker).
+    procedure RequestPage_TempLocked_RunRequestPage_SetTwo_OK_OnlyRecChanged()
+    // CLAIM: Report.RunRequestPage: the same with ModifyAllowed = false; two fields set, then OK (the blocker): the row is not written, and Rec keeps the typed values.
     begin
         Initialize();
         Change := 'SetTwo';
         CloseWith := 'OK';
         Log.Add('returned text ' + Format(Report.RunRequestPage(Report::"RPT RQS TempLocked") <> ''));
         Observer.Observe('result', Result());
-        Observer.Finish();
+        Observer.Expect('result', 'opened [|0.00];set;OnQueryClosePage OK rec=[typed|7] rows=[|0];OnClosePage rec=[typed|7] rows=[|0];returned text Yes; stored[stored|0][stored|0] triggers');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('TempLockedHandler')]
-    procedure RequestPage_TempLocked_RunRequestPage_SetTwo_Cancel()
-    // CLAIM: Report.RunRequestPage: the same with ModifyAllowed = false; two fields set, then Cancel.
+    procedure RequestPage_TempLocked_RunRequestPage_SetTwo_Cancel_ChangeDropped()
+    // CLAIM: Report.RunRequestPage: the same with ModifyAllowed = false; two fields set, then Cancel: the row is not written, and Rec is back at the stored values.
     begin
         Initialize();
         Change := 'SetTwo';
         CloseWith := 'Cancel';
         Log.Add('returned text ' + Format(Report.RunRequestPage(Report::"RPT RQS TempLocked") <> ''));
         Observer.Observe('result', Result());
-        Observer.Finish();
+        Observer.Expect('result', 'opened [|0.00];set;OnQueryClosePage Cancel rec=[|0] rows=[|0];OnClosePage rec=[|0] rows=[|0];returned text No; stored[stored|0][stored|0] triggers');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('TempNoRowHandler')]
-    procedure RequestPage_TempNoRow_Run_SetOne_OK()
-    // CLAIM: Report.Run: temporary table, OnOpenPage inserts no row; one field set, then OK.
+    procedure RequestPage_TempNoRow_Run_SetOne_OK_Raises()
+    // CLAIM: Report.Run: temporary table, OnOpenPage inserts no row; one field set, then OK: SetValue raises, because the page shows no row.
     begin
         Initialize();
         Change := 'SetOne';
         CloseWith := 'OK';
-        Report.Run(Report::"RPT RQS TempNoRow");
-        Observer.Observe('result', Result());
-        Observer.Finish();
+        asserterror Report.Run(Report::"RPT RQS TempNoRow");
+        Observer.Observe('result', 'error ' + GetLastErrorText());
+        CleanUp();
+        Observer.Expect('result', 'error The row does not exist on the TestPage.');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('TempNoRowHandler')]
-    procedure RequestPage_TempNoRow_Run_SetOne_Cancel()
-    // CLAIM: Report.Run: temporary table, OnOpenPage inserts no row; one field set, then Cancel.
+    procedure RequestPage_TempNoRow_Run_SetOne_Cancel_Raises()
+    // CLAIM: Report.Run: temporary table, OnOpenPage inserts no row; one field set, then Cancel: SetValue raises, because the page shows no row.
     begin
         Initialize();
         Change := 'SetOne';
         CloseWith := 'Cancel';
-        Report.Run(Report::"RPT RQS TempNoRow");
-        Observer.Observe('result', Result());
-        Observer.Finish();
+        asserterror Report.Run(Report::"RPT RQS TempNoRow");
+        Observer.Observe('result', 'error ' + GetLastErrorText());
+        CleanUp();
+        Observer.Expect('result', 'error The row does not exist on the TestPage.');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('TempNoRowHandler')]
-    procedure RequestPage_TempNoRow_Run_SetTwo_OK()
-    // CLAIM: Report.Run: temporary table, OnOpenPage inserts no row; two fields set, then OK (the blocker).
+    procedure RequestPage_TempNoRow_Run_SetTwo_OK_Raises()
+    // CLAIM: Report.Run: temporary table, OnOpenPage inserts no row; two fields set, then OK (the blocker): SetValue raises, because the page shows no row.
     begin
         Initialize();
         Change := 'SetTwo';
         CloseWith := 'OK';
-        Report.Run(Report::"RPT RQS TempNoRow");
-        Observer.Observe('result', Result());
-        Observer.Finish();
+        asserterror Report.Run(Report::"RPT RQS TempNoRow");
+        Observer.Observe('result', 'error ' + GetLastErrorText());
+        CleanUp();
+        Observer.Expect('result', 'error The row does not exist on the TestPage.');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('TempNoRowHandler')]
-    procedure RequestPage_TempNoRow_Run_SetTwo_Cancel()
-    // CLAIM: Report.Run: temporary table, OnOpenPage inserts no row; two fields set, then Cancel.
+    procedure RequestPage_TempNoRow_Run_SetTwo_Cancel_Raises()
+    // CLAIM: Report.Run: temporary table, OnOpenPage inserts no row; two fields set, then Cancel: SetValue raises, because the page shows no row.
     begin
         Initialize();
         Change := 'SetTwo';
         CloseWith := 'Cancel';
-        Report.Run(Report::"RPT RQS TempNoRow");
-        Observer.Observe('result', Result());
-        Observer.Finish();
+        asserterror Report.Run(Report::"RPT RQS TempNoRow");
+        Observer.Observe('result', 'error ' + GetLastErrorText());
+        CleanUp();
+        Observer.Expect('result', 'error The row does not exist on the TestPage.');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('TempNoRowHandler')]
-    procedure RequestPage_TempNoRow_Run_SetBack_OK()
-    // CLAIM: Report.Run: temporary table, OnOpenPage inserts no row; a field set and set back to its first value, then OK.
+    procedure RequestPage_TempNoRow_Run_SetBack_OK_Raises()
+    // CLAIM: Report.Run: temporary table, OnOpenPage inserts no row; a field set and set back to its first value, then OK: SetValue raises, because the page shows no row.
     begin
         Initialize();
         Change := 'SetBack';
         CloseWith := 'OK';
-        Report.Run(Report::"RPT RQS TempNoRow");
-        Observer.Observe('result', Result());
-        Observer.Finish();
+        asserterror Report.Run(Report::"RPT RQS TempNoRow");
+        Observer.Observe('result', 'error ' + GetLastErrorText());
+        CleanUp();
+        Observer.Expect('result', 'error The row does not exist on the TestPage.');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('TempNoRowHandler')]
-    procedure RequestPage_TempNoRow_Run_Untouched_OK()
-    // CLAIM: Report.Run: temporary table, OnOpenPage inserts no row; no field set, then OK.
+    procedure RequestPage_TempNoRow_Run_Untouched_OK_NothingWritten()
+    // CLAIM: Report.Run: temporary table, OnOpenPage inserts no row; no field set, then OK: nothing is written and no modify trigger runs.
     begin
         Initialize();
         Change := 'Untouched';
         CloseWith := 'OK';
         Report.Run(Report::"RPT RQS TempNoRow");
         Observer.Observe('result', Result());
-        Observer.Finish();
+        Observer.Expect('result', 'opened [|];set;OnQueryClosePage OK rec=[|0] rows=;OnClosePage rec=[|0] rows=;OnPreReport rec=[|0] rows=; stored[stored|0][stored|0] triggers');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('TempNoRowHandler')]
-    procedure RequestPage_TempNoRow_RunRequestPage_SetTwo_OK()
-    // CLAIM: Report.RunRequestPage: temporary table, OnOpenPage inserts no row; two fields set, then OK (the blocker).
+    procedure RequestPage_TempNoRow_RunRequestPage_SetTwo_OK_Raises()
+    // CLAIM: Report.RunRequestPage: temporary table, OnOpenPage inserts no row; two fields set, then OK (the blocker): SetValue raises, because the page shows no row.
     begin
         Initialize();
         Change := 'SetTwo';
         CloseWith := 'OK';
-        Log.Add('returned text ' + Format(Report.RunRequestPage(Report::"RPT RQS TempNoRow") <> ''));
-        Observer.Observe('result', Result());
-        Observer.Finish();
+        asserterror Log.Add('returned text ' + Report.RunRequestPage(Report::"RPT RQS TempNoRow"));
+        Observer.Observe('result', 'error ' + GetLastErrorText());
+        CleanUp();
+        Observer.Expect('result', 'error The row does not exist on the TestPage.');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('TempNoRowHandler')]
-    procedure RequestPage_TempNoRow_RunRequestPage_SetTwo_Cancel()
-    // CLAIM: Report.RunRequestPage: temporary table, OnOpenPage inserts no row; two fields set, then Cancel.
+    procedure RequestPage_TempNoRow_RunRequestPage_SetTwo_Cancel_Raises()
+    // CLAIM: Report.RunRequestPage: temporary table, OnOpenPage inserts no row; two fields set, then Cancel: SetValue raises, because the page shows no row.
     begin
         Initialize();
         Change := 'SetTwo';
         CloseWith := 'Cancel';
-        Log.Add('returned text ' + Format(Report.RunRequestPage(Report::"RPT RQS TempNoRow") <> ''));
-        Observer.Observe('result', Result());
-        Observer.Finish();
+        asserterror Log.Add('returned text ' + Report.RunRequestPage(Report::"RPT RQS TempNoRow"));
+        Observer.Observe('result', 'error ' + GetLastErrorText());
+        CleanUp();
+        Observer.Expect('result', 'error The row does not exist on the TestPage.');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('TempTableCodeHandler')]
-    procedure RequestPage_TempTableCode_Run_SetOne_OK()
-    // CLAIM: Report.Run: temporary table with OnModify and a field OnValidate that write to a log table; one field set, then OK.
+    procedure RequestPage_TempTableCode_Run_SetOne_OK_RowWritten()
+    // CLAIM: Report.Run: temporary table with OnModify and a field OnValidate that write to a log table; one field set, then OK: the row is written before OnQueryClosePage.
     begin
         Initialize();
         Change := 'SetOne';
         CloseWith := 'OK';
         Report.Run(Report::"RPT RQS TempTableCode");
         Observer.Observe('result', Result());
-        Observer.Finish();
+        Observer.Expect('result', 'opened [|0];set;OnQueryClosePage OK rec=[typed|0] rows=[typed|0];OnClosePage rec=[typed|0] rows=[typed|0];OnPreReport rec=[typed|0] rows=[typed|0]; stored[stored|0][stored|0] triggers TABLEONBEFOREINSERT TABLEONAFTERINSERT TABLEONBEFOREVALIDATE TABLEEXTONBEFOREVALIDATE ONVALIDATE TABLEEXTONAFTERVALIDATE TABLEONAFTERVALIDATE TABLEONBEFOREMODIFY TABLEEXTONBEFOREMODIFY ONMODIFY TABLEEXTONMODIFY TABLEEXTONAFTERMODIFY TABLEONAFTERMODIFY');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('TempTableCodeHandler')]
-    procedure RequestPage_TempTableCode_Run_SetOne_Cancel()
-    // CLAIM: Report.Run: temporary table with OnModify and a field OnValidate that write to a log table; one field set, then Cancel.
+    procedure RequestPage_TempTableCode_Run_SetOne_Cancel_RowWritten()
+    // CLAIM: Report.Run: temporary table with OnModify and a field OnValidate that write to a log table; one field set, then Cancel: the row is written before OnQueryClosePage.
     begin
         Initialize();
         Change := 'SetOne';
         CloseWith := 'Cancel';
         Report.Run(Report::"RPT RQS TempTableCode");
         Observer.Observe('result', Result());
-        Observer.Finish();
+        Observer.Expect('result', 'opened [|0];set;OnQueryClosePage Cancel rec=[typed|0] rows=[typed|0];OnClosePage rec=[typed|0] rows=[typed|0]; stored[stored|0][stored|0] triggers TABLEONBEFOREINSERT TABLEONAFTERINSERT TABLEONBEFOREVALIDATE TABLEEXTONBEFOREVALIDATE ONVALIDATE TABLEEXTONAFTERVALIDATE TABLEONAFTERVALIDATE TABLEONBEFOREMODIFY TABLEEXTONBEFOREMODIFY ONMODIFY TABLEEXTONMODIFY TABLEEXTONAFTERMODIFY TABLEONAFTERMODIFY');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('TempTableCodeHandler')]
-    procedure RequestPage_TempTableCode_Run_SetTwo_OK()
-    // CLAIM: Report.Run: temporary table with OnModify and a field OnValidate that write to a log table; two fields set, then OK (the blocker).
+    procedure RequestPage_TempTableCode_Run_SetTwo_OK_RowWritten()
+    // CLAIM: Report.Run: temporary table with OnModify and a field OnValidate that write to a log table; two fields set, then OK (the blocker): the row is written before OnQueryClosePage.
     begin
         Initialize();
         Change := 'SetTwo';
         CloseWith := 'OK';
         Report.Run(Report::"RPT RQS TempTableCode");
         Observer.Observe('result', Result());
-        Observer.Finish();
+        Observer.Expect('result', 'opened [|0];set;OnQueryClosePage OK rec=[typed|7] rows=[typed|7];OnClosePage rec=[typed|7] rows=[typed|7];OnPreReport rec=[typed|7] rows=[typed|7]; stored[stored|0][stored|0] triggers TABLEONBEFOREINSERT TABLEONAFTERINSERT TABLEONBEFOREVALIDATE TABLEEXTONBEFOREVALIDATE ONVALIDATE TABLEEXTONAFTERVALIDATE TABLEONAFTERVALIDATE TABLEONBEFOREMODIFY TABLEEXTONBEFOREMODIFY ONMODIFY TABLEEXTONMODIFY TABLEEXTONAFTERMODIFY TABLEONAFTERMODIFY');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('TempTableCodeHandler')]
-    procedure RequestPage_TempTableCode_Run_SetTwo_Cancel()
-    // CLAIM: Report.Run: temporary table with OnModify and a field OnValidate that write to a log table; two fields set, then Cancel.
+    procedure RequestPage_TempTableCode_Run_SetTwo_Cancel_RowWritten()
+    // CLAIM: Report.Run: temporary table with OnModify and a field OnValidate that write to a log table; two fields set, then Cancel: the row is written before OnQueryClosePage.
     begin
         Initialize();
         Change := 'SetTwo';
         CloseWith := 'Cancel';
         Report.Run(Report::"RPT RQS TempTableCode");
         Observer.Observe('result', Result());
-        Observer.Finish();
+        Observer.Expect('result', 'opened [|0];set;OnQueryClosePage Cancel rec=[typed|7] rows=[typed|7];OnClosePage rec=[typed|7] rows=[typed|7]; stored[stored|0][stored|0] triggers TABLEONBEFOREINSERT TABLEONAFTERINSERT TABLEONBEFOREVALIDATE TABLEEXTONBEFOREVALIDATE ONVALIDATE TABLEEXTONAFTERVALIDATE TABLEONAFTERVALIDATE TABLEONBEFOREMODIFY TABLEEXTONBEFOREMODIFY ONMODIFY TABLEEXTONMODIFY TABLEEXTONAFTERMODIFY TABLEONAFTERMODIFY');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('TempTableCodeHandler')]
-    procedure RequestPage_TempTableCode_Run_SetBack_OK()
-    // CLAIM: Report.Run: temporary table with OnModify and a field OnValidate that write to a log table; a field set and set back to its first value, then OK.
+    procedure RequestPage_TempTableCode_Run_SetBack_OK_ValuesUnchanged()
+    // CLAIM: Report.Run: temporary table with OnModify and a field OnValidate that write to a log table; a field set and set back to its first value, then OK: the row keeps its values.
     begin
         Initialize();
         Change := 'SetBack';
         CloseWith := 'OK';
         Report.Run(Report::"RPT RQS TempTableCode");
         Observer.Observe('result', Result());
-        Observer.Finish();
+        Observer.Expect('result', 'opened [|0];set;OnQueryClosePage OK rec=[|0] rows=[|0];OnClosePage rec=[|0] rows=[|0];OnPreReport rec=[|0] rows=[|0]; stored[stored|0][stored|0] triggers TABLEONBEFOREINSERT TABLEONAFTERINSERT TABLEONBEFOREVALIDATE TABLEEXTONBEFOREVALIDATE ONVALIDATE TABLEEXTONAFTERVALIDATE TABLEONAFTERVALIDATE TABLEONBEFOREVALIDATE TABLEEXTONBEFOREVALIDATE ONVALIDATE TABLEEXTONAFTERVALIDATE TABLEONAFTERVALIDATE TABLEONBEFOREMODIFY TABLEEXTONBEFOREMODIFY ONMODIFY TABLEEXTONMODIFY TABLEEXTONAFTERMODIFY TABLEONAFTERMODIFY');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('TempTableCodeHandler')]
-    procedure RequestPage_TempTableCode_Run_Untouched_OK()
-    // CLAIM: Report.Run: temporary table with OnModify and a field OnValidate that write to a log table; no field set, then OK.
+    procedure RequestPage_TempTableCode_Run_Untouched_OK_NothingWritten()
+    // CLAIM: Report.Run: temporary table with OnModify and a field OnValidate that write to a log table; no field set, then OK: nothing is written and no modify trigger runs.
     begin
         Initialize();
         Change := 'Untouched';
         CloseWith := 'OK';
         Report.Run(Report::"RPT RQS TempTableCode");
         Observer.Observe('result', Result());
-        Observer.Finish();
+        Observer.Expect('result', 'opened [|0];set;OnQueryClosePage OK rec=[|0] rows=[|0];OnClosePage rec=[|0] rows=[|0];OnPreReport rec=[|0] rows=[|0]; stored[stored|0][stored|0] triggers TABLEONBEFOREINSERT TABLEONAFTERINSERT');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('TempTableCodeHandler')]
-    procedure RequestPage_TempTableCode_RunRequestPage_SetTwo_OK()
-    // CLAIM: Report.RunRequestPage: temporary table with OnModify and a field OnValidate that write to a log table; two fields set, then OK (the blocker).
+    procedure RequestPage_TempTableCode_RunRequestPage_SetTwo_OK_RowWritten()
+    // CLAIM: Report.RunRequestPage: temporary table with OnModify and a field OnValidate that write to a log table; two fields set, then OK (the blocker): the row is written before OnQueryClosePage.
     begin
         Initialize();
         Change := 'SetTwo';
         CloseWith := 'OK';
         Log.Add('returned text ' + Format(Report.RunRequestPage(Report::"RPT RQS TempTableCode") <> ''));
         Observer.Observe('result', Result());
-        Observer.Finish();
+        Observer.Expect('result', 'opened [|0];set;OnQueryClosePage OK rec=[typed|7] rows=[typed|7];OnClosePage rec=[typed|7] rows=[typed|7];returned text Yes; stored[stored|0][stored|0] triggers TABLEONBEFOREINSERT TABLEONAFTERINSERT TABLEONBEFOREVALIDATE TABLEEXTONBEFOREVALIDATE ONVALIDATE TABLEEXTONAFTERVALIDATE TABLEONAFTERVALIDATE TABLEONBEFOREMODIFY TABLEEXTONBEFOREMODIFY ONMODIFY TABLEEXTONMODIFY TABLEEXTONAFTERMODIFY TABLEONAFTERMODIFY');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('TempTableCodeHandler')]
-    procedure RequestPage_TempTableCode_RunRequestPage_SetTwo_Cancel()
-    // CLAIM: Report.RunRequestPage: temporary table with OnModify and a field OnValidate that write to a log table; two fields set, then Cancel.
+    procedure RequestPage_TempTableCode_RunRequestPage_SetTwo_Cancel_RowWritten()
+    // CLAIM: Report.RunRequestPage: temporary table with OnModify and a field OnValidate that write to a log table; two fields set, then Cancel: the row is written before OnQueryClosePage.
     begin
         Initialize();
         Change := 'SetTwo';
         CloseWith := 'Cancel';
         Log.Add('returned text ' + Format(Report.RunRequestPage(Report::"RPT RQS TempTableCode") <> ''));
         Observer.Observe('result', Result());
-        Observer.Finish();
+        Observer.Expect('result', 'opened [|0];set;OnQueryClosePage Cancel rec=[typed|7] rows=[typed|7];OnClosePage rec=[typed|7] rows=[typed|7];returned text No; stored[stored|0][stored|0] triggers TABLEONBEFOREINSERT TABLEONAFTERINSERT TABLEONBEFOREVALIDATE TABLEEXTONBEFOREVALIDATE ONVALIDATE TABLEEXTONAFTERVALIDATE TABLEONAFTERVALIDATE TABLEONBEFOREMODIFY TABLEEXTONBEFOREMODIFY ONMODIFY TABLEEXTONMODIFY TABLEEXTONAFTERMODIFY TABLEONAFTERMODIFY');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('DbTableCodeHandler')]
-    procedure RequestPage_DbTableCode_Run_SetOne_OK()
-    // CLAIM: Report.Run: database table with the same code, on a stored row; one field set, then OK.
+    procedure RequestPage_DbTableCode_Run_SetOne_OK_RowWritten()
+    // CLAIM: Report.Run: database table with the same code, on a stored row; one field set, then OK: the row is written before OnQueryClosePage.
     begin
         Initialize();
         Change := 'SetOne';
         CloseWith := 'OK';
         Report.Run(Report::"RPT RQS DbTableCode");
         Observer.Observe('result', Result());
-        Observer.Finish();
+        Observer.Expect('result', 'opened [stored|0];set stored[stored|0][stored|0] triggers TABLEONBEFOREVALIDATE TABLEEXTONBEFOREVALIDATE ONVALIDATE TABLEEXTONAFTERVALIDATE TABLEONAFTERVALIDATE;OnQueryClosePage OK rec=[typed|0] rows=[typed|0];OnClosePage rec=[typed|0] rows=[typed|0];OnPreReport rec=[typed|0] rows=[typed|0]; stored[stored|0][typed|0] triggers TABLEONBEFOREVALIDATE TABLEEXTONBEFOREVALIDATE ONVALIDATE TABLEEXTONAFTERVALIDATE TABLEONAFTERVALIDATE TABLEONBEFOREMODIFY TABLEEXTONBEFOREMODIFY ONMODIFY TABLEEXTONMODIFY ONGLOBALMODIFY ONDATABASEMODIFY TABLEEXTONAFTERMODIFY TABLEONAFTERMODIFY');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('DbTableCodeHandler')]
-    procedure RequestPage_DbTableCode_Run_SetOne_Cancel()
-    // CLAIM: Report.Run: database table with the same code, on a stored row; one field set, then Cancel.
+    procedure RequestPage_DbTableCode_Run_SetOne_Cancel_RowWritten()
+    // CLAIM: Report.Run: database table with the same code, on a stored row; one field set, then Cancel: the row is written before OnQueryClosePage.
     begin
         Initialize();
         Change := 'SetOne';
         CloseWith := 'Cancel';
         Report.Run(Report::"RPT RQS DbTableCode");
         Observer.Observe('result', Result());
-        Observer.Finish();
+        Observer.Expect('result', 'opened [stored|0];set stored[stored|0][stored|0] triggers TABLEONBEFOREVALIDATE TABLEEXTONBEFOREVALIDATE ONVALIDATE TABLEEXTONAFTERVALIDATE TABLEONAFTERVALIDATE;OnQueryClosePage Cancel rec=[typed|0] rows=[typed|0];OnClosePage rec=[typed|0] rows=[typed|0]; stored[stored|0][typed|0] triggers TABLEONBEFOREVALIDATE TABLEEXTONBEFOREVALIDATE ONVALIDATE TABLEEXTONAFTERVALIDATE TABLEONAFTERVALIDATE TABLEONBEFOREMODIFY TABLEEXTONBEFOREMODIFY ONMODIFY TABLEEXTONMODIFY ONGLOBALMODIFY ONDATABASEMODIFY TABLEEXTONAFTERMODIFY TABLEONAFTERMODIFY');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('DbTableCodeHandler')]
-    procedure RequestPage_DbTableCode_Run_SetTwo_OK()
-    // CLAIM: Report.Run: database table with the same code, on a stored row; two fields set, then OK (the blocker).
+    procedure RequestPage_DbTableCode_Run_SetTwo_OK_RowWritten()
+    // CLAIM: Report.Run: database table with the same code, on a stored row; two fields set, then OK (the blocker): the row is written before OnQueryClosePage.
     begin
         Initialize();
         Change := 'SetTwo';
         CloseWith := 'OK';
         Report.Run(Report::"RPT RQS DbTableCode");
         Observer.Observe('result', Result());
-        Observer.Finish();
+        Observer.Expect('result', 'opened [stored|0];set stored[stored|0][stored|0] triggers TABLEONBEFOREVALIDATE TABLEEXTONBEFOREVALIDATE ONVALIDATE TABLEEXTONAFTERVALIDATE TABLEONAFTERVALIDATE;OnQueryClosePage OK rec=[typed|7] rows=[typed|7];OnClosePage rec=[typed|7] rows=[typed|7];OnPreReport rec=[typed|7] rows=[typed|7]; stored[stored|0][typed|7] triggers TABLEONBEFOREVALIDATE TABLEEXTONBEFOREVALIDATE ONVALIDATE TABLEEXTONAFTERVALIDATE TABLEONAFTERVALIDATE TABLEONBEFOREMODIFY TABLEEXTONBEFOREMODIFY ONMODIFY TABLEEXTONMODIFY ONGLOBALMODIFY ONDATABASEMODIFY TABLEEXTONAFTERMODIFY TABLEONAFTERMODIFY');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('DbTableCodeHandler')]
-    procedure RequestPage_DbTableCode_Run_SetTwo_Cancel()
-    // CLAIM: Report.Run: database table with the same code, on a stored row; two fields set, then Cancel.
+    procedure RequestPage_DbTableCode_Run_SetTwo_Cancel_RowWritten()
+    // CLAIM: Report.Run: database table with the same code, on a stored row; two fields set, then Cancel: the row is written before OnQueryClosePage.
     begin
         Initialize();
         Change := 'SetTwo';
         CloseWith := 'Cancel';
         Report.Run(Report::"RPT RQS DbTableCode");
         Observer.Observe('result', Result());
-        Observer.Finish();
+        Observer.Expect('result', 'opened [stored|0];set stored[stored|0][stored|0] triggers TABLEONBEFOREVALIDATE TABLEEXTONBEFOREVALIDATE ONVALIDATE TABLEEXTONAFTERVALIDATE TABLEONAFTERVALIDATE;OnQueryClosePage Cancel rec=[typed|7] rows=[typed|7];OnClosePage rec=[typed|7] rows=[typed|7]; stored[stored|0][typed|7] triggers TABLEONBEFOREVALIDATE TABLEEXTONBEFOREVALIDATE ONVALIDATE TABLEEXTONAFTERVALIDATE TABLEONAFTERVALIDATE TABLEONBEFOREMODIFY TABLEEXTONBEFOREMODIFY ONMODIFY TABLEEXTONMODIFY ONGLOBALMODIFY ONDATABASEMODIFY TABLEEXTONAFTERMODIFY TABLEONAFTERMODIFY');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('DbTableCodeHandler')]
-    procedure RequestPage_DbTableCode_Run_SetBack_OK()
-    // CLAIM: Report.Run: database table with the same code, on a stored row; a field set and set back to its first value, then OK.
+    procedure RequestPage_DbTableCode_Run_SetBack_OK_ValuesUnchanged()
+    // CLAIM: Report.Run: database table with the same code, on a stored row; a field set and set back to its first value, then OK: the row keeps its values.
     begin
         Initialize();
         Change := 'SetBack';
         CloseWith := 'OK';
         Report.Run(Report::"RPT RQS DbTableCode");
         Observer.Observe('result', Result());
-        Observer.Finish();
+        Observer.Expect('result', 'opened [stored|0];set stored[stored|0][stored|0] triggers TABLEONBEFOREVALIDATE TABLEEXTONBEFOREVALIDATE ONVALIDATE TABLEEXTONAFTERVALIDATE TABLEONAFTERVALIDATE TABLEONBEFOREVALIDATE TABLEEXTONBEFOREVALIDATE ONVALIDATE TABLEEXTONAFTERVALIDATE TABLEONAFTERVALIDATE;OnQueryClosePage OK rec=[stored|0] rows=[stored|0];OnClosePage rec=[stored|0] rows=[stored|0];OnPreReport rec=[stored|0] rows=[stored|0]; stored[stored|0][stored|0] triggers TABLEONBEFOREVALIDATE TABLEEXTONBEFOREVALIDATE ONVALIDATE TABLEEXTONAFTERVALIDATE TABLEONAFTERVALIDATE TABLEONBEFOREVALIDATE TABLEEXTONBEFOREVALIDATE ONVALIDATE TABLEEXTONAFTERVALIDATE TABLEONAFTERVALIDATE TABLEONBEFOREMODIFY TABLEEXTONBEFOREMODIFY ONMODIFY TABLEEXTONMODIFY ONGLOBALMODIFY ONDATABASEMODIFY TABLEEXTONAFTERMODIFY TABLEONAFTERMODIFY');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('DbTableCodeHandler')]
-    procedure RequestPage_DbTableCode_Run_Untouched_OK()
-    // CLAIM: Report.Run: database table with the same code, on a stored row; no field set, then OK.
+    procedure RequestPage_DbTableCode_Run_Untouched_OK_NothingWritten()
+    // CLAIM: Report.Run: database table with the same code, on a stored row; no field set, then OK: nothing is written and no modify trigger runs.
     begin
         Initialize();
         Change := 'Untouched';
         CloseWith := 'OK';
         Report.Run(Report::"RPT RQS DbTableCode");
         Observer.Observe('result', Result());
-        Observer.Finish();
+        Observer.Expect('result', 'opened [stored|0];set stored[stored|0][stored|0] triggers;OnQueryClosePage OK rec=[stored|0] rows=[stored|0];OnClosePage rec=[stored|0] rows=[stored|0];OnPreReport rec=[stored|0] rows=[stored|0]; stored[stored|0][stored|0] triggers');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('DbTableCodeHandler')]
-    procedure RequestPage_DbTableCode_RunRequestPage_SetTwo_OK()
-    // CLAIM: Report.RunRequestPage: database table with the same code, on a stored row; two fields set, then OK (the blocker).
+    procedure RequestPage_DbTableCode_RunRequestPage_SetTwo_OK_RowWritten()
+    // CLAIM: Report.RunRequestPage: database table with the same code, on a stored row; two fields set, then OK (the blocker): the row is written before OnQueryClosePage.
     begin
         Initialize();
         Change := 'SetTwo';
         CloseWith := 'OK';
         Log.Add('returned text ' + Format(Report.RunRequestPage(Report::"RPT RQS DbTableCode") <> ''));
         Observer.Observe('result', Result());
-        Observer.Finish();
+        Observer.Expect('result', 'opened [stored|0];set stored[stored|0][stored|0] triggers TABLEONBEFOREVALIDATE TABLEEXTONBEFOREVALIDATE ONVALIDATE TABLEEXTONAFTERVALIDATE TABLEONAFTERVALIDATE;OnQueryClosePage OK rec=[typed|7] rows=[typed|7];OnClosePage rec=[typed|7] rows=[typed|7];returned text Yes; stored[stored|0][typed|7] triggers TABLEONBEFOREVALIDATE TABLEEXTONBEFOREVALIDATE ONVALIDATE TABLEEXTONAFTERVALIDATE TABLEONAFTERVALIDATE TABLEONBEFOREMODIFY TABLEEXTONBEFOREMODIFY ONMODIFY TABLEEXTONMODIFY ONGLOBALMODIFY ONDATABASEMODIFY TABLEEXTONAFTERMODIFY TABLEONAFTERMODIFY');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('DbTableCodeHandler')]
-    procedure RequestPage_DbTableCode_RunRequestPage_SetTwo_Cancel()
-    // CLAIM: Report.RunRequestPage: database table with the same code, on a stored row; two fields set, then Cancel.
+    procedure RequestPage_DbTableCode_RunRequestPage_SetTwo_Cancel_RowWritten()
+    // CLAIM: Report.RunRequestPage: database table with the same code, on a stored row; two fields set, then Cancel: the row is written before OnQueryClosePage.
     begin
         Initialize();
         Change := 'SetTwo';
         CloseWith := 'Cancel';
         Log.Add('returned text ' + Format(Report.RunRequestPage(Report::"RPT RQS DbTableCode") <> ''));
         Observer.Observe('result', Result());
-        Observer.Finish();
+        Observer.Expect('result', 'opened [stored|0];set stored[stored|0][stored|0] triggers TABLEONBEFOREVALIDATE TABLEEXTONBEFOREVALIDATE ONVALIDATE TABLEEXTONAFTERVALIDATE TABLEONAFTERVALIDATE;OnQueryClosePage Cancel rec=[typed|7] rows=[typed|7];OnClosePage rec=[typed|7] rows=[typed|7];returned text No; stored[stored|0][typed|7] triggers TABLEONBEFOREVALIDATE TABLEEXTONBEFOREVALIDATE ONVALIDATE TABLEEXTONAFTERVALIDATE TABLEONAFTERVALIDATE TABLEONBEFOREMODIFY TABLEEXTONBEFOREMODIFY ONMODIFY TABLEEXTONMODIFY ONGLOBALMODIFY ONDATABASEMODIFY TABLEEXTONAFTERMODIFY TABLEONAFTERMODIFY');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('DbModifyFalseHandler')]
-    procedure RequestPage_DbModifyFalse_Run_SetOne_OK()
-    // CLAIM: Report.Run: database table without code, OnModifyRecord returns false; one field set, then OK.
+    procedure RequestPage_DbModifyFalse_Run_SetOne_OK_OnlyRecChanged()
+    // CLAIM: Report.Run: database table without code, OnModifyRecord returns false; one field set, then OK: the row is not written, and Rec keeps the typed values.
     begin
         Initialize();
         Change := 'SetOne';
         CloseWith := 'OK';
         Report.Run(Report::"RPT RQS DbModifyFalse");
         Observer.Observe('result', Result());
-        Observer.Finish();
+        Observer.Expect('result', 'opened [stored|0.00];set stored[stored|0][stored|0] triggers;OnModifyRecord rec=[typed|0] rows=[stored|0];OnQueryClosePage OK rec=[typed|0] rows=[stored|0];OnClosePage rec=[typed|0] rows=[stored|0];OnPreReport rec=[typed|0] rows=[stored|0]; stored[stored|0][stored|0] triggers');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('DbModifyFalseHandler')]
-    procedure RequestPage_DbModifyFalse_Run_SetOne_Cancel()
-    // CLAIM: Report.Run: database table without code, OnModifyRecord returns false; one field set, then Cancel.
+    procedure RequestPage_DbModifyFalse_Run_SetOne_Cancel_ChangeDropped()
+    // CLAIM: Report.Run: database table without code, OnModifyRecord returns false; one field set, then Cancel: the row is not written, and Rec is back at the stored values.
     begin
         Initialize();
         Change := 'SetOne';
         CloseWith := 'Cancel';
         Report.Run(Report::"RPT RQS DbModifyFalse");
         Observer.Observe('result', Result());
-        Observer.Finish();
+        Observer.Expect('result', 'opened [stored|0.00];set stored[stored|0][stored|0] triggers;OnModifyRecord rec=[typed|0] rows=[stored|0];OnQueryClosePage Cancel rec=[stored|0] rows=[stored|0];OnClosePage rec=[stored|0] rows=[stored|0]; stored[stored|0][stored|0] triggers');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('DbModifyFalseHandler')]
-    procedure RequestPage_DbModifyFalse_Run_SetTwo_OK()
-    // CLAIM: Report.Run: database table without code, OnModifyRecord returns false; two fields set, then OK (the blocker).
+    procedure RequestPage_DbModifyFalse_Run_SetTwo_OK_OnlyRecChanged()
+    // CLAIM: Report.Run: database table without code, OnModifyRecord returns false; two fields set, then OK (the blocker): the row is not written, and Rec keeps the typed values.
     begin
         Initialize();
         Change := 'SetTwo';
         CloseWith := 'OK';
         Report.Run(Report::"RPT RQS DbModifyFalse");
         Observer.Observe('result', Result());
-        Observer.Finish();
+        Observer.Expect('result', 'opened [stored|0.00];set stored[stored|0][stored|0] triggers;OnModifyRecord rec=[typed|7] rows=[stored|0];OnQueryClosePage OK rec=[typed|7] rows=[stored|0];OnClosePage rec=[typed|7] rows=[stored|0];OnPreReport rec=[typed|7] rows=[stored|0]; stored[stored|0][stored|0] triggers');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('DbModifyFalseHandler')]
-    procedure RequestPage_DbModifyFalse_Run_SetTwo_Cancel()
-    // CLAIM: Report.Run: database table without code, OnModifyRecord returns false; two fields set, then Cancel.
+    procedure RequestPage_DbModifyFalse_Run_SetTwo_Cancel_ChangeDropped()
+    // CLAIM: Report.Run: database table without code, OnModifyRecord returns false; two fields set, then Cancel: the row is not written, and Rec is back at the stored values.
     begin
         Initialize();
         Change := 'SetTwo';
         CloseWith := 'Cancel';
         Report.Run(Report::"RPT RQS DbModifyFalse");
         Observer.Observe('result', Result());
-        Observer.Finish();
+        Observer.Expect('result', 'opened [stored|0.00];set stored[stored|0][stored|0] triggers;OnModifyRecord rec=[typed|7] rows=[stored|0];OnQueryClosePage Cancel rec=[stored|0] rows=[stored|0];OnClosePage rec=[stored|0] rows=[stored|0]; stored[stored|0][stored|0] triggers');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('DbModifyFalseHandler')]
-    procedure RequestPage_DbModifyFalse_Run_SetBack_OK()
-    // CLAIM: Report.Run: database table without code, OnModifyRecord returns false; a field set and set back to its first value, then OK.
+    procedure RequestPage_DbModifyFalse_Run_SetBack_OK_ValuesUnchanged()
+    // CLAIM: Report.Run: database table without code, OnModifyRecord returns false; a field set and set back to its first value, then OK: the row keeps its values.
     begin
         Initialize();
         Change := 'SetBack';
         CloseWith := 'OK';
         Report.Run(Report::"RPT RQS DbModifyFalse");
         Observer.Observe('result', Result());
-        Observer.Finish();
+        Observer.Expect('result', 'opened [stored|0.00];set stored[stored|0][stored|0] triggers;OnModifyRecord rec=[stored|0] rows=[stored|0];OnQueryClosePage OK rec=[stored|0] rows=[stored|0];OnClosePage rec=[stored|0] rows=[stored|0];OnPreReport rec=[stored|0] rows=[stored|0]; stored[stored|0][stored|0] triggers');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('DbModifyFalseHandler')]
-    procedure RequestPage_DbModifyFalse_Run_Untouched_OK()
-    // CLAIM: Report.Run: database table without code, OnModifyRecord returns false; no field set, then OK.
+    procedure RequestPage_DbModifyFalse_Run_Untouched_OK_NothingWritten()
+    // CLAIM: Report.Run: database table without code, OnModifyRecord returns false; no field set, then OK: nothing is written and no modify trigger runs.
     begin
         Initialize();
         Change := 'Untouched';
         CloseWith := 'OK';
         Report.Run(Report::"RPT RQS DbModifyFalse");
         Observer.Observe('result', Result());
-        Observer.Finish();
+        Observer.Expect('result', 'opened [stored|0.00];set stored[stored|0][stored|0] triggers;OnQueryClosePage OK rec=[stored|0] rows=[stored|0];OnClosePage rec=[stored|0] rows=[stored|0];OnPreReport rec=[stored|0] rows=[stored|0]; stored[stored|0][stored|0] triggers');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('DbModifyFalseHandler')]
-    procedure RequestPage_DbModifyFalse_RunRequestPage_SetTwo_OK()
-    // CLAIM: Report.RunRequestPage: database table without code, OnModifyRecord returns false; two fields set, then OK (the blocker).
+    procedure RequestPage_DbModifyFalse_RunRequestPage_SetTwo_OK_OnlyRecChanged()
+    // CLAIM: Report.RunRequestPage: database table without code, OnModifyRecord returns false; two fields set, then OK (the blocker): the row is not written, and Rec keeps the typed values.
     begin
         Initialize();
         Change := 'SetTwo';
         CloseWith := 'OK';
         Log.Add('returned text ' + Format(Report.RunRequestPage(Report::"RPT RQS DbModifyFalse") <> ''));
         Observer.Observe('result', Result());
-        Observer.Finish();
+        Observer.Expect('result', 'opened [stored|0.00];set stored[stored|0][stored|0] triggers;OnModifyRecord rec=[typed|7] rows=[stored|0];OnQueryClosePage OK rec=[typed|7] rows=[stored|0];OnClosePage rec=[typed|7] rows=[stored|0];returned text Yes; stored[stored|0][stored|0] triggers');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('DbModifyFalseHandler')]
-    procedure RequestPage_DbModifyFalse_RunRequestPage_SetTwo_Cancel()
-    // CLAIM: Report.RunRequestPage: database table without code, OnModifyRecord returns false; two fields set, then Cancel.
+    procedure RequestPage_DbModifyFalse_RunRequestPage_SetTwo_Cancel_ChangeDropped()
+    // CLAIM: Report.RunRequestPage: database table without code, OnModifyRecord returns false; two fields set, then Cancel: the row is not written, and Rec is back at the stored values.
     begin
         Initialize();
         Change := 'SetTwo';
         CloseWith := 'Cancel';
         Log.Add('returned text ' + Format(Report.RunRequestPage(Report::"RPT RQS DbModifyFalse") <> ''));
         Observer.Observe('result', Result());
-        Observer.Finish();
+        Observer.Expect('result', 'opened [stored|0.00];set stored[stored|0][stored|0] triggers;OnModifyRecord rec=[typed|7] rows=[stored|0];OnQueryClosePage Cancel rec=[stored|0] rows=[stored|0];OnClosePage rec=[stored|0] rows=[stored|0];returned text No; stored[stored|0][stored|0] triggers');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('DbPlainHandler')]
-    procedure RequestPage_DbPlain_Run_SetOne_OK()
-    // CLAIM: Report.Run: database table without code (control); one field set, then OK.
+    procedure RequestPage_DbPlain_Run_SetOne_OK_RowWritten()
+    // CLAIM: Report.Run: database table without code (control); one field set, then OK: the row is written before OnQueryClosePage.
     begin
         Initialize();
         Change := 'SetOne';
         CloseWith := 'OK';
         Report.Run(Report::"RPT RQS DbPlain");
         Observer.Observe('result', Result());
-        Observer.Finish();
+        Observer.Expect('result', 'opened [stored|0.00];set stored[stored|0][stored|0] triggers;OnQueryClosePage OK rec=[typed|0] rows=[typed|0];OnClosePage rec=[typed|0] rows=[typed|0];OnPreReport rec=[typed|0] rows=[typed|0]; stored[typed|0][stored|0] triggers');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('DbPlainHandler')]
-    procedure RequestPage_DbPlain_Run_SetOne_Cancel()
-    // CLAIM: Report.Run: database table without code (control); one field set, then Cancel.
+    procedure RequestPage_DbPlain_Run_SetOne_Cancel_RowWritten()
+    // CLAIM: Report.Run: database table without code (control); one field set, then Cancel: the row is written before OnQueryClosePage.
     begin
         Initialize();
         Change := 'SetOne';
         CloseWith := 'Cancel';
         Report.Run(Report::"RPT RQS DbPlain");
         Observer.Observe('result', Result());
-        Observer.Finish();
+        Observer.Expect('result', 'opened [stored|0.00];set stored[stored|0][stored|0] triggers;OnQueryClosePage Cancel rec=[typed|0] rows=[typed|0];OnClosePage rec=[typed|0] rows=[typed|0]; stored[typed|0][stored|0] triggers');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('DbPlainHandler')]
-    procedure RequestPage_DbPlain_Run_SetTwo_OK()
-    // CLAIM: Report.Run: database table without code (control); two fields set, then OK (the blocker).
+    procedure RequestPage_DbPlain_Run_SetTwo_OK_RowWritten()
+    // CLAIM: Report.Run: database table without code (control); two fields set, then OK (the blocker): the row is written before OnQueryClosePage.
     begin
         Initialize();
         Change := 'SetTwo';
         CloseWith := 'OK';
         Report.Run(Report::"RPT RQS DbPlain");
         Observer.Observe('result', Result());
-        Observer.Finish();
+        Observer.Expect('result', 'opened [stored|0.00];set stored[stored|0][stored|0] triggers;OnQueryClosePage OK rec=[typed|7] rows=[typed|7];OnClosePage rec=[typed|7] rows=[typed|7];OnPreReport rec=[typed|7] rows=[typed|7]; stored[typed|7][stored|0] triggers');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('DbPlainHandler')]
-    procedure RequestPage_DbPlain_Run_SetTwo_Cancel()
-    // CLAIM: Report.Run: database table without code (control); two fields set, then Cancel.
+    procedure RequestPage_DbPlain_Run_SetTwo_Cancel_RowWritten()
+    // CLAIM: Report.Run: database table without code (control); two fields set, then Cancel: the row is written before OnQueryClosePage.
     begin
         Initialize();
         Change := 'SetTwo';
         CloseWith := 'Cancel';
         Report.Run(Report::"RPT RQS DbPlain");
         Observer.Observe('result', Result());
-        Observer.Finish();
+        Observer.Expect('result', 'opened [stored|0.00];set stored[stored|0][stored|0] triggers;OnQueryClosePage Cancel rec=[typed|7] rows=[typed|7];OnClosePage rec=[typed|7] rows=[typed|7]; stored[typed|7][stored|0] triggers');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('DbPlainHandler')]
-    procedure RequestPage_DbPlain_Run_SetBack_OK()
-    // CLAIM: Report.Run: database table without code (control); a field set and set back to its first value, then OK.
+    procedure RequestPage_DbPlain_Run_SetBack_OK_ValuesUnchanged()
+    // CLAIM: Report.Run: database table without code (control); a field set and set back to its first value, then OK: the row keeps its values.
     begin
         Initialize();
         Change := 'SetBack';
         CloseWith := 'OK';
         Report.Run(Report::"RPT RQS DbPlain");
         Observer.Observe('result', Result());
-        Observer.Finish();
+        Observer.Expect('result', 'opened [stored|0.00];set stored[stored|0][stored|0] triggers;OnQueryClosePage OK rec=[stored|0] rows=[stored|0];OnClosePage rec=[stored|0] rows=[stored|0];OnPreReport rec=[stored|0] rows=[stored|0]; stored[stored|0][stored|0] triggers');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('DbPlainHandler')]
-    procedure RequestPage_DbPlain_Run_Untouched_OK()
-    // CLAIM: Report.Run: database table without code (control); no field set, then OK.
+    procedure RequestPage_DbPlain_Run_Untouched_OK_NothingWritten()
+    // CLAIM: Report.Run: database table without code (control); no field set, then OK: nothing is written and no modify trigger runs.
     begin
         Initialize();
         Change := 'Untouched';
         CloseWith := 'OK';
         Report.Run(Report::"RPT RQS DbPlain");
         Observer.Observe('result', Result());
-        Observer.Finish();
+        Observer.Expect('result', 'opened [stored|0.00];set stored[stored|0][stored|0] triggers;OnQueryClosePage OK rec=[stored|0] rows=[stored|0];OnClosePage rec=[stored|0] rows=[stored|0];OnPreReport rec=[stored|0] rows=[stored|0]; stored[stored|0][stored|0] triggers');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('DbPlainHandler')]
-    procedure RequestPage_DbPlain_RunRequestPage_SetTwo_OK()
-    // CLAIM: Report.RunRequestPage: database table without code (control); two fields set, then OK (the blocker).
+    procedure RequestPage_DbPlain_RunRequestPage_SetTwo_OK_RowWritten()
+    // CLAIM: Report.RunRequestPage: database table without code (control); two fields set, then OK (the blocker): the row is written before OnQueryClosePage.
     begin
         Initialize();
         Change := 'SetTwo';
         CloseWith := 'OK';
         Log.Add('returned text ' + Format(Report.RunRequestPage(Report::"RPT RQS DbPlain") <> ''));
         Observer.Observe('result', Result());
-        Observer.Finish();
+        Observer.Expect('result', 'opened [stored|0.00];set stored[stored|0][stored|0] triggers;OnQueryClosePage OK rec=[typed|7] rows=[typed|7];OnClosePage rec=[typed|7] rows=[typed|7];returned text Yes; stored[typed|7][stored|0] triggers');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('DbPlainHandler')]
-    procedure RequestPage_DbPlain_RunRequestPage_SetTwo_Cancel()
-    // CLAIM: Report.RunRequestPage: database table without code (control); two fields set, then Cancel.
+    procedure RequestPage_DbPlain_RunRequestPage_SetTwo_Cancel_RowWritten()
+    // CLAIM: Report.RunRequestPage: database table without code (control); two fields set, then Cancel: the row is written before OnQueryClosePage.
     begin
         Initialize();
         Change := 'SetTwo';
         CloseWith := 'Cancel';
         Log.Add('returned text ' + Format(Report.RunRequestPage(Report::"RPT RQS DbPlain") <> ''));
         Observer.Observe('result', Result());
-        Observer.Finish();
+        Observer.Expect('result', 'opened [stored|0.00];set stored[stored|0][stored|0] triggers;OnQueryClosePage Cancel rec=[typed|7] rows=[typed|7];OnClosePage rec=[typed|7] rows=[typed|7];returned text No; stored[typed|7][stored|0] triggers');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('DbModifyTrueHandler')]
-    procedure RequestPage_DbModifyTrue_Run_SetOne_OK()
-    // CLAIM: Report.Run: database table without code, OnModifyRecord returns true; one field set, then OK.
+    procedure RequestPage_DbModifyTrue_Run_SetOne_OK_RowWritten()
+    // CLAIM: Report.Run: database table without code, OnModifyRecord returns true; one field set, then OK: the row is written before OnQueryClosePage.
     begin
         Initialize();
         Change := 'SetOne';
         CloseWith := 'OK';
         Report.Run(Report::"RPT RQS DbModifyTrue");
         Observer.Observe('result', Result());
-        Observer.Finish();
+        Observer.Expect('result', 'opened [stored|0.00];set stored[stored|0][stored|0] triggers;OnModifyRecord rec=[typed|0] rows=[stored|0];OnQueryClosePage OK rec=[typed|0] rows=[typed|0];OnClosePage rec=[typed|0] rows=[typed|0];OnPreReport rec=[typed|0] rows=[typed|0]; stored[typed|0][stored|0] triggers');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('DbModifyTrueHandler')]
-    procedure RequestPage_DbModifyTrue_Run_SetOne_Cancel()
-    // CLAIM: Report.Run: database table without code, OnModifyRecord returns true; one field set, then Cancel.
+    procedure RequestPage_DbModifyTrue_Run_SetOne_Cancel_RowWritten()
+    // CLAIM: Report.Run: database table without code, OnModifyRecord returns true; one field set, then Cancel: the row is written before OnQueryClosePage.
     begin
         Initialize();
         Change := 'SetOne';
         CloseWith := 'Cancel';
         Report.Run(Report::"RPT RQS DbModifyTrue");
         Observer.Observe('result', Result());
-        Observer.Finish();
+        Observer.Expect('result', 'opened [stored|0.00];set stored[stored|0][stored|0] triggers;OnModifyRecord rec=[typed|0] rows=[stored|0];OnQueryClosePage Cancel rec=[typed|0] rows=[typed|0];OnClosePage rec=[typed|0] rows=[typed|0]; stored[typed|0][stored|0] triggers');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('DbModifyTrueHandler')]
-    procedure RequestPage_DbModifyTrue_Run_SetTwo_OK()
-    // CLAIM: Report.Run: database table without code, OnModifyRecord returns true; two fields set, then OK (the blocker).
+    procedure RequestPage_DbModifyTrue_Run_SetTwo_OK_RowWritten()
+    // CLAIM: Report.Run: database table without code, OnModifyRecord returns true; two fields set, then OK (the blocker): the row is written before OnQueryClosePage.
     begin
         Initialize();
         Change := 'SetTwo';
         CloseWith := 'OK';
         Report.Run(Report::"RPT RQS DbModifyTrue");
         Observer.Observe('result', Result());
-        Observer.Finish();
+        Observer.Expect('result', 'opened [stored|0.00];set stored[stored|0][stored|0] triggers;OnModifyRecord rec=[typed|7] rows=[stored|0];OnQueryClosePage OK rec=[typed|7] rows=[typed|7];OnClosePage rec=[typed|7] rows=[typed|7];OnPreReport rec=[typed|7] rows=[typed|7]; stored[typed|7][stored|0] triggers');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('DbModifyTrueHandler')]
-    procedure RequestPage_DbModifyTrue_Run_SetTwo_Cancel()
-    // CLAIM: Report.Run: database table without code, OnModifyRecord returns true; two fields set, then Cancel.
+    procedure RequestPage_DbModifyTrue_Run_SetTwo_Cancel_RowWritten()
+    // CLAIM: Report.Run: database table without code, OnModifyRecord returns true; two fields set, then Cancel: the row is written before OnQueryClosePage.
     begin
         Initialize();
         Change := 'SetTwo';
         CloseWith := 'Cancel';
         Report.Run(Report::"RPT RQS DbModifyTrue");
         Observer.Observe('result', Result());
-        Observer.Finish();
+        Observer.Expect('result', 'opened [stored|0.00];set stored[stored|0][stored|0] triggers;OnModifyRecord rec=[typed|7] rows=[stored|0];OnQueryClosePage Cancel rec=[typed|7] rows=[typed|7];OnClosePage rec=[typed|7] rows=[typed|7]; stored[typed|7][stored|0] triggers');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('DbModifyTrueHandler')]
-    procedure RequestPage_DbModifyTrue_Run_SetBack_OK()
-    // CLAIM: Report.Run: database table without code, OnModifyRecord returns true; a field set and set back to its first value, then OK.
+    procedure RequestPage_DbModifyTrue_Run_SetBack_OK_ValuesUnchanged()
+    // CLAIM: Report.Run: database table without code, OnModifyRecord returns true; a field set and set back to its first value, then OK: the row keeps its values.
     begin
         Initialize();
         Change := 'SetBack';
         CloseWith := 'OK';
         Report.Run(Report::"RPT RQS DbModifyTrue");
         Observer.Observe('result', Result());
-        Observer.Finish();
+        Observer.Expect('result', 'opened [stored|0.00];set stored[stored|0][stored|0] triggers;OnModifyRecord rec=[stored|0] rows=[stored|0];OnQueryClosePage OK rec=[stored|0] rows=[stored|0];OnClosePage rec=[stored|0] rows=[stored|0];OnPreReport rec=[stored|0] rows=[stored|0]; stored[stored|0][stored|0] triggers');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('DbModifyTrueHandler')]
-    procedure RequestPage_DbModifyTrue_Run_Untouched_OK()
-    // CLAIM: Report.Run: database table without code, OnModifyRecord returns true; no field set, then OK.
+    procedure RequestPage_DbModifyTrue_Run_Untouched_OK_NothingWritten()
+    // CLAIM: Report.Run: database table without code, OnModifyRecord returns true; no field set, then OK: nothing is written and no modify trigger runs.
     begin
         Initialize();
         Change := 'Untouched';
         CloseWith := 'OK';
         Report.Run(Report::"RPT RQS DbModifyTrue");
         Observer.Observe('result', Result());
-        Observer.Finish();
+        Observer.Expect('result', 'opened [stored|0.00];set stored[stored|0][stored|0] triggers;OnQueryClosePage OK rec=[stored|0] rows=[stored|0];OnClosePage rec=[stored|0] rows=[stored|0];OnPreReport rec=[stored|0] rows=[stored|0]; stored[stored|0][stored|0] triggers');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('DbModifyTrueHandler')]
-    procedure RequestPage_DbModifyTrue_RunRequestPage_SetTwo_OK()
-    // CLAIM: Report.RunRequestPage: database table without code, OnModifyRecord returns true; two fields set, then OK (the blocker).
+    procedure RequestPage_DbModifyTrue_RunRequestPage_SetTwo_OK_RowWritten()
+    // CLAIM: Report.RunRequestPage: database table without code, OnModifyRecord returns true; two fields set, then OK (the blocker): the row is written before OnQueryClosePage.
     begin
         Initialize();
         Change := 'SetTwo';
         CloseWith := 'OK';
         Log.Add('returned text ' + Format(Report.RunRequestPage(Report::"RPT RQS DbModifyTrue") <> ''));
         Observer.Observe('result', Result());
-        Observer.Finish();
+        Observer.Expect('result', 'opened [stored|0.00];set stored[stored|0][stored|0] triggers;OnModifyRecord rec=[typed|7] rows=[stored|0];OnQueryClosePage OK rec=[typed|7] rows=[typed|7];OnClosePage rec=[typed|7] rows=[typed|7];returned text Yes; stored[typed|7][stored|0] triggers');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('DbModifyTrueHandler')]
-    procedure RequestPage_DbModifyTrue_RunRequestPage_SetTwo_Cancel()
-    // CLAIM: Report.RunRequestPage: database table without code, OnModifyRecord returns true; two fields set, then Cancel.
+    procedure RequestPage_DbModifyTrue_RunRequestPage_SetTwo_Cancel_RowWritten()
+    // CLAIM: Report.RunRequestPage: database table without code, OnModifyRecord returns true; two fields set, then Cancel: the row is written before OnQueryClosePage.
     begin
         Initialize();
         Change := 'SetTwo';
         CloseWith := 'Cancel';
         Log.Add('returned text ' + Format(Report.RunRequestPage(Report::"RPT RQS DbModifyTrue") <> ''));
         Observer.Observe('result', Result());
-        Observer.Finish();
+        Observer.Expect('result', 'opened [stored|0.00];set stored[stored|0][stored|0] triggers;OnModifyRecord rec=[typed|7] rows=[stored|0];OnQueryClosePage Cancel rec=[typed|7] rows=[typed|7];OnClosePage rec=[typed|7] rows=[typed|7];returned text No; stored[typed|7][stored|0] triggers');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('DbLockedHandler')]
-    procedure RequestPage_DbLocked_Run_SetOne_OK()
-    // CLAIM: Report.Run: database table without code, ModifyAllowed = false; one field set, then OK.
+    procedure RequestPage_DbLocked_Run_SetOne_OK_OnlyRecChanged()
+    // CLAIM: Report.Run: database table without code, ModifyAllowed = false; one field set, then OK: the row is not written, and Rec keeps the typed values.
     begin
         Initialize();
         Change := 'SetOne';
         CloseWith := 'OK';
         Report.Run(Report::"RPT RQS DbLocked");
         Observer.Observe('result', Result());
-        Observer.Finish();
+        Observer.Expect('result', 'opened [stored|0.00];set stored[stored|0][stored|0] triggers;OnQueryClosePage OK rec=[typed|0] rows=[stored|0];OnClosePage rec=[typed|0] rows=[stored|0];OnPreReport rec=[typed|0] rows=[stored|0]; stored[stored|0][stored|0] triggers');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('DbLockedHandler')]
-    procedure RequestPage_DbLocked_Run_SetOne_Cancel()
-    // CLAIM: Report.Run: database table without code, ModifyAllowed = false; one field set, then Cancel.
+    procedure RequestPage_DbLocked_Run_SetOne_Cancel_ChangeDropped()
+    // CLAIM: Report.Run: database table without code, ModifyAllowed = false; one field set, then Cancel: the row is not written, and Rec is back at the stored values.
     begin
         Initialize();
         Change := 'SetOne';
         CloseWith := 'Cancel';
         Report.Run(Report::"RPT RQS DbLocked");
         Observer.Observe('result', Result());
-        Observer.Finish();
+        Observer.Expect('result', 'opened [stored|0.00];set stored[stored|0][stored|0] triggers;OnQueryClosePage Cancel rec=[stored|0] rows=[stored|0];OnClosePage rec=[stored|0] rows=[stored|0]; stored[stored|0][stored|0] triggers');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('DbLockedHandler')]
-    procedure RequestPage_DbLocked_Run_SetTwo_OK()
-    // CLAIM: Report.Run: database table without code, ModifyAllowed = false; two fields set, then OK (the blocker).
+    procedure RequestPage_DbLocked_Run_SetTwo_OK_OnlyRecChanged()
+    // CLAIM: Report.Run: database table without code, ModifyAllowed = false; two fields set, then OK (the blocker): the row is not written, and Rec keeps the typed values.
     begin
         Initialize();
         Change := 'SetTwo';
         CloseWith := 'OK';
         Report.Run(Report::"RPT RQS DbLocked");
         Observer.Observe('result', Result());
-        Observer.Finish();
+        Observer.Expect('result', 'opened [stored|0.00];set stored[stored|0][stored|0] triggers;OnQueryClosePage OK rec=[typed|7] rows=[stored|0];OnClosePage rec=[typed|7] rows=[stored|0];OnPreReport rec=[typed|7] rows=[stored|0]; stored[stored|0][stored|0] triggers');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('DbLockedHandler')]
-    procedure RequestPage_DbLocked_Run_SetTwo_Cancel()
-    // CLAIM: Report.Run: database table without code, ModifyAllowed = false; two fields set, then Cancel.
+    procedure RequestPage_DbLocked_Run_SetTwo_Cancel_ChangeDropped()
+    // CLAIM: Report.Run: database table without code, ModifyAllowed = false; two fields set, then Cancel: the row is not written, and Rec is back at the stored values.
     begin
         Initialize();
         Change := 'SetTwo';
         CloseWith := 'Cancel';
         Report.Run(Report::"RPT RQS DbLocked");
         Observer.Observe('result', Result());
-        Observer.Finish();
+        Observer.Expect('result', 'opened [stored|0.00];set stored[stored|0][stored|0] triggers;OnQueryClosePage Cancel rec=[stored|0] rows=[stored|0];OnClosePage rec=[stored|0] rows=[stored|0]; stored[stored|0][stored|0] triggers');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('DbLockedHandler')]
-    procedure RequestPage_DbLocked_Run_SetBack_OK()
-    // CLAIM: Report.Run: database table without code, ModifyAllowed = false; a field set and set back to its first value, then OK.
+    procedure RequestPage_DbLocked_Run_SetBack_OK_ValuesUnchanged()
+    // CLAIM: Report.Run: database table without code, ModifyAllowed = false; a field set and set back to its first value, then OK: the row keeps its values.
     begin
         Initialize();
         Change := 'SetBack';
         CloseWith := 'OK';
         Report.Run(Report::"RPT RQS DbLocked");
         Observer.Observe('result', Result());
-        Observer.Finish();
+        Observer.Expect('result', 'opened [stored|0.00];set stored[stored|0][stored|0] triggers;OnQueryClosePage OK rec=[stored|0] rows=[stored|0];OnClosePage rec=[stored|0] rows=[stored|0];OnPreReport rec=[stored|0] rows=[stored|0]; stored[stored|0][stored|0] triggers');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('DbLockedHandler')]
-    procedure RequestPage_DbLocked_Run_Untouched_OK()
-    // CLAIM: Report.Run: database table without code, ModifyAllowed = false; no field set, then OK.
+    procedure RequestPage_DbLocked_Run_Untouched_OK_NothingWritten()
+    // CLAIM: Report.Run: database table without code, ModifyAllowed = false; no field set, then OK: nothing is written and no modify trigger runs.
     begin
         Initialize();
         Change := 'Untouched';
         CloseWith := 'OK';
         Report.Run(Report::"RPT RQS DbLocked");
         Observer.Observe('result', Result());
-        Observer.Finish();
+        Observer.Expect('result', 'opened [stored|0.00];set stored[stored|0][stored|0] triggers;OnQueryClosePage OK rec=[stored|0] rows=[stored|0];OnClosePage rec=[stored|0] rows=[stored|0];OnPreReport rec=[stored|0] rows=[stored|0]; stored[stored|0][stored|0] triggers');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('DbLockedHandler')]
-    procedure RequestPage_DbLocked_RunRequestPage_SetTwo_OK()
-    // CLAIM: Report.RunRequestPage: database table without code, ModifyAllowed = false; two fields set, then OK (the blocker).
+    procedure RequestPage_DbLocked_RunRequestPage_SetTwo_OK_OnlyRecChanged()
+    // CLAIM: Report.RunRequestPage: database table without code, ModifyAllowed = false; two fields set, then OK (the blocker): the row is not written, and Rec keeps the typed values.
     begin
         Initialize();
         Change := 'SetTwo';
         CloseWith := 'OK';
         Log.Add('returned text ' + Format(Report.RunRequestPage(Report::"RPT RQS DbLocked") <> ''));
         Observer.Observe('result', Result());
-        Observer.Finish();
+        Observer.Expect('result', 'opened [stored|0.00];set stored[stored|0][stored|0] triggers;OnQueryClosePage OK rec=[typed|7] rows=[stored|0];OnClosePage rec=[typed|7] rows=[stored|0];returned text Yes; stored[stored|0][stored|0] triggers');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('DbLockedHandler')]
-    procedure RequestPage_DbLocked_RunRequestPage_SetTwo_Cancel()
-    // CLAIM: Report.RunRequestPage: database table without code, ModifyAllowed = false; two fields set, then Cancel.
+    procedure RequestPage_DbLocked_RunRequestPage_SetTwo_Cancel_ChangeDropped()
+    // CLAIM: Report.RunRequestPage: database table without code, ModifyAllowed = false; two fields set, then Cancel: the row is not written, and Rec is back at the stored values.
     begin
         Initialize();
         Change := 'SetTwo';
         CloseWith := 'Cancel';
         Log.Add('returned text ' + Format(Report.RunRequestPage(Report::"RPT RQS DbLocked") <> ''));
         Observer.Observe('result', Result());
-        Observer.Finish();
+        Observer.Expect('result', 'opened [stored|0.00];set stored[stored|0][stored|0] triggers;OnQueryClosePage Cancel rec=[stored|0] rows=[stored|0];OnClosePage rec=[stored|0] rows=[stored|0];returned text No; stored[stored|0][stored|0] triggers');
+        Observer.Verify();
     end;
 
     [RequestPageHandler]
@@ -2071,12 +2176,17 @@ codeunit 81439 "RPT RQS Tests"
 
     // The trace, then the stored rows and the triggers of the table that ran.
     local procedure Result() Text: Text
+    begin
+        Text := Log.Joined() + ' ' + Stored();
+        CleanUp();
+    end;
+
+    local procedure CleanUp()
     var
         Line: Record "LT Y Line";
         Triggered: Record "ALT Triggered";
         TriggerLog: Record "ALT Trigger Log";
     begin
-        Text := Log.Joined() + ' ' + Stored();
         Line.DeleteAll();
         Triggered.DeleteAll();
         TriggerLog.DeleteAll();
