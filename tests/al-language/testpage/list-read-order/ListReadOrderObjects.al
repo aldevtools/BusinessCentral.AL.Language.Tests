@@ -3347,3 +3347,92 @@ page 65572 "TPG LRD Rows25Plain"
         Log.Add('R(' + Rec."No." + '.' + Rec.Name + ')');
     end;
 }
+
+page 65573 "TPG LRD AscNoChange"
+{
+    PageType = List;
+    SourceTable = "TPG CAM Row";
+    Editable = false;
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Rows)
+            {
+                field(NoF; Rec."No.") { ApplicationArea = All; }
+                field(NameF; Rec.Name) { ApplicationArea = All; }
+            }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(Peek)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Log.Add('E(' + Rec."No." + '.' + Rec.Name + ')');
+                end;
+            }
+        }
+    }
+
+    var
+        Log: Codeunit "SH Trace";
+
+    trigger OnAfterGetRecord()
+    begin
+        Log.Add('R(' + Rec."No." + '.' + Rec.Name + ')');
+    end;
+}
+
+page 65574 "TPG LRD SetValueThenSort"
+{
+    PageType = List;
+    SourceTable = "TPG CAM Row";
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Rows)
+            {
+                field(NoF; Rec."No.") { ApplicationArea = All; }
+                field(NameF; Rec.Name) { ApplicationArea = All; }
+            }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(Peek)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Log.Add('E(' + Rec."No." + '.' + Rec.Name + ')');
+                end;
+            }
+        }
+    }
+
+    var
+        Log: Codeunit "SH Trace";
+
+    trigger OnAfterGetRecord()
+    begin
+        Log.Add('R(' + Rec."No." + '.' + Rec.Name + ')');
+    end;
+}

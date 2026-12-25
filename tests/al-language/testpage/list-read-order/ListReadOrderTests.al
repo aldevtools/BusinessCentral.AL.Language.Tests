@@ -1811,6 +1811,57 @@ codeunit 65501 "TPG LRD Tests"
         Observer.Verify();
     end;
 
+    [Test]
+    procedure TestPageListReads_AscNoChange()
+    // CLAIM: the rows read at each step: open, Filter.Ascending(true), Peek.Invoke(), Close
+    var
+        Observer: Codeunit "Probe Observer";
+        Log: Codeunit "SH Trace";
+        List: TestPage "TPG LRD AscNoChange";
+    begin
+        Initialize();
+        List.OpenView();
+        Observer.Observe('open', Log.Take());
+        List.Filter.Ascending(true);
+        Observer.Observe('step1', Log.Take());
+        List.Peek.Invoke();
+        Observer.Observe('step2', Log.Take());
+        List.Close();
+        Observer.Observe('close', Log.Take());
+        Observer.Expect('open', 'R(A.a);R(B.b);R(C.c);R(A.a);');
+        Observer.Expect('step1', 'R(A.a);R(B.b);R(C.c);');
+        Observer.Expect('step2', 'R(A.a);R(A.a);E(A.a);R(A.a);R(A.a);R(B.b);R(C.c);R(A.a);');
+        Observer.Expect('close', '');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure TestPageListReads_SetValueThenSort()
+    // CLAIM: the rows read at each step: open, NameF.SetValue('a'), Filter.SetCurrentKey(Name), Peek.Invoke(), Close
+    var
+        Observer: Codeunit "Probe Observer";
+        Log: Codeunit "SH Trace";
+        List: TestPage "TPG LRD SetValueThenSort";
+    begin
+        Initialize();
+        List.OpenEdit();
+        Observer.Observe('open', Log.Take());
+        List.NameF.SetValue('a');
+        Observer.Observe('step1', Log.Take());
+        List.Filter.SetCurrentKey(Name);
+        Observer.Observe('step2', Log.Take());
+        List.Peek.Invoke();
+        Observer.Observe('step3', Log.Take());
+        List.Close();
+        Observer.Observe('close', Log.Take());
+        Observer.Expect('open', 'R(A.a);R(B.b);R(C.c);R(A.a);');
+        Observer.Expect('step1', '');
+        Observer.Expect('step2', 'R(A.a);R(B.b);R(C.c);');
+        Observer.Expect('step3', 'R(A.a);R(A.a);E(A.a);R(A.a);R(A.a);R(A.a);R(B.b);R(C.c);R(A.a);');
+        Observer.Expect('close', '');
+        Observer.Verify();
+    end;
+
     [TryFunction]
     local procedure TryPeek(var List: TestPage "TPG LRD CloseErr")
     begin
