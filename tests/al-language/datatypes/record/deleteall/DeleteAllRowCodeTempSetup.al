@@ -1,7 +1,7 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/record/record-deleteall-method
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160); own table 98966, single instance subscriber codeunit 98968 (events of the own table
-//   only), test codeunit 98969.
+// Fixtures used: Probe Observer (codeunit 69160); own table 90670, single instance subscriber codeunit 90668 (events of the own table
+//   only), test codeunit 90669.
 // local object: the OnDelete trigger and the subscribers of the own table make the read whose effect on the order of DeleteAll is under test.
 // Area: row code of a DeleteAll over three rows with a Get, in OnDatabaseDelete, of a temporary "Change Log Setup (Table)" that holds the
 //   row it asks for (filled before the DeleteAll, held in a single instance codeunit). DeleteAll(true) and DeleteAll(false), Ascending(false);
@@ -12,7 +12,7 @@
 // Probe: observed on BC 28.5 (BC on Linux); BC 27.5 and 29.0 by the corpus CI.
 // BC versions: 27, 28, 29
 
-table 98966 "DRO Setup Row"
+table 90670 "DRO Setup Row"
 {
     DataClassification = SystemMetadata;
     fields { field(1; Id; Integer) { } }
@@ -26,7 +26,7 @@ table 98966 "DRO Setup Row"
 }
 
 // Holds the temporary Change Log Setup (Table) as the change log of Base Application does: filled before the DeleteAll, read in OnDatabaseDelete.
-codeunit 98968 "DRO Setup Subs"
+codeunit 90668 "DRO Setup Subs"
 {
     SingleInstance = true;
 
@@ -89,7 +89,7 @@ codeunit 98968 "DRO Setup Subs"
     end;
 }
 
-codeunit 98969 "DRO Setup Probe"
+codeunit 90669 "DRO Setup Probe"
 {
     Subtype = Test;
     TestPermissions = Disabled;
