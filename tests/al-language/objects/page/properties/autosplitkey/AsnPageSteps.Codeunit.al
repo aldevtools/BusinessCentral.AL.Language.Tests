@@ -4,8 +4,10 @@
 /// head than H1; `#150` stores 150 rows named r with the numbers 10000, 20000, ...
 /// Steps: page calls (First, Last, Next, Prev, New, Name=, No=, Tag=, Filter= on Tag, Key= is GoToKey, Rec= is GoToRecord, Head= is GoToKey
 /// on the card, Host= invokes an action of the card, Load= invokes LoadRows), test code (Commit, Del= deletes the rows in this line
-/// number filter, Ins= stores a row) and See, which notes the line number and name the page shows. A step with `?` runs alone in an
+/// number filter with RecordRef.DeleteAll and commits; Drop=, DropAll=, RefDel= and DelAll= delete them with Record.Delete per
+/// row, Record.DeleteAll, RecordRef.Delete per row and RecordRef.DeleteAll, without Commit; Ins= stores a row) and See, which notes the line number and name the page shows. A step with `?` runs alone in an
 /// asserterror block and notes the error text and code, or `fine`.
+/// RunPlain runs the same steps without the outer asserterror of Run.
 /// Result: the notes, `!step error [code]` when a step raised and ended the run, then `|` and the stored rows in primary key order
 /// (rows named r are only counted).
 /// </summary>
@@ -95,6 +97,14 @@ codeunit 94401 "ASN Page Steps"
                 Commit();
             'Del':
                 DeleteRows(Value);
+            'DelAll':
+                RefDeleteAll(Value);
+            'RefDel':
+                RefDelete(Value);
+            'Drop':
+                TypedDelete(Value);
+            'DropAll':
+                TypedDeleteAll(Value);
             'Ins':
                 StoreRow(Value);
             else
@@ -564,6 +574,90 @@ codeunit 94401 "ASN Page Steps"
         else
             Row.Field(4).Value := Item.Split(':').Get(3);
         Row.Insert();
+    end;
+
+    procedure RunPlain(Kind: Text; Seed: Text; Steps: Text): Text
+    var
+        Step: Text;
+    begin
+        PageKind := Kind;
+        StoreSeed(Seed);
+        Commit();
+        RunStep('Open');
+        foreach Step in Steps.Split(' ') do
+            RunStep(Step);
+        RunStep('Close');
+        Notes += '| ' + StoredRows();
+        exit(Notes.Trim());
+    end;
+
+    local procedure RefDeleteAll(LineNoFilter: Text)
+    var
+        Rows: RecordRef;
+    begin
+        Rows.Open(TableNo());
+        Rows.Field(2).SetFilter(LineNoFilter);
+        Rows.DeleteAll();
+    end;
+
+    local procedure RefDelete(LineNoFilter: Text)
+    var
+        Rows: RecordRef;
+    begin
+        Rows.Open(TableNo());
+        Rows.Field(2).SetFilter(LineNoFilter);
+        Rows.FindSet();
+        repeat
+            Rows.Delete();
+        until Rows.Next() = 0;
+    end;
+
+    local procedure TypedDelete(LineNoFilter: Text)
+    var
+        Row: Record "ASN Row";
+        Line: Record "ASN Line";
+    begin
+        case PageKind of
+            'List':
+                begin
+                    Row.SetFilter("Line No.", LineNoFilter);
+                    Row.FindSet();
+                    repeat
+                        Row.Delete();
+                    until Row.Next() = 0;
+                end;
+            'Card':
+                begin
+                    Line.SetFilter("Line No.", LineNoFilter);
+                    Line.FindSet();
+                    repeat
+                        Line.Delete();
+                    until Line.Next() = 0;
+                end;
+            else
+                Error('Drop: no typed record for %1', PageKind);
+        end;
+    end;
+
+    local procedure TypedDeleteAll(LineNoFilter: Text)
+    var
+        Row: Record "ASN Row";
+        Line: Record "ASN Line";
+    begin
+        case PageKind of
+            'List':
+                begin
+                    Row.SetFilter("Line No.", LineNoFilter);
+                    Row.DeleteAll();
+                end;
+            'Card':
+                begin
+                    Line.SetFilter("Line No.", LineNoFilter);
+                    Line.DeleteAll();
+                end;
+            else
+                Error('DropAll: no typed record for %1', PageKind);
+        end;
     end;
 
     local procedure DeleteRows(LineNoFilter: Text)
