@@ -26,7 +26,7 @@ The page object: page triggers, parts, controls, actions, CurrPage, Run and RunM
 - `../datatypes/testpage/visible/`, `../objects/page/properties/visible/`, `../datatypes/testpart/data-type/`: refreshing Visible and other expressions after a change (4 AL files).
 - `extensions/`: extension objects of this object type (85 AL files).
 - `filtered-card-close/`: unavailable-record messages after a trapped temporary Card leaves its view during an action.
-- `../datatypes/filterpagebuilder/data-type/`: FilterPageBuilder (2 AL files).
+- `../datatypes/filterpagebuilder/data-type/`: FilterPageBuilder (3 AL files).
 - `../datatypes/page/update/`: switching the batch of a journal worksheet page (1 AL file).
 - `blank-row-page-code/`: First and Next on a Worksheet that shows its blank record after page code filled the view (OnValidate of a page variable field, an action), by row count and the row Rec is left on; and First after page code or the test changed the rows on a page with a part, with filters, run with RunModal or OpenView, with other insert and temporary properties and after failed calls, with the trigger log in a codeunit of its own (5 AL files).
 - `lifecycle/`: opening, closing and page variables, and the TestPage lifecycle matrix per page shape (3 AL files).

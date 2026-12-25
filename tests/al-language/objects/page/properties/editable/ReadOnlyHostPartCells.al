@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/testfield/testfield-editable-method
 // Scope: in-scope
-// Fixtures used: Probe Observer (69160); own tables 80777 and 74775, pages 80779 to 80791 and 80793 to 80798, test
+// Fixtures used: Probe Observer (69160); own tables 80777 and 74775, pages 80779 to 80791, 80793 to 80798 and 81600 to 81620, test
 //   codeunit 80792
 // local object: the pages under test (their page types, Editable properties, part controls and code are what the cells
 //   measure) and the tables they show.
@@ -51,7 +51,7 @@
 //   the variable properties, except the part page that says Editable = false and the part control that says
 //   Editable = false (No).
 //   Not measured: a part of a part, a page extension of the host or the part, a host made read-only by its own group, a
-//   CurrPage.Editable call after the open, a variable property that is false, and Enabled() and SetValue of the part's
+//   CurrPage.Editable call after the open, a variable property that is false, and (before the al-runner 11681 cells below) Enabled() and SetValue of the part's
 //   controls.
 //   Round 3 (al-runner issue 11094): the routes and host states the rounds above keep fixed, each on the host that says
 //   Editable = false and on the same host without it, with a field of Rec, a page variable, a page variable whose control
@@ -64,6 +64,28 @@
 //   the View action, where the part's field of Rec reads No and its page variables and array element stay Yes (on a host over a table the host's own field of Rec
 //   reads No there as well), and on a host over a table that stands on no row, where the host's own field of Rec reads No
 //   and every other read stays Yes.
+//   Probe (al-runner issue 11681): Card hosts (81607 to 81609, 81611, 81612, 81614) with parts that say neither
+//   InsertAllowed nor DeleteAllowed (81600, 81604 to 81606, 81610, 81613), beside parts that say them (81601 to 81603).
+//   Result (BC 27.5, 28.5 and 29.0 the same): under a host that says Editable = false every field of every part reads No,
+//   on a Card with and without a source table, by each route, host state and call above, after Next(), Last(), GoToKey()
+//   and a filter on the host after OpenView as after OpenEdit, and on a host that shows no row. On the editable hosts
+//   every field reads Yes by OpenEdit; by OpenView the Card over a table reads its parts' field of Rec No, the Card
+//   without one Yes. With no line rows, the editable Card over a table, opened with OpenEdit, reads its unlinked CardPart's field of Rec No.
+//   New() on the part raises DB:ClientInsertDenied on the read-only Card over a table and raises nothing on the one
+//   without; SetValue on the part's field of Rec raises nothing on either.
+//   Not measured again: a host that calls CurrPage.Editable(false), Document and ListPlus hosts.
+//   Second part (hosts 81615 and 81616, the second one's OnOpenPage calls CurrPage.Editable(true)): a part with both
+//   properties false beside one with neither.
+//   Result (BC 27.5, 28.5 and 29.0 the same): every read is No: after Next(), Last(), GoToKey() and a filter on the host
+//   after OpenEdit and OpenView, after a second Next() that answers No, a GoToKey() that finds nothing, a filter that leaves
+//   no row and on a host that shows no row (81615), and after First(), Previous() (answers No), GoToKey() and a filter on
+//   either part after OpenEdit. On 81616 the measured calls are Next(), Last(), a filter and a host that shows no row.
+//   Further 11681 cells: every read is No too after First() and Previous() from the second row, after GoToRecord(), after Next(),
+//   Last() and GoToKey() on a host that shows no row, after Next() and Last() on the host without a source table, on hosts
+//   81619 (both pages with a Caption) and 81620 (part with ModifyAllowed false), each by OpenEdit and OpenView.
+//   Also No: after First(), Previous() and GoToRecord() on a host that shows no row, a head row added after the open, then
+//   First(), First() then a filter that leaves no row, and First() and Previous() on the host without a source table,
+//   each by OpenEdit and OpenView.
 // BC versions: 27-29
 
 table 80777 "LT RHP Line"
@@ -689,6 +711,724 @@ page 80798 "LT RHP RO Code Host"
 
     var
         HostPlainCell: Decimal;
+}
+
+page 81600 "LT RHP Bare Cells"
+{
+    PageType = ListPart;
+    SourceTable = "LT RHP Line";
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Rows)
+            {
+                field("No."; Rec."No.") { Editable = false; }
+                field(Qty; Rec.Qty) { }
+                field(Plain; PlainCell) { }
+                field(PlainOwnOn; PlainOnCell) { Editable = true; }
+                field(Cell1; CellData[1]) { }
+            }
+        }
+    }
+
+    trigger OnAfterGetRecord()
+    begin
+        PlainCell := Rec.Qty;
+        PlainOnCell := Rec.Qty;
+        CellData[1] := Rec.Qty;
+    end;
+
+    var
+        PlainCell: Decimal;
+        PlainOnCell: Decimal;
+        CellData: array[12] of Decimal;
+}
+
+page 81601 "LT RHP NoIns Cells"
+{
+    PageType = ListPart;
+    SourceTable = "LT RHP Line";
+    InsertAllowed = false;
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Rows)
+            {
+                field("No."; Rec."No.") { Editable = false; }
+                field(Qty; Rec.Qty) { }
+                field(Plain; PlainCell) { }
+                field(PlainOwnOn; PlainOnCell) { Editable = true; }
+                field(Cell1; CellData[1]) { }
+            }
+        }
+    }
+
+    trigger OnAfterGetRecord()
+    begin
+        PlainCell := Rec.Qty;
+        PlainOnCell := Rec.Qty;
+        CellData[1] := Rec.Qty;
+    end;
+
+    var
+        PlainCell: Decimal;
+        PlainOnCell: Decimal;
+        CellData: array[12] of Decimal;
+}
+
+page 81602 "LT RHP NoDel Cells"
+{
+    PageType = ListPart;
+    SourceTable = "LT RHP Line";
+    DeleteAllowed = false;
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Rows)
+            {
+                field("No."; Rec."No.") { Editable = false; }
+                field(Qty; Rec.Qty) { }
+                field(Plain; PlainCell) { }
+                field(PlainOwnOn; PlainOnCell) { Editable = true; }
+                field(Cell1; CellData[1]) { }
+            }
+        }
+    }
+
+    trigger OnAfterGetRecord()
+    begin
+        PlainCell := Rec.Qty;
+        PlainOnCell := Rec.Qty;
+        CellData[1] := Rec.Qty;
+    end;
+
+    var
+        PlainCell: Decimal;
+        PlainOnCell: Decimal;
+        CellData: array[12] of Decimal;
+}
+
+page 81603 "LT RHP Allow Cells"
+{
+    PageType = ListPart;
+    SourceTable = "LT RHP Line";
+    InsertAllowed = true;
+    DeleteAllowed = true;
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Rows)
+            {
+                field("No."; Rec."No.") { Editable = false; }
+                field(Qty; Rec.Qty) { }
+                field(Plain; PlainCell) { }
+                field(PlainOwnOn; PlainOnCell) { Editable = true; }
+                field(Cell1; CellData[1]) { }
+            }
+        }
+    }
+
+    trigger OnAfterGetRecord()
+    begin
+        PlainCell := Rec.Qty;
+        PlainOnCell := Rec.Qty;
+        CellData[1] := Rec.Qty;
+    end;
+
+    var
+        PlainCell: Decimal;
+        PlainOnCell: Decimal;
+        CellData: array[12] of Decimal;
+}
+
+page 81604 "LT RHP Bare Card Cells"
+{
+    PageType = CardPart;
+    SourceTable = "LT RHP Line";
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            group(Fields)
+            {
+                field("No."; Rec."No.") { Editable = false; }
+                field(Qty; Rec.Qty) { }
+                field(Plain; PlainCell) { }
+                field(PlainOwnOn; PlainOnCell) { Editable = true; }
+                field(Cell1; CellData[1]) { }
+            }
+        }
+    }
+
+    trigger OnAfterGetRecord()
+    begin
+        PlainCell := Rec.Qty;
+        PlainOnCell := Rec.Qty;
+        CellData[1] := Rec.Qty;
+    end;
+
+    var
+        PlainCell: Decimal;
+        PlainOnCell: Decimal;
+        CellData: array[12] of Decimal;
+}
+
+page 81605 "LT RHP Bare Ed Cells"
+{
+    PageType = ListPart;
+    SourceTable = "LT RHP Line";
+    Editable = true;
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Rows)
+            {
+                field("No."; Rec."No.") { Editable = false; }
+                field(Qty; Rec.Qty) { }
+                field(Plain; PlainCell) { }
+                field(PlainOwnOn; PlainOnCell) { Editable = true; }
+                field(Cell1; CellData[1]) { }
+            }
+        }
+    }
+
+    trigger OnAfterGetRecord()
+    begin
+        PlainCell := Rec.Qty;
+        PlainOnCell := Rec.Qty;
+        CellData[1] := Rec.Qty;
+    end;
+
+    var
+        PlainCell: Decimal;
+        PlainOnCell: Decimal;
+        CellData: array[12] of Decimal;
+}
+
+page 81606 "LT RHP Bare RO Cells"
+{
+    PageType = ListPart;
+    SourceTable = "LT RHP Line";
+    Editable = false;
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Rows)
+            {
+                field("No."; Rec."No.") { Editable = false; }
+                field(Qty; Rec.Qty) { }
+                field(Plain; PlainCell) { }
+                field(PlainOwnOn; PlainOnCell) { Editable = true; }
+                field(Cell1; CellData[1]) { }
+            }
+        }
+    }
+
+    trigger OnAfterGetRecord()
+    begin
+        PlainCell := Rec.Qty;
+        PlainOnCell := Rec.Qty;
+        CellData[1] := Rec.Qty;
+    end;
+
+    var
+        PlainCell: Decimal;
+        PlainOnCell: Decimal;
+        CellData: array[12] of Decimal;
+}
+
+page 81610 "LT RHP Bare Code Cells"
+{
+    PageType = ListPart;
+    SourceTable = "LT RHP Line";
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Rows)
+            {
+                field("No."; Rec."No.") { Editable = false; }
+                field(Qty; Rec.Qty) { }
+                field(Plain; PlainCell) { }
+                field(PlainOwnOn; PlainOnCell) { Editable = true; }
+                field(Cell1; CellData[1]) { }
+            }
+        }
+    }
+
+    trigger OnOpenPage()
+    begin
+        CurrPage.Editable(true);
+    end;
+
+    trigger OnAfterGetRecord()
+    begin
+        PlainCell := Rec.Qty;
+        PlainOnCell := Rec.Qty;
+        CellData[1] := Rec.Qty;
+    end;
+
+    var
+        PlainCell: Decimal;
+        PlainOnCell: Decimal;
+        CellData: array[12] of Decimal;
+}
+
+page 81607 "LT RHP RO Bare Host"
+{
+    PageType = Card;
+    Editable = false;
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            group(General)
+            {
+                field(HostPlain; HostPlainCell) { }
+            }
+            part(Bare; "LT RHP Bare Cells") { }
+            part(NoIns; "LT RHP NoIns Cells") { }
+            part(NoDel; "LT RHP NoDel Cells") { }
+            part(Allow; "LT RHP Allow Cells") { }
+            part(BareCard; "LT RHP Bare Card Cells") { }
+            part(BareEd; "LT RHP Bare Ed Cells") { }
+            part(BareRo; "LT RHP Bare RO Cells") { }
+            part(Code; "LT RHP Bare Code Cells") { }
+            part(EdOn; "LT RHP Bare Cells") { Editable = true; }
+            part(Upd; "LT RHP Bare Cells") { UpdatePropagation = Both; }
+            part(Vis; "LT RHP Bare Cells") { Visible = IsTrue; }
+            part(EnVar; "LT RHP Bare Cells") { Enabled = IsTrue; }
+            part(EdVar; "LT RHP Bare Cells") { Editable = IsTrue; }
+            part(EnOff; "LT RHP Bare Cells") { Enabled = false; }
+            part(Cap; "LT RHP Bare Cells") { Caption = 'Cap'; ApplicationArea = All; }
+            group(Inner)
+            {
+                part(Grp; "LT RHP Bare Cells") { }
+            }
+        }
+        area(FactBoxes)
+        {
+            part(Fb; "LT RHP Bare Cells") { }
+        }
+    }
+
+    trigger OnInit()
+    begin
+        IsTrue := true;
+    end;
+
+    var
+        HostPlainCell: Decimal;
+        IsTrue: Boolean;
+}
+
+page 81608 "LT RHP RO Bare Src Host"
+{
+    PageType = Card;
+    SourceTable = "LT SPNB Header";
+    Editable = false;
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            group(General)
+            {
+                field(HostNo; Rec."No.") { }
+                field(HostPlain; HostPlainCell) { }
+            }
+            part(Bare; "LT RHP Bare Cells") { }
+            part(NoIns; "LT RHP NoIns Cells") { }
+            part(NoDel; "LT RHP NoDel Cells") { }
+            part(Allow; "LT RHP Allow Cells") { }
+            part(BareCard; "LT RHP Bare Card Cells") { }
+            part(BareEd; "LT RHP Bare Ed Cells") { }
+            part(BareRo; "LT RHP Bare RO Cells") { }
+            part(Code; "LT RHP Bare Code Cells") { }
+            part(EdOn; "LT RHP Bare Cells") { Editable = true; }
+            part(Upd; "LT RHP Bare Cells") { UpdatePropagation = Both; }
+            part(Vis; "LT RHP Bare Cells") { Visible = IsTrue; }
+            part(EnVar; "LT RHP Bare Cells") { Enabled = IsTrue; }
+            part(EdVar; "LT RHP Bare Cells") { Editable = IsTrue; }
+            part(EnOff; "LT RHP Bare Cells") { Enabled = false; }
+            part(Cap; "LT RHP Bare Cells") { Caption = 'Cap'; ApplicationArea = All; }
+            part(Linked; "LT RHP Bare Cells") { SubPageLink = Head = field("No."); }
+            part(LinkedCard; "LT RHP Bare Card Cells") { SubPageLink = Head = field("No."); }
+            group(Inner)
+            {
+                part(Grp; "LT RHP Bare Cells") { }
+            }
+        }
+        area(FactBoxes)
+        {
+            part(Fb; "LT RHP Bare Cells") { }
+        }
+    }
+
+    trigger OnInit()
+    begin
+        IsTrue := true;
+    end;
+
+    var
+        HostPlainCell: Decimal;
+        IsTrue: Boolean;
+}
+
+page 81609 "LT RHP Bare Src Host"
+{
+    PageType = Card;
+    SourceTable = "LT SPNB Header";
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            group(General)
+            {
+                field(HostNo; Rec."No.") { }
+                field(HostPlain; HostPlainCell) { }
+            }
+            part(Bare; "LT RHP Bare Cells") { }
+            part(BareCard; "LT RHP Bare Card Cells") { }
+            part(Linked; "LT RHP Bare Cells") { SubPageLink = Head = field("No."); }
+        }
+    }
+
+    trigger OnInit()
+    begin
+        IsTrue := true;
+    end;
+
+    var
+        HostPlainCell: Decimal;
+        IsTrue: Boolean;
+}
+
+page 81611 "LT RHP Bare Host"
+{
+    PageType = Card;
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            group(General)
+            {
+                field(HostPlain; HostPlainCell) { }
+            }
+            part(Bare; "LT RHP Bare Cells") { }
+            part(BareCard; "LT RHP Bare Card Cells") { }
+        }
+    }
+
+    trigger OnInit()
+    begin
+        IsTrue := true;
+    end;
+
+    var
+        HostPlainCell: Decimal;
+        IsTrue: Boolean;
+}
+
+page 81612 "LT RHP RO Bare Code Host"
+{
+    PageType = Card;
+    Editable = false;
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            group(General)
+            {
+                field(HostPlain; HostPlainCell) { }
+            }
+            part(Bare; "LT RHP Bare Cells") { }
+            part(BareCard; "LT RHP Bare Card Cells") { }
+        }
+    }
+
+    trigger OnInit()
+    begin
+        IsTrue := true;
+    end;
+
+    trigger OnOpenPage()
+    begin
+        CurrPage.Editable(true);
+    end;
+
+    var
+        HostPlainCell: Decimal;
+        IsTrue: Boolean;
+}
+
+page 81613 "LT RHP Bare Prop Cells"
+{
+    PageType = ListPart;
+    SourceTable = "LT RHP Line";
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Rows)
+            {
+                field("No."; Rec."No.") { Editable = false; }
+                field(Qty; Rec.Qty) { }
+                field(QtyEnOff; Rec.Qty) { Enabled = false; }
+                field(QtyEdVar; Rec.Qty) { Editable = IsTrue; }
+                field(QtyVisVar; Rec.Qty) { Visible = IsTrue; }
+                field(Plain; PlainCell) { }
+                field(PlainEnOff; PlainCell) { Enabled = false; }
+                field(PlainEdVar; PlainCell) { Editable = IsTrue; }
+                field(PlainEnVar; PlainCell) { Enabled = IsTrue; }
+                field(PlainVisVar; PlainCell) { Visible = IsTrue; }
+                field(PlainTip; PlainCell) { ToolTip = 'A page variable.'; }
+                field(PlainCap; PlainCell) { Caption = 'Plain Caption'; }
+                field(PlainAa; PlainCell) { ApplicationArea = All; }
+            }
+        }
+    }
+
+    trigger OnInit()
+    begin
+        IsTrue := true;
+    end;
+
+    trigger OnAfterGetRecord()
+    begin
+        PlainCell := Rec.Qty;
+    end;
+
+    var
+        PlainCell: Decimal;
+        IsTrue: Boolean;
+}
+
+page 81614 "LT RHP RO Bare Prop Host"
+{
+    PageType = Card;
+    Editable = false;
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            part(Props; "LT RHP Bare Prop Cells") { }
+        }
+    }
+}
+
+page 81615 "LT RHP RO Two Src Host"
+{
+    PageType = Card;
+    SourceTable = "LT SPNB Header";
+    Editable = false;
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            group(General)
+            {
+                field(HostNo; Rec."No.") { }
+            }
+            part(Both; "LT RHP Cells") { }
+            part(Bare; "LT RHP Bare Cells") { }
+        }
+    }
+}
+
+page 81616 "LT RHP RO Two Code Host"
+{
+    PageType = Card;
+    SourceTable = "LT SPNB Header";
+    Editable = false;
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            group(General)
+            {
+                field(HostNo; Rec."No.") { }
+            }
+            part(Both; "LT RHP Cells") { }
+            part(Bare; "LT RHP Bare Cells") { }
+        }
+    }
+
+    trigger OnOpenPage()
+    begin
+        CurrPage.Editable(true);
+    end;
+}
+
+page 81617 "LT RHP NoMod Cells"
+{
+    PageType = ListPart;
+    SourceTable = "LT RHP Line";
+    ApplicationArea = All;
+    UsageCategory = None;
+    ModifyAllowed = false;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Rows)
+            {
+                field("No."; Rec."No.") { Editable = false; }
+                field(Qty; Rec.Qty) { }
+                field(Plain; PlainCell) { }
+                field(PlainOwnOn; PlainOnCell) { Editable = true; }
+                field(Cell1; CellData[1]) { }
+            }
+        }
+    }
+
+    trigger OnAfterGetRecord()
+    begin
+        PlainCell := Rec.Qty;
+        PlainOnCell := Rec.Qty;
+        CellData[1] := Rec.Qty;
+    end;
+
+    var
+        PlainCell: Decimal;
+        PlainOnCell: Decimal;
+        CellData: array[12] of Decimal;
+}
+
+page 81618 "LT RHP Cap Cells"
+{
+    PageType = ListPart;
+    SourceTable = "LT RHP Line";
+    ApplicationArea = All;
+    UsageCategory = None;
+    Caption = 'LT RHP Cap Cells';
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Rows)
+            {
+                field("No."; Rec."No.") { Editable = false; }
+                field(Qty; Rec.Qty) { }
+                field(Plain; PlainCell) { }
+                field(PlainOwnOn; PlainOnCell) { Editable = true; }
+                field(Cell1; CellData[1]) { }
+            }
+        }
+    }
+
+    trigger OnAfterGetRecord()
+    begin
+        PlainCell := Rec.Qty;
+        PlainOnCell := Rec.Qty;
+        CellData[1] := Rec.Qty;
+    end;
+
+    var
+        PlainCell: Decimal;
+        PlainOnCell: Decimal;
+        CellData: array[12] of Decimal;
+}
+
+page 81619 "LT RHP RO Cap Src Host"
+{
+    PageType = Card;
+    SourceTable = "LT SPNB Header";
+    Editable = false;
+    ApplicationArea = All;
+    UsageCategory = None;
+    Caption = 'LT RHP RO Cap Src Host';
+
+    layout
+    {
+        area(Content)
+        {
+            group(General)
+            {
+                field(HostNo; Rec."No.") { }
+            }
+            part(Lines; "LT RHP Cap Cells") { }
+        }
+    }
+}
+
+page 81620 "LT RHP RO NoMod Host"
+{
+    PageType = Card;
+    SourceTable = "LT SPNB Header";
+    Editable = false;
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            group(General)
+            {
+                field(HostNo; Rec."No.") { }
+            }
+            part(Lines; "LT RHP NoMod Cells") { }
+        }
+    }
 }
 
 codeunit 80792 "LT RHP Tests"
@@ -4347,5 +5087,4447 @@ codeunit 80792 "LT RHP Tests"
         if Value then
             exit('Y');
         exit('N');
+    end;
+
+    [Test]
+    procedure BarePlain_OpenEdit()
+    // CLAIM: Editable() of the fields of each part on the read-only Card without a source table, OpenEdit.
+    var
+        Host: TestPage "LT RHP RO Bare Host";
+        HostPage: Page "LT RHP RO Bare Host";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize(1);
+        StepBarePlain(Host, HostPage, 'OpenEdit', Observer);
+        ReadBarePlain(Host, Observer);
+        Observer.Expect('host', 'N');
+        Observer.Expect('Bare', 'C1 NNNN');
+        Observer.Expect('NoIns', 'C1 NNNN');
+        Observer.Expect('NoDel', 'C1 NNNN');
+        Observer.Expect('Allow', 'C1 NNNN');
+        Observer.Expect('BareCard', 'C1 NNNN');
+        Observer.Expect('BareEd', 'C1 NNNN');
+        Observer.Expect('BareRo', 'C1 NNNN');
+        Observer.Expect('Code', 'C1 NNNN');
+        Observer.Expect('EdOn', 'C1 NNNN');
+        Observer.Expect('Upd', 'C1 NNNN');
+        Observer.Expect('Vis', 'C1 NNNN');
+        Observer.Expect('EnVar', 'C1 NNNN');
+        Observer.Expect('EdVar', 'C1 NNNN');
+        Observer.Expect('EnOff', 'C1 NNNN');
+        Observer.Expect('Cap', 'C1 NNNN');
+        Observer.Expect('Grp', 'C1 NNNN');
+        Observer.Expect('Fb', 'C1 NNNN');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure BarePlain_OpenView()
+    // CLAIM: Editable() of the fields of each part on the read-only Card without a source table, OpenView.
+    var
+        Host: TestPage "LT RHP RO Bare Host";
+        HostPage: Page "LT RHP RO Bare Host";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize(1);
+        StepBarePlain(Host, HostPage, 'OpenView', Observer);
+        ReadBarePlain(Host, Observer);
+        Observer.Expect('host', 'N');
+        Observer.Expect('Bare', 'C1 NNNN');
+        Observer.Expect('NoIns', 'C1 NNNN');
+        Observer.Expect('NoDel', 'C1 NNNN');
+        Observer.Expect('Allow', 'C1 NNNN');
+        Observer.Expect('BareCard', 'C1 NNNN');
+        Observer.Expect('BareEd', 'C1 NNNN');
+        Observer.Expect('BareRo', 'C1 NNNN');
+        Observer.Expect('Code', 'C1 NNNN');
+        Observer.Expect('EdOn', 'C1 NNNN');
+        Observer.Expect('Upd', 'C1 NNNN');
+        Observer.Expect('Vis', 'C1 NNNN');
+        Observer.Expect('EnVar', 'C1 NNNN');
+        Observer.Expect('EdVar', 'C1 NNNN');
+        Observer.Expect('EnOff', 'C1 NNNN');
+        Observer.Expect('Cap', 'C1 NNNN');
+        Observer.Expect('Grp', 'C1 NNNN');
+        Observer.Expect('Fb', 'C1 NNNN');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure BarePlain_OpenEdit_Empty()
+    // CLAIM: Editable() of the fields of each part on the read-only Card without a source table, OpenEdit, no line rows.
+    var
+        Host: TestPage "LT RHP RO Bare Host";
+        HostPage: Page "LT RHP RO Bare Host";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize(0);
+        StepBarePlain(Host, HostPage, 'OpenEdit', Observer);
+        ReadBarePlain(Host, Observer);
+        Observer.Expect('host', 'N');
+        Observer.Expect('Bare', ' NNNN');
+        Observer.Expect('NoIns', ' NNNN');
+        Observer.Expect('NoDel', ' NNNN');
+        Observer.Expect('Allow', ' NNNN');
+        Observer.Expect('BareCard', ' NNNN');
+        Observer.Expect('BareEd', ' NNNN');
+        Observer.Expect('BareRo', ' NNNN');
+        Observer.Expect('Code', ' NNNN');
+        Observer.Expect('EdOn', ' NNNN');
+        Observer.Expect('Upd', ' NNNN');
+        Observer.Expect('Vis', ' NNNN');
+        Observer.Expect('EnVar', ' NNNN');
+        Observer.Expect('EdVar', ' NNNN');
+        Observer.Expect('EnOff', ' NNNN');
+        Observer.Expect('Cap', ' NNNN');
+        Observer.Expect('Grp', ' NNNN');
+        Observer.Expect('Fb', ' NNNN');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure BarePlain_OpenView_Empty()
+    // CLAIM: Editable() of the fields of each part on the read-only Card without a source table, OpenView, no line rows.
+    var
+        Host: TestPage "LT RHP RO Bare Host";
+        HostPage: Page "LT RHP RO Bare Host";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize(0);
+        StepBarePlain(Host, HostPage, 'OpenView', Observer);
+        ReadBarePlain(Host, Observer);
+        Observer.Expect('host', 'N');
+        Observer.Expect('Bare', ' NNNN');
+        Observer.Expect('NoIns', ' NNNN');
+        Observer.Expect('NoDel', ' NNNN');
+        Observer.Expect('Allow', ' NNNN');
+        Observer.Expect('BareCard', ' NNNN');
+        Observer.Expect('BareEd', ' NNNN');
+        Observer.Expect('BareRo', ' NNNN');
+        Observer.Expect('Code', ' NNNN');
+        Observer.Expect('EdOn', ' NNNN');
+        Observer.Expect('Upd', ' NNNN');
+        Observer.Expect('Vis', ' NNNN');
+        Observer.Expect('EnVar', ' NNNN');
+        Observer.Expect('EdVar', ' NNNN');
+        Observer.Expect('EnOff', ' NNNN');
+        Observer.Expect('Cap', ' NNNN');
+        Observer.Expect('Grp', ' NNNN');
+        Observer.Expect('Fb', ' NNNN');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('BarePlainPageHandler')]
+    procedure BarePlain_PageRun()
+    // CLAIM: Editable() of the fields of each part on the read-only Card without a source table, Page.Run into a PageHandler.
+    var
+        Host: TestPage "LT RHP RO Bare Host";
+        HostPage: Page "LT RHP RO Bare Host";
+    begin
+        Initialize(1);
+        Clear(HandlerObserver);
+        StepBarePlain(Host, HostPage, 'PageRun', HandlerObserver);
+        HandlerObserver.Expect('host', 'N');
+        HandlerObserver.Expect('Bare', 'C1 NNNN');
+        HandlerObserver.Expect('NoIns', 'C1 NNNN');
+        HandlerObserver.Expect('NoDel', 'C1 NNNN');
+        HandlerObserver.Expect('Allow', 'C1 NNNN');
+        HandlerObserver.Expect('BareCard', 'C1 NNNN');
+        HandlerObserver.Expect('BareEd', 'C1 NNNN');
+        HandlerObserver.Expect('BareRo', 'C1 NNNN');
+        HandlerObserver.Expect('Code', 'C1 NNNN');
+        HandlerObserver.Expect('EdOn', 'C1 NNNN');
+        HandlerObserver.Expect('Upd', 'C1 NNNN');
+        HandlerObserver.Expect('Vis', 'C1 NNNN');
+        HandlerObserver.Expect('EnVar', 'C1 NNNN');
+        HandlerObserver.Expect('EdVar', 'C1 NNNN');
+        HandlerObserver.Expect('EnOff', 'C1 NNNN');
+        HandlerObserver.Expect('Cap', 'C1 NNNN');
+        HandlerObserver.Expect('Grp', 'C1 NNNN');
+        HandlerObserver.Expect('Fb', 'C1 NNNN');
+        HandlerObserver.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('BarePlainPageHandler')]
+    procedure BarePlain_VarRunHandler()
+    // CLAIM: Editable() of the fields of each part on the read-only Card without a source table, a Page variable Run into a PageHandler.
+    var
+        Host: TestPage "LT RHP RO Bare Host";
+        HostPage: Page "LT RHP RO Bare Host";
+    begin
+        Initialize(1);
+        Clear(HandlerObserver);
+        StepBarePlain(Host, HostPage, 'VarRun', HandlerObserver);
+        HandlerObserver.Expect('host', 'N');
+        HandlerObserver.Expect('Bare', 'C1 NNNN');
+        HandlerObserver.Expect('NoIns', 'C1 NNNN');
+        HandlerObserver.Expect('NoDel', 'C1 NNNN');
+        HandlerObserver.Expect('Allow', 'C1 NNNN');
+        HandlerObserver.Expect('BareCard', 'C1 NNNN');
+        HandlerObserver.Expect('BareEd', 'C1 NNNN');
+        HandlerObserver.Expect('BareRo', 'C1 NNNN');
+        HandlerObserver.Expect('Code', 'C1 NNNN');
+        HandlerObserver.Expect('EdOn', 'C1 NNNN');
+        HandlerObserver.Expect('Upd', 'C1 NNNN');
+        HandlerObserver.Expect('Vis', 'C1 NNNN');
+        HandlerObserver.Expect('EnVar', 'C1 NNNN');
+        HandlerObserver.Expect('EdVar', 'C1 NNNN');
+        HandlerObserver.Expect('EnOff', 'C1 NNNN');
+        HandlerObserver.Expect('Cap', 'C1 NNNN');
+        HandlerObserver.Expect('Grp', 'C1 NNNN');
+        HandlerObserver.Expect('Fb', 'C1 NNNN');
+        HandlerObserver.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('BarePlainModalHandler')]
+    procedure BarePlain_RunModal()
+    // CLAIM: Editable() of the fields of each part on the read-only Card without a source table, Page.RunModal.
+    var
+        Host: TestPage "LT RHP RO Bare Host";
+        HostPage: Page "LT RHP RO Bare Host";
+    begin
+        Initialize(1);
+        Clear(HandlerObserver);
+        StepBarePlain(Host, HostPage, 'RunModal', HandlerObserver);
+        HandlerObserver.Expect('host', 'N');
+        HandlerObserver.Expect('Bare', 'C1 NNNN');
+        HandlerObserver.Expect('NoIns', 'C1 NNNN');
+        HandlerObserver.Expect('NoDel', 'C1 NNNN');
+        HandlerObserver.Expect('Allow', 'C1 NNNN');
+        HandlerObserver.Expect('BareCard', 'C1 NNNN');
+        HandlerObserver.Expect('BareEd', 'C1 NNNN');
+        HandlerObserver.Expect('BareRo', 'C1 NNNN');
+        HandlerObserver.Expect('Code', 'C1 NNNN');
+        HandlerObserver.Expect('EdOn', 'C1 NNNN');
+        HandlerObserver.Expect('Upd', 'C1 NNNN');
+        HandlerObserver.Expect('Vis', 'C1 NNNN');
+        HandlerObserver.Expect('EnVar', 'C1 NNNN');
+        HandlerObserver.Expect('EdVar', 'C1 NNNN');
+        HandlerObserver.Expect('EnOff', 'C1 NNNN');
+        HandlerObserver.Expect('Cap', 'C1 NNNN');
+        HandlerObserver.Expect('Grp', 'C1 NNNN');
+        HandlerObserver.Expect('Fb', 'C1 NNNN');
+        HandlerObserver.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('BarePlainModalHandler')]
+    procedure BarePlain_VarRunModal()
+    // CLAIM: Editable() of the fields of each part on the read-only Card without a source table, a Page variable RunModal.
+    var
+        Host: TestPage "LT RHP RO Bare Host";
+        HostPage: Page "LT RHP RO Bare Host";
+    begin
+        Initialize(1);
+        Clear(HandlerObserver);
+        StepBarePlain(Host, HostPage, 'VarRunModal', HandlerObserver);
+        HandlerObserver.Expect('host', 'N');
+        HandlerObserver.Expect('Bare', 'C1 NNNN');
+        HandlerObserver.Expect('NoIns', 'C1 NNNN');
+        HandlerObserver.Expect('NoDel', 'C1 NNNN');
+        HandlerObserver.Expect('Allow', 'C1 NNNN');
+        HandlerObserver.Expect('BareCard', 'C1 NNNN');
+        HandlerObserver.Expect('BareEd', 'C1 NNNN');
+        HandlerObserver.Expect('BareRo', 'C1 NNNN');
+        HandlerObserver.Expect('Code', 'C1 NNNN');
+        HandlerObserver.Expect('EdOn', 'C1 NNNN');
+        HandlerObserver.Expect('Upd', 'C1 NNNN');
+        HandlerObserver.Expect('Vis', 'C1 NNNN');
+        HandlerObserver.Expect('EnVar', 'C1 NNNN');
+        HandlerObserver.Expect('EdVar', 'C1 NNNN');
+        HandlerObserver.Expect('EnOff', 'C1 NNNN');
+        HandlerObserver.Expect('Cap', 'C1 NNNN');
+        HandlerObserver.Expect('Grp', 'C1 NNNN');
+        HandlerObserver.Expect('Fb', 'C1 NNNN');
+        HandlerObserver.Verify();
+    end;
+
+    [Test]
+    procedure BarePlain_PageRunTrap()
+    // CLAIM: Editable() of the fields of each part on the read-only Card without a source table, Page.Run caught by a Trap.
+    var
+        Host: TestPage "LT RHP RO Bare Host";
+        HostPage: Page "LT RHP RO Bare Host";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize(1);
+        StepBarePlain(Host, HostPage, 'Trap', Observer);
+        StepBarePlain(Host, HostPage, 'PageRun', Observer);
+        ReadBarePlain(Host, Observer);
+        Observer.Expect('host', 'N');
+        Observer.Expect('Bare', 'C1 NNNN');
+        Observer.Expect('NoIns', 'C1 NNNN');
+        Observer.Expect('NoDel', 'C1 NNNN');
+        Observer.Expect('Allow', 'C1 NNNN');
+        Observer.Expect('BareCard', 'C1 NNNN');
+        Observer.Expect('BareEd', 'C1 NNNN');
+        Observer.Expect('BareRo', 'C1 NNNN');
+        Observer.Expect('Code', 'C1 NNNN');
+        Observer.Expect('EdOn', 'C1 NNNN');
+        Observer.Expect('Upd', 'C1 NNNN');
+        Observer.Expect('Vis', 'C1 NNNN');
+        Observer.Expect('EnVar', 'C1 NNNN');
+        Observer.Expect('EdVar', 'C1 NNNN');
+        Observer.Expect('EnOff', 'C1 NNNN');
+        Observer.Expect('Cap', 'C1 NNNN');
+        Observer.Expect('Grp', 'C1 NNNN');
+        Observer.Expect('Fb', 'C1 NNNN');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure BarePlain_VarRunTrap()
+    // CLAIM: Editable() of the fields of each part on the read-only Card without a source table, a Page variable Run caught by a Trap.
+    var
+        Host: TestPage "LT RHP RO Bare Host";
+        HostPage: Page "LT RHP RO Bare Host";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize(1);
+        StepBarePlain(Host, HostPage, 'Trap', Observer);
+        StepBarePlain(Host, HostPage, 'VarRun', Observer);
+        ReadBarePlain(Host, Observer);
+        Observer.Expect('host', 'N');
+        Observer.Expect('Bare', 'C1 NNNN');
+        Observer.Expect('NoIns', 'C1 NNNN');
+        Observer.Expect('NoDel', 'C1 NNNN');
+        Observer.Expect('Allow', 'C1 NNNN');
+        Observer.Expect('BareCard', 'C1 NNNN');
+        Observer.Expect('BareEd', 'C1 NNNN');
+        Observer.Expect('BareRo', 'C1 NNNN');
+        Observer.Expect('Code', 'C1 NNNN');
+        Observer.Expect('EdOn', 'C1 NNNN');
+        Observer.Expect('Upd', 'C1 NNNN');
+        Observer.Expect('Vis', 'C1 NNNN');
+        Observer.Expect('EnVar', 'C1 NNNN');
+        Observer.Expect('EdVar', 'C1 NNNN');
+        Observer.Expect('EnOff', 'C1 NNNN');
+        Observer.Expect('Cap', 'C1 NNNN');
+        Observer.Expect('Grp', 'C1 NNNN');
+        Observer.Expect('Fb', 'C1 NNNN');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure BarePlain_ViewAction()
+    // CLAIM: Editable() of the fields of each part on the read-only Card without a source table, OpenEdit then the View action.
+    var
+        Host: TestPage "LT RHP RO Bare Host";
+        HostPage: Page "LT RHP RO Bare Host";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize(1);
+        StepBarePlain(Host, HostPage, 'OpenEdit', Observer);
+        StepBarePlain(Host, HostPage, 'View', Observer);
+        ReadBarePlain(Host, Observer);
+        Observer.Expect('host', 'N');
+        Observer.Expect('Bare', 'C1 NNNN');
+        Observer.Expect('NoIns', 'C1 NNNN');
+        Observer.Expect('NoDel', 'C1 NNNN');
+        Observer.Expect('Allow', 'C1 NNNN');
+        Observer.Expect('BareCard', 'C1 NNNN');
+        Observer.Expect('BareEd', 'C1 NNNN');
+        Observer.Expect('BareRo', 'C1 NNNN');
+        Observer.Expect('Code', 'C1 NNNN');
+        Observer.Expect('EdOn', 'C1 NNNN');
+        Observer.Expect('Upd', 'C1 NNNN');
+        Observer.Expect('Vis', 'C1 NNNN');
+        Observer.Expect('EnVar', 'C1 NNNN');
+        Observer.Expect('EdVar', 'C1 NNNN');
+        Observer.Expect('EnOff', 'C1 NNNN');
+        Observer.Expect('Cap', 'C1 NNNN');
+        Observer.Expect('Grp', 'C1 NNNN');
+        Observer.Expect('Fb', 'C1 NNNN');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure BarePlain_PartNext()
+    // CLAIM: Editable() of the fields of each part on the read-only Card without a source table, after Next() on the Bare part.
+    var
+        Host: TestPage "LT RHP RO Bare Host";
+        HostPage: Page "LT RHP RO Bare Host";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize(2);
+        StepBarePlain(Host, HostPage, 'OpenEdit', Observer);
+        StepBarePlain(Host, HostPage, 'PartNext', Observer);
+        ReadBarePlain(Host, Observer);
+        Observer.Expect('PartNext', 'Yes');
+        Observer.Expect('host', 'N');
+        Observer.Expect('Bare', 'C2 NNNN');
+        Observer.Expect('NoIns', 'C1 NNNN');
+        Observer.Expect('NoDel', 'C1 NNNN');
+        Observer.Expect('Allow', 'C1 NNNN');
+        Observer.Expect('BareCard', 'C1 NNNN');
+        Observer.Expect('BareEd', 'C1 NNNN');
+        Observer.Expect('BareRo', 'C1 NNNN');
+        Observer.Expect('Code', 'C1 NNNN');
+        Observer.Expect('EdOn', 'C1 NNNN');
+        Observer.Expect('Upd', 'C1 NNNN');
+        Observer.Expect('Vis', 'C1 NNNN');
+        Observer.Expect('EnVar', 'C1 NNNN');
+        Observer.Expect('EdVar', 'C1 NNNN');
+        Observer.Expect('EnOff', 'C1 NNNN');
+        Observer.Expect('Cap', 'C1 NNNN');
+        Observer.Expect('Grp', 'C1 NNNN');
+        Observer.Expect('Fb', 'C1 NNNN');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure BarePlain_PartNextPastEnd()
+    // CLAIM: Editable() of the fields of each part on the read-only Card without a source table, after Last() and Next() on the Bare part.
+    var
+        Host: TestPage "LT RHP RO Bare Host";
+        HostPage: Page "LT RHP RO Bare Host";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize(2);
+        StepBarePlain(Host, HostPage, 'OpenEdit', Observer);
+        StepBarePlain(Host, HostPage, 'PartLast', Observer);
+        StepBarePlain(Host, HostPage, 'PartNext', Observer);
+        ReadBarePlain(Host, Observer);
+        Observer.Expect('PartLast', 'Yes');
+        Observer.Expect('PartNext', 'No');
+        Observer.Expect('host', 'N');
+        Observer.Expect('Bare', 'C2 NNNN');
+        Observer.Expect('NoIns', 'C1 NNNN');
+        Observer.Expect('NoDel', 'C1 NNNN');
+        Observer.Expect('Allow', 'C1 NNNN');
+        Observer.Expect('BareCard', 'C1 NNNN');
+        Observer.Expect('BareEd', 'C1 NNNN');
+        Observer.Expect('BareRo', 'C1 NNNN');
+        Observer.Expect('Code', 'C1 NNNN');
+        Observer.Expect('EdOn', 'C1 NNNN');
+        Observer.Expect('Upd', 'C1 NNNN');
+        Observer.Expect('Vis', 'C1 NNNN');
+        Observer.Expect('EnVar', 'C1 NNNN');
+        Observer.Expect('EdVar', 'C1 NNNN');
+        Observer.Expect('EnOff', 'C1 NNNN');
+        Observer.Expect('Cap', 'C1 NNNN');
+        Observer.Expect('Grp', 'C1 NNNN');
+        Observer.Expect('Fb', 'C1 NNNN');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure BarePlain_PartNew()
+    // CLAIM: Editable() of the fields of each part on the read-only Card without a source table, after New() on the Bare part.
+    var
+        Host: TestPage "LT RHP RO Bare Host";
+        HostPage: Page "LT RHP RO Bare Host";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize(1);
+        StepBarePlain(Host, HostPage, 'OpenEdit', Observer);
+        StepBarePlain(Host, HostPage, 'PartNew', Observer);
+        ReadBarePlain(Host, Observer);
+        Observer.Expect('host', 'N');
+        Observer.Expect('Bare', ' NNNN');
+        Observer.Expect('NoIns', 'C1 NNNN');
+        Observer.Expect('NoDel', 'C1 NNNN');
+        Observer.Expect('Allow', 'C1 NNNN');
+        Observer.Expect('BareCard', 'C1 NNNN');
+        Observer.Expect('BareEd', 'C1 NNNN');
+        Observer.Expect('BareRo', 'C1 NNNN');
+        Observer.Expect('Code', 'C1 NNNN');
+        Observer.Expect('EdOn', 'C1 NNNN');
+        Observer.Expect('Upd', 'C1 NNNN');
+        Observer.Expect('Vis', 'C1 NNNN');
+        Observer.Expect('EnVar', 'C1 NNNN');
+        Observer.Expect('EdVar', 'C1 NNNN');
+        Observer.Expect('EnOff', 'C1 NNNN');
+        Observer.Expect('Cap', 'C1 NNNN');
+        Observer.Expect('Grp', 'C1 NNNN');
+        Observer.Expect('Fb', 'C1 NNNN');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure BarePlain_PartSetValue()
+    // CLAIM: Editable() of the fields of each part on the read-only Card without a source table, after a SetValue on the Bare part.
+    var
+        Host: TestPage "LT RHP RO Bare Host";
+        HostPage: Page "LT RHP RO Bare Host";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize(1);
+        StepBarePlain(Host, HostPage, 'OpenEdit', Observer);
+        StepBarePlain(Host, HostPage, 'PartSet', Observer);
+        StepBarePlain(Host, HostPage, 'PartQty', Observer);
+        ReadBarePlain(Host, Observer);
+        Observer.Expect('PartQty', '9.00');
+        Observer.Expect('host', 'N');
+        Observer.Expect('Bare', 'C1 NNNN');
+        Observer.Expect('NoIns', 'C1 NNNN');
+        Observer.Expect('NoDel', 'C1 NNNN');
+        Observer.Expect('Allow', 'C1 NNNN');
+        Observer.Expect('BareCard', 'C1 NNNN');
+        Observer.Expect('BareEd', 'C1 NNNN');
+        Observer.Expect('BareRo', 'C1 NNNN');
+        Observer.Expect('Code', 'C1 NNNN');
+        Observer.Expect('EdOn', 'C1 NNNN');
+        Observer.Expect('Upd', 'C1 NNNN');
+        Observer.Expect('Vis', 'C1 NNNN');
+        Observer.Expect('EnVar', 'C1 NNNN');
+        Observer.Expect('EdVar', 'C1 NNNN');
+        Observer.Expect('EnOff', 'C1 NNNN');
+        Observer.Expect('Cap', 'C1 NNNN');
+        Observer.Expect('Grp', 'C1 NNNN');
+        Observer.Expect('Fb', 'C1 NNNN');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure BarePlain_OpenEdit_HostEditable()
+    // CLAIM: Editable() of the fields of each part on the read-only Card without a source table, OpenEdit then a Editable read on the host.
+    var
+        Host: TestPage "LT RHP RO Bare Host";
+        HostPage: Page "LT RHP RO Bare Host";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize(1);
+        StepBarePlain(Host, HostPage, 'OpenEdit', Observer);
+        StepBarePlain(Host, HostPage, 'Editable', Observer);
+        ReadBarePlain(Host, Observer);
+        Observer.Expect('Editable', 'N');
+        Observer.Expect('host', 'N');
+        Observer.Expect('Bare', 'C1 NNNN');
+        Observer.Expect('NoIns', 'C1 NNNN');
+        Observer.Expect('NoDel', 'C1 NNNN');
+        Observer.Expect('Allow', 'C1 NNNN');
+        Observer.Expect('BareCard', 'C1 NNNN');
+        Observer.Expect('BareEd', 'C1 NNNN');
+        Observer.Expect('BareRo', 'C1 NNNN');
+        Observer.Expect('Code', 'C1 NNNN');
+        Observer.Expect('EdOn', 'C1 NNNN');
+        Observer.Expect('Upd', 'C1 NNNN');
+        Observer.Expect('Vis', 'C1 NNNN');
+        Observer.Expect('EnVar', 'C1 NNNN');
+        Observer.Expect('EdVar', 'C1 NNNN');
+        Observer.Expect('EnOff', 'C1 NNNN');
+        Observer.Expect('Cap', 'C1 NNNN');
+        Observer.Expect('Grp', 'C1 NNNN');
+        Observer.Expect('Fb', 'C1 NNNN');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure BarePlain_OpenEdit_HostCaption()
+    // CLAIM: Editable() of the fields of each part on the read-only Card without a source table, OpenEdit then a Caption read on the host.
+    var
+        Host: TestPage "LT RHP RO Bare Host";
+        HostPage: Page "LT RHP RO Bare Host";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize(1);
+        StepBarePlain(Host, HostPage, 'OpenEdit', Observer);
+        StepBarePlain(Host, HostPage, 'Caption', Observer);
+        ReadBarePlain(Host, Observer);
+        Observer.Expect('Caption', 'HostPlain');
+        Observer.Expect('host', 'N');
+        Observer.Expect('Bare', 'C1 NNNN');
+        Observer.Expect('NoIns', 'C1 NNNN');
+        Observer.Expect('NoDel', 'C1 NNNN');
+        Observer.Expect('Allow', 'C1 NNNN');
+        Observer.Expect('BareCard', 'C1 NNNN');
+        Observer.Expect('BareEd', 'C1 NNNN');
+        Observer.Expect('BareRo', 'C1 NNNN');
+        Observer.Expect('Code', 'C1 NNNN');
+        Observer.Expect('EdOn', 'C1 NNNN');
+        Observer.Expect('Upd', 'C1 NNNN');
+        Observer.Expect('Vis', 'C1 NNNN');
+        Observer.Expect('EnVar', 'C1 NNNN');
+        Observer.Expect('EdVar', 'C1 NNNN');
+        Observer.Expect('EnOff', 'C1 NNNN');
+        Observer.Expect('Cap', 'C1 NNNN');
+        Observer.Expect('Grp', 'C1 NNNN');
+        Observer.Expect('Fb', 'C1 NNNN');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure BarePlain_OpenEdit_HostVisible()
+    // CLAIM: Editable() of the fields of each part on the read-only Card without a source table, OpenEdit then a Visible read on the host.
+    var
+        Host: TestPage "LT RHP RO Bare Host";
+        HostPage: Page "LT RHP RO Bare Host";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize(1);
+        StepBarePlain(Host, HostPage, 'OpenEdit', Observer);
+        StepBarePlain(Host, HostPage, 'Visible', Observer);
+        ReadBarePlain(Host, Observer);
+        Observer.Expect('Visible', 'Y');
+        Observer.Expect('host', 'N');
+        Observer.Expect('Bare', 'C1 NNNN');
+        Observer.Expect('NoIns', 'C1 NNNN');
+        Observer.Expect('NoDel', 'C1 NNNN');
+        Observer.Expect('Allow', 'C1 NNNN');
+        Observer.Expect('BareCard', 'C1 NNNN');
+        Observer.Expect('BareEd', 'C1 NNNN');
+        Observer.Expect('BareRo', 'C1 NNNN');
+        Observer.Expect('Code', 'C1 NNNN');
+        Observer.Expect('EdOn', 'C1 NNNN');
+        Observer.Expect('Upd', 'C1 NNNN');
+        Observer.Expect('Vis', 'C1 NNNN');
+        Observer.Expect('EnVar', 'C1 NNNN');
+        Observer.Expect('EdVar', 'C1 NNNN');
+        Observer.Expect('EnOff', 'C1 NNNN');
+        Observer.Expect('Cap', 'C1 NNNN');
+        Observer.Expect('Grp', 'C1 NNNN');
+        Observer.Expect('Fb', 'C1 NNNN');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure BarePlain_OpenEdit_HostEnabled()
+    // CLAIM: Editable() of the fields of each part on the read-only Card without a source table, OpenEdit then a Enabled read on the host.
+    var
+        Host: TestPage "LT RHP RO Bare Host";
+        HostPage: Page "LT RHP RO Bare Host";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize(1);
+        StepBarePlain(Host, HostPage, 'OpenEdit', Observer);
+        StepBarePlain(Host, HostPage, 'Enabled', Observer);
+        ReadBarePlain(Host, Observer);
+        Observer.Expect('Enabled', 'Y');
+        Observer.Expect('host', 'N');
+        Observer.Expect('Bare', 'C1 NNNN');
+        Observer.Expect('NoIns', 'C1 NNNN');
+        Observer.Expect('NoDel', 'C1 NNNN');
+        Observer.Expect('Allow', 'C1 NNNN');
+        Observer.Expect('BareCard', 'C1 NNNN');
+        Observer.Expect('BareEd', 'C1 NNNN');
+        Observer.Expect('BareRo', 'C1 NNNN');
+        Observer.Expect('Code', 'C1 NNNN');
+        Observer.Expect('EdOn', 'C1 NNNN');
+        Observer.Expect('Upd', 'C1 NNNN');
+        Observer.Expect('Vis', 'C1 NNNN');
+        Observer.Expect('EnVar', 'C1 NNNN');
+        Observer.Expect('EdVar', 'C1 NNNN');
+        Observer.Expect('EnOff', 'C1 NNNN');
+        Observer.Expect('Cap', 'C1 NNNN');
+        Observer.Expect('Grp', 'C1 NNNN');
+        Observer.Expect('Fb', 'C1 NNNN');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure BarePlain_OpenView_HostEditable()
+    // CLAIM: Editable() of the fields of each part on the read-only Card without a source table, OpenView then a Editable read on the host.
+    var
+        Host: TestPage "LT RHP RO Bare Host";
+        HostPage: Page "LT RHP RO Bare Host";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize(1);
+        StepBarePlain(Host, HostPage, 'OpenView', Observer);
+        StepBarePlain(Host, HostPage, 'Editable', Observer);
+        ReadBarePlain(Host, Observer);
+        Observer.Expect('Editable', 'N');
+        Observer.Expect('host', 'N');
+        Observer.Expect('Bare', 'C1 NNNN');
+        Observer.Expect('NoIns', 'C1 NNNN');
+        Observer.Expect('NoDel', 'C1 NNNN');
+        Observer.Expect('Allow', 'C1 NNNN');
+        Observer.Expect('BareCard', 'C1 NNNN');
+        Observer.Expect('BareEd', 'C1 NNNN');
+        Observer.Expect('BareRo', 'C1 NNNN');
+        Observer.Expect('Code', 'C1 NNNN');
+        Observer.Expect('EdOn', 'C1 NNNN');
+        Observer.Expect('Upd', 'C1 NNNN');
+        Observer.Expect('Vis', 'C1 NNNN');
+        Observer.Expect('EnVar', 'C1 NNNN');
+        Observer.Expect('EdVar', 'C1 NNNN');
+        Observer.Expect('EnOff', 'C1 NNNN');
+        Observer.Expect('Cap', 'C1 NNNN');
+        Observer.Expect('Grp', 'C1 NNNN');
+        Observer.Expect('Fb', 'C1 NNNN');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure BarePlain_OpenView_HostCaption()
+    // CLAIM: Editable() of the fields of each part on the read-only Card without a source table, OpenView then a Caption read on the host.
+    var
+        Host: TestPage "LT RHP RO Bare Host";
+        HostPage: Page "LT RHP RO Bare Host";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize(1);
+        StepBarePlain(Host, HostPage, 'OpenView', Observer);
+        StepBarePlain(Host, HostPage, 'Caption', Observer);
+        ReadBarePlain(Host, Observer);
+        Observer.Expect('Caption', 'HostPlain');
+        Observer.Expect('host', 'N');
+        Observer.Expect('Bare', 'C1 NNNN');
+        Observer.Expect('NoIns', 'C1 NNNN');
+        Observer.Expect('NoDel', 'C1 NNNN');
+        Observer.Expect('Allow', 'C1 NNNN');
+        Observer.Expect('BareCard', 'C1 NNNN');
+        Observer.Expect('BareEd', 'C1 NNNN');
+        Observer.Expect('BareRo', 'C1 NNNN');
+        Observer.Expect('Code', 'C1 NNNN');
+        Observer.Expect('EdOn', 'C1 NNNN');
+        Observer.Expect('Upd', 'C1 NNNN');
+        Observer.Expect('Vis', 'C1 NNNN');
+        Observer.Expect('EnVar', 'C1 NNNN');
+        Observer.Expect('EdVar', 'C1 NNNN');
+        Observer.Expect('EnOff', 'C1 NNNN');
+        Observer.Expect('Cap', 'C1 NNNN');
+        Observer.Expect('Grp', 'C1 NNNN');
+        Observer.Expect('Fb', 'C1 NNNN');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure BarePlain_OpenView_HostVisible()
+    // CLAIM: Editable() of the fields of each part on the read-only Card without a source table, OpenView then a Visible read on the host.
+    var
+        Host: TestPage "LT RHP RO Bare Host";
+        HostPage: Page "LT RHP RO Bare Host";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize(1);
+        StepBarePlain(Host, HostPage, 'OpenView', Observer);
+        StepBarePlain(Host, HostPage, 'Visible', Observer);
+        ReadBarePlain(Host, Observer);
+        Observer.Expect('Visible', 'Y');
+        Observer.Expect('host', 'N');
+        Observer.Expect('Bare', 'C1 NNNN');
+        Observer.Expect('NoIns', 'C1 NNNN');
+        Observer.Expect('NoDel', 'C1 NNNN');
+        Observer.Expect('Allow', 'C1 NNNN');
+        Observer.Expect('BareCard', 'C1 NNNN');
+        Observer.Expect('BareEd', 'C1 NNNN');
+        Observer.Expect('BareRo', 'C1 NNNN');
+        Observer.Expect('Code', 'C1 NNNN');
+        Observer.Expect('EdOn', 'C1 NNNN');
+        Observer.Expect('Upd', 'C1 NNNN');
+        Observer.Expect('Vis', 'C1 NNNN');
+        Observer.Expect('EnVar', 'C1 NNNN');
+        Observer.Expect('EdVar', 'C1 NNNN');
+        Observer.Expect('EnOff', 'C1 NNNN');
+        Observer.Expect('Cap', 'C1 NNNN');
+        Observer.Expect('Grp', 'C1 NNNN');
+        Observer.Expect('Fb', 'C1 NNNN');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure BarePlain_OpenView_HostEnabled()
+    // CLAIM: Editable() of the fields of each part on the read-only Card without a source table, OpenView then a Enabled read on the host.
+    var
+        Host: TestPage "LT RHP RO Bare Host";
+        HostPage: Page "LT RHP RO Bare Host";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize(1);
+        StepBarePlain(Host, HostPage, 'OpenView', Observer);
+        StepBarePlain(Host, HostPage, 'Enabled', Observer);
+        ReadBarePlain(Host, Observer);
+        Observer.Expect('Enabled', 'Y');
+        Observer.Expect('host', 'N');
+        Observer.Expect('Bare', 'C1 NNNN');
+        Observer.Expect('NoIns', 'C1 NNNN');
+        Observer.Expect('NoDel', 'C1 NNNN');
+        Observer.Expect('Allow', 'C1 NNNN');
+        Observer.Expect('BareCard', 'C1 NNNN');
+        Observer.Expect('BareEd', 'C1 NNNN');
+        Observer.Expect('BareRo', 'C1 NNNN');
+        Observer.Expect('Code', 'C1 NNNN');
+        Observer.Expect('EdOn', 'C1 NNNN');
+        Observer.Expect('Upd', 'C1 NNNN');
+        Observer.Expect('Vis', 'C1 NNNN');
+        Observer.Expect('EnVar', 'C1 NNNN');
+        Observer.Expect('EdVar', 'C1 NNNN');
+        Observer.Expect('EnOff', 'C1 NNNN');
+        Observer.Expect('Cap', 'C1 NNNN');
+        Observer.Expect('Grp', 'C1 NNNN');
+        Observer.Expect('Fb', 'C1 NNNN');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure BareSrc_OpenEdit()
+    // CLAIM: Editable() of the fields of each part on the read-only Card over a table, OpenEdit.
+    var
+        Host: TestPage "LT RHP RO Bare Src Host";
+        HostPage: Page "LT RHP RO Bare Src Host";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize(1);
+        StepBareSrc(Host, HostPage, 'OpenEdit', Observer);
+        ReadBareSrc(Host, Observer);
+        Observer.Expect('host', 'NNH1');
+        Observer.Expect('Bare', 'C1 NNNN');
+        Observer.Expect('NoIns', 'C1 NNNN');
+        Observer.Expect('NoDel', 'C1 NNNN');
+        Observer.Expect('Allow', 'C1 NNNN');
+        Observer.Expect('BareCard', 'C1 NNNN');
+        Observer.Expect('BareEd', 'C1 NNNN');
+        Observer.Expect('BareRo', 'C1 NNNN');
+        Observer.Expect('Code', 'C1 NNNN');
+        Observer.Expect('EdOn', 'C1 NNNN');
+        Observer.Expect('Upd', 'C1 NNNN');
+        Observer.Expect('Vis', 'C1 NNNN');
+        Observer.Expect('EnVar', 'C1 NNNN');
+        Observer.Expect('EdVar', 'C1 NNNN');
+        Observer.Expect('EnOff', 'C1 NNNN');
+        Observer.Expect('Cap', 'C1 NNNN');
+        Observer.Expect('Grp', 'C1 NNNN');
+        Observer.Expect('Fb', 'C1 NNNN');
+        Observer.Expect('Linked', 'C1 NNNN');
+        Observer.Expect('LinkedCard', 'C1 NNNN');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure BareSrc_OpenView()
+    // CLAIM: Editable() of the fields of each part on the read-only Card over a table, OpenView.
+    var
+        Host: TestPage "LT RHP RO Bare Src Host";
+        HostPage: Page "LT RHP RO Bare Src Host";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize(1);
+        StepBareSrc(Host, HostPage, 'OpenView', Observer);
+        ReadBareSrc(Host, Observer);
+        Observer.Expect('host', 'NNH1');
+        Observer.Expect('Bare', 'C1 NNNN');
+        Observer.Expect('NoIns', 'C1 NNNN');
+        Observer.Expect('NoDel', 'C1 NNNN');
+        Observer.Expect('Allow', 'C1 NNNN');
+        Observer.Expect('BareCard', 'C1 NNNN');
+        Observer.Expect('BareEd', 'C1 NNNN');
+        Observer.Expect('BareRo', 'C1 NNNN');
+        Observer.Expect('Code', 'C1 NNNN');
+        Observer.Expect('EdOn', 'C1 NNNN');
+        Observer.Expect('Upd', 'C1 NNNN');
+        Observer.Expect('Vis', 'C1 NNNN');
+        Observer.Expect('EnVar', 'C1 NNNN');
+        Observer.Expect('EdVar', 'C1 NNNN');
+        Observer.Expect('EnOff', 'C1 NNNN');
+        Observer.Expect('Cap', 'C1 NNNN');
+        Observer.Expect('Grp', 'C1 NNNN');
+        Observer.Expect('Fb', 'C1 NNNN');
+        Observer.Expect('Linked', 'C1 NNNN');
+        Observer.Expect('LinkedCard', 'C1 NNNN');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure BareSrc_OpenEdit_Empty()
+    // CLAIM: Editable() of the fields of each part on the read-only Card over a table, OpenEdit, no line rows.
+    var
+        Host: TestPage "LT RHP RO Bare Src Host";
+        HostPage: Page "LT RHP RO Bare Src Host";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize(0);
+        StepBareSrc(Host, HostPage, 'OpenEdit', Observer);
+        ReadBareSrc(Host, Observer);
+        Observer.Expect('host', 'NNH1');
+        Observer.Expect('Bare', ' NNNN');
+        Observer.Expect('NoIns', ' NNNN');
+        Observer.Expect('NoDel', ' NNNN');
+        Observer.Expect('Allow', ' NNNN');
+        Observer.Expect('BareCard', ' NNNN');
+        Observer.Expect('BareEd', ' NNNN');
+        Observer.Expect('BareRo', ' NNNN');
+        Observer.Expect('Code', ' NNNN');
+        Observer.Expect('EdOn', ' NNNN');
+        Observer.Expect('Upd', ' NNNN');
+        Observer.Expect('Vis', ' NNNN');
+        Observer.Expect('EnVar', ' NNNN');
+        Observer.Expect('EdVar', ' NNNN');
+        Observer.Expect('EnOff', ' NNNN');
+        Observer.Expect('Cap', ' NNNN');
+        Observer.Expect('Grp', ' NNNN');
+        Observer.Expect('Fb', ' NNNN');
+        Observer.Expect('Linked', ' NNNN');
+        Observer.Expect('LinkedCard', ' NNNN');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure BareSrc_OpenView_Empty()
+    // CLAIM: Editable() of the fields of each part on the read-only Card over a table, OpenView, no line rows.
+    var
+        Host: TestPage "LT RHP RO Bare Src Host";
+        HostPage: Page "LT RHP RO Bare Src Host";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize(0);
+        StepBareSrc(Host, HostPage, 'OpenView', Observer);
+        ReadBareSrc(Host, Observer);
+        Observer.Expect('host', 'NNH1');
+        Observer.Expect('Bare', ' NNNN');
+        Observer.Expect('NoIns', ' NNNN');
+        Observer.Expect('NoDel', ' NNNN');
+        Observer.Expect('Allow', ' NNNN');
+        Observer.Expect('BareCard', ' NNNN');
+        Observer.Expect('BareEd', ' NNNN');
+        Observer.Expect('BareRo', ' NNNN');
+        Observer.Expect('Code', ' NNNN');
+        Observer.Expect('EdOn', ' NNNN');
+        Observer.Expect('Upd', ' NNNN');
+        Observer.Expect('Vis', ' NNNN');
+        Observer.Expect('EnVar', ' NNNN');
+        Observer.Expect('EdVar', ' NNNN');
+        Observer.Expect('EnOff', ' NNNN');
+        Observer.Expect('Cap', ' NNNN');
+        Observer.Expect('Grp', ' NNNN');
+        Observer.Expect('Fb', ' NNNN');
+        Observer.Expect('Linked', ' NNNN');
+        Observer.Expect('LinkedCard', ' NNNN');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('BareSrcPageHandler')]
+    procedure BareSrc_PageRun()
+    // CLAIM: Editable() of the fields of each part on the read-only Card over a table, Page.Run into a PageHandler.
+    var
+        Host: TestPage "LT RHP RO Bare Src Host";
+        HostPage: Page "LT RHP RO Bare Src Host";
+    begin
+        Initialize(1);
+        Clear(HandlerObserver);
+        StepBareSrc(Host, HostPage, 'PageRun', HandlerObserver);
+        HandlerObserver.Expect('host', 'NNH1');
+        HandlerObserver.Expect('Bare', 'C1 NNNN');
+        HandlerObserver.Expect('NoIns', 'C1 NNNN');
+        HandlerObserver.Expect('NoDel', 'C1 NNNN');
+        HandlerObserver.Expect('Allow', 'C1 NNNN');
+        HandlerObserver.Expect('BareCard', 'C1 NNNN');
+        HandlerObserver.Expect('BareEd', 'C1 NNNN');
+        HandlerObserver.Expect('BareRo', 'C1 NNNN');
+        HandlerObserver.Expect('Code', 'C1 NNNN');
+        HandlerObserver.Expect('EdOn', 'C1 NNNN');
+        HandlerObserver.Expect('Upd', 'C1 NNNN');
+        HandlerObserver.Expect('Vis', 'C1 NNNN');
+        HandlerObserver.Expect('EnVar', 'C1 NNNN');
+        HandlerObserver.Expect('EdVar', 'C1 NNNN');
+        HandlerObserver.Expect('EnOff', 'C1 NNNN');
+        HandlerObserver.Expect('Cap', 'C1 NNNN');
+        HandlerObserver.Expect('Grp', 'C1 NNNN');
+        HandlerObserver.Expect('Fb', 'C1 NNNN');
+        HandlerObserver.Expect('Linked', 'C1 NNNN');
+        HandlerObserver.Expect('LinkedCard', 'C1 NNNN');
+        HandlerObserver.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('BareSrcPageHandler')]
+    procedure BareSrc_VarRunHandler()
+    // CLAIM: Editable() of the fields of each part on the read-only Card over a table, a Page variable Run into a PageHandler.
+    var
+        Host: TestPage "LT RHP RO Bare Src Host";
+        HostPage: Page "LT RHP RO Bare Src Host";
+    begin
+        Initialize(1);
+        Clear(HandlerObserver);
+        StepBareSrc(Host, HostPage, 'VarRun', HandlerObserver);
+        HandlerObserver.Expect('host', 'NNH1');
+        HandlerObserver.Expect('Bare', 'C1 NNNN');
+        HandlerObserver.Expect('NoIns', 'C1 NNNN');
+        HandlerObserver.Expect('NoDel', 'C1 NNNN');
+        HandlerObserver.Expect('Allow', 'C1 NNNN');
+        HandlerObserver.Expect('BareCard', 'C1 NNNN');
+        HandlerObserver.Expect('BareEd', 'C1 NNNN');
+        HandlerObserver.Expect('BareRo', 'C1 NNNN');
+        HandlerObserver.Expect('Code', 'C1 NNNN');
+        HandlerObserver.Expect('EdOn', 'C1 NNNN');
+        HandlerObserver.Expect('Upd', 'C1 NNNN');
+        HandlerObserver.Expect('Vis', 'C1 NNNN');
+        HandlerObserver.Expect('EnVar', 'C1 NNNN');
+        HandlerObserver.Expect('EdVar', 'C1 NNNN');
+        HandlerObserver.Expect('EnOff', 'C1 NNNN');
+        HandlerObserver.Expect('Cap', 'C1 NNNN');
+        HandlerObserver.Expect('Grp', 'C1 NNNN');
+        HandlerObserver.Expect('Fb', 'C1 NNNN');
+        HandlerObserver.Expect('Linked', 'C1 NNNN');
+        HandlerObserver.Expect('LinkedCard', 'C1 NNNN');
+        HandlerObserver.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('BareSrcModalHandler')]
+    procedure BareSrc_RunModal()
+    // CLAIM: Editable() of the fields of each part on the read-only Card over a table, Page.RunModal.
+    var
+        Host: TestPage "LT RHP RO Bare Src Host";
+        HostPage: Page "LT RHP RO Bare Src Host";
+    begin
+        Initialize(1);
+        Clear(HandlerObserver);
+        StepBareSrc(Host, HostPage, 'RunModal', HandlerObserver);
+        HandlerObserver.Expect('host', 'NNH1');
+        HandlerObserver.Expect('Bare', 'C1 NNNN');
+        HandlerObserver.Expect('NoIns', 'C1 NNNN');
+        HandlerObserver.Expect('NoDel', 'C1 NNNN');
+        HandlerObserver.Expect('Allow', 'C1 NNNN');
+        HandlerObserver.Expect('BareCard', 'C1 NNNN');
+        HandlerObserver.Expect('BareEd', 'C1 NNNN');
+        HandlerObserver.Expect('BareRo', 'C1 NNNN');
+        HandlerObserver.Expect('Code', 'C1 NNNN');
+        HandlerObserver.Expect('EdOn', 'C1 NNNN');
+        HandlerObserver.Expect('Upd', 'C1 NNNN');
+        HandlerObserver.Expect('Vis', 'C1 NNNN');
+        HandlerObserver.Expect('EnVar', 'C1 NNNN');
+        HandlerObserver.Expect('EdVar', 'C1 NNNN');
+        HandlerObserver.Expect('EnOff', 'C1 NNNN');
+        HandlerObserver.Expect('Cap', 'C1 NNNN');
+        HandlerObserver.Expect('Grp', 'C1 NNNN');
+        HandlerObserver.Expect('Fb', 'C1 NNNN');
+        HandlerObserver.Expect('Linked', 'C1 NNNN');
+        HandlerObserver.Expect('LinkedCard', 'C1 NNNN');
+        HandlerObserver.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('BareSrcModalHandler')]
+    procedure BareSrc_VarRunModal()
+    // CLAIM: Editable() of the fields of each part on the read-only Card over a table, a Page variable RunModal.
+    var
+        Host: TestPage "LT RHP RO Bare Src Host";
+        HostPage: Page "LT RHP RO Bare Src Host";
+    begin
+        Initialize(1);
+        Clear(HandlerObserver);
+        StepBareSrc(Host, HostPage, 'VarRunModal', HandlerObserver);
+        HandlerObserver.Expect('host', 'NNH1');
+        HandlerObserver.Expect('Bare', 'C1 NNNN');
+        HandlerObserver.Expect('NoIns', 'C1 NNNN');
+        HandlerObserver.Expect('NoDel', 'C1 NNNN');
+        HandlerObserver.Expect('Allow', 'C1 NNNN');
+        HandlerObserver.Expect('BareCard', 'C1 NNNN');
+        HandlerObserver.Expect('BareEd', 'C1 NNNN');
+        HandlerObserver.Expect('BareRo', 'C1 NNNN');
+        HandlerObserver.Expect('Code', 'C1 NNNN');
+        HandlerObserver.Expect('EdOn', 'C1 NNNN');
+        HandlerObserver.Expect('Upd', 'C1 NNNN');
+        HandlerObserver.Expect('Vis', 'C1 NNNN');
+        HandlerObserver.Expect('EnVar', 'C1 NNNN');
+        HandlerObserver.Expect('EdVar', 'C1 NNNN');
+        HandlerObserver.Expect('EnOff', 'C1 NNNN');
+        HandlerObserver.Expect('Cap', 'C1 NNNN');
+        HandlerObserver.Expect('Grp', 'C1 NNNN');
+        HandlerObserver.Expect('Fb', 'C1 NNNN');
+        HandlerObserver.Expect('Linked', 'C1 NNNN');
+        HandlerObserver.Expect('LinkedCard', 'C1 NNNN');
+        HandlerObserver.Verify();
+    end;
+
+    [Test]
+    procedure BareSrc_PageRunTrap()
+    // CLAIM: Editable() of the fields of each part on the read-only Card over a table, Page.Run caught by a Trap.
+    var
+        Host: TestPage "LT RHP RO Bare Src Host";
+        HostPage: Page "LT RHP RO Bare Src Host";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize(1);
+        StepBareSrc(Host, HostPage, 'Trap', Observer);
+        StepBareSrc(Host, HostPage, 'PageRun', Observer);
+        ReadBareSrc(Host, Observer);
+        Observer.Expect('host', 'NNH1');
+        Observer.Expect('Bare', 'C1 NNNN');
+        Observer.Expect('NoIns', 'C1 NNNN');
+        Observer.Expect('NoDel', 'C1 NNNN');
+        Observer.Expect('Allow', 'C1 NNNN');
+        Observer.Expect('BareCard', 'C1 NNNN');
+        Observer.Expect('BareEd', 'C1 NNNN');
+        Observer.Expect('BareRo', 'C1 NNNN');
+        Observer.Expect('Code', 'C1 NNNN');
+        Observer.Expect('EdOn', 'C1 NNNN');
+        Observer.Expect('Upd', 'C1 NNNN');
+        Observer.Expect('Vis', 'C1 NNNN');
+        Observer.Expect('EnVar', 'C1 NNNN');
+        Observer.Expect('EdVar', 'C1 NNNN');
+        Observer.Expect('EnOff', 'C1 NNNN');
+        Observer.Expect('Cap', 'C1 NNNN');
+        Observer.Expect('Grp', 'C1 NNNN');
+        Observer.Expect('Fb', 'C1 NNNN');
+        Observer.Expect('Linked', 'C1 NNNN');
+        Observer.Expect('LinkedCard', 'C1 NNNN');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure BareSrc_VarRunTrap()
+    // CLAIM: Editable() of the fields of each part on the read-only Card over a table, a Page variable Run caught by a Trap.
+    var
+        Host: TestPage "LT RHP RO Bare Src Host";
+        HostPage: Page "LT RHP RO Bare Src Host";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize(1);
+        StepBareSrc(Host, HostPage, 'Trap', Observer);
+        StepBareSrc(Host, HostPage, 'VarRun', Observer);
+        ReadBareSrc(Host, Observer);
+        Observer.Expect('host', 'NNH1');
+        Observer.Expect('Bare', 'C1 NNNN');
+        Observer.Expect('NoIns', 'C1 NNNN');
+        Observer.Expect('NoDel', 'C1 NNNN');
+        Observer.Expect('Allow', 'C1 NNNN');
+        Observer.Expect('BareCard', 'C1 NNNN');
+        Observer.Expect('BareEd', 'C1 NNNN');
+        Observer.Expect('BareRo', 'C1 NNNN');
+        Observer.Expect('Code', 'C1 NNNN');
+        Observer.Expect('EdOn', 'C1 NNNN');
+        Observer.Expect('Upd', 'C1 NNNN');
+        Observer.Expect('Vis', 'C1 NNNN');
+        Observer.Expect('EnVar', 'C1 NNNN');
+        Observer.Expect('EdVar', 'C1 NNNN');
+        Observer.Expect('EnOff', 'C1 NNNN');
+        Observer.Expect('Cap', 'C1 NNNN');
+        Observer.Expect('Grp', 'C1 NNNN');
+        Observer.Expect('Fb', 'C1 NNNN');
+        Observer.Expect('Linked', 'C1 NNNN');
+        Observer.Expect('LinkedCard', 'C1 NNNN');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure BareSrc_ViewAction()
+    // CLAIM: Editable() of the fields of each part on the read-only Card over a table, OpenEdit then the View action.
+    var
+        Host: TestPage "LT RHP RO Bare Src Host";
+        HostPage: Page "LT RHP RO Bare Src Host";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize(1);
+        StepBareSrc(Host, HostPage, 'OpenEdit', Observer);
+        StepBareSrc(Host, HostPage, 'View', Observer);
+        ReadBareSrc(Host, Observer);
+        Observer.Expect('host', 'NNH1');
+        Observer.Expect('Bare', 'C1 NNNN');
+        Observer.Expect('NoIns', 'C1 NNNN');
+        Observer.Expect('NoDel', 'C1 NNNN');
+        Observer.Expect('Allow', 'C1 NNNN');
+        Observer.Expect('BareCard', 'C1 NNNN');
+        Observer.Expect('BareEd', 'C1 NNNN');
+        Observer.Expect('BareRo', 'C1 NNNN');
+        Observer.Expect('Code', 'C1 NNNN');
+        Observer.Expect('EdOn', 'C1 NNNN');
+        Observer.Expect('Upd', 'C1 NNNN');
+        Observer.Expect('Vis', 'C1 NNNN');
+        Observer.Expect('EnVar', 'C1 NNNN');
+        Observer.Expect('EdVar', 'C1 NNNN');
+        Observer.Expect('EnOff', 'C1 NNNN');
+        Observer.Expect('Cap', 'C1 NNNN');
+        Observer.Expect('Grp', 'C1 NNNN');
+        Observer.Expect('Fb', 'C1 NNNN');
+        Observer.Expect('Linked', 'C1 NNNN');
+        Observer.Expect('LinkedCard', 'C1 NNNN');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure BareSrc_PartNext()
+    // CLAIM: Editable() of the fields of each part on the read-only Card over a table, after Next() on the Bare part.
+    var
+        Host: TestPage "LT RHP RO Bare Src Host";
+        HostPage: Page "LT RHP RO Bare Src Host";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize(2);
+        StepBareSrc(Host, HostPage, 'OpenEdit', Observer);
+        StepBareSrc(Host, HostPage, 'PartNext', Observer);
+        ReadBareSrc(Host, Observer);
+        Observer.Expect('PartNext', 'Yes');
+        Observer.Expect('host', 'NNH1');
+        Observer.Expect('Bare', 'C2 NNNN');
+        Observer.Expect('NoIns', 'C1 NNNN');
+        Observer.Expect('NoDel', 'C1 NNNN');
+        Observer.Expect('Allow', 'C1 NNNN');
+        Observer.Expect('BareCard', 'C1 NNNN');
+        Observer.Expect('BareEd', 'C1 NNNN');
+        Observer.Expect('BareRo', 'C1 NNNN');
+        Observer.Expect('Code', 'C1 NNNN');
+        Observer.Expect('EdOn', 'C1 NNNN');
+        Observer.Expect('Upd', 'C1 NNNN');
+        Observer.Expect('Vis', 'C1 NNNN');
+        Observer.Expect('EnVar', 'C1 NNNN');
+        Observer.Expect('EdVar', 'C1 NNNN');
+        Observer.Expect('EnOff', 'C1 NNNN');
+        Observer.Expect('Cap', 'C1 NNNN');
+        Observer.Expect('Grp', 'C1 NNNN');
+        Observer.Expect('Fb', 'C1 NNNN');
+        Observer.Expect('Linked', 'C1 NNNN');
+        Observer.Expect('LinkedCard', 'C1 NNNN');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure BareSrc_PartNextPastEnd()
+    // CLAIM: Editable() of the fields of each part on the read-only Card over a table, after Last() and Next() on the Bare part.
+    var
+        Host: TestPage "LT RHP RO Bare Src Host";
+        HostPage: Page "LT RHP RO Bare Src Host";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize(2);
+        StepBareSrc(Host, HostPage, 'OpenEdit', Observer);
+        StepBareSrc(Host, HostPage, 'PartLast', Observer);
+        StepBareSrc(Host, HostPage, 'PartNext', Observer);
+        ReadBareSrc(Host, Observer);
+        Observer.Expect('PartLast', 'Yes');
+        Observer.Expect('PartNext', 'No');
+        Observer.Expect('host', 'NNH1');
+        Observer.Expect('Bare', 'C2 NNNN');
+        Observer.Expect('NoIns', 'C1 NNNN');
+        Observer.Expect('NoDel', 'C1 NNNN');
+        Observer.Expect('Allow', 'C1 NNNN');
+        Observer.Expect('BareCard', 'C1 NNNN');
+        Observer.Expect('BareEd', 'C1 NNNN');
+        Observer.Expect('BareRo', 'C1 NNNN');
+        Observer.Expect('Code', 'C1 NNNN');
+        Observer.Expect('EdOn', 'C1 NNNN');
+        Observer.Expect('Upd', 'C1 NNNN');
+        Observer.Expect('Vis', 'C1 NNNN');
+        Observer.Expect('EnVar', 'C1 NNNN');
+        Observer.Expect('EdVar', 'C1 NNNN');
+        Observer.Expect('EnOff', 'C1 NNNN');
+        Observer.Expect('Cap', 'C1 NNNN');
+        Observer.Expect('Grp', 'C1 NNNN');
+        Observer.Expect('Fb', 'C1 NNNN');
+        Observer.Expect('Linked', 'C1 NNNN');
+        Observer.Expect('LinkedCard', 'C1 NNNN');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure BareSrc_PartNew()
+    // CLAIM: Editable() of the fields of each part on the read-only Card over a table, after New() on the Bare part.
+    var
+        Host: TestPage "LT RHP RO Bare Src Host";
+        HostPage: Page "LT RHP RO Bare Src Host";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize(1);
+        StepBareSrc(Host, HostPage, 'OpenEdit', Observer);
+        StepBareSrc(Host, HostPage, 'PartNew', Observer);
+        ReadBareSrc(Host, Observer);
+        Observer.Expect('PartNew-err|text', 'New method failed because Insert is not allowed. Page = LT RHP Bare Cells, Id = 81600.');
+        Observer.Expect('PartNew-err|code', 'DB:ClientInsertDenied');
+        Observer.Expect('host', 'NNH1');
+        Observer.Expect('Bare', 'C1 NNNN');
+        Observer.Expect('NoIns', 'C1 NNNN');
+        Observer.Expect('NoDel', 'C1 NNNN');
+        Observer.Expect('Allow', 'C1 NNNN');
+        Observer.Expect('BareCard', 'C1 NNNN');
+        Observer.Expect('BareEd', 'C1 NNNN');
+        Observer.Expect('BareRo', 'C1 NNNN');
+        Observer.Expect('Code', 'C1 NNNN');
+        Observer.Expect('EdOn', 'C1 NNNN');
+        Observer.Expect('Upd', 'C1 NNNN');
+        Observer.Expect('Vis', 'C1 NNNN');
+        Observer.Expect('EnVar', 'C1 NNNN');
+        Observer.Expect('EdVar', 'C1 NNNN');
+        Observer.Expect('EnOff', 'C1 NNNN');
+        Observer.Expect('Cap', 'C1 NNNN');
+        Observer.Expect('Grp', 'C1 NNNN');
+        Observer.Expect('Fb', 'C1 NNNN');
+        Observer.Expect('Linked', 'C1 NNNN');
+        Observer.Expect('LinkedCard', 'C1 NNNN');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure BareSrc_PartSetValue()
+    // CLAIM: Editable() of the fields of each part on the read-only Card over a table, after a SetValue on the Bare part.
+    var
+        Host: TestPage "LT RHP RO Bare Src Host";
+        HostPage: Page "LT RHP RO Bare Src Host";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize(1);
+        StepBareSrc(Host, HostPage, 'OpenEdit', Observer);
+        StepBareSrc(Host, HostPage, 'PartSet', Observer);
+        StepBareSrc(Host, HostPage, 'PartQty', Observer);
+        ReadBareSrc(Host, Observer);
+        Observer.Expect('PartQty', '9.00');
+        Observer.Expect('host', 'NNH1');
+        Observer.Expect('Bare', 'C1 NNNN');
+        Observer.Expect('NoIns', 'C1 NNNN');
+        Observer.Expect('NoDel', 'C1 NNNN');
+        Observer.Expect('Allow', 'C1 NNNN');
+        Observer.Expect('BareCard', 'C1 NNNN');
+        Observer.Expect('BareEd', 'C1 NNNN');
+        Observer.Expect('BareRo', 'C1 NNNN');
+        Observer.Expect('Code', 'C1 NNNN');
+        Observer.Expect('EdOn', 'C1 NNNN');
+        Observer.Expect('Upd', 'C1 NNNN');
+        Observer.Expect('Vis', 'C1 NNNN');
+        Observer.Expect('EnVar', 'C1 NNNN');
+        Observer.Expect('EdVar', 'C1 NNNN');
+        Observer.Expect('EnOff', 'C1 NNNN');
+        Observer.Expect('Cap', 'C1 NNNN');
+        Observer.Expect('Grp', 'C1 NNNN');
+        Observer.Expect('Fb', 'C1 NNNN');
+        Observer.Expect('Linked', 'C1 NNNN');
+        Observer.Expect('LinkedCard', 'C1 NNNN');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure BareSrc_OpenEdit_HostEditable()
+    // CLAIM: Editable() of the fields of each part on the read-only Card over a table, OpenEdit then a Editable read on the host.
+    var
+        Host: TestPage "LT RHP RO Bare Src Host";
+        HostPage: Page "LT RHP RO Bare Src Host";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize(1);
+        StepBareSrc(Host, HostPage, 'OpenEdit', Observer);
+        StepBareSrc(Host, HostPage, 'Editable', Observer);
+        ReadBareSrc(Host, Observer);
+        Observer.Expect('Editable', 'N');
+        Observer.Expect('host', 'NNH1');
+        Observer.Expect('Bare', 'C1 NNNN');
+        Observer.Expect('NoIns', 'C1 NNNN');
+        Observer.Expect('NoDel', 'C1 NNNN');
+        Observer.Expect('Allow', 'C1 NNNN');
+        Observer.Expect('BareCard', 'C1 NNNN');
+        Observer.Expect('BareEd', 'C1 NNNN');
+        Observer.Expect('BareRo', 'C1 NNNN');
+        Observer.Expect('Code', 'C1 NNNN');
+        Observer.Expect('EdOn', 'C1 NNNN');
+        Observer.Expect('Upd', 'C1 NNNN');
+        Observer.Expect('Vis', 'C1 NNNN');
+        Observer.Expect('EnVar', 'C1 NNNN');
+        Observer.Expect('EdVar', 'C1 NNNN');
+        Observer.Expect('EnOff', 'C1 NNNN');
+        Observer.Expect('Cap', 'C1 NNNN');
+        Observer.Expect('Grp', 'C1 NNNN');
+        Observer.Expect('Fb', 'C1 NNNN');
+        Observer.Expect('Linked', 'C1 NNNN');
+        Observer.Expect('LinkedCard', 'C1 NNNN');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure BareSrc_OpenEdit_HostCaption()
+    // CLAIM: Editable() of the fields of each part on the read-only Card over a table, OpenEdit then a Caption read on the host.
+    var
+        Host: TestPage "LT RHP RO Bare Src Host";
+        HostPage: Page "LT RHP RO Bare Src Host";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize(1);
+        StepBareSrc(Host, HostPage, 'OpenEdit', Observer);
+        StepBareSrc(Host, HostPage, 'Caption', Observer);
+        ReadBareSrc(Host, Observer);
+        Observer.Expect('Caption', 'HostPlain');
+        Observer.Expect('host', 'NNH1');
+        Observer.Expect('Bare', 'C1 NNNN');
+        Observer.Expect('NoIns', 'C1 NNNN');
+        Observer.Expect('NoDel', 'C1 NNNN');
+        Observer.Expect('Allow', 'C1 NNNN');
+        Observer.Expect('BareCard', 'C1 NNNN');
+        Observer.Expect('BareEd', 'C1 NNNN');
+        Observer.Expect('BareRo', 'C1 NNNN');
+        Observer.Expect('Code', 'C1 NNNN');
+        Observer.Expect('EdOn', 'C1 NNNN');
+        Observer.Expect('Upd', 'C1 NNNN');
+        Observer.Expect('Vis', 'C1 NNNN');
+        Observer.Expect('EnVar', 'C1 NNNN');
+        Observer.Expect('EdVar', 'C1 NNNN');
+        Observer.Expect('EnOff', 'C1 NNNN');
+        Observer.Expect('Cap', 'C1 NNNN');
+        Observer.Expect('Grp', 'C1 NNNN');
+        Observer.Expect('Fb', 'C1 NNNN');
+        Observer.Expect('Linked', 'C1 NNNN');
+        Observer.Expect('LinkedCard', 'C1 NNNN');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure BareSrc_OpenEdit_HostVisible()
+    // CLAIM: Editable() of the fields of each part on the read-only Card over a table, OpenEdit then a Visible read on the host.
+    var
+        Host: TestPage "LT RHP RO Bare Src Host";
+        HostPage: Page "LT RHP RO Bare Src Host";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize(1);
+        StepBareSrc(Host, HostPage, 'OpenEdit', Observer);
+        StepBareSrc(Host, HostPage, 'Visible', Observer);
+        ReadBareSrc(Host, Observer);
+        Observer.Expect('Visible', 'Y');
+        Observer.Expect('host', 'NNH1');
+        Observer.Expect('Bare', 'C1 NNNN');
+        Observer.Expect('NoIns', 'C1 NNNN');
+        Observer.Expect('NoDel', 'C1 NNNN');
+        Observer.Expect('Allow', 'C1 NNNN');
+        Observer.Expect('BareCard', 'C1 NNNN');
+        Observer.Expect('BareEd', 'C1 NNNN');
+        Observer.Expect('BareRo', 'C1 NNNN');
+        Observer.Expect('Code', 'C1 NNNN');
+        Observer.Expect('EdOn', 'C1 NNNN');
+        Observer.Expect('Upd', 'C1 NNNN');
+        Observer.Expect('Vis', 'C1 NNNN');
+        Observer.Expect('EnVar', 'C1 NNNN');
+        Observer.Expect('EdVar', 'C1 NNNN');
+        Observer.Expect('EnOff', 'C1 NNNN');
+        Observer.Expect('Cap', 'C1 NNNN');
+        Observer.Expect('Grp', 'C1 NNNN');
+        Observer.Expect('Fb', 'C1 NNNN');
+        Observer.Expect('Linked', 'C1 NNNN');
+        Observer.Expect('LinkedCard', 'C1 NNNN');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure BareSrc_OpenEdit_HostEnabled()
+    // CLAIM: Editable() of the fields of each part on the read-only Card over a table, OpenEdit then a Enabled read on the host.
+    var
+        Host: TestPage "LT RHP RO Bare Src Host";
+        HostPage: Page "LT RHP RO Bare Src Host";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize(1);
+        StepBareSrc(Host, HostPage, 'OpenEdit', Observer);
+        StepBareSrc(Host, HostPage, 'Enabled', Observer);
+        ReadBareSrc(Host, Observer);
+        Observer.Expect('Enabled', 'Y');
+        Observer.Expect('host', 'NNH1');
+        Observer.Expect('Bare', 'C1 NNNN');
+        Observer.Expect('NoIns', 'C1 NNNN');
+        Observer.Expect('NoDel', 'C1 NNNN');
+        Observer.Expect('Allow', 'C1 NNNN');
+        Observer.Expect('BareCard', 'C1 NNNN');
+        Observer.Expect('BareEd', 'C1 NNNN');
+        Observer.Expect('BareRo', 'C1 NNNN');
+        Observer.Expect('Code', 'C1 NNNN');
+        Observer.Expect('EdOn', 'C1 NNNN');
+        Observer.Expect('Upd', 'C1 NNNN');
+        Observer.Expect('Vis', 'C1 NNNN');
+        Observer.Expect('EnVar', 'C1 NNNN');
+        Observer.Expect('EdVar', 'C1 NNNN');
+        Observer.Expect('EnOff', 'C1 NNNN');
+        Observer.Expect('Cap', 'C1 NNNN');
+        Observer.Expect('Grp', 'C1 NNNN');
+        Observer.Expect('Fb', 'C1 NNNN');
+        Observer.Expect('Linked', 'C1 NNNN');
+        Observer.Expect('LinkedCard', 'C1 NNNN');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure BareSrc_OpenView_HostEditable()
+    // CLAIM: Editable() of the fields of each part on the read-only Card over a table, OpenView then a Editable read on the host.
+    var
+        Host: TestPage "LT RHP RO Bare Src Host";
+        HostPage: Page "LT RHP RO Bare Src Host";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize(1);
+        StepBareSrc(Host, HostPage, 'OpenView', Observer);
+        StepBareSrc(Host, HostPage, 'Editable', Observer);
+        ReadBareSrc(Host, Observer);
+        Observer.Expect('Editable', 'N');
+        Observer.Expect('host', 'NNH1');
+        Observer.Expect('Bare', 'C1 NNNN');
+        Observer.Expect('NoIns', 'C1 NNNN');
+        Observer.Expect('NoDel', 'C1 NNNN');
+        Observer.Expect('Allow', 'C1 NNNN');
+        Observer.Expect('BareCard', 'C1 NNNN');
+        Observer.Expect('BareEd', 'C1 NNNN');
+        Observer.Expect('BareRo', 'C1 NNNN');
+        Observer.Expect('Code', 'C1 NNNN');
+        Observer.Expect('EdOn', 'C1 NNNN');
+        Observer.Expect('Upd', 'C1 NNNN');
+        Observer.Expect('Vis', 'C1 NNNN');
+        Observer.Expect('EnVar', 'C1 NNNN');
+        Observer.Expect('EdVar', 'C1 NNNN');
+        Observer.Expect('EnOff', 'C1 NNNN');
+        Observer.Expect('Cap', 'C1 NNNN');
+        Observer.Expect('Grp', 'C1 NNNN');
+        Observer.Expect('Fb', 'C1 NNNN');
+        Observer.Expect('Linked', 'C1 NNNN');
+        Observer.Expect('LinkedCard', 'C1 NNNN');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure BareSrc_OpenView_HostCaption()
+    // CLAIM: Editable() of the fields of each part on the read-only Card over a table, OpenView then a Caption read on the host.
+    var
+        Host: TestPage "LT RHP RO Bare Src Host";
+        HostPage: Page "LT RHP RO Bare Src Host";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize(1);
+        StepBareSrc(Host, HostPage, 'OpenView', Observer);
+        StepBareSrc(Host, HostPage, 'Caption', Observer);
+        ReadBareSrc(Host, Observer);
+        Observer.Expect('Caption', 'HostPlain');
+        Observer.Expect('host', 'NNH1');
+        Observer.Expect('Bare', 'C1 NNNN');
+        Observer.Expect('NoIns', 'C1 NNNN');
+        Observer.Expect('NoDel', 'C1 NNNN');
+        Observer.Expect('Allow', 'C1 NNNN');
+        Observer.Expect('BareCard', 'C1 NNNN');
+        Observer.Expect('BareEd', 'C1 NNNN');
+        Observer.Expect('BareRo', 'C1 NNNN');
+        Observer.Expect('Code', 'C1 NNNN');
+        Observer.Expect('EdOn', 'C1 NNNN');
+        Observer.Expect('Upd', 'C1 NNNN');
+        Observer.Expect('Vis', 'C1 NNNN');
+        Observer.Expect('EnVar', 'C1 NNNN');
+        Observer.Expect('EdVar', 'C1 NNNN');
+        Observer.Expect('EnOff', 'C1 NNNN');
+        Observer.Expect('Cap', 'C1 NNNN');
+        Observer.Expect('Grp', 'C1 NNNN');
+        Observer.Expect('Fb', 'C1 NNNN');
+        Observer.Expect('Linked', 'C1 NNNN');
+        Observer.Expect('LinkedCard', 'C1 NNNN');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure BareSrc_OpenView_HostVisible()
+    // CLAIM: Editable() of the fields of each part on the read-only Card over a table, OpenView then a Visible read on the host.
+    var
+        Host: TestPage "LT RHP RO Bare Src Host";
+        HostPage: Page "LT RHP RO Bare Src Host";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize(1);
+        StepBareSrc(Host, HostPage, 'OpenView', Observer);
+        StepBareSrc(Host, HostPage, 'Visible', Observer);
+        ReadBareSrc(Host, Observer);
+        Observer.Expect('Visible', 'Y');
+        Observer.Expect('host', 'NNH1');
+        Observer.Expect('Bare', 'C1 NNNN');
+        Observer.Expect('NoIns', 'C1 NNNN');
+        Observer.Expect('NoDel', 'C1 NNNN');
+        Observer.Expect('Allow', 'C1 NNNN');
+        Observer.Expect('BareCard', 'C1 NNNN');
+        Observer.Expect('BareEd', 'C1 NNNN');
+        Observer.Expect('BareRo', 'C1 NNNN');
+        Observer.Expect('Code', 'C1 NNNN');
+        Observer.Expect('EdOn', 'C1 NNNN');
+        Observer.Expect('Upd', 'C1 NNNN');
+        Observer.Expect('Vis', 'C1 NNNN');
+        Observer.Expect('EnVar', 'C1 NNNN');
+        Observer.Expect('EdVar', 'C1 NNNN');
+        Observer.Expect('EnOff', 'C1 NNNN');
+        Observer.Expect('Cap', 'C1 NNNN');
+        Observer.Expect('Grp', 'C1 NNNN');
+        Observer.Expect('Fb', 'C1 NNNN');
+        Observer.Expect('Linked', 'C1 NNNN');
+        Observer.Expect('LinkedCard', 'C1 NNNN');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure BareSrc_OpenView_HostEnabled()
+    // CLAIM: Editable() of the fields of each part on the read-only Card over a table, OpenView then a Enabled read on the host.
+    var
+        Host: TestPage "LT RHP RO Bare Src Host";
+        HostPage: Page "LT RHP RO Bare Src Host";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize(1);
+        StepBareSrc(Host, HostPage, 'OpenView', Observer);
+        StepBareSrc(Host, HostPage, 'Enabled', Observer);
+        ReadBareSrc(Host, Observer);
+        Observer.Expect('Enabled', 'Y');
+        Observer.Expect('host', 'NNH1');
+        Observer.Expect('Bare', 'C1 NNNN');
+        Observer.Expect('NoIns', 'C1 NNNN');
+        Observer.Expect('NoDel', 'C1 NNNN');
+        Observer.Expect('Allow', 'C1 NNNN');
+        Observer.Expect('BareCard', 'C1 NNNN');
+        Observer.Expect('BareEd', 'C1 NNNN');
+        Observer.Expect('BareRo', 'C1 NNNN');
+        Observer.Expect('Code', 'C1 NNNN');
+        Observer.Expect('EdOn', 'C1 NNNN');
+        Observer.Expect('Upd', 'C1 NNNN');
+        Observer.Expect('Vis', 'C1 NNNN');
+        Observer.Expect('EnVar', 'C1 NNNN');
+        Observer.Expect('EdVar', 'C1 NNNN');
+        Observer.Expect('EnOff', 'C1 NNNN');
+        Observer.Expect('Cap', 'C1 NNNN');
+        Observer.Expect('Grp', 'C1 NNNN');
+        Observer.Expect('Fb', 'C1 NNNN');
+        Observer.Expect('Linked', 'C1 NNNN');
+        Observer.Expect('LinkedCard', 'C1 NNNN');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure BareSrc_OpenNew()
+    // CLAIM: Editable() of the fields of each part on the read-only Card over a table, OpenNew.
+    var
+        Host: TestPage "LT RHP RO Bare Src Host";
+        HostPage: Page "LT RHP RO Bare Src Host";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize(1);
+        StepBareSrc(Host, HostPage, 'OpenNew', Observer);
+        ReadBareSrc(Host, Observer);
+        Observer.Expect('host', 'NNH1');
+        Observer.Expect('Bare', 'C1 NNNN');
+        Observer.Expect('NoIns', 'C1 NNNN');
+        Observer.Expect('NoDel', 'C1 NNNN');
+        Observer.Expect('Allow', 'C1 NNNN');
+        Observer.Expect('BareCard', 'C1 NNNN');
+        Observer.Expect('BareEd', 'C1 NNNN');
+        Observer.Expect('BareRo', 'C1 NNNN');
+        Observer.Expect('Code', 'C1 NNNN');
+        Observer.Expect('EdOn', 'C1 NNNN');
+        Observer.Expect('Upd', 'C1 NNNN');
+        Observer.Expect('Vis', 'C1 NNNN');
+        Observer.Expect('EnVar', 'C1 NNNN');
+        Observer.Expect('EdVar', 'C1 NNNN');
+        Observer.Expect('EnOff', 'C1 NNNN');
+        Observer.Expect('Cap', 'C1 NNNN');
+        Observer.Expect('Grp', 'C1 NNNN');
+        Observer.Expect('Fb', 'C1 NNNN');
+        Observer.Expect('Linked', 'C1 NNNN');
+        Observer.Expect('LinkedCard', 'C1 NNNN');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure BareSrc_RunRecordTrap()
+    // CLAIM: Editable() of the fields of each part after Page.Run with the second record into a Trap.
+    var
+        Host: TestPage "LT RHP RO Bare Src Host";
+        HostPage: Page "LT RHP RO Bare Src Host";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize(1);
+        AddHead('H2');
+        StepBareSrc(Host, HostPage, 'Trap', Observer);
+        StepBareSrc(Host, HostPage, 'RunRecord', Observer);
+        StepBareSrc(Host, HostPage, 'HostNo', Observer);
+        ReadBareSrc(Host, Observer);
+        Observer.Expect('HostNo', 'H2');
+        Observer.Expect('host', 'NNH2');
+        Observer.Expect('Bare', 'C1 NNNN');
+        Observer.Expect('NoIns', 'C1 NNNN');
+        Observer.Expect('NoDel', 'C1 NNNN');
+        Observer.Expect('Allow', 'C1 NNNN');
+        Observer.Expect('BareCard', 'C1 NNNN');
+        Observer.Expect('BareEd', 'C1 NNNN');
+        Observer.Expect('BareRo', 'C1 NNNN');
+        Observer.Expect('Code', 'C1 NNNN');
+        Observer.Expect('EdOn', 'C1 NNNN');
+        Observer.Expect('Upd', 'C1 NNNN');
+        Observer.Expect('Vis', 'C1 NNNN');
+        Observer.Expect('EnVar', 'C1 NNNN');
+        Observer.Expect('EdVar', 'C1 NNNN');
+        Observer.Expect('EnOff', 'C1 NNNN');
+        Observer.Expect('Cap', 'C1 NNNN');
+        Observer.Expect('Grp', 'C1 NNNN');
+        Observer.Expect('Fb', 'C1 NNNN');
+        Observer.Expect('Linked', 'C2 NNNN');
+        Observer.Expect('LinkedCard', 'C2 NNNN');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure BareSrc_SetRecordRunTrap()
+    // CLAIM: Editable() of the fields of each part after SetRecord and a Page variable Run into a Trap.
+    var
+        Host: TestPage "LT RHP RO Bare Src Host";
+        HostPage: Page "LT RHP RO Bare Src Host";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize(1);
+        AddHead('H2');
+        StepBareSrc(Host, HostPage, 'Trap', Observer);
+        StepBareSrc(Host, HostPage, 'SetRecord', Observer);
+        StepBareSrc(Host, HostPage, 'VarRun', Observer);
+        StepBareSrc(Host, HostPage, 'HostNo', Observer);
+        ReadBareSrc(Host, Observer);
+        Observer.Expect('HostNo', 'H2');
+        Observer.Expect('host', 'NNH2');
+        Observer.Expect('Bare', 'C1 NNNN');
+        Observer.Expect('NoIns', 'C1 NNNN');
+        Observer.Expect('NoDel', 'C1 NNNN');
+        Observer.Expect('Allow', 'C1 NNNN');
+        Observer.Expect('BareCard', 'C1 NNNN');
+        Observer.Expect('BareEd', 'C1 NNNN');
+        Observer.Expect('BareRo', 'C1 NNNN');
+        Observer.Expect('Code', 'C1 NNNN');
+        Observer.Expect('EdOn', 'C1 NNNN');
+        Observer.Expect('Upd', 'C1 NNNN');
+        Observer.Expect('Vis', 'C1 NNNN');
+        Observer.Expect('EnVar', 'C1 NNNN');
+        Observer.Expect('EdVar', 'C1 NNNN');
+        Observer.Expect('EnOff', 'C1 NNNN');
+        Observer.Expect('Cap', 'C1 NNNN');
+        Observer.Expect('Grp', 'C1 NNNN');
+        Observer.Expect('Fb', 'C1 NNNN');
+        Observer.Expect('Linked', 'C2 NNNN');
+        Observer.Expect('LinkedCard', 'C2 NNNN');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure BareSrc_OpenEdit_NoRow()
+    // CLAIM: Editable() of the fields of each part OpenEdit of a host that shows no row.
+    var
+        Host: TestPage "LT RHP RO Bare Src Host";
+        HostPage: Page "LT RHP RO Bare Src Host";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize(1);
+        NoHeads();
+        StepBareSrc(Host, HostPage, 'OpenEdit', Observer);
+        ReadBareSrc(Host, Observer);
+        Observer.Expect('host', 'NN');
+        Observer.Expect('Bare', 'C1 NNNN');
+        Observer.Expect('NoIns', 'C1 NNNN');
+        Observer.Expect('NoDel', 'C1 NNNN');
+        Observer.Expect('Allow', 'C1 NNNN');
+        Observer.Expect('BareCard', 'C1 NNNN');
+        Observer.Expect('BareEd', 'C1 NNNN');
+        Observer.Expect('BareRo', 'C1 NNNN');
+        Observer.Expect('Code', 'C1 NNNN');
+        Observer.Expect('EdOn', 'C1 NNNN');
+        Observer.Expect('Upd', 'C1 NNNN');
+        Observer.Expect('Vis', 'C1 NNNN');
+        Observer.Expect('EnVar', 'C1 NNNN');
+        Observer.Expect('EdVar', 'C1 NNNN');
+        Observer.Expect('EnOff', 'C1 NNNN');
+        Observer.Expect('Cap', 'C1 NNNN');
+        Observer.Expect('Grp', 'C1 NNNN');
+        Observer.Expect('Fb', 'C1 NNNN');
+        Observer.Expect('Linked', ' NNNN');
+        Observer.Expect('LinkedCard', ' NNNN');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure BareSrc_OpenEdit_Next()
+    // CLAIM: Editable() of the fields of each part OpenEdit then Next() on the host.
+    var
+        Host: TestPage "LT RHP RO Bare Src Host";
+        HostPage: Page "LT RHP RO Bare Src Host";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize(1);
+        AddHead('H2');
+        StepBareSrc(Host, HostPage, 'OpenEdit', Observer);
+        StepBareSrc(Host, HostPage, 'Next', Observer);
+        StepBareSrc(Host, HostPage, 'HostNo', Observer);
+        ReadBareSrc(Host, Observer);
+        Observer.Expect('Next', 'Yes');
+        Observer.Expect('HostNo', 'H2');
+        Observer.Expect('host', 'NNH2');
+        Observer.Expect('Bare', 'C1 NNNN');
+        Observer.Expect('NoIns', 'C1 NNNN');
+        Observer.Expect('NoDel', 'C1 NNNN');
+        Observer.Expect('Allow', 'C1 NNNN');
+        Observer.Expect('BareCard', 'C1 NNNN');
+        Observer.Expect('BareEd', 'C1 NNNN');
+        Observer.Expect('BareRo', 'C1 NNNN');
+        Observer.Expect('Code', 'C1 NNNN');
+        Observer.Expect('EdOn', 'C1 NNNN');
+        Observer.Expect('Upd', 'C1 NNNN');
+        Observer.Expect('Vis', 'C1 NNNN');
+        Observer.Expect('EnVar', 'C1 NNNN');
+        Observer.Expect('EdVar', 'C1 NNNN');
+        Observer.Expect('EnOff', 'C1 NNNN');
+        Observer.Expect('Cap', 'C1 NNNN');
+        Observer.Expect('Grp', 'C1 NNNN');
+        Observer.Expect('Fb', 'C1 NNNN');
+        Observer.Expect('Linked', 'C2 NNNN');
+        Observer.Expect('LinkedCard', 'C2 NNNN');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure BareSrc_OpenEdit_Last()
+    // CLAIM: Editable() of the fields of each part OpenEdit then Last() on the host.
+    var
+        Host: TestPage "LT RHP RO Bare Src Host";
+        HostPage: Page "LT RHP RO Bare Src Host";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize(1);
+        AddHead('H2');
+        StepBareSrc(Host, HostPage, 'OpenEdit', Observer);
+        StepBareSrc(Host, HostPage, 'Last', Observer);
+        StepBareSrc(Host, HostPage, 'HostNo', Observer);
+        ReadBareSrc(Host, Observer);
+        Observer.Expect('Last', 'Yes');
+        Observer.Expect('HostNo', 'H2');
+        Observer.Expect('host', 'NNH2');
+        Observer.Expect('Bare', 'C1 NNNN');
+        Observer.Expect('NoIns', 'C1 NNNN');
+        Observer.Expect('NoDel', 'C1 NNNN');
+        Observer.Expect('Allow', 'C1 NNNN');
+        Observer.Expect('BareCard', 'C1 NNNN');
+        Observer.Expect('BareEd', 'C1 NNNN');
+        Observer.Expect('BareRo', 'C1 NNNN');
+        Observer.Expect('Code', 'C1 NNNN');
+        Observer.Expect('EdOn', 'C1 NNNN');
+        Observer.Expect('Upd', 'C1 NNNN');
+        Observer.Expect('Vis', 'C1 NNNN');
+        Observer.Expect('EnVar', 'C1 NNNN');
+        Observer.Expect('EdVar', 'C1 NNNN');
+        Observer.Expect('EnOff', 'C1 NNNN');
+        Observer.Expect('Cap', 'C1 NNNN');
+        Observer.Expect('Grp', 'C1 NNNN');
+        Observer.Expect('Fb', 'C1 NNNN');
+        Observer.Expect('Linked', 'C2 NNNN');
+        Observer.Expect('LinkedCard', 'C2 NNNN');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure BareSrc_OpenEdit_GoToKey()
+    // CLAIM: Editable() of the fields of each part OpenEdit then GoToKey() on the host.
+    var
+        Host: TestPage "LT RHP RO Bare Src Host";
+        HostPage: Page "LT RHP RO Bare Src Host";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize(1);
+        AddHead('H2');
+        StepBareSrc(Host, HostPage, 'OpenEdit', Observer);
+        StepBareSrc(Host, HostPage, 'GoToKey', Observer);
+        StepBareSrc(Host, HostPage, 'HostNo', Observer);
+        ReadBareSrc(Host, Observer);
+        Observer.Expect('GoToKey', 'Yes');
+        Observer.Expect('HostNo', 'H2');
+        Observer.Expect('host', 'NNH2');
+        Observer.Expect('Bare', 'C1 NNNN');
+        Observer.Expect('NoIns', 'C1 NNNN');
+        Observer.Expect('NoDel', 'C1 NNNN');
+        Observer.Expect('Allow', 'C1 NNNN');
+        Observer.Expect('BareCard', 'C1 NNNN');
+        Observer.Expect('BareEd', 'C1 NNNN');
+        Observer.Expect('BareRo', 'C1 NNNN');
+        Observer.Expect('Code', 'C1 NNNN');
+        Observer.Expect('EdOn', 'C1 NNNN');
+        Observer.Expect('Upd', 'C1 NNNN');
+        Observer.Expect('Vis', 'C1 NNNN');
+        Observer.Expect('EnVar', 'C1 NNNN');
+        Observer.Expect('EdVar', 'C1 NNNN');
+        Observer.Expect('EnOff', 'C1 NNNN');
+        Observer.Expect('Cap', 'C1 NNNN');
+        Observer.Expect('Grp', 'C1 NNNN');
+        Observer.Expect('Fb', 'C1 NNNN');
+        Observer.Expect('Linked', 'C2 NNNN');
+        Observer.Expect('LinkedCard', 'C2 NNNN');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure BareSrc_OpenEdit_Filter()
+    // CLAIM: Editable() of the fields of each part OpenEdit then a Filter set on the host.
+    var
+        Host: TestPage "LT RHP RO Bare Src Host";
+        HostPage: Page "LT RHP RO Bare Src Host";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize(1);
+        AddHead('H2');
+        StepBareSrc(Host, HostPage, 'OpenEdit', Observer);
+        StepBareSrc(Host, HostPage, 'Filter', Observer);
+        StepBareSrc(Host, HostPage, 'HostNo', Observer);
+        ReadBareSrc(Host, Observer);
+        Observer.Expect('HostNo', 'H2');
+        Observer.Expect('host', 'NNH2');
+        Observer.Expect('Bare', 'C1 NNNN');
+        Observer.Expect('NoIns', 'C1 NNNN');
+        Observer.Expect('NoDel', 'C1 NNNN');
+        Observer.Expect('Allow', 'C1 NNNN');
+        Observer.Expect('BareCard', 'C1 NNNN');
+        Observer.Expect('BareEd', 'C1 NNNN');
+        Observer.Expect('BareRo', 'C1 NNNN');
+        Observer.Expect('Code', 'C1 NNNN');
+        Observer.Expect('EdOn', 'C1 NNNN');
+        Observer.Expect('Upd', 'C1 NNNN');
+        Observer.Expect('Vis', 'C1 NNNN');
+        Observer.Expect('EnVar', 'C1 NNNN');
+        Observer.Expect('EdVar', 'C1 NNNN');
+        Observer.Expect('EnOff', 'C1 NNNN');
+        Observer.Expect('Cap', 'C1 NNNN');
+        Observer.Expect('Grp', 'C1 NNNN');
+        Observer.Expect('Fb', 'C1 NNNN');
+        Observer.Expect('Linked', 'C2 NNNN');
+        Observer.Expect('LinkedCard', 'C2 NNNN');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure BareEd_OpenEdit()
+    // CLAIM: Editable() of the fields of each part on the Card that does not say Editable = false, OpenEdit.
+    var
+        Host: TestPage "LT RHP Bare Src Host";
+        HostPage: Page "LT RHP Bare Src Host";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize(1);
+        StepBareEd(Host, HostPage, 'OpenEdit', Observer);
+        ReadBareEd(Host, Observer);
+        Observer.Expect('host', 'YYH1');
+        Observer.Expect('Bare', 'C1 YYYY');
+        Observer.Expect('BareCard', 'C1 YYYY');
+        Observer.Expect('Linked', 'C1 YYYY');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure BareSrc_OpenView_NoRow()
+    // CLAIM: Editable() of the fields of each part OpenView of a host that shows no row.
+    var
+        Host: TestPage "LT RHP RO Bare Src Host";
+        HostPage: Page "LT RHP RO Bare Src Host";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize(1);
+        NoHeads();
+        StepBareSrc(Host, HostPage, 'OpenView', Observer);
+        ReadBareSrc(Host, Observer);
+        Observer.Expect('host', 'NN');
+        Observer.Expect('Bare', 'C1 NNNN');
+        Observer.Expect('NoIns', 'C1 NNNN');
+        Observer.Expect('NoDel', 'C1 NNNN');
+        Observer.Expect('Allow', 'C1 NNNN');
+        Observer.Expect('BareCard', 'C1 NNNN');
+        Observer.Expect('BareEd', 'C1 NNNN');
+        Observer.Expect('BareRo', 'C1 NNNN');
+        Observer.Expect('Code', 'C1 NNNN');
+        Observer.Expect('EdOn', 'C1 NNNN');
+        Observer.Expect('Upd', 'C1 NNNN');
+        Observer.Expect('Vis', 'C1 NNNN');
+        Observer.Expect('EnVar', 'C1 NNNN');
+        Observer.Expect('EdVar', 'C1 NNNN');
+        Observer.Expect('EnOff', 'C1 NNNN');
+        Observer.Expect('Cap', 'C1 NNNN');
+        Observer.Expect('Grp', 'C1 NNNN');
+        Observer.Expect('Fb', 'C1 NNNN');
+        Observer.Expect('Linked', ' NNNN');
+        Observer.Expect('LinkedCard', ' NNNN');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure BareSrc_OpenView_Next()
+    // CLAIM: Editable() of the fields of each part OpenView then Next() on the host.
+    var
+        Host: TestPage "LT RHP RO Bare Src Host";
+        HostPage: Page "LT RHP RO Bare Src Host";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize(1);
+        AddHead('H2');
+        StepBareSrc(Host, HostPage, 'OpenView', Observer);
+        StepBareSrc(Host, HostPage, 'Next', Observer);
+        StepBareSrc(Host, HostPage, 'HostNo', Observer);
+        ReadBareSrc(Host, Observer);
+        Observer.Expect('Next', 'Yes');
+        Observer.Expect('HostNo', 'H2');
+        Observer.Expect('host', 'NNH2');
+        Observer.Expect('Bare', 'C1 NNNN');
+        Observer.Expect('NoIns', 'C1 NNNN');
+        Observer.Expect('NoDel', 'C1 NNNN');
+        Observer.Expect('Allow', 'C1 NNNN');
+        Observer.Expect('BareCard', 'C1 NNNN');
+        Observer.Expect('BareEd', 'C1 NNNN');
+        Observer.Expect('BareRo', 'C1 NNNN');
+        Observer.Expect('Code', 'C1 NNNN');
+        Observer.Expect('EdOn', 'C1 NNNN');
+        Observer.Expect('Upd', 'C1 NNNN');
+        Observer.Expect('Vis', 'C1 NNNN');
+        Observer.Expect('EnVar', 'C1 NNNN');
+        Observer.Expect('EdVar', 'C1 NNNN');
+        Observer.Expect('EnOff', 'C1 NNNN');
+        Observer.Expect('Cap', 'C1 NNNN');
+        Observer.Expect('Grp', 'C1 NNNN');
+        Observer.Expect('Fb', 'C1 NNNN');
+        Observer.Expect('Linked', 'C2 NNNN');
+        Observer.Expect('LinkedCard', 'C2 NNNN');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure BareSrc_OpenView_Last()
+    // CLAIM: Editable() of the fields of each part OpenView then Last() on the host.
+    var
+        Host: TestPage "LT RHP RO Bare Src Host";
+        HostPage: Page "LT RHP RO Bare Src Host";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize(1);
+        AddHead('H2');
+        StepBareSrc(Host, HostPage, 'OpenView', Observer);
+        StepBareSrc(Host, HostPage, 'Last', Observer);
+        StepBareSrc(Host, HostPage, 'HostNo', Observer);
+        ReadBareSrc(Host, Observer);
+        Observer.Expect('Last', 'Yes');
+        Observer.Expect('HostNo', 'H2');
+        Observer.Expect('host', 'NNH2');
+        Observer.Expect('Bare', 'C1 NNNN');
+        Observer.Expect('NoIns', 'C1 NNNN');
+        Observer.Expect('NoDel', 'C1 NNNN');
+        Observer.Expect('Allow', 'C1 NNNN');
+        Observer.Expect('BareCard', 'C1 NNNN');
+        Observer.Expect('BareEd', 'C1 NNNN');
+        Observer.Expect('BareRo', 'C1 NNNN');
+        Observer.Expect('Code', 'C1 NNNN');
+        Observer.Expect('EdOn', 'C1 NNNN');
+        Observer.Expect('Upd', 'C1 NNNN');
+        Observer.Expect('Vis', 'C1 NNNN');
+        Observer.Expect('EnVar', 'C1 NNNN');
+        Observer.Expect('EdVar', 'C1 NNNN');
+        Observer.Expect('EnOff', 'C1 NNNN');
+        Observer.Expect('Cap', 'C1 NNNN');
+        Observer.Expect('Grp', 'C1 NNNN');
+        Observer.Expect('Fb', 'C1 NNNN');
+        Observer.Expect('Linked', 'C2 NNNN');
+        Observer.Expect('LinkedCard', 'C2 NNNN');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure BareSrc_OpenView_GoToKey()
+    // CLAIM: Editable() of the fields of each part OpenView then GoToKey() on the host.
+    var
+        Host: TestPage "LT RHP RO Bare Src Host";
+        HostPage: Page "LT RHP RO Bare Src Host";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize(1);
+        AddHead('H2');
+        StepBareSrc(Host, HostPage, 'OpenView', Observer);
+        StepBareSrc(Host, HostPage, 'GoToKey', Observer);
+        StepBareSrc(Host, HostPage, 'HostNo', Observer);
+        ReadBareSrc(Host, Observer);
+        Observer.Expect('GoToKey', 'Yes');
+        Observer.Expect('HostNo', 'H2');
+        Observer.Expect('host', 'NNH2');
+        Observer.Expect('Bare', 'C1 NNNN');
+        Observer.Expect('NoIns', 'C1 NNNN');
+        Observer.Expect('NoDel', 'C1 NNNN');
+        Observer.Expect('Allow', 'C1 NNNN');
+        Observer.Expect('BareCard', 'C1 NNNN');
+        Observer.Expect('BareEd', 'C1 NNNN');
+        Observer.Expect('BareRo', 'C1 NNNN');
+        Observer.Expect('Code', 'C1 NNNN');
+        Observer.Expect('EdOn', 'C1 NNNN');
+        Observer.Expect('Upd', 'C1 NNNN');
+        Observer.Expect('Vis', 'C1 NNNN');
+        Observer.Expect('EnVar', 'C1 NNNN');
+        Observer.Expect('EdVar', 'C1 NNNN');
+        Observer.Expect('EnOff', 'C1 NNNN');
+        Observer.Expect('Cap', 'C1 NNNN');
+        Observer.Expect('Grp', 'C1 NNNN');
+        Observer.Expect('Fb', 'C1 NNNN');
+        Observer.Expect('Linked', 'C2 NNNN');
+        Observer.Expect('LinkedCard', 'C2 NNNN');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure BareSrc_OpenView_Filter()
+    // CLAIM: Editable() of the fields of each part OpenView then a Filter set on the host.
+    var
+        Host: TestPage "LT RHP RO Bare Src Host";
+        HostPage: Page "LT RHP RO Bare Src Host";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize(1);
+        AddHead('H2');
+        StepBareSrc(Host, HostPage, 'OpenView', Observer);
+        StepBareSrc(Host, HostPage, 'Filter', Observer);
+        StepBareSrc(Host, HostPage, 'HostNo', Observer);
+        ReadBareSrc(Host, Observer);
+        Observer.Expect('HostNo', 'H2');
+        Observer.Expect('host', 'NNH2');
+        Observer.Expect('Bare', 'C1 NNNN');
+        Observer.Expect('NoIns', 'C1 NNNN');
+        Observer.Expect('NoDel', 'C1 NNNN');
+        Observer.Expect('Allow', 'C1 NNNN');
+        Observer.Expect('BareCard', 'C1 NNNN');
+        Observer.Expect('BareEd', 'C1 NNNN');
+        Observer.Expect('BareRo', 'C1 NNNN');
+        Observer.Expect('Code', 'C1 NNNN');
+        Observer.Expect('EdOn', 'C1 NNNN');
+        Observer.Expect('Upd', 'C1 NNNN');
+        Observer.Expect('Vis', 'C1 NNNN');
+        Observer.Expect('EnVar', 'C1 NNNN');
+        Observer.Expect('EdVar', 'C1 NNNN');
+        Observer.Expect('EnOff', 'C1 NNNN');
+        Observer.Expect('Cap', 'C1 NNNN');
+        Observer.Expect('Grp', 'C1 NNNN');
+        Observer.Expect('Fb', 'C1 NNNN');
+        Observer.Expect('Linked', 'C2 NNNN');
+        Observer.Expect('LinkedCard', 'C2 NNNN');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure BareEd_OpenView()
+    // CLAIM: Editable() of the fields of each part on the Card that does not say Editable = false, OpenView.
+    var
+        Host: TestPage "LT RHP Bare Src Host";
+        HostPage: Page "LT RHP Bare Src Host";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize(1);
+        StepBareEd(Host, HostPage, 'OpenView', Observer);
+        ReadBareEd(Host, Observer);
+        Observer.Expect('host', 'YNH1');
+        Observer.Expect('Bare', 'C1 NYYY');
+        Observer.Expect('BareCard', 'C1 NYYY');
+        Observer.Expect('Linked', 'C1 NYYY');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure BareEdPlain_OpenEdit()
+    // CLAIM: Editable() of the fields of each part on the Card without a source table that does not say Editable = false, OpenEdit.
+    var
+        Host: TestPage "LT RHP Bare Host";
+        HostPage: Page "LT RHP Bare Host";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize(1);
+        StepBareEdPlain(Host, HostPage, 'OpenEdit', Observer);
+        ReadBareEdPlain(Host, Observer);
+        Observer.Expect('host', 'Y');
+        Observer.Expect('Bare', 'C1 YYYY');
+        Observer.Expect('BareCard', 'C1 YYYY');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure BareCode_OpenEdit()
+    // CLAIM: Editable() of the fields of each part on the read-only Card whose OnOpenPage calls CurrPage.Editable(true), OpenEdit.
+    var
+        Host: TestPage "LT RHP RO Bare Code Host";
+        HostPage: Page "LT RHP RO Bare Code Host";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize(1);
+        StepBareCode(Host, HostPage, 'OpenEdit', Observer);
+        ReadBareCode(Host, Observer);
+        Observer.Expect('host', 'N');
+        Observer.Expect('Bare', 'C1 NNNN');
+        Observer.Expect('BareCard', 'C1 NNNN');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure BareEdPlain_OpenView()
+    // CLAIM: Editable() of the fields of each part on the Card without a source table that does not say Editable = false, OpenView.
+    var
+        Host: TestPage "LT RHP Bare Host";
+        HostPage: Page "LT RHP Bare Host";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize(1);
+        StepBareEdPlain(Host, HostPage, 'OpenView', Observer);
+        ReadBareEdPlain(Host, Observer);
+        Observer.Expect('host', 'Y');
+        Observer.Expect('Bare', 'C1 YYYY');
+        Observer.Expect('BareCard', 'C1 YYYY');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure BareCode_OpenView()
+    // CLAIM: Editable() of the fields of each part on the read-only Card whose OnOpenPage calls CurrPage.Editable(true), OpenView.
+    var
+        Host: TestPage "LT RHP RO Bare Code Host";
+        HostPage: Page "LT RHP RO Bare Code Host";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize(1);
+        StepBareCode(Host, HostPage, 'OpenView', Observer);
+        ReadBareCode(Host, Observer);
+        Observer.Expect('host', 'N');
+        Observer.Expect('Bare', 'C1 NNNN');
+        Observer.Expect('BareCard', 'C1 NNNN');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure BareEd_OpenEdit_Empty()
+    // CLAIM: Editable() of the fields of each part on the editable Card, no line rows.
+    var
+        Host: TestPage "LT RHP Bare Src Host";
+        HostPage: Page "LT RHP Bare Src Host";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize(0);
+        StepBareEd(Host, HostPage, 'OpenEdit', Observer);
+        ReadBareEd(Host, Observer);
+        Observer.Expect('host', 'YYH1');
+        Observer.Expect('Bare', ' YYYY');
+        Observer.Expect('BareCard', ' NYYY');
+        Observer.Expect('Linked', ' YYYY');
+        Observer.Verify();
+    end;
+
+    [PageHandler]
+    procedure BarePlainPageHandler(var Host: TestPage "LT RHP RO Bare Host")
+    begin
+        ReadBarePlain(Host, HandlerObserver);
+    end;
+
+    [ModalPageHandler]
+    procedure BarePlainModalHandler(var Host: TestPage "LT RHP RO Bare Host")
+    begin
+        ReadBarePlain(Host, HandlerObserver);
+    end;
+
+    [PageHandler]
+    procedure BareSrcPageHandler(var Host: TestPage "LT RHP RO Bare Src Host")
+    begin
+        ReadBareSrc(Host, HandlerObserver);
+    end;
+
+    [ModalPageHandler]
+    procedure BareSrcModalHandler(var Host: TestPage "LT RHP RO Bare Src Host")
+    begin
+        ReadBareSrc(Host, HandlerObserver);
+    end;
+
+    [TryFunction]
+    local procedure TryBarePlainBare(var Host: TestPage "LT RHP RO Bare Host"; var Result: Text)
+    begin
+        Result := Host.Bare."No.".Value() + ' ' + L(Host.Bare.Qty.Editable()) + L(Host.Bare.Plain.Editable()) + L(Host.Bare.PlainOwnOn.Editable()) + L(Host.Bare.Cell1.Editable());
+    end;
+
+    [TryFunction]
+    local procedure TryBarePlainNoIns(var Host: TestPage "LT RHP RO Bare Host"; var Result: Text)
+    begin
+        Result := Host.NoIns."No.".Value() + ' ' + L(Host.NoIns.Qty.Editable()) + L(Host.NoIns.Plain.Editable()) + L(Host.NoIns.PlainOwnOn.Editable()) + L(Host.NoIns.Cell1.Editable());
+    end;
+
+    [TryFunction]
+    local procedure TryBarePlainNoDel(var Host: TestPage "LT RHP RO Bare Host"; var Result: Text)
+    begin
+        Result := Host.NoDel."No.".Value() + ' ' + L(Host.NoDel.Qty.Editable()) + L(Host.NoDel.Plain.Editable()) + L(Host.NoDel.PlainOwnOn.Editable()) + L(Host.NoDel.Cell1.Editable());
+    end;
+
+    [TryFunction]
+    local procedure TryBarePlainAllow(var Host: TestPage "LT RHP RO Bare Host"; var Result: Text)
+    begin
+        Result := Host.Allow."No.".Value() + ' ' + L(Host.Allow.Qty.Editable()) + L(Host.Allow.Plain.Editable()) + L(Host.Allow.PlainOwnOn.Editable()) + L(Host.Allow.Cell1.Editable());
+    end;
+
+    [TryFunction]
+    local procedure TryBarePlainBareCard(var Host: TestPage "LT RHP RO Bare Host"; var Result: Text)
+    begin
+        Result := Host.BareCard."No.".Value() + ' ' + L(Host.BareCard.Qty.Editable()) + L(Host.BareCard.Plain.Editable()) + L(Host.BareCard.PlainOwnOn.Editable()) + L(Host.BareCard.Cell1.Editable());
+    end;
+
+    [TryFunction]
+    local procedure TryBarePlainBareEd(var Host: TestPage "LT RHP RO Bare Host"; var Result: Text)
+    begin
+        Result := Host.BareEd."No.".Value() + ' ' + L(Host.BareEd.Qty.Editable()) + L(Host.BareEd.Plain.Editable()) + L(Host.BareEd.PlainOwnOn.Editable()) + L(Host.BareEd.Cell1.Editable());
+    end;
+
+    [TryFunction]
+    local procedure TryBarePlainBareRo(var Host: TestPage "LT RHP RO Bare Host"; var Result: Text)
+    begin
+        Result := Host.BareRo."No.".Value() + ' ' + L(Host.BareRo.Qty.Editable()) + L(Host.BareRo.Plain.Editable()) + L(Host.BareRo.PlainOwnOn.Editable()) + L(Host.BareRo.Cell1.Editable());
+    end;
+
+    [TryFunction]
+    local procedure TryBarePlainCode(var Host: TestPage "LT RHP RO Bare Host"; var Result: Text)
+    begin
+        Result := Host.Code."No.".Value() + ' ' + L(Host.Code.Qty.Editable()) + L(Host.Code.Plain.Editable()) + L(Host.Code.PlainOwnOn.Editable()) + L(Host.Code.Cell1.Editable());
+    end;
+
+    [TryFunction]
+    local procedure TryBarePlainEdOn(var Host: TestPage "LT RHP RO Bare Host"; var Result: Text)
+    begin
+        Result := Host.EdOn."No.".Value() + ' ' + L(Host.EdOn.Qty.Editable()) + L(Host.EdOn.Plain.Editable()) + L(Host.EdOn.PlainOwnOn.Editable()) + L(Host.EdOn.Cell1.Editable());
+    end;
+
+    [TryFunction]
+    local procedure TryBarePlainUpd(var Host: TestPage "LT RHP RO Bare Host"; var Result: Text)
+    begin
+        Result := Host.Upd."No.".Value() + ' ' + L(Host.Upd.Qty.Editable()) + L(Host.Upd.Plain.Editable()) + L(Host.Upd.PlainOwnOn.Editable()) + L(Host.Upd.Cell1.Editable());
+    end;
+
+    [TryFunction]
+    local procedure TryBarePlainVis(var Host: TestPage "LT RHP RO Bare Host"; var Result: Text)
+    begin
+        Result := Host.Vis."No.".Value() + ' ' + L(Host.Vis.Qty.Editable()) + L(Host.Vis.Plain.Editable()) + L(Host.Vis.PlainOwnOn.Editable()) + L(Host.Vis.Cell1.Editable());
+    end;
+
+    [TryFunction]
+    local procedure TryBarePlainEnVar(var Host: TestPage "LT RHP RO Bare Host"; var Result: Text)
+    begin
+        Result := Host.EnVar."No.".Value() + ' ' + L(Host.EnVar.Qty.Editable()) + L(Host.EnVar.Plain.Editable()) + L(Host.EnVar.PlainOwnOn.Editable()) + L(Host.EnVar.Cell1.Editable());
+    end;
+
+    [TryFunction]
+    local procedure TryBarePlainEdVar(var Host: TestPage "LT RHP RO Bare Host"; var Result: Text)
+    begin
+        Result := Host.EdVar."No.".Value() + ' ' + L(Host.EdVar.Qty.Editable()) + L(Host.EdVar.Plain.Editable()) + L(Host.EdVar.PlainOwnOn.Editable()) + L(Host.EdVar.Cell1.Editable());
+    end;
+
+    [TryFunction]
+    local procedure TryBarePlainEnOff(var Host: TestPage "LT RHP RO Bare Host"; var Result: Text)
+    begin
+        Result := Host.EnOff."No.".Value() + ' ' + L(Host.EnOff.Qty.Editable()) + L(Host.EnOff.Plain.Editable()) + L(Host.EnOff.PlainOwnOn.Editable()) + L(Host.EnOff.Cell1.Editable());
+    end;
+
+    [TryFunction]
+    local procedure TryBarePlainCap(var Host: TestPage "LT RHP RO Bare Host"; var Result: Text)
+    begin
+        Result := Host.Cap."No.".Value() + ' ' + L(Host.Cap.Qty.Editable()) + L(Host.Cap.Plain.Editable()) + L(Host.Cap.PlainOwnOn.Editable()) + L(Host.Cap.Cell1.Editable());
+    end;
+
+    [TryFunction]
+    local procedure TryBarePlainGrp(var Host: TestPage "LT RHP RO Bare Host"; var Result: Text)
+    begin
+        Result := Host.Grp."No.".Value() + ' ' + L(Host.Grp.Qty.Editable()) + L(Host.Grp.Plain.Editable()) + L(Host.Grp.PlainOwnOn.Editable()) + L(Host.Grp.Cell1.Editable());
+    end;
+
+    [TryFunction]
+    local procedure TryBarePlainFb(var Host: TestPage "LT RHP RO Bare Host"; var Result: Text)
+    begin
+        Result := Host.Fb."No.".Value() + ' ' + L(Host.Fb.Qty.Editable()) + L(Host.Fb.Plain.Editable()) + L(Host.Fb.PlainOwnOn.Editable()) + L(Host.Fb.Cell1.Editable());
+    end;
+
+    [TryFunction]
+    local procedure TryBarePlainOwn(var Host: TestPage "LT RHP RO Bare Host"; var Result: Text)
+    begin
+        Result := L(Host.HostPlain.Editable());
+    end;
+
+    local procedure ReadBarePlain(var Host: TestPage "LT RHP RO Bare Host"; var Observer: Codeunit "Probe Observer")
+    var
+        Result: Text;
+    begin
+        if TryBarePlainOwn(Host, Result) then
+            Observer.Observe('host', Result)
+        else
+            Observer.ObserveError('host');
+        if TryBarePlainBare(Host, Result) then
+            Observer.Observe('Bare', Result)
+        else
+            Observer.ObserveError('Bare');
+        if TryBarePlainNoIns(Host, Result) then
+            Observer.Observe('NoIns', Result)
+        else
+            Observer.ObserveError('NoIns');
+        if TryBarePlainNoDel(Host, Result) then
+            Observer.Observe('NoDel', Result)
+        else
+            Observer.ObserveError('NoDel');
+        if TryBarePlainAllow(Host, Result) then
+            Observer.Observe('Allow', Result)
+        else
+            Observer.ObserveError('Allow');
+        if TryBarePlainBareCard(Host, Result) then
+            Observer.Observe('BareCard', Result)
+        else
+            Observer.ObserveError('BareCard');
+        if TryBarePlainBareEd(Host, Result) then
+            Observer.Observe('BareEd', Result)
+        else
+            Observer.ObserveError('BareEd');
+        if TryBarePlainBareRo(Host, Result) then
+            Observer.Observe('BareRo', Result)
+        else
+            Observer.ObserveError('BareRo');
+        if TryBarePlainCode(Host, Result) then
+            Observer.Observe('Code', Result)
+        else
+            Observer.ObserveError('Code');
+        if TryBarePlainEdOn(Host, Result) then
+            Observer.Observe('EdOn', Result)
+        else
+            Observer.ObserveError('EdOn');
+        if TryBarePlainUpd(Host, Result) then
+            Observer.Observe('Upd', Result)
+        else
+            Observer.ObserveError('Upd');
+        if TryBarePlainVis(Host, Result) then
+            Observer.Observe('Vis', Result)
+        else
+            Observer.ObserveError('Vis');
+        if TryBarePlainEnVar(Host, Result) then
+            Observer.Observe('EnVar', Result)
+        else
+            Observer.ObserveError('EnVar');
+        if TryBarePlainEdVar(Host, Result) then
+            Observer.Observe('EdVar', Result)
+        else
+            Observer.ObserveError('EdVar');
+        if TryBarePlainEnOff(Host, Result) then
+            Observer.Observe('EnOff', Result)
+        else
+            Observer.ObserveError('EnOff');
+        if TryBarePlainCap(Host, Result) then
+            Observer.Observe('Cap', Result)
+        else
+            Observer.ObserveError('Cap');
+        if TryBarePlainGrp(Host, Result) then
+            Observer.Observe('Grp', Result)
+        else
+            Observer.ObserveError('Grp');
+        if TryBarePlainFb(Host, Result) then
+            Observer.Observe('Fb', Result)
+        else
+            Observer.ObserveError('Fb');
+    end;
+
+    [TryFunction]
+    local procedure TryStepBarePlain(var Host: TestPage "LT RHP RO Bare Host"; var HostPage: Page "LT RHP RO Bare Host"; What: Text; var Result: Text)
+    begin
+        Result := '';
+        case What of
+            'PageRun':
+                Page.Run(Page::"LT RHP RO Bare Host");
+            'Trap':
+                Host.Trap();
+            'VarRun':
+                HostPage.Run();
+            'RunModal':
+                Page.RunModal(Page::"LT RHP RO Bare Host");
+            'VarRunModal':
+                HostPage.RunModal();
+            'OpenEdit':
+                Host.OpenEdit();
+            'OpenView':
+                Host.OpenView();
+            'View':
+                Host.View().Invoke();
+            'Editable':
+                Result := L(Host.Editable());
+            'Caption':
+                Result := Host.HostPlain.Caption();
+            'Visible':
+                Result := L(Host.HostPlain.Visible());
+            'Enabled':
+                Result := L(Host.HostPlain.Enabled());
+            'PartNext':
+                Result := Format(Host.Bare.Next());
+            'PartLast':
+                Result := Format(Host.Bare.Last());
+            'PartNew':
+                Host.Bare.New();
+            'PartSet':
+                Host.Bare.Qty.SetValue(9);
+            'PartQty':
+                Result := Host.Bare.Qty.Value();
+        end;
+    end;
+
+    local procedure StepBarePlain(var Host: TestPage "LT RHP RO Bare Host"; var HostPage: Page "LT RHP RO Bare Host"; What: Text; var Observer: Codeunit "Probe Observer")
+    var
+        Result: Text;
+    begin
+        if not TryStepBarePlain(Host, HostPage, What, Result) then
+            Observer.ObserveError(What + '-err')
+        else
+            if Result <> '' then
+                Observer.Observe(What, Result);
+    end;
+
+    [TryFunction]
+    local procedure TryBareSrcBare(var Host: TestPage "LT RHP RO Bare Src Host"; var Result: Text)
+    begin
+        Result := Host.Bare."No.".Value() + ' ' + L(Host.Bare.Qty.Editable()) + L(Host.Bare.Plain.Editable()) + L(Host.Bare.PlainOwnOn.Editable()) + L(Host.Bare.Cell1.Editable());
+    end;
+
+    [TryFunction]
+    local procedure TryBareSrcNoIns(var Host: TestPage "LT RHP RO Bare Src Host"; var Result: Text)
+    begin
+        Result := Host.NoIns."No.".Value() + ' ' + L(Host.NoIns.Qty.Editable()) + L(Host.NoIns.Plain.Editable()) + L(Host.NoIns.PlainOwnOn.Editable()) + L(Host.NoIns.Cell1.Editable());
+    end;
+
+    [TryFunction]
+    local procedure TryBareSrcNoDel(var Host: TestPage "LT RHP RO Bare Src Host"; var Result: Text)
+    begin
+        Result := Host.NoDel."No.".Value() + ' ' + L(Host.NoDel.Qty.Editable()) + L(Host.NoDel.Plain.Editable()) + L(Host.NoDel.PlainOwnOn.Editable()) + L(Host.NoDel.Cell1.Editable());
+    end;
+
+    [TryFunction]
+    local procedure TryBareSrcAllow(var Host: TestPage "LT RHP RO Bare Src Host"; var Result: Text)
+    begin
+        Result := Host.Allow."No.".Value() + ' ' + L(Host.Allow.Qty.Editable()) + L(Host.Allow.Plain.Editable()) + L(Host.Allow.PlainOwnOn.Editable()) + L(Host.Allow.Cell1.Editable());
+    end;
+
+    [TryFunction]
+    local procedure TryBareSrcBareCard(var Host: TestPage "LT RHP RO Bare Src Host"; var Result: Text)
+    begin
+        Result := Host.BareCard."No.".Value() + ' ' + L(Host.BareCard.Qty.Editable()) + L(Host.BareCard.Plain.Editable()) + L(Host.BareCard.PlainOwnOn.Editable()) + L(Host.BareCard.Cell1.Editable());
+    end;
+
+    [TryFunction]
+    local procedure TryBareSrcBareEd(var Host: TestPage "LT RHP RO Bare Src Host"; var Result: Text)
+    begin
+        Result := Host.BareEd."No.".Value() + ' ' + L(Host.BareEd.Qty.Editable()) + L(Host.BareEd.Plain.Editable()) + L(Host.BareEd.PlainOwnOn.Editable()) + L(Host.BareEd.Cell1.Editable());
+    end;
+
+    [TryFunction]
+    local procedure TryBareSrcBareRo(var Host: TestPage "LT RHP RO Bare Src Host"; var Result: Text)
+    begin
+        Result := Host.BareRo."No.".Value() + ' ' + L(Host.BareRo.Qty.Editable()) + L(Host.BareRo.Plain.Editable()) + L(Host.BareRo.PlainOwnOn.Editable()) + L(Host.BareRo.Cell1.Editable());
+    end;
+
+    [TryFunction]
+    local procedure TryBareSrcCode(var Host: TestPage "LT RHP RO Bare Src Host"; var Result: Text)
+    begin
+        Result := Host.Code."No.".Value() + ' ' + L(Host.Code.Qty.Editable()) + L(Host.Code.Plain.Editable()) + L(Host.Code.PlainOwnOn.Editable()) + L(Host.Code.Cell1.Editable());
+    end;
+
+    [TryFunction]
+    local procedure TryBareSrcEdOn(var Host: TestPage "LT RHP RO Bare Src Host"; var Result: Text)
+    begin
+        Result := Host.EdOn."No.".Value() + ' ' + L(Host.EdOn.Qty.Editable()) + L(Host.EdOn.Plain.Editable()) + L(Host.EdOn.PlainOwnOn.Editable()) + L(Host.EdOn.Cell1.Editable());
+    end;
+
+    [TryFunction]
+    local procedure TryBareSrcUpd(var Host: TestPage "LT RHP RO Bare Src Host"; var Result: Text)
+    begin
+        Result := Host.Upd."No.".Value() + ' ' + L(Host.Upd.Qty.Editable()) + L(Host.Upd.Plain.Editable()) + L(Host.Upd.PlainOwnOn.Editable()) + L(Host.Upd.Cell1.Editable());
+    end;
+
+    [TryFunction]
+    local procedure TryBareSrcVis(var Host: TestPage "LT RHP RO Bare Src Host"; var Result: Text)
+    begin
+        Result := Host.Vis."No.".Value() + ' ' + L(Host.Vis.Qty.Editable()) + L(Host.Vis.Plain.Editable()) + L(Host.Vis.PlainOwnOn.Editable()) + L(Host.Vis.Cell1.Editable());
+    end;
+
+    [TryFunction]
+    local procedure TryBareSrcEnVar(var Host: TestPage "LT RHP RO Bare Src Host"; var Result: Text)
+    begin
+        Result := Host.EnVar."No.".Value() + ' ' + L(Host.EnVar.Qty.Editable()) + L(Host.EnVar.Plain.Editable()) + L(Host.EnVar.PlainOwnOn.Editable()) + L(Host.EnVar.Cell1.Editable());
+    end;
+
+    [TryFunction]
+    local procedure TryBareSrcEdVar(var Host: TestPage "LT RHP RO Bare Src Host"; var Result: Text)
+    begin
+        Result := Host.EdVar."No.".Value() + ' ' + L(Host.EdVar.Qty.Editable()) + L(Host.EdVar.Plain.Editable()) + L(Host.EdVar.PlainOwnOn.Editable()) + L(Host.EdVar.Cell1.Editable());
+    end;
+
+    [TryFunction]
+    local procedure TryBareSrcEnOff(var Host: TestPage "LT RHP RO Bare Src Host"; var Result: Text)
+    begin
+        Result := Host.EnOff."No.".Value() + ' ' + L(Host.EnOff.Qty.Editable()) + L(Host.EnOff.Plain.Editable()) + L(Host.EnOff.PlainOwnOn.Editable()) + L(Host.EnOff.Cell1.Editable());
+    end;
+
+    [TryFunction]
+    local procedure TryBareSrcCap(var Host: TestPage "LT RHP RO Bare Src Host"; var Result: Text)
+    begin
+        Result := Host.Cap."No.".Value() + ' ' + L(Host.Cap.Qty.Editable()) + L(Host.Cap.Plain.Editable()) + L(Host.Cap.PlainOwnOn.Editable()) + L(Host.Cap.Cell1.Editable());
+    end;
+
+    [TryFunction]
+    local procedure TryBareSrcGrp(var Host: TestPage "LT RHP RO Bare Src Host"; var Result: Text)
+    begin
+        Result := Host.Grp."No.".Value() + ' ' + L(Host.Grp.Qty.Editable()) + L(Host.Grp.Plain.Editable()) + L(Host.Grp.PlainOwnOn.Editable()) + L(Host.Grp.Cell1.Editable());
+    end;
+
+    [TryFunction]
+    local procedure TryBareSrcFb(var Host: TestPage "LT RHP RO Bare Src Host"; var Result: Text)
+    begin
+        Result := Host.Fb."No.".Value() + ' ' + L(Host.Fb.Qty.Editable()) + L(Host.Fb.Plain.Editable()) + L(Host.Fb.PlainOwnOn.Editable()) + L(Host.Fb.Cell1.Editable());
+    end;
+
+    [TryFunction]
+    local procedure TryBareSrcLinked(var Host: TestPage "LT RHP RO Bare Src Host"; var Result: Text)
+    begin
+        Result := Host.Linked."No.".Value() + ' ' + L(Host.Linked.Qty.Editable()) + L(Host.Linked.Plain.Editable()) + L(Host.Linked.PlainOwnOn.Editable()) + L(Host.Linked.Cell1.Editable());
+    end;
+
+    [TryFunction]
+    local procedure TryBareSrcLinkedCard(var Host: TestPage "LT RHP RO Bare Src Host"; var Result: Text)
+    begin
+        Result := Host.LinkedCard."No.".Value() + ' ' + L(Host.LinkedCard.Qty.Editable()) + L(Host.LinkedCard.Plain.Editable()) + L(Host.LinkedCard.PlainOwnOn.Editable()) + L(Host.LinkedCard.Cell1.Editable());
+    end;
+
+    [TryFunction]
+    local procedure TryBareSrcOwn(var Host: TestPage "LT RHP RO Bare Src Host"; var Result: Text)
+    begin
+        Result := L(Host.HostPlain.Editable()) + L(Host.HostNo.Editable()) + Host.HostNo.Value();
+    end;
+
+    local procedure ReadBareSrc(var Host: TestPage "LT RHP RO Bare Src Host"; var Observer: Codeunit "Probe Observer")
+    var
+        Result: Text;
+    begin
+        if TryBareSrcOwn(Host, Result) then
+            Observer.Observe('host', Result)
+        else
+            Observer.ObserveError('host');
+        if TryBareSrcBare(Host, Result) then
+            Observer.Observe('Bare', Result)
+        else
+            Observer.ObserveError('Bare');
+        if TryBareSrcNoIns(Host, Result) then
+            Observer.Observe('NoIns', Result)
+        else
+            Observer.ObserveError('NoIns');
+        if TryBareSrcNoDel(Host, Result) then
+            Observer.Observe('NoDel', Result)
+        else
+            Observer.ObserveError('NoDel');
+        if TryBareSrcAllow(Host, Result) then
+            Observer.Observe('Allow', Result)
+        else
+            Observer.ObserveError('Allow');
+        if TryBareSrcBareCard(Host, Result) then
+            Observer.Observe('BareCard', Result)
+        else
+            Observer.ObserveError('BareCard');
+        if TryBareSrcBareEd(Host, Result) then
+            Observer.Observe('BareEd', Result)
+        else
+            Observer.ObserveError('BareEd');
+        if TryBareSrcBareRo(Host, Result) then
+            Observer.Observe('BareRo', Result)
+        else
+            Observer.ObserveError('BareRo');
+        if TryBareSrcCode(Host, Result) then
+            Observer.Observe('Code', Result)
+        else
+            Observer.ObserveError('Code');
+        if TryBareSrcEdOn(Host, Result) then
+            Observer.Observe('EdOn', Result)
+        else
+            Observer.ObserveError('EdOn');
+        if TryBareSrcUpd(Host, Result) then
+            Observer.Observe('Upd', Result)
+        else
+            Observer.ObserveError('Upd');
+        if TryBareSrcVis(Host, Result) then
+            Observer.Observe('Vis', Result)
+        else
+            Observer.ObserveError('Vis');
+        if TryBareSrcEnVar(Host, Result) then
+            Observer.Observe('EnVar', Result)
+        else
+            Observer.ObserveError('EnVar');
+        if TryBareSrcEdVar(Host, Result) then
+            Observer.Observe('EdVar', Result)
+        else
+            Observer.ObserveError('EdVar');
+        if TryBareSrcEnOff(Host, Result) then
+            Observer.Observe('EnOff', Result)
+        else
+            Observer.ObserveError('EnOff');
+        if TryBareSrcCap(Host, Result) then
+            Observer.Observe('Cap', Result)
+        else
+            Observer.ObserveError('Cap');
+        if TryBareSrcGrp(Host, Result) then
+            Observer.Observe('Grp', Result)
+        else
+            Observer.ObserveError('Grp');
+        if TryBareSrcFb(Host, Result) then
+            Observer.Observe('Fb', Result)
+        else
+            Observer.ObserveError('Fb');
+        if TryBareSrcLinked(Host, Result) then
+            Observer.Observe('Linked', Result)
+        else
+            Observer.ObserveError('Linked');
+        if TryBareSrcLinkedCard(Host, Result) then
+            Observer.Observe('LinkedCard', Result)
+        else
+            Observer.ObserveError('LinkedCard');
+    end;
+
+    [TryFunction]
+    local procedure TryStepBareSrc(var Host: TestPage "LT RHP RO Bare Src Host"; var HostPage: Page "LT RHP RO Bare Src Host"; What: Text; var Result: Text)
+    var
+        Head: Record "LT SPNB Header";
+    begin
+        Result := '';
+        case What of
+            'PageRun':
+                Page.Run(Page::"LT RHP RO Bare Src Host");
+            'Trap':
+                Host.Trap();
+            'VarRun':
+                HostPage.Run();
+            'RunModal':
+                Page.RunModal(Page::"LT RHP RO Bare Src Host");
+            'VarRunModal':
+                HostPage.RunModal();
+            'OpenEdit':
+                Host.OpenEdit();
+            'OpenView':
+                Host.OpenView();
+            'View':
+                Host.View().Invoke();
+            'Editable':
+                Result := L(Host.Editable());
+            'Caption':
+                Result := Host.HostPlain.Caption();
+            'Visible':
+                Result := L(Host.HostPlain.Visible());
+            'Enabled':
+                Result := L(Host.HostPlain.Enabled());
+            'PartNext':
+                Result := Format(Host.Bare.Next());
+            'PartLast':
+                Result := Format(Host.Bare.Last());
+            'PartNew':
+                Host.Bare.New();
+            'PartSet':
+                Host.Bare.Qty.SetValue(9);
+            'PartQty':
+                Result := Host.Bare.Qty.Value();
+            'OpenNew':
+                Host.OpenNew();
+            'Next':
+                Result := Format(Host.Next());
+            'Last':
+                Result := Format(Host.Last());
+            'GoToKey':
+                Result := Format(Host.GoToKey('H2'));
+            'Filter':
+                Host.Filter.SetFilter("No.", 'H2');
+            'HostNo':
+                Result := Host.HostNo.Value();
+            'RunRecord':
+                begin
+                    Head.Get('H2');
+                    Page.Run(Page::"LT RHP RO Bare Src Host", Head);
+                end;
+            'SetRecord':
+                begin
+                    Head.Get('H2');
+                    HostPage.SetRecord(Head);
+                end;
+        end;
+    end;
+
+    local procedure StepBareSrc(var Host: TestPage "LT RHP RO Bare Src Host"; var HostPage: Page "LT RHP RO Bare Src Host"; What: Text; var Observer: Codeunit "Probe Observer")
+    var
+        Result: Text;
+    begin
+        if not TryStepBareSrc(Host, HostPage, What, Result) then
+            Observer.ObserveError(What + '-err')
+        else
+            if Result <> '' then
+                Observer.Observe(What, Result);
+    end;
+
+    [TryFunction]
+    local procedure TryBareEdBare(var Host: TestPage "LT RHP Bare Src Host"; var Result: Text)
+    begin
+        Result := Host.Bare."No.".Value() + ' ' + L(Host.Bare.Qty.Editable()) + L(Host.Bare.Plain.Editable()) + L(Host.Bare.PlainOwnOn.Editable()) + L(Host.Bare.Cell1.Editable());
+    end;
+
+    [TryFunction]
+    local procedure TryBareEdBareCard(var Host: TestPage "LT RHP Bare Src Host"; var Result: Text)
+    begin
+        Result := Host.BareCard."No.".Value() + ' ' + L(Host.BareCard.Qty.Editable()) + L(Host.BareCard.Plain.Editable()) + L(Host.BareCard.PlainOwnOn.Editable()) + L(Host.BareCard.Cell1.Editable());
+    end;
+
+    [TryFunction]
+    local procedure TryBareEdLinked(var Host: TestPage "LT RHP Bare Src Host"; var Result: Text)
+    begin
+        Result := Host.Linked."No.".Value() + ' ' + L(Host.Linked.Qty.Editable()) + L(Host.Linked.Plain.Editable()) + L(Host.Linked.PlainOwnOn.Editable()) + L(Host.Linked.Cell1.Editable());
+    end;
+
+    [TryFunction]
+    local procedure TryBareEdOwn(var Host: TestPage "LT RHP Bare Src Host"; var Result: Text)
+    begin
+        Result := L(Host.HostPlain.Editable()) + L(Host.HostNo.Editable()) + Host.HostNo.Value();
+    end;
+
+    local procedure ReadBareEd(var Host: TestPage "LT RHP Bare Src Host"; var Observer: Codeunit "Probe Observer")
+    var
+        Result: Text;
+    begin
+        if TryBareEdOwn(Host, Result) then
+            Observer.Observe('host', Result)
+        else
+            Observer.ObserveError('host');
+        if TryBareEdBare(Host, Result) then
+            Observer.Observe('Bare', Result)
+        else
+            Observer.ObserveError('Bare');
+        if TryBareEdBareCard(Host, Result) then
+            Observer.Observe('BareCard', Result)
+        else
+            Observer.ObserveError('BareCard');
+        if TryBareEdLinked(Host, Result) then
+            Observer.Observe('Linked', Result)
+        else
+            Observer.ObserveError('Linked');
+    end;
+
+    [TryFunction]
+    local procedure TryStepBareEd(var Host: TestPage "LT RHP Bare Src Host"; var HostPage: Page "LT RHP Bare Src Host"; What: Text; var Result: Text)
+    var
+        Head: Record "LT SPNB Header";
+    begin
+        Result := '';
+        case What of
+            'OpenEdit':
+                Host.OpenEdit();
+            'OpenView':
+                Host.OpenView();
+        end;
+    end;
+
+    local procedure StepBareEd(var Host: TestPage "LT RHP Bare Src Host"; var HostPage: Page "LT RHP Bare Src Host"; What: Text; var Observer: Codeunit "Probe Observer")
+    var
+        Result: Text;
+    begin
+        if not TryStepBareEd(Host, HostPage, What, Result) then
+            Observer.ObserveError(What + '-err')
+        else
+            if Result <> '' then
+                Observer.Observe(What, Result);
+    end;
+
+    [TryFunction]
+    local procedure TryBareEdPlainBare(var Host: TestPage "LT RHP Bare Host"; var Result: Text)
+    begin
+        Result := Host.Bare."No.".Value() + ' ' + L(Host.Bare.Qty.Editable()) + L(Host.Bare.Plain.Editable()) + L(Host.Bare.PlainOwnOn.Editable()) + L(Host.Bare.Cell1.Editable());
+    end;
+
+    [TryFunction]
+    local procedure TryBareEdPlainBareCard(var Host: TestPage "LT RHP Bare Host"; var Result: Text)
+    begin
+        Result := Host.BareCard."No.".Value() + ' ' + L(Host.BareCard.Qty.Editable()) + L(Host.BareCard.Plain.Editable()) + L(Host.BareCard.PlainOwnOn.Editable()) + L(Host.BareCard.Cell1.Editable());
+    end;
+
+    [TryFunction]
+    local procedure TryBareEdPlainOwn(var Host: TestPage "LT RHP Bare Host"; var Result: Text)
+    begin
+        Result := L(Host.HostPlain.Editable());
+    end;
+
+    local procedure ReadBareEdPlain(var Host: TestPage "LT RHP Bare Host"; var Observer: Codeunit "Probe Observer")
+    var
+        Result: Text;
+    begin
+        if TryBareEdPlainOwn(Host, Result) then
+            Observer.Observe('host', Result)
+        else
+            Observer.ObserveError('host');
+        if TryBareEdPlainBare(Host, Result) then
+            Observer.Observe('Bare', Result)
+        else
+            Observer.ObserveError('Bare');
+        if TryBareEdPlainBareCard(Host, Result) then
+            Observer.Observe('BareCard', Result)
+        else
+            Observer.ObserveError('BareCard');
+    end;
+
+    [TryFunction]
+    local procedure TryStepBareEdPlain(var Host: TestPage "LT RHP Bare Host"; var HostPage: Page "LT RHP Bare Host"; What: Text; var Result: Text)
+    begin
+        Result := '';
+        case What of
+            'OpenEdit':
+                Host.OpenEdit();
+            'OpenView':
+                Host.OpenView();
+        end;
+    end;
+
+    local procedure StepBareEdPlain(var Host: TestPage "LT RHP Bare Host"; var HostPage: Page "LT RHP Bare Host"; What: Text; var Observer: Codeunit "Probe Observer")
+    var
+        Result: Text;
+    begin
+        if not TryStepBareEdPlain(Host, HostPage, What, Result) then
+            Observer.ObserveError(What + '-err')
+        else
+            if Result <> '' then
+                Observer.Observe(What, Result);
+    end;
+
+    [TryFunction]
+    local procedure TryBareCodeBare(var Host: TestPage "LT RHP RO Bare Code Host"; var Result: Text)
+    begin
+        Result := Host.Bare."No.".Value() + ' ' + L(Host.Bare.Qty.Editable()) + L(Host.Bare.Plain.Editable()) + L(Host.Bare.PlainOwnOn.Editable()) + L(Host.Bare.Cell1.Editable());
+    end;
+
+    [TryFunction]
+    local procedure TryBareCodeBareCard(var Host: TestPage "LT RHP RO Bare Code Host"; var Result: Text)
+    begin
+        Result := Host.BareCard."No.".Value() + ' ' + L(Host.BareCard.Qty.Editable()) + L(Host.BareCard.Plain.Editable()) + L(Host.BareCard.PlainOwnOn.Editable()) + L(Host.BareCard.Cell1.Editable());
+    end;
+
+    [TryFunction]
+    local procedure TryBareCodeOwn(var Host: TestPage "LT RHP RO Bare Code Host"; var Result: Text)
+    begin
+        Result := L(Host.HostPlain.Editable());
+    end;
+
+    local procedure ReadBareCode(var Host: TestPage "LT RHP RO Bare Code Host"; var Observer: Codeunit "Probe Observer")
+    var
+        Result: Text;
+    begin
+        if TryBareCodeOwn(Host, Result) then
+            Observer.Observe('host', Result)
+        else
+            Observer.ObserveError('host');
+        if TryBareCodeBare(Host, Result) then
+            Observer.Observe('Bare', Result)
+        else
+            Observer.ObserveError('Bare');
+        if TryBareCodeBareCard(Host, Result) then
+            Observer.Observe('BareCard', Result)
+        else
+            Observer.ObserveError('BareCard');
+    end;
+
+    [TryFunction]
+    local procedure TryStepBareCode(var Host: TestPage "LT RHP RO Bare Code Host"; var HostPage: Page "LT RHP RO Bare Code Host"; What: Text; var Result: Text)
+    begin
+        Result := '';
+        case What of
+            'OpenEdit':
+                Host.OpenEdit();
+            'OpenView':
+                Host.OpenView();
+        end;
+    end;
+
+    local procedure StepBareCode(var Host: TestPage "LT RHP RO Bare Code Host"; var HostPage: Page "LT RHP RO Bare Code Host"; What: Text; var Observer: Codeunit "Probe Observer")
+    var
+        Result: Text;
+    begin
+        if not TryStepBareCode(Host, HostPage, What, Result) then
+            Observer.ObserveError(What + '-err')
+        else
+            if Result <> '' then
+                Observer.Observe(What, Result);
+    end;
+
+    local procedure NoHeads()
+    var
+        Head: Record "LT SPNB Header";
+    begin
+        Head.DeleteAll();
+    end;
+
+    [Test]
+    procedure BareProp_OpenEdit()
+    // CLAIM: Editable() of the fields with control properties of a part that allows insert and delete, on the read-only Card, OpenEdit.
+    var
+        Host: TestPage "LT RHP RO Bare Prop Host";
+        Observer: Codeunit "Probe Observer";
+        Result: Text;
+    begin
+        Initialize(1);
+        Host.OpenEdit();
+        if TryBareProps(Host, Result) then
+            Observer.Observe('Props', Result)
+        else
+            Observer.ObserveError('Props');
+        Observer.Expect('Props', 'C1 NNNNNNNNNNNN');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure BareProp_OpenView()
+    // CLAIM: Editable() of the fields with control properties of a part that allows insert and delete, on the read-only Card, OpenView.
+    var
+        Host: TestPage "LT RHP RO Bare Prop Host";
+        Observer: Codeunit "Probe Observer";
+        Result: Text;
+    begin
+        Initialize(1);
+        Host.OpenView();
+        if TryBareProps(Host, Result) then
+            Observer.Observe('Props', Result)
+        else
+            Observer.ObserveError('Props');
+        Observer.Expect('Props', 'C1 NNNNNNNNNNNN');
+        Observer.Verify();
+    end;
+
+    [TryFunction]
+    local procedure TryBareProps(var Host: TestPage "LT RHP RO Bare Prop Host"; var Result: Text)
+    begin
+        Result := Host.Props."No.".Value() + ' ' + L(Host.Props.Qty.Editable()) + L(Host.Props.QtyEnOff.Editable()) + L(Host.Props.QtyEdVar.Editable()) + L(Host.Props.QtyVisVar.Editable()) + L(Host.Props.Plain.Editable()) + L(Host.Props.PlainEnOff.Editable()) + L(Host.Props.PlainEdVar.Editable()) + L(Host.Props.PlainEnVar.Editable()) + L(Host.Props.PlainVisVar.Editable()) + L(Host.Props.PlainTip.Editable()) + L(Host.Props.PlainCap.Editable()) + L(Host.Props.PlainAa.Editable());
+    end;
+
+    [Test]
+    procedure Two_OpenEdit_Next()
+    // CLAIM: Editable() of the fields of a part with InsertAllowed and DeleteAllowed false and of one with neither, on the read-only Card, OpenEdit then Next on the host.
+    var
+        Host: TestPage "LT RHP RO Two Src Host";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize(1);
+        AddHead('H2');
+        StepTwo(Host, 'OpenEdit', Observer);
+        StepTwo(Host, 'Next', Observer);
+        StepTwo(Host, 'HostNo', Observer);
+        ReadTwo(Host, Observer);
+        Observer.Expect('Next', 'Yes');
+        Observer.Expect('HostNo', 'H2');
+        Observer.Expect('Both', 'C1 NNNN');
+        Observer.Expect('Bare', 'C1 NNNN');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Two_OpenEdit_Last()
+    // CLAIM: Editable() of the fields of a part with InsertAllowed and DeleteAllowed false and of one with neither, on the read-only Card, OpenEdit then Last on the host.
+    var
+        Host: TestPage "LT RHP RO Two Src Host";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize(1);
+        AddHead('H2');
+        StepTwo(Host, 'OpenEdit', Observer);
+        StepTwo(Host, 'Last', Observer);
+        StepTwo(Host, 'HostNo', Observer);
+        ReadTwo(Host, Observer);
+        Observer.Expect('Last', 'Yes');
+        Observer.Expect('HostNo', 'H2');
+        Observer.Expect('Both', 'C1 NNNN');
+        Observer.Expect('Bare', 'C1 NNNN');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Two_OpenEdit_GoToKey()
+    // CLAIM: Editable() of the fields of a part with InsertAllowed and DeleteAllowed false and of one with neither, on the read-only Card, OpenEdit then GoToKey on the host.
+    var
+        Host: TestPage "LT RHP RO Two Src Host";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize(1);
+        AddHead('H2');
+        StepTwo(Host, 'OpenEdit', Observer);
+        StepTwo(Host, 'GoToKey', Observer);
+        StepTwo(Host, 'HostNo', Observer);
+        ReadTwo(Host, Observer);
+        Observer.Expect('GoToKey', 'Yes');
+        Observer.Expect('HostNo', 'H2');
+        Observer.Expect('Both', 'C1 NNNN');
+        Observer.Expect('Bare', 'C1 NNNN');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Two_OpenEdit_Filter()
+    // CLAIM: Editable() of the fields of a part with InsertAllowed and DeleteAllowed false and of one with neither, on the read-only Card, OpenEdit then Filter on the host.
+    var
+        Host: TestPage "LT RHP RO Two Src Host";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize(1);
+        AddHead('H2');
+        StepTwo(Host, 'OpenEdit', Observer);
+        StepTwo(Host, 'Filter', Observer);
+        StepTwo(Host, 'HostNo', Observer);
+        ReadTwo(Host, Observer);
+        Observer.Expect('HostNo', 'H2');
+        Observer.Expect('Both', 'C1 NNNN');
+        Observer.Expect('Bare', 'C1 NNNN');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Two_OpenEdit_NextPastEnd()
+    // CLAIM: Editable() of the fields of a part with InsertAllowed and DeleteAllowed false and of one with neither, on the read-only Card, OpenEdit then two Next() on the host.
+    var
+        Host: TestPage "LT RHP RO Two Src Host";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize(1);
+        AddHead('H2');
+        StepTwo(Host, 'OpenEdit', Observer);
+        StepTwo(Host, 'Next', Observer);
+        StepTwo(Host, 'Next', Observer);
+        StepTwo(Host, 'HostNo', Observer);
+        ReadTwo(Host, Observer);
+        Observer.Expect('Next', 'Yes');
+        Observer.Expect('Next', 'No');
+        Observer.Expect('HostNo', 'H2');
+        Observer.Expect('Both', 'C1 NNNN');
+        Observer.Expect('Bare', 'C1 NNNN');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Two_OpenEdit_GoToMiss()
+    // CLAIM: Editable() of the fields of a part with InsertAllowed and DeleteAllowed false and of one with neither, on the read-only Card, OpenEdit then a GoToKey() that finds nothing.
+    var
+        Host: TestPage "LT RHP RO Two Src Host";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize(1);
+        AddHead('H2');
+        StepTwo(Host, 'OpenEdit', Observer);
+        StepTwo(Host, 'GoToMiss', Observer);
+        StepTwo(Host, 'HostNo', Observer);
+        ReadTwo(Host, Observer);
+        Observer.Expect('GoToMiss', 'No');
+        Observer.Expect('HostNo', 'H1');
+        Observer.Expect('Both', 'C1 NNNN');
+        Observer.Expect('Bare', 'C1 NNNN');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Two_OpenEdit_FilterNone()
+    // CLAIM: Editable() of the fields of a part with InsertAllowed and DeleteAllowed false and of one with neither, on the read-only Card, OpenEdit then a filter that leaves no row.
+    var
+        Host: TestPage "LT RHP RO Two Src Host";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize(1);
+        AddHead('H2');
+        StepTwo(Host, 'OpenEdit', Observer);
+        StepTwo(Host, 'FilterNone', Observer);
+        StepTwo(Host, 'HostNo', Observer);
+        ReadTwo(Host, Observer);
+        Observer.Expect('Both', 'C1 NNNN');
+        Observer.Expect('Bare', 'C1 NNNN');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Two_OpenEdit_NoRow()
+    // CLAIM: Editable() of the fields of a part with InsertAllowed and DeleteAllowed false and of one with neither, on the read-only Card, OpenEdit of a host that shows no row.
+    var
+        Host: TestPage "LT RHP RO Two Src Host";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize(1);
+        NoHeads();
+        StepTwo(Host, 'OpenEdit', Observer);
+        ReadTwo(Host, Observer);
+        Observer.Expect('Both', 'C1 NNNN');
+        Observer.Expect('Bare', 'C1 NNNN');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Two_OpenView_Next()
+    // CLAIM: Editable() of the fields of a part with InsertAllowed and DeleteAllowed false and of one with neither, on the read-only Card, OpenView then Next on the host.
+    var
+        Host: TestPage "LT RHP RO Two Src Host";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize(1);
+        AddHead('H2');
+        StepTwo(Host, 'OpenView', Observer);
+        StepTwo(Host, 'Next', Observer);
+        StepTwo(Host, 'HostNo', Observer);
+        ReadTwo(Host, Observer);
+        Observer.Expect('Next', 'Yes');
+        Observer.Expect('HostNo', 'H2');
+        Observer.Expect('Both', 'C1 NNNN');
+        Observer.Expect('Bare', 'C1 NNNN');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Two_OpenView_Last()
+    // CLAIM: Editable() of the fields of a part with InsertAllowed and DeleteAllowed false and of one with neither, on the read-only Card, OpenView then Last on the host.
+    var
+        Host: TestPage "LT RHP RO Two Src Host";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize(1);
+        AddHead('H2');
+        StepTwo(Host, 'OpenView', Observer);
+        StepTwo(Host, 'Last', Observer);
+        StepTwo(Host, 'HostNo', Observer);
+        ReadTwo(Host, Observer);
+        Observer.Expect('Last', 'Yes');
+        Observer.Expect('HostNo', 'H2');
+        Observer.Expect('Both', 'C1 NNNN');
+        Observer.Expect('Bare', 'C1 NNNN');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Two_OpenView_GoToKey()
+    // CLAIM: Editable() of the fields of a part with InsertAllowed and DeleteAllowed false and of one with neither, on the read-only Card, OpenView then GoToKey on the host.
+    var
+        Host: TestPage "LT RHP RO Two Src Host";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize(1);
+        AddHead('H2');
+        StepTwo(Host, 'OpenView', Observer);
+        StepTwo(Host, 'GoToKey', Observer);
+        StepTwo(Host, 'HostNo', Observer);
+        ReadTwo(Host, Observer);
+        Observer.Expect('GoToKey', 'Yes');
+        Observer.Expect('HostNo', 'H2');
+        Observer.Expect('Both', 'C1 NNNN');
+        Observer.Expect('Bare', 'C1 NNNN');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Two_OpenView_Filter()
+    // CLAIM: Editable() of the fields of a part with InsertAllowed and DeleteAllowed false and of one with neither, on the read-only Card, OpenView then Filter on the host.
+    var
+        Host: TestPage "LT RHP RO Two Src Host";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize(1);
+        AddHead('H2');
+        StepTwo(Host, 'OpenView', Observer);
+        StepTwo(Host, 'Filter', Observer);
+        StepTwo(Host, 'HostNo', Observer);
+        ReadTwo(Host, Observer);
+        Observer.Expect('HostNo', 'H2');
+        Observer.Expect('Both', 'C1 NNNN');
+        Observer.Expect('Bare', 'C1 NNNN');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Two_OpenView_NextPastEnd()
+    // CLAIM: Editable() of the fields of a part with InsertAllowed and DeleteAllowed false and of one with neither, on the read-only Card, OpenView then two Next() on the host.
+    var
+        Host: TestPage "LT RHP RO Two Src Host";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize(1);
+        AddHead('H2');
+        StepTwo(Host, 'OpenView', Observer);
+        StepTwo(Host, 'Next', Observer);
+        StepTwo(Host, 'Next', Observer);
+        StepTwo(Host, 'HostNo', Observer);
+        ReadTwo(Host, Observer);
+        Observer.Expect('Next', 'Yes');
+        Observer.Expect('Next', 'No');
+        Observer.Expect('HostNo', 'H2');
+        Observer.Expect('Both', 'C1 NNNN');
+        Observer.Expect('Bare', 'C1 NNNN');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Two_OpenView_GoToMiss()
+    // CLAIM: Editable() of the fields of a part with InsertAllowed and DeleteAllowed false and of one with neither, on the read-only Card, OpenView then a GoToKey() that finds nothing.
+    var
+        Host: TestPage "LT RHP RO Two Src Host";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize(1);
+        AddHead('H2');
+        StepTwo(Host, 'OpenView', Observer);
+        StepTwo(Host, 'GoToMiss', Observer);
+        StepTwo(Host, 'HostNo', Observer);
+        ReadTwo(Host, Observer);
+        Observer.Expect('GoToMiss', 'No');
+        Observer.Expect('HostNo', 'H1');
+        Observer.Expect('Both', 'C1 NNNN');
+        Observer.Expect('Bare', 'C1 NNNN');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Two_OpenView_FilterNone()
+    // CLAIM: Editable() of the fields of a part with InsertAllowed and DeleteAllowed false and of one with neither, on the read-only Card, OpenView then a filter that leaves no row.
+    var
+        Host: TestPage "LT RHP RO Two Src Host";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize(1);
+        AddHead('H2');
+        StepTwo(Host, 'OpenView', Observer);
+        StepTwo(Host, 'FilterNone', Observer);
+        StepTwo(Host, 'HostNo', Observer);
+        ReadTwo(Host, Observer);
+        Observer.Expect('Both', 'C1 NNNN');
+        Observer.Expect('Bare', 'C1 NNNN');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Two_OpenView_NoRow()
+    // CLAIM: Editable() of the fields of a part with InsertAllowed and DeleteAllowed false and of one with neither, on the read-only Card, OpenView of a host that shows no row.
+    var
+        Host: TestPage "LT RHP RO Two Src Host";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize(1);
+        NoHeads();
+        StepTwo(Host, 'OpenView', Observer);
+        ReadTwo(Host, Observer);
+        Observer.Expect('Both', 'C1 NNNN');
+        Observer.Expect('Bare', 'C1 NNNN');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Two_PartBothFirst()
+    // CLAIM: Editable() of the fields of a part with InsertAllowed and DeleteAllowed false and of one with neither, on the read-only Card, after First on the Both part.
+    var
+        Host: TestPage "LT RHP RO Two Src Host";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize(2);
+        StepTwo(Host, 'OpenEdit', Observer);
+        StepTwo(Host, 'BothFirst', Observer);
+        ReadTwo(Host, Observer);
+        Observer.Expect('BothFirst', 'Yes');
+        Observer.Expect('Both', 'C1 NNNN');
+        Observer.Expect('Bare', 'C1 NNNN');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Two_PartBothPrevious()
+    // CLAIM: Editable() of the fields of a part with InsertAllowed and DeleteAllowed false and of one with neither, on the read-only Card, after Previous on the Both part.
+    var
+        Host: TestPage "LT RHP RO Two Src Host";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize(2);
+        StepTwo(Host, 'OpenEdit', Observer);
+        StepTwo(Host, 'BothPrevious', Observer);
+        ReadTwo(Host, Observer);
+        Observer.Expect('BothPrevious', 'No');
+        Observer.Expect('Both', 'C1 NNNN');
+        Observer.Expect('Bare', 'C1 NNNN');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Two_PartBothGoToKey()
+    // CLAIM: Editable() of the fields of a part with InsertAllowed and DeleteAllowed false and of one with neither, on the read-only Card, after GoToKey on the Both part.
+    var
+        Host: TestPage "LT RHP RO Two Src Host";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize(2);
+        StepTwo(Host, 'OpenEdit', Observer);
+        StepTwo(Host, 'BothGoToKey', Observer);
+        ReadTwo(Host, Observer);
+        Observer.Expect('BothGoToKey', 'Yes');
+        Observer.Expect('Both', 'C2 NNNN');
+        Observer.Expect('Bare', 'C1 NNNN');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Two_PartBothFilter()
+    // CLAIM: Editable() of the fields of a part with InsertAllowed and DeleteAllowed false and of one with neither, on the read-only Card, after Filter on the Both part.
+    var
+        Host: TestPage "LT RHP RO Two Src Host";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize(2);
+        StepTwo(Host, 'OpenEdit', Observer);
+        StepTwo(Host, 'BothFilter', Observer);
+        ReadTwo(Host, Observer);
+        Observer.Expect('Both', 'C2 NNNN');
+        Observer.Expect('Bare', 'C1 NNNN');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Two_PartBareFirst()
+    // CLAIM: Editable() of the fields of a part with InsertAllowed and DeleteAllowed false and of one with neither, on the read-only Card, after First on the Bare part.
+    var
+        Host: TestPage "LT RHP RO Two Src Host";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize(2);
+        StepTwo(Host, 'OpenEdit', Observer);
+        StepTwo(Host, 'BareFirst', Observer);
+        ReadTwo(Host, Observer);
+        Observer.Expect('BareFirst', 'Yes');
+        Observer.Expect('Both', 'C1 NNNN');
+        Observer.Expect('Bare', 'C1 NNNN');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Two_PartBarePrevious()
+    // CLAIM: Editable() of the fields of a part with InsertAllowed and DeleteAllowed false and of one with neither, on the read-only Card, after Previous on the Bare part.
+    var
+        Host: TestPage "LT RHP RO Two Src Host";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize(2);
+        StepTwo(Host, 'OpenEdit', Observer);
+        StepTwo(Host, 'BarePrevious', Observer);
+        ReadTwo(Host, Observer);
+        Observer.Expect('BarePrevious', 'No');
+        Observer.Expect('Both', 'C1 NNNN');
+        Observer.Expect('Bare', 'C1 NNNN');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Two_PartBareGoToKey()
+    // CLAIM: Editable() of the fields of a part with InsertAllowed and DeleteAllowed false and of one with neither, on the read-only Card, after GoToKey on the Bare part.
+    var
+        Host: TestPage "LT RHP RO Two Src Host";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize(2);
+        StepTwo(Host, 'OpenEdit', Observer);
+        StepTwo(Host, 'BareGoToKey', Observer);
+        ReadTwo(Host, Observer);
+        Observer.Expect('BareGoToKey', 'Yes');
+        Observer.Expect('Both', 'C1 NNNN');
+        Observer.Expect('Bare', 'C2 NNNN');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Two_PartBareFilter()
+    // CLAIM: Editable() of the fields of a part with InsertAllowed and DeleteAllowed false and of one with neither, on the read-only Card, after Filter on the Bare part.
+    var
+        Host: TestPage "LT RHP RO Two Src Host";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize(2);
+        StepTwo(Host, 'OpenEdit', Observer);
+        StepTwo(Host, 'BareFilter', Observer);
+        ReadTwo(Host, Observer);
+        Observer.Expect('Both', 'C1 NNNN');
+        Observer.Expect('Bare', 'C2 NNNN');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure TwoCode_OpenEdit_Next()
+    // CLAIM: Editable() of the fields of a part with InsertAllowed and DeleteAllowed false and of one with neither, on the read-only Card, whose OnOpenPage calls CurrPage.Editable(true), OpenEdit then Next.
+    var
+        Host: TestPage "LT RHP RO Two Code Host";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize(1);
+        AddHead('H2');
+        StepTwoCode(Host, 'OpenEdit', Observer);
+        StepTwoCode(Host, 'Next', Observer);
+        StepTwoCode(Host, 'HostNo', Observer);
+        ReadTwoCode(Host, Observer);
+        Observer.Expect('Next', 'Yes');
+        Observer.Expect('HostNo', 'H2');
+        Observer.Expect('Both', 'C1 NNNN');
+        Observer.Expect('Bare', 'C1 NNNN');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure TwoCode_OpenEdit_Last()
+    // CLAIM: Editable() of the fields of a part with InsertAllowed and DeleteAllowed false and of one with neither, on the read-only Card, whose OnOpenPage calls CurrPage.Editable(true), OpenEdit then Last.
+    var
+        Host: TestPage "LT RHP RO Two Code Host";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize(1);
+        AddHead('H2');
+        StepTwoCode(Host, 'OpenEdit', Observer);
+        StepTwoCode(Host, 'Last', Observer);
+        StepTwoCode(Host, 'HostNo', Observer);
+        ReadTwoCode(Host, Observer);
+        Observer.Expect('Last', 'Yes');
+        Observer.Expect('HostNo', 'H2');
+        Observer.Expect('Both', 'C1 NNNN');
+        Observer.Expect('Bare', 'C1 NNNN');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure TwoCode_OpenEdit_Filter()
+    // CLAIM: Editable() of the fields of a part with InsertAllowed and DeleteAllowed false and of one with neither, on the read-only Card, whose OnOpenPage calls CurrPage.Editable(true), OpenEdit then Filter.
+    var
+        Host: TestPage "LT RHP RO Two Code Host";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize(1);
+        AddHead('H2');
+        StepTwoCode(Host, 'OpenEdit', Observer);
+        StepTwoCode(Host, 'Filter', Observer);
+        StepTwoCode(Host, 'HostNo', Observer);
+        ReadTwoCode(Host, Observer);
+        Observer.Expect('HostNo', 'H2');
+        Observer.Expect('Both', 'C1 NNNN');
+        Observer.Expect('Bare', 'C1 NNNN');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure TwoCode_OpenEdit_NoRow()
+    // CLAIM: Editable() of the fields of a part with InsertAllowed and DeleteAllowed false and of one with neither, on the read-only Card, whose OnOpenPage calls CurrPage.Editable(true), OpenEdit on no row.
+    var
+        Host: TestPage "LT RHP RO Two Code Host";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize(1);
+        NoHeads();
+        StepTwoCode(Host, 'OpenEdit', Observer);
+        ReadTwoCode(Host, Observer);
+        Observer.Expect('Both', 'C1 NNNN');
+        Observer.Expect('Bare', 'C1 NNNN');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure TwoCode_OpenView_Next()
+    // CLAIM: Editable() of the fields of a part with InsertAllowed and DeleteAllowed false and of one with neither, on the read-only Card, whose OnOpenPage calls CurrPage.Editable(true), OpenView then Next.
+    var
+        Host: TestPage "LT RHP RO Two Code Host";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize(1);
+        AddHead('H2');
+        StepTwoCode(Host, 'OpenView', Observer);
+        StepTwoCode(Host, 'Next', Observer);
+        StepTwoCode(Host, 'HostNo', Observer);
+        ReadTwoCode(Host, Observer);
+        Observer.Expect('Next', 'Yes');
+        Observer.Expect('HostNo', 'H2');
+        Observer.Expect('Both', 'C1 NNNN');
+        Observer.Expect('Bare', 'C1 NNNN');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure TwoCode_OpenView_Last()
+    // CLAIM: Editable() of the fields of a part with InsertAllowed and DeleteAllowed false and of one with neither, on the read-only Card, whose OnOpenPage calls CurrPage.Editable(true), OpenView then Last.
+    var
+        Host: TestPage "LT RHP RO Two Code Host";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize(1);
+        AddHead('H2');
+        StepTwoCode(Host, 'OpenView', Observer);
+        StepTwoCode(Host, 'Last', Observer);
+        StepTwoCode(Host, 'HostNo', Observer);
+        ReadTwoCode(Host, Observer);
+        Observer.Expect('Last', 'Yes');
+        Observer.Expect('HostNo', 'H2');
+        Observer.Expect('Both', 'C1 NNNN');
+        Observer.Expect('Bare', 'C1 NNNN');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure TwoCode_OpenView_Filter()
+    // CLAIM: Editable() of the fields of a part with InsertAllowed and DeleteAllowed false and of one with neither, on the read-only Card, whose OnOpenPage calls CurrPage.Editable(true), OpenView then Filter.
+    var
+        Host: TestPage "LT RHP RO Two Code Host";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize(1);
+        AddHead('H2');
+        StepTwoCode(Host, 'OpenView', Observer);
+        StepTwoCode(Host, 'Filter', Observer);
+        StepTwoCode(Host, 'HostNo', Observer);
+        ReadTwoCode(Host, Observer);
+        Observer.Expect('HostNo', 'H2');
+        Observer.Expect('Both', 'C1 NNNN');
+        Observer.Expect('Bare', 'C1 NNNN');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure TwoCode_OpenView_NoRow()
+    // CLAIM: Editable() of the fields of a part with InsertAllowed and DeleteAllowed false and of one with neither, on the read-only Card, whose OnOpenPage calls CurrPage.Editable(true), OpenView on no row.
+    var
+        Host: TestPage "LT RHP RO Two Code Host";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize(1);
+        NoHeads();
+        StepTwoCode(Host, 'OpenView', Observer);
+        ReadTwoCode(Host, Observer);
+        Observer.Expect('Both', 'C1 NNNN');
+        Observer.Expect('Bare', 'C1 NNNN');
+        Observer.Verify();
+    end;
+
+    [TryFunction]
+    local procedure TryReadTwoBoth(var Host: TestPage "LT RHP RO Two Src Host"; var Result: Text)
+    begin
+        Result := Host.Both."No.".Value() + ' ' + L(Host.Both.Qty.Editable()) + L(Host.Both.Plain.Editable()) + L(Host.Both.PlainOwnOn.Editable()) + L(Host.Both.Cell1.Editable());
+    end;
+
+    [TryFunction]
+    local procedure TryReadTwoBare(var Host: TestPage "LT RHP RO Two Src Host"; var Result: Text)
+    begin
+        Result := Host.Bare."No.".Value() + ' ' + L(Host.Bare.Qty.Editable()) + L(Host.Bare.Plain.Editable()) + L(Host.Bare.PlainOwnOn.Editable()) + L(Host.Bare.Cell1.Editable());
+    end;
+
+    [TryFunction]
+    local procedure TryStepTwo(var Host: TestPage "LT RHP RO Two Src Host"; What: Text; var Result: Text)
+    var
+        Head: Record "LT SPNB Header";
+    begin
+        Result := '';
+        case What of
+            'OpenEdit':
+                Host.OpenEdit();
+            'OpenView':
+                Host.OpenView();
+            'Next':
+                Result := Format(Host.Next());
+            'Last':
+                Result := Format(Host.Last());
+            'GoToKey':
+                Result := Format(Host.GoToKey('H2'));
+            'GoToMiss':
+                Result := Format(Host.GoToKey('ZZ'));
+            'First':
+                Result := Format(Host.First());
+            'Previous':
+                Result := Format(Host.Previous());
+            'GoToRecordMiss':
+                begin
+                    Head."No." := 'ZZ';
+                    Result := Format(Host.GoToRecord(Head));
+                end;
+            'GoToRecord':
+                begin
+                    Head.Get('H2');
+                    Result := Format(Host.GoToRecord(Head));
+                end;
+            'Filter':
+                Host.Filter.SetFilter("No.", 'H2');
+            'FilterNone':
+                Host.Filter.SetFilter("No.", 'ZZ');
+            'HostNo':
+                Result := Host.HostNo.Value();
+            'BothFirst':
+                Result := Format(Host.Both.First());
+            'BothPrevious':
+                Result := Format(Host.Both.Previous());
+            'BothGoToKey':
+                Result := Format(Host.Both.GoToKey('C2'));
+            'BothFilter':
+                Host.Both.Filter.SetFilter("No.", 'C2');
+            'BareFirst':
+                Result := Format(Host.Bare.First());
+            'BarePrevious':
+                Result := Format(Host.Bare.Previous());
+            'BareGoToKey':
+                Result := Format(Host.Bare.GoToKey('C2'));
+            'BareFilter':
+                Host.Bare.Filter.SetFilter("No.", 'C2');
+        end;
+    end;
+
+    local procedure StepTwo(var Host: TestPage "LT RHP RO Two Src Host"; What: Text; var Observer: Codeunit "Probe Observer")
+    var
+        Result: Text;
+    begin
+        if not TryStepTwo(Host, What, Result) then
+            Observer.ObserveError(What + '-err')
+        else
+            if Result <> '' then
+                Observer.Observe(What, Result);
+    end;
+
+    local procedure ReadTwo(var Host: TestPage "LT RHP RO Two Src Host"; var Observer: Codeunit "Probe Observer")
+    var
+        Result: Text;
+    begin
+        if TryReadTwoBoth(Host, Result) then
+            Observer.Observe('Both', Result)
+        else
+            Observer.ObserveError('Both');
+        if TryReadTwoBare(Host, Result) then
+            Observer.Observe('Bare', Result)
+        else
+            Observer.ObserveError('Bare');
+    end;
+
+    [TryFunction]
+    local procedure TryReadTwoCodeBoth(var Host: TestPage "LT RHP RO Two Code Host"; var Result: Text)
+    begin
+        Result := Host.Both."No.".Value() + ' ' + L(Host.Both.Qty.Editable()) + L(Host.Both.Plain.Editable()) + L(Host.Both.PlainOwnOn.Editable()) + L(Host.Both.Cell1.Editable());
+    end;
+
+    [TryFunction]
+    local procedure TryReadTwoCodeBare(var Host: TestPage "LT RHP RO Two Code Host"; var Result: Text)
+    begin
+        Result := Host.Bare."No.".Value() + ' ' + L(Host.Bare.Qty.Editable()) + L(Host.Bare.Plain.Editable()) + L(Host.Bare.PlainOwnOn.Editable()) + L(Host.Bare.Cell1.Editable());
+    end;
+
+    [TryFunction]
+    local procedure TryStepTwoCode(var Host: TestPage "LT RHP RO Two Code Host"; What: Text; var Result: Text)
+    begin
+        Result := '';
+        case What of
+            'OpenEdit':
+                Host.OpenEdit();
+            'OpenView':
+                Host.OpenView();
+            'Next':
+                Result := Format(Host.Next());
+            'Last':
+                Result := Format(Host.Last());
+            'GoToKey':
+                Result := Format(Host.GoToKey('H2'));
+            'GoToMiss':
+                Result := Format(Host.GoToKey('ZZ'));
+            'Filter':
+                Host.Filter.SetFilter("No.", 'H2');
+            'FilterNone':
+                Host.Filter.SetFilter("No.", 'ZZ');
+            'HostNo':
+                Result := Host.HostNo.Value();
+            'BothFirst':
+                Result := Format(Host.Both.First());
+            'BothPrevious':
+                Result := Format(Host.Both.Previous());
+            'BothGoToKey':
+                Result := Format(Host.Both.GoToKey('C2'));
+            'BothFilter':
+                Host.Both.Filter.SetFilter("No.", 'C2');
+            'BareFirst':
+                Result := Format(Host.Bare.First());
+            'BarePrevious':
+                Result := Format(Host.Bare.Previous());
+            'BareGoToKey':
+                Result := Format(Host.Bare.GoToKey('C2'));
+            'BareFilter':
+                Host.Bare.Filter.SetFilter("No.", 'C2');
+        end;
+    end;
+
+    local procedure StepTwoCode(var Host: TestPage "LT RHP RO Two Code Host"; What: Text; var Observer: Codeunit "Probe Observer")
+    var
+        Result: Text;
+    begin
+        if not TryStepTwoCode(Host, What, Result) then
+            Observer.ObserveError(What + '-err')
+        else
+            if Result <> '' then
+                Observer.Observe(What, Result);
+    end;
+
+    local procedure ReadTwoCode(var Host: TestPage "LT RHP RO Two Code Host"; var Observer: Codeunit "Probe Observer")
+    var
+        Result: Text;
+    begin
+        if TryReadTwoCodeBoth(Host, Result) then
+            Observer.Observe('Both', Result)
+        else
+            Observer.ObserveError('Both');
+        if TryReadTwoCodeBare(Host, Result) then
+            Observer.Observe('Bare', Result)
+        else
+            Observer.ObserveError('Bare');
+    end;
+
+    [Test]
+    procedure Bare_OpenEdit_HostNext()
+    // CLAIM: Editable() of the fields of parts on the read-only Card without a source table, OpenEdit then Next() on the host.
+    var
+        Host: TestPage "LT RHP RO Bare Host";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize(1);
+        Host.OpenEdit();
+        StepBareHost(Host, 'Next', Observer);
+        ReadBareHost(Host, Observer);
+        Observer.Expect('Next', 'No');
+        Observer.Expect('Bare', 'C1 NNNN');
+        Observer.Expect('EdVar', 'C1 NNNN');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Bare_OpenEdit_HostLast()
+    // CLAIM: Editable() of the fields of parts on the read-only Card without a source table, OpenEdit then Last() on the host.
+    var
+        Host: TestPage "LT RHP RO Bare Host";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize(1);
+        Host.OpenEdit();
+        StepBareHost(Host, 'Last', Observer);
+        ReadBareHost(Host, Observer);
+        Observer.Expect('Last', 'No');
+        Observer.Expect('Bare', 'C1 NNNN');
+        Observer.Expect('EdVar', 'C1 NNNN');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Two_OpenEdit_NoRowNext()
+    // CLAIM: Editable() of the fields of parts on the read-only Card that shows no row, OpenEdit then Next() on the host.
+    var
+        Host: TestPage "LT RHP RO Two Src Host";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize(1);
+        NoHeads();
+        StepTwo(Host, 'OpenEdit', Observer);
+        StepTwo(Host, 'Next', Observer);
+        ReadTwo(Host, Observer);
+        Observer.Expect('Next', 'No');
+        Observer.Expect('Both', 'C1 NNNN');
+        Observer.Expect('Bare', 'C1 NNNN');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Two_OpenEdit_NoRowLast()
+    // CLAIM: Editable() of the fields of parts on the read-only Card that shows no row, OpenEdit then Last() on the host.
+    var
+        Host: TestPage "LT RHP RO Two Src Host";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize(1);
+        NoHeads();
+        StepTwo(Host, 'OpenEdit', Observer);
+        StepTwo(Host, 'Last', Observer);
+        ReadTwo(Host, Observer);
+        Observer.Expect('Last', 'No');
+        Observer.Expect('Both', 'C1 NNNN');
+        Observer.Expect('Bare', 'C1 NNNN');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Two_OpenEdit_NoRowGoToKey()
+    // CLAIM: Editable() of the fields of parts on the read-only Card that shows no row, OpenEdit then GoToKey() on the host.
+    var
+        Host: TestPage "LT RHP RO Two Src Host";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize(1);
+        NoHeads();
+        StepTwo(Host, 'OpenEdit', Observer);
+        StepTwo(Host, 'GoToKey', Observer);
+        ReadTwo(Host, Observer);
+        Observer.Expect('GoToKey', 'No');
+        Observer.Expect('Both', 'C1 NNNN');
+        Observer.Expect('Bare', 'C1 NNNN');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Two_OpenEdit_HostFirst()
+    // CLAIM: Editable() of the fields of parts on the read-only Card, OpenEdit then Next() and First() on the host.
+    var
+        Host: TestPage "LT RHP RO Two Src Host";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize(1);
+        AddHead('H2');
+        StepTwo(Host, 'OpenEdit', Observer);
+        StepTwo(Host, 'Next', Observer);
+        StepTwo(Host, 'First', Observer);
+        StepTwo(Host, 'HostNo', Observer);
+        ReadTwo(Host, Observer);
+        Observer.Expect('Next', 'Yes');
+        Observer.Expect('First', 'Yes');
+        Observer.Expect('HostNo', 'H1');
+        Observer.Expect('Both', 'C1 NNNN');
+        Observer.Expect('Bare', 'C1 NNNN');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Two_OpenEdit_HostPrevious()
+    // CLAIM: Editable() of the fields of parts on the read-only Card, OpenEdit then Next() and Previous() on the host.
+    var
+        Host: TestPage "LT RHP RO Two Src Host";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize(1);
+        AddHead('H2');
+        StepTwo(Host, 'OpenEdit', Observer);
+        StepTwo(Host, 'Next', Observer);
+        StepTwo(Host, 'Previous', Observer);
+        StepTwo(Host, 'HostNo', Observer);
+        ReadTwo(Host, Observer);
+        Observer.Expect('Next', 'Yes');
+        Observer.Expect('Previous', 'Yes');
+        Observer.Expect('HostNo', 'H1');
+        Observer.Expect('Both', 'C1 NNNN');
+        Observer.Expect('Bare', 'C1 NNNN');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Two_OpenEdit_HostGoToRecord()
+    // CLAIM: Editable() of the fields of parts on the read-only Card, OpenEdit then GoToRecord() on the host.
+    var
+        Host: TestPage "LT RHP RO Two Src Host";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize(1);
+        AddHead('H2');
+        StepTwo(Host, 'OpenEdit', Observer);
+        StepTwo(Host, 'GoToRecord', Observer);
+        StepTwo(Host, 'HostNo', Observer);
+        ReadTwo(Host, Observer);
+        Observer.Expect('GoToRecord', 'Yes');
+        Observer.Expect('HostNo', 'H2');
+        Observer.Expect('Both', 'C1 NNNN');
+        Observer.Expect('Bare', 'C1 NNNN');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Cap_OpenEdit()
+    // CLAIM: Editable() of the fields of a part on a read-only Card, both pages with a Caption, OpenEdit.
+    var
+        Host: TestPage "LT RHP RO Cap Src Host";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize(1);
+        Host.OpenEdit();
+        ReadCap(Host, Observer);
+        Observer.Expect('Lines', 'C1 NNNN');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure NoMod_OpenEdit()
+    // CLAIM: Editable() of the fields of a part with ModifyAllowed false on a read-only Card, OpenEdit.
+    var
+        Host: TestPage "LT RHP RO NoMod Host";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize(1);
+        Host.OpenEdit();
+        ReadNoMod(Host, Observer);
+        Observer.Expect('Lines', 'C1 NNNN');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Bare_OpenView_HostNext()
+    // CLAIM: Editable() of the fields of parts on the read-only Card without a source table, OpenView then Next() on the host.
+    var
+        Host: TestPage "LT RHP RO Bare Host";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize(1);
+        Host.OpenView();
+        StepBareHost(Host, 'Next', Observer);
+        ReadBareHost(Host, Observer);
+        Observer.Expect('Next', 'No');
+        Observer.Expect('Bare', 'C1 NNNN');
+        Observer.Expect('EdVar', 'C1 NNNN');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Bare_OpenView_HostLast()
+    // CLAIM: Editable() of the fields of parts on the read-only Card without a source table, OpenView then Last() on the host.
+    var
+        Host: TestPage "LT RHP RO Bare Host";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize(1);
+        Host.OpenView();
+        StepBareHost(Host, 'Last', Observer);
+        ReadBareHost(Host, Observer);
+        Observer.Expect('Last', 'No');
+        Observer.Expect('Bare', 'C1 NNNN');
+        Observer.Expect('EdVar', 'C1 NNNN');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Two_OpenView_NoRowNext()
+    // CLAIM: Editable() of the fields of parts on the read-only Card that shows no row, OpenView then Next() on the host.
+    var
+        Host: TestPage "LT RHP RO Two Src Host";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize(1);
+        NoHeads();
+        StepTwo(Host, 'OpenView', Observer);
+        StepTwo(Host, 'Next', Observer);
+        ReadTwo(Host, Observer);
+        Observer.Expect('Next', 'No');
+        Observer.Expect('Both', 'C1 NNNN');
+        Observer.Expect('Bare', 'C1 NNNN');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Two_OpenView_NoRowLast()
+    // CLAIM: Editable() of the fields of parts on the read-only Card that shows no row, OpenView then Last() on the host.
+    var
+        Host: TestPage "LT RHP RO Two Src Host";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize(1);
+        NoHeads();
+        StepTwo(Host, 'OpenView', Observer);
+        StepTwo(Host, 'Last', Observer);
+        ReadTwo(Host, Observer);
+        Observer.Expect('Last', 'No');
+        Observer.Expect('Both', 'C1 NNNN');
+        Observer.Expect('Bare', 'C1 NNNN');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Two_OpenView_NoRowGoToKey()
+    // CLAIM: Editable() of the fields of parts on the read-only Card that shows no row, OpenView then GoToKey() on the host.
+    var
+        Host: TestPage "LT RHP RO Two Src Host";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize(1);
+        NoHeads();
+        StepTwo(Host, 'OpenView', Observer);
+        StepTwo(Host, 'GoToKey', Observer);
+        ReadTwo(Host, Observer);
+        Observer.Expect('GoToKey', 'No');
+        Observer.Expect('Both', 'C1 NNNN');
+        Observer.Expect('Bare', 'C1 NNNN');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Two_OpenView_HostFirst()
+    // CLAIM: Editable() of the fields of parts on the read-only Card, OpenView then Next() and First() on the host.
+    var
+        Host: TestPage "LT RHP RO Two Src Host";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize(1);
+        AddHead('H2');
+        StepTwo(Host, 'OpenView', Observer);
+        StepTwo(Host, 'Next', Observer);
+        StepTwo(Host, 'First', Observer);
+        StepTwo(Host, 'HostNo', Observer);
+        ReadTwo(Host, Observer);
+        Observer.Expect('Next', 'Yes');
+        Observer.Expect('First', 'Yes');
+        Observer.Expect('HostNo', 'H1');
+        Observer.Expect('Both', 'C1 NNNN');
+        Observer.Expect('Bare', 'C1 NNNN');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Two_OpenView_HostPrevious()
+    // CLAIM: Editable() of the fields of parts on the read-only Card, OpenView then Next() and Previous() on the host.
+    var
+        Host: TestPage "LT RHP RO Two Src Host";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize(1);
+        AddHead('H2');
+        StepTwo(Host, 'OpenView', Observer);
+        StepTwo(Host, 'Next', Observer);
+        StepTwo(Host, 'Previous', Observer);
+        StepTwo(Host, 'HostNo', Observer);
+        ReadTwo(Host, Observer);
+        Observer.Expect('Next', 'Yes');
+        Observer.Expect('Previous', 'Yes');
+        Observer.Expect('HostNo', 'H1');
+        Observer.Expect('Both', 'C1 NNNN');
+        Observer.Expect('Bare', 'C1 NNNN');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Two_OpenView_HostGoToRecord()
+    // CLAIM: Editable() of the fields of parts on the read-only Card, OpenView then GoToRecord() on the host.
+    var
+        Host: TestPage "LT RHP RO Two Src Host";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize(1);
+        AddHead('H2');
+        StepTwo(Host, 'OpenView', Observer);
+        StepTwo(Host, 'GoToRecord', Observer);
+        StepTwo(Host, 'HostNo', Observer);
+        ReadTwo(Host, Observer);
+        Observer.Expect('GoToRecord', 'Yes');
+        Observer.Expect('HostNo', 'H2');
+        Observer.Expect('Both', 'C1 NNNN');
+        Observer.Expect('Bare', 'C1 NNNN');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Cap_OpenView()
+    // CLAIM: Editable() of the fields of a part on a read-only Card, both pages with a Caption, OpenView.
+    var
+        Host: TestPage "LT RHP RO Cap Src Host";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize(1);
+        Host.OpenView();
+        ReadCap(Host, Observer);
+        Observer.Expect('Lines', 'C1 NNNN');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure NoMod_OpenView()
+    // CLAIM: Editable() of the fields of a part with ModifyAllowed false on a read-only Card, OpenView.
+    var
+        Host: TestPage "LT RHP RO NoMod Host";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize(1);
+        Host.OpenView();
+        ReadNoMod(Host, Observer);
+        Observer.Expect('Lines', 'C1 NNNN');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Two_OpenEdit_NoRowFirst()
+    // CLAIM: Editable() of the fields of parts on the read-only Card, OpenEdit on a host that shows no row then First().
+    var
+        Host: TestPage "LT RHP RO Two Src Host";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize(1);
+        NoHeads();
+        StepTwo(Host, 'OpenEdit', Observer);
+        StepTwo(Host, 'First', Observer);
+        ReadTwo(Host, Observer);
+        Observer.Expect('First', 'No');
+        Observer.Expect('Both', 'C1 NNNN');
+        Observer.Expect('Bare', 'C1 NNNN');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Two_OpenEdit_NoRowPrevious()
+    // CLAIM: Editable() of the fields of parts on the read-only Card, OpenEdit on a host that shows no row then Previous().
+    var
+        Host: TestPage "LT RHP RO Two Src Host";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize(1);
+        NoHeads();
+        StepTwo(Host, 'OpenEdit', Observer);
+        StepTwo(Host, 'Previous', Observer);
+        ReadTwo(Host, Observer);
+        Observer.Expect('Previous', 'No');
+        Observer.Expect('Both', 'C1 NNNN');
+        Observer.Expect('Bare', 'C1 NNNN');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Two_OpenEdit_NoRowGoToRecord()
+    // CLAIM: Editable() of the fields of parts on the read-only Card, OpenEdit on a host that shows no row then GoToRecord().
+    var
+        Host: TestPage "LT RHP RO Two Src Host";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize(1);
+        NoHeads();
+        StepTwo(Host, 'OpenEdit', Observer);
+        StepTwo(Host, 'GoToRecordMiss', Observer);
+        ReadTwo(Host, Observer);
+        Observer.Expect('GoToRecordMiss', 'No');
+        Observer.Expect('Both', 'C1 NNNN');
+        Observer.Expect('Bare', 'C1 NNNN');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Two_OpenEdit_LateRowFirst()
+    // CLAIM: Editable() of the fields of parts on the read-only Card, OpenEdit with no head row, then a head row and First().
+    var
+        Host: TestPage "LT RHP RO Two Src Host";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize(1);
+        NoHeads();
+        StepTwo(Host, 'OpenEdit', Observer);
+        AddHead('H1');
+        StepTwo(Host, 'First', Observer);
+        StepTwo(Host, 'HostNo', Observer);
+        ReadTwo(Host, Observer);
+        Observer.Expect('First', 'Yes');
+        Observer.Expect('HostNo', 'H1');
+        Observer.Expect('Both', 'C1 NNNN');
+        Observer.Expect('Bare', 'C1 NNNN');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Two_OpenEdit_FirstFilterNone()
+    // CLAIM: Editable() of the fields of parts on the read-only Card, OpenEdit then First() and a filter that leaves no row.
+    var
+        Host: TestPage "LT RHP RO Two Src Host";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize(1);
+        AddHead('H2');
+        StepTwo(Host, 'OpenEdit', Observer);
+        StepTwo(Host, 'First', Observer);
+        StepTwo(Host, 'FilterNone', Observer);
+        ReadTwo(Host, Observer);
+        Observer.Expect('First', 'Yes');
+        Observer.Expect('Both', 'C1 NNNN');
+        Observer.Expect('Bare', 'C1 NNNN');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Two_OpenView_NoRowFirst()
+    // CLAIM: Editable() of the fields of parts on the read-only Card, OpenView on a host that shows no row then First().
+    var
+        Host: TestPage "LT RHP RO Two Src Host";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize(1);
+        NoHeads();
+        StepTwo(Host, 'OpenView', Observer);
+        StepTwo(Host, 'First', Observer);
+        ReadTwo(Host, Observer);
+        Observer.Expect('First', 'No');
+        Observer.Expect('Both', 'C1 NNNN');
+        Observer.Expect('Bare', 'C1 NNNN');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Two_OpenView_NoRowPrevious()
+    // CLAIM: Editable() of the fields of parts on the read-only Card, OpenView on a host that shows no row then Previous().
+    var
+        Host: TestPage "LT RHP RO Two Src Host";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize(1);
+        NoHeads();
+        StepTwo(Host, 'OpenView', Observer);
+        StepTwo(Host, 'Previous', Observer);
+        ReadTwo(Host, Observer);
+        Observer.Expect('Previous', 'No');
+        Observer.Expect('Both', 'C1 NNNN');
+        Observer.Expect('Bare', 'C1 NNNN');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Two_OpenView_NoRowGoToRecord()
+    // CLAIM: Editable() of the fields of parts on the read-only Card, OpenView on a host that shows no row then GoToRecord().
+    var
+        Host: TestPage "LT RHP RO Two Src Host";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize(1);
+        NoHeads();
+        StepTwo(Host, 'OpenView', Observer);
+        StepTwo(Host, 'GoToRecordMiss', Observer);
+        ReadTwo(Host, Observer);
+        Observer.Expect('GoToRecordMiss', 'No');
+        Observer.Expect('Both', 'C1 NNNN');
+        Observer.Expect('Bare', 'C1 NNNN');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Two_OpenView_LateRowFirst()
+    // CLAIM: Editable() of the fields of parts on the read-only Card, OpenView with no head row, then a head row and First().
+    var
+        Host: TestPage "LT RHP RO Two Src Host";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize(1);
+        NoHeads();
+        StepTwo(Host, 'OpenView', Observer);
+        AddHead('H1');
+        StepTwo(Host, 'First', Observer);
+        StepTwo(Host, 'HostNo', Observer);
+        ReadTwo(Host, Observer);
+        Observer.Expect('First', 'Yes');
+        Observer.Expect('HostNo', 'H1');
+        Observer.Expect('Both', 'C1 NNNN');
+        Observer.Expect('Bare', 'C1 NNNN');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Two_OpenView_FirstFilterNone()
+    // CLAIM: Editable() of the fields of parts on the read-only Card, OpenView then First() and a filter that leaves no row.
+    var
+        Host: TestPage "LT RHP RO Two Src Host";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize(1);
+        AddHead('H2');
+        StepTwo(Host, 'OpenView', Observer);
+        StepTwo(Host, 'First', Observer);
+        StepTwo(Host, 'FilterNone', Observer);
+        ReadTwo(Host, Observer);
+        Observer.Expect('First', 'Yes');
+        Observer.Expect('Both', 'C1 NNNN');
+        Observer.Expect('Bare', 'C1 NNNN');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Bare_OpenEdit_HostFirst()
+    // CLAIM: Editable() of the fields of parts on the read-only Card without a source table, OpenEdit then First() on the host.
+    var
+        Host: TestPage "LT RHP RO Bare Host";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize(1);
+        Host.OpenEdit();
+        StepBareHost(Host, 'First', Observer);
+        ReadBareHost(Host, Observer);
+        Observer.Expect('First', 'Yes');
+        Observer.Expect('Bare', 'C1 NNNN');
+        Observer.Expect('EdVar', 'C1 NNNN');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Bare_OpenEdit_HostPrevious()
+    // CLAIM: Editable() of the fields of parts on the read-only Card without a source table, OpenEdit then Previous() on the host.
+    var
+        Host: TestPage "LT RHP RO Bare Host";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize(1);
+        Host.OpenEdit();
+        StepBareHost(Host, 'Previous', Observer);
+        ReadBareHost(Host, Observer);
+        Observer.Expect('Previous', 'No');
+        Observer.Expect('Bare', 'C1 NNNN');
+        Observer.Expect('EdVar', 'C1 NNNN');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Bare_OpenView_HostFirst()
+    // CLAIM: Editable() of the fields of parts on the read-only Card without a source table, OpenView then First() on the host.
+    var
+        Host: TestPage "LT RHP RO Bare Host";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize(1);
+        Host.OpenView();
+        StepBareHost(Host, 'First', Observer);
+        ReadBareHost(Host, Observer);
+        Observer.Expect('First', 'Yes');
+        Observer.Expect('Bare', 'C1 NNNN');
+        Observer.Expect('EdVar', 'C1 NNNN');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Bare_OpenView_HostPrevious()
+    // CLAIM: Editable() of the fields of parts on the read-only Card without a source table, OpenView then Previous() on the host.
+    var
+        Host: TestPage "LT RHP RO Bare Host";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize(1);
+        Host.OpenView();
+        StepBareHost(Host, 'Previous', Observer);
+        ReadBareHost(Host, Observer);
+        Observer.Expect('Previous', 'No');
+        Observer.Expect('Bare', 'C1 NNNN');
+        Observer.Expect('EdVar', 'C1 NNNN');
+        Observer.Verify();
+    end;
+
+    [TryFunction]
+    local procedure TryReadBareHostBare(var Host: TestPage "LT RHP RO Bare Host"; var Result: Text)
+    begin
+        Result := Host.Bare."No.".Value() + ' ' + L(Host.Bare.Qty.Editable()) + L(Host.Bare.Plain.Editable()) + L(Host.Bare.PlainOwnOn.Editable()) + L(Host.Bare.Cell1.Editable());
+    end;
+
+    [TryFunction]
+    local procedure TryReadBareHostEdVar(var Host: TestPage "LT RHP RO Bare Host"; var Result: Text)
+    begin
+        Result := Host.EdVar."No.".Value() + ' ' + L(Host.EdVar.Qty.Editable()) + L(Host.EdVar.Plain.Editable()) + L(Host.EdVar.PlainOwnOn.Editable()) + L(Host.EdVar.Cell1.Editable());
+    end;
+
+    [TryFunction]
+    local procedure TryStepBareHost(var Host: TestPage "LT RHP RO Bare Host"; What: Text; var Result: Text)
+    begin
+        case What of
+            'First':
+                Result := Format(Host.First());
+            'Previous':
+                Result := Format(Host.Previous());
+            'Next':
+                Result := Format(Host.Next());
+            'Last':
+                Result := Format(Host.Last());
+        end;
+    end;
+
+    local procedure StepBareHost(var Host: TestPage "LT RHP RO Bare Host"; What: Text; var Observer: Codeunit "Probe Observer")
+    var
+        Result: Text;
+    begin
+        if TryStepBareHost(Host, What, Result) then
+            Observer.Observe(What, Result)
+        else
+            Observer.ObserveError(What + '-err');
+    end;
+
+    local procedure ReadBareHost(var Host: TestPage "LT RHP RO Bare Host"; var Observer: Codeunit "Probe Observer")
+    var
+        Result: Text;
+    begin
+        if TryReadBareHostBare(Host, Result) then
+            Observer.Observe('Bare', Result)
+        else
+            Observer.ObserveError('Bare');
+        if TryReadBareHostEdVar(Host, Result) then
+            Observer.Observe('EdVar', Result)
+        else
+            Observer.ObserveError('EdVar');
+    end;
+
+    [TryFunction]
+    local procedure TryReadCap(var Host: TestPage "LT RHP RO Cap Src Host"; var Result: Text)
+    begin
+        Result := Host.Lines."No.".Value() + ' ' + L(Host.Lines.Qty.Editable()) + L(Host.Lines.Plain.Editable()) + L(Host.Lines.PlainOwnOn.Editable()) + L(Host.Lines.Cell1.Editable());
+    end;
+
+    local procedure ReadCap(var Host: TestPage "LT RHP RO Cap Src Host"; var Observer: Codeunit "Probe Observer")
+    var
+        Result: Text;
+    begin
+        if TryReadCap(Host, Result) then
+            Observer.Observe('Lines', Result)
+        else
+            Observer.ObserveError('Lines');
+    end;
+
+    [TryFunction]
+    local procedure TryReadNoMod(var Host: TestPage "LT RHP RO NoMod Host"; var Result: Text)
+    begin
+        Result := Host.Lines."No.".Value() + ' ' + L(Host.Lines.Qty.Editable()) + L(Host.Lines.Plain.Editable()) + L(Host.Lines.PlainOwnOn.Editable()) + L(Host.Lines.Cell1.Editable());
+    end;
+
+    local procedure ReadNoMod(var Host: TestPage "LT RHP RO NoMod Host"; var Observer: Codeunit "Probe Observer")
+    var
+        Result: Text;
+    begin
+        if TryReadNoMod(Host, Result) then
+            Observer.Observe('Lines', Result)
+        else
+            Observer.ObserveError('Lines');
     end;
 }
