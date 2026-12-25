@@ -367,6 +367,194 @@ page 83087 "COL ASO Twice Rows Card"
         Shown: Text;
 }
 
+codeunit 83157 "COL ASO Twice Inner"
+{
+    var
+        G: array[2] of TextBuilder;
+        Inner: Codeunit "COL ASO Twice";
+
+    procedure Fill()
+    begin
+        G[1].Append('a');
+    end;
+
+    procedure BumpInner()
+    begin
+        Inner.Bump();
+    end;
+
+    procedure Read(): Text
+    begin
+        exit(G[2].ToText() + Inner.Read());
+    end;
+}
+
+codeunit 83158 "COL ASO Twice Inner Stash"
+{
+    SingleInstance = true;
+
+    var
+        Kept: Codeunit "COL ASO Twice Inner";
+
+    procedure Keep(H: Codeunit "COL ASO Twice Inner")
+    begin
+        Kept := H;
+    end;
+
+    procedure BumpInner()
+    begin
+        Kept.BumpInner();
+    end;
+
+    procedure Read(): Text
+    begin
+        exit(Kept.Read());
+    end;
+}
+
+table 83088 "COL ASO Twice Inner Row"
+{
+    DataClassification = SystemMetadata;
+
+    fields
+    {
+        field(1; Id; Integer) { }
+        field(2; Payload; Integer) { }
+    }
+    keys
+    {
+        key(PK; Id) { Clustered = true; }
+    }
+
+    var
+        Held: Codeunit "COL ASO Twice Inner";
+
+    procedure Fill()
+    begin
+        Held.Fill();
+    end;
+
+    procedure Hand(var H: Codeunit "COL ASO Twice Inner")
+    begin
+        H := Held;
+    end;
+
+    procedure Read(): Text
+    begin
+        exit(Held.Read());
+    end;
+}
+
+page 83088 "COL ASO Twice Inner Card"
+{
+    PageType = Card;
+    SourceTable = "COL ASO Twice Inner Row";
+
+    layout
+    {
+        area(Content)
+        {
+            field(Payload; Rec.Payload) { }
+            field(Shown; Shown) { }
+        }
+    }
+    actions
+    {
+        area(Processing)
+        {
+            action(FillAndKeep)
+            {
+                trigger OnAction()
+                var
+                    H: Codeunit "COL ASO Twice Inner";
+                    Stash: Codeunit "COL ASO Twice Inner Stash";
+                begin
+                    Rec.Fill();
+                    Rec.Hand(H);
+                    Stash.Keep(H);
+                end;
+            }
+            action(ShowRow)
+            {
+                trigger OnAction()
+                begin
+                    Shown := Rec.Read();
+                end;
+            }
+        }
+    }
+
+    var
+        Shown: Text;
+}
+
+table 83089 "COL ASO Twice XRec"
+{
+    DataClassification = SystemMetadata;
+
+    fields
+    {
+        field(1; Id; Integer) { }
+        field(2; Step; Integer) { }
+        field(3; Seen; Text[50]) { }
+    }
+    keys
+    {
+        key(PK; Id) { Clustered = true; }
+    }
+
+    var
+        G: array[2] of TextBuilder;
+        Counter: Integer;
+        Rows: Record "COL ASO Row" temporary;
+
+    trigger OnModify()
+    begin
+        case Step of
+            1:
+                xRec.Fill(false);
+            2:
+                begin
+                    xRec.Fill(false);
+                    ClearAll();
+                end;
+            3:
+                Seen := CopyStr(xRec.Read(), 1, MaxStrLen(Seen));
+        end;
+    end;
+
+    procedure Fill(WithRow: Boolean)
+    var
+        X: TextBuilder;
+    begin
+        G[1].Append('a');
+        X.Append('x');
+        G[2] := X;
+        Counter := 7;
+        if WithRow then begin
+            Rows.Id := 1;
+            Rows.Insert();
+        end;
+    end;
+
+    procedure Read(): Text
+    begin
+        exit('<' + G[1].ToText() + '/' + G[2].ToText() + '>,' + Format(Counter) + ',' + Format(Rows.Count()));
+    end;
+
+    procedure Bump()
+    begin
+        Counter += 1;
+    end;
+
+    procedure Touch()
+    begin
+        G[1].Append('c');
+        Rows.Id := 2;
+        Rows.Insert();
+    end;
+}
+
 table 83086 "COL ASO Twice Run Row"
 {
     DataClassification = SystemMetadata;
@@ -609,8 +797,12 @@ codeunit 83151 "COL ASO Twice Running"
         Counter: Integer;
 
     local procedure Fill()
+    var
+        X: TextBuilder;
     begin
         G[1].Append('a');
+        X.Append('x');
+        G[2] := X;
         Counter := 7;
     end;
 
@@ -656,8 +848,12 @@ codeunit 83152 "COL ASO Twice Run"
         G: array[2] of TextBuilder;
 
     trigger OnRun()
+    var
+        X: TextBuilder;
     begin
         G[1].Append('a');
+        X.Append('x');
+        G[2] := X;
     end;
 
     procedure Read(): Text
@@ -2178,6 +2374,113 @@ codeunit 83154 "COL ASO Twice Tests"
         Card.Close();
         Observer.Expect('before', '<a/x>,7,1,1');
         Observer.Expect('after', '<a/a>,0,1,1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure PageSetValue_UnusedCodeunitInHeldCodeunit()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "COL ASO Twice Inner Row";
+        Card: TestPage "COL ASO Twice Inner Card";
+        Stash: Codeunit "COL ASO Twice Inner Stash";
+    begin
+        Initialize();
+
+        Row.DeleteAll();
+        Row.Id := 1;
+        Row.Insert();
+        Card.OpenEdit();
+        Card.GoToKey(1);
+        Card.FillAndKeep.Invoke();
+        Card.Payload.SetValue(5);
+        Stash.BumpInner();
+        Observer.Observe('second', Stash.Read());
+        Card.ShowRow.Invoke();
+        Observer.Observe('held', Card.Shown.Value());
+        Card.Close();
+        Observer.Expect('second', 'a</>,1,0');
+        Observer.Expect('held', 'a</>,0,0');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure ClearRecord_UnusedCodeunitInHeldCodeunit()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "COL ASO Twice Inner Row";
+        H: Codeunit "COL ASO Twice Inner";
+    begin
+        Initialize();
+
+        Row.Fill();
+        Row.Hand(H);
+        Clear(Row);
+        H.BumpInner();
+        Observer.Observe('second', H.Read());
+        Observer.Observe('held', Row.Read());
+        Observer.Expect('second', 'a</>,1,0');
+        Observer.Expect('held', 'a</>,1,0');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure ResetRecord_UnusedCodeunitInHeldCodeunit()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "COL ASO Twice Inner Row";
+        H: Codeunit "COL ASO Twice Inner";
+    begin
+        Initialize();
+
+        Row.Fill();
+        Row.Hand(H);
+        Row.Reset();
+        H.BumpInner();
+        Observer.Observe('second', H.Read());
+        Observer.Observe('held', Row.Read());
+        Observer.Expect('second', 'a</>,1,0');
+        Observer.Expect('held', 'a</>,1,0');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure XRecGlobals_AfterNothingInOnModify()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "COL ASO Twice XRec";
+    begin
+        Initialize();
+
+        Row.DeleteAll();
+        Row.Id := 1;
+        Row.Insert();
+        Row.Step := 1;
+        Row.Modify(true);
+        Row.Step := 3;
+        Row.Modify(true);
+        Observer.Observe('seen', Row.Seen);
+        Observer.Expect('seen', '<a/x>,7,0');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure XRecGlobals_AfterClearAllInOnModify()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "COL ASO Twice XRec";
+    begin
+        Initialize();
+
+        Row.DeleteAll();
+        Row.Id := 1;
+        Row.Insert();
+        Row.Step := 2;
+        Row.Modify(true);
+        Row.Step := 3;
+        Row.Modify(true);
+        Observer.Observe('seen', Row.Seen);
+        Observer.Expect('seen', '<a/x>,7,0');
         Observer.Verify();
     end;
 

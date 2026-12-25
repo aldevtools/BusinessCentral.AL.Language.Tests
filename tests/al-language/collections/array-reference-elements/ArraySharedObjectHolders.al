@@ -288,7 +288,7 @@ codeunit 83099 "COL ASO Mid Record" implements "COL ASO Every"
     end;
 }
 
-codeunit 83100 "COL ASO Loop" implements "COL ASO Every"
+codeunit 83155 "COL ASO Loop" implements "COL ASO Every"
 {
     var
         GTB: array[3] of TextBuilder;
@@ -465,7 +465,7 @@ codeunit 83100 "COL ASO Loop" implements "COL ASO Every"
     end;
 }
 
-codeunit 83101 "COL ASO Loop Single" implements "COL ASO Every"
+codeunit 83156 "COL ASO Loop Single" implements "COL ASO Every"
 {
     SingleInstance = true;
 
