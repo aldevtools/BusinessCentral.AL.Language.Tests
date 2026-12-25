@@ -3,10 +3,11 @@
 // it first; the B test after it reads what ran and which rows are stored. Also: what runs after a
 // second OK(), the error codes of FieldError and of a missing record, and a host whose own row changed too.
 // BC documentation: learn.microsoft.com/dynamics365/business-central/dev-itpro/developer/devenv-testing-pages
-// Scope: a part whose row cannot be saved while its host page closes.
+// Scope: in-scope
 // Fixtures used: own objects, and codeunit "Assert" of the corpus app.
 // Probe: written against al-runner issues 11616 and 11128.
 // Measured on BC 28.5. BC 27, 28 and 29 are checked by the CI of the pull request that added this file.
+// BC versions: 27.5, 28.5, 29.0
 // local object: the close triggers and the subscribers of these pages are what the tests check.
 table 67107 "PG CloseSave Row"
 {

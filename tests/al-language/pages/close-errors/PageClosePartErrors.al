@@ -3,10 +3,11 @@
 // its OnClosePageEvent, B.q / B.qe = the two query points, H = the host) with a kind of failure and closes the page. Each test
 // compares: the points that ran | the error text ~ its code | the last error after the close | what a second Close raises.
 // BC documentation: learn.microsoft.com/dynamics365/business-central/dev-itpro/developer/devenv-testing-pages
-// Scope: an error or a refusal in the close code of a page or of its parts.
+// Scope: in-scope
 // Fixtures used: own objects, and codeunit "Assert" of the corpus app.
 // Probe: written against al-runner issues 11616 and 11128.
 // Measured on BC 28.5. BC 27, 28 and 29 are checked by the CI of the pull request that added this file.
+// BC versions: 27.5, 28.5, 29.0
 // local object: the close triggers and the subscribers of these pages are what the tests check.
 table 67102 "PG CloseErr Row"
 {

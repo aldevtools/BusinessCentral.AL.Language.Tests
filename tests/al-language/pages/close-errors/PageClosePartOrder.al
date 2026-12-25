@@ -1,10 +1,11 @@
 // The order in which a page and its parts run OnQueryClosePage and OnClosePage, by what closes the page, by the host page type and
 // source table, and by the parts: two or three, over a table or none, one hidden, two that show the same page.
 // BC documentation: learn.microsoft.com/dynamics365/business-central/dev-itpro/developer/devenv-testing-pages
-// Scope: the closing order of a page and its parts.
+// Scope: in-scope
 // Fixtures used: own objects, and codeunit "Assert" of the corpus app.
 // Probe: written against al-runner issues 11616 and 11128.
 // Measured on BC 28.5. BC 27, 28 and 29 are checked by the CI of the pull request that added this file.
+// BC versions: 27.5, 28.5, 29.0
 // local object: the close triggers and the subscribers of these pages are what the tests check.
 table 67101 "PG CloseOrder Row"
 {

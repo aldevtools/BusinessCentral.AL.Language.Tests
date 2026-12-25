@@ -5,11 +5,14 @@
 // whose field takes a value by a lookup or by SetValue, with a blank key. The *_Fail_* tests leave a page open whose own row cannot be saved,
 // *_Invalid_* one whose last entry was refused, *_Gone_* one whose row the test deleted. InsFail_*: a page over a temporary table
 // whose Close() already failed on the insert of its new row, left open at the test end (_End) or closed a second time first (_Close).
+// The TestPage of every A test is a local variable of the test method. *_Global_*: a card opened on a TestPage the codeunit declares; no
+// close code runs when the method ends (B), it runs when a later method calls Close() on it (C).
 // BC documentation: learn.microsoft.com/dynamics365/business-central/dev-itpro/developer/devenv-testing-pages
-// Scope: an open TestPage when its test method ends.
+// Scope: in-scope
 // Fixtures used: own objects, and codeunit "Assert" of the corpus app.
 // Probe: written against al-runner issues 11616 and 11128.
 // Measured on BC 28.5. BC 27, 28 and 29 are checked by the CI of the pull request that added this file.
+// BC versions: 27.5, 28.5, 29.0
 // local object: the close triggers and the subscribers of these pages are what the tests check.
 table 67103 "PG CloseEnd Row"
 {
@@ -740,6 +743,10 @@ codeunit 67119 "PG CloseEnd Tests"
     var
         Assert: Codeunit Assert;
         Log: Codeunit "PG CloseEnd Log";
+        HeldP: TestPage "PG CloseEnd Card P";
+        HeldS: TestPage "PG CloseEnd Card S";
+        HeldH: TestPage "PG CloseEnd Card H";
+        HeldV: TestPage "PG CloseEnd Card V";
 
     // CLAIM: PG CloseEnd, Card, P, Edit, A: opens the page and leaves it open or closes it; the test after it reads what ran.
     [Test]
@@ -1953,6 +1960,102 @@ codeunit 67119 "PG CloseEnd Tests"
             Log.Add('T:ok')
         else
             Log.Add('T:' + GetLastErrorCode() + ':' + GetLastErrorText());
+    end;
+
+    // CLAIM: PG CloseEnd, Card, P, Global, A: opens the page on a TestPage the codeunit declares and leaves it open.
+    [Test]
+    procedure Card_P_Global_A()
+    begin
+        Init();
+        HeldP.OpenEdit();
+        HeldP.First();
+    end;
+
+    // CLAIM: PG CloseEnd, Card, P, Global, B: BC gives |X1=one/ 
+    [Test]
+    procedure Card_P_Global_B()
+    begin
+        Check(Log.Take() + '|' + Names(), '|X1=one/ ');
+    end;
+
+    // CLAIM: PG CloseEnd, Card, P, Global, C: Close() on that TestPage in the next test method; BC gives p.q None;p.c;|X1=one/ 
+    [Test]
+    procedure Card_P_Global_C()
+    begin
+        HeldP.Close();
+        Check(Log.Take() + '|' + Names(), 'p.q None;p.c;|X1=one/ ');
+    end;
+
+    // CLAIM: PG CloseEnd, Card, S, Global, A: opens the page on a TestPage the codeunit declares and leaves it open.
+    [Test]
+    procedure Card_S_Global_A()
+    begin
+        Init();
+        HeldS.OpenEdit();
+        HeldS.First();
+    end;
+
+    // CLAIM: PG CloseEnd, Card, S, Global, B: BC gives |X1=one/ 
+    [Test]
+    procedure Card_S_Global_B()
+    begin
+        Check(Log.Take() + '|' + Names(), '|X1=one/ ');
+    end;
+
+    // CLAIM: PG CloseEnd, Card, S, Global, C: Close() on that TestPage in the next test method; BC gives p.qe;p.ce;|X1=one/ 
+    [Test]
+    procedure Card_S_Global_C()
+    begin
+        HeldS.Close();
+        Check(Log.Take() + '|' + Names(), 'p.qe;p.ce;|X1=one/ ');
+    end;
+
+    // CLAIM: PG CloseEnd, Card, H, Global, A: opens the page on a TestPage the codeunit declares and leaves it open.
+    [Test]
+    procedure Card_H_Global_A()
+    begin
+        Init();
+        HeldH.OpenEdit();
+        HeldH.First();
+    end;
+
+    // CLAIM: PG CloseEnd, Card, H, Global, B: BC gives |X1=one/ 
+    [Test]
+    procedure Card_H_Global_B()
+    begin
+        Check(Log.Take() + '|' + Names(), '|X1=one/ ');
+    end;
+
+    // CLAIM: PG CloseEnd, Card, H, Global, C: Close() on that TestPage in the next test method; BC gives h.qe;h.ce;|X1=one/ 
+    [Test]
+    procedure Card_H_Global_C()
+    begin
+        HeldH.Close();
+        Check(Log.Take() + '|' + Names(), 'h.qe;h.ce;|X1=one/ ');
+    end;
+
+    // CLAIM: PG CloseEnd, Card, V, Global, A: opens the page on a TestPage the codeunit declares and leaves it open.
+    [Test]
+    procedure Card_V_Global_A()
+    begin
+        Init();
+        HeldV.OpenEdit();
+        HeldV.First();
+    end;
+
+    // CLAIM: PG CloseEnd, Card, V, Global, B: BC gives |X1=one/ 
+    [Test]
+    procedure Card_V_Global_B()
+    begin
+        Check(Log.Take() + '|' + Names(), '|X1=one/ ');
+    end;
+
+    // CLAIM: PG CloseEnd, Card, V, Global, C: Close() on that TestPage in the next test method; BC gives |X1=one/ 
+    [Test]
+    procedure Card_V_Global_C()
+    begin
+        HeldV.Close();
+        Check(Log.Take() + '|' + Names(), '|X1=one/ ');
     end;
 
     local procedure Init()
