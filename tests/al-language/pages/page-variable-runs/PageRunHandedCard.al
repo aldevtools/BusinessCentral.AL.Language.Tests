@@ -68,7 +68,7 @@ codeunit 96269 "PVH Handed ST Tests"
         Log.Start();
     end;
     [Test]
-    [HandlerFunctions('MST,RST')]
+    [HandlerFunctions('MST')]
     procedure ST_g0_m()
     var
         P: Page "PVH Card ST";
@@ -80,7 +80,7 @@ codeunit 96269 "PVH Handed ST Tests"
         Assert.AreEqual('open 0/0;left 3;shows 3;-;', Log.Get(), 'ST_g0_m');
     end;
     [Test]
-    [HandlerFunctions('MST,RST')]
+    [HandlerFunctions('RST')]
     procedure ST_g0_r()
     var
         P: Page "PVH Card ST";
@@ -92,7 +92,7 @@ codeunit 96269 "PVH Handed ST Tests"
         Assert.AreEqual('open 0/0;left 3;shows 3;-;', Log.Get(), 'ST_g0_r');
     end;
     [Test]
-    [HandlerFunctions('MST,RST')]
+    [HandlerFunctions('MST')]
     procedure ST_g0_mm()
     var
         P: Page "PVH Card ST";
@@ -120,7 +120,7 @@ codeunit 96269 "PVH Handed ST Tests"
         Assert.AreEqual('open 0/0;left 3;shows 3;-;open 3/3;left 3;shows 3;-;', Log.Get(), 'ST_g0_mr');
     end;
     [Test]
-    [HandlerFunctions('MST,RST')]
+    [HandlerFunctions('RST')]
     procedure ST_g0_rr()
     var
         P: Page "PVH Card ST";
@@ -134,7 +134,7 @@ codeunit 96269 "PVH Handed ST Tests"
         Assert.AreEqual('open 0/0;left 3;shows 3;-;open 0/0;left 3;shows 3;-;', Log.Get(), 'ST_g0_rr');
     end;
     [Test]
-    [HandlerFunctions('MST,RST')]
+    [HandlerFunctions('MST')]
     procedure ST_g1_m()
     var
         P: Page "PVH Card ST";
@@ -148,7 +148,7 @@ codeunit 96269 "PVH Handed ST Tests"
         Assert.AreEqual('open 1/0;left 3;shows 1;-;', Log.Get(), 'ST_g1_m');
     end;
     [Test]
-    [HandlerFunctions('MST,RST')]
+    [HandlerFunctions('RST')]
     procedure ST_g1_r()
     var
         P: Page "PVH Card ST";
@@ -162,7 +162,7 @@ codeunit 96269 "PVH Handed ST Tests"
         Assert.AreEqual('open 1/0;left 3;shows 3;-;', Log.Get(), 'ST_g1_r');
     end;
     [Test]
-    [HandlerFunctions('MST,RST')]
+    [HandlerFunctions('MST')]
     procedure ST_g1_mm()
     var
         P: Page "PVH Card ST";
@@ -194,7 +194,7 @@ codeunit 96269 "PVH Handed ST Tests"
         Assert.AreEqual('open 1/0;left 3;shows 1;-;open 1/3;left 1;shows 1;-;', Log.Get(), 'ST_g1_mr');
     end;
     [Test]
-    [HandlerFunctions('MST,RST')]
+    [HandlerFunctions('RST')]
     procedure ST_g1_rr()
     var
         P: Page "PVH Card ST";
@@ -210,7 +210,7 @@ codeunit 96269 "PVH Handed ST Tests"
         Assert.AreEqual('open 1/0;left 3;shows 3;-;open 0/0;left 3;shows 3;-;', Log.Get(), 'ST_g1_rr');
     end;
     [Test]
-    [HandlerFunctions('MST,RST')]
+    [HandlerFunctions('MST')]
     procedure ST_g2_m()
     var
         P: Page "PVH Card ST";
@@ -224,7 +224,7 @@ codeunit 96269 "PVH Handed ST Tests"
         Assert.AreEqual('open 2/0;left 3;shows 2;-;', Log.Get(), 'ST_g2_m');
     end;
     [Test]
-    [HandlerFunctions('MST,RST')]
+    [HandlerFunctions('RST')]
     procedure ST_g2_r()
     var
         P: Page "PVH Card ST";
@@ -238,7 +238,7 @@ codeunit 96269 "PVH Handed ST Tests"
         Assert.AreEqual('open 2/0;left 3;shows 3;-;', Log.Get(), 'ST_g2_r');
     end;
     [Test]
-    [HandlerFunctions('MST,RST')]
+    [HandlerFunctions('MST')]
     procedure ST_g2_mm()
     var
         P: Page "PVH Card ST";
@@ -254,7 +254,7 @@ codeunit 96269 "PVH Handed ST Tests"
         Assert.AreEqual('open 2/0;left 3;shows 2;-;open 2/3;left 2;shows 2;-;', Log.Get(), 'ST_g2_mm');
     end;
     [Test]
-    [HandlerFunctions('MST,RST')]
+    [HandlerFunctions('MST')]
     procedure ST_g9_m()
     var
         P: Page "PVH Card ST";
@@ -268,7 +268,7 @@ codeunit 96269 "PVH Handed ST Tests"
         Assert.AreEqual('open 9/0;left 3;shows 3;-;', Log.Get(), 'ST_g9_m');
     end;
     [Test]
-    [HandlerFunctions('MST,RST')]
+    [HandlerFunctions('RST')]
     procedure ST_g9_r()
     var
         P: Page "PVH Card ST";
@@ -282,7 +282,7 @@ codeunit 96269 "PVH Handed ST Tests"
         Assert.AreEqual('open 9/0;left 3;shows 3;-;', Log.Get(), 'ST_g9_r');
     end;
     [Test]
-    [HandlerFunctions('MST,RST')]
+    [HandlerFunctions('MST')]
     procedure ST_g9_mm()
     var
         P: Page "PVH Card ST";
@@ -298,7 +298,7 @@ codeunit 96269 "PVH Handed ST Tests"
         Assert.AreEqual('open 9/0;left 3;shows 3;-;open 3/3;left 3;shows 3;-;', Log.Get(), 'ST_g9_mm');
     end;
     [Test]
-    [HandlerFunctions('MST,RST')]
+    [HandlerFunctions('MST')]
     procedure ST_static1_m()
     var
         P: Page "PVH Card ST";
@@ -311,7 +311,7 @@ codeunit 96269 "PVH Handed ST Tests"
         Assert.AreEqual('open 1/3;left 1;shows 1;-;', Log.Get(), 'ST_static1_m');
     end;
     [Test]
-    [HandlerFunctions('MST,RST')]
+    [HandlerFunctions('RST')]
     procedure ST_static1_r()
     var
         P: Page "PVH Card ST";
@@ -324,7 +324,7 @@ codeunit 96269 "PVH Handed ST Tests"
         Assert.AreEqual('open 1/3;left 1;shows 1;-;', Log.Get(), 'ST_static1_r');
     end;
     [Test]
-    [HandlerFunctions('MST,RST')]
+    [HandlerFunctions('MST')]
     procedure ST_static2_m()
     var
         P: Page "PVH Card ST";
@@ -337,7 +337,7 @@ codeunit 96269 "PVH Handed ST Tests"
         Assert.AreEqual('open 2/3;left 2;shows 2;-;', Log.Get(), 'ST_static2_m');
     end;
     [Test]
-    [HandlerFunctions('MST,RST')]
+    [HandlerFunctions('RST')]
     procedure ST_static2_r()
     var
         P: Page "PVH Card ST";
@@ -399,7 +399,7 @@ codeunit 96270 "PVH Handed TT Tests"
         Log.Start();
     end;
     [Test]
-    [HandlerFunctions('MTT,RTT')]
+    [HandlerFunctions('MTT')]
     procedure TT_g0_m()
     var
         P: Page "PVH Card TT";
@@ -411,7 +411,7 @@ codeunit 96270 "PVH Handed TT Tests"
         Assert.AreEqual('open 0/0;left 3;shows 3;-;', Log.Get(), 'TT_g0_m');
     end;
     [Test]
-    [HandlerFunctions('MTT,RTT')]
+    [HandlerFunctions('RTT')]
     procedure TT_g0_r()
     var
         P: Page "PVH Card TT";
@@ -423,7 +423,7 @@ codeunit 96270 "PVH Handed TT Tests"
         Assert.AreEqual('open 0/0;left 3;shows 3;-;', Log.Get(), 'TT_g0_r');
     end;
     [Test]
-    [HandlerFunctions('MTT,RTT')]
+    [HandlerFunctions('MTT')]
     procedure TT_g0_mm()
     var
         P: Page "PVH Card TT";
@@ -451,7 +451,7 @@ codeunit 96270 "PVH Handed TT Tests"
         Assert.AreEqual('open 0/0;left 3;shows 3;-;open 3/3;left 3;shows 3;-;', Log.Get(), 'TT_g0_mr');
     end;
     [Test]
-    [HandlerFunctions('MTT,RTT')]
+    [HandlerFunctions('RTT')]
     procedure TT_g0_rr()
     var
         P: Page "PVH Card TT";
@@ -465,7 +465,7 @@ codeunit 96270 "PVH Handed TT Tests"
         Assert.AreEqual('open 0/0;left 3;shows 3;-;open 0/0;left 3;shows 3;-;', Log.Get(), 'TT_g0_rr');
     end;
     [Test]
-    [HandlerFunctions('MTT,RTT')]
+    [HandlerFunctions('MTT')]
     procedure TT_g1_m()
     var
         P: Page "PVH Card TT";
@@ -479,7 +479,7 @@ codeunit 96270 "PVH Handed TT Tests"
         Assert.AreEqual('open 1/0;left 3;shows 1;-;', Log.Get(), 'TT_g1_m');
     end;
     [Test]
-    [HandlerFunctions('MTT,RTT')]
+    [HandlerFunctions('RTT')]
     procedure TT_g1_r()
     var
         P: Page "PVH Card TT";
@@ -493,7 +493,7 @@ codeunit 96270 "PVH Handed TT Tests"
         Assert.AreEqual('open 1/0;left 3;shows 3;-;', Log.Get(), 'TT_g1_r');
     end;
     [Test]
-    [HandlerFunctions('MTT,RTT')]
+    [HandlerFunctions('MTT')]
     procedure TT_g1_mm()
     var
         P: Page "PVH Card TT";
@@ -525,7 +525,7 @@ codeunit 96270 "PVH Handed TT Tests"
         Assert.AreEqual('open 1/0;left 3;shows 1;-;open 1/3;left 1;shows 1;-;', Log.Get(), 'TT_g1_mr');
     end;
     [Test]
-    [HandlerFunctions('MTT,RTT')]
+    [HandlerFunctions('RTT')]
     procedure TT_g1_rr()
     var
         P: Page "PVH Card TT";
@@ -541,7 +541,7 @@ codeunit 96270 "PVH Handed TT Tests"
         Assert.AreEqual('open 1/0;left 3;shows 3;-;open 0/0;left 3;shows 3;-;', Log.Get(), 'TT_g1_rr');
     end;
     [Test]
-    [HandlerFunctions('MTT,RTT')]
+    [HandlerFunctions('MTT')]
     procedure TT_g2_m()
     var
         P: Page "PVH Card TT";
@@ -555,7 +555,7 @@ codeunit 96270 "PVH Handed TT Tests"
         Assert.AreEqual('open 2/0;left 3;shows 2;-;', Log.Get(), 'TT_g2_m');
     end;
     [Test]
-    [HandlerFunctions('MTT,RTT')]
+    [HandlerFunctions('RTT')]
     procedure TT_g2_r()
     var
         P: Page "PVH Card TT";
@@ -569,7 +569,7 @@ codeunit 96270 "PVH Handed TT Tests"
         Assert.AreEqual('open 2/0;left 3;shows 3;-;', Log.Get(), 'TT_g2_r');
     end;
     [Test]
-    [HandlerFunctions('MTT,RTT')]
+    [HandlerFunctions('MTT')]
     procedure TT_g2_mm()
     var
         P: Page "PVH Card TT";
@@ -585,7 +585,7 @@ codeunit 96270 "PVH Handed TT Tests"
         Assert.AreEqual('open 2/0;left 3;shows 2;-;open 2/3;left 2;shows 2;-;', Log.Get(), 'TT_g2_mm');
     end;
     [Test]
-    [HandlerFunctions('MTT,RTT')]
+    [HandlerFunctions('MTT')]
     procedure TT_g9_m()
     var
         P: Page "PVH Card TT";
@@ -599,7 +599,7 @@ codeunit 96270 "PVH Handed TT Tests"
         Assert.AreEqual('open 9/0;left 3;shows 3;-;', Log.Get(), 'TT_g9_m');
     end;
     [Test]
-    [HandlerFunctions('MTT,RTT')]
+    [HandlerFunctions('RTT')]
     procedure TT_g9_r()
     var
         P: Page "PVH Card TT";
@@ -613,7 +613,7 @@ codeunit 96270 "PVH Handed TT Tests"
         Assert.AreEqual('open 9/0;left 3;shows 3;-;', Log.Get(), 'TT_g9_r');
     end;
     [Test]
-    [HandlerFunctions('MTT,RTT')]
+    [HandlerFunctions('MTT')]
     procedure TT_g9_mm()
     var
         P: Page "PVH Card TT";
@@ -629,7 +629,7 @@ codeunit 96270 "PVH Handed TT Tests"
         Assert.AreEqual('open 9/0;left 3;shows 3;-;open 3/3;left 3;shows 3;-;', Log.Get(), 'TT_g9_mm');
     end;
     [Test]
-    [HandlerFunctions('MTT,RTT')]
+    [HandlerFunctions('MTT')]
     procedure TT_static1_m()
     var
         P: Page "PVH Card TT";
@@ -642,7 +642,7 @@ codeunit 96270 "PVH Handed TT Tests"
         Assert.AreEqual('open 1/0;left 3;shows 1;-;', Log.Get(), 'TT_static1_m');
     end;
     [Test]
-    [HandlerFunctions('MTT,RTT')]
+    [HandlerFunctions('RTT')]
     procedure TT_static1_r()
     var
         P: Page "PVH Card TT";
@@ -655,7 +655,7 @@ codeunit 96270 "PVH Handed TT Tests"
         Assert.AreEqual('open 1/0;left 3;shows 3;-;', Log.Get(), 'TT_static1_r');
     end;
     [Test]
-    [HandlerFunctions('MTT,RTT')]
+    [HandlerFunctions('MTT')]
     procedure TT_static2_m()
     var
         P: Page "PVH Card TT";
@@ -668,7 +668,7 @@ codeunit 96270 "PVH Handed TT Tests"
         Assert.AreEqual('open 2/0;left 3;shows 2;-;', Log.Get(), 'TT_static2_m');
     end;
     [Test]
-    [HandlerFunctions('MTT,RTT')]
+    [HandlerFunctions('RTT')]
     procedure TT_static2_r()
     var
         P: Page "PVH Card TT";
@@ -726,7 +726,7 @@ codeunit 96271 "PVH Handed S Tests"
         Log.Start();
     end;
     [Test]
-    [HandlerFunctions('MS,RS')]
+    [HandlerFunctions('MS')]
     procedure S_g0_m()
     var
         P: Page "PVH Card S";
@@ -738,7 +738,7 @@ codeunit 96271 "PVH Handed S Tests"
         Assert.AreEqual('open 0/3;left 3;shows 3;-;', Log.Get(), 'S_g0_m');
     end;
     [Test]
-    [HandlerFunctions('MS,RS')]
+    [HandlerFunctions('RS')]
     procedure S_g0_r()
     var
         P: Page "PVH Card S";
@@ -750,7 +750,7 @@ codeunit 96271 "PVH Handed S Tests"
         Assert.AreEqual('open 0/3;left 3;shows 3;-;', Log.Get(), 'S_g0_r');
     end;
     [Test]
-    [HandlerFunctions('MS,RS')]
+    [HandlerFunctions('MS')]
     procedure S_g0_mm()
     var
         P: Page "PVH Card S";
@@ -778,7 +778,7 @@ codeunit 96271 "PVH Handed S Tests"
         Assert.AreEqual('open 0/3;left 3;shows 3;-;open 3/3;left 3;shows 3;-;', Log.Get(), 'S_g0_mr');
     end;
     [Test]
-    [HandlerFunctions('MS,RS')]
+    [HandlerFunctions('RS')]
     procedure S_g0_rr()
     var
         P: Page "PVH Card S";
@@ -792,7 +792,7 @@ codeunit 96271 "PVH Handed S Tests"
         Assert.AreEqual('open 0/3;left 3;shows 3;-;open 0/3;left 3;shows 3;-;', Log.Get(), 'S_g0_rr');
     end;
     [Test]
-    [HandlerFunctions('MS,RS')]
+    [HandlerFunctions('MS')]
     procedure S_g1_m()
     var
         P: Page "PVH Card S";
@@ -806,7 +806,7 @@ codeunit 96271 "PVH Handed S Tests"
         Assert.AreEqual('open 1/3;left 3;shows 1;-;', Log.Get(), 'S_g1_m');
     end;
     [Test]
-    [HandlerFunctions('MS,RS')]
+    [HandlerFunctions('RS')]
     procedure S_g1_r()
     var
         P: Page "PVH Card S";
@@ -820,7 +820,7 @@ codeunit 96271 "PVH Handed S Tests"
         Assert.AreEqual('open 1/3;left 3;shows 1;-;', Log.Get(), 'S_g1_r');
     end;
     [Test]
-    [HandlerFunctions('MS,RS')]
+    [HandlerFunctions('MS')]
     procedure S_g1_mm()
     var
         P: Page "PVH Card S";
@@ -852,7 +852,7 @@ codeunit 96271 "PVH Handed S Tests"
         Assert.AreEqual('open 1/3;left 3;shows 1;-;open 1/3;left 3;shows 1;-;', Log.Get(), 'S_g1_mr');
     end;
     [Test]
-    [HandlerFunctions('MS,RS')]
+    [HandlerFunctions('RS')]
     procedure S_g1_rr()
     var
         P: Page "PVH Card S";
@@ -868,7 +868,7 @@ codeunit 96271 "PVH Handed S Tests"
         Assert.AreEqual('open 1/3;left 3;shows 1;-;open 0/3;left 3;shows 3;-;', Log.Get(), 'S_g1_rr');
     end;
     [Test]
-    [HandlerFunctions('MS,RS')]
+    [HandlerFunctions('MS')]
     procedure S_g2_m()
     var
         P: Page "PVH Card S";
@@ -882,7 +882,7 @@ codeunit 96271 "PVH Handed S Tests"
         Assert.AreEqual('open 2/3;left 3;shows 2;-;', Log.Get(), 'S_g2_m');
     end;
     [Test]
-    [HandlerFunctions('MS,RS')]
+    [HandlerFunctions('RS')]
     procedure S_g2_r()
     var
         P: Page "PVH Card S";
@@ -896,7 +896,7 @@ codeunit 96271 "PVH Handed S Tests"
         Assert.AreEqual('open 2/3;left 3;shows 2;-;', Log.Get(), 'S_g2_r');
     end;
     [Test]
-    [HandlerFunctions('MS,RS')]
+    [HandlerFunctions('MS')]
     procedure S_g2_mm()
     var
         P: Page "PVH Card S";
@@ -912,7 +912,7 @@ codeunit 96271 "PVH Handed S Tests"
         Assert.AreEqual('open 2/3;left 3;shows 2;-;open 2/3;left 3;shows 2;-;', Log.Get(), 'S_g2_mm');
     end;
     [Test]
-    [HandlerFunctions('MS,RS')]
+    [HandlerFunctions('MS')]
     procedure S_g9_m()
     var
         P: Page "PVH Card S";
@@ -926,7 +926,7 @@ codeunit 96271 "PVH Handed S Tests"
         Assert.AreEqual('open 9/3;left 3;shows 3;-;', Log.Get(), 'S_g9_m');
     end;
     [Test]
-    [HandlerFunctions('MS,RS')]
+    [HandlerFunctions('RS')]
     procedure S_g9_r()
     var
         P: Page "PVH Card S";
@@ -940,7 +940,7 @@ codeunit 96271 "PVH Handed S Tests"
         Assert.AreEqual('open 9/3;left 3;shows 3;-;', Log.Get(), 'S_g9_r');
     end;
     [Test]
-    [HandlerFunctions('MS,RS')]
+    [HandlerFunctions('MS')]
     procedure S_g9_mm()
     var
         P: Page "PVH Card S";
@@ -956,7 +956,7 @@ codeunit 96271 "PVH Handed S Tests"
         Assert.AreEqual('open 9/3;left 3;shows 3;-;open 3/3;left 3;shows 3;-;', Log.Get(), 'S_g9_mm');
     end;
     [Test]
-    [HandlerFunctions('MS,RS')]
+    [HandlerFunctions('MS')]
     procedure S_static1_m()
     var
         P: Page "PVH Card S";
@@ -969,7 +969,7 @@ codeunit 96271 "PVH Handed S Tests"
         Assert.AreEqual('open 1/3;left 3;shows 1;-;', Log.Get(), 'S_static1_m');
     end;
     [Test]
-    [HandlerFunctions('MS,RS')]
+    [HandlerFunctions('RS')]
     procedure S_static1_r()
     var
         P: Page "PVH Card S";
@@ -982,7 +982,7 @@ codeunit 96271 "PVH Handed S Tests"
         Assert.AreEqual('open 1/3;left 3;shows 1;-;', Log.Get(), 'S_static1_r');
     end;
     [Test]
-    [HandlerFunctions('MS,RS')]
+    [HandlerFunctions('MS')]
     procedure S_static2_m()
     var
         P: Page "PVH Card S";
@@ -995,7 +995,7 @@ codeunit 96271 "PVH Handed S Tests"
         Assert.AreEqual('open 2/3;left 3;shows 2;-;', Log.Get(), 'S_static2_m');
     end;
     [Test]
-    [HandlerFunctions('MS,RS')]
+    [HandlerFunctions('RS')]
     procedure S_static2_r()
     var
         P: Page "PVH Card S";
