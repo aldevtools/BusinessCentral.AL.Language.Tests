@@ -9,6 +9,7 @@
 //   Reader: GetFilter, GetFilters, FieldRef.GetFilter; with de-DE and sv-SE also Query.GetFilter and the error texts of FindFirst and GetRangeMin;
 //   the request page and the parameters text of RunRequestPage after SetTableView, with the property de-DE and without a region.
 //   Reading back: the text given to SetFilter of a record, a FieldRef and a query in the 14 regions, and to SetView with de-DE and sv-SE.
+//   A request page handler gives the text back to SetFilter, with the property de-DE and fr-FR.
 //   Year: 1950 (reading back only), 2026, 2031, 2038, 2039, 2045, 2049 and a range, and a closing date with de-DE only, before and after the region
 //   is set, in OnAfterGetRecord and OnPostReport.
 // Facts: the text of the date is the one Format(Date) gives at that moment: it follows the region and has a two-digit year from 2026 to 2049.
@@ -406,6 +407,21 @@ report 90012 "RPT FilterText Region Var"
 // local object: the same request page in a report without a region, whose parameters text is under test
 report 90013 "RPT FilterText No Region View"
 {
+    ProcessingOnly = true;
+
+    dataset
+    {
+        dataitem(Universal; "ALT Universal")
+        {
+            RequestFilterFields = "Date Field";
+        }
+    }
+}
+
+// local object: the request page of a report with the property FormatRegion fr-FR, whose date order differs from en-US with the same separator
+report 90014 "RPT FilterText Region View Fr"
+{
+    FormatRegion = 'fr-FR';
     ProcessingOnly = true;
 
     dataset
@@ -1147,6 +1163,67 @@ codeunit 90008 "RPT FilterText Region Tests"
         Observer.Verify();
     end;
 
+    // The parameters text after the handler gave the text of the page's filter to SetFilter, once per day.
+    local procedure ObserveGivenBack(ReportId: Integer)
+    var
+        ALTUniversal: Record "ALT Universal";
+        ViewDe: Report "RPT FilterText Region View";
+        ViewFr: Report "RPT FilterText Region View Fr";
+        Days: List of [Date];
+        Day: Date;
+        Parameters: Text;
+    begin
+        Commit();
+        Days.AddRange(20260305D, 20310305D, 20310315D, 20390305D);
+        foreach Day in Days do begin
+            Clear(ViewDe);
+            Clear(ViewFr);
+            ALTUniversal.SetRange("Date Field", Day);
+            ViewDe.SetTableView(ALTUniversal);
+            ViewFr.SetTableView(ALTUniversal);
+            if ReportId = Report::"RPT FilterText Region View" then
+                Parameters := ViewDe.RunRequestPage()
+            else
+                Parameters := ViewFr.RunRequestPage();
+            Log.Add('day', CopyStr(Parameters, StrPos(Parameters, 'WHERE'), 28));
+        end;
+        ObserveLines();
+    end;
+
+    [Test]
+    [HandlerFunctions('GiveBackDeHandler')]
+    procedure Report_FormatRegionPropertyDeDE_RequestPageFilterTextGivenBack_SameDay()
+    begin
+        Initialize();
+        ObserveGivenBack(Report::"RPT FilterText Region View");
+        Observer.Expect('page', '05.03.26');
+        Observer.Expect('day', 'WHERE(Field8=1(2026-03-05))<');
+        Observer.Expect('page', '05.03.31');
+        Observer.Expect('day', 'WHERE(Field8=1(2031-03-05))<');
+        Observer.Expect('page', '15.03.31');
+        Observer.Expect('day', 'WHERE(Field8=1(2031-03-15))<');
+        Observer.Expect('page', '05.03.39');
+        Observer.Expect('day', 'WHERE(Field8=1(2039-03-05))<');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('GiveBackFrHandler')]
+    procedure Report_FormatRegionPropertyFrFR_RequestPageFilterTextGivenBack_SameDay()
+    begin
+        Initialize();
+        ObserveGivenBack(Report::"RPT FilterText Region View Fr");
+        Observer.Expect('page', '05/03/26');
+        Observer.Expect('day', 'WHERE(Field8=1(2026-03-05))<');
+        Observer.Expect('page', '05/03/31');
+        Observer.Expect('day', 'WHERE(Field8=1(2031-03-05))<');
+        Observer.Expect('page', '15/03/31');
+        Observer.Expect('day', 'WHERE(Field8=1(2031-03-15))<');
+        Observer.Expect('page', '05/03/39');
+        Observer.Expect('day', 'WHERE(Field8=1(2039-03-05))<');
+        Observer.Verify();
+    end;
+
     [RequestPageHandler]
     procedure NoRegionViewPageHandler(var ViewPage: TestRequestPage "RPT FilterText No Region View")
     begin
@@ -1158,6 +1235,22 @@ codeunit 90008 "RPT FilterText Region Tests"
     procedure ViewPageHandler(var ViewPage: TestRequestPage "RPT FilterText Region View")
     begin
         Log.Add('page', ViewPage.Universal.GetFilter("Date Field"));
+        ViewPage.OK().Invoke();
+    end;
+
+    [RequestPageHandler]
+    procedure GiveBackDeHandler(var ViewPage: TestRequestPage "RPT FilterText Region View")
+    begin
+        Log.Add('page', ViewPage.Universal.GetFilter("Date Field"));
+        ViewPage.Universal.SetFilter("Date Field", ViewPage.Universal.GetFilter("Date Field"));
+        ViewPage.OK().Invoke();
+    end;
+
+    [RequestPageHandler]
+    procedure GiveBackFrHandler(var ViewPage: TestRequestPage "RPT FilterText Region View Fr")
+    begin
+        Log.Add('page', ViewPage.Universal.GetFilter("Date Field"));
+        ViewPage.Universal.SetFilter("Date Field", ViewPage.Universal.GetFilter("Date Field"));
         ViewPage.OK().Invoke();
     end;
 }
