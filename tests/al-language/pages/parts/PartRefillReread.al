@@ -8,9 +8,10 @@
 //   or AsInteger() of Round, then a second read (AssertEquals of either control, a failing one, Value() of either, or
 //   AsInteger()), and a chain of seven reads. Every read runs inside a [TryFunction]; codeunit 79077 reads directly in the test
 //   body, and its first-read cells show the same values.
-// Fact: every read shows the same row, SADDLE, at one round: 5 after the action, 3 after GoToRecord and 2 with no step. A
-//   further read changes nothing, also after a failing AssertEquals, which raises the usual error (code TestAssertEquals) with
-//   that round as Actual. Asserted from the observe run of this pull request on BC 27.5, 28.5 and 29.0, which agree.
+// Fact: every Component No. read shows SADDLE, and every Round read in one test the same round: 5 after the action, 3 after
+//   GoToRecord and 2 with no step. So it is also after a failing AssertEquals, which raises the usual error (code
+//   TestAssertEquals) with that round as Actual. Asserted from the observe run of this pull request on BC 27.5, 28.5 and 29.0,
+//   which agree.
 // Not measured: hosts other than the Round Card; host steps other than the action and GoToRecord; a second filter or a move
 //   between the reads; Value() as the first read; other As* methods; a trapped Page.Run.
 // BC versions: 27, 28, 29
