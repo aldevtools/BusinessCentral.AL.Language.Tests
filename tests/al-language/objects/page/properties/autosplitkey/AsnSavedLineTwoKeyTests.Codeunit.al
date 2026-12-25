@@ -1148,6 +1148,196 @@ codeunit 94403 "ASN Saved Line Two Key"
         AssertStored('/20020:n2 H1/10:a H1/20:b H1/10020:n1');
     end;
 
+    [Test]
+    procedure TypedLine_ActionWithoutUpdate_ThenNew()
+    var
+        P: TestPage "ASN Two Key List";
+        Rows: Record "ASN Key Line";
+    begin
+        Initialize();
+        Rows.Put(10, 'a', 'X');
+        Rows.Put(20, 'b', 'X');
+        Commit();
+        P.OpenEdit();
+        P.First();
+        P.New();
+        P.Name.SetValue('n1');
+        P.Tag.SetValue('X');
+        Hook.SetAction('NOP');
+        P.RunCmd.Invoke();
+        asserterror P.New();
+        Assert.ExpectedError('The line cannot be split.');
+    end;
+
+    [Test]
+    procedure TypedLineAtEnd_ActionWithoutUpdate_ThenNew()
+    var
+        P: TestPage "ASN Two Key List";
+        Rows: Record "ASN Key Line";
+    begin
+        Initialize();
+        Rows.Put(10, 'a', 'X');
+        Rows.Put(20, 'b', 'X');
+        Commit();
+        P.OpenEdit();
+        P.Last();
+        P.New();
+        P.Name.SetValue('n1');
+        P.Tag.SetValue('X');
+        Hook.SetAction('NOP');
+        P.RunCmd.Invoke();
+        asserterror P.New();
+        Assert.ExpectedError('The line cannot be split.');
+    end;
+
+    [Test]
+    procedure EmptyListTypedLine_ActionWithoutUpdate_ThenNew()
+    var
+        P: TestPage "ASN Two Key List";
+    begin
+        Initialize();
+        Commit();
+        P.OpenEdit();
+        P.Name.SetValue('n1');
+        P.Tag.SetValue('X');
+        Hook.SetAction('NOP');
+        P.RunCmd.Invoke();
+        AssertShown('10000', 'n1', P."Line No.".Value(), P.Name.Value());
+        P.New();
+        P.Name.SetValue('n2');
+        AssertShown('0', 'n2', P."Line No.".Value(), P.Name.Value());
+        P.Close();
+        AssertStored('/10000:n1 /20000:n2');
+    end;
+
+    [Test]
+    procedure TypedLineAtEnd_ActionUpdateFalse_ThenNew()
+    var
+        P: TestPage "ASN Two Key List";
+        Rows: Record "ASN Key Line";
+    begin
+        Initialize();
+        Rows.Put(10, 'a', 'X');
+        Rows.Put(20, 'b', 'X');
+        Commit();
+        P.OpenEdit();
+        P.Last();
+        P.New();
+        P.Name.SetValue('n1');
+        P.Tag.SetValue('X');
+        Hook.SetAction('UPD');
+        P.RunCmd.Invoke();
+        asserterror P.New();
+        Assert.ExpectedError('The line cannot be split.');
+    end;
+
+    [Test]
+    procedure EmptyListTypedLine_ActionUpdateFalse_ThenNew()
+    var
+        P: TestPage "ASN Two Key List";
+    begin
+        Initialize();
+        Commit();
+        P.OpenEdit();
+        P.Name.SetValue('n1');
+        P.Tag.SetValue('X');
+        Hook.SetAction('UPD');
+        P.RunCmd.Invoke();
+        AssertShown('10000', 'n1', P."Line No.".Value(), P.Name.Value());
+        P.New();
+        P.Name.SetValue('n2');
+        AssertShown('0', 'n2', P."Line No.".Value(), P.Name.Value());
+        P.Close();
+        AssertStored('/10000:n1 /20000:n2');
+    end;
+
+    [Test]
+    procedure TypedLine_ActionUpdateTrue_ThenNew()
+    var
+        P: TestPage "ASN Two Key List";
+        Rows: Record "ASN Key Line";
+    begin
+        Initialize();
+        Rows.Put(10, 'a', 'X');
+        Rows.Put(20, 'b', 'X');
+        Commit();
+        P.OpenEdit();
+        P.First();
+        P.New();
+        P.Name.SetValue('n1');
+        P.Tag.SetValue('X');
+        Hook.SetAction('UPDT');
+        P.RunCmd.Invoke();
+        asserterror P.New();
+        Assert.ExpectedError('The line cannot be split.');
+    end;
+
+    [Test]
+    procedure TypedLineAtEnd_ActionUpdateTrue_ThenNew()
+    var
+        P: TestPage "ASN Two Key List";
+        Rows: Record "ASN Key Line";
+    begin
+        Initialize();
+        Rows.Put(10, 'a', 'X');
+        Rows.Put(20, 'b', 'X');
+        Commit();
+        P.OpenEdit();
+        P.Last();
+        P.New();
+        P.Name.SetValue('n1');
+        P.Tag.SetValue('X');
+        Hook.SetAction('UPDT');
+        P.RunCmd.Invoke();
+        asserterror P.New();
+        Assert.ExpectedError('The line cannot be split.');
+    end;
+
+    [Test]
+    procedure EmptyListTypedLine_ActionUpdateTrue_ThenNew()
+    var
+        P: TestPage "ASN Two Key List";
+    begin
+        Initialize();
+        Commit();
+        P.OpenEdit();
+        P.Name.SetValue('n1');
+        P.Tag.SetValue('X');
+        Hook.SetAction('UPDT');
+        P.RunCmd.Invoke();
+        AssertShown('10000', 'n1', P."Line No.".Value(), P.Name.Value());
+        P.New();
+        P.Name.SetValue('n2');
+        AssertShown('0', 'n2', P."Line No.".Value(), P.Name.Value());
+        P.Close();
+        AssertStored('/10000:n1 /20000:n2');
+    end;
+
+    [Test]
+    procedure TypedLine_ActionWithoutUpdate_ThenCommitAndNew()
+    var
+        P: TestPage "ASN Two Key List";
+        Rows: Record "ASN Key Line";
+    begin
+        Initialize();
+        Rows.Put(10, 'a', 'X');
+        Rows.Put(20, 'b', 'X');
+        Commit();
+        P.OpenEdit();
+        P.First();
+        P.New();
+        P.Name.SetValue('n1');
+        P.Tag.SetValue('X');
+        Hook.SetAction('NOP');
+        P.RunCmd.Invoke();
+        Commit();
+        asserterror P.New();
+        Assert.ExpectedError('The line cannot be split.');
+        AssertShown('10', 'a', P."Line No.".Value(), P.Name.Value());
+        P.Close();
+        AssertStored('/15:n1 H1/10:a H1/20:b');
+    end;
+
     local procedure Initialize()
     var
         Rows: Record "ASN Key Line";

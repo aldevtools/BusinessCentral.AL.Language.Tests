@@ -1063,6 +1063,219 @@ codeunit 94402 "ASN Saved Line Card Part"
         Assert.ExpectedError('Validation error for Field: Name, Message = ''This field cannot be validated since the key fields are not valid.''');
     end;
 
+    [Test]
+    procedure TypedLine_ActionWithoutUpdate_ThenNew()
+    var
+        P: TestPage "ASN Card";
+        Rows: Record "ASN Line";
+    begin
+        Initialize();
+        Rows.Put(10, 'a', 'X');
+        Rows.Put(20, 'b', 'X');
+        Commit();
+        P.OpenEdit();
+        P.Lines.First();
+        P.Lines.New();
+        P.Lines.Name.SetValue('n1');
+        P.Lines.Tag.SetValue('X');
+        Hook.SetAction('NOP');
+        P.Lines.RunCmd.Invoke();
+        AssertShown('15', 'n1', P.Lines."Line No.".Value(), P.Lines.Name.Value());
+        P.Lines.New();
+        P.Lines.Name.SetValue('n2');
+        AssertShown('0', 'n2', P.Lines."Line No.".Value(), P.Lines.Name.Value());
+        P.Close();
+        AssertStored('H1/10:a H1/15:n1 H1/17:n2 H1/20:b');
+    end;
+
+    [Test]
+    procedure TypedLineAtEnd_ActionWithoutUpdate_ThenNew()
+    var
+        P: TestPage "ASN Card";
+        Rows: Record "ASN Line";
+    begin
+        Initialize();
+        Rows.Put(10, 'a', 'X');
+        Rows.Put(20, 'b', 'X');
+        Commit();
+        P.OpenEdit();
+        P.Lines.Last();
+        P.Lines.New();
+        P.Lines.Name.SetValue('n1');
+        P.Lines.Tag.SetValue('X');
+        Hook.SetAction('NOP');
+        P.Lines.RunCmd.Invoke();
+        AssertShown('10020', 'n1', P.Lines."Line No.".Value(), P.Lines.Name.Value());
+        P.Lines.New();
+        P.Lines.Name.SetValue('n2');
+        AssertShown('0', 'n2', P.Lines."Line No.".Value(), P.Lines.Name.Value());
+        P.Close();
+        AssertStored('H1/10:a H1/20:b H1/10020:n1 H1/20020:n2');
+    end;
+
+    [Test]
+    procedure EmptyListTypedLine_ActionWithoutUpdate_ThenNew()
+    var
+        P: TestPage "ASN Card";
+    begin
+        Initialize();
+        Commit();
+        P.OpenEdit();
+        P.Lines.Name.SetValue('n1');
+        P.Lines.Tag.SetValue('X');
+        Hook.SetAction('NOP');
+        P.Lines.RunCmd.Invoke();
+        AssertShown('10000', 'n1', P.Lines."Line No.".Value(), P.Lines.Name.Value());
+        P.Lines.New();
+        P.Lines.Name.SetValue('n2');
+        AssertShown('0', 'n2', P.Lines."Line No.".Value(), P.Lines.Name.Value());
+        P.Close();
+        AssertStored('H1/10000:n1 H1/20000:n2');
+    end;
+
+    [Test]
+    procedure TypedLineAtEnd_ActionUpdateFalse_ThenNew()
+    var
+        P: TestPage "ASN Card";
+        Rows: Record "ASN Line";
+    begin
+        Initialize();
+        Rows.Put(10, 'a', 'X');
+        Rows.Put(20, 'b', 'X');
+        Commit();
+        P.OpenEdit();
+        P.Lines.Last();
+        P.Lines.New();
+        P.Lines.Name.SetValue('n1');
+        P.Lines.Tag.SetValue('X');
+        Hook.SetAction('UPD');
+        P.Lines.RunCmd.Invoke();
+        AssertShown('10020', 'n1', P.Lines."Line No.".Value(), P.Lines.Name.Value());
+        P.Lines.New();
+        P.Lines.Name.SetValue('n2');
+        AssertShown('0', 'n2', P.Lines."Line No.".Value(), P.Lines.Name.Value());
+        P.Close();
+        AssertStored('H1/10:a H1/20:b H1/10020:n1 H1/20020:n2');
+    end;
+
+    [Test]
+    procedure EmptyListTypedLine_ActionUpdateFalse_ThenNew()
+    var
+        P: TestPage "ASN Card";
+    begin
+        Initialize();
+        Commit();
+        P.OpenEdit();
+        P.Lines.Name.SetValue('n1');
+        P.Lines.Tag.SetValue('X');
+        Hook.SetAction('UPD');
+        P.Lines.RunCmd.Invoke();
+        AssertShown('10000', 'n1', P.Lines."Line No.".Value(), P.Lines.Name.Value());
+        P.Lines.New();
+        P.Lines.Name.SetValue('n2');
+        AssertShown('0', 'n2', P.Lines."Line No.".Value(), P.Lines.Name.Value());
+        P.Close();
+        AssertStored('H1/10000:n1 H1/20000:n2');
+    end;
+
+    [Test]
+    procedure TypedLine_ActionUpdateTrue_ThenNew()
+    var
+        P: TestPage "ASN Card";
+        Rows: Record "ASN Line";
+    begin
+        Initialize();
+        Rows.Put(10, 'a', 'X');
+        Rows.Put(20, 'b', 'X');
+        Commit();
+        P.OpenEdit();
+        P.Lines.First();
+        P.Lines.New();
+        P.Lines.Name.SetValue('n1');
+        P.Lines.Tag.SetValue('X');
+        Hook.SetAction('UPDT');
+        P.Lines.RunCmd.Invoke();
+        AssertShown('15', 'n1', P.Lines."Line No.".Value(), P.Lines.Name.Value());
+        P.Lines.New();
+        P.Lines.Name.SetValue('n2');
+        AssertShown('0', 'n2', P.Lines."Line No.".Value(), P.Lines.Name.Value());
+        P.Close();
+        AssertStored('H1/10:a H1/15:n1 H1/17:n2 H1/20:b');
+    end;
+
+    [Test]
+    procedure TypedLineAtEnd_ActionUpdateTrue_ThenNew()
+    var
+        P: TestPage "ASN Card";
+        Rows: Record "ASN Line";
+    begin
+        Initialize();
+        Rows.Put(10, 'a', 'X');
+        Rows.Put(20, 'b', 'X');
+        Commit();
+        P.OpenEdit();
+        P.Lines.Last();
+        P.Lines.New();
+        P.Lines.Name.SetValue('n1');
+        P.Lines.Tag.SetValue('X');
+        Hook.SetAction('UPDT');
+        P.Lines.RunCmd.Invoke();
+        AssertShown('10020', 'n1', P.Lines."Line No.".Value(), P.Lines.Name.Value());
+        P.Lines.New();
+        P.Lines.Name.SetValue('n2');
+        AssertShown('0', 'n2', P.Lines."Line No.".Value(), P.Lines.Name.Value());
+        P.Close();
+        AssertStored('H1/10:a H1/20:b H1/10020:n1 H1/20020:n2');
+    end;
+
+    [Test]
+    procedure EmptyListTypedLine_ActionUpdateTrue_ThenNew()
+    var
+        P: TestPage "ASN Card";
+    begin
+        Initialize();
+        Commit();
+        P.OpenEdit();
+        P.Lines.Name.SetValue('n1');
+        P.Lines.Tag.SetValue('X');
+        Hook.SetAction('UPDT');
+        P.Lines.RunCmd.Invoke();
+        AssertShown('10000', 'n1', P.Lines."Line No.".Value(), P.Lines.Name.Value());
+        P.Lines.New();
+        P.Lines.Name.SetValue('n2');
+        AssertShown('0', 'n2', P.Lines."Line No.".Value(), P.Lines.Name.Value());
+        P.Close();
+        AssertStored('H1/10000:n1 H1/20000:n2');
+    end;
+
+    [Test]
+    procedure TypedLine_ActionWithoutUpdate_ThenCommitAndNew()
+    var
+        P: TestPage "ASN Card";
+        Rows: Record "ASN Line";
+    begin
+        Initialize();
+        Rows.Put(10, 'a', 'X');
+        Rows.Put(20, 'b', 'X');
+        Commit();
+        P.OpenEdit();
+        P.Lines.First();
+        P.Lines.New();
+        P.Lines.Name.SetValue('n1');
+        P.Lines.Tag.SetValue('X');
+        Hook.SetAction('NOP');
+        P.Lines.RunCmd.Invoke();
+        Commit();
+        asserterror begin
+            P.Lines.New();
+            Error('fine');
+        end;
+        Assert.ExpectedError('fine');
+        AssertShown('0', '', P.Lines."Line No.".Value(), P.Lines.Name.Value());
+        P.Close();
+        AssertStored('H1/10:a H1/15:n1 H1/20:b');
+    end;
+
     local procedure Initialize()
     var
         Rows: Record "ASN Line";
