@@ -640,7 +640,7 @@ def support_app_cases():
     r = make({'tests/al-language-support/app.json': '{"x": 1}'}, files)
     check('support app: a changed manifest is a full run', r['mode'] == 'full'
           and any('manifest' in x for x in r['reasons']), r['reasons'])
-    r = make(touch('tests/fixture/Fix.al'), files)
+    r = make({'tests/fixture/Fix.al': BASE_FILES['tests/fixture/Fix.al'].replace('{\n}', '{\n    procedure X() begin end;\n}')}, files)
     check('support app: another dependency app is still a full run', r['mode'] == 'full'
           and any('dependency app' in x for x in r['reasons']), r['reasons'])
 
@@ -796,7 +796,7 @@ def dependency_cases():
     check('dependency app: an added id range alone runs the sentinels only', r['mode'] == 'subset' and ids(r, 'tests/main') == []
           and all(e['sentinel'] for e in r['apps'].values()), r.get('reasons') or r)
     near = {
-        'an edited object': touch('tests/fixture/Fix.al'),
+        'an edited object': {'tests/fixture/Fix.al': BASE_FILES['tests/fixture/Fix.al'].replace('{\n}', '{\n    procedure X() begin end;\n}')},
         'an edited object next to a new one': {'tests/fixture/Fix.al': base['tests/fixture/Fix.al'].replace('{\n}', '{\n    procedure X() begin end;\n}'), 'tests/fixture/New.al': new_obj},
         'a new object nobody uses': {'tests/fixture/Unused.al': 'codeunit 70005 "Fix Unused"\n{\n}\n'},
         'a new event subscriber': {'tests/fixture/Sub.al': ('codeunit 70006 "Fix Sub"\n{\n    [EventSubscriber(ObjectType::Table, Database::"Probe Rec", \'OnAfterInsertEvent\', \'\', false, false)]\n'
@@ -806,7 +806,8 @@ def dependency_cases():
         'a new install codeunit': {'tests/fixture/Inst.al': 'codeunit 70007 "Fix Inst"\n{\n    Subtype = Install;\n    trigger OnInstallAppPerCompany() begin end;\n}\n'},
         'a new upgrade codeunit': {'tests/fixture/Up.al': 'codeunit 70008 "Fix Up"\n{\n    Subtype = Upgrade;\n    trigger OnUpgradePerCompany() begin end;\n}\n'},
         'a new test codeunit': {'tests/fixture/Tst.al': 'codeunit 70009 "Fix Tst"\n{\n    Subtype = Test;\n    [Test]\n    procedure A() begin end;\n}\n'},
-        'a new extension object': {'tests/fixture/Ext.al': 'tableextension 70010 "Fix Ext" extends "Probe Rec"\n{\n}\n'},
+        'a new extension of an object outside the test apps': {'tests/fixture/Ext.al': 'tableextension 70010 "Fix Ext" extends Customer\n{\n}\n'},
+        'a new enum extension': {'tests/fixture/Ext.al': 'enum 70014 "Fix E"\n{\n}\nenumextension 70010 "Fix Ext" extends "Fix E"\n{\n}\n'},
         'a new page extension': {'tests/fixture/PExt.al': 'pageextension 70011 "Fix PExt" extends "Probe Page"\n{\n}\n'},
         'a new permission set': {'tests/fixture/Perm.al': 'permissionset 70012 "Fix Perm"\n{\n}\n'},
         'a new file with an object and a subscriber': {'tests/fixture/Two.al': new_obj + ('codeunit 70013 "Fix Sub2"\n{\n    [EventSubscriber(ObjectType::Table, Database::"Probe Rec", \'OnAfterInsertEvent\', \'\', false, false)]\n'
@@ -839,6 +840,77 @@ def dependency_cases():
 
 
 
+def added_object_cases():
+    """An object that a change adds and that nothing runs unless it is named: by reference, plus the readers of its listing."""
+    test = lambda cid, body: 'codeunit %d "T%d"\n{\n    Subtype = Test;\n    [Test]\n    procedure A()\n    %s\n}\n' % (cid, cid, body)
+    base = dict(BASE_FILES)
+    base['tests/main/R1.al'] = test(50017, 'var M: Record "CodeUnit Metadata"; begin M.FindFirst(); end;')
+    base['tests/main/R2.al'] = test(50018, 'var M: Record "Metadata Permission Set"; begin M.FindFirst(); end;')
+    base['tests/main/R3.al'] = test(50019, 'var R: RecordRef; begin R.Open(70020); end;')
+    runner = 'codeunit 50030 "New Runner"\n{\n    Subtype = TestRunner;\n    trigger OnRun() begin end;\n}\n'
+    pset = 'permissionset 50031 "New Set"\n{\n    Assignable = true;\n}\n'
+    main = lambda r: ids(r, 'tests/main') if r['mode'] == 'subset' else r['reasons']
+
+    def expect(name, changes, want, files=base, names=None):
+        got = main(make(changes, files, names) if names else make(changes, files))
+        check('added object: ' + name, got == want, got)
+    use_runner = test(50016, 'begin Codeunit.Run(Codeunit::"New Runner"); end;')
+    use_set = test(50016, "begin Assign('NEW SET'); end;")
+    expect('a test runner selects its users and the readers of codeunit subtypes', {'tests/main/N.al': runner + use_runner}, [50016, 50017])
+    expect('a permission set selects its users and the readers of the permission tables', {'tests/main/N.al': pset + use_set}, [50016, 50018])
+    have = dict(base, **{'tests/main/N.al': runner + pset + use_runner + use_set.replace('50016', '50015').replace('T50016', 'T50015')})
+    for what, old, new in (('test runner', 'begin end;', 'begin Commit(); end;'), ('permission set', 'Assignable = true', 'Assignable = false')):
+        r = make({'tests/main/N.al': have['tests/main/N.al'].replace(old, new, 1)}, have)
+        check('added object: an edited %s stays a full run' % what, r['mode'] == 'full', r['apps'])
+    r = make({'tests/main/N.al': None, 'tests/main/Moved.al': have['tests/main/N.al'].replace('Commit', 'X').replace('OnRun() begin end;', 'OnRun() begin X(); end;')}, have)
+    check('added object: a test runner moved to another file and edited stays a full run', r['mode'] == 'full', r['apps'])
+    install = 'codeunit 50032 "Own Install"\n{\n    Subtype = Install;\n    procedure Run(E: ErrorInfo) begin end;%s\n}\n'
+    use = test(50016, 'var C: Codeunit "Own Install"; begin end;')
+    expect('an install codeunit without a trigger selects its users and the readers of codeunit subtypes',
+           {'tests/main/N.al': install % '' + use}, [50016, 50017])
+    upgrade = install.replace('Subtype = Install', 'Subtype = Upgrade')
+    expect('an upgrade codeunit without a trigger selects its users and the readers of codeunit subtypes',
+           {'tests/main/N.al': upgrade % '' + use}, [50016, 50017])
+    r = make({'tests/main/N.al': upgrade % '\n    trigger OnUpgradePerCompany() begin end;' + use}, base)
+    check('added object: an upgrade codeunit with a trigger stays a full run', r['reason_kinds'][:1] == ['subtype'], r['reasons'])
+    on_event = ('\n    [EventSubscriber(ObjectType::Table, Database::Customer, \'OnAfterInsertEvent\', \'\', false, false)]'
+                '\n    local procedure S() begin end;')
+    r = make({'tests/main/N.al': install % on_event + use}, base)
+    check('added object: an install codeunit without a trigger that subscribes to a Microsoft table stays a full run',
+          r['mode'] == 'full', r['apps'])
+    for what, gone in (('test runner', runner), ('permission set', pset)):
+        r = make({'tests/main/N.al': use}, dict(base, **{'tests/main/N.al': gone + use}))
+        check('added object: a removed %s stays a full run' % what, r['mode'] == 'full', r['apps'])
+    r = make({'tests/main/N.al': install % '\n    trigger OnInstallAppPerCompany() begin end;' + use}, base)
+    check('added object: an install codeunit with a trigger stays a full run', r['reason_kinds'][:1] == ['subtype'], r['reasons'])
+    # a declared field number equal to a changed codeunit's id is no reference; an enum ordinal and Codeunit.Run(id) are
+    num = dict(base)
+    num['tests/main/F.al'] = 'table 50040 "Num"\n{\n    fields { field(50016; "F"; Integer) { } }\n}\nenum 50041 "Ord"\n{\n    value(50016; V) { }\n}\n'
+    num['tests/main/UF.al'] = test(50014, 'var N: Record "Num"; begin end;')
+    num['tests/main/UE.al'] = test(50013, 'var E: Enum "Ord"; begin end;')
+    num['tests/main/C.al'] = test(50016, 'begin end;')
+    num['tests/main/O.al'] = test(50015, 'begin Codeunit.Run(50016); end;')
+    expect('a field number is no object id, an enum ordinal is one', {'tests/main/C.al': test(50016, 'begin Commit(); end;')},
+           [50013, 50015, 50016], num)
+    # a dependency app: an extension of an object of the test apps, objects added to an existing file, a wider id range
+    dep = dict(base)
+    dep['tests/fixture/Fix.al'] = 'table 70020 "Fix Rec"\n{\n    fields { field(1; "No."; Integer) { } }\n}\n'
+    dep['tests/main/UD.al'] = test(50016, 'var R: Record "Fix Rec"; begin end;')
+    ext = 'tableextension 70021 "Fix Rec Ext" extends "Fix Rec"\n{\n}\n'
+    expect('dependency app: a table extension selects the users of the table by name and by id', {'tests/fixture/E.al': ext}, [50016, 50019], dep)
+    expect('dependency app: objects added to an existing file, whose users run too',
+           {'tests/fixture/Fix.al': dep['tests/fixture/Fix.al'] + 'codeunit 70022 "Fix More"\n{\n}\n',
+            'tests/main/New.al': test(50015, 'var C: Codeunit "Fix More"; begin end;')}, [50015, 50016, 50019], dep)
+    r = make({'tests/fixture/Fix.al': '// a comment\n' + dep['tests/fixture/Fix.al']}, dep)
+    check('dependency app: a comment edit of a file is a subset run', r['mode'] == 'subset', r['reasons'])
+    r = make({'tests/fixture/E.al': ext}, dep, '# count: 1\ntable\tfix rec\n')
+    check('dependency app: an extension of a table whose name a Microsoft table has stays a full run', r['reason_kinds'] == ['dependency-app'], r['reasons'])
+    ranges = lambda *spans: json.dumps({'id': 'a', 'idRanges': [{'from': a, 'to': b} for a, b in spans]})
+    for name, b, h, want in (('a range made wider', [(1, 5), (8, 9)], [(1, 7), (8, 9)], True), ('a range made narrower', [(1, 5)], [(2, 5)], False),
+                             ('a range split in two', [(1, 5)], [(1, 2), (4, 5)], False)):
+        check('dependency app: app.json with %s' % name, st.additive_manifest(ranges(*b), ranges(*h)) is want)
+
+
 def real_repo_case(jobs):
     """On the real tree a new test file selects only itself. A change that makes every pull request a full run (a new test
     app or job the selection cannot handle) fails here, in its own pull request."""
@@ -861,6 +933,16 @@ def real_repo_case(jobs):
     r = st.select(st.Git(repo), 'HEAD', head)
     check('real repo: a new test file runs alone, no full run', r['mode'] == 'subset' and ids(r, app) == [cid]
           and all(e['sentinel'] for a, e in r['apps'].items() if a != app), r['reasons'] or {a: ids(r, a)[:5] for a in r['apps']})
+
+
+def header_cases():
+    """A header may have no space before a quoted name; the AL compiler accepts it."""
+    for head in ('page 92951"LT Y49 Blob Shared Card"', 'page 92951 "LT Y49 Blob Shared Card"',
+                 'pageextension 92952"LT Y49 Ext" extends "LT Y49 Blob Shared Card"'):
+        m = st.declaration(head + '\n')
+        got = m and (m.group(1), m.group(2), m.group(3))
+        want = (head.split()[0], head.split()[1].split('"')[0], '"%s"' % head.split('"')[1])
+        check('object header read: %s' % head, got == want, got)
 
 
 def main():
@@ -936,12 +1018,13 @@ def main():
     reuse_cases(fixture_cases())
 
     fulls = {
-        'install codeunit': ({'tests/main/I.al': 'codeunit 50021 Inst\n{\n    Subtype = Install;\n}\n'}, 'Subtype = Install'),
-        'permission set': ({'tests/main/P.al': 'permissionset 50022 "PS"\n{\n}\n'}, 'permissionset'),
+        'install codeunit': ({'tests/main/I.al': 'codeunit 50021 Inst\n{\n    Subtype = Install;\n    trigger OnInstallAppPerDatabase() begin end;\n}\n'}, 'Subtype = Install'),
+        'permission set extension': ({'tests/main/P.al': 'permissionsetextension 50022 "PSE" extends "Any Set"\n{\n}\n'}, 'permissionsetextension'),
+        'entitlement': ({'tests/main/P.al': "entitlement Ent\n{\n    Type = Unlicensed;\n}\n"}, 'entitlement'),
         'app.json': ({'tests/main/app.json': '{"x": 1}'}, 'manifest'),
         'resource': ({'tests/main/res/a.txt': 'changed'}, 'resource'),
         'CI file': ({'.github/scripts/x.py': 'print(1)'}, 'CI configuration'),
-        'dependency app': (touch('tests/fixture/Fix.al'), 'dependency app'),
+        'dependency app': ({'tests/fixture/Fix.al': BASE_FILES['tests/fixture/Fix.al'].replace('{\n}', '{\n    procedure X() begin end;\n}')}, 'dependency app'),
         'unknown file outside the apps': ({'tools/x.sh': 'echo'}, 'outside the test apps'),
         'docs only': ({'README.md': '# changed\n', 'docs/a.md': 'x'}, 'no changed file in the test apps'),
         'empty diff': ({}, 'no changed files'),
@@ -957,7 +1040,7 @@ def main():
         r = make(changes)
         check('full run: %s' % name, r['mode'] == 'full' and any(needle in x for x in r['reasons']), r['reasons'])
     with_upgrade = dict(BASE_FILES)
-    with_upgrade['tests/main/U.al'] = 'codeunit 50023 Upg\n{\n    Subtype = Upgrade;\n}\n'
+    with_upgrade['tests/main/U.al'] = 'codeunit 50023 Upg\n{\n    Subtype = Upgrade;\n    trigger OnUpgradePerCompany() begin end;\n}\n'
     r = make({'tests/main/U.al': None}, with_upgrade)
     check('full run: upgrade codeunit removed', r['mode'] == 'full'
           and any('Subtype = Upgrade' in x for x in r['reasons']), r['reasons'])
@@ -994,6 +1077,35 @@ def main():
     r = make(dict(touch('tests/main/T1.al'), **{'.github/workflows/ci.yml': other_key}))
     check('ci.yml edit of another with: key: full run', r['mode'] == 'full'
           and any('CI configuration' in x for x in r['reasons']), r['reasons'])
+
+    # a job with one row per test app (matrix: set:): one entry per row, and a row's range edit is a CI range edit
+    sets = CI + ("""  test-sets:
+    strategy:
+      matrix:
+        leg: ${{ fromJson(needs.prepare.outputs.matrix).include }}
+        set:
+          # a comment
+          - name: One
+            app: tests/one
+            range: 70000..70009
+            settings: "A=1"
+          - name: Two
+            app: tests/two
+            range: 70010..70019
+            settings: ""
+    uses: ./.github/workflows/bc-leg.yml
+    with:
+      app_dirs: |
+        tests/lib
+      test_app_dirs:        ${{ matrix.set.app }}
+      codeunit_range:       ${{ fromJson(needs.prepare.outputs.subset)[matrix.set.app] || matrix.set.range }}
+""")
+    rows = [(j['key'], j['test_app_dirs'], j['range'], j['app_dirs']) for j in st.parse_ci(sets) if j['job'] == 'test-sets']
+    check('parse_ci: one entry per row of matrix: set:', rows == [
+        ('tests/one', ['tests/one'], '70000..70009', ['tests/lib']), ('tests/two', ['tests/two'], '70010..70019', ['tests/lib'])], rows)
+    check('CI range edit: the range of a row', st.ci_range_edit(sets, sets.replace('70010..70019', '70010..70029')) is True)
+    check('no CI range edit: the settings of a row', st.ci_range_edit(sets, sets.replace('"A=1"', '"A=2"')) is False)
+    check('no CI range edit: the app of a row', st.ci_range_edit(sets, sets.replace('tests/two', 'tests/six')) is False)
 
     # the parser: several objects per file, braces in strings, quoted and namespaced names
     objs = st.parse_al('x.al', BASE_FILES['tests/main/Rep.al'] + BASE_FILES['tests/main/CustExt.al'])
@@ -1063,9 +1175,11 @@ def main():
     except Exception as e:
         check('a new file with a space in its path is read, and selects its own codeunit', False, repr(e))
 
+    header_cases()
     blind_cases()
     ws_edit_cases()
     dependency_cases()
+    added_object_cases()
     real_repo_case(real)
 
     if FAILED:

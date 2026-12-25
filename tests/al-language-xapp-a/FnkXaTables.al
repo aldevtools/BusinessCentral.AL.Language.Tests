@@ -1,4 +1,4 @@
-// Objects of cross-app fixture A for record/filters/FieldNoGlobalFilterMatrixKeys.al (corpus PR 2363): base tables (7) whose table extensions come
+// Objects of cross-app fixture A for tests/al-language/datatypes/record/fieldno/FieldNoGlobalFilterMatrixKeys.al (corpus PR 2363): base tables (7) whose table extensions come
 //   from fixture B, fixture C and the corpus app. Tables only; the cells are in the test file.
 
 table 88537 "REC FNK XM Base"

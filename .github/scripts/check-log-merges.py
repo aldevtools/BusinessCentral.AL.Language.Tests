@@ -129,6 +129,9 @@ def check(old, new, changed=None):
     """old, new: {path: text} of the tests tree; changed: the paths the change touches (default all).
     Returns a list of findings."""
     out = []
+    # an object that a file of the same app still declares was moved, not removed
+    app = lambda path: '/'.join(path.split('/')[:2])
+    declared = {(app(path), key) for path, text in new.items() for key in objects(text)}
     users_of = {}
     for path, text in old.items():
         for name in re.findall(r'Codeunit\s+"([^"]+)"', text):
@@ -139,7 +142,7 @@ def check(old, new, changed=None):
         new_text = new.get(path)
         n_objs = objects(new_text) if new_text is not None else {}
         for (kind, name), body in objects(text).items():
-            if (kind, name) in n_objs:
+            if (kind, name) in n_objs or (app(path), (kind, name)) in declared:
                 continue
             if is_log(kind, body):
                 if re.search(r'\bText\[\d+\]', body):

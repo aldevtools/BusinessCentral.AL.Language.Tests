@@ -1,4 +1,4 @@
-// Cross-app fixture A of tests/al-language/metadata/platform-tables/FieldRelationFieldNoFamilies.al (al-runner issue 10396): the related
+// Cross-app fixture A of tests/al-language/objects/table/properties/tablerelation/FieldRelationFieldNoFamilies.al (al-runner issue 10396): the related
 // tables of another app than the source, one temporary and one obsolete, a two-field key, and the host table whose fields the main test app
 // and cross-app fixture B give a TableRelation with modify() or a table extension. No code uses them; only their Field rows are read.
 

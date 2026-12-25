@@ -32,4 +32,31 @@ with tempfile.TemporaryDirectory() as d:
     # a Subtype line without a codeunit header above it is reported, never skipped
     (other / 'e.al').write_text('    Subtype = Install;\n')
     assert (('tests/app2/e.al', None)) in chk.find(root, set())
+with tempfile.TemporaryDirectory() as d:
+    root = Path(d).resolve()
+    app = root / 'tests' / 'app1'
+    app.mkdir(parents=True)
+    (app / 'app.json').write_text('{}')
+    sub = '    [EventSubscriber(ObjectType::Codeunit, %s, %s, \'\', false, false)]\n    local procedure P()\n    begin\n    end;\n'
+    names = ['Codeunit::"Extension Triggers"', 'codeunit::system.environment.configuration."Extension Triggers"', '2000000008']
+    for n, pub in enumerate(names):
+        (app / ('s%d.al' % n)).write_text('codeunit %d "S"\n{\n%s%s}\n' % (10 + n, sub % (pub, "'OnInstallAppPerCompany'"), sub % (pub, 'OnUpgradeAppPerDatabase')))
+    # another publisher and a commented-out attribute are not install subscribers
+    (app / 'o.al').write_text('codeunit 20 "O"\n{\n' + sub % ('Codeunit::"Company Triggers"', "'OnCompanyOpenCompleted'") + '//' + (sub % (names[0], "'OnInstallAppPerCompany'")).lstrip() + '}\n')
+    keys = [k for _, k in chk.find_subscribers(root, set())]
+    assert keys == ['tests/app1 codeunit %d' % i for i in (10, 11, 12)], keys
+    assert [k for _, k in chk.find_subscribers(root, {'tests/app1 codeunit 10', 'tests/app1 codeunit 11'})] == ['tests/app1 codeunit 12']
+    assert chk.find(root, set()) == []
+    # a codeunit that is allowed without triggers: a procedure and OnRun are fine, an install or upgrade trigger is reported, also after a line that starts
+    # like an object, and never for the next object of the file. An install event subscriber of it is reported by find_subscribers.
+    quiet = {'tests/app1 codeunit 5'}
+    code = 'codeunit 5 "F"\n{\n    Subtype = Install;\n\n    trigger OnRun()\n    begin\nPage.Run(1);\n    end;\n%s}\n'
+    last = 'codeunit 6 "G"\n{\n    trigger OnInstallAppPerCompany()\n    begin\n    end;\n}\n'
+    (app / 'f.al').write_text(code % '' + last)
+    assert [k for _, k in chk.find_triggers(root, quiet)] == [], chk.find_triggers(root, quiet)
+    for name in ('OnInstallAppPerCompany', 'OnInstallAppPerDatabase', 'OnUpgradePerCompany', 'oncheckpreconditionsperdatabase', 'OnValidateUpgradePerCompany'):
+        (app / 'f.al').write_text(code % ('\n    trigger %s()\n    begin\n    end;\n' % name) + last)
+        assert [k for _, k in chk.find_triggers(root, quiet)] == ['tests/app1 codeunit 5'], name
+# one key stands in one list only
+assert not chk.ALLOWED_WITHOUT_TRIGGERS & (chk.ALLOWED | chk.ALLOWED_SUBSCRIBERS)
 print('self-test OK')
