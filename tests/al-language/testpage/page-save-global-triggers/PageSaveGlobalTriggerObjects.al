@@ -7,7 +7,8 @@
 
 codeunit 84308 "REP GT Log"
 {
-    SingleInstance = true; // singleinstance-shared-on-purpose
+    SingleInstance = true;
+    // singleinstance-shared-on-purpose: the request, card and list page tests read the same subscribers; each test empties the log before it acts
     var
         T: Text;
 
