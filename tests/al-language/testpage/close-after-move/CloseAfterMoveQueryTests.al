@@ -105,20 +105,7 @@ codeunit 65274 "TPG CAM Q Tests"
         Observer.ObserveError('close');
         Observer.Observe('close-log', Log.Take());
         Observer.Observe('stored', Stored());
-        Observer.Expect('invoke-ok', 'Yes');
-        Observer.Expect('invoke|text', '');
-        Observer.Expect('invoke|code', 'PageCloseRequest');
-        Observer.Expect('action', 'R(A.a);R(A.a);W(3);Q(A.a x=A.a a=OK);M(query close);E(A.a x=A.a f= k=No. Yes);R(A.a);Q(A.a x=A.a a=OK);');
-        Observer.Expect('shown-ok', 'No');
-        Observer.Expect('shown-error|text', 'The TestPage is not open.');
-        Observer.Expect('shown-error|code', 'TestPageNotOpened');
-        Observer.Expect('shown-log', '');
-        Observer.Expect('close-ok', 'No');
-        Observer.Expect('close|text', 'The TestPage is not open.');
-        Observer.Expect('close|code', 'TestPageNotOpened');
-        Observer.Expect('close-log', '');
-        Observer.Expect('stored', 'A.a B.b C.c ');
-        Observer.Verify();
+        Observer.Finish();
     end;
 
     [Test]
@@ -182,21 +169,7 @@ codeunit 65274 "TPG CAM Q Tests"
         Observer.ObserveError('close');
         Observer.Observe('close-log', Log.Take());
         Observer.Observe('stored', Stored());
-        Observer.Expect('invoke-ok', 'Yes');
-        Observer.Expect('invoke|text', '');
-        Observer.Expect('invoke|code', 'PageCloseRequest');
-        Observer.Expect('action', 'R(A.a);R(A.a);W(3);Q(A.a x=A.a a=OK);M(query close);E(A.a x=A.a f= k=No. Yes);R(A.a);Q(A.a x=A.a a=OK);');
-        Observer.Expect('shown', 'A.a');
-        Observer.Expect('shown-ok', 'Yes');
-        Observer.Expect('shown-error|text', '');
-        Observer.Expect('shown-error|code', '');
-        Observer.Expect('shown-log', '');
-        Observer.Expect('close-ok', 'Yes');
-        Observer.Expect('close|text', 'The page cannot be closed at this time.');
-        Observer.Expect('close|code', 'FormCloseNotAllowed');
-        Observer.Expect('close-log', 'Q(A.a x=A.a a=OK);');
-        Observer.Expect('stored', 'A.a B.b C.c ');
-        Observer.Verify();
+        Observer.Finish();
     end;
 
     [Test]
@@ -264,21 +237,7 @@ codeunit 65274 "TPG CAM Q Tests"
         Observer.ObserveError('close');
         Observer.Observe('close-log', Log.Take());
         Observer.Observe('stored', Stored());
-        Observer.Expect('editable', 'No');
-        Observer.Expect('invoke-ok', 'Yes');
-        Observer.Expect('invoke|text', '');
-        Observer.Expect('invoke|code', 'PageCloseRequest');
-        Observer.Expect('action', 'R(A.a);R(A.a);W(3);Q(A.a x=A.a a=OK);M(query close);E(A.a x=A.a f= k=No. Yes);R(A.a);Q(A.a x=A.a a=OK);');
-        Observer.Expect('shown-ok', 'No');
-        Observer.Expect('shown-error|text', 'The TestPage is not open.');
-        Observer.Expect('shown-error|code', 'TestPageNotOpened');
-        Observer.Expect('shown-log', '');
-        Observer.Expect('close-ok', 'No');
-        Observer.Expect('close|text', 'The TestPage is not open.');
-        Observer.Expect('close|code', 'TestPageNotOpened');
-        Observer.Expect('close-log', '');
-        Observer.Expect('stored', 'A.a B.b C.c ');
-        Observer.Verify();
+        Observer.Finish();
     end;
 
     [Test]
@@ -347,22 +306,7 @@ codeunit 65274 "TPG CAM Q Tests"
         Observer.ObserveError('close');
         Observer.Observe('close-log', Log.Take());
         Observer.Observe('stored', Stored());
-        Observer.Expect('editable', 'No');
-        Observer.Expect('invoke-ok', 'Yes');
-        Observer.Expect('invoke|text', '');
-        Observer.Expect('invoke|code', 'PageCloseRequest');
-        Observer.Expect('action', 'R(A.a);R(A.a);W(3);Q(A.a x=A.a a=OK);M(query close);E(A.a x=A.a f= k=No. Yes);R(A.a);Q(A.a x=A.a a=OK);');
-        Observer.Expect('shown', 'A.a');
-        Observer.Expect('shown-ok', 'Yes');
-        Observer.Expect('shown-error|text', '');
-        Observer.Expect('shown-error|code', '');
-        Observer.Expect('shown-log', '');
-        Observer.Expect('close-ok', 'Yes');
-        Observer.Expect('close|text', 'The page cannot be closed at this time.');
-        Observer.Expect('close|code', 'FormCloseNotAllowed');
-        Observer.Expect('close-log', 'Q(A.a x=A.a a=OK);');
-        Observer.Expect('stored', 'A.a B.b C.c ');
-        Observer.Verify();
+        Observer.Finish();
     end;
 
     [Test]
@@ -399,12 +343,7 @@ codeunit 65274 "TPG CAM Q Tests"
         Observer.ObserveError('run');
         Observer.Observe('log', Log.Take());
         Observer.Observe('stored', Stored());
-        Observer.Expect('run-ok', 'Yes');
-        Observer.Expect('run|text', 'The TestPage is not open.');
-        Observer.Expect('run|code', 'TestPageNotOpened');
-        Observer.Expect('log', 'H.in;R(A.a);R(A.a);W(3);Q(A.a x=A.a a=OK);M(query close);E(A.a x=A.a f= k=No. Yes);R(A.a);Q(A.a x=A.a a=OK);H.out;H.shown-error The TestPage is not open.;');
-        Observer.Expect('stored', 'A.a B.b C.c ');
-        Observer.Verify();
+        Observer.Finish();
     end;
 
     [Test]
@@ -441,12 +380,7 @@ codeunit 65274 "TPG CAM Q Tests"
         Observer.ObserveError('run');
         Observer.Observe('log', Log.Take());
         Observer.Observe('stored', Stored());
-        Observer.Expect('run-ok', 'Yes');
-        Observer.Expect('run|text', 'The page cannot be closed at this time.');
-        Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('log', 'H.in;R(A.a);R(A.a);W(3);Q(A.a x=A.a a=OK);M(query close);E(A.a x=A.a f= k=No. Yes);R(A.a);Q(A.a x=A.a a=OK);H.out;H.shown A.a;Q(A.a x=A.a a=OK);');
-        Observer.Expect('stored', 'A.a B.b C.c ');
-        Observer.Verify();
+        Observer.Finish();
     end;
 
     [Test]
@@ -509,20 +443,7 @@ codeunit 65274 "TPG CAM Q Tests"
         Observer.ObserveError('close');
         Observer.Observe('close-log', Log.Take());
         Observer.Observe('stored', Stored());
-        Observer.Expect('invoke-ok', 'Yes');
-        Observer.Expect('invoke|text', '');
-        Observer.Expect('invoke|code', 'PageCloseRequest');
-        Observer.Expect('action', 'R(A.a);R(A.a);W(3);Q(A.a x=A.a a=OK);M(query close);E(A.a x=A.a f= k=No. Yes);R(A.a);Q(A.a x=A.a a=OK);');
-        Observer.Expect('shown-ok', 'No');
-        Observer.Expect('shown-error|text', 'The TestPage is not open.');
-        Observer.Expect('shown-error|code', 'TestPageNotOpened');
-        Observer.Expect('shown-log', '');
-        Observer.Expect('close-ok', 'No');
-        Observer.Expect('close|text', 'The TestPage is not open.');
-        Observer.Expect('close|code', 'TestPageNotOpened');
-        Observer.Expect('close-log', '');
-        Observer.Expect('stored', 'A.a B.b C.c ');
-        Observer.Verify();
+        Observer.Finish();
     end;
 
     [Test]
@@ -586,21 +507,7 @@ codeunit 65274 "TPG CAM Q Tests"
         Observer.ObserveError('close');
         Observer.Observe('close-log', Log.Take());
         Observer.Observe('stored', Stored());
-        Observer.Expect('invoke-ok', 'Yes');
-        Observer.Expect('invoke|text', '');
-        Observer.Expect('invoke|code', 'PageCloseRequest');
-        Observer.Expect('action', 'R(A.a);R(A.a);W(3);Q(A.a x=A.a a=OK);M(query close);E(A.a x=A.a f= k=No. Yes);R(A.a);Q(A.a x=A.a a=OK);');
-        Observer.Expect('shown', 'A.a');
-        Observer.Expect('shown-ok', 'Yes');
-        Observer.Expect('shown-error|text', '');
-        Observer.Expect('shown-error|code', '');
-        Observer.Expect('shown-log', '');
-        Observer.Expect('close-ok', 'Yes');
-        Observer.Expect('close|text', 'The page cannot be closed at this time.');
-        Observer.Expect('close|code', 'FormCloseNotAllowed');
-        Observer.Expect('close-log', 'Q(A.a x=A.a a=OK);');
-        Observer.Expect('stored', 'A.a B.b C.c ');
-        Observer.Verify();
+        Observer.Finish();
     end;
 
     [Test]
@@ -663,20 +570,7 @@ codeunit 65274 "TPG CAM Q Tests"
         Observer.ObserveError('close');
         Observer.Observe('close-log', Log.Take());
         Observer.Observe('stored', Stored());
-        Observer.Expect('invoke-ok', 'Yes');
-        Observer.Expect('invoke|text', '');
-        Observer.Expect('invoke|code', 'PageCloseRequest');
-        Observer.Expect('action', 'R(A.a);R(A.a);W(3);Q(A.a x=A.a a=OK);M(query close);E(A.a x=A.a f= k=No. Yes);R(A.a);Q(A.a x=A.a a=OK);');
-        Observer.Expect('shown-ok', 'No');
-        Observer.Expect('shown-error|text', 'The TestPage is not open.');
-        Observer.Expect('shown-error|code', 'TestPageNotOpened');
-        Observer.Expect('shown-log', '');
-        Observer.Expect('close-ok', 'No');
-        Observer.Expect('close|text', 'The TestPage is not open.');
-        Observer.Expect('close|code', 'TestPageNotOpened');
-        Observer.Expect('close-log', '');
-        Observer.Expect('stored', 'A.a B.b C.c ');
-        Observer.Verify();
+        Observer.Finish();
     end;
 
     [Test]
@@ -740,21 +634,7 @@ codeunit 65274 "TPG CAM Q Tests"
         Observer.ObserveError('close');
         Observer.Observe('close-log', Log.Take());
         Observer.Observe('stored', Stored());
-        Observer.Expect('invoke-ok', 'Yes');
-        Observer.Expect('invoke|text', '');
-        Observer.Expect('invoke|code', 'PageCloseRequest');
-        Observer.Expect('action', 'R(A.a);R(A.a);W(3);Q(A.a x=A.a a=OK);M(query close);E(A.a x=A.a f= k=No. Yes);R(A.a);Q(A.a x=A.a a=OK);');
-        Observer.Expect('shown', 'A.a');
-        Observer.Expect('shown-ok', 'Yes');
-        Observer.Expect('shown-error|text', '');
-        Observer.Expect('shown-error|code', '');
-        Observer.Expect('shown-log', '');
-        Observer.Expect('close-ok', 'Yes');
-        Observer.Expect('close|text', 'The page cannot be closed at this time.');
-        Observer.Expect('close|code', 'FormCloseNotAllowed');
-        Observer.Expect('close-log', 'Q(A.a x=A.a a=OK);');
-        Observer.Expect('stored', 'A.a B.b C.c ');
-        Observer.Verify();
+        Observer.Finish();
     end;
 
     [Test]
@@ -817,20 +697,7 @@ codeunit 65274 "TPG CAM Q Tests"
         Observer.ObserveError('close');
         Observer.Observe('close-log', Log.Take());
         Observer.Observe('stored', Stored());
-        Observer.Expect('invoke-ok', 'Yes');
-        Observer.Expect('invoke|text', '');
-        Observer.Expect('invoke|code', 'PageCloseRequest');
-        Observer.Expect('action', 'R(A.a);R(A.a);W(3);Q(A.a x=A.a a=OK);M(query close);E(A.a x=A.a f= k=No. Yes);R(A.a);Q(A.a x=A.a a=OK);');
-        Observer.Expect('shown-ok', 'No');
-        Observer.Expect('shown-error|text', 'The TestPage is not open.');
-        Observer.Expect('shown-error|code', 'TestPageNotOpened');
-        Observer.Expect('shown-log', '');
-        Observer.Expect('close-ok', 'No');
-        Observer.Expect('close|text', 'The TestPage is not open.');
-        Observer.Expect('close|code', 'TestPageNotOpened');
-        Observer.Expect('close-log', '');
-        Observer.Expect('stored', 'A.a B.b C.c ');
-        Observer.Verify();
+        Observer.Finish();
     end;
 
     [Test]
@@ -894,21 +761,7 @@ codeunit 65274 "TPG CAM Q Tests"
         Observer.ObserveError('close');
         Observer.Observe('close-log', Log.Take());
         Observer.Observe('stored', Stored());
-        Observer.Expect('invoke-ok', 'Yes');
-        Observer.Expect('invoke|text', '');
-        Observer.Expect('invoke|code', 'PageCloseRequest');
-        Observer.Expect('action', 'R(A.a);R(A.a);W(3);Q(A.a x=A.a a=OK);M(query close);E(A.a x=A.a f= k=No. Yes);R(A.a);Q(A.a x=A.a a=OK);');
-        Observer.Expect('shown', 'A.a');
-        Observer.Expect('shown-ok', 'Yes');
-        Observer.Expect('shown-error|text', '');
-        Observer.Expect('shown-error|code', '');
-        Observer.Expect('shown-log', '');
-        Observer.Expect('close-ok', 'Yes');
-        Observer.Expect('close|text', 'The page cannot be closed at this time.');
-        Observer.Expect('close|code', 'FormCloseNotAllowed');
-        Observer.Expect('close-log', 'Q(A.a x=A.a a=OK);');
-        Observer.Expect('stored', 'A.a B.b C.c ');
-        Observer.Verify();
+        Observer.Finish();
     end;
 
     [Test]
@@ -971,20 +824,7 @@ codeunit 65274 "TPG CAM Q Tests"
         Observer.ObserveError('close');
         Observer.Observe('close-log', Log.Take());
         Observer.Observe('stored', Stored());
-        Observer.Expect('invoke-ok', 'Yes');
-        Observer.Expect('invoke|text', '');
-        Observer.Expect('invoke|code', 'PageCloseRequest');
-        Observer.Expect('action', 'R(A.a);R(A.a);W(3);Q(A.a x=A.a a=OK);M(query close);E(A.a x=A.a f= k=No. Yes);R(A.a);Q(A.a x=A.a a=OK);X(A.a x=A.a);');
-        Observer.Expect('shown-ok', 'No');
-        Observer.Expect('shown-error|text', 'The TestPage is not open.');
-        Observer.Expect('shown-error|code', 'TestPageNotOpened');
-        Observer.Expect('shown-log', '');
-        Observer.Expect('close-ok', 'No');
-        Observer.Expect('close|text', 'The TestPage is not open.');
-        Observer.Expect('close|code', 'TestPageNotOpened');
-        Observer.Expect('close-log', '');
-        Observer.Expect('stored', 'A.a B.b C.c ');
-        Observer.Verify();
+        Observer.Finish();
     end;
 
     [Test]
@@ -1048,21 +888,7 @@ codeunit 65274 "TPG CAM Q Tests"
         Observer.ObserveError('close');
         Observer.Observe('close-log', Log.Take());
         Observer.Observe('stored', Stored());
-        Observer.Expect('invoke-ok', 'Yes');
-        Observer.Expect('invoke|text', '');
-        Observer.Expect('invoke|code', 'PageCloseRequest');
-        Observer.Expect('action', 'R(A.a);R(A.a);W(3);Q(A.a x=A.a a=OK);M(query close);E(A.a x=A.a f= k=No. Yes);R(A.a);Q(A.a x=A.a a=OK);');
-        Observer.Expect('shown', 'A.a');
-        Observer.Expect('shown-ok', 'Yes');
-        Observer.Expect('shown-error|text', '');
-        Observer.Expect('shown-error|code', '');
-        Observer.Expect('shown-log', '');
-        Observer.Expect('close-ok', 'Yes');
-        Observer.Expect('close|text', 'The page cannot be closed at this time.');
-        Observer.Expect('close|code', 'FormCloseNotAllowed');
-        Observer.Expect('close-log', 'Q(A.a x=A.a a=OK);');
-        Observer.Expect('stored', 'A.a B.b C.c ');
-        Observer.Verify();
+        Observer.Finish();
     end;
 
     [Test]
@@ -1125,20 +951,7 @@ codeunit 65274 "TPG CAM Q Tests"
         Observer.ObserveError('close');
         Observer.Observe('close-log', Log.Take());
         Observer.Observe('stored', Stored());
-        Observer.Expect('invoke-ok', 'Yes');
-        Observer.Expect('invoke|text', '');
-        Observer.Expect('invoke|code', 'PageCloseRequest');
-        Observer.Expect('action', 'W(3);Q(A.a x=A.a a=OK);M(query close);E(A.a x=A.a f= k=No. Yes);Q(A.a x=A.a a=OK);');
-        Observer.Expect('shown-ok', 'No');
-        Observer.Expect('shown-error|text', 'The TestPage is not open.');
-        Observer.Expect('shown-error|code', 'TestPageNotOpened');
-        Observer.Expect('shown-log', '');
-        Observer.Expect('close-ok', 'No');
-        Observer.Expect('close|text', 'The TestPage is not open.');
-        Observer.Expect('close|code', 'TestPageNotOpened');
-        Observer.Expect('close-log', '');
-        Observer.Expect('stored', 'A.a B.b C.c ');
-        Observer.Verify();
+        Observer.Finish();
     end;
 
     [Test]
@@ -1202,21 +1015,7 @@ codeunit 65274 "TPG CAM Q Tests"
         Observer.ObserveError('close');
         Observer.Observe('close-log', Log.Take());
         Observer.Observe('stored', Stored());
-        Observer.Expect('invoke-ok', 'Yes');
-        Observer.Expect('invoke|text', '');
-        Observer.Expect('invoke|code', 'PageCloseRequest');
-        Observer.Expect('action', 'W(3);Q(A.a x=A.a a=OK);M(query close);E(A.a x=A.a f= k=No. Yes);Q(A.a x=A.a a=OK);');
-        Observer.Expect('shown', 'A.a');
-        Observer.Expect('shown-ok', 'Yes');
-        Observer.Expect('shown-error|text', '');
-        Observer.Expect('shown-error|code', '');
-        Observer.Expect('shown-log', '');
-        Observer.Expect('close-ok', 'Yes');
-        Observer.Expect('close|text', 'The page cannot be closed at this time.');
-        Observer.Expect('close|code', 'FormCloseNotAllowed');
-        Observer.Expect('close-log', 'Q(A.a x=A.a a=OK);');
-        Observer.Expect('stored', 'A.a B.b C.c ');
-        Observer.Verify();
+        Observer.Finish();
     end;
 
     [TryFunction]
