@@ -82,60 +82,6 @@ codeunit 51547 "LKV Lookup Callee Tests"
         Observer.Verify();
     end;
 
-    // Guess: the page renames a stored row whose key a trigger changed.
-    [Test]
-    [HandlerFunctions('H_Raise')]
-    procedure SetAssignsKey_Stored()
-    var
-        Host: Record "LKV Host";
-        LookupCode: Text;
-        Reading: Text;
-    begin
-        Start();
-        Mode := 2;
-        Host.Init();
-        Host."No." := 'H1';
-        Host.Insert(false);
-        GHost.OpenEdit();
-        Log.Clear();
-        BindSubscription(this);
-        LookupCode := Outcome(TryLookup_Host());
-        UnbindSubscription(this);
-        Reading := 'l=' + LookupCode + ' h=' + Format(Log.HandlerCount()) + ' s=' + SetOutcome + ' ref=' + Page_Ref_Host() + ' key=' + Page_Key_Host() + ' set=' + Page_Set_Host();
-        Reading += ' rows=' + Rows_Host() + ' log=' + Log.Take();
-        Reading += ' | c=' + Outcome(TryClose_Host());
-        Reading += ' rows=' + Rows_Host() + ' log=' + Log.Take();
-        Observer.Observe('reading', Reading);
-        Observer.Expect('reading', 'l=none h=1 s=none ref= key=Z1 set=a rows=1:H1 log=vSK | c=none rows=1:Z1 sk=a log=tRen,pMod,tMod'); // guess
-        Observer.Verify();
-    end;
-
-    // Guess: the row is inserted under the typed key before the trigger changes it, then renamed.
-    [Test]
-    [HandlerFunctions('H_Raise')]
-    procedure SetAssignsKey_NewTypedKey()
-    var
-        LookupCode: Text;
-        Reading: Text;
-    begin
-        Start();
-        Mode := 2;
-        GHost.OpenEdit();
-        Observer.Observe('key set', Outcome(TrySetKey_Host('N1')));
-        Log.Clear();
-        BindSubscription(this);
-        LookupCode := Outcome(TryLookup_Host());
-        UnbindSubscription(this);
-        Reading := 'l=' + LookupCode + ' h=' + Format(Log.HandlerCount()) + ' s=' + SetOutcome + ' ref=' + Page_Ref_Host() + ' key=' + Page_Key_Host() + ' set=' + Page_Set_Host();
-        Reading += ' rows=' + Rows_Host() + ' log=' + Log.Take();
-        Reading += ' | c=' + Outcome(TryClose_Host());
-        Reading += ' rows=' + Rows_Host() + ' log=' + Log.Take();
-        Observer.Observe('reading', Reading);
-        Observer.Expect('key set', 'none');
-        Observer.Expect('reading', 'l=none h=1 s=none ref= key=Z1 set=a rows=1:N1 log=pIns,tIns,vSK | c=none rows=1:Z1 sk=a log=tRen,pMod,tMod'); // guess
-        Observer.Verify();
-    end;
-
     // Guess: the other field is saved with the set field at close.
     [Test]
     [HandlerFunctions('H_Raise')]
@@ -244,60 +190,6 @@ codeunit 51547 "LKV Lookup Callee Tests"
         Observer.Verify();
     end;
 
-    // Guess: a changed key on a stored row is renamed when the page saves it.
-    [Test]
-    [HandlerFunctions('H_Raise')]
-    procedure SetKey_Stored()
-    var
-        Host: Record "LKV Host";
-        LookupCode: Text;
-        Reading: Text;
-    begin
-        Start();
-        Mode := 5;
-        Host.Init();
-        Host."No." := 'H1';
-        Host.Insert(false);
-        GHost.OpenEdit();
-        Log.Clear();
-        BindSubscription(this);
-        LookupCode := Outcome(TryLookup_Host());
-        UnbindSubscription(this);
-        Reading := 'l=' + LookupCode + ' h=' + Format(Log.HandlerCount()) + ' s=' + SetOutcome + ' ref=' + Page_Ref_Host() + ' key=' + Page_Key_Host() + ' set=' + Page_Set_Host();
-        Reading += ' rows=' + Rows_Host() + ' log=' + Log.Take();
-        Reading += ' | c=' + Outcome(TryClose_Host());
-        Reading += ' rows=' + Rows_Host() + ' log=' + Log.Take();
-        Observer.Observe('reading', Reading);
-        Observer.Expect('reading', 'l=none h=1 s=none ref= key=N2 set=N2 rows=1:H1 log=vNo | c=none rows=1:N2 log=tRen'); // guess
-        Observer.Verify();
-    end;
-
-    // Guess: the first key is inserted when the value is set, then renamed at close.
-    [Test]
-    [HandlerFunctions('H_Raise')]
-    procedure SetKey_NewTypedKey()
-    var
-        LookupCode: Text;
-        Reading: Text;
-    begin
-        Start();
-        Mode := 5;
-        GHost.OpenEdit();
-        Observer.Observe('key set', Outcome(TrySetKey_Host('N1')));
-        Log.Clear();
-        BindSubscription(this);
-        LookupCode := Outcome(TryLookup_Host());
-        UnbindSubscription(this);
-        Reading := 'l=' + LookupCode + ' h=' + Format(Log.HandlerCount()) + ' s=' + SetOutcome + ' ref=' + Page_Ref_Host() + ' key=' + Page_Key_Host() + ' set=' + Page_Set_Host();
-        Reading += ' rows=' + Rows_Host() + ' log=' + Log.Take();
-        Reading += ' | c=' + Outcome(TryClose_Host());
-        Reading += ' rows=' + Rows_Host() + ' log=' + Log.Take();
-        Observer.Observe('reading', Reading);
-        Observer.Expect('key set', 'none');
-        Observer.Expect('reading', 'l=none h=1 s=none ref= key=N2 set=N2 rows=1:N1 log=pIns,tIns,vNo | c=none rows=1:N2 log=tRen'); // guess
-        Observer.Verify();
-    end;
-
     // Guess: a blank second key field does not stop the insert during the lookup.
     [Test]
     [HandlerFunctions('H_Raise')]
@@ -349,6 +241,118 @@ codeunit 51547 "LKV Lookup Callee Tests"
         Reading += ' rows=' + Rows_Host() + ' log=' + Log.Take();
         Observer.Observe('reading', Reading);
         Observer.Expect('reading', 'l=none h=1 s=none ref=C1 key=H1 set=C1 rows=1:H1 log=vRef | c=none rows=1:H1 ref=C1 log=pMod,tMod'); // guess
+        Observer.Verify();
+    end;
+
+    // Guess: the page renames a stored row whose key a trigger changed.
+    [Test]
+    [HandlerFunctions('H_Raise')]
+    procedure SetAssignsKey_Stored()
+    var
+        Host: Record "LKV Host";
+        LookupCode: Text;
+        Reading: Text;
+    begin
+        Start();
+        CloseLeftOpen();
+        Mode := 2;
+        Host.Init();
+        Host."No." := 'H1';
+        Host.Insert(false);
+        GHost.OpenEdit();
+        Log.Clear();
+        BindSubscription(this);
+        LookupCode := Outcome(TryLookup_Host());
+        UnbindSubscription(this);
+        Reading := 'l=' + LookupCode + ' h=' + Format(Log.HandlerCount()) + ' s=' + SetOutcome + ' ref=' + Page_Ref_Host() + ' key=' + Page_Key_Host() + ' set=' + Page_Set_Host();
+        Reading += ' rows=' + Rows_Host() + ' log=' + Log.Take();
+        Reading += ' | c=' + Outcome(TryClose_Host());
+        Reading += ' rows=' + Rows_Host() + ' log=' + Log.Take();
+        Observer.Observe('reading', Reading);
+        Observer.Expect('reading', 'l=none h=1 s=none ref= key=Z1 set=a rows=1:H1 log=vSK | c=none rows=1:Z1 sk=a log=tRen,pMod,tMod'); // guess
+        Observer.Verify();
+    end;
+
+    // Guess: the row is inserted under the typed key before the trigger changes it, then renamed.
+    [Test]
+    [HandlerFunctions('H_Raise')]
+    procedure SetAssignsKey_NewTypedKey()
+    var
+        LookupCode: Text;
+        Reading: Text;
+    begin
+        Start();
+        CloseLeftOpen();
+        Mode := 2;
+        GHost.OpenEdit();
+        Observer.Observe('key set', Outcome(TrySetKey_Host('N1')));
+        Log.Clear();
+        BindSubscription(this);
+        LookupCode := Outcome(TryLookup_Host());
+        UnbindSubscription(this);
+        Reading := 'l=' + LookupCode + ' h=' + Format(Log.HandlerCount()) + ' s=' + SetOutcome + ' ref=' + Page_Ref_Host() + ' key=' + Page_Key_Host() + ' set=' + Page_Set_Host();
+        Reading += ' rows=' + Rows_Host() + ' log=' + Log.Take();
+        Reading += ' | c=' + Outcome(TryClose_Host());
+        Reading += ' rows=' + Rows_Host() + ' log=' + Log.Take();
+        Observer.Observe('reading', Reading);
+        Observer.Expect('key set', 'none');
+        Observer.Expect('reading', 'l=none h=1 s=none ref= key=Z1 set=a rows=1:N1 log=pIns,tIns,vSK | c=none rows=1:Z1 sk=a log=tRen,pMod,tMod'); // guess
+        Observer.Verify();
+    end;
+
+    // Guess: a changed key on a stored row is renamed when the page saves it.
+    [Test]
+    [HandlerFunctions('H_Raise')]
+    procedure SetKey_Stored()
+    var
+        Host: Record "LKV Host";
+        LookupCode: Text;
+        Reading: Text;
+    begin
+        Start();
+        CloseLeftOpen();
+        Mode := 5;
+        Host.Init();
+        Host."No." := 'H1';
+        Host.Insert(false);
+        GHost.OpenEdit();
+        Log.Clear();
+        BindSubscription(this);
+        LookupCode := Outcome(TryLookup_Host());
+        UnbindSubscription(this);
+        Reading := 'l=' + LookupCode + ' h=' + Format(Log.HandlerCount()) + ' s=' + SetOutcome + ' ref=' + Page_Ref_Host() + ' key=' + Page_Key_Host() + ' set=' + Page_Set_Host();
+        Reading += ' rows=' + Rows_Host() + ' log=' + Log.Take();
+        Reading += ' | c=' + Outcome(TryClose_Host());
+        Reading += ' rows=' + Rows_Host() + ' log=' + Log.Take();
+        Observer.Observe('reading', Reading);
+        Observer.Expect('reading', 'l=none h=1 s=none ref= key=N2 set=N2 rows=1:H1 log=vNo | c=none rows=1:N2 log=tRen'); // guess
+        Observer.Verify();
+    end;
+
+    // Guess: the first key is inserted when the value is set, then renamed at close.
+    [Test]
+    [HandlerFunctions('H_Raise')]
+    procedure SetKey_NewTypedKey()
+    var
+        LookupCode: Text;
+        Reading: Text;
+    begin
+        Start();
+        CloseLeftOpen();
+        Mode := 5;
+        GHost.OpenEdit();
+        Observer.Observe('key set', Outcome(TrySetKey_Host('N1')));
+        Log.Clear();
+        BindSubscription(this);
+        LookupCode := Outcome(TryLookup_Host());
+        UnbindSubscription(this);
+        Reading := 'l=' + LookupCode + ' h=' + Format(Log.HandlerCount()) + ' s=' + SetOutcome + ' ref=' + Page_Ref_Host() + ' key=' + Page_Key_Host() + ' set=' + Page_Set_Host();
+        Reading += ' rows=' + Rows_Host() + ' log=' + Log.Take();
+        Reading += ' | c=' + Outcome(TryClose_Host());
+        Reading += ' rows=' + Rows_Host() + ' log=' + Log.Take();
+        Observer.Observe('reading', Reading);
+        Observer.Expect('key set', 'none');
+        Observer.Expect('reading', 'l=none h=1 s=none ref= key=N2 set=N2 rows=1:N1 log=pIns,tIns,vNo | c=none rows=1:N2 log=tRen'); // guess
         Observer.Verify();
     end;
 
@@ -495,15 +499,9 @@ codeunit 51547 "LKV Lookup Callee Tests"
         Host2: Record "LKV Host2";
         HostP: Record "LKS HostP";
     begin
-        // A test that fails leaves its observations, its binding and an open page behind.
+        // A test that fails leaves its observations and its binding behind.
         Clear(Observer);
         if UnbindSubscription(this) then;
-        if not TryClose_Host() then
-            ClearLastError();
-        if not TryClose_Ins() then
-            ClearLastError();
-        if not TryClose_Two() then
-            ClearLastError();
         Rel.DeleteAll();
         Host.DeleteAll();
         HostIns.DeleteAll();
@@ -516,6 +514,13 @@ codeunit 51547 "LKV Lookup Callee Tests"
         Log.Clear();
         Mode := 0;
         SetOutcome := 'not run';
+    end;
+
+    // A key change can make List.Close() raise, and the global keeps the open page for the next test. The four key cells come last and close it first.
+    local procedure CloseLeftOpen()
+    begin
+        if not TryClose_Host() then
+            ClearLastError();
     end;
 
     local procedure Outcome(Ok: Boolean): Text
