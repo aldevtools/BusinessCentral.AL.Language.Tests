@@ -114,7 +114,7 @@ codeunit 79734 "BVRL Tests"
     end;
 
     [Test]
-    procedure Key()
+    procedure KeyOnly()
     begin
         Key_Stored();
         Key_Temporary();
