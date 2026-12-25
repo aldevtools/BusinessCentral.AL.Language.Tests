@@ -98,7 +98,8 @@ def problems(cites, run_info, on_branch, unchanged_since, latest_green):
 
 
 def git(*args):
-    return subprocess.run(['git', *args], capture_output=True, text=True)
+    # a test resource may hold bytes that are no UTF-8 on purpose
+    return subprocess.run(['git', *args], capture_output=True, text=True, errors='replace')
 
 
 def code_unchanged(old_sha, new_sha, path):

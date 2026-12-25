@@ -109,6 +109,10 @@ expect('identity: global triggers', run({'t.al': T_GT_OLD}, {'t.al': T_GT_NEW}),
 expect('identity not asked', run({'t.al': T_OLD.replace('first write', 'write')}, {'t.al': T_NEW.replace('first write', 'write')}), None)
 # a report extension is never merged
 expect('report extension', run({'r.al': 'reportextension 5 "E" extends "R"\n{\n}\n'}, {}), 'report extension "E" removed')
+# a file that moved to another folder of the same app keeps its objects; the same name in another app does not count
+EXT = 'reportextension 5 "E" extends "R"\n{\n}\n'
+expect('moved file', run({'tests/app/a/r.al': EXT}, {'tests/app/b/r.al': EXT}), None)
+expect('other app', run({'tests/app/a/r.al': EXT}, {'tests/other/r.al': EXT}), 'report extension "E" removed')
 # a table with a static subscriber is never merged, away or as the survivor
 SUB = ('codeunit 6 "S"\n{\n    [EventSubscriber(ObjectType::Table, Database::"Row", \'OnAfterValidateEvent\', \'Name\', false, false)]\n'
        '    local procedure H()\n    begin\n    end;\n}\n')
