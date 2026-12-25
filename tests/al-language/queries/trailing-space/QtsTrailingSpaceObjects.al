@@ -27,6 +27,30 @@ table 88651 "QTS Header"
     keys { key(PK; No) { Clustered = true; } }
 }
 
+table 88652 "QTS Relation"
+{
+    fields
+    {
+        field(1; No; Integer) { }
+        field(2; Star; Integer) { TableRelation = "QTS Row".No where(G = filter('*A')); }
+        field(3; Plain; Integer) { TableRelation = "QTS Row".No where(G = filter('A')); }
+        field(4; TwoChars; Integer) { TableRelation = "QTS Row".No where(G = filter('??')); }
+        field(5; Constant; Integer) { TableRelation = "QTS Row".No where(G = const('A')); }
+        field(6; "Ends A"; Integer)
+        {
+            FieldClass = FlowField;
+            CalcFormula = count("QTS Row" where(G = filter('*A')));
+        }
+        field(7; "G Filter"; Text[20]) { FieldClass = FlowFilter; }
+        field(8; "Flow Filtered"; Integer)
+        {
+            FieldClass = FlowField;
+            CalcFormula = count("QTS Row" where(G = field("G Filter")));
+        }
+    }
+    keys { key(PK; No) { Clustered = true; } }
+}
+
 query 88652 "QTS Group Text"
 {
     OrderBy = ascending(G);

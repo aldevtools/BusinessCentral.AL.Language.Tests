@@ -720,4 +720,122 @@ codeunit 88658 "QTS Query Trailing Filter"
         Assert.AreEqual('2,4,', TemporaryRows('? '), 'temporary record ? ');
         Assert.AreEqual('2,4,', Rows('? '), 'query ? ');
     end;
+
+    local procedure BlankRows()
+    begin
+        Initialize();
+        Ins(1, 'A', 1);
+        Ins(2, 'A ', 2);
+        Ins(3, '', 3);
+        Ins(4, ' ', 4);
+        Ins(5, '  ', 5);
+    end;
+
+    local procedure AssertNotInRelation(Value: Integer)
+    begin
+        Assert.ExpectedError(StrSubstNo('contains a value (%1) that cannot be found in the related table', Value));
+    end;
+
+    [Test]
+    procedure TableRelation_WildcardFilter_CountsTrailingSpaces()
+    var
+        Rel: Record "QTS Relation";
+    begin
+        BlankRows();
+        Rel.Validate(Star, 1);
+        asserterror Rel.Validate(Star, 2);
+        AssertNotInRelation(2);
+        Rel.Validate(TwoChars, 2);
+        asserterror Rel.Validate(TwoChars, 1);
+        AssertNotInRelation(1);
+    end;
+
+    [Test]
+    procedure TableRelation_PlainAndConstant_IgnoreTrailingSpaces()
+    var
+        Rel: Record "QTS Relation";
+    begin
+        BlankRows();
+        Rel.Validate(Plain, 1);
+        Rel.Validate(Plain, 2);
+        Rel.Validate(Constant, 1);
+        Rel.Validate(Constant, 2);
+    end;
+
+    [Test]
+    procedure FlowField_ConstantFilter_CountsTrailingSpaces()
+    var
+        Rel: Record "QTS Relation";
+    begin
+        BlankRows();
+        Rel.CalcFields("Ends A");
+        Assert.AreEqual(1, Rel."Ends A", 'where(G = filter(*A))');
+    end;
+
+    [Test]
+    procedure FlowField_FlowFilter_CountsTrailingSpaces()
+    var
+        Rel: Record "QTS Relation";
+    begin
+        BlankRows();
+        Rel.SetFilter("G Filter", '*A');
+        Rel.CalcFields("Flow Filtered");
+        Assert.AreEqual(1, Rel."Flow Filtered", 'where(G = field("G Filter"))');
+    end;
+
+    [Test]
+    procedure BlankExpression_OnAColumn_SetsNoFilter()
+    var
+        Plain: Query "QTS Code Text";
+        Grouped: Query "QTS Group Text";
+        Result: Text;
+    begin
+        BlankRows();
+        Plain.SetFilter(G, ' ');
+        Assert.AreEqual('', Plain.GetFilter(G), 'GetFilter, plain');
+        Assert.AreEqual('', Plain.GetFilters(), 'GetFilters, plain');
+        Plain.Open();
+        while Plain.Read() do
+            Result += StrSubstNo('%1,', Plain.No);
+        Plain.Close();
+        Assert.AreEqual('1,2,3,4,5,', Result, 'rows, plain');
+
+        Result := '';
+        Grouped.SetFilter(G, ' ');
+        Assert.AreEqual('', Grouped.GetFilter(G), 'GetFilter, grouped');
+        Assert.AreEqual('', Grouped.GetFilters(), 'GetFilters, grouped');
+        Grouped.Open();
+        while Grouped.Read() do
+            Result += StrSubstNo('[%1|%2]', Grouped.G, Grouped.Cnt);
+        Grouped.Close();
+        Assert.AreEqual('[|3][A|2]', Result, 'rows, grouped');
+    end;
+
+    [Test]
+    procedure BlankExpression_OnAFilterElement_SetsNoFilter()
+    var
+        Plain: Query "QTS Filter Element";
+        Grouped: Query "QTS Elem Grouped";
+        Result: Text;
+    begin
+        BlankRows();
+        Plain.SetFilter(GF, ' ');
+        Assert.AreEqual('', Plain.GetFilter(GF), 'GetFilter, plain');
+        Assert.AreEqual('', Plain.GetFilters(), 'GetFilters, plain');
+        Plain.Open();
+        while Plain.Read() do
+            Result += StrSubstNo('%1,', Plain.No);
+        Plain.Close();
+        Assert.AreEqual('1,2,3,4,5,', Result, 'rows, plain');
+
+        Result := '';
+        Grouped.SetFilter(GF, '   ');
+        Assert.AreEqual('', Grouped.GetFilter(GF), 'GetFilter, grouped');
+        Assert.AreEqual('', Grouped.GetFilters(), 'GetFilters, grouped');
+        Grouped.Open();
+        while Grouped.Read() do
+            Result += StrSubstNo('[%1|%2]', Grouped.G, Grouped.Cnt);
+        Grouped.Close();
+        Assert.AreEqual('[|3][A|2]', Result, 'rows, grouped');
+    end;
 }
