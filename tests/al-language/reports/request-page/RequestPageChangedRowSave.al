@@ -1,10 +1,13 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-report-request-page
 // Scope: in-scope
-// Fixtures used: Probe Observer (69160), SH Trace (53001), LT Y Line (75530), ALT Triggered (60002), ALT Trigger Log (60003); own reports 81430 - 81438
+// Fixtures used: Probe Observer (69160), SH Trace (53001), LT Y Line (75530), ALT Triggered (60002), ALT Trigger Log (60003); own reports 81430 - 81438, 81440 and 81441
 // Probe (al-runner issue 6924): what OK and Cancel do with a row that a request page handler changed. Dimensions: a temporary source table, with
 //   and without a row; a database table; a table with and without its own code; OnModifyRecord that returns true or false; ModifyAllowed = false.
-//   The result line has, in order: what the controls showed at the open, then for OnModifyRecord, OnQueryClosePage, OnClosePage and OnPreReport the
+//   The result line has, in order: what the controls showed at the open; 'set', logged by the handler after its last SetValue and before OK or
+//   Cancel, on a database table with the rows and triggers stored at that point; for OnModifyRecord, OnQueryClosePage, OnClosePage and OnPreReport the
 //   fields of Rec and the rows of its table; then the stored rows and the table triggers that ran.
+//   Codeunit 60025 "ALT Global Trigger Sub" turns on the global triggers for table ALT Triggered, so the DbTableCode tests also log
+//   OnGlobalModify and the like.
 // Results: still measuring (every test ends with Observer.Finish until the values of BC are in).
 // Already pinned elsewhere: OK on a database row of a table without code (RsRequestPageRec.al, YRequestPage.al), here as a control; the page
 //   triggers of a report extension (Y80ReportExtRequestPage.al).
@@ -530,6 +533,131 @@ report 81438 "RPT RQS DbPlain"
     requestpage
     {
         SourceTable = "LT Y Line";
+
+        layout
+        {
+            area(Content)
+            {
+                field(TextCtl; Rec.Descr) { ApplicationArea = All; }
+                field(NumberCtl; Rec.Amount) { ApplicationArea = All; }
+            }
+        }
+
+        trigger OnOpenPage()
+        begin
+            Rec.Get('A', 0);
+        end;
+
+        trigger OnQueryClosePage(CloseAction: Action): Boolean
+        begin
+            Log.Add('OnQueryClosePage ' + Format(CloseAction) + ' ' + Shown());
+            exit(true);
+        end;
+
+        trigger OnClosePage()
+        begin
+            Log.Add('OnClosePage ' + Shown());
+        end;
+    }
+
+    var
+        Log: Codeunit "SH Trace";
+
+    trigger OnPreReport()
+    begin
+        Log.Add('OnPreReport ' + Shown());
+    end;
+
+    // The fields of Rec, then the rows of its table, read through a second variable.
+    local procedure Shown(): Text
+    var
+        Row: Record "LT Y Line";
+        Rows: Text;
+    begin
+        if Row.FindSet() then
+            repeat
+                Rows += '[' + Row.Descr + '|' + Format(Row.Amount) + ']';
+            until Row.Next() = 0;
+        exit('rec=[' + Rec.Descr + '|' + Format(Rec.Amount) + '] rows=' + Rows);
+    end;
+}
+
+// local object: the request page, its source table and its triggers are what is measured
+// database table without code, OnModifyRecord returns true
+report 81440 "RPT RQS DbModifyTrue"
+{
+    UsageCategory = None;
+    ProcessingOnly = true;
+
+    requestpage
+    {
+        SourceTable = "LT Y Line";
+
+        layout
+        {
+            area(Content)
+            {
+                field(TextCtl; Rec.Descr) { ApplicationArea = All; }
+                field(NumberCtl; Rec.Amount) { ApplicationArea = All; }
+            }
+        }
+
+        trigger OnOpenPage()
+        begin
+            Rec.Get('A', 0);
+        end;
+
+        trigger OnModifyRecord(): Boolean
+        begin
+            Log.Add('OnModifyRecord ' + Shown());
+            exit(true);
+        end;
+
+        trigger OnQueryClosePage(CloseAction: Action): Boolean
+        begin
+            Log.Add('OnQueryClosePage ' + Format(CloseAction) + ' ' + Shown());
+            exit(true);
+        end;
+
+        trigger OnClosePage()
+        begin
+            Log.Add('OnClosePage ' + Shown());
+        end;
+    }
+
+    var
+        Log: Codeunit "SH Trace";
+
+    trigger OnPreReport()
+    begin
+        Log.Add('OnPreReport ' + Shown());
+    end;
+
+    // The fields of Rec, then the rows of its table, read through a second variable.
+    local procedure Shown(): Text
+    var
+        Row: Record "LT Y Line";
+        Rows: Text;
+    begin
+        if Row.FindSet() then
+            repeat
+                Rows += '[' + Row.Descr + '|' + Format(Row.Amount) + ']';
+            until Row.Next() = 0;
+        exit('rec=[' + Rec.Descr + '|' + Format(Rec.Amount) + '] rows=' + Rows);
+    end;
+}
+
+// local object: the request page, its source table and its triggers are what is measured
+// database table without code, ModifyAllowed = false
+report 81441 "RPT RQS DbLocked"
+{
+    UsageCategory = None;
+    ProcessingOnly = true;
+
+    requestpage
+    {
+        SourceTable = "LT Y Line";
+        ModifyAllowed = false;
 
         layout
         {
@@ -1526,6 +1654,214 @@ codeunit 81439 "RPT RQS Tests"
         Observer.Finish();
     end;
 
+    [Test]
+    [HandlerFunctions('DbModifyTrueHandler')]
+    procedure RequestPage_DbModifyTrue_Run_SetOne_OK()
+    // CLAIM: Report.Run: database table without code, OnModifyRecord returns true; one field set, then OK.
+    begin
+        Initialize();
+        Change := 'SetOne';
+        CloseWith := 'OK';
+        Report.Run(Report::"RPT RQS DbModifyTrue");
+        Observer.Observe('result', Result());
+        Observer.Finish();
+    end;
+
+    [Test]
+    [HandlerFunctions('DbModifyTrueHandler')]
+    procedure RequestPage_DbModifyTrue_Run_SetOne_Cancel()
+    // CLAIM: Report.Run: database table without code, OnModifyRecord returns true; one field set, then Cancel.
+    begin
+        Initialize();
+        Change := 'SetOne';
+        CloseWith := 'Cancel';
+        Report.Run(Report::"RPT RQS DbModifyTrue");
+        Observer.Observe('result', Result());
+        Observer.Finish();
+    end;
+
+    [Test]
+    [HandlerFunctions('DbModifyTrueHandler')]
+    procedure RequestPage_DbModifyTrue_Run_SetTwo_OK()
+    // CLAIM: Report.Run: database table without code, OnModifyRecord returns true; two fields set, then OK (the blocker).
+    begin
+        Initialize();
+        Change := 'SetTwo';
+        CloseWith := 'OK';
+        Report.Run(Report::"RPT RQS DbModifyTrue");
+        Observer.Observe('result', Result());
+        Observer.Finish();
+    end;
+
+    [Test]
+    [HandlerFunctions('DbModifyTrueHandler')]
+    procedure RequestPage_DbModifyTrue_Run_SetTwo_Cancel()
+    // CLAIM: Report.Run: database table without code, OnModifyRecord returns true; two fields set, then Cancel.
+    begin
+        Initialize();
+        Change := 'SetTwo';
+        CloseWith := 'Cancel';
+        Report.Run(Report::"RPT RQS DbModifyTrue");
+        Observer.Observe('result', Result());
+        Observer.Finish();
+    end;
+
+    [Test]
+    [HandlerFunctions('DbModifyTrueHandler')]
+    procedure RequestPage_DbModifyTrue_Run_SetBack_OK()
+    // CLAIM: Report.Run: database table without code, OnModifyRecord returns true; a field set and set back to its first value, then OK.
+    begin
+        Initialize();
+        Change := 'SetBack';
+        CloseWith := 'OK';
+        Report.Run(Report::"RPT RQS DbModifyTrue");
+        Observer.Observe('result', Result());
+        Observer.Finish();
+    end;
+
+    [Test]
+    [HandlerFunctions('DbModifyTrueHandler')]
+    procedure RequestPage_DbModifyTrue_Run_Untouched_OK()
+    // CLAIM: Report.Run: database table without code, OnModifyRecord returns true; no field set, then OK.
+    begin
+        Initialize();
+        Change := 'Untouched';
+        CloseWith := 'OK';
+        Report.Run(Report::"RPT RQS DbModifyTrue");
+        Observer.Observe('result', Result());
+        Observer.Finish();
+    end;
+
+    [Test]
+    [HandlerFunctions('DbModifyTrueHandler')]
+    procedure RequestPage_DbModifyTrue_RunRequestPage_SetTwo_OK()
+    // CLAIM: Report.RunRequestPage: database table without code, OnModifyRecord returns true; two fields set, then OK (the blocker).
+    begin
+        Initialize();
+        Change := 'SetTwo';
+        CloseWith := 'OK';
+        Log.Add('returned text ' + Format(Report.RunRequestPage(Report::"RPT RQS DbModifyTrue") <> ''));
+        Observer.Observe('result', Result());
+        Observer.Finish();
+    end;
+
+    [Test]
+    [HandlerFunctions('DbModifyTrueHandler')]
+    procedure RequestPage_DbModifyTrue_RunRequestPage_SetTwo_Cancel()
+    // CLAIM: Report.RunRequestPage: database table without code, OnModifyRecord returns true; two fields set, then Cancel.
+    begin
+        Initialize();
+        Change := 'SetTwo';
+        CloseWith := 'Cancel';
+        Log.Add('returned text ' + Format(Report.RunRequestPage(Report::"RPT RQS DbModifyTrue") <> ''));
+        Observer.Observe('result', Result());
+        Observer.Finish();
+    end;
+
+    [Test]
+    [HandlerFunctions('DbLockedHandler')]
+    procedure RequestPage_DbLocked_Run_SetOne_OK()
+    // CLAIM: Report.Run: database table without code, ModifyAllowed = false; one field set, then OK.
+    begin
+        Initialize();
+        Change := 'SetOne';
+        CloseWith := 'OK';
+        Report.Run(Report::"RPT RQS DbLocked");
+        Observer.Observe('result', Result());
+        Observer.Finish();
+    end;
+
+    [Test]
+    [HandlerFunctions('DbLockedHandler')]
+    procedure RequestPage_DbLocked_Run_SetOne_Cancel()
+    // CLAIM: Report.Run: database table without code, ModifyAllowed = false; one field set, then Cancel.
+    begin
+        Initialize();
+        Change := 'SetOne';
+        CloseWith := 'Cancel';
+        Report.Run(Report::"RPT RQS DbLocked");
+        Observer.Observe('result', Result());
+        Observer.Finish();
+    end;
+
+    [Test]
+    [HandlerFunctions('DbLockedHandler')]
+    procedure RequestPage_DbLocked_Run_SetTwo_OK()
+    // CLAIM: Report.Run: database table without code, ModifyAllowed = false; two fields set, then OK (the blocker).
+    begin
+        Initialize();
+        Change := 'SetTwo';
+        CloseWith := 'OK';
+        Report.Run(Report::"RPT RQS DbLocked");
+        Observer.Observe('result', Result());
+        Observer.Finish();
+    end;
+
+    [Test]
+    [HandlerFunctions('DbLockedHandler')]
+    procedure RequestPage_DbLocked_Run_SetTwo_Cancel()
+    // CLAIM: Report.Run: database table without code, ModifyAllowed = false; two fields set, then Cancel.
+    begin
+        Initialize();
+        Change := 'SetTwo';
+        CloseWith := 'Cancel';
+        Report.Run(Report::"RPT RQS DbLocked");
+        Observer.Observe('result', Result());
+        Observer.Finish();
+    end;
+
+    [Test]
+    [HandlerFunctions('DbLockedHandler')]
+    procedure RequestPage_DbLocked_Run_SetBack_OK()
+    // CLAIM: Report.Run: database table without code, ModifyAllowed = false; a field set and set back to its first value, then OK.
+    begin
+        Initialize();
+        Change := 'SetBack';
+        CloseWith := 'OK';
+        Report.Run(Report::"RPT RQS DbLocked");
+        Observer.Observe('result', Result());
+        Observer.Finish();
+    end;
+
+    [Test]
+    [HandlerFunctions('DbLockedHandler')]
+    procedure RequestPage_DbLocked_Run_Untouched_OK()
+    // CLAIM: Report.Run: database table without code, ModifyAllowed = false; no field set, then OK.
+    begin
+        Initialize();
+        Change := 'Untouched';
+        CloseWith := 'OK';
+        Report.Run(Report::"RPT RQS DbLocked");
+        Observer.Observe('result', Result());
+        Observer.Finish();
+    end;
+
+    [Test]
+    [HandlerFunctions('DbLockedHandler')]
+    procedure RequestPage_DbLocked_RunRequestPage_SetTwo_OK()
+    // CLAIM: Report.RunRequestPage: database table without code, ModifyAllowed = false; two fields set, then OK (the blocker).
+    begin
+        Initialize();
+        Change := 'SetTwo';
+        CloseWith := 'OK';
+        Log.Add('returned text ' + Format(Report.RunRequestPage(Report::"RPT RQS DbLocked") <> ''));
+        Observer.Observe('result', Result());
+        Observer.Finish();
+    end;
+
+    [Test]
+    [HandlerFunctions('DbLockedHandler')]
+    procedure RequestPage_DbLocked_RunRequestPage_SetTwo_Cancel()
+    // CLAIM: Report.RunRequestPage: database table without code, ModifyAllowed = false; two fields set, then Cancel.
+    begin
+        Initialize();
+        Change := 'SetTwo';
+        CloseWith := 'Cancel';
+        Log.Add('returned text ' + Format(Report.RunRequestPage(Report::"RPT RQS DbLocked") <> ''));
+        Observer.Observe('result', Result());
+        Observer.Finish();
+    end;
+
     [RequestPageHandler]
     procedure TempPlainHandler(var RequestPage: TestRequestPage "RPT RQS TempPlain")
     begin
@@ -1536,6 +1872,7 @@ codeunit 81439 "RPT RQS Tests"
             RequestPage.NumberCtl.SetValue(7);
         if Change = 'SetBack' then
             RequestPage.TextCtl.SetValue('');
+        Log.Add('set');
         if CloseWith = 'OK' then
             RequestPage.OK().Invoke()
         else
@@ -1552,6 +1889,7 @@ codeunit 81439 "RPT RQS Tests"
             RequestPage.NumberCtl.SetValue(7);
         if Change = 'SetBack' then
             RequestPage.TextCtl.SetValue('');
+        Log.Add('set');
         if CloseWith = 'OK' then
             RequestPage.OK().Invoke()
         else
@@ -1568,6 +1906,7 @@ codeunit 81439 "RPT RQS Tests"
             RequestPage.NumberCtl.SetValue(7);
         if Change = 'SetBack' then
             RequestPage.TextCtl.SetValue('');
+        Log.Add('set');
         if CloseWith = 'OK' then
             RequestPage.OK().Invoke()
         else
@@ -1584,6 +1923,7 @@ codeunit 81439 "RPT RQS Tests"
             RequestPage.NumberCtl.SetValue(7);
         if Change = 'SetBack' then
             RequestPage.TextCtl.SetValue('');
+        Log.Add('set');
         if CloseWith = 'OK' then
             RequestPage.OK().Invoke()
         else
@@ -1600,6 +1940,7 @@ codeunit 81439 "RPT RQS Tests"
             RequestPage.NumberCtl.SetValue(7);
         if Change = 'SetBack' then
             RequestPage.TextCtl.SetValue('');
+        Log.Add('set');
         if CloseWith = 'OK' then
             RequestPage.OK().Invoke()
         else
@@ -1616,6 +1957,7 @@ codeunit 81439 "RPT RQS Tests"
             RequestPage.NumberCtl.SetValue(7);
         if Change = 'SetBack' then
             RequestPage.TextCtl.SetValue('');
+        Log.Add('set');
         if CloseWith = 'OK' then
             RequestPage.OK().Invoke()
         else
@@ -1632,6 +1974,7 @@ codeunit 81439 "RPT RQS Tests"
             RequestPage.NumberCtl.SetValue(7);
         if Change = 'SetBack' then
             RequestPage.TextCtl.SetValue('stored');
+        Log.Add('set ' + Stored());
         if CloseWith = 'OK' then
             RequestPage.OK().Invoke()
         else
@@ -1648,6 +1991,7 @@ codeunit 81439 "RPT RQS Tests"
             RequestPage.NumberCtl.SetValue(7);
         if Change = 'SetBack' then
             RequestPage.TextCtl.SetValue('stored');
+        Log.Add('set ' + Stored());
         if CloseWith = 'OK' then
             RequestPage.OK().Invoke()
         else
@@ -1664,6 +2008,41 @@ codeunit 81439 "RPT RQS Tests"
             RequestPage.NumberCtl.SetValue(7);
         if Change = 'SetBack' then
             RequestPage.TextCtl.SetValue('stored');
+        Log.Add('set ' + Stored());
+        if CloseWith = 'OK' then
+            RequestPage.OK().Invoke()
+        else
+            RequestPage.Cancel().Invoke();
+    end;
+
+    [RequestPageHandler]
+    procedure DbModifyTrueHandler(var RequestPage: TestRequestPage "RPT RQS DbModifyTrue")
+    begin
+        Log.Add('opened [' + RequestPage.TextCtl.Value() + '|' + RequestPage.NumberCtl.Value() + ']');
+        if Change <> 'Untouched' then
+            RequestPage.TextCtl.SetValue('typed');
+        if Change = 'SetTwo' then
+            RequestPage.NumberCtl.SetValue(7);
+        if Change = 'SetBack' then
+            RequestPage.TextCtl.SetValue('stored');
+        Log.Add('set ' + Stored());
+        if CloseWith = 'OK' then
+            RequestPage.OK().Invoke()
+        else
+            RequestPage.Cancel().Invoke();
+    end;
+
+    [RequestPageHandler]
+    procedure DbLockedHandler(var RequestPage: TestRequestPage "RPT RQS DbLocked")
+    begin
+        Log.Add('opened [' + RequestPage.TextCtl.Value() + '|' + RequestPage.NumberCtl.Value() + ']');
+        if Change <> 'Untouched' then
+            RequestPage.TextCtl.SetValue('typed');
+        if Change = 'SetTwo' then
+            RequestPage.NumberCtl.SetValue(7);
+        if Change = 'SetBack' then
+            RequestPage.TextCtl.SetValue('stored');
+        Log.Add('set ' + Stored());
         if CloseWith = 'OK' then
             RequestPage.OK().Invoke()
         else
@@ -1697,7 +2076,21 @@ codeunit 81439 "RPT RQS Tests"
         Triggered: Record "ALT Triggered";
         TriggerLog: Record "ALT Trigger Log";
     begin
-        Text := Log.Joined() + ' stored';
+        Text := Log.Joined() + ' ' + Stored();
+        Line.DeleteAll();
+        Triggered.DeleteAll();
+        TriggerLog.DeleteAll();
+        Commit();
+    end;
+
+    // The stored rows and the table triggers that ran so far; it changes nothing.
+    local procedure Stored() Text: Text
+    var
+        Line: Record "LT Y Line";
+        Triggered: Record "ALT Triggered";
+        TriggerLog: Record "ALT Trigger Log";
+    begin
+        Text := 'stored';
         if Line.FindSet() then
             repeat
                 Text += '[' + Line.Descr + '|' + Format(Line.Amount) + ']';
@@ -1711,9 +2104,5 @@ codeunit 81439 "RPT RQS Tests"
             repeat
                 Text += ' ' + TriggerLog.TriggerName;
             until TriggerLog.Next() = 0;
-        Line.DeleteAll();
-        Triggered.DeleteAll();
-        TriggerLog.DeleteAll();
-        Commit();
     end;
 }
