@@ -13,7 +13,8 @@
 //   columns: EnumF = Enum field (member Invoice has ENU, NLB and DEU, Plain one Caption, Bare no caption); EnumV = Enum variable; EnumT = Format of the Enum;
 //   OptF = Option field with OptionCaptionML; OptC = the same field with OptionCaptionML on the column; OptP = Option field with OptionCaption;
 //   OptB = Option field without captions; OptT = Format of OptF; Cap = FieldCaption of the Enum field; EnumK = the Enum field in a child data item.
-// Observed: r1 to r4 = the columns of the rows (members Invoice, Plain, Bare and the blank one), langs = the language attribute of every DataItem element.
+// Observed: r1 to r4 = the columns of the rows (members Invoice, Plain, Bare and the blank one), langs = the language attribute of every DataItem element;
+//   error = the error text when SaveAs returns false; raw = the start of the output when no row was found in it.
 // Not measured: an enum value that is no member, an enum extension, translation files, a request page, layouts other than Xml, FormatRegion.
 // Results: still measuring (every test ends with Observer.Finish until the values of BC are in).
 // BC versions: 27, 28, 29
@@ -77,7 +78,7 @@ codeunit 50205 "LT RLE Mode"
         exit(Place = Value);
     end;
 
-    procedure Lang(): Integer
+    procedure GetLanguageId(): Integer
     begin
         exit(LanguageId);
     end;
@@ -111,10 +112,10 @@ report 50204 "LT RLE Rpt"
             begin
                 KindVar := Kind;
                 if Mode.Is('row') then
-                    CurrReport.Language := Mode.Lang();
+                    CurrReport.Language := Mode.GetLanguageId();
                 if Mode.Is('row then back') then
                     if "Entry No." = 1 then
-                        CurrReport.Language := Mode.Lang()
+                        CurrReport.Language := Mode.GetLanguageId()
                     else
                         CurrReport.Language := 1033;
             end;
@@ -128,15 +129,15 @@ report 50204 "LT RLE Rpt"
     trigger OnInitReport()
     begin
         if Mode.Is('init') then
-            CurrReport.Language := Mode.Lang();
+            CurrReport.Language := Mode.GetLanguageId();
     end;
 
     trigger OnPreReport()
     begin
         if Mode.Is('pre') then
-            CurrReport.Language := Mode.Lang();
+            CurrReport.Language := Mode.GetLanguageId();
         if Mode.Is('global') then
-            GlobalLanguage(Mode.Lang());
+            GlobalLanguage(Mode.GetLanguageId());
         if Mode.Is('session, report 1033') then
             CurrReport.Language := 1033;
     end;
@@ -181,6 +182,7 @@ codeunit 50206 "LT RLE Tests"
         OutS: OutStream;
         SessionLanguage: Integer;
         Saved: Boolean;
+        ErrorText: Text;
     begin
         Initialize();
         Mode.SetMode(Place, LanguageId);
@@ -195,9 +197,13 @@ codeunit 50206 "LT RLE Tests"
             Saved := Report.SaveAs(Report::"LT RLE Rpt", '', ReportFormat::Xml, OutS)
         else
             Saved := Rpt.SaveAs('', ReportFormat::Xml, OutS);
+        if not Saved then
+            ErrorText := GetLastErrorText();
         GlobalLanguage(SessionLanguage);
         Mode.SetMode('', 0);
         Observer.Observe('saved', Format(Saved, 0, 9));
+        if not Saved then
+            Observer.Observe('error', ErrorText);
         ObserveDataset(Observer, TempBlob);
     end;
 
@@ -206,6 +212,7 @@ codeunit 50206 "LT RLE Tests"
     var
         InS: InStream;
         Line: Text;
+        Raw: Text;
         RowText: Text;
         Langs: Text;
         RowNo: Integer;
@@ -213,6 +220,7 @@ codeunit 50206 "LT RLE Tests"
         TempBlob.CreateInStream(InS, TextEncoding::UTF8);
         while not InS.EOS() do begin
             InS.ReadText(Line);
+            Raw += Line;
             Line := Line.Trim();
             if Line.StartsWith('<DataItem ') then
                 Langs += Between(Line, 'language="', '"') + ' ';
@@ -227,7 +235,9 @@ codeunit 50206 "LT RLE Tests"
             end;
         end;
         if RowNo > 0 then
-            Observer.Observe('r' + Format(RowNo), RowText);
+            Observer.Observe('r' + Format(RowNo), RowText)
+        else
+            Observer.Observe('raw', CopyStr(Raw, 1, 1200));
         Observer.Observe('langs', Langs.TrimEnd());
     end;
 
