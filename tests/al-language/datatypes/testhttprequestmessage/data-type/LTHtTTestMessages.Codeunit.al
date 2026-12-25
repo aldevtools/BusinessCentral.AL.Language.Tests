@@ -4,7 +4,7 @@
 // TestHttpRequestMessage and TestHttpResponseMessage members usable without a handler (compile errors here are expected to be fixed by the lead).
 // Fixtures used: Probe Observer (codeunit 69160)
 // Area covered by TestResponse_SetStatus_*: HttpStatusCode set at run time on a response variable: every Integer from -1000 to 5000 and ten
-// values far outside, both error texts in English, German, Danish and French, which Windows
+// values far outside, both error texts in English and in every translation, which Windows
 // languages have a translation, after the call that set the language has ended, inside a page background task and inside a report, the call and assignment forms, the value types Integer, BigInteger,
 // Decimal, Option and Variant, what a refused value leaves behind, and the default ReasonPhrase of every accepted code.
 // Skipped: `+=` (AL0129) and literals (AL0883, AL0884).
@@ -458,6 +458,86 @@ codeunit 72027 "LT HtT Test Messages"
         Observer.Expect('1031 set by a procedure', 'Der Wert „418“ ist kein zulässiger HTTP-Statuscode.|InvalidValue');
         Observer.Expect('1031', 'Der Wert „418“ ist kein zulässiger HTTP-Statuscode.|InvalidValue');
         Observer.Expect('1031, 1030 set by the task', 'Værdien "418" er ikke en gyldig HTTP-statuskode.|InvalidValue');
+        Observer.Verify();
+    end;
+
+    // The two texts of every translation that OtherLanguages does not assert, one id of each group of EveryWindowsLanguage.
+    [Test]
+    procedure TestResponse_SetStatus_RefusedCodes_EveryTranslation()
+    var
+        Languages: List of [Integer];
+        Language: Integer;
+        Before: Integer;
+    begin
+        Initialize();
+        Before := GlobalLanguage();
+        Languages.AddRange(1026, 1028, 1029, 1032, 1034, 1035, 1038, 1039, 1040, 1041, 1042, 1043);
+        Languages.AddRange(1044, 1045, 1046, 1048, 1049, 1050, 1051, 1053, 1054, 1055, 1058, 1060);
+        Languages.AddRange(1061, 1062, 1063, 1066, 2052, 2055, 2070, 3084, 9242);
+        foreach Language in Languages do begin
+            GlobalLanguage(Language);
+            Observer.Observe(Format(Language, 0, 9), RefusedText(399) + ' / ' + RefusedText(425));
+        end;
+        GlobalLanguage(Before);
+        Observer.Expect('1026', 'Стойността „399“ е извън разрешения диапазон за тестови кодове за състояние на HTTP. Кодовете за състояние за пренасочване (3**) не са разрешени.|InvalidValue / Стойността „425“ не е валиден код за статус на HTTP.|InvalidValue');
+        Observer.Expect('1028', '值「399」超出了模擬 HTTP 狀態代碼的允許範圍。不允許重新導向 (3**) 狀態碼。|InvalidValue / 值「425」不是有效的 HTTP 狀態代碼。|InvalidValue');
+        Observer.Expect('1029', 'Hodnota „399“ je mimo povolený rozsah pro simulované stavové kódy HTTP. Stavové kódy přesměrování (3**) nejsou povoleny.|InvalidValue / Hodnota „425“ není platný stavový kód HTTP.|InvalidValue');
+        Observer.Expect('1032', 'Η τιμή ''399'' είναι εκτός του επιτρεπόμενου εύρους για εικονικούς κωδικούς κατάστασης HTTP. Δεν επιτρέπονται κωδικοί κατάστασης ανακατεύθυνσης (3**).|InvalidValue / Η τιμή ''425'' δεν είναι έγκυρος κωδικός κατάστασης HTTP.|InvalidValue');
+        Observer.Expect('1034', 'El valor "399" está fuera del rango permitido para códigos de estado ficticios HTTP. No se permiten códigos de estado de redireccionamiento (3**).|InvalidValue / El valor "425" no es válido para el código de estado HTTP.|InvalidValue');
+        Observer.Expect('1035', 'Arvo 399 on testattujen HTTP-tilakoodien sallitun alueen ulkopuolella. Uudelleenohjauksen (3**) tilakoodeja ei sallita.|InvalidValue / Arvo 425 ei ole kelvollinen HTTP-tilakoodi.|InvalidValue');
+        Observer.Expect('1038', 'A(z) „399” érték kívül esik a szimulált HTTP állapotkódok megengedett tartományán. Az átirányítási (3**) állapotkódok nem megengedettek.|InvalidValue / A(z) „425” érték érvénytelen HTTP állapotkód.|InvalidValue');
+        Observer.Expect('1039', 'Gildið „399“ er utan leyfðra marka fyrir hermingu HTTP stöðukóða. Ekki er heimilt að endurvísa (3**) stöðukóðum.|InvalidValue / Gildið „425“ er ekki gildur HTTP stöðukóði.|InvalidValue');
+        Observer.Expect('1040', 'Il valore "399" non è compreso nell''intervallo consentito per i codici di stato fittizi HTTP. I codici di stato di reindirizzamento (3**) non sono consentiti.|InvalidValue / Il valore "425" non è un codice di stato HTTP valido.|InvalidValue');
+        Observer.Expect('1041', '値 ''399'' は疑似 HTTP 状態コードの許可された範囲外です。リダイレクト (3**) 状態コードは許可されていません。|InvalidValue / 値 ''425'' は有効な HTTP 状態コードではありません。|InvalidValue');
+        Observer.Expect('1042', '''399'' 값은 모의된 HTTP 상태 코드에 허용되는 범위를 벗어납니다. 리디렉션(3**) 상태 코드는 허용되지 않습니다.|InvalidValue / ''425'' 값은 유효한 HTTP 상태 코드가 아닙니다.|InvalidValue');
+        Observer.Expect('1043', 'De waarde 399 valt buiten het toegestane bereik voor nagebootste HTTP-statuscodes. Omleidingsstatuscodes (3**) zijn niet toegestaan.|InvalidValue / De waarde 425 is geen geldige HTTP-statuscode.|InvalidValue');
+        Observer.Expect('1044', 'Verdien 399 er utenfor det tillatte området for falske HTTP-statuskoder. Statuskoder for omdirigering (3**) er ikke tillatt.|InvalidValue / Verdien 425 er ikke en gyldig HTTP-statuskode.|InvalidValue');
+        Observer.Expect('1045', 'Wartość „399” znajduje się poza dozwolonym zakresem pozorowanych kodów stanu HTTP. Kody stanu przekierowania (3**) są niedozwolone.|InvalidValue / Wartość „425” nie jest prawidłowym kodem stanu HTTP.|InvalidValue');
+        Observer.Expect('1046', 'O valor "399" está fora do intervalo permitido para códigos de status HTTP simulados. Os códigos de status de redirecionamento (3**) não são permitidos.|InvalidValue / O valor "425" não é um código de status HTTP válido.|InvalidValue');
+        Observer.Expect('1048', 'Valoarea „399” este în afara intervalului permis pentru codurile de stare simulate HTTP. Codurile de stare de redirecționare (3**) nu sunt permise.|InvalidValue / Valoarea „425” nu este un cod de stare „HTTP” valid.|InvalidValue');
+        Observer.Expect('1049', 'Значение "399" находится за пределами допустимого диапазона для имитированных кодов состояния HTTP. Коды состояния для перенаправления (3**) не допускаются.|InvalidValue / Значение "425" не является кодом состояния HTTP.|InvalidValue');
+        Observer.Expect('1050', 'Vrijednost „399” nalazi se izvan dopuštenog raspona za lažne HTTP šifre stanja. Šifre stanja preusmjeravanja (3**) nisu dopuštene.|InvalidValue / Vrijednost „425” nije valjana HTTP šifra stanja.|InvalidValue');
+        Observer.Expect('1051', 'Hodnota 399 je mimo povoleného rozsahu pre falošné kódy stavu HTTP. Kódy stavu presmerovania (3**) nie sú povolené.|InvalidValue / Hodnota 425 nie je platný kód stavu HTTP.|InvalidValue');
+        Observer.Expect('1053', 'Värdet 399 ligger utanför det tillåtna intervallet för HTTP-statuskoder för testning. Omdirigeringsstatuskoder (3**) tillåts inte.|InvalidValue / Värdet 425 är inte en giltig HTTP-statuskod.|InvalidValue');
+        Observer.Expect('1054', 'ค่า ''399'' อยู่นอกช่วงที่อนุญาตสำหรับรหัสสถานะ HTTP ที่ถูกจำลอง ไม่อนุญาตให้ใช้รหัสสถานะการเปลี่ยนเส้นทาง (3**)|InvalidValue / ค่า ''425'' ไม่ใช่รหัสสถานะ HTTP ที่ถูกต้อง|InvalidValue');
+        Observer.Expect('1055', '"399" değeri, sahte HTTP durum kodları için izin verilen aralığın dışında. Yönlendirme (3**) durum kodlarına izin verilmiyor.|InvalidValue / "425" değeri geçerli bir HTTP durum kodu değil.|InvalidValue');
+        Observer.Expect('1058', 'Значення "399" виходить за межі припустимого діапазону для імітованих кодів стану HTTP. Коди стану переспрямування (3**) не допускаються.|InvalidValue / Значення "425" не припустимий код стану HTTP.|InvalidValue');
+        Observer.Expect('1060', 'Vrednost »399« je zunaj dovoljenega obsega za simulirane kode stanja HTTP. Preusmeritvene kode stanja (3**) niso dovoljene.|InvalidValue / Vrednost »425« ni veljavna koda stanja HTTP.|InvalidValue');
+        Observer.Expect('1061', 'Väärtus 399 on väljaspool jäljendatud HTTP olekukoodide lubatud vahemikku. Ümbersuunamise (3**) olekukoodid pole lubatud.|InvalidValue / Väärtus 425 ei sobi HTTP olekukoodiks.|InvalidValue');
+        Observer.Expect('1062', 'Vērtība 399 ir ārpus atļautā diapazona attēlotajiem HTTP statusa kodiem. Novirzīšanas (3**) statusa kodi nav atļauti.|InvalidValue / Vērtība 425 ir nederīgs HTTP statusa kods.|InvalidValue');
+        Observer.Expect('1063', 'Vertė ''399'' nepatenka į leistiną netikrų HTTP būsenos kodų diapazoną. Peradresavimo (3**) būsenos kodai neleidžiami.|InvalidValue / ''425'' nėra tinkamas ''HTTP'' būsenos kodas.|InvalidValue');
+        Observer.Expect('1066', 'Giá trị "399" nằm ngoài phạm vi cho phép đối với mã trạng thái bị HTTP mô phỏng. Không được phép chuyển hướng (3**) mã trạng thái.|InvalidValue / Giá trị "425" không phải mã trạng thái HTTP hợp lệ.|InvalidValue');
+        Observer.Expect('2052', '值 ''399'' 超出了模拟 HTTP 状态代码允许的范围。不允许重定向(3**)状态代码。|InvalidValue / 值 ''425'' 不是有效的 HTTP 状态代码。|InvalidValue');
+        Observer.Expect('2055', 'Der Wert „399“ liegt ausserhalb des zulässigen Bereichs für simulierte HTTP-Statuscodes. Weiterleitungs-Statuscodes (3**) sind nicht zulässig.|InvalidValue / Der Wert „425“ ist kein zulässiger HTTP-Statuscode.|InvalidValue');
+        Observer.Expect('2070', 'O valor "399" está fora do intervalo permitido para códigos de estado HTTP simulados. Não são permitidos códigos de estado de redirecionamento (3**).|InvalidValue / O valor "425" não é um código de estado de HTTP válido.|InvalidValue');
+        Observer.Expect('3084', 'La valeur « 399 » est en dehors de la plage autorisée pour les codes d’état HTTP simulés. Les codes d’état de redirection (3**) ne sont pas autorisés.|InvalidValue / La valeur « 425 » n’est pas un code état HTTP valide.|InvalidValue');
+        Observer.Expect('9242', 'Vrednost „399“ je izvan dozvoljenog opsega za lažne HTTP šifre statusa. Preusmeravanje (3**) šifri statusa nije dozvoljeno.|InvalidValue / Vrednost „425“ nije važeća šifra HTTP statusa.|InvalidValue');
+        Observer.Verify();
+    end;
+
+    // A language that code run by the platform has set ends with that code too.
+    [Test]
+    procedure TestResponse_SetStatus_RefusedCodes_LanguageSetByASubscriberOrTrigger()
+    var
+        TempRow: Record "HTTP Mock Status Row" temporary;
+        Setter: Codeunit "HTTP Mock Status Language";
+        Rep: Report "HTTP Mock Status Triggers";
+        Before: Integer;
+    begin
+        Initialize();
+        Before := GlobalLanguage();
+        GlobalLanguage(1033);
+        Observer.Observe('subscriber, then the publisher', Setter.ReadAfterEvent());
+        GlobalLanguage(1033);
+        TempRow.Validate(Language, 1031);
+        Observer.Observe('OnValidate, then the caller', Format(GlobalLanguage(), 0, 9) + ' ' + RefusedText(418));
+        GlobalLanguage(1033);
+        asserterror Rep.Run();
+        Observer.Observe('OnPreReport, then OnAfterGetRecord', GetLastErrorText());
+        GlobalLanguage(Before);
+        Observer.Expect('subscriber, then the publisher', '1031 ' + 'The value ''418'' is not a valid HTTP status code.|InvalidValue');
+        Observer.Expect('OnValidate, then the caller', '1031 ' + 'The value ''418'' is not a valid HTTP status code.|InvalidValue');
+        Observer.Expect('OnPreReport, then OnAfterGetRecord', '1031 ' + 'The value ''418'' is not a valid HTTP status code.|InvalidValue');
         Observer.Verify();
     end;
 

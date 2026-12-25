@@ -822,6 +822,53 @@ codeunit 98550 "LT AY Http Handler"
 #endif
     end;
 
+    [HttpClientHandler]
+    procedure LanguageHandler(Request: TestHttpRequestMessage; var Response: TestHttpResponseMessage): Boolean
+    begin
+        if Mode = 'set language' then
+            GlobalLanguage(1031)
+        else
+            Response.HttpStatusCode := NextStatus;
+        exit(false);
+    end;
+
+    // The handler is called under the code that sends the request: the language of that code counts in the handler, and a language the handler
+    // sets ends with it.
+    [Test]
+    [HandlerFunctions('LanguageHandler')]
+    procedure Handler_SetRefusedStatus_LanguageOfCallerAndHandler()
+    var
+        Observer: Codeunit "Probe Observer";
+        Client: HttpClient;
+        Resp: HttpResponseMessage;
+        MockResp: TestHttpResponseMessage;
+        Before: Integer;
+        Ret: Boolean;
+    begin
+        Initialize();
+        Before := GlobalLanguage();
+        NextStatus := 418;
+        GlobalLanguage(1031);
+        ClearLastError();
+        if TryGet(Client, 'https://example.invalid/s', Resp, Ret) then;
+        Observer.Observe('set by the test, read in the handler', GetLastErrorText() + '|' + GetLastErrorCode());
+        GlobalLanguage(1033);
+        Mode := 'set language';
+        if TryGet(Client, 'https://example.invalid/s', Resp, Ret) then;
+        ClearLastError();
+        if TrySetStatus(MockResp, NextStatus) then;
+        Observer.Observe('set by the handler, read in the test', Format(GlobalLanguage(), 0, 9) + ' ' + GetLastErrorText() + '|' + GetLastErrorCode());
+        GlobalLanguage(Before);
+#if BC29PLUS
+        Observer.Expect('set by the test, read in the handler', 'Der Wert „418“ ist kein zulässiger HTTP-Statuscode.|InvalidValue');
+        Observer.Expect('set by the handler, read in the test', '1031 ' + 'The value ''418'' is not a valid HTTP status code.|InvalidValue');
+        Observer.Verify();
+#else
+        // The Linux images of BC 27 and 28 do not call the handler (see PY_ReasonPhrase_1), so nothing is asserted there.
+        Observer.Discard();
+#endif
+    end;
+
     local procedure Initialize()
     begin
         Seen := '';
