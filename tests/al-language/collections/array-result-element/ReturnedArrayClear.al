@@ -6,11 +6,6 @@
 //   One cell (Variant_Whole_Array) is al-runner issue 11508: Clear of a whole array of Variant.
 // BC versions: 27.5, 28.5, 29.0
 // Result: measured on BC 28.5; the pull request CI run confirms the other versions.
-//
-// NO TEST IN THIS FILE (probe round r11 on returned arrays: BC ends the test with an exception no AL code catches)
-// - r11 element types Record, temporary Record, Codeunit, Interface, Variant: ExitL, ExitLCopy, ExitVal, NamedExitL, FwdVarL in every
-//   read form; NamedAssign, NamedCall, NamedCopy, NamedExitR, NamedFromL, NamedFromLAsg, NamedSeeded, NamedVal, NamedValAsg in the forms
-//   after one more exit (F1, F2, FN, C1). JsonObject elements never die.
 
 interface "COL RAClr IBox"
 {
