@@ -3036,6 +3036,102 @@ codeunit 78835 "PAG ModVarLP Tests"
         Observer.Verify();
     end;
 
+    [Test]
+    procedure ModifyVariableControl_AfterChartPartReads_OpenEdit_EditableOfCardNoField()
+    begin
+        Initialize();
+        ChartOpenEdit(25, false);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure ModifyVariableControl_AfterChartPartReads_FlagTrue_OpenEdit_EditableOfCardNoField()
+    begin
+        Initialize();
+        ChartOpenEdit(25, true);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure ModifyVariableControl_AfterChartPartReads_OpenEdit_EditableOfCardTwoFields()
+    begin
+        Initialize();
+        ChartOpenEdit(26, false);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure ModifyVariableControl_AfterChartPartReads_FlagTrue_OpenEdit_EditableOfCardTwoFields()
+    begin
+        Initialize();
+        ChartOpenEdit(26, true);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure ModifyVariableControl_AfterChartPartReads_OpenEdit_EditableOfCardFiveFields()
+    begin
+        Initialize();
+        ChartOpenEdit(27, false);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure ModifyVariableControl_AfterChartPartReads_FlagTrue_OpenEdit_EditableOfCardFiveFields()
+    begin
+        Initialize();
+        ChartOpenEdit(27, true);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure ModifyVariableControl_AfterChartPartReads_OpenEdit_EditableOfCardTwoAddIns()
+    begin
+        Initialize();
+        ChartOpenEdit(28, false);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure ModifyVariableControl_AfterChartPartReads_FlagTrue_OpenEdit_EditableOfCardTwoAddIns()
+    begin
+        Initialize();
+        ChartOpenEdit(28, true);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure ModifyVariableControl_AfterChartPartReads_OpenEdit_EditableOfCardThreeAddIns()
+    begin
+        Initialize();
+        ChartOpenEdit(29, false);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure ModifyVariableControl_AfterChartPartReads_FlagTrue_OpenEdit_EditableOfCardThreeAddIns()
+    begin
+        Initialize();
+        ChartOpenEdit(29, true);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure ModifyVariableControl_AfterChartPartReads_OpenEdit_EditableOfCardNoProcs()
+    begin
+        Initialize();
+        ChartOpenEdit(30, false);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure ModifyVariableControl_AfterChartPartReads_FlagTrue_OpenEdit_EditableOfCardNoProcs()
+    begin
+        Initialize();
+        ChartOpenEdit(30, true);
+        Observer.Finish();
+    end;
+
     local procedure ChartRead(var LP: TestPage "XA ModVarCP ListPlus"; Read: Integer): Boolean
     begin
         case Read of
@@ -3085,6 +3181,18 @@ codeunit 78835 "PAG ModVarLP Tests"
                 exit(LP.Lines.Available.Editable());
             24:
                 exit(LP.Lines.Editable());
+            25:
+                exit(LP.CardNoField.Editable());
+            26:
+                exit(LP.CardTwoFields.Editable());
+            27:
+                exit(LP.CardFiveFields.Editable());
+            28:
+                exit(LP.CardTwoAddIns.Editable());
+            29:
+                exit(LP.CardThreeAddIns.Editable());
+            30:
+                exit(LP.CardNoProcs.Editable());
         end;
     end;
 
