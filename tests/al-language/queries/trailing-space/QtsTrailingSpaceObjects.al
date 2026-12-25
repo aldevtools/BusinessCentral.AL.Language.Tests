@@ -13,6 +13,11 @@ table 88650 "QTS Row"
         field(5; Amt; Integer) { }
         field(6; HdrNo; Integer) { }
         field(7; D; Date) { }
+        field(8; Heads; Integer)
+        {
+            FieldClass = FlowField;
+            CalcFormula = count("QTS Header" where(No = field(HdrNo)));
+        }
     }
     keys { key(PK; No) { Clustered = true; } }
 }
@@ -333,6 +338,57 @@ query 88673 "QTS Elem Grouped"
             filter(GF; G) { }
             column(Cnt) { Method = Count; }
             column(SumAmt; Amt) { Method = Sum; }
+        }
+    }
+}
+
+query 88674 "QTS Group Parent"
+{
+    OrderBy = ascending(G);
+    elements
+    {
+        dataitem(L; "QTS Row")
+        {
+            column(G; G) { }
+            dataitem(H; "QTS Header")
+            {
+                DataItemLink = No = L.HdrNo;
+                SqlJoinType = InnerJoin;
+                column(Cnt) { Method = Count; }
+            }
+        }
+    }
+}
+
+query 88675 "QTS Group Two Items"
+{
+    OrderBy = ascending(Descr, G);
+    elements
+    {
+        dataitem(H; "QTS Header")
+        {
+            column(Descr; Descr) { }
+            dataitem(L; "QTS Row")
+            {
+                DataItemLink = HdrNo = H.No;
+                SqlJoinType = InnerJoin;
+                column(G; G) { }
+                column(Cnt) { Method = Count; }
+            }
+        }
+    }
+}
+
+query 88676 "QTS Group FlowField"
+{
+    OrderBy = ascending(G);
+    elements
+    {
+        dataitem(S; "QTS Row")
+        {
+            column(G; G) { }
+            column(Heads; Heads) { }
+            column(Cnt) { Method = Count; }
         }
     }
 }

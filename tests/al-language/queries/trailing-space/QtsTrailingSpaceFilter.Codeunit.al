@@ -838,4 +838,93 @@ codeunit 88658 "QTS Query Trailing Filter"
         Grouped.Close();
         Assert.AreEqual('[|3][A|2]', Result, 'rows, grouped');
     end;
+
+    // A filter on one column of a group key of two columns: only the group whose own value matches is returned.
+    [Test]
+    procedure Grouped_TwoKeyColumns_OtherColumnDiffers_OnlyTheMatchingGroup()
+    var
+        Row: Record "QTS Row";
+        Q: Query "QTS Group Two";
+        Result: Text;
+    begin
+        Initialize();
+        Ins(1, 'A', 1);
+        Ins(2, 'A ', 2);
+        Row.Get(1);
+        Row.G2 := 'x';
+        Row.Modify();
+        Row.Get(2);
+        Row.G2 := 'y';
+        Row.Modify();
+        Q.SetFilter(G, '*A');
+        Q.Open();
+        while Q.Read() do
+            Result += StrSubstNo('[%1 %2 c%3 s%4]', Trimmed(Q.G), Q.G2, Q.Cnt, Q.SumAmt);
+        Q.Close();
+        Assert.AreEqual('[<A> x c1 s1]', Result, 'other column differs');
+    end;
+
+    [Test]
+    procedure Grouped_NumberKeyColumnDiffers_OnlyTheMatchingGroup()
+    begin
+        Initialize();
+        Ins(1, 'A', 1);
+        Ins(2, 'A ', 2);
+        Assert.AreEqual('[1 <A> c1 s1]', GroupedNum('*A'), 'number column differs');
+    end;
+
+    [Test]
+    procedure Grouped_KeyOnAParentDataItem_WholeGroupOrNothing()
+    var
+        Q: Query "QTS Group Parent";
+        Result: Text;
+    begin
+        Initialize();
+        Hdr(1, 'x');
+        Hdr(2, 'y');
+        Ins(1, 'A', 1);
+        Ins(2, 'A ', 2);
+        Q.SetFilter(G, '*A');
+        Q.Open();
+        while Q.Read() do
+            Result += StrSubstNo('[%1 c%2]', Trimmed(Q.G), Q.Cnt);
+        Q.Close();
+        AssertWholeGroupOrNothing('[<A> c2]', Result, 'key on the parent');
+    end;
+
+    [Test]
+    procedure Grouped_KeyOverTwoDataItems_WholeGroupOrNothing()
+    var
+        Q: Query "QTS Group Two Items";
+        Result: Text;
+    begin
+        Initialize();
+        Hdr(1, 'A');
+        Ins(1, 'A', 1);
+        Ins(2, 'A ', 2);
+        SetKeys(2, 1, 0D);
+        Q.SetFilter(G, '*A');
+        Q.Open();
+        while Q.Read() do
+            Result += StrSubstNo('[%1 %2 c%3]', Trimmed(Q.Descr), Trimmed(Q.G), Q.Cnt);
+        Q.Close();
+        AssertWholeGroupOrNothing('[<A> <A> c2]', Result, 'key over two data items');
+    end;
+
+    [Test]
+    procedure Grouped_KeyWithAFlowField_WholeGroupOrNothing()
+    var
+        Q: Query "QTS Group FlowField";
+        Result: Text;
+    begin
+        Initialize();
+        Ins(1, 'A', 1);
+        Ins(2, 'A ', 2);
+        Q.SetFilter(G, '*A');
+        Q.Open();
+        while Q.Read() do
+            Result += StrSubstNo('[%1 %2 c%3]', Trimmed(Q.G), Q.Heads, Q.Cnt);
+        Q.Close();
+        AssertWholeGroupOrNothing('[<A> 0 c2]', Result, 'key with a FlowField');
+    end;
 }
