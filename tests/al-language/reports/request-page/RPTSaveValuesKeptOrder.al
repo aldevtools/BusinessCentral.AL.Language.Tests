@@ -38,6 +38,24 @@ codeunit 88176 "RPT SVS Order Log"
     end;
 }
 
+codeunit 88181 "RPT SVS Sorted Item Log"
+{
+    SingleInstance = true;
+    var
+        Events: Text;
+
+    procedure Add(Entry: Text)
+    begin
+        Events += Entry + ';';
+    end;
+
+    procedure Take() Result: Text
+    begin
+        Result := Events;
+        Events := '';
+    end;
+}
+
 report 88177 "RPT SVS Order Plain"
 {
     ProcessingOnly = true;
@@ -124,7 +142,7 @@ report 88178 "RPT SVS Order Sorted"
     }
 
     var
-        Log: Codeunit "RPT SVS Order Log";
+        Log: Codeunit "RPT SVS Sorted Item Log";
         Qty: Integer;
 
     procedure GetQty(): Integer
@@ -1044,7 +1062,7 @@ codeunit 88178 "RPT SVS Sorted Item Tests"
 
     var
         Obs: Codeunit "Probe Observer";
-        Log: Codeunit "RPT SVS Order Log";
+        Log: Codeunit "RPT SVS Sorted Item Log";
         Mode: Option A0,A24,D0,D24,KP,KPD,KQ,MM,Read;
         Step: Option Nothing,Fresh,UseThenStore,UseThenPlain,UseThenDelete,PlainUseThenStore;
 

@@ -1,6 +1,139 @@
 // What a SaveValues report keeps of a sort order the user sets on the request page: the same as of one from SetTableView
 // (RPTSaveValuesKeptOrder.al). HD descending, HK a secondary key, HD24 descending with a filter.
-// Fixtures used: the reports, the table and the log of RPTSaveValuesKeptOrder.al, Probe Observer (codeunit 69160).
+// Its own reports and logs: one SingleInstance log per test codeunit. Fixtures used: the table of RPTSaveValuesKeptOrder.al,
+// Probe Observer (codeunit 69160).
+
+codeunit 88182 "RPT SVS Page Order Log"
+{
+    SingleInstance = true;
+    var
+        Events: Text;
+
+    procedure Add(Entry: Text)
+    begin
+        Events += Entry + ';';
+    end;
+
+    procedure Take() Result: Text
+    begin
+        Result := Events;
+        Events := '';
+    end;
+}
+
+codeunit 88183 "RPT SVS Page Item Log"
+{
+    SingleInstance = true;
+    var
+        Events: Text;
+
+    procedure Add(Entry: Text)
+    begin
+        Events += Entry + ';';
+    end;
+
+    procedure Take() Result: Text
+    begin
+        Result := Events;
+        Events := '';
+    end;
+}
+
+report 88179 "RPT SVS Page Plain"
+{
+    ProcessingOnly = true;
+    UsageCategory = None;
+
+    dataset
+    {
+        dataitem(Row; "RPT SVS Order Row")
+        {
+            RequestFilterFields = "No.";
+            trigger OnPreDataItem()
+            begin
+                Log.Add('view ' + GetView(false) + ' asc ' + Format(Ascending(), 0, 9) + ' mo ' + Format(MarkedOnly(), 0, 9));
+            end;
+
+            trigger OnAfterGetRecord()
+            begin
+                if Mark() then
+                    Log.Add('row ' + Format("No.") + ' marked')
+                else
+                    Log.Add('row ' + Format("No."));
+            end;
+        }
+    }
+
+    requestpage
+    {
+        SaveValues = true;
+        layout
+        {
+            area(Content)
+            {
+                field(Qty; Qty) { ApplicationArea = All; }
+            }
+        }
+    }
+
+    var
+        Log: Codeunit "RPT SVS Page Order Log";
+        Qty: Integer;
+
+    procedure GetQty(): Integer
+    begin
+        exit(Qty);
+    end;
+}
+
+report 88180 "RPT SVS Page Sorted"
+{
+    ProcessingOnly = true;
+    UsageCategory = None;
+
+    dataset
+    {
+        dataitem(Row; "RPT SVS Order Row")
+        {
+            DataItemTableView = sorting(Grp) where("No." = filter(<> 5));
+            RequestFilterFields = "No.";
+            trigger OnPreDataItem()
+            begin
+                Log.Add('view ' + GetView(false) + ' asc ' + Format(Ascending(), 0, 9) + ' mo ' + Format(MarkedOnly(), 0, 9));
+            end;
+
+            trigger OnAfterGetRecord()
+            begin
+                if Mark() then
+                    Log.Add('row ' + Format("No.") + ' marked')
+                else
+                    Log.Add('row ' + Format("No."));
+            end;
+        }
+    }
+
+    requestpage
+    {
+        SaveValues = true;
+        layout
+        {
+            area(Content)
+            {
+                field(Qty; Qty) { ApplicationArea = All; }
+            }
+        }
+    }
+
+    var
+        Log: Codeunit "RPT SVS Page Item Log";
+        Qty: Integer;
+
+    procedure GetQty(): Integer
+    begin
+        exit(Qty);
+    end;
+}
+
 codeunit 88179 "RPT SVS Page Order Tests"
 {
     // local object: each test commits its store, so that the next run reads it.
@@ -9,7 +142,7 @@ codeunit 88179 "RPT SVS Page Order Tests"
 
     var
         Obs: Codeunit "Probe Observer";
-        Log: Codeunit "RPT SVS Order Log";
+        Log: Codeunit "RPT SVS Page Order Log";
         Mode: Option A0,A24,HD,HK,HD24,Read;
         Step: Option Nothing,Fresh,UseThenStore,UseThenPlain,UseThenDelete,PlainUseThenStore;
 
@@ -17,7 +150,7 @@ codeunit 88179 "RPT SVS Page Order Tests"
     // procedure of that variable, "plain" a stored view with the same filter in the standard order.
     local procedure Cell(NewView: Option A0,A24,HD,HK,HD24,Read; How: Option Nothing,Fresh,UseThenStore,UseThenPlain,UseThenDelete,PlainUseThenStore; WithPage: Boolean; Expected: Text)
     var
-        Rep: Report "RPT SVS Order Plain";
+        Rep: Report "RPT SVS Page Plain";
         Plain: Option A0,A24,HD,HK,HD24,Read;
     begin
         Prepare();
@@ -89,7 +222,7 @@ codeunit 88179 "RPT SVS Page Order Tests"
         ObjectOptions: Record "Object Options";
     begin
         ObjectOptions.SetRange("Object Type", ObjectOptions."Object Type"::Report);
-        ObjectOptions.SetRange("Object ID", Report::"RPT SVS Order Plain");
+        ObjectOptions.SetRange("Object ID", Report::"RPT SVS Page Plain");
         ObjectOptions.DeleteAll();
         Commit();
     end;
@@ -97,7 +230,7 @@ codeunit 88179 "RPT SVS Page Order Tests"
     local procedure Store(NewView: Option A0,A24,HD,HK,HD24,Read)
     var
         Row: Record "RPT SVS Order Row";
-        Other: Report "RPT SVS Order Plain";
+        Other: Report "RPT SVS Page Plain";
     begin
         Mode := NewView;
         case Mode of
@@ -120,7 +253,7 @@ codeunit 88179 "RPT SVS Page Order Tests"
     end;
 
     [RequestPageHandler]
-    procedure Handler(var RP: TestRequestPage "RPT SVS Order Plain")
+    procedure Handler(var RP: TestRequestPage "RPT SVS Page Plain")
     begin
         case Mode of
             Mode::HD:
@@ -357,7 +490,7 @@ codeunit 88180 "RPT SVS Page Order Item Tests"
 
     var
         Obs: Codeunit "Probe Observer";
-        Log: Codeunit "RPT SVS Order Log";
+        Log: Codeunit "RPT SVS Page Item Log";
         Mode: Option A0,HD,HK,Read;
         Step: Option Nothing,Fresh,UseThenStore,UseThenPlain,UseThenDelete,PlainUseThenStore;
 
@@ -365,7 +498,7 @@ codeunit 88180 "RPT SVS Page Order Item Tests"
     // procedure of that variable, "plain" a stored view with the same filter in the standard order.
     local procedure Cell(NewView: Option A0,HD,HK,Read; How: Option Nothing,Fresh,UseThenStore,UseThenPlain,UseThenDelete,PlainUseThenStore; WithPage: Boolean; Expected: Text)
     var
-        Rep: Report "RPT SVS Order Sorted";
+        Rep: Report "RPT SVS Page Sorted";
         Plain: Option A0,HD,HK,Read;
     begin
         Prepare();
@@ -435,7 +568,7 @@ codeunit 88180 "RPT SVS Page Order Item Tests"
         ObjectOptions: Record "Object Options";
     begin
         ObjectOptions.SetRange("Object Type", ObjectOptions."Object Type"::Report);
-        ObjectOptions.SetRange("Object ID", Report::"RPT SVS Order Sorted");
+        ObjectOptions.SetRange("Object ID", Report::"RPT SVS Page Sorted");
         ObjectOptions.DeleteAll();
         Commit();
     end;
@@ -443,7 +576,7 @@ codeunit 88180 "RPT SVS Page Order Item Tests"
     local procedure Store(NewView: Option A0,HD,HK,Read)
     var
         Row: Record "RPT SVS Order Row";
-        Other: Report "RPT SVS Order Sorted";
+        Other: Report "RPT SVS Page Sorted";
     begin
         Mode := NewView;
         case Mode of
@@ -461,7 +594,7 @@ codeunit 88180 "RPT SVS Page Order Item Tests"
     end;
 
     [RequestPageHandler]
-    procedure Handler(var RP: TestRequestPage "RPT SVS Order Sorted")
+    procedure Handler(var RP: TestRequestPage "RPT SVS Page Sorted")
     begin
         case Mode of
             Mode::HD:
