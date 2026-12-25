@@ -2250,7 +2250,7 @@ page 85104 "WLP H htW"
         ShowPart: Boolean;
 }
 
-codeunit 85105 "WLP Log"
+codeunit 85266 "WLP Log"
 {
     SingleInstance = true;
 
@@ -2287,7 +2287,7 @@ codeunit 85105 "WLP Log"
     end;
 }
 
-codeunit 85106 "WLP Tests"
+codeunit 85268 "WLP Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;

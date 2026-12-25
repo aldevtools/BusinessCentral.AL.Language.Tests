@@ -108,7 +108,7 @@ page 85109 "WLT H W----"
     }
 }
 
-page 85110 "WLT H W--a-"
+page 85205 "WLT H W--a-"
 {
     PageType = Worksheet;
     SourceTable = "WLT Line";
@@ -1223,7 +1223,7 @@ page 85151 "WLT H Dfnac"
     end;
 }
 
-page 85152 "WLT H L----"
+page 85206 "WLT H L----"
 {
     PageType = List;
     SourceTable = "WLT Line";

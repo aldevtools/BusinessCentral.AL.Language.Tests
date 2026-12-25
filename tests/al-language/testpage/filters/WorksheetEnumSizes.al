@@ -82,7 +82,7 @@ enum 85029 "WLS EML"
     value(3; Delta) { CaptionML = ENU = 'Delta Doc'; }
 }
 
-table 85030 "WLS Row"
+table 85200 "WLS Row"
 {
     DataClassification = SystemMetadata;
 
@@ -428,7 +428,7 @@ page 85035 "WLS H LD"
     end;
 }
 
-codeunit 85031 "WLS Log"
+codeunit 85262 "WLS Log"
 {
     SingleInstance = true;
 

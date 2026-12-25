@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/testfilter/testfilter-setfilter-method
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160); own objects 79771-79782 (WLD Info, WLD Line, WLD Info FactBox, WLD WS Temp, WLD WS Temp Min,
+// Fixtures used: Probe Observer (codeunit 69160); own objects 79771-79775, 85263 and 85264 (WLD Info, WLD Line, WLD Info FactBox, WLD WS Temp, WLD WS Temp Min,
 //   WLD WS Temp Find, WLD WS Db, WLD Log, WLD Tests)
 // Probe: from al-runner issue 8230 (a search Worksheet whose test filters a Boolean or Enum field with a text that starts with '='). Corpus
 //   WorksheetOpenEditTemp.al and WorksheetEnumEqFilter.al measured that BC sets no filter and raises nothing. They always called First() or GoToKey()
@@ -424,7 +424,7 @@ page 79775 "WLD WS Db"
     end;
 }
 
-codeunit 79776 "WLD Log"
+codeunit 85263 "WLD Log"
 {
     SingleInstance = true;
 
@@ -448,7 +448,7 @@ codeunit 79776 "WLD Log"
     end;
 }
 
-codeunit 79777 "WLD Tests"
+codeunit 85264 "WLD Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;
