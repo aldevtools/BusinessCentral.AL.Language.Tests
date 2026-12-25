@@ -20,6 +20,8 @@
 //   table; a new host whose part shows rows of the blank key.
 // BC versions: 27-29
 
+// singleinstance-shared-on-purpose: the PendingRows* test codeunits read one trigger log. The text is its only state, and
+//   Setup() empties it (Log.Take()) at the start of each test, so no test reads what another one left.
 codeunit 62500 "PPH Log"
 {
     SingleInstance = true;
