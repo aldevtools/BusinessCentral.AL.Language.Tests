@@ -4,8 +4,9 @@
 // BC versions: 27.5+ (observed by the corpus CI)
 // Area: the rows a list page reads for a TestPage before and after an action (al-runner 11547): after a sort set by the test,
 // after Last(), First(), GoToKey and Next(), before a field read, and on a second open of the same page. Also two cells of al-runner 11249: OnClosePage
-// raising after a second OnQueryClosePage allowed the close, and what RunModal returns there.
-// Not measured: more than three rows, no filters, no other page type, no multi-field key.
+// raising after a second OnQueryClosePage allowed the close, and what a page variable's RunModal returns after such a close
+// with an OnClosePage that does not raise.
+// Not measured: more than three rows, filters, other page types, multi-field keys.
 
 codeunit 65501 "TPG LRD Tests"
 {
@@ -872,6 +873,7 @@ codeunit 65501 "TPG LRD Tests"
     begin
         Initialize();
         Observer.Observe('run-ok', Format(TryRunModalErr()));
+        // RunModal did not raise: run|text and run|code are what the handler's refused read of the closed page left behind.
         Observer.ObserveError('run');
         Observer.Observe('log', Log.Take());
         Observer.Expect('run-ok', 'Yes');
@@ -891,6 +893,7 @@ codeunit 65501 "TPG LRD Tests"
     begin
         Initialize();
         Observer.Observe('run-ok', Format(TryRunModalResult()));
+        // RunModal did not raise: run|text and run|code are what the handler's refused read of the closed page left behind.
         Observer.ObserveError('run');
         Observer.Observe('log', Log.Take());
         Observer.Expect('run-ok', 'Yes');

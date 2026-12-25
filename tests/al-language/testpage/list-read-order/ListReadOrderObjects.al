@@ -1,7 +1,7 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-testing-pages
 // Scope: in-scope
 // Fixtures of "TPG LRD Tests" (al-runner 11547). The table is "TPG CAM Row" (testpage/close-after-move).
-// local object: each test's page is its own, so no earlier test in the session has opened it.
+// local object: each test's page is its own (only "TPG LRD SameInTwo" is shared, by two consecutive tests on purpose).
 
 page 65501 "TPG LRD AgrSortDescV"
 {
