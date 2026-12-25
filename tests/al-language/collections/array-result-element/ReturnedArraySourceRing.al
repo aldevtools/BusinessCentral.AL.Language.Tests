@@ -4,7 +4,7 @@
 // local object: the cells need codeunits that hold each other and a table with global arrays.
 // Probe: written for aldevtools/BusinessCentral.AL.Runner#10642. An element of a returned array stays usable when the codeunits
 //   that own the array hold each other in a circle, and when the array is a global of a record variable that outlives the
-//   procedure. With a local or temporary record variable, or without the circle, BC ends the test with an exception no AL code
+//   procedure, also when a table extension declares the global. With a local or temporary record variable, or without the circle, BC ends the test with an exception no AL code
 //   catches, so those cells are not tests.
 // BC versions: 27.5, 28.5, 29.0
 // Result: measured on BC 28.5 with a standalone app; the pull request CI run confirms the other versions.
@@ -80,6 +80,22 @@ table 67112 "COL RAX Ring Rec"
     procedure Vars(): array[3] of Variant
     begin
         exit(BV);
+    end;
+}
+
+tableextension 67113 "COL RAX Ring Ext" extends "COL RAX Ring Rec"
+{
+    var
+        BX: array[3] of Codeunit "COL RAX Ring Box";
+
+    procedure SeedExt()
+    begin
+        BX[2].SetVal('b');
+    end;
+
+    procedure ExtCus(): array[3] of Codeunit "COL RAX Ring Box"
+    begin
+        exit(BX);
     end;
 }
 
@@ -223,6 +239,27 @@ codeunit 67323 "COL RAX Ring Tests"
     begin
         CopyArray(L, VarGlobal(), 1);
         Check(Format(L[2]));
+    end;
+
+    local procedure ExtGlobal(): array[3] of Codeunit "COL RAX Ring Box"
+    begin
+        GR.SeedExt();
+        exit(GR.ExtCus());
+    end;
+
+    [Test]
+    procedure Read_ExtGlobal()
+    begin
+        Check(ExtGlobal()[2].GetVal());
+    end;
+
+    [Test]
+    procedure Copy_ExtGlobal()
+    var
+        L: array[3] of Codeunit "COL RAX Ring Box";
+    begin
+        CopyArray(L, ExtGlobal(), 1);
+        Check(L[2].GetVal());
     end;
 
     local procedure Check(T: Text)
