@@ -147,8 +147,10 @@
 //               linked subform, the first linked factbox and the host row.
 //   Result of the Cnt_* cells: measured on BC 27.5, 28.5 and 29.0 (CI), the same values on all three, no version guard.
 //               Extension, subform and factbox triggers run as many times per load as there are instances (the subform and
-//               factbox log entries do not name the instance), in the Sib_All order, with two and with three;
-//               the sourceless part behaves as in the Sib_All_* cells.
+//               factbox log entries do not name the instance); the sourceless part behaves as in the Sib_All_* cells.
+//               Open and the action run in the Sib_All order. After GoToRecord, with two the linked subforms and factboxes
+//               run once, after the second host load; with three they run after each of the two host loads. The three page
+//               also has a third field() entry per SubPageLink, so the cells do not say which change causes this.
 //   Not measured by the Cnt_* cells: other counts, unequal counts, Update(true), other routes and hosts.
 
 codeunit 62470 "TP NSU Own Update Tests"
