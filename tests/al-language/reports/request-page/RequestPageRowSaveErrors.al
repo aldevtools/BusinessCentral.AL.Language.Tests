@@ -3,10 +3,11 @@
 //
 // The request page of a report with a source table: what runs when OK or Cancel closes it after SetValue on a field of the row, and
 // what an error of that code does. Cells: the code that raises (table OnModify, OnModifyRecord, OnValidate, OnBeforeModify and
-// OnAfterModify subscriber, OnGlobalModify, OnDatabaseModify), temporary and database row, value changed once, changed and set back,
+// OnAfterModify subscriber, OnGlobalModify, OnDatabaseModify; with OnValidate armed, OK does not run it again), temporary and database row, value changed once, changed and set back,
 // untouched; OK and Cancel; Run, RunModal and RunRequestPage; no error armed.
-// Facts: the error of the save code is not raised to the caller. Invoke() returns, GetLastErrorText holds the error,
-// OnQueryClosePage and OnClosePage run and the page closes.
+// Facts: with no open write transaction before Report.Run, the error of the save code is not raised to the caller. Invoke()
+// returns, GetLastErrorText holds the error, OnQueryClosePage and OnClosePage run and the page closes. With an uncommitted write
+// the transaction stops: Db_ErrorInOnModify_Uncommitted_OK in RequestPageRowSaveValues.al.
 //
 // Probe: written against a local BC 28.5 service tier; every literal asserted is what that tier produced.
 // BC versions: 27, 28, 29 (measured on 28.5 only)

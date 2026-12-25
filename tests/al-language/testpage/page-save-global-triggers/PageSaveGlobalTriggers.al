@@ -1,7 +1,8 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-events-discoverability
 // Scope: in-scope
 //
-// Which "Global Triggers" events the save of a card page and of a list page raises, and what RecRef and xRecRef carry.
+// Which "Global Triggers" events the save of a card page, and a list page modify saved by Next, raise, and what RecRef and
+// xRecRef carry. A list page insert is not measured.
 //
 // Probe: written against a local BC 28.5 service tier; every literal asserted is what that tier produced.
 // BC versions: 27, 28, 29 (measured on 28.5 only)

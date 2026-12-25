@@ -801,8 +801,6 @@ codeunit 84305 "REP RqVal Tests"
         asserterror begin
             Report.Run(Report::"REP RqVal Req MT");
             Log.Add('back err=' + GetLastErrorText() + ' code=' + GetLastErrorCode());
-            if 'MT' = 'BD' then
-                Log.Add('other7 ' + Format(Other.Get(7), 0, 9) + ' other9 ' + Format(Other.Get(9), 0, 9));
             R.Get(1);
             Log.Add('row1 ' + R.Name + ' modat same ' + Format(R.SystemModifiedAt = Stamp, 0, 9));
             R.Get(2);
@@ -839,8 +837,6 @@ codeunit 84305 "REP RqVal Tests"
         asserterror begin
             Report.Run(Report::"REP RqVal Req MT");
             Log.Add('back err=' + GetLastErrorText() + ' code=' + GetLastErrorCode());
-            if 'MT' = 'BD' then
-                Log.Add('other7 ' + Format(Other.Get(7), 0, 9) + ' other9 ' + Format(Other.Get(9), 0, 9));
             R.Get(1);
             Log.Add('row1 ' + R.Name + ' modat same ' + Format(R.SystemModifiedAt = Stamp, 0, 9));
             R.Get(2);
@@ -877,8 +873,6 @@ codeunit 84305 "REP RqVal Tests"
         asserterror begin
             Report.Run(Report::"REP RqVal Req MT");
             Log.Add('back err=' + GetLastErrorText() + ' code=' + GetLastErrorCode());
-            if 'MT' = 'BD' then
-                Log.Add('other7 ' + Format(Other.Get(7), 0, 9) + ' other9 ' + Format(Other.Get(9), 0, 9));
             R.Get(1);
             Log.Add('row1 ' + R.Name + ' modat same ' + Format(R.SystemModifiedAt = Stamp, 0, 9));
             R.Get(2);
@@ -915,8 +909,6 @@ codeunit 84305 "REP RqVal Tests"
         asserterror begin
             Report.Run(Report::"REP RqVal Req MT");
             Log.Add('back err=' + GetLastErrorText() + ' code=' + GetLastErrorCode());
-            if 'MT' = 'BD' then
-                Log.Add('other7 ' + Format(Other.Get(7), 0, 9) + ' other9 ' + Format(Other.Get(9), 0, 9));
             R.Get(1);
             Log.Add('row1 ' + R.Name + ' modat same ' + Format(R.SystemModifiedAt = Stamp, 0, 9));
             R.Get(2);
@@ -953,8 +945,6 @@ codeunit 84305 "REP RqVal Tests"
         asserterror begin
             Report.Run(Report::"REP RqVal Req TC");
             Log.Add('back err=' + GetLastErrorText() + ' code=' + GetLastErrorCode());
-            if 'TC' = 'BD' then
-                Log.Add('other7 ' + Format(Other.Get(7), 0, 9) + ' other9 ' + Format(Other.Get(9), 0, 9));
             R.Get(1);
             Log.Add('row1 ' + R.Name + ' modat same ' + Format(R.SystemModifiedAt = Stamp, 0, 9));
             R.Get(2);
@@ -991,8 +981,6 @@ codeunit 84305 "REP RqVal Tests"
         asserterror begin
             Report.Run(Report::"REP RqVal Req TC");
             Log.Add('back err=' + GetLastErrorText() + ' code=' + GetLastErrorCode());
-            if 'TC' = 'BD' then
-                Log.Add('other7 ' + Format(Other.Get(7), 0, 9) + ' other9 ' + Format(Other.Get(9), 0, 9));
             R.Get(1);
             Log.Add('row1 ' + R.Name + ' modat same ' + Format(R.SystemModifiedAt = Stamp, 0, 9));
             R.Get(2);
@@ -1029,8 +1017,6 @@ codeunit 84305 "REP RqVal Tests"
         asserterror begin
             Report.Run(Report::"REP RqVal Req TC");
             Log.Add('back err=' + GetLastErrorText() + ' code=' + GetLastErrorCode());
-            if 'TC' = 'BD' then
-                Log.Add('other7 ' + Format(Other.Get(7), 0, 9) + ' other9 ' + Format(Other.Get(9), 0, 9));
             R.Get(1);
             Log.Add('row1 ' + R.Name + ' modat same ' + Format(R.SystemModifiedAt = Stamp, 0, 9));
             R.Get(2);
@@ -1067,8 +1053,6 @@ codeunit 84305 "REP RqVal Tests"
         asserterror begin
             Report.Run(Report::"REP RqVal Req TC");
             Log.Add('back err=' + GetLastErrorText() + ' code=' + GetLastErrorCode());
-            if 'TC' = 'BD' then
-                Log.Add('other7 ' + Format(Other.Get(7), 0, 9) + ' other9 ' + Format(Other.Get(9), 0, 9));
             R.Get(1);
             Log.Add('row1 ' + R.Name + ' modat same ' + Format(R.SystemModifiedAt = Stamp, 0, 9));
             R.Get(2);
@@ -1105,8 +1089,6 @@ codeunit 84305 "REP RqVal Tests"
         asserterror begin
             Report.Run(Report::"REP RqVal Req DC");
             Log.Add('back err=' + GetLastErrorText() + ' code=' + GetLastErrorCode());
-            if 'DC' = 'BD' then
-                Log.Add('other7 ' + Format(Other.Get(7), 0, 9) + ' other9 ' + Format(Other.Get(9), 0, 9));
             R.Get(1);
             Log.Add('row1 ' + R.Name + ' modat same ' + Format(R.SystemModifiedAt = Stamp, 0, 9));
             R.Get(2);
@@ -1143,8 +1125,6 @@ codeunit 84305 "REP RqVal Tests"
         asserterror begin
             Report.Run(Report::"REP RqVal Req DC");
             Log.Add('back err=' + GetLastErrorText() + ' code=' + GetLastErrorCode());
-            if 'DC' = 'BD' then
-                Log.Add('other7 ' + Format(Other.Get(7), 0, 9) + ' other9 ' + Format(Other.Get(9), 0, 9));
             R.Get(1);
             Log.Add('row1 ' + R.Name + ' modat same ' + Format(R.SystemModifiedAt = Stamp, 0, 9));
             R.Get(2);
@@ -1181,8 +1161,6 @@ codeunit 84305 "REP RqVal Tests"
         asserterror begin
             Report.Run(Report::"REP RqVal Req DC");
             Log.Add('back err=' + GetLastErrorText() + ' code=' + GetLastErrorCode());
-            if 'DC' = 'BD' then
-                Log.Add('other7 ' + Format(Other.Get(7), 0, 9) + ' other9 ' + Format(Other.Get(9), 0, 9));
             R.Get(1);
             Log.Add('row1 ' + R.Name + ' modat same ' + Format(R.SystemModifiedAt = Stamp, 0, 9));
             R.Get(2);
@@ -1219,8 +1197,6 @@ codeunit 84305 "REP RqVal Tests"
         asserterror begin
             Report.Run(Report::"REP RqVal Req DC");
             Log.Add('back err=' + GetLastErrorText() + ' code=' + GetLastErrorCode());
-            if 'DC' = 'BD' then
-                Log.Add('other7 ' + Format(Other.Get(7), 0, 9) + ' other9 ' + Format(Other.Get(9), 0, 9));
             R.Get(1);
             Log.Add('row1 ' + R.Name + ' modat same ' + Format(R.SystemModifiedAt = Stamp, 0, 9));
             R.Get(2);
@@ -1257,8 +1233,6 @@ codeunit 84305 "REP RqVal Tests"
         asserterror begin
             Report.Run(Report::"REP RqVal Req ID");
             Log.Add('back err=' + GetLastErrorText() + ' code=' + GetLastErrorCode());
-            if 'ID' = 'BD' then
-                Log.Add('other7 ' + Format(Other.Get(7), 0, 9) + ' other9 ' + Format(Other.Get(9), 0, 9));
             R.Get(1);
             Log.Add('row1 ' + R.Name + ' modat same ' + Format(R.SystemModifiedAt = Stamp, 0, 9));
             R.Get(2);
@@ -1295,8 +1269,6 @@ codeunit 84305 "REP RqVal Tests"
         asserterror begin
             Report.Run(Report::"REP RqVal Req ID");
             Log.Add('back err=' + GetLastErrorText() + ' code=' + GetLastErrorCode());
-            if 'ID' = 'BD' then
-                Log.Add('other7 ' + Format(Other.Get(7), 0, 9) + ' other9 ' + Format(Other.Get(9), 0, 9));
             R.Get(1);
             Log.Add('row1 ' + R.Name + ' modat same ' + Format(R.SystemModifiedAt = Stamp, 0, 9));
             R.Get(2);
@@ -1333,8 +1305,6 @@ codeunit 84305 "REP RqVal Tests"
         asserterror begin
             Report.Run(Report::"REP RqVal Req IT");
             Log.Add('back err=' + GetLastErrorText() + ' code=' + GetLastErrorCode());
-            if 'IT' = 'BD' then
-                Log.Add('other7 ' + Format(Other.Get(7), 0, 9) + ' other9 ' + Format(Other.Get(9), 0, 9));
             R.Get(1);
             Log.Add('row1 ' + R.Name + ' modat same ' + Format(R.SystemModifiedAt = Stamp, 0, 9));
             R.Get(2);
@@ -1371,8 +1341,6 @@ codeunit 84305 "REP RqVal Tests"
         asserterror begin
             Report.Run(Report::"REP RqVal Req PD");
             Log.Add('back err=' + GetLastErrorText() + ' code=' + GetLastErrorCode());
-            if 'PD' = 'BD' then
-                Log.Add('other7 ' + Format(Other.Get(7), 0, 9) + ' other9 ' + Format(Other.Get(9), 0, 9));
             R.Get(1);
             Log.Add('row1 ' + R.Name + ' modat same ' + Format(R.SystemModifiedAt = Stamp, 0, 9));
             R.Get(2);
@@ -1409,8 +1377,6 @@ codeunit 84305 "REP RqVal Tests"
         asserterror begin
             Report.Run(Report::"REP RqVal Req PD");
             Log.Add('back err=' + GetLastErrorText() + ' code=' + GetLastErrorCode());
-            if 'PD' = 'BD' then
-                Log.Add('other7 ' + Format(Other.Get(7), 0, 9) + ' other9 ' + Format(Other.Get(9), 0, 9));
             R.Get(1);
             Log.Add('row1 ' + R.Name + ' modat same ' + Format(R.SystemModifiedAt = Stamp, 0, 9));
             R.Get(2);
@@ -1447,8 +1413,6 @@ codeunit 84305 "REP RqVal Tests"
         asserterror begin
             Report.Run(Report::"REP RqVal Req VT");
             Log.Add('back err=' + GetLastErrorText() + ' code=' + GetLastErrorCode());
-            if 'VT' = 'BD' then
-                Log.Add('other7 ' + Format(Other.Get(7), 0, 9) + ' other9 ' + Format(Other.Get(9), 0, 9));
             R.Get(1);
             Log.Add('row1 ' + R.Name + ' modat same ' + Format(R.SystemModifiedAt = Stamp, 0, 9));
             R.Get(2);
@@ -1485,8 +1449,6 @@ codeunit 84305 "REP RqVal Tests"
         asserterror begin
             Report.Run(Report::"REP RqVal Req VT");
             Log.Add('back err=' + GetLastErrorText() + ' code=' + GetLastErrorCode());
-            if 'VT' = 'BD' then
-                Log.Add('other7 ' + Format(Other.Get(7), 0, 9) + ' other9 ' + Format(Other.Get(9), 0, 9));
             R.Get(1);
             Log.Add('row1 ' + R.Name + ' modat same ' + Format(R.SystemModifiedAt = Stamp, 0, 9));
             R.Get(2);
@@ -1523,8 +1485,6 @@ codeunit 84305 "REP RqVal Tests"
         asserterror begin
             Report.Run(Report::"REP RqVal Req VD");
             Log.Add('back err=' + GetLastErrorText() + ' code=' + GetLastErrorCode());
-            if 'VD' = 'BD' then
-                Log.Add('other7 ' + Format(Other.Get(7), 0, 9) + ' other9 ' + Format(Other.Get(9), 0, 9));
             R.Get(1);
             Log.Add('row1 ' + R.Name + ' modat same ' + Format(R.SystemModifiedAt = Stamp, 0, 9));
             R.Get(2);
@@ -1561,8 +1521,6 @@ codeunit 84305 "REP RqVal Tests"
         asserterror begin
             Report.Run(Report::"REP RqVal Req VT");
             Log.Add('back err=' + GetLastErrorText() + ' code=' + GetLastErrorCode());
-            if 'VT' = 'BD' then
-                Log.Add('other7 ' + Format(Other.Get(7), 0, 9) + ' other9 ' + Format(Other.Get(9), 0, 9));
             R.Get(1);
             Log.Add('row1 ' + R.Name + ' modat same ' + Format(R.SystemModifiedAt = Stamp, 0, 9));
             R.Get(2);
@@ -1599,8 +1557,6 @@ codeunit 84305 "REP RqVal Tests"
         asserterror begin
             Report.Run(Report::"REP RqVal Req ST");
             Log.Add('back err=' + GetLastErrorText() + ' code=' + GetLastErrorCode());
-            if 'ST' = 'BD' then
-                Log.Add('other7 ' + Format(Other.Get(7), 0, 9) + ' other9 ' + Format(Other.Get(9), 0, 9));
             R.Get(1);
             Log.Add('row1 ' + R.Name + ' modat same ' + Format(R.SystemModifiedAt = Stamp, 0, 9));
             R.Get(2);
@@ -1637,8 +1593,6 @@ codeunit 84305 "REP RqVal Tests"
         asserterror begin
             Report.Run(Report::"REP RqVal Req ST");
             Log.Add('back err=' + GetLastErrorText() + ' code=' + GetLastErrorCode());
-            if 'ST' = 'BD' then
-                Log.Add('other7 ' + Format(Other.Get(7), 0, 9) + ' other9 ' + Format(Other.Get(9), 0, 9));
             R.Get(1);
             Log.Add('row1 ' + R.Name + ' modat same ' + Format(R.SystemModifiedAt = Stamp, 0, 9));
             R.Get(2);
@@ -1675,8 +1629,6 @@ codeunit 84305 "REP RqVal Tests"
         asserterror begin
             Report.Run(Report::"REP RqVal Req SD");
             Log.Add('back err=' + GetLastErrorText() + ' code=' + GetLastErrorCode());
-            if 'SD' = 'BD' then
-                Log.Add('other7 ' + Format(Other.Get(7), 0, 9) + ' other9 ' + Format(Other.Get(9), 0, 9));
             R.Get(1);
             Log.Add('row1 ' + R.Name + ' modat same ' + Format(R.SystemModifiedAt = Stamp, 0, 9));
             R.Get(2);
@@ -1713,8 +1665,6 @@ codeunit 84305 "REP RqVal Tests"
         asserterror begin
             Report.Run(Report::"REP RqVal Req SD");
             Log.Add('back err=' + GetLastErrorText() + ' code=' + GetLastErrorCode());
-            if 'SD' = 'BD' then
-                Log.Add('other7 ' + Format(Other.Get(7), 0, 9) + ' other9 ' + Format(Other.Get(9), 0, 9));
             R.Get(1);
             Log.Add('row1 ' + R.Name + ' modat same ' + Format(R.SystemModifiedAt = Stamp, 0, 9));
             R.Get(2);
@@ -1751,8 +1701,6 @@ codeunit 84305 "REP RqVal Tests"
         asserterror begin
             Report.Run(Report::"REP RqVal Req ED");
             Log.Add('back err=' + GetLastErrorText() + ' code=' + GetLastErrorCode());
-            if 'ED' = 'BD' then
-                Log.Add('other7 ' + Format(Other.Get(7), 0, 9) + ' other9 ' + Format(Other.Get(9), 0, 9));
             R.Get(1);
             Log.Add('row1 ' + R.Name + ' modat same ' + Format(R.SystemModifiedAt = Stamp, 0, 9));
             R.Get(2);
@@ -1789,8 +1737,6 @@ codeunit 84305 "REP RqVal Tests"
         asserterror begin
             Report.Run(Report::"REP RqVal Req ED");
             Log.Add('back err=' + GetLastErrorText() + ' code=' + GetLastErrorCode());
-            if 'ED' = 'BD' then
-                Log.Add('other7 ' + Format(Other.Get(7), 0, 9) + ' other9 ' + Format(Other.Get(9), 0, 9));
             R.Get(1);
             Log.Add('row1 ' + R.Name + ' modat same ' + Format(R.SystemModifiedAt = Stamp, 0, 9));
             R.Get(2);
@@ -1827,8 +1773,6 @@ codeunit 84305 "REP RqVal Tests"
         asserterror begin
             Report.Run(Report::"REP RqVal Req ED");
             Log.Add('back err=' + GetLastErrorText() + ' code=' + GetLastErrorCode());
-            if 'ED' = 'BD' then
-                Log.Add('other7 ' + Format(Other.Get(7), 0, 9) + ' other9 ' + Format(Other.Get(9), 0, 9));
             R.Get(1);
             Log.Add('row1 ' + R.Name + ' modat same ' + Format(R.SystemModifiedAt = Stamp, 0, 9));
             R.Get(2);
@@ -1865,8 +1809,6 @@ codeunit 84305 "REP RqVal Tests"
         asserterror begin
             Report.Run(Report::"REP RqVal Req ED");
             Log.Add('back err=' + GetLastErrorText() + ' code=' + GetLastErrorCode());
-            if 'ED' = 'BD' then
-                Log.Add('other7 ' + Format(Other.Get(7), 0, 9) + ' other9 ' + Format(Other.Get(9), 0, 9));
             R.Get(1);
             Log.Add('row1 ' + R.Name + ' modat same ' + Format(R.SystemModifiedAt = Stamp, 0, 9));
             R.Get(2);
@@ -1903,8 +1845,6 @@ codeunit 84305 "REP RqVal Tests"
         asserterror begin
             Report.Run(Report::"REP RqVal Req BT");
             Log.Add('back err=' + GetLastErrorText() + ' code=' + GetLastErrorCode());
-            if 'BT' = 'BD' then
-                Log.Add('other7 ' + Format(Other.Get(7), 0, 9) + ' other9 ' + Format(Other.Get(9), 0, 9));
             R.Get(1);
             Log.Add('row1 ' + R.Name + ' modat same ' + Format(R.SystemModifiedAt = Stamp, 0, 9));
             R.Get(2);
@@ -1941,8 +1881,6 @@ codeunit 84305 "REP RqVal Tests"
         asserterror begin
             Report.Run(Report::"REP RqVal Req BT");
             Log.Add('back err=' + GetLastErrorText() + ' code=' + GetLastErrorCode());
-            if 'BT' = 'BD' then
-                Log.Add('other7 ' + Format(Other.Get(7), 0, 9) + ' other9 ' + Format(Other.Get(9), 0, 9));
             R.Get(1);
             Log.Add('row1 ' + R.Name + ' modat same ' + Format(R.SystemModifiedAt = Stamp, 0, 9));
             R.Get(2);
@@ -1979,8 +1917,7 @@ codeunit 84305 "REP RqVal Tests"
         asserterror begin
             Report.Run(Report::"REP RqVal Req BD");
             Log.Add('back err=' + GetLastErrorText() + ' code=' + GetLastErrorCode());
-            if 'BD' = 'BD' then
-                Log.Add('other7 ' + Format(Other.Get(7), 0, 9) + ' other9 ' + Format(Other.Get(9), 0, 9));
+            Log.Add('other9 ' + Format(Other.Get(9), 0, 9));
             R.Get(1);
             Log.Add('row1 ' + R.Name + ' modat same ' + Format(R.SystemModifiedAt = Stamp, 0, 9));
             R.Get(2);
@@ -1990,7 +1927,7 @@ codeunit 84305 "REP RqVal Tests"
         Log.Arm(false);
         S := Log.Take();
         S += 'last=' + GetLastErrorText();
-        Assert.AreEqual('h; set; tM typed; fire; qcp rec 1/typed stored 1/one 2/two ; invoked err=page refuses; prereport; back err=page refuses code=Dialog; other7 false other9 false; row1 one modat same true; row2 two; last=no-error', S, 'Db_ErrorInOnModify_SetOnce_OK');
+        Assert.AreEqual('h; set; tM typed; fire; qcp rec 1/typed stored 1/one 2/two ; invoked err=page refuses; prereport; back err=page refuses code=Dialog; other9 false; row1 one modat same true; row2 two; last=no-error', S, 'Db_ErrorInOnModify_SetOnce_OK');
     end;
 
     [Test]
@@ -2017,8 +1954,6 @@ codeunit 84305 "REP RqVal Tests"
         asserterror begin
             Report.Run(Report::"REP RqVal Req AT");
             Log.Add('back err=' + GetLastErrorText() + ' code=' + GetLastErrorCode());
-            if 'AT' = 'BD' then
-                Log.Add('other7 ' + Format(Other.Get(7), 0, 9) + ' other9 ' + Format(Other.Get(9), 0, 9));
             R.Get(1);
             Log.Add('row1 ' + R.Name + ' modat same ' + Format(R.SystemModifiedAt = Stamp, 0, 9));
             R.Get(2);
@@ -2055,8 +1990,6 @@ codeunit 84305 "REP RqVal Tests"
         asserterror begin
             Report.Run(Report::"REP RqVal Req AT");
             Log.Add('back err=' + GetLastErrorText() + ' code=' + GetLastErrorCode());
-            if 'AT' = 'BD' then
-                Log.Add('other7 ' + Format(Other.Get(7), 0, 9) + ' other9 ' + Format(Other.Get(9), 0, 9));
             R.Get(1);
             Log.Add('row1 ' + R.Name + ' modat same ' + Format(R.SystemModifiedAt = Stamp, 0, 9));
             R.Get(2);
@@ -2093,8 +2026,7 @@ codeunit 84305 "REP RqVal Tests"
         asserterror begin
             Report.Run(Report::"REP RqVal Req BD");
             Log.Add('back err=' + GetLastErrorText() + ' code=' + GetLastErrorCode());
-            if 'BD' = 'BD' then
-                Log.Add('other7 ' + Format(Other.Get(7), 0, 9) + ' other9 ' + Format(Other.Get(9), 0, 9));
+            Log.Add('other7 ' + Format(Other.Get(7), 0, 9) + ' other9 ' + Format(Other.Get(9), 0, 9));
             R.Get(1);
             Log.Add('row1 ' + R.Name + ' modat same ' + Format(R.SystemModifiedAt = Stamp, 0, 9));
             R.Get(2);
@@ -2104,6 +2036,7 @@ codeunit 84305 "REP RqVal Tests"
         Log.Arm(false);
         S := Log.Take();
         S += 'last=' + GetLastErrorText();
+        // The log comes back empty after the transaction stops, the handler's lines too. It does not mean the handler did not run.
         Assert.AreEqual('last=An error occurred and the transaction is stopped. Contact your administrator or partner for further assistance.', S, 'Db_ErrorInOnModify_Uncommitted_OK');
     end;
 

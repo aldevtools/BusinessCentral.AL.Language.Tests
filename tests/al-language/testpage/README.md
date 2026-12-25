@@ -20,7 +20,7 @@ The TestPage and TestPart API: opening, navigating, fields and actions, filters,
 - `as-conversions/`: what TestPage field AsInteger(), AsDecimal(), AsBoolean(), AsDate(), AsTime() and AsDateTime() answer or raise per control type, value and binding (6 AL files).
 - `close-after-move/`: CurrPage.Close() in a list action that leaves another row in Rec (control cells: actions that keep the shown row), per page type, read and close triggers, move and open route (4 AL files). Also code after the call, an error in `OnQueryClosePage`, `SourceTableView`, FlowFields and `Page.Run`.
 - `typed-date-text/`: texts typed into DateTime and Date controls: two-digit years, times, ISO dates, date words, refused texts (3 AL files).
-- `page-save-global-triggers/`: which "Global Triggers" events the save of a card page and a list page raises, with RecRef and xRecRef (2 AL files).
+- `page-save-global-triggers/`: which "Global Triggers" events the save of a card page, and a list page modify saved by `Next`, raise, with RecRef and xRecRef (2 AL files).
 
 A new topic gets a line here in the same pull request (standing rule 8 in CONTRIBUTING.md).
 

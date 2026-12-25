@@ -4,7 +4,9 @@
 // The request page of a report with a source table: more kinds of errors in the code of the row save (ErrorInfo, Error(''),
 // TestField, FieldError, a failed Get, a duplicate Insert, a division by zero), what that error rolls back, a row changed by
 // code only or changed and set back, and ModifyAllowed = false. OK and Cancel, temporary and database row.
-// Facts: the error is not raised to the caller and GetLastErrorText holds it. With Error('') and OK the save code runs twice and
+// Facts: with no open write transaction before Report.Run, the error is not raised to the caller and GetLastErrorText holds it.
+// The other case is Db_ErrorInOnModify_Uncommitted_OK in RequestPageRowSaveValues.al.
+// With Error('') and OK the save code runs twice and
 // Invoke() returns before OnQueryClosePage; with Cancel it runs once. A row that OnOpenPage wrote stays after the error, a row
 // that the save code wrote does not. A change by code is saved like a typed one. When OnValidate puts the old value back, the save
 // code still runs. With ModifyAllowed = false the last error is "Page cannot be saved.", code SaveAbort, and nothing is raised.
