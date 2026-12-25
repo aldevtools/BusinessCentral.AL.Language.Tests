@@ -479,7 +479,7 @@ codeunit 93056 "Resource Json Tests"
     procedure GetResourceAsJson_Object_NumbersDeeper()
     // CLAIM: the same numbers and words in a nested object and in an array in it.
     begin
-        Cell('o-deeper-members', 0, 'same: ok {"o":{"a":0.5,"b":5.0,"c":16,"d":-1.5,"e":"Infinity","f":undefined,"g":"Infinity","h":"-Infinity"}}');
+        Cell('o-nested-members', 0, 'same: ok {"o":{"a":0.5,"b":5.0,"c":16,"d":-1.5,"e":"Infinity","f":undefined,"g":"Infinity","h":"-Infinity"}}');
     end;
 
     [Test]
