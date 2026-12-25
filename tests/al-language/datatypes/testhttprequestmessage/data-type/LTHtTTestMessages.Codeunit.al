@@ -4,7 +4,8 @@
 // TestHttpRequestMessage and TestHttpResponseMessage members usable without a handler (compile errors here are expected to be fixed by the lead).
 // Fixtures used: Probe Observer (codeunit 69160)
 // Area covered by TestResponse_SetStatus_*: HttpStatusCode set at run time on a response variable: every Integer from -1000 to 5000 and ten
-// values far outside, both error texts in English, German and Danish and inside a report, the call and assignment forms, the value types Integer, BigInteger,
+// values far outside, both error texts in English, German, Danish and French, which Windows
+// languages have a translation, and inside a report, the call and assignment forms, the value types Integer, BigInteger,
 // Decimal, Option and Variant, what a refused value leaves behind, and the default ReasonPhrase of every accepted code.
 // Skipped: `+=` (AL0129) and literals (AL0883, AL0884).
 // BC versions: 29 (27 and 28 by CI)
@@ -170,11 +171,13 @@ codeunit 72027 "LT HtT Test Messages"
         Observer.Observe('404', Describe(Resp));
         Observer.Observe('399', Format(TrySetStatus(Resp, 399)) + ' ' + Describe(Resp));
         Observer.Observe('301', Format(TrySetStatus(Resp, 301)) + ' ' + Describe(Resp));
+        Observer.Observe('425', Format(TrySetStatus(Resp, 425)) + ' ' + Describe(Resp));
         Observer.Observe('500', Format(TrySetStatus(Resp, 500)) + ' ' + Describe(Resp));
         Observer.Expect('fresh 399', 'No status=200 reason=[OK] success=Yes');
         Observer.Expect('404', 'status=404 reason=[Mine] success=Yes');
         Observer.Expect('399', 'No status=404 reason=[Mine] success=Yes');
         Observer.Expect('301', 'No status=404 reason=[Mine] success=Yes');
+        Observer.Expect('425', 'No status=404 reason=[Mine] success=Yes');
         Observer.Expect('500', 'Yes status=500 reason=[Mine] success=Yes');
         Observer.Verify();
     end;
@@ -242,12 +245,20 @@ codeunit 72027 "LT HtT Test Messages"
         Opt := Opt::B;
         asserterror Resp.HttpStatusCode := Opt;
         Observer.ObserveError('option 1');
+        Big := 404;
+        Resp.HttpStatusCode := Big;
+        Observer.Observe('biginteger 404', Format(Resp.HttpStatusCode));
+        Dec := 402;
+        Resp.HttpStatusCode := Dec;
+        Observer.Observe('decimal 402', Format(Resp.HttpStatusCode));
         Observer.Expect('biginteger 399|text', 'The value ''399'' is outside the allowed range for mocked HTTP status codes. Redirect (3**) status codes are not permitted.');
         Observer.Expect('biginteger 399|code', 'InvalidValue');
         Observer.Expect('decimal 399|text', 'The value ''399'' is outside the allowed range for mocked HTTP status codes. Redirect (3**) status codes are not permitted.');
         Observer.Expect('decimal 399|code', 'InvalidValue');
         Observer.Expect('option 1|text', 'The value ''1'' is not a valid HTTP status code.');
         Observer.Expect('option 1|code', 'InvalidValue');
+        Observer.Expect('biginteger 404', '404');
+        Observer.Expect('decimal 402', '402');
         Observer.Verify();
     end;
 
@@ -280,7 +291,7 @@ codeunit 72027 "LT HtT Test Messages"
     begin
         Initialize();
         Before := GlobalLanguage();
-        Languages.AddRange(1033, 2057, 3081, 1031, 1030);
+        Languages.AddRange(1033, 2057, 3081, 4105, 5129, 6153, 7177, 1031, 1030, 1036);
         foreach Language in Languages do begin
             GlobalLanguage(Language);
             Observer.Observe(Format(Language, 0, 9), RefusedText(399) + ' / ' + RefusedText(425));
@@ -289,8 +300,13 @@ codeunit 72027 "LT HtT Test Messages"
         Observer.Expect('1033', 'The value ''399'' is outside the allowed range for mocked HTTP status codes. Redirect (3**) status codes are not permitted.|InvalidValue / The value ''425'' is not a valid HTTP status code.|InvalidValue');
         Observer.Expect('2057', 'The value ''399'' is outside the allowed range for mocked HTTP status codes. Redirect (3**) status codes are not permitted.|InvalidValue / The value ''425'' is not a valid HTTP status code.|InvalidValue');
         Observer.Expect('3081', 'The value ''399'' is outside the allowed range for mocked HTTP status codes. Redirect (3**) status codes are not permitted.|InvalidValue / The value ''425'' is not a valid HTTP status code.|InvalidValue');
+        Observer.Expect('4105', 'The value ''399'' is outside the allowed range for mocked HTTP status codes. Redirect (3**) status codes are not permitted.|InvalidValue / The value ''425'' is not a valid HTTP status code.|InvalidValue');
+        Observer.Expect('5129', 'The value ''399'' is outside the allowed range for mocked HTTP status codes. Redirect (3**) status codes are not permitted.|InvalidValue / The value ''425'' is not a valid HTTP status code.|InvalidValue');
+        Observer.Expect('6153', 'The value ''399'' is outside the allowed range for mocked HTTP status codes. Redirect (3**) status codes are not permitted.|InvalidValue / The value ''425'' is not a valid HTTP status code.|InvalidValue');
+        Observer.Expect('7177', 'The value ''399'' is outside the allowed range for mocked HTTP status codes. Redirect (3**) status codes are not permitted.|InvalidValue / The value ''425'' is not a valid HTTP status code.|InvalidValue');
         Observer.Expect('1031', 'Der Wert „399“ liegt außerhalb des zulässigen Bereichs für simulierte HTTP-Statuscodes. Weiterleitungs-Statuscodes (3**) sind nicht zulässig.|InvalidValue / Der Wert „425“ ist kein zulässiger HTTP-Statuscode.|InvalidValue');
         Observer.Expect('1030', 'Værdien "399" er uden for det tilladte interval for simulerede HTTP-statuskoder. Omdirigeringsstatuskoder (3**) er ikke tilladt.|InvalidValue / Værdien "425" er ikke en gyldig HTTP-statuskode.|InvalidValue');
+        Observer.Expect('1036', 'La valeur « 399 » est en dehors de la plage autorisée pour les codes de statut HTTP simulés. Les codes de statut de redirection (3**) ne sont pas autorisés.|InvalidValue / La valeur « 425 » n’est pas un code statut HTTP valide.|InvalidValue');
         Observer.Verify();
     end;
 
@@ -314,6 +330,41 @@ codeunit 72027 "LT HtT Test Messages"
         Observer.Expect('1033, 1031 redirect', 'The value ''399'' is outside the allowed range for mocked HTTP status codes. Redirect (3**) status codes are not permitted.|InvalidValue');
         Observer.Expect('1031, none', 'Der Wert „418“ ist kein zulässiger HTTP-Statuscode.|InvalidValue');
         Observer.Expect('1031, 1033', 'Der Wert „418“ ist kein zulässiger HTTP-Statuscode.|InvalidValue');
+        Observer.Verify();
+    end;
+
+    // Which session languages have a translation of the two texts. All others show the English texts. Languages with the same two texts stand in one
+    // group, in the order of the ids.
+    [Test]
+    procedure TestResponse_SetStatus_RefusedCodes_EveryWindowsLanguage()
+    var
+        WindowsLanguage: Record "Windows Language";
+        Groups: Dictionary of [Text, Text];
+        English: Text;
+        Texts: Text;
+        Translated: Text;
+        Before: Integer;
+    begin
+        Initialize();
+        Before := GlobalLanguage();
+        GlobalLanguage(1033);
+        English := RefusedText(399) + RefusedText(425);
+        WindowsLanguage.SetCurrentKey("Language ID");
+        WindowsLanguage.FindSet();
+        repeat
+            GlobalLanguage(WindowsLanguage."Language ID");
+            Texts := RefusedText(399) + RefusedText(425);
+            if Texts <> English then
+                if Groups.ContainsKey(Texts) then
+                    Groups.Set(Texts, Groups.Get(Texts) + '=' + Format(WindowsLanguage."Language ID", 0, 9))
+                else
+                    Groups.Add(Texts, Format(WindowsLanguage."Language ID", 0, 9));
+        until WindowsLanguage.Next() = 0;
+        GlobalLanguage(Before);
+        foreach Texts in Groups.Keys() do
+            Translated += Groups.Get(Texts) + ' ';
+        Observer.Observe('translated', Translated);
+        Observer.Expect('translated', '1026 1028=3076 1029 1030 1031=3079 1032 1034=2058=3082 1035 1036=2060=4108 1038 1039 1040=2064 1041 1042 1043=2067 1044 1045 1046 1048 1049 1050 1051 1053 1054 1055 1058 1060 1061 1062 1063 1066 2052 2055 2070 3084 9242 ');
         Observer.Verify();
     end;
 
