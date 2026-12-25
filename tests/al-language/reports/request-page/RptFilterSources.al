@@ -1,6 +1,7 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/testrequestpage/testrequestpage-data-type
 // Scope: in-scope
 // Fixtures used: ProbeObserver (codeunit 69160); own objects 68865-68870, test codeunit 68872
+// local object: the request page and report triggers that write the data item's record, and its option and enum fields, are under test (enums 68865 and 68866, table 68867, codeunit 68868, reports 68869 and 68870).
 // Probe: written against a local BC 28.5 service tier; every literal asserted below is what that tier produced. Other BC versions are checked by the corpus CI matrix.
 // What TestRequestPage.<data item>.GetFilter reads for Boolean, Option and Enum filters, by where the filter comes from
 // (follow-up to the range and SetTableView cases of RptFilters.al):
@@ -10,6 +11,8 @@
 //   - SetFilter by the handler, on an empty field and over a filter
 // Every reading is Flag|Option|Option with OptionCaption|Enum|Enum with captions. The words for a Boolean follow the session
 // language, so the readings show them as {true} and {false}.
+// A '... write' reading is what OnValidate, OnInit, OnInitReport or the report procedure reads on the record right after its write;
+// it is empty when that code did not run.
 // BC versions: 28 (27 and 29 by CI)
 
 enum 68865 "RF7 Mode"
@@ -52,7 +55,7 @@ codeunit 68868 "RF7 Cfg"
 
     var
         OpenShape, OpenWriter, InitShape, RepShape, ValShape, ValWriter : Integer;
-        Body, One, TextFilter : Text;
+        Body, One, TextFilter, Written : Text;
         TextField: Integer;
 
     procedure Reset()
@@ -64,6 +67,7 @@ codeunit 68868 "RF7 Cfg"
         ValShape := 0;
         ValWriter := 0;
         Body := '';
+        Written := '';
         One := '';
         TextFilter := '';
         TextField := 0;
@@ -117,20 +121,38 @@ codeunit 68868 "RF7 Cfg"
 
     procedure OnValidate(var Row: Record "RF7 Row")
     begin
-        if ValShape <> 0 then
+        if ValShape <> 0 then begin
             Write(Row, ValShape, ValWriter);
+            Note(Row);
+        end;
     end;
 
     procedure OnInit(var Row: Record "RF7 Row")
     begin
-        if InitShape <> 0 then
+        if InitShape <> 0 then begin
             Write(Row, InitShape, 0);
+            Note(Row);
+        end;
     end;
 
     procedure OnInitReport(var Row: Record "RF7 Row")
     begin
-        if RepShape <> 0 then
+        if RepShape <> 0 then begin
             Write(Row, RepShape, 0);
+            Note(Row);
+        end;
+    end;
+
+    // What the writing trigger or procedure reads on the record right after its write; empty when it did not run.
+    procedure Note(var Row: Record "RF7 Row")
+    begin
+        Written := Words(Row.GetFilter(Flag)) + '|' + Row.GetFilter(Kind) + '|' + Row.GetFilter(KindC) + '|' + Row.GetFilter(Mode) + '|' + Row.GetFilter(ModeC);
+    end;
+
+    procedure TakeWritten() Result: Text
+    begin
+        Result := Written;
+        Written := '';
     end;
 
     procedure SetBody(var Row: Record "RF7 Row")
@@ -464,6 +486,7 @@ report 68869 "RF7 Report"
     procedure SetIt(Shape: Integer)
     begin
         Cfg.Write(Row, Shape, 0);
+        Cfg.Note(Row);
     end;
 
     var
@@ -529,6 +552,7 @@ report 68870 "RF7 Saved Report"
     procedure SetIt(Shape: Integer)
     begin
         Cfg.Write(Row, Shape, 0);
+        Cfg.Note(Row);
     end;
 
     var
@@ -1011,15 +1035,19 @@ codeunit 68872 "RF7 Request Filter Tests"
         Report.RunModal(Report::"RF7 Report");
         Observer.Observe('one', Seen);
         Observer.Observe('one body', Cfg.TakeBody());
+        Observer.Observe('one write', Cfg.TakeWritten());
         Start();
         Cfg.Init(3);
         Report.RunModal(Report::"RF7 Report");
         Observer.Observe('or', Seen);
         Observer.Observe('or body', Cfg.TakeBody());
+        Observer.Observe('or write', Cfg.TakeWritten());
         Observer.Expect('one', '||||');
         Observer.Expect('one body', '||||');
+        Observer.Expect('one write', '{true}|B|Cap B|B|Cap B');
         Observer.Expect('or', '||||');
         Observer.Expect('or body', '||||');
+        Observer.Expect('or write', '{false}|{true}|B|C|Cap B|Cap C|B|C|Cap B|Cap C');
         Observer.Verify();
     end;
 
@@ -1033,15 +1061,19 @@ codeunit 68872 "RF7 Request Filter Tests"
         Report.RunModal(Report::"RF7 Report");
         Observer.Observe('one', Seen);
         Observer.Observe('one body', Cfg.TakeBody());
+        Observer.Observe('one write', Cfg.TakeWritten());
         Start();
         Cfg.Rep(3);
         Report.RunModal(Report::"RF7 Report");
         Observer.Observe('or', Seen);
         Observer.Observe('or body', Cfg.TakeBody());
+        Observer.Observe('or write', Cfg.TakeWritten());
         Observer.Expect('one', '||||');
         Observer.Expect('one body', '||||');
+        Observer.Expect('one write', '{true}|B|Cap B|B|Cap B');
         Observer.Expect('or', '||||');
         Observer.Expect('or body', '||||');
+        Observer.Expect('or write', '{false}|{true}|B|C|Cap B|Cap C|B|C|Cap B|Cap C');
         Observer.Verify();
     end;
 
@@ -1058,16 +1090,20 @@ codeunit 68872 "RF7 Request Filter Tests"
         Rpt.RunModal();
         Observer.Observe('one', Seen);
         Observer.Observe('one body', Cfg.TakeBody());
+        Observer.Observe('one write', Cfg.TakeWritten());
         Start();
         Clear(Rpt);
         Rpt.SetIt(3);
         Rpt.RunModal();
         Observer.Observe('or', Seen);
         Observer.Observe('or body', Cfg.TakeBody());
+        Observer.Observe('or write', Cfg.TakeWritten());
         Observer.Expect('one', '||||');
         Observer.Expect('one body', '||||');
+        Observer.Expect('one write', '{true}|B|Cap B|B|Cap B');
         Observer.Expect('or', '||||');
         Observer.Expect('or body', '||||');
+        Observer.Expect('or write', '{false}|{true}|B|C|Cap B|Cap C|B|C|Cap B|Cap C');
         Observer.Verify();
     end;
 
@@ -1084,13 +1120,17 @@ codeunit 68872 "RF7 Request Filter Tests"
         Cfg.Rep(1);
         Parameters := Rpt.RunRequestPage();
         Observer.Observe('one', Seen);
+        Observer.Observe('one write', Cfg.TakeWritten());
         Start();
         Clear(Rpt);
         Cfg.Rep(3);
         Parameters := Rpt.RunRequestPage();
         Observer.Observe('or', Seen);
+        Observer.Observe('or write', Cfg.TakeWritten());
         Observer.Expect('one', '||||');
+        Observer.Expect('one write', '{true}|B|Cap B|B|Cap B');
         Observer.Expect('or', '||||');
+        Observer.Expect('or write', '{false}|{true}|B|C|Cap B|Cap C|B|C|Cap B|Cap C');
         Observer.Verify();
     end;
 
@@ -1107,13 +1147,17 @@ codeunit 68872 "RF7 Request Filter Tests"
         Rpt.SetIt(1);
         Parameters := Rpt.RunRequestPage();
         Observer.Observe('one', Seen);
+        Observer.Observe('one write', Cfg.TakeWritten());
         Start();
         Clear(Rpt);
         Rpt.SetIt(3);
         Parameters := Rpt.RunRequestPage();
         Observer.Observe('or', Seen);
+        Observer.Observe('or write', Cfg.TakeWritten());
         Observer.Expect('one', '||||');
+        Observer.Expect('one write', '{true}|B|Cap B|B|Cap B');
         Observer.Expect('or', '||||');
+        Observer.Expect('or write', '{false}|{true}|B|C|Cap B|Cap C|B|C|Cap B|Cap C');
         Observer.Verify();
     end;
 
@@ -1131,15 +1175,20 @@ codeunit 68872 "RF7 Request Filter Tests"
             Report.RunModal(Report::"RF7 Report");
             Observer.Observe(ShapeName(Shape), Seen);
             Observer.Observe(ShapeName(Shape) + ' body', Cfg.TakeBody());
+            Observer.Observe(ShapeName(Shape) + ' write', Cfg.TakeWritten());
         end;
         Observer.Expect('one', '|||| then ||||');
         Observer.Expect('one body', '||||');
+        Observer.Expect('one write', '{true}|B|Cap B|B|Cap B');
         Observer.Expect('range', '|||| then ||||');
         Observer.Expect('range body', '||||');
+        Observer.Expect('range write', '{false}..{true}|A..B|Cap A..Cap B|A..B|Cap A..Cap B');
         Observer.Expect('or', '|||| then ||||');
         Observer.Expect('or body', '||||');
+        Observer.Expect('or write', '{false}|{true}|B|C|Cap B|Cap C|B|C|Cap B|Cap C');
         Observer.Expect('not', '|||| then ||||');
         Observer.Expect('not body', '||||');
+        Observer.Expect('not write', '<>{false}|<>A|<>Cap A|<>A|<>Cap A');
         Observer.Verify();
     end;
 
@@ -1157,11 +1206,16 @@ codeunit 68872 "RF7 Request Filter Tests"
             Cfg.Val(Shape, 0);
             Report.RunModal(Report::"RF7 Report");
             Observer.Observe(ShapeName(Shape), Seen);
+            Observer.Observe(ShapeName(Shape) + ' write', Cfg.TakeWritten());
         end;
         Observer.Expect('one', '1|1|1|20|5 then 1|1|1|20|5');
+        Observer.Expect('one write', '{true}|B|Cap B|B|Cap B');
         Observer.Expect('range', '0..1|0..1|0..1|10..20|0..5 then 0..1|0..1|0..1|10..20|0..5');
+        Observer.Expect('range write', '{false}..{true}|A..B|Cap A..Cap B|A..B|Cap A..Cap B');
         Observer.Expect('or', '{false}|{true}|B|C|Cap B|Cap C|B|C|Cap B|Cap C then {false}|{true}|B|C|Cap B|Cap C|B|C|Cap B|Cap C');
+        Observer.Expect('or write', '{false}|{true}|B|C|Cap B|Cap C|B|C|Cap B|Cap C');
         Observer.Expect('not', '<>0|<>0|<>0|<>10|<>0 then <>0|<>0|<>0|<>10|<>0');
+        Observer.Expect('not write', '<>{false}|<>A|<>Cap A|<>A|<>Cap A');
         Observer.Verify();
     end;
 
@@ -1179,15 +1233,20 @@ codeunit 68872 "RF7 Request Filter Tests"
             Report.RunModal(Report::"RF7 Report");
             Observer.Observe(ShapeName(Shape), Seen);
             Observer.Observe(ShapeName(Shape) + ' body', Cfg.TakeBody());
+            Observer.Observe(ShapeName(Shape) + ' write', Cfg.TakeWritten());
         end;
         Observer.Expect('one', '|||| then ||||');
         Observer.Expect('one body', '||||');
+        Observer.Expect('one write', '{true}|B|Cap B|B|Cap B');
         Observer.Expect('range', '|||| then ||||');
         Observer.Expect('range body', '||||');
+        Observer.Expect('range write', '{false}..{true}|A..B|Cap A..Cap B|A..B|Cap A..Cap B');
         Observer.Expect('or', '|||| then ||||');
         Observer.Expect('or body', '||||');
+        Observer.Expect('or write', '{false}|{true}|B|C|Cap B|Cap C|B|C|Cap B|Cap C');
         Observer.Expect('not', '|||| then ||||');
         Observer.Expect('not body', '||||');
+        Observer.Expect('not write', '<>{false}|<>A|<>Cap A|<>A|<>Cap A');
         Observer.Verify();
     end;
 
@@ -1205,11 +1264,16 @@ codeunit 68872 "RF7 Request Filter Tests"
             Cfg.Val(Shape, 3);
             Report.RunModal(Report::"RF7 Report");
             Observer.Observe(ShapeName(Shape), Seen);
+            Observer.Observe(ShapeName(Shape) + ' write', Cfg.TakeWritten());
         end;
         Observer.Expect('one', '1|1|1|20|5 then 1|1|1|20|5');
+        Observer.Expect('one write', '{true}|B|Cap B|B|Cap B');
         Observer.Expect('range', '0..1|0..1|0..1|10..20|0..5 then 0..1|0..1|0..1|10..20|0..5');
+        Observer.Expect('range write', '{false}..{true}|A..B|Cap A..Cap B|A..B|Cap A..Cap B');
         Observer.Expect('or', '{false}|{true}|B|C|Cap B|Cap C|B|C|Cap B|Cap C then {false}|{true}|B|C|Cap B|Cap C|B|C|Cap B|Cap C');
+        Observer.Expect('or write', '{false}|{true}|B|C|Cap B|Cap C|B|C|Cap B|Cap C');
         Observer.Expect('not', '<>0|<>0|<>0|<>10|<>0 then <>0|<>0|<>0|<>10|<>0');
+        Observer.Expect('not write', '<>{false}|<>A|<>Cap A|<>A|<>Cap A');
         Observer.Verify();
     end;
 
@@ -1227,15 +1291,20 @@ codeunit 68872 "RF7 Request Filter Tests"
             Report.RunModal(Report::"RF7 Report");
             Observer.Observe(ShapeName(Shape), Seen);
             Observer.Observe(ShapeName(Shape) + ' body', Cfg.TakeBody());
+            Observer.Observe(ShapeName(Shape) + ' write', Cfg.TakeWritten());
         end;
         Observer.Expect('one', '|||| then ||||');
         Observer.Expect('one body', '||||');
+        Observer.Expect('one write', '{true}|B|Cap B|B|Cap B');
         Observer.Expect('range', '|||| then ||||');
         Observer.Expect('range body', '||||');
+        Observer.Expect('range write', '{false}..{true}|A..B|Cap A..Cap B|A..B|Cap A..Cap B');
         Observer.Expect('or', '|||| then ||||');
         Observer.Expect('or body', '||||');
+        Observer.Expect('or write', '{false}|{true}|B|C|Cap B|Cap C|B|C|Cap B|Cap C');
         Observer.Expect('not', '|||| then ||||');
         Observer.Expect('not body', '||||');
+        Observer.Expect('not write', '<>{false}|<>A|<>Cap A|<>A|<>Cap A');
         Observer.Verify();
     end;
 
@@ -1253,11 +1322,16 @@ codeunit 68872 "RF7 Request Filter Tests"
             Cfg.Val(Shape, 6);
             Report.RunModal(Report::"RF7 Report");
             Observer.Observe(ShapeName(Shape), Seen);
+            Observer.Observe(ShapeName(Shape) + ' write', Cfg.TakeWritten());
         end;
         Observer.Expect('one', '1|1|1|20|5 then 1|1|1|20|5');
+        Observer.Expect('one write', '{true}|B|Cap B|B|Cap B');
         Observer.Expect('range', '0..1|0..1|0..1|10..20|0..5 then 0..1|0..1|0..1|10..20|0..5');
+        Observer.Expect('range write', '{false}..{true}|A..B|Cap A..Cap B|A..B|Cap A..Cap B');
         Observer.Expect('or', '{false}|{true}|B|C|Cap B|Cap C|B|C|Cap B|Cap C then {false}|{true}|B|C|Cap B|Cap C|B|C|Cap B|Cap C');
+        Observer.Expect('or write', '{false}|{true}|B|C|Cap B|Cap C|B|C|Cap B|Cap C');
         Observer.Expect('not', '<>0|<>0|<>0|<>10|<>0 then <>0|<>0|<>0|<>10|<>0');
+        Observer.Expect('not write', '<>{false}|<>A|<>Cap A|<>A|<>Cap A');
         Observer.Verify();
     end;
 
@@ -1275,15 +1349,20 @@ codeunit 68872 "RF7 Request Filter Tests"
             Report.RunModal(Report::"RF7 Report");
             Observer.Observe(ShapeName(Shape), Seen);
             Observer.Observe(ShapeName(Shape) + ' body', Cfg.TakeBody());
+            Observer.Observe(ShapeName(Shape) + ' write', Cfg.TakeWritten());
         end;
         Observer.Expect('one', '|||| then ||||');
         Observer.Expect('one body', '||||');
+        Observer.Expect('one write', '{true}|B|Cap B|B|Cap B');
         Observer.Expect('range', '|||| then ||||');
         Observer.Expect('range body', '||||');
+        Observer.Expect('range write', '{false}..{true}|A..B|Cap A..Cap B|A..B|Cap A..Cap B');
         Observer.Expect('or', '|||| then ||||');
         Observer.Expect('or body', '||||');
+        Observer.Expect('or write', '{false}|{true}|B|C|Cap B|Cap C|B|C|Cap B|Cap C');
         Observer.Expect('not', '|||| then ||||');
         Observer.Expect('not body', '||||');
+        Observer.Expect('not write', '<>{false}|<>A|<>Cap A|<>A|<>Cap A');
         Observer.Verify();
     end;
 
@@ -1301,11 +1380,16 @@ codeunit 68872 "RF7 Request Filter Tests"
             Cfg.Val(Shape, 8);
             Report.RunModal(Report::"RF7 Report");
             Observer.Observe(ShapeName(Shape), Seen);
+            Observer.Observe(ShapeName(Shape) + ' write', Cfg.TakeWritten());
         end;
         Observer.Expect('one', '1|1|1|20|5 then 1|1|1|20|5');
+        Observer.Expect('one write', '{true}|B|Cap B|B|Cap B');
         Observer.Expect('range', '0..1|0..1|0..1|10..20|0..5 then 0..1|0..1|0..1|10..20|0..5');
+        Observer.Expect('range write', '{false}..{true}|A..B|Cap A..Cap B|A..B|Cap A..Cap B');
         Observer.Expect('or', '{false}|{true}|B|C|Cap B|Cap C|B|C|Cap B|Cap C then {false}|{true}|B|C|Cap B|Cap C|B|C|Cap B|Cap C');
+        Observer.Expect('or write', '{false}|{true}|B|C|Cap B|Cap C|B|C|Cap B|Cap C');
         Observer.Expect('not', '<>0|<>0|<>0|<>10|<>0 then <>0|<>0|<>0|<>10|<>0');
+        Observer.Expect('not write', '<>{false}|<>A|<>Cap A|<>A|<>Cap A');
         Observer.Verify();
     end;
 
@@ -1320,7 +1404,9 @@ codeunit 68872 "RF7 Request Filter Tests"
         Cfg.Val(1, 9);
         Report.RunModal(Report::"RF7 Report");
         Observer.Observe('one', Seen);
+        Observer.Observe('one write', Cfg.TakeWritten());
         Observer.Expect('one', '1|1|1|20|5 then 1|1|1|20|5');
+        Observer.Expect('one write', '{true}|B|Cap B|B|Cap B');
         Observer.Verify();
     end;
 
@@ -1336,6 +1422,7 @@ codeunit 68872 "RF7 Request Filter Tests"
         Report.RunModal(Report::"RF7 Report");
         Observer.Observe(ShapeName(1) + ' then ' + ShapeName(2), Seen);
         Observer.Observe(ShapeName(1) + ' then ' + ShapeName(2) + ' body', Cfg.TakeBody());
+        Observer.Observe(ShapeName(1) + ' then ' + ShapeName(2) + ' write', Cfg.TakeWritten());
         Start();
         Change := true;
         Cfg.Open(1, 0);
@@ -1343,6 +1430,7 @@ codeunit 68872 "RF7 Request Filter Tests"
         Report.RunModal(Report::"RF7 Report");
         Observer.Observe(ShapeName(1) + ' then ' + ShapeName(3), Seen);
         Observer.Observe(ShapeName(1) + ' then ' + ShapeName(3) + ' body', Cfg.TakeBody());
+        Observer.Observe(ShapeName(1) + ' then ' + ShapeName(3) + ' write', Cfg.TakeWritten());
         Start();
         Change := true;
         Cfg.Open(1, 0);
@@ -1350,6 +1438,7 @@ codeunit 68872 "RF7 Request Filter Tests"
         Report.RunModal(Report::"RF7 Report");
         Observer.Observe(ShapeName(1) + ' then ' + ShapeName(4), Seen);
         Observer.Observe(ShapeName(1) + ' then ' + ShapeName(4) + ' body', Cfg.TakeBody());
+        Observer.Observe(ShapeName(1) + ' then ' + ShapeName(4) + ' write', Cfg.TakeWritten());
         Start();
         Change := true;
         Cfg.Open(3, 0);
@@ -1357,6 +1446,7 @@ codeunit 68872 "RF7 Request Filter Tests"
         Report.RunModal(Report::"RF7 Report");
         Observer.Observe(ShapeName(3) + ' then ' + ShapeName(1), Seen);
         Observer.Observe(ShapeName(3) + ' then ' + ShapeName(1) + ' body', Cfg.TakeBody());
+        Observer.Observe(ShapeName(3) + ' then ' + ShapeName(1) + ' write', Cfg.TakeWritten());
         Start();
         Change := true;
         Cfg.Open(3, 0);
@@ -1364,16 +1454,22 @@ codeunit 68872 "RF7 Request Filter Tests"
         Report.RunModal(Report::"RF7 Report");
         Observer.Observe(ShapeName(3) + ' then ' + ShapeName(4), Seen);
         Observer.Observe(ShapeName(3) + ' then ' + ShapeName(4) + ' body', Cfg.TakeBody());
+        Observer.Observe(ShapeName(3) + ' then ' + ShapeName(4) + ' write', Cfg.TakeWritten());
         Observer.Expect('one then range', '1|1|1|20|5 then 1|1|1|20|5');
         Observer.Expect('one then range body', '{true}|B|Cap B|B|Cap B');
+        Observer.Expect('one then range write', '{false}..{true}|A..B|Cap A..Cap B|A..B|Cap A..Cap B');
         Observer.Expect('one then or', '1|1|1|20|5 then 1|1|1|20|5');
         Observer.Expect('one then or body', '{true}|B|Cap B|B|Cap B');
+        Observer.Expect('one then or write', '{false}|{true}|B|C|Cap B|Cap C|B|C|Cap B|Cap C');
         Observer.Expect('one then not', '1|1|1|20|5 then 1|1|1|20|5');
         Observer.Expect('one then not body', '{true}|B|Cap B|B|Cap B');
+        Observer.Expect('one then not write', '<>{false}|<>A|<>Cap A|<>A|<>Cap A');
         Observer.Expect('or then one', '{false}|{true}|B|C|Cap B|Cap C|B|C|Cap B|Cap C then {false}|{true}|B|C|Cap B|Cap C|B|C|Cap B|Cap C');
         Observer.Expect('or then one body', '{false}|{true}|B|C|Cap B|Cap C|B|C|Cap B|Cap C');
+        Observer.Expect('or then one write', '{true}|B|Cap B|B|Cap B');
         Observer.Expect('or then not', '{false}|{true}|B|C|Cap B|Cap C|B|C|Cap B|Cap C then {false}|{true}|B|C|Cap B|Cap C|B|C|Cap B|Cap C');
         Observer.Expect('or then not body', '{false}|{true}|B|C|Cap B|Cap C|B|C|Cap B|Cap C');
+        Observer.Expect('or then not write', '<>{false}|<>A|<>Cap A|<>A|<>Cap A');
         Observer.Verify();
     end;
 
@@ -1459,7 +1555,7 @@ codeunit 68872 "RF7 Request Filter Tests"
     [Test]
     [HandlerFunctions('BooleanTrueHandler')]
     procedure HandlerSetFilter_BooleanTrue()
-    // CLAIM: what the handler reads back, and what the data item reads, after SetFilter with the text of boolean true.
+    // CLAIM: what the handler reads back, and what the data item reads, after SetFilter with the literal 'true'.
     begin
         Start();
         Report.RunModal(Report::"RF7 Report");
@@ -1473,7 +1569,7 @@ codeunit 68872 "RF7 Request Filter Tests"
     [Test]
     [HandlerFunctions('OptionNameHandler')]
     procedure HandlerSetFilter_OptionName()
-    // CLAIM: what the handler reads back, and what the data item reads, after SetFilter with the text of captioned option name.
+    // CLAIM: what the handler reads back, and what the data item reads, after SetFilter with the literal 'B' on the option field with OptionCaption.
     begin
         Start();
         Report.RunModal(Report::"RF7 Report");
@@ -1487,7 +1583,7 @@ codeunit 68872 "RF7 Request Filter Tests"
     [Test]
     [HandlerFunctions('OptionDigitHandler')]
     procedure HandlerSetFilter_OptionDigit()
-    // CLAIM: what the handler reads back, and what the data item reads, after SetFilter with the text of option 1.
+    // CLAIM: what the handler reads back, and what the data item reads, after SetFilter with the literal '1' on the option field.
     begin
         Start();
         Report.RunModal(Report::"RF7 Report");
@@ -1769,7 +1865,7 @@ codeunit 68872 "RF7 Request Filter Tests"
     [Test]
     [HandlerFunctions('OptionNoFilterTwiceHandler')]
     procedure HandlerOver_OptionNoFilterTwice()
-    // CLAIM: what the handler reads back after it sets Kind over the filter the page opened with, and what the data item reads.
+    // CLAIM: what the handler reads back after it sets Kind twice on a field the page opened without a filter, and what the data item reads.
     begin
         Start();
         Cfg.OpenText(3, '');
@@ -1978,7 +2074,7 @@ codeunit 68872 "RF7 Request Filter Tests"
     [Test]
     [HandlerFunctions('IntegerNoFilterTwiceHandler')]
     procedure HandlerOver_IntegerNoFilterTwice()
-    // CLAIM: what the handler reads back after it sets Id over the filter the page opened with, and what the data item reads.
+    // CLAIM: what the handler reads back after it sets Id twice on a field the page opened without a filter, and what the data item reads.
     begin
         Start();
         Cfg.OpenText(1, '');
