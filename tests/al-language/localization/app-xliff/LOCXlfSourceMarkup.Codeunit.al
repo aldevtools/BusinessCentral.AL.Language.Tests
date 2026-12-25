@@ -270,8 +270,8 @@ codeunit 62036 "LOC XlfSrc Markup Tests"
         Observer: Codeunit "Probe Observer";
     begin
         Initialize();
-        Observer.Observe('no translate', FieldCaptions(1027));
-        Observer.Observe('none, yes, Yes', FieldCaptions(1134));
+        Observer.Observe('no translate', FieldCaptions(1061));
+        Observer.Observe('none, yes, Yes', FieldCaptions(1060));
         Observer.Expect('no translate', 'First C | Odd C | Last C | None C');
         Observer.Expect('none, yes, Yes', 'First C | Odd T | Last T | None C');
         Observer.Verify();
@@ -284,8 +284,8 @@ codeunit 62036 "LOC XlfSrc Markup Tests"
         Observer: Codeunit "Probe Observer";
     begin
         Initialize();
-        Observer.Observe('no translate', FlowCaptions(1027));
-        Observer.Observe('none, yes, Yes', FlowCaptions(1134));
+        Observer.Observe('no translate', FlowCaptions(1061));
+        Observer.Observe('none, yes, Yes', FlowCaptions(1060));
         Observer.Expect('no translate', 'First C | Odd C | Last C | None C');
         Observer.Expect('none, yes, Yes', 'First C | Odd T | Last T | None C');
         Observer.Verify();
@@ -298,8 +298,8 @@ codeunit 62036 "LOC XlfSrc Markup Tests"
         Observer: Codeunit "Probe Observer";
     begin
         Initialize();
-        Observer.Observe('no translate', NormalCaptions(1027));
-        Observer.Observe('none, yes, Yes', NormalCaptions(1134));
+        Observer.Observe('no translate', NormalCaptions(1061));
+        Observer.Observe('none, yes, Yes', NormalCaptions(1060));
         Observer.Expect('no translate', 'First C | Odd C | Last C | None C');
         Observer.Expect('none, yes, Yes', 'First C | Odd T | Last T | None C');
         Observer.Verify();
