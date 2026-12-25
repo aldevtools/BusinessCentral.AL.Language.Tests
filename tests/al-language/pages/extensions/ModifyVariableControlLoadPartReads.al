@@ -53,8 +53,8 @@
 //     Editable() of the lines' Capacity, of Available and of the Lines part answers false. Editable() of a chart card that declares Editable = false answers false; of the copy without it, true
 //     with OpenEdit and false with OpenView.
 //     LoadChart's UpdateChart inserts a row into its temporary table (Flag true); CardNormal's table holds one row.
-//   Not measured there: a part with page triggers or a page extension, a ListPart chart, OpenNew, Page.Run routes, a copy of LoadChart read alone (the
-//     copies are read only among all reads), Visible() of the modified column Available read alone, Editable() of the added columns bound to a variable, of CardNoActions, CardNormal and
+//   Not measured there: a part with page triggers or a page extension, a ListPart chart, OpenNew, Page.Run routes, a read alone of the copies without add-in, without actions, with a normal table and without Editable = false
+//     (they are read only among all reads), Visible() of the modified column Available read alone, Editable() of the added columns bound to a variable, of CardNoActions, CardNormal and
 //     of the copies with another count or without procedures, a single read or no read with OpenView, a read alone of Lines.Visible() and, with the Flag true, of
 //     Capacity.Visible(), ExtLoad.Editable(), ExtMoney.Visible() and LoadChart.Editable() (read only among all reads), and Enabled(), Caption() or a value of a column.
 // Already pinned elsewhere: the reads of a ListPart and a CardPart that have no code (ModifyVariableControlPartReads.al), the
