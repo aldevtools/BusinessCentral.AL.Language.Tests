@@ -11,7 +11,7 @@ table 61953 "VTQ Col Row"
     keys { key(PK; Id) { Clustered = true; } }
 }
 
-codeunit 61903 "VTQ Col Switch"
+codeunit 61907 "VTQ Col Switch"
 {
     SingleInstance = true;
 
@@ -87,7 +87,7 @@ query 62009 "VTQ Col Sum"
     end;
 }
 
-codeunit 61904 "Query Column In Trigger"
+codeunit 61908 "Query Column In Trigger"
 {
     Subtype = Test;
 
