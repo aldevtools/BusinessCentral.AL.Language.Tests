@@ -74,8 +74,12 @@
 //   New() on the part raises DB:ClientInsertDenied on the read-only Card over a table and raises nothing on the one
 //   without; SetValue on the part's field of Rec raises nothing on either.
 //   Not measured again: a host that calls CurrPage.Editable(false), Document and ListPlus hosts.
-//   Observe round (hosts 81615, 81616): a part with both properties false, host moves that miss, filters that leave no row,
-//   the CurrPage.Editable(true) host with moves and no row, and calls on the part before the read.
+//   Second part (hosts 81615 and 81616, the second one's OnOpenPage calls CurrPage.Editable(true)): a part with both
+//   properties false beside one with neither.
+//   Result (BC 27.5, 28.5 and 29.0 the same): every read is No: after Next(), Last(), GoToKey() and a filter on the host
+//   after OpenEdit and OpenView, after a second Next() that answers No, a GoToKey() that finds nothing, a filter that leaves
+//   no row and on a host that shows no row (81615), and after First(), Previous() (answers No), GoToKey() and a filter on
+//   either part after OpenEdit. On 81616 the measured calls are Next(), Last(), a filter and a host that shows no row.
 // BC versions: 27-29
 
 table 80777 "LT RHP Line"
@@ -7952,7 +7956,11 @@ codeunit 80792 "LT RHP Tests"
         StepTwo(Host, 'Next', Observer);
         StepTwo(Host, 'HostNo', Observer);
         ReadTwo(Host, Observer);
-        Observer.Finish();
+        Observer.Expect('Next', 'Yes');
+        Observer.Expect('HostNo', 'H2');
+        Observer.Expect('Both', 'C1 NNNN');
+        Observer.Expect('Bare', 'C1 NNNN');
+        Observer.Verify();
     end;
 
     [Test]
@@ -7968,7 +7976,11 @@ codeunit 80792 "LT RHP Tests"
         StepTwo(Host, 'Last', Observer);
         StepTwo(Host, 'HostNo', Observer);
         ReadTwo(Host, Observer);
-        Observer.Finish();
+        Observer.Expect('Last', 'Yes');
+        Observer.Expect('HostNo', 'H2');
+        Observer.Expect('Both', 'C1 NNNN');
+        Observer.Expect('Bare', 'C1 NNNN');
+        Observer.Verify();
     end;
 
     [Test]
@@ -7984,7 +7996,11 @@ codeunit 80792 "LT RHP Tests"
         StepTwo(Host, 'GoToKey', Observer);
         StepTwo(Host, 'HostNo', Observer);
         ReadTwo(Host, Observer);
-        Observer.Finish();
+        Observer.Expect('GoToKey', 'Yes');
+        Observer.Expect('HostNo', 'H2');
+        Observer.Expect('Both', 'C1 NNNN');
+        Observer.Expect('Bare', 'C1 NNNN');
+        Observer.Verify();
     end;
 
     [Test]
@@ -8000,7 +8016,10 @@ codeunit 80792 "LT RHP Tests"
         StepTwo(Host, 'Filter', Observer);
         StepTwo(Host, 'HostNo', Observer);
         ReadTwo(Host, Observer);
-        Observer.Finish();
+        Observer.Expect('HostNo', 'H2');
+        Observer.Expect('Both', 'C1 NNNN');
+        Observer.Expect('Bare', 'C1 NNNN');
+        Observer.Verify();
     end;
 
     [Test]
@@ -8017,7 +8036,12 @@ codeunit 80792 "LT RHP Tests"
         StepTwo(Host, 'Next', Observer);
         StepTwo(Host, 'HostNo', Observer);
         ReadTwo(Host, Observer);
-        Observer.Finish();
+        Observer.Expect('Next', 'Yes');
+        Observer.Expect('Next', 'No');
+        Observer.Expect('HostNo', 'H2');
+        Observer.Expect('Both', 'C1 NNNN');
+        Observer.Expect('Bare', 'C1 NNNN');
+        Observer.Verify();
     end;
 
     [Test]
@@ -8033,7 +8057,11 @@ codeunit 80792 "LT RHP Tests"
         StepTwo(Host, 'GoToMiss', Observer);
         StepTwo(Host, 'HostNo', Observer);
         ReadTwo(Host, Observer);
-        Observer.Finish();
+        Observer.Expect('GoToMiss', 'No');
+        Observer.Expect('HostNo', 'H1');
+        Observer.Expect('Both', 'C1 NNNN');
+        Observer.Expect('Bare', 'C1 NNNN');
+        Observer.Verify();
     end;
 
     [Test]
@@ -8049,7 +8077,9 @@ codeunit 80792 "LT RHP Tests"
         StepTwo(Host, 'FilterNone', Observer);
         StepTwo(Host, 'HostNo', Observer);
         ReadTwo(Host, Observer);
-        Observer.Finish();
+        Observer.Expect('Both', 'C1 NNNN');
+        Observer.Expect('Bare', 'C1 NNNN');
+        Observer.Verify();
     end;
 
     [Test]
@@ -8063,7 +8093,9 @@ codeunit 80792 "LT RHP Tests"
         NoHeads();
         StepTwo(Host, 'OpenEdit', Observer);
         ReadTwo(Host, Observer);
-        Observer.Finish();
+        Observer.Expect('Both', 'C1 NNNN');
+        Observer.Expect('Bare', 'C1 NNNN');
+        Observer.Verify();
     end;
 
     [Test]
@@ -8079,7 +8111,11 @@ codeunit 80792 "LT RHP Tests"
         StepTwo(Host, 'Next', Observer);
         StepTwo(Host, 'HostNo', Observer);
         ReadTwo(Host, Observer);
-        Observer.Finish();
+        Observer.Expect('Next', 'Yes');
+        Observer.Expect('HostNo', 'H2');
+        Observer.Expect('Both', 'C1 NNNN');
+        Observer.Expect('Bare', 'C1 NNNN');
+        Observer.Verify();
     end;
 
     [Test]
@@ -8095,7 +8131,11 @@ codeunit 80792 "LT RHP Tests"
         StepTwo(Host, 'Last', Observer);
         StepTwo(Host, 'HostNo', Observer);
         ReadTwo(Host, Observer);
-        Observer.Finish();
+        Observer.Expect('Last', 'Yes');
+        Observer.Expect('HostNo', 'H2');
+        Observer.Expect('Both', 'C1 NNNN');
+        Observer.Expect('Bare', 'C1 NNNN');
+        Observer.Verify();
     end;
 
     [Test]
@@ -8111,7 +8151,11 @@ codeunit 80792 "LT RHP Tests"
         StepTwo(Host, 'GoToKey', Observer);
         StepTwo(Host, 'HostNo', Observer);
         ReadTwo(Host, Observer);
-        Observer.Finish();
+        Observer.Expect('GoToKey', 'Yes');
+        Observer.Expect('HostNo', 'H2');
+        Observer.Expect('Both', 'C1 NNNN');
+        Observer.Expect('Bare', 'C1 NNNN');
+        Observer.Verify();
     end;
 
     [Test]
@@ -8127,7 +8171,10 @@ codeunit 80792 "LT RHP Tests"
         StepTwo(Host, 'Filter', Observer);
         StepTwo(Host, 'HostNo', Observer);
         ReadTwo(Host, Observer);
-        Observer.Finish();
+        Observer.Expect('HostNo', 'H2');
+        Observer.Expect('Both', 'C1 NNNN');
+        Observer.Expect('Bare', 'C1 NNNN');
+        Observer.Verify();
     end;
 
     [Test]
@@ -8144,7 +8191,12 @@ codeunit 80792 "LT RHP Tests"
         StepTwo(Host, 'Next', Observer);
         StepTwo(Host, 'HostNo', Observer);
         ReadTwo(Host, Observer);
-        Observer.Finish();
+        Observer.Expect('Next', 'Yes');
+        Observer.Expect('Next', 'No');
+        Observer.Expect('HostNo', 'H2');
+        Observer.Expect('Both', 'C1 NNNN');
+        Observer.Expect('Bare', 'C1 NNNN');
+        Observer.Verify();
     end;
 
     [Test]
@@ -8160,7 +8212,11 @@ codeunit 80792 "LT RHP Tests"
         StepTwo(Host, 'GoToMiss', Observer);
         StepTwo(Host, 'HostNo', Observer);
         ReadTwo(Host, Observer);
-        Observer.Finish();
+        Observer.Expect('GoToMiss', 'No');
+        Observer.Expect('HostNo', 'H1');
+        Observer.Expect('Both', 'C1 NNNN');
+        Observer.Expect('Bare', 'C1 NNNN');
+        Observer.Verify();
     end;
 
     [Test]
@@ -8176,7 +8232,9 @@ codeunit 80792 "LT RHP Tests"
         StepTwo(Host, 'FilterNone', Observer);
         StepTwo(Host, 'HostNo', Observer);
         ReadTwo(Host, Observer);
-        Observer.Finish();
+        Observer.Expect('Both', 'C1 NNNN');
+        Observer.Expect('Bare', 'C1 NNNN');
+        Observer.Verify();
     end;
 
     [Test]
@@ -8190,7 +8248,9 @@ codeunit 80792 "LT RHP Tests"
         NoHeads();
         StepTwo(Host, 'OpenView', Observer);
         ReadTwo(Host, Observer);
-        Observer.Finish();
+        Observer.Expect('Both', 'C1 NNNN');
+        Observer.Expect('Bare', 'C1 NNNN');
+        Observer.Verify();
     end;
 
     [Test]
@@ -8204,7 +8264,10 @@ codeunit 80792 "LT RHP Tests"
         StepTwo(Host, 'OpenEdit', Observer);
         StepTwo(Host, 'BothFirst', Observer);
         ReadTwo(Host, Observer);
-        Observer.Finish();
+        Observer.Expect('BothFirst', 'Yes');
+        Observer.Expect('Both', 'C1 NNNN');
+        Observer.Expect('Bare', 'C1 NNNN');
+        Observer.Verify();
     end;
 
     [Test]
@@ -8218,7 +8281,10 @@ codeunit 80792 "LT RHP Tests"
         StepTwo(Host, 'OpenEdit', Observer);
         StepTwo(Host, 'BothPrevious', Observer);
         ReadTwo(Host, Observer);
-        Observer.Finish();
+        Observer.Expect('BothPrevious', 'No');
+        Observer.Expect('Both', 'C1 NNNN');
+        Observer.Expect('Bare', 'C1 NNNN');
+        Observer.Verify();
     end;
 
     [Test]
@@ -8232,7 +8298,10 @@ codeunit 80792 "LT RHP Tests"
         StepTwo(Host, 'OpenEdit', Observer);
         StepTwo(Host, 'BothGoToKey', Observer);
         ReadTwo(Host, Observer);
-        Observer.Finish();
+        Observer.Expect('BothGoToKey', 'Yes');
+        Observer.Expect('Both', 'C2 NNNN');
+        Observer.Expect('Bare', 'C1 NNNN');
+        Observer.Verify();
     end;
 
     [Test]
@@ -8246,7 +8315,9 @@ codeunit 80792 "LT RHP Tests"
         StepTwo(Host, 'OpenEdit', Observer);
         StepTwo(Host, 'BothFilter', Observer);
         ReadTwo(Host, Observer);
-        Observer.Finish();
+        Observer.Expect('Both', 'C2 NNNN');
+        Observer.Expect('Bare', 'C1 NNNN');
+        Observer.Verify();
     end;
 
     [Test]
@@ -8260,7 +8331,10 @@ codeunit 80792 "LT RHP Tests"
         StepTwo(Host, 'OpenEdit', Observer);
         StepTwo(Host, 'BareFirst', Observer);
         ReadTwo(Host, Observer);
-        Observer.Finish();
+        Observer.Expect('BareFirst', 'Yes');
+        Observer.Expect('Both', 'C1 NNNN');
+        Observer.Expect('Bare', 'C1 NNNN');
+        Observer.Verify();
     end;
 
     [Test]
@@ -8274,7 +8348,10 @@ codeunit 80792 "LT RHP Tests"
         StepTwo(Host, 'OpenEdit', Observer);
         StepTwo(Host, 'BarePrevious', Observer);
         ReadTwo(Host, Observer);
-        Observer.Finish();
+        Observer.Expect('BarePrevious', 'No');
+        Observer.Expect('Both', 'C1 NNNN');
+        Observer.Expect('Bare', 'C1 NNNN');
+        Observer.Verify();
     end;
 
     [Test]
@@ -8288,7 +8365,10 @@ codeunit 80792 "LT RHP Tests"
         StepTwo(Host, 'OpenEdit', Observer);
         StepTwo(Host, 'BareGoToKey', Observer);
         ReadTwo(Host, Observer);
-        Observer.Finish();
+        Observer.Expect('BareGoToKey', 'Yes');
+        Observer.Expect('Both', 'C1 NNNN');
+        Observer.Expect('Bare', 'C2 NNNN');
+        Observer.Verify();
     end;
 
     [Test]
@@ -8302,7 +8382,9 @@ codeunit 80792 "LT RHP Tests"
         StepTwo(Host, 'OpenEdit', Observer);
         StepTwo(Host, 'BareFilter', Observer);
         ReadTwo(Host, Observer);
-        Observer.Finish();
+        Observer.Expect('Both', 'C1 NNNN');
+        Observer.Expect('Bare', 'C2 NNNN');
+        Observer.Verify();
     end;
 
     [Test]
@@ -8318,7 +8400,11 @@ codeunit 80792 "LT RHP Tests"
         StepTwoCode(Host, 'Next', Observer);
         StepTwoCode(Host, 'HostNo', Observer);
         ReadTwoCode(Host, Observer);
-        Observer.Finish();
+        Observer.Expect('Next', 'Yes');
+        Observer.Expect('HostNo', 'H2');
+        Observer.Expect('Both', 'C1 NNNN');
+        Observer.Expect('Bare', 'C1 NNNN');
+        Observer.Verify();
     end;
 
     [Test]
@@ -8334,7 +8420,11 @@ codeunit 80792 "LT RHP Tests"
         StepTwoCode(Host, 'Last', Observer);
         StepTwoCode(Host, 'HostNo', Observer);
         ReadTwoCode(Host, Observer);
-        Observer.Finish();
+        Observer.Expect('Last', 'Yes');
+        Observer.Expect('HostNo', 'H2');
+        Observer.Expect('Both', 'C1 NNNN');
+        Observer.Expect('Bare', 'C1 NNNN');
+        Observer.Verify();
     end;
 
     [Test]
@@ -8350,7 +8440,10 @@ codeunit 80792 "LT RHP Tests"
         StepTwoCode(Host, 'Filter', Observer);
         StepTwoCode(Host, 'HostNo', Observer);
         ReadTwoCode(Host, Observer);
-        Observer.Finish();
+        Observer.Expect('HostNo', 'H2');
+        Observer.Expect('Both', 'C1 NNNN');
+        Observer.Expect('Bare', 'C1 NNNN');
+        Observer.Verify();
     end;
 
     [Test]
@@ -8364,7 +8457,9 @@ codeunit 80792 "LT RHP Tests"
         NoHeads();
         StepTwoCode(Host, 'OpenEdit', Observer);
         ReadTwoCode(Host, Observer);
-        Observer.Finish();
+        Observer.Expect('Both', 'C1 NNNN');
+        Observer.Expect('Bare', 'C1 NNNN');
+        Observer.Verify();
     end;
 
     [Test]
@@ -8380,7 +8475,11 @@ codeunit 80792 "LT RHP Tests"
         StepTwoCode(Host, 'Next', Observer);
         StepTwoCode(Host, 'HostNo', Observer);
         ReadTwoCode(Host, Observer);
-        Observer.Finish();
+        Observer.Expect('Next', 'Yes');
+        Observer.Expect('HostNo', 'H2');
+        Observer.Expect('Both', 'C1 NNNN');
+        Observer.Expect('Bare', 'C1 NNNN');
+        Observer.Verify();
     end;
 
     [Test]
@@ -8396,7 +8495,11 @@ codeunit 80792 "LT RHP Tests"
         StepTwoCode(Host, 'Last', Observer);
         StepTwoCode(Host, 'HostNo', Observer);
         ReadTwoCode(Host, Observer);
-        Observer.Finish();
+        Observer.Expect('Last', 'Yes');
+        Observer.Expect('HostNo', 'H2');
+        Observer.Expect('Both', 'C1 NNNN');
+        Observer.Expect('Bare', 'C1 NNNN');
+        Observer.Verify();
     end;
 
     [Test]
@@ -8412,7 +8515,10 @@ codeunit 80792 "LT RHP Tests"
         StepTwoCode(Host, 'Filter', Observer);
         StepTwoCode(Host, 'HostNo', Observer);
         ReadTwoCode(Host, Observer);
-        Observer.Finish();
+        Observer.Expect('HostNo', 'H2');
+        Observer.Expect('Both', 'C1 NNNN');
+        Observer.Expect('Bare', 'C1 NNNN');
+        Observer.Verify();
     end;
 
     [Test]
@@ -8426,7 +8532,9 @@ codeunit 80792 "LT RHP Tests"
         NoHeads();
         StepTwoCode(Host, 'OpenView', Observer);
         ReadTwoCode(Host, Observer);
-        Observer.Finish();
+        Observer.Expect('Both', 'C1 NNNN');
+        Observer.Expect('Bare', 'C1 NNNN');
+        Observer.Verify();
     end;
 
     [TryFunction]
