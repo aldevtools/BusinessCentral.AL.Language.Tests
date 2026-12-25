@@ -2,20 +2,24 @@
 // Scope: in-scope
 // local object: further reads of a part after a first AssertEquals while the part's refill has run
 // Fixtures used: Probe Observer (codeunit 69160); tables and pages of PartRefillCardAction.al ("LT PFU Round Card"); own test codeunit 79095
-// Probe (al-runner issue 11748, follow-up of PartRefillCardAction.al). On the Round Card of "LT PFU Tests", OpenEdit and OpenView,
-//   the test filters the part on Component No. to SADDLE, calls First(), takes a host step (the action, GoToRecord to the shown
-//   row, or none as the control) and reads the part: a first AssertEquals (of Component No., of Round, or a failing one of Round)
-//   or AsInteger() of Round, then a second read (AssertEquals of either control, a failing one, Value() of either, or
-//   AsInteger()), and a chain of seven reads. Every read runs inside a [TryFunction]; codeunit 79077 reads directly in the test
-//   body, and its first-read cells show the same values.
-// Fact: every Component No. read shows SADDLE, and every Round read in one test the same round: 5 after the action, 3 after
-//   GoToRecord and 2 with no step. So it is also after a failing AssertEquals, which raises the usual error (code
-//   TestAssertEquals) with that round as Actual. Asserted from the observe run of this pull request on BC 27.5, 28.5 and 29.0,
-//   which agree.
+// Probe (al-runner issue 11748, follow-up of PartRefillCardAction.al). On the Round Card of "LT PFU Tests", the test filters the
+//   part on Component No. to SADDLE, calls First(), takes a host step and reads the part several times. Every read runs inside a
+//   [TryFunction]; codeunit 79077 reads directly in the test body, and its first-read cells after the action and GoToRecord show
+//   the same values.
+//   150 cells, OpenEdit and OpenView, after the action, GoToRecord to the shown row, or no step as the control: a first
+//   AssertEquals (of Component No., of Round, or a failing one of Round) or AsInteger() of Round, then a second read
+//   (AssertEquals of either control, a failing one of Round, Value() of either, or AsInteger() of Round), and a chain of seven
+//   reads.
+//   20 cells after the action and GoToRecord, with no control without a step: on OpenEdit, Value() of either control as the first
+//   read, then further reads; on OpenEdit and OpenView, a failing AssertEquals of Component No. and AsInteger() of it, as the
+//   first read or after one of Round.
+// Fact: every AssertEquals and Value() of Component No. sees SADDLE, and every read of Round in one test the same round: 5 after
+//   the action, 3 after GoToRecord and 2 with no step, also after a failing read. A failing AssertEquals raises the usual error
+//   (code TestAssertEquals) with the shown value as Actual. AsInteger() of Component No. raises "Invalid Conversion. Source:
+//   String, Destination: NavInteger." (code Argument). Asserted from the observe runs of this pull request on BC 27.5, 28.5 and
+//   29.0, which agree.
 // Not measured: hosts other than the Round Card; host steps other than the action and GoToRecord; a second filter or a move
-//   between the reads; Value() as the first read; other As* methods; a trapped Page.Run.
-//   Observe round in progress: the tests ending in Observer.Finish() (a Value() first read, a failing AssertEquals of
-//   Component No. and AsInteger() of it) are not asserted yet.
+//   between the reads; Value() as the first read on OpenView; other As* methods; a trapped Page.Run.
 // BC versions: 27, 28, 29
 
 codeunit 79095 "LT PFU Reread Tests"
@@ -2778,7 +2782,14 @@ codeunit 79095 "LT PFU Reread Tests"
         Read(Card, 'read4', Kind::AssertFails, 5);
         Read(Card, 'read5', Kind::ValueRound, 5);
         Card.Close();
-        Observer.Finish();
+        Observer.Expect('found', 'true');
+        Observer.Expect('read1', '5');
+        Observer.Expect('read2', 'ok');
+        Observer.Expect('read3', 'ok');
+        Observer.Expect('read4|text', 'AssertEquals for Field: Round Expected = ''999'', Actual = ''5''');
+        Observer.Expect('read4|code', 'TestAssertEquals');
+        Observer.Expect('read5', '5');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2795,7 +2806,13 @@ codeunit 79095 "LT PFU Reread Tests"
         Read(Card, 'read4', Kind::AsInteger, 5);
         Read(Card, 'read5', Kind::ValueComponent, 5);
         Card.Close();
-        Observer.Finish();
+        Observer.Expect('found', 'true');
+        Observer.Expect('read1', 'SADDLE');
+        Observer.Expect('read2', 'ok');
+        Observer.Expect('read3', 'ok');
+        Observer.Expect('read4', '5');
+        Observer.Expect('read5', 'SADDLE');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2811,7 +2828,14 @@ codeunit 79095 "LT PFU Reread Tests"
         Read(Card, 'read3', Kind::ValueRound, 5);
         Read(Card, 'read4', Kind::AssertFailsComponent, 5);
         Card.Close();
-        Observer.Finish();
+        Observer.Expect('found', 'true');
+        Observer.Expect('read1|text', 'AssertEquals for Field: Component No. Expected = ''NONE'', Actual = ''SADDLE''');
+        Observer.Expect('read1|code', 'TestAssertEquals');
+        Observer.Expect('read2', 'ok');
+        Observer.Expect('read3', '5');
+        Observer.Expect('read4|text', 'AssertEquals for Field: Component No. Expected = ''NONE'', Actual = ''SADDLE''');
+        Observer.Expect('read4|code', 'TestAssertEquals');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2827,7 +2851,13 @@ codeunit 79095 "LT PFU Reread Tests"
         Read(Card, 'read3', Kind::ValueComponent, 5);
         Read(Card, 'read4', Kind::AsInteger, 5);
         Card.Close();
-        Observer.Finish();
+        Observer.Expect('found', 'true');
+        Observer.Expect('read1', 'ok');
+        Observer.Expect('read2|text', 'AssertEquals for Field: Component No. Expected = ''NONE'', Actual = ''SADDLE''');
+        Observer.Expect('read2|code', 'TestAssertEquals');
+        Observer.Expect('read3', 'SADDLE');
+        Observer.Expect('read4', '5');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2843,7 +2873,13 @@ codeunit 79095 "LT PFU Reread Tests"
         Read(Card, 'read3', Kind::ValueComponent, 5);
         Read(Card, 'read4', Kind::AssertRound, 5);
         Card.Close();
-        Observer.Finish();
+        Observer.Expect('found', 'true');
+        Observer.Expect('read1', 'ok');
+        Observer.Expect('read2|text', 'Invalid Conversion. Source: String, Destination: NavInteger.');
+        Observer.Expect('read2|code', 'Argument');
+        Observer.Expect('read3', 'SADDLE');
+        Observer.Expect('read4', 'ok');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2858,7 +2894,12 @@ codeunit 79095 "LT PFU Reread Tests"
         Read(Card, 'read2', Kind::AssertRound, 5);
         Read(Card, 'read3', Kind::ValueRound, 5);
         Card.Close();
-        Observer.Finish();
+        Observer.Expect('found', 'true');
+        Observer.Expect('read1|text', 'Invalid Conversion. Source: String, Destination: NavInteger.');
+        Observer.Expect('read1|code', 'Argument');
+        Observer.Expect('read2', 'ok');
+        Observer.Expect('read3', '5');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2874,7 +2915,14 @@ codeunit 79095 "LT PFU Reread Tests"
         Read(Card, 'read3', Kind::ValueRound, 5);
         Read(Card, 'read4', Kind::AssertFailsComponent, 5);
         Card.Close();
-        Observer.Finish();
+        Observer.Expect('found', 'true');
+        Observer.Expect('read1|text', 'AssertEquals for Field: Component No. Expected = ''NONE'', Actual = ''SADDLE''');
+        Observer.Expect('read1|code', 'TestAssertEquals');
+        Observer.Expect('read2', 'ok');
+        Observer.Expect('read3', '5');
+        Observer.Expect('read4|text', 'AssertEquals for Field: Component No. Expected = ''NONE'', Actual = ''SADDLE''');
+        Observer.Expect('read4|code', 'TestAssertEquals');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2890,7 +2938,13 @@ codeunit 79095 "LT PFU Reread Tests"
         Read(Card, 'read3', Kind::ValueComponent, 5);
         Read(Card, 'read4', Kind::AsInteger, 5);
         Card.Close();
-        Observer.Finish();
+        Observer.Expect('found', 'true');
+        Observer.Expect('read1', 'ok');
+        Observer.Expect('read2|text', 'AssertEquals for Field: Component No. Expected = ''NONE'', Actual = ''SADDLE''');
+        Observer.Expect('read2|code', 'TestAssertEquals');
+        Observer.Expect('read3', 'SADDLE');
+        Observer.Expect('read4', '5');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2906,7 +2960,13 @@ codeunit 79095 "LT PFU Reread Tests"
         Read(Card, 'read3', Kind::ValueComponent, 5);
         Read(Card, 'read4', Kind::AssertRound, 5);
         Card.Close();
-        Observer.Finish();
+        Observer.Expect('found', 'true');
+        Observer.Expect('read1', 'ok');
+        Observer.Expect('read2|text', 'Invalid Conversion. Source: String, Destination: NavInteger.');
+        Observer.Expect('read2|code', 'Argument');
+        Observer.Expect('read3', 'SADDLE');
+        Observer.Expect('read4', 'ok');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2921,7 +2981,12 @@ codeunit 79095 "LT PFU Reread Tests"
         Read(Card, 'read2', Kind::AssertRound, 5);
         Read(Card, 'read3', Kind::ValueRound, 5);
         Card.Close();
-        Observer.Finish();
+        Observer.Expect('found', 'true');
+        Observer.Expect('read1|text', 'Invalid Conversion. Source: String, Destination: NavInteger.');
+        Observer.Expect('read1|code', 'Argument');
+        Observer.Expect('read2', 'ok');
+        Observer.Expect('read3', '5');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2939,7 +3004,14 @@ codeunit 79095 "LT PFU Reread Tests"
         Read(Card, 'read4', Kind::AssertFails, 3);
         Read(Card, 'read5', Kind::ValueRound, 3);
         Card.Close();
-        Observer.Finish();
+        Observer.Expect('found', 'true');
+        Observer.Expect('read1', '3');
+        Observer.Expect('read2', 'ok');
+        Observer.Expect('read3', 'ok');
+        Observer.Expect('read4|text', 'AssertEquals for Field: Round Expected = ''999'', Actual = ''3''');
+        Observer.Expect('read4|code', 'TestAssertEquals');
+        Observer.Expect('read5', '3');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2957,7 +3029,13 @@ codeunit 79095 "LT PFU Reread Tests"
         Read(Card, 'read4', Kind::AsInteger, 3);
         Read(Card, 'read5', Kind::ValueComponent, 3);
         Card.Close();
-        Observer.Finish();
+        Observer.Expect('found', 'true');
+        Observer.Expect('read1', 'SADDLE');
+        Observer.Expect('read2', 'ok');
+        Observer.Expect('read3', 'ok');
+        Observer.Expect('read4', '3');
+        Observer.Expect('read5', 'SADDLE');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2974,7 +3052,14 @@ codeunit 79095 "LT PFU Reread Tests"
         Read(Card, 'read3', Kind::ValueRound, 3);
         Read(Card, 'read4', Kind::AssertFailsComponent, 3);
         Card.Close();
-        Observer.Finish();
+        Observer.Expect('found', 'true');
+        Observer.Expect('read1|text', 'AssertEquals for Field: Component No. Expected = ''NONE'', Actual = ''SADDLE''');
+        Observer.Expect('read1|code', 'TestAssertEquals');
+        Observer.Expect('read2', 'ok');
+        Observer.Expect('read3', '3');
+        Observer.Expect('read4|text', 'AssertEquals for Field: Component No. Expected = ''NONE'', Actual = ''SADDLE''');
+        Observer.Expect('read4|code', 'TestAssertEquals');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2991,7 +3076,13 @@ codeunit 79095 "LT PFU Reread Tests"
         Read(Card, 'read3', Kind::ValueComponent, 3);
         Read(Card, 'read4', Kind::AsInteger, 3);
         Card.Close();
-        Observer.Finish();
+        Observer.Expect('found', 'true');
+        Observer.Expect('read1', 'ok');
+        Observer.Expect('read2|text', 'AssertEquals for Field: Component No. Expected = ''NONE'', Actual = ''SADDLE''');
+        Observer.Expect('read2|code', 'TestAssertEquals');
+        Observer.Expect('read3', 'SADDLE');
+        Observer.Expect('read4', '3');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3008,7 +3099,13 @@ codeunit 79095 "LT PFU Reread Tests"
         Read(Card, 'read3', Kind::ValueComponent, 3);
         Read(Card, 'read4', Kind::AssertRound, 3);
         Card.Close();
-        Observer.Finish();
+        Observer.Expect('found', 'true');
+        Observer.Expect('read1', 'ok');
+        Observer.Expect('read2|text', 'Invalid Conversion. Source: String, Destination: NavInteger.');
+        Observer.Expect('read2|code', 'Argument');
+        Observer.Expect('read3', 'SADDLE');
+        Observer.Expect('read4', 'ok');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3024,7 +3121,12 @@ codeunit 79095 "LT PFU Reread Tests"
         Read(Card, 'read2', Kind::AssertRound, 3);
         Read(Card, 'read3', Kind::ValueRound, 3);
         Card.Close();
-        Observer.Finish();
+        Observer.Expect('found', 'true');
+        Observer.Expect('read1|text', 'Invalid Conversion. Source: String, Destination: NavInteger.');
+        Observer.Expect('read1|code', 'Argument');
+        Observer.Expect('read2', 'ok');
+        Observer.Expect('read3', '3');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3041,7 +3143,14 @@ codeunit 79095 "LT PFU Reread Tests"
         Read(Card, 'read3', Kind::ValueRound, 3);
         Read(Card, 'read4', Kind::AssertFailsComponent, 3);
         Card.Close();
-        Observer.Finish();
+        Observer.Expect('found', 'true');
+        Observer.Expect('read1|text', 'AssertEquals for Field: Component No. Expected = ''NONE'', Actual = ''SADDLE''');
+        Observer.Expect('read1|code', 'TestAssertEquals');
+        Observer.Expect('read2', 'ok');
+        Observer.Expect('read3', '3');
+        Observer.Expect('read4|text', 'AssertEquals for Field: Component No. Expected = ''NONE'', Actual = ''SADDLE''');
+        Observer.Expect('read4|code', 'TestAssertEquals');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3058,7 +3167,13 @@ codeunit 79095 "LT PFU Reread Tests"
         Read(Card, 'read3', Kind::ValueComponent, 3);
         Read(Card, 'read4', Kind::AsInteger, 3);
         Card.Close();
-        Observer.Finish();
+        Observer.Expect('found', 'true');
+        Observer.Expect('read1', 'ok');
+        Observer.Expect('read2|text', 'AssertEquals for Field: Component No. Expected = ''NONE'', Actual = ''SADDLE''');
+        Observer.Expect('read2|code', 'TestAssertEquals');
+        Observer.Expect('read3', 'SADDLE');
+        Observer.Expect('read4', '3');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3075,7 +3190,13 @@ codeunit 79095 "LT PFU Reread Tests"
         Read(Card, 'read3', Kind::ValueComponent, 3);
         Read(Card, 'read4', Kind::AssertRound, 3);
         Card.Close();
-        Observer.Finish();
+        Observer.Expect('found', 'true');
+        Observer.Expect('read1', 'ok');
+        Observer.Expect('read2|text', 'Invalid Conversion. Source: String, Destination: NavInteger.');
+        Observer.Expect('read2|code', 'Argument');
+        Observer.Expect('read3', 'SADDLE');
+        Observer.Expect('read4', 'ok');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3091,6 +3212,11 @@ codeunit 79095 "LT PFU Reread Tests"
         Read(Card, 'read2', Kind::AssertRound, 3);
         Read(Card, 'read3', Kind::ValueRound, 3);
         Card.Close();
-        Observer.Finish();
+        Observer.Expect('found', 'true');
+        Observer.Expect('read1|text', 'Invalid Conversion. Source: String, Destination: NavInteger.');
+        Observer.Expect('read1|code', 'Argument');
+        Observer.Expect('read2', 'ok');
+        Observer.Expect('read3', '3');
+        Observer.Verify();
     end;
 }
