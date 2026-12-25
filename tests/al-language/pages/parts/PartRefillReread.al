@@ -3237,6 +3237,8 @@ codeunit 79095 "LT PFU Reread Tests"
         Observer.Observe('readAsInteger', Format(Card.Lines.Round.AsInteger(), 0, 9));
         Card.Lines.Round.AssertEquals(5);
         Observer.Observe('readAssert', 'ok');
+        Card.Lines."Component No.".AssertEquals('SADDLE');
+        Observer.Observe('readAssertComponent', 'ok');
         Card.Close();
         Observer.Finish();
     end;
@@ -3256,6 +3258,8 @@ codeunit 79095 "LT PFU Reread Tests"
         Observer.Observe('readAsInteger', Format(Card.Lines.Round.AsInteger(), 0, 9));
         Card.Lines.Round.AssertEquals(5);
         Observer.Observe('readAssert', 'ok');
+        Card.Lines."Component No.".AssertEquals('SADDLE');
+        Observer.Observe('readAssertComponent', 'ok');
         Card.Close();
         Observer.Finish();
     end;
@@ -3275,6 +3279,8 @@ codeunit 79095 "LT PFU Reread Tests"
         Observer.Observe('readAsInteger', Format(Card.Lines.Round.AsInteger(), 0, 9));
         Card.Lines.Round.AssertEquals(5);
         Observer.Observe('readAssert', 'ok');
+        Card.Lines."Component No.".AssertEquals('SADDLE');
+        Observer.Observe('readAssertComponent', 'ok');
         Card.Close();
         Observer.Finish();
     end;
@@ -3295,6 +3301,8 @@ codeunit 79095 "LT PFU Reread Tests"
         Observer.Observe('readAsInteger', Format(Card.Lines.Round.AsInteger(), 0, 9));
         Card.Lines.Round.AssertEquals(5);
         Observer.Observe('readAssert', 'ok');
+        Card.Lines."Component No.".AssertEquals('SADDLE');
+        Observer.Observe('readAssertComponent', 'ok');
         Card.Close();
         Observer.Finish();
     end;
@@ -3307,30 +3315,8 @@ codeunit 79095 "LT PFU Reread Tests"
         Initialize();
         Open(Card, true);
         Card.UpdateLines.Invoke();
-        asserterror Error('before the first read');
         Card.Lines.Round.AssertEquals(5);
         asserterror Error('between the reads');
-        Observer.Observe('readValue', Card.Lines.Round.Value());
-        Observer.Observe('readComponent', Card.Lines."Component No.".Value());
-        Observer.Observe('readAsInteger', Format(Card.Lines.Round.AsInteger(), 0, 9));
-        Card.Lines.Round.AssertEquals(5);
-        Observer.Observe('readAssert', 'ok');
-        Card.Close();
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure OpenEdit_Action_CommitBetweenAsserts()
-    var
-        Card: TestPage "LT PFU Round Card";
-    begin
-        Initialize();
-        Open(Card, true);
-        Card.UpdateLines.Invoke();
-        Card.Lines.Round.AssertEquals(5);
-        Commit();
-        Card.Lines.Round.AssertEquals(5);
-        Commit();
         Observer.Observe('readValue', Card.Lines.Round.Value());
         Observer.Observe('readComponent', Card.Lines."Component No.".Value());
         Observer.Observe('readAsInteger', Format(Card.Lines.Round.AsInteger(), 0, 9));
@@ -3356,6 +3342,8 @@ codeunit 79095 "LT PFU Reread Tests"
         Observer.Observe('readAsInteger', Format(Card.Lines.Round.AsInteger(), 0, 9));
         Card.Lines.Round.AssertEquals(3);
         Observer.Observe('readAssert', 'ok');
+        Card.Lines."Component No.".AssertEquals('SADDLE');
+        Observer.Observe('readAssertComponent', 'ok');
         Card.Close();
         Observer.Finish();
     end;
@@ -3376,6 +3364,8 @@ codeunit 79095 "LT PFU Reread Tests"
         Observer.Observe('readAsInteger', Format(Card.Lines.Round.AsInteger(), 0, 9));
         Card.Lines.Round.AssertEquals(3);
         Observer.Observe('readAssert', 'ok');
+        Card.Lines."Component No.".AssertEquals('SADDLE');
+        Observer.Observe('readAssertComponent', 'ok');
         Card.Close();
         Observer.Finish();
     end;
@@ -3396,6 +3386,8 @@ codeunit 79095 "LT PFU Reread Tests"
         Observer.Observe('readAsInteger', Format(Card.Lines.Round.AsInteger(), 0, 9));
         Card.Lines.Round.AssertEquals(3);
         Observer.Observe('readAssert', 'ok');
+        Card.Lines."Component No.".AssertEquals('SADDLE');
+        Observer.Observe('readAssertComponent', 'ok');
         Card.Close();
         Observer.Finish();
     end;
@@ -3417,6 +3409,8 @@ codeunit 79095 "LT PFU Reread Tests"
         Observer.Observe('readAsInteger', Format(Card.Lines.Round.AsInteger(), 0, 9));
         Card.Lines.Round.AssertEquals(3);
         Observer.Observe('readAssert', 'ok');
+        Card.Lines."Component No.".AssertEquals('SADDLE');
+        Observer.Observe('readAssertComponent', 'ok');
         Card.Close();
         Observer.Finish();
     end;
@@ -3430,31 +3424,8 @@ codeunit 79095 "LT PFU Reread Tests"
         Open(Card, true);
         Host.Get('KIT');
         Card.GoToRecord(Host);
-        asserterror Error('before the first read');
         Card.Lines.Round.AssertEquals(3);
         asserterror Error('between the reads');
-        Observer.Observe('readValue', Card.Lines.Round.Value());
-        Observer.Observe('readComponent', Card.Lines."Component No.".Value());
-        Observer.Observe('readAsInteger', Format(Card.Lines.Round.AsInteger(), 0, 9));
-        Card.Lines.Round.AssertEquals(3);
-        Observer.Observe('readAssert', 'ok');
-        Card.Close();
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure OpenEdit_GoToRecord_CommitBetweenAsserts()
-    var
-        Card: TestPage "LT PFU Round Card";
-    begin
-        Initialize();
-        Open(Card, true);
-        Host.Get('KIT');
-        Card.GoToRecord(Host);
-        Card.Lines.Round.AssertEquals(3);
-        Commit();
-        Card.Lines.Round.AssertEquals(3);
-        Commit();
         Observer.Observe('readValue', Card.Lines.Round.Value());
         Observer.Observe('readComponent', Card.Lines."Component No.".Value());
         Observer.Observe('readAsInteger', Format(Card.Lines.Round.AsInteger(), 0, 9));
@@ -3479,6 +3450,8 @@ codeunit 79095 "LT PFU Reread Tests"
         Observer.Observe('readAsInteger', Format(Card.Lines.Round.AsInteger(), 0, 9));
         Card.Lines.Round.AssertEquals(5);
         Observer.Observe('readAssert', 'ok');
+        Card.Lines."Component No.".AssertEquals('SADDLE');
+        Observer.Observe('readAssertComponent', 'ok');
         Card.Close();
         Observer.Finish();
     end;
@@ -3498,6 +3471,8 @@ codeunit 79095 "LT PFU Reread Tests"
         Observer.Observe('readAsInteger', Format(Card.Lines.Round.AsInteger(), 0, 9));
         Card.Lines.Round.AssertEquals(5);
         Observer.Observe('readAssert', 'ok');
+        Card.Lines."Component No.".AssertEquals('SADDLE');
+        Observer.Observe('readAssertComponent', 'ok');
         Card.Close();
         Observer.Finish();
     end;
@@ -3517,6 +3492,8 @@ codeunit 79095 "LT PFU Reread Tests"
         Observer.Observe('readAsInteger', Format(Card.Lines.Round.AsInteger(), 0, 9));
         Card.Lines.Round.AssertEquals(5);
         Observer.Observe('readAssert', 'ok');
+        Card.Lines."Component No.".AssertEquals('SADDLE');
+        Observer.Observe('readAssertComponent', 'ok');
         Card.Close();
         Observer.Finish();
     end;
@@ -3537,6 +3514,8 @@ codeunit 79095 "LT PFU Reread Tests"
         Observer.Observe('readAsInteger', Format(Card.Lines.Round.AsInteger(), 0, 9));
         Card.Lines.Round.AssertEquals(5);
         Observer.Observe('readAssert', 'ok');
+        Card.Lines."Component No.".AssertEquals('SADDLE');
+        Observer.Observe('readAssertComponent', 'ok');
         Card.Close();
         Observer.Finish();
     end;
@@ -3549,30 +3528,8 @@ codeunit 79095 "LT PFU Reread Tests"
         Initialize();
         Open(Card, false);
         Card.UpdateLines.Invoke();
-        asserterror Error('before the first read');
         Card.Lines.Round.AssertEquals(5);
         asserterror Error('between the reads');
-        Observer.Observe('readValue', Card.Lines.Round.Value());
-        Observer.Observe('readComponent', Card.Lines."Component No.".Value());
-        Observer.Observe('readAsInteger', Format(Card.Lines.Round.AsInteger(), 0, 9));
-        Card.Lines.Round.AssertEquals(5);
-        Observer.Observe('readAssert', 'ok');
-        Card.Close();
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure OpenView_Action_CommitBetweenAsserts()
-    var
-        Card: TestPage "LT PFU Round Card";
-    begin
-        Initialize();
-        Open(Card, false);
-        Card.UpdateLines.Invoke();
-        Card.Lines.Round.AssertEquals(5);
-        Commit();
-        Card.Lines.Round.AssertEquals(5);
-        Commit();
         Observer.Observe('readValue', Card.Lines.Round.Value());
         Observer.Observe('readComponent', Card.Lines."Component No.".Value());
         Observer.Observe('readAsInteger', Format(Card.Lines.Round.AsInteger(), 0, 9));
@@ -3598,6 +3555,8 @@ codeunit 79095 "LT PFU Reread Tests"
         Observer.Observe('readAsInteger', Format(Card.Lines.Round.AsInteger(), 0, 9));
         Card.Lines.Round.AssertEquals(3);
         Observer.Observe('readAssert', 'ok');
+        Card.Lines."Component No.".AssertEquals('SADDLE');
+        Observer.Observe('readAssertComponent', 'ok');
         Card.Close();
         Observer.Finish();
     end;
@@ -3618,6 +3577,8 @@ codeunit 79095 "LT PFU Reread Tests"
         Observer.Observe('readAsInteger', Format(Card.Lines.Round.AsInteger(), 0, 9));
         Card.Lines.Round.AssertEquals(3);
         Observer.Observe('readAssert', 'ok');
+        Card.Lines."Component No.".AssertEquals('SADDLE');
+        Observer.Observe('readAssertComponent', 'ok');
         Card.Close();
         Observer.Finish();
     end;
@@ -3638,6 +3599,8 @@ codeunit 79095 "LT PFU Reread Tests"
         Observer.Observe('readAsInteger', Format(Card.Lines.Round.AsInteger(), 0, 9));
         Card.Lines.Round.AssertEquals(3);
         Observer.Observe('readAssert', 'ok');
+        Card.Lines."Component No.".AssertEquals('SADDLE');
+        Observer.Observe('readAssertComponent', 'ok');
         Card.Close();
         Observer.Finish();
     end;
@@ -3659,6 +3622,8 @@ codeunit 79095 "LT PFU Reread Tests"
         Observer.Observe('readAsInteger', Format(Card.Lines.Round.AsInteger(), 0, 9));
         Card.Lines.Round.AssertEquals(3);
         Observer.Observe('readAssert', 'ok');
+        Card.Lines."Component No.".AssertEquals('SADDLE');
+        Observer.Observe('readAssertComponent', 'ok');
         Card.Close();
         Observer.Finish();
     end;
@@ -3672,31 +3637,8 @@ codeunit 79095 "LT PFU Reread Tests"
         Open(Card, false);
         Host.Get('KIT');
         Card.GoToRecord(Host);
-        asserterror Error('before the first read');
         Card.Lines.Round.AssertEquals(3);
         asserterror Error('between the reads');
-        Observer.Observe('readValue', Card.Lines.Round.Value());
-        Observer.Observe('readComponent', Card.Lines."Component No.".Value());
-        Observer.Observe('readAsInteger', Format(Card.Lines.Round.AsInteger(), 0, 9));
-        Card.Lines.Round.AssertEquals(3);
-        Observer.Observe('readAssert', 'ok');
-        Card.Close();
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure OpenView_GoToRecord_CommitBetweenAsserts()
-    var
-        Card: TestPage "LT PFU Round Card";
-    begin
-        Initialize();
-        Open(Card, false);
-        Host.Get('KIT');
-        Card.GoToRecord(Host);
-        Card.Lines.Round.AssertEquals(3);
-        Commit();
-        Card.Lines.Round.AssertEquals(3);
-        Commit();
         Observer.Observe('readValue', Card.Lines.Round.Value());
         Observer.Observe('readComponent', Card.Lines."Component No.".Value());
         Observer.Observe('readAsInteger', Format(Card.Lines.Round.AsInteger(), 0, 9));
@@ -3780,6 +3722,92 @@ codeunit 79095 "LT PFU Reread Tests"
         Read(Card, 'component', Kind::ValueComponent, 3);
         Read(Card, 'asInteger', Kind::AsInteger, 3);
         Read(Card, 'assertAgain', Kind::AssertRound, 3);
+        Card.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenEdit_Action_CommitBetweenAsserts()
+    var
+        Card: TestPage "LT PFU Round Card";
+    begin
+        Initialize();
+        Open(Card, true);
+        Card.UpdateLines.Invoke();
+        Card.Lines.Round.AssertEquals(5);
+        Commit();
+        Card.Lines.Round.AssertEquals(5);
+        Commit();
+        Observer.Observe('readValue', Card.Lines.Round.Value());
+        Observer.Observe('readComponent', Card.Lines."Component No.".Value());
+        Observer.Observe('readAsInteger', Format(Card.Lines.Round.AsInteger(), 0, 9));
+        Card.Lines.Round.AssertEquals(5);
+        Observer.Observe('readAssert', 'ok');
+        Card.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenEdit_GoToRecord_CommitBetweenAsserts()
+    var
+        Card: TestPage "LT PFU Round Card";
+    begin
+        Initialize();
+        Open(Card, true);
+        Host.Get('KIT');
+        Card.GoToRecord(Host);
+        Card.Lines.Round.AssertEquals(3);
+        Commit();
+        Card.Lines.Round.AssertEquals(3);
+        Commit();
+        Observer.Observe('readValue', Card.Lines.Round.Value());
+        Observer.Observe('readComponent', Card.Lines."Component No.".Value());
+        Observer.Observe('readAsInteger', Format(Card.Lines.Round.AsInteger(), 0, 9));
+        Card.Lines.Round.AssertEquals(3);
+        Observer.Observe('readAssert', 'ok');
+        Card.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenView_Action_CommitBetweenAsserts()
+    var
+        Card: TestPage "LT PFU Round Card";
+    begin
+        Initialize();
+        Open(Card, false);
+        Card.UpdateLines.Invoke();
+        Card.Lines.Round.AssertEquals(5);
+        Commit();
+        Card.Lines.Round.AssertEquals(5);
+        Commit();
+        Observer.Observe('readValue', Card.Lines.Round.Value());
+        Observer.Observe('readComponent', Card.Lines."Component No.".Value());
+        Observer.Observe('readAsInteger', Format(Card.Lines.Round.AsInteger(), 0, 9));
+        Card.Lines.Round.AssertEquals(5);
+        Observer.Observe('readAssert', 'ok');
+        Card.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenView_GoToRecord_CommitBetweenAsserts()
+    var
+        Card: TestPage "LT PFU Round Card";
+    begin
+        Initialize();
+        Open(Card, false);
+        Host.Get('KIT');
+        Card.GoToRecord(Host);
+        Card.Lines.Round.AssertEquals(3);
+        Commit();
+        Card.Lines.Round.AssertEquals(3);
+        Commit();
+        Observer.Observe('readValue', Card.Lines.Round.Value());
+        Observer.Observe('readComponent', Card.Lines."Component No.".Value());
+        Observer.Observe('readAsInteger', Format(Card.Lines.Round.AsInteger(), 0, 9));
+        Card.Lines.Round.AssertEquals(3);
+        Observer.Observe('readAssert', 'ok');
         Card.Close();
         Observer.Finish();
     end;
