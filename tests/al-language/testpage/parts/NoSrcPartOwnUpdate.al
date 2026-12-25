@@ -146,7 +146,8 @@
 //               Sites AGCR and Action, calls UpdFalse and Quiet, route GoTo. Each cell reads the sourceless part, the first
 //               linked subform, the first linked factbox and the host row.
 //   Result of the Cnt_* cells: measured on BC 27.5, 28.5 and 29.0 (CI), the same values on all three, no version guard.
-//               Each extension, subform and factbox trigger runs once per load, in the Sib_All order, with two and with three;
+//               Extension, subform and factbox triggers run as many times per load as there are instances (the subform and
+//               factbox log entries do not name the instance), in the Sib_All order, with two and with three;
 //               the sourceless part behaves as in the Sib_All_* cells.
 //   Not measured by the Cnt_* cells: other counts, unequal counts, Update(true), other routes and hosts.
 
