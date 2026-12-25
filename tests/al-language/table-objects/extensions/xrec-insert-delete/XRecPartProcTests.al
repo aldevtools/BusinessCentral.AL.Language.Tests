@@ -15,7 +15,11 @@
 // Observed: the log lines (l1, l2, ...) with a line #new, #line, #comment, #again, #close or #code after a step. IB, I, IA, MB, M, MA are the triggers
 //   OnBeforeInsert, OnInsert, OnAfterInsert, OnBeforeModify, OnModify, OnAfterModify; IR and MR are OnInsertRecord and OnModifyRecord of the page; r= is Rec,
 //   x= is xRec in the trigger, p= is xRec in the called procedure (No.|Line No.|Comment). stored: the rows in the table.
+//   ModifyXRec_*: the row changed on a Card and on a List page of its own, both call forms.
+//   HostWalkXRec_*: GoToKey and GoToRecord of the host over host rows with (Rows) and without (None) part rows, three part rows (10000, 20000, 25000)
+//   each, from the first, the second or the last host row to a host row without part rows, or with them (ToRows); then New() on the part.
 // Results (BC 28.5):
+//   - After a walk to a host row without part rows, New() and the insert read the first part row of the last host row with part rows on the way.
 //   - In every insert and modify trigger both call forms read the xRec that the trigger reads.
 //   - A Card host and a Document host give the same log in every cell that has both.
 // BC versions: 27, 28, 29
@@ -1641,7 +1645,93 @@ codeunit 82726 "TBL QXP Tests"
     //     OnNewRecord, and the insert reads the new line with only its link field.
     //   - Card and Document hosts give the same log in every cell.
     // BC versions: 27, 28, 29
-    local procedure InitializeMoves(RowsOf: Text)
+    local procedure RunOwnCard(var Observer: Codeunit "Probe Observer"; Qualified: Boolean)
+    var
+        QxpLine: Record "TBL QXP Line";
+        Own: TestPage "TBL QXP Own Card";
+    begin
+        Initialize(true, false, Qualified);
+        QxpLine.FindFirst();
+        Own.OpenEdit();
+        Own.GoToRecord(QxpLine);
+        QxpLog.Reset();
+        Own.CommentF.SetValue('PAGE');
+        QxpLog.Step('comment');
+        Own.Close();
+        QxpLog.Step('close');
+        ObserveAll(Observer);
+    end;
+
+    local procedure RunOwnList(var Observer: Codeunit "Probe Observer"; Qualified: Boolean)
+    var
+        QxpLine: Record "TBL QXP Line";
+        Own: TestPage "TBL QXP Own List";
+    begin
+        Initialize(true, false, Qualified);
+        QxpLine.FindFirst();
+        Own.OpenEdit();
+        Own.GoToRecord(QxpLine);
+        QxpLog.Reset();
+        Own.CommentF.SetValue('PAGE');
+        QxpLog.Step('comment');
+        Own.Close();
+        QxpLog.Step('close');
+        ObserveAll(Observer);
+    end;
+
+    [Test]
+    procedure ModifyXRec_ProcCall_OwnCard()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        RunOwnCard(Observer, false);
+        Observer.Expect('l1', '#comment');
+        Observer.Expect('l2', 'MB,M,MA r=XPK|10000|PAGE x=XPK|10000|ONE p=XPK|10000|ONE');
+        Observer.Expect('l3', '#close');
+        Observer.Expect('stored', 'XPK|10000|PAGE XPK|20000|TWO');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure ModifyXRec_ProcCall_OwnList()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        RunOwnList(Observer, false);
+        Observer.Expect('l1', '#comment');
+        Observer.Expect('l2', 'MB,M,MA r=XPK|10000|PAGE x=XPK|10000|ONE p=XPK|10000|ONE');
+        Observer.Expect('l3', '#close');
+        Observer.Expect('stored', 'XPK|10000|PAGE XPK|20000|TWO');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure ModifyXRec_RecProcCall_OwnCard()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        RunOwnCard(Observer, true);
+        Observer.Expect('l1', '#comment');
+        Observer.Expect('l2', 'MB,M,MA r=XPK|10000|PAGE x=XPK|10000|ONE p=XPK|10000|ONE');
+        Observer.Expect('l3', '#close');
+        Observer.Expect('stored', 'XPK|10000|PAGE XPK|20000|TWO');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure ModifyXRec_RecProcCall_OwnList()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        RunOwnList(Observer, true);
+        Observer.Expect('l1', '#comment');
+        Observer.Expect('l2', 'MB,M,MA r=XPK|10000|PAGE x=XPK|10000|ONE p=XPK|10000|ONE');
+        Observer.Expect('l3', '#close');
+        Observer.Expect('stored', 'XPK|10000|PAGE XPK|20000|TWO');
+        Observer.Verify();
+    end;
+
+    local procedure InitializeMoves(RowsOf: Text; PartRows: Integer)
     var
         Head: Record "TBL QXP Head";
         QxpLine: Record "TBL QXP Line";
@@ -1657,11 +1747,13 @@ codeunit 82726 "TBL QXP Tests"
         end;
         if RowsOf <> '' then
             foreach HeadCode in RowsOf.Split(',') do
-                for i := 1 to 2 do begin
+                for i := 1 to PartRows do begin
                     QxpLine.Init();
                     QxpLine.Kind := QxpLine.Kind::Shown;
                     QxpLine."No." := CopyStr(HeadCode, 1, 20);
                     QxpLine."Line No." := i * 10000;
+                    if i = 3 then
+                        QxpLine."Line No." := 25000;
                     QxpLine.Insert(false);
                 end;
         QxpLog.SetQualified(false);
@@ -1669,12 +1761,17 @@ codeunit 82726 "TBL QXP Tests"
     end;
 
     local procedure RunMovesCard(var Observer: Codeunit "Probe Observer"; RowsOf: Text; Moves: Text)
+    begin
+        RunMovesCard(Observer, RowsOf, Moves, 2);
+    end;
+
+    local procedure RunMovesCard(var Observer: Codeunit "Probe Observer"; RowsOf: Text; Moves: Text; PartRows: Integer)
     var
         Head: Record "TBL QXP Head";
         Host: TestPage "TBL QXP Move Card";
         Move: Text;
     begin
-        InitializeMoves(RowsOf);
+        InitializeMoves(RowsOf, PartRows);
         Host.OpenEdit();
         foreach Move in Moves.Split(',') do begin
             QxpLog.Reset();
@@ -1707,12 +1804,17 @@ codeunit 82726 "TBL QXP Tests"
     end;
 
     local procedure RunMovesDocument(var Observer: Codeunit "Probe Observer"; RowsOf: Text; Moves: Text)
+    begin
+        RunMovesDocument(Observer, RowsOf, Moves, 2);
+    end;
+
+    local procedure RunMovesDocument(var Observer: Codeunit "Probe Observer"; RowsOf: Text; Moves: Text; PartRows: Integer)
     var
         Head: Record "TBL QXP Head";
         Host: TestPage "TBL QXP Move Document";
         Move: Text;
     begin
-        InitializeMoves(RowsOf);
+        InitializeMoves(RowsOf, PartRows);
         Host.OpenEdit();
         foreach Move in Moves.Split(',') do begin
             QxpLog.Reset();
@@ -2755,6 +2857,1626 @@ codeunit 82726 "TBL QXP Tests"
         Observer.Expect('l7', 'IB,I,IA r=XPA|30000| x=XPA|20000| p=XPA|20000|');
         Observer.Expect('l8', '#close');
         Observer.Expect('stored', 'XPA|10000| XPA|20000| XPA|30000| XPD|10000| XPD|20000|');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure HostWalkXRec_CardHost_GoToKey_Rows_FromFirst()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        RunMovesCard(Observer, 'XPA', 'K:XPC', 3);
+        Observer.Expect('l1', 'NR r=XPB|0| x=XPA|10000|');
+        Observer.Expect('l2', 'GC r=XPB|0| x=XPB|0|');
+        Observer.Expect('l3', 'NR r=XPB|0| x=|0|');
+        Observer.Expect('l4', 'GC r=XPB|0| x=XPB|0|');
+        Observer.Expect('l5', 'NR r=XPB|0| x=XPA|10000|');
+        Observer.Expect('l6', 'GC r=XPB|0| x=XPB|0|');
+        Observer.Expect('l7', 'NR r=XPC|0| x=XPA|10000|');
+        Observer.Expect('l8', 'GC r=XPC|0| x=XPC|0|');
+        Observer.Expect('l9', 'NR r=XPC|0| x=|0|');
+        Observer.Expect('l10', 'GC r=XPC|0| x=XPC|0|');
+        Observer.Expect('l11', 'NR r=XPC|0| x=XPA|10000|');
+        Observer.Expect('l12', 'GC r=XPC|0| x=XPC|0|');
+        Observer.Expect('l13', '#moved to XPC');
+        Observer.Expect('l14', 'NR r=XPC|0| x=XPA|10000|');
+        Observer.Expect('l15', 'GC r=XPC|0| x=XPC|0|');
+        Observer.Expect('l16', '#new');
+        Observer.Expect('l17', '#line');
+        Observer.Expect('l18', 'IB,I,IA r=XPC|30000| x=XPA|10000| p=XPA|10000|');
+        Observer.Expect('l19', '#close');
+        Observer.Expect('stored', 'XPA|10000| XPA|20000| XPA|25000| XPC|30000|');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure HostWalkXRec_CardHost_GoToRecord_Rows_FromFirst()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        RunMovesCard(Observer, 'XPA', 'R:XPC', 3);
+        Observer.Expect('l1', 'NR r=XPB|0| x=XPA|10000|');
+        Observer.Expect('l2', 'GC r=XPB|0| x=XPB|0|');
+        Observer.Expect('l3', 'NR r=XPB|0| x=|0|');
+        Observer.Expect('l4', 'GC r=XPB|0| x=XPB|0|');
+        Observer.Expect('l5', 'NR r=XPB|0| x=XPA|10000|');
+        Observer.Expect('l6', 'GC r=XPB|0| x=XPB|0|');
+        Observer.Expect('l7', 'NR r=XPC|0| x=XPA|10000|');
+        Observer.Expect('l8', 'GC r=XPC|0| x=XPC|0|');
+        Observer.Expect('l9', 'NR r=XPC|0| x=|0|');
+        Observer.Expect('l10', 'GC r=XPC|0| x=XPC|0|');
+        Observer.Expect('l11', 'NR r=XPC|0| x=XPA|10000|');
+        Observer.Expect('l12', 'GC r=XPC|0| x=XPC|0|');
+        Observer.Expect('l13', '#moved to XPC');
+        Observer.Expect('l14', 'NR r=XPC|0| x=XPA|10000|');
+        Observer.Expect('l15', 'GC r=XPC|0| x=XPC|0|');
+        Observer.Expect('l16', '#new');
+        Observer.Expect('l17', '#line');
+        Observer.Expect('l18', 'IB,I,IA r=XPC|30000| x=XPA|10000| p=XPA|10000|');
+        Observer.Expect('l19', '#close');
+        Observer.Expect('stored', 'XPA|10000| XPA|20000| XPA|25000| XPC|30000|');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure HostWalkXRec_CardHost_GoToKey_RowsRows_FromFirst()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        RunMovesCard(Observer, 'XPA,XPB', 'K:XPC', 3);
+        Observer.Expect('l1', 'GC r=XPB|10000| x=XPA|10000|');
+        Observer.Expect('l2', 'NR r=XPC|0| x=XPB|10000|');
+        Observer.Expect('l3', 'GC r=XPC|0| x=XPC|0|');
+        Observer.Expect('l4', 'NR r=XPC|0| x=|0|');
+        Observer.Expect('l5', 'GC r=XPC|0| x=XPC|0|');
+        Observer.Expect('l6', 'NR r=XPC|0| x=XPB|10000|');
+        Observer.Expect('l7', 'GC r=XPC|0| x=XPC|0|');
+        Observer.Expect('l8', '#moved to XPC');
+        Observer.Expect('l9', 'NR r=XPC|0| x=XPB|10000|');
+        Observer.Expect('l10', 'GC r=XPC|0| x=XPC|0|');
+        Observer.Expect('l11', '#new');
+        Observer.Expect('l12', '#line');
+        Observer.Expect('l13', 'IB,I,IA r=XPC|30000| x=XPB|10000| p=XPB|10000|');
+        Observer.Expect('l14', '#close');
+        Observer.Expect('stored', 'XPA|10000| XPA|20000| XPA|25000| XPB|10000| XPB|20000| XPB|25000| XPC|30000|');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure HostWalkXRec_CardHost_GoToRecord_RowsRows_FromFirst()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        RunMovesCard(Observer, 'XPA,XPB', 'R:XPC', 3);
+        Observer.Expect('l1', 'GC r=XPB|10000| x=XPA|10000|');
+        Observer.Expect('l2', 'NR r=XPC|0| x=XPB|10000|');
+        Observer.Expect('l3', 'GC r=XPC|0| x=XPC|0|');
+        Observer.Expect('l4', 'NR r=XPC|0| x=|0|');
+        Observer.Expect('l5', 'GC r=XPC|0| x=XPC|0|');
+        Observer.Expect('l6', 'NR r=XPC|0| x=XPB|10000|');
+        Observer.Expect('l7', 'GC r=XPC|0| x=XPC|0|');
+        Observer.Expect('l8', '#moved to XPC');
+        Observer.Expect('l9', 'NR r=XPC|0| x=XPB|10000|');
+        Observer.Expect('l10', 'GC r=XPC|0| x=XPC|0|');
+        Observer.Expect('l11', '#new');
+        Observer.Expect('l12', '#line');
+        Observer.Expect('l13', 'IB,I,IA r=XPC|30000| x=XPB|10000| p=XPB|10000|');
+        Observer.Expect('l14', '#close');
+        Observer.Expect('stored', 'XPA|10000| XPA|20000| XPA|25000| XPB|10000| XPB|20000| XPB|25000| XPC|30000|');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure HostWalkXRec_CardHost_GoToKey_RowsRows_FromSecond()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        RunMovesCard(Observer, 'XPA,XPB', 'K:XPB,K:XPC', 3);
+        Observer.Expect('l1', 'GC r=XPA|25000| x=XPB|10000|');
+        Observer.Expect('l2', 'GC r=XPB|10000| x=XPA|25000|');
+        Observer.Expect('l3', 'NR r=XPC|0| x=XPB|10000|');
+        Observer.Expect('l4', 'GC r=XPC|0| x=XPC|0|');
+        Observer.Expect('l5', 'NR r=XPC|0| x=|0|');
+        Observer.Expect('l6', 'GC r=XPC|0| x=XPC|0|');
+        Observer.Expect('l7', 'NR r=XPC|0| x=XPB|10000|');
+        Observer.Expect('l8', 'GC r=XPC|0| x=XPC|0|');
+        Observer.Expect('l9', '#moved to XPC');
+        Observer.Expect('l10', 'NR r=XPC|0| x=XPB|10000|');
+        Observer.Expect('l11', 'GC r=XPC|0| x=XPC|0|');
+        Observer.Expect('l12', '#new');
+        Observer.Expect('l13', '#line');
+        Observer.Expect('l14', 'IB,I,IA r=XPC|30000| x=XPB|10000| p=XPB|10000|');
+        Observer.Expect('l15', '#close');
+        Observer.Expect('stored', 'XPA|10000| XPA|20000| XPA|25000| XPB|10000| XPB|20000| XPB|25000| XPC|30000|');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure HostWalkXRec_CardHost_GoToRecord_RowsRows_FromSecond()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        RunMovesCard(Observer, 'XPA,XPB', 'K:XPB,R:XPC', 3);
+        Observer.Expect('l1', 'GC r=XPA|25000| x=XPB|10000|');
+        Observer.Expect('l2', 'GC r=XPB|10000| x=XPA|25000|');
+        Observer.Expect('l3', 'NR r=XPC|0| x=XPB|10000|');
+        Observer.Expect('l4', 'GC r=XPC|0| x=XPC|0|');
+        Observer.Expect('l5', 'NR r=XPC|0| x=|0|');
+        Observer.Expect('l6', 'GC r=XPC|0| x=XPC|0|');
+        Observer.Expect('l7', 'NR r=XPC|0| x=XPB|10000|');
+        Observer.Expect('l8', 'GC r=XPC|0| x=XPC|0|');
+        Observer.Expect('l9', '#moved to XPC');
+        Observer.Expect('l10', 'NR r=XPC|0| x=XPB|10000|');
+        Observer.Expect('l11', 'GC r=XPC|0| x=XPC|0|');
+        Observer.Expect('l12', '#new');
+        Observer.Expect('l13', '#line');
+        Observer.Expect('l14', 'IB,I,IA r=XPC|30000| x=XPB|10000| p=XPB|10000|');
+        Observer.Expect('l15', '#close');
+        Observer.Expect('stored', 'XPA|10000| XPA|20000| XPA|25000| XPB|10000| XPB|20000| XPB|25000| XPC|30000|');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure HostWalkXRec_CardHost_GoToKey_RowsRows_FromLast()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        RunMovesCard(Observer, 'XPA,XPB', 'L,K:XPC', 3);
+        Observer.Expect('l1', 'GC r=XPA|25000| x=XPA|10000|');
+        Observer.Expect('l2', 'GC r=XPB|10000| x=XPA|25000|');
+        Observer.Expect('l3', 'NR r=XPC|0| x=XPB|10000|');
+        Observer.Expect('l4', 'GC r=XPC|0| x=XPC|0|');
+        Observer.Expect('l5', 'NR r=XPC|0| x=|0|');
+        Observer.Expect('l6', 'GC r=XPC|0| x=XPC|0|');
+        Observer.Expect('l7', 'NR r=XPC|0| x=XPB|10000|');
+        Observer.Expect('l8', 'GC r=XPC|0| x=XPC|0|');
+        Observer.Expect('l9', '#moved to XPC');
+        Observer.Expect('l10', 'NR r=XPC|0| x=XPB|10000|');
+        Observer.Expect('l11', 'GC r=XPC|0| x=XPC|0|');
+        Observer.Expect('l12', '#new');
+        Observer.Expect('l13', '#line');
+        Observer.Expect('l14', 'IB,I,IA r=XPC|30000| x=XPB|10000| p=XPB|10000|');
+        Observer.Expect('l15', '#close');
+        Observer.Expect('stored', 'XPA|10000| XPA|20000| XPA|25000| XPB|10000| XPB|20000| XPB|25000| XPC|30000|');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure HostWalkXRec_CardHost_GoToRecord_RowsRows_FromLast()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        RunMovesCard(Observer, 'XPA,XPB', 'L,R:XPC', 3);
+        Observer.Expect('l1', 'GC r=XPA|25000| x=XPA|10000|');
+        Observer.Expect('l2', 'GC r=XPB|10000| x=XPA|25000|');
+        Observer.Expect('l3', 'NR r=XPC|0| x=XPB|10000|');
+        Observer.Expect('l4', 'GC r=XPC|0| x=XPC|0|');
+        Observer.Expect('l5', 'NR r=XPC|0| x=|0|');
+        Observer.Expect('l6', 'GC r=XPC|0| x=XPC|0|');
+        Observer.Expect('l7', 'NR r=XPC|0| x=XPB|10000|');
+        Observer.Expect('l8', 'GC r=XPC|0| x=XPC|0|');
+        Observer.Expect('l9', '#moved to XPC');
+        Observer.Expect('l10', 'NR r=XPC|0| x=XPB|10000|');
+        Observer.Expect('l11', 'GC r=XPC|0| x=XPC|0|');
+        Observer.Expect('l12', '#new');
+        Observer.Expect('l13', '#line');
+        Observer.Expect('l14', 'IB,I,IA r=XPC|30000| x=XPB|10000| p=XPB|10000|');
+        Observer.Expect('l15', '#close');
+        Observer.Expect('stored', 'XPA|10000| XPA|20000| XPA|25000| XPB|10000| XPB|20000| XPB|25000| XPC|30000|');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure HostWalkXRec_CardHost_GoToKey_NoneRows_FromFirst()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        RunMovesCard(Observer, 'XPB', 'K:XPC', 3);
+        Observer.Expect('l1', 'GC r=XPB|10000| x=XPB|0|');
+        Observer.Expect('l2', 'NR r=XPC|0| x=XPB|10000|');
+        Observer.Expect('l3', 'GC r=XPC|0| x=XPC|0|');
+        Observer.Expect('l4', 'NR r=XPC|0| x=|0|');
+        Observer.Expect('l5', 'GC r=XPC|0| x=XPC|0|');
+        Observer.Expect('l6', 'NR r=XPC|0| x=XPB|10000|');
+        Observer.Expect('l7', 'GC r=XPC|0| x=XPC|0|');
+        Observer.Expect('l8', '#moved to XPC');
+        Observer.Expect('l9', 'NR r=XPC|0| x=XPB|10000|');
+        Observer.Expect('l10', 'GC r=XPC|0| x=XPC|0|');
+        Observer.Expect('l11', '#new');
+        Observer.Expect('l12', '#line');
+        Observer.Expect('l13', 'IB,I,IA r=XPC|30000| x=XPB|10000| p=XPB|10000|');
+        Observer.Expect('l14', '#close');
+        Observer.Expect('stored', 'XPB|10000| XPB|20000| XPB|25000| XPC|30000|');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure HostWalkXRec_CardHost_GoToRecord_NoneRows_FromFirst()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        RunMovesCard(Observer, 'XPB', 'R:XPC', 3);
+        Observer.Expect('l1', 'GC r=XPB|10000| x=XPB|0|');
+        Observer.Expect('l2', 'NR r=XPC|0| x=XPB|10000|');
+        Observer.Expect('l3', 'GC r=XPC|0| x=XPC|0|');
+        Observer.Expect('l4', 'NR r=XPC|0| x=|0|');
+        Observer.Expect('l5', 'GC r=XPC|0| x=XPC|0|');
+        Observer.Expect('l6', 'NR r=XPC|0| x=XPB|10000|');
+        Observer.Expect('l7', 'GC r=XPC|0| x=XPC|0|');
+        Observer.Expect('l8', '#moved to XPC');
+        Observer.Expect('l9', 'NR r=XPC|0| x=XPB|10000|');
+        Observer.Expect('l10', 'GC r=XPC|0| x=XPC|0|');
+        Observer.Expect('l11', '#new');
+        Observer.Expect('l12', '#line');
+        Observer.Expect('l13', 'IB,I,IA r=XPC|30000| x=XPB|10000| p=XPB|10000|');
+        Observer.Expect('l14', '#close');
+        Observer.Expect('stored', 'XPB|10000| XPB|20000| XPB|25000| XPC|30000|');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure HostWalkXRec_CardHost_GoToKey_NoneRows_FromLast()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        RunMovesCard(Observer, 'XPB', 'L,K:XPC', 3);
+        Observer.Expect('l1', 'NR r=XPA|0| x=|0|');
+        Observer.Expect('l2', 'GC r=XPA|0| x=XPA|0|');
+        Observer.Expect('l3', 'NR r=XPA|0| x=|0|');
+        Observer.Expect('l4', 'GC r=XPA|0| x=XPA|0|');
+        Observer.Expect('l5', 'NR r=XPA|0| x=|0|');
+        Observer.Expect('l6', 'GC r=XPA|0| x=XPA|0|');
+        Observer.Expect('l7', 'GC r=XPB|10000| x=XPB|0|');
+        Observer.Expect('l8', 'NR r=XPC|0| x=XPB|10000|');
+        Observer.Expect('l9', 'GC r=XPC|0| x=XPC|0|');
+        Observer.Expect('l10', 'NR r=XPC|0| x=|0|');
+        Observer.Expect('l11', 'GC r=XPC|0| x=XPC|0|');
+        Observer.Expect('l12', 'NR r=XPC|0| x=XPB|10000|');
+        Observer.Expect('l13', 'GC r=XPC|0| x=XPC|0|');
+        Observer.Expect('l14', '#moved to XPC');
+        Observer.Expect('l15', 'NR r=XPC|0| x=XPB|10000|');
+        Observer.Expect('l16', 'GC r=XPC|0| x=XPC|0|');
+        Observer.Expect('l17', '#new');
+        Observer.Expect('l18', '#line');
+        Observer.Expect('l19', 'IB,I,IA r=XPC|30000| x=XPB|10000| p=XPB|10000|');
+        Observer.Expect('l20', '#close');
+        Observer.Expect('stored', 'XPB|10000| XPB|20000| XPB|25000| XPC|30000|');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure HostWalkXRec_CardHost_GoToRecord_NoneRows_FromLast()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        RunMovesCard(Observer, 'XPB', 'L,R:XPC', 3);
+        Observer.Expect('l1', 'NR r=XPA|0| x=|0|');
+        Observer.Expect('l2', 'GC r=XPA|0| x=XPA|0|');
+        Observer.Expect('l3', 'NR r=XPA|0| x=|0|');
+        Observer.Expect('l4', 'GC r=XPA|0| x=XPA|0|');
+        Observer.Expect('l5', 'NR r=XPA|0| x=|0|');
+        Observer.Expect('l6', 'GC r=XPA|0| x=XPA|0|');
+        Observer.Expect('l7', 'GC r=XPB|10000| x=XPB|0|');
+        Observer.Expect('l8', 'NR r=XPC|0| x=XPB|10000|');
+        Observer.Expect('l9', 'GC r=XPC|0| x=XPC|0|');
+        Observer.Expect('l10', 'NR r=XPC|0| x=|0|');
+        Observer.Expect('l11', 'GC r=XPC|0| x=XPC|0|');
+        Observer.Expect('l12', 'NR r=XPC|0| x=XPB|10000|');
+        Observer.Expect('l13', 'GC r=XPC|0| x=XPC|0|');
+        Observer.Expect('l14', '#moved to XPC');
+        Observer.Expect('l15', 'NR r=XPC|0| x=XPB|10000|');
+        Observer.Expect('l16', 'GC r=XPC|0| x=XPC|0|');
+        Observer.Expect('l17', '#new');
+        Observer.Expect('l18', '#line');
+        Observer.Expect('l19', 'IB,I,IA r=XPC|30000| x=XPB|10000| p=XPB|10000|');
+        Observer.Expect('l20', '#close');
+        Observer.Expect('stored', 'XPB|10000| XPB|20000| XPB|25000| XPC|30000|');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure HostWalkXRec_CardHost_GoToKey_RowsRowsNone_FromFirst()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        RunMovesCard(Observer, 'XPA,XPB', 'K:XPD', 3);
+        Observer.Expect('l1', 'GC r=XPB|10000| x=XPA|10000|');
+        Observer.Expect('l2', 'NR r=XPC|0| x=XPB|10000|');
+        Observer.Expect('l3', 'GC r=XPC|0| x=XPC|0|');
+        Observer.Expect('l4', 'NR r=XPC|0| x=|0|');
+        Observer.Expect('l5', 'GC r=XPC|0| x=XPC|0|');
+        Observer.Expect('l6', 'NR r=XPC|0| x=XPB|10000|');
+        Observer.Expect('l7', 'GC r=XPC|0| x=XPC|0|');
+        Observer.Expect('l8', 'NR r=XPD|0| x=XPB|10000|');
+        Observer.Expect('l9', 'GC r=XPD|0| x=XPD|0|');
+        Observer.Expect('l10', 'NR r=XPD|0| x=|0|');
+        Observer.Expect('l11', 'GC r=XPD|0| x=XPD|0|');
+        Observer.Expect('l12', 'NR r=XPD|0| x=XPB|10000|');
+        Observer.Expect('l13', 'GC r=XPD|0| x=XPD|0|');
+        Observer.Expect('l14', '#moved to XPD');
+        Observer.Expect('l15', 'NR r=XPD|0| x=XPB|10000|');
+        Observer.Expect('l16', 'GC r=XPD|0| x=XPD|0|');
+        Observer.Expect('l17', '#new');
+        Observer.Expect('l18', '#line');
+        Observer.Expect('l19', 'IB,I,IA r=XPD|30000| x=XPB|10000| p=XPB|10000|');
+        Observer.Expect('l20', '#close');
+        Observer.Expect('l21', 'stored XPA|10000| XPA|20000| XPA|25000| XPB [GC r=XPB|10000| x=XPA|10000|');
+        Observer.Expect('l22', 'NR r=XPC|0| x=XPB|10000|');
+        Observer.Expect('l23', 'GC r=XPC|0| x=XPC|0|');
+        Observer.Expect('l24', 'NR r=XPC|0| x=|0|');
+        Observer.Expect('l25', 'GC r=XPC|0| x=XPC|0|');
+        Observer.Expect('l26', 'NR r=XPC|0| x=XPB|10000|');
+        Observer.Expect('l27', 'GC r=XPC|0| x=XPC|0|');
+        Observer.Expect('l28', 'NR r=XPD|0| x=XPB|10000|');
+        Observer.Expect('l29', 'GC r=XPD|0| x=XPD|0|');
+        Observer.Expect('l30', 'NR r=XPD|0| x=|0|');
+        Observer.Expect('l31', 'GC r=XPD|0| x=XPD|0|');
+        Observer.Expect('l32', 'NR r=XPD|0| x=XPB|10000|');
+        Observer.Expect('l33', 'GC r=XPD|0| x=XPD|0|');
+        Observer.Expect('l34', '#moved to XPD');
+        Observer.Expect('l35', 'NR r=XPD|0| x=XPB|10000|');
+        Observer.Expect('l36', 'GC r=XPD|0| x=XPD|0|');
+        Observer.Expect('l37', '#new');
+        Observer.Expect('l38', '#line');
+        Observer.Expect('l39', 'IB,I,IA r=XPD|30000| x=XPB|10000| p=XPB|10000|');
+        Observer.Expect('l40', '#close');
+        Observer.Expect('stored', 'XPA|10000| XPA|20000| XPA|25000| XPB|10000| XPB|20000| XPB|25000| XPD|30000|');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure HostWalkXRec_CardHost_GoToRecord_RowsRowsNone_FromFirst()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        RunMovesCard(Observer, 'XPA,XPB', 'R:XPD', 3);
+        Observer.Expect('l1', 'GC r=XPB|10000| x=XPA|10000|');
+        Observer.Expect('l2', 'NR r=XPC|0| x=XPB|10000|');
+        Observer.Expect('l3', 'GC r=XPC|0| x=XPC|0|');
+        Observer.Expect('l4', 'NR r=XPC|0| x=|0|');
+        Observer.Expect('l5', 'GC r=XPC|0| x=XPC|0|');
+        Observer.Expect('l6', 'NR r=XPC|0| x=XPB|10000|');
+        Observer.Expect('l7', 'GC r=XPC|0| x=XPC|0|');
+        Observer.Expect('l8', 'NR r=XPD|0| x=XPB|10000|');
+        Observer.Expect('l9', 'GC r=XPD|0| x=XPD|0|');
+        Observer.Expect('l10', 'NR r=XPD|0| x=|0|');
+        Observer.Expect('l11', 'GC r=XPD|0| x=XPD|0|');
+        Observer.Expect('l12', 'NR r=XPD|0| x=XPB|10000|');
+        Observer.Expect('l13', 'GC r=XPD|0| x=XPD|0|');
+        Observer.Expect('l14', '#moved to XPD');
+        Observer.Expect('l15', 'NR r=XPD|0| x=XPB|10000|');
+        Observer.Expect('l16', 'GC r=XPD|0| x=XPD|0|');
+        Observer.Expect('l17', '#new');
+        Observer.Expect('l18', '#line');
+        Observer.Expect('l19', 'IB,I,IA r=XPD|30000| x=XPB|10000| p=XPB|10000|');
+        Observer.Expect('l20', '#close');
+        Observer.Expect('l21', 'stored XPA|10000| XPA|20000| XPA|25000| XPB [GC r=XPB|10000| x=XPA|10000|');
+        Observer.Expect('l22', 'NR r=XPC|0| x=XPB|10000|');
+        Observer.Expect('l23', 'GC r=XPC|0| x=XPC|0|');
+        Observer.Expect('l24', 'NR r=XPC|0| x=|0|');
+        Observer.Expect('l25', 'GC r=XPC|0| x=XPC|0|');
+        Observer.Expect('l26', 'NR r=XPC|0| x=XPB|10000|');
+        Observer.Expect('l27', 'GC r=XPC|0| x=XPC|0|');
+        Observer.Expect('l28', 'NR r=XPD|0| x=XPB|10000|');
+        Observer.Expect('l29', 'GC r=XPD|0| x=XPD|0|');
+        Observer.Expect('l30', 'NR r=XPD|0| x=|0|');
+        Observer.Expect('l31', 'GC r=XPD|0| x=XPD|0|');
+        Observer.Expect('l32', 'NR r=XPD|0| x=XPB|10000|');
+        Observer.Expect('l33', 'GC r=XPD|0| x=XPD|0|');
+        Observer.Expect('l34', '#moved to XPD');
+        Observer.Expect('l35', 'NR r=XPD|0| x=XPB|10000|');
+        Observer.Expect('l36', 'GC r=XPD|0| x=XPD|0|');
+        Observer.Expect('l37', '#new');
+        Observer.Expect('l38', '#line');
+        Observer.Expect('l39', 'IB,I,IA r=XPD|30000| x=XPB|10000| p=XPB|10000|');
+        Observer.Expect('l40', '#close');
+        Observer.Expect('stored', 'XPA|10000| XPA|20000| XPA|25000| XPB|10000| XPB|20000| XPB|25000| XPD|30000|');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure HostWalkXRec_CardHost_GoToKey_RowsNoneRows_FromFirst()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        RunMovesCard(Observer, 'XPA,XPC', 'K:XPD', 3);
+        Observer.Expect('l1', 'NR r=XPB|0| x=XPA|10000|');
+        Observer.Expect('l2', 'GC r=XPB|0| x=XPB|0|');
+        Observer.Expect('l3', 'NR r=XPB|0| x=|0|');
+        Observer.Expect('l4', 'GC r=XPB|0| x=XPB|0|');
+        Observer.Expect('l5', 'NR r=XPB|0| x=XPA|10000|');
+        Observer.Expect('l6', 'GC r=XPB|0| x=XPB|0|');
+        Observer.Expect('l7', 'GC r=XPC|10000| x=XPA|10000|');
+        Observer.Expect('l8', 'NR r=XPD|0| x=XPC|10000|');
+        Observer.Expect('l9', 'GC r=XPD|0| x=XPD|0|');
+        Observer.Expect('l10', 'NR r=XPD|0| x=|0|');
+        Observer.Expect('l11', 'GC r=XPD|0| x=XPD|0|');
+        Observer.Expect('l12', 'NR r=XPD|0| x=XPC|10000|');
+        Observer.Expect('l13', 'GC r=XPD|0| x=XPD|0|');
+        Observer.Expect('l14', '#moved to XPD');
+        Observer.Expect('l15', 'NR r=XPD|0| x=XPC|10000|');
+        Observer.Expect('l16', 'GC r=XPD|0| x=XPD|0|');
+        Observer.Expect('l17', '#new');
+        Observer.Expect('l18', '#line');
+        Observer.Expect('l19', 'IB,I,IA r=XPD|30000| x=XPC|10000| p=XPC|10000|');
+        Observer.Expect('l20', '#close');
+        Observer.Expect('l21', 'stored XPA|10000| XPA|20000| XPA|25000| XPC [NR r=XPB|0| x=XPA|10000|');
+        Observer.Expect('l22', 'GC r=XPB|0| x=XPB|0|');
+        Observer.Expect('l23', 'NR r=XPB|0| x=|0|');
+        Observer.Expect('l24', 'GC r=XPB|0| x=XPB|0|');
+        Observer.Expect('l25', 'NR r=XPB|0| x=XPA|10000|');
+        Observer.Expect('l26', 'GC r=XPB|0| x=XPB|0|');
+        Observer.Expect('l27', 'GC r=XPC|10000| x=XPA|10000|');
+        Observer.Expect('l28', 'NR r=XPD|0| x=XPC|10000|');
+        Observer.Expect('l29', 'GC r=XPD|0| x=XPD|0|');
+        Observer.Expect('l30', 'NR r=XPD|0| x=|0|');
+        Observer.Expect('l31', 'GC r=XPD|0| x=XPD|0|');
+        Observer.Expect('l32', 'NR r=XPD|0| x=XPC|10000|');
+        Observer.Expect('l33', 'GC r=XPD|0| x=XPD|0|');
+        Observer.Expect('l34', '#moved to XPD');
+        Observer.Expect('l35', 'NR r=XPD|0| x=XPC|10000|');
+        Observer.Expect('l36', 'GC r=XPD|0| x=XPD|0|');
+        Observer.Expect('l37', '#new');
+        Observer.Expect('l38', '#line');
+        Observer.Expect('l39', 'IB,I,IA r=XPD|30000| x=XPC|10000| p=XPC|10000|');
+        Observer.Expect('l40', '#close');
+        Observer.Expect('stored', 'XPA|10000| XPA|20000| XPA|25000| XPC|10000| XPC|20000| XPC|25000| XPD|30000|');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure HostWalkXRec_CardHost_GoToRecord_RowsNoneRows_FromFirst()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        RunMovesCard(Observer, 'XPA,XPC', 'R:XPD', 3);
+        Observer.Expect('l1', 'NR r=XPB|0| x=XPA|10000|');
+        Observer.Expect('l2', 'GC r=XPB|0| x=XPB|0|');
+        Observer.Expect('l3', 'NR r=XPB|0| x=|0|');
+        Observer.Expect('l4', 'GC r=XPB|0| x=XPB|0|');
+        Observer.Expect('l5', 'NR r=XPB|0| x=XPA|10000|');
+        Observer.Expect('l6', 'GC r=XPB|0| x=XPB|0|');
+        Observer.Expect('l7', 'GC r=XPC|10000| x=XPA|10000|');
+        Observer.Expect('l8', 'NR r=XPD|0| x=XPC|10000|');
+        Observer.Expect('l9', 'GC r=XPD|0| x=XPD|0|');
+        Observer.Expect('l10', 'NR r=XPD|0| x=|0|');
+        Observer.Expect('l11', 'GC r=XPD|0| x=XPD|0|');
+        Observer.Expect('l12', 'NR r=XPD|0| x=XPC|10000|');
+        Observer.Expect('l13', 'GC r=XPD|0| x=XPD|0|');
+        Observer.Expect('l14', '#moved to XPD');
+        Observer.Expect('l15', 'NR r=XPD|0| x=XPC|10000|');
+        Observer.Expect('l16', 'GC r=XPD|0| x=XPD|0|');
+        Observer.Expect('l17', '#new');
+        Observer.Expect('l18', '#line');
+        Observer.Expect('l19', 'IB,I,IA r=XPD|30000| x=XPC|10000| p=XPC|10000|');
+        Observer.Expect('l20', '#close');
+        Observer.Expect('l21', 'stored XPA|10000| XPA|20000| XPA|25000| XPC [NR r=XPB|0| x=XPA|10000|');
+        Observer.Expect('l22', 'GC r=XPB|0| x=XPB|0|');
+        Observer.Expect('l23', 'NR r=XPB|0| x=|0|');
+        Observer.Expect('l24', 'GC r=XPB|0| x=XPB|0|');
+        Observer.Expect('l25', 'NR r=XPB|0| x=XPA|10000|');
+        Observer.Expect('l26', 'GC r=XPB|0| x=XPB|0|');
+        Observer.Expect('l27', 'GC r=XPC|10000| x=XPA|10000|');
+        Observer.Expect('l28', 'NR r=XPD|0| x=XPC|10000|');
+        Observer.Expect('l29', 'GC r=XPD|0| x=XPD|0|');
+        Observer.Expect('l30', 'NR r=XPD|0| x=|0|');
+        Observer.Expect('l31', 'GC r=XPD|0| x=XPD|0|');
+        Observer.Expect('l32', 'NR r=XPD|0| x=XPC|10000|');
+        Observer.Expect('l33', 'GC r=XPD|0| x=XPD|0|');
+        Observer.Expect('l34', '#moved to XPD');
+        Observer.Expect('l35', 'NR r=XPD|0| x=XPC|10000|');
+        Observer.Expect('l36', 'GC r=XPD|0| x=XPD|0|');
+        Observer.Expect('l37', '#new');
+        Observer.Expect('l38', '#line');
+        Observer.Expect('l39', 'IB,I,IA r=XPD|30000| x=XPC|10000| p=XPC|10000|');
+        Observer.Expect('l40', '#close');
+        Observer.Expect('stored', 'XPA|10000| XPA|20000| XPA|25000| XPC|10000| XPC|20000| XPC|25000| XPD|30000|');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure HostWalkXRec_CardHost_GoToKey_RowsNoneRows_FromSecond()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        RunMovesCard(Observer, 'XPA,XPC', 'K:XPB,K:XPD', 3);
+        Observer.Expect('l1', 'GC r=XPA|25000| x=XPA|10000|');
+        Observer.Expect('l2', 'NR r=XPB|0| x=XPA|25000|');
+        Observer.Expect('l3', 'GC r=XPB|0| x=XPB|0|');
+        Observer.Expect('l4', 'NR r=XPB|0| x=|0|');
+        Observer.Expect('l5', 'GC r=XPB|0| x=XPB|0|');
+        Observer.Expect('l6', 'NR r=XPB|0| x=XPA|25000|');
+        Observer.Expect('l7', 'GC r=XPB|0| x=XPB|0|');
+        Observer.Expect('l8', 'GC r=XPC|10000| x=XPA|25000|');
+        Observer.Expect('l9', 'NR r=XPD|0| x=XPC|10000|');
+        Observer.Expect('l10', 'GC r=XPD|0| x=XPD|0|');
+        Observer.Expect('l11', 'NR r=XPD|0| x=|0|');
+        Observer.Expect('l12', 'GC r=XPD|0| x=XPD|0|');
+        Observer.Expect('l13', 'NR r=XPD|0| x=XPC|10000|');
+        Observer.Expect('l14', 'GC r=XPD|0| x=XPD|0|');
+        Observer.Expect('l15', '#moved to XPD');
+        Observer.Expect('l16', 'NR r=XPD|0| x=XPC|10000|');
+        Observer.Expect('l17', 'GC r=XPD|0| x=XPD|0|');
+        Observer.Expect('l18', '#new');
+        Observer.Expect('l19', '#line');
+        Observer.Expect('l20', 'IB,I,IA r=XPD|30000| x=XPC|10000| p=XPC|10000|');
+        Observer.Expect('l21', '#close');
+        Observer.Expect('l22', 'stored XPA|1 [GC r=XPA|25000| x=XPA|10000|');
+        Observer.Expect('l23', 'NR r=XPB|0| x=XPA|25000|');
+        Observer.Expect('l24', 'GC r=XPB|0| x=XPB|0|');
+        Observer.Expect('l25', 'NR r=XPB|0| x=|0|');
+        Observer.Expect('l26', 'GC r=XPB|0| x=XPB|0|');
+        Observer.Expect('l27', 'NR r=XPB|0| x=XPA|25000|');
+        Observer.Expect('l28', 'GC r=XPB|0| x=XPB|0|');
+        Observer.Expect('l29', 'GC r=XPC|10000| x=XPA|25000|');
+        Observer.Expect('l30', 'NR r=XPD|0| x=XPC|10000|');
+        Observer.Expect('l31', 'GC r=XPD|0| x=XPD|0|');
+        Observer.Expect('l32', 'NR r=XPD|0| x=|0|');
+        Observer.Expect('l33', 'GC r=XPD|0| x=XPD|0|');
+        Observer.Expect('l34', 'NR r=XPD|0| x=XPC|10000|');
+        Observer.Expect('l35', 'GC r=XPD|0| x=XPD|0|');
+        Observer.Expect('l36', '#moved to XPD');
+        Observer.Expect('l37', 'NR r=XPD|0| x=XPC|10000|');
+        Observer.Expect('l38', 'GC r=XPD|0| x=XPD|0|');
+        Observer.Expect('l39', '#new');
+        Observer.Expect('l40', '#line');
+        Observer.Expect('l41', 'IB,I,IA r=XPD|30000| x=XPC|10000| p=XPC|10000|');
+        Observer.Expect('l42', '#close');
+        Observer.Expect('stored', 'XPA|10000| XPA|20000| XPA|25000| XPC|10000| XPC|20000| XPC|25000| XPD|30000|');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure HostWalkXRec_CardHost_GoToRecord_RowsNoneRows_FromSecond()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        RunMovesCard(Observer, 'XPA,XPC', 'K:XPB,R:XPD', 3);
+        Observer.Expect('l1', 'GC r=XPA|25000| x=XPA|10000|');
+        Observer.Expect('l2', 'NR r=XPB|0| x=XPA|25000|');
+        Observer.Expect('l3', 'GC r=XPB|0| x=XPB|0|');
+        Observer.Expect('l4', 'NR r=XPB|0| x=|0|');
+        Observer.Expect('l5', 'GC r=XPB|0| x=XPB|0|');
+        Observer.Expect('l6', 'NR r=XPB|0| x=XPA|25000|');
+        Observer.Expect('l7', 'GC r=XPB|0| x=XPB|0|');
+        Observer.Expect('l8', 'GC r=XPC|10000| x=XPA|25000|');
+        Observer.Expect('l9', 'NR r=XPD|0| x=XPC|10000|');
+        Observer.Expect('l10', 'GC r=XPD|0| x=XPD|0|');
+        Observer.Expect('l11', 'NR r=XPD|0| x=|0|');
+        Observer.Expect('l12', 'GC r=XPD|0| x=XPD|0|');
+        Observer.Expect('l13', 'NR r=XPD|0| x=XPC|10000|');
+        Observer.Expect('l14', 'GC r=XPD|0| x=XPD|0|');
+        Observer.Expect('l15', '#moved to XPD');
+        Observer.Expect('l16', 'NR r=XPD|0| x=XPC|10000|');
+        Observer.Expect('l17', 'GC r=XPD|0| x=XPD|0|');
+        Observer.Expect('l18', '#new');
+        Observer.Expect('l19', '#line');
+        Observer.Expect('l20', 'IB,I,IA r=XPD|30000| x=XPC|10000| p=XPC|10000|');
+        Observer.Expect('l21', '#close');
+        Observer.Expect('l22', 'stored XPA|1 [GC r=XPA|25000| x=XPA|10000|');
+        Observer.Expect('l23', 'NR r=XPB|0| x=XPA|25000|');
+        Observer.Expect('l24', 'GC r=XPB|0| x=XPB|0|');
+        Observer.Expect('l25', 'NR r=XPB|0| x=|0|');
+        Observer.Expect('l26', 'GC r=XPB|0| x=XPB|0|');
+        Observer.Expect('l27', 'NR r=XPB|0| x=XPA|25000|');
+        Observer.Expect('l28', 'GC r=XPB|0| x=XPB|0|');
+        Observer.Expect('l29', 'GC r=XPC|10000| x=XPA|25000|');
+        Observer.Expect('l30', 'NR r=XPD|0| x=XPC|10000|');
+        Observer.Expect('l31', 'GC r=XPD|0| x=XPD|0|');
+        Observer.Expect('l32', 'NR r=XPD|0| x=|0|');
+        Observer.Expect('l33', 'GC r=XPD|0| x=XPD|0|');
+        Observer.Expect('l34', 'NR r=XPD|0| x=XPC|10000|');
+        Observer.Expect('l35', 'GC r=XPD|0| x=XPD|0|');
+        Observer.Expect('l36', '#moved to XPD');
+        Observer.Expect('l37', 'NR r=XPD|0| x=XPC|10000|');
+        Observer.Expect('l38', 'GC r=XPD|0| x=XPD|0|');
+        Observer.Expect('l39', '#new');
+        Observer.Expect('l40', '#line');
+        Observer.Expect('l41', 'IB,I,IA r=XPD|30000| x=XPC|10000| p=XPC|10000|');
+        Observer.Expect('l42', '#close');
+        Observer.Expect('stored', 'XPA|10000| XPA|20000| XPA|25000| XPC|10000| XPC|20000| XPC|25000| XPD|30000|');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure HostWalkXRec_CardHost_GoToKey_NoneRowsRows_FromFirst()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        RunMovesCard(Observer, 'XPB,XPC', 'K:XPD', 3);
+        Observer.Expect('l1', 'GC r=XPB|10000| x=XPB|0|');
+        Observer.Expect('l2', 'GC r=XPC|10000| x=XPB|10000|');
+        Observer.Expect('l3', 'NR r=XPD|0| x=XPC|10000|');
+        Observer.Expect('l4', 'GC r=XPD|0| x=XPD|0|');
+        Observer.Expect('l5', 'NR r=XPD|0| x=|0|');
+        Observer.Expect('l6', 'GC r=XPD|0| x=XPD|0|');
+        Observer.Expect('l7', 'NR r=XPD|0| x=XPC|10000|');
+        Observer.Expect('l8', 'GC r=XPD|0| x=XPD|0|');
+        Observer.Expect('l9', '#moved to XPD');
+        Observer.Expect('l10', 'NR r=XPD|0| x=XPC|10000|');
+        Observer.Expect('l11', 'GC r=XPD|0| x=XPD|0|');
+        Observer.Expect('l12', '#new');
+        Observer.Expect('l13', '#line');
+        Observer.Expect('l14', 'IB,I,IA r=XPD|30000| x=XPC|10000| p=XPC|10000|');
+        Observer.Expect('l15', '#close');
+        Observer.Expect('stored', 'XPB|10000| XPB|20000| XPB|25000| XPC|10000| XPC|20000| XPC|25000| XPD|30000|');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure HostWalkXRec_CardHost_GoToRecord_NoneRowsRows_FromFirst()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        RunMovesCard(Observer, 'XPB,XPC', 'R:XPD', 3);
+        Observer.Expect('l1', 'GC r=XPB|10000| x=XPB|0|');
+        Observer.Expect('l2', 'GC r=XPC|10000| x=XPB|10000|');
+        Observer.Expect('l3', 'NR r=XPD|0| x=XPC|10000|');
+        Observer.Expect('l4', 'GC r=XPD|0| x=XPD|0|');
+        Observer.Expect('l5', 'NR r=XPD|0| x=|0|');
+        Observer.Expect('l6', 'GC r=XPD|0| x=XPD|0|');
+        Observer.Expect('l7', 'NR r=XPD|0| x=XPC|10000|');
+        Observer.Expect('l8', 'GC r=XPD|0| x=XPD|0|');
+        Observer.Expect('l9', '#moved to XPD');
+        Observer.Expect('l10', 'NR r=XPD|0| x=XPC|10000|');
+        Observer.Expect('l11', 'GC r=XPD|0| x=XPD|0|');
+        Observer.Expect('l12', '#new');
+        Observer.Expect('l13', '#line');
+        Observer.Expect('l14', 'IB,I,IA r=XPD|30000| x=XPC|10000| p=XPC|10000|');
+        Observer.Expect('l15', '#close');
+        Observer.Expect('stored', 'XPB|10000| XPB|20000| XPB|25000| XPC|10000| XPC|20000| XPC|25000| XPD|30000|');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure HostWalkXRec_CardHost_GoToKey_RowsRowsRows_FromFirst()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        RunMovesCard(Observer, 'XPA,XPB,XPC', 'K:XPD', 3);
+        Observer.Expect('l1', 'GC r=XPB|10000| x=XPA|10000|');
+        Observer.Expect('l2', 'GC r=XPC|10000| x=XPB|10000|');
+        Observer.Expect('l3', 'NR r=XPD|0| x=XPC|10000|');
+        Observer.Expect('l4', 'GC r=XPD|0| x=XPD|0|');
+        Observer.Expect('l5', 'NR r=XPD|0| x=|0|');
+        Observer.Expect('l6', 'GC r=XPD|0| x=XPD|0|');
+        Observer.Expect('l7', 'NR r=XPD|0| x=XPC|10000|');
+        Observer.Expect('l8', 'GC r=XPD|0| x=XPD|0|');
+        Observer.Expect('l9', '#moved to XPD');
+        Observer.Expect('l10', 'NR r=XPD|0| x=XPC|10000|');
+        Observer.Expect('l11', 'GC r=XPD|0| x=XPD|0|');
+        Observer.Expect('l12', '#new');
+        Observer.Expect('l13', '#line');
+        Observer.Expect('l14', 'IB,I,IA r=XPD|30000| x=XPC|10000| p=XPC|10000|');
+        Observer.Expect('l15', '#close');
+        Observer.Expect('stored', 'XPA|10000| XPA|20000| XPA|25000| XPB|10000| XPB|20000| XPB|25000| XPC|10000| XPC|20000| XPC|25000| XPD|30000|');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure HostWalkXRec_CardHost_GoToRecord_RowsRowsRows_FromFirst()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        RunMovesCard(Observer, 'XPA,XPB,XPC', 'R:XPD', 3);
+        Observer.Expect('l1', 'GC r=XPB|10000| x=XPA|10000|');
+        Observer.Expect('l2', 'GC r=XPC|10000| x=XPB|10000|');
+        Observer.Expect('l3', 'NR r=XPD|0| x=XPC|10000|');
+        Observer.Expect('l4', 'GC r=XPD|0| x=XPD|0|');
+        Observer.Expect('l5', 'NR r=XPD|0| x=|0|');
+        Observer.Expect('l6', 'GC r=XPD|0| x=XPD|0|');
+        Observer.Expect('l7', 'NR r=XPD|0| x=XPC|10000|');
+        Observer.Expect('l8', 'GC r=XPD|0| x=XPD|0|');
+        Observer.Expect('l9', '#moved to XPD');
+        Observer.Expect('l10', 'NR r=XPD|0| x=XPC|10000|');
+        Observer.Expect('l11', 'GC r=XPD|0| x=XPD|0|');
+        Observer.Expect('l12', '#new');
+        Observer.Expect('l13', '#line');
+        Observer.Expect('l14', 'IB,I,IA r=XPD|30000| x=XPC|10000| p=XPC|10000|');
+        Observer.Expect('l15', '#close');
+        Observer.Expect('stored', 'XPA|10000| XPA|20000| XPA|25000| XPB|10000| XPB|20000| XPB|25000| XPC|10000| XPC|20000| XPC|25000| XPD|30000|');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure HostWalkXRec_CardHost_GoToKey_RowsRowsRows_FromSecond()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        RunMovesCard(Observer, 'XPA,XPB,XPC', 'K:XPB,K:XPD', 3);
+        Observer.Expect('l1', 'GC r=XPA|25000| x=XPB|10000|');
+        Observer.Expect('l2', 'GC r=XPB|10000| x=XPA|25000|');
+        Observer.Expect('l3', 'GC r=XPC|10000| x=XPB|10000|');
+        Observer.Expect('l4', 'NR r=XPD|0| x=XPC|10000|');
+        Observer.Expect('l5', 'GC r=XPD|0| x=XPD|0|');
+        Observer.Expect('l6', 'NR r=XPD|0| x=|0|');
+        Observer.Expect('l7', 'GC r=XPD|0| x=XPD|0|');
+        Observer.Expect('l8', 'NR r=XPD|0| x=XPC|10000|');
+        Observer.Expect('l9', 'GC r=XPD|0| x=XPD|0|');
+        Observer.Expect('l10', '#moved to XPD');
+        Observer.Expect('l11', 'NR r=XPD|0| x=XPC|10000|');
+        Observer.Expect('l12', 'GC r=XPD|0| x=XPD|0|');
+        Observer.Expect('l13', '#new');
+        Observer.Expect('l14', '#line');
+        Observer.Expect('l15', 'IB,I,IA r=XPD|30000| x=XPC|10000| p=XPC|10000|');
+        Observer.Expect('l16', '#close');
+        Observer.Expect('stored', 'XPA|10000| XPA|20000| XPA|25000| XPB|10000| XPB|20000| XPB|25000| XPC|10000| XPC|20000| XPC|25000| XPD|30000|');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure HostWalkXRec_CardHost_GoToRecord_RowsRowsRows_FromSecond()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        RunMovesCard(Observer, 'XPA,XPB,XPC', 'K:XPB,R:XPD', 3);
+        Observer.Expect('l1', 'GC r=XPA|25000| x=XPB|10000|');
+        Observer.Expect('l2', 'GC r=XPB|10000| x=XPA|25000|');
+        Observer.Expect('l3', 'GC r=XPC|10000| x=XPB|10000|');
+        Observer.Expect('l4', 'NR r=XPD|0| x=XPC|10000|');
+        Observer.Expect('l5', 'GC r=XPD|0| x=XPD|0|');
+        Observer.Expect('l6', 'NR r=XPD|0| x=|0|');
+        Observer.Expect('l7', 'GC r=XPD|0| x=XPD|0|');
+        Observer.Expect('l8', 'NR r=XPD|0| x=XPC|10000|');
+        Observer.Expect('l9', 'GC r=XPD|0| x=XPD|0|');
+        Observer.Expect('l10', '#moved to XPD');
+        Observer.Expect('l11', 'NR r=XPD|0| x=XPC|10000|');
+        Observer.Expect('l12', 'GC r=XPD|0| x=XPD|0|');
+        Observer.Expect('l13', '#new');
+        Observer.Expect('l14', '#line');
+        Observer.Expect('l15', 'IB,I,IA r=XPD|30000| x=XPC|10000| p=XPC|10000|');
+        Observer.Expect('l16', '#close');
+        Observer.Expect('stored', 'XPA|10000| XPA|20000| XPA|25000| XPB|10000| XPB|20000| XPB|25000| XPC|10000| XPC|20000| XPC|25000| XPD|30000|');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure HostWalkXRec_CardHost_GoToKey_RowsRows_FromLast_ToRows()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        RunMovesCard(Observer, 'XPA,XPB,XPC', 'L,K:XPC', 3);
+        Observer.Expect('l1', 'GC r=XPA|25000| x=XPA|10000|');
+        Observer.Expect('l2', 'GC r=XPB|10000| x=XPA|25000|');
+        Observer.Expect('l3', 'GC r=XPC|10000| x=XPB|10000|');
+        Observer.Expect('l4', '#moved to XPC');
+        Observer.Expect('l5', 'NR r=XPC|0| x=XPC|25000|');
+        Observer.Expect('l6', 'GC r=XPC|0| x=XPC|0|');
+        Observer.Expect('l7', '#new');
+        Observer.Expect('l8', '#line');
+        Observer.Expect('l9', 'IB,I,IA r=XPC|30000| x=XPC|10000| p=XPC|10000|');
+        Observer.Expect('l10', '#close');
+        Observer.Expect('stored', 'XPA|10000| XPA|20000| XPA|25000| XPB|10000| XPB|20000| XPB|25000| XPC|10000| XPC|20000| XPC|25000| XPC|30000|');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure HostWalkXRec_CardHost_GoToRecord_RowsRows_FromLast_ToRows()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        RunMovesCard(Observer, 'XPA,XPB,XPC', 'L,R:XPC', 3);
+        Observer.Expect('l1', 'GC r=XPA|25000| x=XPA|10000|');
+        Observer.Expect('l2', 'GC r=XPB|10000| x=XPA|25000|');
+        Observer.Expect('l3', 'GC r=XPC|10000| x=XPB|10000|');
+        Observer.Expect('l4', '#moved to XPC');
+        Observer.Expect('l5', 'NR r=XPC|0| x=XPC|25000|');
+        Observer.Expect('l6', 'GC r=XPC|0| x=XPC|0|');
+        Observer.Expect('l7', '#new');
+        Observer.Expect('l8', '#line');
+        Observer.Expect('l9', 'IB,I,IA r=XPC|30000| x=XPC|10000| p=XPC|10000|');
+        Observer.Expect('l10', '#close');
+        Observer.Expect('stored', 'XPA|10000| XPA|20000| XPA|25000| XPB|10000| XPB|20000| XPB|25000| XPC|10000| XPC|20000| XPC|25000| XPC|30000|');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure HostWalkXRec_DocumentHost_GoToKey_Rows_FromFirst()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        RunMovesDocument(Observer, 'XPA', 'K:XPC', 3);
+        Observer.Expect('l1', 'NR r=XPB|0| x=XPA|10000|');
+        Observer.Expect('l2', 'GC r=XPB|0| x=XPB|0|');
+        Observer.Expect('l3', 'NR r=XPB|0| x=|0|');
+        Observer.Expect('l4', 'GC r=XPB|0| x=XPB|0|');
+        Observer.Expect('l5', 'NR r=XPB|0| x=XPA|10000|');
+        Observer.Expect('l6', 'GC r=XPB|0| x=XPB|0|');
+        Observer.Expect('l7', 'NR r=XPC|0| x=XPA|10000|');
+        Observer.Expect('l8', 'GC r=XPC|0| x=XPC|0|');
+        Observer.Expect('l9', 'NR r=XPC|0| x=|0|');
+        Observer.Expect('l10', 'GC r=XPC|0| x=XPC|0|');
+        Observer.Expect('l11', 'NR r=XPC|0| x=XPA|10000|');
+        Observer.Expect('l12', 'GC r=XPC|0| x=XPC|0|');
+        Observer.Expect('l13', '#moved to XPC');
+        Observer.Expect('l14', 'NR r=XPC|0| x=XPA|10000|');
+        Observer.Expect('l15', 'GC r=XPC|0| x=XPC|0|');
+        Observer.Expect('l16', '#new');
+        Observer.Expect('l17', '#line');
+        Observer.Expect('l18', 'IB,I,IA r=XPC|30000| x=XPA|10000| p=XPA|10000|');
+        Observer.Expect('l19', '#close');
+        Observer.Expect('stored', 'XPA|10000| XPA|20000| XPA|25000| XPC|30000|');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure HostWalkXRec_DocumentHost_GoToRecord_Rows_FromFirst()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        RunMovesDocument(Observer, 'XPA', 'R:XPC', 3);
+        Observer.Expect('l1', 'NR r=XPB|0| x=XPA|10000|');
+        Observer.Expect('l2', 'GC r=XPB|0| x=XPB|0|');
+        Observer.Expect('l3', 'NR r=XPB|0| x=|0|');
+        Observer.Expect('l4', 'GC r=XPB|0| x=XPB|0|');
+        Observer.Expect('l5', 'NR r=XPB|0| x=XPA|10000|');
+        Observer.Expect('l6', 'GC r=XPB|0| x=XPB|0|');
+        Observer.Expect('l7', 'NR r=XPC|0| x=XPA|10000|');
+        Observer.Expect('l8', 'GC r=XPC|0| x=XPC|0|');
+        Observer.Expect('l9', 'NR r=XPC|0| x=|0|');
+        Observer.Expect('l10', 'GC r=XPC|0| x=XPC|0|');
+        Observer.Expect('l11', 'NR r=XPC|0| x=XPA|10000|');
+        Observer.Expect('l12', 'GC r=XPC|0| x=XPC|0|');
+        Observer.Expect('l13', '#moved to XPC');
+        Observer.Expect('l14', 'NR r=XPC|0| x=XPA|10000|');
+        Observer.Expect('l15', 'GC r=XPC|0| x=XPC|0|');
+        Observer.Expect('l16', '#new');
+        Observer.Expect('l17', '#line');
+        Observer.Expect('l18', 'IB,I,IA r=XPC|30000| x=XPA|10000| p=XPA|10000|');
+        Observer.Expect('l19', '#close');
+        Observer.Expect('stored', 'XPA|10000| XPA|20000| XPA|25000| XPC|30000|');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure HostWalkXRec_DocumentHost_GoToKey_RowsRows_FromFirst()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        RunMovesDocument(Observer, 'XPA,XPB', 'K:XPC', 3);
+        Observer.Expect('l1', 'GC r=XPB|10000| x=XPA|10000|');
+        Observer.Expect('l2', 'NR r=XPC|0| x=XPB|10000|');
+        Observer.Expect('l3', 'GC r=XPC|0| x=XPC|0|');
+        Observer.Expect('l4', 'NR r=XPC|0| x=|0|');
+        Observer.Expect('l5', 'GC r=XPC|0| x=XPC|0|');
+        Observer.Expect('l6', 'NR r=XPC|0| x=XPB|10000|');
+        Observer.Expect('l7', 'GC r=XPC|0| x=XPC|0|');
+        Observer.Expect('l8', '#moved to XPC');
+        Observer.Expect('l9', 'NR r=XPC|0| x=XPB|10000|');
+        Observer.Expect('l10', 'GC r=XPC|0| x=XPC|0|');
+        Observer.Expect('l11', '#new');
+        Observer.Expect('l12', '#line');
+        Observer.Expect('l13', 'IB,I,IA r=XPC|30000| x=XPB|10000| p=XPB|10000|');
+        Observer.Expect('l14', '#close');
+        Observer.Expect('stored', 'XPA|10000| XPA|20000| XPA|25000| XPB|10000| XPB|20000| XPB|25000| XPC|30000|');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure HostWalkXRec_DocumentHost_GoToRecord_RowsRows_FromFirst()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        RunMovesDocument(Observer, 'XPA,XPB', 'R:XPC', 3);
+        Observer.Expect('l1', 'GC r=XPB|10000| x=XPA|10000|');
+        Observer.Expect('l2', 'NR r=XPC|0| x=XPB|10000|');
+        Observer.Expect('l3', 'GC r=XPC|0| x=XPC|0|');
+        Observer.Expect('l4', 'NR r=XPC|0| x=|0|');
+        Observer.Expect('l5', 'GC r=XPC|0| x=XPC|0|');
+        Observer.Expect('l6', 'NR r=XPC|0| x=XPB|10000|');
+        Observer.Expect('l7', 'GC r=XPC|0| x=XPC|0|');
+        Observer.Expect('l8', '#moved to XPC');
+        Observer.Expect('l9', 'NR r=XPC|0| x=XPB|10000|');
+        Observer.Expect('l10', 'GC r=XPC|0| x=XPC|0|');
+        Observer.Expect('l11', '#new');
+        Observer.Expect('l12', '#line');
+        Observer.Expect('l13', 'IB,I,IA r=XPC|30000| x=XPB|10000| p=XPB|10000|');
+        Observer.Expect('l14', '#close');
+        Observer.Expect('stored', 'XPA|10000| XPA|20000| XPA|25000| XPB|10000| XPB|20000| XPB|25000| XPC|30000|');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure HostWalkXRec_DocumentHost_GoToKey_RowsRows_FromSecond()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        RunMovesDocument(Observer, 'XPA,XPB', 'K:XPB,K:XPC', 3);
+        Observer.Expect('l1', 'GC r=XPA|25000| x=XPB|10000|');
+        Observer.Expect('l2', 'GC r=XPB|10000| x=XPA|25000|');
+        Observer.Expect('l3', 'NR r=XPC|0| x=XPB|10000|');
+        Observer.Expect('l4', 'GC r=XPC|0| x=XPC|0|');
+        Observer.Expect('l5', 'NR r=XPC|0| x=|0|');
+        Observer.Expect('l6', 'GC r=XPC|0| x=XPC|0|');
+        Observer.Expect('l7', 'NR r=XPC|0| x=XPB|10000|');
+        Observer.Expect('l8', 'GC r=XPC|0| x=XPC|0|');
+        Observer.Expect('l9', '#moved to XPC');
+        Observer.Expect('l10', 'NR r=XPC|0| x=XPB|10000|');
+        Observer.Expect('l11', 'GC r=XPC|0| x=XPC|0|');
+        Observer.Expect('l12', '#new');
+        Observer.Expect('l13', '#line');
+        Observer.Expect('l14', 'IB,I,IA r=XPC|30000| x=XPB|10000| p=XPB|10000|');
+        Observer.Expect('l15', '#close');
+        Observer.Expect('stored', 'XPA|10000| XPA|20000| XPA|25000| XPB|10000| XPB|20000| XPB|25000| XPC|30000|');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure HostWalkXRec_DocumentHost_GoToRecord_RowsRows_FromSecond()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        RunMovesDocument(Observer, 'XPA,XPB', 'K:XPB,R:XPC', 3);
+        Observer.Expect('l1', 'GC r=XPA|25000| x=XPB|10000|');
+        Observer.Expect('l2', 'GC r=XPB|10000| x=XPA|25000|');
+        Observer.Expect('l3', 'NR r=XPC|0| x=XPB|10000|');
+        Observer.Expect('l4', 'GC r=XPC|0| x=XPC|0|');
+        Observer.Expect('l5', 'NR r=XPC|0| x=|0|');
+        Observer.Expect('l6', 'GC r=XPC|0| x=XPC|0|');
+        Observer.Expect('l7', 'NR r=XPC|0| x=XPB|10000|');
+        Observer.Expect('l8', 'GC r=XPC|0| x=XPC|0|');
+        Observer.Expect('l9', '#moved to XPC');
+        Observer.Expect('l10', 'NR r=XPC|0| x=XPB|10000|');
+        Observer.Expect('l11', 'GC r=XPC|0| x=XPC|0|');
+        Observer.Expect('l12', '#new');
+        Observer.Expect('l13', '#line');
+        Observer.Expect('l14', 'IB,I,IA r=XPC|30000| x=XPB|10000| p=XPB|10000|');
+        Observer.Expect('l15', '#close');
+        Observer.Expect('stored', 'XPA|10000| XPA|20000| XPA|25000| XPB|10000| XPB|20000| XPB|25000| XPC|30000|');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure HostWalkXRec_DocumentHost_GoToKey_RowsRows_FromLast()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        RunMovesDocument(Observer, 'XPA,XPB', 'L,K:XPC', 3);
+        Observer.Expect('l1', 'GC r=XPA|25000| x=XPA|10000|');
+        Observer.Expect('l2', 'GC r=XPB|10000| x=XPA|25000|');
+        Observer.Expect('l3', 'NR r=XPC|0| x=XPB|10000|');
+        Observer.Expect('l4', 'GC r=XPC|0| x=XPC|0|');
+        Observer.Expect('l5', 'NR r=XPC|0| x=|0|');
+        Observer.Expect('l6', 'GC r=XPC|0| x=XPC|0|');
+        Observer.Expect('l7', 'NR r=XPC|0| x=XPB|10000|');
+        Observer.Expect('l8', 'GC r=XPC|0| x=XPC|0|');
+        Observer.Expect('l9', '#moved to XPC');
+        Observer.Expect('l10', 'NR r=XPC|0| x=XPB|10000|');
+        Observer.Expect('l11', 'GC r=XPC|0| x=XPC|0|');
+        Observer.Expect('l12', '#new');
+        Observer.Expect('l13', '#line');
+        Observer.Expect('l14', 'IB,I,IA r=XPC|30000| x=XPB|10000| p=XPB|10000|');
+        Observer.Expect('l15', '#close');
+        Observer.Expect('stored', 'XPA|10000| XPA|20000| XPA|25000| XPB|10000| XPB|20000| XPB|25000| XPC|30000|');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure HostWalkXRec_DocumentHost_GoToRecord_RowsRows_FromLast()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        RunMovesDocument(Observer, 'XPA,XPB', 'L,R:XPC', 3);
+        Observer.Expect('l1', 'GC r=XPA|25000| x=XPA|10000|');
+        Observer.Expect('l2', 'GC r=XPB|10000| x=XPA|25000|');
+        Observer.Expect('l3', 'NR r=XPC|0| x=XPB|10000|');
+        Observer.Expect('l4', 'GC r=XPC|0| x=XPC|0|');
+        Observer.Expect('l5', 'NR r=XPC|0| x=|0|');
+        Observer.Expect('l6', 'GC r=XPC|0| x=XPC|0|');
+        Observer.Expect('l7', 'NR r=XPC|0| x=XPB|10000|');
+        Observer.Expect('l8', 'GC r=XPC|0| x=XPC|0|');
+        Observer.Expect('l9', '#moved to XPC');
+        Observer.Expect('l10', 'NR r=XPC|0| x=XPB|10000|');
+        Observer.Expect('l11', 'GC r=XPC|0| x=XPC|0|');
+        Observer.Expect('l12', '#new');
+        Observer.Expect('l13', '#line');
+        Observer.Expect('l14', 'IB,I,IA r=XPC|30000| x=XPB|10000| p=XPB|10000|');
+        Observer.Expect('l15', '#close');
+        Observer.Expect('stored', 'XPA|10000| XPA|20000| XPA|25000| XPB|10000| XPB|20000| XPB|25000| XPC|30000|');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure HostWalkXRec_DocumentHost_GoToKey_NoneRows_FromFirst()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        RunMovesDocument(Observer, 'XPB', 'K:XPC', 3);
+        Observer.Expect('l1', 'GC r=XPB|10000| x=XPB|0|');
+        Observer.Expect('l2', 'NR r=XPC|0| x=XPB|10000|');
+        Observer.Expect('l3', 'GC r=XPC|0| x=XPC|0|');
+        Observer.Expect('l4', 'NR r=XPC|0| x=|0|');
+        Observer.Expect('l5', 'GC r=XPC|0| x=XPC|0|');
+        Observer.Expect('l6', 'NR r=XPC|0| x=XPB|10000|');
+        Observer.Expect('l7', 'GC r=XPC|0| x=XPC|0|');
+        Observer.Expect('l8', '#moved to XPC');
+        Observer.Expect('l9', 'NR r=XPC|0| x=XPB|10000|');
+        Observer.Expect('l10', 'GC r=XPC|0| x=XPC|0|');
+        Observer.Expect('l11', '#new');
+        Observer.Expect('l12', '#line');
+        Observer.Expect('l13', 'IB,I,IA r=XPC|30000| x=XPB|10000| p=XPB|10000|');
+        Observer.Expect('l14', '#close');
+        Observer.Expect('stored', 'XPB|10000| XPB|20000| XPB|25000| XPC|30000|');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure HostWalkXRec_DocumentHost_GoToRecord_NoneRows_FromFirst()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        RunMovesDocument(Observer, 'XPB', 'R:XPC', 3);
+        Observer.Expect('l1', 'GC r=XPB|10000| x=XPB|0|');
+        Observer.Expect('l2', 'NR r=XPC|0| x=XPB|10000|');
+        Observer.Expect('l3', 'GC r=XPC|0| x=XPC|0|');
+        Observer.Expect('l4', 'NR r=XPC|0| x=|0|');
+        Observer.Expect('l5', 'GC r=XPC|0| x=XPC|0|');
+        Observer.Expect('l6', 'NR r=XPC|0| x=XPB|10000|');
+        Observer.Expect('l7', 'GC r=XPC|0| x=XPC|0|');
+        Observer.Expect('l8', '#moved to XPC');
+        Observer.Expect('l9', 'NR r=XPC|0| x=XPB|10000|');
+        Observer.Expect('l10', 'GC r=XPC|0| x=XPC|0|');
+        Observer.Expect('l11', '#new');
+        Observer.Expect('l12', '#line');
+        Observer.Expect('l13', 'IB,I,IA r=XPC|30000| x=XPB|10000| p=XPB|10000|');
+        Observer.Expect('l14', '#close');
+        Observer.Expect('stored', 'XPB|10000| XPB|20000| XPB|25000| XPC|30000|');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure HostWalkXRec_DocumentHost_GoToKey_NoneRows_FromLast()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        RunMovesDocument(Observer, 'XPB', 'L,K:XPC', 3);
+        Observer.Expect('l1', 'NR r=XPA|0| x=|0|');
+        Observer.Expect('l2', 'GC r=XPA|0| x=XPA|0|');
+        Observer.Expect('l3', 'NR r=XPA|0| x=|0|');
+        Observer.Expect('l4', 'GC r=XPA|0| x=XPA|0|');
+        Observer.Expect('l5', 'NR r=XPA|0| x=|0|');
+        Observer.Expect('l6', 'GC r=XPA|0| x=XPA|0|');
+        Observer.Expect('l7', 'GC r=XPB|10000| x=XPB|0|');
+        Observer.Expect('l8', 'NR r=XPC|0| x=XPB|10000|');
+        Observer.Expect('l9', 'GC r=XPC|0| x=XPC|0|');
+        Observer.Expect('l10', 'NR r=XPC|0| x=|0|');
+        Observer.Expect('l11', 'GC r=XPC|0| x=XPC|0|');
+        Observer.Expect('l12', 'NR r=XPC|0| x=XPB|10000|');
+        Observer.Expect('l13', 'GC r=XPC|0| x=XPC|0|');
+        Observer.Expect('l14', '#moved to XPC');
+        Observer.Expect('l15', 'NR r=XPC|0| x=XPB|10000|');
+        Observer.Expect('l16', 'GC r=XPC|0| x=XPC|0|');
+        Observer.Expect('l17', '#new');
+        Observer.Expect('l18', '#line');
+        Observer.Expect('l19', 'IB,I,IA r=XPC|30000| x=XPB|10000| p=XPB|10000|');
+        Observer.Expect('l20', '#close');
+        Observer.Expect('stored', 'XPB|10000| XPB|20000| XPB|25000| XPC|30000|');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure HostWalkXRec_DocumentHost_GoToRecord_NoneRows_FromLast()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        RunMovesDocument(Observer, 'XPB', 'L,R:XPC', 3);
+        Observer.Expect('l1', 'NR r=XPA|0| x=|0|');
+        Observer.Expect('l2', 'GC r=XPA|0| x=XPA|0|');
+        Observer.Expect('l3', 'NR r=XPA|0| x=|0|');
+        Observer.Expect('l4', 'GC r=XPA|0| x=XPA|0|');
+        Observer.Expect('l5', 'NR r=XPA|0| x=|0|');
+        Observer.Expect('l6', 'GC r=XPA|0| x=XPA|0|');
+        Observer.Expect('l7', 'GC r=XPB|10000| x=XPB|0|');
+        Observer.Expect('l8', 'NR r=XPC|0| x=XPB|10000|');
+        Observer.Expect('l9', 'GC r=XPC|0| x=XPC|0|');
+        Observer.Expect('l10', 'NR r=XPC|0| x=|0|');
+        Observer.Expect('l11', 'GC r=XPC|0| x=XPC|0|');
+        Observer.Expect('l12', 'NR r=XPC|0| x=XPB|10000|');
+        Observer.Expect('l13', 'GC r=XPC|0| x=XPC|0|');
+        Observer.Expect('l14', '#moved to XPC');
+        Observer.Expect('l15', 'NR r=XPC|0| x=XPB|10000|');
+        Observer.Expect('l16', 'GC r=XPC|0| x=XPC|0|');
+        Observer.Expect('l17', '#new');
+        Observer.Expect('l18', '#line');
+        Observer.Expect('l19', 'IB,I,IA r=XPC|30000| x=XPB|10000| p=XPB|10000|');
+        Observer.Expect('l20', '#close');
+        Observer.Expect('stored', 'XPB|10000| XPB|20000| XPB|25000| XPC|30000|');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure HostWalkXRec_DocumentHost_GoToKey_RowsRowsNone_FromFirst()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        RunMovesDocument(Observer, 'XPA,XPB', 'K:XPD', 3);
+        Observer.Expect('l1', 'GC r=XPB|10000| x=XPA|10000|');
+        Observer.Expect('l2', 'NR r=XPC|0| x=XPB|10000|');
+        Observer.Expect('l3', 'GC r=XPC|0| x=XPC|0|');
+        Observer.Expect('l4', 'NR r=XPC|0| x=|0|');
+        Observer.Expect('l5', 'GC r=XPC|0| x=XPC|0|');
+        Observer.Expect('l6', 'NR r=XPC|0| x=XPB|10000|');
+        Observer.Expect('l7', 'GC r=XPC|0| x=XPC|0|');
+        Observer.Expect('l8', 'NR r=XPD|0| x=XPB|10000|');
+        Observer.Expect('l9', 'GC r=XPD|0| x=XPD|0|');
+        Observer.Expect('l10', 'NR r=XPD|0| x=|0|');
+        Observer.Expect('l11', 'GC r=XPD|0| x=XPD|0|');
+        Observer.Expect('l12', 'NR r=XPD|0| x=XPB|10000|');
+        Observer.Expect('l13', 'GC r=XPD|0| x=XPD|0|');
+        Observer.Expect('l14', '#moved to XPD');
+        Observer.Expect('l15', 'NR r=XPD|0| x=XPB|10000|');
+        Observer.Expect('l16', 'GC r=XPD|0| x=XPD|0|');
+        Observer.Expect('l17', '#new');
+        Observer.Expect('l18', '#line');
+        Observer.Expect('l19', 'IB,I,IA r=XPD|30000| x=XPB|10000| p=XPB|10000|');
+        Observer.Expect('l20', '#close');
+        Observer.Expect('l21', 'stored XPA|10000| XPA|20000| XPA|25000| XPB [GC r=XPB|10000| x=XPA|10000|');
+        Observer.Expect('l22', 'NR r=XPC|0| x=XPB|10000|');
+        Observer.Expect('l23', 'GC r=XPC|0| x=XPC|0|');
+        Observer.Expect('l24', 'NR r=XPC|0| x=|0|');
+        Observer.Expect('l25', 'GC r=XPC|0| x=XPC|0|');
+        Observer.Expect('l26', 'NR r=XPC|0| x=XPB|10000|');
+        Observer.Expect('l27', 'GC r=XPC|0| x=XPC|0|');
+        Observer.Expect('l28', 'NR r=XPD|0| x=XPB|10000|');
+        Observer.Expect('l29', 'GC r=XPD|0| x=XPD|0|');
+        Observer.Expect('l30', 'NR r=XPD|0| x=|0|');
+        Observer.Expect('l31', 'GC r=XPD|0| x=XPD|0|');
+        Observer.Expect('l32', 'NR r=XPD|0| x=XPB|10000|');
+        Observer.Expect('l33', 'GC r=XPD|0| x=XPD|0|');
+        Observer.Expect('l34', '#moved to XPD');
+        Observer.Expect('l35', 'NR r=XPD|0| x=XPB|10000|');
+        Observer.Expect('l36', 'GC r=XPD|0| x=XPD|0|');
+        Observer.Expect('l37', '#new');
+        Observer.Expect('l38', '#line');
+        Observer.Expect('l39', 'IB,I,IA r=XPD|30000| x=XPB|10000| p=XPB|10000|');
+        Observer.Expect('l40', '#close');
+        Observer.Expect('stored', 'XPA|10000| XPA|20000| XPA|25000| XPB|10000| XPB|20000| XPB|25000| XPD|30000|');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure HostWalkXRec_DocumentHost_GoToRecord_RowsRowsNone_FromFirst()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        RunMovesDocument(Observer, 'XPA,XPB', 'R:XPD', 3);
+        Observer.Expect('l1', 'GC r=XPB|10000| x=XPA|10000|');
+        Observer.Expect('l2', 'NR r=XPC|0| x=XPB|10000|');
+        Observer.Expect('l3', 'GC r=XPC|0| x=XPC|0|');
+        Observer.Expect('l4', 'NR r=XPC|0| x=|0|');
+        Observer.Expect('l5', 'GC r=XPC|0| x=XPC|0|');
+        Observer.Expect('l6', 'NR r=XPC|0| x=XPB|10000|');
+        Observer.Expect('l7', 'GC r=XPC|0| x=XPC|0|');
+        Observer.Expect('l8', 'NR r=XPD|0| x=XPB|10000|');
+        Observer.Expect('l9', 'GC r=XPD|0| x=XPD|0|');
+        Observer.Expect('l10', 'NR r=XPD|0| x=|0|');
+        Observer.Expect('l11', 'GC r=XPD|0| x=XPD|0|');
+        Observer.Expect('l12', 'NR r=XPD|0| x=XPB|10000|');
+        Observer.Expect('l13', 'GC r=XPD|0| x=XPD|0|');
+        Observer.Expect('l14', '#moved to XPD');
+        Observer.Expect('l15', 'NR r=XPD|0| x=XPB|10000|');
+        Observer.Expect('l16', 'GC r=XPD|0| x=XPD|0|');
+        Observer.Expect('l17', '#new');
+        Observer.Expect('l18', '#line');
+        Observer.Expect('l19', 'IB,I,IA r=XPD|30000| x=XPB|10000| p=XPB|10000|');
+        Observer.Expect('l20', '#close');
+        Observer.Expect('l21', 'stored XPA|10000| XPA|20000| XPA|25000| XPB [GC r=XPB|10000| x=XPA|10000|');
+        Observer.Expect('l22', 'NR r=XPC|0| x=XPB|10000|');
+        Observer.Expect('l23', 'GC r=XPC|0| x=XPC|0|');
+        Observer.Expect('l24', 'NR r=XPC|0| x=|0|');
+        Observer.Expect('l25', 'GC r=XPC|0| x=XPC|0|');
+        Observer.Expect('l26', 'NR r=XPC|0| x=XPB|10000|');
+        Observer.Expect('l27', 'GC r=XPC|0| x=XPC|0|');
+        Observer.Expect('l28', 'NR r=XPD|0| x=XPB|10000|');
+        Observer.Expect('l29', 'GC r=XPD|0| x=XPD|0|');
+        Observer.Expect('l30', 'NR r=XPD|0| x=|0|');
+        Observer.Expect('l31', 'GC r=XPD|0| x=XPD|0|');
+        Observer.Expect('l32', 'NR r=XPD|0| x=XPB|10000|');
+        Observer.Expect('l33', 'GC r=XPD|0| x=XPD|0|');
+        Observer.Expect('l34', '#moved to XPD');
+        Observer.Expect('l35', 'NR r=XPD|0| x=XPB|10000|');
+        Observer.Expect('l36', 'GC r=XPD|0| x=XPD|0|');
+        Observer.Expect('l37', '#new');
+        Observer.Expect('l38', '#line');
+        Observer.Expect('l39', 'IB,I,IA r=XPD|30000| x=XPB|10000| p=XPB|10000|');
+        Observer.Expect('l40', '#close');
+        Observer.Expect('stored', 'XPA|10000| XPA|20000| XPA|25000| XPB|10000| XPB|20000| XPB|25000| XPD|30000|');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure HostWalkXRec_DocumentHost_GoToKey_RowsNoneRows_FromFirst()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        RunMovesDocument(Observer, 'XPA,XPC', 'K:XPD', 3);
+        Observer.Expect('l1', 'NR r=XPB|0| x=XPA|10000|');
+        Observer.Expect('l2', 'GC r=XPB|0| x=XPB|0|');
+        Observer.Expect('l3', 'NR r=XPB|0| x=|0|');
+        Observer.Expect('l4', 'GC r=XPB|0| x=XPB|0|');
+        Observer.Expect('l5', 'NR r=XPB|0| x=XPA|10000|');
+        Observer.Expect('l6', 'GC r=XPB|0| x=XPB|0|');
+        Observer.Expect('l7', 'GC r=XPC|10000| x=XPA|10000|');
+        Observer.Expect('l8', 'NR r=XPD|0| x=XPC|10000|');
+        Observer.Expect('l9', 'GC r=XPD|0| x=XPD|0|');
+        Observer.Expect('l10', 'NR r=XPD|0| x=|0|');
+        Observer.Expect('l11', 'GC r=XPD|0| x=XPD|0|');
+        Observer.Expect('l12', 'NR r=XPD|0| x=XPC|10000|');
+        Observer.Expect('l13', 'GC r=XPD|0| x=XPD|0|');
+        Observer.Expect('l14', '#moved to XPD');
+        Observer.Expect('l15', 'NR r=XPD|0| x=XPC|10000|');
+        Observer.Expect('l16', 'GC r=XPD|0| x=XPD|0|');
+        Observer.Expect('l17', '#new');
+        Observer.Expect('l18', '#line');
+        Observer.Expect('l19', 'IB,I,IA r=XPD|30000| x=XPC|10000| p=XPC|10000|');
+        Observer.Expect('l20', '#close');
+        Observer.Expect('l21', 'stored XPA|10000| XPA|20000| XPA|25000| XPC [NR r=XPB|0| x=XPA|10000|');
+        Observer.Expect('l22', 'GC r=XPB|0| x=XPB|0|');
+        Observer.Expect('l23', 'NR r=XPB|0| x=|0|');
+        Observer.Expect('l24', 'GC r=XPB|0| x=XPB|0|');
+        Observer.Expect('l25', 'NR r=XPB|0| x=XPA|10000|');
+        Observer.Expect('l26', 'GC r=XPB|0| x=XPB|0|');
+        Observer.Expect('l27', 'GC r=XPC|10000| x=XPA|10000|');
+        Observer.Expect('l28', 'NR r=XPD|0| x=XPC|10000|');
+        Observer.Expect('l29', 'GC r=XPD|0| x=XPD|0|');
+        Observer.Expect('l30', 'NR r=XPD|0| x=|0|');
+        Observer.Expect('l31', 'GC r=XPD|0| x=XPD|0|');
+        Observer.Expect('l32', 'NR r=XPD|0| x=XPC|10000|');
+        Observer.Expect('l33', 'GC r=XPD|0| x=XPD|0|');
+        Observer.Expect('l34', '#moved to XPD');
+        Observer.Expect('l35', 'NR r=XPD|0| x=XPC|10000|');
+        Observer.Expect('l36', 'GC r=XPD|0| x=XPD|0|');
+        Observer.Expect('l37', '#new');
+        Observer.Expect('l38', '#line');
+        Observer.Expect('l39', 'IB,I,IA r=XPD|30000| x=XPC|10000| p=XPC|10000|');
+        Observer.Expect('l40', '#close');
+        Observer.Expect('stored', 'XPA|10000| XPA|20000| XPA|25000| XPC|10000| XPC|20000| XPC|25000| XPD|30000|');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure HostWalkXRec_DocumentHost_GoToRecord_RowsNoneRows_FromFirst()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        RunMovesDocument(Observer, 'XPA,XPC', 'R:XPD', 3);
+        Observer.Expect('l1', 'NR r=XPB|0| x=XPA|10000|');
+        Observer.Expect('l2', 'GC r=XPB|0| x=XPB|0|');
+        Observer.Expect('l3', 'NR r=XPB|0| x=|0|');
+        Observer.Expect('l4', 'GC r=XPB|0| x=XPB|0|');
+        Observer.Expect('l5', 'NR r=XPB|0| x=XPA|10000|');
+        Observer.Expect('l6', 'GC r=XPB|0| x=XPB|0|');
+        Observer.Expect('l7', 'GC r=XPC|10000| x=XPA|10000|');
+        Observer.Expect('l8', 'NR r=XPD|0| x=XPC|10000|');
+        Observer.Expect('l9', 'GC r=XPD|0| x=XPD|0|');
+        Observer.Expect('l10', 'NR r=XPD|0| x=|0|');
+        Observer.Expect('l11', 'GC r=XPD|0| x=XPD|0|');
+        Observer.Expect('l12', 'NR r=XPD|0| x=XPC|10000|');
+        Observer.Expect('l13', 'GC r=XPD|0| x=XPD|0|');
+        Observer.Expect('l14', '#moved to XPD');
+        Observer.Expect('l15', 'NR r=XPD|0| x=XPC|10000|');
+        Observer.Expect('l16', 'GC r=XPD|0| x=XPD|0|');
+        Observer.Expect('l17', '#new');
+        Observer.Expect('l18', '#line');
+        Observer.Expect('l19', 'IB,I,IA r=XPD|30000| x=XPC|10000| p=XPC|10000|');
+        Observer.Expect('l20', '#close');
+        Observer.Expect('l21', 'stored XPA|10000| XPA|20000| XPA|25000| XPC [NR r=XPB|0| x=XPA|10000|');
+        Observer.Expect('l22', 'GC r=XPB|0| x=XPB|0|');
+        Observer.Expect('l23', 'NR r=XPB|0| x=|0|');
+        Observer.Expect('l24', 'GC r=XPB|0| x=XPB|0|');
+        Observer.Expect('l25', 'NR r=XPB|0| x=XPA|10000|');
+        Observer.Expect('l26', 'GC r=XPB|0| x=XPB|0|');
+        Observer.Expect('l27', 'GC r=XPC|10000| x=XPA|10000|');
+        Observer.Expect('l28', 'NR r=XPD|0| x=XPC|10000|');
+        Observer.Expect('l29', 'GC r=XPD|0| x=XPD|0|');
+        Observer.Expect('l30', 'NR r=XPD|0| x=|0|');
+        Observer.Expect('l31', 'GC r=XPD|0| x=XPD|0|');
+        Observer.Expect('l32', 'NR r=XPD|0| x=XPC|10000|');
+        Observer.Expect('l33', 'GC r=XPD|0| x=XPD|0|');
+        Observer.Expect('l34', '#moved to XPD');
+        Observer.Expect('l35', 'NR r=XPD|0| x=XPC|10000|');
+        Observer.Expect('l36', 'GC r=XPD|0| x=XPD|0|');
+        Observer.Expect('l37', '#new');
+        Observer.Expect('l38', '#line');
+        Observer.Expect('l39', 'IB,I,IA r=XPD|30000| x=XPC|10000| p=XPC|10000|');
+        Observer.Expect('l40', '#close');
+        Observer.Expect('stored', 'XPA|10000| XPA|20000| XPA|25000| XPC|10000| XPC|20000| XPC|25000| XPD|30000|');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure HostWalkXRec_DocumentHost_GoToKey_RowsNoneRows_FromSecond()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        RunMovesDocument(Observer, 'XPA,XPC', 'K:XPB,K:XPD', 3);
+        Observer.Expect('l1', 'GC r=XPA|25000| x=XPA|10000|');
+        Observer.Expect('l2', 'NR r=XPB|0| x=XPA|25000|');
+        Observer.Expect('l3', 'GC r=XPB|0| x=XPB|0|');
+        Observer.Expect('l4', 'NR r=XPB|0| x=|0|');
+        Observer.Expect('l5', 'GC r=XPB|0| x=XPB|0|');
+        Observer.Expect('l6', 'NR r=XPB|0| x=XPA|25000|');
+        Observer.Expect('l7', 'GC r=XPB|0| x=XPB|0|');
+        Observer.Expect('l8', 'GC r=XPC|10000| x=XPA|25000|');
+        Observer.Expect('l9', 'NR r=XPD|0| x=XPC|10000|');
+        Observer.Expect('l10', 'GC r=XPD|0| x=XPD|0|');
+        Observer.Expect('l11', 'NR r=XPD|0| x=|0|');
+        Observer.Expect('l12', 'GC r=XPD|0| x=XPD|0|');
+        Observer.Expect('l13', 'NR r=XPD|0| x=XPC|10000|');
+        Observer.Expect('l14', 'GC r=XPD|0| x=XPD|0|');
+        Observer.Expect('l15', '#moved to XPD');
+        Observer.Expect('l16', 'NR r=XPD|0| x=XPC|10000|');
+        Observer.Expect('l17', 'GC r=XPD|0| x=XPD|0|');
+        Observer.Expect('l18', '#new');
+        Observer.Expect('l19', '#line');
+        Observer.Expect('l20', 'IB,I,IA r=XPD|30000| x=XPC|10000| p=XPC|10000|');
+        Observer.Expect('l21', '#close');
+        Observer.Expect('l22', 'stored XPA|1 [GC r=XPA|25000| x=XPA|10000|');
+        Observer.Expect('l23', 'NR r=XPB|0| x=XPA|25000|');
+        Observer.Expect('l24', 'GC r=XPB|0| x=XPB|0|');
+        Observer.Expect('l25', 'NR r=XPB|0| x=|0|');
+        Observer.Expect('l26', 'GC r=XPB|0| x=XPB|0|');
+        Observer.Expect('l27', 'NR r=XPB|0| x=XPA|25000|');
+        Observer.Expect('l28', 'GC r=XPB|0| x=XPB|0|');
+        Observer.Expect('l29', 'GC r=XPC|10000| x=XPA|25000|');
+        Observer.Expect('l30', 'NR r=XPD|0| x=XPC|10000|');
+        Observer.Expect('l31', 'GC r=XPD|0| x=XPD|0|');
+        Observer.Expect('l32', 'NR r=XPD|0| x=|0|');
+        Observer.Expect('l33', 'GC r=XPD|0| x=XPD|0|');
+        Observer.Expect('l34', 'NR r=XPD|0| x=XPC|10000|');
+        Observer.Expect('l35', 'GC r=XPD|0| x=XPD|0|');
+        Observer.Expect('l36', '#moved to XPD');
+        Observer.Expect('l37', 'NR r=XPD|0| x=XPC|10000|');
+        Observer.Expect('l38', 'GC r=XPD|0| x=XPD|0|');
+        Observer.Expect('l39', '#new');
+        Observer.Expect('l40', '#line');
+        Observer.Expect('l41', 'IB,I,IA r=XPD|30000| x=XPC|10000| p=XPC|10000|');
+        Observer.Expect('l42', '#close');
+        Observer.Expect('stored', 'XPA|10000| XPA|20000| XPA|25000| XPC|10000| XPC|20000| XPC|25000| XPD|30000|');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure HostWalkXRec_DocumentHost_GoToRecord_RowsNoneRows_FromSecond()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        RunMovesDocument(Observer, 'XPA,XPC', 'K:XPB,R:XPD', 3);
+        Observer.Expect('l1', 'GC r=XPA|25000| x=XPA|10000|');
+        Observer.Expect('l2', 'NR r=XPB|0| x=XPA|25000|');
+        Observer.Expect('l3', 'GC r=XPB|0| x=XPB|0|');
+        Observer.Expect('l4', 'NR r=XPB|0| x=|0|');
+        Observer.Expect('l5', 'GC r=XPB|0| x=XPB|0|');
+        Observer.Expect('l6', 'NR r=XPB|0| x=XPA|25000|');
+        Observer.Expect('l7', 'GC r=XPB|0| x=XPB|0|');
+        Observer.Expect('l8', 'GC r=XPC|10000| x=XPA|25000|');
+        Observer.Expect('l9', 'NR r=XPD|0| x=XPC|10000|');
+        Observer.Expect('l10', 'GC r=XPD|0| x=XPD|0|');
+        Observer.Expect('l11', 'NR r=XPD|0| x=|0|');
+        Observer.Expect('l12', 'GC r=XPD|0| x=XPD|0|');
+        Observer.Expect('l13', 'NR r=XPD|0| x=XPC|10000|');
+        Observer.Expect('l14', 'GC r=XPD|0| x=XPD|0|');
+        Observer.Expect('l15', '#moved to XPD');
+        Observer.Expect('l16', 'NR r=XPD|0| x=XPC|10000|');
+        Observer.Expect('l17', 'GC r=XPD|0| x=XPD|0|');
+        Observer.Expect('l18', '#new');
+        Observer.Expect('l19', '#line');
+        Observer.Expect('l20', 'IB,I,IA r=XPD|30000| x=XPC|10000| p=XPC|10000|');
+        Observer.Expect('l21', '#close');
+        Observer.Expect('l22', 'stored XPA|1 [GC r=XPA|25000| x=XPA|10000|');
+        Observer.Expect('l23', 'NR r=XPB|0| x=XPA|25000|');
+        Observer.Expect('l24', 'GC r=XPB|0| x=XPB|0|');
+        Observer.Expect('l25', 'NR r=XPB|0| x=|0|');
+        Observer.Expect('l26', 'GC r=XPB|0| x=XPB|0|');
+        Observer.Expect('l27', 'NR r=XPB|0| x=XPA|25000|');
+        Observer.Expect('l28', 'GC r=XPB|0| x=XPB|0|');
+        Observer.Expect('l29', 'GC r=XPC|10000| x=XPA|25000|');
+        Observer.Expect('l30', 'NR r=XPD|0| x=XPC|10000|');
+        Observer.Expect('l31', 'GC r=XPD|0| x=XPD|0|');
+        Observer.Expect('l32', 'NR r=XPD|0| x=|0|');
+        Observer.Expect('l33', 'GC r=XPD|0| x=XPD|0|');
+        Observer.Expect('l34', 'NR r=XPD|0| x=XPC|10000|');
+        Observer.Expect('l35', 'GC r=XPD|0| x=XPD|0|');
+        Observer.Expect('l36', '#moved to XPD');
+        Observer.Expect('l37', 'NR r=XPD|0| x=XPC|10000|');
+        Observer.Expect('l38', 'GC r=XPD|0| x=XPD|0|');
+        Observer.Expect('l39', '#new');
+        Observer.Expect('l40', '#line');
+        Observer.Expect('l41', 'IB,I,IA r=XPD|30000| x=XPC|10000| p=XPC|10000|');
+        Observer.Expect('l42', '#close');
+        Observer.Expect('stored', 'XPA|10000| XPA|20000| XPA|25000| XPC|10000| XPC|20000| XPC|25000| XPD|30000|');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure HostWalkXRec_DocumentHost_GoToKey_NoneRowsRows_FromFirst()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        RunMovesDocument(Observer, 'XPB,XPC', 'K:XPD', 3);
+        Observer.Expect('l1', 'GC r=XPB|10000| x=XPB|0|');
+        Observer.Expect('l2', 'GC r=XPC|10000| x=XPB|10000|');
+        Observer.Expect('l3', 'NR r=XPD|0| x=XPC|10000|');
+        Observer.Expect('l4', 'GC r=XPD|0| x=XPD|0|');
+        Observer.Expect('l5', 'NR r=XPD|0| x=|0|');
+        Observer.Expect('l6', 'GC r=XPD|0| x=XPD|0|');
+        Observer.Expect('l7', 'NR r=XPD|0| x=XPC|10000|');
+        Observer.Expect('l8', 'GC r=XPD|0| x=XPD|0|');
+        Observer.Expect('l9', '#moved to XPD');
+        Observer.Expect('l10', 'NR r=XPD|0| x=XPC|10000|');
+        Observer.Expect('l11', 'GC r=XPD|0| x=XPD|0|');
+        Observer.Expect('l12', '#new');
+        Observer.Expect('l13', '#line');
+        Observer.Expect('l14', 'IB,I,IA r=XPD|30000| x=XPC|10000| p=XPC|10000|');
+        Observer.Expect('l15', '#close');
+        Observer.Expect('stored', 'XPB|10000| XPB|20000| XPB|25000| XPC|10000| XPC|20000| XPC|25000| XPD|30000|');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure HostWalkXRec_DocumentHost_GoToRecord_NoneRowsRows_FromFirst()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        RunMovesDocument(Observer, 'XPB,XPC', 'R:XPD', 3);
+        Observer.Expect('l1', 'GC r=XPB|10000| x=XPB|0|');
+        Observer.Expect('l2', 'GC r=XPC|10000| x=XPB|10000|');
+        Observer.Expect('l3', 'NR r=XPD|0| x=XPC|10000|');
+        Observer.Expect('l4', 'GC r=XPD|0| x=XPD|0|');
+        Observer.Expect('l5', 'NR r=XPD|0| x=|0|');
+        Observer.Expect('l6', 'GC r=XPD|0| x=XPD|0|');
+        Observer.Expect('l7', 'NR r=XPD|0| x=XPC|10000|');
+        Observer.Expect('l8', 'GC r=XPD|0| x=XPD|0|');
+        Observer.Expect('l9', '#moved to XPD');
+        Observer.Expect('l10', 'NR r=XPD|0| x=XPC|10000|');
+        Observer.Expect('l11', 'GC r=XPD|0| x=XPD|0|');
+        Observer.Expect('l12', '#new');
+        Observer.Expect('l13', '#line');
+        Observer.Expect('l14', 'IB,I,IA r=XPD|30000| x=XPC|10000| p=XPC|10000|');
+        Observer.Expect('l15', '#close');
+        Observer.Expect('stored', 'XPB|10000| XPB|20000| XPB|25000| XPC|10000| XPC|20000| XPC|25000| XPD|30000|');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure HostWalkXRec_DocumentHost_GoToKey_RowsRowsRows_FromFirst()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        RunMovesDocument(Observer, 'XPA,XPB,XPC', 'K:XPD', 3);
+        Observer.Expect('l1', 'GC r=XPB|10000| x=XPA|10000|');
+        Observer.Expect('l2', 'GC r=XPC|10000| x=XPB|10000|');
+        Observer.Expect('l3', 'NR r=XPD|0| x=XPC|10000|');
+        Observer.Expect('l4', 'GC r=XPD|0| x=XPD|0|');
+        Observer.Expect('l5', 'NR r=XPD|0| x=|0|');
+        Observer.Expect('l6', 'GC r=XPD|0| x=XPD|0|');
+        Observer.Expect('l7', 'NR r=XPD|0| x=XPC|10000|');
+        Observer.Expect('l8', 'GC r=XPD|0| x=XPD|0|');
+        Observer.Expect('l9', '#moved to XPD');
+        Observer.Expect('l10', 'NR r=XPD|0| x=XPC|10000|');
+        Observer.Expect('l11', 'GC r=XPD|0| x=XPD|0|');
+        Observer.Expect('l12', '#new');
+        Observer.Expect('l13', '#line');
+        Observer.Expect('l14', 'IB,I,IA r=XPD|30000| x=XPC|10000| p=XPC|10000|');
+        Observer.Expect('l15', '#close');
+        Observer.Expect('stored', 'XPA|10000| XPA|20000| XPA|25000| XPB|10000| XPB|20000| XPB|25000| XPC|10000| XPC|20000| XPC|25000| XPD|30000|');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure HostWalkXRec_DocumentHost_GoToRecord_RowsRowsRows_FromFirst()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        RunMovesDocument(Observer, 'XPA,XPB,XPC', 'R:XPD', 3);
+        Observer.Expect('l1', 'GC r=XPB|10000| x=XPA|10000|');
+        Observer.Expect('l2', 'GC r=XPC|10000| x=XPB|10000|');
+        Observer.Expect('l3', 'NR r=XPD|0| x=XPC|10000|');
+        Observer.Expect('l4', 'GC r=XPD|0| x=XPD|0|');
+        Observer.Expect('l5', 'NR r=XPD|0| x=|0|');
+        Observer.Expect('l6', 'GC r=XPD|0| x=XPD|0|');
+        Observer.Expect('l7', 'NR r=XPD|0| x=XPC|10000|');
+        Observer.Expect('l8', 'GC r=XPD|0| x=XPD|0|');
+        Observer.Expect('l9', '#moved to XPD');
+        Observer.Expect('l10', 'NR r=XPD|0| x=XPC|10000|');
+        Observer.Expect('l11', 'GC r=XPD|0| x=XPD|0|');
+        Observer.Expect('l12', '#new');
+        Observer.Expect('l13', '#line');
+        Observer.Expect('l14', 'IB,I,IA r=XPD|30000| x=XPC|10000| p=XPC|10000|');
+        Observer.Expect('l15', '#close');
+        Observer.Expect('stored', 'XPA|10000| XPA|20000| XPA|25000| XPB|10000| XPB|20000| XPB|25000| XPC|10000| XPC|20000| XPC|25000| XPD|30000|');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure HostWalkXRec_DocumentHost_GoToKey_RowsRowsRows_FromSecond()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        RunMovesDocument(Observer, 'XPA,XPB,XPC', 'K:XPB,K:XPD', 3);
+        Observer.Expect('l1', 'GC r=XPA|25000| x=XPB|10000|');
+        Observer.Expect('l2', 'GC r=XPB|10000| x=XPA|25000|');
+        Observer.Expect('l3', 'GC r=XPC|10000| x=XPB|10000|');
+        Observer.Expect('l4', 'NR r=XPD|0| x=XPC|10000|');
+        Observer.Expect('l5', 'GC r=XPD|0| x=XPD|0|');
+        Observer.Expect('l6', 'NR r=XPD|0| x=|0|');
+        Observer.Expect('l7', 'GC r=XPD|0| x=XPD|0|');
+        Observer.Expect('l8', 'NR r=XPD|0| x=XPC|10000|');
+        Observer.Expect('l9', 'GC r=XPD|0| x=XPD|0|');
+        Observer.Expect('l10', '#moved to XPD');
+        Observer.Expect('l11', 'NR r=XPD|0| x=XPC|10000|');
+        Observer.Expect('l12', 'GC r=XPD|0| x=XPD|0|');
+        Observer.Expect('l13', '#new');
+        Observer.Expect('l14', '#line');
+        Observer.Expect('l15', 'IB,I,IA r=XPD|30000| x=XPC|10000| p=XPC|10000|');
+        Observer.Expect('l16', '#close');
+        Observer.Expect('stored', 'XPA|10000| XPA|20000| XPA|25000| XPB|10000| XPB|20000| XPB|25000| XPC|10000| XPC|20000| XPC|25000| XPD|30000|');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure HostWalkXRec_DocumentHost_GoToRecord_RowsRowsRows_FromSecond()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        RunMovesDocument(Observer, 'XPA,XPB,XPC', 'K:XPB,R:XPD', 3);
+        Observer.Expect('l1', 'GC r=XPA|25000| x=XPB|10000|');
+        Observer.Expect('l2', 'GC r=XPB|10000| x=XPA|25000|');
+        Observer.Expect('l3', 'GC r=XPC|10000| x=XPB|10000|');
+        Observer.Expect('l4', 'NR r=XPD|0| x=XPC|10000|');
+        Observer.Expect('l5', 'GC r=XPD|0| x=XPD|0|');
+        Observer.Expect('l6', 'NR r=XPD|0| x=|0|');
+        Observer.Expect('l7', 'GC r=XPD|0| x=XPD|0|');
+        Observer.Expect('l8', 'NR r=XPD|0| x=XPC|10000|');
+        Observer.Expect('l9', 'GC r=XPD|0| x=XPD|0|');
+        Observer.Expect('l10', '#moved to XPD');
+        Observer.Expect('l11', 'NR r=XPD|0| x=XPC|10000|');
+        Observer.Expect('l12', 'GC r=XPD|0| x=XPD|0|');
+        Observer.Expect('l13', '#new');
+        Observer.Expect('l14', '#line');
+        Observer.Expect('l15', 'IB,I,IA r=XPD|30000| x=XPC|10000| p=XPC|10000|');
+        Observer.Expect('l16', '#close');
+        Observer.Expect('stored', 'XPA|10000| XPA|20000| XPA|25000| XPB|10000| XPB|20000| XPB|25000| XPC|10000| XPC|20000| XPC|25000| XPD|30000|');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure HostWalkXRec_DocumentHost_GoToKey_RowsRows_FromLast_ToRows()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        RunMovesDocument(Observer, 'XPA,XPB,XPC', 'L,K:XPC', 3);
+        Observer.Expect('l1', 'GC r=XPA|25000| x=XPA|10000|');
+        Observer.Expect('l2', 'GC r=XPB|10000| x=XPA|25000|');
+        Observer.Expect('l3', 'GC r=XPC|10000| x=XPB|10000|');
+        Observer.Expect('l4', '#moved to XPC');
+        Observer.Expect('l5', 'NR r=XPC|0| x=XPC|25000|');
+        Observer.Expect('l6', 'GC r=XPC|0| x=XPC|0|');
+        Observer.Expect('l7', '#new');
+        Observer.Expect('l8', '#line');
+        Observer.Expect('l9', 'IB,I,IA r=XPC|30000| x=XPC|10000| p=XPC|10000|');
+        Observer.Expect('l10', '#close');
+        Observer.Expect('stored', 'XPA|10000| XPA|20000| XPA|25000| XPB|10000| XPB|20000| XPB|25000| XPC|10000| XPC|20000| XPC|25000| XPC|30000|');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure HostWalkXRec_DocumentHost_GoToRecord_RowsRows_FromLast_ToRows()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        RunMovesDocument(Observer, 'XPA,XPB,XPC', 'L,R:XPC', 3);
+        Observer.Expect('l1', 'GC r=XPA|25000| x=XPA|10000|');
+        Observer.Expect('l2', 'GC r=XPB|10000| x=XPA|25000|');
+        Observer.Expect('l3', 'GC r=XPC|10000| x=XPB|10000|');
+        Observer.Expect('l4', '#moved to XPC');
+        Observer.Expect('l5', 'NR r=XPC|0| x=XPC|25000|');
+        Observer.Expect('l6', 'GC r=XPC|0| x=XPC|0|');
+        Observer.Expect('l7', '#new');
+        Observer.Expect('l8', '#line');
+        Observer.Expect('l9', 'IB,I,IA r=XPC|30000| x=XPC|10000| p=XPC|10000|');
+        Observer.Expect('l10', '#close');
+        Observer.Expect('stored', 'XPA|10000| XPA|20000| XPA|25000| XPB|10000| XPB|20000| XPB|25000| XPC|10000| XPC|20000| XPC|25000| XPC|30000|');
         Observer.Verify();
     end;
 }

@@ -610,3 +610,43 @@ page 82715 "TBL QXP Twin Delayed Document"
         }
     }
 }
+
+page 82719 "TBL QXP Own Card"
+{
+    PageType = Card;
+    SourceTable = "TBL QXP Line";
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            group(General)
+            {
+                field(LineF; Rec."Line No.") { ApplicationArea = All; }
+                field(CommentF; Rec.Comment) { ApplicationArea = All; }
+            }
+        }
+    }
+}
+
+page 82720 "TBL QXP Own List"
+{
+    PageType = List;
+    SourceTable = "TBL QXP Line";
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Rows)
+            {
+                field(LineF; Rec."Line No.") { ApplicationArea = All; }
+                field(CommentF; Rec.Comment) { ApplicationArea = All; }
+            }
+        }
+    }
+}
