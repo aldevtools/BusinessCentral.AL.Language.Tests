@@ -6,7 +6,7 @@
 //   when is a waiting duplicate Insert raised on the other page types, and what does GoToRecord do after the row of a part failed?
 // Result: asserted; the values of one observe run on 28.5.
 //   M_*: after the swallowed error. E_*: the other page types. The second codeunit: GoToRecord after the row of a part failed
-//   raises nothing when no other part was called.
+//   raises nothing when no other part was called; Close() raises the error of the row.
 // BC versions: 27-29
 
 codeunit 62537 "PPH Shown Row Tests"
@@ -159,7 +159,7 @@ codeunit 62537 "PPH Shown Row Tests"
     procedure M_HostGoToRecordStatement()
     begin
         asserterror Run_M_HostGoToRecordStatement();
-        Raised('The row does not exist on the TestPage.');
+        Raised('The row does not exist on the TestPage.', 'open=[] typed=[]a| call=[H.M:H1/FAIL/0;] error=[]');
     end;
 
     local procedure Run_M_HostGoToRecordStatement()
@@ -188,7 +188,7 @@ codeunit 62537 "PPH Shown Row Tests"
     procedure M_HostGoToKeyStatement()
     begin
         asserterror Run_M_HostGoToKeyStatement();
-        Raised('The row does not exist on the TestPage.');
+        Raised('The row does not exist on the TestPage.', 'open=[] typed=[]a| call=[H.M:H1/FAIL/0;] error=[]');
     end;
 
     local procedure Run_M_HostGoToKeyStatement()
@@ -217,7 +217,7 @@ codeunit 62537 "PPH Shown Row Tests"
     procedure M_HostFindFirstFieldStatement()
     begin
         asserterror Run_M_HostFindFirstFieldStatement();
-        Raised('The row does not exist on the TestPage.');
+        Raised('The row does not exist on the TestPage.', 'open=[] typed=[]a| call=[H.M:H1/FAIL/0;] error=[]');
     end;
 
     local procedure Run_M_HostFindFirstFieldStatement()
@@ -553,16 +553,23 @@ codeunit 62537 "PPH Shown Row Tests"
             Error('%1', Seen);
     end;
 
-    local procedure Raised(Expected: Text)
+    // Steps: what Seen held when the statement raised, and the triggers of that statement as error=[...].
+    local procedure Raised(ExpectedError: Text; Steps: Text)
     begin
-        if GetLastErrorText() <> Expected then
+        if GetLastErrorText() <> ExpectedError then
             Error('Raised: %1', GetLastErrorText());
+        Snap('error');
+        if Seen.Trim() <> Steps then
+            Error('%1', Seen);
     end;
 }
 
 codeunit 62542 "PPH Client Error Tests"
 {
     Subtype = Test;
+
+    var
+        Seen: Text;
 
     [Test]
     procedure GoToRecord_AfterPartRowFailed_NoOtherPartCall()
@@ -573,8 +580,17 @@ codeunit 62542 "PPH Client Error Tests"
         Setup();
         Row.FindLast();
         P.OpenEdit();
+        Seen += 'open=' + P.NoteCtl.Value() + '/' + P.PartB.NoteCtl.Value();
         P.PartB.NoteCtl.SetValue('FAIL');
         P.GoToRecord(Row);
+        asserterror P.Close();
+        Seen += ' err=' + GetLastErrorText() + '|' + GetLastErrorCode() + ' rows=';
+        if Row.FindSet() then
+            repeat
+                Seen += Row.Code + '/' + Row.Note + ',';
+            until Row.Next() = 0;
+        if Seen <> 'open=a/a err=modify failed|TestWrapped rows=A/a,B/b,' then
+            Error('%1', Seen);
     end;
 
     local procedure Setup()
@@ -582,13 +598,17 @@ codeunit 62542 "PPH Client Error Tests"
         Row: Record "CLR Row";
         Other: Record "CLR Other";
     begin
+        Seen := '';
         Row.DeleteAll();
         Other.DeleteAll();
         Row.Code := 'A';
+        Row.Note := 'a';
         Row.Insert();
         Row.Code := 'B';
+        Row.Note := 'b';
         Row.Insert();
         Other.Insert();
+        Commit();
     end;
 }
 

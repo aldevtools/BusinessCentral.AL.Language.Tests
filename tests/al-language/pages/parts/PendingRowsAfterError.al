@@ -6,6 +6,8 @@
 //   of a duplicate Insert inside OnModify or OnInsert reach the test?
 // Result: asserted; the values of one observe run on 28.5.
 //   M_*: later calls on the host page and on the parts. D_*: a duplicate Insert. C_*: held edits and TestPage.Close().
+//   Raised() compares the error text and the steps before it. The E_* tests of PendingRowsWaitingError.al run the same steps for
+//   most D_* tests and for C_Card_Held_FAIL*, with asserterror on Close() itself.
 // BC versions: 27-29
 
 codeunit 62535 "PPH Later Call Tests"
@@ -617,7 +619,7 @@ codeunit 62535 "PPH Later Call Tests"
     procedure M_ModalCancel()
     begin
         asserterror Run_M_ModalCancel();
-        Raised('The built-in action = Cancel is not found on the page.');
+        Raised('The built-in action = Cancel is not found on the page.', 'open=[] typed=[]a| call=[H.M:H1/FAIL/0;] error=[]');
     end;
 
     local procedure Run_M_ModalCancel()
@@ -686,7 +688,7 @@ codeunit 62535 "PPH Later Call Tests"
     procedure M_PartNew()
     begin
         asserterror Run_M_PartNew();
-        Raised('New method failed because Insert is not allowed. Page = PPH Lines, Id = 62500.');
+        Raised('New method failed because Insert is not allowed. Page = PPH Lines, Id = 62500.', 'open=[] typed=[]a| call=[H.M:H1/FAIL/0;] error=[]');
     end;
 
     local procedure Run_M_PartNew()
@@ -717,7 +719,7 @@ codeunit 62535 "PPH Later Call Tests"
     procedure M_OtherPartNew()
     begin
         asserterror Run_M_OtherPartNew();
-        Raised('New method failed because Insert is not allowed. Page = PPH Others, Id = 62501.');
+        Raised('New method failed because Insert is not allowed. Page = PPH Others, Id = 62501.', 'open=[] typed=[]a| call=[H.M:H1/FAIL/0;] error=[]');
     end;
 
     local procedure Run_M_OtherPartNew()
@@ -884,7 +886,7 @@ codeunit 62535 "PPH Later Call Tests"
     procedure D_Card_DUP_LinesValue()
     begin
         asserterror Run_D_Card_DUP_LinesValue();
-        Raised('One or more errors occurred while closing the page.\\The record in table PPH Extra already exists. Identification fields and values: Code=''E1''');
+        Raised('One or more errors occurred while closing the page.\\The record in table PPH Extra already exists. Identification fields and values: Code=''E1''', 'open=[] typed=[]a| call=[H.M:H1/DUP/0;]DUP| host=[] error=[]');
     end;
 
     local procedure Run_D_Card_DUP_LinesValue()
@@ -911,7 +913,7 @@ codeunit 62535 "PPH Later Call Tests"
     procedure D_Card_DUP_LinesVisible()
     begin
         asserterror Run_D_Card_DUP_LinesVisible();
-        Raised('One or more errors occurred while closing the page.\\The record in table PPH Extra already exists. Identification fields and values: Code=''E1''');
+        Raised('One or more errors occurred while closing the page.\\The record in table PPH Extra already exists. Identification fields and values: Code=''E1''', 'open=[] typed=[]Yes| call=[H.M:H1/DUP/0;]DUP| host=[] error=[]');
     end;
 
     local procedure Run_D_Card_DUP_LinesVisible()
@@ -938,7 +940,7 @@ codeunit 62535 "PPH Later Call Tests"
     procedure D_Card_DUP_LinesVisible_Close()
     begin
         asserterror Run_D_Card_DUP_LinesVisible_Close();
-        Raised('One or more errors occurred while closing the page.\\The record in table PPH Extra already exists. Identification fields and values: Code=''E1''');
+        Raised('One or more errors occurred while closing the page.\\The record in table PPH Extra already exists. Identification fields and values: Code=''E1''', 'open=[] typed=[]Yes| call=[H.M:H1/DUP/0;] error=[]');
     end;
 
     local procedure Run_D_Card_DUP_LinesVisible_Close()
@@ -963,7 +965,7 @@ codeunit 62535 "PPH Later Call Tests"
     procedure D_Card_DUP_OthersValue()
     begin
         asserterror Run_D_Card_DUP_OthersValue();
-        Raised('One or more errors occurred while closing the page.\\The record in table PPH Extra already exists. Identification fields and values: Code=''E1''');
+        Raised('One or more errors occurred while closing the page.\\The record in table PPH Extra already exists. Identification fields and values: Code=''E1''', 'open=[] typed=[]o1| call=[H.M:H1/DUP/0;]DUP| host=[] error=[]');
     end;
 
     local procedure Run_D_Card_DUP_OthersValue()
@@ -990,7 +992,7 @@ codeunit 62535 "PPH Later Call Tests"
     procedure D_Card_DUP_ExtrasValue()
     begin
         asserterror Run_D_Card_DUP_ExtrasValue();
-        Raised('One or more errors occurred while closing the page.\\The record in table PPH Extra already exists. Identification fields and values: Code=''E1''');
+        Raised('One or more errors occurred while closing the page.\\The record in table PPH Extra already exists. Identification fields and values: Code=''E1''', 'open=[] typed=[]e1| call=[H.M:H1/DUP/0;]DUP| host=[] error=[]');
     end;
 
     local procedure Run_D_Card_DUP_ExtrasValue()
@@ -1017,7 +1019,7 @@ codeunit 62535 "PPH Later Call Tests"
     procedure D_List_DUP_OthersValue()
     begin
         asserterror Run_D_List_DUP_OthersValue();
-        Raised('One or more errors occurred while closing the page.\\The record in table PPH Extra already exists. Identification fields and values: Code=''E1''');
+        Raised('One or more errors occurred while closing the page.\\The record in table PPH Extra already exists. Identification fields and values: Code=''E1''', 'open=[] typed=[]o1| call=[H.M:H1/DUP/0;]DUP| host=[] error=[]');
     end;
 
     local procedure Run_D_List_DUP_OthersValue()
@@ -1065,7 +1067,7 @@ codeunit 62535 "PPH Later Call Tests"
     procedure D_Card_NewDup_LinesValue()
     begin
         asserterror Run_D_Card_NewDup_LinesValue();
-        Raised('One or more errors occurred while closing the page.\\The record in table PPH Extra already exists. Identification fields and values: Code=''E1''');
+        Raised('One or more errors occurred while closing the page.\\The record in table PPH Extra already exists. Identification fields and values: Code=''E1''', 'open=[] typed=[]| call=[H.I:DUP//0;]DUP| host=[] error=[]');
     end;
 
     local procedure Run_D_Card_NewDup_LinesValue()
@@ -1092,7 +1094,7 @@ codeunit 62535 "PPH Later Call Tests"
     procedure D_Card_SiblingDup_LinesValue()
     begin
         asserterror Run_D_Card_SiblingDup_LinesValue();
-        Raised('One or more errors occurred while closing the page.\\The record in table PPH Extra already exists. Identification fields and values: Code=''E1''');
+        Raised('One or more errors occurred while closing the page.\\The record in table PPH Extra already exists. Identification fields and values: Code=''E1''', 'open=[] typed=[]a| call=[O.M:O1/DUP;]DUP| other=[] error=[]');
     end;
 
     local procedure Run_D_Card_SiblingDup_LinesValue()
@@ -1119,7 +1121,7 @@ codeunit 62535 "PPH Later Call Tests"
     procedure D_Card_DUP_Close()
     begin
         asserterror Run_D_Card_DUP_Close();
-        Raised('One or more errors occurred while closing the page.\\The record in table PPH Extra already exists. Identification fields and values: Code=''E1''');
+        Raised('One or more errors occurred while closing the page.\\The record in table PPH Extra already exists. Identification fields and values: Code=''E1''', 'open=[] typed=[] error=[H.M:H1/DUP/0;]');
     end;
 
     local procedure Run_D_Card_DUP_Close()
@@ -1142,7 +1144,7 @@ codeunit 62535 "PPH Later Call Tests"
     procedure C_Card_Held_FAIL()
     begin
         asserterror Run_C_Card_Held_FAIL();
-        Raised('PPH modify failed');
+        Raised('PPH modify failed', 'open=[]a| call1=[H.M:H1/N1/0;] typed2=[] error=[H.M:H1/FAIL/0;]');
     end;
 
     local procedure Run_C_Card_Held_FAIL()
@@ -1168,7 +1170,7 @@ codeunit 62535 "PPH Later Call Tests"
     procedure C_Card_Held_FAIL_LinesSetValue()
     begin
         asserterror Run_C_Card_Held_FAIL_LinesSetValue();
-        Raised('PPH modify failed');
+        Raised('PPH modify failed', 'open=[]a| call1=[H.M:H1/N1/0;] typed2=[] call2=[] error=[H.M:H1/FAIL/0;L.M:H1/10/x;]');
     end;
 
     local procedure Run_C_Card_Held_FAIL_LinesSetValue()
@@ -1398,9 +1400,13 @@ codeunit 62535 "PPH Later Call Tests"
             Error('%1', Seen);
     end;
 
-    local procedure Raised(Expected: Text)
+    // Steps: what Seen held when the statement raised, and the triggers of that statement as error=[...].
+    local procedure Raised(ExpectedError: Text; Steps: Text)
     begin
-        if GetLastErrorText() <> Expected then
+        if GetLastErrorText() <> ExpectedError then
             Error('Raised: %1', GetLastErrorText());
+        Snap('error');
+        if Seen.Trim() <> Steps then
+            Error('%1', Seen);
     end;
 }

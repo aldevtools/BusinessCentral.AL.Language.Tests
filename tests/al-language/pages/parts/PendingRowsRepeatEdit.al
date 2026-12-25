@@ -3,7 +3,7 @@
 // Fixtures used: the pages and tables of PendingRowsAtPartCall.al and PendingRowsToolPages.al
 // local object: the test codeunit of this file; the host pages and their parts are under test.
 // Probe: what stores a host row that the test edits again after a part call stored its first edit, and what follows when
-//   OnModify of the host or of a part without a link raises at that call?
+//   OnModify of the host raises at that call? (A part without a link that raises: K_Card_SiblingFails_* in PendingRowsErrorKinds.al.)
 // Result: asserted; the values of one observe run on 28.5.
 //   F_*: the host or the part is edited twice with a part call after each edit. G_*: the trigger raises at the call.
 // BC versions: 27-29

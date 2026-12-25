@@ -310,7 +310,7 @@ codeunit 62536 "PPH Waiting Error Tests"
     procedure E_Card_DUP_LinesValue_Action()
     begin
         asserterror Run_E_Card_DUP_LinesValue_Action();
-        Raised('Page PPH Tools Card - H1 has to close.');
+        Raised('Page PPH Tools Card - H1 has to close.', 'open=[] typed=[]a| call=[H.M:H1/DUP/0;] error=[DoIt:DUP;]');
     end;
 
     local procedure Run_E_Card_DUP_LinesValue_Action()
@@ -820,7 +820,7 @@ codeunit 62536 "PPH Waiting Error Tests"
     procedure M_ToolsDocument_PartNew()
     begin
         asserterror Run_M_ToolsDocument_PartNew();
-        Raised('New method failed because Insert is not allowed. Page = PPH Lines, Id = 62500.');
+        Raised('New method failed because Insert is not allowed. Page = PPH Lines, Id = 62500.', 'open=[] typed=[]a| call=[H.M:H1/FAIL/0;] error=[]');
     end;
 
     local procedure Run_M_ToolsDocument_PartNew()
@@ -916,7 +916,7 @@ codeunit 62536 "PPH Waiting Error Tests"
     procedure M_ToolsListPlus_PartNew()
     begin
         asserterror Run_M_ToolsListPlus_PartNew();
-        Raised('New method failed because Insert is not allowed. Page = PPH Lines, Id = 62500.');
+        Raised('New method failed because Insert is not allowed. Page = PPH Lines, Id = 62500.', 'open=[] typed=[]a| call=[H.M:H1/FAIL/0;] error=[]');
     end;
 
     local procedure Run_M_ToolsListPlus_PartNew()
@@ -987,7 +987,7 @@ codeunit 62536 "PPH Waiting Error Tests"
     procedure S_PartNew()
     begin
         asserterror Run_S_PartNew();
-        Raised('New method failed because Insert is not allowed. Page = PPH Lines, Id = 62500.');
+        Raised('New method failed because Insert is not allowed. Page = PPH Lines, Id = 62500.', 'open=[] typed=[]a| call=[O.M:O1/FAIL;] error=[]');
     end;
 
     local procedure Run_S_PartNew()
@@ -1081,7 +1081,7 @@ codeunit 62536 "PPH Waiting Error Tests"
     procedure N_PartNew()
     begin
         asserterror Run_N_PartNew();
-        Raised('New method failed because Insert is not allowed. Page = PPH Lines, Id = 62500.');
+        Raised('New method failed because Insert is not allowed. Page = PPH Lines, Id = 62500.', 'open=[] typed=[]| call=[H.I:FAIL//0;] error=[]');
     end;
 
     local procedure Run_N_PartNew()
@@ -1204,9 +1204,13 @@ codeunit 62536 "PPH Waiting Error Tests"
             Error('%1', Seen);
     end;
 
-    local procedure Raised(Expected: Text)
+    // Steps: what Seen held when the statement raised, and the triggers of that statement as error=[...].
+    local procedure Raised(ExpectedError: Text; Steps: Text)
     begin
-        if GetLastErrorText() <> Expected then
+        if GetLastErrorText() <> ExpectedError then
             Error('Raised: %1', GetLastErrorText());
+        Snap('error');
+        if Seen.Trim() <> Steps then
+            Error('%1', Seen);
     end;
 }
