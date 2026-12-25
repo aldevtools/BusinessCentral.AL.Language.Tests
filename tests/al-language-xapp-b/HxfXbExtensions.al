@@ -138,3 +138,21 @@ pageextension 52424 "XB HXF Both Ext" extends "XA HXF Host Both"
         }
     }
 }
+
+pageextension 52426 "XB HXF Part Ext" extends "XA HXF Part"
+{
+    layout
+    {
+        addlast(Content)
+        {
+            field("XB HXF DocCtl"; Rec.DocType) { ApplicationArea = All; }
+        }
+    }
+
+    trigger OnAfterGetCurrRecord()
+    var
+        Log: Codeunit "XA HXF Log";
+    begin
+        Log.Add('PX:' + Format(Rec.Id));
+    end;
+}

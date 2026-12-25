@@ -471,3 +471,90 @@ page 99179 "XA HXF Host Both"
         }
     }
 }
+
+// A FactBox part (OnAfterGetCurrRecord) that has a page extension with a control and OnAfterGetCurrRecord
+page 99180 "XA HXF Host PartExt"
+{
+    PageType = Worksheet;
+    SourceTable = "XA HXF Plain";
+    SourceTableTemporary = true;
+    InsertAllowed = false;
+    DeleteAllowed = false;
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Lines)
+            {
+                field(IdCtl; Rec.Id) { ApplicationArea = All; }
+                field(DocCtl; Rec.DocType) { ApplicationArea = All; }
+                field(HistCtl; Rec.IsHist) { ApplicationArea = All; }
+            }
+        }
+        area(FactBoxes)
+        {
+            part(InfoPart; "XA HXF Part")
+            {
+                ApplicationArea = All;
+                SubPageLink = Id = field(Id);
+            }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(Fill)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                var
+                    Info: Record "XA HXF Plain";
+                    I: Integer;
+                begin
+                    Rec.Reset();
+                    Rec.DeleteAll();
+                    for I := 1 to 6 do begin
+                        Rec.Init();
+                        Rec.Id := I;
+                        Rec.DocType := "XA HXF Doc".FromInteger((I - 1) mod 3);
+                        Rec.IsHist := I mod 3 = 0;
+                        Rec.Insert(true);
+                        Info := Rec;
+                        Info.Insert();
+                    end;
+                    Rec.FindFirst();
+                    CurrPage.Update(false);
+                end;
+            }
+        }
+    }
+}
+
+// The FactBox part of host PartExt. It shows the database row with the Id of the host row.
+page 99181 "XA HXF Part"
+{
+    PageType = CardPart;
+    SourceTable = "XA HXF Plain";
+    ApplicationArea = All;
+
+    layout
+    {
+        area(Content)
+        {
+            field(IdCtl; Rec.Id) { ApplicationArea = All; }
+        }
+    }
+
+    trigger OnAfterGetCurrRecord()
+    var
+        Log: Codeunit "XA HXF Log";
+    begin
+        Log.Add('P:' + Format(Rec.Id));
+    end;
+}
