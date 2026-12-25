@@ -8,7 +8,8 @@
 // namespace declarations. The two codeunits above have only nodes without a namespace.
 // Each search is one fact "Contains|IndexOf|LastIndexOf|Remove|Count after Remove". Find searches the list Other, V, V; FindOnly the list V.
 //
-// Result: as without a namespace. The same node is found, whatever way it is read again. Another node with the same content is not found.
+// Result: as without a namespace. The same node is found when it is read again: an attribute by Attributes().Get with an index, a name, or a name
+//   and a namespace, an element by GetChildElements().Get or GetRoot. Another node with the same content is not found.
 //   - An attribute keeps its node when its value is written. An attribute added to a second element is copied there.
 // BC versions: 27.5, 28.5, 29.0
 
@@ -300,9 +301,9 @@ codeunit 77374 "COL List Search Xml Names"
         Found := E.Attributes().Get(2, S);
         Observer.Observe('read from the first', Format(Found) + ' ' + FindAttribute(O, V, S));
         Found := Q.Attributes().Get(2, S);
-        Observer.Observe('read from the second', Format(Found) + ' ' + FindAttribute(O, V, S));
+        Observer.Observe('read from the second', Format(Found) + ' ' + FindAttribute(O, V, S) + ' ' + S.Value());
         Observer.Expect('read from the first', 'Yes Yes|2|3|Yes|2');
-        Observer.Expect('read from the second', 'Yes No|0|0|No|3');
+        Observer.Expect('read from the second', 'Yes No|0|0|No|3 1');
         Observer.Verify();
     end;
 
@@ -418,9 +419,9 @@ codeunit 77374 "COL List Search Xml Names"
         Found := E.Attributes().Get(1, S);
         Observer.Observe('read from the first', Format(Found) + ' ' + FindAttribute(O, V, S));
         Found := Q.Attributes().Get(1, S);
-        Observer.Observe('read from the second', Format(Found) + ' ' + FindAttribute(O, V, S));
+        Observer.Observe('read from the second', Format(Found) + ' ' + FindAttribute(O, V, S) + ' ' + S.Value());
         Observer.Expect('read from the first', 'Yes Yes|2|3|Yes|2');
-        Observer.Expect('read from the second', 'Yes No|0|0|No|3');
+        Observer.Expect('read from the second', 'Yes No|0|0|No|3 urn:p');
         Observer.Verify();
     end;
 
