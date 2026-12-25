@@ -6,7 +6,7 @@
 // after Last(), First(), GoToKey and Next(), before a field read, and on a second open of the same page. Also two cells of al-runner 11249: OnClosePage
 // raising after a second OnQueryClosePage allowed the close, and what a page variable's RunModal returns after such a close
 // with an OnClosePage that does not raise.
-// Not measured: more than three rows, filters, other page types, multi-field keys.
+// Not measured: more than five rows, filters, other page types, multi-field keys.
 
 codeunit 65501 "TPG LRD Tests"
 {
@@ -25,6 +25,29 @@ codeunit 65501 "TPG LRD Tests"
         Commit();
         Log.Reset();
         ClearLastError();
+    end;
+
+    local procedure InitializeRows2()
+    var
+        Row: Record "TPG CAM Row";
+        Log: Codeunit "SH Trace";
+    begin
+        Initialize();
+        Row.Get('C');
+        Row.Delete();
+        Commit();
+        Log.Reset();
+    end;
+
+    local procedure InitializeRows5()
+    var
+        Log: Codeunit "SH Trace";
+    begin
+        Initialize();
+        Insert('D', 'd');
+        Insert('E', 'e');
+        Commit();
+        Log.Reset();
     end;
 
     local procedure Reshuffle()
@@ -904,6 +927,125 @@ codeunit 65501 "TPG LRD Tests"
     end;
 
     [TryFunction]
+
+    [Test]
+    procedure TestPageListReads_Rows2_Last()
+    // CLAIM: the same reads as Agr_Last_View on two rows
+    var
+        Observer: Codeunit "Probe Observer";
+        Log: Codeunit "SH Trace";
+        List: TestPage "TPG LRD Rows2Last";
+    begin
+        InitializeRows2();
+        List.OpenView();
+        Observer.Observe('open', Log.Take());
+        List.Last();
+        Observer.Observe('step1', Log.Take());
+        List.Peek.Invoke();
+        Observer.Observe('action', Log.Take());
+        Observer.Observe('shown', List.NoF.Value());
+        Observer.Observe('shown-log', Log.Take());
+        List.Peek.Invoke();
+        Observer.Observe('action2', Log.Take());
+        Observer.Expect('open', 'R(A.a);R(B.b);R(A.a);');
+        Observer.Expect('step1', '');
+        Observer.Expect('action', 'R(B.b);R(B.b);E(B.b);R(B.b);R(B.b);R(A.a);');
+        Observer.Expect('shown', 'B');
+        Observer.Expect('shown-log', '');
+        Observer.Expect('action2', 'R(B.b);R(B.b);E(B.b);R(B.b);R(B.b);R(A.a);');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure TestPageListReads_Rows5_Last()
+    // CLAIM: the same reads as Agr_Last_View on five rows
+    var
+        Observer: Codeunit "Probe Observer";
+        Log: Codeunit "SH Trace";
+        List: TestPage "TPG LRD Rows5Last";
+    begin
+        InitializeRows5();
+        List.OpenView();
+        Observer.Observe('open', Log.Take());
+        List.Last();
+        Observer.Observe('step1', Log.Take());
+        List.Peek.Invoke();
+        Observer.Observe('action', Log.Take());
+        Observer.Observe('shown', List.NoF.Value());
+        Observer.Observe('shown-log', Log.Take());
+        List.Peek.Invoke();
+        Observer.Observe('action2', Log.Take());
+        Observer.Expect('open', 'R(A.a);R(B.b);R(C.c);R(D.d);R(E.e);R(A.a);');
+        Observer.Expect('step1', '');
+        Observer.Expect('action', 'R(E.e);R(E.e);E(E.e);R(E.e);R(E.e);R(D.d);R(C.c);R(B.b);R(A.a);');
+        Observer.Expect('shown', 'E');
+        Observer.Expect('shown-log', '');
+        Observer.Expect('action2', 'R(E.e);R(E.e);E(E.e);R(E.e);R(E.e);R(D.d);R(C.c);R(B.b);R(A.a);');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure TestPageListReads_Rows2_SortDesc()
+    // CLAIM: the same reads as Agr_SortDesc_View on two rows
+    var
+        Observer: Codeunit "Probe Observer";
+        Log: Codeunit "SH Trace";
+        List: TestPage "TPG LRD Rows2SortDesc";
+    begin
+        InitializeRows2();
+        List.OpenView();
+        Observer.Observe('open', Log.Take());
+        List.Filter.SetCurrentKey(Name);
+        Observer.Observe('step1', Log.Take());
+        List.Filter.Ascending(false);
+        Observer.Observe('step2', Log.Take());
+        List.Peek.Invoke();
+        Observer.Observe('action', Log.Take());
+        Observer.Observe('shown', List.NoF.Value());
+        Observer.Observe('shown-log', Log.Take());
+        List.Peek.Invoke();
+        Observer.Observe('action2', Log.Take());
+        Observer.Expect('open', 'R(A.a);R(B.b);R(A.a);');
+        Observer.Expect('step1', 'R(A.a);R(B.b);');
+        Observer.Expect('step2', 'R(B.b);R(A.a);');
+        Observer.Expect('action', 'R(B.b);R(B.b);E(B.b);R(B.b);R(B.b);R(B.b);R(A.a);R(B.b);');
+        Observer.Expect('shown', 'B');
+        Observer.Expect('shown-log', '');
+        Observer.Expect('action2', 'R(B.b);E(B.b);R(B.b);R(B.b);R(B.b);R(A.a);R(B.b);');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure TestPageListReads_Rows5_SortDesc()
+    // CLAIM: the same reads as Agr_SortDesc_View on five rows
+    var
+        Observer: Codeunit "Probe Observer";
+        Log: Codeunit "SH Trace";
+        List: TestPage "TPG LRD Rows5SortDesc";
+    begin
+        InitializeRows5();
+        List.OpenView();
+        Observer.Observe('open', Log.Take());
+        List.Filter.SetCurrentKey(Name);
+        Observer.Observe('step1', Log.Take());
+        List.Filter.Ascending(false);
+        Observer.Observe('step2', Log.Take());
+        List.Peek.Invoke();
+        Observer.Observe('action', Log.Take());
+        Observer.Observe('shown', List.NoF.Value());
+        Observer.Observe('shown-log', Log.Take());
+        List.Peek.Invoke();
+        Observer.Observe('action2', Log.Take());
+        Observer.Expect('open', 'R(A.a);R(B.b);R(C.c);R(D.d);R(E.e);R(A.a);');
+        Observer.Expect('step1', 'R(A.a);R(B.b);R(C.c);R(D.d);R(E.e);');
+        Observer.Expect('step2', 'R(E.e);R(D.d);R(C.c);R(B.b);R(A.a);');
+        Observer.Expect('action', 'R(E.e);R(E.e);E(E.e);R(E.e);R(E.e);R(E.e);R(D.d);R(C.c);R(B.b);R(A.a);R(E.e);');
+        Observer.Expect('shown', 'E');
+        Observer.Expect('shown-log', '');
+        Observer.Expect('action2', 'R(E.e);E(E.e);R(E.e);R(E.e);R(E.e);R(D.d);R(C.c);R(B.b);R(A.a);R(E.e);');
+        Observer.Verify();
+    end;
+
     local procedure TryPeek(var List: TestPage "TPG LRD CloseErr")
     begin
         List.Peek.Invoke();
