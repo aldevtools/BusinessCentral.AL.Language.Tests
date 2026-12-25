@@ -1,7 +1,8 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/query/query-read-method
 // Scope: in-scope
 // Facts: after an Open whose OnBeforeOpen raised, the query is not open: Read returns false, also when the filters were
-//        changed while the query was open before.
+//        changed while the query was open before, and when the open query was not read and not changed. A SaveAsCsv
+//        whose OnBeforeOpen raised leaves the open query as it was: Read returns its first row.
 // Probe: every value was first measured on a local BC 28.5 service tier; other BC versions are checked by CI.
 
 codeunit 61905 "VTQ Raise Switch"
@@ -123,6 +124,36 @@ codeunit 61906 "Query Read After Failed Open"
         Q.SetRange(Id, 3);
         FailOpen(Q);
         ReadAnswersNoTwice(Q, 2);
+    end;
+
+    [Test]
+    procedure NoChange_Unread_FailOpen()
+    var
+        Q: Query "VTQ Col Raising";
+    begin
+        Start();
+        Q.Open();
+        FailOpen(Q);
+        ReadAnswersNoTwice(Q, 2);
+    end;
+
+    [Test]
+    procedure NoChange_Unread_Save_FailOpen()
+    var
+        TempBlob: Codeunit "Temp Blob";
+        Out: OutStream;
+        Q: Query "VTQ Col Raising";
+    begin
+        Start();
+        Q.Open();
+        Sw.SetRaises(true);
+        TempBlob.CreateOutStream(Out);
+        asserterror Q.SaveAsCsv(Out);
+        Assert.ExpectedError('boom');
+        Assert.IsTrue(Q.Read(), 'the first row');
+        Assert.AreEqual(1, Q.Id, '');
+        Assert.IsTrue(Q.Read(), 'the second row');
+        Assert.AreEqual(2, Sw.Count(), 'runs of OnBeforeOpen');
     end;
 
     [Test]

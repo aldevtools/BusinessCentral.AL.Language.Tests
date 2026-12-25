@@ -87,6 +87,22 @@ query 62009 "VTQ Col Sum"
     end;
 }
 
+query 62025 "VTQ Col Filter Element"
+{
+    OrderBy = ascending(Id);
+    elements { dataitem(Rows; "VTQ Col Row") { column(Id; Id) { } filter(AmountFilter; Amount) { } } }
+
+    trigger OnBeforeOpen()
+    var
+        Sw: Codeunit "VTQ Col Switch";
+    begin
+        if Sw.Column() = 1 then begin
+            Sw.Put('reading');
+            Sw.Put('value <' + Format(AmountFilter) + '>');
+        end;
+    end;
+}
+
 codeunit 61908 "Query Column In Trigger"
 {
     Subtype = Test;
@@ -444,5 +460,17 @@ codeunit 61908 "Query Column In Trigger"
         Sw.Arm(1);
         Q.SaveAsCsv(Out);
         Assert.AreEqual('value <0>', Sw.Get(), '');
+    end;
+
+    [Test]
+    procedure FilterElement_FirstOpen()
+    var
+        Q: Query "VTQ Col Filter Element";
+    begin
+        Start();
+        Sw.Arm(1);
+        asserterror Q.Open();
+        Assert.AreEqual('QueryIllegalCallInTrigger', GetLastErrorCode(), GetLastErrorText());
+        Assert.AreEqual('reading', Sw.Get(), 'the trigger ran up to the filter element read');
     end;
 }
