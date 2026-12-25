@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/record/record-setrange-method
 // Scope: in-scope
-// Fixtures used: Probe Observer (69160, support app); own objects 76303-76316
+// Fixtures used: Probe Observer (69160, support app); own objects 83405-83412, 83453
 // local object: own tables, one per key shape.
 // Probe: written against local BC 28.5 on Linux (standalone app); every literal asserted is what that tier produced.
 // Facts: every database Time column (any key, or none) holds 23:59:59.999 past the day: it reads back 00:00:00 and sorts and filters
@@ -9,13 +9,13 @@
 // Version differences: none measured (27 and 29 by the CI of the pull request).
 // BC versions: 27+
 
-table 76303 "BV2 Time Pk"
+table 83408 "BV2 Time Pk"
 {
     fields { field(1; Tm; Time) { } field(2; Id; Integer) { } field(3; Note; Text[30]) { } }
     keys { key(PK; Tm) { Clustered = true; } }
 }
 
-codeunit 76310 "BV2 Time Pk"
+codeunit 83405 "BV2 Time Pk"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -390,13 +390,13 @@ codeunit 76310 "BV2 Time Pk"
     end;
 }
 
-table 76304 "BV2 Time CodeTime"
+table 83409 "BV2 Time CodeTime"
 {
     fields { field(1; Tm; Time) { } field(2; Id; Integer) { } field(3; Note; Text[30]) { } field(4; Grp; Code[10]) { } }
     keys { key(PK; Grp, Tm) { Clustered = true; } }
 }
 
-codeunit 76311 "BV2 Time CodeTime"
+codeunit 83406 "BV2 Time CodeTime"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -773,13 +773,13 @@ codeunit 76311 "BV2 Time CodeTime"
     end;
 }
 
-table 76305 "BV2 Time TimeCode"
+table 83410 "BV2 Time TimeCode"
 {
     fields { field(1; Tm; Time) { } field(2; Id; Integer) { } field(3; Note; Text[30]) { } field(4; Grp; Code[10]) { } }
     keys { key(PK; Tm, Grp) { Clustered = true; } }
 }
 
-codeunit 76312 "BV2 Time TimeCode"
+codeunit 83407 "BV2 Time TimeCode"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -1156,13 +1156,13 @@ codeunit 76312 "BV2 Time TimeCode"
     end;
 }
 
-table 76306 "BV2 Time NoKey"
+table 83411 "BV2 Time NoKey"
 {
     fields { field(1; Id; Integer) { } field(2; Tm; Time) { } field(3; Note; Text[30]) { } }
     keys { key(PK; Id) { Clustered = true; } }
 }
 
-codeunit 76313 "BV2 Time NoKey"
+codeunit 83408 "BV2 Time NoKey"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -1368,13 +1368,13 @@ codeunit 76313 "BV2 Time NoKey"
 
 }
 
-table 76307 "BV2 Time Second Composite"
+table 83412 "BV2 Time Second Composite"
 {
     fields { field(1; Id; Integer) { } field(2; Tm; Time) { } field(3; Note; Text[30]) { } }
     keys { key(PK; Id) { Clustered = true; } key(TmId; Tm, Id) { } }
 }
 
-codeunit 76314 "BV2 Time Composite"
+codeunit 83409 "BV2 Time Composite"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -1580,7 +1580,7 @@ codeunit 76314 "BV2 Time Composite"
 
 }
 
-codeunit 76316 "BV2 Time Arithmetic"
+codeunit 83453 "BV2 Time Arithmetic"
 {
     Subtype = Test;
     TestPermissions = Disabled;

@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/decimal/decimal-data-type
 // Scope: in-scope
-// Fixtures used: Probe Observer (69160, support app); own objects 83170-83172
+// Fixtures used: Probe Observer (69160, support app); own objects 83400-83402
 // local object: own tables with a Decimal primary key and a unique Decimal key.
 // Probe: written against local BC 28.5 on Linux (standalone app); every literal asserted is what that tier produced.
 // Facts: every stored Decimal column, also one in no key, keeps 20 decimals (ModifyAll, RecordRef, FieldRef, Validate, TransferFields
@@ -8,19 +8,19 @@
 // Version differences: none measured (27 and 29 by the CI of the pull request).
 // BC versions: 27+
 
-table 83170 "BV2 Dec Pk"
+table 83401 "BV2 Dec Pk"
 {
     fields { field(1; Dc; Decimal) { } field(2; Info; Text[30]) { } field(3; Other; Decimal) { } }
     keys { key(PK; Dc) { Clustered = true; } }
 }
 
-table 83171 "BV2 Dec Uq"
+table 83402 "BV2 Dec Uq"
 {
     fields { field(1; Id; Integer) { } field(2; Dc; Decimal) { } field(3; Other; Decimal) { } }
     keys { key(PK; Id) { Clustered = true; } key(Uq; Dc) { Unique = true; } }
 }
 
-codeunit 83172 "BV2 Decimal Write Routes"
+codeunit 83400 "BV2 Decimal Write Routes"
 {
     Subtype = Test;
     TestPermissions = Disabled;

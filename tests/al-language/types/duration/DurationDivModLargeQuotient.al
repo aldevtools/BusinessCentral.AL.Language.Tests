@@ -1,13 +1,13 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-operators-and-expressions
 // Scope: in-scope
-// Fixtures used: Probe Observer (69160, support app); own objects 83164
+// Fixtures used: Probe Observer (69160, support app); own objects 83454
 // Probe: written against local BC 28.5 on Linux (standalone app); every literal asserted is what that tier produced.
 // Facts: div, mod and / with a Duration of 19 digits. With whole-number operands (Integer, BigInteger, Duration) div and mod are exact
 // integer operations; a Decimal result then keeps 18 digits. A Decimal operand or "/" reduces the operands to 18 digits first.
 // Version differences: none measured (27 and 29 by the CI of the pull request).
 // BC versions: 27+
 
-codeunit 83164 "BV2 Duration Large"
+codeunit 83454 "BV2 Duration Large"
 {
     Subtype = Test;
     TestPermissions = Disabled;

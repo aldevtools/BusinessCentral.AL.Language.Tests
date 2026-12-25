@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/record/record-filtergroup-method
 // Scope: in-scope
-// Fixtures used: Probe Observer (69160, support app); own objects 83190-83191
+// Fixtures used: Probe Observer (69160, support app); own objects 83403-83404
 // local object: own table with a FlowFilter and a FlowField.
 // Probe: written against local BC 28.5 on Linux (standalone app); every literal asserted is what that tier produced.
 // Facts: a filter set in a filter group of 256 or higher is not applied and not reported, while FilterGroup() returns the number.
@@ -8,7 +8,7 @@
 // Version differences: none measured (27 and 29 by the CI of the pull request).
 // BC versions: 27+
 
-table 83190 "BV2 FG Row"
+table 83403 "BV2 FG Row"
 {
     fields
     {
@@ -21,7 +21,7 @@ table 83190 "BV2 FG Row"
     keys { key(PK; "No.") { Clustered = true; } }
 }
 
-codeunit 83191 "BV2 Filter Groups"
+codeunit 83404 "BV2 Filter Groups"
 {
     Subtype = Test;
     TestPermissions = Disabled;

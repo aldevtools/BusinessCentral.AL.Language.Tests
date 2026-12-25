@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/variant/variant-istextconstant-method
 // Scope: in-scope
-// Fixtures used: Probe Observer (69160, support app); own objects 83180-83183
+// Fixtures used: Probe Observer (69160, support app); own objects 83455-83458
 // local object: own event publisher, subscriber and log codeunits.
 // Probe: written against local BC 28.5 on Linux (standalone app); every literal asserted is what that tier produced.
 // Facts: a Label (or TextConst) put into a Variant by assignment, as an argument, a return value or an event argument is a TextConstant;
@@ -8,7 +8,7 @@
 // Version differences: none measured (27 and 29 by the CI of the pull request).
 // BC versions: 27+
 
-codeunit 83180 "BV2 Label Variant"
+codeunit 83455 "BV2 Label Variant"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -556,7 +556,7 @@ codeunit 83180 "BV2 Label Variant"
     end;
 }
 
-codeunit 83181 "BV2 Label Log"
+codeunit 83456 "BV2 Label Log"
 {
     SingleInstance = true;
 
@@ -574,7 +574,7 @@ codeunit 83181 "BV2 Label Log"
     end;
 }
 
-codeunit 83182 "BV2 Label Source"
+codeunit 83457 "BV2 Label Source"
 {
     var
         OwnLbl: Label 'own label';
@@ -610,7 +610,7 @@ codeunit 83182 "BV2 Label Source"
     end;
 }
 
-codeunit 83183 "BV2 Label Subscriber"
+codeunit 83458 "BV2 Label Subscriber"
 {
     [EventSubscriber(ObjectType::Codeunit, Codeunit::"BV2 Label Source", 'OnVariant', '', false, false)]
     local procedure HandleVariant(P: Variant)
