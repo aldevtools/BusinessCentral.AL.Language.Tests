@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/testpage/testpage-next-method
 // Scope: in-scope
-// Fixtures used: Probe Observer (69160); table 67489, pages 67490 and 67491 (NoSrcHostPartFilter.al); table 67497, pages 67497 and 67498
+// Fixtures used: Probe Observer (69160); table 67489, pages 67490 and 67491 (NoSrcHostPartFilter.al); table 67497, pages 67405, 67406, 67497 and 67498
 //
 // The blank line a ListPart shows past its rows through OpenView when its host page has NO source table (from an al-runner
 // issue, #11310; follows NoSrcHostPartFilterRows.al). Every test opens the host with OpenView and invokes Build once, which
@@ -8,14 +8,17 @@
 // the value shown until Next answers No.
 // Result: the same values on BC 27.5, 28.5 and 29.0, no version guard. Every call and every Close succeeds.
 //   Past the last row the part shows one line with an empty value: Next answers Yes onto it, and the Next after it answers
-//   No. With no filter call: WHEEL, SADDLE, blank. With the filter SADDLE: SADDLE, blank, also when First, Last or a Next
-//   right after SetFilter reached the row, after SetCurrentKey("Component No.") or Ascending(false), and over a stored table
-//   that was empty at open.
+//   No. With no filter call: WHEEL, SADDLE, blank. With the filter SADDLE: SADDLE, blank. That holds after First, after
+//   Last, and with Next right after SetFilter; also after SetCurrentKey("Component No.") or Ascending(false), and over a
+//   stored table that was empty at open.
 //   From the blank line: Previous, First and Last answer Yes and show SADDLE; GoToKey of the SADDLE row answers Yes and shows
 //   it; GoToKey of the WHEEL row, which the filter hides, answers No, the value stays empty and Next answers No.
 //   SetValue('BELL') on the blank line succeeds, and with the SADDLE filter still set the part then walks SADDLE, BELL, blank.
 //   After BuildQuiet (a refill with WHEEL, SADDLE and BELL, without CurrPage.Update) the earlier SADDLE filter still applies.
 //   A cleared filter then walks WHEEL, SADDLE, BELL, blank, and the filter W* walks WHEEL, blank.
+//   ValueFilter_BuildQuietCleared_ShowsThreeRows is what shows that the quiet refill ran (it walks the BELL row).
+// Observe cells, not asserted yet (they end in Probe Observer Finish): a stored part with no filter call, and a temporary
+// part whose refill sets a Rec filter itself.
 // Not measured: OpenEdit (NoSrcHostPartFilterRows.al has both modes), other page types for host or part, a host with a source
 // table, a filter that matches no row or (except W* above) more than one, other rows or fields, a move other than the ones
 // above, SetValue outside the blank line of a temporary part under the SADDLE filter, whether that SetValue writes more than
@@ -88,6 +91,77 @@ page 67498 "PAG VBL Stored Host"
         area(Content)
         {
             part(Lines; "PAG VBL Stored Part") { ApplicationArea = All; }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(Build)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    CurrPage.Lines.Page.Refill();
+                end;
+            }
+        }
+    }
+}
+
+// local object: the part's refill sets a filter on its own Rec, which is the shape under test.
+page 67405 "PAG VBL Ranged Part"
+{
+    PageType = ListPart;
+    SourceTable = "LT NSPF Row";
+    SourceTableTemporary = true;
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Rows)
+            {
+                field(ComponentNo; Rec."Component No.") { ApplicationArea = All; }
+            }
+        }
+    }
+
+    procedure Refill()
+    begin
+        Rec.Reset();
+        Rec.DeleteAll();
+        AddLine(10000, 'WHEEL');
+        AddLine(20000, 'SADDLE');
+        Rec.SetRange("Component No.", 'SADDLE');
+        CurrPage.Update(false);
+    end;
+
+    local procedure AddLine(LineNo: Integer; ComponentNo: Code[20])
+    begin
+        Rec.Init();
+        Rec."Line No." := LineNo;
+        Rec."Component No." := ComponentNo;
+        Rec.Insert();
+    end;
+}
+
+// local object: a host without a source table is the shape under test.
+page 67406 "PAG VBL Ranged Host"
+{
+    PageType = Card;
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            part(Lines; "PAG VBL Ranged Part") { ApplicationArea = All; }
         }
     }
 
@@ -580,6 +654,87 @@ codeunit 67499 "PAG VBL Tests"
         Observer.Expect('walk next 2', 'No');
         Observer.Expect('walk after next 2', '');
         Observer.Verify();
+    end;
+
+    [Test]
+    procedure StoredPart_NoFilter_Walk()
+    // CLAIM: observe a walk with no filter call over a part over a stored table.
+    var
+        Host: TestPage "PAG VBL Stored Host";
+        Found: Boolean;
+        i: Integer;
+    begin
+        Initialize();
+        Host.OpenView();
+        // Not in a TryFunction: the action writes to the database.
+        Host.Build.Invoke();
+        Found := Host.Lines.First();
+        Observer.Observe('walk first', Format(Found));
+        Observer.Observe('walk value', Host.Lines.ComponentNo.Value());
+        for i := 1 to 6 do
+            if Found then begin
+                Found := Host.Lines.Next();
+                Observer.Observe('walk next ' + Format(i), Format(Found));
+                Observer.Observe('walk after next ' + Format(i), Host.Lines.ComponentNo.Value());
+            end;
+        Host.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure StoredPart_NoFilter_PreviousFromBlankLine()
+    // CLAIM: observe Previous and Next from the blank line of a part over a stored table, with no filter call.
+    var
+        Host: TestPage "PAG VBL Stored Host";
+        Found: Boolean;
+        i: Integer;
+    begin
+        Initialize();
+        Host.OpenView();
+        // Not in a TryFunction: the action writes to the database.
+        Host.Build.Invoke();
+        Found := Host.Lines.First();
+        Observer.Observe('walk first', Format(Found));
+        Observer.Observe('walk value', Host.Lines.ComponentNo.Value());
+        // Next until the value is empty (the blank line) or Next answers No.
+        for i := 1 to 6 do
+            if Found and (Host.Lines.ComponentNo.Value() <> '') then begin
+                Found := Host.Lines.Next();
+                Observer.Observe('walk next ' + Format(i), Format(Found));
+                Observer.Observe('walk after next ' + Format(i), Host.Lines.ComponentNo.Value());
+            end;
+        Found := Host.Lines.Previous();
+        Observer.Observe('previous', Format(Found));
+        Observer.Observe('previous value', Host.Lines.ComponentNo.Value());
+        Found := Host.Lines.Next();
+        Observer.Observe('next after', Format(Found));
+        Observer.Observe('next after value', Host.Lines.ComponentNo.Value());
+        Host.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure RangedRefill_NoFilter_Walk()
+    // CLAIM: observe a walk after a refill that sets a Rec filter before CurrPage.Update(false), with no test filter.
+    var
+        Host: TestPage "PAG VBL Ranged Host";
+        Found: Boolean;
+        i: Integer;
+    begin
+        Initialize();
+        Host.OpenView();
+        Host.Build.Invoke();
+        Found := Host.Lines.First();
+        Observer.Observe('walk first', Format(Found));
+        Observer.Observe('walk value', Host.Lines.ComponentNo.Value());
+        for i := 1 to 6 do
+            if Found then begin
+                Found := Host.Lines.Next();
+                Observer.Observe('walk next ' + Format(i), Format(Found));
+                Observer.Observe('walk after next ' + Format(i), Host.Lines.ComponentNo.Value());
+            end;
+        Host.Close();
+        Observer.Finish();
     end;
 
     local procedure Step(var Host: TestPage "LT NSPF Host"; Name: Text; What: Text)
