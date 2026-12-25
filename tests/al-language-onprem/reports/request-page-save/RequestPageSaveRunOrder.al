@@ -8,15 +8,16 @@
 // WHEN the report runs that a request page handler saves, with TestRequestPage.SaveAsXml, SaveAsPdf, SaveAsExcel and SaveAsWord:
 //  - The save call does not run the report. It closes the request page (OnQueryClosePage, OnClosePage) and returns. The handler runs to
 //    its end. Only then do OnPreReport, the data items and OnPostReport run, and the files appear after the report ran.
-//  - So an asserterror around the save call catches nothing when the report fails: the error comes out of Report.Run (or Run, RunModal).
+//  - So an asserterror around the save call catches nothing when the report fails: the error comes out of the call that runs the report (Report.Run, or a report variable's Run).
 //  - After the save the page is closed: a field or filter change raises "The TestPage is not open." and the report does not see it.
 //    A second save raises the same error, but its file name replaces the first one; the format stays that of the first save.
 //  - A database write in the request page handler raises "A transaction must be started before changes can be made to the database.",
 //    before the save, after it, after a Commit, and with OK or Cancel. The report's own writes work.
-//  - Report.Run, RunModal and a report variable's Run have no OK on the request page; RunRequestPage has OK and Cancel only. A
+//  - On a report with a layout, Report.Run, RunModal and a report variable's Run have no OK on the request page; RunRequestPage has OK and Cancel only. A
 //    ProcessingOnly report and a report with UseRequestPage = false (called by RunRequestPage) have no save actions.
 //  - A save call on a ProcessingOnly report's page raises "The built-in action = ... is not found on the page.", but its file name stays
-//    in the session: the next OK run of that report writes an XML file of that name. The test order here depends on this.
+//    in the session: the next OK run of that report writes an XML file of that name. So Proc_OkInvoke_errpre and Proc_OkInvoke_plain, which run that report with OK and assert
+//    that no file appears, are declared before the first failed save (Proc_SaveAsXml_ReportRun). Keep them there.
 //
 // How to read the expected strings. Entries are in the order they happened, each ending in ';'.
 //   Init, PreR, PreD, Col<id> / Rec<id>, PostR: OnInitReport, OnPreReport, OnPreDataItem, the column / OnAfterGetRecord, OnPostReport.
@@ -28,6 +29,7 @@
 //   then the values of column C; '|' separates the file names of the first and of the second call. flagT / row9: the rows exist afterwards.
 //   Column C is '<request page field>/<id>'.
 // BC versions: 27, 28, 29
+// local object: the reports, their request pages and their triggers are what the tests observe; the two tables hold the rows and the flags of the database write cells.
 
 table 98650 "RPS Row"
 {
@@ -138,7 +140,7 @@ report 98650 "RPS Rep"
         layout(Rdlc)
         {
             Type = RDLC;
-            LayoutFile = './reports/RequestPageSaveRunOrder.rdl';
+            LayoutFile = './reports/request-page-save/RequestPageSaveRunOrder.rdl';
         }
     }
 
@@ -311,7 +313,7 @@ report 98652 "RPS NoRp"
         layout(Rdlc)
         {
             Type = RDLC;
-            LayoutFile = './reports/RequestPageSaveRunOrder.rdl';
+            LayoutFile = './reports/request-page-save/RequestPageSaveRunOrder.rdl';
         }
     }
 
