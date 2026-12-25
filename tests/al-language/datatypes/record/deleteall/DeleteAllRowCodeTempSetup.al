@@ -6,8 +6,9 @@
 // Area: row code of a DeleteAll with a Get, in OnDatabaseDelete, of a temporary "Change Log Setup (Table)" that holds the
 //   row it asks for (filled before the DeleteAll, held in a single instance codeunit). DeleteAll(true) and DeleteAll(false) over three rows, Ascending(false);
 //   DeleteAll(true) ascending. Over five rows, both values of RunTrigger, the other forms of the statement: Ascending(false) with a filter
-//   (on the primary key, on another field), on a secondary key, with MarkedOnly and on a RecordRef; SetAscending(Grp, false) of the
-//   secondary key field; the filter and MarkedOnly also with the secondary key.
+//   (on the primary key, on another field), on a secondary key, with MarkedOnly and on a RecordRef (plain, with a filter on the
+//   primary key, with the secondary key descending in its view); SetAscending(Grp, false) of the secondary key field; the filter
+//   (on the primary key) and MarkedOnly also with the secondary key.
 // Not in this area: a Get that finds no row, another place, another temporary table.
 //   Stored tables: codeunit 90667 "DRO Probe", RowCodeReads_*.
 // Fact: the Get gives true and does not change the order: descending gives rows 3,2,1, ascending 1,2,3, each row's code before the next row.
