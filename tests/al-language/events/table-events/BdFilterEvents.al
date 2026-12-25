@@ -6,6 +6,8 @@
 // Decimal filter texts that are neither a number nor letters only, Time filter texts in other forms, the GetFilter text of a Time with milliseconds and
 // Integer filter texts with blank space inside. As in PtObserve.al each text is set with the log mode 0 (subscribers silent), 1 (log), 2 (log and change the
 // text to W:...) and 3 (the subscriber repairs the text). The work date is set to 2022-06-15 (the second MakeDateTimeFilter call of mode 2 is made from it).
+// A range without a value on either side ('..', '..|2', '..&B', ' .. '; the dots_* cases) raises its error without any of these events, in every mode:
+// observed on a local BC 28.5 on Linux; the corpus CI measures it on 27.5, 28.5 and 29.0.
 // BC versions: 27-29
 
 codeunit 81078 "BD Filter Runner"
@@ -191,6 +193,66 @@ codeunit 81078 "BD Filter Runner"
                 begin
                     Row.SetRange(T, 235959.999T);
                     exit(Row.GetView());
+                end;
+            'dots_int':
+                begin
+                    Row.SetFilter(Id, '..');
+                    exit(Row.GetFilter(Id));
+                end;
+            'dots_code':
+                begin
+                    Row.SetFilter("Code Value", '..');
+                    exit(Row.GetFilter("Code Value"));
+                end;
+            'dots_text':
+                begin
+                    Row.SetFilter(Txt, '..');
+                    exit(Row.GetFilter(Txt));
+                end;
+            'dots_dec':
+                begin
+                    Row.SetFilter(Amount, '..');
+                    exit(Row.GetFilter(Amount));
+                end;
+            'dots_date':
+                begin
+                    Row.SetFilter(D, '..');
+                    exit(Row.GetFilter(D));
+                end;
+            'dots_time':
+                begin
+                    Row.SetFilter(T, '..');
+                    exit(Row.GetFilter(T));
+                end;
+            'dots_dt':
+                begin
+                    Row.SetFilter(DT, '..');
+                    exit(Row.GetFilter(DT));
+                end;
+            'dots_int_or':
+                begin
+                    Row.SetFilter(Id, '..|2');
+                    exit(Row.GetFilter(Id));
+                end;
+            'dots_int_or_word':
+                begin
+                    Row.SetFilter(Id, '..|x');
+                    exit(Row.GetFilter(Id));
+                end;
+            'dots_code_or':
+                begin
+                    Row.SetFilter("Code Value", '..|B');
+                    exit(Row.GetFilter("Code Value"));
+                end;
+            'dots_code_and':
+                begin
+                    Row.SetFilter("Code Value", '..&B');
+                    exit(Row.GetFilter("Code Value"));
+                end;
+            'dots_code_spaced':
+                begin
+                    Row.SetFilter("Code Value", ' .. ');
+                    exit(Row.GetFilter("Code Value"));
                 end;
         end;
         exit('unknown case ' + Which);
@@ -706,6 +768,186 @@ codeunit 81079 "BD Filter Event Tests"
         Observer.Expect('time_ms_view|m2', 'ok=Yes res=VERSION(1) SORTING(Id) WHERE(T=FILTER(23:59:59.999)) log=[]');
         Observer.Expect('time_ms_view|m3|err-same', 'Yes');
         Observer.Expect('time_ms_view|m3', 'ok=Yes res=VERSION(1) SORTING(Id) WHERE(T=FILTER(23:59:59.999)) log=[]');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure BdFilter_DotsOnly_Integer()
+    begin
+        Act('dots_int');
+        Observer.Expect('dots_int|err', 'The filter ".." is not valid for the Id field on the LT W Pt Row table. Both sides of the range (''..'') cannot be empty.');
+        Observer.Expect('dots_int|m0', 'ok=No res= log=[]');
+        Observer.Expect('dots_int|m1|err-same', 'Yes');
+        Observer.Expect('dots_int|m1', 'ok=No res= log=[]');
+        Observer.Expect('dots_int|m2|err-same', 'Yes');
+        Observer.Expect('dots_int|m2', 'ok=No res= log=[]');
+        Observer.Expect('dots_int|m3|err-same', 'Yes');
+        Observer.Expect('dots_int|m3', 'ok=No res= log=[]');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure BdFilter_DotsOnly_Code()
+    begin
+        Act('dots_code');
+        Observer.Expect('dots_code|err', 'The filter ".." is not valid for the Code Value field on the LT W Pt Row table. Both sides of the range (''..'') cannot be empty.');
+        Observer.Expect('dots_code|m0', 'ok=No res= log=[]');
+        Observer.Expect('dots_code|m1|err-same', 'Yes');
+        Observer.Expect('dots_code|m1', 'ok=No res= log=[]');
+        Observer.Expect('dots_code|m2|err-same', 'Yes');
+        Observer.Expect('dots_code|m2', 'ok=No res= log=[]');
+        Observer.Expect('dots_code|m3|err-same', 'Yes');
+        Observer.Expect('dots_code|m3', 'ok=No res= log=[]');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure BdFilter_DotsOnly_Text()
+    begin
+        Act('dots_text');
+        Observer.Expect('dots_text|err', 'The filter ".." is not valid for the Txt field on the LT W Pt Row table. Both sides of the range (''..'') cannot be empty.');
+        Observer.Expect('dots_text|m0', 'ok=No res= log=[]');
+        Observer.Expect('dots_text|m1|err-same', 'Yes');
+        Observer.Expect('dots_text|m1', 'ok=No res= log=[]');
+        Observer.Expect('dots_text|m2|err-same', 'Yes');
+        Observer.Expect('dots_text|m2', 'ok=No res= log=[]');
+        Observer.Expect('dots_text|m3|err-same', 'Yes');
+        Observer.Expect('dots_text|m3', 'ok=No res= log=[]');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure BdFilter_DotsOnly_Decimal()
+    begin
+        Act('dots_dec');
+        Observer.Expect('dots_dec|err', 'The filter ".." is not valid for the Amount field on the LT W Pt Row table. Both sides of the range (''..'') cannot be empty.');
+        Observer.Expect('dots_dec|m0', 'ok=No res= log=[]');
+        Observer.Expect('dots_dec|m1|err-same', 'Yes');
+        Observer.Expect('dots_dec|m1', 'ok=No res= log=[]');
+        Observer.Expect('dots_dec|m2|err-same', 'Yes');
+        Observer.Expect('dots_dec|m2', 'ok=No res= log=[]');
+        Observer.Expect('dots_dec|m3|err-same', 'Yes');
+        Observer.Expect('dots_dec|m3', 'ok=No res= log=[]');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure BdFilter_DotsOnly_Date()
+    begin
+        Act('dots_date');
+        Observer.Expect('dots_date|err', 'The filter ".." is not valid for the D field on the LT W Pt Row table. Both sides of the range (''..'') cannot be empty.');
+        Observer.Expect('dots_date|m0', 'ok=No res= log=[]');
+        Observer.Expect('dots_date|m1|err-same', 'Yes');
+        Observer.Expect('dots_date|m1', 'ok=No res= log=[]');
+        Observer.Expect('dots_date|m2|err-same', 'Yes');
+        Observer.Expect('dots_date|m2', 'ok=No res= log=[]');
+        Observer.Expect('dots_date|m3|err-same', 'Yes');
+        Observer.Expect('dots_date|m3', 'ok=No res= log=[]');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure BdFilter_DotsOnly_Time()
+    begin
+        Act('dots_time');
+        Observer.Expect('dots_time|err', 'The filter ".." is not valid for the T field on the LT W Pt Row table. Both sides of the range (''..'') cannot be empty.');
+        Observer.Expect('dots_time|m0', 'ok=No res= log=[]');
+        Observer.Expect('dots_time|m1|err-same', 'Yes');
+        Observer.Expect('dots_time|m1', 'ok=No res= log=[]');
+        Observer.Expect('dots_time|m2|err-same', 'Yes');
+        Observer.Expect('dots_time|m2', 'ok=No res= log=[]');
+        Observer.Expect('dots_time|m3|err-same', 'Yes');
+        Observer.Expect('dots_time|m3', 'ok=No res= log=[]');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure BdFilter_DotsOnly_DateTime()
+    begin
+        Act('dots_dt');
+        Observer.Expect('dots_dt|err', 'The filter ".." is not valid for the DT field on the LT W Pt Row table. Both sides of the range (''..'') cannot be empty.');
+        Observer.Expect('dots_dt|m0', 'ok=No res= log=[]');
+        Observer.Expect('dots_dt|m1|err-same', 'Yes');
+        Observer.Expect('dots_dt|m1', 'ok=No res= log=[]');
+        Observer.Expect('dots_dt|m2|err-same', 'Yes');
+        Observer.Expect('dots_dt|m2', 'ok=No res= log=[]');
+        Observer.Expect('dots_dt|m3|err-same', 'Yes');
+        Observer.Expect('dots_dt|m3', 'ok=No res= log=[]');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure BdFilter_DotsOrValue_Integer()
+    begin
+        Act('dots_int_or');
+        Observer.Expect('dots_int_or|err', 'The filter "..|2" is not valid for the Id field on the LT W Pt Row table. Both sides of the range (''..'') cannot be empty.');
+        Observer.Expect('dots_int_or|m0', 'ok=No res= log=[]');
+        Observer.Expect('dots_int_or|m1|err-same', 'Yes');
+        Observer.Expect('dots_int_or|m1', 'ok=No res= log=[]');
+        Observer.Expect('dots_int_or|m2|err-same', 'Yes');
+        Observer.Expect('dots_int_or|m2', 'ok=No res= log=[]');
+        Observer.Expect('dots_int_or|m3|err-same', 'Yes');
+        Observer.Expect('dots_int_or|m3', 'ok=No res= log=[]');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure BdFilter_DotsOrWord_Integer()
+    begin
+        Act('dots_int_or_word');
+        Observer.Expect('dots_int_or_word|err', 'The filter "..|x" is not valid for the Id field on the LT W Pt Row table. Both sides of the range (''..'') cannot be empty.');
+        Observer.Expect('dots_int_or_word|m0', 'ok=No res= log=[]');
+        Observer.Expect('dots_int_or_word|m1|err-same', 'Yes');
+        Observer.Expect('dots_int_or_word|m1', 'ok=No res= log=[]');
+        Observer.Expect('dots_int_or_word|m2|err-same', 'Yes');
+        Observer.Expect('dots_int_or_word|m2', 'ok=No res= log=[]');
+        Observer.Expect('dots_int_or_word|m3|err-same', 'Yes');
+        Observer.Expect('dots_int_or_word|m3', 'ok=No res= log=[]');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure BdFilter_DotsOrValue_Code()
+    begin
+        Act('dots_code_or');
+        Observer.Expect('dots_code_or|err', 'The filter "..|B" is not valid for the Code Value field on the LT W Pt Row table. Both sides of the range (''..'') cannot be empty.');
+        Observer.Expect('dots_code_or|m0', 'ok=No res= log=[]');
+        Observer.Expect('dots_code_or|m1|err-same', 'Yes');
+        Observer.Expect('dots_code_or|m1', 'ok=No res= log=[]');
+        Observer.Expect('dots_code_or|m2|err-same', 'Yes');
+        Observer.Expect('dots_code_or|m2', 'ok=No res= log=[]');
+        Observer.Expect('dots_code_or|m3|err-same', 'Yes');
+        Observer.Expect('dots_code_or|m3', 'ok=No res= log=[]');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure BdFilter_DotsAndValue_Code()
+    begin
+        Act('dots_code_and');
+        Observer.Expect('dots_code_and|err', 'The filter "..&B" is not valid for the Code Value field on the LT W Pt Row table. Both sides of the range (''..'') cannot be empty.');
+        Observer.Expect('dots_code_and|m0', 'ok=No res= log=[]');
+        Observer.Expect('dots_code_and|m1|err-same', 'Yes');
+        Observer.Expect('dots_code_and|m1', 'ok=No res= log=[]');
+        Observer.Expect('dots_code_and|m2|err-same', 'Yes');
+        Observer.Expect('dots_code_and|m2', 'ok=No res= log=[]');
+        Observer.Expect('dots_code_and|m3|err-same', 'Yes');
+        Observer.Expect('dots_code_and|m3', 'ok=No res= log=[]');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure BdFilter_SpacedDots_Code()
+    begin
+        Act('dots_code_spaced');
+        Observer.Expect('dots_code_spaced|err', 'The filter " .. " is not valid for the Code Value field on the LT W Pt Row table. Both sides of the range (''..'') cannot be empty.');
+        Observer.Expect('dots_code_spaced|m0', 'ok=No res= log=[]');
+        Observer.Expect('dots_code_spaced|m1|err-same', 'Yes');
+        Observer.Expect('dots_code_spaced|m1', 'ok=No res= log=[]');
+        Observer.Expect('dots_code_spaced|m2|err-same', 'Yes');
+        Observer.Expect('dots_code_spaced|m2', 'ok=No res= log=[]');
+        Observer.Expect('dots_code_spaced|m3|err-same', 'Yes');
+        Observer.Expect('dots_code_spaced|m3', 'ok=No res= log=[]');
         Observer.Verify();
     end;
 }

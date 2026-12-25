@@ -2,7 +2,8 @@
 // Scope: in-scope
 // Fixtures used: Probe Observer (codeunit 69160), table LT Y71 Blob Row where an OutStream is written
 // Probe: written against a local BC 29.0.54011.55816 service tier; every literal asserted below is what that tier produced. Other BC versions are checked by the corpus CI matrix.
-// Facts: XmlNamespaceManager.LookupPrefix, PushScope, PopScope and RemoveNamespace
+// Facts: XmlNamespaceManager.LookupPrefix, PushScope, PopScope and RemoveNamespace; a manager or a name table kept in a List or a Dictionary (the last four
+//   tests, written against a local BC 28.5.54976.60484)
 // BC versions: 29 (27 and 28 by CI)
 
 codeunit 71830 "LT P104 NsManager"
@@ -297,6 +298,843 @@ codeunit 71830 "LT P104 NsManager"
         Observer.Expect('outer_q_after_pop', 'No:No:[]');
         Observer.Expect('p_redefined_remove_old', 'Yes:Yes:[urn:two]');
         Observer.Expect('p_redefined_remove_new', 'No:No:[]');
+        Observer.Verify();
+    end;
+
+    // What a manager answers about the prefixes p and q: HasNamespace, LookupNamespace, LookupPrefix, and SelectNodes with the prefix.
+    local procedure PrefixState(Mgr: XmlNamespaceManager; Prefix: Text; Doc: XmlDocument): Text
+    var
+        Nodes: XmlNodeList;
+        Found: Text;
+        Answer: Text;
+    begin
+        Answer := Format(Mgr.HasNamespace(Prefix)) + '|' + Format(Mgr.LookupNamespace(Prefix, Found)) + '|' + Found;
+        Found := '';
+        Answer += '|' + Format(Mgr.LookupPrefix('urn:' + Prefix, Found)) + '|' + Found;
+        exit(Answer + '|' + Format(Doc.SelectNodes('//' + Prefix + ':b', Mgr, Nodes)));
+    end;
+
+    local procedure ManagerState(Mgr: XmlNamespaceManager; Doc: XmlDocument): Text
+    begin
+        exit(PrefixState(Mgr, 'p', Doc) + ' ' + PrefixState(Mgr, 'q', Doc));
+    end;
+
+    local procedure ListAdd_SourceTakes(var Observer: Codeunit "Probe Observer")
+    var
+        A: XmlNamespaceManager;
+        B: XmlNamespaceManager;
+        L: List of [XmlNamespaceManager];
+        Doc: XmlDocument;
+    begin
+        XmlDocument.ReadFrom('<a xmlns:p="urn:p" xmlns:q="urn:q"><p:b/><q:b/></a>', Doc);
+        A.AddNamespace('p', 'urn:p');
+        L.Add(A);
+        A.NameTable(Doc.NameTable());
+        B := L.Get(1);
+        Observer.Observe('ListAdd_SourceTakes_source', ManagerState(A, Doc));
+        Observer.Observe('ListAdd_SourceTakes_item', ManagerState(B, Doc));
+    end;
+
+    local procedure ListAdd_SourceTook(var Observer: Codeunit "Probe Observer")
+    var
+        A: XmlNamespaceManager;
+        B: XmlNamespaceManager;
+        L: List of [XmlNamespaceManager];
+        Doc: XmlDocument;
+    begin
+        XmlDocument.ReadFrom('<a xmlns:p="urn:p" xmlns:q="urn:q"><p:b/><q:b/></a>', Doc);
+        A.AddNamespace('p', 'urn:p');
+        A.NameTable(Doc.NameTable());
+        L.Add(A);
+        B := L.Get(1);
+        Observer.Observe('ListAdd_SourceTook_source', ManagerState(A, Doc));
+        Observer.Observe('ListAdd_SourceTook_item', ManagerState(B, Doc));
+    end;
+
+    local procedure ListAdd_ItemTakes(var Observer: Codeunit "Probe Observer")
+    var
+        A: XmlNamespaceManager;
+        B: XmlNamespaceManager;
+        L: List of [XmlNamespaceManager];
+        Doc: XmlDocument;
+    begin
+        XmlDocument.ReadFrom('<a xmlns:p="urn:p" xmlns:q="urn:q"><p:b/><q:b/></a>', Doc);
+        A.AddNamespace('p', 'urn:p');
+        L.Add(A);
+        B := L.Get(1);
+        B.NameTable(Doc.NameTable());
+        Observer.Observe('ListAdd_ItemTakes_source', ManagerState(A, Doc));
+        Observer.Observe('ListAdd_ItemTakes_item', ManagerState(B, Doc));
+    end;
+
+    local procedure ListAdd_DirectItemTakes(var Observer: Codeunit "Probe Observer")
+    var
+        A: XmlNamespaceManager;
+        B: XmlNamespaceManager;
+        L: List of [XmlNamespaceManager];
+        Doc: XmlDocument;
+    begin
+        XmlDocument.ReadFrom('<a xmlns:p="urn:p" xmlns:q="urn:q"><p:b/><q:b/></a>', Doc);
+        A.AddNamespace('p', 'urn:p');
+        L.Add(A);
+        L.Get(1).NameTable(Doc.NameTable());
+        B := L.Get(1);
+        Observer.Observe('ListAdd_DirectItemTakes_source', ManagerState(A, Doc));
+        Observer.Observe('ListAdd_DirectItemTakes_item', ManagerState(B, Doc));
+    end;
+
+    local procedure ListAdd_SourceTakesThenDeclares(var Observer: Codeunit "Probe Observer")
+    var
+        A: XmlNamespaceManager;
+        B: XmlNamespaceManager;
+        L: List of [XmlNamespaceManager];
+        Doc: XmlDocument;
+    begin
+        XmlDocument.ReadFrom('<a xmlns:p="urn:p" xmlns:q="urn:q"><p:b/><q:b/></a>', Doc);
+        A.AddNamespace('p', 'urn:p');
+        L.Add(A);
+        A.NameTable(Doc.NameTable());
+        A.AddNamespace('q', 'urn:q');
+        B := L.Get(1);
+        Observer.Observe('ListAdd_SourceTakesThenDeclares_source', ManagerState(A, Doc));
+        Observer.Observe('ListAdd_SourceTakesThenDeclares_item', ManagerState(B, Doc));
+    end;
+
+    local procedure ListAdd_ItemTakesThenDeclares(var Observer: Codeunit "Probe Observer")
+    var
+        A: XmlNamespaceManager;
+        B: XmlNamespaceManager;
+        L: List of [XmlNamespaceManager];
+        Doc: XmlDocument;
+    begin
+        XmlDocument.ReadFrom('<a xmlns:p="urn:p" xmlns:q="urn:q"><p:b/><q:b/></a>', Doc);
+        A.AddNamespace('p', 'urn:p');
+        L.Add(A);
+        B := L.Get(1);
+        B.NameTable(Doc.NameTable());
+        B.AddNamespace('q', 'urn:q');
+        Observer.Observe('ListAdd_ItemTakesThenDeclares_source', ManagerState(A, Doc));
+        Observer.Observe('ListAdd_ItemTakesThenDeclares_item', ManagerState(B, Doc));
+    end;
+
+    local procedure ListAdd_NothingTaken(var Observer: Codeunit "Probe Observer")
+    var
+        A: XmlNamespaceManager;
+        B: XmlNamespaceManager;
+        L: List of [XmlNamespaceManager];
+        Doc: XmlDocument;
+    begin
+        XmlDocument.ReadFrom('<a xmlns:p="urn:p" xmlns:q="urn:q"><p:b/><q:b/></a>', Doc);
+        A.AddNamespace('p', 'urn:p');
+        L.Add(A);
+        A.AddNamespace('q', 'urn:q');
+        B := L.Get(1);
+        Observer.Observe('ListAdd_NothingTaken_source', ManagerState(A, Doc));
+        Observer.Observe('ListAdd_NothingTaken_item', ManagerState(B, Doc));
+    end;
+
+    local procedure ListAdd_NeverUsed(var Observer: Codeunit "Probe Observer")
+    var
+        A: XmlNamespaceManager;
+        B: XmlNamespaceManager;
+        L: List of [XmlNamespaceManager];
+        Doc: XmlDocument;
+    begin
+        XmlDocument.ReadFrom('<a xmlns:p="urn:p" xmlns:q="urn:q"><p:b/><q:b/></a>', Doc);
+        L.Add(A);
+        A.AddNamespace('p', 'urn:p');
+        A.NameTable(Doc.NameTable());
+        B := L.Get(1);
+        Observer.Observe('ListAdd_NeverUsed_source', ManagerState(A, Doc));
+        Observer.Observe('ListAdd_NeverUsed_item', ManagerState(B, Doc));
+    end;
+
+    local procedure ListAdd_NeverUsedItemDeclares(var Observer: Codeunit "Probe Observer")
+    var
+        A: XmlNamespaceManager;
+        B: XmlNamespaceManager;
+        L: List of [XmlNamespaceManager];
+        Doc: XmlDocument;
+    begin
+        XmlDocument.ReadFrom('<a xmlns:p="urn:p" xmlns:q="urn:q"><p:b/><q:b/></a>', Doc);
+        L.Add(A);
+        B := L.Get(1);
+        B.AddNamespace('p', 'urn:p');
+        Observer.Observe('ListAdd_NeverUsedItemDeclares_source', ManagerState(A, Doc));
+        Observer.Observe('ListAdd_NeverUsedItemDeclares_item', ManagerState(B, Doc));
+    end;
+
+    local procedure ListGetVar(var Observer: Codeunit "Probe Observer")
+    var
+        A: XmlNamespaceManager;
+        B: XmlNamespaceManager;
+        L: List of [XmlNamespaceManager];
+        Doc: XmlDocument;
+    begin
+        XmlDocument.ReadFrom('<a xmlns:p="urn:p" xmlns:q="urn:q"><p:b/><q:b/></a>', Doc);
+        A.AddNamespace('p', 'urn:p');
+        L.Add(A);
+        A.NameTable(Doc.NameTable());
+        L.Get(1, B);
+        Observer.Observe('ListGetVar_source', ManagerState(A, Doc));
+        Observer.Observe('ListGetVar_item', ManagerState(B, Doc));
+    end;
+
+    local procedure ListForeach(var Observer: Codeunit "Probe Observer")
+    var
+        A: XmlNamespaceManager;
+        B: XmlNamespaceManager;
+        Item: XmlNamespaceManager;
+        L: List of [XmlNamespaceManager];
+        Doc: XmlDocument;
+    begin
+        XmlDocument.ReadFrom('<a xmlns:p="urn:p" xmlns:q="urn:q"><p:b/><q:b/></a>', Doc);
+        A.AddNamespace('p', 'urn:p');
+        L.Add(A);
+        A.NameTable(Doc.NameTable());
+        foreach Item in L do
+            B := Item;
+        Observer.Observe('ListForeach_source', ManagerState(A, Doc));
+        Observer.Observe('ListForeach_item', ManagerState(B, Doc));
+    end;
+
+    local procedure ListInsert(var Observer: Codeunit "Probe Observer")
+    var
+        A: XmlNamespaceManager;
+        B: XmlNamespaceManager;
+        L: List of [XmlNamespaceManager];
+        Doc: XmlDocument;
+    begin
+        XmlDocument.ReadFrom('<a xmlns:p="urn:p" xmlns:q="urn:q"><p:b/><q:b/></a>', Doc);
+        A.AddNamespace('p', 'urn:p');
+        L.Insert(1, A);
+        A.NameTable(Doc.NameTable());
+        B := L.Get(1);
+        Observer.Observe('ListInsert_source', ManagerState(A, Doc));
+        Observer.Observe('ListInsert_item', ManagerState(B, Doc));
+    end;
+
+    local procedure ListSet(var Observer: Codeunit "Probe Observer")
+    var
+        A: XmlNamespaceManager;
+        B: XmlNamespaceManager;
+        Other: XmlNamespaceManager;
+        L: List of [XmlNamespaceManager];
+        Doc: XmlDocument;
+    begin
+        XmlDocument.ReadFrom('<a xmlns:p="urn:p" xmlns:q="urn:q"><p:b/><q:b/></a>', Doc);
+        A.AddNamespace('p', 'urn:p');
+        L.Add(Other);
+        L.Set(1, A);
+        A.NameTable(Doc.NameTable());
+        B := L.Get(1);
+        Observer.Observe('ListSet_source', ManagerState(A, Doc));
+        Observer.Observe('ListSet_item', ManagerState(B, Doc));
+    end;
+
+    local procedure ListSetOld(var Observer: Codeunit "Probe Observer")
+    var
+        A: XmlNamespaceManager;
+        B: XmlNamespaceManager;
+        Other: XmlNamespaceManager;
+        L: List of [XmlNamespaceManager];
+        Doc: XmlDocument;
+    begin
+        XmlDocument.ReadFrom('<a xmlns:p="urn:p" xmlns:q="urn:q"><p:b/><q:b/></a>', Doc);
+        A.AddNamespace('p', 'urn:p');
+        L.Add(A);
+        A.NameTable(Doc.NameTable());
+        L.Set(1, Other, B);
+        Observer.Observe('ListSetOld_source', ManagerState(A, Doc));
+        Observer.Observe('ListSetOld_item', ManagerState(B, Doc));
+    end;
+
+    local procedure ListAddRangeList(var Observer: Codeunit "Probe Observer")
+    var
+        A: XmlNamespaceManager;
+        B: XmlNamespaceManager;
+        L: List of [XmlNamespaceManager];
+        L2: List of [XmlNamespaceManager];
+        Doc: XmlDocument;
+    begin
+        XmlDocument.ReadFrom('<a xmlns:p="urn:p" xmlns:q="urn:q"><p:b/><q:b/></a>', Doc);
+        A.AddNamespace('p', 'urn:p');
+        L2.Add(A);
+        L.AddRange(L2);
+        A.NameTable(Doc.NameTable());
+        B := L.Get(1);
+        Observer.Observe('ListAddRangeList_source', ManagerState(A, Doc));
+        Observer.Observe('ListAddRangeList_item', ManagerState(B, Doc));
+    end;
+
+    local procedure ListAddRangeValues(var Observer: Codeunit "Probe Observer")
+    var
+        A: XmlNamespaceManager;
+        B: XmlNamespaceManager;
+        Other: XmlNamespaceManager;
+        L: List of [XmlNamespaceManager];
+        Doc: XmlDocument;
+    begin
+        XmlDocument.ReadFrom('<a xmlns:p="urn:p" xmlns:q="urn:q"><p:b/><q:b/></a>', Doc);
+        A.AddNamespace('p', 'urn:p');
+        L.AddRange(A, Other);
+        A.NameTable(Doc.NameTable());
+        B := L.Get(1);
+        Observer.Observe('ListAddRangeValues_source', ManagerState(A, Doc));
+        Observer.Observe('ListAddRangeValues_item', ManagerState(B, Doc));
+    end;
+
+    local procedure ListGetRange(var Observer: Codeunit "Probe Observer")
+    var
+        A: XmlNamespaceManager;
+        B: XmlNamespaceManager;
+        L: List of [XmlNamespaceManager];
+        L2: List of [XmlNamespaceManager];
+        Doc: XmlDocument;
+    begin
+        XmlDocument.ReadFrom('<a xmlns:p="urn:p" xmlns:q="urn:q"><p:b/><q:b/></a>', Doc);
+        A.AddNamespace('p', 'urn:p');
+        L2.Add(A);
+        L := L2.GetRange(1, 1);
+        A.NameTable(Doc.NameTable());
+        B := L.Get(1);
+        Observer.Observe('ListGetRange_source', ManagerState(A, Doc));
+        Observer.Observe('ListGetRange_item', ManagerState(B, Doc));
+    end;
+
+    local procedure ListAssigned(var Observer: Codeunit "Probe Observer")
+    var
+        A: XmlNamespaceManager;
+        B: XmlNamespaceManager;
+        L: List of [XmlNamespaceManager];
+        L2: List of [XmlNamespaceManager];
+        Doc: XmlDocument;
+    begin
+        XmlDocument.ReadFrom('<a xmlns:p="urn:p" xmlns:q="urn:q"><p:b/><q:b/></a>', Doc);
+        A.AddNamespace('p', 'urn:p');
+        L2.Add(A);
+        L := L2;
+        A.NameTable(Doc.NameTable());
+        B := L.Get(1);
+        Observer.Observe('ListAssigned_source', ManagerState(A, Doc));
+        Observer.Observe('ListAssigned_item', ManagerState(B, Doc));
+    end;
+
+    local procedure ListInList(var Observer: Codeunit "Probe Observer")
+    var
+        A: XmlNamespaceManager;
+        B: XmlNamespaceManager;
+        L2: List of [XmlNamespaceManager];
+        Lists: List of [List of [XmlNamespaceManager]];
+        Doc: XmlDocument;
+    begin
+        XmlDocument.ReadFrom('<a xmlns:p="urn:p" xmlns:q="urn:q"><p:b/><q:b/></a>', Doc);
+        A.AddNamespace('p', 'urn:p');
+        L2.Add(A);
+        Lists.Add(L2);
+        A.NameTable(Doc.NameTable());
+        B := Lists.Get(1).Get(1);
+        Observer.Observe('ListInList_source', ManagerState(A, Doc));
+        Observer.Observe('ListInList_item', ManagerState(B, Doc));
+    end;
+
+    [Test]
+    procedure XmlNamespaceManager_InList_IsTheVariablesManager()
+    // CLAIM: a manager in a List is the manager of the variable it came from: one of them takes a table, and both lose their declarations
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        ListAdd_SourceTakes(Observer);
+        ListAdd_SourceTook(Observer);
+        ListAdd_ItemTakes(Observer);
+        ListAdd_DirectItemTakes(Observer);
+        ListAdd_SourceTakesThenDeclares(Observer);
+        ListAdd_ItemTakesThenDeclares(Observer);
+        ListAdd_NothingTaken(Observer);
+        ListAdd_NeverUsed(Observer);
+        ListAdd_NeverUsedItemDeclares(Observer);
+        ListGetVar(Observer);
+        ListForeach(Observer);
+        ListInsert(Observer);
+        ListSet(Observer);
+        ListSetOld(Observer);
+        ListAddRangeList(Observer);
+        ListAddRangeValues(Observer);
+        ListGetRange(Observer);
+        ListAssigned(Observer);
+        ListInList(Observer);
+        Observer.Expect('ListAdd_SourceTakes_source', 'No|No||No||No No|No||No||No');
+        Observer.Expect('ListAdd_SourceTakes_item', 'No|No||No||No No|No||No||No');
+        Observer.Expect('ListAdd_SourceTook_source', 'No|No||No||No No|No||No||No');
+        Observer.Expect('ListAdd_SourceTook_item', 'No|No||No||No No|No||No||No');
+        Observer.Expect('ListAdd_ItemTakes_source', 'No|No||No||No No|No||No||No');
+        Observer.Expect('ListAdd_ItemTakes_item', 'No|No||No||No No|No||No||No');
+        Observer.Expect('ListAdd_DirectItemTakes_source', 'No|No||No||No No|No||No||No');
+        Observer.Expect('ListAdd_DirectItemTakes_item', 'No|No||No||No No|No||No||No');
+        Observer.Expect('ListAdd_SourceTakesThenDeclares_source', 'No|No||No||No Yes|Yes|urn:q|Yes|q|Yes');
+        Observer.Expect('ListAdd_SourceTakesThenDeclares_item', 'No|No||No||No Yes|Yes|urn:q|Yes|q|Yes');
+        Observer.Expect('ListAdd_ItemTakesThenDeclares_source', 'No|No||No||No Yes|Yes|urn:q|Yes|q|Yes');
+        Observer.Expect('ListAdd_ItemTakesThenDeclares_item', 'No|No||No||No Yes|Yes|urn:q|Yes|q|Yes');
+        Observer.Expect('ListAdd_NothingTaken_source', 'Yes|Yes|urn:p|Yes|p|Yes Yes|Yes|urn:q|Yes|q|Yes');
+        Observer.Expect('ListAdd_NothingTaken_item', 'Yes|Yes|urn:p|Yes|p|Yes Yes|Yes|urn:q|Yes|q|Yes');
+        Observer.Expect('ListAdd_NeverUsed_source', 'No|No||No||No No|No||No||No');
+        Observer.Expect('ListAdd_NeverUsed_item', 'No|No||No||No No|No||No||No');
+        Observer.Expect('ListAdd_NeverUsedItemDeclares_source', 'Yes|Yes|urn:p|Yes|p|Yes No|No||No||No');
+        Observer.Expect('ListAdd_NeverUsedItemDeclares_item', 'Yes|Yes|urn:p|Yes|p|Yes No|No||No||No');
+        Observer.Expect('ListGetVar_source', 'No|No||No||No No|No||No||No');
+        Observer.Expect('ListGetVar_item', 'No|No||No||No No|No||No||No');
+        Observer.Expect('ListForeach_source', 'No|No||No||No No|No||No||No');
+        Observer.Expect('ListForeach_item', 'No|No||No||No No|No||No||No');
+        Observer.Expect('ListInsert_source', 'No|No||No||No No|No||No||No');
+        Observer.Expect('ListInsert_item', 'No|No||No||No No|No||No||No');
+        Observer.Expect('ListSet_source', 'No|No||No||No No|No||No||No');
+        Observer.Expect('ListSet_item', 'No|No||No||No No|No||No||No');
+        Observer.Expect('ListSetOld_source', 'No|No||No||No No|No||No||No');
+        Observer.Expect('ListSetOld_item', 'No|No||No||No No|No||No||No');
+        Observer.Expect('ListAddRangeList_source', 'No|No||No||No No|No||No||No');
+        Observer.Expect('ListAddRangeList_item', 'No|No||No||No No|No||No||No');
+        Observer.Expect('ListAddRangeValues_source', 'No|No||No||No No|No||No||No');
+        Observer.Expect('ListAddRangeValues_item', 'No|No||No||No No|No||No||No');
+        Observer.Expect('ListGetRange_source', 'No|No||No||No No|No||No||No');
+        Observer.Expect('ListGetRange_item', 'No|No||No||No No|No||No||No');
+        Observer.Expect('ListAssigned_source', 'No|No||No||No No|No||No||No');
+        Observer.Expect('ListAssigned_item', 'No|No||No||No No|No||No||No');
+        Observer.Expect('ListInList_source', 'No|No||No||No No|No||No||No');
+        Observer.Expect('ListInList_item', 'No|No||No||No No|No||No||No');
+        Observer.Verify();
+    end;
+
+    local procedure DictionaryAdd_SourceTakes(var Observer: Codeunit "Probe Observer")
+    var
+        A: XmlNamespaceManager;
+        B: XmlNamespaceManager;
+        D: Dictionary of [Text, XmlNamespaceManager];
+        Doc: XmlDocument;
+    begin
+        XmlDocument.ReadFrom('<a xmlns:p="urn:p" xmlns:q="urn:q"><p:b/><q:b/></a>', Doc);
+        A.AddNamespace('p', 'urn:p');
+        D.Add('k', A);
+        A.NameTable(Doc.NameTable());
+        B := D.Get('k');
+        Observer.Observe('DictionaryAdd_SourceTakes_source', ManagerState(A, Doc));
+        Observer.Observe('DictionaryAdd_SourceTakes_item', ManagerState(B, Doc));
+    end;
+
+    local procedure DictionaryAdd_SourceTook(var Observer: Codeunit "Probe Observer")
+    var
+        A: XmlNamespaceManager;
+        B: XmlNamespaceManager;
+        D: Dictionary of [Text, XmlNamespaceManager];
+        Doc: XmlDocument;
+    begin
+        XmlDocument.ReadFrom('<a xmlns:p="urn:p" xmlns:q="urn:q"><p:b/><q:b/></a>', Doc);
+        A.AddNamespace('p', 'urn:p');
+        A.NameTable(Doc.NameTable());
+        D.Add('k', A);
+        B := D.Get('k');
+        Observer.Observe('DictionaryAdd_SourceTook_source', ManagerState(A, Doc));
+        Observer.Observe('DictionaryAdd_SourceTook_item', ManagerState(B, Doc));
+    end;
+
+    local procedure DictionaryAdd_ItemTakes(var Observer: Codeunit "Probe Observer")
+    var
+        A: XmlNamespaceManager;
+        B: XmlNamespaceManager;
+        D: Dictionary of [Text, XmlNamespaceManager];
+        Doc: XmlDocument;
+    begin
+        XmlDocument.ReadFrom('<a xmlns:p="urn:p" xmlns:q="urn:q"><p:b/><q:b/></a>', Doc);
+        A.AddNamespace('p', 'urn:p');
+        D.Add('k', A);
+        B := D.Get('k');
+        B.NameTable(Doc.NameTable());
+        Observer.Observe('DictionaryAdd_ItemTakes_source', ManagerState(A, Doc));
+        Observer.Observe('DictionaryAdd_ItemTakes_item', ManagerState(B, Doc));
+    end;
+
+    local procedure DictionaryAdd_DirectItemTakes(var Observer: Codeunit "Probe Observer")
+    var
+        A: XmlNamespaceManager;
+        B: XmlNamespaceManager;
+        D: Dictionary of [Text, XmlNamespaceManager];
+        Doc: XmlDocument;
+    begin
+        XmlDocument.ReadFrom('<a xmlns:p="urn:p" xmlns:q="urn:q"><p:b/><q:b/></a>', Doc);
+        A.AddNamespace('p', 'urn:p');
+        D.Add('k', A);
+        D.Get('k').NameTable(Doc.NameTable());
+        B := D.Get('k');
+        Observer.Observe('DictionaryAdd_DirectItemTakes_source', ManagerState(A, Doc));
+        Observer.Observe('DictionaryAdd_DirectItemTakes_item', ManagerState(B, Doc));
+    end;
+
+    local procedure DictionaryAdd_SourceTakesThenDeclares(var Observer: Codeunit "Probe Observer")
+    var
+        A: XmlNamespaceManager;
+        B: XmlNamespaceManager;
+        D: Dictionary of [Text, XmlNamespaceManager];
+        Doc: XmlDocument;
+    begin
+        XmlDocument.ReadFrom('<a xmlns:p="urn:p" xmlns:q="urn:q"><p:b/><q:b/></a>', Doc);
+        A.AddNamespace('p', 'urn:p');
+        D.Add('k', A);
+        A.NameTable(Doc.NameTable());
+        A.AddNamespace('q', 'urn:q');
+        B := D.Get('k');
+        Observer.Observe('DictionaryAdd_SourceTakesThenDeclares_source', ManagerState(A, Doc));
+        Observer.Observe('DictionaryAdd_SourceTakesThenDeclares_item', ManagerState(B, Doc));
+    end;
+
+    local procedure DictionaryAdd_NothingTaken(var Observer: Codeunit "Probe Observer")
+    var
+        A: XmlNamespaceManager;
+        B: XmlNamespaceManager;
+        D: Dictionary of [Text, XmlNamespaceManager];
+        Doc: XmlDocument;
+    begin
+        XmlDocument.ReadFrom('<a xmlns:p="urn:p" xmlns:q="urn:q"><p:b/><q:b/></a>', Doc);
+        A.AddNamespace('p', 'urn:p');
+        D.Add('k', A);
+        A.AddNamespace('q', 'urn:q');
+        B := D.Get('k');
+        Observer.Observe('DictionaryAdd_NothingTaken_source', ManagerState(A, Doc));
+        Observer.Observe('DictionaryAdd_NothingTaken_item', ManagerState(B, Doc));
+    end;
+
+    local procedure DictionaryGetVar(var Observer: Codeunit "Probe Observer")
+    var
+        A: XmlNamespaceManager;
+        B: XmlNamespaceManager;
+        D: Dictionary of [Text, XmlNamespaceManager];
+        Doc: XmlDocument;
+    begin
+        XmlDocument.ReadFrom('<a xmlns:p="urn:p" xmlns:q="urn:q"><p:b/><q:b/></a>', Doc);
+        A.AddNamespace('p', 'urn:p');
+        D.Add('k', A);
+        A.NameTable(Doc.NameTable());
+        D.Get('k', B);
+        Observer.Observe('DictionaryGetVar_source', ManagerState(A, Doc));
+        Observer.Observe('DictionaryGetVar_item', ManagerState(B, Doc));
+    end;
+
+    local procedure DictionaryForeachValues(var Observer: Codeunit "Probe Observer")
+    var
+        A: XmlNamespaceManager;
+        B: XmlNamespaceManager;
+        Item: XmlNamespaceManager;
+        D: Dictionary of [Text, XmlNamespaceManager];
+        Doc: XmlDocument;
+    begin
+        XmlDocument.ReadFrom('<a xmlns:p="urn:p" xmlns:q="urn:q"><p:b/><q:b/></a>', Doc);
+        A.AddNamespace('p', 'urn:p');
+        D.Add('k', A);
+        A.NameTable(Doc.NameTable());
+        foreach Item in D.Values() do
+            B := Item;
+        Observer.Observe('DictionaryForeachValues_source', ManagerState(A, Doc));
+        Observer.Observe('DictionaryForeachValues_item', ManagerState(B, Doc));
+    end;
+
+    local procedure DictionarySet(var Observer: Codeunit "Probe Observer")
+    var
+        A: XmlNamespaceManager;
+        B: XmlNamespaceManager;
+        D: Dictionary of [Text, XmlNamespaceManager];
+        Doc: XmlDocument;
+    begin
+        XmlDocument.ReadFrom('<a xmlns:p="urn:p" xmlns:q="urn:q"><p:b/><q:b/></a>', Doc);
+        A.AddNamespace('p', 'urn:p');
+        D.Set('k', A);
+        A.NameTable(Doc.NameTable());
+        B := D.Get('k');
+        Observer.Observe('DictionarySet_source', ManagerState(A, Doc));
+        Observer.Observe('DictionarySet_item', ManagerState(B, Doc));
+    end;
+
+    local procedure DictionarySetExisting(var Observer: Codeunit "Probe Observer")
+    var
+        A: XmlNamespaceManager;
+        B: XmlNamespaceManager;
+        Other: XmlNamespaceManager;
+        D: Dictionary of [Text, XmlNamespaceManager];
+        Doc: XmlDocument;
+    begin
+        XmlDocument.ReadFrom('<a xmlns:p="urn:p" xmlns:q="urn:q"><p:b/><q:b/></a>', Doc);
+        A.AddNamespace('p', 'urn:p');
+        D.Add('k', Other);
+        D.Set('k', A);
+        A.NameTable(Doc.NameTable());
+        B := D.Get('k');
+        Observer.Observe('DictionarySetExisting_source', ManagerState(A, Doc));
+        Observer.Observe('DictionarySetExisting_item', ManagerState(B, Doc));
+    end;
+
+    local procedure DictionarySetOld(var Observer: Codeunit "Probe Observer")
+    var
+        A: XmlNamespaceManager;
+        B: XmlNamespaceManager;
+        Other: XmlNamespaceManager;
+        D: Dictionary of [Text, XmlNamespaceManager];
+        Doc: XmlDocument;
+    begin
+        XmlDocument.ReadFrom('<a xmlns:p="urn:p" xmlns:q="urn:q"><p:b/><q:b/></a>', Doc);
+        A.AddNamespace('p', 'urn:p');
+        D.Add('k', A);
+        A.NameTable(Doc.NameTable());
+        D.Set('k', Other, B);
+        Observer.Observe('DictionarySetOld_source', ManagerState(A, Doc));
+        Observer.Observe('DictionarySetOld_item', ManagerState(B, Doc));
+    end;
+
+    local procedure DictionaryAssigned(var Observer: Codeunit "Probe Observer")
+    var
+        A: XmlNamespaceManager;
+        B: XmlNamespaceManager;
+        D: Dictionary of [Text, XmlNamespaceManager];
+        D2: Dictionary of [Text, XmlNamespaceManager];
+        Doc: XmlDocument;
+    begin
+        XmlDocument.ReadFrom('<a xmlns:p="urn:p" xmlns:q="urn:q"><p:b/><q:b/></a>', Doc);
+        A.AddNamespace('p', 'urn:p');
+        D2.Add('k', A);
+        D := D2;
+        A.NameTable(Doc.NameTable());
+        B := D.Get('k');
+        Observer.Observe('DictionaryAssigned_source', ManagerState(A, Doc));
+        Observer.Observe('DictionaryAssigned_item', ManagerState(B, Doc));
+    end;
+
+    local procedure DictionaryOfLists(var Observer: Codeunit "Probe Observer")
+    var
+        A: XmlNamespaceManager;
+        B: XmlNamespaceManager;
+        L2: List of [XmlNamespaceManager];
+        DL: Dictionary of [Text, List of [XmlNamespaceManager]];
+        Doc: XmlDocument;
+    begin
+        XmlDocument.ReadFrom('<a xmlns:p="urn:p" xmlns:q="urn:q"><p:b/><q:b/></a>', Doc);
+        A.AddNamespace('p', 'urn:p');
+        L2.Add(A);
+        DL.Add('k', L2);
+        A.NameTable(Doc.NameTable());
+        B := DL.Get('k').Get(1);
+        Observer.Observe('DictionaryOfLists_source', ManagerState(A, Doc));
+        Observer.Observe('DictionaryOfLists_item', ManagerState(B, Doc));
+    end;
+
+    [Test]
+    procedure XmlNamespaceManager_InDictionary_IsTheVariablesManager()
+    // CLAIM: a manager in a Dictionary is the manager of the variable it came from: one of them takes a table, and both lose their declarations
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        DictionaryAdd_SourceTakes(Observer);
+        DictionaryAdd_SourceTook(Observer);
+        DictionaryAdd_ItemTakes(Observer);
+        DictionaryAdd_DirectItemTakes(Observer);
+        DictionaryAdd_SourceTakesThenDeclares(Observer);
+        DictionaryAdd_NothingTaken(Observer);
+        DictionaryGetVar(Observer);
+        DictionaryForeachValues(Observer);
+        DictionarySet(Observer);
+        DictionarySetExisting(Observer);
+        DictionarySetOld(Observer);
+        DictionaryAssigned(Observer);
+        DictionaryOfLists(Observer);
+        Observer.Expect('DictionaryAdd_SourceTakes_source', 'No|No||No||No No|No||No||No');
+        Observer.Expect('DictionaryAdd_SourceTakes_item', 'No|No||No||No No|No||No||No');
+        Observer.Expect('DictionaryAdd_SourceTook_source', 'No|No||No||No No|No||No||No');
+        Observer.Expect('DictionaryAdd_SourceTook_item', 'No|No||No||No No|No||No||No');
+        Observer.Expect('DictionaryAdd_ItemTakes_source', 'No|No||No||No No|No||No||No');
+        Observer.Expect('DictionaryAdd_ItemTakes_item', 'No|No||No||No No|No||No||No');
+        Observer.Expect('DictionaryAdd_DirectItemTakes_source', 'No|No||No||No No|No||No||No');
+        Observer.Expect('DictionaryAdd_DirectItemTakes_item', 'No|No||No||No No|No||No||No');
+        Observer.Expect('DictionaryAdd_SourceTakesThenDeclares_source', 'No|No||No||No Yes|Yes|urn:q|Yes|q|Yes');
+        Observer.Expect('DictionaryAdd_SourceTakesThenDeclares_item', 'No|No||No||No Yes|Yes|urn:q|Yes|q|Yes');
+        Observer.Expect('DictionaryAdd_NothingTaken_source', 'Yes|Yes|urn:p|Yes|p|Yes Yes|Yes|urn:q|Yes|q|Yes');
+        Observer.Expect('DictionaryAdd_NothingTaken_item', 'Yes|Yes|urn:p|Yes|p|Yes Yes|Yes|urn:q|Yes|q|Yes');
+        Observer.Expect('DictionaryGetVar_source', 'No|No||No||No No|No||No||No');
+        Observer.Expect('DictionaryGetVar_item', 'No|No||No||No No|No||No||No');
+        Observer.Expect('DictionaryForeachValues_source', 'No|No||No||No No|No||No||No');
+        Observer.Expect('DictionaryForeachValues_item', 'No|No||No||No No|No||No||No');
+        Observer.Expect('DictionarySet_source', 'No|No||No||No No|No||No||No');
+        Observer.Expect('DictionarySet_item', 'No|No||No||No No|No||No||No');
+        Observer.Expect('DictionarySetExisting_source', 'No|No||No||No No|No||No||No');
+        Observer.Expect('DictionarySetExisting_item', 'No|No||No||No No|No||No||No');
+        Observer.Expect('DictionarySetOld_source', 'No|No||No||No No|No||No||No');
+        Observer.Expect('DictionarySetOld_item', 'No|No||No||No No|No||No||No');
+        Observer.Expect('DictionaryAssigned_source', 'No|No||No||No No|No||No||No');
+        Observer.Expect('DictionaryAssigned_item', 'No|No||No||No No|No||No||No');
+        Observer.Expect('DictionaryOfLists_source', 'No|No||No||No No|No||No||No');
+        Observer.Expect('DictionaryOfLists_item', 'No|No||No||No No|No||No||No');
+        Observer.Verify();
+    end;
+
+    local procedure TableFromList(var Observer: Codeunit "Probe Observer")
+    var
+        A: XmlNamespaceManager;
+        B: XmlNamespaceManager;
+        LT: List of [XmlNameTable];
+        NT: XmlNameTable;
+        Doc: XmlDocument;
+    begin
+        XmlDocument.ReadFrom('<a xmlns:p="urn:p" xmlns:q="urn:q"><p:b/><q:b/></a>', Doc);
+        A.AddNamespace('p', 'urn:p');
+        LT.Add(NT);
+        A.NameTable(LT.Get(1));
+        B := A;
+        Observer.Observe('TableFromList_source', ManagerState(A, Doc));
+        Observer.Observe('TableFromList_copy', ManagerState(B, Doc));
+    end;
+
+    local procedure DocumentTableFromList(var Observer: Codeunit "Probe Observer")
+    var
+        A: XmlNamespaceManager;
+        B: XmlNamespaceManager;
+        LT: List of [XmlNameTable];
+        Doc: XmlDocument;
+    begin
+        XmlDocument.ReadFrom('<a xmlns:p="urn:p" xmlns:q="urn:q"><p:b/><q:b/></a>', Doc);
+        A.AddNamespace('p', 'urn:p');
+        LT.Add(Doc.NameTable());
+        A.NameTable(LT.Get(1));
+        B := A;
+        Observer.Observe('DocumentTableFromList_source', ManagerState(A, Doc));
+        Observer.Observe('DocumentTableFromList_copy', ManagerState(B, Doc));
+    end;
+
+    local procedure TableFromDictionary(var Observer: Codeunit "Probe Observer")
+    var
+        A: XmlNamespaceManager;
+        B: XmlNamespaceManager;
+        DT: Dictionary of [Text, XmlNameTable];
+        NT: XmlNameTable;
+        Doc: XmlDocument;
+    begin
+        XmlDocument.ReadFrom('<a xmlns:p="urn:p" xmlns:q="urn:q"><p:b/><q:b/></a>', Doc);
+        A.AddNamespace('p', 'urn:p');
+        DT.Add('k', NT);
+        A.NameTable(DT.Get('k'));
+        B := A;
+        Observer.Observe('TableFromDictionary_source', ManagerState(A, Doc));
+        Observer.Observe('TableFromDictionary_copy', ManagerState(B, Doc));
+    end;
+
+    local procedure DocumentTableFromDictionary(var Observer: Codeunit "Probe Observer")
+    var
+        A: XmlNamespaceManager;
+        B: XmlNamespaceManager;
+        DT: Dictionary of [Text, XmlNameTable];
+        Doc: XmlDocument;
+    begin
+        XmlDocument.ReadFrom('<a xmlns:p="urn:p" xmlns:q="urn:q"><p:b/><q:b/></a>', Doc);
+        A.AddNamespace('p', 'urn:p');
+        DT.Add('k', Doc.NameTable());
+        A.NameTable(DT.Get('k'));
+        B := A;
+        Observer.Observe('DocumentTableFromDictionary_source', ManagerState(A, Doc));
+        Observer.Observe('DocumentTableFromDictionary_copy', ManagerState(B, Doc));
+    end;
+
+    local procedure TableFromListThenDeclares(var Observer: Codeunit "Probe Observer")
+    var
+        A: XmlNamespaceManager;
+        B: XmlNamespaceManager;
+        LT: List of [XmlNameTable];
+        Doc: XmlDocument;
+    begin
+        XmlDocument.ReadFrom('<a xmlns:p="urn:p" xmlns:q="urn:q"><p:b/><q:b/></a>', Doc);
+        A.AddNamespace('p', 'urn:p');
+        LT.Add(Doc.NameTable());
+        A.NameTable(LT.Get(1));
+        A.AddNamespace('q', 'urn:q');
+        B := A;
+        Observer.Observe('TableFromListThenDeclares_source', ManagerState(A, Doc));
+        Observer.Observe('TableFromListThenDeclares_copy', ManagerState(B, Doc));
+    end;
+
+    [Test]
+    procedure XmlNamespaceManager_NameTable_TableFromCollection_DropsDeclarations()
+    // CLAIM: a manager that takes a table out of a List or Dictionary loses its declarations
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        TableFromList(Observer);
+        DocumentTableFromList(Observer);
+        TableFromDictionary(Observer);
+        DocumentTableFromDictionary(Observer);
+        TableFromListThenDeclares(Observer);
+        Observer.Expect('TableFromList_source', 'No|No||No||No No|No||No||No');
+        Observer.Expect('TableFromList_copy', 'No|No||No||No No|No||No||No');
+        Observer.Expect('DocumentTableFromList_source', 'No|No||No||No No|No||No||No');
+        Observer.Expect('DocumentTableFromList_copy', 'No|No||No||No No|No||No||No');
+        Observer.Expect('TableFromDictionary_source', 'No|No||No||No No|No||No||No');
+        Observer.Expect('TableFromDictionary_copy', 'No|No||No||No No|No||No||No');
+        Observer.Expect('DocumentTableFromDictionary_source', 'No|No||No||No No|No||No||No');
+        Observer.Expect('DocumentTableFromDictionary_copy', 'No|No||No||No No|No||No||No');
+        Observer.Expect('TableFromListThenDeclares_source', 'No|No||No||No Yes|Yes|urn:q|Yes|q|Yes');
+        Observer.Expect('TableFromListThenDeclares_copy', 'No|No||No||No Yes|Yes|urn:q|Yes|q|Yes');
+        Observer.Verify();
+    end;
+
+    local procedure ListDirect(var Observer: Codeunit "Probe Observer")
+    var
+        A: XmlNamespaceManager;
+        L: List of [XmlNamespaceManager];
+        Doc: XmlDocument;
+        Nodes: XmlNodeList;
+        Txt: Text;
+        Read: Text;
+    begin
+        XmlDocument.ReadFrom('<a xmlns:p="urn:p" xmlns:q="urn:q"><p:b/><q:b/></a>', Doc);
+        A.AddNamespace('p', 'urn:p');
+        L.Add(A);
+        A.NameTable(Doc.NameTable());
+        A.AddNamespace('q', 'urn:q');
+        Read := Format(L.Get(1).HasNamespace('p')) + '|' + Format(L.Get(1).LookupNamespace('p', Txt)) + '|' + Txt;
+        Txt := '';
+        Read += '|' + Format(L.Get(1).LookupPrefix('urn:p', Txt)) + '|' + Txt + '|' + Format(Doc.SelectNodes('//p:b', L.Get(1), Nodes));
+        Txt := '';
+        Read += ' ' + Format(L.Get(1).HasNamespace('q')) + '|' + Format(L.Get(1).LookupNamespace('q', Txt)) + '|' + Txt;
+        Txt := '';
+        Read += '|' + Format(L.Get(1).LookupPrefix('urn:q', Txt)) + '|' + Txt + '|' + Format(Doc.SelectNodes('//q:b', L.Get(1), Nodes));
+        Observer.Observe('ListDirect', Read);
+    end;
+
+    local procedure DictionaryDirect(var Observer: Codeunit "Probe Observer")
+    var
+        A: XmlNamespaceManager;
+        D: Dictionary of [Text, XmlNamespaceManager];
+        Doc: XmlDocument;
+        Nodes: XmlNodeList;
+        Txt: Text;
+        Read: Text;
+    begin
+        XmlDocument.ReadFrom('<a xmlns:p="urn:p" xmlns:q="urn:q"><p:b/><q:b/></a>', Doc);
+        A.AddNamespace('p', 'urn:p');
+        D.Add('k', A);
+        A.NameTable(Doc.NameTable());
+        A.AddNamespace('q', 'urn:q');
+        Read := Format(D.Get('k').HasNamespace('p')) + '|' + Format(D.Get('k').LookupNamespace('p', Txt)) + '|' + Txt;
+        Txt := '';
+        Read += '|' + Format(D.Get('k').LookupPrefix('urn:p', Txt)) + '|' + Txt + '|' + Format(Doc.SelectNodes('//p:b', D.Get('k'), Nodes));
+        Txt := '';
+        Read += ' ' + Format(D.Get('k').HasNamespace('q')) + '|' + Format(D.Get('k').LookupNamespace('q', Txt)) + '|' + Txt;
+        Txt := '';
+        Read += '|' + Format(D.Get('k').LookupPrefix('urn:q', Txt)) + '|' + Txt + '|' + Format(Doc.SelectNodes('//q:b', D.Get('k'), Nodes));
+        Observer.Observe('DictionaryDirect', Read);
+    end;
+
+    [Test]
+    procedure XmlNamespaceManager_CalledOnListOrDictionaryItem_ReadsTheSameManager()
+    // CLAIM: a method called on the item itself reads the same manager: what it lost, and what its variable declared after that
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        ListDirect(Observer);
+        DictionaryDirect(Observer);
+        Observer.Expect('ListDirect', 'No|No||No||No Yes|Yes|urn:q|Yes|q|Yes');
+        Observer.Expect('DictionaryDirect', 'No|No||No||No Yes|Yes|urn:q|Yes|q|Yes');
         Observer.Verify();
     end;
 }

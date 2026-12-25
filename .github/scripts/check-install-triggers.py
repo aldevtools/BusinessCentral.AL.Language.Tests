@@ -181,7 +181,8 @@ def find(root: Path, allowed):
     """Every install or upgrade codeunit under root that is not in allowed, as (file, key). key is None when the Subtype line has no codeunit header above it."""
     bad = []
     for al in sorted(root.rglob('*.al')):
-        if '.git' in al.parts:
+        # A must-not-compile case is never published, so no install code of it runs.
+        if '.git' in al.parts or al.relative_to(root).parts[:2] == ('tests', 'must-not-compile'):
             continue
         src = al.read_text(encoding='utf-8-sig', errors='replace')
         headers = list(HEADER.finditer(src))

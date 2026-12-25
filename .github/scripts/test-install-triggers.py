@@ -32,4 +32,9 @@ with tempfile.TemporaryDirectory() as d:
     # a Subtype line without a codeunit header above it is reported, never skipped
     (other / 'e.al').write_text('    Subtype = Install;\n')
     assert (('tests/app2/e.al', None)) in chk.find(root, set())
+    # a must-not-compile case is never published: its install codeunit is not reported
+    cases = root / 'tests' / 'must-not-compile' / 'cases'
+    cases.mkdir(parents=True)
+    (cases / 'f.al').write_text('codeunit 50003 "F"\n{\n    Subtype = Install;\n}\n')
+    assert not [f for f, _ in chk.find(root, set()) if f.startswith('tests/must-not-compile/')]
 print('self-test OK')
