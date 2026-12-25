@@ -10,10 +10,15 @@
 //   raised an error the variable is new again: OnInitReport runs a second time and the caller's language is gone. A SaveAs that
 //   answers false keeps the instance. When the caller set a language, the dataset of a SaveAs names it, also after OnPreReport
 //   set another one.
+// What follows a start: after a RunModal or a Run that raised an error the next use of the variable (a procedure, RunModal,
+//   SaveAs, Execute, a read of Language) runs OnInitReport again, with new globals. After an Execute or a SaveAs that failed the
+//   variable keeps its instance. The dataset of a SaveAs names the language that the run started in, also when OnInitReport set
+//   it or when it is 1033, and also when OnPreReport sets another one. A language that comes only from the report around it
+//   does not do that: the value of the trigger shows. After a Quit in OnInitReport a RunModal or an Execute leaves the language
+//   readable.
 // local object: the tests need reports with their own triggers, and a log that the triggers write to.
 // Measured on BC 28.5 (session language 1033, session region en-US).
-// Not measured: a session region other than en-US; a Run or an Execute that raises an error; a SaveAs whose start language
-//   comes from OnInitReport and whose OnPreReport sets another one.
+// Not measured: a session region other than en-US.
 // BC versions: 27, 28, 29
 
 codeunit 67065 "LT RVC Mode"
@@ -33,6 +38,11 @@ codeunit 67065 "LT RVC Mode"
     procedure Set(Name: Text; Value: Text)
     begin
         Values.Set(Name, Value);
+    end;
+
+    procedure Drop(Name: Text)
+    begin
+        Values.Remove(Name);
     end;
 
     procedure Has(Name: Text): Boolean
@@ -108,6 +118,18 @@ report 67060 "LT RVC Start Rpt"
             CurrReport.FormatRegion := Mode.Get('init region');
         if Mode.Has('init language after') then
             CurrReport.Language := Mode.Number('init language after');
+        if Mode.Has('quit') then
+            CurrReport.Quit();
+    end;
+
+    procedure SetMark(Value: Text)
+    begin
+        Mark := Value;
+    end;
+
+    procedure GetMark(): Text
+    begin
+        exit('mark ' + Mark);
     end;
 
     trigger OnPreReport()
@@ -122,6 +144,7 @@ report 67060 "LT RVC Start Rpt"
     end;
 
     var
+        Mark: Text;
         Mode: Codeunit "LT RVC Mode";
 }
 
@@ -986,6 +1009,502 @@ codeunit 67070 "LT RVC Tests"
         Report.RunModal(Report::"LT RVC Outer Rpt", false);
         Observer.Observe('seen', Mode.GetSeen());
         Observer.Expect('seen', 'init 2067 [];pre 2067 [de-DE] Ja 1.234,5;nl-BE de-DE 1234,5;outer 2067 [];');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure RunError_ThenRead()
+    var
+        Observer: Codeunit "Probe Observer";
+        Cases: Codeunit "LT RVC Cases";
+        Rpt: Report "LT RVC Start Rpt";
+    begin
+        Mode.Start();
+        Mode.Set('fail', 'yes');
+        asserterror Rpt.Run();
+        Cases.Read(Rpt);
+        Observer.Observe('seen', Mode.GetSeen());
+        Observer.Expect('seen', 'init 1033 [];pre 1033 [] Yes 1,234.5;init 1033 [];language -1;region [];');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure RunError_CallerLanguage_ThenRead()
+    var
+        Observer: Codeunit "Probe Observer";
+        Cases: Codeunit "LT RVC Cases";
+        Rpt: Report "LT RVC Start Rpt";
+    begin
+        Mode.Start();
+        Mode.Set('fail', 'yes');
+        Rpt.Language := 2067;
+        asserterror Rpt.Run();
+        Cases.Read(Rpt);
+        Observer.Observe('seen', Mode.GetSeen());
+        Observer.Expect('seen', 'init 1033 [];pre 2067 [] Ja 1,234.5;init 1033 [];language -1;region [];');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure RunError_InitLanguage_ThenRead()
+    var
+        Observer: Codeunit "Probe Observer";
+        Cases: Codeunit "LT RVC Cases";
+        Rpt: Report "LT RVC Start Rpt";
+    begin
+        Mode.Start();
+        Mode.Set('fail', 'yes');
+        Mode.Set('init language', '2067');
+        asserterror Rpt.Run();
+        Cases.Read(Rpt);
+        Observer.Observe('seen', Mode.GetSeen());
+        Observer.Expect('seen', 'init 1033 [];pre 2067 [] Ja 1,234.5;init 1033 [];language 2067;region [];');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure ExecuteError_ThenRead()
+    var
+        Observer: Codeunit "Probe Observer";
+        Cases: Codeunit "LT RVC Cases";
+        Rpt: Report "LT RVC Start Rpt";
+    begin
+        Mode.Start();
+        Mode.Set('fail', 'yes');
+        asserterror Rpt.Execute('');
+        Cases.Read(Rpt);
+        Observer.Observe('seen', Mode.GetSeen());
+        Observer.Expect('seen', 'init 1033 [];pre 1033 [] Yes 1,234.5;language -1;region [];');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure ExecuteError_CallerLanguage_ThenRead()
+    var
+        Observer: Codeunit "Probe Observer";
+        Cases: Codeunit "LT RVC Cases";
+        Rpt: Report "LT RVC Start Rpt";
+    begin
+        Mode.Start();
+        Mode.Set('fail', 'yes');
+        Rpt.Language := 2067;
+        asserterror Rpt.Execute('');
+        Cases.Read(Rpt);
+        Observer.Observe('seen', Mode.GetSeen());
+        Observer.Expect('seen', 'init 1033 [];pre 2067 [] Ja 1,234.5;language 2067;region [];');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure ExecuteError_InitLanguage_ThenRead()
+    var
+        Observer: Codeunit "Probe Observer";
+        Cases: Codeunit "LT RVC Cases";
+        Rpt: Report "LT RVC Start Rpt";
+    begin
+        Mode.Start();
+        Mode.Set('fail', 'yes');
+        Mode.Set('init language', '2067');
+        asserterror Rpt.Execute('');
+        Cases.Read(Rpt);
+        Observer.Observe('seen', Mode.GetSeen());
+        Observer.Expect('seen', 'init 1033 [];pre 2067 [] Ja 1,234.5;language 2067;region [];');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure ExecuteError_PreLanguage_ThenRead()
+    var
+        Observer: Codeunit "Probe Observer";
+        Cases: Codeunit "LT RVC Cases";
+        Rpt: Report "LT RVC Start Rpt";
+    begin
+        Mode.Start();
+        Mode.Set('fail', 'yes');
+        Mode.Set('pre language', '2067');
+        asserterror Rpt.Execute('');
+        Cases.Read(Rpt);
+        Observer.Observe('seen', Mode.GetSeen());
+        Observer.Expect('seen', 'init 1033 [];pre 1033 [] Yes 1,234.5;language 2067;region [];');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure SaveAsError_CallerLanguage_ThenRead()
+    var
+        Observer: Codeunit "Probe Observer";
+        Cases: Codeunit "LT RVC Cases";
+        Rpt: Report "LT RVC Start Rpt";
+    begin
+        Mode.Start();
+        Mode.Set('fail', 'yes');
+        Rpt.Language := 2067;
+        Cases.Save(Rpt);
+        Cases.Read(Rpt);
+        Observer.Observe('seen', Mode.GetSeen());
+        Observer.Expect('seen', 'init 1033 [];pre 2067 [] Ja 1,234.5;not saved;- - -;language 2067;region [];');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure RunModalError_CallerLanguage_ThenRunModal()
+    var
+        Observer: Codeunit "Probe Observer";
+        Cases: Codeunit "LT RVC Cases";
+        Rpt: Report "LT RVC Start Rpt";
+    begin
+        Mode.Start();
+        Mode.Set('fail', 'yes');
+        Rpt.Language := 2067;
+        asserterror Rpt.RunModal();
+        Mode.Drop('fail');
+        Rpt.RunModal();
+        Cases.Read(Rpt);
+        Observer.Observe('seen', Mode.GetSeen());
+        Observer.Expect('seen', 'init 1033 [];pre 2067 [] Ja 1,234.5;init 1033 [];pre 1033 [] Yes 1,234.5;language -1;region [];');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure RunModalError_CallerLanguage_ThenSaveAs()
+    var
+        Observer: Codeunit "Probe Observer";
+        Cases: Codeunit "LT RVC Cases";
+        Rpt: Report "LT RVC Start Rpt";
+    begin
+        Mode.Start();
+        Mode.Set('fail', 'yes');
+        Rpt.Language := 2067;
+        asserterror Rpt.RunModal();
+        Mode.Drop('fail');
+        Cases.Save(Rpt);
+        Cases.Read(Rpt);
+        Observer.Observe('seen', Mode.GetSeen());
+        Observer.Expect('seen', 'init 1033 [];pre 2067 [] Ja 1,234.5;init 1033 [];pre 1033 [] Yes 1,234.5;en-US en-US 1234.5;language -1;region [];');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure RunModalError_CallerLanguage_ThenExecute()
+    var
+        Observer: Codeunit "Probe Observer";
+        Cases: Codeunit "LT RVC Cases";
+        Rpt: Report "LT RVC Start Rpt";
+    begin
+        Mode.Start();
+        Mode.Set('fail', 'yes');
+        Rpt.Language := 2067;
+        asserterror Rpt.RunModal();
+        Mode.Drop('fail');
+        Rpt.Execute('');
+        Cases.Read(Rpt);
+        Observer.Observe('seen', Mode.GetSeen());
+        Observer.Expect('seen', 'init 1033 [];pre 2067 [] Ja 1,234.5;init 1033 [];pre 1033 [] Yes 1,234.5;language -1;region [];');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure ExecuteError_CallerLanguage_ThenRunModal()
+    var
+        Observer: Codeunit "Probe Observer";
+        Cases: Codeunit "LT RVC Cases";
+        Rpt: Report "LT RVC Start Rpt";
+    begin
+        Mode.Start();
+        Mode.Set('fail', 'yes');
+        Rpt.Language := 2067;
+        asserterror Rpt.Execute('');
+        Mode.Drop('fail');
+        asserterror Rpt.RunModal();
+        Mode.Note(GetLastErrorText());
+        Cases.Read(Rpt);
+        Observer.Observe('seen', Mode.GetSeen());
+        Observer.Expect('seen', 'init 1033 [];pre 2067 [] Ja 1,234.5;The object has been run. Use the function CLEAR(Report).;init 1033 [];language -1;region [];');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure RunModalError_ThenProcedure()
+    var
+        Observer: Codeunit "Probe Observer";
+        Rpt: Report "LT RVC Start Rpt";
+    begin
+        Mode.Start();
+        Mode.Set('fail', 'yes');
+        Rpt.SetMark('m');
+        asserterror Rpt.RunModal();
+        Mode.Note(Rpt.GetMark());
+        Observer.Observe('seen', Mode.GetSeen());
+        Observer.Expect('seen', 'init 1033 [];pre 1033 [] Yes 1,234.5;init 1033 [];mark ;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure RunModalError_InitLanguage_ThenProcedure_ThenRead()
+    var
+        Observer: Codeunit "Probe Observer";
+        Cases: Codeunit "LT RVC Cases";
+        Rpt: Report "LT RVC Start Rpt";
+    begin
+        Mode.Start();
+        Mode.Set('fail', 'yes');
+        Mode.Set('init language', '2067');
+        Rpt.SetMark('m');
+        asserterror Rpt.RunModal();
+        Mode.Note(Rpt.GetMark());
+        Cases.Read(Rpt);
+        Observer.Observe('seen', Mode.GetSeen());
+        Observer.Expect('seen', 'init 1033 [];pre 2067 [] Ja 1,234.5;init 1033 [];mark ;language 2067;region [];');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure ExecuteError_ThenProcedure()
+    var
+        Observer: Codeunit "Probe Observer";
+        Rpt: Report "LT RVC Start Rpt";
+    begin
+        Mode.Start();
+        Mode.Set('fail', 'yes');
+        Rpt.SetMark('m');
+        asserterror Rpt.Execute('');
+        Mode.Note(Rpt.GetMark());
+        Observer.Observe('seen', Mode.GetSeen());
+        Observer.Expect('seen', 'init 1033 [];pre 1033 [] Yes 1,234.5;mark m;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure SaveAsError_ThenProcedure()
+    var
+        Observer: Codeunit "Probe Observer";
+        Cases: Codeunit "LT RVC Cases";
+        Rpt: Report "LT RVC Start Rpt";
+    begin
+        Mode.Start();
+        Mode.Set('fail', 'yes');
+        Rpt.SetMark('m');
+        Cases.Save(Rpt);
+        Mode.Note(Rpt.GetMark());
+        Observer.Observe('seen', Mode.GetSeen());
+        Observer.Expect('seen', 'init 1033 [];pre 1033 [] Yes 1,234.5;not saved;- - -;mark m;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure RunModalError_SetLanguage_ThenRunModal()
+    var
+        Observer: Codeunit "Probe Observer";
+        Cases: Codeunit "LT RVC Cases";
+        Rpt: Report "LT RVC Start Rpt";
+    begin
+        Mode.Start();
+        Mode.Set('fail', 'yes');
+        asserterror Rpt.RunModal();
+        Mode.Drop('fail');
+        Rpt.Language := 2067;
+        Rpt.RunModal();
+        Cases.Read(Rpt);
+        Observer.Observe('seen', Mode.GetSeen());
+        Observer.Expect('seen', 'init 1033 [];pre 1033 [] Yes 1,234.5;init 1033 [];pre 2067 [] Ja 1,234.5;language 2067;region [];');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure InitLanguage_PreLanguage_SaveAs()
+    var
+        Observer: Codeunit "Probe Observer";
+        Cases: Codeunit "LT RVC Cases";
+        Rpt: Report "LT RVC Start Rpt";
+    begin
+        Mode.Start();
+        Mode.Set('init language', '2067');
+        Mode.Set('pre language', '1031');
+        Cases.Save(Rpt);
+        Cases.Read(Rpt);
+        Observer.Observe('seen', Mode.GetSeen());
+        Observer.Expect('seen', 'init 1033 [];pre 2067 [] Ja 1,234.5;nl-BE en-US 1234.5;language 1031;region [];');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure InitLanguage1031_PreLanguage_SaveAs()
+    var
+        Observer: Codeunit "Probe Observer";
+        Cases: Codeunit "LT RVC Cases";
+        Rpt: Report "LT RVC Start Rpt";
+    begin
+        Mode.Start();
+        Mode.Set('init language', '1031');
+        Mode.Set('pre language', '2067');
+        Cases.Save(Rpt);
+        Cases.Read(Rpt);
+        Observer.Observe('seen', Mode.GetSeen());
+        Observer.Expect('seen', 'init 1033 [];pre 1031 [] Ja 1,234.5;de-DE en-US 1234.5;language 2067;region [];');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure InitLanguage_PreLanguage_StaticSaveAs()
+    var
+        Observer: Codeunit "Probe Observer";
+        Cases: Codeunit "LT RVC Cases";
+    begin
+        Mode.Start();
+        Mode.Set('init language', '2067');
+        Mode.Set('pre language', '1031');
+        Cases.SaveStatic();
+        Observer.Observe('seen', Mode.GetSeen());
+        Observer.Expect('seen', 'init 1033 [];pre 2067 [] Ja 1,234.5;nl-BE en-US 1234.5;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure CallerLanguage_PreLanguage_SaveAs_ThenRead()
+    var
+        Observer: Codeunit "Probe Observer";
+        Cases: Codeunit "LT RVC Cases";
+        Rpt: Report "LT RVC Start Rpt";
+    begin
+        Mode.Start();
+        Rpt.Language := 2067;
+        Mode.Set('pre language', '1031');
+        Cases.Save(Rpt);
+        Cases.Read(Rpt);
+        Observer.Observe('seen', Mode.GetSeen());
+        Observer.Expect('seen', 'init 1033 [];pre 2067 [] Ja 1,234.5;nl-BE en-US 1234.5;language 1031;region [];');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure CallerLanguage1033_PreLanguage_SaveAs()
+    var
+        Observer: Codeunit "Probe Observer";
+        Cases: Codeunit "LT RVC Cases";
+        Rpt: Report "LT RVC Start Rpt";
+    begin
+        Mode.Start();
+        Rpt.Language := 1033;
+        Mode.Set('pre language', '1031');
+        Cases.Save(Rpt);
+        Observer.Observe('seen', Mode.GetSeen());
+        Observer.Expect('seen', 'init 1033 [];pre 1033 [] Yes 1,234.5;en-US en-US 1234.5;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Outer_StaticSaveAs_PreLanguage()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Mode.Start();
+        Mode.Set('inner', 'static saveas');
+        Mode.Set('outer language', '2067');
+        Mode.Set('pre language', '1031');
+        Report.RunModal(Report::"LT RVC Outer Rpt", false);
+        Observer.Observe('seen', Mode.GetSeen());
+        Observer.Expect('seen', 'init 2067 [];pre 2067 [] Ja 1,234.5;de-DE en-US 1234.5;outer 2067 [];');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Outer_SaveAs_PreLanguage()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Mode.Start();
+        Mode.Set('inner', 'saveas');
+        Mode.Set('outer language', '2067');
+        Mode.Set('pre language', '1031');
+        Report.RunModal(Report::"LT RVC Outer Rpt", false);
+        Observer.Observe('seen', Mode.GetSeen());
+        Observer.Expect('seen', 'init 2067 [];pre 2067 [] Ja 1,234.5;de-DE en-US 1234.5;outer 2067 [];');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure QuitInit_RunModal_ThenRead()
+    var
+        Observer: Codeunit "Probe Observer";
+        Cases: Codeunit "LT RVC Cases";
+        Rpt: Report "LT RVC Start Rpt";
+    begin
+        Mode.Start();
+        Mode.Set('init language', '2067');
+        Mode.Set('quit', 'yes');
+        Rpt.RunModal();
+        Cases.Read(Rpt);
+        Observer.Observe('seen', Mode.GetSeen());
+        Observer.Expect('seen', 'init 1033 [];language 2067;region [];');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure QuitInit_Execute_ThenRead()
+    var
+        Observer: Codeunit "Probe Observer";
+        Cases: Codeunit "LT RVC Cases";
+        Rpt: Report "LT RVC Start Rpt";
+    begin
+        Mode.Start();
+        Mode.Set('init language', '2067');
+        Mode.Set('quit', 'yes');
+        Rpt.Execute('');
+        Cases.Read(Rpt);
+        Observer.Observe('seen', Mode.GetSeen());
+        Observer.Expect('seen', 'init 1033 [];language 2067;region [];');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure QuitInit_Run_ThenRead()
+    var
+        Observer: Codeunit "Probe Observer";
+        Cases: Codeunit "LT RVC Cases";
+        Rpt: Report "LT RVC Start Rpt";
+    begin
+        Mode.Start();
+        Mode.Set('init language', '2067');
+        Mode.Set('quit', 'yes');
+        Rpt.Run();
+        Cases.Read(Rpt);
+        Observer.Observe('seen', Mode.GetSeen());
+        Observer.Expect('seen', 'init 1033 [];init 1033 [];language 2067;region [];');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure QuitInit_Read_RunModal_ThenRead()
+    var
+        Observer: Codeunit "Probe Observer";
+        Cases: Codeunit "LT RVC Cases";
+        Rpt: Report "LT RVC Start Rpt";
+    begin
+        Mode.Start();
+        Mode.Set('init language', '2067');
+        Mode.Set('quit', 'yes');
+        Cases.Read(Rpt);
+        Rpt.RunModal();
+        Cases.Read(Rpt);
+        Observer.Observe('seen', Mode.GetSeen());
+        Observer.Expect('seen', 'init 1033 [];language 2067;region [];language 2067;region [];');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure QuitInit_CallerLanguage_RunModal_ThenRead()
+    var
+        Observer: Codeunit "Probe Observer";
+        Cases: Codeunit "LT RVC Cases";
+        Rpt: Report "LT RVC Start Rpt";
+    begin
+        Mode.Start();
+        Mode.Set('quit', 'yes');
+        Rpt.Language := 2067;
+        Rpt.RunModal();
+        Cases.Read(Rpt);
+        Observer.Observe('seen', Mode.GetSeen());
+        Observer.Expect('seen', 'init 1033 [];language 2067;region [];');
         Observer.Verify();
     end;
 }
