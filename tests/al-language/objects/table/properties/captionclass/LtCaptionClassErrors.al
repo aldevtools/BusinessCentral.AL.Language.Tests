@@ -1,3 +1,8 @@
+// BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/properties/devenv-captionclass-property
+// Scope: in-scope
+// Fixtures used: own tables 70486 and 70487 and the other objects of this file; the support app's Assert (codeunit 60021).
+// BC versions: 27.0+
+
 table 70486 "LT CapErr Target"
 {
     fields { field(1; Code; Code[20]) { } }

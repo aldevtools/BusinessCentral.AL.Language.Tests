@@ -3,7 +3,7 @@
 // Fixtures used: Probe Observer (codeunit 69160); own table 70481, table extension 70482, page 70483 and OnResolveCaptionClass
 //   subscriber 70484; translation units in Translations/AL Language Coverage Tests.de-DE.xlf and .nl-NL.xlf.
 // Probe (al-runner issue 11286): the caption of a table field with a CaptionClass while the session language is one for which this app
-//   ships a translation file (1031, 1043), a sublanguage of it (2055, 3079, 2067), or one without a file (1033, 1036). Readers:
+//   ships a translation file (1031, 1043), a sublanguage of it (2055, 3079, 2067), or one without units for these objects (1033, whose file has none, and 1036, no file). Readers:
 //   FieldCaption, FieldRef.Caption, the caption of a TestPage field control, the TestField error text.
 //   A CaptionClass that gives a text wins over the field's translated Caption; an empty CaptionClass, and for FieldCaption an empty
 //   result, give the translated Caption; a Label used by the table procedure or by the subscriber is translated.

@@ -1,7 +1,7 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-work-with-translation-files
 // Scope: in-scope
 // Fixtures used: Probe Observer (69160), LT DK Row (82861) of TranslatedCaptionsDa.al, Translations/AL Language Coverage Tests.da-DK.xlf
-// Probe: al-runner issues 10064 (outside reporter) and 10095; measured with a standalone app on BC 28.5; this pull request run measures the corpus form on 27.5, 28.5 and 29.0.
+// Probe: al-runner issues 10064 (outside reporter) and 10095; measured with a standalone app on BC 28.5; CI also measured 27.5 and 29.0, same results.
 // Facts: a Variant taken from a translated Option field (FieldRef.Value or the field) under da-DK and used under en-US, and the
 //   reverse. StrSubstNo, Message, Error, Format, FieldRef.TestField, Validate into the Text and Code fields and FieldRef.Value :=
 //   give the caption of the language current at use. Text, Code and field := Variant, a Text or Code parameter and FieldError
