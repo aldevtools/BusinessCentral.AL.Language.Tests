@@ -6,6 +6,10 @@
 // local object: the pages' own page types, parts and triggers are under test
 // Probe: al-runner issue 11491: SetValue on the key of a row stored with a blank key; and on a stored row, what the
 //   ignored key write does to the focus and a waiting header reread, and parts in FactBoxes or with part control properties.
+// Result (27.5, 28.5 and 29.0 alike): a row already stored with a blank key keeps it (OpenNew, and New() on a Card and a
+//   Document); on a List and a Worksheet after New() the row is not stored yet and takes the key. A part in the FactBoxes
+//   shows the typed key and stores nothing; a part control that is not editable or not enabled keeps the key. The ignored
+//   write moves the focus to the key control and runs the header reread a part's DrillDown left.
 
 page 83972 "TVE List"
 {
@@ -192,7 +196,8 @@ codeunit 83980 "TVE Tests"
         Seen += ';value=' + P.IdCtl.Value() + ';written=' + Rows();
         P.Close();
         Seen += ';closed=' + Rows();
-        Error('%1', Seen);
+        if Seen <> 'typed=//,;value=;written=//,;closed=/typed/,' then
+            Error('%1', Seen);
     end;
 
     [Test]
@@ -211,7 +216,8 @@ codeunit 83980 "TVE Tests"
         Seen += ';value=' + P.IdCtl.Value() + ';written=' + Rows();
         P.Close();
         Seen += ';closed=' + Rows();
-        Error('%1', Seen);
+        if Seen <> 'typed=//,;value=;written=//,;closed=/typed/,' then
+            Error('%1', Seen);
     end;
 
     [Test]
@@ -230,26 +236,20 @@ codeunit 83980 "TVE Tests"
         Seen += ';value=' + P.IdCtl.Value() + ';written=' + Rows();
         P.Close();
         Seen += ';closed=' + Rows();
-        Error('%1', Seen);
+        if Seen <> 'typed=//,;value=;written=//,;closed=/typed/,' then
+            Error('%1', Seen);
     end;
 
     [Test]
     procedure TestField_SetValue_BlankKey_Worksheet_OpenNew_NameFirst()
-    // CLAIM: SetValue on the key after a field outside the key was typed first, Worksheet opened with OpenNew.
+    // CLAIM: A Worksheet cannot be opened with OpenNew, so it has no such blank-key row.
     var
-        Row: Record "TVM Row";
         P: TestPage "TVS Worksheet";
-        Seen: Text;
     begin
         Initialize();
-        P.OpenNew();
-        P.NameCtl.SetValue('typed');
-        Seen := 'typed=' + Rows();
-        P.IdCtl.SetValue('K');
-        Seen += ';value=' + P.IdCtl.Value() + ';written=' + Rows();
-        P.Close();
-        Seen += ';closed=' + Rows();
-        Error('%1', Seen);
+        asserterror P.OpenNew();
+        if GetLastErrorText() <> 'The view mode ''Create'' is not supported by the page ID ''80734''.' then
+            Error('%1', GetLastErrorText());
     end;
 
     [Test]
@@ -270,7 +270,8 @@ codeunit 83980 "TVE Tests"
         Seen += ';value=' + P.IdCtl.Value() + ';written=' + Rows();
         P.Close();
         Seen += ';closed=' + Rows();
-        Error('%1', Seen);
+        if Seen <> 'typed=H/name/,;value=K;written=H/name/,;closed=H/name/,K/typed/,' then
+            Error('%1', Seen);
     end;
 
     [Test]
@@ -291,7 +292,8 @@ codeunit 83980 "TVE Tests"
         Seen += ';value=' + P.IdCtl.Value() + ';written=' + Rows();
         P.Close();
         Seen += ';closed=' + Rows();
-        Error('%1', Seen);
+        if Seen <> 'typed=//,H/name/,;value=;written=//,H/name/,;closed=/typed/,H/name/,' then
+            Error('%1', Seen);
     end;
 
     [Test]
@@ -312,7 +314,8 @@ codeunit 83980 "TVE Tests"
         Seen += ';value=' + P.IdCtl.Value() + ';written=' + Rows();
         P.Close();
         Seen += ';closed=' + Rows();
-        Error('%1', Seen);
+        if Seen <> 'typed=//,H/name/,;value=;written=//,H/name/,;closed=/typed/,H/name/,' then
+            Error('%1', Seen);
     end;
 
     [Test]
@@ -333,7 +336,8 @@ codeunit 83980 "TVE Tests"
         Seen += ';value=' + P.IdCtl.Value() + ';written=' + Rows();
         P.Close();
         Seen += ';closed=' + Rows();
-        Error('%1', Seen);
+        if Seen <> 'typed=H/name/,;value=K;written=H/name/,;closed=H/name/,K/typed/,' then
+            Error('%1', Seen);
     end;
 
     [Test]
@@ -358,7 +362,8 @@ codeunit 83980 "TVE Tests"
         Seen += ';code2=' + Rows();
         P.Close();
         Seen += ';closed=' + Rows();
-        Error('%1', Seen);
+        if Seen <> 'first=H/name/,;key=H/name/,;name=H/a/,;code2=/b/,H/a/,;closed=/b/C,H/a/,' then
+            Error('%1', Seen);
     end;
 
     [Test]
@@ -381,7 +386,8 @@ codeunit 83980 "TVE Tests"
         Seen += ';code2=' + Rows();
         P.Close();
         Seen += ';closed=' + Rows();
-        Error('%1', Seen);
+        if Seen <> 'first=H/name/,;name=H/a/,;code2=H/a/,;closed=/b/C,H/a/,' then
+            Error('%1', Seen);
     end;
 
     [Test]
@@ -406,7 +412,8 @@ codeunit 83980 "TVE Tests"
         Seen += ';code2=' + Rows();
         P.Close();
         Seen += ';closed=' + Rows();
-        Error('%1', Seen);
+        if Seen <> 'first=H/name/,;key=H/name/,;name=//,H/a/,;code2=//,H/a/,;closed=/b/C,H/a/,' then
+            Error('%1', Seen);
     end;
 
     [Test]
@@ -429,7 +436,8 @@ codeunit 83980 "TVE Tests"
         Seen += ';code2=' + Rows();
         P.Close();
         Seen += ';closed=' + Rows();
-        Error('%1', Seen);
+        if Seen <> 'first=H/name/,;name=H/a/,;code2=/b/,H/a/,;closed=/b/C,H/a/,' then
+            Error('%1', Seen);
     end;
 
     [Test]
@@ -449,7 +457,8 @@ codeunit 83980 "TVE Tests"
         Seen += ';name=' + P.NameCtl.Value() + ';after=' + Rows();
         P.Close();
         Seen += ';closed=' + Rows();
-        Error('%1', Seen);
+        if Seen <> 'before=H/drilled/,;name=drilled;after=H/drilled/,;closed=H/drilled/,' then
+            Error('%1', Seen);
     end;
 
     [Test]
@@ -468,7 +477,8 @@ codeunit 83980 "TVE Tests"
         Seen += ';name=' + P.NameCtl.Value() + ';after=' + Rows();
         P.Close();
         Seen += ';closed=' + Rows();
-        Error('%1', Seen);
+        if Seen <> 'before=H/drilled/,;name=name;after=H/drilled/,;closed=H/drilled/,' then
+            Error('%1', Seen);
     end;
 
     [Test]
@@ -488,7 +498,8 @@ codeunit 83980 "TVE Tests"
         Seen += ';err=' + GetLastErrorText() + ';value=' + P.Lines.IdCtl.Value() + ';written=' + Rows();
         P.Close();
         Seen += ';closed=' + Rows();
-        Error('%1', Seen);
+        if Seen <> 'at=H;ok=Yes;err=;value=K;written=H/name/,;closed=H/name/,' then
+            Error('%1', Seen);
     end;
 
     [Test]
@@ -508,7 +519,8 @@ codeunit 83980 "TVE Tests"
         Seen += ';err=' + GetLastErrorText() + ';value=' + P.Lines.IdCtl.Value() + ';written=' + Rows();
         P.Close();
         Seen += ';closed=' + Rows();
-        Error('%1', Seen);
+        if Seen <> 'at=H;ok=Yes;err=;value=K;written=H/name/,;closed=H/name/,' then
+            Error('%1', Seen);
     end;
 
     [Test]
@@ -528,7 +540,8 @@ codeunit 83980 "TVE Tests"
         Seen += ';err=' + GetLastErrorText() + ';value=' + P.Lines.IdCtl.Value() + ';written=' + Rows();
         P.Close();
         Seen += ';closed=' + Rows();
-        Error('%1', Seen);
+        if Seen <> 'at=H;ok=Yes;err=;value=H;written=H/name/,;closed=H/name/,' then
+            Error('%1', Seen);
     end;
 
     [Test]
@@ -548,7 +561,8 @@ codeunit 83980 "TVE Tests"
         Seen += ';err=' + GetLastErrorText() + ';value=' + P.Lines.IdCtl.Value() + ';written=' + Rows();
         P.Close();
         Seen += ';closed=' + Rows();
-        Error('%1', Seen);
+        if Seen <> 'at=H;ok=Yes;err=;value=H;written=H/name/,;closed=H/name/,' then
+            Error('%1', Seen);
     end;
 
     [TryFunction]
