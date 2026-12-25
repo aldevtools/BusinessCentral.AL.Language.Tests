@@ -2,12 +2,12 @@
 //   https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/report/report-saveas-method
 // Scope: in-scope
 // Fixtures used: Probe Observer (69160), table RPT ColErr Row (82740) of ColumnSourceErrors.al, codeunit RPT ColErr Meth2 (64070) of ColumnSourceErrorsMore.al
-// local object: the layout declarations of the reports 80271-80277 are the thing under test
-//   (the report layouts RceColErrL*.rdlc are written by the AL compiler when missing).
+// local object: the layout declarations of the reports 80271-80277, 80279 and 80280 are the thing under test
+//   (the report layouts RceColErrL*.rdlc and RceColErrL*.docx are written by the AL compiler when missing).
 // Probe (al-runner issue 6924, a partner suite): follow-up of ColumnSourceErrorsFormats.al, whose reports declare no layout or one
 //   RDLC layout. This file measures an error raised while a dataset column source is evaluated for reports that declare two layouts, an RDLC
 //   and a Word layout, and for a report with only a Word layout.
-// Area: Report.SaveAs of seven reports in the formats Xml, Pdf, Excel, Word and Html, without and with a RecordRef, each as a statement and
+// Area: Report.SaveAs of nine reports in the formats Xml, Pdf, Excel, Word and Html, without and with a RecordRef, each as a statement and
 //   as Ok := Report.SaveAs, in a TryFunction. Cells <Report>_<Format>_<NoRecordRef or RecordRef>_<Outcome>. Reports:
 //   - RdlcWord (80271): RDLCLayout and WordLayout, DefaultLayout = RDLC.
 //   - WordRdlc (80272): RDLCLayout and WordLayout, DefaultLayout = Word.
@@ -16,9 +16,14 @@
 //   - RenderRdlc (80275): a rendering section with an RDLC and a Word layout, DefaultRenderingLayout names the RDLC layout.
 //   - RenderWord (80276): a rendering section with an RDLC and a Word layout, DefaultRenderingLayout names the Word layout.
 //   - Partner (80277): as RdlcWord, with EnableExternalImages, WordMergeDataItem, OnInitReport, a request page with OnInit, and the column on an Integer item inside the top item.
+//   - WordFirst (80279): WordLayout and then RDLCLayout, no DefaultLayout.
+//   - WordFirstRdlc (80280): WordLayout and then RDLCLayout, DefaultLayout = RDLC.
 // Not measured: an Excel layout beside the others, a layout selected by a Report Layout Selection row, two layouts of one kind, a report
 //   extension, Report.Run and Report.Execute, a report variable.
-// Results: predicted from the cells of ColumnSourceErrorsFormats.al, not measured yet.
+// Results (80271-80277 measured on BC 27.5, 28.5 and 29.0, 80279 and 80280 on BC 28.5): the default layout decides, that is DefaultRenderingLayout, else DefaultLayout, else RDLC.
+//   - RDLC default: Xml, Pdf, Excel and Word raise the column error (ReportSourceExpression), Html raises ReportUnsupportedFormat.
+//   - Word default: Xml, Pdf, Word and Html raise the column error, Excel raises ReportUnsupportedFormat.
+//   - The other layout, the order of the two layout properties and the RecordRef change nothing. No output is written, and Ok := Report.SaveAs answers false.
 // BC versions: 27-29
 
 report 80271 "RPT ColErr L RdlcWord"
@@ -210,6 +215,45 @@ report 80277 "RPT ColErr L Partner"
     var
         Meth: Codeunit "RPT ColErr Meth2";
         Copies: Integer;
+}
+
+report 80279 "RPT ColErr L WordFirst"
+{
+    WordLayout = './reports/dataset/RceColErrL8.docx';
+    RDLCLayout = './_fixtures/layouts/RceColErrL8.rdlc';
+    UseRequestPage = false;
+
+    dataset
+    {
+        dataitem(Row; "RPT ColErr Row")
+        {
+            column(Id; Row.Id) { }
+            column(Val; Meth.Fail(Row.Mode, Row.Id)) { }
+        }
+    }
+
+    var
+        Meth: Codeunit "RPT ColErr Meth2";
+}
+
+report 80280 "RPT ColErr L WordFirstRdlc"
+{
+    DefaultLayout = RDLC;
+    WordLayout = './reports/dataset/RceColErrL9.docx';
+    RDLCLayout = './_fixtures/layouts/RceColErrL9.rdlc';
+    UseRequestPage = false;
+
+    dataset
+    {
+        dataitem(Row; "RPT ColErr Row")
+        {
+            column(Id; Row.Id) { }
+            column(Val; Meth.Fail(Row.Mode, Row.Id)) { }
+        }
+    }
+
+    var
+        Meth: Codeunit "RPT ColErr Meth2";
 }
 
 codeunit 80278 "RPT ColErr Layouts Tests"
@@ -1532,6 +1576,366 @@ codeunit 80278 "RPT ColErr Layouts Tests"
     begin
         Initialize();
         Both(Report::"RPT ColErr L Partner", ReportFormat::Html, true);
+        Observer.Expect('stmt|try', 'No');
+        Observer.Expect('stmt|text', 'The Html output format is not supported by the current report layout format.');
+        Observer.Expect('stmt|code', 'ReportUnsupportedFormat');
+        Observer.Expect('stmt|output', 'No');
+        Observer.Expect('bool|try', 'Yes');
+        Observer.Expect('bool|text', 'The Html output format is not supported by the current report layout format.');
+        Observer.Expect('bool|code', 'ReportUnsupportedFormat');
+        Observer.Expect('bool|output', 'No');
+        Observer.Expect('bool|ok', 'No');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure WordFirst_Xml_NoRecordRef_ColumnError()
+    // CLAIM: Report.SaveAs as Xml without a RecordRef of a report with WordLayout and then RDLCLayout, no DefaultLayout, whose column source raises an error, raises the column error; Ok := Report.SaveAs answers false with the same last error.
+    begin
+        Initialize();
+        Both(Report::"RPT ColErr L WordFirst", ReportFormat::Xml, false);
+        Observer.Expect('stmt|try', 'No');
+        Observer.Expect('stmt|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Literal failure');
+        Observer.Expect('stmt|code', 'ReportSourceExpression');
+        Observer.Expect('stmt|output', 'No');
+        Observer.Expect('bool|try', 'Yes');
+        Observer.Expect('bool|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Literal failure');
+        Observer.Expect('bool|code', 'ReportSourceExpression');
+        Observer.Expect('bool|output', 'No');
+        Observer.Expect('bool|ok', 'No');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure WordFirst_Xml_RecordRef_ColumnError()
+    // CLAIM: Report.SaveAs as Xml with a RecordRef of a report with WordLayout and then RDLCLayout, no DefaultLayout, whose column source raises an error, raises the column error; Ok := Report.SaveAs answers false with the same last error.
+    begin
+        Initialize();
+        Both(Report::"RPT ColErr L WordFirst", ReportFormat::Xml, true);
+        Observer.Expect('stmt|try', 'No');
+        Observer.Expect('stmt|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Literal failure');
+        Observer.Expect('stmt|code', 'ReportSourceExpression');
+        Observer.Expect('stmt|output', 'No');
+        Observer.Expect('bool|try', 'Yes');
+        Observer.Expect('bool|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Literal failure');
+        Observer.Expect('bool|code', 'ReportSourceExpression');
+        Observer.Expect('bool|output', 'No');
+        Observer.Expect('bool|ok', 'No');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure WordFirst_Pdf_NoRecordRef_ColumnError()
+    // CLAIM: Report.SaveAs as Pdf without a RecordRef of a report with WordLayout and then RDLCLayout, no DefaultLayout, whose column source raises an error, raises the column error; Ok := Report.SaveAs answers false with the same last error.
+    begin
+        Initialize();
+        Both(Report::"RPT ColErr L WordFirst", ReportFormat::Pdf, false);
+        Observer.Expect('stmt|try', 'No');
+        Observer.Expect('stmt|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Literal failure');
+        Observer.Expect('stmt|code', 'ReportSourceExpression');
+        Observer.Expect('stmt|output', 'No');
+        Observer.Expect('bool|try', 'Yes');
+        Observer.Expect('bool|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Literal failure');
+        Observer.Expect('bool|code', 'ReportSourceExpression');
+        Observer.Expect('bool|output', 'No');
+        Observer.Expect('bool|ok', 'No');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure WordFirst_Pdf_RecordRef_ColumnError()
+    // CLAIM: Report.SaveAs as Pdf with a RecordRef of a report with WordLayout and then RDLCLayout, no DefaultLayout, whose column source raises an error, raises the column error; Ok := Report.SaveAs answers false with the same last error.
+    begin
+        Initialize();
+        Both(Report::"RPT ColErr L WordFirst", ReportFormat::Pdf, true);
+        Observer.Expect('stmt|try', 'No');
+        Observer.Expect('stmt|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Literal failure');
+        Observer.Expect('stmt|code', 'ReportSourceExpression');
+        Observer.Expect('stmt|output', 'No');
+        Observer.Expect('bool|try', 'Yes');
+        Observer.Expect('bool|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Literal failure');
+        Observer.Expect('bool|code', 'ReportSourceExpression');
+        Observer.Expect('bool|output', 'No');
+        Observer.Expect('bool|ok', 'No');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure WordFirst_Excel_NoRecordRef_ColumnError()
+    // CLAIM: Report.SaveAs as Excel without a RecordRef of a report with WordLayout and then RDLCLayout, no DefaultLayout, whose column source raises an error, raises the column error; Ok := Report.SaveAs answers false with the same last error.
+    begin
+        Initialize();
+        Both(Report::"RPT ColErr L WordFirst", ReportFormat::Excel, false);
+        Observer.Expect('stmt|try', 'No');
+        Observer.Expect('stmt|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Literal failure');
+        Observer.Expect('stmt|code', 'ReportSourceExpression');
+        Observer.Expect('stmt|output', 'No');
+        Observer.Expect('bool|try', 'Yes');
+        Observer.Expect('bool|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Literal failure');
+        Observer.Expect('bool|code', 'ReportSourceExpression');
+        Observer.Expect('bool|output', 'No');
+        Observer.Expect('bool|ok', 'No');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure WordFirst_Excel_RecordRef_ColumnError()
+    // CLAIM: Report.SaveAs as Excel with a RecordRef of a report with WordLayout and then RDLCLayout, no DefaultLayout, whose column source raises an error, raises the column error; Ok := Report.SaveAs answers false with the same last error.
+    begin
+        Initialize();
+        Both(Report::"RPT ColErr L WordFirst", ReportFormat::Excel, true);
+        Observer.Expect('stmt|try', 'No');
+        Observer.Expect('stmt|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Literal failure');
+        Observer.Expect('stmt|code', 'ReportSourceExpression');
+        Observer.Expect('stmt|output', 'No');
+        Observer.Expect('bool|try', 'Yes');
+        Observer.Expect('bool|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Literal failure');
+        Observer.Expect('bool|code', 'ReportSourceExpression');
+        Observer.Expect('bool|output', 'No');
+        Observer.Expect('bool|ok', 'No');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure WordFirst_Word_NoRecordRef_ColumnError()
+    // CLAIM: Report.SaveAs as Word without a RecordRef of a report with WordLayout and then RDLCLayout, no DefaultLayout, whose column source raises an error, raises the column error; Ok := Report.SaveAs answers false with the same last error.
+    begin
+        Initialize();
+        Both(Report::"RPT ColErr L WordFirst", ReportFormat::Word, false);
+        Observer.Expect('stmt|try', 'No');
+        Observer.Expect('stmt|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Literal failure');
+        Observer.Expect('stmt|code', 'ReportSourceExpression');
+        Observer.Expect('stmt|output', 'No');
+        Observer.Expect('bool|try', 'Yes');
+        Observer.Expect('bool|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Literal failure');
+        Observer.Expect('bool|code', 'ReportSourceExpression');
+        Observer.Expect('bool|output', 'No');
+        Observer.Expect('bool|ok', 'No');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure WordFirst_Word_RecordRef_ColumnError()
+    // CLAIM: Report.SaveAs as Word with a RecordRef of a report with WordLayout and then RDLCLayout, no DefaultLayout, whose column source raises an error, raises the column error; Ok := Report.SaveAs answers false with the same last error.
+    begin
+        Initialize();
+        Both(Report::"RPT ColErr L WordFirst", ReportFormat::Word, true);
+        Observer.Expect('stmt|try', 'No');
+        Observer.Expect('stmt|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Literal failure');
+        Observer.Expect('stmt|code', 'ReportSourceExpression');
+        Observer.Expect('stmt|output', 'No');
+        Observer.Expect('bool|try', 'Yes');
+        Observer.Expect('bool|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Literal failure');
+        Observer.Expect('bool|code', 'ReportSourceExpression');
+        Observer.Expect('bool|output', 'No');
+        Observer.Expect('bool|ok', 'No');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure WordFirst_Html_NoRecordRef_UnsupportedFormat()
+    // CLAIM: Report.SaveAs as Html without a RecordRef of a report with WordLayout and then RDLCLayout, no DefaultLayout, whose column source raises an error, raises the unsupported format error; Ok := Report.SaveAs answers false with the same last error.
+    begin
+        Initialize();
+        Both(Report::"RPT ColErr L WordFirst", ReportFormat::Html, false);
+        Observer.Expect('stmt|try', 'No');
+        Observer.Expect('stmt|text', 'The Html output format is not supported by the current report layout format.');
+        Observer.Expect('stmt|code', 'ReportUnsupportedFormat');
+        Observer.Expect('stmt|output', 'No');
+        Observer.Expect('bool|try', 'Yes');
+        Observer.Expect('bool|text', 'The Html output format is not supported by the current report layout format.');
+        Observer.Expect('bool|code', 'ReportUnsupportedFormat');
+        Observer.Expect('bool|output', 'No');
+        Observer.Expect('bool|ok', 'No');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure WordFirst_Html_RecordRef_UnsupportedFormat()
+    // CLAIM: Report.SaveAs as Html with a RecordRef of a report with WordLayout and then RDLCLayout, no DefaultLayout, whose column source raises an error, raises the unsupported format error; Ok := Report.SaveAs answers false with the same last error.
+    begin
+        Initialize();
+        Both(Report::"RPT ColErr L WordFirst", ReportFormat::Html, true);
+        Observer.Expect('stmt|try', 'No');
+        Observer.Expect('stmt|text', 'The Html output format is not supported by the current report layout format.');
+        Observer.Expect('stmt|code', 'ReportUnsupportedFormat');
+        Observer.Expect('stmt|output', 'No');
+        Observer.Expect('bool|try', 'Yes');
+        Observer.Expect('bool|text', 'The Html output format is not supported by the current report layout format.');
+        Observer.Expect('bool|code', 'ReportUnsupportedFormat');
+        Observer.Expect('bool|output', 'No');
+        Observer.Expect('bool|ok', 'No');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure WordFirstRdlc_Xml_NoRecordRef_ColumnError()
+    // CLAIM: Report.SaveAs as Xml without a RecordRef of a report with WordLayout and then RDLCLayout, DefaultLayout = RDLC, whose column source raises an error, raises the column error; Ok := Report.SaveAs answers false with the same last error.
+    begin
+        Initialize();
+        Both(Report::"RPT ColErr L WordFirstRdlc", ReportFormat::Xml, false);
+        Observer.Expect('stmt|try', 'No');
+        Observer.Expect('stmt|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Literal failure');
+        Observer.Expect('stmt|code', 'ReportSourceExpression');
+        Observer.Expect('stmt|output', 'No');
+        Observer.Expect('bool|try', 'Yes');
+        Observer.Expect('bool|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Literal failure');
+        Observer.Expect('bool|code', 'ReportSourceExpression');
+        Observer.Expect('bool|output', 'No');
+        Observer.Expect('bool|ok', 'No');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure WordFirstRdlc_Xml_RecordRef_ColumnError()
+    // CLAIM: Report.SaveAs as Xml with a RecordRef of a report with WordLayout and then RDLCLayout, DefaultLayout = RDLC, whose column source raises an error, raises the column error; Ok := Report.SaveAs answers false with the same last error.
+    begin
+        Initialize();
+        Both(Report::"RPT ColErr L WordFirstRdlc", ReportFormat::Xml, true);
+        Observer.Expect('stmt|try', 'No');
+        Observer.Expect('stmt|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Literal failure');
+        Observer.Expect('stmt|code', 'ReportSourceExpression');
+        Observer.Expect('stmt|output', 'No');
+        Observer.Expect('bool|try', 'Yes');
+        Observer.Expect('bool|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Literal failure');
+        Observer.Expect('bool|code', 'ReportSourceExpression');
+        Observer.Expect('bool|output', 'No');
+        Observer.Expect('bool|ok', 'No');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure WordFirstRdlc_Pdf_NoRecordRef_ColumnError()
+    // CLAIM: Report.SaveAs as Pdf without a RecordRef of a report with WordLayout and then RDLCLayout, DefaultLayout = RDLC, whose column source raises an error, raises the column error; Ok := Report.SaveAs answers false with the same last error.
+    begin
+        Initialize();
+        Both(Report::"RPT ColErr L WordFirstRdlc", ReportFormat::Pdf, false);
+        Observer.Expect('stmt|try', 'No');
+        Observer.Expect('stmt|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Literal failure');
+        Observer.Expect('stmt|code', 'ReportSourceExpression');
+        Observer.Expect('stmt|output', 'No');
+        Observer.Expect('bool|try', 'Yes');
+        Observer.Expect('bool|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Literal failure');
+        Observer.Expect('bool|code', 'ReportSourceExpression');
+        Observer.Expect('bool|output', 'No');
+        Observer.Expect('bool|ok', 'No');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure WordFirstRdlc_Pdf_RecordRef_ColumnError()
+    // CLAIM: Report.SaveAs as Pdf with a RecordRef of a report with WordLayout and then RDLCLayout, DefaultLayout = RDLC, whose column source raises an error, raises the column error; Ok := Report.SaveAs answers false with the same last error.
+    begin
+        Initialize();
+        Both(Report::"RPT ColErr L WordFirstRdlc", ReportFormat::Pdf, true);
+        Observer.Expect('stmt|try', 'No');
+        Observer.Expect('stmt|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Literal failure');
+        Observer.Expect('stmt|code', 'ReportSourceExpression');
+        Observer.Expect('stmt|output', 'No');
+        Observer.Expect('bool|try', 'Yes');
+        Observer.Expect('bool|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Literal failure');
+        Observer.Expect('bool|code', 'ReportSourceExpression');
+        Observer.Expect('bool|output', 'No');
+        Observer.Expect('bool|ok', 'No');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure WordFirstRdlc_Excel_NoRecordRef_ColumnError()
+    // CLAIM: Report.SaveAs as Excel without a RecordRef of a report with WordLayout and then RDLCLayout, DefaultLayout = RDLC, whose column source raises an error, raises the column error; Ok := Report.SaveAs answers false with the same last error.
+    begin
+        Initialize();
+        Both(Report::"RPT ColErr L WordFirstRdlc", ReportFormat::Excel, false);
+        Observer.Expect('stmt|try', 'No');
+        Observer.Expect('stmt|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Literal failure');
+        Observer.Expect('stmt|code', 'ReportSourceExpression');
+        Observer.Expect('stmt|output', 'No');
+        Observer.Expect('bool|try', 'Yes');
+        Observer.Expect('bool|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Literal failure');
+        Observer.Expect('bool|code', 'ReportSourceExpression');
+        Observer.Expect('bool|output', 'No');
+        Observer.Expect('bool|ok', 'No');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure WordFirstRdlc_Excel_RecordRef_ColumnError()
+    // CLAIM: Report.SaveAs as Excel with a RecordRef of a report with WordLayout and then RDLCLayout, DefaultLayout = RDLC, whose column source raises an error, raises the column error; Ok := Report.SaveAs answers false with the same last error.
+    begin
+        Initialize();
+        Both(Report::"RPT ColErr L WordFirstRdlc", ReportFormat::Excel, true);
+        Observer.Expect('stmt|try', 'No');
+        Observer.Expect('stmt|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Literal failure');
+        Observer.Expect('stmt|code', 'ReportSourceExpression');
+        Observer.Expect('stmt|output', 'No');
+        Observer.Expect('bool|try', 'Yes');
+        Observer.Expect('bool|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Literal failure');
+        Observer.Expect('bool|code', 'ReportSourceExpression');
+        Observer.Expect('bool|output', 'No');
+        Observer.Expect('bool|ok', 'No');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure WordFirstRdlc_Word_NoRecordRef_ColumnError()
+    // CLAIM: Report.SaveAs as Word without a RecordRef of a report with WordLayout and then RDLCLayout, DefaultLayout = RDLC, whose column source raises an error, raises the column error; Ok := Report.SaveAs answers false with the same last error.
+    begin
+        Initialize();
+        Both(Report::"RPT ColErr L WordFirstRdlc", ReportFormat::Word, false);
+        Observer.Expect('stmt|try', 'No');
+        Observer.Expect('stmt|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Literal failure');
+        Observer.Expect('stmt|code', 'ReportSourceExpression');
+        Observer.Expect('stmt|output', 'No');
+        Observer.Expect('bool|try', 'Yes');
+        Observer.Expect('bool|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Literal failure');
+        Observer.Expect('bool|code', 'ReportSourceExpression');
+        Observer.Expect('bool|output', 'No');
+        Observer.Expect('bool|ok', 'No');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure WordFirstRdlc_Word_RecordRef_ColumnError()
+    // CLAIM: Report.SaveAs as Word with a RecordRef of a report with WordLayout and then RDLCLayout, DefaultLayout = RDLC, whose column source raises an error, raises the column error; Ok := Report.SaveAs answers false with the same last error.
+    begin
+        Initialize();
+        Both(Report::"RPT ColErr L WordFirstRdlc", ReportFormat::Word, true);
+        Observer.Expect('stmt|try', 'No');
+        Observer.Expect('stmt|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Literal failure');
+        Observer.Expect('stmt|code', 'ReportSourceExpression');
+        Observer.Expect('stmt|output', 'No');
+        Observer.Expect('bool|try', 'Yes');
+        Observer.Expect('bool|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Literal failure');
+        Observer.Expect('bool|code', 'ReportSourceExpression');
+        Observer.Expect('bool|output', 'No');
+        Observer.Expect('bool|ok', 'No');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure WordFirstRdlc_Html_NoRecordRef_UnsupportedFormat()
+    // CLAIM: Report.SaveAs as Html without a RecordRef of a report with WordLayout and then RDLCLayout, DefaultLayout = RDLC, whose column source raises an error, raises the unsupported format error; Ok := Report.SaveAs answers false with the same last error.
+    begin
+        Initialize();
+        Both(Report::"RPT ColErr L WordFirstRdlc", ReportFormat::Html, false);
+        Observer.Expect('stmt|try', 'No');
+        Observer.Expect('stmt|text', 'The Html output format is not supported by the current report layout format.');
+        Observer.Expect('stmt|code', 'ReportUnsupportedFormat');
+        Observer.Expect('stmt|output', 'No');
+        Observer.Expect('bool|try', 'Yes');
+        Observer.Expect('bool|text', 'The Html output format is not supported by the current report layout format.');
+        Observer.Expect('bool|code', 'ReportUnsupportedFormat');
+        Observer.Expect('bool|output', 'No');
+        Observer.Expect('bool|ok', 'No');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure WordFirstRdlc_Html_RecordRef_UnsupportedFormat()
+    // CLAIM: Report.SaveAs as Html with a RecordRef of a report with WordLayout and then RDLCLayout, DefaultLayout = RDLC, whose column source raises an error, raises the unsupported format error; Ok := Report.SaveAs answers false with the same last error.
+    begin
+        Initialize();
+        Both(Report::"RPT ColErr L WordFirstRdlc", ReportFormat::Html, true);
         Observer.Expect('stmt|try', 'No');
         Observer.Expect('stmt|text', 'The Html output format is not supported by the current report layout format.');
         Observer.Expect('stmt|code', 'ReportUnsupportedFormat');

@@ -586,8 +586,8 @@ codeunit 75438 "LT NCI Subs"
         end;
     end;
 
-    // Microsoft tables that hold rows before this app is installed. The number of rows differs between artifacts: it is
-    // logged ('Count') and only "zero or not" ('Count is 0') is asserted.
+    // Microsoft tables. Their rows differ between versions and artifacts: the row count is logged ('Count'), and the tests
+    // assert only that IsEmpty, 'Count is 0' and FindFirst of this install agree.
     [TryFunction]
     local procedure TryMs(TableNo: Integer; Op: Text; Via: Text; Company: Text; var Facts: Text)
     var

@@ -8,6 +8,9 @@
 //   RecordRef.Open(No, false, Company), RecordRef.ChangeCompany) reads that company's rows as a test session does; only a
 //   record that names no company raises "You must choose a company before you can access the "<caption>" table.".
 //   The error code was DB:Ok; it is logged and not asserted here.
+// Not asserted: which companies hold rows of the Microsoft tables 50 and 308, and their row counts. The install code
+//   reads them at publish time and the answer differs between BC versions (the other company has no 'No. Series' rows on
+//   BC 27.5), so only the agreement of IsEmpty, Count and FindFirst of one install is asserted for them.
 // Not measured here: other writes on a named company, CalcFields, CalcSums, CountApprox, GetBySystemId, LockTable,
 //   Find('+'); Get, FindLast, Find('-') and FindSet on the Microsoft tables; upgrade code.
 // BC versions: 27 - 29
@@ -805,117 +808,76 @@ codeunit 75439 "LT NCI Named Company Tests"
         Observer.Verify();
     end;
 
-    // Zero or not is known from the database the app is installed into: the first company has rows in tables 50 and 308,
-    // the last one has rows in 308 only. No row count is asserted, because it differs between artifacts.
+    // Which companies hold rows of the Microsoft tables 50 and 308 differs between BC versions and artifacts, so no test
+    // asserts it. Asserted: the read through the named company succeeds, and the three reads of one install agree.
+    local procedure VerifyMsReadsAgree(Grp: Text)
+    var
+        Log: Record "LT NCI Read";
+        Observer: Codeunit "Probe Observer";
+        Empty: Boolean;
+    begin
+        if Log.Get(Grp, 'IsEmpty') then
+            Empty := Log.Facts = 'Yes';
+        ObserveCell(Observer, Grp, 'IsEmpty');
+        ObserveCell(Observer, Grp, 'Count is 0');
+        ObserveCell(Observer, Grp, 'FindFirst');
+        if Empty then begin
+            Observer.Expect('IsEmpty', 'Yes');
+            Observer.Expect('Count is 0', 'Yes');
+            Observer.Expect('FindFirst', 'No');
+        end else begin
+            Observer.Expect('IsEmpty', 'No');
+            Observer.Expect('Count is 0', 'No');
+            Observer.Expect('FindFirst', 'Yes');
+        end;
+        Observer.Verify();
+    end;
+
     [Test]
     procedure PerDatabase_AccountingPeriod_RecordRefOpen_SessionCompany()
-    var
-        Observer: Codeunit "Probe Observer";
     begin
-        ObserveCell(Observer, '50 open session', 'IsEmpty');
-        ObserveCell(Observer, '50 open session', 'Count is 0');
-        ObserveCell(Observer, '50 open session', 'FindFirst');
-        Observer.Expect('IsEmpty', 'No');
-        Observer.Expect('Count is 0', 'No');
-        Observer.Expect('FindFirst', 'Yes');
-        Observer.Verify();
+        VerifyMsReadsAgree('50 open session');
     end;
 
     [Test]
     procedure PerDatabase_AccountingPeriod_RecordRefOpen_OtherCompany()
-    var
-        Observer: Codeunit "Probe Observer";
     begin
-        ObserveCell(Observer, '50 open other', 'IsEmpty');
-        ObserveCell(Observer, '50 open other', 'Count is 0');
-        ObserveCell(Observer, '50 open other', 'FindFirst');
-        Observer.Expect('IsEmpty', 'Yes');
-        Observer.Expect('Count is 0', 'Yes');
-        Observer.Expect('FindFirst', 'No');
-        Observer.Verify();
+        VerifyMsReadsAgree('50 open other');
     end;
 
     [Test]
     procedure PerDatabase_AccountingPeriod_RecordRefChangeCompany_SessionCompany()
-    var
-        Observer: Codeunit "Probe Observer";
     begin
-        ObserveCell(Observer, '50 refcc session', 'IsEmpty');
-        ObserveCell(Observer, '50 refcc session', 'Count is 0');
-        ObserveCell(Observer, '50 refcc session', 'FindFirst');
-        Observer.Expect('IsEmpty', 'No');
-        Observer.Expect('Count is 0', 'No');
-        Observer.Expect('FindFirst', 'Yes');
-        Observer.Verify();
+        VerifyMsReadsAgree('50 refcc session');
     end;
 
     [Test]
     procedure PerDatabase_AccountingPeriod_RecordRefChangeCompany_OtherCompany()
-    var
-        Observer: Codeunit "Probe Observer";
     begin
-        ObserveCell(Observer, '50 refcc other', 'IsEmpty');
-        ObserveCell(Observer, '50 refcc other', 'Count is 0');
-        ObserveCell(Observer, '50 refcc other', 'FindFirst');
-        Observer.Expect('IsEmpty', 'Yes');
-        Observer.Expect('Count is 0', 'Yes');
-        Observer.Expect('FindFirst', 'No');
-        Observer.Verify();
+        VerifyMsReadsAgree('50 refcc other');
     end;
 
     [Test]
     procedure PerDatabase_NoSeries_RecordRefOpen_SessionCompany()
-    var
-        Observer: Codeunit "Probe Observer";
     begin
-        ObserveCell(Observer, '308 open session', 'IsEmpty');
-        ObserveCell(Observer, '308 open session', 'Count is 0');
-        ObserveCell(Observer, '308 open session', 'FindFirst');
-        Observer.Expect('IsEmpty', 'No');
-        Observer.Expect('Count is 0', 'No');
-        Observer.Expect('FindFirst', 'Yes');
-        Observer.Verify();
+        VerifyMsReadsAgree('308 open session');
     end;
 
     [Test]
     procedure PerDatabase_NoSeries_RecordRefOpen_OtherCompany()
-    var
-        Observer: Codeunit "Probe Observer";
     begin
-        ObserveCell(Observer, '308 open other', 'IsEmpty');
-        ObserveCell(Observer, '308 open other', 'Count is 0');
-        ObserveCell(Observer, '308 open other', 'FindFirst');
-        Observer.Expect('IsEmpty', 'No');
-        Observer.Expect('Count is 0', 'No');
-        Observer.Expect('FindFirst', 'Yes');
-        Observer.Verify();
+        VerifyMsReadsAgree('308 open other');
     end;
 
     [Test]
     procedure PerDatabase_NoSeries_RecordRefChangeCompany_SessionCompany()
-    var
-        Observer: Codeunit "Probe Observer";
     begin
-        ObserveCell(Observer, '308 refcc session', 'IsEmpty');
-        ObserveCell(Observer, '308 refcc session', 'Count is 0');
-        ObserveCell(Observer, '308 refcc session', 'FindFirst');
-        Observer.Expect('IsEmpty', 'No');
-        Observer.Expect('Count is 0', 'No');
-        Observer.Expect('FindFirst', 'Yes');
-        Observer.Verify();
+        VerifyMsReadsAgree('308 refcc session');
     end;
 
     [Test]
     procedure PerDatabase_NoSeries_RecordRefChangeCompany_OtherCompany()
-    var
-        Observer: Codeunit "Probe Observer";
     begin
-        ObserveCell(Observer, '308 refcc other', 'IsEmpty');
-        ObserveCell(Observer, '308 refcc other', 'Count is 0');
-        ObserveCell(Observer, '308 refcc other', 'FindFirst');
-        Observer.Expect('IsEmpty', 'No');
-        Observer.Expect('Count is 0', 'No');
-        Observer.Expect('FindFirst', 'Yes');
-        Observer.Verify();
+        VerifyMsReadsAgree('308 refcc other');
     end;
 }
