@@ -53,6 +53,7 @@
 //   table a matching row and the OpenNew + New() route; host or part page triggers; a host opened in another way (OpenView,
 //   Page.Run under Trap, RunModal); host page types other than ListPlus, Card and Document; a second call on the part (other than the `shown` read); a failing
 //   save at the call; page extensions and subscribers.
+// Observe round: the *_RowsBefore_* and *_RowsAround_* cells end in Observer.Finish() and assert nothing yet.
 // BC versions: 27-29
 
 table 62940 "LPS Host"
