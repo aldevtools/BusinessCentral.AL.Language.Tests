@@ -1641,6 +1641,64 @@ codeunit 73406 "LT XmT Content Values"
         Observer.Verify();
     end;
 
+    [Test]
+    procedure Content_EmptyValueWithAttributeAndDocumentTypeCalls()
+    // CLAIM: an empty value next to an attribute writes the attribute and an empty text; a document type raises an Argument error in Create, and in ReplaceNodes behind a string after that string is written
+    var
+        E: XmlElement;
+    begin
+        Clear(E);
+        asserterror E := XmlElement.Create('r', '', 0D, XmlDocumentType.Create('r'));
+        Observer.ObserveError('Create 0D DocType');
+
+        Clear(E);
+        asserterror E := XmlElement.Create('r', '', DMY2Date(5, 3, 2026), XmlDocumentType.Create('r'));
+        Observer.ObserveError('Create D DocType');
+
+        Clear(E);
+        E := XmlElement.Create('r', '', 0D, XmlAttribute.Create('n', 'v'));
+        Observer.Observe('Create 0D attribute', State(E));
+
+        Clear(E);
+        E := XmlElement.Create('r');
+        E.Add(0D, XmlAttribute.Create('n', 'v'));
+        Observer.Observe('Add 0D attribute', State(E));
+
+        Clear(E);
+        E := XmlElement.Create('r');
+        E.Add('old');
+        E.ReplaceNodes(0D, XmlAttribute.Create('n', 'v'));
+        Observer.Observe('ReplaceNodes 0D attribute', State(E));
+
+        Clear(E);
+        E := XmlElement.Create('r');
+        E.Add('old');
+        asserterror E.ReplaceNodes('s', XmlDocumentType.Create('r'), DMY2Date(5, 3, 2026));
+        Observer.ObserveError('ReplaceNodes s DocType D');
+        Observer.Observe('ReplaceNodes s DocType D', State(E));
+
+        Clear(E);
+        E := XmlElement.Create('r');
+        asserterror E.Add(XmlDocumentType.Create('r'), '', DMY2Date(5, 3, 2026));
+        Observer.ObserveError('Add DocType empty D');
+        Observer.Observe('Add DocType empty D', State(E));
+
+        Observer.Expect('Create 0D DocType|text', 'Exception of type ''Microsoft.Dynamics.Nav.Types.Exceptions.NavNCLArgumentException'' was thrown.');
+        Observer.Expect('Create 0D DocType|code', 'Argument');
+        Observer.Expect('Create D DocType|text', 'Exception of type ''Microsoft.Dynamics.Nav.Types.Exceptions.NavNCLArgumentException'' was thrown.');
+        Observer.Expect('Create D DocType|code', 'Argument');
+        Observer.Expect('ReplaceNodes s DocType D|text', 'Exception of type ''Microsoft.Dynamics.Nav.Types.Exceptions.NavNCLArgumentException'' was thrown.');
+        Observer.Expect('ReplaceNodes s DocType D|code', 'Argument');
+        Observer.Expect('Add DocType empty D|text', 'Exception of type ''Microsoft.Dynamics.Nav.Types.Exceptions.NavNCLArgumentException'' was thrown.');
+        Observer.Expect('Add DocType empty D|code', 'Argument');
+        Observer.Expect('Create 0D attribute', ' nodes=0 empty=false attrs=1 xml=<r n="v"></r>');
+        Observer.Expect('Add 0D attribute', ' nodes=0 empty=false attrs=1 xml=<r n="v"></r>');
+        Observer.Expect('ReplaceNodes 0D attribute', ' nodes=0 empty=false attrs=1 xml=<r n="v"></r>');
+        Observer.Expect('ReplaceNodes s DocType D', 'T[s] nodes=1 empty=false attrs=0 xml=<r>s</r>');
+        Observer.Expect('Add DocType empty D', ' nodes=0 empty=true attrs=0 xml=<r />');
+        Observer.Verify();
+    end;
+
     local procedure State(E: XmlElement): Text
     var
         L: XmlNodeList;
