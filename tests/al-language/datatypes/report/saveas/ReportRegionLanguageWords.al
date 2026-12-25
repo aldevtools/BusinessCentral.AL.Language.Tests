@@ -1224,7 +1224,7 @@ codeunit 67061 "LT RRW Tests"
         Mode.Start('init', 1031, '', 'Names');
         Mode.Note('L=' + Format(Rpt.Language, 0, 9));
         Observer.Observe('seen', Mode.GetSeen());
-        Observer.Expect('seen', 'Januar;Februar;März;April;Mai;Juni;Juli;August;September;Oktober;November;Dezember;Montag;Dienstag;Mittwoch;Donnerstag;Freitag;Samstag;Sonntag;Januar 1, 2026;Februar 1, 2026;März 1, 2026;April 1, 2026;Mai 1, 2026;Juni 1, 2026;Juli 1, 2026;August 1, 2026;September 1, 2026;Oktober 1, 2026;November 1, 2026;Dezember 1, 2026;');
+        Observer.Expect('seen', 'Januar;Februar;März;April;Mai;Juni;Juli;August;September;Oktober;November;Dezember;Montag;Dienstag;Mittwoch;Donnerstag;Freitag;Samstag;Sonntag;Januar 1, 2026;Februar 1, 2026;März 1, 2026;April 1, 2026;Mai 1, 2026;Juni 1, 2026;Juli 1, 2026;August 1, 2026;September 1, 2026;Oktober 1, 2026;November 1, 2026;Dezember 1, 2026;L=1031;');
         Observer.Verify();
     end;
 
@@ -1249,7 +1249,7 @@ codeunit 67061 "LT RRW Tests"
         Mode.Start('init', 1036, '', 'Names');
         Mode.Note('L=' + Format(Rpt.Language, 0, 9));
         Observer.Observe('seen', Mode.GetSeen());
-        Observer.Expect('seen', 'janvier;février;mars;avril;mai;juin;juillet;août;septembre;octobre;novembre;décembre;lundi;mardi;mercredi;jeudi;vendredi;samedi;dimanche;janvier 1, 2026;février 1, 2026;mars 1, 2026;avril 1, 2026;mai 1, 2026;juin 1, 2026;juillet 1, 2026;août 1, 2026;septembre 1, 2026;octobre 1, 2026;novembre 1, 2026;décembre 1, 2026;');
+        Observer.Expect('seen', 'janvier;février;mars;avril;mai;juin;juillet;août;septembre;octobre;novembre;décembre;lundi;mardi;mercredi;jeudi;vendredi;samedi;dimanche;janvier 1, 2026;février 1, 2026;mars 1, 2026;avril 1, 2026;mai 1, 2026;juin 1, 2026;juillet 1, 2026;août 1, 2026;septembre 1, 2026;octobre 1, 2026;novembre 1, 2026;décembre 1, 2026;L=1036;');
         Observer.Verify();
     end;
 
@@ -1274,7 +1274,7 @@ codeunit 67061 "LT RRW Tests"
         Mode.Start('init', 2067, '', 'Names');
         Mode.Note('L=' + Format(Rpt.Language, 0, 9));
         Observer.Observe('seen', Mode.GetSeen());
-        Observer.Expect('seen', 'januari;februari;maart;april;mei;juni;juli;augustus;september;oktober;november;december;maandag;dinsdag;woensdag;donderdag;vrijdag;zaterdag;zondag;januari 1, 2026;februari 1, 2026;maart 1, 2026;april 1, 2026;mei 1, 2026;juni 1, 2026;juli 1, 2026;augustus 1, 2026;september 1, 2026;oktober 1, 2026;november 1, 2026;december 1, 2026;');
+        Observer.Expect('seen', 'januari;februari;maart;april;mei;juni;juli;augustus;september;oktober;november;december;maandag;dinsdag;woensdag;donderdag;vrijdag;zaterdag;zondag;januari 1, 2026;februari 1, 2026;maart 1, 2026;april 1, 2026;mei 1, 2026;juni 1, 2026;juli 1, 2026;augustus 1, 2026;september 1, 2026;oktober 1, 2026;november 1, 2026;december 1, 2026;L=2067;');
         Observer.Verify();
     end;
 
