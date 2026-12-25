@@ -7,7 +7,8 @@
 // SubPageLink, parts hidden at the open (the others never show) and page extensions with OnAfterGetCurrRecord.
 //   cells Cnt_<count>_<site>_<call>: AGCR = the first extension's OnAfterGetCurrRecord calls the part, Action = its action does;
 //   UpdFalse = the procedure runs Update(false), Quiet = no Update (the control). Each cell: OpenEdit, GoToRecord(row 2), the
-//   action; it logs the triggers of every step and reads the part.
+//   action; it logs the triggers of every step and reads the part, the first linked subform, the first linked factbox and the
+//   host row.
 //   Result: not measured yet (observe).
 codeunit 69218 "TP NSU Own Update Count Tests"
 {
@@ -75,6 +76,27 @@ codeunit 69218 "TP NSU Own Update Count Tests"
     end;
 
     [TryFunction]
+    local procedure TryReadLinesTwo(var Host: TestPage "TP NSU Cnt Two Doc"; var Value: Text)
+    begin
+        Value := '';
+        Value := Host.Lines1.LinkedMessage.Value();
+    end;
+
+    [TryFunction]
+    local procedure TryReadBoxTwo(var Host: TestPage "TP NSU Cnt Two Doc"; var Value: Text)
+    begin
+        Value := '';
+        Value := Host.Box1.BoxMessage.Value();
+    end;
+
+    [TryFunction]
+    local procedure TryReadRowTwo(var Host: TestPage "TP NSU Cnt Two Doc"; var Value: Text)
+    begin
+        Value := '';
+        Value := Host.RowNo.Value();
+    end;
+
+    [TryFunction]
     local procedure TryCloseTwo(var Host: TestPage "TP NSU Cnt Two Doc")
     begin
         Host.Close();
@@ -107,6 +129,27 @@ codeunit 69218 "TP NSU Own Update Count Tests"
     end;
 
     [TryFunction]
+    local procedure TryReadLinesThree(var Host: TestPage "TP NSU Cnt Three Doc"; var Value: Text)
+    begin
+        Value := '';
+        Value := Host.Lines1.LinkedMessage.Value();
+    end;
+
+    [TryFunction]
+    local procedure TryReadBoxThree(var Host: TestPage "TP NSU Cnt Three Doc"; var Value: Text)
+    begin
+        Value := '';
+        Value := Host.Box1.BoxMessage.Value();
+    end;
+
+    [TryFunction]
+    local procedure TryReadRowThree(var Host: TestPage "TP NSU Cnt Three Doc"; var Value: Text)
+    begin
+        Value := '';
+        Value := Host.RowNo.Value();
+    end;
+
+    [TryFunction]
     local procedure TryCloseThree(var Host: TestPage "TP NSU Cnt Three Doc")
     begin
         Host.Close();
@@ -132,15 +175,33 @@ codeunit 69218 "TP NSU Own Update Count Tests"
         See(CntObserver, 'open', Ok, Log.Take());
         Ok := TryReadPartTwo(Host, PartText);
         See(CntObserver, 'part', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadLinesTwo(Host, PartText);
+        See(CntObserver, 'lines', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadBoxTwo(Host, PartText);
+        See(CntObserver, 'box', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadRowTwo(Host, PartText);
+        See(CntObserver, 'row', Ok, PartText + ' [' + Log.Take() + ']');
         Row.Get(2);
         Ok := TryGoToTwo(Host, Row, Found);
         See(CntObserver, 'next', Ok, Format(Found) + ' [' + Log.Take() + ']');
         Ok := TryReadPartTwo(Host, PartText);
         See(CntObserver, 'part next', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadLinesTwo(Host, PartText);
+        See(CntObserver, 'lines next', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadBoxTwo(Host, PartText);
+        See(CntObserver, 'box next', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadRowTwo(Host, PartText);
+        See(CntObserver, 'row next', Ok, PartText + ' [' + Log.Take() + ']');
         Ok := TryInvokeTwo(Host);
         See(CntObserver, 'invoke', Ok, Log.Take());
         Ok := TryReadPartTwo(Host, PartText);
         See(CntObserver, 'part invoke', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadLinesTwo(Host, PartText);
+        See(CntObserver, 'lines invoke', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadBoxTwo(Host, PartText);
+        See(CntObserver, 'box invoke', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadRowTwo(Host, PartText);
+        See(CntObserver, 'row invoke', Ok, PartText + ' [' + Log.Take() + ']');
         Ok := TryCloseTwo(Host);
         See(CntObserver, 'close', Ok, Log.Take());
         CntObserver.Finish();
@@ -190,15 +251,33 @@ codeunit 69218 "TP NSU Own Update Count Tests"
         See(CntObserver, 'open', Ok, Log.Take());
         Ok := TryReadPartTwo(Host, PartText);
         See(CntObserver, 'part', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadLinesTwo(Host, PartText);
+        See(CntObserver, 'lines', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadBoxTwo(Host, PartText);
+        See(CntObserver, 'box', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadRowTwo(Host, PartText);
+        See(CntObserver, 'row', Ok, PartText + ' [' + Log.Take() + ']');
         Row.Get(2);
         Ok := TryGoToTwo(Host, Row, Found);
         See(CntObserver, 'next', Ok, Format(Found) + ' [' + Log.Take() + ']');
         Ok := TryReadPartTwo(Host, PartText);
         See(CntObserver, 'part next', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadLinesTwo(Host, PartText);
+        See(CntObserver, 'lines next', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadBoxTwo(Host, PartText);
+        See(CntObserver, 'box next', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadRowTwo(Host, PartText);
+        See(CntObserver, 'row next', Ok, PartText + ' [' + Log.Take() + ']');
         Ok := TryInvokeTwo(Host);
         See(CntObserver, 'invoke', Ok, Log.Take());
         Ok := TryReadPartTwo(Host, PartText);
         See(CntObserver, 'part invoke', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadLinesTwo(Host, PartText);
+        See(CntObserver, 'lines invoke', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadBoxTwo(Host, PartText);
+        See(CntObserver, 'box invoke', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadRowTwo(Host, PartText);
+        See(CntObserver, 'row invoke', Ok, PartText + ' [' + Log.Take() + ']');
         Ok := TryCloseTwo(Host);
         See(CntObserver, 'close', Ok, Log.Take());
         CntObserver.Finish();
@@ -248,15 +327,33 @@ codeunit 69218 "TP NSU Own Update Count Tests"
         See(CntObserver, 'open', Ok, Log.Take());
         Ok := TryReadPartTwo(Host, PartText);
         See(CntObserver, 'part', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadLinesTwo(Host, PartText);
+        See(CntObserver, 'lines', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadBoxTwo(Host, PartText);
+        See(CntObserver, 'box', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadRowTwo(Host, PartText);
+        See(CntObserver, 'row', Ok, PartText + ' [' + Log.Take() + ']');
         Row.Get(2);
         Ok := TryGoToTwo(Host, Row, Found);
         See(CntObserver, 'next', Ok, Format(Found) + ' [' + Log.Take() + ']');
         Ok := TryReadPartTwo(Host, PartText);
         See(CntObserver, 'part next', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadLinesTwo(Host, PartText);
+        See(CntObserver, 'lines next', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadBoxTwo(Host, PartText);
+        See(CntObserver, 'box next', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadRowTwo(Host, PartText);
+        See(CntObserver, 'row next', Ok, PartText + ' [' + Log.Take() + ']');
         Ok := TryInvokeTwo(Host);
         See(CntObserver, 'invoke', Ok, Log.Take());
         Ok := TryReadPartTwo(Host, PartText);
         See(CntObserver, 'part invoke', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadLinesTwo(Host, PartText);
+        See(CntObserver, 'lines invoke', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadBoxTwo(Host, PartText);
+        See(CntObserver, 'box invoke', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadRowTwo(Host, PartText);
+        See(CntObserver, 'row invoke', Ok, PartText + ' [' + Log.Take() + ']');
         Ok := TryCloseTwo(Host);
         See(CntObserver, 'close', Ok, Log.Take());
         CntObserver.Finish();
@@ -306,15 +403,33 @@ codeunit 69218 "TP NSU Own Update Count Tests"
         See(CntObserver, 'open', Ok, Log.Take());
         Ok := TryReadPartTwo(Host, PartText);
         See(CntObserver, 'part', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadLinesTwo(Host, PartText);
+        See(CntObserver, 'lines', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadBoxTwo(Host, PartText);
+        See(CntObserver, 'box', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadRowTwo(Host, PartText);
+        See(CntObserver, 'row', Ok, PartText + ' [' + Log.Take() + ']');
         Row.Get(2);
         Ok := TryGoToTwo(Host, Row, Found);
         See(CntObserver, 'next', Ok, Format(Found) + ' [' + Log.Take() + ']');
         Ok := TryReadPartTwo(Host, PartText);
         See(CntObserver, 'part next', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadLinesTwo(Host, PartText);
+        See(CntObserver, 'lines next', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadBoxTwo(Host, PartText);
+        See(CntObserver, 'box next', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadRowTwo(Host, PartText);
+        See(CntObserver, 'row next', Ok, PartText + ' [' + Log.Take() + ']');
         Ok := TryInvokeTwo(Host);
         See(CntObserver, 'invoke', Ok, Log.Take());
         Ok := TryReadPartTwo(Host, PartText);
         See(CntObserver, 'part invoke', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadLinesTwo(Host, PartText);
+        See(CntObserver, 'lines invoke', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadBoxTwo(Host, PartText);
+        See(CntObserver, 'box invoke', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadRowTwo(Host, PartText);
+        See(CntObserver, 'row invoke', Ok, PartText + ' [' + Log.Take() + ']');
         Ok := TryCloseTwo(Host);
         See(CntObserver, 'close', Ok, Log.Take());
         CntObserver.Finish();
@@ -364,15 +479,33 @@ codeunit 69218 "TP NSU Own Update Count Tests"
         See(CntObserver, 'open', Ok, Log.Take());
         Ok := TryReadPartThree(Host, PartText);
         See(CntObserver, 'part', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadLinesThree(Host, PartText);
+        See(CntObserver, 'lines', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadBoxThree(Host, PartText);
+        See(CntObserver, 'box', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadRowThree(Host, PartText);
+        See(CntObserver, 'row', Ok, PartText + ' [' + Log.Take() + ']');
         Row.Get(2);
         Ok := TryGoToThree(Host, Row, Found);
         See(CntObserver, 'next', Ok, Format(Found) + ' [' + Log.Take() + ']');
         Ok := TryReadPartThree(Host, PartText);
         See(CntObserver, 'part next', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadLinesThree(Host, PartText);
+        See(CntObserver, 'lines next', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadBoxThree(Host, PartText);
+        See(CntObserver, 'box next', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadRowThree(Host, PartText);
+        See(CntObserver, 'row next', Ok, PartText + ' [' + Log.Take() + ']');
         Ok := TryInvokeThree(Host);
         See(CntObserver, 'invoke', Ok, Log.Take());
         Ok := TryReadPartThree(Host, PartText);
         See(CntObserver, 'part invoke', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadLinesThree(Host, PartText);
+        See(CntObserver, 'lines invoke', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadBoxThree(Host, PartText);
+        See(CntObserver, 'box invoke', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadRowThree(Host, PartText);
+        See(CntObserver, 'row invoke', Ok, PartText + ' [' + Log.Take() + ']');
         Ok := TryCloseThree(Host);
         See(CntObserver, 'close', Ok, Log.Take());
         CntObserver.Finish();
@@ -422,15 +555,33 @@ codeunit 69218 "TP NSU Own Update Count Tests"
         See(CntObserver, 'open', Ok, Log.Take());
         Ok := TryReadPartThree(Host, PartText);
         See(CntObserver, 'part', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadLinesThree(Host, PartText);
+        See(CntObserver, 'lines', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadBoxThree(Host, PartText);
+        See(CntObserver, 'box', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadRowThree(Host, PartText);
+        See(CntObserver, 'row', Ok, PartText + ' [' + Log.Take() + ']');
         Row.Get(2);
         Ok := TryGoToThree(Host, Row, Found);
         See(CntObserver, 'next', Ok, Format(Found) + ' [' + Log.Take() + ']');
         Ok := TryReadPartThree(Host, PartText);
         See(CntObserver, 'part next', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadLinesThree(Host, PartText);
+        See(CntObserver, 'lines next', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadBoxThree(Host, PartText);
+        See(CntObserver, 'box next', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadRowThree(Host, PartText);
+        See(CntObserver, 'row next', Ok, PartText + ' [' + Log.Take() + ']');
         Ok := TryInvokeThree(Host);
         See(CntObserver, 'invoke', Ok, Log.Take());
         Ok := TryReadPartThree(Host, PartText);
         See(CntObserver, 'part invoke', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadLinesThree(Host, PartText);
+        See(CntObserver, 'lines invoke', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadBoxThree(Host, PartText);
+        See(CntObserver, 'box invoke', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadRowThree(Host, PartText);
+        See(CntObserver, 'row invoke', Ok, PartText + ' [' + Log.Take() + ']');
         Ok := TryCloseThree(Host);
         See(CntObserver, 'close', Ok, Log.Take());
         CntObserver.Finish();
@@ -480,15 +631,33 @@ codeunit 69218 "TP NSU Own Update Count Tests"
         See(CntObserver, 'open', Ok, Log.Take());
         Ok := TryReadPartThree(Host, PartText);
         See(CntObserver, 'part', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadLinesThree(Host, PartText);
+        See(CntObserver, 'lines', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadBoxThree(Host, PartText);
+        See(CntObserver, 'box', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadRowThree(Host, PartText);
+        See(CntObserver, 'row', Ok, PartText + ' [' + Log.Take() + ']');
         Row.Get(2);
         Ok := TryGoToThree(Host, Row, Found);
         See(CntObserver, 'next', Ok, Format(Found) + ' [' + Log.Take() + ']');
         Ok := TryReadPartThree(Host, PartText);
         See(CntObserver, 'part next', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadLinesThree(Host, PartText);
+        See(CntObserver, 'lines next', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadBoxThree(Host, PartText);
+        See(CntObserver, 'box next', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadRowThree(Host, PartText);
+        See(CntObserver, 'row next', Ok, PartText + ' [' + Log.Take() + ']');
         Ok := TryInvokeThree(Host);
         See(CntObserver, 'invoke', Ok, Log.Take());
         Ok := TryReadPartThree(Host, PartText);
         See(CntObserver, 'part invoke', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadLinesThree(Host, PartText);
+        See(CntObserver, 'lines invoke', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadBoxThree(Host, PartText);
+        See(CntObserver, 'box invoke', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadRowThree(Host, PartText);
+        See(CntObserver, 'row invoke', Ok, PartText + ' [' + Log.Take() + ']');
         Ok := TryCloseThree(Host);
         See(CntObserver, 'close', Ok, Log.Take());
         CntObserver.Finish();
@@ -538,15 +707,33 @@ codeunit 69218 "TP NSU Own Update Count Tests"
         See(CntObserver, 'open', Ok, Log.Take());
         Ok := TryReadPartThree(Host, PartText);
         See(CntObserver, 'part', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadLinesThree(Host, PartText);
+        See(CntObserver, 'lines', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadBoxThree(Host, PartText);
+        See(CntObserver, 'box', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadRowThree(Host, PartText);
+        See(CntObserver, 'row', Ok, PartText + ' [' + Log.Take() + ']');
         Row.Get(2);
         Ok := TryGoToThree(Host, Row, Found);
         See(CntObserver, 'next', Ok, Format(Found) + ' [' + Log.Take() + ']');
         Ok := TryReadPartThree(Host, PartText);
         See(CntObserver, 'part next', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadLinesThree(Host, PartText);
+        See(CntObserver, 'lines next', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadBoxThree(Host, PartText);
+        See(CntObserver, 'box next', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadRowThree(Host, PartText);
+        See(CntObserver, 'row next', Ok, PartText + ' [' + Log.Take() + ']');
         Ok := TryInvokeThree(Host);
         See(CntObserver, 'invoke', Ok, Log.Take());
         Ok := TryReadPartThree(Host, PartText);
         See(CntObserver, 'part invoke', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadLinesThree(Host, PartText);
+        See(CntObserver, 'lines invoke', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadBoxThree(Host, PartText);
+        See(CntObserver, 'box invoke', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadRowThree(Host, PartText);
+        See(CntObserver, 'row invoke', Ok, PartText + ' [' + Log.Take() + ']');
         Ok := TryCloseThree(Host);
         See(CntObserver, 'close', Ok, Log.Take());
         CntObserver.Finish();
