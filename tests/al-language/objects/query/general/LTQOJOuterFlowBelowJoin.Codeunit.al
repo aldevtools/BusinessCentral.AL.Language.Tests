@@ -1,6 +1,7 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-query-object
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160); own tables 75088-75090, 97050, queries 75091-75096, test codeunit 75097
+// Fixtures used: Probe Observer (codeunit 69160); own tables 75088-75090, 97050, 65315-65322, table extensions 65323, 65324, queries 75091-75096, 65325-65351,
+//   enum ALT Color (60010), test codeunit 75097
 // local object: the FlowFields (Lookup, Count, Exist) of the third data item of a join chain are the subject of the probe; no shared fixture has them
 // Probe (observe only): al-runner issue 7401 (follow-up to 6990). QueryOuterFlowFilters.al and QueryOuterFlowKinds.al pin a filter() element and a
 //   column over a FlowField of a data item joined directly below the top data item. This probe asks the same one level deeper:
@@ -15,6 +16,23 @@
 //   C3 has no line. Header H1 has customer K1 (Alpha), H2 has K2 (Beta), H3 has K9 (no such customer), H4 has no line.
 //   "Customer Name" = lookup(Customer.Name), "Line Count" = count(Line where Header No.), "Has Customer" = exist(Customer).
 //   A row is observed as contact/line/header, with [name|count|has] for the column queries.
+// Area of the GetFilters_* tests at the end (tables 65315-65322, table extensions 65323 and 65324, queries 65325-65351), written against a local
+//   BC 28.5.54976.60507 service tier: the name that GetFilters() and ColumnCaption() give a query column or filter() element over a FlowField. Each
+//   cell is observed as "GetFilters / ColumnCaption" with a filter on that column only.
+//   Cells: Count and Exist over tables whose primary key is field 1, another field, several fields, a field with a Caption, or not declared; Count over the
+//   data item's own table and over a table the query joins; Sum, Average, Min, Max and Lookup of each field type, of the key field, and of fields with a
+//   Caption or CaptionClass; negated Sum and Exist; FlowFields with a Caption, without a condition, with a const or filter condition and with a FlowFilter;
+//   FlowFields and source fields of a table extension; as column and as filter() element; in one data item, above a join, and one, two and three data items
+//   below the top one with each SqlJoinType; columns with Caption, ReverseSign, Method and ColumnFilter; a DataItemTableFilter; several filters at once.
+//   Facts:
+//   - The name is the caption of the field the CalcFormula reads: the field that Sum, Average, Min, Max and Lookup name, the first field of the primary
+//     key of the counted table for Count, and "timestamp" for Exist, also when negated. It is the same at every place in the query.
+//   - Neither the name and Caption of the FlowField nor the Caption of the query column changes it.
+//   - A column with a Method over a FlowField goes by the name of the column, also when the column has a Caption. A column with a Method over a normal
+//     field goes by its Caption (control).
+//   - A CaptionClass of the source field ('3,...') is not used, the Caption is; the same holds for a column over a normal field (control).
+//   - Under GlobalLanguage 1031 the name stays "timestamp", while the value reads "Ja".
+//   Left out: a Count over a virtual table, because BC refuses such a query (28.5: "Query not supported due to FlowField").
 // BC versions: 27, 28, 29
 
 table 75088 "LT QOJ Line"
@@ -261,6 +279,1624 @@ query 75096 "LT QOJ Inner Inner Filter"
                     filter(Hdr_Has_Customer; "Has Customer") { }
                 }
             }
+        }
+    }
+}
+
+table 65315 "LT QFN Src A"
+{
+    DataClassification = SystemMetadata;
+
+    fields
+    {
+        field(1; "A One"; Code[10]) { }
+        field(7; "A Key"; Integer) { }
+        field(8; "A Link"; Code[10]) { }
+        field(9; "A Amount"; Decimal) { }
+        field(10; "A Quantity"; Integer) { }
+        field(12; "A Captioned"; Text[30])
+        {
+            Caption = 'A Field Caption';
+        }
+        field(13; "A Class"; Text[30])
+        {
+            Caption = 'A Class Caption';
+            CaptionClass = '3,A Class Text';
+        }
+        field(20; "A Code"; Code[10]) { }
+        field(21; "A Text"; Text[30]) { }
+        field(22; "A Integer"; Integer) { }
+        field(23; "A BigInteger"; BigInteger) { }
+        field(24; "A Decimal"; Decimal) { }
+        field(25; "A Boolean"; Boolean) { }
+        field(26; "A Date"; Date) { }
+        field(27; "A Time"; Time) { }
+        field(28; "A DateTime"; DateTime) { }
+        field(29; "A Duration"; Duration) { }
+        field(30; "A Guid"; Guid) { }
+        field(31; "A Option"; Option)
+        {
+            OptionMembers = X,Y;
+        }
+        field(32; "A Enum"; Enum "ALT Color") { }
+    }
+    keys
+    {
+        key(PK; "A Key") { Clustered = true; }
+    }
+}
+
+table 65316 "LT QFN Src B"
+{
+    DataClassification = SystemMetadata;
+
+    fields
+    {
+        field(9; "B Nine"; Integer) { }
+        field(5; "B Five"; Integer) { }
+        field(3; "B Three"; Integer) { }
+        field(8; "B Link"; Code[10]) { }
+    }
+    keys
+    {
+        key(PK; "B Five") { Clustered = true; }
+    }
+}
+
+table 65317 "LT QFN Src C"
+{
+    DataClassification = SystemMetadata;
+
+    fields
+    {
+        field(1; "C One"; Integer) { }
+        field(20; "C Twenty"; Integer) { }
+        field(10; "C Ten"; Integer) { }
+        field(8; "C Link"; Code[10]) { }
+    }
+    keys
+    {
+        key(PK; "C Twenty", "C Ten", "C One") { Clustered = true; }
+        key(K2; "C Link", "C Ten") { }
+    }
+}
+
+table 65318 "LT QFN Src D"
+{
+    DataClassification = SystemMetadata;
+
+    fields
+    {
+        field(3; "D Link"; Code[10]) { }
+        field(6; "D Six"; Integer)
+        {
+            Caption = 'D Six Caption';
+        }
+        field(1; "D One"; Integer) { }
+    }
+    keys
+    {
+        key(PK; "D Six") { Clustered = true; }
+    }
+}
+
+table 65319 "LT QFN Src E"
+{
+    DataClassification = SystemMetadata;
+
+    fields
+    {
+        field(4; "E Four"; Integer) { }
+        field(2; "E Two"; Integer) { }
+        field(3; "E Link"; Code[10]) { }
+    }
+}
+
+table 65320 "LT QFN Host"
+{
+    DataClassification = SystemMetadata;
+
+    fields
+    {
+        field(1; "No."; Code[10]) { }
+        field(2; "Src Link"; Code[10]) { }
+        field(3; "Date Filter"; Date)
+        {
+            FieldClass = FlowFilter;
+        }
+        field(4; Num; Integer)
+        {
+            Caption = 'Num Caption';
+        }
+        field(100; "Count A"; Integer)
+        {
+            FieldClass = FlowField;
+            CalcFormula = count("LT QFN Src A" where("A Link" = field("Src Link")));
+            Editable = false;
+        }
+        field(101; "Exist A"; Boolean)
+        {
+            FieldClass = FlowField;
+            CalcFormula = exist("LT QFN Src A" where("A Link" = field("Src Link")));
+            Editable = false;
+        }
+        field(102; "Count B"; Integer)
+        {
+            FieldClass = FlowField;
+            CalcFormula = count("LT QFN Src B" where("B Link" = field("Src Link")));
+            Editable = false;
+        }
+        field(103; "Exist B"; Boolean)
+        {
+            FieldClass = FlowField;
+            CalcFormula = exist("LT QFN Src B" where("B Link" = field("Src Link")));
+            Editable = false;
+        }
+        field(104; "Count C"; Integer)
+        {
+            FieldClass = FlowField;
+            CalcFormula = count("LT QFN Src C" where("C Link" = field("Src Link")));
+            Editable = false;
+        }
+        field(105; "Exist C"; Boolean)
+        {
+            FieldClass = FlowField;
+            CalcFormula = exist("LT QFN Src C" where("C Link" = field("Src Link")));
+            Editable = false;
+        }
+        field(106; "Count D"; Integer)
+        {
+            FieldClass = FlowField;
+            CalcFormula = count("LT QFN Src D" where("D Link" = field("Src Link")));
+            Editable = false;
+        }
+        field(107; "Exist D"; Boolean)
+        {
+            FieldClass = FlowField;
+            CalcFormula = exist("LT QFN Src D" where("D Link" = field("Src Link")));
+            Editable = false;
+        }
+        field(108; "Count E"; Integer)
+        {
+            FieldClass = FlowField;
+            CalcFormula = count("LT QFN Src E" where("E Link" = field("Src Link")));
+            Editable = false;
+        }
+        field(109; "Exist E"; Boolean)
+        {
+            FieldClass = FlowField;
+            CalcFormula = exist("LT QFN Src E" where("E Link" = field("Src Link")));
+            Editable = false;
+        }
+        field(110; "Not Exist A"; Boolean)
+        {
+            FieldClass = FlowField;
+            CalcFormula = -exist("LT QFN Src A" where("A Link" = field("Src Link")));
+            Editable = false;
+        }
+        field(111; "Count Host"; Integer)
+        {
+            FieldClass = FlowField;
+            CalcFormula = count("LT QFN Host" where("Src Link" = field("Src Link")));
+            Editable = false;
+        }
+        field(112; "Count Line"; Integer)
+        {
+            FieldClass = FlowField;
+            CalcFormula = count("LT QFN Line" where("Host No." = field("No.")));
+            Editable = false;
+        }
+        field(113; "Sum Decimal"; Decimal)
+        {
+            FieldClass = FlowField;
+            CalcFormula = sum("LT QFN Src A"."A Amount" where("A Link" = field("Src Link")));
+            Editable = false;
+        }
+        field(114; "Minus Sum"; Decimal)
+        {
+            FieldClass = FlowField;
+            CalcFormula = -sum("LT QFN Src A"."A Amount" where("A Link" = field("Src Link")));
+            Editable = false;
+        }
+        field(115; "Sum Integer"; Integer)
+        {
+            FieldClass = FlowField;
+            CalcFormula = sum("LT QFN Src A"."A Quantity" where("A Link" = field("Src Link")));
+            Editable = false;
+        }
+        field(116; "Average Decimal"; Decimal)
+        {
+            FieldClass = FlowField;
+            CalcFormula = average("LT QFN Src A"."A Amount" where("A Link" = field("Src Link")));
+            Editable = false;
+        }
+        field(117; "Min Decimal"; Decimal)
+        {
+            FieldClass = FlowField;
+            CalcFormula = min("LT QFN Src A"."A Amount" where("A Link" = field("Src Link")));
+            Editable = false;
+        }
+        field(118; "Max Decimal"; Decimal)
+        {
+            FieldClass = FlowField;
+            CalcFormula = max("LT QFN Src A"."A Amount" where("A Link" = field("Src Link")));
+            Editable = false;
+        }
+        field(119; "Min Date"; Date)
+        {
+            FieldClass = FlowField;
+            CalcFormula = min("LT QFN Src A"."A Date" where("A Link" = field("Src Link")));
+            Editable = false;
+        }
+        field(120; "Max Integer"; Integer)
+        {
+            FieldClass = FlowField;
+            CalcFormula = max("LT QFN Src A"."A Quantity" where("A Link" = field("Src Link")));
+            Editable = false;
+        }
+        field(121; "Lookup One"; Code[10])
+        {
+            FieldClass = FlowField;
+            CalcFormula = lookup("LT QFN Src A"."A One" where("A Link" = field("Src Link")));
+            Editable = false;
+        }
+        field(122; "Lookup Key"; Integer)
+        {
+            FieldClass = FlowField;
+            CalcFormula = lookup("LT QFN Src A"."A Key" where("A Link" = field("Src Link")));
+            Editable = false;
+        }
+        field(123; "Lookup Captioned"; Text[30])
+        {
+            FieldClass = FlowField;
+            CalcFormula = lookup("LT QFN Src A"."A Captioned" where("A Link" = field("Src Link")));
+            Editable = false;
+        }
+        field(124; "Lookup Class"; Text[30])
+        {
+            FieldClass = FlowField;
+            CalcFormula = lookup("LT QFN Src A"."A Class" where("A Link" = field("Src Link")));
+            Editable = false;
+        }
+        field(125; "Lookup Code"; Code[10])
+        {
+            FieldClass = FlowField;
+            CalcFormula = lookup("LT QFN Src A"."A Code" where("A Link" = field("Src Link")));
+            Editable = false;
+        }
+        field(126; "Lookup Text"; Text[30])
+        {
+            FieldClass = FlowField;
+            CalcFormula = lookup("LT QFN Src A"."A Text" where("A Link" = field("Src Link")));
+            Editable = false;
+        }
+        field(127; "Lookup Integer"; Integer)
+        {
+            FieldClass = FlowField;
+            CalcFormula = lookup("LT QFN Src A"."A Integer" where("A Link" = field("Src Link")));
+            Editable = false;
+        }
+        field(128; "Lookup BigInteger"; BigInteger)
+        {
+            FieldClass = FlowField;
+            CalcFormula = lookup("LT QFN Src A"."A BigInteger" where("A Link" = field("Src Link")));
+            Editable = false;
+        }
+        field(129; "Lookup Decimal"; Decimal)
+        {
+            FieldClass = FlowField;
+            CalcFormula = lookup("LT QFN Src A"."A Decimal" where("A Link" = field("Src Link")));
+            Editable = false;
+        }
+        field(130; "Lookup Boolean"; Boolean)
+        {
+            FieldClass = FlowField;
+            CalcFormula = lookup("LT QFN Src A"."A Boolean" where("A Link" = field("Src Link")));
+            Editable = false;
+        }
+        field(131; "Lookup Date"; Date)
+        {
+            FieldClass = FlowField;
+            CalcFormula = lookup("LT QFN Src A"."A Date" where("A Link" = field("Src Link")));
+            Editable = false;
+        }
+        field(132; "Lookup Time"; Time)
+        {
+            FieldClass = FlowField;
+            CalcFormula = lookup("LT QFN Src A"."A Time" where("A Link" = field("Src Link")));
+            Editable = false;
+        }
+        field(133; "Lookup DateTime"; DateTime)
+        {
+            FieldClass = FlowField;
+            CalcFormula = lookup("LT QFN Src A"."A DateTime" where("A Link" = field("Src Link")));
+            Editable = false;
+        }
+        field(134; "Lookup Duration"; Duration)
+        {
+            FieldClass = FlowField;
+            CalcFormula = lookup("LT QFN Src A"."A Duration" where("A Link" = field("Src Link")));
+            Editable = false;
+        }
+        field(135; "Lookup Guid"; Guid)
+        {
+            FieldClass = FlowField;
+            CalcFormula = lookup("LT QFN Src A"."A Guid" where("A Link" = field("Src Link")));
+            Editable = false;
+        }
+        field(136; "Lookup Option"; Option)
+        {
+            FieldClass = FlowField;
+            CalcFormula = lookup("LT QFN Src A"."A Option" where("A Link" = field("Src Link")));
+            Editable = false;
+            OptionMembers = X,Y;
+        }
+        field(137; "Lookup Enum"; Enum "ALT Color")
+        {
+            FieldClass = FlowField;
+            CalcFormula = lookup("LT QFN Src A"."A Enum" where("A Link" = field("Src Link")));
+            Editable = false;
+        }
+        field(138; "Capt Count"; Integer)
+        {
+            FieldClass = FlowField;
+            CalcFormula = count("LT QFN Src A" where("A Link" = field("Src Link")));
+            Editable = false;
+            Caption = 'Flow Caption';
+        }
+        field(139; "Capt Exist"; Boolean)
+        {
+            FieldClass = FlowField;
+            CalcFormula = exist("LT QFN Src A" where("A Link" = field("Src Link")));
+            Editable = false;
+            Caption = 'Flow Caption';
+        }
+        field(140; "Capt Sum"; Decimal)
+        {
+            FieldClass = FlowField;
+            CalcFormula = sum("LT QFN Src A"."A Amount" where("A Link" = field("Src Link")));
+            Editable = false;
+            Caption = 'Flow Caption';
+        }
+        field(141; "Capt Lookup"; Text[30])
+        {
+            FieldClass = FlowField;
+            CalcFormula = lookup("LT QFN Src A"."A Text" where("A Link" = field("Src Link")));
+            Editable = false;
+            Caption = 'Flow Caption';
+        }
+        field(142; "All Count"; Integer)
+        {
+            FieldClass = FlowField;
+            CalcFormula = count("LT QFN Src A");
+            Editable = false;
+        }
+        field(143; "All Exist"; Boolean)
+        {
+            FieldClass = FlowField;
+            CalcFormula = exist("LT QFN Src A");
+            Editable = false;
+        }
+        field(144; "All Sum"; Decimal)
+        {
+            FieldClass = FlowField;
+            CalcFormula = sum("LT QFN Src A"."A Amount");
+            Editable = false;
+        }
+        field(145; "Two Count"; Integer)
+        {
+            FieldClass = FlowField;
+            CalcFormula = count("LT QFN Src A" where("A Link" = field("Src Link"), "A Quantity" = const(1)));
+            Editable = false;
+        }
+        field(146; "Two Exist"; Boolean)
+        {
+            FieldClass = FlowField;
+            CalcFormula = exist("LT QFN Src A" where("A Link" = field("Src Link"), "A Quantity" = filter(> 1)));
+            Editable = false;
+        }
+        field(147; "Date Sum"; Decimal)
+        {
+            FieldClass = FlowField;
+            CalcFormula = sum("LT QFN Src A"."A Amount" where("A Link" = field("Src Link"), "A Date" = field("Date Filter")));
+            Editable = false;
+        }
+        field(148; "Ext Lookup"; Text[30])
+        {
+            FieldClass = FlowField;
+            CalcFormula = lookup("LT QFN Src A"."A Ext Field" where("A Link" = field("Src Link")));
+            Editable = false;
+        }
+    }
+    keys
+    {
+        key(PK; "No.") { Clustered = true; }
+    }
+}
+
+table 65321 "LT QFN Line"
+{
+    DataClassification = SystemMetadata;
+
+    fields
+    {
+        field(4; "Host No."; Code[10]) { }
+        field(2; "Line No."; Integer) { }
+        field(3; "Top No."; Integer) { }
+    }
+    keys
+    {
+        key(PK; "Line No.") { Clustered = true; }
+    }
+}
+
+table 65322 "LT QFN Top"
+{
+    DataClassification = SystemMetadata;
+
+    fields
+    {
+        field(1; "Top No."; Integer) { }
+    }
+    keys
+    {
+        key(PK; "Top No.") { Clustered = true; }
+    }
+}
+
+tableextension 65323 "LT QFN Src A Ext" extends "LT QFN Src A"
+{
+    fields
+    {
+        field(65323; "A Ext Field"; Text[30]) { }
+    }
+}
+
+tableextension 65324 "LT QFN Host Ext" extends "LT QFN Host"
+{
+    fields
+    {
+        field(65324; "Ext Count"; Integer)
+        {
+            FieldClass = FlowField;
+            CalcFormula = count("LT QFN Src B" where("B Link" = field("Src Link")));
+            Editable = false;
+        }
+        field(65325; "Ext Text"; Text[30])
+        {
+            FieldClass = FlowField;
+            CalcFormula = lookup("LT QFN Src A"."A Text" where("A Link" = field("Src Link")));
+            Editable = false;
+        }
+    }
+}
+
+query 65325 "LT QFN One Item Column"
+{
+    QueryType = Normal;
+
+    elements
+    {
+        dataitem(Host; "LT QFN Host")
+        {
+            column(HostNo; "No.") { }
+            column(CountA; "Count A") { }
+            column(ExistA; "Exist A") { }
+            column(CountB; "Count B") { }
+            column(ExistB; "Exist B") { }
+            column(CountC; "Count C") { }
+            column(ExistC; "Exist C") { }
+            column(CountD; "Count D") { }
+            column(ExistD; "Exist D") { }
+            column(CountE; "Count E") { }
+            column(ExistE; "Exist E") { }
+            column(NotExistA; "Not Exist A") { }
+            column(CountHost; "Count Host") { }
+            column(CountLine; "Count Line") { }
+            column(SumDecimal; "Sum Decimal") { }
+            column(MinusSum; "Minus Sum") { }
+            column(SumInteger; "Sum Integer") { }
+            column(AverageDecimal; "Average Decimal") { }
+            column(MinDecimal; "Min Decimal") { }
+            column(MaxDecimal; "Max Decimal") { }
+            column(MinDate; "Min Date") { }
+            column(MaxInteger; "Max Integer") { }
+            column(LookupOne; "Lookup One") { }
+            column(LookupKey; "Lookup Key") { }
+            column(LookupCaptioned; "Lookup Captioned") { }
+            column(LookupClass; "Lookup Class") { }
+            column(LookupCode; "Lookup Code") { }
+            column(LookupText; "Lookup Text") { }
+            column(LookupInteger; "Lookup Integer") { }
+            column(LookupBigInteger; "Lookup BigInteger") { }
+            column(LookupDecimal; "Lookup Decimal") { }
+            column(LookupBoolean; "Lookup Boolean") { }
+            column(LookupDate; "Lookup Date") { }
+            column(LookupTime; "Lookup Time") { }
+            column(LookupDateTime; "Lookup DateTime") { }
+            column(LookupDuration; "Lookup Duration") { }
+            column(LookupGuid; "Lookup Guid") { }
+            column(LookupOption; "Lookup Option") { }
+            column(LookupEnum; "Lookup Enum") { }
+            column(CaptCount; "Capt Count") { }
+            column(CaptExist; "Capt Exist") { }
+            column(CaptSum; "Capt Sum") { }
+            column(CaptLookup; "Capt Lookup") { }
+            column(AllCount; "All Count") { }
+            column(AllExist; "All Exist") { }
+            column(AllSum; "All Sum") { }
+            column(TwoCount; "Two Count") { }
+            column(TwoExist; "Two Exist") { }
+            column(DateSum; "Date Sum") { }
+            column(ExtLookup; "Ext Lookup") { }
+            column(ExtCount; "Ext Count") { }
+            column(ExtText; "Ext Text") { }
+        }
+    }
+}
+
+query 65326 "LT QFN One Item Filter"
+{
+    QueryType = Normal;
+
+    elements
+    {
+        dataitem(Host; "LT QFN Host")
+        {
+            column(HostNo; "No.") { }
+            filter(CountA; "Count A") { }
+            filter(ExistA; "Exist A") { }
+            filter(CountB; "Count B") { }
+            filter(ExistB; "Exist B") { }
+            filter(CountC; "Count C") { }
+            filter(ExistC; "Exist C") { }
+            filter(CountD; "Count D") { }
+            filter(ExistD; "Exist D") { }
+            filter(CountE; "Count E") { }
+            filter(ExistE; "Exist E") { }
+            filter(NotExistA; "Not Exist A") { }
+            filter(CountHost; "Count Host") { }
+            filter(CountLine; "Count Line") { }
+            filter(SumDecimal; "Sum Decimal") { }
+            filter(MinusSum; "Minus Sum") { }
+            filter(SumInteger; "Sum Integer") { }
+            filter(AverageDecimal; "Average Decimal") { }
+            filter(MinDecimal; "Min Decimal") { }
+            filter(MaxDecimal; "Max Decimal") { }
+            filter(MinDate; "Min Date") { }
+            filter(MaxInteger; "Max Integer") { }
+            filter(LookupOne; "Lookup One") { }
+            filter(LookupKey; "Lookup Key") { }
+            filter(LookupCaptioned; "Lookup Captioned") { }
+            filter(LookupClass; "Lookup Class") { }
+            filter(LookupCode; "Lookup Code") { }
+            filter(LookupText; "Lookup Text") { }
+            filter(LookupInteger; "Lookup Integer") { }
+            filter(LookupBigInteger; "Lookup BigInteger") { }
+            filter(LookupDecimal; "Lookup Decimal") { }
+            filter(LookupBoolean; "Lookup Boolean") { }
+            filter(LookupDate; "Lookup Date") { }
+            filter(LookupTime; "Lookup Time") { }
+            filter(LookupDateTime; "Lookup DateTime") { }
+            filter(LookupDuration; "Lookup Duration") { }
+            filter(LookupGuid; "Lookup Guid") { }
+            filter(LookupOption; "Lookup Option") { }
+            filter(LookupEnum; "Lookup Enum") { }
+            filter(CaptCount; "Capt Count") { }
+            filter(CaptExist; "Capt Exist") { }
+            filter(CaptSum; "Capt Sum") { }
+            filter(CaptLookup; "Capt Lookup") { }
+            filter(AllCount; "All Count") { }
+            filter(AllExist; "All Exist") { }
+            filter(AllSum; "All Sum") { }
+            filter(TwoCount; "Two Count") { }
+            filter(TwoExist; "Two Exist") { }
+            filter(DateSum; "Date Sum") { }
+            filter(ExtLookup; "Ext Lookup") { }
+            filter(ExtCount; "Ext Count") { }
+            filter(ExtText; "Ext Text") { }
+        }
+    }
+}
+
+query 65327 "LT QFN Child Inner Column"
+{
+    QueryType = Normal;
+
+    elements
+    {
+        dataitem(Line; "LT QFN Line")
+        {
+            column(LineNo; "Line No.") { }
+            dataitem(Host; "LT QFN Host")
+            {
+                DataItemLink = "No." = Line."Host No.";
+                SqlJoinType = InnerJoin;
+                column(HostNo; "No.") { }
+                column(CountA; "Count A") { }
+                column(ExistA; "Exist A") { }
+                column(CountB; "Count B") { }
+                column(ExistB; "Exist B") { }
+                column(CountC; "Count C") { }
+                column(ExistC; "Exist C") { }
+                column(CountD; "Count D") { }
+                column(ExistD; "Exist D") { }
+                column(CountE; "Count E") { }
+                column(ExistE; "Exist E") { }
+                column(NotExistA; "Not Exist A") { }
+                column(CountHost; "Count Host") { }
+                column(CountLine; "Count Line") { }
+                column(SumDecimal; "Sum Decimal") { }
+                column(MinusSum; "Minus Sum") { }
+                column(SumInteger; "Sum Integer") { }
+                column(AverageDecimal; "Average Decimal") { }
+                column(MinDecimal; "Min Decimal") { }
+                column(MaxDecimal; "Max Decimal") { }
+                column(MinDate; "Min Date") { }
+                column(MaxInteger; "Max Integer") { }
+                column(LookupOne; "Lookup One") { }
+                column(LookupKey; "Lookup Key") { }
+                column(LookupCaptioned; "Lookup Captioned") { }
+                column(LookupClass; "Lookup Class") { }
+                column(LookupCode; "Lookup Code") { }
+                column(LookupText; "Lookup Text") { }
+                column(LookupInteger; "Lookup Integer") { }
+                column(LookupBigInteger; "Lookup BigInteger") { }
+                column(LookupDecimal; "Lookup Decimal") { }
+                column(LookupBoolean; "Lookup Boolean") { }
+                column(LookupDate; "Lookup Date") { }
+                column(LookupTime; "Lookup Time") { }
+                column(LookupDateTime; "Lookup DateTime") { }
+                column(LookupDuration; "Lookup Duration") { }
+                column(LookupGuid; "Lookup Guid") { }
+                column(LookupOption; "Lookup Option") { }
+                column(LookupEnum; "Lookup Enum") { }
+                column(CaptCount; "Capt Count") { }
+                column(CaptExist; "Capt Exist") { }
+                column(CaptSum; "Capt Sum") { }
+                column(CaptLookup; "Capt Lookup") { }
+                column(AllCount; "All Count") { }
+                column(AllExist; "All Exist") { }
+                column(AllSum; "All Sum") { }
+                column(TwoCount; "Two Count") { }
+                column(TwoExist; "Two Exist") { }
+                column(DateSum; "Date Sum") { }
+                column(ExtLookup; "Ext Lookup") { }
+                column(ExtCount; "Ext Count") { }
+                column(ExtText; "Ext Text") { }
+            }
+        }
+    }
+}
+
+query 65328 "LT QFN Child Inner Filter"
+{
+    QueryType = Normal;
+
+    elements
+    {
+        dataitem(Line; "LT QFN Line")
+        {
+            column(LineNo; "Line No.") { }
+            dataitem(Host; "LT QFN Host")
+            {
+                DataItemLink = "No." = Line."Host No.";
+                SqlJoinType = InnerJoin;
+                column(HostNo; "No.") { }
+                filter(CountA; "Count A") { }
+                filter(ExistA; "Exist A") { }
+                filter(CountB; "Count B") { }
+                filter(ExistB; "Exist B") { }
+                filter(CountC; "Count C") { }
+                filter(ExistC; "Exist C") { }
+                filter(CountD; "Count D") { }
+                filter(ExistD; "Exist D") { }
+                filter(CountE; "Count E") { }
+                filter(ExistE; "Exist E") { }
+                filter(NotExistA; "Not Exist A") { }
+                filter(CountHost; "Count Host") { }
+                filter(CountLine; "Count Line") { }
+                filter(SumDecimal; "Sum Decimal") { }
+                filter(MinusSum; "Minus Sum") { }
+                filter(SumInteger; "Sum Integer") { }
+                filter(AverageDecimal; "Average Decimal") { }
+                filter(MinDecimal; "Min Decimal") { }
+                filter(MaxDecimal; "Max Decimal") { }
+                filter(MinDate; "Min Date") { }
+                filter(MaxInteger; "Max Integer") { }
+                filter(LookupOne; "Lookup One") { }
+                filter(LookupKey; "Lookup Key") { }
+                filter(LookupCaptioned; "Lookup Captioned") { }
+                filter(LookupClass; "Lookup Class") { }
+                filter(LookupCode; "Lookup Code") { }
+                filter(LookupText; "Lookup Text") { }
+                filter(LookupInteger; "Lookup Integer") { }
+                filter(LookupBigInteger; "Lookup BigInteger") { }
+                filter(LookupDecimal; "Lookup Decimal") { }
+                filter(LookupBoolean; "Lookup Boolean") { }
+                filter(LookupDate; "Lookup Date") { }
+                filter(LookupTime; "Lookup Time") { }
+                filter(LookupDateTime; "Lookup DateTime") { }
+                filter(LookupDuration; "Lookup Duration") { }
+                filter(LookupGuid; "Lookup Guid") { }
+                filter(LookupOption; "Lookup Option") { }
+                filter(LookupEnum; "Lookup Enum") { }
+                filter(CaptCount; "Capt Count") { }
+                filter(CaptExist; "Capt Exist") { }
+                filter(CaptSum; "Capt Sum") { }
+                filter(CaptLookup; "Capt Lookup") { }
+                filter(AllCount; "All Count") { }
+                filter(AllExist; "All Exist") { }
+                filter(AllSum; "All Sum") { }
+                filter(TwoCount; "Two Count") { }
+                filter(TwoExist; "Two Exist") { }
+                filter(DateSum; "Date Sum") { }
+                filter(ExtLookup; "Ext Lookup") { }
+                filter(ExtCount; "Ext Count") { }
+                filter(ExtText; "Ext Text") { }
+            }
+        }
+    }
+}
+
+query 65329 "LT QFN Child Outer Column"
+{
+    QueryType = Normal;
+
+    elements
+    {
+        dataitem(Line; "LT QFN Line")
+        {
+            column(LineNo; "Line No.") { }
+            dataitem(Host; "LT QFN Host")
+            {
+                DataItemLink = "No." = Line."Host No.";
+                SqlJoinType = LeftOuterJoin;
+                column(HostNo; "No.") { }
+                column(CountA; "Count A") { }
+                column(ExistA; "Exist A") { }
+                column(CountB; "Count B") { }
+                column(ExistB; "Exist B") { }
+                column(CountC; "Count C") { }
+                column(ExistC; "Exist C") { }
+                column(CountD; "Count D") { }
+                column(ExistD; "Exist D") { }
+                column(CountE; "Count E") { }
+                column(ExistE; "Exist E") { }
+                column(NotExistA; "Not Exist A") { }
+                column(CountHost; "Count Host") { }
+                column(CountLine; "Count Line") { }
+                column(SumDecimal; "Sum Decimal") { }
+                column(MinusSum; "Minus Sum") { }
+                column(SumInteger; "Sum Integer") { }
+                column(AverageDecimal; "Average Decimal") { }
+                column(MinDecimal; "Min Decimal") { }
+                column(MaxDecimal; "Max Decimal") { }
+                column(MinDate; "Min Date") { }
+                column(MaxInteger; "Max Integer") { }
+                column(LookupOne; "Lookup One") { }
+                column(LookupKey; "Lookup Key") { }
+                column(LookupCaptioned; "Lookup Captioned") { }
+                column(LookupClass; "Lookup Class") { }
+                column(LookupCode; "Lookup Code") { }
+                column(LookupText; "Lookup Text") { }
+                column(LookupInteger; "Lookup Integer") { }
+                column(LookupBigInteger; "Lookup BigInteger") { }
+                column(LookupDecimal; "Lookup Decimal") { }
+                column(LookupBoolean; "Lookup Boolean") { }
+                column(LookupDate; "Lookup Date") { }
+                column(LookupTime; "Lookup Time") { }
+                column(LookupDateTime; "Lookup DateTime") { }
+                column(LookupDuration; "Lookup Duration") { }
+                column(LookupGuid; "Lookup Guid") { }
+                column(LookupOption; "Lookup Option") { }
+                column(LookupEnum; "Lookup Enum") { }
+                column(CaptCount; "Capt Count") { }
+                column(CaptExist; "Capt Exist") { }
+                column(CaptSum; "Capt Sum") { }
+                column(CaptLookup; "Capt Lookup") { }
+                column(AllCount; "All Count") { }
+                column(AllExist; "All Exist") { }
+                column(AllSum; "All Sum") { }
+                column(TwoCount; "Two Count") { }
+                column(TwoExist; "Two Exist") { }
+                column(DateSum; "Date Sum") { }
+                column(ExtLookup; "Ext Lookup") { }
+                column(ExtCount; "Ext Count") { }
+                column(ExtText; "Ext Text") { }
+            }
+        }
+    }
+}
+
+query 65330 "LT QFN Child Outer Filter"
+{
+    QueryType = Normal;
+
+    elements
+    {
+        dataitem(Line; "LT QFN Line")
+        {
+            column(LineNo; "Line No.") { }
+            dataitem(Host; "LT QFN Host")
+            {
+                DataItemLink = "No." = Line."Host No.";
+                SqlJoinType = LeftOuterJoin;
+                column(HostNo; "No.") { }
+                filter(CountA; "Count A") { }
+                filter(CountB; "Count B") { }
+                filter(CountC; "Count C") { }
+                filter(CountD; "Count D") { }
+                filter(CountE; "Count E") { }
+                filter(ExistA; "Exist A") { }
+                filter(ExistD; "Exist D") { }
+                filter(LookupText; "Lookup Text") { }
+                filter(LookupCaptioned; "Lookup Captioned") { }
+                filter(CaptCount; "Capt Count") { }
+                filter(CaptExist; "Capt Exist") { }
+                filter(CaptLookup; "Capt Lookup") { }
+                filter(CountLine; "Count Line") { }
+                filter(ExtText; "Ext Text") { }
+                filter(ExtCount; "Ext Count") { }
+            }
+        }
+    }
+}
+
+query 65331 "LT QFN Child Outer Filter 2"
+{
+    QueryType = Normal;
+
+    elements
+    {
+        dataitem(Line; "LT QFN Line")
+        {
+            column(LineNo; "Line No.") { }
+            dataitem(Host; "LT QFN Host")
+            {
+                DataItemLink = "No." = Line."Host No.";
+                SqlJoinType = LeftOuterJoin;
+                column(HostNo; "No.") { }
+                filter(ExistB; "Exist B") { }
+                filter(ExistC; "Exist C") { }
+                filter(ExistE; "Exist E") { }
+                filter(NotExistA; "Not Exist A") { }
+                filter(CountHost; "Count Host") { }
+                filter(SumDecimal; "Sum Decimal") { }
+                filter(MinusSum; "Minus Sum") { }
+                filter(SumInteger; "Sum Integer") { }
+                filter(AverageDecimal; "Average Decimal") { }
+                filter(MinDecimal; "Min Decimal") { }
+                filter(MaxDecimal; "Max Decimal") { }
+                filter(MinDate; "Min Date") { }
+                filter(MaxInteger; "Max Integer") { }
+                filter(LookupOne; "Lookup One") { }
+                filter(LookupKey; "Lookup Key") { }
+                filter(LookupClass; "Lookup Class") { }
+                filter(LookupCode; "Lookup Code") { }
+                filter(LookupInteger; "Lookup Integer") { }
+                filter(LookupBigInteger; "Lookup BigInteger") { }
+                filter(LookupDecimal; "Lookup Decimal") { }
+                filter(LookupBoolean; "Lookup Boolean") { }
+                filter(LookupDate; "Lookup Date") { }
+                filter(LookupTime; "Lookup Time") { }
+                filter(LookupDateTime; "Lookup DateTime") { }
+                filter(LookupDuration; "Lookup Duration") { }
+                filter(LookupGuid; "Lookup Guid") { }
+                filter(LookupOption; "Lookup Option") { }
+                filter(LookupEnum; "Lookup Enum") { }
+                filter(CaptSum; "Capt Sum") { }
+                filter(AllCount; "All Count") { }
+                filter(AllExist; "All Exist") { }
+                filter(AllSum; "All Sum") { }
+                filter(TwoCount; "Two Count") { }
+                filter(TwoExist; "Two Exist") { }
+                filter(DateSum; "Date Sum") { }
+                filter(ExtLookup; "Ext Lookup") { }
+            }
+        }
+    }
+}
+
+query 65332 "LT QFN Child Default Column"
+{
+    QueryType = Normal;
+
+    elements
+    {
+        dataitem(Line; "LT QFN Line")
+        {
+            column(LineNo; "Line No.") { }
+            dataitem(Host; "LT QFN Host")
+            {
+                DataItemLink = "No." = Line."Host No.";
+                column(HostNo; "No.") { }
+                column(CountA; "Count A") { }
+                column(CountB; "Count B") { }
+                column(ExistA; "Exist A") { }
+                column(LookupText; "Lookup Text") { }
+                column(LookupCaptioned; "Lookup Captioned") { }
+                column(SumDecimal; "Sum Decimal") { }
+                column(MinDecimal; "Min Decimal") { }
+                column(CaptCount; "Capt Count") { }
+                column(CaptLookup; "Capt Lookup") { }
+            }
+        }
+    }
+}
+
+query 65333 "LT QFN Child Right Column"
+{
+    QueryType = Normal;
+
+    elements
+    {
+        dataitem(Line; "LT QFN Line")
+        {
+            column(LineNo; "Line No.") { }
+            dataitem(Host; "LT QFN Host")
+            {
+                DataItemLink = "No." = Line."Host No.";
+                SqlJoinType = RightOuterJoin;
+                column(HostNo; "No.") { }
+                column(CountA; "Count A") { }
+                column(CountB; "Count B") { }
+                column(ExistA; "Exist A") { }
+                column(LookupText; "Lookup Text") { }
+                column(LookupCaptioned; "Lookup Captioned") { }
+                column(SumDecimal; "Sum Decimal") { }
+                column(MinDecimal; "Min Decimal") { }
+                column(CaptCount; "Capt Count") { }
+                column(CaptLookup; "Capt Lookup") { }
+            }
+        }
+    }
+}
+
+query 65334 "LT QFN Child Full Column"
+{
+    QueryType = Normal;
+
+    elements
+    {
+        dataitem(Line; "LT QFN Line")
+        {
+            column(LineNo; "Line No.") { }
+            dataitem(Host; "LT QFN Host")
+            {
+                DataItemLink = "No." = Line."Host No.";
+                SqlJoinType = FullOuterJoin;
+                column(HostNo; "No.") { }
+                column(CountA; "Count A") { }
+                column(CountB; "Count B") { }
+                column(ExistA; "Exist A") { }
+                column(LookupText; "Lookup Text") { }
+                column(LookupCaptioned; "Lookup Captioned") { }
+                column(SumDecimal; "Sum Decimal") { }
+                column(MinDecimal; "Min Decimal") { }
+                column(CaptCount; "Capt Count") { }
+                column(CaptLookup; "Capt Lookup") { }
+            }
+        }
+    }
+}
+
+query 65335 "LT QFN Third Outer Column"
+{
+    QueryType = Normal;
+    OrderBy = ascending(TopNo), ascending(LineNo);
+
+    elements
+    {
+        dataitem(Top; "LT QFN Top")
+        {
+            column(TopNo; "Top No.") { }
+            dataitem(Line; "LT QFN Line")
+            {
+                DataItemLink = "Top No." = Top."Top No.";
+                SqlJoinType = LeftOuterJoin;
+                column(LineNo; "Line No.") { }
+                dataitem(Host; "LT QFN Host")
+                {
+                    DataItemLink = "No." = Line."Host No.";
+                    SqlJoinType = LeftOuterJoin;
+                    column(HostNo; "No.") { }
+                    column(CountA; "Count A") { }
+                    column(CountB; "Count B") { }
+                    column(CountC; "Count C") { }
+                    column(CountD; "Count D") { }
+                    column(CountE; "Count E") { }
+                    column(ExistA; "Exist A") { }
+                    column(ExistD; "Exist D") { }
+                    column(LookupText; "Lookup Text") { }
+                    column(LookupCaptioned; "Lookup Captioned") { }
+                    column(CaptCount; "Capt Count") { }
+                    column(CaptExist; "Capt Exist") { }
+                    column(CaptLookup; "Capt Lookup") { }
+                    column(CountLine; "Count Line") { }
+                    column(ExtText; "Ext Text") { }
+                    column(ExtCount; "Ext Count") { }
+                }
+            }
+        }
+    }
+}
+
+query 65336 "LT QFN Third Outer Filter"
+{
+    QueryType = Normal;
+    OrderBy = ascending(TopNo), ascending(LineNo);
+
+    elements
+    {
+        dataitem(Top; "LT QFN Top")
+        {
+            column(TopNo; "Top No.") { }
+            dataitem(Line; "LT QFN Line")
+            {
+                DataItemLink = "Top No." = Top."Top No.";
+                SqlJoinType = LeftOuterJoin;
+                column(LineNo; "Line No.") { }
+                dataitem(Host; "LT QFN Host")
+                {
+                    DataItemLink = "No." = Line."Host No.";
+                    SqlJoinType = LeftOuterJoin;
+                    column(HostNo; "No.") { }
+                    filter(CountA; "Count A") { }
+                    filter(CountB; "Count B") { }
+                    filter(CountC; "Count C") { }
+                    filter(CountD; "Count D") { }
+                    filter(CountE; "Count E") { }
+                    filter(ExistA; "Exist A") { }
+                    filter(ExistD; "Exist D") { }
+                    filter(LookupText; "Lookup Text") { }
+                    filter(LookupCaptioned; "Lookup Captioned") { }
+                    filter(CaptCount; "Capt Count") { }
+                    filter(CaptExist; "Capt Exist") { }
+                    filter(CaptLookup; "Capt Lookup") { }
+                    filter(CountLine; "Count Line") { }
+                    filter(ExtText; "Ext Text") { }
+                    filter(ExtCount; "Ext Count") { }
+                }
+            }
+        }
+    }
+}
+
+query 65337 "LT QFN Third Outer Column 2"
+{
+    QueryType = Normal;
+    OrderBy = ascending(TopNo), ascending(LineNo);
+
+    elements
+    {
+        dataitem(Top; "LT QFN Top")
+        {
+            column(TopNo; "Top No.") { }
+            dataitem(Line; "LT QFN Line")
+            {
+                DataItemLink = "Top No." = Top."Top No.";
+                SqlJoinType = LeftOuterJoin;
+                column(LineNo; "Line No.") { }
+                dataitem(Host; "LT QFN Host")
+                {
+                    DataItemLink = "No." = Line."Host No.";
+                    SqlJoinType = LeftOuterJoin;
+                    column(HostNo; "No.") { }
+                    column(ExistB; "Exist B") { }
+                    column(ExistC; "Exist C") { }
+                    column(ExistE; "Exist E") { }
+                    column(NotExistA; "Not Exist A") { }
+                    column(CountHost; "Count Host") { }
+                    column(SumDecimal; "Sum Decimal") { }
+                    column(MinusSum; "Minus Sum") { }
+                    column(SumInteger; "Sum Integer") { }
+                    column(AverageDecimal; "Average Decimal") { }
+                    column(MinDecimal; "Min Decimal") { }
+                    column(MaxDecimal; "Max Decimal") { }
+                    column(MinDate; "Min Date") { }
+                    column(MaxInteger; "Max Integer") { }
+                    column(LookupOne; "Lookup One") { }
+                    column(LookupKey; "Lookup Key") { }
+                    column(LookupClass; "Lookup Class") { }
+                    column(LookupCode; "Lookup Code") { }
+                    column(LookupInteger; "Lookup Integer") { }
+                    column(LookupBigInteger; "Lookup BigInteger") { }
+                    column(LookupDecimal; "Lookup Decimal") { }
+                    column(LookupBoolean; "Lookup Boolean") { }
+                    column(LookupDate; "Lookup Date") { }
+                    column(LookupTime; "Lookup Time") { }
+                    column(LookupDateTime; "Lookup DateTime") { }
+                    column(LookupDuration; "Lookup Duration") { }
+                    column(LookupGuid; "Lookup Guid") { }
+                    column(LookupOption; "Lookup Option") { }
+                    column(LookupEnum; "Lookup Enum") { }
+                    column(CaptSum; "Capt Sum") { }
+                    column(AllCount; "All Count") { }
+                    column(AllExist; "All Exist") { }
+                    column(AllSum; "All Sum") { }
+                    column(TwoCount; "Two Count") { }
+                    column(TwoExist; "Two Exist") { }
+                    column(DateSum; "Date Sum") { }
+                    column(ExtLookup; "Ext Lookup") { }
+                }
+            }
+        }
+    }
+}
+
+query 65338 "LT QFN Third Inner Column"
+{
+    QueryType = Normal;
+
+    elements
+    {
+        dataitem(Top; "LT QFN Top")
+        {
+            column(TopNo; "Top No.") { }
+            dataitem(Line; "LT QFN Line")
+            {
+                DataItemLink = "Top No." = Top."Top No.";
+                SqlJoinType = InnerJoin;
+                column(LineNo; "Line No.") { }
+                dataitem(Host; "LT QFN Host")
+                {
+                    DataItemLink = "No." = Line."Host No.";
+                    SqlJoinType = InnerJoin;
+                    column(HostNo; "No.") { }
+                    column(CountA; "Count A") { }
+                    column(ExistA; "Exist A") { }
+                    column(CountB; "Count B") { }
+                    column(ExistB; "Exist B") { }
+                    column(CountC; "Count C") { }
+                    column(ExistC; "Exist C") { }
+                    column(CountD; "Count D") { }
+                    column(ExistD; "Exist D") { }
+                    column(CountE; "Count E") { }
+                    column(ExistE; "Exist E") { }
+                    column(NotExistA; "Not Exist A") { }
+                    column(CountHost; "Count Host") { }
+                    column(CountLine; "Count Line") { }
+                    column(SumDecimal; "Sum Decimal") { }
+                    column(MinusSum; "Minus Sum") { }
+                    column(SumInteger; "Sum Integer") { }
+                    column(AverageDecimal; "Average Decimal") { }
+                    column(MinDecimal; "Min Decimal") { }
+                    column(MaxDecimal; "Max Decimal") { }
+                    column(MinDate; "Min Date") { }
+                    column(MaxInteger; "Max Integer") { }
+                    column(LookupOne; "Lookup One") { }
+                    column(LookupKey; "Lookup Key") { }
+                    column(LookupCaptioned; "Lookup Captioned") { }
+                    column(LookupClass; "Lookup Class") { }
+                    column(LookupCode; "Lookup Code") { }
+                    column(LookupText; "Lookup Text") { }
+                    column(LookupInteger; "Lookup Integer") { }
+                    column(LookupBigInteger; "Lookup BigInteger") { }
+                    column(LookupDecimal; "Lookup Decimal") { }
+                    column(LookupBoolean; "Lookup Boolean") { }
+                    column(LookupDate; "Lookup Date") { }
+                    column(LookupTime; "Lookup Time") { }
+                    column(LookupDateTime; "Lookup DateTime") { }
+                    column(LookupDuration; "Lookup Duration") { }
+                    column(LookupGuid; "Lookup Guid") { }
+                    column(LookupOption; "Lookup Option") { }
+                    column(LookupEnum; "Lookup Enum") { }
+                    column(CaptCount; "Capt Count") { }
+                    column(CaptExist; "Capt Exist") { }
+                    column(CaptSum; "Capt Sum") { }
+                    column(CaptLookup; "Capt Lookup") { }
+                    column(AllCount; "All Count") { }
+                    column(AllExist; "All Exist") { }
+                    column(AllSum; "All Sum") { }
+                    column(TwoCount; "Two Count") { }
+                    column(TwoExist; "Two Exist") { }
+                    column(DateSum; "Date Sum") { }
+                    column(ExtLookup; "Ext Lookup") { }
+                    column(ExtCount; "Ext Count") { }
+                    column(ExtText; "Ext Text") { }
+                }
+            }
+        }
+    }
+}
+
+query 65339 "LT QFN Third Inner Filter"
+{
+    QueryType = Normal;
+
+    elements
+    {
+        dataitem(Top; "LT QFN Top")
+        {
+            column(TopNo; "Top No.") { }
+            dataitem(Line; "LT QFN Line")
+            {
+                DataItemLink = "Top No." = Top."Top No.";
+                SqlJoinType = InnerJoin;
+                column(LineNo; "Line No.") { }
+                dataitem(Host; "LT QFN Host")
+                {
+                    DataItemLink = "No." = Line."Host No.";
+                    SqlJoinType = InnerJoin;
+                    column(HostNo; "No.") { }
+                    filter(CountA; "Count A") { }
+                    filter(ExistA; "Exist A") { }
+                    filter(CountB; "Count B") { }
+                    filter(ExistB; "Exist B") { }
+                    filter(CountC; "Count C") { }
+                    filter(ExistC; "Exist C") { }
+                    filter(CountD; "Count D") { }
+                    filter(ExistD; "Exist D") { }
+                    filter(CountE; "Count E") { }
+                    filter(ExistE; "Exist E") { }
+                    filter(NotExistA; "Not Exist A") { }
+                    filter(CountHost; "Count Host") { }
+                    filter(CountLine; "Count Line") { }
+                    filter(SumDecimal; "Sum Decimal") { }
+                    filter(MinusSum; "Minus Sum") { }
+                    filter(SumInteger; "Sum Integer") { }
+                    filter(AverageDecimal; "Average Decimal") { }
+                    filter(MinDecimal; "Min Decimal") { }
+                    filter(MaxDecimal; "Max Decimal") { }
+                    filter(MinDate; "Min Date") { }
+                    filter(MaxInteger; "Max Integer") { }
+                    filter(LookupOne; "Lookup One") { }
+                    filter(LookupKey; "Lookup Key") { }
+                    filter(LookupCaptioned; "Lookup Captioned") { }
+                    filter(LookupClass; "Lookup Class") { }
+                    filter(LookupCode; "Lookup Code") { }
+                    filter(LookupText; "Lookup Text") { }
+                    filter(LookupInteger; "Lookup Integer") { }
+                    filter(LookupBigInteger; "Lookup BigInteger") { }
+                    filter(LookupDecimal; "Lookup Decimal") { }
+                    filter(LookupBoolean; "Lookup Boolean") { }
+                    filter(LookupDate; "Lookup Date") { }
+                    filter(LookupTime; "Lookup Time") { }
+                    filter(LookupDateTime; "Lookup DateTime") { }
+                    filter(LookupDuration; "Lookup Duration") { }
+                    filter(LookupGuid; "Lookup Guid") { }
+                    filter(LookupOption; "Lookup Option") { }
+                    filter(LookupEnum; "Lookup Enum") { }
+                    filter(CaptCount; "Capt Count") { }
+                    filter(CaptExist; "Capt Exist") { }
+                    filter(CaptSum; "Capt Sum") { }
+                    filter(CaptLookup; "Capt Lookup") { }
+                    filter(AllCount; "All Count") { }
+                    filter(AllExist; "All Exist") { }
+                    filter(AllSum; "All Sum") { }
+                    filter(TwoCount; "Two Count") { }
+                    filter(TwoExist; "Two Exist") { }
+                    filter(DateSum; "Date Sum") { }
+                    filter(ExtLookup; "Ext Lookup") { }
+                    filter(ExtCount; "Ext Count") { }
+                    filter(ExtText; "Ext Text") { }
+                }
+            }
+        }
+    }
+}
+
+query 65340 "LT QFN Third Right Column"
+{
+    QueryType = Normal;
+
+    elements
+    {
+        dataitem(Top; "LT QFN Top")
+        {
+            column(TopNo; "Top No.") { }
+            dataitem(Line; "LT QFN Line")
+            {
+                DataItemLink = "Top No." = Top."Top No.";
+                SqlJoinType = RightOuterJoin;
+                column(LineNo; "Line No.") { }
+                dataitem(Host; "LT QFN Host")
+                {
+                    DataItemLink = "No." = Line."Host No.";
+                    SqlJoinType = RightOuterJoin;
+                    column(HostNo; "No.") { }
+                    column(CountA; "Count A") { }
+                    column(CountB; "Count B") { }
+                    column(ExistA; "Exist A") { }
+                    column(LookupText; "Lookup Text") { }
+                    column(LookupCaptioned; "Lookup Captioned") { }
+                    column(SumDecimal; "Sum Decimal") { }
+                    column(MinDecimal; "Min Decimal") { }
+                    column(CaptCount; "Capt Count") { }
+                    column(CaptLookup; "Capt Lookup") { }
+                }
+            }
+        }
+    }
+}
+
+query 65341 "LT QFN Fourth Inner Column"
+{
+    QueryType = Normal;
+
+    elements
+    {
+        dataitem(Top; "LT QFN Top")
+        {
+            column(TopNo; "Top No.") { }
+            dataitem(Line; "LT QFN Line")
+            {
+                DataItemLink = "Top No." = Top."Top No.";
+                SqlJoinType = InnerJoin;
+                column(LineNo; "Line No.") { }
+                dataitem(Line2; "LT QFN Line")
+                {
+                    DataItemLink = "Line No." = Line."Line No.";
+                    SqlJoinType = InnerJoin;
+                    column(Line2No; "Line No.") { }
+                    dataitem(Host; "LT QFN Host")
+                    {
+                        DataItemLink = "No." = Line2."Host No.";
+                        SqlJoinType = InnerJoin;
+                        column(HostNo; "No.") { }
+                        column(CountA; "Count A") { }
+                        column(CountB; "Count B") { }
+                        column(ExistA; "Exist A") { }
+                        column(LookupText; "Lookup Text") { }
+                        column(LookupCaptioned; "Lookup Captioned") { }
+                        column(SumDecimal; "Sum Decimal") { }
+                        column(MinDecimal; "Min Decimal") { }
+                        column(CaptCount; "Capt Count") { }
+                        column(CaptLookup; "Capt Lookup") { }
+                    }
+                }
+            }
+        }
+    }
+}
+
+query 65342 "LT QFN Fourth Outer Column"
+{
+    QueryType = Normal;
+
+    elements
+    {
+        dataitem(Top; "LT QFN Top")
+        {
+            column(TopNo; "Top No.") { }
+            dataitem(Line; "LT QFN Line")
+            {
+                DataItemLink = "Top No." = Top."Top No.";
+                SqlJoinType = LeftOuterJoin;
+                column(LineNo; "Line No.") { }
+                dataitem(Line2; "LT QFN Line")
+                {
+                    DataItemLink = "Line No." = Line."Line No.";
+                    SqlJoinType = LeftOuterJoin;
+                    column(Line2No; "Line No.") { }
+                    dataitem(Host; "LT QFN Host")
+                    {
+                        DataItemLink = "No." = Line2."Host No.";
+                        SqlJoinType = LeftOuterJoin;
+                        column(HostNo; "No.") { }
+                        column(CountA; "Count A") { }
+                        column(CountB; "Count B") { }
+                        column(ExistA; "Exist A") { }
+                        column(LookupText; "Lookup Text") { }
+                        column(LookupCaptioned; "Lookup Captioned") { }
+                        column(SumDecimal; "Sum Decimal") { }
+                        column(MinDecimal; "Min Decimal") { }
+                        column(CaptCount; "Capt Count") { }
+                        column(CaptLookup; "Capt Lookup") { }
+                    }
+                }
+            }
+        }
+    }
+}
+
+query 65343 "LT QFN Host Above"
+{
+    QueryType = Normal;
+
+    elements
+    {
+        dataitem(Host; "LT QFN Host")
+        {
+            column(HostNo; "No.") { }
+            column(CountA; "Count A") { }
+            column(CountB; "Count B") { }
+            column(ExistA; "Exist A") { }
+            column(LookupText; "Lookup Text") { }
+            column(LookupCaptioned; "Lookup Captioned") { }
+            column(SumDecimal; "Sum Decimal") { }
+            column(MinDecimal; "Min Decimal") { }
+            column(CaptCount; "Capt Count") { }
+            column(CaptLookup; "Capt Lookup") { }
+            dataitem(Line; "LT QFN Line")
+            {
+                DataItemLink = "Host No." = Host."No.";
+                SqlJoinType = LeftOuterJoin;
+                column(LineNo; "Line No.") { }
+            }
+        }
+    }
+}
+
+query 65344 "LT QFN Column Caption"
+{
+    QueryType = Normal;
+
+    elements
+    {
+        dataitem(Host; "LT QFN Host")
+        {
+            column(HostNo; "No.") { }
+            column(CountA; "Count A") { Caption = 'Column Caption'; }
+            column(CountB; "Count B") { Caption = 'Column Caption'; }
+            column(ExistA; "Exist A") { Caption = 'Column Caption'; }
+            column(LookupText; "Lookup Text") { Caption = 'Column Caption'; }
+            column(LookupCaptioned; "Lookup Captioned") { Caption = 'Column Caption'; }
+            column(SumDecimal; "Sum Decimal") { Caption = 'Column Caption'; }
+            column(MinDecimal; "Min Decimal") { Caption = 'Column Caption'; }
+            column(CaptCount; "Capt Count") { Caption = 'Column Caption'; }
+            column(CaptLookup; "Capt Lookup") { Caption = 'Column Caption'; }
+        }
+    }
+}
+
+query 65345 "LT QFN Third Column Caption"
+{
+    QueryType = Normal;
+    OrderBy = ascending(TopNo), ascending(LineNo);
+
+    elements
+    {
+        dataitem(Top; "LT QFN Top")
+        {
+            column(TopNo; "Top No.") { }
+            dataitem(Line; "LT QFN Line")
+            {
+                DataItemLink = "Top No." = Top."Top No.";
+                SqlJoinType = LeftOuterJoin;
+                column(LineNo; "Line No.") { }
+                dataitem(Host; "LT QFN Host")
+                {
+                    DataItemLink = "No." = Line."Host No.";
+                    SqlJoinType = LeftOuterJoin;
+                    column(HostNo; "No.") { }
+                    column(CountA; "Count A") { Caption = 'Column Caption'; }
+                    column(CountB; "Count B") { Caption = 'Column Caption'; }
+                    column(CountC; "Count C") { Caption = 'Column Caption'; }
+                    column(CountD; "Count D") { Caption = 'Column Caption'; }
+                    column(CountE; "Count E") { Caption = 'Column Caption'; }
+                    column(ExistA; "Exist A") { Caption = 'Column Caption'; }
+                    column(ExistD; "Exist D") { Caption = 'Column Caption'; }
+                    column(LookupText; "Lookup Text") { Caption = 'Column Caption'; }
+                    column(LookupCaptioned; "Lookup Captioned") { Caption = 'Column Caption'; }
+                    column(CaptCount; "Capt Count") { Caption = 'Column Caption'; }
+                    column(CaptExist; "Capt Exist") { Caption = 'Column Caption'; }
+                    column(CaptLookup; "Capt Lookup") { Caption = 'Column Caption'; }
+                    column(CountLine; "Count Line") { Caption = 'Column Caption'; }
+                    column(ExtText; "Ext Text") { Caption = 'Column Caption'; }
+                    column(ExtCount; "Ext Count") { Caption = 'Column Caption'; }
+                }
+            }
+        }
+    }
+}
+
+query 65346 "LT QFN Reverse Sign"
+{
+    QueryType = Normal;
+
+    elements
+    {
+        dataitem(Host; "LT QFN Host")
+        {
+            column(HostNo; "No.") { }
+            column(CountA; "Count A") { ReverseSign = true; }
+            column(CountB; "Count B") { ReverseSign = true; }
+            column(SumDecimal; "Sum Decimal") { ReverseSign = true; }
+            column(AverageDecimal; "Average Decimal") { ReverseSign = true; }
+            column(MinDecimal; "Min Decimal") { ReverseSign = true; }
+            column(MaxDecimal; "Max Decimal") { ReverseSign = true; }
+            column(CaptCount; "Capt Count") { ReverseSign = true; }
+            column(CaptSum; "Capt Sum") { ReverseSign = true; }
+        }
+    }
+}
+
+query 65347 "LT QFN Method"
+{
+    QueryType = Normal;
+
+    elements
+    {
+        dataitem(Host; "LT QFN Host")
+        {
+            column(CountA; "Count A") { Method = Sum; }
+            column(CountB; "Count B") { Method = Max; }
+            column(SumDecimal; "Sum Decimal") { Method = Sum; }
+            column(AverageDecimal; "Average Decimal") { Method = Average; }
+            column(MinDecimal; "Min Decimal") { Method = Min; }
+            column(MaxDecimal; "Max Decimal") { Method = Max; }
+            column(CaptCount; "Capt Count") { Method = Sum; }
+            column(CaptSum; "Capt Sum") { Method = Sum; }
+        }
+    }
+}
+
+query 65348 "LT QFN Method Caption"
+{
+    QueryType = Normal;
+
+    elements
+    {
+        dataitem(Host; "LT QFN Host")
+        {
+            column(CountA; "Count A") { Method = Sum; Caption = 'Column Caption'; }
+            column(CountB; "Count B") { Method = Max; Caption = 'Column Caption'; }
+            column(SumDecimal; "Sum Decimal") { Method = Sum; Caption = 'Column Caption'; }
+            column(AverageDecimal; "Average Decimal") { Method = Average; Caption = 'Column Caption'; }
+            column(MinDecimal; "Min Decimal") { Method = Min; Caption = 'Column Caption'; }
+            column(MaxDecimal; "Max Decimal") { Method = Max; Caption = 'Column Caption'; }
+            column(CaptCount; "Capt Count") { Method = Sum; Caption = 'Column Caption'; }
+            column(CaptSum; "Capt Sum") { Method = Sum; Caption = 'Column Caption'; }
+        }
+    }
+}
+
+query 65349 "LT QFN Column Filter"
+{
+    QueryType = Normal;
+
+    elements
+    {
+        dataitem(Host; "LT QFN Host")
+        {
+            column(HostNo; "No.") { }
+            column(CountA; "Count A") { ColumnFilter = CountA = filter(> 0); }
+            column(LookupInteger; "Lookup Integer") { ColumnFilter = LookupInteger = filter(> 0); }
+        }
+    }
+}
+
+query 65350 "LT QFN Table Filter"
+{
+    QueryType = Normal;
+
+    elements
+    {
+        dataitem(Host; "LT QFN Host")
+        {
+            DataItemTableFilter = Num = const(1);
+            column(HostNo; "No.") { }
+            column(CountA; "Count A") { }
+            column(CountB; "Count B") { }
+            column(ExistA; "Exist A") { }
+            column(LookupText; "Lookup Text") { }
+            column(LookupCaptioned; "Lookup Captioned") { }
+            column(SumDecimal; "Sum Decimal") { }
+            column(MinDecimal; "Min Decimal") { }
+            column(CaptCount; "Capt Count") { }
+            column(CaptLookup; "Capt Lookup") { }
+        }
+    }
+}
+
+query 65351 "LT QFN Control"
+{
+    QueryType = Normal;
+
+    elements
+    {
+        dataitem(Src; "LT QFN Src A")
+        {
+            column(KeyField; "A Key") { }
+            column(Captioned; "A Captioned") { }
+            column(ClassField; "A Class") { }
+            column(OneCaption; "A One") { Caption = 'Column Caption'; }
+            filter(TextCaption; "A Text") { Caption = 'Filter Caption'; }
+            column(Amount; "A Amount") { Method = Sum; }
+            column(AmountCaption; "A Quantity") { Method = Sum; Caption = 'Sum Caption'; }
+            column(Number) { Method = Count; Caption = 'Count Caption'; }
         }
     }
 }
@@ -793,6 +2429,3216 @@ codeunit 75097 "LT QOJ Outer Flow Below Join"
         Observer.Expect('has customer true', 'filters [timestamp: Yes] rows C1/1/H1 C1/2/H2 ');
         Observer.Expect('has customer false', 'filters [timestamp: No] rows C2/4/H3 ');
         Observer.Expect('name Alpha|Beta and contact C1', 'filters [Name: Alpha|Beta, No.: C1] rows C1/1/H1 C1/2/H2 ');
+        Observer.Verify();
+    end;
+
+    local procedure Initialize()
+    var
+        SrcA: Record "LT QFN Src A";
+        SrcB: Record "LT QFN Src B";
+        SrcC: Record "LT QFN Src C";
+        SrcD: Record "LT QFN Src D";
+        SrcE: Record "LT QFN Src E";
+        Host: Record "LT QFN Host";
+        HostLine: Record "LT QFN Line";
+        TopRow: Record "LT QFN Top";
+    begin
+        SrcA.DeleteAll();
+        SrcB.DeleteAll();
+        SrcC.DeleteAll();
+        SrcD.DeleteAll();
+        SrcE.DeleteAll();
+        Host.DeleteAll();
+        HostLine.DeleteAll();
+        TopRow.DeleteAll();
+    end;
+
+    // Line 1 of host H1 (link L1: one row of Src A, two of Src B), line 2 of host H2 (link L2: no row).
+    local procedure SeedNames()
+    var
+        SrcA: Record "LT QFN Src A";
+        SrcB: Record "LT QFN Src B";
+        Host: Record "LT QFN Host";
+        HostLine: Record "LT QFN Line";
+        i: Integer;
+    begin
+        SrcA."A Key" := 1;
+        SrcA."A Link" := 'L1';
+        SrcA."A Captioned" := 'Found';
+        SrcA.Insert();
+        for i := 1 to 2 do begin
+            SrcB."B Five" := i;
+            SrcB."B Link" := 'L1';
+            SrcB.Insert();
+            Host."No." := 'H' + Format(i);
+            Host."Src Link" := 'L' + Format(i);
+            Host.Insert();
+            HostLine."Line No." := i;
+            HostLine."Host No." := Host."No.";
+            HostLine.Insert();
+        end;
+    end;
+
+    [Test]
+    procedure GetFilters_FlowField_OneDataItem_Columns_CountAndExist()
+    var
+        Observer: Codeunit "Probe Observer";
+        Q: Query "LT QFN One Item Column";
+    begin
+        Initialize();
+        Clear(Q);
+        Q.SetRange(CountA, 1);
+        Observer.Observe('Count A', Q.GetFilters() + ' / ' + Q.ColumnCaption(CountA));
+        Clear(Q);
+        Q.SetRange(ExistA, true);
+        Observer.Observe('Exist A', Q.GetFilters() + ' / ' + Q.ColumnCaption(ExistA));
+        Clear(Q);
+        Q.SetRange(CountB, 1);
+        Observer.Observe('Count B', Q.GetFilters() + ' / ' + Q.ColumnCaption(CountB));
+        Clear(Q);
+        Q.SetRange(ExistB, true);
+        Observer.Observe('Exist B', Q.GetFilters() + ' / ' + Q.ColumnCaption(ExistB));
+        Clear(Q);
+        Q.SetRange(CountC, 1);
+        Observer.Observe('Count C', Q.GetFilters() + ' / ' + Q.ColumnCaption(CountC));
+        Clear(Q);
+        Q.SetRange(ExistC, true);
+        Observer.Observe('Exist C', Q.GetFilters() + ' / ' + Q.ColumnCaption(ExistC));
+        Clear(Q);
+        Q.SetRange(CountD, 1);
+        Observer.Observe('Count D', Q.GetFilters() + ' / ' + Q.ColumnCaption(CountD));
+        Clear(Q);
+        Q.SetRange(ExistD, true);
+        Observer.Observe('Exist D', Q.GetFilters() + ' / ' + Q.ColumnCaption(ExistD));
+        Clear(Q);
+        Q.SetRange(CountE, 1);
+        Observer.Observe('Count E', Q.GetFilters() + ' / ' + Q.ColumnCaption(CountE));
+        Clear(Q);
+        Q.SetRange(ExistE, true);
+        Observer.Observe('Exist E', Q.GetFilters() + ' / ' + Q.ColumnCaption(ExistE));
+        Clear(Q);
+        Q.SetRange(NotExistA, true);
+        Observer.Observe('Not Exist A', Q.GetFilters() + ' / ' + Q.ColumnCaption(NotExistA));
+        Clear(Q);
+        Q.SetRange(CountHost, 1);
+        Observer.Observe('Count Host', Q.GetFilters() + ' / ' + Q.ColumnCaption(CountHost));
+        Clear(Q);
+        Q.SetRange(CountLine, 1);
+        Observer.Observe('Count Line', Q.GetFilters() + ' / ' + Q.ColumnCaption(CountLine));
+        Observer.Expect('Count A', 'A Key: 1 / A Key');
+        Observer.Expect('Exist A', 'timestamp: Yes / timestamp');
+        Observer.Expect('Count B', 'B Five: 1 / B Five');
+        Observer.Expect('Exist B', 'timestamp: Yes / timestamp');
+        Observer.Expect('Count C', 'C Twenty: 1 / C Twenty');
+        Observer.Expect('Exist C', 'timestamp: Yes / timestamp');
+        Observer.Expect('Count D', 'D Six Caption: 1 / D Six Caption');
+        Observer.Expect('Exist D', 'timestamp: Yes / timestamp');
+        Observer.Expect('Count E', 'E Two: 1 / E Two');
+        Observer.Expect('Exist E', 'timestamp: Yes / timestamp');
+        Observer.Expect('Not Exist A', 'timestamp: Yes / timestamp');
+        Observer.Expect('Count Host', 'No.: 1 / No.');
+        Observer.Expect('Count Line', 'Line No.: 1 / Line No.');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure GetFilters_FlowField_OneDataItem_Columns_Totals()
+    var
+        Observer: Codeunit "Probe Observer";
+        Q: Query "LT QFN One Item Column";
+    begin
+        Initialize();
+        Clear(Q);
+        Q.SetRange(SumDecimal, 1);
+        Observer.Observe('Sum Decimal', Q.GetFilters() + ' / ' + Q.ColumnCaption(SumDecimal));
+        Clear(Q);
+        Q.SetRange(MinusSum, 1);
+        Observer.Observe('Minus Sum', Q.GetFilters() + ' / ' + Q.ColumnCaption(MinusSum));
+        Clear(Q);
+        Q.SetRange(SumInteger, 1);
+        Observer.Observe('Sum Integer', Q.GetFilters() + ' / ' + Q.ColumnCaption(SumInteger));
+        Clear(Q);
+        Q.SetRange(AverageDecimal, 1);
+        Observer.Observe('Average Decimal', Q.GetFilters() + ' / ' + Q.ColumnCaption(AverageDecimal));
+        Clear(Q);
+        Q.SetRange(MinDecimal, 1);
+        Observer.Observe('Min Decimal', Q.GetFilters() + ' / ' + Q.ColumnCaption(MinDecimal));
+        Clear(Q);
+        Q.SetRange(MaxDecimal, 1);
+        Observer.Observe('Max Decimal', Q.GetFilters() + ' / ' + Q.ColumnCaption(MaxDecimal));
+        Clear(Q);
+        Q.SetRange(MinDate, DMY2Date(2, 1, 2026));
+        Observer.Observe('Min Date', Q.GetFilters() + ' / ' + Q.ColumnCaption(MinDate));
+        Clear(Q);
+        Q.SetRange(MaxInteger, 1);
+        Observer.Observe('Max Integer', Q.GetFilters() + ' / ' + Q.ColumnCaption(MaxInteger));
+        Observer.Expect('Sum Decimal', 'A Amount: 1 / A Amount');
+        Observer.Expect('Minus Sum', 'A Amount: 1 / A Amount');
+        Observer.Expect('Sum Integer', 'A Quantity: 1 / A Quantity');
+        Observer.Expect('Average Decimal', 'A Amount: 1 / A Amount');
+        Observer.Expect('Min Decimal', 'A Amount: 1 / A Amount');
+        Observer.Expect('Max Decimal', 'A Amount: 1 / A Amount');
+        Observer.Expect('Min Date', 'A Date: 01/02/26 / A Date');
+        Observer.Expect('Max Integer', 'A Quantity: 1 / A Quantity');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure GetFilters_FlowField_OneDataItem_Columns_Lookup()
+    var
+        Observer: Codeunit "Probe Observer";
+        Q: Query "LT QFN One Item Column";
+        OneGuid: Guid;
+    begin
+        Initialize();
+        Evaluate(OneGuid, '{00000000-0000-0000-0000-000000000001}');
+        Clear(Q);
+        Q.SetRange(LookupOne, 'X');
+        Observer.Observe('Lookup One', Q.GetFilters() + ' / ' + Q.ColumnCaption(LookupOne));
+        Clear(Q);
+        Q.SetRange(LookupKey, 1);
+        Observer.Observe('Lookup Key', Q.GetFilters() + ' / ' + Q.ColumnCaption(LookupKey));
+        Clear(Q);
+        Q.SetRange(LookupCaptioned, 'X');
+        Observer.Observe('Lookup Captioned', Q.GetFilters() + ' / ' + Q.ColumnCaption(LookupCaptioned));
+        Clear(Q);
+        Q.SetRange(LookupClass, 'X');
+        Observer.Observe('Lookup Class', Q.GetFilters() + ' / ' + Q.ColumnCaption(LookupClass));
+        Clear(Q);
+        Q.SetRange(LookupCode, 'X');
+        Observer.Observe('Lookup Code', Q.GetFilters() + ' / ' + Q.ColumnCaption(LookupCode));
+        Clear(Q);
+        Q.SetRange(LookupText, 'X');
+        Observer.Observe('Lookup Text', Q.GetFilters() + ' / ' + Q.ColumnCaption(LookupText));
+        Clear(Q);
+        Q.SetRange(LookupInteger, 1);
+        Observer.Observe('Lookup Integer', Q.GetFilters() + ' / ' + Q.ColumnCaption(LookupInteger));
+        Clear(Q);
+        Q.SetRange(LookupBigInteger, 1);
+        Observer.Observe('Lookup BigInteger', Q.GetFilters() + ' / ' + Q.ColumnCaption(LookupBigInteger));
+        Clear(Q);
+        Q.SetRange(LookupDecimal, 1);
+        Observer.Observe('Lookup Decimal', Q.GetFilters() + ' / ' + Q.ColumnCaption(LookupDecimal));
+        Clear(Q);
+        Q.SetRange(LookupBoolean, true);
+        Observer.Observe('Lookup Boolean', Q.GetFilters() + ' / ' + Q.ColumnCaption(LookupBoolean));
+        Clear(Q);
+        Q.SetRange(LookupDate, DMY2Date(2, 1, 2026));
+        Observer.Observe('Lookup Date', Q.GetFilters() + ' / ' + Q.ColumnCaption(LookupDate));
+        Clear(Q);
+        Q.SetRange(LookupTime, 100000T);
+        Observer.Observe('Lookup Time', Q.GetFilters() + ' / ' + Q.ColumnCaption(LookupTime));
+        Clear(Q);
+        Q.SetRange(LookupDateTime, CreateDateTime(DMY2Date(2, 1, 2026), 100000T));
+        Observer.Observe('Lookup DateTime', Q.GetFilters() + ' / ' + Q.ColumnCaption(LookupDateTime));
+        Clear(Q);
+        Q.SetRange(LookupDuration, 3600000);
+        Observer.Observe('Lookup Duration', Q.GetFilters() + ' / ' + Q.ColumnCaption(LookupDuration));
+        Clear(Q);
+        Q.SetRange(LookupGuid, OneGuid);
+        Observer.Observe('Lookup Guid', Q.GetFilters() + ' / ' + Q.ColumnCaption(LookupGuid));
+        Clear(Q);
+        Q.SetRange(LookupOption, 1);
+        Observer.Observe('Lookup Option', Q.GetFilters() + ' / ' + Q.ColumnCaption(LookupOption));
+        Clear(Q);
+        Q.SetRange(LookupEnum, Enum::"ALT Color"::Red);
+        Observer.Observe('Lookup Enum', Q.GetFilters() + ' / ' + Q.ColumnCaption(LookupEnum));
+        Observer.Expect('Lookup One', 'A One: X / A One');
+        Observer.Expect('Lookup Key', 'A Key: 1 / A Key');
+        Observer.Expect('Lookup Captioned', 'A Field Caption: X / A Field Caption');
+        Observer.Expect('Lookup Class', 'A Class Caption: X / A Class Caption');
+        Observer.Expect('Lookup Code', 'A Code: X / A Code');
+        Observer.Expect('Lookup Text', 'A Text: X / A Text');
+        Observer.Expect('Lookup Integer', 'A Integer: 1 / A Integer');
+        Observer.Expect('Lookup BigInteger', 'A BigInteger: 1 / A BigInteger');
+        Observer.Expect('Lookup Decimal', 'A Decimal: 1 / A Decimal');
+        Observer.Expect('Lookup Boolean', 'A Boolean: Yes / A Boolean');
+        Observer.Expect('Lookup Date', 'A Date: 01/02/26 / A Date');
+        Observer.Expect('Lookup Time', 'A Time: 10:00:00 AM / A Time');
+        Observer.Expect('Lookup DateTime', 'A DateTime: 01/02/26 10:00 AM / A DateTime');
+        Observer.Expect('Lookup Duration', 'A Duration: 1 hour / A Duration');
+        Observer.Expect('Lookup Guid', 'A Guid: {00000000-0000-0000-0000-000000000001} / A Guid');
+        Observer.Expect('Lookup Option', 'A Option: Y / A Option');
+        Observer.Expect('Lookup Enum', 'A Enum: Red / A Enum');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure GetFilters_FlowField_OneDataItem_Columns_CaptionsAndConditions()
+    var
+        Observer: Codeunit "Probe Observer";
+        Q: Query "LT QFN One Item Column";
+    begin
+        Initialize();
+        Clear(Q);
+        Q.SetRange(CaptCount, 1);
+        Observer.Observe('Capt Count', Q.GetFilters() + ' / ' + Q.ColumnCaption(CaptCount));
+        Clear(Q);
+        Q.SetRange(CaptExist, true);
+        Observer.Observe('Capt Exist', Q.GetFilters() + ' / ' + Q.ColumnCaption(CaptExist));
+        Clear(Q);
+        Q.SetRange(CaptSum, 1);
+        Observer.Observe('Capt Sum', Q.GetFilters() + ' / ' + Q.ColumnCaption(CaptSum));
+        Clear(Q);
+        Q.SetRange(CaptLookup, 'X');
+        Observer.Observe('Capt Lookup', Q.GetFilters() + ' / ' + Q.ColumnCaption(CaptLookup));
+        Clear(Q);
+        Q.SetRange(AllCount, 1);
+        Observer.Observe('All Count', Q.GetFilters() + ' / ' + Q.ColumnCaption(AllCount));
+        Clear(Q);
+        Q.SetRange(AllExist, true);
+        Observer.Observe('All Exist', Q.GetFilters() + ' / ' + Q.ColumnCaption(AllExist));
+        Clear(Q);
+        Q.SetRange(AllSum, 1);
+        Observer.Observe('All Sum', Q.GetFilters() + ' / ' + Q.ColumnCaption(AllSum));
+        Clear(Q);
+        Q.SetRange(TwoCount, 1);
+        Observer.Observe('Two Count', Q.GetFilters() + ' / ' + Q.ColumnCaption(TwoCount));
+        Clear(Q);
+        Q.SetRange(TwoExist, true);
+        Observer.Observe('Two Exist', Q.GetFilters() + ' / ' + Q.ColumnCaption(TwoExist));
+        Clear(Q);
+        Q.SetRange(DateSum, 1);
+        Observer.Observe('Date Sum', Q.GetFilters() + ' / ' + Q.ColumnCaption(DateSum));
+        Clear(Q);
+        Q.SetRange(ExtLookup, 'X');
+        Observer.Observe('Ext Lookup', Q.GetFilters() + ' / ' + Q.ColumnCaption(ExtLookup));
+        Clear(Q);
+        Q.SetRange(ExtCount, 1);
+        Observer.Observe('Ext Count', Q.GetFilters() + ' / ' + Q.ColumnCaption(ExtCount));
+        Clear(Q);
+        Q.SetRange(ExtText, 'X');
+        Observer.Observe('Ext Text', Q.GetFilters() + ' / ' + Q.ColumnCaption(ExtText));
+        Observer.Expect('Capt Count', 'A Key: 1 / A Key');
+        Observer.Expect('Capt Exist', 'timestamp: Yes / timestamp');
+        Observer.Expect('Capt Sum', 'A Amount: 1 / A Amount');
+        Observer.Expect('Capt Lookup', 'A Text: X / A Text');
+        Observer.Expect('All Count', 'A Key: 1 / A Key');
+        Observer.Expect('All Exist', 'timestamp: Yes / timestamp');
+        Observer.Expect('All Sum', 'A Amount: 1 / A Amount');
+        Observer.Expect('Two Count', 'A Key: 1 / A Key');
+        Observer.Expect('Two Exist', 'timestamp: Yes / timestamp');
+        Observer.Expect('Date Sum', 'A Amount: 1 / A Amount');
+        Observer.Expect('Ext Lookup', 'A Ext Field: X / A Ext Field');
+        Observer.Expect('Ext Count', 'B Five: 1 / B Five');
+        Observer.Expect('Ext Text', 'A Text: X / A Text');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure GetFilters_FlowField_OneDataItem_FilterElements_CountAndExist()
+    var
+        Observer: Codeunit "Probe Observer";
+        Q: Query "LT QFN One Item Filter";
+    begin
+        Initialize();
+        Clear(Q);
+        Q.SetRange(CountA, 1);
+        Observer.Observe('Count A', Q.GetFilters() + ' / ' + Q.ColumnCaption(CountA));
+        Clear(Q);
+        Q.SetRange(ExistA, true);
+        Observer.Observe('Exist A', Q.GetFilters() + ' / ' + Q.ColumnCaption(ExistA));
+        Clear(Q);
+        Q.SetRange(CountB, 1);
+        Observer.Observe('Count B', Q.GetFilters() + ' / ' + Q.ColumnCaption(CountB));
+        Clear(Q);
+        Q.SetRange(ExistB, true);
+        Observer.Observe('Exist B', Q.GetFilters() + ' / ' + Q.ColumnCaption(ExistB));
+        Clear(Q);
+        Q.SetRange(CountC, 1);
+        Observer.Observe('Count C', Q.GetFilters() + ' / ' + Q.ColumnCaption(CountC));
+        Clear(Q);
+        Q.SetRange(ExistC, true);
+        Observer.Observe('Exist C', Q.GetFilters() + ' / ' + Q.ColumnCaption(ExistC));
+        Clear(Q);
+        Q.SetRange(CountD, 1);
+        Observer.Observe('Count D', Q.GetFilters() + ' / ' + Q.ColumnCaption(CountD));
+        Clear(Q);
+        Q.SetRange(ExistD, true);
+        Observer.Observe('Exist D', Q.GetFilters() + ' / ' + Q.ColumnCaption(ExistD));
+        Clear(Q);
+        Q.SetRange(CountE, 1);
+        Observer.Observe('Count E', Q.GetFilters() + ' / ' + Q.ColumnCaption(CountE));
+        Clear(Q);
+        Q.SetRange(ExistE, true);
+        Observer.Observe('Exist E', Q.GetFilters() + ' / ' + Q.ColumnCaption(ExistE));
+        Clear(Q);
+        Q.SetRange(NotExistA, true);
+        Observer.Observe('Not Exist A', Q.GetFilters() + ' / ' + Q.ColumnCaption(NotExistA));
+        Clear(Q);
+        Q.SetRange(CountHost, 1);
+        Observer.Observe('Count Host', Q.GetFilters() + ' / ' + Q.ColumnCaption(CountHost));
+        Clear(Q);
+        Q.SetRange(CountLine, 1);
+        Observer.Observe('Count Line', Q.GetFilters() + ' / ' + Q.ColumnCaption(CountLine));
+        Observer.Expect('Count A', 'A Key: 1 / A Key');
+        Observer.Expect('Exist A', 'timestamp: Yes / timestamp');
+        Observer.Expect('Count B', 'B Five: 1 / B Five');
+        Observer.Expect('Exist B', 'timestamp: Yes / timestamp');
+        Observer.Expect('Count C', 'C Twenty: 1 / C Twenty');
+        Observer.Expect('Exist C', 'timestamp: Yes / timestamp');
+        Observer.Expect('Count D', 'D Six Caption: 1 / D Six Caption');
+        Observer.Expect('Exist D', 'timestamp: Yes / timestamp');
+        Observer.Expect('Count E', 'E Two: 1 / E Two');
+        Observer.Expect('Exist E', 'timestamp: Yes / timestamp');
+        Observer.Expect('Not Exist A', 'timestamp: Yes / timestamp');
+        Observer.Expect('Count Host', 'No.: 1 / No.');
+        Observer.Expect('Count Line', 'Line No.: 1 / Line No.');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure GetFilters_FlowField_OneDataItem_FilterElements_Totals()
+    var
+        Observer: Codeunit "Probe Observer";
+        Q: Query "LT QFN One Item Filter";
+    begin
+        Initialize();
+        Clear(Q);
+        Q.SetRange(SumDecimal, 1);
+        Observer.Observe('Sum Decimal', Q.GetFilters() + ' / ' + Q.ColumnCaption(SumDecimal));
+        Clear(Q);
+        Q.SetRange(MinusSum, 1);
+        Observer.Observe('Minus Sum', Q.GetFilters() + ' / ' + Q.ColumnCaption(MinusSum));
+        Clear(Q);
+        Q.SetRange(SumInteger, 1);
+        Observer.Observe('Sum Integer', Q.GetFilters() + ' / ' + Q.ColumnCaption(SumInteger));
+        Clear(Q);
+        Q.SetRange(AverageDecimal, 1);
+        Observer.Observe('Average Decimal', Q.GetFilters() + ' / ' + Q.ColumnCaption(AverageDecimal));
+        Clear(Q);
+        Q.SetRange(MinDecimal, 1);
+        Observer.Observe('Min Decimal', Q.GetFilters() + ' / ' + Q.ColumnCaption(MinDecimal));
+        Clear(Q);
+        Q.SetRange(MaxDecimal, 1);
+        Observer.Observe('Max Decimal', Q.GetFilters() + ' / ' + Q.ColumnCaption(MaxDecimal));
+        Clear(Q);
+        Q.SetRange(MinDate, DMY2Date(2, 1, 2026));
+        Observer.Observe('Min Date', Q.GetFilters() + ' / ' + Q.ColumnCaption(MinDate));
+        Clear(Q);
+        Q.SetRange(MaxInteger, 1);
+        Observer.Observe('Max Integer', Q.GetFilters() + ' / ' + Q.ColumnCaption(MaxInteger));
+        Observer.Expect('Sum Decimal', 'A Amount: 1 / A Amount');
+        Observer.Expect('Minus Sum', 'A Amount: 1 / A Amount');
+        Observer.Expect('Sum Integer', 'A Quantity: 1 / A Quantity');
+        Observer.Expect('Average Decimal', 'A Amount: 1 / A Amount');
+        Observer.Expect('Min Decimal', 'A Amount: 1 / A Amount');
+        Observer.Expect('Max Decimal', 'A Amount: 1 / A Amount');
+        Observer.Expect('Min Date', 'A Date: 01/02/26 / A Date');
+        Observer.Expect('Max Integer', 'A Quantity: 1 / A Quantity');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure GetFilters_FlowField_OneDataItem_FilterElements_Lookup()
+    var
+        Observer: Codeunit "Probe Observer";
+        Q: Query "LT QFN One Item Filter";
+        OneGuid: Guid;
+    begin
+        Initialize();
+        Evaluate(OneGuid, '{00000000-0000-0000-0000-000000000001}');
+        Clear(Q);
+        Q.SetRange(LookupOne, 'X');
+        Observer.Observe('Lookup One', Q.GetFilters() + ' / ' + Q.ColumnCaption(LookupOne));
+        Clear(Q);
+        Q.SetRange(LookupKey, 1);
+        Observer.Observe('Lookup Key', Q.GetFilters() + ' / ' + Q.ColumnCaption(LookupKey));
+        Clear(Q);
+        Q.SetRange(LookupCaptioned, 'X');
+        Observer.Observe('Lookup Captioned', Q.GetFilters() + ' / ' + Q.ColumnCaption(LookupCaptioned));
+        Clear(Q);
+        Q.SetRange(LookupClass, 'X');
+        Observer.Observe('Lookup Class', Q.GetFilters() + ' / ' + Q.ColumnCaption(LookupClass));
+        Clear(Q);
+        Q.SetRange(LookupCode, 'X');
+        Observer.Observe('Lookup Code', Q.GetFilters() + ' / ' + Q.ColumnCaption(LookupCode));
+        Clear(Q);
+        Q.SetRange(LookupText, 'X');
+        Observer.Observe('Lookup Text', Q.GetFilters() + ' / ' + Q.ColumnCaption(LookupText));
+        Clear(Q);
+        Q.SetRange(LookupInteger, 1);
+        Observer.Observe('Lookup Integer', Q.GetFilters() + ' / ' + Q.ColumnCaption(LookupInteger));
+        Clear(Q);
+        Q.SetRange(LookupBigInteger, 1);
+        Observer.Observe('Lookup BigInteger', Q.GetFilters() + ' / ' + Q.ColumnCaption(LookupBigInteger));
+        Clear(Q);
+        Q.SetRange(LookupDecimal, 1);
+        Observer.Observe('Lookup Decimal', Q.GetFilters() + ' / ' + Q.ColumnCaption(LookupDecimal));
+        Clear(Q);
+        Q.SetRange(LookupBoolean, true);
+        Observer.Observe('Lookup Boolean', Q.GetFilters() + ' / ' + Q.ColumnCaption(LookupBoolean));
+        Clear(Q);
+        Q.SetRange(LookupDate, DMY2Date(2, 1, 2026));
+        Observer.Observe('Lookup Date', Q.GetFilters() + ' / ' + Q.ColumnCaption(LookupDate));
+        Clear(Q);
+        Q.SetRange(LookupTime, 100000T);
+        Observer.Observe('Lookup Time', Q.GetFilters() + ' / ' + Q.ColumnCaption(LookupTime));
+        Clear(Q);
+        Q.SetRange(LookupDateTime, CreateDateTime(DMY2Date(2, 1, 2026), 100000T));
+        Observer.Observe('Lookup DateTime', Q.GetFilters() + ' / ' + Q.ColumnCaption(LookupDateTime));
+        Clear(Q);
+        Q.SetRange(LookupDuration, 3600000);
+        Observer.Observe('Lookup Duration', Q.GetFilters() + ' / ' + Q.ColumnCaption(LookupDuration));
+        Clear(Q);
+        Q.SetRange(LookupGuid, OneGuid);
+        Observer.Observe('Lookup Guid', Q.GetFilters() + ' / ' + Q.ColumnCaption(LookupGuid));
+        Clear(Q);
+        Q.SetRange(LookupOption, 1);
+        Observer.Observe('Lookup Option', Q.GetFilters() + ' / ' + Q.ColumnCaption(LookupOption));
+        Clear(Q);
+        Q.SetRange(LookupEnum, Enum::"ALT Color"::Red);
+        Observer.Observe('Lookup Enum', Q.GetFilters() + ' / ' + Q.ColumnCaption(LookupEnum));
+        Observer.Expect('Lookup One', 'A One: X / A One');
+        Observer.Expect('Lookup Key', 'A Key: 1 / A Key');
+        Observer.Expect('Lookup Captioned', 'A Field Caption: X / A Field Caption');
+        Observer.Expect('Lookup Class', 'A Class Caption: X / A Class Caption');
+        Observer.Expect('Lookup Code', 'A Code: X / A Code');
+        Observer.Expect('Lookup Text', 'A Text: X / A Text');
+        Observer.Expect('Lookup Integer', 'A Integer: 1 / A Integer');
+        Observer.Expect('Lookup BigInteger', 'A BigInteger: 1 / A BigInteger');
+        Observer.Expect('Lookup Decimal', 'A Decimal: 1 / A Decimal');
+        Observer.Expect('Lookup Boolean', 'A Boolean: Yes / A Boolean');
+        Observer.Expect('Lookup Date', 'A Date: 01/02/26 / A Date');
+        Observer.Expect('Lookup Time', 'A Time: 10:00:00 AM / A Time');
+        Observer.Expect('Lookup DateTime', 'A DateTime: 01/02/26 10:00 AM / A DateTime');
+        Observer.Expect('Lookup Duration', 'A Duration: 1 hour / A Duration');
+        Observer.Expect('Lookup Guid', 'A Guid: {00000000-0000-0000-0000-000000000001} / A Guid');
+        Observer.Expect('Lookup Option', 'A Option: Y / A Option');
+        Observer.Expect('Lookup Enum', 'A Enum: Red / A Enum');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure GetFilters_FlowField_OneDataItem_FilterElements_CaptionsAndConditions()
+    var
+        Observer: Codeunit "Probe Observer";
+        Q: Query "LT QFN One Item Filter";
+    begin
+        Initialize();
+        Clear(Q);
+        Q.SetRange(CaptCount, 1);
+        Observer.Observe('Capt Count', Q.GetFilters() + ' / ' + Q.ColumnCaption(CaptCount));
+        Clear(Q);
+        Q.SetRange(CaptExist, true);
+        Observer.Observe('Capt Exist', Q.GetFilters() + ' / ' + Q.ColumnCaption(CaptExist));
+        Clear(Q);
+        Q.SetRange(CaptSum, 1);
+        Observer.Observe('Capt Sum', Q.GetFilters() + ' / ' + Q.ColumnCaption(CaptSum));
+        Clear(Q);
+        Q.SetRange(CaptLookup, 'X');
+        Observer.Observe('Capt Lookup', Q.GetFilters() + ' / ' + Q.ColumnCaption(CaptLookup));
+        Clear(Q);
+        Q.SetRange(AllCount, 1);
+        Observer.Observe('All Count', Q.GetFilters() + ' / ' + Q.ColumnCaption(AllCount));
+        Clear(Q);
+        Q.SetRange(AllExist, true);
+        Observer.Observe('All Exist', Q.GetFilters() + ' / ' + Q.ColumnCaption(AllExist));
+        Clear(Q);
+        Q.SetRange(AllSum, 1);
+        Observer.Observe('All Sum', Q.GetFilters() + ' / ' + Q.ColumnCaption(AllSum));
+        Clear(Q);
+        Q.SetRange(TwoCount, 1);
+        Observer.Observe('Two Count', Q.GetFilters() + ' / ' + Q.ColumnCaption(TwoCount));
+        Clear(Q);
+        Q.SetRange(TwoExist, true);
+        Observer.Observe('Two Exist', Q.GetFilters() + ' / ' + Q.ColumnCaption(TwoExist));
+        Clear(Q);
+        Q.SetRange(DateSum, 1);
+        Observer.Observe('Date Sum', Q.GetFilters() + ' / ' + Q.ColumnCaption(DateSum));
+        Clear(Q);
+        Q.SetRange(ExtLookup, 'X');
+        Observer.Observe('Ext Lookup', Q.GetFilters() + ' / ' + Q.ColumnCaption(ExtLookup));
+        Clear(Q);
+        Q.SetRange(ExtCount, 1);
+        Observer.Observe('Ext Count', Q.GetFilters() + ' / ' + Q.ColumnCaption(ExtCount));
+        Clear(Q);
+        Q.SetRange(ExtText, 'X');
+        Observer.Observe('Ext Text', Q.GetFilters() + ' / ' + Q.ColumnCaption(ExtText));
+        Observer.Expect('Capt Count', 'A Key: 1 / A Key');
+        Observer.Expect('Capt Exist', 'timestamp: Yes / timestamp');
+        Observer.Expect('Capt Sum', 'A Amount: 1 / A Amount');
+        Observer.Expect('Capt Lookup', 'A Text: X / A Text');
+        Observer.Expect('All Count', 'A Key: 1 / A Key');
+        Observer.Expect('All Exist', 'timestamp: Yes / timestamp');
+        Observer.Expect('All Sum', 'A Amount: 1 / A Amount');
+        Observer.Expect('Two Count', 'A Key: 1 / A Key');
+        Observer.Expect('Two Exist', 'timestamp: Yes / timestamp');
+        Observer.Expect('Date Sum', 'A Amount: 1 / A Amount');
+        Observer.Expect('Ext Lookup', 'A Ext Field: X / A Ext Field');
+        Observer.Expect('Ext Count', 'B Five: 1 / B Five');
+        Observer.Expect('Ext Text', 'A Text: X / A Text');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure GetFilters_FlowField_InnerJoinedChild_Columns_CountAndExist()
+    var
+        Observer: Codeunit "Probe Observer";
+        Q: Query "LT QFN Child Inner Column";
+    begin
+        Initialize();
+        Clear(Q);
+        Q.SetRange(CountA, 1);
+        Observer.Observe('Count A', Q.GetFilters() + ' / ' + Q.ColumnCaption(CountA));
+        Clear(Q);
+        Q.SetRange(ExistA, true);
+        Observer.Observe('Exist A', Q.GetFilters() + ' / ' + Q.ColumnCaption(ExistA));
+        Clear(Q);
+        Q.SetRange(CountB, 1);
+        Observer.Observe('Count B', Q.GetFilters() + ' / ' + Q.ColumnCaption(CountB));
+        Clear(Q);
+        Q.SetRange(ExistB, true);
+        Observer.Observe('Exist B', Q.GetFilters() + ' / ' + Q.ColumnCaption(ExistB));
+        Clear(Q);
+        Q.SetRange(CountC, 1);
+        Observer.Observe('Count C', Q.GetFilters() + ' / ' + Q.ColumnCaption(CountC));
+        Clear(Q);
+        Q.SetRange(ExistC, true);
+        Observer.Observe('Exist C', Q.GetFilters() + ' / ' + Q.ColumnCaption(ExistC));
+        Clear(Q);
+        Q.SetRange(CountD, 1);
+        Observer.Observe('Count D', Q.GetFilters() + ' / ' + Q.ColumnCaption(CountD));
+        Clear(Q);
+        Q.SetRange(ExistD, true);
+        Observer.Observe('Exist D', Q.GetFilters() + ' / ' + Q.ColumnCaption(ExistD));
+        Clear(Q);
+        Q.SetRange(CountE, 1);
+        Observer.Observe('Count E', Q.GetFilters() + ' / ' + Q.ColumnCaption(CountE));
+        Clear(Q);
+        Q.SetRange(ExistE, true);
+        Observer.Observe('Exist E', Q.GetFilters() + ' / ' + Q.ColumnCaption(ExistE));
+        Clear(Q);
+        Q.SetRange(NotExistA, true);
+        Observer.Observe('Not Exist A', Q.GetFilters() + ' / ' + Q.ColumnCaption(NotExistA));
+        Clear(Q);
+        Q.SetRange(CountHost, 1);
+        Observer.Observe('Count Host', Q.GetFilters() + ' / ' + Q.ColumnCaption(CountHost));
+        Clear(Q);
+        Q.SetRange(CountLine, 1);
+        Observer.Observe('Count Line', Q.GetFilters() + ' / ' + Q.ColumnCaption(CountLine));
+        Observer.Expect('Count A', 'A Key: 1 / A Key');
+        Observer.Expect('Exist A', 'timestamp: Yes / timestamp');
+        Observer.Expect('Count B', 'B Five: 1 / B Five');
+        Observer.Expect('Exist B', 'timestamp: Yes / timestamp');
+        Observer.Expect('Count C', 'C Twenty: 1 / C Twenty');
+        Observer.Expect('Exist C', 'timestamp: Yes / timestamp');
+        Observer.Expect('Count D', 'D Six Caption: 1 / D Six Caption');
+        Observer.Expect('Exist D', 'timestamp: Yes / timestamp');
+        Observer.Expect('Count E', 'E Two: 1 / E Two');
+        Observer.Expect('Exist E', 'timestamp: Yes / timestamp');
+        Observer.Expect('Not Exist A', 'timestamp: Yes / timestamp');
+        Observer.Expect('Count Host', 'No.: 1 / No.');
+        Observer.Expect('Count Line', 'Line No.: 1 / Line No.');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure GetFilters_FlowField_InnerJoinedChild_Columns_Totals()
+    var
+        Observer: Codeunit "Probe Observer";
+        Q: Query "LT QFN Child Inner Column";
+    begin
+        Initialize();
+        Clear(Q);
+        Q.SetRange(SumDecimal, 1);
+        Observer.Observe('Sum Decimal', Q.GetFilters() + ' / ' + Q.ColumnCaption(SumDecimal));
+        Clear(Q);
+        Q.SetRange(MinusSum, 1);
+        Observer.Observe('Minus Sum', Q.GetFilters() + ' / ' + Q.ColumnCaption(MinusSum));
+        Clear(Q);
+        Q.SetRange(SumInteger, 1);
+        Observer.Observe('Sum Integer', Q.GetFilters() + ' / ' + Q.ColumnCaption(SumInteger));
+        Clear(Q);
+        Q.SetRange(AverageDecimal, 1);
+        Observer.Observe('Average Decimal', Q.GetFilters() + ' / ' + Q.ColumnCaption(AverageDecimal));
+        Clear(Q);
+        Q.SetRange(MinDecimal, 1);
+        Observer.Observe('Min Decimal', Q.GetFilters() + ' / ' + Q.ColumnCaption(MinDecimal));
+        Clear(Q);
+        Q.SetRange(MaxDecimal, 1);
+        Observer.Observe('Max Decimal', Q.GetFilters() + ' / ' + Q.ColumnCaption(MaxDecimal));
+        Clear(Q);
+        Q.SetRange(MinDate, DMY2Date(2, 1, 2026));
+        Observer.Observe('Min Date', Q.GetFilters() + ' / ' + Q.ColumnCaption(MinDate));
+        Clear(Q);
+        Q.SetRange(MaxInteger, 1);
+        Observer.Observe('Max Integer', Q.GetFilters() + ' / ' + Q.ColumnCaption(MaxInteger));
+        Observer.Expect('Sum Decimal', 'A Amount: 1 / A Amount');
+        Observer.Expect('Minus Sum', 'A Amount: 1 / A Amount');
+        Observer.Expect('Sum Integer', 'A Quantity: 1 / A Quantity');
+        Observer.Expect('Average Decimal', 'A Amount: 1 / A Amount');
+        Observer.Expect('Min Decimal', 'A Amount: 1 / A Amount');
+        Observer.Expect('Max Decimal', 'A Amount: 1 / A Amount');
+        Observer.Expect('Min Date', 'A Date: 01/02/26 / A Date');
+        Observer.Expect('Max Integer', 'A Quantity: 1 / A Quantity');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure GetFilters_FlowField_InnerJoinedChild_Columns_Lookup()
+    var
+        Observer: Codeunit "Probe Observer";
+        Q: Query "LT QFN Child Inner Column";
+        OneGuid: Guid;
+    begin
+        Initialize();
+        Evaluate(OneGuid, '{00000000-0000-0000-0000-000000000001}');
+        Clear(Q);
+        Q.SetRange(LookupOne, 'X');
+        Observer.Observe('Lookup One', Q.GetFilters() + ' / ' + Q.ColumnCaption(LookupOne));
+        Clear(Q);
+        Q.SetRange(LookupKey, 1);
+        Observer.Observe('Lookup Key', Q.GetFilters() + ' / ' + Q.ColumnCaption(LookupKey));
+        Clear(Q);
+        Q.SetRange(LookupCaptioned, 'X');
+        Observer.Observe('Lookup Captioned', Q.GetFilters() + ' / ' + Q.ColumnCaption(LookupCaptioned));
+        Clear(Q);
+        Q.SetRange(LookupClass, 'X');
+        Observer.Observe('Lookup Class', Q.GetFilters() + ' / ' + Q.ColumnCaption(LookupClass));
+        Clear(Q);
+        Q.SetRange(LookupCode, 'X');
+        Observer.Observe('Lookup Code', Q.GetFilters() + ' / ' + Q.ColumnCaption(LookupCode));
+        Clear(Q);
+        Q.SetRange(LookupText, 'X');
+        Observer.Observe('Lookup Text', Q.GetFilters() + ' / ' + Q.ColumnCaption(LookupText));
+        Clear(Q);
+        Q.SetRange(LookupInteger, 1);
+        Observer.Observe('Lookup Integer', Q.GetFilters() + ' / ' + Q.ColumnCaption(LookupInteger));
+        Clear(Q);
+        Q.SetRange(LookupBigInteger, 1);
+        Observer.Observe('Lookup BigInteger', Q.GetFilters() + ' / ' + Q.ColumnCaption(LookupBigInteger));
+        Clear(Q);
+        Q.SetRange(LookupDecimal, 1);
+        Observer.Observe('Lookup Decimal', Q.GetFilters() + ' / ' + Q.ColumnCaption(LookupDecimal));
+        Clear(Q);
+        Q.SetRange(LookupBoolean, true);
+        Observer.Observe('Lookup Boolean', Q.GetFilters() + ' / ' + Q.ColumnCaption(LookupBoolean));
+        Clear(Q);
+        Q.SetRange(LookupDate, DMY2Date(2, 1, 2026));
+        Observer.Observe('Lookup Date', Q.GetFilters() + ' / ' + Q.ColumnCaption(LookupDate));
+        Clear(Q);
+        Q.SetRange(LookupTime, 100000T);
+        Observer.Observe('Lookup Time', Q.GetFilters() + ' / ' + Q.ColumnCaption(LookupTime));
+        Clear(Q);
+        Q.SetRange(LookupDateTime, CreateDateTime(DMY2Date(2, 1, 2026), 100000T));
+        Observer.Observe('Lookup DateTime', Q.GetFilters() + ' / ' + Q.ColumnCaption(LookupDateTime));
+        Clear(Q);
+        Q.SetRange(LookupDuration, 3600000);
+        Observer.Observe('Lookup Duration', Q.GetFilters() + ' / ' + Q.ColumnCaption(LookupDuration));
+        Clear(Q);
+        Q.SetRange(LookupGuid, OneGuid);
+        Observer.Observe('Lookup Guid', Q.GetFilters() + ' / ' + Q.ColumnCaption(LookupGuid));
+        Clear(Q);
+        Q.SetRange(LookupOption, 1);
+        Observer.Observe('Lookup Option', Q.GetFilters() + ' / ' + Q.ColumnCaption(LookupOption));
+        Clear(Q);
+        Q.SetRange(LookupEnum, Enum::"ALT Color"::Red);
+        Observer.Observe('Lookup Enum', Q.GetFilters() + ' / ' + Q.ColumnCaption(LookupEnum));
+        Observer.Expect('Lookup One', 'A One: X / A One');
+        Observer.Expect('Lookup Key', 'A Key: 1 / A Key');
+        Observer.Expect('Lookup Captioned', 'A Field Caption: X / A Field Caption');
+        Observer.Expect('Lookup Class', 'A Class Caption: X / A Class Caption');
+        Observer.Expect('Lookup Code', 'A Code: X / A Code');
+        Observer.Expect('Lookup Text', 'A Text: X / A Text');
+        Observer.Expect('Lookup Integer', 'A Integer: 1 / A Integer');
+        Observer.Expect('Lookup BigInteger', 'A BigInteger: 1 / A BigInteger');
+        Observer.Expect('Lookup Decimal', 'A Decimal: 1 / A Decimal');
+        Observer.Expect('Lookup Boolean', 'A Boolean: Yes / A Boolean');
+        Observer.Expect('Lookup Date', 'A Date: 01/02/26 / A Date');
+        Observer.Expect('Lookup Time', 'A Time: 10:00:00 AM / A Time');
+        Observer.Expect('Lookup DateTime', 'A DateTime: 01/02/26 10:00 AM / A DateTime');
+        Observer.Expect('Lookup Duration', 'A Duration: 1 hour / A Duration');
+        Observer.Expect('Lookup Guid', 'A Guid: {00000000-0000-0000-0000-000000000001} / A Guid');
+        Observer.Expect('Lookup Option', 'A Option: Y / A Option');
+        Observer.Expect('Lookup Enum', 'A Enum: Red / A Enum');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure GetFilters_FlowField_InnerJoinedChild_Columns_CaptionsAndConditions()
+    var
+        Observer: Codeunit "Probe Observer";
+        Q: Query "LT QFN Child Inner Column";
+    begin
+        Initialize();
+        Clear(Q);
+        Q.SetRange(CaptCount, 1);
+        Observer.Observe('Capt Count', Q.GetFilters() + ' / ' + Q.ColumnCaption(CaptCount));
+        Clear(Q);
+        Q.SetRange(CaptExist, true);
+        Observer.Observe('Capt Exist', Q.GetFilters() + ' / ' + Q.ColumnCaption(CaptExist));
+        Clear(Q);
+        Q.SetRange(CaptSum, 1);
+        Observer.Observe('Capt Sum', Q.GetFilters() + ' / ' + Q.ColumnCaption(CaptSum));
+        Clear(Q);
+        Q.SetRange(CaptLookup, 'X');
+        Observer.Observe('Capt Lookup', Q.GetFilters() + ' / ' + Q.ColumnCaption(CaptLookup));
+        Clear(Q);
+        Q.SetRange(AllCount, 1);
+        Observer.Observe('All Count', Q.GetFilters() + ' / ' + Q.ColumnCaption(AllCount));
+        Clear(Q);
+        Q.SetRange(AllExist, true);
+        Observer.Observe('All Exist', Q.GetFilters() + ' / ' + Q.ColumnCaption(AllExist));
+        Clear(Q);
+        Q.SetRange(AllSum, 1);
+        Observer.Observe('All Sum', Q.GetFilters() + ' / ' + Q.ColumnCaption(AllSum));
+        Clear(Q);
+        Q.SetRange(TwoCount, 1);
+        Observer.Observe('Two Count', Q.GetFilters() + ' / ' + Q.ColumnCaption(TwoCount));
+        Clear(Q);
+        Q.SetRange(TwoExist, true);
+        Observer.Observe('Two Exist', Q.GetFilters() + ' / ' + Q.ColumnCaption(TwoExist));
+        Clear(Q);
+        Q.SetRange(DateSum, 1);
+        Observer.Observe('Date Sum', Q.GetFilters() + ' / ' + Q.ColumnCaption(DateSum));
+        Clear(Q);
+        Q.SetRange(ExtLookup, 'X');
+        Observer.Observe('Ext Lookup', Q.GetFilters() + ' / ' + Q.ColumnCaption(ExtLookup));
+        Clear(Q);
+        Q.SetRange(ExtCount, 1);
+        Observer.Observe('Ext Count', Q.GetFilters() + ' / ' + Q.ColumnCaption(ExtCount));
+        Clear(Q);
+        Q.SetRange(ExtText, 'X');
+        Observer.Observe('Ext Text', Q.GetFilters() + ' / ' + Q.ColumnCaption(ExtText));
+        Observer.Expect('Capt Count', 'A Key: 1 / A Key');
+        Observer.Expect('Capt Exist', 'timestamp: Yes / timestamp');
+        Observer.Expect('Capt Sum', 'A Amount: 1 / A Amount');
+        Observer.Expect('Capt Lookup', 'A Text: X / A Text');
+        Observer.Expect('All Count', 'A Key: 1 / A Key');
+        Observer.Expect('All Exist', 'timestamp: Yes / timestamp');
+        Observer.Expect('All Sum', 'A Amount: 1 / A Amount');
+        Observer.Expect('Two Count', 'A Key: 1 / A Key');
+        Observer.Expect('Two Exist', 'timestamp: Yes / timestamp');
+        Observer.Expect('Date Sum', 'A Amount: 1 / A Amount');
+        Observer.Expect('Ext Lookup', 'A Ext Field: X / A Ext Field');
+        Observer.Expect('Ext Count', 'B Five: 1 / B Five');
+        Observer.Expect('Ext Text', 'A Text: X / A Text');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure GetFilters_FlowField_InnerJoinedChild_FilterElements_CountAndExist()
+    var
+        Observer: Codeunit "Probe Observer";
+        Q: Query "LT QFN Child Inner Filter";
+    begin
+        Initialize();
+        Clear(Q);
+        Q.SetRange(CountA, 1);
+        Observer.Observe('Count A', Q.GetFilters() + ' / ' + Q.ColumnCaption(CountA));
+        Clear(Q);
+        Q.SetRange(ExistA, true);
+        Observer.Observe('Exist A', Q.GetFilters() + ' / ' + Q.ColumnCaption(ExistA));
+        Clear(Q);
+        Q.SetRange(CountB, 1);
+        Observer.Observe('Count B', Q.GetFilters() + ' / ' + Q.ColumnCaption(CountB));
+        Clear(Q);
+        Q.SetRange(ExistB, true);
+        Observer.Observe('Exist B', Q.GetFilters() + ' / ' + Q.ColumnCaption(ExistB));
+        Clear(Q);
+        Q.SetRange(CountC, 1);
+        Observer.Observe('Count C', Q.GetFilters() + ' / ' + Q.ColumnCaption(CountC));
+        Clear(Q);
+        Q.SetRange(ExistC, true);
+        Observer.Observe('Exist C', Q.GetFilters() + ' / ' + Q.ColumnCaption(ExistC));
+        Clear(Q);
+        Q.SetRange(CountD, 1);
+        Observer.Observe('Count D', Q.GetFilters() + ' / ' + Q.ColumnCaption(CountD));
+        Clear(Q);
+        Q.SetRange(ExistD, true);
+        Observer.Observe('Exist D', Q.GetFilters() + ' / ' + Q.ColumnCaption(ExistD));
+        Clear(Q);
+        Q.SetRange(CountE, 1);
+        Observer.Observe('Count E', Q.GetFilters() + ' / ' + Q.ColumnCaption(CountE));
+        Clear(Q);
+        Q.SetRange(ExistE, true);
+        Observer.Observe('Exist E', Q.GetFilters() + ' / ' + Q.ColumnCaption(ExistE));
+        Clear(Q);
+        Q.SetRange(NotExistA, true);
+        Observer.Observe('Not Exist A', Q.GetFilters() + ' / ' + Q.ColumnCaption(NotExistA));
+        Clear(Q);
+        Q.SetRange(CountHost, 1);
+        Observer.Observe('Count Host', Q.GetFilters() + ' / ' + Q.ColumnCaption(CountHost));
+        Clear(Q);
+        Q.SetRange(CountLine, 1);
+        Observer.Observe('Count Line', Q.GetFilters() + ' / ' + Q.ColumnCaption(CountLine));
+        Observer.Expect('Count A', 'A Key: 1 / A Key');
+        Observer.Expect('Exist A', 'timestamp: Yes / timestamp');
+        Observer.Expect('Count B', 'B Five: 1 / B Five');
+        Observer.Expect('Exist B', 'timestamp: Yes / timestamp');
+        Observer.Expect('Count C', 'C Twenty: 1 / C Twenty');
+        Observer.Expect('Exist C', 'timestamp: Yes / timestamp');
+        Observer.Expect('Count D', 'D Six Caption: 1 / D Six Caption');
+        Observer.Expect('Exist D', 'timestamp: Yes / timestamp');
+        Observer.Expect('Count E', 'E Two: 1 / E Two');
+        Observer.Expect('Exist E', 'timestamp: Yes / timestamp');
+        Observer.Expect('Not Exist A', 'timestamp: Yes / timestamp');
+        Observer.Expect('Count Host', 'No.: 1 / No.');
+        Observer.Expect('Count Line', 'Line No.: 1 / Line No.');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure GetFilters_FlowField_InnerJoinedChild_FilterElements_Totals()
+    var
+        Observer: Codeunit "Probe Observer";
+        Q: Query "LT QFN Child Inner Filter";
+    begin
+        Initialize();
+        Clear(Q);
+        Q.SetRange(SumDecimal, 1);
+        Observer.Observe('Sum Decimal', Q.GetFilters() + ' / ' + Q.ColumnCaption(SumDecimal));
+        Clear(Q);
+        Q.SetRange(MinusSum, 1);
+        Observer.Observe('Minus Sum', Q.GetFilters() + ' / ' + Q.ColumnCaption(MinusSum));
+        Clear(Q);
+        Q.SetRange(SumInteger, 1);
+        Observer.Observe('Sum Integer', Q.GetFilters() + ' / ' + Q.ColumnCaption(SumInteger));
+        Clear(Q);
+        Q.SetRange(AverageDecimal, 1);
+        Observer.Observe('Average Decimal', Q.GetFilters() + ' / ' + Q.ColumnCaption(AverageDecimal));
+        Clear(Q);
+        Q.SetRange(MinDecimal, 1);
+        Observer.Observe('Min Decimal', Q.GetFilters() + ' / ' + Q.ColumnCaption(MinDecimal));
+        Clear(Q);
+        Q.SetRange(MaxDecimal, 1);
+        Observer.Observe('Max Decimal', Q.GetFilters() + ' / ' + Q.ColumnCaption(MaxDecimal));
+        Clear(Q);
+        Q.SetRange(MinDate, DMY2Date(2, 1, 2026));
+        Observer.Observe('Min Date', Q.GetFilters() + ' / ' + Q.ColumnCaption(MinDate));
+        Clear(Q);
+        Q.SetRange(MaxInteger, 1);
+        Observer.Observe('Max Integer', Q.GetFilters() + ' / ' + Q.ColumnCaption(MaxInteger));
+        Observer.Expect('Sum Decimal', 'A Amount: 1 / A Amount');
+        Observer.Expect('Minus Sum', 'A Amount: 1 / A Amount');
+        Observer.Expect('Sum Integer', 'A Quantity: 1 / A Quantity');
+        Observer.Expect('Average Decimal', 'A Amount: 1 / A Amount');
+        Observer.Expect('Min Decimal', 'A Amount: 1 / A Amount');
+        Observer.Expect('Max Decimal', 'A Amount: 1 / A Amount');
+        Observer.Expect('Min Date', 'A Date: 01/02/26 / A Date');
+        Observer.Expect('Max Integer', 'A Quantity: 1 / A Quantity');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure GetFilters_FlowField_InnerJoinedChild_FilterElements_Lookup()
+    var
+        Observer: Codeunit "Probe Observer";
+        Q: Query "LT QFN Child Inner Filter";
+        OneGuid: Guid;
+    begin
+        Initialize();
+        Evaluate(OneGuid, '{00000000-0000-0000-0000-000000000001}');
+        Clear(Q);
+        Q.SetRange(LookupOne, 'X');
+        Observer.Observe('Lookup One', Q.GetFilters() + ' / ' + Q.ColumnCaption(LookupOne));
+        Clear(Q);
+        Q.SetRange(LookupKey, 1);
+        Observer.Observe('Lookup Key', Q.GetFilters() + ' / ' + Q.ColumnCaption(LookupKey));
+        Clear(Q);
+        Q.SetRange(LookupCaptioned, 'X');
+        Observer.Observe('Lookup Captioned', Q.GetFilters() + ' / ' + Q.ColumnCaption(LookupCaptioned));
+        Clear(Q);
+        Q.SetRange(LookupClass, 'X');
+        Observer.Observe('Lookup Class', Q.GetFilters() + ' / ' + Q.ColumnCaption(LookupClass));
+        Clear(Q);
+        Q.SetRange(LookupCode, 'X');
+        Observer.Observe('Lookup Code', Q.GetFilters() + ' / ' + Q.ColumnCaption(LookupCode));
+        Clear(Q);
+        Q.SetRange(LookupText, 'X');
+        Observer.Observe('Lookup Text', Q.GetFilters() + ' / ' + Q.ColumnCaption(LookupText));
+        Clear(Q);
+        Q.SetRange(LookupInteger, 1);
+        Observer.Observe('Lookup Integer', Q.GetFilters() + ' / ' + Q.ColumnCaption(LookupInteger));
+        Clear(Q);
+        Q.SetRange(LookupBigInteger, 1);
+        Observer.Observe('Lookup BigInteger', Q.GetFilters() + ' / ' + Q.ColumnCaption(LookupBigInteger));
+        Clear(Q);
+        Q.SetRange(LookupDecimal, 1);
+        Observer.Observe('Lookup Decimal', Q.GetFilters() + ' / ' + Q.ColumnCaption(LookupDecimal));
+        Clear(Q);
+        Q.SetRange(LookupBoolean, true);
+        Observer.Observe('Lookup Boolean', Q.GetFilters() + ' / ' + Q.ColumnCaption(LookupBoolean));
+        Clear(Q);
+        Q.SetRange(LookupDate, DMY2Date(2, 1, 2026));
+        Observer.Observe('Lookup Date', Q.GetFilters() + ' / ' + Q.ColumnCaption(LookupDate));
+        Clear(Q);
+        Q.SetRange(LookupTime, 100000T);
+        Observer.Observe('Lookup Time', Q.GetFilters() + ' / ' + Q.ColumnCaption(LookupTime));
+        Clear(Q);
+        Q.SetRange(LookupDateTime, CreateDateTime(DMY2Date(2, 1, 2026), 100000T));
+        Observer.Observe('Lookup DateTime', Q.GetFilters() + ' / ' + Q.ColumnCaption(LookupDateTime));
+        Clear(Q);
+        Q.SetRange(LookupDuration, 3600000);
+        Observer.Observe('Lookup Duration', Q.GetFilters() + ' / ' + Q.ColumnCaption(LookupDuration));
+        Clear(Q);
+        Q.SetRange(LookupGuid, OneGuid);
+        Observer.Observe('Lookup Guid', Q.GetFilters() + ' / ' + Q.ColumnCaption(LookupGuid));
+        Clear(Q);
+        Q.SetRange(LookupOption, 1);
+        Observer.Observe('Lookup Option', Q.GetFilters() + ' / ' + Q.ColumnCaption(LookupOption));
+        Clear(Q);
+        Q.SetRange(LookupEnum, Enum::"ALT Color"::Red);
+        Observer.Observe('Lookup Enum', Q.GetFilters() + ' / ' + Q.ColumnCaption(LookupEnum));
+        Observer.Expect('Lookup One', 'A One: X / A One');
+        Observer.Expect('Lookup Key', 'A Key: 1 / A Key');
+        Observer.Expect('Lookup Captioned', 'A Field Caption: X / A Field Caption');
+        Observer.Expect('Lookup Class', 'A Class Caption: X / A Class Caption');
+        Observer.Expect('Lookup Code', 'A Code: X / A Code');
+        Observer.Expect('Lookup Text', 'A Text: X / A Text');
+        Observer.Expect('Lookup Integer', 'A Integer: 1 / A Integer');
+        Observer.Expect('Lookup BigInteger', 'A BigInteger: 1 / A BigInteger');
+        Observer.Expect('Lookup Decimal', 'A Decimal: 1 / A Decimal');
+        Observer.Expect('Lookup Boolean', 'A Boolean: Yes / A Boolean');
+        Observer.Expect('Lookup Date', 'A Date: 01/02/26 / A Date');
+        Observer.Expect('Lookup Time', 'A Time: 10:00:00 AM / A Time');
+        Observer.Expect('Lookup DateTime', 'A DateTime: 01/02/26 10:00 AM / A DateTime');
+        Observer.Expect('Lookup Duration', 'A Duration: 1 hour / A Duration');
+        Observer.Expect('Lookup Guid', 'A Guid: {00000000-0000-0000-0000-000000000001} / A Guid');
+        Observer.Expect('Lookup Option', 'A Option: Y / A Option');
+        Observer.Expect('Lookup Enum', 'A Enum: Red / A Enum');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure GetFilters_FlowField_InnerJoinedChild_FilterElements_CaptionsAndConditions()
+    var
+        Observer: Codeunit "Probe Observer";
+        Q: Query "LT QFN Child Inner Filter";
+    begin
+        Initialize();
+        Clear(Q);
+        Q.SetRange(CaptCount, 1);
+        Observer.Observe('Capt Count', Q.GetFilters() + ' / ' + Q.ColumnCaption(CaptCount));
+        Clear(Q);
+        Q.SetRange(CaptExist, true);
+        Observer.Observe('Capt Exist', Q.GetFilters() + ' / ' + Q.ColumnCaption(CaptExist));
+        Clear(Q);
+        Q.SetRange(CaptSum, 1);
+        Observer.Observe('Capt Sum', Q.GetFilters() + ' / ' + Q.ColumnCaption(CaptSum));
+        Clear(Q);
+        Q.SetRange(CaptLookup, 'X');
+        Observer.Observe('Capt Lookup', Q.GetFilters() + ' / ' + Q.ColumnCaption(CaptLookup));
+        Clear(Q);
+        Q.SetRange(AllCount, 1);
+        Observer.Observe('All Count', Q.GetFilters() + ' / ' + Q.ColumnCaption(AllCount));
+        Clear(Q);
+        Q.SetRange(AllExist, true);
+        Observer.Observe('All Exist', Q.GetFilters() + ' / ' + Q.ColumnCaption(AllExist));
+        Clear(Q);
+        Q.SetRange(AllSum, 1);
+        Observer.Observe('All Sum', Q.GetFilters() + ' / ' + Q.ColumnCaption(AllSum));
+        Clear(Q);
+        Q.SetRange(TwoCount, 1);
+        Observer.Observe('Two Count', Q.GetFilters() + ' / ' + Q.ColumnCaption(TwoCount));
+        Clear(Q);
+        Q.SetRange(TwoExist, true);
+        Observer.Observe('Two Exist', Q.GetFilters() + ' / ' + Q.ColumnCaption(TwoExist));
+        Clear(Q);
+        Q.SetRange(DateSum, 1);
+        Observer.Observe('Date Sum', Q.GetFilters() + ' / ' + Q.ColumnCaption(DateSum));
+        Clear(Q);
+        Q.SetRange(ExtLookup, 'X');
+        Observer.Observe('Ext Lookup', Q.GetFilters() + ' / ' + Q.ColumnCaption(ExtLookup));
+        Clear(Q);
+        Q.SetRange(ExtCount, 1);
+        Observer.Observe('Ext Count', Q.GetFilters() + ' / ' + Q.ColumnCaption(ExtCount));
+        Clear(Q);
+        Q.SetRange(ExtText, 'X');
+        Observer.Observe('Ext Text', Q.GetFilters() + ' / ' + Q.ColumnCaption(ExtText));
+        Observer.Expect('Capt Count', 'A Key: 1 / A Key');
+        Observer.Expect('Capt Exist', 'timestamp: Yes / timestamp');
+        Observer.Expect('Capt Sum', 'A Amount: 1 / A Amount');
+        Observer.Expect('Capt Lookup', 'A Text: X / A Text');
+        Observer.Expect('All Count', 'A Key: 1 / A Key');
+        Observer.Expect('All Exist', 'timestamp: Yes / timestamp');
+        Observer.Expect('All Sum', 'A Amount: 1 / A Amount');
+        Observer.Expect('Two Count', 'A Key: 1 / A Key');
+        Observer.Expect('Two Exist', 'timestamp: Yes / timestamp');
+        Observer.Expect('Date Sum', 'A Amount: 1 / A Amount');
+        Observer.Expect('Ext Lookup', 'A Ext Field: X / A Ext Field');
+        Observer.Expect('Ext Count', 'B Five: 1 / B Five');
+        Observer.Expect('Ext Text', 'A Text: X / A Text');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure GetFilters_FlowField_LeftOuterJoinedChild_Columns_CountAndExist()
+    var
+        Observer: Codeunit "Probe Observer";
+        Q: Query "LT QFN Child Outer Column";
+    begin
+        Initialize();
+        Clear(Q);
+        Q.SetRange(CountA, 1);
+        Observer.Observe('Count A', Q.GetFilters() + ' / ' + Q.ColumnCaption(CountA));
+        Clear(Q);
+        Q.SetRange(ExistA, true);
+        Observer.Observe('Exist A', Q.GetFilters() + ' / ' + Q.ColumnCaption(ExistA));
+        Clear(Q);
+        Q.SetRange(CountB, 1);
+        Observer.Observe('Count B', Q.GetFilters() + ' / ' + Q.ColumnCaption(CountB));
+        Clear(Q);
+        Q.SetRange(ExistB, true);
+        Observer.Observe('Exist B', Q.GetFilters() + ' / ' + Q.ColumnCaption(ExistB));
+        Clear(Q);
+        Q.SetRange(CountC, 1);
+        Observer.Observe('Count C', Q.GetFilters() + ' / ' + Q.ColumnCaption(CountC));
+        Clear(Q);
+        Q.SetRange(ExistC, true);
+        Observer.Observe('Exist C', Q.GetFilters() + ' / ' + Q.ColumnCaption(ExistC));
+        Clear(Q);
+        Q.SetRange(CountD, 1);
+        Observer.Observe('Count D', Q.GetFilters() + ' / ' + Q.ColumnCaption(CountD));
+        Clear(Q);
+        Q.SetRange(ExistD, true);
+        Observer.Observe('Exist D', Q.GetFilters() + ' / ' + Q.ColumnCaption(ExistD));
+        Clear(Q);
+        Q.SetRange(CountE, 1);
+        Observer.Observe('Count E', Q.GetFilters() + ' / ' + Q.ColumnCaption(CountE));
+        Clear(Q);
+        Q.SetRange(ExistE, true);
+        Observer.Observe('Exist E', Q.GetFilters() + ' / ' + Q.ColumnCaption(ExistE));
+        Clear(Q);
+        Q.SetRange(NotExistA, true);
+        Observer.Observe('Not Exist A', Q.GetFilters() + ' / ' + Q.ColumnCaption(NotExistA));
+        Clear(Q);
+        Q.SetRange(CountHost, 1);
+        Observer.Observe('Count Host', Q.GetFilters() + ' / ' + Q.ColumnCaption(CountHost));
+        Clear(Q);
+        Q.SetRange(CountLine, 1);
+        Observer.Observe('Count Line', Q.GetFilters() + ' / ' + Q.ColumnCaption(CountLine));
+        Observer.Expect('Count A', 'A Key: 1 / A Key');
+        Observer.Expect('Exist A', 'timestamp: Yes / timestamp');
+        Observer.Expect('Count B', 'B Five: 1 / B Five');
+        Observer.Expect('Exist B', 'timestamp: Yes / timestamp');
+        Observer.Expect('Count C', 'C Twenty: 1 / C Twenty');
+        Observer.Expect('Exist C', 'timestamp: Yes / timestamp');
+        Observer.Expect('Count D', 'D Six Caption: 1 / D Six Caption');
+        Observer.Expect('Exist D', 'timestamp: Yes / timestamp');
+        Observer.Expect('Count E', 'E Two: 1 / E Two');
+        Observer.Expect('Exist E', 'timestamp: Yes / timestamp');
+        Observer.Expect('Not Exist A', 'timestamp: Yes / timestamp');
+        Observer.Expect('Count Host', 'No.: 1 / No.');
+        Observer.Expect('Count Line', 'Line No.: 1 / Line No.');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure GetFilters_FlowField_LeftOuterJoinedChild_Columns_Totals()
+    var
+        Observer: Codeunit "Probe Observer";
+        Q: Query "LT QFN Child Outer Column";
+    begin
+        Initialize();
+        Clear(Q);
+        Q.SetRange(SumDecimal, 1);
+        Observer.Observe('Sum Decimal', Q.GetFilters() + ' / ' + Q.ColumnCaption(SumDecimal));
+        Clear(Q);
+        Q.SetRange(MinusSum, 1);
+        Observer.Observe('Minus Sum', Q.GetFilters() + ' / ' + Q.ColumnCaption(MinusSum));
+        Clear(Q);
+        Q.SetRange(SumInteger, 1);
+        Observer.Observe('Sum Integer', Q.GetFilters() + ' / ' + Q.ColumnCaption(SumInteger));
+        Clear(Q);
+        Q.SetRange(AverageDecimal, 1);
+        Observer.Observe('Average Decimal', Q.GetFilters() + ' / ' + Q.ColumnCaption(AverageDecimal));
+        Clear(Q);
+        Q.SetRange(MinDecimal, 1);
+        Observer.Observe('Min Decimal', Q.GetFilters() + ' / ' + Q.ColumnCaption(MinDecimal));
+        Clear(Q);
+        Q.SetRange(MaxDecimal, 1);
+        Observer.Observe('Max Decimal', Q.GetFilters() + ' / ' + Q.ColumnCaption(MaxDecimal));
+        Clear(Q);
+        Q.SetRange(MinDate, DMY2Date(2, 1, 2026));
+        Observer.Observe('Min Date', Q.GetFilters() + ' / ' + Q.ColumnCaption(MinDate));
+        Clear(Q);
+        Q.SetRange(MaxInteger, 1);
+        Observer.Observe('Max Integer', Q.GetFilters() + ' / ' + Q.ColumnCaption(MaxInteger));
+        Observer.Expect('Sum Decimal', 'A Amount: 1 / A Amount');
+        Observer.Expect('Minus Sum', 'A Amount: 1 / A Amount');
+        Observer.Expect('Sum Integer', 'A Quantity: 1 / A Quantity');
+        Observer.Expect('Average Decimal', 'A Amount: 1 / A Amount');
+        Observer.Expect('Min Decimal', 'A Amount: 1 / A Amount');
+        Observer.Expect('Max Decimal', 'A Amount: 1 / A Amount');
+        Observer.Expect('Min Date', 'A Date: 01/02/26 / A Date');
+        Observer.Expect('Max Integer', 'A Quantity: 1 / A Quantity');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure GetFilters_FlowField_LeftOuterJoinedChild_Columns_Lookup()
+    var
+        Observer: Codeunit "Probe Observer";
+        Q: Query "LT QFN Child Outer Column";
+        OneGuid: Guid;
+    begin
+        Initialize();
+        Evaluate(OneGuid, '{00000000-0000-0000-0000-000000000001}');
+        Clear(Q);
+        Q.SetRange(LookupOne, 'X');
+        Observer.Observe('Lookup One', Q.GetFilters() + ' / ' + Q.ColumnCaption(LookupOne));
+        Clear(Q);
+        Q.SetRange(LookupKey, 1);
+        Observer.Observe('Lookup Key', Q.GetFilters() + ' / ' + Q.ColumnCaption(LookupKey));
+        Clear(Q);
+        Q.SetRange(LookupCaptioned, 'X');
+        Observer.Observe('Lookup Captioned', Q.GetFilters() + ' / ' + Q.ColumnCaption(LookupCaptioned));
+        Clear(Q);
+        Q.SetRange(LookupClass, 'X');
+        Observer.Observe('Lookup Class', Q.GetFilters() + ' / ' + Q.ColumnCaption(LookupClass));
+        Clear(Q);
+        Q.SetRange(LookupCode, 'X');
+        Observer.Observe('Lookup Code', Q.GetFilters() + ' / ' + Q.ColumnCaption(LookupCode));
+        Clear(Q);
+        Q.SetRange(LookupText, 'X');
+        Observer.Observe('Lookup Text', Q.GetFilters() + ' / ' + Q.ColumnCaption(LookupText));
+        Clear(Q);
+        Q.SetRange(LookupInteger, 1);
+        Observer.Observe('Lookup Integer', Q.GetFilters() + ' / ' + Q.ColumnCaption(LookupInteger));
+        Clear(Q);
+        Q.SetRange(LookupBigInteger, 1);
+        Observer.Observe('Lookup BigInteger', Q.GetFilters() + ' / ' + Q.ColumnCaption(LookupBigInteger));
+        Clear(Q);
+        Q.SetRange(LookupDecimal, 1);
+        Observer.Observe('Lookup Decimal', Q.GetFilters() + ' / ' + Q.ColumnCaption(LookupDecimal));
+        Clear(Q);
+        Q.SetRange(LookupBoolean, true);
+        Observer.Observe('Lookup Boolean', Q.GetFilters() + ' / ' + Q.ColumnCaption(LookupBoolean));
+        Clear(Q);
+        Q.SetRange(LookupDate, DMY2Date(2, 1, 2026));
+        Observer.Observe('Lookup Date', Q.GetFilters() + ' / ' + Q.ColumnCaption(LookupDate));
+        Clear(Q);
+        Q.SetRange(LookupTime, 100000T);
+        Observer.Observe('Lookup Time', Q.GetFilters() + ' / ' + Q.ColumnCaption(LookupTime));
+        Clear(Q);
+        Q.SetRange(LookupDateTime, CreateDateTime(DMY2Date(2, 1, 2026), 100000T));
+        Observer.Observe('Lookup DateTime', Q.GetFilters() + ' / ' + Q.ColumnCaption(LookupDateTime));
+        Clear(Q);
+        Q.SetRange(LookupDuration, 3600000);
+        Observer.Observe('Lookup Duration', Q.GetFilters() + ' / ' + Q.ColumnCaption(LookupDuration));
+        Clear(Q);
+        Q.SetRange(LookupGuid, OneGuid);
+        Observer.Observe('Lookup Guid', Q.GetFilters() + ' / ' + Q.ColumnCaption(LookupGuid));
+        Clear(Q);
+        Q.SetRange(LookupOption, 1);
+        Observer.Observe('Lookup Option', Q.GetFilters() + ' / ' + Q.ColumnCaption(LookupOption));
+        Clear(Q);
+        Q.SetRange(LookupEnum, Enum::"ALT Color"::Red);
+        Observer.Observe('Lookup Enum', Q.GetFilters() + ' / ' + Q.ColumnCaption(LookupEnum));
+        Observer.Expect('Lookup One', 'A One: X / A One');
+        Observer.Expect('Lookup Key', 'A Key: 1 / A Key');
+        Observer.Expect('Lookup Captioned', 'A Field Caption: X / A Field Caption');
+        Observer.Expect('Lookup Class', 'A Class Caption: X / A Class Caption');
+        Observer.Expect('Lookup Code', 'A Code: X / A Code');
+        Observer.Expect('Lookup Text', 'A Text: X / A Text');
+        Observer.Expect('Lookup Integer', 'A Integer: 1 / A Integer');
+        Observer.Expect('Lookup BigInteger', 'A BigInteger: 1 / A BigInteger');
+        Observer.Expect('Lookup Decimal', 'A Decimal: 1 / A Decimal');
+        Observer.Expect('Lookup Boolean', 'A Boolean: Yes / A Boolean');
+        Observer.Expect('Lookup Date', 'A Date: 01/02/26 / A Date');
+        Observer.Expect('Lookup Time', 'A Time: 10:00:00 AM / A Time');
+        Observer.Expect('Lookup DateTime', 'A DateTime: 01/02/26 10:00 AM / A DateTime');
+        Observer.Expect('Lookup Duration', 'A Duration: 1 hour / A Duration');
+        Observer.Expect('Lookup Guid', 'A Guid: {00000000-0000-0000-0000-000000000001} / A Guid');
+        Observer.Expect('Lookup Option', 'A Option: Y / A Option');
+        Observer.Expect('Lookup Enum', 'A Enum: Red / A Enum');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure GetFilters_FlowField_LeftOuterJoinedChild_Columns_CaptionsAndConditions()
+    var
+        Observer: Codeunit "Probe Observer";
+        Q: Query "LT QFN Child Outer Column";
+    begin
+        Initialize();
+        Clear(Q);
+        Q.SetRange(CaptCount, 1);
+        Observer.Observe('Capt Count', Q.GetFilters() + ' / ' + Q.ColumnCaption(CaptCount));
+        Clear(Q);
+        Q.SetRange(CaptExist, true);
+        Observer.Observe('Capt Exist', Q.GetFilters() + ' / ' + Q.ColumnCaption(CaptExist));
+        Clear(Q);
+        Q.SetRange(CaptSum, 1);
+        Observer.Observe('Capt Sum', Q.GetFilters() + ' / ' + Q.ColumnCaption(CaptSum));
+        Clear(Q);
+        Q.SetRange(CaptLookup, 'X');
+        Observer.Observe('Capt Lookup', Q.GetFilters() + ' / ' + Q.ColumnCaption(CaptLookup));
+        Clear(Q);
+        Q.SetRange(AllCount, 1);
+        Observer.Observe('All Count', Q.GetFilters() + ' / ' + Q.ColumnCaption(AllCount));
+        Clear(Q);
+        Q.SetRange(AllExist, true);
+        Observer.Observe('All Exist', Q.GetFilters() + ' / ' + Q.ColumnCaption(AllExist));
+        Clear(Q);
+        Q.SetRange(AllSum, 1);
+        Observer.Observe('All Sum', Q.GetFilters() + ' / ' + Q.ColumnCaption(AllSum));
+        Clear(Q);
+        Q.SetRange(TwoCount, 1);
+        Observer.Observe('Two Count', Q.GetFilters() + ' / ' + Q.ColumnCaption(TwoCount));
+        Clear(Q);
+        Q.SetRange(TwoExist, true);
+        Observer.Observe('Two Exist', Q.GetFilters() + ' / ' + Q.ColumnCaption(TwoExist));
+        Clear(Q);
+        Q.SetRange(DateSum, 1);
+        Observer.Observe('Date Sum', Q.GetFilters() + ' / ' + Q.ColumnCaption(DateSum));
+        Clear(Q);
+        Q.SetRange(ExtLookup, 'X');
+        Observer.Observe('Ext Lookup', Q.GetFilters() + ' / ' + Q.ColumnCaption(ExtLookup));
+        Clear(Q);
+        Q.SetRange(ExtCount, 1);
+        Observer.Observe('Ext Count', Q.GetFilters() + ' / ' + Q.ColumnCaption(ExtCount));
+        Clear(Q);
+        Q.SetRange(ExtText, 'X');
+        Observer.Observe('Ext Text', Q.GetFilters() + ' / ' + Q.ColumnCaption(ExtText));
+        Observer.Expect('Capt Count', 'A Key: 1 / A Key');
+        Observer.Expect('Capt Exist', 'timestamp: Yes / timestamp');
+        Observer.Expect('Capt Sum', 'A Amount: 1 / A Amount');
+        Observer.Expect('Capt Lookup', 'A Text: X / A Text');
+        Observer.Expect('All Count', 'A Key: 1 / A Key');
+        Observer.Expect('All Exist', 'timestamp: Yes / timestamp');
+        Observer.Expect('All Sum', 'A Amount: 1 / A Amount');
+        Observer.Expect('Two Count', 'A Key: 1 / A Key');
+        Observer.Expect('Two Exist', 'timestamp: Yes / timestamp');
+        Observer.Expect('Date Sum', 'A Amount: 1 / A Amount');
+        Observer.Expect('Ext Lookup', 'A Ext Field: X / A Ext Field');
+        Observer.Expect('Ext Count', 'B Five: 1 / B Five');
+        Observer.Expect('Ext Text', 'A Text: X / A Text');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure GetFilters_FlowField_LeftOuterJoinedChild_FilterElements()
+    var
+        Observer: Codeunit "Probe Observer";
+        Q: Query "LT QFN Child Outer Filter";
+    begin
+        Initialize();
+        Clear(Q);
+        Q.SetRange(CountA, 1);
+        Observer.Observe('Count A', Q.GetFilters() + ' / ' + Q.ColumnCaption(CountA));
+        Clear(Q);
+        Q.SetRange(CountB, 1);
+        Observer.Observe('Count B', Q.GetFilters() + ' / ' + Q.ColumnCaption(CountB));
+        Clear(Q);
+        Q.SetRange(CountC, 1);
+        Observer.Observe('Count C', Q.GetFilters() + ' / ' + Q.ColumnCaption(CountC));
+        Clear(Q);
+        Q.SetRange(CountD, 1);
+        Observer.Observe('Count D', Q.GetFilters() + ' / ' + Q.ColumnCaption(CountD));
+        Clear(Q);
+        Q.SetRange(CountE, 1);
+        Observer.Observe('Count E', Q.GetFilters() + ' / ' + Q.ColumnCaption(CountE));
+        Clear(Q);
+        Q.SetRange(ExistA, true);
+        Observer.Observe('Exist A', Q.GetFilters() + ' / ' + Q.ColumnCaption(ExistA));
+        Clear(Q);
+        Q.SetRange(ExistD, true);
+        Observer.Observe('Exist D', Q.GetFilters() + ' / ' + Q.ColumnCaption(ExistD));
+        Clear(Q);
+        Q.SetRange(LookupText, 'X');
+        Observer.Observe('Lookup Text', Q.GetFilters() + ' / ' + Q.ColumnCaption(LookupText));
+        Clear(Q);
+        Q.SetRange(LookupCaptioned, 'X');
+        Observer.Observe('Lookup Captioned', Q.GetFilters() + ' / ' + Q.ColumnCaption(LookupCaptioned));
+        Clear(Q);
+        Q.SetRange(CaptCount, 1);
+        Observer.Observe('Capt Count', Q.GetFilters() + ' / ' + Q.ColumnCaption(CaptCount));
+        Clear(Q);
+        Q.SetRange(CaptExist, true);
+        Observer.Observe('Capt Exist', Q.GetFilters() + ' / ' + Q.ColumnCaption(CaptExist));
+        Clear(Q);
+        Q.SetRange(CaptLookup, 'X');
+        Observer.Observe('Capt Lookup', Q.GetFilters() + ' / ' + Q.ColumnCaption(CaptLookup));
+        Clear(Q);
+        Q.SetRange(CountLine, 1);
+        Observer.Observe('Count Line', Q.GetFilters() + ' / ' + Q.ColumnCaption(CountLine));
+        Clear(Q);
+        Q.SetRange(ExtText, 'X');
+        Observer.Observe('Ext Text', Q.GetFilters() + ' / ' + Q.ColumnCaption(ExtText));
+        Clear(Q);
+        Q.SetRange(ExtCount, 1);
+        Observer.Observe('Ext Count', Q.GetFilters() + ' / ' + Q.ColumnCaption(ExtCount));
+        Observer.Expect('Count A', 'A Key: 1 / A Key');
+        Observer.Expect('Count B', 'B Five: 1 / B Five');
+        Observer.Expect('Count C', 'C Twenty: 1 / C Twenty');
+        Observer.Expect('Count D', 'D Six Caption: 1 / D Six Caption');
+        Observer.Expect('Count E', 'E Two: 1 / E Two');
+        Observer.Expect('Exist A', 'timestamp: Yes / timestamp');
+        Observer.Expect('Exist D', 'timestamp: Yes / timestamp');
+        Observer.Expect('Lookup Text', 'A Text: X / A Text');
+        Observer.Expect('Lookup Captioned', 'A Field Caption: X / A Field Caption');
+        Observer.Expect('Capt Count', 'A Key: 1 / A Key');
+        Observer.Expect('Capt Exist', 'timestamp: Yes / timestamp');
+        Observer.Expect('Capt Lookup', 'A Text: X / A Text');
+        Observer.Expect('Count Line', 'Line No.: 1 / Line No.');
+        Observer.Expect('Ext Text', 'A Text: X / A Text');
+        Observer.Expect('Ext Count', 'B Five: 1 / B Five');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure GetFilters_FlowField_LeftOuterJoinedChild_MoreFilterElements_CountAndExist()
+    var
+        Observer: Codeunit "Probe Observer";
+        Q: Query "LT QFN Child Outer Filter 2";
+    begin
+        Initialize();
+        Clear(Q);
+        Q.SetRange(ExistB, true);
+        Observer.Observe('Exist B', Q.GetFilters() + ' / ' + Q.ColumnCaption(ExistB));
+        Clear(Q);
+        Q.SetRange(ExistC, true);
+        Observer.Observe('Exist C', Q.GetFilters() + ' / ' + Q.ColumnCaption(ExistC));
+        Clear(Q);
+        Q.SetRange(ExistE, true);
+        Observer.Observe('Exist E', Q.GetFilters() + ' / ' + Q.ColumnCaption(ExistE));
+        Clear(Q);
+        Q.SetRange(NotExistA, true);
+        Observer.Observe('Not Exist A', Q.GetFilters() + ' / ' + Q.ColumnCaption(NotExistA));
+        Clear(Q);
+        Q.SetRange(CountHost, 1);
+        Observer.Observe('Count Host', Q.GetFilters() + ' / ' + Q.ColumnCaption(CountHost));
+        Observer.Expect('Exist B', 'timestamp: Yes / timestamp');
+        Observer.Expect('Exist C', 'timestamp: Yes / timestamp');
+        Observer.Expect('Exist E', 'timestamp: Yes / timestamp');
+        Observer.Expect('Not Exist A', 'timestamp: Yes / timestamp');
+        Observer.Expect('Count Host', 'No.: 1 / No.');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure GetFilters_FlowField_LeftOuterJoinedChild_MoreFilterElements_Totals()
+    var
+        Observer: Codeunit "Probe Observer";
+        Q: Query "LT QFN Child Outer Filter 2";
+    begin
+        Initialize();
+        Clear(Q);
+        Q.SetRange(SumDecimal, 1);
+        Observer.Observe('Sum Decimal', Q.GetFilters() + ' / ' + Q.ColumnCaption(SumDecimal));
+        Clear(Q);
+        Q.SetRange(MinusSum, 1);
+        Observer.Observe('Minus Sum', Q.GetFilters() + ' / ' + Q.ColumnCaption(MinusSum));
+        Clear(Q);
+        Q.SetRange(SumInteger, 1);
+        Observer.Observe('Sum Integer', Q.GetFilters() + ' / ' + Q.ColumnCaption(SumInteger));
+        Clear(Q);
+        Q.SetRange(AverageDecimal, 1);
+        Observer.Observe('Average Decimal', Q.GetFilters() + ' / ' + Q.ColumnCaption(AverageDecimal));
+        Clear(Q);
+        Q.SetRange(MinDecimal, 1);
+        Observer.Observe('Min Decimal', Q.GetFilters() + ' / ' + Q.ColumnCaption(MinDecimal));
+        Clear(Q);
+        Q.SetRange(MaxDecimal, 1);
+        Observer.Observe('Max Decimal', Q.GetFilters() + ' / ' + Q.ColumnCaption(MaxDecimal));
+        Clear(Q);
+        Q.SetRange(MinDate, DMY2Date(2, 1, 2026));
+        Observer.Observe('Min Date', Q.GetFilters() + ' / ' + Q.ColumnCaption(MinDate));
+        Clear(Q);
+        Q.SetRange(MaxInteger, 1);
+        Observer.Observe('Max Integer', Q.GetFilters() + ' / ' + Q.ColumnCaption(MaxInteger));
+        Observer.Expect('Sum Decimal', 'A Amount: 1 / A Amount');
+        Observer.Expect('Minus Sum', 'A Amount: 1 / A Amount');
+        Observer.Expect('Sum Integer', 'A Quantity: 1 / A Quantity');
+        Observer.Expect('Average Decimal', 'A Amount: 1 / A Amount');
+        Observer.Expect('Min Decimal', 'A Amount: 1 / A Amount');
+        Observer.Expect('Max Decimal', 'A Amount: 1 / A Amount');
+        Observer.Expect('Min Date', 'A Date: 01/02/26 / A Date');
+        Observer.Expect('Max Integer', 'A Quantity: 1 / A Quantity');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure GetFilters_FlowField_LeftOuterJoinedChild_MoreFilterElements_Lookup()
+    var
+        Observer: Codeunit "Probe Observer";
+        Q: Query "LT QFN Child Outer Filter 2";
+        OneGuid: Guid;
+    begin
+        Initialize();
+        Evaluate(OneGuid, '{00000000-0000-0000-0000-000000000001}');
+        Clear(Q);
+        Q.SetRange(LookupOne, 'X');
+        Observer.Observe('Lookup One', Q.GetFilters() + ' / ' + Q.ColumnCaption(LookupOne));
+        Clear(Q);
+        Q.SetRange(LookupKey, 1);
+        Observer.Observe('Lookup Key', Q.GetFilters() + ' / ' + Q.ColumnCaption(LookupKey));
+        Clear(Q);
+        Q.SetRange(LookupClass, 'X');
+        Observer.Observe('Lookup Class', Q.GetFilters() + ' / ' + Q.ColumnCaption(LookupClass));
+        Clear(Q);
+        Q.SetRange(LookupCode, 'X');
+        Observer.Observe('Lookup Code', Q.GetFilters() + ' / ' + Q.ColumnCaption(LookupCode));
+        Clear(Q);
+        Q.SetRange(LookupInteger, 1);
+        Observer.Observe('Lookup Integer', Q.GetFilters() + ' / ' + Q.ColumnCaption(LookupInteger));
+        Clear(Q);
+        Q.SetRange(LookupBigInteger, 1);
+        Observer.Observe('Lookup BigInteger', Q.GetFilters() + ' / ' + Q.ColumnCaption(LookupBigInteger));
+        Clear(Q);
+        Q.SetRange(LookupDecimal, 1);
+        Observer.Observe('Lookup Decimal', Q.GetFilters() + ' / ' + Q.ColumnCaption(LookupDecimal));
+        Clear(Q);
+        Q.SetRange(LookupBoolean, true);
+        Observer.Observe('Lookup Boolean', Q.GetFilters() + ' / ' + Q.ColumnCaption(LookupBoolean));
+        Clear(Q);
+        Q.SetRange(LookupDate, DMY2Date(2, 1, 2026));
+        Observer.Observe('Lookup Date', Q.GetFilters() + ' / ' + Q.ColumnCaption(LookupDate));
+        Clear(Q);
+        Q.SetRange(LookupTime, 100000T);
+        Observer.Observe('Lookup Time', Q.GetFilters() + ' / ' + Q.ColumnCaption(LookupTime));
+        Clear(Q);
+        Q.SetRange(LookupDateTime, CreateDateTime(DMY2Date(2, 1, 2026), 100000T));
+        Observer.Observe('Lookup DateTime', Q.GetFilters() + ' / ' + Q.ColumnCaption(LookupDateTime));
+        Clear(Q);
+        Q.SetRange(LookupDuration, 3600000);
+        Observer.Observe('Lookup Duration', Q.GetFilters() + ' / ' + Q.ColumnCaption(LookupDuration));
+        Clear(Q);
+        Q.SetRange(LookupGuid, OneGuid);
+        Observer.Observe('Lookup Guid', Q.GetFilters() + ' / ' + Q.ColumnCaption(LookupGuid));
+        Clear(Q);
+        Q.SetRange(LookupOption, 1);
+        Observer.Observe('Lookup Option', Q.GetFilters() + ' / ' + Q.ColumnCaption(LookupOption));
+        Clear(Q);
+        Q.SetRange(LookupEnum, Enum::"ALT Color"::Red);
+        Observer.Observe('Lookup Enum', Q.GetFilters() + ' / ' + Q.ColumnCaption(LookupEnum));
+        Observer.Expect('Lookup One', 'A One: X / A One');
+        Observer.Expect('Lookup Key', 'A Key: 1 / A Key');
+        Observer.Expect('Lookup Class', 'A Class Caption: X / A Class Caption');
+        Observer.Expect('Lookup Code', 'A Code: X / A Code');
+        Observer.Expect('Lookup Integer', 'A Integer: 1 / A Integer');
+        Observer.Expect('Lookup BigInteger', 'A BigInteger: 1 / A BigInteger');
+        Observer.Expect('Lookup Decimal', 'A Decimal: 1 / A Decimal');
+        Observer.Expect('Lookup Boolean', 'A Boolean: Yes / A Boolean');
+        Observer.Expect('Lookup Date', 'A Date: 01/02/26 / A Date');
+        Observer.Expect('Lookup Time', 'A Time: 10:00:00 AM / A Time');
+        Observer.Expect('Lookup DateTime', 'A DateTime: 01/02/26 10:00 AM / A DateTime');
+        Observer.Expect('Lookup Duration', 'A Duration: 1 hour / A Duration');
+        Observer.Expect('Lookup Guid', 'A Guid: {00000000-0000-0000-0000-000000000001} / A Guid');
+        Observer.Expect('Lookup Option', 'A Option: Y / A Option');
+        Observer.Expect('Lookup Enum', 'A Enum: Red / A Enum');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure GetFilters_FlowField_LeftOuterJoinedChild_MoreFilterElements_CaptionsAndConditions()
+    var
+        Observer: Codeunit "Probe Observer";
+        Q: Query "LT QFN Child Outer Filter 2";
+    begin
+        Initialize();
+        Clear(Q);
+        Q.SetRange(CaptSum, 1);
+        Observer.Observe('Capt Sum', Q.GetFilters() + ' / ' + Q.ColumnCaption(CaptSum));
+        Clear(Q);
+        Q.SetRange(AllCount, 1);
+        Observer.Observe('All Count', Q.GetFilters() + ' / ' + Q.ColumnCaption(AllCount));
+        Clear(Q);
+        Q.SetRange(AllExist, true);
+        Observer.Observe('All Exist', Q.GetFilters() + ' / ' + Q.ColumnCaption(AllExist));
+        Clear(Q);
+        Q.SetRange(AllSum, 1);
+        Observer.Observe('All Sum', Q.GetFilters() + ' / ' + Q.ColumnCaption(AllSum));
+        Clear(Q);
+        Q.SetRange(TwoCount, 1);
+        Observer.Observe('Two Count', Q.GetFilters() + ' / ' + Q.ColumnCaption(TwoCount));
+        Clear(Q);
+        Q.SetRange(TwoExist, true);
+        Observer.Observe('Two Exist', Q.GetFilters() + ' / ' + Q.ColumnCaption(TwoExist));
+        Clear(Q);
+        Q.SetRange(DateSum, 1);
+        Observer.Observe('Date Sum', Q.GetFilters() + ' / ' + Q.ColumnCaption(DateSum));
+        Clear(Q);
+        Q.SetRange(ExtLookup, 'X');
+        Observer.Observe('Ext Lookup', Q.GetFilters() + ' / ' + Q.ColumnCaption(ExtLookup));
+        Observer.Expect('Capt Sum', 'A Amount: 1 / A Amount');
+        Observer.Expect('All Count', 'A Key: 1 / A Key');
+        Observer.Expect('All Exist', 'timestamp: Yes / timestamp');
+        Observer.Expect('All Sum', 'A Amount: 1 / A Amount');
+        Observer.Expect('Two Count', 'A Key: 1 / A Key');
+        Observer.Expect('Two Exist', 'timestamp: Yes / timestamp');
+        Observer.Expect('Date Sum', 'A Amount: 1 / A Amount');
+        Observer.Expect('Ext Lookup', 'A Ext Field: X / A Ext Field');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure GetFilters_FlowField_ChildWithoutJoinType_Columns()
+    var
+        Observer: Codeunit "Probe Observer";
+        Q: Query "LT QFN Child Default Column";
+    begin
+        Initialize();
+        Clear(Q);
+        Q.SetRange(CountA, 1);
+        Observer.Observe('Count A', Q.GetFilters() + ' / ' + Q.ColumnCaption(CountA));
+        Clear(Q);
+        Q.SetRange(CountB, 1);
+        Observer.Observe('Count B', Q.GetFilters() + ' / ' + Q.ColumnCaption(CountB));
+        Clear(Q);
+        Q.SetRange(ExistA, true);
+        Observer.Observe('Exist A', Q.GetFilters() + ' / ' + Q.ColumnCaption(ExistA));
+        Clear(Q);
+        Q.SetRange(LookupText, 'X');
+        Observer.Observe('Lookup Text', Q.GetFilters() + ' / ' + Q.ColumnCaption(LookupText));
+        Clear(Q);
+        Q.SetRange(LookupCaptioned, 'X');
+        Observer.Observe('Lookup Captioned', Q.GetFilters() + ' / ' + Q.ColumnCaption(LookupCaptioned));
+        Clear(Q);
+        Q.SetRange(SumDecimal, 1);
+        Observer.Observe('Sum Decimal', Q.GetFilters() + ' / ' + Q.ColumnCaption(SumDecimal));
+        Clear(Q);
+        Q.SetRange(MinDecimal, 1);
+        Observer.Observe('Min Decimal', Q.GetFilters() + ' / ' + Q.ColumnCaption(MinDecimal));
+        Clear(Q);
+        Q.SetRange(CaptCount, 1);
+        Observer.Observe('Capt Count', Q.GetFilters() + ' / ' + Q.ColumnCaption(CaptCount));
+        Clear(Q);
+        Q.SetRange(CaptLookup, 'X');
+        Observer.Observe('Capt Lookup', Q.GetFilters() + ' / ' + Q.ColumnCaption(CaptLookup));
+        Observer.Expect('Count A', 'A Key: 1 / A Key');
+        Observer.Expect('Count B', 'B Five: 1 / B Five');
+        Observer.Expect('Exist A', 'timestamp: Yes / timestamp');
+        Observer.Expect('Lookup Text', 'A Text: X / A Text');
+        Observer.Expect('Lookup Captioned', 'A Field Caption: X / A Field Caption');
+        Observer.Expect('Sum Decimal', 'A Amount: 1 / A Amount');
+        Observer.Expect('Min Decimal', 'A Amount: 1 / A Amount');
+        Observer.Expect('Capt Count', 'A Key: 1 / A Key');
+        Observer.Expect('Capt Lookup', 'A Text: X / A Text');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure GetFilters_FlowField_RightOuterJoinedChild_Columns()
+    var
+        Observer: Codeunit "Probe Observer";
+        Q: Query "LT QFN Child Right Column";
+    begin
+        Initialize();
+        Clear(Q);
+        Q.SetRange(CountA, 1);
+        Observer.Observe('Count A', Q.GetFilters() + ' / ' + Q.ColumnCaption(CountA));
+        Clear(Q);
+        Q.SetRange(CountB, 1);
+        Observer.Observe('Count B', Q.GetFilters() + ' / ' + Q.ColumnCaption(CountB));
+        Clear(Q);
+        Q.SetRange(ExistA, true);
+        Observer.Observe('Exist A', Q.GetFilters() + ' / ' + Q.ColumnCaption(ExistA));
+        Clear(Q);
+        Q.SetRange(LookupText, 'X');
+        Observer.Observe('Lookup Text', Q.GetFilters() + ' / ' + Q.ColumnCaption(LookupText));
+        Clear(Q);
+        Q.SetRange(LookupCaptioned, 'X');
+        Observer.Observe('Lookup Captioned', Q.GetFilters() + ' / ' + Q.ColumnCaption(LookupCaptioned));
+        Clear(Q);
+        Q.SetRange(SumDecimal, 1);
+        Observer.Observe('Sum Decimal', Q.GetFilters() + ' / ' + Q.ColumnCaption(SumDecimal));
+        Clear(Q);
+        Q.SetRange(MinDecimal, 1);
+        Observer.Observe('Min Decimal', Q.GetFilters() + ' / ' + Q.ColumnCaption(MinDecimal));
+        Clear(Q);
+        Q.SetRange(CaptCount, 1);
+        Observer.Observe('Capt Count', Q.GetFilters() + ' / ' + Q.ColumnCaption(CaptCount));
+        Clear(Q);
+        Q.SetRange(CaptLookup, 'X');
+        Observer.Observe('Capt Lookup', Q.GetFilters() + ' / ' + Q.ColumnCaption(CaptLookup));
+        Observer.Expect('Count A', 'A Key: 1 / A Key');
+        Observer.Expect('Count B', 'B Five: 1 / B Five');
+        Observer.Expect('Exist A', 'timestamp: Yes / timestamp');
+        Observer.Expect('Lookup Text', 'A Text: X / A Text');
+        Observer.Expect('Lookup Captioned', 'A Field Caption: X / A Field Caption');
+        Observer.Expect('Sum Decimal', 'A Amount: 1 / A Amount');
+        Observer.Expect('Min Decimal', 'A Amount: 1 / A Amount');
+        Observer.Expect('Capt Count', 'A Key: 1 / A Key');
+        Observer.Expect('Capt Lookup', 'A Text: X / A Text');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure GetFilters_FlowField_FullOuterJoinedChild_Columns()
+    var
+        Observer: Codeunit "Probe Observer";
+        Q: Query "LT QFN Child Full Column";
+    begin
+        Initialize();
+        Clear(Q);
+        Q.SetRange(CountA, 1);
+        Observer.Observe('Count A', Q.GetFilters() + ' / ' + Q.ColumnCaption(CountA));
+        Clear(Q);
+        Q.SetRange(CountB, 1);
+        Observer.Observe('Count B', Q.GetFilters() + ' / ' + Q.ColumnCaption(CountB));
+        Clear(Q);
+        Q.SetRange(ExistA, true);
+        Observer.Observe('Exist A', Q.GetFilters() + ' / ' + Q.ColumnCaption(ExistA));
+        Clear(Q);
+        Q.SetRange(LookupText, 'X');
+        Observer.Observe('Lookup Text', Q.GetFilters() + ' / ' + Q.ColumnCaption(LookupText));
+        Clear(Q);
+        Q.SetRange(LookupCaptioned, 'X');
+        Observer.Observe('Lookup Captioned', Q.GetFilters() + ' / ' + Q.ColumnCaption(LookupCaptioned));
+        Clear(Q);
+        Q.SetRange(SumDecimal, 1);
+        Observer.Observe('Sum Decimal', Q.GetFilters() + ' / ' + Q.ColumnCaption(SumDecimal));
+        Clear(Q);
+        Q.SetRange(MinDecimal, 1);
+        Observer.Observe('Min Decimal', Q.GetFilters() + ' / ' + Q.ColumnCaption(MinDecimal));
+        Clear(Q);
+        Q.SetRange(CaptCount, 1);
+        Observer.Observe('Capt Count', Q.GetFilters() + ' / ' + Q.ColumnCaption(CaptCount));
+        Clear(Q);
+        Q.SetRange(CaptLookup, 'X');
+        Observer.Observe('Capt Lookup', Q.GetFilters() + ' / ' + Q.ColumnCaption(CaptLookup));
+        Observer.Expect('Count A', 'A Key: 1 / A Key');
+        Observer.Expect('Count B', 'B Five: 1 / B Five');
+        Observer.Expect('Exist A', 'timestamp: Yes / timestamp');
+        Observer.Expect('Lookup Text', 'A Text: X / A Text');
+        Observer.Expect('Lookup Captioned', 'A Field Caption: X / A Field Caption');
+        Observer.Expect('Sum Decimal', 'A Amount: 1 / A Amount');
+        Observer.Expect('Min Decimal', 'A Amount: 1 / A Amount');
+        Observer.Expect('Capt Count', 'A Key: 1 / A Key');
+        Observer.Expect('Capt Lookup', 'A Text: X / A Text');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure GetFilters_FlowField_LeftOuterJoinedGrandchild_Columns()
+    var
+        Observer: Codeunit "Probe Observer";
+        Q: Query "LT QFN Third Outer Column";
+    begin
+        Initialize();
+        Clear(Q);
+        Q.SetRange(CountA, 1);
+        Observer.Observe('Count A', Q.GetFilters() + ' / ' + Q.ColumnCaption(CountA));
+        Clear(Q);
+        Q.SetRange(CountB, 1);
+        Observer.Observe('Count B', Q.GetFilters() + ' / ' + Q.ColumnCaption(CountB));
+        Clear(Q);
+        Q.SetRange(CountC, 1);
+        Observer.Observe('Count C', Q.GetFilters() + ' / ' + Q.ColumnCaption(CountC));
+        Clear(Q);
+        Q.SetRange(CountD, 1);
+        Observer.Observe('Count D', Q.GetFilters() + ' / ' + Q.ColumnCaption(CountD));
+        Clear(Q);
+        Q.SetRange(CountE, 1);
+        Observer.Observe('Count E', Q.GetFilters() + ' / ' + Q.ColumnCaption(CountE));
+        Clear(Q);
+        Q.SetRange(ExistA, true);
+        Observer.Observe('Exist A', Q.GetFilters() + ' / ' + Q.ColumnCaption(ExistA));
+        Clear(Q);
+        Q.SetRange(ExistD, true);
+        Observer.Observe('Exist D', Q.GetFilters() + ' / ' + Q.ColumnCaption(ExistD));
+        Clear(Q);
+        Q.SetRange(LookupText, 'X');
+        Observer.Observe('Lookup Text', Q.GetFilters() + ' / ' + Q.ColumnCaption(LookupText));
+        Clear(Q);
+        Q.SetRange(LookupCaptioned, 'X');
+        Observer.Observe('Lookup Captioned', Q.GetFilters() + ' / ' + Q.ColumnCaption(LookupCaptioned));
+        Clear(Q);
+        Q.SetRange(CaptCount, 1);
+        Observer.Observe('Capt Count', Q.GetFilters() + ' / ' + Q.ColumnCaption(CaptCount));
+        Clear(Q);
+        Q.SetRange(CaptExist, true);
+        Observer.Observe('Capt Exist', Q.GetFilters() + ' / ' + Q.ColumnCaption(CaptExist));
+        Clear(Q);
+        Q.SetRange(CaptLookup, 'X');
+        Observer.Observe('Capt Lookup', Q.GetFilters() + ' / ' + Q.ColumnCaption(CaptLookup));
+        Clear(Q);
+        Q.SetRange(CountLine, 1);
+        Observer.Observe('Count Line', Q.GetFilters() + ' / ' + Q.ColumnCaption(CountLine));
+        Clear(Q);
+        Q.SetRange(ExtText, 'X');
+        Observer.Observe('Ext Text', Q.GetFilters() + ' / ' + Q.ColumnCaption(ExtText));
+        Clear(Q);
+        Q.SetRange(ExtCount, 1);
+        Observer.Observe('Ext Count', Q.GetFilters() + ' / ' + Q.ColumnCaption(ExtCount));
+        Observer.Expect('Count A', 'A Key: 1 / A Key');
+        Observer.Expect('Count B', 'B Five: 1 / B Five');
+        Observer.Expect('Count C', 'C Twenty: 1 / C Twenty');
+        Observer.Expect('Count D', 'D Six Caption: 1 / D Six Caption');
+        Observer.Expect('Count E', 'E Two: 1 / E Two');
+        Observer.Expect('Exist A', 'timestamp: Yes / timestamp');
+        Observer.Expect('Exist D', 'timestamp: Yes / timestamp');
+        Observer.Expect('Lookup Text', 'A Text: X / A Text');
+        Observer.Expect('Lookup Captioned', 'A Field Caption: X / A Field Caption');
+        Observer.Expect('Capt Count', 'A Key: 1 / A Key');
+        Observer.Expect('Capt Exist', 'timestamp: Yes / timestamp');
+        Observer.Expect('Capt Lookup', 'A Text: X / A Text');
+        Observer.Expect('Count Line', 'Line No.: 1 / Line No.');
+        Observer.Expect('Ext Text', 'A Text: X / A Text');
+        Observer.Expect('Ext Count', 'B Five: 1 / B Five');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure GetFilters_FlowField_LeftOuterJoinedGrandchild_FilterElements()
+    var
+        Observer: Codeunit "Probe Observer";
+        Q: Query "LT QFN Third Outer Filter";
+    begin
+        Initialize();
+        Clear(Q);
+        Q.SetRange(CountA, 1);
+        Observer.Observe('Count A', Q.GetFilters() + ' / ' + Q.ColumnCaption(CountA));
+        Clear(Q);
+        Q.SetRange(CountB, 1);
+        Observer.Observe('Count B', Q.GetFilters() + ' / ' + Q.ColumnCaption(CountB));
+        Clear(Q);
+        Q.SetRange(CountC, 1);
+        Observer.Observe('Count C', Q.GetFilters() + ' / ' + Q.ColumnCaption(CountC));
+        Clear(Q);
+        Q.SetRange(CountD, 1);
+        Observer.Observe('Count D', Q.GetFilters() + ' / ' + Q.ColumnCaption(CountD));
+        Clear(Q);
+        Q.SetRange(CountE, 1);
+        Observer.Observe('Count E', Q.GetFilters() + ' / ' + Q.ColumnCaption(CountE));
+        Clear(Q);
+        Q.SetRange(ExistA, true);
+        Observer.Observe('Exist A', Q.GetFilters() + ' / ' + Q.ColumnCaption(ExistA));
+        Clear(Q);
+        Q.SetRange(ExistD, true);
+        Observer.Observe('Exist D', Q.GetFilters() + ' / ' + Q.ColumnCaption(ExistD));
+        Clear(Q);
+        Q.SetRange(LookupText, 'X');
+        Observer.Observe('Lookup Text', Q.GetFilters() + ' / ' + Q.ColumnCaption(LookupText));
+        Clear(Q);
+        Q.SetRange(LookupCaptioned, 'X');
+        Observer.Observe('Lookup Captioned', Q.GetFilters() + ' / ' + Q.ColumnCaption(LookupCaptioned));
+        Clear(Q);
+        Q.SetRange(CaptCount, 1);
+        Observer.Observe('Capt Count', Q.GetFilters() + ' / ' + Q.ColumnCaption(CaptCount));
+        Clear(Q);
+        Q.SetRange(CaptExist, true);
+        Observer.Observe('Capt Exist', Q.GetFilters() + ' / ' + Q.ColumnCaption(CaptExist));
+        Clear(Q);
+        Q.SetRange(CaptLookup, 'X');
+        Observer.Observe('Capt Lookup', Q.GetFilters() + ' / ' + Q.ColumnCaption(CaptLookup));
+        Clear(Q);
+        Q.SetRange(CountLine, 1);
+        Observer.Observe('Count Line', Q.GetFilters() + ' / ' + Q.ColumnCaption(CountLine));
+        Clear(Q);
+        Q.SetRange(ExtText, 'X');
+        Observer.Observe('Ext Text', Q.GetFilters() + ' / ' + Q.ColumnCaption(ExtText));
+        Clear(Q);
+        Q.SetRange(ExtCount, 1);
+        Observer.Observe('Ext Count', Q.GetFilters() + ' / ' + Q.ColumnCaption(ExtCount));
+        Observer.Expect('Count A', 'A Key: 1 / A Key');
+        Observer.Expect('Count B', 'B Five: 1 / B Five');
+        Observer.Expect('Count C', 'C Twenty: 1 / C Twenty');
+        Observer.Expect('Count D', 'D Six Caption: 1 / D Six Caption');
+        Observer.Expect('Count E', 'E Two: 1 / E Two');
+        Observer.Expect('Exist A', 'timestamp: Yes / timestamp');
+        Observer.Expect('Exist D', 'timestamp: Yes / timestamp');
+        Observer.Expect('Lookup Text', 'A Text: X / A Text');
+        Observer.Expect('Lookup Captioned', 'A Field Caption: X / A Field Caption');
+        Observer.Expect('Capt Count', 'A Key: 1 / A Key');
+        Observer.Expect('Capt Exist', 'timestamp: Yes / timestamp');
+        Observer.Expect('Capt Lookup', 'A Text: X / A Text');
+        Observer.Expect('Count Line', 'Line No.: 1 / Line No.');
+        Observer.Expect('Ext Text', 'A Text: X / A Text');
+        Observer.Expect('Ext Count', 'B Five: 1 / B Five');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure GetFilters_FlowField_LeftOuterJoinedGrandchild_MoreColumns_CountAndExist()
+    var
+        Observer: Codeunit "Probe Observer";
+        Q: Query "LT QFN Third Outer Column 2";
+    begin
+        Initialize();
+        Clear(Q);
+        Q.SetRange(ExistB, true);
+        Observer.Observe('Exist B', Q.GetFilters() + ' / ' + Q.ColumnCaption(ExistB));
+        Clear(Q);
+        Q.SetRange(ExistC, true);
+        Observer.Observe('Exist C', Q.GetFilters() + ' / ' + Q.ColumnCaption(ExistC));
+        Clear(Q);
+        Q.SetRange(ExistE, true);
+        Observer.Observe('Exist E', Q.GetFilters() + ' / ' + Q.ColumnCaption(ExistE));
+        Clear(Q);
+        Q.SetRange(NotExistA, true);
+        Observer.Observe('Not Exist A', Q.GetFilters() + ' / ' + Q.ColumnCaption(NotExistA));
+        Clear(Q);
+        Q.SetRange(CountHost, 1);
+        Observer.Observe('Count Host', Q.GetFilters() + ' / ' + Q.ColumnCaption(CountHost));
+        Observer.Expect('Exist B', 'timestamp: Yes / timestamp');
+        Observer.Expect('Exist C', 'timestamp: Yes / timestamp');
+        Observer.Expect('Exist E', 'timestamp: Yes / timestamp');
+        Observer.Expect('Not Exist A', 'timestamp: Yes / timestamp');
+        Observer.Expect('Count Host', 'No.: 1 / No.');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure GetFilters_FlowField_LeftOuterJoinedGrandchild_MoreColumns_Totals()
+    var
+        Observer: Codeunit "Probe Observer";
+        Q: Query "LT QFN Third Outer Column 2";
+    begin
+        Initialize();
+        Clear(Q);
+        Q.SetRange(SumDecimal, 1);
+        Observer.Observe('Sum Decimal', Q.GetFilters() + ' / ' + Q.ColumnCaption(SumDecimal));
+        Clear(Q);
+        Q.SetRange(MinusSum, 1);
+        Observer.Observe('Minus Sum', Q.GetFilters() + ' / ' + Q.ColumnCaption(MinusSum));
+        Clear(Q);
+        Q.SetRange(SumInteger, 1);
+        Observer.Observe('Sum Integer', Q.GetFilters() + ' / ' + Q.ColumnCaption(SumInteger));
+        Clear(Q);
+        Q.SetRange(AverageDecimal, 1);
+        Observer.Observe('Average Decimal', Q.GetFilters() + ' / ' + Q.ColumnCaption(AverageDecimal));
+        Clear(Q);
+        Q.SetRange(MinDecimal, 1);
+        Observer.Observe('Min Decimal', Q.GetFilters() + ' / ' + Q.ColumnCaption(MinDecimal));
+        Clear(Q);
+        Q.SetRange(MaxDecimal, 1);
+        Observer.Observe('Max Decimal', Q.GetFilters() + ' / ' + Q.ColumnCaption(MaxDecimal));
+        Clear(Q);
+        Q.SetRange(MinDate, DMY2Date(2, 1, 2026));
+        Observer.Observe('Min Date', Q.GetFilters() + ' / ' + Q.ColumnCaption(MinDate));
+        Clear(Q);
+        Q.SetRange(MaxInteger, 1);
+        Observer.Observe('Max Integer', Q.GetFilters() + ' / ' + Q.ColumnCaption(MaxInteger));
+        Observer.Expect('Sum Decimal', 'A Amount: 1 / A Amount');
+        Observer.Expect('Minus Sum', 'A Amount: 1 / A Amount');
+        Observer.Expect('Sum Integer', 'A Quantity: 1 / A Quantity');
+        Observer.Expect('Average Decimal', 'A Amount: 1 / A Amount');
+        Observer.Expect('Min Decimal', 'A Amount: 1 / A Amount');
+        Observer.Expect('Max Decimal', 'A Amount: 1 / A Amount');
+        Observer.Expect('Min Date', 'A Date: 01/02/26 / A Date');
+        Observer.Expect('Max Integer', 'A Quantity: 1 / A Quantity');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure GetFilters_FlowField_LeftOuterJoinedGrandchild_MoreColumns_Lookup()
+    var
+        Observer: Codeunit "Probe Observer";
+        Q: Query "LT QFN Third Outer Column 2";
+        OneGuid: Guid;
+    begin
+        Initialize();
+        Evaluate(OneGuid, '{00000000-0000-0000-0000-000000000001}');
+        Clear(Q);
+        Q.SetRange(LookupOne, 'X');
+        Observer.Observe('Lookup One', Q.GetFilters() + ' / ' + Q.ColumnCaption(LookupOne));
+        Clear(Q);
+        Q.SetRange(LookupKey, 1);
+        Observer.Observe('Lookup Key', Q.GetFilters() + ' / ' + Q.ColumnCaption(LookupKey));
+        Clear(Q);
+        Q.SetRange(LookupClass, 'X');
+        Observer.Observe('Lookup Class', Q.GetFilters() + ' / ' + Q.ColumnCaption(LookupClass));
+        Clear(Q);
+        Q.SetRange(LookupCode, 'X');
+        Observer.Observe('Lookup Code', Q.GetFilters() + ' / ' + Q.ColumnCaption(LookupCode));
+        Clear(Q);
+        Q.SetRange(LookupInteger, 1);
+        Observer.Observe('Lookup Integer', Q.GetFilters() + ' / ' + Q.ColumnCaption(LookupInteger));
+        Clear(Q);
+        Q.SetRange(LookupBigInteger, 1);
+        Observer.Observe('Lookup BigInteger', Q.GetFilters() + ' / ' + Q.ColumnCaption(LookupBigInteger));
+        Clear(Q);
+        Q.SetRange(LookupDecimal, 1);
+        Observer.Observe('Lookup Decimal', Q.GetFilters() + ' / ' + Q.ColumnCaption(LookupDecimal));
+        Clear(Q);
+        Q.SetRange(LookupBoolean, true);
+        Observer.Observe('Lookup Boolean', Q.GetFilters() + ' / ' + Q.ColumnCaption(LookupBoolean));
+        Clear(Q);
+        Q.SetRange(LookupDate, DMY2Date(2, 1, 2026));
+        Observer.Observe('Lookup Date', Q.GetFilters() + ' / ' + Q.ColumnCaption(LookupDate));
+        Clear(Q);
+        Q.SetRange(LookupTime, 100000T);
+        Observer.Observe('Lookup Time', Q.GetFilters() + ' / ' + Q.ColumnCaption(LookupTime));
+        Clear(Q);
+        Q.SetRange(LookupDateTime, CreateDateTime(DMY2Date(2, 1, 2026), 100000T));
+        Observer.Observe('Lookup DateTime', Q.GetFilters() + ' / ' + Q.ColumnCaption(LookupDateTime));
+        Clear(Q);
+        Q.SetRange(LookupDuration, 3600000);
+        Observer.Observe('Lookup Duration', Q.GetFilters() + ' / ' + Q.ColumnCaption(LookupDuration));
+        Clear(Q);
+        Q.SetRange(LookupGuid, OneGuid);
+        Observer.Observe('Lookup Guid', Q.GetFilters() + ' / ' + Q.ColumnCaption(LookupGuid));
+        Clear(Q);
+        Q.SetRange(LookupOption, 1);
+        Observer.Observe('Lookup Option', Q.GetFilters() + ' / ' + Q.ColumnCaption(LookupOption));
+        Clear(Q);
+        Q.SetRange(LookupEnum, Enum::"ALT Color"::Red);
+        Observer.Observe('Lookup Enum', Q.GetFilters() + ' / ' + Q.ColumnCaption(LookupEnum));
+        Observer.Expect('Lookup One', 'A One: X / A One');
+        Observer.Expect('Lookup Key', 'A Key: 1 / A Key');
+        Observer.Expect('Lookup Class', 'A Class Caption: X / A Class Caption');
+        Observer.Expect('Lookup Code', 'A Code: X / A Code');
+        Observer.Expect('Lookup Integer', 'A Integer: 1 / A Integer');
+        Observer.Expect('Lookup BigInteger', 'A BigInteger: 1 / A BigInteger');
+        Observer.Expect('Lookup Decimal', 'A Decimal: 1 / A Decimal');
+        Observer.Expect('Lookup Boolean', 'A Boolean: Yes / A Boolean');
+        Observer.Expect('Lookup Date', 'A Date: 01/02/26 / A Date');
+        Observer.Expect('Lookup Time', 'A Time: 10:00:00 AM / A Time');
+        Observer.Expect('Lookup DateTime', 'A DateTime: 01/02/26 10:00 AM / A DateTime');
+        Observer.Expect('Lookup Duration', 'A Duration: 1 hour / A Duration');
+        Observer.Expect('Lookup Guid', 'A Guid: {00000000-0000-0000-0000-000000000001} / A Guid');
+        Observer.Expect('Lookup Option', 'A Option: Y / A Option');
+        Observer.Expect('Lookup Enum', 'A Enum: Red / A Enum');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure GetFilters_FlowField_LeftOuterJoinedGrandchild_MoreColumns_CaptionsAndConditions()
+    var
+        Observer: Codeunit "Probe Observer";
+        Q: Query "LT QFN Third Outer Column 2";
+    begin
+        Initialize();
+        Clear(Q);
+        Q.SetRange(CaptSum, 1);
+        Observer.Observe('Capt Sum', Q.GetFilters() + ' / ' + Q.ColumnCaption(CaptSum));
+        Clear(Q);
+        Q.SetRange(AllCount, 1);
+        Observer.Observe('All Count', Q.GetFilters() + ' / ' + Q.ColumnCaption(AllCount));
+        Clear(Q);
+        Q.SetRange(AllExist, true);
+        Observer.Observe('All Exist', Q.GetFilters() + ' / ' + Q.ColumnCaption(AllExist));
+        Clear(Q);
+        Q.SetRange(AllSum, 1);
+        Observer.Observe('All Sum', Q.GetFilters() + ' / ' + Q.ColumnCaption(AllSum));
+        Clear(Q);
+        Q.SetRange(TwoCount, 1);
+        Observer.Observe('Two Count', Q.GetFilters() + ' / ' + Q.ColumnCaption(TwoCount));
+        Clear(Q);
+        Q.SetRange(TwoExist, true);
+        Observer.Observe('Two Exist', Q.GetFilters() + ' / ' + Q.ColumnCaption(TwoExist));
+        Clear(Q);
+        Q.SetRange(DateSum, 1);
+        Observer.Observe('Date Sum', Q.GetFilters() + ' / ' + Q.ColumnCaption(DateSum));
+        Clear(Q);
+        Q.SetRange(ExtLookup, 'X');
+        Observer.Observe('Ext Lookup', Q.GetFilters() + ' / ' + Q.ColumnCaption(ExtLookup));
+        Observer.Expect('Capt Sum', 'A Amount: 1 / A Amount');
+        Observer.Expect('All Count', 'A Key: 1 / A Key');
+        Observer.Expect('All Exist', 'timestamp: Yes / timestamp');
+        Observer.Expect('All Sum', 'A Amount: 1 / A Amount');
+        Observer.Expect('Two Count', 'A Key: 1 / A Key');
+        Observer.Expect('Two Exist', 'timestamp: Yes / timestamp');
+        Observer.Expect('Date Sum', 'A Amount: 1 / A Amount');
+        Observer.Expect('Ext Lookup', 'A Ext Field: X / A Ext Field');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure GetFilters_FlowField_InnerJoinedGrandchild_Columns_CountAndExist()
+    var
+        Observer: Codeunit "Probe Observer";
+        Q: Query "LT QFN Third Inner Column";
+    begin
+        Initialize();
+        Clear(Q);
+        Q.SetRange(CountA, 1);
+        Observer.Observe('Count A', Q.GetFilters() + ' / ' + Q.ColumnCaption(CountA));
+        Clear(Q);
+        Q.SetRange(ExistA, true);
+        Observer.Observe('Exist A', Q.GetFilters() + ' / ' + Q.ColumnCaption(ExistA));
+        Clear(Q);
+        Q.SetRange(CountB, 1);
+        Observer.Observe('Count B', Q.GetFilters() + ' / ' + Q.ColumnCaption(CountB));
+        Clear(Q);
+        Q.SetRange(ExistB, true);
+        Observer.Observe('Exist B', Q.GetFilters() + ' / ' + Q.ColumnCaption(ExistB));
+        Clear(Q);
+        Q.SetRange(CountC, 1);
+        Observer.Observe('Count C', Q.GetFilters() + ' / ' + Q.ColumnCaption(CountC));
+        Clear(Q);
+        Q.SetRange(ExistC, true);
+        Observer.Observe('Exist C', Q.GetFilters() + ' / ' + Q.ColumnCaption(ExistC));
+        Clear(Q);
+        Q.SetRange(CountD, 1);
+        Observer.Observe('Count D', Q.GetFilters() + ' / ' + Q.ColumnCaption(CountD));
+        Clear(Q);
+        Q.SetRange(ExistD, true);
+        Observer.Observe('Exist D', Q.GetFilters() + ' / ' + Q.ColumnCaption(ExistD));
+        Clear(Q);
+        Q.SetRange(CountE, 1);
+        Observer.Observe('Count E', Q.GetFilters() + ' / ' + Q.ColumnCaption(CountE));
+        Clear(Q);
+        Q.SetRange(ExistE, true);
+        Observer.Observe('Exist E', Q.GetFilters() + ' / ' + Q.ColumnCaption(ExistE));
+        Clear(Q);
+        Q.SetRange(NotExistA, true);
+        Observer.Observe('Not Exist A', Q.GetFilters() + ' / ' + Q.ColumnCaption(NotExistA));
+        Clear(Q);
+        Q.SetRange(CountHost, 1);
+        Observer.Observe('Count Host', Q.GetFilters() + ' / ' + Q.ColumnCaption(CountHost));
+        Clear(Q);
+        Q.SetRange(CountLine, 1);
+        Observer.Observe('Count Line', Q.GetFilters() + ' / ' + Q.ColumnCaption(CountLine));
+        Observer.Expect('Count A', 'A Key: 1 / A Key');
+        Observer.Expect('Exist A', 'timestamp: Yes / timestamp');
+        Observer.Expect('Count B', 'B Five: 1 / B Five');
+        Observer.Expect('Exist B', 'timestamp: Yes / timestamp');
+        Observer.Expect('Count C', 'C Twenty: 1 / C Twenty');
+        Observer.Expect('Exist C', 'timestamp: Yes / timestamp');
+        Observer.Expect('Count D', 'D Six Caption: 1 / D Six Caption');
+        Observer.Expect('Exist D', 'timestamp: Yes / timestamp');
+        Observer.Expect('Count E', 'E Two: 1 / E Two');
+        Observer.Expect('Exist E', 'timestamp: Yes / timestamp');
+        Observer.Expect('Not Exist A', 'timestamp: Yes / timestamp');
+        Observer.Expect('Count Host', 'No.: 1 / No.');
+        Observer.Expect('Count Line', 'Line No.: 1 / Line No.');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure GetFilters_FlowField_InnerJoinedGrandchild_Columns_Totals()
+    var
+        Observer: Codeunit "Probe Observer";
+        Q: Query "LT QFN Third Inner Column";
+    begin
+        Initialize();
+        Clear(Q);
+        Q.SetRange(SumDecimal, 1);
+        Observer.Observe('Sum Decimal', Q.GetFilters() + ' / ' + Q.ColumnCaption(SumDecimal));
+        Clear(Q);
+        Q.SetRange(MinusSum, 1);
+        Observer.Observe('Minus Sum', Q.GetFilters() + ' / ' + Q.ColumnCaption(MinusSum));
+        Clear(Q);
+        Q.SetRange(SumInteger, 1);
+        Observer.Observe('Sum Integer', Q.GetFilters() + ' / ' + Q.ColumnCaption(SumInteger));
+        Clear(Q);
+        Q.SetRange(AverageDecimal, 1);
+        Observer.Observe('Average Decimal', Q.GetFilters() + ' / ' + Q.ColumnCaption(AverageDecimal));
+        Clear(Q);
+        Q.SetRange(MinDecimal, 1);
+        Observer.Observe('Min Decimal', Q.GetFilters() + ' / ' + Q.ColumnCaption(MinDecimal));
+        Clear(Q);
+        Q.SetRange(MaxDecimal, 1);
+        Observer.Observe('Max Decimal', Q.GetFilters() + ' / ' + Q.ColumnCaption(MaxDecimal));
+        Clear(Q);
+        Q.SetRange(MinDate, DMY2Date(2, 1, 2026));
+        Observer.Observe('Min Date', Q.GetFilters() + ' / ' + Q.ColumnCaption(MinDate));
+        Clear(Q);
+        Q.SetRange(MaxInteger, 1);
+        Observer.Observe('Max Integer', Q.GetFilters() + ' / ' + Q.ColumnCaption(MaxInteger));
+        Observer.Expect('Sum Decimal', 'A Amount: 1 / A Amount');
+        Observer.Expect('Minus Sum', 'A Amount: 1 / A Amount');
+        Observer.Expect('Sum Integer', 'A Quantity: 1 / A Quantity');
+        Observer.Expect('Average Decimal', 'A Amount: 1 / A Amount');
+        Observer.Expect('Min Decimal', 'A Amount: 1 / A Amount');
+        Observer.Expect('Max Decimal', 'A Amount: 1 / A Amount');
+        Observer.Expect('Min Date', 'A Date: 01/02/26 / A Date');
+        Observer.Expect('Max Integer', 'A Quantity: 1 / A Quantity');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure GetFilters_FlowField_InnerJoinedGrandchild_Columns_Lookup()
+    var
+        Observer: Codeunit "Probe Observer";
+        Q: Query "LT QFN Third Inner Column";
+        OneGuid: Guid;
+    begin
+        Initialize();
+        Evaluate(OneGuid, '{00000000-0000-0000-0000-000000000001}');
+        Clear(Q);
+        Q.SetRange(LookupOne, 'X');
+        Observer.Observe('Lookup One', Q.GetFilters() + ' / ' + Q.ColumnCaption(LookupOne));
+        Clear(Q);
+        Q.SetRange(LookupKey, 1);
+        Observer.Observe('Lookup Key', Q.GetFilters() + ' / ' + Q.ColumnCaption(LookupKey));
+        Clear(Q);
+        Q.SetRange(LookupCaptioned, 'X');
+        Observer.Observe('Lookup Captioned', Q.GetFilters() + ' / ' + Q.ColumnCaption(LookupCaptioned));
+        Clear(Q);
+        Q.SetRange(LookupClass, 'X');
+        Observer.Observe('Lookup Class', Q.GetFilters() + ' / ' + Q.ColumnCaption(LookupClass));
+        Clear(Q);
+        Q.SetRange(LookupCode, 'X');
+        Observer.Observe('Lookup Code', Q.GetFilters() + ' / ' + Q.ColumnCaption(LookupCode));
+        Clear(Q);
+        Q.SetRange(LookupText, 'X');
+        Observer.Observe('Lookup Text', Q.GetFilters() + ' / ' + Q.ColumnCaption(LookupText));
+        Clear(Q);
+        Q.SetRange(LookupInteger, 1);
+        Observer.Observe('Lookup Integer', Q.GetFilters() + ' / ' + Q.ColumnCaption(LookupInteger));
+        Clear(Q);
+        Q.SetRange(LookupBigInteger, 1);
+        Observer.Observe('Lookup BigInteger', Q.GetFilters() + ' / ' + Q.ColumnCaption(LookupBigInteger));
+        Clear(Q);
+        Q.SetRange(LookupDecimal, 1);
+        Observer.Observe('Lookup Decimal', Q.GetFilters() + ' / ' + Q.ColumnCaption(LookupDecimal));
+        Clear(Q);
+        Q.SetRange(LookupBoolean, true);
+        Observer.Observe('Lookup Boolean', Q.GetFilters() + ' / ' + Q.ColumnCaption(LookupBoolean));
+        Clear(Q);
+        Q.SetRange(LookupDate, DMY2Date(2, 1, 2026));
+        Observer.Observe('Lookup Date', Q.GetFilters() + ' / ' + Q.ColumnCaption(LookupDate));
+        Clear(Q);
+        Q.SetRange(LookupTime, 100000T);
+        Observer.Observe('Lookup Time', Q.GetFilters() + ' / ' + Q.ColumnCaption(LookupTime));
+        Clear(Q);
+        Q.SetRange(LookupDateTime, CreateDateTime(DMY2Date(2, 1, 2026), 100000T));
+        Observer.Observe('Lookup DateTime', Q.GetFilters() + ' / ' + Q.ColumnCaption(LookupDateTime));
+        Clear(Q);
+        Q.SetRange(LookupDuration, 3600000);
+        Observer.Observe('Lookup Duration', Q.GetFilters() + ' / ' + Q.ColumnCaption(LookupDuration));
+        Clear(Q);
+        Q.SetRange(LookupGuid, OneGuid);
+        Observer.Observe('Lookup Guid', Q.GetFilters() + ' / ' + Q.ColumnCaption(LookupGuid));
+        Clear(Q);
+        Q.SetRange(LookupOption, 1);
+        Observer.Observe('Lookup Option', Q.GetFilters() + ' / ' + Q.ColumnCaption(LookupOption));
+        Clear(Q);
+        Q.SetRange(LookupEnum, Enum::"ALT Color"::Red);
+        Observer.Observe('Lookup Enum', Q.GetFilters() + ' / ' + Q.ColumnCaption(LookupEnum));
+        Observer.Expect('Lookup One', 'A One: X / A One');
+        Observer.Expect('Lookup Key', 'A Key: 1 / A Key');
+        Observer.Expect('Lookup Captioned', 'A Field Caption: X / A Field Caption');
+        Observer.Expect('Lookup Class', 'A Class Caption: X / A Class Caption');
+        Observer.Expect('Lookup Code', 'A Code: X / A Code');
+        Observer.Expect('Lookup Text', 'A Text: X / A Text');
+        Observer.Expect('Lookup Integer', 'A Integer: 1 / A Integer');
+        Observer.Expect('Lookup BigInteger', 'A BigInteger: 1 / A BigInteger');
+        Observer.Expect('Lookup Decimal', 'A Decimal: 1 / A Decimal');
+        Observer.Expect('Lookup Boolean', 'A Boolean: Yes / A Boolean');
+        Observer.Expect('Lookup Date', 'A Date: 01/02/26 / A Date');
+        Observer.Expect('Lookup Time', 'A Time: 10:00:00 AM / A Time');
+        Observer.Expect('Lookup DateTime', 'A DateTime: 01/02/26 10:00 AM / A DateTime');
+        Observer.Expect('Lookup Duration', 'A Duration: 1 hour / A Duration');
+        Observer.Expect('Lookup Guid', 'A Guid: {00000000-0000-0000-0000-000000000001} / A Guid');
+        Observer.Expect('Lookup Option', 'A Option: Y / A Option');
+        Observer.Expect('Lookup Enum', 'A Enum: Red / A Enum');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure GetFilters_FlowField_InnerJoinedGrandchild_Columns_CaptionsAndConditions()
+    var
+        Observer: Codeunit "Probe Observer";
+        Q: Query "LT QFN Third Inner Column";
+    begin
+        Initialize();
+        Clear(Q);
+        Q.SetRange(CaptCount, 1);
+        Observer.Observe('Capt Count', Q.GetFilters() + ' / ' + Q.ColumnCaption(CaptCount));
+        Clear(Q);
+        Q.SetRange(CaptExist, true);
+        Observer.Observe('Capt Exist', Q.GetFilters() + ' / ' + Q.ColumnCaption(CaptExist));
+        Clear(Q);
+        Q.SetRange(CaptSum, 1);
+        Observer.Observe('Capt Sum', Q.GetFilters() + ' / ' + Q.ColumnCaption(CaptSum));
+        Clear(Q);
+        Q.SetRange(CaptLookup, 'X');
+        Observer.Observe('Capt Lookup', Q.GetFilters() + ' / ' + Q.ColumnCaption(CaptLookup));
+        Clear(Q);
+        Q.SetRange(AllCount, 1);
+        Observer.Observe('All Count', Q.GetFilters() + ' / ' + Q.ColumnCaption(AllCount));
+        Clear(Q);
+        Q.SetRange(AllExist, true);
+        Observer.Observe('All Exist', Q.GetFilters() + ' / ' + Q.ColumnCaption(AllExist));
+        Clear(Q);
+        Q.SetRange(AllSum, 1);
+        Observer.Observe('All Sum', Q.GetFilters() + ' / ' + Q.ColumnCaption(AllSum));
+        Clear(Q);
+        Q.SetRange(TwoCount, 1);
+        Observer.Observe('Two Count', Q.GetFilters() + ' / ' + Q.ColumnCaption(TwoCount));
+        Clear(Q);
+        Q.SetRange(TwoExist, true);
+        Observer.Observe('Two Exist', Q.GetFilters() + ' / ' + Q.ColumnCaption(TwoExist));
+        Clear(Q);
+        Q.SetRange(DateSum, 1);
+        Observer.Observe('Date Sum', Q.GetFilters() + ' / ' + Q.ColumnCaption(DateSum));
+        Clear(Q);
+        Q.SetRange(ExtLookup, 'X');
+        Observer.Observe('Ext Lookup', Q.GetFilters() + ' / ' + Q.ColumnCaption(ExtLookup));
+        Clear(Q);
+        Q.SetRange(ExtCount, 1);
+        Observer.Observe('Ext Count', Q.GetFilters() + ' / ' + Q.ColumnCaption(ExtCount));
+        Clear(Q);
+        Q.SetRange(ExtText, 'X');
+        Observer.Observe('Ext Text', Q.GetFilters() + ' / ' + Q.ColumnCaption(ExtText));
+        Observer.Expect('Capt Count', 'A Key: 1 / A Key');
+        Observer.Expect('Capt Exist', 'timestamp: Yes / timestamp');
+        Observer.Expect('Capt Sum', 'A Amount: 1 / A Amount');
+        Observer.Expect('Capt Lookup', 'A Text: X / A Text');
+        Observer.Expect('All Count', 'A Key: 1 / A Key');
+        Observer.Expect('All Exist', 'timestamp: Yes / timestamp');
+        Observer.Expect('All Sum', 'A Amount: 1 / A Amount');
+        Observer.Expect('Two Count', 'A Key: 1 / A Key');
+        Observer.Expect('Two Exist', 'timestamp: Yes / timestamp');
+        Observer.Expect('Date Sum', 'A Amount: 1 / A Amount');
+        Observer.Expect('Ext Lookup', 'A Ext Field: X / A Ext Field');
+        Observer.Expect('Ext Count', 'B Five: 1 / B Five');
+        Observer.Expect('Ext Text', 'A Text: X / A Text');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure GetFilters_FlowField_InnerJoinedGrandchild_FilterElements_CountAndExist()
+    var
+        Observer: Codeunit "Probe Observer";
+        Q: Query "LT QFN Third Inner Filter";
+    begin
+        Initialize();
+        Clear(Q);
+        Q.SetRange(CountA, 1);
+        Observer.Observe('Count A', Q.GetFilters() + ' / ' + Q.ColumnCaption(CountA));
+        Clear(Q);
+        Q.SetRange(ExistA, true);
+        Observer.Observe('Exist A', Q.GetFilters() + ' / ' + Q.ColumnCaption(ExistA));
+        Clear(Q);
+        Q.SetRange(CountB, 1);
+        Observer.Observe('Count B', Q.GetFilters() + ' / ' + Q.ColumnCaption(CountB));
+        Clear(Q);
+        Q.SetRange(ExistB, true);
+        Observer.Observe('Exist B', Q.GetFilters() + ' / ' + Q.ColumnCaption(ExistB));
+        Clear(Q);
+        Q.SetRange(CountC, 1);
+        Observer.Observe('Count C', Q.GetFilters() + ' / ' + Q.ColumnCaption(CountC));
+        Clear(Q);
+        Q.SetRange(ExistC, true);
+        Observer.Observe('Exist C', Q.GetFilters() + ' / ' + Q.ColumnCaption(ExistC));
+        Clear(Q);
+        Q.SetRange(CountD, 1);
+        Observer.Observe('Count D', Q.GetFilters() + ' / ' + Q.ColumnCaption(CountD));
+        Clear(Q);
+        Q.SetRange(ExistD, true);
+        Observer.Observe('Exist D', Q.GetFilters() + ' / ' + Q.ColumnCaption(ExistD));
+        Clear(Q);
+        Q.SetRange(CountE, 1);
+        Observer.Observe('Count E', Q.GetFilters() + ' / ' + Q.ColumnCaption(CountE));
+        Clear(Q);
+        Q.SetRange(ExistE, true);
+        Observer.Observe('Exist E', Q.GetFilters() + ' / ' + Q.ColumnCaption(ExistE));
+        Clear(Q);
+        Q.SetRange(NotExistA, true);
+        Observer.Observe('Not Exist A', Q.GetFilters() + ' / ' + Q.ColumnCaption(NotExistA));
+        Clear(Q);
+        Q.SetRange(CountHost, 1);
+        Observer.Observe('Count Host', Q.GetFilters() + ' / ' + Q.ColumnCaption(CountHost));
+        Clear(Q);
+        Q.SetRange(CountLine, 1);
+        Observer.Observe('Count Line', Q.GetFilters() + ' / ' + Q.ColumnCaption(CountLine));
+        Observer.Expect('Count A', 'A Key: 1 / A Key');
+        Observer.Expect('Exist A', 'timestamp: Yes / timestamp');
+        Observer.Expect('Count B', 'B Five: 1 / B Five');
+        Observer.Expect('Exist B', 'timestamp: Yes / timestamp');
+        Observer.Expect('Count C', 'C Twenty: 1 / C Twenty');
+        Observer.Expect('Exist C', 'timestamp: Yes / timestamp');
+        Observer.Expect('Count D', 'D Six Caption: 1 / D Six Caption');
+        Observer.Expect('Exist D', 'timestamp: Yes / timestamp');
+        Observer.Expect('Count E', 'E Two: 1 / E Two');
+        Observer.Expect('Exist E', 'timestamp: Yes / timestamp');
+        Observer.Expect('Not Exist A', 'timestamp: Yes / timestamp');
+        Observer.Expect('Count Host', 'No.: 1 / No.');
+        Observer.Expect('Count Line', 'Line No.: 1 / Line No.');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure GetFilters_FlowField_InnerJoinedGrandchild_FilterElements_Totals()
+    var
+        Observer: Codeunit "Probe Observer";
+        Q: Query "LT QFN Third Inner Filter";
+    begin
+        Initialize();
+        Clear(Q);
+        Q.SetRange(SumDecimal, 1);
+        Observer.Observe('Sum Decimal', Q.GetFilters() + ' / ' + Q.ColumnCaption(SumDecimal));
+        Clear(Q);
+        Q.SetRange(MinusSum, 1);
+        Observer.Observe('Minus Sum', Q.GetFilters() + ' / ' + Q.ColumnCaption(MinusSum));
+        Clear(Q);
+        Q.SetRange(SumInteger, 1);
+        Observer.Observe('Sum Integer', Q.GetFilters() + ' / ' + Q.ColumnCaption(SumInteger));
+        Clear(Q);
+        Q.SetRange(AverageDecimal, 1);
+        Observer.Observe('Average Decimal', Q.GetFilters() + ' / ' + Q.ColumnCaption(AverageDecimal));
+        Clear(Q);
+        Q.SetRange(MinDecimal, 1);
+        Observer.Observe('Min Decimal', Q.GetFilters() + ' / ' + Q.ColumnCaption(MinDecimal));
+        Clear(Q);
+        Q.SetRange(MaxDecimal, 1);
+        Observer.Observe('Max Decimal', Q.GetFilters() + ' / ' + Q.ColumnCaption(MaxDecimal));
+        Clear(Q);
+        Q.SetRange(MinDate, DMY2Date(2, 1, 2026));
+        Observer.Observe('Min Date', Q.GetFilters() + ' / ' + Q.ColumnCaption(MinDate));
+        Clear(Q);
+        Q.SetRange(MaxInteger, 1);
+        Observer.Observe('Max Integer', Q.GetFilters() + ' / ' + Q.ColumnCaption(MaxInteger));
+        Observer.Expect('Sum Decimal', 'A Amount: 1 / A Amount');
+        Observer.Expect('Minus Sum', 'A Amount: 1 / A Amount');
+        Observer.Expect('Sum Integer', 'A Quantity: 1 / A Quantity');
+        Observer.Expect('Average Decimal', 'A Amount: 1 / A Amount');
+        Observer.Expect('Min Decimal', 'A Amount: 1 / A Amount');
+        Observer.Expect('Max Decimal', 'A Amount: 1 / A Amount');
+        Observer.Expect('Min Date', 'A Date: 01/02/26 / A Date');
+        Observer.Expect('Max Integer', 'A Quantity: 1 / A Quantity');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure GetFilters_FlowField_InnerJoinedGrandchild_FilterElements_Lookup()
+    var
+        Observer: Codeunit "Probe Observer";
+        Q: Query "LT QFN Third Inner Filter";
+        OneGuid: Guid;
+    begin
+        Initialize();
+        Evaluate(OneGuid, '{00000000-0000-0000-0000-000000000001}');
+        Clear(Q);
+        Q.SetRange(LookupOne, 'X');
+        Observer.Observe('Lookup One', Q.GetFilters() + ' / ' + Q.ColumnCaption(LookupOne));
+        Clear(Q);
+        Q.SetRange(LookupKey, 1);
+        Observer.Observe('Lookup Key', Q.GetFilters() + ' / ' + Q.ColumnCaption(LookupKey));
+        Clear(Q);
+        Q.SetRange(LookupCaptioned, 'X');
+        Observer.Observe('Lookup Captioned', Q.GetFilters() + ' / ' + Q.ColumnCaption(LookupCaptioned));
+        Clear(Q);
+        Q.SetRange(LookupClass, 'X');
+        Observer.Observe('Lookup Class', Q.GetFilters() + ' / ' + Q.ColumnCaption(LookupClass));
+        Clear(Q);
+        Q.SetRange(LookupCode, 'X');
+        Observer.Observe('Lookup Code', Q.GetFilters() + ' / ' + Q.ColumnCaption(LookupCode));
+        Clear(Q);
+        Q.SetRange(LookupText, 'X');
+        Observer.Observe('Lookup Text', Q.GetFilters() + ' / ' + Q.ColumnCaption(LookupText));
+        Clear(Q);
+        Q.SetRange(LookupInteger, 1);
+        Observer.Observe('Lookup Integer', Q.GetFilters() + ' / ' + Q.ColumnCaption(LookupInteger));
+        Clear(Q);
+        Q.SetRange(LookupBigInteger, 1);
+        Observer.Observe('Lookup BigInteger', Q.GetFilters() + ' / ' + Q.ColumnCaption(LookupBigInteger));
+        Clear(Q);
+        Q.SetRange(LookupDecimal, 1);
+        Observer.Observe('Lookup Decimal', Q.GetFilters() + ' / ' + Q.ColumnCaption(LookupDecimal));
+        Clear(Q);
+        Q.SetRange(LookupBoolean, true);
+        Observer.Observe('Lookup Boolean', Q.GetFilters() + ' / ' + Q.ColumnCaption(LookupBoolean));
+        Clear(Q);
+        Q.SetRange(LookupDate, DMY2Date(2, 1, 2026));
+        Observer.Observe('Lookup Date', Q.GetFilters() + ' / ' + Q.ColumnCaption(LookupDate));
+        Clear(Q);
+        Q.SetRange(LookupTime, 100000T);
+        Observer.Observe('Lookup Time', Q.GetFilters() + ' / ' + Q.ColumnCaption(LookupTime));
+        Clear(Q);
+        Q.SetRange(LookupDateTime, CreateDateTime(DMY2Date(2, 1, 2026), 100000T));
+        Observer.Observe('Lookup DateTime', Q.GetFilters() + ' / ' + Q.ColumnCaption(LookupDateTime));
+        Clear(Q);
+        Q.SetRange(LookupDuration, 3600000);
+        Observer.Observe('Lookup Duration', Q.GetFilters() + ' / ' + Q.ColumnCaption(LookupDuration));
+        Clear(Q);
+        Q.SetRange(LookupGuid, OneGuid);
+        Observer.Observe('Lookup Guid', Q.GetFilters() + ' / ' + Q.ColumnCaption(LookupGuid));
+        Clear(Q);
+        Q.SetRange(LookupOption, 1);
+        Observer.Observe('Lookup Option', Q.GetFilters() + ' / ' + Q.ColumnCaption(LookupOption));
+        Clear(Q);
+        Q.SetRange(LookupEnum, Enum::"ALT Color"::Red);
+        Observer.Observe('Lookup Enum', Q.GetFilters() + ' / ' + Q.ColumnCaption(LookupEnum));
+        Observer.Expect('Lookup One', 'A One: X / A One');
+        Observer.Expect('Lookup Key', 'A Key: 1 / A Key');
+        Observer.Expect('Lookup Captioned', 'A Field Caption: X / A Field Caption');
+        Observer.Expect('Lookup Class', 'A Class Caption: X / A Class Caption');
+        Observer.Expect('Lookup Code', 'A Code: X / A Code');
+        Observer.Expect('Lookup Text', 'A Text: X / A Text');
+        Observer.Expect('Lookup Integer', 'A Integer: 1 / A Integer');
+        Observer.Expect('Lookup BigInteger', 'A BigInteger: 1 / A BigInteger');
+        Observer.Expect('Lookup Decimal', 'A Decimal: 1 / A Decimal');
+        Observer.Expect('Lookup Boolean', 'A Boolean: Yes / A Boolean');
+        Observer.Expect('Lookup Date', 'A Date: 01/02/26 / A Date');
+        Observer.Expect('Lookup Time', 'A Time: 10:00:00 AM / A Time');
+        Observer.Expect('Lookup DateTime', 'A DateTime: 01/02/26 10:00 AM / A DateTime');
+        Observer.Expect('Lookup Duration', 'A Duration: 1 hour / A Duration');
+        Observer.Expect('Lookup Guid', 'A Guid: {00000000-0000-0000-0000-000000000001} / A Guid');
+        Observer.Expect('Lookup Option', 'A Option: Y / A Option');
+        Observer.Expect('Lookup Enum', 'A Enum: Red / A Enum');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure GetFilters_FlowField_InnerJoinedGrandchild_FilterElements_CaptionsAndConditions()
+    var
+        Observer: Codeunit "Probe Observer";
+        Q: Query "LT QFN Third Inner Filter";
+    begin
+        Initialize();
+        Clear(Q);
+        Q.SetRange(CaptCount, 1);
+        Observer.Observe('Capt Count', Q.GetFilters() + ' / ' + Q.ColumnCaption(CaptCount));
+        Clear(Q);
+        Q.SetRange(CaptExist, true);
+        Observer.Observe('Capt Exist', Q.GetFilters() + ' / ' + Q.ColumnCaption(CaptExist));
+        Clear(Q);
+        Q.SetRange(CaptSum, 1);
+        Observer.Observe('Capt Sum', Q.GetFilters() + ' / ' + Q.ColumnCaption(CaptSum));
+        Clear(Q);
+        Q.SetRange(CaptLookup, 'X');
+        Observer.Observe('Capt Lookup', Q.GetFilters() + ' / ' + Q.ColumnCaption(CaptLookup));
+        Clear(Q);
+        Q.SetRange(AllCount, 1);
+        Observer.Observe('All Count', Q.GetFilters() + ' / ' + Q.ColumnCaption(AllCount));
+        Clear(Q);
+        Q.SetRange(AllExist, true);
+        Observer.Observe('All Exist', Q.GetFilters() + ' / ' + Q.ColumnCaption(AllExist));
+        Clear(Q);
+        Q.SetRange(AllSum, 1);
+        Observer.Observe('All Sum', Q.GetFilters() + ' / ' + Q.ColumnCaption(AllSum));
+        Clear(Q);
+        Q.SetRange(TwoCount, 1);
+        Observer.Observe('Two Count', Q.GetFilters() + ' / ' + Q.ColumnCaption(TwoCount));
+        Clear(Q);
+        Q.SetRange(TwoExist, true);
+        Observer.Observe('Two Exist', Q.GetFilters() + ' / ' + Q.ColumnCaption(TwoExist));
+        Clear(Q);
+        Q.SetRange(DateSum, 1);
+        Observer.Observe('Date Sum', Q.GetFilters() + ' / ' + Q.ColumnCaption(DateSum));
+        Clear(Q);
+        Q.SetRange(ExtLookup, 'X');
+        Observer.Observe('Ext Lookup', Q.GetFilters() + ' / ' + Q.ColumnCaption(ExtLookup));
+        Clear(Q);
+        Q.SetRange(ExtCount, 1);
+        Observer.Observe('Ext Count', Q.GetFilters() + ' / ' + Q.ColumnCaption(ExtCount));
+        Clear(Q);
+        Q.SetRange(ExtText, 'X');
+        Observer.Observe('Ext Text', Q.GetFilters() + ' / ' + Q.ColumnCaption(ExtText));
+        Observer.Expect('Capt Count', 'A Key: 1 / A Key');
+        Observer.Expect('Capt Exist', 'timestamp: Yes / timestamp');
+        Observer.Expect('Capt Sum', 'A Amount: 1 / A Amount');
+        Observer.Expect('Capt Lookup', 'A Text: X / A Text');
+        Observer.Expect('All Count', 'A Key: 1 / A Key');
+        Observer.Expect('All Exist', 'timestamp: Yes / timestamp');
+        Observer.Expect('All Sum', 'A Amount: 1 / A Amount');
+        Observer.Expect('Two Count', 'A Key: 1 / A Key');
+        Observer.Expect('Two Exist', 'timestamp: Yes / timestamp');
+        Observer.Expect('Date Sum', 'A Amount: 1 / A Amount');
+        Observer.Expect('Ext Lookup', 'A Ext Field: X / A Ext Field');
+        Observer.Expect('Ext Count', 'B Five: 1 / B Five');
+        Observer.Expect('Ext Text', 'A Text: X / A Text');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure GetFilters_FlowField_RightOuterJoinedGrandchild_Columns()
+    var
+        Observer: Codeunit "Probe Observer";
+        Q: Query "LT QFN Third Right Column";
+    begin
+        Initialize();
+        Clear(Q);
+        Q.SetRange(CountA, 1);
+        Observer.Observe('Count A', Q.GetFilters() + ' / ' + Q.ColumnCaption(CountA));
+        Clear(Q);
+        Q.SetRange(CountB, 1);
+        Observer.Observe('Count B', Q.GetFilters() + ' / ' + Q.ColumnCaption(CountB));
+        Clear(Q);
+        Q.SetRange(ExistA, true);
+        Observer.Observe('Exist A', Q.GetFilters() + ' / ' + Q.ColumnCaption(ExistA));
+        Clear(Q);
+        Q.SetRange(LookupText, 'X');
+        Observer.Observe('Lookup Text', Q.GetFilters() + ' / ' + Q.ColumnCaption(LookupText));
+        Clear(Q);
+        Q.SetRange(LookupCaptioned, 'X');
+        Observer.Observe('Lookup Captioned', Q.GetFilters() + ' / ' + Q.ColumnCaption(LookupCaptioned));
+        Clear(Q);
+        Q.SetRange(SumDecimal, 1);
+        Observer.Observe('Sum Decimal', Q.GetFilters() + ' / ' + Q.ColumnCaption(SumDecimal));
+        Clear(Q);
+        Q.SetRange(MinDecimal, 1);
+        Observer.Observe('Min Decimal', Q.GetFilters() + ' / ' + Q.ColumnCaption(MinDecimal));
+        Clear(Q);
+        Q.SetRange(CaptCount, 1);
+        Observer.Observe('Capt Count', Q.GetFilters() + ' / ' + Q.ColumnCaption(CaptCount));
+        Clear(Q);
+        Q.SetRange(CaptLookup, 'X');
+        Observer.Observe('Capt Lookup', Q.GetFilters() + ' / ' + Q.ColumnCaption(CaptLookup));
+        Observer.Expect('Count A', 'A Key: 1 / A Key');
+        Observer.Expect('Count B', 'B Five: 1 / B Five');
+        Observer.Expect('Exist A', 'timestamp: Yes / timestamp');
+        Observer.Expect('Lookup Text', 'A Text: X / A Text');
+        Observer.Expect('Lookup Captioned', 'A Field Caption: X / A Field Caption');
+        Observer.Expect('Sum Decimal', 'A Amount: 1 / A Amount');
+        Observer.Expect('Min Decimal', 'A Amount: 1 / A Amount');
+        Observer.Expect('Capt Count', 'A Key: 1 / A Key');
+        Observer.Expect('Capt Lookup', 'A Text: X / A Text');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure GetFilters_FlowField_InnerJoinedFourthLevel_Columns()
+    var
+        Observer: Codeunit "Probe Observer";
+        Q: Query "LT QFN Fourth Inner Column";
+    begin
+        Initialize();
+        Clear(Q);
+        Q.SetRange(CountA, 1);
+        Observer.Observe('Count A', Q.GetFilters() + ' / ' + Q.ColumnCaption(CountA));
+        Clear(Q);
+        Q.SetRange(CountB, 1);
+        Observer.Observe('Count B', Q.GetFilters() + ' / ' + Q.ColumnCaption(CountB));
+        Clear(Q);
+        Q.SetRange(ExistA, true);
+        Observer.Observe('Exist A', Q.GetFilters() + ' / ' + Q.ColumnCaption(ExistA));
+        Clear(Q);
+        Q.SetRange(LookupText, 'X');
+        Observer.Observe('Lookup Text', Q.GetFilters() + ' / ' + Q.ColumnCaption(LookupText));
+        Clear(Q);
+        Q.SetRange(LookupCaptioned, 'X');
+        Observer.Observe('Lookup Captioned', Q.GetFilters() + ' / ' + Q.ColumnCaption(LookupCaptioned));
+        Clear(Q);
+        Q.SetRange(SumDecimal, 1);
+        Observer.Observe('Sum Decimal', Q.GetFilters() + ' / ' + Q.ColumnCaption(SumDecimal));
+        Clear(Q);
+        Q.SetRange(MinDecimal, 1);
+        Observer.Observe('Min Decimal', Q.GetFilters() + ' / ' + Q.ColumnCaption(MinDecimal));
+        Clear(Q);
+        Q.SetRange(CaptCount, 1);
+        Observer.Observe('Capt Count', Q.GetFilters() + ' / ' + Q.ColumnCaption(CaptCount));
+        Clear(Q);
+        Q.SetRange(CaptLookup, 'X');
+        Observer.Observe('Capt Lookup', Q.GetFilters() + ' / ' + Q.ColumnCaption(CaptLookup));
+        Observer.Expect('Count A', 'A Key: 1 / A Key');
+        Observer.Expect('Count B', 'B Five: 1 / B Five');
+        Observer.Expect('Exist A', 'timestamp: Yes / timestamp');
+        Observer.Expect('Lookup Text', 'A Text: X / A Text');
+        Observer.Expect('Lookup Captioned', 'A Field Caption: X / A Field Caption');
+        Observer.Expect('Sum Decimal', 'A Amount: 1 / A Amount');
+        Observer.Expect('Min Decimal', 'A Amount: 1 / A Amount');
+        Observer.Expect('Capt Count', 'A Key: 1 / A Key');
+        Observer.Expect('Capt Lookup', 'A Text: X / A Text');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure GetFilters_FlowField_LeftOuterJoinedFourthLevel_Columns()
+    var
+        Observer: Codeunit "Probe Observer";
+        Q: Query "LT QFN Fourth Outer Column";
+    begin
+        Initialize();
+        Clear(Q);
+        Q.SetRange(CountA, 1);
+        Observer.Observe('Count A', Q.GetFilters() + ' / ' + Q.ColumnCaption(CountA));
+        Clear(Q);
+        Q.SetRange(CountB, 1);
+        Observer.Observe('Count B', Q.GetFilters() + ' / ' + Q.ColumnCaption(CountB));
+        Clear(Q);
+        Q.SetRange(ExistA, true);
+        Observer.Observe('Exist A', Q.GetFilters() + ' / ' + Q.ColumnCaption(ExistA));
+        Clear(Q);
+        Q.SetRange(LookupText, 'X');
+        Observer.Observe('Lookup Text', Q.GetFilters() + ' / ' + Q.ColumnCaption(LookupText));
+        Clear(Q);
+        Q.SetRange(LookupCaptioned, 'X');
+        Observer.Observe('Lookup Captioned', Q.GetFilters() + ' / ' + Q.ColumnCaption(LookupCaptioned));
+        Clear(Q);
+        Q.SetRange(SumDecimal, 1);
+        Observer.Observe('Sum Decimal', Q.GetFilters() + ' / ' + Q.ColumnCaption(SumDecimal));
+        Clear(Q);
+        Q.SetRange(MinDecimal, 1);
+        Observer.Observe('Min Decimal', Q.GetFilters() + ' / ' + Q.ColumnCaption(MinDecimal));
+        Clear(Q);
+        Q.SetRange(CaptCount, 1);
+        Observer.Observe('Capt Count', Q.GetFilters() + ' / ' + Q.ColumnCaption(CaptCount));
+        Clear(Q);
+        Q.SetRange(CaptLookup, 'X');
+        Observer.Observe('Capt Lookup', Q.GetFilters() + ' / ' + Q.ColumnCaption(CaptLookup));
+        Observer.Expect('Count A', 'A Key: 1 / A Key');
+        Observer.Expect('Count B', 'B Five: 1 / B Five');
+        Observer.Expect('Exist A', 'timestamp: Yes / timestamp');
+        Observer.Expect('Lookup Text', 'A Text: X / A Text');
+        Observer.Expect('Lookup Captioned', 'A Field Caption: X / A Field Caption');
+        Observer.Expect('Sum Decimal', 'A Amount: 1 / A Amount');
+        Observer.Expect('Min Decimal', 'A Amount: 1 / A Amount');
+        Observer.Expect('Capt Count', 'A Key: 1 / A Key');
+        Observer.Expect('Capt Lookup', 'A Text: X / A Text');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure GetFilters_FlowField_DataItemAboveAJoin_Columns()
+    var
+        Observer: Codeunit "Probe Observer";
+        Q: Query "LT QFN Host Above";
+    begin
+        Initialize();
+        Clear(Q);
+        Q.SetRange(CountA, 1);
+        Observer.Observe('Count A', Q.GetFilters() + ' / ' + Q.ColumnCaption(CountA));
+        Clear(Q);
+        Q.SetRange(CountB, 1);
+        Observer.Observe('Count B', Q.GetFilters() + ' / ' + Q.ColumnCaption(CountB));
+        Clear(Q);
+        Q.SetRange(ExistA, true);
+        Observer.Observe('Exist A', Q.GetFilters() + ' / ' + Q.ColumnCaption(ExistA));
+        Clear(Q);
+        Q.SetRange(LookupText, 'X');
+        Observer.Observe('Lookup Text', Q.GetFilters() + ' / ' + Q.ColumnCaption(LookupText));
+        Clear(Q);
+        Q.SetRange(LookupCaptioned, 'X');
+        Observer.Observe('Lookup Captioned', Q.GetFilters() + ' / ' + Q.ColumnCaption(LookupCaptioned));
+        Clear(Q);
+        Q.SetRange(SumDecimal, 1);
+        Observer.Observe('Sum Decimal', Q.GetFilters() + ' / ' + Q.ColumnCaption(SumDecimal));
+        Clear(Q);
+        Q.SetRange(MinDecimal, 1);
+        Observer.Observe('Min Decimal', Q.GetFilters() + ' / ' + Q.ColumnCaption(MinDecimal));
+        Clear(Q);
+        Q.SetRange(CaptCount, 1);
+        Observer.Observe('Capt Count', Q.GetFilters() + ' / ' + Q.ColumnCaption(CaptCount));
+        Clear(Q);
+        Q.SetRange(CaptLookup, 'X');
+        Observer.Observe('Capt Lookup', Q.GetFilters() + ' / ' + Q.ColumnCaption(CaptLookup));
+        Observer.Expect('Count A', 'A Key: 1 / A Key');
+        Observer.Expect('Count B', 'B Five: 1 / B Five');
+        Observer.Expect('Exist A', 'timestamp: Yes / timestamp');
+        Observer.Expect('Lookup Text', 'A Text: X / A Text');
+        Observer.Expect('Lookup Captioned', 'A Field Caption: X / A Field Caption');
+        Observer.Expect('Sum Decimal', 'A Amount: 1 / A Amount');
+        Observer.Expect('Min Decimal', 'A Amount: 1 / A Amount');
+        Observer.Expect('Capt Count', 'A Key: 1 / A Key');
+        Observer.Expect('Capt Lookup', 'A Text: X / A Text');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure GetFilters_FlowField_ColumnsWithCaption()
+    var
+        Observer: Codeunit "Probe Observer";
+        Q: Query "LT QFN Column Caption";
+    begin
+        Initialize();
+        Clear(Q);
+        Q.SetRange(CountA, 1);
+        Observer.Observe('Count A', Q.GetFilters() + ' / ' + Q.ColumnCaption(CountA));
+        Clear(Q);
+        Q.SetRange(CountB, 1);
+        Observer.Observe('Count B', Q.GetFilters() + ' / ' + Q.ColumnCaption(CountB));
+        Clear(Q);
+        Q.SetRange(ExistA, true);
+        Observer.Observe('Exist A', Q.GetFilters() + ' / ' + Q.ColumnCaption(ExistA));
+        Clear(Q);
+        Q.SetRange(LookupText, 'X');
+        Observer.Observe('Lookup Text', Q.GetFilters() + ' / ' + Q.ColumnCaption(LookupText));
+        Clear(Q);
+        Q.SetRange(LookupCaptioned, 'X');
+        Observer.Observe('Lookup Captioned', Q.GetFilters() + ' / ' + Q.ColumnCaption(LookupCaptioned));
+        Clear(Q);
+        Q.SetRange(SumDecimal, 1);
+        Observer.Observe('Sum Decimal', Q.GetFilters() + ' / ' + Q.ColumnCaption(SumDecimal));
+        Clear(Q);
+        Q.SetRange(MinDecimal, 1);
+        Observer.Observe('Min Decimal', Q.GetFilters() + ' / ' + Q.ColumnCaption(MinDecimal));
+        Clear(Q);
+        Q.SetRange(CaptCount, 1);
+        Observer.Observe('Capt Count', Q.GetFilters() + ' / ' + Q.ColumnCaption(CaptCount));
+        Clear(Q);
+        Q.SetRange(CaptLookup, 'X');
+        Observer.Observe('Capt Lookup', Q.GetFilters() + ' / ' + Q.ColumnCaption(CaptLookup));
+        Observer.Expect('Count A', 'A Key: 1 / A Key');
+        Observer.Expect('Count B', 'B Five: 1 / B Five');
+        Observer.Expect('Exist A', 'timestamp: Yes / timestamp');
+        Observer.Expect('Lookup Text', 'A Text: X / A Text');
+        Observer.Expect('Lookup Captioned', 'A Field Caption: X / A Field Caption');
+        Observer.Expect('Sum Decimal', 'A Amount: 1 / A Amount');
+        Observer.Expect('Min Decimal', 'A Amount: 1 / A Amount');
+        Observer.Expect('Capt Count', 'A Key: 1 / A Key');
+        Observer.Expect('Capt Lookup', 'A Text: X / A Text');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure GetFilters_FlowField_GrandchildColumnsWithCaption()
+    var
+        Observer: Codeunit "Probe Observer";
+        Q: Query "LT QFN Third Column Caption";
+    begin
+        Initialize();
+        Clear(Q);
+        Q.SetRange(CountA, 1);
+        Observer.Observe('Count A', Q.GetFilters() + ' / ' + Q.ColumnCaption(CountA));
+        Clear(Q);
+        Q.SetRange(CountB, 1);
+        Observer.Observe('Count B', Q.GetFilters() + ' / ' + Q.ColumnCaption(CountB));
+        Clear(Q);
+        Q.SetRange(CountC, 1);
+        Observer.Observe('Count C', Q.GetFilters() + ' / ' + Q.ColumnCaption(CountC));
+        Clear(Q);
+        Q.SetRange(CountD, 1);
+        Observer.Observe('Count D', Q.GetFilters() + ' / ' + Q.ColumnCaption(CountD));
+        Clear(Q);
+        Q.SetRange(CountE, 1);
+        Observer.Observe('Count E', Q.GetFilters() + ' / ' + Q.ColumnCaption(CountE));
+        Clear(Q);
+        Q.SetRange(ExistA, true);
+        Observer.Observe('Exist A', Q.GetFilters() + ' / ' + Q.ColumnCaption(ExistA));
+        Clear(Q);
+        Q.SetRange(ExistD, true);
+        Observer.Observe('Exist D', Q.GetFilters() + ' / ' + Q.ColumnCaption(ExistD));
+        Clear(Q);
+        Q.SetRange(LookupText, 'X');
+        Observer.Observe('Lookup Text', Q.GetFilters() + ' / ' + Q.ColumnCaption(LookupText));
+        Clear(Q);
+        Q.SetRange(LookupCaptioned, 'X');
+        Observer.Observe('Lookup Captioned', Q.GetFilters() + ' / ' + Q.ColumnCaption(LookupCaptioned));
+        Clear(Q);
+        Q.SetRange(CaptCount, 1);
+        Observer.Observe('Capt Count', Q.GetFilters() + ' / ' + Q.ColumnCaption(CaptCount));
+        Clear(Q);
+        Q.SetRange(CaptExist, true);
+        Observer.Observe('Capt Exist', Q.GetFilters() + ' / ' + Q.ColumnCaption(CaptExist));
+        Clear(Q);
+        Q.SetRange(CaptLookup, 'X');
+        Observer.Observe('Capt Lookup', Q.GetFilters() + ' / ' + Q.ColumnCaption(CaptLookup));
+        Clear(Q);
+        Q.SetRange(CountLine, 1);
+        Observer.Observe('Count Line', Q.GetFilters() + ' / ' + Q.ColumnCaption(CountLine));
+        Clear(Q);
+        Q.SetRange(ExtText, 'X');
+        Observer.Observe('Ext Text', Q.GetFilters() + ' / ' + Q.ColumnCaption(ExtText));
+        Clear(Q);
+        Q.SetRange(ExtCount, 1);
+        Observer.Observe('Ext Count', Q.GetFilters() + ' / ' + Q.ColumnCaption(ExtCount));
+        Observer.Expect('Count A', 'A Key: 1 / A Key');
+        Observer.Expect('Count B', 'B Five: 1 / B Five');
+        Observer.Expect('Count C', 'C Twenty: 1 / C Twenty');
+        Observer.Expect('Count D', 'D Six Caption: 1 / D Six Caption');
+        Observer.Expect('Count E', 'E Two: 1 / E Two');
+        Observer.Expect('Exist A', 'timestamp: Yes / timestamp');
+        Observer.Expect('Exist D', 'timestamp: Yes / timestamp');
+        Observer.Expect('Lookup Text', 'A Text: X / A Text');
+        Observer.Expect('Lookup Captioned', 'A Field Caption: X / A Field Caption');
+        Observer.Expect('Capt Count', 'A Key: 1 / A Key');
+        Observer.Expect('Capt Exist', 'timestamp: Yes / timestamp');
+        Observer.Expect('Capt Lookup', 'A Text: X / A Text');
+        Observer.Expect('Count Line', 'Line No.: 1 / Line No.');
+        Observer.Expect('Ext Text', 'A Text: X / A Text');
+        Observer.Expect('Ext Count', 'B Five: 1 / B Five');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure GetFilters_FlowField_ReverseSignColumns()
+    var
+        Observer: Codeunit "Probe Observer";
+        Q: Query "LT QFN Reverse Sign";
+    begin
+        Initialize();
+        Clear(Q);
+        Q.SetRange(CountA, 1);
+        Observer.Observe('Count A', Q.GetFilters() + ' / ' + Q.ColumnCaption(CountA));
+        Clear(Q);
+        Q.SetRange(CountB, 1);
+        Observer.Observe('Count B', Q.GetFilters() + ' / ' + Q.ColumnCaption(CountB));
+        Clear(Q);
+        Q.SetRange(SumDecimal, 1);
+        Observer.Observe('Sum Decimal', Q.GetFilters() + ' / ' + Q.ColumnCaption(SumDecimal));
+        Clear(Q);
+        Q.SetRange(AverageDecimal, 1);
+        Observer.Observe('Average Decimal', Q.GetFilters() + ' / ' + Q.ColumnCaption(AverageDecimal));
+        Clear(Q);
+        Q.SetRange(MinDecimal, 1);
+        Observer.Observe('Min Decimal', Q.GetFilters() + ' / ' + Q.ColumnCaption(MinDecimal));
+        Clear(Q);
+        Q.SetRange(MaxDecimal, 1);
+        Observer.Observe('Max Decimal', Q.GetFilters() + ' / ' + Q.ColumnCaption(MaxDecimal));
+        Clear(Q);
+        Q.SetRange(CaptCount, 1);
+        Observer.Observe('Capt Count', Q.GetFilters() + ' / ' + Q.ColumnCaption(CaptCount));
+        Clear(Q);
+        Q.SetRange(CaptSum, 1);
+        Observer.Observe('Capt Sum', Q.GetFilters() + ' / ' + Q.ColumnCaption(CaptSum));
+        Observer.Expect('Count A', 'A Key: 1 / A Key');
+        Observer.Expect('Count B', 'B Five: 1 / B Five');
+        Observer.Expect('Sum Decimal', 'A Amount: 1 / A Amount');
+        Observer.Expect('Average Decimal', 'A Amount: 1 / A Amount');
+        Observer.Expect('Min Decimal', 'A Amount: 1 / A Amount');
+        Observer.Expect('Max Decimal', 'A Amount: 1 / A Amount');
+        Observer.Expect('Capt Count', 'A Key: 1 / A Key');
+        Observer.Expect('Capt Sum', 'A Amount: 1 / A Amount');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure GetFilters_FlowField_MethodColumns()
+    var
+        Observer: Codeunit "Probe Observer";
+        Q: Query "LT QFN Method";
+    begin
+        Initialize();
+        Clear(Q);
+        Q.SetRange(CountA, 1);
+        Observer.Observe('Count A', Q.GetFilters() + ' / ' + Q.ColumnCaption(CountA));
+        Clear(Q);
+        Q.SetRange(CountB, 1);
+        Observer.Observe('Count B', Q.GetFilters() + ' / ' + Q.ColumnCaption(CountB));
+        Clear(Q);
+        Q.SetRange(SumDecimal, 1);
+        Observer.Observe('Sum Decimal', Q.GetFilters() + ' / ' + Q.ColumnCaption(SumDecimal));
+        Clear(Q);
+        Q.SetRange(AverageDecimal, 1);
+        Observer.Observe('Average Decimal', Q.GetFilters() + ' / ' + Q.ColumnCaption(AverageDecimal));
+        Clear(Q);
+        Q.SetRange(MinDecimal, 1);
+        Observer.Observe('Min Decimal', Q.GetFilters() + ' / ' + Q.ColumnCaption(MinDecimal));
+        Clear(Q);
+        Q.SetRange(MaxDecimal, 1);
+        Observer.Observe('Max Decimal', Q.GetFilters() + ' / ' + Q.ColumnCaption(MaxDecimal));
+        Clear(Q);
+        Q.SetRange(CaptCount, 1);
+        Observer.Observe('Capt Count', Q.GetFilters() + ' / ' + Q.ColumnCaption(CaptCount));
+        Clear(Q);
+        Q.SetRange(CaptSum, 1);
+        Observer.Observe('Capt Sum', Q.GetFilters() + ' / ' + Q.ColumnCaption(CaptSum));
+        Observer.Expect('Count A', 'CountA: 1 / CountA');
+        Observer.Expect('Count B', 'CountB: 1 / CountB');
+        Observer.Expect('Sum Decimal', 'SumDecimal: 1 / SumDecimal');
+        Observer.Expect('Average Decimal', 'AverageDecimal: 1 / AverageDecimal');
+        Observer.Expect('Min Decimal', 'MinDecimal: 1 / MinDecimal');
+        Observer.Expect('Max Decimal', 'MaxDecimal: 1 / MaxDecimal');
+        Observer.Expect('Capt Count', 'CaptCount: 1 / CaptCount');
+        Observer.Expect('Capt Sum', 'CaptSum: 1 / CaptSum');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure GetFilters_FlowField_MethodColumnsWithCaption()
+    var
+        Observer: Codeunit "Probe Observer";
+        Q: Query "LT QFN Method Caption";
+    begin
+        Initialize();
+        Clear(Q);
+        Q.SetRange(CountA, 1);
+        Observer.Observe('Count A', Q.GetFilters() + ' / ' + Q.ColumnCaption(CountA));
+        Clear(Q);
+        Q.SetRange(CountB, 1);
+        Observer.Observe('Count B', Q.GetFilters() + ' / ' + Q.ColumnCaption(CountB));
+        Clear(Q);
+        Q.SetRange(SumDecimal, 1);
+        Observer.Observe('Sum Decimal', Q.GetFilters() + ' / ' + Q.ColumnCaption(SumDecimal));
+        Clear(Q);
+        Q.SetRange(AverageDecimal, 1);
+        Observer.Observe('Average Decimal', Q.GetFilters() + ' / ' + Q.ColumnCaption(AverageDecimal));
+        Clear(Q);
+        Q.SetRange(MinDecimal, 1);
+        Observer.Observe('Min Decimal', Q.GetFilters() + ' / ' + Q.ColumnCaption(MinDecimal));
+        Clear(Q);
+        Q.SetRange(MaxDecimal, 1);
+        Observer.Observe('Max Decimal', Q.GetFilters() + ' / ' + Q.ColumnCaption(MaxDecimal));
+        Clear(Q);
+        Q.SetRange(CaptCount, 1);
+        Observer.Observe('Capt Count', Q.GetFilters() + ' / ' + Q.ColumnCaption(CaptCount));
+        Clear(Q);
+        Q.SetRange(CaptSum, 1);
+        Observer.Observe('Capt Sum', Q.GetFilters() + ' / ' + Q.ColumnCaption(CaptSum));
+        Observer.Expect('Count A', 'CountA: 1 / CountA');
+        Observer.Expect('Count B', 'CountB: 1 / CountB');
+        Observer.Expect('Sum Decimal', 'SumDecimal: 1 / SumDecimal');
+        Observer.Expect('Average Decimal', 'AverageDecimal: 1 / AverageDecimal');
+        Observer.Expect('Min Decimal', 'MinDecimal: 1 / MinDecimal');
+        Observer.Expect('Max Decimal', 'MaxDecimal: 1 / MaxDecimal');
+        Observer.Expect('Capt Count', 'CaptCount: 1 / CaptCount');
+        Observer.Expect('Capt Sum', 'CaptSum: 1 / CaptSum');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure GetFilters_FlowField_ColumnsWithColumnFilter()
+    var
+        Observer: Codeunit "Probe Observer";
+        Q: Query "LT QFN Column Filter";
+    begin
+        Initialize();
+        Clear(Q);
+        Q.SetRange(CountA, 1);
+        Observer.Observe('Count A', Q.GetFilters() + ' / ' + Q.ColumnCaption(CountA));
+        Clear(Q);
+        Q.SetRange(LookupInteger, 1);
+        Observer.Observe('Lookup Integer', Q.GetFilters() + ' / ' + Q.ColumnCaption(LookupInteger));
+        Observer.Expect('Count A', 'A Key: 1, A Integer: >0 / A Key');
+        Observer.Expect('Lookup Integer', 'A Key: >0, A Integer: 1 / A Integer');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure GetFilters_FlowField_ColumnsBesideDataItemTableFilter()
+    var
+        Observer: Codeunit "Probe Observer";
+        Q: Query "LT QFN Table Filter";
+    begin
+        Initialize();
+        Clear(Q);
+        Q.SetRange(CountA, 1);
+        Observer.Observe('Count A', Q.GetFilters() + ' / ' + Q.ColumnCaption(CountA));
+        Clear(Q);
+        Q.SetRange(CountB, 1);
+        Observer.Observe('Count B', Q.GetFilters() + ' / ' + Q.ColumnCaption(CountB));
+        Clear(Q);
+        Q.SetRange(ExistA, true);
+        Observer.Observe('Exist A', Q.GetFilters() + ' / ' + Q.ColumnCaption(ExistA));
+        Clear(Q);
+        Q.SetRange(LookupText, 'X');
+        Observer.Observe('Lookup Text', Q.GetFilters() + ' / ' + Q.ColumnCaption(LookupText));
+        Clear(Q);
+        Q.SetRange(LookupCaptioned, 'X');
+        Observer.Observe('Lookup Captioned', Q.GetFilters() + ' / ' + Q.ColumnCaption(LookupCaptioned));
+        Clear(Q);
+        Q.SetRange(SumDecimal, 1);
+        Observer.Observe('Sum Decimal', Q.GetFilters() + ' / ' + Q.ColumnCaption(SumDecimal));
+        Clear(Q);
+        Q.SetRange(MinDecimal, 1);
+        Observer.Observe('Min Decimal', Q.GetFilters() + ' / ' + Q.ColumnCaption(MinDecimal));
+        Clear(Q);
+        Q.SetRange(CaptCount, 1);
+        Observer.Observe('Capt Count', Q.GetFilters() + ' / ' + Q.ColumnCaption(CaptCount));
+        Clear(Q);
+        Q.SetRange(CaptLookup, 'X');
+        Observer.Observe('Capt Lookup', Q.GetFilters() + ' / ' + Q.ColumnCaption(CaptLookup));
+        Observer.Expect('Count A', 'A Key: 1 / A Key');
+        Observer.Expect('Count B', 'B Five: 1 / B Five');
+        Observer.Expect('Exist A', 'timestamp: Yes / timestamp');
+        Observer.Expect('Lookup Text', 'A Text: X / A Text');
+        Observer.Expect('Lookup Captioned', 'A Field Caption: X / A Field Caption');
+        Observer.Expect('Sum Decimal', 'A Amount: 1 / A Amount');
+        Observer.Expect('Min Decimal', 'A Amount: 1 / A Amount');
+        Observer.Expect('Capt Count', 'A Key: 1 / A Key');
+        Observer.Expect('Capt Lookup', 'A Text: X / A Text');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure GetFilters_NormalField_CaptionAndMethodColumns_Control()
+    var
+        Observer: Codeunit "Probe Observer";
+        Q: Query "LT QFN Control";
+    begin
+        Initialize();
+        Clear(Q);
+        Q.SetRange(KeyField, 1);
+        Observer.Observe('KeyField', Q.GetFilters() + ' / ' + Q.ColumnCaption(KeyField));
+        Clear(Q);
+        Q.SetRange(Captioned, 'X');
+        Observer.Observe('Captioned', Q.GetFilters() + ' / ' + Q.ColumnCaption(Captioned));
+        Clear(Q);
+        Q.SetRange(ClassField, 'X');
+        Observer.Observe('ClassField', Q.GetFilters() + ' / ' + Q.ColumnCaption(ClassField));
+        Clear(Q);
+        Q.SetRange(OneCaption, 'X');
+        Observer.Observe('OneCaption', Q.GetFilters() + ' / ' + Q.ColumnCaption(OneCaption));
+        Clear(Q);
+        Q.SetRange(TextCaption, 'X');
+        Observer.Observe('TextCaption', Q.GetFilters() + ' / ' + Q.ColumnCaption(TextCaption));
+        Clear(Q);
+        Q.SetRange(Amount, 1);
+        Observer.Observe('Amount', Q.GetFilters() + ' / ' + Q.ColumnCaption(Amount));
+        Clear(Q);
+        Q.SetRange(AmountCaption, 1);
+        Observer.Observe('AmountCaption', Q.GetFilters() + ' / ' + Q.ColumnCaption(AmountCaption));
+        Clear(Q);
+        Q.SetRange(Number, 1);
+        Observer.Observe('Number', Q.GetFilters() + ' / ' + Q.ColumnCaption(Number));
+        Observer.Expect('KeyField', 'A Key: 1 / A Key');
+        Observer.Expect('Captioned', 'A Field Caption: X / A Field Caption');
+        Observer.Expect('ClassField', 'A Class Caption: X / A Class Caption');
+        Observer.Expect('OneCaption', 'Column Caption: X / Column Caption');
+        Observer.Expect('TextCaption', 'Filter Caption: X / Filter Caption');
+        Observer.Expect('Amount', 'Amount: 1 / Amount');
+        Observer.Expect('AmountCaption', 'Sum Caption: 1 / Sum Caption');
+        Observer.Expect('Number', 'Count Caption: 1 / Count Caption');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure GetFilters_FlowField_SeveralColumns_ListsInDeclarationOrder()
+    var
+        Observer: Codeunit "Probe Observer";
+        Q: Query "LT QFN One Item Column";
+    begin
+        Initialize();
+        Clear(Q);
+        Q.SetRange(HostNo, 'X');
+        Q.SetRange(CountA, 1);
+        Q.SetRange(ExistA, true);
+        Q.SetRange(LookupText, 'X');
+        Observer.Observe('declaration order', Q.GetFilters());
+        Clear(Q);
+        Q.SetRange(LookupText, 'X');
+        Q.SetRange(ExistA, true);
+        Q.SetRange(CountA, 1);
+        Q.SetRange(HostNo, 'X');
+        Observer.Observe('reverse order', Q.GetFilters());
+        Clear(Q);
+        Q.SetRange(CaptCount, 2);
+        Q.SetRange(CountA, 1);
+        Observer.Observe('two over one table', Q.GetFilters());
+        Clear(Q);
+        Q.SetRange(CountA, 1);
+        Q.SetRange(LookupText, 'X');
+        Q.SetRange(CountA, 3);
+        Observer.Observe('set again', Q.GetFilters());
+        Clear(Q);
+        Q.SetRange(CountA, 1, 5);
+        Q.SetRange(HostNo, 'X');
+        Observer.Observe('two values', Q.GetFilters());
+        Observer.Expect('declaration order', 'No.: X, A Key: 1, timestamp: Yes, A Text: X');
+        Observer.Expect('reverse order', 'No.: X, A Key: 1, timestamp: Yes, A Text: X');
+        Observer.Expect('two over one table', 'A Key: 1, A Key: 2');
+        Observer.Expect('set again', 'A Key: 3, A Text: X');
+        Observer.Expect('two values', 'No.: X, A Key: 1..5');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure GetFilters_FlowField_SeveralGrandchildColumns_ListsInDeclarationOrder()
+    var
+        Observer: Codeunit "Probe Observer";
+        Q: Query "LT QFN Third Outer Column";
+    begin
+        Initialize();
+        Clear(Q);
+        Q.SetRange(HostNo, 'X');
+        Q.SetRange(CountA, 1);
+        Q.SetRange(ExistA, true);
+        Q.SetRange(LookupText, 'X');
+        Observer.Observe('declaration order', Q.GetFilters());
+        Clear(Q);
+        Q.SetRange(LookupText, 'X');
+        Q.SetRange(ExistA, true);
+        Q.SetRange(CountA, 1);
+        Q.SetRange(HostNo, 'X');
+        Observer.Observe('reverse order', Q.GetFilters());
+        Clear(Q);
+        Q.SetRange(CaptCount, 2);
+        Q.SetRange(CountA, 1);
+        Observer.Observe('two over one table', Q.GetFilters());
+        Clear(Q);
+        Q.SetRange(CountA, 1);
+        Q.SetRange(LookupText, 'X');
+        Q.SetRange(CountA, 3);
+        Observer.Observe('set again', Q.GetFilters());
+        Clear(Q);
+        Q.SetRange(CountA, 1, 5);
+        Q.SetRange(HostNo, 'X');
+        Observer.Observe('two values', Q.GetFilters());
+        Observer.Expect('declaration order', 'No.: X, A Key: 1, timestamp: Yes, A Text: X');
+        Observer.Expect('reverse order', 'No.: X, A Key: 1, timestamp: Yes, A Text: X');
+        Observer.Expect('two over one table', 'A Key: 1, A Key: 2');
+        Observer.Expect('set again', 'A Key: 3, A Text: X');
+        Observer.Expect('two values', 'No.: X, A Key: 1..5');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure GetFilters_FlowField_SeveralFilterElements_Order()
+    var
+        Observer: Codeunit "Probe Observer";
+        Q: Query "LT QFN One Item Filter";
+    begin
+        Initialize();
+        Clear(Q);
+        Q.SetRange(CountA, 1);
+        Q.SetRange(HostNo, 'X');
+        Observer.Observe('element, first column', Q.GetFilters());
+        Clear(Q);
+        Q.SetRange(HostNo, 'X');
+        Q.SetRange(CountA, 1);
+        Observer.Observe('first column, element', Q.GetFilters());
+        Clear(Q);
+        Q.SetRange(CountA, 1);
+        Q.SetRange(LookupText, 'X');
+        Observer.Observe('two elements', Q.GetFilters());
+        Clear(Q);
+        Q.SetRange(LookupText, 'X');
+        Q.SetRange(CountA, 1);
+        Observer.Observe('two elements reversed', Q.GetFilters());
+        Observer.Expect('element, first column', 'A Key: 1, No.: X');
+        Observer.Expect('first column, element', 'No.: X, A Key: 1');
+        Observer.Expect('two elements', 'A Key: 1, A Text: X');
+        Observer.Expect('two elements reversed', 'A Text: X, A Key: 1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure GetFilters_FlowField_SeveralGrandchildFilterElements_Order()
+    var
+        Observer: Codeunit "Probe Observer";
+        Q: Query "LT QFN Third Outer Filter";
+    begin
+        Initialize();
+        Clear(Q);
+        Q.SetRange(CountA, 1);
+        Q.SetRange(HostNo, 'X');
+        Observer.Observe('element, first column', Q.GetFilters());
+        Clear(Q);
+        Q.SetRange(HostNo, 'X');
+        Q.SetRange(CountA, 1);
+        Observer.Observe('first column, element', Q.GetFilters());
+        Clear(Q);
+        Q.SetRange(CountA, 1);
+        Q.SetRange(LookupText, 'X');
+        Observer.Observe('two elements', Q.GetFilters());
+        Clear(Q);
+        Q.SetRange(LookupText, 'X');
+        Q.SetRange(CountA, 1);
+        Observer.Observe('two elements reversed', Q.GetFilters());
+        Observer.Expect('element, first column', 'A Key: 1, No.: X');
+        Observer.Expect('first column, element', 'A Key: 1, No.: X');
+        Observer.Expect('two elements', 'A Key: 1, A Text: X');
+        Observer.Expect('two elements reversed', 'A Text: X, A Key: 1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure GetFilters_FlowField_OpenReadClose_KeepsTheName()
+    var
+        Observer: Codeunit "Probe Observer";
+        Q: Query "LT QFN Child Outer Column";
+    begin
+        Initialize();
+        SeedNames();
+        Q.SetRange(CountB, 2);
+        Q.SetRange(LookupCaptioned, 'Found');
+        Q.Open();
+        Observer.Observe('after Open', Q.GetFilters());
+        while Q.Read() do
+            Observer.Observe('row', Format(Q.LineNo) + '/' + Q.HostNo + '/' + Format(Q.CountB) + '/' + Q.LookupCaptioned + ' ' + Q.GetFilters() + ' / ' + Q.ColumnCaption(CountB));
+        Q.Close();
+        Observer.Observe('after Close', Q.GetFilters());
+        Q.SetRange(CountB);
+        Observer.Observe('one filter removed', Q.GetFilters());
+        Clear(Q);
+        Observer.Observe('after Clear', Q.GetFilters() + '/ ' + Q.ColumnCaption(CountB));
+        Observer.Expect('after Open', 'B Five: 2, A Field Caption: Found');
+        Observer.Expect('row', '1/H1/2/Found B Five: 2, A Field Caption: Found / B Five');
+        Observer.Expect('after Close', 'B Five: 2, A Field Caption: Found');
+        Observer.Expect('one filter removed', 'A Field Caption: Found');
+        Observer.Expect('after Clear', '/ B Five');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure GetFilters_FlowField_GermanLanguage_KeepsTheName()
+    var
+        Observer: Codeunit "Probe Observer";
+        Q: Query "LT QFN One Item Column";
+        Language: Integer;
+        Names: Text;
+    begin
+        Initialize();
+        Language := GlobalLanguage();
+        GlobalLanguage(1031);
+        Q.SetRange(CountA, 1);
+        Q.SetRange(ExistA, true);
+        Q.SetRange(LookupCaptioned, 'X');
+        Names := Q.GetFilters() + ' / ' + Q.ColumnCaption(ExistA);
+        GlobalLanguage(Language);
+        Observer.Observe('1031', Names);
+        Observer.Expect('1031', 'A Key: 1, timestamp: Ja, A Field Caption: X / timestamp');
         Observer.Verify();
     end;
 }
