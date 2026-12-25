@@ -11,6 +11,7 @@
 // The record argument of the static Report.Run and RunModal (tests from RunDropsTheFilterOfTheRecord on): where the handler takes the run over, the
 //   argument's filter does not reach the report, and a record of another table raises no error. A processing-only report
 //   run with RequestWindow false is not handed over: the filter applies, and a record of another table raises.
+// The other views, marks and RunRequestPage: ReportHandlerRecordView.al.
 // BC versions: 27, 28, 29
 
 table 95002 "RHR Row"
@@ -718,8 +719,13 @@ table 95290 "RHR Rec Row"
     fields
     {
         field(1; Id; Integer) { }
+        field(2; Qty; Integer) { }
     }
-    keys { key(PK; Id) { Clustered = true; } }
+    keys
+    {
+        key(PK; Id) { Clustered = true; }
+        key(ByQty; Qty) { }
+    }
 }
 
 table 95291 "RHR Rec Other"
