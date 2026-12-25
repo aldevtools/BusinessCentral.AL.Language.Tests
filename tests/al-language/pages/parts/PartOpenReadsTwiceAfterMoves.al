@@ -2827,7 +2827,8 @@ codeunit 67772 "PAG AM After Moves Tests"
         Observer.Observe('close', MovesSqueeze(Walker.Take()));
         Cleanup();
         Observer.Finish();
-    end;}
+    end;
+}
 
 page 68194 "PAG AG Assigned Part"
 {
