@@ -1442,6 +1442,20 @@ codeunit 79727 "BVRC Tests"
                 exit('own:ld=Yes t=T1 q=10 tot=7 tmp=No grp=0 key=Id asc=Yes mo=No mk=No ses=Yes iso=Default f0={} f2={} f4={} n=3 get=0/Yes/S1 oth:= oth:= tab:= rep:= pag:= s1:= s2:= vs1:= vs2:= caller=same;');
             'Together_TemporaryToTemporary':
                 exit('own:ld=Yes t=T1 q=10 tot=7 tmp=Yes grp=0 key=Id asc=Yes mo=No mk=No ses=Yes iso=Default f0={} f2={} f4={} n=0 get=0/Yes/new oth:= oth:= tab:= rep:= pag:= s1:= s2:= ds1:= ds2:= vs1:= vs2:= caller=same;');
+            'Callers_FiltersGroup0And2':
+                exit('oth:ld=Yes t=S1 q=10 tot=0 tmp=No grp=0 key=Id asc=Yes mo=No mk=No ses=Yes iso=Default f0={} f2={} f4={} n=3 get=0/Yes/S1 oth:= tab:= oth:= oth:= tab:= oth:= oth:= tab:= oth:= oth:= tab:=');
+            'Callers_KeyDescending':
+                exit('oth:ld=Yes t=S3 q=30 tot=0 tmp=No grp=0 key=Id asc=Yes mo=No mk=No ses=Yes iso=Default f0={} f2={} f4={} n=3 get=0/Yes/S1 oth:= tab:= oth:= oth:= tab:= oth:= oth:= tab:= oth:= oth:= tab:=');
+            'Callers_MarkedOnly':
+                exit('oth:ld=Yes t=S2 q=20 tot=0 tmp=No grp=0 key=Id asc=Yes mo=No mk=No ses=Yes iso=Default f0={} f2={} f4={} n=3 get=0/Yes/S1 oth:= tab:= oth:= oth:= tab:= oth:= oth:= tab:= oth:= oth:= tab:=');
+            'Callers_LoadFieldsThenGet':
+                exit('oth:ld=No t=S1 q=10 tot=0 tmp=No grp=0 key=Id asc=Yes mo=No mk=No ses=Yes iso=Default f0={} f2={} f4={} n=3 get=0/Yes/S1 oth:= tab:= oth:= oth:= tab:= oth:= oth:= tab:= oth:= oth:= tab:=');
+            'Callers_AutoCalcThenGet':
+                exit('oth:ld=Yes t=S1 q=10 tot=7 tmp=No grp=0 key=Id asc=Yes mo=No mk=No ses=Yes iso=Default f0={} f2={} f4={} n=3 get=0/Yes/S1 oth:= tab:= oth:= oth:= tab:= oth:= oth:= tab:= oth:= oth:= tab:=');
+            'Callers_RepeatableRead':
+                exit('oth:ld=Yes t=S1 q=10 tot=0 tmp=No grp=0 key=Id asc=Yes mo=No mk=No ses=Yes iso=Default f0={} f2={} f4={} n=3 get=0/Yes/S1 oth:= tab:= oth:= oth:= tab:= oth:= oth:= tab:= oth:= oth:= tab:=');
+            'Callers_FilterGroup4':
+                exit('oth:ld=Yes t=S1 q=10 tot=0 tmp=No grp=0 key=Id asc=Yes mo=No mk=No ses=Yes iso=Default f0={} f2={} f4={} n=3 get=0/Yes/S1 oth:= tab:= oth:= oth:= tab:= oth:= oth:= tab:= oth:= oth:= tab:=');
             'Buffer_Plain':
                 exit('own:t=B1 tot=0 grp=0 key=Id asc=Yes mo=No mk=No ses=Yes iso=Default ld=Yes f0={} n=0 get=0/Yes s1:= s2:=');
             'Buffer_KeyDescending':
