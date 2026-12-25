@@ -49,7 +49,7 @@ codeunit 82777 "TBL XPK Log"
         DateMark: Text;
     begin
         if Com.Date <> 0D then
-            DateMark := '|D';
+            DateMark := '|' + Format(Com.Date, 0, 9);
         exit(Com."No." + '|' + Format(Com."Line No.", 0, 9) + '|' + Com.Code + '|' + Com.Comment + DateMark);
     end;
 }

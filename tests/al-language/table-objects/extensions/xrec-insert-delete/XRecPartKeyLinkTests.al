@@ -1,19 +1,20 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-table-ext-object
 // Scope: in-scope
 // Fixtures used: Probe Observer (69160); objects of XRecPartKeyLinkObjects.al; Base Application tables Comment Line (rows with Table Name = Nonstock Item only)
-//   and Country/Region (row XPK).
+//   and Country/Region (rows XPJ and XPK).
 // Probe (al-runner issue 6924): what xRec holds in the insert and modify triggers of a table extension when a list part writes the row, and the page fills the
-//   link field on the new row. The "A list part as the caller" cells of XRecMsTablesTests.al have a link field that stays blank on the new row.
+//   link field on the new row. The "A list part as the caller" cells of XRecMsTablesTests.al (corpus pull request 2745) have a link field that stays blank on the new row.
 // Area (one test per cell):
 //   link: "No.", in the primary key of Comment Line (Key); Code, not in the primary key, with PopulateAllFields = true (All);
 //   part: no triggers; DelayedInsert; AutoSplitKey; AutoSplitKey with DelayedInsert; CurrPage.Update(true) and CurrPage.SaveRecord() in the OnValidate of a
 //   control; page variables with CurrPage.Update(true) and an OnInsertRecord that sets the line number (the shape of a partner's quick entry part on Sales Line);
-//   rows in the part: 0; 2, with New() called on the first or on the last one; 0 while the first country of the table has a row (the host opens on that country);
-//   typed: one control, two controls, or one control in two new rows after each other; the host opened by the test (OpenEdit, GoToKey) or by Page.RunModal.
+//   rows in the part: 0; 2, with New() called on the last one, or on the first one (key link only); 0 after the host showed another country with one row (key link only);
+//   typed: one control, two controls, or one control in two new rows after each other; the host opened by the test (OpenEdit, GoToKey) or by
+//   Page.RunModal (key link only).
 //   The parts Update and Save have the cells that type Comment only: without it they are the part Delayed.
 // Observed: the log lines (l1, l2, ...) with a line #new, #line, #comment, #date, #close after each step. IB, I, IA, MB, M, MA are the triggers OnBeforeInsert, OnInsert,
 //   OnAfterInsert, OnBeforeModify, OnModify, OnAfterModify; NR and IR are OnNewRecord and OnInsertRecord of the page; r= is Rec, x= is xRec
-//   (No.|Line No.|Code|Comment, and |D when Date is filled), p= is xRec in a table extension procedure when it differs. stored: the rows in the table.
+//   (No.|Line No.|Code|Comment, and |Date when it is filled), p= is xRec in a table extension procedure when it differs. stored: the rows in the table.
 // Not measured: a part without SubPageLink, a list, worksheet or document host, a temporary part, Rec.Insert called by code of the part, Rename and Delete from a part.
 // Results: still measuring (every test ends with Observer.Finish until the values of BC are in).
 // BC versions: 27, 28, 29
@@ -28,25 +29,30 @@ codeunit 82778 "TBL XPK Tests"
 
     local procedure Initialize(TwoRows: Boolean; OtherHostRow: Boolean; LinkInKey: Boolean)
     var
-        Country: Record "Country/Region";
         Com: Record "Comment Line";
     begin
         Com.SetRange("Table Name", Com."Table Name"::"Nonstock Item");
         Com.DeleteAll(false);
-        if not Country.Get('XPK') then begin
-            Country.Init();
-            Country.Code := 'XPK';
-            Country.Insert(false);
-        end;
+        SeedCountry('XPJ');
+        SeedCountry('XPK');
         if TwoRows then begin
             Seed('XPK', 10000, 'ONE', LinkInKey);
             Seed('XPK', 20000, 'TWO', LinkInKey);
         end;
-        if OtherHostRow then begin
-            Country.FindFirst();
-            Seed(Country.Code, 10000, 'OTHER', LinkInKey);
-        end;
+        if OtherHostRow then
+            Seed('XPJ', 10000, 'OTHER', LinkInKey);
         XpkLog.Reset();
+    end;
+
+    local procedure SeedCountry(CodeValue: Code[10])
+    var
+        Country: Record "Country/Region";
+    begin
+        if Country.Get(CodeValue) then
+            exit;
+        Country.Init();
+        Country.Code := CodeValue;
+        Country.Insert(false);
     end;
 
     local procedure Seed(CountryCode: Code[10]; LineNo: Integer; CommentText: Text[80]; LinkInKey: Boolean)
@@ -111,6 +117,10 @@ codeunit 82778 "TBL XPK Tests"
     begin
         Initialize(TwoRows, OtherHostRow, true);
         Host.OpenEdit();
+        if OtherHostRow then begin
+            Host.GoToKey('XPJ');
+            Host.Lines.CommentF.AssertEquals('OTHER');
+        end;
         Host.GoToKey('XPK');
         StepsKeyPlain(Host, TwoRows, AtLast, SecondControl, SecondRow);
         Host.Close();
@@ -165,6 +175,10 @@ codeunit 82778 "TBL XPK Tests"
     begin
         Initialize(TwoRows, OtherHostRow, true);
         Host.OpenEdit();
+        if OtherHostRow then begin
+            Host.GoToKey('XPJ');
+            Host.Lines.CommentF.AssertEquals('OTHER');
+        end;
         Host.GoToKey('XPK');
         StepsKeyDelayed(Host, TwoRows, AtLast, SecondControl, SecondRow);
         Host.Close();
@@ -219,6 +233,10 @@ codeunit 82778 "TBL XPK Tests"
     begin
         Initialize(TwoRows, OtherHostRow, true);
         Host.OpenEdit();
+        if OtherHostRow then begin
+            Host.GoToKey('XPJ');
+            Host.Lines.CommentF.AssertEquals('OTHER');
+        end;
         Host.GoToKey('XPK');
         StepsKeySplit(Host, TwoRows, AtLast, SecondControl, SecondRow);
         Host.Close();
@@ -273,6 +291,10 @@ codeunit 82778 "TBL XPK Tests"
     begin
         Initialize(TwoRows, OtherHostRow, true);
         Host.OpenEdit();
+        if OtherHostRow then begin
+            Host.GoToKey('XPJ');
+            Host.Lines.CommentF.AssertEquals('OTHER');
+        end;
         Host.GoToKey('XPK');
         StepsKeySplitDelayed(Host, TwoRows, AtLast, SecondControl, SecondRow);
         Host.Close();
@@ -327,6 +349,10 @@ codeunit 82778 "TBL XPK Tests"
     begin
         Initialize(TwoRows, OtherHostRow, true);
         Host.OpenEdit();
+        if OtherHostRow then begin
+            Host.GoToKey('XPJ');
+            Host.Lines.CommentF.AssertEquals('OTHER');
+        end;
         Host.GoToKey('XPK');
         StepsKeyUpdate(Host, TwoRows, AtLast, SecondControl, SecondRow);
         Host.Close();
@@ -381,6 +407,10 @@ codeunit 82778 "TBL XPK Tests"
     begin
         Initialize(TwoRows, OtherHostRow, true);
         Host.OpenEdit();
+        if OtherHostRow then begin
+            Host.GoToKey('XPJ');
+            Host.Lines.CommentF.AssertEquals('OTHER');
+        end;
         Host.GoToKey('XPK');
         StepsKeySave(Host, TwoRows, AtLast, SecondControl, SecondRow);
         Host.Close();
@@ -435,6 +465,10 @@ codeunit 82778 "TBL XPK Tests"
     begin
         Initialize(TwoRows, OtherHostRow, true);
         Host.OpenEdit();
+        if OtherHostRow then begin
+            Host.GoToKey('XPJ');
+            Host.Lines.CommentF.AssertEquals('OTHER');
+        end;
         Host.GoToKey('XPK');
         StepsKeyVar(Host, TwoRows, AtLast, SecondControl, SecondRow);
         Host.Close();
@@ -489,6 +523,10 @@ codeunit 82778 "TBL XPK Tests"
     begin
         Initialize(TwoRows, OtherHostRow, false);
         Host.OpenEdit();
+        if OtherHostRow then begin
+            Host.GoToKey('XPJ');
+            Host.Lines.CommentF.AssertEquals('OTHER');
+        end;
         Host.GoToKey('XPK');
         StepsAllPlain(Host, TwoRows, AtLast, SecondControl, SecondRow);
         Host.Close();
@@ -525,6 +563,10 @@ codeunit 82778 "TBL XPK Tests"
     begin
         Initialize(TwoRows, OtherHostRow, false);
         Host.OpenEdit();
+        if OtherHostRow then begin
+            Host.GoToKey('XPJ');
+            Host.Lines.CommentF.AssertEquals('OTHER');
+        end;
         Host.GoToKey('XPK');
         StepsAllDelayed(Host, TwoRows, AtLast, SecondControl, SecondRow);
         Host.Close();
@@ -561,6 +603,10 @@ codeunit 82778 "TBL XPK Tests"
     begin
         Initialize(TwoRows, OtherHostRow, false);
         Host.OpenEdit();
+        if OtherHostRow then begin
+            Host.GoToKey('XPJ');
+            Host.Lines.CommentF.AssertEquals('OTHER');
+        end;
         Host.GoToKey('XPK');
         StepsAllSplit(Host, TwoRows, AtLast, SecondControl, SecondRow);
         Host.Close();
@@ -597,6 +643,10 @@ codeunit 82778 "TBL XPK Tests"
     begin
         Initialize(TwoRows, OtherHostRow, false);
         Host.OpenEdit();
+        if OtherHostRow then begin
+            Host.GoToKey('XPJ');
+            Host.Lines.CommentF.AssertEquals('OTHER');
+        end;
         Host.GoToKey('XPK');
         StepsAllSplitDelayed(Host, TwoRows, AtLast, SecondControl, SecondRow);
         Host.Close();
@@ -633,6 +683,10 @@ codeunit 82778 "TBL XPK Tests"
     begin
         Initialize(TwoRows, OtherHostRow, false);
         Host.OpenEdit();
+        if OtherHostRow then begin
+            Host.GoToKey('XPJ');
+            Host.Lines.CommentF.AssertEquals('OTHER');
+        end;
         Host.GoToKey('XPK');
         StepsAllUpdate(Host, TwoRows, AtLast, SecondControl, SecondRow);
         Host.Close();
@@ -669,6 +723,10 @@ codeunit 82778 "TBL XPK Tests"
     begin
         Initialize(TwoRows, OtherHostRow, false);
         Host.OpenEdit();
+        if OtherHostRow then begin
+            Host.GoToKey('XPJ');
+            Host.Lines.CommentF.AssertEquals('OTHER');
+        end;
         Host.GoToKey('XPK');
         StepsAllSave(Host, TwoRows, AtLast, SecondControl, SecondRow);
         Host.Close();
@@ -705,6 +763,10 @@ codeunit 82778 "TBL XPK Tests"
     begin
         Initialize(TwoRows, OtherHostRow, false);
         Host.OpenEdit();
+        if OtherHostRow then begin
+            Host.GoToKey('XPJ');
+            Host.Lines.CommentF.AssertEquals('OTHER');
+        end;
         Host.GoToKey('XPK');
         StepsAllVar(Host, TwoRows, AtLast, SecondControl, SecondRow);
         Host.Close();
@@ -783,7 +845,7 @@ codeunit 82778 "TBL XPK Tests"
 
     [Test]
     procedure PartXRec_KeyLink_Plain_OtherHostRow_LineAndComment()
-    // CLAIM: a part without triggers (no DelayedInsert); the link field is in the primary key; no row in the part, a row for the first country; the line number and Comment typed: the insert and modify triggers log Rec and xRec.
+    // CLAIM: a part without triggers (no DelayedInsert); the link field is in the primary key; no row in the part, after the host showed another country with one row; the line number and Comment typed: the insert and modify triggers log Rec and xRec.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -885,7 +947,7 @@ codeunit 82778 "TBL XPK Tests"
 
     [Test]
     procedure PartXRec_KeyLink_Delayed_OtherHostRow_LineAndComment()
-    // CLAIM: a part with DelayedInsert = true; the link field is in the primary key; no row in the part, a row for the first country; the line number and Comment typed: the insert and modify triggers log Rec and xRec.
+    // CLAIM: a part with DelayedInsert = true; the link field is in the primary key; no row in the part, after the host showed another country with one row; the line number and Comment typed: the insert and modify triggers log Rec and xRec.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -987,7 +1049,7 @@ codeunit 82778 "TBL XPK Tests"
 
     [Test]
     procedure PartXRec_KeyLink_Split_OtherHostRow_CommentAndDate()
-    // CLAIM: a part with AutoSplitKey = true; the link field is in the primary key; no row in the part, a row for the first country; Comment and Date typed: the insert and modify triggers log Rec and xRec.
+    // CLAIM: a part with AutoSplitKey = true; the link field is in the primary key; no row in the part, after the host showed another country with one row; Comment and Date typed: the insert and modify triggers log Rec and xRec.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -1089,7 +1151,7 @@ codeunit 82778 "TBL XPK Tests"
 
     [Test]
     procedure PartXRec_KeyLink_SplitDelayed_OtherHostRow_CommentAndDate()
-    // CLAIM: a part with AutoSplitKey = true and DelayedInsert = true; the link field is in the primary key; no row in the part, a row for the first country; Comment and Date typed: the insert and modify triggers log Rec and xRec.
+    // CLAIM: a part with AutoSplitKey = true and DelayedInsert = true; the link field is in the primary key; no row in the part, after the host showed another country with one row; Comment and Date typed: the insert and modify triggers log Rec and xRec.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -1151,7 +1213,7 @@ codeunit 82778 "TBL XPK Tests"
 
     [Test]
     procedure PartXRec_KeyLink_Update_OtherHostRow_LineAndComment()
-    // CLAIM: a part with DelayedInsert = true whose Comment control calls CurrPage.Update(true) in OnValidate; the link field is in the primary key; no row in the part, a row for the first country; the line number and Comment typed: the insert and modify triggers log Rec and xRec.
+    // CLAIM: a part with DelayedInsert = true whose Comment control calls CurrPage.Update(true) in OnValidate; the link field is in the primary key; no row in the part, after the host showed another country with one row; the line number and Comment typed: the insert and modify triggers log Rec and xRec.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -1213,7 +1275,7 @@ codeunit 82778 "TBL XPK Tests"
 
     [Test]
     procedure PartXRec_KeyLink_Save_OtherHostRow_LineAndComment()
-    // CLAIM: a part with DelayedInsert = true whose Comment control calls CurrPage.SaveRecord() in OnValidate; the link field is in the primary key; no row in the part, a row for the first country; the line number and Comment typed: the insert and modify triggers log Rec and xRec.
+    // CLAIM: a part with DelayedInsert = true whose Comment control calls CurrPage.SaveRecord() in OnValidate; the link field is in the primary key; no row in the part, after the host showed another country with one row; the line number and Comment typed: the insert and modify triggers log Rec and xRec.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -1315,7 +1377,7 @@ codeunit 82778 "TBL XPK Tests"
 
     [Test]
     procedure PartXRec_KeyLink_Var_OtherHostRow_CommentAndDate()
-    // CLAIM: a part with DelayedInsert = true whose controls are page variables and call CurrPage.Update(true) in OnValidate, whose OnInsertRecord sets the line number and calls CurrPage.Update(false); the link field is in the primary key; no row in the part, a row for the first country; Comment and Date typed: the insert and modify triggers log Rec and xRec.
+    // CLAIM: a part with DelayedInsert = true whose controls are page variables and call CurrPage.Update(true) in OnValidate, whose OnInsertRecord sets the line number and calls CurrPage.Update(false); the link field is in the primary key; no row in the part, after the host showed another country with one row; Comment and Date typed: the insert and modify triggers log Rec and xRec.
     var
         Observer: Codeunit "Probe Observer";
     begin
