@@ -115,6 +115,12 @@ codeunit 69862 "LT FSR2 Ctl"
                     if Rec.Get('CHAIN') then
                         Rec.Delete();
                 end;
+            'delsaddle':
+                begin
+                    Rec.Reset();
+                    if Rec.Get('SADDLE') then
+                        Rec.Delete();
+                end;
             'nomatch':
                 begin
                     Rec.Reset();
