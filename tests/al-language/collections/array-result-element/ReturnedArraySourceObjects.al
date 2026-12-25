@@ -19,7 +19,7 @@
 // - COL RAX T Src 3: SVRec_Nest_Idx, SVRec_GridLoc_Idx, SItf_LocH_Idx, SItf_Nest_Idx, SItf_GridLoc_Idx
 // - COL RAX T Src 3 R: SVRec_Nest_Cpy, SVRec_GridLoc_Cpy, SItf_LocH_Cpy, SItf_Nest_Cpy, SItf_GridLoc_Cpy
 
-table 67004 "COL RAX Rec"
+table 67301 "COL RAX Rec"
 {
     DataClassification = SystemMetadata;
     fields
@@ -43,7 +43,7 @@ interface "COL RAX IRun"
     procedure Go(var H: Codeunit "COL RAX RunHolder"; Form: Integer): Text;
 }
 
-codeunit 67005 "COL RAX Box" implements "COL RAX IBox"
+codeunit 67302 "COL RAX Box" implements "COL RAX IBox"
 {
     var
         V: Text;
@@ -59,7 +59,7 @@ codeunit 67005 "COL RAX Box" implements "COL RAX IBox"
     end;
 }
 
-codeunit 67009 "COL RAX Pub"
+codeunit 67303 "COL RAX Pub"
 {
     procedure Ask() Out: Text
     begin
@@ -96,7 +96,7 @@ codeunit 67011 "COL RAX Sub" implements "COL RAX IBox"
     end;
 }
 
-codeunit 67012 "COL RAX SubHolder"
+codeunit 67304 "COL RAX SubHolder"
 {
     var
         B: array[3] of Codeunit "COL RAX Sub";
@@ -127,7 +127,7 @@ codeunit 67012 "COL RAX SubHolder"
     end;
 }
 
-codeunit 67013 "COL RAX Run" implements "COL RAX IRun"
+codeunit 67305 "COL RAX Run" implements "COL RAX IRun"
 {
     var
         V: Text;
@@ -155,7 +155,7 @@ codeunit 67013 "COL RAX Run" implements "COL RAX IRun"
     end;
 }
 
-codeunit 67014 "COL RAX RunHolder"
+codeunit 67307 "COL RAX RunHolder"
 {
     var
         B: array[3] of Codeunit "COL RAX Run";
@@ -231,7 +231,7 @@ codeunit 67014 "COL RAX RunHolder"
     end;
 }
 
-codeunit 67025 "COL RAX RecRun"
+codeunit 67308 "COL RAX RecRun"
 {
     TableNo = "COL RAX Rec";
 
@@ -241,7 +241,7 @@ codeunit 67025 "COL RAX RecRun"
     end;
 }
 
-codeunit 67027 "COL RAX VarHolder"
+codeunit 67309 "COL RAX VarHolder"
 {
     var
         V: array[3] of Variant;
@@ -264,7 +264,7 @@ codeunit 67027 "COL RAX VarHolder"
     end;
 }
 
-codeunit 67028 "COL RAX Json"
+codeunit 67311 "COL RAX Json"
 {
     procedure EchoObj2(A: array[2, 2] of JsonObject): array[2, 2] of JsonObject
     begin
@@ -372,7 +372,7 @@ codeunit 67028 "COL RAX Json"
 
 }
 
-codeunit 67029 "COL RAX Holder"
+codeunit 67312 "COL RAX Holder"
 {
     var
         ARec: array[3] of Record "COL RAX Rec";
@@ -534,7 +534,7 @@ codeunit 67029 "COL RAX Holder"
 
 }
 
-codeunit 67030 "COL RAX Nest"
+codeunit 67313 "COL RAX Nest"
 {
     var
         H: Codeunit "COL RAX Holder";
@@ -576,7 +576,7 @@ codeunit 67030 "COL RAX Nest"
 
 }
 
-codeunit 67031 "COL RAX Get"
+codeunit 67317 "COL RAX Get"
 {
     var
         GH: Codeunit "COL RAX Holder";

@@ -7,7 +7,7 @@
 // BC versions: 27.5, 28.5, 29.0
 // Result: measured on BC 28.5 with a standalone app; the pull request CI run confirms the other versions.
 
-codeunit 67111 "COL RAX T VRec 1"
+codeunit 67318 "COL RAX T VRec 1"
 {
     Subtype = Test;
 

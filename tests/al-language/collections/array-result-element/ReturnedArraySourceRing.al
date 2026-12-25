@@ -8,7 +8,7 @@
 //   catches, so those cells are not tests.
 // BC versions: 27.5, 28.5, 29.0
 // Result: measured on BC 28.5 with a standalone app; the pull request CI run confirms the other versions.
-codeunit 67112 "COL RAX Ring Box"
+codeunit 67319 "COL RAX Ring Box"
 {
     var
         V: Text;
@@ -24,7 +24,7 @@ codeunit 67112 "COL RAX Ring Box"
     end;
 }
 
-codeunit 67113 "COL RAX Ring Node"
+codeunit 67320 "COL RAX Ring Node"
 {
     var
         B: array[3] of Codeunit "COL RAX Ring Box";
@@ -83,7 +83,7 @@ table 67112 "COL RAX Ring Rec"
     end;
 }
 
-codeunit 67114 "COL RAX Ring Tests"
+codeunit 67323 "COL RAX Ring Tests"
 {
     Subtype = Test;
 
