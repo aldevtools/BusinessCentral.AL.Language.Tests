@@ -2042,6 +2042,62 @@ codeunit 87296 "List Json Search Neighbors"
         Observer.Verify();
     end;
 
+    // the same values, the variable searched by itself.
+    [Test]
+    procedure JsonValue_SetByType_SameVariable_Found()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        Observer.Observe('read 1', ValAll(SetByType('read 1')));
+        Observer.Observe('read 1.0', ValAll(SetByType('read 1.0')));
+        Observer.Observe('read "1"', ValAll(SetByType('read "1"')));
+        Observer.Observe('read true', ValAll(SetByType('read true')));
+        Observer.Observe('read "2024-01-31"', ValAll(SetByType('read "2024-01-31"')));
+        Observer.Observe('Integer 1', ValAll(SetByType('Integer 1')));
+        Observer.Observe('BigInteger 1', ValAll(SetByType('BigInteger 1')));
+        Observer.Observe('Decimal 1', ValAll(SetByType('Decimal 1')));
+        Observer.Observe('Decimal 1.0', ValAll(SetByType('Decimal 1.0')));
+        Observer.Observe('Decimal 1.5', ValAll(SetByType('Decimal 1.5')));
+        Observer.Observe('Boolean true', ValAll(SetByType('Boolean true')));
+        Observer.Observe('Text 1', ValAll(SetByType('Text 1')));
+        Observer.Observe('Text 2024-01-31', ValAll(SetByType('Text 2024-01-31')));
+        Observer.Observe('Date', ValAll(SetByType('Date')));
+        Observer.Observe('DateTime', ValAll(SetByType('DateTime')));
+        Observer.Observe('Time', ValAll(SetByType('Time')));
+        Observer.Observe('Duration', ValAll(SetByType('Duration')));
+        Observer.Observe('Byte 1', ValAll(SetByType('Byte 1')));
+        Observer.Observe('Char 1', ValAll(SetByType('Char 1')));
+        Observer.Observe('Code 1', ValAll(SetByType('Code 1')));
+        Observer.Observe('null', ValAll(SetByType('null')));
+        Observer.Observe('undefined', ValAll(SetByType('undefined')));
+        Observer.Observe('never set', ValAll(SetByType('never set')));
+        Observer.Expect('read 1', '1/Yes/1/Yes/0');
+        Observer.Expect('read 1.0', '1/Yes/1/Yes/0');
+        Observer.Expect('read "1"', '1/Yes/1/Yes/0');
+        Observer.Expect('read true', '1/Yes/1/Yes/0');
+        Observer.Expect('read "2024-01-31"', '1/Yes/1/Yes/0');
+        Observer.Expect('Integer 1', '1/Yes/1/Yes/0');
+        Observer.Expect('BigInteger 1', '1/Yes/1/Yes/0');
+        Observer.Expect('Decimal 1', '1/Yes/1/Yes/0');
+        Observer.Expect('Decimal 1.0', '1/Yes/1/Yes/0');
+        Observer.Expect('Decimal 1.5', '1/Yes/1/Yes/0');
+        Observer.Expect('Boolean true', '1/Yes/1/Yes/0');
+        Observer.Expect('Text 1', '1/Yes/1/Yes/0');
+        Observer.Expect('Text 2024-01-31', '1/Yes/1/Yes/0');
+        Observer.Expect('Date', '1/Yes/1/Yes/0');
+        Observer.Expect('DateTime', '1/Yes/1/Yes/0');
+        Observer.Expect('Time', '1/Yes/1/Yes/0');
+        Observer.Expect('Duration', '1/Yes/1/Yes/0');
+        Observer.Expect('Byte 1', '1/Yes/1/Yes/0');
+        Observer.Expect('Char 1', '1/Yes/1/Yes/0');
+        Observer.Expect('Code 1', '1/Yes/1/Yes/0');
+        Observer.Expect('null', '1/Yes/1/Yes/0');
+        Observer.Expect('undefined', '1/Yes/1/Yes/0');
+        Observer.Expect('never set', '1/Yes/1/Yes/0');
+        Observer.Verify();
+    end;
+
     // a token never assigned, one that IsValue (touched), AsValue (value) or a failed ReadFrom (failed) used first, and one read or set
     // afterwards, each stored and searched; a fact lists the states that find the stored one.
     [Test]
