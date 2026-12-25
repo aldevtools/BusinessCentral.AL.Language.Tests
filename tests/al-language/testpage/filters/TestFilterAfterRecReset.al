@@ -113,6 +113,7 @@ codeunit 69861 "LT FSR Test"
         if ThenFilter = 'armfirst' then begin
             if not TryChange_List_OWN(P) then
                 Observer.ObserveError('change');
+            Observer.Observe('log after arm', Ctl.Log());
         end;
         if not TryFilter_List(P, Component, Quantity) then
             Observer.ObserveError('filter');
@@ -232,6 +233,7 @@ codeunit 69861 "LT FSR Test"
         if ThenFilter = 'armfirst' then begin
             if not TryChange_TList_OWN(P) then
                 Observer.ObserveError('change');
+            Observer.Observe('log after arm', Ctl.Log());
         end;
         if not TryFilter_TList(P, Component, Quantity) then
             Observer.ObserveError('filter');
@@ -351,6 +353,7 @@ codeunit 69861 "LT FSR Test"
         if ThenFilter = 'armfirst' then begin
             if not TryChange_SrcPart_HOST(P) then
                 Observer.ObserveError('change');
+            Observer.Observe('log after arm', Ctl.Log());
         end;
         if not TryFilter_SrcPart(P, Component, Quantity) then
             Observer.ObserveError('filter');
@@ -404,6 +407,7 @@ codeunit 69861 "LT FSR Test"
         if ThenFilter = 'armfirst' then begin
             if not TryChange_SrcPart_PART(P) then
                 Observer.ObserveError('change');
+            Observer.Observe('log after arm', Ctl.Log());
         end;
         if not TryFilter_SrcPart(P, Component, Quantity) then
             Observer.ObserveError('filter');
@@ -523,6 +527,7 @@ codeunit 69861 "LT FSR Test"
         if ThenFilter = 'armfirst' then begin
             if not TryChange_SrcTPart_HOST(P) then
                 Observer.ObserveError('change');
+            Observer.Observe('log after arm', Ctl.Log());
         end;
         if not TryFilter_SrcTPart(P, Component, Quantity) then
             Observer.ObserveError('filter');
@@ -642,6 +647,7 @@ codeunit 69861 "LT FSR Test"
         if ThenFilter = 'armfirst' then begin
             if not TryChange_Part_HOST(P) then
                 Observer.ObserveError('change');
+            Observer.Observe('log after arm', Ctl.Log());
         end;
         if not TryFilter_Part(P, Component, Quantity) then
             Observer.ObserveError('filter');
@@ -761,6 +767,7 @@ codeunit 69861 "LT FSR Test"
         if ThenFilter = 'armfirst' then begin
             if not TryChange_TPart_HOST(P) then
                 Observer.ObserveError('change');
+            Observer.Observe('log after arm', Ctl.Log());
         end;
         if not TryFilter_TPart(P, Component, Quantity) then
             Observer.ObserveError('filter');
@@ -814,6 +821,7 @@ codeunit 69861 "LT FSR Test"
         if ThenFilter = 'armfirst' then begin
             if not TryChange_TPart_PART(P) then
                 Observer.ObserveError('change');
+            Observer.Observe('log after arm', Ctl.Log());
         end;
         if not TryFilter_TPart(P, Component, Quantity) then
             Observer.ObserveError('filter');
@@ -933,6 +941,7 @@ codeunit 69861 "LT FSR Test"
         if ThenFilter = 'armfirst' then begin
             if not TryChange_TrgList_AGR(P) then
                 Observer.ObserveError('change');
+            Observer.Observe('log after arm', Ctl.Log());
         end;
         if not TryFilter_TrgList(P, Component, Quantity) then
             Observer.ObserveError('filter');
@@ -986,6 +995,7 @@ codeunit 69861 "LT FSR Test"
         if ThenFilter = 'armfirst' then begin
             if not TryChange_TrgList_FIND(P) then
                 Observer.ObserveError('change');
+            Observer.Observe('log after arm', Ctl.Log());
         end;
         if not TryFilter_TrgList(P, Component, Quantity) then
             Observer.ObserveError('filter');
@@ -1105,6 +1115,7 @@ codeunit 69861 "LT FSR Test"
         if ThenFilter = 'armfirst' then begin
             if not TryChange_TrgPart_AGR(P) then
                 Observer.ObserveError('change');
+            Observer.Observe('log after arm', Ctl.Log());
         end;
         if not TryFilter_TrgPart(P, Component, Quantity) then
             Observer.ObserveError('filter');
@@ -1158,6 +1169,7 @@ codeunit 69861 "LT FSR Test"
         if ThenFilter = 'armfirst' then begin
             if not TryChange_TrgPart_FIND(P) then
                 Observer.ObserveError('change');
+            Observer.Observe('log after arm', Ctl.Log());
         end;
         if not TryFilter_TrgPart(P, Component, Quantity) then
             Observer.ObserveError('filter');
