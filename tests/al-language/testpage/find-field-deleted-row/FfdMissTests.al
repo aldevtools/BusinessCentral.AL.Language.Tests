@@ -62,7 +62,7 @@ codeunit 68006 "LT FFD Miss After Delete"
     end;
 
     [Test]
-    procedure Card_GoToKey_WrongType()
+    procedure Card_GoToKey_IntegerValue_NoSuchRow()
     var
         P: TestPage "LT FFD Card";
         Row: Record "LT FFD Row";

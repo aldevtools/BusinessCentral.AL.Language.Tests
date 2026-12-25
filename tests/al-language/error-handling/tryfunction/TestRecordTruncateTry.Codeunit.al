@@ -116,8 +116,8 @@ codeunit 60923 "Test Record Truncate Try"
 
     [Test]
     procedure Truncate_InsideATryFunction_HasTheErrorCodeDbOk()
-    // CLAIM: the trapped refusal has the error code DB:Ok, through a Record variable and a
-    // RecordRef, directly in the try function and one call below it.
+    // CLAIM: the trapped refusal has the error code DB:Ok, through a Record variable (directly in
+    // the try function and one call below it) and through a RecordRef (directly in the try function).
     begin
         Initialize();
         SeedOneRow();

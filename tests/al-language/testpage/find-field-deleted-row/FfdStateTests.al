@@ -5,7 +5,7 @@
 // Claim: the same misses on other page states: page extensions with row triggers, Editable or InsertAllowed false,
 // a temporary source, a new record, a part, and a row that was renamed.
 
-codeunit 68009 "LT FFD State Key Miss"
+codeunit 68009 "LT FFD State Misses"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -383,44 +383,6 @@ codeunit 68009 "LT FFD State Key Miss"
             Error('noerr');
         end;
         Seen(P."Code".Value(), P.Descr.Value(), 'OBS|The row does not exist on the TestPage.|TestRowNotFound|cur=/|log=|rows=');
-    end;
-}
-
-codeunit 68010 "LT FFD State Find Moved"
-{
-    Subtype = Test;
-    TestPermissions = Disabled;
-
-    local procedure Setup(Codes: Text)
-    var
-        Row: Record "LT FFD Row";
-        C: Text;
-    begin
-        Row.DeleteAll();
-        foreach C in Codes.Split(',') do
-            if C <> '' then begin
-                Row."Code" := CopyStr(C, 1, 10);
-                Row.Descr := CopyStr(LowerCase(C), 1, 30);
-                Row.Insert();
-            end;
-        Commit();
-        ClearLastError();
-    end;
-
-    local procedure Seen(Code: Text; Descr: Text; Expected: Text)
-    var
-        Row: Record "LT FFD Row";
-        Log: Codeunit "LT FFD Log";
-        Keys: Text;
-        Got: Text;
-    begin
-        if Row.FindSet() then
-            repeat
-                Keys += Row."Code" + ',';
-            until Row.Next() = 0;
-        Got := StrSubstNo('OBS|%1|%2|cur=%3/%4|log=%5|rows=%6', GetLastErrorText(), GetLastErrorCode(), Code, Descr, Log.Get(), Keys);
-        if Got <> Expected then
-            Error('%1', Got);
     end;
 
     [Test]
@@ -817,44 +779,6 @@ codeunit 68010 "LT FFD State Find Moved"
             Error('noerr');
         end;
         Seen(P."Code".Value(), P.Descr.Value(), 'OBS|The row does not exist on the TestPage.|TestRowNotFound|cur=X/b|log=|rows=A,C,D,X,');
-    end;
-}
-
-codeunit 68012 "LT FFD State Find Pages"
-{
-    Subtype = Test;
-    TestPermissions = Disabled;
-
-    local procedure Setup(Codes: Text)
-    var
-        Row: Record "LT FFD Row";
-        C: Text;
-    begin
-        Row.DeleteAll();
-        foreach C in Codes.Split(',') do
-            if C <> '' then begin
-                Row."Code" := CopyStr(C, 1, 10);
-                Row.Descr := CopyStr(LowerCase(C), 1, 30);
-                Row.Insert();
-            end;
-        Commit();
-        ClearLastError();
-    end;
-
-    local procedure Seen(Code: Text; Descr: Text; Expected: Text)
-    var
-        Row: Record "LT FFD Row";
-        Log: Codeunit "LT FFD Log";
-        Keys: Text;
-        Got: Text;
-    begin
-        if Row.FindSet() then
-            repeat
-                Keys += Row."Code" + ',';
-            until Row.Next() = 0;
-        Got := StrSubstNo('OBS|%1|%2|cur=%3/%4|log=%5|rows=%6', GetLastErrorText(), GetLastErrorCode(), Code, Descr, Log.Get(), Keys);
-        if Got <> Expected then
-            Error('%1', Got);
     end;
 
     [Test]
