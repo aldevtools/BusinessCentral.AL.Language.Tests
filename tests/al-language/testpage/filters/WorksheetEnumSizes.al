@@ -1,7 +1,7 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/testfilter/testfilter-setfilter-method
 // Scope: in-scope
 // Fixtures used: Probe Observer (codeunit 69160); own objects (enums WLS E1..E10, table WLS Row, pages WLS H, WLS Log, WLS Tests)
-// Probe: from al-runner issue 8230 (a search page whose test filters a Boolean or Enum field with a text that starts with '='). The file measures, on a temporary List and Worksheet and a database List and Worksheet, a dropped "=" text on Enum fields with 1, 4 and 10 members, with and without captions equal to the names, and the text forms around the "=" (quotes, blanks, empty parts of a list, a CaptionML caption). Rows: 3 (first, middle and last member). Cursor goes to row 3 first.
+// Probe: from al-runner issue 8230 (a search page whose test filters a Boolean or Enum field with a text that starts with '='). The file measures, on a temporary List and Worksheet and a database List and Worksheet, a dropped "=" text on Enum fields with 1, 4 and 10 members, with and without captions equal to the names, and the text forms around the "=" (quotes, blanks, empty parts of a list, a CaptionML caption). The 1-member and 10-member fields are measured on temporary pages only; the database pages have 4-member cells only (three on the Worksheet, one on the List). Rows: 3 (first, middle and last member). Cursor goes to row 3 first.
 // local object: the page shapes and the enums are what the tests check.
 // What BC did: see the assertions (measured on a local BC sandbox; every assertion passed on each version below).
 // BC versions: 27.5, 28.5, 29.0

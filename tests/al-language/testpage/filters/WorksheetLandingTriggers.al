@@ -1,7 +1,7 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/testfilter/testfilter-setfilter-method
 // Scope: in-scope
 // Fixtures used: Probe Observer (codeunit 69160); own objects (enum WLT Doc, table WLT Line, pages WLT H, WLT Log, WLT Tests)
-// Probe: from al-runner issue 8230 (a search page whose test filters a Boolean or Enum field with a text that starts with '='). The file measures the order of the host triggers after a dropped "=" text on a Worksheet (temporary and database table) and a temporary List with OnFindRecord alone, with OnNextRecord, with neither, each of them with OnAfterGetRecord, with OnAfterGetCurrRecord, with both and with neither (page names: source W/D/L, find f-, next -n, row triggers a- -c). 6 rows and 3 rows; the cursor goes to the last of 3 rows first, or to row 3 of 6.
+// Probe: from al-runner issue 8230 (a search page whose test filters a Boolean or Enum field with a text that starts with '='). The file measures the order of the host triggers after a dropped "=" text on a Worksheet (temporary and database table) and a temporary List with OnFindRecord alone, with OnNextRecord, with neither, each of them with OnAfterGetRecord, with OnAfterGetCurrRecord, with both and with neither (page names: source W/D/L, find f-, next -n, row triggers a- -c). All 16 trigger sets run on the temporary Worksheet, four each on the database Worksheet and the temporary List. 6 rows and 3 rows; the cursor goes to the last of 3 rows first, or to row 3 of 6.
 // local object: the page shapes and the enums are what the tests check.
 // What BC did: see the assertions (measured on a local BC sandbox; every assertion passed on each version below).
 // BC versions: 27.5, 28.5, 29.0

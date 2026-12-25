@@ -15,7 +15,9 @@
 //   The FactBox logs OnAfterGetRecord and OnAfterGetCurrRecord. Every trigger appends to the log codeunit WLD Log; the test reads and clears it.
 // Cells per page and open mode (Edit, View): a drop on Boolean IsHist ('=0') from row 3 and from row 1; a drop on the Enum DocType ('=Order') from
 //   row 3; controls: no filter call, SetFilter with an empty text, and a real filter ('<>Order'); a changed Name (SetValue) followed by a drop, by
-//   an empty text and by a real filter. After each call: GetFilter, the current Id, the log, then Next() and First() with their logs.
+//   an empty text and by a real filter. After each call without a changed Name: GetFilter, the current Id, the log, then Next() and First() with their
+//   logs. The changed-Name (SetValue) cells read no GetFilter and call neither Next() nor First(): they read the Name and the log, then the Name
+//   after GoToKey(3) and the log.
 // local object: the page shapes (Worksheet, source table temporary or not, FactBox on another table, record-read triggers) are what the tests check.
 // What BC did: see the assertions (measured on a local BC sandbox; every assertion passed on each version below).
 // BC versions: 27.5, 28.5, 29.0
