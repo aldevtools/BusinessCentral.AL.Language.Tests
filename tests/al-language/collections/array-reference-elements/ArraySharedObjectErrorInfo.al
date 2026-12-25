@@ -7,7 +7,8 @@
 // Probe: written against al-runner issue 10653. The elements of an array of ErrorInfo share one object (corpus "LRE ErrorInfo Tests", same folder). This file
 //   measures what gives an element another object and what gives the shared one back: CopyArray (whole, from position 2, from the array a procedure
 //   returns), `:=` from a variable, an element and a function result, Clear and ClearAll after that, an array, an element or a variable as a by-value
-//   and as a `var` argument, a row of a two-dimensional array, ClearAll in a table, a page, a report, an extension and the owner of a codeunit, and Clear and Reset of a record.
+//   and as a `var` argument, a row of a two-dimensional array, ClearAll in a table, a page, a report, an extension and the owner of a codeunit,
+//   Clear and Reset of a record, and a page that validates or saves a row of the table with the array.
 codeunit 83087 "COL ASO EI Holder"
 {
     var
@@ -47,6 +48,7 @@ codeunit 83087 "COL ASO EI Holder"
 codeunit 83088 "COL ASO EI Tests"
 {
     Subtype = Test;
+    TestPermissions = Disabled;
 
     var
         G: array[3] of ErrorInfo;
@@ -1246,6 +1248,125 @@ codeunit 83088 "COL ASO EI Tests"
     end;
 
     [Test]
+    procedure ErrorInfo_Page_SetValueAfterFill_ArrayOfSourceTable()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "COL ASO Paged";
+        Card: TestPage "COL ASO Paged Card";
+    begin
+        Initialize();
+
+        OpenPaged(Card);
+        Card.Fill.Invoke();
+        Card.Payload.SetValue(5);
+        Card.Show.Invoke();
+        Observer.Observe('shown', SelectStr(3, Card.Shown.Value()));
+        Observer.Observe('shownext', SelectStr(3, Card.ShownExt.Value()));
+        Observer.Observe('counter', Card.ShownCounter.Value());
+        Card.Close();
+        Row.Get(1);
+        Observer.Observe('validate', SelectStr(3, Row.SeenInValidate));
+        Observer.Observe('save', SelectStr(3, Row.SeenInSave));
+        Observer.Expect('shown', '<a/a>');
+        Observer.Expect('shownext', '<a/a>');
+        Observer.Expect('counter', '0');
+        Observer.Expect('validate', '<a/a>');
+        Observer.Expect('save', '<a/a>');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure ErrorInfo_Page_ActionsOnly_ArrayOfSourceTable()
+    var
+        Observer: Codeunit "Probe Observer";
+        Card: TestPage "COL ASO Paged Card";
+    begin
+        Initialize();
+
+        OpenPaged(Card);
+        Card.Fill.Invoke();
+        Card.Show.Invoke();
+        Observer.Observe('shown', SelectStr(3, Card.Shown.Value()));
+        Observer.Observe('shownext', SelectStr(3, Card.ShownExt.Value()));
+        Observer.Observe('counter', Card.ShownCounter.Value());
+        Card.Close();
+        Observer.Expect('shown', '<a/x>');
+        Observer.Expect('shownext', '<a/x>');
+        Observer.Expect('counter', '7');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure ErrorInfo_Page_SaveAfterFill_ArrayOfSourceTable()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "COL ASO Paged";
+        Card: TestPage "COL ASO Paged Card";
+    begin
+        Initialize();
+
+        OpenPaged(Card);
+        Card.Payload.SetValue(5);
+        Card.Fill.Invoke();
+        Card.Payload.SetValue(6);
+        Card.Fill.Invoke();
+        Card.Close();
+        Row.Get(1);
+        Observer.Observe('validate', SelectStr(3, Row.SeenInValidate));
+        Observer.Observe('save', SelectStr(3, Row.SeenInSave));
+        Observer.Expect('validate', '<a/a>');
+        Observer.Expect('save', '<a/a>');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure ErrorInfo_Page_NewRowKeySetByAction_ArrayOfSourceTable()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "COL ASO Paged";
+        Card: TestPage "COL ASO Paged Card";
+    begin
+        Initialize();
+
+        Row.DeleteAll();
+        Card.OpenNew();
+        Card.FillAndSetKey.Invoke();
+        Card.Close();
+        Row.Get(9);
+        Observer.Observe('save', SelectStr(3, Row.SeenInSave));
+        Observer.Expect('save', '<a/a>');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure ErrorInfo_Page_NewRowKeyTyped_ArrayOfSourceTable()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "COL ASO Paged";
+        Card: TestPage "COL ASO Paged Card";
+    begin
+        Initialize();
+
+        Row.DeleteAll();
+        Card.OpenNew();
+        Card.Fill.Invoke();
+        Card.Id.SetValue(8);
+        Card.Fill.Invoke();
+        Card.Show.Invoke();
+        Observer.Observe('shown', SelectStr(3, Card.Shown.Value()));
+        Observer.Observe('shownext', SelectStr(3, Card.ShownExt.Value()));
+        Observer.Observe('counter', Card.ShownCounter.Value());
+        Card.Close();
+        Row.Get(8);
+        Observer.Observe('save', SelectStr(3, Row.SeenInSave));
+        Observer.Expect('shown', '<a/x>');
+        Observer.Expect('shownext', '<a/x>');
+        Observer.Expect('counter', '7');
+        Observer.Expect('save', '<a/a>');
+        Observer.Verify();
+    end;
+
+    [Test]
     procedure ErrorInfo_Create_IntoElements()
     var
         Observer: Codeunit "Probe Observer";
@@ -1312,6 +1433,17 @@ codeunit 83088 "COL ASO EI Tests"
         Observer.Observe('x', Rd(X));
         Observer.Expect('x', 'b');
         Observer.Verify();
+    end;
+
+    local procedure OpenPaged(var Card: TestPage "COL ASO Paged Card")
+    var
+        Row: Record "COL ASO Paged";
+    begin
+        Row.DeleteAll();
+        Row.Id := 1;
+        Row.Insert();
+        Card.OpenEdit();
+        Card.GoToKey(1);
     end;
 
     local procedure Initialize()
