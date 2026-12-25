@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/report/reportinstance-language-property
 // Scope: in-scope
-// Fixtures used: Probe Observer (69160); Temp Blob (System Application); own enum, table, report and codeunits 50202 - 50206.
+// Fixtures used: Probe Observer (69160); Temp Blob (System Application); own enum, table, report and codeunits 50202 - 50206, report 50213.
 // local object: the captions per language, the columns and the trigger that sets the language are what the tests measure.
 // Probe (al-runner issue 6924): what an Enum and an Option column write in the dataset when the language of the report is not the language of the session.
 //   ReportLanguageNotRunFormats.al has an Option column without captions, and ReportColumn_OptionCaptionML_CaptionPerLanguage (XTablePropsTests.al) changes the
@@ -12,11 +12,20 @@
 //   start: SaveAs of a report variable as Xml; the static Report.SaveAs for OnPreReport with 2067 and 1031.
 //   columns: EnumF = Enum field (member Invoice has ENU, NLB and DEU, Plain one Caption, Bare no caption); EnumV = Enum variable; EnumT = Format of the Enum;
 //   OptF = Option field with OptionCaptionML; OptC = the same field with OptionCaptionML on the column; OptP = Option field with OptionCaption;
-//   OptB = Option field without captions; OptT = Format of OptF; Cap = FieldCaption of the Enum field; EnumK = the Enum field in a child data item.
+//   OptB = Option field without captions; OptT = Format of OptF; Cap = FieldCaption of the Enum field; EnumK = the Enum field of the parent in a child data item.
+//   ChildDataItemOwnField tests, second report: the parent item has OwnQ = Row.Kind; the child item, over the same table, has ChildOwn = Kind, ChildOwnQ = Line.Kind,
+//     ChildOpt = Opt and ChildParent = Row.Kind.
 // Observed: r1 to r4 = the columns of the rows (members Invoice, Plain, Bare and the blank one), langs = the language attribute of every DataItem element;
 //   error = the error text when SaveAs returns false; raw = the start of the output when no row was found in it.
 // Not measured: an enum value that is no member, an enum extension, translation files, a request page, layouts other than Xml, FormatRegion.
-// Results: still measuring (every test ends with Observer.Finish until the values of BC are in).
+// Results (BC 27.5, 28.5 and 29.0 gave the same values):
+//   - The language of the report decides, wherever it is set. The language attribute of the DataItem elements names the same language.
+//   - CurrReport.Language wins over the language of the session. A change in OnAfterGetRecord counts from that row on.
+//   - EnumF, OptF and OptC write the caption in the language of the report. A language without a caption (1036, 1043) writes the ENU caption; 1043 does not take NLB.
+//   - EnumV (a variable) and EnumK (the field of the parent, in a child data item) write the name of the member in every language.
+//   - EnumT and OptT (Format) and Cap (FieldCaption) follow the language of the report too. OptC writes the captions of the column, not those of the field.
+//   - A member without a caption writes its name; the blank member writes one space.
+//   - Predicted, not confirmed by BC yet: the four ChildDataItemOwnField tests.
 // BC versions: 27, 28, 29
 
 enum 50202 "LT RLE Kind"
@@ -143,6 +152,37 @@ report 50204 "LT RLE Rpt"
     end;
 }
 
+report 50213 "LT RLE Child Rpt"
+{
+    UsageCategory = None;
+
+    dataset
+    {
+        dataitem(Row; "LT RLE Row")
+        {
+            DataItemTableView = sorting("Entry No.");
+            column(OwnQ; Row.Kind) { }
+            dataitem(Line; "LT RLE Row")
+            {
+                DataItemLink = "Entry No." = field("Entry No.");
+                DataItemTableView = sorting("Entry No.");
+                column(ChildOwn; Kind) { }
+                column(ChildOwnQ; Line.Kind) { }
+                column(ChildOpt; Opt) { }
+                column(ChildParent; Row.Kind) { }
+            }
+
+            trigger OnAfterGetRecord()
+            begin
+                CurrReport.Language := Mode.GetLanguageId();
+            end;
+        }
+    }
+
+    var
+        Mode: Codeunit "LT RLE Mode";
+}
+
 codeunit 50206 "LT RLE Tests"
 {
     Subtype = Test;
@@ -255,353 +295,659 @@ codeunit 50206 "LT RLE Tests"
         exit(CopyStr(Rest, 1, EndPos - 1));
     end;
 
+    local procedure RunChild(var Observer: Codeunit "Probe Observer"; LanguageId: Integer)
+    var
+        TempBlob: Codeunit "Temp Blob";
+        Rpt: Report "LT RLE Child Rpt";
+        InS: InStream;
+        OutS: OutStream;
+        Line: Text;
+        RowText: Text;
+        RowNo: Integer;
+        SessionLanguage: Integer;
+        Saved: Boolean;
+    begin
+        Initialize();
+        Mode.SetMode('', LanguageId);
+        TempBlob.CreateOutStream(OutS, TextEncoding::UTF8);
+        SessionLanguage := GlobalLanguage();
+        GlobalLanguage(1033);
+        Saved := Rpt.SaveAs('', ReportFormat::Xml, OutS);
+        GlobalLanguage(SessionLanguage);
+        Mode.SetMode('', 0);
+        Observer.Observe('saved', Format(Saved, 0, 9));
+        TempBlob.CreateInStream(InS, TextEncoding::UTF8);
+        while not InS.EOS() do begin
+            InS.ReadText(Line);
+            Line := Line.Trim();
+            if Line.StartsWith('<Column name="OwnQ"') and (RowText <> '') then begin
+                RowNo += 1;
+                Observer.Observe('r' + Format(RowNo), RowText);
+                RowText := '';
+            end;
+            if Line.StartsWith('<Column name="') then
+                RowText += Between(Line, 'name="', '"') + '=' + Between(Line, '>', '</Column>') + ';';
+        end;
+        Observer.Observe('r' + Format(RowNo + 1), RowText);
+    end;
+
     [Test]
-    procedure EnumColumn_NoLanguage()
-    // CLAIM: control: the session language is 1033 and the report sets nothing: the Enum and Option columns.
+    procedure EnumColumn_NoLanguage_CaptionsENU()
+    // CLAIM: control: the session language is 1033 and the report sets nothing: the captions are ENU; the Enum variable and the Enum field of the parent write the member name.
     var
         Observer: Codeunit "Probe Observer";
     begin
         Run(Observer, 'none', 1033, false);
-        Observer.Finish();
+        Observer.Expect('saved', 'true');
+        Observer.Expect('r1', 'EnumF=Invoice en;EnumV=Invoice;EnumT=Invoice en;OptF=O1 en;OptC=C1 en;OptP=P1;OptB=Invoice;OptT=O1 en;Cap=Kind en;EnumK=Invoice;');
+        Observer.Expect('r2', 'EnumF=Plain one;EnumV=Plain;EnumT=Plain one;OptF=O2 en;OptC=C2 en;OptP=P2;OptB=Plain;OptT=O2 en;Cap=Kind en;EnumK=Plain;');
+        Observer.Expect('r3', 'EnumF=Bare;EnumV=Bare;EnumT=Bare;OptF=O3 en;OptC=C3 en;OptP=P3;OptB=Bare;OptT=O3 en;Cap=Kind en;EnumK=Bare;');
+        Observer.Expect('r4', 'EnumF= ;EnumV= ;EnumT= ;OptF= ;OptC= ;OptP= ;OptB= ;OptT= ;Cap=Kind en;EnumK= ;');
+        Observer.Expect('langs', 'en-US  en-US  en-US  en-US');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure EnumColumn_OnInitReport_2067()
-    // CLAIM: CurrReport.Language is set to 2067 in OnInitReport (with captions): the Enum and Option columns.
+    procedure EnumColumn_OnInitReport_2067_CaptionsNLB()
+    // CLAIM: CurrReport.Language is set to 2067 in OnInitReport (with captions): the captions are NLB; the Enum variable and the Enum field of the parent write the member name.
     var
         Observer: Codeunit "Probe Observer";
     begin
         Run(Observer, 'init', 2067, false);
-        Observer.Finish();
+        Observer.Expect('saved', 'true');
+        Observer.Expect('r1', 'EnumF=Invoice be;EnumV=Invoice;EnumT=Invoice be;OptF=O1 be;OptC=C1 be;OptP=P1;OptB=Invoice;OptT=O1 be;Cap=Kind be;EnumK=Invoice;');
+        Observer.Expect('r2', 'EnumF=Plain one;EnumV=Plain;EnumT=Plain one;OptF=O2 be;OptC=C2 be;OptP=P2;OptB=Plain;OptT=O2 be;Cap=Kind be;EnumK=Plain;');
+        Observer.Expect('r3', 'EnumF=Bare;EnumV=Bare;EnumT=Bare;OptF=O3 be;OptC=C3 be;OptP=P3;OptB=Bare;OptT=O3 be;Cap=Kind be;EnumK=Bare;');
+        Observer.Expect('r4', 'EnumF= ;EnumV= ;EnumT= ;OptF= ;OptC= ;OptP= ;OptB= ;OptT= ;Cap=Kind be;EnumK= ;');
+        Observer.Expect('langs', 'nl-BE  nl-BE  nl-BE  nl-BE');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure EnumColumn_OnInitReport_1031()
-    // CLAIM: CurrReport.Language is set to 1031 in OnInitReport (with captions): the Enum and Option columns.
+    procedure EnumColumn_OnInitReport_1031_CaptionsDEU()
+    // CLAIM: CurrReport.Language is set to 1031 in OnInitReport (with captions): the captions are DEU; the Enum variable and the Enum field of the parent write the member name.
     var
         Observer: Codeunit "Probe Observer";
     begin
         Run(Observer, 'init', 1031, false);
-        Observer.Finish();
+        Observer.Expect('saved', 'true');
+        Observer.Expect('r1', 'EnumF=Invoice de;EnumV=Invoice;EnumT=Invoice de;OptF=O1 de;OptC=C1 de;OptP=P1;OptB=Invoice;OptT=O1 de;Cap=Kind de;EnumK=Invoice;');
+        Observer.Expect('r2', 'EnumF=Plain one;EnumV=Plain;EnumT=Plain one;OptF=O2 de;OptC=C2 de;OptP=P2;OptB=Plain;OptT=O2 de;Cap=Kind de;EnumK=Plain;');
+        Observer.Expect('r3', 'EnumF=Bare;EnumV=Bare;EnumT=Bare;OptF=O3 de;OptC=C3 de;OptP=P3;OptB=Bare;OptT=O3 de;Cap=Kind de;EnumK=Bare;');
+        Observer.Expect('r4', 'EnumF= ;EnumV= ;EnumT= ;OptF= ;OptC= ;OptP= ;OptB= ;OptT= ;Cap=Kind de;EnumK= ;');
+        Observer.Expect('langs', 'de-DE  de-DE  de-DE  de-DE');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure EnumColumn_OnInitReport_1036()
-    // CLAIM: CurrReport.Language is set to 1036 in OnInitReport (without a caption): the Enum and Option columns.
+    procedure EnumColumn_OnInitReport_1036_CaptionsENU()
+    // CLAIM: CurrReport.Language is set to 1036 in OnInitReport (without a caption): the captions are ENU; the Enum variable and the Enum field of the parent write the member name.
     var
         Observer: Codeunit "Probe Observer";
     begin
         Run(Observer, 'init', 1036, false);
-        Observer.Finish();
+        Observer.Expect('saved', 'true');
+        Observer.Expect('r1', 'EnumF=Invoice en;EnumV=Invoice;EnumT=Invoice en;OptF=O1 en;OptC=C1 en;OptP=P1;OptB=Invoice;OptT=O1 en;Cap=Kind en;EnumK=Invoice;');
+        Observer.Expect('r2', 'EnumF=Plain one;EnumV=Plain;EnumT=Plain one;OptF=O2 en;OptC=C2 en;OptP=P2;OptB=Plain;OptT=O2 en;Cap=Kind en;EnumK=Plain;');
+        Observer.Expect('r3', 'EnumF=Bare;EnumV=Bare;EnumT=Bare;OptF=O3 en;OptC=C3 en;OptP=P3;OptB=Bare;OptT=O3 en;Cap=Kind en;EnumK=Bare;');
+        Observer.Expect('r4', 'EnumF= ;EnumV= ;EnumT= ;OptF= ;OptC= ;OptP= ;OptB= ;OptT= ;Cap=Kind en;EnumK= ;');
+        Observer.Expect('langs', 'fr-FR  fr-FR  fr-FR  fr-FR');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure EnumColumn_OnInitReport_1043()
-    // CLAIM: CurrReport.Language is set to 1043 in OnInitReport (without a caption, NLB has one): the Enum and Option columns.
+    procedure EnumColumn_OnInitReport_1043_CaptionsENU()
+    // CLAIM: CurrReport.Language is set to 1043 in OnInitReport (without a caption, NLB has one): the captions are ENU; the Enum variable and the Enum field of the parent write the member name.
     var
         Observer: Codeunit "Probe Observer";
     begin
         Run(Observer, 'init', 1043, false);
-        Observer.Finish();
+        Observer.Expect('saved', 'true');
+        Observer.Expect('r1', 'EnumF=Invoice en;EnumV=Invoice;EnumT=Invoice en;OptF=O1 en;OptC=C1 en;OptP=P1;OptB=Invoice;OptT=O1 en;Cap=Kind en;EnumK=Invoice;');
+        Observer.Expect('r2', 'EnumF=Plain one;EnumV=Plain;EnumT=Plain one;OptF=O2 en;OptC=C2 en;OptP=P2;OptB=Plain;OptT=O2 en;Cap=Kind en;EnumK=Plain;');
+        Observer.Expect('r3', 'EnumF=Bare;EnumV=Bare;EnumT=Bare;OptF=O3 en;OptC=C3 en;OptP=P3;OptB=Bare;OptT=O3 en;Cap=Kind en;EnumK=Bare;');
+        Observer.Expect('r4', 'EnumF= ;EnumV= ;EnumT= ;OptF= ;OptC= ;OptP= ;OptB= ;OptT= ;Cap=Kind en;EnumK= ;');
+        Observer.Expect('langs', 'nl-NL  nl-NL  nl-NL  nl-NL');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure EnumColumn_OnPreReport_2067()
-    // CLAIM: CurrReport.Language is set to 2067 in OnPreReport (with captions): the Enum and Option columns.
+    procedure EnumColumn_OnPreReport_2067_CaptionsNLB()
+    // CLAIM: CurrReport.Language is set to 2067 in OnPreReport (with captions): the captions are NLB; the Enum variable and the Enum field of the parent write the member name.
     var
         Observer: Codeunit "Probe Observer";
     begin
         Run(Observer, 'pre', 2067, false);
-        Observer.Finish();
+        Observer.Expect('saved', 'true');
+        Observer.Expect('r1', 'EnumF=Invoice be;EnumV=Invoice;EnumT=Invoice be;OptF=O1 be;OptC=C1 be;OptP=P1;OptB=Invoice;OptT=O1 be;Cap=Kind be;EnumK=Invoice;');
+        Observer.Expect('r2', 'EnumF=Plain one;EnumV=Plain;EnumT=Plain one;OptF=O2 be;OptC=C2 be;OptP=P2;OptB=Plain;OptT=O2 be;Cap=Kind be;EnumK=Plain;');
+        Observer.Expect('r3', 'EnumF=Bare;EnumV=Bare;EnumT=Bare;OptF=O3 be;OptC=C3 be;OptP=P3;OptB=Bare;OptT=O3 be;Cap=Kind be;EnumK=Bare;');
+        Observer.Expect('r4', 'EnumF= ;EnumV= ;EnumT= ;OptF= ;OptC= ;OptP= ;OptB= ;OptT= ;Cap=Kind be;EnumK= ;');
+        Observer.Expect('langs', 'nl-BE  nl-BE  nl-BE  nl-BE');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure EnumColumn_OnPreReport_1031()
-    // CLAIM: CurrReport.Language is set to 1031 in OnPreReport (with captions): the Enum and Option columns.
+    procedure EnumColumn_OnPreReport_1031_CaptionsDEU()
+    // CLAIM: CurrReport.Language is set to 1031 in OnPreReport (with captions): the captions are DEU; the Enum variable and the Enum field of the parent write the member name.
     var
         Observer: Codeunit "Probe Observer";
     begin
         Run(Observer, 'pre', 1031, false);
-        Observer.Finish();
+        Observer.Expect('saved', 'true');
+        Observer.Expect('r1', 'EnumF=Invoice de;EnumV=Invoice;EnumT=Invoice de;OptF=O1 de;OptC=C1 de;OptP=P1;OptB=Invoice;OptT=O1 de;Cap=Kind de;EnumK=Invoice;');
+        Observer.Expect('r2', 'EnumF=Plain one;EnumV=Plain;EnumT=Plain one;OptF=O2 de;OptC=C2 de;OptP=P2;OptB=Plain;OptT=O2 de;Cap=Kind de;EnumK=Plain;');
+        Observer.Expect('r3', 'EnumF=Bare;EnumV=Bare;EnumT=Bare;OptF=O3 de;OptC=C3 de;OptP=P3;OptB=Bare;OptT=O3 de;Cap=Kind de;EnumK=Bare;');
+        Observer.Expect('r4', 'EnumF= ;EnumV= ;EnumT= ;OptF= ;OptC= ;OptP= ;OptB= ;OptT= ;Cap=Kind de;EnumK= ;');
+        Observer.Expect('langs', 'de-DE  de-DE  de-DE  de-DE');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure EnumColumn_OnPreReport_1036()
-    // CLAIM: CurrReport.Language is set to 1036 in OnPreReport (without a caption): the Enum and Option columns.
+    procedure EnumColumn_OnPreReport_1036_CaptionsENU()
+    // CLAIM: CurrReport.Language is set to 1036 in OnPreReport (without a caption): the captions are ENU; the Enum variable and the Enum field of the parent write the member name.
     var
         Observer: Codeunit "Probe Observer";
     begin
         Run(Observer, 'pre', 1036, false);
-        Observer.Finish();
+        Observer.Expect('saved', 'true');
+        Observer.Expect('r1', 'EnumF=Invoice en;EnumV=Invoice;EnumT=Invoice en;OptF=O1 en;OptC=C1 en;OptP=P1;OptB=Invoice;OptT=O1 en;Cap=Kind en;EnumK=Invoice;');
+        Observer.Expect('r2', 'EnumF=Plain one;EnumV=Plain;EnumT=Plain one;OptF=O2 en;OptC=C2 en;OptP=P2;OptB=Plain;OptT=O2 en;Cap=Kind en;EnumK=Plain;');
+        Observer.Expect('r3', 'EnumF=Bare;EnumV=Bare;EnumT=Bare;OptF=O3 en;OptC=C3 en;OptP=P3;OptB=Bare;OptT=O3 en;Cap=Kind en;EnumK=Bare;');
+        Observer.Expect('r4', 'EnumF= ;EnumV= ;EnumT= ;OptF= ;OptC= ;OptP= ;OptB= ;OptT= ;Cap=Kind en;EnumK= ;');
+        Observer.Expect('langs', 'fr-FR  fr-FR  fr-FR  fr-FR');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure EnumColumn_OnPreReport_1043()
-    // CLAIM: CurrReport.Language is set to 1043 in OnPreReport (without a caption, NLB has one): the Enum and Option columns.
+    procedure EnumColumn_OnPreReport_1043_CaptionsENU()
+    // CLAIM: CurrReport.Language is set to 1043 in OnPreReport (without a caption, NLB has one): the captions are ENU; the Enum variable and the Enum field of the parent write the member name.
     var
         Observer: Codeunit "Probe Observer";
     begin
         Run(Observer, 'pre', 1043, false);
-        Observer.Finish();
+        Observer.Expect('saved', 'true');
+        Observer.Expect('r1', 'EnumF=Invoice en;EnumV=Invoice;EnumT=Invoice en;OptF=O1 en;OptC=C1 en;OptP=P1;OptB=Invoice;OptT=O1 en;Cap=Kind en;EnumK=Invoice;');
+        Observer.Expect('r2', 'EnumF=Plain one;EnumV=Plain;EnumT=Plain one;OptF=O2 en;OptC=C2 en;OptP=P2;OptB=Plain;OptT=O2 en;Cap=Kind en;EnumK=Plain;');
+        Observer.Expect('r3', 'EnumF=Bare;EnumV=Bare;EnumT=Bare;OptF=O3 en;OptC=C3 en;OptP=P3;OptB=Bare;OptT=O3 en;Cap=Kind en;EnumK=Bare;');
+        Observer.Expect('r4', 'EnumF= ;EnumV= ;EnumT= ;OptF= ;OptC= ;OptP= ;OptB= ;OptT= ;Cap=Kind en;EnumK= ;');
+        Observer.Expect('langs', 'nl-NL  nl-NL  nl-NL  nl-NL');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure EnumColumn_OnAfterGetRecord_2067()
-    // CLAIM: CurrReport.Language is set to 2067 in OnAfterGetRecord of the parent data item (with captions): the Enum and Option columns.
+    procedure EnumColumn_OnAfterGetRecord_2067_CaptionsNLB()
+    // CLAIM: CurrReport.Language is set to 2067 in OnAfterGetRecord of the parent data item (with captions): the captions are NLB; the Enum variable and the Enum field of the parent write the member name.
     var
         Observer: Codeunit "Probe Observer";
     begin
         Run(Observer, 'row', 2067, false);
-        Observer.Finish();
+        Observer.Expect('saved', 'true');
+        Observer.Expect('r1', 'EnumF=Invoice be;EnumV=Invoice;EnumT=Invoice be;OptF=O1 be;OptC=C1 be;OptP=P1;OptB=Invoice;OptT=O1 be;Cap=Kind be;EnumK=Invoice;');
+        Observer.Expect('r2', 'EnumF=Plain one;EnumV=Plain;EnumT=Plain one;OptF=O2 be;OptC=C2 be;OptP=P2;OptB=Plain;OptT=O2 be;Cap=Kind be;EnumK=Plain;');
+        Observer.Expect('r3', 'EnumF=Bare;EnumV=Bare;EnumT=Bare;OptF=O3 be;OptC=C3 be;OptP=P3;OptB=Bare;OptT=O3 be;Cap=Kind be;EnumK=Bare;');
+        Observer.Expect('r4', 'EnumF= ;EnumV= ;EnumT= ;OptF= ;OptC= ;OptP= ;OptB= ;OptT= ;Cap=Kind be;EnumK= ;');
+        Observer.Expect('langs', 'nl-BE  nl-BE  nl-BE  nl-BE');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure EnumColumn_OnAfterGetRecord_1031()
-    // CLAIM: CurrReport.Language is set to 1031 in OnAfterGetRecord of the parent data item (with captions): the Enum and Option columns.
+    procedure EnumColumn_OnAfterGetRecord_1031_CaptionsDEU()
+    // CLAIM: CurrReport.Language is set to 1031 in OnAfterGetRecord of the parent data item (with captions): the captions are DEU; the Enum variable and the Enum field of the parent write the member name.
     var
         Observer: Codeunit "Probe Observer";
     begin
         Run(Observer, 'row', 1031, false);
-        Observer.Finish();
+        Observer.Expect('saved', 'true');
+        Observer.Expect('r1', 'EnumF=Invoice de;EnumV=Invoice;EnumT=Invoice de;OptF=O1 de;OptC=C1 de;OptP=P1;OptB=Invoice;OptT=O1 de;Cap=Kind de;EnumK=Invoice;');
+        Observer.Expect('r2', 'EnumF=Plain one;EnumV=Plain;EnumT=Plain one;OptF=O2 de;OptC=C2 de;OptP=P2;OptB=Plain;OptT=O2 de;Cap=Kind de;EnumK=Plain;');
+        Observer.Expect('r3', 'EnumF=Bare;EnumV=Bare;EnumT=Bare;OptF=O3 de;OptC=C3 de;OptP=P3;OptB=Bare;OptT=O3 de;Cap=Kind de;EnumK=Bare;');
+        Observer.Expect('r4', 'EnumF= ;EnumV= ;EnumT= ;OptF= ;OptC= ;OptP= ;OptB= ;OptT= ;Cap=Kind de;EnumK= ;');
+        Observer.Expect('langs', 'de-DE  de-DE  de-DE  de-DE');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure EnumColumn_OnAfterGetRecord_1036()
-    // CLAIM: CurrReport.Language is set to 1036 in OnAfterGetRecord of the parent data item (without a caption): the Enum and Option columns.
+    procedure EnumColumn_OnAfterGetRecord_1036_CaptionsENU()
+    // CLAIM: CurrReport.Language is set to 1036 in OnAfterGetRecord of the parent data item (without a caption): the captions are ENU; the Enum variable and the Enum field of the parent write the member name.
     var
         Observer: Codeunit "Probe Observer";
     begin
         Run(Observer, 'row', 1036, false);
-        Observer.Finish();
+        Observer.Expect('saved', 'true');
+        Observer.Expect('r1', 'EnumF=Invoice en;EnumV=Invoice;EnumT=Invoice en;OptF=O1 en;OptC=C1 en;OptP=P1;OptB=Invoice;OptT=O1 en;Cap=Kind en;EnumK=Invoice;');
+        Observer.Expect('r2', 'EnumF=Plain one;EnumV=Plain;EnumT=Plain one;OptF=O2 en;OptC=C2 en;OptP=P2;OptB=Plain;OptT=O2 en;Cap=Kind en;EnumK=Plain;');
+        Observer.Expect('r3', 'EnumF=Bare;EnumV=Bare;EnumT=Bare;OptF=O3 en;OptC=C3 en;OptP=P3;OptB=Bare;OptT=O3 en;Cap=Kind en;EnumK=Bare;');
+        Observer.Expect('r4', 'EnumF= ;EnumV= ;EnumT= ;OptF= ;OptC= ;OptP= ;OptB= ;OptT= ;Cap=Kind en;EnumK= ;');
+        Observer.Expect('langs', 'fr-FR  fr-FR  fr-FR  fr-FR');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure EnumColumn_OnAfterGetRecord_1043()
-    // CLAIM: CurrReport.Language is set to 1043 in OnAfterGetRecord of the parent data item (without a caption, NLB has one): the Enum and Option columns.
+    procedure EnumColumn_OnAfterGetRecord_1043_CaptionsENU()
+    // CLAIM: CurrReport.Language is set to 1043 in OnAfterGetRecord of the parent data item (without a caption, NLB has one): the captions are ENU; the Enum variable and the Enum field of the parent write the member name.
     var
         Observer: Codeunit "Probe Observer";
     begin
         Run(Observer, 'row', 1043, false);
-        Observer.Finish();
+        Observer.Expect('saved', 'true');
+        Observer.Expect('r1', 'EnumF=Invoice en;EnumV=Invoice;EnumT=Invoice en;OptF=O1 en;OptC=C1 en;OptP=P1;OptB=Invoice;OptT=O1 en;Cap=Kind en;EnumK=Invoice;');
+        Observer.Expect('r2', 'EnumF=Plain one;EnumV=Plain;EnumT=Plain one;OptF=O2 en;OptC=C2 en;OptP=P2;OptB=Plain;OptT=O2 en;Cap=Kind en;EnumK=Plain;');
+        Observer.Expect('r3', 'EnumF=Bare;EnumV=Bare;EnumT=Bare;OptF=O3 en;OptC=C3 en;OptP=P3;OptB=Bare;OptT=O3 en;Cap=Kind en;EnumK=Bare;');
+        Observer.Expect('r4', 'EnumF= ;EnumV= ;EnumT= ;OptF= ;OptC= ;OptP= ;OptB= ;OptT= ;Cap=Kind en;EnumK= ;');
+        Observer.Expect('langs', 'nl-NL  nl-NL  nl-NL  nl-NL');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure EnumColumn_FirstRowOnly_2067()
-    // CLAIM: CurrReport.Language is set to 2067 in OnAfterGetRecord of the first row, and to 1033 from the second row on (with captions): the Enum and Option columns.
+    procedure EnumColumn_FirstRowOnly_2067_CaptionsNLBThenENU()
+    // CLAIM: CurrReport.Language is set to 2067 in OnAfterGetRecord of the first row, and to 1033 from the second row on (with captions): the captions of the first row are NLB, those of the other rows ENU; the Enum variable and the Enum field of the parent write the member name.
     var
         Observer: Codeunit "Probe Observer";
     begin
         Run(Observer, 'row then back', 2067, false);
-        Observer.Finish();
+        Observer.Expect('saved', 'true');
+        Observer.Expect('r1', 'EnumF=Invoice be;EnumV=Invoice;EnumT=Invoice be;OptF=O1 be;OptC=C1 be;OptP=P1;OptB=Invoice;OptT=O1 be;Cap=Kind be;EnumK=Invoice;');
+        Observer.Expect('r2', 'EnumF=Plain one;EnumV=Plain;EnumT=Plain one;OptF=O2 en;OptC=C2 en;OptP=P2;OptB=Plain;OptT=O2 en;Cap=Kind en;EnumK=Plain;');
+        Observer.Expect('r3', 'EnumF=Bare;EnumV=Bare;EnumT=Bare;OptF=O3 en;OptC=C3 en;OptP=P3;OptB=Bare;OptT=O3 en;Cap=Kind en;EnumK=Bare;');
+        Observer.Expect('r4', 'EnumF= ;EnumV= ;EnumT= ;OptF= ;OptC= ;OptP= ;OptB= ;OptT= ;Cap=Kind en;EnumK= ;');
+        Observer.Expect('langs', 'nl-BE  en-US  en-US  en-US');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure EnumColumn_FirstRowOnly_1031()
-    // CLAIM: CurrReport.Language is set to 1031 in OnAfterGetRecord of the first row, and to 1033 from the second row on (with captions): the Enum and Option columns.
+    procedure EnumColumn_FirstRowOnly_1031_CaptionsDEUThenENU()
+    // CLAIM: CurrReport.Language is set to 1031 in OnAfterGetRecord of the first row, and to 1033 from the second row on (with captions): the captions of the first row are DEU, those of the other rows ENU; the Enum variable and the Enum field of the parent write the member name.
     var
         Observer: Codeunit "Probe Observer";
     begin
         Run(Observer, 'row then back', 1031, false);
-        Observer.Finish();
+        Observer.Expect('saved', 'true');
+        Observer.Expect('r1', 'EnumF=Invoice de;EnumV=Invoice;EnumT=Invoice de;OptF=O1 de;OptC=C1 de;OptP=P1;OptB=Invoice;OptT=O1 de;Cap=Kind de;EnumK=Invoice;');
+        Observer.Expect('r2', 'EnumF=Plain one;EnumV=Plain;EnumT=Plain one;OptF=O2 en;OptC=C2 en;OptP=P2;OptB=Plain;OptT=O2 en;Cap=Kind en;EnumK=Plain;');
+        Observer.Expect('r3', 'EnumF=Bare;EnumV=Bare;EnumT=Bare;OptF=O3 en;OptC=C3 en;OptP=P3;OptB=Bare;OptT=O3 en;Cap=Kind en;EnumK=Bare;');
+        Observer.Expect('r4', 'EnumF= ;EnumV= ;EnumT= ;OptF= ;OptC= ;OptP= ;OptB= ;OptT= ;Cap=Kind en;EnumK= ;');
+        Observer.Expect('langs', 'de-DE  en-US  en-US  en-US');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure EnumColumn_FirstRowOnly_1036()
-    // CLAIM: CurrReport.Language is set to 1036 in OnAfterGetRecord of the first row, and to 1033 from the second row on (without a caption): the Enum and Option columns.
+    procedure EnumColumn_FirstRowOnly_1036_CaptionsENU()
+    // CLAIM: CurrReport.Language is set to 1036 in OnAfterGetRecord of the first row, and to 1033 from the second row on (without a caption): the captions are ENU; the Enum variable and the Enum field of the parent write the member name.
     var
         Observer: Codeunit "Probe Observer";
     begin
         Run(Observer, 'row then back', 1036, false);
-        Observer.Finish();
+        Observer.Expect('saved', 'true');
+        Observer.Expect('r1', 'EnumF=Invoice en;EnumV=Invoice;EnumT=Invoice en;OptF=O1 en;OptC=C1 en;OptP=P1;OptB=Invoice;OptT=O1 en;Cap=Kind en;EnumK=Invoice;');
+        Observer.Expect('r2', 'EnumF=Plain one;EnumV=Plain;EnumT=Plain one;OptF=O2 en;OptC=C2 en;OptP=P2;OptB=Plain;OptT=O2 en;Cap=Kind en;EnumK=Plain;');
+        Observer.Expect('r3', 'EnumF=Bare;EnumV=Bare;EnumT=Bare;OptF=O3 en;OptC=C3 en;OptP=P3;OptB=Bare;OptT=O3 en;Cap=Kind en;EnumK=Bare;');
+        Observer.Expect('r4', 'EnumF= ;EnumV= ;EnumT= ;OptF= ;OptC= ;OptP= ;OptB= ;OptT= ;Cap=Kind en;EnumK= ;');
+        Observer.Expect('langs', 'fr-FR  en-US  en-US  en-US');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure EnumColumn_FirstRowOnly_1043()
-    // CLAIM: CurrReport.Language is set to 1043 in OnAfterGetRecord of the first row, and to 1033 from the second row on (without a caption, NLB has one): the Enum and Option columns.
+    procedure EnumColumn_FirstRowOnly_1043_CaptionsENU()
+    // CLAIM: CurrReport.Language is set to 1043 in OnAfterGetRecord of the first row, and to 1033 from the second row on (without a caption, NLB has one): the captions are ENU; the Enum variable and the Enum field of the parent write the member name.
     var
         Observer: Codeunit "Probe Observer";
     begin
         Run(Observer, 'row then back', 1043, false);
-        Observer.Finish();
+        Observer.Expect('saved', 'true');
+        Observer.Expect('r1', 'EnumF=Invoice en;EnumV=Invoice;EnumT=Invoice en;OptF=O1 en;OptC=C1 en;OptP=P1;OptB=Invoice;OptT=O1 en;Cap=Kind en;EnumK=Invoice;');
+        Observer.Expect('r2', 'EnumF=Plain one;EnumV=Plain;EnumT=Plain one;OptF=O2 en;OptC=C2 en;OptP=P2;OptB=Plain;OptT=O2 en;Cap=Kind en;EnumK=Plain;');
+        Observer.Expect('r3', 'EnumF=Bare;EnumV=Bare;EnumT=Bare;OptF=O3 en;OptC=C3 en;OptP=P3;OptB=Bare;OptT=O3 en;Cap=Kind en;EnumK=Bare;');
+        Observer.Expect('r4', 'EnumF= ;EnumV= ;EnumT= ;OptF= ;OptC= ;OptP= ;OptB= ;OptT= ;Cap=Kind en;EnumK= ;');
+        Observer.Expect('langs', 'nl-NL  en-US  en-US  en-US');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure EnumColumn_ReportVariable_2067()
-    // CLAIM: Language of the report variable is set to 2067 before SaveAs (with captions): the Enum and Option columns.
+    procedure EnumColumn_ReportVariable_2067_CaptionsNLB()
+    // CLAIM: Language of the report variable is set to 2067 before SaveAs (with captions): the captions are NLB; the Enum variable and the Enum field of the parent write the member name.
     var
         Observer: Codeunit "Probe Observer";
     begin
         Run(Observer, 'variable', 2067, false);
-        Observer.Finish();
+        Observer.Expect('saved', 'true');
+        Observer.Expect('r1', 'EnumF=Invoice be;EnumV=Invoice;EnumT=Invoice be;OptF=O1 be;OptC=C1 be;OptP=P1;OptB=Invoice;OptT=O1 be;Cap=Kind be;EnumK=Invoice;');
+        Observer.Expect('r2', 'EnumF=Plain one;EnumV=Plain;EnumT=Plain one;OptF=O2 be;OptC=C2 be;OptP=P2;OptB=Plain;OptT=O2 be;Cap=Kind be;EnumK=Plain;');
+        Observer.Expect('r3', 'EnumF=Bare;EnumV=Bare;EnumT=Bare;OptF=O3 be;OptC=C3 be;OptP=P3;OptB=Bare;OptT=O3 be;Cap=Kind be;EnumK=Bare;');
+        Observer.Expect('r4', 'EnumF= ;EnumV= ;EnumT= ;OptF= ;OptC= ;OptP= ;OptB= ;OptT= ;Cap=Kind be;EnumK= ;');
+        Observer.Expect('langs', 'nl-BE  nl-BE  nl-BE  nl-BE');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure EnumColumn_ReportVariable_1031()
-    // CLAIM: Language of the report variable is set to 1031 before SaveAs (with captions): the Enum and Option columns.
+    procedure EnumColumn_ReportVariable_1031_CaptionsDEU()
+    // CLAIM: Language of the report variable is set to 1031 before SaveAs (with captions): the captions are DEU; the Enum variable and the Enum field of the parent write the member name.
     var
         Observer: Codeunit "Probe Observer";
     begin
         Run(Observer, 'variable', 1031, false);
-        Observer.Finish();
+        Observer.Expect('saved', 'true');
+        Observer.Expect('r1', 'EnumF=Invoice de;EnumV=Invoice;EnumT=Invoice de;OptF=O1 de;OptC=C1 de;OptP=P1;OptB=Invoice;OptT=O1 de;Cap=Kind de;EnumK=Invoice;');
+        Observer.Expect('r2', 'EnumF=Plain one;EnumV=Plain;EnumT=Plain one;OptF=O2 de;OptC=C2 de;OptP=P2;OptB=Plain;OptT=O2 de;Cap=Kind de;EnumK=Plain;');
+        Observer.Expect('r3', 'EnumF=Bare;EnumV=Bare;EnumT=Bare;OptF=O3 de;OptC=C3 de;OptP=P3;OptB=Bare;OptT=O3 de;Cap=Kind de;EnumK=Bare;');
+        Observer.Expect('r4', 'EnumF= ;EnumV= ;EnumT= ;OptF= ;OptC= ;OptP= ;OptB= ;OptT= ;Cap=Kind de;EnumK= ;');
+        Observer.Expect('langs', 'de-DE  de-DE  de-DE  de-DE');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure EnumColumn_ReportVariable_1036()
-    // CLAIM: Language of the report variable is set to 1036 before SaveAs (without a caption): the Enum and Option columns.
+    procedure EnumColumn_ReportVariable_1036_CaptionsENU()
+    // CLAIM: Language of the report variable is set to 1036 before SaveAs (without a caption): the captions are ENU; the Enum variable and the Enum field of the parent write the member name.
     var
         Observer: Codeunit "Probe Observer";
     begin
         Run(Observer, 'variable', 1036, false);
-        Observer.Finish();
+        Observer.Expect('saved', 'true');
+        Observer.Expect('r1', 'EnumF=Invoice en;EnumV=Invoice;EnumT=Invoice en;OptF=O1 en;OptC=C1 en;OptP=P1;OptB=Invoice;OptT=O1 en;Cap=Kind en;EnumK=Invoice;');
+        Observer.Expect('r2', 'EnumF=Plain one;EnumV=Plain;EnumT=Plain one;OptF=O2 en;OptC=C2 en;OptP=P2;OptB=Plain;OptT=O2 en;Cap=Kind en;EnumK=Plain;');
+        Observer.Expect('r3', 'EnumF=Bare;EnumV=Bare;EnumT=Bare;OptF=O3 en;OptC=C3 en;OptP=P3;OptB=Bare;OptT=O3 en;Cap=Kind en;EnumK=Bare;');
+        Observer.Expect('r4', 'EnumF= ;EnumV= ;EnumT= ;OptF= ;OptC= ;OptP= ;OptB= ;OptT= ;Cap=Kind en;EnumK= ;');
+        Observer.Expect('langs', 'fr-FR  fr-FR  fr-FR  fr-FR');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure EnumColumn_ReportVariable_1043()
-    // CLAIM: Language of the report variable is set to 1043 before SaveAs (without a caption, NLB has one): the Enum and Option columns.
+    procedure EnumColumn_ReportVariable_1043_CaptionsENU()
+    // CLAIM: Language of the report variable is set to 1043 before SaveAs (without a caption, NLB has one): the captions are ENU; the Enum variable and the Enum field of the parent write the member name.
     var
         Observer: Codeunit "Probe Observer";
     begin
         Run(Observer, 'variable', 1043, false);
-        Observer.Finish();
+        Observer.Expect('saved', 'true');
+        Observer.Expect('r1', 'EnumF=Invoice en;EnumV=Invoice;EnumT=Invoice en;OptF=O1 en;OptC=C1 en;OptP=P1;OptB=Invoice;OptT=O1 en;Cap=Kind en;EnumK=Invoice;');
+        Observer.Expect('r2', 'EnumF=Plain one;EnumV=Plain;EnumT=Plain one;OptF=O2 en;OptC=C2 en;OptP=P2;OptB=Plain;OptT=O2 en;Cap=Kind en;EnumK=Plain;');
+        Observer.Expect('r3', 'EnumF=Bare;EnumV=Bare;EnumT=Bare;OptF=O3 en;OptC=C3 en;OptP=P3;OptB=Bare;OptT=O3 en;Cap=Kind en;EnumK=Bare;');
+        Observer.Expect('r4', 'EnumF= ;EnumV= ;EnumT= ;OptF= ;OptC= ;OptP= ;OptB= ;OptT= ;Cap=Kind en;EnumK= ;');
+        Observer.Expect('langs', 'nl-NL  nl-NL  nl-NL  nl-NL');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure EnumColumn_GlobalLanguageInReport_2067()
-    // CLAIM: OnPreReport sets GlobalLanguage to 2067 (with captions): the Enum and Option columns.
+    procedure EnumColumn_GlobalLanguageInReport_2067_CaptionsNLB()
+    // CLAIM: OnPreReport sets GlobalLanguage to 2067 (with captions): the captions are NLB; the Enum variable and the Enum field of the parent write the member name.
     var
         Observer: Codeunit "Probe Observer";
     begin
         Run(Observer, 'global', 2067, false);
-        Observer.Finish();
+        Observer.Expect('saved', 'true');
+        Observer.Expect('r1', 'EnumF=Invoice be;EnumV=Invoice;EnumT=Invoice be;OptF=O1 be;OptC=C1 be;OptP=P1;OptB=Invoice;OptT=O1 be;Cap=Kind be;EnumK=Invoice;');
+        Observer.Expect('r2', 'EnumF=Plain one;EnumV=Plain;EnumT=Plain one;OptF=O2 be;OptC=C2 be;OptP=P2;OptB=Plain;OptT=O2 be;Cap=Kind be;EnumK=Plain;');
+        Observer.Expect('r3', 'EnumF=Bare;EnumV=Bare;EnumT=Bare;OptF=O3 be;OptC=C3 be;OptP=P3;OptB=Bare;OptT=O3 be;Cap=Kind be;EnumK=Bare;');
+        Observer.Expect('r4', 'EnumF= ;EnumV= ;EnumT= ;OptF= ;OptC= ;OptP= ;OptB= ;OptT= ;Cap=Kind be;EnumK= ;');
+        Observer.Expect('langs', 'nl-BE  nl-BE  nl-BE  nl-BE');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure EnumColumn_GlobalLanguageInReport_1031()
-    // CLAIM: OnPreReport sets GlobalLanguage to 1031 (with captions): the Enum and Option columns.
+    procedure EnumColumn_GlobalLanguageInReport_1031_CaptionsDEU()
+    // CLAIM: OnPreReport sets GlobalLanguage to 1031 (with captions): the captions are DEU; the Enum variable and the Enum field of the parent write the member name.
     var
         Observer: Codeunit "Probe Observer";
     begin
         Run(Observer, 'global', 1031, false);
-        Observer.Finish();
+        Observer.Expect('saved', 'true');
+        Observer.Expect('r1', 'EnumF=Invoice de;EnumV=Invoice;EnumT=Invoice de;OptF=O1 de;OptC=C1 de;OptP=P1;OptB=Invoice;OptT=O1 de;Cap=Kind de;EnumK=Invoice;');
+        Observer.Expect('r2', 'EnumF=Plain one;EnumV=Plain;EnumT=Plain one;OptF=O2 de;OptC=C2 de;OptP=P2;OptB=Plain;OptT=O2 de;Cap=Kind de;EnumK=Plain;');
+        Observer.Expect('r3', 'EnumF=Bare;EnumV=Bare;EnumT=Bare;OptF=O3 de;OptC=C3 de;OptP=P3;OptB=Bare;OptT=O3 de;Cap=Kind de;EnumK=Bare;');
+        Observer.Expect('r4', 'EnumF= ;EnumV= ;EnumT= ;OptF= ;OptC= ;OptP= ;OptB= ;OptT= ;Cap=Kind de;EnumK= ;');
+        Observer.Expect('langs', 'de-DE  de-DE  de-DE  de-DE');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure EnumColumn_GlobalLanguageInReport_1036()
-    // CLAIM: OnPreReport sets GlobalLanguage to 1036 (without a caption): the Enum and Option columns.
+    procedure EnumColumn_GlobalLanguageInReport_1036_CaptionsENU()
+    // CLAIM: OnPreReport sets GlobalLanguage to 1036 (without a caption): the captions are ENU; the Enum variable and the Enum field of the parent write the member name.
     var
         Observer: Codeunit "Probe Observer";
     begin
         Run(Observer, 'global', 1036, false);
-        Observer.Finish();
+        Observer.Expect('saved', 'true');
+        Observer.Expect('r1', 'EnumF=Invoice en;EnumV=Invoice;EnumT=Invoice en;OptF=O1 en;OptC=C1 en;OptP=P1;OptB=Invoice;OptT=O1 en;Cap=Kind en;EnumK=Invoice;');
+        Observer.Expect('r2', 'EnumF=Plain one;EnumV=Plain;EnumT=Plain one;OptF=O2 en;OptC=C2 en;OptP=P2;OptB=Plain;OptT=O2 en;Cap=Kind en;EnumK=Plain;');
+        Observer.Expect('r3', 'EnumF=Bare;EnumV=Bare;EnumT=Bare;OptF=O3 en;OptC=C3 en;OptP=P3;OptB=Bare;OptT=O3 en;Cap=Kind en;EnumK=Bare;');
+        Observer.Expect('r4', 'EnumF= ;EnumV= ;EnumT= ;OptF= ;OptC= ;OptP= ;OptB= ;OptT= ;Cap=Kind en;EnumK= ;');
+        Observer.Expect('langs', 'fr-FR  fr-FR  fr-FR  fr-FR');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure EnumColumn_GlobalLanguageInReport_1043()
-    // CLAIM: OnPreReport sets GlobalLanguage to 1043 (without a caption, NLB has one): the Enum and Option columns.
+    procedure EnumColumn_GlobalLanguageInReport_1043_CaptionsENU()
+    // CLAIM: OnPreReport sets GlobalLanguage to 1043 (without a caption, NLB has one): the captions are ENU; the Enum variable and the Enum field of the parent write the member name.
     var
         Observer: Codeunit "Probe Observer";
     begin
         Run(Observer, 'global', 1043, false);
-        Observer.Finish();
+        Observer.Expect('saved', 'true');
+        Observer.Expect('r1', 'EnumF=Invoice en;EnumV=Invoice;EnumT=Invoice en;OptF=O1 en;OptC=C1 en;OptP=P1;OptB=Invoice;OptT=O1 en;Cap=Kind en;EnumK=Invoice;');
+        Observer.Expect('r2', 'EnumF=Plain one;EnumV=Plain;EnumT=Plain one;OptF=O2 en;OptC=C2 en;OptP=P2;OptB=Plain;OptT=O2 en;Cap=Kind en;EnumK=Plain;');
+        Observer.Expect('r3', 'EnumF=Bare;EnumV=Bare;EnumT=Bare;OptF=O3 en;OptC=C3 en;OptP=P3;OptB=Bare;OptT=O3 en;Cap=Kind en;EnumK=Bare;');
+        Observer.Expect('r4', 'EnumF= ;EnumV= ;EnumT= ;OptF= ;OptC= ;OptP= ;OptB= ;OptT= ;Cap=Kind en;EnumK= ;');
+        Observer.Expect('langs', 'nl-NL  nl-NL  nl-NL  nl-NL');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure EnumColumn_SessionOnly_2067()
-    // CLAIM: GlobalLanguage is 2067 before SaveAs and the report sets nothing (with captions): the Enum and Option columns.
+    procedure EnumColumn_SessionOnly_2067_CaptionsNLB()
+    // CLAIM: GlobalLanguage is 2067 before SaveAs and the report sets nothing (with captions): the captions are NLB; the Enum variable and the Enum field of the parent write the member name.
     var
         Observer: Codeunit "Probe Observer";
     begin
         Run(Observer, 'session', 2067, false);
-        Observer.Finish();
+        Observer.Expect('saved', 'true');
+        Observer.Expect('r1', 'EnumF=Invoice be;EnumV=Invoice;EnumT=Invoice be;OptF=O1 be;OptC=C1 be;OptP=P1;OptB=Invoice;OptT=O1 be;Cap=Kind be;EnumK=Invoice;');
+        Observer.Expect('r2', 'EnumF=Plain one;EnumV=Plain;EnumT=Plain one;OptF=O2 be;OptC=C2 be;OptP=P2;OptB=Plain;OptT=O2 be;Cap=Kind be;EnumK=Plain;');
+        Observer.Expect('r3', 'EnumF=Bare;EnumV=Bare;EnumT=Bare;OptF=O3 be;OptC=C3 be;OptP=P3;OptB=Bare;OptT=O3 be;Cap=Kind be;EnumK=Bare;');
+        Observer.Expect('r4', 'EnumF= ;EnumV= ;EnumT= ;OptF= ;OptC= ;OptP= ;OptB= ;OptT= ;Cap=Kind be;EnumK= ;');
+        Observer.Expect('langs', 'nl-BE  nl-BE  nl-BE  nl-BE');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure EnumColumn_SessionOnly_1031()
-    // CLAIM: GlobalLanguage is 1031 before SaveAs and the report sets nothing (with captions): the Enum and Option columns.
+    procedure EnumColumn_SessionOnly_1031_CaptionsDEU()
+    // CLAIM: GlobalLanguage is 1031 before SaveAs and the report sets nothing (with captions): the captions are DEU; the Enum variable and the Enum field of the parent write the member name.
     var
         Observer: Codeunit "Probe Observer";
     begin
         Run(Observer, 'session', 1031, false);
-        Observer.Finish();
+        Observer.Expect('saved', 'true');
+        Observer.Expect('r1', 'EnumF=Invoice de;EnumV=Invoice;EnumT=Invoice de;OptF=O1 de;OptC=C1 de;OptP=P1;OptB=Invoice;OptT=O1 de;Cap=Kind de;EnumK=Invoice;');
+        Observer.Expect('r2', 'EnumF=Plain one;EnumV=Plain;EnumT=Plain one;OptF=O2 de;OptC=C2 de;OptP=P2;OptB=Plain;OptT=O2 de;Cap=Kind de;EnumK=Plain;');
+        Observer.Expect('r3', 'EnumF=Bare;EnumV=Bare;EnumT=Bare;OptF=O3 de;OptC=C3 de;OptP=P3;OptB=Bare;OptT=O3 de;Cap=Kind de;EnumK=Bare;');
+        Observer.Expect('r4', 'EnumF= ;EnumV= ;EnumT= ;OptF= ;OptC= ;OptP= ;OptB= ;OptT= ;Cap=Kind de;EnumK= ;');
+        Observer.Expect('langs', 'de-DE  de-DE  de-DE  de-DE');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure EnumColumn_SessionOnly_1036()
-    // CLAIM: GlobalLanguage is 1036 before SaveAs and the report sets nothing (without a caption): the Enum and Option columns.
+    procedure EnumColumn_SessionOnly_1036_CaptionsENU()
+    // CLAIM: GlobalLanguage is 1036 before SaveAs and the report sets nothing (without a caption): the captions are ENU; the Enum variable and the Enum field of the parent write the member name.
     var
         Observer: Codeunit "Probe Observer";
     begin
         Run(Observer, 'session', 1036, false);
-        Observer.Finish();
+        Observer.Expect('saved', 'true');
+        Observer.Expect('r1', 'EnumF=Invoice en;EnumV=Invoice;EnumT=Invoice en;OptF=O1 en;OptC=C1 en;OptP=P1;OptB=Invoice;OptT=O1 en;Cap=Kind en;EnumK=Invoice;');
+        Observer.Expect('r2', 'EnumF=Plain one;EnumV=Plain;EnumT=Plain one;OptF=O2 en;OptC=C2 en;OptP=P2;OptB=Plain;OptT=O2 en;Cap=Kind en;EnumK=Plain;');
+        Observer.Expect('r3', 'EnumF=Bare;EnumV=Bare;EnumT=Bare;OptF=O3 en;OptC=C3 en;OptP=P3;OptB=Bare;OptT=O3 en;Cap=Kind en;EnumK=Bare;');
+        Observer.Expect('r4', 'EnumF= ;EnumV= ;EnumT= ;OptF= ;OptC= ;OptP= ;OptB= ;OptT= ;Cap=Kind en;EnumK= ;');
+        Observer.Expect('langs', 'fr-FR  fr-FR  fr-FR  fr-FR');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure EnumColumn_SessionOnly_1043()
-    // CLAIM: GlobalLanguage is 1043 before SaveAs and the report sets nothing (without a caption, NLB has one): the Enum and Option columns.
+    procedure EnumColumn_SessionOnly_1043_CaptionsENU()
+    // CLAIM: GlobalLanguage is 1043 before SaveAs and the report sets nothing (without a caption, NLB has one): the captions are ENU; the Enum variable and the Enum field of the parent write the member name.
     var
         Observer: Codeunit "Probe Observer";
     begin
         Run(Observer, 'session', 1043, false);
-        Observer.Finish();
+        Observer.Expect('saved', 'true');
+        Observer.Expect('r1', 'EnumF=Invoice en;EnumV=Invoice;EnumT=Invoice en;OptF=O1 en;OptC=C1 en;OptP=P1;OptB=Invoice;OptT=O1 en;Cap=Kind en;EnumK=Invoice;');
+        Observer.Expect('r2', 'EnumF=Plain one;EnumV=Plain;EnumT=Plain one;OptF=O2 en;OptC=C2 en;OptP=P2;OptB=Plain;OptT=O2 en;Cap=Kind en;EnumK=Plain;');
+        Observer.Expect('r3', 'EnumF=Bare;EnumV=Bare;EnumT=Bare;OptF=O3 en;OptC=C3 en;OptP=P3;OptB=Bare;OptT=O3 en;Cap=Kind en;EnumK=Bare;');
+        Observer.Expect('r4', 'EnumF= ;EnumV= ;EnumT= ;OptF= ;OptC= ;OptP= ;OptB= ;OptT= ;Cap=Kind en;EnumK= ;');
+        Observer.Expect('langs', 'nl-NL  nl-NL  nl-NL  nl-NL');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure EnumColumn_SessionButReport1033_2067()
-    // CLAIM: GlobalLanguage is 2067 before SaveAs and OnPreReport sets CurrReport.Language to 1033 (with captions): the Enum and Option columns.
+    procedure EnumColumn_SessionButReport1033_2067_CaptionsENU()
+    // CLAIM: GlobalLanguage is 2067 before SaveAs and OnPreReport sets CurrReport.Language to 1033 (with captions): the captions are ENU; the Enum variable and the Enum field of the parent write the member name.
     var
         Observer: Codeunit "Probe Observer";
     begin
         Run(Observer, 'session, report 1033', 2067, false);
-        Observer.Finish();
+        Observer.Expect('saved', 'true');
+        Observer.Expect('r1', 'EnumF=Invoice en;EnumV=Invoice;EnumT=Invoice en;OptF=O1 en;OptC=C1 en;OptP=P1;OptB=Invoice;OptT=O1 en;Cap=Kind en;EnumK=Invoice;');
+        Observer.Expect('r2', 'EnumF=Plain one;EnumV=Plain;EnumT=Plain one;OptF=O2 en;OptC=C2 en;OptP=P2;OptB=Plain;OptT=O2 en;Cap=Kind en;EnumK=Plain;');
+        Observer.Expect('r3', 'EnumF=Bare;EnumV=Bare;EnumT=Bare;OptF=O3 en;OptC=C3 en;OptP=P3;OptB=Bare;OptT=O3 en;Cap=Kind en;EnumK=Bare;');
+        Observer.Expect('r4', 'EnumF= ;EnumV= ;EnumT= ;OptF= ;OptC= ;OptP= ;OptB= ;OptT= ;Cap=Kind en;EnumK= ;');
+        Observer.Expect('langs', 'en-US  en-US  en-US  en-US');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure EnumColumn_SessionButReport1033_1031()
-    // CLAIM: GlobalLanguage is 1031 before SaveAs and OnPreReport sets CurrReport.Language to 1033 (with captions): the Enum and Option columns.
+    procedure EnumColumn_SessionButReport1033_1031_CaptionsENU()
+    // CLAIM: GlobalLanguage is 1031 before SaveAs and OnPreReport sets CurrReport.Language to 1033 (with captions): the captions are ENU; the Enum variable and the Enum field of the parent write the member name.
     var
         Observer: Codeunit "Probe Observer";
     begin
         Run(Observer, 'session, report 1033', 1031, false);
-        Observer.Finish();
+        Observer.Expect('saved', 'true');
+        Observer.Expect('r1', 'EnumF=Invoice en;EnumV=Invoice;EnumT=Invoice en;OptF=O1 en;OptC=C1 en;OptP=P1;OptB=Invoice;OptT=O1 en;Cap=Kind en;EnumK=Invoice;');
+        Observer.Expect('r2', 'EnumF=Plain one;EnumV=Plain;EnumT=Plain one;OptF=O2 en;OptC=C2 en;OptP=P2;OptB=Plain;OptT=O2 en;Cap=Kind en;EnumK=Plain;');
+        Observer.Expect('r3', 'EnumF=Bare;EnumV=Bare;EnumT=Bare;OptF=O3 en;OptC=C3 en;OptP=P3;OptB=Bare;OptT=O3 en;Cap=Kind en;EnumK=Bare;');
+        Observer.Expect('r4', 'EnumF= ;EnumV= ;EnumT= ;OptF= ;OptC= ;OptP= ;OptB= ;OptT= ;Cap=Kind en;EnumK= ;');
+        Observer.Expect('langs', 'en-US  en-US  en-US  en-US');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure EnumColumn_SessionButReport1033_1036()
-    // CLAIM: GlobalLanguage is 1036 before SaveAs and OnPreReport sets CurrReport.Language to 1033 (without a caption): the Enum and Option columns.
+    procedure EnumColumn_SessionButReport1033_1036_CaptionsENU()
+    // CLAIM: GlobalLanguage is 1036 before SaveAs and OnPreReport sets CurrReport.Language to 1033 (without a caption): the captions are ENU; the Enum variable and the Enum field of the parent write the member name.
     var
         Observer: Codeunit "Probe Observer";
     begin
         Run(Observer, 'session, report 1033', 1036, false);
-        Observer.Finish();
+        Observer.Expect('saved', 'true');
+        Observer.Expect('r1', 'EnumF=Invoice en;EnumV=Invoice;EnumT=Invoice en;OptF=O1 en;OptC=C1 en;OptP=P1;OptB=Invoice;OptT=O1 en;Cap=Kind en;EnumK=Invoice;');
+        Observer.Expect('r2', 'EnumF=Plain one;EnumV=Plain;EnumT=Plain one;OptF=O2 en;OptC=C2 en;OptP=P2;OptB=Plain;OptT=O2 en;Cap=Kind en;EnumK=Plain;');
+        Observer.Expect('r3', 'EnumF=Bare;EnumV=Bare;EnumT=Bare;OptF=O3 en;OptC=C3 en;OptP=P3;OptB=Bare;OptT=O3 en;Cap=Kind en;EnumK=Bare;');
+        Observer.Expect('r4', 'EnumF= ;EnumV= ;EnumT= ;OptF= ;OptC= ;OptP= ;OptB= ;OptT= ;Cap=Kind en;EnumK= ;');
+        Observer.Expect('langs', 'en-US  en-US  en-US  en-US');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure EnumColumn_SessionButReport1033_1043()
-    // CLAIM: GlobalLanguage is 1043 before SaveAs and OnPreReport sets CurrReport.Language to 1033 (without a caption, NLB has one): the Enum and Option columns.
+    procedure EnumColumn_SessionButReport1033_1043_CaptionsENU()
+    // CLAIM: GlobalLanguage is 1043 before SaveAs and OnPreReport sets CurrReport.Language to 1033 (without a caption, NLB has one): the captions are ENU; the Enum variable and the Enum field of the parent write the member name.
     var
         Observer: Codeunit "Probe Observer";
     begin
         Run(Observer, 'session, report 1033', 1043, false);
-        Observer.Finish();
+        Observer.Expect('saved', 'true');
+        Observer.Expect('r1', 'EnumF=Invoice en;EnumV=Invoice;EnumT=Invoice en;OptF=O1 en;OptC=C1 en;OptP=P1;OptB=Invoice;OptT=O1 en;Cap=Kind en;EnumK=Invoice;');
+        Observer.Expect('r2', 'EnumF=Plain one;EnumV=Plain;EnumT=Plain one;OptF=O2 en;OptC=C2 en;OptP=P2;OptB=Plain;OptT=O2 en;Cap=Kind en;EnumK=Plain;');
+        Observer.Expect('r3', 'EnumF=Bare;EnumV=Bare;EnumT=Bare;OptF=O3 en;OptC=C3 en;OptP=P3;OptB=Bare;OptT=O3 en;Cap=Kind en;EnumK=Bare;');
+        Observer.Expect('r4', 'EnumF= ;EnumV= ;EnumT= ;OptF= ;OptC= ;OptP= ;OptB= ;OptT= ;Cap=Kind en;EnumK= ;');
+        Observer.Expect('langs', 'en-US  en-US  en-US  en-US');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure EnumColumn_OnPreReport_2067_StaticSaveAs()
-    // CLAIM: CurrReport.Language is set to 2067 in OnPreReport (with captions), started by the static Report.SaveAs: the Enum and Option columns.
+    procedure EnumColumn_OnPreReport_2067_StaticSaveAs_CaptionsNLB()
+    // CLAIM: CurrReport.Language is set to 2067 in OnPreReport (with captions), started by the static Report.SaveAs: the captions are NLB; the Enum variable and the Enum field of the parent write the member name.
     var
         Observer: Codeunit "Probe Observer";
     begin
         Run(Observer, 'pre', 2067, true);
-        Observer.Finish();
+        Observer.Expect('saved', 'true');
+        Observer.Expect('r1', 'EnumF=Invoice be;EnumV=Invoice;EnumT=Invoice be;OptF=O1 be;OptC=C1 be;OptP=P1;OptB=Invoice;OptT=O1 be;Cap=Kind be;EnumK=Invoice;');
+        Observer.Expect('r2', 'EnumF=Plain one;EnumV=Plain;EnumT=Plain one;OptF=O2 be;OptC=C2 be;OptP=P2;OptB=Plain;OptT=O2 be;Cap=Kind be;EnumK=Plain;');
+        Observer.Expect('r3', 'EnumF=Bare;EnumV=Bare;EnumT=Bare;OptF=O3 be;OptC=C3 be;OptP=P3;OptB=Bare;OptT=O3 be;Cap=Kind be;EnumK=Bare;');
+        Observer.Expect('r4', 'EnumF= ;EnumV= ;EnumT= ;OptF= ;OptC= ;OptP= ;OptB= ;OptT= ;Cap=Kind be;EnumK= ;');
+        Observer.Expect('langs', 'nl-BE  nl-BE  nl-BE  nl-BE');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure EnumColumn_OnPreReport_1031_StaticSaveAs()
-    // CLAIM: CurrReport.Language is set to 1031 in OnPreReport (with captions), started by the static Report.SaveAs: the Enum and Option columns.
+    procedure EnumColumn_OnPreReport_1031_StaticSaveAs_CaptionsDEU()
+    // CLAIM: CurrReport.Language is set to 1031 in OnPreReport (with captions), started by the static Report.SaveAs: the captions are DEU; the Enum variable and the Enum field of the parent write the member name.
     var
         Observer: Codeunit "Probe Observer";
     begin
         Run(Observer, 'pre', 1031, true);
-        Observer.Finish();
+        Observer.Expect('saved', 'true');
+        Observer.Expect('r1', 'EnumF=Invoice de;EnumV=Invoice;EnumT=Invoice de;OptF=O1 de;OptC=C1 de;OptP=P1;OptB=Invoice;OptT=O1 de;Cap=Kind de;EnumK=Invoice;');
+        Observer.Expect('r2', 'EnumF=Plain one;EnumV=Plain;EnumT=Plain one;OptF=O2 de;OptC=C2 de;OptP=P2;OptB=Plain;OptT=O2 de;Cap=Kind de;EnumK=Plain;');
+        Observer.Expect('r3', 'EnumF=Bare;EnumV=Bare;EnumT=Bare;OptF=O3 de;OptC=C3 de;OptP=P3;OptB=Bare;OptT=O3 de;Cap=Kind de;EnumK=Bare;');
+        Observer.Expect('r4', 'EnumF= ;EnumV= ;EnumT= ;OptF= ;OptC= ;OptP= ;OptB= ;OptT= ;Cap=Kind de;EnumK= ;');
+        Observer.Expect('langs', 'de-DE  de-DE  de-DE  de-DE');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure EnumColumn_ChildDataItemOwnField_2067_CaptionsNLB()
+    // CLAIM: CurrReport.Language is set to 2067 in OnAfterGetRecord of the parent data item (with captions): an Enum field of the record of the child data item writes the NLB caption; the field of the parent writes the member name there.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        RunChild(Observer, 2067);
+        Observer.Expect('saved', 'true');
+        Observer.Expect('r1', 'OwnQ=Invoice be;ChildOwn=Invoice be;ChildOwnQ=Invoice be;ChildOpt=O1 be;ChildParent=Invoice;');
+        Observer.Expect('r2', 'OwnQ=Plain one;ChildOwn=Plain one;ChildOwnQ=Plain one;ChildOpt=O2 be;ChildParent=Plain;');
+        Observer.Expect('r3', 'OwnQ=Bare;ChildOwn=Bare;ChildOwnQ=Bare;ChildOpt=O3 be;ChildParent=Bare;');
+        Observer.Expect('r4', 'OwnQ= ;ChildOwn= ;ChildOwnQ= ;ChildOpt= ;ChildParent= ;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure EnumColumn_ChildDataItemOwnField_1031_CaptionsDEU()
+    // CLAIM: CurrReport.Language is set to 1031 in OnAfterGetRecord of the parent data item (with captions): an Enum field of the record of the child data item writes the DEU caption; the field of the parent writes the member name there.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        RunChild(Observer, 1031);
+        Observer.Expect('saved', 'true');
+        Observer.Expect('r1', 'OwnQ=Invoice de;ChildOwn=Invoice de;ChildOwnQ=Invoice de;ChildOpt=O1 de;ChildParent=Invoice;');
+        Observer.Expect('r2', 'OwnQ=Plain one;ChildOwn=Plain one;ChildOwnQ=Plain one;ChildOpt=O2 de;ChildParent=Plain;');
+        Observer.Expect('r3', 'OwnQ=Bare;ChildOwn=Bare;ChildOwnQ=Bare;ChildOpt=O3 de;ChildParent=Bare;');
+        Observer.Expect('r4', 'OwnQ= ;ChildOwn= ;ChildOwnQ= ;ChildOpt= ;ChildParent= ;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure EnumColumn_ChildDataItemOwnField_1036_CaptionsENU()
+    // CLAIM: CurrReport.Language is set to 1036 in OnAfterGetRecord of the parent data item (without a caption): an Enum field of the record of the child data item writes the ENU caption; the field of the parent writes the member name there.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        RunChild(Observer, 1036);
+        Observer.Expect('saved', 'true');
+        Observer.Expect('r1', 'OwnQ=Invoice en;ChildOwn=Invoice en;ChildOwnQ=Invoice en;ChildOpt=O1 en;ChildParent=Invoice;');
+        Observer.Expect('r2', 'OwnQ=Plain one;ChildOwn=Plain one;ChildOwnQ=Plain one;ChildOpt=O2 en;ChildParent=Plain;');
+        Observer.Expect('r3', 'OwnQ=Bare;ChildOwn=Bare;ChildOwnQ=Bare;ChildOpt=O3 en;ChildParent=Bare;');
+        Observer.Expect('r4', 'OwnQ= ;ChildOwn= ;ChildOwnQ= ;ChildOpt= ;ChildParent= ;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure EnumColumn_ChildDataItemOwnField_1043_CaptionsENU()
+    // CLAIM: CurrReport.Language is set to 1043 in OnAfterGetRecord of the parent data item (without a caption, NLB has one): an Enum field of the record of the child data item writes the ENU caption; the field of the parent writes the member name there.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        RunChild(Observer, 1043);
+        Observer.Expect('saved', 'true');
+        Observer.Expect('r1', 'OwnQ=Invoice en;ChildOwn=Invoice en;ChildOwnQ=Invoice en;ChildOpt=O1 en;ChildParent=Invoice;');
+        Observer.Expect('r2', 'OwnQ=Plain one;ChildOwn=Plain one;ChildOwnQ=Plain one;ChildOpt=O2 en;ChildParent=Plain;');
+        Observer.Expect('r3', 'OwnQ=Bare;ChildOwn=Bare;ChildOwnQ=Bare;ChildOpt=O3 en;ChildParent=Bare;');
+        Observer.Expect('r4', 'OwnQ= ;ChildOwn= ;ChildOwnQ= ;ChildOpt= ;ChildParent= ;');
+        Observer.Verify();
     end;
 }
