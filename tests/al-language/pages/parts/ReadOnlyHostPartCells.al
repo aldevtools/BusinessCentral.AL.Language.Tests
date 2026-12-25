@@ -80,6 +80,7 @@
 //   after OpenEdit and OpenView, after a second Next() that answers No, a GoToKey() that finds nothing, a filter that leaves
 //   no row and on a host that shows no row (81615), and after First(), Previous() (answers No), GoToKey() and a filter on
 //   either part after OpenEdit. On 81616 the measured calls are Next(), Last(), a filter and a host that shows no row.
+//   Observe round: First(), Previous() and GoToRecord() on a host that shows no row (81615).
 //   Further 11681 cells: every read is No too after First() and Previous() from the second row, after GoToRecord(), after Next(),
 //   Last() and GoToKey() on a host that shows no row, after Next() and Last() on the host without a source table, on hosts
 //   81619 (both pages with a Caption) and 81620 (part with ModifyAllowed false), each by OpenEdit and OpenView.
@@ -8690,6 +8691,11 @@ codeunit 80792 "LT RHP Tests"
                 Result := Format(Host.First());
             'Previous':
                 Result := Format(Host.Previous());
+            'GoToRecordMiss':
+                begin
+                    Head."No." := 'ZZ';
+                    Result := Format(Host.GoToRecord(Head));
+                end;
             'GoToRecord':
                 begin
                     Head.Get('H2');
@@ -9182,6 +9188,162 @@ codeunit 80792 "LT RHP Tests"
         ReadNoMod(Host, Observer);
         Observer.Expect('Lines', 'C1 NNNN');
         Observer.Verify();
+    end;
+
+    [Test]
+    procedure Two_OpenEdit_NoRowFirst()
+    // CLAIM: Editable() of the fields of parts on the read-only Card, OpenEdit on a host that shows no row then First().
+    var
+        Host: TestPage "LT RHP RO Two Src Host";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize(1);
+        NoHeads();
+        StepTwo(Host, 'OpenEdit', Observer);
+        StepTwo(Host, 'First', Observer);
+        ReadTwo(Host, Observer);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Two_OpenEdit_NoRowPrevious()
+    // CLAIM: Editable() of the fields of parts on the read-only Card, OpenEdit on a host that shows no row then Previous().
+    var
+        Host: TestPage "LT RHP RO Two Src Host";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize(1);
+        NoHeads();
+        StepTwo(Host, 'OpenEdit', Observer);
+        StepTwo(Host, 'Previous', Observer);
+        ReadTwo(Host, Observer);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Two_OpenEdit_NoRowGoToRecord()
+    // CLAIM: Editable() of the fields of parts on the read-only Card, OpenEdit on a host that shows no row then GoToRecord().
+    var
+        Host: TestPage "LT RHP RO Two Src Host";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize(1);
+        NoHeads();
+        StepTwo(Host, 'OpenEdit', Observer);
+        StepTwo(Host, 'GoToRecordMiss', Observer);
+        ReadTwo(Host, Observer);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Two_OpenEdit_LateRowFirst()
+    // CLAIM: Editable() of the fields of parts on the read-only Card, OpenEdit with no head row, then a head row and First().
+    var
+        Host: TestPage "LT RHP RO Two Src Host";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize(1);
+        NoHeads();
+        StepTwo(Host, 'OpenEdit', Observer);
+        AddHead('H1');
+        StepTwo(Host, 'First', Observer);
+        StepTwo(Host, 'HostNo', Observer);
+        ReadTwo(Host, Observer);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Two_OpenEdit_FirstFilterNone()
+    // CLAIM: Editable() of the fields of parts on the read-only Card, OpenEdit then First() and a filter that leaves no row.
+    var
+        Host: TestPage "LT RHP RO Two Src Host";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize(1);
+        AddHead('H2');
+        StepTwo(Host, 'OpenEdit', Observer);
+        StepTwo(Host, 'First', Observer);
+        StepTwo(Host, 'FilterNone', Observer);
+        ReadTwo(Host, Observer);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Two_OpenView_NoRowFirst()
+    // CLAIM: Editable() of the fields of parts on the read-only Card, OpenView on a host that shows no row then First().
+    var
+        Host: TestPage "LT RHP RO Two Src Host";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize(1);
+        NoHeads();
+        StepTwo(Host, 'OpenView', Observer);
+        StepTwo(Host, 'First', Observer);
+        ReadTwo(Host, Observer);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Two_OpenView_NoRowPrevious()
+    // CLAIM: Editable() of the fields of parts on the read-only Card, OpenView on a host that shows no row then Previous().
+    var
+        Host: TestPage "LT RHP RO Two Src Host";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize(1);
+        NoHeads();
+        StepTwo(Host, 'OpenView', Observer);
+        StepTwo(Host, 'Previous', Observer);
+        ReadTwo(Host, Observer);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Two_OpenView_NoRowGoToRecord()
+    // CLAIM: Editable() of the fields of parts on the read-only Card, OpenView on a host that shows no row then GoToRecord().
+    var
+        Host: TestPage "LT RHP RO Two Src Host";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize(1);
+        NoHeads();
+        StepTwo(Host, 'OpenView', Observer);
+        StepTwo(Host, 'GoToRecordMiss', Observer);
+        ReadTwo(Host, Observer);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Two_OpenView_LateRowFirst()
+    // CLAIM: Editable() of the fields of parts on the read-only Card, OpenView with no head row, then a head row and First().
+    var
+        Host: TestPage "LT RHP RO Two Src Host";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize(1);
+        NoHeads();
+        StepTwo(Host, 'OpenView', Observer);
+        AddHead('H1');
+        StepTwo(Host, 'First', Observer);
+        StepTwo(Host, 'HostNo', Observer);
+        ReadTwo(Host, Observer);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Two_OpenView_FirstFilterNone()
+    // CLAIM: Editable() of the fields of parts on the read-only Card, OpenView then First() and a filter that leaves no row.
+    var
+        Host: TestPage "LT RHP RO Two Src Host";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize(1);
+        AddHead('H2');
+        StepTwo(Host, 'OpenView', Observer);
+        StepTwo(Host, 'First', Observer);
+        StepTwo(Host, 'FilterNone', Observer);
+        ReadTwo(Host, Observer);
+        Observer.Finish();
     end;
 
     [TryFunction]
