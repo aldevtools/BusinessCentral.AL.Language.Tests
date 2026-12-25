@@ -473,6 +473,22 @@ jobs:
             ,$set
           }
 
+          # One call of the test runner. Returns the error text for a codeunit that gets no result from this call.
+          function Invoke-TestRunner([string]$extensionId, [string]$filter, [string]$file, [string]$what) {
+            try {
+              Run-TestsInBcContainer -containerName $c -credential $cred `
+                -extensionId $extensionId -testCodeunitRange $filter `
+                -interactionTimeout ([timespan]::FromMinutes(10)) `
+                -culture $env:CULTURE -timezone $env:TIMEZONE `
+                -XUnitResultFileName $file -AzureDevOps 'no' -GitHubActions 'no' `
+                -detailed -returnTrueIfAllPassed | Out-Null
+              'the test runner returned without a result for this codeunit'
+            } catch {
+              Write-Host "::warning::Run-TestsInBcContainer for $what raised: $($_.Exception.Message)"
+              $_.Exception.Message
+            }
+          }
+
           $suites = @(
             @{ name = 'al-language';        folder = 'tests/al-language' },
             @{ name = 'al-language-onprem'; folder = 'tests/al-language-onprem' }
@@ -512,6 +528,8 @@ jobs:
             $aborted = @()
             $abortedInARow = 0
             $stopperAlone = $false
+            $checkId = 0
+            $stop = ''
             $call = 0
             $sw = [Diagnostics.Stopwatch]::StartNew()
             Write-Host "::group::run $($s.name) ($($appJson.id))"
@@ -528,28 +546,19 @@ jobs:
               $filter = ConvertTo-RangeFilter $chunk ([int[]]@($blocked | Sort-Object))
               $part = Join-Path $partsDir ("part-{0:d3}.xml" -f $call)
               Write-Host ("call {0}: {1} codeunit(s) from {2}, filter {3}" -f $call, $chunk.Count, $chunk[0], $filter)
-              try {
-                Run-TestsInBcContainer -containerName $c -credential $cred `
-                  -extensionId $appJson.id -testCodeunitRange $filter `
-                  -interactionTimeout ([timespan]::FromMinutes(10)) `
-                  -culture $env:CULTURE -timezone $env:TIMEZONE `
-                  -XUnitResultFileName $part -AzureDevOps 'no' -GitHubActions 'no' `
-                  -detailed -returnTrueIfAllPassed | Out-Null
-                $lastError = 'the test runner returned without a result for this codeunit'
-              } catch {
-                $lastError = $_.Exception.Message
-                Write-Host "::warning::Run-TestsInBcContainer for $($s.name) (call $call, from $($chunk[0])) raised: $lastError"
-              }
+              $lastError = Invoke-TestRunner $appJson.id $filter $part "$($s.name) (call $call, from $($chunk[0]))"
               $got = Get-ReportedIds $part
               $outside = @($got | Where-Object { -not $chunkSet.Contains($_) })
               if ($outside.Count) {
-                throw "The codeunit range filter was not applied: call $call reported codeunits outside its chunk ($($outside[0..4] -join ', ')). Refusing to merge duplicate results."
+                $stop = "The codeunit range filter was not applied: call $call reported codeunits outside its chunk ($($outside[0..4] -join ', ')). Refusing to merge duplicate results."; break
               }
-              if (Test-Path $part) {
+              if ($got.Count -gt 0) {
                 [xml]$px = [IO.File]::ReadAllText($part)
                 foreach ($a in $px.SelectNodes('//assembly')) { [void]$merged.DocumentElement.AppendChild($merged.ImportNode($a, $true)) }
               }
               foreach ($i in $got) { [void]$done.Add($i) }
+              # For the check of the runner below: a codeunit that reported as the first of its call needs no other one before it.
+              if ($got.Contains($chunk[0])) { $checkId = $chunk[0] }
               # A call that stops early (fewer reported than requested, holes included) or reports
               # nothing (the runner threw and lost its file, or stopped on the first codeunit): the
               # first unreported codeunit is the stopper, so the next call runs it alone. A codeunit
@@ -578,19 +587,35 @@ jobs:
                 $m.InnerText = "Runner stop: the test runner stopped during codeunit $($chunk[0]) and reported no result, also when it ran alone. Last error: $lastError"
                 [void]$f.AppendChild($m); [void]$t.AppendChild($f); [void]$col.AppendChild($t); [void]$asm.AppendChild($col)
                 [void]$merged.DocumentElement.AppendChild($asm)
-                # Three single-codeunit calls in a row that report nothing: the runner itself is broken
-                # (setup, connection, container), not a codeunit. Stop instead of crawling through the app.
-                if ($abortedInARow -ge 3) { throw "$($s.name): $abortedInARow codeunits in a row reported nothing ($($aborted[-3..-1] -join ', ')); the test runner is not working. Last error above." }
                 Start-Sleep -Seconds 20
+                # Three single-codeunit calls in a row that report nothing: either the runner itself is broken (setup, connection,
+                # container), or three neighbours give no result (run 51766101411: 91063, 91078, 91097). One codeunit that
+                # already reported tells which: it reports again = go on; it does not = stop instead of crawling through the
+                # app. Its results are in $merged already, so this file is not merged.
+                if ($abortedInARow -ge 3) {
+                  $works = $false
+                  if ($checkId) {
+                    Write-Host "$abortedInARow codeunits in a row reported nothing; checking the test runner with codeunit $checkId, which reported before (result not merged)"
+                    $checkPart = Join-Path $partsDir ("check-{0:d3}.xml" -f $call)
+                    [void](Invoke-TestRunner $appJson.id "$checkId" $checkPart "$($s.name) (check after call $call, codeunit $checkId)")
+                    $works = (Get-ReportedIds $checkPart).Contains($checkId)
+                  }
+                  if (-not $works) { $stop = "$($s.name): $abortedInARow codeunits in a row reported nothing ($($aborted[-3..-1] -join ', ')); the test runner is not working. Last error above."; break }
+                  Write-Host "codeunit $checkId reported: the test runner works, going on"
+                  $abortedInARow = 0
+                  Start-Sleep -Seconds 20
+                }
               } else {
                 $stopperAlone = $true
                 Write-Host "call $call reported nothing; rerunning codeunit $($chunk[0]) alone"; Start-Sleep -Seconds 20
               }
             }
+            # Saved also when an error ended the loop: run 51766101411 lost all results of a shard here.
             $merged.Save($out)
             "ABORTED_$($s.name -replace '-', '_')=$($aborted -join ',')" | Out-File $env:GITHUB_ENV -Append -Encoding utf8
             Write-Host ("$($s.name): {0} of {1} codeunits reported in {2} call(s), {3:n1} min" -f $done.Count, $expected.Count, $call, $sw.Elapsed.TotalMinutes)
             Write-Host "::endgroup::"
+            if ($stop) { throw $stop }
           }
 
           Get-ChildItem (Join-Path $env:GITHUB_WORKSPACE 'xunit-*.xml') |
