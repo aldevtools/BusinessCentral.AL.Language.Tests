@@ -3,8 +3,25 @@
 // Fixtures used: Probe Observer (69160)
 //
 // More shapes of a host action that changes the filters of a part's Rec after the test filtered the part (al-runner 11805).
+// Fact (asserted cells, the same values on BC 27.5, 28.5 and 29.0). The action of a Card without a source table changes
+// Rec of a ListPart and calls no CurrPage.Update. Filter.GetFilter of the part still answers the test's filter, and the
+// next host action reads it back on Rec:
+//   - after SetView, SetRecFilter, CopyFilters or SetFilter (temporary part);
+//   - on a stored part after Copy, a cleared SetRange, and Reset under a range or a two-field filter;
+//   - through OpenView after Reset, SetRange or Copy (temporary part);
+//   - with a filter on an Option, Boolean, Date, Decimal or Text field (temporary part) or a FlowField (stored part);
+//   - when the action comes from a page extension;
+//   - on a host with two or three parts, for the part the test filtered, whether it is the first or the last, and for two
+//     filtered parts changed by one action;
+//   - beside a CardPart.
+// The walk is the same before and after, also when Next, Last or a value read is the first test call. When the action
+// leaves no row that the filter matches (temporary and stored), First answers No and GetFilter still answers the filter.
+// A walk can list a line past the last row: 'SADDLE|SADDLE|' is the SADDLE row and that line.
+// Not measured: an unfiltered part beside the filtered one (only its Rec is read), a filtered part the action does not
+// change, a part over a table with a SubPageLink, a host with a source table, a CardPart as the changed part, a second
+// change, a part's CurrPage.Update, OpenView without a temporary part, and the full cross of these groups.
 // Every cell: filter, walk, the action, what the page code saw, the first test call, walk, TestPage Filter.GetFilter, then a
-// host action that reads the first part's Rec.
+// host action that reads Rec of the changed parts and of the first part.
 
 codeunit 69863 "LT FSR2 Test"
 {
@@ -457,6 +474,7 @@ codeunit 69863 "LT FSR2 Test"
 
     [Test]
     procedure TempPart_SetView()
+    // CLAIM: after the action Lines walks SADDLE, SADDLE.
     var
         P: TestPage "LT FSR2 Temp Host";
         Seen: Text;
@@ -477,11 +495,17 @@ codeunit 69863 "LT FSR2 Test"
             Observer.ObserveError('peek');
         Observer.Observe('rec', Ctl.Log());
         P.Close();
-        Observer.Finish();
+        Observer.Expect('walk0 Lines', 'SADDLE|SADDLE|');
+        Observer.Expect('log after change', 'before [Component No.: SADDLE;n=1] after [Component No.: WHEEL;n=1] ');
+        Observer.Expect('walk1 Lines', 'SADDLE|SADDLE|');
+        Observer.Expect('getfilter Lines', 'SADDLE;;;;;;;');
+        Observer.Expect('rec', 'before [Component No.: SADDLE;n=1] after [Component No.: WHEEL;n=1] peek [Component No.: SADDLE;n=1] ');
+        Observer.Verify();
     end;
 
     [Test]
     procedure TempPart_SetRecFilter()
+    // CLAIM: after the action Lines walks SADDLE, SADDLE.
     var
         P: TestPage "LT FSR2 Temp Host";
         Seen: Text;
@@ -502,11 +526,17 @@ codeunit 69863 "LT FSR2 Test"
             Observer.ObserveError('peek');
         Observer.Observe('rec', Ctl.Log());
         P.Close();
-        Observer.Finish();
+        Observer.Expect('walk0 Lines', 'SADDLE|SADDLE|');
+        Observer.Expect('log after change', 'before [Component No.: SADDLE;n=1] after [Component No.: CHAIN;n=1] ');
+        Observer.Expect('walk1 Lines', 'SADDLE|SADDLE|');
+        Observer.Expect('getfilter Lines', 'SADDLE;;;;;;;');
+        Observer.Expect('rec', 'before [Component No.: SADDLE;n=1] after [Component No.: CHAIN;n=1] peek [Component No.: SADDLE;n=1] ');
+        Observer.Verify();
     end;
 
     [Test]
     procedure TempPart_CopyFilters()
+    // CLAIM: after the action Lines walks SADDLE, SADDLE.
     var
         P: TestPage "LT FSR2 Temp Host";
         Seen: Text;
@@ -527,11 +557,17 @@ codeunit 69863 "LT FSR2 Test"
             Observer.ObserveError('peek');
         Observer.Observe('rec', Ctl.Log());
         P.Close();
-        Observer.Finish();
+        Observer.Expect('walk0 Lines', 'SADDLE|SADDLE|');
+        Observer.Expect('log after change', 'before [Component No.: SADDLE;n=1] after [Component No.: WHEEL;n=1] ');
+        Observer.Expect('walk1 Lines', 'SADDLE|SADDLE|');
+        Observer.Expect('getfilter Lines', 'SADDLE;;;;;;;');
+        Observer.Expect('rec', 'before [Component No.: SADDLE;n=1] after [Component No.: WHEEL;n=1] peek [Component No.: SADDLE;n=1] ');
+        Observer.Verify();
     end;
 
     [Test]
     procedure TempPart_SetFilter()
+    // CLAIM: after the action Lines walks SADDLE, SADDLE.
     var
         P: TestPage "LT FSR2 Temp Host";
         Seen: Text;
@@ -552,11 +588,17 @@ codeunit 69863 "LT FSR2 Test"
             Observer.ObserveError('peek');
         Observer.Observe('rec', Ctl.Log());
         P.Close();
-        Observer.Finish();
+        Observer.Expect('walk0 Lines', 'SADDLE|SADDLE|');
+        Observer.Expect('log after change', 'before [Component No.: SADDLE;n=1] after [Component No.: W*|C*;n=2] ');
+        Observer.Expect('walk1 Lines', 'SADDLE|SADDLE|');
+        Observer.Expect('getfilter Lines', 'SADDLE;;;;;;;');
+        Observer.Expect('rec', 'before [Component No.: SADDLE;n=1] after [Component No.: W*|C*;n=2] peek [Component No.: SADDLE;n=1] ');
+        Observer.Verify();
     end;
 
     [Test]
     procedure StoredPart_Copy()
+    // CLAIM: after the action Lines walks SADDLE, SADDLE.
     var
         P: TestPage "LT FSR2 Host";
         Seen: Text;
@@ -577,11 +619,17 @@ codeunit 69863 "LT FSR2 Test"
             Observer.ObserveError('peek');
         Observer.Observe('rec', Ctl.Log());
         P.Close();
-        Observer.Finish();
+        Observer.Expect('walk0 Lines', 'SADDLE|SADDLE|');
+        Observer.Expect('log after change', 'before [Component No.: SADDLE;n=1] after [;n=4] ');
+        Observer.Expect('walk1 Lines', 'SADDLE|SADDLE|');
+        Observer.Expect('getfilter Lines', 'SADDLE;;;;;;;');
+        Observer.Expect('rec', 'before [Component No.: SADDLE;n=1] after [;n=4] peek [Component No.: SADDLE;n=1] ');
+        Observer.Verify();
     end;
 
     [Test]
     procedure StoredPart_SetRangeClear()
+    // CLAIM: after the action Lines walks SADDLE, SADDLE.
     var
         P: TestPage "LT FSR2 Host";
         Seen: Text;
@@ -602,11 +650,17 @@ codeunit 69863 "LT FSR2 Test"
             Observer.ObserveError('peek');
         Observer.Observe('rec', Ctl.Log());
         P.Close();
-        Observer.Finish();
+        Observer.Expect('walk0 Lines', 'SADDLE|SADDLE|');
+        Observer.Expect('log after change', 'before [Component No.: SADDLE;n=1] after [;n=4] ');
+        Observer.Expect('walk1 Lines', 'SADDLE|SADDLE|');
+        Observer.Expect('getfilter Lines', 'SADDLE;;;;;;;');
+        Observer.Expect('rec', 'before [Component No.: SADDLE;n=1] after [;n=4] peek [Component No.: SADDLE;n=1] ');
+        Observer.Verify();
     end;
 
     [Test]
     procedure StoredPart_RangeReset()
+    // CLAIM: after the action Lines walks BELL, CHAIN, SADDLE.
     var
         P: TestPage "LT FSR2 Host";
         Seen: Text;
@@ -627,11 +681,17 @@ codeunit 69863 "LT FSR2 Test"
             Observer.ObserveError('peek');
         Observer.Observe('rec', Ctl.Log());
         P.Close();
-        Observer.Finish();
+        Observer.Expect('walk0 Lines', 'BELL|CHAIN|SADDLE||');
+        Observer.Expect('log after change', 'before [Component No.: BELL..SADDLE;n=3] after [;n=4] ');
+        Observer.Expect('walk1 Lines', 'BELL|CHAIN|SADDLE||');
+        Observer.Expect('getfilter Lines', 'BELL..SADDLE;;;;;;;');
+        Observer.Expect('rec', 'before [Component No.: BELL..SADDLE;n=3] after [;n=4] peek [Component No.: BELL..SADDLE;n=3] ');
+        Observer.Verify();
     end;
 
     [Test]
     procedure StoredPart_TwoFieldsReset()
+    // CLAIM: after the action Lines walks CHAIN, SADDLE.
     var
         P: TestPage "LT FSR2 Host";
         Seen: Text;
@@ -653,11 +713,17 @@ codeunit 69863 "LT FSR2 Test"
             Observer.ObserveError('peek');
         Observer.Observe('rec', Ctl.Log());
         P.Close();
-        Observer.Finish();
+        Observer.Expect('walk0 Lines', 'CHAIN|SADDLE||');
+        Observer.Expect('log after change', 'before [Component No.: BELL..SADDLE, Qty: 2|4;n=2] after [;n=4] ');
+        Observer.Expect('walk1 Lines', 'CHAIN|SADDLE||');
+        Observer.Expect('getfilter Lines', 'BELL..SADDLE;2|4;;;;;;');
+        Observer.Expect('rec', 'before [Component No.: BELL..SADDLE, Qty: 2|4;n=2] after [;n=4] peek [Component No.: BELL..SADDLE, Qty: 2|4;n=2] ');
+        Observer.Verify();
     end;
 
     [Test]
     procedure OpenView_Reset()
+    // CLAIM: after the action Lines walks SADDLE, SADDLE.
     var
         P: TestPage "LT FSR2 Temp Host";
         Seen: Text;
@@ -678,11 +744,17 @@ codeunit 69863 "LT FSR2 Test"
             Observer.ObserveError('peek');
         Observer.Observe('rec', Ctl.Log());
         P.Close();
-        Observer.Finish();
+        Observer.Expect('walk0 Lines', 'SADDLE|SADDLE|');
+        Observer.Expect('log after change', 'before [Component No.: SADDLE;n=1] after [;n=4] ');
+        Observer.Expect('walk1 Lines', 'SADDLE|SADDLE|');
+        Observer.Expect('getfilter Lines', 'SADDLE;;;;;;;');
+        Observer.Expect('rec', 'before [Component No.: SADDLE;n=1] after [;n=4] peek [Component No.: SADDLE;n=1] ');
+        Observer.Verify();
     end;
 
     [Test]
     procedure OpenView_SetRangeOther()
+    // CLAIM: after the action Lines walks SADDLE, SADDLE.
     var
         P: TestPage "LT FSR2 Temp Host";
         Seen: Text;
@@ -703,11 +775,17 @@ codeunit 69863 "LT FSR2 Test"
             Observer.ObserveError('peek');
         Observer.Observe('rec', Ctl.Log());
         P.Close();
-        Observer.Finish();
+        Observer.Expect('walk0 Lines', 'SADDLE|SADDLE|');
+        Observer.Expect('log after change', 'before [Component No.: SADDLE;n=1] after [Component No.: WHEEL;n=1] ');
+        Observer.Expect('walk1 Lines', 'SADDLE|SADDLE|');
+        Observer.Expect('getfilter Lines', 'SADDLE;;;;;;;');
+        Observer.Expect('rec', 'before [Component No.: SADDLE;n=1] after [Component No.: WHEEL;n=1] peek [Component No.: SADDLE;n=1] ');
+        Observer.Verify();
     end;
 
     [Test]
     procedure OpenView_Copy()
+    // CLAIM: after the action Lines walks SADDLE, SADDLE.
     var
         P: TestPage "LT FSR2 Temp Host";
         Seen: Text;
@@ -728,11 +806,17 @@ codeunit 69863 "LT FSR2 Test"
             Observer.ObserveError('peek');
         Observer.Observe('rec', Ctl.Log());
         P.Close();
-        Observer.Finish();
+        Observer.Expect('walk0 Lines', 'SADDLE|SADDLE|');
+        Observer.Expect('log after change', 'before [Component No.: SADDLE;n=1] after [;n=4] ');
+        Observer.Expect('walk1 Lines', 'SADDLE|SADDLE|');
+        Observer.Expect('getfilter Lines', 'SADDLE;;;;;;;');
+        Observer.Expect('rec', 'before [Component No.: SADDLE;n=1] after [;n=4] peek [Component No.: SADDLE;n=1] ');
+        Observer.Verify();
     end;
 
     [Test]
     procedure TempPart_NoMatchLeft()
+    // CLAIM: after the action Lines walks no first.
     var
         P: TestPage "LT FSR2 Temp Host";
         Seen: Text;
@@ -753,11 +837,17 @@ codeunit 69863 "LT FSR2 Test"
             Observer.ObserveError('peek');
         Observer.Observe('rec', Ctl.Log());
         P.Close();
-        Observer.Finish();
+        Observer.Expect('walk0 Lines', 'SADDLE|SADDLE|');
+        Observer.Expect('log after change', 'before [Component No.: SADDLE;n=1] after [;n=1] ');
+        Observer.Expect('walk1 Lines', 'no first');
+        Observer.Expect('getfilter Lines', 'SADDLE;;;;;;;');
+        Observer.Expect('rec', 'before [Component No.: SADDLE;n=1] after [;n=1] peek [Component No.: SADDLE;n=0] ');
+        Observer.Verify();
     end;
 
     [Test]
     procedure StoredPart_NoMatchLeft()
+    // CLAIM: after the action Lines walks no first.
     var
         P: TestPage "LT FSR2 Host";
         Seen: Text;
@@ -777,11 +867,17 @@ codeunit 69863 "LT FSR2 Test"
             Observer.ObserveError('peek');
         Observer.Observe('rec', Ctl.Log());
         P.Close();
-        Observer.Finish();
+        Observer.Expect('walk0 Lines', 'SADDLE|SADDLE|');
+        Observer.Expect('log after change', 'before [Component No.: SADDLE;n=1] after [;n=1] ');
+        Observer.Expect('walk1 Lines', 'no first');
+        Observer.Expect('getfilter Lines', 'SADDLE;;;;;;;');
+        Observer.Expect('rec', 'before [Component No.: SADDLE;n=1] after [;n=1] peek [Component No.: SADDLE;n=0] ');
+        Observer.Verify();
     end;
 
     [Test]
     procedure TempPart_Reset_ThenNext()
+    // CLAIM: after the action Lines walks SADDLE, SADDLE.
     var
         P: TestPage "LT FSR2 Temp Host";
         Seen: Text;
@@ -806,11 +902,18 @@ codeunit 69863 "LT FSR2 Test"
             Observer.ObserveError('peek');
         Observer.Observe('rec', Ctl.Log());
         P.Close();
-        Observer.Finish();
+        Observer.Expect('walk0 Lines', 'SADDLE|SADDLE|');
+        Observer.Expect('log after change', 'before [Component No.: SADDLE;n=1] after [;n=4] ');
+        Observer.Expect('first call', 'false SADDLE');
+        Observer.Expect('walk1 Lines', 'SADDLE|SADDLE|');
+        Observer.Expect('getfilter Lines', 'SADDLE;;;;;;;');
+        Observer.Expect('rec', 'before [Component No.: SADDLE;n=1] after [;n=4] peek [Component No.: SADDLE;n=1] ');
+        Observer.Verify();
     end;
 
     [Test]
     procedure TempPart_Reset_ThenLast()
+    // CLAIM: after the action Lines walks SADDLE, SADDLE.
     var
         P: TestPage "LT FSR2 Temp Host";
         Seen: Text;
@@ -835,11 +938,18 @@ codeunit 69863 "LT FSR2 Test"
             Observer.ObserveError('peek');
         Observer.Observe('rec', Ctl.Log());
         P.Close();
-        Observer.Finish();
+        Observer.Expect('walk0 Lines', 'SADDLE|SADDLE|');
+        Observer.Expect('log after change', 'before [Component No.: SADDLE;n=1] after [;n=4] ');
+        Observer.Expect('first call', 'true SADDLE');
+        Observer.Expect('walk1 Lines', 'SADDLE|SADDLE|');
+        Observer.Expect('getfilter Lines', 'SADDLE;;;;;;;');
+        Observer.Expect('rec', 'before [Component No.: SADDLE;n=1] after [;n=4] peek [Component No.: SADDLE;n=1] ');
+        Observer.Verify();
     end;
 
     [Test]
     procedure TempPart_Reset_ThenValue()
+    // CLAIM: after the action Lines walks SADDLE, SADDLE.
     var
         P: TestPage "LT FSR2 Temp Host";
         Seen: Text;
@@ -864,11 +974,18 @@ codeunit 69863 "LT FSR2 Test"
             Observer.ObserveError('peek');
         Observer.Observe('rec', Ctl.Log());
         P.Close();
-        Observer.Finish();
+        Observer.Expect('walk0 Lines', 'SADDLE|SADDLE|');
+        Observer.Expect('log after change', 'before [Component No.: SADDLE;n=1] after [;n=4] ');
+        Observer.Expect('first call', 'SADDLE');
+        Observer.Expect('walk1 Lines', 'SADDLE|SADDLE|');
+        Observer.Expect('getfilter Lines', 'SADDLE;;;;;;;');
+        Observer.Expect('rec', 'before [Component No.: SADDLE;n=1] after [;n=4] peek [Component No.: SADDLE;n=1] ');
+        Observer.Verify();
     end;
 
     [Test]
     procedure TempPart_OptionFilter_Reset()
+    // CLAIM: after the action Lines walks SADDLE.
     var
         P: TestPage "LT FSR2 Temp Host";
         Seen: Text;
@@ -889,11 +1006,17 @@ codeunit 69863 "LT FSR2 Test"
             Observer.ObserveError('peek');
         Observer.Observe('rec', Ctl.Log());
         P.Close();
-        Observer.Finish();
+        Observer.Expect('walk0 Lines', 'SADDLE||');
+        Observer.Expect('log after change', 'before [Kind: Large;n=1] after [;n=4] ');
+        Observer.Expect('walk1 Lines', 'SADDLE||');
+        Observer.Expect('getfilter Lines', ';;Large;;;;;');
+        Observer.Expect('rec', 'before [Kind: Large;n=1] after [;n=4] peek [Kind: Large;n=1] ');
+        Observer.Verify();
     end;
 
     [Test]
     procedure TempPart_BooleanFilter_Reset()
+    // CLAIM: after the action Lines walks SADDLE.
     var
         P: TestPage "LT FSR2 Temp Host";
         Seen: Text;
@@ -914,11 +1037,17 @@ codeunit 69863 "LT FSR2 Test"
             Observer.ObserveError('peek');
         Observer.Observe('rec', Ctl.Log());
         P.Close();
-        Observer.Finish();
+        Observer.Expect('walk0 Lines', 'SADDLE||');
+        Observer.Expect('log after change', 'before [Flag: Yes;n=1] after [;n=4] ');
+        Observer.Expect('walk1 Lines', 'SADDLE||');
+        Observer.Expect('getfilter Lines', ';;;Yes;;;;');
+        Observer.Expect('rec', 'before [Flag: Yes;n=1] after [;n=4] peek [Flag: Yes;n=1] ');
+        Observer.Verify();
     end;
 
     [Test]
     procedure TempPart_DateFilter_Reset()
+    // CLAIM: after the action Lines walks SADDLE.
     var
         P: TestPage "LT FSR2 Temp Host";
         Seen: Text;
@@ -939,11 +1068,17 @@ codeunit 69863 "LT FSR2 Test"
             Observer.ObserveError('peek');
         Observer.Observe('rec', Ctl.Log());
         P.Close();
-        Observer.Finish();
+        Observer.Expect('walk0 Lines', 'SADDLE||');
+        Observer.Expect('log after change', 'before [Day: 01/02/26;n=1] after [;n=4] ');
+        Observer.Expect('walk1 Lines', 'SADDLE||');
+        Observer.Expect('getfilter Lines', ';;;;01/02/26;;;');
+        Observer.Expect('rec', 'before [Day: 01/02/26;n=1] after [;n=4] peek [Day: 01/02/26;n=1] ');
+        Observer.Verify();
     end;
 
     [Test]
     procedure TempPart_DecimalFilter_Reset()
+    // CLAIM: after the action Lines walks SADDLE.
     var
         P: TestPage "LT FSR2 Temp Host";
         Seen: Text;
@@ -964,11 +1099,17 @@ codeunit 69863 "LT FSR2 Test"
             Observer.ObserveError('peek');
         Observer.Observe('rec', Ctl.Log());
         P.Close();
-        Observer.Finish();
+        Observer.Expect('walk0 Lines', 'SADDLE||');
+        Observer.Expect('log after change', 'before [Amount: 2.5;n=1] after [;n=4] ');
+        Observer.Expect('walk1 Lines', 'SADDLE||');
+        Observer.Expect('getfilter Lines', ';;;;;2.5;;');
+        Observer.Expect('rec', 'before [Amount: 2.5;n=1] after [;n=4] peek [Amount: 2.5;n=1] ');
+        Observer.Verify();
     end;
 
     [Test]
     procedure TempPart_TextFilter_Reset()
+    // CLAIM: after the action Lines walks SADDLE.
     var
         P: TestPage "LT FSR2 Temp Host";
         Seen: Text;
@@ -989,11 +1130,17 @@ codeunit 69863 "LT FSR2 Test"
             Observer.ObserveError('peek');
         Observer.Observe('rec', Ctl.Log());
         P.Close();
-        Observer.Finish();
+        Observer.Expect('walk0 Lines', 'SADDLE||');
+        Observer.Expect('log after change', 'before [Name: saddle;n=1] after [;n=4] ');
+        Observer.Expect('walk1 Lines', 'SADDLE||');
+        Observer.Expect('getfilter Lines', ';;;;;;saddle;');
+        Observer.Expect('rec', 'before [Name: saddle;n=1] after [;n=4] peek [Name: saddle;n=1] ');
+        Observer.Verify();
     end;
 
     [Test]
     procedure StoredPart_FlowFieldFilter_Reset()
+    // CLAIM: after the action Lines walks SADDLE.
     var
         P: TestPage "LT FSR2 Host";
         Seen: Text;
@@ -1014,11 +1161,17 @@ codeunit 69863 "LT FSR2 Test"
             Observer.ObserveError('peek');
         Observer.Observe('rec', Ctl.Log());
         P.Close();
-        Observer.Finish();
+        Observer.Expect('walk0 Lines', 'SADDLE||');
+        Observer.Expect('log after change', 'before [Uses: 1;n=1] after [;n=4] ');
+        Observer.Expect('walk1 Lines', 'SADDLE||');
+        Observer.Expect('getfilter Lines', ';;;;;;;1');
+        Observer.Expect('rec', 'before [Uses: 1;n=1] after [;n=4] peek [Uses: 1;n=1] ');
+        Observer.Verify();
     end;
 
     [Test]
     procedure TempPart_ExtensionAction_Reset()
+    // CLAIM: after the action Lines walks SADDLE, SADDLE.
     var
         P: TestPage "LT FSR2 Temp Host";
         Seen: Text;
@@ -1039,11 +1192,17 @@ codeunit 69863 "LT FSR2 Test"
             Observer.ObserveError('peek');
         Observer.Observe('rec', Ctl.Log());
         P.Close();
-        Observer.Finish();
+        Observer.Expect('walk0 Lines', 'SADDLE|SADDLE|');
+        Observer.Expect('log after change', 'before [Component No.: SADDLE;n=1] after [;n=4] ');
+        Observer.Expect('walk1 Lines', 'SADDLE|SADDLE|');
+        Observer.Expect('getfilter Lines', 'SADDLE;;;;;;;');
+        Observer.Expect('rec', 'before [Component No.: SADDLE;n=1] after [;n=4] peek [Component No.: SADDLE;n=1] ');
+        Observer.Verify();
     end;
 
     [Test]
     procedure TwoParts_ChangeFirst()
+    // CLAIM: after the action Lines walks SADDLE, SADDLE.
     var
         P: TestPage "LT FSR2 Two Host";
         Seen: Text;
@@ -1064,11 +1223,17 @@ codeunit 69863 "LT FSR2 Test"
             Observer.ObserveError('peek');
         Observer.Observe('rec', Ctl.Log());
         P.Close();
-        Observer.Finish();
+        Observer.Expect('walk0 Lines', 'SADDLE|SADDLE|');
+        Observer.Expect('log after change', 'before [Component No.: SADDLE;n=1] after [;n=4] ');
+        Observer.Expect('walk1 Lines', 'SADDLE|SADDLE|');
+        Observer.Expect('getfilter Lines', 'SADDLE;;;;;;;');
+        Observer.Expect('rec', 'before [Component No.: SADDLE;n=1] after [;n=4] peek [Component No.: SADDLE;n=1] ');
+        Observer.Verify();
     end;
 
     [Test]
     procedure TwoParts_ChangeLast()
+    // CLAIM: after the action Other walks BELL, BELL.
     var
         P: TestPage "LT FSR2 Two Host";
         Seen: Text;
@@ -1091,11 +1256,17 @@ codeunit 69863 "LT FSR2 Test"
             Observer.ObserveError('peek');
         Observer.Observe('rec', Ctl.Log());
         P.Close();
-        Observer.Finish();
+        Observer.Expect('walk0 Other', 'BELL|BELL|');
+        Observer.Expect('log after change', 'before [Component No.: BELL;n=1] after [;n=4] ');
+        Observer.Expect('walk1 Other', 'BELL|BELL|');
+        Observer.Expect('getfilter Other', 'BELL;;;;;;;');
+        Observer.Expect('rec', 'before [Component No.: BELL;n=1] after [;n=4] peek [Component No.: BELL;n=1] peek [;n=4] ');
+        Observer.Verify();
     end;
 
     [Test]
     procedure TwoParts_BothFiltered_ChangeBoth()
+    // CLAIM: after the action Lines walks SADDLE, SADDLE, Other walks BELL, BELL.
     var
         P: TestPage "LT FSR2 Two Host";
         Seen: Text;
@@ -1125,11 +1296,20 @@ codeunit 69863 "LT FSR2 Test"
             Observer.ObserveError('peek');
         Observer.Observe('rec', Ctl.Log());
         P.Close();
-        Observer.Finish();
+        Observer.Expect('walk0 Lines', 'SADDLE|SADDLE|');
+        Observer.Expect('walk0 Other', 'BELL|BELL|');
+        Observer.Expect('log after change', 'before [Component No.: SADDLE;n=1] after [;n=4] before [Component No.: BELL;n=1] after [;n=4] ');
+        Observer.Expect('walk1 Lines', 'SADDLE|SADDLE|');
+        Observer.Expect('getfilter Lines', 'SADDLE;;;;;;;');
+        Observer.Expect('walk1 Other', 'BELL|BELL|');
+        Observer.Expect('getfilter Other', 'BELL;;;;;;;');
+        Observer.Expect('rec', 'before [Component No.: SADDLE;n=1] after [;n=4] before [Component No.: BELL;n=1] after [;n=4] peek [Component No.: BELL;n=1] peek [Component No.: SADDLE;n=1] ');
+        Observer.Verify();
     end;
 
     [Test]
     procedure ThreeParts_ChangeFirst()
+    // CLAIM: after the action Lines walks SADDLE, SADDLE.
     var
         P: TestPage "LT FSR2 Three Host";
         Seen: Text;
@@ -1150,11 +1330,17 @@ codeunit 69863 "LT FSR2 Test"
             Observer.ObserveError('peek');
         Observer.Observe('rec', Ctl.Log());
         P.Close();
-        Observer.Finish();
+        Observer.Expect('walk0 Lines', 'SADDLE|SADDLE|');
+        Observer.Expect('log after change', 'before [Component No.: SADDLE;n=1] after [;n=4] ');
+        Observer.Expect('walk1 Lines', 'SADDLE|SADDLE|');
+        Observer.Expect('getfilter Lines', 'SADDLE;;;;;;;');
+        Observer.Expect('rec', 'before [Component No.: SADDLE;n=1] after [;n=4] peek [Component No.: SADDLE;n=1] ');
+        Observer.Verify();
     end;
 
     [Test]
     procedure ThreeParts_ChangeLast()
+    // CLAIM: after the action Third walks BELL, BELL.
     var
         P: TestPage "LT FSR2 Three Host";
         Seen: Text;
@@ -1177,11 +1363,17 @@ codeunit 69863 "LT FSR2 Test"
             Observer.ObserveError('peek');
         Observer.Observe('rec', Ctl.Log());
         P.Close();
-        Observer.Finish();
+        Observer.Expect('walk0 Third', 'BELL|BELL|');
+        Observer.Expect('log after change', 'before [Component No.: BELL;n=1] after [;n=4] ');
+        Observer.Expect('walk1 Third', 'BELL|BELL|');
+        Observer.Expect('getfilter Third', 'BELL;;;;;;;');
+        Observer.Expect('rec', 'before [Component No.: BELL;n=1] after [;n=4] peek [Component No.: BELL;n=1] peek [;n=4] ');
+        Observer.Verify();
     end;
 
     [Test]
     procedure ListPartAndCardPart_Reset()
+    // CLAIM: after the action Lines walks SADDLE, SADDLE.
     var
         P: TestPage "LT FSR2 Mixed Host";
         Seen: Text;
@@ -1202,6 +1394,11 @@ codeunit 69863 "LT FSR2 Test"
             Observer.ObserveError('peek');
         Observer.Observe('rec', Ctl.Log());
         P.Close();
-        Observer.Finish();
+        Observer.Expect('walk0 Lines', 'SADDLE|SADDLE|');
+        Observer.Expect('log after change', 'before [Component No.: SADDLE;n=1] after [;n=4] ');
+        Observer.Expect('walk1 Lines', 'SADDLE|SADDLE|');
+        Observer.Expect('getfilter Lines', 'SADDLE;;;;;;;');
+        Observer.Expect('rec', 'before [Component No.: SADDLE;n=1] after [;n=4] peek [Component No.: SADDLE;n=1] ');
+        Observer.Verify();
     end;
 }
