@@ -4,6 +4,11 @@
 // Probe: written against a local BC 29.0.54011.55816 service tier; every literal asserted below is what that tier produced. Other BC versions are checked by the corpus CI matrix.
 // Added, measured by the corpus CI matrix (BC 27.5, 28.5, 29.0, run 43121492269; the same on all three): raw and escaped control characters inside JSON strings, in JsonObject, JsonToken,
 // JsonArray and JsonValue ReadFrom (TAB, LF, CR, 1, 8, 12, 27, 31, 127), a raw TAB in a key, in a single-quoted string and between tokens.
+// Third part, ReadFrom_NumberForms_* (al-runner issue 9817, PR 11811): which forms of a number read, as one grid of 647 texts: no sign, `-` or `+`, eight whole parts
+// (none, 0, 00, 5, 05, 08, 010, 10), no point, `.` or `.5`, and no exponent or `e` or `E` with 1, +1, -1 or nothing behind it; each as a member of a JsonObject, an element of
+// a JsonArray and the whole text of a JsonValue. Facts: `e` and `E` read alike everywhere, and so do the three places. A leading zero without a sign makes the number octal, and
+// then a point or an exponent is not JSON; behind `-` leading zeros change nothing. The digits on one side of the point may be missing, not on both, and not those of the
+// exponent. No number starts with `+`. Measured with a standalone app on local BC 28.5 on 2026-12-25; 27.5 and 29.0 by the CI of the pull request.
 // BC versions: 29 (27 and 28 by CI)
 
 codeunit 72505 "LT JsT ReadFrom"
@@ -554,5 +559,152 @@ codeunit 72505 "LT JsT ReadFrom"
         Obs.Expect('tok_tab_only_string', 'ret=Yes len=1 codes=9 out={"a":"\t"}');
         Obs.Expect('tok_lf_crlf_string', 'ret=Yes len=4 codes=120,13,10,121 out={"a":"x\r\ny"}');
         Obs.Verify();
+    end;
+
+    [Test]
+    procedure ReadFrom_NumberForms_NoSign()
+    // CLAIM: a number without a sign, for each whole part (none, 0, 00, 5, 05, 08, 010, 10) with every ending of NumberForms: a point, a fraction, an exponent.
+    var
+        Obs: Codeunit "Probe Observer";
+    begin
+        Obs.Observe('none', NumberForms(''));
+        Obs.Observe('0', NumberForms('0'));
+        Obs.Observe('00', NumberForms('00'));
+        Obs.Observe('5', NumberForms('5'));
+        Obs.Observe('05', NumberForms('05'));
+        Obs.Observe('08', NumberForms('08'));
+        Obs.Observe('010', NumberForms('010'));
+        Obs.Observe('10', NumberForms('10'));
+        Obs.Expect('none', ' -; e1 -; E1 -; e+1 -; E+1 -; e-1 -; E-1 -; e -; E -; . -; .e1 -; .E1 -; .e+1 -; .E+1 -; .e-1 -; .E-1 -; .e -; .E -; .5 0.5; .5e1 5.0; .5E1 5.0; .5e+1 5.0; .5E+1 5.0; .5e-1 0.05; .5E-1 0.05; .5e -; .5E -;');
+        Obs.Expect('0', ' 0; e1 0.0; E1 0.0; e+1 0.0; E+1 0.0; e-1 0.0; E-1 0.0; e -; E -; . 0.0; .e1 0.0; .E1 0.0; .e+1 0.0; .E+1 0.0; .e-1 0.0; .E-1 0.0; .e -; .E -; .5 0.5; .5e1 5.0; .5E1 5.0; .5e+1 5.0; .5E+1 5.0; .5e-1 0.05; .5E-1 0.05; .5e -; .5E -;');
+        Obs.Expect('00', ' 0; e1 -; E1 -; e+1 -; E+1 -; e-1 -; E-1 -; e -; E -; . -; .e1 -; .E1 -; .e+1 -; .E+1 -; .e-1 -; .E-1 -; .e -; .E -; .5 -; .5e1 -; .5E1 -; .5e+1 -; .5E+1 -; .5e-1 -; .5E-1 -; .5e -; .5E -;');
+        Obs.Expect('5', ' 5; e1 50.0; E1 50.0; e+1 50.0; E+1 50.0; e-1 0.5; E-1 0.5; e -; E -; . 5.0; .e1 50.0; .E1 50.0; .e+1 50.0; .E+1 50.0; .e-1 0.5; .E-1 0.5; .e -; .E -; .5 5.5; .5e1 55.0; .5E1 55.0; .5e+1 55.0; .5E+1 55.0; .5e-1 0.55; .5E-1 0.55; .5e -; .5E -;');
+        Obs.Expect('05', ' 5; e1 -; E1 -; e+1 -; E+1 -; e-1 -; E-1 -; e -; E -; . -; .e1 -; .E1 -; .e+1 -; .E+1 -; .e-1 -; .E-1 -; .e -; .E -; .5 -; .5e1 -; .5E1 -; .5e+1 -; .5E+1 -; .5e-1 -; .5E-1 -; .5e -; .5E -;');
+        Obs.Expect('08', ' -; e1 -; E1 -; e+1 -; E+1 -; e-1 -; E-1 -; e -; E -; . -; .e1 -; .E1 -; .e+1 -; .E+1 -; .e-1 -; .E-1 -; .e -; .E -; .5 -; .5e1 -; .5E1 -; .5e+1 -; .5E+1 -; .5e-1 -; .5E-1 -; .5e -; .5E -;');
+        Obs.Expect('010', ' 8; e1 -; E1 -; e+1 -; E+1 -; e-1 -; E-1 -; e -; E -; . -; .e1 -; .E1 -; .e+1 -; .E+1 -; .e-1 -; .E-1 -; .e -; .E -; .5 -; .5e1 -; .5E1 -; .5e+1 -; .5E+1 -; .5e-1 -; .5E-1 -; .5e -; .5E -;');
+        Obs.Expect('10', ' 10; e1 100.0; E1 100.0; e+1 100.0; E+1 100.0; e-1 1.0; E-1 1.0; e -; E -; . 10.0; .e1 100.0; .E1 100.0; .e+1 100.0; .E+1 100.0; .e-1 1.0; .E-1 1.0; .e -; .E -; .5 10.5; .5e1 105.0; .5E1 105.0; .5e+1 105.0; .5E+1 105.0; .5e-1 1.05; .5E-1 1.05; .5e -; .5E -;');
+        Obs.Verify();
+    end;
+
+    [Test]
+    procedure ReadFrom_NumberForms_Minus()
+    // CLAIM: a number with a minus sign, for each whole part (none, 0, 00, 5, 05, 08, 010, 10) with every ending of NumberForms: a point, a fraction, an exponent.
+    var
+        Obs: Codeunit "Probe Observer";
+    begin
+        Obs.Observe('-none', NumberForms('-'));
+        Obs.Observe('-0', NumberForms('-0'));
+        Obs.Observe('-00', NumberForms('-00'));
+        Obs.Observe('-5', NumberForms('-5'));
+        Obs.Observe('-05', NumberForms('-05'));
+        Obs.Observe('-08', NumberForms('-08'));
+        Obs.Observe('-010', NumberForms('-010'));
+        Obs.Observe('-10', NumberForms('-10'));
+        Obs.Expect('-none', ' -; e1 -; E1 -; e+1 -; E+1 -; e-1 -; E-1 -; e -; E -; . -; .e1 -; .E1 -; .e+1 -; .E+1 -; .e-1 -; .E-1 -; .e -; .E -; .5 -0.5; .5e1 -5.0; .5E1 -5.0; .5e+1 -5.0; .5E+1 -5.0; .5e-1 -0.05; .5E-1 -0.05; .5e -; .5E -;');
+        Obs.Expect('-0', ' 0; e1 -0.0; E1 -0.0; e+1 -0.0; E+1 -0.0; e-1 -0.0; E-1 -0.0; e -; E -; . -0.0; .e1 -0.0; .E1 -0.0; .e+1 -0.0; .E+1 -0.0; .e-1 -0.0; .E-1 -0.0; .e -; .E -; .5 -0.5; .5e1 -5.0; .5E1 -5.0; .5e+1 -5.0; .5E+1 -5.0; .5e-1 -0.05; .5E-1 -0.05; .5e -; .5E -;');
+        Obs.Expect('-00', ' 0; e1 -0.0; E1 -0.0; e+1 -0.0; E+1 -0.0; e-1 -0.0; E-1 -0.0; e -; E -; . -0.0; .e1 -0.0; .E1 -0.0; .e+1 -0.0; .E+1 -0.0; .e-1 -0.0; .E-1 -0.0; .e -; .E -; .5 -0.5; .5e1 -5.0; .5E1 -5.0; .5e+1 -5.0; .5E+1 -5.0; .5e-1 -0.05; .5E-1 -0.05; .5e -; .5E -;');
+        Obs.Expect('-5', ' -5; e1 -50.0; E1 -50.0; e+1 -50.0; E+1 -50.0; e-1 -0.5; E-1 -0.5; e -; E -; . -5.0; .e1 -50.0; .E1 -50.0; .e+1 -50.0; .E+1 -50.0; .e-1 -0.5; .E-1 -0.5; .e -; .E -; .5 -5.5; .5e1 -55.0; .5E1 -55.0; .5e+1 -55.0; .5E+1 -55.0; .5e-1 -0.55; .5E-1 -0.55; .5e -; .5E -;');
+        Obs.Expect('-05', ' -5; e1 -50.0; E1 -50.0; e+1 -50.0; E+1 -50.0; e-1 -0.5; E-1 -0.5; e -; E -; . -5.0; .e1 -50.0; .E1 -50.0; .e+1 -50.0; .E+1 -50.0; .e-1 -0.5; .E-1 -0.5; .e -; .E -; .5 -5.5; .5e1 -55.0; .5E1 -55.0; .5e+1 -55.0; .5E+1 -55.0; .5e-1 -0.55; .5E-1 -0.55; .5e -; .5E -;');
+        Obs.Expect('-08', ' -8; e1 -80.0; E1 -80.0; e+1 -80.0; E+1 -80.0; e-1 -0.8; E-1 -0.8; e -; E -; . -8.0; .e1 -80.0; .E1 -80.0; .e+1 -80.0; .E+1 -80.0; .e-1 -0.8; .E-1 -0.8; .e -; .E -; .5 -8.5; .5e1 -85.0; .5E1 -85.0; .5e+1 -85.0; .5E+1 -85.0; .5e-1 -0.85; .5E-1 -0.85; .5e -; .5E -;');
+        Obs.Expect('-010', ' -10; e1 -100.0; E1 -100.0; e+1 -100.0; E+1 -100.0; e-1 -1.0; E-1 -1.0; e -; E -; . -10.0; .e1 -100.0; .E1 -100.0; .e+1 -100.0; .E+1 -100.0; .e-1 -1.0; .E-1 -1.0; .e -; .E -; .5 -10.5; .5e1 -105.0; .5E1 -105.0; .5e+1 -105.0; .5E+1 -105.0; .5e-1 -1.05; .5E-1 -1.05; .5e -; .5E -;');
+        Obs.Expect('-10', ' -10; e1 -100.0; E1 -100.0; e+1 -100.0; E+1 -100.0; e-1 -1.0; E-1 -1.0; e -; E -; . -10.0; .e1 -100.0; .E1 -100.0; .e+1 -100.0; .E+1 -100.0; .e-1 -1.0; .E-1 -1.0; .e -; .E -; .5 -10.5; .5e1 -105.0; .5E1 -105.0; .5e+1 -105.0; .5E+1 -105.0; .5e-1 -1.05; .5E-1 -1.05; .5e -; .5E -;');
+        Obs.Verify();
+    end;
+
+    [Test]
+    procedure ReadFrom_NumberForms_Plus()
+    // CLAIM: a number with a plus sign, for each whole part (none, 0, 00, 5, 05, 08, 010, 10) with every ending of NumberForms: a point, a fraction, an exponent.
+    var
+        Obs: Codeunit "Probe Observer";
+    begin
+        Obs.Observe('+none', NumberForms('+'));
+        Obs.Observe('+0', NumberForms('+0'));
+        Obs.Observe('+00', NumberForms('+00'));
+        Obs.Observe('+5', NumberForms('+5'));
+        Obs.Observe('+05', NumberForms('+05'));
+        Obs.Observe('+08', NumberForms('+08'));
+        Obs.Observe('+010', NumberForms('+010'));
+        Obs.Observe('+10', NumberForms('+10'));
+        Obs.Expect('+none', ' -; e1 -; E1 -; e+1 -; E+1 -; e-1 -; E-1 -; e -; E -; . -; .e1 -; .E1 -; .e+1 -; .E+1 -; .e-1 -; .E-1 -; .e -; .E -; .5 -; .5e1 -; .5E1 -; .5e+1 -; .5E+1 -; .5e-1 -; .5E-1 -; .5e -; .5E -;');
+        Obs.Expect('+0', ' -; e1 -; E1 -; e+1 -; E+1 -; e-1 -; E-1 -; e -; E -; . -; .e1 -; .E1 -; .e+1 -; .E+1 -; .e-1 -; .E-1 -; .e -; .E -; .5 -; .5e1 -; .5E1 -; .5e+1 -; .5E+1 -; .5e-1 -; .5E-1 -; .5e -; .5E -;');
+        Obs.Expect('+00', ' -; e1 -; E1 -; e+1 -; E+1 -; e-1 -; E-1 -; e -; E -; . -; .e1 -; .E1 -; .e+1 -; .E+1 -; .e-1 -; .E-1 -; .e -; .E -; .5 -; .5e1 -; .5E1 -; .5e+1 -; .5E+1 -; .5e-1 -; .5E-1 -; .5e -; .5E -;');
+        Obs.Expect('+5', ' -; e1 -; E1 -; e+1 -; E+1 -; e-1 -; E-1 -; e -; E -; . -; .e1 -; .E1 -; .e+1 -; .E+1 -; .e-1 -; .E-1 -; .e -; .E -; .5 -; .5e1 -; .5E1 -; .5e+1 -; .5E+1 -; .5e-1 -; .5E-1 -; .5e -; .5E -;');
+        Obs.Expect('+05', ' -; e1 -; E1 -; e+1 -; E+1 -; e-1 -; E-1 -; e -; E -; . -; .e1 -; .E1 -; .e+1 -; .E+1 -; .e-1 -; .E-1 -; .e -; .E -; .5 -; .5e1 -; .5E1 -; .5e+1 -; .5E+1 -; .5e-1 -; .5E-1 -; .5e -; .5E -;');
+        Obs.Expect('+08', ' -; e1 -; E1 -; e+1 -; E+1 -; e-1 -; E-1 -; e -; E -; . -; .e1 -; .E1 -; .e+1 -; .E+1 -; .e-1 -; .E-1 -; .e -; .E -; .5 -; .5e1 -; .5E1 -; .5e+1 -; .5E+1 -; .5e-1 -; .5E-1 -; .5e -; .5E -;');
+        Obs.Expect('+010', ' -; e1 -; E1 -; e+1 -; E+1 -; e-1 -; E-1 -; e -; E -; . -; .e1 -; .E1 -; .e+1 -; .E+1 -; .e-1 -; .E-1 -; .e -; .E -; .5 -; .5e1 -; .5E1 -; .5e+1 -; .5E+1 -; .5e-1 -; .5E-1 -; .5e -; .5E -;');
+        Obs.Expect('+10', ' -; e1 -; E1 -; e+1 -; E+1 -; e-1 -; E-1 -; e -; E -; . -; .e1 -; .E1 -; .e+1 -; .E+1 -; .e-1 -; .E-1 -; .e -; .E -; .5 -; .5e1 -; .5E1 -; .5e+1 -; .5E+1 -; .5e-1 -; .5E-1 -; .5e -; .5E -;');
+        Obs.Verify();
+    end;
+
+    // What the whole part reads as with each ending, `<ending> <text written back>`, `-` where the text is not JSON.
+    local procedure NumberForms(Whole: Text): Text
+    var
+        Ending: Text;
+        Point: Text;
+        R: Text;
+    begin
+        foreach Point in NumberPoints() do
+            foreach Ending in NumberExponents() do
+                R += Point + Ending + ' ' + ReadNumber(Whole + Point + Ending) + '; ';
+        exit(R.TrimEnd());
+    end;
+
+    local procedure NumberPoints(): List of [Text]
+    begin
+        exit((',.,.5').Split(','));
+    end;
+
+    local procedure NumberExponents(): List of [Text]
+    begin
+        exit((',e1,E1,e+1,E+1,e-1,E-1,e,E').Split(','));
+    end;
+
+    // The number as a member, an element and the whole text; one result where all read alike, else every one.
+    local procedure ReadNumber(Number: Text): Text
+    var
+        Element: Text;
+        Member: Text;
+        Root: Text;
+    begin
+        if not TryMember(Number, Member) then
+            Member := '-';
+        if not TryElement(Number, Element) then
+            Element := '-';
+        if not TryRoot(Number, Root) then
+            Root := '-';
+        if (Member = Element) and (Member = Root) then
+            exit(Member);
+        exit('member ' + Member + ' element ' + Element + ' root ' + Root);
+    end;
+
+    [TryFunction]
+    local procedure TryMember(Number: Text; var R: Text)
+    var
+        O: JsonObject;
+        T: JsonToken;
+    begin
+        O.ReadFrom('{"a":' + Number + '}');
+        O.Get('a', T);
+        T.WriteTo(R);
+    end;
+
+    [TryFunction]
+    local procedure TryElement(Number: Text; var R: Text)
+    var
+        A: JsonArray;
+        T: JsonToken;
+    begin
+        A.ReadFrom('[' + Number + ']');
+        A.Get(0, T);
+        T.WriteTo(R);
+    end;
+
+    [TryFunction]
+    local procedure TryRoot(Number: Text; var R: Text)
+    var
+        V: JsonValue;
+    begin
+        V.ReadFrom(Number);
+        V.WriteTo(R);
     end;
 }
