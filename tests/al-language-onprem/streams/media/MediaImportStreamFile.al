@@ -4,7 +4,7 @@
 // BC versions: 27.5, 28.5, 29.0
 
 // Area: the position of a File InStream after Media.ImportStream.
-codeunit 98790 "LT Media Import File"
+codeunit 98806 "LT Media Import File"
 {
     Subtype = Test;
     TestPermissions = Disabled;
