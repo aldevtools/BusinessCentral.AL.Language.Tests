@@ -17,16 +17,23 @@
 //     the same after Reset and a cleared SetRange; after a SetRange of another value the walk shows SADDLE, WHEEL, WHEEL.
 //   - A trigger armed before the filter has already run during the arm action. A test filter set after page code set
 //     Rec to WHEEL shows SADDLE.
+//   - The host's own CurrPage.Update(false) or (true) after the change does not: the part still shows the test filter.
+//   - A second host action reads the test filter back on the part's Rec, before the test calls the part again.
+//   - A host action filters a field the test did not filter (SetRange on Qty): without the part's CurrPage.Update that
+//     filter is gone at the part's next action and only the test's filter is on Rec; with it, both stay. A List's own
+//     action keeps both without it.
 //   - A FilterGroup(2) filter page code adds stays and narrows the rows the test filter shows.
 //   - Rec.Copy of an unfiltered record: a List's own action without Update shows a blank line first and Rec then counts
 //     a fifth row; from OnAfterGetRecord the walk shows BELL, CHAIN, SADDLE, a blank and then all four rows (up to the 8 lines).
 // Not measured: the full cross of the groups (each cell varies few facts from a base), the trigger pages over a temporary
-// source or a host with a source table, a second change, a CardPart, a SubPageLink, OpenView, OpenNew, RunModal and Trap.
+// source or a host with a source table, a second change, a host action with no test filter set, a CardPart, a SubPageLink,
+// OpenView, OpenNew, RunModal and Trap. The host CurrPage.Update, second host action and Qty cells use a temporary part on a
+// host without a source table and a stored part on a host with one.
 // Every cell: filter, walk, the change, walk, TestPage Filter.GetFilter, GoToKey('WHEEL'), walk, then an action that reads
 // Rec's filters. The page code records Rec's filters and row count before and after its change.
 // In the '_ArmedBeforeFilter' cells the trigger is armed before the test's filter, and there is no change after the first walk.
 // The '_ThenQty' and '_ThenClear' cells set a second filter after that and walk again.
-// The cells that end in Observer.Finish() are an observe round: their values are not asserted yet.
+// The '_ThenHostPeek' cells run a second host action that reads the part's Rec before the second walk.
 
 codeunit 69861 "LT FSR Test"
 {
@@ -3312,121 +3319,278 @@ codeunit 69861 "LT FSR Test"
     end;
 
     [Test]
-    procedure TPart_One_Reset_HostAction_HostUpdateFalse()
+    procedure TPart_One_Reset_HostAction_HostUpdateFalse_ViewKept()
+    // CLAIM: the part or page then shows SADDLE, SADDLE; TestPage Filter.GetFilter answers 'SADDLE;'.
     begin
         Run_TPart_HOST('reset', false, 'SADDLE', '-', 'hostupdfalse', true);
-        Observer.Finish();
+        Observer.Expect('walk0', 'SADDLE|SADDLE|');
+        Observer.Expect('log after change', 'before [SADDLE;;g2=;n=1] after [;;g2=;n=4] ');
+        Observer.Expect('walk1', 'SADDLE|SADDLE|');
+        Observer.Expect('log after walk1', 'before [SADDLE;;g2=;n=1] after [;;g2=;n=4] ');
+        Observer.Expect('getfilter', 'SADDLE;');
+        Observer.Expect('gotokey', 'false SADDLE');
+        Observer.Expect('walk2', 'SADDLE|SADDLE|');
+        Observer.Expect('rec', 'before [SADDLE;;g2=;n=1] after [;;g2=;n=4] peek [SADDLE;;g2=;n=1] ');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure TPart_One_Reset_HostAction_HostUpdateTrue()
+    procedure TPart_One_Reset_HostAction_HostUpdateTrue_ViewKept()
+    // CLAIM: the part or page then shows SADDLE, SADDLE; TestPage Filter.GetFilter answers 'SADDLE;'.
     begin
         Run_TPart_HOST('reset', false, 'SADDLE', '-', 'hostupdtrue', true);
-        Observer.Finish();
+        Observer.Expect('walk0', 'SADDLE|SADDLE|');
+        Observer.Expect('log after change', 'before [SADDLE;;g2=;n=1] after [;;g2=;n=4] ');
+        Observer.Expect('walk1', 'SADDLE|SADDLE|');
+        Observer.Expect('log after walk1', 'before [SADDLE;;g2=;n=1] after [;;g2=;n=4] ');
+        Observer.Expect('getfilter', 'SADDLE;');
+        Observer.Expect('gotokey', 'false SADDLE');
+        Observer.Expect('walk2', 'SADDLE|SADDLE|');
+        Observer.Expect('rec', 'before [SADDLE;;g2=;n=1] after [;;g2=;n=4] peek [SADDLE;;g2=;n=1] ');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure TPart_One_Reset_HostAction_ThenHostPeek()
+    procedure TPart_One_Reset_HostAction_ThenHostPeek_ViewKept()
+    // CLAIM: the part or page then shows SADDLE, SADDLE; TestPage Filter.GetFilter answers 'SADDLE;'.
     begin
         Run_TPart_HOST('reset', false, 'SADDLE', '-', 'hostpeek', true);
-        Observer.Finish();
+        Observer.Expect('walk0', 'SADDLE|SADDLE|');
+        Observer.Expect('log after change', 'before [SADDLE;;g2=;n=1] after [;;g2=;n=4] ');
+        Observer.Expect('log after host peek', 'before [SADDLE;;g2=;n=1] after [;;g2=;n=4] peek [SADDLE;;g2=;n=1] ');
+        Observer.Expect('walk1', 'SADDLE|SADDLE|');
+        Observer.Expect('log after walk1', 'before [SADDLE;;g2=;n=1] after [;;g2=;n=4] peek [SADDLE;;g2=;n=1] ');
+        Observer.Expect('getfilter', 'SADDLE;');
+        Observer.Expect('gotokey', 'false SADDLE');
+        Observer.Expect('walk2', 'SADDLE|SADDLE|');
+        Observer.Expect('rec', 'before [SADDLE;;g2=;n=1] after [;;g2=;n=4] peek [SADDLE;;g2=;n=1] peek [SADDLE;;g2=;n=1] ');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure TPart_One_SetRangeOther_HostAction_HostUpdateFalse()
+    procedure TPart_One_SetRangeOther_HostAction_HostUpdateFalse_ViewKept()
+    // CLAIM: the part or page then shows SADDLE, SADDLE; TestPage Filter.GetFilter answers 'SADDLE;'.
     begin
         Run_TPart_HOST('other', false, 'SADDLE', '-', 'hostupdfalse', true);
-        Observer.Finish();
+        Observer.Expect('walk0', 'SADDLE|SADDLE|');
+        Observer.Expect('log after change', 'before [SADDLE;;g2=;n=1] after [WHEEL;;g2=;n=1] ');
+        Observer.Expect('walk1', 'SADDLE|SADDLE|');
+        Observer.Expect('log after walk1', 'before [SADDLE;;g2=;n=1] after [WHEEL;;g2=;n=1] ');
+        Observer.Expect('getfilter', 'SADDLE;');
+        Observer.Expect('gotokey', 'false SADDLE');
+        Observer.Expect('walk2', 'SADDLE|SADDLE|');
+        Observer.Expect('rec', 'before [SADDLE;;g2=;n=1] after [WHEEL;;g2=;n=1] peek [SADDLE;;g2=;n=1] ');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure TPart_One_SetRangeOther_HostAction_HostUpdateTrue()
+    procedure TPart_One_SetRangeOther_HostAction_HostUpdateTrue_ViewKept()
+    // CLAIM: the part or page then shows SADDLE, SADDLE; TestPage Filter.GetFilter answers 'SADDLE;'.
     begin
         Run_TPart_HOST('other', false, 'SADDLE', '-', 'hostupdtrue', true);
-        Observer.Finish();
+        Observer.Expect('walk0', 'SADDLE|SADDLE|');
+        Observer.Expect('log after change', 'before [SADDLE;;g2=;n=1] after [WHEEL;;g2=;n=1] ');
+        Observer.Expect('walk1', 'SADDLE|SADDLE|');
+        Observer.Expect('log after walk1', 'before [SADDLE;;g2=;n=1] after [WHEEL;;g2=;n=1] ');
+        Observer.Expect('getfilter', 'SADDLE;');
+        Observer.Expect('gotokey', 'false SADDLE');
+        Observer.Expect('walk2', 'SADDLE|SADDLE|');
+        Observer.Expect('rec', 'before [SADDLE;;g2=;n=1] after [WHEEL;;g2=;n=1] peek [SADDLE;;g2=;n=1] ');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure TPart_One_SetRangeOther_HostAction_ThenHostPeek()
+    procedure TPart_One_SetRangeOther_HostAction_ThenHostPeek_ViewKept()
+    // CLAIM: the part or page then shows SADDLE, SADDLE; TestPage Filter.GetFilter answers 'SADDLE;'.
     begin
         Run_TPart_HOST('other', false, 'SADDLE', '-', 'hostpeek', true);
-        Observer.Finish();
+        Observer.Expect('walk0', 'SADDLE|SADDLE|');
+        Observer.Expect('log after change', 'before [SADDLE;;g2=;n=1] after [WHEEL;;g2=;n=1] ');
+        Observer.Expect('log after host peek', 'before [SADDLE;;g2=;n=1] after [WHEEL;;g2=;n=1] peek [SADDLE;;g2=;n=1] ');
+        Observer.Expect('walk1', 'SADDLE|SADDLE|');
+        Observer.Expect('log after walk1', 'before [SADDLE;;g2=;n=1] after [WHEEL;;g2=;n=1] peek [SADDLE;;g2=;n=1] ');
+        Observer.Expect('getfilter', 'SADDLE;');
+        Observer.Expect('gotokey', 'false SADDLE');
+        Observer.Expect('walk2', 'SADDLE|SADDLE|');
+        Observer.Expect('rec', 'before [SADDLE;;g2=;n=1] after [WHEEL;;g2=;n=1] peek [SADDLE;;g2=;n=1] peek [SADDLE;;g2=;n=1] ');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure TPart_Range_SetRangeQty_HostAction()
+    procedure TPart_Range_SetRangeQty_HostAction_ViewKept()
+    // CLAIM: the part or page then shows BELL, CHAIN, SADDLE; TestPage Filter.GetFilter answers 'BELL..SADDLE;'.
     begin
         Run_TPart_HOST('qty', false, 'BELL..SADDLE', '-', '', true);
-        Observer.Finish();
+        Observer.Expect('walk0', 'BELL|CHAIN|SADDLE||');
+        Observer.Expect('log after change', 'before [BELL..SADDLE;;g2=;n=3] after [BELL..SADDLE;2..3;g2=;n=2] ');
+        Observer.Expect('walk1', 'BELL|CHAIN|SADDLE||');
+        Observer.Expect('log after walk1', 'before [BELL..SADDLE;;g2=;n=3] after [BELL..SADDLE;2..3;g2=;n=2] ');
+        Observer.Expect('getfilter', 'BELL..SADDLE;');
+        Observer.Expect('gotokey', 'false ');
+        Observer.Expect('walk2', 'BELL|CHAIN|SADDLE||');
+        Observer.Expect('rec', 'before [BELL..SADDLE;;g2=;n=3] after [BELL..SADDLE;2..3;g2=;n=2] peek [BELL..SADDLE;;g2=;n=3] ');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure TPart_Range_SetRangeQty_HostAction_Update()
+    procedure TPart_Range_SetRangeQty_HostAction_Update_ShowsBellAndSaddle()
+    // CLAIM: the part or page then shows BELL, SADDLE; TestPage Filter.GetFilter answers 'BELL..SADDLE;2..3'.
     begin
         Run_TPart_HOST('qty', true, 'BELL..SADDLE', '-', '', true);
-        Observer.Finish();
+        Observer.Expect('walk0', 'BELL|CHAIN|SADDLE||');
+        Observer.Expect('log after change', 'before [BELL..SADDLE;;g2=;n=3] after [BELL..SADDLE;2..3;g2=;n=2] ');
+        Observer.Expect('walk1', 'BELL|SADDLE||');
+        Observer.Expect('log after walk1', 'before [BELL..SADDLE;;g2=;n=3] after [BELL..SADDLE;2..3;g2=;n=2] ');
+        Observer.Expect('getfilter', 'BELL..SADDLE;2..3');
+        Observer.Expect('gotokey', 'false ');
+        Observer.Expect('walk2', 'BELL|SADDLE||');
+        Observer.Expect('rec', 'before [BELL..SADDLE;;g2=;n=3] after [BELL..SADDLE;2..3;g2=;n=2] peek [BELL..SADDLE;2..3;g2=;n=2] ');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure SrcPart_One_Reset_HostAction_HostUpdateFalse()
+    procedure SrcPart_One_Reset_HostAction_HostUpdateFalse_ViewKept()
+    // CLAIM: the part or page then shows SADDLE, SADDLE; TestPage Filter.GetFilter answers 'SADDLE;'.
     begin
         Run_SrcPart_HOST('reset', false, 'SADDLE', '-', 'hostupdfalse', true);
-        Observer.Finish();
+        Observer.Expect('walk0', 'SADDLE|SADDLE|');
+        Observer.Expect('log after change', 'before [SADDLE;;g2=;n=1] after [;;g2=;n=4] ');
+        Observer.Expect('walk1', 'SADDLE|SADDLE|');
+        Observer.Expect('log after walk1', 'before [SADDLE;;g2=;n=1] after [;;g2=;n=4] ');
+        Observer.Expect('getfilter', 'SADDLE;');
+        Observer.Expect('gotokey', 'false SADDLE');
+        Observer.Expect('walk2', 'SADDLE|SADDLE|');
+        Observer.Expect('rec', 'before [SADDLE;;g2=;n=1] after [;;g2=;n=4] peek [SADDLE;;g2=;n=1] ');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure SrcPart_One_Reset_HostAction_HostUpdateTrue()
+    procedure SrcPart_One_Reset_HostAction_HostUpdateTrue_ViewKept()
+    // CLAIM: the part or page then shows SADDLE, SADDLE; TestPage Filter.GetFilter answers 'SADDLE;'.
     begin
         Run_SrcPart_HOST('reset', false, 'SADDLE', '-', 'hostupdtrue', true);
-        Observer.Finish();
+        Observer.Expect('walk0', 'SADDLE|SADDLE|');
+        Observer.Expect('log after change', 'before [SADDLE;;g2=;n=1] after [;;g2=;n=4] ');
+        Observer.Expect('walk1', 'SADDLE|SADDLE|');
+        Observer.Expect('log after walk1', 'before [SADDLE;;g2=;n=1] after [;;g2=;n=4] ');
+        Observer.Expect('getfilter', 'SADDLE;');
+        Observer.Expect('gotokey', 'false SADDLE');
+        Observer.Expect('walk2', 'SADDLE|SADDLE|');
+        Observer.Expect('rec', 'before [SADDLE;;g2=;n=1] after [;;g2=;n=4] peek [SADDLE;;g2=;n=1] ');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure SrcPart_One_Reset_HostAction_ThenHostPeek()
+    procedure SrcPart_One_Reset_HostAction_ThenHostPeek_ViewKept()
+    // CLAIM: the part or page then shows SADDLE, SADDLE; TestPage Filter.GetFilter answers 'SADDLE;'.
     begin
         Run_SrcPart_HOST('reset', false, 'SADDLE', '-', 'hostpeek', true);
-        Observer.Finish();
+        Observer.Expect('walk0', 'SADDLE|SADDLE|');
+        Observer.Expect('log after change', 'before [SADDLE;;g2=;n=1] after [;;g2=;n=4] ');
+        Observer.Expect('log after host peek', 'before [SADDLE;;g2=;n=1] after [;;g2=;n=4] peek [SADDLE;;g2=;n=1] ');
+        Observer.Expect('walk1', 'SADDLE|SADDLE|');
+        Observer.Expect('log after walk1', 'before [SADDLE;;g2=;n=1] after [;;g2=;n=4] peek [SADDLE;;g2=;n=1] ');
+        Observer.Expect('getfilter', 'SADDLE;');
+        Observer.Expect('gotokey', 'false SADDLE');
+        Observer.Expect('walk2', 'SADDLE|SADDLE|');
+        Observer.Expect('rec', 'before [SADDLE;;g2=;n=1] after [;;g2=;n=4] peek [SADDLE;;g2=;n=1] peek [SADDLE;;g2=;n=1] ');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure SrcPart_One_SetRangeOther_HostAction_HostUpdateFalse()
+    procedure SrcPart_One_SetRangeOther_HostAction_HostUpdateFalse_ViewKept()
+    // CLAIM: the part or page then shows SADDLE, SADDLE; TestPage Filter.GetFilter answers 'SADDLE;'.
     begin
         Run_SrcPart_HOST('other', false, 'SADDLE', '-', 'hostupdfalse', true);
-        Observer.Finish();
+        Observer.Expect('walk0', 'SADDLE|SADDLE|');
+        Observer.Expect('log after change', 'before [SADDLE;;g2=;n=1] after [WHEEL;;g2=;n=1] ');
+        Observer.Expect('walk1', 'SADDLE|SADDLE|');
+        Observer.Expect('log after walk1', 'before [SADDLE;;g2=;n=1] after [WHEEL;;g2=;n=1] ');
+        Observer.Expect('getfilter', 'SADDLE;');
+        Observer.Expect('gotokey', 'false SADDLE');
+        Observer.Expect('walk2', 'SADDLE|SADDLE|');
+        Observer.Expect('rec', 'before [SADDLE;;g2=;n=1] after [WHEEL;;g2=;n=1] peek [SADDLE;;g2=;n=1] ');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure SrcPart_One_SetRangeOther_HostAction_HostUpdateTrue()
+    procedure SrcPart_One_SetRangeOther_HostAction_HostUpdateTrue_ViewKept()
+    // CLAIM: the part or page then shows SADDLE, SADDLE; TestPage Filter.GetFilter answers 'SADDLE;'.
     begin
         Run_SrcPart_HOST('other', false, 'SADDLE', '-', 'hostupdtrue', true);
-        Observer.Finish();
+        Observer.Expect('walk0', 'SADDLE|SADDLE|');
+        Observer.Expect('log after change', 'before [SADDLE;;g2=;n=1] after [WHEEL;;g2=;n=1] ');
+        Observer.Expect('walk1', 'SADDLE|SADDLE|');
+        Observer.Expect('log after walk1', 'before [SADDLE;;g2=;n=1] after [WHEEL;;g2=;n=1] ');
+        Observer.Expect('getfilter', 'SADDLE;');
+        Observer.Expect('gotokey', 'false SADDLE');
+        Observer.Expect('walk2', 'SADDLE|SADDLE|');
+        Observer.Expect('rec', 'before [SADDLE;;g2=;n=1] after [WHEEL;;g2=;n=1] peek [SADDLE;;g2=;n=1] ');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure SrcPart_One_SetRangeOther_HostAction_ThenHostPeek()
+    procedure SrcPart_One_SetRangeOther_HostAction_ThenHostPeek_ViewKept()
+    // CLAIM: the part or page then shows SADDLE, SADDLE; TestPage Filter.GetFilter answers 'SADDLE;'.
     begin
         Run_SrcPart_HOST('other', false, 'SADDLE', '-', 'hostpeek', true);
-        Observer.Finish();
+        Observer.Expect('walk0', 'SADDLE|SADDLE|');
+        Observer.Expect('log after change', 'before [SADDLE;;g2=;n=1] after [WHEEL;;g2=;n=1] ');
+        Observer.Expect('log after host peek', 'before [SADDLE;;g2=;n=1] after [WHEEL;;g2=;n=1] peek [SADDLE;;g2=;n=1] ');
+        Observer.Expect('walk1', 'SADDLE|SADDLE|');
+        Observer.Expect('log after walk1', 'before [SADDLE;;g2=;n=1] after [WHEEL;;g2=;n=1] peek [SADDLE;;g2=;n=1] ');
+        Observer.Expect('getfilter', 'SADDLE;');
+        Observer.Expect('gotokey', 'false SADDLE');
+        Observer.Expect('walk2', 'SADDLE|SADDLE|');
+        Observer.Expect('rec', 'before [SADDLE;;g2=;n=1] after [WHEEL;;g2=;n=1] peek [SADDLE;;g2=;n=1] peek [SADDLE;;g2=;n=1] ');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure SrcPart_Range_SetRangeQty_HostAction()
+    procedure SrcPart_Range_SetRangeQty_HostAction_ViewKept()
+    // CLAIM: the part or page then shows BELL, CHAIN, SADDLE; TestPage Filter.GetFilter answers 'BELL..SADDLE;'.
     begin
         Run_SrcPart_HOST('qty', false, 'BELL..SADDLE', '-', '', true);
-        Observer.Finish();
+        Observer.Expect('walk0', 'BELL|CHAIN|SADDLE||');
+        Observer.Expect('log after change', 'before [BELL..SADDLE;;g2=;n=3] after [BELL..SADDLE;2..3;g2=;n=2] ');
+        Observer.Expect('walk1', 'BELL|CHAIN|SADDLE||');
+        Observer.Expect('log after walk1', 'before [BELL..SADDLE;;g2=;n=3] after [BELL..SADDLE;2..3;g2=;n=2] ');
+        Observer.Expect('getfilter', 'BELL..SADDLE;');
+        Observer.Expect('gotokey', 'false ');
+        Observer.Expect('walk2', 'BELL|CHAIN|SADDLE||');
+        Observer.Expect('rec', 'before [BELL..SADDLE;;g2=;n=3] after [BELL..SADDLE;2..3;g2=;n=2] peek [BELL..SADDLE;;g2=;n=3] ');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure SrcPart_Range_SetRangeQty_HostAction_Update()
+    procedure SrcPart_Range_SetRangeQty_HostAction_Update_ShowsBellAndSaddle()
+    // CLAIM: the part or page then shows BELL, SADDLE; TestPage Filter.GetFilter answers 'BELL..SADDLE;2..3'.
     begin
         Run_SrcPart_HOST('qty', true, 'BELL..SADDLE', '-', '', true);
-        Observer.Finish();
+        Observer.Expect('walk0', 'BELL|CHAIN|SADDLE||');
+        Observer.Expect('log after change', 'before [BELL..SADDLE;;g2=;n=3] after [BELL..SADDLE;2..3;g2=;n=2] ');
+        Observer.Expect('walk1', 'BELL|SADDLE||');
+        Observer.Expect('log after walk1', 'before [BELL..SADDLE;;g2=;n=3] after [BELL..SADDLE;2..3;g2=;n=2] ');
+        Observer.Expect('getfilter', 'BELL..SADDLE;2..3');
+        Observer.Expect('gotokey', 'false ');
+        Observer.Expect('walk2', 'BELL|SADDLE||');
+        Observer.Expect('rec', 'before [BELL..SADDLE;;g2=;n=3] after [BELL..SADDLE;2..3;g2=;n=2] peek [BELL..SADDLE;2..3;g2=;n=2] ');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure List_Range_SetRangeQty_OwnAction()
+    procedure List_Range_SetRangeQty_OwnAction_ShowsBellAndSaddle()
+    // CLAIM: the part or page then shows BELL, SADDLE; TestPage Filter.GetFilter answers 'BELL..SADDLE;2..3'.
     begin
         Run_List_OWN('qty', false, 'BELL..SADDLE', '-', '', true);
-        Observer.Finish();
+        Observer.Expect('walk0', 'BELL|CHAIN|SADDLE||');
+        Observer.Expect('log after change', 'before [BELL..SADDLE;;g2=;n=3] after [BELL..SADDLE;2..3;g2=;n=2] ');
+        Observer.Expect('walk1', 'BELL|SADDLE||');
+        Observer.Expect('log after walk1', 'before [BELL..SADDLE;;g2=;n=3] after [BELL..SADDLE;2..3;g2=;n=2] ');
+        Observer.Expect('getfilter', 'BELL..SADDLE;2..3');
+        Observer.Expect('gotokey', 'false ');
+        Observer.Expect('walk2', 'BELL|SADDLE||');
+        Observer.Expect('rec', 'before [BELL..SADDLE;;g2=;n=3] after [BELL..SADDLE;2..3;g2=;n=2] peek [BELL..SADDLE;2..3;g2=;n=2] ');
+        Observer.Verify();
     end;
 }
