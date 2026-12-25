@@ -4,7 +4,7 @@
 // BC versions: 27.5+
 // local object: a table, a page and a report with a global array of each type are the subject of the ClearAll cells of ArraySharedObject*.al
 //   (al-runner issue 10653); no shared fixture has one.
-table 57060 "COL ASO Row"
+table 83080 "COL ASO Row"
 {
     DataClassification = SystemMetadata;
 
@@ -91,7 +91,7 @@ table 57060 "COL ASO Row"
     end;
 }
 
-page 57061 "COL ASO Page"
+page 83081 "COL ASO Page"
 {
     PageType = Card;
 
@@ -169,7 +169,7 @@ page 57061 "COL ASO Page"
     end;
 }
 
-report 57062 "COL ASO Report"
+report 83082 "COL ASO Report"
 {
     ProcessingOnly = true;
 

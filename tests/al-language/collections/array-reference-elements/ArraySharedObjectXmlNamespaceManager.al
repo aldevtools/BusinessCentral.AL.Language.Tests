@@ -8,7 +8,7 @@
 //   measures what gives an element another object and what gives the shared one back: CopyArray (whole, from position 2, from the array a procedure
 //   returns), `:=` from a variable, an element and a function result, Clear and ClearAll after that, an array, an element or a variable as a by-value
 //   and as a `var` argument, a row of a two-dimensional array, and ClearAll in a table, a page and a report.
-codeunit 57071 "COL ASO NM Holder"
+codeunit 83091 "COL ASO NM Holder"
 {
     var
         G: array[3] of XmlNamespaceManager;
@@ -50,7 +50,7 @@ codeunit 57071 "COL ASO NM Holder"
     end;
 }
 
-codeunit 57072 "COL ASO NM Tests"
+codeunit 83092 "COL ASO NM Tests"
 {
     Subtype = Test;
 

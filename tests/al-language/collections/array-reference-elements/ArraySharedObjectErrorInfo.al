@@ -8,7 +8,7 @@
 //   measures what gives an element another object and what gives the shared one back: CopyArray (whole, from position 2, from the array a procedure
 //   returns), `:=` from a variable, an element and a function result, Clear and ClearAll after that, an array, an element or a variable as a by-value
 //   and as a `var` argument, a row of a two-dimensional array, and ClearAll in a table, a page and a report.
-codeunit 57067 "COL ASO EI Holder"
+codeunit 83087 "COL ASO EI Holder"
 {
     var
         G: array[3] of ErrorInfo;
@@ -44,7 +44,7 @@ codeunit 57067 "COL ASO EI Holder"
     end;
 }
 
-codeunit 57068 "COL ASO EI Tests"
+codeunit 83088 "COL ASO EI Tests"
 {
     Subtype = Test;
 
