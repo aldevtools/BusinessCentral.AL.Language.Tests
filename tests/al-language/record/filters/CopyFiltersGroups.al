@@ -1,8 +1,9 @@
 // Record.CopyFilters and filter groups. Which groups come over, which group the target stands in afterwards, what is left of
-// the target's own filters, and what a record copied to itself keeps.
+// the target's own filters, and what a record copied to itself keeps: a filter in group 1 stays, the filters the other
+// CopyToItself tests set (groups -1, 0, 2, 4, 7 and 10) do not.
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/record/record-copyfilters-method
 // Scope: in-scope
-// Fixtures used: Assert; own table 73700; test codeunit 73700
+// Fixtures used: Assert; own tables 73700, 73731; test codeunit 73700
 // local object: one Integer field per filter group, to read which groups were copied
 table 73700 "LT CFG Row"
 {
@@ -16,6 +17,17 @@ table 73700 "LT CFG Row"
         field(6; E; Integer) { }
         field(7; F; Integer) { }
         field(8; G; Integer) { }
+    }
+    keys { key(PK; Id) { Clustered = true; } }
+}
+
+table 73731 "LT CFG Self Copy"
+{
+    fields
+    {
+        field(1; Id; Integer) { }
+        field(2; A; Integer) { }
+        field(3; B; Integer) { }
     }
     keys { key(PK; Id) { Clustered = true; } }
 }
@@ -392,21 +404,38 @@ codeunit 73700 "LT CFG Copy Filters Groups"
         S.FilterGroup(0);
         S.CopyFilters(S);
         Assert.AreEqual(0, S.FilterGroup(), 'group');
-        Assert.AreEqual('', Dump(S), 'no filter left');
+        Assert.AreEqual('', Dump(S), 'groups -1, 0, 2 to 10 are empty');
         S.Reset();
         S.FilterGroup(0);
         S.SetRange(A, 1);
         S.FilterGroup(0);
         S.CopyFilters(S);
         Assert.AreEqual(0, S.FilterGroup(), 'group');
-        Assert.AreEqual('', Dump(S), 'no filter left');
+        Assert.AreEqual('', Dump(S), 'groups -1, 0, 2 to 10 are empty');
         S.Reset();
         S.FilterGroup(2);
         S.SetRange(B, 2);
         S.FilterGroup(0);
         S.CopyFilters(S);
         Assert.AreEqual(0, S.FilterGroup(), 'group');
-        Assert.AreEqual('', Dump(S), 'no filter left');
+        Assert.AreEqual('', Dump(S), 'groups -1, 0, 2 to 10 are empty');
+    end;
+
+    [Test]
+    procedure CopyToItself_FilterInGroup1()
+    var
+        S, U : Record "LT CFG Self Copy";
+        L: Text;
+    begin
+        // Own table: a group 1 filter stays for the table in the session, so U shows it too.
+        S.SetRange(A, 1);
+        S.FilterGroup(1);
+        S.SetRange(B, 2);
+        S.FilterGroup(0);
+        L := 'before S ' + DumpSelf(S) + ' | U ' + DumpSelf(U);
+        S.CopyFilters(S);
+        L += ' | S ' + DumpSelf(S) + ' | U ' + DumpSelf(U);
+        Assert.AreEqual('before S at 0 [0: A: 1] [1: B: 2] | U at 0 [1: B: 2] | S at 0 [1: B: 2] | U at 0 [1: B: 2]', L, 'self');
     end;
 
     [Test]
@@ -430,21 +459,21 @@ codeunit 73700 "LT CFG Copy Filters Groups"
         S.FilterGroup(2);
         S.CopyFilters(S);
         Assert.AreEqual(2, S.FilterGroup(), 'group');
-        Assert.AreEqual('', Dump(S), 'no filter left');
+        Assert.AreEqual('', Dump(S), 'groups -1, 0, 2 to 10 are empty');
         S.Reset();
         S.FilterGroup(0);
         S.SetRange(A, 1);
         S.FilterGroup(2);
         S.CopyFilters(S);
         Assert.AreEqual(2, S.FilterGroup(), 'group');
-        Assert.AreEqual('', Dump(S), 'no filter left');
+        Assert.AreEqual('', Dump(S), 'groups -1, 0, 2 to 10 are empty');
         S.Reset();
         S.FilterGroup(2);
         S.SetRange(B, 2);
         S.FilterGroup(2);
         S.CopyFilters(S);
         Assert.AreEqual(2, S.FilterGroup(), 'group');
-        Assert.AreEqual('', Dump(S), 'no filter left');
+        Assert.AreEqual('', Dump(S), 'groups -1, 0, 2 to 10 are empty');
     end;
 
     [Test]
@@ -468,21 +497,21 @@ codeunit 73700 "LT CFG Copy Filters Groups"
         S.FilterGroup(4);
         S.CopyFilters(S);
         Assert.AreEqual(4, S.FilterGroup(), 'group');
-        Assert.AreEqual('', Dump(S), 'no filter left');
+        Assert.AreEqual('', Dump(S), 'groups -1, 0, 2 to 10 are empty');
         S.Reset();
         S.FilterGroup(0);
         S.SetRange(A, 1);
         S.FilterGroup(4);
         S.CopyFilters(S);
         Assert.AreEqual(4, S.FilterGroup(), 'group');
-        Assert.AreEqual('', Dump(S), 'no filter left');
+        Assert.AreEqual('', Dump(S), 'groups -1, 0, 2 to 10 are empty');
         S.Reset();
         S.FilterGroup(2);
         S.SetRange(B, 2);
         S.FilterGroup(4);
         S.CopyFilters(S);
         Assert.AreEqual(4, S.FilterGroup(), 'group');
-        Assert.AreEqual('', Dump(S), 'no filter left');
+        Assert.AreEqual('', Dump(S), 'groups -1, 0, 2 to 10 are empty');
     end;
 
     [Test]
@@ -506,21 +535,21 @@ codeunit 73700 "LT CFG Copy Filters Groups"
         S.FilterGroup(-1);
         S.CopyFilters(S);
         Assert.AreEqual(-1, S.FilterGroup(), 'group');
-        Assert.AreEqual('', Dump(S), 'no filter left');
+        Assert.AreEqual('', Dump(S), 'groups -1, 0, 2 to 10 are empty');
         S.Reset();
         S.FilterGroup(0);
         S.SetRange(A, 1);
         S.FilterGroup(-1);
         S.CopyFilters(S);
         Assert.AreEqual(-1, S.FilterGroup(), 'group');
-        Assert.AreEqual('', Dump(S), 'no filter left');
+        Assert.AreEqual('', Dump(S), 'groups -1, 0, 2 to 10 are empty');
         S.Reset();
         S.FilterGroup(2);
         S.SetRange(B, 2);
         S.FilterGroup(-1);
         S.CopyFilters(S);
         Assert.AreEqual(-1, S.FilterGroup(), 'group');
-        Assert.AreEqual('', Dump(S), 'no filter left');
+        Assert.AreEqual('', Dump(S), 'groups -1, 0, 2 to 10 are empty');
     end;
 
     [Test]
@@ -544,21 +573,21 @@ codeunit 73700 "LT CFG Copy Filters Groups"
         S.FilterGroup(3);
         S.CopyFilters(S);
         Assert.AreEqual(3, S.FilterGroup(), 'group');
-        Assert.AreEqual('', Dump(S), 'no filter left');
+        Assert.AreEqual('', Dump(S), 'groups -1, 0, 2 to 10 are empty');
         S.Reset();
         S.FilterGroup(0);
         S.SetRange(A, 1);
         S.FilterGroup(3);
         S.CopyFilters(S);
         Assert.AreEqual(3, S.FilterGroup(), 'group');
-        Assert.AreEqual('', Dump(S), 'no filter left');
+        Assert.AreEqual('', Dump(S), 'groups -1, 0, 2 to 10 are empty');
         S.Reset();
         S.FilterGroup(2);
         S.SetRange(B, 2);
         S.FilterGroup(3);
         S.CopyFilters(S);
         Assert.AreEqual(3, S.FilterGroup(), 'group');
-        Assert.AreEqual('', Dump(S), 'no filter left');
+        Assert.AreEqual('', Dump(S), 'groups -1, 0, 2 to 10 are empty');
     end;
 
     [Test]
@@ -761,6 +790,22 @@ codeunit 73700 "LT CFG Copy Filters Groups"
                     Result += ' ';
                 Result += Format(G) + '{' + R.GetFilters() + '}';
             end;
+        end;
+        R.FilterGroup(Current);
+    end;
+
+    local procedure DumpSelf(var R: Record "LT CFG Self Copy") Result: Text
+    var
+        Groups: List of [Integer];
+        Current, G : Integer;
+    begin
+        Current := R.FilterGroup();
+        Result := 'at ' + Format(Current);
+        Groups.AddRange(-5, -1, 0, 1, 2, 4);
+        foreach G in Groups do begin
+            R.FilterGroup(G);
+            if R.GetFilters() <> '' then
+                Result += ' [' + Format(G) + ': ' + R.GetFilters() + ']';
         end;
         R.FilterGroup(Current);
     end;

@@ -933,12 +933,16 @@ codeunit 73702 "LT DKS Disabled Unique Shapes"
         Assert.IsFalse(R.Insert(), 'Insert');
         Assert.IsFalse(R.Insert(true), 'Insert(true)');
         asserterror R.Insert();
+        Assert.AreEqual('DB:RecordExists', GetLastErrorCode(), 'code');
+        Assert.AreEqual('There is already a record in table LT DKS Comp that has the same values in a unique index for the following fields: X=''A'',Y=''1''', GetLastErrorText(), 'text');
         R.Y := 2;
         R.Insert();
         R.Y := 1;
         Assert.IsFalse(R.Modify(), 'Modify');
         Assert.IsFalse(R.Modify(true), 'Modify(true)');
         asserterror R.Rename(5);
+        Assert.AreEqual('DB:RecordExists', GetLastErrorCode(), 'code');
+        Assert.AreEqual('There is already a record in table LT DKS Comp that has the same values in a unique index for the following fields: X=''A'',Y=''1''', GetLastErrorText(), 'text');
         Assert.AreEqual(2, R.Count(), 'rows');
     end;
 }
