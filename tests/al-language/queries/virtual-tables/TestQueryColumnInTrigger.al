@@ -1,7 +1,7 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/triggers-auto/query/devenv-onbeforeopen-query-trigger
 // Scope: in-scope
 // Facts: in OnBeforeOpen, a column of CurrQuery can be read while a save runs on an open query with a current row, and it
-//        gives that row's value. Without a current row, and in the trigger of Open, the read raises
+//        gives that row's value. Without a current row, and in the trigger of a second Open of a query that has a current row, the read raises
 //        QueryIllegalCallInTrigger.
 // Probe: every value was first measured on a local BC 28.5 service tier; other BC versions are checked by CI.
 

@@ -1,8 +1,9 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/query/query-open-method
 // Scope: in-scope
 // Facts: Query.Open and saves without Read on the table (Mock.Set, which adds All Objects and so keeps Execute). Under
-//        SetExactPermissionSet with tabledata only, on a query not used before in the session, Query.Open and Read raise
-//        DB:ExecuteObjDenied; every save writes the file and answers false.
+//        SetExactPermissionSet with tabledata only, on a query not used before in the session: with an OnBeforeOpen
+//        trigger, Query.Open raises DB:ExecuteObjDenied; without one, Open passes and Read raises it. Every save writes
+//        a file with the header or schema and no row, and answers false.
 // Probe: every value was first measured on a local BC 28.5 service tier; other BC versions are checked by CI.
 
 codeunit 61898 "Query Save Permissions"
@@ -17,6 +18,28 @@ codeunit 61898 "Query Save Permissions"
         Opened: Boolean;
         Got: Boolean;
         Val: Integer;
+
+    // The XML of a query with the one column Id that holds no row.
+    local procedure NoRowsXml(): Text
+    begin
+        exit(
+            '<?xml version="1.0" standalone="yes"?>/<DataSet>/  ' +
+            '<xs:schema id="NewDataSet" xmlns="" xmlns:xs="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">/  ' +
+            '  <xs:element name="NewDataSet" msdata:IsDataSet="true" msdata:MainDataTable="Result" msdata:Locale="">/  ' +
+            '    <xs:complexType>/  ' +
+            '      <xs:choice minOccurs="0" maxOccurs="unbounded">/  ' +
+            '        <xs:element name="Result" msdata:Locale="">/  ' +
+            '          <xs:complexType>/  ' +
+            '            <xs:sequence>/  ' +
+            '              <xs:element name="Id" type="xs:int" minOccurs="0" />/  ' +
+            '            </xs:sequence>/  ' +
+            '          </xs:complexType>/  ' +
+            '        </xs:element>/  ' +
+            '      </xs:choice>/  ' +
+            '    </xs:complexType>/  ' +
+            '  </xs:element>/  ' +
+            '</xs:schema>/</DataSet>/');
+    end;
 
     [TryFunction]
     local procedure OwnOpenD(var Out: OutStream)
@@ -602,13 +625,11 @@ codeunit 61898 "Query Save Permissions"
         Mock.ClearAssignments();
         Mock.SetExactPermissionSet('VTQ NOEXEC');
         ClearLastError();
-        asserterror begin
-            Q.Open(); Got := Q.Read();
-            Error('ran');
-        end;
+        Q.Open();
+        asserterror Got := Q.Read();
         Mock.ClearAssignments();
         Mock.Stop();
-        Assert.AreEqual('DB:ExecuteObjDenied', GetLastErrorCode(), 'Query.Open needs Execute on the query');
+        Assert.AreEqual('DB:ExecuteObjDenied', GetLastErrorCode(), 'Open passes, Read needs Execute on the query');
     end;
 
     [Test]
@@ -633,8 +654,9 @@ codeunit 61898 "Query Save Permissions"
         Mock.ClearAssignments();
         Mock.Stop();
         Assert.AreEqual('Dialog', GetLastErrorCode(), 'the save must not raise');
+        Assert.AreEqual('ran', GetLastErrorText(), 'the save must not raise');
         Assert.IsFalse(Got, 'the save of a query not used before answers false');
-        Assert.IsTrue(TempBlob.Length() > 0, 'the save must write the file');
+        Assert.AreEqual(NoRowsXml(), H.Content(TempBlob), 'the file holds no row');
     end;
 
     [Test]
@@ -659,8 +681,9 @@ codeunit 61898 "Query Save Permissions"
         Mock.ClearAssignments();
         Mock.Stop();
         Assert.AreEqual('Dialog', GetLastErrorCode(), 'the save must not raise');
+        Assert.AreEqual('ran', GetLastErrorText(), 'the save must not raise');
         Assert.IsFalse(Got, 'the save of a query not used before answers false');
-        Assert.IsTrue(TempBlob.Length() > 0, 'the save must write the file');
+        Assert.AreEqual('Id/', H.Content(TempBlob), 'the file holds no row');
     end;
 
     [Test]
@@ -685,8 +708,9 @@ codeunit 61898 "Query Save Permissions"
         Mock.ClearAssignments();
         Mock.Stop();
         Assert.AreEqual('Dialog', GetLastErrorCode(), 'the save must not raise');
+        Assert.AreEqual('ran', GetLastErrorText(), 'the save must not raise');
         Assert.IsFalse(Got, 'the save of a query not used before answers false');
-        Assert.IsTrue(TempBlob.Length() > 0, 'the save must write the file');
+        Assert.AreEqual('[/', H.Content(TempBlob), 'the file holds no row');
     end;
 
     [Test]
@@ -711,8 +735,9 @@ codeunit 61898 "Query Save Permissions"
         Mock.ClearAssignments();
         Mock.Stop();
         Assert.AreEqual('Dialog', GetLastErrorCode(), 'the save must not raise');
+        Assert.AreEqual('ran', GetLastErrorText(), 'the save must not raise');
         Assert.IsFalse(Got, 'the save of a query not used before answers false');
-        Assert.IsTrue(TempBlob.Length() > 0, 'the save must write the file');
+        Assert.AreEqual(NoRowsXml(), H.Content(TempBlob), 'the file holds no row');
     end;
 
     [Test]
@@ -737,8 +762,9 @@ codeunit 61898 "Query Save Permissions"
         Mock.ClearAssignments();
         Mock.Stop();
         Assert.AreEqual('Dialog', GetLastErrorCode(), 'the save must not raise');
+        Assert.AreEqual('ran', GetLastErrorText(), 'the save must not raise');
         Assert.IsFalse(Got, 'the save of a query not used before answers false');
-        Assert.IsTrue(TempBlob.Length() > 0, 'the save must write the file');
+        Assert.AreEqual('Id/', H.Content(TempBlob), 'the file holds no row');
     end;
 
     [Test]
@@ -763,8 +789,9 @@ codeunit 61898 "Query Save Permissions"
         Mock.ClearAssignments();
         Mock.Stop();
         Assert.AreEqual('Dialog', GetLastErrorCode(), 'the save must not raise');
+        Assert.AreEqual('ran', GetLastErrorText(), 'the save must not raise');
         Assert.IsFalse(Got, 'the save of a query not used before answers false');
-        Assert.IsTrue(TempBlob.Length() > 0, 'the save must write the file');
+        Assert.AreEqual('[/', H.Content(TempBlob), 'the file holds no row');
     end;
 
     [Test]
@@ -782,10 +809,7 @@ codeunit 61898 "Query Save Permissions"
         Mock.ClearAssignments();
         Mock.SetExactPermissionSet('VTQ NOEXEC');
         ClearLastError();
-        asserterror begin
-            Q.Open(); Got := Q.Read();
-            Error('ran');
-        end;
+        asserterror Q.Open();
         Mock.ClearAssignments();
         Mock.Stop();
         Assert.AreEqual('DB:ExecuteObjDenied', GetLastErrorCode(), 'Query.Open needs Execute on the query');
@@ -813,8 +837,9 @@ codeunit 61898 "Query Save Permissions"
         Mock.ClearAssignments();
         Mock.Stop();
         Assert.AreEqual('Dialog', GetLastErrorCode(), 'the save must not raise');
+        Assert.AreEqual('ran', GetLastErrorText(), 'the save must not raise');
         Assert.IsFalse(Got, 'the save of a query not used before answers false');
-        Assert.IsTrue(TempBlob.Length() > 0, 'the save must write the file');
+        Assert.AreEqual(NoRowsXml(), H.Content(TempBlob), 'the file holds no row');
     end;
 
     [Test]
@@ -839,8 +864,9 @@ codeunit 61898 "Query Save Permissions"
         Mock.ClearAssignments();
         Mock.Stop();
         Assert.AreEqual('Dialog', GetLastErrorCode(), 'the save must not raise');
+        Assert.AreEqual('ran', GetLastErrorText(), 'the save must not raise');
         Assert.IsFalse(Got, 'the save of a query not used before answers false');
-        Assert.IsTrue(TempBlob.Length() > 0, 'the save must write the file');
+        Assert.AreEqual('Id/', H.Content(TempBlob), 'the file holds no row');
     end;
 
     [Test]
@@ -865,8 +891,9 @@ codeunit 61898 "Query Save Permissions"
         Mock.ClearAssignments();
         Mock.Stop();
         Assert.AreEqual('Dialog', GetLastErrorCode(), 'the save must not raise');
+        Assert.AreEqual('ran', GetLastErrorText(), 'the save must not raise');
         Assert.IsFalse(Got, 'the save of a query not used before answers false');
-        Assert.IsTrue(TempBlob.Length() > 0, 'the save must write the file');
+        Assert.AreEqual('[/', H.Content(TempBlob), 'the file holds no row');
     end;
 
     [Test]
@@ -891,8 +918,9 @@ codeunit 61898 "Query Save Permissions"
         Mock.ClearAssignments();
         Mock.Stop();
         Assert.AreEqual('Dialog', GetLastErrorCode(), 'the save must not raise');
+        Assert.AreEqual('ran', GetLastErrorText(), 'the save must not raise');
         Assert.IsFalse(Got, 'the save of a query not used before answers false');
-        Assert.IsTrue(TempBlob.Length() > 0, 'the save must write the file');
+        Assert.AreEqual(NoRowsXml(), H.Content(TempBlob), 'the file holds no row');
     end;
 
     [Test]
@@ -917,8 +945,9 @@ codeunit 61898 "Query Save Permissions"
         Mock.ClearAssignments();
         Mock.Stop();
         Assert.AreEqual('Dialog', GetLastErrorCode(), 'the save must not raise');
+        Assert.AreEqual('ran', GetLastErrorText(), 'the save must not raise');
         Assert.IsFalse(Got, 'the save of a query not used before answers false');
-        Assert.IsTrue(TempBlob.Length() > 0, 'the save must write the file');
+        Assert.AreEqual('Id/', H.Content(TempBlob), 'the file holds no row');
     end;
 
     [Test]
@@ -943,8 +972,9 @@ codeunit 61898 "Query Save Permissions"
         Mock.ClearAssignments();
         Mock.Stop();
         Assert.AreEqual('Dialog', GetLastErrorCode(), 'the save must not raise');
+        Assert.AreEqual('ran', GetLastErrorText(), 'the save must not raise');
         Assert.IsFalse(Got, 'the save of a query not used before answers false');
-        Assert.IsTrue(TempBlob.Length() > 0, 'the save must write the file');
+        Assert.AreEqual('[/', H.Content(TempBlob), 'the file holds no row');
     end;
 
     [Test]

@@ -267,7 +267,7 @@ codeunit 61895 "VTQ Change Helper"
                 Message := 'NOROW';
             Message = 'The query output cannot be saved. The following error occurred: Missing or invalid argument: Positions':
                 Message := 'CSVARG';
-            StrPos(Message, 'Sorry, the current permissions prevented the action. (TableData ') = 1:
+            Message = 'Sorry, the current permissions prevented the action. (TableData 61951 VTQ Change Row Read: AL Language Coverage Tests)':
                 Message := 'DENIED';
         end;
         exit('{' + GetLastErrorCode() + ':' + Message + '}');
