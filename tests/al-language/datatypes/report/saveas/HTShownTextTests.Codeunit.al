@@ -312,13 +312,13 @@ codeunit 85702 "HT Shown Text Tests"
         Lengths: array[2] of Integer;
     begin
         Clear(Letters);
-        Held.SetText(RenderBody(1));
+        Held.SetText(RenderRepeated(1));
         Lengths[1] := StrLen(Held.GetText());
         BodyPage.OpenView();
         Put('short PXMask', BodyPage.PXMask.Value());
         Put('short MXMask', BodyPage.MXMask.Value());
         BodyPage.Close();
-        Held.SetText(RenderBody(200));
+        Held.SetText(RenderRepeated(200));
         Lengths[2] := StrLen(Held.GetText());
         BodyPage.OpenView();
         Put('long PXMask', BodyPage.PXMask.Value());
@@ -2609,6 +2609,31 @@ codeunit 85702 "HT Shown Text Tests"
         Commit();
         TempBlob.CreateOutStream(OutS, TextEncoding::UTF8);
         Report.SaveAs(Report::"HT Word Rpt", '', ReportFormat::Html, OutS);
+        TempBlob.CreateInStream(InS, TextEncoding::UTF8);
+        InS.Read(Body);
+        exit(Body);
+    end;
+
+    // The body of HtMain.docx, whose repeater prints every row, so more rows give a longer text.
+    local procedure RenderRepeated(Rows: Integer): Text
+    var
+        Row: Record "HT Row";
+        TempBlob: Codeunit "Temp Blob";
+        OutS: OutStream;
+        InS: InStream;
+        Body: Text;
+        I: Integer;
+    begin
+        Row.DeleteAll();
+        for I := 1 to Rows do begin
+            Row.Init();
+            Row.Id := I;
+            Row.Txt := 'HTROW' + Format(I);
+            Row.Insert();
+        end;
+        Commit();
+        TempBlob.CreateOutStream(OutS, TextEncoding::UTF8);
+        Report.SaveAs(Report::"HT Static Rpt", '', ReportFormat::Html, OutS);
         TempBlob.CreateInStream(InS, TextEncoding::UTF8);
         InS.Read(Body);
         exit(Body);
