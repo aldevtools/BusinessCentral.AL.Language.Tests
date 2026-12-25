@@ -48,7 +48,7 @@ codeunit 51968 "LT DR Route"
         Done();
     end;
 
-    // Claim: without RunTrigger a trigger of a table extension changes nothing: the write needs no Read.
+    // Claim: without RunTrigger an OnBefore trigger of a table extension changes nothing: the write needs no Read.
     [Test]
     procedure ExtensionTrigger_NoRunTrigger_NeedsNoRead()
     begin
@@ -154,7 +154,7 @@ codeunit 51968 "LT DR Route"
         Done();
     end;
 
-    // Claim: over an empty table no permission is asked for, on every route.
+    // Claim: over an empty LT DR Plain, LT DR Sub, LT DR Ext Before or LT DR Media table no permission is asked for, on each route below.
     [Test]
     procedure EmptyTable_NothingDenied()
     begin
@@ -272,7 +272,7 @@ codeunit 51968 "LT DR Route"
         Done();
     end;
 
-    // Claim: database events make a bulk write read its rows first, also the Delete events of a table whose trigger mask is 4.
+    // Claim: database events make a bulk write read its rows first.
     [Test]
     procedure DatabaseEvents_ReadsFirst()
     begin
@@ -292,6 +292,7 @@ codeunit 51968 "LT DR Route"
         Done();
     end;
 
+    // Claim: the database Delete events of a table whose trigger mask is 4 make DeleteAll read first, through Record and RecordRef.
     [Test]
     procedure DeleteMask_ReadsFirst()
     begin
