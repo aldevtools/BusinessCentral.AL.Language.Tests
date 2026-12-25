@@ -4,6 +4,7 @@
 // local object: codeunit 97117 sets the language in a call that returns; the return is under test
 // Probe: from al-runner issues 8178, 8182, 8183, 8197, 8199 and 8200 (an outside reporter measured BC 28.4 W1, en-US region). Observed on
 //   Windows BC containers 27.5, 28.5 and 29.0; every literal asserted below is what BC produced. The corpus CI matrix checks it on BC on Linux.
+//   Exception: the *ReturnedCall* tests were added later and observed on BC 28.5 on Linux.
 // Facts (identical on 27.5, 28.5 and 29.0):
 //   - Evaluate(DateFormula, Text) reads the unit letters of the GlobalLanguage. Accepted here: 1033 D W M Q Y, CM CW CY, WD;
 //     1030 D U M K Å, LM LU LÅ, UD; 1031 T W M Q J, LM LJ, WT; 1036 J S M T A; 1044 D U M K Å, UD (LM and CM refused);
@@ -17,7 +18,7 @@
 //     local units (T,WT,W,M,Q oder J; J,JS,S,M,T ou A).
 //   - The language set in a call that has returned: Evaluate and Format read and write the letters of the new language. The error of
 //     CalcDate is in the language set by the running call or one of its callers, although GlobalLanguage() gives the new number.
-//     (The *ReturnedCall* tests, observed on 28.5 on Linux.)
+//     (The *ReturnedCall* tests.)
 // BC versions: 27, 28, 29
 
 codeunit 75403 "LT GL Date Formula"
@@ -785,7 +786,8 @@ codeunit 75403 "LT GL Date Formula"
             1:
                 SetLanguage(Lang);
             2:
-                TrySetLanguage(Lang);
+                if not TrySetLanguage(Lang) then
+                    Error('TrySetLanguage returned false');
             3:
                 LanguageSetter.SetLanguage(Lang);
             4:
