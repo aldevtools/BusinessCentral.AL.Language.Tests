@@ -114,6 +114,37 @@ codeunit 60923 "Test Record Truncate Try"
         Cleanup.Initialize();
     end;
 
+    [Test]
+    procedure Truncate_InsideATryFunction_HasTheErrorCodeDbOk()
+    // CLAIM: the trapped refusal has the error code DB:Ok, through a Record variable and a
+    // RecordRef, directly in the try function and one call below it.
+    begin
+        Initialize();
+        SeedOneRow();
+
+        ClearLastError();
+        Assert.IsFalse(TryTruncateDirectly(), 'Record');
+        Assert.AreEqual('DB:Ok', GetLastErrorCode(), 'Record');
+
+        ClearLastError();
+        Assert.IsFalse(TryTruncateViaHelper(), 'Record, one call below');
+        Assert.AreEqual('DB:Ok', GetLastErrorCode(), 'Record, one call below');
+
+        ClearLastError();
+        Assert.IsFalse(TryTruncateRecordRef(), 'RecordRef');
+        Assert.AreEqual('DB:Ok', GetLastErrorCode(), 'RecordRef');
+        Assert.AreEqual(TruncateInTryErr, GetLastErrorText(), 'RecordRef');
+    end;
+
+    [TryFunction]
+    local procedure TryTruncateRecordRef()
+    var
+        Ref: RecordRef;
+    begin
+        Ref.Open(Database::"ALT Universal");
+        Ref.Truncate();
+    end;
+
     local procedure SeedOneRow()
     var
         Universal: Record "ALT Universal";
