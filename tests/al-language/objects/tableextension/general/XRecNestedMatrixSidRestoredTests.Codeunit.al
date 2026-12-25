@@ -7,7 +7,7 @@
 //   Measured in a standalone app on BC 28.5.
 // BC versions: 27, 28, 29
 
-codeunit 80692 "LT XN7P Tests"
+codeunit 80692 "LT XN7Z Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -18,9 +18,9 @@ codeunit 80692 "LT XN7P Tests"
 
     local procedure Cell(Op: Text; Stale: Boolean; HookAt: Text; How: Text)
     var
-        Row: Record "LT XN7P Row";
-        Arm: Codeunit "LT XN7P Arm";
-        Worker: Codeunit "LT XN7P Worker";
+        Row: Record "LT XN7Z Row";
+        Arm: Codeunit "LT XN7Z Arm";
+        Worker: Codeunit "LT XN7Z Worker";
         Outcome: Text;
         Rows: Text;
         Id: Guid;
