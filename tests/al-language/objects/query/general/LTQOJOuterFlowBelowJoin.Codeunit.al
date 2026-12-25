@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-query-object
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160); own tables 75088-75090, 97050, 65315-65322, table extensions 65323, 65324, queries 75091-75096, 65325-65353, 90830-90835,
+// Fixtures used: Probe Observer (codeunit 69160); own tables 75088-75090, 97050, 65316-65318, 65320-65322, 65324, 65325, table extensions 65323, 65324, queries 75091-75096, 65325-65353, 90830-90835,
 //   enum ALT Color (60010), table LT DK Row (82861, localization/app-xliff/TranslatedCaptionsDa.al), test codeunit 75097
 // local object: the FlowFields (Lookup, Count, Exist) of the third data item of a join chain are the subject of the probe; no shared fixture has them
 // Probe (observe only): al-runner issue 7401 (follow-up to 6990). QueryOuterFlowFilters.al and QueryOuterFlowKinds.al pin a filter() element and a
@@ -16,11 +16,11 @@
 //   C3 has no line. Header H1 has customer K1 (Alpha), H2 has K2 (Beta), H3 has K9 (no such customer), H4 has no line.
 //   "Customer Name" = lookup(Customer.Name), "Line Count" = count(Line where Header No.), "Has Customer" = exist(Customer).
 //   A row is observed as contact/line/header, with [name|count|has] for the column queries.
-// Area of the GetFilters_* tests at the end (tables 65315-65322, table extensions 65323 and 65324, queries 65325-65353, 90830-90835), written against a local
+// Area of the GetFilters_* tests at the end (tables 65316-65318, 65320-65322, 65324 and 65325, table extensions 65323 and 65324, queries 65325-65353, 90830-90835), written against a local
 //   BC 28.5.54976.60507 service tier: the name that GetFilters() and ColumnCaption() give a query column or filter() element over a FlowField. Each
 //   cell is observed as "GetFilters / ColumnCaption" with a filter on that column only.
 //   Cells: Count and Exist over tables whose primary key is field 1, another field, several fields, a field with a Caption, or not declared; Count over the
-//   data item's own table and over a table the query joins; Sum, Average, Min, Max and Lookup of each field type, of the key field, and of fields with a
+//   data item's own table and over a table the query joins; Sum, Average, Min and Max of Decimal, Integer and Date fields; Lookup of each field type, of the key field, and of fields with a
 //   Caption, an empty Caption, CaptionML, a Caption that a table extension modifies or a CaptionClass, and of a field that is a FlowField itself;
 //     negated Sum and Exist; FlowFields with a Caption, without a condition, with a const or filter condition and with a FlowFilter;
 //   FlowFields and source fields of a table extension; system fields; tables of Base Application and the User table; as column and as filter()
@@ -292,7 +292,7 @@ query 75096 "LT QOJ Inner Inner Filter"
     }
 }
 
-table 65315 "LT QFN Src A"
+table 65324 "LT QFN Src A"
 {
     DataClassification = SystemMetadata;
 
@@ -431,7 +431,7 @@ table 65318 "LT QFN Src D"
     }
 }
 
-table 65319 "LT QFN Src E"
+table 65325 "LT QFN Src E"
 {
     DataClassification = SystemMetadata;
 
