@@ -282,7 +282,7 @@ codeunit 51547 "LKV Lookup Callee Tests"
         Observer.Verify();
     end;
 
-    // Guess: the first key is inserted when the value is set, then renamed at close.
+    // Guess: the focus stays on the key, so the row is inserted once, under the new key, at close.
     [Test]
     [HandlerFunctions('H_Raise')]
     procedure SetKey_NewTypedKey()
@@ -305,7 +305,7 @@ codeunit 51547 "LKV Lookup Callee Tests"
         Reading += ' rows=' + Rows_Host() + ' log=' + Log.Take();
         Observer.Observe('reading', Reading);
         Observer.Expect('key set', 'none');
-        Observer.Expect('reading', 'l=none h=1 s=none ref= key=N2 set=N2 rows=1:N1 log=pIns,tIns,vNo | c=none rows=1:N2 log=tRen'); // guess
+        Observer.Expect('reading', 'l=none h=1 s=none ref= key=N2 set=N2 rows=0: log=vNo | c=none rows=1:N2 log=pIns,tIns'); // guess
         Observer.Verify();
     end;
 
