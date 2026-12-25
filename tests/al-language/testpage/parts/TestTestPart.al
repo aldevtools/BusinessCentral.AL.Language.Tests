@@ -596,6 +596,29 @@ codeunit 60346 "Test TestPart"
     end;
 
     [Test]
+    procedure TestPart_GoToKey_ErrorsForAMissingKeyAfterAHostEditWhenTheReturnIsDiscarded()
+    // CLAIM: a discarded return raises for a missing key also when the host still has an
+    // unsaved edit at the time of the call.
+    var
+        Header: Record "OKP Header";
+        Host: TestPage "ALT TestPart Header Host";
+    begin
+        Initialize();
+        SeedThreeRows();
+        Header.DeleteAll();
+        Header.Code := 'A';
+        Header.Insert();
+
+        Host.OpenEdit();
+        Host.Descr.SetValue('typed');
+
+        asserterror Host.Lines.GoToKey('A', 999);
+
+        Assert.AreEqual('The row does not exist on the TestPage.', GetLastErrorText(),
+            'GoToKey() with a discarded return must raise for a missing key after a host edit');
+    end;
+
+    [Test]
     procedure TestPart_GoToKey_ErrorsWhenTheKeyFieldCountIsWrong()
     // CLAIM: GoToKey() checks the number of values against the number of primary key fields
     // and errors when they disagree. The fixture's key is COMPOSITE precisely so this case
