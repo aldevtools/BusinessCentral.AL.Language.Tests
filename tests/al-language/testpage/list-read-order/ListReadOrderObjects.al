@@ -751,7 +751,422 @@ page 65516 "TPG LRD TwiceLast"
     end;
 }
 
-page 65517 "TPG LRD ClosingSeed"
+page 65517 "TPG LRD AgrMixKey"
+{
+    PageType = List;
+    SourceTable = "TPG CAM Row";
+    Editable = false;
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Rows)
+            {
+                field(NoF; Rec."No.") { ApplicationArea = All; }
+                field(NameF; Rec.Name) { ApplicationArea = All; }
+            }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(Peek)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Log.Add('E(' + Rec."No." + '.' + Rec.Name + ')');
+                end;
+            }
+        }
+    }
+
+    var
+        Log: Codeunit "SH Trace";
+
+    trigger OnAfterGetRecord()
+    begin
+        Log.Add('R(' + Rec."No." + '.' + Rec.Name + ')');
+    end;
+}
+
+page 65518 "TPG LRD AgrMixKeyDesc"
+{
+    PageType = List;
+    SourceTable = "TPG CAM Row";
+    Editable = false;
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Rows)
+            {
+                field(NoF; Rec."No.") { ApplicationArea = All; }
+                field(NameF; Rec.Name) { ApplicationArea = All; }
+            }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(Peek)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Log.Add('E(' + Rec."No." + '.' + Rec.Name + ')');
+                end;
+            }
+        }
+    }
+
+    var
+        Log: Codeunit "SH Trace";
+
+    trigger OnAfterGetRecord()
+    begin
+        Log.Add('R(' + Rec."No." + '.' + Rec.Name + ')');
+    end;
+}
+
+page 65519 "TPG LRD BothMixKey"
+{
+    PageType = List;
+    SourceTable = "TPG CAM Row";
+    Editable = false;
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Rows)
+            {
+                field(NoF; Rec."No.") { ApplicationArea = All; }
+                field(NameF; Rec.Name) { ApplicationArea = All; }
+            }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(Peek)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Log.Add('E(' + Rec."No." + '.' + Rec.Name + ')');
+                end;
+            }
+        }
+    }
+
+    var
+        Log: Codeunit "SH Trace";
+
+    trigger OnAfterGetRecord()
+    begin
+        Log.Add('R(' + Rec."No." + '.' + Rec.Name + ')');
+    end;
+
+    trigger OnAfterGetCurrRecord()
+    begin
+        Log.Add('C(' + Rec."No." + '.' + Rec.Name + ')');
+    end;
+}
+
+page 65520 "TPG LRD BothMixKeyDesc"
+{
+    PageType = List;
+    SourceTable = "TPG CAM Row";
+    Editable = false;
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Rows)
+            {
+                field(NoF; Rec."No.") { ApplicationArea = All; }
+                field(NameF; Rec.Name) { ApplicationArea = All; }
+            }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(Peek)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Log.Add('E(' + Rec."No." + '.' + Rec.Name + ')');
+                end;
+            }
+        }
+    }
+
+    var
+        Log: Codeunit "SH Trace";
+
+    trigger OnAfterGetRecord()
+    begin
+        Log.Add('R(' + Rec."No." + '.' + Rec.Name + ')');
+    end;
+
+    trigger OnAfterGetCurrRecord()
+    begin
+        Log.Add('C(' + Rec."No." + '.' + Rec.Name + ')');
+    end;
+}
+
+page 65521 "TPG LRD AgrGoToB"
+{
+    PageType = List;
+    SourceTable = "TPG CAM Row";
+    Editable = false;
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Rows)
+            {
+                field(NoF; Rec."No.") { ApplicationArea = All; }
+                field(NameF; Rec.Name) { ApplicationArea = All; }
+            }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(Peek)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Log.Add('E(' + Rec."No." + '.' + Rec.Name + ')');
+                end;
+            }
+        }
+    }
+
+    var
+        Log: Codeunit "SH Trace";
+
+    trigger OnAfterGetRecord()
+    begin
+        Log.Add('R(' + Rec."No." + '.' + Rec.Name + ')');
+    end;
+}
+
+page 65522 "TPG LRD AgrNext"
+{
+    PageType = List;
+    SourceTable = "TPG CAM Row";
+    Editable = false;
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Rows)
+            {
+                field(NoF; Rec."No.") { ApplicationArea = All; }
+                field(NameF; Rec.Name) { ApplicationArea = All; }
+            }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(Peek)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Log.Add('E(' + Rec."No." + '.' + Rec.Name + ')');
+                end;
+            }
+        }
+    }
+
+    var
+        Log: Codeunit "SH Trace";
+
+    trigger OnAfterGetRecord()
+    begin
+        Log.Add('R(' + Rec."No." + '.' + Rec.Name + ')');
+    end;
+}
+
+page 65523 "TPG LRD AgrLastRead"
+{
+    PageType = List;
+    SourceTable = "TPG CAM Row";
+    Editable = false;
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Rows)
+            {
+                field(NoF; Rec."No.") { ApplicationArea = All; }
+                field(NameF; Rec.Name) { ApplicationArea = All; }
+            }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(Peek)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Log.Add('E(' + Rec."No." + '.' + Rec.Name + ')');
+                end;
+            }
+        }
+    }
+
+    var
+        Log: Codeunit "SH Trace";
+
+    trigger OnAfterGetRecord()
+    begin
+        Log.Add('R(' + Rec."No." + '.' + Rec.Name + ')');
+    end;
+}
+
+page 65524 "TPG LRD AgrSortDescRead"
+{
+    PageType = List;
+    SourceTable = "TPG CAM Row";
+    Editable = false;
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Rows)
+            {
+                field(NoF; Rec."No.") { ApplicationArea = All; }
+                field(NameF; Rec.Name) { ApplicationArea = All; }
+            }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(Peek)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Log.Add('E(' + Rec."No." + '.' + Rec.Name + ')');
+                end;
+            }
+        }
+    }
+
+    var
+        Log: Codeunit "SH Trace";
+
+    trigger OnAfterGetRecord()
+    begin
+        Log.Add('R(' + Rec."No." + '.' + Rec.Name + ')');
+    end;
+}
+
+page 65525 "TPG LRD SameInTwo"
+{
+    PageType = List;
+    SourceTable = "TPG CAM Row";
+    Editable = false;
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Rows)
+            {
+                field(NoF; Rec."No.") { ApplicationArea = All; }
+                field(NameF; Rec.Name) { ApplicationArea = All; }
+            }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(Peek)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Log.Add('E(' + Rec."No." + '.' + Rec.Name + ')');
+                end;
+            }
+        }
+    }
+
+    var
+        Log: Codeunit "SH Trace";
+
+    trigger OnAfterGetRecord()
+    begin
+        Log.Add('R(' + Rec."No." + '.' + Rec.Name + ')');
+    end;
+}
+
+page 65526 "TPG LRD ClosingSeed"
 {
     PageType = List;
     SourceTable = "TPG CAM Row";
@@ -797,7 +1212,7 @@ page 65517 "TPG LRD ClosingSeed"
     end;
 }
 
-page 65518 "TPG LRD ClosingAfterA"
+page 65527 "TPG LRD ClosingAfterA"
 {
     PageType = List;
     SourceTable = "TPG CAM Row";
@@ -842,7 +1257,7 @@ page 65518 "TPG LRD ClosingAfterA"
     end;
 }
 
-page 65519 "TPG LRD ClosingAfterB"
+page 65528 "TPG LRD ClosingAfterB"
 {
     PageType = List;
     SourceTable = "TPG CAM Row";
@@ -887,7 +1302,7 @@ page 65519 "TPG LRD ClosingAfterB"
     end;
 }
 
-page 65520 "TPG LRD ClosingSplitSeed"
+page 65529 "TPG LRD ClosingSplitSeed"
 {
     PageType = List;
     SourceTable = "TPG CAM Row";
@@ -933,7 +1348,7 @@ page 65520 "TPG LRD ClosingSplitSeed"
     end;
 }
 
-page 65521 "TPG LRD ClosingNext"
+page 65530 "TPG LRD ClosingNext"
 {
     PageType = List;
     SourceTable = "TPG CAM Row";
@@ -978,7 +1393,7 @@ page 65521 "TPG LRD ClosingNext"
     end;
 }
 
-page 65522 "TPG LRD StayingSeed"
+page 65531 "TPG LRD StayingSeed"
 {
     PageType = List;
     SourceTable = "TPG CAM Row";
@@ -1023,7 +1438,7 @@ page 65522 "TPG LRD StayingSeed"
     end;
 }
 
-page 65523 "TPG LRD StayingAfterA"
+page 65532 "TPG LRD StayingAfterA"
 {
     PageType = List;
     SourceTable = "TPG CAM Row";
@@ -1068,7 +1483,7 @@ page 65523 "TPG LRD StayingAfterA"
     end;
 }
 
-page 65524 "TPG LRD StayingAfterB"
+page 65533 "TPG LRD StayingAfterB"
 {
     PageType = List;
     SourceTable = "TPG CAM Row";
@@ -1113,7 +1528,7 @@ page 65524 "TPG LRD StayingAfterB"
     end;
 }
 
-page 65525 "TPG LRD StayingSplitSeed"
+page 65534 "TPG LRD StayingSplitSeed"
 {
     PageType = List;
     SourceTable = "TPG CAM Row";
@@ -1158,7 +1573,7 @@ page 65525 "TPG LRD StayingSplitSeed"
     end;
 }
 
-page 65526 "TPG LRD StayingNext"
+page 65535 "TPG LRD StayingNext"
 {
     PageType = List;
     SourceTable = "TPG CAM Row";
@@ -1203,7 +1618,7 @@ page 65526 "TPG LRD StayingNext"
     end;
 }
 
-page 65527 "TPG LRD CloseErr"
+page 65536 "TPG LRD CloseErr"
 {
     PageType = List;
     SourceTable = "TPG CAM Row";
@@ -1265,7 +1680,7 @@ page 65527 "TPG LRD CloseErr"
     end;
 }
 
-page 65528 "TPG LRD ModalErr"
+page 65537 "TPG LRD ModalErr"
 {
     PageType = List;
     SourceTable = "TPG CAM Row";
@@ -1328,7 +1743,7 @@ page 65528 "TPG LRD ModalErr"
     end;
 }
 
-page 65529 "TPG LRD ModalResult"
+page 65538 "TPG LRD ModalResult"
 {
     PageType = List;
     SourceTable = "TPG CAM Row";

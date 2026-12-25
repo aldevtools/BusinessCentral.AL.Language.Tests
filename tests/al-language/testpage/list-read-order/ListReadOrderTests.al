@@ -26,6 +26,17 @@ codeunit 65501 "TPG LRD Tests"
         ClearLastError();
     end;
 
+    local procedure Reshuffle()
+    var
+        Row: Record "TPG CAM Row";
+    begin
+        Row.DeleteAll();
+        Insert('A', 'b');
+        Insert('B', 'c');
+        Insert('C', 'a');
+        Commit();
+    end;
+
     local procedure Insert(No: Code[10]; Name: Text[30])
     var
         Row: Record "TPG CAM Row";
@@ -54,6 +65,8 @@ codeunit 65501 "TPG LRD Tests"
         Observer.Observe('action', Log.Take());
         Observer.Observe('shown', List.NoF.Value());
         Observer.Observe('shown-log', Log.Take());
+        List.Peek.Invoke();
+        Observer.Observe('action2', Log.Take());
         Observer.Finish();
     end;
 
@@ -76,6 +89,8 @@ codeunit 65501 "TPG LRD Tests"
         Observer.Observe('action', Log.Take());
         Observer.Observe('shown', List.NoF.Value());
         Observer.Observe('shown-log', Log.Take());
+        List.Peek.Invoke();
+        Observer.Observe('action2', Log.Take());
         Observer.Finish();
     end;
 
@@ -116,6 +131,8 @@ codeunit 65501 "TPG LRD Tests"
         Observer.Observe('action', Log.Take());
         Observer.Observe('shown', List.NoF.Value());
         Observer.Observe('shown-log', Log.Take());
+        List.Peek.Invoke();
+        Observer.Observe('action2', Log.Take());
         Observer.Finish();
     end;
 
@@ -136,6 +153,8 @@ codeunit 65501 "TPG LRD Tests"
         Observer.Observe('action', Log.Take());
         Observer.Observe('shown', List.NoF.Value());
         Observer.Observe('shown-log', Log.Take());
+        List.Peek.Invoke();
+        Observer.Observe('action2', Log.Take());
         Observer.Finish();
     end;
 
@@ -372,6 +391,204 @@ codeunit 65501 "TPG LRD Tests"
     end;
 
     [Test]
+    procedure TestPageListReads_Agr_MixedKey()
+    // CLAIM: on rows whose Name order differs from the No. order, a List with OnAfterGetRecord whose sort key the test set to Name
+    var
+        Observer: Codeunit "Probe Observer";
+        Log: Codeunit "SH Trace";
+        List: TestPage "TPG LRD AgrMixKey";
+    begin
+        Initialize();
+        Reshuffle();
+        List.OpenView();
+        Observer.Observe('open', Log.Take());
+        List.Filter.SetCurrentKey(Name);
+        Observer.Observe('step1', Log.Take());
+        List.Peek.Invoke();
+        Observer.Observe('action', Log.Take());
+        Observer.Observe('shown', List.NoF.Value());
+        Observer.Observe('shown-log', Log.Take());
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure TestPageListReads_Agr_MixedKeyDesc()
+    // CLAIM: on rows whose Name order differs from the No. order, a List with OnAfterGetRecord whose sort key the test set to Name descending
+    var
+        Observer: Codeunit "Probe Observer";
+        Log: Codeunit "SH Trace";
+        List: TestPage "TPG LRD AgrMixKeyDesc";
+    begin
+        Initialize();
+        Reshuffle();
+        List.OpenView();
+        Observer.Observe('open', Log.Take());
+        List.Filter.SetCurrentKey(Name);
+        Observer.Observe('step1', Log.Take());
+        List.Filter.Ascending(false);
+        Observer.Observe('step2', Log.Take());
+        List.Peek.Invoke();
+        Observer.Observe('action', Log.Take());
+        Observer.Observe('shown', List.NoF.Value());
+        Observer.Observe('shown-log', Log.Take());
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure TestPageListReads_Both_MixedKey()
+    // CLAIM: on rows whose Name order differs from the No. order, a List with both read triggers whose sort key the test set to Name
+    var
+        Observer: Codeunit "Probe Observer";
+        Log: Codeunit "SH Trace";
+        List: TestPage "TPG LRD BothMixKey";
+    begin
+        Initialize();
+        Reshuffle();
+        List.OpenView();
+        Observer.Observe('open', Log.Take());
+        List.Filter.SetCurrentKey(Name);
+        Observer.Observe('step1', Log.Take());
+        List.Peek.Invoke();
+        Observer.Observe('action', Log.Take());
+        Observer.Observe('shown', List.NoF.Value());
+        Observer.Observe('shown-log', Log.Take());
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure TestPageListReads_Both_MixedKeyDesc()
+    // CLAIM: on rows whose Name order differs from the No. order, a List with both read triggers whose sort key the test set to Name descending
+    var
+        Observer: Codeunit "Probe Observer";
+        Log: Codeunit "SH Trace";
+        List: TestPage "TPG LRD BothMixKeyDesc";
+    begin
+        Initialize();
+        Reshuffle();
+        List.OpenView();
+        Observer.Observe('open', Log.Take());
+        List.Filter.SetCurrentKey(Name);
+        Observer.Observe('step1', Log.Take());
+        List.Filter.Ascending(false);
+        Observer.Observe('step2', Log.Take());
+        List.Peek.Invoke();
+        Observer.Observe('action', Log.Take());
+        Observer.Observe('shown', List.NoF.Value());
+        Observer.Observe('shown-log', Log.Take());
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure TestPageListReads_Agr_GoToB()
+    // CLAIM: the rows a List with OnAfterGetRecord reads when the test calls GoToKey for the middle row and then invokes an action
+    var
+        Observer: Codeunit "Probe Observer";
+        Log: Codeunit "SH Trace";
+        List: TestPage "TPG LRD AgrGoToB";
+    begin
+        Initialize();
+        List.OpenView();
+        Observer.Observe('open', Log.Take());
+        List.GoToKey('B');
+        Observer.Observe('step1', Log.Take());
+        List.Peek.Invoke();
+        Observer.Observe('action', Log.Take());
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure TestPageListReads_Agr_Next()
+    // CLAIM: the rows a List with OnAfterGetRecord reads when the test calls Next() and then invokes an action
+    var
+        Observer: Codeunit "Probe Observer";
+        Log: Codeunit "SH Trace";
+        List: TestPage "TPG LRD AgrNext";
+    begin
+        Initialize();
+        List.OpenView();
+        Observer.Observe('open', Log.Take());
+        List.Next();
+        Observer.Observe('step1', Log.Take());
+        List.Peek.Invoke();
+        Observer.Observe('action', Log.Take());
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure TestPageListReads_Agr_LastRead()
+    // CLAIM: the rows a List with OnAfterGetRecord reads when the test calls Last() and reads a field and then invokes an action
+    var
+        Observer: Codeunit "Probe Observer";
+        Log: Codeunit "SH Trace";
+        List: TestPage "TPG LRD AgrLastRead";
+    begin
+        Initialize();
+        List.OpenView();
+        Observer.Observe('open', Log.Take());
+        List.Last();
+        Observer.Observe('step1', Log.Take());
+        Observer.Observe('value', List.NoF.Value());
+        Observer.Observe('value-log', Log.Take());
+        List.Peek.Invoke();
+        Observer.Observe('action', Log.Take());
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure TestPageListReads_Agr_SortDescRead()
+    // CLAIM: the rows a List with OnAfterGetRecord reads when the test sets the sort key and descending order and reads a field and then invokes an action
+    var
+        Observer: Codeunit "Probe Observer";
+        Log: Codeunit "SH Trace";
+        List: TestPage "TPG LRD AgrSortDescRead";
+    begin
+        Initialize();
+        List.OpenView();
+        Observer.Observe('open', Log.Take());
+        List.Filter.SetCurrentKey(Name);
+        Observer.Observe('step1', Log.Take());
+        List.Filter.Ascending(false);
+        Observer.Observe('step2', Log.Take());
+        Observer.Observe('value', List.NoF.Value());
+        Observer.Observe('value-log', Log.Take());
+        List.Peek.Invoke();
+        Observer.Observe('action', Log.Take());
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure TestPageListReads_SamePage_FirstTest()
+    // CLAIM: the first of two consecutive tests that open the same page
+    var
+        Observer: Codeunit "Probe Observer";
+        Log: Codeunit "SH Trace";
+        List: TestPage "TPG LRD SameInTwo";
+    begin
+        Initialize();
+        List.OpenView();
+        Observer.Observe('open', Log.Take());
+        List.Peek.Invoke();
+        Observer.Observe('action', Log.Take());
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure TestPageListReads_SamePage_SecondTest()
+    // CLAIM: run right after SamePage_FirstTest, the second test that opens the same page
+    var
+        Observer: Codeunit "Probe Observer";
+        Log: Codeunit "SH Trace";
+        List: TestPage "TPG LRD SameInTwo";
+    begin
+        Initialize();
+        List.OpenView();
+        Observer.Observe('open', Log.Take());
+        List.Peek.Invoke();
+        Observer.Observe('action', Log.Take());
+        Observer.Finish();
+    end;
+
+    [Test]
     [HandlerFunctions('LrdClosingSeedHandler')]
     procedure TestPageListReads_ClosingModal_ThenTwoOpens_SameTest()
     // CLAIM: two lists no other test opens, opened one after the other behind a Page.RunModal whose action calls CurrPage.Close()
@@ -407,7 +624,7 @@ codeunit 65501 "TPG LRD Tests"
 
     [Test]
     procedure TestPageListReads_ClosingModal_NextTest()
-    // CLAIM: the next test after one that ran Page.RunModal whose action calls CurrPage.Close(), opening a list no other test opens
+    // CLAIM: run right after ClosingModal_Before, a test that opens a list no other test opens after one that ran Page.RunModal whose action calls CurrPage.Close()
     var
         Observer: Codeunit "Probe Observer";
         Log: Codeunit "SH Trace";
@@ -455,7 +672,7 @@ codeunit 65501 "TPG LRD Tests"
 
     [Test]
     procedure TestPageListReads_StayingModal_NextTest()
-    // CLAIM: the next test after one that ran Page.RunModal whose action leaves it open, opening a list no other test opens
+    // CLAIM: run right after StayingModal_Before, a test that opens a list no other test opens after one that ran Page.RunModal whose action leaves it open
     var
         Observer: Codeunit "Probe Observer";
         Log: Codeunit "SH Trace";
@@ -484,6 +701,10 @@ codeunit 65501 "TPG LRD Tests"
         Observer.Observe('action', Log.Take());
         Observer.Observe('shown-ok', Format(TryShown(List, Observer)));
         Observer.ObserveError('shown-error');
+        Observer.Observe('shown-log', Log.Take());
+        Observer.Observe('close-ok', Format(TryClose(List)));
+        Observer.ObserveError('close');
+        Observer.Observe('close-log', Log.Take());
         Observer.Finish();
     end;
 
@@ -524,6 +745,12 @@ codeunit 65501 "TPG LRD Tests"
     end;
 
     [TryFunction]
+    local procedure TryClose(var List: TestPage "TPG LRD CloseErr")
+    begin
+        List.Close();
+    end;
+
+    [TryFunction]
     local procedure TryShown(var List: TestPage "TPG LRD CloseErr"; var Observer: Codeunit "Probe Observer")
     begin
         Observer.Observe('shown', List.NoF.Value());
@@ -531,15 +758,8 @@ codeunit 65501 "TPG LRD Tests"
 
     [TryFunction]
     local procedure TryRunModalErr()
-    var
-        List: Page "TPG LRD ModalErr";
-        Row: Record "TPG CAM Row";
-        Result: Action;
-        Log: Codeunit "SH Trace";
     begin
-        Result := List.RunModal();
-        List.GetRecord(Row);
-        Log.Add('result=' + Format(Result) + ' row=' + Row."No.");
+        Page.RunModal(Page::"TPG LRD ModalErr");
     end;
 
     [TryFunction]
