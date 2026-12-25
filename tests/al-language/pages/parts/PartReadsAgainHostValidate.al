@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/properties/devenv-visible-property
 // Scope: in-scope
-// Fixtures used: own tables, pages and a log codeunit (LT PRV); Library Assert.
+// Fixtures used: own tables, pages and a log codeunit (LT PRV); Assert.
 // Question: when does a part read its rows again because of the OnValidate of a control on its host?
 // What BC does (BC 28.5):
 //   - The host's OnValidate that turns the part's Visible expression from false to true makes the part read again at the end of
@@ -50,7 +50,7 @@ table 72701 "LT PRV Line"
         field(3; Kind; Code[10]) { }
         field(4; "Belongs To"; Code[20]) { }
     }
-    keys { key(PK; Head, "Line No.") { Clustered = true; } key(No; "Line No.") { } }
+    keys { key(PK; Head, "Line No.") { Clustered = true; } key(No; "Line No.") { } key(ByKind; Kind) { } }
 }
 
 codeunit 72705 "LT PRV Log"
@@ -202,6 +202,25 @@ page 72713 "LT PRV Part T"
         if Rec.FindLast() then;
         Log.Add('pM' + Format(Rec."Line No."));
     end;
+
+    procedure SortDown()
+    begin
+        Rec.Ascending(false);
+        Log.Add('pA' + Format(Rec."Line No."));
+    end;
+
+    procedure SortKind()
+    begin
+        Rec.SetCurrentKey(Kind);
+        Log.Add('pK' + Format(Rec."Line No."));
+    end;
+
+    procedure MarkOnly()
+    begin
+        Rec.Mark(true);
+        Rec.MarkedOnly(true);
+        Log.Add('pO' + Format(Rec."Line No."));
+    end;
 }
 
 // local object: the row triggers of the part are what the tests read.
@@ -273,6 +292,25 @@ page 72714 "LT PRV Part P"
     begin
         if Rec.FindLast() then;
         Log.Add('pM' + Format(Rec."Line No."));
+    end;
+
+    procedure SortDown()
+    begin
+        Rec.Ascending(false);
+        Log.Add('pA' + Format(Rec."Line No."));
+    end;
+
+    procedure SortKind()
+    begin
+        Rec.SetCurrentKey(Kind);
+        Log.Add('pK' + Format(Rec."Line No."));
+    end;
+
+    procedure MarkOnly()
+    begin
+        Rec.Mark(true);
+        Rec.MarkedOnly(true);
+        Log.Add('pO' + Format(Rec."Line No."));
     end;
 }
 
@@ -1044,7 +1082,7 @@ codeunit 72706 "LT PRV Part Reads Again Tests"
 
     var
         Log: Codeunit "LT PRV Log";
-        Assert: Codeunit "Library Assert";
+        Assert: Codeunit Assert;
 
     local procedure Seed(Rows: Integer; Show: Boolean; Guarded: Boolean; Steps: Text)
     var
