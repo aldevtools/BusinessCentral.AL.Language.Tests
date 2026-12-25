@@ -33,7 +33,8 @@
 // Caption and CaptionML (al-runner issue 8213, the tests at the end): observed on a local BC 28.5 on Linux; the corpus CI measures them on
 // 27.5, 28.5 and 29.0. Caption is the ENU entry of CaptionML. An extension replaces the languages it sets, whichever of the two properties
 // the table and the extension use, and the other languages stay. Of several extensions of one app the highest object id stands, whatever
-// their names and places in the file. OptionCaption and OptionCaptionML behave the same under GlobalLanguage 1033.
+// their names and places in the file. A TableFilter and the error of a page control name the field by the same caption. OptionCaption and
+// OptionCaptionML behave the same under GlobalLanguage 1033.
 
 codeunit 60500 "TableExt Field Modify"
 {
@@ -494,6 +495,127 @@ codeunit 60500 "TableExt Field Modify"
     end;
 
     [Test]
+    procedure TableExtModify_CaptionAndCaptionML_TableFilter()
+    // CLAIM: the field caption a TableFilter shows after Evaluate with the field's name, under GlobalLanguage 1033.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('captionThenML', CaptionInTableFilter(10));
+        Observer.Observe('mlThenCaption', CaptionInTableFilter(11));
+        Observer.Observe('mlThenML', CaptionInTableFilter(12));
+        Observer.Observe('deuOnly', CaptionInTableFilter(13));
+        Observer.Observe('captionThenCaption', CaptionInTableFilter(14));
+        Observer.Observe('captionThenDeu', CaptionInTableFilter(15));
+        Observer.Observe('mlThenDeu', CaptionInTableFilter(16));
+        Observer.Observe('bothLanguagesThenDeu', CaptionInTableFilter(17));
+        Observer.Observe('bothLanguagesThenEnu', CaptionInTableFilter(18));
+        Observer.Observe('bothLanguagesThenCaption', CaptionInTableFilter(19));
+        Observer.Observe('deuThenCaption', CaptionInTableFilter(20));
+        Observer.Observe('deuThenEnu', CaptionInTableFilter(21));
+        Observer.Observe('noneThenCaption', CaptionInTableFilter(22));
+        Observer.Observe('noneThenML', CaptionInTableFilter(23));
+        Observer.Observe('noneThenDeu', CaptionInTableFilter(24));
+        Observer.Observe('captionThenBoth', CaptionInTableFilter(25));
+        Observer.Observe('mlOnly', CaptionInTableFilter(26));
+        Observer.Observe('bothLanguagesOnly', CaptionInTableFilter(27));
+        Observer.Expect('captionThenML', 'TableExt Caption Row: Ext ML 10=A');
+        Observer.Expect('mlThenCaption', 'TableExt Caption Row: Ext 11=A');
+        Observer.Expect('mlThenML', 'TableExt Caption Row: Ext ML 12=A');
+        Observer.Expect('deuOnly', 'TableExt Caption Row: Cell 13=A');
+        Observer.Expect('captionThenCaption', 'TableExt Caption Row: Ext 14=A');
+        Observer.Expect('captionThenDeu', 'TableExt Caption Row: Base 15=A');
+        Observer.Expect('mlThenDeu', 'TableExt Caption Row: Base ML 16=A');
+        Observer.Expect('bothLanguagesThenDeu', 'TableExt Caption Row: Base ML 17=A');
+        Observer.Expect('bothLanguagesThenEnu', 'TableExt Caption Row: Ext ML 18=A');
+        Observer.Expect('bothLanguagesThenCaption', 'TableExt Caption Row: Ext 19=A');
+        Observer.Expect('deuThenCaption', 'TableExt Caption Row: Ext 20=A');
+        Observer.Expect('deuThenEnu', 'TableExt Caption Row: Ext ML 21=A');
+        Observer.Expect('noneThenCaption', 'TableExt Caption Row: Ext 22=A');
+        Observer.Expect('noneThenML', 'TableExt Caption Row: Ext ML 23=A');
+        Observer.Expect('noneThenDeu', 'TableExt Caption Row: Cell 24=A');
+        Observer.Expect('captionThenBoth', 'TableExt Caption Row: Ext ML 25=A');
+        Observer.Expect('mlOnly', 'TableExt Caption Row: Base ML 26=A');
+        Observer.Expect('bothLanguagesOnly', 'TableExt Caption Row: Base ML 27=A');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure TableExtModify_CaptionAndCaptionML_TableFilterGerman()
+    // CLAIM: the same under GlobalLanguage 1031.
+    var
+        Language: Integer;
+        Observer: Codeunit "Probe Observer";
+    begin
+        Language := GlobalLanguage();
+        GlobalLanguage(1031);
+        Observer.Observe('captionThenML', CaptionInTableFilter(10));
+        Observer.Observe('mlThenCaption', CaptionInTableFilter(11));
+        Observer.Observe('mlThenML', CaptionInTableFilter(12));
+        Observer.Observe('deuOnly', CaptionInTableFilter(13));
+        Observer.Observe('captionThenCaption', CaptionInTableFilter(14));
+        Observer.Observe('captionThenDeu', CaptionInTableFilter(15));
+        Observer.Observe('mlThenDeu', CaptionInTableFilter(16));
+        Observer.Observe('bothLanguagesThenDeu', CaptionInTableFilter(17));
+        Observer.Observe('bothLanguagesThenEnu', CaptionInTableFilter(18));
+        Observer.Observe('bothLanguagesThenCaption', CaptionInTableFilter(19));
+        Observer.Observe('deuThenCaption', CaptionInTableFilter(20));
+        Observer.Observe('deuThenEnu', CaptionInTableFilter(21));
+        Observer.Observe('noneThenCaption', CaptionInTableFilter(22));
+        Observer.Observe('noneThenML', CaptionInTableFilter(23));
+        Observer.Observe('noneThenDeu', CaptionInTableFilter(24));
+        Observer.Observe('captionThenBoth', CaptionInTableFilter(25));
+        Observer.Observe('mlOnly', CaptionInTableFilter(26));
+        Observer.Observe('bothLanguagesOnly', CaptionInTableFilter(27));
+        GlobalLanguage(Language);
+        Observer.Expect('captionThenML', 'TableExt Caption Row: Ext ML 10=A');
+        Observer.Expect('mlThenCaption', 'TableExt Caption Row: Ext 11=A');
+        Observer.Expect('mlThenML', 'TableExt Caption Row: Ext ML 12=A');
+        Observer.Expect('deuOnly', 'TableExt Caption Row: Basis 13=A');
+        Observer.Expect('captionThenCaption', 'TableExt Caption Row: Ext 14=A');
+        Observer.Expect('captionThenDeu', 'TableExt Caption Row: Erw 15=A');
+        Observer.Expect('mlThenDeu', 'TableExt Caption Row: Erw 16=A');
+        Observer.Expect('bothLanguagesThenDeu', 'TableExt Caption Row: Erw 17=A');
+        Observer.Expect('bothLanguagesThenEnu', 'TableExt Caption Row: Basis 18=A');
+        Observer.Expect('bothLanguagesThenCaption', 'TableExt Caption Row: Basis 19=A');
+        Observer.Expect('deuThenCaption', 'TableExt Caption Row: Basis 20=A');
+        Observer.Expect('deuThenEnu', 'TableExt Caption Row: Basis 21=A');
+        Observer.Expect('noneThenCaption', 'TableExt Caption Row: Ext 22=A');
+        Observer.Expect('noneThenML', 'TableExt Caption Row: Ext ML 23=A');
+        Observer.Expect('noneThenDeu', 'TableExt Caption Row: Erw 24=A');
+        Observer.Expect('captionThenBoth', 'TableExt Caption Row: Erw 25=A');
+        Observer.Expect('mlOnly', 'TableExt Caption Row: Base ML 26=A');
+        Observer.Expect('bothLanguagesOnly', 'TableExt Caption Row: Basis 27=A');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure TableExtModify_CaptionAndCaptionML_PageErrorText()
+    // CLAIM: the caption in the error of an Integer page control that takes a text, for the same properties on Integer fields.
+    var
+        Card: TestPage "TableExt Caption Card";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Card.OpenNew();
+        asserterror Card.Number50.SetValue('abc');
+        Observer.Observe('captionThenML', GetLastErrorText());
+        asserterror Card.Number51.SetValue('abc');
+        Observer.Observe('mlThenCaption', GetLastErrorText());
+        asserterror Card.Number52.SetValue('abc');
+        Observer.Observe('captionThenDeu', GetLastErrorText());
+        asserterror Card.Number53.SetValue('abc');
+        Observer.Observe('mlOnly', GetLastErrorText());
+        asserterror Card.Number54.SetValue('abc');
+        Observer.Observe('bothLanguagesOnly', GetLastErrorText());
+        Card.Close();
+        Observer.Expect('captionThenML', 'Validation error for Field: Number50,  Message = ''Your entry of ''abc'' is not an acceptable value for ''Ext ML 50''. The value "abc" can''t be evaluated into type Integer. (Select Refresh to discard errors)''');
+        Observer.Expect('mlThenCaption', 'Validation error for Field: Number51,  Message = ''Your entry of ''abc'' is not an acceptable value for ''Ext 51''. The value "abc" can''t be evaluated into type Integer. (Select Refresh to discard errors)''');
+        Observer.Expect('captionThenDeu', 'Validation error for Field: Number52,  Message = ''Your entry of ''abc'' is not an acceptable value for ''Base 52''. The value "abc" can''t be evaluated into type Integer. (Select Refresh to discard errors)''');
+        Observer.Expect('mlOnly', 'Validation error for Field: Number53,  Message = ''Your entry of ''abc'' is not an acceptable value for ''Base ML 53''. The value "abc" can''t be evaluated into type Integer. (Select Refresh to discard errors)''');
+        Observer.Expect('bothLanguagesOnly', 'Validation error for Field: Number54,  Message = ''Your entry of ''abc'' is not an acceptable value for ''Base ML 54''. The value "abc" can''t be evaluated into type Integer. (Select Refresh to discard errors)''');
+        Observer.Verify();
+    end;
+
+    [Test]
     procedure TableExtModify_CaptionOfSeveralExtensions_TwoA()
     // CLAIM: which extension's caption stands when several of one app change the same field. The extensions in file order: 88290 'TX Cap A Alpha'; 88289 'TX Cap A Zulu'.
     var
@@ -542,6 +664,14 @@ codeunit 60500 "TableExt Field Modify"
         Observer.Expect('mlCaption', 'Ext 88295 Cell 12 | Ext 88295 Cell 12 | Ext 88295 Cell 12 | Ext 88295 Cell 12 | Ext 88295 Cell 12');
         Observer.Expect('mlML', 'Ext 88295 Cell 13 | Ext 88295 Cell 13 | Ext 88295 Cell 13 | Ext 88295 Cell 13 | Ext 88295 Cell 13');
         Observer.Verify();
+    end;
+
+    local procedure CaptionInTableFilter(FieldNo: Integer): Text
+    var
+        Holder: Record "ALT TableFilter Holder";
+    begin
+        Evaluate(Holder."Filter Value", StrSubstNo('TableExt Caption Row: Cell %1=A', FieldNo));
+        exit(Format(Holder."Filter Value"));
     end;
 
     local procedure MemberCaptions(TableNo: Integer; FieldNo: Integer): Text
@@ -706,6 +836,11 @@ table 88287 "TableExt Caption Row"
         field(40; "Option 1"; Option) { OptionMembers = A,B; OptionCaption = 'BaseA,BaseB'; }
         field(41; "Option 2"; Option) { OptionMembers = A,B; OptionCaptionML = ENU = 'BaseA,BaseB'; }
         field(42; "Option 3"; Option) { OptionMembers = A,B; OptionCaptionML = ENU = 'BaseA,BaseB'; }
+        field(50; "Number 50"; Integer) { Caption = 'Base 50'; }
+        field(51; "Number 51"; Integer) { CaptionML = ENU = 'Base ML 51'; }
+        field(52; "Number 52"; Integer) { Caption = 'Base 52'; }
+        field(53; "Number 53"; Integer) { CaptionML = ENU = 'Base ML 53'; }
+        field(54; "Number 54"; Integer) { CaptionML = ENU = 'Base ML 54', DEU = 'Basis 54'; }
     }
 
     keys
@@ -737,6 +872,9 @@ tableextension 88287 "TableExt Caption Row Ext" extends "TableExt Caption Row"
         modify("Option 1") { OptionCaptionML = ENU = 'ExtA,ExtB'; }
         modify("Option 2") { OptionCaption = 'ExtA,ExtB'; }
         modify("Option 3") { OptionCaptionML = ENU = 'ExtA,ExtB'; }
+        modify("Number 50") { CaptionML = ENU = 'Ext ML 50'; }
+        modify("Number 51") { Caption = 'Ext 51'; }
+        modify("Number 52") { CaptionML = DEU = 'Erw 52'; }
     }
 }
 
@@ -770,6 +908,11 @@ page 88287 "TableExt Caption Card"
             field(Cell25; Rec."Cell 25") { }
             field(Cell26; Rec."Cell 26") { }
             field(Cell27; Rec."Cell 27") { }
+            field(Number50; Rec."Number 50") { }
+            field(Number51; Rec."Number 51") { }
+            field(Number52; Rec."Number 52") { }
+            field(Number53; Rec."Number 53") { }
+            field(Number54; Rec."Number 54") { }
         }
     }
 }
