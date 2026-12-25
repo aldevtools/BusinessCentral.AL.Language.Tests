@@ -12,8 +12,10 @@
 //   - A test filter, also an empty one, saves a changed row and lands from the start of the view with OnFindRecord('-').
 //   - The blank line of an editable page is one more line: Last runs OnAfterGetCurrRecord for it before it reads the last row.
 //   - The untouched line that New() starts on the first row stays below that row after First: Next goes back onto it.
+//   - Previous from the line New() started on the first row shows the first row, and Next goes back onto the line.
+//   - New() below the second row, then First: no OnFindRecord('-').
 // Not measured: more rows than one window, a descending or other key, SourceTableView, trees, other trigger sets, page
-//   extensions, Trap, RunModal, lookups, New() below another row than the first.
+//   extensions, Trap, RunModal, lookups, what follows New() below another row than the first after First, Next.
 // This file: a Worksheet of its own.
 
 codeunit 68501 "TP HRM Worksheet Moves"
@@ -1928,6 +1930,64 @@ codeunit 68501 "TP HRM Worksheet Moves"
         Step('12 Last', Answer + '|' + T."Line No.".Value() + '|' + T.Name.Value() + '|' + Log.Take(), 'Yes|3|A3|C:0;G:3;G:3;C:3;');
         T.Close();
         Step('close', Log.Take(), '');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Worksheet_Find_Edit_NewPreviousNext()
+    var
+        T: TestPage "TP HRM Sheet Find";
+    begin
+        Initialize(false);
+        T.OpenEdit();
+        Step('open', Log.Take(), 'F=><:1;');
+        T.New();
+        Answer := '-';
+        Step('01 New', Answer + '|' + T."Line No.".Value() + '|' + T.Name.Value() + '|' + Log.Take(), '-|0||');
+        Answer := Format(T.Previous());
+        Step('02 Previous', Answer + '|' + T."Line No.".Value() + '|' + T.Name.Value() + '|' + Log.Take(), 'Yes|1|A1|');
+        Answer := Format(T.Next());
+        Step('03 Next', Answer + '|' + T."Line No.".Value() + '|' + T.Name.Value() + '|' + Log.Take(), 'Yes|0||');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Worksheet_Find_Edit_NewBelowSecondRow()
+    var
+        T: TestPage "TP HRM Sheet Find";
+    begin
+        Initialize(false);
+        T.OpenEdit();
+        Step('open', Log.Take(), 'F=><:1;');
+        Answer := Format(T.Next());
+        Step('01 Next', Answer + '|' + T."Line No.".Value() + '|' + T.Name.Value() + '|' + Log.Take(), 'Yes|2|A2|');
+        T.New();
+        Answer := '-';
+        Step('02 New', Answer + '|' + T."Line No.".Value() + '|' + T.Name.Value() + '|' + Log.Take(), '-|0||');
+        Answer := Format(T.First());
+        Step('03 First', Answer + '|' + T."Line No.".Value() + '|' + T.Name.Value() + '|' + Log.Take(), 'Yes|1|A1|');
+        Answer := Format(T.Next());
+        Step('04 Next', Answer + '|' + T."Line No.".Value() + '|' + T.Name.Value() + '|' + Log.Take(), 'Yes|2|A2|');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Worksheet_Find_Edit_NewFirstNextPrevious()
+    var
+        T: TestPage "TP HRM Sheet Find";
+    begin
+        Initialize(false);
+        T.OpenEdit();
+        Step('open', Log.Take(), 'F=><:1;');
+        T.New();
+        Answer := '-';
+        Step('01 New', Answer + '|' + T."Line No.".Value() + '|' + T.Name.Value() + '|' + Log.Take(), '-|0||');
+        Answer := Format(T.First());
+        Step('02 First', Answer + '|' + T."Line No.".Value() + '|' + T.Name.Value() + '|' + Log.Take(), 'Yes|1|A1|');
+        Answer := Format(T.Next());
+        Step('03 Next', Answer + '|' + T."Line No.".Value() + '|' + T.Name.Value() + '|' + Log.Take(), 'Yes|0||');
+        Answer := Format(T.Previous());
+        Step('04 Previous', Answer + '|' + T."Line No.".Value() + '|' + T.Name.Value() + '|' + Log.Take(), 'Yes|1|A1|');
         Observer.Verify();
     end;
 
