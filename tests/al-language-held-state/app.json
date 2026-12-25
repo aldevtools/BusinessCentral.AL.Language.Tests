@@ -1,0 +1,49 @@
+{
+  "id": "8e820f5f-756f-50a6-a0bd-bc0c9917657e",
+  "name": "AL Language Coverage Tests (Held State)",
+  "publisher": "AL Language",
+  "version": "1.0.0.0",
+  "brief": "What test codeunits read of the session state the login of a dependency app set (al-runner PR 11666).",
+  "description": "Depends on AL Language Held State Login. The app runs in its own CI job, test-held-state.",
+  "privacyStatement": "",
+  "EULA": "",
+  "help": "",
+  "url": "",
+  "logo": "",
+  "platform": "27.0.0.0",
+  "dependencies": [
+    {
+      "id": "3f6a9c52-8d1e-4b7a-9c40-5e2b7d1a6f38",
+      "name": "AL Language Coverage Tests Support",
+      "publisher": "AL Language Support",
+      "version": "1.0.0.0"
+    },
+    {
+      "id": "a1b2c3d4-e5f6-7890-abcd-ef1234567890",
+      "name": "AL Language Coverage Tests",
+      "publisher": "AL Language",
+      "version": "1.0.0.0"
+    },
+    {
+      "id": "9a11d7b0-1b90-53af-80e0-645cbc57f3e8",
+      "name": "AL Language Held State Login",
+      "publisher": "AL Language",
+      "version": "1.0.0.0"
+    }
+  ],
+  "screenshots": [],
+  "idRanges": [
+    {
+      "from": 87250,
+      "to": 87259
+    }
+  ],
+  "features": [],
+  "runtime": "18.0",
+  "target": "Cloud",
+  "resourceExposurePolicy": {
+    "allowDebugging": true,
+    "allowDownloadingSource": true,
+    "includeSourceInSymbolFile": true
+  }
+}

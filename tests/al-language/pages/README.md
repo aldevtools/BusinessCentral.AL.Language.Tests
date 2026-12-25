@@ -36,6 +36,7 @@ The page object: page triggers, parts, controls, actions, CurrPage, Run and RunM
 - `list-order/`: row order of list pages (7 AL files).
 - `../datatypes/testfilter/setfilter/`: refilling a list on its key and order (1 AL file).
 - `long-list-open/`: opening and moving in long lists (12 AL files).
+- `lookup-close-only/`: the lookup of a TableRelation field from a new row of a List page where the handler only calls Close() on the lookup page: which code of the lookup page, its table and the host runs, and what state is left (2 AL files).
 - `lookups/`: Lookup and DrillDown (1 AL file).
 - `../datatypes/testpage/data-type/`: TestPage.OK on a lookup-mode modal list after an action set MarkedOnly: the rows and current row the caller sees, per trigger shape of the page (1 AL file).
 - `missing-object-fqn/`: running a page or report whose fully qualified name does not exist (1 AL file).

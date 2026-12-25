@@ -29,6 +29,8 @@
 //   A level-1 row inside the first 20 rows (B) changes nothing on this page.
 //   So StyleExpr on one column makes BC read on, together with OnAfterGetCurrRecord and the unlinked part (E2). StyleExpr without those two
 //   is not measured.
+// Cell F0, the eight steps of cell A with a row for the part only for row 74, so the part finds no row for a level-0 row. Its readings are
+//   guesses, the next CI run decides: the reads of cell A, and the part shows nothing on a level-0 row.
 // BC versions: 27, 28, 29
 
 enum 59415 "VPF Kind"
@@ -1276,5 +1278,98 @@ codeunit 59422 "VPF Tree Page Facts Tests"
         Observer.Observe('reading', Actual);
         Observer.Expect('reading', Expected);
         Observer.Verify();
+    end;
+
+    [Test]
+    procedure CellF0_1_Open()
+    begin
+        Check(RunF0(1), 'r1..20,r1,r1,c1,p1,r20..103 cur=1 part='); // guess
+    end;
+
+    [Test]
+    procedure CellF0_2_FilterEnum()
+    begin
+        Check(RunF0(2), 'r39..58,r39,r39,c39,p39,r58..74 cur=39 part='); // guess
+    end;
+
+    [Test]
+    procedure CellF0_3_FilterCode()
+    begin
+        Check(RunF0(3), 'r73..74,r73,r73,c73,p73 cur=73 part='); // guess
+    end;
+
+    [Test]
+    procedure CellF0_4_Parent()
+    begin
+        Check(RunF0(4), ' cur=73 part='); // guess
+    end;
+
+    [Test]
+    procedure CellF0_5_Expand()
+    begin
+        Check(RunF0(5), ' cur=73 part='); // guess
+    end;
+
+    [Test]
+    procedure CellF0_6_Child()
+    begin
+        Check(RunF0(6), 'r74,r74,c74,p74 cur=74 part=N74'); // guess
+    end;
+
+    [Test]
+    procedure CellF0_7_ParentAgain()
+    begin
+        Check(RunF0(7), 'r73,r73,c73,p73 cur=73 part='); // guess
+    end;
+
+    [Test]
+    procedure CellF0_8_Close()
+    begin
+        Check(RunF0(8), ''); // guess
+    end;
+
+    local procedure RunF0(Last: Integer) Reading: Text
+    var
+        Row: Record "VPF Row";
+        Info: Record "VPF Info";
+        P: TestPage "VPF Tree Page Facts";
+    begin
+        Initialize(false);
+        // Only row 74 has a row for the part.
+        Info.SetFilter("No.", '<>74');
+        Info.DeleteAll();
+        P.OpenView();
+        Reading := Log.Take() + ' cur=' + P."Line No.".Value() + ' part=' + P.Info.Title.Value();
+        if Last = 1 then
+            exit;
+        P.Filter.SetFilter(Kind, 'Beta');
+        Reading := Log.Take() + ' cur=' + P."Line No.".Value() + ' part=' + P.Info.Title.Value();
+        if Last = 2 then
+            exit;
+        P.Filter.SetFilter("Doc Code", 'D2');
+        Reading := Log.Take() + ' cur=' + P."Line No.".Value() + ' part=' + P.Info.Title.Value();
+        if Last = 3 then
+            exit;
+        GoToRow(Row, 73);
+        P.GoToRecord(Row);
+        Reading := Log.Take() + ' cur=' + P."Line No.".Value() + ' part=' + P.Info.Title.Value();
+        if Last = 4 then
+            exit;
+        P.Expand(true);
+        Reading := Log.Take() + ' cur=' + P."Line No.".Value() + ' part=' + P.Info.Title.Value();
+        if Last = 5 then
+            exit;
+        GoToRow(Row, 74);
+        P.GoToRecord(Row);
+        Reading := Log.Take() + ' cur=' + P."Line No.".Value() + ' part=' + P.Info.Title.Value();
+        if Last = 6 then
+            exit;
+        GoToRow(Row, 73);
+        P.GoToRecord(Row);
+        Reading := Log.Take() + ' cur=' + P."Line No.".Value() + ' part=' + P.Info.Title.Value();
+        if Last = 7 then
+            exit;
+        P.Close();
+        Reading := Log.Take();
     end;
 }
