@@ -14,8 +14,8 @@
 //   - A nested SingleInstance codeunit is not touched.
 //   - A second holder (local, second global, setter, interface) sees the same reset. Clear() of the first variable
 //     gives it a new instance; the other holder keeps the rows.
-// Not measured: a page or report as owner, Dialog open state, the state of page and report variables, ClearAll in a
-//   handler or while the store runs.
+// Page variables, report variables, an open Dialog and ClearAll in a handler: ClearAllVariableTests.al and
+//   ClearAllHandlerTests.al. Not measured: a page or report as owner, ClearAll while the store runs.
 // Stores, one per group of global kinds.
 
 table 62600 "CTW Setup"
