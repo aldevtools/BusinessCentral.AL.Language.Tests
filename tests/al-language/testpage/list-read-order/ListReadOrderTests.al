@@ -6,7 +6,7 @@
 // after Last(), First(), GoToKey and Next(), before a field read, and on a second open of the same page. Also two cells of al-runner 11249: OnClosePage
 // raising after a second OnQueryClosePage allowed the close, and what a page variable's RunModal returns after such a close
 // with an OnClosePage that does not raise.
-// Not measured: more than five rows, filters, other page types, multi-field keys.
+// Two, 19, 20 and 25 rows: only the cells named Rows*. Not measured: other row counts, filters, other page types, multi-field keys.
 
 codeunit 65501 "TPG LRD Tests"
 {
@@ -46,6 +46,20 @@ codeunit 65501 "TPG LRD Tests"
         Initialize();
         Insert('D', 'd');
         Insert('E', 'e');
+        Commit();
+        Log.Reset();
+    end;
+
+    local procedure InitializeMany(Rows: Integer)
+    var
+        Row: Record "TPG CAM Row";
+        Log: Codeunit "SH Trace";
+        i: Integer;
+    begin
+        Initialize();
+        Row.DeleteAll();
+        for i := 1 to Rows do
+            Insert('R' + Format(100 + i), 'n' + Format(200 - i));
         Commit();
         Log.Reset();
     end;
@@ -1041,6 +1055,759 @@ codeunit 65501 "TPG LRD Tests"
         Observer.Expect('shown', 'E');
         Observer.Expect('shown-log', '');
         Observer.Expect('action2', 'R(E.e);E(E.e);R(E.e);R(E.e);R(E.e);R(D.d);R(C.c);R(B.b);R(A.a);R(E.e);');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure TestPageListReads_PeekThenSort()
+    // CLAIM: the rows read at each step: open, Peek.Invoke(), Filter.SetCurrentKey(Name), Peek.Invoke(), Close
+    var
+        Observer: Codeunit "Probe Observer";
+        Log: Codeunit "SH Trace";
+        List: TestPage "TPG LRD PeekThenSort";
+    begin
+        Initialize();
+        List.OpenView();
+        Observer.Observe('open', Log.Take());
+        List.Peek.Invoke();
+        Observer.Observe('step1', Log.Take());
+        List.Filter.SetCurrentKey(Name);
+        Observer.Observe('step2', Log.Take());
+        List.Peek.Invoke();
+        Observer.Observe('step3', Log.Take());
+        List.Close();
+        Observer.Observe('close', Log.Take());
+        Observer.Expect('open', 'R(A.a);R(B.b);R(C.c);R(A.a);');
+        Observer.Expect('step1', 'R(A.a);E(A.a);R(A.a);R(A.a);R(B.b);R(C.c);R(A.a);');
+        Observer.Expect('step2', 'R(A.a);R(B.b);R(C.c);');
+        Observer.Expect('step3', 'R(A.a);R(A.a);E(A.a);R(A.a);R(A.a);R(A.a);R(B.b);R(C.c);R(A.a);');
+        Observer.Expect('close', '');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure TestPageListReads_LastThenSort()
+    // CLAIM: the rows read at each step: open, Last(), Filter.SetCurrentKey(Name), Peek.Invoke(), Close
+    var
+        Observer: Codeunit "Probe Observer";
+        Log: Codeunit "SH Trace";
+        List: TestPage "TPG LRD LastThenSort";
+    begin
+        Initialize();
+        List.OpenView();
+        Observer.Observe('open', Log.Take());
+        List.Last();
+        Observer.Observe('step1', Log.Take());
+        List.Filter.SetCurrentKey(Name);
+        Observer.Observe('step2', Log.Take());
+        List.Peek.Invoke();
+        Observer.Observe('step3', Log.Take());
+        List.Close();
+        Observer.Observe('close', Log.Take());
+        Observer.Expect('open', 'R(A.a);R(B.b);R(C.c);R(A.a);');
+        Observer.Expect('step1', '');
+        Observer.Expect('step2', 'R(A.a);R(B.b);R(C.c);');
+        Observer.Expect('step3', 'R(A.a);R(A.a);E(A.a);R(A.a);R(A.a);R(A.a);R(B.b);R(C.c);R(A.a);');
+        Observer.Expect('close', '');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure TestPageListReads_SortThenLast()
+    // CLAIM: the rows read at each step: open, Filter.SetCurrentKey(Name), Last(), Peek.Invoke(), Close
+    var
+        Observer: Codeunit "Probe Observer";
+        Log: Codeunit "SH Trace";
+        List: TestPage "TPG LRD SortThenLast";
+    begin
+        Initialize();
+        List.OpenView();
+        Observer.Observe('open', Log.Take());
+        List.Filter.SetCurrentKey(Name);
+        Observer.Observe('step1', Log.Take());
+        List.Last();
+        Observer.Observe('step2', Log.Take());
+        List.Peek.Invoke();
+        Observer.Observe('step3', Log.Take());
+        List.Close();
+        Observer.Observe('close', Log.Take());
+        Observer.Expect('open', 'R(A.a);R(B.b);R(C.c);R(A.a);');
+        Observer.Expect('step1', 'R(A.a);R(B.b);R(C.c);');
+        Observer.Expect('step2', '');
+        Observer.Expect('step3', 'R(C.c);E(C.c);R(C.c);R(C.c);R(C.c);R(B.b);R(A.a);');
+        Observer.Expect('close', 'R(C.c);');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure TestPageListReads_SortThenNext()
+    // CLAIM: the rows read at each step: open, Filter.SetCurrentKey(Name), Next(), Peek.Invoke(), Close
+    var
+        Observer: Codeunit "Probe Observer";
+        Log: Codeunit "SH Trace";
+        List: TestPage "TPG LRD SortThenNext";
+    begin
+        Initialize();
+        List.OpenView();
+        Observer.Observe('open', Log.Take());
+        List.Filter.SetCurrentKey(Name);
+        Observer.Observe('step1', Log.Take());
+        List.Next();
+        Observer.Observe('step2', Log.Take());
+        List.Peek.Invoke();
+        Observer.Observe('step3', Log.Take());
+        List.Close();
+        Observer.Observe('close', Log.Take());
+        Observer.Expect('open', 'R(A.a);R(B.b);R(C.c);R(A.a);');
+        Observer.Expect('step1', 'R(A.a);R(B.b);R(C.c);');
+        Observer.Expect('step2', '');
+        Observer.Expect('step3', 'R(B.b);R(B.b);E(B.b);R(B.b);R(B.b);R(B.b);R(C.c);R(B.b);R(A.a);');
+        Observer.Expect('close', 'R(B.b);');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure TestPageListReads_SortThenFirst()
+    // CLAIM: the rows read at each step: open, Filter.SetCurrentKey(Name), First(), Peek.Invoke(), Close
+    var
+        Observer: Codeunit "Probe Observer";
+        Log: Codeunit "SH Trace";
+        List: TestPage "TPG LRD SortThenFirst";
+    begin
+        Initialize();
+        List.OpenView();
+        Observer.Observe('open', Log.Take());
+        List.Filter.SetCurrentKey(Name);
+        Observer.Observe('step1', Log.Take());
+        List.First();
+        Observer.Observe('step2', Log.Take());
+        List.Peek.Invoke();
+        Observer.Observe('step3', Log.Take());
+        List.Close();
+        Observer.Observe('close', Log.Take());
+        Observer.Expect('open', 'R(A.a);R(B.b);R(C.c);R(A.a);');
+        Observer.Expect('step1', 'R(A.a);R(B.b);R(C.c);');
+        Observer.Expect('step2', '');
+        Observer.Expect('step3', 'R(A.a);R(A.a);E(A.a);R(A.a);R(A.a);R(A.a);R(B.b);R(C.c);R(A.a);');
+        Observer.Expect('close', '');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure TestPageListReads_SortBackKey()
+    // CLAIM: the rows read at each step: open, Filter.SetCurrentKey(Name), Filter.SetCurrentKey("No."), Peek.Invoke(), Close
+    var
+        Observer: Codeunit "Probe Observer";
+        Log: Codeunit "SH Trace";
+        List: TestPage "TPG LRD SortBackKey";
+    begin
+        Initialize();
+        List.OpenView();
+        Observer.Observe('open', Log.Take());
+        List.Filter.SetCurrentKey(Name);
+        Observer.Observe('step1', Log.Take());
+        List.Filter.SetCurrentKey("No.");
+        Observer.Observe('step2', Log.Take());
+        List.Peek.Invoke();
+        Observer.Observe('step3', Log.Take());
+        List.Close();
+        Observer.Observe('close', Log.Take());
+        Observer.Expect('open', 'R(A.a);R(B.b);R(C.c);R(A.a);');
+        Observer.Expect('step1', 'R(A.a);R(B.b);R(C.c);');
+        Observer.Expect('step2', 'R(A.a);R(B.b);R(C.c);');
+        Observer.Expect('step3', 'R(A.a);R(A.a);E(A.a);R(A.a);R(A.a);R(B.b);R(C.c);R(A.a);');
+        Observer.Expect('close', '');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure TestPageListReads_DescThenAsc()
+    // CLAIM: the rows read at each step: open, Filter.Ascending(false), Filter.Ascending(true), Peek.Invoke(), Close
+    var
+        Observer: Codeunit "Probe Observer";
+        Log: Codeunit "SH Trace";
+        List: TestPage "TPG LRD DescThenAsc";
+    begin
+        Initialize();
+        List.OpenView();
+        Observer.Observe('open', Log.Take());
+        List.Filter.Ascending(false);
+        Observer.Observe('step1', Log.Take());
+        List.Filter.Ascending(true);
+        Observer.Observe('step2', Log.Take());
+        List.Peek.Invoke();
+        Observer.Observe('step3', Log.Take());
+        List.Close();
+        Observer.Observe('close', Log.Take());
+        Observer.Expect('open', 'R(A.a);R(B.b);R(C.c);R(A.a);');
+        Observer.Expect('step1', 'R(C.c);R(B.b);R(A.a);');
+        Observer.Expect('step2', 'R(A.a);R(B.b);R(C.c);');
+        Observer.Expect('step3', 'R(A.a);R(A.a);E(A.a);R(A.a);R(A.a);R(B.b);R(C.c);R(A.a);');
+        Observer.Expect('close', '');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure TestPageListReads_SortJump()
+    // CLAIM: the rows read at each step: open, Filter.SetCurrentKey(Name), Peek.Invoke(), Peek.Invoke(), Close, with an action that runs Rec.FindLast()
+    var
+        Observer: Codeunit "Probe Observer";
+        Log: Codeunit "SH Trace";
+        List: TestPage "TPG LRD SortJump";
+    begin
+        Initialize();
+        List.OpenView();
+        Observer.Observe('open', Log.Take());
+        List.Filter.SetCurrentKey(Name);
+        Observer.Observe('step1', Log.Take());
+        List.Peek.Invoke();
+        Observer.Observe('step2', Log.Take());
+        List.Peek.Invoke();
+        Observer.Observe('step3', Log.Take());
+        List.Close();
+        Observer.Observe('close', Log.Take());
+        Observer.Expect('open', 'R(A.a);R(B.b);R(C.c);R(A.a);');
+        Observer.Expect('step1', 'R(A.a);R(B.b);R(C.c);');
+        Observer.Expect('step2', 'R(A.a);R(A.a);E(A.a);R(C.c);R(C.c);R(B.b);R(A.a);');
+        Observer.Expect('step3', 'R(C.c);R(C.c);E(C.c);R(C.c);R(C.c);R(C.c);R(B.b);R(A.a);');
+        Observer.Expect('close', 'R(C.c);');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure TestPageListReads_LastPrevious()
+    // CLAIM: the rows read at each step: open, Last(), Previous(), Peek.Invoke(), Close
+    var
+        Observer: Codeunit "Probe Observer";
+        Log: Codeunit "SH Trace";
+        List: TestPage "TPG LRD LastPrevious";
+    begin
+        Initialize();
+        List.OpenView();
+        Observer.Observe('open', Log.Take());
+        List.Last();
+        Observer.Observe('step1', Log.Take());
+        List.Previous();
+        Observer.Observe('step2', Log.Take());
+        List.Peek.Invoke();
+        Observer.Observe('step3', Log.Take());
+        List.Close();
+        Observer.Observe('close', Log.Take());
+        Observer.Expect('open', 'R(A.a);R(B.b);R(C.c);R(A.a);');
+        Observer.Expect('step1', '');
+        Observer.Expect('step2', '');
+        Observer.Expect('step3', 'R(B.b);R(B.b);E(B.b);R(B.b);R(B.b);R(C.c);R(B.b);R(A.a);');
+        Observer.Expect('close', 'R(B.b);');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure TestPageListReads_GoToCGoToA()
+    // CLAIM: the rows read at each step: open, GoToKey('C'), GoToKey('A'), Peek.Invoke(), Close
+    var
+        Observer: Codeunit "Probe Observer";
+        Log: Codeunit "SH Trace";
+        List: TestPage "TPG LRD GoToCGoToA";
+    begin
+        Initialize();
+        List.OpenView();
+        Observer.Observe('open', Log.Take());
+        List.GoToKey('C');
+        Observer.Observe('step1', Log.Take());
+        List.GoToKey('A');
+        Observer.Observe('step2', Log.Take());
+        List.Peek.Invoke();
+        Observer.Observe('step3', Log.Take());
+        List.Close();
+        Observer.Observe('close', Log.Take());
+        Observer.Expect('open', 'R(A.a);R(B.b);R(C.c);R(A.a);');
+        Observer.Expect('step1', '');
+        Observer.Expect('step2', '');
+        Observer.Expect('step3', 'R(A.a);R(A.a);E(A.a);R(A.a);R(A.a);R(B.b);R(C.c);R(A.a);');
+        Observer.Expect('close', 'R(A.a);');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure TestPageListReads_LastClose()
+    // CLAIM: the rows read at each step: open, Last(), Close
+    var
+        Observer: Codeunit "Probe Observer";
+        Log: Codeunit "SH Trace";
+        List: TestPage "TPG LRD LastClose";
+    begin
+        Initialize();
+        List.OpenView();
+        Observer.Observe('open', Log.Take());
+        List.Last();
+        Observer.Observe('step1', Log.Take());
+        List.Close();
+        Observer.Observe('close', Log.Take());
+        Observer.Expect('open', 'R(A.a);R(B.b);R(C.c);R(A.a);');
+        Observer.Expect('step1', '');
+        Observer.Expect('close', 'R(C.c);');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure TestPageListReads_SortClose()
+    // CLAIM: the rows read at each step: open, Filter.SetCurrentKey(Name), Close
+    var
+        Observer: Codeunit "Probe Observer";
+        Log: Codeunit "SH Trace";
+        List: TestPage "TPG LRD SortClose";
+    begin
+        Initialize();
+        List.OpenView();
+        Observer.Observe('open', Log.Take());
+        List.Filter.SetCurrentKey(Name);
+        Observer.Observe('step1', Log.Take());
+        List.Close();
+        Observer.Observe('close', Log.Take());
+        Observer.Expect('open', 'R(A.a);R(B.b);R(C.c);R(A.a);');
+        Observer.Expect('step1', 'R(A.a);R(B.b);R(C.c);');
+        Observer.Expect('close', 'R(A.a);');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure TestPageListReads_SortTwice()
+    // CLAIM: the rows read at each step: open, Filter.SetCurrentKey(Name), Filter.SetCurrentKey(Name), Peek.Invoke(), Close
+    var
+        Observer: Codeunit "Probe Observer";
+        Log: Codeunit "SH Trace";
+        List: TestPage "TPG LRD SortTwice";
+    begin
+        Initialize();
+        List.OpenView();
+        Observer.Observe('open', Log.Take());
+        List.Filter.SetCurrentKey(Name);
+        Observer.Observe('step1', Log.Take());
+        List.Filter.SetCurrentKey(Name);
+        Observer.Observe('step2', Log.Take());
+        List.Peek.Invoke();
+        Observer.Observe('step3', Log.Take());
+        List.Close();
+        Observer.Observe('close', Log.Take());
+        Observer.Expect('open', 'R(A.a);R(B.b);R(C.c);R(A.a);');
+        Observer.Expect('step1', 'R(A.a);R(B.b);R(C.c);');
+        Observer.Expect('step2', 'R(A.a);R(B.b);R(C.c);');
+        Observer.Expect('step3', 'R(A.a);R(A.a);E(A.a);R(A.a);R(A.a);R(A.a);R(B.b);R(C.c);R(A.a);');
+        Observer.Expect('close', '');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure TestPageListReads_DescTwice()
+    // CLAIM: the rows read at each step: open, Filter.Ascending(false), Filter.Ascending(false), Peek.Invoke(), Close
+    var
+        Observer: Codeunit "Probe Observer";
+        Log: Codeunit "SH Trace";
+        List: TestPage "TPG LRD DescTwice";
+    begin
+        Initialize();
+        List.OpenView();
+        Observer.Observe('open', Log.Take());
+        List.Filter.Ascending(false);
+        Observer.Observe('step1', Log.Take());
+        List.Filter.Ascending(false);
+        Observer.Observe('step2', Log.Take());
+        List.Peek.Invoke();
+        Observer.Observe('step3', Log.Take());
+        List.Close();
+        Observer.Observe('close', Log.Take());
+        Observer.Expect('open', 'R(A.a);R(B.b);R(C.c);R(A.a);');
+        Observer.Expect('step1', 'R(C.c);R(B.b);R(A.a);');
+        Observer.Expect('step2', 'R(C.c);R(B.b);R(A.a);');
+        Observer.Expect('step3', 'R(C.c);R(C.c);E(C.c);R(C.c);R(C.c);R(B.b);R(A.a);R(C.c);');
+        Observer.Expect('close', '');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure TestPageListReads_BothSortLast()
+    // CLAIM: the rows read at each step: open, Filter.SetCurrentKey(Name), Last(), Peek.Invoke(), Close
+    var
+        Observer: Codeunit "Probe Observer";
+        Log: Codeunit "SH Trace";
+        List: TestPage "TPG LRD BothSortLast";
+    begin
+        Initialize();
+        List.OpenView();
+        Observer.Observe('open', Log.Take());
+        List.Filter.SetCurrentKey(Name);
+        Observer.Observe('step1', Log.Take());
+        List.Last();
+        Observer.Observe('step2', Log.Take());
+        List.Peek.Invoke();
+        Observer.Observe('step3', Log.Take());
+        List.Close();
+        Observer.Observe('close', Log.Take());
+        Observer.Expect('open', 'R(A.a);R(B.b);R(C.c);R(A.a);R(A.a);C(A.a);');
+        Observer.Expect('step1', 'R(A.a);R(B.b);R(C.c);R(A.a);R(A.a);R(A.a);C(A.a);');
+        Observer.Expect('step2', 'R(C.c);R(C.c);C(C.c);');
+        Observer.Expect('step3', 'R(C.c);E(C.c);R(C.c);R(C.c);R(C.c);R(B.b);R(A.a);R(C.c);R(C.c);R(C.c);C(C.c);');
+        Observer.Expect('close', '');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure TestPageListReads_LastFail()
+    // CLAIM: the rows read at each step: open, Last(), Peek.Invoke(), Peek.Invoke(), Close, with an action that runs Error('TPG LRD stop')
+    var
+        Observer: Codeunit "Probe Observer";
+        Log: Codeunit "SH Trace";
+        List: TestPage "TPG LRD LastFail";
+    begin
+        Initialize();
+        List.OpenView();
+        Observer.Observe('open', Log.Take());
+        List.Last();
+        Observer.Observe('step1', Log.Take());
+        asserterror List.Peek.Invoke();
+        Observer.Observe('step2', Log.Take());
+        asserterror List.Peek.Invoke();
+        Observer.Observe('step3', Log.Take());
+        List.Close();
+        Observer.Observe('close', Log.Take());
+        Observer.Expect('open', 'R(A.a);R(B.b);R(C.c);R(A.a);');
+        Observer.Expect('step1', '');
+        Observer.Expect('step2', 'R(C.c);R(C.c);E(C.c);');
+        Observer.Expect('step3', 'R(C.c);E(C.c);');
+        Observer.Expect('close', '');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure TestPageListReads_LastFailClose()
+    // CLAIM: the rows read at each step: open, Last(), Peek.Invoke(), Close, with an action that runs Error('TPG LRD stop')
+    var
+        Observer: Codeunit "Probe Observer";
+        Log: Codeunit "SH Trace";
+        List: TestPage "TPG LRD LastFailClose";
+    begin
+        Initialize();
+        List.OpenView();
+        Observer.Observe('open', Log.Take());
+        List.Last();
+        Observer.Observe('step1', Log.Take());
+        asserterror List.Peek.Invoke();
+        Observer.Observe('step2', Log.Take());
+        List.Close();
+        Observer.Observe('close', Log.Take());
+        Observer.Expect('open', 'R(A.a);R(B.b);R(C.c);R(A.a);');
+        Observer.Expect('step1', '');
+        Observer.Expect('step2', 'R(C.c);R(C.c);E(C.c);');
+        Observer.Expect('close', '');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure TestPageListReads_LastSave()
+    // CLAIM: the rows read at each step: open, Last(), Peek.Invoke(), Peek.Invoke(), Close, with an action that runs CurrPage.SaveRecord()
+    var
+        Observer: Codeunit "Probe Observer";
+        Log: Codeunit "SH Trace";
+        List: TestPage "TPG LRD LastSave";
+    begin
+        Initialize();
+        List.OpenView();
+        Observer.Observe('open', Log.Take());
+        List.Last();
+        Observer.Observe('step1', Log.Take());
+        List.Peek.Invoke();
+        Observer.Observe('step2', Log.Take());
+        List.Peek.Invoke();
+        Observer.Observe('step3', Log.Take());
+        List.Close();
+        Observer.Observe('close', Log.Take());
+        Observer.Expect('open', 'R(A.a);R(B.b);R(C.c);R(A.a);');
+        Observer.Expect('step1', '');
+        Observer.Expect('step2', 'R(C.c);R(C.c);E(C.c);R(C.c);');
+        Observer.Expect('step3', 'R(C.c);E(C.c);R(C.c);');
+        Observer.Expect('close', '');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure TestPageListReads_LastSaveClose()
+    // CLAIM: the rows read at each step: open, Last(), Peek.Invoke(), Close, with an action that runs CurrPage.SaveRecord()
+    var
+        Observer: Codeunit "Probe Observer";
+        Log: Codeunit "SH Trace";
+        List: TestPage "TPG LRD LastSaveClose";
+    begin
+        Initialize();
+        List.OpenView();
+        Observer.Observe('open', Log.Take());
+        List.Last();
+        Observer.Observe('step1', Log.Take());
+        List.Peek.Invoke();
+        Observer.Observe('step2', Log.Take());
+        List.Close();
+        Observer.Observe('close', Log.Take());
+        Observer.Expect('open', 'R(A.a);R(B.b);R(C.c);R(A.a);');
+        Observer.Expect('step1', '');
+        Observer.Expect('step2', 'R(C.c);R(C.c);E(C.c);R(C.c);');
+        Observer.Expect('close', '');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure TestPageListReads_EditPeek()
+    // CLAIM: the rows read at each step: open, Peek.Invoke(), Close
+    var
+        Observer: Codeunit "Probe Observer";
+        Log: Codeunit "SH Trace";
+        List: TestPage "TPG LRD EditPeek";
+    begin
+        Initialize();
+        List.OpenEdit();
+        Observer.Observe('open', Log.Take());
+        List.Peek.Invoke();
+        Observer.Observe('step1', Log.Take());
+        List.Close();
+        Observer.Observe('close', Log.Take());
+        Observer.Expect('open', 'R(A.a);R(B.b);R(C.c);R(A.a);');
+        Observer.Expect('step1', 'R(A.a);E(A.a);R(A.a);R(A.a);R(B.b);R(C.c);R(A.a);');
+        Observer.Expect('close', '');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure TestPageListReads_UpdFalseFirst()
+    // CLAIM: the rows read at each step: open, Peek.Invoke(), Peek.Invoke(), Close, with an action that runs CurrPage.Update(false)
+    var
+        Observer: Codeunit "Probe Observer";
+        Log: Codeunit "SH Trace";
+        List: TestPage "TPG LRD UpdFalseFirst";
+    begin
+        Initialize();
+        List.OpenView();
+        Observer.Observe('open', Log.Take());
+        List.Peek.Invoke();
+        Observer.Observe('step1', Log.Take());
+        List.Peek.Invoke();
+        Observer.Observe('step2', Log.Take());
+        List.Close();
+        Observer.Observe('close', Log.Take());
+        Observer.Expect('open', 'R(A.a);R(B.b);R(C.c);R(A.a);');
+        Observer.Expect('step1', 'R(A.a);E(A.a);R(A.a);R(A.a);R(B.b);R(C.c);R(A.a);');
+        Observer.Expect('step2', 'R(A.a);E(A.a);R(A.a);R(A.a);R(B.b);R(C.c);R(A.a);');
+        Observer.Expect('close', '');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure TestPageListReads_UpdTrueFirst()
+    // CLAIM: the rows read at each step: open, Peek.Invoke(), Peek.Invoke(), Close, with an action that runs CurrPage.Update(true)
+    var
+        Observer: Codeunit "Probe Observer";
+        Log: Codeunit "SH Trace";
+        List: TestPage "TPG LRD UpdTrueFirst";
+    begin
+        Initialize();
+        List.OpenView();
+        Observer.Observe('open', Log.Take());
+        List.Peek.Invoke();
+        Observer.Observe('step1', Log.Take());
+        List.Peek.Invoke();
+        Observer.Observe('step2', Log.Take());
+        List.Close();
+        Observer.Observe('close', Log.Take());
+        Observer.Expect('open', 'R(A.a);R(B.b);R(C.c);R(A.a);');
+        Observer.Expect('step1', 'R(A.a);E(A.a);R(A.a);R(A.a);R(B.b);R(C.c);R(A.a);');
+        Observer.Expect('step2', 'R(A.a);E(A.a);R(A.a);R(A.a);R(B.b);R(C.c);R(A.a);');
+        Observer.Expect('close', '');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure TestPageListReads_UpdFalseLast()
+    // CLAIM: the rows read at each step: open, Last(), Peek.Invoke(), Peek.Invoke(), Close, with an action that runs CurrPage.Update(false)
+    var
+        Observer: Codeunit "Probe Observer";
+        Log: Codeunit "SH Trace";
+        List: TestPage "TPG LRD UpdFalseLast";
+    begin
+        Initialize();
+        List.OpenView();
+        Observer.Observe('open', Log.Take());
+        List.Last();
+        Observer.Observe('step1', Log.Take());
+        List.Peek.Invoke();
+        Observer.Observe('step2', Log.Take());
+        List.Peek.Invoke();
+        Observer.Observe('step3', Log.Take());
+        List.Close();
+        Observer.Observe('close', Log.Take());
+        Observer.Expect('open', 'R(A.a);R(B.b);R(C.c);R(A.a);');
+        Observer.Expect('step1', '');
+        Observer.Expect('step2', 'R(C.c);R(C.c);E(C.c);R(C.c);R(C.c);R(B.b);R(A.a);');
+        Observer.Expect('step3', 'R(C.c);R(C.c);E(C.c);R(C.c);R(C.c);R(B.b);R(A.a);');
+        Observer.Expect('close', 'R(C.c);');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure TestPageListReads_UpdTrueLast()
+    // CLAIM: the rows read at each step: open, Last(), Peek.Invoke(), Peek.Invoke(), Close, with an action that runs CurrPage.Update(true)
+    var
+        Observer: Codeunit "Probe Observer";
+        Log: Codeunit "SH Trace";
+        List: TestPage "TPG LRD UpdTrueLast";
+    begin
+        Initialize();
+        List.OpenView();
+        Observer.Observe('open', Log.Take());
+        List.Last();
+        Observer.Observe('step1', Log.Take());
+        List.Peek.Invoke();
+        Observer.Observe('step2', Log.Take());
+        List.Peek.Invoke();
+        Observer.Observe('step3', Log.Take());
+        List.Close();
+        Observer.Observe('close', Log.Take());
+        Observer.Expect('open', 'R(A.a);R(B.b);R(C.c);R(A.a);');
+        Observer.Expect('step1', '');
+        Observer.Expect('step2', 'R(C.c);R(C.c);E(C.c);R(C.c);R(C.c);R(B.b);R(A.a);');
+        Observer.Expect('step3', 'R(C.c);R(C.c);E(C.c);R(C.c);R(C.c);R(B.b);R(A.a);');
+        Observer.Expect('close', 'R(C.c);');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure TestPageListReads_Rows2Plain()
+    // CLAIM: the rows read at each step: open, Peek.Invoke(), Close on 2 rows
+    var
+        Observer: Codeunit "Probe Observer";
+        Log: Codeunit "SH Trace";
+        List: TestPage "TPG LRD Rows2Plain";
+    begin
+        InitializeRows2();
+        List.OpenView();
+        Observer.Observe('open', Log.Take());
+        List.Peek.Invoke();
+        Observer.Observe('step1', Log.Take());
+        List.Close();
+        Observer.Observe('close', Log.Take());
+        Observer.Expect('open', 'R(A.a);R(B.b);R(A.a);');
+        Observer.Expect('step1', 'R(A.a);E(A.a);R(A.a);R(A.a);R(B.b);R(A.a);');
+        Observer.Expect('close', '');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure TestPageListReads_Rows19Plain()
+    // CLAIM: the rows read at each step: open, Peek.Invoke(), Close on 19 rows
+    var
+        Observer: Codeunit "Probe Observer";
+        Log: Codeunit "SH Trace";
+        List: TestPage "TPG LRD Rows19Plain";
+    begin
+        InitializeMany(19);
+        List.OpenView();
+        Observer.Observe('open', Log.Take());
+        List.Peek.Invoke();
+        Observer.Observe('step1', Log.Take());
+        List.Close();
+        Observer.Observe('close', Log.Take());
+        Observer.Expect('open', 'R(R101.n199);R(R102.n198);R(R103.n197);R(R104.n196);R(R105.n195);R(R106.n194);R(R107.n193);R(R108.n192);R(R109.n191);R(R110.n190);R(R111.n189);R(R112.n188);R(R113.n187);R(R114.n186);R(R115.n185);R(R116.n184);R(R117.n183);R(R118.n182);R(R119.n181);R(R101.n199);');
+        Observer.Expect('step1', 'R(R101.n199);E(R101.n199);R(R101.n199);R(R101.n199);R(R102.n198);R(R103.n197);R(R104.n196);R(R105.n195);R(R106.n194);R(R107.n193);R(R108.n192);R(R109.n191);R(R110.n190);R(R111.n189);R(R112.n188);R(R113.n187);R(R114.n186);R(R115.n185);R(R116.n184);R(R117.n183);R(R118.n182);R(R119.n181);R(R101.n199);');
+        Observer.Expect('close', '');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure TestPageListReads_Rows19Last()
+    // CLAIM: the rows read at each step: open, Last(), Peek.Invoke(), Close on 19 rows
+    var
+        Observer: Codeunit "Probe Observer";
+        Log: Codeunit "SH Trace";
+        List: TestPage "TPG LRD Rows19Last";
+    begin
+        InitializeMany(19);
+        List.OpenView();
+        Observer.Observe('open', Log.Take());
+        List.Last();
+        Observer.Observe('step1', Log.Take());
+        List.Peek.Invoke();
+        Observer.Observe('step2', Log.Take());
+        List.Close();
+        Observer.Observe('close', Log.Take());
+        Observer.Expect('open', 'R(R101.n199);R(R102.n198);R(R103.n197);R(R104.n196);R(R105.n195);R(R106.n194);R(R107.n193);R(R108.n192);R(R109.n191);R(R110.n190);R(R111.n189);R(R112.n188);R(R113.n187);R(R114.n186);R(R115.n185);R(R116.n184);R(R117.n183);R(R118.n182);R(R119.n181);R(R101.n199);');
+        Observer.Expect('step1', '');
+        Observer.Expect('step2', 'R(R119.n181);R(R119.n181);E(R119.n181);R(R119.n181);R(R119.n181);R(R118.n182);R(R117.n183);R(R116.n184);R(R115.n185);R(R114.n186);R(R113.n187);R(R112.n188);R(R111.n189);R(R110.n190);R(R109.n191);R(R108.n192);R(R107.n193);R(R106.n194);R(R105.n195);R(R104.n196);R(R103.n197);R(R102.n198);R(R101.n199);');
+        Observer.Expect('close', 'R(R119.n181);');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure TestPageListReads_Rows19SortDesc()
+    // CLAIM: the rows read at each step: open, Filter.SetCurrentKey(Name), Filter.Ascending(false), Peek.Invoke(), Close on 19 rows
+    var
+        Observer: Codeunit "Probe Observer";
+        Log: Codeunit "SH Trace";
+        List: TestPage "TPG LRD Rows19SortDesc";
+    begin
+        InitializeMany(19);
+        List.OpenView();
+        Observer.Observe('open', Log.Take());
+        List.Filter.SetCurrentKey(Name);
+        Observer.Observe('step1', Log.Take());
+        List.Filter.Ascending(false);
+        Observer.Observe('step2', Log.Take());
+        List.Peek.Invoke();
+        Observer.Observe('step3', Log.Take());
+        List.Close();
+        Observer.Observe('close', Log.Take());
+        Observer.Expect('open', 'R(R101.n199);R(R102.n198);R(R103.n197);R(R104.n196);R(R105.n195);R(R106.n194);R(R107.n193);R(R108.n192);R(R109.n191);R(R110.n190);R(R111.n189);R(R112.n188);R(R113.n187);R(R114.n186);R(R115.n185);R(R116.n184);R(R117.n183);R(R118.n182);R(R119.n181);R(R101.n199);');
+        Observer.Expect('step1', 'R(R119.n181);R(R118.n182);R(R117.n183);R(R116.n184);R(R115.n185);R(R114.n186);R(R113.n187);R(R112.n188);R(R111.n189);R(R110.n190);R(R109.n191);R(R108.n192);R(R107.n193);R(R106.n194);R(R105.n195);R(R104.n196);R(R103.n197);R(R102.n198);R(R101.n199);');
+        Observer.Expect('step2', 'R(R101.n199);R(R102.n198);R(R103.n197);R(R104.n196);R(R105.n195);R(R106.n194);R(R107.n193);R(R108.n192);R(R109.n191);R(R110.n190);R(R111.n189);R(R112.n188);R(R113.n187);R(R114.n186);R(R115.n185);R(R116.n184);R(R117.n183);R(R118.n182);R(R119.n181);');
+        Observer.Expect('step3', 'R(R101.n199);R(R101.n199);E(R101.n199);R(R101.n199);R(R101.n199);R(R101.n199);R(R102.n198);R(R103.n197);R(R104.n196);R(R105.n195);R(R106.n194);R(R107.n193);R(R108.n192);R(R109.n191);R(R110.n190);R(R111.n189);R(R112.n188);R(R113.n187);R(R114.n186);R(R115.n185);R(R116.n184);R(R117.n183);R(R118.n182);R(R119.n181);R(R101.n199);');
+        Observer.Expect('close', '');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure TestPageListReads_Rows20Plain()
+    // CLAIM: the rows read at each step: open, Peek.Invoke(), Close on 20 rows
+    var
+        Observer: Codeunit "Probe Observer";
+        Log: Codeunit "SH Trace";
+        List: TestPage "TPG LRD Rows20Plain";
+    begin
+        InitializeMany(20);
+        List.OpenView();
+        Observer.Observe('open', Log.Take());
+        List.Peek.Invoke();
+        Observer.Observe('step1', Log.Take());
+        List.Close();
+        Observer.Observe('close', Log.Take());
+        Observer.Expect('open', 'R(R101.n199);R(R102.n198);R(R103.n197);R(R104.n196);R(R105.n195);R(R106.n194);R(R107.n193);R(R108.n192);R(R109.n191);R(R110.n190);R(R111.n189);R(R112.n188);R(R113.n187);R(R114.n186);R(R115.n185);R(R116.n184);R(R117.n183);R(R118.n182);R(R119.n181);R(R120.n180);R(R101.n199);');
+        Observer.Expect('step1', 'R(R101.n199);E(R101.n199);R(R101.n199);R(R101.n199);R(R102.n198);R(R103.n197);R(R104.n196);R(R105.n195);R(R106.n194);R(R107.n193);R(R108.n192);R(R109.n191);R(R110.n190);R(R111.n189);R(R112.n188);R(R113.n187);R(R114.n186);R(R115.n185);R(R116.n184);R(R117.n183);R(R118.n182);R(R119.n181);R(R120.n180);R(R101.n199);');
+        Observer.Expect('close', '');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure TestPageListReads_Rows25Plain()
+    // CLAIM: the rows read at each step: open, Peek.Invoke(), Close on 25 rows
+    var
+        Observer: Codeunit "Probe Observer";
+        Log: Codeunit "SH Trace";
+        List: TestPage "TPG LRD Rows25Plain";
+    begin
+        InitializeMany(25);
+        List.OpenView();
+        Observer.Observe('open', Log.Take());
+        List.Peek.Invoke();
+        Observer.Observe('step1', Log.Take());
+        List.Close();
+        Observer.Observe('close', Log.Take());
+        Observer.Expect('open', 'R(R101.n199);R(R102.n198);R(R103.n197);R(R104.n196);R(R105.n195);R(R106.n194);R(R107.n193);R(R108.n192);R(R109.n191);R(R110.n190);R(R111.n189);R(R112.n188);R(R113.n187);R(R114.n186);R(R115.n185);R(R116.n184);R(R117.n183);R(R118.n182);R(R119.n181);R(R120.n180);R(R101.n199);');
+        Observer.Expect('step1', 'R(R101.n199);E(R101.n199);R(R101.n199);R(R101.n199);R(R102.n198);R(R103.n197);R(R104.n196);R(R105.n195);R(R106.n194);R(R107.n193);R(R108.n192);R(R109.n191);R(R110.n190);R(R111.n189);R(R112.n188);R(R113.n187);R(R114.n186);R(R115.n185);R(R116.n184);R(R117.n183);R(R118.n182);R(R119.n181);R(R120.n180);R(R101.n199);');
+        Observer.Expect('close', '');
         Observer.Verify();
     end;
 
