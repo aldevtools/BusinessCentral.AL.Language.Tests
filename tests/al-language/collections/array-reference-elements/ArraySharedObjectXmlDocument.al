@@ -514,14 +514,14 @@ codeunit 83090 "COL ASO XD Tests"
         ValHandOn(Observer, B);
         Observer.Observe('b1', Rd(B[1]));
         Observer.Observe('b2', Rd(B[2]));
-        Observer.Expect('in1', 'ab');
-        Observer.Expect('in2', 'ab');
-        Observer.Expect('in1b', 'abb');
-        Observer.Expect('in2b', 'abb');
-        Observer.Expect('mid1', 'abb');
-        Observer.Expect('mid2', 'abb');
-        Observer.Expect('b1', 'abb');
-        Observer.Expect('b2', 'abb');
+        Observer.Expect('in1', 'ac');
+        Observer.Expect('in2', 'ac');
+        Observer.Expect('in1b', 'acb');
+        Observer.Expect('in2b', 'acb');
+        Observer.Expect('mid1', 'acb');
+        Observer.Expect('mid2', 'acb');
+        Observer.Expect('b1', 'acb');
+        Observer.Expect('b2', 'acb');
         Observer.Verify();
     end;
 
@@ -575,6 +575,61 @@ codeunit 83090 "COL ASO XD Tests"
         Observer.Expect('b2', 'a');
         Observer.Expect('c1', 'b');
         Observer.Expect('c2', 'a');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure XmlDocument_VarElement_Clear_InCallee_ThenClearElement()
+    var
+        Observer: Codeunit "Probe Observer";
+        B: array[3] of XmlDocument;
+    begin
+        Initialize();
+
+        Wr(B[1], 'a');
+        VarClearElement(Observer, B[1]);
+        Wr(B[1], 'b');
+        Clear(B[1]);
+        Observer.Observe('b1', Rd(B[1]));
+        Observer.Observe('b2', Rd(B[2]));
+        Observer.Expect('in', '');
+        Observer.Expect('b1', 'a');
+        Observer.Expect('b2', 'a');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure XmlDocument_VarElement_ClearReplacedElement_InCallee()
+    var
+        Observer: Codeunit "Probe Observer";
+        B: array[3] of XmlDocument;
+        X: XmlDocument;
+    begin
+        Initialize();
+
+        Wr(B[1], 'a');
+        Wr(X, 'x');
+        B[1] := X;
+        VarClearElement(Observer, B[1]);
+        Observer.Observe('b1', Rd(B[1]));
+        Observer.Observe('b2', Rd(B[2]));
+        Observer.Observe('bx', Rd(X));
+        Wr(B[1], 'b');
+        Observer.Observe('c1', Rd(B[1]));
+        Observer.Observe('c2', Rd(B[2]));
+        Observer.Observe('cx', Rd(X));
+        Clear(B[1]);
+        Observer.Observe('d1', Rd(B[1]));
+        Observer.Observe('d2', Rd(B[2]));
+        Observer.Expect('in', '');
+        Observer.Expect('b1', '');
+        Observer.Expect('b2', 'a');
+        Observer.Expect('bx', 'x');
+        Observer.Expect('c1', 'b');
+        Observer.Expect('c2', 'a');
+        Observer.Expect('cx', 'x');
+        Observer.Expect('d1', 'a');
+        Observer.Expect('d2', 'a');
         Observer.Verify();
     end;
 
@@ -914,6 +969,50 @@ codeunit 83090 "COL ASO XD Tests"
     end;
 
     [Test]
+    procedure XmlDocument_ClearAll_InTablePageReport_AfterReplacedElement()
+    var
+        Observer: Codeunit "Probe Observer";
+        H: Record "COL ASO Row";
+        P: Page "COL ASO Page";
+        Q: Report "COL ASO Report";
+        X: XmlDocument;
+    begin
+        Initialize();
+
+        Wr(X, 'x');
+        H.FillXD();
+        H.ReplaceXD(X);
+        Observer.Observe('t2', H.ReadXD(2));
+        H.DoClearAll();
+        Observer.Observe('tc1', H.ReadXD(1));
+        Observer.Observe('tc2', H.ReadXD(2));
+        P.FillXD();
+        P.ReplaceXD(X);
+        Observer.Observe('p2', P.ReadXD(2));
+        P.DoClearAll();
+        Observer.Observe('pc1', P.ReadXD(1));
+        Observer.Observe('pc2', P.ReadXD(2));
+        Q.FillXD();
+        Q.ReplaceXD(X);
+        Observer.Observe('r2', Q.ReadXD(2));
+        Q.DoClearAll();
+        Observer.Observe('rc1', Q.ReadXD(1));
+        Observer.Observe('rc2', Q.ReadXD(2));
+        Observer.Observe('x', Rd(X));
+        Observer.Expect('t2', 'x');
+        Observer.Expect('tc1', 'a');
+        Observer.Expect('tc2', 'a');
+        Observer.Expect('p2', 'x');
+        Observer.Expect('pc1', 'a');
+        Observer.Expect('pc2', 'a');
+        Observer.Expect('r2', 'x');
+        Observer.Expect('rc1', 'a');
+        Observer.Expect('rc2', 'a');
+        Observer.Expect('x', 'x');
+        Observer.Verify();
+    end;
+
+    [Test]
     procedure XmlDocument_ClearInstance_NewArray()
     var
         Observer: Codeunit "Probe Observer";
@@ -1131,7 +1230,7 @@ codeunit 83090 "COL ASO XD Tests"
 
     local procedure ValHandOn(var Observer: Codeunit "Probe Observer"; A: array[3] of XmlDocument)
     begin
-        Wr(A[2], 'b');
+        Wr(A[2], 'c');
         ValClearArray(Observer, A);
         Observer.Observe('mid1', Rd(A[1]));
         Observer.Observe('mid2', Rd(A[2]));

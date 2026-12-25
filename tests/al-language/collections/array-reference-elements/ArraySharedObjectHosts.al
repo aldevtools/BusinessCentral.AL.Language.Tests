@@ -29,6 +29,11 @@ table 83080 "COL ASO Row"
         GTB[1].Append('a');
     end;
 
+    procedure ReplaceTB(X: TextBuilder)
+    begin
+        GTB[2] := X;
+    end;
+
     procedure ReadTB(At: Integer): Text
     begin
         exit(GTB[At].ToText());
@@ -37,6 +42,11 @@ table 83080 "COL ASO Row"
     procedure FillNT()
     begin
         GNT[1].Message := 'a';
+    end;
+
+    procedure ReplaceNT(X: Notification)
+    begin
+        GNT[2] := X;
     end;
 
     procedure ReadNT(At: Integer): Text
@@ -49,6 +59,11 @@ table 83080 "COL ASO Row"
         GEI[1].Message := 'a';
     end;
 
+    procedure ReplaceEI(X: ErrorInfo)
+    begin
+        GEI[2] := X;
+    end;
+
     procedure ReadEI(At: Integer): Text
     begin
         exit(GEI[At].Message);
@@ -57,6 +72,11 @@ table 83080 "COL ASO Row"
     procedure FillXD()
     begin
         GXD[1].Add(XmlComment.Create('a'));
+    end;
+
+    procedure ReplaceXD(X: XmlDocument)
+    begin
+        GXD[2] := X;
     end;
 
     procedure ReadXD(At: Integer): Text
@@ -72,6 +92,11 @@ table 83080 "COL ASO Row"
     procedure FillNM()
     begin
         GNM[1].AddNamespace('a', 'urn:' + 'a');
+    end;
+
+    procedure ReplaceNM(X: XmlNamespaceManager)
+    begin
+        GNM[2] := X;
     end;
 
     procedure ReadNM(At: Integer): Text
@@ -107,6 +132,11 @@ page 83081 "COL ASO Page"
         GTB[1].Append('a');
     end;
 
+    procedure ReplaceTB(X: TextBuilder)
+    begin
+        GTB[2] := X;
+    end;
+
     procedure ReadTB(At: Integer): Text
     begin
         exit(GTB[At].ToText());
@@ -115,6 +145,11 @@ page 83081 "COL ASO Page"
     procedure FillNT()
     begin
         GNT[1].Message := 'a';
+    end;
+
+    procedure ReplaceNT(X: Notification)
+    begin
+        GNT[2] := X;
     end;
 
     procedure ReadNT(At: Integer): Text
@@ -127,6 +162,11 @@ page 83081 "COL ASO Page"
         GEI[1].Message := 'a';
     end;
 
+    procedure ReplaceEI(X: ErrorInfo)
+    begin
+        GEI[2] := X;
+    end;
+
     procedure ReadEI(At: Integer): Text
     begin
         exit(GEI[At].Message);
@@ -135,6 +175,11 @@ page 83081 "COL ASO Page"
     procedure FillXD()
     begin
         GXD[1].Add(XmlComment.Create('a'));
+    end;
+
+    procedure ReplaceXD(X: XmlDocument)
+    begin
+        GXD[2] := X;
     end;
 
     procedure ReadXD(At: Integer): Text
@@ -150,6 +195,11 @@ page 83081 "COL ASO Page"
     procedure FillNM()
     begin
         GNM[1].AddNamespace('a', 'urn:' + 'a');
+    end;
+
+    procedure ReplaceNM(X: XmlNamespaceManager)
+    begin
+        GNM[2] := X;
     end;
 
     procedure ReadNM(At: Integer): Text
@@ -185,6 +235,11 @@ report 83082 "COL ASO Report"
         GTB[1].Append('a');
     end;
 
+    procedure ReplaceTB(X: TextBuilder)
+    begin
+        GTB[2] := X;
+    end;
+
     procedure ReadTB(At: Integer): Text
     begin
         exit(GTB[At].ToText());
@@ -193,6 +248,11 @@ report 83082 "COL ASO Report"
     procedure FillNT()
     begin
         GNT[1].Message := 'a';
+    end;
+
+    procedure ReplaceNT(X: Notification)
+    begin
+        GNT[2] := X;
     end;
 
     procedure ReadNT(At: Integer): Text
@@ -205,6 +265,11 @@ report 83082 "COL ASO Report"
         GEI[1].Message := 'a';
     end;
 
+    procedure ReplaceEI(X: ErrorInfo)
+    begin
+        GEI[2] := X;
+    end;
+
     procedure ReadEI(At: Integer): Text
     begin
         exit(GEI[At].Message);
@@ -213,6 +278,11 @@ report 83082 "COL ASO Report"
     procedure FillXD()
     begin
         GXD[1].Add(XmlComment.Create('a'));
+    end;
+
+    procedure ReplaceXD(X: XmlDocument)
+    begin
+        GXD[2] := X;
     end;
 
     procedure ReadXD(At: Integer): Text
@@ -228,6 +298,11 @@ report 83082 "COL ASO Report"
     procedure FillNM()
     begin
         GNM[1].AddNamespace('a', 'urn:' + 'a');
+    end;
+
+    procedure ReplaceNM(X: XmlNamespaceManager)
+    begin
+        GNM[2] := X;
     end;
 
     procedure ReadNM(At: Integer): Text

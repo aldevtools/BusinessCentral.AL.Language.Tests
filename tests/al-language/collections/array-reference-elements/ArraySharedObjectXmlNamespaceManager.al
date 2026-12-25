@@ -515,14 +515,14 @@ codeunit 83092 "COL ASO NM Tests"
         ValHandOn(Observer, B);
         Observer.Observe('b1', Rd(B[1]));
         Observer.Observe('b2', Rd(B[2]));
-        Observer.Expect('in1', 'ab');
-        Observer.Expect('in2', 'ab');
-        Observer.Expect('in1b', 'ab');
-        Observer.Expect('in2b', 'ab');
-        Observer.Expect('mid1', 'ab');
-        Observer.Expect('mid2', 'ab');
-        Observer.Expect('b1', 'ab');
-        Observer.Expect('b2', 'ab');
+        Observer.Expect('in1', 'ac');
+        Observer.Expect('in2', 'ac');
+        Observer.Expect('in1b', 'abc');
+        Observer.Expect('in2b', 'abc');
+        Observer.Expect('mid1', 'abc');
+        Observer.Expect('mid2', 'abc');
+        Observer.Expect('b1', 'abc');
+        Observer.Expect('b2', 'abc');
         Observer.Verify();
     end;
 
@@ -576,6 +576,61 @@ codeunit 83092 "COL ASO NM Tests"
         Observer.Expect('b2', 'a');
         Observer.Expect('c1', 'b');
         Observer.Expect('c2', 'a');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure XmlNamespaceManager_VarElement_Clear_InCallee_ThenClearElement()
+    var
+        Observer: Codeunit "Probe Observer";
+        B: array[3] of XmlNamespaceManager;
+    begin
+        Initialize();
+
+        Wr(B[1], 'a');
+        VarClearElement(Observer, B[1]);
+        Wr(B[1], 'b');
+        Clear(B[1]);
+        Observer.Observe('b1', Rd(B[1]));
+        Observer.Observe('b2', Rd(B[2]));
+        Observer.Expect('in', '');
+        Observer.Expect('b1', 'a');
+        Observer.Expect('b2', 'a');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure XmlNamespaceManager_VarElement_ClearReplacedElement_InCallee()
+    var
+        Observer: Codeunit "Probe Observer";
+        B: array[3] of XmlNamespaceManager;
+        X: XmlNamespaceManager;
+    begin
+        Initialize();
+
+        Wr(B[1], 'a');
+        Wr(X, 'x');
+        B[1] := X;
+        VarClearElement(Observer, B[1]);
+        Observer.Observe('b1', Rd(B[1]));
+        Observer.Observe('b2', Rd(B[2]));
+        Observer.Observe('bx', Rd(X));
+        Wr(B[1], 'b');
+        Observer.Observe('c1', Rd(B[1]));
+        Observer.Observe('c2', Rd(B[2]));
+        Observer.Observe('cx', Rd(X));
+        Clear(B[1]);
+        Observer.Observe('d1', Rd(B[1]));
+        Observer.Observe('d2', Rd(B[2]));
+        Observer.Expect('in', '');
+        Observer.Expect('b1', '');
+        Observer.Expect('b2', 'a');
+        Observer.Expect('bx', 'x');
+        Observer.Expect('c1', 'b');
+        Observer.Expect('c2', 'a');
+        Observer.Expect('cx', 'x');
+        Observer.Expect('d1', 'a');
+        Observer.Expect('d2', 'a');
         Observer.Verify();
     end;
 
@@ -915,6 +970,50 @@ codeunit 83092 "COL ASO NM Tests"
     end;
 
     [Test]
+    procedure XmlNamespaceManager_ClearAll_InTablePageReport_AfterReplacedElement()
+    var
+        Observer: Codeunit "Probe Observer";
+        H: Record "COL ASO Row";
+        P: Page "COL ASO Page";
+        Q: Report "COL ASO Report";
+        X: XmlNamespaceManager;
+    begin
+        Initialize();
+
+        Wr(X, 'x');
+        H.FillNM();
+        H.ReplaceNM(X);
+        Observer.Observe('t2', H.ReadNM(2));
+        H.DoClearAll();
+        Observer.Observe('tc1', H.ReadNM(1));
+        Observer.Observe('tc2', H.ReadNM(2));
+        P.FillNM();
+        P.ReplaceNM(X);
+        Observer.Observe('p2', P.ReadNM(2));
+        P.DoClearAll();
+        Observer.Observe('pc1', P.ReadNM(1));
+        Observer.Observe('pc2', P.ReadNM(2));
+        Q.FillNM();
+        Q.ReplaceNM(X);
+        Observer.Observe('r2', Q.ReadNM(2));
+        Q.DoClearAll();
+        Observer.Observe('rc1', Q.ReadNM(1));
+        Observer.Observe('rc2', Q.ReadNM(2));
+        Observer.Observe('x', Rd(X));
+        Observer.Expect('t2', 'x');
+        Observer.Expect('tc1', 'a');
+        Observer.Expect('tc2', 'a');
+        Observer.Expect('p2', 'x');
+        Observer.Expect('pc1', 'a');
+        Observer.Expect('pc2', 'a');
+        Observer.Expect('r2', 'x');
+        Observer.Expect('rc1', 'a');
+        Observer.Expect('rc2', 'a');
+        Observer.Expect('x', 'x');
+        Observer.Verify();
+    end;
+
+    [Test]
     procedure XmlNamespaceManager_ClearInstance_NewArray()
     var
         Observer: Codeunit "Probe Observer";
@@ -1001,7 +1100,7 @@ codeunit 83092 "COL ASO NM Tests"
 
     local procedure ValHandOn(var Observer: Codeunit "Probe Observer"; A: array[3] of XmlNamespaceManager)
     begin
-        Wr(A[2], 'b');
+        Wr(A[2], 'c');
         ValClearArray(Observer, A);
         Observer.Observe('mid1', Rd(A[1]));
         Observer.Observe('mid2', Rd(A[2]));

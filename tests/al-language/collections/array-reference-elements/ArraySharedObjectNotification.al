@@ -8,6 +8,8 @@
 //   measures what gives an element another object and what gives the shared one back: CopyArray (whole, from position 2, from the array a procedure
 //   returns), `:=` from a variable, an element and a function result, Clear and ClearAll after that, an array, an element or a variable as a by-value
 //   and as a `var` argument, a row of a two-dimensional array, and ClearAll in a table, a page and a report.
+//   Also the single Notification variable: what a Variant that holds it, a by-value argument and a procedure that returns a global one
+//   show after `:=`, Clear and ClearAll of the variable.
 codeunit 83085 "COL ASO NT Holder"
 {
     var
@@ -510,8 +512,8 @@ codeunit 83086 "COL ASO NT Tests"
         ValHandOn(Observer, B);
         Observer.Observe('b1', Rd(B[1]));
         Observer.Observe('b2', Rd(B[2]));
-        Observer.Expect('in1', 'b');
-        Observer.Expect('in2', 'b');
+        Observer.Expect('in1', 'c');
+        Observer.Expect('in2', 'c');
         Observer.Expect('in1b', 'b');
         Observer.Expect('in2b', 'b');
         Observer.Expect('mid1', 'b');
@@ -571,6 +573,61 @@ codeunit 83086 "COL ASO NT Tests"
         Observer.Expect('b2', '');
         Observer.Expect('c1', 'b');
         Observer.Expect('c2', 'b');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Notification_VarElement_Clear_InCallee_ThenClearElement()
+    var
+        Observer: Codeunit "Probe Observer";
+        B: array[3] of Notification;
+    begin
+        Initialize();
+
+        Wr(B[1], 'a');
+        VarClearElement(Observer, B[1]);
+        Wr(B[1], 'b');
+        Clear(B[1]);
+        Observer.Observe('b1', Rd(B[1]));
+        Observer.Observe('b2', Rd(B[2]));
+        Observer.Expect('in', '');
+        Observer.Expect('b1', 'b');
+        Observer.Expect('b2', 'b');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Notification_VarElement_ClearReplacedElement_InCallee()
+    var
+        Observer: Codeunit "Probe Observer";
+        B: array[3] of Notification;
+        X: Notification;
+    begin
+        Initialize();
+
+        Wr(B[1], 'a');
+        Wr(X, 'x');
+        B[1] := X;
+        VarClearElement(Observer, B[1]);
+        Observer.Observe('b1', Rd(B[1]));
+        Observer.Observe('b2', Rd(B[2]));
+        Observer.Observe('bx', Rd(X));
+        Wr(B[1], 'b');
+        Observer.Observe('c1', Rd(B[1]));
+        Observer.Observe('c2', Rd(B[2]));
+        Observer.Observe('cx', Rd(X));
+        Clear(B[1]);
+        Observer.Observe('d1', Rd(B[1]));
+        Observer.Observe('d2', Rd(B[2]));
+        Observer.Expect('in', '');
+        Observer.Expect('b1', '');
+        Observer.Expect('b2', '');
+        Observer.Expect('bx', 'x');
+        Observer.Expect('c1', 'b');
+        Observer.Expect('c2', 'b');
+        Observer.Expect('cx', 'x');
+        Observer.Expect('d1', 'b');
+        Observer.Expect('d2', 'b');
         Observer.Verify();
     end;
 
@@ -910,6 +967,50 @@ codeunit 83086 "COL ASO NT Tests"
     end;
 
     [Test]
+    procedure Notification_ClearAll_InTablePageReport_AfterReplacedElement()
+    var
+        Observer: Codeunit "Probe Observer";
+        H: Record "COL ASO Row";
+        P: Page "COL ASO Page";
+        Q: Report "COL ASO Report";
+        X: Notification;
+    begin
+        Initialize();
+
+        Wr(X, 'x');
+        H.FillNT();
+        H.ReplaceNT(X);
+        Observer.Observe('t2', H.ReadNT(2));
+        H.DoClearAll();
+        Observer.Observe('tc1', H.ReadNT(1));
+        Observer.Observe('tc2', H.ReadNT(2));
+        P.FillNT();
+        P.ReplaceNT(X);
+        Observer.Observe('p2', P.ReadNT(2));
+        P.DoClearAll();
+        Observer.Observe('pc1', P.ReadNT(1));
+        Observer.Observe('pc2', P.ReadNT(2));
+        Q.FillNT();
+        Q.ReplaceNT(X);
+        Observer.Observe('r2', Q.ReadNT(2));
+        Q.DoClearAll();
+        Observer.Observe('rc1', Q.ReadNT(1));
+        Observer.Observe('rc2', Q.ReadNT(2));
+        Observer.Observe('x', Rd(X));
+        Observer.Expect('t2', 'x');
+        Observer.Expect('tc1', 'x');
+        Observer.Expect('tc2', 'x');
+        Observer.Expect('p2', 'x');
+        Observer.Expect('pc1', 'x');
+        Observer.Expect('pc2', 'x');
+        Observer.Expect('r2', 'x');
+        Observer.Expect('rc1', 'x');
+        Observer.Expect('rc2', 'x');
+        Observer.Expect('x', 'x');
+        Observer.Verify();
+    end;
+
+    [Test]
     procedure Notification_ClearInstance_NewArray()
     var
         Observer: Codeunit "Probe Observer";
@@ -980,6 +1081,28 @@ codeunit 83086 "COL ASO NT Tests"
     end;
 
     [Test]
+    procedure Notification_Variant_FollowsGlobal()
+    var
+        Observer: Codeunit "Probe Observer";
+        Z: Notification;
+        V: Variant;
+    begin
+        Initialize();
+
+        Wr(One, 'a');
+        V := One;
+        Wr(One, 'w');
+        Z := V;
+        Observer.Observe('zw', Rd(Z));
+        Clear(One);
+        Z := V;
+        Observer.Observe('zc', Rd(Z));
+        Observer.Expect('zw', 'w');
+        Observer.Expect('zc', '');
+        Observer.Verify();
+    end;
+
+    [Test]
     procedure Notification_Variant_FromGlobal_ClearAll()
     var
         Observer: Codeunit "Probe Observer";
@@ -1025,7 +1148,7 @@ codeunit 83086 "COL ASO NT Tests"
     end;
 
     [Test]
-    procedure Notification_Variant_KeepsOrFollows_AssignedVariable()
+    procedure Notification_Variant_FollowsAssignedVariable()
     var
         Observer: Codeunit "Probe Observer";
         X: Notification;
@@ -1193,7 +1316,7 @@ codeunit 83086 "COL ASO NT Tests"
 
     local procedure ValHandOn(var Observer: Codeunit "Probe Observer"; A: array[3] of Notification)
     begin
-        Wr(A[2], 'b');
+        Wr(A[2], 'c');
         ValClearArray(Observer, A);
         Observer.Observe('mid1', Rd(A[1]));
         Observer.Observe('mid2', Rd(A[2]));
