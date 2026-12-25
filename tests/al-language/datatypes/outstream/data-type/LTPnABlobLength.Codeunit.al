@@ -99,13 +99,15 @@ codeunit 70093 "LT PnA Blob Length"
     end;
 
     // The stored size of a compressed Blob, by content. Blob.Length before CalcFields gives it.
-    // Predicted, not measured yet: 4 bytes plus the length of the content as a raw deflate stream (level 6). That rule gives every size this
-    // corpus pins (1 to 100000 bytes); the cells below test it on contents without and with repeats, on bytes and on longer texts.
+    // Results: measured by CI on BC 27.5, 28.5 and 29.0 (Linux), the same number on all three: the stored size is 4 bytes plus the length of
+    // the content as the raw deflate stream that zlib-ng writes at level 6. Classic zlib at level 6 gives another size for 14 of these tests,
+    // for example 9 and not 11 for five times the same letter (11 is also what Length_ByStoredSize has on BC 29).
+    // Not measured: a Windows server, whose deflate library can give other sizes.
     // Observation: <Length before CalcFields>/<Length after CalcFields>/<HasValue before CalcFields>.
 
     [Test]
     procedure Blob_LengthBeforeCalcFields_NoRepeat6_IsDeflatePlus4()
-    // CLAIM: the stored size of 6 different characters is 4 plus the length of the content as a raw deflate stream (level 6).
+    // CLAIM: the stored size of 6 different characters is 4 plus the length of the content as a raw deflate stream (zlib-ng, level 6).
     var
         Observer: Codeunit "Probe Observer";
         Rec: Record "LT PnA Blob";
@@ -122,7 +124,7 @@ codeunit 70093 "LT PnA Blob Length"
 
     [Test]
     procedure Blob_LengthBeforeCalcFields_NoRepeat7_IsDeflatePlus4()
-    // CLAIM: the stored size of 7 different characters is 4 plus the length of the content as a raw deflate stream (level 6).
+    // CLAIM: the stored size of 7 different characters is 4 plus the length of the content as a raw deflate stream (zlib-ng, level 6).
     var
         Observer: Codeunit "Probe Observer";
         Rec: Record "LT PnA Blob";
@@ -139,7 +141,7 @@ codeunit 70093 "LT PnA Blob Length"
 
     [Test]
     procedure Blob_LengthBeforeCalcFields_NoRepeat9_IsDeflatePlus4()
-    // CLAIM: the stored size of 9 different characters is 4 plus the length of the content as a raw deflate stream (level 6).
+    // CLAIM: the stored size of 9 different characters is 4 plus the length of the content as a raw deflate stream (zlib-ng, level 6).
     var
         Observer: Codeunit "Probe Observer";
         Rec: Record "LT PnA Blob";
@@ -156,7 +158,7 @@ codeunit 70093 "LT PnA Blob Length"
 
     [Test]
     procedure Blob_LengthBeforeCalcFields_NoRepeat10_IsDeflatePlus4()
-    // CLAIM: the stored size of 10 different characters is 4 plus the length of the content as a raw deflate stream (level 6).
+    // CLAIM: the stored size of 10 different characters is 4 plus the length of the content as a raw deflate stream (zlib-ng, level 6).
     var
         Observer: Codeunit "Probe Observer";
         Rec: Record "LT PnA Blob";
@@ -173,7 +175,7 @@ codeunit 70093 "LT PnA Blob Length"
 
     [Test]
     procedure Blob_LengthBeforeCalcFields_NoRepeat11_IsDeflatePlus4()
-    // CLAIM: the stored size of 11 different characters is 4 plus the length of the content as a raw deflate stream (level 6).
+    // CLAIM: the stored size of 11 different characters is 4 plus the length of the content as a raw deflate stream (zlib-ng, level 6).
     var
         Observer: Codeunit "Probe Observer";
         Rec: Record "LT PnA Blob";
@@ -190,7 +192,7 @@ codeunit 70093 "LT PnA Blob Length"
 
     [Test]
     procedure Blob_LengthBeforeCalcFields_NoRepeat13_IsDeflatePlus4()
-    // CLAIM: the stored size of 13 different characters is 4 plus the length of the content as a raw deflate stream (level 6).
+    // CLAIM: the stored size of 13 different characters is 4 plus the length of the content as a raw deflate stream (zlib-ng, level 6).
     var
         Observer: Codeunit "Probe Observer";
         Rec: Record "LT PnA Blob";
@@ -207,7 +209,7 @@ codeunit 70093 "LT PnA Blob Length"
 
     [Test]
     procedure Blob_LengthBeforeCalcFields_NoRepeat16_IsDeflatePlus4()
-    // CLAIM: the stored size of 16 different characters is 4 plus the length of the content as a raw deflate stream (level 6).
+    // CLAIM: the stored size of 16 different characters is 4 plus the length of the content as a raw deflate stream (zlib-ng, level 6).
     var
         Observer: Codeunit "Probe Observer";
         Rec: Record "LT PnA Blob";
@@ -224,7 +226,7 @@ codeunit 70093 "LT PnA Blob Length"
 
     [Test]
     procedure Blob_LengthBeforeCalcFields_NoRepeat20_IsDeflatePlus4()
-    // CLAIM: the stored size of 20 different characters is 4 plus the length of the content as a raw deflate stream (level 6).
+    // CLAIM: the stored size of 20 different characters is 4 plus the length of the content as a raw deflate stream (zlib-ng, level 6).
     var
         Observer: Codeunit "Probe Observer";
         Rec: Record "LT PnA Blob";
@@ -241,7 +243,7 @@ codeunit 70093 "LT PnA Blob Length"
 
     [Test]
     procedure Blob_LengthBeforeCalcFields_NoRepeat24_IsDeflatePlus4()
-    // CLAIM: the stored size of 24 different characters is 4 plus the length of the content as a raw deflate stream (level 6).
+    // CLAIM: the stored size of 24 different characters is 4 plus the length of the content as a raw deflate stream (zlib-ng, level 6).
     var
         Observer: Codeunit "Probe Observer";
         Rec: Record "LT PnA Blob";
@@ -258,7 +260,7 @@ codeunit 70093 "LT PnA Blob Length"
 
     [Test]
     procedure Blob_LengthBeforeCalcFields_NoRepeat32_IsDeflatePlus4()
-    // CLAIM: the stored size of 32 different characters is 4 plus the length of the content as a raw deflate stream (level 6).
+    // CLAIM: the stored size of 32 different characters is 4 plus the length of the content as a raw deflate stream (zlib-ng, level 6).
     var
         Observer: Codeunit "Probe Observer";
         Rec: Record "LT PnA Blob";
@@ -275,7 +277,7 @@ codeunit 70093 "LT PnA Blob Length"
 
     [Test]
     procedure Blob_LengthBeforeCalcFields_NoRepeat48_IsDeflatePlus4()
-    // CLAIM: the stored size of 48 different characters is 4 plus the length of the content as a raw deflate stream (level 6).
+    // CLAIM: the stored size of 48 different characters is 4 plus the length of the content as a raw deflate stream (zlib-ng, level 6).
     var
         Observer: Codeunit "Probe Observer";
         Rec: Record "LT PnA Blob";
@@ -292,7 +294,7 @@ codeunit 70093 "LT PnA Blob Length"
 
     [Test]
     procedure Blob_LengthBeforeCalcFields_NoRepeat64_IsDeflatePlus4()
-    // CLAIM: the stored size of 64 different characters is 4 plus the length of the content as a raw deflate stream (level 6).
+    // CLAIM: the stored size of 64 different characters is 4 plus the length of the content as a raw deflate stream (zlib-ng, level 6).
     var
         Observer: Codeunit "Probe Observer";
         Rec: Record "LT PnA Blob";
@@ -309,7 +311,7 @@ codeunit 70093 "LT PnA Blob Length"
 
     [Test]
     procedure Blob_LengthBeforeCalcFields_RepeatOfTwo_IsDeflatePlus4()
-    // CLAIM: the stored size of a text in which only two characters come back is 4 plus the length of the content as a raw deflate stream (level 6).
+    // CLAIM: the stored size of a text in which only two characters come back is 4 plus the length of the content as a raw deflate stream (zlib-ng, level 6).
     var
         Observer: Codeunit "Probe Observer";
         Rec: Record "LT PnA Blob";
@@ -326,7 +328,7 @@ codeunit 70093 "LT PnA Blob Length"
 
     [Test]
     procedure Blob_LengthBeforeCalcFields_RepeatOfThreeNear_IsDeflatePlus4()
-    // CLAIM: the stored size of a text in which three characters come back at distance 3 is 4 plus the length of the content as a raw deflate stream (level 6).
+    // CLAIM: the stored size of a text in which three characters come back at distance 3 is 4 plus the length of the content as a raw deflate stream (zlib-ng, level 6).
     var
         Observer: Codeunit "Probe Observer";
         Rec: Record "LT PnA Blob";
@@ -343,7 +345,7 @@ codeunit 70093 "LT PnA Blob Length"
 
     [Test]
     procedure Blob_LengthBeforeCalcFields_RepeatOfThreeAfterOther_IsDeflatePlus4()
-    // CLAIM: the stored size of a text in which three characters come back at distance 8 is 4 plus the length of the content as a raw deflate stream (level 6).
+    // CLAIM: the stored size of a text in which three characters come back at distance 8 is 4 plus the length of the content as a raw deflate stream (zlib-ng, level 6).
     var
         Observer: Codeunit "Probe Observer";
         Rec: Record "LT PnA Blob";
@@ -360,7 +362,7 @@ codeunit 70093 "LT PnA Blob Length"
 
     [Test]
     procedure Blob_LengthBeforeCalcFields_RepeatOfFour_IsDeflatePlus4()
-    // CLAIM: the stored size of a text in which four characters come back at distance 9 is 4 plus the length of the content as a raw deflate stream (level 6).
+    // CLAIM: the stored size of a text in which four characters come back at distance 9 is 4 plus the length of the content as a raw deflate stream (zlib-ng, level 6).
     var
         Observer: Codeunit "Probe Observer";
         Rec: Record "LT PnA Blob";
@@ -371,13 +373,13 @@ codeunit 70093 "LT PnA Blob Length"
         WriteTextContent(OutS, 'ABCDxyzuvABCD');
         Rec.Insert();
         Observer.Observe('size', StoredSize());
-        Observer.Expect('size', '17/13/Yes');
+        Observer.Expect('size', '19/13/Yes');
         Observer.Verify();
     end;
 
     [Test]
     procedure Blob_LengthBeforeCalcFields_Sentence23_IsDeflatePlus4()
-    // CLAIM: the stored size of the 23 characters of an error text is 4 plus the length of the content as a raw deflate stream (level 6).
+    // CLAIM: the stored size of the 23 characters of an error text is 4 plus the length of the content as a raw deflate stream (zlib-ng, level 6).
     var
         Observer: Codeunit "Probe Observer";
         Rec: Record "LT PnA Blob";
@@ -388,13 +390,13 @@ codeunit 70093 "LT PnA Blob Length"
         WriteTextContent(OutS, 'This is a sample Error.');
         Rec.Insert();
         Observer.Observe('size', StoredSize());
-        Observer.Expect('size', '27/23/Yes');
+        Observer.Expect('size', '29/23/Yes');
         Observer.Verify();
     end;
 
     [Test]
     procedure Blob_LengthBeforeCalcFields_Sentence23WithZeroByte_IsDeflatePlus4()
-    // CLAIM: the stored size of the 23 characters of an error text written with OutStream.Write, which adds a zero byte is 4 plus the length of the content as a raw deflate stream (level 6).
+    // CLAIM: the stored size of the 23 characters of an error text written with OutStream.Write, which adds a zero byte is 4 plus the length of the content as a raw deflate stream (zlib-ng, level 6).
     var
         Observer: Codeunit "Probe Observer";
         Rec: Record "LT PnA Blob";
@@ -405,13 +407,13 @@ codeunit 70093 "LT PnA Blob Length"
         OutS.Write('This is a sample Error.');
         Rec.Insert();
         Observer.Observe('size', StoredSize());
-        Observer.Expect('size', '28/24/Yes');
+        Observer.Expect('size', '30/24/Yes');
         Observer.Verify();
     end;
 
     [Test]
     procedure Blob_LengthBeforeCalcFields_CallStackText_IsDeflatePlus4()
-    // CLAIM: the stored size of two lines of a call stack is 4 plus the length of the content as a raw deflate stream (level 6).
+    // CLAIM: the stored size of two lines of a call stack is 4 plus the length of the content as a raw deflate stream (zlib-ng, level 6).
     var
         Observer: Codeunit "Probe Observer";
         Rec: Record "LT PnA Blob";
@@ -428,7 +430,7 @@ codeunit 70093 "LT PnA Blob Length"
 
     [Test]
     procedure Blob_LengthBeforeCalcFields_SameLetter3_IsDeflatePlus4()
-    // CLAIM: the stored size of 3 times the same letter is 4 plus the length of the content as a raw deflate stream (level 6).
+    // CLAIM: the stored size of 3 times the same letter is 4 plus the length of the content as a raw deflate stream (zlib-ng, level 6).
     var
         Observer: Codeunit "Probe Observer";
         Rec: Record "LT PnA Blob";
@@ -445,7 +447,7 @@ codeunit 70093 "LT PnA Blob Length"
 
     [Test]
     procedure Blob_LengthBeforeCalcFields_SameLetter4_IsDeflatePlus4()
-    // CLAIM: the stored size of 4 times the same letter is 4 plus the length of the content as a raw deflate stream (level 6).
+    // CLAIM: the stored size of 4 times the same letter is 4 plus the length of the content as a raw deflate stream (zlib-ng, level 6).
     var
         Observer: Codeunit "Probe Observer";
         Rec: Record "LT PnA Blob";
@@ -462,7 +464,7 @@ codeunit 70093 "LT PnA Blob Length"
 
     [Test]
     procedure Blob_LengthBeforeCalcFields_SameLetter5_IsDeflatePlus4()
-    // CLAIM: the stored size of 5 times the same letter is 4 plus the length of the content as a raw deflate stream (level 6).
+    // CLAIM: the stored size of 5 times the same letter is 4 plus the length of the content as a raw deflate stream (zlib-ng, level 6).
     var
         Observer: Codeunit "Probe Observer";
         Rec: Record "LT PnA Blob";
@@ -473,13 +475,13 @@ codeunit 70093 "LT PnA Blob Length"
         WriteTextContent(OutS, PadStr('', 5, 'x'));
         Rec.Insert();
         Observer.Observe('size', StoredSize());
-        Observer.Expect('size', '9/5/Yes');
+        Observer.Expect('size', '11/5/Yes');
         Observer.Verify();
     end;
 
     [Test]
     procedure Blob_LengthBeforeCalcFields_SameLetter6_IsDeflatePlus4()
-    // CLAIM: the stored size of 6 times the same letter is 4 plus the length of the content as a raw deflate stream (level 6).
+    // CLAIM: the stored size of 6 times the same letter is 4 plus the length of the content as a raw deflate stream (zlib-ng, level 6).
     var
         Observer: Codeunit "Probe Observer";
         Rec: Record "LT PnA Blob";
@@ -496,7 +498,7 @@ codeunit 70093 "LT PnA Blob Length"
 
     [Test]
     procedure Blob_LengthBeforeCalcFields_SameLetter10_IsDeflatePlus4()
-    // CLAIM: the stored size of 10 times the same letter is 4 plus the length of the content as a raw deflate stream (level 6).
+    // CLAIM: the stored size of 10 times the same letter is 4 plus the length of the content as a raw deflate stream (zlib-ng, level 6).
     var
         Observer: Codeunit "Probe Observer";
         Rec: Record "LT PnA Blob";
@@ -513,7 +515,7 @@ codeunit 70093 "LT PnA Blob Length"
 
     [Test]
     procedure Blob_LengthBeforeCalcFields_SameLetter258_IsDeflatePlus4()
-    // CLAIM: the stored size of 258 times the same letter is 4 plus the length of the content as a raw deflate stream (level 6).
+    // CLAIM: the stored size of 258 times the same letter is 4 plus the length of the content as a raw deflate stream (zlib-ng, level 6).
     var
         Observer: Codeunit "Probe Observer";
         Rec: Record "LT PnA Blob";
@@ -530,7 +532,7 @@ codeunit 70093 "LT PnA Blob Length"
 
     [Test]
     procedure Blob_LengthBeforeCalcFields_SameLetter259_IsDeflatePlus4()
-    // CLAIM: the stored size of 259 times the same letter is 4 plus the length of the content as a raw deflate stream (level 6).
+    // CLAIM: the stored size of 259 times the same letter is 4 plus the length of the content as a raw deflate stream (zlib-ng, level 6).
     var
         Observer: Codeunit "Probe Observer";
         Rec: Record "LT PnA Blob";
@@ -547,7 +549,7 @@ codeunit 70093 "LT PnA Blob Length"
 
     [Test]
     procedure Blob_LengthBeforeCalcFields_SameLetter260_IsDeflatePlus4()
-    // CLAIM: the stored size of 260 times the same letter is 4 plus the length of the content as a raw deflate stream (level 6).
+    // CLAIM: the stored size of 260 times the same letter is 4 plus the length of the content as a raw deflate stream (zlib-ng, level 6).
     var
         Observer: Codeunit "Probe Observer";
         Rec: Record "LT PnA Blob";
@@ -564,7 +566,7 @@ codeunit 70093 "LT PnA Blob Length"
 
     [Test]
     procedure Blob_LengthBeforeCalcFields_SameLetter1000_IsDeflatePlus4()
-    // CLAIM: the stored size of 1000 times the same letter is 4 plus the length of the content as a raw deflate stream (level 6).
+    // CLAIM: the stored size of 1000 times the same letter is 4 plus the length of the content as a raw deflate stream (zlib-ng, level 6).
     var
         Observer: Codeunit "Probe Observer";
         Rec: Record "LT PnA Blob";
@@ -575,13 +577,13 @@ codeunit 70093 "LT PnA Blob Length"
         WriteTextContent(OutS, PadStr('', 1000, 'x'));
         Rec.Insert();
         Observer.Observe('size', StoredSize());
-        Observer.Expect('size', '15/1000/Yes');
+        Observer.Expect('size', '16/1000/Yes');
         Observer.Verify();
     end;
 
     [Test]
     procedure Blob_LengthBeforeCalcFields_Letters50_IsDeflatePlus4()
-    // CLAIM: the stored size of 50 random-looking lower case letters is 4 plus the length of the content as a raw deflate stream (level 6).
+    // CLAIM: the stored size of 50 random-looking lower case letters is 4 plus the length of the content as a raw deflate stream (zlib-ng, level 6).
     var
         Observer: Codeunit "Probe Observer";
         Rec: Record "LT PnA Blob";
@@ -598,7 +600,7 @@ codeunit 70093 "LT PnA Blob Length"
 
     [Test]
     procedure Blob_LengthBeforeCalcFields_Letters100_IsDeflatePlus4()
-    // CLAIM: the stored size of 100 random-looking lower case letters is 4 plus the length of the content as a raw deflate stream (level 6).
+    // CLAIM: the stored size of 100 random-looking lower case letters is 4 plus the length of the content as a raw deflate stream (zlib-ng, level 6).
     var
         Observer: Codeunit "Probe Observer";
         Rec: Record "LT PnA Blob";
@@ -615,7 +617,7 @@ codeunit 70093 "LT PnA Blob Length"
 
     [Test]
     procedure Blob_LengthBeforeCalcFields_Letters200_IsDeflatePlus4()
-    // CLAIM: the stored size of 200 random-looking lower case letters is 4 plus the length of the content as a raw deflate stream (level 6).
+    // CLAIM: the stored size of 200 random-looking lower case letters is 4 plus the length of the content as a raw deflate stream (zlib-ng, level 6).
     var
         Observer: Codeunit "Probe Observer";
         Rec: Record "LT PnA Blob";
@@ -632,7 +634,7 @@ codeunit 70093 "LT PnA Blob Length"
 
     [Test]
     procedure Blob_LengthBeforeCalcFields_Letters400_IsDeflatePlus4()
-    // CLAIM: the stored size of 400 random-looking lower case letters is 4 plus the length of the content as a raw deflate stream (level 6).
+    // CLAIM: the stored size of 400 random-looking lower case letters is 4 plus the length of the content as a raw deflate stream (zlib-ng, level 6).
     var
         Observer: Codeunit "Probe Observer";
         Rec: Record "LT PnA Blob";
@@ -643,13 +645,13 @@ codeunit 70093 "LT PnA Blob Length"
         WriteLetters(OutS, 400);
         Rec.Insert();
         Observer.Observe('size', StoredSize());
-        Observer.Expect('size', '262/400/Yes');
+        Observer.Expect('size', '260/400/Yes');
         Observer.Verify();
     end;
 
     [Test]
     procedure Blob_LengthBeforeCalcFields_Letters1000_IsDeflatePlus4()
-    // CLAIM: the stored size of 1000 random-looking lower case letters is 4 plus the length of the content as a raw deflate stream (level 6).
+    // CLAIM: the stored size of 1000 random-looking lower case letters is 4 plus the length of the content as a raw deflate stream (zlib-ng, level 6).
     var
         Observer: Codeunit "Probe Observer";
         Rec: Record "LT PnA Blob";
@@ -660,13 +662,13 @@ codeunit 70093 "LT PnA Blob Length"
         WriteLetters(OutS, 1000);
         Rec.Insert();
         Observer.Observe('size', StoredSize());
-        Observer.Expect('size', '626/1000/Yes');
+        Observer.Expect('size', '620/1000/Yes');
         Observer.Verify();
     end;
 
     [Test]
     procedure Blob_LengthBeforeCalcFields_Letters4000_IsDeflatePlus4()
-    // CLAIM: the stored size of 4000 random-looking lower case letters is 4 plus the length of the content as a raw deflate stream (level 6).
+    // CLAIM: the stored size of 4000 random-looking lower case letters is 4 plus the length of the content as a raw deflate stream (zlib-ng, level 6).
     var
         Observer: Codeunit "Probe Observer";
         Rec: Record "LT PnA Blob";
@@ -677,13 +679,13 @@ codeunit 70093 "LT PnA Blob Length"
         WriteLetters(OutS, 4000);
         Rec.Insert();
         Observer.Observe('size', StoredSize());
-        Observer.Expect('size', '2494/4000/Yes');
+        Observer.Expect('size', '2414/4000/Yes');
         Observer.Verify();
     end;
 
     [Test]
     procedure Blob_LengthBeforeCalcFields_Bytes1_IsDeflatePlus4()
-    // CLAIM: the stored size of 1 random-looking bytes is 4 plus the length of the content as a raw deflate stream (level 6).
+    // CLAIM: the stored size of 1 random-looking bytes is 4 plus the length of the content as a raw deflate stream (zlib-ng, level 6).
     var
         Observer: Codeunit "Probe Observer";
         Rec: Record "LT PnA Blob";
@@ -700,7 +702,7 @@ codeunit 70093 "LT PnA Blob Length"
 
     [Test]
     procedure Blob_LengthBeforeCalcFields_Bytes8_IsDeflatePlus4()
-    // CLAIM: the stored size of 8 random-looking bytes is 4 plus the length of the content as a raw deflate stream (level 6).
+    // CLAIM: the stored size of 8 random-looking bytes is 4 plus the length of the content as a raw deflate stream (zlib-ng, level 6).
     var
         Observer: Codeunit "Probe Observer";
         Rec: Record "LT PnA Blob";
@@ -717,7 +719,7 @@ codeunit 70093 "LT PnA Blob Length"
 
     [Test]
     procedure Blob_LengthBeforeCalcFields_Bytes24_IsDeflatePlus4()
-    // CLAIM: the stored size of 24 random-looking bytes is 4 plus the length of the content as a raw deflate stream (level 6).
+    // CLAIM: the stored size of 24 random-looking bytes is 4 plus the length of the content as a raw deflate stream (zlib-ng, level 6).
     var
         Observer: Codeunit "Probe Observer";
         Rec: Record "LT PnA Blob";
@@ -734,7 +736,7 @@ codeunit 70093 "LT PnA Blob Length"
 
     [Test]
     procedure Blob_LengthBeforeCalcFields_Bytes100_IsDeflatePlus4()
-    // CLAIM: the stored size of 100 random-looking bytes is 4 plus the length of the content as a raw deflate stream (level 6).
+    // CLAIM: the stored size of 100 random-looking bytes is 4 plus the length of the content as a raw deflate stream (zlib-ng, level 6).
     var
         Observer: Codeunit "Probe Observer";
         Rec: Record "LT PnA Blob";
@@ -751,7 +753,7 @@ codeunit 70093 "LT PnA Blob Length"
 
     [Test]
     procedure Blob_LengthBeforeCalcFields_Bytes1000_IsDeflatePlus4()
-    // CLAIM: the stored size of 1000 random-looking bytes is 4 plus the length of the content as a raw deflate stream (level 6).
+    // CLAIM: the stored size of 1000 random-looking bytes is 4 plus the length of the content as a raw deflate stream (zlib-ng, level 6).
     var
         Observer: Codeunit "Probe Observer";
         Rec: Record "LT PnA Blob";
@@ -768,7 +770,7 @@ codeunit 70093 "LT PnA Blob Length"
 
     [Test]
     procedure Blob_LengthBeforeCalcFields_Bytes40000_IsDeflatePlus4()
-    // CLAIM: the stored size of 40000 random-looking bytes is 4 plus the length of the content as a raw deflate stream (level 6).
+    // CLAIM: the stored size of 40000 random-looking bytes is 4 plus the length of the content as a raw deflate stream (zlib-ng, level 6).
     var
         Observer: Codeunit "Probe Observer";
         Rec: Record "LT PnA Blob";
@@ -785,7 +787,7 @@ codeunit 70093 "LT PnA Blob Length"
 
     [Test]
     procedure Blob_LengthBeforeCalcFields_Xml600_IsDeflatePlus4()
-    // CLAIM: the stored size of an XML text of about 600 characters is 4 plus the length of the content as a raw deflate stream (level 6).
+    // CLAIM: the stored size of an XML text of about 600 characters is 4 plus the length of the content as a raw deflate stream (zlib-ng, level 6).
     var
         Observer: Codeunit "Probe Observer";
         Rec: Record "LT PnA Blob";
@@ -796,13 +798,13 @@ codeunit 70093 "LT PnA Blob Length"
         WriteTextContent(OutS, XmlText(600));
         Rec.Insert();
         Observer.Observe('size', StoredSize());
-        Observer.Expect('size', '134/615/Yes');
+        Observer.Expect('size', '133/615/Yes');
         Observer.Verify();
     end;
 
     [Test]
     procedure Blob_LengthBeforeCalcFields_Xml3800_IsDeflatePlus4()
-    // CLAIM: the stored size of an XML text of about 3800 characters is 4 plus the length of the content as a raw deflate stream (level 6).
+    // CLAIM: the stored size of an XML text of about 3800 characters is 4 plus the length of the content as a raw deflate stream (zlib-ng, level 6).
     var
         Observer: Codeunit "Probe Observer";
         Rec: Record "LT PnA Blob";
@@ -813,7 +815,7 @@ codeunit 70093 "LT PnA Blob Length"
         WriteTextContent(OutS, XmlText(3800));
         Rec.Insert();
         Observer.Observe('size', StoredSize());
-        Observer.Expect('size', '276/3807/Yes');
+        Observer.Expect('size', '277/3807/Yes');
         Observer.Verify();
     end;
 
@@ -831,7 +833,7 @@ codeunit 70093 "LT PnA Blob Length"
         WriteTextContent(OutS, 'This is a sample Error.');
         Rec.Modify();
         Observer.Observe('size', StoredSize());
-        Observer.Expect('size', '27/23/Yes');
+        Observer.Expect('size', '29/23/Yes');
         Observer.Verify();
     end;
 
@@ -849,7 +851,7 @@ codeunit 70093 "LT PnA Blob Length"
         OutS.WriteText('sample Error.');
         Rec.Insert();
         Observer.Observe('size', StoredSize());
-        Observer.Expect('size', '27/23/Yes');
+        Observer.Expect('size', '29/23/Yes');
         Observer.Verify();
     end;
 
@@ -865,7 +867,7 @@ codeunit 70093 "LT PnA Blob Length"
         CopyFromTemporary(Rec);
         Rec.Insert();
         Observer.Observe('size', StoredSize());
-        Observer.Expect('size', '27/23/Yes');
+        Observer.Expect('size', '29/23/Yes');
         Observer.Verify();
     end;
 
@@ -886,7 +888,7 @@ codeunit 70093 "LT PnA Blob Length"
         WriteTextContent(OutS, 'This is a sample Error.');
         Rec.Modify();
         Observer.Observe('size', StoredSize());
-        Observer.Expect('size', '27/23/Yes');
+        Observer.Expect('size', '29/23/Yes');
         Observer.Verify();
     end;
 
