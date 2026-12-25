@@ -83,9 +83,9 @@ jobs:
       fail-fast: false
       matrix:
         shard: ${{ fromJson(inputs.shards != 'null' && inputs.shards || format('[{{"n":"1 of 1","range":"{0}"}}]', inputs.codeunit_range)) }}
-    uses: aldevtools/MsDyn365Bc.On.Linux/.github/workflows/bc-test-from-source.yml@9ea67df7a15a91d853f00151c52e8c6a1fed19cc
+    uses: aldevtools/MsDyn365Bc.On.Linux/.github/workflows/bc-test-from-source.yml@eaa2775cdd95cde60aa817e6d20569b59eb65b39
     with:
-      bc_linux_ref:           "9ea67df7a15a91d853f00151c52e8c6a1fed19cc"
+      bc_linux_ref:           "eaa2775cdd95cde60aa817e6d20569b59eb65b39"
       runner_image:           ${{ inputs.runner_image }}
       bc_version:             ${{ inputs.bc_version }}
       bc_country:             ${{ inputs.bc_country }}
@@ -99,6 +99,10 @@ jobs:
       sql_image:              ${{ inputs.sql_image }}
       timeout_minutes:        ${{ inputs.timeout_minutes }}
       test_timeout_minutes:   ${{ inputs.test_timeout_minutes }}
+      # Minutes for one test codeunit (bc-linux default 10). 75664 counts the table CodeUnit Metadata without a filter. When the
+      # metadata cache is empty, the server first builds the metadata of about 1,400 codeunits. On BC 29.0 that needs a bit more than
+      # 10 minutes (job 160235210599, attempt 3), and the new session the runner then opened failed a test of 76433.
+      codeunit_timeout_minutes: 20
       publish_timeout:        ${{ inputs.publish_timeout }}
       rdlc_renderer:          ${{ inputs.rdlc_renderer }}
       rdlc_trust_layouts:     ${{ inputs.rdlc_trust_layouts }}
@@ -224,9 +228,9 @@ jobs:
       matrix:
         shard: ${{ fromJson(inputs.shards != 'null' && inputs.shards || format('[{{"n":"1 of 1","range":"{0}"}}]', inputs.codeunit_range)) }}
     # Workflow and scripts pinned to one bc-linux master commit; the runner image (ci.yml) keeps the tag of 64466f88, since no image source changed after it: it restores a prebuilt database (PR 288) and skips every app that database already has (PR 289). shard_slim and shard use the same pin.
-    uses: aldevtools/MsDyn365Bc.On.Linux/.github/workflows/bc-test-from-source.yml@9ea67df7a15a91d853f00151c52e8c6a1fed19cc
+    uses: aldevtools/MsDyn365Bc.On.Linux/.github/workflows/bc-test-from-source.yml@eaa2775cdd95cde60aa817e6d20569b59eb65b39
     with:
-      bc_linux_ref:           "9ea67df7a15a91d853f00151c52e8c6a1fed19cc"
+      bc_linux_ref:           "eaa2775cdd95cde60aa817e6d20569b59eb65b39"
       runner_image:           ${{ inputs.runner_image }}
       bc_version:             ${{ inputs.bc_version }}
       bc_country:             ${{ inputs.bc_country }}
@@ -240,6 +244,8 @@ jobs:
       sql_image:              ${{ inputs.sql_image }}
       timeout_minutes:        ${{ inputs.timeout_minutes }}
       test_timeout_minutes:   ${{ inputs.test_timeout_minutes }}
+      # 20 minutes for one test codeunit, for the reason given in shard_slim.
+      codeunit_timeout_minutes: 20
       publish_timeout:        ${{ inputs.publish_timeout }}
       rdlc_renderer:          ${{ inputs.rdlc_renderer }}
       rdlc_trust_layouts:     ${{ inputs.rdlc_trust_layouts }}

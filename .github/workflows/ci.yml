@@ -570,12 +570,12 @@ jobs:
     strategy:
       fail-fast: false
       matrix: ${{ fromJson(needs.prepare.outputs.base_matrix) }}
-    uses: aldevtools/MsDyn365Bc.On.Linux/.github/workflows/bc-test-from-source.yml@9ea67df7a15a91d853f00151c52e8c6a1fed19cc
+    uses: aldevtools/MsDyn365Bc.On.Linux/.github/workflows/bc-test-from-source.yml@eaa2775cdd95cde60aa817e6d20569b59eb65b39
     permissions:
       contents: read
       actions: write
     with:
-      bc_linux_ref:           "9ea67df7a15a91d853f00151c52e8c6a1fed19cc"
+      bc_linux_ref:           "eaa2775cdd95cde60aa817e6d20569b59eb65b39"
       runner_image:           "ghcr.io/aldevtools/msdyn365bc.on.linux/bc-runner:rdlc-64466f88c8b906301c238e2452dfbf5f8e710cd3"
       bc_version:             ${{ matrix.bc_version }}
       bc_country:             "w1"
@@ -637,6 +637,8 @@ jobs:
       # Temporary, only until al-language is split into several main apps: the pull request that lands the last step of the split
       # sets publish_timeout back to 5400 s and timeout_minutes back to 140, here and in bc-leg.yml (its comment has the numbers).
       timeout_minutes:        200
+      # The same limit per test codeunit as the shards (bc-leg.yml, shard_slim). No tests run in this job today.
+      codeunit_timeout_minutes: 20
       publish_timeout:        "9000"
       rdlc_renderer:          true
       rdlc_trust_layouts:     true
@@ -1331,7 +1333,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: aldevtools/MsDyn365Bc.On.Linux
-          ref: 9ea67df7a15a91d853f00151c52e8c6a1fed19cc
+          ref: eaa2775cdd95cde60aa817e6d20569b59eb65b39
           path: bc-linux
       - if: ${{ steps.affected.outputs.run == '1' }}
         uses: actions/setup-dotnet@v4
