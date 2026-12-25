@@ -548,6 +548,7 @@ query 98850 "VTQ OnPrem 2000000293"
     }
 }
 
+#if BC28PLUS
 query 98851 "VTQ OnPrem 2000000297"
 {
     elements
@@ -555,6 +556,7 @@ query 98851 "VTQ OnPrem 2000000297"
         dataitem(D; "Agent Creation Control") { column(C; "ID") { } }
     }
 }
+#endif
 
 codeunit 98796 "Query Over Virtual Table OnPr"
 {
@@ -1096,6 +1098,7 @@ codeunit 98796 "Query Over Virtual Table OnPr"
         Q.Close();
     end;
 
+#if BC28PLUS
     [Test]
     procedure OpenAllowed_AgentCreationControl()
     var
@@ -1104,4 +1107,5 @@ codeunit 98796 "Query Over Virtual Table OnPr"
         Assert.IsTrue(Q.Open(), 'Open');
         Q.Close();
     end;
+#endif
 }
