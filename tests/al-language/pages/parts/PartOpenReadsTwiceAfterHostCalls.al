@@ -5,9 +5,10 @@
 // local object: what the calls after the open read are what the tests measure.
 // Probe (al-runner issue 10741, review of runner PR 11654): the three cells of PartOpenReadsTwiceOpenPage.al whose OnOpenPage
 //   ends with FindFirst or Get, after their second read: the host's First, Previous, GoToRecord, GoToKey, Next twice and a
-//   value typed into its field; the part's GoToKey and its Last then Next; the part's Next then OK and then the host's Next;
-//   the host's Next then the part's Next. Each then Close, but the OK cells. The log is that of that file's walker: a whole
-//   window of 40 rows from day d is written W<d>;.
+//   value typed into its field; the part's GoToKey and its Last then Next; the part's Next then OK; the part's Next then
+//   the host's Next; the host's Next then the part's Next. Each then Close, but the OK cells. The host table has one row `A`, so no host
+//   call lands on another row; the typed value is `A` again.
+//   The log is that of that file's walker: a whole window of 40 rows from day d is written W<d>;.
 // BC versions: 27-29
 
 codeunit 67789 "PAG HC Walker"
@@ -395,6 +396,26 @@ codeunit 67790 "PAG HC After Host Calls Tests"
             Result := Result.Replace(MovesWindow(Day), 'W' + Format(Day) + ';');
     end;
 
+    local procedure MovesStepDown() Result: Text
+    var
+        Day: Integer;
+    begin
+        Result := 'R30;R49;';
+        for Day := 50 to 60 do
+            Result += 'N(1)=1:' + Format(Day) + ';R' + Format(Day) + ';';
+        Result += 'N(1)=0:60;';
+    end;
+
+    local procedure MovesStepUp() Result: Text
+    var
+        Day: Integer;
+    begin
+        Result := 'R30;R10;';
+        for Day := 9 downto 1 do
+            Result += 'N(-1)=-1:' + Format(Day) + ';R' + Format(Day) + ';';
+        Result += 'N(-1)=0:1;';
+    end;
+
     [TryFunction]
     local procedure TryTypeCodeCardFirst(var Host: TestPage "PAG HC First Card Host")
     begin
@@ -432,7 +453,10 @@ codeunit 67790 "PAG HC After Host Calls Tests"
         Host.Close();
         Observer.Observe('close', MovesSqueeze(Walker.Take()));
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '30|O28;U(G);F(=>)=Y:30;W30;R30;F(=>)=Y:30;W30;');
+        Observer.Expect('Host First', 'Yes|30|U(G);R30;F(=>)=Y:30;W30;');
+        Observer.Expect('close', 'R30;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -454,7 +478,10 @@ codeunit 67790 "PAG HC After Host Calls Tests"
         Host.Close();
         Observer.Observe('close', MovesSqueeze(Walker.Take()));
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '30|O28;U(G);F(=>)=Y:30;W30;R30;F(=>)=Y:30;W30;');
+        Observer.Expect('Host Previous', 'No|30|');
+        Observer.Expect('close', 'R30;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -478,7 +505,10 @@ codeunit 67790 "PAG HC After Host Calls Tests"
         Host.Close();
         Observer.Observe('close', MovesSqueeze(Walker.Take()));
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '30|O28;U(G);F(=>)=Y:30;W30;R30;F(=>)=Y:30;W30;');
+        Observer.Expect('Host GoToRecord', 'Yes|30|U(G);R30;F(=>)=Y:30;W30;');
+        Observer.Expect('close', 'R30;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -500,7 +530,10 @@ codeunit 67790 "PAG HC After Host Calls Tests"
         Host.Close();
         Observer.Observe('close', MovesSqueeze(Walker.Take()));
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '30|O28;U(G);F(=>)=Y:30;W30;R30;F(=>)=Y:30;W30;');
+        Observer.Expect('Host GoToKey', 'Yes|30|U(G);R30;F(=>)=Y:30;W30;');
+        Observer.Expect('close', 'R30;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -524,7 +557,11 @@ codeunit 67790 "PAG HC After Host Calls Tests"
         Host.Close();
         Observer.Observe('close', MovesSqueeze(Walker.Take()));
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '30|O28;U(G);F(=>)=Y:30;W30;R30;F(=>)=Y:30;W30;');
+        Observer.Expect('Host Next', 'No|30|');
+        Observer.Expect('Host Next again', 'No|30|');
+        Observer.Expect('close', 'R30;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -543,12 +580,13 @@ codeunit 67790 "PAG HC After Host Calls Tests"
         Observer.Observe('open', Host.Lines."Day No.".Value() + '|' + MovesSqueeze(Walker.Take()));
         Moved := TryTypeCodeCardFirst(Host);
         Observer.Observe('type Code', Format(Moved) + '|' + Host.Lines."Day No.".Value() + '|' + MovesSqueeze(Walker.Take()));
-        if not Moved then
-            Observer.ObserveError('type Code error');
         Host.Close();
         Observer.Observe('close', MovesSqueeze(Walker.Take()));
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '30|O28;U(G);F(=>)=Y:30;W30;R30;F(=>)=Y:30;W30;');
+        Observer.Expect('type Code', 'Yes|30|');
+        Observer.Expect('close', 'R30;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -570,7 +608,10 @@ codeunit 67790 "PAG HC After Host Calls Tests"
         Host.Close();
         Observer.Observe('close', MovesSqueeze(Walker.Take()));
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '30|O28;U(G);F(=>)=Y:30;W30;R30;F(=>)=Y:30;W30;');
+        Observer.Expect('GoToKey', 'Yes|31|' + MovesStepUp());
+        Observer.Expect('close', 'R31;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -594,7 +635,11 @@ codeunit 67790 "PAG HC After Host Calls Tests"
         Host.Close();
         Observer.Observe('close', MovesSqueeze(Walker.Take()));
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '30|O28;U(G);F(=>)=Y:30;W30;R30;F(=>)=Y:30;W30;');
+        Observer.Expect('Last', 'Yes|60|' + MovesStepDown());
+        Observer.Expect('Next', 'No|60|');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -616,7 +661,10 @@ codeunit 67790 "PAG HC After Host Calls Tests"
         Host.OK().Invoke();
         Observer.Observe('OK', MovesSqueeze(Walker.Take()));
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '30|O28;U(G);F(=>)=Y:30;W30;R30;F(=>)=Y:30;W30;');
+        Observer.Expect('Next', 'Yes|31|');
+        Observer.Expect('OK', 'R31;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -640,7 +688,11 @@ codeunit 67790 "PAG HC After Host Calls Tests"
         Host.Close();
         Observer.Observe('close', MovesSqueeze(Walker.Take()));
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '30|O28;U(G);F(=>)=Y:30;W30;R30;F(=>)=Y:30;W30;');
+        Observer.Expect('Next', 'Yes|31|');
+        Observer.Expect('Host Next', 'No|31|');
+        Observer.Expect('close', 'R31;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -664,7 +716,11 @@ codeunit 67790 "PAG HC After Host Calls Tests"
         Host.Close();
         Observer.Observe('close', MovesSqueeze(Walker.Take()));
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '30|O28;U(G);F(=>)=Y:30;W30;R30;F(=>)=Y:30;W30;');
+        Observer.Expect('Host Next', 'No|30|');
+        Observer.Expect('Next', 'Yes|31|');
+        Observer.Expect('close', 'R31;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -686,7 +742,10 @@ codeunit 67790 "PAG HC After Host Calls Tests"
         Host.Close();
         Observer.Observe('close', MovesSqueeze(Walker.Take()));
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '30|O29;U(G);F(=>)=Y:30;W30;R30;F(=>)=Y:30;W30;');
+        Observer.Expect('Host First', 'Yes|30|U(G);R30;F(=>)=Y:30;W30;');
+        Observer.Expect('close', 'R30;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -708,7 +767,10 @@ codeunit 67790 "PAG HC After Host Calls Tests"
         Host.Close();
         Observer.Observe('close', MovesSqueeze(Walker.Take()));
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '30|O29;U(G);F(=>)=Y:30;W30;R30;F(=>)=Y:30;W30;');
+        Observer.Expect('Host Previous', 'No|30|');
+        Observer.Expect('close', 'R30;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -732,7 +794,10 @@ codeunit 67790 "PAG HC After Host Calls Tests"
         Host.Close();
         Observer.Observe('close', MovesSqueeze(Walker.Take()));
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '30|O29;U(G);F(=>)=Y:30;W30;R30;F(=>)=Y:30;W30;');
+        Observer.Expect('Host GoToRecord', 'Yes|30|U(G);R30;F(=>)=Y:30;W30;');
+        Observer.Expect('close', 'R30;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -754,7 +819,10 @@ codeunit 67790 "PAG HC After Host Calls Tests"
         Host.Close();
         Observer.Observe('close', MovesSqueeze(Walker.Take()));
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '30|O29;U(G);F(=>)=Y:30;W30;R30;F(=>)=Y:30;W30;');
+        Observer.Expect('Host GoToKey', 'Yes|30|U(G);R30;F(=>)=Y:30;W30;');
+        Observer.Expect('close', 'R30;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -778,7 +846,11 @@ codeunit 67790 "PAG HC After Host Calls Tests"
         Host.Close();
         Observer.Observe('close', MovesSqueeze(Walker.Take()));
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '30|O29;U(G);F(=>)=Y:30;W30;R30;F(=>)=Y:30;W30;');
+        Observer.Expect('Host Next', 'No|30|');
+        Observer.Expect('Host Next again', 'No|30|');
+        Observer.Expect('close', 'R30;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -797,12 +869,13 @@ codeunit 67790 "PAG HC After Host Calls Tests"
         Observer.Observe('open', Host.Lines."Day No.".Value() + '|' + MovesSqueeze(Walker.Take()));
         Moved := TryTypeCodeCardGet(Host);
         Observer.Observe('type Code', Format(Moved) + '|' + Host.Lines."Day No.".Value() + '|' + MovesSqueeze(Walker.Take()));
-        if not Moved then
-            Observer.ObserveError('type Code error');
         Host.Close();
         Observer.Observe('close', MovesSqueeze(Walker.Take()));
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '30|O29;U(G);F(=>)=Y:30;W30;R30;F(=>)=Y:30;W30;');
+        Observer.Expect('type Code', 'Yes|30|');
+        Observer.Expect('close', 'R30;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -824,7 +897,10 @@ codeunit 67790 "PAG HC After Host Calls Tests"
         Host.Close();
         Observer.Observe('close', MovesSqueeze(Walker.Take()));
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '30|O29;U(G);F(=>)=Y:30;W30;R30;F(=>)=Y:30;W30;');
+        Observer.Expect('GoToKey', 'Yes|31|' + MovesStepUp());
+        Observer.Expect('close', 'R31;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -848,7 +924,11 @@ codeunit 67790 "PAG HC After Host Calls Tests"
         Host.Close();
         Observer.Observe('close', MovesSqueeze(Walker.Take()));
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '30|O29;U(G);F(=>)=Y:30;W30;R30;F(=>)=Y:30;W30;');
+        Observer.Expect('Last', 'Yes|60|' + MovesStepDown());
+        Observer.Expect('Next', 'No|60|');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -870,7 +950,10 @@ codeunit 67790 "PAG HC After Host Calls Tests"
         Host.OK().Invoke();
         Observer.Observe('OK', MovesSqueeze(Walker.Take()));
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '30|O29;U(G);F(=>)=Y:30;W30;R30;F(=>)=Y:30;W30;');
+        Observer.Expect('Next', 'Yes|31|');
+        Observer.Expect('OK', 'R31;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -894,7 +977,11 @@ codeunit 67790 "PAG HC After Host Calls Tests"
         Host.Close();
         Observer.Observe('close', MovesSqueeze(Walker.Take()));
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '30|O29;U(G);F(=>)=Y:30;W30;R30;F(=>)=Y:30;W30;');
+        Observer.Expect('Next', 'Yes|31|');
+        Observer.Expect('Host Next', 'No|31|');
+        Observer.Expect('close', 'R31;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -918,7 +1005,11 @@ codeunit 67790 "PAG HC After Host Calls Tests"
         Host.Close();
         Observer.Observe('close', MovesSqueeze(Walker.Take()));
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '30|O29;U(G);F(=>)=Y:30;W30;R30;F(=>)=Y:30;W30;');
+        Observer.Expect('Host Next', 'No|30|');
+        Observer.Expect('Next', 'Yes|31|');
+        Observer.Expect('close', 'R31;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -940,7 +1031,10 @@ codeunit 67790 "PAG HC After Host Calls Tests"
         Host.Close();
         Observer.Observe('close', MovesSqueeze(Walker.Take()));
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '30|O28;U(G);F(=>)=Y:30;W30;R30;F(=>)=Y:30;W30;');
+        Observer.Expect('Host First', 'Yes|30|U(G);R30;F(=>)=Y:30;W30;');
+        Observer.Expect('close', 'R30;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -962,7 +1056,10 @@ codeunit 67790 "PAG HC After Host Calls Tests"
         Host.Close();
         Observer.Observe('close', MovesSqueeze(Walker.Take()));
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '30|O28;U(G);F(=>)=Y:30;W30;R30;F(=>)=Y:30;W30;');
+        Observer.Expect('Host Previous', 'No|30|');
+        Observer.Expect('close', 'R30;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -986,7 +1083,10 @@ codeunit 67790 "PAG HC After Host Calls Tests"
         Host.Close();
         Observer.Observe('close', MovesSqueeze(Walker.Take()));
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '30|O28;U(G);F(=>)=Y:30;W30;R30;F(=>)=Y:30;W30;');
+        Observer.Expect('Host GoToRecord', 'Yes|30|U(G);R30;F(=>)=Y:30;W30;');
+        Observer.Expect('close', 'R30;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1008,7 +1108,10 @@ codeunit 67790 "PAG HC After Host Calls Tests"
         Host.Close();
         Observer.Observe('close', MovesSqueeze(Walker.Take()));
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '30|O28;U(G);F(=>)=Y:30;W30;R30;F(=>)=Y:30;W30;');
+        Observer.Expect('Host GoToKey', 'Yes|30|U(G);R30;F(=>)=Y:30;W30;');
+        Observer.Expect('close', 'R30;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1032,7 +1135,11 @@ codeunit 67790 "PAG HC After Host Calls Tests"
         Host.Close();
         Observer.Observe('close', MovesSqueeze(Walker.Take()));
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '30|O28;U(G);F(=>)=Y:30;W30;R30;F(=>)=Y:30;W30;');
+        Observer.Expect('Host Next', 'No|30|');
+        Observer.Expect('Host Next again', 'No|30|');
+        Observer.Expect('close', 'R30;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1051,12 +1158,13 @@ codeunit 67790 "PAG HC After Host Calls Tests"
         Observer.Observe('open', Host.Lines."Day No.".Value() + '|' + MovesSqueeze(Walker.Take()));
         Moved := TryTypeCodePlus(Host);
         Observer.Observe('type Code', Format(Moved) + '|' + Host.Lines."Day No.".Value() + '|' + MovesSqueeze(Walker.Take()));
-        if not Moved then
-            Observer.ObserveError('type Code error');
         Host.Close();
         Observer.Observe('close', MovesSqueeze(Walker.Take()));
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '30|O28;U(G);F(=>)=Y:30;W30;R30;F(=>)=Y:30;W30;');
+        Observer.Expect('type Code', 'Yes|30|');
+        Observer.Expect('close', 'R30;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1078,7 +1186,10 @@ codeunit 67790 "PAG HC After Host Calls Tests"
         Host.Close();
         Observer.Observe('close', MovesSqueeze(Walker.Take()));
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '30|O28;U(G);F(=>)=Y:30;W30;R30;F(=>)=Y:30;W30;');
+        Observer.Expect('GoToKey', 'Yes|31|' + MovesStepUp());
+        Observer.Expect('close', 'R31;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1102,7 +1213,11 @@ codeunit 67790 "PAG HC After Host Calls Tests"
         Host.Close();
         Observer.Observe('close', MovesSqueeze(Walker.Take()));
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '30|O28;U(G);F(=>)=Y:30;W30;R30;F(=>)=Y:30;W30;');
+        Observer.Expect('Last', 'Yes|60|' + MovesStepDown());
+        Observer.Expect('Next', 'No|60|');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1124,7 +1239,10 @@ codeunit 67790 "PAG HC After Host Calls Tests"
         Host.OK().Invoke();
         Observer.Observe('OK', MovesSqueeze(Walker.Take()));
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '30|O28;U(G);F(=>)=Y:30;W30;R30;F(=>)=Y:30;W30;');
+        Observer.Expect('Next', 'Yes|31|');
+        Observer.Expect('OK', 'R31;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1148,7 +1266,11 @@ codeunit 67790 "PAG HC After Host Calls Tests"
         Host.Close();
         Observer.Observe('close', MovesSqueeze(Walker.Take()));
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '30|O28;U(G);F(=>)=Y:30;W30;R30;F(=>)=Y:30;W30;');
+        Observer.Expect('Next', 'Yes|31|');
+        Observer.Expect('Host Next', 'No|31|');
+        Observer.Expect('close', 'R31;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1172,6 +1294,10 @@ codeunit 67790 "PAG HC After Host Calls Tests"
         Host.Close();
         Observer.Observe('close', MovesSqueeze(Walker.Take()));
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '30|O28;U(G);F(=>)=Y:30;W30;R30;F(=>)=Y:30;W30;');
+        Observer.Expect('Host Next', 'No|30|');
+        Observer.Expect('Next', 'Yes|31|');
+        Observer.Expect('close', 'R31;');
+        Observer.Verify();
     end;
 }
