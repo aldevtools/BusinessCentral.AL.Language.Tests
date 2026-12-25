@@ -1,6 +1,6 @@
 // Scope: in-scope
 // Fixtures used: Probe Observer (codeunit 69160); table 79976 "TLNU XA Base Row" and page 79979 "TLNU XA Caption Card" of
-//   AL Language XApp A, which ships no translation file.
+//   AL Language XApp A, whose only translation file (it-IT) holds no unit for them.
 // Probe: texts without a unit in the language's translation file. This app ships a de-DE file that holds no unit for any
 //   object of this file or of the two XApp A objects. Under GlobalLanguage 1031 the table caption of the foreign-extended
 //   base table, a page caption and a control CaptionClass text give their source text. A page extension's own Caption
