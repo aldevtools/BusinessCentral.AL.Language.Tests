@@ -7188,7 +7188,7 @@ table 56606 "PGA LV Heard Line"
     }
 }
 
-codeunit 56607 "PGA LV Shape Log"
+codeunit 56004 "PGA LV Shape Log"
 {
     SingleInstance = true;
 
@@ -7226,7 +7226,7 @@ codeunit 56607 "PGA LV Shape Log"
     end;
 }
 
-codeunit 56608 "PGA LV Heard Line Events"
+codeunit 56005 "PGA LV Heard Line Events"
 {
     [EventSubscriber(ObjectType::Table, Database::"PGA LV Heard Line", 'OnAfterValidateEvent', 'Head Code', false, false)]
     local procedure RefuseHeadCode(var Rec: Record "PGA LV Heard Line")
@@ -9566,7 +9566,7 @@ page 56685 "PGA LV Part Page Events"
     end;
 }
 
-codeunit 56686 "PGA LV Part Page Events"
+codeunit 56006 "PGA LV Part Page Events"
 {
     [EventSubscriber(ObjectType::Page, Page::"PGA LV Part Page Events", 'OnNewRecordEvent', '', false, false)]
     local procedure RefuseNewRecord()
