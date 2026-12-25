@@ -400,6 +400,15 @@ page 69756 "LT FSR2 Two Host"
                     CurrPage.Lines.Page.PeekRec();
                 end;
             }
+            action(PeekOther)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    CurrPage.Other.Page.PeekRec();
+                end;
+            }
             action(ChangeOther)
             {
                 ApplicationArea = All;
@@ -462,6 +471,24 @@ page 69757 "LT FSR2 Three Host"
                     CurrPage.Lines.Page.PeekRec();
                 end;
             }
+            action(PeekOther)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    CurrPage.Other.Page.PeekRec();
+                end;
+            }
+            action(PeekThird)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    CurrPage.Third.Page.PeekRec();
+                end;
+            }
             action(ChangeThird)
             {
                 ApplicationArea = All;
@@ -511,6 +538,15 @@ page 69758 "LT FSR2 Mixed Host"
                 trigger OnAction()
                 begin
                     CurrPage.Lines.Page.PeekRec();
+                end;
+            }
+            action(PeekInfo)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    CurrPage.Info.Page.PeekRec();
                 end;
             }
         }

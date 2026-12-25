@@ -420,6 +420,12 @@ codeunit 69863 "LT FSR2 Test"
     end;
 
     [TryFunction]
+    local procedure TryAct_ThreeHost_PeekThird(var P: TestPage "LT FSR2 Three Host")
+    begin
+        P.PeekThird.Invoke();
+    end;
+
+    [TryFunction]
     local procedure TryAct_TwoHost_ChangeBoth(var P: TestPage "LT FSR2 Two Host")
     begin
         P.ChangeBoth.Invoke();
@@ -441,6 +447,12 @@ codeunit 69863 "LT FSR2 Test"
     local procedure TryAct_TwoHost_HostPeek(var P: TestPage "LT FSR2 Two Host")
     begin
         P.HostPeek.Invoke();
+    end;
+
+    [TryFunction]
+    local procedure TryAct_TwoHost_PeekOther(var P: TestPage "LT FSR2 Two Host")
+    begin
+        P.PeekOther.Invoke();
     end;
 
     [Test]
@@ -754,8 +766,7 @@ codeunit 69863 "LT FSR2 Test"
         P.OpenEdit();
         P.Lines.Filter.SetFilter("Component No.", 'SADDLE');
         Look_Host_Lines(P, 'walk0 Lines');
-        if not TryAct_Host_HostChange(P) then
-            Observer.ObserveError('change');
+        P.HostChange.Invoke();
         Observer.Observe('log after change', Ctl.Log());
         Look_Host_Lines(P, 'walk1 Lines');
         if not TryShown_Host_Lines(P, Seen) then
@@ -1074,6 +1085,8 @@ codeunit 69863 "LT FSR2 Test"
             Observer.ObserveError('getfilter Other');
         Observer.Observe('getfilter Other', Seen);
         Seen := '';
+        if not TryAct_TwoHost_PeekOther(P) then
+            Observer.ObserveError('peek Other');
         if not TryAct_TwoHost_HostPeek(P) then
             Observer.ObserveError('peek');
         Observer.Observe('rec', Ctl.Log());
@@ -1106,6 +1119,8 @@ codeunit 69863 "LT FSR2 Test"
             Observer.ObserveError('getfilter Other');
         Observer.Observe('getfilter Other', Seen);
         Seen := '';
+        if not TryAct_TwoHost_PeekOther(P) then
+            Observer.ObserveError('peek Other');
         if not TryAct_TwoHost_HostPeek(P) then
             Observer.ObserveError('peek');
         Observer.Observe('rec', Ctl.Log());
@@ -1156,6 +1171,8 @@ codeunit 69863 "LT FSR2 Test"
             Observer.ObserveError('getfilter Third');
         Observer.Observe('getfilter Third', Seen);
         Seen := '';
+        if not TryAct_ThreeHost_PeekThird(P) then
+            Observer.ObserveError('peek Third');
         if not TryAct_ThreeHost_HostPeek(P) then
             Observer.ObserveError('peek');
         Observer.Observe('rec', Ctl.Log());
