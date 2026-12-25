@@ -9,7 +9,7 @@
 //   around it, every cell on both hosts:
 //   - the test types another value, the same value or a blank one into the host field the link reads, or an action changes it;
 //   - a second, third or fifth part before or after it: linked or not, with rows or without, one that fails too, one in the FactBoxes area;
-//   - the failing part in the FactBoxes area, where BC validates nothing;
+//   - the failing part in the FactBoxes area, where BC validates nothing until the test calls New (with a refused value New ends the test: not recorded);
 //   - a link value the TableRelation of the field refuses;
 //   - Editable of the host's fields, and an action whose code changes Rec and saves;
 //   - two link fields of the key. BC validates them in the order of the key: that order, the field numbers and the order in the
@@ -18,7 +18,7 @@
 //   OnAfterGetCurrRecord, Q. = the other part); at the end the stored rows.
 // The parts log only for the test that opened them (AddFrom): BC may run the triggers of a part of an earlier test's page once more.
 // local object: the pages, their links and the validation of the linked fields are what the tests check
-codeunit 56699 "PGF Failed Link Beside Tests"
+codeunit 56000 "PGF Failed Link Beside Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -933,345 +933,63 @@ codeunit 56699 "PGF Failed Link Beside Tests"
     end;
 
     [TryFunction]
-    local procedure TryStep115(var P: TestPage "PGF Card Relation Link"; var Result: Text)
-    begin
-        Result := '';
-        P.OpenEdit();
-        P.GoToKey('H1');
-    end;
-
-    [TryFunction]
-    local procedure TryStep116(var P: TestPage "PGF Card Relation Link"; var Result: Text)
-    begin
-        Result := '';
-        Result := Format(P.Lines.Last());
-    end;
-
-    [TryFunction]
-    local procedure TryStep117(var P: TestPage "PGF Card Relation Link"; var Result: Text)
-    begin
-        Result := '';
-        P.Lines.Descr.SetValue('typed');
-    end;
-
-    [TryFunction]
-    local procedure TryStep118(var P: TestPage "PGF Card Relation Link"; var Result: Text)
-    begin
-        Result := '';
-        P.Note.SetValue('n');
-    end;
-
-    [TryFunction]
-    local procedure TryStep119(var P: TestPage "PGF Card Relation Link"; var Result: Text)
-    begin
-        Result := '';
-        P.RefreshPage.Invoke();
-    end;
-
-    [TryFunction]
-    local procedure TryStep120(var P: TestPage "PGF Card Relation Quiet"; var Result: Text)
-    begin
-        Result := '';
-        P.OpenEdit();
-        P.GoToKey('H1');
-    end;
-
-    [TryFunction]
-    local procedure TryStep121(var P: TestPage "PGF Card Relation Quiet"; var Result: Text)
-    begin
-        Result := '';
-        Result := Format(P.Lines.Last());
-    end;
-
-    [TryFunction]
-    local procedure TryStep122(var P: TestPage "PGF Card Relation Quiet"; var Result: Text)
-    begin
-        Result := '';
-        P.Lines.Descr.SetValue('typed');
-    end;
-
-    [TryFunction]
-    local procedure TryStep123(var P: TestPage "PGF Card Relation Quiet"; var Result: Text)
-    begin
-        Result := '';
-        Result := Format(P.Quiet.Last());
-    end;
-
-    [TryFunction]
-    local procedure TryStep124(var P: TestPage "PGF Card Relation Quiet"; var Result: Text)
-    begin
-        Result := '';
-        P.Quiet.Descr.SetValue('q');
-    end;
-
-    [TryFunction]
-    local procedure TryStep125(var P: TestPage "PGF Card Kind First LK"; var Result: Text)
-    begin
-        Result := '';
-        P.OpenEdit();
-        P.GoToKey('H1');
-    end;
-
-    [TryFunction]
-    local procedure TryStep126(var P: TestPage "PGF Card Kind First LK"; var Result: Text)
-    begin
-        Result := '';
-        Result := Format(P.Lines.Last());
-    end;
-
-    [TryFunction]
-    local procedure TryStep127(var P: TestPage "PGF Card Kind First LC"; var Result: Text)
-    begin
-        Result := '';
-        P.OpenEdit();
-        P.GoToKey('H1');
-    end;
-
-    [TryFunction]
-    local procedure TryStep128(var P: TestPage "PGF Card Kind First LC"; var Result: Text)
-    begin
-        Result := '';
-        Result := Format(P.Lines.Last());
-    end;
-
-    [TryFunction]
-    local procedure TryStep129(var P: TestPage "PGF Card Code First LK"; var Result: Text)
-    begin
-        Result := '';
-        P.OpenEdit();
-        P.GoToKey('H1');
-    end;
-
-    [TryFunction]
-    local procedure TryStep130(var P: TestPage "PGF Card Code First LK"; var Result: Text)
-    begin
-        Result := '';
-        Result := Format(P.Lines.Last());
-    end;
-
-    [TryFunction]
-    local procedure TryStep131(var P: TestPage "PGF Card Code First LC"; var Result: Text)
-    begin
-        Result := '';
-        P.OpenEdit();
-        P.GoToKey('H1');
-    end;
-
-    [TryFunction]
-    local procedure TryStep132(var P: TestPage "PGF Card Code First LC"; var Result: Text)
-    begin
-        Result := '';
-        Result := Format(P.Lines.Last());
-    end;
-
-    [TryFunction]
-    local procedure TryStep133(var P: TestPage "PGF Document Kind Link"; var Result: Text)
-    begin
-        Result := '';
-        P.OpenEdit();
-        P.GoToKey('H1');
-    end;
-
-    [TryFunction]
-    local procedure TryStep134(var P: TestPage "PGF Document Kind Link"; var Result: Text)
-    begin
-        Result := '';
-        Result := Format(P.Lines.Last());
-    end;
-
-    [TryFunction]
-    local procedure TryStep135(var P: TestPage "PGF Document Kind Link"; var Result: Text)
-    begin
-        Result := '';
-        P.Kind.SetValue('K9');
-    end;
-
-    [TryFunction]
-    local procedure TryStep136(var P: TestPage "PGF Document Kind Link"; var Result: Text)
-    begin
-        Result := '';
-        P.Lines.Descr.SetValue('typed');
-    end;
-
-    [TryFunction]
-    local procedure TryStep137(var P: TestPage "PGF Document Kind Link"; var Result: Text)
-    begin
-        Result := '';
-        P.Kind.SetValue('K8');
-    end;
-
-    [TryFunction]
-    local procedure TryStep138(var P: TestPage "PGF Document Kind Link"; var Result: Text)
-    begin
-        Result := '';
-        P.RefreshPage.Invoke();
-    end;
-
-    [TryFunction]
-    local procedure TryStep139(var P: TestPage "PGF Document Kind Link"; var Result: Text)
-    begin
-        Result := '';
-        P.Kind.SetValue('K1');
-    end;
-
-    [TryFunction]
-    local procedure TryStep140(var P: TestPage "PGF Document Kind Link"; var Result: Text)
+    local procedure TryStep115(var P: TestPage "PGF Card Lines Factbox"; var Result: Text)
     begin
         Result := '';
         Result := Format(P.Lines.First());
     end;
 
     [TryFunction]
-    local procedure TryStep141(var P: TestPage "PGF Document Kind Link"; var Result: Text)
+    local procedure TryStep116(var P: TestPage "PGF Card Lines Factbox"; var Result: Text)
     begin
         Result := '';
         Result := Format(P.Lines.Next());
     end;
 
     [TryFunction]
-    local procedure TryStep142(var P: TestPage "PGF Document Kind Link"; var Result: Text)
+    local procedure TryStep117(var P: TestPage "PGF Card Lines Factbox"; var Result: Text)
     begin
         Result := '';
-        P.Lines.New();
+        Result := Format(P.Lines.Previous());
     end;
 
     [TryFunction]
-    local procedure TryStep143(var P: TestPage "PGF Document Kind Link"; var Result: Text)
-    begin
-        Result := '';
-        Result := Format(P.Note.Editable());
-    end;
-
-    [TryFunction]
-    local procedure TryStep144(var P: TestPage "PGF Document Kind Link"; var Result: Text)
-    begin
-        Result := '';
-        Result := Format(P."Code".Editable());
-    end;
-
-    [TryFunction]
-    local procedure TryStep145(var P: TestPage "PGF Document Kind Link"; var Result: Text)
-    begin
-        Result := '';
-        Result := Format(P.Kind.Editable());
-    end;
-
-    [TryFunction]
-    local procedure TryStep146(var P: TestPage "PGF Document Kind Link"; var Result: Text)
-    begin
-        Result := '';
-        P.Kind.SetValue('');
-    end;
-
-    [TryFunction]
-    local procedure TryStep147(var P: TestPage "PGF Document Kind Link"; var Result: Text)
+    local procedure TryStep118(var P: TestPage "PGF Card Lines Factbox"; var Result: Text)
     begin
         Result := '';
         Result := P.Lines.Descr.Value();
     end;
 
     [TryFunction]
-    local procedure TryStep148(var P: TestPage "PGF Document Kind Link"; var Result: Text)
+    local procedure TryStep119(var P: TestPage "PGF Card Lines Factbox"; var Result: Text)
     begin
         Result := '';
-        P.ChangeKind.Invoke();
+        Result := Format(P.Lines.Descr.Editable());
     end;
 
     [TryFunction]
-    local procedure TryStep149(var P: TestPage "PGF Document Second Link"; var Result: Text)
-    begin
-        Result := '';
-        P.OpenEdit();
-        P.GoToKey('H1');
-    end;
-
-    [TryFunction]
-    local procedure TryStep150(var P: TestPage "PGF Document Second Link"; var Result: Text)
-    begin
-        Result := '';
-        Result := Format(P.Lines.Last());
-    end;
-
-    [TryFunction]
-    local procedure TryStep151(var P: TestPage "PGF Document Second Link"; var Result: Text)
-    begin
-        Result := '';
-        P.Kind.SetValue('K2');
-    end;
-
-    [TryFunction]
-    local procedure TryStep152(var P: TestPage "PGF Document Second Link"; var Result: Text)
-    begin
-        Result := '';
-        P.Lines.Descr.SetValue('typed');
-    end;
-
-    [TryFunction]
-    local procedure TryStep153(var P: TestPage "PGF Document Second Link"; var Result: Text)
-    begin
-        Result := '';
-        P.Kind.SetValue('K1');
-    end;
-
-    [TryFunction]
-    local procedure TryStep154(var P: TestPage "PGF Document Const Link"; var Result: Text)
-    begin
-        Result := '';
-        P.OpenEdit();
-        P.GoToKey('H1');
-    end;
-
-    [TryFunction]
-    local procedure TryStep155(var P: TestPage "PGF Document Const Link"; var Result: Text)
-    begin
-        Result := '';
-        P.RefreshPage.Invoke();
-    end;
-
-    [TryFunction]
-    local procedure TryStep156(var P: TestPage "PGF Document Const Link"; var Result: Text)
-    begin
-        Result := '';
-        Result := Format(P.Lines.Last());
-    end;
-
-    [TryFunction]
-    local procedure TryStep157(var P: TestPage "PGF Document Const Link"; var Result: Text)
-    begin
-        Result := '';
-        P.Lines.Descr.SetValue('typed');
-    end;
-
-    [TryFunction]
-    local procedure TryStep158(var P: TestPage "PGF Document Const Link"; var Result: Text)
+    local procedure TryStep120(var P: TestPage "PGF Card Lines Factbox"; var Result: Text)
     begin
         Result := '';
         P.Note.SetValue('n');
     end;
 
     [TryFunction]
-    local procedure TryStep159(var P: TestPage "PGF Document Const Link"; var Result: Text)
+    local procedure TryStep121(var P: TestPage "PGF Card Lines Factbox"; var Result: Text)
     begin
         Result := '';
-        P.ChangeNote.Invoke();
+        P.New();
     end;
 
     [TryFunction]
-    local procedure TryStep160(var P: TestPage "PGF Document Const Link"; var Result: Text)
+    local procedure TryStep122(var P: TestPage "PGF Card Lines Factbox"; var Result: Text)
     begin
         Result := '';
-        Result := P.Note.Value();
+        P.Lines.New();
     end;
 
     [TryFunction]
-    local procedure TryStep161(var P: TestPage "PGF Document Const Link"; var Result: Text)
-    begin
-        Result := '';
-        P.SaveNote.Invoke();
-    end;
-
-    [TryFunction]
-    local procedure TryStep162(var P: TestPage "PGF Document Kind Quiet"; var Result: Text)
+    local procedure TryStep123(var P: TestPage "PGF Card Relation Link"; var Result: Text)
     begin
         Result := '';
         P.OpenEdit();
@@ -1279,92 +997,244 @@ codeunit 56699 "PGF Failed Link Beside Tests"
     end;
 
     [TryFunction]
-    local procedure TryStep163(var P: TestPage "PGF Document Kind Quiet"; var Result: Text)
+    local procedure TryStep124(var P: TestPage "PGF Card Relation Link"; var Result: Text)
+    begin
+        Result := '';
+        Result := Format(P.Lines.Last());
+    end;
+
+    [TryFunction]
+    local procedure TryStep125(var P: TestPage "PGF Card Relation Link"; var Result: Text)
+    begin
+        Result := '';
+        P.Lines.Descr.SetValue('typed');
+    end;
+
+    [TryFunction]
+    local procedure TryStep126(var P: TestPage "PGF Card Relation Link"; var Result: Text)
+    begin
+        Result := '';
+        P.Note.SetValue('n');
+    end;
+
+    [TryFunction]
+    local procedure TryStep127(var P: TestPage "PGF Card Relation Link"; var Result: Text)
+    begin
+        Result := '';
+        P.RefreshPage.Invoke();
+    end;
+
+    [TryFunction]
+    local procedure TryStep128(var P: TestPage "PGF Card Relation Quiet"; var Result: Text)
+    begin
+        Result := '';
+        P.OpenEdit();
+        P.GoToKey('H1');
+    end;
+
+    [TryFunction]
+    local procedure TryStep129(var P: TestPage "PGF Card Relation Quiet"; var Result: Text)
+    begin
+        Result := '';
+        Result := Format(P.Lines.Last());
+    end;
+
+    [TryFunction]
+    local procedure TryStep130(var P: TestPage "PGF Card Relation Quiet"; var Result: Text)
+    begin
+        Result := '';
+        P.Lines.Descr.SetValue('typed');
+    end;
+
+    [TryFunction]
+    local procedure TryStep131(var P: TestPage "PGF Card Relation Quiet"; var Result: Text)
+    begin
+        Result := '';
+        Result := Format(P.Quiet.Last());
+    end;
+
+    [TryFunction]
+    local procedure TryStep132(var P: TestPage "PGF Card Relation Quiet"; var Result: Text)
+    begin
+        Result := '';
+        P.Quiet.Descr.SetValue('q');
+    end;
+
+    [TryFunction]
+    local procedure TryStep133(var P: TestPage "PGF Card Kind First LK"; var Result: Text)
+    begin
+        Result := '';
+        P.OpenEdit();
+        P.GoToKey('H1');
+    end;
+
+    [TryFunction]
+    local procedure TryStep134(var P: TestPage "PGF Card Kind First LK"; var Result: Text)
+    begin
+        Result := '';
+        Result := Format(P.Lines.Last());
+    end;
+
+    [TryFunction]
+    local procedure TryStep135(var P: TestPage "PGF Card Kind First LC"; var Result: Text)
+    begin
+        Result := '';
+        P.OpenEdit();
+        P.GoToKey('H1');
+    end;
+
+    [TryFunction]
+    local procedure TryStep136(var P: TestPage "PGF Card Kind First LC"; var Result: Text)
+    begin
+        Result := '';
+        Result := Format(P.Lines.Last());
+    end;
+
+    [TryFunction]
+    local procedure TryStep137(var P: TestPage "PGF Card Code First LK"; var Result: Text)
+    begin
+        Result := '';
+        P.OpenEdit();
+        P.GoToKey('H1');
+    end;
+
+    [TryFunction]
+    local procedure TryStep138(var P: TestPage "PGF Card Code First LK"; var Result: Text)
+    begin
+        Result := '';
+        Result := Format(P.Lines.Last());
+    end;
+
+    [TryFunction]
+    local procedure TryStep139(var P: TestPage "PGF Card Code First LC"; var Result: Text)
+    begin
+        Result := '';
+        P.OpenEdit();
+        P.GoToKey('H1');
+    end;
+
+    [TryFunction]
+    local procedure TryStep140(var P: TestPage "PGF Card Code First LC"; var Result: Text)
+    begin
+        Result := '';
+        Result := Format(P.Lines.Last());
+    end;
+
+    [TryFunction]
+    local procedure TryStep141(var P: TestPage "PGF Document Kind Link"; var Result: Text)
+    begin
+        Result := '';
+        P.OpenEdit();
+        P.GoToKey('H1');
+    end;
+
+    [TryFunction]
+    local procedure TryStep142(var P: TestPage "PGF Document Kind Link"; var Result: Text)
+    begin
+        Result := '';
+        Result := Format(P.Lines.Last());
+    end;
+
+    [TryFunction]
+    local procedure TryStep143(var P: TestPage "PGF Document Kind Link"; var Result: Text)
     begin
         Result := '';
         P.Kind.SetValue('K9');
     end;
 
     [TryFunction]
-    local procedure TryStep164(var P: TestPage "PGF Document Kind Quiet"; var Result: Text)
-    begin
-        Result := '';
-        Result := Format(P.Lines.Last());
-    end;
-
-    [TryFunction]
-    local procedure TryStep165(var P: TestPage "PGF Document Kind Quiet"; var Result: Text)
+    local procedure TryStep144(var P: TestPage "PGF Document Kind Link"; var Result: Text)
     begin
         Result := '';
         P.Lines.Descr.SetValue('typed');
     end;
 
     [TryFunction]
-    local procedure TryStep166(var P: TestPage "PGF Document Kind Quiet"; var Result: Text)
+    local procedure TryStep145(var P: TestPage "PGF Document Kind Link"; var Result: Text)
     begin
         Result := '';
-        Result := Format(P.Quiet.Last());
+        P.Kind.SetValue('K8');
     end;
 
     [TryFunction]
-    local procedure TryStep167(var P: TestPage "PGF Document Kind Quiet"; var Result: Text)
-    begin
-        Result := '';
-        P.Quiet.Descr.SetValue('q');
-    end;
-
-    [TryFunction]
-    local procedure TryStep168(var P: TestPage "PGF Document Lines Only"; var Result: Text)
-    begin
-        Result := '';
-        P.OpenEdit();
-        P.GoToKey('H1');
-    end;
-
-    [TryFunction]
-    local procedure TryStep169(var P: TestPage "PGF Document Lines Only"; var Result: Text)
-    begin
-        Result := '';
-        Result := Format(P.Note.Editable());
-    end;
-
-    [TryFunction]
-    local procedure TryStep170(var P: TestPage "PGF Document Lines Only"; var Result: Text)
-    begin
-        Result := '';
-        Result := Format(P."Code".Editable());
-    end;
-
-    [TryFunction]
-    local procedure TryStep171(var P: TestPage "PGF Document Lines Only"; var Result: Text)
-    begin
-        Result := '';
-        Result := Format(P.Kind.Editable());
-    end;
-
-    [TryFunction]
-    local procedure TryStep172(var P: TestPage "PGF Document Lines Only"; var Result: Text)
-    begin
-        Result := '';
-        Result := Format(P.Lines.Last());
-    end;
-
-    [TryFunction]
-    local procedure TryStep173(var P: TestPage "PGF Document Lines Only"; var Result: Text)
-    begin
-        Result := '';
-        P.Note.SetValue('n');
-    end;
-
-    [TryFunction]
-    local procedure TryStep174(var P: TestPage "PGF Document Lines Only"; var Result: Text)
+    local procedure TryStep146(var P: TestPage "PGF Document Kind Link"; var Result: Text)
     begin
         Result := '';
         P.RefreshPage.Invoke();
     end;
 
     [TryFunction]
-    local procedure TryStep175(var P: TestPage "PGF Document Linked Before"; var Result: Text)
+    local procedure TryStep147(var P: TestPage "PGF Document Kind Link"; var Result: Text)
+    begin
+        Result := '';
+        P.Kind.SetValue('K1');
+    end;
+
+    [TryFunction]
+    local procedure TryStep148(var P: TestPage "PGF Document Kind Link"; var Result: Text)
+    begin
+        Result := '';
+        Result := Format(P.Lines.First());
+    end;
+
+    [TryFunction]
+    local procedure TryStep149(var P: TestPage "PGF Document Kind Link"; var Result: Text)
+    begin
+        Result := '';
+        Result := Format(P.Lines.Next());
+    end;
+
+    [TryFunction]
+    local procedure TryStep150(var P: TestPage "PGF Document Kind Link"; var Result: Text)
+    begin
+        Result := '';
+        P.Lines.New();
+    end;
+
+    [TryFunction]
+    local procedure TryStep151(var P: TestPage "PGF Document Kind Link"; var Result: Text)
+    begin
+        Result := '';
+        Result := Format(P.Note.Editable());
+    end;
+
+    [TryFunction]
+    local procedure TryStep152(var P: TestPage "PGF Document Kind Link"; var Result: Text)
+    begin
+        Result := '';
+        Result := Format(P."Code".Editable());
+    end;
+
+    [TryFunction]
+    local procedure TryStep153(var P: TestPage "PGF Document Kind Link"; var Result: Text)
+    begin
+        Result := '';
+        Result := Format(P.Kind.Editable());
+    end;
+
+    [TryFunction]
+    local procedure TryStep154(var P: TestPage "PGF Document Kind Link"; var Result: Text)
+    begin
+        Result := '';
+        P.Kind.SetValue('');
+    end;
+
+    [TryFunction]
+    local procedure TryStep155(var P: TestPage "PGF Document Kind Link"; var Result: Text)
+    begin
+        Result := '';
+        Result := P.Lines.Descr.Value();
+    end;
+
+    [TryFunction]
+    local procedure TryStep156(var P: TestPage "PGF Document Kind Link"; var Result: Text)
+    begin
+        Result := '';
+        P.ChangeKind.Invoke();
+    end;
+
+    [TryFunction]
+    local procedure TryStep157(var P: TestPage "PGF Document Second Link"; var Result: Text)
     begin
         Result := '';
         P.OpenEdit();
@@ -1372,183 +1242,277 @@ codeunit 56699 "PGF Failed Link Beside Tests"
     end;
 
     [TryFunction]
-    local procedure TryStep176(var P: TestPage "PGF Document Linked Before"; var Result: Text)
+    local procedure TryStep158(var P: TestPage "PGF Document Second Link"; var Result: Text)
     begin
         Result := '';
         Result := Format(P.Lines.Last());
     end;
 
     [TryFunction]
-    local procedure TryStep177(var P: TestPage "PGF Document Linked Before"; var Result: Text)
+    local procedure TryStep159(var P: TestPage "PGF Document Second Link"; var Result: Text)
+    begin
+        Result := '';
+        P.Kind.SetValue('K2');
+    end;
+
+    [TryFunction]
+    local procedure TryStep160(var P: TestPage "PGF Document Second Link"; var Result: Text)
     begin
         Result := '';
         P.Lines.Descr.SetValue('typed');
     end;
 
     [TryFunction]
-    local procedure TryStep178(var P: TestPage "PGF Document Linked Before"; var Result: Text)
+    local procedure TryStep161(var P: TestPage "PGF Document Second Link"; var Result: Text)
     begin
         Result := '';
-        Result := P.Quiet.Descr.Value();
+        P.Kind.SetValue('K1');
     end;
 
     [TryFunction]
-    local procedure TryStep179(var P: TestPage "PGF Document Linked Before"; var Result: Text)
+    local procedure TryStep162(var P: TestPage "PGF Document Const Link"; var Result: Text)
+    begin
+        Result := '';
+        P.OpenEdit();
+        P.GoToKey('H1');
+    end;
+
+    [TryFunction]
+    local procedure TryStep163(var P: TestPage "PGF Document Const Link"; var Result: Text)
+    begin
+        Result := '';
+        P.RefreshPage.Invoke();
+    end;
+
+    [TryFunction]
+    local procedure TryStep164(var P: TestPage "PGF Document Const Link"; var Result: Text)
+    begin
+        Result := '';
+        Result := Format(P.Lines.Last());
+    end;
+
+    [TryFunction]
+    local procedure TryStep165(var P: TestPage "PGF Document Const Link"; var Result: Text)
+    begin
+        Result := '';
+        P.Lines.Descr.SetValue('typed');
+    end;
+
+    [TryFunction]
+    local procedure TryStep166(var P: TestPage "PGF Document Const Link"; var Result: Text)
+    begin
+        Result := '';
+        P.Note.SetValue('n');
+    end;
+
+    [TryFunction]
+    local procedure TryStep167(var P: TestPage "PGF Document Const Link"; var Result: Text)
+    begin
+        Result := '';
+        P.ChangeNote.Invoke();
+    end;
+
+    [TryFunction]
+    local procedure TryStep168(var P: TestPage "PGF Document Const Link"; var Result: Text)
+    begin
+        Result := '';
+        Result := P.Note.Value();
+    end;
+
+    [TryFunction]
+    local procedure TryStep169(var P: TestPage "PGF Document Const Link"; var Result: Text)
+    begin
+        Result := '';
+        P.SaveNote.Invoke();
+    end;
+
+    [TryFunction]
+    local procedure TryStep170(var P: TestPage "PGF Document Kind Quiet"; var Result: Text)
+    begin
+        Result := '';
+        P.OpenEdit();
+        P.GoToKey('H1');
+    end;
+
+    [TryFunction]
+    local procedure TryStep171(var P: TestPage "PGF Document Kind Quiet"; var Result: Text)
+    begin
+        Result := '';
+        P.Kind.SetValue('K9');
+    end;
+
+    [TryFunction]
+    local procedure TryStep172(var P: TestPage "PGF Document Kind Quiet"; var Result: Text)
+    begin
+        Result := '';
+        Result := Format(P.Lines.Last());
+    end;
+
+    [TryFunction]
+    local procedure TryStep173(var P: TestPage "PGF Document Kind Quiet"; var Result: Text)
+    begin
+        Result := '';
+        P.Lines.Descr.SetValue('typed');
+    end;
+
+    [TryFunction]
+    local procedure TryStep174(var P: TestPage "PGF Document Kind Quiet"; var Result: Text)
     begin
         Result := '';
         Result := Format(P.Quiet.Last());
     end;
 
     [TryFunction]
-    local procedure TryStep180(var P: TestPage "PGF Document Linked Before"; var Result: Text)
-    begin
-        Result := '';
-        Result := Format(P.Quiet.First());
-    end;
-
-    [TryFunction]
-    local procedure TryStep181(var P: TestPage "PGF Document Linked Before"; var Result: Text)
+    local procedure TryStep175(var P: TestPage "PGF Document Kind Quiet"; var Result: Text)
     begin
         Result := '';
         P.Quiet.Descr.SetValue('q');
     end;
 
     [TryFunction]
-    local procedure TryStep182(var P: TestPage "PGF Document Linked Before"; var Result: Text)
+    local procedure TryStep176(var P: TestPage "PGF Document Lines Only"; var Result: Text)
     begin
         Result := '';
-        Result := Format(P.Quiet.Descr.Editable());
+        P.OpenEdit();
+        P.GoToKey('H1');
+    end;
+
+    [TryFunction]
+    local procedure TryStep177(var P: TestPage "PGF Document Lines Only"; var Result: Text)
+    begin
+        Result := '';
+        Result := Format(P.Note.Editable());
+    end;
+
+    [TryFunction]
+    local procedure TryStep178(var P: TestPage "PGF Document Lines Only"; var Result: Text)
+    begin
+        Result := '';
+        Result := Format(P."Code".Editable());
+    end;
+
+    [TryFunction]
+    local procedure TryStep179(var P: TestPage "PGF Document Lines Only"; var Result: Text)
+    begin
+        Result := '';
+        Result := Format(P.Kind.Editable());
+    end;
+
+    [TryFunction]
+    local procedure TryStep180(var P: TestPage "PGF Document Lines Only"; var Result: Text)
+    begin
+        Result := '';
+        Result := Format(P.Lines.Last());
+    end;
+
+    [TryFunction]
+    local procedure TryStep181(var P: TestPage "PGF Document Lines Only"; var Result: Text)
+    begin
+        Result := '';
+        P.Note.SetValue('n');
+    end;
+
+    [TryFunction]
+    local procedure TryStep182(var P: TestPage "PGF Document Lines Only"; var Result: Text)
+    begin
+        Result := '';
+        P.RefreshPage.Invoke();
     end;
 
     [TryFunction]
     local procedure TryStep183(var P: TestPage "PGF Document Linked Before"; var Result: Text)
     begin
         Result := '';
-        Result := Format(P.Quiet.Next());
+        P.OpenEdit();
+        P.GoToKey('H1');
     end;
 
     [TryFunction]
     local procedure TryStep184(var P: TestPage "PGF Document Linked Before"; var Result: Text)
     begin
         Result := '';
-        Result := Format(P.Quiet.Previous());
+        Result := Format(P.Lines.Last());
     end;
 
     [TryFunction]
     local procedure TryStep185(var P: TestPage "PGF Document Linked Before"; var Result: Text)
     begin
         Result := '';
-        P.Note.SetValue('n');
+        P.Lines.Descr.SetValue('typed');
     end;
 
     [TryFunction]
     local procedure TryStep186(var P: TestPage "PGF Document Linked Before"; var Result: Text)
     begin
         Result := '';
-        P.RefreshPage.Invoke();
+        Result := P.Quiet.Descr.Value();
     end;
 
     [TryFunction]
     local procedure TryStep187(var P: TestPage "PGF Document Linked Before"; var Result: Text)
     begin
         Result := '';
-        P.Quiet.New();
-    end;
-
-    [TryFunction]
-    local procedure TryStep188(var P: TestPage "PGF Document Linked After"; var Result: Text)
-    begin
-        Result := '';
-        P.OpenEdit();
-        P.GoToKey('H1');
-    end;
-
-    [TryFunction]
-    local procedure TryStep189(var P: TestPage "PGF Document Linked After"; var Result: Text)
-    begin
-        Result := '';
-        Result := Format(P.Lines.Last());
-    end;
-
-    [TryFunction]
-    local procedure TryStep190(var P: TestPage "PGF Document Linked After"; var Result: Text)
-    begin
-        Result := '';
-        P.Lines.Descr.SetValue('typed');
-    end;
-
-    [TryFunction]
-    local procedure TryStep191(var P: TestPage "PGF Document Linked After"; var Result: Text)
-    begin
-        Result := '';
-        Result := P.Quiet.Descr.Value();
-    end;
-
-    [TryFunction]
-    local procedure TryStep192(var P: TestPage "PGF Document Linked After"; var Result: Text)
-    begin
-        Result := '';
         Result := Format(P.Quiet.Last());
     end;
 
     [TryFunction]
-    local procedure TryStep193(var P: TestPage "PGF Document Linked After"; var Result: Text)
+    local procedure TryStep188(var P: TestPage "PGF Document Linked Before"; var Result: Text)
     begin
         Result := '';
         Result := Format(P.Quiet.First());
     end;
 
     [TryFunction]
-    local procedure TryStep194(var P: TestPage "PGF Document Linked After"; var Result: Text)
+    local procedure TryStep189(var P: TestPage "PGF Document Linked Before"; var Result: Text)
     begin
         Result := '';
         P.Quiet.Descr.SetValue('q');
     end;
 
     [TryFunction]
-    local procedure TryStep195(var P: TestPage "PGF Document Linked After"; var Result: Text)
+    local procedure TryStep190(var P: TestPage "PGF Document Linked Before"; var Result: Text)
     begin
         Result := '';
         Result := Format(P.Quiet.Descr.Editable());
     end;
 
     [TryFunction]
-    local procedure TryStep196(var P: TestPage "PGF Document Linked After"; var Result: Text)
+    local procedure TryStep191(var P: TestPage "PGF Document Linked Before"; var Result: Text)
     begin
         Result := '';
         Result := Format(P.Quiet.Next());
     end;
 
     [TryFunction]
-    local procedure TryStep197(var P: TestPage "PGF Document Linked After"; var Result: Text)
+    local procedure TryStep192(var P: TestPage "PGF Document Linked Before"; var Result: Text)
     begin
         Result := '';
         Result := Format(P.Quiet.Previous());
     end;
 
     [TryFunction]
-    local procedure TryStep198(var P: TestPage "PGF Document Linked After"; var Result: Text)
+    local procedure TryStep193(var P: TestPage "PGF Document Linked Before"; var Result: Text)
     begin
         Result := '';
         P.Note.SetValue('n');
     end;
 
     [TryFunction]
-    local procedure TryStep199(var P: TestPage "PGF Document Linked After"; var Result: Text)
+    local procedure TryStep194(var P: TestPage "PGF Document Linked Before"; var Result: Text)
     begin
         Result := '';
         P.RefreshPage.Invoke();
     end;
 
     [TryFunction]
-    local procedure TryStep200(var P: TestPage "PGF Document Linked After"; var Result: Text)
+    local procedure TryStep195(var P: TestPage "PGF Document Linked Before"; var Result: Text)
     begin
         Result := '';
         P.Quiet.New();
     end;
 
     [TryFunction]
-    local procedure TryStep201(var P: TestPage "PGF Document Unlinked Before"; var Result: Text)
+    local procedure TryStep196(var P: TestPage "PGF Document Linked After"; var Result: Text)
     begin
         Result := '';
         P.OpenEdit();
@@ -1556,364 +1520,91 @@ codeunit 56699 "PGF Failed Link Beside Tests"
     end;
 
     [TryFunction]
-    local procedure TryStep202(var P: TestPage "PGF Document Unlinked Before"; var Result: Text)
+    local procedure TryStep197(var P: TestPage "PGF Document Linked After"; var Result: Text)
     begin
         Result := '';
         Result := Format(P.Lines.Last());
     end;
 
     [TryFunction]
-    local procedure TryStep203(var P: TestPage "PGF Document Unlinked Before"; var Result: Text)
+    local procedure TryStep198(var P: TestPage "PGF Document Linked After"; var Result: Text)
     begin
         Result := '';
         P.Lines.Descr.SetValue('typed');
     end;
 
     [TryFunction]
-    local procedure TryStep204(var P: TestPage "PGF Document Unlinked Before"; var Result: Text)
+    local procedure TryStep199(var P: TestPage "PGF Document Linked After"; var Result: Text)
     begin
         Result := '';
         Result := P.Quiet.Descr.Value();
     end;
 
     [TryFunction]
-    local procedure TryStep205(var P: TestPage "PGF Document Unlinked Before"; var Result: Text)
+    local procedure TryStep200(var P: TestPage "PGF Document Linked After"; var Result: Text)
     begin
         Result := '';
         Result := Format(P.Quiet.Last());
     end;
 
     [TryFunction]
-    local procedure TryStep206(var P: TestPage "PGF Document Unlinked Before"; var Result: Text)
+    local procedure TryStep201(var P: TestPage "PGF Document Linked After"; var Result: Text)
     begin
         Result := '';
         Result := Format(P.Quiet.First());
     end;
 
     [TryFunction]
-    local procedure TryStep207(var P: TestPage "PGF Document Unlinked Before"; var Result: Text)
+    local procedure TryStep202(var P: TestPage "PGF Document Linked After"; var Result: Text)
     begin
         Result := '';
         P.Quiet.Descr.SetValue('q');
     end;
 
     [TryFunction]
-    local procedure TryStep208(var P: TestPage "PGF Document Unlinked Before"; var Result: Text)
+    local procedure TryStep203(var P: TestPage "PGF Document Linked After"; var Result: Text)
     begin
         Result := '';
         Result := Format(P.Quiet.Descr.Editable());
     end;
 
     [TryFunction]
-    local procedure TryStep209(var P: TestPage "PGF Document Unlinked Before"; var Result: Text)
+    local procedure TryStep204(var P: TestPage "PGF Document Linked After"; var Result: Text)
     begin
         Result := '';
         Result := Format(P.Quiet.Next());
     end;
 
     [TryFunction]
-    local procedure TryStep210(var P: TestPage "PGF Document Unlinked After"; var Result: Text)
+    local procedure TryStep205(var P: TestPage "PGF Document Linked After"; var Result: Text)
     begin
         Result := '';
-        P.OpenEdit();
-        P.GoToKey('H1');
+        Result := Format(P.Quiet.Previous());
     end;
 
     [TryFunction]
-    local procedure TryStep211(var P: TestPage "PGF Document Unlinked After"; var Result: Text)
-    begin
-        Result := '';
-        Result := Format(P.Lines.Last());
-    end;
-
-    [TryFunction]
-    local procedure TryStep212(var P: TestPage "PGF Document Unlinked After"; var Result: Text)
-    begin
-        Result := '';
-        P.Lines.Descr.SetValue('typed');
-    end;
-
-    [TryFunction]
-    local procedure TryStep213(var P: TestPage "PGF Document Unlinked After"; var Result: Text)
-    begin
-        Result := '';
-        Result := P.Quiet.Descr.Value();
-    end;
-
-    [TryFunction]
-    local procedure TryStep214(var P: TestPage "PGF Document Unlinked After"; var Result: Text)
-    begin
-        Result := '';
-        Result := Format(P.Quiet.Last());
-    end;
-
-    [TryFunction]
-    local procedure TryStep215(var P: TestPage "PGF Document Unlinked After"; var Result: Text)
-    begin
-        Result := '';
-        Result := Format(P.Quiet.First());
-    end;
-
-    [TryFunction]
-    local procedure TryStep216(var P: TestPage "PGF Document Unlinked After"; var Result: Text)
-    begin
-        Result := '';
-        P.Quiet.Descr.SetValue('q');
-    end;
-
-    [TryFunction]
-    local procedure TryStep217(var P: TestPage "PGF Document Unlinked After"; var Result: Text)
-    begin
-        Result := '';
-        Result := Format(P.Quiet.Descr.Editable());
-    end;
-
-    [TryFunction]
-    local procedure TryStep218(var P: TestPage "PGF Document Unlinked After"; var Result: Text)
-    begin
-        Result := '';
-        Result := Format(P.Quiet.Next());
-    end;
-
-    [TryFunction]
-    local procedure TryStep219(var P: TestPage "PGF Document Four Parts"; var Result: Text)
-    begin
-        Result := '';
-        P.OpenEdit();
-        P.GoToKey('H1');
-    end;
-
-    [TryFunction]
-    local procedure TryStep220(var P: TestPage "PGF Document Four Parts"; var Result: Text)
-    begin
-        Result := '';
-        Result := Format(P.Lines.Last());
-    end;
-
-    [TryFunction]
-    local procedure TryStep221(var P: TestPage "PGF Document Four Parts"; var Result: Text)
-    begin
-        Result := '';
-        P.Lines.Descr.SetValue('typed');
-    end;
-
-    [TryFunction]
-    local procedure TryStep222(var P: TestPage "PGF Document Four Parts"; var Result: Text)
-    begin
-        Result := '';
-        Result := Format(P.Quiet.Last());
-    end;
-
-    [TryFunction]
-    local procedure TryStep223(var P: TestPage "PGF Document Four Parts"; var Result: Text)
-    begin
-        Result := '';
-        Result := Format(P.Quiet3.Last());
-    end;
-
-    [TryFunction]
-    local procedure TryStep224(var P: TestPage "PGF Document Both Fail"; var Result: Text)
-    begin
-        Result := '';
-        P.OpenEdit();
-        P.GoToKey('H1');
-    end;
-
-    [TryFunction]
-    local procedure TryStep225(var P: TestPage "PGF Document Both Fail"; var Result: Text)
-    begin
-        Result := '';
-        Result := Format(P.Lines.Last());
-    end;
-
-    [TryFunction]
-    local procedure TryStep226(var P: TestPage "PGF Document Both Fail"; var Result: Text)
-    begin
-        Result := '';
-        P.Lines.Descr.SetValue('typed');
-    end;
-
-    [TryFunction]
-    local procedure TryStep227(var P: TestPage "PGF Document Both Fail"; var Result: Text)
-    begin
-        Result := '';
-        Result := Format(P.Lines2.Last());
-    end;
-
-    [TryFunction]
-    local procedure TryStep228(var P: TestPage "PGF Document Both Fail"; var Result: Text)
-    begin
-        Result := '';
-        P.Lines2.Descr.SetValue('typed');
-    end;
-
-    [TryFunction]
-    local procedure TryStep229(var P: TestPage "PGF Document Kind After"; var Result: Text)
-    begin
-        Result := '';
-        P.OpenEdit();
-        P.GoToKey('H1');
-    end;
-
-    [TryFunction]
-    local procedure TryStep230(var P: TestPage "PGF Document Kind After"; var Result: Text)
-    begin
-        Result := '';
-        Result := Format(P.Lines.Last());
-    end;
-
-    [TryFunction]
-    local procedure TryStep231(var P: TestPage "PGF Document Kind After"; var Result: Text)
-    begin
-        Result := '';
-        P.Lines.Descr.SetValue('typed');
-    end;
-
-    [TryFunction]
-    local procedure TryStep232(var P: TestPage "PGF Document Kind After"; var Result: Text)
-    begin
-        Result := '';
-        Result := Format(P.Lines2.Last());
-    end;
-
-    [TryFunction]
-    local procedure TryStep233(var P: TestPage "PGF Document Kind After"; var Result: Text)
-    begin
-        Result := '';
-        P.Lines2.Descr.SetValue('typed');
-    end;
-
-    [TryFunction]
-    local procedure TryStep234(var P: TestPage "PGF Document Quiet Factbox"; var Result: Text)
-    begin
-        Result := '';
-        P.OpenEdit();
-        P.GoToKey('H1');
-    end;
-
-    [TryFunction]
-    local procedure TryStep235(var P: TestPage "PGF Document Quiet Factbox"; var Result: Text)
-    begin
-        Result := '';
-        Result := Format(P.Lines.Last());
-    end;
-
-    [TryFunction]
-    local procedure TryStep236(var P: TestPage "PGF Document Quiet Factbox"; var Result: Text)
-    begin
-        Result := '';
-        P.Lines.Descr.SetValue('typed');
-    end;
-
-    [TryFunction]
-    local procedure TryStep237(var P: TestPage "PGF Document Quiet Factbox"; var Result: Text)
-    begin
-        Result := '';
-        Result := Format(P.Quiet.Last());
-    end;
-
-    [TryFunction]
-    local procedure TryStep238(var P: TestPage "PGF Document Quiet Factbox"; var Result: Text)
-    begin
-        Result := '';
-        P.Quiet.Descr.SetValue('q');
-    end;
-
-    [TryFunction]
-    local procedure TryStep239(var P: TestPage "PGF Document Quiet Factbox"; var Result: Text)
-    begin
-        Result := '';
-        Result := P.Quiet.Descr.Value();
-    end;
-
-    [TryFunction]
-    local procedure TryStep240(var P: TestPage "PGF Document Lines Factbox"; var Result: Text)
-    begin
-        Result := '';
-        P.OpenEdit();
-        P.GoToKey('H1');
-    end;
-
-    [TryFunction]
-    local procedure TryStep241(var P: TestPage "PGF Document Lines Factbox"; var Result: Text)
-    begin
-        Result := '';
-        Result := Format(P.Lines.Last());
-    end;
-
-    [TryFunction]
-    local procedure TryStep242(var P: TestPage "PGF Document Lines Factbox"; var Result: Text)
-    begin
-        Result := '';
-        P.Lines.Descr.SetValue('typed');
-    end;
-
-    [TryFunction]
-    local procedure TryStep243(var P: TestPage "PGF Document Lines Factbox"; var Result: Text)
-    begin
-        Result := '';
-        P.RefreshPage.Invoke();
-    end;
-
-    [TryFunction]
-    local procedure TryStep244(var P: TestPage "PGF Document Lines Factbox"; var Result: Text)
-    begin
-        Result := '';
-        Result := Format(P.Note.Editable());
-    end;
-
-    [TryFunction]
-    local procedure TryStep245(var P: TestPage "PGF Document Lines Factbox"; var Result: Text)
-    begin
-        Result := '';
-        Result := Format(P."Code".Editable());
-    end;
-
-    [TryFunction]
-    local procedure TryStep246(var P: TestPage "PGF Document Lines Factbox"; var Result: Text)
-    begin
-        Result := '';
-        Result := Format(P.Kind.Editable());
-    end;
-
-    [TryFunction]
-    local procedure TryStep247(var P: TestPage "PGF Document Relation Link"; var Result: Text)
-    begin
-        Result := '';
-        P.OpenEdit();
-        P.GoToKey('H1');
-    end;
-
-    [TryFunction]
-    local procedure TryStep248(var P: TestPage "PGF Document Relation Link"; var Result: Text)
-    begin
-        Result := '';
-        Result := Format(P.Lines.Last());
-    end;
-
-    [TryFunction]
-    local procedure TryStep249(var P: TestPage "PGF Document Relation Link"; var Result: Text)
-    begin
-        Result := '';
-        P.Lines.Descr.SetValue('typed');
-    end;
-
-    [TryFunction]
-    local procedure TryStep250(var P: TestPage "PGF Document Relation Link"; var Result: Text)
+    local procedure TryStep206(var P: TestPage "PGF Document Linked After"; var Result: Text)
     begin
         Result := '';
         P.Note.SetValue('n');
     end;
 
     [TryFunction]
-    local procedure TryStep251(var P: TestPage "PGF Document Relation Link"; var Result: Text)
+    local procedure TryStep207(var P: TestPage "PGF Document Linked After"; var Result: Text)
     begin
         Result := '';
         P.RefreshPage.Invoke();
     end;
 
     [TryFunction]
-    local procedure TryStep252(var P: TestPage "PGF Document Relation Quiet"; var Result: Text)
+    local procedure TryStep208(var P: TestPage "PGF Document Linked After"; var Result: Text)
+    begin
+        Result := '';
+        P.Quiet.New();
+    end;
+
+    [TryFunction]
+    local procedure TryStep209(var P: TestPage "PGF Document Unlinked Before"; var Result: Text)
     begin
         Result := '';
         P.OpenEdit();
@@ -1921,35 +1612,63 @@ codeunit 56699 "PGF Failed Link Beside Tests"
     end;
 
     [TryFunction]
-    local procedure TryStep253(var P: TestPage "PGF Document Relation Quiet"; var Result: Text)
+    local procedure TryStep210(var P: TestPage "PGF Document Unlinked Before"; var Result: Text)
     begin
         Result := '';
         Result := Format(P.Lines.Last());
     end;
 
     [TryFunction]
-    local procedure TryStep254(var P: TestPage "PGF Document Relation Quiet"; var Result: Text)
+    local procedure TryStep211(var P: TestPage "PGF Document Unlinked Before"; var Result: Text)
     begin
         Result := '';
         P.Lines.Descr.SetValue('typed');
     end;
 
     [TryFunction]
-    local procedure TryStep255(var P: TestPage "PGF Document Relation Quiet"; var Result: Text)
+    local procedure TryStep212(var P: TestPage "PGF Document Unlinked Before"; var Result: Text)
+    begin
+        Result := '';
+        Result := P.Quiet.Descr.Value();
+    end;
+
+    [TryFunction]
+    local procedure TryStep213(var P: TestPage "PGF Document Unlinked Before"; var Result: Text)
     begin
         Result := '';
         Result := Format(P.Quiet.Last());
     end;
 
     [TryFunction]
-    local procedure TryStep256(var P: TestPage "PGF Document Relation Quiet"; var Result: Text)
+    local procedure TryStep214(var P: TestPage "PGF Document Unlinked Before"; var Result: Text)
+    begin
+        Result := '';
+        Result := Format(P.Quiet.First());
+    end;
+
+    [TryFunction]
+    local procedure TryStep215(var P: TestPage "PGF Document Unlinked Before"; var Result: Text)
     begin
         Result := '';
         P.Quiet.Descr.SetValue('q');
     end;
 
     [TryFunction]
-    local procedure TryStep257(var P: TestPage "PGF Document Kind First LK"; var Result: Text)
+    local procedure TryStep216(var P: TestPage "PGF Document Unlinked Before"; var Result: Text)
+    begin
+        Result := '';
+        Result := Format(P.Quiet.Descr.Editable());
+    end;
+
+    [TryFunction]
+    local procedure TryStep217(var P: TestPage "PGF Document Unlinked Before"; var Result: Text)
+    begin
+        Result := '';
+        Result := Format(P.Quiet.Next());
+    end;
+
+    [TryFunction]
+    local procedure TryStep218(var P: TestPage "PGF Document Unlinked After"; var Result: Text)
     begin
         Result := '';
         P.OpenEdit();
@@ -1957,14 +1676,63 @@ codeunit 56699 "PGF Failed Link Beside Tests"
     end;
 
     [TryFunction]
-    local procedure TryStep258(var P: TestPage "PGF Document Kind First LK"; var Result: Text)
+    local procedure TryStep219(var P: TestPage "PGF Document Unlinked After"; var Result: Text)
     begin
         Result := '';
         Result := Format(P.Lines.Last());
     end;
 
     [TryFunction]
-    local procedure TryStep259(var P: TestPage "PGF Document Kind First LC"; var Result: Text)
+    local procedure TryStep220(var P: TestPage "PGF Document Unlinked After"; var Result: Text)
+    begin
+        Result := '';
+        P.Lines.Descr.SetValue('typed');
+    end;
+
+    [TryFunction]
+    local procedure TryStep221(var P: TestPage "PGF Document Unlinked After"; var Result: Text)
+    begin
+        Result := '';
+        Result := P.Quiet.Descr.Value();
+    end;
+
+    [TryFunction]
+    local procedure TryStep222(var P: TestPage "PGF Document Unlinked After"; var Result: Text)
+    begin
+        Result := '';
+        Result := Format(P.Quiet.Last());
+    end;
+
+    [TryFunction]
+    local procedure TryStep223(var P: TestPage "PGF Document Unlinked After"; var Result: Text)
+    begin
+        Result := '';
+        Result := Format(P.Quiet.First());
+    end;
+
+    [TryFunction]
+    local procedure TryStep224(var P: TestPage "PGF Document Unlinked After"; var Result: Text)
+    begin
+        Result := '';
+        P.Quiet.Descr.SetValue('q');
+    end;
+
+    [TryFunction]
+    local procedure TryStep225(var P: TestPage "PGF Document Unlinked After"; var Result: Text)
+    begin
+        Result := '';
+        Result := Format(P.Quiet.Descr.Editable());
+    end;
+
+    [TryFunction]
+    local procedure TryStep226(var P: TestPage "PGF Document Unlinked After"; var Result: Text)
+    begin
+        Result := '';
+        Result := Format(P.Quiet.Next());
+    end;
+
+    [TryFunction]
+    local procedure TryStep227(var P: TestPage "PGF Document Four Parts"; var Result: Text)
     begin
         Result := '';
         P.OpenEdit();
@@ -1972,14 +1740,35 @@ codeunit 56699 "PGF Failed Link Beside Tests"
     end;
 
     [TryFunction]
-    local procedure TryStep260(var P: TestPage "PGF Document Kind First LC"; var Result: Text)
+    local procedure TryStep228(var P: TestPage "PGF Document Four Parts"; var Result: Text)
     begin
         Result := '';
         Result := Format(P.Lines.Last());
     end;
 
     [TryFunction]
-    local procedure TryStep261(var P: TestPage "PGF Document Code First LK"; var Result: Text)
+    local procedure TryStep229(var P: TestPage "PGF Document Four Parts"; var Result: Text)
+    begin
+        Result := '';
+        P.Lines.Descr.SetValue('typed');
+    end;
+
+    [TryFunction]
+    local procedure TryStep230(var P: TestPage "PGF Document Four Parts"; var Result: Text)
+    begin
+        Result := '';
+        Result := Format(P.Quiet.Last());
+    end;
+
+    [TryFunction]
+    local procedure TryStep231(var P: TestPage "PGF Document Four Parts"; var Result: Text)
+    begin
+        Result := '';
+        Result := Format(P.Quiet3.Last());
+    end;
+
+    [TryFunction]
+    local procedure TryStep232(var P: TestPage "PGF Document Both Fail"; var Result: Text)
     begin
         Result := '';
         P.OpenEdit();
@@ -1987,14 +1776,35 @@ codeunit 56699 "PGF Failed Link Beside Tests"
     end;
 
     [TryFunction]
-    local procedure TryStep262(var P: TestPage "PGF Document Code First LK"; var Result: Text)
+    local procedure TryStep233(var P: TestPage "PGF Document Both Fail"; var Result: Text)
     begin
         Result := '';
         Result := Format(P.Lines.Last());
     end;
 
     [TryFunction]
-    local procedure TryStep263(var P: TestPage "PGF Document Code First LC"; var Result: Text)
+    local procedure TryStep234(var P: TestPage "PGF Document Both Fail"; var Result: Text)
+    begin
+        Result := '';
+        P.Lines.Descr.SetValue('typed');
+    end;
+
+    [TryFunction]
+    local procedure TryStep235(var P: TestPage "PGF Document Both Fail"; var Result: Text)
+    begin
+        Result := '';
+        Result := Format(P.Lines2.Last());
+    end;
+
+    [TryFunction]
+    local procedure TryStep236(var P: TestPage "PGF Document Both Fail"; var Result: Text)
+    begin
+        Result := '';
+        P.Lines2.Descr.SetValue('typed');
+    end;
+
+    [TryFunction]
+    local procedure TryStep237(var P: TestPage "PGF Document Kind After"; var Result: Text)
     begin
         Result := '';
         P.OpenEdit();
@@ -2002,7 +1812,309 @@ codeunit 56699 "PGF Failed Link Beside Tests"
     end;
 
     [TryFunction]
-    local procedure TryStep264(var P: TestPage "PGF Document Code First LC"; var Result: Text)
+    local procedure TryStep238(var P: TestPage "PGF Document Kind After"; var Result: Text)
+    begin
+        Result := '';
+        Result := Format(P.Lines.Last());
+    end;
+
+    [TryFunction]
+    local procedure TryStep239(var P: TestPage "PGF Document Kind After"; var Result: Text)
+    begin
+        Result := '';
+        P.Lines.Descr.SetValue('typed');
+    end;
+
+    [TryFunction]
+    local procedure TryStep240(var P: TestPage "PGF Document Kind After"; var Result: Text)
+    begin
+        Result := '';
+        Result := Format(P.Lines2.Last());
+    end;
+
+    [TryFunction]
+    local procedure TryStep241(var P: TestPage "PGF Document Kind After"; var Result: Text)
+    begin
+        Result := '';
+        P.Lines2.Descr.SetValue('typed');
+    end;
+
+    [TryFunction]
+    local procedure TryStep242(var P: TestPage "PGF Document Quiet Factbox"; var Result: Text)
+    begin
+        Result := '';
+        P.OpenEdit();
+        P.GoToKey('H1');
+    end;
+
+    [TryFunction]
+    local procedure TryStep243(var P: TestPage "PGF Document Quiet Factbox"; var Result: Text)
+    begin
+        Result := '';
+        Result := Format(P.Lines.Last());
+    end;
+
+    [TryFunction]
+    local procedure TryStep244(var P: TestPage "PGF Document Quiet Factbox"; var Result: Text)
+    begin
+        Result := '';
+        P.Lines.Descr.SetValue('typed');
+    end;
+
+    [TryFunction]
+    local procedure TryStep245(var P: TestPage "PGF Document Quiet Factbox"; var Result: Text)
+    begin
+        Result := '';
+        Result := Format(P.Quiet.Last());
+    end;
+
+    [TryFunction]
+    local procedure TryStep246(var P: TestPage "PGF Document Quiet Factbox"; var Result: Text)
+    begin
+        Result := '';
+        P.Quiet.Descr.SetValue('q');
+    end;
+
+    [TryFunction]
+    local procedure TryStep247(var P: TestPage "PGF Document Quiet Factbox"; var Result: Text)
+    begin
+        Result := '';
+        Result := P.Quiet.Descr.Value();
+    end;
+
+    [TryFunction]
+    local procedure TryStep248(var P: TestPage "PGF Document Lines Factbox"; var Result: Text)
+    begin
+        Result := '';
+        P.OpenEdit();
+        P.GoToKey('H1');
+    end;
+
+    [TryFunction]
+    local procedure TryStep249(var P: TestPage "PGF Document Lines Factbox"; var Result: Text)
+    begin
+        Result := '';
+        Result := Format(P.Lines.Last());
+    end;
+
+    [TryFunction]
+    local procedure TryStep250(var P: TestPage "PGF Document Lines Factbox"; var Result: Text)
+    begin
+        Result := '';
+        P.Lines.Descr.SetValue('typed');
+    end;
+
+    [TryFunction]
+    local procedure TryStep251(var P: TestPage "PGF Document Lines Factbox"; var Result: Text)
+    begin
+        Result := '';
+        P.RefreshPage.Invoke();
+    end;
+
+    [TryFunction]
+    local procedure TryStep252(var P: TestPage "PGF Document Lines Factbox"; var Result: Text)
+    begin
+        Result := '';
+        Result := Format(P.Note.Editable());
+    end;
+
+    [TryFunction]
+    local procedure TryStep253(var P: TestPage "PGF Document Lines Factbox"; var Result: Text)
+    begin
+        Result := '';
+        Result := Format(P."Code".Editable());
+    end;
+
+    [TryFunction]
+    local procedure TryStep254(var P: TestPage "PGF Document Lines Factbox"; var Result: Text)
+    begin
+        Result := '';
+        Result := Format(P.Kind.Editable());
+    end;
+
+    [TryFunction]
+    local procedure TryStep255(var P: TestPage "PGF Document Lines Factbox"; var Result: Text)
+    begin
+        Result := '';
+        Result := Format(P.Lines.First());
+    end;
+
+    [TryFunction]
+    local procedure TryStep256(var P: TestPage "PGF Document Lines Factbox"; var Result: Text)
+    begin
+        Result := '';
+        Result := Format(P.Lines.Next());
+    end;
+
+    [TryFunction]
+    local procedure TryStep257(var P: TestPage "PGF Document Lines Factbox"; var Result: Text)
+    begin
+        Result := '';
+        Result := Format(P.Lines.Previous());
+    end;
+
+    [TryFunction]
+    local procedure TryStep258(var P: TestPage "PGF Document Lines Factbox"; var Result: Text)
+    begin
+        Result := '';
+        Result := P.Lines.Descr.Value();
+    end;
+
+    [TryFunction]
+    local procedure TryStep259(var P: TestPage "PGF Document Lines Factbox"; var Result: Text)
+    begin
+        Result := '';
+        Result := Format(P.Lines.Descr.Editable());
+    end;
+
+    [TryFunction]
+    local procedure TryStep260(var P: TestPage "PGF Document Lines Factbox"; var Result: Text)
+    begin
+        Result := '';
+        P.Note.SetValue('n');
+    end;
+
+    [TryFunction]
+    local procedure TryStep261(var P: TestPage "PGF Document Lines Factbox"; var Result: Text)
+    begin
+        Result := '';
+        P.New();
+    end;
+
+    [TryFunction]
+    local procedure TryStep262(var P: TestPage "PGF Document Lines Factbox"; var Result: Text)
+    begin
+        Result := '';
+        P.Lines.New();
+    end;
+
+    [TryFunction]
+    local procedure TryStep263(var P: TestPage "PGF Document Relation Link"; var Result: Text)
+    begin
+        Result := '';
+        P.OpenEdit();
+        P.GoToKey('H1');
+    end;
+
+    [TryFunction]
+    local procedure TryStep264(var P: TestPage "PGF Document Relation Link"; var Result: Text)
+    begin
+        Result := '';
+        Result := Format(P.Lines.Last());
+    end;
+
+    [TryFunction]
+    local procedure TryStep265(var P: TestPage "PGF Document Relation Link"; var Result: Text)
+    begin
+        Result := '';
+        P.Lines.Descr.SetValue('typed');
+    end;
+
+    [TryFunction]
+    local procedure TryStep266(var P: TestPage "PGF Document Relation Link"; var Result: Text)
+    begin
+        Result := '';
+        P.Note.SetValue('n');
+    end;
+
+    [TryFunction]
+    local procedure TryStep267(var P: TestPage "PGF Document Relation Link"; var Result: Text)
+    begin
+        Result := '';
+        P.RefreshPage.Invoke();
+    end;
+
+    [TryFunction]
+    local procedure TryStep268(var P: TestPage "PGF Document Relation Quiet"; var Result: Text)
+    begin
+        Result := '';
+        P.OpenEdit();
+        P.GoToKey('H1');
+    end;
+
+    [TryFunction]
+    local procedure TryStep269(var P: TestPage "PGF Document Relation Quiet"; var Result: Text)
+    begin
+        Result := '';
+        Result := Format(P.Lines.Last());
+    end;
+
+    [TryFunction]
+    local procedure TryStep270(var P: TestPage "PGF Document Relation Quiet"; var Result: Text)
+    begin
+        Result := '';
+        P.Lines.Descr.SetValue('typed');
+    end;
+
+    [TryFunction]
+    local procedure TryStep271(var P: TestPage "PGF Document Relation Quiet"; var Result: Text)
+    begin
+        Result := '';
+        Result := Format(P.Quiet.Last());
+    end;
+
+    [TryFunction]
+    local procedure TryStep272(var P: TestPage "PGF Document Relation Quiet"; var Result: Text)
+    begin
+        Result := '';
+        P.Quiet.Descr.SetValue('q');
+    end;
+
+    [TryFunction]
+    local procedure TryStep273(var P: TestPage "PGF Document Kind First LK"; var Result: Text)
+    begin
+        Result := '';
+        P.OpenEdit();
+        P.GoToKey('H1');
+    end;
+
+    [TryFunction]
+    local procedure TryStep274(var P: TestPage "PGF Document Kind First LK"; var Result: Text)
+    begin
+        Result := '';
+        Result := Format(P.Lines.Last());
+    end;
+
+    [TryFunction]
+    local procedure TryStep275(var P: TestPage "PGF Document Kind First LC"; var Result: Text)
+    begin
+        Result := '';
+        P.OpenEdit();
+        P.GoToKey('H1');
+    end;
+
+    [TryFunction]
+    local procedure TryStep276(var P: TestPage "PGF Document Kind First LC"; var Result: Text)
+    begin
+        Result := '';
+        Result := Format(P.Lines.Last());
+    end;
+
+    [TryFunction]
+    local procedure TryStep277(var P: TestPage "PGF Document Code First LK"; var Result: Text)
+    begin
+        Result := '';
+        P.OpenEdit();
+        P.GoToKey('H1');
+    end;
+
+    [TryFunction]
+    local procedure TryStep278(var P: TestPage "PGF Document Code First LK"; var Result: Text)
+    begin
+        Result := '';
+        Result := Format(P.Lines.Last());
+    end;
+
+    [TryFunction]
+    local procedure TryStep279(var P: TestPage "PGF Document Code First LC"; var Result: Text)
+    begin
+        Result := '';
+        P.OpenEdit();
+        P.GoToKey('H1');
+    end;
+
+    [TryFunction]
+    local procedure TryStep280(var P: TestPage "PGF Document Code First LC"; var Result: Text)
     begin
         Result := '';
         Result := Format(P.Lines.Last());
@@ -3743,6 +3855,203 @@ codeunit 56699 "PGF Failed Link Beside Tests"
     end;
 
     [Test]
+    procedure Card_Factbox_Refused_Moves()
+    var
+        P: TestPage "PGF Card Lines Factbox";
+        Result: Text;
+    begin
+        Initialize();
+        Seed('all', '');
+        ObserveStep('open', TryStep108(P, Result), Result);
+        ObserveStep('first', TryStep115(P, Result), Result);
+        ObserveStep('next', TryStep116(P, Result), Result);
+        ObserveStep('previous', TryStep117(P, Result), Result);
+        ObserveStep('last', TryStep109(P, Result), Result);
+        ObserveStep('type', TryStep110(P, Result), Result);
+        P.Close();
+        ObserveEnd();
+        Observer.Expect('open', 'ok ');
+        Observer.Expect('log-open', 'NEW(H1 0) AGCR(H1 0)');
+        Observer.Expect('first', 'ok No');
+        Observer.Expect('log-first', '');
+        Observer.Expect('next', 'ok No');
+        Observer.Expect('log-next', '');
+        Observer.Expect('previous', 'ok No');
+        Observer.Expect('log-previous', '');
+        Observer.Expect('last', 'ok No');
+        Observer.Expect('log-last', '');
+        Observer.Expect('type|text', 'The row does not exist on the TestPage.');
+        Observer.Expect('type|code', 'TestRowNotFound');
+        Observer.Expect('log-type', '');
+        Observer.Expect('log-close', '');
+        Observer.Expect('stored', 'H1:note 1:K1;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Card_Factbox_Refused_Read()
+    var
+        P: TestPage "PGF Card Lines Factbox";
+        Result: Text;
+    begin
+        Initialize();
+        Seed('all', '');
+        ObserveStep('open', TryStep108(P, Result), Result);
+        ObserveStep('value', TryStep118(P, Result), Result);
+        ObserveStep('editable', TryStep119(P, Result), Result);
+        ObserveStep('last', TryStep109(P, Result), Result);
+        P.Close();
+        ObserveEnd();
+        Observer.Expect('open', 'ok ');
+        Observer.Expect('log-open', 'NEW(H1 0) AGCR(H1 0)');
+        Observer.Expect('value', 'ok ');
+        Observer.Expect('log-value', '');
+        Observer.Expect('editable', 'ok No');
+        Observer.Expect('log-editable', '');
+        Observer.Expect('last', 'ok No');
+        Observer.Expect('log-last', '');
+        Observer.Expect('log-close', '');
+        Observer.Expect('stored', 'H1:note 1:K1;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Card_Factbox_Refused_HostSteps()
+    var
+        P: TestPage "PGF Card Lines Factbox";
+        Result: Text;
+    begin
+        Initialize();
+        Seed('all', '');
+        ObserveStep('open', TryStep108(P, Result), Result);
+        ObserveStep('write-note', TryStep120(P, Result), Result);
+        ObserveStep('host-new', TryStep121(P, Result), Result);
+        P.Close();
+        ObserveEnd();
+        Observer.Expect('open', 'ok ');
+        Observer.Expect('log-open', 'NEW(H1 0) AGCR(H1 0)');
+        Observer.Expect('write-note', 'ok ');
+        Observer.Expect('log-write-note', '');
+        Observer.Expect('host-new', 'ok ');
+        Observer.Expect('log-host-new', '');
+        Observer.Expect('log-close', '');
+        Observer.Expect('stored', 'H1:n:K1;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Card_Factbox_Accepted_Moves()
+    var
+        P: TestPage "PGF Card Lines Factbox";
+        Result: Text;
+    begin
+        Initialize();
+        Seed('', '');
+        ObserveStep('open', TryStep108(P, Result), Result);
+        ObserveStep('first', TryStep115(P, Result), Result);
+        ObserveStep('next', TryStep116(P, Result), Result);
+        ObserveStep('previous', TryStep117(P, Result), Result);
+        ObserveStep('last', TryStep109(P, Result), Result);
+        ObserveStep('type', TryStep110(P, Result), Result);
+        P.Close();
+        ObserveEnd();
+        Observer.Expect('open', 'ok ');
+        Observer.Expect('log-open', 'NEW(H1 0) AGCR(H1 0)');
+        Observer.Expect('first', 'ok No');
+        Observer.Expect('log-first', '');
+        Observer.Expect('next', 'ok No');
+        Observer.Expect('log-next', '');
+        Observer.Expect('previous', 'ok No');
+        Observer.Expect('log-previous', '');
+        Observer.Expect('last', 'ok No');
+        Observer.Expect('log-last', '');
+        Observer.Expect('type|text', 'The row does not exist on the TestPage.');
+        Observer.Expect('type|code', 'TestRowNotFound');
+        Observer.Expect('log-type', '');
+        Observer.Expect('log-close', '');
+        Observer.Expect('stored', 'H1:note 1:K1;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Card_Factbox_Accepted_New()
+    var
+        P: TestPage "PGF Card Lines Factbox";
+        Result: Text;
+    begin
+        Initialize();
+        Seed('', '');
+        ObserveStep('open', TryStep108(P, Result), Result);
+        ObserveStep('new', TryStep122(P, Result), Result);
+        ObserveStep('type', TryStep110(P, Result), Result);
+        ObserveStep('last', TryStep109(P, Result), Result);
+        P.Close();
+        ObserveEnd();
+        Observer.Expect('open', 'ok ');
+        Observer.Expect('log-open', 'NEW(H1 0) AGCR(H1 0)');
+        Observer.Expect('new', 'ok ');
+        Observer.Expect('log-new', 'V(H1) NEW(H1 0) AGCR(H1 0)');
+        Observer.Expect('type', 'ok ');
+        Observer.Expect('log-type', '');
+        Observer.Expect('last', 'ok No');
+        Observer.Expect('log-last', '');
+        Observer.Expect('log-close', '');
+        Observer.Expect('stored', 'H1:note 1:K1;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Card_Factbox_Accepted_Read()
+    var
+        P: TestPage "PGF Card Lines Factbox";
+        Result: Text;
+    begin
+        Initialize();
+        Seed('', '');
+        ObserveStep('open', TryStep108(P, Result), Result);
+        ObserveStep('value', TryStep118(P, Result), Result);
+        ObserveStep('editable', TryStep119(P, Result), Result);
+        ObserveStep('last', TryStep109(P, Result), Result);
+        P.Close();
+        ObserveEnd();
+        Observer.Expect('open', 'ok ');
+        Observer.Expect('log-open', 'NEW(H1 0) AGCR(H1 0)');
+        Observer.Expect('value', 'ok ');
+        Observer.Expect('log-value', '');
+        Observer.Expect('editable', 'ok No');
+        Observer.Expect('log-editable', '');
+        Observer.Expect('last', 'ok No');
+        Observer.Expect('log-last', '');
+        Observer.Expect('log-close', '');
+        Observer.Expect('stored', 'H1:note 1:K1;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Card_Factbox_Accepted_HostSteps()
+    var
+        P: TestPage "PGF Card Lines Factbox";
+        Result: Text;
+    begin
+        Initialize();
+        Seed('', '');
+        ObserveStep('open', TryStep108(P, Result), Result);
+        ObserveStep('write-note', TryStep120(P, Result), Result);
+        ObserveStep('host-new', TryStep121(P, Result), Result);
+        P.Close();
+        ObserveEnd();
+        Observer.Expect('open', 'ok ');
+        Observer.Expect('log-open', 'NEW(H1 0) AGCR(H1 0)');
+        Observer.Expect('write-note', 'ok ');
+        Observer.Expect('log-write-note', '');
+        Observer.Expect('host-new', 'ok ');
+        Observer.Expect('log-host-new', '');
+        Observer.Expect('log-close', '');
+        Observer.Expect('stored', 'H1:n:K1;');
+        Observer.Verify();
+    end;
+
+    [Test]
     procedure Card_RelationMissing()
     var
         P: TestPage "PGF Card Relation Link";
@@ -3750,9 +4059,9 @@ codeunit 56699 "PGF Failed Link Beside Tests"
     begin
         Initialize();
         Seed('', '');
-        ObserveStep('open', TryStep115(P, Result), Result);
-        ObserveStep('last', TryStep116(P, Result), Result);
-        ObserveStep('type', TryStep117(P, Result), Result);
+        ObserveStep('open', TryStep123(P, Result), Result);
+        ObserveStep('last', TryStep124(P, Result), Result);
+        ObserveStep('type', TryStep125(P, Result), Result);
         ObserveEnd();
         Observer.Expect('open|text', 'The field Head Code of table PGF Relation Row contains a value (H1) that cannot be found in the related table (PGF Known Code).');
         Observer.Expect('open|code', 'TestWrapped');
@@ -3776,9 +4085,9 @@ codeunit 56699 "PGF Failed Link Beside Tests"
     begin
         Initialize();
         Seed('', 'R');
-        ObserveStep('open', TryStep115(P, Result), Result);
-        ObserveStep('last', TryStep116(P, Result), Result);
-        ObserveStep('type', TryStep117(P, Result), Result);
+        ObserveStep('open', TryStep123(P, Result), Result);
+        ObserveStep('last', TryStep124(P, Result), Result);
+        ObserveStep('type', TryStep125(P, Result), Result);
         P.Close();
         ObserveEnd();
         Observer.Expect('open', 'ok ');
@@ -3800,10 +4109,10 @@ codeunit 56699 "PGF Failed Link Beside Tests"
     begin
         Initialize();
         Seed('', '');
-        ObserveStep('open', TryStep115(P, Result), Result);
-        ObserveStep('write-note', TryStep118(P, Result), Result);
-        ObserveStep('refresh', TryStep119(P, Result), Result);
-        ObserveStep('last', TryStep116(P, Result), Result);
+        ObserveStep('open', TryStep123(P, Result), Result);
+        ObserveStep('write-note', TryStep126(P, Result), Result);
+        ObserveStep('refresh', TryStep127(P, Result), Result);
+        ObserveStep('last', TryStep124(P, Result), Result);
         ObserveEnd();
         Observer.Expect('open|text', 'The field Head Code of table PGF Relation Row contains a value (H1) that cannot be found in the related table (PGF Known Code).');
         Observer.Expect('open|code', 'TestWrapped');
@@ -3830,11 +4139,11 @@ codeunit 56699 "PGF Failed Link Beside Tests"
     begin
         Initialize();
         Seed('', '');
-        ObserveStep('open', TryStep120(P, Result), Result);
-        ObserveStep('last', TryStep121(P, Result), Result);
-        ObserveStep('type', TryStep122(P, Result), Result);
-        ObserveStep('quiet-last', TryStep123(P, Result), Result);
-        ObserveStep('quiet-type', TryStep124(P, Result), Result);
+        ObserveStep('open', TryStep128(P, Result), Result);
+        ObserveStep('last', TryStep129(P, Result), Result);
+        ObserveStep('type', TryStep130(P, Result), Result);
+        ObserveStep('quiet-last', TryStep131(P, Result), Result);
+        ObserveStep('quiet-type', TryStep132(P, Result), Result);
         ObserveEnd();
         Observer.Expect('open|text', 'The field Head Code of table PGF Relation Row contains a value (H1) that cannot be found in the related table (PGF Known Code).');
         Observer.Expect('open|code', 'TestWrapped');
@@ -3864,8 +4173,8 @@ codeunit 56699 "PGF Failed Link Beside Tests"
     begin
         Initialize();
         Seed('K1', '');
-        ObserveStep('open', TryStep125(P, Result), Result);
-        ObserveStep('last', TryStep126(P, Result), Result);
+        ObserveStep('open', TryStep133(P, Result), Result);
+        ObserveStep('last', TryStep134(P, Result), Result);
         P.Close();
         ObserveEnd();
         Observer.Expect('open', 'ok ');
@@ -3885,8 +4194,8 @@ codeunit 56699 "PGF Failed Link Beside Tests"
     begin
         Initialize();
         Seed('H1', '');
-        ObserveStep('open', TryStep125(P, Result), Result);
-        ObserveStep('last', TryStep126(P, Result), Result);
+        ObserveStep('open', TryStep133(P, Result), Result);
+        ObserveStep('last', TryStep134(P, Result), Result);
         P.Close();
         ObserveEnd();
         Observer.Expect('open', 'ok ');
@@ -3906,8 +4215,8 @@ codeunit 56699 "PGF Failed Link Beside Tests"
     begin
         Initialize();
         Seed('K1', '');
-        ObserveStep('open', TryStep127(P, Result), Result);
-        ObserveStep('last', TryStep128(P, Result), Result);
+        ObserveStep('open', TryStep135(P, Result), Result);
+        ObserveStep('last', TryStep136(P, Result), Result);
         P.Close();
         ObserveEnd();
         Observer.Expect('open', 'ok ');
@@ -3927,8 +4236,8 @@ codeunit 56699 "PGF Failed Link Beside Tests"
     begin
         Initialize();
         Seed('H1', '');
-        ObserveStep('open', TryStep127(P, Result), Result);
-        ObserveStep('last', TryStep128(P, Result), Result);
+        ObserveStep('open', TryStep135(P, Result), Result);
+        ObserveStep('last', TryStep136(P, Result), Result);
         P.Close();
         ObserveEnd();
         Observer.Expect('open', 'ok ');
@@ -3948,8 +4257,8 @@ codeunit 56699 "PGF Failed Link Beside Tests"
     begin
         Initialize();
         Seed('K1', '');
-        ObserveStep('open', TryStep129(P, Result), Result);
-        ObserveStep('last', TryStep130(P, Result), Result);
+        ObserveStep('open', TryStep137(P, Result), Result);
+        ObserveStep('last', TryStep138(P, Result), Result);
         P.Close();
         ObserveEnd();
         Observer.Expect('open', 'ok ');
@@ -3969,8 +4278,8 @@ codeunit 56699 "PGF Failed Link Beside Tests"
     begin
         Initialize();
         Seed('H1', '');
-        ObserveStep('open', TryStep129(P, Result), Result);
-        ObserveStep('last', TryStep130(P, Result), Result);
+        ObserveStep('open', TryStep137(P, Result), Result);
+        ObserveStep('last', TryStep138(P, Result), Result);
         P.Close();
         ObserveEnd();
         Observer.Expect('open', 'ok ');
@@ -3990,8 +4299,8 @@ codeunit 56699 "PGF Failed Link Beside Tests"
     begin
         Initialize();
         Seed('K1', '');
-        ObserveStep('open', TryStep131(P, Result), Result);
-        ObserveStep('last', TryStep132(P, Result), Result);
+        ObserveStep('open', TryStep139(P, Result), Result);
+        ObserveStep('last', TryStep140(P, Result), Result);
         P.Close();
         ObserveEnd();
         Observer.Expect('open', 'ok ');
@@ -4011,8 +4320,8 @@ codeunit 56699 "PGF Failed Link Beside Tests"
     begin
         Initialize();
         Seed('H1', '');
-        ObserveStep('open', TryStep131(P, Result), Result);
-        ObserveStep('last', TryStep132(P, Result), Result);
+        ObserveStep('open', TryStep139(P, Result), Result);
+        ObserveStep('last', TryStep140(P, Result), Result);
         P.Close();
         ObserveEnd();
         Observer.Expect('open', 'ok ');
@@ -4032,14 +4341,14 @@ codeunit 56699 "PGF Failed Link Beside Tests"
     begin
         Initialize();
         Seed('all', '');
-        ObserveStep('open', TryStep133(P, Result), Result);
-        ObserveStep('last', TryStep134(P, Result), Result);
-        ObserveStep('write-k9', TryStep135(P, Result), Result);
-        ObserveStep('last#2', TryStep134(P, Result), Result);
-        ObserveStep('type', TryStep136(P, Result), Result);
-        ObserveStep('write-k8', TryStep137(P, Result), Result);
-        ObserveStep('last#3', TryStep134(P, Result), Result);
-        ObserveStep('type#2', TryStep136(P, Result), Result);
+        ObserveStep('open', TryStep141(P, Result), Result);
+        ObserveStep('last', TryStep142(P, Result), Result);
+        ObserveStep('write-k9', TryStep143(P, Result), Result);
+        ObserveStep('last#2', TryStep142(P, Result), Result);
+        ObserveStep('type', TryStep144(P, Result), Result);
+        ObserveStep('write-k8', TryStep145(P, Result), Result);
+        ObserveStep('last#3', TryStep142(P, Result), Result);
+        ObserveStep('type#2', TryStep144(P, Result), Result);
         P.Close();
         ObserveEnd();
         Observer.Expect('open', 'ok ');
@@ -4073,11 +4382,11 @@ codeunit 56699 "PGF Failed Link Beside Tests"
     begin
         Initialize();
         Seed('all', '');
-        ObserveStep('open', TryStep133(P, Result), Result);
-        ObserveStep('write-k9', TryStep135(P, Result), Result);
-        ObserveStep('refresh', TryStep138(P, Result), Result);
-        ObserveStep('last', TryStep134(P, Result), Result);
-        ObserveStep('type', TryStep136(P, Result), Result);
+        ObserveStep('open', TryStep141(P, Result), Result);
+        ObserveStep('write-k9', TryStep143(P, Result), Result);
+        ObserveStep('refresh', TryStep146(P, Result), Result);
+        ObserveStep('last', TryStep142(P, Result), Result);
+        ObserveStep('type', TryStep144(P, Result), Result);
         P.Close();
         ObserveEnd();
         Observer.Expect('open', 'ok ');
@@ -4104,11 +4413,11 @@ codeunit 56699 "PGF Failed Link Beside Tests"
     begin
         Initialize();
         Seed('all', '');
-        ObserveStep('open', TryStep133(P, Result), Result);
-        ObserveStep('write-k9', TryStep135(P, Result), Result);
-        ObserveStep('write-k1', TryStep139(P, Result), Result);
-        ObserveStep('last', TryStep134(P, Result), Result);
-        ObserveStep('type', TryStep136(P, Result), Result);
+        ObserveStep('open', TryStep141(P, Result), Result);
+        ObserveStep('write-k9', TryStep143(P, Result), Result);
+        ObserveStep('write-k1', TryStep147(P, Result), Result);
+        ObserveStep('last', TryStep142(P, Result), Result);
+        ObserveStep('type', TryStep144(P, Result), Result);
         P.Close();
         ObserveEnd();
         Observer.Expect('open', 'ok ');
@@ -4135,10 +4444,10 @@ codeunit 56699 "PGF Failed Link Beside Tests"
     begin
         Initialize();
         Seed('K1', '');
-        ObserveStep('open', TryStep133(P, Result), Result);
-        ObserveStep('write-k9', TryStep135(P, Result), Result);
-        ObserveStep('last', TryStep134(P, Result), Result);
-        ObserveStep('type', TryStep136(P, Result), Result);
+        ObserveStep('open', TryStep141(P, Result), Result);
+        ObserveStep('write-k9', TryStep143(P, Result), Result);
+        ObserveStep('last', TryStep142(P, Result), Result);
+        ObserveStep('type', TryStep144(P, Result), Result);
         P.Close();
         ObserveEnd();
         Observer.Expect('open', 'ok ');
@@ -4162,9 +4471,9 @@ codeunit 56699 "PGF Failed Link Beside Tests"
     begin
         Initialize();
         Seed('K1', '');
-        ObserveStep('open', TryStep133(P, Result), Result);
-        ObserveStep('write-k9', TryStep135(P, Result), Result);
-        ObserveStep('type', TryStep136(P, Result), Result);
+        ObserveStep('open', TryStep141(P, Result), Result);
+        ObserveStep('write-k9', TryStep143(P, Result), Result);
+        ObserveStep('type', TryStep144(P, Result), Result);
         P.Close();
         ObserveEnd();
         Observer.Expect('open', 'ok ');
@@ -4186,11 +4495,11 @@ codeunit 56699 "PGF Failed Link Beside Tests"
     begin
         Initialize();
         Seed('K1', '');
-        ObserveStep('open', TryStep133(P, Result), Result);
-        ObserveStep('write-k9', TryStep135(P, Result), Result);
-        ObserveStep('refresh', TryStep138(P, Result), Result);
-        ObserveStep('last', TryStep134(P, Result), Result);
-        ObserveStep('type', TryStep136(P, Result), Result);
+        ObserveStep('open', TryStep141(P, Result), Result);
+        ObserveStep('write-k9', TryStep143(P, Result), Result);
+        ObserveStep('refresh', TryStep146(P, Result), Result);
+        ObserveStep('last', TryStep142(P, Result), Result);
+        ObserveStep('type', TryStep144(P, Result), Result);
         P.Close();
         ObserveEnd();
         Observer.Expect('open', 'ok ');
@@ -4216,12 +4525,12 @@ codeunit 56699 "PGF Failed Link Beside Tests"
     begin
         Initialize();
         Seed('K1', '');
-        ObserveStep('open', TryStep133(P, Result), Result);
-        ObserveStep('write-k9', TryStep135(P, Result), Result);
-        ObserveStep('first', TryStep140(P, Result), Result);
-        ObserveStep('next', TryStep141(P, Result), Result);
-        ObserveStep('new', TryStep142(P, Result), Result);
-        ObserveStep('type', TryStep136(P, Result), Result);
+        ObserveStep('open', TryStep141(P, Result), Result);
+        ObserveStep('write-k9', TryStep143(P, Result), Result);
+        ObserveStep('first', TryStep148(P, Result), Result);
+        ObserveStep('next', TryStep149(P, Result), Result);
+        ObserveStep('new', TryStep150(P, Result), Result);
+        ObserveStep('type', TryStep144(P, Result), Result);
         P.Close();
         ObserveEnd();
         Observer.Expect('open', 'ok ');
@@ -4249,11 +4558,11 @@ codeunit 56699 "PGF Failed Link Beside Tests"
     begin
         Initialize();
         Seed('K1', '');
-        ObserveStep('open', TryStep133(P, Result), Result);
-        ObserveStep('write-k9', TryStep135(P, Result), Result);
-        ObserveStep('write-k1', TryStep139(P, Result), Result);
-        ObserveStep('last', TryStep134(P, Result), Result);
-        ObserveStep('type', TryStep136(P, Result), Result);
+        ObserveStep('open', TryStep141(P, Result), Result);
+        ObserveStep('write-k9', TryStep143(P, Result), Result);
+        ObserveStep('write-k1', TryStep147(P, Result), Result);
+        ObserveStep('last', TryStep142(P, Result), Result);
+        ObserveStep('type', TryStep144(P, Result), Result);
         P.Close();
         ObserveEnd();
         Observer.Expect('open', 'ok ');
@@ -4281,14 +4590,14 @@ codeunit 56699 "PGF Failed Link Beside Tests"
     begin
         Initialize();
         Seed('K1', '');
-        ObserveStep('open', TryStep133(P, Result), Result);
-        ObserveStep('note-editable', TryStep143(P, Result), Result);
-        ObserveStep('code-editable', TryStep144(P, Result), Result);
-        ObserveStep('kind-editable', TryStep145(P, Result), Result);
-        ObserveStep('write-k9', TryStep135(P, Result), Result);
-        ObserveStep('note-editable-2', TryStep143(P, Result), Result);
-        ObserveStep('code-editable-2', TryStep144(P, Result), Result);
-        ObserveStep('kind-editable-2', TryStep145(P, Result), Result);
+        ObserveStep('open', TryStep141(P, Result), Result);
+        ObserveStep('note-editable', TryStep151(P, Result), Result);
+        ObserveStep('code-editable', TryStep152(P, Result), Result);
+        ObserveStep('kind-editable', TryStep153(P, Result), Result);
+        ObserveStep('write-k9', TryStep143(P, Result), Result);
+        ObserveStep('note-editable-2', TryStep151(P, Result), Result);
+        ObserveStep('code-editable-2', TryStep152(P, Result), Result);
+        ObserveStep('kind-editable-2', TryStep153(P, Result), Result);
         P.Close();
         ObserveEnd();
         Observer.Expect('open', 'ok ');
@@ -4320,10 +4629,10 @@ codeunit 56699 "PGF Failed Link Beside Tests"
     begin
         Initialize();
         Seed('all', '');
-        ObserveStep('open', TryStep133(P, Result), Result);
-        ObserveStep('write-k1', TryStep139(P, Result), Result);
-        ObserveStep('last', TryStep134(P, Result), Result);
-        ObserveStep('type', TryStep136(P, Result), Result);
+        ObserveStep('open', TryStep141(P, Result), Result);
+        ObserveStep('write-k1', TryStep147(P, Result), Result);
+        ObserveStep('last', TryStep142(P, Result), Result);
+        ObserveStep('type', TryStep144(P, Result), Result);
         P.Close();
         ObserveEnd();
         Observer.Expect('open', 'ok ');
@@ -4348,10 +4657,10 @@ codeunit 56699 "PGF Failed Link Beside Tests"
     begin
         Initialize();
         Seed('all', '');
-        ObserveStep('open', TryStep133(P, Result), Result);
-        ObserveStep('write-blank', TryStep146(P, Result), Result);
-        ObserveStep('last', TryStep134(P, Result), Result);
-        ObserveStep('type', TryStep136(P, Result), Result);
+        ObserveStep('open', TryStep141(P, Result), Result);
+        ObserveStep('write-blank', TryStep154(P, Result), Result);
+        ObserveStep('last', TryStep142(P, Result), Result);
+        ObserveStep('type', TryStep144(P, Result), Result);
         P.Close();
         ObserveEnd();
         Observer.Expect('open', 'ok ');
@@ -4376,11 +4685,11 @@ codeunit 56699 "PGF Failed Link Beside Tests"
     begin
         Initialize();
         Seed('all', 'L');
-        ObserveStep('open', TryStep133(P, Result), Result);
-        ObserveStep('write-k9', TryStep135(P, Result), Result);
-        ObserveStep('last', TryStep134(P, Result), Result);
-        ObserveStep('value', TryStep147(P, Result), Result);
-        ObserveStep('type', TryStep136(P, Result), Result);
+        ObserveStep('open', TryStep141(P, Result), Result);
+        ObserveStep('write-k9', TryStep143(P, Result), Result);
+        ObserveStep('last', TryStep142(P, Result), Result);
+        ObserveStep('value', TryStep155(P, Result), Result);
+        ObserveStep('type', TryStep144(P, Result), Result);
         P.Close();
         ObserveEnd();
         Observer.Expect('open', 'ok ');
@@ -4406,10 +4715,10 @@ codeunit 56699 "PGF Failed Link Beside Tests"
     begin
         Initialize();
         Seed('all', '');
-        ObserveStep('open', TryStep133(P, Result), Result);
-        ObserveStep('refresh', TryStep138(P, Result), Result);
-        ObserveStep('last', TryStep134(P, Result), Result);
-        ObserveStep('type', TryStep136(P, Result), Result);
+        ObserveStep('open', TryStep141(P, Result), Result);
+        ObserveStep('refresh', TryStep146(P, Result), Result);
+        ObserveStep('last', TryStep142(P, Result), Result);
+        ObserveStep('type', TryStep144(P, Result), Result);
         P.Close();
         ObserveEnd();
         Observer.Expect('open', 'ok ');
@@ -4434,10 +4743,10 @@ codeunit 56699 "PGF Failed Link Beside Tests"
     begin
         Initialize();
         Seed('all', '');
-        ObserveStep('open', TryStep133(P, Result), Result);
-        ObserveStep('change-kind', TryStep148(P, Result), Result);
-        ObserveStep('last', TryStep134(P, Result), Result);
-        ObserveStep('type', TryStep136(P, Result), Result);
+        ObserveStep('open', TryStep141(P, Result), Result);
+        ObserveStep('change-kind', TryStep156(P, Result), Result);
+        ObserveStep('last', TryStep142(P, Result), Result);
+        ObserveStep('type', TryStep144(P, Result), Result);
         P.Close();
         ObserveEnd();
         Observer.Expect('open', 'ok ');
@@ -4462,10 +4771,10 @@ codeunit 56699 "PGF Failed Link Beside Tests"
     begin
         Initialize();
         Seed('K1', '');
-        ObserveStep('open', TryStep133(P, Result), Result);
-        ObserveStep('change-kind', TryStep148(P, Result), Result);
-        ObserveStep('last', TryStep134(P, Result), Result);
-        ObserveStep('type', TryStep136(P, Result), Result);
+        ObserveStep('open', TryStep141(P, Result), Result);
+        ObserveStep('change-kind', TryStep156(P, Result), Result);
+        ObserveStep('last', TryStep142(P, Result), Result);
+        ObserveStep('type', TryStep144(P, Result), Result);
         P.Close();
         ObserveEnd();
         Observer.Expect('open', 'ok ');
@@ -4490,11 +4799,11 @@ codeunit 56699 "PGF Failed Link Beside Tests"
     begin
         Initialize();
         Seed('all', '');
-        ObserveStep('open', TryStep149(P, Result), Result);
-        ObserveStep('last', TryStep150(P, Result), Result);
-        ObserveStep('write-k2', TryStep151(P, Result), Result);
-        ObserveStep('last#2', TryStep150(P, Result), Result);
-        ObserveStep('type', TryStep152(P, Result), Result);
+        ObserveStep('open', TryStep157(P, Result), Result);
+        ObserveStep('last', TryStep158(P, Result), Result);
+        ObserveStep('write-k2', TryStep159(P, Result), Result);
+        ObserveStep('last#2', TryStep158(P, Result), Result);
+        ObserveStep('type', TryStep160(P, Result), Result);
         P.Close();
         ObserveEnd();
         Observer.Expect('open', 'ok ');
@@ -4521,10 +4830,10 @@ codeunit 56699 "PGF Failed Link Beside Tests"
     begin
         Initialize();
         Seed('all', '');
-        ObserveStep('open', TryStep149(P, Result), Result);
-        ObserveStep('write-k1', TryStep153(P, Result), Result);
-        ObserveStep('last', TryStep150(P, Result), Result);
-        ObserveStep('type', TryStep152(P, Result), Result);
+        ObserveStep('open', TryStep157(P, Result), Result);
+        ObserveStep('write-k1', TryStep161(P, Result), Result);
+        ObserveStep('last', TryStep158(P, Result), Result);
+        ObserveStep('type', TryStep160(P, Result), Result);
         P.Close();
         ObserveEnd();
         Observer.Expect('open', 'ok ');
@@ -4549,10 +4858,10 @@ codeunit 56699 "PGF Failed Link Beside Tests"
     begin
         Initialize();
         Seed('all', '');
-        ObserveStep('open', TryStep154(P, Result), Result);
-        ObserveStep('refresh', TryStep155(P, Result), Result);
-        ObserveStep('last', TryStep156(P, Result), Result);
-        ObserveStep('type', TryStep157(P, Result), Result);
+        ObserveStep('open', TryStep162(P, Result), Result);
+        ObserveStep('refresh', TryStep163(P, Result), Result);
+        ObserveStep('last', TryStep164(P, Result), Result);
+        ObserveStep('type', TryStep165(P, Result), Result);
         P.Close();
         ObserveEnd();
         Observer.Expect('open', 'ok ');
@@ -4577,10 +4886,10 @@ codeunit 56699 "PGF Failed Link Beside Tests"
     begin
         Initialize();
         Seed('all', '');
-        ObserveStep('open', TryStep154(P, Result), Result);
-        ObserveStep('write-note', TryStep158(P, Result), Result);
-        ObserveStep('last', TryStep156(P, Result), Result);
-        ObserveStep('type', TryStep157(P, Result), Result);
+        ObserveStep('open', TryStep162(P, Result), Result);
+        ObserveStep('write-note', TryStep166(P, Result), Result);
+        ObserveStep('last', TryStep164(P, Result), Result);
+        ObserveStep('type', TryStep165(P, Result), Result);
         P.Close();
         ObserveEnd();
         Observer.Expect('open', 'ok ');
@@ -4605,11 +4914,11 @@ codeunit 56699 "PGF Failed Link Beside Tests"
     begin
         Initialize();
         Seed('all', '');
-        ObserveStep('open', TryStep154(P, Result), Result);
-        ObserveStep('change-note', TryStep159(P, Result), Result);
-        ObserveStep('note', TryStep160(P, Result), Result);
-        ObserveStep('last', TryStep156(P, Result), Result);
-        ObserveStep('type', TryStep157(P, Result), Result);
+        ObserveStep('open', TryStep162(P, Result), Result);
+        ObserveStep('change-note', TryStep167(P, Result), Result);
+        ObserveStep('note', TryStep168(P, Result), Result);
+        ObserveStep('last', TryStep164(P, Result), Result);
+        ObserveStep('type', TryStep165(P, Result), Result);
         P.Close();
         ObserveEnd();
         Observer.Expect('open', 'ok ');
@@ -4636,11 +4945,11 @@ codeunit 56699 "PGF Failed Link Beside Tests"
     begin
         Initialize();
         Seed('all', '');
-        ObserveStep('open', TryStep154(P, Result), Result);
-        ObserveStep('save-note', TryStep161(P, Result), Result);
-        ObserveStep('note', TryStep160(P, Result), Result);
-        ObserveStep('last', TryStep156(P, Result), Result);
-        ObserveStep('type', TryStep157(P, Result), Result);
+        ObserveStep('open', TryStep162(P, Result), Result);
+        ObserveStep('save-note', TryStep169(P, Result), Result);
+        ObserveStep('note', TryStep168(P, Result), Result);
+        ObserveStep('last', TryStep164(P, Result), Result);
+        ObserveStep('type', TryStep165(P, Result), Result);
         P.Close();
         ObserveEnd();
         Observer.Expect('open', 'ok ');
@@ -4667,12 +4976,12 @@ codeunit 56699 "PGF Failed Link Beside Tests"
     begin
         Initialize();
         Seed('all', '');
-        ObserveStep('open', TryStep162(P, Result), Result);
-        ObserveStep('write-k9', TryStep163(P, Result), Result);
-        ObserveStep('last', TryStep164(P, Result), Result);
-        ObserveStep('type', TryStep165(P, Result), Result);
-        ObserveStep('quiet-last', TryStep166(P, Result), Result);
-        ObserveStep('quiet-type', TryStep167(P, Result), Result);
+        ObserveStep('open', TryStep170(P, Result), Result);
+        ObserveStep('write-k9', TryStep171(P, Result), Result);
+        ObserveStep('last', TryStep172(P, Result), Result);
+        ObserveStep('type', TryStep173(P, Result), Result);
+        ObserveStep('quiet-last', TryStep174(P, Result), Result);
+        ObserveStep('quiet-type', TryStep175(P, Result), Result);
         P.Close();
         ObserveEnd();
         Observer.Expect('open', 'ok ');
@@ -4702,12 +5011,12 @@ codeunit 56699 "PGF Failed Link Beside Tests"
     begin
         Initialize();
         Seed('K1', '');
-        ObserveStep('open', TryStep162(P, Result), Result);
-        ObserveStep('write-k9', TryStep163(P, Result), Result);
-        ObserveStep('quiet-last', TryStep166(P, Result), Result);
-        ObserveStep('quiet-type', TryStep167(P, Result), Result);
-        ObserveStep('last', TryStep164(P, Result), Result);
-        ObserveStep('type', TryStep165(P, Result), Result);
+        ObserveStep('open', TryStep170(P, Result), Result);
+        ObserveStep('write-k9', TryStep171(P, Result), Result);
+        ObserveStep('quiet-last', TryStep174(P, Result), Result);
+        ObserveStep('quiet-type', TryStep175(P, Result), Result);
+        ObserveStep('last', TryStep172(P, Result), Result);
+        ObserveStep('type', TryStep173(P, Result), Result);
         P.Close();
         ObserveEnd();
         Observer.Expect('open', 'ok ');
@@ -4735,19 +5044,19 @@ codeunit 56699 "PGF Failed Link Beside Tests"
     begin
         Initialize();
         Seed('all', '');
-        ObserveStep('open', TryStep168(P, Result), Result);
-        ObserveStep('note-editable', TryStep169(P, Result), Result);
-        ObserveStep('code-editable', TryStep170(P, Result), Result);
-        ObserveStep('kind-editable', TryStep171(P, Result), Result);
-        ObserveStep('last', TryStep172(P, Result), Result);
-        ObserveStep('write-note', TryStep173(P, Result), Result);
-        ObserveStep('note-editable-2', TryStep169(P, Result), Result);
-        ObserveStep('code-editable-2', TryStep170(P, Result), Result);
-        ObserveStep('kind-editable-2', TryStep171(P, Result), Result);
-        ObserveStep('refresh', TryStep174(P, Result), Result);
-        ObserveStep('note-editable-3', TryStep169(P, Result), Result);
-        ObserveStep('code-editable-3', TryStep170(P, Result), Result);
-        ObserveStep('kind-editable-3', TryStep171(P, Result), Result);
+        ObserveStep('open', TryStep176(P, Result), Result);
+        ObserveStep('note-editable', TryStep177(P, Result), Result);
+        ObserveStep('code-editable', TryStep178(P, Result), Result);
+        ObserveStep('kind-editable', TryStep179(P, Result), Result);
+        ObserveStep('last', TryStep180(P, Result), Result);
+        ObserveStep('write-note', TryStep181(P, Result), Result);
+        ObserveStep('note-editable-2', TryStep177(P, Result), Result);
+        ObserveStep('code-editable-2', TryStep178(P, Result), Result);
+        ObserveStep('kind-editable-2', TryStep179(P, Result), Result);
+        ObserveStep('refresh', TryStep182(P, Result), Result);
+        ObserveStep('note-editable-3', TryStep177(P, Result), Result);
+        ObserveStep('code-editable-3', TryStep178(P, Result), Result);
+        ObserveStep('kind-editable-3', TryStep179(P, Result), Result);
         P.Close();
         ObserveEnd();
         Observer.Expect('open', 'ok ');
@@ -4789,14 +5098,14 @@ codeunit 56699 "PGF Failed Link Beside Tests"
     begin
         Initialize();
         Seed('all', '');
-        ObserveStep('open', TryStep175(P, Result), Result);
-        ObserveStep('last', TryStep176(P, Result), Result);
-        ObserveStep('type', TryStep177(P, Result), Result);
-        ObserveStep('quiet-value', TryStep178(P, Result), Result);
-        ObserveStep('quiet-last', TryStep179(P, Result), Result);
-        ObserveStep('quiet-first', TryStep180(P, Result), Result);
-        ObserveStep('quiet-type', TryStep181(P, Result), Result);
-        ObserveStep('quiet-editable', TryStep182(P, Result), Result);
+        ObserveStep('open', TryStep183(P, Result), Result);
+        ObserveStep('last', TryStep184(P, Result), Result);
+        ObserveStep('type', TryStep185(P, Result), Result);
+        ObserveStep('quiet-value', TryStep186(P, Result), Result);
+        ObserveStep('quiet-last', TryStep187(P, Result), Result);
+        ObserveStep('quiet-first', TryStep188(P, Result), Result);
+        ObserveStep('quiet-type', TryStep189(P, Result), Result);
+        ObserveStep('quiet-editable', TryStep190(P, Result), Result);
         P.Close();
         ObserveEnd();
         Observer.Expect('open', 'ok ');
@@ -4830,15 +5139,15 @@ codeunit 56699 "PGF Failed Link Beside Tests"
     begin
         Initialize();
         Seed('all', 'Q');
-        ObserveStep('open', TryStep175(P, Result), Result);
-        ObserveStep('last', TryStep176(P, Result), Result);
-        ObserveStep('type', TryStep177(P, Result), Result);
-        ObserveStep('quiet-value', TryStep178(P, Result), Result);
-        ObserveStep('quiet-first', TryStep180(P, Result), Result);
-        ObserveStep('quiet-next', TryStep183(P, Result), Result);
-        ObserveStep('quiet-last', TryStep179(P, Result), Result);
-        ObserveStep('quiet-editable', TryStep182(P, Result), Result);
-        ObserveStep('quiet-type', TryStep181(P, Result), Result);
+        ObserveStep('open', TryStep183(P, Result), Result);
+        ObserveStep('last', TryStep184(P, Result), Result);
+        ObserveStep('type', TryStep185(P, Result), Result);
+        ObserveStep('quiet-value', TryStep186(P, Result), Result);
+        ObserveStep('quiet-first', TryStep188(P, Result), Result);
+        ObserveStep('quiet-next', TryStep191(P, Result), Result);
+        ObserveStep('quiet-last', TryStep187(P, Result), Result);
+        ObserveStep('quiet-editable', TryStep190(P, Result), Result);
+        ObserveStep('quiet-type', TryStep189(P, Result), Result);
         P.Close();
         ObserveEnd();
         Observer.Expect('open', 'ok ');
@@ -4873,12 +5182,12 @@ codeunit 56699 "PGF Failed Link Beside Tests"
     begin
         Initialize();
         Seed('all', 'Q');
-        ObserveStep('open', TryStep175(P, Result), Result);
-        ObserveStep('quiet-last', TryStep179(P, Result), Result);
-        ObserveStep('quiet-next', TryStep183(P, Result), Result);
-        ObserveStep('quiet-value', TryStep178(P, Result), Result);
-        ObserveStep('quiet-previous', TryStep184(P, Result), Result);
-        ObserveStep('quiet-type', TryStep181(P, Result), Result);
+        ObserveStep('open', TryStep183(P, Result), Result);
+        ObserveStep('quiet-last', TryStep187(P, Result), Result);
+        ObserveStep('quiet-next', TryStep191(P, Result), Result);
+        ObserveStep('quiet-value', TryStep186(P, Result), Result);
+        ObserveStep('quiet-previous', TryStep192(P, Result), Result);
+        ObserveStep('quiet-type', TryStep189(P, Result), Result);
         P.Close();
         ObserveEnd();
         Observer.Expect('open', 'ok ');
@@ -4906,13 +5215,13 @@ codeunit 56699 "PGF Failed Link Beside Tests"
     begin
         Initialize();
         Seed('all', '');
-        ObserveStep('open', TryStep175(P, Result), Result);
-        ObserveStep('write-note', TryStep185(P, Result), Result);
-        ObserveStep('quiet-last', TryStep179(P, Result), Result);
-        ObserveStep('refresh', TryStep186(P, Result), Result);
-        ObserveStep('quiet-last#2', TryStep179(P, Result), Result);
-        ObserveStep('last', TryStep176(P, Result), Result);
-        ObserveStep('quiet-type', TryStep181(P, Result), Result);
+        ObserveStep('open', TryStep183(P, Result), Result);
+        ObserveStep('write-note', TryStep193(P, Result), Result);
+        ObserveStep('quiet-last', TryStep187(P, Result), Result);
+        ObserveStep('refresh', TryStep194(P, Result), Result);
+        ObserveStep('quiet-last#2', TryStep187(P, Result), Result);
+        ObserveStep('last', TryStep184(P, Result), Result);
+        ObserveStep('quiet-type', TryStep189(P, Result), Result);
         P.Close();
         ObserveEnd();
         Observer.Expect('open', 'ok ');
@@ -4943,9 +5252,9 @@ codeunit 56699 "PGF Failed Link Beside Tests"
     begin
         Initialize();
         Seed('all', '');
-        ObserveStep('open', TryStep175(P, Result), Result);
-        ObserveStep('quiet-new', TryStep187(P, Result), Result);
-        ObserveStep('quiet-type', TryStep181(P, Result), Result);
+        ObserveStep('open', TryStep183(P, Result), Result);
+        ObserveStep('quiet-new', TryStep195(P, Result), Result);
+        ObserveStep('quiet-type', TryStep189(P, Result), Result);
         P.Close();
         ObserveEnd();
         Observer.Expect('open', 'ok ');
@@ -4969,13 +5278,13 @@ codeunit 56699 "PGF Failed Link Beside Tests"
     begin
         Initialize();
         Seed('all', 'Q');
-        ObserveStep('open', TryStep175(P, Result), Result);
-        ObserveStep('write-note', TryStep185(P, Result), Result);
-        ObserveStep('quiet-last', TryStep179(P, Result), Result);
-        ObserveStep('refresh', TryStep186(P, Result), Result);
-        ObserveStep('quiet-last#2', TryStep179(P, Result), Result);
-        ObserveStep('last', TryStep176(P, Result), Result);
-        ObserveStep('quiet-type', TryStep181(P, Result), Result);
+        ObserveStep('open', TryStep183(P, Result), Result);
+        ObserveStep('write-note', TryStep193(P, Result), Result);
+        ObserveStep('quiet-last', TryStep187(P, Result), Result);
+        ObserveStep('refresh', TryStep194(P, Result), Result);
+        ObserveStep('quiet-last#2', TryStep187(P, Result), Result);
+        ObserveStep('last', TryStep184(P, Result), Result);
+        ObserveStep('quiet-type', TryStep189(P, Result), Result);
         P.Close();
         ObserveEnd();
         Observer.Expect('open', 'ok ');
@@ -5005,9 +5314,9 @@ codeunit 56699 "PGF Failed Link Beside Tests"
     begin
         Initialize();
         Seed('all', 'Q');
-        ObserveStep('open', TryStep175(P, Result), Result);
-        ObserveStep('quiet-new', TryStep187(P, Result), Result);
-        ObserveStep('quiet-type', TryStep181(P, Result), Result);
+        ObserveStep('open', TryStep183(P, Result), Result);
+        ObserveStep('quiet-new', TryStep195(P, Result), Result);
+        ObserveStep('quiet-type', TryStep189(P, Result), Result);
         P.Close();
         ObserveEnd();
         Observer.Expect('open', 'ok ');
@@ -5030,9 +5339,9 @@ codeunit 56699 "PGF Failed Link Beside Tests"
     begin
         Initialize();
         Seed('', '');
-        ObserveStep('open', TryStep175(P, Result), Result);
-        ObserveStep('quiet-last', TryStep179(P, Result), Result);
-        ObserveStep('quiet-type', TryStep181(P, Result), Result);
+        ObserveStep('open', TryStep183(P, Result), Result);
+        ObserveStep('quiet-last', TryStep187(P, Result), Result);
+        ObserveStep('quiet-type', TryStep189(P, Result), Result);
         P.Close();
         ObserveEnd();
         Observer.Expect('open', 'ok ');
@@ -5054,14 +5363,14 @@ codeunit 56699 "PGF Failed Link Beside Tests"
     begin
         Initialize();
         Seed('all', '');
-        ObserveStep('open', TryStep188(P, Result), Result);
-        ObserveStep('last', TryStep189(P, Result), Result);
-        ObserveStep('type', TryStep190(P, Result), Result);
-        ObserveStep('quiet-value', TryStep191(P, Result), Result);
-        ObserveStep('quiet-last', TryStep192(P, Result), Result);
-        ObserveStep('quiet-first', TryStep193(P, Result), Result);
-        ObserveStep('quiet-type', TryStep194(P, Result), Result);
-        ObserveStep('quiet-editable', TryStep195(P, Result), Result);
+        ObserveStep('open', TryStep196(P, Result), Result);
+        ObserveStep('last', TryStep197(P, Result), Result);
+        ObserveStep('type', TryStep198(P, Result), Result);
+        ObserveStep('quiet-value', TryStep199(P, Result), Result);
+        ObserveStep('quiet-last', TryStep200(P, Result), Result);
+        ObserveStep('quiet-first', TryStep201(P, Result), Result);
+        ObserveStep('quiet-type', TryStep202(P, Result), Result);
+        ObserveStep('quiet-editable', TryStep203(P, Result), Result);
         P.Close();
         ObserveEnd();
         Observer.Expect('open', 'ok ');
@@ -5095,15 +5404,15 @@ codeunit 56699 "PGF Failed Link Beside Tests"
     begin
         Initialize();
         Seed('all', 'Q');
-        ObserveStep('open', TryStep188(P, Result), Result);
-        ObserveStep('last', TryStep189(P, Result), Result);
-        ObserveStep('type', TryStep190(P, Result), Result);
-        ObserveStep('quiet-value', TryStep191(P, Result), Result);
-        ObserveStep('quiet-first', TryStep193(P, Result), Result);
-        ObserveStep('quiet-next', TryStep196(P, Result), Result);
-        ObserveStep('quiet-last', TryStep192(P, Result), Result);
-        ObserveStep('quiet-editable', TryStep195(P, Result), Result);
-        ObserveStep('quiet-type', TryStep194(P, Result), Result);
+        ObserveStep('open', TryStep196(P, Result), Result);
+        ObserveStep('last', TryStep197(P, Result), Result);
+        ObserveStep('type', TryStep198(P, Result), Result);
+        ObserveStep('quiet-value', TryStep199(P, Result), Result);
+        ObserveStep('quiet-first', TryStep201(P, Result), Result);
+        ObserveStep('quiet-next', TryStep204(P, Result), Result);
+        ObserveStep('quiet-last', TryStep200(P, Result), Result);
+        ObserveStep('quiet-editable', TryStep203(P, Result), Result);
+        ObserveStep('quiet-type', TryStep202(P, Result), Result);
         P.Close();
         ObserveEnd();
         Observer.Expect('open', 'ok ');
@@ -5138,12 +5447,12 @@ codeunit 56699 "PGF Failed Link Beside Tests"
     begin
         Initialize();
         Seed('all', 'Q');
-        ObserveStep('open', TryStep188(P, Result), Result);
-        ObserveStep('quiet-last', TryStep192(P, Result), Result);
-        ObserveStep('quiet-next', TryStep196(P, Result), Result);
-        ObserveStep('quiet-value', TryStep191(P, Result), Result);
-        ObserveStep('quiet-previous', TryStep197(P, Result), Result);
-        ObserveStep('quiet-type', TryStep194(P, Result), Result);
+        ObserveStep('open', TryStep196(P, Result), Result);
+        ObserveStep('quiet-last', TryStep200(P, Result), Result);
+        ObserveStep('quiet-next', TryStep204(P, Result), Result);
+        ObserveStep('quiet-value', TryStep199(P, Result), Result);
+        ObserveStep('quiet-previous', TryStep205(P, Result), Result);
+        ObserveStep('quiet-type', TryStep202(P, Result), Result);
         P.Close();
         ObserveEnd();
         Observer.Expect('open', 'ok ');
@@ -5171,13 +5480,13 @@ codeunit 56699 "PGF Failed Link Beside Tests"
     begin
         Initialize();
         Seed('all', '');
-        ObserveStep('open', TryStep188(P, Result), Result);
-        ObserveStep('write-note', TryStep198(P, Result), Result);
-        ObserveStep('quiet-last', TryStep192(P, Result), Result);
-        ObserveStep('refresh', TryStep199(P, Result), Result);
-        ObserveStep('quiet-last#2', TryStep192(P, Result), Result);
-        ObserveStep('last', TryStep189(P, Result), Result);
-        ObserveStep('quiet-type', TryStep194(P, Result), Result);
+        ObserveStep('open', TryStep196(P, Result), Result);
+        ObserveStep('write-note', TryStep206(P, Result), Result);
+        ObserveStep('quiet-last', TryStep200(P, Result), Result);
+        ObserveStep('refresh', TryStep207(P, Result), Result);
+        ObserveStep('quiet-last#2', TryStep200(P, Result), Result);
+        ObserveStep('last', TryStep197(P, Result), Result);
+        ObserveStep('quiet-type', TryStep202(P, Result), Result);
         P.Close();
         ObserveEnd();
         Observer.Expect('open', 'ok ');
@@ -5208,9 +5517,9 @@ codeunit 56699 "PGF Failed Link Beside Tests"
     begin
         Initialize();
         Seed('all', '');
-        ObserveStep('open', TryStep188(P, Result), Result);
-        ObserveStep('quiet-new', TryStep200(P, Result), Result);
-        ObserveStep('quiet-type', TryStep194(P, Result), Result);
+        ObserveStep('open', TryStep196(P, Result), Result);
+        ObserveStep('quiet-new', TryStep208(P, Result), Result);
+        ObserveStep('quiet-type', TryStep202(P, Result), Result);
         P.Close();
         ObserveEnd();
         Observer.Expect('open', 'ok ');
@@ -5234,13 +5543,13 @@ codeunit 56699 "PGF Failed Link Beside Tests"
     begin
         Initialize();
         Seed('all', 'Q');
-        ObserveStep('open', TryStep188(P, Result), Result);
-        ObserveStep('write-note', TryStep198(P, Result), Result);
-        ObserveStep('quiet-last', TryStep192(P, Result), Result);
-        ObserveStep('refresh', TryStep199(P, Result), Result);
-        ObserveStep('quiet-last#2', TryStep192(P, Result), Result);
-        ObserveStep('last', TryStep189(P, Result), Result);
-        ObserveStep('quiet-type', TryStep194(P, Result), Result);
+        ObserveStep('open', TryStep196(P, Result), Result);
+        ObserveStep('write-note', TryStep206(P, Result), Result);
+        ObserveStep('quiet-last', TryStep200(P, Result), Result);
+        ObserveStep('refresh', TryStep207(P, Result), Result);
+        ObserveStep('quiet-last#2', TryStep200(P, Result), Result);
+        ObserveStep('last', TryStep197(P, Result), Result);
+        ObserveStep('quiet-type', TryStep202(P, Result), Result);
         P.Close();
         ObserveEnd();
         Observer.Expect('open', 'ok ');
@@ -5270,9 +5579,9 @@ codeunit 56699 "PGF Failed Link Beside Tests"
     begin
         Initialize();
         Seed('all', 'Q');
-        ObserveStep('open', TryStep188(P, Result), Result);
-        ObserveStep('quiet-new', TryStep200(P, Result), Result);
-        ObserveStep('quiet-type', TryStep194(P, Result), Result);
+        ObserveStep('open', TryStep196(P, Result), Result);
+        ObserveStep('quiet-new', TryStep208(P, Result), Result);
+        ObserveStep('quiet-type', TryStep202(P, Result), Result);
         P.Close();
         ObserveEnd();
         Observer.Expect('open', 'ok ');
@@ -5295,9 +5604,9 @@ codeunit 56699 "PGF Failed Link Beside Tests"
     begin
         Initialize();
         Seed('', '');
-        ObserveStep('open', TryStep188(P, Result), Result);
-        ObserveStep('quiet-last', TryStep192(P, Result), Result);
-        ObserveStep('quiet-type', TryStep194(P, Result), Result);
+        ObserveStep('open', TryStep196(P, Result), Result);
+        ObserveStep('quiet-last', TryStep200(P, Result), Result);
+        ObserveStep('quiet-type', TryStep202(P, Result), Result);
         P.Close();
         ObserveEnd();
         Observer.Expect('open', 'ok ');
@@ -5319,14 +5628,14 @@ codeunit 56699 "PGF Failed Link Beside Tests"
     begin
         Initialize();
         Seed('all', '');
-        ObserveStep('open', TryStep201(P, Result), Result);
-        ObserveStep('last', TryStep202(P, Result), Result);
-        ObserveStep('type', TryStep203(P, Result), Result);
-        ObserveStep('quiet-value', TryStep204(P, Result), Result);
-        ObserveStep('quiet-last', TryStep205(P, Result), Result);
-        ObserveStep('quiet-first', TryStep206(P, Result), Result);
-        ObserveStep('quiet-type', TryStep207(P, Result), Result);
-        ObserveStep('quiet-editable', TryStep208(P, Result), Result);
+        ObserveStep('open', TryStep209(P, Result), Result);
+        ObserveStep('last', TryStep210(P, Result), Result);
+        ObserveStep('type', TryStep211(P, Result), Result);
+        ObserveStep('quiet-value', TryStep212(P, Result), Result);
+        ObserveStep('quiet-last', TryStep213(P, Result), Result);
+        ObserveStep('quiet-first', TryStep214(P, Result), Result);
+        ObserveStep('quiet-type', TryStep215(P, Result), Result);
+        ObserveStep('quiet-editable', TryStep216(P, Result), Result);
         P.Close();
         ObserveEnd();
         Observer.Expect('open', 'ok ');
@@ -5360,15 +5669,15 @@ codeunit 56699 "PGF Failed Link Beside Tests"
     begin
         Initialize();
         Seed('all', 'Q');
-        ObserveStep('open', TryStep201(P, Result), Result);
-        ObserveStep('last', TryStep202(P, Result), Result);
-        ObserveStep('type', TryStep203(P, Result), Result);
-        ObserveStep('quiet-value', TryStep204(P, Result), Result);
-        ObserveStep('quiet-first', TryStep206(P, Result), Result);
-        ObserveStep('quiet-next', TryStep209(P, Result), Result);
-        ObserveStep('quiet-last', TryStep205(P, Result), Result);
-        ObserveStep('quiet-editable', TryStep208(P, Result), Result);
-        ObserveStep('quiet-type', TryStep207(P, Result), Result);
+        ObserveStep('open', TryStep209(P, Result), Result);
+        ObserveStep('last', TryStep210(P, Result), Result);
+        ObserveStep('type', TryStep211(P, Result), Result);
+        ObserveStep('quiet-value', TryStep212(P, Result), Result);
+        ObserveStep('quiet-first', TryStep214(P, Result), Result);
+        ObserveStep('quiet-next', TryStep217(P, Result), Result);
+        ObserveStep('quiet-last', TryStep213(P, Result), Result);
+        ObserveStep('quiet-editable', TryStep216(P, Result), Result);
+        ObserveStep('quiet-type', TryStep215(P, Result), Result);
         P.Close();
         ObserveEnd();
         Observer.Expect('open', 'ok ');
@@ -5403,14 +5712,14 @@ codeunit 56699 "PGF Failed Link Beside Tests"
     begin
         Initialize();
         Seed('all', '');
-        ObserveStep('open', TryStep210(P, Result), Result);
-        ObserveStep('last', TryStep211(P, Result), Result);
-        ObserveStep('type', TryStep212(P, Result), Result);
-        ObserveStep('quiet-value', TryStep213(P, Result), Result);
-        ObserveStep('quiet-last', TryStep214(P, Result), Result);
-        ObserveStep('quiet-first', TryStep215(P, Result), Result);
-        ObserveStep('quiet-type', TryStep216(P, Result), Result);
-        ObserveStep('quiet-editable', TryStep217(P, Result), Result);
+        ObserveStep('open', TryStep218(P, Result), Result);
+        ObserveStep('last', TryStep219(P, Result), Result);
+        ObserveStep('type', TryStep220(P, Result), Result);
+        ObserveStep('quiet-value', TryStep221(P, Result), Result);
+        ObserveStep('quiet-last', TryStep222(P, Result), Result);
+        ObserveStep('quiet-first', TryStep223(P, Result), Result);
+        ObserveStep('quiet-type', TryStep224(P, Result), Result);
+        ObserveStep('quiet-editable', TryStep225(P, Result), Result);
         P.Close();
         ObserveEnd();
         Observer.Expect('open', 'ok ');
@@ -5444,15 +5753,15 @@ codeunit 56699 "PGF Failed Link Beside Tests"
     begin
         Initialize();
         Seed('all', 'Q');
-        ObserveStep('open', TryStep210(P, Result), Result);
-        ObserveStep('last', TryStep211(P, Result), Result);
-        ObserveStep('type', TryStep212(P, Result), Result);
-        ObserveStep('quiet-value', TryStep213(P, Result), Result);
-        ObserveStep('quiet-first', TryStep215(P, Result), Result);
-        ObserveStep('quiet-next', TryStep218(P, Result), Result);
-        ObserveStep('quiet-last', TryStep214(P, Result), Result);
-        ObserveStep('quiet-editable', TryStep217(P, Result), Result);
-        ObserveStep('quiet-type', TryStep216(P, Result), Result);
+        ObserveStep('open', TryStep218(P, Result), Result);
+        ObserveStep('last', TryStep219(P, Result), Result);
+        ObserveStep('type', TryStep220(P, Result), Result);
+        ObserveStep('quiet-value', TryStep221(P, Result), Result);
+        ObserveStep('quiet-first', TryStep223(P, Result), Result);
+        ObserveStep('quiet-next', TryStep226(P, Result), Result);
+        ObserveStep('quiet-last', TryStep222(P, Result), Result);
+        ObserveStep('quiet-editable', TryStep225(P, Result), Result);
+        ObserveStep('quiet-type', TryStep224(P, Result), Result);
         P.Close();
         ObserveEnd();
         Observer.Expect('open', 'ok ');
@@ -5487,11 +5796,11 @@ codeunit 56699 "PGF Failed Link Beside Tests"
     begin
         Initialize();
         Seed('all', '');
-        ObserveStep('open', TryStep219(P, Result), Result);
-        ObserveStep('last', TryStep220(P, Result), Result);
-        ObserveStep('type', TryStep221(P, Result), Result);
-        ObserveStep('quiet-last', TryStep222(P, Result), Result);
-        ObserveStep('quiet3-last', TryStep223(P, Result), Result);
+        ObserveStep('open', TryStep227(P, Result), Result);
+        ObserveStep('last', TryStep228(P, Result), Result);
+        ObserveStep('type', TryStep229(P, Result), Result);
+        ObserveStep('quiet-last', TryStep230(P, Result), Result);
+        ObserveStep('quiet3-last', TryStep231(P, Result), Result);
         P.Close();
         ObserveEnd();
         Observer.Expect('open', 'ok ');
@@ -5518,11 +5827,11 @@ codeunit 56699 "PGF Failed Link Beside Tests"
     begin
         Initialize();
         Seed('all', '');
-        ObserveStep('open', TryStep224(P, Result), Result);
-        ObserveStep('last', TryStep225(P, Result), Result);
-        ObserveStep('type', TryStep226(P, Result), Result);
-        ObserveStep('last2', TryStep227(P, Result), Result);
-        ObserveStep('type2', TryStep228(P, Result), Result);
+        ObserveStep('open', TryStep232(P, Result), Result);
+        ObserveStep('last', TryStep233(P, Result), Result);
+        ObserveStep('type', TryStep234(P, Result), Result);
+        ObserveStep('last2', TryStep235(P, Result), Result);
+        ObserveStep('type2', TryStep236(P, Result), Result);
         P.Close();
         ObserveEnd();
         Observer.Expect('open', 'ok ');
@@ -5550,11 +5859,11 @@ codeunit 56699 "PGF Failed Link Beside Tests"
     begin
         Initialize();
         Seed('H1', '');
-        ObserveStep('open', TryStep229(P, Result), Result);
-        ObserveStep('last', TryStep230(P, Result), Result);
-        ObserveStep('type', TryStep231(P, Result), Result);
-        ObserveStep('last2', TryStep232(P, Result), Result);
-        ObserveStep('type2', TryStep233(P, Result), Result);
+        ObserveStep('open', TryStep237(P, Result), Result);
+        ObserveStep('last', TryStep238(P, Result), Result);
+        ObserveStep('type', TryStep239(P, Result), Result);
+        ObserveStep('last2', TryStep240(P, Result), Result);
+        ObserveStep('type2', TryStep241(P, Result), Result);
         P.Close();
         ObserveEnd();
         Observer.Expect('open', 'ok ');
@@ -5582,11 +5891,11 @@ codeunit 56699 "PGF Failed Link Beside Tests"
     begin
         Initialize();
         Seed('K1', '');
-        ObserveStep('open', TryStep229(P, Result), Result);
-        ObserveStep('last', TryStep230(P, Result), Result);
-        ObserveStep('type', TryStep231(P, Result), Result);
-        ObserveStep('last2', TryStep232(P, Result), Result);
-        ObserveStep('type2', TryStep233(P, Result), Result);
+        ObserveStep('open', TryStep237(P, Result), Result);
+        ObserveStep('last', TryStep238(P, Result), Result);
+        ObserveStep('type', TryStep239(P, Result), Result);
+        ObserveStep('last2', TryStep240(P, Result), Result);
+        ObserveStep('type2', TryStep241(P, Result), Result);
         P.Close();
         ObserveEnd();
         Observer.Expect('open', 'ok ');
@@ -5614,11 +5923,11 @@ codeunit 56699 "PGF Failed Link Beside Tests"
     begin
         Initialize();
         Seed('all', '');
-        ObserveStep('open', TryStep234(P, Result), Result);
-        ObserveStep('last', TryStep235(P, Result), Result);
-        ObserveStep('type', TryStep236(P, Result), Result);
-        ObserveStep('quiet-last', TryStep237(P, Result), Result);
-        ObserveStep('quiet-type', TryStep238(P, Result), Result);
+        ObserveStep('open', TryStep242(P, Result), Result);
+        ObserveStep('last', TryStep243(P, Result), Result);
+        ObserveStep('type', TryStep244(P, Result), Result);
+        ObserveStep('quiet-last', TryStep245(P, Result), Result);
+        ObserveStep('quiet-type', TryStep246(P, Result), Result);
         P.Close();
         ObserveEnd();
         Observer.Expect('open', 'ok ');
@@ -5646,11 +5955,11 @@ codeunit 56699 "PGF Failed Link Beside Tests"
     begin
         Initialize();
         Seed('all', 'Q');
-        ObserveStep('open', TryStep234(P, Result), Result);
-        ObserveStep('last', TryStep235(P, Result), Result);
-        ObserveStep('type', TryStep236(P, Result), Result);
-        ObserveStep('quiet-value', TryStep239(P, Result), Result);
-        ObserveStep('quiet-last', TryStep237(P, Result), Result);
+        ObserveStep('open', TryStep242(P, Result), Result);
+        ObserveStep('last', TryStep243(P, Result), Result);
+        ObserveStep('type', TryStep244(P, Result), Result);
+        ObserveStep('quiet-value', TryStep247(P, Result), Result);
+        ObserveStep('quiet-last', TryStep245(P, Result), Result);
         P.Close();
         ObserveEnd();
         Observer.Expect('open', 'ok ');
@@ -5677,11 +5986,11 @@ codeunit 56699 "PGF Failed Link Beside Tests"
     begin
         Initialize();
         Seed('all', '');
-        ObserveStep('open', TryStep240(P, Result), Result);
-        ObserveStep('last', TryStep241(P, Result), Result);
-        ObserveStep('type', TryStep242(P, Result), Result);
-        ObserveStep('refresh', TryStep243(P, Result), Result);
-        ObserveStep('last#2', TryStep241(P, Result), Result);
+        ObserveStep('open', TryStep248(P, Result), Result);
+        ObserveStep('last', TryStep249(P, Result), Result);
+        ObserveStep('type', TryStep250(P, Result), Result);
+        ObserveStep('refresh', TryStep251(P, Result), Result);
+        ObserveStep('last#2', TryStep249(P, Result), Result);
         P.Close();
         ObserveEnd();
         Observer.Expect('open', 'ok ');
@@ -5708,11 +6017,11 @@ codeunit 56699 "PGF Failed Link Beside Tests"
     begin
         Initialize();
         Seed('', '');
-        ObserveStep('open', TryStep240(P, Result), Result);
-        ObserveStep('last', TryStep241(P, Result), Result);
-        ObserveStep('type', TryStep242(P, Result), Result);
-        ObserveStep('refresh', TryStep243(P, Result), Result);
-        ObserveStep('last#2', TryStep241(P, Result), Result);
+        ObserveStep('open', TryStep248(P, Result), Result);
+        ObserveStep('last', TryStep249(P, Result), Result);
+        ObserveStep('type', TryStep250(P, Result), Result);
+        ObserveStep('refresh', TryStep251(P, Result), Result);
+        ObserveStep('last#2', TryStep249(P, Result), Result);
         P.Close();
         ObserveEnd();
         Observer.Expect('open', 'ok ');
@@ -5739,10 +6048,10 @@ codeunit 56699 "PGF Failed Link Beside Tests"
     begin
         Initialize();
         Seed('all', '');
-        ObserveStep('open', TryStep240(P, Result), Result);
-        ObserveStep('note-editable', TryStep244(P, Result), Result);
-        ObserveStep('code-editable', TryStep245(P, Result), Result);
-        ObserveStep('kind-editable', TryStep246(P, Result), Result);
+        ObserveStep('open', TryStep248(P, Result), Result);
+        ObserveStep('note-editable', TryStep252(P, Result), Result);
+        ObserveStep('code-editable', TryStep253(P, Result), Result);
+        ObserveStep('kind-editable', TryStep254(P, Result), Result);
         P.Close();
         ObserveEnd();
         Observer.Expect('open', 'ok ');
@@ -5759,6 +6068,203 @@ codeunit 56699 "PGF Failed Link Beside Tests"
     end;
 
     [Test]
+    procedure Document_Factbox_Refused_Moves()
+    var
+        P: TestPage "PGF Document Lines Factbox";
+        Result: Text;
+    begin
+        Initialize();
+        Seed('all', '');
+        ObserveStep('open', TryStep248(P, Result), Result);
+        ObserveStep('first', TryStep255(P, Result), Result);
+        ObserveStep('next', TryStep256(P, Result), Result);
+        ObserveStep('previous', TryStep257(P, Result), Result);
+        ObserveStep('last', TryStep249(P, Result), Result);
+        ObserveStep('type', TryStep250(P, Result), Result);
+        P.Close();
+        ObserveEnd();
+        Observer.Expect('open', 'ok ');
+        Observer.Expect('log-open', 'NEW(H1 0) AGCR(H1 0)');
+        Observer.Expect('first', 'ok No');
+        Observer.Expect('log-first', '');
+        Observer.Expect('next', 'ok No');
+        Observer.Expect('log-next', '');
+        Observer.Expect('previous', 'ok No');
+        Observer.Expect('log-previous', '');
+        Observer.Expect('last', 'ok No');
+        Observer.Expect('log-last', '');
+        Observer.Expect('type|text', 'The row does not exist on the TestPage.');
+        Observer.Expect('type|code', 'TestRowNotFound');
+        Observer.Expect('log-type', '');
+        Observer.Expect('log-close', '');
+        Observer.Expect('stored', 'H1:note 1:K1;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Document_Factbox_Refused_Read()
+    var
+        P: TestPage "PGF Document Lines Factbox";
+        Result: Text;
+    begin
+        Initialize();
+        Seed('all', '');
+        ObserveStep('open', TryStep248(P, Result), Result);
+        ObserveStep('value', TryStep258(P, Result), Result);
+        ObserveStep('editable', TryStep259(P, Result), Result);
+        ObserveStep('last', TryStep249(P, Result), Result);
+        P.Close();
+        ObserveEnd();
+        Observer.Expect('open', 'ok ');
+        Observer.Expect('log-open', 'NEW(H1 0) AGCR(H1 0)');
+        Observer.Expect('value', 'ok ');
+        Observer.Expect('log-value', '');
+        Observer.Expect('editable', 'ok No');
+        Observer.Expect('log-editable', '');
+        Observer.Expect('last', 'ok No');
+        Observer.Expect('log-last', '');
+        Observer.Expect('log-close', '');
+        Observer.Expect('stored', 'H1:note 1:K1;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Document_Factbox_Refused_HostSteps()
+    var
+        P: TestPage "PGF Document Lines Factbox";
+        Result: Text;
+    begin
+        Initialize();
+        Seed('all', '');
+        ObserveStep('open', TryStep248(P, Result), Result);
+        ObserveStep('write-note', TryStep260(P, Result), Result);
+        ObserveStep('host-new', TryStep261(P, Result), Result);
+        P.Close();
+        ObserveEnd();
+        Observer.Expect('open', 'ok ');
+        Observer.Expect('log-open', 'NEW(H1 0) AGCR(H1 0)');
+        Observer.Expect('write-note', 'ok ');
+        Observer.Expect('log-write-note', '');
+        Observer.Expect('host-new', 'ok ');
+        Observer.Expect('log-host-new', '');
+        Observer.Expect('log-close', '');
+        Observer.Expect('stored', 'H1:n:K1;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Document_Factbox_Accepted_Moves()
+    var
+        P: TestPage "PGF Document Lines Factbox";
+        Result: Text;
+    begin
+        Initialize();
+        Seed('', '');
+        ObserveStep('open', TryStep248(P, Result), Result);
+        ObserveStep('first', TryStep255(P, Result), Result);
+        ObserveStep('next', TryStep256(P, Result), Result);
+        ObserveStep('previous', TryStep257(P, Result), Result);
+        ObserveStep('last', TryStep249(P, Result), Result);
+        ObserveStep('type', TryStep250(P, Result), Result);
+        P.Close();
+        ObserveEnd();
+        Observer.Expect('open', 'ok ');
+        Observer.Expect('log-open', 'NEW(H1 0) AGCR(H1 0)');
+        Observer.Expect('first', 'ok No');
+        Observer.Expect('log-first', '');
+        Observer.Expect('next', 'ok No');
+        Observer.Expect('log-next', '');
+        Observer.Expect('previous', 'ok No');
+        Observer.Expect('log-previous', '');
+        Observer.Expect('last', 'ok No');
+        Observer.Expect('log-last', '');
+        Observer.Expect('type|text', 'The row does not exist on the TestPage.');
+        Observer.Expect('type|code', 'TestRowNotFound');
+        Observer.Expect('log-type', '');
+        Observer.Expect('log-close', '');
+        Observer.Expect('stored', 'H1:note 1:K1;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Document_Factbox_Accepted_New()
+    var
+        P: TestPage "PGF Document Lines Factbox";
+        Result: Text;
+    begin
+        Initialize();
+        Seed('', '');
+        ObserveStep('open', TryStep248(P, Result), Result);
+        ObserveStep('new', TryStep262(P, Result), Result);
+        ObserveStep('type', TryStep250(P, Result), Result);
+        ObserveStep('last', TryStep249(P, Result), Result);
+        P.Close();
+        ObserveEnd();
+        Observer.Expect('open', 'ok ');
+        Observer.Expect('log-open', 'NEW(H1 0) AGCR(H1 0)');
+        Observer.Expect('new', 'ok ');
+        Observer.Expect('log-new', 'V(H1) NEW(H1 0) AGCR(H1 0)');
+        Observer.Expect('type', 'ok ');
+        Observer.Expect('log-type', '');
+        Observer.Expect('last', 'ok No');
+        Observer.Expect('log-last', '');
+        Observer.Expect('log-close', '');
+        Observer.Expect('stored', 'H1:note 1:K1;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Document_Factbox_Accepted_Read()
+    var
+        P: TestPage "PGF Document Lines Factbox";
+        Result: Text;
+    begin
+        Initialize();
+        Seed('', '');
+        ObserveStep('open', TryStep248(P, Result), Result);
+        ObserveStep('value', TryStep258(P, Result), Result);
+        ObserveStep('editable', TryStep259(P, Result), Result);
+        ObserveStep('last', TryStep249(P, Result), Result);
+        P.Close();
+        ObserveEnd();
+        Observer.Expect('open', 'ok ');
+        Observer.Expect('log-open', 'NEW(H1 0) AGCR(H1 0)');
+        Observer.Expect('value', 'ok ');
+        Observer.Expect('log-value', '');
+        Observer.Expect('editable', 'ok No');
+        Observer.Expect('log-editable', '');
+        Observer.Expect('last', 'ok No');
+        Observer.Expect('log-last', '');
+        Observer.Expect('log-close', '');
+        Observer.Expect('stored', 'H1:note 1:K1;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Document_Factbox_Accepted_HostSteps()
+    var
+        P: TestPage "PGF Document Lines Factbox";
+        Result: Text;
+    begin
+        Initialize();
+        Seed('', '');
+        ObserveStep('open', TryStep248(P, Result), Result);
+        ObserveStep('write-note', TryStep260(P, Result), Result);
+        ObserveStep('host-new', TryStep261(P, Result), Result);
+        P.Close();
+        ObserveEnd();
+        Observer.Expect('open', 'ok ');
+        Observer.Expect('log-open', 'NEW(H1 0) AGCR(H1 0)');
+        Observer.Expect('write-note', 'ok ');
+        Observer.Expect('log-write-note', '');
+        Observer.Expect('host-new', 'ok ');
+        Observer.Expect('log-host-new', '');
+        Observer.Expect('log-close', '');
+        Observer.Expect('stored', 'H1:n:K1;');
+        Observer.Verify();
+    end;
+
+    [Test]
     procedure Document_RelationMissing()
     var
         P: TestPage "PGF Document Relation Link";
@@ -5766,9 +6272,9 @@ codeunit 56699 "PGF Failed Link Beside Tests"
     begin
         Initialize();
         Seed('', '');
-        ObserveStep('open', TryStep247(P, Result), Result);
-        ObserveStep('last', TryStep248(P, Result), Result);
-        ObserveStep('type', TryStep249(P, Result), Result);
+        ObserveStep('open', TryStep263(P, Result), Result);
+        ObserveStep('last', TryStep264(P, Result), Result);
+        ObserveStep('type', TryStep265(P, Result), Result);
         ObserveEnd();
         Observer.Expect('open|text', 'The field Head Code of table PGF Relation Row contains a value (H1) that cannot be found in the related table (PGF Known Code).');
         Observer.Expect('open|code', 'TestWrapped');
@@ -5792,9 +6298,9 @@ codeunit 56699 "PGF Failed Link Beside Tests"
     begin
         Initialize();
         Seed('', 'R');
-        ObserveStep('open', TryStep247(P, Result), Result);
-        ObserveStep('last', TryStep248(P, Result), Result);
-        ObserveStep('type', TryStep249(P, Result), Result);
+        ObserveStep('open', TryStep263(P, Result), Result);
+        ObserveStep('last', TryStep264(P, Result), Result);
+        ObserveStep('type', TryStep265(P, Result), Result);
         P.Close();
         ObserveEnd();
         Observer.Expect('open', 'ok ');
@@ -5816,10 +6322,10 @@ codeunit 56699 "PGF Failed Link Beside Tests"
     begin
         Initialize();
         Seed('', '');
-        ObserveStep('open', TryStep247(P, Result), Result);
-        ObserveStep('write-note', TryStep250(P, Result), Result);
-        ObserveStep('refresh', TryStep251(P, Result), Result);
-        ObserveStep('last', TryStep248(P, Result), Result);
+        ObserveStep('open', TryStep263(P, Result), Result);
+        ObserveStep('write-note', TryStep266(P, Result), Result);
+        ObserveStep('refresh', TryStep267(P, Result), Result);
+        ObserveStep('last', TryStep264(P, Result), Result);
         ObserveEnd();
         Observer.Expect('open|text', 'The field Head Code of table PGF Relation Row contains a value (H1) that cannot be found in the related table (PGF Known Code).');
         Observer.Expect('open|code', 'TestWrapped');
@@ -5846,11 +6352,11 @@ codeunit 56699 "PGF Failed Link Beside Tests"
     begin
         Initialize();
         Seed('', '');
-        ObserveStep('open', TryStep252(P, Result), Result);
-        ObserveStep('last', TryStep253(P, Result), Result);
-        ObserveStep('type', TryStep254(P, Result), Result);
-        ObserveStep('quiet-last', TryStep255(P, Result), Result);
-        ObserveStep('quiet-type', TryStep256(P, Result), Result);
+        ObserveStep('open', TryStep268(P, Result), Result);
+        ObserveStep('last', TryStep269(P, Result), Result);
+        ObserveStep('type', TryStep270(P, Result), Result);
+        ObserveStep('quiet-last', TryStep271(P, Result), Result);
+        ObserveStep('quiet-type', TryStep272(P, Result), Result);
         ObserveEnd();
         Observer.Expect('open|text', 'The field Head Code of table PGF Relation Row contains a value (H1) that cannot be found in the related table (PGF Known Code).');
         Observer.Expect('open|code', 'TestWrapped');
@@ -5880,8 +6386,8 @@ codeunit 56699 "PGF Failed Link Beside Tests"
     begin
         Initialize();
         Seed('K1', '');
-        ObserveStep('open', TryStep257(P, Result), Result);
-        ObserveStep('last', TryStep258(P, Result), Result);
+        ObserveStep('open', TryStep273(P, Result), Result);
+        ObserveStep('last', TryStep274(P, Result), Result);
         P.Close();
         ObserveEnd();
         Observer.Expect('open', 'ok ');
@@ -5901,8 +6407,8 @@ codeunit 56699 "PGF Failed Link Beside Tests"
     begin
         Initialize();
         Seed('H1', '');
-        ObserveStep('open', TryStep257(P, Result), Result);
-        ObserveStep('last', TryStep258(P, Result), Result);
+        ObserveStep('open', TryStep273(P, Result), Result);
+        ObserveStep('last', TryStep274(P, Result), Result);
         P.Close();
         ObserveEnd();
         Observer.Expect('open', 'ok ');
@@ -5922,8 +6428,8 @@ codeunit 56699 "PGF Failed Link Beside Tests"
     begin
         Initialize();
         Seed('K1', '');
-        ObserveStep('open', TryStep259(P, Result), Result);
-        ObserveStep('last', TryStep260(P, Result), Result);
+        ObserveStep('open', TryStep275(P, Result), Result);
+        ObserveStep('last', TryStep276(P, Result), Result);
         P.Close();
         ObserveEnd();
         Observer.Expect('open', 'ok ');
@@ -5943,8 +6449,8 @@ codeunit 56699 "PGF Failed Link Beside Tests"
     begin
         Initialize();
         Seed('H1', '');
-        ObserveStep('open', TryStep259(P, Result), Result);
-        ObserveStep('last', TryStep260(P, Result), Result);
+        ObserveStep('open', TryStep275(P, Result), Result);
+        ObserveStep('last', TryStep276(P, Result), Result);
         P.Close();
         ObserveEnd();
         Observer.Expect('open', 'ok ');
@@ -5964,8 +6470,8 @@ codeunit 56699 "PGF Failed Link Beside Tests"
     begin
         Initialize();
         Seed('K1', '');
-        ObserveStep('open', TryStep261(P, Result), Result);
-        ObserveStep('last', TryStep262(P, Result), Result);
+        ObserveStep('open', TryStep277(P, Result), Result);
+        ObserveStep('last', TryStep278(P, Result), Result);
         P.Close();
         ObserveEnd();
         Observer.Expect('open', 'ok ');
@@ -5985,8 +6491,8 @@ codeunit 56699 "PGF Failed Link Beside Tests"
     begin
         Initialize();
         Seed('H1', '');
-        ObserveStep('open', TryStep261(P, Result), Result);
-        ObserveStep('last', TryStep262(P, Result), Result);
+        ObserveStep('open', TryStep277(P, Result), Result);
+        ObserveStep('last', TryStep278(P, Result), Result);
         P.Close();
         ObserveEnd();
         Observer.Expect('open', 'ok ');
@@ -6006,8 +6512,8 @@ codeunit 56699 "PGF Failed Link Beside Tests"
     begin
         Initialize();
         Seed('K1', '');
-        ObserveStep('open', TryStep263(P, Result), Result);
-        ObserveStep('last', TryStep264(P, Result), Result);
+        ObserveStep('open', TryStep279(P, Result), Result);
+        ObserveStep('last', TryStep280(P, Result), Result);
         P.Close();
         ObserveEnd();
         Observer.Expect('open', 'ok ');
@@ -6027,8 +6533,8 @@ codeunit 56699 "PGF Failed Link Beside Tests"
     begin
         Initialize();
         Seed('H1', '');
-        ObserveStep('open', TryStep263(P, Result), Result);
-        ObserveStep('last', TryStep264(P, Result), Result);
+        ObserveStep('open', TryStep279(P, Result), Result);
+        ObserveStep('last', TryStep280(P, Result), Result);
         P.Close();
         ObserveEnd();
         Observer.Expect('open', 'ok ');
@@ -6239,7 +6745,7 @@ table 56707 "PGF Code First Row"
     }
 }
 
-codeunit 56708 "PGF Link Log"
+codeunit 56001 "PGF Link Log"
 {
     SingleInstance = true;
 
