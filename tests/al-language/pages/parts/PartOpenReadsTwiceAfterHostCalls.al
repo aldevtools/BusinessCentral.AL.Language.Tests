@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/page/page-update-method
 // Scope: in-scope
-// Fixtures used: Probe Observer (69160); the tables of pages/parts/PartOpenReadsTwiceOpenPage.al (LT SF Day Row and Day Host); own
+// Fixtures used: Probe Observer (69160); the tables LT SF Day Row and LT SF Day Host of testpage/PnF06FindListMoves.al; own
 //   walker codeunit 67789, own pages 67790 to 67794 (copies of that file's parts and hosts), test codeunit 67790
 // local object: what the calls after the open read are what the tests measure.
 // Probe (al-runner issue 10741, review of runner PR 11654): the three cells of PartOpenReadsTwiceOpenPage.al whose OnOpenPage
@@ -421,7 +421,7 @@ codeunit 67790 "PAG HC After Host Calls Tests"
         Moved: Boolean;
     begin
         Initialize();
-        // A warm open first, as the cells above.
+        // A warm open first, as PartOpenReadsTwiceOpenPage.al's cells.
         Host.OpenView();
         Host.Close();
         Warm();
@@ -443,7 +443,7 @@ codeunit 67790 "PAG HC After Host Calls Tests"
         Moved: Boolean;
     begin
         Initialize();
-        // A warm open first, as the cells above.
+        // A warm open first, as PartOpenReadsTwiceOpenPage.al's cells.
         Host.OpenView();
         Host.Close();
         Warm();
@@ -466,7 +466,7 @@ codeunit 67790 "PAG HC After Host Calls Tests"
         Moved: Boolean;
     begin
         Initialize();
-        // A warm open first, as the cells above.
+        // A warm open first, as PartOpenReadsTwiceOpenPage.al's cells.
         Host.OpenView();
         Host.Close();
         Warm();
@@ -489,7 +489,7 @@ codeunit 67790 "PAG HC After Host Calls Tests"
         Moved: Boolean;
     begin
         Initialize();
-        // A warm open first, as the cells above.
+        // A warm open first, as PartOpenReadsTwiceOpenPage.al's cells.
         Host.OpenView();
         Host.Close();
         Warm();
@@ -511,7 +511,7 @@ codeunit 67790 "PAG HC After Host Calls Tests"
         Moved: Boolean;
     begin
         Initialize();
-        // A warm open first, as the cells above.
+        // A warm open first, as PartOpenReadsTwiceOpenPage.al's cells.
         Host.OpenView();
         Host.Close();
         Warm();
@@ -535,7 +535,7 @@ codeunit 67790 "PAG HC After Host Calls Tests"
         Moved: Boolean;
     begin
         Initialize();
-        // A warm open first, as the cells above.
+        // A warm open first, as PartOpenReadsTwiceOpenPage.al's cells.
         Host.OpenView();
         Host.Close();
         Warm();
@@ -543,6 +543,8 @@ codeunit 67790 "PAG HC After Host Calls Tests"
         Observer.Observe('open', Host.Lines."Day No.".Value() + '|' + MovesSqueeze(Walker.Take()));
         Moved := TryTypeCodeCardFirst(Host);
         Observer.Observe('type Code', Format(Moved) + '|' + Host.Lines."Day No.".Value() + '|' + MovesSqueeze(Walker.Take()));
+        if not Moved then
+            Observer.ObserveError('type Code error');
         Host.Close();
         Observer.Observe('close', MovesSqueeze(Walker.Take()));
         Cleanup();
@@ -557,7 +559,7 @@ codeunit 67790 "PAG HC After Host Calls Tests"
         Moved: Boolean;
     begin
         Initialize();
-        // A warm open first, as the cells above.
+        // A warm open first, as PartOpenReadsTwiceOpenPage.al's cells.
         Host.OpenView();
         Host.Close();
         Warm();
@@ -579,7 +581,7 @@ codeunit 67790 "PAG HC After Host Calls Tests"
         Moved: Boolean;
     begin
         Initialize();
-        // A warm open first, as the cells above.
+        // A warm open first, as PartOpenReadsTwiceOpenPage.al's cells.
         Host.OpenView();
         Host.Close();
         Warm();
@@ -603,7 +605,7 @@ codeunit 67790 "PAG HC After Host Calls Tests"
         Moved: Boolean;
     begin
         Initialize();
-        // A warm open first, as the cells above.
+        // A warm open first, as PartOpenReadsTwiceOpenPage.al's cells.
         Host.OpenView();
         Host.Close();
         Warm();
@@ -625,7 +627,7 @@ codeunit 67790 "PAG HC After Host Calls Tests"
         Moved: Boolean;
     begin
         Initialize();
-        // A warm open first, as the cells above.
+        // A warm open first, as PartOpenReadsTwiceOpenPage.al's cells.
         Host.OpenView();
         Host.Close();
         Warm();
@@ -649,7 +651,7 @@ codeunit 67790 "PAG HC After Host Calls Tests"
         Moved: Boolean;
     begin
         Initialize();
-        // A warm open first, as the cells above.
+        // A warm open first, as PartOpenReadsTwiceOpenPage.al's cells.
         Host.OpenView();
         Host.Close();
         Warm();
@@ -673,7 +675,7 @@ codeunit 67790 "PAG HC After Host Calls Tests"
         Moved: Boolean;
     begin
         Initialize();
-        // A warm open first, as the cells above.
+        // A warm open first, as PartOpenReadsTwiceOpenPage.al's cells.
         Host.OpenView();
         Host.Close();
         Warm();
@@ -695,7 +697,7 @@ codeunit 67790 "PAG HC After Host Calls Tests"
         Moved: Boolean;
     begin
         Initialize();
-        // A warm open first, as the cells above.
+        // A warm open first, as PartOpenReadsTwiceOpenPage.al's cells.
         Host.OpenView();
         Host.Close();
         Warm();
@@ -718,7 +720,7 @@ codeunit 67790 "PAG HC After Host Calls Tests"
         Moved: Boolean;
     begin
         Initialize();
-        // A warm open first, as the cells above.
+        // A warm open first, as PartOpenReadsTwiceOpenPage.al's cells.
         Host.OpenView();
         Host.Close();
         Warm();
@@ -741,7 +743,7 @@ codeunit 67790 "PAG HC After Host Calls Tests"
         Moved: Boolean;
     begin
         Initialize();
-        // A warm open first, as the cells above.
+        // A warm open first, as PartOpenReadsTwiceOpenPage.al's cells.
         Host.OpenView();
         Host.Close();
         Warm();
@@ -763,7 +765,7 @@ codeunit 67790 "PAG HC After Host Calls Tests"
         Moved: Boolean;
     begin
         Initialize();
-        // A warm open first, as the cells above.
+        // A warm open first, as PartOpenReadsTwiceOpenPage.al's cells.
         Host.OpenView();
         Host.Close();
         Warm();
@@ -787,7 +789,7 @@ codeunit 67790 "PAG HC After Host Calls Tests"
         Moved: Boolean;
     begin
         Initialize();
-        // A warm open first, as the cells above.
+        // A warm open first, as PartOpenReadsTwiceOpenPage.al's cells.
         Host.OpenView();
         Host.Close();
         Warm();
@@ -795,6 +797,8 @@ codeunit 67790 "PAG HC After Host Calls Tests"
         Observer.Observe('open', Host.Lines."Day No.".Value() + '|' + MovesSqueeze(Walker.Take()));
         Moved := TryTypeCodeCardGet(Host);
         Observer.Observe('type Code', Format(Moved) + '|' + Host.Lines."Day No.".Value() + '|' + MovesSqueeze(Walker.Take()));
+        if not Moved then
+            Observer.ObserveError('type Code error');
         Host.Close();
         Observer.Observe('close', MovesSqueeze(Walker.Take()));
         Cleanup();
@@ -809,7 +813,7 @@ codeunit 67790 "PAG HC After Host Calls Tests"
         Moved: Boolean;
     begin
         Initialize();
-        // A warm open first, as the cells above.
+        // A warm open first, as PartOpenReadsTwiceOpenPage.al's cells.
         Host.OpenView();
         Host.Close();
         Warm();
@@ -831,7 +835,7 @@ codeunit 67790 "PAG HC After Host Calls Tests"
         Moved: Boolean;
     begin
         Initialize();
-        // A warm open first, as the cells above.
+        // A warm open first, as PartOpenReadsTwiceOpenPage.al's cells.
         Host.OpenView();
         Host.Close();
         Warm();
@@ -855,7 +859,7 @@ codeunit 67790 "PAG HC After Host Calls Tests"
         Moved: Boolean;
     begin
         Initialize();
-        // A warm open first, as the cells above.
+        // A warm open first, as PartOpenReadsTwiceOpenPage.al's cells.
         Host.OpenView();
         Host.Close();
         Warm();
@@ -877,7 +881,7 @@ codeunit 67790 "PAG HC After Host Calls Tests"
         Moved: Boolean;
     begin
         Initialize();
-        // A warm open first, as the cells above.
+        // A warm open first, as PartOpenReadsTwiceOpenPage.al's cells.
         Host.OpenView();
         Host.Close();
         Warm();
@@ -901,7 +905,7 @@ codeunit 67790 "PAG HC After Host Calls Tests"
         Moved: Boolean;
     begin
         Initialize();
-        // A warm open first, as the cells above.
+        // A warm open first, as PartOpenReadsTwiceOpenPage.al's cells.
         Host.OpenView();
         Host.Close();
         Warm();
@@ -925,7 +929,7 @@ codeunit 67790 "PAG HC After Host Calls Tests"
         Moved: Boolean;
     begin
         Initialize();
-        // A warm open first, as the cells above.
+        // A warm open first, as PartOpenReadsTwiceOpenPage.al's cells.
         Host.OpenEdit();
         Host.Close();
         Warm();
@@ -947,7 +951,7 @@ codeunit 67790 "PAG HC After Host Calls Tests"
         Moved: Boolean;
     begin
         Initialize();
-        // A warm open first, as the cells above.
+        // A warm open first, as PartOpenReadsTwiceOpenPage.al's cells.
         Host.OpenEdit();
         Host.Close();
         Warm();
@@ -970,7 +974,7 @@ codeunit 67790 "PAG HC After Host Calls Tests"
         Moved: Boolean;
     begin
         Initialize();
-        // A warm open first, as the cells above.
+        // A warm open first, as PartOpenReadsTwiceOpenPage.al's cells.
         Host.OpenEdit();
         Host.Close();
         Warm();
@@ -993,7 +997,7 @@ codeunit 67790 "PAG HC After Host Calls Tests"
         Moved: Boolean;
     begin
         Initialize();
-        // A warm open first, as the cells above.
+        // A warm open first, as PartOpenReadsTwiceOpenPage.al's cells.
         Host.OpenEdit();
         Host.Close();
         Warm();
@@ -1015,7 +1019,7 @@ codeunit 67790 "PAG HC After Host Calls Tests"
         Moved: Boolean;
     begin
         Initialize();
-        // A warm open first, as the cells above.
+        // A warm open first, as PartOpenReadsTwiceOpenPage.al's cells.
         Host.OpenEdit();
         Host.Close();
         Warm();
@@ -1039,7 +1043,7 @@ codeunit 67790 "PAG HC After Host Calls Tests"
         Moved: Boolean;
     begin
         Initialize();
-        // A warm open first, as the cells above.
+        // A warm open first, as PartOpenReadsTwiceOpenPage.al's cells.
         Host.OpenEdit();
         Host.Close();
         Warm();
@@ -1047,6 +1051,8 @@ codeunit 67790 "PAG HC After Host Calls Tests"
         Observer.Observe('open', Host.Lines."Day No.".Value() + '|' + MovesSqueeze(Walker.Take()));
         Moved := TryTypeCodePlus(Host);
         Observer.Observe('type Code', Format(Moved) + '|' + Host.Lines."Day No.".Value() + '|' + MovesSqueeze(Walker.Take()));
+        if not Moved then
+            Observer.ObserveError('type Code error');
         Host.Close();
         Observer.Observe('close', MovesSqueeze(Walker.Take()));
         Cleanup();
@@ -1061,7 +1067,7 @@ codeunit 67790 "PAG HC After Host Calls Tests"
         Moved: Boolean;
     begin
         Initialize();
-        // A warm open first, as the cells above.
+        // A warm open first, as PartOpenReadsTwiceOpenPage.al's cells.
         Host.OpenEdit();
         Host.Close();
         Warm();
@@ -1083,7 +1089,7 @@ codeunit 67790 "PAG HC After Host Calls Tests"
         Moved: Boolean;
     begin
         Initialize();
-        // A warm open first, as the cells above.
+        // A warm open first, as PartOpenReadsTwiceOpenPage.al's cells.
         Host.OpenEdit();
         Host.Close();
         Warm();
@@ -1107,7 +1113,7 @@ codeunit 67790 "PAG HC After Host Calls Tests"
         Moved: Boolean;
     begin
         Initialize();
-        // A warm open first, as the cells above.
+        // A warm open first, as PartOpenReadsTwiceOpenPage.al's cells.
         Host.OpenEdit();
         Host.Close();
         Warm();
@@ -1129,7 +1135,7 @@ codeunit 67790 "PAG HC After Host Calls Tests"
         Moved: Boolean;
     begin
         Initialize();
-        // A warm open first, as the cells above.
+        // A warm open first, as PartOpenReadsTwiceOpenPage.al's cells.
         Host.OpenEdit();
         Host.Close();
         Warm();
@@ -1153,7 +1159,7 @@ codeunit 67790 "PAG HC After Host Calls Tests"
         Moved: Boolean;
     begin
         Initialize();
-        // A warm open first, as the cells above.
+        // A warm open first, as PartOpenReadsTwiceOpenPage.al's cells.
         Host.OpenEdit();
         Host.Close();
         Warm();
