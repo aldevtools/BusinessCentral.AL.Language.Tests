@@ -32,6 +32,7 @@ page 64385 "LT WR3 Card"
     {
         area(Processing)
         {
+            action(BodyAction) { ApplicationArea = All; trigger OnAction() begin Body(); end; }
             action(SelectAllAction) { ApplicationArea = All; trigger OnAction() begin SelectAll(); end; }
         }
     }
@@ -42,6 +43,8 @@ page 64385 "LT WR3 Card"
             Rec.SetRange("Document No.", OpenFilter);
             if Rec.FindFirst() then;
         end;
+        if Mode.StartsWith('last-') then
+            if Rec.FindLast() then;
     end;
 
     trigger OnAfterGetRecord()
@@ -90,6 +93,10 @@ page 64385 "LT WR3 Card"
         Other.Copy(Rec, true);
         Other.Reset();
         Op := Mode;
+        if Op.StartsWith('act-') then
+            Op := CopyStr(Op, 5);
+        if Op.StartsWith('last-') then
+            Op := CopyStr(Op, 6);
         if Op.StartsWith('noupd-') then begin
             NoUpdate := true;
             Op := CopyStr(Op, 7);
@@ -102,6 +109,22 @@ page 64385 "LT WR3 Card"
             'delother':
                 if Other.Get('P2', 30000) then
                     Other.Delete();
+            'hidex':
+                Rec.SetFilter(Tag, '<>%1', Rec.Tag);
+            'hideother':
+                Rec.SetFilter(Tag, '<>%1', 'A3');
+            'hideall':
+                Rec.SetRange(Tag, 'QQ');
+            'twostep':
+                if Rec.GetFilter(Tag) = '' then
+                    Rec.SetRange(Tag, 'QQ')
+                else
+                    Rec.SetRange(Tag);
+            'delhidetop':
+                begin
+                    Rec.Delete();
+                    Rec.SetFilter(Tag, '<>A1');
+                end;
             'delcur':
                 Rec.Delete();
             'clear':
@@ -156,6 +179,7 @@ page 64386 "LT WR3 ListPlus"
     {
         area(Processing)
         {
+            action(BodyAction) { ApplicationArea = All; trigger OnAction() begin Body(); end; }
             action(SelectAllAction) { ApplicationArea = All; trigger OnAction() begin SelectAll(); end; }
         }
     }
@@ -166,6 +190,8 @@ page 64386 "LT WR3 ListPlus"
             Rec.SetRange("Document No.", OpenFilter);
             if Rec.FindFirst() then;
         end;
+        if Mode.StartsWith('last-') then
+            if Rec.FindLast() then;
     end;
 
     trigger OnAfterGetRecord()
@@ -214,6 +240,10 @@ page 64386 "LT WR3 ListPlus"
         Other.Copy(Rec, true);
         Other.Reset();
         Op := Mode;
+        if Op.StartsWith('act-') then
+            Op := CopyStr(Op, 5);
+        if Op.StartsWith('last-') then
+            Op := CopyStr(Op, 6);
         if Op.StartsWith('noupd-') then begin
             NoUpdate := true;
             Op := CopyStr(Op, 7);
@@ -226,6 +256,22 @@ page 64386 "LT WR3 ListPlus"
             'delother':
                 if Other.Get('P2', 30000) then
                     Other.Delete();
+            'hidex':
+                Rec.SetFilter(Tag, '<>%1', Rec.Tag);
+            'hideother':
+                Rec.SetFilter(Tag, '<>%1', 'A3');
+            'hideall':
+                Rec.SetRange(Tag, 'QQ');
+            'twostep':
+                if Rec.GetFilter(Tag) = '' then
+                    Rec.SetRange(Tag, 'QQ')
+                else
+                    Rec.SetRange(Tag);
+            'delhidetop':
+                begin
+                    Rec.Delete();
+                    Rec.SetFilter(Tag, '<>A1');
+                end;
             'delcur':
                 Rec.Delete();
             'clear':
@@ -280,6 +326,7 @@ page 64387 "LT WR3 Ws"
     {
         area(Processing)
         {
+            action(BodyAction) { ApplicationArea = All; trigger OnAction() begin Body(); end; }
             action(SelectAllAction) { ApplicationArea = All; trigger OnAction() begin SelectAll(); end; }
         }
     }
@@ -290,6 +337,8 @@ page 64387 "LT WR3 Ws"
             Rec.SetRange("Document No.", OpenFilter);
             if Rec.FindFirst() then;
         end;
+        if Mode.StartsWith('last-') then
+            if Rec.FindLast() then;
     end;
 
     trigger OnAfterGetRecord()
@@ -338,6 +387,10 @@ page 64387 "LT WR3 Ws"
         Other.Copy(Rec, true);
         Other.Reset();
         Op := Mode;
+        if Op.StartsWith('act-') then
+            Op := CopyStr(Op, 5);
+        if Op.StartsWith('last-') then
+            Op := CopyStr(Op, 6);
         if Op.StartsWith('noupd-') then begin
             NoUpdate := true;
             Op := CopyStr(Op, 7);
@@ -350,6 +403,22 @@ page 64387 "LT WR3 Ws"
             'delother':
                 if Other.Get('P2', 30000) then
                     Other.Delete();
+            'hidex':
+                Rec.SetFilter(Tag, '<>%1', Rec.Tag);
+            'hideother':
+                Rec.SetFilter(Tag, '<>%1', 'A3');
+            'hideall':
+                Rec.SetRange(Tag, 'QQ');
+            'twostep':
+                if Rec.GetFilter(Tag) = '' then
+                    Rec.SetRange(Tag, 'QQ')
+                else
+                    Rec.SetRange(Tag);
+            'delhidetop':
+                begin
+                    Rec.Delete();
+                    Rec.SetFilter(Tag, '<>A1');
+                end;
             'delcur':
                 Rec.Delete();
             'clear':
@@ -403,6 +472,7 @@ page 64388 "LT WR3 WsIns"
     {
         area(Processing)
         {
+            action(BodyAction) { ApplicationArea = All; trigger OnAction() begin Body(); end; }
             action(SelectAllAction) { ApplicationArea = All; trigger OnAction() begin SelectAll(); end; }
         }
     }
@@ -413,6 +483,8 @@ page 64388 "LT WR3 WsIns"
             Rec.SetRange("Document No.", OpenFilter);
             if Rec.FindFirst() then;
         end;
+        if Mode.StartsWith('last-') then
+            if Rec.FindLast() then;
     end;
 
     trigger OnAfterGetRecord()
@@ -461,6 +533,10 @@ page 64388 "LT WR3 WsIns"
         Other.Copy(Rec, true);
         Other.Reset();
         Op := Mode;
+        if Op.StartsWith('act-') then
+            Op := CopyStr(Op, 5);
+        if Op.StartsWith('last-') then
+            Op := CopyStr(Op, 6);
         if Op.StartsWith('noupd-') then begin
             NoUpdate := true;
             Op := CopyStr(Op, 7);
@@ -473,6 +549,22 @@ page 64388 "LT WR3 WsIns"
             'delother':
                 if Other.Get('P2', 30000) then
                     Other.Delete();
+            'hidex':
+                Rec.SetFilter(Tag, '<>%1', Rec.Tag);
+            'hideother':
+                Rec.SetFilter(Tag, '<>%1', 'A3');
+            'hideall':
+                Rec.SetRange(Tag, 'QQ');
+            'twostep':
+                if Rec.GetFilter(Tag) = '' then
+                    Rec.SetRange(Tag, 'QQ')
+                else
+                    Rec.SetRange(Tag);
+            'delhidetop':
+                begin
+                    Rec.Delete();
+                    Rec.SetFilter(Tag, '<>A1');
+                end;
             'delcur':
                 Rec.Delete();
             'clear':
@@ -527,6 +619,7 @@ page 64389 "LT WR3 List"
     {
         area(Processing)
         {
+            action(BodyAction) { ApplicationArea = All; trigger OnAction() begin Body(); end; }
             action(SelectAllAction) { ApplicationArea = All; trigger OnAction() begin SelectAll(); end; }
         }
     }
@@ -537,6 +630,8 @@ page 64389 "LT WR3 List"
             Rec.SetRange("Document No.", OpenFilter);
             if Rec.FindFirst() then;
         end;
+        if Mode.StartsWith('last-') then
+            if Rec.FindLast() then;
     end;
 
     trigger OnAfterGetRecord()
@@ -585,6 +680,10 @@ page 64389 "LT WR3 List"
         Other.Copy(Rec, true);
         Other.Reset();
         Op := Mode;
+        if Op.StartsWith('act-') then
+            Op := CopyStr(Op, 5);
+        if Op.StartsWith('last-') then
+            Op := CopyStr(Op, 6);
         if Op.StartsWith('noupd-') then begin
             NoUpdate := true;
             Op := CopyStr(Op, 7);
@@ -597,6 +696,22 @@ page 64389 "LT WR3 List"
             'delother':
                 if Other.Get('P2', 30000) then
                     Other.Delete();
+            'hidex':
+                Rec.SetFilter(Tag, '<>%1', Rec.Tag);
+            'hideother':
+                Rec.SetFilter(Tag, '<>%1', 'A3');
+            'hideall':
+                Rec.SetRange(Tag, 'QQ');
+            'twostep':
+                if Rec.GetFilter(Tag) = '' then
+                    Rec.SetRange(Tag, 'QQ')
+                else
+                    Rec.SetRange(Tag);
+            'delhidetop':
+                begin
+                    Rec.Delete();
+                    Rec.SetFilter(Tag, '<>A1');
+                end;
             'delcur':
                 Rec.Delete();
             'clear':
