@@ -49,6 +49,7 @@ page 65413 "TPG CAM Q EdYes"
                         repeat
                             Walked += 1;
                         until Rec.Next() = 0;
+                    Log.Add('W(' + Format(Walked) + ')');
                     CurrPage.Close();
                     Log.Add('E(' + Rec."No." + '.' + Rec.Name + ' x=' + xRec."No." + '.' + xRec.Name + ' f=' + Rec.GetFilters() + ' k=' + Rec.CurrentKey() + ' ' + Format(Rec.Ascending()) + ')');
                 end;
@@ -121,6 +122,7 @@ page 65414 "TPG CAM Q EdNo"
                         repeat
                             Walked += 1;
                         until Rec.Next() = 0;
+                    Log.Add('W(' + Format(Walked) + ')');
                     CurrPage.Close();
                     Log.Add('E(' + Rec."No." + '.' + Rec.Name + ' x=' + xRec."No." + '.' + xRec.Name + ' f=' + Rec.GetFilters() + ' k=' + Rec.CurrentKey() + ' ' + Format(Rec.Ascending()) + ')');
                 end;
@@ -193,6 +195,7 @@ page 65415 "TPG CAM Q SwYes"
                         repeat
                             Walked += 1;
                         until Rec.Next() = 0;
+                    Log.Add('W(' + Format(Walked) + ')');
                     CurrPage.Close();
                     Log.Add('E(' + Rec."No." + '.' + Rec.Name + ' x=' + xRec."No." + '.' + xRec.Name + ' f=' + Rec.GetFilters() + ' k=' + Rec.CurrentKey() + ' ' + Format(Rec.Ascending()) + ')');
                 end;
@@ -265,6 +268,7 @@ page 65416 "TPG CAM Q SwNo"
                         repeat
                             Walked += 1;
                         until Rec.Next() = 0;
+                    Log.Add('W(' + Format(Walked) + ')');
                     CurrPage.Close();
                     Log.Add('E(' + Rec."No." + '.' + Rec.Name + ' x=' + xRec."No." + '.' + xRec.Name + ' f=' + Rec.GetFilters() + ' k=' + Rec.CurrentKey() + ' ' + Format(Rec.Ascending()) + ')');
                 end;
@@ -338,6 +342,7 @@ page 65417 "TPG CAM Q MdYes"
                         repeat
                             Walked += 1;
                         until Rec.Next() = 0;
+                    Log.Add('W(' + Format(Walked) + ')');
                     CurrPage.Close();
                     Log.Add('E(' + Rec."No." + '.' + Rec.Name + ' x=' + xRec."No." + '.' + xRec.Name + ' f=' + Rec.GetFilters() + ' k=' + Rec.CurrentKey() + ' ' + Format(Rec.Ascending()) + ')');
                 end;
@@ -411,6 +416,7 @@ page 65418 "TPG CAM Q MdNo"
                         repeat
                             Walked += 1;
                         until Rec.Next() = 0;
+                    Log.Add('W(' + Format(Walked) + ')');
                     CurrPage.Close();
                     Log.Add('E(' + Rec."No." + '.' + Rec.Name + ' x=' + xRec."No." + '.' + xRec.Name + ' f=' + Rec.GetFilters() + ' k=' + Rec.CurrentKey() + ' ' + Format(Rec.Ascending()) + ')');
                 end;
@@ -485,6 +491,7 @@ page 65419 "TPG CAM Q TpYes"
                         repeat
                             Walked += 1;
                         until Rec.Next() = 0;
+                    Log.Add('W(' + Format(Walked) + ')');
                     CurrPage.Close();
                     Log.Add('E(' + Rec."No." + '.' + Rec.Name + ' x=' + xRec."No." + '.' + xRec.Name + ' f=' + Rec.GetFilters() + ' k=' + Rec.CurrentKey() + ' ' + Format(Rec.Ascending()) + ')');
                 end;
@@ -571,6 +578,7 @@ page 65420 "TPG CAM Q TpNo"
                         repeat
                             Walked += 1;
                         until Rec.Next() = 0;
+                    Log.Add('W(' + Format(Walked) + ')');
                     CurrPage.Close();
                     Log.Add('E(' + Rec."No." + '.' + Rec.Name + ' x=' + xRec."No." + '.' + xRec.Name + ' f=' + Rec.GetFilters() + ' k=' + Rec.CurrentKey() + ' ' + Format(Rec.Ascending()) + ')');
                 end;
@@ -655,6 +663,7 @@ page 65421 "TPG CAM Q WsYes"
                         repeat
                             Walked += 1;
                         until Rec.Next() = 0;
+                    Log.Add('W(' + Format(Walked) + ')');
                     CurrPage.Close();
                     Log.Add('E(' + Rec."No." + '.' + Rec.Name + ' x=' + xRec."No." + '.' + xRec.Name + ' f=' + Rec.GetFilters() + ' k=' + Rec.CurrentKey() + ' ' + Format(Rec.Ascending()) + ')');
                 end;
@@ -727,6 +736,7 @@ page 65422 "TPG CAM Q WsNo"
                         repeat
                             Walked += 1;
                         until Rec.Next() = 0;
+                    Log.Add('W(' + Format(Walked) + ')');
                     CurrPage.Close();
                     Log.Add('E(' + Rec."No." + '.' + Rec.Name + ' x=' + xRec."No." + '.' + xRec.Name + ' f=' + Rec.GetFilters() + ' k=' + Rec.CurrentKey() + ' ' + Format(Rec.Ascending()) + ')');
                 end;
@@ -800,6 +810,7 @@ page 65423 "TPG CAM Q CrYes"
                         repeat
                             Walked += 1;
                         until Rec.Next() = 0;
+                    Log.Add('W(' + Format(Walked) + ')');
                     CurrPage.Close();
                     Log.Add('E(' + Rec."No." + '.' + Rec.Name + ' x=' + xRec."No." + '.' + xRec.Name + ' f=' + Rec.GetFilters() + ' k=' + Rec.CurrentKey() + ' ' + Format(Rec.Ascending()) + ')');
                 end;
@@ -878,6 +889,7 @@ page 65424 "TPG CAM Q CrNo"
                         repeat
                             Walked += 1;
                         until Rec.Next() = 0;
+                    Log.Add('W(' + Format(Walked) + ')');
                     CurrPage.Close();
                     Log.Add('E(' + Rec."No." + '.' + Rec.Name + ' x=' + xRec."No." + '.' + xRec.Name + ' f=' + Rec.GetFilters() + ' k=' + Rec.CurrentKey() + ' ' + Format(Rec.Ascending()) + ')');
                 end;
@@ -956,6 +968,7 @@ page 65425 "TPG CAM Q CpYes"
                         repeat
                             Walked += 1;
                         until Rec.Next() = 0;
+                    Log.Add('W(' + Format(Walked) + ')');
                     CurrPage.Close();
                     Log.Add('E(' + Rec."No." + '.' + Rec.Name + ' x=' + xRec."No." + '.' + xRec.Name + ' f=' + Rec.GetFilters() + ' k=' + Rec.CurrentKey() + ' ' + Format(Rec.Ascending()) + ')');
                 end;
@@ -1034,6 +1047,7 @@ page 65426 "TPG CAM Q CpNo"
                         repeat
                             Walked += 1;
                         until Rec.Next() = 0;
+                    Log.Add('W(' + Format(Walked) + ')');
                     CurrPage.Close();
                     Log.Add('E(' + Rec."No." + '.' + Rec.Name + ' x=' + xRec."No." + '.' + xRec.Name + ' f=' + Rec.GetFilters() + ' k=' + Rec.CurrentKey() + ' ' + Format(Rec.Ascending()) + ')');
                 end;
@@ -1112,6 +1126,7 @@ page 65427 "TPG CAM Q NrYes"
                         repeat
                             Walked += 1;
                         until Rec.Next() = 0;
+                    Log.Add('W(' + Format(Walked) + ')');
                     CurrPage.Close();
                     Log.Add('E(' + Rec."No." + '.' + Rec.Name + ' x=' + xRec."No." + '.' + xRec.Name + ' f=' + Rec.GetFilters() + ' k=' + Rec.CurrentKey() + ' ' + Format(Rec.Ascending()) + ')');
                 end;
@@ -1180,6 +1195,7 @@ page 65428 "TPG CAM Q NrNo"
                         repeat
                             Walked += 1;
                         until Rec.Next() = 0;
+                    Log.Add('W(' + Format(Walked) + ')');
                     CurrPage.Close();
                     Log.Add('E(' + Rec."No." + '.' + Rec.Name + ' x=' + xRec."No." + '.' + xRec.Name + ' f=' + Rec.GetFilters() + ' k=' + Rec.CurrentKey() + ' ' + Format(Rec.Ascending()) + ')');
                 end;
