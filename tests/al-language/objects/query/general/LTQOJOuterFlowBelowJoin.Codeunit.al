@@ -1,7 +1,7 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-query-object
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160); own tables 75088-75090, 97050, 65315-65322, table extensions 65323, 65324, queries 75091-75096, 65325-65351,
-//   enum ALT Color (60010), test codeunit 75097
+// Fixtures used: Probe Observer (codeunit 69160); own tables 75088-75090, 97050, 65315-65322, table extensions 65323, 65324, queries 75091-75096, 65325-65353,
+//   enum ALT Color (60010), table LT DK Row (82861, localization/app-xliff/TranslatedCaptionsDa.al), test codeunit 75097
 // local object: the FlowFields (Lookup, Count, Exist) of the third data item of a join chain are the subject of the probe; no shared fixture has them
 // Probe (observe only): al-runner issue 7401 (follow-up to 6990). QueryOuterFlowFilters.al and QueryOuterFlowKinds.al pin a filter() element and a
 //   column over a FlowField of a data item joined directly below the top data item. This probe asks the same one level deeper:
@@ -16,7 +16,7 @@
 //   C3 has no line. Header H1 has customer K1 (Alpha), H2 has K2 (Beta), H3 has K9 (no such customer), H4 has no line.
 //   "Customer Name" = lookup(Customer.Name), "Line Count" = count(Line where Header No.), "Has Customer" = exist(Customer).
 //   A row is observed as contact/line/header, with [name|count|has] for the column queries.
-// Area of the GetFilters_* tests at the end (tables 65315-65322, table extensions 65323 and 65324, queries 65325-65351), written against a local
+// Area of the GetFilters_* tests at the end (tables 65315-65322, table extensions 65323 and 65324, queries 65325-65353), written against a local
 //   BC 28.5.54976.60507 service tier: the name that GetFilters() and ColumnCaption() give a query column or filter() element over a FlowField. Each
 //   cell is observed as "GetFilters / ColumnCaption" with a filter on that column only.
 //   Cells: Count and Exist over tables whose primary key is field 1, another field, several fields, a field with a Caption, or not declared; Count over the
@@ -30,8 +30,10 @@
 //   - Neither the name and Caption of the FlowField nor the Caption of the query column changes it.
 //   - A column with a Method over a FlowField goes by the name of the column, also when the column has a Caption. A column with a Method over a normal
 //     field goes by its Caption (control).
-//   - A CaptionClass of the source field ('3,...') is not used, the Caption is; the same holds for a column over a normal field (control).
-//   - Under GlobalLanguage 1031 the name stays "timestamp", while the value reads "Ja".
+//   - A CaptionClass of the source field is not used, whether '3,...', another area or an expression: the Caption is, else the field name. The same holds for a
+//     column over a normal field (control).
+//   - Under GlobalLanguage 1031 the name stays "timestamp", while the value reads "Ja". A source field that the app's da-DK file
+//     translates gives its Danish caption under 1030, for Lookup and Count, as a column over the field itself does (control).
 //   Left out: a Count over a virtual table, because BC refuses such a query (28.5: "Query not supported due to FlowField").
 // BC versions: 27, 28, 29
 
@@ -303,6 +305,25 @@ table 65315 "LT QFN Src A"
             Caption = 'A Class Caption';
             CaptionClass = '3,A Class Text';
         }
+        field(14; "A Class Only"; Text[30])
+        {
+            CaptionClass = '3,A Class Text';
+        }
+        field(15; "A Class Area"; Text[30])
+        {
+            Caption = 'A Area Caption';
+            CaptionClass = '1,1,1';
+        }
+        field(16; "A Class Event"; Text[30])
+        {
+            Caption = 'A Event Caption';
+            CaptionClass = 'QFN,Any';
+        }
+        field(17; "A Class Code"; Text[30])
+        {
+            Caption = 'A Code Caption';
+            CaptionClass = ClassFromCode();
+        }
         field(20; "A Code"; Code[10]) { }
         field(21; "A Text"; Text[30]) { }
         field(22; "A Integer"; Integer) { }
@@ -324,6 +345,11 @@ table 65315 "LT QFN Src A"
     {
         key(PK; "A Key") { Clustered = true; }
     }
+
+    local procedure ClassFromCode(): Text
+    begin
+        exit('3,A Class From Code');
+    end;
 }
 
 table 65316 "LT QFN Src B"
@@ -558,153 +584,195 @@ table 65320 "LT QFN Host"
             CalcFormula = lookup("LT QFN Src A"."A Class" where("A Link" = field("Src Link")));
             Editable = false;
         }
-        field(125; "Lookup Code"; Code[10])
+        field(125; "Lookup Class Only"; Text[30])
+        {
+            FieldClass = FlowField;
+            CalcFormula = lookup("LT QFN Src A"."A Class Only" where("A Link" = field("Src Link")));
+            Editable = false;
+        }
+        field(126; "Lookup Class Area"; Text[30])
+        {
+            FieldClass = FlowField;
+            CalcFormula = lookup("LT QFN Src A"."A Class Area" where("A Link" = field("Src Link")));
+            Editable = false;
+        }
+        field(127; "Lookup Class Event"; Text[30])
+        {
+            FieldClass = FlowField;
+            CalcFormula = lookup("LT QFN Src A"."A Class Event" where("A Link" = field("Src Link")));
+            Editable = false;
+        }
+        field(128; "Lookup Class Code"; Text[30])
+        {
+            FieldClass = FlowField;
+            CalcFormula = lookup("LT QFN Src A"."A Class Code" where("A Link" = field("Src Link")));
+            Editable = false;
+        }
+        field(129; "Lookup Code"; Code[10])
         {
             FieldClass = FlowField;
             CalcFormula = lookup("LT QFN Src A"."A Code" where("A Link" = field("Src Link")));
             Editable = false;
         }
-        field(126; "Lookup Text"; Text[30])
+        field(130; "Lookup Text"; Text[30])
         {
             FieldClass = FlowField;
             CalcFormula = lookup("LT QFN Src A"."A Text" where("A Link" = field("Src Link")));
             Editable = false;
         }
-        field(127; "Lookup Integer"; Integer)
+        field(131; "Lookup Integer"; Integer)
         {
             FieldClass = FlowField;
             CalcFormula = lookup("LT QFN Src A"."A Integer" where("A Link" = field("Src Link")));
             Editable = false;
         }
-        field(128; "Lookup BigInteger"; BigInteger)
+        field(132; "Lookup BigInteger"; BigInteger)
         {
             FieldClass = FlowField;
             CalcFormula = lookup("LT QFN Src A"."A BigInteger" where("A Link" = field("Src Link")));
             Editable = false;
         }
-        field(129; "Lookup Decimal"; Decimal)
+        field(133; "Lookup Decimal"; Decimal)
         {
             FieldClass = FlowField;
             CalcFormula = lookup("LT QFN Src A"."A Decimal" where("A Link" = field("Src Link")));
             Editable = false;
         }
-        field(130; "Lookup Boolean"; Boolean)
+        field(134; "Lookup Boolean"; Boolean)
         {
             FieldClass = FlowField;
             CalcFormula = lookup("LT QFN Src A"."A Boolean" where("A Link" = field("Src Link")));
             Editable = false;
         }
-        field(131; "Lookup Date"; Date)
+        field(135; "Lookup Date"; Date)
         {
             FieldClass = FlowField;
             CalcFormula = lookup("LT QFN Src A"."A Date" where("A Link" = field("Src Link")));
             Editable = false;
         }
-        field(132; "Lookup Time"; Time)
+        field(136; "Lookup Time"; Time)
         {
             FieldClass = FlowField;
             CalcFormula = lookup("LT QFN Src A"."A Time" where("A Link" = field("Src Link")));
             Editable = false;
         }
-        field(133; "Lookup DateTime"; DateTime)
+        field(137; "Lookup DateTime"; DateTime)
         {
             FieldClass = FlowField;
             CalcFormula = lookup("LT QFN Src A"."A DateTime" where("A Link" = field("Src Link")));
             Editable = false;
         }
-        field(134; "Lookup Duration"; Duration)
+        field(138; "Lookup Duration"; Duration)
         {
             FieldClass = FlowField;
             CalcFormula = lookup("LT QFN Src A"."A Duration" where("A Link" = field("Src Link")));
             Editable = false;
         }
-        field(135; "Lookup Guid"; Guid)
+        field(139; "Lookup Guid"; Guid)
         {
             FieldClass = FlowField;
             CalcFormula = lookup("LT QFN Src A"."A Guid" where("A Link" = field("Src Link")));
             Editable = false;
         }
-        field(136; "Lookup Option"; Option)
+        field(140; "Lookup Option"; Option)
         {
             FieldClass = FlowField;
             CalcFormula = lookup("LT QFN Src A"."A Option" where("A Link" = field("Src Link")));
             Editable = false;
             OptionMembers = X,Y;
         }
-        field(137; "Lookup Enum"; Enum "ALT Color")
+        field(141; "Lookup Enum"; Enum "ALT Color")
         {
             FieldClass = FlowField;
             CalcFormula = lookup("LT QFN Src A"."A Enum" where("A Link" = field("Src Link")));
             Editable = false;
         }
-        field(138; "Capt Count"; Integer)
+        field(142; "Capt Count"; Integer)
         {
             FieldClass = FlowField;
             CalcFormula = count("LT QFN Src A" where("A Link" = field("Src Link")));
             Editable = false;
             Caption = 'Flow Caption';
         }
-        field(139; "Capt Exist"; Boolean)
+        field(143; "Capt Exist"; Boolean)
         {
             FieldClass = FlowField;
             CalcFormula = exist("LT QFN Src A" where("A Link" = field("Src Link")));
             Editable = false;
             Caption = 'Flow Caption';
         }
-        field(140; "Capt Sum"; Decimal)
+        field(144; "Capt Sum"; Decimal)
         {
             FieldClass = FlowField;
             CalcFormula = sum("LT QFN Src A"."A Amount" where("A Link" = field("Src Link")));
             Editable = false;
             Caption = 'Flow Caption';
         }
-        field(141; "Capt Lookup"; Text[30])
+        field(145; "Capt Lookup"; Text[30])
         {
             FieldClass = FlowField;
             CalcFormula = lookup("LT QFN Src A"."A Text" where("A Link" = field("Src Link")));
             Editable = false;
             Caption = 'Flow Caption';
         }
-        field(142; "All Count"; Integer)
+        field(146; "All Count"; Integer)
         {
             FieldClass = FlowField;
             CalcFormula = count("LT QFN Src A");
             Editable = false;
         }
-        field(143; "All Exist"; Boolean)
+        field(147; "All Exist"; Boolean)
         {
             FieldClass = FlowField;
             CalcFormula = exist("LT QFN Src A");
             Editable = false;
         }
-        field(144; "All Sum"; Decimal)
+        field(148; "All Sum"; Decimal)
         {
             FieldClass = FlowField;
             CalcFormula = sum("LT QFN Src A"."A Amount");
             Editable = false;
         }
-        field(145; "Two Count"; Integer)
+        field(149; "Two Count"; Integer)
         {
             FieldClass = FlowField;
             CalcFormula = count("LT QFN Src A" where("A Link" = field("Src Link"), "A Quantity" = const(1)));
             Editable = false;
         }
-        field(146; "Two Exist"; Boolean)
+        field(150; "Two Exist"; Boolean)
         {
             FieldClass = FlowField;
             CalcFormula = exist("LT QFN Src A" where("A Link" = field("Src Link"), "A Quantity" = filter(> 1)));
             Editable = false;
         }
-        field(147; "Date Sum"; Decimal)
+        field(151; "Date Sum"; Decimal)
         {
             FieldClass = FlowField;
             CalcFormula = sum("LT QFN Src A"."A Amount" where("A Link" = field("Src Link"), "A Date" = field("Date Filter")));
             Editable = false;
         }
-        field(148; "Ext Lookup"; Text[30])
+        field(152; "Ext Lookup"; Text[30])
         {
             FieldClass = FlowField;
             CalcFormula = lookup("LT QFN Src A"."A Ext Field" where("A Link" = field("Src Link")));
+            Editable = false;
+        }
+        field(153; "Danish Lookup"; Integer)
+        {
+            FieldClass = FlowField;
+            CalcFormula = lookup("LT DK Row".K where(K = field(Num)));
+            Editable = false;
+        }
+        field(154; "Danish Count"; Integer)
+        {
+            FieldClass = FlowField;
+            CalcFormula = count("LT DK Row" where(K = field(Num)));
+            Editable = false;
+        }
+        field(155; "Danish Exist"; Boolean)
+        {
+            FieldClass = FlowField;
+            CalcFormula = exist("LT DK Row" where(K = field(Num)));
             Editable = false;
         }
     }
@@ -805,6 +873,10 @@ query 65325 "LT QFN One Item Column"
             column(LookupKey; "Lookup Key") { }
             column(LookupCaptioned; "Lookup Captioned") { }
             column(LookupClass; "Lookup Class") { }
+            column(LookupClassOnly; "Lookup Class Only") { }
+            column(LookupClassArea; "Lookup Class Area") { }
+            column(LookupClassEvent; "Lookup Class Event") { }
+            column(LookupClassCode; "Lookup Class Code") { }
             column(LookupCode; "Lookup Code") { }
             column(LookupText; "Lookup Text") { }
             column(LookupInteger; "Lookup Integer") { }
@@ -869,6 +941,10 @@ query 65326 "LT QFN One Item Filter"
             filter(LookupKey; "Lookup Key") { }
             filter(LookupCaptioned; "Lookup Captioned") { }
             filter(LookupClass; "Lookup Class") { }
+            filter(LookupClassOnly; "Lookup Class Only") { }
+            filter(LookupClassArea; "Lookup Class Area") { }
+            filter(LookupClassEvent; "Lookup Class Event") { }
+            filter(LookupClassCode; "Lookup Class Code") { }
             filter(LookupCode; "Lookup Code") { }
             filter(LookupText; "Lookup Text") { }
             filter(LookupInteger; "Lookup Integer") { }
@@ -938,6 +1014,10 @@ query 65327 "LT QFN Child Inner Column"
                 column(LookupKey; "Lookup Key") { }
                 column(LookupCaptioned; "Lookup Captioned") { }
                 column(LookupClass; "Lookup Class") { }
+                column(LookupClassOnly; "Lookup Class Only") { }
+                column(LookupClassArea; "Lookup Class Area") { }
+                column(LookupClassEvent; "Lookup Class Event") { }
+                column(LookupClassCode; "Lookup Class Code") { }
                 column(LookupCode; "Lookup Code") { }
                 column(LookupText; "Lookup Text") { }
                 column(LookupInteger; "Lookup Integer") { }
@@ -1008,6 +1088,10 @@ query 65328 "LT QFN Child Inner Filter"
                 filter(LookupKey; "Lookup Key") { }
                 filter(LookupCaptioned; "Lookup Captioned") { }
                 filter(LookupClass; "Lookup Class") { }
+                filter(LookupClassOnly; "Lookup Class Only") { }
+                filter(LookupClassArea; "Lookup Class Area") { }
+                filter(LookupClassEvent; "Lookup Class Event") { }
+                filter(LookupClassCode; "Lookup Class Code") { }
                 filter(LookupCode; "Lookup Code") { }
                 filter(LookupText; "Lookup Text") { }
                 filter(LookupInteger; "Lookup Integer") { }
@@ -1078,6 +1162,10 @@ query 65329 "LT QFN Child Outer Column"
                 column(LookupKey; "Lookup Key") { }
                 column(LookupCaptioned; "Lookup Captioned") { }
                 column(LookupClass; "Lookup Class") { }
+                column(LookupClassOnly; "Lookup Class Only") { }
+                column(LookupClassArea; "Lookup Class Area") { }
+                column(LookupClassEvent; "Lookup Class Event") { }
+                column(LookupClassCode; "Lookup Class Code") { }
                 column(LookupCode; "Lookup Code") { }
                 column(LookupText; "Lookup Text") { }
                 column(LookupInteger; "Lookup Integer") { }
@@ -1173,6 +1261,10 @@ query 65331 "LT QFN Child Outer Filter 2"
                 filter(LookupOne; "Lookup One") { }
                 filter(LookupKey; "Lookup Key") { }
                 filter(LookupClass; "Lookup Class") { }
+                filter(LookupClassOnly; "Lookup Class Only") { }
+                filter(LookupClassArea; "Lookup Class Area") { }
+                filter(LookupClassEvent; "Lookup Class Event") { }
+                filter(LookupClassCode; "Lookup Class Code") { }
                 filter(LookupCode; "Lookup Code") { }
                 filter(LookupInteger; "Lookup Integer") { }
                 filter(LookupBigInteger; "Lookup BigInteger") { }
@@ -1399,6 +1491,10 @@ query 65337 "LT QFN Third Outer Column 2"
                     column(LookupOne; "Lookup One") { }
                     column(LookupKey; "Lookup Key") { }
                     column(LookupClass; "Lookup Class") { }
+                    column(LookupClassOnly; "Lookup Class Only") { }
+                    column(LookupClassArea; "Lookup Class Area") { }
+                    column(LookupClassEvent; "Lookup Class Event") { }
+                    column(LookupClassCode; "Lookup Class Code") { }
                     column(LookupCode; "Lookup Code") { }
                     column(LookupInteger; "Lookup Integer") { }
                     column(LookupBigInteger; "Lookup BigInteger") { }
@@ -1469,6 +1565,10 @@ query 65338 "LT QFN Third Inner Column"
                     column(LookupKey; "Lookup Key") { }
                     column(LookupCaptioned; "Lookup Captioned") { }
                     column(LookupClass; "Lookup Class") { }
+                    column(LookupClassOnly; "Lookup Class Only") { }
+                    column(LookupClassArea; "Lookup Class Area") { }
+                    column(LookupClassEvent; "Lookup Class Event") { }
+                    column(LookupClassCode; "Lookup Class Code") { }
                     column(LookupCode; "Lookup Code") { }
                     column(LookupText; "Lookup Text") { }
                     column(LookupInteger; "Lookup Integer") { }
@@ -1545,6 +1645,10 @@ query 65339 "LT QFN Third Inner Filter"
                     filter(LookupKey; "Lookup Key") { }
                     filter(LookupCaptioned; "Lookup Captioned") { }
                     filter(LookupClass; "Lookup Class") { }
+                    filter(LookupClassOnly; "Lookup Class Only") { }
+                    filter(LookupClassArea; "Lookup Class Area") { }
+                    filter(LookupClassEvent; "Lookup Class Event") { }
+                    filter(LookupClassCode; "Lookup Class Code") { }
                     filter(LookupCode; "Lookup Code") { }
                     filter(LookupText; "Lookup Text") { }
                     filter(LookupInteger; "Lookup Integer") { }
@@ -1881,7 +1985,36 @@ query 65350 "LT QFN Table Filter"
     }
 }
 
-query 65351 "LT QFN Control"
+query 65351 "LT QFN Danish Source"
+{
+    QueryType = Normal;
+
+    elements
+    {
+        dataitem(Host; "LT QFN Host")
+        {
+            column(HostNo; "No.") { }
+            column(DanishLookup; "Danish Lookup") { }
+            column(DanishCount; "Danish Count") { }
+            column(DanishExist; "Danish Exist") { }
+        }
+    }
+}
+
+query 65352 "LT QFN Danish Control"
+{
+    QueryType = Normal;
+
+    elements
+    {
+        dataitem(DanishRow; "LT DK Row")
+        {
+            column(KeyField; K) { }
+        }
+    }
+}
+
+query 65353 "LT QFN Control"
 {
     QueryType = Normal;
 
@@ -1892,6 +2025,10 @@ query 65351 "LT QFN Control"
             column(KeyField; "A Key") { }
             column(Captioned; "A Captioned") { }
             column(ClassField; "A Class") { }
+            column(ClassOnly; "A Class Only") { }
+            column(ClassArea; "A Class Area") { }
+            column(ClassEvent; "A Class Event") { }
+            column(ClassCode; "A Class Code") { }
             column(OneCaption; "A One") { Caption = 'Column Caption'; }
             filter(TextCaption; "A Text") { Caption = 'Filter Caption'; }
             column(Amount; "A Amount") { Method = Sum; }
@@ -2605,6 +2742,18 @@ codeunit 75097 "LT QOJ Outer Flow Below Join"
         Q.SetRange(LookupClass, 'X');
         Observer.Observe('Lookup Class', Q.GetFilters() + ' / ' + Q.ColumnCaption(LookupClass));
         Clear(Q);
+        Q.SetRange(LookupClassOnly, 'X');
+        Observer.Observe('Lookup Class Only', Q.GetFilters() + ' / ' + Q.ColumnCaption(LookupClassOnly));
+        Clear(Q);
+        Q.SetRange(LookupClassArea, 'X');
+        Observer.Observe('Lookup Class Area', Q.GetFilters() + ' / ' + Q.ColumnCaption(LookupClassArea));
+        Clear(Q);
+        Q.SetRange(LookupClassEvent, 'X');
+        Observer.Observe('Lookup Class Event', Q.GetFilters() + ' / ' + Q.ColumnCaption(LookupClassEvent));
+        Clear(Q);
+        Q.SetRange(LookupClassCode, 'X');
+        Observer.Observe('Lookup Class Code', Q.GetFilters() + ' / ' + Q.ColumnCaption(LookupClassCode));
+        Clear(Q);
         Q.SetRange(LookupCode, 'X');
         Observer.Observe('Lookup Code', Q.GetFilters() + ' / ' + Q.ColumnCaption(LookupCode));
         Clear(Q);
@@ -2647,6 +2796,10 @@ codeunit 75097 "LT QOJ Outer Flow Below Join"
         Observer.Expect('Lookup Key', 'A Key: 1 / A Key');
         Observer.Expect('Lookup Captioned', 'A Field Caption: X / A Field Caption');
         Observer.Expect('Lookup Class', 'A Class Caption: X / A Class Caption');
+        Observer.Expect('Lookup Class Only', 'A Class Only: X / A Class Only');
+        Observer.Expect('Lookup Class Area', 'A Area Caption: X / A Area Caption');
+        Observer.Expect('Lookup Class Event', 'A Event Caption: X / A Event Caption');
+        Observer.Expect('Lookup Class Code', 'A Code Caption: X / A Code Caption');
         Observer.Expect('Lookup Code', 'A Code: X / A Code');
         Observer.Expect('Lookup Text', 'A Text: X / A Text');
         Observer.Expect('Lookup Integer', 'A Integer: 1 / A Integer');
@@ -2851,6 +3004,18 @@ codeunit 75097 "LT QOJ Outer Flow Below Join"
         Q.SetRange(LookupClass, 'X');
         Observer.Observe('Lookup Class', Q.GetFilters() + ' / ' + Q.ColumnCaption(LookupClass));
         Clear(Q);
+        Q.SetRange(LookupClassOnly, 'X');
+        Observer.Observe('Lookup Class Only', Q.GetFilters() + ' / ' + Q.ColumnCaption(LookupClassOnly));
+        Clear(Q);
+        Q.SetRange(LookupClassArea, 'X');
+        Observer.Observe('Lookup Class Area', Q.GetFilters() + ' / ' + Q.ColumnCaption(LookupClassArea));
+        Clear(Q);
+        Q.SetRange(LookupClassEvent, 'X');
+        Observer.Observe('Lookup Class Event', Q.GetFilters() + ' / ' + Q.ColumnCaption(LookupClassEvent));
+        Clear(Q);
+        Q.SetRange(LookupClassCode, 'X');
+        Observer.Observe('Lookup Class Code', Q.GetFilters() + ' / ' + Q.ColumnCaption(LookupClassCode));
+        Clear(Q);
         Q.SetRange(LookupCode, 'X');
         Observer.Observe('Lookup Code', Q.GetFilters() + ' / ' + Q.ColumnCaption(LookupCode));
         Clear(Q);
@@ -2893,6 +3058,10 @@ codeunit 75097 "LT QOJ Outer Flow Below Join"
         Observer.Expect('Lookup Key', 'A Key: 1 / A Key');
         Observer.Expect('Lookup Captioned', 'A Field Caption: X / A Field Caption');
         Observer.Expect('Lookup Class', 'A Class Caption: X / A Class Caption');
+        Observer.Expect('Lookup Class Only', 'A Class Only: X / A Class Only');
+        Observer.Expect('Lookup Class Area', 'A Area Caption: X / A Area Caption');
+        Observer.Expect('Lookup Class Event', 'A Event Caption: X / A Event Caption');
+        Observer.Expect('Lookup Class Code', 'A Code Caption: X / A Code Caption');
         Observer.Expect('Lookup Code', 'A Code: X / A Code');
         Observer.Expect('Lookup Text', 'A Text: X / A Text');
         Observer.Expect('Lookup Integer', 'A Integer: 1 / A Integer');
@@ -3097,6 +3266,18 @@ codeunit 75097 "LT QOJ Outer Flow Below Join"
         Q.SetRange(LookupClass, 'X');
         Observer.Observe('Lookup Class', Q.GetFilters() + ' / ' + Q.ColumnCaption(LookupClass));
         Clear(Q);
+        Q.SetRange(LookupClassOnly, 'X');
+        Observer.Observe('Lookup Class Only', Q.GetFilters() + ' / ' + Q.ColumnCaption(LookupClassOnly));
+        Clear(Q);
+        Q.SetRange(LookupClassArea, 'X');
+        Observer.Observe('Lookup Class Area', Q.GetFilters() + ' / ' + Q.ColumnCaption(LookupClassArea));
+        Clear(Q);
+        Q.SetRange(LookupClassEvent, 'X');
+        Observer.Observe('Lookup Class Event', Q.GetFilters() + ' / ' + Q.ColumnCaption(LookupClassEvent));
+        Clear(Q);
+        Q.SetRange(LookupClassCode, 'X');
+        Observer.Observe('Lookup Class Code', Q.GetFilters() + ' / ' + Q.ColumnCaption(LookupClassCode));
+        Clear(Q);
         Q.SetRange(LookupCode, 'X');
         Observer.Observe('Lookup Code', Q.GetFilters() + ' / ' + Q.ColumnCaption(LookupCode));
         Clear(Q);
@@ -3139,6 +3320,10 @@ codeunit 75097 "LT QOJ Outer Flow Below Join"
         Observer.Expect('Lookup Key', 'A Key: 1 / A Key');
         Observer.Expect('Lookup Captioned', 'A Field Caption: X / A Field Caption');
         Observer.Expect('Lookup Class', 'A Class Caption: X / A Class Caption');
+        Observer.Expect('Lookup Class Only', 'A Class Only: X / A Class Only');
+        Observer.Expect('Lookup Class Area', 'A Area Caption: X / A Area Caption');
+        Observer.Expect('Lookup Class Event', 'A Event Caption: X / A Event Caption');
+        Observer.Expect('Lookup Class Code', 'A Code Caption: X / A Code Caption');
         Observer.Expect('Lookup Code', 'A Code: X / A Code');
         Observer.Expect('Lookup Text', 'A Text: X / A Text');
         Observer.Expect('Lookup Integer', 'A Integer: 1 / A Integer');
@@ -3343,6 +3528,18 @@ codeunit 75097 "LT QOJ Outer Flow Below Join"
         Q.SetRange(LookupClass, 'X');
         Observer.Observe('Lookup Class', Q.GetFilters() + ' / ' + Q.ColumnCaption(LookupClass));
         Clear(Q);
+        Q.SetRange(LookupClassOnly, 'X');
+        Observer.Observe('Lookup Class Only', Q.GetFilters() + ' / ' + Q.ColumnCaption(LookupClassOnly));
+        Clear(Q);
+        Q.SetRange(LookupClassArea, 'X');
+        Observer.Observe('Lookup Class Area', Q.GetFilters() + ' / ' + Q.ColumnCaption(LookupClassArea));
+        Clear(Q);
+        Q.SetRange(LookupClassEvent, 'X');
+        Observer.Observe('Lookup Class Event', Q.GetFilters() + ' / ' + Q.ColumnCaption(LookupClassEvent));
+        Clear(Q);
+        Q.SetRange(LookupClassCode, 'X');
+        Observer.Observe('Lookup Class Code', Q.GetFilters() + ' / ' + Q.ColumnCaption(LookupClassCode));
+        Clear(Q);
         Q.SetRange(LookupCode, 'X');
         Observer.Observe('Lookup Code', Q.GetFilters() + ' / ' + Q.ColumnCaption(LookupCode));
         Clear(Q);
@@ -3385,6 +3582,10 @@ codeunit 75097 "LT QOJ Outer Flow Below Join"
         Observer.Expect('Lookup Key', 'A Key: 1 / A Key');
         Observer.Expect('Lookup Captioned', 'A Field Caption: X / A Field Caption');
         Observer.Expect('Lookup Class', 'A Class Caption: X / A Class Caption');
+        Observer.Expect('Lookup Class Only', 'A Class Only: X / A Class Only');
+        Observer.Expect('Lookup Class Area', 'A Area Caption: X / A Area Caption');
+        Observer.Expect('Lookup Class Event', 'A Event Caption: X / A Event Caption');
+        Observer.Expect('Lookup Class Code', 'A Code Caption: X / A Code Caption');
         Observer.Expect('Lookup Code', 'A Code: X / A Code');
         Observer.Expect('Lookup Text', 'A Text: X / A Text');
         Observer.Expect('Lookup Integer', 'A Integer: 1 / A Integer');
@@ -3589,6 +3790,18 @@ codeunit 75097 "LT QOJ Outer Flow Below Join"
         Q.SetRange(LookupClass, 'X');
         Observer.Observe('Lookup Class', Q.GetFilters() + ' / ' + Q.ColumnCaption(LookupClass));
         Clear(Q);
+        Q.SetRange(LookupClassOnly, 'X');
+        Observer.Observe('Lookup Class Only', Q.GetFilters() + ' / ' + Q.ColumnCaption(LookupClassOnly));
+        Clear(Q);
+        Q.SetRange(LookupClassArea, 'X');
+        Observer.Observe('Lookup Class Area', Q.GetFilters() + ' / ' + Q.ColumnCaption(LookupClassArea));
+        Clear(Q);
+        Q.SetRange(LookupClassEvent, 'X');
+        Observer.Observe('Lookup Class Event', Q.GetFilters() + ' / ' + Q.ColumnCaption(LookupClassEvent));
+        Clear(Q);
+        Q.SetRange(LookupClassCode, 'X');
+        Observer.Observe('Lookup Class Code', Q.GetFilters() + ' / ' + Q.ColumnCaption(LookupClassCode));
+        Clear(Q);
         Q.SetRange(LookupCode, 'X');
         Observer.Observe('Lookup Code', Q.GetFilters() + ' / ' + Q.ColumnCaption(LookupCode));
         Clear(Q);
@@ -3631,6 +3844,10 @@ codeunit 75097 "LT QOJ Outer Flow Below Join"
         Observer.Expect('Lookup Key', 'A Key: 1 / A Key');
         Observer.Expect('Lookup Captioned', 'A Field Caption: X / A Field Caption');
         Observer.Expect('Lookup Class', 'A Class Caption: X / A Class Caption');
+        Observer.Expect('Lookup Class Only', 'A Class Only: X / A Class Only');
+        Observer.Expect('Lookup Class Area', 'A Area Caption: X / A Area Caption');
+        Observer.Expect('Lookup Class Event', 'A Event Caption: X / A Event Caption');
+        Observer.Expect('Lookup Class Code', 'A Code Caption: X / A Code Caption');
         Observer.Expect('Lookup Code', 'A Code: X / A Code');
         Observer.Expect('Lookup Text', 'A Text: X / A Text');
         Observer.Expect('Lookup Integer', 'A Integer: 1 / A Integer');
@@ -3870,6 +4087,18 @@ codeunit 75097 "LT QOJ Outer Flow Below Join"
         Q.SetRange(LookupClass, 'X');
         Observer.Observe('Lookup Class', Q.GetFilters() + ' / ' + Q.ColumnCaption(LookupClass));
         Clear(Q);
+        Q.SetRange(LookupClassOnly, 'X');
+        Observer.Observe('Lookup Class Only', Q.GetFilters() + ' / ' + Q.ColumnCaption(LookupClassOnly));
+        Clear(Q);
+        Q.SetRange(LookupClassArea, 'X');
+        Observer.Observe('Lookup Class Area', Q.GetFilters() + ' / ' + Q.ColumnCaption(LookupClassArea));
+        Clear(Q);
+        Q.SetRange(LookupClassEvent, 'X');
+        Observer.Observe('Lookup Class Event', Q.GetFilters() + ' / ' + Q.ColumnCaption(LookupClassEvent));
+        Clear(Q);
+        Q.SetRange(LookupClassCode, 'X');
+        Observer.Observe('Lookup Class Code', Q.GetFilters() + ' / ' + Q.ColumnCaption(LookupClassCode));
+        Clear(Q);
         Q.SetRange(LookupCode, 'X');
         Observer.Observe('Lookup Code', Q.GetFilters() + ' / ' + Q.ColumnCaption(LookupCode));
         Clear(Q);
@@ -3908,6 +4137,10 @@ codeunit 75097 "LT QOJ Outer Flow Below Join"
         Observer.Expect('Lookup One', 'A One: X / A One');
         Observer.Expect('Lookup Key', 'A Key: 1 / A Key');
         Observer.Expect('Lookup Class', 'A Class Caption: X / A Class Caption');
+        Observer.Expect('Lookup Class Only', 'A Class Only: X / A Class Only');
+        Observer.Expect('Lookup Class Area', 'A Area Caption: X / A Area Caption');
+        Observer.Expect('Lookup Class Event', 'A Event Caption: X / A Event Caption');
+        Observer.Expect('Lookup Class Code', 'A Code Caption: X / A Code Caption');
         Observer.Expect('Lookup Code', 'A Code: X / A Code');
         Observer.Expect('Lookup Integer', 'A Integer: 1 / A Integer');
         Observer.Expect('Lookup BigInteger', 'A BigInteger: 1 / A BigInteger');
@@ -4334,6 +4567,18 @@ codeunit 75097 "LT QOJ Outer Flow Below Join"
         Q.SetRange(LookupClass, 'X');
         Observer.Observe('Lookup Class', Q.GetFilters() + ' / ' + Q.ColumnCaption(LookupClass));
         Clear(Q);
+        Q.SetRange(LookupClassOnly, 'X');
+        Observer.Observe('Lookup Class Only', Q.GetFilters() + ' / ' + Q.ColumnCaption(LookupClassOnly));
+        Clear(Q);
+        Q.SetRange(LookupClassArea, 'X');
+        Observer.Observe('Lookup Class Area', Q.GetFilters() + ' / ' + Q.ColumnCaption(LookupClassArea));
+        Clear(Q);
+        Q.SetRange(LookupClassEvent, 'X');
+        Observer.Observe('Lookup Class Event', Q.GetFilters() + ' / ' + Q.ColumnCaption(LookupClassEvent));
+        Clear(Q);
+        Q.SetRange(LookupClassCode, 'X');
+        Observer.Observe('Lookup Class Code', Q.GetFilters() + ' / ' + Q.ColumnCaption(LookupClassCode));
+        Clear(Q);
         Q.SetRange(LookupCode, 'X');
         Observer.Observe('Lookup Code', Q.GetFilters() + ' / ' + Q.ColumnCaption(LookupCode));
         Clear(Q);
@@ -4372,6 +4617,10 @@ codeunit 75097 "LT QOJ Outer Flow Below Join"
         Observer.Expect('Lookup One', 'A One: X / A One');
         Observer.Expect('Lookup Key', 'A Key: 1 / A Key');
         Observer.Expect('Lookup Class', 'A Class Caption: X / A Class Caption');
+        Observer.Expect('Lookup Class Only', 'A Class Only: X / A Class Only');
+        Observer.Expect('Lookup Class Area', 'A Area Caption: X / A Area Caption');
+        Observer.Expect('Lookup Class Event', 'A Event Caption: X / A Event Caption');
+        Observer.Expect('Lookup Class Code', 'A Code Caption: X / A Code Caption');
         Observer.Expect('Lookup Code', 'A Code: X / A Code');
         Observer.Expect('Lookup Integer', 'A Integer: 1 / A Integer');
         Observer.Expect('Lookup BigInteger', 'A BigInteger: 1 / A BigInteger');
@@ -4555,6 +4804,18 @@ codeunit 75097 "LT QOJ Outer Flow Below Join"
         Q.SetRange(LookupClass, 'X');
         Observer.Observe('Lookup Class', Q.GetFilters() + ' / ' + Q.ColumnCaption(LookupClass));
         Clear(Q);
+        Q.SetRange(LookupClassOnly, 'X');
+        Observer.Observe('Lookup Class Only', Q.GetFilters() + ' / ' + Q.ColumnCaption(LookupClassOnly));
+        Clear(Q);
+        Q.SetRange(LookupClassArea, 'X');
+        Observer.Observe('Lookup Class Area', Q.GetFilters() + ' / ' + Q.ColumnCaption(LookupClassArea));
+        Clear(Q);
+        Q.SetRange(LookupClassEvent, 'X');
+        Observer.Observe('Lookup Class Event', Q.GetFilters() + ' / ' + Q.ColumnCaption(LookupClassEvent));
+        Clear(Q);
+        Q.SetRange(LookupClassCode, 'X');
+        Observer.Observe('Lookup Class Code', Q.GetFilters() + ' / ' + Q.ColumnCaption(LookupClassCode));
+        Clear(Q);
         Q.SetRange(LookupCode, 'X');
         Observer.Observe('Lookup Code', Q.GetFilters() + ' / ' + Q.ColumnCaption(LookupCode));
         Clear(Q);
@@ -4597,6 +4858,10 @@ codeunit 75097 "LT QOJ Outer Flow Below Join"
         Observer.Expect('Lookup Key', 'A Key: 1 / A Key');
         Observer.Expect('Lookup Captioned', 'A Field Caption: X / A Field Caption');
         Observer.Expect('Lookup Class', 'A Class Caption: X / A Class Caption');
+        Observer.Expect('Lookup Class Only', 'A Class Only: X / A Class Only');
+        Observer.Expect('Lookup Class Area', 'A Area Caption: X / A Area Caption');
+        Observer.Expect('Lookup Class Event', 'A Event Caption: X / A Event Caption');
+        Observer.Expect('Lookup Class Code', 'A Code Caption: X / A Code Caption');
         Observer.Expect('Lookup Code', 'A Code: X / A Code');
         Observer.Expect('Lookup Text', 'A Text: X / A Text');
         Observer.Expect('Lookup Integer', 'A Integer: 1 / A Integer');
@@ -4801,6 +5066,18 @@ codeunit 75097 "LT QOJ Outer Flow Below Join"
         Q.SetRange(LookupClass, 'X');
         Observer.Observe('Lookup Class', Q.GetFilters() + ' / ' + Q.ColumnCaption(LookupClass));
         Clear(Q);
+        Q.SetRange(LookupClassOnly, 'X');
+        Observer.Observe('Lookup Class Only', Q.GetFilters() + ' / ' + Q.ColumnCaption(LookupClassOnly));
+        Clear(Q);
+        Q.SetRange(LookupClassArea, 'X');
+        Observer.Observe('Lookup Class Area', Q.GetFilters() + ' / ' + Q.ColumnCaption(LookupClassArea));
+        Clear(Q);
+        Q.SetRange(LookupClassEvent, 'X');
+        Observer.Observe('Lookup Class Event', Q.GetFilters() + ' / ' + Q.ColumnCaption(LookupClassEvent));
+        Clear(Q);
+        Q.SetRange(LookupClassCode, 'X');
+        Observer.Observe('Lookup Class Code', Q.GetFilters() + ' / ' + Q.ColumnCaption(LookupClassCode));
+        Clear(Q);
         Q.SetRange(LookupCode, 'X');
         Observer.Observe('Lookup Code', Q.GetFilters() + ' / ' + Q.ColumnCaption(LookupCode));
         Clear(Q);
@@ -4843,6 +5120,10 @@ codeunit 75097 "LT QOJ Outer Flow Below Join"
         Observer.Expect('Lookup Key', 'A Key: 1 / A Key');
         Observer.Expect('Lookup Captioned', 'A Field Caption: X / A Field Caption');
         Observer.Expect('Lookup Class', 'A Class Caption: X / A Class Caption');
+        Observer.Expect('Lookup Class Only', 'A Class Only: X / A Class Only');
+        Observer.Expect('Lookup Class Area', 'A Area Caption: X / A Area Caption');
+        Observer.Expect('Lookup Class Event', 'A Event Caption: X / A Event Caption');
+        Observer.Expect('Lookup Class Code', 'A Code Caption: X / A Code Caption');
         Observer.Expect('Lookup Code', 'A Code: X / A Code');
         Observer.Expect('Lookup Text', 'A Text: X / A Text');
         Observer.Expect('Lookup Integer', 'A Integer: 1 / A Integer');
@@ -5428,6 +5709,18 @@ codeunit 75097 "LT QOJ Outer Flow Below Join"
         Q.SetRange(ClassField, 'X');
         Observer.Observe('ClassField', Q.GetFilters() + ' / ' + Q.ColumnCaption(ClassField));
         Clear(Q);
+        Q.SetRange(ClassOnly, 'X');
+        Observer.Observe('ClassOnly', Q.GetFilters() + ' / ' + Q.ColumnCaption(ClassOnly));
+        Clear(Q);
+        Q.SetRange(ClassArea, 'X');
+        Observer.Observe('ClassArea', Q.GetFilters() + ' / ' + Q.ColumnCaption(ClassArea));
+        Clear(Q);
+        Q.SetRange(ClassEvent, 'X');
+        Observer.Observe('ClassEvent', Q.GetFilters() + ' / ' + Q.ColumnCaption(ClassEvent));
+        Clear(Q);
+        Q.SetRange(ClassCode, 'X');
+        Observer.Observe('ClassCode', Q.GetFilters() + ' / ' + Q.ColumnCaption(ClassCode));
+        Clear(Q);
         Q.SetRange(OneCaption, 'X');
         Observer.Observe('OneCaption', Q.GetFilters() + ' / ' + Q.ColumnCaption(OneCaption));
         Clear(Q);
@@ -5445,6 +5738,10 @@ codeunit 75097 "LT QOJ Outer Flow Below Join"
         Observer.Expect('KeyField', 'A Key: 1 / A Key');
         Observer.Expect('Captioned', 'A Field Caption: X / A Field Caption');
         Observer.Expect('ClassField', 'A Class Caption: X / A Class Caption');
+        Observer.Expect('ClassOnly', 'A Class Only: X / A Class Only');
+        Observer.Expect('ClassArea', 'A Area Caption: X / A Area Caption');
+        Observer.Expect('ClassEvent', 'A Event Caption: X / A Event Caption');
+        Observer.Expect('ClassCode', 'A Code Caption: X / A Code Caption');
         Observer.Expect('OneCaption', 'Column Caption: X / Column Caption');
         Observer.Expect('TextCaption', 'Filter Caption: X / Filter Caption');
         Observer.Expect('Amount', 'Amount: 1 / Amount');
@@ -5639,6 +5936,42 @@ codeunit 75097 "LT QOJ Outer Flow Below Join"
         GlobalLanguage(Language);
         Observer.Observe('1031', Names);
         Observer.Expect('1031', 'A Key: 1, timestamp: Ja, A Field Caption: X / timestamp');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure GetFilters_FlowField_TranslatedSourceField_DanishLanguage()
+    var
+        Observer: Codeunit "Probe Observer";
+        Q: Query "LT QFN Danish Source";
+        Control: Query "LT QFN Danish Control";
+        Language: Integer;
+        Names: array[4] of Text;
+    begin
+        Initialize();
+        Language := GlobalLanguage();
+        Q.SetRange(DanishLookup, 1);
+        Observer.Observe('1033', Q.GetFilters() + ' / ' + Q.ColumnCaption(DanishLookup) + ' / ' + Q.ColumnCaption(DanishCount) + ' / ' + Q.ColumnCaption(DanishExist));
+        Control.SetRange(KeyField, 1);
+        GlobalLanguage(1030);
+        Names[1] := Q.GetFilters() + ' / ' + Q.ColumnCaption(DanishLookup);
+        Names[4] := Control.GetFilters() + ' / ' + Control.ColumnCaption(KeyField);
+        Clear(Q);
+        Q.SetRange(DanishCount, 1);
+        Names[2] := Q.GetFilters() + ' / ' + Q.ColumnCaption(DanishCount);
+        Clear(Q);
+        Q.SetRange(DanishExist, true);
+        Names[3] := Q.GetFilters() + ' / ' + Q.ColumnCaption(DanishExist);
+        GlobalLanguage(Language);
+        Observer.Observe('1030 lookup', Names[1]);
+        Observer.Observe('1030 count', Names[2]);
+        Observer.Observe('1030 exist', Names[3]);
+        Observer.Observe('1030 normal field (control)', Names[4]);
+        Observer.Expect('1033', 'TC Key Cap: 1 / TC Key Cap / TC Key Cap / timestamp');
+        Observer.Expect('1030 lookup', 'Nøgle: 1 / Nøgle');
+        Observer.Expect('1030 count', 'Nøgle: 1 / Nøgle');
+        Observer.Expect('1030 exist', 'timestamp: Ja / timestamp');
+        Observer.Expect('1030 normal field (control)', 'Nøgle: 1 / Nøgle');
         Observer.Verify();
     end;
 }
