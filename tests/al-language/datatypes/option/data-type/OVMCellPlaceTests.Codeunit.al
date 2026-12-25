@@ -596,6 +596,27 @@ codeunit 89113 "OVM Cell Place Tests"
         exit(Format(V) + '/' + Format(V, 0, 2));
     end;
 
+    [Test]
+    procedure HopNumberOutside_BusinessEventPublisher()
+    var
+        Observer: Codeunit "Probe Observer";
+        Seen: Text;
+        V: Option First,Second,Third;
+    begin
+        V := 7;
+        ViaBusinessWP(V, 0, Seen);
+        Observer.Observe('WP business event members-local=7 hop m0', Seen + ' after=' + Format(V) + '/' + Format(V, 0, 2));
+        Observer.Expect('WP business event members-local=7 hop m0', 'A[7/7] after=7/7');
+        Observer.Verify();
+    end;
+
+    local procedure ViaBusinessWP(var V: Option First,Second,Third; Mode: Integer; var Seen: Text)
+    var
+        P: Codeunit "OVM Cell WP";
+    begin
+        P.B1(V, Mode, Seen);
+    end;
+
     local procedure Via1WP(var V: Option First,Second,Third; Mode: Integer; var Seen: Text)
     var
         P: Codeunit "OVM Cell WP";

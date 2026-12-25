@@ -3,6 +3,11 @@
 // Fixtures used: own objects only
 codeunit 89103 "OVM Cell WP"
 {
+    [BusinessEvent(false)]
+    procedure B1(var Value: Option First,Second,Third; Mode: Integer; var Seen: Text)
+    begin
+    end;
+
     [IntegrationEvent(false, false)]
     procedure E1(var Value: Option First,Second,Third; Mode: Integer; var Seen: Text)
     begin

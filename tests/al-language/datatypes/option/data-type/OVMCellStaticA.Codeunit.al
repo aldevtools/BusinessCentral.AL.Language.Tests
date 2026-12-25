@@ -27,6 +27,12 @@ codeunit 89104 "OVM Cell Static A"
         Act('A', Value, Mode, Seen);
     end;
 
+    [EventSubscriber(ObjectType::Codeunit, Codeunit::"OVM Cell WP", 'B1', '', false, false)]
+    local procedure OnPXWPB1(var Value: Option; Mode: Integer; var Seen: Text)
+    begin
+        Act('A', Value, Mode, Seen);
+    end;
+
     [EventSubscriber(ObjectType::Codeunit, Codeunit::"OVM Cell WP", 'E1', '', false, false)]
     local procedure OnPXWPE1(var Value: Option; Mode: Integer; var Seen: Text)
     begin
