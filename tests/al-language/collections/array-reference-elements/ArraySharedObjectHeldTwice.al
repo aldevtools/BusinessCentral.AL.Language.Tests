@@ -298,6 +298,75 @@ table 83085 "COL ASO Twice Owner Row"
     end;
 }
 
+table 83087 "COL ASO Twice Rows Row"
+{
+    DataClassification = SystemMetadata;
+
+    fields
+    {
+        field(1; Id; Integer) { }
+        field(2; Payload; Integer) { }
+    }
+    keys
+    {
+        key(PK; Id) { Clustered = true; }
+    }
+
+    var
+        Held: Codeunit "COL ASO Twice";
+        Rows: Record "COL ASO Row" temporary;
+
+    procedure Fill()
+    begin
+        Held.Fill(true);
+        Rows.Id := 1;
+        Rows.Insert();
+    end;
+
+    procedure Read(): Text
+    begin
+        exit(Held.Read() + ',' + Format(Rows.Count()));
+    end;
+}
+
+page 83087 "COL ASO Twice Rows Card"
+{
+    PageType = Card;
+    SourceTable = "COL ASO Twice Rows Row";
+
+    layout
+    {
+        area(Content)
+        {
+            field(Payload; Rec.Payload) { }
+            field(Shown; Shown) { }
+        }
+    }
+    actions
+    {
+        area(Processing)
+        {
+            action(FillRow)
+            {
+                trigger OnAction()
+                begin
+                    Rec.Fill();
+                end;
+            }
+            action(ShowRow)
+            {
+                trigger OnAction()
+                begin
+                    Shown := Rec.Read();
+                end;
+            }
+        }
+    }
+
+    var
+        Shown: Text;
+}
+
 table 83086 "COL ASO Twice Run Row"
 {
     DataClassification = SystemMetadata;
@@ -2049,6 +2118,66 @@ codeunit 83154 "COL ASO Twice Tests"
         Observer.Observe('record', R.Read());
         Observer.Expect('held', 'a/a');
         Observer.Expect('record', '<a/x>,7,0');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure ClearRecord_OwnTemporaryRows_ArrayInHeldCodeunit()
+    var
+        Observer: Codeunit "Probe Observer";
+        R: Record "COL ASO Twice Rows Row";
+    begin
+        Initialize();
+
+        R.Fill();
+        Observer.Observe('before', R.Read());
+        Clear(R);
+        Observer.Observe('after', R.Read());
+        Observer.Expect('before', '<a/x>,7,1,1');
+        Observer.Expect('after', '<a/a>,0,1,1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure ResetRecord_OwnTemporaryRows_ArrayInHeldCodeunit()
+    var
+        Observer: Codeunit "Probe Observer";
+        R: Record "COL ASO Twice Rows Row";
+    begin
+        Initialize();
+
+        R.Fill();
+        Observer.Observe('before', R.Read());
+        R.Reset();
+        Observer.Observe('after', R.Read());
+        Observer.Expect('before', '<a/x>,7,1,1');
+        Observer.Expect('after', '<a/a>,0,1,1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure PageSetValue_OwnTemporaryRows_ArrayInHeldCodeunit()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "COL ASO Twice Rows Row";
+        Card: TestPage "COL ASO Twice Rows Card";
+    begin
+        Initialize();
+
+        Row.DeleteAll();
+        Row.Id := 1;
+        Row.Insert();
+        Card.OpenEdit();
+        Card.GoToKey(1);
+        Card.FillRow.Invoke();
+        Card.ShowRow.Invoke();
+        Observer.Observe('before', Card.Shown.Value());
+        Card.Payload.SetValue(5);
+        Card.ShowRow.Invoke();
+        Observer.Observe('after', Card.Shown.Value());
+        Card.Close();
+        Observer.Expect('before', '<a/x>,7,1,1');
+        Observer.Expect('after', '<a/a>,0,1,1');
         Observer.Verify();
     end;
 
