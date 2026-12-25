@@ -2,6 +2,7 @@
 // (Rep) and without (Plain), with SourceTableTemporary and without (NT: the test hands the page a temporary record). local object:
 // each page shape is what its cells measure.
 
+// singleinstance-shared-on-purpose: the pages and every test codeunit of WrR3OpenTests.al share these settings; each cell calls Set() before it opens its page, so no state is carried.
 codeunit 64398 "LT WR3 Open Cfg"
 {
     SingleInstance = true;
