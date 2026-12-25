@@ -16,6 +16,14 @@
 //   one built with Add; a List of [JsonArray] with empty arrays (read and never filled), arrays of objects, null elements, nested
 //   arrays and number form; a List of [JsonValue] with null (SetValueToNull, read from text, never set), text, empty text and
 //   booleans. Each family also reads Contains, LastIndexOf, Remove and Count for an equal and a differing pair.
+//   Every pair (codeunit 87296, al-runner issue 8173; Fixtures used: also codeunit 60019 ALTFixtureCleanup): 50 contents read from text (23
+//   scalars, 11 arrays, 16 objects), each stored and searched against every other one, as a token, a value, an array, an object, a member of
+//   an object and an element of an array; the variable searched by itself; values that SetValue wrote from each AL type; tokens never
+//   assigned, used first by IsValue, AsValue or a failed ReadFrom, and read afterwards. Each pair reads IndexOf, Contains, LastIndexOf,
+//   Remove and Count. The result is one rule: a value is found when it has the same JSON type and content. An integer number is not equal to
+//   a number with a point (1 and 1.0), 1.5 equals 1.50, texts are compared as written (also dates), keys in any order, the last of a
+//   repeated key counts. A Date equals its text, a DateTime, a Time, a Char and undefined equal only themselves in these cells. A token
+//   that was never assigned equals null, and what used it first makes no difference.
 // Results: see the Expect lines of each test.
 // BC versions: 27.5, 28.5, 29.0
 
@@ -1066,5 +1074,1454 @@ codeunit 87296 "List Json Search Neighbors"
         Observer.Expect('null vs missing Remove', 'No');
         Observer.Expect('null vs missing Count after Remove', '1');
         Observer.Verify();
+    end;
+
+    // tokens read from text: each content against every other one; a fact lists the contents that find the stored one.
+    [Test]
+    procedure JsonToken_EveryPairOfContents_FindsTheSameContent()
+    var
+        Observer: Codeunit "Probe Observer";
+        Contents: List of [Text];
+    begin
+        Initialize();
+        Contents.Add('1');
+        Contents.Add('2');
+        Contents.Add('0');
+        Contents.Add('100');
+        Contents.Add('1e2');
+        Contents.Add('1.0');
+        Contents.Add('1.5');
+        Contents.Add('1.50');
+        Contents.Add('-0.0');
+        Contents.Add('9223372036854775808');
+        Contents.Add('"1"');
+        Contents.Add('""');
+        Contents.Add('"x"');
+        Contents.Add('"X"');
+        Contents.Add('"x "');
+        Contents.Add('"\u0078"');
+        Contents.Add('true');
+        Contents.Add('false');
+        Contents.Add('null');
+        Contents.Add('"2024-01-31"');
+        Contents.Add('"2024-01-31T10:00:00Z"');
+        Contents.Add('"2024-01-31T10:00:00+00:00"');
+        Contents.Add('"2024-01-31T10:00:00.000Z"');
+        Contents.Add('[]');
+        Contents.Add('[1]');
+        Contents.Add('[1,1]');
+        Contents.Add('[1,2]');
+        Contents.Add('[2,1]');
+        Contents.Add('[1.5]');
+        Contents.Add('[null]');
+        Contents.Add('[false]');
+        Contents.Add('["1"]');
+        Contents.Add('[[1]]');
+        Contents.Add('[{"a":1}]');
+        Contents.Add('{}');
+        Contents.Add('{"a":1}');
+        Contents.Add('{"a":2}');
+        Contents.Add('{"a":1.0}');
+        Contents.Add('{"a":1.5}');
+        Contents.Add('{"a":false}');
+        Contents.Add('{"a":null}');
+        Contents.Add('{"A":1}');
+        Contents.Add('{"b":1}');
+        Contents.Add('{"a":1.5,"b":1}');
+        Contents.Add('{"b":1,"a":1.5}');
+        Contents.Add('{"a":1,"a":2}');
+        Contents.Add('{"a":[1]}');
+        Contents.Add('{"a":[1.5]}');
+        Contents.Add('{"a":{"b":1}}');
+        Contents.Add('{"a":{"b":1.5}}');
+        Observer.Observe('1', TokHits(Contents, '1', '', ''));
+        Observer.Observe('2', TokHits(Contents, '2', '', ''));
+        Observer.Observe('0', TokHits(Contents, '0', '', ''));
+        Observer.Observe('100', TokHits(Contents, '100', '', ''));
+        Observer.Observe('1e2', TokHits(Contents, '1e2', '', ''));
+        Observer.Observe('1.0', TokHits(Contents, '1.0', '', ''));
+        Observer.Observe('1.5', TokHits(Contents, '1.5', '', ''));
+        Observer.Observe('1.50', TokHits(Contents, '1.50', '', ''));
+        Observer.Observe('-0.0', TokHits(Contents, '-0.0', '', ''));
+        Observer.Observe('9223372036854775808', TokHits(Contents, '9223372036854775808', '', ''));
+        Observer.Observe('"1"', TokHits(Contents, '"1"', '', ''));
+        Observer.Observe('""', TokHits(Contents, '""', '', ''));
+        Observer.Observe('"x"', TokHits(Contents, '"x"', '', ''));
+        Observer.Observe('"X"', TokHits(Contents, '"X"', '', ''));
+        Observer.Observe('"x "', TokHits(Contents, '"x "', '', ''));
+        Observer.Observe('"\u0078"', TokHits(Contents, '"\u0078"', '', ''));
+        Observer.Observe('true', TokHits(Contents, 'true', '', ''));
+        Observer.Observe('false', TokHits(Contents, 'false', '', ''));
+        Observer.Observe('null', TokHits(Contents, 'null', '', ''));
+        Observer.Observe('"2024-01-31"', TokHits(Contents, '"2024-01-31"', '', ''));
+        Observer.Observe('"2024-01-31T10:00:00Z"', TokHits(Contents, '"2024-01-31T10:00:00Z"', '', ''));
+        Observer.Observe('"2024-01-31T10:00:00+00:00"', TokHits(Contents, '"2024-01-31T10:00:00+00:00"', '', ''));
+        Observer.Observe('"2024-01-31T10:00:00.000Z"', TokHits(Contents, '"2024-01-31T10:00:00.000Z"', '', ''));
+        Observer.Observe('[]', TokHits(Contents, '[]', '', ''));
+        Observer.Observe('[1]', TokHits(Contents, '[1]', '', ''));
+        Observer.Observe('[1,1]', TokHits(Contents, '[1,1]', '', ''));
+        Observer.Observe('[1,2]', TokHits(Contents, '[1,2]', '', ''));
+        Observer.Observe('[2,1]', TokHits(Contents, '[2,1]', '', ''));
+        Observer.Observe('[1.5]', TokHits(Contents, '[1.5]', '', ''));
+        Observer.Observe('[null]', TokHits(Contents, '[null]', '', ''));
+        Observer.Observe('[false]', TokHits(Contents, '[false]', '', ''));
+        Observer.Observe('["1"]', TokHits(Contents, '["1"]', '', ''));
+        Observer.Observe('[[1]]', TokHits(Contents, '[[1]]', '', ''));
+        Observer.Observe('[{"a":1}]', TokHits(Contents, '[{"a":1}]', '', ''));
+        Observer.Observe('{}', TokHits(Contents, '{}', '', ''));
+        Observer.Observe('{"a":1}', TokHits(Contents, '{"a":1}', '', ''));
+        Observer.Observe('{"a":2}', TokHits(Contents, '{"a":2}', '', ''));
+        Observer.Observe('{"a":1.0}', TokHits(Contents, '{"a":1.0}', '', ''));
+        Observer.Observe('{"a":1.5}', TokHits(Contents, '{"a":1.5}', '', ''));
+        Observer.Observe('{"a":false}', TokHits(Contents, '{"a":false}', '', ''));
+        Observer.Observe('{"a":null}', TokHits(Contents, '{"a":null}', '', ''));
+        Observer.Observe('{"A":1}', TokHits(Contents, '{"A":1}', '', ''));
+        Observer.Observe('{"b":1}', TokHits(Contents, '{"b":1}', '', ''));
+        Observer.Observe('{"a":1.5,"b":1}', TokHits(Contents, '{"a":1.5,"b":1}', '', ''));
+        Observer.Observe('{"b":1,"a":1.5}', TokHits(Contents, '{"b":1,"a":1.5}', '', ''));
+        Observer.Observe('{"a":1,"a":2}', TokHits(Contents, '{"a":1,"a":2}', '', ''));
+        Observer.Observe('{"a":[1]}', TokHits(Contents, '{"a":[1]}', '', ''));
+        Observer.Observe('{"a":[1.5]}', TokHits(Contents, '{"a":[1.5]}', '', ''));
+        Observer.Observe('{"a":{"b":1}}', TokHits(Contents, '{"a":{"b":1}}', '', ''));
+        Observer.Observe('{"a":{"b":1.5}}', TokHits(Contents, '{"a":{"b":1.5}}', '', ''));
+        Observer.Expect('1', '1');
+        Observer.Expect('2', '2');
+        Observer.Expect('0', '0');
+        Observer.Expect('100', '100');
+        Observer.Expect('1e2', '1e2');
+        Observer.Expect('1.0', '1.0');
+        Observer.Expect('1.5', '1.5 | 1.50');
+        Observer.Expect('1.50', '1.5 | 1.50');
+        Observer.Expect('-0.0', '-0.0');
+        Observer.Expect('9223372036854775808', '9223372036854775808');
+        Observer.Expect('"1"', '"1"');
+        Observer.Expect('""', '""');
+        Observer.Expect('"x"', '"x" | "\u0078"');
+        Observer.Expect('"X"', '"X"');
+        Observer.Expect('"x "', '"x "');
+        Observer.Expect('"\u0078"', '"x" | "\u0078"');
+        Observer.Expect('true', 'true');
+        Observer.Expect('false', 'false');
+        Observer.Expect('null', 'null');
+        Observer.Expect('"2024-01-31"', '"2024-01-31"');
+        Observer.Expect('"2024-01-31T10:00:00Z"', '"2024-01-31T10:00:00Z"');
+        Observer.Expect('"2024-01-31T10:00:00+00:00"', '"2024-01-31T10:00:00+00:00"');
+        Observer.Expect('"2024-01-31T10:00:00.000Z"', '"2024-01-31T10:00:00.000Z"');
+        Observer.Expect('[]', '[]');
+        Observer.Expect('[1]', '[1]');
+        Observer.Expect('[1,1]', '[1,1]');
+        Observer.Expect('[1,2]', '[1,2]');
+        Observer.Expect('[2,1]', '[2,1]');
+        Observer.Expect('[1.5]', '[1.5]');
+        Observer.Expect('[null]', '[null]');
+        Observer.Expect('[false]', '[false]');
+        Observer.Expect('["1"]', '["1"]');
+        Observer.Expect('[[1]]', '[[1]]');
+        Observer.Expect('[{"a":1}]', '[{"a":1}]');
+        Observer.Expect('{}', '{}');
+        Observer.Expect('{"a":1}', '{"a":1}');
+        Observer.Expect('{"a":2}', '{"a":2} | {"a":1,"a":2}');
+        Observer.Expect('{"a":1.0}', '{"a":1.0}');
+        Observer.Expect('{"a":1.5}', '{"a":1.5}');
+        Observer.Expect('{"a":false}', '{"a":false}');
+        Observer.Expect('{"a":null}', '{"a":null}');
+        Observer.Expect('{"A":1}', '{"A":1}');
+        Observer.Expect('{"b":1}', '{"b":1}');
+        Observer.Expect('{"a":1.5,"b":1}', '{"a":1.5,"b":1} | {"b":1,"a":1.5}');
+        Observer.Expect('{"b":1,"a":1.5}', '{"a":1.5,"b":1} | {"b":1,"a":1.5}');
+        Observer.Expect('{"a":1,"a":2}', '{"a":2} | {"a":1,"a":2}');
+        Observer.Expect('{"a":[1]}', '{"a":[1]}');
+        Observer.Expect('{"a":[1.5]}', '{"a":[1.5]}');
+        Observer.Expect('{"a":{"b":1}}', '{"a":{"b":1}}');
+        Observer.Expect('{"a":{"b":1.5}}', '{"a":{"b":1.5}}');
+        Observer.Verify();
+    end;
+
+    // the same for the values of these tokens in a List of [JsonValue].
+    [Test]
+    procedure JsonValue_EveryPairOfContents_FindsTheSameContent()
+    var
+        Observer: Codeunit "Probe Observer";
+        Contents: List of [Text];
+    begin
+        Initialize();
+        Contents.Add('1');
+        Contents.Add('2');
+        Contents.Add('0');
+        Contents.Add('100');
+        Contents.Add('1e2');
+        Contents.Add('1.0');
+        Contents.Add('1.5');
+        Contents.Add('1.50');
+        Contents.Add('-0.0');
+        Contents.Add('9223372036854775808');
+        Contents.Add('"1"');
+        Contents.Add('""');
+        Contents.Add('"x"');
+        Contents.Add('"X"');
+        Contents.Add('"x "');
+        Contents.Add('"\u0078"');
+        Contents.Add('true');
+        Contents.Add('false');
+        Contents.Add('null');
+        Contents.Add('"2024-01-31"');
+        Contents.Add('"2024-01-31T10:00:00Z"');
+        Contents.Add('"2024-01-31T10:00:00+00:00"');
+        Contents.Add('"2024-01-31T10:00:00.000Z"');
+        Observer.Observe('1', ValHits(Contents, '1'));
+        Observer.Observe('2', ValHits(Contents, '2'));
+        Observer.Observe('0', ValHits(Contents, '0'));
+        Observer.Observe('100', ValHits(Contents, '100'));
+        Observer.Observe('1e2', ValHits(Contents, '1e2'));
+        Observer.Observe('1.0', ValHits(Contents, '1.0'));
+        Observer.Observe('1.5', ValHits(Contents, '1.5'));
+        Observer.Observe('1.50', ValHits(Contents, '1.50'));
+        Observer.Observe('-0.0', ValHits(Contents, '-0.0'));
+        Observer.Observe('9223372036854775808', ValHits(Contents, '9223372036854775808'));
+        Observer.Observe('"1"', ValHits(Contents, '"1"'));
+        Observer.Observe('""', ValHits(Contents, '""'));
+        Observer.Observe('"x"', ValHits(Contents, '"x"'));
+        Observer.Observe('"X"', ValHits(Contents, '"X"'));
+        Observer.Observe('"x "', ValHits(Contents, '"x "'));
+        Observer.Observe('"\u0078"', ValHits(Contents, '"\u0078"'));
+        Observer.Observe('true', ValHits(Contents, 'true'));
+        Observer.Observe('false', ValHits(Contents, 'false'));
+        Observer.Observe('null', ValHits(Contents, 'null'));
+        Observer.Observe('"2024-01-31"', ValHits(Contents, '"2024-01-31"'));
+        Observer.Observe('"2024-01-31T10:00:00Z"', ValHits(Contents, '"2024-01-31T10:00:00Z"'));
+        Observer.Observe('"2024-01-31T10:00:00+00:00"', ValHits(Contents, '"2024-01-31T10:00:00+00:00"'));
+        Observer.Observe('"2024-01-31T10:00:00.000Z"', ValHits(Contents, '"2024-01-31T10:00:00.000Z"'));
+        Observer.Expect('1', '1');
+        Observer.Expect('2', '2');
+        Observer.Expect('0', '0');
+        Observer.Expect('100', '100');
+        Observer.Expect('1e2', '1e2');
+        Observer.Expect('1.0', '1.0');
+        Observer.Expect('1.5', '1.5 | 1.50');
+        Observer.Expect('1.50', '1.5 | 1.50');
+        Observer.Expect('-0.0', '-0.0');
+        Observer.Expect('9223372036854775808', '9223372036854775808');
+        Observer.Expect('"1"', '"1"');
+        Observer.Expect('""', '""');
+        Observer.Expect('"x"', '"x" | "\u0078"');
+        Observer.Expect('"X"', '"X"');
+        Observer.Expect('"x "', '"x "');
+        Observer.Expect('"\u0078"', '"x" | "\u0078"');
+        Observer.Expect('true', 'true');
+        Observer.Expect('false', 'false');
+        Observer.Expect('null', 'null');
+        Observer.Expect('"2024-01-31"', '"2024-01-31"');
+        Observer.Expect('"2024-01-31T10:00:00Z"', '"2024-01-31T10:00:00Z"');
+        Observer.Expect('"2024-01-31T10:00:00+00:00"', '"2024-01-31T10:00:00+00:00"');
+        Observer.Expect('"2024-01-31T10:00:00.000Z"', '"2024-01-31T10:00:00.000Z"');
+        Observer.Verify();
+    end;
+
+    // the same for a List of [JsonArray], read with JsonArray.ReadFrom.
+    [Test]
+    procedure JsonArray_EveryPairOfContents_FindsTheSameContent()
+    var
+        Observer: Codeunit "Probe Observer";
+        Contents: List of [Text];
+    begin
+        Initialize();
+        Contents.Add('[]');
+        Contents.Add('[1]');
+        Contents.Add('[1,1]');
+        Contents.Add('[1,2]');
+        Contents.Add('[2,1]');
+        Contents.Add('[1.5]');
+        Contents.Add('[null]');
+        Contents.Add('[false]');
+        Contents.Add('["1"]');
+        Contents.Add('[[1]]');
+        Contents.Add('[{"a":1}]');
+        Observer.Observe('[]', ArrHits(Contents, '[]'));
+        Observer.Observe('[1]', ArrHits(Contents, '[1]'));
+        Observer.Observe('[1,1]', ArrHits(Contents, '[1,1]'));
+        Observer.Observe('[1,2]', ArrHits(Contents, '[1,2]'));
+        Observer.Observe('[2,1]', ArrHits(Contents, '[2,1]'));
+        Observer.Observe('[1.5]', ArrHits(Contents, '[1.5]'));
+        Observer.Observe('[null]', ArrHits(Contents, '[null]'));
+        Observer.Observe('[false]', ArrHits(Contents, '[false]'));
+        Observer.Observe('["1"]', ArrHits(Contents, '["1"]'));
+        Observer.Observe('[[1]]', ArrHits(Contents, '[[1]]'));
+        Observer.Observe('[{"a":1}]', ArrHits(Contents, '[{"a":1}]'));
+        Observer.Expect('[]', '[]');
+        Observer.Expect('[1]', '[1]');
+        Observer.Expect('[1,1]', '[1,1]');
+        Observer.Expect('[1,2]', '[1,2]');
+        Observer.Expect('[2,1]', '[2,1]');
+        Observer.Expect('[1.5]', '[1.5]');
+        Observer.Expect('[null]', '[null]');
+        Observer.Expect('[false]', '[false]');
+        Observer.Expect('["1"]', '["1"]');
+        Observer.Expect('[[1]]', '[[1]]');
+        Observer.Expect('[{"a":1}]', '[{"a":1}]');
+        Observer.Verify();
+    end;
+
+    // the same for a List of [JsonObject], read with JsonObject.ReadFrom.
+    [Test]
+    procedure JsonObject_EveryPairOfContents_FindsTheSameContent()
+    var
+        Observer: Codeunit "Probe Observer";
+        Contents: List of [Text];
+    begin
+        Initialize();
+        Contents.Add('{}');
+        Contents.Add('{"a":1}');
+        Contents.Add('{"a":2}');
+        Contents.Add('{"a":1.0}');
+        Contents.Add('{"a":1.5}');
+        Contents.Add('{"a":false}');
+        Contents.Add('{"a":null}');
+        Contents.Add('{"A":1}');
+        Contents.Add('{"b":1}');
+        Contents.Add('{"a":1.5,"b":1}');
+        Contents.Add('{"b":1,"a":1.5}');
+        Contents.Add('{"a":1,"a":2}');
+        Contents.Add('{"a":[1]}');
+        Contents.Add('{"a":[1.5]}');
+        Contents.Add('{"a":{"b":1}}');
+        Contents.Add('{"a":{"b":1.5}}');
+        Observer.Observe('{}', ObjHits(Contents, '{}'));
+        Observer.Observe('{"a":1}', ObjHits(Contents, '{"a":1}'));
+        Observer.Observe('{"a":2}', ObjHits(Contents, '{"a":2}'));
+        Observer.Observe('{"a":1.0}', ObjHits(Contents, '{"a":1.0}'));
+        Observer.Observe('{"a":1.5}', ObjHits(Contents, '{"a":1.5}'));
+        Observer.Observe('{"a":false}', ObjHits(Contents, '{"a":false}'));
+        Observer.Observe('{"a":null}', ObjHits(Contents, '{"a":null}'));
+        Observer.Observe('{"A":1}', ObjHits(Contents, '{"A":1}'));
+        Observer.Observe('{"b":1}', ObjHits(Contents, '{"b":1}'));
+        Observer.Observe('{"a":1.5,"b":1}', ObjHits(Contents, '{"a":1.5,"b":1}'));
+        Observer.Observe('{"b":1,"a":1.5}', ObjHits(Contents, '{"b":1,"a":1.5}'));
+        Observer.Observe('{"a":1,"a":2}', ObjHits(Contents, '{"a":1,"a":2}'));
+        Observer.Observe('{"a":[1]}', ObjHits(Contents, '{"a":[1]}'));
+        Observer.Observe('{"a":[1.5]}', ObjHits(Contents, '{"a":[1.5]}'));
+        Observer.Observe('{"a":{"b":1}}', ObjHits(Contents, '{"a":{"b":1}}'));
+        Observer.Observe('{"a":{"b":1.5}}', ObjHits(Contents, '{"a":{"b":1.5}}'));
+        Observer.Expect('{}', '{}');
+        Observer.Expect('{"a":1}', '{"a":1}');
+        Observer.Expect('{"a":2}', '{"a":2} | {"a":1,"a":2}');
+        Observer.Expect('{"a":1.0}', '{"a":1.0}');
+        Observer.Expect('{"a":1.5}', '{"a":1.5}');
+        Observer.Expect('{"a":false}', '{"a":false}');
+        Observer.Expect('{"a":null}', '{"a":null}');
+        Observer.Expect('{"A":1}', '{"A":1}');
+        Observer.Expect('{"b":1}', '{"b":1}');
+        Observer.Expect('{"a":1.5,"b":1}', '{"a":1.5,"b":1} | {"b":1,"a":1.5}');
+        Observer.Expect('{"b":1,"a":1.5}', '{"a":1.5,"b":1} | {"b":1,"a":1.5}');
+        Observer.Expect('{"a":1,"a":2}', '{"a":2} | {"a":1,"a":2}');
+        Observer.Expect('{"a":[1]}', '{"a":[1]}');
+        Observer.Expect('{"a":[1.5]}', '{"a":[1.5]}');
+        Observer.Expect('{"a":{"b":1}}', '{"a":{"b":1}}');
+        Observer.Expect('{"a":{"b":1.5}}', '{"a":{"b":1.5}}');
+        Observer.Verify();
+    end;
+
+    // the same contents as the member of an object.
+    [Test]
+    procedure JsonToken_EveryPairOfMembers_FindsTheSameContent()
+    var
+        Observer: Codeunit "Probe Observer";
+        Contents: List of [Text];
+    begin
+        Initialize();
+        Contents.Add('1');
+        Contents.Add('2');
+        Contents.Add('0');
+        Contents.Add('100');
+        Contents.Add('1e2');
+        Contents.Add('1.0');
+        Contents.Add('1.5');
+        Contents.Add('1.50');
+        Contents.Add('-0.0');
+        Contents.Add('9223372036854775808');
+        Contents.Add('"1"');
+        Contents.Add('""');
+        Contents.Add('"x"');
+        Contents.Add('"X"');
+        Contents.Add('"x "');
+        Contents.Add('"\u0078"');
+        Contents.Add('true');
+        Contents.Add('false');
+        Contents.Add('null');
+        Contents.Add('"2024-01-31"');
+        Contents.Add('"2024-01-31T10:00:00Z"');
+        Contents.Add('"2024-01-31T10:00:00+00:00"');
+        Contents.Add('"2024-01-31T10:00:00.000Z"');
+        Contents.Add('[]');
+        Contents.Add('[1]');
+        Contents.Add('[1,1]');
+        Contents.Add('[1,2]');
+        Contents.Add('[2,1]');
+        Contents.Add('[1.5]');
+        Contents.Add('[null]');
+        Contents.Add('[false]');
+        Contents.Add('["1"]');
+        Contents.Add('[[1]]');
+        Contents.Add('[{"a":1}]');
+        Contents.Add('{}');
+        Contents.Add('{"a":1}');
+        Contents.Add('{"a":2}');
+        Contents.Add('{"a":1.0}');
+        Contents.Add('{"a":1.5}');
+        Contents.Add('{"a":false}');
+        Contents.Add('{"a":null}');
+        Contents.Add('{"A":1}');
+        Contents.Add('{"b":1}');
+        Contents.Add('{"a":1.5,"b":1}');
+        Contents.Add('{"b":1,"a":1.5}');
+        Contents.Add('{"a":1,"a":2}');
+        Contents.Add('{"a":[1]}');
+        Contents.Add('{"a":[1.5]}');
+        Contents.Add('{"a":{"b":1}}');
+        Contents.Add('{"a":{"b":1.5}}');
+        Observer.Observe('1', TokHits(Contents, '1', '{"n":', '}'));
+        Observer.Observe('2', TokHits(Contents, '2', '{"n":', '}'));
+        Observer.Observe('0', TokHits(Contents, '0', '{"n":', '}'));
+        Observer.Observe('100', TokHits(Contents, '100', '{"n":', '}'));
+        Observer.Observe('1e2', TokHits(Contents, '1e2', '{"n":', '}'));
+        Observer.Observe('1.0', TokHits(Contents, '1.0', '{"n":', '}'));
+        Observer.Observe('1.5', TokHits(Contents, '1.5', '{"n":', '}'));
+        Observer.Observe('1.50', TokHits(Contents, '1.50', '{"n":', '}'));
+        Observer.Observe('-0.0', TokHits(Contents, '-0.0', '{"n":', '}'));
+        Observer.Observe('9223372036854775808', TokHits(Contents, '9223372036854775808', '{"n":', '}'));
+        Observer.Observe('"1"', TokHits(Contents, '"1"', '{"n":', '}'));
+        Observer.Observe('""', TokHits(Contents, '""', '{"n":', '}'));
+        Observer.Observe('"x"', TokHits(Contents, '"x"', '{"n":', '}'));
+        Observer.Observe('"X"', TokHits(Contents, '"X"', '{"n":', '}'));
+        Observer.Observe('"x "', TokHits(Contents, '"x "', '{"n":', '}'));
+        Observer.Observe('"\u0078"', TokHits(Contents, '"\u0078"', '{"n":', '}'));
+        Observer.Observe('true', TokHits(Contents, 'true', '{"n":', '}'));
+        Observer.Observe('false', TokHits(Contents, 'false', '{"n":', '}'));
+        Observer.Observe('null', TokHits(Contents, 'null', '{"n":', '}'));
+        Observer.Observe('"2024-01-31"', TokHits(Contents, '"2024-01-31"', '{"n":', '}'));
+        Observer.Observe('"2024-01-31T10:00:00Z"', TokHits(Contents, '"2024-01-31T10:00:00Z"', '{"n":', '}'));
+        Observer.Observe('"2024-01-31T10:00:00+00:00"', TokHits(Contents, '"2024-01-31T10:00:00+00:00"', '{"n":', '}'));
+        Observer.Observe('"2024-01-31T10:00:00.000Z"', TokHits(Contents, '"2024-01-31T10:00:00.000Z"', '{"n":', '}'));
+        Observer.Observe('[]', TokHits(Contents, '[]', '{"n":', '}'));
+        Observer.Observe('[1]', TokHits(Contents, '[1]', '{"n":', '}'));
+        Observer.Observe('[1,1]', TokHits(Contents, '[1,1]', '{"n":', '}'));
+        Observer.Observe('[1,2]', TokHits(Contents, '[1,2]', '{"n":', '}'));
+        Observer.Observe('[2,1]', TokHits(Contents, '[2,1]', '{"n":', '}'));
+        Observer.Observe('[1.5]', TokHits(Contents, '[1.5]', '{"n":', '}'));
+        Observer.Observe('[null]', TokHits(Contents, '[null]', '{"n":', '}'));
+        Observer.Observe('[false]', TokHits(Contents, '[false]', '{"n":', '}'));
+        Observer.Observe('["1"]', TokHits(Contents, '["1"]', '{"n":', '}'));
+        Observer.Observe('[[1]]', TokHits(Contents, '[[1]]', '{"n":', '}'));
+        Observer.Observe('[{"a":1}]', TokHits(Contents, '[{"a":1}]', '{"n":', '}'));
+        Observer.Observe('{}', TokHits(Contents, '{}', '{"n":', '}'));
+        Observer.Observe('{"a":1}', TokHits(Contents, '{"a":1}', '{"n":', '}'));
+        Observer.Observe('{"a":2}', TokHits(Contents, '{"a":2}', '{"n":', '}'));
+        Observer.Observe('{"a":1.0}', TokHits(Contents, '{"a":1.0}', '{"n":', '}'));
+        Observer.Observe('{"a":1.5}', TokHits(Contents, '{"a":1.5}', '{"n":', '}'));
+        Observer.Observe('{"a":false}', TokHits(Contents, '{"a":false}', '{"n":', '}'));
+        Observer.Observe('{"a":null}', TokHits(Contents, '{"a":null}', '{"n":', '}'));
+        Observer.Observe('{"A":1}', TokHits(Contents, '{"A":1}', '{"n":', '}'));
+        Observer.Observe('{"b":1}', TokHits(Contents, '{"b":1}', '{"n":', '}'));
+        Observer.Observe('{"a":1.5,"b":1}', TokHits(Contents, '{"a":1.5,"b":1}', '{"n":', '}'));
+        Observer.Observe('{"b":1,"a":1.5}', TokHits(Contents, '{"b":1,"a":1.5}', '{"n":', '}'));
+        Observer.Observe('{"a":1,"a":2}', TokHits(Contents, '{"a":1,"a":2}', '{"n":', '}'));
+        Observer.Observe('{"a":[1]}', TokHits(Contents, '{"a":[1]}', '{"n":', '}'));
+        Observer.Observe('{"a":[1.5]}', TokHits(Contents, '{"a":[1.5]}', '{"n":', '}'));
+        Observer.Observe('{"a":{"b":1}}', TokHits(Contents, '{"a":{"b":1}}', '{"n":', '}'));
+        Observer.Observe('{"a":{"b":1.5}}', TokHits(Contents, '{"a":{"b":1.5}}', '{"n":', '}'));
+        Observer.Expect('1', '1');
+        Observer.Expect('2', '2');
+        Observer.Expect('0', '0');
+        Observer.Expect('100', '100');
+        Observer.Expect('1e2', '1e2');
+        Observer.Expect('1.0', '1.0');
+        Observer.Expect('1.5', '1.5 | 1.50');
+        Observer.Expect('1.50', '1.5 | 1.50');
+        Observer.Expect('-0.0', '-0.0');
+        Observer.Expect('9223372036854775808', '9223372036854775808');
+        Observer.Expect('"1"', '"1"');
+        Observer.Expect('""', '""');
+        Observer.Expect('"x"', '"x" | "\u0078"');
+        Observer.Expect('"X"', '"X"');
+        Observer.Expect('"x "', '"x "');
+        Observer.Expect('"\u0078"', '"x" | "\u0078"');
+        Observer.Expect('true', 'true');
+        Observer.Expect('false', 'false');
+        Observer.Expect('null', 'null');
+        Observer.Expect('"2024-01-31"', '"2024-01-31"');
+        Observer.Expect('"2024-01-31T10:00:00Z"', '"2024-01-31T10:00:00Z"');
+        Observer.Expect('"2024-01-31T10:00:00+00:00"', '"2024-01-31T10:00:00+00:00"');
+        Observer.Expect('"2024-01-31T10:00:00.000Z"', '"2024-01-31T10:00:00.000Z"');
+        Observer.Expect('[]', '[]');
+        Observer.Expect('[1]', '[1]');
+        Observer.Expect('[1,1]', '[1,1]');
+        Observer.Expect('[1,2]', '[1,2]');
+        Observer.Expect('[2,1]', '[2,1]');
+        Observer.Expect('[1.5]', '[1.5]');
+        Observer.Expect('[null]', '[null]');
+        Observer.Expect('[false]', '[false]');
+        Observer.Expect('["1"]', '["1"]');
+        Observer.Expect('[[1]]', '[[1]]');
+        Observer.Expect('[{"a":1}]', '[{"a":1}]');
+        Observer.Expect('{}', '{}');
+        Observer.Expect('{"a":1}', '{"a":1}');
+        Observer.Expect('{"a":2}', '{"a":2} | {"a":1,"a":2}');
+        Observer.Expect('{"a":1.0}', '{"a":1.0}');
+        Observer.Expect('{"a":1.5}', '{"a":1.5}');
+        Observer.Expect('{"a":false}', '{"a":false}');
+        Observer.Expect('{"a":null}', '{"a":null}');
+        Observer.Expect('{"A":1}', '{"A":1}');
+        Observer.Expect('{"b":1}', '{"b":1}');
+        Observer.Expect('{"a":1.5,"b":1}', '{"a":1.5,"b":1} | {"b":1,"a":1.5}');
+        Observer.Expect('{"b":1,"a":1.5}', '{"a":1.5,"b":1} | {"b":1,"a":1.5}');
+        Observer.Expect('{"a":1,"a":2}', '{"a":2} | {"a":1,"a":2}');
+        Observer.Expect('{"a":[1]}', '{"a":[1]}');
+        Observer.Expect('{"a":[1.5]}', '{"a":[1.5]}');
+        Observer.Expect('{"a":{"b":1}}', '{"a":{"b":1}}');
+        Observer.Expect('{"a":{"b":1.5}}', '{"a":{"b":1.5}}');
+        Observer.Verify();
+    end;
+
+    // the same contents as the second element of an array.
+    [Test]
+    procedure JsonToken_EveryPairOfElements_FindsTheSameContent()
+    var
+        Observer: Codeunit "Probe Observer";
+        Contents: List of [Text];
+    begin
+        Initialize();
+        Contents.Add('1');
+        Contents.Add('2');
+        Contents.Add('0');
+        Contents.Add('100');
+        Contents.Add('1e2');
+        Contents.Add('1.0');
+        Contents.Add('1.5');
+        Contents.Add('1.50');
+        Contents.Add('-0.0');
+        Contents.Add('9223372036854775808');
+        Contents.Add('"1"');
+        Contents.Add('""');
+        Contents.Add('"x"');
+        Contents.Add('"X"');
+        Contents.Add('"x "');
+        Contents.Add('"\u0078"');
+        Contents.Add('true');
+        Contents.Add('false');
+        Contents.Add('null');
+        Contents.Add('"2024-01-31"');
+        Contents.Add('"2024-01-31T10:00:00Z"');
+        Contents.Add('"2024-01-31T10:00:00+00:00"');
+        Contents.Add('"2024-01-31T10:00:00.000Z"');
+        Contents.Add('[]');
+        Contents.Add('[1]');
+        Contents.Add('[1,1]');
+        Contents.Add('[1,2]');
+        Contents.Add('[2,1]');
+        Contents.Add('[1.5]');
+        Contents.Add('[null]');
+        Contents.Add('[false]');
+        Contents.Add('["1"]');
+        Contents.Add('[[1]]');
+        Contents.Add('[{"a":1}]');
+        Contents.Add('{}');
+        Contents.Add('{"a":1}');
+        Contents.Add('{"a":2}');
+        Contents.Add('{"a":1.0}');
+        Contents.Add('{"a":1.5}');
+        Contents.Add('{"a":false}');
+        Contents.Add('{"a":null}');
+        Contents.Add('{"A":1}');
+        Contents.Add('{"b":1}');
+        Contents.Add('{"a":1.5,"b":1}');
+        Contents.Add('{"b":1,"a":1.5}');
+        Contents.Add('{"a":1,"a":2}');
+        Contents.Add('{"a":[1]}');
+        Contents.Add('{"a":[1.5]}');
+        Contents.Add('{"a":{"b":1}}');
+        Contents.Add('{"a":{"b":1.5}}');
+        Observer.Observe('1', TokHits(Contents, '1', '[1,', ']'));
+        Observer.Observe('2', TokHits(Contents, '2', '[1,', ']'));
+        Observer.Observe('0', TokHits(Contents, '0', '[1,', ']'));
+        Observer.Observe('100', TokHits(Contents, '100', '[1,', ']'));
+        Observer.Observe('1e2', TokHits(Contents, '1e2', '[1,', ']'));
+        Observer.Observe('1.0', TokHits(Contents, '1.0', '[1,', ']'));
+        Observer.Observe('1.5', TokHits(Contents, '1.5', '[1,', ']'));
+        Observer.Observe('1.50', TokHits(Contents, '1.50', '[1,', ']'));
+        Observer.Observe('-0.0', TokHits(Contents, '-0.0', '[1,', ']'));
+        Observer.Observe('9223372036854775808', TokHits(Contents, '9223372036854775808', '[1,', ']'));
+        Observer.Observe('"1"', TokHits(Contents, '"1"', '[1,', ']'));
+        Observer.Observe('""', TokHits(Contents, '""', '[1,', ']'));
+        Observer.Observe('"x"', TokHits(Contents, '"x"', '[1,', ']'));
+        Observer.Observe('"X"', TokHits(Contents, '"X"', '[1,', ']'));
+        Observer.Observe('"x "', TokHits(Contents, '"x "', '[1,', ']'));
+        Observer.Observe('"\u0078"', TokHits(Contents, '"\u0078"', '[1,', ']'));
+        Observer.Observe('true', TokHits(Contents, 'true', '[1,', ']'));
+        Observer.Observe('false', TokHits(Contents, 'false', '[1,', ']'));
+        Observer.Observe('null', TokHits(Contents, 'null', '[1,', ']'));
+        Observer.Observe('"2024-01-31"', TokHits(Contents, '"2024-01-31"', '[1,', ']'));
+        Observer.Observe('"2024-01-31T10:00:00Z"', TokHits(Contents, '"2024-01-31T10:00:00Z"', '[1,', ']'));
+        Observer.Observe('"2024-01-31T10:00:00+00:00"', TokHits(Contents, '"2024-01-31T10:00:00+00:00"', '[1,', ']'));
+        Observer.Observe('"2024-01-31T10:00:00.000Z"', TokHits(Contents, '"2024-01-31T10:00:00.000Z"', '[1,', ']'));
+        Observer.Observe('[]', TokHits(Contents, '[]', '[1,', ']'));
+        Observer.Observe('[1]', TokHits(Contents, '[1]', '[1,', ']'));
+        Observer.Observe('[1,1]', TokHits(Contents, '[1,1]', '[1,', ']'));
+        Observer.Observe('[1,2]', TokHits(Contents, '[1,2]', '[1,', ']'));
+        Observer.Observe('[2,1]', TokHits(Contents, '[2,1]', '[1,', ']'));
+        Observer.Observe('[1.5]', TokHits(Contents, '[1.5]', '[1,', ']'));
+        Observer.Observe('[null]', TokHits(Contents, '[null]', '[1,', ']'));
+        Observer.Observe('[false]', TokHits(Contents, '[false]', '[1,', ']'));
+        Observer.Observe('["1"]', TokHits(Contents, '["1"]', '[1,', ']'));
+        Observer.Observe('[[1]]', TokHits(Contents, '[[1]]', '[1,', ']'));
+        Observer.Observe('[{"a":1}]', TokHits(Contents, '[{"a":1}]', '[1,', ']'));
+        Observer.Observe('{}', TokHits(Contents, '{}', '[1,', ']'));
+        Observer.Observe('{"a":1}', TokHits(Contents, '{"a":1}', '[1,', ']'));
+        Observer.Observe('{"a":2}', TokHits(Contents, '{"a":2}', '[1,', ']'));
+        Observer.Observe('{"a":1.0}', TokHits(Contents, '{"a":1.0}', '[1,', ']'));
+        Observer.Observe('{"a":1.5}', TokHits(Contents, '{"a":1.5}', '[1,', ']'));
+        Observer.Observe('{"a":false}', TokHits(Contents, '{"a":false}', '[1,', ']'));
+        Observer.Observe('{"a":null}', TokHits(Contents, '{"a":null}', '[1,', ']'));
+        Observer.Observe('{"A":1}', TokHits(Contents, '{"A":1}', '[1,', ']'));
+        Observer.Observe('{"b":1}', TokHits(Contents, '{"b":1}', '[1,', ']'));
+        Observer.Observe('{"a":1.5,"b":1}', TokHits(Contents, '{"a":1.5,"b":1}', '[1,', ']'));
+        Observer.Observe('{"b":1,"a":1.5}', TokHits(Contents, '{"b":1,"a":1.5}', '[1,', ']'));
+        Observer.Observe('{"a":1,"a":2}', TokHits(Contents, '{"a":1,"a":2}', '[1,', ']'));
+        Observer.Observe('{"a":[1]}', TokHits(Contents, '{"a":[1]}', '[1,', ']'));
+        Observer.Observe('{"a":[1.5]}', TokHits(Contents, '{"a":[1.5]}', '[1,', ']'));
+        Observer.Observe('{"a":{"b":1}}', TokHits(Contents, '{"a":{"b":1}}', '[1,', ']'));
+        Observer.Observe('{"a":{"b":1.5}}', TokHits(Contents, '{"a":{"b":1.5}}', '[1,', ']'));
+        Observer.Expect('1', '1');
+        Observer.Expect('2', '2');
+        Observer.Expect('0', '0');
+        Observer.Expect('100', '100');
+        Observer.Expect('1e2', '1e2');
+        Observer.Expect('1.0', '1.0');
+        Observer.Expect('1.5', '1.5 | 1.50');
+        Observer.Expect('1.50', '1.5 | 1.50');
+        Observer.Expect('-0.0', '-0.0');
+        Observer.Expect('9223372036854775808', '9223372036854775808');
+        Observer.Expect('"1"', '"1"');
+        Observer.Expect('""', '""');
+        Observer.Expect('"x"', '"x" | "\u0078"');
+        Observer.Expect('"X"', '"X"');
+        Observer.Expect('"x "', '"x "');
+        Observer.Expect('"\u0078"', '"x" | "\u0078"');
+        Observer.Expect('true', 'true');
+        Observer.Expect('false', 'false');
+        Observer.Expect('null', 'null');
+        Observer.Expect('"2024-01-31"', '"2024-01-31"');
+        Observer.Expect('"2024-01-31T10:00:00Z"', '"2024-01-31T10:00:00Z"');
+        Observer.Expect('"2024-01-31T10:00:00+00:00"', '"2024-01-31T10:00:00+00:00"');
+        Observer.Expect('"2024-01-31T10:00:00.000Z"', '"2024-01-31T10:00:00.000Z"');
+        Observer.Expect('[]', '[]');
+        Observer.Expect('[1]', '[1]');
+        Observer.Expect('[1,1]', '[1,1]');
+        Observer.Expect('[1,2]', '[1,2]');
+        Observer.Expect('[2,1]', '[2,1]');
+        Observer.Expect('[1.5]', '[1.5]');
+        Observer.Expect('[null]', '[null]');
+        Observer.Expect('[false]', '[false]');
+        Observer.Expect('["1"]', '["1"]');
+        Observer.Expect('[[1]]', '[[1]]');
+        Observer.Expect('[{"a":1}]', '[{"a":1}]');
+        Observer.Expect('{}', '{}');
+        Observer.Expect('{"a":1}', '{"a":1}');
+        Observer.Expect('{"a":2}', '{"a":2} | {"a":1,"a":2}');
+        Observer.Expect('{"a":1.0}', '{"a":1.0}');
+        Observer.Expect('{"a":1.5}', '{"a":1.5}');
+        Observer.Expect('{"a":false}', '{"a":false}');
+        Observer.Expect('{"a":null}', '{"a":null}');
+        Observer.Expect('{"A":1}', '{"A":1}');
+        Observer.Expect('{"b":1}', '{"b":1}');
+        Observer.Expect('{"a":1.5,"b":1}', '{"a":1.5,"b":1} | {"b":1,"a":1.5}');
+        Observer.Expect('{"b":1,"a":1.5}', '{"a":1.5,"b":1} | {"b":1,"a":1.5}');
+        Observer.Expect('{"a":1,"a":2}', '{"a":2} | {"a":1,"a":2}');
+        Observer.Expect('{"a":[1]}', '{"a":[1]}');
+        Observer.Expect('{"a":[1.5]}', '{"a":[1.5]}');
+        Observer.Expect('{"a":{"b":1}}', '{"a":{"b":1}}');
+        Observer.Expect('{"a":{"b":1.5}}', '{"a":{"b":1.5}}');
+        Observer.Verify();
+    end;
+
+    // the variable that was added, searched by itself: IndexOf/Contains/LastIndexOf/Remove/Count after Remove.
+    [Test]
+    procedure JsonToken_SameVariable_EveryContent_Found()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        Observer.Observe('1', TokAll(Tok('1')));
+        Observer.Observe('2', TokAll(Tok('2')));
+        Observer.Observe('0', TokAll(Tok('0')));
+        Observer.Observe('100', TokAll(Tok('100')));
+        Observer.Observe('1e2', TokAll(Tok('1e2')));
+        Observer.Observe('1.0', TokAll(Tok('1.0')));
+        Observer.Observe('1.5', TokAll(Tok('1.5')));
+        Observer.Observe('1.50', TokAll(Tok('1.50')));
+        Observer.Observe('-0.0', TokAll(Tok('-0.0')));
+        Observer.Observe('9223372036854775808', TokAll(Tok('9223372036854775808')));
+        Observer.Observe('"1"', TokAll(Tok('"1"')));
+        Observer.Observe('""', TokAll(Tok('""')));
+        Observer.Observe('"x"', TokAll(Tok('"x"')));
+        Observer.Observe('"X"', TokAll(Tok('"X"')));
+        Observer.Observe('"x "', TokAll(Tok('"x "')));
+        Observer.Observe('"\u0078"', TokAll(Tok('"\u0078"')));
+        Observer.Observe('true', TokAll(Tok('true')));
+        Observer.Observe('false', TokAll(Tok('false')));
+        Observer.Observe('null', TokAll(Tok('null')));
+        Observer.Observe('"2024-01-31"', TokAll(Tok('"2024-01-31"')));
+        Observer.Observe('"2024-01-31T10:00:00Z"', TokAll(Tok('"2024-01-31T10:00:00Z"')));
+        Observer.Observe('"2024-01-31T10:00:00+00:00"', TokAll(Tok('"2024-01-31T10:00:00+00:00"')));
+        Observer.Observe('"2024-01-31T10:00:00.000Z"', TokAll(Tok('"2024-01-31T10:00:00.000Z"')));
+        Observer.Observe('[]', TokAll(Tok('[]')));
+        Observer.Observe('[1]', TokAll(Tok('[1]')));
+        Observer.Observe('[1,1]', TokAll(Tok('[1,1]')));
+        Observer.Observe('[1,2]', TokAll(Tok('[1,2]')));
+        Observer.Observe('[2,1]', TokAll(Tok('[2,1]')));
+        Observer.Observe('[1.5]', TokAll(Tok('[1.5]')));
+        Observer.Observe('[null]', TokAll(Tok('[null]')));
+        Observer.Observe('[false]', TokAll(Tok('[false]')));
+        Observer.Observe('["1"]', TokAll(Tok('["1"]')));
+        Observer.Observe('[[1]]', TokAll(Tok('[[1]]')));
+        Observer.Observe('[{"a":1}]', TokAll(Tok('[{"a":1}]')));
+        Observer.Observe('{}', TokAll(Tok('{}')));
+        Observer.Observe('{"a":1}', TokAll(Tok('{"a":1}')));
+        Observer.Observe('{"a":2}', TokAll(Tok('{"a":2}')));
+        Observer.Observe('{"a":1.0}', TokAll(Tok('{"a":1.0}')));
+        Observer.Observe('{"a":1.5}', TokAll(Tok('{"a":1.5}')));
+        Observer.Observe('{"a":false}', TokAll(Tok('{"a":false}')));
+        Observer.Observe('{"a":null}', TokAll(Tok('{"a":null}')));
+        Observer.Observe('{"A":1}', TokAll(Tok('{"A":1}')));
+        Observer.Observe('{"b":1}', TokAll(Tok('{"b":1}')));
+        Observer.Observe('{"a":1.5,"b":1}', TokAll(Tok('{"a":1.5,"b":1}')));
+        Observer.Observe('{"b":1,"a":1.5}', TokAll(Tok('{"b":1,"a":1.5}')));
+        Observer.Observe('{"a":1,"a":2}', TokAll(Tok('{"a":1,"a":2}')));
+        Observer.Observe('{"a":[1]}', TokAll(Tok('{"a":[1]}')));
+        Observer.Observe('{"a":[1.5]}', TokAll(Tok('{"a":[1.5]}')));
+        Observer.Observe('{"a":{"b":1}}', TokAll(Tok('{"a":{"b":1}}')));
+        Observer.Observe('{"a":{"b":1.5}}', TokAll(Tok('{"a":{"b":1.5}}')));
+        Observer.Expect('1', '1/Yes/1/Yes/0');
+        Observer.Expect('2', '1/Yes/1/Yes/0');
+        Observer.Expect('0', '1/Yes/1/Yes/0');
+        Observer.Expect('100', '1/Yes/1/Yes/0');
+        Observer.Expect('1e2', '1/Yes/1/Yes/0');
+        Observer.Expect('1.0', '1/Yes/1/Yes/0');
+        Observer.Expect('1.5', '1/Yes/1/Yes/0');
+        Observer.Expect('1.50', '1/Yes/1/Yes/0');
+        Observer.Expect('-0.0', '1/Yes/1/Yes/0');
+        Observer.Expect('9223372036854775808', '1/Yes/1/Yes/0');
+        Observer.Expect('"1"', '1/Yes/1/Yes/0');
+        Observer.Expect('""', '1/Yes/1/Yes/0');
+        Observer.Expect('"x"', '1/Yes/1/Yes/0');
+        Observer.Expect('"X"', '1/Yes/1/Yes/0');
+        Observer.Expect('"x "', '1/Yes/1/Yes/0');
+        Observer.Expect('"\u0078"', '1/Yes/1/Yes/0');
+        Observer.Expect('true', '1/Yes/1/Yes/0');
+        Observer.Expect('false', '1/Yes/1/Yes/0');
+        Observer.Expect('null', '1/Yes/1/Yes/0');
+        Observer.Expect('"2024-01-31"', '1/Yes/1/Yes/0');
+        Observer.Expect('"2024-01-31T10:00:00Z"', '1/Yes/1/Yes/0');
+        Observer.Expect('"2024-01-31T10:00:00+00:00"', '1/Yes/1/Yes/0');
+        Observer.Expect('"2024-01-31T10:00:00.000Z"', '1/Yes/1/Yes/0');
+        Observer.Expect('[]', '1/Yes/1/Yes/0');
+        Observer.Expect('[1]', '1/Yes/1/Yes/0');
+        Observer.Expect('[1,1]', '1/Yes/1/Yes/0');
+        Observer.Expect('[1,2]', '1/Yes/1/Yes/0');
+        Observer.Expect('[2,1]', '1/Yes/1/Yes/0');
+        Observer.Expect('[1.5]', '1/Yes/1/Yes/0');
+        Observer.Expect('[null]', '1/Yes/1/Yes/0');
+        Observer.Expect('[false]', '1/Yes/1/Yes/0');
+        Observer.Expect('["1"]', '1/Yes/1/Yes/0');
+        Observer.Expect('[[1]]', '1/Yes/1/Yes/0');
+        Observer.Expect('[{"a":1}]', '1/Yes/1/Yes/0');
+        Observer.Expect('{}', '1/Yes/1/Yes/0');
+        Observer.Expect('{"a":1}', '1/Yes/1/Yes/0');
+        Observer.Expect('{"a":2}', '1/Yes/1/Yes/0');
+        Observer.Expect('{"a":1.0}', '1/Yes/1/Yes/0');
+        Observer.Expect('{"a":1.5}', '1/Yes/1/Yes/0');
+        Observer.Expect('{"a":false}', '1/Yes/1/Yes/0');
+        Observer.Expect('{"a":null}', '1/Yes/1/Yes/0');
+        Observer.Expect('{"A":1}', '1/Yes/1/Yes/0');
+        Observer.Expect('{"b":1}', '1/Yes/1/Yes/0');
+        Observer.Expect('{"a":1.5,"b":1}', '1/Yes/1/Yes/0');
+        Observer.Expect('{"b":1,"a":1.5}', '1/Yes/1/Yes/0');
+        Observer.Expect('{"a":1,"a":2}', '1/Yes/1/Yes/0');
+        Observer.Expect('{"a":[1]}', '1/Yes/1/Yes/0');
+        Observer.Expect('{"a":[1.5]}', '1/Yes/1/Yes/0');
+        Observer.Expect('{"a":{"b":1}}', '1/Yes/1/Yes/0');
+        Observer.Expect('{"a":{"b":1.5}}', '1/Yes/1/Yes/0');
+        Observer.Verify();
+    end;
+
+    // the same for a List of [JsonValue], [JsonArray] and [JsonObject].
+    [Test]
+    procedure JsonValueArrayObject_SameVariable_EveryContent_Found()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        Observer.Observe('value 1', ValAll(Tok('1').AsValue()));
+        Observer.Observe('value 2', ValAll(Tok('2').AsValue()));
+        Observer.Observe('value 0', ValAll(Tok('0').AsValue()));
+        Observer.Observe('value 100', ValAll(Tok('100').AsValue()));
+        Observer.Observe('value 1e2', ValAll(Tok('1e2').AsValue()));
+        Observer.Observe('value 1.0', ValAll(Tok('1.0').AsValue()));
+        Observer.Observe('value 1.5', ValAll(Tok('1.5').AsValue()));
+        Observer.Observe('value 1.50', ValAll(Tok('1.50').AsValue()));
+        Observer.Observe('value -0.0', ValAll(Tok('-0.0').AsValue()));
+        Observer.Observe('value 9223372036854775808', ValAll(Tok('9223372036854775808').AsValue()));
+        Observer.Observe('value "1"', ValAll(Tok('"1"').AsValue()));
+        Observer.Observe('value ""', ValAll(Tok('""').AsValue()));
+        Observer.Observe('value "x"', ValAll(Tok('"x"').AsValue()));
+        Observer.Observe('value "X"', ValAll(Tok('"X"').AsValue()));
+        Observer.Observe('value "x "', ValAll(Tok('"x "').AsValue()));
+        Observer.Observe('value "\u0078"', ValAll(Tok('"\u0078"').AsValue()));
+        Observer.Observe('value true', ValAll(Tok('true').AsValue()));
+        Observer.Observe('value false', ValAll(Tok('false').AsValue()));
+        Observer.Observe('value null', ValAll(Tok('null').AsValue()));
+        Observer.Observe('value "2024-01-31"', ValAll(Tok('"2024-01-31"').AsValue()));
+        Observer.Observe('value "2024-01-31T10:00:00Z"', ValAll(Tok('"2024-01-31T10:00:00Z"').AsValue()));
+        Observer.Observe('value "2024-01-31T10:00:00+00:00"', ValAll(Tok('"2024-01-31T10:00:00+00:00"').AsValue()));
+        Observer.Observe('value "2024-01-31T10:00:00.000Z"', ValAll(Tok('"2024-01-31T10:00:00.000Z"').AsValue()));
+        Observer.Observe('array []', ArrAll(Arr('[]')));
+        Observer.Observe('array [1]', ArrAll(Arr('[1]')));
+        Observer.Observe('array [1,1]', ArrAll(Arr('[1,1]')));
+        Observer.Observe('array [1,2]', ArrAll(Arr('[1,2]')));
+        Observer.Observe('array [2,1]', ArrAll(Arr('[2,1]')));
+        Observer.Observe('array [1.5]', ArrAll(Arr('[1.5]')));
+        Observer.Observe('array [null]', ArrAll(Arr('[null]')));
+        Observer.Observe('array [false]', ArrAll(Arr('[false]')));
+        Observer.Observe('array ["1"]', ArrAll(Arr('["1"]')));
+        Observer.Observe('array [[1]]', ArrAll(Arr('[[1]]')));
+        Observer.Observe('array [{"a":1}]', ArrAll(Arr('[{"a":1}]')));
+        Observer.Observe('object {}', ObjAll(Obj('{}')));
+        Observer.Observe('object {"a":1}', ObjAll(Obj('{"a":1}')));
+        Observer.Observe('object {"a":2}', ObjAll(Obj('{"a":2}')));
+        Observer.Observe('object {"a":1.0}', ObjAll(Obj('{"a":1.0}')));
+        Observer.Observe('object {"a":1.5}', ObjAll(Obj('{"a":1.5}')));
+        Observer.Observe('object {"a":false}', ObjAll(Obj('{"a":false}')));
+        Observer.Observe('object {"a":null}', ObjAll(Obj('{"a":null}')));
+        Observer.Observe('object {"A":1}', ObjAll(Obj('{"A":1}')));
+        Observer.Observe('object {"b":1}', ObjAll(Obj('{"b":1}')));
+        Observer.Observe('object {"a":1.5,"b":1}', ObjAll(Obj('{"a":1.5,"b":1}')));
+        Observer.Observe('object {"b":1,"a":1.5}', ObjAll(Obj('{"b":1,"a":1.5}')));
+        Observer.Observe('object {"a":1,"a":2}', ObjAll(Obj('{"a":1,"a":2}')));
+        Observer.Observe('object {"a":[1]}', ObjAll(Obj('{"a":[1]}')));
+        Observer.Observe('object {"a":[1.5]}', ObjAll(Obj('{"a":[1.5]}')));
+        Observer.Observe('object {"a":{"b":1}}', ObjAll(Obj('{"a":{"b":1}}')));
+        Observer.Observe('object {"a":{"b":1.5}}', ObjAll(Obj('{"a":{"b":1.5}}')));
+        Observer.Expect('value 1', '1/Yes/1/Yes/0');
+        Observer.Expect('value 2', '1/Yes/1/Yes/0');
+        Observer.Expect('value 0', '1/Yes/1/Yes/0');
+        Observer.Expect('value 100', '1/Yes/1/Yes/0');
+        Observer.Expect('value 1e2', '1/Yes/1/Yes/0');
+        Observer.Expect('value 1.0', '1/Yes/1/Yes/0');
+        Observer.Expect('value 1.5', '1/Yes/1/Yes/0');
+        Observer.Expect('value 1.50', '1/Yes/1/Yes/0');
+        Observer.Expect('value -0.0', '1/Yes/1/Yes/0');
+        Observer.Expect('value 9223372036854775808', '1/Yes/1/Yes/0');
+        Observer.Expect('value "1"', '1/Yes/1/Yes/0');
+        Observer.Expect('value ""', '1/Yes/1/Yes/0');
+        Observer.Expect('value "x"', '1/Yes/1/Yes/0');
+        Observer.Expect('value "X"', '1/Yes/1/Yes/0');
+        Observer.Expect('value "x "', '1/Yes/1/Yes/0');
+        Observer.Expect('value "\u0078"', '1/Yes/1/Yes/0');
+        Observer.Expect('value true', '1/Yes/1/Yes/0');
+        Observer.Expect('value false', '1/Yes/1/Yes/0');
+        Observer.Expect('value null', '1/Yes/1/Yes/0');
+        Observer.Expect('value "2024-01-31"', '1/Yes/1/Yes/0');
+        Observer.Expect('value "2024-01-31T10:00:00Z"', '1/Yes/1/Yes/0');
+        Observer.Expect('value "2024-01-31T10:00:00+00:00"', '1/Yes/1/Yes/0');
+        Observer.Expect('value "2024-01-31T10:00:00.000Z"', '1/Yes/1/Yes/0');
+        Observer.Expect('array []', '1/Yes/1/Yes/0');
+        Observer.Expect('array [1]', '1/Yes/1/Yes/0');
+        Observer.Expect('array [1,1]', '1/Yes/1/Yes/0');
+        Observer.Expect('array [1,2]', '1/Yes/1/Yes/0');
+        Observer.Expect('array [2,1]', '1/Yes/1/Yes/0');
+        Observer.Expect('array [1.5]', '1/Yes/1/Yes/0');
+        Observer.Expect('array [null]', '1/Yes/1/Yes/0');
+        Observer.Expect('array [false]', '1/Yes/1/Yes/0');
+        Observer.Expect('array ["1"]', '1/Yes/1/Yes/0');
+        Observer.Expect('array [[1]]', '1/Yes/1/Yes/0');
+        Observer.Expect('array [{"a":1}]', '1/Yes/1/Yes/0');
+        Observer.Expect('object {}', '1/Yes/1/Yes/0');
+        Observer.Expect('object {"a":1}', '1/Yes/1/Yes/0');
+        Observer.Expect('object {"a":2}', '1/Yes/1/Yes/0');
+        Observer.Expect('object {"a":1.0}', '1/Yes/1/Yes/0');
+        Observer.Expect('object {"a":1.5}', '1/Yes/1/Yes/0');
+        Observer.Expect('object {"a":false}', '1/Yes/1/Yes/0');
+        Observer.Expect('object {"a":null}', '1/Yes/1/Yes/0');
+        Observer.Expect('object {"A":1}', '1/Yes/1/Yes/0');
+        Observer.Expect('object {"b":1}', '1/Yes/1/Yes/0');
+        Observer.Expect('object {"a":1.5,"b":1}', '1/Yes/1/Yes/0');
+        Observer.Expect('object {"b":1,"a":1.5}', '1/Yes/1/Yes/0');
+        Observer.Expect('object {"a":1,"a":2}', '1/Yes/1/Yes/0');
+        Observer.Expect('object {"a":[1]}', '1/Yes/1/Yes/0');
+        Observer.Expect('object {"a":[1.5]}', '1/Yes/1/Yes/0');
+        Observer.Expect('object {"a":{"b":1}}', '1/Yes/1/Yes/0');
+        Observer.Expect('object {"a":{"b":1.5}}', '1/Yes/1/Yes/0');
+        Observer.Verify();
+    end;
+
+    // values that SetValue wrote from each AL type, against each other and against values read from text; a fact lists the ones that find the stored one.
+    [Test]
+    procedure JsonValue_SetByType_EveryPair_Search()
+    var
+        Observer: Codeunit "Probe Observer";
+        Contents: List of [Text];
+    begin
+        Initialize();
+        Contents.Add('read 1');
+        Contents.Add('read 1.0');
+        Contents.Add('read "1"');
+        Contents.Add('read true');
+        Contents.Add('read "2024-01-31"');
+        Contents.Add('Integer 1');
+        Contents.Add('BigInteger 1');
+        Contents.Add('Decimal 1');
+        Contents.Add('Decimal 1.0');
+        Contents.Add('Decimal 1.5');
+        Contents.Add('Boolean true');
+        Contents.Add('Text 1');
+        Contents.Add('Text 2024-01-31');
+        Contents.Add('Date');
+        Contents.Add('DateTime');
+        Contents.Add('Time');
+        Contents.Add('Duration');
+        Contents.Add('Byte 1');
+        Contents.Add('Char 1');
+        Contents.Add('Code 1');
+        Contents.Add('null');
+        Contents.Add('undefined');
+        Contents.Add('never set');
+        Observer.Observe('read 1', KindHits(Contents, 'read 1'));
+        Observer.Observe('read 1.0', KindHits(Contents, 'read 1.0'));
+        Observer.Observe('read "1"', KindHits(Contents, 'read "1"'));
+        Observer.Observe('read true', KindHits(Contents, 'read true'));
+        Observer.Observe('read "2024-01-31"', KindHits(Contents, 'read "2024-01-31"'));
+        Observer.Observe('Integer 1', KindHits(Contents, 'Integer 1'));
+        Observer.Observe('BigInteger 1', KindHits(Contents, 'BigInteger 1'));
+        Observer.Observe('Decimal 1', KindHits(Contents, 'Decimal 1'));
+        Observer.Observe('Decimal 1.0', KindHits(Contents, 'Decimal 1.0'));
+        Observer.Observe('Decimal 1.5', KindHits(Contents, 'Decimal 1.5'));
+        Observer.Observe('Boolean true', KindHits(Contents, 'Boolean true'));
+        Observer.Observe('Text 1', KindHits(Contents, 'Text 1'));
+        Observer.Observe('Text 2024-01-31', KindHits(Contents, 'Text 2024-01-31'));
+        Observer.Observe('Date', KindHits(Contents, 'Date'));
+        Observer.Observe('DateTime', KindHits(Contents, 'DateTime'));
+        Observer.Observe('Time', KindHits(Contents, 'Time'));
+        Observer.Observe('Duration', KindHits(Contents, 'Duration'));
+        Observer.Observe('Byte 1', KindHits(Contents, 'Byte 1'));
+        Observer.Observe('Char 1', KindHits(Contents, 'Char 1'));
+        Observer.Observe('Code 1', KindHits(Contents, 'Code 1'));
+        Observer.Observe('null', KindHits(Contents, 'null'));
+        Observer.Observe('undefined', KindHits(Contents, 'undefined'));
+        Observer.Observe('never set', KindHits(Contents, 'never set'));
+        Observer.Expect('read 1', 'read 1 | Integer 1 | BigInteger 1 | Duration | Byte 1');
+        Observer.Expect('read 1.0', 'read 1.0 | Decimal 1 | Decimal 1.0');
+        Observer.Expect('read "1"', 'read "1" | Text 1 | Code 1');
+        Observer.Expect('read true', 'read true | Boolean true');
+        Observer.Expect('read "2024-01-31"', 'read "2024-01-31" | Text 2024-01-31 | Date');
+        Observer.Expect('Integer 1', 'read 1 | Integer 1 | BigInteger 1 | Duration | Byte 1');
+        Observer.Expect('BigInteger 1', 'read 1 | Integer 1 | BigInteger 1 | Duration | Byte 1');
+        Observer.Expect('Decimal 1', 'read 1.0 | Decimal 1 | Decimal 1.0');
+        Observer.Expect('Decimal 1.0', 'read 1.0 | Decimal 1 | Decimal 1.0');
+        Observer.Expect('Decimal 1.5', 'Decimal 1.5');
+        Observer.Expect('Boolean true', 'read true | Boolean true');
+        Observer.Expect('Text 1', 'read "1" | Text 1 | Code 1');
+        Observer.Expect('Text 2024-01-31', 'read "2024-01-31" | Text 2024-01-31 | Date');
+        Observer.Expect('Date', 'read "2024-01-31" | Text 2024-01-31 | Date');
+        Observer.Expect('DateTime', 'DateTime');
+        Observer.Expect('Time', 'Time');
+        Observer.Expect('Duration', 'read 1 | Integer 1 | BigInteger 1 | Duration | Byte 1');
+        Observer.Expect('Byte 1', 'read 1 | Integer 1 | BigInteger 1 | Duration | Byte 1');
+        Observer.Expect('Char 1', 'Char 1');
+        Observer.Expect('Code 1', 'read "1" | Text 1 | Code 1');
+        Observer.Expect('null', 'null | never set');
+        Observer.Expect('undefined', 'undefined');
+        Observer.Expect('never set', 'null | never set');
+        Observer.Verify();
+    end;
+
+    // a token never assigned, one that IsValue (touched), AsValue (value) or a failed ReadFrom (failed) used first, and one read or set
+    // afterwards, each stored and searched; a fact lists the states that find the stored one.
+    [Test]
+    procedure JsonToken_FirstUse_EveryPairOfStates_Search()
+    var
+        Observer: Codeunit "Probe Observer";
+        Contents: List of [Text];
+    begin
+        Initialize();
+        Contents.Add('never');
+        Contents.Add('touched');
+        Contents.Add('value');
+        Contents.Add('failed');
+        Contents.Add('touched 1');
+        Contents.Add('value 1');
+        Contents.Add('failed 1');
+        Contents.Add('touched null');
+        Contents.Add('1');
+        Contents.Add('null');
+        Contents.Add('2 1');
+        Contents.Add('1 failed');
+        Contents.Add('cleared 1');
+        Contents.Add('set 1');
+        Observer.Observe('never', StateHits(Contents, 'never'));
+        Observer.Observe('touched', StateHits(Contents, 'touched'));
+        Observer.Observe('value', StateHits(Contents, 'value'));
+        Observer.Observe('failed', StateHits(Contents, 'failed'));
+        Observer.Observe('touched 1', StateHits(Contents, 'touched 1'));
+        Observer.Observe('value 1', StateHits(Contents, 'value 1'));
+        Observer.Observe('failed 1', StateHits(Contents, 'failed 1'));
+        Observer.Observe('touched null', StateHits(Contents, 'touched null'));
+        Observer.Observe('1', StateHits(Contents, '1'));
+        Observer.Observe('null', StateHits(Contents, 'null'));
+        Observer.Observe('2 1', StateHits(Contents, '2 1'));
+        Observer.Observe('1 failed', StateHits(Contents, '1 failed'));
+        Observer.Observe('cleared 1', StateHits(Contents, 'cleared 1'));
+        Observer.Observe('set 1', StateHits(Contents, 'set 1'));
+        Observer.Expect('never', 'never | touched | value | failed | touched null | null');
+        Observer.Expect('touched', 'never | touched | value | failed | touched null | null');
+        Observer.Expect('value', 'never | touched | value | failed | touched null | null');
+        Observer.Expect('failed', 'never | touched | value | failed | touched null | null');
+        Observer.Expect('touched 1', 'touched 1 | value 1 | failed 1 | 1 | 2 1 | 1 failed | cleared 1 | set 1');
+        Observer.Expect('value 1', 'touched 1 | value 1 | failed 1 | 1 | 2 1 | 1 failed | cleared 1 | set 1');
+        Observer.Expect('failed 1', 'touched 1 | value 1 | failed 1 | 1 | 2 1 | 1 failed | cleared 1 | set 1');
+        Observer.Expect('touched null', 'never | touched | value | failed | touched null | null');
+        Observer.Expect('1', 'touched 1 | value 1 | failed 1 | 1 | 2 1 | 1 failed | cleared 1 | set 1');
+        Observer.Expect('null', 'never | touched | value | failed | touched null | null');
+        Observer.Expect('2 1', 'touched 1 | value 1 | failed 1 | 1 | 2 1 | 1 failed | cleared 1 | set 1');
+        Observer.Expect('1 failed', 'touched 1 | value 1 | failed 1 | 1 | 2 1 | 1 failed | cleared 1 | set 1');
+        Observer.Expect('cleared 1', 'touched 1 | value 1 | failed 1 | 1 | 2 1 | 1 failed | cleared 1 | set 1');
+        Observer.Expect('set 1', 'touched 1 | value 1 | failed 1 | 1 | 2 1 | 1 failed | cleared 1 | set 1');
+        Observer.Verify();
+    end;
+
+    // the same states, the variable searched by itself.
+    [Test]
+    procedure JsonToken_FirstUse_SameVariable_Found()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        Observer.Observe('never', TokAll(State('never')));
+        Observer.Observe('touched', TokAll(State('touched')));
+        Observer.Observe('value', TokAll(State('value')));
+        Observer.Observe('failed', TokAll(State('failed')));
+        Observer.Observe('touched 1', TokAll(State('touched 1')));
+        Observer.Observe('value 1', TokAll(State('value 1')));
+        Observer.Observe('failed 1', TokAll(State('failed 1')));
+        Observer.Observe('touched null', TokAll(State('touched null')));
+        Observer.Observe('1', TokAll(State('1')));
+        Observer.Observe('null', TokAll(State('null')));
+        Observer.Observe('2 1', TokAll(State('2 1')));
+        Observer.Observe('1 failed', TokAll(State('1 failed')));
+        Observer.Observe('cleared 1', TokAll(State('cleared 1')));
+        Observer.Observe('set 1', TokAll(State('set 1')));
+        Observer.Expect('never', '1/Yes/1/Yes/0');
+        Observer.Expect('touched', '1/Yes/1/Yes/0');
+        Observer.Expect('value', '1/Yes/1/Yes/0');
+        Observer.Expect('failed', '1/Yes/1/Yes/0');
+        Observer.Expect('touched 1', '1/Yes/1/Yes/0');
+        Observer.Expect('value 1', '1/Yes/1/Yes/0');
+        Observer.Expect('failed 1', '1/Yes/1/Yes/0');
+        Observer.Expect('touched null', '1/Yes/1/Yes/0');
+        Observer.Expect('1', '1/Yes/1/Yes/0');
+        Observer.Expect('null', '1/Yes/1/Yes/0');
+        Observer.Expect('2 1', '1/Yes/1/Yes/0');
+        Observer.Expect('1 failed', '1/Yes/1/Yes/0');
+        Observer.Expect('cleared 1', '1/Yes/1/Yes/0');
+        Observer.Expect('set 1', '1/Yes/1/Yes/0');
+        Observer.Verify();
+    end;
+
+    // the same states as the member of an object; a fact lists the states whose object finds the stored one.
+    [Test]
+    procedure JsonToken_FirstUse_AddedToAnObject_Search()
+    var
+        Observer: Codeunit "Probe Observer";
+        Contents: List of [Text];
+    begin
+        Initialize();
+        Contents.Add('never');
+        Contents.Add('touched');
+        Contents.Add('value');
+        Contents.Add('failed');
+        Contents.Add('touched 1');
+        Contents.Add('value 1');
+        Contents.Add('failed 1');
+        Contents.Add('touched null');
+        Contents.Add('1');
+        Contents.Add('null');
+        Contents.Add('2 1');
+        Contents.Add('1 failed');
+        Contents.Add('cleared 1');
+        Contents.Add('set 1');
+        Observer.Observe('never', StateObjectHits(Contents, 'never'));
+        Observer.Observe('touched', StateObjectHits(Contents, 'touched'));
+        Observer.Observe('value', StateObjectHits(Contents, 'value'));
+        Observer.Observe('failed', StateObjectHits(Contents, 'failed'));
+        Observer.Observe('touched 1', StateObjectHits(Contents, 'touched 1'));
+        Observer.Observe('value 1', StateObjectHits(Contents, 'value 1'));
+        Observer.Observe('failed 1', StateObjectHits(Contents, 'failed 1'));
+        Observer.Observe('touched null', StateObjectHits(Contents, 'touched null'));
+        Observer.Observe('1', StateObjectHits(Contents, '1'));
+        Observer.Observe('null', StateObjectHits(Contents, 'null'));
+        Observer.Observe('2 1', StateObjectHits(Contents, '2 1'));
+        Observer.Observe('1 failed', StateObjectHits(Contents, '1 failed'));
+        Observer.Observe('cleared 1', StateObjectHits(Contents, 'cleared 1'));
+        Observer.Observe('set 1', StateObjectHits(Contents, 'set 1'));
+        Observer.Expect('never', 'never | touched | value | failed | touched null | null');
+        Observer.Expect('touched', 'never | touched | value | failed | touched null | null');
+        Observer.Expect('value', 'never | touched | value | failed | touched null | null');
+        Observer.Expect('failed', 'never | touched | value | failed | touched null | null');
+        Observer.Expect('touched 1', 'touched 1 | value 1 | failed 1 | 1 | 2 1 | 1 failed | cleared 1 | set 1');
+        Observer.Expect('value 1', 'touched 1 | value 1 | failed 1 | 1 | 2 1 | 1 failed | cleared 1 | set 1');
+        Observer.Expect('failed 1', 'touched 1 | value 1 | failed 1 | 1 | 2 1 | 1 failed | cleared 1 | set 1');
+        Observer.Expect('touched null', 'never | touched | value | failed | touched null | null');
+        Observer.Expect('1', 'touched 1 | value 1 | failed 1 | 1 | 2 1 | 1 failed | cleared 1 | set 1');
+        Observer.Expect('null', 'never | touched | value | failed | touched null | null');
+        Observer.Expect('2 1', 'touched 1 | value 1 | failed 1 | 1 | 2 1 | 1 failed | cleared 1 | set 1');
+        Observer.Expect('1 failed', 'touched 1 | value 1 | failed 1 | 1 | 2 1 | 1 failed | cleared 1 | set 1');
+        Observer.Expect('cleared 1', 'touched 1 | value 1 | failed 1 | 1 | 2 1 | 1 failed | cleared 1 | set 1');
+        Observer.Expect('set 1', 'touched 1 | value 1 | failed 1 | 1 | 2 1 | 1 failed | cleared 1 | set 1');
+        Observer.Verify();
+    end;
+
+    local procedure Initialize()
+    var
+        FixtureCleanup: Codeunit ALTFixtureCleanup;
+    begin
+        FixtureCleanup.Initialize();
+    end;
+
+    local procedure AddHit(var Hits: Text; Name: Text; Index: Integer; Found: Boolean; LastIndex: Integer; Removed: Boolean; CountLeft: Integer)
+    begin
+        // one text for the five answers of a hit or a miss, any other mix is shown
+        if (Index = 0) and not Found and (LastIndex = 0) and not Removed and (CountLeft = 1) then
+            exit;
+        if Hits <> '' then
+            Hits += ' | ';
+        Hits += Name;
+        if (Index <> 1) or not Found or (LastIndex <> 1) or not Removed or (CountLeft <> 0) then
+            Hits += '(' + Format(Index) + '/' + Format(Found) + '/' + Format(LastIndex) + '/' + Format(Removed) + '/' + Format(CountLeft) + ')';
+    end;
+
+    local procedure TokHits(Contents: List of [Text]; Stored: Text; Before: Text; After: Text) Hits: Text
+    var
+        L: List of [JsonToken];
+        Needle: JsonToken;
+        Content: Text;
+        Index: Integer;
+        LastIndex: Integer;
+        Found: Boolean;
+        Removed: Boolean;
+    begin
+        foreach Content in Contents do begin
+            Clear(L);
+            L.Add(Tok(Before + Stored + After));
+            Needle := Tok(Before + Content + After);
+            Index := L.IndexOf(Needle);
+            Found := L.Contains(Needle);
+            LastIndex := L.LastIndexOf(Needle);
+            Removed := L.Remove(Needle);
+            AddHit(Hits, Content, Index, Found, LastIndex, Removed, L.Count());
+        end;
+    end;
+
+    local procedure ValHits(Contents: List of [Text]; Stored: Text) Hits: Text
+    var
+        L: List of [JsonValue];
+        Needle: JsonValue;
+        Content: Text;
+        Index: Integer;
+        LastIndex: Integer;
+        Found: Boolean;
+        Removed: Boolean;
+    begin
+        foreach Content in Contents do begin
+            Clear(L);
+            L.Add(Val(Stored));
+            Needle := Val(Content);
+            Index := L.IndexOf(Needle);
+            Found := L.Contains(Needle);
+            LastIndex := L.LastIndexOf(Needle);
+            Removed := L.Remove(Needle);
+            AddHit(Hits, Content, Index, Found, LastIndex, Removed, L.Count());
+        end;
+    end;
+
+    local procedure ArrHits(Contents: List of [Text]; Stored: Text) Hits: Text
+    var
+        L: List of [JsonArray];
+        Needle: JsonArray;
+        Content: Text;
+        Index: Integer;
+        LastIndex: Integer;
+        Found: Boolean;
+        Removed: Boolean;
+    begin
+        foreach Content in Contents do begin
+            Clear(L);
+            L.Add(Arr(Stored));
+            Needle := Arr(Content);
+            Index := L.IndexOf(Needle);
+            Found := L.Contains(Needle);
+            LastIndex := L.LastIndexOf(Needle);
+            Removed := L.Remove(Needle);
+            AddHit(Hits, Content, Index, Found, LastIndex, Removed, L.Count());
+        end;
+    end;
+
+    local procedure ObjHits(Contents: List of [Text]; Stored: Text) Hits: Text
+    var
+        L: List of [JsonObject];
+        Needle: JsonObject;
+        Content: Text;
+        Index: Integer;
+        LastIndex: Integer;
+        Found: Boolean;
+        Removed: Boolean;
+    begin
+        foreach Content in Contents do begin
+            Clear(L);
+            L.Add(Obj(Stored));
+            Needle := Obj(Content);
+            Index := L.IndexOf(Needle);
+            Found := L.Contains(Needle);
+            LastIndex := L.LastIndexOf(Needle);
+            Removed := L.Remove(Needle);
+            AddHit(Hits, Content, Index, Found, LastIndex, Removed, L.Count());
+        end;
+    end;
+
+    local procedure KindHits(Contents: List of [Text]; Stored: Text) Hits: Text
+    var
+        L: List of [JsonValue];
+        Needle: JsonValue;
+        Content: Text;
+        Index: Integer;
+        LastIndex: Integer;
+        Found: Boolean;
+        Removed: Boolean;
+    begin
+        foreach Content in Contents do begin
+            Clear(L);
+            L.Add(SetByType(Stored));
+            Needle := SetByType(Content);
+            Index := L.IndexOf(Needle);
+            Found := L.Contains(Needle);
+            LastIndex := L.LastIndexOf(Needle);
+            Removed := L.Remove(Needle);
+            AddHit(Hits, Content, Index, Found, LastIndex, Removed, L.Count());
+        end;
+    end;
+
+    local procedure StateHits(Contents: List of [Text]; Stored: Text) Hits: Text
+    var
+        L: List of [JsonToken];
+        Needle: JsonToken;
+        Content: Text;
+        Index: Integer;
+        LastIndex: Integer;
+        Found: Boolean;
+        Removed: Boolean;
+    begin
+        foreach Content in Contents do begin
+            Clear(L);
+            L.Add(State(Stored));
+            Needle := State(Content);
+            Index := L.IndexOf(Needle);
+            Found := L.Contains(Needle);
+            LastIndex := L.LastIndexOf(Needle);
+            Removed := L.Remove(Needle);
+            AddHit(Hits, Content, Index, Found, LastIndex, Removed, L.Count());
+        end;
+    end;
+
+    local procedure StateObjectHits(Contents: List of [Text]; Stored: Text) Hits: Text
+    var
+        L: List of [JsonObject];
+        Needle: JsonObject;
+        Content: Text;
+        Index: Integer;
+        LastIndex: Integer;
+        Found: Boolean;
+        Removed: Boolean;
+    begin
+        foreach Content in Contents do begin
+            Clear(L);
+            L.Add(StateObject(Stored));
+            Needle := StateObject(Content);
+            Index := L.IndexOf(Needle);
+            Found := L.Contains(Needle);
+            LastIndex := L.LastIndexOf(Needle);
+            Removed := L.Remove(Needle);
+            AddHit(Hits, Content, Index, Found, LastIndex, Removed, L.Count());
+        end;
+    end;
+
+    local procedure TokAll(Item: JsonToken) Result: Text
+    var
+        L: List of [JsonToken];
+    begin
+        L.Add(Item);
+        Result := Format(L.IndexOf(Item)) + '/' + Format(L.Contains(Item)) + '/' + Format(L.LastIndexOf(Item));
+        Result += '/' + Format(L.Remove(Item)) + '/' + Format(L.Count());
+    end;
+
+    local procedure ValAll(Item: JsonValue) Result: Text
+    var
+        L: List of [JsonValue];
+    begin
+        L.Add(Item);
+        Result := Format(L.IndexOf(Item)) + '/' + Format(L.Contains(Item)) + '/' + Format(L.LastIndexOf(Item));
+        Result += '/' + Format(L.Remove(Item)) + '/' + Format(L.Count());
+    end;
+
+    local procedure ArrAll(Item: JsonArray) Result: Text
+    var
+        L: List of [JsonArray];
+    begin
+        L.Add(Item);
+        Result := Format(L.IndexOf(Item)) + '/' + Format(L.Contains(Item)) + '/' + Format(L.LastIndexOf(Item));
+        Result += '/' + Format(L.Remove(Item)) + '/' + Format(L.Count());
+    end;
+
+    local procedure ObjAll(Item: JsonObject) Result: Text
+    var
+        L: List of [JsonObject];
+    begin
+        L.Add(Item);
+        Result := Format(L.IndexOf(Item)) + '/' + Format(L.Contains(Item)) + '/' + Format(L.LastIndexOf(Item));
+        Result += '/' + Format(L.Remove(Item)) + '/' + Format(L.Count());
+    end;
+
+    local procedure Obj(Json: Text): JsonObject
+    var
+        O: JsonObject;
+    begin
+        O.ReadFrom(Json);
+        exit(O);
+    end;
+
+    local procedure SetByType(Kind: Text): JsonValue
+    var
+        V: JsonValue;
+        BigInt: BigInteger;
+        Dec: Decimal;
+        Dur: Duration;
+        ByteValue: Byte;
+        CharValue: Char;
+        CodeValue: Code[10];
+    begin
+        case Kind of
+            'read 1':
+                V.ReadFrom('1');
+            'read 1.0':
+                V.ReadFrom('1.0');
+            'read "1"':
+                V.ReadFrom('"1"');
+            'read true':
+                V.ReadFrom('true');
+            'read "2024-01-31"':
+                V.ReadFrom('"2024-01-31"');
+            'Integer 1':
+                V.SetValue(1);
+            'BigInteger 1':
+                begin
+                    BigInt := 1;
+                    V.SetValue(BigInt);
+                end;
+            'Decimal 1':
+                begin
+                    Dec := 1;
+                    V.SetValue(Dec);
+                end;
+            'Decimal 1.0':
+                V.SetValue(1.0);
+            'Decimal 1.5':
+                V.SetValue(1.5);
+            'Boolean true':
+                V.SetValue(true);
+            'Text 1':
+                V.SetValue('1');
+            'Text 2024-01-31':
+                V.SetValue('2024-01-31');
+            'Date':
+                V.SetValue(20240131D);
+            'DateTime':
+                V.SetValue(CreateDateTime(20240131D, 100000T));
+            'Time':
+                V.SetValue(100000T);
+            'Duration':
+                begin
+                    Dur := 1;
+                    V.SetValue(Dur);
+                end;
+            'Byte 1':
+                begin
+                    ByteValue := 1;
+                    V.SetValue(ByteValue);
+                end;
+            'Char 1':
+                begin
+                    CharValue := '1';
+                    V.SetValue(CharValue);
+                end;
+            'Code 1':
+                begin
+                    CodeValue := '1';
+                    V.SetValue(CodeValue);
+                end;
+            'null':
+                V.SetValueToNull();
+            'undefined':
+                V.SetValueToUndefined();
+        end;
+        exit(V);
+    end;
+
+    local procedure State(Name: Text): JsonToken
+    var
+        T: JsonToken;
+        V: JsonValue;
+    begin
+        // the words before the last one: what happened first; the last one: what ReadFrom read then
+        if Name.StartsWith('touched') then
+            if T.IsValue() then;
+        if Name.StartsWith('value') then
+            V := T.AsValue();
+        if Name.StartsWith('failed') then
+            if T.ReadFrom('not json') then;
+        if Name in ['2 1', 'cleared 1'] then
+            T.ReadFrom('2');
+        if Name = 'cleared 1' then
+            Clear(T);
+        case Name of
+            '1', 'touched 1', 'value 1', 'failed 1', '2 1', 'cleared 1':
+                T.ReadFrom('1');
+            'null', 'touched null':
+                T.ReadFrom('null');
+            '1 failed':
+                begin
+                    T.ReadFrom('1');
+                    if T.ReadFrom('not json') then;
+                end;
+            'set 1':
+                begin
+                    V := T.AsValue();
+                    V.SetValue(1);
+                    T := V.AsToken();
+                end;
+        end;
+        exit(T);
+    end;
+
+    local procedure StateObject(Name: Text): JsonObject
+    var
+        O: JsonObject;
+    begin
+        O.Add('k', State(Name));
+        exit(O);
     end;
 }
