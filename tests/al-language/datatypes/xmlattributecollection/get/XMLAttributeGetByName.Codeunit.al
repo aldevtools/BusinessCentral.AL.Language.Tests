@@ -11,9 +11,11 @@
 // Result: Get(Name) finds only an attribute without a namespace. Where the one with a namespace stands, how it was made and which prefix it
 //   has play no part. A miss gives No, or XmlNodeNotFound as a statement, and leaves the variable.
 //   - A default namespace declaration is found as xmlns. The declaration of a prefix and xml:lang are not found by their local name.
-//   - A name in the form {namespace}name finds the attribute of that namespace.
+//   - A name in the form {namespace}name finds the attribute of that namespace, also xml:lang and the declaration of a prefix. The default
+//     declaration is in no namespace.
+//   - A letter with a combining mark is a name.
 // Not in a test: a name that is no XML name stops the test in BC with an exception that no TryFunction or asserterror catches (measured on a local
-//   BC 28.5: p:a, a:, :a, {}a, {urn:p}, 1a, @a, a name with a space and the empty name).
+//   BC 28.5: p:a, a:, :a, {}a, {urn:p}, {urn:p, 1a, @a, a name with a space, a name with a superscript 2 and the empty name).
 // BC versions: 27.5, 28.5, 29.0
 
 codeunit 77375 "XML Attribute Get By Name"
@@ -813,7 +815,7 @@ codeunit 77375 "XML Attribute Get By Name"
 
     [Test]
     procedure XmlAttributeCollection_Get_DeclarationCreated_NotFoundByPrefix()
-    // CLAIM: A default declaration is found by xmlns, a declaration of a prefix is not found by the prefix (Created).
+    // CLAIM: A declaration of a prefix is not found by the prefix (Created).
     var
         Observer: Codeunit "Probe Observer";
         D: XmlDocument;
@@ -835,7 +837,7 @@ codeunit 77375 "XML Attribute Get By Name"
 
     [Test]
     procedure XmlAttributeCollection_Get_DeclarationSetAttributeXmlns_NotFoundByPrefix()
-    // CLAIM: A default declaration is found by xmlns, a declaration of a prefix is not found by the prefix (SetAttributeXmlns).
+    // CLAIM: A declaration of a prefix is not found by the prefix (SetAttributeXmlns).
     var
         Observer: Codeunit "Probe Observer";
         D: XmlDocument;
@@ -969,6 +971,148 @@ codeunit 77375 "XML Attribute Get By Name"
         E := XmlElement.Create('r');
         Observer.Observe('a', GetByName(E, 'a'));
         Observer.Expect('a', 'No held | ERR XmlNodeNotFound: The XML node with the name ''a'' could not be found. held');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure XmlAttributeCollection_Get_ExpandedName_XmlNamespace_FindsXmlLang()
+    // CLAIM: An expanded name in the xml namespace finds xml:lang.
+    var
+        Observer: Codeunit "Probe Observer";
+        D: XmlDocument;
+        E: XmlElement;
+    begin
+        Initialize();
+
+        XmlDocument.ReadFrom('<r xml:lang="en" lang="plain"/>', D);
+        D.GetRoot(E);
+        Observer.Observe('lang', GetByName(E, '{http://www.w3.org/XML/1998/namespace}lang'));
+        Observer.Observe('space', GetByName(E, '{http://www.w3.org/XML/1998/namespace}space'));
+        Observer.Expect('lang', 'Yes en | ok en');
+        Observer.Expect('space', 'No held | ERR XmlNodeNotFound: The XML node with the name ''{http://www.w3.org/XML/1998/namespace}space'' could not be found. held');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure XmlAttributeCollection_Get_ExpandedName_XmlnsNamespace_FindsTheDeclaration()
+    // CLAIM: An expanded name in the xmlns namespace finds the declaration of a prefix.
+    var
+        Observer: Codeunit "Probe Observer";
+        D: XmlDocument;
+        E: XmlElement;
+    begin
+        Initialize();
+
+        XmlDocument.ReadFrom('<r xmlns="urn:d" xmlns:p="urn:p" p="plain"/>', D);
+        D.GetRoot(E);
+        Observer.Observe('p', GetByName(E, '{http://www.w3.org/2000/xmlns/}p'));
+        Observer.Observe('q', GetByName(E, '{http://www.w3.org/2000/xmlns/}q'));
+        Observer.Observe('xmlns', GetByName(E, '{http://www.w3.org/2000/xmlns/}xmlns'));
+        Observer.Expect('p', 'Yes urn:p | ok urn:p');
+        Observer.Expect('q', 'No held | ERR XmlNodeNotFound: The XML node with the name ''{http://www.w3.org/2000/xmlns/}q'' could not be found. held');
+        Observer.Expect('xmlns', 'No held | ERR XmlNodeNotFound: The XML node with the name ''{http://www.w3.org/2000/xmlns/}xmlns'' could not be found. held');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure XmlAttributeCollection_Get_ExpandedName_Created_FindsByNamespace()
+    // CLAIM: An expanded name finds an attribute that a call made.
+    var
+        Observer: Codeunit "Probe Observer";
+        D: XmlDocument;
+        E: XmlElement;
+    begin
+        Initialize();
+
+        E := XmlElement.Create('r');
+        E.SetAttribute('a', 'plain');
+        E.Add(XmlAttribute.Create('a', 'urn:p', 'created'));
+        E.Attributes().Set('a', 'urn:q', 'set');
+        E.SetAttribute('a', 'urn:s', 'element');
+        Observer.Observe('created', GetByName(E, '{urn:p}a'));
+        Observer.Observe('set', GetByName(E, '{urn:q}a'));
+        Observer.Observe('element', GetByName(E, '{urn:s}a'));
+        Observer.Observe('missing', GetByName(E, '{urn:x}a'));
+        Observer.Expect('created', 'Yes created | ok created');
+        Observer.Expect('set', 'Yes set | ok set');
+        Observer.Expect('element', 'Yes element | ok element');
+        Observer.Expect('missing', 'No held | ERR XmlNodeNotFound: The XML node with the name ''{urn:x}a'' could not be found. held');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure XmlAttributeCollection_Get_DefaultDeclarationCreated_FoundAsXmlns()
+    // CLAIM: A default declaration that a call made is found by xmlns (Created).
+    var
+        Observer: Codeunit "Probe Observer";
+        D: XmlDocument;
+        E: XmlElement;
+    begin
+        Initialize();
+
+        E := XmlElement.Create('r', 'urn:d');
+        E.Add(XmlAttribute.Create('xmlns', 'urn:d'));
+        Observer.Observe('xmlns', GetByName(E, 'xmlns'));
+        Observer.Observe('expanded', GetByName(E, '{http://www.w3.org/2000/xmlns/}xmlns'));
+        Observer.Expect('xmlns', 'Yes urn:d | ok urn:d');
+        Observer.Expect('expanded', 'No held | ERR XmlNodeNotFound: The XML node with the name ''{http://www.w3.org/2000/xmlns/}xmlns'' could not be found. held');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure XmlAttributeCollection_Get_DefaultDeclarationCollectionSet_FoundAsXmlns()
+    // CLAIM: A default declaration that a call made is found by xmlns (CollectionSet).
+    var
+        Observer: Codeunit "Probe Observer";
+        D: XmlDocument;
+        E: XmlElement;
+    begin
+        Initialize();
+
+        E := XmlElement.Create('r', 'urn:d');
+        E.Attributes().Set('xmlns', 'urn:d');
+        Observer.Observe('xmlns', GetByName(E, 'xmlns'));
+        Observer.Observe('expanded', GetByName(E, '{http://www.w3.org/2000/xmlns/}xmlns'));
+        Observer.Expect('xmlns', 'Yes urn:d | ok urn:d');
+        Observer.Expect('expanded', 'No held | ERR XmlNodeNotFound: The XML node with the name ''{http://www.w3.org/2000/xmlns/}xmlns'' could not be found. held');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure XmlAttributeCollection_Get_DefaultDeclarationSetAttribute_FoundAsXmlns()
+    // CLAIM: A default declaration that a call made is found by xmlns (SetAttribute).
+    var
+        Observer: Codeunit "Probe Observer";
+        D: XmlDocument;
+        E: XmlElement;
+    begin
+        Initialize();
+
+        E := XmlElement.Create('r', 'urn:d');
+        E.SetAttribute('xmlns', 'urn:d');
+        Observer.Observe('xmlns', GetByName(E, 'xmlns'));
+        Observer.Observe('expanded', GetByName(E, '{http://www.w3.org/2000/xmlns/}xmlns'));
+        Observer.Expect('xmlns', 'Yes urn:d | ok urn:d');
+        Observer.Expect('expanded', 'No held | ERR XmlNodeNotFound: The XML node with the name ''{http://www.w3.org/2000/xmlns/}xmlns'' could not be found. held');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure XmlAttributeCollection_Get_CombiningMark_Found()
+    // CLAIM: A letter with a combining mark is a name, and another name than the one letter for both.
+    var
+        Observer: Codeunit "Probe Observer";
+        D: XmlDocument;
+        E: XmlElement;
+    begin
+        Initialize();
+
+        XmlDocument.ReadFrom('<r é="plain"/>', D);
+        D.GetRoot(E);
+        Observer.Observe('two characters', GetByName(E, 'é'));
+        Observer.Observe('one character', GetByName(E, 'é'));
+        Observer.Expect('two characters', 'Yes plain | ok plain');
+        Observer.Expect('one character', 'No held | ERR XmlNodeNotFound: The XML node with the name ''é'' could not be found. held');
         Observer.Verify();
     end;
 }
