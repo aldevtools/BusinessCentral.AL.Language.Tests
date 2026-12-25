@@ -233,7 +233,7 @@ codeunit 76621 "REC MarkAfter Cell"
         DeleteFlag: Boolean;
         MoveFlag: Boolean;
 }
-codeunit 76622 "REC MarkAfter Get Tests"
+codeunit 76622 "REC MarkAfter Tests"
 {
     Subtype = Test;
 
@@ -580,300 +580,295 @@ codeunit 76622 "REC MarkAfter Get Tests"
 
     var
         Cell: Codeunit "REC MarkAfter Cell";
-}
-
-codeunit 76625 "REC MarkAfter Get Curr Tests"
-{
-    Subtype = Test;
 
     [Test]
     procedure C_1u_Nnnn_Close()
     begin
-        Go('1u', 'N', false, false, false, 'Close');
+        GoCurr('1u', 'N', false, false, false, 'Close');
         Cell.Check('end1;R2;R2;R4;R6;R2;R2;C2;call;X2r2;');
     end;
 
     [Test]
     procedure C_1u_NnDn_Close()
     begin
-        Go('1u', 'N', false, true, false, 'Close');
+        GoCurr('1u', 'N', false, true, false, 'Close');
         Cell.Check('end1;R2;R2;C2;R2;R4;R6;R2;R2;C2;call;X2r2;');
     end;
 
     [Test]
     procedure C_1u_NSDn_Close()
     begin
-        Go('1u', 'N', true, true, false, 'Close');
+        GoCurr('1u', 'N', true, true, false, 'Close');
         Cell.Check('end1;R2;R2;C2;call;X2r2;');
     end;
 
     [Test]
     procedure C_1u_Tnnn_Close()
     begin
-        Go('1u', 'T', false, false, false, 'Close');
+        GoCurr('1u', 'T', false, false, false, 'Close');
         Cell.Check('end1;R2;R2;R4;R6;R2;R2;C2;call;X2r2;');
     end;
 
     [Test]
     procedure C_1u_TnDn_Close()
     begin
-        Go('1u', 'T', false, true, false, 'Close');
+        GoCurr('1u', 'T', false, true, false, 'Close');
         Cell.Check('end1;R2;R2;C2;R2;R4;R6;R2;R2;C2;call;X2r2;');
     end;
 
     [Test]
     procedure C_1u_TSnn_Close()
     begin
-        Go('1u', 'T', true, false, false, 'Close');
+        GoCurr('1u', 'T', true, false, false, 'Close');
         Cell.Check('end1;R2;R2;R4;R6;R2;R2;C2;call;X2r2;');
     end;
 
     [Test]
     procedure C_1u_TSDn_Close()
     begin
-        Go('1u', 'T', true, true, false, 'Close');
+        GoCurr('1u', 'T', true, true, false, 'Close');
         Cell.Check('end1;R2;R2;C2;R2;R4;R6;R2;R2;C2;call;X2r2;');
     end;
 
     [Test]
     procedure C_1m_Nnnn_Close()
     begin
-        Go('1m', 'N', false, false, false, 'Close');
+        GoCurr('1m', 'N', false, false, false, 'Close');
         Cell.Check('end1;R1;R1;R4;R6;R1;R1;C1;call;X1r1;');
     end;
 
     [Test]
     procedure C_1m_NnDn_Close()
     begin
-        Go('1m', 'N', false, true, false, 'Close');
+        GoCurr('1m', 'N', false, true, false, 'Close');
         Cell.Check('end1;R4;R2;R3;R4;R4;C4;R4;R6;R4;R4;C4;call;X4r4;');
     end;
 
     [Test]
     procedure C_1m_NSDn_Close()
     begin
-        Go('1m', 'N', true, true, false, 'Close');
+        GoCurr('1m', 'N', true, true, false, 'Close');
         Cell.Check('end1;R4;R2;R3;R4;R4;C4;call;X4r4;');
     end;
 
     [Test]
     procedure C_1m_Tnnn_Close()
     begin
-        Go('1m', 'T', false, false, false, 'Close');
+        GoCurr('1m', 'T', false, false, false, 'Close');
         Cell.Check('end1;R1;R1;R4;R6;R1;R1;C1;call;X1r1;');
     end;
 
     [Test]
     procedure C_1m_TnDn_Close()
     begin
-        Go('1m', 'T', false, true, false, 'Close');
+        GoCurr('1m', 'T', false, true, false, 'Close');
         Cell.Check('end1;R4;R2;R3;R4;R4;C4;R4;R6;R4;R4;C4;call;X4r4;');
     end;
 
     [Test]
     procedure C_1m_TSnn_Close()
     begin
-        Go('1m', 'T', true, false, false, 'Close');
+        GoCurr('1m', 'T', true, false, false, 'Close');
         Cell.Check('end1;R1;R1;R4;R6;R1;R1;C1;call;X1r1;');
     end;
 
     [Test]
     procedure C_1m_TSDn_Close()
     begin
-        Go('1m', 'T', true, true, false, 'Close');
+        GoCurr('1m', 'T', true, true, false, 'Close');
         Cell.Check('end1;R4;R2;R3;R4;R4;C4;R4;R6;R4;R4;C4;call;X4r4;');
     end;
 
     [Test]
     procedure C_2m_Nnnn_Close()
     begin
-        Go('2m', 'N', false, false, false, 'Close');
+        GoCurr('2m', 'N', false, false, false, 'Close');
         Cell.Check('end2;R2;R2;R4;R6;R2;R2;C2;call;X2r2;');
     end;
 
     [Test]
     procedure C_2m_NnnM_Close()
     begin
-        Go('2m', 'N', false, false, true, 'Close');
+        GoCurr('2m', 'N', false, false, true, 'Close');
         Cell.Check('end4;R4;R4;R6;R4;R2;R4;R4;C4;call;X4r4;');
     end;
 
     [Test]
     procedure C_2m_NnDn_Close()
     begin
-        Go('2m', 'N', false, true, false, 'Close');
+        GoCurr('2m', 'N', false, true, false, 'Close');
         Cell.Check('end2;R4;R1;R3;R4;R4;C4;R4;R6;R4;R4;C4;call;X4r4;');
     end;
 
     [Test]
     procedure C_2m_NSDn_Close()
     begin
-        Go('2m', 'N', true, true, false, 'Close');
+        GoCurr('2m', 'N', true, true, false, 'Close');
         Cell.Check('end2;R4;R1;R3;R4;R4;C4;call;X4r4;');
     end;
 
     [Test]
     procedure C_2m_FSnM_First()
     begin
-        Go('2m', 'F', true, false, true, 'First');
+        GoCurr('2m', 'F', true, false, true, 'First');
         Cell.Check('end2;R2;R2;R4;R6;R2;R2;C2;call;Yes;at2;X2r2;');
     end;
 
     [Test]
     procedure C_2m_FSnM_Next()
     begin
-        Go('2m', 'F', true, false, true, 'Next');
+        GoCurr('2m', 'F', true, false, true, 'Next');
         Cell.Check('end2;R2;R2;R4;R6;R2;R2;C2;call;R4;R4;C4;Yes;at4;X4r4;');
     end;
 
     [Test]
     procedure C_2m_FSnM_Previous()
     begin
-        Go('2m', 'F', true, false, true, 'Previous');
+        GoCurr('2m', 'F', true, false, true, 'Previous');
         Cell.Check('end2;R2;R2;R4;R6;R2;R2;C2;call;No;at2;X2r2;');
     end;
 
     [Test]
     procedure C_2m_FSnM_Last()
     begin
-        Go('2m', 'F', true, false, true, 'Last');
+        GoCurr('2m', 'F', true, false, true, 'Last');
         Cell.Check('end2;R2;R2;R4;R6;R2;R2;C2;call;C0;R6;R6;C6;Yes;at6;X6r6;');
     end;
 
     [Test]
     procedure C_2m_FSnM_Filter()
     begin
-        Go('2m', 'F', true, false, true, 'Filter');
+        GoCurr('2m', 'F', true, false, true, 'Filter');
         Cell.Check('end2;R2;R2;R4;R6;R2;R2;C2;call;R4;R4;C4;at4;X4r4;');
     end;
 
     [Test]
     procedure C_2m_FSnM_GoToRecord()
     begin
-        Go('2m', 'F', true, false, true, 'GoToRecord');
+        GoCurr('2m', 'F', true, false, true, 'GoToRecord');
         Cell.Check('end2;R2;R2;R4;R6;R2;R2;C2;call;R4;R4;C4;Yes;at4;X4r4;');
     end;
 
     [Test]
     procedure C_2m_FSnM_GoToKey()
     begin
-        Go('2m', 'F', true, false, true, 'GoToKey');
+        GoCurr('2m', 'F', true, false, true, 'GoToKey');
         Cell.Check('end2;R2;R2;R4;R6;R2;R2;C2;call;R4;R4;C4;Yes;at4;X4r4;');
     end;
 
     [Test]
     procedure C_2m_FSnM_Value()
     begin
-        Go('2m', 'F', true, false, true, 'Value');
+        GoCurr('2m', 'F', true, false, true, 'Value');
         Cell.Check('end2;R2;R2;R4;R6;R2;R2;C2;call;at2;X2r2;');
     end;
 
     [Test]
     procedure C_2m_FSnM_New()
     begin
-        Go('2m', 'F', true, false, true, 'New');
+        GoCurr('2m', 'F', true, false, true, 'New');
         Cell.Check('end2;R2;R2;R4;R6;R2;R2;C2;call;C0;at0;X0;');
     end;
 
     [Test]
     procedure C_2m_FSnM_Close()
     begin
-        Go('2m', 'F', true, false, true, 'Close');
+        GoCurr('2m', 'F', true, false, true, 'Close');
         Cell.Check('end2;R2;R2;R4;R6;R2;R2;C2;call;X2r2;');
     end;
 
     [Test]
     procedure C_2m_Tnnn_Close()
     begin
-        Go('2m', 'T', false, false, false, 'Close');
+        GoCurr('2m', 'T', false, false, false, 'Close');
         Cell.Check('end2;R2;R2;R4;R6;R2;R2;C2;call;X2r2;');
     end;
 
     [Test]
     procedure C_2m_TnnM_Close()
     begin
-        Go('2m', 'T', false, false, true, 'Close');
+        GoCurr('2m', 'T', false, false, true, 'Close');
         Cell.Check('end2;R2;R2;R4;R6;R2;R2;C2;call;X2r2;');
     end;
 
     [Test]
     procedure C_2m_TnDn_Close()
     begin
-        Go('2m', 'T', false, true, false, 'Close');
+        GoCurr('2m', 'T', false, true, false, 'Close');
         Cell.Check('end2;R4;R1;R3;R4;R4;C4;R4;R6;R4;R4;C4;call;X4r4;');
     end;
 
     [Test]
     procedure C_2m_TSnn_Close()
     begin
-        Go('2m', 'T', true, false, false, 'Close');
+        GoCurr('2m', 'T', true, false, false, 'Close');
         Cell.Check('end2;R2;R2;R4;R6;R2;R2;C2;call;X2r2;');
     end;
 
     [Test]
     procedure C_2m_TSnM_Close()
     begin
-        Go('2m', 'T', true, false, true, 'Close');
+        GoCurr('2m', 'T', true, false, true, 'Close');
         Cell.Check('end2;R2;R2;R4;R6;R2;R2;C2;call;X2r4;');
     end;
 
     [Test]
     procedure C_2m_TSDn_Close()
     begin
-        Go('2m', 'T', true, true, false, 'Close');
+        GoCurr('2m', 'T', true, true, false, 'Close');
         Cell.Check('end2;R4;R1;R3;R4;R4;C4;R4;R6;R4;R4;C4;call;X4r4;');
     end;
 
     [Test]
     procedure C_3u_Nnnn_Close()
     begin
-        Go('3u', 'N', false, false, false, 'Close');
+        GoCurr('3u', 'N', false, false, false, 'Close');
         Cell.Check('end3;R4;R4;R6;R4;R2;R4;R4;C4;call;X4r4;');
     end;
 
     [Test]
     procedure C_3u_NnDn_Close()
     begin
-        Go('3u', 'N', false, true, false, 'Close');
+        GoCurr('3u', 'N', false, true, false, 'Close');
         Cell.Check('end3;R4;R2;R2;C2;R4;R4;R6;R4;R2;R4;R4;C4;call;X4r4;');
     end;
 
     [Test]
     procedure C_3u_NSDn_Close()
     begin
-        Go('3u', 'N', true, true, false, 'Close');
+        GoCurr('3u', 'N', true, true, false, 'Close');
         Cell.Check('end3;R4;R2;R2;C2;call;X2r2;');
     end;
 
     [Test]
     procedure C_3u_Tnnn_Close()
     begin
-        Go('3u', 'T', false, false, false, 'Close');
+        GoCurr('3u', 'T', false, false, false, 'Close');
         Cell.Check('end3;R4;R4;R6;R4;R2;R4;R4;C4;call;X4r4;');
     end;
 
     [Test]
     procedure C_3u_TnDn_Close()
     begin
-        Go('3u', 'T', false, true, false, 'Close');
+        GoCurr('3u', 'T', false, true, false, 'Close');
         Cell.Check('end3;R4;R2;R2;C2;R4;R4;R6;R4;R2;R4;R4;C4;call;X4r4;');
     end;
 
     [Test]
     procedure C_3u_TSnn_Close()
     begin
-        Go('3u', 'T', true, false, false, 'Close');
+        GoCurr('3u', 'T', true, false, false, 'Close');
         Cell.Check('end3;R4;R4;R6;R4;R2;R4;R4;C4;call;X4r4;');
     end;
 
     [Test]
     procedure C_3u_TSDn_Close()
     begin
-        Go('3u', 'T', true, true, false, 'Close');
+        GoCurr('3u', 'T', true, true, false, 'Close');
         Cell.Check('end3;R4;R2;R2;C2;R4;R4;R6;R4;R2;R4;R4;C4;call;X4r4;');
     end;
 
-    local procedure Go(Pos: Text; Upd: Text; Save: Boolean; Delete: Boolean; Move: Boolean; Call: Text)
+    local procedure GoCurr(Pos: Text; Upd: Text; Save: Boolean; Delete: Boolean; Move: Boolean; Call: Text)
     var
         Row: Record "REC MarkAfter Row";
         P: TestPage "REC MarkAfter Get Curr";
@@ -913,11 +908,6 @@ codeunit 76625 "REC MarkAfter Get Curr Tests"
                 end;
         end;
         Cell.Log('at' + P."No.".Value());
-    end;
-
-    local procedure RowOf(Pos: Text) RowNo: Integer
-    begin
-        Evaluate(RowNo, CopyStr(Pos, 1, 1));
     end;
 
     var
