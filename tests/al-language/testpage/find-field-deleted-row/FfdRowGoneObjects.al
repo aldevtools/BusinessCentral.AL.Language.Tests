@@ -1,8 +1,83 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/testpage/testpage-gotokey-method
 // Scope: in-scope
-// Fixtures used: LT FFD Row (68003), LT FFD Log (68008), LT FFD Part (68009)
+// Fixtures used: LT FFD Row (68003), LT FFD Part (68009)
 // Probe: written against a local BC 28.5 service tier; every literal asserted below is what that tier produced. Other BC versions are checked by the corpus CI matrix.
-// Claim: objects of the tests in FfdRowGoneTests.al: a card with its own row triggers, a list with a part, and the test data.
+// Claim: objects of the tests in FfdRowGoneTests.al: cards whose row triggers write a log, a list with a part, and the test data.
+
+codeunit 68034 "LT FFD GCard Log"
+{
+    SingleInstance = true;
+    var
+        T: Text;
+
+    procedure Reset()
+    begin
+        T := '';
+    end;
+
+    procedure Add(S: Text)
+    begin
+        T += S + ';';
+    end;
+
+    procedure Get(): Text
+    begin
+        exit(T);
+    end;
+}
+
+codeunit 68035 "LT FFD YCard Log"
+{
+    SingleInstance = true;
+    var
+        T: Text;
+
+    procedure Reset()
+    begin
+        T := '';
+    end;
+
+    procedure Add(S: Text)
+    begin
+        T += S + ';';
+    end;
+
+    procedure Get(): Text
+    begin
+        exit(T);
+    end;
+}
+
+page 68066 "LT FFD YCard"
+{
+    PageType = Card;
+    SourceTable = "LT FFD Row";
+    layout
+    {
+        area(Content)
+        {
+            field("Code"; Rec."Code") { ApplicationArea = All; }
+            field(Descr; Rec.Descr) { ApplicationArea = All; }
+        }
+    }
+}
+
+pageextension 68002 "LT FFD YCard Ext" extends "LT FFD YCard"
+{
+    trigger OnAfterGetRecord()
+    var
+        Log: Codeunit "LT FFD YCard Log";
+    begin
+        Log.Add('G:' + Rec."Code");
+    end;
+
+    trigger OnAfterGetCurrRecord()
+    var
+        Log: Codeunit "LT FFD YCard Log";
+    begin
+        Log.Add('C:' + Rec."Code");
+    end;
+}
 
 page 68064 "LT FFD GCard"
 {
@@ -19,14 +94,14 @@ page 68064 "LT FFD GCard"
 
     trigger OnAfterGetRecord()
     var
-        Log: Codeunit "LT FFD Log";
+        Log: Codeunit "LT FFD GCard Log";
     begin
         Log.Add('G:' + Rec."Code");
     end;
 
     trigger OnAfterGetCurrRecord()
     var
-        Log: Codeunit "LT FFD Log";
+        Log: Codeunit "LT FFD GCard Log";
     begin
         Log.Add('C:' + Rec."Code");
     end;
