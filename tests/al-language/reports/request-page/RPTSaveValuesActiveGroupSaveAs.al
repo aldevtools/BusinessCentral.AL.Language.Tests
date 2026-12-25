@@ -14,13 +14,13 @@ codeunit 88189 "RPT SVS Group SaveAs Tests"
 
     var
         Obs: Codeunit "Probe Observer";
-        Log: Codeunit "RPT SVS Group Log";
+        Log: Codeunit "RPT SVS Save Grp Log";
         Storing: Boolean;
 
     [Test]
     procedure None_N_S()
     var
-        Rep: Report "RPT SVS Group Dataset";
+        Rep: Report "RPT SVS Save Grp Dataset";
         TempBlob: Codeunit "Temp Blob";
         Output: OutStream;
     begin
@@ -35,7 +35,7 @@ codeunit 88189 "RPT SVS Group SaveAs Tests"
     [Test]
     procedure Proc_G_N_S()
     var
-        Rep: Report "RPT SVS Group Dataset";
+        Rep: Report "RPT SVS Save Grp Dataset";
         TempBlob: Codeunit "Temp Blob";
         Output: OutStream;
     begin
@@ -53,7 +53,7 @@ codeunit 88189 "RPT SVS Group SaveAs Tests"
     [Test]
     procedure Init_G_N_S()
     var
-        Rep: Report "RPT SVS Group Dataset";
+        Rep: Report "RPT SVS Save Grp Dataset";
         TempBlob: Codeunit "Temp Blob";
         Output: OutStream;
     begin
@@ -68,7 +68,7 @@ codeunit 88189 "RPT SVS Group SaveAs Tests"
     [Test]
     procedure Pre_G_N_S()
     var
-        Rep: Report "RPT SVS Group Dataset";
+        Rep: Report "RPT SVS Save Grp Dataset";
         TempBlob: Codeunit "Temp Blob";
         Output: OutStream;
     begin
@@ -83,7 +83,7 @@ codeunit 88189 "RPT SVS Group SaveAs Tests"
     [Test]
     procedure Proc_GS_N_S()
     var
-        Rep: Report "RPT SVS Group Dataset";
+        Rep: Report "RPT SVS Save Grp Dataset";
         TempBlob: Codeunit "Temp Blob";
         Output: OutStream;
     begin
@@ -101,7 +101,7 @@ codeunit 88189 "RPT SVS Group SaveAs Tests"
     [Test]
     procedure Init_GS_N_S()
     var
-        Rep: Report "RPT SVS Group Dataset";
+        Rep: Report "RPT SVS Save Grp Dataset";
         TempBlob: Codeunit "Temp Blob";
         Output: OutStream;
     begin
@@ -116,7 +116,7 @@ codeunit 88189 "RPT SVS Group SaveAs Tests"
     [Test]
     procedure Pre_GS_N_S()
     var
-        Rep: Report "RPT SVS Group Dataset";
+        Rep: Report "RPT SVS Save Grp Dataset";
         TempBlob: Codeunit "Temp Blob";
         Output: OutStream;
     begin
@@ -132,7 +132,7 @@ codeunit 88189 "RPT SVS Group SaveAs Tests"
     [HandlerFunctions('DatasetPageHandler')]
     procedure None_V_S()
     var
-        Rep: Report "RPT SVS Group Dataset";
+        Rep: Report "RPT SVS Save Grp Dataset";
         TempBlob: Codeunit "Temp Blob";
         Output: OutStream;
     begin
@@ -148,7 +148,7 @@ codeunit 88189 "RPT SVS Group SaveAs Tests"
     [HandlerFunctions('DatasetPageHandler')]
     procedure Proc_G_V_S()
     var
-        Rep: Report "RPT SVS Group Dataset";
+        Rep: Report "RPT SVS Save Grp Dataset";
         TempBlob: Codeunit "Temp Blob";
         Output: OutStream;
     begin
@@ -167,7 +167,7 @@ codeunit 88189 "RPT SVS Group SaveAs Tests"
     [HandlerFunctions('DatasetPageHandler')]
     procedure Init_G_V_S()
     var
-        Rep: Report "RPT SVS Group Dataset";
+        Rep: Report "RPT SVS Save Grp Dataset";
         TempBlob: Codeunit "Temp Blob";
         Output: OutStream;
     begin
@@ -183,7 +183,7 @@ codeunit 88189 "RPT SVS Group SaveAs Tests"
     [HandlerFunctions('DatasetPageHandler')]
     procedure Pre_G_V_S()
     var
-        Rep: Report "RPT SVS Group Dataset";
+        Rep: Report "RPT SVS Save Grp Dataset";
         TempBlob: Codeunit "Temp Blob";
         Output: OutStream;
     begin
@@ -199,7 +199,7 @@ codeunit 88189 "RPT SVS Group SaveAs Tests"
     [HandlerFunctions('DatasetPageHandler')]
     procedure Proc_GS_V_S()
     var
-        Rep: Report "RPT SVS Group Dataset";
+        Rep: Report "RPT SVS Save Grp Dataset";
         TempBlob: Codeunit "Temp Blob";
         Output: OutStream;
     begin
@@ -218,7 +218,7 @@ codeunit 88189 "RPT SVS Group SaveAs Tests"
     [HandlerFunctions('DatasetPageHandler')]
     procedure Init_GS_V_S()
     var
-        Rep: Report "RPT SVS Group Dataset";
+        Rep: Report "RPT SVS Save Grp Dataset";
         TempBlob: Codeunit "Temp Blob";
         Output: OutStream;
     begin
@@ -234,7 +234,7 @@ codeunit 88189 "RPT SVS Group SaveAs Tests"
     [HandlerFunctions('DatasetPageHandler')]
     procedure Pre_GS_V_S()
     var
-        Rep: Report "RPT SVS Group Dataset";
+        Rep: Report "RPT SVS Save Grp Dataset";
         TempBlob: Codeunit "Temp Blob";
         Output: OutStream;
     begin
@@ -250,7 +250,7 @@ codeunit 88189 "RPT SVS Group SaveAs Tests"
     [HandlerFunctions('DatasetPageHandler')]
     procedure None_F_S()
     var
-        Rep: Report "RPT SVS Group Dataset";
+        Rep: Report "RPT SVS Save Grp Dataset";
         TempBlob: Codeunit "Temp Blob";
         Output: OutStream;
     begin
@@ -266,7 +266,7 @@ codeunit 88189 "RPT SVS Group SaveAs Tests"
     [HandlerFunctions('DatasetPageHandler')]
     procedure Proc_G_F_S()
     var
-        Rep: Report "RPT SVS Group Dataset";
+        Rep: Report "RPT SVS Save Grp Dataset";
         TempBlob: Codeunit "Temp Blob";
         Output: OutStream;
     begin
@@ -285,7 +285,7 @@ codeunit 88189 "RPT SVS Group SaveAs Tests"
     [HandlerFunctions('DatasetPageHandler')]
     procedure Init_G_F_S()
     var
-        Rep: Report "RPT SVS Group Dataset";
+        Rep: Report "RPT SVS Save Grp Dataset";
         TempBlob: Codeunit "Temp Blob";
         Output: OutStream;
     begin
@@ -301,7 +301,7 @@ codeunit 88189 "RPT SVS Group SaveAs Tests"
     [HandlerFunctions('DatasetPageHandler')]
     procedure Pre_G_F_S()
     var
-        Rep: Report "RPT SVS Group Dataset";
+        Rep: Report "RPT SVS Save Grp Dataset";
         TempBlob: Codeunit "Temp Blob";
         Output: OutStream;
     begin
@@ -317,7 +317,7 @@ codeunit 88189 "RPT SVS Group SaveAs Tests"
     [HandlerFunctions('DatasetPageHandler')]
     procedure Proc_GS_F_S()
     var
-        Rep: Report "RPT SVS Group Dataset";
+        Rep: Report "RPT SVS Save Grp Dataset";
         TempBlob: Codeunit "Temp Blob";
         Output: OutStream;
     begin
@@ -336,7 +336,7 @@ codeunit 88189 "RPT SVS Group SaveAs Tests"
     [HandlerFunctions('DatasetPageHandler')]
     procedure Init_GS_F_S()
     var
-        Rep: Report "RPT SVS Group Dataset";
+        Rep: Report "RPT SVS Save Grp Dataset";
         TempBlob: Codeunit "Temp Blob";
         Output: OutStream;
     begin
@@ -352,7 +352,7 @@ codeunit 88189 "RPT SVS Group SaveAs Tests"
     [HandlerFunctions('DatasetPageHandler')]
     procedure Pre_GS_F_S()
     var
-        Rep: Report "RPT SVS Group Dataset";
+        Rep: Report "RPT SVS Save Grp Dataset";
         TempBlob: Codeunit "Temp Blob";
         Output: OutStream;
     begin
@@ -367,7 +367,7 @@ codeunit 88189 "RPT SVS Group SaveAs Tests"
     [Test]
     procedure Proc_G3_N_S()
     var
-        Rep: Report "RPT SVS Group Dataset";
+        Rep: Report "RPT SVS Save Grp Dataset";
         TempBlob: Codeunit "Temp Blob";
         Output: OutStream;
     begin
@@ -385,7 +385,7 @@ codeunit 88189 "RPT SVS Group SaveAs Tests"
     [Test]
     procedure Init_G3_N_S()
     var
-        Rep: Report "RPT SVS Group Dataset";
+        Rep: Report "RPT SVS Save Grp Dataset";
         TempBlob: Codeunit "Temp Blob";
         Output: OutStream;
     begin
@@ -400,7 +400,7 @@ codeunit 88189 "RPT SVS Group SaveAs Tests"
     [Test]
     procedure InitProc_G_N_S()
     var
-        Rep: Report "RPT SVS Group Dataset";
+        Rep: Report "RPT SVS Save Grp Dataset";
         TempBlob: Codeunit "Temp Blob";
         Output: OutStream;
     begin
@@ -418,7 +418,7 @@ codeunit 88189 "RPT SVS Group SaveAs Tests"
     [Test]
     procedure InitRead_G_N_S()
     var
-        Rep: Report "RPT SVS Group Dataset";
+        Rep: Report "RPT SVS Save Grp Dataset";
         TempBlob: Codeunit "Temp Blob";
         Output: OutStream;
     begin
@@ -436,7 +436,7 @@ codeunit 88189 "RPT SVS Group SaveAs Tests"
     [Test]
     procedure View_G_N_S()
     var
-        Rep: Report "RPT SVS Group Dataset";
+        Rep: Report "RPT SVS Save Grp Dataset";
         ViewA: Record "RPT SVS Group Row";
         TempBlob: Codeunit "Temp Blob";
         Output: OutStream;
@@ -454,7 +454,7 @@ codeunit 88189 "RPT SVS Group SaveAs Tests"
     [Test]
     procedure View_GF_N_S()
     var
-        Rep: Report "RPT SVS Group Dataset";
+        Rep: Report "RPT SVS Save Grp Dataset";
         ViewA: Record "RPT SVS Group Row";
         TempBlob: Codeunit "Temp Blob";
         Output: OutStream;
@@ -472,7 +472,7 @@ codeunit 88189 "RPT SVS Group SaveAs Tests"
     [Test]
     procedure ViewProc_G_N_S()
     var
-        Rep: Report "RPT SVS Group Dataset";
+        Rep: Report "RPT SVS Save Grp Dataset";
         ViewA: Record "RPT SVS Group Row";
         TempBlob: Codeunit "Temp Blob";
         Output: OutStream;
@@ -493,7 +493,7 @@ codeunit 88189 "RPT SVS Group SaveAs Tests"
     [Test]
     procedure ViewInit_G_N_S()
     var
-        Rep: Report "RPT SVS Group Dataset";
+        Rep: Report "RPT SVS Save Grp Dataset";
         ViewA: Record "RPT SVS Group Row";
         TempBlob: Codeunit "Temp Blob";
         Output: OutStream;
@@ -518,7 +518,7 @@ codeunit 88189 "RPT SVS Group SaveAs Tests"
         Log.Code('G', '');
         Commit();
         TempBlob.CreateOutStream(Output);
-        Report.SaveAs(Report::"RPT SVS Group Dataset", '', ReportFormat::Xml, Output);
+        Report.SaveAs(Report::"RPT SVS Save Grp Dataset", '', ReportFormat::Xml, Output);
         Show('A pre group 0 [];A set group 0 [No.: 4..6];a4;a5;a6;A filters0 [No.: 4..6];');
     end;
 
@@ -532,7 +532,7 @@ codeunit 88189 "RPT SVS Group SaveAs Tests"
         Log.Code('', 'G');
         Commit();
         TempBlob.CreateOutStream(Output);
-        Report.SaveAs(Report::"RPT SVS Group Dataset", '', ReportFormat::Xml, Output);
+        Report.SaveAs(Report::"RPT SVS Save Grp Dataset", '', ReportFormat::Xml, Output);
         Show('prereport 0[];A pre group 0 [];A set group 0 [No.: 4..6];a4;a5;a6;A filters0 [No.: 4..6];');
     end;
 
@@ -546,7 +546,7 @@ codeunit 88189 "RPT SVS Group SaveAs Tests"
         Log.Code('GS', '');
         Commit();
         TempBlob.CreateOutStream(Output);
-        Report.SaveAs(Report::"RPT SVS Group Dataset", '', ReportFormat::Xml, Output);
+        Report.SaveAs(Report::"RPT SVS Save Grp Dataset", '', ReportFormat::Xml, Output);
         Show('A pre group 0 [];A set group 0 [No.: 4..6];a4;a5;a6;A filters0 [No.: 4..6];');
     end;
 
@@ -560,7 +560,7 @@ codeunit 88189 "RPT SVS Group SaveAs Tests"
         Log.Code('', 'GS');
         Commit();
         TempBlob.CreateOutStream(Output);
-        Report.SaveAs(Report::"RPT SVS Group Dataset", '', ReportFormat::Xml, Output);
+        Report.SaveAs(Report::"RPT SVS Save Grp Dataset", '', ReportFormat::Xml, Output);
         Show('prereport 0[];A pre group 0 [];A set group 0 [No.: 4..6];a4;a5;a6;A filters0 [No.: 4..6];');
     end;
 
@@ -568,7 +568,7 @@ codeunit 88189 "RPT SVS Group SaveAs Tests"
     [HandlerFunctions('DatasetPageHandler')]
     procedure Proc_G3_F_S()
     var
-        Rep: Report "RPT SVS Group Dataset";
+        Rep: Report "RPT SVS Save Grp Dataset";
         TempBlob: Codeunit "Temp Blob";
         Output: OutStream;
     begin
@@ -587,7 +587,7 @@ codeunit 88189 "RPT SVS Group SaveAs Tests"
     [HandlerFunctions('DatasetPageHandler')]
     procedure Init_G3_F_S()
     var
-        Rep: Report "RPT SVS Group Dataset";
+        Rep: Report "RPT SVS Save Grp Dataset";
         TempBlob: Codeunit "Temp Blob";
         Output: OutStream;
     begin
@@ -603,7 +603,7 @@ codeunit 88189 "RPT SVS Group SaveAs Tests"
     [HandlerFunctions('DatasetPageHandler')]
     procedure InitProc_G_F_S()
     var
-        Rep: Report "RPT SVS Group Dataset";
+        Rep: Report "RPT SVS Save Grp Dataset";
         TempBlob: Codeunit "Temp Blob";
         Output: OutStream;
     begin
@@ -622,7 +622,7 @@ codeunit 88189 "RPT SVS Group SaveAs Tests"
     [HandlerFunctions('DatasetPageHandler')]
     procedure View_G_F_S()
     var
-        Rep: Report "RPT SVS Group Dataset";
+        Rep: Report "RPT SVS Save Grp Dataset";
         ViewA: Record "RPT SVS Group Row";
         TempBlob: Codeunit "Temp Blob";
         Output: OutStream;
@@ -641,7 +641,7 @@ codeunit 88189 "RPT SVS Group SaveAs Tests"
     [HandlerFunctions('DatasetPageHandler')]
     procedure View_GF_F_S()
     var
-        Rep: Report "RPT SVS Group Dataset";
+        Rep: Report "RPT SVS Save Grp Dataset";
         ViewA: Record "RPT SVS Group Row";
         TempBlob: Codeunit "Temp Blob";
         Output: OutStream;
@@ -660,7 +660,7 @@ codeunit 88189 "RPT SVS Group SaveAs Tests"
     [HandlerFunctions('DatasetPageHandler')]
     procedure ViewProc_G_F_S()
     var
-        Rep: Report "RPT SVS Group Dataset";
+        Rep: Report "RPT SVS Save Grp Dataset";
         ViewA: Record "RPT SVS Group Row";
         TempBlob: Codeunit "Temp Blob";
         Output: OutStream;
@@ -682,7 +682,7 @@ codeunit 88189 "RPT SVS Group SaveAs Tests"
     [HandlerFunctions('DatasetPageHandler')]
     procedure ViewInit_G_F_S()
     var
-        Rep: Report "RPT SVS Group Dataset";
+        Rep: Report "RPT SVS Save Grp Dataset";
         ViewA: Record "RPT SVS Group Row";
         TempBlob: Codeunit "Temp Blob";
         Output: OutStream;
@@ -708,7 +708,7 @@ codeunit 88189 "RPT SVS Group SaveAs Tests"
         Log.Code('G', '');
         Commit();
         TempBlob.CreateOutStream(Output);
-        Report.SaveAs(Report::"RPT SVS Group Dataset", '', ReportFormat::Xml, Output);
+        Report.SaveAs(Report::"RPT SVS Save Grp Dataset", '', ReportFormat::Xml, Output);
         Show('A pre group 0 [];A set group 0 [No.: 4..6];a4;a5;a6;A filters0 [No.: 4..6];');
     end;
 
@@ -723,7 +723,7 @@ codeunit 88189 "RPT SVS Group SaveAs Tests"
         Log.Code('', 'G');
         Commit();
         TempBlob.CreateOutStream(Output);
-        Report.SaveAs(Report::"RPT SVS Group Dataset", '', ReportFormat::Xml, Output);
+        Report.SaveAs(Report::"RPT SVS Save Grp Dataset", '', ReportFormat::Xml, Output);
         Show('prereport 0[];A pre group 0 [];A set group 0 [No.: 4..6];a4;a5;a6;A filters0 [No.: 4..6];');
     end;
 
@@ -738,7 +738,7 @@ codeunit 88189 "RPT SVS Group SaveAs Tests"
         Log.Code('GS', '');
         Commit();
         TempBlob.CreateOutStream(Output);
-        Report.SaveAs(Report::"RPT SVS Group Dataset", '', ReportFormat::Xml, Output);
+        Report.SaveAs(Report::"RPT SVS Save Grp Dataset", '', ReportFormat::Xml, Output);
         Show('A pre group 0 [];A set group 0 [No.: 4..6];a4;a5;a6;A filters0 [No.: 4..6];');
     end;
 
@@ -753,7 +753,7 @@ codeunit 88189 "RPT SVS Group SaveAs Tests"
         Log.Code('', 'GS');
         Commit();
         TempBlob.CreateOutStream(Output);
-        Report.SaveAs(Report::"RPT SVS Group Dataset", '', ReportFormat::Xml, Output);
+        Report.SaveAs(Report::"RPT SVS Save Grp Dataset", '', ReportFormat::Xml, Output);
         Show('prereport 0[];A pre group 0 [];A set group 0 [No.: 4..6];a4;a5;a6;A filters0 [No.: 4..6];');
     end;
 
@@ -768,7 +768,7 @@ codeunit 88189 "RPT SVS Group SaveAs Tests"
         Log.Code('', '');
         Commit();
         TempBlob.CreateOutStream(Output);
-        Report.SaveAs(Report::"RPT SVS Group Dataset", '', ReportFormat::Xml, Output);
+        Report.SaveAs(Report::"RPT SVS Save Grp Dataset", '', ReportFormat::Xml, Output);
         Show('A pre group 0 [];A set group 0 [No.: 4..6];a4;a5;a6;A filters0 [No.: 4..6];');
     end;
 
@@ -783,7 +783,7 @@ codeunit 88189 "RPT SVS Group SaveAs Tests"
         Log.Code('G', '');
         Commit();
         TempBlob.CreateOutStream(Output);
-        Report.SaveAs(Report::"RPT SVS Group Dataset", '', ReportFormat::Xml, Output);
+        Report.SaveAs(Report::"RPT SVS Save Grp Dataset", '', ReportFormat::Xml, Output);
         Show('A pre group 0 [];A set group 0 [No.: 4..6];a4;a5;a6;A filters0 [No.: 4..6];');
     end;
 
@@ -798,7 +798,7 @@ codeunit 88189 "RPT SVS Group SaveAs Tests"
         Log.Code('', 'G');
         Commit();
         TempBlob.CreateOutStream(Output);
-        Report.SaveAs(Report::"RPT SVS Group Dataset", '', ReportFormat::Xml, Output);
+        Report.SaveAs(Report::"RPT SVS Save Grp Dataset", '', ReportFormat::Xml, Output);
         Show('prereport 0[];A pre group 0 [];A set group 0 [No.: 4..6];a4;a5;a6;A filters0 [No.: 4..6];');
     end;
 
@@ -813,7 +813,7 @@ codeunit 88189 "RPT SVS Group SaveAs Tests"
         Log.Code('GS', '');
         Commit();
         TempBlob.CreateOutStream(Output);
-        Report.SaveAs(Report::"RPT SVS Group Dataset", '', ReportFormat::Xml, Output);
+        Report.SaveAs(Report::"RPT SVS Save Grp Dataset", '', ReportFormat::Xml, Output);
         Show('A pre group 0 [];A set group 0 [No.: 4..6];a4;a5;a6;A filters0 [No.: 4..6];');
     end;
 
@@ -828,7 +828,7 @@ codeunit 88189 "RPT SVS Group SaveAs Tests"
         Log.Code('', 'GS');
         Commit();
         TempBlob.CreateOutStream(Output);
-        Report.SaveAs(Report::"RPT SVS Group Dataset", '', ReportFormat::Xml, Output);
+        Report.SaveAs(Report::"RPT SVS Save Grp Dataset", '', ReportFormat::Xml, Output);
         Show('prereport 0[];A pre group 0 [];A set group 0 [No.: 4..6];a4;a5;a6;A filters0 [No.: 4..6];');
     end;
 
@@ -836,7 +836,7 @@ codeunit 88189 "RPT SVS Group SaveAs Tests"
     [HandlerFunctions('DatasetPageHandler')]
     procedure Proc_G3_V_S()
     var
-        Rep: Report "RPT SVS Group Dataset";
+        Rep: Report "RPT SVS Save Grp Dataset";
         TempBlob: Codeunit "Temp Blob";
         Output: OutStream;
     begin
@@ -855,7 +855,7 @@ codeunit 88189 "RPT SVS Group SaveAs Tests"
     [HandlerFunctions('DatasetPageHandler')]
     procedure Init_G3_V_S()
     var
-        Rep: Report "RPT SVS Group Dataset";
+        Rep: Report "RPT SVS Save Grp Dataset";
         TempBlob: Codeunit "Temp Blob";
         Output: OutStream;
     begin
@@ -871,7 +871,7 @@ codeunit 88189 "RPT SVS Group SaveAs Tests"
     [HandlerFunctions('DatasetPageHandler')]
     procedure Pre_G3_V_S()
     var
-        Rep: Report "RPT SVS Group Dataset";
+        Rep: Report "RPT SVS Save Grp Dataset";
         TempBlob: Codeunit "Temp Blob";
         Output: OutStream;
     begin
@@ -894,7 +894,7 @@ codeunit 88189 "RPT SVS Group SaveAs Tests"
         Log.Code('G3', '');
         Commit();
         TempBlob.CreateOutStream(Output);
-        Report.SaveAs(Report::"RPT SVS Group Dataset", '', ReportFormat::Xml, Output);
+        Report.SaveAs(Report::"RPT SVS Save Grp Dataset", '', ReportFormat::Xml, Output);
         Show('A pre group 0 [];A set group 0 [No.: 4..6];a4;a5;a6;A filters0 [No.: 4..6];');
     end;
 
@@ -909,7 +909,7 @@ codeunit 88189 "RPT SVS Group SaveAs Tests"
         Log.Code('', 'G3');
         Commit();
         TempBlob.CreateOutStream(Output);
-        Report.SaveAs(Report::"RPT SVS Group Dataset", '', ReportFormat::Xml, Output);
+        Report.SaveAs(Report::"RPT SVS Save Grp Dataset", '', ReportFormat::Xml, Output);
         Show('prereport 0[];A pre group 0 [];A set group 0 [No.: 4..6];a4;a5;a6;A filters0 [No.: 4..6];');
     end;
 
@@ -917,7 +917,7 @@ codeunit 88189 "RPT SVS Group SaveAs Tests"
     [HandlerFunctions('DatasetPageHandler')]
     procedure InitProc_G_V_S()
     var
-        Rep: Report "RPT SVS Group Dataset";
+        Rep: Report "RPT SVS Save Grp Dataset";
         TempBlob: Codeunit "Temp Blob";
         Output: OutStream;
     begin
@@ -936,7 +936,7 @@ codeunit 88189 "RPT SVS Group SaveAs Tests"
     [HandlerFunctions('DatasetPageHandler')]
     procedure View_G_V_S()
     var
-        Rep: Report "RPT SVS Group Dataset";
+        Rep: Report "RPT SVS Save Grp Dataset";
         ViewA: Record "RPT SVS Group Row";
         TempBlob: Codeunit "Temp Blob";
         Output: OutStream;
@@ -955,7 +955,7 @@ codeunit 88189 "RPT SVS Group SaveAs Tests"
     [HandlerFunctions('DatasetPageHandler')]
     procedure View_GF_V_S()
     var
-        Rep: Report "RPT SVS Group Dataset";
+        Rep: Report "RPT SVS Save Grp Dataset";
         ViewA: Record "RPT SVS Group Row";
         TempBlob: Codeunit "Temp Blob";
         Output: OutStream;
@@ -974,7 +974,7 @@ codeunit 88189 "RPT SVS Group SaveAs Tests"
     [HandlerFunctions('DatasetPageHandler')]
     procedure ViewProc_G_V_S()
     var
-        Rep: Report "RPT SVS Group Dataset";
+        Rep: Report "RPT SVS Save Grp Dataset";
         ViewA: Record "RPT SVS Group Row";
         TempBlob: Codeunit "Temp Blob";
         Output: OutStream;
@@ -996,7 +996,7 @@ codeunit 88189 "RPT SVS Group SaveAs Tests"
     [HandlerFunctions('DatasetPageHandler')]
     procedure ViewInit_G_V_S()
     var
-        Rep: Report "RPT SVS Group Dataset";
+        Rep: Report "RPT SVS Save Grp Dataset";
         ViewA: Record "RPT SVS Group Row";
         TempBlob: Codeunit "Temp Blob";
         Output: OutStream;
@@ -1022,7 +1022,7 @@ codeunit 88189 "RPT SVS Group SaveAs Tests"
         Log.Code('', '');
         Commit();
         TempBlob.CreateOutStream(Output);
-        Report.SaveAs(Report::"RPT SVS Group Dataset", '', ReportFormat::Xml, Output);
+        Report.SaveAs(Report::"RPT SVS Save Grp Dataset", '', ReportFormat::Xml, Output);
         Show('A pre group 0 [];A set group 0 [No.: 4..6];a4;a5;a6;A filters0 [No.: 4..6];');
     end;
 
@@ -1030,7 +1030,7 @@ codeunit 88189 "RPT SVS Group SaveAs Tests"
     [HandlerFunctions('DatasetPageHandler')]
     procedure Pre_G3_F_S()
     var
-        Rep: Report "RPT SVS Group Dataset";
+        Rep: Report "RPT SVS Save Grp Dataset";
         TempBlob: Codeunit "Temp Blob";
         Output: OutStream;
     begin
@@ -1053,7 +1053,7 @@ codeunit 88189 "RPT SVS Group SaveAs Tests"
         Log.Code('G3', '');
         Commit();
         TempBlob.CreateOutStream(Output);
-        Report.SaveAs(Report::"RPT SVS Group Dataset", '', ReportFormat::Xml, Output);
+        Report.SaveAs(Report::"RPT SVS Save Grp Dataset", '', ReportFormat::Xml, Output);
         Show('A pre group 0 [];A set group 0 [No.: 4..6];a4;a5;a6;A filters0 [No.: 4..6];');
     end;
 
@@ -1068,7 +1068,7 @@ codeunit 88189 "RPT SVS Group SaveAs Tests"
         Log.Code('', 'G3');
         Commit();
         TempBlob.CreateOutStream(Output);
-        Report.SaveAs(Report::"RPT SVS Group Dataset", '', ReportFormat::Xml, Output);
+        Report.SaveAs(Report::"RPT SVS Save Grp Dataset", '', ReportFormat::Xml, Output);
         Show('prereport 0[];A pre group 0 [];A set group 0 [No.: 4..6];a4;a5;a6;A filters0 [No.: 4..6];');
     end;
 
@@ -1076,7 +1076,7 @@ codeunit 88189 "RPT SVS Group SaveAs Tests"
     [HandlerFunctions('DatasetPageHandler')]
     procedure Stored_IG_S()
     var
-        Rep: Report "RPT SVS Group Dataset";
+        Rep: Report "RPT SVS Save Grp Dataset";
         TempBlob: Codeunit "Temp Blob";
         Output: OutStream;
     begin
@@ -1092,7 +1092,7 @@ codeunit 88189 "RPT SVS Group SaveAs Tests"
     [HandlerFunctions('DatasetPageHandler')]
     procedure Stored_WG_S()
     var
-        Rep: Report "RPT SVS Group Dataset";
+        Rep: Report "RPT SVS Save Grp Dataset";
         TempBlob: Codeunit "Temp Blob";
         Output: OutStream;
     begin
@@ -1108,7 +1108,7 @@ codeunit 88189 "RPT SVS Group SaveAs Tests"
     [HandlerFunctions('DatasetPageHandler')]
     procedure Stored_WGF_S()
     var
-        Rep: Report "RPT SVS Group Dataset";
+        Rep: Report "RPT SVS Save Grp Dataset";
         TempBlob: Codeunit "Temp Blob";
         Output: OutStream;
     begin
@@ -1123,7 +1123,7 @@ codeunit 88189 "RPT SVS Group SaveAs Tests"
     [Test]
     procedure InitPre_G0_N_S()
     var
-        Rep: Report "RPT SVS Group Dataset";
+        Rep: Report "RPT SVS Save Grp Dataset";
         TempBlob: Codeunit "Temp Blob";
         Output: OutStream;
     begin
@@ -1138,7 +1138,7 @@ codeunit 88189 "RPT SVS Group SaveAs Tests"
     [Test]
     procedure ProcPre_G0_N_S()
     var
-        Rep: Report "RPT SVS Group Dataset";
+        Rep: Report "RPT SVS Save Grp Dataset";
         TempBlob: Codeunit "Temp Blob";
         Output: OutStream;
     begin
@@ -1156,7 +1156,7 @@ codeunit 88189 "RPT SVS Group SaveAs Tests"
     [Test]
     procedure InitPre_G3_N_S()
     var
-        Rep: Report "RPT SVS Group Dataset";
+        Rep: Report "RPT SVS Save Grp Dataset";
         TempBlob: Codeunit "Temp Blob";
         Output: OutStream;
     begin
@@ -1171,7 +1171,7 @@ codeunit 88189 "RPT SVS Group SaveAs Tests"
     [Test]
     procedure ProcPre_G3_N_S()
     var
-        Rep: Report "RPT SVS Group Dataset";
+        Rep: Report "RPT SVS Save Grp Dataset";
         TempBlob: Codeunit "Temp Blob";
         Output: OutStream;
     begin
@@ -1189,7 +1189,7 @@ codeunit 88189 "RPT SVS Group SaveAs Tests"
     [Test]
     procedure InitViewPre_G0_N_S()
     var
-        Rep: Report "RPT SVS Group Dataset";
+        Rep: Report "RPT SVS Save Grp Dataset";
         ViewA: Record "RPT SVS Group Row";
         TempBlob: Codeunit "Temp Blob";
         Output: OutStream;
@@ -1208,7 +1208,7 @@ codeunit 88189 "RPT SVS Group SaveAs Tests"
     [HandlerFunctions('DatasetPageHandler')]
     procedure InitPre_G0_F_S()
     var
-        Rep: Report "RPT SVS Group Dataset";
+        Rep: Report "RPT SVS Save Grp Dataset";
         TempBlob: Codeunit "Temp Blob";
         Output: OutStream;
     begin
@@ -1224,7 +1224,7 @@ codeunit 88189 "RPT SVS Group SaveAs Tests"
     [HandlerFunctions('DatasetPageHandler')]
     procedure ProcPre_G0_F_S()
     var
-        Rep: Report "RPT SVS Group Dataset";
+        Rep: Report "RPT SVS Save Grp Dataset";
         TempBlob: Codeunit "Temp Blob";
         Output: OutStream;
     begin
@@ -1243,7 +1243,7 @@ codeunit 88189 "RPT SVS Group SaveAs Tests"
     [HandlerFunctions('DatasetPageHandler')]
     procedure InitPre_G3_F_S()
     var
-        Rep: Report "RPT SVS Group Dataset";
+        Rep: Report "RPT SVS Save Grp Dataset";
         TempBlob: Codeunit "Temp Blob";
         Output: OutStream;
     begin
@@ -1259,7 +1259,7 @@ codeunit 88189 "RPT SVS Group SaveAs Tests"
     [HandlerFunctions('DatasetPageHandler')]
     procedure ProcPre_G3_F_S()
     var
-        Rep: Report "RPT SVS Group Dataset";
+        Rep: Report "RPT SVS Save Grp Dataset";
         TempBlob: Codeunit "Temp Blob";
         Output: OutStream;
     begin
@@ -1278,7 +1278,7 @@ codeunit 88189 "RPT SVS Group SaveAs Tests"
     [HandlerFunctions('DatasetPageHandler')]
     procedure InitViewPre_G0_F_S()
     var
-        Rep: Report "RPT SVS Group Dataset";
+        Rep: Report "RPT SVS Save Grp Dataset";
         ViewA: Record "RPT SVS Group Row";
         TempBlob: Codeunit "Temp Blob";
         Output: OutStream;
@@ -1297,7 +1297,7 @@ codeunit 88189 "RPT SVS Group SaveAs Tests"
     [HandlerFunctions('DatasetPageHandler')]
     procedure Stored_OG_S()
     var
-        Rep: Report "RPT SVS Group Dataset";
+        Rep: Report "RPT SVS Save Grp Dataset";
         TempBlob: Codeunit "Temp Blob";
         Output: OutStream;
     begin
@@ -1313,7 +1313,7 @@ codeunit 88189 "RPT SVS Group SaveAs Tests"
     [HandlerFunctions('DatasetPageHandler')]
     procedure Stored_OGS_S()
     var
-        Rep: Report "RPT SVS Group Dataset";
+        Rep: Report "RPT SVS Save Grp Dataset";
         TempBlob: Codeunit "Temp Blob";
         Output: OutStream;
     begin
@@ -1335,11 +1335,11 @@ codeunit 88189 "RPT SVS Group SaveAs Tests"
     local procedure StoreP(What: Text)
     var
         RowA: Record "RPT SVS Group Row";
-        Other: Report "RPT SVS Group Processing";
+        Other: Report "RPT SVS Save Grp Processing";
         ObjectOptions: Record "Object Options";
     begin
         AddRows();
-        ObjectOptions.SetRange("Object ID", Report::"RPT SVS Group Processing");
+        ObjectOptions.SetRange("Object ID", Report::"RPT SVS Save Grp Processing");
         ObjectOptions.DeleteAll();
         Log.Code('', '');
         Log.Take();
@@ -1384,11 +1384,11 @@ codeunit 88189 "RPT SVS Group SaveAs Tests"
     local procedure StoreL(What: Text)
     var
         RowA: Record "RPT SVS Group Row";
-        Other: Report "RPT SVS Group Dataset";
+        Other: Report "RPT SVS Save Grp Dataset";
         ObjectOptions: Record "Object Options";
     begin
         AddRows();
-        ObjectOptions.SetRange("Object ID", Report::"RPT SVS Group Dataset");
+        ObjectOptions.SetRange("Object ID", Report::"RPT SVS Save Grp Dataset");
         ObjectOptions.DeleteAll();
         Log.Code('', '');
         Log.Take();
@@ -1431,7 +1431,7 @@ codeunit 88189 "RPT SVS Group SaveAs Tests"
     end;
 
     [RequestPageHandler]
-    procedure PageHandler(var RequestPage: TestRequestPage "RPT SVS Group Processing")
+    procedure PageHandler(var RequestPage: TestRequestPage "RPT SVS Save Grp Processing")
     begin
         if not Storing then
             Log.Add('page A[' + RequestPage.ItemA.GetFilter("No.") + '|' + RequestPage.ItemA.GetFilter(Grp) + ']');
@@ -1439,7 +1439,7 @@ codeunit 88189 "RPT SVS Group SaveAs Tests"
     end;
 
     [RequestPageHandler]
-    procedure DatasetPageHandler(var RequestPage: TestRequestPage "RPT SVS Group Dataset")
+    procedure DatasetPageHandler(var RequestPage: TestRequestPage "RPT SVS Save Grp Dataset")
     begin
         if not Storing then
             Log.Add('page A[' + RequestPage.ItemA.GetFilter("No.") + '|' + RequestPage.ItemA.GetFilter(Grp) + ']');

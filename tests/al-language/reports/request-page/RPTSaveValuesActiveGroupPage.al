@@ -14,14 +14,14 @@ codeunit 88188 "RPT SVS Group Page Tests"
 
     var
         Obs: Codeunit "Probe Observer";
-        Log: Codeunit "RPT SVS Group Log";
+        Log: Codeunit "RPT SVS Page Grp Log";
         Storing: Boolean;
 
     [Test]
     [HandlerFunctions('PageHandler')]
     procedure None_N_P()
     var
-        Rep: Report "RPT SVS Group Processing";
+        Rep: Report "RPT SVS Page Grp Processing";
     begin
         StoreP('');
         Log.Code('', '');
@@ -34,7 +34,7 @@ codeunit 88188 "RPT SVS Group Page Tests"
     [HandlerFunctions('PageHandler')]
     procedure Proc_G_N_P()
     var
-        Rep: Report "RPT SVS Group Processing";
+        Rep: Report "RPT SVS Page Grp Processing";
     begin
         StoreP('');
         Log.Code('', '');
@@ -50,7 +50,7 @@ codeunit 88188 "RPT SVS Group Page Tests"
     [HandlerFunctions('PageHandler')]
     procedure Init_G_N_P()
     var
-        Rep: Report "RPT SVS Group Processing";
+        Rep: Report "RPT SVS Page Grp Processing";
     begin
         StoreP('');
         Log.Code('G', '');
@@ -63,7 +63,7 @@ codeunit 88188 "RPT SVS Group Page Tests"
     [HandlerFunctions('PageHandler')]
     procedure Pre_G_N_P()
     var
-        Rep: Report "RPT SVS Group Processing";
+        Rep: Report "RPT SVS Page Grp Processing";
     begin
         StoreP('');
         Log.Code('', 'G');
@@ -76,7 +76,7 @@ codeunit 88188 "RPT SVS Group Page Tests"
     [HandlerFunctions('PageHandler')]
     procedure Proc_GS_N_P()
     var
-        Rep: Report "RPT SVS Group Processing";
+        Rep: Report "RPT SVS Page Grp Processing";
     begin
         StoreP('');
         Log.Code('', '');
@@ -92,7 +92,7 @@ codeunit 88188 "RPT SVS Group Page Tests"
     [HandlerFunctions('PageHandler')]
     procedure Init_GS_N_P()
     var
-        Rep: Report "RPT SVS Group Processing";
+        Rep: Report "RPT SVS Page Grp Processing";
     begin
         StoreP('');
         Log.Code('GS', '');
@@ -105,7 +105,7 @@ codeunit 88188 "RPT SVS Group Page Tests"
     [HandlerFunctions('PageHandler')]
     procedure Pre_GS_N_P()
     var
-        Rep: Report "RPT SVS Group Processing";
+        Rep: Report "RPT SVS Page Grp Processing";
     begin
         StoreP('');
         Log.Code('', 'GS');
@@ -118,7 +118,7 @@ codeunit 88188 "RPT SVS Group Page Tests"
     [HandlerFunctions('PageHandler')]
     procedure None_V_P()
     var
-        Rep: Report "RPT SVS Group Processing";
+        Rep: Report "RPT SVS Page Grp Processing";
     begin
         StoreP('V');
         Log.Code('', '');
@@ -131,7 +131,7 @@ codeunit 88188 "RPT SVS Group Page Tests"
     [HandlerFunctions('PageHandler')]
     procedure Proc_G_V_P()
     var
-        Rep: Report "RPT SVS Group Processing";
+        Rep: Report "RPT SVS Page Grp Processing";
     begin
         StoreP('V');
         Log.Code('', '');
@@ -147,7 +147,7 @@ codeunit 88188 "RPT SVS Group Page Tests"
     [HandlerFunctions('PageHandler')]
     procedure Init_G_V_P()
     var
-        Rep: Report "RPT SVS Group Processing";
+        Rep: Report "RPT SVS Page Grp Processing";
     begin
         StoreP('V');
         Log.Code('G', '');
@@ -160,7 +160,7 @@ codeunit 88188 "RPT SVS Group Page Tests"
     [HandlerFunctions('PageHandler')]
     procedure Pre_G_V_P()
     var
-        Rep: Report "RPT SVS Group Processing";
+        Rep: Report "RPT SVS Page Grp Processing";
     begin
         StoreP('V');
         Log.Code('', 'G');
@@ -173,7 +173,7 @@ codeunit 88188 "RPT SVS Group Page Tests"
     [HandlerFunctions('PageHandler')]
     procedure Proc_GS_V_P()
     var
-        Rep: Report "RPT SVS Group Processing";
+        Rep: Report "RPT SVS Page Grp Processing";
     begin
         StoreP('V');
         Log.Code('', '');
@@ -189,7 +189,7 @@ codeunit 88188 "RPT SVS Group Page Tests"
     [HandlerFunctions('PageHandler')]
     procedure Init_GS_V_P()
     var
-        Rep: Report "RPT SVS Group Processing";
+        Rep: Report "RPT SVS Page Grp Processing";
     begin
         StoreP('V');
         Log.Code('GS', '');
@@ -202,7 +202,7 @@ codeunit 88188 "RPT SVS Group Page Tests"
     [HandlerFunctions('PageHandler')]
     procedure Pre_GS_V_P()
     var
-        Rep: Report "RPT SVS Group Processing";
+        Rep: Report "RPT SVS Page Grp Processing";
     begin
         StoreP('V');
         Log.Code('', 'GS');
@@ -215,7 +215,7 @@ codeunit 88188 "RPT SVS Group Page Tests"
     [HandlerFunctions('PageHandler')]
     procedure None_F_P()
     var
-        Rep: Report "RPT SVS Group Processing";
+        Rep: Report "RPT SVS Page Grp Processing";
     begin
         StoreP('F');
         Log.Code('', '');
@@ -228,7 +228,7 @@ codeunit 88188 "RPT SVS Group Page Tests"
     [HandlerFunctions('PageHandler')]
     procedure Proc_G_F_P()
     var
-        Rep: Report "RPT SVS Group Processing";
+        Rep: Report "RPT SVS Page Grp Processing";
     begin
         StoreP('F');
         Log.Code('', '');
@@ -244,7 +244,7 @@ codeunit 88188 "RPT SVS Group Page Tests"
     [HandlerFunctions('PageHandler')]
     procedure Init_G_F_P()
     var
-        Rep: Report "RPT SVS Group Processing";
+        Rep: Report "RPT SVS Page Grp Processing";
     begin
         StoreP('F');
         Log.Code('G', '');
@@ -257,7 +257,7 @@ codeunit 88188 "RPT SVS Group Page Tests"
     [HandlerFunctions('PageHandler')]
     procedure Pre_G_F_P()
     var
-        Rep: Report "RPT SVS Group Processing";
+        Rep: Report "RPT SVS Page Grp Processing";
     begin
         StoreP('F');
         Log.Code('', 'G');
@@ -270,7 +270,7 @@ codeunit 88188 "RPT SVS Group Page Tests"
     [HandlerFunctions('PageHandler')]
     procedure Proc_GS_F_P()
     var
-        Rep: Report "RPT SVS Group Processing";
+        Rep: Report "RPT SVS Page Grp Processing";
     begin
         StoreP('F');
         Log.Code('', '');
@@ -286,7 +286,7 @@ codeunit 88188 "RPT SVS Group Page Tests"
     [HandlerFunctions('PageHandler')]
     procedure Init_GS_F_P()
     var
-        Rep: Report "RPT SVS Group Processing";
+        Rep: Report "RPT SVS Page Grp Processing";
     begin
         StoreP('F');
         Log.Code('GS', '');
@@ -299,7 +299,7 @@ codeunit 88188 "RPT SVS Group Page Tests"
     [HandlerFunctions('PageHandler')]
     procedure Pre_GS_F_P()
     var
-        Rep: Report "RPT SVS Group Processing";
+        Rep: Report "RPT SVS Page Grp Processing";
     begin
         StoreP('F');
         Log.Code('', 'GS');
@@ -312,7 +312,7 @@ codeunit 88188 "RPT SVS Group Page Tests"
     [HandlerFunctions('PageHandler')]
     procedure Proc_G3_N_P()
     var
-        Rep: Report "RPT SVS Group Processing";
+        Rep: Report "RPT SVS Page Grp Processing";
     begin
         StoreP('');
         Log.Code('', '');
@@ -328,7 +328,7 @@ codeunit 88188 "RPT SVS Group Page Tests"
     [HandlerFunctions('PageHandler')]
     procedure Init_G3_N_P()
     var
-        Rep: Report "RPT SVS Group Processing";
+        Rep: Report "RPT SVS Page Grp Processing";
     begin
         StoreP('');
         Log.Code('G3', '');
@@ -341,7 +341,7 @@ codeunit 88188 "RPT SVS Group Page Tests"
     [HandlerFunctions('PageHandler')]
     procedure InitProc_G_N_P()
     var
-        Rep: Report "RPT SVS Group Processing";
+        Rep: Report "RPT SVS Page Grp Processing";
     begin
         StoreP('');
         Log.Code('G', '');
@@ -357,7 +357,7 @@ codeunit 88188 "RPT SVS Group Page Tests"
     [HandlerFunctions('PageHandler')]
     procedure InitRead_G_N_P()
     var
-        Rep: Report "RPT SVS Group Processing";
+        Rep: Report "RPT SVS Page Grp Processing";
     begin
         StoreP('');
         Log.Code('G', '');
@@ -373,7 +373,7 @@ codeunit 88188 "RPT SVS Group Page Tests"
     [HandlerFunctions('PageHandler')]
     procedure View_G_N_P()
     var
-        Rep: Report "RPT SVS Group Processing";
+        Rep: Report "RPT SVS Page Grp Processing";
         ViewA: Record "RPT SVS Group Row";
     begin
         StoreP('');
@@ -389,7 +389,7 @@ codeunit 88188 "RPT SVS Group Page Tests"
     [HandlerFunctions('PageHandler')]
     procedure View_GF_N_P()
     var
-        Rep: Report "RPT SVS Group Processing";
+        Rep: Report "RPT SVS Page Grp Processing";
         ViewA: Record "RPT SVS Group Row";
     begin
         StoreP('');
@@ -405,7 +405,7 @@ codeunit 88188 "RPT SVS Group Page Tests"
     [HandlerFunctions('PageHandler')]
     procedure ViewProc_G_N_P()
     var
-        Rep: Report "RPT SVS Group Processing";
+        Rep: Report "RPT SVS Page Grp Processing";
         ViewA: Record "RPT SVS Group Row";
     begin
         StoreP('');
@@ -424,7 +424,7 @@ codeunit 88188 "RPT SVS Group Page Tests"
     [HandlerFunctions('PageHandler')]
     procedure ViewInit_G_N_P()
     var
-        Rep: Report "RPT SVS Group Processing";
+        Rep: Report "RPT SVS Page Grp Processing";
         ViewA: Record "RPT SVS Group Row";
     begin
         StoreP('');
@@ -443,7 +443,7 @@ codeunit 88188 "RPT SVS Group Page Tests"
         StoreP('');
         Log.Code('G', '');
         Commit();
-        Report.RunModal(Report::"RPT SVS Group Processing", true);
+        Report.RunModal(Report::"RPT SVS Page Grp Processing", true);
         Show('page A[|];A pre group 2 [];A set group 2 [No.: 4..6];a4;a5;a6;A filters2 [No.: 4..6];');
     end;
 
@@ -454,7 +454,7 @@ codeunit 88188 "RPT SVS Group Page Tests"
         StoreP('');
         Log.Code('', 'G');
         Commit();
-        Report.RunModal(Report::"RPT SVS Group Processing", true);
+        Report.RunModal(Report::"RPT SVS Page Grp Processing", true);
         Show('page A[|];prereport 0[];A pre group 0 [];A set group 0 [No.: 4..6];a4;a5;a6;A filters0 [No.: 4..6];');
     end;
 
@@ -465,7 +465,7 @@ codeunit 88188 "RPT SVS Group Page Tests"
         StoreP('');
         Log.Code('GS', '');
         Commit();
-        Report.RunModal(Report::"RPT SVS Group Processing", true);
+        Report.RunModal(Report::"RPT SVS Page Grp Processing", true);
         Show('page A[|2];A pre group 2 [Grp: 2];A set group 2 [No.: 4..6, Grp: 2];a5;A filters2 [No.: 4..6, Grp: 2];');
     end;
 
@@ -476,7 +476,7 @@ codeunit 88188 "RPT SVS Group Page Tests"
         StoreP('');
         Log.Code('', 'GS');
         Commit();
-        Report.RunModal(Report::"RPT SVS Group Processing", true);
+        Report.RunModal(Report::"RPT SVS Page Grp Processing", true);
         Show('page A[|];prereport 0[];A pre group 0 [];A set group 0 [No.: 4..6];a4;a5;a6;A filters0 [No.: 4..6];');
     end;
 
@@ -484,7 +484,7 @@ codeunit 88188 "RPT SVS Group Page Tests"
     [HandlerFunctions('PageHandler')]
     procedure Proc_G3_F_P()
     var
-        Rep: Report "RPT SVS Group Processing";
+        Rep: Report "RPT SVS Page Grp Processing";
     begin
         StoreP('F');
         Log.Code('', '');
@@ -500,7 +500,7 @@ codeunit 88188 "RPT SVS Group Page Tests"
     [HandlerFunctions('PageHandler')]
     procedure Init_G3_F_P()
     var
-        Rep: Report "RPT SVS Group Processing";
+        Rep: Report "RPT SVS Page Grp Processing";
     begin
         StoreP('F');
         Log.Code('G3', '');
@@ -513,7 +513,7 @@ codeunit 88188 "RPT SVS Group Page Tests"
     [HandlerFunctions('PageHandler')]
     procedure InitProc_G_F_P()
     var
-        Rep: Report "RPT SVS Group Processing";
+        Rep: Report "RPT SVS Page Grp Processing";
     begin
         StoreP('F');
         Log.Code('G', '');
@@ -529,7 +529,7 @@ codeunit 88188 "RPT SVS Group Page Tests"
     [HandlerFunctions('PageHandler')]
     procedure InitRead_G_F_P()
     var
-        Rep: Report "RPT SVS Group Processing";
+        Rep: Report "RPT SVS Page Grp Processing";
     begin
         StoreP('F');
         Log.Code('G', '');
@@ -545,7 +545,7 @@ codeunit 88188 "RPT SVS Group Page Tests"
     [HandlerFunctions('PageHandler')]
     procedure View_G_F_P()
     var
-        Rep: Report "RPT SVS Group Processing";
+        Rep: Report "RPT SVS Page Grp Processing";
         ViewA: Record "RPT SVS Group Row";
     begin
         StoreP('F');
@@ -561,7 +561,7 @@ codeunit 88188 "RPT SVS Group Page Tests"
     [HandlerFunctions('PageHandler')]
     procedure View_GF_F_P()
     var
-        Rep: Report "RPT SVS Group Processing";
+        Rep: Report "RPT SVS Page Grp Processing";
         ViewA: Record "RPT SVS Group Row";
     begin
         StoreP('F');
@@ -577,7 +577,7 @@ codeunit 88188 "RPT SVS Group Page Tests"
     [HandlerFunctions('PageHandler')]
     procedure ViewProc_G_F_P()
     var
-        Rep: Report "RPT SVS Group Processing";
+        Rep: Report "RPT SVS Page Grp Processing";
         ViewA: Record "RPT SVS Group Row";
     begin
         StoreP('F');
@@ -596,7 +596,7 @@ codeunit 88188 "RPT SVS Group Page Tests"
     [HandlerFunctions('PageHandler')]
     procedure ViewInit_G_F_P()
     var
-        Rep: Report "RPT SVS Group Processing";
+        Rep: Report "RPT SVS Page Grp Processing";
         ViewA: Record "RPT SVS Group Row";
     begin
         StoreP('F');
@@ -615,7 +615,7 @@ codeunit 88188 "RPT SVS Group Page Tests"
         StoreP('F');
         Log.Code('G', '');
         Commit();
-        Report.RunModal(Report::"RPT SVS Group Processing", true);
+        Report.RunModal(Report::"RPT SVS Page Grp Processing", true);
         Show('page A[3..5|];A pre group 2 [No.: 3..5];A set group 2 [No.: 4..6];a4;a5;a6;A filters2 [No.: 4..6];');
     end;
 
@@ -626,7 +626,7 @@ codeunit 88188 "RPT SVS Group Page Tests"
         StoreP('F');
         Log.Code('', 'G');
         Commit();
-        Report.RunModal(Report::"RPT SVS Group Processing", true);
+        Report.RunModal(Report::"RPT SVS Page Grp Processing", true);
         Show('page A[3..5|];prereport 0[No.: 3..5];A pre group 0 [No.: 3..5];A set group 0 [No.: 4..6];a4;a5;a6;A filters0 [No.: 4..6];');
     end;
 
@@ -637,7 +637,7 @@ codeunit 88188 "RPT SVS Group Page Tests"
         StoreP('F');
         Log.Code('GS', '');
         Commit();
-        Report.RunModal(Report::"RPT SVS Group Processing", true);
+        Report.RunModal(Report::"RPT SVS Page Grp Processing", true);
         Show('page A[3..5|];A pre group 2 [No.: 3..5];A set group 2 [No.: 4..6];a4;a5;a6;A filters2 [No.: 4..6];');
     end;
 
@@ -648,7 +648,7 @@ codeunit 88188 "RPT SVS Group Page Tests"
         StoreP('F');
         Log.Code('', 'GS');
         Commit();
-        Report.RunModal(Report::"RPT SVS Group Processing", true);
+        Report.RunModal(Report::"RPT SVS Page Grp Processing", true);
         Show('page A[3..5|];prereport 0[No.: 3..5];A pre group 0 [No.: 3..5];A set group 0 [No.: 4..6];a4;a5;a6;A filters0 [No.: 4..6];');
     end;
 
@@ -656,7 +656,7 @@ codeunit 88188 "RPT SVS Group Page Tests"
     [HandlerFunctions('PageHandler')]
     procedure Stored_IG_P()
     var
-        Rep: Report "RPT SVS Group Processing";
+        Rep: Report "RPT SVS Page Grp Processing";
     begin
         StoreP('IG');
         Log.Code('', '');
@@ -669,7 +669,7 @@ codeunit 88188 "RPT SVS Group Page Tests"
     [HandlerFunctions('PageHandler')]
     procedure Stored_IGS_P()
     var
-        Rep: Report "RPT SVS Group Processing";
+        Rep: Report "RPT SVS Page Grp Processing";
     begin
         StoreP('IGS');
         Log.Code('', '');
@@ -682,7 +682,7 @@ codeunit 88188 "RPT SVS Group Page Tests"
     [HandlerFunctions('PageHandler')]
     procedure Stored_WG_P()
     var
-        Rep: Report "RPT SVS Group Processing";
+        Rep: Report "RPT SVS Page Grp Processing";
     begin
         StoreP('WG');
         Log.Code('', '');
@@ -695,7 +695,7 @@ codeunit 88188 "RPT SVS Group Page Tests"
     [HandlerFunctions('PageHandler')]
     procedure Stored_WGF_P()
     var
-        Rep: Report "RPT SVS Group Processing";
+        Rep: Report "RPT SVS Page Grp Processing";
     begin
         StoreP('WGF');
         Log.Code('', '');
@@ -708,7 +708,7 @@ codeunit 88188 "RPT SVS Group Page Tests"
     [HandlerFunctions('PageHandler')]
     procedure InitPre_G0_N_P()
     var
-        Rep: Report "RPT SVS Group Processing";
+        Rep: Report "RPT SVS Page Grp Processing";
     begin
         StoreP('');
         Log.Code('G', 'G0');
@@ -721,7 +721,7 @@ codeunit 88188 "RPT SVS Group Page Tests"
     [HandlerFunctions('PageHandler')]
     procedure ProcPre_G0_N_P()
     var
-        Rep: Report "RPT SVS Group Processing";
+        Rep: Report "RPT SVS Page Grp Processing";
     begin
         StoreP('');
         Log.Code('', 'G0');
@@ -737,7 +737,7 @@ codeunit 88188 "RPT SVS Group Page Tests"
     [HandlerFunctions('PageHandler')]
     procedure InitPre_G3_N_P()
     var
-        Rep: Report "RPT SVS Group Processing";
+        Rep: Report "RPT SVS Page Grp Processing";
     begin
         StoreP('');
         Log.Code('G', 'G3');
@@ -750,7 +750,7 @@ codeunit 88188 "RPT SVS Group Page Tests"
     [HandlerFunctions('PageHandler')]
     procedure ProcPre_G3_N_P()
     var
-        Rep: Report "RPT SVS Group Processing";
+        Rep: Report "RPT SVS Page Grp Processing";
     begin
         StoreP('');
         Log.Code('', 'G3');
@@ -766,7 +766,7 @@ codeunit 88188 "RPT SVS Group Page Tests"
     [HandlerFunctions('PageHandler')]
     procedure Open_G_N_P()
     var
-        Rep: Report "RPT SVS Group Processing";
+        Rep: Report "RPT SVS Page Grp Processing";
     begin
         StoreP('');
         Log.Code('', '');
@@ -780,7 +780,7 @@ codeunit 88188 "RPT SVS Group Page Tests"
     [HandlerFunctions('PageHandler')]
     procedure ProcOpen_G_N_P()
     var
-        Rep: Report "RPT SVS Group Processing";
+        Rep: Report "RPT SVS Page Grp Processing";
     begin
         StoreP('');
         Log.Code('', '');
@@ -797,7 +797,7 @@ codeunit 88188 "RPT SVS Group Page Tests"
     [HandlerFunctions('PageHandler')]
     procedure InitOpen_G0_G_N_P()
     var
-        Rep: Report "RPT SVS Group Processing";
+        Rep: Report "RPT SVS Page Grp Processing";
     begin
         StoreP('');
         Log.Code('G', '');
@@ -811,7 +811,7 @@ codeunit 88188 "RPT SVS Group Page Tests"
     [HandlerFunctions('PageHandler')]
     procedure OpenPre_G0_G_N_P()
     var
-        Rep: Report "RPT SVS Group Processing";
+        Rep: Report "RPT SVS Page Grp Processing";
     begin
         StoreP('');
         Log.Code('', 'G0');
@@ -825,7 +825,7 @@ codeunit 88188 "RPT SVS Group Page Tests"
     [HandlerFunctions('PageHandler')]
     procedure Open_GS_N_P()
     var
-        Rep: Report "RPT SVS Group Processing";
+        Rep: Report "RPT SVS Page Grp Processing";
     begin
         StoreP('');
         Log.Code('', '');
@@ -839,7 +839,7 @@ codeunit 88188 "RPT SVS Group Page Tests"
     [HandlerFunctions('PageHandler')]
     procedure ProcOpen_GS_N_P()
     var
-        Rep: Report "RPT SVS Group Processing";
+        Rep: Report "RPT SVS Page Grp Processing";
     begin
         StoreP('');
         Log.Code('', '');
@@ -856,7 +856,7 @@ codeunit 88188 "RPT SVS Group Page Tests"
     [HandlerFunctions('PageHandler')]
     procedure InitOpen_G0_GS_N_P()
     var
-        Rep: Report "RPT SVS Group Processing";
+        Rep: Report "RPT SVS Page Grp Processing";
     begin
         StoreP('');
         Log.Code('GS', '');
@@ -870,7 +870,7 @@ codeunit 88188 "RPT SVS Group Page Tests"
     [HandlerFunctions('PageHandler')]
     procedure OpenPre_G0_GS_N_P()
     var
-        Rep: Report "RPT SVS Group Processing";
+        Rep: Report "RPT SVS Page Grp Processing";
     begin
         StoreP('');
         Log.Code('', 'G0');
@@ -884,7 +884,7 @@ codeunit 88188 "RPT SVS Group Page Tests"
     [HandlerFunctions('PageHandler')]
     procedure InitPre_G0_F_P()
     var
-        Rep: Report "RPT SVS Group Processing";
+        Rep: Report "RPT SVS Page Grp Processing";
     begin
         StoreP('F');
         Log.Code('G', 'G0');
@@ -897,7 +897,7 @@ codeunit 88188 "RPT SVS Group Page Tests"
     [HandlerFunctions('PageHandler')]
     procedure ProcPre_G0_F_P()
     var
-        Rep: Report "RPT SVS Group Processing";
+        Rep: Report "RPT SVS Page Grp Processing";
     begin
         StoreP('F');
         Log.Code('', 'G0');
@@ -913,7 +913,7 @@ codeunit 88188 "RPT SVS Group Page Tests"
     [HandlerFunctions('PageHandler')]
     procedure InitPre_G3_F_P()
     var
-        Rep: Report "RPT SVS Group Processing";
+        Rep: Report "RPT SVS Page Grp Processing";
     begin
         StoreP('F');
         Log.Code('G', 'G3');
@@ -926,7 +926,7 @@ codeunit 88188 "RPT SVS Group Page Tests"
     [HandlerFunctions('PageHandler')]
     procedure ProcPre_G3_F_P()
     var
-        Rep: Report "RPT SVS Group Processing";
+        Rep: Report "RPT SVS Page Grp Processing";
     begin
         StoreP('F');
         Log.Code('', 'G3');
@@ -942,7 +942,7 @@ codeunit 88188 "RPT SVS Group Page Tests"
     [HandlerFunctions('PageHandler')]
     procedure Open_G_F_P()
     var
-        Rep: Report "RPT SVS Group Processing";
+        Rep: Report "RPT SVS Page Grp Processing";
     begin
         StoreP('F');
         Log.Code('', '');
@@ -956,7 +956,7 @@ codeunit 88188 "RPT SVS Group Page Tests"
     [HandlerFunctions('PageHandler')]
     procedure ProcOpen_G_F_P()
     var
-        Rep: Report "RPT SVS Group Processing";
+        Rep: Report "RPT SVS Page Grp Processing";
     begin
         StoreP('F');
         Log.Code('', '');
@@ -973,7 +973,7 @@ codeunit 88188 "RPT SVS Group Page Tests"
     [HandlerFunctions('PageHandler')]
     procedure InitOpen_G0_G_F_P()
     var
-        Rep: Report "RPT SVS Group Processing";
+        Rep: Report "RPT SVS Page Grp Processing";
     begin
         StoreP('F');
         Log.Code('G', '');
@@ -987,7 +987,7 @@ codeunit 88188 "RPT SVS Group Page Tests"
     [HandlerFunctions('PageHandler')]
     procedure OpenPre_G0_G_F_P()
     var
-        Rep: Report "RPT SVS Group Processing";
+        Rep: Report "RPT SVS Page Grp Processing";
     begin
         StoreP('F');
         Log.Code('', 'G0');
@@ -1001,7 +1001,7 @@ codeunit 88188 "RPT SVS Group Page Tests"
     [HandlerFunctions('PageHandler')]
     procedure Open_GS_F_P()
     var
-        Rep: Report "RPT SVS Group Processing";
+        Rep: Report "RPT SVS Page Grp Processing";
     begin
         StoreP('F');
         Log.Code('', '');
@@ -1015,7 +1015,7 @@ codeunit 88188 "RPT SVS Group Page Tests"
     [HandlerFunctions('PageHandler')]
     procedure ProcOpen_GS_F_P()
     var
-        Rep: Report "RPT SVS Group Processing";
+        Rep: Report "RPT SVS Page Grp Processing";
     begin
         StoreP('F');
         Log.Code('', '');
@@ -1032,7 +1032,7 @@ codeunit 88188 "RPT SVS Group Page Tests"
     [HandlerFunctions('PageHandler')]
     procedure InitOpen_G0_GS_F_P()
     var
-        Rep: Report "RPT SVS Group Processing";
+        Rep: Report "RPT SVS Page Grp Processing";
     begin
         StoreP('F');
         Log.Code('GS', '');
@@ -1046,7 +1046,7 @@ codeunit 88188 "RPT SVS Group Page Tests"
     [HandlerFunctions('PageHandler')]
     procedure OpenPre_G0_GS_F_P()
     var
-        Rep: Report "RPT SVS Group Processing";
+        Rep: Report "RPT SVS Page Grp Processing";
     begin
         StoreP('F');
         Log.Code('', 'G0');
@@ -1060,7 +1060,7 @@ codeunit 88188 "RPT SVS Group Page Tests"
     [HandlerFunctions('PageHandler')]
     procedure Stored_OG_P()
     var
-        Rep: Report "RPT SVS Group Processing";
+        Rep: Report "RPT SVS Page Grp Processing";
     begin
         StoreP('OG');
         Log.Code('', '');
@@ -1073,7 +1073,7 @@ codeunit 88188 "RPT SVS Group Page Tests"
     [HandlerFunctions('PageHandler')]
     procedure Stored_OGS_P()
     var
-        Rep: Report "RPT SVS Group Processing";
+        Rep: Report "RPT SVS Page Grp Processing";
     begin
         StoreP('OGS');
         Log.Code('', '');
@@ -1092,11 +1092,11 @@ codeunit 88188 "RPT SVS Group Page Tests"
     local procedure StoreP(What: Text)
     var
         RowA: Record "RPT SVS Group Row";
-        Other: Report "RPT SVS Group Processing";
+        Other: Report "RPT SVS Page Grp Processing";
         ObjectOptions: Record "Object Options";
     begin
         AddRows();
-        ObjectOptions.SetRange("Object ID", Report::"RPT SVS Group Processing");
+        ObjectOptions.SetRange("Object ID", Report::"RPT SVS Page Grp Processing");
         ObjectOptions.DeleteAll();
         Log.Code('', '');
         Log.Take();
@@ -1141,11 +1141,11 @@ codeunit 88188 "RPT SVS Group Page Tests"
     local procedure StoreL(What: Text)
     var
         RowA: Record "RPT SVS Group Row";
-        Other: Report "RPT SVS Group Dataset";
+        Other: Report "RPT SVS Page Grp Dataset";
         ObjectOptions: Record "Object Options";
     begin
         AddRows();
-        ObjectOptions.SetRange("Object ID", Report::"RPT SVS Group Dataset");
+        ObjectOptions.SetRange("Object ID", Report::"RPT SVS Page Grp Dataset");
         ObjectOptions.DeleteAll();
         Log.Code('', '');
         Log.Take();
@@ -1188,7 +1188,7 @@ codeunit 88188 "RPT SVS Group Page Tests"
     end;
 
     [RequestPageHandler]
-    procedure PageHandler(var RequestPage: TestRequestPage "RPT SVS Group Processing")
+    procedure PageHandler(var RequestPage: TestRequestPage "RPT SVS Page Grp Processing")
     begin
         if not Storing then
             Log.Add('page A[' + RequestPage.ItemA.GetFilter("No.") + '|' + RequestPage.ItemA.GetFilter(Grp) + ']');
@@ -1196,7 +1196,7 @@ codeunit 88188 "RPT SVS Group Page Tests"
     end;
 
     [RequestPageHandler]
-    procedure DatasetPageHandler(var RequestPage: TestRequestPage "RPT SVS Group Dataset")
+    procedure DatasetPageHandler(var RequestPage: TestRequestPage "RPT SVS Page Grp Dataset")
     begin
         if not Storing then
             Log.Add('page A[' + RequestPage.ItemA.GetFilter("No.") + '|' + RequestPage.ItemA.GetFilter(Grp) + ']');
