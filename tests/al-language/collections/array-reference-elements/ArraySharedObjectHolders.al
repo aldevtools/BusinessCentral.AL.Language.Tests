@@ -228,7 +228,7 @@ codeunit 83098 "COL ASO Mid Items" implements "COL ASO Every"
     end;
 }
 
-codeunit 83106 "COL ASO Mid Held Row" implements "COL ASO Every"
+codeunit 83146 "COL ASO Mid Held Row" implements "COL ASO Every"
 {
     var
         Row: Record "COL ASO Row With Codeunit";
@@ -635,7 +635,7 @@ codeunit 83101 "COL ASO Loop Single" implements "COL ASO Every"
     end;
 }
 
-codeunit 83102 "COL ASO Single" implements "COL ASO Every"
+codeunit 83142 "COL ASO Single" implements "COL ASO Every"
 {
     SingleInstance = true;
 
@@ -784,7 +784,7 @@ codeunit 83102 "COL ASO Single" implements "COL ASO Every"
     end;
 }
 
-codeunit 83103 "COL ASO Single Owner"
+codeunit 83143 "COL ASO Single Owner"
 {
     var
         Held: Codeunit "COL ASO Single";
@@ -1095,7 +1095,7 @@ report 83083 "COL ASO Arrays Report"
     end;
 }
 
-codeunit 83104 "COL ASO Held By Codeunit"
+codeunit 83144 "COL ASO Held By Codeunit"
 {
     var
         Direct: Codeunit "COL ASO Arrays";
@@ -1820,7 +1820,7 @@ report 83085 "COL ASO Held Report Iface"
     end;
 }
 
-codeunit 83105 "COL ASO Holder Tests"
+codeunit 83145 "COL ASO Holder Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;
