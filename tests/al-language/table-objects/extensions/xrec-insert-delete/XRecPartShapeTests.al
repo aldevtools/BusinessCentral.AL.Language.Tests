@@ -20,7 +20,7 @@
 //   Prov: the xRec of a new sub line is the first sub row of the first provider line, also when the provider stands on a line without sub rows.
 // BC versions: 27, 28, 29
 
-codeunit 79720 "TBL QXS Split Tests"
+codeunit 79735 "TBL QXS Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -485,104 +485,6 @@ codeunit 79720 "TBL QXS Split Tests"
         Observer.Verify();
     end;
 
-    local procedure Initialize()
-    var
-        QxsLine: Record "TBL QXS Line";
-        QxsSub: Record "TBL QXS Sub";
-        Head: Record "TBL QXP Head";
-        i: Integer;
-    begin
-        QxsLine.DeleteAll(false);
-        QxsSub.DeleteAll(false);
-        Head.DeleteAll(false);
-        SeedHead('H0');
-        SeedHead('H1');
-        SeedHead('H2');
-        SeedHead('H3');
-        SeedHead('H4');
-        Seed('H1', 10000, 20, 'A', 1);
-        Seed('H1', 20000, 40, 'B', 2);
-        Seed('H1', 30000, 10, 'C', 3);
-        Seed('H1', 40000, 30, 'D', 4);
-        Seed('H2', 10000, 0, 'E', 7);
-        for i := 1 to 25 do
-            Seed('H3', i * 10000, i, '', i);
-        SeedSub('H1', 10000, 10000, 'S1');
-        SeedSub('H1', 10000, 20000, 'S2');
-        QxsLog.Reset();
-    end;
-
-    local procedure SeedHead(CodeValue: Code[10])
-    var
-        Head: Record "TBL QXP Head";
-    begin
-        Head.Init();
-        Head.Code := CodeValue;
-        Head.Insert(false);
-    end;
-
-    local procedure Seed(HeadCode: Code[10]; LineNo: Integer; SeqNo: Integer; DescrText: Text[30]; QtyValue: Integer)
-    var
-        QxsLine: Record "TBL QXS Line";
-    begin
-        QxsLine.Init();
-        QxsLine."Head Code" := HeadCode;
-        QxsLine."Line No." := LineNo;
-        QxsLine."Seq No." := SeqNo;
-        QxsLine.Descr := DescrText;
-        QxsLine.Qty := QtyValue;
-        QxsLine.Insert(false);
-    end;
-
-    local procedure SeedSub(HeadCode: Code[10]; Parent: Integer; LineNo: Integer; DescrText: Text[30])
-    var
-        QxsSub: Record "TBL QXS Sub";
-    begin
-        QxsSub.Init();
-        QxsSub."Head Code" := HeadCode;
-        QxsSub."Parent Line" := Parent;
-        QxsSub."Line No." := LineNo;
-        QxsSub.Descr := DescrText;
-        QxsSub.Insert(false);
-    end;
-
-    // The log lines, then the stored rows of one host row (the last five).
-    local procedure ObserveAll(HeadCode: Code[10])
-    var
-        QxsLine: Record "TBL QXS Line";
-        QxsSub: Record "TBL QXS Sub";
-        Stored: List of [Text];
-        Result: Text;
-        i: Integer;
-    begin
-        for i := 1 to QxsLog.Count() do
-            Observer.Observe('l' + Format(i), QxsLog.Line(i));
-        QxsLine.SetRange("Head Code", HeadCode);
-        if QxsLine.FindSet() then
-            repeat
-                Stored.Add(QxsLog.Row(QxsLine));
-            until QxsLine.Next() = 0;
-        QxsSub.SetRange("Head Code", HeadCode);
-        if QxsSub.FindSet() then
-            repeat
-                Stored.Add('s:' + QxsLog.SubRow(QxsSub));
-            until QxsSub.Next() = 0;
-        for i := 1 to Stored.Count() do
-            if i > Stored.Count() - 7 then
-                Result += Stored.Get(i) + ' ';
-        Observer.Observe('stored', Result.TrimEnd());
-    end;
-}
-
-codeunit 79721 "TBL QXS Miss Tests"
-{
-    Subtype = Test;
-    TestPermissions = Disabled;
-
-    var
-        QxsLog: Codeunit "TBL QXS Log";
-        Observer: Codeunit "Probe Observer";
-
     [Test]
     procedure Miss_FirstHost_OnRow_Card()
     var
@@ -1027,104 +929,6 @@ codeunit 79721 "TBL QXS Miss Tests"
         Observer.Verify();
     end;
 
-    local procedure Initialize()
-    var
-        QxsLine: Record "TBL QXS Line";
-        QxsSub: Record "TBL QXS Sub";
-        Head: Record "TBL QXP Head";
-        i: Integer;
-    begin
-        QxsLine.DeleteAll(false);
-        QxsSub.DeleteAll(false);
-        Head.DeleteAll(false);
-        SeedHead('H0');
-        SeedHead('H1');
-        SeedHead('H2');
-        SeedHead('H3');
-        SeedHead('H4');
-        Seed('H1', 10000, 20, 'A', 1);
-        Seed('H1', 20000, 40, 'B', 2);
-        Seed('H1', 30000, 10, 'C', 3);
-        Seed('H1', 40000, 30, 'D', 4);
-        Seed('H2', 10000, 0, 'E', 7);
-        for i := 1 to 25 do
-            Seed('H3', i * 10000, i, '', i);
-        SeedSub('H1', 10000, 10000, 'S1');
-        SeedSub('H1', 10000, 20000, 'S2');
-        QxsLog.Reset();
-    end;
-
-    local procedure SeedHead(CodeValue: Code[10])
-    var
-        Head: Record "TBL QXP Head";
-    begin
-        Head.Init();
-        Head.Code := CodeValue;
-        Head.Insert(false);
-    end;
-
-    local procedure Seed(HeadCode: Code[10]; LineNo: Integer; SeqNo: Integer; DescrText: Text[30]; QtyValue: Integer)
-    var
-        QxsLine: Record "TBL QXS Line";
-    begin
-        QxsLine.Init();
-        QxsLine."Head Code" := HeadCode;
-        QxsLine."Line No." := LineNo;
-        QxsLine."Seq No." := SeqNo;
-        QxsLine.Descr := DescrText;
-        QxsLine.Qty := QtyValue;
-        QxsLine.Insert(false);
-    end;
-
-    local procedure SeedSub(HeadCode: Code[10]; Parent: Integer; LineNo: Integer; DescrText: Text[30])
-    var
-        QxsSub: Record "TBL QXS Sub";
-    begin
-        QxsSub.Init();
-        QxsSub."Head Code" := HeadCode;
-        QxsSub."Parent Line" := Parent;
-        QxsSub."Line No." := LineNo;
-        QxsSub.Descr := DescrText;
-        QxsSub.Insert(false);
-    end;
-
-    // The log lines, then the stored rows of one host row (the last five).
-    local procedure ObserveAll(HeadCode: Code[10])
-    var
-        QxsLine: Record "TBL QXS Line";
-        QxsSub: Record "TBL QXS Sub";
-        Stored: List of [Text];
-        Result: Text;
-        i: Integer;
-    begin
-        for i := 1 to QxsLog.Count() do
-            Observer.Observe('l' + Format(i), QxsLog.Line(i));
-        QxsLine.SetRange("Head Code", HeadCode);
-        if QxsLine.FindSet() then
-            repeat
-                Stored.Add(QxsLog.Row(QxsLine));
-            until QxsLine.Next() = 0;
-        QxsSub.SetRange("Head Code", HeadCode);
-        if QxsSub.FindSet() then
-            repeat
-                Stored.Add('s:' + QxsLog.SubRow(QxsSub));
-            until QxsSub.Next() = 0;
-        for i := 1 to Stored.Count() do
-            if i > Stored.Count() - 7 then
-                Result += Stored.Get(i) + ' ';
-        Observer.Observe('stored', Result.TrimEnd());
-    end;
-}
-
-codeunit 79722 "TBL QXS Try Tests"
-{
-    Subtype = Test;
-    TestPermissions = Disabled;
-
-    var
-        QxsLog: Codeunit "TBL QXS Log";
-        Observer: Codeunit "Probe Observer";
-
     [Test]
     procedure Try_True_Card()
     var
@@ -1256,142 +1060,6 @@ codeunit 79722 "TBL QXS Try Tests"
         Observer.Expect('stored', 'H1|10000|20|A|1 H1|20000|40|B|2 H1|30000|10|C|3 H1|40000|30|after|4 H1|50000|0|t|5 s:H1|10000|10000|S1|0 s:H1|10000|20000|S2|0');
         Observer.Verify();
     end;
-
-    local procedure Initialize()
-    var
-        QxsLine: Record "TBL QXS Line";
-        QxsSub: Record "TBL QXS Sub";
-        Head: Record "TBL QXP Head";
-        i: Integer;
-    begin
-        QxsLine.DeleteAll(false);
-        QxsSub.DeleteAll(false);
-        Head.DeleteAll(false);
-        SeedHead('H0');
-        SeedHead('H1');
-        SeedHead('H2');
-        SeedHead('H3');
-        SeedHead('H4');
-        Seed('H1', 10000, 20, 'A', 1);
-        Seed('H1', 20000, 40, 'B', 2);
-        Seed('H1', 30000, 10, 'C', 3);
-        Seed('H1', 40000, 30, 'D', 4);
-        Seed('H2', 10000, 0, 'E', 7);
-        for i := 1 to 25 do
-            Seed('H3', i * 10000, i, '', i);
-        SeedSub('H1', 10000, 10000, 'S1');
-        SeedSub('H1', 10000, 20000, 'S2');
-        QxsLog.Reset();
-    end;
-
-    local procedure SeedHead(CodeValue: Code[10])
-    var
-        Head: Record "TBL QXP Head";
-    begin
-        Head.Init();
-        Head.Code := CodeValue;
-        Head.Insert(false);
-    end;
-
-    local procedure Seed(HeadCode: Code[10]; LineNo: Integer; SeqNo: Integer; DescrText: Text[30]; QtyValue: Integer)
-    var
-        QxsLine: Record "TBL QXS Line";
-    begin
-        QxsLine.Init();
-        QxsLine."Head Code" := HeadCode;
-        QxsLine."Line No." := LineNo;
-        QxsLine."Seq No." := SeqNo;
-        QxsLine.Descr := DescrText;
-        QxsLine.Qty := QtyValue;
-        QxsLine.Insert(false);
-    end;
-
-    local procedure SeedSub(HeadCode: Code[10]; Parent: Integer; LineNo: Integer; DescrText: Text[30])
-    var
-        QxsSub: Record "TBL QXS Sub";
-    begin
-        QxsSub.Init();
-        QxsSub."Head Code" := HeadCode;
-        QxsSub."Parent Line" := Parent;
-        QxsSub."Line No." := LineNo;
-        QxsSub.Descr := DescrText;
-        QxsSub.Insert(false);
-    end;
-
-    // The log lines, then the stored rows of one host row (the last five).
-    local procedure ObserveAll(HeadCode: Code[10])
-    var
-        QxsLine: Record "TBL QXS Line";
-        QxsSub: Record "TBL QXS Sub";
-        Stored: List of [Text];
-        Result: Text;
-        i: Integer;
-    begin
-        for i := 1 to QxsLog.Count() do
-            Observer.Observe('l' + Format(i), QxsLog.Line(i));
-        QxsLine.SetRange("Head Code", HeadCode);
-        if QxsLine.FindSet() then
-            repeat
-                Stored.Add(QxsLog.Row(QxsLine));
-            until QxsLine.Next() = 0;
-        QxsSub.SetRange("Head Code", HeadCode);
-        if QxsSub.FindSet() then
-            repeat
-                Stored.Add('s:' + QxsLog.SubRow(QxsSub));
-            until QxsSub.Next() = 0;
-        for i := 1 to Stored.Count() do
-            if i > Stored.Count() - 7 then
-                Result += Stored.Get(i) + ' ';
-        Observer.Observe('stored', Result.TrimEnd());
-    end;
-
-    [TryFunction]
-    local procedure TryTypeCard(var Host: TestPage "TBL QXS Plain Card")
-    begin
-        Host.Lines.LineF.SetValue(50000);
-        Host.Lines.DescrF.SetValue('t');
-        Host.Lines.QtyF.SetValue(5);
-        Host.Lines.Previous();
-    end;
-
-    [TryFunction]
-    local procedure TryTypeFailCard(var Host: TestPage "TBL QXS Plain Card")
-    begin
-        Host.Lines.LineF.SetValue(50000);
-        Host.Lines.DescrF.SetValue('t');
-        Host.Lines.QtyF.SetValue(5);
-        Host.Lines.Previous();
-        Error('boom');
-    end;
-
-    [TryFunction]
-    local procedure TryTypeDoc(var Host: TestPage "TBL QXS Plain Doc")
-    begin
-        Host.Lines.LineF.SetValue(50000);
-        Host.Lines.DescrF.SetValue('t');
-        Host.Lines.QtyF.SetValue(5);
-        Host.Lines.Previous();
-    end;
-
-    [TryFunction]
-    local procedure TryTypeFailDoc(var Host: TestPage "TBL QXS Plain Doc")
-    begin
-        Host.Lines.LineF.SetValue(50000);
-        Host.Lines.DescrF.SetValue('t');
-        Host.Lines.QtyF.SetValue(5);
-        Host.Lines.Previous();
-        Error('boom');
-    end;
-}
-
-codeunit 79723 "TBL QXS Upd Tests"
-{
-    Subtype = Test;
-    TestPermissions = Disabled;
-
-    var
-        QxsLog: Codeunit "TBL QXS Log";
-        Observer: Codeunit "Probe Observer";
 
     [Test]
     procedure UpdFalse_Middle_Fresh_Card()
@@ -1993,104 +1661,6 @@ codeunit 79723 "TBL QXS Upd Tests"
         Observer.Verify();
     end;
 
-    local procedure Initialize()
-    var
-        QxsLine: Record "TBL QXS Line";
-        QxsSub: Record "TBL QXS Sub";
-        Head: Record "TBL QXP Head";
-        i: Integer;
-    begin
-        QxsLine.DeleteAll(false);
-        QxsSub.DeleteAll(false);
-        Head.DeleteAll(false);
-        SeedHead('H0');
-        SeedHead('H1');
-        SeedHead('H2');
-        SeedHead('H3');
-        SeedHead('H4');
-        Seed('H1', 10000, 20, 'A', 1);
-        Seed('H1', 20000, 40, 'B', 2);
-        Seed('H1', 30000, 10, 'C', 3);
-        Seed('H1', 40000, 30, 'D', 4);
-        Seed('H2', 10000, 0, 'E', 7);
-        for i := 1 to 25 do
-            Seed('H3', i * 10000, i, '', i);
-        SeedSub('H1', 10000, 10000, 'S1');
-        SeedSub('H1', 10000, 20000, 'S2');
-        QxsLog.Reset();
-    end;
-
-    local procedure SeedHead(CodeValue: Code[10])
-    var
-        Head: Record "TBL QXP Head";
-    begin
-        Head.Init();
-        Head.Code := CodeValue;
-        Head.Insert(false);
-    end;
-
-    local procedure Seed(HeadCode: Code[10]; LineNo: Integer; SeqNo: Integer; DescrText: Text[30]; QtyValue: Integer)
-    var
-        QxsLine: Record "TBL QXS Line";
-    begin
-        QxsLine.Init();
-        QxsLine."Head Code" := HeadCode;
-        QxsLine."Line No." := LineNo;
-        QxsLine."Seq No." := SeqNo;
-        QxsLine.Descr := DescrText;
-        QxsLine.Qty := QtyValue;
-        QxsLine.Insert(false);
-    end;
-
-    local procedure SeedSub(HeadCode: Code[10]; Parent: Integer; LineNo: Integer; DescrText: Text[30])
-    var
-        QxsSub: Record "TBL QXS Sub";
-    begin
-        QxsSub.Init();
-        QxsSub."Head Code" := HeadCode;
-        QxsSub."Parent Line" := Parent;
-        QxsSub."Line No." := LineNo;
-        QxsSub.Descr := DescrText;
-        QxsSub.Insert(false);
-    end;
-
-    // The log lines, then the stored rows of one host row (the last five).
-    local procedure ObserveAll(HeadCode: Code[10])
-    var
-        QxsLine: Record "TBL QXS Line";
-        QxsSub: Record "TBL QXS Sub";
-        Stored: List of [Text];
-        Result: Text;
-        i: Integer;
-    begin
-        for i := 1 to QxsLog.Count() do
-            Observer.Observe('l' + Format(i), QxsLog.Line(i));
-        QxsLine.SetRange("Head Code", HeadCode);
-        if QxsLine.FindSet() then
-            repeat
-                Stored.Add(QxsLog.Row(QxsLine));
-            until QxsLine.Next() = 0;
-        QxsSub.SetRange("Head Code", HeadCode);
-        if QxsSub.FindSet() then
-            repeat
-                Stored.Add('s:' + QxsLog.SubRow(QxsSub));
-            until QxsSub.Next() = 0;
-        for i := 1 to Stored.Count() do
-            if i > Stored.Count() - 7 then
-                Result += Stored.Get(i) + ' ';
-        Observer.Observe('stored', Result.TrimEnd());
-    end;
-}
-
-codeunit 79724 "TBL QXS Prov Tests"
-{
-    Subtype = Test;
-    TestPermissions = Disabled;
-
-    var
-        QxsLog: Codeunit "TBL QXS Log";
-        Observer: Codeunit "Probe Observer";
-
     [Test]
     procedure Prov_Plain_WithRows_Card()
     var
@@ -2390,104 +1960,6 @@ codeunit 79724 "TBL QXS Prov Tests"
         Observer.Expect('stored', 'H1|10000|20|A|1 H1|20000|40|B|2 H1|30000|10|C|3 H1|40000|30|D|4 s:H1|10000|10000|S1|0 s:H1|10000|20000|S2|0 s:H1|20000|20000|b|3');
         Observer.Verify();
     end;
-
-    local procedure Initialize()
-    var
-        QxsLine: Record "TBL QXS Line";
-        QxsSub: Record "TBL QXS Sub";
-        Head: Record "TBL QXP Head";
-        i: Integer;
-    begin
-        QxsLine.DeleteAll(false);
-        QxsSub.DeleteAll(false);
-        Head.DeleteAll(false);
-        SeedHead('H0');
-        SeedHead('H1');
-        SeedHead('H2');
-        SeedHead('H3');
-        SeedHead('H4');
-        Seed('H1', 10000, 20, 'A', 1);
-        Seed('H1', 20000, 40, 'B', 2);
-        Seed('H1', 30000, 10, 'C', 3);
-        Seed('H1', 40000, 30, 'D', 4);
-        Seed('H2', 10000, 0, 'E', 7);
-        for i := 1 to 25 do
-            Seed('H3', i * 10000, i, '', i);
-        SeedSub('H1', 10000, 10000, 'S1');
-        SeedSub('H1', 10000, 20000, 'S2');
-        QxsLog.Reset();
-    end;
-
-    local procedure SeedHead(CodeValue: Code[10])
-    var
-        Head: Record "TBL QXP Head";
-    begin
-        Head.Init();
-        Head.Code := CodeValue;
-        Head.Insert(false);
-    end;
-
-    local procedure Seed(HeadCode: Code[10]; LineNo: Integer; SeqNo: Integer; DescrText: Text[30]; QtyValue: Integer)
-    var
-        QxsLine: Record "TBL QXS Line";
-    begin
-        QxsLine.Init();
-        QxsLine."Head Code" := HeadCode;
-        QxsLine."Line No." := LineNo;
-        QxsLine."Seq No." := SeqNo;
-        QxsLine.Descr := DescrText;
-        QxsLine.Qty := QtyValue;
-        QxsLine.Insert(false);
-    end;
-
-    local procedure SeedSub(HeadCode: Code[10]; Parent: Integer; LineNo: Integer; DescrText: Text[30])
-    var
-        QxsSub: Record "TBL QXS Sub";
-    begin
-        QxsSub.Init();
-        QxsSub."Head Code" := HeadCode;
-        QxsSub."Parent Line" := Parent;
-        QxsSub."Line No." := LineNo;
-        QxsSub.Descr := DescrText;
-        QxsSub.Insert(false);
-    end;
-
-    // The log lines, then the stored rows of one host row (the last five).
-    local procedure ObserveAll(HeadCode: Code[10])
-    var
-        QxsLine: Record "TBL QXS Line";
-        QxsSub: Record "TBL QXS Sub";
-        Stored: List of [Text];
-        Result: Text;
-        i: Integer;
-    begin
-        for i := 1 to QxsLog.Count() do
-            Observer.Observe('l' + Format(i), QxsLog.Line(i));
-        QxsLine.SetRange("Head Code", HeadCode);
-        if QxsLine.FindSet() then
-            repeat
-                Stored.Add(QxsLog.Row(QxsLine));
-            until QxsLine.Next() = 0;
-        QxsSub.SetRange("Head Code", HeadCode);
-        if QxsSub.FindSet() then
-            repeat
-                Stored.Add('s:' + QxsLog.SubRow(QxsSub));
-            until QxsSub.Next() = 0;
-        for i := 1 to Stored.Count() do
-            if i > Stored.Count() - 7 then
-                Result += Stored.Get(i) + ' ';
-        Observer.Observe('stored', Result.TrimEnd());
-    end;
-}
-
-codeunit 79725 "TBL QXS Second Tests"
-{
-    Subtype = Test;
-    TestPermissions = Disabled;
-
-    var
-        QxsLog: Codeunit "TBL QXS Log";
-        Observer: Codeunit "Probe Observer";
 
     [Test]
     procedure Second_Plain_PassedRows_Card()
@@ -2969,104 +2441,6 @@ codeunit 79725 "TBL QXS Second Tests"
         Observer.Verify();
     end;
 
-    local procedure Initialize()
-    var
-        QxsLine: Record "TBL QXS Line";
-        QxsSub: Record "TBL QXS Sub";
-        Head: Record "TBL QXP Head";
-        i: Integer;
-    begin
-        QxsLine.DeleteAll(false);
-        QxsSub.DeleteAll(false);
-        Head.DeleteAll(false);
-        SeedHead('H0');
-        SeedHead('H1');
-        SeedHead('H2');
-        SeedHead('H3');
-        SeedHead('H4');
-        Seed('H1', 10000, 20, 'A', 1);
-        Seed('H1', 20000, 40, 'B', 2);
-        Seed('H1', 30000, 10, 'C', 3);
-        Seed('H1', 40000, 30, 'D', 4);
-        Seed('H2', 10000, 0, 'E', 7);
-        for i := 1 to 25 do
-            Seed('H3', i * 10000, i, '', i);
-        SeedSub('H1', 10000, 10000, 'S1');
-        SeedSub('H1', 10000, 20000, 'S2');
-        QxsLog.Reset();
-    end;
-
-    local procedure SeedHead(CodeValue: Code[10])
-    var
-        Head: Record "TBL QXP Head";
-    begin
-        Head.Init();
-        Head.Code := CodeValue;
-        Head.Insert(false);
-    end;
-
-    local procedure Seed(HeadCode: Code[10]; LineNo: Integer; SeqNo: Integer; DescrText: Text[30]; QtyValue: Integer)
-    var
-        QxsLine: Record "TBL QXS Line";
-    begin
-        QxsLine.Init();
-        QxsLine."Head Code" := HeadCode;
-        QxsLine."Line No." := LineNo;
-        QxsLine."Seq No." := SeqNo;
-        QxsLine.Descr := DescrText;
-        QxsLine.Qty := QtyValue;
-        QxsLine.Insert(false);
-    end;
-
-    local procedure SeedSub(HeadCode: Code[10]; Parent: Integer; LineNo: Integer; DescrText: Text[30])
-    var
-        QxsSub: Record "TBL QXS Sub";
-    begin
-        QxsSub.Init();
-        QxsSub."Head Code" := HeadCode;
-        QxsSub."Parent Line" := Parent;
-        QxsSub."Line No." := LineNo;
-        QxsSub.Descr := DescrText;
-        QxsSub.Insert(false);
-    end;
-
-    // The log lines, then the stored rows of one host row (the last five).
-    local procedure ObserveAll(HeadCode: Code[10])
-    var
-        QxsLine: Record "TBL QXS Line";
-        QxsSub: Record "TBL QXS Sub";
-        Stored: List of [Text];
-        Result: Text;
-        i: Integer;
-    begin
-        for i := 1 to QxsLog.Count() do
-            Observer.Observe('l' + Format(i), QxsLog.Line(i));
-        QxsLine.SetRange("Head Code", HeadCode);
-        if QxsLine.FindSet() then
-            repeat
-                Stored.Add(QxsLog.Row(QxsLine));
-            until QxsLine.Next() = 0;
-        QxsSub.SetRange("Head Code", HeadCode);
-        if QxsSub.FindSet() then
-            repeat
-                Stored.Add('s:' + QxsLog.SubRow(QxsSub));
-            until QxsSub.Next() = 0;
-        for i := 1 to Stored.Count() do
-            if i > Stored.Count() - 7 then
-                Result += Stored.Get(i) + ' ';
-        Observer.Observe('stored', Result.TrimEnd());
-    end;
-}
-
-codeunit 79726 "TBL QXS Temp Tests"
-{
-    Subtype = Test;
-    TestPermissions = Disabled;
-
-    var
-        QxsLog: Codeunit "TBL QXS Log";
-        Observer: Codeunit "Probe Observer";
-
     [Test]
     procedure Temp_Card()
     var
@@ -3220,5 +2594,43 @@ codeunit 79726 "TBL QXS Temp Tests"
             if i > Stored.Count() - 7 then
                 Result += Stored.Get(i) + ' ';
         Observer.Observe('stored', Result.TrimEnd());
+    end;
+
+    [TryFunction]
+    local procedure TryTypeCard(var Host: TestPage "TBL QXS Plain Card")
+    begin
+        Host.Lines.LineF.SetValue(50000);
+        Host.Lines.DescrF.SetValue('t');
+        Host.Lines.QtyF.SetValue(5);
+        Host.Lines.Previous();
+    end;
+
+    [TryFunction]
+    local procedure TryTypeFailCard(var Host: TestPage "TBL QXS Plain Card")
+    begin
+        Host.Lines.LineF.SetValue(50000);
+        Host.Lines.DescrF.SetValue('t');
+        Host.Lines.QtyF.SetValue(5);
+        Host.Lines.Previous();
+        Error('boom');
+    end;
+
+    [TryFunction]
+    local procedure TryTypeDoc(var Host: TestPage "TBL QXS Plain Doc")
+    begin
+        Host.Lines.LineF.SetValue(50000);
+        Host.Lines.DescrF.SetValue('t');
+        Host.Lines.QtyF.SetValue(5);
+        Host.Lines.Previous();
+    end;
+
+    [TryFunction]
+    local procedure TryTypeFailDoc(var Host: TestPage "TBL QXS Plain Doc")
+    begin
+        Host.Lines.LineF.SetValue(50000);
+        Host.Lines.DescrF.SetValue('t');
+        Host.Lines.QtyF.SetValue(5);
+        Host.Lines.Previous();
+        Error('boom');
     end;
 }

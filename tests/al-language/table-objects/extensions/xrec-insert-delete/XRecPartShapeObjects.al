@@ -1,9 +1,9 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-table-ext-object
 // Scope: in-scope
-// Objects of the codeunits "TBL QXS ..." (XRecPartShapeTests.al). Host table: "TBL QXP Head" (XRecPartProcObjects.al).
+// Objects of codeunit "TBL QXS Tests" (XRecPartShapeTests.al). Host table: "TBL QXP Head" (XRecPartProcObjects.al).
 // local object: the triggers, the keys and the part properties are the thing under test.
 
-codeunit 79706 "TBL QXS Log"
+codeunit 79736 "TBL QXS Log"
 {
     SingleInstance = true;
 
@@ -56,7 +56,7 @@ codeunit 79706 "TBL QXS Log"
     end;
 }
 
-table 79707 "TBL QXS Line"
+table 79709 "TBL QXS Line"
 {
     DataClassification = SystemMetadata;
 
@@ -89,7 +89,7 @@ table 79707 "TBL QXS Line"
         QxsLog: Codeunit "TBL QXS Log";
 }
 
-tableextension 79707 "TBL QXS Line Ext" extends "TBL QXS Line"
+tableextension 79709 "TBL QXS Line Ext" extends "TBL QXS Line"
 {
     trigger OnInsert()
     begin
@@ -105,7 +105,7 @@ tableextension 79707 "TBL QXS Line Ext" extends "TBL QXS Line"
         QxsLog: Codeunit "TBL QXS Log";
 }
 
-table 79708 "TBL QXS Sub"
+table 79712 "TBL QXS Sub"
 {
     DataClassification = SystemMetadata;
 
@@ -137,7 +137,7 @@ table 79708 "TBL QXS Sub"
         QxsLog: Codeunit "TBL QXS Log";
 }
 
-tableextension 79708 "TBL QXS Sub Ext" extends "TBL QXS Sub"
+tableextension 79712 "TBL QXS Sub Ext" extends "TBL QXS Sub"
 {
     trigger OnInsert()
     begin
