@@ -5,7 +5,7 @@
 // local object: the host page types, groups and part controls, the triggers and actions that lock a page and the calls
 //   between two reads are what the tests measure.
 // Probe (al-runner pull request 11844): the same answers under a group around the parts, after the variable turned twice
-//   with no read between (actions, a validate of a host field, host moves, GoToRecord of the host), after a part cursor
+//   with no read between (actions, a validate of a host field, host moves, GoToRecord and GoToKey of the host), after New on a part, after a part cursor
 //   walked past its rows, after a lock from a row trigger, on CardPart and no-source hosts; and on Card, Document, List,
 //   ListPlus and Worksheet pages opened by DrillDown or Lookup: what the page, its fields, its Edit and View actions and a
 //   hidden FlowField read.
@@ -1399,6 +1399,56 @@ codeunit 68014 "LT PLN Tests"
         Mode.Put('|');
     end;
 
+    local procedure NewCard(var Host: TestPage "LT PLN Card")
+    begin
+        if Mode.Asks('Plain') then
+            Host.Plain.New();
+        if Mode.Asks('EdFlag') then
+            Host.EdFlag.New();
+        if Mode.Asks('EnFlag') then
+            Host.EnFlag.New();
+        if Mode.Asks('Both') then
+            Host.Both.New();
+        if Mode.Asks('GEdPlain') then
+            Host.GEdPlain.New();
+        if Mode.Asks('GEdEdFlag') then
+            Host.GEdEdFlag.New();
+        if Mode.Asks('GEdEnFlag') then
+            Host.GEdEnFlag.New();
+        if Mode.Asks('GEdEdOff') then
+            Host.GEdEdOff.New();
+        if Mode.Asks('GEdEnOff') then
+            Host.GEdEnOff.New();
+        if Mode.Asks('GEdEdOn') then
+            Host.GEdEdOn.New();
+        if Mode.Asks('GEnPlain') then
+            Host.GEnPlain.New();
+        if Mode.Asks('GEnEdFlag') then
+            Host.GEnEdFlag.New();
+        if Mode.Asks('GEnEnFlag') then
+            Host.GEnEnFlag.New();
+        if Mode.Asks('GEnEdOff') then
+            Host.GEnEdOff.New();
+        if Mode.Asks('GEnEnOff') then
+            Host.GEnEnOff.New();
+        if Mode.Asks('GEnEnOn') then
+            Host.GEnEnOn.New();
+        if Mode.Asks('LEdPlain') then
+            Host.LEdPlain.New();
+        if Mode.Asks('LEdEdFlag') then
+            Host.LEdEdFlag.New();
+        if Mode.Asks('LEdEnFlag') then
+            Host.LEdEnFlag.New();
+        if Mode.Asks('LEdEdOn') then
+            Host.LEdEdOn.New();
+        if Mode.Asks('LEnPlain') then
+            Host.LEnPlain.New();
+        if Mode.Asks('LEnEdFlag') then
+            Host.LEnEdFlag.New();
+        if Mode.Asks('LEnEnOn') then
+            Host.LEnEnOn.New();
+    end;
+
     local procedure UseCard(var Host: TestPage "LT PLN Card")
     var
         Head: Record "LT PEM Head";
@@ -1426,6 +1476,10 @@ codeunit 68014 "LT PLN Tests"
                     Host.Next();
                 'Back':
                     Host.Previous();
+                'MoveTo':
+                    Host.GoToKey('H2');
+                'MoveBackTo':
+                    Host.GoToKey('H1');
                 'Group':
                     Host.TurnGroup.Invoke();
                 'LockHost':
@@ -1434,6 +1488,8 @@ codeunit 68014 "LT PLN Tests"
                     LockCard(Host);
                 'PastRows':
                     PastCard(Host);
+                'PartsNew':
+                    NewCard(Host);
             end;
     end;
 
@@ -1636,6 +1692,56 @@ codeunit 68014 "LT PLN Tests"
         Mode.Put('|');
     end;
 
+    local procedure NewDocument(var Host: TestPage "LT PLN Document")
+    begin
+        if Mode.Asks('Plain') then
+            Host.Plain.New();
+        if Mode.Asks('EdFlag') then
+            Host.EdFlag.New();
+        if Mode.Asks('EnFlag') then
+            Host.EnFlag.New();
+        if Mode.Asks('Both') then
+            Host.Both.New();
+        if Mode.Asks('GEdPlain') then
+            Host.GEdPlain.New();
+        if Mode.Asks('GEdEdFlag') then
+            Host.GEdEdFlag.New();
+        if Mode.Asks('GEdEnFlag') then
+            Host.GEdEnFlag.New();
+        if Mode.Asks('GEdEdOff') then
+            Host.GEdEdOff.New();
+        if Mode.Asks('GEdEnOff') then
+            Host.GEdEnOff.New();
+        if Mode.Asks('GEdEdOn') then
+            Host.GEdEdOn.New();
+        if Mode.Asks('GEnPlain') then
+            Host.GEnPlain.New();
+        if Mode.Asks('GEnEdFlag') then
+            Host.GEnEdFlag.New();
+        if Mode.Asks('GEnEnFlag') then
+            Host.GEnEnFlag.New();
+        if Mode.Asks('GEnEdOff') then
+            Host.GEnEdOff.New();
+        if Mode.Asks('GEnEnOff') then
+            Host.GEnEnOff.New();
+        if Mode.Asks('GEnEnOn') then
+            Host.GEnEnOn.New();
+        if Mode.Asks('LEdPlain') then
+            Host.LEdPlain.New();
+        if Mode.Asks('LEdEdFlag') then
+            Host.LEdEdFlag.New();
+        if Mode.Asks('LEdEnFlag') then
+            Host.LEdEnFlag.New();
+        if Mode.Asks('LEdEdOn') then
+            Host.LEdEdOn.New();
+        if Mode.Asks('LEnPlain') then
+            Host.LEnPlain.New();
+        if Mode.Asks('LEnEdFlag') then
+            Host.LEnEdFlag.New();
+        if Mode.Asks('LEnEnOn') then
+            Host.LEnEnOn.New();
+    end;
+
     local procedure UseDocument(var Host: TestPage "LT PLN Document")
     var
         Head: Record "LT PEM Head";
@@ -1663,6 +1769,10 @@ codeunit 68014 "LT PLN Tests"
                     Host.Next();
                 'Back':
                     Host.Previous();
+                'MoveTo':
+                    Host.GoToKey('H2');
+                'MoveBackTo':
+                    Host.GoToKey('H1');
                 'Group':
                     Host.TurnGroup.Invoke();
                 'LockHost':
@@ -1671,6 +1781,8 @@ codeunit 68014 "LT PLN Tests"
                     LockDocument(Host);
                 'PastRows':
                     PastDocument(Host);
+                'PartsNew':
+                    NewDocument(Host);
             end;
     end;
 
@@ -1770,6 +1882,10 @@ codeunit 68014 "LT PLN Tests"
                     Host.Next();
                 'Back':
                     Host.Previous();
+                'MoveTo':
+                    Host.GoToKey('H2');
+                'MoveBackTo':
+                    Host.GoToKey('H1');
                 'Group':
                     Host.TurnGroup.Invoke();
                 'LockHost':
@@ -3075,6 +3191,217 @@ codeunit 68014 "LT PLN Tests"
         Observer.Observe('TTrow', OpenEditCard(true, true, true));
         Observer.Expect('FTrow', ' NYY NYY NYY NYY NYY NYY NYY NYN NNY NYY NYY NYY NYY NYN NNY NYY NYN NYN NYN NYN NNY NNY NNY|');
         Observer.Expect('TTrow', ' NYY NYN NNY NNN NYY NYN NNY NYN NNY NYY NYY NYN NNY NYN NNY NYY NYN NYN NNN NYN NNY NNN NNY|');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure PartState_Card_OpenEdit_HostNone_PartOpen_MoveToRead()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Mode.Start('None', 'Open', 'MoveTo Read', '');
+        Observer.Observe('FTrow', OpenEditCard(false, true, true));
+        Observer.Observe('TTrow', OpenEditCard(true, true, true));
+        Observer.Expect('FTrow', ' NYN YYY NYN YYY NYN YYY NYN NYN NNN NYN NYN YYY NYN NYN NNN NYN NYN NYN NYN NYN NNN YNY NNN|');
+        Observer.Expect('TTrow', ' NYN NYN NNN NNN NYN NYN NNN NYN NNN NYN NYN NYN NNN NYN NNN NYN NYN NYN NNN NYN NNN NNN NNN|');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure PartState_Card_OpenEdit_HostNone_PartOpen_MoveToMoveBackToRead()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Mode.Start('None', 'Open', 'MoveTo MoveBackTo Read', '');
+        Observer.Observe('FTrow', OpenEditCard(false, true, true));
+        Observer.Observe('TTrow', OpenEditCard(true, true, true));
+        Observer.Expect('FTrow', ' NYN NYN NNN NNN NYN NYN NNN NYN NNN NYN NYN NYN NNN NYN NNN NYN NYN NYN NNN NYN NNN NNN NNN|');
+        Observer.Expect('TTrow', ' NYN YYY NYN YYY NYN YYY NYN NYN NNN NYN NYN YYY NYN NYN NNN NYN NYN NYN NYN NYN NNN YNY NNN|');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure PartState_Card_OpenEdit_HostOpen_PartNone_ReadGroupReadFlagRead()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Mode.Start('Open', 'None', 'Read Group Read Flag Read', '');
+        Observer.Observe('FFrow', OpenEditCard(false, false, true));
+        Observer.Observe('TFrow', OpenEditCard(true, false, true));
+        Observer.Observe('FTrow', OpenEditCard(false, true, true));
+        Observer.Observe('TTrow', OpenEditCard(true, true, true));
+        Observer.Expect('FFrow', ' NYY NYN NNY NNN NYN NYN NNN NYN NNN NYN NNY NNN NNY NNN NNY NNY NYN NYN NNN NYN NNY NNN NNY| NYY NYN NNY NNN NYY NYN NNY NYN NNY NYY NYY NYN NNY NYN NNY NYY NYN NYN NNN NYN NNY NNN NNY| NYY NYY NYY NYY NYY NYY NYY NYN NNY NYY NYY NYY NYY NYN NNY NYY NYN NYN NYN NYN NNY NNY NNY|');
+        Observer.Expect('TFrow', ' NYY NYY NYY NYY NYN NYN NYN NYN NNN NYN NNY NNY NNY NNN NNY NNY NYN NYN NYN NYN NNY NNY NNY| NYY NYY NYY NYY NYY NYY NYY NYN NNY NYY NYY NYY NYY NYN NNY NYY NYN NYN NYN NYN NNY NNY NNY| NYY NYN NNY NNN NYY NYN NNY NYN NNY NYY NYY NYN NNY NYN NNY NYY NYN NYN NNN NYN NNY NNN NNY|');
+        Observer.Expect('FTrow', ' NYY NYN NNY NNN NYY NYN NNY NYN NNY NYY NYY NYN NNY NYN NNY NYY NYN NYN NNN NYN NNY NNN NNY| NYY NYN NNY NNN NYN NYN NNN NYN NNN NYN NNY NNN NNY NNN NNY NNY NYN NYN NNN NYN NNY NNN NNY| NYY NYY NYY NYY NYN NYN NYN NYN NNN NYN NNY NNY NNY NNN NNY NNY NYN NYN NYN NYN NNY NNY NNY|');
+        Observer.Expect('TTrow', ' NYY NYY NYY NYY NYY NYY NYY NYN NNY NYY NYY NYY NYY NYN NNY NYY NYN NYN NYN NYN NNY NNY NNY| NYY NYY NYY NYY NYN NYN NYN NYN NNN NYN NNY NNY NNY NNN NNY NNY NYN NYN NYN NYN NNY NNY NNY| NYY NYN NNY NNN NYN NYN NNN NYN NNN NYN NNY NNN NNY NNN NNY NNY NYN NYN NNN NYN NNY NNN NNY|');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('ModalCard')]
+    procedure PartState_Card_RunModal_HostOpen_PartNone_ReadGroupReadFlagRead()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Mode.Start('Open', 'None', 'Read Group Read Flag Read', '');
+        Observer.Observe('FFrow', RunModalCard(false, false, true));
+        Observer.Observe('TFrow', RunModalCard(true, false, true));
+        Observer.Observe('FTrow', RunModalCard(false, true, true));
+        Observer.Observe('TTrow', RunModalCard(true, true, true));
+        Observer.Expect('FFrow', ' NYY NYN NNY NNN NYN NYN NNN NYN NNN NYN NNY NNN NNY NNN NNY NNY NYN NYN NNN NYN NNY NNN NNY| NYY NYN NNY NNN NYY NYN NNY NYN NNY NYY NYY NYN NNY NYN NNY NYY NYN NYN NNN NYN NNY NNN NNY| NYY NYY NYY NYY NYY NYY NYY NYN NNY NYY NYY NYY NYY NYN NNY NYY NYN NYN NYN NYN NNY NNY NNY|');
+        Observer.Expect('TFrow', ' NYY NYY NYY NYY NYN NYN NYN NYN NNN NYN NNY NNY NNY NNN NNY NNY NYN NYN NYN NYN NNY NNY NNY| NYY NYY NYY NYY NYY NYY NYY NYN NNY NYY NYY NYY NYY NYN NNY NYY NYN NYN NYN NYN NNY NNY NNY| NYY NYN NNY NNN NYY NYN NNY NYN NNY NYY NYY NYN NNY NYN NNY NYY NYN NYN NNN NYN NNY NNN NNY|');
+        Observer.Expect('FTrow', ' NYY NYN NNY NNN NYY NYN NNY NYN NNY NYY NYY NYN NNY NYN NNY NYY NYN NYN NNN NYN NNY NNN NNY| NYY NYN NNY NNN NYN NYN NNN NYN NNN NYN NNY NNN NNY NNN NNY NNY NYN NYN NNN NYN NNY NNN NNY| NYY NYY NYY NYY NYN NYN NYN NYN NNN NYN NNY NNY NNY NNN NNY NNY NYN NYN NYN NYN NNY NNY NNY|');
+        Observer.Expect('TTrow', ' NYY NYY NYY NYY NYY NYY NYY NYN NNY NYY NYY NYY NYY NYN NNY NYY NYN NYN NYN NYN NNY NNY NNY| NYY NYY NYY NYY NYN NYN NYN NYN NNN NYN NNY NNY NNY NNN NNY NNY NYN NYN NYN NYN NNY NNY NNY| NYY NYN NNY NNN NYN NYN NNN NYN NNN NYN NNY NNN NNY NNN NNY NNY NYN NYN NNN NYN NNY NNN NNY|');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure PartState_Card_OpenView_HostOpen_PartNone_ReadGroupReadFlagRead()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Mode.Start('Open', 'None', 'Read Group Read Flag Read', '');
+        Observer.Observe('FFrow', OpenViewCard(false, false, true));
+        Observer.Observe('TFrow', OpenViewCard(true, false, true));
+        Observer.Observe('FTrow', OpenViewCard(false, true, true));
+        Observer.Observe('TTrow', OpenViewCard(true, true, true));
+        Observer.Expect('FFrow', ' NYY NYN NNY NNN NYN NYN NNN NYN NNN NYN NNY NNN NNY NNN NNY NNY NYN NYN NNN NYN NNY NNN NNY| NYY NYN NNY NNN NYY NYN NNY NYN NNY NYY NYY NYN NNY NYN NNY NYY NYN NYN NNN NYN NNY NNN NNY| NYY NYY NYY NYY NYY NYY NYY NYN NNY NYY NYY NYY NYY NYN NNY NYY NYN NYN NYN NYN NNY NNY NNY|');
+        Observer.Expect('TFrow', ' NYY NYY NYY NYY NYN NYN NYN NYN NNN NYN NNY NNY NNY NNN NNY NNY NYN NYN NYN NYN NNY NNY NNY| NYY NYY NYY NYY NYY NYY NYY NYN NNY NYY NYY NYY NYY NYN NNY NYY NYN NYN NYN NYN NNY NNY NNY| NYY NYN NNY NNN NYY NYN NNY NYN NNY NYY NYY NYN NNY NYN NNY NYY NYN NYN NNN NYN NNY NNN NNY|');
+        Observer.Expect('FTrow', ' NYY NYN NNY NNN NYY NYN NNY NYN NNY NYY NYY NYN NNY NYN NNY NYY NYN NYN NNN NYN NNY NNN NNY| NYY NYN NNY NNN NYN NYN NNN NYN NNN NYN NNY NNN NNY NNN NNY NNY NYN NYN NNN NYN NNY NNN NNY| NYY NYY NYY NYY NYN NYN NYN NYN NNN NYN NNY NNY NNY NNN NNY NNY NYN NYN NYN NYN NNY NNY NNY|');
+        Observer.Expect('TTrow', ' NYY NYY NYY NYY NYY NYY NYY NYN NNY NYY NYY NYY NYY NYN NNY NYY NYN NYN NYN NYN NNY NNY NNY| NYY NYY NYY NYY NYN NYN NYN NYN NNN NYN NNY NNY NNY NNN NNY NNY NYN NYN NYN NYN NNY NNY NNY| NYY NYN NNY NNN NYN NYN NNN NYN NNN NYN NNY NNN NNY NNN NNY NNY NYN NYN NNN NYN NNY NNN NNY|');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure PartState_Document_OpenEdit_HostOpen_PartNone_ReadGroupReadFlagRead()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Mode.Start('Open', 'None', 'Read Group Read Flag Read', '');
+        Observer.Observe('FFrow', OpenEditDocument(false, false, true));
+        Observer.Observe('TFrow', OpenEditDocument(true, false, true));
+        Observer.Observe('FTrow', OpenEditDocument(false, true, true));
+        Observer.Observe('TTrow', OpenEditDocument(true, true, true));
+        Observer.Expect('FFrow', ' NYY NYN NNY NNN NYN NYN NNN NYN NNN NYN NNY NNN NNY NNN NNY NNY NYN NYN NNN NYN NNY NNN NNY| NYY NYN NNY NNN NYY NYN NNY NYN NNY NYY NYY NYN NNY NYN NNY NYY NYN NYN NNN NYN NNY NNN NNY| NYY NYY NYY NYY NYY NYY NYY NYN NNY NYY NYY NYY NYY NYN NNY NYY NYN NYN NYN NYN NNY NNY NNY|');
+        Observer.Expect('TFrow', ' NYY NYY NYY NYY NYN NYN NYN NYN NNN NYN NNY NNY NNY NNN NNY NNY NYN NYN NYN NYN NNY NNY NNY| NYY NYY NYY NYY NYY NYY NYY NYN NNY NYY NYY NYY NYY NYN NNY NYY NYN NYN NYN NYN NNY NNY NNY| NYY NYN NNY NNN NYY NYN NNY NYN NNY NYY NYY NYN NNY NYN NNY NYY NYN NYN NNN NYN NNY NNN NNY|');
+        Observer.Expect('FTrow', ' NYY NYN NNY NNN NYY NYN NNY NYN NNY NYY NYY NYN NNY NYN NNY NYY NYN NYN NNN NYN NNY NNN NNY| NYY NYN NNY NNN NYN NYN NNN NYN NNN NYN NNY NNN NNY NNN NNY NNY NYN NYN NNN NYN NNY NNN NNY| NYY NYY NYY NYY NYN NYN NYN NYN NNN NYN NNY NNY NNY NNN NNY NNY NYN NYN NYN NYN NNY NNY NNY|');
+        Observer.Expect('TTrow', ' NYY NYY NYY NYY NYY NYY NYY NYN NNY NYY NYY NYY NYY NYN NNY NYY NYN NYN NYN NYN NNY NNY NNY| NYY NYY NYY NYY NYN NYN NYN NYN NNN NYN NNY NNY NNY NNN NNY NNY NYN NYN NYN NYN NNY NNY NNY| NYY NYN NNY NNN NYN NYN NNN NYN NNN NYN NNY NNN NNY NNN NNY NNY NYN NYN NNN NYN NNY NNN NNY|');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure PartState_Document_OpenView_HostOpen_PartNone_ReadGroupReadFlagRead()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Mode.Start('Open', 'None', 'Read Group Read Flag Read', '');
+        Observer.Observe('FFrow', OpenViewDocument(false, false, true));
+        Observer.Observe('TFrow', OpenViewDocument(true, false, true));
+        Observer.Observe('FTrow', OpenViewDocument(false, true, true));
+        Observer.Observe('TTrow', OpenViewDocument(true, true, true));
+        Observer.Expect('FFrow', ' NYY NYN NNY NNN NYN NYN NNN NYN NNN NYN NNY NNN NNY NNN NNY NNY NYN NYN NNN NYN NNY NNN NNY| NYY NYN NNY NNN NYY NYN NNY NYN NNY NYY NYY NYN NNY NYN NNY NYY NYN NYN NNN NYN NNY NNN NNY| NYY NYY NYY NYY NYY NYY NYY NYN NNY NYY NYY NYY NYY NYN NNY NYY NYN NYN NYN NYN NNY NNY NNY|');
+        Observer.Expect('TFrow', ' NYY NYY NYY NYY NYN NYN NYN NYN NNN NYN NNY NNY NNY NNN NNY NNY NYN NYN NYN NYN NNY NNY NNY| NYY NYY NYY NYY NYY NYY NYY NYN NNY NYY NYY NYY NYY NYN NNY NYY NYN NYN NYN NYN NNY NNY NNY| NYY NYN NNY NNN NYY NYN NNY NYN NNY NYY NYY NYN NNY NYN NNY NYY NYN NYN NNN NYN NNY NNN NNY|');
+        Observer.Expect('FTrow', ' NYY NYN NNY NNN NYY NYN NNY NYN NNY NYY NYY NYN NNY NYN NNY NYY NYN NYN NNN NYN NNY NNN NNY| NYY NYN NNY NNN NYN NYN NNN NYN NNN NYN NNY NNN NNY NNN NNY NNY NYN NYN NNN NYN NNY NNN NNY| NYY NYY NYY NYY NYN NYN NYN NYN NNN NYN NNY NNY NNY NNN NNY NNY NYN NYN NYN NYN NNY NNY NNY|');
+        Observer.Expect('TTrow', ' NYY NYY NYY NYY NYY NYY NYY NYN NNY NYY NYY NYY NYY NYN NNY NYY NYN NYN NYN NYN NNY NNY NNY| NYY NYY NYY NYY NYN NYN NYN NYN NNN NYN NNY NNY NNY NNN NNY NNY NYN NYN NYN NYN NNY NNY NNY| NYY NYN NNY NNN NYN NYN NNN NYN NNN NYN NNY NNN NNY NNN NNY NNY NYN NYN NNN NYN NNY NNN NNY|');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure PartState_Card_OpenEdit_HostNone_PartNone_PartsNewRead_Plain()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Mode.Start('None', 'None', 'PartsNew Read', 'Plain');
+        Observer.Observe('FTrow', OpenEditCard(false, true, true));
+        Observer.Expect('FTrow', ' YYY|');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure PartState_Card_OpenEdit_HostNone_PartNone_PartsNewRead_EdFlag()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Mode.Start('None', 'None', 'PartsNew Read', 'EdFlag');
+        Observer.Observe('FTrow', OpenEditCard(false, true, true));
+        Observer.Expect('FTrow', ' NYN|');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure PartState_Card_OpenEdit_HostNone_PartNone_PartsNewReadFlagRead_EdFlag()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Mode.Start('None', 'None', 'PartsNew Read Flag Read', 'EdFlag');
+        Observer.Observe('TTrow', OpenEditCard(true, true, true));
+        Observer.Expect('TTrow', ' YYY| NYN|');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure PartState_Card_OpenEdit_HostNone_PartNone_PartsNewRead_EnFlag()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Mode.Start('None', 'None', 'PartsNew Read', 'EnFlag');
+        Observer.Observe('FTrow', OpenEditCard(false, true, true));
+        Observer.Expect('FTrow', ' YNY|');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure PartState_Card_OpenEdit_HostNone_PartNone_PartsNewRead_GEdEdFlag()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Mode.Start('None', 'None', 'PartsNew Read', 'GEdEdFlag');
+        Observer.Observe('FTrow', OpenEditCard(false, true, true));
+        Observer.Expect('FTrow', ' NYN|');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure PartState_Card_OpenEdit_HostNone_PartNone_PartsNewRead_LEdPlain()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Mode.Start('None', 'None', 'PartsNew Read', 'LEdPlain');
+        Observer.Observe('FTrow', OpenEditCard(false, true, true));
+        Observer.Expect('FTrow', ' NYN|');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure PartState_Card_OpenEdit_HostNone_PartNone_PartsNewRead_LEdEdFlag()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Mode.Start('None', 'None', 'PartsNew Read', 'LEdEdFlag');
+        Observer.Observe('FTrow', OpenEditCard(false, true, true));
+        Observer.Expect('FTrow', ' NYN|');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure PartState_Card_OpenEdit_HostNone_PartNone_PartsNewRead_LEnPlain()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Mode.Start('None', 'None', 'PartsNew Read', 'LEnPlain');
+        Observer.Observe('FTrow', OpenEditCard(false, true, true));
+        Observer.Expect('FTrow', ' YNY|');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure PartState_Card_OpenEdit_HostNone_PartOpen_PartsNewRead_Plain()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Mode.Start('None', 'Open', 'PartsNew Read', 'Plain');
+        Observer.Observe('TTrow', OpenEditCard(true, true, true));
+        Observer.Expect('TTrow', ' NYN|');
         Observer.Verify();
     end;
 
