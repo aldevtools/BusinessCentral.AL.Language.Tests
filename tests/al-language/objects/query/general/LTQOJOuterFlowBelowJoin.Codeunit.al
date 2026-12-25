@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-query-object
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160); own tables 75088-75090, 97050, 65315-65322, table extensions 65323, 65324, queries 75091-75096, 65325-65353,
+// Fixtures used: Probe Observer (codeunit 69160); own tables 75088-75090, 97050, 65315-65322, table extensions 65323, 65324, queries 75091-75096, 65325-65353, 90830, 90831,
 //   enum ALT Color (60010), table LT DK Row (82861, localization/app-xliff/TranslatedCaptionsDa.al), test codeunit 75097
 // local object: the FlowFields (Lookup, Count, Exist) of the third data item of a join chain are the subject of the probe; no shared fixture has them
 // Probe (observe only): al-runner issue 7401 (follow-up to 6990). QueryOuterFlowFilters.al and QueryOuterFlowKinds.al pin a filter() element and a
@@ -16,13 +16,13 @@
 //   C3 has no line. Header H1 has customer K1 (Alpha), H2 has K2 (Beta), H3 has K9 (no such customer), H4 has no line.
 //   "Customer Name" = lookup(Customer.Name), "Line Count" = count(Line where Header No.), "Has Customer" = exist(Customer).
 //   A row is observed as contact/line/header, with [name|count|has] for the column queries.
-// Area of the GetFilters_* tests at the end (tables 65315-65322, table extensions 65323 and 65324, queries 65325-65353), written against a local
+// Area of the GetFilters_* tests at the end (tables 65315-65322, table extensions 65323 and 65324, queries 65325-65353, 90830, 90831), written against a local
 //   BC 28.5.54976.60507 service tier: the name that GetFilters() and ColumnCaption() give a query column or filter() element over a FlowField. Each
 //   cell is observed as "GetFilters / ColumnCaption" with a filter on that column only.
 //   Cells: Count and Exist over tables whose primary key is field 1, another field, several fields, a field with a Caption, or not declared; Count over the
 //   data item's own table and over a table the query joins; Sum, Average, Min, Max and Lookup of each field type, of the key field, and of fields with a
 //   Caption or CaptionClass; negated Sum and Exist; FlowFields with a Caption, without a condition, with a const or filter condition and with a FlowFilter;
-//   FlowFields and source fields of a table extension; as column and as filter() element; in one data item, above a join, one data item below the
+//   FlowFields and source fields of a table extension; system fields; tables of Base Application and the User table; as column and as filter() element; in one data item, above a join, one data item below the
 //   top one (no SqlJoinType, inner, left, right and full outer), two below (inner, left and right outer) and three below (inner and left outer); columns with Caption, ReverseSign, Method and ColumnFilter; a DataItemTableFilter; several filters at once.
 //   Facts:
 //   - The name is the caption of the field the CalcFormula reads: the field that Sum, Average, Min, Max and Lookup name, the first field of the primary
@@ -34,7 +34,8 @@
 //     column over a normal field (control).
 //   - Under GlobalLanguage 1031 the name stays "timestamp", while the value reads "Ja". A source field that the app's da-DK file
 //     translates gives its Danish caption under 1030, for Lookup and Count, as a column over the field itself does (control).
-//   Left out: a Count over a virtual table, because BC refuses such a query (28.5: "Query not supported due to FlowField").
+//   - System fields give "System ID", "Created At", "Created By", "Modified At", "Modified By" and "timestamp" (SystemRowVersion).
+//   Left out: a Count over a virtual or a temporary table, because BC refuses such a query (28.5: "Query not supported due to FlowField").
 // BC versions: 27, 28, 29
 
 table 75088 "LT QOJ Line"
@@ -757,19 +758,79 @@ table 65320 "LT QFN Host"
             CalcFormula = lookup("LT QFN Src A"."A Ext Field" where("A Link" = field("Src Link")));
             Editable = false;
         }
-        field(153; "Danish Lookup"; Integer)
+        field(153; "Sys System Id"; Guid)
+        {
+            FieldClass = FlowField;
+            CalcFormula = lookup("LT QFN Src A".SystemId where("A Link" = field("Src Link")));
+            Editable = false;
+        }
+        field(154; "Sys Created At"; DateTime)
+        {
+            FieldClass = FlowField;
+            CalcFormula = min("LT QFN Src A".SystemCreatedAt where("A Link" = field("Src Link")));
+            Editable = false;
+        }
+        field(155; "Sys Created By"; Guid)
+        {
+            FieldClass = FlowField;
+            CalcFormula = lookup("LT QFN Src A".SystemCreatedBy where("A Link" = field("Src Link")));
+            Editable = false;
+        }
+        field(156; "Sys Modified At"; DateTime)
+        {
+            FieldClass = FlowField;
+            CalcFormula = max("LT QFN Src A".SystemModifiedAt where("A Link" = field("Src Link")));
+            Editable = false;
+        }
+        field(157; "Sys Modified By"; Guid)
+        {
+            FieldClass = FlowField;
+            CalcFormula = lookup("LT QFN Src A".SystemModifiedBy where("A Link" = field("Src Link")));
+            Editable = false;
+        }
+        field(158; "Sys Row Version"; BigInteger)
+        {
+            FieldClass = FlowField;
+            CalcFormula = max("LT QFN Src A".SystemRowVersion where("A Link" = field("Src Link")));
+            Editable = false;
+        }
+        field(159; "Count Sales Line"; Integer)
+        {
+            FieldClass = FlowField;
+            CalcFormula = count("Sales Line" where("Line No." = field(Num)));
+            Editable = false;
+        }
+        field(160; "Lookup Customer"; Text[100])
+        {
+            FieldClass = FlowField;
+            CalcFormula = lookup(Customer.Name where("No." = field("Src Link")));
+            Editable = false;
+        }
+        field(161; "Count User"; Integer)
+        {
+            FieldClass = FlowField;
+            CalcFormula = count(User where("User Name" = field("Src Link")));
+            Editable = false;
+        }
+        field(162; "Lookup User"; Code[50])
+        {
+            FieldClass = FlowField;
+            CalcFormula = lookup(User."User Name" where("User Name" = field("Src Link")));
+            Editable = false;
+        }
+        field(163; "Danish Lookup"; Integer)
         {
             FieldClass = FlowField;
             CalcFormula = lookup("LT DK Row".K where(K = field(Num)));
             Editable = false;
         }
-        field(154; "Danish Count"; Integer)
+        field(164; "Danish Count"; Integer)
         {
             FieldClass = FlowField;
             CalcFormula = count("LT DK Row" where(K = field(Num)));
             Editable = false;
         }
-        field(155; "Danish Exist"; Boolean)
+        field(165; "Danish Exist"; Boolean)
         {
             FieldClass = FlowField;
             CalcFormula = exist("LT DK Row" where(K = field(Num)));
@@ -1923,6 +1984,7 @@ query 65347 "LT QFN Method"
             column(MaxDecimal; "Max Decimal") { Method = Max; }
             column(CaptCount; "Capt Count") { Method = Sum; }
             column(CaptSum; "Capt Sum") { Method = Sum; }
+            column(MinDate; "Min Date") { Method = Year; }
         }
     }
 }
@@ -1943,6 +2005,7 @@ query 65348 "LT QFN Method Caption"
             column(MaxDecimal; "Max Decimal") { Method = Max; Caption = 'Column Caption'; }
             column(CaptCount; "Capt Count") { Method = Sum; Caption = 'Column Caption'; }
             column(CaptSum; "Capt Sum") { Method = Sum; Caption = 'Column Caption'; }
+            column(MinDate; "Min Date") { Method = Year; Caption = 'Column Caption'; }
         }
     }
 }
@@ -1985,7 +2048,43 @@ query 65350 "LT QFN Table Filter"
     }
 }
 
-query 65351 "LT QFN Danish Source"
+query 65351 "LT QFN System Fields"
+{
+    QueryType = Normal;
+
+    elements
+    {
+        dataitem(Host; "LT QFN Host")
+        {
+            column(HostNo; "No.") { }
+            column(SysSystemId; "Sys System Id") { }
+            column(SysCreatedAt; "Sys Created At") { }
+            column(SysCreatedBy; "Sys Created By") { }
+            column(SysModifiedAt; "Sys Modified At") { }
+            column(SysModifiedBy; "Sys Modified By") { }
+            column(SysRowVersion; "Sys Row Version") { }
+        }
+    }
+}
+
+query 65352 "LT QFN Microsoft Tables"
+{
+    QueryType = Normal;
+
+    elements
+    {
+        dataitem(Host; "LT QFN Host")
+        {
+            column(HostNo; "No.") { }
+            column(CountSalesLine; "Count Sales Line") { }
+            column(LookupCustomer; "Lookup Customer") { }
+            column(CountUser; "Count User") { }
+            column(LookupUser; "Lookup User") { }
+        }
+    }
+}
+
+query 65353 "LT QFN Danish Source"
 {
     QueryType = Normal;
 
@@ -2001,7 +2100,7 @@ query 65351 "LT QFN Danish Source"
     }
 }
 
-query 65352 "LT QFN Danish Control"
+query 90830 "LT QFN Danish Control"
 {
     QueryType = Normal;
 
@@ -2014,7 +2113,7 @@ query 65352 "LT QFN Danish Control"
     }
 }
 
-query 65353 "LT QFN Control"
+query 90831 "LT QFN Control"
 {
     QueryType = Normal;
 
@@ -5575,6 +5674,9 @@ codeunit 75097 "LT QOJ Outer Flow Below Join"
         Clear(Q);
         Q.SetRange(CaptSum, 1);
         Observer.Observe('Capt Sum', Q.GetFilters() + ' / ' + Q.ColumnCaption(CaptSum));
+        Clear(Q);
+        Q.SetRange(MinDate, 2026);
+        Observer.Observe('Min Date', Q.GetFilters() + ' / ' + Q.ColumnCaption(MinDate));
         Observer.Expect('Count A', 'CountA: 1 / CountA');
         Observer.Expect('Count B', 'CountB: 1 / CountB');
         Observer.Expect('Sum Decimal', 'SumDecimal: 1 / SumDecimal');
@@ -5583,6 +5685,7 @@ codeunit 75097 "LT QOJ Outer Flow Below Join"
         Observer.Expect('Max Decimal', 'MaxDecimal: 1 / MaxDecimal');
         Observer.Expect('Capt Count', 'CaptCount: 1 / CaptCount');
         Observer.Expect('Capt Sum', 'CaptSum: 1 / CaptSum');
+        Observer.Expect('Min Date', 'MinDate: 2026 / MinDate');
         Observer.Verify();
     end;
 
@@ -5617,6 +5720,9 @@ codeunit 75097 "LT QOJ Outer Flow Below Join"
         Clear(Q);
         Q.SetRange(CaptSum, 1);
         Observer.Observe('Capt Sum', Q.GetFilters() + ' / ' + Q.ColumnCaption(CaptSum));
+        Clear(Q);
+        Q.SetRange(MinDate, 2026);
+        Observer.Observe('Min Date', Q.GetFilters() + ' / ' + Q.ColumnCaption(MinDate));
         Observer.Expect('Count A', 'CountA: 1 / CountA');
         Observer.Expect('Count B', 'CountB: 1 / CountB');
         Observer.Expect('Sum Decimal', 'SumDecimal: 1 / SumDecimal');
@@ -5625,6 +5731,7 @@ codeunit 75097 "LT QOJ Outer Flow Below Join"
         Observer.Expect('Max Decimal', 'MaxDecimal: 1 / MaxDecimal');
         Observer.Expect('Capt Count', 'CaptCount: 1 / CaptCount');
         Observer.Expect('Capt Sum', 'CaptSum: 1 / CaptSum');
+        Observer.Expect('Min Date', 'MinDate: 2026 / MinDate');
         Observer.Verify();
     end;
 
@@ -5689,6 +5796,68 @@ codeunit 75097 "LT QOJ Outer Flow Below Join"
         Observer.Expect('Min Decimal', 'A Amount: 1 / A Amount');
         Observer.Expect('Capt Count', 'A Key: 1 / A Key');
         Observer.Expect('Capt Lookup', 'A Text: X / A Text');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure GetFilters_FlowField_SystemFieldSources()
+    var
+        Observer: Codeunit "Probe Observer";
+        Q: Query "LT QFN System Fields";
+        OneGuid: Guid;
+    begin
+        Initialize();
+        Evaluate(OneGuid, '{00000000-0000-0000-0000-000000000001}');
+        Clear(Q);
+        Q.SetRange(SysSystemId, OneGuid);
+        Observer.Observe('Sys System Id', Q.GetFilters() + ' / ' + Q.ColumnCaption(SysSystemId));
+        Clear(Q);
+        Q.SetRange(SysCreatedAt, CreateDateTime(DMY2Date(2, 1, 2026), 100000T));
+        Observer.Observe('Sys Created At', Q.GetFilters() + ' / ' + Q.ColumnCaption(SysCreatedAt));
+        Clear(Q);
+        Q.SetRange(SysCreatedBy, OneGuid);
+        Observer.Observe('Sys Created By', Q.GetFilters() + ' / ' + Q.ColumnCaption(SysCreatedBy));
+        Clear(Q);
+        Q.SetRange(SysModifiedAt, CreateDateTime(DMY2Date(2, 1, 2026), 100000T));
+        Observer.Observe('Sys Modified At', Q.GetFilters() + ' / ' + Q.ColumnCaption(SysModifiedAt));
+        Clear(Q);
+        Q.SetRange(SysModifiedBy, OneGuid);
+        Observer.Observe('Sys Modified By', Q.GetFilters() + ' / ' + Q.ColumnCaption(SysModifiedBy));
+        Clear(Q);
+        Q.SetRange(SysRowVersion, 1);
+        Observer.Observe('Sys Row Version', Q.GetFilters() + ' / ' + Q.ColumnCaption(SysRowVersion));
+        Observer.Expect('Sys System Id', 'System ID: {00000000-0000-0000-0000-000000000001} / System ID');
+        Observer.Expect('Sys Created At', 'Created At: 01/02/26 10:00 AM / Created At');
+        Observer.Expect('Sys Created By', 'Created By: {00000000-0000-0000-0000-000000000001} / Created By');
+        Observer.Expect('Sys Modified At', 'Modified At: 01/02/26 10:00 AM / Modified At');
+        Observer.Expect('Sys Modified By', 'Modified By: {00000000-0000-0000-0000-000000000001} / Modified By');
+        Observer.Expect('Sys Row Version', 'timestamp: 1 / timestamp');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure GetFilters_FlowField_MicrosoftTableSources()
+    var
+        Observer: Codeunit "Probe Observer";
+        Q: Query "LT QFN Microsoft Tables";
+    begin
+        Initialize();
+        Clear(Q);
+        Q.SetRange(CountSalesLine, 1);
+        Observer.Observe('Count Sales Line', Q.GetFilters() + ' / ' + Q.ColumnCaption(CountSalesLine));
+        Clear(Q);
+        Q.SetRange(LookupCustomer, 'X');
+        Observer.Observe('Lookup Customer', Q.GetFilters() + ' / ' + Q.ColumnCaption(LookupCustomer));
+        Clear(Q);
+        Q.SetRange(CountUser, 1);
+        Observer.Observe('Count User', Q.GetFilters() + ' / ' + Q.ColumnCaption(CountUser));
+        Clear(Q);
+        Q.SetRange(LookupUser, 'X');
+        Observer.Observe('Lookup User', Q.GetFilters() + ' / ' + Q.ColumnCaption(LookupUser));
+        Observer.Expect('Count Sales Line', 'Document Type: 1 / Document Type');
+        Observer.Expect('Lookup Customer', 'Name: X / Name');
+        Observer.Expect('Count User', 'User Security ID: 1 / User Security ID');
+        Observer.Expect('Lookup User', 'User Name: X / User Name');
         Observer.Verify();
     end;
 
@@ -5853,10 +6022,20 @@ codeunit 75097 "LT QOJ Outer Flow Below Join"
         Q.SetRange(LookupText, 'X');
         Q.SetRange(CountA, 1);
         Observer.Observe('two elements reversed', Q.GetFilters());
+        Clear(Q);
+        Q.SetRange(CountA, 1);
+        Q.SetRange(CaptCount, 2);
+        Observer.Observe('two elements over one table', Q.GetFilters());
+        Clear(Q);
+        Q.SetRange(CaptCount, 2);
+        Q.SetRange(CountA, 1);
+        Observer.Observe('the same two reversed', Q.GetFilters());
         Observer.Expect('element, first column', 'A Key: 1, No.: X');
         Observer.Expect('first column, element', 'No.: X, A Key: 1');
         Observer.Expect('two elements', 'A Key: 1, A Text: X');
         Observer.Expect('two elements reversed', 'A Text: X, A Key: 1');
+        Observer.Expect('two elements over one table', 'A Key: 1, A Key: 2');
+        Observer.Expect('the same two reversed', 'A Key: 2, A Key: 1');
         Observer.Verify();
     end;
 
@@ -5883,10 +6062,20 @@ codeunit 75097 "LT QOJ Outer Flow Below Join"
         Q.SetRange(LookupText, 'X');
         Q.SetRange(CountA, 1);
         Observer.Observe('two elements reversed', Q.GetFilters());
+        Clear(Q);
+        Q.SetRange(CountA, 1);
+        Q.SetRange(CaptCount, 2);
+        Observer.Observe('two elements over one table', Q.GetFilters());
+        Clear(Q);
+        Q.SetRange(CaptCount, 2);
+        Q.SetRange(CountA, 1);
+        Observer.Observe('the same two reversed', Q.GetFilters());
         Observer.Expect('element, first column', 'A Key: 1, No.: X');
         Observer.Expect('first column, element', 'A Key: 1, No.: X');
         Observer.Expect('two elements', 'A Key: 1, A Text: X');
         Observer.Expect('two elements reversed', 'A Text: X, A Key: 1');
+        Observer.Expect('two elements over one table', 'A Key: 1, A Key: 2');
+        Observer.Expect('the same two reversed', 'A Key: 2, A Key: 1');
         Observer.Verify();
     end;
 
