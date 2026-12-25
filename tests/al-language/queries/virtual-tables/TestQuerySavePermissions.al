@@ -1,6 +1,7 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/query/query-open-method
 // Scope: in-scope
-// Facts: Query.Open and saves under a permission set without Execute on the query, and without Read on the table.
+// Facts: Query.Open and saves without Read on the table (Mock.Set, which adds All Objects and so keeps Execute). Under
+//        SetExactPermissionSet with tabledata only, Query.Open raises DB:ExecuteObjDenied and every save still writes the file.
 // Probe: every value was first measured on a local BC 28.5 service tier; other BC versions are checked by CI.
 
 codeunit 61898 "Query Save Permissions"
@@ -584,138 +585,363 @@ codeunit 61898 "Query Save Permissions"
     end;
 
     [Test]
-    procedure NoExec_Own_Open()
+    procedure ExactData_Plain_Open()
     var
         Mock: Codeunit "Permissions Mock";
-        S: Text;
+        TempBlob: Codeunit "Temp Blob";
+        Q: Query "VTQ Data Only Plain";
+        Out: OutStream;
     begin
         H.Rows();
+        TempBlob.CreateOutStream(Out);
+        Got := false;
         Mock.Start();
-        Mock.Set('VTQ NOEXEC');
-        S += DoOwnOpenD(); S += DoOwnOpenU();
+        Mock.ClearAssignments();
+        Mock.SetExactPermissionSet('VTQ NOEXEC');
+        ClearLastError();
+        asserterror begin
+            Q.Open(); Got := Q.Read();
+            Error('ran');
+        end;
         Mock.ClearAssignments();
         Mock.Stop();
-        Assert.AreEqual('OBS  OpenD=ran,No,last={:},runs=1,len=0 OpenU=ran,Yes,last={:},runs=1,len=0 END', StrSubstNo('OBS %1 END', S), 'what BC did');
+        Assert.AreEqual('DB:ExecuteObjDenied', GetLastErrorCode(), 'Query.Open needs Execute on the query');
     end;
 
     [Test]
-    procedure NoExec_Own_Save()
+    procedure ExactData_Plain_VarXml()
     var
         Mock: Codeunit "Permissions Mock";
-        S: Text;
+        TempBlob: Codeunit "Temp Blob";
+        Q: Query "VTQ Data Only Plain";
+        Out: OutStream;
     begin
         H.Rows();
+        TempBlob.CreateOutStream(Out);
+        Got := false;
         Mock.Start();
-        Mock.Set('VTQ NOEXEC');
-        S += DoOwnSaveD(); S += DoOwnSaveU();
+        Mock.ClearAssignments();
+        Mock.SetExactPermissionSet('VTQ NOEXEC');
+        ClearLastError();
+        asserterror begin
+            Got := Q.SaveAsXml(Out);
+            Error('ran');
+        end;
         Mock.ClearAssignments();
         Mock.Stop();
-        Assert.AreEqual('OBS  SaveD=ran,No,last={:},runs=1,len=27 SaveU=ran,Yes,last={:},runs=1,len=27 END', StrSubstNo('OBS %1 END', S), 'what BC did');
+        Assert.AreEqual('Dialog', GetLastErrorCode(), 'the save must not raise');
+        Assert.IsTrue(Got, 'the save must answer true');
+        Assert.IsTrue(TempBlob.Length() > 0, 'the save must write the file');
     end;
 
     [Test]
-    procedure NoExec_Own_Static()
+    procedure ExactData_Plain_VarCsv()
     var
         Mock: Codeunit "Permissions Mock";
-        S: Text;
+        TempBlob: Codeunit "Temp Blob";
+        Q: Query "VTQ Data Only Plain";
+        Out: OutStream;
     begin
         H.Rows();
+        TempBlob.CreateOutStream(Out);
+        Got := false;
         Mock.Start();
-        Mock.Set('VTQ NOEXEC');
-        S += DoOwnStatD(); S += DoOwnStatU();
+        Mock.ClearAssignments();
+        Mock.SetExactPermissionSet('VTQ NOEXEC');
+        ClearLastError();
+        asserterror begin
+            Got := Q.SaveAsCsv(Out);
+            Error('ran');
+        end;
         Mock.ClearAssignments();
         Mock.Stop();
-        Assert.AreEqual('OBS  StatD=ran,No,last={:},runs=1,len=27 StatU=ran,Yes,last={:},runs=1,len=27 END', StrSubstNo('OBS %1 END', S), 'what BC did');
+        Assert.AreEqual('Dialog', GetLastErrorCode(), 'the save must not raise');
+        Assert.IsTrue(Got, 'the save must answer true');
+        Assert.IsTrue(TempBlob.Length() > 0, 'the save must write the file');
     end;
 
     [Test]
-    procedure NoExec_VirtTrg_Open()
+    procedure ExactData_Plain_VarJson()
     var
         Mock: Codeunit "Permissions Mock";
-        S: Text;
+        TempBlob: Codeunit "Temp Blob";
+        Q: Query "VTQ Data Only Plain";
+        Out: OutStream;
     begin
         H.Rows();
+        TempBlob.CreateOutStream(Out);
+        Got := false;
         Mock.Start();
-        Mock.Set('VTQ NOEXEC');
-        S += DoVirtTrgOpenD(); S += DoVirtTrgOpenU();
+        Mock.ClearAssignments();
+        Mock.SetExactPermissionSet('VTQ NOEXEC');
+        ClearLastError();
+        asserterror begin
+            Got := Q.SaveAsJson(Out);
+            Error('ran');
+        end;
         Mock.ClearAssignments();
         Mock.Stop();
-        Assert.AreEqual('OBS  OpenD=raised,{DB:Ok:VIRTUAL},last={DB:Ok:VIRTUAL},runs=1,len=0 OpenU=raised,{DB:Ok:VIRTUAL},last={DB:Ok:VIRTUAL},runs=1,len=0 END', StrSubstNo('OBS %1 END', S), 'what BC did');
+        Assert.AreEqual('Dialog', GetLastErrorCode(), 'the save must not raise');
+        Assert.IsTrue(Got, 'the save must answer true');
+        Assert.IsTrue(TempBlob.Length() > 0, 'the save must write the file');
     end;
 
     [Test]
-    procedure NoExec_VirtTrg_Save()
+    procedure ExactData_Plain_StatXml()
     var
         Mock: Codeunit "Permissions Mock";
-        S: Text;
+        TempBlob: Codeunit "Temp Blob";
+        Q: Query "VTQ Data Only Plain";
+        Out: OutStream;
     begin
         H.Rows();
+        TempBlob.CreateOutStream(Out);
+        Got := false;
         Mock.Start();
-        Mock.Set('VTQ NOEXEC');
-        S += DoVirtTrgSaveD(); S += DoVirtTrgSaveU();
+        Mock.ClearAssignments();
+        Mock.SetExactPermissionSet('VTQ NOEXEC');
+        ClearLastError();
+        asserterror begin
+            Got := Query.SaveAsXml(Query::"VTQ Data Only Plain", Out);
+            Error('ran');
+        end;
         Mock.ClearAssignments();
         Mock.Stop();
-        Assert.AreEqual('OBS  SaveD=raised,{DB:Ok:VIRTUAL},last={DB:Ok:VIRTUAL},runs=1,len=4 SaveU=ran,No,last={DB:Ok:VIRTUAL},runs=1,len=4 END', StrSubstNo('OBS %1 END', S), 'what BC did');
+        Assert.AreEqual('Dialog', GetLastErrorCode(), 'the save must not raise');
+        Assert.IsTrue(Got, 'the save must answer true');
+        Assert.IsTrue(TempBlob.Length() > 0, 'the save must write the file');
     end;
 
     [Test]
-    procedure NoExec_VirtTrg_Static()
+    procedure ExactData_Plain_StatCsv()
     var
         Mock: Codeunit "Permissions Mock";
-        S: Text;
+        TempBlob: Codeunit "Temp Blob";
+        Q: Query "VTQ Data Only Plain";
+        Out: OutStream;
     begin
         H.Rows();
+        TempBlob.CreateOutStream(Out);
+        Got := false;
         Mock.Start();
-        Mock.Set('VTQ NOEXEC');
-        S += DoVirtTrgStatD(); S += DoVirtTrgStatU();
+        Mock.ClearAssignments();
+        Mock.SetExactPermissionSet('VTQ NOEXEC');
+        ClearLastError();
+        asserterror begin
+            Got := Query.SaveAsCsv(Query::"VTQ Data Only Plain", Out);
+            Error('ran');
+        end;
         Mock.ClearAssignments();
         Mock.Stop();
-        Assert.AreEqual('OBS  StatD=raised,{DB:Ok:VIRTUAL},last={DB:Ok:VIRTUAL},runs=1,len=4 StatU=ran,No,last={DB:Ok:VIRTUAL},runs=1,len=4 END', StrSubstNo('OBS %1 END', S), 'what BC did');
+        Assert.AreEqual('Dialog', GetLastErrorCode(), 'the save must not raise');
+        Assert.IsTrue(Got, 'the save must answer true');
+        Assert.IsTrue(TempBlob.Length() > 0, 'the save must write the file');
     end;
 
     [Test]
-    procedure NoExec_Virt_Open()
+    procedure ExactData_Plain_StatJson()
     var
         Mock: Codeunit "Permissions Mock";
-        S: Text;
+        TempBlob: Codeunit "Temp Blob";
+        Q: Query "VTQ Data Only Plain";
+        Out: OutStream;
     begin
         H.Rows();
+        TempBlob.CreateOutStream(Out);
+        Got := false;
         Mock.Start();
-        Mock.Set('VTQ NOEXEC');
-        S += DoVirtOpenD(); S += DoVirtOpenU();
+        Mock.ClearAssignments();
+        Mock.SetExactPermissionSet('VTQ NOEXEC');
+        ClearLastError();
+        asserterror begin
+            Got := Query.SaveAsJson(Query::"VTQ Data Only Plain", Out);
+            Error('ran');
+        end;
         Mock.ClearAssignments();
         Mock.Stop();
-        Assert.AreEqual('OBS  OpenD=raised,{DB:Ok:VIRTUAL},last={DB:Ok:VIRTUAL},runs=0,len=0 OpenU=raised,{DB:Ok:VIRTUAL},last={DB:Ok:VIRTUAL},runs=0,len=0 END', StrSubstNo('OBS %1 END', S), 'what BC did');
+        Assert.AreEqual('Dialog', GetLastErrorCode(), 'the save must not raise');
+        Assert.IsTrue(Got, 'the save must answer true');
+        Assert.IsTrue(TempBlob.Length() > 0, 'the save must write the file');
     end;
 
     [Test]
-    procedure NoExec_Virt_Save()
+    procedure ExactData_Trg_Open()
     var
         Mock: Codeunit "Permissions Mock";
-        S: Text;
+        TempBlob: Codeunit "Temp Blob";
+        Q: Query "VTQ Data Only Trg";
+        Out: OutStream;
     begin
         H.Rows();
+        TempBlob.CreateOutStream(Out);
+        Got := false;
         Mock.Start();
-        Mock.Set('VTQ NOEXEC');
-        S += DoVirtSaveD(); S += DoVirtSaveU();
+        Mock.ClearAssignments();
+        Mock.SetExactPermissionSet('VTQ NOEXEC');
+        ClearLastError();
+        asserterror begin
+            Q.Open(); Got := Q.Read();
+            Error('ran');
+        end;
         Mock.ClearAssignments();
         Mock.Stop();
-        Assert.AreEqual('OBS  SaveD=raised,{DB:Ok:VIRTUAL},last={DB:Ok:VIRTUAL},runs=0,len=4 SaveU=ran,No,last={DB:Ok:VIRTUAL},runs=0,len=4 END', StrSubstNo('OBS %1 END', S), 'what BC did');
+        Assert.AreEqual('DB:ExecuteObjDenied', GetLastErrorCode(), 'Query.Open needs Execute on the query');
     end;
 
     [Test]
-    procedure NoExec_Virt_Static()
+    procedure ExactData_Trg_VarXml()
     var
         Mock: Codeunit "Permissions Mock";
-        S: Text;
+        TempBlob: Codeunit "Temp Blob";
+        Q: Query "VTQ Data Only Trg";
+        Out: OutStream;
     begin
         H.Rows();
+        TempBlob.CreateOutStream(Out);
+        Got := false;
         Mock.Start();
-        Mock.Set('VTQ NOEXEC');
-        S += DoVirtStatD(); S += DoVirtStatU();
+        Mock.ClearAssignments();
+        Mock.SetExactPermissionSet('VTQ NOEXEC');
+        ClearLastError();
+        asserterror begin
+            Got := Q.SaveAsXml(Out);
+            Error('ran');
+        end;
         Mock.ClearAssignments();
         Mock.Stop();
-        Assert.AreEqual('OBS  StatD=raised,{DB:Ok:VIRTUAL},last={DB:Ok:VIRTUAL},runs=0,len=4 StatU=ran,No,last={DB:Ok:VIRTUAL},runs=0,len=4 END', StrSubstNo('OBS %1 END', S), 'what BC did');
+        Assert.AreEqual('Dialog', GetLastErrorCode(), 'the save must not raise');
+        Assert.IsTrue(Got, 'the save must answer true');
+        Assert.IsTrue(TempBlob.Length() > 0, 'the save must write the file');
+    end;
+
+    [Test]
+    procedure ExactData_Trg_VarCsv()
+    var
+        Mock: Codeunit "Permissions Mock";
+        TempBlob: Codeunit "Temp Blob";
+        Q: Query "VTQ Data Only Trg";
+        Out: OutStream;
+    begin
+        H.Rows();
+        TempBlob.CreateOutStream(Out);
+        Got := false;
+        Mock.Start();
+        Mock.ClearAssignments();
+        Mock.SetExactPermissionSet('VTQ NOEXEC');
+        ClearLastError();
+        asserterror begin
+            Got := Q.SaveAsCsv(Out);
+            Error('ran');
+        end;
+        Mock.ClearAssignments();
+        Mock.Stop();
+        Assert.AreEqual('Dialog', GetLastErrorCode(), 'the save must not raise');
+        Assert.IsTrue(Got, 'the save must answer true');
+        Assert.IsTrue(TempBlob.Length() > 0, 'the save must write the file');
+    end;
+
+    [Test]
+    procedure ExactData_Trg_VarJson()
+    var
+        Mock: Codeunit "Permissions Mock";
+        TempBlob: Codeunit "Temp Blob";
+        Q: Query "VTQ Data Only Trg";
+        Out: OutStream;
+    begin
+        H.Rows();
+        TempBlob.CreateOutStream(Out);
+        Got := false;
+        Mock.Start();
+        Mock.ClearAssignments();
+        Mock.SetExactPermissionSet('VTQ NOEXEC');
+        ClearLastError();
+        asserterror begin
+            Got := Q.SaveAsJson(Out);
+            Error('ran');
+        end;
+        Mock.ClearAssignments();
+        Mock.Stop();
+        Assert.AreEqual('Dialog', GetLastErrorCode(), 'the save must not raise');
+        Assert.IsTrue(Got, 'the save must answer true');
+        Assert.IsTrue(TempBlob.Length() > 0, 'the save must write the file');
+    end;
+
+    [Test]
+    procedure ExactData_Trg_StatXml()
+    var
+        Mock: Codeunit "Permissions Mock";
+        TempBlob: Codeunit "Temp Blob";
+        Q: Query "VTQ Data Only Trg";
+        Out: OutStream;
+    begin
+        H.Rows();
+        TempBlob.CreateOutStream(Out);
+        Got := false;
+        Mock.Start();
+        Mock.ClearAssignments();
+        Mock.SetExactPermissionSet('VTQ NOEXEC');
+        ClearLastError();
+        asserterror begin
+            Got := Query.SaveAsXml(Query::"VTQ Data Only Trg", Out);
+            Error('ran');
+        end;
+        Mock.ClearAssignments();
+        Mock.Stop();
+        Assert.AreEqual('Dialog', GetLastErrorCode(), 'the save must not raise');
+        Assert.IsTrue(Got, 'the save must answer true');
+        Assert.IsTrue(TempBlob.Length() > 0, 'the save must write the file');
+    end;
+
+    [Test]
+    procedure ExactData_Trg_StatCsv()
+    var
+        Mock: Codeunit "Permissions Mock";
+        TempBlob: Codeunit "Temp Blob";
+        Q: Query "VTQ Data Only Trg";
+        Out: OutStream;
+    begin
+        H.Rows();
+        TempBlob.CreateOutStream(Out);
+        Got := false;
+        Mock.Start();
+        Mock.ClearAssignments();
+        Mock.SetExactPermissionSet('VTQ NOEXEC');
+        ClearLastError();
+        asserterror begin
+            Got := Query.SaveAsCsv(Query::"VTQ Data Only Trg", Out);
+            Error('ran');
+        end;
+        Mock.ClearAssignments();
+        Mock.Stop();
+        Assert.AreEqual('Dialog', GetLastErrorCode(), 'the save must not raise');
+        Assert.IsTrue(Got, 'the save must answer true');
+        Assert.IsTrue(TempBlob.Length() > 0, 'the save must write the file');
+    end;
+
+    [Test]
+    procedure ExactData_Trg_StatJson()
+    var
+        Mock: Codeunit "Permissions Mock";
+        TempBlob: Codeunit "Temp Blob";
+        Q: Query "VTQ Data Only Trg";
+        Out: OutStream;
+    begin
+        H.Rows();
+        TempBlob.CreateOutStream(Out);
+        Got := false;
+        Mock.Start();
+        Mock.ClearAssignments();
+        Mock.SetExactPermissionSet('VTQ NOEXEC');
+        ClearLastError();
+        asserterror begin
+            Got := Query.SaveAsJson(Query::"VTQ Data Only Trg", Out);
+            Error('ran');
+        end;
+        Mock.ClearAssignments();
+        Mock.Stop();
+        Assert.AreEqual('Dialog', GetLastErrorCode(), 'the save must not raise');
+        Assert.IsTrue(Got, 'the save must answer true');
+        Assert.IsTrue(TempBlob.Length() > 0, 'the save must write the file');
     end;
 
     [Test]
@@ -852,5 +1078,4 @@ codeunit 61898 "Query Save Permissions"
         Mock.Stop();
         Assert.AreEqual('OBS  StatD=raised,{DB:Ok:VIRTUAL},last={DB:Ok:VIRTUAL},runs=0,len=4 StatU=ran,No,last={DB:Ok:VIRTUAL},runs=0,len=4 END', StrSubstNo('OBS %1 END', S), 'what BC did');
     end;
-
 }

@@ -41,6 +41,15 @@ query 61970 "VTQ Own Trg"
     trigger OnBeforeOpen() begin Sw.Mark(); end;
     var Sw: Codeunit "VTQ Perm Count";
 }
+query 62006 "VTQ Data Only Plain"
+{
+    elements { dataitem(D; "VTQ Change Row") { column(Id; Id) { } } }
+}
+query 62007 "VTQ Data Only Trg"
+{
+    elements { dataitem(D; "VTQ Change Row") { column(Id; Id) { } } }
+    trigger OnBeforeOpen() begin end;
+}
 query 61971 "VTQ Log Fail"
 {
     OrderBy = ascending(Id);
@@ -125,7 +134,7 @@ permissionset 61890 "VTQ FULL"
 permissionset 61891 "VTQ NOEXEC"
 {
     Assignable = true;
-    Permissions = table "VTQ Change Row" = X, codeunit "VTQ Perm Count" = X, codeunit "VTQ Change Helper" = X, codeunit "Temp Blob" = X, tabledata "VTQ Change Row" = RIMD;
+    Permissions = tabledata "VTQ Change Row" = RIMD;
 }
 permissionset 61892 "VTQ NOREAD"
 {
