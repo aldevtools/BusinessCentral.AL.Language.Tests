@@ -2662,6 +2662,8 @@ codeunit 85702 "HT Shown Text Tests"
         Report.SaveAs(Report::"HT Word Rpt", '', ReportFormat::Html, OutS);
         TempBlob.CreateInStream(InS, TextEncoding::UTF8);
         InS.Read(Body);
+        if Body = '' then
+            Error('the report body was not saved');
         exit(Body);
     end;
 
@@ -2678,6 +2680,8 @@ codeunit 85702 "HT Shown Text Tests"
         Report.SaveAs(Report::"HT Static Rpt", '', ReportFormat::Html, OutS);
         TempBlob.CreateInStream(InS, TextEncoding::UTF8);
         InS.Read(Body);
+        if Body = '' then
+            Error('the report body was not saved');
         exit(Body);
     end;
 

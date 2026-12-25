@@ -177,6 +177,8 @@ codeunit 75210 "HT Rendered Text Tests"
     begin
         Rows(2);
         TrySaveHtml(Report::"HT Word Rpt", TempBlob, Saved);
+        if not Saved or (TempBlob.Length() = 0) then
+            Error('the report body was not saved');
         TempBlob.CreateInStream(InS, TextEncoding::UTF8);
         A := InS.Length();
         B := A;
@@ -235,6 +237,8 @@ codeunit 75210 "HT Rendered Text Tests"
     begin
         Rows(2);
         TrySaveHtml(Report::"HT Word Rpt", TempBlob, Saved);
+        if not Saved or (TempBlob.Length() = 0) then
+            Error('the report body was not saved');
         TempBlob.CreateInStream(InS, TextEncoding::UTF8);
         A := InS.Length();
         B := A;
@@ -289,6 +293,8 @@ codeunit 75210 "HT Rendered Text Tests"
     begin
         Rows(2);
         TrySaveHtml(Report::"HT Word Rpt", TempBlob, Saved);
+        if not Saved or (TempBlob.Length() = 0) then
+            Error('the report body was not saved');
         N := TempBlob.Length();
         SizeRow.DeleteAll();
         SizeRow.Init();
