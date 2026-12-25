@@ -14,8 +14,11 @@
 //     (local and global record), table procedure on Rec and on a local record, another table, page (local record and Rec),
 //     report, table extension. First use of the copy: SetCurrentKey for every caller; SetRange, CalcFields, Count, GetFilters
 //     and an event with a var parameter for the page.
-//   - Iso*: each ReadIsolation level and LockTable, with none, one and two filters; a copy of a copy; by var; a table procedure
-//     and an event subscriber as callee; a temporary source.
+//   - Iso_*: the levels Default, ReadCommitted, UpdLock, RepeatableRead, ReadUncommitted and LockTable with two filters; with no
+//     filter only UpdLock, ReadUncommitted and LockTable; with one filter only UpdLock. With UpdLock: a copy of a copy, by var, a
+//     table procedure and an event subscriber as callee, and a temporary source.
+//   - OneFilters_*, ThreeFilters_*, FiveFilters_*: an interface, a page, a report and a table extension as callee, with 1, 3 and
+//     5 filters on the caller: in the *_UpdLock tests with UpdLock, in the *_Loaded tests with SetLoadFields and level Default.
 //   - TempParam_*: a temporary parameter. Variant_*: a Variant parameter read by RecordRef.GetTable, assigned to a record,
 //     passed on to a Record parameter. Interface_*, *Callee_*, *Caller_*, OwnTable*: the kind of object on either side.
 //   - DataItem_*: a report data item hands itself on, to a codeunit, to the report's own
