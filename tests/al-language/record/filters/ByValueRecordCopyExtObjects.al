@@ -2,10 +2,11 @@
 // Scope: in-scope
 // BC versions: 27, 28, 29
 // local object: each object is under test (the record is passed by value to these objects, their extensions and their publishers)
-// Fixtures used: none; objects 79740 (table, extensions, report, xmlport, query), 79741 (table), 79746 (page, codeunit), 79741..79744 (codeunits)
+// Fixtures used: none; objects 79740 (table, table and page extension, report, xmlport, query), 79743 (reportextension), 79741 (table), 79746 (page, codeunit), 79741..79744 (codeunits)
 // What this measures, with ByValueRecordCopyExt.al: a record passed by value to a procedure of each kind of object and of each
 // kind of extension object, or published by an event of one, is a copy. The cells assert its loaded fields, its filters, key,
-// marks and FlowField, and what a Get and a FindFirst of its own give.
+// marks and FlowField, and what a Get and a FindFirst of its own give. The Prepared_* cells set filters, a key, marks, load
+// fields, auto calc fields or a company on the record before the call or the event is raised.
 
 table 79740 "BVRX Row"
 {
@@ -79,6 +80,16 @@ tableextension 79740 "BVRX Row Ext" extends "BVRX Row"
         Log.Look('tabx', R);
     end;
 
+    procedure RaiseOneX(var Given: Record "BVRX Row")
+    begin
+        OnTabExtOne(Given, Given);
+    end;
+
+    [IntegrationEvent(false, false)]
+    local procedure OnTabExtOne(var Given: Record "BVRX Row"; Got: Record "BVRX Row")
+    begin
+    end;
+
     procedure RaiseX(var Given: Record "BVRX Row"; ToTemp: Boolean)
     begin
         if ToTemp then
@@ -118,6 +129,16 @@ page 79746 "BVRX Page"
         Log.Look('pag', R);
     end;
 
+    procedure RaiseOne(var Given: Record "BVRX Row")
+    begin
+        OnPagOne(Given, Given);
+    end;
+
+    [IntegrationEvent(false, false)]
+    local procedure OnPagOne(var Given: Record "BVRX Row"; Got: Record "BVRX Row")
+    begin
+    end;
+
     procedure Raise(var Given: Record "BVRX Row"; ToTemp: Boolean)
     begin
         if ToTemp then
@@ -151,6 +172,16 @@ pageextension 79740 "BVRX Page Ext" extends "BVRX Page"
         Log: Codeunit "BVRX Log";
     begin
         Log.Look('pagx', R);
+    end;
+
+    procedure RaiseOneX(var Given: Record "BVRX Row")
+    begin
+        OnPagExtOne(Given, Given);
+    end;
+
+    [IntegrationEvent(false, false)]
+    local procedure OnPagExtOne(var Given: Record "BVRX Row"; Got: Record "BVRX Row")
+    begin
     end;
 
     procedure RaiseX(var Given: Record "BVRX Row"; ToTemp: Boolean)
@@ -191,6 +222,16 @@ report 79740 "BVRX Report"
         Log.Look('rep', R);
     end;
 
+    procedure RaiseOne(var Given: Record "BVRX Row")
+    begin
+        OnRepOne(Given, Given);
+    end;
+
+    [IntegrationEvent(false, false)]
+    local procedure OnRepOne(var Given: Record "BVRX Row"; Got: Record "BVRX Row")
+    begin
+    end;
+
     procedure Raise(var Given: Record "BVRX Row"; ToTemp: Boolean)
     begin
         if ToTemp then
@@ -224,6 +265,16 @@ reportextension 79743 "BVRX Report Ext" extends "BVRX Report"
         Log: Codeunit "BVRX Log";
     begin
         Log.Look('repx', R);
+    end;
+
+    procedure RaiseOneX(var Given: Record "BVRX Row")
+    begin
+        OnRepExtOne(Given, Given);
+    end;
+
+    [IntegrationEvent(false, false)]
+    local procedure OnRepExtOne(var Given: Record "BVRX Row"; Got: Record "BVRX Row")
+    begin
     end;
 
     procedure RaiseX(var Given: Record "BVRX Row"; ToTemp: Boolean)
@@ -263,6 +314,16 @@ xmlport 79740 "BVRX Port"
         Log.Look('xml', R);
     end;
 
+    procedure RaiseOne(var Given: Record "BVRX Row")
+    begin
+        OnXmlOne(Given, Given);
+    end;
+
+    [IntegrationEvent(false, false)]
+    local procedure OnXmlOne(var Given: Record "BVRX Row"; Got: Record "BVRX Row")
+    begin
+    end;
+
     procedure Raise(var Given: Record "BVRX Row"; ToTemp: Boolean)
     begin
         if ToTemp then
@@ -298,6 +359,16 @@ query 79740 "BVRX Query"
         Log: Codeunit "BVRX Log";
     begin
         Log.Look('que', R);
+    end;
+
+    procedure RaiseOne(var Given: Record "BVRX Row")
+    begin
+        OnQueOne(Given, Given);
+    end;
+
+    [IntegrationEvent(false, false)]
+    local procedure OnQueOne(var Given: Record "BVRX Row"; Got: Record "BVRX Row")
+    begin
     end;
 
     procedure Raise(var Given: Record "BVRX Row"; ToTemp: Boolean)
@@ -391,7 +462,15 @@ codeunit 79741 "BVRX Log"
     /// The state of the copy, then what its own reads give. AreFieldsLoaded goes first: reading a field can load it.
     procedure Look(Who: Text; var R: Record "BVRX Row")
     begin
+        if Act = 21 then begin
+            R.Get(1);
+            R.Reset();
+            Buffer += Who + '(' + Loaded(R) + ') ';
+            exit;
+        end;
         State(Who, R);
+        if Act = 20 then
+            Groups(R);
         if OwnLoad then
             R.SetLoadFields(Qty);
         if R.IsTemporary() then begin
@@ -404,6 +483,21 @@ codeunit 79741 "BVRX Log"
         if R.FindFirst() then
             Buffer += ' first:' + Format(R.Id) + Loaded(R) + ' tot=' + Format(R.Total);
         Buffer += ') ';
+    end;
+
+    /// The filter group the record stands in, then the filters of the groups the prepared cells set.
+    local procedure Groups(var R: Record "BVRX Row")
+    var
+        Standing: Integer;
+        Group: Integer;
+    begin
+        Standing := R.FilterGroup();
+        Buffer += ' fg=' + Format(Standing);
+        for Group := 0 to 2 do begin
+            R.FilterGroup(2 * Group);
+            Buffer += ' g' + Format(2 * Group) + '=' + R.GetFilters();
+        end;
+        R.FilterGroup(Standing);
     end;
 
     /// The state of the caller's record after the call, without a read of its own.
@@ -512,127 +606,169 @@ codeunit 79742 "BVRX Sub A"
     [EventSubscriber(ObjectType::Codeunit, Codeunit::"BVRX Taker", 'OnCod', '', false, false)]
     local procedure TakeOnCod(var Given: Record "BVRX Row"; Got: Record "BVRX Row")
     begin
-        Log.Look('A', Got);
+        Log.Look('S', Got);
         Log.Change(Given);
     end;
 
     [EventSubscriber(ObjectType::Codeunit, Codeunit::"BVRX Taker", 'OnCodTemp', '', false, false)]
     local procedure TakeOnCodTemp(var Given: Record "BVRX Row"; Got: Record "BVRX Row" temporary)
     begin
-        Log.Look('A', Got);
+        Log.Look('S', Got);
         Log.Change(Given);
     end;
 
     [EventSubscriber(ObjectType::Table, Database::"BVRX Row", 'OnTab', '', false, false)]
     local procedure TakeOnTab(var Given: Record "BVRX Row"; Got: Record "BVRX Row")
     begin
-        Log.Look('A', Got);
+        Log.Look('S', Got);
         Log.Change(Given);
     end;
 
     [EventSubscriber(ObjectType::Table, Database::"BVRX Row", 'OnTabTemp', '', false, false)]
     local procedure TakeOnTabTemp(var Given: Record "BVRX Row"; Got: Record "BVRX Row" temporary)
     begin
-        Log.Look('A', Got);
+        Log.Look('S', Got);
         Log.Change(Given);
     end;
 
     [EventSubscriber(ObjectType::Page, Page::"BVRX Page", 'OnPag', '', false, false)]
     local procedure TakeOnPag(var Given: Record "BVRX Row"; Got: Record "BVRX Row")
     begin
-        Log.Look('A', Got);
+        Log.Look('S', Got);
         Log.Change(Given);
     end;
 
     [EventSubscriber(ObjectType::Page, Page::"BVRX Page", 'OnPagTemp', '', false, false)]
     local procedure TakeOnPagTemp(var Given: Record "BVRX Row"; Got: Record "BVRX Row" temporary)
     begin
-        Log.Look('A', Got);
+        Log.Look('S', Got);
         Log.Change(Given);
     end;
 
     [EventSubscriber(ObjectType::Report, Report::"BVRX Report", 'OnRep', '', false, false)]
     local procedure TakeOnRep(var Given: Record "BVRX Row"; Got: Record "BVRX Row")
     begin
-        Log.Look('A', Got);
+        Log.Look('S', Got);
         Log.Change(Given);
     end;
 
     [EventSubscriber(ObjectType::Report, Report::"BVRX Report", 'OnRepTemp', '', false, false)]
     local procedure TakeOnRepTemp(var Given: Record "BVRX Row"; Got: Record "BVRX Row" temporary)
     begin
-        Log.Look('A', Got);
+        Log.Look('S', Got);
         Log.Change(Given);
     end;
 
     [EventSubscriber(ObjectType::Table, Database::"BVRX Row", 'OnTabExt', '', false, false)]
     local procedure TakeOnTabExt(var Given: Record "BVRX Row"; Got: Record "BVRX Row")
     begin
-        Log.Look('A', Got);
+        Log.Look('S', Got);
         Log.Change(Given);
     end;
 
     [EventSubscriber(ObjectType::Table, Database::"BVRX Row", 'OnTabExtTemp', '', false, false)]
     local procedure TakeOnTabExtTemp(var Given: Record "BVRX Row"; Got: Record "BVRX Row" temporary)
     begin
-        Log.Look('A', Got);
+        Log.Look('S', Got);
         Log.Change(Given);
     end;
 
     [EventSubscriber(ObjectType::Page, Page::"BVRX Page", 'OnPagExt', '', false, false)]
     local procedure TakeOnPagExt(var Given: Record "BVRX Row"; Got: Record "BVRX Row")
     begin
-        Log.Look('A', Got);
+        Log.Look('S', Got);
         Log.Change(Given);
     end;
 
     [EventSubscriber(ObjectType::Page, Page::"BVRX Page", 'OnPagExtTemp', '', false, false)]
     local procedure TakeOnPagExtTemp(var Given: Record "BVRX Row"; Got: Record "BVRX Row" temporary)
     begin
-        Log.Look('A', Got);
+        Log.Look('S', Got);
         Log.Change(Given);
     end;
 
     [EventSubscriber(ObjectType::Report, Report::"BVRX Report", 'OnRepExt', '', false, false)]
     local procedure TakeOnRepExt(var Given: Record "BVRX Row"; Got: Record "BVRX Row")
     begin
-        Log.Look('A', Got);
+        Log.Look('S', Got);
         Log.Change(Given);
     end;
 
     [EventSubscriber(ObjectType::Report, Report::"BVRX Report", 'OnRepExtTemp', '', false, false)]
     local procedure TakeOnRepExtTemp(var Given: Record "BVRX Row"; Got: Record "BVRX Row" temporary)
     begin
-        Log.Look('A', Got);
+        Log.Look('S', Got);
         Log.Change(Given);
     end;
 
     [EventSubscriber(ObjectType::XmlPort, Xmlport::"BVRX Port", 'OnXml', '', false, false)]
     local procedure TakeOnXml(var Given: Record "BVRX Row"; Got: Record "BVRX Row")
     begin
-        Log.Look('A', Got);
+        Log.Look('S', Got);
         Log.Change(Given);
     end;
 
     [EventSubscriber(ObjectType::XmlPort, Xmlport::"BVRX Port", 'OnXmlTemp', '', false, false)]
     local procedure TakeOnXmlTemp(var Given: Record "BVRX Row"; Got: Record "BVRX Row" temporary)
     begin
-        Log.Look('A', Got);
+        Log.Look('S', Got);
         Log.Change(Given);
     end;
 
     [EventSubscriber(ObjectType::Query, Query::"BVRX Query", 'OnQue', '', false, false)]
     local procedure TakeOnQue(var Given: Record "BVRX Row"; Got: Record "BVRX Row")
     begin
-        Log.Look('A', Got);
+        Log.Look('S', Got);
         Log.Change(Given);
     end;
 
     [EventSubscriber(ObjectType::Query, Query::"BVRX Query", 'OnQueTemp', '', false, false)]
     local procedure TakeOnQueTemp(var Given: Record "BVRX Row"; Got: Record "BVRX Row" temporary)
     begin
-        Log.Look('A', Got);
+        Log.Look('S', Got);
         Log.Change(Given);
+    end;
+
+    [EventSubscriber(ObjectType::Page, Page::"BVRX Page", 'OnPagOne', '', false, false)]
+    local procedure TakeOnPagOne(var Given: Record "BVRX Row"; Got: Record "BVRX Row")
+    begin
+        Log.Look('S', Got);
+    end;
+
+    [EventSubscriber(ObjectType::Report, Report::"BVRX Report", 'OnRepOne', '', false, false)]
+    local procedure TakeOnRepOne(var Given: Record "BVRX Row"; Got: Record "BVRX Row")
+    begin
+        Log.Look('S', Got);
+    end;
+
+    [EventSubscriber(ObjectType::Table, Database::"BVRX Row", 'OnTabExtOne', '', false, false)]
+    local procedure TakeOnTabExtOne(var Given: Record "BVRX Row"; Got: Record "BVRX Row")
+    begin
+        Log.Look('S', Got);
+    end;
+
+    [EventSubscriber(ObjectType::Page, Page::"BVRX Page", 'OnPagExtOne', '', false, false)]
+    local procedure TakeOnPagExtOne(var Given: Record "BVRX Row"; Got: Record "BVRX Row")
+    begin
+        Log.Look('S', Got);
+    end;
+
+    [EventSubscriber(ObjectType::Report, Report::"BVRX Report", 'OnRepExtOne', '', false, false)]
+    local procedure TakeOnRepExtOne(var Given: Record "BVRX Row"; Got: Record "BVRX Row")
+    begin
+        Log.Look('S', Got);
+    end;
+
+    [EventSubscriber(ObjectType::XmlPort, Xmlport::"BVRX Port", 'OnXmlOne', '', false, false)]
+    local procedure TakeOnXmlOne(var Given: Record "BVRX Row"; Got: Record "BVRX Row")
+    begin
+        Log.Look('S', Got);
+    end;
+
+    [EventSubscriber(ObjectType::Query, Query::"BVRX Query", 'OnQueOne', '', false, false)]
+    local procedure TakeOnQueOne(var Given: Record "BVRX Row"; Got: Record "BVRX Row")
+    begin
+        Log.Look('S', Got);
     end;
 }
 
@@ -644,126 +780,126 @@ codeunit 79743 "BVRX Sub B"
     [EventSubscriber(ObjectType::Codeunit, Codeunit::"BVRX Taker", 'OnCod', '', false, false)]
     local procedure TakeOnCod(var Given: Record "BVRX Row"; Got: Record "BVRX Row")
     begin
-        Log.Look('B', Got);
+        Log.Look('S', Got);
         Log.Change(Given);
     end;
 
     [EventSubscriber(ObjectType::Codeunit, Codeunit::"BVRX Taker", 'OnCodTemp', '', false, false)]
     local procedure TakeOnCodTemp(var Given: Record "BVRX Row"; Got: Record "BVRX Row" temporary)
     begin
-        Log.Look('B', Got);
+        Log.Look('S', Got);
         Log.Change(Given);
     end;
 
     [EventSubscriber(ObjectType::Table, Database::"BVRX Row", 'OnTab', '', false, false)]
     local procedure TakeOnTab(var Given: Record "BVRX Row"; Got: Record "BVRX Row")
     begin
-        Log.Look('B', Got);
+        Log.Look('S', Got);
         Log.Change(Given);
     end;
 
     [EventSubscriber(ObjectType::Table, Database::"BVRX Row", 'OnTabTemp', '', false, false)]
     local procedure TakeOnTabTemp(var Given: Record "BVRX Row"; Got: Record "BVRX Row" temporary)
     begin
-        Log.Look('B', Got);
+        Log.Look('S', Got);
         Log.Change(Given);
     end;
 
     [EventSubscriber(ObjectType::Page, Page::"BVRX Page", 'OnPag', '', false, false)]
     local procedure TakeOnPag(var Given: Record "BVRX Row"; Got: Record "BVRX Row")
     begin
-        Log.Look('B', Got);
+        Log.Look('S', Got);
         Log.Change(Given);
     end;
 
     [EventSubscriber(ObjectType::Page, Page::"BVRX Page", 'OnPagTemp', '', false, false)]
     local procedure TakeOnPagTemp(var Given: Record "BVRX Row"; Got: Record "BVRX Row" temporary)
     begin
-        Log.Look('B', Got);
+        Log.Look('S', Got);
         Log.Change(Given);
     end;
 
     [EventSubscriber(ObjectType::Report, Report::"BVRX Report", 'OnRep', '', false, false)]
     local procedure TakeOnRep(var Given: Record "BVRX Row"; Got: Record "BVRX Row")
     begin
-        Log.Look('B', Got);
+        Log.Look('S', Got);
         Log.Change(Given);
     end;
 
     [EventSubscriber(ObjectType::Report, Report::"BVRX Report", 'OnRepTemp', '', false, false)]
     local procedure TakeOnRepTemp(var Given: Record "BVRX Row"; Got: Record "BVRX Row" temporary)
     begin
-        Log.Look('B', Got);
+        Log.Look('S', Got);
         Log.Change(Given);
     end;
 
     [EventSubscriber(ObjectType::Table, Database::"BVRX Row", 'OnTabExt', '', false, false)]
     local procedure TakeOnTabExt(var Given: Record "BVRX Row"; Got: Record "BVRX Row")
     begin
-        Log.Look('B', Got);
+        Log.Look('S', Got);
         Log.Change(Given);
     end;
 
     [EventSubscriber(ObjectType::Table, Database::"BVRX Row", 'OnTabExtTemp', '', false, false)]
     local procedure TakeOnTabExtTemp(var Given: Record "BVRX Row"; Got: Record "BVRX Row" temporary)
     begin
-        Log.Look('B', Got);
+        Log.Look('S', Got);
         Log.Change(Given);
     end;
 
     [EventSubscriber(ObjectType::Page, Page::"BVRX Page", 'OnPagExt', '', false, false)]
     local procedure TakeOnPagExt(var Given: Record "BVRX Row"; Got: Record "BVRX Row")
     begin
-        Log.Look('B', Got);
+        Log.Look('S', Got);
         Log.Change(Given);
     end;
 
     [EventSubscriber(ObjectType::Page, Page::"BVRX Page", 'OnPagExtTemp', '', false, false)]
     local procedure TakeOnPagExtTemp(var Given: Record "BVRX Row"; Got: Record "BVRX Row" temporary)
     begin
-        Log.Look('B', Got);
+        Log.Look('S', Got);
         Log.Change(Given);
     end;
 
     [EventSubscriber(ObjectType::Report, Report::"BVRX Report", 'OnRepExt', '', false, false)]
     local procedure TakeOnRepExt(var Given: Record "BVRX Row"; Got: Record "BVRX Row")
     begin
-        Log.Look('B', Got);
+        Log.Look('S', Got);
         Log.Change(Given);
     end;
 
     [EventSubscriber(ObjectType::Report, Report::"BVRX Report", 'OnRepExtTemp', '', false, false)]
     local procedure TakeOnRepExtTemp(var Given: Record "BVRX Row"; Got: Record "BVRX Row" temporary)
     begin
-        Log.Look('B', Got);
+        Log.Look('S', Got);
         Log.Change(Given);
     end;
 
     [EventSubscriber(ObjectType::XmlPort, Xmlport::"BVRX Port", 'OnXml', '', false, false)]
     local procedure TakeOnXml(var Given: Record "BVRX Row"; Got: Record "BVRX Row")
     begin
-        Log.Look('B', Got);
+        Log.Look('S', Got);
         Log.Change(Given);
     end;
 
     [EventSubscriber(ObjectType::XmlPort, Xmlport::"BVRX Port", 'OnXmlTemp', '', false, false)]
     local procedure TakeOnXmlTemp(var Given: Record "BVRX Row"; Got: Record "BVRX Row" temporary)
     begin
-        Log.Look('B', Got);
+        Log.Look('S', Got);
         Log.Change(Given);
     end;
 
     [EventSubscriber(ObjectType::Query, Query::"BVRX Query", 'OnQue', '', false, false)]
     local procedure TakeOnQue(var Given: Record "BVRX Row"; Got: Record "BVRX Row")
     begin
-        Log.Look('B', Got);
+        Log.Look('S', Got);
         Log.Change(Given);
     end;
 
     [EventSubscriber(ObjectType::Query, Query::"BVRX Query", 'OnQueTemp', '', false, false)]
     local procedure TakeOnQueTemp(var Given: Record "BVRX Row"; Got: Record "BVRX Row" temporary)
     begin
-        Log.Look('B', Got);
+        Log.Look('S', Got);
         Log.Change(Given);
     end;
 }
@@ -776,126 +912,126 @@ codeunit 79744 "BVRX Sub C"
     [EventSubscriber(ObjectType::Codeunit, Codeunit::"BVRX Taker", 'OnCod', '', false, false)]
     local procedure TakeOnCod(var Given: Record "BVRX Row"; Got: Record "BVRX Row")
     begin
-        Log.Look('C', Got);
+        Log.Look('S', Got);
         Log.Change(Given);
     end;
 
     [EventSubscriber(ObjectType::Codeunit, Codeunit::"BVRX Taker", 'OnCodTemp', '', false, false)]
     local procedure TakeOnCodTemp(var Given: Record "BVRX Row"; Got: Record "BVRX Row" temporary)
     begin
-        Log.Look('C', Got);
+        Log.Look('S', Got);
         Log.Change(Given);
     end;
 
     [EventSubscriber(ObjectType::Table, Database::"BVRX Row", 'OnTab', '', false, false)]
     local procedure TakeOnTab(var Given: Record "BVRX Row"; Got: Record "BVRX Row")
     begin
-        Log.Look('C', Got);
+        Log.Look('S', Got);
         Log.Change(Given);
     end;
 
     [EventSubscriber(ObjectType::Table, Database::"BVRX Row", 'OnTabTemp', '', false, false)]
     local procedure TakeOnTabTemp(var Given: Record "BVRX Row"; Got: Record "BVRX Row" temporary)
     begin
-        Log.Look('C', Got);
+        Log.Look('S', Got);
         Log.Change(Given);
     end;
 
     [EventSubscriber(ObjectType::Page, Page::"BVRX Page", 'OnPag', '', false, false)]
     local procedure TakeOnPag(var Given: Record "BVRX Row"; Got: Record "BVRX Row")
     begin
-        Log.Look('C', Got);
+        Log.Look('S', Got);
         Log.Change(Given);
     end;
 
     [EventSubscriber(ObjectType::Page, Page::"BVRX Page", 'OnPagTemp', '', false, false)]
     local procedure TakeOnPagTemp(var Given: Record "BVRX Row"; Got: Record "BVRX Row" temporary)
     begin
-        Log.Look('C', Got);
+        Log.Look('S', Got);
         Log.Change(Given);
     end;
 
     [EventSubscriber(ObjectType::Report, Report::"BVRX Report", 'OnRep', '', false, false)]
     local procedure TakeOnRep(var Given: Record "BVRX Row"; Got: Record "BVRX Row")
     begin
-        Log.Look('C', Got);
+        Log.Look('S', Got);
         Log.Change(Given);
     end;
 
     [EventSubscriber(ObjectType::Report, Report::"BVRX Report", 'OnRepTemp', '', false, false)]
     local procedure TakeOnRepTemp(var Given: Record "BVRX Row"; Got: Record "BVRX Row" temporary)
     begin
-        Log.Look('C', Got);
+        Log.Look('S', Got);
         Log.Change(Given);
     end;
 
     [EventSubscriber(ObjectType::Table, Database::"BVRX Row", 'OnTabExt', '', false, false)]
     local procedure TakeOnTabExt(var Given: Record "BVRX Row"; Got: Record "BVRX Row")
     begin
-        Log.Look('C', Got);
+        Log.Look('S', Got);
         Log.Change(Given);
     end;
 
     [EventSubscriber(ObjectType::Table, Database::"BVRX Row", 'OnTabExtTemp', '', false, false)]
     local procedure TakeOnTabExtTemp(var Given: Record "BVRX Row"; Got: Record "BVRX Row" temporary)
     begin
-        Log.Look('C', Got);
+        Log.Look('S', Got);
         Log.Change(Given);
     end;
 
     [EventSubscriber(ObjectType::Page, Page::"BVRX Page", 'OnPagExt', '', false, false)]
     local procedure TakeOnPagExt(var Given: Record "BVRX Row"; Got: Record "BVRX Row")
     begin
-        Log.Look('C', Got);
+        Log.Look('S', Got);
         Log.Change(Given);
     end;
 
     [EventSubscriber(ObjectType::Page, Page::"BVRX Page", 'OnPagExtTemp', '', false, false)]
     local procedure TakeOnPagExtTemp(var Given: Record "BVRX Row"; Got: Record "BVRX Row" temporary)
     begin
-        Log.Look('C', Got);
+        Log.Look('S', Got);
         Log.Change(Given);
     end;
 
     [EventSubscriber(ObjectType::Report, Report::"BVRX Report", 'OnRepExt', '', false, false)]
     local procedure TakeOnRepExt(var Given: Record "BVRX Row"; Got: Record "BVRX Row")
     begin
-        Log.Look('C', Got);
+        Log.Look('S', Got);
         Log.Change(Given);
     end;
 
     [EventSubscriber(ObjectType::Report, Report::"BVRX Report", 'OnRepExtTemp', '', false, false)]
     local procedure TakeOnRepExtTemp(var Given: Record "BVRX Row"; Got: Record "BVRX Row" temporary)
     begin
-        Log.Look('C', Got);
+        Log.Look('S', Got);
         Log.Change(Given);
     end;
 
     [EventSubscriber(ObjectType::XmlPort, Xmlport::"BVRX Port", 'OnXml', '', false, false)]
     local procedure TakeOnXml(var Given: Record "BVRX Row"; Got: Record "BVRX Row")
     begin
-        Log.Look('C', Got);
+        Log.Look('S', Got);
         Log.Change(Given);
     end;
 
     [EventSubscriber(ObjectType::XmlPort, Xmlport::"BVRX Port", 'OnXmlTemp', '', false, false)]
     local procedure TakeOnXmlTemp(var Given: Record "BVRX Row"; Got: Record "BVRX Row" temporary)
     begin
-        Log.Look('C', Got);
+        Log.Look('S', Got);
         Log.Change(Given);
     end;
 
     [EventSubscriber(ObjectType::Query, Query::"BVRX Query", 'OnQue', '', false, false)]
     local procedure TakeOnQue(var Given: Record "BVRX Row"; Got: Record "BVRX Row")
     begin
-        Log.Look('C', Got);
+        Log.Look('S', Got);
         Log.Change(Given);
     end;
 
     [EventSubscriber(ObjectType::Query, Query::"BVRX Query", 'OnQueTemp', '', false, false)]
     local procedure TakeOnQueTemp(var Given: Record "BVRX Row"; Got: Record "BVRX Row" temporary)
     begin
-        Log.Look('C', Got);
+        Log.Look('S', Got);
         Log.Change(Given);
     end;
 }
