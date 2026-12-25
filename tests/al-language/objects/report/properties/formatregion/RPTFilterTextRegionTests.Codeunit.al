@@ -88,7 +88,7 @@ codeunit 90005 "RPT FilterText Region Log"
         Add(Moment, ALTUniversal.GetFilter("Date Field") + ' Format ' + Format(ClosingDate(20390305D)));
     end;
 
-    // The filter text of a day, and of a range from it to the 28th, given to the SetFilter of a record, a FieldRef and a query
+    // The filter text of a day, and of a range from it to the end of its month, given to the SetFilter of a record, a FieldRef and a query
     // again: how many of the days they then hold.
     local procedure AddReadBack(Moment: Text)
     var
@@ -287,7 +287,7 @@ report 90007 "RPT FilterText Region Prop"
 }
 
 // local object: the property FormatRegion with a region no culture has is under test
-report 90009 "RPT FilterText Region Zz"
+report 90305 "RPT FilterText Region Zz"
 {
     FormatRegion = 'zz-ZZ';
     UseRequestPage = false;
@@ -334,7 +334,7 @@ query 90010 "RPT FilterText Region Rows"
 }
 
 // local object: the property FormatRegion of a report that gets a SetTableView, with and without its request page, is under test
-report 90011 "RPT FilterText Region View"
+report 90306 "RPT FilterText Region View"
 {
     FormatRegion = 'de-DE';
     ProcessingOnly = true;
@@ -373,7 +373,7 @@ report 90011 "RPT FilterText Region View"
 }
 
 // local object: a report without the property that is started by SaveAs, its region set in a trigger or on the report variable
-report 90012 "RPT FilterText Region Var"
+report 90307 "RPT FilterText Region Var"
 {
     UseRequestPage = false;
 
@@ -405,7 +405,7 @@ report 90012 "RPT FilterText Region Var"
 }
 
 // local object: the same request page in a report without a region, whose parameters text is under test
-report 90013 "RPT FilterText No Region View"
+report 90308 "RPT FilterText No Region View"
 {
     ProcessingOnly = true;
 
@@ -419,7 +419,7 @@ report 90013 "RPT FilterText No Region View"
 }
 
 // local object: the request page of a report with the property FormatRegion fr-FR, whose date order differs from en-US with the same separator
-report 90014 "RPT FilterText Region View Fr"
+report 90309 "RPT FilterText Region View Fr"
 {
     FormatRegion = 'fr-FR';
     ProcessingOnly = true;
@@ -789,7 +789,7 @@ codeunit 90008 "RPT FilterText Region Tests"
         Initialize();
         ParametersOf(20260305D);
         Observer.Expect('page', '05.03.26');
-        Observer.Expect('parameters', '<?xml version="1.0" standalone="yes"?><ReportParameters name="RPT FilterText Region View" id="90011"><DataItems><DataItem name="Universal">VERSION(1) SORTING(Field1) WHERE(Field8=1(2026-03-05))</DataItem></DataItems></ReportParameters>');
+        Observer.Expect('parameters', '<?xml version="1.0" standalone="yes"?><ReportParameters name="RPT FilterText Region View" id="90306"><DataItems><DataItem name="Universal">VERSION(1) SORTING(Field1) WHERE(Field8=1(2026-03-05))</DataItem></DataItems></ReportParameters>');
         Observer.Verify();
     end;
 
@@ -824,7 +824,7 @@ codeunit 90008 "RPT FilterText Region Tests"
         Initialize();
         ParametersOf(20310305D);
         Observer.Expect('page', '05.03.31');
-        Observer.Expect('parameters', '<?xml version="1.0" standalone="yes"?><ReportParameters name="RPT FilterText Region View" id="90011"><DataItems><DataItem name="Universal">VERSION(1) SORTING(Field1) WHERE(Field8=1(2031-03-05))</DataItem></DataItems></ReportParameters>');
+        Observer.Expect('parameters', '<?xml version="1.0" standalone="yes"?><ReportParameters name="RPT FilterText Region View" id="90306"><DataItems><DataItem name="Universal">VERSION(1) SORTING(Field1) WHERE(Field8=1(2031-03-05))</DataItem></DataItems></ReportParameters>');
         Observer.Verify();
     end;
 
@@ -859,7 +859,7 @@ codeunit 90008 "RPT FilterText Region Tests"
         Initialize();
         ParametersOf(20390305D);
         Observer.Expect('page', '05.03.39');
-        Observer.Expect('parameters', '<?xml version="1.0" standalone="yes"?><ReportParameters name="RPT FilterText Region View" id="90011"><DataItems><DataItem name="Universal">VERSION(1) SORTING(Field1) WHERE(Field8=1(2039-03-05))</DataItem></DataItems></ReportParameters>');
+        Observer.Expect('parameters', '<?xml version="1.0" standalone="yes"?><ReportParameters name="RPT FilterText Region View" id="90306"><DataItems><DataItem name="Universal">VERSION(1) SORTING(Field1) WHERE(Field8=1(2039-03-05))</DataItem></DataItems></ReportParameters>');
         Observer.Verify();
     end;
 
@@ -1167,11 +1167,11 @@ codeunit 90008 "RPT FilterText Region Tests"
         end;
         ObserveLines();
         Observer.Expect('page', '03/05/26..03/05/49');
-        Observer.Expect('parameters', '<?xml version="1.0" standalone="yes"?><ReportParameters name="RPT FilterText No Region View" id="90013"><DataItems><DataItem name="Universal">VERSION(1) SORTING(Field1) WHERE(Field8=1(2026-03-05..2049-03-05))</DataItem></DataItems></ReportParameters>');
+        Observer.Expect('parameters', '<?xml version="1.0" standalone="yes"?><ReportParameters name="RPT FilterText No Region View" id="90308"><DataItems><DataItem name="Universal">VERSION(1) SORTING(Field1) WHERE(Field8=1(2026-03-05..2049-03-05))</DataItem></DataItems></ReportParameters>');
         Observer.Expect('page', '03/05/31..03/05/49');
-        Observer.Expect('parameters', '<?xml version="1.0" standalone="yes"?><ReportParameters name="RPT FilterText No Region View" id="90013"><DataItems><DataItem name="Universal">VERSION(1) SORTING(Field1) WHERE(Field8=1(2031-03-05..2049-03-05))</DataItem></DataItems></ReportParameters>');
+        Observer.Expect('parameters', '<?xml version="1.0" standalone="yes"?><ReportParameters name="RPT FilterText No Region View" id="90308"><DataItems><DataItem name="Universal">VERSION(1) SORTING(Field1) WHERE(Field8=1(2031-03-05..2049-03-05))</DataItem></DataItems></ReportParameters>');
         Observer.Expect('page', '03/05/39..03/05/49');
-        Observer.Expect('parameters', '<?xml version="1.0" standalone="yes"?><ReportParameters name="RPT FilterText No Region View" id="90013"><DataItems><DataItem name="Universal">VERSION(1) SORTING(Field1) WHERE(Field8=1(2039-03-05..2049-03-05))</DataItem></DataItems></ReportParameters>');
+        Observer.Expect('parameters', '<?xml version="1.0" standalone="yes"?><ReportParameters name="RPT FilterText No Region View" id="90308"><DataItems><DataItem name="Universal">VERSION(1) SORTING(Field1) WHERE(Field8=1(2039-03-05..2049-03-05))</DataItem></DataItems></ReportParameters>');
         Observer.Verify();
     end;
 
