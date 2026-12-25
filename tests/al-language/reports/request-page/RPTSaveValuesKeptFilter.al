@@ -71,6 +71,24 @@ report 88171 "RPT SVS Kept Proc"
     end;
 }
 
+codeunit 88175 "RPT SVS Kept Data Log"
+{
+    SingleInstance = true;
+    var
+        Events: Text;
+
+    procedure Add(Entry: Text)
+    begin
+        Events += Entry + ';';
+    end;
+
+    procedure Take() Result: Text
+    begin
+        Result := Events;
+        Events := '';
+    end;
+}
+
 report 88172 "RPT SVS Kept Data"
 {
     DefaultLayout = RDLC;
@@ -110,7 +128,7 @@ report 88172 "RPT SVS Kept Data"
     end;
 
     var
-        Log: Codeunit "RPT SVS Kept Log";
+        Log: Codeunit "RPT SVS Kept Data Log";
         Qty: Integer;
 
     procedure GetQty(): Integer
@@ -399,7 +417,7 @@ codeunit 88174 "RPT SVS Kept Data Tests"
 
     var
         Obs: Codeunit "Probe Observer";
-        Log: Codeunit "RPT SVS Kept Log";
+        Log: Codeunit "RPT SVS Kept Data Log";
         Mode: Option Store23,Store45,Read;
 
     local procedure Store(NewMode: Option Store23,Store45,Read)
