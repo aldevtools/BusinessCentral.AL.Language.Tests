@@ -2,7 +2,7 @@
 // Scope: in-scope
 // Fixtures used: ALT Universal (60000)
 //
-// The pages of the Cnt_* cells of NoSrcPartOwnUpdateCounts.al (al-runner issue 10372): the Sib_All_* Document with two and with three
+// The pages of the Cnt_* cells of NoSrcPartOwnUpdate.al (al-runner issue 10372): the Sib_All_* Document with two and with three
 // of each thing beside the sourceless part. The parts reuse the pages of NoSrcPartOwnUpdatePages.al and
 // NoSrcPartOwnUpdateSiblingsPages.al.
 
