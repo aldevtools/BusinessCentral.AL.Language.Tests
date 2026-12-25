@@ -24,7 +24,7 @@
 // BC versions: 27, 28, 29
 
 // local object: the row triggers of the part are what the tests read.
-page 81900 "LT PRV Part D"
+page 83000 "LT PRV Part D"
 {
     PageType = ListPart;
     SourceTable = "LT PRV Line";
@@ -115,7 +115,7 @@ page 81900 "LT PRV Part D"
     end;
 }
 // local object: the row triggers of the part are what the tests read.
-page 81901 "LT PRV Part DP"
+page 83001 "LT PRV Part DP"
 {
     PageType = ListPart;
     SourceTable = "LT PRV Line";
@@ -188,7 +188,7 @@ page 81901 "LT PRV Part DP"
     end;
 }
 // local object: the row triggers of the part are what the tests read.
-page 81902 "LT PRV Part A"
+page 83002 "LT PRV Part A"
 {
     PageType = ListPart;
     SourceTable = "LT PRV Line";
@@ -279,7 +279,7 @@ page 81902 "LT PRV Part A"
     end;
 }
 // local object: the row triggers of the part are what the tests read.
-page 81903 "LT PRV Part AP"
+page 83003 "LT PRV Part AP"
 {
     PageType = ListPart;
     SourceTable = "LT PRV Line";
@@ -352,7 +352,7 @@ page 81903 "LT PRV Part AP"
     end;
 }
 // local object: the page type and the part control of the host are what the tests compare.
-page 81904 "LT PRV Host MLfT"
+page 83004 "LT PRV Host MLfT"
 {
     PageType = ListPlus;
     SourceTable = "LT PRV Head";
@@ -439,7 +439,7 @@ page 81904 "LT PRV Host MLfT"
     end;
 }
 // local object: the page type and the part control of the host are what the tests compare.
-page 81905 "LT PRV Host MLfP"
+page 83005 "LT PRV Host MLfP"
 {
     PageType = ListPlus;
     SourceTable = "LT PRV Head";
@@ -526,7 +526,7 @@ page 81905 "LT PRV Host MLfP"
     end;
 }
 // local object: the page type and the part control of the host are what the tests compare.
-page 81906 "LT PRV Host MDscT"
+page 83006 "LT PRV Host MDscT"
 {
     PageType = ListPlus;
     SourceTable = "LT PRV Head";
@@ -613,7 +613,7 @@ page 81906 "LT PRV Host MDscT"
     end;
 }
 // local object: the page type and the part control of the host are what the tests compare.
-page 81907 "LT PRV Host MDscP"
+page 83007 "LT PRV Host MDscP"
 {
     PageType = ListPlus;
     SourceTable = "LT PRV Head";
@@ -700,7 +700,7 @@ page 81907 "LT PRV Host MDscP"
     end;
 }
 // local object: the page type and the part control of the host are what the tests compare.
-page 81908 "LT PRV Host MAscT"
+page 83008 "LT PRV Host MAscT"
 {
     PageType = ListPlus;
     SourceTable = "LT PRV Head";
@@ -787,7 +787,7 @@ page 81908 "LT PRV Host MAscT"
     end;
 }
 // local object: the page type and the part control of the host are what the tests compare.
-page 81909 "LT PRV Host MAscP"
+page 83009 "LT PRV Host MAscP"
 {
     PageType = ListPlus;
     SourceTable = "LT PRV Head";
@@ -874,7 +874,7 @@ page 81909 "LT PRV Host MAscP"
     end;
 }
 // local object: the page type and the part control of the host are what the tests compare.
-page 81910 "LT PRV Host MBothT"
+page 83010 "LT PRV Host MBothT"
 {
     PageType = ListPlus;
     SourceTable = "LT PRV Head";
@@ -961,7 +961,7 @@ page 81910 "LT PRV Host MBothT"
     end;
 }
 // local object: the page type and the part control of the host are what the tests compare.
-page 81911 "LT PRV Host MBothP"
+page 83014 "LT PRV Host MBothP"
 {
     PageType = ListPlus;
     SourceTable = "LT PRV Head";
@@ -1048,7 +1048,7 @@ page 81911 "LT PRV Host MBothP"
     end;
 }
 // local object: the page type and the part control of the host are what the tests compare.
-page 81912 "LT PRV Host MViewT"
+page 83019 "LT PRV Host MViewT"
 {
     PageType = ListPlus;
     SourceTable = "LT PRV Head";
@@ -1135,7 +1135,7 @@ page 81912 "LT PRV Host MViewT"
     end;
 }
 // local object: the page type and the part control of the host are what the tests compare.
-page 81913 "LT PRV Host MViewP"
+page 83021 "LT PRV Host MViewP"
 {
     PageType = ListPlus;
     SourceTable = "LT PRV Head";
@@ -1222,7 +1222,7 @@ page 81913 "LT PRV Host MViewP"
     end;
 }
 // local object: the page type and the part control of the host are what the tests compare.
-page 81914 "LT PRV Host MGrpT"
+page 83023 "LT PRV Host MGrpT"
 {
     PageType = ListPlus;
     SourceTable = "LT PRV Head";
@@ -1313,7 +1313,7 @@ page 81914 "LT PRV Host MGrpT"
     end;
 }
 // local object: the page type and the part control of the host are what the tests compare.
-page 81915 "LT PRV Host MGrpP"
+page 83025 "LT PRV Host MGrpP"
 {
     PageType = ListPlus;
     SourceTable = "LT PRV Head";
@@ -1404,7 +1404,7 @@ page 81915 "LT PRV Host MGrpP"
     end;
 }
 // local object: the page type and the part control of the host are what the tests compare.
-page 81916 "LT PRV Host MGrpOwnT"
+page 83026 "LT PRV Host MGrpOwnT"
 {
     PageType = ListPlus;
     SourceTable = "LT PRV Head";
@@ -1495,7 +1495,7 @@ page 81916 "LT PRV Host MGrpOwnT"
     end;
 }
 // local object: the page type and the part control of the host are what the tests compare.
-page 81917 "LT PRV Host MGrpOwnP"
+page 83028 "LT PRV Host MGrpOwnP"
 {
     PageType = ListPlus;
     SourceTable = "LT PRV Head";
@@ -1587,7 +1587,7 @@ page 81917 "LT PRV Host MGrpOwnP"
 }
 
 // local object: the steps of the new hosts and their routes are what the tests compare.
-codeunit 81918 "LT PRV Part Reads Cells Tests"
+codeunit 83000 "LT PRV Part Reads Cells Tests"
 {
     Subtype = Test;
 
