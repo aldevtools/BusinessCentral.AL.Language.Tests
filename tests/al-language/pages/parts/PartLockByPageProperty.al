@@ -11,7 +11,7 @@
 //   turns the variable the part controls read.
 // BC versions: 27, 28, 29
 
-page 68016 "LT PLK Lines"
+page 68016 "LT PKL Lines"
 {
     PageType = ListPart;
     SourceTable = "LT PEM Line";
@@ -60,11 +60,11 @@ page 68016 "LT PLK Lines"
     end;
 
     var
-        Mode: Codeunit "LT PLK Mode";
+        Mode: Codeunit "LT PKL Mode";
         FreeValue: Decimal;
 }
 
-page 68023 "LT PLK Card"
+page 68023 "LT PKL Card"
 {
     PageType = Card;
     SourceTable = "LT PEM Head";
@@ -81,50 +81,50 @@ page 68023 "LT PLK Card"
                 field(OpenF; Rec.Open) { ApplicationArea = All; }
                 field(HostFree; HostFreeValue) { ApplicationArea = All; Caption = 'Host Free'; }
             }
-            part(EdFlag; "LT PLK Lines")
+            part(EdFlag; "LT PKL Lines")
             {
                 ApplicationArea = All;
                 Editable = Flag;
                 SubPageLink = Head = field("No.");
             }
-            part(EnFlag; "LT PLK Lines")
+            part(EnFlag; "LT PKL Lines")
             {
                 ApplicationArea = All;
                 Enabled = Flag;
                 SubPageLink = Head = field("No.");
             }
-            part(Both; "LT PLK Lines")
+            part(Both; "LT PKL Lines")
             {
                 ApplicationArea = All;
                 Editable = Flag;
                 Enabled = Flag;
                 SubPageLink = Head = field("No.");
             }
-            part(EdOff; "LT PLK Lines")
+            part(EdOff; "LT PKL Lines")
             {
                 ApplicationArea = All;
                 Editable = false;
                 SubPageLink = Head = field("No.");
             }
-            part(EnOff; "LT PLK Lines")
+            part(EnOff; "LT PKL Lines")
             {
                 ApplicationArea = All;
                 Enabled = false;
                 SubPageLink = Head = field("No.");
             }
-            part(EdOn; "LT PLK Lines")
+            part(EdOn; "LT PKL Lines")
             {
                 ApplicationArea = All;
                 Editable = true;
                 SubPageLink = Head = field("No.");
             }
-            part(EnOn; "LT PLK Lines")
+            part(EnOn; "LT PKL Lines")
             {
                 ApplicationArea = All;
                 Enabled = true;
                 SubPageLink = Head = field("No.");
             }
-            part(Plain; "LT PLK Lines")
+            part(Plain; "LT PKL Lines")
             {
                 ApplicationArea = All;
                 SubPageLink = Head = field("No.");
@@ -167,12 +167,12 @@ page 68023 "LT PLK Card"
     end;
 
     var
-        Mode: Codeunit "LT PLK Mode";
+        Mode: Codeunit "LT PKL Mode";
         Flag: Boolean;
         HostFreeValue: Integer;
 }
 
-page 68024 "LT PLK Document"
+page 68024 "LT PKL Document"
 {
     PageType = Document;
     SourceTable = "LT PEM Head";
@@ -189,50 +189,50 @@ page 68024 "LT PLK Document"
                 field(OpenF; Rec.Open) { ApplicationArea = All; }
                 field(HostFree; HostFreeValue) { ApplicationArea = All; Caption = 'Host Free'; }
             }
-            part(EdFlag; "LT PLK Lines")
+            part(EdFlag; "LT PKL Lines")
             {
                 ApplicationArea = All;
                 Editable = Flag;
                 SubPageLink = Head = field("No.");
             }
-            part(EnFlag; "LT PLK Lines")
+            part(EnFlag; "LT PKL Lines")
             {
                 ApplicationArea = All;
                 Enabled = Flag;
                 SubPageLink = Head = field("No.");
             }
-            part(Both; "LT PLK Lines")
+            part(Both; "LT PKL Lines")
             {
                 ApplicationArea = All;
                 Editable = Flag;
                 Enabled = Flag;
                 SubPageLink = Head = field("No.");
             }
-            part(EdOff; "LT PLK Lines")
+            part(EdOff; "LT PKL Lines")
             {
                 ApplicationArea = All;
                 Editable = false;
                 SubPageLink = Head = field("No.");
             }
-            part(EnOff; "LT PLK Lines")
+            part(EnOff; "LT PKL Lines")
             {
                 ApplicationArea = All;
                 Enabled = false;
                 SubPageLink = Head = field("No.");
             }
-            part(EdOn; "LT PLK Lines")
+            part(EdOn; "LT PKL Lines")
             {
                 ApplicationArea = All;
                 Editable = true;
                 SubPageLink = Head = field("No.");
             }
-            part(EnOn; "LT PLK Lines")
+            part(EnOn; "LT PKL Lines")
             {
                 ApplicationArea = All;
                 Enabled = true;
                 SubPageLink = Head = field("No.");
             }
-            part(Plain; "LT PLK Lines")
+            part(Plain; "LT PKL Lines")
             {
                 ApplicationArea = All;
                 SubPageLink = Head = field("No.");
@@ -275,12 +275,12 @@ page 68024 "LT PLK Document"
     end;
 
     var
-        Mode: Codeunit "LT PLK Mode";
+        Mode: Codeunit "LT PKL Mode";
         Flag: Boolean;
         HostFreeValue: Integer;
 }
 
-page 68028 "LT PLK Caller"
+page 68028 "LT PKL Caller"
 {
     PageType = Card;
     SourceTable = "LT PEM Line";
@@ -291,10 +291,10 @@ page 68028 "LT PLK Caller"
     {
         area(Content)
         {
-            field(DrillCard; Rec.Quantity) { ApplicationArea = All; DrillDownPageId = "LT PLK Card"; }
-            field(DrillDocument; Rec.Quantity) { ApplicationArea = All; DrillDownPageId = "LT PLK Document"; }
-            field(LookupCard; Rec.Head) { ApplicationArea = All; TableRelation = "LT PEM Head"; LookupPageId = "LT PLK Card"; }
-            field(LookupDocument; Rec.Head) { ApplicationArea = All; TableRelation = "LT PEM Head"; LookupPageId = "LT PLK Document"; }
+            field(DrillCard; Rec.Quantity) { ApplicationArea = All; DrillDownPageId = "LT PKL Card"; }
+            field(DrillDocument; Rec.Quantity) { ApplicationArea = All; DrillDownPageId = "LT PKL Document"; }
+            field(LookupCard; Rec.Head) { ApplicationArea = All; TableRelation = "LT PEM Head"; LookupPageId = "LT PKL Card"; }
+            field(LookupDocument; Rec.Head) { ApplicationArea = All; TableRelation = "LT PEM Head"; LookupPageId = "LT PKL Document"; }
         }
     }
 
@@ -302,13 +302,13 @@ page 68028 "LT PLK Caller"
     {
         area(Processing)
         {
-            action(ViewCard) { ApplicationArea = All; Caption = 'View Card'; RunObject = page "LT PLK Card"; RunPageMode = View; }
-            action(ViewDocument) { ApplicationArea = All; Caption = 'View Document'; RunObject = page "LT PLK Document"; RunPageMode = View; }
+            action(ViewCard) { ApplicationArea = All; Caption = 'View Card'; RunObject = page "LT PKL Card"; RunPageMode = View; }
+            action(ViewDocument) { ApplicationArea = All; Caption = 'View Document'; RunObject = page "LT PKL Document"; RunPageMode = View; }
         }
     }
 }
 
-codeunit 68010 "LT PLK Mode"
+codeunit 68010 "LT PKL Mode"
 {
     SingleInstance = true;
 
@@ -368,13 +368,13 @@ codeunit 68010 "LT PLK Mode"
     end;
 }
 
-codeunit 68012 "LT PLK Tests"
+codeunit 68012 "LT PKL Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;
 
     var
-        Mode: Codeunit "LT PLK Mode";
+        Mode: Codeunit "LT PKL Mode";
 
     local procedure Initialize(var Head: Record "LT PEM Head"; var CallerLine: Record "LT PEM Line"; Flag: Boolean; WithRow: Boolean)
     begin
@@ -405,7 +405,7 @@ codeunit 68012 "LT PLK Tests"
         exit('N');
     end;
 
-    local procedure ReadCard(var Host: TestPage "LT PLK Card")
+    local procedure ReadCard(var Host: TestPage "LT PKL Card")
     begin
         Mode.Add(
             'EdFlag ' + YN(Host.EdFlag.Quantity.Editable()) + YN(Host.EdFlag.Quantity.Enabled()) + YN(Host.EdFlag.Free.Editable()) + YN(Host.EdFlag.Free.Enabled()) + YN(Host.EdFlag."No.".Editable()) + YN(Host.EdFlag."No.".Enabled()) + YN(Host.EdFlag.LockPart.Enabled()) +
@@ -419,7 +419,7 @@ codeunit 68012 "LT PLK Tests"
         Mode.Add(YN(Host.Editable()) + YN(Host.OpenF.Editable()) + YN(Host.OpenF.Enabled()) + YN(Host.HostFree.Editable()));
     end;
 
-    local procedure UseCard(var Host: TestPage "LT PLK Card")
+    local procedure UseCard(var Host: TestPage "LT PKL Card")
     begin
         if Mode.HostLocksInAction() then
             Host.LockHost.Invoke();
@@ -439,18 +439,18 @@ codeunit 68012 "LT PLK Tests"
     end;
 
     [ModalPageHandler]
-    procedure ModalCard(var Host: TestPage "LT PLK Card")
+    procedure ModalCard(var Host: TestPage "LT PKL Card")
     begin
         UseCard(Host);
     end;
 
     [PageHandler]
-    procedure HandleCard(var Host: TestPage "LT PLK Card")
+    procedure HandleCard(var Host: TestPage "LT PKL Card")
     begin
         UseCard(Host);
     end;
 
-    local procedure ReadDocument(var Host: TestPage "LT PLK Document")
+    local procedure ReadDocument(var Host: TestPage "LT PKL Document")
     begin
         Mode.Add(
             'EdFlag ' + YN(Host.EdFlag.Quantity.Editable()) + YN(Host.EdFlag.Quantity.Enabled()) + YN(Host.EdFlag.Free.Editable()) + YN(Host.EdFlag.Free.Enabled()) + YN(Host.EdFlag."No.".Editable()) + YN(Host.EdFlag."No.".Enabled()) + YN(Host.EdFlag.LockPart.Enabled()) +
@@ -464,7 +464,7 @@ codeunit 68012 "LT PLK Tests"
         Mode.Add(YN(Host.Editable()) + YN(Host.OpenF.Editable()) + YN(Host.OpenF.Enabled()) + YN(Host.HostFree.Editable()));
     end;
 
-    local procedure UseDocument(var Host: TestPage "LT PLK Document")
+    local procedure UseDocument(var Host: TestPage "LT PKL Document")
     begin
         if Mode.HostLocksInAction() then
             Host.LockHost.Invoke();
@@ -484,13 +484,13 @@ codeunit 68012 "LT PLK Tests"
     end;
 
     [ModalPageHandler]
-    procedure ModalDocument(var Host: TestPage "LT PLK Document")
+    procedure ModalDocument(var Host: TestPage "LT PKL Document")
     begin
         UseDocument(Host);
     end;
 
     [PageHandler]
-    procedure HandleDocument(var Host: TestPage "LT PLK Document")
+    procedure HandleDocument(var Host: TestPage "LT PKL Document")
     begin
         UseDocument(Host);
     end;
@@ -501,14 +501,14 @@ codeunit 68012 "LT PLK Tests"
         CallerLine: Record "LT PEM Line";
     begin
         Initialize(Head, CallerLine, Flag, WithRow);
-        Page.RunModal(Page::"LT PLK Card", Head);
+        Page.RunModal(Page::"LT PKL Card", Head);
     end;
 
     local procedure RunVariableCard(Flag: Boolean; WithRow: Boolean)
     var
         Head: Record "LT PEM Head";
         CallerLine: Record "LT PEM Line";
-        HostPage: Page "LT PLK Card";
+        HostPage: Page "LT PKL Card";
     begin
         Initialize(Head, CallerLine, Flag, WithRow);
         HostPage.SetRecord(Head);
@@ -519,7 +519,7 @@ codeunit 68012 "LT PLK Tests"
     var
         Head: Record "LT PEM Head";
         CallerLine: Record "LT PEM Line";
-        HostPage: Page "LT PLK Card";
+        HostPage: Page "LT PKL Card";
     begin
         Initialize(Head, CallerLine, Flag, WithRow);
         HostPage.Editable(false);
@@ -531,7 +531,7 @@ codeunit 68012 "LT PLK Tests"
     var
         Head: Record "LT PEM Head";
         CallerLine: Record "LT PEM Line";
-        Caller: TestPage "LT PLK Caller";
+        Caller: TestPage "LT PKL Caller";
     begin
         Initialize(Head, CallerLine, Flag, WithRow);
         Caller.OpenEdit();
@@ -544,7 +544,7 @@ codeunit 68012 "LT PLK Tests"
     var
         Head: Record "LT PEM Head";
         CallerLine: Record "LT PEM Line";
-        Caller: TestPage "LT PLK Caller";
+        Caller: TestPage "LT PKL Caller";
     begin
         Initialize(Head, CallerLine, Flag, WithRow);
         Caller.OpenEdit();
@@ -557,7 +557,7 @@ codeunit 68012 "LT PLK Tests"
     var
         Head: Record "LT PEM Head";
         CallerLine: Record "LT PEM Line";
-        Host: TestPage "LT PLK Card";
+        Host: TestPage "LT PKL Card";
     begin
         Initialize(Head, CallerLine, Flag, WithRow);
         Host.OpenEdit();
@@ -570,7 +570,7 @@ codeunit 68012 "LT PLK Tests"
     var
         Head: Record "LT PEM Head";
         CallerLine: Record "LT PEM Line";
-        Host: TestPage "LT PLK Card";
+        Host: TestPage "LT PKL Card";
     begin
         Initialize(Head, CallerLine, Flag, WithRow);
         Host.OpenView();
@@ -583,7 +583,7 @@ codeunit 68012 "LT PLK Tests"
     var
         Head: Record "LT PEM Head";
         CallerLine: Record "LT PEM Line";
-        Caller: TestPage "LT PLK Caller";
+        Caller: TestPage "LT PKL Caller";
     begin
         Initialize(Head, CallerLine, Flag, WithRow);
         Caller.OpenEdit();
@@ -598,14 +598,14 @@ codeunit 68012 "LT PLK Tests"
         CallerLine: Record "LT PEM Line";
     begin
         Initialize(Head, CallerLine, Flag, WithRow);
-        Page.RunModal(Page::"LT PLK Document", Head);
+        Page.RunModal(Page::"LT PKL Document", Head);
     end;
 
     local procedure RunVariableDocument(Flag: Boolean; WithRow: Boolean)
     var
         Head: Record "LT PEM Head";
         CallerLine: Record "LT PEM Line";
-        HostPage: Page "LT PLK Document";
+        HostPage: Page "LT PKL Document";
     begin
         Initialize(Head, CallerLine, Flag, WithRow);
         HostPage.SetRecord(Head);
@@ -616,7 +616,7 @@ codeunit 68012 "LT PLK Tests"
     var
         Head: Record "LT PEM Head";
         CallerLine: Record "LT PEM Line";
-        HostPage: Page "LT PLK Document";
+        HostPage: Page "LT PKL Document";
     begin
         Initialize(Head, CallerLine, Flag, WithRow);
         HostPage.Editable(false);
@@ -628,7 +628,7 @@ codeunit 68012 "LT PLK Tests"
     var
         Head: Record "LT PEM Head";
         CallerLine: Record "LT PEM Line";
-        Caller: TestPage "LT PLK Caller";
+        Caller: TestPage "LT PKL Caller";
     begin
         Initialize(Head, CallerLine, Flag, WithRow);
         Caller.OpenEdit();
@@ -641,7 +641,7 @@ codeunit 68012 "LT PLK Tests"
     var
         Head: Record "LT PEM Head";
         CallerLine: Record "LT PEM Line";
-        Caller: TestPage "LT PLK Caller";
+        Caller: TestPage "LT PKL Caller";
     begin
         Initialize(Head, CallerLine, Flag, WithRow);
         Caller.OpenEdit();
@@ -654,7 +654,7 @@ codeunit 68012 "LT PLK Tests"
     var
         Head: Record "LT PEM Head";
         CallerLine: Record "LT PEM Line";
-        Host: TestPage "LT PLK Document";
+        Host: TestPage "LT PKL Document";
     begin
         Initialize(Head, CallerLine, Flag, WithRow);
         Host.OpenEdit();
@@ -667,7 +667,7 @@ codeunit 68012 "LT PLK Tests"
     var
         Head: Record "LT PEM Head";
         CallerLine: Record "LT PEM Line";
-        Host: TestPage "LT PLK Document";
+        Host: TestPage "LT PKL Document";
     begin
         Initialize(Head, CallerLine, Flag, WithRow);
         Host.OpenView();
@@ -680,7 +680,7 @@ codeunit 68012 "LT PLK Tests"
     var
         Head: Record "LT PEM Head";
         CallerLine: Record "LT PEM Line";
-        Caller: TestPage "LT PLK Caller";
+        Caller: TestPage "LT PKL Caller";
     begin
         Initialize(Head, CallerLine, Flag, WithRow);
         Caller.OpenEdit();

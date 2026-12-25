@@ -6,7 +6,7 @@
 // Probe (al-runner pull request 11844): Editable() and Enabled() of such a field, host opened by OpenEdit and OpenView.
 // BC versions: 27, 28, 29
 
-table 68005 "LT PLT Row"
+table 68005 "LT PKT Row"
 {
     DataClassification = SystemMetadata;
 
@@ -28,10 +28,10 @@ table 68005 "LT PLT Row"
     }
 }
 
-page 68062 "LT PLT Lines"
+page 68062 "LT PKT Lines"
 {
     PageType = ListPart;
-    SourceTable = "LT PLT Row";
+    SourceTable = "LT PKT Row";
     ApplicationArea = All;
     UsageCategory = None;
 
@@ -48,7 +48,7 @@ page 68062 "LT PLT Lines"
     }
 }
 
-page 68063 "LT PLT Card"
+page 68063 "LT PKT Card"
 {
     PageType = Card;
     SourceTable = "LT PLN Head";
@@ -59,30 +59,30 @@ page 68063 "LT PLT Card"
     {
         area(Content)
         {
-            part(Plain; "LT PLT Lines")
+            part(Plain; "LT PKT Lines")
             {
                 ApplicationArea = All;
                 SubPageLink = Head = field("No.");
             }
-            part(EdFlag; "LT PLT Lines")
+            part(EdFlag; "LT PKT Lines")
             {
                 ApplicationArea = All;
                 Editable = Flag;
                 SubPageLink = Head = field("No.");
             }
-            part(EnFlag; "LT PLT Lines")
+            part(EnFlag; "LT PKT Lines")
             {
                 ApplicationArea = All;
                 Enabled = Flag;
                 SubPageLink = Head = field("No.");
             }
-            part(EdOn; "LT PLT Lines")
+            part(EdOn; "LT PKT Lines")
             {
                 ApplicationArea = All;
                 Editable = true;
                 SubPageLink = Head = field("No.");
             }
-            part(EdOff; "LT PLT Lines")
+            part(EdOff; "LT PKT Lines")
             {
                 ApplicationArea = All;
                 Editable = false;
@@ -100,7 +100,7 @@ page 68063 "LT PLT Card"
         Flag: Boolean;
 }
 
-codeunit 68016 "LT PLT Tests"
+codeunit 68016 "LT PKT Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -132,8 +132,8 @@ codeunit 68016 "LT PLT Tests"
     local procedure RunOpenEdit(NewFlag: Boolean) Result: Text
     var
         Head: Record "LT PLN Head";
-        Line: Record "LT PLT Row";
-        Host: TestPage "LT PLT Card";
+        Line: Record "LT PKT Row";
+        Host: TestPage "LT PKT Card";
     begin
         Line.DeleteAll();
         Head.DeleteAll();
@@ -152,8 +152,8 @@ codeunit 68016 "LT PLT Tests"
     local procedure RunOpenView(NewFlag: Boolean) Result: Text
     var
         Head: Record "LT PLN Head";
-        Line: Record "LT PLT Row";
-        Host: TestPage "LT PLT Card";
+        Line: Record "LT PKT Row";
+        Host: TestPage "LT PKT Card";
     begin
         Line.DeleteAll();
         Head.DeleteAll();
