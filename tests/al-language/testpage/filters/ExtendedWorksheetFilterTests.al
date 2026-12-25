@@ -14,8 +14,12 @@
 //     PartExt  a FactBox part (OnAfterGetCurrRecord) that has a page extension with a control and OnAfterGetCurrRecord
 //   Six rows: DocType Quote, Order, Return Order, Quote, Order, Return Order; IsHist on rows 3 and 6. The cursor starts on row 3.
 //   Observed, each with the triggers that ran since the previous one (R = OnAfterGetRecord, C = OnAfterGetCurrRecord,
-//   P and PX = OnAfterGetCurrRecord of the part and of its extension, with the row id): open, set
+//   P and PX = OnAfterGetCurrRecord of the part and of its extension, with the row id; OnOpenPage of the page extension on host TrigExt; OnInsert
+//   of the source table on TabTrig and Both, ExtOnBeforeInsert and ExtOnAfterInsert of its table extension on TabExt and Both): open, set
 //   (Y when SetFilter returned without an error), get (both filters), id (the current row), ids (a walk from First).
+// Results (27.5, 28.5 and 29.0 alike): every host gives the filters and rows of host Plain. SetFilter with =0, =1 or =Order raises nothing and sets no
+//   filter; a filter that was set before stays. <>Order applies. The page then stands on the first row of the view, and only the row triggers of
+//   the page and of its part run, no table trigger.
 // Not measured: an Enum with a value from an enumextension, other part triggers (WorksheetFactBoxAfterFilterTests.al
 //   has those on parts without an extension).
 // BC versions: 27.5, 28.5, 29.0
@@ -341,314 +345,553 @@ codeunit 80018 "XA HXF Tests"
     end;
 
     [Test]
-    procedure Plain_Edit_EqZero_Boolean()
+    procedure Plain_Edit_EqZero_Boolean_NoFilter()
+    // CLAIM: OpenEdit, host Plain (no extension, a table without code (control)), SetFilter with =0 on the Boolean field: no error and no filter.
     begin
         Initialize();
         CellPlain(true, true, '=0', false);
-        Observer.Finish();
+        Observer.Expect('open', '3:');
+        Observer.Expect('set', 'Y:');
+        Observer.Expect('get', '&');
+        Observer.Expect('id', '1:');
+        Observer.Expect('ids', '1,2,3,4,5,6,:');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure Plain_Edit_EqOne_Boolean()
+    procedure Plain_Edit_EqOne_Boolean_NoFilter()
+    // CLAIM: OpenEdit, host Plain (no extension, a table without code (control)), SetFilter with =1 on the Boolean field: no error and no filter.
     begin
         Initialize();
         CellPlain(true, true, '=1', false);
-        Observer.Finish();
+        Observer.Expect('open', '3:');
+        Observer.Expect('set', 'Y:');
+        Observer.Expect('get', '&');
+        Observer.Expect('id', '1:');
+        Observer.Expect('ids', '1,2,3,4,5,6,:');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure Plain_Edit_EqOrder_Enum()
+    procedure Plain_Edit_EqOrder_Enum_NoFilter()
+    // CLAIM: OpenEdit, host Plain (no extension, a table without code (control)), SetFilter with =Order on the Enum field: no error and no filter.
     begin
         Initialize();
         CellPlain(true, false, '=Order', false);
-        Observer.Finish();
+        Observer.Expect('open', '3:');
+        Observer.Expect('set', 'Y:');
+        Observer.Expect('get', '&');
+        Observer.Expect('id', '1:');
+        Observer.Expect('ids', '1,2,3,4,5,6,:');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure Plain_Edit_NotOrder_Enum()
+    procedure Plain_Edit_NotOrder_Enum_FilterApplied()
+    // CLAIM: OpenEdit, host Plain (no extension, a table without code (control)), SetFilter with <>Order on the Enum field: the filter applies.
     begin
         Initialize();
         CellPlain(true, false, '<>Order', false);
-        Observer.Finish();
+        Observer.Expect('open', '3:');
+        Observer.Expect('set', 'Y:');
+        Observer.Expect('get', '<>1&');
+        Observer.Expect('id', '1:');
+        Observer.Expect('ids', '1,3,4,6,:');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure Plain_Edit_EqOrder_AfterNotQuote()
+    procedure Plain_Edit_EqOrder_AfterNotQuote_EarlierFilterStays()
+    // CLAIM: OpenEdit, host Plain (no extension, a table without code (control)), SetFilter with <>Quote and then =Order on the Enum field: the first filter stays.
     begin
         Initialize();
         CellPlain(true, false, '=Order', true);
-        Observer.Finish();
+        Observer.Expect('open', '3:');
+        Observer.Expect('set', 'Y:');
+        Observer.Expect('get', '<>0&');
+        Observer.Expect('id', '2:');
+        Observer.Expect('ids', '2,3,5,6,:');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure Plain_View_EqOne_Boolean()
+    procedure Plain_View_EqOne_Boolean_NoFilter()
+    // CLAIM: OpenView, host Plain (no extension, a table without code (control)), SetFilter with =1 on the Boolean field: no error and no filter.
     begin
         Initialize();
         CellPlain(false, true, '=1', false);
-        Observer.Finish();
+        Observer.Expect('open', '3:');
+        Observer.Expect('set', 'Y:');
+        Observer.Expect('get', '&');
+        Observer.Expect('id', '1:');
+        Observer.Expect('ids', '1,2,3,4,5,6,:');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure Plain_View_EqOrder_Enum()
+    procedure Plain_View_EqOrder_Enum_NoFilter()
+    // CLAIM: OpenView, host Plain (no extension, a table without code (control)), SetFilter with =Order on the Enum field: no error and no filter.
     begin
         Initialize();
         CellPlain(false, false, '=Order', false);
-        Observer.Finish();
+        Observer.Expect('open', '3:');
+        Observer.Expect('set', 'Y:');
+        Observer.Expect('get', '&');
+        Observer.Expect('id', '1:');
+        Observer.Expect('ids', '1,2,3,4,5,6,:');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure CtlExt_Edit_EqZero_Boolean()
+    procedure CtlExt_Edit_EqZero_Boolean_NoFilter()
+    // CLAIM: OpenEdit, host CtlExt (a page extension with a control and an action), SetFilter with =0 on the Boolean field: no error and no filter.
     begin
         Initialize();
         CellCtlExt(true, true, '=0', false);
-        Observer.Finish();
+        Observer.Expect('open', '3:');
+        Observer.Expect('set', 'Y:');
+        Observer.Expect('get', '&');
+        Observer.Expect('id', '1:');
+        Observer.Expect('ids', '1,2,3,4,5,6,:');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure CtlExt_Edit_EqOne_Boolean()
+    procedure CtlExt_Edit_EqOne_Boolean_NoFilter()
+    // CLAIM: OpenEdit, host CtlExt (a page extension with a control and an action), SetFilter with =1 on the Boolean field: no error and no filter.
     begin
         Initialize();
         CellCtlExt(true, true, '=1', false);
-        Observer.Finish();
+        Observer.Expect('open', '3:');
+        Observer.Expect('set', 'Y:');
+        Observer.Expect('get', '&');
+        Observer.Expect('id', '1:');
+        Observer.Expect('ids', '1,2,3,4,5,6,:');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure CtlExt_Edit_EqOrder_Enum()
+    procedure CtlExt_Edit_EqOrder_Enum_NoFilter()
+    // CLAIM: OpenEdit, host CtlExt (a page extension with a control and an action), SetFilter with =Order on the Enum field: no error and no filter.
     begin
         Initialize();
         CellCtlExt(true, false, '=Order', false);
-        Observer.Finish();
+        Observer.Expect('open', '3:');
+        Observer.Expect('set', 'Y:');
+        Observer.Expect('get', '&');
+        Observer.Expect('id', '1:');
+        Observer.Expect('ids', '1,2,3,4,5,6,:');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure CtlExt_Edit_NotOrder_Enum()
+    procedure CtlExt_Edit_NotOrder_Enum_FilterApplied()
+    // CLAIM: OpenEdit, host CtlExt (a page extension with a control and an action), SetFilter with <>Order on the Enum field: the filter applies.
     begin
         Initialize();
         CellCtlExt(true, false, '<>Order', false);
-        Observer.Finish();
+        Observer.Expect('open', '3:');
+        Observer.Expect('set', 'Y:');
+        Observer.Expect('get', '<>1&');
+        Observer.Expect('id', '1:');
+        Observer.Expect('ids', '1,3,4,6,:');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure CtlExt_Edit_EqOrder_AfterNotQuote()
+    procedure CtlExt_Edit_EqOrder_AfterNotQuote_EarlierFilterStays()
+    // CLAIM: OpenEdit, host CtlExt (a page extension with a control and an action), SetFilter with <>Quote and then =Order on the Enum field: the first filter stays.
     begin
         Initialize();
         CellCtlExt(true, false, '=Order', true);
-        Observer.Finish();
+        Observer.Expect('open', '3:');
+        Observer.Expect('set', 'Y:');
+        Observer.Expect('get', '<>0&');
+        Observer.Expect('id', '2:');
+        Observer.Expect('ids', '2,3,5,6,:');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure TrigExt_Edit_EqZero_Boolean()
+    procedure TrigExt_Edit_EqZero_Boolean_NoFilter()
+    // CLAIM: OpenEdit, host TrigExt (a page extension with OnOpenPage, OnAfterGetRecord and OnAfterGetCurrRecord), SetFilter with =0 on the Boolean field: no error and no filter.
     begin
         Initialize();
         CellTrigExt(true, true, '=0', false);
-        Observer.Finish();
+        Observer.Expect('open', '3:OnOpenPage;C:0;R:1;R:1;R:2;R:3;R:4;R:5;R:6;R:1;R:1;C:1;R:2;R:2;C:2;R:3;R:3;C:3;');
+        Observer.Expect('set', 'Y:R:1;R:2;R:3;R:4;R:5;R:6;R:1;R:1;C:1;');
+        Observer.Expect('get', '&');
+        Observer.Expect('id', '1:');
+        Observer.Expect('ids', '1,2,3,4,5,6,:R:2;R:2;C:2;R:3;R:3;C:3;R:4;R:4;C:4;R:5;R:5;C:5;R:6;R:6;C:6;');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure TrigExt_Edit_EqOne_Boolean()
+    procedure TrigExt_Edit_EqOne_Boolean_NoFilter()
+    // CLAIM: OpenEdit, host TrigExt (a page extension with OnOpenPage, OnAfterGetRecord and OnAfterGetCurrRecord), SetFilter with =1 on the Boolean field: no error and no filter.
     begin
         Initialize();
         CellTrigExt(true, true, '=1', false);
-        Observer.Finish();
+        Observer.Expect('open', '3:OnOpenPage;C:0;R:1;R:1;R:2;R:3;R:4;R:5;R:6;R:1;R:1;C:1;R:2;R:2;C:2;R:3;R:3;C:3;');
+        Observer.Expect('set', 'Y:R:1;R:2;R:3;R:4;R:5;R:6;R:1;R:1;C:1;');
+        Observer.Expect('get', '&');
+        Observer.Expect('id', '1:');
+        Observer.Expect('ids', '1,2,3,4,5,6,:R:2;R:2;C:2;R:3;R:3;C:3;R:4;R:4;C:4;R:5;R:5;C:5;R:6;R:6;C:6;');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure TrigExt_Edit_EqOrder_Enum()
+    procedure TrigExt_Edit_EqOrder_Enum_NoFilter()
+    // CLAIM: OpenEdit, host TrigExt (a page extension with OnOpenPage, OnAfterGetRecord and OnAfterGetCurrRecord), SetFilter with =Order on the Enum field: no error and no filter.
     begin
         Initialize();
         CellTrigExt(true, false, '=Order', false);
-        Observer.Finish();
+        Observer.Expect('open', '3:OnOpenPage;C:0;R:1;R:1;R:2;R:3;R:4;R:5;R:6;R:1;R:1;C:1;R:2;R:2;C:2;R:3;R:3;C:3;');
+        Observer.Expect('set', 'Y:R:1;R:2;R:3;R:4;R:5;R:6;R:1;R:1;C:1;');
+        Observer.Expect('get', '&');
+        Observer.Expect('id', '1:');
+        Observer.Expect('ids', '1,2,3,4,5,6,:R:2;R:2;C:2;R:3;R:3;C:3;R:4;R:4;C:4;R:5;R:5;C:5;R:6;R:6;C:6;');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure TrigExt_Edit_NotOrder_Enum()
+    procedure TrigExt_Edit_NotOrder_Enum_FilterApplied()
+    // CLAIM: OpenEdit, host TrigExt (a page extension with OnOpenPage, OnAfterGetRecord and OnAfterGetCurrRecord), SetFilter with <>Order on the Enum field: the filter applies.
     begin
         Initialize();
         CellTrigExt(true, false, '<>Order', false);
-        Observer.Finish();
+        Observer.Expect('open', '3:OnOpenPage;C:0;R:1;R:1;R:2;R:3;R:4;R:5;R:6;R:1;R:1;C:1;R:2;R:2;C:2;R:3;R:3;C:3;');
+        Observer.Expect('set', 'Y:R:1;R:3;R:4;R:6;R:1;R:1;C:1;');
+        Observer.Expect('get', '<>1&');
+        Observer.Expect('id', '1:');
+        Observer.Expect('ids', '1,3,4,6,:R:3;R:3;C:3;R:4;R:4;C:4;R:6;R:6;C:6;');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure TrigExt_Edit_EqOrder_AfterNotQuote()
+    procedure TrigExt_Edit_EqOrder_AfterNotQuote_EarlierFilterStays()
+    // CLAIM: OpenEdit, host TrigExt (a page extension with OnOpenPage, OnAfterGetRecord and OnAfterGetCurrRecord), SetFilter with <>Quote and then =Order on the Enum field: the first filter stays.
     begin
         Initialize();
         CellTrigExt(true, false, '=Order', true);
-        Observer.Finish();
+        Observer.Expect('open', '3:OnOpenPage;C:0;R:1;R:1;R:2;R:3;R:4;R:5;R:6;R:1;R:1;C:1;R:2;R:2;C:2;R:3;R:3;C:3;R:2;R:3;R:5;R:6;R:2;R:2;C:2;R:3;R:3;C:3;');
+        Observer.Expect('set', 'Y:R:2;R:3;R:5;R:6;R:2;R:2;C:2;');
+        Observer.Expect('get', '<>0&');
+        Observer.Expect('id', '2:');
+        Observer.Expect('ids', '2,3,5,6,:R:3;R:3;C:3;R:5;R:5;C:5;R:6;R:6;C:6;');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure TabExt_Edit_EqZero_Boolean()
+    procedure TabExt_Edit_EqZero_Boolean_NoFilter()
+    // CLAIM: OpenEdit, host TabExt (the source table has a table extension (a field and four triggers)), SetFilter with =0 on the Boolean field: no error and no filter.
     begin
         Initialize();
         CellTabExt(true, true, '=0', false);
-        Observer.Finish();
+        Observer.Expect('open', '3:ExtOnBeforeInsert;ExtOnAfterInsert;ExtOnBeforeInsert;ExtOnAfterInsert;ExtOnBeforeInsert;ExtOnAfterInsert;ExtOnBeforeInsert;ExtOnAfterInsert;ExtOnBeforeInsert;ExtOnAfterInsert;ExtOnBeforeInsert;ExtOnAfterInsert;');
+        Observer.Expect('set', 'Y:');
+        Observer.Expect('get', '&');
+        Observer.Expect('id', '1:');
+        Observer.Expect('ids', '1,2,3,4,5,6,:');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure TabExt_Edit_EqOne_Boolean()
+    procedure TabExt_Edit_EqOne_Boolean_NoFilter()
+    // CLAIM: OpenEdit, host TabExt (the source table has a table extension (a field and four triggers)), SetFilter with =1 on the Boolean field: no error and no filter.
     begin
         Initialize();
         CellTabExt(true, true, '=1', false);
-        Observer.Finish();
+        Observer.Expect('open', '3:ExtOnBeforeInsert;ExtOnAfterInsert;ExtOnBeforeInsert;ExtOnAfterInsert;ExtOnBeforeInsert;ExtOnAfterInsert;ExtOnBeforeInsert;ExtOnAfterInsert;ExtOnBeforeInsert;ExtOnAfterInsert;ExtOnBeforeInsert;ExtOnAfterInsert;');
+        Observer.Expect('set', 'Y:');
+        Observer.Expect('get', '&');
+        Observer.Expect('id', '1:');
+        Observer.Expect('ids', '1,2,3,4,5,6,:');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure TabExt_Edit_EqOrder_Enum()
+    procedure TabExt_Edit_EqOrder_Enum_NoFilter()
+    // CLAIM: OpenEdit, host TabExt (the source table has a table extension (a field and four triggers)), SetFilter with =Order on the Enum field: no error and no filter.
     begin
         Initialize();
         CellTabExt(true, false, '=Order', false);
-        Observer.Finish();
+        Observer.Expect('open', '3:ExtOnBeforeInsert;ExtOnAfterInsert;ExtOnBeforeInsert;ExtOnAfterInsert;ExtOnBeforeInsert;ExtOnAfterInsert;ExtOnBeforeInsert;ExtOnAfterInsert;ExtOnBeforeInsert;ExtOnAfterInsert;ExtOnBeforeInsert;ExtOnAfterInsert;');
+        Observer.Expect('set', 'Y:');
+        Observer.Expect('get', '&');
+        Observer.Expect('id', '1:');
+        Observer.Expect('ids', '1,2,3,4,5,6,:');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure TabExt_Edit_NotOrder_Enum()
+    procedure TabExt_Edit_NotOrder_Enum_FilterApplied()
+    // CLAIM: OpenEdit, host TabExt (the source table has a table extension (a field and four triggers)), SetFilter with <>Order on the Enum field: the filter applies.
     begin
         Initialize();
         CellTabExt(true, false, '<>Order', false);
-        Observer.Finish();
+        Observer.Expect('open', '3:ExtOnBeforeInsert;ExtOnAfterInsert;ExtOnBeforeInsert;ExtOnAfterInsert;ExtOnBeforeInsert;ExtOnAfterInsert;ExtOnBeforeInsert;ExtOnAfterInsert;ExtOnBeforeInsert;ExtOnAfterInsert;ExtOnBeforeInsert;ExtOnAfterInsert;');
+        Observer.Expect('set', 'Y:');
+        Observer.Expect('get', '<>1&');
+        Observer.Expect('id', '1:');
+        Observer.Expect('ids', '1,3,4,6,:');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure TabExt_Edit_EqOrder_AfterNotQuote()
+    procedure TabExt_Edit_EqOrder_AfterNotQuote_EarlierFilterStays()
+    // CLAIM: OpenEdit, host TabExt (the source table has a table extension (a field and four triggers)), SetFilter with <>Quote and then =Order on the Enum field: the first filter stays.
     begin
         Initialize();
         CellTabExt(true, false, '=Order', true);
-        Observer.Finish();
+        Observer.Expect('open', '3:ExtOnBeforeInsert;ExtOnAfterInsert;ExtOnBeforeInsert;ExtOnAfterInsert;ExtOnBeforeInsert;ExtOnAfterInsert;ExtOnBeforeInsert;ExtOnAfterInsert;ExtOnBeforeInsert;ExtOnAfterInsert;ExtOnBeforeInsert;ExtOnAfterInsert;');
+        Observer.Expect('set', 'Y:');
+        Observer.Expect('get', '<>0&');
+        Observer.Expect('id', '2:');
+        Observer.Expect('ids', '2,3,5,6,:');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure TabTrig_Edit_EqZero_Boolean()
+    procedure TabTrig_Edit_EqZero_Boolean_NoFilter()
+    // CLAIM: OpenEdit, host TabTrig (the source table has its own triggers), SetFilter with =0 on the Boolean field: no error and no filter.
     begin
         Initialize();
         CellTabTrig(true, true, '=0', false);
-        Observer.Finish();
+        Observer.Expect('open', '3:OnInsert;OnInsert;OnInsert;OnInsert;OnInsert;OnInsert;');
+        Observer.Expect('set', 'Y:');
+        Observer.Expect('get', '&');
+        Observer.Expect('id', '1:');
+        Observer.Expect('ids', '1,2,3,4,5,6,:');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure TabTrig_Edit_EqOne_Boolean()
+    procedure TabTrig_Edit_EqOne_Boolean_NoFilter()
+    // CLAIM: OpenEdit, host TabTrig (the source table has its own triggers), SetFilter with =1 on the Boolean field: no error and no filter.
     begin
         Initialize();
         CellTabTrig(true, true, '=1', false);
-        Observer.Finish();
+        Observer.Expect('open', '3:OnInsert;OnInsert;OnInsert;OnInsert;OnInsert;OnInsert;');
+        Observer.Expect('set', 'Y:');
+        Observer.Expect('get', '&');
+        Observer.Expect('id', '1:');
+        Observer.Expect('ids', '1,2,3,4,5,6,:');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure TabTrig_Edit_EqOrder_Enum()
+    procedure TabTrig_Edit_EqOrder_Enum_NoFilter()
+    // CLAIM: OpenEdit, host TabTrig (the source table has its own triggers), SetFilter with =Order on the Enum field: no error and no filter.
     begin
         Initialize();
         CellTabTrig(true, false, '=Order', false);
-        Observer.Finish();
+        Observer.Expect('open', '3:OnInsert;OnInsert;OnInsert;OnInsert;OnInsert;OnInsert;');
+        Observer.Expect('set', 'Y:');
+        Observer.Expect('get', '&');
+        Observer.Expect('id', '1:');
+        Observer.Expect('ids', '1,2,3,4,5,6,:');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure TabTrig_Edit_NotOrder_Enum()
+    procedure TabTrig_Edit_NotOrder_Enum_FilterApplied()
+    // CLAIM: OpenEdit, host TabTrig (the source table has its own triggers), SetFilter with <>Order on the Enum field: the filter applies.
     begin
         Initialize();
         CellTabTrig(true, false, '<>Order', false);
-        Observer.Finish();
+        Observer.Expect('open', '3:OnInsert;OnInsert;OnInsert;OnInsert;OnInsert;OnInsert;');
+        Observer.Expect('set', 'Y:');
+        Observer.Expect('get', '<>1&');
+        Observer.Expect('id', '1:');
+        Observer.Expect('ids', '1,3,4,6,:');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure TabTrig_Edit_EqOrder_AfterNotQuote()
+    procedure TabTrig_Edit_EqOrder_AfterNotQuote_EarlierFilterStays()
+    // CLAIM: OpenEdit, host TabTrig (the source table has its own triggers), SetFilter with <>Quote and then =Order on the Enum field: the first filter stays.
     begin
         Initialize();
         CellTabTrig(true, false, '=Order', true);
-        Observer.Finish();
+        Observer.Expect('open', '3:OnInsert;OnInsert;OnInsert;OnInsert;OnInsert;OnInsert;');
+        Observer.Expect('set', 'Y:');
+        Observer.Expect('get', '<>0&');
+        Observer.Expect('id', '2:');
+        Observer.Expect('ids', '2,3,5,6,:');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure Both_Edit_EqZero_Boolean()
+    procedure Both_Edit_EqZero_Boolean_NoFilter()
+    // CLAIM: OpenEdit, host Both (own table triggers, a table extension and a page extension), SetFilter with =0 on the Boolean field: no error and no filter.
     begin
         Initialize();
         CellBoth(true, true, '=0', false);
-        Observer.Finish();
+        Observer.Expect('open', '3:ExtOnBeforeInsert;OnInsert;ExtOnAfterInsert;ExtOnBeforeInsert;OnInsert;ExtOnAfterInsert;ExtOnBeforeInsert;OnInsert;ExtOnAfterInsert;ExtOnBeforeInsert;OnInsert;ExtOnAfterInsert;ExtOnBeforeInsert;OnInsert;ExtOnAfterInsert;ExtOnBeforeInsert;OnInsert;ExtOnAfterInsert;');
+        Observer.Expect('set', 'Y:');
+        Observer.Expect('get', '&');
+        Observer.Expect('id', '1:');
+        Observer.Expect('ids', '1,2,3,4,5,6,:');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure Both_Edit_EqOne_Boolean()
+    procedure Both_Edit_EqOne_Boolean_NoFilter()
+    // CLAIM: OpenEdit, host Both (own table triggers, a table extension and a page extension), SetFilter with =1 on the Boolean field: no error and no filter.
     begin
         Initialize();
         CellBoth(true, true, '=1', false);
-        Observer.Finish();
+        Observer.Expect('open', '3:ExtOnBeforeInsert;OnInsert;ExtOnAfterInsert;ExtOnBeforeInsert;OnInsert;ExtOnAfterInsert;ExtOnBeforeInsert;OnInsert;ExtOnAfterInsert;ExtOnBeforeInsert;OnInsert;ExtOnAfterInsert;ExtOnBeforeInsert;OnInsert;ExtOnAfterInsert;ExtOnBeforeInsert;OnInsert;ExtOnAfterInsert;');
+        Observer.Expect('set', 'Y:');
+        Observer.Expect('get', '&');
+        Observer.Expect('id', '1:');
+        Observer.Expect('ids', '1,2,3,4,5,6,:');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure Both_Edit_EqOrder_Enum()
+    procedure Both_Edit_EqOrder_Enum_NoFilter()
+    // CLAIM: OpenEdit, host Both (own table triggers, a table extension and a page extension), SetFilter with =Order on the Enum field: no error and no filter.
     begin
         Initialize();
         CellBoth(true, false, '=Order', false);
-        Observer.Finish();
+        Observer.Expect('open', '3:ExtOnBeforeInsert;OnInsert;ExtOnAfterInsert;ExtOnBeforeInsert;OnInsert;ExtOnAfterInsert;ExtOnBeforeInsert;OnInsert;ExtOnAfterInsert;ExtOnBeforeInsert;OnInsert;ExtOnAfterInsert;ExtOnBeforeInsert;OnInsert;ExtOnAfterInsert;ExtOnBeforeInsert;OnInsert;ExtOnAfterInsert;');
+        Observer.Expect('set', 'Y:');
+        Observer.Expect('get', '&');
+        Observer.Expect('id', '1:');
+        Observer.Expect('ids', '1,2,3,4,5,6,:');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure Both_Edit_NotOrder_Enum()
+    procedure Both_Edit_NotOrder_Enum_FilterApplied()
+    // CLAIM: OpenEdit, host Both (own table triggers, a table extension and a page extension), SetFilter with <>Order on the Enum field: the filter applies.
     begin
         Initialize();
         CellBoth(true, false, '<>Order', false);
-        Observer.Finish();
+        Observer.Expect('open', '3:ExtOnBeforeInsert;OnInsert;ExtOnAfterInsert;ExtOnBeforeInsert;OnInsert;ExtOnAfterInsert;ExtOnBeforeInsert;OnInsert;ExtOnAfterInsert;ExtOnBeforeInsert;OnInsert;ExtOnAfterInsert;ExtOnBeforeInsert;OnInsert;ExtOnAfterInsert;ExtOnBeforeInsert;OnInsert;ExtOnAfterInsert;');
+        Observer.Expect('set', 'Y:');
+        Observer.Expect('get', '<>1&');
+        Observer.Expect('id', '1:');
+        Observer.Expect('ids', '1,3,4,6,:');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure Both_Edit_EqOrder_AfterNotQuote()
+    procedure Both_Edit_EqOrder_AfterNotQuote_EarlierFilterStays()
+    // CLAIM: OpenEdit, host Both (own table triggers, a table extension and a page extension), SetFilter with <>Quote and then =Order on the Enum field: the first filter stays.
     begin
         Initialize();
         CellBoth(true, false, '=Order', true);
-        Observer.Finish();
+        Observer.Expect('open', '3:ExtOnBeforeInsert;OnInsert;ExtOnAfterInsert;ExtOnBeforeInsert;OnInsert;ExtOnAfterInsert;ExtOnBeforeInsert;OnInsert;ExtOnAfterInsert;ExtOnBeforeInsert;OnInsert;ExtOnAfterInsert;ExtOnBeforeInsert;OnInsert;ExtOnAfterInsert;ExtOnBeforeInsert;OnInsert;ExtOnAfterInsert;');
+        Observer.Expect('set', 'Y:');
+        Observer.Expect('get', '<>0&');
+        Observer.Expect('id', '2:');
+        Observer.Expect('ids', '2,3,5,6,:');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure Both_View_EqOne_Boolean()
+    procedure Both_View_EqOne_Boolean_NoFilter()
+    // CLAIM: OpenView, host Both (own table triggers, a table extension and a page extension), SetFilter with =1 on the Boolean field: no error and no filter.
     begin
         Initialize();
         CellBoth(false, true, '=1', false);
-        Observer.Finish();
+        Observer.Expect('open', '3:ExtOnBeforeInsert;OnInsert;ExtOnAfterInsert;ExtOnBeforeInsert;OnInsert;ExtOnAfterInsert;ExtOnBeforeInsert;OnInsert;ExtOnAfterInsert;ExtOnBeforeInsert;OnInsert;ExtOnAfterInsert;ExtOnBeforeInsert;OnInsert;ExtOnAfterInsert;ExtOnBeforeInsert;OnInsert;ExtOnAfterInsert;');
+        Observer.Expect('set', 'Y:');
+        Observer.Expect('get', '&');
+        Observer.Expect('id', '1:');
+        Observer.Expect('ids', '1,2,3,4,5,6,:');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure Both_View_EqOrder_Enum()
+    procedure Both_View_EqOrder_Enum_NoFilter()
+    // CLAIM: OpenView, host Both (own table triggers, a table extension and a page extension), SetFilter with =Order on the Enum field: no error and no filter.
     begin
         Initialize();
         CellBoth(false, false, '=Order', false);
-        Observer.Finish();
+        Observer.Expect('open', '3:ExtOnBeforeInsert;OnInsert;ExtOnAfterInsert;ExtOnBeforeInsert;OnInsert;ExtOnAfterInsert;ExtOnBeforeInsert;OnInsert;ExtOnAfterInsert;ExtOnBeforeInsert;OnInsert;ExtOnAfterInsert;ExtOnBeforeInsert;OnInsert;ExtOnAfterInsert;ExtOnBeforeInsert;OnInsert;ExtOnAfterInsert;');
+        Observer.Expect('set', 'Y:');
+        Observer.Expect('get', '&');
+        Observer.Expect('id', '1:');
+        Observer.Expect('ids', '1,2,3,4,5,6,:');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure PartExt_Edit_EqZero_Boolean()
+    procedure PartExt_Edit_EqZero_Boolean_NoFilter()
+    // CLAIM: OpenEdit, host PartExt (a FactBox part (OnAfterGetCurrRecord) that has a page extension with a control and OnAfterGetCurrRecord), SetFilter with =0 on the Boolean field: no error and no filter.
     begin
         Initialize();
         CellPartExt(true, true, '=0', false);
-        Observer.Finish();
+        Observer.Expect('open', '3:P:0;PX:0;P:1;PX:1;P:1;PX:1;P:2;PX:2;P:3;PX:3;');
+        Observer.Expect('set', 'Y:P:1;PX:1;');
+        Observer.Expect('get', '&');
+        Observer.Expect('id', '1:');
+        Observer.Expect('part', '1,Quote:');
+        Observer.Expect('ids', '1,2,3,4,5,6,:P:2;PX:2;P:3;PX:3;P:4;PX:4;P:5;PX:5;P:6;PX:6;');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure PartExt_Edit_EqOne_Boolean()
+    procedure PartExt_Edit_EqOne_Boolean_NoFilter()
+    // CLAIM: OpenEdit, host PartExt (a FactBox part (OnAfterGetCurrRecord) that has a page extension with a control and OnAfterGetCurrRecord), SetFilter with =1 on the Boolean field: no error and no filter.
     begin
         Initialize();
         CellPartExt(true, true, '=1', false);
-        Observer.Finish();
+        Observer.Expect('open', '3:P:0;PX:0;P:1;PX:1;P:1;PX:1;P:2;PX:2;P:3;PX:3;');
+        Observer.Expect('set', 'Y:P:1;PX:1;');
+        Observer.Expect('get', '&');
+        Observer.Expect('id', '1:');
+        Observer.Expect('part', '1,Quote:');
+        Observer.Expect('ids', '1,2,3,4,5,6,:P:2;PX:2;P:3;PX:3;P:4;PX:4;P:5;PX:5;P:6;PX:6;');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure PartExt_Edit_EqOrder_Enum()
+    procedure PartExt_Edit_EqOrder_Enum_NoFilter()
+    // CLAIM: OpenEdit, host PartExt (a FactBox part (OnAfterGetCurrRecord) that has a page extension with a control and OnAfterGetCurrRecord), SetFilter with =Order on the Enum field: no error and no filter.
     begin
         Initialize();
         CellPartExt(true, false, '=Order', false);
-        Observer.Finish();
+        Observer.Expect('open', '3:P:0;PX:0;P:1;PX:1;P:1;PX:1;P:2;PX:2;P:3;PX:3;');
+        Observer.Expect('set', 'Y:P:1;PX:1;');
+        Observer.Expect('get', '&');
+        Observer.Expect('id', '1:');
+        Observer.Expect('part', '1,Quote:');
+        Observer.Expect('ids', '1,2,3,4,5,6,:P:2;PX:2;P:3;PX:3;P:4;PX:4;P:5;PX:5;P:6;PX:6;');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure PartExt_Edit_NotOrder_Enum()
+    procedure PartExt_Edit_NotOrder_Enum_FilterApplied()
+    // CLAIM: OpenEdit, host PartExt (a FactBox part (OnAfterGetCurrRecord) that has a page extension with a control and OnAfterGetCurrRecord), SetFilter with <>Order on the Enum field: the filter applies.
     begin
         Initialize();
         CellPartExt(true, false, '<>Order', false);
-        Observer.Finish();
+        Observer.Expect('open', '3:P:0;PX:0;P:1;PX:1;P:1;PX:1;P:2;PX:2;P:3;PX:3;');
+        Observer.Expect('set', 'Y:P:1;PX:1;');
+        Observer.Expect('get', '<>1&');
+        Observer.Expect('id', '1:');
+        Observer.Expect('part', '1,Quote:');
+        Observer.Expect('ids', '1,3,4,6,:P:3;PX:3;P:4;PX:4;P:6;PX:6;');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure PartExt_Edit_EqOrder_AfterNotQuote()
+    procedure PartExt_Edit_EqOrder_AfterNotQuote_EarlierFilterStays()
+    // CLAIM: OpenEdit, host PartExt (a FactBox part (OnAfterGetCurrRecord) that has a page extension with a control and OnAfterGetCurrRecord), SetFilter with <>Quote and then =Order on the Enum field: the first filter stays.
     begin
         Initialize();
         CellPartExt(true, false, '=Order', true);
-        Observer.Finish();
+        Observer.Expect('open', '3:P:0;PX:0;P:1;PX:1;P:1;PX:1;P:2;PX:2;P:3;PX:3;P:2;PX:2;P:3;PX:3;');
+        Observer.Expect('set', 'Y:P:2;PX:2;');
+        Observer.Expect('get', '<>0&');
+        Observer.Expect('id', '2:');
+        Observer.Expect('part', '2,Order:');
+        Observer.Expect('ids', '2,3,5,6,:P:3;PX:3;P:5;PX:5;P:6;PX:6;');
+        Observer.Verify();
     end;
 }

@@ -1,4 +1,5 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/testfilter/testfilter-setfilter-method
+// local object: the test checks what these pages, tables, triggers and extensions themselves do to TestPage.Filter.SetFilter
 // Fixtures of the HXF cells (al-runner issue 8230): Worksheets over a temporary table, and the tables. The page and table extensions are in
 // cross-app fixture B (HxfXbExtensions.al), the tests are in the main app: tests/al-language/testpage/filters/ExtendedWorksheetFilterTests.al.
 
