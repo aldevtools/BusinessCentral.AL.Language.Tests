@@ -4,7 +4,7 @@
 // local object: the cells need codeunits that hold each other and a table with global arrays.
 // Probe: written for aldevtools/BusinessCentral.AL.Runner#10642. An element of a returned array stays usable when the codeunits
 //   that own the array hold each other in a circle, and when the array is a global of a record variable that outlives the
-//   procedure, also when a table extension declares the global. With a local or temporary record variable, or without the circle, BC ends the test with an exception no AL code
+//   procedure, also when a table extension declares the global, or a global of a SingleInstance codeunit. With a local or temporary record variable, or without the circle, BC ends the test with an exception no AL code
 //   catches, so those cells are not tests.
 // BC versions: 27.5, 28.5, 29.0
 // Result: measured on BC 28.5 with a standalone app; the pull request CI run confirms the other versions.
@@ -38,6 +38,24 @@ codeunit 67320 "COL RAX Ring Node"
     procedure SetNext(N: Codeunit "COL RAX Ring Node")
     begin
         Nxt := N;
+    end;
+
+    procedure Boxes(): array[3] of Codeunit "COL RAX Ring Box"
+    begin
+        exit(B);
+    end;
+}
+
+codeunit 67326 "COL RAX Ring Single"
+{
+    SingleInstance = true;
+
+    var
+        B: array[3] of Codeunit "COL RAX Ring Box";
+
+    procedure Seed()
+    begin
+        B[2].SetVal('b');
     end;
 
     procedure Boxes(): array[3] of Codeunit "COL RAX Ring Box"
@@ -259,6 +277,29 @@ codeunit 67323 "COL RAX Ring Tests"
         L: array[3] of Codeunit "COL RAX Ring Box";
     begin
         CopyArray(L, ExtGlobal(), 1);
+        Check(L[2].GetVal());
+    end;
+
+    local procedure Single(): array[3] of Codeunit "COL RAX Ring Box"
+    var
+        S: Codeunit "COL RAX Ring Single";
+    begin
+        S.Seed();
+        exit(S.Boxes());
+    end;
+
+    [Test]
+    procedure Read_Single()
+    begin
+        Check(Single()[2].GetVal());
+    end;
+
+    [Test]
+    procedure Copy_Single()
+    var
+        L: array[3] of Codeunit "COL RAX Ring Box";
+    begin
+        CopyArray(L, Single(), 1);
         Check(L[2].GetVal());
     end;
 
