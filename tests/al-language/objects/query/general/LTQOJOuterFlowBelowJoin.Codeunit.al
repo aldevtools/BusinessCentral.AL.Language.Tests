@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-query-object
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160); own tables 75088-75090, 97050, 65316-65318, 65320-65322, 65324-65327, table extensions 65323, 65324, 65328, queries 75091-75096, 65325-65357, 90830-90835,
+// Fixtures used: Probe Observer (codeunit 69160); own tables 75088-75090, 97050, 65316-65318, 65320-65322, 65324-65326, 65329, table extensions 65323, 65324, 65328, queries 75091-75096, 65325-65357, 90830-90835,
 //   enum ALT Color (60010), table LT DK Row (82861, localization/app-xliff/TranslatedCaptionsDa.al), test codeunit 75097
 // local object: the FlowFields (Lookup, Count, Exist) of the third data item of a join chain are the subject of the probe; no shared fixture has them
 // Probe (observe only): al-runner issue 7401 (follow-up to 6990). QueryOuterFlowFilters.al and QueryOuterFlowKinds.al pin a filter() element and a
@@ -16,7 +16,7 @@
 //   C3 has no line. Header H1 has customer K1 (Alpha), H2 has K2 (Beta), H3 has K9 (no such customer), H4 has no line.
 //   "Customer Name" = lookup(Customer.Name), "Line Count" = count(Line where Header No.), "Has Customer" = exist(Customer).
 //   A row is observed as contact/line/header, with [name|count|has] for the column queries.
-// Area of the GetFilters_* tests at the end (tables 65316-65318, 65320-65322, 65324-65327, table extensions 65323, 65324 and 65328, queries 65325-65357, 90830-90835), written against a local
+// Area of the GetFilters_* tests at the end (tables 65316-65318, 65320-65322, 65324-65326, 65329, table extensions 65323, 65324 and 65328, queries 65325-65357, 90830-90835), written against a local
 //   BC 28.5.54976.60507 service tier: the name that GetFilters() and ColumnCaption() give a query column or filter() element over a FlowField. Each
 //   cell is observed as "GetFilters / ColumnCaption" with a filter on that column only.
 //   Cells: Count and Exist over tables whose primary key is field 1, another field, several fields, a field with a Caption, or not declared; Count over the
@@ -2414,7 +2414,7 @@ table 65326 "LT QFN Cap Src"
     end;
 }
 
-table 65327 "LT QFN Cap Host"
+table 65329 "LT QFN Cap Host"
 {
     DataClassification = SystemMetadata;
 
@@ -7317,14 +7317,20 @@ codeunit 75097 "LT QOJ Outer Flow Below Join"
     local procedure FlowFilterFieldNames(): Text
     var
         Q: Query "LT QFN Cap Flow Filter";
+        Filters: Text;
     begin
         Q.SetFilter(FFPlain, 'X');
         Q.SetFilter(FFCaption, 'X');
+        Filters += Q.GetFilters();
+        Clear(Q);
         Q.SetFilter(FFClass, 'X');
         Q.SetFilter(FFNoComma, 'X');
+        Filters += '; ' + Q.GetFilters();
+        Clear(Q);
         Q.SetFilter(FFML, 'X');
         Q.SetFilter(FFWithCaption, 'X');
-        exit(Q.GetFilters() + ' / ' + Q.ColumnCaption(FFPlain) +
+        Filters += '; ' + Q.GetFilters();
+        exit(Filters + ' / ' + Q.ColumnCaption(FFPlain) +
             ' | ' + Q.ColumnCaption(FFCaption) +
             ' | ' + Q.ColumnCaption(FFClass) +
             ' | ' + Q.ColumnCaption(FFNoComma) +
@@ -7398,9 +7404,9 @@ codeunit 75097 "LT QOJ Outer Flow Below Join"
     begin
         Initialize();
         ObserveLanguages(Observer, 'FlowFilterField', '1033,1031,1036');
-        Observer.Expect('1033', 'FF Plain: X, FF Caption Cap: X, FF Class Cap: X, FF No Comma Cap: X, FF ML ENU: X, Element Caption: X / FF Plain | FF Caption Cap | FF Class Cap | FF No Comma Cap | FF ML ENU | Element Caption');
-        Observer.Expect('1031', 'FF Plain: X, FF Caption Cap: X, FF Class Cap: X, FF No Comma Cap: X, FF ML DEU: X, Element Caption: X / FF Plain | FF Caption Cap | FF Class Cap | FF No Comma Cap | FF ML DEU | Element Caption');
-        Observer.Expect('1036', 'FF Plain: X, FF Caption Cap: X, FF Class Cap: X, FF No Comma Cap: X, FF ML FRA: X, Element Caption: X / FF Plain | FF Caption Cap | FF Class Cap | FF No Comma Cap | FF ML FRA | Element Caption');
+        Observer.Expect('1033', 'FF Plain: X, FF Caption Cap: X; FF Class Cap: X, FF No Comma Cap: X; FF ML ENU: X, Element Caption: X / FF Plain | FF Caption Cap | FF Class Cap | FF No Comma Cap | FF ML ENU | Element Caption');
+        Observer.Expect('1031', 'FF Plain: X, FF Caption Cap: X; FF Class Cap: X, FF No Comma Cap: X; FF ML DEU: X, Element Caption: X / FF Plain | FF Caption Cap | FF Class Cap | FF No Comma Cap | FF ML DEU | Element Caption');
+        Observer.Expect('1036', 'FF Plain: X, FF Caption Cap: X; FF Class Cap: X, FF No Comma Cap: X; FF ML FRA: X, Element Caption: X / FF Plain | FF Caption Cap | FF Class Cap | FF No Comma Cap | FF ML FRA | Element Caption');
         Observer.Verify();
     end;
 
