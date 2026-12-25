@@ -237,4 +237,131 @@ codeunit 61893 "Query Save While Open"
         Assert.IsTrue(Q.Read(), 'read');
         Assert.AreEqual(2, Q.Id, 'the first row');
     end;
+
+    [Test]
+    procedure NoTrigger_ReadAfterXmlSave()
+    var
+        TempBlob: Codeunit "Temp Blob";
+        Q: Query "VTQ Open Plain";
+        Out: OutStream;
+    begin
+        Start();
+        TempBlob.CreateOutStream(Out);
+        Q.Open();
+        Assert.IsTrue(Q.Read(), 'read before the save');
+        Assert.IsTrue(Q.SaveAsXml(Out), 'save');
+        Assert.AreEqual(1001, TempBlob.Length(), 'the save writes every row');
+        Assert.IsFalse(Q.Read(), 'Read after the save');
+    end;
+
+    [Test]
+    procedure FilteringTrigger_ReadAfterXmlSave()
+    var
+        TempBlob: Codeunit "Temp Blob";
+        Q: Query "VTQ Open Filtering";
+        Out: OutStream;
+    begin
+        Start();
+        TempBlob.CreateOutStream(Out);
+        Q.Open();
+        Assert.IsTrue(Q.Read(), 'read before the save');
+        Assert.IsTrue(Q.SaveAsXml(Out), 'save');
+        asserterror Q.Read();
+        Assert.AreEqual(ChangedError(), GetLastErrorText(), 'Read after the save');
+    end;
+
+    [Test]
+    procedure NoTrigger_ReadAfterJsonSave()
+    var
+        TempBlob: Codeunit "Temp Blob";
+        Q: Query "VTQ Open Plain";
+        Out: OutStream;
+    begin
+        Start();
+        TempBlob.CreateOutStream(Out);
+        Q.Open();
+        Assert.IsTrue(Q.Read(), 'read before the save');
+        Assert.IsTrue(Q.SaveAsJson(Out), 'save');
+        Assert.AreEqual(64, TempBlob.Length(), 'the save writes every row');
+        Assert.IsFalse(Q.Read(), 'Read after the save');
+    end;
+
+    [Test]
+    procedure FilteringTrigger_ReadAfterJsonSave()
+    var
+        TempBlob: Codeunit "Temp Blob";
+        Q: Query "VTQ Open Filtering";
+        Out: OutStream;
+    begin
+        Start();
+        TempBlob.CreateOutStream(Out);
+        Q.Open();
+        Assert.IsTrue(Q.Read(), 'read before the save');
+        Assert.IsTrue(Q.SaveAsJson(Out), 'save');
+        asserterror Q.Read();
+        Assert.AreEqual(ChangedError(), GetLastErrorText(), 'Read after the save');
+    end;
+
+    [Test]
+    procedure NoTrigger_ReadAfterSaveWithResultDropped()
+    var
+        TempBlob: Codeunit "Temp Blob";
+        Q: Query "VTQ Open Plain";
+        Out: OutStream;
+    begin
+        Start();
+        TempBlob.CreateOutStream(Out);
+        Q.Open();
+        Assert.IsTrue(Q.Read(), 'read before the save');
+        Q.SaveAsCsv(Out);
+        Assert.IsFalse(Q.Read(), 'Read after the save');
+    end;
+
+    [Test]
+    procedure FilteringTrigger_ReadAfterSaveWithResultDropped()
+    var
+        TempBlob: Codeunit "Temp Blob";
+        Q: Query "VTQ Open Filtering";
+        Out: OutStream;
+    begin
+        Start();
+        TempBlob.CreateOutStream(Out);
+        Q.Open();
+        Assert.IsTrue(Q.Read(), 'read before the save');
+        Q.SaveAsCsv(Out);
+        asserterror Q.Read();
+        Assert.AreEqual(ChangedError(), GetLastErrorText(), 'Read after the save');
+    end;
+
+    [Test]
+    procedure NoTrigger_StaticSaveLeavesTheOpenRows()
+    var
+        TempBlob: Codeunit "Temp Blob";
+        Q: Query "VTQ Open Plain";
+        Out: OutStream;
+    begin
+        Start();
+        TempBlob.CreateOutStream(Out);
+        Q.Open();
+        Assert.IsTrue(Q.Read(), 'read before the save');
+        Assert.IsTrue(Query.SaveAsCsv(Query::"VTQ Open Plain", Out), 'static save');
+        Assert.IsTrue(Q.Read(), 'Read after the static save');
+        Assert.AreEqual(2, Q.Id, 'the next row');
+    end;
+
+    [Test]
+    procedure FilteringTrigger_StaticSaveLeavesTheOpenRows()
+    var
+        TempBlob: Codeunit "Temp Blob";
+        Q: Query "VTQ Open Filtering";
+        Out: OutStream;
+    begin
+        Start();
+        TempBlob.CreateOutStream(Out);
+        Q.Open();
+        Assert.IsTrue(Q.Read(), 'read before the save');
+        Assert.IsTrue(Query.SaveAsCsv(Query::"VTQ Open Filtering", Out), 'static save');
+        Assert.IsTrue(Q.Read(), 'Read after the static save');
+        Assert.AreEqual(3, Q.Id, 'the next row');
+    end;
 }
