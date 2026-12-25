@@ -4,7 +4,9 @@
 // Probe (al-runner issue 11290, reported by FBakkensen; review of its fix): the line typed on a const-linked part of a host
 //   that stands on no record, when it cannot be saved, and the page properties of such a part. Every value comes from BC 28.5.
 //   A value lists each step, its answer, the line the part shows (Head/No./Qty) and, in brackets, the triggers that ran.
-//   Page M: OnInsertRecord and OnModifyRecord. Page E: all triggers, and the host has close triggers. Page X: does not show
+//   Page M: OnInsertRecord and OnModifyRecord. Page E: OnOpenPage, OnQueryClosePage, OnClosePage, OnNewRecord,
+//   OnAfterGetRecord, OnAfterGetCurrRecord, OnInsertRecord and OnModifyRecord (no OnFindRecord, OnNextRecord or
+//   OnDeleteRecord), and the host has close triggers. Page X: does not show
 //   Head, a field of the key. In M and E the modify trigger raises on a blank "No.", so a typed quantity cannot be saved.
 //   Row1_ no save is tried. Row2_ one save that fails. Row3_ not saved again. Row4_ Close() raises. Row5_ the page variable
 //   goes away. Row6_ the procedure ends with its own error. Row7_ Close() after a failed save. Row8_ both ends after it.

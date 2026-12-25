@@ -10,7 +10,8 @@
 //   - A ListPart shows no row and reaches none; SetValue without New() inserts a row with no const value. A CardPart shows none at the open, but Next() and GoToKey reach any
 //     line, also one the link excludes; SetValue after Next() changes that line. SetValue on it before that raises.
 //   - OnOpenPage, OnNewRecord, OnAfterGetCurrRecord, OnQueryClosePage and OnClosePage run with a blank Rec;
-//     OnFindRecord, OnNextRecord and OnAfterGetRecord do not run.
+//     OnFindRecord and OnNextRecord do not run. OnAfterGetRecord does not run at the open, and not on a ListPart; on a CardPart
+//     it runs when a later step, such as Next(), reaches a line.
 //   - A matching line inserted after the open is not shown by First(), also after CurrPage.Update(false).
 //   - A host that gains its first record makes the part apply the link and read its rows; a host filter that leaves no
 //     record drops the link again.
