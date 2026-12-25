@@ -1,13 +1,16 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/attributes/devenv-reporthandler-attribute
 // Scope: in-scope
 // local object: which report kinds and which ways of running them call a [ReportHandler] is what is under test
-// Fixtures used: shared Assert (60021); own table 95002, reports 95001 to 95005, codeunits 95280 and 95281;
-//   layouts ReportHandlerRun* in _fixtures/layouts
+// Fixtures used: shared Assert (60021); own tables 95002, 95290 and 95291, reports 95001 to 95005 and 95290 to 95293,
+//   codeunits 95280, 95281 and 95290; layouts ReportHandlerRun* in _fixtures/layouts
 // Probe (al-runner issues 6924 and 8084): a report that is not processing-only, with a Word, an RDLC, an Excel or no
 //   layout, or with no request page declared, run with Report.Run, RunModal on a variable and Report.Execute. The
 //   handler is called and the run ends there (Execute is asked for Word, RDLC and no layout only): the request page is initialized, and no OnPreReport, data item or
 //   OnPostReport trigger runs. The report with no request page
 //   declared runs its OnInitReport and then the handler.
+// The record argument of the static Report.Run and RunModal (codeunit 95290): where the handler takes the run over, the
+//   argument's filter does not reach the report, and a record of another table raises no error. A processing-only report
+//   run with RequestWindow false is not handed over: the filter applies, and a record of another table raises.
 // BC versions: 27, 28, 29
 
 table 95002 "RHR Row"
@@ -503,5 +506,417 @@ codeunit 95280 "RHR Report Handler Run Tests"
     procedure HandleUndeclared(var Rep: Report "RHR Undeclared")
     begin
         Log.Add('H');
+    end;
+}
+
+table 95290 "RHR Rec Row"
+{
+    DataClassification = SystemMetadata;
+
+    fields
+    {
+        field(1; Id; Integer) { }
+    }
+    keys { key(PK; Id) { Clustered = true; } }
+}
+
+table 95291 "RHR Rec Other"
+{
+    DataClassification = SystemMetadata;
+
+    fields
+    {
+        field(1; Id; Integer) { }
+        field(2; Data; Blob) { }
+    }
+    keys { key(PK; Id) { Clustered = true; } }
+}
+
+report 95290 "RHR Rec Page"
+{
+    UsageCategory = None;
+
+    dataset
+    {
+        dataitem(Row; "RHR Rec Row")
+        {
+            column(Id; Id) { }
+
+            trigger OnPreDataItem()
+            begin
+                Log.Add('predata [' + Row.GetFilters() + '] ' + Format(Row.Count()));
+            end;
+
+            trigger OnAfterGetRecord()
+            begin
+                Log.Add('row ' + Format(Row.Id));
+            end;
+        }
+    }
+
+    requestpage
+    {
+        trigger OnInit()
+        begin
+            Log.Add('rp.init [' + Row.GetFilters() + ']');
+        end;
+    }
+
+    trigger OnInitReport()
+    begin
+        Log.Add('init');
+    end;
+
+    trigger OnPreReport()
+    begin
+        Log.Add('pre [' + Row.GetFilters() + ']');
+    end;
+
+    trigger OnPostReport()
+    begin
+        Log.Add('post');
+    end;
+
+    var
+        Log: Codeunit "RHR Log";
+}
+
+report 95291 "RHR Rec NoPage"
+{
+    UsageCategory = None;
+
+    dataset
+    {
+        dataitem(Row; "RHR Rec Row")
+        {
+            column(Id; Id) { }
+
+            trigger OnPreDataItem()
+            begin
+                Log.Add('predata [' + Row.GetFilters() + '] ' + Format(Row.Count()));
+            end;
+
+            trigger OnAfterGetRecord()
+            begin
+                Log.Add('row ' + Format(Row.Id));
+            end;
+        }
+    }
+
+    trigger OnInitReport()
+    begin
+        Log.Add('init');
+    end;
+
+    trigger OnPreReport()
+    begin
+        Log.Add('pre [' + Row.GetFilters() + ']');
+    end;
+
+    trigger OnPostReport()
+    begin
+        Log.Add('post');
+    end;
+
+    var
+        Log: Codeunit "RHR Log";
+}
+
+report 95292 "RHR Rec ProcPage"
+{
+    UsageCategory = None;
+    ProcessingOnly = true;
+
+    dataset
+    {
+        dataitem(Row; "RHR Rec Row")
+        {
+            trigger OnPreDataItem()
+            begin
+                Log.Add('predata [' + Row.GetFilters() + '] ' + Format(Row.Count()));
+            end;
+
+            trigger OnAfterGetRecord()
+            begin
+                Log.Add('row ' + Format(Row.Id));
+            end;
+        }
+    }
+
+    requestpage
+    {
+        trigger OnInit()
+        begin
+            Log.Add('rp.init [' + Row.GetFilters() + ']');
+        end;
+    }
+
+    trigger OnInitReport()
+    begin
+        Log.Add('init');
+    end;
+
+    trigger OnPreReport()
+    begin
+        Log.Add('pre [' + Row.GetFilters() + ']');
+    end;
+
+    trigger OnPostReport()
+    begin
+        Log.Add('post');
+    end;
+
+    var
+        Log: Codeunit "RHR Log";
+}
+
+report 95293 "RHR Rec ProcNoPage"
+{
+    UsageCategory = None;
+    ProcessingOnly = true;
+
+    dataset
+    {
+        dataitem(Row; "RHR Rec Row")
+        {
+            trigger OnPreDataItem()
+            begin
+                Log.Add('predata [' + Row.GetFilters() + '] ' + Format(Row.Count()));
+            end;
+
+            trigger OnAfterGetRecord()
+            begin
+                Log.Add('row ' + Format(Row.Id));
+            end;
+        }
+    }
+
+    trigger OnInitReport()
+    begin
+        Log.Add('init');
+    end;
+
+    trigger OnPreReport()
+    begin
+        Log.Add('pre [' + Row.GetFilters() + ']');
+    end;
+
+    trigger OnPostReport()
+    begin
+        Log.Add('post');
+    end;
+
+    var
+        Log: Codeunit "RHR Log";
+}
+
+codeunit 95290 "RHR Handler Record Arg Tests"
+{
+    Subtype = Test;
+
+    var
+        Assert: Codeunit Assert;
+        Log: Codeunit "RHR Log";
+
+    // Three rows; Row is filtered to the second one.
+    local procedure Start(var Row: Record "RHR Rec Row")
+    var
+        I: Integer;
+        Discard: Text;
+    begin
+        Row.Reset();
+        Row.DeleteAll();
+        for I := 1 to 3 do begin
+            Row.Id := I;
+            Row.Insert();
+        end;
+        // Report.Run and RunModal stop the transaction when the rows are still uncommitted.
+        Commit();
+        Row.SetRange(Id, 2);
+        Discard := Log.Take();
+    end;
+
+    [Test]
+    [HandlerFunctions('HandlePage')]
+    procedure RunDropsTheFilterOfTheRecord()
+    var
+        Row: Record "RHR Rec Row";
+    begin
+        Start(Row);
+        Report.Run(Report::"RHR Rec Page", true, false, Row);
+        Assert.AreEqual('init;rp.init [];H;pre [];predata [] 3;row 1;row 2;row 3;post;saved;', Log.Take(), 'what ran');
+    end;
+
+    [Test]
+    [HandlerFunctions('HandlePage')]
+    procedure RunModalWithoutWindowDropsTheFilterOfTheRecord()
+    var
+        Row: Record "RHR Rec Row";
+    begin
+        Start(Row);
+        Report.RunModal(Report::"RHR Rec Page", false, false, Row);
+        Assert.AreEqual('init;rp.init [];H;pre [];predata [] 3;row 1;row 2;row 3;post;saved;', Log.Take(), 'what ran');
+    end;
+
+    [Test]
+    [HandlerFunctions('HandlePage')]
+    procedure RunModalDropsTheFilterOfAVariantRecord()
+    var
+        Row: Record "RHR Rec Row";
+        V: Variant;
+    begin
+        Start(Row);
+        V := Row;
+        Report.RunModal(Report::"RHR Rec Page", true, false, V);
+        Assert.AreEqual('init;rp.init [];H;pre [];predata [] 3;row 1;row 2;row 3;post;saved;', Log.Take(), 'what ran');
+    end;
+
+    [Test]
+    [HandlerFunctions('HandlePage')]
+    procedure RunWithoutWindowDropsTheFilterOfAVariantRecordRef()
+    var
+        Row: Record "RHR Rec Row";
+        Ref: RecordRef;
+        V: Variant;
+    begin
+        Start(Row);
+        Ref.GetTable(Row);
+        V := Ref;
+        Report.Run(Report::"RHR Rec Page", false, false, V);
+        Assert.AreEqual('init;rp.init [];H;pre [];predata [] 3;row 1;row 2;row 3;post;saved;', Log.Take(), 'what ran');
+    end;
+
+    [Test]
+    [HandlerFunctions('HandlePage')]
+    procedure RunModalTakesARecordOfAnotherTable()
+    var
+        Row: Record "RHR Rec Row";
+        Other: Record "RHR Rec Other";
+    begin
+        Start(Row);
+        Other.Id := 1;
+        Report.RunModal(Report::"RHR Rec Page", true, false, Other);
+        Assert.AreEqual('init;rp.init [];H;pre [];predata [] 3;row 1;row 2;row 3;post;saved;', Log.Take(), 'what ran');
+    end;
+
+    [Test]
+    [HandlerFunctions('HandlePage')]
+    procedure RunModalWithoutWindowTakesARecordOfAnotherTable()
+    var
+        Row: Record "RHR Rec Row";
+        Other: Record "RHR Rec Other";
+    begin
+        Start(Row);
+        Other.Id := 1;
+        Report.RunModal(Report::"RHR Rec Page", false, false, Other);
+        Assert.AreEqual('init;rp.init [];H;pre [];predata [] 3;row 1;row 2;row 3;post;saved;', Log.Take(), 'what ran');
+    end;
+
+    [Test]
+    [HandlerFunctions('HandleNoPage')]
+    procedure DatasetReportWithoutRequestPageDropsTheFilter()
+    var
+        Row: Record "RHR Rec Row";
+    begin
+        Start(Row);
+        Report.RunModal(Report::"RHR Rec NoPage", false, false, Row);
+        Assert.AreEqual('init;H;pre [];predata [] 3;row 1;row 2;row 3;post;saved;', Log.Take(), 'what ran');
+    end;
+
+    [Test]
+    [HandlerFunctions('HandleProcPage')]
+    procedure ProcessingOnlyWithRequestPageDropsTheFilter()
+    var
+        Row: Record "RHR Rec Row";
+    begin
+        Start(Row);
+        Report.Run(Report::"RHR Rec ProcPage", true, false, Row);
+        Assert.AreEqual('init;rp.init [];H;pre [];predata [] 3;row 1;row 2;row 3;post;ran;', Log.Take(), 'what ran');
+    end;
+
+    [Test]
+    [HandlerFunctions('HandleProcPage')]
+    procedure ProcessingOnlyWithoutWindowIsNotHandedOverAndKeepsTheFilter()
+    var
+        Row: Record "RHR Rec Row";
+    begin
+        Start(Row);
+        Report.RunModal(Report::"RHR Rec ProcPage", false, false, Row);
+        Assert.AreEqual('init;rp.init [];pre [Id: 2];predata [Id: 2] 1;row 2;post;', Log.Take(), 'run without the window');
+        // The same report with its window goes to the handler, which also proves the handler was bound.
+        Report.RunModal(Report::"RHR Rec ProcPage", true, false, Row);
+        Assert.AreEqual('init;rp.init [];H;pre [];predata [] 3;row 1;row 2;row 3;post;ran;', Log.Take(), 'what ran');
+    end;
+
+    [Test]
+    [HandlerFunctions('HandleProcNoPage')]
+    procedure ProcessingOnlyWithoutRequestPageOrWindowKeepsTheFilter()
+    var
+        Row: Record "RHR Rec Row";
+    begin
+        Start(Row);
+        Report.RunModal(Report::"RHR Rec ProcNoPage", false, false, Row);
+        Assert.AreEqual('init;pre [Id: 2];predata [Id: 2] 1;row 2;post;', Log.Take(), 'run without the window');
+        Report.RunModal(Report::"RHR Rec ProcNoPage", true, false, Row);
+        Assert.AreEqual('init;H;pre [];predata [] 3;row 1;row 2;row 3;post;ran;', Log.Take(), 'what ran');
+    end;
+
+    [Test]
+    [HandlerFunctions('HandleProcNoPage')]
+    procedure ProcessingOnlyWithoutWindowRejectsARecordOfAnotherTable()
+    var
+        Row: Record "RHR Rec Row";
+        Other: Record "RHR Rec Other";
+        Discard: Text;
+    begin
+        Start(Row);
+        Other.Id := 1;
+        asserterror Report.RunModal(Report::"RHR Rec ProcNoPage", false, false, Other);
+        Assert.ExpectedError('The RHR Rec ProcNoPage report does not have a DataItem that uses the table (Table 95291 RHR Rec Other) specified in the function SetTableView.');
+        Discard := Log.Take();
+        Report.RunModal(Report::"RHR Rec ProcNoPage", true, false, Other);
+        Assert.AreEqual('init;H;pre [];predata [] 3;row 1;row 2;row 3;post;ran;', Log.Take(), 'what ran');
+    end;
+
+    [ReportHandler]
+    procedure HandlePage(var Rep: Report "RHR Rec Page")
+    var
+        Target: Record "RHR Rec Other" temporary;
+        OutStr: OutStream;
+    begin
+        Log.Add('H');
+        Target.Data.CreateOutStream(OutStr);
+        Rep.SaveAs('', ReportFormat::Xml, OutStr);
+        Log.Add('saved');
+    end;
+
+    [ReportHandler]
+    procedure HandleNoPage(var Rep: Report "RHR Rec NoPage")
+    var
+        Target: Record "RHR Rec Other" temporary;
+        OutStr: OutStream;
+    begin
+        Log.Add('H');
+        Target.Data.CreateOutStream(OutStr);
+        Rep.SaveAs('', ReportFormat::Xml, OutStr);
+        Log.Add('saved');
+    end;
+
+    [ReportHandler]
+    procedure HandleProcPage(var Rep: Report "RHR Rec ProcPage")
+    begin
+        Log.Add('H');
+        Rep.UseRequestPage(false);
+        Rep.RunModal();
+        Log.Add('ran');
+    end;
+
+    [ReportHandler]
+    procedure HandleProcNoPage(var Rep: Report "RHR Rec ProcNoPage")
+    begin
+        Log.Add('H');
+        Rep.UseRequestPage(false);
+        Rep.RunModal();
+        Log.Add('ran');
     end;
 }
