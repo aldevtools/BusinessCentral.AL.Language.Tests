@@ -32,8 +32,10 @@
 //
 // Caption and CaptionML (al-runner issue 8213, the tests at the end): observed on a local BC 28.5 on Linux; the corpus CI measures them on
 // 27.5, 28.5 and 29.0. Caption is the ENU entry of CaptionML. An extension replaces the languages it sets, whichever of the two properties
-// the table and the extension use, and the other languages stay. Of several extensions of one app the highest object id stands, whatever
-// their names and places in the file. A TableFilter and the error of a page control name the field by the same caption. OptionCaption and
+// the table and the extension use, and the other languages stay. Several extensions of one app apply by object id, so for each
+// language (ENU and DEU measured) the highest id that sets it stands, whatever their names and places in the file. A field without a caption
+// has its name as the ENU entry. A TableFilter and the error of a page control name the field by the same caption. A page control over a
+// field whose CaptionML has no ENU entry shows the name of the control, in Caption() and in the error. OptionCaption and
 // OptionCaptionML behave the same under GlobalLanguage 1033.
 
 codeunit 60500 "TableExt Field Modify"
@@ -253,6 +255,7 @@ codeunit 60500 "TableExt Field Modify"
         Observer.Observe('captionThenBoth', CaptionsOf(Database::"TableExt Caption Row", 25));
         Observer.Observe('mlOnly', CaptionsOf(Database::"TableExt Caption Row", 26));
         Observer.Observe('bothLanguagesOnly', CaptionsOf(Database::"TableExt Caption Row", 27));
+        Observer.Observe('deuThenDeu', CaptionsOf(Database::"TableExt Caption Row", 28));
         Observer.Expect('captionThenML', 'Ext ML 10 | Ext ML 10');
         Observer.Expect('mlThenCaption', 'Ext 11 | Ext 11');
         Observer.Expect('mlThenML', 'Ext ML 12 | Ext ML 12');
@@ -271,6 +274,7 @@ codeunit 60500 "TableExt Field Modify"
         Observer.Expect('captionThenBoth', 'Ext ML 25 | Ext ML 25');
         Observer.Expect('mlOnly', 'Base ML 26 | Base ML 26');
         Observer.Expect('bothLanguagesOnly', 'Base ML 27 | Base ML 27');
+        Observer.Expect('deuThenDeu', 'Cell 28 | Cell 28');
         Observer.Verify();
     end;
 
@@ -339,6 +343,7 @@ codeunit 60500 "TableExt Field Modify"
         Observer.Observe('captionThenBoth', NamesInErrors(Database::"TableExt Caption Row", 25));
         Observer.Observe('mlOnly', NamesInErrors(Database::"TableExt Caption Row", 26));
         Observer.Observe('bothLanguagesOnly', NamesInErrors(Database::"TableExt Caption Row", 27));
+        Observer.Observe('deuThenDeu', NamesInErrors(Database::"TableExt Caption Row", 28));
         Observer.Expect('captionThenML', 'Ext ML 10 | Ext ML 10');
         Observer.Expect('mlThenCaption', 'Ext 11 | Ext 11');
         Observer.Expect('mlThenML', 'Ext ML 12 | Ext ML 12');
@@ -357,6 +362,7 @@ codeunit 60500 "TableExt Field Modify"
         Observer.Expect('captionThenBoth', 'Ext ML 25 | Ext ML 25');
         Observer.Expect('mlOnly', 'Base ML 26 | Base ML 26');
         Observer.Expect('bothLanguagesOnly', 'Base ML 27 | Base ML 27');
+        Observer.Expect('deuThenDeu', 'Cell 28 | Cell 28');
         Observer.Verify();
     end;
 
@@ -387,6 +393,7 @@ codeunit 60500 "TableExt Field Modify"
         Observer.Observe('captionThenBoth', CaptionsOf(Database::"TableExt Caption Row", 25));
         Observer.Observe('mlOnly', CaptionsOf(Database::"TableExt Caption Row", 26));
         Observer.Observe('bothLanguagesOnly', CaptionsOf(Database::"TableExt Caption Row", 27));
+        Observer.Observe('deuThenDeu', CaptionsOf(Database::"TableExt Caption Row", 28));
         GlobalLanguage(Language);
         Observer.Expect('captionThenML', 'Ext ML 10 | Ext ML 10');
         Observer.Expect('mlThenCaption', 'Ext 11 | Ext 11');
@@ -406,6 +413,7 @@ codeunit 60500 "TableExt Field Modify"
         Observer.Expect('captionThenBoth', 'Erw 25 | Erw 25');
         Observer.Expect('mlOnly', 'Base ML 26 | Base ML 26');
         Observer.Expect('bothLanguagesOnly', 'Basis 27 | Basis 27');
+        Observer.Expect('deuThenDeu', 'Erw 28 | Erw 28');
         Observer.Verify();
     end;
 
@@ -463,9 +471,11 @@ codeunit 60500 "TableExt Field Modify"
         Card.OpenView();
         Observer.Observe('deuOnly', FieldTableCaption(Database::"TableExt Caption Row", 13) + ' | ' + Card.Cell13.Caption());
         Observer.Observe('noneThenDeu', FieldTableCaption(Database::"TableExt Caption Row", 24) + ' | ' + Card.Cell24.Caption());
+        Observer.Observe('deuThenDeu', FieldTableCaption(Database::"TableExt Caption Row", 28) + ' | ' + Card.Cell28.Caption());
         Card.Close();
         Observer.Expect('deuOnly', 'Cell 13 | Cell13');
         Observer.Expect('noneThenDeu', 'Cell 24 | Cell 24');
+        Observer.Expect('deuThenDeu', 'Cell 28 | Cell28');
         Observer.Verify();
     end;
 
@@ -518,6 +528,7 @@ codeunit 60500 "TableExt Field Modify"
         Observer.Observe('captionThenBoth', CaptionInTableFilter(25));
         Observer.Observe('mlOnly', CaptionInTableFilter(26));
         Observer.Observe('bothLanguagesOnly', CaptionInTableFilter(27));
+        Observer.Observe('deuThenDeu', CaptionInTableFilter(28));
         Observer.Expect('captionThenML', 'TableExt Caption Row: Ext ML 10=A');
         Observer.Expect('mlThenCaption', 'TableExt Caption Row: Ext 11=A');
         Observer.Expect('mlThenML', 'TableExt Caption Row: Ext ML 12=A');
@@ -536,6 +547,7 @@ codeunit 60500 "TableExt Field Modify"
         Observer.Expect('captionThenBoth', 'TableExt Caption Row: Ext ML 25=A');
         Observer.Expect('mlOnly', 'TableExt Caption Row: Base ML 26=A');
         Observer.Expect('bothLanguagesOnly', 'TableExt Caption Row: Base ML 27=A');
+        Observer.Expect('deuThenDeu', 'TableExt Caption Row: Cell 28=A');
         Observer.Verify();
     end;
 
@@ -566,6 +578,7 @@ codeunit 60500 "TableExt Field Modify"
         Observer.Observe('captionThenBoth', CaptionInTableFilter(25));
         Observer.Observe('mlOnly', CaptionInTableFilter(26));
         Observer.Observe('bothLanguagesOnly', CaptionInTableFilter(27));
+        Observer.Observe('deuThenDeu', CaptionInTableFilter(28));
         GlobalLanguage(Language);
         Observer.Expect('captionThenML', 'TableExt Caption Row: Ext ML 10=A');
         Observer.Expect('mlThenCaption', 'TableExt Caption Row: Ext 11=A');
@@ -585,6 +598,7 @@ codeunit 60500 "TableExt Field Modify"
         Observer.Expect('captionThenBoth', 'TableExt Caption Row: Erw 25=A');
         Observer.Expect('mlOnly', 'TableExt Caption Row: Base ML 26=A');
         Observer.Expect('bothLanguagesOnly', 'TableExt Caption Row: Basis 27=A');
+        Observer.Expect('deuThenDeu', 'TableExt Caption Row: Erw 28=A');
         Observer.Verify();
     end;
 
@@ -606,12 +620,110 @@ codeunit 60500 "TableExt Field Modify"
         Observer.Observe('mlOnly', GetLastErrorText());
         asserterror Card.Number54.SetValue('abc');
         Observer.Observe('bothLanguagesOnly', GetLastErrorText());
+        asserterror Card.Number55.SetValue('abc');
+        Observer.Observe('deuOnly', GetLastErrorText());
+        asserterror Card.Number88292.SetValue('abc');
+        Observer.Observe('addedDeu', GetLastErrorText());
         Card.Close();
         Observer.Expect('captionThenML', 'Validation error for Field: Number50,  Message = ''Your entry of ''abc'' is not an acceptable value for ''Ext ML 50''. The value "abc" can''t be evaluated into type Integer. (Select Refresh to discard errors)''');
         Observer.Expect('mlThenCaption', 'Validation error for Field: Number51,  Message = ''Your entry of ''abc'' is not an acceptable value for ''Ext 51''. The value "abc" can''t be evaluated into type Integer. (Select Refresh to discard errors)''');
         Observer.Expect('captionThenDeu', 'Validation error for Field: Number52,  Message = ''Your entry of ''abc'' is not an acceptable value for ''Base 52''. The value "abc" can''t be evaluated into type Integer. (Select Refresh to discard errors)''');
         Observer.Expect('mlOnly', 'Validation error for Field: Number53,  Message = ''Your entry of ''abc'' is not an acceptable value for ''Base ML 53''. The value "abc" can''t be evaluated into type Integer. (Select Refresh to discard errors)''');
         Observer.Expect('bothLanguagesOnly', 'Validation error for Field: Number54,  Message = ''Your entry of ''abc'' is not an acceptable value for ''Base ML 54''. The value "abc" can''t be evaluated into type Integer. (Select Refresh to discard errors)''');
+        Observer.Expect('deuOnly', 'Validation error for Field: Number55,  Message = ''Your entry of ''abc'' is not an acceptable value for ''Number55''. The value "abc" can''t be evaluated into type Integer. (Select Refresh to discard errors)''');
+        Observer.Expect('addedDeu', 'Validation error for Field: Number88292,  Message = ''Your entry of ''abc'' is not an acceptable value for ''Number88292''. The value "abc" can''t be evaluated into type Integer. (Select Refresh to discard errors)''');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure TableExtField_OwnCaptionAndCaptionML()
+    // CLAIM: which caption a field shows that a tableextension declares with Caption, CaptionML or neither: FieldCaption, FieldRef.Caption,
+    // the Field table and a page control, then FieldCaption and FieldRef.Caption under GlobalLanguage 1031.
+    var
+        Card: TestPage "TableExt Caption Card";
+        Language: Integer;
+        Observer: Codeunit "Probe Observer";
+    begin
+        Card.OpenView();
+        Observer.Observe('addedNone', CaptionsOf(Database::"TableExt Caption Row", 88287) + ' | ' + FieldTableCaption(Database::"TableExt Caption Row", 88287) + ' | ' + Card.Cell88287.Caption());
+        Observer.Observe('addedCaption', CaptionsOf(Database::"TableExt Caption Row", 88288) + ' | ' + FieldTableCaption(Database::"TableExt Caption Row", 88288) + ' | ' + Card.Cell88288.Caption());
+        Observer.Observe('addedML', CaptionsOf(Database::"TableExt Caption Row", 88289) + ' | ' + FieldTableCaption(Database::"TableExt Caption Row", 88289) + ' | ' + Card.Cell88289.Caption());
+        Observer.Observe('addedDeu', CaptionsOf(Database::"TableExt Caption Row", 88290) + ' | ' + FieldTableCaption(Database::"TableExt Caption Row", 88290) + ' | ' + Card.Cell88290.Caption());
+        Observer.Observe('addedBoth', CaptionsOf(Database::"TableExt Caption Row", 88291) + ' | ' + FieldTableCaption(Database::"TableExt Caption Row", 88291) + ' | ' + Card.Cell88291.Caption());
+        Card.Close();
+        Language := GlobalLanguage();
+        GlobalLanguage(1031);
+        Observer.Observe('addedNoneGerman', CaptionsOf(Database::"TableExt Caption Row", 88287));
+        Observer.Observe('addedCaptionGerman', CaptionsOf(Database::"TableExt Caption Row", 88288));
+        Observer.Observe('addedMLGerman', CaptionsOf(Database::"TableExt Caption Row", 88289));
+        Observer.Observe('addedDeuGerman', CaptionsOf(Database::"TableExt Caption Row", 88290));
+        Observer.Observe('addedBothGerman', CaptionsOf(Database::"TableExt Caption Row", 88291));
+        GlobalLanguage(Language);
+        Observer.Expect('addedNone', 'Cell 88287 | Cell 88287 | Cell 88287 | Cell 88287');
+        Observer.Expect('addedCaption', 'Ext 88288 | Ext 88288 | Ext 88288 | Ext 88288');
+        Observer.Expect('addedML', 'Ext ML 88289 | Ext ML 88289 | Ext ML 88289 | Ext ML 88289');
+        Observer.Expect('addedDeu', 'Cell 88290 | Cell 88290 | Cell 88290 | Cell88290');
+        Observer.Expect('addedBoth', 'Ext ML 88291 | Ext ML 88291 | Ext ML 88291 | Ext ML 88291');
+        Observer.Expect('addedNoneGerman', 'Cell 88287 | Cell 88287');
+        Observer.Expect('addedCaptionGerman', 'Ext 88288 | Ext 88288');
+        Observer.Expect('addedMLGerman', 'Ext ML 88289 | Ext ML 88289');
+        Observer.Expect('addedDeuGerman', 'Erw 88290 | Erw 88290');
+        Observer.Expect('addedBothGerman', 'Erw 88291 | Erw 88291');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure TableExtModify_CaptionOfSeveralExtensions_German()
+    // CLAIM: the caption of the fields that several extensions of one app change, under GlobalLanguage 1031.
+    var
+        Language: Integer;
+        Observer: Codeunit "Probe Observer";
+    begin
+        Language := GlobalLanguage();
+        GlobalLanguage(1031);
+        Observer.Observe('TwoA_captionCaption', CaptionsOf(Database::"TableExt Caption Two A", 10));
+        Observer.Observe('TwoA_captionML', CaptionsOf(Database::"TableExt Caption Two A", 11));
+        Observer.Observe('TwoA_mlCaption', CaptionsOf(Database::"TableExt Caption Two A", 12));
+        Observer.Observe('TwoA_mlML', CaptionsOf(Database::"TableExt Caption Two A", 13));
+        Observer.Observe('TwoA_deuEnu', CaptionsOf(Database::"TableExt Caption Two A", 14));
+        Observer.Observe('TwoA_enuDeu', CaptionsOf(Database::"TableExt Caption Two A", 15));
+        Observer.Observe('TwoA_deuDeu', CaptionsOf(Database::"TableExt Caption Two A", 16));
+        Observer.Observe('TwoB_captionCaption', CaptionsOf(Database::"TableExt Caption Two B", 10));
+        Observer.Observe('TwoB_captionML', CaptionsOf(Database::"TableExt Caption Two B", 11));
+        Observer.Observe('TwoB_mlCaption', CaptionsOf(Database::"TableExt Caption Two B", 12));
+        Observer.Observe('TwoB_mlML', CaptionsOf(Database::"TableExt Caption Two B", 13));
+        Observer.Observe('TwoB_deuEnu', CaptionsOf(Database::"TableExt Caption Two B", 14));
+        Observer.Observe('TwoB_enuDeu', CaptionsOf(Database::"TableExt Caption Two B", 15));
+        Observer.Observe('TwoB_deuDeu', CaptionsOf(Database::"TableExt Caption Two B", 16));
+        Observer.Observe('Three_captionCaption', CaptionsOf(Database::"TableExt Caption Three", 10));
+        Observer.Observe('Three_captionML', CaptionsOf(Database::"TableExt Caption Three", 11));
+        Observer.Observe('Three_mlCaption', CaptionsOf(Database::"TableExt Caption Three", 12));
+        Observer.Observe('Three_mlML', CaptionsOf(Database::"TableExt Caption Three", 13));
+        Observer.Observe('Three_deuEnu', CaptionsOf(Database::"TableExt Caption Three", 14));
+        Observer.Observe('Three_enuDeu', CaptionsOf(Database::"TableExt Caption Three", 15));
+        Observer.Observe('Three_deuDeu', CaptionsOf(Database::"TableExt Caption Three", 16));
+        GlobalLanguage(Language);
+        Observer.Expect('TwoA_captionCaption', 'Ext 88290 Cell 10 | Ext 88290 Cell 10');
+        Observer.Expect('TwoA_captionML', 'Ext 88290 Cell 11 | Ext 88290 Cell 11');
+        Observer.Expect('TwoA_mlCaption', 'Ext 88290 Cell 12 | Ext 88290 Cell 12');
+        Observer.Expect('TwoA_mlML', 'Ext 88290 Cell 13 | Ext 88290 Cell 13');
+        Observer.Expect('TwoA_deuEnu', 'Ext 88289 Cell 14 | Ext 88289 Cell 14');
+        Observer.Expect('TwoA_enuDeu', 'Ext 88290 Cell 15 | Ext 88290 Cell 15');
+        Observer.Expect('TwoA_deuDeu', 'Ext 88290 Cell 16 | Ext 88290 Cell 16');
+        Observer.Expect('TwoB_captionCaption', 'Ext 88292 Cell 10 | Ext 88292 Cell 10');
+        Observer.Expect('TwoB_captionML', 'Ext 88292 Cell 11 | Ext 88292 Cell 11');
+        Observer.Expect('TwoB_mlCaption', 'Ext 88292 Cell 12 | Ext 88292 Cell 12');
+        Observer.Expect('TwoB_mlML', 'Ext 88292 Cell 13 | Ext 88292 Cell 13');
+        Observer.Expect('TwoB_deuEnu', 'Ext 88291 Cell 14 | Ext 88291 Cell 14');
+        Observer.Expect('TwoB_enuDeu', 'Ext 88292 Cell 15 | Ext 88292 Cell 15');
+        Observer.Expect('TwoB_deuDeu', 'Ext 88292 Cell 16 | Ext 88292 Cell 16');
+        Observer.Expect('Three_captionCaption', 'Ext 88295 Cell 10 | Ext 88295 Cell 10');
+        Observer.Expect('Three_captionML', 'Ext 88295 Cell 11 | Ext 88295 Cell 11');
+        Observer.Expect('Three_mlCaption', 'Ext 88295 Cell 12 | Ext 88295 Cell 12');
+        Observer.Expect('Three_mlML', 'Ext 88295 Cell 13 | Ext 88295 Cell 13');
+        Observer.Expect('Three_deuEnu', 'Ext 88295 Cell 14 | Ext 88295 Cell 14');
+        Observer.Expect('Three_enuDeu', 'Ext 88294 Cell 15 | Ext 88294 Cell 15');
+        Observer.Expect('Three_deuDeu', 'Ext 88295 Cell 16 | Ext 88295 Cell 16');
         Observer.Verify();
     end;
 
@@ -625,10 +737,16 @@ codeunit 60500 "TableExt Field Modify"
         Observer.Observe('captionML', CaptionsOf(Database::"TableExt Caption Two A", 11) + ' | ' + FieldTableCaption(Database::"TableExt Caption Two A", 11) + ' | ' + NamesInErrors(Database::"TableExt Caption Two A", 11));
         Observer.Observe('mlCaption', CaptionsOf(Database::"TableExt Caption Two A", 12) + ' | ' + FieldTableCaption(Database::"TableExt Caption Two A", 12) + ' | ' + NamesInErrors(Database::"TableExt Caption Two A", 12));
         Observer.Observe('mlML', CaptionsOf(Database::"TableExt Caption Two A", 13) + ' | ' + FieldTableCaption(Database::"TableExt Caption Two A", 13) + ' | ' + NamesInErrors(Database::"TableExt Caption Two A", 13));
+        Observer.Observe('deuEnu', CaptionsOf(Database::"TableExt Caption Two A", 14) + ' | ' + FieldTableCaption(Database::"TableExt Caption Two A", 14) + ' | ' + NamesInErrors(Database::"TableExt Caption Two A", 14));
+        Observer.Observe('enuDeu', CaptionsOf(Database::"TableExt Caption Two A", 15) + ' | ' + FieldTableCaption(Database::"TableExt Caption Two A", 15) + ' | ' + NamesInErrors(Database::"TableExt Caption Two A", 15));
+        Observer.Observe('deuDeu', CaptionsOf(Database::"TableExt Caption Two A", 16) + ' | ' + FieldTableCaption(Database::"TableExt Caption Two A", 16) + ' | ' + NamesInErrors(Database::"TableExt Caption Two A", 16));
         Observer.Expect('captionCaption', 'Ext 88290 Cell 10 | Ext 88290 Cell 10 | Ext 88290 Cell 10 | Ext 88290 Cell 10 | Ext 88290 Cell 10');
         Observer.Expect('captionML', 'Ext 88290 Cell 11 | Ext 88290 Cell 11 | Ext 88290 Cell 11 | Ext 88290 Cell 11 | Ext 88290 Cell 11');
         Observer.Expect('mlCaption', 'Ext 88290 Cell 12 | Ext 88290 Cell 12 | Ext 88290 Cell 12 | Ext 88290 Cell 12 | Ext 88290 Cell 12');
         Observer.Expect('mlML', 'Ext 88290 Cell 13 | Ext 88290 Cell 13 | Ext 88290 Cell 13 | Ext 88290 Cell 13 | Ext 88290 Cell 13');
+        Observer.Expect('deuEnu', 'Ext 88290 Cell 14 | Ext 88290 Cell 14 | Ext 88290 Cell 14 | Ext 88290 Cell 14 | Ext 88290 Cell 14');
+        Observer.Expect('enuDeu', 'Ext 88289 Cell 15 | Ext 88289 Cell 15 | Ext 88289 Cell 15 | Ext 88289 Cell 15 | Ext 88289 Cell 15');
+        Observer.Expect('deuDeu', 'Base 16 | Base 16 | Base 16 | Base 16 | Base 16');
         Observer.Verify();
     end;
 
@@ -642,10 +760,16 @@ codeunit 60500 "TableExt Field Modify"
         Observer.Observe('captionML', CaptionsOf(Database::"TableExt Caption Two B", 11) + ' | ' + FieldTableCaption(Database::"TableExt Caption Two B", 11) + ' | ' + NamesInErrors(Database::"TableExt Caption Two B", 11));
         Observer.Observe('mlCaption', CaptionsOf(Database::"TableExt Caption Two B", 12) + ' | ' + FieldTableCaption(Database::"TableExt Caption Two B", 12) + ' | ' + NamesInErrors(Database::"TableExt Caption Two B", 12));
         Observer.Observe('mlML', CaptionsOf(Database::"TableExt Caption Two B", 13) + ' | ' + FieldTableCaption(Database::"TableExt Caption Two B", 13) + ' | ' + NamesInErrors(Database::"TableExt Caption Two B", 13));
+        Observer.Observe('deuEnu', CaptionsOf(Database::"TableExt Caption Two B", 14) + ' | ' + FieldTableCaption(Database::"TableExt Caption Two B", 14) + ' | ' + NamesInErrors(Database::"TableExt Caption Two B", 14));
+        Observer.Observe('enuDeu', CaptionsOf(Database::"TableExt Caption Two B", 15) + ' | ' + FieldTableCaption(Database::"TableExt Caption Two B", 15) + ' | ' + NamesInErrors(Database::"TableExt Caption Two B", 15));
+        Observer.Observe('deuDeu', CaptionsOf(Database::"TableExt Caption Two B", 16) + ' | ' + FieldTableCaption(Database::"TableExt Caption Two B", 16) + ' | ' + NamesInErrors(Database::"TableExt Caption Two B", 16));
         Observer.Expect('captionCaption', 'Ext 88292 Cell 10 | Ext 88292 Cell 10 | Ext 88292 Cell 10 | Ext 88292 Cell 10 | Ext 88292 Cell 10');
         Observer.Expect('captionML', 'Ext 88292 Cell 11 | Ext 88292 Cell 11 | Ext 88292 Cell 11 | Ext 88292 Cell 11 | Ext 88292 Cell 11');
         Observer.Expect('mlCaption', 'Ext 88292 Cell 12 | Ext 88292 Cell 12 | Ext 88292 Cell 12 | Ext 88292 Cell 12 | Ext 88292 Cell 12');
         Observer.Expect('mlML', 'Ext 88292 Cell 13 | Ext 88292 Cell 13 | Ext 88292 Cell 13 | Ext 88292 Cell 13 | Ext 88292 Cell 13');
+        Observer.Expect('deuEnu', 'Ext 88292 Cell 14 | Ext 88292 Cell 14 | Ext 88292 Cell 14 | Ext 88292 Cell 14 | Ext 88292 Cell 14');
+        Observer.Expect('enuDeu', 'Ext 88291 Cell 15 | Ext 88291 Cell 15 | Ext 88291 Cell 15 | Ext 88291 Cell 15 | Ext 88291 Cell 15');
+        Observer.Expect('deuDeu', 'Base 16 | Base 16 | Base 16 | Base 16 | Base 16');
         Observer.Verify();
     end;
 
@@ -659,10 +783,16 @@ codeunit 60500 "TableExt Field Modify"
         Observer.Observe('captionML', CaptionsOf(Database::"TableExt Caption Three", 11) + ' | ' + FieldTableCaption(Database::"TableExt Caption Three", 11) + ' | ' + NamesInErrors(Database::"TableExt Caption Three", 11));
         Observer.Observe('mlCaption', CaptionsOf(Database::"TableExt Caption Three", 12) + ' | ' + FieldTableCaption(Database::"TableExt Caption Three", 12) + ' | ' + NamesInErrors(Database::"TableExt Caption Three", 12));
         Observer.Observe('mlML', CaptionsOf(Database::"TableExt Caption Three", 13) + ' | ' + FieldTableCaption(Database::"TableExt Caption Three", 13) + ' | ' + NamesInErrors(Database::"TableExt Caption Three", 13));
+        Observer.Observe('deuEnu', CaptionsOf(Database::"TableExt Caption Three", 14) + ' | ' + FieldTableCaption(Database::"TableExt Caption Three", 14) + ' | ' + NamesInErrors(Database::"TableExt Caption Three", 14));
+        Observer.Observe('enuDeu', CaptionsOf(Database::"TableExt Caption Three", 15) + ' | ' + FieldTableCaption(Database::"TableExt Caption Three", 15) + ' | ' + NamesInErrors(Database::"TableExt Caption Three", 15));
+        Observer.Observe('deuDeu', CaptionsOf(Database::"TableExt Caption Three", 16) + ' | ' + FieldTableCaption(Database::"TableExt Caption Three", 16) + ' | ' + NamesInErrors(Database::"TableExt Caption Three", 16));
         Observer.Expect('captionCaption', 'Ext 88295 Cell 10 | Ext 88295 Cell 10 | Ext 88295 Cell 10 | Ext 88295 Cell 10 | Ext 88295 Cell 10');
         Observer.Expect('captionML', 'Ext 88295 Cell 11 | Ext 88295 Cell 11 | Ext 88295 Cell 11 | Ext 88295 Cell 11 | Ext 88295 Cell 11');
         Observer.Expect('mlCaption', 'Ext 88295 Cell 12 | Ext 88295 Cell 12 | Ext 88295 Cell 12 | Ext 88295 Cell 12 | Ext 88295 Cell 12');
         Observer.Expect('mlML', 'Ext 88295 Cell 13 | Ext 88295 Cell 13 | Ext 88295 Cell 13 | Ext 88295 Cell 13 | Ext 88295 Cell 13');
+        Observer.Expect('deuEnu', 'Ext 88294 Cell 14 | Ext 88294 Cell 14 | Ext 88294 Cell 14 | Ext 88294 Cell 14 | Ext 88294 Cell 14');
+        Observer.Expect('enuDeu', 'Ext 88295 Cell 15 | Ext 88295 Cell 15 | Ext 88295 Cell 15 | Ext 88295 Cell 15 | Ext 88295 Cell 15');
+        Observer.Expect('deuDeu', 'Base 16 | Base 16 | Base 16 | Base 16 | Base 16');
         Observer.Verify();
     end;
 
@@ -768,6 +898,18 @@ codeunit 60500 "TableExt Field Modify"
                         exit(Row.FieldCaption("Cell 26"));
                     27:
                         exit(Row.FieldCaption("Cell 27"));
+                    28:
+                        exit(Row.FieldCaption("Cell 28"));
+                    88287:
+                        exit(Row.FieldCaption("Cell 88287"));
+                    88288:
+                        exit(Row.FieldCaption("Cell 88288"));
+                    88289:
+                        exit(Row.FieldCaption("Cell 88289"));
+                    88290:
+                        exit(Row.FieldCaption("Cell 88290"));
+                    88291:
+                        exit(Row.FieldCaption("Cell 88291"));
                 end;
             Database::"TableExt Caption Two A":
                 case FieldNo of
@@ -779,6 +921,12 @@ codeunit 60500 "TableExt Field Modify"
                         exit(TwoA.FieldCaption("Cell 12"));
                     13:
                         exit(TwoA.FieldCaption("Cell 13"));
+                    14:
+                        exit(TwoA.FieldCaption("Cell 14"));
+                    15:
+                        exit(TwoA.FieldCaption("Cell 15"));
+                    16:
+                        exit(TwoA.FieldCaption("Cell 16"));
                 end;
             Database::"TableExt Caption Two B":
                 case FieldNo of
@@ -790,6 +938,12 @@ codeunit 60500 "TableExt Field Modify"
                         exit(TwoB.FieldCaption("Cell 12"));
                     13:
                         exit(TwoB.FieldCaption("Cell 13"));
+                    14:
+                        exit(TwoB.FieldCaption("Cell 14"));
+                    15:
+                        exit(TwoB.FieldCaption("Cell 15"));
+                    16:
+                        exit(TwoB.FieldCaption("Cell 16"));
                 end;
             Database::"TableExt Caption Three":
                 case FieldNo of
@@ -801,6 +955,12 @@ codeunit 60500 "TableExt Field Modify"
                         exit(Three.FieldCaption("Cell 12"));
                     13:
                         exit(Three.FieldCaption("Cell 13"));
+                    14:
+                        exit(Three.FieldCaption("Cell 14"));
+                    15:
+                        exit(Three.FieldCaption("Cell 15"));
+                    16:
+                        exit(Three.FieldCaption("Cell 16"));
                 end;
         end;
     end;
@@ -833,6 +993,7 @@ table 88287 "TableExt Caption Row"
         field(25; "Cell 25"; Code[20]) { Caption = 'Base 25'; }
         field(26; "Cell 26"; Code[20]) { CaptionML = ENU = 'Base ML 26'; }
         field(27; "Cell 27"; Code[20]) { CaptionML = ENU = 'Base ML 27', DEU = 'Basis 27'; }
+        field(28; "Cell 28"; Code[20]) { CaptionML = DEU = 'Basis 28'; }
         field(40; "Option 1"; Option) { OptionMembers = A,B; OptionCaption = 'BaseA,BaseB'; }
         field(41; "Option 2"; Option) { OptionMembers = A,B; OptionCaptionML = ENU = 'BaseA,BaseB'; }
         field(42; "Option 3"; Option) { OptionMembers = A,B; OptionCaptionML = ENU = 'BaseA,BaseB'; }
@@ -841,6 +1002,7 @@ table 88287 "TableExt Caption Row"
         field(52; "Number 52"; Integer) { Caption = 'Base 52'; }
         field(53; "Number 53"; Integer) { CaptionML = ENU = 'Base ML 53'; }
         field(54; "Number 54"; Integer) { CaptionML = ENU = 'Base ML 54', DEU = 'Basis 54'; }
+        field(55; "Number 55"; Integer) { CaptionML = DEU = 'Basis 55'; }
     }
 
     keys
@@ -869,9 +1031,16 @@ tableextension 88287 "TableExt Caption Row Ext" extends "TableExt Caption Row"
         modify("Cell 23") { CaptionML = ENU = 'Ext ML 23'; }
         modify("Cell 24") { CaptionML = DEU = 'Erw 24'; }
         modify("Cell 25") { CaptionML = ENU = 'Ext ML 25', DEU = 'Erw 25'; }
+        modify("Cell 28") { CaptionML = DEU = 'Erw 28'; }
         modify("Option 1") { OptionCaptionML = ENU = 'ExtA,ExtB'; }
         modify("Option 2") { OptionCaption = 'ExtA,ExtB'; }
         modify("Option 3") { OptionCaptionML = ENU = 'ExtA,ExtB'; }
+        field(88287; "Cell 88287"; Code[20]) { }
+        field(88288; "Cell 88288"; Code[20]) { Caption = 'Ext 88288'; }
+        field(88289; "Cell 88289"; Code[20]) { CaptionML = ENU = 'Ext ML 88289'; }
+        field(88290; "Cell 88290"; Code[20]) { CaptionML = DEU = 'Erw 88290'; }
+        field(88291; "Cell 88291"; Code[20]) { CaptionML = ENU = 'Ext ML 88291', DEU = 'Erw 88291'; }
+        field(88292; "Number 88292"; Integer) { CaptionML = DEU = 'Erw 88292'; }
         modify("Number 50") { CaptionML = ENU = 'Ext ML 50'; }
         modify("Number 51") { Caption = 'Ext 51'; }
         modify("Number 52") { CaptionML = DEU = 'Erw 52'; }
@@ -908,11 +1077,19 @@ page 88287 "TableExt Caption Card"
             field(Cell25; Rec."Cell 25") { }
             field(Cell26; Rec."Cell 26") { }
             field(Cell27; Rec."Cell 27") { }
+            field(Cell28; Rec."Cell 28") { }
             field(Number50; Rec."Number 50") { }
             field(Number51; Rec."Number 51") { }
             field(Number52; Rec."Number 52") { }
             field(Number53; Rec."Number 53") { }
             field(Number54; Rec."Number 54") { }
+            field(Number55; Rec."Number 55") { }
+            field(Cell88287; Rec."Cell 88287") { }
+            field(Cell88288; Rec."Cell 88288") { }
+            field(Cell88289; Rec."Cell 88289") { }
+            field(Cell88290; Rec."Cell 88290") { }
+            field(Cell88291; Rec."Cell 88291") { }
+            field(Number88292; Rec."Number 88292") { }
         }
     }
 }
@@ -929,6 +1106,9 @@ table 88288 "TableExt Caption Two A"
         field(11; "Cell 11"; Code[20]) { Caption = 'Base 11'; }
         field(12; "Cell 12"; Code[20]) { Caption = 'Base 12'; }
         field(13; "Cell 13"; Code[20]) { CaptionML = ENU = 'Base ML 13'; }
+        field(14; "Cell 14"; Code[20]) { Caption = 'Base 14'; }
+        field(15; "Cell 15"; Code[20]) { Caption = 'Base 15'; }
+        field(16; "Cell 16"; Code[20]) { Caption = 'Base 16'; }
         field(20; "Option"; Option) { OptionMembers = A,B; OptionCaption = 'BaseA,BaseB'; }
     }
 
@@ -947,6 +1127,9 @@ tableextension 88290 "TX Cap A Alpha" extends "TableExt Caption Two A"
         modify("Cell 11") { CaptionML = ENU = 'Ext 88290 Cell 11'; }
         modify("Cell 12") { Caption = 'Ext 88290 Cell 12'; }
         modify("Cell 13") { CaptionML = ENU = 'Ext 88290 Cell 13'; }
+        modify("Cell 14") { CaptionML = ENU = 'Ext 88290 Cell 14'; }
+        modify("Cell 15") { CaptionML = DEU = 'Ext 88290 Cell 15'; }
+        modify("Cell 16") { CaptionML = DEU = 'Ext 88290 Cell 16'; }
         modify("Option") { OptionCaptionML = ENU = 'Ext 88290 A,Ext 88290 B'; }
     }
 }
@@ -960,6 +1143,9 @@ tableextension 88289 "TX Cap A Zulu" extends "TableExt Caption Two A"
         modify("Cell 11") { Caption = 'Ext 88289 Cell 11'; }
         modify("Cell 12") { CaptionML = ENU = 'Ext 88289 Cell 12'; }
         modify("Cell 13") { CaptionML = ENU = 'Ext 88289 Cell 13'; }
+        modify("Cell 14") { CaptionML = DEU = 'Ext 88289 Cell 14'; }
+        modify("Cell 15") { CaptionML = ENU = 'Ext 88289 Cell 15'; }
+        modify("Cell 16") { CaptionML = DEU = 'Ext 88289 Cell 16'; }
         modify("Option") { OptionCaption = 'Ext 88289 A,Ext 88289 B'; }
     }
 }
@@ -976,6 +1162,9 @@ table 88289 "TableExt Caption Two B"
         field(11; "Cell 11"; Code[20]) { Caption = 'Base 11'; }
         field(12; "Cell 12"; Code[20]) { Caption = 'Base 12'; }
         field(13; "Cell 13"; Code[20]) { CaptionML = ENU = 'Base ML 13'; }
+        field(14; "Cell 14"; Code[20]) { Caption = 'Base 14'; }
+        field(15; "Cell 15"; Code[20]) { Caption = 'Base 15'; }
+        field(16; "Cell 16"; Code[20]) { Caption = 'Base 16'; }
         field(20; "Option"; Option) { OptionMembers = A,B; OptionCaption = 'BaseA,BaseB'; }
     }
 
@@ -994,6 +1183,9 @@ tableextension 88291 "TX Cap B Alpha" extends "TableExt Caption Two B"
         modify("Cell 11") { Caption = 'Ext 88291 Cell 11'; }
         modify("Cell 12") { CaptionML = ENU = 'Ext 88291 Cell 12'; }
         modify("Cell 13") { CaptionML = ENU = 'Ext 88291 Cell 13'; }
+        modify("Cell 14") { CaptionML = DEU = 'Ext 88291 Cell 14'; }
+        modify("Cell 15") { CaptionML = ENU = 'Ext 88291 Cell 15'; }
+        modify("Cell 16") { CaptionML = DEU = 'Ext 88291 Cell 16'; }
         modify("Option") { OptionCaption = 'Ext 88291 A,Ext 88291 B'; }
     }
 }
@@ -1007,6 +1199,9 @@ tableextension 88292 "TX Cap B Zulu" extends "TableExt Caption Two B"
         modify("Cell 11") { CaptionML = ENU = 'Ext 88292 Cell 11'; }
         modify("Cell 12") { Caption = 'Ext 88292 Cell 12'; }
         modify("Cell 13") { CaptionML = ENU = 'Ext 88292 Cell 13'; }
+        modify("Cell 14") { CaptionML = ENU = 'Ext 88292 Cell 14'; }
+        modify("Cell 15") { CaptionML = DEU = 'Ext 88292 Cell 15'; }
+        modify("Cell 16") { CaptionML = DEU = 'Ext 88292 Cell 16'; }
         modify("Option") { OptionCaptionML = ENU = 'Ext 88292 A,Ext 88292 B'; }
     }
 }
@@ -1023,6 +1218,9 @@ table 88290 "TableExt Caption Three"
         field(11; "Cell 11"; Code[20]) { Caption = 'Base 11'; }
         field(12; "Cell 12"; Code[20]) { Caption = 'Base 12'; }
         field(13; "Cell 13"; Code[20]) { CaptionML = ENU = 'Base ML 13'; }
+        field(14; "Cell 14"; Code[20]) { Caption = 'Base 14'; }
+        field(15; "Cell 15"; Code[20]) { Caption = 'Base 15'; }
+        field(16; "Cell 16"; Code[20]) { Caption = 'Base 16'; }
         field(20; "Option"; Option) { OptionMembers = A,B; OptionCaption = 'BaseA,BaseB'; }
     }
 
@@ -1041,6 +1239,9 @@ tableextension 88295 "TX Cap C Mike" extends "TableExt Caption Three"
         modify("Cell 11") { Caption = 'Ext 88295 Cell 11'; }
         modify("Cell 12") { CaptionML = ENU = 'Ext 88295 Cell 12'; }
         modify("Cell 13") { CaptionML = ENU = 'Ext 88295 Cell 13'; }
+        modify("Cell 14") { CaptionML = DEU = 'Ext 88295 Cell 14'; }
+        modify("Cell 15") { CaptionML = ENU = 'Ext 88295 Cell 15'; }
+        modify("Cell 16") { CaptionML = DEU = 'Ext 88295 Cell 16'; }
         modify("Option") { OptionCaption = 'Ext 88295 A,Ext 88295 B'; }
     }
 }
@@ -1054,6 +1255,9 @@ tableextension 88293 "TX Cap C Zulu" extends "TableExt Caption Three"
         modify("Cell 11") { Caption = 'Ext 88293 Cell 11'; }
         modify("Cell 12") { CaptionML = ENU = 'Ext 88293 Cell 12'; }
         modify("Cell 13") { CaptionML = ENU = 'Ext 88293 Cell 13'; }
+        modify("Cell 14") { CaptionML = DEU = 'Ext 88293 Cell 14'; }
+        modify("Cell 15") { CaptionML = ENU = 'Ext 88293 Cell 15'; }
+        modify("Cell 16") { CaptionML = DEU = 'Ext 88293 Cell 16'; }
         modify("Option") { OptionCaption = 'Ext 88293 A,Ext 88293 B'; }
     }
 }
@@ -1067,6 +1271,9 @@ tableextension 88294 "TX Cap C Alpha" extends "TableExt Caption Three"
         modify("Cell 11") { CaptionML = ENU = 'Ext 88294 Cell 11'; }
         modify("Cell 12") { Caption = 'Ext 88294 Cell 12'; }
         modify("Cell 13") { CaptionML = ENU = 'Ext 88294 Cell 13'; }
+        modify("Cell 14") { CaptionML = ENU = 'Ext 88294 Cell 14'; }
+        modify("Cell 15") { CaptionML = DEU = 'Ext 88294 Cell 15'; }
+        modify("Cell 16") { CaptionML = DEU = 'Ext 88294 Cell 16'; }
         modify("Option") { OptionCaptionML = ENU = 'Ext 88294 A,Ext 88294 B'; }
     }
 }
