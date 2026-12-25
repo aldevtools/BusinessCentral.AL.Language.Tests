@@ -19,12 +19,14 @@
 // RunCodeunit, Invoke, InvokeRun, Clear, BindSubscription, TryInvoke, HasPublicMethod, SetGlobalVariable, ToText, GetBytes,
 // GetSqlWritableValue, ToInt32. Only the names listed here are measured.
 // A codeunit that declares the name itself (al-runner issue 11351; tests ErrorInfo_AddAction_*). In the measured cells these procedures
-// (events and subscribers too) count: not local, exactly one parameter, and a name that is the method name or goes on after it with a
-// space, an underscore or a double quote. They are tried in ordinal order of the name, overloads in source order. An ErrorInfo or
+// (events and subscribers too) count: not local, exactly one parameter, and a matching name. Letter case does not count. A space or a
+// double quote in the declared name counts as an underscore; the method name is taken as written. The declared name then has to be the
+// method name, or go on after it with an underscore. Not found in the cells: a declared name that begins with a digit ("1Loo"), and
+// "Ioo-Bar" asked for as Ioo-Bar. The procedures are tried in ordinal order of the name, overloads in source order. An ErrorInfo or
 // Variant parameter takes the action; an array or one of the platform option types of ErrorInfo_AddAction_OptionTypeParameter_* is
-// refused with the name of that type; the other parameter types of codeunit "ERR AddAct Run Others" are passed over. With none left,
-// the names above are refused as before.
-// Not in a cell: Run without parameters (AL0440) and events or subscribers named Run (AL0155), which do not compile.
+// refused with the name of that type; the other parameter types of codeunits "ERR AddAct Run Others" and "ERR AddAct Run More Others"
+// are passed over. With none left, the names above are refused as before.
+// Not part of this measurement: Run without parameters and events or subscribers named Run. The compiler rejects them (AL0440, AL0155).
 // Fixtures used: Probe Observer (69160); table 73026 and codeunit 73027 (EnTErrorInfoProps.al, EnTErrorInfoRaise.al); codeunit
 // 61100 (AL Language XApp A); System Application codeunit Math (710); self-contained codeunits 75840, 75841, 75842, 75844,
 // 88750 to 88777; codeunits 84838, 67281, 69599 and 77173 for their Subtype; ALTFixtureCleanup (60019).
@@ -659,7 +661,7 @@ codeunit 75842 "LT EnT ErrorInfo Run Action"
 
     [Test]
     procedure ErrorInfo_AddAction_OwnRunInOtherCodeunitShapes_TakesTheAction()
-    // CLAIM: OnRun, TableNo and Subtype make no difference to a codeunit with its own Run.
+    // CLAIM: OnRun, TableNo and Subtype = TestRunner make no difference to a codeunit with its own Run.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -953,7 +955,7 @@ codeunit 75842 "LT EnT ErrorInfo Run Action"
 
     [Test]
     procedure ErrorInfo_AddAction_MethodNameAgainstLongerNames_Matches()
-    // CLAIM: the space and the quote of a name count as an underscore, the method name is taken as written, letter case does not count, a name that begins with a digit is not found.
+    // CLAIM: the space and the quote of a name count as an underscore, the method name is taken as written, letter case does not count, a name that begins with a digit is not found, and neither is Ioo-Bar by its own name.
     var
         Observer: Codeunit "Probe Observer";
     begin
