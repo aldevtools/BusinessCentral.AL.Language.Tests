@@ -6,7 +6,8 @@
 // issue, #11310; follows NoSrcHostPartFilterRows.al). Every test opens the host with OpenView and invokes Build once, which
 // fills the part with WHEEL and SADDLE and ends in CurrPage.Update(false). A walk is First and the value shown, then Next and
 // the value shown until Next answers No.
-// Result: the same values on BC 27.5, 28.5 and 29.0, no version guard. Every call and every Close succeeds.
+// Result: the same values on BC 27.5, 28.5 and 29.0, no version guard (the StoredPart_NoFilter and RangedRefill tests were
+// observed on 27.5 and 28.5). Every call and every Close succeeds.
 //   Past the last row the part shows one line with an empty value: Next answers Yes onto it, and the Next after it answers
 //   No. With no filter call: WHEEL, SADDLE, blank. With the filter SADDLE: SADDLE, blank. That holds after First, after
 //   Last, and with Next right after SetFilter; also after SetCurrentKey("Component No.") or Ascending(false), and over a
@@ -17,12 +18,15 @@
 //   After BuildQuiet (a refill with WHEEL, SADDLE and BELL, without CurrPage.Update) the earlier SADDLE filter still applies.
 //   A cleared filter then walks WHEEL, SADDLE, BELL, blank, and the filter W* walks WHEEL, blank.
 //   ValueFilter_BuildQuietCleared_ShowsThreeRows is what shows that the quiet refill ran (it walks the BELL row).
-// Observe cells, not asserted yet (they end in Probe Observer Finish): a stored part with no filter call, and a temporary
-// part whose refill sets a Rec filter itself.
+//   Over a stored table with no filter call: WHEEL, SADDLE, blank; Previous on the blank line shows SADDLE and Next returns
+//   to the blank line.
+//   A temporary part whose refill does Rec.SetRange("Component No.", 'SADDLE') before CurrPage.Update(false), with no test
+//   filter: SADDLE, blank.
 // Not measured: OpenEdit (NoSrcHostPartFilterRows.al has both modes), other page types for host or part, a host with a source
 // table, a filter that matches no row or (except W* above) more than one, other rows or fields, a move other than the ones
 // above, SetValue outside the blank line of a temporary part under the SADDLE filter, whether that SetValue writes more than
-// the walk shows, and a stored part other than for the filtered walk.
+// the walk shows, a stored part other than for the walks and the Previous above, and a Rec filter set by the part other than
+// by the SetRange above.
 
 // local object: a part over a stored (not temporary) table is the shape under test.
 table 67497 "PAG VBL Stored Row"
@@ -657,8 +661,8 @@ codeunit 67499 "PAG VBL Tests"
     end;
 
     [Test]
-    procedure StoredPart_NoFilter_Walk()
-    // CLAIM: observe a walk with no filter call over a part over a stored table.
+    procedure StoredPart_NoFilter_BlankLineAfterBothRows()
+    // CLAIM: over a stored table with no filter call the walk is both rows, then the blank line.
     var
         Host: TestPage "PAG VBL Stored Host";
         Found: Boolean;
@@ -678,12 +682,20 @@ codeunit 67499 "PAG VBL Tests"
                 Observer.Observe('walk after next ' + Format(i), Host.Lines.ComponentNo.Value());
             end;
         Host.Close();
-        Observer.Finish();
+        Observer.Expect('walk first', 'Yes');
+        Observer.Expect('walk value', 'WHEEL');
+        Observer.Expect('walk next 1', 'Yes');
+        Observer.Expect('walk after next 1', 'SADDLE');
+        Observer.Expect('walk next 2', 'Yes');
+        Observer.Expect('walk after next 2', '');
+        Observer.Expect('walk next 3', 'No');
+        Observer.Expect('walk after next 3', '');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure StoredPart_NoFilter_PreviousFromBlankLine()
-    // CLAIM: observe Previous and Next from the blank line of a part over a stored table, with no filter call.
+    procedure StoredPart_NoFilter_PreviousFromBlankLine_ShowsLastRow()
+    // CLAIM: over a stored table with no filter call, Previous on the blank line shows the last row, and Next returns to the blank line.
     var
         Host: TestPage "PAG VBL Stored Host";
         Found: Boolean;
@@ -710,12 +722,22 @@ codeunit 67499 "PAG VBL Tests"
         Observer.Observe('next after', Format(Found));
         Observer.Observe('next after value', Host.Lines.ComponentNo.Value());
         Host.Close();
-        Observer.Finish();
+        Observer.Expect('walk first', 'Yes');
+        Observer.Expect('walk value', 'WHEEL');
+        Observer.Expect('walk next 1', 'Yes');
+        Observer.Expect('walk after next 1', 'SADDLE');
+        Observer.Expect('walk next 2', 'Yes');
+        Observer.Expect('walk after next 2', '');
+        Observer.Expect('previous', 'Yes');
+        Observer.Expect('previous value', 'SADDLE');
+        Observer.Expect('next after', 'Yes');
+        Observer.Expect('next after value', '');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure RangedRefill_NoFilter_Walk()
-    // CLAIM: observe a walk after a refill that sets a Rec filter before CurrPage.Update(false), with no test filter.
+    procedure RangedRefill_NoTestFilter_BlankLineAfterFilteredRow()
+    // CLAIM: after a refill that sets a Rec filter before CurrPage.Update(false), with no test filter, the walk is the filtered row, then the blank line.
     var
         Host: TestPage "PAG VBL Ranged Host";
         Found: Boolean;
@@ -734,7 +756,13 @@ codeunit 67499 "PAG VBL Tests"
                 Observer.Observe('walk after next ' + Format(i), Host.Lines.ComponentNo.Value());
             end;
         Host.Close();
-        Observer.Finish();
+        Observer.Expect('walk first', 'Yes');
+        Observer.Expect('walk value', 'SADDLE');
+        Observer.Expect('walk next 1', 'Yes');
+        Observer.Expect('walk after next 1', '');
+        Observer.Expect('walk next 2', 'No');
+        Observer.Expect('walk after next 2', '');
+        Observer.Verify();
     end;
 
     local procedure Step(var Host: TestPage "LT NSPF Host"; Name: Text; What: Text)
