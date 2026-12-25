@@ -1,0 +1,902 @@
+// BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/testpage/testpage-lookup-method
+// Scope: in-scope
+// Fixtures used: Probe Observer (codeunit 69160); own objects of LookupCloseOnlyCalleeObjects.al (prefix LKV); table "LKS Rel", pages "LKS Look" and
+//   "LKS HostP List", table "LKS HostP" and codeunit "LKS Work" of LookupCloseOnlyShapeObjects.al
+// Probe: al-runner issue 10499, what the code a lookup handler calls leaves behind, next to LookupCloseOnlyShapeTests.al. A List page opened with
+//   OpenEdit, Lookup() on its TableRelation field, a ModalPageHandler that raises an event and then only calls Close(); a manual subscriber of this
+//   codeunit sets one value on the host TestPage. The last four cells have no subscriber: an untouched new row and a property of the looked-up field.
+// A reading is, after Lookup(): l=<error code of Lookup()> h=<handler calls> s=<error code of the subscriber's SetValue> ref=<looked-up field on the
+//   page> key=<key on the page> set=<set field on the page> rows=<count>:<stored rows> log=<triggers since before Lookup()>; then, after
+//   List.Close(): c=<its error code> rows= log=. A row reads as its key (two fields as K1/K2) followed by the fields that are not empty: ref, sr, sk,
+//   so, o, c, p.
+// Every expected value is a guess; the corpus CI run of this file is the measurement. The reason of each guess stands above its test.
+// BC versions: 27, 28, 29
+
+codeunit 51547 "LKV Lookup Callee Tests"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+    EventSubscriberInstance = Manual;
+
+    var
+        Observer: Codeunit "Probe Observer";
+        Log: Codeunit "LKV Log";
+        Work: Codeunit "LKS Work";
+        GHost: TestPage "LKV Host List";
+        GIns: TestPage "LKV HostIns List";
+        GTwo: TestPage "LKV Host2 List";
+        Mode: Integer;
+        SetOutcome: Text;
+
+    // Guess: a stored row is written at List.Close(), and the value assigned in OnValidate stays on the record.
+    [Test]
+    [HandlerFunctions('H_Raise')]
+    procedure SetAssignsLookedUp_Stored()
+    var
+        Host: Record "LKV Host";
+        LookupCode: Text;
+        Reading: Text;
+    begin
+        Start();
+        Mode := 1;
+        Host.Init();
+        Host."No." := 'H1';
+        Host.Insert(false);
+        GHost.OpenEdit();
+        Log.Clear();
+        BindSubscription(this);
+        LookupCode := Outcome(TryLookup_Host());
+        UnbindSubscription(this);
+        Reading := 'l=' + LookupCode + ' h=' + Format(Log.HandlerCount()) + ' s=' + SetOutcome + ' ref=' + Page_Ref_Host() + ' key=' + Page_Key_Host() + ' set=' + Page_Set_Host();
+        Reading += ' rows=' + Rows_Host() + ' log=' + Log.Take();
+        Reading += ' | c=' + Outcome(TryClose_Host());
+        Reading += ' rows=' + Rows_Host() + ' log=' + Log.Take();
+        Observer.Observe('reading', Reading);
+        Observer.Expect('reading', 'l=none h=1 s=none ref=C1 key=H1 set=a rows=1:H1 log=vSR | c=none rows=1:H1 ref=C1 sr=a log=pMod,tMod'); // guess
+        Observer.Verify();
+    end;
+
+    // Guess: the row is inserted while the value is set, as measured for a plain field, and written again at close.
+    [Test]
+    [HandlerFunctions('H_Raise')]
+    procedure SetAssignsLookedUp_NewTypedKey()
+    var
+        LookupCode: Text;
+        Reading: Text;
+    begin
+        Start();
+        Mode := 1;
+        GHost.OpenEdit();
+        Observer.Observe('key set', Outcome(TrySetKey_Host('N1')));
+        Log.Clear();
+        BindSubscription(this);
+        LookupCode := Outcome(TryLookup_Host());
+        UnbindSubscription(this);
+        Reading := 'l=' + LookupCode + ' h=' + Format(Log.HandlerCount()) + ' s=' + SetOutcome + ' ref=' + Page_Ref_Host() + ' key=' + Page_Key_Host() + ' set=' + Page_Set_Host();
+        Reading += ' rows=' + Rows_Host() + ' log=' + Log.Take();
+        Reading += ' | c=' + Outcome(TryClose_Host());
+        Reading += ' rows=' + Rows_Host() + ' log=' + Log.Take();
+        Observer.Observe('reading', Reading);
+        Observer.Expect('key set', 'none');
+        Observer.Expect('reading', 'l=none h=1 s=none ref=C1 key=N1 set=a rows=1:N1 log=pIns,tIns,vSR | c=none rows=1:N1 ref=C1 sr=a log=pMod,tMod'); // guess
+        Observer.Verify();
+    end;
+
+    // Guess: the page renames a stored row whose key a trigger changed.
+    [Test]
+    [HandlerFunctions('H_Raise')]
+    procedure SetAssignsKey_Stored()
+    var
+        Host: Record "LKV Host";
+        LookupCode: Text;
+        Reading: Text;
+    begin
+        Start();
+        Mode := 2;
+        Host.Init();
+        Host."No." := 'H1';
+        Host.Insert(false);
+        GHost.OpenEdit();
+        Log.Clear();
+        BindSubscription(this);
+        LookupCode := Outcome(TryLookup_Host());
+        UnbindSubscription(this);
+        Reading := 'l=' + LookupCode + ' h=' + Format(Log.HandlerCount()) + ' s=' + SetOutcome + ' ref=' + Page_Ref_Host() + ' key=' + Page_Key_Host() + ' set=' + Page_Set_Host();
+        Reading += ' rows=' + Rows_Host() + ' log=' + Log.Take();
+        Reading += ' | c=' + Outcome(TryClose_Host());
+        Reading += ' rows=' + Rows_Host() + ' log=' + Log.Take();
+        Observer.Observe('reading', Reading);
+        Observer.Expect('reading', 'l=none h=1 s=none ref= key=Z1 set=a rows=1:H1 log=vSK | c=none rows=1:Z1 sk=a log=tRen,pMod,tMod'); // guess
+        Observer.Verify();
+    end;
+
+    // Guess: the row is inserted under the typed key before the trigger changes it, then renamed.
+    [Test]
+    [HandlerFunctions('H_Raise')]
+    procedure SetAssignsKey_NewTypedKey()
+    var
+        LookupCode: Text;
+        Reading: Text;
+    begin
+        Start();
+        Mode := 2;
+        GHost.OpenEdit();
+        Observer.Observe('key set', Outcome(TrySetKey_Host('N1')));
+        Log.Clear();
+        BindSubscription(this);
+        LookupCode := Outcome(TryLookup_Host());
+        UnbindSubscription(this);
+        Reading := 'l=' + LookupCode + ' h=' + Format(Log.HandlerCount()) + ' s=' + SetOutcome + ' ref=' + Page_Ref_Host() + ' key=' + Page_Key_Host() + ' set=' + Page_Set_Host();
+        Reading += ' rows=' + Rows_Host() + ' log=' + Log.Take();
+        Reading += ' | c=' + Outcome(TryClose_Host());
+        Reading += ' rows=' + Rows_Host() + ' log=' + Log.Take();
+        Observer.Observe('reading', Reading);
+        Observer.Expect('key set', 'none');
+        Observer.Expect('reading', 'l=none h=1 s=none ref= key=Z1 set=a rows=1:N1 log=pIns,tIns,vSK | c=none rows=1:Z1 sk=a log=tRen,pMod,tMod'); // guess
+        Observer.Verify();
+    end;
+
+    // Guess: the other field is saved with the set field at close.
+    [Test]
+    [HandlerFunctions('H_Raise')]
+    procedure SetAssignsOther_Stored()
+    var
+        Host: Record "LKV Host";
+        LookupCode: Text;
+        Reading: Text;
+    begin
+        Start();
+        Mode := 3;
+        Host.Init();
+        Host."No." := 'H1';
+        Host.Insert(false);
+        GHost.OpenEdit();
+        Log.Clear();
+        BindSubscription(this);
+        LookupCode := Outcome(TryLookup_Host());
+        UnbindSubscription(this);
+        Reading := 'l=' + LookupCode + ' h=' + Format(Log.HandlerCount()) + ' s=' + SetOutcome + ' ref=' + Page_Ref_Host() + ' key=' + Page_Key_Host() + ' set=' + Page_Set_Host();
+        Reading += ' rows=' + Rows_Host() + ' log=' + Log.Take();
+        Reading += ' | c=' + Outcome(TryClose_Host());
+        Reading += ' rows=' + Rows_Host() + ' log=' + Log.Take();
+        Observer.Observe('reading', Reading);
+        Observer.Expect('reading', 'l=none h=1 s=none ref= key=H1 set=a rows=1:H1 log=vSO | c=none rows=1:H1 so=a o=x log=pMod,tMod'); // guess
+        Observer.Verify();
+    end;
+
+    // Guess: as a plain field on a typed new row, with the assigned field saved along.
+    [Test]
+    [HandlerFunctions('H_Raise')]
+    procedure SetAssignsOther_NewTypedKey()
+    var
+        LookupCode: Text;
+        Reading: Text;
+    begin
+        Start();
+        Mode := 3;
+        GHost.OpenEdit();
+        Observer.Observe('key set', Outcome(TrySetKey_Host('N1')));
+        Log.Clear();
+        BindSubscription(this);
+        LookupCode := Outcome(TryLookup_Host());
+        UnbindSubscription(this);
+        Reading := 'l=' + LookupCode + ' h=' + Format(Log.HandlerCount()) + ' s=' + SetOutcome + ' ref=' + Page_Ref_Host() + ' key=' + Page_Key_Host() + ' set=' + Page_Set_Host();
+        Reading += ' rows=' + Rows_Host() + ' log=' + Log.Take();
+        Reading += ' | c=' + Outcome(TryClose_Host());
+        Reading += ' rows=' + Rows_Host() + ' log=' + Log.Take();
+        Observer.Observe('reading', Reading);
+        Observer.Expect('key set', 'none');
+        Observer.Expect('reading', 'l=none h=1 s=none ref= key=N1 set=a rows=1:N1 log=pIns,tIns,vSO | c=none rows=1:N1 so=a o=x log=pMod,tMod'); // guess
+        Observer.Verify();
+    end;
+
+    // Guess: the insert during the lookup runs OnInsert, so the page shows its value.
+    [Test]
+    [HandlerFunctions('H_Raise')]
+    procedure OnInsertAssignsLookedUp_NewTypedKey()
+    var
+        LookupCode: Text;
+        Reading: Text;
+    begin
+        Start();
+        Mode := 7;
+        GIns.OpenEdit();
+        Observer.Observe('key set', Outcome(TrySetKey_Ins('N1')));
+        Log.Clear();
+        BindSubscription(this);
+        LookupCode := Outcome(TryLookup_Ins());
+        UnbindSubscription(this);
+        Reading := 'l=' + LookupCode + ' h=' + Format(Log.HandlerCount()) + ' s=' + SetOutcome + ' ref=' + Page_Ref_Ins() + ' key=' + Page_Key_Ins() + ' set=' + Page_Set_Ins();
+        Reading += ' rows=' + Rows_Ins() + ' log=' + Log.Take();
+        Reading += ' | c=' + Outcome(TryClose_Ins());
+        Reading += ' rows=' + Rows_Ins() + ' log=' + Log.Take();
+        Observer.Observe('reading', Reading);
+        Observer.Expect('key set', 'none');
+        Observer.Expect('reading', 'l=none h=1 s=none ref=C1 key=N1 set=a rows=1:N1 ref=C1 log=pIns,tIns,vP | c=none rows=1:N1 ref=C1 p=a log=pMod,tMod'); // guess
+        Observer.Verify();
+    end;
+
+    // Guess: the control trigger runs on SetValue and the row is saved at close.
+    [Test]
+    [HandlerFunctions('H_Raise')]
+    procedure ControlValidateAssignsLookedUp_Stored()
+    var
+        Host: Record "LKV Host";
+        LookupCode: Text;
+        Reading: Text;
+    begin
+        Start();
+        Mode := 4;
+        Host.Init();
+        Host."No." := 'H1';
+        Host.Insert(false);
+        GHost.OpenEdit();
+        Log.Clear();
+        BindSubscription(this);
+        LookupCode := Outcome(TryLookup_Host());
+        UnbindSubscription(this);
+        Reading := 'l=' + LookupCode + ' h=' + Format(Log.HandlerCount()) + ' s=' + SetOutcome + ' ref=' + Page_Ref_Host() + ' key=' + Page_Key_Host() + ' set=' + Page_Set_Host();
+        Reading += ' rows=' + Rows_Host() + ' log=' + Log.Take();
+        Reading += ' | c=' + Outcome(TryClose_Host());
+        Reading += ' rows=' + Rows_Host() + ' log=' + Log.Take();
+        Observer.Observe('reading', Reading);
+        Observer.Expect('reading', 'l=none h=1 s=none ref=C1 key=H1 set=a rows=1:H1 log=cCtl | c=none rows=1:H1 ref=C1 c=a log=pMod,tMod'); // guess
+        Observer.Verify();
+    end;
+
+    // Guess: a changed key on a stored row is renamed when the page saves it.
+    [Test]
+    [HandlerFunctions('H_Raise')]
+    procedure SetKey_Stored()
+    var
+        Host: Record "LKV Host";
+        LookupCode: Text;
+        Reading: Text;
+    begin
+        Start();
+        Mode := 5;
+        Host.Init();
+        Host."No." := 'H1';
+        Host.Insert(false);
+        GHost.OpenEdit();
+        Log.Clear();
+        BindSubscription(this);
+        LookupCode := Outcome(TryLookup_Host());
+        UnbindSubscription(this);
+        Reading := 'l=' + LookupCode + ' h=' + Format(Log.HandlerCount()) + ' s=' + SetOutcome + ' ref=' + Page_Ref_Host() + ' key=' + Page_Key_Host() + ' set=' + Page_Set_Host();
+        Reading += ' rows=' + Rows_Host() + ' log=' + Log.Take();
+        Reading += ' | c=' + Outcome(TryClose_Host());
+        Reading += ' rows=' + Rows_Host() + ' log=' + Log.Take();
+        Observer.Observe('reading', Reading);
+        Observer.Expect('reading', 'l=none h=1 s=none ref= key=N2 set=N2 rows=1:H1 log=vNo | c=none rows=1:N2 log=tRen'); // guess
+        Observer.Verify();
+    end;
+
+    // Guess: the first key is inserted when the value is set, then renamed at close.
+    [Test]
+    [HandlerFunctions('H_Raise')]
+    procedure SetKey_NewTypedKey()
+    var
+        LookupCode: Text;
+        Reading: Text;
+    begin
+        Start();
+        Mode := 5;
+        GHost.OpenEdit();
+        Observer.Observe('key set', Outcome(TrySetKey_Host('N1')));
+        Log.Clear();
+        BindSubscription(this);
+        LookupCode := Outcome(TryLookup_Host());
+        UnbindSubscription(this);
+        Reading := 'l=' + LookupCode + ' h=' + Format(Log.HandlerCount()) + ' s=' + SetOutcome + ' ref=' + Page_Ref_Host() + ' key=' + Page_Key_Host() + ' set=' + Page_Set_Host();
+        Reading += ' rows=' + Rows_Host() + ' log=' + Log.Take();
+        Reading += ' | c=' + Outcome(TryClose_Host());
+        Reading += ' rows=' + Rows_Host() + ' log=' + Log.Take();
+        Observer.Observe('reading', Reading);
+        Observer.Expect('key set', 'none');
+        Observer.Expect('reading', 'l=none h=1 s=none ref= key=N2 set=N2 rows=1:N1 log=pIns,tIns,vNo | c=none rows=1:N2 log=tRen'); // guess
+        Observer.Verify();
+    end;
+
+    // Guess: a blank second key field does not stop the insert during the lookup.
+    [Test]
+    [HandlerFunctions('H_Raise')]
+    procedure TwoFieldKeyPartTyped_SetPlain()
+    var
+        LookupCode: Text;
+        Reading: Text;
+    begin
+        Start();
+        Mode := 8;
+        GTwo.OpenEdit();
+        Observer.Observe('key set', Outcome(TrySetKey_Two('K')));
+        Log.Clear();
+        BindSubscription(this);
+        LookupCode := Outcome(TryLookup_Two());
+        UnbindSubscription(this);
+        Reading := 'l=' + LookupCode + ' h=' + Format(Log.HandlerCount()) + ' s=' + SetOutcome + ' ref=' + Page_Ref_Two() + ' key=' + Page_Key_Two() + ' set=' + Page_Set_Two();
+        Reading += ' rows=' + Rows_Two() + ' log=' + Log.Take();
+        Reading += ' | c=' + Outcome(TryClose_Two());
+        Reading += ' rows=' + Rows_Two() + ' log=' + Log.Take();
+        Observer.Observe('reading', Reading);
+        Observer.Expect('key set', 'none');
+        Observer.Expect('reading', 'l=none h=1 s=none ref= key=K/ set=a rows=1:K/ log=pIns,tIns,vP | c=none rows=1:K/ p=a log=pMod,tMod'); // guess
+        Observer.Verify();
+    end;
+
+    // Guess: the second control validates the field and the row is saved at close.
+    [Test]
+    [HandlerFunctions('H_Raise')]
+    procedure SetSecondControlOverLookedUp_Stored()
+    var
+        Host: Record "LKV Host";
+        LookupCode: Text;
+        Reading: Text;
+    begin
+        Start();
+        Mode := 6;
+        Host.Init();
+        Host."No." := 'H1';
+        Host.Insert(false);
+        GHost.OpenEdit();
+        Log.Clear();
+        BindSubscription(this);
+        LookupCode := Outcome(TryLookup_Host());
+        UnbindSubscription(this);
+        Reading := 'l=' + LookupCode + ' h=' + Format(Log.HandlerCount()) + ' s=' + SetOutcome + ' ref=' + Page_Ref_Host() + ' key=' + Page_Key_Host() + ' set=' + Page_Set_Host();
+        Reading += ' rows=' + Rows_Host() + ' log=' + Log.Take();
+        Reading += ' | c=' + Outcome(TryClose_Host());
+        Reading += ' rows=' + Rows_Host() + ' log=' + Log.Take();
+        Observer.Observe('reading', Reading);
+        Observer.Expect('reading', 'l=none h=1 s=none ref=C1 key=H1 set=C1 rows=1:H1 log=vRef | c=none rows=1:H1 ref=C1 log=pMod,tMod'); // guess
+        Observer.Verify();
+    end;
+
+    // Guess: NotBlank is not checked on a field the lookup does not write; an untouched new row is not stored.
+    [Test]
+    [HandlerFunctions('H_Look')]
+    procedure Prop_NotBlankRef_NewUntouched()
+    var
+        List: TestPage "LKS HostP List";
+        Reading: Text;
+    begin
+        Start();
+        List.OpenEdit();
+        Log.Clear();
+        Reading := 'l=' + Outcome(TryLookup_HostP_NotBlankRef(List));
+        Reading += ' h=' + Format(Log.HandlerCount()) + ' ref=' + Value_HostP_NotBlankRef(List) + ' rows=' + Rows_HostP();
+        Reading += ' | c=' + Outcome(TryClose_HostP(List)) + ' rows=' + Rows_HostP();
+        Observer.Observe('reading', Reading);
+        Observer.Expect('reading', 'l=none h=1 ref= rows=0: | c=none rows=0:'); // guess
+        Observer.Verify();
+    end;
+
+    // Guess: nothing is validated when the handler only closes; an untouched new row is not stored.
+    [Test]
+    [HandlerFunctions('H_Look')]
+    procedure Prop_NoValidate_NewUntouched()
+    var
+        List: TestPage "LKS HostP List";
+        Reading: Text;
+    begin
+        Start();
+        List.OpenEdit();
+        Log.Clear();
+        Reading := 'l=' + Outcome(TryLookup_HostP_NoValidate(List));
+        Reading += ' h=' + Format(Log.HandlerCount()) + ' ref=' + Value_HostP_NoValidate(List) + ' rows=' + Rows_HostP();
+        Reading += ' | c=' + Outcome(TryClose_HostP(List)) + ' rows=' + Rows_HostP();
+        Observer.Observe('reading', Reading);
+        Observer.Expect('reading', 'l=none h=1 ref= rows=0: | c=none rows=0:'); // guess
+        Observer.Verify();
+    end;
+
+    // Guess: nothing is tested when the handler only closes; an untouched new row is not stored.
+    [Test]
+    [HandlerFunctions('H_Look')]
+    procedure Prop_NoTest_NewUntouched()
+    var
+        List: TestPage "LKS HostP List";
+        Reading: Text;
+    begin
+        Start();
+        List.OpenEdit();
+        Log.Clear();
+        Reading := 'l=' + Outcome(TryLookup_HostP_NoTest(List));
+        Reading += ' h=' + Format(Log.HandlerCount()) + ' ref=' + Value_HostP_NoTest(List) + ' rows=' + Rows_HostP();
+        Reading += ' | c=' + Outcome(TryClose_HostP(List)) + ' rows=' + Rows_HostP();
+        Observer.Observe('reading', Reading);
+        Observer.Expect('reading', 'l=none h=1 ref= rows=0: | c=none rows=0:'); // guess
+        Observer.Verify();
+    end;
+
+    // Guess: Numeric only matters for a value that is written; an untouched new row is not stored.
+    [Test]
+    [HandlerFunctions('H_Look')]
+    procedure Prop_NumericRef_NewUntouched()
+    var
+        List: TestPage "LKS HostP List";
+        Reading: Text;
+    begin
+        Start();
+        List.OpenEdit();
+        Log.Clear();
+        Reading := 'l=' + Outcome(TryLookup_HostP_NumericRef(List));
+        Reading += ' h=' + Format(Log.HandlerCount()) + ' ref=' + Value_HostP_NumericRef(List) + ' rows=' + Rows_HostP();
+        Reading += ' | c=' + Outcome(TryClose_HostP(List)) + ' rows=' + Rows_HostP();
+        Observer.Observe('reading', Reading);
+        Observer.Expect('reading', 'l=none h=1 ref= rows=0: | c=none rows=0:'); // guess
+        Observer.Verify();
+    end;
+
+    [ModalPageHandler]
+    procedure H_Look(var P: TestPage "LKS Look")
+    begin
+        Log.Handler();
+        P.Close();
+    end;
+
+    [ModalPageHandler]
+    procedure H_Raise(var P: TestPage "LKS Look")
+    begin
+        Log.Handler();
+        Work.Raise(1);
+        P.Close();
+    end;
+
+    [EventSubscriber(ObjectType::Codeunit, Codeunit::"LKS Work", 'OnWork', '', false, false)]
+    local procedure OnWorkSubscriber(Kind: Integer)
+    begin
+        case Mode of
+            1 .. 6:
+                SetOutcome := Outcome(TrySet_Host());
+            7:
+                SetOutcome := Outcome(TrySet_Ins());
+            8:
+                SetOutcome := Outcome(TrySet_Two());
+        end;
+    end;
+
+    [TryFunction]
+    local procedure TrySet_Host()
+    begin
+        case Mode of
+            1:
+                GHost.SetsRef.SetValue('a');
+            2:
+                GHost.SetsKey.SetValue('a');
+            3:
+                GHost.SetsOther.SetValue('a');
+            4:
+                GHost.CtlValue.SetValue('a');
+            5:
+                GHost."No.".SetValue('N2');
+            6:
+                GHost.RefAgain.SetValue('C1');
+        end;
+    end;
+
+    [TryFunction]
+    local procedure TrySet_Ins()
+    begin
+        GIns.Plain.SetValue('a');
+    end;
+
+    [TryFunction]
+    local procedure TrySet_Two()
+    begin
+        GTwo.Plain.SetValue('a');
+    end;
+
+    local procedure Start()
+    var
+        Rel: Record "LKS Rel";
+        Host: Record "LKV Host";
+        HostIns: Record "LKV HostIns";
+        Host2: Record "LKV Host2";
+        HostP: Record "LKS HostP";
+    begin
+        // A test that fails before Verify() leaves its observations behind.
+        Clear(Observer);
+        Rel.DeleteAll();
+        Host.DeleteAll();
+        HostIns.DeleteAll();
+        Host2.DeleteAll();
+        HostP.DeleteAll();
+        Rel.Init();
+        Rel."No." := 'C1';
+        Rel.Name := 'Name 1';
+        Rel.Insert();
+        Log.Clear();
+        Mode := 0;
+        SetOutcome := 'not run';
+    end;
+
+    local procedure Outcome(Ok: Boolean): Text
+    var
+        Code: Text;
+    begin
+        if Ok then
+            exit('none');
+        Code := GetLastErrorCode();
+        ClearLastError();
+        exit(Code);
+    end;
+
+    local procedure Rows_Host() T: Text
+    var
+        R: Record "LKV Host";
+    begin
+        T := Format(R.Count()) + ':';
+        if not R.FindSet() then
+            exit;
+        repeat
+            if T[StrLen(T)] <> ':' then
+                T += ';';
+            T += R."No.";
+            if R.Ref <> '' then
+                T += ' ref=' + R.Ref;
+            if R.SetsRef <> '' then
+                T += ' sr=' + R.SetsRef;
+            if R.SetsKey <> '' then
+                T += ' sk=' + R.SetsKey;
+            if R.SetsOther <> '' then
+                T += ' so=' + R.SetsOther;
+            if R.Other <> '' then
+                T += ' o=' + R.Other;
+            if R.CtlValue <> '' then
+                T += ' c=' + R.CtlValue;
+        until R.Next() = 0;
+    end;
+
+    [TryFunction]
+    local procedure TryLookup_Host()
+    begin
+        GHost.Ref.Lookup();
+    end;
+
+    [TryFunction]
+    local procedure TryClose_Host()
+    begin
+        GHost.Close();
+    end;
+
+    [TryFunction]
+    local procedure TrySetKey_Host(NewValue: Text)
+    begin
+        GHost."No.".SetValue(NewValue);
+    end;
+
+    local procedure Page_Ref_Host(): Text
+    var
+        Value: Text;
+    begin
+        if TryRef_Host(Value) then
+            exit(Value);
+        ClearLastError();
+        exit('?');
+    end;
+
+    [TryFunction]
+    local procedure TryRef_Host(var Value: Text)
+    begin
+        Value := GHost.Ref.Value();
+    end;
+
+    local procedure Page_Key_Host(): Text
+    var
+        Value: Text;
+    begin
+        if TryKey_Host(Value) then
+            exit(Value);
+        ClearLastError();
+        exit('?');
+    end;
+
+    [TryFunction]
+    local procedure TryKey_Host(var Value: Text)
+    begin
+        Value := GHost."No.".Value();
+    end;
+
+    local procedure Page_Set_Host(): Text
+    var
+        Value: Text;
+    begin
+        if TrySetRead_Host(Value) then
+            exit(Value);
+        ClearLastError();
+        exit('?');
+    end;
+
+    [TryFunction]
+    local procedure TrySetRead_Host(var Value: Text)
+    begin
+        case Mode of
+            1:
+                Value := GHost.SetsRef.Value();
+            2:
+                Value := GHost.SetsKey.Value();
+            3:
+                Value := GHost.SetsOther.Value();
+            4:
+                Value := GHost.CtlValue.Value();
+            5:
+                Value := GHost."No.".Value();
+            6:
+                Value := GHost.RefAgain.Value();
+        end;
+    end;
+
+    local procedure Rows_Ins() T: Text
+    var
+        R: Record "LKV HostIns";
+    begin
+        T := Format(R.Count()) + ':';
+        if not R.FindSet() then
+            exit;
+        repeat
+            if T[StrLen(T)] <> ':' then
+                T += ';';
+            T += R."No.";
+            if R.Ref <> '' then
+                T += ' ref=' + R.Ref;
+            if R.Plain <> '' then
+                T += ' p=' + R.Plain;
+        until R.Next() = 0;
+    end;
+
+    [TryFunction]
+    local procedure TryLookup_Ins()
+    begin
+        GIns.Ref.Lookup();
+    end;
+
+    [TryFunction]
+    local procedure TryClose_Ins()
+    begin
+        GIns.Close();
+    end;
+
+    [TryFunction]
+    local procedure TrySetKey_Ins(NewValue: Text)
+    begin
+        GIns."No.".SetValue(NewValue);
+    end;
+
+    local procedure Page_Ref_Ins(): Text
+    var
+        Value: Text;
+    begin
+        if TryRef_Ins(Value) then
+            exit(Value);
+        ClearLastError();
+        exit('?');
+    end;
+
+    [TryFunction]
+    local procedure TryRef_Ins(var Value: Text)
+    begin
+        Value := GIns.Ref.Value();
+    end;
+
+    local procedure Page_Key_Ins(): Text
+    var
+        Value: Text;
+    begin
+        if TryKey_Ins(Value) then
+            exit(Value);
+        ClearLastError();
+        exit('?');
+    end;
+
+    [TryFunction]
+    local procedure TryKey_Ins(var Value: Text)
+    begin
+        Value := GIns."No.".Value();
+    end;
+
+    local procedure Page_Set_Ins(): Text
+    var
+        Value: Text;
+    begin
+        if TrySetRead_Ins(Value) then
+            exit(Value);
+        ClearLastError();
+        exit('?');
+    end;
+
+    [TryFunction]
+    local procedure TrySetRead_Ins(var Value: Text)
+    begin
+        Value := GIns.Plain.Value();
+    end;
+
+    local procedure Rows_Two() T: Text
+    var
+        R: Record "LKV Host2";
+    begin
+        T := Format(R.Count()) + ':';
+        if not R.FindSet() then
+            exit;
+        repeat
+            if T[StrLen(T)] <> ':' then
+                T += ';';
+            T += R.K1 + '/' + R.K2;
+            if R.Ref <> '' then
+                T += ' ref=' + R.Ref;
+            if R.Plain <> '' then
+                T += ' p=' + R.Plain;
+        until R.Next() = 0;
+    end;
+
+    [TryFunction]
+    local procedure TryLookup_Two()
+    begin
+        GTwo.Ref.Lookup();
+    end;
+
+    [TryFunction]
+    local procedure TryClose_Two()
+    begin
+        GTwo.Close();
+    end;
+
+    [TryFunction]
+    local procedure TrySetKey_Two(NewValue: Text)
+    begin
+        GTwo.K1.SetValue(NewValue);
+    end;
+
+    local procedure Page_Ref_Two(): Text
+    var
+        Value: Text;
+    begin
+        if TryRef_Two(Value) then
+            exit(Value);
+        ClearLastError();
+        exit('?');
+    end;
+
+    [TryFunction]
+    local procedure TryRef_Two(var Value: Text)
+    begin
+        Value := GTwo.Ref.Value();
+    end;
+
+    local procedure Page_Key_Two(): Text
+    var
+        Value: Text;
+    begin
+        if TryKey_Two(Value) then
+            exit(Value);
+        ClearLastError();
+        exit('?');
+    end;
+
+    [TryFunction]
+    local procedure TryKey_Two(var Value: Text)
+    begin
+        Value := GTwo.K1.Value() + '/' + GTwo.K2.Value();
+    end;
+
+    local procedure Page_Set_Two(): Text
+    var
+        Value: Text;
+    begin
+        if TrySetRead_Two(Value) then
+            exit(Value);
+        ClearLastError();
+        exit('?');
+    end;
+
+    [TryFunction]
+    local procedure TrySetRead_Two(var Value: Text)
+    begin
+        Value := GTwo.Plain.Value();
+    end;
+
+    local procedure Rows_HostP() T: Text
+    var
+        R: Record "LKS HostP";
+    begin
+        T := Format(R.Count()) + ':';
+        if R.FindSet() then
+            repeat
+                T += R."No." + ';';
+            until R.Next() = 0;
+    end;
+
+    [TryFunction]
+    local procedure TryClose_HostP(var List: TestPage "LKS HostP List")
+    begin
+        List.Close();
+    end;
+
+    [TryFunction]
+    local procedure TryLookup_HostP_NotBlankRef(var List: TestPage "LKS HostP List")
+    begin
+        List.NotBlankRef.Lookup();
+    end;
+
+    local procedure Value_HostP_NotBlankRef(var List: TestPage "LKS HostP List"): Text
+    var
+        Value: Text;
+    begin
+        if TryValue_HostP_NotBlankRef(List, Value) then
+            exit(Value);
+        ClearLastError();
+        exit('?');
+    end;
+
+    [TryFunction]
+    local procedure TryValue_HostP_NotBlankRef(var List: TestPage "LKS HostP List"; var Value: Text)
+    begin
+        Value := List.NotBlankRef.Value();
+    end;
+
+    [TryFunction]
+    local procedure TryLookup_HostP_NoValidate(var List: TestPage "LKS HostP List")
+    begin
+        List.NoValidate.Lookup();
+    end;
+
+    local procedure Value_HostP_NoValidate(var List: TestPage "LKS HostP List"): Text
+    var
+        Value: Text;
+    begin
+        if TryValue_HostP_NoValidate(List, Value) then
+            exit(Value);
+        ClearLastError();
+        exit('?');
+    end;
+
+    [TryFunction]
+    local procedure TryValue_HostP_NoValidate(var List: TestPage "LKS HostP List"; var Value: Text)
+    begin
+        Value := List.NoValidate.Value();
+    end;
+
+    [TryFunction]
+    local procedure TryLookup_HostP_NoTest(var List: TestPage "LKS HostP List")
+    begin
+        List.NoTest.Lookup();
+    end;
+
+    local procedure Value_HostP_NoTest(var List: TestPage "LKS HostP List"): Text
+    var
+        Value: Text;
+    begin
+        if TryValue_HostP_NoTest(List, Value) then
+            exit(Value);
+        ClearLastError();
+        exit('?');
+    end;
+
+    [TryFunction]
+    local procedure TryValue_HostP_NoTest(var List: TestPage "LKS HostP List"; var Value: Text)
+    begin
+        Value := List.NoTest.Value();
+    end;
+
+    [TryFunction]
+    local procedure TryLookup_HostP_NumericRef(var List: TestPage "LKS HostP List")
+    begin
+        List.NumericRef.Lookup();
+    end;
+
+    local procedure Value_HostP_NumericRef(var List: TestPage "LKS HostP List"): Text
+    var
+        Value: Text;
+    begin
+        if TryValue_HostP_NumericRef(List, Value) then
+            exit(Value);
+        ClearLastError();
+        exit('?');
+    end;
+
+    [TryFunction]
+    local procedure TryValue_HostP_NumericRef(var List: TestPage "LKS HostP List"; var Value: Text)
+    begin
+        Value := List.NumericRef.Value();
+    end;
+}
