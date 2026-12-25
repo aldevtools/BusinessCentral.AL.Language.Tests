@@ -20,42 +20,6 @@ table 88176 "RPT SVS Order Row"
     }
 }
 
-codeunit 88176 "RPT SVS Order Log"
-{
-    SingleInstance = true;
-    var
-        Events: Text;
-
-    procedure Add(Entry: Text)
-    begin
-        Events += Entry + ';';
-    end;
-
-    procedure Take() Result: Text
-    begin
-        Result := Events;
-        Events := '';
-    end;
-}
-
-codeunit 88181 "RPT SVS Sorted Item Log"
-{
-    SingleInstance = true;
-    var
-        Events: Text;
-
-    procedure Add(Entry: Text)
-    begin
-        Events += Entry + ';';
-    end;
-
-    procedure Take() Result: Text
-    begin
-        Result := Events;
-        Events := '';
-    end;
-}
-
 report 88177 "RPT SVS Order Plain"
 {
     ProcessingOnly = true;
@@ -148,6 +112,43 @@ report 88178 "RPT SVS Order Sorted"
     procedure GetQty(): Integer
     begin
         exit(Qty);
+    end;
+}
+
+
+codeunit 88176 "RPT SVS Order Log"
+{
+    SingleInstance = true;
+    var
+        Events: Text;
+
+    procedure Add(Entry: Text)
+    begin
+        Events += Entry + ';';
+    end;
+
+    procedure Take() Result: Text
+    begin
+        Result := Events;
+        Events := '';
+    end;
+}
+
+codeunit 88181 "RPT SVS Sorted Item Log"
+{
+    SingleInstance = true;
+    var
+        Events: Text;
+
+    procedure Add(Entry: Text)
+    begin
+        Events += Entry + ';';
+    end;
+
+    procedure Take() Result: Text
+    begin
+        Result := Events;
+        Events := '';
     end;
 }
 

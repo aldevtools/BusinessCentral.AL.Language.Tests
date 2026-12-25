@@ -3,42 +3,6 @@
 // Its own reports and logs: one SingleInstance log per test codeunit. Fixtures used: the table of RPTSaveValuesKeptOrder.al,
 // Probe Observer (codeunit 69160).
 
-codeunit 88182 "RPT SVS Page Order Log"
-{
-    SingleInstance = true;
-    var
-        Events: Text;
-
-    procedure Add(Entry: Text)
-    begin
-        Events += Entry + ';';
-    end;
-
-    procedure Take() Result: Text
-    begin
-        Result := Events;
-        Events := '';
-    end;
-}
-
-codeunit 88183 "RPT SVS Page Item Log"
-{
-    SingleInstance = true;
-    var
-        Events: Text;
-
-    procedure Add(Entry: Text)
-    begin
-        Events += Entry + ';';
-    end;
-
-    procedure Take() Result: Text
-    begin
-        Result := Events;
-        Events := '';
-    end;
-}
-
 report 88179 "RPT SVS Page Plain"
 {
     ProcessingOnly = true;
@@ -131,6 +95,43 @@ report 88180 "RPT SVS Page Sorted"
     procedure GetQty(): Integer
     begin
         exit(Qty);
+    end;
+}
+
+
+codeunit 88182 "RPT SVS Page Order Log"
+{
+    SingleInstance = true;
+    var
+        Events: Text;
+
+    procedure Add(Entry: Text)
+    begin
+        Events += Entry + ';';
+    end;
+
+    procedure Take() Result: Text
+    begin
+        Result := Events;
+        Events := '';
+    end;
+}
+
+codeunit 88183 "RPT SVS Page Item Log"
+{
+    SingleInstance = true;
+    var
+        Events: Text;
+
+    procedure Add(Entry: Text)
+    begin
+        Events += Entry + ';';
+    end;
+
+    procedure Take() Result: Text
+    begin
+        Result := Events;
+        Events := '';
     end;
 }
 
