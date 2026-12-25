@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-query-object
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160); own tables 75088-75090, 97050, 65315-65322, table extensions 65323, 65324, queries 75091-75096, 65325-65353, 90830, 90831,
+// Fixtures used: Probe Observer (codeunit 69160); own tables 75088-75090, 97050, 65315-65322, table extensions 65323, 65324, queries 75091-75096, 65325-65353, 90830-90835,
 //   enum ALT Color (60010), table LT DK Row (82861, localization/app-xliff/TranslatedCaptionsDa.al), test codeunit 75097
 // local object: the FlowFields (Lookup, Count, Exist) of the third data item of a join chain are the subject of the probe; no shared fixture has them
 // Probe (observe only): al-runner issue 7401 (follow-up to 6990). QueryOuterFlowFilters.al and QueryOuterFlowKinds.al pin a filter() element and a
@@ -16,14 +16,17 @@
 //   C3 has no line. Header H1 has customer K1 (Alpha), H2 has K2 (Beta), H3 has K9 (no such customer), H4 has no line.
 //   "Customer Name" = lookup(Customer.Name), "Line Count" = count(Line where Header No.), "Has Customer" = exist(Customer).
 //   A row is observed as contact/line/header, with [name|count|has] for the column queries.
-// Area of the GetFilters_* tests at the end (tables 65315-65322, table extensions 65323 and 65324, queries 65325-65353, 90830, 90831), written against a local
+// Area of the GetFilters_* tests at the end (tables 65315-65322, table extensions 65323 and 65324, queries 65325-65353, 90830-90835), written against a local
 //   BC 28.5.54976.60507 service tier: the name that GetFilters() and ColumnCaption() give a query column or filter() element over a FlowField. Each
 //   cell is observed as "GetFilters / ColumnCaption" with a filter on that column only.
 //   Cells: Count and Exist over tables whose primary key is field 1, another field, several fields, a field with a Caption, or not declared; Count over the
 //   data item's own table and over a table the query joins; Sum, Average, Min, Max and Lookup of each field type, of the key field, and of fields with a
-//   Caption or CaptionClass; negated Sum and Exist; FlowFields with a Caption, without a condition, with a const or filter condition and with a FlowFilter;
-//   FlowFields and source fields of a table extension; system fields; tables of Base Application and the User table; as column and as filter() element; in one data item, above a join, one data item below the
-//   top one (no SqlJoinType, inner, left, right and full outer), two below (inner, left and right outer) and three below (inner and left outer); columns with Caption, ReverseSign, Method and ColumnFilter; a DataItemTableFilter; several filters at once.
+//   Caption, an empty Caption, CaptionML, a Caption that a table extension modifies or a CaptionClass, and of a field that is a FlowField itself;
+//     negated Sum and Exist; FlowFields with a Caption, without a condition, with a const or filter condition and with a FlowFilter;
+//   FlowFields and source fields of a table extension; system fields; tables of Base Application and the User table; as column and as filter()
+//     element; in one data item, above a join, one data item below the
+//   top one (no SqlJoinType, inner, left, right and full outer, cross), two below (inner, left, right and full outer) and three below (inner and left
+//     outer); columns with Caption, ReverseSign, Method and ColumnFilter; a DataItemTableFilter; several filters at once.
 //   Facts:
 //   - The name is the caption of the field the CalcFormula reads: the field that Sum, Average, Min, Max and Lookup name, the first field of the primary
 //     key of the counted table for Count, and "timestamp" for Exist, also when negated. It is the same at every place in the query.
@@ -34,7 +37,10 @@
 //     column over a normal field (control).
 //   - Under GlobalLanguage 1031 the name stays "timestamp", while the value reads "Ja". A source field that the app's da-DK file
 //     translates gives its Danish caption under 1030, for Lookup and Count, as a column over the field itself does (control).
-//   - System fields give "System ID", "Created At", "Created By", "Modified At", "Modified By" and "timestamp" (SystemRowVersion).
+//   - System fields give "System ID", "Created At", "Created By", "Modified At", "Modified By" and "timestamp" (SystemRowVersion), under 1031
+//     "System-ID", "Erstellt am", "Erstellt von", "Geändert am", "Geändert von" and "timestamp", as a column over the system field itself does (control).
+//   - An empty Caption gives an empty name. CaptionML follows the language (ENU, DEU). A Caption modified by a table extension gives the new one. All three
+//     as a column over the field itself does (control). A Lookup of a field that is a FlowField itself gives the caption of that field, one step only.
 //   Left out: a Count over a virtual or a temporary table, because BC refuses such a query (28.5: "Query not supported due to FlowField").
 // BC versions: 27, 28, 29
 
@@ -325,6 +331,24 @@ table 65315 "LT QFN Src A"
             Caption = 'A Code Caption';
             CaptionClass = ClassFromCode();
         }
+        field(18; "A Empty Caption"; Text[30])
+        {
+            Caption = '';
+        }
+        field(19; "A Two Captions"; Text[30])
+        {
+            CaptionML = ENU = 'A English Caption', DEU = 'A German Caption';
+        }
+        field(41; "A Flow"; Integer)
+        {
+            FieldClass = FlowField;
+            CalcFormula = count("LT QFN Src B");
+            Editable = false;
+        }
+        field(40; "A Modified"; Text[30])
+        {
+            Caption = 'A Before Modify';
+        }
         field(20; "A Code"; Code[10]) { }
         field(21; "A Text"; Text[30]) { }
         field(22; "A Integer"; Integer) { }
@@ -609,228 +633,252 @@ table 65320 "LT QFN Host"
             CalcFormula = lookup("LT QFN Src A"."A Class Code" where("A Link" = field("Src Link")));
             Editable = false;
         }
-        field(129; "Lookup Code"; Code[10])
+        field(129; "Lookup Empty Caption"; Text[30])
+        {
+            FieldClass = FlowField;
+            CalcFormula = lookup("LT QFN Src A"."A Empty Caption" where("A Link" = field("Src Link")));
+            Editable = false;
+        }
+        field(130; "Lookup Two Captions"; Text[30])
+        {
+            FieldClass = FlowField;
+            CalcFormula = lookup("LT QFN Src A"."A Two Captions" where("A Link" = field("Src Link")));
+            Editable = false;
+        }
+        field(131; "Lookup Modified"; Text[30])
+        {
+            FieldClass = FlowField;
+            CalcFormula = lookup("LT QFN Src A"."A Modified" where("A Link" = field("Src Link")));
+            Editable = false;
+        }
+        field(132; "Lookup Code"; Code[10])
         {
             FieldClass = FlowField;
             CalcFormula = lookup("LT QFN Src A"."A Code" where("A Link" = field("Src Link")));
             Editable = false;
         }
-        field(130; "Lookup Text"; Text[30])
+        field(133; "Lookup Text"; Text[30])
         {
             FieldClass = FlowField;
             CalcFormula = lookup("LT QFN Src A"."A Text" where("A Link" = field("Src Link")));
             Editable = false;
         }
-        field(131; "Lookup Integer"; Integer)
+        field(134; "Lookup Integer"; Integer)
         {
             FieldClass = FlowField;
             CalcFormula = lookup("LT QFN Src A"."A Integer" where("A Link" = field("Src Link")));
             Editable = false;
         }
-        field(132; "Lookup BigInteger"; BigInteger)
+        field(135; "Lookup BigInteger"; BigInteger)
         {
             FieldClass = FlowField;
             CalcFormula = lookup("LT QFN Src A"."A BigInteger" where("A Link" = field("Src Link")));
             Editable = false;
         }
-        field(133; "Lookup Decimal"; Decimal)
+        field(136; "Lookup Decimal"; Decimal)
         {
             FieldClass = FlowField;
             CalcFormula = lookup("LT QFN Src A"."A Decimal" where("A Link" = field("Src Link")));
             Editable = false;
         }
-        field(134; "Lookup Boolean"; Boolean)
+        field(137; "Lookup Boolean"; Boolean)
         {
             FieldClass = FlowField;
             CalcFormula = lookup("LT QFN Src A"."A Boolean" where("A Link" = field("Src Link")));
             Editable = false;
         }
-        field(135; "Lookup Date"; Date)
+        field(138; "Lookup Date"; Date)
         {
             FieldClass = FlowField;
             CalcFormula = lookup("LT QFN Src A"."A Date" where("A Link" = field("Src Link")));
             Editable = false;
         }
-        field(136; "Lookup Time"; Time)
+        field(139; "Lookup Time"; Time)
         {
             FieldClass = FlowField;
             CalcFormula = lookup("LT QFN Src A"."A Time" where("A Link" = field("Src Link")));
             Editable = false;
         }
-        field(137; "Lookup DateTime"; DateTime)
+        field(140; "Lookup DateTime"; DateTime)
         {
             FieldClass = FlowField;
             CalcFormula = lookup("LT QFN Src A"."A DateTime" where("A Link" = field("Src Link")));
             Editable = false;
         }
-        field(138; "Lookup Duration"; Duration)
+        field(141; "Lookup Duration"; Duration)
         {
             FieldClass = FlowField;
             CalcFormula = lookup("LT QFN Src A"."A Duration" where("A Link" = field("Src Link")));
             Editable = false;
         }
-        field(139; "Lookup Guid"; Guid)
+        field(142; "Lookup Guid"; Guid)
         {
             FieldClass = FlowField;
             CalcFormula = lookup("LT QFN Src A"."A Guid" where("A Link" = field("Src Link")));
             Editable = false;
         }
-        field(140; "Lookup Option"; Option)
+        field(143; "Lookup Option"; Option)
         {
             FieldClass = FlowField;
             CalcFormula = lookup("LT QFN Src A"."A Option" where("A Link" = field("Src Link")));
             Editable = false;
             OptionMembers = X,Y;
         }
-        field(141; "Lookup Enum"; Enum "ALT Color")
+        field(144; "Lookup Enum"; Enum "ALT Color")
         {
             FieldClass = FlowField;
             CalcFormula = lookup("LT QFN Src A"."A Enum" where("A Link" = field("Src Link")));
             Editable = false;
         }
-        field(142; "Capt Count"; Integer)
+        field(145; "Capt Count"; Integer)
         {
             FieldClass = FlowField;
             CalcFormula = count("LT QFN Src A" where("A Link" = field("Src Link")));
             Editable = false;
             Caption = 'Flow Caption';
         }
-        field(143; "Capt Exist"; Boolean)
+        field(146; "Capt Exist"; Boolean)
         {
             FieldClass = FlowField;
             CalcFormula = exist("LT QFN Src A" where("A Link" = field("Src Link")));
             Editable = false;
             Caption = 'Flow Caption';
         }
-        field(144; "Capt Sum"; Decimal)
+        field(147; "Capt Sum"; Decimal)
         {
             FieldClass = FlowField;
             CalcFormula = sum("LT QFN Src A"."A Amount" where("A Link" = field("Src Link")));
             Editable = false;
             Caption = 'Flow Caption';
         }
-        field(145; "Capt Lookup"; Text[30])
+        field(148; "Capt Lookup"; Text[30])
         {
             FieldClass = FlowField;
             CalcFormula = lookup("LT QFN Src A"."A Text" where("A Link" = field("Src Link")));
             Editable = false;
             Caption = 'Flow Caption';
         }
-        field(146; "All Count"; Integer)
+        field(149; "All Count"; Integer)
         {
             FieldClass = FlowField;
             CalcFormula = count("LT QFN Src A");
             Editable = false;
         }
-        field(147; "All Exist"; Boolean)
+        field(150; "All Exist"; Boolean)
         {
             FieldClass = FlowField;
             CalcFormula = exist("LT QFN Src A");
             Editable = false;
         }
-        field(148; "All Sum"; Decimal)
+        field(151; "All Sum"; Decimal)
         {
             FieldClass = FlowField;
             CalcFormula = sum("LT QFN Src A"."A Amount");
             Editable = false;
         }
-        field(149; "Two Count"; Integer)
+        field(152; "Two Count"; Integer)
         {
             FieldClass = FlowField;
             CalcFormula = count("LT QFN Src A" where("A Link" = field("Src Link"), "A Quantity" = const(1)));
             Editable = false;
         }
-        field(150; "Two Exist"; Boolean)
+        field(153; "Two Exist"; Boolean)
         {
             FieldClass = FlowField;
             CalcFormula = exist("LT QFN Src A" where("A Link" = field("Src Link"), "A Quantity" = filter(> 1)));
             Editable = false;
         }
-        field(151; "Date Sum"; Decimal)
+        field(154; "Date Sum"; Decimal)
         {
             FieldClass = FlowField;
             CalcFormula = sum("LT QFN Src A"."A Amount" where("A Link" = field("Src Link"), "A Date" = field("Date Filter")));
             Editable = false;
         }
-        field(152; "Ext Lookup"; Text[30])
+        field(155; "Ext Lookup"; Text[30])
         {
             FieldClass = FlowField;
             CalcFormula = lookup("LT QFN Src A"."A Ext Field" where("A Link" = field("Src Link")));
             Editable = false;
         }
-        field(153; "Sys System Id"; Guid)
+        field(156; "Lookup Flow"; Integer)
+        {
+            FieldClass = FlowField;
+            CalcFormula = lookup("LT QFN Src A"."A Flow" where("A Link" = field("Src Link")));
+            Editable = false;
+        }
+        field(157; "Sys System Id"; Guid)
         {
             FieldClass = FlowField;
             CalcFormula = lookup("LT QFN Src A".SystemId where("A Link" = field("Src Link")));
             Editable = false;
         }
-        field(154; "Sys Created At"; DateTime)
+        field(158; "Sys Created At"; DateTime)
         {
             FieldClass = FlowField;
             CalcFormula = min("LT QFN Src A".SystemCreatedAt where("A Link" = field("Src Link")));
             Editable = false;
         }
-        field(155; "Sys Created By"; Guid)
+        field(159; "Sys Created By"; Guid)
         {
             FieldClass = FlowField;
             CalcFormula = lookup("LT QFN Src A".SystemCreatedBy where("A Link" = field("Src Link")));
             Editable = false;
         }
-        field(156; "Sys Modified At"; DateTime)
+        field(160; "Sys Modified At"; DateTime)
         {
             FieldClass = FlowField;
             CalcFormula = max("LT QFN Src A".SystemModifiedAt where("A Link" = field("Src Link")));
             Editable = false;
         }
-        field(157; "Sys Modified By"; Guid)
+        field(161; "Sys Modified By"; Guid)
         {
             FieldClass = FlowField;
             CalcFormula = lookup("LT QFN Src A".SystemModifiedBy where("A Link" = field("Src Link")));
             Editable = false;
         }
-        field(158; "Sys Row Version"; BigInteger)
+        field(162; "Sys Row Version"; BigInteger)
         {
             FieldClass = FlowField;
             CalcFormula = max("LT QFN Src A".SystemRowVersion where("A Link" = field("Src Link")));
             Editable = false;
         }
-        field(159; "Count Sales Line"; Integer)
+        field(163; "Count Sales Line"; Integer)
         {
             FieldClass = FlowField;
             CalcFormula = count("Sales Line" where("Line No." = field(Num)));
             Editable = false;
         }
-        field(160; "Lookup Customer"; Text[100])
+        field(164; "Lookup Customer"; Text[100])
         {
             FieldClass = FlowField;
             CalcFormula = lookup(Customer.Name where("No." = field("Src Link")));
             Editable = false;
         }
-        field(161; "Count User"; Integer)
+        field(165; "Count User"; Integer)
         {
             FieldClass = FlowField;
             CalcFormula = count(User where("User Name" = field("Src Link")));
             Editable = false;
         }
-        field(162; "Lookup User"; Code[50])
+        field(166; "Lookup User"; Code[50])
         {
             FieldClass = FlowField;
             CalcFormula = lookup(User."User Name" where("User Name" = field("Src Link")));
             Editable = false;
         }
-        field(163; "Danish Lookup"; Integer)
+        field(167; "Danish Lookup"; Integer)
         {
             FieldClass = FlowField;
             CalcFormula = lookup("LT DK Row".K where(K = field(Num)));
             Editable = false;
         }
-        field(164; "Danish Count"; Integer)
+        field(168; "Danish Count"; Integer)
         {
             FieldClass = FlowField;
             CalcFormula = count("LT DK Row" where(K = field(Num)));
             Editable = false;
         }
-        field(165; "Danish Exist"; Boolean)
+        field(169; "Danish Exist"; Boolean)
         {
             FieldClass = FlowField;
             CalcFormula = exist("LT DK Row" where(K = field(Num)));
@@ -878,6 +926,10 @@ tableextension 65323 "LT QFN Src A Ext" extends "LT QFN Src A"
     fields
     {
         field(65323; "A Ext Field"; Text[30]) { }
+        modify("A Modified")
+        {
+            Caption = 'A After Modify';
+        }
     }
 }
 
@@ -2048,7 +2100,106 @@ query 65350 "LT QFN Table Filter"
     }
 }
 
-query 65351 "LT QFN System Fields"
+query 65351 "LT QFN Child Cross Column"
+{
+    QueryType = Normal;
+
+    elements
+    {
+        dataitem(Line; "LT QFN Line")
+        {
+            column(LineNo; "Line No.") { }
+            dataitem(Host; "LT QFN Host")
+            {
+                SqlJoinType = CrossJoin;
+                column(HostNo; "No.") { }
+                column(CountA; "Count A") { }
+                column(CountB; "Count B") { }
+                column(ExistA; "Exist A") { }
+                column(LookupText; "Lookup Text") { }
+                column(LookupCaptioned; "Lookup Captioned") { }
+                column(SumDecimal; "Sum Decimal") { }
+                column(MinDecimal; "Min Decimal") { }
+                column(CaptCount; "Capt Count") { }
+                column(CaptLookup; "Capt Lookup") { }
+            }
+        }
+    }
+}
+
+query 65352 "LT QFN Third Full Column"
+{
+    QueryType = Normal;
+
+    elements
+    {
+        dataitem(Top; "LT QFN Top")
+        {
+            column(TopNo; "Top No.") { }
+            dataitem(Line; "LT QFN Line")
+            {
+                DataItemLink = "Top No." = Top."Top No.";
+                SqlJoinType = FullOuterJoin;
+                column(LineNo; "Line No.") { }
+                dataitem(Host; "LT QFN Host")
+                {
+                    DataItemLink = "No." = Line."Host No.";
+                    SqlJoinType = FullOuterJoin;
+                    column(HostNo; "No.") { }
+                    column(CountA; "Count A") { }
+                    column(CountB; "Count B") { }
+                    column(ExistA; "Exist A") { }
+                    column(LookupText; "Lookup Text") { }
+                    column(LookupCaptioned; "Lookup Captioned") { }
+                    column(SumDecimal; "Sum Decimal") { }
+                    column(MinDecimal; "Min Decimal") { }
+                    column(CaptCount; "Capt Count") { }
+                    column(CaptLookup; "Capt Lookup") { }
+                }
+            }
+        }
+    }
+}
+
+query 65353 "LT QFN Caption Texts"
+{
+    QueryType = Normal;
+
+    elements
+    {
+        dataitem(Host; "LT QFN Host")
+        {
+            column(HostNo; "No.") { }
+            column(LookupEmptyCaption; "Lookup Empty Caption") { }
+            column(LookupTwoCaptions; "Lookup Two Captions") { }
+            column(LookupModified; "Lookup Modified") { }
+            column(LookupFlow; "Lookup Flow") { }
+        }
+    }
+}
+
+query 90830 "LT QFN Text Control"
+{
+    QueryType = Normal;
+
+    elements
+    {
+        dataitem(Src; "LT QFN Src A")
+        {
+            column(EmptyCaption; "A Empty Caption") { }
+            column(TwoCaptions; "A Two Captions") { }
+            column(Modified; "A Modified") { }
+            column(SysId; SystemId) { }
+            column(SysCreatedAt; SystemCreatedAt) { }
+            column(SysCreatedBy; SystemCreatedBy) { }
+            column(SysModifiedAt; SystemModifiedAt) { }
+            column(SysModifiedBy; SystemModifiedBy) { }
+            column(SysRowVersion; SystemRowVersion) { }
+        }
+    }
+}
+
+query 90831 "LT QFN System Fields"
 {
     QueryType = Normal;
 
@@ -2067,7 +2218,7 @@ query 65351 "LT QFN System Fields"
     }
 }
 
-query 65352 "LT QFN Microsoft Tables"
+query 90832 "LT QFN Microsoft Tables"
 {
     QueryType = Normal;
 
@@ -2084,7 +2235,7 @@ query 65352 "LT QFN Microsoft Tables"
     }
 }
 
-query 65353 "LT QFN Danish Source"
+query 90833 "LT QFN Danish Source"
 {
     QueryType = Normal;
 
@@ -2100,7 +2251,7 @@ query 65353 "LT QFN Danish Source"
     }
 }
 
-query 90830 "LT QFN Danish Control"
+query 90834 "LT QFN Danish Control"
 {
     QueryType = Normal;
 
@@ -2113,7 +2264,7 @@ query 90830 "LT QFN Danish Control"
     }
 }
 
-query 90831 "LT QFN Control"
+query 90835 "LT QFN Control"
 {
     QueryType = Normal;
 
@@ -5800,6 +5951,124 @@ codeunit 75097 "LT QOJ Outer Flow Below Join"
     end;
 
     [Test]
+    procedure GetFilters_FlowField_CrossJoinedChild_Columns()
+    var
+        Observer: Codeunit "Probe Observer";
+        Q: Query "LT QFN Child Cross Column";
+    begin
+        Initialize();
+        Clear(Q);
+        Q.SetRange(CountA, 1);
+        Observer.Observe('Count A', Q.GetFilters() + ' / ' + Q.ColumnCaption(CountA));
+        Clear(Q);
+        Q.SetRange(CountB, 1);
+        Observer.Observe('Count B', Q.GetFilters() + ' / ' + Q.ColumnCaption(CountB));
+        Clear(Q);
+        Q.SetRange(ExistA, true);
+        Observer.Observe('Exist A', Q.GetFilters() + ' / ' + Q.ColumnCaption(ExistA));
+        Clear(Q);
+        Q.SetRange(LookupText, 'X');
+        Observer.Observe('Lookup Text', Q.GetFilters() + ' / ' + Q.ColumnCaption(LookupText));
+        Clear(Q);
+        Q.SetRange(LookupCaptioned, 'X');
+        Observer.Observe('Lookup Captioned', Q.GetFilters() + ' / ' + Q.ColumnCaption(LookupCaptioned));
+        Clear(Q);
+        Q.SetRange(SumDecimal, 1);
+        Observer.Observe('Sum Decimal', Q.GetFilters() + ' / ' + Q.ColumnCaption(SumDecimal));
+        Clear(Q);
+        Q.SetRange(MinDecimal, 1);
+        Observer.Observe('Min Decimal', Q.GetFilters() + ' / ' + Q.ColumnCaption(MinDecimal));
+        Clear(Q);
+        Q.SetRange(CaptCount, 1);
+        Observer.Observe('Capt Count', Q.GetFilters() + ' / ' + Q.ColumnCaption(CaptCount));
+        Clear(Q);
+        Q.SetRange(CaptLookup, 'X');
+        Observer.Observe('Capt Lookup', Q.GetFilters() + ' / ' + Q.ColumnCaption(CaptLookup));
+        Observer.Expect('Count A', 'A Key: 1 / A Key');
+        Observer.Expect('Count B', 'B Five: 1 / B Five');
+        Observer.Expect('Exist A', 'timestamp: Yes / timestamp');
+        Observer.Expect('Lookup Text', 'A Text: X / A Text');
+        Observer.Expect('Lookup Captioned', 'A Field Caption: X / A Field Caption');
+        Observer.Expect('Sum Decimal', 'A Amount: 1 / A Amount');
+        Observer.Expect('Min Decimal', 'A Amount: 1 / A Amount');
+        Observer.Expect('Capt Count', 'A Key: 1 / A Key');
+        Observer.Expect('Capt Lookup', 'A Text: X / A Text');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure GetFilters_FlowField_FullOuterJoinedGrandchild_Columns()
+    var
+        Observer: Codeunit "Probe Observer";
+        Q: Query "LT QFN Third Full Column";
+    begin
+        Initialize();
+        Clear(Q);
+        Q.SetRange(CountA, 1);
+        Observer.Observe('Count A', Q.GetFilters() + ' / ' + Q.ColumnCaption(CountA));
+        Clear(Q);
+        Q.SetRange(CountB, 1);
+        Observer.Observe('Count B', Q.GetFilters() + ' / ' + Q.ColumnCaption(CountB));
+        Clear(Q);
+        Q.SetRange(ExistA, true);
+        Observer.Observe('Exist A', Q.GetFilters() + ' / ' + Q.ColumnCaption(ExistA));
+        Clear(Q);
+        Q.SetRange(LookupText, 'X');
+        Observer.Observe('Lookup Text', Q.GetFilters() + ' / ' + Q.ColumnCaption(LookupText));
+        Clear(Q);
+        Q.SetRange(LookupCaptioned, 'X');
+        Observer.Observe('Lookup Captioned', Q.GetFilters() + ' / ' + Q.ColumnCaption(LookupCaptioned));
+        Clear(Q);
+        Q.SetRange(SumDecimal, 1);
+        Observer.Observe('Sum Decimal', Q.GetFilters() + ' / ' + Q.ColumnCaption(SumDecimal));
+        Clear(Q);
+        Q.SetRange(MinDecimal, 1);
+        Observer.Observe('Min Decimal', Q.GetFilters() + ' / ' + Q.ColumnCaption(MinDecimal));
+        Clear(Q);
+        Q.SetRange(CaptCount, 1);
+        Observer.Observe('Capt Count', Q.GetFilters() + ' / ' + Q.ColumnCaption(CaptCount));
+        Clear(Q);
+        Q.SetRange(CaptLookup, 'X');
+        Observer.Observe('Capt Lookup', Q.GetFilters() + ' / ' + Q.ColumnCaption(CaptLookup));
+        Observer.Expect('Count A', 'A Key: 1 / A Key');
+        Observer.Expect('Count B', 'B Five: 1 / B Five');
+        Observer.Expect('Exist A', 'timestamp: Yes / timestamp');
+        Observer.Expect('Lookup Text', 'A Text: X / A Text');
+        Observer.Expect('Lookup Captioned', 'A Field Caption: X / A Field Caption');
+        Observer.Expect('Sum Decimal', 'A Amount: 1 / A Amount');
+        Observer.Expect('Min Decimal', 'A Amount: 1 / A Amount');
+        Observer.Expect('Capt Count', 'A Key: 1 / A Key');
+        Observer.Expect('Capt Lookup', 'A Text: X / A Text');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure GetFilters_FlowField_CaptionForms()
+    var
+        Observer: Codeunit "Probe Observer";
+        Q: Query "LT QFN Caption Texts";
+    begin
+        Initialize();
+        Clear(Q);
+        Q.SetRange(LookupEmptyCaption, 'X');
+        Observer.Observe('Lookup Empty Caption', Q.GetFilters() + ' / ' + Q.ColumnCaption(LookupEmptyCaption));
+        Clear(Q);
+        Q.SetRange(LookupTwoCaptions, 'X');
+        Observer.Observe('Lookup Two Captions', Q.GetFilters() + ' / ' + Q.ColumnCaption(LookupTwoCaptions));
+        Clear(Q);
+        Q.SetRange(LookupModified, 'X');
+        Observer.Observe('Lookup Modified', Q.GetFilters() + ' / ' + Q.ColumnCaption(LookupModified));
+        Clear(Q);
+        Q.SetRange(LookupFlow, 1);
+        Observer.Observe('Lookup Flow', Q.GetFilters() + ' / ' + Q.ColumnCaption(LookupFlow));
+        Observer.Expect('Lookup Empty Caption', ': X / ');
+        Observer.Expect('Lookup Two Captions', 'A English Caption: X / A English Caption');
+        Observer.Expect('Lookup Modified', 'A After Modify: X / A After Modify');
+        Observer.Expect('Lookup Flow', 'A Flow: 1 / A Flow');
+        Observer.Verify();
+    end;
+
+    [Test]
     procedure GetFilters_FlowField_SystemFieldSources()
     var
         Observer: Codeunit "Probe Observer";
@@ -6161,6 +6430,208 @@ codeunit 75097 "LT QOJ Outer Flow Below Join"
         Observer.Expect('1030 count', 'Nøgle: 1 / Nøgle');
         Observer.Expect('1030 exist', 'timestamp: Ja / timestamp');
         Observer.Expect('1030 normal field (control)', 'Nøgle: 1 / Nøgle');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure GetFilters_FlowField_SystemFieldSources_GermanLanguage()
+    var
+        Observer: Codeunit "Probe Observer";
+        Q: Query "LT QFN System Fields";
+        Language: Integer;
+        Names: array[2, 6] of Text;
+        i: Integer;
+    begin
+        Initialize();
+        Language := GlobalLanguage();
+        for i := 1 to 2 do begin
+            if i = 2 then
+                GlobalLanguage(1031);
+            Clear(Q);
+            Q.SetFilter(SysSystemId, '{00000000-0000-0000-0000-000000000001}');
+            Names[i, 1] := Q.GetFilters() + ' / ' + Q.ColumnCaption(SysSystemId);
+            Clear(Q);
+            Q.SetFilter(SysCreatedAt, '''''');
+            Names[i, 2] := Q.GetFilters() + ' / ' + Q.ColumnCaption(SysCreatedAt);
+            Clear(Q);
+            Q.SetFilter(SysCreatedBy, '{00000000-0000-0000-0000-000000000001}');
+            Names[i, 3] := Q.GetFilters() + ' / ' + Q.ColumnCaption(SysCreatedBy);
+            Clear(Q);
+            Q.SetFilter(SysModifiedAt, '''''');
+            Names[i, 4] := Q.GetFilters() + ' / ' + Q.ColumnCaption(SysModifiedAt);
+            Clear(Q);
+            Q.SetFilter(SysModifiedBy, '{00000000-0000-0000-0000-000000000001}');
+            Names[i, 5] := Q.GetFilters() + ' / ' + Q.ColumnCaption(SysModifiedBy);
+            Clear(Q);
+            Q.SetFilter(SysRowVersion, '5');
+            Names[i, 6] := Q.GetFilters() + ' / ' + Q.ColumnCaption(SysRowVersion);
+            GlobalLanguage(Language);
+        end;
+        Observer.Observe('1033 SystemId', Names[1, 1]);
+        Observer.Observe('1033 SystemCreatedAt', Names[1, 2]);
+        Observer.Observe('1033 SystemCreatedBy', Names[1, 3]);
+        Observer.Observe('1033 SystemModifiedAt', Names[1, 4]);
+        Observer.Observe('1033 SystemModifiedBy', Names[1, 5]);
+        Observer.Observe('1033 SystemRowVersion', Names[1, 6]);
+        Observer.Observe('1031 SystemId', Names[2, 1]);
+        Observer.Observe('1031 SystemCreatedAt', Names[2, 2]);
+        Observer.Observe('1031 SystemCreatedBy', Names[2, 3]);
+        Observer.Observe('1031 SystemModifiedAt', Names[2, 4]);
+        Observer.Observe('1031 SystemModifiedBy', Names[2, 5]);
+        Observer.Observe('1031 SystemRowVersion', Names[2, 6]);
+        Observer.Expect('1033 SystemId', 'System ID: {00000000-0000-0000-0000-000000000001} / System ID');
+        Observer.Expect('1033 SystemCreatedAt', 'Created At: ''''..'''' / Created At');
+        Observer.Expect('1033 SystemCreatedBy', 'Created By: {00000000-0000-0000-0000-000000000001} / Created By');
+        Observer.Expect('1033 SystemModifiedAt', 'Modified At: ''''..'''' / Modified At');
+        Observer.Expect('1033 SystemModifiedBy', 'Modified By: {00000000-0000-0000-0000-000000000001} / Modified By');
+        Observer.Expect('1033 SystemRowVersion', 'timestamp: 5 / timestamp');
+        Observer.Expect('1031 SystemId', 'System-ID: {00000000-0000-0000-0000-000000000001} / System-ID');
+        Observer.Expect('1031 SystemCreatedAt', 'Erstellt am: ''''..'''' / Erstellt am');
+        Observer.Expect('1031 SystemCreatedBy', 'Erstellt von: {00000000-0000-0000-0000-000000000001} / Erstellt von');
+        Observer.Expect('1031 SystemModifiedAt', 'Geändert am: ''''..'''' / Geändert am');
+        Observer.Expect('1031 SystemModifiedBy', 'Geändert von: {00000000-0000-0000-0000-000000000001} / Geändert von');
+        Observer.Expect('1031 SystemRowVersion', 'timestamp: 5 / timestamp');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure GetFilters_NormalField_SystemFields_GermanLanguage_Control()
+    var
+        Observer: Codeunit "Probe Observer";
+        Q: Query "LT QFN Text Control";
+        Language: Integer;
+        Names: array[2, 6] of Text;
+        i: Integer;
+    begin
+        Initialize();
+        Language := GlobalLanguage();
+        for i := 1 to 2 do begin
+            if i = 2 then
+                GlobalLanguage(1031);
+            Clear(Q);
+            Q.SetFilter(SysId, '{00000000-0000-0000-0000-000000000001}');
+            Names[i, 1] := Q.GetFilters() + ' / ' + Q.ColumnCaption(SysId);
+            Clear(Q);
+            Q.SetFilter(SysCreatedAt, '''''');
+            Names[i, 2] := Q.GetFilters() + ' / ' + Q.ColumnCaption(SysCreatedAt);
+            Clear(Q);
+            Q.SetFilter(SysCreatedBy, '{00000000-0000-0000-0000-000000000001}');
+            Names[i, 3] := Q.GetFilters() + ' / ' + Q.ColumnCaption(SysCreatedBy);
+            Clear(Q);
+            Q.SetFilter(SysModifiedAt, '''''');
+            Names[i, 4] := Q.GetFilters() + ' / ' + Q.ColumnCaption(SysModifiedAt);
+            Clear(Q);
+            Q.SetFilter(SysModifiedBy, '{00000000-0000-0000-0000-000000000001}');
+            Names[i, 5] := Q.GetFilters() + ' / ' + Q.ColumnCaption(SysModifiedBy);
+            Clear(Q);
+            Q.SetFilter(SysRowVersion, '5');
+            Names[i, 6] := Q.GetFilters() + ' / ' + Q.ColumnCaption(SysRowVersion);
+            GlobalLanguage(Language);
+        end;
+        Observer.Observe('1033 SystemId', Names[1, 1]);
+        Observer.Observe('1033 SystemCreatedAt', Names[1, 2]);
+        Observer.Observe('1033 SystemCreatedBy', Names[1, 3]);
+        Observer.Observe('1033 SystemModifiedAt', Names[1, 4]);
+        Observer.Observe('1033 SystemModifiedBy', Names[1, 5]);
+        Observer.Observe('1033 SystemRowVersion', Names[1, 6]);
+        Observer.Observe('1031 SystemId', Names[2, 1]);
+        Observer.Observe('1031 SystemCreatedAt', Names[2, 2]);
+        Observer.Observe('1031 SystemCreatedBy', Names[2, 3]);
+        Observer.Observe('1031 SystemModifiedAt', Names[2, 4]);
+        Observer.Observe('1031 SystemModifiedBy', Names[2, 5]);
+        Observer.Observe('1031 SystemRowVersion', Names[2, 6]);
+        Observer.Expect('1033 SystemId', 'System ID: {00000000-0000-0000-0000-000000000001} / System ID');
+        Observer.Expect('1033 SystemCreatedAt', 'Created At: ''''..'''' / Created At');
+        Observer.Expect('1033 SystemCreatedBy', 'Created By: {00000000-0000-0000-0000-000000000001} / Created By');
+        Observer.Expect('1033 SystemModifiedAt', 'Modified At: ''''..'''' / Modified At');
+        Observer.Expect('1033 SystemModifiedBy', 'Modified By: {00000000-0000-0000-0000-000000000001} / Modified By');
+        Observer.Expect('1033 SystemRowVersion', 'timestamp: 5 / timestamp');
+        Observer.Expect('1031 SystemId', 'System-ID: {00000000-0000-0000-0000-000000000001} / System-ID');
+        Observer.Expect('1031 SystemCreatedAt', 'Erstellt am: ''''..'''' / Erstellt am');
+        Observer.Expect('1031 SystemCreatedBy', 'Erstellt von: {00000000-0000-0000-0000-000000000001} / Erstellt von');
+        Observer.Expect('1031 SystemModifiedAt', 'Geändert am: ''''..'''' / Geändert am');
+        Observer.Expect('1031 SystemModifiedBy', 'Geändert von: {00000000-0000-0000-0000-000000000001} / Geändert von');
+        Observer.Expect('1031 SystemRowVersion', 'timestamp: 5 / timestamp');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure GetFilters_FlowField_CaptionForms_GermanLanguage()
+    var
+        Observer: Codeunit "Probe Observer";
+        Q: Query "LT QFN Caption Texts";
+        Language: Integer;
+        Names: array[2, 3] of Text;
+        i: Integer;
+    begin
+        Initialize();
+        Language := GlobalLanguage();
+        for i := 1 to 2 do begin
+            if i = 2 then
+                GlobalLanguage(1031);
+            Clear(Q);
+            Q.SetFilter(LookupEmptyCaption, 'X');
+            Names[i, 1] := Q.GetFilters() + ' / ' + Q.ColumnCaption(LookupEmptyCaption);
+            Clear(Q);
+            Q.SetFilter(LookupTwoCaptions, 'X');
+            Names[i, 2] := Q.GetFilters() + ' / ' + Q.ColumnCaption(LookupTwoCaptions);
+            Clear(Q);
+            Q.SetFilter(LookupModified, 'X');
+            Names[i, 3] := Q.GetFilters() + ' / ' + Q.ColumnCaption(LookupModified);
+            GlobalLanguage(Language);
+        end;
+        Observer.Observe('1033 empty caption', Names[1, 1]);
+        Observer.Observe('1033 two captions', Names[1, 2]);
+        Observer.Observe('1033 modified caption', Names[1, 3]);
+        Observer.Observe('1031 empty caption', Names[2, 1]);
+        Observer.Observe('1031 two captions', Names[2, 2]);
+        Observer.Observe('1031 modified caption', Names[2, 3]);
+        Observer.Expect('1033 empty caption', ': X / ');
+        Observer.Expect('1033 two captions', 'A English Caption: X / A English Caption');
+        Observer.Expect('1033 modified caption', 'A After Modify: X / A After Modify');
+        Observer.Expect('1031 empty caption', ': X / ');
+        Observer.Expect('1031 two captions', 'A German Caption: X / A German Caption');
+        Observer.Expect('1031 modified caption', 'A After Modify: X / A After Modify');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure GetFilters_NormalField_CaptionForms_GermanLanguage_Control()
+    var
+        Observer: Codeunit "Probe Observer";
+        Q: Query "LT QFN Text Control";
+        Language: Integer;
+        Names: array[2, 3] of Text;
+        i: Integer;
+    begin
+        Initialize();
+        Language := GlobalLanguage();
+        for i := 1 to 2 do begin
+            if i = 2 then
+                GlobalLanguage(1031);
+            Clear(Q);
+            Q.SetFilter(EmptyCaption, 'X');
+            Names[i, 1] := Q.GetFilters() + ' / ' + Q.ColumnCaption(EmptyCaption);
+            Clear(Q);
+            Q.SetFilter(TwoCaptions, 'X');
+            Names[i, 2] := Q.GetFilters() + ' / ' + Q.ColumnCaption(TwoCaptions);
+            Clear(Q);
+            Q.SetFilter(Modified, 'X');
+            Names[i, 3] := Q.GetFilters() + ' / ' + Q.ColumnCaption(Modified);
+            GlobalLanguage(Language);
+        end;
+        Observer.Observe('1033 empty caption', Names[1, 1]);
+        Observer.Observe('1033 two captions', Names[1, 2]);
+        Observer.Observe('1033 modified caption', Names[1, 3]);
+        Observer.Observe('1031 empty caption', Names[2, 1]);
+        Observer.Observe('1031 two captions', Names[2, 2]);
+        Observer.Observe('1031 modified caption', Names[2, 3]);
+        Observer.Expect('1033 empty caption', ': X / ');
+        Observer.Expect('1033 two captions', 'A English Caption: X / A English Caption');
+        Observer.Expect('1033 modified caption', 'A After Modify: X / A After Modify');
+        Observer.Expect('1031 empty caption', ': X / ');
+        Observer.Expect('1031 two captions', 'A German Caption: X / A German Caption');
+        Observer.Expect('1031 modified caption', 'A After Modify: X / A After Modify');
         Observer.Verify();
     end;
 }
