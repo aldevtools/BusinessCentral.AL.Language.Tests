@@ -52,11 +52,15 @@
 //     (the NoRead cells); the number of fields and add-ins and the procedures make no difference to a card's Visible().
 //     Editable() of the lines' Capacity, of Available and of the Lines part answers false. Editable() of a chart card that declares Editable = false answers false; of the copy without it, true
 //     with OpenEdit and false with OpenView.
+//     Editable() of the copies with another count (0, 2 and 5 hidden fields; 2 and 3 control add-ins) and of the one without
+//     procedures, read with OpenEdit, answers false as the chart card's does.
 //     LoadChart's UpdateChart inserts a row into its temporary table (Flag true); CardNormal's table holds one row.
-//   Not measured there: a part with page triggers or a page extension, a ListPart chart, OpenNew, Page.Run routes, a read alone of the copies without add-in, without actions, with a normal table and without Editable = false
-//     (they are read only among all reads), Visible() of the modified column Available read alone, Editable() of the added columns bound to a variable, of CardNoActions, CardNormal and
-//     of the copies with another count or without procedures, a single read or no read with OpenView, a read alone of Lines.Visible() and, with the Flag true, of
-//     Capacity.Visible(), ExtLoad.Editable(), ExtMoney.Visible() and LoadChart.Editable() (read only among all reads), and Enabled(), Caption() or a value of a column.
+//   Not measured there: a part with page triggers or a page extension, a ListPart chart, OpenNew, Page.Run routes, a read
+//     alone of the copies without add-in, without actions, with a normal table and without Editable = false (they are read
+//     only among all reads), Visible() of the modified column Available read alone, Editable() of the added columns bound to
+//     a variable, of CardNoActions and of CardNormal, a single read or no read with OpenView, a read alone of Lines.Visible()
+//     and, with the Flag true, of Capacity.Visible(), ExtLoad.Editable(), ExtMoney.Visible() and LoadChart.Editable() (read
+//     only among all reads), and Enabled(), Caption() or a value of a column.
 // Already pinned elsewhere: the reads of a ListPart and a CardPart that have no code (ModifyVariableControlPartReads.al), the
 //   reads of the page's own variable-bound controls (ModifyVariableControlPageTypes.al).
 // Skipped: Enabled(), Caption() and the value of a part's column; a column of an extension's part; a part bound by SubPageLink;
@@ -3041,7 +3045,17 @@ codeunit 78835 "PAG ModVarLP Tests"
     begin
         Initialize();
         ChartOpenEdit(25, false);
-        Observer.Finish();
+        Observer.Expect('open', '');
+        Observer.Expect('parts at open', 'lines.OnOpenPage;linesext.OnOpenPage;lines.OnFindRecord(=>);lines.OnAfterGetRecord(1);linesext.OnAfterGetRecord(1);lines.OnNextRecord(1);lines.OnAfterGetRecord(2);linesext.OnAfterGetRecord(2);lines.OnNextRecord(1);lines.OnAfterGetRecord(1);linesext.OnAfterGetRecord(1);lines.OnNextRecord(-1);');
+        Observer.Expect('read', 'false');
+        Observer.Expect('after read', '');
+        Observer.Expect('parts at read', '');
+        Observer.Expect('set month', 'page.ViewBy(Month);ext.after.ViewBy(Month);');
+        Observer.Expect('parts at set month', '');
+        Observer.Expect('value month', 'Month');
+        Observer.Expect('close', '');
+        Observer.Expect('parts at close', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3049,7 +3063,17 @@ codeunit 78835 "PAG ModVarLP Tests"
     begin
         Initialize();
         ChartOpenEdit(25, true);
-        Observer.Finish();
+        Observer.Expect('open', '');
+        Observer.Expect('parts at open', 'lines.OnOpenPage;linesext.OnOpenPage;chart.SetNo(ROW);chart.UpdateChart(No);lines.OnFindRecord(=>);lines.OnAfterGetRecord(1);linesext.OnAfterGetRecord(1);lines.OnNextRecord(1);lines.OnAfterGetRecord(2);linesext.OnAfterGetRecord(2);lines.OnNextRecord(1);lines.OnAfterGetRecord(1);linesext.OnAfterGetRecord(1);lines.OnNextRecord(-1);');
+        Observer.Expect('read', 'false');
+        Observer.Expect('after read', '');
+        Observer.Expect('parts at read', '');
+        Observer.Expect('set month', 'page.ViewBy(Month);ext.after.ViewBy(Month);');
+        Observer.Expect('parts at set month', 'chart.SetNo(ROW);chart.UpdateChart(No);');
+        Observer.Expect('value month', 'Month');
+        Observer.Expect('close', 'ext.OnClosePage;');
+        Observer.Expect('parts at close', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3057,7 +3081,17 @@ codeunit 78835 "PAG ModVarLP Tests"
     begin
         Initialize();
         ChartOpenEdit(26, false);
-        Observer.Finish();
+        Observer.Expect('open', '');
+        Observer.Expect('parts at open', 'lines.OnOpenPage;linesext.OnOpenPage;lines.OnFindRecord(=>);lines.OnAfterGetRecord(1);linesext.OnAfterGetRecord(1);lines.OnNextRecord(1);lines.OnAfterGetRecord(2);linesext.OnAfterGetRecord(2);lines.OnNextRecord(1);lines.OnAfterGetRecord(1);linesext.OnAfterGetRecord(1);lines.OnNextRecord(-1);');
+        Observer.Expect('read', 'false');
+        Observer.Expect('after read', '');
+        Observer.Expect('parts at read', '');
+        Observer.Expect('set month', 'page.ViewBy(Month);ext.after.ViewBy(Month);');
+        Observer.Expect('parts at set month', '');
+        Observer.Expect('value month', 'Month');
+        Observer.Expect('close', '');
+        Observer.Expect('parts at close', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3065,7 +3099,17 @@ codeunit 78835 "PAG ModVarLP Tests"
     begin
         Initialize();
         ChartOpenEdit(26, true);
-        Observer.Finish();
+        Observer.Expect('open', '');
+        Observer.Expect('parts at open', 'lines.OnOpenPage;linesext.OnOpenPage;chart.SetNo(ROW);chart.UpdateChart(No);lines.OnFindRecord(=>);lines.OnAfterGetRecord(1);linesext.OnAfterGetRecord(1);lines.OnNextRecord(1);lines.OnAfterGetRecord(2);linesext.OnAfterGetRecord(2);lines.OnNextRecord(1);lines.OnAfterGetRecord(1);linesext.OnAfterGetRecord(1);lines.OnNextRecord(-1);');
+        Observer.Expect('read', 'false');
+        Observer.Expect('after read', '');
+        Observer.Expect('parts at read', '');
+        Observer.Expect('set month', 'page.ViewBy(Month);ext.after.ViewBy(Month);');
+        Observer.Expect('parts at set month', 'chart.SetNo(ROW);chart.UpdateChart(No);');
+        Observer.Expect('value month', 'Month');
+        Observer.Expect('close', 'ext.OnClosePage;');
+        Observer.Expect('parts at close', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3073,7 +3117,17 @@ codeunit 78835 "PAG ModVarLP Tests"
     begin
         Initialize();
         ChartOpenEdit(27, false);
-        Observer.Finish();
+        Observer.Expect('open', '');
+        Observer.Expect('parts at open', 'lines.OnOpenPage;linesext.OnOpenPage;lines.OnFindRecord(=>);lines.OnAfterGetRecord(1);linesext.OnAfterGetRecord(1);lines.OnNextRecord(1);lines.OnAfterGetRecord(2);linesext.OnAfterGetRecord(2);lines.OnNextRecord(1);lines.OnAfterGetRecord(1);linesext.OnAfterGetRecord(1);lines.OnNextRecord(-1);');
+        Observer.Expect('read', 'false');
+        Observer.Expect('after read', '');
+        Observer.Expect('parts at read', '');
+        Observer.Expect('set month', 'page.ViewBy(Month);ext.after.ViewBy(Month);');
+        Observer.Expect('parts at set month', '');
+        Observer.Expect('value month', 'Month');
+        Observer.Expect('close', '');
+        Observer.Expect('parts at close', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3081,7 +3135,17 @@ codeunit 78835 "PAG ModVarLP Tests"
     begin
         Initialize();
         ChartOpenEdit(27, true);
-        Observer.Finish();
+        Observer.Expect('open', '');
+        Observer.Expect('parts at open', 'lines.OnOpenPage;linesext.OnOpenPage;chart.SetNo(ROW);chart.UpdateChart(No);lines.OnFindRecord(=>);lines.OnAfterGetRecord(1);linesext.OnAfterGetRecord(1);lines.OnNextRecord(1);lines.OnAfterGetRecord(2);linesext.OnAfterGetRecord(2);lines.OnNextRecord(1);lines.OnAfterGetRecord(1);linesext.OnAfterGetRecord(1);lines.OnNextRecord(-1);');
+        Observer.Expect('read', 'false');
+        Observer.Expect('after read', '');
+        Observer.Expect('parts at read', '');
+        Observer.Expect('set month', 'page.ViewBy(Month);ext.after.ViewBy(Month);');
+        Observer.Expect('parts at set month', 'chart.SetNo(ROW);chart.UpdateChart(No);');
+        Observer.Expect('value month', 'Month');
+        Observer.Expect('close', 'ext.OnClosePage;');
+        Observer.Expect('parts at close', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3089,7 +3153,17 @@ codeunit 78835 "PAG ModVarLP Tests"
     begin
         Initialize();
         ChartOpenEdit(28, false);
-        Observer.Finish();
+        Observer.Expect('open', '');
+        Observer.Expect('parts at open', 'lines.OnOpenPage;linesext.OnOpenPage;lines.OnFindRecord(=>);lines.OnAfterGetRecord(1);linesext.OnAfterGetRecord(1);lines.OnNextRecord(1);lines.OnAfterGetRecord(2);linesext.OnAfterGetRecord(2);lines.OnNextRecord(1);lines.OnAfterGetRecord(1);linesext.OnAfterGetRecord(1);lines.OnNextRecord(-1);');
+        Observer.Expect('read', 'false');
+        Observer.Expect('after read', '');
+        Observer.Expect('parts at read', '');
+        Observer.Expect('set month', 'page.ViewBy(Month);ext.after.ViewBy(Month);');
+        Observer.Expect('parts at set month', '');
+        Observer.Expect('value month', 'Month');
+        Observer.Expect('close', '');
+        Observer.Expect('parts at close', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3097,7 +3171,17 @@ codeunit 78835 "PAG ModVarLP Tests"
     begin
         Initialize();
         ChartOpenEdit(28, true);
-        Observer.Finish();
+        Observer.Expect('open', '');
+        Observer.Expect('parts at open', 'lines.OnOpenPage;linesext.OnOpenPage;chart.SetNo(ROW);chart.UpdateChart(No);lines.OnFindRecord(=>);lines.OnAfterGetRecord(1);linesext.OnAfterGetRecord(1);lines.OnNextRecord(1);lines.OnAfterGetRecord(2);linesext.OnAfterGetRecord(2);lines.OnNextRecord(1);lines.OnAfterGetRecord(1);linesext.OnAfterGetRecord(1);lines.OnNextRecord(-1);');
+        Observer.Expect('read', 'false');
+        Observer.Expect('after read', '');
+        Observer.Expect('parts at read', '');
+        Observer.Expect('set month', 'page.ViewBy(Month);ext.after.ViewBy(Month);');
+        Observer.Expect('parts at set month', 'chart.SetNo(ROW);chart.UpdateChart(No);');
+        Observer.Expect('value month', 'Month');
+        Observer.Expect('close', 'ext.OnClosePage;');
+        Observer.Expect('parts at close', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3105,7 +3189,17 @@ codeunit 78835 "PAG ModVarLP Tests"
     begin
         Initialize();
         ChartOpenEdit(29, false);
-        Observer.Finish();
+        Observer.Expect('open', '');
+        Observer.Expect('parts at open', 'lines.OnOpenPage;linesext.OnOpenPage;lines.OnFindRecord(=>);lines.OnAfterGetRecord(1);linesext.OnAfterGetRecord(1);lines.OnNextRecord(1);lines.OnAfterGetRecord(2);linesext.OnAfterGetRecord(2);lines.OnNextRecord(1);lines.OnAfterGetRecord(1);linesext.OnAfterGetRecord(1);lines.OnNextRecord(-1);');
+        Observer.Expect('read', 'false');
+        Observer.Expect('after read', '');
+        Observer.Expect('parts at read', '');
+        Observer.Expect('set month', 'page.ViewBy(Month);ext.after.ViewBy(Month);');
+        Observer.Expect('parts at set month', '');
+        Observer.Expect('value month', 'Month');
+        Observer.Expect('close', '');
+        Observer.Expect('parts at close', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3113,7 +3207,17 @@ codeunit 78835 "PAG ModVarLP Tests"
     begin
         Initialize();
         ChartOpenEdit(29, true);
-        Observer.Finish();
+        Observer.Expect('open', '');
+        Observer.Expect('parts at open', 'lines.OnOpenPage;linesext.OnOpenPage;chart.SetNo(ROW);chart.UpdateChart(No);lines.OnFindRecord(=>);lines.OnAfterGetRecord(1);linesext.OnAfterGetRecord(1);lines.OnNextRecord(1);lines.OnAfterGetRecord(2);linesext.OnAfterGetRecord(2);lines.OnNextRecord(1);lines.OnAfterGetRecord(1);linesext.OnAfterGetRecord(1);lines.OnNextRecord(-1);');
+        Observer.Expect('read', 'false');
+        Observer.Expect('after read', '');
+        Observer.Expect('parts at read', '');
+        Observer.Expect('set month', 'page.ViewBy(Month);ext.after.ViewBy(Month);');
+        Observer.Expect('parts at set month', 'chart.SetNo(ROW);chart.UpdateChart(No);');
+        Observer.Expect('value month', 'Month');
+        Observer.Expect('close', 'ext.OnClosePage;');
+        Observer.Expect('parts at close', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3121,7 +3225,17 @@ codeunit 78835 "PAG ModVarLP Tests"
     begin
         Initialize();
         ChartOpenEdit(30, false);
-        Observer.Finish();
+        Observer.Expect('open', '');
+        Observer.Expect('parts at open', 'lines.OnOpenPage;linesext.OnOpenPage;lines.OnFindRecord(=>);lines.OnAfterGetRecord(1);linesext.OnAfterGetRecord(1);lines.OnNextRecord(1);lines.OnAfterGetRecord(2);linesext.OnAfterGetRecord(2);lines.OnNextRecord(1);lines.OnAfterGetRecord(1);linesext.OnAfterGetRecord(1);lines.OnNextRecord(-1);');
+        Observer.Expect('read', 'false');
+        Observer.Expect('after read', '');
+        Observer.Expect('parts at read', '');
+        Observer.Expect('set month', 'page.ViewBy(Month);ext.after.ViewBy(Month);');
+        Observer.Expect('parts at set month', '');
+        Observer.Expect('value month', 'Month');
+        Observer.Expect('close', '');
+        Observer.Expect('parts at close', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3129,7 +3243,17 @@ codeunit 78835 "PAG ModVarLP Tests"
     begin
         Initialize();
         ChartOpenEdit(30, true);
-        Observer.Finish();
+        Observer.Expect('open', '');
+        Observer.Expect('parts at open', 'lines.OnOpenPage;linesext.OnOpenPage;chart.SetNo(ROW);chart.UpdateChart(No);lines.OnFindRecord(=>);lines.OnAfterGetRecord(1);linesext.OnAfterGetRecord(1);lines.OnNextRecord(1);lines.OnAfterGetRecord(2);linesext.OnAfterGetRecord(2);lines.OnNextRecord(1);lines.OnAfterGetRecord(1);linesext.OnAfterGetRecord(1);lines.OnNextRecord(-1);');
+        Observer.Expect('read', 'false');
+        Observer.Expect('after read', '');
+        Observer.Expect('parts at read', '');
+        Observer.Expect('set month', 'page.ViewBy(Month);ext.after.ViewBy(Month);');
+        Observer.Expect('parts at set month', 'chart.SetNo(ROW);chart.UpdateChart(No);');
+        Observer.Expect('value month', 'Month');
+        Observer.Expect('close', 'ext.OnClosePage;');
+        Observer.Expect('parts at close', '');
+        Observer.Verify();
     end;
 
     local procedure ChartRead(var LP: TestPage "XA ModVarCP ListPlus"; Read: Integer): Boolean
