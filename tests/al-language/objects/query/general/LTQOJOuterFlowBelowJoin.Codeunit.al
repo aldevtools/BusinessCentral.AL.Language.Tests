@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-query-object
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160); own tables 75088-75090, 97050, 65316-65318, 65320-65322, 65324-65326, 65329, table extensions 65323, 65324, 65328, queries 75091-75096, 65325-65357, 90830-90835,
+// Fixtures used: Probe Observer (codeunit 69160); own tables 75088-75090, 97050, 65316-65318, 65320-65322, 65324-65326, 65329, table extensions 65323, 65324, 65328, queries 75091-75096, 65325-65357, 90830-90835, report 65358,
 //   enum ALT Color (60010), table LT DK Row (82861, localization/app-xliff/TranslatedCaptionsDa.al), test codeunit 75097
 // local object: the FlowFields (Lookup, Count, Exist) of the third data item of a join chain are the subject of the probe; no shared fixture has them
 // Probe (observe only): al-runner issue 7401 (follow-up to 6990). QueryOuterFlowFilters.al and QueryOuterFlowKinds.al pin a filter() element and a
@@ -53,7 +53,11 @@
 //   - The da-DK file counts for a field without a Caption and beside a CaptionClass, but not beside a CaptionML. A Caption that a table extension of the
 //     same app sets has a unit of its own (Table ... - Change ...), which goes before the unit of the field.
 //   - System fields have their captions in the language of the session. Under 1078, 2068, 4103 and 5132 they are the English ones.
-//   Left out: CaptionML under 1028, 1078, 2052 and 3076, and a CaptionML that a table extension puts over a CaptionML.
+//   - In a report the captions of the app are searched in the language of the report (CurrReport.Language or that of its variable) first, then in
+//     GlobalLanguage, then ENU.
+//   - The captions of system fields follow neither the report nor a GlobalLanguage(n) of a called procedure that has returned: they have the language
+//     that the running procedure or one of its callers set.
+//   Left out: GlobalLanguage(n) inside a report, and CaptionML under 1028, 1078, 2052 and 3076, and a CaptionML that a table extension puts over a CaptionML.
 //   Left out: a Count over a virtual or a temporary table, because BC refuses such a query (28.5: "Query not supported due to FlowField").
 // BC versions: 27, 28, 29
 
@@ -2793,6 +2797,61 @@ query 65357 "LT QFN Negated"
             column(NegLookup; "Neg Lookup") { }
         }
     }
+}
+
+report 65358 "LT QFN Language Report"
+{
+    ProcessingOnly = true;
+    UseRequestPage = false;
+
+    dataset
+    {
+        dataitem(Loop; Integer)
+        {
+            DataItemTableView = where(Number = const(1));
+
+            trigger OnAfterGetRecord()
+            begin
+                Names.Add(ColumnNames());
+            end;
+        }
+    }
+
+    trigger OnPreReport()
+    begin
+        if LanguageId <> 0 then
+            CurrReport.Language := LanguageId;
+        Names.Add(ColumnNames());
+    end;
+
+    procedure SetUp(NewLanguageId: Integer; NewFlow: Boolean; NewNames: List of [Text])
+    begin
+        Names := NewNames;
+        LanguageId := NewLanguageId;
+        Flow := NewFlow;
+    end;
+
+    local procedure ColumnNames(): Text
+    var
+        FlowQuery: Query "LT QFN Cap Flow";
+        FlowSystem: Query "LT QFN System Fields";
+        NormalQuery: Query "LT QFN Cap Normal";
+        NormalSystem: Query "LT QFN Text Control";
+    begin
+        if Flow then begin
+            FlowQuery.SetFilter(Two, 'X');
+            exit(FlowSystem.ColumnCaption(SysCreatedBy) + ' | ' + FlowQuery.GetFilters() + ' | ' + FlowQuery.ColumnCaption(Three) + ' | ' +
+                FlowQuery.ColumnCaption(All) + ' | ' + FlowQuery.ColumnCaption(MLCapt));
+        end;
+        NormalQuery.SetFilter(Two, 'X');
+        exit(NormalSystem.ColumnCaption(SysCreatedBy) + ' | ' + NormalQuery.GetFilters() + ' | ' + NormalQuery.ColumnCaption(Three) + ' | ' +
+            NormalQuery.ColumnCaption(All) + ' | ' + NormalQuery.ColumnCaption(MLCapt));
+    end;
+
+    var
+        Names: List of [Text];
+        LanguageId: Integer;
+        Flow: Boolean;
 }
 
 codeunit 75097 "LT QOJ Outer Flow Below Join"
@@ -7751,6 +7810,137 @@ codeunit 75097 "LT QOJ Outer Flow Below Join"
         Observer.Expect('2052', '系统 ID: {00000000-0000-0000-0000-000000000001}, 创建时间: ''''..'''', 创建者: {00000000-0000-0000-0000-000000000001}, 修改时间: ''''..'''', 修改者: {00000000-0000-0000-0000-000000000001}, timestamp: 5 / 系统 ID | 创建时间 | 创建者 | 修改时间 | 修改者 | timestamp');
         Observer.Expect('1028', '系統識別碼: {00000000-0000-0000-0000-000000000001}, 建立時間: ''''..'''', 建立者: {00000000-0000-0000-0000-000000000001}, 修改時間: ''''..'''', 修改者: {00000000-0000-0000-0000-000000000001}, timestamp: 5 / 系統識別碼 | 建立時間 | 建立者 | 修改時間 | 修改者 | timestamp');
         Observer.Expect('3076', '系統識別碼: {00000000-0000-0000-0000-000000000001}, 建立時間: ''''..'''', 建立者: {00000000-0000-0000-0000-000000000001}, 修改時間: ''''..'''', 修改者: {00000000-0000-0000-0000-000000000001}, timestamp: 5 / 系統識別碼 | 建立時間 | 建立者 | 修改時間 | 修改者 | timestamp');
+        Observer.Verify();
+    end;
+
+    // The names in OnPreReport and in OnAfterGetRecord of a report that sets `CurrReport.Language` (`Inside`) or whose variable sets
+    // `Language` (`Outside`), run under `Session`. Zero: not set.
+    local procedure ReportNames(Session: Integer; Inside: Integer; Outside: Integer; Flow: Boolean): Text
+    var
+        LanguageReport: Report "LT QFN Language Report";
+        Names: List of [Text];
+        SessionLanguage: Integer;
+    begin
+        SessionLanguage := GlobalLanguage();
+        GlobalLanguage(Session);
+        LanguageReport.SetUp(Inside, Flow, Names);
+        if Outside <> 0 then
+            LanguageReport.Language(Outside);
+        LanguageReport.Run();
+        GlobalLanguage(SessionLanguage);
+        exit(Names.Get(1) + ' ; ' + Names.Get(2));
+    end;
+
+    local procedure SetLanguage(LanguageId: Integer)
+    begin
+        GlobalLanguage(LanguageId);
+    end;
+
+    local procedure SetLanguageAndName(LanguageId: Integer): Text
+    begin
+        SetLanguage(1033);
+        GlobalLanguage(LanguageId);
+        exit(LanguageAndNames());
+    end;
+
+    // GlobalLanguage, the caption of SystemCreatedBy (FlowField, field itself) and of a field with CaptionML ENU and DEU (the same).
+    local procedure LanguageAndNames(): Text
+    var
+        FlowSystem: Query "LT QFN System Fields";
+        NormalSystem: Query "LT QFN Text Control";
+        FlowQuery: Query "LT QFN Cap Flow";
+        NormalQuery: Query "LT QFN Cap Normal";
+    begin
+        exit(Format(GlobalLanguage()) + ': ' + FlowSystem.ColumnCaption(SysCreatedBy) + ' | ' + NormalSystem.ColumnCaption(SysCreatedBy) + ' | ' +
+            FlowQuery.ColumnCaption(Two) + ' | ' + NormalQuery.ColumnCaption(Two));
+    end;
+
+    [Test]
+    procedure GetFilters_FlowField_LanguageOfTheReport()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        Observer.Observe('1033 report 1031', ReportNames(1033, 1031, 0, true));
+        Observer.Observe('1031 report 1033', ReportNames(1031, 1033, 0, true));
+        Observer.Observe('1031 report 1036', ReportNames(1031, 1036, 0, true));
+        Observer.Observe('1036 report 1031', ReportNames(1036, 1031, 0, true));
+        Observer.Observe('1031 report 1045', ReportNames(1031, 1045, 0, true));
+        Observer.Expect('1033 report 1031', 'Created By | S Two DEU: X | S Three DEU | S All DEU | S ML Capt DEU ; Created By | S Two DEU: X | S Three DEU | S All DEU | S ML Capt DEU');
+        Observer.Expect('1031 report 1033', 'Erstellt von | S Two ENU: X | S Three ENU | S All ENU | S ML Capt Ext ; Erstellt von | S Two ENU: X | S Three ENU | S All ENU | S ML Capt Ext');
+        Observer.Expect('1031 report 1036', 'Erstellt von | S Two DEU: X | S Three FRA | S All FRA | S ML Capt DEU ; Erstellt von | S Two DEU: X | S Three FRA | S All FRA | S ML Capt DEU');
+        Observer.Expect('1036 report 1031', 'Créé par | S Two DEU: X | S Three DEU | S All DEU | S ML Capt DEU ; Créé par | S Two DEU: X | S Three DEU | S All DEU | S ML Capt DEU');
+        Observer.Expect('1031 report 1045', 'Erstellt von | S Two DEU: X | S Three DEU | S All DEU | S ML Capt DEU ; Erstellt von | S Two DEU: X | S Three DEU | S All DEU | S ML Capt DEU');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure GetFilters_NormalField_LanguageOfTheReport_Control()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        Observer.Observe('1033 report 1031', ReportNames(1033, 1031, 0, false));
+        Observer.Observe('1031 report 1033', ReportNames(1031, 1033, 0, false));
+        Observer.Observe('1031 report 1036', ReportNames(1031, 1036, 0, false));
+        Observer.Observe('1036 report 1031', ReportNames(1036, 1031, 0, false));
+        Observer.Observe('1031 report 1045', ReportNames(1031, 1045, 0, false));
+        Observer.Expect('1033 report 1031', 'Created By | S Two DEU: X | S Three DEU | S All DEU | S ML Capt DEU ; Created By | S Two DEU: X | S Three DEU | S All DEU | S ML Capt DEU');
+        Observer.Expect('1031 report 1033', 'Erstellt von | S Two ENU: X | S Three ENU | S All ENU | S ML Capt Ext ; Erstellt von | S Two ENU: X | S Three ENU | S All ENU | S ML Capt Ext');
+        Observer.Expect('1031 report 1036', 'Erstellt von | S Two DEU: X | S Three FRA | S All FRA | S ML Capt DEU ; Erstellt von | S Two DEU: X | S Three FRA | S All FRA | S ML Capt DEU');
+        Observer.Expect('1036 report 1031', 'Créé par | S Two DEU: X | S Three DEU | S All DEU | S ML Capt DEU ; Créé par | S Two DEU: X | S Three DEU | S All DEU | S ML Capt DEU');
+        Observer.Expect('1031 report 1045', 'Erstellt von | S Two DEU: X | S Three DEU | S All DEU | S ML Capt DEU ; Erstellt von | S Two DEU: X | S Three DEU | S All DEU | S ML Capt DEU');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure GetFilters_FlowField_LanguageOfTheReportVariable()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        Observer.Observe('1033 variable 1031', ReportNames(1033, 0, 1031, true));
+        Observer.Observe('1031 variable 1036', ReportNames(1031, 0, 1036, true));
+        Observer.Expect('1033 variable 1031', 'Created By | S Two DEU: X | S Three DEU | S All DEU | S ML Capt DEU ; Created By | S Two DEU: X | S Three DEU | S All DEU | S ML Capt DEU');
+        Observer.Expect('1031 variable 1036', 'Erstellt von | S Two DEU: X | S Three FRA | S All FRA | S ML Capt DEU ; Erstellt von | S Two DEU: X | S Three FRA | S All FRA | S ML Capt DEU');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure GetFilters_NormalField_LanguageOfTheReportVariable_Control()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        Observer.Observe('1033 variable 1031', ReportNames(1033, 0, 1031, false));
+        Observer.Observe('1031 variable 1036', ReportNames(1031, 0, 1036, false));
+        Observer.Expect('1033 variable 1031', 'Created By | S Two DEU: X | S Three DEU | S All DEU | S ML Capt DEU ; Created By | S Two DEU: X | S Three DEU | S All DEU | S ML Capt DEU');
+        Observer.Expect('1031 variable 1036', 'Erstellt von | S Two DEU: X | S Three FRA | S All FRA | S ML Capt DEU ; Erstellt von | S Two DEU: X | S Three FRA | S All FRA | S ML Capt DEU');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure GetFilters_SystemFieldCaptions_LanguageSetInACalledProcedure()
+    var
+        Observer: Codeunit "Probe Observer";
+        SessionLanguage: Integer;
+        Names: array[3] of Text;
+    begin
+        Initialize();
+        SessionLanguage := GlobalLanguage();
+        SetLanguage(1031);
+        Names[1] := LanguageAndNames();
+        Names[2] := SetLanguageAndName(1036);
+        GlobalLanguage(1031);
+        SetLanguage(1033);
+        Names[3] := LanguageAndNames();
+        GlobalLanguage(SessionLanguage);
+        Observer.Observe('1031 in the called procedure', Names[1]);
+        Observer.Observe('1036 inside it', Names[2]);
+        Observer.Observe('1031 here, then 1033 in the called procedure', Names[3]);
+        Observer.Expect('1031 in the called procedure', '1031: Created By | Created By | S Two DEU | S Two DEU');
+        Observer.Expect('1036 inside it', '1036: Créé par | Créé par | S Two ENU | S Two ENU');
+        Observer.Expect('1031 here, then 1033 in the called procedure', '1033: Erstellt von | Erstellt von | S Two ENU | S Two ENU');
         Observer.Verify();
     end;
 }
