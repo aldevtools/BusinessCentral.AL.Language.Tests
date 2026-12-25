@@ -3,6 +3,10 @@
 // Probe: written against a local BC 29.0.54011.55816 service tier; every literal asserted below is what that tier produced. Other BC versions are checked by the corpus CI matrix.
 // TestHttpRequestMessage and TestHttpResponseMessage members usable without a handler (compile errors here are expected to be fixed by the lead).
 // Fixtures used: Probe Observer (codeunit 69160)
+// Area covered by TestResponse_SetStatus_*: HttpStatusCode set at run time on a response variable: every Integer from -1000 to 5000 and ten
+// values far outside, both error texts in English, German and Danish, the call and assignment forms, the value types Integer, BigInteger,
+// Decimal, Option and Variant, what a refused value leaves behind, and the default ReasonPhrase of every accepted code.
+// Skipped: `+=` (AL0129) and literals (AL0883, AL0884).
 // BC versions: 29 (27 and 28 by CI)
 
 codeunit 72027 "LT HtT Test Messages"
@@ -93,5 +97,285 @@ codeunit 72027 "LT HtT Test Messages"
         Observer.Expect('success', 'Yes');
         Observer.Expect('success204', 'Yes');
         Observer.Verify();
+    end;
+
+    // Every status code set at run time (al-runner issue 11355). A literal that is no valid code does not compile (must-not-compile 0124, 1800 and
+    // 1801), so the values below come from a variable. SetOutcome names what one value does; the scans list the values by outcome.
+    [Test]
+    procedure TestResponse_SetStatus_EveryCodeFromMinus1To1000()
+    begin
+        Initialize();
+        Scan(-1, 1000);
+        Observer.Expect('-1..1000', '-1..99=not valid 100..103=accepted 104..199=not valid 200..208=accepted 209..225=not valid 226..226=accepted 227..299=not valid 300..399=redirect 400..417=accepted 418..420=not valid 421..424=accepted 425..425=not valid 426..426=accepted 427..427=not valid 428..429=accepted 430..430=not valid 431..431=accepted 432..450=not valid 451..451=accepted 452..499=not valid 500..508=accepted 509..509=not valid 510..511=accepted 512..1000=not valid ');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure TestResponse_SetStatus_CodesOutsideMinus1To1000()
+    var
+        Values: List of [Integer];
+        Value: Integer;
+        Outcomes: Text;
+    begin
+        Initialize();
+        Scan(-1000, -2);
+        Scan(1001, 5000);
+        Values.AddRange(-2147483647 - 1, -2147483647, -65336, 10200, 65535, 65536, 65736, 100000, 1000000, 2147483647);
+        foreach Value in Values do
+            Outcomes += Format(Value, 0, 9) + '=' + SetOutcome(Value) + ' ';
+        Observer.Observe('single', Outcomes);
+        Observer.Expect('-1000..-2', '-1000..-2=not valid ');
+        Observer.Expect('1001..5000', '1001..5000=not valid ');
+        Observer.Expect('single', '-2147483648=not valid -2147483647=not valid -65336=not valid 10200=not valid 65535=not valid 65536=not valid 65736=not valid 100000=not valid 1000000=not valid 2147483647=not valid ');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure TestResponse_SetStatus_RefusedCodes_FullTexts()
+    var
+        Resp: TestHttpResponseMessage;
+        Codes: List of [Integer];
+        Status: Integer;
+    begin
+        Initialize();
+        Codes.AddRange(301, 302, 304, 399, 299, 1000);
+        foreach Status in Codes do begin
+            asserterror Resp.HttpStatusCode := Status;
+            Observer.ObserveError(Format(Status));
+        end;
+        Observer.Expect('301|text', 'The value ''301'' is outside the allowed range for mocked HTTP status codes. Redirect (3**) status codes are not permitted.');
+        Observer.Expect('301|code', 'InvalidValue');
+        Observer.Expect('302|text', 'The value ''302'' is outside the allowed range for mocked HTTP status codes. Redirect (3**) status codes are not permitted.');
+        Observer.Expect('302|code', 'InvalidValue');
+        Observer.Expect('304|text', 'The value ''304'' is outside the allowed range for mocked HTTP status codes. Redirect (3**) status codes are not permitted.');
+        Observer.Expect('304|code', 'InvalidValue');
+        Observer.Expect('399|text', 'The value ''399'' is outside the allowed range for mocked HTTP status codes. Redirect (3**) status codes are not permitted.');
+        Observer.Expect('399|code', 'InvalidValue');
+        Observer.Expect('299|text', 'The value ''299'' is not a valid HTTP status code.');
+        Observer.Expect('299|code', 'InvalidValue');
+        Observer.Expect('1000|text', 'The value ''1000'' is not a valid HTTP status code.');
+        Observer.Expect('1000|code', 'InvalidValue');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure TestResponse_SetStatus_RefusedCode_KeepsTheResponse()
+    var
+        Resp: TestHttpResponseMessage;
+    begin
+        Initialize();
+        Observer.Observe('fresh 399', Format(TrySetStatus(Resp, 399)) + ' ' + Describe(Resp));
+        Resp.HttpStatusCode := 404;
+        Resp.ReasonPhrase := 'Mine';
+        Observer.Observe('404', Describe(Resp));
+        Observer.Observe('399', Format(TrySetStatus(Resp, 399)) + ' ' + Describe(Resp));
+        Observer.Observe('301', Format(TrySetStatus(Resp, 301)) + ' ' + Describe(Resp));
+        Observer.Observe('500', Format(TrySetStatus(Resp, 500)) + ' ' + Describe(Resp));
+        Observer.Expect('fresh 399', 'No status=200 reason=[OK] success=Yes');
+        Observer.Expect('404', 'status=404 reason=[Mine] success=Yes');
+        Observer.Expect('399', 'No status=404 reason=[Mine] success=Yes');
+        Observer.Expect('301', 'No status=404 reason=[Mine] success=Yes');
+        Observer.Expect('500', 'Yes status=500 reason=[Mine] success=Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure TestResponse_SetStatus_CallFormExpressionVariantAndArrayElement()
+    var
+        Resp: TestHttpResponseMessage;
+        Responses: array[2] of TestHttpResponseMessage;
+        V: Variant;
+        Status: Integer;
+    begin
+        Initialize();
+        Status := 399;
+        asserterror Resp.HttpStatusCode(Status);
+        Observer.ObserveError('call 399');
+        Status := 307;
+        asserterror Resp.HttpStatusCode(Status);
+        Observer.ObserveError('call 307');
+        Status := 402;
+        Resp.HttpStatusCode(Status);
+        Observer.Observe('call 402', Format(Resp.HttpStatusCode()));
+        Status := 398;
+        asserterror Resp.HttpStatusCode := Status + 1;
+        Observer.ObserveError('expression 399');
+        V := 399;
+        asserterror Resp.HttpStatusCode := V;
+        Observer.ObserveError('variant 399');
+        V := 404;
+        Resp.HttpStatusCode := V;
+        Observer.Observe('variant 404', Format(Resp.HttpStatusCode()));
+        Status := 399;
+        asserterror Responses[2].HttpStatusCode := Status;
+        Observer.ObserveError('array element 399');
+        Observer.Expect('call 399|text', 'The value ''399'' is outside the allowed range for mocked HTTP status codes. Redirect (3**) status codes are not permitted.');
+        Observer.Expect('call 399|code', 'InvalidValue');
+        Observer.Expect('call 307|text', 'The value ''307'' is outside the allowed range for mocked HTTP status codes. Redirect (3**) status codes are not permitted.');
+        Observer.Expect('call 307|code', 'InvalidValue');
+        Observer.Expect('call 402', '402');
+        Observer.Expect('expression 399|text', 'The value ''399'' is outside the allowed range for mocked HTTP status codes. Redirect (3**) status codes are not permitted.');
+        Observer.Expect('expression 399|code', 'InvalidValue');
+        Observer.Expect('variant 399|text', 'The value ''399'' is outside the allowed range for mocked HTTP status codes. Redirect (3**) status codes are not permitted.');
+        Observer.Expect('variant 399|code', 'InvalidValue');
+        Observer.Expect('variant 404', '404');
+        Observer.Expect('array element 399|text', 'The value ''399'' is outside the allowed range for mocked HTTP status codes. Redirect (3**) status codes are not permitted.');
+        Observer.Expect('array element 399|code', 'InvalidValue');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure TestResponse_SetStatus_BigIntegerDecimalAndOptionValues()
+    var
+        Resp: TestHttpResponseMessage;
+        Big: BigInteger;
+        Dec: Decimal;
+        Opt: Option A,B;
+    begin
+        Initialize();
+        Big := 399;
+        asserterror Resp.HttpStatusCode := Big;
+        Observer.ObserveError('biginteger 399');
+        Dec := 399;
+        asserterror Resp.HttpStatusCode := Dec;
+        Observer.ObserveError('decimal 399');
+        Opt := Opt::B;
+        asserterror Resp.HttpStatusCode := Opt;
+        Observer.ObserveError('option 1');
+        Observer.Expect('biginteger 399|text', 'The value ''399'' is outside the allowed range for mocked HTTP status codes. Redirect (3**) status codes are not permitted.');
+        Observer.Expect('biginteger 399|code', 'InvalidValue');
+        Observer.Expect('decimal 399|text', 'The value ''399'' is outside the allowed range for mocked HTTP status codes. Redirect (3**) status codes are not permitted.');
+        Observer.Expect('decimal 399|code', 'InvalidValue');
+        Observer.Expect('option 1|text', 'The value ''1'' is not a valid HTTP status code.');
+        Observer.Expect('option 1|code', 'InvalidValue');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure TestResponse_SetStatus_ReasonPhraseOfEveryAcceptedCode()
+    var
+        Resp: TestHttpResponseMessage;
+        Status: Integer;
+        Reasons: Text;
+    begin
+        Initialize();
+        for Status := 100 to 599 do
+            Reasons += ReasonOfNewResponse(Status);
+        Observer.Observe('reasons', Reasons);
+        Resp.HttpStatusCode := 404;
+        Resp.HttpStatusCode := 500;
+        Observer.Observe('404 then 500', Resp.ReasonPhrase);
+        Observer.Expect('reasons', '100 Continue;101 Switching Protocols;102 Processing;103 Early Hints;200 OK;201 Created;202 Accepted;203 Non-Authoritative Information;204 No Content;205 Reset Content;206 Partial Content;207 Multi-Status;208 Already Reported;226 IM Used;400 Bad Request;401 Unauthorized;402 Payment Required;403 Forbidden;404 Not Found;405 Method Not Allowed;406 Not Acceptable;407 Proxy Authentication Required;408 Request Timeout;409 Conflict;410 Gone;411 Length Required;412 Precondition Failed;413 Request Entity Too Large;414 Request-Uri Too Long;415 Unsupported Media Type;416 Requested Range Not Satisfiable;417 Expectation Failed;421 Misdirected Request;422 Unprocessable Entity;423 Locked;424 Failed Dependency;426 Upgrade Required;428 Precondition Required;429 Too Many Requests;431 Request Header Fields Too Large;451 Unavailable For Legal Reasons;500 Internal Server Error;501 Not Implemented;502 Bad Gateway;503 Service Unavailable;504 Gateway Timeout;505 Http Version Not Supported;506 Variant Also Negotiates;507 Insufficient Storage;508 Loop Detected;510 Not Extended;511 Network Authentication Required;');
+        Observer.Expect('404 then 500', 'Internal Server Error');
+        Observer.Verify();
+    end;
+
+    // The text follows the session language; the code does not.
+    [Test]
+    procedure TestResponse_SetStatus_RefusedCodes_OtherLanguages()
+    var
+        Languages: List of [Integer];
+        Language: Integer;
+        Before: Integer;
+    begin
+        Initialize();
+        Before := GlobalLanguage();
+        Languages.AddRange(1033, 2057, 3081, 1031, 1030);
+        foreach Language in Languages do begin
+            GlobalLanguage(Language);
+            Observer.Observe(Format(Language, 0, 9), RefusedText(399) + ' / ' + RefusedText(425));
+        end;
+        GlobalLanguage(Before);
+        Observer.Expect('1033', 'The value ''399'' is outside the allowed range for mocked HTTP status codes. Redirect (3**) status codes are not permitted.|InvalidValue / The value ''425'' is not a valid HTTP status code.|InvalidValue');
+        Observer.Expect('2057', 'The value ''399'' is outside the allowed range for mocked HTTP status codes. Redirect (3**) status codes are not permitted.|InvalidValue / The value ''425'' is not a valid HTTP status code.|InvalidValue');
+        Observer.Expect('3081', 'The value ''399'' is outside the allowed range for mocked HTTP status codes. Redirect (3**) status codes are not permitted.|InvalidValue / The value ''425'' is not a valid HTTP status code.|InvalidValue');
+        Observer.Expect('1031', 'Der Wert „399“ liegt außerhalb des zulässigen Bereichs für simulierte HTTP-Statuscodes. Weiterleitungs-Statuscodes (3**) sind nicht zulässig.|InvalidValue / Der Wert „425“ ist kein zulässiger HTTP-Statuscode.|InvalidValue');
+        Observer.Expect('1030', 'Værdien "399" er uden for det tilladte interval for simulerede HTTP-statuskoder. Omdirigeringsstatuskoder (3**) er ikke tilladt.|InvalidValue / Værdien "425" er ikke en gyldig HTTP-statuskode.|InvalidValue');
+        Observer.Verify();
+    end;
+
+    [TryFunction]
+    local procedure TrySetStatus(var Resp: TestHttpResponseMessage; Status: Integer)
+    begin
+        Resp.HttpStatusCode := Status;
+    end;
+
+    local procedure ReasonOfNewResponse(Status: Integer): Text
+    var
+        Resp: TestHttpResponseMessage;
+    begin
+        if TrySetStatus(Resp, Status) then
+            exit(Format(Status) + ' ' + Resp.ReasonPhrase + ';');
+    end;
+
+    local procedure RefusedText(Status: Integer): Text
+    var
+        Resp: TestHttpResponseMessage;
+    begin
+        ClearLastError();
+        if TrySetStatus(Resp, Status) then
+            exit('accepted');
+        exit(GetLastErrorText() + '|' + GetLastErrorCode());
+    end;
+
+    // 'accepted' when the value is set and read back, 'not valid' or 'redirect' when the error has exactly that text and the code InvalidValue.
+    local procedure SetOutcome(Status: Integer): Text
+    var
+        Resp: TestHttpResponseMessage;
+        Value: Text;
+    begin
+        Value := Format(Status, 0, 9);
+        ClearLastError();
+        if TrySetStatus(Resp, Status) then
+            if Resp.HttpStatusCode = Status then
+                exit('accepted')
+            else
+                exit('set to ' + Format(Resp.HttpStatusCode, 0, 9));
+        if GetLastErrorCode() = 'InvalidValue' then
+            case GetLastErrorText() of
+                'The value ''' + Value + ''' is not a valid HTTP status code.':
+                    exit('not valid');
+                'The value ''' + Value + ''' is outside the allowed range for mocked HTTP status codes. Redirect (3**) status codes are not permitted.':
+                    exit('redirect');
+            end;
+        exit('other: ' + GetLastErrorText() + '|' + GetLastErrorCode());
+    end;
+
+    // Observes the runs of values that give the same outcome, such as '200-208=accepted'.
+    local procedure Scan(First: Integer; Last: Integer)
+    var
+        Status: Integer;
+        RunStart: Integer;
+        Outcome: Text;
+        RunOutcome: Text;
+        Runs: Text;
+    begin
+        RunStart := First;
+        RunOutcome := SetOutcome(First);
+        for Status := First + 1 to Last do begin
+            Outcome := SetOutcome(Status);
+            if Outcome <> RunOutcome then begin
+                Runs += RunText(RunStart, Status - 1, RunOutcome);
+                RunStart := Status;
+                RunOutcome := Outcome;
+            end;
+        end;
+        Runs += RunText(RunStart, Last, RunOutcome);
+        Observer.Observe(Format(First, 0, 9) + '..' + Format(Last, 0, 9), Runs);
+    end;
+
+    local procedure RunText(First: Integer; Last: Integer; Outcome: Text): Text
+    begin
+        exit(Format(First, 0, 9) + '..' + Format(Last, 0, 9) + '=' + Outcome + ' ');
+    end;
+
+    local procedure Describe(var Resp: TestHttpResponseMessage): Text
+    begin
+        exit('status=' + Format(Resp.HttpStatusCode) + ' reason=[' + Resp.ReasonPhrase + '] success=' + Format(Resp.IsSuccessfulRequest));
+    end;
+
+    local procedure Initialize()
+    begin
+        Observer.Discard();
     end;
 }

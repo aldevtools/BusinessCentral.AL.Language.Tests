@@ -703,4 +703,130 @@ codeunit 98550 "LT AY Http Handler"
         Observer.Discard();
 #endif
     end;
+
+    // al-runner issue 11355: the same scan inside a handler, on the response BC gives it, and the full error text the caller sees.
+    [HttpClientHandler]
+    procedure ScanHandler(Request: TestHttpRequestMessage; var Response: TestHttpResponseMessage): Boolean
+    var
+        Status: Integer;
+        RunStart: Integer;
+        Outcome: Text;
+        RunOutcome: Text;
+    begin
+        for Status := -1 to 1001 do begin
+            if Status <= 1000 then
+                Outcome := SetOutcome(Response, Status);
+            if (Outcome <> RunOutcome) or (Status = 1001) then begin
+                if Status > -1 then
+                    Seen += Format(RunStart) + '..' + Format(Status - 1) + '=' + RunOutcome + ' ';
+                RunStart := Status;
+                RunOutcome := Outcome;
+            end;
+        end;
+        Response.HttpStatusCode := 200;
+        exit(false);
+    end;
+
+    [TryFunction]
+    local procedure TrySetStatus(var Response: TestHttpResponseMessage; Status: Integer)
+    begin
+        Response.HttpStatusCode := Status;
+    end;
+
+    local procedure SetOutcome(var Response: TestHttpResponseMessage; Status: Integer): Text
+    var
+        Value: Text;
+    begin
+        Value := Format(Status, 0, 9);
+        ClearLastError();
+        if TrySetStatus(Response, Status) then
+            if Response.HttpStatusCode = Status then
+                exit('accepted')
+            else
+                exit('set to ' + Format(Response.HttpStatusCode));
+        if GetLastErrorCode() = 'InvalidValue' then
+            case GetLastErrorText() of
+                'The value ''' + Value + ''' is not a valid HTTP status code.':
+                    exit('not valid');
+                'The value ''' + Value + ''' is outside the allowed range for mocked HTTP status codes. Redirect (3**) status codes are not permitted.':
+                    exit('redirect');
+            end;
+        exit('other: ' + GetLastErrorText() + '|' + GetLastErrorCode());
+    end;
+
+    [Test]
+    [HandlerFunctions('ScanHandler')]
+    procedure Handler_SetStatus_EveryCodeFromMinus1To1000()
+    var
+        Observer: Codeunit "Probe Observer";
+        Client: HttpClient;
+        Resp: HttpResponseMessage;
+        Ret: Boolean;
+    begin
+        Initialize();
+        if TryGet(Client, 'https://example.invalid/s', Resp, Ret) then;
+        Observer.Observe('scan', Seen);
+#if BC29PLUS
+        Observer.Expect('scan', '-1..99=not valid 100..103=accepted 104..199=not valid 200..208=accepted 209..225=not valid 226..226=accepted 227..299=not valid 300..399=redirect 400..417=accepted 418..420=not valid 421..424=accepted 425..425=not valid 426..426=accepted 427..427=not valid 428..429=accepted 430..430=not valid 431..431=accepted 432..450=not valid 451..451=accepted 452..499=not valid 500..508=accepted 509..509=not valid 510..511=accepted 512..1000=not valid ');
+        Observer.Verify();
+#else
+        // The Linux images of BC 27 and 28 do not call the handler (see PY_ReasonPhrase_1), so nothing is asserted there. The Cloud app scans a
+        // response variable on every version (codeunit 72027, TestResponse_SetStatus_EveryCodeFromMinus1To1000).
+        Observer.Discard();
+#endif
+    end;
+
+    [Test]
+    [HandlerFunctions('ModeHandler')]
+    procedure Handler_SetRefusedStatus_CallerSeesTheFullText()
+    var
+        Observer: Codeunit "Probe Observer";
+        Codes: List of [Integer];
+        Client: HttpClient;
+        Resp: HttpResponseMessage;
+        Ret: Boolean;
+        Status: Integer;
+    begin
+        Initialize();
+        Codes.AddRange(300, 301, 302, 304, 309, 399, 425, 512);
+        Mode := 'status';
+        foreach Status in Codes do begin
+            NextStatus := Status;
+            ClearLastError();
+            if TryGet(Client, 'https://example.invalid/s', Resp, Ret) then
+                Observer.Observe(Format(Status), 'no error')
+            else
+                Observer.ObserveError(Format(Status));
+        end;
+#if BC29PLUS
+        Observer.Expect('300|text', 'The value ''300'' is outside the allowed range for mocked HTTP status codes. Redirect (3**) status codes are not permitted.');
+        Observer.Expect('300|code', 'InvalidValue');
+        Observer.Expect('301|text', 'The value ''301'' is outside the allowed range for mocked HTTP status codes. Redirect (3**) status codes are not permitted.');
+        Observer.Expect('301|code', 'InvalidValue');
+        Observer.Expect('302|text', 'The value ''302'' is outside the allowed range for mocked HTTP status codes. Redirect (3**) status codes are not permitted.');
+        Observer.Expect('302|code', 'InvalidValue');
+        Observer.Expect('304|text', 'The value ''304'' is outside the allowed range for mocked HTTP status codes. Redirect (3**) status codes are not permitted.');
+        Observer.Expect('304|code', 'InvalidValue');
+        Observer.Expect('309|text', 'The value ''309'' is outside the allowed range for mocked HTTP status codes. Redirect (3**) status codes are not permitted.');
+        Observer.Expect('309|code', 'InvalidValue');
+        Observer.Expect('399|text', 'The value ''399'' is outside the allowed range for mocked HTTP status codes. Redirect (3**) status codes are not permitted.');
+        Observer.Expect('399|code', 'InvalidValue');
+        Observer.Expect('425|text', 'The value ''425'' is not a valid HTTP status code.');
+        Observer.Expect('425|code', 'InvalidValue');
+        Observer.Expect('512|text', 'The value ''512'' is not a valid HTTP status code.');
+        Observer.Expect('512|code', 'InvalidValue');
+        Observer.Verify();
+#else
+        // The Linux images of BC 27 and 28 do not call the handler (see PY_ReasonPhrase_1), so nothing is asserted there.
+        Observer.Discard();
+#endif
+    end;
+
+    local procedure Initialize()
+    begin
+        Seen := '';
+        Calls := 0;
+        Mode := '';
+        NextStatus := 0;
+    end;
 }
