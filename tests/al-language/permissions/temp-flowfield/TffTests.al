@@ -342,6 +342,7 @@ codeunit 95500 "LT TFF Tests"
             20:
                 begin
                     Stored.Get(1);
+                    Stored.SumAmount := 99;
                     Stored.CalcFields(SumAmount);
                     Got := Format(Stored.SumAmount);
                 end;
