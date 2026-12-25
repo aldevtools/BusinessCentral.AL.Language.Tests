@@ -1,8 +1,8 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-testing-pages
 // Scope: in-scope
-// Fixtures used: LT NNS Line; the tables, pages and log codeunits "LT NTC *" of NewHostTypedPartCallShapes.al
-// local object: the host table's OnModify (table 62504) and its Document page with a part (page 62539) are under test, as
-//   are the Document hosts and logs of NewHostTypedPartCallShapes.al.
+// Fixtures used: LT NNS Line; the lines page and the DivZero host and page "LT NTC *" of the typed part call shapes file
+// local object: the host tables' OnModify (tables 62504, 62505) and their Document pages with a part (pages 62539, 62541)
+//   are under test. Codeunit 62503 is their own log, because a SingleInstance fixture has one owning test codeunit.
 // Probe: a Document page whose part has no SubPageLink is opened, a host field is typed and the part's Visible() is called.
 //   What do the next calls on the host answer, and which OnModify runs at the part call?
 // Result: asserted; the values of one observe run on 28.5.
@@ -34,7 +34,7 @@ table 62504 "PPU Changing Host"
 
     trigger OnModify()
     var
-        Log: Codeunit "LT NTC Log";
+        Log: Codeunit "PPU Log";
     begin
         Log.Add('H.OnModify:' + "No." + '/' + Name + '/' + Code2 + '/' + Format(Qty));
         Code2 := 'M';
@@ -63,6 +63,76 @@ page 62539 "PPU Changing Document"
     }
 }
 
+codeunit 62503 "PPU Log"
+{
+    SingleInstance = true;
+
+    var
+        Entries: Text;
+
+    procedure Add(Entry: Text)
+    begin
+        Entries += Entry + ';';
+    end;
+
+    procedure Take(): Text
+    var
+        Result: Text;
+    begin
+        Result := Entries;
+        Entries := '';
+        exit('[' + Result + ']');
+    end;
+}
+
+table 62505 "PPU Fail Host"
+{
+    DataClassification = SystemMetadata;
+
+    fields
+    {
+        field(1; "No."; Code[20]) { DataClassification = SystemMetadata; }
+        field(2; Name; Text[30]) { DataClassification = SystemMetadata; }
+        field(3; Code2; Code[20]) { DataClassification = SystemMetadata; }
+        field(4; Qty; Integer) { DataClassification = SystemMetadata; }
+    }
+
+    keys
+    {
+        key(PK; "No.") { Clustered = true; }
+    }
+
+    trigger OnModify()
+    var
+        Log: Codeunit "PPU Log";
+    begin
+        Log.Add('H.OnModify:' + "No." + '/' + Name + '/' + Code2 + '/' + Format(Qty));
+        Error('PPU OnModify failed');
+    end;
+}
+
+page 62541 "PPU Fail Document"
+{
+    PageType = Document;
+    SourceTable = "PPU Fail Host";
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            group(General)
+            {
+                field("No."; Rec."No.") { ApplicationArea = All; }
+                field(Name; Rec.Name) { ApplicationArea = All; }
+                field(Code2; Rec.Code2) { ApplicationArea = All; }
+                field(Qty; Rec.Qty) { ApplicationArea = All; }
+            }
+            part(Lines; "LT NTC Lines") { ApplicationArea = All; }
+        }
+    }
+}
+
 codeunit 62502 "PPU Unlinked Document Tests"
 {
     Subtype = Test;
@@ -70,26 +140,25 @@ codeunit 62502 "PPU Unlinked Document Tests"
 
     var
         Assert: Codeunit Assert;
-        Log: Codeunit "LT NTC Fail Log";
+        Log: Codeunit "PPU Log";
 
     [Test]
     procedure ChangingOnModify_RunsOnceAtThePartCall()
     var
-        ChangingLog: Codeunit "LT NTC Log";
         P: TestPage "PPU Changing Document";
     begin
         Setup();
         P.OpenNew();
         P.Name.SetValue('N1');
-        ChangingLog.Take();
+        Log.Take();
         if P.Lines.Visible() then;
-        Assert.AreEqual('[H.OnModify:/N1//0;]', ChangingLog.Take(), 'log of the part call');
+        Assert.AreEqual('[H.OnModify:/N1//0;]', Log.Take(), 'log of the part call');
     end;
 
     [Test]
     procedure FailedSave_NextThenFirst()
     var
-        P: TestPage "LT NTC Fail Document";
+        P: TestPage "PPU Fail Document";
         Answers: Text;
     begin
         Setup();
@@ -104,7 +173,7 @@ codeunit 62502 "PPU Unlinked Document Tests"
     [Test]
     procedure FailedSave_SetValueOfAnotherField()
     var
-        P: TestPage "LT NTC Fail Document";
+        P: TestPage "PPU Fail Document";
     begin
         Setup();
         P.OpenNew();
@@ -116,7 +185,7 @@ codeunit 62502 "PPU Unlinked Document Tests"
     [Test]
     procedure FailedSave_AfterAHostFieldRead()
     var
-        P: TestPage "LT NTC Fail Document";
+        P: TestPage "PPU Fail Document";
     begin
         Setup();
         P.OpenNew();
@@ -130,7 +199,7 @@ codeunit 62502 "PPU Unlinked Document Tests"
     [Test]
     procedure FailedSave_KeyThenName()
     var
-        P: TestPage "LT NTC Fail Document";
+        P: TestPage "PPU Fail Document";
     begin
         Setup();
         P.OpenNew();
@@ -144,8 +213,8 @@ codeunit 62502 "PPU Unlinked Document Tests"
     [Test]
     procedure FailedSave_OpenEditStoredRow()
     var
-        Host: Record "LT NTC Fail Host";
-        P: TestPage "LT NTC Fail Document";
+        Host: Record "PPU Fail Host";
+        P: TestPage "PPU Fail Document";
     begin
         Setup();
         Host."No." := 'H1';
@@ -160,8 +229,8 @@ codeunit 62502 "PPU Unlinked Document Tests"
     [Test]
     procedure FailedSave_OpenNewBesideAStoredRow()
     var
-        Host: Record "LT NTC Fail Host";
-        P: TestPage "LT NTC Fail Document";
+        Host: Record "PPU Fail Host";
+        P: TestPage "PPU Fail Document";
     begin
         Setup();
         Host."No." := 'H1';
@@ -176,7 +245,7 @@ codeunit 62502 "PPU Unlinked Document Tests"
     [Test]
     procedure FailedSave_TypedAgainThenNext()
     var
-        P: TestPage "LT NTC Fail Document";
+        P: TestPage "PPU Fail Document";
     begin
         Setup();
         P.OpenNew();
@@ -189,8 +258,8 @@ codeunit 62502 "PPU Unlinked Document Tests"
     [Test]
     procedure FailedSave_RowInsertedThenNext()
     var
-        Host: Record "LT NTC Fail Host";
-        P: TestPage "LT NTC Fail Document";
+        Host: Record "PPU Fail Host";
+        P: TestPage "PPU Fail Document";
     begin
         Setup();
         P.OpenNew();
@@ -216,7 +285,7 @@ codeunit 62502 "PPU Unlinked Document Tests"
     local procedure Setup()
     var
         ChangingHost: Record "PPU Changing Host";
-        FailHost: Record "LT NTC Fail Host";
+        FailHost: Record "PPU Fail Host";
         DivZeroHost: Record "LT NTC DivZero Host";
         Line: Record "LT NNS Line";
     begin
