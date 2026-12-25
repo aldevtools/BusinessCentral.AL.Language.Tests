@@ -3,7 +3,8 @@
 // Fixtures used: Probe Observer (69160), from the AL Language Coverage Tests app; self-contained codeunit 99499
 // Probe: al-runtime-rs issue 11501: which spelling of the member the error text holds when AL writes `FromXmlString` in another
 //   letter case, on the RSA object of RSA.Create() and on an RSACryptoServiceProvider. Measured on BC 28.5 with a standalone app:
-//   the text holds `FromXmlString`, whatever the AL spelling. Companion of RsaKeyXmlErrorsTests.al (the System Application route).
+//   the text of the empty key holds `FromXmlString` in all three AL spellings. Each other input is written in one spelling; the
+//   mismatched end tag as `FromXmlString`. Companion of RsaKeyXmlErrorsTests.al (the System Application route).
 // RISKY (compile): the AL member name written in another case than the .NET name.
 // BC versions: 27, 28, 29
 dotnet
