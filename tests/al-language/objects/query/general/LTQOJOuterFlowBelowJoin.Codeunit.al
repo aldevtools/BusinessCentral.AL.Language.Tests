@@ -3336,6 +3336,8 @@ codeunit 75097 "LT QOJ Outer Flow Below Join"
         Host: Record "LT QFN Host";
         HostLine: Record "LT QFN Line";
         TopRow: Record "LT QFN Top";
+        CapSrc: Record "LT QFN Cap Src";
+        CapHost: Record "LT QFN Cap Host";
     begin
         SrcA.DeleteAll();
         SrcB.DeleteAll();
@@ -3345,6 +3347,8 @@ codeunit 75097 "LT QOJ Outer Flow Below Join"
         Host.DeleteAll();
         HostLine.DeleteAll();
         TopRow.DeleteAll();
+        CapSrc.DeleteAll();
+        CapHost.DeleteAll();
     end;
 
     // Line 1 of host H1 (link L1: one row of Src A, two of Src B), line 2 of host H2 (link L2: no row).
