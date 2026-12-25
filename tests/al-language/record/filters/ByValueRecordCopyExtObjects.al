@@ -2,7 +2,7 @@
 // Scope: in-scope
 // BC versions: 27, 28, 29
 // local object: each object is under test (the record is passed by value to these objects, their extensions and their publishers)
-// Fixtures used: none; objects 79740 (table, extensions, page, report, xmlport, query), 79741 (table), 79740..79744 (codeunits)
+// Fixtures used: none; objects 79740 (table, extensions, report, xmlport, query), 79741 (table), 79746 (page, codeunit), 79741..79744 (codeunits)
 // What this measures, with ByValueRecordCopyExt.al: a record passed by value to a procedure of each kind of object and of each
 // kind of extension object, or published by an event of one, is a copy. The cells assert its loaded fields, its filters, key,
 // marks and FlowField, and what a Get and a FindFirst of its own give.
@@ -98,7 +98,7 @@ tableextension 79740 "BVRX Row Ext" extends "BVRX Row"
     end;
 }
 
-page 79740 "BVRX Page"
+page 79746 "BVRX Page"
 {
     PageType = List;
     SourceTable = "BVRX Line";
@@ -325,7 +325,7 @@ interface "BVRX Take"
     procedure TakeTemp(R: Record "BVRX Row" temporary);
 }
 
-codeunit 79740 "BVRX Taker" implements "BVRX Take"
+codeunit 79746 "BVRX Taker" implements "BVRX Take"
 {
     procedure TakeStored(R: Record "BVRX Row")
     var
