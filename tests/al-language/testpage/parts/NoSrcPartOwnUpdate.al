@@ -162,7 +162,14 @@
 //               NoSrcPartOwnUpdateLinkPages.al): one linked subform and
 //               one linked list factbox with one row each, to tell the SubPageLink's field types and unchanged values from the
 //               number of its entries. D = the value differs between the two host rows, S = it is the same.
-//   Result: not measured yet (observe).
+//   Result: measured on BC 27.5, 28.5 and 29.0 (CI), the same values on all three. At open and after the action each linked
+//               part runs once. After GoToRecord, one Code, Text or Option entry runs it once when the value differs, and one
+//               Integer, Code, Text or Option entry not at all when it is the same; an Integer and a Text entry of which one
+//               differs run it once; one Boolean entry (differing, or false on both rows) and differing Integer, Text and
+//               Boolean entries run it after each of the two host loads.
+//   Not measured by the Lnk_* cells: a single Integer entry that differs, two entries that both differ or are both the
+//               same, three entries of which some are the same or none is Boolean, a Boolean entry that is true on both
+//               rows, const() and filter() entries, other field types, and a part with no row.
 
 codeunit 62470 "TP NSU Own Update Tests"
 {
@@ -171,7 +178,6 @@ codeunit 62470 "TP NSU Own Update Tests"
 
     var
         Log: Codeunit "TP NSU Log";
-        LnkObserver: Codeunit "Probe Observer";
         ModalPartText: Text;
         ModalHostRow: Text;
         ModalLog: Text;
@@ -7957,10 +7963,11 @@ codeunit 62470 "TP NSU Own Update Tests"
     end;
 
     // Lnk_BoolD_Action_Quiet: one Boolean entry whose value differs. OpenEdit, GoToRecord(row 2), the action.
-    // CLAIM: observe, not measured yet.
+    // CLAIM: on BC 27.5, 28.5 and 29.0 the parts and the trigger order are as in the Expect lines.
     [Test]
     procedure Lnk_BoolD_Action_Quiet()
     var
+        Observer: Codeunit "Probe Observer";
         Row: Record "ALT Universal";
         Link: Record "TP NSU Link Row";
         Host: TestPage "TP NSU Lnk BoolD";
@@ -7968,7 +7975,6 @@ codeunit 62470 "TP NSU Own Update Tests"
         Found: Boolean;
         Ok: Boolean;
     begin
-        LnkObserver.Discard();
         Initialize();
         SeedRows();
         Row.Get(1);
@@ -7989,40 +7995,45 @@ codeunit 62470 "TP NSU Own Update Tests"
         Link.Message := 'Child 2';
         Link.Insert();
         Ok := TryOpenBoolD(Host);
-        SibSee(LnkObserver, 'open', Ok, Log.Take());
+        SibSee(Observer, 'open', Ok, Log.Take());
         Ok := TryReadLinesBoolD(Host, PartText);
-        SibSee(LnkObserver, 'lines', Ok, PartText + ' [' + Log.Take() + ']');
+        SibSee(Observer, 'lines', Ok, PartText + ' [' + Log.Take() + ']');
         Ok := TryReadBoxBoolD(Host, PartText);
-        SibSee(LnkObserver, 'box', Ok, PartText + ' [' + Log.Take() + ']');
+        SibSee(Observer, 'box', Ok, PartText + ' [' + Log.Take() + ']');
         Row.Get(2);
         Ok := TryGoToBoolD(Host, Row, Found);
-        SibSee(LnkObserver, 'next', Ok, Format(Found) + ' [' + Log.Take() + ']');
+        SibSee(Observer, 'next', Ok, Format(Found) + ' [' + Log.Take() + ']');
         Ok := TryReadLinesBoolD(Host, PartText);
-        SibSee(LnkObserver, 'lines next', Ok, PartText + ' [' + Log.Take() + ']');
+        SibSee(Observer, 'lines next', Ok, PartText + ' [' + Log.Take() + ']');
         Ok := TryReadBoxBoolD(Host, PartText);
-        SibSee(LnkObserver, 'box next', Ok, PartText + ' [' + Log.Take() + ']');
+        SibSee(Observer, 'box next', Ok, PartText + ' [' + Log.Take() + ']');
         Ok := TryInvokeBoolD(Host);
-        SibSee(LnkObserver, 'invoke', Ok, Log.Take());
+        SibSee(Observer, 'invoke', Ok, Log.Take());
         Ok := TryReadLinesBoolD(Host, PartText);
-        SibSee(LnkObserver, 'lines invoke', Ok, PartText + ' [' + Log.Take() + ']');
+        SibSee(Observer, 'lines invoke', Ok, PartText + ' [' + Log.Take() + ']');
         Ok := TryReadBoxBoolD(Host, PartText);
-        SibSee(LnkObserver, 'box invoke', Ok, PartText + ' [' + Log.Take() + ']');
+        SibSee(Observer, 'box invoke', Ok, PartText + ' [' + Log.Take() + ']');
         Ok := TryCloseBoolD(Host);
-        SibSee(LnkObserver, 'close', Ok, Log.Take());
-        LnkObserver.Finish();
-    end;
-
-    [Test]
-    procedure Lnk_BoolD_Action_Quiet_More1()
-    begin
-        LnkObserver.More();
+        SibSee(Observer, 'close', Ok, Log.Take());
+        Observer.Expect('open', 'HostOpen;HostAGR;ExtAGCR;LinkedAGR;BoxAGCR;');
+        Observer.Expect('lines', 'Child 1 []');
+        Observer.Expect('box', 'Child 1 []');
+        Observer.Expect('next', 'Yes [HostAGR;ExtAGCR;LinkedAGR;BoxAGCR;HostAGR;ExtAGCR;LinkedAGR;BoxAGCR;]');
+        Observer.Expect('lines next', 'Child 2 []');
+        Observer.Expect('box next', 'Child 2 []');
+        Observer.Expect('invoke', 'HostAGR;Action;HostAGR;HostAGR;ExtAGCR;LinkedAGR;BoxAGCR;');
+        Observer.Expect('lines invoke', 'Child 2 []');
+        Observer.Expect('box invoke', 'Child 2 []');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
     // Lnk_BoolS_Action_Quiet: one Boolean entry with the same value. OpenEdit, GoToRecord(row 2), the action.
-    // CLAIM: observe, not measured yet.
+    // CLAIM: on BC 27.5, 28.5 and 29.0 the parts and the trigger order are as in the Expect lines.
     [Test]
     procedure Lnk_BoolS_Action_Quiet()
     var
+        Observer: Codeunit "Probe Observer";
         Row: Record "ALT Universal";
         Link: Record "TP NSU Link Row";
         Host: TestPage "TP NSU Lnk BoolD";
@@ -8030,7 +8041,6 @@ codeunit 62470 "TP NSU Own Update Tests"
         Found: Boolean;
         Ok: Boolean;
     begin
-        LnkObserver.Discard();
         Initialize();
         SeedRows();
         Row.Get(1);
@@ -8046,40 +8056,45 @@ codeunit 62470 "TP NSU Own Update Tests"
         Link.Message := 'Child 1';
         Link.Insert();
         Ok := TryOpenBoolD(Host);
-        SibSee(LnkObserver, 'open', Ok, Log.Take());
+        SibSee(Observer, 'open', Ok, Log.Take());
         Ok := TryReadLinesBoolD(Host, PartText);
-        SibSee(LnkObserver, 'lines', Ok, PartText + ' [' + Log.Take() + ']');
+        SibSee(Observer, 'lines', Ok, PartText + ' [' + Log.Take() + ']');
         Ok := TryReadBoxBoolD(Host, PartText);
-        SibSee(LnkObserver, 'box', Ok, PartText + ' [' + Log.Take() + ']');
+        SibSee(Observer, 'box', Ok, PartText + ' [' + Log.Take() + ']');
         Row.Get(2);
         Ok := TryGoToBoolD(Host, Row, Found);
-        SibSee(LnkObserver, 'next', Ok, Format(Found) + ' [' + Log.Take() + ']');
+        SibSee(Observer, 'next', Ok, Format(Found) + ' [' + Log.Take() + ']');
         Ok := TryReadLinesBoolD(Host, PartText);
-        SibSee(LnkObserver, 'lines next', Ok, PartText + ' [' + Log.Take() + ']');
+        SibSee(Observer, 'lines next', Ok, PartText + ' [' + Log.Take() + ']');
         Ok := TryReadBoxBoolD(Host, PartText);
-        SibSee(LnkObserver, 'box next', Ok, PartText + ' [' + Log.Take() + ']');
+        SibSee(Observer, 'box next', Ok, PartText + ' [' + Log.Take() + ']');
         Ok := TryInvokeBoolD(Host);
-        SibSee(LnkObserver, 'invoke', Ok, Log.Take());
+        SibSee(Observer, 'invoke', Ok, Log.Take());
         Ok := TryReadLinesBoolD(Host, PartText);
-        SibSee(LnkObserver, 'lines invoke', Ok, PartText + ' [' + Log.Take() + ']');
+        SibSee(Observer, 'lines invoke', Ok, PartText + ' [' + Log.Take() + ']');
         Ok := TryReadBoxBoolD(Host, PartText);
-        SibSee(LnkObserver, 'box invoke', Ok, PartText + ' [' + Log.Take() + ']');
+        SibSee(Observer, 'box invoke', Ok, PartText + ' [' + Log.Take() + ']');
         Ok := TryCloseBoolD(Host);
-        SibSee(LnkObserver, 'close', Ok, Log.Take());
-        LnkObserver.Finish();
-    end;
-
-    [Test]
-    procedure Lnk_BoolS_Action_Quiet_More1()
-    begin
-        LnkObserver.More();
+        SibSee(Observer, 'close', Ok, Log.Take());
+        Observer.Expect('open', 'HostOpen;HostAGR;ExtAGCR;LinkedAGR;BoxAGCR;');
+        Observer.Expect('lines', 'Child 1 []');
+        Observer.Expect('box', 'Child 1 []');
+        Observer.Expect('next', 'Yes [HostAGR;ExtAGCR;LinkedAGR;BoxAGCR;HostAGR;ExtAGCR;LinkedAGR;BoxAGCR;]');
+        Observer.Expect('lines next', 'Child 1 []');
+        Observer.Expect('box next', 'Child 1 []');
+        Observer.Expect('invoke', 'HostAGR;Action;HostAGR;HostAGR;ExtAGCR;LinkedAGR;BoxAGCR;');
+        Observer.Expect('lines invoke', 'Child 1 []');
+        Observer.Expect('box invoke', 'Child 1 []');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
     // Lnk_IntS_Action_Quiet: one Integer entry with the same value. OpenEdit, GoToRecord(row 2), the action.
-    // CLAIM: observe, not measured yet.
+    // CLAIM: on BC 27.5, 28.5 and 29.0 the parts and the trigger order are as in the Expect lines.
     [Test]
     procedure Lnk_IntS_Action_Quiet()
     var
+        Observer: Codeunit "Probe Observer";
         Row: Record "ALT Universal";
         Link: Record "TP NSU Link Row";
         Host: TestPage "TP NSU Lnk IntS";
@@ -8087,7 +8102,6 @@ codeunit 62470 "TP NSU Own Update Tests"
         Found: Boolean;
         Ok: Boolean;
     begin
-        LnkObserver.Discard();
         Initialize();
         SeedRows();
         Row.Get(1);
@@ -8103,40 +8117,45 @@ codeunit 62470 "TP NSU Own Update Tests"
         Link.Message := 'Child 1';
         Link.Insert();
         Ok := TryOpenIntS(Host);
-        SibSee(LnkObserver, 'open', Ok, Log.Take());
+        SibSee(Observer, 'open', Ok, Log.Take());
         Ok := TryReadLinesIntS(Host, PartText);
-        SibSee(LnkObserver, 'lines', Ok, PartText + ' [' + Log.Take() + ']');
+        SibSee(Observer, 'lines', Ok, PartText + ' [' + Log.Take() + ']');
         Ok := TryReadBoxIntS(Host, PartText);
-        SibSee(LnkObserver, 'box', Ok, PartText + ' [' + Log.Take() + ']');
+        SibSee(Observer, 'box', Ok, PartText + ' [' + Log.Take() + ']');
         Row.Get(2);
         Ok := TryGoToIntS(Host, Row, Found);
-        SibSee(LnkObserver, 'next', Ok, Format(Found) + ' [' + Log.Take() + ']');
+        SibSee(Observer, 'next', Ok, Format(Found) + ' [' + Log.Take() + ']');
         Ok := TryReadLinesIntS(Host, PartText);
-        SibSee(LnkObserver, 'lines next', Ok, PartText + ' [' + Log.Take() + ']');
+        SibSee(Observer, 'lines next', Ok, PartText + ' [' + Log.Take() + ']');
         Ok := TryReadBoxIntS(Host, PartText);
-        SibSee(LnkObserver, 'box next', Ok, PartText + ' [' + Log.Take() + ']');
+        SibSee(Observer, 'box next', Ok, PartText + ' [' + Log.Take() + ']');
         Ok := TryInvokeIntS(Host);
-        SibSee(LnkObserver, 'invoke', Ok, Log.Take());
+        SibSee(Observer, 'invoke', Ok, Log.Take());
         Ok := TryReadLinesIntS(Host, PartText);
-        SibSee(LnkObserver, 'lines invoke', Ok, PartText + ' [' + Log.Take() + ']');
+        SibSee(Observer, 'lines invoke', Ok, PartText + ' [' + Log.Take() + ']');
         Ok := TryReadBoxIntS(Host, PartText);
-        SibSee(LnkObserver, 'box invoke', Ok, PartText + ' [' + Log.Take() + ']');
+        SibSee(Observer, 'box invoke', Ok, PartText + ' [' + Log.Take() + ']');
         Ok := TryCloseIntS(Host);
-        SibSee(LnkObserver, 'close', Ok, Log.Take());
-        LnkObserver.Finish();
-    end;
-
-    [Test]
-    procedure Lnk_IntS_Action_Quiet_More1()
-    begin
-        LnkObserver.More();
+        SibSee(Observer, 'close', Ok, Log.Take());
+        Observer.Expect('open', 'HostOpen;HostAGR;ExtAGCR;LinkedAGR;BoxAGCR;');
+        Observer.Expect('lines', 'Child 1 []');
+        Observer.Expect('box', 'Child 1 []');
+        Observer.Expect('next', 'Yes [HostAGR;ExtAGCR;HostAGR;ExtAGCR;]');
+        Observer.Expect('lines next', 'Child 1 []');
+        Observer.Expect('box next', 'Child 1 []');
+        Observer.Expect('invoke', 'HostAGR;Action;HostAGR;HostAGR;ExtAGCR;LinkedAGR;BoxAGCR;');
+        Observer.Expect('lines invoke', 'Child 1 []');
+        Observer.Expect('box invoke', 'Child 1 []');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
     // Lnk_CodeS_Action_Quiet: one Code entry with the same value. OpenEdit, GoToRecord(row 2), the action.
-    // CLAIM: observe, not measured yet.
+    // CLAIM: on BC 27.5, 28.5 and 29.0 the parts and the trigger order are as in the Expect lines.
     [Test]
     procedure Lnk_CodeS_Action_Quiet()
     var
+        Observer: Codeunit "Probe Observer";
         Row: Record "ALT Universal";
         Link: Record "TP NSU Link Row";
         Host: TestPage "TP NSU Lnk CodeS";
@@ -8144,7 +8163,6 @@ codeunit 62470 "TP NSU Own Update Tests"
         Found: Boolean;
         Ok: Boolean;
     begin
-        LnkObserver.Discard();
         Initialize();
         SeedRows();
         Row.Get(1);
@@ -8160,40 +8178,45 @@ codeunit 62470 "TP NSU Own Update Tests"
         Link.Message := 'Child 1';
         Link.Insert();
         Ok := TryOpenCodeS(Host);
-        SibSee(LnkObserver, 'open', Ok, Log.Take());
+        SibSee(Observer, 'open', Ok, Log.Take());
         Ok := TryReadLinesCodeS(Host, PartText);
-        SibSee(LnkObserver, 'lines', Ok, PartText + ' [' + Log.Take() + ']');
+        SibSee(Observer, 'lines', Ok, PartText + ' [' + Log.Take() + ']');
         Ok := TryReadBoxCodeS(Host, PartText);
-        SibSee(LnkObserver, 'box', Ok, PartText + ' [' + Log.Take() + ']');
+        SibSee(Observer, 'box', Ok, PartText + ' [' + Log.Take() + ']');
         Row.Get(2);
         Ok := TryGoToCodeS(Host, Row, Found);
-        SibSee(LnkObserver, 'next', Ok, Format(Found) + ' [' + Log.Take() + ']');
+        SibSee(Observer, 'next', Ok, Format(Found) + ' [' + Log.Take() + ']');
         Ok := TryReadLinesCodeS(Host, PartText);
-        SibSee(LnkObserver, 'lines next', Ok, PartText + ' [' + Log.Take() + ']');
+        SibSee(Observer, 'lines next', Ok, PartText + ' [' + Log.Take() + ']');
         Ok := TryReadBoxCodeS(Host, PartText);
-        SibSee(LnkObserver, 'box next', Ok, PartText + ' [' + Log.Take() + ']');
+        SibSee(Observer, 'box next', Ok, PartText + ' [' + Log.Take() + ']');
         Ok := TryInvokeCodeS(Host);
-        SibSee(LnkObserver, 'invoke', Ok, Log.Take());
+        SibSee(Observer, 'invoke', Ok, Log.Take());
         Ok := TryReadLinesCodeS(Host, PartText);
-        SibSee(LnkObserver, 'lines invoke', Ok, PartText + ' [' + Log.Take() + ']');
+        SibSee(Observer, 'lines invoke', Ok, PartText + ' [' + Log.Take() + ']');
         Ok := TryReadBoxCodeS(Host, PartText);
-        SibSee(LnkObserver, 'box invoke', Ok, PartText + ' [' + Log.Take() + ']');
+        SibSee(Observer, 'box invoke', Ok, PartText + ' [' + Log.Take() + ']');
         Ok := TryCloseCodeS(Host);
-        SibSee(LnkObserver, 'close', Ok, Log.Take());
-        LnkObserver.Finish();
-    end;
-
-    [Test]
-    procedure Lnk_CodeS_Action_Quiet_More1()
-    begin
-        LnkObserver.More();
+        SibSee(Observer, 'close', Ok, Log.Take());
+        Observer.Expect('open', 'HostOpen;HostAGR;ExtAGCR;LinkedAGR;BoxAGCR;');
+        Observer.Expect('lines', 'Child 1 []');
+        Observer.Expect('box', 'Child 1 []');
+        Observer.Expect('next', 'Yes [HostAGR;ExtAGCR;HostAGR;ExtAGCR;]');
+        Observer.Expect('lines next', 'Child 1 []');
+        Observer.Expect('box next', 'Child 1 []');
+        Observer.Expect('invoke', 'HostAGR;Action;HostAGR;HostAGR;ExtAGCR;LinkedAGR;BoxAGCR;');
+        Observer.Expect('lines invoke', 'Child 1 []');
+        Observer.Expect('box invoke', 'Child 1 []');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
     // Lnk_TextS_Action_Quiet: one Text entry with the same value. OpenEdit, GoToRecord(row 2), the action.
-    // CLAIM: observe, not measured yet.
+    // CLAIM: on BC 27.5, 28.5 and 29.0 the parts and the trigger order are as in the Expect lines.
     [Test]
     procedure Lnk_TextS_Action_Quiet()
     var
+        Observer: Codeunit "Probe Observer";
         Row: Record "ALT Universal";
         Link: Record "TP NSU Link Row";
         Host: TestPage "TP NSU Lnk TextS";
@@ -8201,7 +8224,6 @@ codeunit 62470 "TP NSU Own Update Tests"
         Found: Boolean;
         Ok: Boolean;
     begin
-        LnkObserver.Discard();
         Initialize();
         SeedRows();
         Row.Get(1);
@@ -8217,40 +8239,45 @@ codeunit 62470 "TP NSU Own Update Tests"
         Link.Message := 'Child 1';
         Link.Insert();
         Ok := TryOpenTextS(Host);
-        SibSee(LnkObserver, 'open', Ok, Log.Take());
+        SibSee(Observer, 'open', Ok, Log.Take());
         Ok := TryReadLinesTextS(Host, PartText);
-        SibSee(LnkObserver, 'lines', Ok, PartText + ' [' + Log.Take() + ']');
+        SibSee(Observer, 'lines', Ok, PartText + ' [' + Log.Take() + ']');
         Ok := TryReadBoxTextS(Host, PartText);
-        SibSee(LnkObserver, 'box', Ok, PartText + ' [' + Log.Take() + ']');
+        SibSee(Observer, 'box', Ok, PartText + ' [' + Log.Take() + ']');
         Row.Get(2);
         Ok := TryGoToTextS(Host, Row, Found);
-        SibSee(LnkObserver, 'next', Ok, Format(Found) + ' [' + Log.Take() + ']');
+        SibSee(Observer, 'next', Ok, Format(Found) + ' [' + Log.Take() + ']');
         Ok := TryReadLinesTextS(Host, PartText);
-        SibSee(LnkObserver, 'lines next', Ok, PartText + ' [' + Log.Take() + ']');
+        SibSee(Observer, 'lines next', Ok, PartText + ' [' + Log.Take() + ']');
         Ok := TryReadBoxTextS(Host, PartText);
-        SibSee(LnkObserver, 'box next', Ok, PartText + ' [' + Log.Take() + ']');
+        SibSee(Observer, 'box next', Ok, PartText + ' [' + Log.Take() + ']');
         Ok := TryInvokeTextS(Host);
-        SibSee(LnkObserver, 'invoke', Ok, Log.Take());
+        SibSee(Observer, 'invoke', Ok, Log.Take());
         Ok := TryReadLinesTextS(Host, PartText);
-        SibSee(LnkObserver, 'lines invoke', Ok, PartText + ' [' + Log.Take() + ']');
+        SibSee(Observer, 'lines invoke', Ok, PartText + ' [' + Log.Take() + ']');
         Ok := TryReadBoxTextS(Host, PartText);
-        SibSee(LnkObserver, 'box invoke', Ok, PartText + ' [' + Log.Take() + ']');
+        SibSee(Observer, 'box invoke', Ok, PartText + ' [' + Log.Take() + ']');
         Ok := TryCloseTextS(Host);
-        SibSee(LnkObserver, 'close', Ok, Log.Take());
-        LnkObserver.Finish();
-    end;
-
-    [Test]
-    procedure Lnk_TextS_Action_Quiet_More1()
-    begin
-        LnkObserver.More();
+        SibSee(Observer, 'close', Ok, Log.Take());
+        Observer.Expect('open', 'HostOpen;HostAGR;ExtAGCR;LinkedAGR;BoxAGCR;');
+        Observer.Expect('lines', 'Child 1 []');
+        Observer.Expect('box', 'Child 1 []');
+        Observer.Expect('next', 'Yes [HostAGR;ExtAGCR;HostAGR;ExtAGCR;]');
+        Observer.Expect('lines next', 'Child 1 []');
+        Observer.Expect('box next', 'Child 1 []');
+        Observer.Expect('invoke', 'HostAGR;Action;HostAGR;HostAGR;ExtAGCR;LinkedAGR;BoxAGCR;');
+        Observer.Expect('lines invoke', 'Child 1 []');
+        Observer.Expect('box invoke', 'Child 1 []');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
     // Lnk_OptS_Action_Quiet: one Option entry with the same value. OpenEdit, GoToRecord(row 2), the action.
-    // CLAIM: observe, not measured yet.
+    // CLAIM: on BC 27.5, 28.5 and 29.0 the parts and the trigger order are as in the Expect lines.
     [Test]
     procedure Lnk_OptS_Action_Quiet()
     var
+        Observer: Codeunit "Probe Observer";
         Row: Record "ALT Universal";
         Link: Record "TP NSU Link Row";
         Host: TestPage "TP NSU Lnk OptS";
@@ -8258,7 +8285,6 @@ codeunit 62470 "TP NSU Own Update Tests"
         Found: Boolean;
         Ok: Boolean;
     begin
-        LnkObserver.Discard();
         Initialize();
         SeedRows();
         Row.Get(1);
@@ -8274,40 +8300,45 @@ codeunit 62470 "TP NSU Own Update Tests"
         Link.Message := 'Child 1';
         Link.Insert();
         Ok := TryOpenOptS(Host);
-        SibSee(LnkObserver, 'open', Ok, Log.Take());
+        SibSee(Observer, 'open', Ok, Log.Take());
         Ok := TryReadLinesOptS(Host, PartText);
-        SibSee(LnkObserver, 'lines', Ok, PartText + ' [' + Log.Take() + ']');
+        SibSee(Observer, 'lines', Ok, PartText + ' [' + Log.Take() + ']');
         Ok := TryReadBoxOptS(Host, PartText);
-        SibSee(LnkObserver, 'box', Ok, PartText + ' [' + Log.Take() + ']');
+        SibSee(Observer, 'box', Ok, PartText + ' [' + Log.Take() + ']');
         Row.Get(2);
         Ok := TryGoToOptS(Host, Row, Found);
-        SibSee(LnkObserver, 'next', Ok, Format(Found) + ' [' + Log.Take() + ']');
+        SibSee(Observer, 'next', Ok, Format(Found) + ' [' + Log.Take() + ']');
         Ok := TryReadLinesOptS(Host, PartText);
-        SibSee(LnkObserver, 'lines next', Ok, PartText + ' [' + Log.Take() + ']');
+        SibSee(Observer, 'lines next', Ok, PartText + ' [' + Log.Take() + ']');
         Ok := TryReadBoxOptS(Host, PartText);
-        SibSee(LnkObserver, 'box next', Ok, PartText + ' [' + Log.Take() + ']');
+        SibSee(Observer, 'box next', Ok, PartText + ' [' + Log.Take() + ']');
         Ok := TryInvokeOptS(Host);
-        SibSee(LnkObserver, 'invoke', Ok, Log.Take());
+        SibSee(Observer, 'invoke', Ok, Log.Take());
         Ok := TryReadLinesOptS(Host, PartText);
-        SibSee(LnkObserver, 'lines invoke', Ok, PartText + ' [' + Log.Take() + ']');
+        SibSee(Observer, 'lines invoke', Ok, PartText + ' [' + Log.Take() + ']');
         Ok := TryReadBoxOptS(Host, PartText);
-        SibSee(LnkObserver, 'box invoke', Ok, PartText + ' [' + Log.Take() + ']');
+        SibSee(Observer, 'box invoke', Ok, PartText + ' [' + Log.Take() + ']');
         Ok := TryCloseOptS(Host);
-        SibSee(LnkObserver, 'close', Ok, Log.Take());
-        LnkObserver.Finish();
-    end;
-
-    [Test]
-    procedure Lnk_OptS_Action_Quiet_More1()
-    begin
-        LnkObserver.More();
+        SibSee(Observer, 'close', Ok, Log.Take());
+        Observer.Expect('open', 'HostOpen;HostAGR;ExtAGCR;LinkedAGR;BoxAGCR;');
+        Observer.Expect('lines', 'Child 1 []');
+        Observer.Expect('box', 'Child 1 []');
+        Observer.Expect('next', 'Yes [HostAGR;ExtAGCR;HostAGR;ExtAGCR;]');
+        Observer.Expect('lines next', 'Child 1 []');
+        Observer.Expect('box next', 'Child 1 []');
+        Observer.Expect('invoke', 'HostAGR;Action;HostAGR;HostAGR;ExtAGCR;LinkedAGR;BoxAGCR;');
+        Observer.Expect('lines invoke', 'Child 1 []');
+        Observer.Expect('box invoke', 'Child 1 []');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
     // Lnk_CodeD_Action_Quiet: one Code entry whose value differs. OpenEdit, GoToRecord(row 2), the action.
-    // CLAIM: observe, not measured yet.
+    // CLAIM: on BC 27.5, 28.5 and 29.0 the parts and the trigger order are as in the Expect lines.
     [Test]
     procedure Lnk_CodeD_Action_Quiet()
     var
+        Observer: Codeunit "Probe Observer";
         Row: Record "ALT Universal";
         Link: Record "TP NSU Link Row";
         Host: TestPage "TP NSU Lnk CodeD";
@@ -8315,7 +8346,6 @@ codeunit 62470 "TP NSU Own Update Tests"
         Found: Boolean;
         Ok: Boolean;
     begin
-        LnkObserver.Discard();
         Initialize();
         SeedRows();
         Row.Get(1);
@@ -8336,40 +8366,45 @@ codeunit 62470 "TP NSU Own Update Tests"
         Link.Message := 'Child 2';
         Link.Insert();
         Ok := TryOpenCodeD(Host);
-        SibSee(LnkObserver, 'open', Ok, Log.Take());
+        SibSee(Observer, 'open', Ok, Log.Take());
         Ok := TryReadLinesCodeD(Host, PartText);
-        SibSee(LnkObserver, 'lines', Ok, PartText + ' [' + Log.Take() + ']');
+        SibSee(Observer, 'lines', Ok, PartText + ' [' + Log.Take() + ']');
         Ok := TryReadBoxCodeD(Host, PartText);
-        SibSee(LnkObserver, 'box', Ok, PartText + ' [' + Log.Take() + ']');
+        SibSee(Observer, 'box', Ok, PartText + ' [' + Log.Take() + ']');
         Row.Get(2);
         Ok := TryGoToCodeD(Host, Row, Found);
-        SibSee(LnkObserver, 'next', Ok, Format(Found) + ' [' + Log.Take() + ']');
+        SibSee(Observer, 'next', Ok, Format(Found) + ' [' + Log.Take() + ']');
         Ok := TryReadLinesCodeD(Host, PartText);
-        SibSee(LnkObserver, 'lines next', Ok, PartText + ' [' + Log.Take() + ']');
+        SibSee(Observer, 'lines next', Ok, PartText + ' [' + Log.Take() + ']');
         Ok := TryReadBoxCodeD(Host, PartText);
-        SibSee(LnkObserver, 'box next', Ok, PartText + ' [' + Log.Take() + ']');
+        SibSee(Observer, 'box next', Ok, PartText + ' [' + Log.Take() + ']');
         Ok := TryInvokeCodeD(Host);
-        SibSee(LnkObserver, 'invoke', Ok, Log.Take());
+        SibSee(Observer, 'invoke', Ok, Log.Take());
         Ok := TryReadLinesCodeD(Host, PartText);
-        SibSee(LnkObserver, 'lines invoke', Ok, PartText + ' [' + Log.Take() + ']');
+        SibSee(Observer, 'lines invoke', Ok, PartText + ' [' + Log.Take() + ']');
         Ok := TryReadBoxCodeD(Host, PartText);
-        SibSee(LnkObserver, 'box invoke', Ok, PartText + ' [' + Log.Take() + ']');
+        SibSee(Observer, 'box invoke', Ok, PartText + ' [' + Log.Take() + ']');
         Ok := TryCloseCodeD(Host);
-        SibSee(LnkObserver, 'close', Ok, Log.Take());
-        LnkObserver.Finish();
-    end;
-
-    [Test]
-    procedure Lnk_CodeD_Action_Quiet_More1()
-    begin
-        LnkObserver.More();
+        SibSee(Observer, 'close', Ok, Log.Take());
+        Observer.Expect('open', 'HostOpen;HostAGR;ExtAGCR;LinkedAGR;BoxAGCR;');
+        Observer.Expect('lines', 'Child 1 []');
+        Observer.Expect('box', 'Child 1 []');
+        Observer.Expect('next', 'Yes [HostAGR;ExtAGCR;HostAGR;ExtAGCR;LinkedAGR;BoxAGCR;]');
+        Observer.Expect('lines next', 'Child 2 []');
+        Observer.Expect('box next', 'Child 2 []');
+        Observer.Expect('invoke', 'HostAGR;Action;HostAGR;HostAGR;ExtAGCR;LinkedAGR;BoxAGCR;');
+        Observer.Expect('lines invoke', 'Child 2 []');
+        Observer.Expect('box invoke', 'Child 2 []');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
     // Lnk_TextD_Action_Quiet: one Text entry whose value differs. OpenEdit, GoToRecord(row 2), the action.
-    // CLAIM: observe, not measured yet.
+    // CLAIM: on BC 27.5, 28.5 and 29.0 the parts and the trigger order are as in the Expect lines.
     [Test]
     procedure Lnk_TextD_Action_Quiet()
     var
+        Observer: Codeunit "Probe Observer";
         Row: Record "ALT Universal";
         Link: Record "TP NSU Link Row";
         Host: TestPage "TP NSU Lnk TextD";
@@ -8377,7 +8412,6 @@ codeunit 62470 "TP NSU Own Update Tests"
         Found: Boolean;
         Ok: Boolean;
     begin
-        LnkObserver.Discard();
         Initialize();
         SeedRows();
         Row.Get(1);
@@ -8398,40 +8432,45 @@ codeunit 62470 "TP NSU Own Update Tests"
         Link.Message := 'Child 2';
         Link.Insert();
         Ok := TryOpenTextD(Host);
-        SibSee(LnkObserver, 'open', Ok, Log.Take());
+        SibSee(Observer, 'open', Ok, Log.Take());
         Ok := TryReadLinesTextD(Host, PartText);
-        SibSee(LnkObserver, 'lines', Ok, PartText + ' [' + Log.Take() + ']');
+        SibSee(Observer, 'lines', Ok, PartText + ' [' + Log.Take() + ']');
         Ok := TryReadBoxTextD(Host, PartText);
-        SibSee(LnkObserver, 'box', Ok, PartText + ' [' + Log.Take() + ']');
+        SibSee(Observer, 'box', Ok, PartText + ' [' + Log.Take() + ']');
         Row.Get(2);
         Ok := TryGoToTextD(Host, Row, Found);
-        SibSee(LnkObserver, 'next', Ok, Format(Found) + ' [' + Log.Take() + ']');
+        SibSee(Observer, 'next', Ok, Format(Found) + ' [' + Log.Take() + ']');
         Ok := TryReadLinesTextD(Host, PartText);
-        SibSee(LnkObserver, 'lines next', Ok, PartText + ' [' + Log.Take() + ']');
+        SibSee(Observer, 'lines next', Ok, PartText + ' [' + Log.Take() + ']');
         Ok := TryReadBoxTextD(Host, PartText);
-        SibSee(LnkObserver, 'box next', Ok, PartText + ' [' + Log.Take() + ']');
+        SibSee(Observer, 'box next', Ok, PartText + ' [' + Log.Take() + ']');
         Ok := TryInvokeTextD(Host);
-        SibSee(LnkObserver, 'invoke', Ok, Log.Take());
+        SibSee(Observer, 'invoke', Ok, Log.Take());
         Ok := TryReadLinesTextD(Host, PartText);
-        SibSee(LnkObserver, 'lines invoke', Ok, PartText + ' [' + Log.Take() + ']');
+        SibSee(Observer, 'lines invoke', Ok, PartText + ' [' + Log.Take() + ']');
         Ok := TryReadBoxTextD(Host, PartText);
-        SibSee(LnkObserver, 'box invoke', Ok, PartText + ' [' + Log.Take() + ']');
+        SibSee(Observer, 'box invoke', Ok, PartText + ' [' + Log.Take() + ']');
         Ok := TryCloseTextD(Host);
-        SibSee(LnkObserver, 'close', Ok, Log.Take());
-        LnkObserver.Finish();
-    end;
-
-    [Test]
-    procedure Lnk_TextD_Action_Quiet_More1()
-    begin
-        LnkObserver.More();
+        SibSee(Observer, 'close', Ok, Log.Take());
+        Observer.Expect('open', 'HostOpen;HostAGR;ExtAGCR;LinkedAGR;BoxAGCR;');
+        Observer.Expect('lines', 'Child 1 []');
+        Observer.Expect('box', 'Child 1 []');
+        Observer.Expect('next', 'Yes [HostAGR;ExtAGCR;HostAGR;ExtAGCR;LinkedAGR;BoxAGCR;]');
+        Observer.Expect('lines next', 'Child 2 []');
+        Observer.Expect('box next', 'Child 2 []');
+        Observer.Expect('invoke', 'HostAGR;Action;HostAGR;HostAGR;ExtAGCR;LinkedAGR;BoxAGCR;');
+        Observer.Expect('lines invoke', 'Child 2 []');
+        Observer.Expect('box invoke', 'Child 2 []');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
     // Lnk_OptD_Action_Quiet: one Option entry whose value differs. OpenEdit, GoToRecord(row 2), the action.
-    // CLAIM: observe, not measured yet.
+    // CLAIM: on BC 27.5, 28.5 and 29.0 the parts and the trigger order are as in the Expect lines.
     [Test]
     procedure Lnk_OptD_Action_Quiet()
     var
+        Observer: Codeunit "Probe Observer";
         Row: Record "ALT Universal";
         Link: Record "TP NSU Link Row";
         Host: TestPage "TP NSU Lnk OptD";
@@ -8439,7 +8478,6 @@ codeunit 62470 "TP NSU Own Update Tests"
         Found: Boolean;
         Ok: Boolean;
     begin
-        LnkObserver.Discard();
         Initialize();
         SeedRows();
         Row.Get(1);
@@ -8460,40 +8498,45 @@ codeunit 62470 "TP NSU Own Update Tests"
         Link.Message := 'Child 2';
         Link.Insert();
         Ok := TryOpenOptD(Host);
-        SibSee(LnkObserver, 'open', Ok, Log.Take());
+        SibSee(Observer, 'open', Ok, Log.Take());
         Ok := TryReadLinesOptD(Host, PartText);
-        SibSee(LnkObserver, 'lines', Ok, PartText + ' [' + Log.Take() + ']');
+        SibSee(Observer, 'lines', Ok, PartText + ' [' + Log.Take() + ']');
         Ok := TryReadBoxOptD(Host, PartText);
-        SibSee(LnkObserver, 'box', Ok, PartText + ' [' + Log.Take() + ']');
+        SibSee(Observer, 'box', Ok, PartText + ' [' + Log.Take() + ']');
         Row.Get(2);
         Ok := TryGoToOptD(Host, Row, Found);
-        SibSee(LnkObserver, 'next', Ok, Format(Found) + ' [' + Log.Take() + ']');
+        SibSee(Observer, 'next', Ok, Format(Found) + ' [' + Log.Take() + ']');
         Ok := TryReadLinesOptD(Host, PartText);
-        SibSee(LnkObserver, 'lines next', Ok, PartText + ' [' + Log.Take() + ']');
+        SibSee(Observer, 'lines next', Ok, PartText + ' [' + Log.Take() + ']');
         Ok := TryReadBoxOptD(Host, PartText);
-        SibSee(LnkObserver, 'box next', Ok, PartText + ' [' + Log.Take() + ']');
+        SibSee(Observer, 'box next', Ok, PartText + ' [' + Log.Take() + ']');
         Ok := TryInvokeOptD(Host);
-        SibSee(LnkObserver, 'invoke', Ok, Log.Take());
+        SibSee(Observer, 'invoke', Ok, Log.Take());
         Ok := TryReadLinesOptD(Host, PartText);
-        SibSee(LnkObserver, 'lines invoke', Ok, PartText + ' [' + Log.Take() + ']');
+        SibSee(Observer, 'lines invoke', Ok, PartText + ' [' + Log.Take() + ']');
         Ok := TryReadBoxOptD(Host, PartText);
-        SibSee(LnkObserver, 'box invoke', Ok, PartText + ' [' + Log.Take() + ']');
+        SibSee(Observer, 'box invoke', Ok, PartText + ' [' + Log.Take() + ']');
         Ok := TryCloseOptD(Host);
-        SibSee(LnkObserver, 'close', Ok, Log.Take());
-        LnkObserver.Finish();
-    end;
-
-    [Test]
-    procedure Lnk_OptD_Action_Quiet_More1()
-    begin
-        LnkObserver.More();
+        SibSee(Observer, 'close', Ok, Log.Take());
+        Observer.Expect('open', 'HostOpen;HostAGR;ExtAGCR;LinkedAGR;BoxAGCR;');
+        Observer.Expect('lines', 'Child 1 []');
+        Observer.Expect('box', 'Child 1 []');
+        Observer.Expect('next', 'Yes [HostAGR;ExtAGCR;HostAGR;ExtAGCR;LinkedAGR;BoxAGCR;]');
+        Observer.Expect('lines next', 'Child 2 []');
+        Observer.Expect('box next', 'Child 2 []');
+        Observer.Expect('invoke', 'HostAGR;Action;HostAGR;HostAGR;ExtAGCR;LinkedAGR;BoxAGCR;');
+        Observer.Expect('lines invoke', 'Child 2 []');
+        Observer.Expect('box invoke', 'Child 2 []');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
     // Lnk_IntSTextD_Action_Quiet: an Integer entry with the same value and a Text entry that differs. OpenEdit, GoToRecord(row 2), the action.
-    // CLAIM: observe, not measured yet.
+    // CLAIM: on BC 27.5, 28.5 and 29.0 the parts and the trigger order are as in the Expect lines.
     [Test]
     procedure Lnk_IntSTextD_Action_Quiet()
     var
+        Observer: Codeunit "Probe Observer";
         Row: Record "ALT Universal";
         Link: Record "TP NSU Link Row";
         Host: TestPage "TP NSU Lnk IntSTextD";
@@ -8501,7 +8544,6 @@ codeunit 62470 "TP NSU Own Update Tests"
         Found: Boolean;
         Ok: Boolean;
     begin
-        LnkObserver.Discard();
         Initialize();
         SeedRows();
         Row.Get(1);
@@ -8526,40 +8568,45 @@ codeunit 62470 "TP NSU Own Update Tests"
         Link.Message := 'Child 2';
         Link.Insert();
         Ok := TryOpenIntSTextD(Host);
-        SibSee(LnkObserver, 'open', Ok, Log.Take());
+        SibSee(Observer, 'open', Ok, Log.Take());
         Ok := TryReadLinesIntSTextD(Host, PartText);
-        SibSee(LnkObserver, 'lines', Ok, PartText + ' [' + Log.Take() + ']');
+        SibSee(Observer, 'lines', Ok, PartText + ' [' + Log.Take() + ']');
         Ok := TryReadBoxIntSTextD(Host, PartText);
-        SibSee(LnkObserver, 'box', Ok, PartText + ' [' + Log.Take() + ']');
+        SibSee(Observer, 'box', Ok, PartText + ' [' + Log.Take() + ']');
         Row.Get(2);
         Ok := TryGoToIntSTextD(Host, Row, Found);
-        SibSee(LnkObserver, 'next', Ok, Format(Found) + ' [' + Log.Take() + ']');
+        SibSee(Observer, 'next', Ok, Format(Found) + ' [' + Log.Take() + ']');
         Ok := TryReadLinesIntSTextD(Host, PartText);
-        SibSee(LnkObserver, 'lines next', Ok, PartText + ' [' + Log.Take() + ']');
+        SibSee(Observer, 'lines next', Ok, PartText + ' [' + Log.Take() + ']');
         Ok := TryReadBoxIntSTextD(Host, PartText);
-        SibSee(LnkObserver, 'box next', Ok, PartText + ' [' + Log.Take() + ']');
+        SibSee(Observer, 'box next', Ok, PartText + ' [' + Log.Take() + ']');
         Ok := TryInvokeIntSTextD(Host);
-        SibSee(LnkObserver, 'invoke', Ok, Log.Take());
+        SibSee(Observer, 'invoke', Ok, Log.Take());
         Ok := TryReadLinesIntSTextD(Host, PartText);
-        SibSee(LnkObserver, 'lines invoke', Ok, PartText + ' [' + Log.Take() + ']');
+        SibSee(Observer, 'lines invoke', Ok, PartText + ' [' + Log.Take() + ']');
         Ok := TryReadBoxIntSTextD(Host, PartText);
-        SibSee(LnkObserver, 'box invoke', Ok, PartText + ' [' + Log.Take() + ']');
+        SibSee(Observer, 'box invoke', Ok, PartText + ' [' + Log.Take() + ']');
         Ok := TryCloseIntSTextD(Host);
-        SibSee(LnkObserver, 'close', Ok, Log.Take());
-        LnkObserver.Finish();
-    end;
-
-    [Test]
-    procedure Lnk_IntSTextD_Action_Quiet_More1()
-    begin
-        LnkObserver.More();
+        SibSee(Observer, 'close', Ok, Log.Take());
+        Observer.Expect('open', 'HostOpen;HostAGR;ExtAGCR;LinkedAGR;BoxAGCR;');
+        Observer.Expect('lines', 'Child 1 []');
+        Observer.Expect('box', 'Child 1 []');
+        Observer.Expect('next', 'Yes [HostAGR;ExtAGCR;HostAGR;ExtAGCR;LinkedAGR;BoxAGCR;]');
+        Observer.Expect('lines next', 'Child 2 []');
+        Observer.Expect('box next', 'Child 2 []');
+        Observer.Expect('invoke', 'HostAGR;Action;HostAGR;HostAGR;ExtAGCR;LinkedAGR;BoxAGCR;');
+        Observer.Expect('lines invoke', 'Child 2 []');
+        Observer.Expect('box invoke', 'Child 2 []');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
     // Lnk_IntDTextS_Action_Quiet: an Integer entry that differs and a Text entry with the same value. OpenEdit, GoToRecord(row 2), the action.
-    // CLAIM: observe, not measured yet.
+    // CLAIM: on BC 27.5, 28.5 and 29.0 the parts and the trigger order are as in the Expect lines.
     [Test]
     procedure Lnk_IntDTextS_Action_Quiet()
     var
+        Observer: Codeunit "Probe Observer";
         Row: Record "ALT Universal";
         Link: Record "TP NSU Link Row";
         Host: TestPage "TP NSU Lnk IntDTextS";
@@ -8567,7 +8614,6 @@ codeunit 62470 "TP NSU Own Update Tests"
         Found: Boolean;
         Ok: Boolean;
     begin
-        LnkObserver.Discard();
         Initialize();
         SeedRows();
         Row.Get(1);
@@ -8592,40 +8638,45 @@ codeunit 62470 "TP NSU Own Update Tests"
         Link.Message := 'Child 2';
         Link.Insert();
         Ok := TryOpenIntDTextS(Host);
-        SibSee(LnkObserver, 'open', Ok, Log.Take());
+        SibSee(Observer, 'open', Ok, Log.Take());
         Ok := TryReadLinesIntDTextS(Host, PartText);
-        SibSee(LnkObserver, 'lines', Ok, PartText + ' [' + Log.Take() + ']');
+        SibSee(Observer, 'lines', Ok, PartText + ' [' + Log.Take() + ']');
         Ok := TryReadBoxIntDTextS(Host, PartText);
-        SibSee(LnkObserver, 'box', Ok, PartText + ' [' + Log.Take() + ']');
+        SibSee(Observer, 'box', Ok, PartText + ' [' + Log.Take() + ']');
         Row.Get(2);
         Ok := TryGoToIntDTextS(Host, Row, Found);
-        SibSee(LnkObserver, 'next', Ok, Format(Found) + ' [' + Log.Take() + ']');
+        SibSee(Observer, 'next', Ok, Format(Found) + ' [' + Log.Take() + ']');
         Ok := TryReadLinesIntDTextS(Host, PartText);
-        SibSee(LnkObserver, 'lines next', Ok, PartText + ' [' + Log.Take() + ']');
+        SibSee(Observer, 'lines next', Ok, PartText + ' [' + Log.Take() + ']');
         Ok := TryReadBoxIntDTextS(Host, PartText);
-        SibSee(LnkObserver, 'box next', Ok, PartText + ' [' + Log.Take() + ']');
+        SibSee(Observer, 'box next', Ok, PartText + ' [' + Log.Take() + ']');
         Ok := TryInvokeIntDTextS(Host);
-        SibSee(LnkObserver, 'invoke', Ok, Log.Take());
+        SibSee(Observer, 'invoke', Ok, Log.Take());
         Ok := TryReadLinesIntDTextS(Host, PartText);
-        SibSee(LnkObserver, 'lines invoke', Ok, PartText + ' [' + Log.Take() + ']');
+        SibSee(Observer, 'lines invoke', Ok, PartText + ' [' + Log.Take() + ']');
         Ok := TryReadBoxIntDTextS(Host, PartText);
-        SibSee(LnkObserver, 'box invoke', Ok, PartText + ' [' + Log.Take() + ']');
+        SibSee(Observer, 'box invoke', Ok, PartText + ' [' + Log.Take() + ']');
         Ok := TryCloseIntDTextS(Host);
-        SibSee(LnkObserver, 'close', Ok, Log.Take());
-        LnkObserver.Finish();
-    end;
-
-    [Test]
-    procedure Lnk_IntDTextS_Action_Quiet_More1()
-    begin
-        LnkObserver.More();
+        SibSee(Observer, 'close', Ok, Log.Take());
+        Observer.Expect('open', 'HostOpen;HostAGR;ExtAGCR;LinkedAGR;BoxAGCR;');
+        Observer.Expect('lines', 'Child 1 []');
+        Observer.Expect('box', 'Child 1 []');
+        Observer.Expect('next', 'Yes [HostAGR;ExtAGCR;HostAGR;ExtAGCR;LinkedAGR;BoxAGCR;]');
+        Observer.Expect('lines next', 'Child 2 []');
+        Observer.Expect('box next', 'Child 2 []');
+        Observer.Expect('invoke', 'HostAGR;Action;HostAGR;HostAGR;ExtAGCR;LinkedAGR;BoxAGCR;');
+        Observer.Expect('lines invoke', 'Child 2 []');
+        Observer.Expect('box invoke', 'Child 2 []');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
     // Lnk_ThreeD_Action_Quiet: Integer, Text and Boolean entries that all differ. OpenEdit, GoToRecord(row 2), the action.
-    // CLAIM: observe, not measured yet.
+    // CLAIM: on BC 27.5, 28.5 and 29.0 the parts and the trigger order are as in the Expect lines.
     [Test]
     procedure Lnk_ThreeD_Action_Quiet()
     var
+        Observer: Codeunit "Probe Observer";
         Row: Record "ALT Universal";
         Link: Record "TP NSU Link Row";
         Host: TestPage "TP NSU Lnk ThreeD";
@@ -8633,7 +8684,6 @@ codeunit 62470 "TP NSU Own Update Tests"
         Found: Boolean;
         Ok: Boolean;
     begin
-        LnkObserver.Discard();
         Initialize();
         SeedRows();
         Row.Get(1);
@@ -8662,32 +8712,36 @@ codeunit 62470 "TP NSU Own Update Tests"
         Link.Message := 'Child 2';
         Link.Insert();
         Ok := TryOpenThreeD(Host);
-        SibSee(LnkObserver, 'open', Ok, Log.Take());
+        SibSee(Observer, 'open', Ok, Log.Take());
         Ok := TryReadLinesThreeD(Host, PartText);
-        SibSee(LnkObserver, 'lines', Ok, PartText + ' [' + Log.Take() + ']');
+        SibSee(Observer, 'lines', Ok, PartText + ' [' + Log.Take() + ']');
         Ok := TryReadBoxThreeD(Host, PartText);
-        SibSee(LnkObserver, 'box', Ok, PartText + ' [' + Log.Take() + ']');
+        SibSee(Observer, 'box', Ok, PartText + ' [' + Log.Take() + ']');
         Row.Get(2);
         Ok := TryGoToThreeD(Host, Row, Found);
-        SibSee(LnkObserver, 'next', Ok, Format(Found) + ' [' + Log.Take() + ']');
+        SibSee(Observer, 'next', Ok, Format(Found) + ' [' + Log.Take() + ']');
         Ok := TryReadLinesThreeD(Host, PartText);
-        SibSee(LnkObserver, 'lines next', Ok, PartText + ' [' + Log.Take() + ']');
+        SibSee(Observer, 'lines next', Ok, PartText + ' [' + Log.Take() + ']');
         Ok := TryReadBoxThreeD(Host, PartText);
-        SibSee(LnkObserver, 'box next', Ok, PartText + ' [' + Log.Take() + ']');
+        SibSee(Observer, 'box next', Ok, PartText + ' [' + Log.Take() + ']');
         Ok := TryInvokeThreeD(Host);
-        SibSee(LnkObserver, 'invoke', Ok, Log.Take());
+        SibSee(Observer, 'invoke', Ok, Log.Take());
         Ok := TryReadLinesThreeD(Host, PartText);
-        SibSee(LnkObserver, 'lines invoke', Ok, PartText + ' [' + Log.Take() + ']');
+        SibSee(Observer, 'lines invoke', Ok, PartText + ' [' + Log.Take() + ']');
         Ok := TryReadBoxThreeD(Host, PartText);
-        SibSee(LnkObserver, 'box invoke', Ok, PartText + ' [' + Log.Take() + ']');
+        SibSee(Observer, 'box invoke', Ok, PartText + ' [' + Log.Take() + ']');
         Ok := TryCloseThreeD(Host);
-        SibSee(LnkObserver, 'close', Ok, Log.Take());
-        LnkObserver.Finish();
-    end;
-
-    [Test]
-    procedure Lnk_ThreeD_Action_Quiet_More1()
-    begin
-        LnkObserver.More();
+        SibSee(Observer, 'close', Ok, Log.Take());
+        Observer.Expect('open', 'HostOpen;HostAGR;ExtAGCR;LinkedAGR;BoxAGCR;');
+        Observer.Expect('lines', 'Child 1 []');
+        Observer.Expect('box', 'Child 1 []');
+        Observer.Expect('next', 'Yes [HostAGR;ExtAGCR;LinkedAGR;BoxAGCR;HostAGR;ExtAGCR;LinkedAGR;BoxAGCR;]');
+        Observer.Expect('lines next', 'Child 2 []');
+        Observer.Expect('box next', 'Child 2 []');
+        Observer.Expect('invoke', 'HostAGR;Action;HostAGR;HostAGR;ExtAGCR;LinkedAGR;BoxAGCR;');
+        Observer.Expect('lines invoke', 'Child 2 []');
+        Observer.Expect('box invoke', 'Child 2 []');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 }
