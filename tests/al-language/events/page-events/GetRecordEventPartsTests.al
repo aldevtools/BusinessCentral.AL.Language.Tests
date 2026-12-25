@@ -1,8 +1,13 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/triggers-auto/page/devenv-onaftergetrecord-page-trigger
 // Scope: in-scope
 // Fixtures used: Probe Observer (codeunit 69160); tables 78031 and 78032 (GetRecordEventTables.al), the pages, log and subscribers of GetRecordEventPartsObjects.al
-// Probe: a ListPart or CardPart with a page event subscriber on a Card, Document or ListPlus host and in its FactBox area, and a host with the
-//   subscriber: open, moves of the host, moves, filter, actions and edits of the part.
+// Probe: a ListPart or CardPart with a page event subscriber on a host page, and a Card host that has the subscriber itself (with a plain ListPart).
+//   The hosts per part type and event:
+//   - OnAfterGetRecordEvent, ListPart: Card, Document and ListPlus hosts, and a FactBox of a Card.
+//   - OnAfterGetRecordEvent, CardPart: a Card host and a FactBox of a Card.
+//   - OnAfterGetCurrRecordEvent, ListPart and CardPart: a Card host only.
+//   - The subscriber on the host: OnAfterGetRecordEvent only.
+//   Steps: open, moves of the host, moves, filter, actions and edits of the part; which of them run differs by part type and host.
 // Facts asserted:
 //   A test marks a step; the mark holds the subscriber calls since the last mark, in order. G + key = OnAfterGetRecordEvent, C + key =
 //   OnAfterGetCurrRecordEvent, t + key = the page's own OnAfterGetRecord, x + key = the OnAfterGetRecord of a page extension; a page over "PGE Host"
@@ -10,7 +15,7 @@
 //   - A subscriber of OnAfterGetRecordEvent (or OnAfterGetCurrRecordEvent) runs on a page that does not declare the trigger exactly as on the same page
 //     with an empty trigger: the tests _None_ and _Empty_ of one name assert the same calls, the same order, the same shown values and the same errors.
 //   - An error of the subscriber reaches the test: the call that reads the row raises it (code Dialog from OnAfterGetRecordEvent,
-//     Dialog:TargetInvocation from OnAfterGetCurrRecordEvent) and the page is closed
+//     Dialog:TargetInvocation from OnAfterGetCurrRecordEvent)
 // Observed on BC 28.5 with a standalone app of these files.
 // BC versions: 27 to 29 (CI matrix)
 

@@ -3,6 +3,7 @@
 // Fixtures used: tables 78031 and 78032 (GetRecordEventTables.al)
 // Fixture: ListPart and CardPart pages and their host pages, their log and their subscribers.
 //   _None_ = the page does not declare the trigger the subscriber listens to, _Empty_ = it declares it without code, _Log_ = its trigger logs.
+// local object: the trigger declarations of the pages are what the tests check.
 // Used by: GetRecordEventPartsTests.al
 
 page 78075 "PGE ListPart Plain"

@@ -2,6 +2,7 @@
 // Scope: in-scope
 // Fixtures used: none
 // Fixture: the row table of the pages with a subscriber (three rows A, B, C) and the table of the host pages of a part.
+// local object: the source tables of the local pages, used only by these files.
 // Used by: the test codeunits of the four GetRecordEvent*Tests files in this folder
 
 table 78031 "PGE Row"

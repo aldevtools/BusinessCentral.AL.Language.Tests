@@ -3,6 +3,7 @@
 // Fixtures used: tables 78031 and 78032 (GetRecordEventTables.al)
 // Fixture: List pages, the pages of the temporary, extension and calculated-field cells, their log and their subscribers.
 //   _None_ = the page does not declare the trigger the subscriber listens to, _Empty_ = it declares it without code, _Log_ = its trigger logs.
+// local object: the trigger declarations of the pages are what the tests check.
 // Used by: GetRecordEventListTests.al
 
 page 78030 "PGE List G None"
