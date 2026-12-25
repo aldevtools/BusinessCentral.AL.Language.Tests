@@ -22,6 +22,10 @@
   "screenshots": [],
   "idRanges": [
     {
+      "from": 89600,
+      "to": 89609
+    },
+    {
       "from": 87240,
       "to": 87249
     }
