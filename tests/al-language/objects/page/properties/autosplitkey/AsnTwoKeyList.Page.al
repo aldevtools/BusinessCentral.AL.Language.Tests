@@ -1,0 +1,54 @@
+page 94398 "ASN Two Key List"
+{
+    PageType = List;
+    SourceTable = "ASN Key Line";
+    AutoSplitKey = true;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Lines)
+            {
+                field(Head; Rec."Head Code") { ApplicationArea = All; }
+                field("Line No."; Rec."Line No.") { ApplicationArea = All; }
+                field(Name; Rec.Name)
+                {
+                    ApplicationArea = All;
+
+                    trigger OnValidate()
+                    var
+                        Hook: Codeunit "ASN Key Hook";
+                    begin
+                        if Hook.TakePageUpdate() then
+                            CurrPage.Update();
+                    end;
+                }
+                field(Tag; Rec.Tag) { ApplicationArea = All; }
+            }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(RunCmd)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                var
+                    Hook: Codeunit "ASN Key Hook";
+                    Command: Text;
+                begin
+                    foreach Command in Hook.ActionCommands() do
+                        if Command = 'UPD' then
+                            CurrPage.Update(false)
+                        else
+                            Rec.Apply(Rec, Command);
+                end;
+            }
+        }
+    }
+}
