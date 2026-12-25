@@ -149,12 +149,15 @@
 //               Extension, subform and factbox triggers run as many times per load as there are instances (the subform and
 //               factbox log entries do not name the instance); the sourceless part behaves as in the Sib_All_* cells.
 //               Open and the action run in the Sib_All order. After GoToRecord, with two the linked subforms and factboxes
-//               run once, after the second host load; with three they run after each of the two host loads. The three page
-//               also has a third field() entry per SubPageLink, so the cells do not say which change causes this.
+//               run once, after the second host load; with three they run after each of the two host loads (the third field()
+//               entry of that page causes this: see Cnt_3L2_* and Cnt_2L3_* below).
 //   Not measured by the Cnt_* cells: other counts, unequal counts, Update(true), other routes and hosts.
-//   cells Cnt_3L2_Action_Quiet and Cnt_2L3_Action_Quiet (pages 69227, 69228 and page extensions 69229..69233): three of
-//               each with two field() entries per SubPageLink, and two of each with three, to tell those two apart.
-//   Result: not measured yet (observe).
+//   cells Cnt_3L2_Action_Quiet_* and Cnt_2L3_Action_Quiet_* (pages 69227, 69228 and page extensions 69229..69233): three
+//               of each with two field() entries per SubPageLink, and two of each with three, to tell those two apart.
+//   Result: measured on BC 27.5, 28.5 and 29.0 (CI), the same values on all three. After GoToRecord the linked parts run
+//               once, after the second host load, with two entries (three of each), and after each host load with three
+//               entries (two of each): the entries decide it, not the count of parts or extensions. The third entry is the
+//               one on "Boolean Field", so the cells do not tell its field type from the number of entries.
 
 codeunit 62470 "TP NSU Own Update Tests"
 {
@@ -163,7 +166,6 @@ codeunit 62470 "TP NSU Own Update Tests"
 
     var
         Log: Codeunit "TP NSU Log";
-        CntObserver: Codeunit "Probe Observer";
         ModalPartText: Text;
         ModalHostRow: Text;
         ModalLog: Text;
@@ -7383,11 +7385,12 @@ codeunit 62470 "TP NSU Own Update Tests"
         Host.Close();
     end;
 
-    // Cnt_3L2_Action_Quiet: three of each, two field() entries; the extension's action calls the part without CurrPage.Update (control).
-    // CLAIM: observe, not measured yet.
+    // Cnt_3L2_Action_Quiet_PartFollowsAction: three of each, two field() entries; the extension's action calls the part without CurrPage.Update (control).
+    // CLAIM: on BC 27.5, 28.5 and 29.0 the part and the trigger order are as in the Expect lines.
     [Test]
-    procedure Cnt_3L2_Action_Quiet()
+    procedure Cnt_3L2_Action_Quiet_PartFollowsAction()
     var
+        Observer: Codeunit "Probe Observer";
         Mode: Codeunit "TP NSU Trig Mode";
         Row: Record "ALT Universal";
         Host: TestPage "TP NSU Cnt 3L2 Doc";
@@ -7395,75 +7398,67 @@ codeunit 62470 "TP NSU Own Update Tests"
         Found: Boolean;
         Ok: Boolean;
     begin
-        CntObserver.Discard();
         Initialize();
         SeedRows();
         Mode.Set(6, 3, true);
         Ok := TryOpen3L2(Host);
-        SibSee(CntObserver, 'open', Ok, Log.Take());
+        SibSee(Observer, 'open', Ok, Log.Take());
         Ok := TryReadPart3L2(Host, PartText);
-        SibSee(CntObserver, 'part', Ok, PartText + ' [' + Log.Take() + ']');
+        SibSee(Observer, 'part', Ok, PartText + ' [' + Log.Take() + ']');
         Ok := TryReadLines3L2(Host, PartText);
-        SibSee(CntObserver, 'lines', Ok, PartText + ' [' + Log.Take() + ']');
+        SibSee(Observer, 'lines', Ok, PartText + ' [' + Log.Take() + ']');
         Ok := TryReadBox3L2(Host, PartText);
-        SibSee(CntObserver, 'box', Ok, PartText + ' [' + Log.Take() + ']');
+        SibSee(Observer, 'box', Ok, PartText + ' [' + Log.Take() + ']');
         Ok := TryReadRow3L2(Host, PartText);
-        SibSee(CntObserver, 'row', Ok, PartText + ' [' + Log.Take() + ']');
+        SibSee(Observer, 'row', Ok, PartText + ' [' + Log.Take() + ']');
         Row.Get(2);
         Ok := TryGoTo3L2(Host, Row, Found);
-        SibSee(CntObserver, 'next', Ok, Format(Found) + ' [' + Log.Take() + ']');
+        SibSee(Observer, 'next', Ok, Format(Found) + ' [' + Log.Take() + ']');
         Ok := TryReadPart3L2(Host, PartText);
-        SibSee(CntObserver, 'part next', Ok, PartText + ' [' + Log.Take() + ']');
+        SibSee(Observer, 'part next', Ok, PartText + ' [' + Log.Take() + ']');
         Ok := TryReadLines3L2(Host, PartText);
-        SibSee(CntObserver, 'lines next', Ok, PartText + ' [' + Log.Take() + ']');
+        SibSee(Observer, 'lines next', Ok, PartText + ' [' + Log.Take() + ']');
         Ok := TryReadBox3L2(Host, PartText);
-        SibSee(CntObserver, 'box next', Ok, PartText + ' [' + Log.Take() + ']');
+        SibSee(Observer, 'box next', Ok, PartText + ' [' + Log.Take() + ']');
         Ok := TryReadRow3L2(Host, PartText);
-        SibSee(CntObserver, 'row next', Ok, PartText + ' [' + Log.Take() + ']');
+        SibSee(Observer, 'row next', Ok, PartText + ' [' + Log.Take() + ']');
         Ok := TryInvoke3L2(Host);
-        SibSee(CntObserver, 'invoke', Ok, Log.Take());
+        SibSee(Observer, 'invoke', Ok, Log.Take());
         Ok := TryReadPart3L2(Host, PartText);
-        SibSee(CntObserver, 'part invoke', Ok, PartText + ' [' + Log.Take() + ']');
+        SibSee(Observer, 'part invoke', Ok, PartText + ' [' + Log.Take() + ']');
         Ok := TryReadLines3L2(Host, PartText);
-        SibSee(CntObserver, 'lines invoke', Ok, PartText + ' [' + Log.Take() + ']');
+        SibSee(Observer, 'lines invoke', Ok, PartText + ' [' + Log.Take() + ']');
         Ok := TryReadBox3L2(Host, PartText);
-        SibSee(CntObserver, 'box invoke', Ok, PartText + ' [' + Log.Take() + ']');
+        SibSee(Observer, 'box invoke', Ok, PartText + ' [' + Log.Take() + ']');
         Ok := TryReadRow3L2(Host, PartText);
-        SibSee(CntObserver, 'row invoke', Ok, PartText + ' [' + Log.Take() + ']');
+        SibSee(Observer, 'row invoke', Ok, PartText + ' [' + Log.Take() + ']');
         Ok := TryClose3L2(Host);
-        SibSee(CntObserver, 'close', Ok, Log.Take());
-        CntObserver.Finish();
+        SibSee(Observer, 'close', Ok, Log.Take());
+        Observer.Expect('open', 'HostOpen;HostAGR;ExtAGCR1;ExtAGCR2;ExtAGCR3;LinkedAGR;LinkedAGR;LinkedAGR;BoxAGCR;BoxAGCR;BoxAGCR;');
+        Observer.Expect('part', ' []');
+        Observer.Expect('lines', 'Hello from R1 []');
+        Observer.Expect('box', 'Hello from R1 []');
+        Observer.Expect('row', '1 []');
+        Observer.Expect('next', 'Yes [HostAGR;ExtAGCR1;ExtAGCR2;ExtAGCR3;HostAGR;ExtAGCR1;ExtAGCR2;ExtAGCR3;LinkedAGR;LinkedAGR;LinkedAGR;BoxAGCR;BoxAGCR;BoxAGCR;]');
+        Observer.Expect('part next', ' []');
+        Observer.Expect('lines next', 'Hello from R2 []');
+        Observer.Expect('box next', 'Hello from R2 []');
+        Observer.Expect('row next', '2 []');
+        Observer.Expect('invoke', 'HostAGR;Action;PartSet;ActionEnd;HostAGR;HostAGR;ExtAGCR1;ExtAGCR2;ExtAGCR3;LinkedAGR;LinkedAGR;LinkedAGR;BoxAGCR;BoxAGCR;BoxAGCR;');
+        Observer.Expect('part invoke', 'Hello from R2 []');
+        Observer.Expect('lines invoke', 'Hello from R2 []');
+        Observer.Expect('box invoke', 'Hello from R2 []');
+        Observer.Expect('row invoke', '2 []');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
+    // Cnt_2L3_Action_Quiet_PartFollowsAction: two of each, three field() entries; the extension's action calls the part without CurrPage.Update (control).
+    // CLAIM: on BC 27.5, 28.5 and 29.0 the part and the trigger order are as in the Expect lines.
     [Test]
-    procedure Cnt_3L2_Action_Quiet_More1()
-    begin
-        CntObserver.More();
-    end;
-
-    [Test]
-    procedure Cnt_3L2_Action_Quiet_More2()
-    begin
-        CntObserver.More();
-    end;
-
-    [Test]
-    procedure Cnt_3L2_Action_Quiet_More3()
-    begin
-        CntObserver.More();
-    end;
-
-    [Test]
-    procedure Cnt_3L2_Action_Quiet_More4()
-    begin
-        CntObserver.More();
-    end;
-
-    // Cnt_2L3_Action_Quiet: two of each, three field() entries; the extension's action calls the part without CurrPage.Update (control).
-    // CLAIM: observe, not measured yet.
-    [Test]
-    procedure Cnt_2L3_Action_Quiet()
+    procedure Cnt_2L3_Action_Quiet_PartFollowsAction()
     var
+        Observer: Codeunit "Probe Observer";
         Mode: Codeunit "TP NSU Trig Mode";
         Row: Record "ALT Universal";
         Host: TestPage "TP NSU Cnt 2L3 Doc";
@@ -7471,67 +7466,58 @@ codeunit 62470 "TP NSU Own Update Tests"
         Found: Boolean;
         Ok: Boolean;
     begin
-        CntObserver.Discard();
         Initialize();
         SeedRows();
         Mode.Set(6, 3, true);
         Ok := TryOpen2L3(Host);
-        SibSee(CntObserver, 'open', Ok, Log.Take());
+        SibSee(Observer, 'open', Ok, Log.Take());
         Ok := TryReadPart2L3(Host, PartText);
-        SibSee(CntObserver, 'part', Ok, PartText + ' [' + Log.Take() + ']');
+        SibSee(Observer, 'part', Ok, PartText + ' [' + Log.Take() + ']');
         Ok := TryReadLines2L3(Host, PartText);
-        SibSee(CntObserver, 'lines', Ok, PartText + ' [' + Log.Take() + ']');
+        SibSee(Observer, 'lines', Ok, PartText + ' [' + Log.Take() + ']');
         Ok := TryReadBox2L3(Host, PartText);
-        SibSee(CntObserver, 'box', Ok, PartText + ' [' + Log.Take() + ']');
+        SibSee(Observer, 'box', Ok, PartText + ' [' + Log.Take() + ']');
         Ok := TryReadRow2L3(Host, PartText);
-        SibSee(CntObserver, 'row', Ok, PartText + ' [' + Log.Take() + ']');
+        SibSee(Observer, 'row', Ok, PartText + ' [' + Log.Take() + ']');
         Row.Get(2);
         Ok := TryGoTo2L3(Host, Row, Found);
-        SibSee(CntObserver, 'next', Ok, Format(Found) + ' [' + Log.Take() + ']');
+        SibSee(Observer, 'next', Ok, Format(Found) + ' [' + Log.Take() + ']');
         Ok := TryReadPart2L3(Host, PartText);
-        SibSee(CntObserver, 'part next', Ok, PartText + ' [' + Log.Take() + ']');
+        SibSee(Observer, 'part next', Ok, PartText + ' [' + Log.Take() + ']');
         Ok := TryReadLines2L3(Host, PartText);
-        SibSee(CntObserver, 'lines next', Ok, PartText + ' [' + Log.Take() + ']');
+        SibSee(Observer, 'lines next', Ok, PartText + ' [' + Log.Take() + ']');
         Ok := TryReadBox2L3(Host, PartText);
-        SibSee(CntObserver, 'box next', Ok, PartText + ' [' + Log.Take() + ']');
+        SibSee(Observer, 'box next', Ok, PartText + ' [' + Log.Take() + ']');
         Ok := TryReadRow2L3(Host, PartText);
-        SibSee(CntObserver, 'row next', Ok, PartText + ' [' + Log.Take() + ']');
+        SibSee(Observer, 'row next', Ok, PartText + ' [' + Log.Take() + ']');
         Ok := TryInvoke2L3(Host);
-        SibSee(CntObserver, 'invoke', Ok, Log.Take());
+        SibSee(Observer, 'invoke', Ok, Log.Take());
         Ok := TryReadPart2L3(Host, PartText);
-        SibSee(CntObserver, 'part invoke', Ok, PartText + ' [' + Log.Take() + ']');
+        SibSee(Observer, 'part invoke', Ok, PartText + ' [' + Log.Take() + ']');
         Ok := TryReadLines2L3(Host, PartText);
-        SibSee(CntObserver, 'lines invoke', Ok, PartText + ' [' + Log.Take() + ']');
+        SibSee(Observer, 'lines invoke', Ok, PartText + ' [' + Log.Take() + ']');
         Ok := TryReadBox2L3(Host, PartText);
-        SibSee(CntObserver, 'box invoke', Ok, PartText + ' [' + Log.Take() + ']');
+        SibSee(Observer, 'box invoke', Ok, PartText + ' [' + Log.Take() + ']');
         Ok := TryReadRow2L3(Host, PartText);
-        SibSee(CntObserver, 'row invoke', Ok, PartText + ' [' + Log.Take() + ']');
+        SibSee(Observer, 'row invoke', Ok, PartText + ' [' + Log.Take() + ']');
         Ok := TryClose2L3(Host);
-        SibSee(CntObserver, 'close', Ok, Log.Take());
-        CntObserver.Finish();
-    end;
-
-    [Test]
-    procedure Cnt_2L3_Action_Quiet_More1()
-    begin
-        CntObserver.More();
-    end;
-
-    [Test]
-    procedure Cnt_2L3_Action_Quiet_More2()
-    begin
-        CntObserver.More();
-    end;
-
-    [Test]
-    procedure Cnt_2L3_Action_Quiet_More3()
-    begin
-        CntObserver.More();
-    end;
-
-    [Test]
-    procedure Cnt_2L3_Action_Quiet_More4()
-    begin
-        CntObserver.More();
+        SibSee(Observer, 'close', Ok, Log.Take());
+        Observer.Expect('open', 'HostOpen;HostAGR;ExtAGCR1;ExtAGCR2;LinkedAGR;LinkedAGR;BoxAGCR;BoxAGCR;');
+        Observer.Expect('part', ' []');
+        Observer.Expect('lines', 'Hello from R1 []');
+        Observer.Expect('box', 'Hello from R1 []');
+        Observer.Expect('row', '1 []');
+        Observer.Expect('next', 'Yes [HostAGR;ExtAGCR1;ExtAGCR2;LinkedAGR;LinkedAGR;BoxAGCR;BoxAGCR;HostAGR;ExtAGCR1;ExtAGCR2;LinkedAGR;LinkedAGR;BoxAGCR;BoxAGCR;]');
+        Observer.Expect('part next', ' []');
+        Observer.Expect('lines next', 'Hello from R2 []');
+        Observer.Expect('box next', 'Hello from R2 []');
+        Observer.Expect('row next', '2 []');
+        Observer.Expect('invoke', 'HostAGR;Action;PartSet;ActionEnd;HostAGR;HostAGR;ExtAGCR1;ExtAGCR2;LinkedAGR;LinkedAGR;BoxAGCR;BoxAGCR;');
+        Observer.Expect('part invoke', 'Hello from R2 []');
+        Observer.Expect('lines invoke', 'Hello from R2 []');
+        Observer.Expect('box invoke', 'Hello from R2 []');
+        Observer.Expect('row invoke', '2 []');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 }
