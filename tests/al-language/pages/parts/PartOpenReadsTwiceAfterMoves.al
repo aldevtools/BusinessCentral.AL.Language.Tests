@@ -17,9 +17,11 @@
 //   opened one shape there (not asserted here, since a full run opens pages before it): the FindFirst and the Get part on a
 //   Card host and the FindFirst part on a ListPlus host, on BC 27.5, 28.5 and 29.0. Each ran OnOpenPage once and logged at
 //   the open and at Close what the same shape logs after an earlier open.
-// Added for the review of al-runner PR 11907: the open and one call after it on more host row counts, the part whose
-//   procedure asks what the test set on other hosts and routes, and OnOpenPage endings that assign the part's Rec a key, change
-//   a field, mark the row or ask an Update (own pages 68194 to 68202).
+// Added for the review of al-runner PR 11907 (own pages 68194 to 68202): the open and Close on more host row counts, one
+//   call after the open on two more routes, the part whose procedure asks what the test set on other hosts and routes, and
+//   OnOpenPage endings that assign the part's Rec a key, change a field, mark the row or ask an Update.
+// Result of those (BC 27.5, 28.5 and 29.0 alike): each asks '=>' and reads a second time; Close reads R30, after the part's
+//   Next R31, after its Previous R29; OK reads R30.
 // BC versions: 27-29
 
 codeunit 67773 "PAG AM Walker"
@@ -2484,7 +2486,9 @@ codeunit 67772 "PAG AM After Moves Tests"
         Host.Close();
         Observer.Observe('close', MovesSqueeze(Walker.Take()));
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '30|O28;U(G);F(=>)=Y:30;W30;R30;F(=>)=Y:30;W30;');
+        Observer.Expect('close', 'R30;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2504,7 +2508,9 @@ codeunit 67772 "PAG AM After Moves Tests"
         Host.Close();
         Observer.Observe('close', MovesSqueeze(Walker.Take()));
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '30|O28;U(G);F(=>)=Y:30;W30;R30;F(=>)=Y:30;W30;');
+        Observer.Expect('close', 'R30;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2524,7 +2530,9 @@ codeunit 67772 "PAG AM After Moves Tests"
         Host.Close();
         Observer.Observe('close', MovesSqueeze(Walker.Take()));
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '30|O28;U(G);F(=>)=Y:30;W30;R30;F(=>)=Y:30;W30;');
+        Observer.Expect('close', 'R30;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2544,7 +2552,9 @@ codeunit 67772 "PAG AM After Moves Tests"
         Host.Close();
         Observer.Observe('close', MovesSqueeze(Walker.Take()));
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '30|O28;U(G);F(=>)=Y:30;W30;R30;F(=>)=Y:30;W30;');
+        Observer.Expect('close', 'R30;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2564,7 +2574,9 @@ codeunit 67772 "PAG AM After Moves Tests"
         Host.Close();
         Observer.Observe('close', MovesSqueeze(Walker.Take()));
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '30|O28;U(G);F(=>)=Y:30;W30;R30;F(=>)=Y:30;W30;');
+        Observer.Expect('close', 'R30;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2584,7 +2596,9 @@ codeunit 67772 "PAG AM After Moves Tests"
         Host.Close();
         Observer.Observe('close', MovesSqueeze(Walker.Take()));
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '30|O28;U(G);F(=>)=Y:30;W30;R30;F(=>)=Y:30;W30;');
+        Observer.Expect('close', 'R30;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2604,7 +2618,9 @@ codeunit 67772 "PAG AM After Moves Tests"
         Host.Close();
         Observer.Observe('close', MovesSqueeze(Walker.Take()));
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '30|O28;U(G);F(=>)=Y:30;W30;R30;F(=>)=Y:30;W30;');
+        Observer.Expect('close', 'R30;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2625,7 +2641,9 @@ codeunit 67772 "PAG AM After Moves Tests"
         Host.Close();
         Observer.Observe('close', MovesSqueeze(Walker.Take()));
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '30|O28;U(G);F(=>)=Y:30;W30;R30;F(=>)=Y:30;W30;');
+        Observer.Expect('close', 'R30;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2646,7 +2664,9 @@ codeunit 67772 "PAG AM After Moves Tests"
         Host.Close();
         Observer.Observe('close', MovesSqueeze(Walker.Take()));
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '30|O28;U(G);F(=>)=Y:30;W30;R30;F(=>)=Y:30;W30;');
+        Observer.Expect('close', 'R30;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2667,7 +2687,9 @@ codeunit 67772 "PAG AM After Moves Tests"
         Host.Close();
         Observer.Observe('close', MovesSqueeze(Walker.Take()));
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '30|O28;U(G);F(=>)=Y:30;W30;R30;F(=>)=Y:30;W30;');
+        Observer.Expect('close', 'R30;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2686,7 +2708,9 @@ codeunit 67772 "PAG AM After Moves Tests"
         Host.Close();
         Observer.Observe('close', MovesSqueeze(Walker.Take()));
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '30|O30;U(G);F(=>)=Y:30;W30;R30;F(=>)=Y:30;W30;');
+        Observer.Expect('close', 'R30;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2705,7 +2729,9 @@ codeunit 67772 "PAG AM After Moves Tests"
         Host.Close();
         Observer.Observe('close', MovesSqueeze(Walker.Take()));
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '30|O28;U(G);F(=>)=Y:30;W30;R30;F(=>)=Y:30;W30;');
+        Observer.Expect('close', 'R30;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2724,7 +2750,9 @@ codeunit 67772 "PAG AM After Moves Tests"
         Host.Close();
         Observer.Observe('close', MovesSqueeze(Walker.Take()));
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '30|O28;U(G);F(=>)=Y:30;W30;R30;F(=>)=Y:30;W30;');
+        Observer.Expect('close', 'R30;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2743,7 +2771,9 @@ codeunit 67772 "PAG AM After Moves Tests"
         Host.Close();
         Observer.Observe('close', MovesSqueeze(Walker.Take()));
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '30|O28;U(G);F(=>)=Y:30;W30;R30;F(=>)=Y:30;W30;');
+        Observer.Expect('close', 'R30;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2764,7 +2794,11 @@ codeunit 67772 "PAG AM After Moves Tests"
         Host.Close();
         Observer.Observe('close', MovesSqueeze(Walker.Take()));
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '30|O28;U(G);F(=>)=Y:30;W30;R30;F(=>)=Y:30;W30;');
+        Observer.Expect('moved', 'Yes|31');
+        Observer.Expect('call', '');
+        Observer.Expect('close', 'R31;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2785,7 +2819,11 @@ codeunit 67772 "PAG AM After Moves Tests"
         Host.Close();
         Observer.Observe('close', MovesSqueeze(Walker.Take()));
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '30|O28;U(G);F(=>)=Y:30;W30;R30;F(=>)=Y:30;W30;');
+        Observer.Expect('moved', 'Yes|29');
+        Observer.Expect('call', '');
+        Observer.Expect('close', 'R29;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2805,7 +2843,10 @@ codeunit 67772 "PAG AM After Moves Tests"
         Observer.Observe('call', MovesSqueeze(Walker.Take()));
         Observer.Observe('close', MovesSqueeze(Walker.Take()));
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '30|O28;U(G);F(=>)=Y:30;W30;R30;F(=>)=Y:30;W30;');
+        Observer.Expect('call', 'R30;');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2826,7 +2867,11 @@ codeunit 67772 "PAG AM After Moves Tests"
         Host.Close();
         Observer.Observe('close', MovesSqueeze(Walker.Take()));
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '30|O28;U(G);F(=>)=Y:30;W30;R30;F(=>)=Y:30;W30;');
+        Observer.Expect('moved', 'Yes|31');
+        Observer.Expect('call', '');
+        Observer.Expect('close', 'R31;');
+        Observer.Verify();
     end;
 }
 
