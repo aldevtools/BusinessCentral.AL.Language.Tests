@@ -166,6 +166,15 @@ codeunit 83302 "LT KeyView Tests"
         Assert.AreEqual('c4 S(Field2000000000) 213', View(Ref, 'SORTING("$systemId")'), 'SORTING("$systemId") from key 2');
         Make('NO', Ref);
         Ref.CurrentKeyIndex(2);
+        Assert.AreEqual('c4 S(Field2000000000) 213', View(Ref, 'SORTING(System ID)'), 'SORTING(System ID) from key 2');
+        Make('NO', Ref);
+        Ref.CurrentKeyIndex(2);
+        Assert.AreEqual('c4 S(Field2000000000) 213', View(Ref, 'SORTING("System ID")'), 'SORTING("System ID") from key 2');
+        Make('NO', Ref);
+        Ref.CurrentKeyIndex(2);
+        Assert.AreEqual('c-1 S(Field2000000000,Field3) 213', View(Ref, 'SORTING(System ID,Field3)'), 'SORTING(System ID,Field3) from key 2');
+        Make('NO', Ref);
+        Ref.CurrentKeyIndex(2);
         Assert.AreEqual('c1 S(Field1) 123', View(Ref, 'SORTING("SystemId")'), 'SORTING("SystemId") from key 2');
         Make('NO', Ref);
         Ref.CurrentKeyIndex(2);
@@ -197,7 +206,10 @@ codeunit 83302 "LT KeyView Tests"
         Assert.AreEqual('c-1 S(Field2000000001) 123', View(Ref, 'SORTING(SystemCreatedAt)'), 'SORTING(SystemCreatedAt) from key 2');
         Make('NO', Ref);
         Ref.CurrentKeyIndex(2);
-        Assert.AreEqual('c-1 S(Field2000000001,Field3) 231', View(Ref, 'SORTING(SystemCreatedAt,Field3)'), 'SORTING(SystemCreatedAt,Field3) from key 2');
+        // No row order here: the platform stamps SystemCreatedAt from the clock, so it depends on the clock whether Field3 decides.
+        Ref.SetView('SORTING(SystemCreatedAt,Field3)');
+        Assert.AreEqual('VERSION(1) SORTING(Field2000000001,Field3)', Ref.GetView(false), 'SORTING(SystemCreatedAt,Field3) from key 2');
+        Assert.AreEqual(-1, Ref.CurrentKeyIndex, 'CurrentKeyIndex after SORTING(SystemCreatedAt,Field3)');
         Make('NO', Ref);
         Ref.CurrentKeyIndex(2);
         Assert.AreEqual('c-1 S(Field2000000001) 123', View(Ref, 'SORTING(Field2000000001)'), 'SORTING(Field2000000001) from key 2');
@@ -301,6 +313,15 @@ codeunit 83302 "LT KeyView Tests"
         Make('TO', Ref);
         Ref.CurrentKeyIndex(2);
         Assert.AreEqual('c-1 S(Field2000000000) 213', View(Ref, 'SORTING("$systemId")'), 'SORTING("$systemId") from key 2');
+        Make('TO', Ref);
+        Ref.CurrentKeyIndex(2);
+        Assert.AreEqual('c-1 S(Field2000000000) 213', View(Ref, 'SORTING(System ID)'), 'SORTING(System ID) from key 2');
+        Make('TO', Ref);
+        Ref.CurrentKeyIndex(2);
+        Assert.AreEqual('c-1 S(Field2000000000) 213', View(Ref, 'SORTING("System ID")'), 'SORTING("System ID") from key 2');
+        Make('TO', Ref);
+        Ref.CurrentKeyIndex(2);
+        Assert.AreEqual('c-1 S(Field2000000000,Field3) 213', View(Ref, 'SORTING(System ID,Field3)'), 'SORTING(System ID,Field3) from key 2');
         Make('TO', Ref);
         Ref.CurrentKeyIndex(2);
         Assert.AreEqual('c1 S(Field1) 123', View(Ref, 'SORTING("SystemId")'), 'SORTING("SystemId") from key 2');

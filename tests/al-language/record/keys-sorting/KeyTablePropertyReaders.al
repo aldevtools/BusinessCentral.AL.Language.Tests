@@ -1,6 +1,7 @@
 // Pins what each reader of the "Key" virtual table shows for Clustered, Enabled and SQLIndex: a record, a page control,
 // an XMLport field element, a report column, a lookup and an exist CalcFormula; and that a query over "Key" cannot be opened
 // (AL Runner issues 11181 and 8583). The tables declare their own keys, because the keys are what is under test.
+// The report, lookup and exist readers read keys 1 to 3 only; the record, page and XMLport readers read every key.
 // Documentation: https://learn.microsoft.com/dynamics365/business-central/dev-itpro/developer/devenv-table-keys
 // local object: the test enumerates the table's keys.
 
