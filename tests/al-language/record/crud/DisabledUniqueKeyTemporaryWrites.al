@@ -3,6 +3,7 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/record/record-rename-method
 // Scope: in-scope
 // Fixtures used: Assert; own tables
+// local object: the key shapes of these tables are what the tests check
 table 73710 "LT DKS Tmp Dis"
 {
     fields

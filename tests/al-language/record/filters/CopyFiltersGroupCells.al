@@ -3,6 +3,7 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/record/record-copyfilters-method
 // Scope: in-scope
 // Fixtures used: Assert; own tables
+// local object: filters in group 1 stay for the session, so each case needs its own table
 table 73719 "LT CFG Grp"
 {
     fields
@@ -22,7 +23,7 @@ table 73719 "LT CFG Grp"
     }
 }
 
-table 73721 "LT CFG Grp 50120"
+table 73721 "LT CFG Grp S1T1"
 {
     fields
     {
@@ -41,7 +42,7 @@ table 73721 "LT CFG Grp 50120"
     }
 }
 
-table 73722 "LT CFG Grp 50121"
+table 73722 "LT CFG Grp S1T2"
 {
     fields
     {
@@ -60,7 +61,7 @@ table 73722 "LT CFG Grp 50121"
     }
 }
 
-table 73723 "LT CFG Grp 50122"
+table 73723 "LT CFG Grp S1T4"
 {
     fields
     {
@@ -79,7 +80,7 @@ table 73723 "LT CFG Grp 50122"
     }
 }
 
-table 73724 "LT CFG Grp 50123"
+table 73724 "LT CFG Grp S1TM5"
 {
     fields
     {
@@ -98,7 +99,7 @@ table 73724 "LT CFG Grp 50123"
     }
 }
 
-table 73725 "LT CFG Grp 50124"
+table 73725 "LT CFG Grp S2T1"
 {
     fields
     {
@@ -117,7 +118,7 @@ table 73725 "LT CFG Grp 50124"
     }
 }
 
-table 73726 "LT CFG Grp 50125"
+table 73726 "LT CFG Grp S4T1"
 {
     fields
     {
@@ -136,7 +137,7 @@ table 73726 "LT CFG Grp 50125"
     }
 }
 
-table 73727 "LT CFG Grp 50126"
+table 73727 "LT CFG Grp SM5T1"
 {
     fields
     {
@@ -155,7 +156,7 @@ table 73727 "LT CFG Grp 50126"
     }
 }
 
-table 73728 "LT CFG Grp 50127"
+table 73728 "LT CFG Grp S1T0"
 {
     fields
     {
@@ -174,7 +175,7 @@ table 73728 "LT CFG Grp 50127"
     }
 }
 
-table 73729 "LT CFG Grp 50128"
+table 73729 "LT CFG Grp S0T1"
 {
     fields
     {
@@ -193,7 +194,7 @@ table 73729 "LT CFG Grp 50128"
     }
 }
 
-table 73730 "LT CFG Grp 50129"
+table 73730 "LT CFG Grp E1T0"
 {
     fields
     {
@@ -422,9 +423,9 @@ codeunit 73715 "LT CFG Group Cells"
 
     local procedure Run_SrcG1_TgtG1()
     var
-        S: Record "LT CFG Grp 50120";
-        T: Record "LT CFG Grp 50120";
-        U: Record "LT CFG Grp 50120";
+        S: Record "LT CFG Grp S1T1";
+        T: Record "LT CFG Grp S1T1";
+        U: Record "LT CFG Grp S1T1";
     begin
         U.DeleteAll();
         S.FilterGroup(1); S.SetRange(A, 1);
@@ -442,7 +443,7 @@ codeunit 73715 "LT CFG Group Cells"
         L += ' | T.SetRange(G,7) T ' + Dump_SrcG1_TgtG1(T) + ' | U ' + Dump_SrcG1_TgtG1(U);
     end;
 
-    local procedure Dump_SrcG1_TgtG1(var R: Record "LT CFG Grp 50120") Res: Text
+    local procedure Dump_SrcG1_TgtG1(var R: Record "LT CFG Grp S1T1") Res: Text
     var
         Groups: List of [Integer];
         Cur: Integer;
@@ -461,9 +462,9 @@ codeunit 73715 "LT CFG Group Cells"
 
     local procedure Run_SrcG1_TgtG2()
     var
-        S: Record "LT CFG Grp 50121";
-        T: Record "LT CFG Grp 50121";
-        U: Record "LT CFG Grp 50121";
+        S: Record "LT CFG Grp S1T2";
+        T: Record "LT CFG Grp S1T2";
+        U: Record "LT CFG Grp S1T2";
     begin
         U.DeleteAll();
         S.FilterGroup(1); S.SetRange(A, 1);
@@ -481,7 +482,7 @@ codeunit 73715 "LT CFG Group Cells"
         L += ' | T.SetRange(G,7) T ' + Dump_SrcG1_TgtG2(T) + ' | U ' + Dump_SrcG1_TgtG2(U);
     end;
 
-    local procedure Dump_SrcG1_TgtG2(var R: Record "LT CFG Grp 50121") Res: Text
+    local procedure Dump_SrcG1_TgtG2(var R: Record "LT CFG Grp S1T2") Res: Text
     var
         Groups: List of [Integer];
         Cur: Integer;
@@ -500,9 +501,9 @@ codeunit 73715 "LT CFG Group Cells"
 
     local procedure Run_SrcG1_TgtG4()
     var
-        S: Record "LT CFG Grp 50122";
-        T: Record "LT CFG Grp 50122";
-        U: Record "LT CFG Grp 50122";
+        S: Record "LT CFG Grp S1T4";
+        T: Record "LT CFG Grp S1T4";
+        U: Record "LT CFG Grp S1T4";
     begin
         U.DeleteAll();
         S.FilterGroup(1); S.SetRange(A, 1);
@@ -520,7 +521,7 @@ codeunit 73715 "LT CFG Group Cells"
         L += ' | T.SetRange(G,7) T ' + Dump_SrcG1_TgtG4(T) + ' | U ' + Dump_SrcG1_TgtG4(U);
     end;
 
-    local procedure Dump_SrcG1_TgtG4(var R: Record "LT CFG Grp 50122") Res: Text
+    local procedure Dump_SrcG1_TgtG4(var R: Record "LT CFG Grp S1T4") Res: Text
     var
         Groups: List of [Integer];
         Cur: Integer;
@@ -539,9 +540,9 @@ codeunit 73715 "LT CFG Group Cells"
 
     local procedure Run_SrcG1_TgtGm5()
     var
-        S: Record "LT CFG Grp 50123";
-        T: Record "LT CFG Grp 50123";
-        U: Record "LT CFG Grp 50123";
+        S: Record "LT CFG Grp S1TM5";
+        T: Record "LT CFG Grp S1TM5";
+        U: Record "LT CFG Grp S1TM5";
     begin
         U.DeleteAll();
         S.FilterGroup(1); S.SetRange(A, 1);
@@ -559,7 +560,7 @@ codeunit 73715 "LT CFG Group Cells"
         L += ' | T.SetRange(G,7) T ' + Dump_SrcG1_TgtGm5(T) + ' | U ' + Dump_SrcG1_TgtGm5(U);
     end;
 
-    local procedure Dump_SrcG1_TgtGm5(var R: Record "LT CFG Grp 50123") Res: Text
+    local procedure Dump_SrcG1_TgtGm5(var R: Record "LT CFG Grp S1TM5") Res: Text
     var
         Groups: List of [Integer];
         Cur: Integer;
@@ -578,9 +579,9 @@ codeunit 73715 "LT CFG Group Cells"
 
     local procedure Run_SrcG2_TgtG1()
     var
-        S: Record "LT CFG Grp 50124";
-        T: Record "LT CFG Grp 50124";
-        U: Record "LT CFG Grp 50124";
+        S: Record "LT CFG Grp S2T1";
+        T: Record "LT CFG Grp S2T1";
+        U: Record "LT CFG Grp S2T1";
     begin
         U.DeleteAll();
         S.FilterGroup(2); S.SetRange(A, 1);
@@ -598,7 +599,7 @@ codeunit 73715 "LT CFG Group Cells"
         L += ' | T.SetRange(G,7) T ' + Dump_SrcG2_TgtG1(T) + ' | U ' + Dump_SrcG2_TgtG1(U);
     end;
 
-    local procedure Dump_SrcG2_TgtG1(var R: Record "LT CFG Grp 50124") Res: Text
+    local procedure Dump_SrcG2_TgtG1(var R: Record "LT CFG Grp S2T1") Res: Text
     var
         Groups: List of [Integer];
         Cur: Integer;
@@ -734,9 +735,9 @@ codeunit 73715 "LT CFG Group Cells"
 
     local procedure Run_SrcG4_TgtG1()
     var
-        S: Record "LT CFG Grp 50125";
-        T: Record "LT CFG Grp 50125";
-        U: Record "LT CFG Grp 50125";
+        S: Record "LT CFG Grp S4T1";
+        T: Record "LT CFG Grp S4T1";
+        U: Record "LT CFG Grp S4T1";
     begin
         U.DeleteAll();
         S.FilterGroup(4); S.SetRange(A, 1);
@@ -754,7 +755,7 @@ codeunit 73715 "LT CFG Group Cells"
         L += ' | T.SetRange(G,7) T ' + Dump_SrcG4_TgtG1(T) + ' | U ' + Dump_SrcG4_TgtG1(U);
     end;
 
-    local procedure Dump_SrcG4_TgtG1(var R: Record "LT CFG Grp 50125") Res: Text
+    local procedure Dump_SrcG4_TgtG1(var R: Record "LT CFG Grp S4T1") Res: Text
     var
         Groups: List of [Integer];
         Cur: Integer;
@@ -890,9 +891,9 @@ codeunit 73715 "LT CFG Group Cells"
 
     local procedure Run_SrcGm5_TgtG1()
     var
-        S: Record "LT CFG Grp 50126";
-        T: Record "LT CFG Grp 50126";
-        U: Record "LT CFG Grp 50126";
+        S: Record "LT CFG Grp SM5T1";
+        T: Record "LT CFG Grp SM5T1";
+        U: Record "LT CFG Grp SM5T1";
     begin
         U.DeleteAll();
         S.FilterGroup(-5); S.SetRange(A, 1);
@@ -910,7 +911,7 @@ codeunit 73715 "LT CFG Group Cells"
         L += ' | T.SetRange(G,7) T ' + Dump_SrcGm5_TgtG1(T) + ' | U ' + Dump_SrcGm5_TgtG1(U);
     end;
 
-    local procedure Dump_SrcGm5_TgtG1(var R: Record "LT CFG Grp 50126") Res: Text
+    local procedure Dump_SrcGm5_TgtG1(var R: Record "LT CFG Grp SM5T1") Res: Text
     var
         Groups: List of [Integer];
         Cur: Integer;
@@ -1046,9 +1047,9 @@ codeunit 73715 "LT CFG Group Cells"
 
     local procedure Run_SrcG1_TgtG0()
     var
-        S: Record "LT CFG Grp 50127";
-        T: Record "LT CFG Grp 50127";
-        U: Record "LT CFG Grp 50127";
+        S: Record "LT CFG Grp S1T0";
+        T: Record "LT CFG Grp S1T0";
+        U: Record "LT CFG Grp S1T0";
     begin
         U.DeleteAll();
         S.FilterGroup(1); S.SetRange(A, 1);
@@ -1065,7 +1066,7 @@ codeunit 73715 "LT CFG Group Cells"
         L += ' | T.SetRange(G,7) T ' + Dump_SrcG1_TgtG0(T) + ' | U ' + Dump_SrcG1_TgtG0(U);
     end;
 
-    local procedure Dump_SrcG1_TgtG0(var R: Record "LT CFG Grp 50127") Res: Text
+    local procedure Dump_SrcG1_TgtG0(var R: Record "LT CFG Grp S1T0") Res: Text
     var
         Groups: List of [Integer];
         Cur: Integer;
@@ -1122,9 +1123,9 @@ codeunit 73715 "LT CFG Group Cells"
 
     local procedure Run_SrcG0_TgtG1()
     var
-        S: Record "LT CFG Grp 50128";
-        T: Record "LT CFG Grp 50128";
-        U: Record "LT CFG Grp 50128";
+        S: Record "LT CFG Grp S0T1";
+        T: Record "LT CFG Grp S0T1";
+        U: Record "LT CFG Grp S0T1";
     begin
         U.DeleteAll();
         S.FilterGroup(0); S.SetRange(A, 1);
@@ -1141,7 +1142,7 @@ codeunit 73715 "LT CFG Group Cells"
         L += ' | T.SetRange(G,7) T ' + Dump_SrcG0_TgtG1(T) + ' | U ' + Dump_SrcG0_TgtG1(U);
     end;
 
-    local procedure Dump_SrcG0_TgtG1(var R: Record "LT CFG Grp 50128") Res: Text
+    local procedure Dump_SrcG0_TgtG1(var R: Record "LT CFG Grp S0T1") Res: Text
     var
         Groups: List of [Integer];
         Cur: Integer;
@@ -1342,9 +1343,9 @@ codeunit 73715 "LT CFG Group Cells"
 
     local procedure Run_EmptySource_G1_TgtG0()
     var
-        S: Record "LT CFG Grp 50129";
-        T: Record "LT CFG Grp 50129";
-        U: Record "LT CFG Grp 50129";
+        S: Record "LT CFG Grp E1T0";
+        T: Record "LT CFG Grp E1T0";
+        U: Record "LT CFG Grp E1T0";
     begin
         U.DeleteAll();
         S.FilterGroup(1);
@@ -1357,7 +1358,7 @@ codeunit 73715 "LT CFG Group Cells"
         L += ' | T.SetRange(G,7) T ' + Dump_EmptySource_G1_TgtG0(T) + ' | U ' + Dump_EmptySource_G1_TgtG0(U);
     end;
 
-    local procedure Dump_EmptySource_G1_TgtG0(var R: Record "LT CFG Grp 50129") Res: Text
+    local procedure Dump_EmptySource_G1_TgtG0(var R: Record "LT CFG Grp E1T0") Res: Text
     var
         Groups: List of [Integer];
         Cur: Integer;

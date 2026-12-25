@@ -3,6 +3,7 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/properties/devenv-enabled-property
 // Scope: in-scope
 // Fixtures used: Assert; own tables 73701, 73703 to 73705, 73707, 73709, page 73700; test codeunit 73702
+// local object: the key shapes of these tables are what the tests check
 table 73701 "LT DKS Row"
 {
     fields

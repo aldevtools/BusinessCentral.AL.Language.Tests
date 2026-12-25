@@ -3,6 +3,7 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/record/record-copyfilters-method
 // Scope: in-scope
 // Fixtures used: Assert; own table
+// local object: own rows and fields for the self copy after a read
 table 73713 "LT CFG Self"
 {
     fields

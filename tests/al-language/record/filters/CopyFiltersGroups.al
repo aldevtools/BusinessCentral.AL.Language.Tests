@@ -3,6 +3,7 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/record/record-copyfilters-method
 // Scope: in-scope
 // Fixtures used: Assert; own table 73700; test codeunit 73700
+// local object: one Integer field per filter group, to read which groups were copied
 table 73700 "LT CFG Row"
 {
     fields

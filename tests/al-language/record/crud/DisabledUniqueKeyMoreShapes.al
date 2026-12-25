@@ -3,6 +3,7 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/record/record-insert-method
 // Scope: in-scope
 // Fixtures used: Assert; own tables; support tables 60700, 60701
+// local object: the key shapes of these tables are what the tests check
 table 73715 "LT DKS Incl"
 {
     fields

@@ -3,6 +3,7 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/record/record-copyfilters-method
 // Scope: in-scope
 // Fixtures used: Assert; own table
+// local object: own Decimal fields for the filters the tests copy
 table 73720 "LT CFG Dec"
 {
     fields

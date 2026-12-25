@@ -3,6 +3,7 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/record/record-insert-method
 // Scope: in-scope
 // Fixtures used: none
+// local object: the tests need tables of another app with a disabled unique key
 table 60700 "LT DKS Dep Row"
 {
     fields
