@@ -321,3 +321,300 @@ report 83082 "COL ASO Report"
         ClearAll();
     end;
 }
+
+tableextension 83080 "COL ASO Row Ext" extends "COL ASO Row"
+{
+    var
+        ETB: array[3] of TextBuilder;
+        ENT: array[3] of Notification;
+        EEI: array[3] of ErrorInfo;
+        EXD: array[3] of XmlDocument;
+        ENM: array[3] of XmlNamespaceManager;
+
+    procedure FillExtTB()
+    begin
+        ETB[1].Append('a');
+    end;
+
+    procedure ReplaceExtTB(X: TextBuilder)
+    begin
+        ETB[2] := X;
+    end;
+
+    procedure ReadExtTB(At: Integer): Text
+    begin
+        exit(ETB[At].ToText());
+    end;
+
+    procedure FillExtNT()
+    begin
+        ENT[1].Message := 'a';
+    end;
+
+    procedure ReplaceExtNT(X: Notification)
+    begin
+        ENT[2] := X;
+    end;
+
+    procedure ReadExtNT(At: Integer): Text
+    begin
+        exit(ENT[At].Message);
+    end;
+
+    procedure FillExtEI()
+    begin
+        EEI[1].Message := 'a';
+    end;
+
+    procedure ReplaceExtEI(X: ErrorInfo)
+    begin
+        EEI[2] := X;
+    end;
+
+    procedure ReadExtEI(At: Integer): Text
+    begin
+        exit(EEI[At].Message);
+    end;
+
+    procedure FillExtXD()
+    begin
+        EXD[1].Add(XmlComment.Create('a'));
+    end;
+
+    procedure ReplaceExtXD(X: XmlDocument)
+    begin
+        EXD[2] := X;
+    end;
+
+    procedure ReadExtXD(At: Integer): Text
+    var
+        N: XmlNode;
+        R: Text;
+    begin
+        foreach N in EXD[At].GetChildNodes() do
+            R += N.AsXmlComment().Value();
+        exit(R);
+    end;
+
+    procedure FillExtNM()
+    begin
+        ENM[1].AddNamespace('a', 'urn:' + 'a');
+    end;
+
+    procedure ReplaceExtNM(X: XmlNamespaceManager)
+    begin
+        ENM[2] := X;
+    end;
+
+    procedure ReadExtNM(At: Integer): Text
+    var
+        I: Integer;
+        R: Text;
+    begin
+        for I := 1 to 6 do
+            if ENM[At].HasNamespace(CopyStr('abcxyz', I, 1)) then
+                R += CopyStr('abcxyz', I, 1);
+        exit(R);
+    end;
+
+    procedure DoClearAllExt()
+    begin
+        ClearAll();
+    end;
+}
+
+pageextension 83081 "COL ASO Page Ext" extends "COL ASO Page"
+{
+    var
+        ETB: array[3] of TextBuilder;
+        ENT: array[3] of Notification;
+        EEI: array[3] of ErrorInfo;
+        EXD: array[3] of XmlDocument;
+        ENM: array[3] of XmlNamespaceManager;
+
+    procedure FillExtTB()
+    begin
+        ETB[1].Append('a');
+    end;
+
+    procedure ReplaceExtTB(X: TextBuilder)
+    begin
+        ETB[2] := X;
+    end;
+
+    procedure ReadExtTB(At: Integer): Text
+    begin
+        exit(ETB[At].ToText());
+    end;
+
+    procedure FillExtNT()
+    begin
+        ENT[1].Message := 'a';
+    end;
+
+    procedure ReplaceExtNT(X: Notification)
+    begin
+        ENT[2] := X;
+    end;
+
+    procedure ReadExtNT(At: Integer): Text
+    begin
+        exit(ENT[At].Message);
+    end;
+
+    procedure FillExtEI()
+    begin
+        EEI[1].Message := 'a';
+    end;
+
+    procedure ReplaceExtEI(X: ErrorInfo)
+    begin
+        EEI[2] := X;
+    end;
+
+    procedure ReadExtEI(At: Integer): Text
+    begin
+        exit(EEI[At].Message);
+    end;
+
+    procedure FillExtXD()
+    begin
+        EXD[1].Add(XmlComment.Create('a'));
+    end;
+
+    procedure ReplaceExtXD(X: XmlDocument)
+    begin
+        EXD[2] := X;
+    end;
+
+    procedure ReadExtXD(At: Integer): Text
+    var
+        N: XmlNode;
+        R: Text;
+    begin
+        foreach N in EXD[At].GetChildNodes() do
+            R += N.AsXmlComment().Value();
+        exit(R);
+    end;
+
+    procedure FillExtNM()
+    begin
+        ENM[1].AddNamespace('a', 'urn:' + 'a');
+    end;
+
+    procedure ReplaceExtNM(X: XmlNamespaceManager)
+    begin
+        ENM[2] := X;
+    end;
+
+    procedure ReadExtNM(At: Integer): Text
+    var
+        I: Integer;
+        R: Text;
+    begin
+        for I := 1 to 6 do
+            if ENM[At].HasNamespace(CopyStr('abcxyz', I, 1)) then
+                R += CopyStr('abcxyz', I, 1);
+        exit(R);
+    end;
+
+    procedure DoClearAllExt()
+    begin
+        ClearAll();
+    end;
+}
+
+codeunit 83093 "COL ASO Owner"
+{
+    var
+        StoreTB: Codeunit "COL ASO TB Holder";
+        StoreNT: Codeunit "COL ASO NT Holder";
+        StoreEI: Codeunit "COL ASO EI Holder";
+        StoreXD: Codeunit "COL ASO XD Holder";
+        StoreNM: Codeunit "COL ASO NM Holder";
+
+    procedure HandTB(var H: Codeunit "COL ASO TB Holder")
+    begin
+        H := StoreTB;
+    end;
+
+    procedure FillTB(X: TextBuilder)
+    begin
+        StoreTB.Fill();
+        StoreTB.Replace(X);
+    end;
+
+    procedure ReadTB(I: Integer): Text
+    begin
+        exit(StoreTB.Read(I));
+    end;
+
+    procedure HandNT(var H: Codeunit "COL ASO NT Holder")
+    begin
+        H := StoreNT;
+    end;
+
+    procedure FillNT(X: Notification)
+    begin
+        StoreNT.Fill();
+        StoreNT.Replace(X);
+    end;
+
+    procedure ReadNT(I: Integer): Text
+    begin
+        exit(StoreNT.Read(I));
+    end;
+
+    procedure HandEI(var H: Codeunit "COL ASO EI Holder")
+    begin
+        H := StoreEI;
+    end;
+
+    procedure FillEI(X: ErrorInfo)
+    begin
+        StoreEI.Fill();
+        StoreEI.Replace(X);
+    end;
+
+    procedure ReadEI(I: Integer): Text
+    begin
+        exit(StoreEI.Read(I));
+    end;
+
+    procedure HandXD(var H: Codeunit "COL ASO XD Holder")
+    begin
+        H := StoreXD;
+    end;
+
+    procedure FillXD(X: XmlDocument)
+    begin
+        StoreXD.Fill();
+        StoreXD.Replace(X);
+    end;
+
+    procedure ReadXD(I: Integer): Text
+    begin
+        exit(StoreXD.Read(I));
+    end;
+
+    procedure HandNM(var H: Codeunit "COL ASO NM Holder")
+    begin
+        H := StoreNM;
+    end;
+
+    procedure FillNM(X: XmlNamespaceManager)
+    begin
+        StoreNM.Fill();
+        StoreNM.Replace(X);
+    end;
+
+    procedure ReadNM(I: Integer): Text
+    begin
+        exit(StoreNM.Read(I));
+    end;
+
+    procedure DoClearAll()
+    begin
+        ClearAll();
+    end;
+}

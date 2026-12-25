@@ -7,7 +7,7 @@
 // Probe: written against al-runner issue 10653. The elements of an array of XmlDocument share one object (corpus "LRE XmlDocument Tests", same folder). This file
 //   measures what gives an element another object and what gives the shared one back: CopyArray (whole, from position 2, from the array a procedure
 //   returns), `:=` from a variable, an element and a function result, Clear and ClearAll after that, an array, an element or a variable as a by-value
-//   and as a `var` argument, a row of a two-dimensional array, and ClearAll in a table, a page and a report.
+//   and as a `var` argument, a row of a two-dimensional array, ClearAll in a table, a page, a report, an extension and the owner of a codeunit, and Clear and Reset of a record.
 codeunit 83089 "COL ASO XD Holder"
 {
     var
@@ -1013,6 +1013,281 @@ codeunit 83090 "COL ASO XD Tests"
     end;
 
     [Test]
+    procedure XmlDocument_ClearAll_InTableExtension_BaseAndExtensionArray()
+    var
+        Observer: Codeunit "Probe Observer";
+        H: Record "COL ASO Row";
+        X: XmlDocument;
+    begin
+        Initialize();
+
+        Wr(X, 'x');
+        H.FillXD();
+        H.ReplaceXD(X);
+        H.FillExtXD();
+        H.ReplaceExtXD(X);
+        Observer.Observe('fb1', H.ReadXD(1));
+        Observer.Observe('fb2', H.ReadXD(2));
+        Observer.Observe('fe1', H.ReadExtXD(1));
+        Observer.Observe('fe2', H.ReadExtXD(2));
+        H.DoClearAllExt();
+        Observer.Observe('cb1', H.ReadXD(1));
+        Observer.Observe('cb2', H.ReadXD(2));
+        Observer.Observe('ce1', H.ReadExtXD(1));
+        Observer.Observe('ce2', H.ReadExtXD(2));
+        Observer.Expect('fb1', 'a');
+        Observer.Expect('fb2', 'x');
+        Observer.Expect('fe1', 'a');
+        Observer.Expect('fe2', 'x');
+        Observer.Expect('cb1', 'a');
+        Observer.Expect('cb2', 'a');
+        Observer.Expect('ce1', 'a');
+        Observer.Expect('ce2', 'a');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure XmlDocument_ClearAll_InTable_BaseAndExtensionArray()
+    var
+        Observer: Codeunit "Probe Observer";
+        H: Record "COL ASO Row";
+        X: XmlDocument;
+    begin
+        Initialize();
+
+        Wr(X, 'x');
+        H.FillXD();
+        H.ReplaceXD(X);
+        H.FillExtXD();
+        H.ReplaceExtXD(X);
+        H.DoClearAll();
+        Observer.Observe('cb1', H.ReadXD(1));
+        Observer.Observe('cb2', H.ReadXD(2));
+        Observer.Observe('ce1', H.ReadExtXD(1));
+        Observer.Observe('ce2', H.ReadExtXD(2));
+        Observer.Expect('cb1', 'a');
+        Observer.Expect('cb2', 'a');
+        Observer.Expect('ce1', 'a');
+        Observer.Expect('ce2', 'a');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure XmlDocument_ClearVariable_Table_BaseAndExtensionArray()
+    var
+        Observer: Codeunit "Probe Observer";
+        H: Record "COL ASO Row";
+        X: XmlDocument;
+    begin
+        Initialize();
+
+        Wr(X, 'x');
+        H.FillXD();
+        H.ReplaceXD(X);
+        H.FillExtXD();
+        H.ReplaceExtXD(X);
+        Clear(H);
+        Observer.Observe('cb1', H.ReadXD(1));
+        Observer.Observe('cb2', H.ReadXD(2));
+        Observer.Observe('ce1', H.ReadExtXD(1));
+        Observer.Observe('ce2', H.ReadExtXD(2));
+        Observer.Expect('cb1', 'a');
+        Observer.Expect('cb2', 'a');
+        Observer.Expect('ce1', 'a');
+        Observer.Expect('ce2', 'a');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure XmlDocument_ClearAll_InPageExtension_BaseAndExtensionArray()
+    var
+        Observer: Codeunit "Probe Observer";
+        H: Page "COL ASO Page";
+        X: XmlDocument;
+    begin
+        Initialize();
+
+        Wr(X, 'x');
+        H.FillXD();
+        H.ReplaceXD(X);
+        H.FillExtXD();
+        H.ReplaceExtXD(X);
+        Observer.Observe('fb1', H.ReadXD(1));
+        Observer.Observe('fb2', H.ReadXD(2));
+        Observer.Observe('fe1', H.ReadExtXD(1));
+        Observer.Observe('fe2', H.ReadExtXD(2));
+        H.DoClearAllExt();
+        Observer.Observe('cb1', H.ReadXD(1));
+        Observer.Observe('cb2', H.ReadXD(2));
+        Observer.Observe('ce1', H.ReadExtXD(1));
+        Observer.Observe('ce2', H.ReadExtXD(2));
+        Observer.Expect('fb1', 'a');
+        Observer.Expect('fb2', 'x');
+        Observer.Expect('fe1', 'a');
+        Observer.Expect('fe2', 'x');
+        Observer.Expect('cb1', 'a');
+        Observer.Expect('cb2', 'a');
+        Observer.Expect('ce1', 'a');
+        Observer.Expect('ce2', 'a');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure XmlDocument_ClearAll_InPage_BaseAndExtensionArray()
+    var
+        Observer: Codeunit "Probe Observer";
+        H: Page "COL ASO Page";
+        X: XmlDocument;
+    begin
+        Initialize();
+
+        Wr(X, 'x');
+        H.FillXD();
+        H.ReplaceXD(X);
+        H.FillExtXD();
+        H.ReplaceExtXD(X);
+        H.DoClearAll();
+        Observer.Observe('cb1', H.ReadXD(1));
+        Observer.Observe('cb2', H.ReadXD(2));
+        Observer.Observe('ce1', H.ReadExtXD(1));
+        Observer.Observe('ce2', H.ReadExtXD(2));
+        Observer.Expect('cb1', 'a');
+        Observer.Expect('cb2', 'a');
+        Observer.Expect('ce1', 'a');
+        Observer.Expect('ce2', 'a');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure XmlDocument_ClearVariable_Page_BaseAndExtensionArray()
+    var
+        Observer: Codeunit "Probe Observer";
+        H: Page "COL ASO Page";
+        X: XmlDocument;
+    begin
+        Initialize();
+
+        Wr(X, 'x');
+        H.FillXD();
+        H.ReplaceXD(X);
+        H.FillExtXD();
+        H.ReplaceExtXD(X);
+        Clear(H);
+        Observer.Observe('cb1', H.ReadXD(1));
+        Observer.Observe('cb2', H.ReadXD(2));
+        Observer.Observe('ce1', H.ReadExtXD(1));
+        Observer.Observe('ce2', H.ReadExtXD(2));
+        Observer.Expect('cb1', '');
+        Observer.Expect('cb2', '');
+        Observer.Expect('ce1', '');
+        Observer.Expect('ce2', '');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure XmlDocument_ResetAndInit_Table_BaseAndExtensionArray()
+    var
+        Observer: Codeunit "Probe Observer";
+        H: Record "COL ASO Row";
+        X: XmlDocument;
+    begin
+        Initialize();
+
+        Wr(X, 'x');
+        H.FillXD();
+        H.ReplaceXD(X);
+        H.FillExtXD();
+        H.ReplaceExtXD(X);
+        H.Init();
+        Observer.Observe('ib1', H.ReadXD(1));
+        Observer.Observe('ib2', H.ReadXD(2));
+        Observer.Observe('ie1', H.ReadExtXD(1));
+        Observer.Observe('ie2', H.ReadExtXD(2));
+        H.Reset();
+        Observer.Observe('rb1', H.ReadXD(1));
+        Observer.Observe('rb2', H.ReadXD(2));
+        Observer.Observe('re1', H.ReadExtXD(1));
+        Observer.Observe('re2', H.ReadExtXD(2));
+        Observer.Expect('ib1', 'a');
+        Observer.Expect('ib2', 'x');
+        Observer.Expect('ie1', 'a');
+        Observer.Expect('ie2', 'x');
+        Observer.Expect('rb1', 'a');
+        Observer.Expect('rb2', 'a');
+        Observer.Expect('re1', 'a');
+        Observer.Expect('re2', 'a');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure XmlDocument_ClearVariable_Report()
+    var
+        Observer: Codeunit "Probe Observer";
+        H: Report "COL ASO Report";
+        X: XmlDocument;
+    begin
+        Initialize();
+
+        Wr(X, 'x');
+        H.FillXD();
+        H.ReplaceXD(X);
+        Clear(H);
+        Observer.Observe('c1', H.ReadXD(1));
+        Observer.Observe('c2', H.ReadXD(2));
+        Observer.Expect('c1', '');
+        Observer.Expect('c2', '');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure XmlDocument_ClearAll_InOwnerOfSharedCodeunit()
+    var
+        Observer: Codeunit "Probe Observer";
+        O: Codeunit "COL ASO Owner";
+        H: Codeunit "COL ASO XD Holder";
+        X: XmlDocument;
+    begin
+        Initialize();
+
+        Wr(X, 'x');
+        O.HandXD(H);
+        H.Fill();
+        H.Replace(X);
+        O.DoClearAll();
+        Observer.Observe('h1', H.Read(1));
+        Observer.Observe('h2', H.Read(2));
+        O.HandXD(H);
+        Observer.Observe('o1', H.Read(1));
+        Observer.Observe('o2', H.Read(2));
+        Observer.Expect('h1', 'a');
+        Observer.Expect('h2', 'a');
+        Observer.Expect('o1', 'a');
+        Observer.Expect('o2', 'a');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure XmlDocument_ClearAll_InOwnerOfOwnCodeunit()
+    var
+        Observer: Codeunit "Probe Observer";
+        O: Codeunit "COL ASO Owner";
+        X: XmlDocument;
+    begin
+        Initialize();
+
+        Wr(X, 'x');
+        O.FillXD(X);
+        Observer.Observe('f2', O.ReadXD(2));
+        O.DoClearAll();
+        Observer.Observe('c1', O.ReadXD(1));
+        Observer.Observe('c2', O.ReadXD(2));
+        Observer.Expect('f2', 'x');
+        Observer.Expect('c1', 'a');
+        Observer.Expect('c2', 'a');
+        Observer.Verify();
+    end;
+
+    [Test]
     procedure XmlDocument_ClearInstance_NewArray()
     var
         Observer: Codeunit "Probe Observer";
@@ -1028,6 +1303,23 @@ codeunit 83090 "COL ASO XD Tests"
         Observer.Expect('b2', 'a');
         Observer.Expect('c1', '');
         Observer.Expect('c2', '');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure XmlDocument_Add_SecondRootThroughOtherElement()
+    var
+        Observer: Codeunit "Probe Observer";
+        B: array[3] of XmlDocument;
+    begin
+        Initialize();
+
+        B[1].Add(XmlElement.Create('a'));
+        asserterror B[2].Add(XmlElement.Create('b'));
+        Observer.Observe('error', GetLastErrorText());
+        Observer.Observe('count1', Format(B[1].GetChildNodes().Count()));
+        Observer.Expect('error', 'The requested operation cannot be performed in this context.');
+        Observer.Expect('count1', '1');
         Observer.Verify();
     end;
 

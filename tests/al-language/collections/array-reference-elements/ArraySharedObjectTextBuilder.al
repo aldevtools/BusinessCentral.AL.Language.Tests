@@ -7,7 +7,7 @@
 // Probe: written against al-runner issue 10653. The elements of an array of TextBuilder share one object (corpus "LRE TextBuilder Tests", same folder). This file
 //   measures what gives an element another object and what gives the shared one back: CopyArray (whole, from position 2, from the array a procedure
 //   returns), `:=` from a variable, an element and a function result, Clear and ClearAll after that, an array, an element or a variable as a by-value
-//   and as a `var` argument, a row of a two-dimensional array, and ClearAll in a table, a page and a report.
+//   and as a `var` argument, a row of a two-dimensional array, ClearAll in a table, a page, a report, an extension and the owner of a codeunit, and Clear and Reset of a record.
 codeunit 83083 "COL ASO TB Holder"
 {
     var
@@ -1004,6 +1004,281 @@ codeunit 83084 "COL ASO TB Tests"
         Observer.Expect('rc1', 'a');
         Observer.Expect('rc2', 'a');
         Observer.Expect('x', 'x');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure TextBuilder_ClearAll_InTableExtension_BaseAndExtensionArray()
+    var
+        Observer: Codeunit "Probe Observer";
+        H: Record "COL ASO Row";
+        X: TextBuilder;
+    begin
+        Initialize();
+
+        Wr(X, 'x');
+        H.FillTB();
+        H.ReplaceTB(X);
+        H.FillExtTB();
+        H.ReplaceExtTB(X);
+        Observer.Observe('fb1', H.ReadTB(1));
+        Observer.Observe('fb2', H.ReadTB(2));
+        Observer.Observe('fe1', H.ReadExtTB(1));
+        Observer.Observe('fe2', H.ReadExtTB(2));
+        H.DoClearAllExt();
+        Observer.Observe('cb1', H.ReadTB(1));
+        Observer.Observe('cb2', H.ReadTB(2));
+        Observer.Observe('ce1', H.ReadExtTB(1));
+        Observer.Observe('ce2', H.ReadExtTB(2));
+        Observer.Expect('fb1', 'a');
+        Observer.Expect('fb2', 'x');
+        Observer.Expect('fe1', 'a');
+        Observer.Expect('fe2', 'x');
+        Observer.Expect('cb1', 'a');
+        Observer.Expect('cb2', 'a');
+        Observer.Expect('ce1', 'a');
+        Observer.Expect('ce2', 'a');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure TextBuilder_ClearAll_InTable_BaseAndExtensionArray()
+    var
+        Observer: Codeunit "Probe Observer";
+        H: Record "COL ASO Row";
+        X: TextBuilder;
+    begin
+        Initialize();
+
+        Wr(X, 'x');
+        H.FillTB();
+        H.ReplaceTB(X);
+        H.FillExtTB();
+        H.ReplaceExtTB(X);
+        H.DoClearAll();
+        Observer.Observe('cb1', H.ReadTB(1));
+        Observer.Observe('cb2', H.ReadTB(2));
+        Observer.Observe('ce1', H.ReadExtTB(1));
+        Observer.Observe('ce2', H.ReadExtTB(2));
+        Observer.Expect('cb1', 'a');
+        Observer.Expect('cb2', 'a');
+        Observer.Expect('ce1', 'a');
+        Observer.Expect('ce2', 'a');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure TextBuilder_ClearVariable_Table_BaseAndExtensionArray()
+    var
+        Observer: Codeunit "Probe Observer";
+        H: Record "COL ASO Row";
+        X: TextBuilder;
+    begin
+        Initialize();
+
+        Wr(X, 'x');
+        H.FillTB();
+        H.ReplaceTB(X);
+        H.FillExtTB();
+        H.ReplaceExtTB(X);
+        Clear(H);
+        Observer.Observe('cb1', H.ReadTB(1));
+        Observer.Observe('cb2', H.ReadTB(2));
+        Observer.Observe('ce1', H.ReadExtTB(1));
+        Observer.Observe('ce2', H.ReadExtTB(2));
+        Observer.Expect('cb1', 'a');
+        Observer.Expect('cb2', 'a');
+        Observer.Expect('ce1', 'a');
+        Observer.Expect('ce2', 'a');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure TextBuilder_ClearAll_InPageExtension_BaseAndExtensionArray()
+    var
+        Observer: Codeunit "Probe Observer";
+        H: Page "COL ASO Page";
+        X: TextBuilder;
+    begin
+        Initialize();
+
+        Wr(X, 'x');
+        H.FillTB();
+        H.ReplaceTB(X);
+        H.FillExtTB();
+        H.ReplaceExtTB(X);
+        Observer.Observe('fb1', H.ReadTB(1));
+        Observer.Observe('fb2', H.ReadTB(2));
+        Observer.Observe('fe1', H.ReadExtTB(1));
+        Observer.Observe('fe2', H.ReadExtTB(2));
+        H.DoClearAllExt();
+        Observer.Observe('cb1', H.ReadTB(1));
+        Observer.Observe('cb2', H.ReadTB(2));
+        Observer.Observe('ce1', H.ReadExtTB(1));
+        Observer.Observe('ce2', H.ReadExtTB(2));
+        Observer.Expect('fb1', 'a');
+        Observer.Expect('fb2', 'x');
+        Observer.Expect('fe1', 'a');
+        Observer.Expect('fe2', 'x');
+        Observer.Expect('cb1', 'a');
+        Observer.Expect('cb2', 'a');
+        Observer.Expect('ce1', 'a');
+        Observer.Expect('ce2', 'a');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure TextBuilder_ClearAll_InPage_BaseAndExtensionArray()
+    var
+        Observer: Codeunit "Probe Observer";
+        H: Page "COL ASO Page";
+        X: TextBuilder;
+    begin
+        Initialize();
+
+        Wr(X, 'x');
+        H.FillTB();
+        H.ReplaceTB(X);
+        H.FillExtTB();
+        H.ReplaceExtTB(X);
+        H.DoClearAll();
+        Observer.Observe('cb1', H.ReadTB(1));
+        Observer.Observe('cb2', H.ReadTB(2));
+        Observer.Observe('ce1', H.ReadExtTB(1));
+        Observer.Observe('ce2', H.ReadExtTB(2));
+        Observer.Expect('cb1', 'a');
+        Observer.Expect('cb2', 'a');
+        Observer.Expect('ce1', 'a');
+        Observer.Expect('ce2', 'a');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure TextBuilder_ClearVariable_Page_BaseAndExtensionArray()
+    var
+        Observer: Codeunit "Probe Observer";
+        H: Page "COL ASO Page";
+        X: TextBuilder;
+    begin
+        Initialize();
+
+        Wr(X, 'x');
+        H.FillTB();
+        H.ReplaceTB(X);
+        H.FillExtTB();
+        H.ReplaceExtTB(X);
+        Clear(H);
+        Observer.Observe('cb1', H.ReadTB(1));
+        Observer.Observe('cb2', H.ReadTB(2));
+        Observer.Observe('ce1', H.ReadExtTB(1));
+        Observer.Observe('ce2', H.ReadExtTB(2));
+        Observer.Expect('cb1', '');
+        Observer.Expect('cb2', '');
+        Observer.Expect('ce1', '');
+        Observer.Expect('ce2', '');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure TextBuilder_ResetAndInit_Table_BaseAndExtensionArray()
+    var
+        Observer: Codeunit "Probe Observer";
+        H: Record "COL ASO Row";
+        X: TextBuilder;
+    begin
+        Initialize();
+
+        Wr(X, 'x');
+        H.FillTB();
+        H.ReplaceTB(X);
+        H.FillExtTB();
+        H.ReplaceExtTB(X);
+        H.Init();
+        Observer.Observe('ib1', H.ReadTB(1));
+        Observer.Observe('ib2', H.ReadTB(2));
+        Observer.Observe('ie1', H.ReadExtTB(1));
+        Observer.Observe('ie2', H.ReadExtTB(2));
+        H.Reset();
+        Observer.Observe('rb1', H.ReadTB(1));
+        Observer.Observe('rb2', H.ReadTB(2));
+        Observer.Observe('re1', H.ReadExtTB(1));
+        Observer.Observe('re2', H.ReadExtTB(2));
+        Observer.Expect('ib1', 'a');
+        Observer.Expect('ib2', 'x');
+        Observer.Expect('ie1', 'a');
+        Observer.Expect('ie2', 'x');
+        Observer.Expect('rb1', 'a');
+        Observer.Expect('rb2', 'a');
+        Observer.Expect('re1', 'a');
+        Observer.Expect('re2', 'a');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure TextBuilder_ClearVariable_Report()
+    var
+        Observer: Codeunit "Probe Observer";
+        H: Report "COL ASO Report";
+        X: TextBuilder;
+    begin
+        Initialize();
+
+        Wr(X, 'x');
+        H.FillTB();
+        H.ReplaceTB(X);
+        Clear(H);
+        Observer.Observe('c1', H.ReadTB(1));
+        Observer.Observe('c2', H.ReadTB(2));
+        Observer.Expect('c1', '');
+        Observer.Expect('c2', '');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure TextBuilder_ClearAll_InOwnerOfSharedCodeunit()
+    var
+        Observer: Codeunit "Probe Observer";
+        O: Codeunit "COL ASO Owner";
+        H: Codeunit "COL ASO TB Holder";
+        X: TextBuilder;
+    begin
+        Initialize();
+
+        Wr(X, 'x');
+        O.HandTB(H);
+        H.Fill();
+        H.Replace(X);
+        O.DoClearAll();
+        Observer.Observe('h1', H.Read(1));
+        Observer.Observe('h2', H.Read(2));
+        O.HandTB(H);
+        Observer.Observe('o1', H.Read(1));
+        Observer.Observe('o2', H.Read(2));
+        Observer.Expect('h1', 'a');
+        Observer.Expect('h2', 'a');
+        Observer.Expect('o1', 'a');
+        Observer.Expect('o2', 'a');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure TextBuilder_ClearAll_InOwnerOfOwnCodeunit()
+    var
+        Observer: Codeunit "Probe Observer";
+        O: Codeunit "COL ASO Owner";
+        X: TextBuilder;
+    begin
+        Initialize();
+
+        Wr(X, 'x');
+        O.FillTB(X);
+        Observer.Observe('f2', O.ReadTB(2));
+        O.DoClearAll();
+        Observer.Observe('c1', O.ReadTB(1));
+        Observer.Observe('c2', O.ReadTB(2));
+        Observer.Expect('f2', 'x');
+        Observer.Expect('c1', 'a');
+        Observer.Expect('c2', 'a');
         Observer.Verify();
     end;
 
