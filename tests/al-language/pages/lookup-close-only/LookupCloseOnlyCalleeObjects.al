@@ -358,3 +358,17 @@ page 51545 "LKV Host2 List"
         exit(true);
     end;
 }
+
+// The publisher the handler calls. Its own, because codeunit "LKS Work" holds the log of the LKS tests.
+codeunit 51548 "LKV Work"
+{
+    procedure Raise()
+    begin
+        OnWork();
+    end;
+
+    [IntegrationEvent(false, false)]
+    local procedure OnWork()
+    begin
+    end;
+}

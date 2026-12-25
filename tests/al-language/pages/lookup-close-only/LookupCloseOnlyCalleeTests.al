@@ -1,7 +1,7 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/testpage/testpage-lookup-method
 // Scope: in-scope
 // Fixtures used: Probe Observer (codeunit 69160); own objects of LookupCloseOnlyCalleeObjects.al (prefix LKV); table "LKS Rel", pages "LKS Look" and
-//   "LKS HostP List", table "LKS HostP" and codeunit "LKS Work" of LookupCloseOnlyShapeObjects.al
+//   "LKS HostP List" and table "LKS HostP" of LookupCloseOnlyShapeObjects.al
 // Probe: al-runner issue 10499, what the code a lookup handler calls leaves behind, next to LookupCloseOnlyShapeTests.al. A List page opened with
 //   OpenEdit, Lookup() on its TableRelation field, a ModalPageHandler that raises an event and then only calls Close(); a manual subscriber of this
 //   codeunit sets one value on the host TestPage. The last four cells have no subscriber: an untouched new row and a property of the looked-up field.
@@ -21,7 +21,7 @@ codeunit 51547 "LKV Lookup Callee Tests"
     var
         Observer: Codeunit "Probe Observer";
         Log: Codeunit "LKV Log";
-        Work: Codeunit "LKS Work";
+        Work: Codeunit "LKV Work";
         GHost: TestPage "LKV Host List";
         GIns: TestPage "LKV HostIns List";
         GTwo: TestPage "LKV Host2 List";
@@ -439,12 +439,12 @@ codeunit 51547 "LKV Lookup Callee Tests"
     procedure H_Raise(var P: TestPage "LKS Look")
     begin
         Log.Handler();
-        Work.Raise(1);
+        Work.Raise();
         P.Close();
     end;
 
-    [EventSubscriber(ObjectType::Codeunit, Codeunit::"LKS Work", 'OnWork', '', false, false)]
-    local procedure OnWorkSubscriber(Kind: Integer)
+    [EventSubscriber(ObjectType::Codeunit, Codeunit::"LKV Work", 'OnWork', '', false, false)]
+    local procedure OnWorkSubscriber()
     begin
         case Mode of
             1 .. 6:
@@ -495,8 +495,15 @@ codeunit 51547 "LKV Lookup Callee Tests"
         Host2: Record "LKV Host2";
         HostP: Record "LKS HostP";
     begin
-        // A test that fails before Verify() leaves its observations behind.
+        // A test that fails leaves its observations, its binding and an open page behind.
         Clear(Observer);
+        if UnbindSubscription(this) then;
+        if not TryClose_Host() then
+            ClearLastError();
+        if not TryClose_Ins() then
+            ClearLastError();
+        if not TryClose_Two() then
+            ClearLastError();
         Rel.DeleteAll();
         Host.DeleteAll();
         HostIns.DeleteAll();
