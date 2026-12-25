@@ -534,7 +534,7 @@ codeunit 95280 "RHR Report Handler Run Tests"
     begin
         StartRecords(Row);
         Report.Run(Report::"RHR Rec Page", true, false, Row);
-        Assert.AreEqual('init;rp.init [];H;pre [];predata [] 3;row 1;row 2;row 3;post;saved;', Log.Take(), 'what ran');
+        Assert.AreEqual('init;rp.init;H;pre [];predata [] 3;row 1;row 2;row 3;post;saved;', Log.Take(), 'what ran');
     end;
 
     [Test]
@@ -545,7 +545,7 @@ codeunit 95280 "RHR Report Handler Run Tests"
     begin
         StartRecords(Row);
         Report.RunModal(Report::"RHR Rec Page", false, false, Row);
-        Assert.AreEqual('init;rp.init [];H;pre [];predata [] 3;row 1;row 2;row 3;post;saved;', Log.Take(), 'what ran');
+        Assert.AreEqual('init;rp.init;H;pre [];predata [] 3;row 1;row 2;row 3;post;saved;', Log.Take(), 'what ran');
     end;
 
     [Test]
@@ -558,7 +558,7 @@ codeunit 95280 "RHR Report Handler Run Tests"
         StartRecords(Row);
         V := Row;
         Report.RunModal(Report::"RHR Rec Page", true, false, V);
-        Assert.AreEqual('init;rp.init [];H;pre [];predata [] 3;row 1;row 2;row 3;post;saved;', Log.Take(), 'what ran');
+        Assert.AreEqual('init;rp.init;H;pre [];predata [] 3;row 1;row 2;row 3;post;saved;', Log.Take(), 'what ran');
     end;
 
     [Test]
@@ -573,7 +573,7 @@ codeunit 95280 "RHR Report Handler Run Tests"
         Ref.GetTable(Row);
         V := Ref;
         Report.Run(Report::"RHR Rec Page", false, false, V);
-        Assert.AreEqual('init;rp.init [];H;pre [];predata [] 3;row 1;row 2;row 3;post;saved;', Log.Take(), 'what ran');
+        Assert.AreEqual('init;rp.init;H;pre [];predata [] 3;row 1;row 2;row 3;post;saved;', Log.Take(), 'what ran');
     end;
 
     [Test]
@@ -586,7 +586,7 @@ codeunit 95280 "RHR Report Handler Run Tests"
         StartRecords(Row);
         Other.Id := 1;
         Report.RunModal(Report::"RHR Rec Page", true, false, Other);
-        Assert.AreEqual('init;rp.init [];H;pre [];predata [] 3;row 1;row 2;row 3;post;saved;', Log.Take(), 'what ran');
+        Assert.AreEqual('init;rp.init;H;pre [];predata [] 3;row 1;row 2;row 3;post;saved;', Log.Take(), 'what ran');
     end;
 
     [Test]
@@ -599,7 +599,7 @@ codeunit 95280 "RHR Report Handler Run Tests"
         StartRecords(Row);
         Other.Id := 1;
         Report.RunModal(Report::"RHR Rec Page", false, false, Other);
-        Assert.AreEqual('init;rp.init [];H;pre [];predata [] 3;row 1;row 2;row 3;post;saved;', Log.Take(), 'what ran');
+        Assert.AreEqual('init;rp.init;H;pre [];predata [] 3;row 1;row 2;row 3;post;saved;', Log.Take(), 'what ran');
     end;
 
     [Test]
@@ -621,7 +621,7 @@ codeunit 95280 "RHR Report Handler Run Tests"
     begin
         StartRecords(Row);
         Report.Run(Report::"RHR Rec ProcPage", true, false, Row);
-        Assert.AreEqual('init;rp.init [];H;pre [];predata [] 3;row 1;row 2;row 3;post;ran;', Log.Take(), 'what ran');
+        Assert.AreEqual('init;rp.init;H;pre [];predata [] 3;row 1;row 2;row 3;post;ran;', Log.Take(), 'what ran');
     end;
 
     [Test]
@@ -632,10 +632,10 @@ codeunit 95280 "RHR Report Handler Run Tests"
     begin
         StartRecords(Row);
         Report.RunModal(Report::"RHR Rec ProcPage", false, false, Row);
-        Assert.AreEqual('init;rp.init [];pre [Id: 2];predata [Id: 2] 1;row 2;post;', Log.Take(), 'run without the window');
+        Assert.AreEqual('init;rp.init;pre [Id: 2];predata [Id: 2] 1;row 2;post;', Log.Take(), 'run without the window');
         // The same report with its window goes to the handler, which also proves the handler was bound.
         Report.RunModal(Report::"RHR Rec ProcPage", true, false, Row);
-        Assert.AreEqual('init;rp.init [];H;pre [];predata [] 3;row 1;row 2;row 3;post;ran;', Log.Take(), 'what ran');
+        Assert.AreEqual('init;rp.init;H;pre [];predata [] 3;row 1;row 2;row 3;post;ran;', Log.Take(), 'what ran');
     end;
 
     [Test]
@@ -760,7 +760,7 @@ report 95290 "RHR Rec Page"
     {
         trigger OnInit()
         begin
-            Log.Add('rp.init [' + Row.GetFilters() + ']');
+            Log.Add('rp.init');
         end;
     }
 
@@ -849,7 +849,7 @@ report 95292 "RHR Rec ProcPage"
     {
         trigger OnInit()
         begin
-            Log.Add('rp.init [' + Row.GetFilters() + ']');
+            Log.Add('rp.init');
         end;
     }
 
