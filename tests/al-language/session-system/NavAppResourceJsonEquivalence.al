@@ -29,11 +29,11 @@
 //   r- a repeated key, w- white space, z- a zero byte, o- an object outside strict JSON, c- characters outside ASCII, q- a key without quotes, n- no object,
 //   b- an object that does not read, s- one value, u- UTF-16. json/AyJsonReadFromTolerant.al reads the same texts and more with ReadFrom of the JSON types from a
 //   Text and an InStream; here GetResourceAsJson and JsonObject.ReadFrom(GetResourceAsText) read them. A Text that AL code builds cannot hold a zero byte, a
-//   resource can, so ObjectCell, ArrayCell and ScalarCell read those files with JsonToken, JsonArray and JsonValue and from an InStream too. Facts:
+//   resource can, so ObjectCell, ArrayCell and ScalarCell read those files with JsonToken, JsonArray and JsonValue and from an InStream too, next to GetResourceAsJson. Facts:
 //   - GetResourceAsJson reads an object as ReadFrom does, in every shape. For every other text it raises the one error above.
 //   - A zero byte before, between and behind the tokens is skipped, from a Text and from an InStream; in a key or a text it stays; in a number or a word the text
 //     is not JSON. So a UTF-16 file without a mark that is read as UTF-8 is an array, a number, a text or an object.
-//   - Without an encoding GetResourceAsJson reads one character per byte (Windows-1252), as GetResourceAsText does: the UTF-8 form of U+00E9 gives two characters.
+//   - Without an encoding GetResourceAsJson reads one character per byte (Windows-1252: the byte 80 is U+20AC), as GetResourceAsText does: the UTF-8 form of U+00E9 gives two characters.
 //   Measured with a standalone app on local BC 28.5 (Linux, W1, en-US session) on 2026-12-25; 27.5 and 29.0 by the CI of the pull request.
 //   Not measured: these files with Windows and MSDos, and with UTF16 other than one. An app holds at most 256 resource files (AL0861).
 // BC versions: 27, 28, 29 by CI
@@ -412,17 +412,17 @@ codeunit 93056 "Resource Json Tests"
     procedure GetResourceAsJson_ZeroByte_RootArray()
     // CLAIM: zero bytes between the tokens of a text that is an array.
     begin
-        ArrayCell('z-root-array', 'same: ok [1,"a"]');
-        ArrayCell('z-utf16be-array', 'same: ok [1]');
+        ArrayCell('z-root-array', 'same: ok [1,"a"] json: E InvalidJsonData The data does not represent a valid JSON token.');
+        ArrayCell('z-utf16be-array', 'same: ok [1] json: E InvalidJsonData The data does not represent a valid JSON token.');
     end;
 
     [Test]
-    procedure GetResourceAsJson_RootValue_WhiteSpaceAndZeroBytes()
-    // CLAIM: white space and zero bytes around a text that is one value.
+    procedure GetResourceAsJson_ZeroByte_RootValue()
+    // CLAIM: zero bytes around a text that is one value.
     begin
-        ScalarCell('s-text-zero', 0, 'same: ok "a"');
-        ScalarCell('s-number-zero', 0, 'same: ok 1');
-        ScalarCell('s-boolean-zero', 0, 'same: ok true');
+        ScalarCell('s-text-zero', 0, 'same: ok "a" json: E InvalidJsonData The data does not represent a valid JSON token.');
+        ScalarCell('s-number-zero', 0, 'same: ok 1 json: E InvalidJsonData The data does not represent a valid JSON token.');
+        ScalarCell('s-boolean-zero', 0, 'same: ok true json: E InvalidJsonData The data does not represent a valid JSON token.');
     end;
 
     [Test]
@@ -507,6 +507,7 @@ codeunit 93056 "Resource Json Tests"
         Cell('c-key', 0, 'same: ok {"Ã©":1}');
         Cell('c-key', 1, 'same: ok {"é":1}');
         Cell('c-byte-a0-before', 0, 'same: ok {"x":1}');
+        Cell('c-byte-80', 0, 'same: ok {"x":"€"}');
     end;
 
     [Test]
@@ -559,7 +560,7 @@ codeunit 93056 "Resource Json Tests"
             Error('%1 => %2', Name, Actual);
     end;
 
-    // The same for a text that starts an array: JsonArray and JsonToken, from the Text and from an InStream of the same file.
+    // The same for a text that starts an array: JsonArray and JsonToken, from the Text and from an InStream of the same file, and GetResourceAsJson.
     local procedure ArrayCell(Name: Text; Expected: Text)
     var
         First: Text;
@@ -570,11 +571,12 @@ codeunit 93056 "Resource Json Tests"
         AddRoute(Actual, First, 'token', Outcome(TryToken(Name, 0, false)));
         AddRoute(Actual, First, 'array stream', Outcome(TryArray(Name, true)));
         AddRoute(Actual, First, 'token stream', Outcome(TryToken(Name, 1, true)));
+        AddRoute(Actual, First, 'json', Outcome(TryJson(Name)));
         if Actual <> Expected then
             Error('%1 => %2', Name, Actual);
     end;
 
-    // A text that is one value: JsonValue and JsonToken, from the Text and from an InStream of the same file.
+    // A text that is one value: JsonValue and JsonToken, from the Text and from an InStream of the same file, and GetResourceAsJson.
     local procedure ScalarCell(Name: Text; Enc: Integer; Expected: Text)
     var
         First: Text;
@@ -585,6 +587,7 @@ codeunit 93056 "Resource Json Tests"
         AddRoute(Actual, First, 'token', Outcome(TryToken(Name, Enc, false)));
         AddRoute(Actual, First, 'value stream', Outcome(TryValue(Name, 1, true)));
         AddRoute(Actual, First, 'token stream', Outcome(TryToken(Name, 1, true)));
+        AddRoute(Actual, First, 'json', Outcome(TryJson(Name)));
         if Actual <> Expected then
             Error('%1 => %2', Name, Actual);
     end;
@@ -604,6 +607,12 @@ codeunit 93056 "Resource Json Tests"
         Result := 'E ' + GetLastErrorCode() + ' ' + GetLastErrorText();
         ClearLastError();
         exit(Result);
+    end;
+
+    [TryFunction]
+    local procedure TryJson(Name: Text)
+    begin
+        NavApp.GetResourceAsJson('jx/' + Name + '.json').WriteTo(Written);
     end;
 
     [TryFunction]

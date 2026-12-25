@@ -6,16 +6,16 @@
 // an empty array element inside an object, Infinity / -Infinity / NaN as property values, and numbers with leading zeros and a fraction: the Boolean
 // returned, the text written back and the JSON type of the value. JsonReadFrom.al pins /* */ comments, [1,,2], [Infinity] and [01].
 // Second probe (al-runner issue 9817, PR 11811), the tests that call ReadAll: whether JsonObject, JsonToken, JsonArray and JsonValue read a text alike, from a Text
-// and from an InStream of its UTF-8 bytes. They do in every cell. Facts:
+// and from an InStream of its UTF-8 bytes. Text and InStream agree in every cell. JsonToken and the typed read differ only where the root is of a kind the type cannot hold. Facts:
 // - A repeated key keeps its first place and takes the last value: for any number and kind of members between, any place, any kind of value (an object is
-//   replaced, not merged), several repeated keys, three times the same key, and at any depth. Keys are compared by their text.
+//   replaced, not merged), several repeated keys, three times the same key, in the root object and one, two and five levels below it. Keys are compared by their text.
 // - Every white space character (codes 9 to 13 and 32, U+0085, U+00A0, U+1680, U+2000 to U+200A, U+2028, U+2029, U+202F, U+205F, U+3000) is a blank before,
 //   between and behind the tokens. U+200B, U+180E and the codes 27 and 31 are not.
-// - A key without quotes holds letters and digits of any script, `_` and `$`, also in the first place.
+// - A key without quotes holds letters and digits, `_` and `$`, also in the first place; outside ASCII measured with U+00E9, U+4E2D and the digits U+FF11 and U+0661.
 // - A `//` comment reads after a brace, a member, a comma and a colon, also when a carriage return ends it, but not between a key and its colon.
 // - A whole number with a leading zero is octal (010 is 8, 08 is not JSON), with a sign it is not (-010 is -10). 01.5 and 01e2 are not JSON, -01.5 is.
 //   0x10 is 16, without a sign and up to 64 bits (0xFFFFFFFFFFFFFFFF is -1). .5, 5. and .5e1 read as decimals, 1e400 as the text Infinity, 1e-400 as 0.0.
-// - The same numbers, `undefined`, Infinity and -Infinity read as a member value at any depth, as an element and as the whole text. An array may have empty elements (`undefined`).
+// - The same numbers, `undefined`, Infinity and -Infinity read as a member value in the root object and one and five levels below it, as an element and as the whole text. An array may have empty elements (`undefined`).
 // Measured with a standalone app on local BC 28.5 (Linux, W1, en-US session) on 2026-12-25; 27.5 and 29.0 by the CI of the pull request.
 // BC versions: 27, 28, 29 (corpus CI)
 
@@ -264,6 +264,7 @@ codeunit 80504 "LT AY Json ReadFrom Tolerant"
         Assert.AreEqual('ok {"n":{"a":5,"b":4}}', ReadAll('object', '{"n":{"a":1,"b":2,"a":3,"b":4,"a":5}}'), 'r-nested-two-three');
         Assert.AreEqual('ok {"n":[{"a":3,"b":2}]}', ReadAll('object', '{"n":[{"a":1,"b":2,"a":3}]}'), 'r-nested-in-array');
         Assert.AreEqual('ok {"m":{"n":{"a":3,"b":2}}}', ReadAll('object', '{"m":{"n":{"a":1,"b":2,"a":3}}}'), 'r-nested-deeper');
+        Assert.AreEqual('ok {"a":{"b":[{"c":{"d":{"k":3,"l":2}}}]}}', ReadAll('object', '{"a":{"b":[{"c":{"d":{"k":1,"l":2,"k":3}}}]}}'), 'r-nested-five-levels');
         Assert.AreEqual('ok {"a":{"b":3,"a":2},"b":2}', ReadAll('object', '{"a":{"a":1,"b":2,"a":3},"b":2,"a":{"b":1,"a":2,"b":3}}'), 'r-nested-and-root');
     end;
 
@@ -397,8 +398,8 @@ codeunit 80504 "LT AY Json ReadFrom Tolerant"
     end;
 
     [Test]
-    procedure ReadFrom_RootValue_WhiteSpaceAndZeroBytes()
-    // CLAIM: white space and zero bytes around a text that is one value.
+    procedure ReadFrom_WhiteSpace_RootValue()
+    // CLAIM: white space around a text that is one value.
     begin
         Assert.AreEqual('ok "a"', ReadAll('scalar', C(11) + '"a"' + C(11)), 's-text-vertical-tab');
         Assert.AreEqual('ok 1', ReadAll('scalar', C(12) + '1' + C(12)), 's-number-form-feed');
@@ -496,6 +497,7 @@ codeunit 80504 "LT AY Json ReadFrom Tolerant"
         Assert.AreEqual('ok {"o":{"a":[0.5,5.0,16,-1.5,"Infinity",undefined,"Infinity","-Infinity"]}}', ReadAll('object', '{"o":{"a":[.5,5.,0x10,-01.5,1e400,undefined,Infinity,-Infinity]}}'), 'o-deeper-elements');
         Assert.AreEqual('E InvalidJsonData The data does not represent a valid JSON token.', ReadAll('object', '{"o":{"a":01.5}}'), 'o-deeper-leading-zero-fraction');
         Assert.AreEqual('ok {"o":{"a":[undefined,1]}}', ReadAll('object', '{"o":{"a":[,1]}}'), 'o-deeper-empty-element');
+        Assert.AreEqual('ok {"a":{"b":[{"c":{"d":{"e":0.5,"f":5.0,"g":16,"h":-1.5,"i":"Infinity","j":undefined,"k":"Infinity","l":"-Infinity","m":8,"n":[undefined,1]}}}]}}', ReadAll('object', '{"a":{"b":[{"c":{"d":{"e":.5,"f":5.,"g":0x10,"h":-01.5,"i":1e400,"j":undefined,"k":Infinity,"l":-Infinity,"m":010,"n":[,1]}}}]}}'), 'o-five-levels');
     end;
 
     [Test]
@@ -559,6 +561,9 @@ codeunit 80504 "LT AY Json ReadFrom Tolerant"
         Assert.AreEqual('ok {"a":1}', ReadAll('object', '{"a":// c' + C(10) + '1}'), 'o-comment-colon');
         Assert.AreEqual('E InvalidJsonData The data does not represent a valid JSON token.', ReadAll('object', '{"a"// c' + C(10) + ':1}'), 'o-comment-key');
         Assert.AreEqual('ok {"a":1}', ReadAll('object', '{// c' + C(13) + '"a":1}'), 'o-comment-return');
+        Assert.AreEqual('ok {"a":1}', ReadAll('object', '{"a":1 // c' + C(13) + '}'), 'o-comment-member-return');
+        Assert.AreEqual('ok {"a":1,"b":2}', ReadAll('object', '{"a":1,// c' + C(13) + '"b":2}'), 'o-comment-comma-return');
+        Assert.AreEqual('ok {"a":1}', ReadAll('object', '{"a":// c' + C(13) + '1}'), 'o-comment-colon-return');
         Assert.AreEqual('ok {"a":1}', ReadAll('object', '{// c' + C(10) + '// d' + C(10) + '"a":1}'), 'o-comment-two');
         Assert.AreEqual('E InvalidJsonData The data does not represent a valid JSON token.', ReadAll('object', '{"a":1 // c }'), 'o-comment-open-end');
         Assert.AreEqual('ok {"a":[1,2]}', ReadAll('object', '{"a":[1,// c' + C(10) + '2]}'), 'o-comment-in-array');
@@ -581,6 +586,8 @@ codeunit 80504 "LT AY Json ReadFrom Tolerant"
         Assert.AreEqual('ok {"aé":1}', ReadAll('object', '{aé:1}'), 'q-letter-later');
         Assert.AreEqual('ok {"中":1}', ReadAll('object', '{' + C(20013) + ':1}'), 'q-han');
         Assert.AreEqual('ok {"a１":1}', ReadAll('object', '{a' + C(65297) + ':1}'), 'q-other-digit');
+        Assert.AreEqual('ok {"１":1}', ReadAll('object', '{' + C(65297) + ':1}'), 'q-other-digit-first');
+        Assert.AreEqual('ok {"١a":1}', ReadAll('object', '{' + C(1633) + 'a:1}'), 'q-arabic-digit-first');
         Assert.AreEqual('E InvalidJsonData The data does not represent a valid JSON token.', ReadAll('object', '{a' + C(178) + ':1}'), 'q-superscript');
         Assert.AreEqual('E InvalidJsonData The data does not represent a valid JSON token.', ReadAll('object', '{ae' + C(769) + ':1}'), 'q-combining');
         Assert.AreEqual('E InvalidJsonData The data does not represent a valid JSON token.', ReadAll('object', '{' + C(8220) + 'x' + C(8221) + ':1}'), 'q-smart-quotes');
