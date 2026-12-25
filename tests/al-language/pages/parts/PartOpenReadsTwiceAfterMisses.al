@@ -7,7 +7,7 @@
 // Probe (al-runner issue 10741, review of runner PR 11654): the three cells of PartOpenReadsTwiceOpenPage.al whose OnOpenPage
 //   ends with FindFirst or Get, after their second read: a host GoToRecord and GoToKey to a row the table does not hold,
 //   another value typed into the host's field, the part's First then Previous (no row before), and the part's Next then
-//   the host's First. Each then Close. The host table has one row `A`.
+//   the host's First. Each then Close. The host table has one row `A`; the typed-value tests also read its rows.
 //   The log is that of the walker of PartOpenReadsTwiceOpenPage.al: a whole window of 40 rows from day d is written W<d>;.
 // BC versions: 27-29
 
@@ -396,8 +396,19 @@ codeunit 68140 "PAG HM After Misses Tests"
             Result := Result.Replace(MovesWindow(Day), 'W' + Format(Day) + ';');
     end;
 
+    local procedure MovesStepUp() Result: Text
+    var
+        Day: Integer;
+    begin
+        Result := 'R30;R10;';
+        for Day := 9 downto 1 do
+            Result += 'N(-1)=-1:' + Format(Day) + ';R' + Format(Day) + ';';
+        Result += 'N(-1)=0:1;';
+    end;
+
+    // CLAIM: after the second read at the open, a GoToRecord to a row the host table does not hold answers No, reads the part once, and Close reads the part's row.
     [Test]
-    procedure OpenView_CardFindFirst_HostGoToRecordMissing_Close()
+    procedure OpenView_CardFindFirst_HostGoToRecordMissing_ReadsPartOnce()
     var
         Walker: Codeunit "PAG HM Walker";
         HostRow: Record "LT SF Day Host";
@@ -417,11 +428,15 @@ codeunit 68140 "PAG HM After Misses Tests"
         Host.Close();
         Observer.Observe('close', MovesSqueeze(Walker.Take()));
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', 'A|30|O28;U(G);F(=>)=Y:30;W30;R30;F(=>)=Y:30;W30;');
+        Observer.Expect('Host GoToRecord', 'No|A|30|U(G);R30;F(=>)=Y:30;W30;');
+        Observer.Expect('close', 'R30;');
+        Observer.Verify();
     end;
 
+    // CLAIM: after the second read at the open, a GoToKey to a key the host table does not hold answers No, reads the part once, and Close reads the part's row.
     [Test]
-    procedure OpenView_CardFindFirst_HostGoToKeyMissing_Close()
+    procedure OpenView_CardFindFirst_HostGoToKeyMissing_ReadsPartOnce()
     var
         Walker: Codeunit "PAG HM Walker";
         Host: TestPage "PAG HM First Card Host";
@@ -439,16 +454,19 @@ codeunit 68140 "PAG HM After Misses Tests"
         Host.Close();
         Observer.Observe('close', MovesSqueeze(Walker.Take()));
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', 'A|30|O28;U(G);F(=>)=Y:30;W30;R30;F(=>)=Y:30;W30;');
+        Observer.Expect('Host GoToKey', 'No|A|30|U(G);R30;F(=>)=Y:30;W30;');
+        Observer.Expect('close', 'R30;');
+        Observer.Verify();
     end;
 
+    // CLAIM: after the second read at the open, another value typed into the host's key field leaves the field and the row as they were, and Close reads the part's row.
     [Test]
-    procedure OpenView_CardFindFirst_HostTypeOtherCode_Close()
+    procedure OpenView_CardFindFirst_HostTypeOtherCode_KeepsTheRow()
     var
         Walker: Codeunit "PAG HM Walker";
         HostRow: Record "LT SF Day Host";
         Host: TestPage "PAG HM First Card Host";
-        Moved: Boolean;
     begin
         Initialize();
         // A warm open first, as PartOpenReadsTwiceOpenPage.al's cells.
@@ -458,18 +476,23 @@ codeunit 68140 "PAG HM After Misses Tests"
         Host.OpenView();
         Observer.Observe('open', Host.Code.Value() + '|' + Host.Lines."Day No.".Value() + '|' + MovesSqueeze(Walker.Take()));
         Host.Code.SetValue('B');
-        Moved := true;
-        Observer.Observe('type Code', Format(Moved) + '|' + Host.Code.Value() + '|' + Host.Lines."Day No.".Value() + '|' + MovesSqueeze(Walker.Take()));
+        Observer.Observe('type Code', Host.Code.Value() + '|' + Host.Lines."Day No.".Value() + '|' + MovesSqueeze(Walker.Take()));
         Observer.Observe('rows after type', Format(HostRow.Get('A')) + '|' + Format(HostRow.Get('B')) + '|' + Format(HostRow.Count()));
         Host.Close();
         Observer.Observe('close', MovesSqueeze(Walker.Take()));
         Observer.Observe('rows after close', Format(HostRow.Get('A')) + '|' + Format(HostRow.Get('B')) + '|' + Format(HostRow.Count()));
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', 'A|30|O28;U(G);F(=>)=Y:30;W30;R30;F(=>)=Y:30;W30;');
+        Observer.Expect('type Code', 'A|30|');
+        Observer.Expect('rows after type', 'Yes|No|1');
+        Observer.Expect('close', 'R30;');
+        Observer.Expect('rows after close', 'Yes|No|1');
+        Observer.Verify();
     end;
 
+    // CLAIM: after the second read at the open, the part's Previous on the first row answers No and reads nothing, and Close reads nothing.
     [Test]
-    procedure OpenView_CardFindFirst_PartFirstThenPrevious_Close()
+    procedure OpenView_CardFindFirst_PartFirstThenPrevious_PreviousReadsNothing()
     var
         Walker: Codeunit "PAG HM Walker";
         Host: TestPage "PAG HM First Card Host";
@@ -489,11 +512,16 @@ codeunit 68140 "PAG HM After Misses Tests"
         Host.Close();
         Observer.Observe('close', MovesSqueeze(Walker.Take()));
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', 'A|30|O28;U(G);F(=>)=Y:30;W30;R30;F(=>)=Y:30;W30;');
+        Observer.Expect('First', 'Yes|A|1|' + MovesStepUp());
+        Observer.Expect('Previous', 'No|A|1|');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
+    // CLAIM: after the second read at the open, the host's First after the part's Next reads the part from the row the Next left it on, and Close reads that row.
     [Test]
-    procedure OpenView_CardFindFirst_PartNextThenHostFirst_Close()
+    procedure OpenView_CardFindFirst_PartNextThenHostFirst_RefillsFromRow31()
     var
         Walker: Codeunit "PAG HM Walker";
         Host: TestPage "PAG HM First Card Host";
@@ -513,11 +541,16 @@ codeunit 68140 "PAG HM After Misses Tests"
         Host.Close();
         Observer.Observe('close', MovesSqueeze(Walker.Take()));
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', 'A|30|O28;U(G);F(=>)=Y:30;W30;R30;F(=>)=Y:30;W30;');
+        Observer.Expect('Next', 'Yes|A|31|');
+        Observer.Expect('Host First', 'Yes|A|31|U(G);R31;F(=>)=Y:31;W31;');
+        Observer.Expect('close', 'R31;');
+        Observer.Verify();
     end;
 
+    // CLAIM: after the second read at the open, a GoToRecord to a row the host table does not hold answers No, reads the part once, and Close reads the part's row.
     [Test]
-    procedure OpenView_CardGetDay29_HostGoToRecordMissing_Close()
+    procedure OpenView_CardGetDay29_HostGoToRecordMissing_ReadsPartOnce()
     var
         Walker: Codeunit "PAG HM Walker";
         HostRow: Record "LT SF Day Host";
@@ -537,11 +570,15 @@ codeunit 68140 "PAG HM After Misses Tests"
         Host.Close();
         Observer.Observe('close', MovesSqueeze(Walker.Take()));
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', 'A|30|O29;U(G);F(=>)=Y:30;W30;R30;F(=>)=Y:30;W30;');
+        Observer.Expect('Host GoToRecord', 'No|A|30|U(G);R30;F(=>)=Y:30;W30;');
+        Observer.Expect('close', 'R30;');
+        Observer.Verify();
     end;
 
+    // CLAIM: after the second read at the open, a GoToKey to a key the host table does not hold answers No, reads the part once, and Close reads the part's row.
     [Test]
-    procedure OpenView_CardGetDay29_HostGoToKeyMissing_Close()
+    procedure OpenView_CardGetDay29_HostGoToKeyMissing_ReadsPartOnce()
     var
         Walker: Codeunit "PAG HM Walker";
         Host: TestPage "PAG HM Get Card Host";
@@ -559,16 +596,19 @@ codeunit 68140 "PAG HM After Misses Tests"
         Host.Close();
         Observer.Observe('close', MovesSqueeze(Walker.Take()));
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', 'A|30|O29;U(G);F(=>)=Y:30;W30;R30;F(=>)=Y:30;W30;');
+        Observer.Expect('Host GoToKey', 'No|A|30|U(G);R30;F(=>)=Y:30;W30;');
+        Observer.Expect('close', 'R30;');
+        Observer.Verify();
     end;
 
+    // CLAIM: after the second read at the open, another value typed into the host's key field leaves the field and the row as they were, and Close reads the part's row.
     [Test]
-    procedure OpenView_CardGetDay29_HostTypeOtherCode_Close()
+    procedure OpenView_CardGetDay29_HostTypeOtherCode_KeepsTheRow()
     var
         Walker: Codeunit "PAG HM Walker";
         HostRow: Record "LT SF Day Host";
         Host: TestPage "PAG HM Get Card Host";
-        Moved: Boolean;
     begin
         Initialize();
         // A warm open first, as PartOpenReadsTwiceOpenPage.al's cells.
@@ -578,18 +618,23 @@ codeunit 68140 "PAG HM After Misses Tests"
         Host.OpenView();
         Observer.Observe('open', Host.Code.Value() + '|' + Host.Lines."Day No.".Value() + '|' + MovesSqueeze(Walker.Take()));
         Host.Code.SetValue('B');
-        Moved := true;
-        Observer.Observe('type Code', Format(Moved) + '|' + Host.Code.Value() + '|' + Host.Lines."Day No.".Value() + '|' + MovesSqueeze(Walker.Take()));
+        Observer.Observe('type Code', Host.Code.Value() + '|' + Host.Lines."Day No.".Value() + '|' + MovesSqueeze(Walker.Take()));
         Observer.Observe('rows after type', Format(HostRow.Get('A')) + '|' + Format(HostRow.Get('B')) + '|' + Format(HostRow.Count()));
         Host.Close();
         Observer.Observe('close', MovesSqueeze(Walker.Take()));
         Observer.Observe('rows after close', Format(HostRow.Get('A')) + '|' + Format(HostRow.Get('B')) + '|' + Format(HostRow.Count()));
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', 'A|30|O29;U(G);F(=>)=Y:30;W30;R30;F(=>)=Y:30;W30;');
+        Observer.Expect('type Code', 'A|30|');
+        Observer.Expect('rows after type', 'Yes|No|1');
+        Observer.Expect('close', 'R30;');
+        Observer.Expect('rows after close', 'Yes|No|1');
+        Observer.Verify();
     end;
 
+    // CLAIM: after the second read at the open, the part's Previous on the first row answers No and reads nothing, and Close reads nothing.
     [Test]
-    procedure OpenView_CardGetDay29_PartFirstThenPrevious_Close()
+    procedure OpenView_CardGetDay29_PartFirstThenPrevious_PreviousReadsNothing()
     var
         Walker: Codeunit "PAG HM Walker";
         Host: TestPage "PAG HM Get Card Host";
@@ -609,11 +654,16 @@ codeunit 68140 "PAG HM After Misses Tests"
         Host.Close();
         Observer.Observe('close', MovesSqueeze(Walker.Take()));
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', 'A|30|O29;U(G);F(=>)=Y:30;W30;R30;F(=>)=Y:30;W30;');
+        Observer.Expect('First', 'Yes|A|1|' + MovesStepUp());
+        Observer.Expect('Previous', 'No|A|1|');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
+    // CLAIM: after the second read at the open, the host's First after the part's Next reads the part from the row the Next left it on, and Close reads that row.
     [Test]
-    procedure OpenView_CardGetDay29_PartNextThenHostFirst_Close()
+    procedure OpenView_CardGetDay29_PartNextThenHostFirst_RefillsFromRow31()
     var
         Walker: Codeunit "PAG HM Walker";
         Host: TestPage "PAG HM Get Card Host";
@@ -633,11 +683,16 @@ codeunit 68140 "PAG HM After Misses Tests"
         Host.Close();
         Observer.Observe('close', MovesSqueeze(Walker.Take()));
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', 'A|30|O29;U(G);F(=>)=Y:30;W30;R30;F(=>)=Y:30;W30;');
+        Observer.Expect('Next', 'Yes|A|31|');
+        Observer.Expect('Host First', 'Yes|A|31|U(G);R31;F(=>)=Y:31;W31;');
+        Observer.Expect('close', 'R31;');
+        Observer.Verify();
     end;
 
+    // CLAIM: after the second read at the open, a GoToRecord to a row the host table does not hold answers No, reads the part once, and Close reads the part's row.
     [Test]
-    procedure OpenEdit_PlusFindFirst_HostGoToRecordMissing_Close()
+    procedure OpenEdit_PlusFindFirst_HostGoToRecordMissing_ReadsPartOnce()
     var
         Walker: Codeunit "PAG HM Walker";
         HostRow: Record "LT SF Day Host";
@@ -657,11 +712,15 @@ codeunit 68140 "PAG HM After Misses Tests"
         Host.Close();
         Observer.Observe('close', MovesSqueeze(Walker.Take()));
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', 'A|30|O28;U(G);F(=>)=Y:30;W30;R30;F(=>)=Y:30;W30;');
+        Observer.Expect('Host GoToRecord', 'No|A|30|U(G);R30;F(=>)=Y:30;W30;');
+        Observer.Expect('close', 'R30;');
+        Observer.Verify();
     end;
 
+    // CLAIM: after the second read at the open, a GoToKey to a key the host table does not hold answers No, reads the part once, and Close reads the part's row.
     [Test]
-    procedure OpenEdit_PlusFindFirst_HostGoToKeyMissing_Close()
+    procedure OpenEdit_PlusFindFirst_HostGoToKeyMissing_ReadsPartOnce()
     var
         Walker: Codeunit "PAG HM Walker";
         Host: TestPage "PAG HM First Host";
@@ -679,16 +738,19 @@ codeunit 68140 "PAG HM After Misses Tests"
         Host.Close();
         Observer.Observe('close', MovesSqueeze(Walker.Take()));
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', 'A|30|O28;U(G);F(=>)=Y:30;W30;R30;F(=>)=Y:30;W30;');
+        Observer.Expect('Host GoToKey', 'No|A|30|U(G);R30;F(=>)=Y:30;W30;');
+        Observer.Expect('close', 'R30;');
+        Observer.Verify();
     end;
 
+    // CLAIM: after the second read at the open, another value typed into the host's key field leaves the field and the row as they were, and Close reads the part's row.
     [Test]
-    procedure OpenEdit_PlusFindFirst_HostTypeOtherCode_Close()
+    procedure OpenEdit_PlusFindFirst_HostTypeOtherCode_KeepsTheRow()
     var
         Walker: Codeunit "PAG HM Walker";
         HostRow: Record "LT SF Day Host";
         Host: TestPage "PAG HM First Host";
-        Moved: Boolean;
     begin
         Initialize();
         // A warm open first, as PartOpenReadsTwiceOpenPage.al's cells.
@@ -698,18 +760,23 @@ codeunit 68140 "PAG HM After Misses Tests"
         Host.OpenEdit();
         Observer.Observe('open', Host.Code.Value() + '|' + Host.Lines."Day No.".Value() + '|' + MovesSqueeze(Walker.Take()));
         Host.Code.SetValue('B');
-        Moved := true;
-        Observer.Observe('type Code', Format(Moved) + '|' + Host.Code.Value() + '|' + Host.Lines."Day No.".Value() + '|' + MovesSqueeze(Walker.Take()));
+        Observer.Observe('type Code', Host.Code.Value() + '|' + Host.Lines."Day No.".Value() + '|' + MovesSqueeze(Walker.Take()));
         Observer.Observe('rows after type', Format(HostRow.Get('A')) + '|' + Format(HostRow.Get('B')) + '|' + Format(HostRow.Count()));
         Host.Close();
         Observer.Observe('close', MovesSqueeze(Walker.Take()));
         Observer.Observe('rows after close', Format(HostRow.Get('A')) + '|' + Format(HostRow.Get('B')) + '|' + Format(HostRow.Count()));
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', 'A|30|O28;U(G);F(=>)=Y:30;W30;R30;F(=>)=Y:30;W30;');
+        Observer.Expect('type Code', 'A|30|');
+        Observer.Expect('rows after type', 'Yes|No|1');
+        Observer.Expect('close', 'R30;');
+        Observer.Expect('rows after close', 'Yes|No|1');
+        Observer.Verify();
     end;
 
+    // CLAIM: after the second read at the open, the part's Previous on the first row answers No and reads nothing, and Close reads nothing.
     [Test]
-    procedure OpenEdit_PlusFindFirst_PartFirstThenPrevious_Close()
+    procedure OpenEdit_PlusFindFirst_PartFirstThenPrevious_PreviousReadsNothing()
     var
         Walker: Codeunit "PAG HM Walker";
         Host: TestPage "PAG HM First Host";
@@ -729,11 +796,16 @@ codeunit 68140 "PAG HM After Misses Tests"
         Host.Close();
         Observer.Observe('close', MovesSqueeze(Walker.Take()));
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', 'A|30|O28;U(G);F(=>)=Y:30;W30;R30;F(=>)=Y:30;W30;');
+        Observer.Expect('First', 'Yes|A|1|' + MovesStepUp());
+        Observer.Expect('Previous', 'No|A|1|');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
+    // CLAIM: after the second read at the open, the host's First after the part's Next reads the part from the row the Next left it on, and Close reads that row.
     [Test]
-    procedure OpenEdit_PlusFindFirst_PartNextThenHostFirst_Close()
+    procedure OpenEdit_PlusFindFirst_PartNextThenHostFirst_RefillsFromRow31()
     var
         Walker: Codeunit "PAG HM Walker";
         Host: TestPage "PAG HM First Host";
@@ -753,6 +825,10 @@ codeunit 68140 "PAG HM After Misses Tests"
         Host.Close();
         Observer.Observe('close', MovesSqueeze(Walker.Take()));
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', 'A|30|O28;U(G);F(=>)=Y:30;W30;R30;F(=>)=Y:30;W30;');
+        Observer.Expect('Next', 'Yes|A|31|');
+        Observer.Expect('Host First', 'Yes|A|31|U(G);R31;F(=>)=Y:31;W31;');
+        Observer.Expect('close', 'R31;');
+        Observer.Verify();
     end;
 }
