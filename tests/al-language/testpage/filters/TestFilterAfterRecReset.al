@@ -17,12 +17,15 @@
 //     the same after Reset and a cleared SetRange; after a SetRange of another value the walk shows SADDLE, WHEEL, WHEEL.
 //   - A trigger armed before the filter has already run during the arm action. A test filter set after page code set
 //     Rec to WHEEL shows SADDLE.
-//   - The host's own CurrPage.Update(false) or (true) after the change does not: the part still shows the test filter.
-//   - A second host action reads the test filter back on the part's Rec, before the test calls the part again.
+//   - After Reset or a SetRange of another value, the host's own CurrPage.Update(false) or (true) does not change that:
+//     the part still shows the test filter.
+//   - After Reset or a SetRange of another value, a second host action reads the test filter back on the part's Rec,
+//     before the test calls the part again.
 //   - A host action filters a field the test did not filter (SetRange on Qty): without the part's CurrPage.Update that
 //     filter is gone at the part's next action and only the test's filter is on Rec; with it, both stay. A List's own
 //     action keeps both without it.
-//   - A FilterGroup(2) filter page code adds stays and narrows the rows the test filter shows.
+//   - A FilterGroup(2) filter page code adds stays and narrows the rows the test filter shows. Measured on a List's own
+//     action, from the trigger pages, and by a host action only on a temporary part on a host without a source table.
 //   - Rec.Copy of an unfiltered record: a List's own action without Update shows a blank line first and Rec then counts
 //     a fifth row; from OnAfterGetRecord the walk shows BELL, CHAIN, SADDLE, a blank and then all four rows (up to the 8 lines).
 // Not measured: the full cross of the groups (each cell varies few facts from a base), the trigger pages over a temporary
