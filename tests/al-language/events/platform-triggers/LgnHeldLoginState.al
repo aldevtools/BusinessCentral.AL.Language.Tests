@@ -307,6 +307,7 @@ codeunit 85649 "LHS Probe"
         OnTell(Answers);
         Observer.Observe('bound subscribers', Answers);
         Observer.Observe('a login drew from the sequence since the anchor', Format(NumberSequence.Current('LHSSeq') > Get('SEQUENCE')));
+        Observer.Observe('sequence still at the anchor value', Format(NumberSequence.Current('LHSSeq') = Get('SEQUENCE')));
         if IsolatedStorage.Get('LHS', DataScope::Module, Stored) then;
         Observer.Observe('isolated storage', Stored);
         Observer.Observe('table every login fills', Digest(Database::"LHS Fill"));
@@ -352,6 +353,7 @@ codeunit 85650 "LHS Anchor"
         Observer.Expect('single instance', 'tag-0');
         Observer.Expect('bound subscribers', 'bound-0;');
         Observer.Expect('a login drew from the sequence since the anchor', 'No');
+        Observer.Expect('sequence still at the anchor value', 'Yes');
         Observer.Expect('isolated storage', 'stored-0');
         Observer.Expect('table every login fills', '2:1=login-r1;2=login-r2;');
         Observer.Expect('table a login fills once', '2:1=login-r1;2=login-r2;');
@@ -403,6 +405,7 @@ codeunit 85651 "LHS Changer"
         Observer.Expect('single instance', 'tag-0');
         Observer.Expect('bound subscribers', 'bound-0;');
         Observer.Expect('a login drew from the sequence since the anchor', 'No');
+        Observer.Expect('sequence still at the anchor value', 'Yes');
         Observer.Expect('isolated storage', 'stored-0');
         Observer.Expect('table every login fills', '2:1=login-r1;2=changed;');
         Observer.Expect('table a login fills once', '2:1=login-r1;2=changed;');
@@ -428,6 +431,7 @@ codeunit 85652 "LHS Read Disabled"
         Observer.Expect('single instance', 'tag-0');
         Observer.Expect('bound subscribers', 'bound-0;');
         Observer.Expect('a login drew from the sequence since the anchor', 'No');
+        Observer.Expect('sequence still at the anchor value', 'Yes');
         Observer.Expect('isolated storage', 'stored-0');
         Observer.Expect('table every login fills', '2:1=login-r1;2=changed;');
         Observer.Expect('table a login fills once', '2:1=login-r1;2=changed;');
@@ -446,6 +450,7 @@ codeunit 85652 "LHS Read Disabled"
         Observer.Expect('single instance', 'tag-0');
         Observer.Expect('bound subscribers', 'bound-0;');
         Observer.Expect('a login drew from the sequence since the anchor', 'No');
+        Observer.Expect('sequence still at the anchor value', 'Yes');
         Observer.Expect('isolated storage', 'stored-0');
         Observer.Expect('table every login fills', '2:1=login-r1;2=changed;');
         Observer.Expect('table a login fills once', '2:1=login-r1;2=changed;');
@@ -471,6 +476,7 @@ codeunit 85653 "LHS Read Codeunit"
         Observer.Expect('single instance', 'tag-0');
         Observer.Expect('bound subscribers', 'bound-0;');
         Observer.Expect('a login drew from the sequence since the anchor', 'No');
+        Observer.Expect('sequence still at the anchor value', 'Yes');
         Observer.Expect('isolated storage', 'stored-0');
         Observer.Expect('table every login fills', '2:1=login-r1;2=changed;');
         Observer.Expect('table a login fills once', '2:1=login-r1;2=changed;');
@@ -489,6 +495,7 @@ codeunit 85653 "LHS Read Codeunit"
         Observer.Expect('single instance', 'tag-0');
         Observer.Expect('bound subscribers', 'bound-0;');
         Observer.Expect('a login drew from the sequence since the anchor', 'No');
+        Observer.Expect('sequence still at the anchor value', 'Yes');
         Observer.Expect('isolated storage', 'stored-0');
         Observer.Expect('table every login fills', '2:1=login-r1;2=changed;');
         Observer.Expect('table a login fills once', '2:1=login-r1;2=changed;');
@@ -514,6 +521,7 @@ codeunit 85654 "LHS Read Function"
         Observer.Expect('single instance', 'tag-0');
         Observer.Expect('bound subscribers', 'bound-0;');
         Observer.Expect('a login drew from the sequence since the anchor', 'No');
+        Observer.Expect('sequence still at the anchor value', 'Yes');
         Observer.Expect('isolated storage', 'stored-0');
         Observer.Expect('table every login fills', '2:1=login-r1;2=changed;');
         Observer.Expect('table a login fills once', '2:1=login-r1;2=changed;');
@@ -532,6 +540,7 @@ codeunit 85654 "LHS Read Function"
         Observer.Expect('single instance', 'tag-0');
         Observer.Expect('bound subscribers', 'bound-0;');
         Observer.Expect('a login drew from the sequence since the anchor', 'No');
+        Observer.Expect('sequence still at the anchor value', 'Yes');
         Observer.Expect('isolated storage', 'stored-0');
         Observer.Expect('table every login fills', '2:1=login-r1;2=changed;');
         Observer.Expect('table a login fills once', '2:1=login-r1;2=changed;');
@@ -557,6 +566,7 @@ codeunit 85655 "LHS Runner A"
         Observer.Expect('single instance', 'tag-1');
         Observer.Expect('bound subscribers', 'bound-1;');
         Observer.Expect('a login drew from the sequence since the anchor', 'Yes');
+        Observer.Expect('sequence still at the anchor value', 'No');
         Observer.Expect('isolated storage', 'stored-1');
         Observer.Expect('table every login fills', '2:1=login-r1;2=login-r2;');
         Observer.Expect('table a login fills once', '2:1=login-r1;2=changed;');
@@ -597,6 +607,7 @@ codeunit 85656 "LHS Runner B"
         Observer.Expect('single instance', 'tag-1');
         Observer.Expect('bound subscribers', 'bound-1;');
         Observer.Expect('a login drew from the sequence since the anchor', 'Yes');
+        Observer.Expect('sequence still at the anchor value', 'No');
         Observer.Expect('isolated storage', 'stored-1');
         Observer.Expect('table every login fills', '2:1=login-r1;2=login-r2;');
         Observer.Expect('table a login fills once', '2:1=login-r1;2=changed;');
