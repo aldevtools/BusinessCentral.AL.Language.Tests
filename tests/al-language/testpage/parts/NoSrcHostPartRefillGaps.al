@@ -6,7 +6,23 @@
 // al-runner issue, #11239; follows NoSrcHostPartFilter.al). The host action Build refills the part with WHEEL and SADDLE and
 // ends in CurrPage.Update(false); the other actions do the same with other rows. A look is First and the value shown, then
 // Next and the value shown. A walk is First and the value shown, then Next and the value shown until Next answers No.
-// Observe round: every test ends in Probe Observer Finish and fails with the values BC produced.
+// Result: the same values on BC 27.5, 28.5 and 29.0, no version guard. Every call and every Close succeeds. A blank line
+//   below is Next answering Yes with an empty value; the Next after it answers No.
+//   OpenView, a filter SADDLE set on the empty part: First and Next answer No, the value is empty. After Build, the filter
+//   SADDLE again walks SADDLE, blank; after BuildTwoWheels the filter WHEEL walks WHEEL, WHEEL, blank; after Build the filter
+//   BELL, which matches no row, answers First No and Next No. That last test shows the same values before and after Build,
+//   so it does not by itself show that Build ran.
+//   OpenView, a value read before that first filter returns an empty value, and the later calls give the same values:
+//   nothing on the empty part, then WHEEL, blank for the filter WHEEL after Build.
+//   OpenEdit, Build, the filter SADDLE, a first look, a second refill, then SetCurrentKey("Component No.") as the first part
+//   call after it: the walk shows every row of the refilled part by Component No., the rows the SADDLE filter hid included.
+//   After WHEEL and SADDLE: SADDLE, WHEEL, blank, whether the first look was First alone, ended on a second SADDLE row, or
+//   walked until Next answered No (with one or two SADDLE rows). After WHEEL alone: WHEEL, blank. After the five rows: BOLT,
+//   NUT, SADDLE, SEAT, WHEEL, blank.
+// Not measured: other page types for host or part, a host with a source table, a part over a stored table, the empty-part
+// filter sequences through OpenEdit, the SetCurrentKey sequences through OpenView, a filter matching more than two rows,
+// other fields, other keys, Ascending, a first look ending elsewhere than above, other rows after the second refill, a value
+// read before the first filter on a part with rows, and Previous or Last.
 
 // local object: a host without a source table, with refills that leave other rows, is the shape under test.
 page 67407 "PAG NSG Host"
@@ -91,8 +107,8 @@ codeunit 67408 "PAG NSG Tests"
     end;
 
     [Test]
-    procedure ViewHost_EmptyPartFiltered_BuildThenSameValue()
-    // CLAIM: observe a filter on the empty part, the action, then the same filter value again.
+    procedure ViewHost_EmptyPartFiltered_BuildThenSameValue_ShowsRowThenBlankLine()
+    // CLAIM: a filter set on the empty part shows nothing, and the same value set again after Build walks SADDLE, then the blank line.
     var
         Host: TestPage "PAG NSG Host";
     begin
@@ -104,12 +120,22 @@ codeunit 67408 "PAG NSG Tests"
         Step(Host, 'step 3', 'saddle');
         Walk(Host, 'second');
         Step(Host, 'close', 'close');
-        Observer.Finish();
+        Observer.Expect('empty first', 'No');
+        Observer.Expect('empty value', '');
+        Observer.Expect('empty next', 'No');
+        Observer.Expect('empty after next', '');
+        Observer.Expect('second first', 'Yes');
+        Observer.Expect('second value', 'SADDLE');
+        Observer.Expect('second next 1', 'Yes');
+        Observer.Expect('second after next 1', '');
+        Observer.Expect('second next 2', 'No');
+        Observer.Expect('second after next 2', '');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure ViewHost_EmptyPartFiltered_BuildThenNoRowValue()
-    // CLAIM: observe a filter on the empty part, the action, then a value that matches no row.
+    procedure ViewHost_EmptyPartFiltered_BuildThenNoRowValue_ShowsNoRow()
+    // CLAIM: after a filter on the empty part and Build, a value that matches no row leaves First and Next answering No.
     var
         Host: TestPage "PAG NSG Host";
     begin
@@ -121,12 +147,20 @@ codeunit 67408 "PAG NSG Tests"
         Step(Host, 'step 3', 'bell');
         Walk(Host, 'second');
         Step(Host, 'close', 'close');
-        Observer.Finish();
+        Observer.Expect('empty first', 'No');
+        Observer.Expect('empty value', '');
+        Observer.Expect('empty next', 'No');
+        Observer.Expect('empty after next', '');
+        Observer.Expect('second first', 'No');
+        Observer.Expect('second value', '');
+        Observer.Expect('second next 1', 'No');
+        Observer.Expect('second after next 1', '');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure ViewHost_EmptyPartFiltered_BuildThenTwoRowValue()
-    // CLAIM: observe a filter on the empty part, the action, then a value that matches two rows.
+    procedure ViewHost_EmptyPartFiltered_BuildThenTwoRowValue_ShowsBothThenBlankLine()
+    // CLAIM: after a filter on the empty part and a refill, a value that matches two rows walks both, then the blank line.
     var
         Host: TestPage "PAG NSG Host";
     begin
@@ -138,12 +172,24 @@ codeunit 67408 "PAG NSG Tests"
         Step(Host, 'step 3', 'wheel');
         Walk(Host, 'second');
         Step(Host, 'close', 'close');
-        Observer.Finish();
+        Observer.Expect('empty first', 'No');
+        Observer.Expect('empty value', '');
+        Observer.Expect('empty next', 'No');
+        Observer.Expect('empty after next', '');
+        Observer.Expect('second first', 'Yes');
+        Observer.Expect('second value', 'WHEEL');
+        Observer.Expect('second next 1', 'Yes');
+        Observer.Expect('second after next 1', 'WHEEL');
+        Observer.Expect('second next 2', 'Yes');
+        Observer.Expect('second after next 2', '');
+        Observer.Expect('second next 3', 'No');
+        Observer.Expect('second after next 3', '');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure EditHost_FirstOnly_SetCurrentKeyRightAfterSecondAction()
-    // CLAIM: observe SetCurrentKey right after the second action when the first look was First alone.
+    procedure EditHost_SetCurrentKeyAfterRefill_FirstOnlyLook_ShowsBothRows()
+    // CLAIM: after a first look of First alone and a second refill, SetCurrentKey walks SADDLE, WHEEL, then the blank line.
     var
         Host: TestPage "PAG NSG Host";
     begin
@@ -156,12 +202,22 @@ codeunit 67408 "PAG NSG Tests"
         Step(Host, 'step 4', 'key');
         Walk(Host, 'key');
         Step(Host, 'close', 'close');
-        Observer.Finish();
+        Observer.Expect('saddle first', 'Yes');
+        Observer.Expect('saddle value', 'SADDLE');
+        Observer.Expect('key first', 'Yes');
+        Observer.Expect('key value', 'SADDLE');
+        Observer.Expect('key next 1', 'Yes');
+        Observer.Expect('key after next 1', 'WHEEL');
+        Observer.Expect('key next 2', 'Yes');
+        Observer.Expect('key after next 2', '');
+        Observer.Expect('key next 3', 'No');
+        Observer.Expect('key after next 3', '');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure EditHost_NextOntoSecondRow_SetCurrentKeyRightAfterSecondAction()
-    // CLAIM: observe SetCurrentKey right after the second action when the first look ended on a second SADDLE row.
+    procedure EditHost_SetCurrentKeyAfterRefill_LookOnSecondSaddle_ShowsBothRows()
+    // CLAIM: after a first look that ended on a second SADDLE row and a second refill, SetCurrentKey walks SADDLE, WHEEL, then the blank line.
     var
         Host: TestPage "PAG NSG Host";
     begin
@@ -174,12 +230,24 @@ codeunit 67408 "PAG NSG Tests"
         Step(Host, 'step 4', 'key');
         Walk(Host, 'key');
         Step(Host, 'close', 'close');
-        Observer.Finish();
+        Observer.Expect('saddle first', 'Yes');
+        Observer.Expect('saddle value', 'SADDLE');
+        Observer.Expect('saddle next', 'Yes');
+        Observer.Expect('saddle after next', 'SADDLE');
+        Observer.Expect('key first', 'Yes');
+        Observer.Expect('key value', 'SADDLE');
+        Observer.Expect('key next 1', 'Yes');
+        Observer.Expect('key after next 1', 'WHEEL');
+        Observer.Expect('key next 2', 'Yes');
+        Observer.Expect('key after next 2', '');
+        Observer.Expect('key next 3', 'No');
+        Observer.Expect('key after next 3', '');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure EditHost_WalkedToNo_SetCurrentKeyRightAfterSecondAction()
-    // CLAIM: observe SetCurrentKey right after the second action when the first look walked until Next answered No.
+    procedure EditHost_SetCurrentKeyAfterRefill_WalkedLook_ShowsBothRows()
+    // CLAIM: after a first look walked until Next answered No and a second refill, SetCurrentKey walks SADDLE, WHEEL, then the blank line.
     var
         Host: TestPage "PAG NSG Host";
     begin
@@ -192,12 +260,26 @@ codeunit 67408 "PAG NSG Tests"
         Step(Host, 'step 4', 'key');
         Walk(Host, 'key');
         Step(Host, 'close', 'close');
-        Observer.Finish();
+        Observer.Expect('saddle first', 'Yes');
+        Observer.Expect('saddle value', 'SADDLE');
+        Observer.Expect('saddle next 1', 'Yes');
+        Observer.Expect('saddle after next 1', '');
+        Observer.Expect('saddle next 2', 'No');
+        Observer.Expect('saddle after next 2', '');
+        Observer.Expect('key first', 'Yes');
+        Observer.Expect('key value', 'SADDLE');
+        Observer.Expect('key next 1', 'Yes');
+        Observer.Expect('key after next 1', 'WHEEL');
+        Observer.Expect('key next 2', 'Yes');
+        Observer.Expect('key after next 2', '');
+        Observer.Expect('key next 3', 'No');
+        Observer.Expect('key after next 3', '');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure EditHost_TwoSaddlesWalkedToNo_SetCurrentKeyRightAfterSecondAction()
-    // CLAIM: observe the same with two SADDLE rows at the first look.
+    procedure EditHost_SetCurrentKeyAfterRefill_WalkedTwoSaddlesLook_ShowsBothRows()
+    // CLAIM: after a first look walked over two SADDLE rows and a second refill, SetCurrentKey walks SADDLE, WHEEL, then the blank line.
     var
         Host: TestPage "PAG NSG Host";
     begin
@@ -210,12 +292,28 @@ codeunit 67408 "PAG NSG Tests"
         Step(Host, 'step 4', 'key');
         Walk(Host, 'key');
         Step(Host, 'close', 'close');
-        Observer.Finish();
+        Observer.Expect('saddle first', 'Yes');
+        Observer.Expect('saddle value', 'SADDLE');
+        Observer.Expect('saddle next 1', 'Yes');
+        Observer.Expect('saddle after next 1', 'SADDLE');
+        Observer.Expect('saddle next 2', 'Yes');
+        Observer.Expect('saddle after next 2', '');
+        Observer.Expect('saddle next 3', 'No');
+        Observer.Expect('saddle after next 3', '');
+        Observer.Expect('key first', 'Yes');
+        Observer.Expect('key value', 'SADDLE');
+        Observer.Expect('key next 1', 'Yes');
+        Observer.Expect('key after next 1', 'WHEEL');
+        Observer.Expect('key next 2', 'Yes');
+        Observer.Expect('key after next 2', '');
+        Observer.Expect('key next 3', 'No');
+        Observer.Expect('key after next 3', '');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure EditHost_SecondRefillOneRow_SetCurrentKeyRightAfter()
-    // CLAIM: observe SetCurrentKey right after a second action that leaves one row.
+    procedure EditHost_SetCurrentKeyAfterRefillToWheel_ShowsWheel()
+    // CLAIM: after a second refill that leaves only WHEEL, SetCurrentKey walks WHEEL, then the blank line, although the SADDLE filter was set before it.
     var
         Host: TestPage "PAG NSG Host";
     begin
@@ -228,12 +326,22 @@ codeunit 67408 "PAG NSG Tests"
         Step(Host, 'step 4', 'key');
         Walk(Host, 'key');
         Step(Host, 'close', 'close');
-        Observer.Finish();
+        Observer.Expect('saddle first', 'Yes');
+        Observer.Expect('saddle value', 'SADDLE');
+        Observer.Expect('saddle next', 'Yes');
+        Observer.Expect('saddle after next', '');
+        Observer.Expect('key first', 'Yes');
+        Observer.Expect('key value', 'WHEEL');
+        Observer.Expect('key next 1', 'Yes');
+        Observer.Expect('key after next 1', '');
+        Observer.Expect('key next 2', 'No');
+        Observer.Expect('key after next 2', '');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure EditHost_SecondRefillFiveRows_SetCurrentKeyRightAfter()
-    // CLAIM: observe SetCurrentKey right after a second action that leaves five rows.
+    procedure EditHost_SetCurrentKeyAfterRefillToFive_ShowsFiveByComponent()
+    // CLAIM: after a second refill that leaves five rows, SetCurrentKey walks all five by Component No., then the blank line.
     var
         Host: TestPage "PAG NSG Host";
     begin
@@ -246,12 +354,30 @@ codeunit 67408 "PAG NSG Tests"
         Step(Host, 'step 4', 'key');
         Walk(Host, 'key');
         Step(Host, 'close', 'close');
-        Observer.Finish();
+        Observer.Expect('saddle first', 'Yes');
+        Observer.Expect('saddle value', 'SADDLE');
+        Observer.Expect('saddle next', 'Yes');
+        Observer.Expect('saddle after next', '');
+        Observer.Expect('key first', 'Yes');
+        Observer.Expect('key value', 'BOLT');
+        Observer.Expect('key next 1', 'Yes');
+        Observer.Expect('key after next 1', 'NUT');
+        Observer.Expect('key next 2', 'Yes');
+        Observer.Expect('key after next 2', 'SADDLE');
+        Observer.Expect('key next 3', 'Yes');
+        Observer.Expect('key after next 3', 'SEAT');
+        Observer.Expect('key next 4', 'Yes');
+        Observer.Expect('key after next 4', 'WHEEL');
+        Observer.Expect('key next 5', 'Yes');
+        Observer.Expect('key after next 5', '');
+        Observer.Expect('key next 6', 'No');
+        Observer.Expect('key after next 6', '');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure ViewHost_EmptyPartReadBeforeFilter()
-    // CLAIM: observe a value read of the part control before the first filter on the empty part.
+    procedure ViewHost_EmptyPartReadBeforeFilter_ReadsEmptyValue()
+    // CLAIM: a value read before the first filter on the empty part returns an empty value, and after Build the filter WHEEL shows WHEEL, then the blank line.
     var
         Host: TestPage "PAG NSG Host";
     begin
@@ -264,7 +390,16 @@ codeunit 67408 "PAG NSG Tests"
         Step(Host, 'step 3', 'wheel');
         Look(Host, 'wheel');
         Step(Host, 'close', 'close');
-        Observer.Finish();
+        Observer.Expect('before', '');
+        Observer.Expect('saddle first', 'No');
+        Observer.Expect('saddle value', '');
+        Observer.Expect('saddle next', 'No');
+        Observer.Expect('saddle after next', '');
+        Observer.Expect('wheel first', 'Yes');
+        Observer.Expect('wheel value', 'WHEEL');
+        Observer.Expect('wheel next', 'Yes');
+        Observer.Expect('wheel after next', '');
+        Observer.Verify();
     end;
 
     local procedure Step(var Host: TestPage "PAG NSG Host"; Name: Text; What: Text)
