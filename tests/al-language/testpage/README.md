@@ -9,6 +9,7 @@ The TestPage and TestPart API: opening, navigating, fields and actions, filters,
 - `lifecycle/`: opening, closing and page variables (6 AL files).
 - `notifications-and-control-values/`: notification handlers, control values read as decimal or text, role center TestPage (3 AL files).
 - `new-write-setvalue/`: writes between TestPage.New and SetValue, and when the new row is stored (1 AL file).
+- `new-header-control-setvalue/`: SetValue and Value after TestPage.New on a List or Worksheet header control bound to a page variable or a global record field (2 AL files).
 - `new-setvalue-insert/`: whether SetValue after TestPage.New inserts the new row, per host page type, part, route and typed field (1 AL file).
 - `parts/`: page parts and subpages (49 AL files).
 - `control-value-line-breaks/`: Value() of a text control (field, Text variable, MultiLine, RichContent) holding line breaks and markup, and the SetValue round trip (2 AL files).
