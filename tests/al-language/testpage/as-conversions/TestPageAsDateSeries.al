@@ -45,9 +45,33 @@ codeunit 69655 "LT ADS Series Tests"
     end;
 
     [Test]
+    procedure TestField_AsDate_WholeSeries_MinusTenToTwenty_More1()
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    procedure TestField_AsDate_WholeSeries_MinusTenToTwenty_More2()
+    begin
+        Observer.More();
+    end;
+
+    [Test]
     procedure TestField_AsDate_WholeSeries_TwentyOneToSeventy()
     begin
         Series('21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64,65,66,67,68,69,70');
+    end;
+
+    [Test]
+    procedure TestField_AsDate_WholeSeries_TwentyOneToSeventy_More1()
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    procedure TestField_AsDate_WholeSeries_TwentyOneToSeventy_More2()
+    begin
+        Observer.More();
     end;
 
     [Test]
@@ -57,9 +81,33 @@ codeunit 69655 "LT ADS Series Tests"
     end;
 
     [Test]
+    procedure TestField_AsDate_WholeSeries_AroundHundreds_More1()
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    procedure TestField_AsDate_WholeSeries_AroundHundreds_More2()
+    begin
+        Observer.More();
+    end;
+
+    [Test]
     procedure TestField_AsDate_WholeSeries_AroundThousands()
     begin
         Series('300,301,310,311,312,313,365,366,367,400,401,499,500,501,600,601,700,731,800,900,999,1000,1001,1002,1011,1012,1022,1023,1024,1025,1100,1101,1201,1230,1231,1232,1300,1301');
+    end;
+
+    [Test]
+    procedure TestField_AsDate_WholeSeries_AroundThousands_More1()
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    procedure TestField_AsDate_WholeSeries_AroundThousands_More2()
+    begin
+        Observer.More();
     end;
 
     [Test]
@@ -69,9 +117,33 @@ codeunit 69655 "LT ADS Series Tests"
     end;
 
     [Test]
+    procedure TestField_AsDate_WholeSeries_Large_More1()
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    procedure TestField_AsDate_WholeSeries_Large_More2()
+    begin
+        Observer.More();
+    end;
+
+    [Test]
     procedure TestField_AsDate_WholeSeries_LargeNegative()
     begin
         Series('-11,-12,-20,-99,-100,-101,-365,-999,-1000,-1001,-10000,-100000,-2147483647');
+    end;
+
+    [Test]
+    procedure TestField_AsDate_WholeSeries_LargeNegative_More1()
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    procedure TestField_AsDate_WholeSeries_LargeNegative_More2()
+    begin
+        Observer.More();
     end;
 
     [Test]
@@ -87,7 +159,19 @@ codeunit 69655 "LT ADS Series Tests"
             ReadBig(Item);
         end;
         P.Close();
-        Observer.Verify();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure TestField_AsDate_WholeBig_ResultPerValue_More1()
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    procedure TestField_AsDate_WholeBig_ResultPerValue_More2()
+    begin
+        Observer.More();
     end;
 
     local procedure Series(Numbers: Text)
@@ -102,7 +186,7 @@ codeunit 69655 "LT ADS Series Tests"
             Read(Item);
         end;
         P.Close();
-        Observer.Verify();
+        Observer.Finish();
     end;
 
     local procedure Read(Item: Text)
@@ -112,7 +196,7 @@ codeunit 69655 "LT ADS Series Tests"
         if TryNum(Answer) then
             Observer.Observe(Item, 'ok ' + Answer)
         else
-            Observer.ObserveError(Item);
+            ObserveRaised(Item);
     end;
 
     local procedure ReadBig(Item: Text)
@@ -122,6 +206,16 @@ codeunit 69655 "LT ADS Series Tests"
         if TryBig(Answer) then
             Observer.Observe(Item, 'ok ' + Answer)
         else
+            ObserveRaised(Item);
+    end;
+
+    // The code alone for the known DateInvalid, so that a series fits few pieces; any other error with its text.
+    local procedure ObserveRaised(Item: Text)
+    begin
+        if GetLastErrorCode() = 'DateInvalid' then begin
+            Observer.Observe(Item, 'DateInvalid');
+            ClearLastError();
+        end else
             Observer.ObserveError(Item);
     end;
 

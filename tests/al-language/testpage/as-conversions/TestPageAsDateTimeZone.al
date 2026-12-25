@@ -146,6 +146,7 @@ codeunit 69657 "LT ADS Zone Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;
+    RequiredTestIsolation = Disabled;
 
     var
         Observer: Codeunit "Probe Observer";
@@ -157,9 +158,21 @@ codeunit 69657 "LT ADS Zone Tests"
     end;
 
     [Test]
+    procedure TestField_AsDateTime_TimeUtcZone_Background_More1()
+    begin
+        Observer.More();
+    end;
+
+    [Test]
     procedure TestField_AsDateTime_TimeIndia_Background()
     begin
         RunInZone('india', 'India Standard Time');
+    end;
+
+    [Test]
+    procedure TestField_AsDateTime_TimeIndia_Background_More1()
+    begin
+        Observer.More();
     end;
 
     [Test]
@@ -169,9 +182,21 @@ codeunit 69657 "LT ADS Zone Tests"
     end;
 
     [Test]
+    procedure TestField_AsDateTime_TimePacific_Background_More1()
+    begin
+        Observer.More();
+    end;
+
+    [Test]
     procedure TestField_AsDateTime_TimeWestEurope_Background()
     begin
         RunInZone('europe', 'W. Europe Standard Time');
+    end;
+
+    [Test]
+    procedure TestField_AsDateTime_TimeWestEurope_Background_More1()
+    begin
+        Observer.More();
     end;
 
     local procedure RunInZone(Run: Text[30]; Zone: Text)
@@ -182,9 +207,10 @@ codeunit 69657 "LT ADS Zone Tests"
         Saved: Record "User Personalization";
         SessionId: Integer;
         HadRow: Boolean;
+        Started: Boolean;
         Tries: Integer;
     begin
-        Result.DeleteAll();
+        Initialize();
         HadRow := Saved.Get(UserSecurityId());
         if HadRow then begin
             UserPers := Saved;
@@ -197,11 +223,15 @@ codeunit 69657 "LT ADS Zone Tests"
         end;
         Commit();
         Param.Run := Run;
-        Session.StartSession(SessionId, Codeunit::"LT ADS Zone Worker", CompanyName(), Param);
-        while Session.IsSessionActive(SessionId) and (Tries < 600) do begin
-            Sleep(100);
-            Tries += 1;
-        end;
+        ClearLastError();
+        Started := TryStart(SessionId, Param);
+        Observer.Observe('start_ok', Format(Started));
+        Observer.ObserveError('start');
+        if Started then
+            while Session.IsSessionActive(SessionId) and (Tries < 600) do begin
+                Sleep(100);
+                Tries += 1;
+            end;
         if HadRow then begin
             UserPers.Get(UserSecurityId());
             UserPers."Time Zone" := Saved."Time Zone";
@@ -216,6 +246,20 @@ codeunit 69657 "LT ADS Zone Tests"
             repeat
                 Observer.Observe(Result.Item, Result.Answer);
             until Result.Next() = 0;
-        Observer.Verify();
+        Observer.Finish();
+    end;
+
+    local procedure Initialize()
+    var
+        Result: Record "LT ADS Result";
+    begin
+        Result.DeleteAll();
+    end;
+
+    // Trapped, so that a refused start still restores the time zone.
+    [TryFunction]
+    local procedure TryStart(var SessionId: Integer; var Param: Record "LT ADS Result")
+    begin
+        Session.StartSession(SessionId, Codeunit::"LT ADS Zone Worker", CompanyName(), Param);
     end;
 }
