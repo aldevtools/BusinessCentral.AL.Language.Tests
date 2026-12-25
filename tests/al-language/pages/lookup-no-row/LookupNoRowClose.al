@@ -1,4 +1,4 @@
-table 69150 "LT NR Line"
+table 69150 "LT NR Lookup Line"
 {
     fields
     {
@@ -11,7 +11,7 @@ table 69150 "LT NR Line"
 page 69151 "LT NR WsTemp"
 {
     PageType = Worksheet;
-    SourceTable = "LT NR Line";
+    SourceTable = "LT NR Lookup Line";
     SourceTableTemporary = true;
     InsertAllowed = false;
     DeleteAllowed = false;
@@ -51,7 +51,7 @@ page 69151 "LT NR WsTemp"
         Fill := NewFill;
     end;
 
-    procedure Sel(var Line: Record "LT NR Line")
+    procedure Sel(var Line: Record "LT NR Lookup Line")
     begin
         CurrPage.SetSelectionFilter(Line);
     end;
@@ -69,7 +69,7 @@ page 69151 "LT NR WsTemp"
 page 69152 "LT NR WsDb"
 {
     PageType = Worksheet;
-    SourceTable = "LT NR Line";
+    SourceTable = "LT NR Lookup Line";
 
     InsertAllowed = false;
     DeleteAllowed = false;
@@ -109,7 +109,7 @@ page 69152 "LT NR WsDb"
         Fill := NewFill;
     end;
 
-    procedure Sel(var Line: Record "LT NR Line")
+    procedure Sel(var Line: Record "LT NR Lookup Line")
     begin
         CurrPage.SetSelectionFilter(Line);
     end;
@@ -118,7 +118,7 @@ page 69152 "LT NR WsDb"
 page 69153 "LT NR List"
 {
     PageType = List;
-    SourceTable = "LT NR Line";
+    SourceTable = "LT NR Lookup Line";
 
     Editable = false;
 
@@ -157,7 +157,7 @@ page 69153 "LT NR List"
         Fill := NewFill;
     end;
 
-    procedure Sel(var Line: Record "LT NR Line")
+    procedure Sel(var Line: Record "LT NR Lookup Line")
     begin
         CurrPage.SetSelectionFilter(Line);
     end;
@@ -255,8 +255,8 @@ codeunit 69150 "LT NR Tests"
     [HandlerFunctions('HWsT')]
     procedure WsT_E_OK()
     var
-        Line: Record "LT NR Line";
-        SelLine: Record "LT NR Line";
+        Line: Record "LT NR Lookup Line";
+        SelLine: Record "LT NR Lookup Line";
         Pg: Page "LT NR WsTemp";
         Result: Action;
     begin
@@ -283,8 +283,8 @@ codeunit 69150 "LT NR Tests"
     [HandlerFunctions('HWsT')]
     procedure WsT_E_Cancel()
     var
-        Line: Record "LT NR Line";
-        SelLine: Record "LT NR Line";
+        Line: Record "LT NR Lookup Line";
+        SelLine: Record "LT NR Lookup Line";
         Pg: Page "LT NR WsTemp";
         Result: Action;
     begin
@@ -311,8 +311,8 @@ codeunit 69150 "LT NR Tests"
     [HandlerFunctions('HWsT')]
     procedure WsT_F_OK()
     var
-        Line: Record "LT NR Line";
-        SelLine: Record "LT NR Line";
+        Line: Record "LT NR Lookup Line";
+        SelLine: Record "LT NR Lookup Line";
         Pg: Page "LT NR WsTemp";
         Result: Action;
     begin
@@ -339,8 +339,8 @@ codeunit 69150 "LT NR Tests"
     [HandlerFunctions('HWsT')]
     procedure WsT_F_Cancel()
     var
-        Line: Record "LT NR Line";
-        SelLine: Record "LT NR Line";
+        Line: Record "LT NR Lookup Line";
+        SelLine: Record "LT NR Lookup Line";
         Pg: Page "LT NR WsTemp";
         Result: Action;
     begin
@@ -367,8 +367,8 @@ codeunit 69150 "LT NR Tests"
     [HandlerFunctions('HWsT')]
     procedure WsT_D_OK()
     var
-        Line: Record "LT NR Line";
-        SelLine: Record "LT NR Line";
+        Line: Record "LT NR Lookup Line";
+        SelLine: Record "LT NR Lookup Line";
         Pg: Page "LT NR WsTemp";
         Result: Action;
     begin
@@ -395,8 +395,8 @@ codeunit 69150 "LT NR Tests"
     [HandlerFunctions('HWsT')]
     procedure WsT_D_Cancel()
     var
-        Line: Record "LT NR Line";
-        SelLine: Record "LT NR Line";
+        Line: Record "LT NR Lookup Line";
+        SelLine: Record "LT NR Lookup Line";
         Pg: Page "LT NR WsTemp";
         Result: Action;
     begin
@@ -423,8 +423,8 @@ codeunit 69150 "LT NR Tests"
     [HandlerFunctions('HWs')]
     procedure Ws_E_OK()
     var
-        Line: Record "LT NR Line";
-        SelLine: Record "LT NR Line";
+        Line: Record "LT NR Lookup Line";
+        SelLine: Record "LT NR Lookup Line";
         Pg: Page "LT NR WsDb";
         Result: Action;
     begin
@@ -450,8 +450,8 @@ codeunit 69150 "LT NR Tests"
     [HandlerFunctions('HWs')]
     procedure Ws_E_Cancel()
     var
-        Line: Record "LT NR Line";
-        SelLine: Record "LT NR Line";
+        Line: Record "LT NR Lookup Line";
+        SelLine: Record "LT NR Lookup Line";
         Pg: Page "LT NR WsDb";
         Result: Action;
     begin
@@ -477,8 +477,8 @@ codeunit 69150 "LT NR Tests"
     [HandlerFunctions('HWs')]
     procedure Ws_F_OK()
     var
-        Line: Record "LT NR Line";
-        SelLine: Record "LT NR Line";
+        Line: Record "LT NR Lookup Line";
+        SelLine: Record "LT NR Lookup Line";
         Pg: Page "LT NR WsDb";
         Result: Action;
     begin
@@ -508,8 +508,8 @@ codeunit 69150 "LT NR Tests"
     [HandlerFunctions('HWs')]
     procedure Ws_C_OK()
     var
-        Line: Record "LT NR Line";
-        SelLine: Record "LT NR Line";
+        Line: Record "LT NR Lookup Line";
+        SelLine: Record "LT NR Lookup Line";
         Pg: Page "LT NR WsDb";
         Result: Action;
     begin
@@ -541,8 +541,8 @@ codeunit 69150 "LT NR Tests"
     [HandlerFunctions('HWs')]
     procedure Ws_D_OK()
     var
-        Line: Record "LT NR Line";
-        SelLine: Record "LT NR Line";
+        Line: Record "LT NR Lookup Line";
+        SelLine: Record "LT NR Lookup Line";
         Pg: Page "LT NR WsDb";
         Result: Action;
     begin
@@ -572,8 +572,8 @@ codeunit 69150 "LT NR Tests"
     [HandlerFunctions('HList')]
     procedure List_E_OK()
     var
-        Line: Record "LT NR Line";
-        SelLine: Record "LT NR Line";
+        Line: Record "LT NR Lookup Line";
+        SelLine: Record "LT NR Lookup Line";
         Pg: Page "LT NR List";
         Result: Action;
     begin
@@ -599,8 +599,8 @@ codeunit 69150 "LT NR Tests"
     [HandlerFunctions('HList')]
     procedure List_E_OK_NoLookup()
     var
-        Line: Record "LT NR Line";
-        SelLine: Record "LT NR Line";
+        Line: Record "LT NR Lookup Line";
+        SelLine: Record "LT NR Lookup Line";
         Pg: Page "LT NR List";
         Result: Action;
     begin
@@ -626,8 +626,8 @@ codeunit 69150 "LT NR Tests"
     [HandlerFunctions('HList')]
     procedure List_E_Cancel_NoLookup()
     var
-        Line: Record "LT NR Line";
-        SelLine: Record "LT NR Line";
+        Line: Record "LT NR Lookup Line";
+        SelLine: Record "LT NR Lookup Line";
         Pg: Page "LT NR List";
         Result: Action;
     begin
@@ -653,8 +653,8 @@ codeunit 69150 "LT NR Tests"
     [HandlerFunctions('HList')]
     procedure List_F_OK()
     var
-        Line: Record "LT NR Line";
-        SelLine: Record "LT NR Line";
+        Line: Record "LT NR Lookup Line";
+        SelLine: Record "LT NR Lookup Line";
         Pg: Page "LT NR List";
         Result: Action;
     begin
@@ -684,8 +684,8 @@ codeunit 69150 "LT NR Tests"
     [HandlerFunctions('HList')]
     procedure List_C_OK()
     var
-        Line: Record "LT NR Line";
-        SelLine: Record "LT NR Line";
+        Line: Record "LT NR Lookup Line";
+        SelLine: Record "LT NR Lookup Line";
         Pg: Page "LT NR List";
         Result: Action;
     begin

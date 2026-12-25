@@ -2,7 +2,7 @@
 page 72668 "LT NR S WP"
 {
     PageType = Worksheet;
-    SourceTable = "LT NR Line";
+    SourceTable = "LT NR Lookup Line";
     
 
     layout
@@ -17,7 +17,7 @@ page 72668 "LT NR S WP"
         }
     }
 
-    procedure Sel(var Line: Record "LT NR Line")
+    procedure Sel(var Line: Record "LT NR Lookup Line")
     begin
         CurrPage.SetSelectionFilter(Line);
     end;
@@ -26,7 +26,7 @@ page 72668 "LT NR S WP"
 page 72669 "LT NR S LT"
 {
     PageType = List;
-    SourceTable = "LT NR Line";
+    SourceTable = "LT NR Lookup Line";
     SourceTableTemporary = true;
     Editable = false;
 
@@ -42,7 +42,7 @@ page 72669 "LT NR S LT"
         }
     }
 
-    procedure Sel(var Line: Record "LT NR Line")
+    procedure Sel(var Line: Record "LT NR Lookup Line")
     begin
         CurrPage.SetSelectionFilter(Line);
     end;
@@ -51,7 +51,7 @@ page 72669 "LT NR S LT"
 page 72727 "LT NR S CA"
 {
     PageType = Card;
-    SourceTable = "LT NR Line";
+    SourceTable = "LT NR Lookup Line";
     
 
     layout
@@ -66,7 +66,7 @@ page 72727 "LT NR S CA"
         }
     }
 
-    procedure Sel(var Line: Record "LT NR Line")
+    procedure Sel(var Line: Record "LT NR Lookup Line")
     begin
         CurrPage.SetSelectionFilter(Line);
     end;
@@ -75,7 +75,7 @@ page 72727 "LT NR S CA"
 page 72728 "LT NR S CE"
 {
     PageType = Card;
-    SourceTable = "LT NR Line";
+    SourceTable = "LT NR Lookup Line";
     Editable = false;
 
     layout
@@ -90,7 +90,7 @@ page 72728 "LT NR S CE"
         }
     }
 
-    procedure Sel(var Line: Record "LT NR Line")
+    procedure Sel(var Line: Record "LT NR Lookup Line")
     begin
         CurrPage.SetSelectionFilter(Line);
     end;
@@ -99,7 +99,7 @@ page 72728 "LT NR S CE"
 page 72731 "LT NR S DO"
 {
     PageType = Document;
-    SourceTable = "LT NR Line";
+    SourceTable = "LT NR Lookup Line";
     
 
     layout
@@ -114,7 +114,7 @@ page 72731 "LT NR S DO"
         }
     }
 
-    procedure Sel(var Line: Record "LT NR Line")
+    procedure Sel(var Line: Record "LT NR Lookup Line")
     begin
         CurrPage.SetSelectionFilter(Line);
     end;
@@ -123,7 +123,7 @@ page 72731 "LT NR S DO"
 page 72732 "LT NR S PL"
 {
     PageType = ListPlus;
-    SourceTable = "LT NR Line";
+    SourceTable = "LT NR Lookup Line";
     
 
     layout
@@ -138,7 +138,7 @@ page 72732 "LT NR S PL"
         }
     }
 
-    procedure Sel(var Line: Record "LT NR Line")
+    procedure Sel(var Line: Record "LT NR Lookup Line")
     begin
         CurrPage.SetSelectionFilter(Line);
     end;
@@ -147,7 +147,7 @@ page 72732 "LT NR S PL"
 page 72733 "LT NR S SD"
 {
     PageType = StandardDialog;
-    SourceTable = "LT NR Line";
+    SourceTable = "LT NR Lookup Line";
     
 
     layout
@@ -162,7 +162,7 @@ page 72733 "LT NR S SD"
         }
     }
 
-    procedure Sel(var Line: Record "LT NR Line")
+    procedure Sel(var Line: Record "LT NR Lookup Line")
     begin
         CurrPage.SetSelectionFilter(Line);
     end;
@@ -171,7 +171,7 @@ page 72733 "LT NR S SD"
 page 72737 "LT NR S LPA"
 {
     PageType = ListPart;
-    SourceTable = "LT NR Line";
+    SourceTable = "LT NR Lookup Line";
     
 
     layout
@@ -186,7 +186,7 @@ page 72737 "LT NR S LPA"
         }
     }
 
-    procedure Sel(var Line: Record "LT NR Line")
+    procedure Sel(var Line: Record "LT NR Lookup Line")
     begin
         CurrPage.SetSelectionFilter(Line);
     end;
@@ -195,7 +195,7 @@ page 72737 "LT NR S LPA"
 page 72738 "LT NR S NP"
 {
     PageType = NavigatePage;
-    SourceTable = "LT NR Line";
+    SourceTable = "LT NR Lookup Line";
     
 
     layout
@@ -210,7 +210,7 @@ page 72738 "LT NR S NP"
         }
     }
 
-    procedure Sel(var Line: Record "LT NR Line")
+    procedure Sel(var Line: Record "LT NR Lookup Line")
     begin
         CurrPage.SetSelectionFilter(Line);
     end;
@@ -219,7 +219,7 @@ page 72738 "LT NR S NP"
 page 72739 "LT NR S WB"
 {
     PageType = Worksheet;
-    SourceTable = "LT NR Line";
+    SourceTable = "LT NR Lookup Line";
     InsertAllowed = false;
     DeleteAllowed = false;
     layout
@@ -233,7 +233,7 @@ page 72739 "LT NR S WB"
             }
         }
     }
-    procedure Sel(var Line: Record "LT NR Line")
+    procedure Sel(var Line: Record "LT NR Lookup Line")
     begin
         CurrPage.SetSelectionFilter(Line);
     end;
@@ -241,7 +241,7 @@ page 72739 "LT NR S WB"
 page 72742 "LT NR S LB"
 {
     PageType = List;
-    SourceTable = "LT NR Line";
+    SourceTable = "LT NR Lookup Line";
     Editable = false;
     layout
     {
@@ -254,7 +254,7 @@ page 72742 "LT NR S LB"
             }
         }
     }
-    procedure Sel(var Line: Record "LT NR Line")
+    procedure Sel(var Line: Record "LT NR Lookup Line")
     begin
         CurrPage.SetSelectionFilter(Line);
     end;
@@ -272,14 +272,14 @@ codeunit 72656 "LT NR Shape Tests"
         Obs += Name + '=' + Value + ';';
     end;
 
-    local procedure Dest(Name: Text; var SelLine: Record "LT NR Line")
+    local procedure Dest(Name: Text; var SelLine: Record "LT NR Lookup Line")
     begin
         Note(Name, Format(SelLine.Count()) + ' {' + SelLine.GetFilters() + '} m=' + Format(SelLine.MarkedOnly()));
     end;
 
     local procedure Row(No: Code[10]; Grp: Code[10])
     var
-        Line: Record "LT NR Line";
+        Line: Record "LT NR Lookup Line";
     begin
         Line."No" := No;
         Line.Grp := Grp;
@@ -522,8 +522,8 @@ codeunit 72656 "LT NR Shape Tests"
     [HandlerFunctions('HWP')]
     procedure Shape_WP_C()
     var
-        SelLine: Record "LT NR Line";
-        Line: Record "LT NR Line";
+        SelLine: Record "LT NR Lookup Line";
+        Line: Record "LT NR Lookup Line";
         Pg: Page "LT NR S WP";
         Result: Action;
         Observer: Codeunit "Probe Observer";
@@ -547,8 +547,8 @@ codeunit 72656 "LT NR Shape Tests"
     [HandlerFunctions('HLT')]
     procedure Shape_LT_C()
     var
-        SelLine: Record "LT NR Line";
-        Line: Record "LT NR Line";
+        SelLine: Record "LT NR Lookup Line";
+        Line: Record "LT NR Lookup Line";
         Pg: Page "LT NR S LT";
         Result: Action;
         Observer: Codeunit "Probe Observer";
@@ -572,8 +572,8 @@ codeunit 72656 "LT NR Shape Tests"
     [HandlerFunctions('HCA')]
     procedure Shape_CA_C()
     var
-        SelLine: Record "LT NR Line";
-        Line: Record "LT NR Line";
+        SelLine: Record "LT NR Lookup Line";
+        Line: Record "LT NR Lookup Line";
         Pg: Page "LT NR S CA";
         Result: Action;
         Observer: Codeunit "Probe Observer";
@@ -597,8 +597,8 @@ codeunit 72656 "LT NR Shape Tests"
     [HandlerFunctions('HCE')]
     procedure Shape_CE_C()
     var
-        SelLine: Record "LT NR Line";
-        Line: Record "LT NR Line";
+        SelLine: Record "LT NR Lookup Line";
+        Line: Record "LT NR Lookup Line";
         Pg: Page "LT NR S CE";
         Result: Action;
         Observer: Codeunit "Probe Observer";
@@ -622,8 +622,8 @@ codeunit 72656 "LT NR Shape Tests"
     [HandlerFunctions('HDO')]
     procedure Shape_DO_C()
     var
-        SelLine: Record "LT NR Line";
-        Line: Record "LT NR Line";
+        SelLine: Record "LT NR Lookup Line";
+        Line: Record "LT NR Lookup Line";
         Pg: Page "LT NR S DO";
         Result: Action;
         Observer: Codeunit "Probe Observer";
@@ -647,8 +647,8 @@ codeunit 72656 "LT NR Shape Tests"
     [HandlerFunctions('HPL')]
     procedure Shape_PL_C()
     var
-        SelLine: Record "LT NR Line";
-        Line: Record "LT NR Line";
+        SelLine: Record "LT NR Lookup Line";
+        Line: Record "LT NR Lookup Line";
         Pg: Page "LT NR S PL";
         Result: Action;
         Observer: Codeunit "Probe Observer";
@@ -672,8 +672,8 @@ codeunit 72656 "LT NR Shape Tests"
     [HandlerFunctions('HSD')]
     procedure Shape_SD_C()
     var
-        SelLine: Record "LT NR Line";
-        Line: Record "LT NR Line";
+        SelLine: Record "LT NR Lookup Line";
+        Line: Record "LT NR Lookup Line";
         Pg: Page "LT NR S SD";
         Result: Action;
         Observer: Codeunit "Probe Observer";
@@ -697,8 +697,8 @@ codeunit 72656 "LT NR Shape Tests"
     [HandlerFunctions('HLPA')]
     procedure Shape_LPA_C()
     var
-        SelLine: Record "LT NR Line";
-        Line: Record "LT NR Line";
+        SelLine: Record "LT NR Lookup Line";
+        Line: Record "LT NR Lookup Line";
         Pg: Page "LT NR S LPA";
         Result: Action;
         Observer: Codeunit "Probe Observer";
@@ -722,8 +722,8 @@ codeunit 72656 "LT NR Shape Tests"
     [HandlerFunctions('HNP')]
     procedure Shape_NP_C()
     var
-        SelLine: Record "LT NR Line";
-        Line: Record "LT NR Line";
+        SelLine: Record "LT NR Lookup Line";
+        Line: Record "LT NR Lookup Line";
         Pg: Page "LT NR S NP";
         Result: Action;
         Observer: Codeunit "Probe Observer";
@@ -747,9 +747,9 @@ codeunit 72656 "LT NR Shape Tests"
     [HandlerFunctions('HWB')]
     procedure Shape_WB_NoLookup_C()
     var
-        SelLine: Record "LT NR Line";
-        Line: Record "LT NR Line";
-        Line2: Record "LT NR Line";
+        SelLine: Record "LT NR Lookup Line";
+        Line: Record "LT NR Lookup Line";
+        Line2: Record "LT NR Lookup Line";
         Pg: Page "LT NR S WB";
         Result: Action;
         Observer: Codeunit "Probe Observer";
@@ -774,9 +774,9 @@ codeunit 72656 "LT NR Shape Tests"
     [HandlerFunctions('HLB')]
     procedure Shape_LB_NoLookup_C()
     var
-        SelLine: Record "LT NR Line";
-        Line: Record "LT NR Line";
-        Line2: Record "LT NR Line";
+        SelLine: Record "LT NR Lookup Line";
+        Line: Record "LT NR Lookup Line";
+        Line2: Record "LT NR Lookup Line";
         Pg: Page "LT NR S LB";
         Result: Action;
         Observer: Codeunit "Probe Observer";
@@ -801,9 +801,9 @@ codeunit 72656 "LT NR Shape Tests"
     [HandlerFunctions('HCA')]
     procedure Shape_CA_NoLookup_C()
     var
-        SelLine: Record "LT NR Line";
-        Line: Record "LT NR Line";
-        Line2: Record "LT NR Line";
+        SelLine: Record "LT NR Lookup Line";
+        Line: Record "LT NR Lookup Line";
+        Line2: Record "LT NR Lookup Line";
         Pg: Page "LT NR S CA";
         Result: Action;
         Observer: Codeunit "Probe Observer";
@@ -828,9 +828,9 @@ codeunit 72656 "LT NR Shape Tests"
     [HandlerFunctions('HLB')]
     procedure Shape_LB_PostSetStored()
     var
-        SelLine: Record "LT NR Line";
-        Line: Record "LT NR Line";
-        Line2: Record "LT NR Line";
+        SelLine: Record "LT NR Lookup Line";
+        Line: Record "LT NR Lookup Line";
+        Line2: Record "LT NR Lookup Line";
         Pg: Page "LT NR S LB";
         Result: Action;
         Observer: Codeunit "Probe Observer";
@@ -862,9 +862,9 @@ codeunit 72656 "LT NR Shape Tests"
     [HandlerFunctions('HWB')]
     procedure Shape_WB_PostSetUnstored()
     var
-        SelLine: Record "LT NR Line";
-        Line: Record "LT NR Line";
-        Line2: Record "LT NR Line";
+        SelLine: Record "LT NR Lookup Line";
+        Line: Record "LT NR Lookup Line";
+        Line2: Record "LT NR Lookup Line";
         Pg: Page "LT NR S WB";
         Result: Action;
         Observer: Codeunit "Probe Observer";
@@ -896,9 +896,9 @@ codeunit 72656 "LT NR Shape Tests"
     [HandlerFunctions('HCA')]
     procedure Shape_CA_PostSetDstFilled()
     var
-        SelLine: Record "LT NR Line";
-        Line: Record "LT NR Line";
-        Line2: Record "LT NR Line";
+        SelLine: Record "LT NR Lookup Line";
+        Line: Record "LT NR Lookup Line";
+        Line2: Record "LT NR Lookup Line";
         Pg: Page "LT NR S CA";
         Result: Action;
         Observer: Codeunit "Probe Observer";
@@ -930,9 +930,9 @@ codeunit 72656 "LT NR Shape Tests"
     [HandlerFunctions('HLB')]
     procedure Shape_LB_PostSetDstFiltered()
     var
-        SelLine: Record "LT NR Line";
-        Line: Record "LT NR Line";
-        Line2: Record "LT NR Line";
+        SelLine: Record "LT NR Lookup Line";
+        Line: Record "LT NR Lookup Line";
+        Line2: Record "LT NR Lookup Line";
         Pg: Page "LT NR S LB";
         Result: Action;
         Observer: Codeunit "Probe Observer";
@@ -963,9 +963,9 @@ codeunit 72656 "LT NR Shape Tests"
     [HandlerFunctions('HLB')]
     procedure Shape_LB_PostSetThenView()
     var
-        SelLine: Record "LT NR Line";
-        Line: Record "LT NR Line";
-        Line2: Record "LT NR Line";
+        SelLine: Record "LT NR Lookup Line";
+        Line: Record "LT NR Lookup Line";
+        Line2: Record "LT NR Lookup Line";
         Pg: Page "LT NR S LB";
         Result: Action;
         Observer: Codeunit "Probe Observer";
@@ -997,9 +997,9 @@ codeunit 72656 "LT NR Shape Tests"
     [HandlerFunctions('HWB')]
     procedure Shape_WB_PostViewThenSet()
     var
-        SelLine: Record "LT NR Line";
-        Line: Record "LT NR Line";
-        Line2: Record "LT NR Line";
+        SelLine: Record "LT NR Lookup Line";
+        Line: Record "LT NR Lookup Line";
+        Line2: Record "LT NR Lookup Line";
         Pg: Page "LT NR S WB";
         Result: Action;
         Observer: Codeunit "Probe Observer";
@@ -1031,8 +1031,8 @@ codeunit 72656 "LT NR Shape Tests"
     [HandlerFunctions('HLB')]
     procedure Shape_LB_DOther()
     var
-        SelLine: Record "LT NR Line";
-        Line: Record "LT NR Line";
+        SelLine: Record "LT NR Lookup Line";
+        Line: Record "LT NR Lookup Line";
         Pg: Page "LT NR S LB";
         Result: Action;
         Observer: Codeunit "Probe Observer";
@@ -1061,8 +1061,8 @@ codeunit 72656 "LT NR Shape Tests"
     [HandlerFunctions('HLB')]
     procedure Shape_LB_DKeyOther()
     var
-        SelLine: Record "LT NR Line";
-        Line: Record "LT NR Line";
+        SelLine: Record "LT NR Lookup Line";
+        Line: Record "LT NR Lookup Line";
         Pg: Page "LT NR S LB";
         Result: Action;
         Observer: Codeunit "Probe Observer";
@@ -1091,8 +1091,8 @@ codeunit 72656 "LT NR Shape Tests"
     [HandlerFunctions('HWB')]
     procedure Shape_WB_DGroup()
     var
-        SelLine: Record "LT NR Line";
-        Line: Record "LT NR Line";
+        SelLine: Record "LT NR Lookup Line";
+        Line: Record "LT NR Lookup Line";
         Pg: Page "LT NR S WB";
         Result: Action;
         Observer: Codeunit "Probe Observer";
@@ -1123,8 +1123,8 @@ codeunit 72656 "LT NR Shape Tests"
     [HandlerFunctions('HLB')]
     procedure Shape_LB_DMarked()
     var
-        SelLine: Record "LT NR Line";
-        Line: Record "LT NR Line";
+        SelLine: Record "LT NR Lookup Line";
+        Line: Record "LT NR Lookup Line";
         Pg: Page "LT NR S LB";
         Result: Action;
         Observer: Codeunit "Probe Observer";
@@ -1153,8 +1153,8 @@ codeunit 72656 "LT NR Shape Tests"
     [HandlerFunctions('HWB')]
     procedure Shape_WB_DPos()
     var
-        SelLine: Record "LT NR Line";
-        Line: Record "LT NR Line";
+        SelLine: Record "LT NR Lookup Line";
+        Line: Record "LT NR Lookup Line";
         Pg: Page "LT NR S WB";
         Result: Action;
         Observer: Codeunit "Probe Observer";
@@ -1184,8 +1184,8 @@ codeunit 72656 "LT NR Shape Tests"
     [HandlerFunctions('HLB')]
     procedure Shape_LB_Twice()
     var
-        SelLine: Record "LT NR Line";
-        Line: Record "LT NR Line";
+        SelLine: Record "LT NR Lookup Line";
+        Line: Record "LT NR Lookup Line";
         Pg: Page "LT NR S LB";
         Result: Action;
         Observer: Codeunit "Probe Observer";
@@ -1214,8 +1214,8 @@ codeunit 72656 "LT NR Shape Tests"
     [HandlerFunctions('HWB')]
     procedure Shape_WB_SetView()
     var
-        SelLine: Record "LT NR Line";
-        Line: Record "LT NR Line";
+        SelLine: Record "LT NR Lookup Line";
+        Line: Record "LT NR Lookup Line";
         Pg: Page "LT NR S WB";
         Result: Action;
         Observer: Codeunit "Probe Observer";
