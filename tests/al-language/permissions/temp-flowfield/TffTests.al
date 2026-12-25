@@ -5,6 +5,7 @@
 // Probe for al-runner issue 11796: what a FlowField of a temporary record does when the session's permission sets give no read on the
 // CalcFormula table. Each case reseeds with no set assigned, assigns one set, runs one operation in a TryFunction and records the value
 // or the error. Observe round: every test ends with Observer.Finish().
+// CalcSums is not measured.
 // BC versions: 27, 28, 29
 
 codeunit 95500 "LT TFF Tests"
@@ -18,6 +19,7 @@ codeunit 95500 "LT TFF Tests"
         Mock: Codeunit "Permissions Mock";
         Got: Text;
         NoChildren: Boolean;
+        UserTotal: Integer;
 
     [Test]
     procedure TempMethods()
@@ -155,6 +157,30 @@ codeunit 95500 "LT TFF Tests"
         Observer.Finish();
     end;
 
+    [Test]
+    procedure MoreNeighbors()
+    var
+        WasStarted: Boolean;
+    begin
+        WasStarted := Y19Helper.StartMock(Mock);
+        RunCase('temporary_table_type', 'LT TFF Parent R', 60);
+        NoChildren := true;
+        RunCase('stored_empty_sum', 'LT TFF Parent R', 20);
+        NoChildren := false;
+        RunCase('temp_user_count', 'LT TFF Parent R', 61);
+        RunCase('stored_user_count', 'LT TFF Parent R', 62);
+        RunCase('chain_grand_read_only', 'LT TFF Grand R', 13);
+        Y19Helper.RestoreMock(Mock, WasStarted);
+        Cleanup();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure MoreNeighbors_More1()
+    begin
+        Observer.More();
+    end;
+
     local procedure RunCase(Name: Text; SetName: Code[20]; Which: Integer)
     begin
         Mock.ClearAssignments();
@@ -175,7 +201,9 @@ codeunit 95500 "LT TFF Tests"
         Child: Record "LT TFF Child";
         Grand: Record "LT TFF Grand";
         PurchaseLine: Record "Purchase Line";
+        User: Record User;
     begin
+        UserTotal := User.Count();
         Parent.DeleteAll();
         Child.DeleteAll();
         Grand.DeleteAll();
@@ -229,6 +257,7 @@ codeunit 95500 "LT TFF Tests"
         StoredHeader: Record "Purchase Header";
         TempCard: TestPage "LT TFF Temp Card";
         BufferCard: TestPage "LT TFF Buffer Card";
+        TempType: Record "LT TFF Temp Type";
         RecRef: RecordRef;
         FldRef: FieldRef;
     begin
@@ -400,6 +429,27 @@ codeunit 95500 "LT TFF Tests"
                     StoredHeader."No." := 'LT-TFF';
                     StoredHeader.CalcFields(Amount);
                     Got := Format(StoredHeader.Amount, 0, 9);
+                end;
+            60:
+                begin
+                    TempType.Id := 1;
+                    TempType.Insert();
+                    TempType.SumAmount := 99;
+                    TempType.CalcFields(SumAmount);
+                    Got := Format(TempType.SumAmount);
+                end;
+            61:
+                begin
+                    Temp.UserCount := 99;
+                    Temp.CalcFields(UserCount);
+                    Got := Format(Temp.UserCount = UserTotal);
+                end;
+            62:
+                begin
+                    Stored.Id := 1;
+                    Stored.UserCount := 99;
+                    Stored.CalcFields(UserCount);
+                    Got := Format(Stored.UserCount = UserTotal);
                 end;
         end;
     end;

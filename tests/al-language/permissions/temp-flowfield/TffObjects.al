@@ -47,11 +47,17 @@ table 95500 "LT TFF Parent"
             FieldClass = FlowField;
             CalcFormula = max("LT TFF Child".Amount where(ParentId = field(Id)));
         }
-        // The condition is itself a FlowField of the source row, over a third table.
+        // The condition is itself a FlowField of the CalcFormula table's row, over a third table.
         field(9; SumWithGrand; Integer)
         {
             FieldClass = FlowField;
             CalcFormula = sum("LT TFF Child".Amount where(ParentId = field(Id), HasGrand = const(true)));
+        }
+        // A system table as the CalcFormula table.
+        field(10; UserCount; Integer)
+        {
+            FieldClass = FlowField;
+            CalcFormula = count(User);
         }
     }
     keys { key(PK; Id) { Clustered = true; } }
@@ -194,4 +200,28 @@ permissionset 95504 "LT TFF Both R"
 {
     Assignable = true;
     IncludedPermissionSets = "LT TFF Parent R", "LT TFF Child R";
+}
+
+table 95506 "LT TFF Temp Type"
+{
+    DataClassification = SystemMetadata;
+    TableType = Temporary;
+
+    fields
+    {
+        field(1; Id; Integer) { }
+        field(2; SumAmount; Integer)
+        {
+            FieldClass = FlowField;
+            CalcFormula = sum("LT TFF Child".Amount where(ParentId = field(Id)));
+        }
+    }
+    keys { key(PK; Id) { Clustered = true; } }
+}
+
+// Read on the third table, nothing on the CalcFormula table.
+permissionset 95505 "LT TFF Grand R"
+{
+    Assignable = true;
+    Permissions = tabledata "LT TFF Grand" = R;
 }
