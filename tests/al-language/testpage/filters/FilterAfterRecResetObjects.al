@@ -47,10 +47,12 @@ codeunit 69860 "LT FSR Ctl"
         Place: Text;
         DoUpdate: Boolean;
         Armed: Boolean;
+        ArmRefresh: Boolean;
         LogText: Text;
 
-    procedure Setup(NewOp: Text; NewUpdate: Boolean; NewPlace: Text)
+    procedure Setup(NewOp: Text; NewUpdate: Boolean; NewPlace: Text; NewArmRefresh: Boolean)
     begin
+        ArmRefresh := NewArmRefresh;
         Op := NewOp;
         DoUpdate := NewUpdate;
         Place := NewPlace;
@@ -61,6 +63,12 @@ codeunit 69860 "LT FSR Ctl"
     procedure Update(): Boolean
     begin
         exit(DoUpdate);
+    end;
+
+    // Whether the action that arms a trigger also calls CurrPage.Update(false), so that the triggers run before the next walk.
+    procedure Refresh(): Boolean
+    begin
+        exit(ArmRefresh);
     end;
 
     procedure Arm()
@@ -550,7 +558,7 @@ page 69748 "LT FSR Trg List"
                 trigger OnAction()
                 begin
                     Ctl.Arm();
-                    if Ctl.Update() then
+                    if Ctl.Refresh() then
                         CurrPage.Update(false);
                 end;
             }
@@ -572,13 +580,13 @@ page 69748 "LT FSR Trg List"
     trigger OnAfterGetRecord()
     begin
         if Ctl.Take('AGR') then
-            Ctl.Apply(Rec);
+            DoChange();
     end;
 
     trigger OnFindRecord(Which: Text): Boolean
     begin
         if Ctl.Take('FIND') then
-            Ctl.Apply(Rec);
+            DoChange();
         exit(Rec.Find(Which));
     end;
 
@@ -630,7 +638,7 @@ page 69749 "LT FSR Trg Part"
                 trigger OnAction()
                 begin
                     Ctl.Arm();
-                    if Ctl.Update() then
+                    if Ctl.Refresh() then
                         CurrPage.Update(false);
                 end;
             }
@@ -652,13 +660,13 @@ page 69749 "LT FSR Trg Part"
     trigger OnAfterGetRecord()
     begin
         if Ctl.Take('AGR') then
-            Ctl.Apply(Rec);
+            DoChange();
     end;
 
     trigger OnFindRecord(Which: Text): Boolean
     begin
         if Ctl.Take('FIND') then
-            Ctl.Apply(Rec);
+            DoChange();
         exit(Rec.Find(Which));
     end;
 
