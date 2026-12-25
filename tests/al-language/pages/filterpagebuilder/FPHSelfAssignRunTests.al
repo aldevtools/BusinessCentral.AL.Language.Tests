@@ -621,6 +621,97 @@ codeunit 80104 "PAG FPH Cells S"
         Observer.Verify();
     end;
 
+    [Test]
+    [HandlerFunctions('StepHandler')]
+    procedure S_VarProc_ClearAndRun()
+    var
+        Observer: Codeunit "Probe Observer";
+        FPB: FilterPageBuilder;
+    begin
+        Start();
+        H1Clear(Observer, FPB);
+        State(Observer, FPB, 'after');
+        Run(Observer, FPB, 'Untouched', true, 'run2');
+        Observer.Expect('run1', 'true');
+        Observer.Expect('run1 saw', '[in 67698 S(F1) out 67698 S(F1) W(F1=1(7))]');
+        Observer.Expect('after count', '1');
+        Observer.Expect('after view', 'S(F1) W(F1=1(7))');
+        Observer.Expect('run2', 'true');
+        Observer.Expect('run2 saw', '[in 67698 S(F1) out 67698 S(F1)]');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('StepHandler')]
+    procedure S_VarProc_AssignAndRun()
+    var
+        Observer: Codeunit "Probe Observer";
+        FPB: FilterPageBuilder;
+    begin
+        Start();
+        H1Assign(Observer, FPB);
+        State(Observer, FPB, 'after');
+        Run(Observer, FPB, 'Untouched', true, 'run2');
+        Observer.Expect('run1', 'true');
+        Observer.Expect('run1 saw', '[in 67698 S(F1) out 67698 S(F1) W(F1=1(7))]');
+        Observer.Expect('after count', '1');
+        Observer.Expect('after view', 'S(F1) W(F1=1(7))');
+        Observer.Expect('run2', 'true');
+        Observer.Expect('run2 saw', '[in 67698 S(F1) out 67698 S(F1)]');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('StepHandler')]
+    procedure S_ClosedNoHandler_1()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Start();
+        Clear(GlobalFPB);
+        BuildTable(GlobalFPB, true);
+        Run(Observer, GlobalFPB, 'Close', true, 'run1');
+        Observer.Expect('run1', 'true');
+        Observer.Expect('run1 saw', '[in 67698 S(F1) W(F1=1(1..3)) out error The record is not open.]');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure S_ClosedNoHandler_2()
+    var
+        Observer: Codeunit "Probe Observer";
+        Fresh: FilterPageBuilder;
+        Result: Boolean;
+    begin
+        ClearLastError();
+        if TryRunModal(GlobalFPB, Result) then
+            Observer.Observe('try', Format(Result, 0, 9))
+        else
+            Observer.ObserveError('try');
+        Observer.Observe('try lasterror', GetLastErrorText());
+        ClearLastError();
+        if GlobalFPB.RunModal() then
+            Observer.Observe('if', 'true')
+        else
+            Observer.Observe('if', 'false');
+        Observer.Observe('if lasterror', GetLastErrorText());
+        // control: a control that was never run, no handler
+        BuildTable(Fresh, true);
+        ClearLastError();
+        if TryRunModal(Fresh, Result) then
+            Observer.Observe('fresh', Format(Result, 0, 9))
+        else
+            Observer.ObserveError('fresh');
+        Observer.Observe('fresh lasterror', GetLastErrorText());
+        Observer.Expect('try', 'false');
+        Observer.Expect('try lasterror', 'The record is not open.');
+        Observer.Expect('if', 'false');
+        Observer.Expect('if lasterror', 'The record is not open.');
+        Observer.Expect('fresh', 'false');
+        Observer.Expect('fresh lasterror', 'Unhandled UI: FilterPage 9598');
+        Observer.Verify();
+    end;
+
     [TryFunction]
     local procedure TryStatement(var FPB: FilterPageBuilder)
     begin
@@ -691,5 +782,23 @@ codeunit 80104 "PAG FPH Cells S"
         Mode := NewMode;
         Answer := NewAnswer;
         HandlerLog := '';
+    end;
+
+    local procedure H1Clear(var Observer: Codeunit "Probe Observer"; var FPB: FilterPageBuilder)
+    begin
+        Clear(FPB);
+        FPB.AddTable('Rows', Database::"W3 Row");
+        FPB.AddFieldNo('Rows', 1);
+        Run(Observer, FPB, 'Set7', true, 'run1');
+    end;
+
+    local procedure H1Assign(var Observer: Codeunit "Probe Observer"; var FPB: FilterPageBuilder)
+    var
+        Other: FilterPageBuilder;
+    begin
+        Other.AddTable('Rows', Database::"W3 Row");
+        Other.AddFieldNo('Rows', 1);
+        FPB := Other;
+        Run(Observer, FPB, 'Set7', true, 'run1');
     end;
 }
