@@ -866,16 +866,32 @@ def added_object_cases():
     check('added object: a test runner moved to another file and edited stays a full run', r['mode'] == 'full', r['apps'])
     install = 'codeunit 50032 "Own Install"\n{\n    Subtype = Install;\n    procedure Run(E: ErrorInfo) begin end;%s\n}\n'
     use = test(50016, 'var C: Codeunit "Own Install"; begin end;')
-    expect('an install codeunit without a trigger is a plain codeunit', {'tests/main/N.al': install % '' + use}, [50016])
+    expect('an install codeunit without a trigger selects its users and the readers of codeunit subtypes',
+           {'tests/main/N.al': install % '' + use}, [50016, 50017])
+    upgrade = install.replace('Subtype = Install', 'Subtype = Upgrade')
+    expect('an upgrade codeunit without a trigger selects its users and the readers of codeunit subtypes',
+           {'tests/main/N.al': upgrade % '' + use}, [50016, 50017])
+    r = make({'tests/main/N.al': upgrade % '\n    trigger OnUpgradePerCompany() begin end;' + use}, base)
+    check('added object: an upgrade codeunit with a trigger stays a full run', r['reason_kinds'][:1] == ['subtype'], r['reasons'])
+    on_event = ('\n    [EventSubscriber(ObjectType::Table, Database::Customer, \'OnAfterInsertEvent\', \'\', false, false)]'
+                '\n    local procedure S() begin end;')
+    r = make({'tests/main/N.al': install % on_event + use}, base)
+    check('added object: an install codeunit without a trigger that subscribes to a Microsoft table stays a full run',
+          r['mode'] == 'full', r['apps'])
+    for what, gone in (('test runner', runner), ('permission set', pset)):
+        r = make({'tests/main/N.al': use}, dict(base, **{'tests/main/N.al': gone + use}))
+        check('added object: a removed %s stays a full run' % what, r['mode'] == 'full', r['apps'])
     r = make({'tests/main/N.al': install % '\n    trigger OnInstallAppPerCompany() begin end;' + use}, base)
     check('added object: an install codeunit with a trigger stays a full run', r['reason_kinds'][:1] == ['subtype'], r['reasons'])
-    # a declared field number or enum ordinal equal to a changed codeunit's id is no reference; RecRef.Open(id) is one
+    # a declared field number equal to a changed codeunit's id is no reference; an enum ordinal and Codeunit.Run(id) are
     num = dict(base)
     num['tests/main/F.al'] = 'table 50040 "Num"\n{\n    fields { field(50016; "F"; Integer) { } }\n}\nenum 50041 "Ord"\n{\n    value(50016; V) { }\n}\n'
-    num['tests/main/UF.al'] = test(50014, 'var N: Record "Num"; E: Enum "Ord"; begin end;')
+    num['tests/main/UF.al'] = test(50014, 'var N: Record "Num"; begin end;')
+    num['tests/main/UE.al'] = test(50013, 'var E: Enum "Ord"; begin end;')
     num['tests/main/C.al'] = test(50016, 'begin end;')
     num['tests/main/O.al'] = test(50015, 'begin Codeunit.Run(50016); end;')
-    expect('a field number or ordinal is no object id', {'tests/main/C.al': test(50016, 'begin Commit(); end;')}, [50015, 50016], num)
+    expect('a field number is no object id, an enum ordinal is one', {'tests/main/C.al': test(50016, 'begin Commit(); end;')},
+           [50013, 50015, 50016], num)
     # a dependency app: an extension of an object of the test apps, objects added to an existing file, a wider id range
     dep = dict(base)
     dep['tests/fixture/Fix.al'] = 'table 70020 "Fix Rec"\n{\n    fields { field(1; "No."; Integer) { } }\n}\n'
@@ -885,6 +901,8 @@ def added_object_cases():
     expect('dependency app: objects added to an existing file, whose users run too',
            {'tests/fixture/Fix.al': dep['tests/fixture/Fix.al'] + 'codeunit 70022 "Fix More"\n{\n}\n',
             'tests/main/New.al': test(50015, 'var C: Codeunit "Fix More"; begin end;')}, [50015, 50016, 50019], dep)
+    r = make({'tests/fixture/Fix.al': '// a comment\n' + dep['tests/fixture/Fix.al']}, dep)
+    check('dependency app: a comment edit of a file is a subset run', r['mode'] == 'subset', r['reasons'])
     r = make({'tests/fixture/E.al': ext}, dep, '# count: 1\ntable\tfix rec\n')
     check('dependency app: an extension of a table whose name a Microsoft table has stays a full run', r['reason_kinds'] == ['dependency-app'], r['reasons'])
     ranges = lambda *spans: json.dumps({'id': 'a', 'idRanges': [{'from': a, 'to': b} for a, b in spans]})

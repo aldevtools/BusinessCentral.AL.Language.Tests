@@ -46,8 +46,8 @@ added id range of a dependency app runs the sentinels only. A dependency app tha
 no subscriber) or extensions of a corpus object (DEPENDENCY_NEW_EXTENSIONS) is selected by reference like the support app.
 
 An object that a change ADDS, and that nothing runs or applies unless it is named, is selected by reference too, plus the
-tests that read a listing in which it is a new kind of row (NEW_BY_REFERENCE): a test runner codeunit, a permission set.
-An Install or Upgrade codeunit without a trigger is a plain codeunit (runs_at_install).
+tests that read a listing in which it is a new kind of row (NEW_BY_REFERENCE): a test runner codeunit, a permission set, and
+an Install or Upgrade codeunit without a trigger, which runs like a plain codeunit (runs_at_install).
 
 A full run is chosen instead when the change touches something a reference scan cannot follow (the rules are in
 FULL_RULES below and in CONTRIBUTING.md, "Test selection in CI"). Any error in this script also means a full run.
@@ -138,25 +138,33 @@ DEPENDENCY_NEW_KINDS = ('codeunit', 'table', 'page', 'report', 'query', 'xmlport
 # of the test apps that no Microsoft object shares its name with, and at most MAX_PUBLISHER_USERS test codeunits use it
 # (extension_reach). An extension of a Microsoft object stays a full run: Microsoft code uses it in any test. An enumextension
 # stays one too: the list of Microsoft names has no enums, so the scan cannot tell whose enum it extends.
+# An extension can also reach a second object: a new field with TableRelation = B adds a row to "Table Relations Metadata"
+# for B, and a rename of a B record then covers the extended table. The tests of B are not selected for that.
 DEPENDENCY_NEW_EXTENSIONS = ('tableextension', 'pageextension', 'reportextension')
 # Objects that do nothing until something names them, and the listings (system tables) in which one is a new kind of row.
 # Added by a change, one is selected by reference, plus the test codeunits that read such a listing (listing_reader):
 #   testrunner     runs when code runs it by id: the BC legs run the Microsoft runners, and a job that names a corpus runner
 #                  names it in ci.yml, which is a full run of its own. Its row in AllObj is the same as a plain codeunit's; only
 #                  a subtype column shows more.
+#   install, upgrade  without a trigger only (one with a trigger is a full run): its row in the codeunit subtype listings
+#                  is a new kind of row, as a test runner's is.
 #   permissionset  grants something only once it is assigned to a user or included in another set, by its name. It is a row of
 #                  the permission tables for every reader. Not a permissionsetextension (it changes the set it extends) and
 #                  not an entitlement (it applies by licence, without a name): those stay a full run.
 # An edited or removed one stays a full run.
+SUBTYPE_LISTINGS = re.compile(r'codeunit metadata|object subtype|2000000137')
 NEW_BY_REFERENCE = {
-    'testrunner': re.compile(r'codeunit metadata|object subtype|2000000137'),
+    'testrunner': SUBTYPE_LISTINGS,
+    'install': SUBTYPE_LISTINGS,
+    'upgrade': SUBTYPE_LISTINGS,
     # any quoted name or short text (an object name has at most 30 characters) with the word permission(s), but not the bare
     # property Permissions; or the id of a permission table; or ObjectType::PermissionSet
     'permissionset': re.compile(r'permissionset|20000000(?:04|05)|2000000(?:165|166|167|25[0-4])|(?!permissions$)(?=.{1,30}$)(?:.*\W)?permissions?(?:\W.*)?'),
 }
-# A field number or an enum value's ordinal in its declaration is no object id: field(54200; ..) does not name codeunit 54200.
-DECLARED_NUMBER = re.compile(r'\b(field|value)(\s*\(\s*)\d+(?=\s*;)', re.I)
-DECLARES_NUMBERS = {'table', 'tableextension', 'enum', 'enumextension'}
+# A field number in its declaration is no object id: field(54200; ..) does not name codeunit 54200. An enum value's ordinal
+# stays a reference: code can run it as an object id (Codeunit.Run(Kind.AsInteger())).
+DECLARED_NUMBER = re.compile(r'\b(field)(\s*\(\s*)\d+(?=\s*;)', re.I)
+DECLARES_NUMBERS = {'table', 'tableextension'}
 TRIGGER = re.compile(r'\btrigger\b', re.I)
 # Files inside a CI app that the compile does not read.
 IGNORED_INSIDE_APP = re.compile(r'(\.md|\.py|/bc-full-results\.json|/\.dev/.*)$')
@@ -788,7 +796,7 @@ def select(git, base, head, merge_base=True, ci_text=None, max_files=MAX_FILES, 
                                     'event subscriber, Subtype not Install, Upgrade, Test or TestRunner)' % (o.label() or 'an object', f)))
                 elif o.kind is None:
                     reasons.append(('unreadable', 'an object in %s could not be read' % f))
-                elif new and named_only in NEW_BY_REFERENCE:
+                elif new and named_only in NEW_BY_REFERENCE and not runs_at_install(o):
                     listed.setdefault(named_only, o)
                 elif runs_at_install(o) or o.subtype == 'testrunner':
                     reasons.append(('subtype', 'Subtype = %s codeunit in %s' % (o.subtype.capitalize(), f)))

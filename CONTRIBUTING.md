@@ -465,7 +465,7 @@ Every test codeunit runs when one of these is true:
     - written in a way the scan cannot read;
   - an `Install` or `Upgrade` codeunit that uses an object the change touches;
   - a codeunit with `Subtype = Install` or `Upgrade` that has a trigger (one without a trigger is a plain codeunit: publishing runs nothing in it);
-  - an edited or removed test runner codeunit or permission set. A new one is selected by reference, plus the test codeunits that read a listing in which it is a new kind of row (`NEW_BY_REFERENCE`): the codeunit subtypes for a test runner, the permission tables for a permission set. Nothing runs a test runner, and nothing grants a permission set, unless it is named;
+  - an edited or removed test runner codeunit or permission set. A new one, and a new `Install` or `Upgrade` codeunit without a trigger, is selected by reference, plus the test codeunits that read a listing in which it is a new kind of row (`NEW_BY_REFERENCE`): the codeunit subtypes for a test runner and for an install or upgrade codeunit, the permission tables for a permission set. Nothing runs a test runner, and nothing grants a permission set, unless it is named;
   - a permission set extension or entitlement;
   - a shared fixture file that the base branch already has: an edit, a deletion or a move (standing rule 3);
   - more than 50 files in the test apps;
@@ -487,6 +487,8 @@ Two kinds of change are no full run although nothing is selected or the scan can
 
 - A test that depends on data an earlier codeunit left in the database. A full run executes all codeunits one after the other on one database; a subset run skips most of them.
 - A reference the scan cannot see, for example an object id computed at run time.
+- A test of the object that a new field's `TableRelation` points to, when the field comes from a new table extension in a dependency app.
+- A line number in an asserted call stack, after a comment or layout edit of a dependency app file.
 
 The full run on master after the merge covers both, and so does the nightly full run.
 
