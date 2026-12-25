@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/report/reportinstance-formatregion-method
 // Scope: in-scope
-// Fixtures used: Probe Observer (69160), FLN Sep Cell (87548)
+// Fixtures used: Probe Observer (69160)
 // Probe: written against a local BC 28.5 observe host; 27.5 and 29.0 are covered by the corpus CI matrix. Every literal asserted below is what BC produced.
 // Facts: Format(Value, Length, FormatString) of an Integer (I), a whole Decimal (W), a Decimal with a fraction (D) and a negative Decimal (N)
 //   under CurrReport.FormatRegion for thousands, 1000Character, comma and decimals codes (al-runner 8652, 11707). '!err' marks a call that
@@ -17,10 +17,19 @@ codeunit 87551 "FLN Sep Thousand Log"
 
     procedure Add(Name: Text; V: Variant; Length: Integer; Fmt: Text)
     var
-        Cell: Codeunit "FLN Sep Cell";
+        Result: Text;
     begin
         Names.Add(Name);
-        Values.Add('[' + Cell.Get(V, Length, Fmt) + ']');
+        if Try(V, Length, Fmt, Result) then
+            Values.Add('[' + Result + ']')
+        else
+            Values.Add('[!err]');
+    end;
+
+    [TryFunction]
+    local procedure Try(V: Variant; Length: Integer; Fmt: Text; var Result: Text)
+    begin
+        Result := Format(V, Length, Fmt);
     end;
 
     procedure MoveTo(var Observer: Codeunit "Probe Observer")
