@@ -2,6 +2,7 @@
 // Scope: in-scope
 // Fixtures used: Probe Observer (codeunit 69160); self-contained tables, log, part pages, host pages and page extensions 65230..65257, 65258, 65259 and 65277
 // A Provider part that loaded no row: rows stored behind it, writes on the linked part, stored blank values, host page types.
+// Also a read-only CardPart Provider by host page type, on hosts opened by the test, by Page.Run and by Page.RunModal.
 // BC versions: 27, 28, 29
 codeunit 65257 "OBJ PLR Provider Tests"
 {

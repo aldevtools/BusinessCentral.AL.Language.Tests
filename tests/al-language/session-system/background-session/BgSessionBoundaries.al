@@ -13,19 +13,28 @@
 //   S10-S11 an insert whose OnInsert inserts into the same table, into a second table. S12 a literal Error in OnInsert.
 //   S13-S17 contrasts: two write kinds (insert, Commit, Modify), an Error with a Label text, a duplicate-key Insert of a row the starter
 //      committed (platform error), Modify then Commit, two Commits.
+//   S18-S20 controls for S10, S11 and S13 (review of pull request 2405): the same write is committed and must stay, so a rolled-back
+//      write in S10, S11 and S13 cannot be a write that never ran. S18 the same-table trigger write of S10, S19 the second-table trigger
+//      write of S11, each then Commit, a plain insert C, Error. S20 the Get and Modify of S13 at the same place (after a first Commit),
+//      then a second Commit, an insert B, Error; it adds to S13 only that second Commit and insert B. S20 is chosen over a NumberSequence
+//      number after the Modify (as in S05-S07) because the number would only show that the worker got past the Modify, while S20
+//      shows that the Modify wrote the row, in the row itself.
 // Control of S05-S07 (every row absent, so the rows alone cannot tell a rolled-back session from one that never wrote): the worker
 //   takes a NumberSequence number just before its final Error; the starter takes the next one after the session. A number taken in a
 //   rolled-back transaction stays taken (session-system/TestNumberSequenceRuntimeContracts.al:56-71, asserterror in the test session);
-//   for a background session the first run of this pull request read 2 on BC 28.5 and 29.0 (cited in the pull request), which the
+//   for a background session the first CI of pull request 2405 read 2 on BC 28.5 and 29.0, measured before this follow-up, which the
 //   line now asserts. The NumberSequence call is not a table write, so the measured transaction shape stays as it was.
 // Harness and version handling copied from BgSessionRollback.al: StartSession inside a test needs TestIsolation = Disabled. On BC 28 and
 // later the session starts and ends; on BC 27 "Test Runner - Isol. Codeunit" (130450) refuses it with TestStartSessionNotAllowed,
 // pinned by RQ_D03's #else branch (codeunits/run-onrun/RqIsolationModes.al) and asserted as in BgSessionRollback.al:302. On BC 28 and
 // later the harness lines are asserted as in BgSessionRollback.al:292 and the rows as BC 28.5 and 29.0 gave them, the same on both
-// (the run is cited in the pull request): the writes up to the session's last Commit stay and the writes after it are rolled back,
-// whatever the error source (literal, helper, Label, OnInsert, duplicate key), wherever the write, Commit or Error runs (helpers, two
-// levels down), for 1, 2 and 5 rows, for trigger writes to the same or a second table, and for Modify as for Insert. A Commit with
-// nothing after it keeps everything (S09); with two Commits both committed parts stay (S17).
+// (measured before this follow-up, cited in pull request 2405): the writes up to the session's last Commit stay and the writes after it
+// are rolled back, whatever the error source (literal, helper, Label, OnInsert, duplicate key), wherever the write, Commit or Error runs
+// (helpers, two levels down), for 1, 2 and 5 rows, for trigger writes to the same or a second table, and for Modify as for Insert. A
+// Commit with nothing after it keeps everything (S09); with two Commits both committed parts stay (S17).
+// S18-S20 are MEASURED in run 50664278552, the same on BC 27.5 (the refusal) and, as predicted, on 28.5 and 29.0: their Expect lines follow from S09 (a Commit keeps what came before it) and S08 (the insert after
+// the last Commit is rolled back): S18 S18-B and S18-B-T stay, S18-C is rolled back; S19 S19-B and its "TxB Ses Side" row stay, S19-C is
+// rolled back; S20 S20-A stays, S20-M has the value SESSION, S20-B is rolled back. BC 27 asserts the refusal, as every cell.
 // BC versions: 27.5, 28.5, 29.0
 
 // local object: the rows the background session writes. OnInsert (Insert(true)) by Value: 'SAME' inserts the row Key + '-T' in this
@@ -220,6 +229,29 @@ codeunit 69633 "TxB Ses Worker"
                     Put('S17-C');
                     Error('txb session fails');
                 end;
+            'S18':
+                begin
+                    PutTrig('S18-B', 'SAME');
+                    Commit();
+                    Put('S18-C');
+                    Error('txb session fails');
+                end;
+            'S19':
+                begin
+                    PutTrig('S19-B', 'SIDE');
+                    Commit();
+                    Put('S19-C');
+                    Error('txb session fails');
+                end;
+            'S20':
+                begin
+                    Put('S20-A');
+                    Commit();
+                    SetValue('S20-M');
+                    Commit();
+                    Put('S20-B');
+                    Error('txb session fails');
+                end;
             else
                 Error('unknown scenario %1', Rec."Key");
         end;
@@ -300,7 +332,7 @@ codeunit 69634 "TxB Session Tests"
 
     [Test]
     procedure Session_StartSession_InsertInHelperCommitThenError_CommittedRowStays()
-    // CLAIM: (S01) The session inserts A in a helper, commits, inserts B and raises: A stays, B is rolled back.
+    // CLAIM: On BC 28 and later: (S01) The session inserts A in a helper, commits, inserts B and raises: A stays, B is rolled back.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -317,7 +349,7 @@ codeunit 69634 "TxB Session Tests"
 
     [Test]
     procedure Session_StartSession_CommitInHelperThenError_CommittedRowStays()
-    // CLAIM: (S02) The session inserts A, commits in a helper, inserts B and raises: A stays, B is rolled back.
+    // CLAIM: On BC 28 and later: (S02) The session inserts A, commits in a helper, inserts B and raises: A stays, B is rolled back.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -334,7 +366,7 @@ codeunit 69634 "TxB Session Tests"
 
     [Test]
     procedure Session_StartSession_ErrorInHelperAfterCommit_CommittedRowStays()
-    // CLAIM: (S03) The session inserts A, commits, inserts B and raises in a helper: A stays, B is rolled back.
+    // CLAIM: On BC 28 and later: (S03) The session inserts A, commits, inserts B and raises in a helper: A stays, B is rolled back.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -351,7 +383,7 @@ codeunit 69634 "TxB Session Tests"
 
     [Test]
     procedure Session_StartSession_WriteCommitErrorTwoHelpersDown_CommittedRowStays()
-    // CLAIM: (S04) The insert, the Commit and the Error each run two helper levels down: A stays, B is rolled back.
+    // CLAIM: On BC 28 and later: (S04) The insert, the Commit and the Error each run two helper levels down: A stays, B is rolled back.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -368,7 +400,7 @@ codeunit 69634 "TxB Session Tests"
 
     [Test]
     procedure Session_StartSession_TwoInsertsThenError_NoRowStays()
-    // CLAIM: (S05) The session inserts two rows and raises: neither row stays; the control shows the session reached its Error.
+    // CLAIM: On BC 28 and later: (S05) The session inserts two rows and raises: neither row stays; the control shows the session reached its Error.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -383,7 +415,7 @@ codeunit 69634 "TxB Session Tests"
 #endif
         Observer.Verify();
 #if BC28PLUS
-        // Measured on BC 28.5 and 29.0 (cited in the pull request): the worker's Next stayed taken, so the starter's is 2.
+        // Measured on BC 28.5 and 29.0 before this follow-up (pull request 2405): the worker's Next stayed taken, so the starter's is 2.
         Observer.Observe('control: Next after the session', ControlNext('TXB-S05'));
         Observer.Expect('control: Next after the session', '2');
         Observer.Verify();
@@ -394,7 +426,7 @@ codeunit 69634 "TxB Session Tests"
 
     [Test]
     procedure Session_StartSession_FiveInsertsThenError_NoRowStays()
-    // CLAIM: (S06) The session inserts five rows and raises: no row stays; the control shows the session reached its Error.
+    // CLAIM: On BC 28 and later: (S06) The session inserts five rows and raises: no row stays; the control shows the session reached its Error.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -412,7 +444,7 @@ codeunit 69634 "TxB Session Tests"
 #endif
         Observer.Verify();
 #if BC28PLUS
-        // Measured on BC 28.5 and 29.0 (cited in the pull request): the worker's Next stayed taken, so the starter's is 2.
+        // Measured on BC 28.5 and 29.0 before this follow-up (pull request 2405): the worker's Next stayed taken, so the starter's is 2.
         Observer.Observe('control: Next after the session', ControlNext('TXB-S06'));
         Observer.Expect('control: Next after the session', '2');
         Observer.Verify();
@@ -423,7 +455,7 @@ codeunit 69634 "TxB Session Tests"
 
     [Test]
     procedure Session_StartSession_CommitBeforeInsertsThenError_NoRowStays()
-    // CLAIM: (S07) The session commits, inserts two rows and raises: neither row stays; the control shows the session reached its Error.
+    // CLAIM: On BC 28 and later: (S07) The session commits, inserts two rows and raises: neither row stays; the control shows the session reached its Error.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -438,7 +470,7 @@ codeunit 69634 "TxB Session Tests"
 #endif
         Observer.Verify();
 #if BC28PLUS
-        // Measured on BC 28.5 and 29.0 (cited in the pull request): the worker's Next stayed taken, so the starter's is 2.
+        // Measured on BC 28.5 and 29.0 before this follow-up (pull request 2405): the worker's Next stayed taken, so the starter's is 2.
         Observer.Observe('control: Next after the session', ControlNext('TXB-S07'));
         Observer.Expect('control: Next after the session', '2');
         Observer.Verify();
@@ -449,7 +481,7 @@ codeunit 69634 "TxB Session Tests"
 
     [Test]
     procedure Session_StartSession_CommitBetweenInsertsThenError_RowsBeforeCommitStay()
-    // CLAIM: (S08) Two inserts, Commit, two inserts, Error: the two rows before the Commit stay, the two after it are rolled back.
+    // CLAIM: On BC 28 and later: (S08) Two inserts, Commit, two inserts, Error: the two rows before the Commit stay, the two after it are rolled back.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -468,7 +500,7 @@ codeunit 69634 "TxB Session Tests"
 
     [Test]
     procedure Session_StartSession_CommitAfterInsertsThenError_AllRowsStay()
-    // CLAIM: (S09) Two inserts, Commit, Error: both rows stay.
+    // CLAIM: On BC 28 and later: (S09) Two inserts, Commit, Error: both rows stay.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -485,7 +517,7 @@ codeunit 69634 "TxB Session Tests"
 
     [Test]
     procedure Session_StartSession_TriggerInsertSameTableAfterCommit_TriggerRowsRolledBack()
-    // CLAIM: (S10) A, Commit, an insert whose OnInsert inserts a second row in the same table, Error: A stays, both trigger-path rows are rolled back.
+    // CLAIM: On BC 28 and later: (S10) A, Commit, an insert whose OnInsert inserts a second row in the same table, Error: A stays, both trigger-path rows are rolled back.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -503,7 +535,7 @@ codeunit 69634 "TxB Session Tests"
 
     [Test]
     procedure Session_StartSession_TriggerInsertSecondTableAfterCommit_TriggerRowsRolledBack()
-    // CLAIM: (S11) A, Commit, an insert whose OnInsert inserts into a second table, Error: A stays, the row and the second-table row are rolled back.
+    // CLAIM: On BC 28 and later: (S11) A, Commit, an insert whose OnInsert inserts into a second table, Error: A stays, the row and the second-table row are rolled back.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -521,7 +553,7 @@ codeunit 69634 "TxB Session Tests"
 
     [Test]
     procedure Session_StartSession_ErrorInOnInsertAfterCommit_CommittedRowStays()
-    // CLAIM: (S12) A, Commit, an insert whose OnInsert raises: A stays, the insert is rolled back.
+    // CLAIM: On BC 28 and later: (S12) A, Commit, an insert whose OnInsert raises: A stays, the insert is rolled back.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -538,7 +570,7 @@ codeunit 69634 "TxB Session Tests"
 
     [Test]
     procedure Session_StartSession_ModifyAfterCommitThenError_ModifyRolledBack()
-    // CLAIM: (S13) Insert A, Commit, modify a starter-committed row, Error: A stays, the row keeps the starter's value.
+    // CLAIM: On BC 28 and later: (S13) Insert A, Commit, modify a starter-committed row, Error: A stays, the row keeps the starter's value.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -555,7 +587,7 @@ codeunit 69634 "TxB Session Tests"
 
     [Test]
     procedure Session_StartSession_LabelErrorAfterCommit_CommittedRowStays()
-    // CLAIM: (S14) A, Commit, B, Error with a Label text: A stays, B is rolled back.
+    // CLAIM: On BC 28 and later: (S14) A, Commit, B, Error with a Label text: A stays, B is rolled back.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -572,7 +604,7 @@ codeunit 69634 "TxB Session Tests"
 
     [Test]
     procedure Session_StartSession_DuplicateKeyAfterCommit_CommittedRowStays()
-    // CLAIM: (S15) A, Commit, B, then an Insert of a starter-committed key: A stays, B is rolled back, the starter's row keeps its value.
+    // CLAIM: On BC 28 and later: (S15) A, Commit, B, then an Insert of a starter-committed key: A stays, B is rolled back, the starter's row keeps its value.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -590,7 +622,7 @@ codeunit 69634 "TxB Session Tests"
 
     [Test]
     procedure Session_StartSession_ModifyCommitThenError_ModifyStays()
-    // CLAIM: (S16) Modify a starter-committed row, Commit, insert B, Error: the modification stays, B is rolled back.
+    // CLAIM: On BC 28 and later: (S16) Modify a starter-committed row, Commit, insert B, Error: the modification stays, B is rolled back.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -607,7 +639,7 @@ codeunit 69634 "TxB Session Tests"
 
     [Test]
     procedure Session_StartSession_TwoCommitsThenError_BothCommittedRowsStay()
-    // CLAIM: (S17) A, Commit, B, Commit, C, Error: A and B stay, C is rolled back.
+    // CLAIM: On BC 28 and later: (S17) A, Commit, B, Commit, C, Error: A and B stay, C is rolled back.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -617,6 +649,63 @@ codeunit 69634 "TxB Session Tests"
         Observer.Expect('S17-A', 'Yes');
         Observer.Expect('S17-B', 'Yes');
         Observer.Expect('S17-C', 'No');
+#else
+        ExpectRefused(Observer);
+#endif
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Session_StartSession_TriggerInsertSameTableThenCommit_TriggerRowsStay()
+    // CLAIM: On BC 28 and later: (S18, control of S10) An insert whose OnInsert inserts a second row in the same table, Commit, insert C, Error: both trigger-path rows stay, C is rolled back.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        StartAndObserve('S18', 'S18-B|S18-B-T|S18-C', '', '', Observer);
+#if BC28PLUS
+        // Measured in run 50664278552: S09 (a Commit keeps what came before it) and S08 (an insert after the last Commit is rolled back).
+        ExpectStartedAndEnded(Observer);
+        Observer.Expect('S18-B', 'Yes');
+        Observer.Expect('S18-B-T', 'Yes');
+        Observer.Expect('S18-C', 'No');
+#else
+        ExpectRefused(Observer);
+#endif
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Session_StartSession_TriggerInsertSecondTableThenCommit_TriggerRowsStay()
+    // CLAIM: On BC 28 and later: (S19, control of S11) An insert whose OnInsert inserts into a second table, Commit, insert C, Error: the row and the second-table row stay, C is rolled back.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        StartAndObserve('S19', 'S19-B|S19-C', '', 'S19-B', Observer);
+#if BC28PLUS
+        // Measured in run 50664278552: as S18.
+        ExpectStartedAndEnded(Observer);
+        Observer.Expect('S19-B', 'Yes');
+        Observer.Expect('S19-C', 'No');
+        Observer.Expect('S19-B side', 'Yes');
+#else
+        ExpectRefused(Observer);
+#endif
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Session_StartSession_ModifyAfterCommitThenCommitThenError_ModifyStays()
+    // CLAIM: On BC 28 and later: (S20, control of S13) Insert A, Commit, modify a starter-committed row, Commit, insert B, Error: A stays, the row has the session's value, B is rolled back.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        StartAndObserve('S20', 'S20-A|S20-B', 'S20-M', '', Observer);
+#if BC28PLUS
+        // Measured in run 50664278552: S16 (a committed Modify stays) with the Modify after a first Commit, as in S13.
+        ExpectStartedAndEnded(Observer);
+        Observer.Expect('S20-A', 'Yes');
+        Observer.Expect('S20-B', 'No');
+        Observer.Expect('S20-M value', 'SESSION');
 #else
         ExpectRefused(Observer);
 #endif

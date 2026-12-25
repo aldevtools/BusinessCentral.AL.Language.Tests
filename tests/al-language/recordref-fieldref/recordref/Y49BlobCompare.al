@@ -1,3 +1,6 @@
+// BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/blob/blob-data-type
+// BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/fieldref/fieldref-value-method
+// Scope: in-scope
 // Probe: comparing two FieldRef values of a Blob field (and of Media / MediaSet fields) with <>, = and <.
 // Shapes: a record copied into a variable and compared field by field through RecordRef.FieldIndex(..).Value (a "has the record changed"
 // loop), a temporary copy compared with the stored row, rows with the same, other and no content, with and without CalcFields.
@@ -286,7 +289,6 @@ codeunit 92940 "LT Y49 Blob Compare"
 
     // ---- An empty Blob that is loaded against one that was never loaded, and the states around it (al-runner: FieldRef.Value of a Blob in "has the record changed" loops;
     // docs/probes-needed.md of aldevtools/BusinessCentral.AL.Runner asks for Init against a Get without CalcFields).
-    // Measured on BC 28.5.54976.59776 (de-DE sandbox container); BC 27.5 and 29.0 are checked by the CI matrix.
     // Not covered: Blob.Export (scope OnPrem, does not compile in this app), temporary against temporary records, Media and MediaSet with content.
     // Every state below is a record variable in a stated condition; Prepare builds it on a freshly seeded table (rows 1 to 4 of Seed, row 4 has no
     // content). A pair test compares the Blob (field 2) of two states through RecordRef.Field(2).Value with '<>' and '='; each value reads
@@ -617,6 +619,7 @@ codeunit 92940 "LT Y49 Blob Compare"
 
     [Test]
     procedure BlobCmp_FieldRef_Init_AgainstItselfAndLaterStates_BothDirections()
+    // CLAIM: the Blob of an Init record compares equal (<> false, = true) to every state without content and different (<> true, = false) from insert-text, get-text, get-text-calc and modify-text, in both directions.
     begin
         ObsRow('init', 2, States());
         Observer.Expect('init|init', 'false|true / false|true');
@@ -641,6 +644,7 @@ codeunit 92940 "LT Y49 Blob Compare"
 
     [Test]
     procedure BlobCmp_FieldRef_InsertEmpty_AgainstItselfAndLaterStates_BothDirections()
+    // CLAIM: the Blob of an inserted record without a stream write compares equal to every state without content and different from insert-text, get-text, get-text-calc and modify-text, in both directions.
     begin
         ObsRow('insert-empty', 2, States());
         Observer.Expect('insert-empty|insert-empty', 'false|true / false|true');
@@ -664,6 +668,7 @@ codeunit 92940 "LT Y49 Blob Compare"
 
     [Test]
     procedure BlobCmp_FieldRef_InsertText_AgainstItselfAndLaterStates_BothDirections()
+    // CLAIM: the Blob of an inserted record with text compares equal to itself, get-text, get-text-calc and modify-text, and different from the other 11 later states, in both directions.
     begin
         ObsRow('insert-text', 2, States());
         Observer.Expect('insert-text|insert-text', 'false|true / false|true');
@@ -686,6 +691,7 @@ codeunit 92940 "LT Y49 Blob Compare"
 
     [Test]
     procedure BlobCmp_FieldRef_GetEmpty_AgainstItselfAndLaterStates_BothDirections()
+    // CLAIM: the Blob of a Get of row 4 without CalcFields compares equal to the states without content and different from get-text, get-text-calc and modify-text, in both directions.
     begin
         ObsRow('get-empty', 2, States());
         Observer.Expect('get-empty|get-empty', 'false|true / false|true');
@@ -707,6 +713,7 @@ codeunit 92940 "LT Y49 Blob Compare"
 
     [Test]
     procedure BlobCmp_FieldRef_GetEmptyCalc_AgainstItselfAndLaterStates_BothDirections()
+    // CLAIM: the Blob of a Get of row 4 with CalcFields compares equal to the states without content and different from get-text, get-text-calc and modify-text, in both directions.
     begin
         ObsRow('get-empty-calc', 2, States());
         Observer.Expect('get-empty-calc|get-empty-calc', 'false|true / false|true');
@@ -727,6 +734,7 @@ codeunit 92940 "LT Y49 Blob Compare"
 
     [Test]
     procedure BlobCmp_FieldRef_GetText_AgainstItselfAndLaterStates_BothDirections()
+    // CLAIM: the Blob of a Get of row 1 without CalcFields compares equal only to itself and modify-text, and different from get-text-calc and from every later state without content, in both directions.
     begin
         ObsRow('get-text', 2, States());
         Observer.Expect('get-text|get-text', 'false|true / false|true');
@@ -746,6 +754,7 @@ codeunit 92940 "LT Y49 Blob Compare"
 
     [Test]
     procedure BlobCmp_FieldRef_GetTextCalc_AgainstItselfAndLaterStates_BothDirections()
+    // CLAIM: the Blob of a Get of row 1 with CalcFields compares equal only to itself and modify-text, and different from every later state without content, in both directions.
     begin
         ObsRow('get-text-calc', 2, States());
         Observer.Expect('get-text-calc|get-text-calc', 'false|true / false|true');
@@ -764,6 +773,7 @@ codeunit 92940 "LT Y49 Blob Compare"
 
     [Test]
     procedure BlobCmp_FieldRef_ModifyEmpty_AgainstItselfAndLaterStates_BothDirections()
+    // CLAIM: the Blob of a modified record without content compares equal to every later state except modify-text, from which it differs, in both directions.
     begin
         ObsRow('modify-empty', 2, States());
         Observer.Expect('modify-empty|modify-empty', 'false|true / false|true');
@@ -781,6 +791,7 @@ codeunit 92940 "LT Y49 Blob Compare"
 
     [Test]
     procedure BlobCmp_FieldRef_ModifyText_AgainstItselfAndLaterStates_BothDirections()
+    // CLAIM: the Blob of a record modified after a stream write compares equal to itself and different from each of the 8 later states without content, in both directions.
     begin
         ObsRow('modify-text', 2, States());
         Observer.Expect('modify-text|modify-text', 'false|true / false|true');
@@ -797,6 +808,7 @@ codeunit 92940 "LT Y49 Blob Compare"
 
     [Test]
     procedure BlobCmp_FieldRef_Cleared_AgainstItselfAndLaterStates_BothDirections()
+    // CLAIM: the Blob of a record on which Clear(Bin) was called after CalcFields compares equal to every later state, in both directions.
     begin
         ObsRow('cleared', 2, States());
         Observer.Expect('cleared|cleared', 'false|true / false|true');
@@ -812,6 +824,7 @@ codeunit 92940 "LT Y49 Blob Compare"
 
     [Test]
     procedure BlobCmp_FieldRef_WrittenEmpty_AgainstItselfAndLaterStates_BothDirections()
+    // CLAIM: the Blob of a record that only created an OutStream compares equal to every later state, in both directions.
     begin
         ObsRow('written-empty', 2, States());
         Observer.Expect('written-empty|written-empty', 'false|true / false|true');
@@ -826,6 +839,7 @@ codeunit 92940 "LT Y49 Blob Compare"
 
     [Test]
     procedure BlobCmp_FieldRef_CopyGetEmpty_AgainstItselfAndLaterStates_BothDirections()
+    // CLAIM: the Blob of a record assigned from a Get of row 4 compares equal to every later state, in both directions.
     begin
         ObsRow('copy-get-empty', 2, States());
         Observer.Expect('copy-get-empty|copy-get-empty', 'false|true / false|true');
@@ -839,6 +853,7 @@ codeunit 92940 "LT Y49 Blob Compare"
 
     [Test]
     procedure BlobCmp_FieldRef_CopyInit_AgainstItselfAndLaterStates_BothDirections()
+    // CLAIM: the Blob of a record assigned from an Init record compares equal to every later state, in both directions.
     begin
         ObsRow('copy-init', 2, States());
         Observer.Expect('copy-init|copy-init', 'false|true / false|true');
@@ -851,6 +866,7 @@ codeunit 92940 "LT Y49 Blob Compare"
 
     [Test]
     procedure BlobCmp_FieldRef_LoadfieldsBin_AgainstItselfAndLaterStates_BothDirections()
+    // CLAIM: the Blob of a Get of row 4 with SetLoadFields(Bin) compares equal to every later state, in both directions.
     begin
         ObsRow('loadfields-bin', 2, States());
         Observer.Expect('loadfields-bin|loadfields-bin', 'false|true / false|true');
@@ -862,6 +878,7 @@ codeunit 92940 "LT Y49 Blob Compare"
 
     [Test]
     procedure BlobCmp_FieldRef_LoadfieldsTxt_AgainstItselfAndLaterStates_BothDirections()
+    // CLAIM: the Blob of a Get of row 4 with SetLoadFields(Txt) compares equal to every later state, in both directions.
     begin
         ObsRow('loadfields-txt', 2, States());
         Observer.Expect('loadfields-txt|loadfields-txt', 'false|true / false|true');
@@ -872,6 +889,7 @@ codeunit 92940 "LT Y49 Blob Compare"
 
     [Test]
     procedure BlobCmp_FieldRef_TransferEmpty_AgainstItselfAndLaterStates_BothDirections()
+    // CLAIM: the Blob of a record filled by TransferFields from row 4 compares equal to every later state, in both directions.
     begin
         ObsRow('transfer-empty', 2, States());
         Observer.Expect('transfer-empty|transfer-empty', 'false|true / false|true');
@@ -881,6 +899,7 @@ codeunit 92940 "LT Y49 Blob Compare"
 
     [Test]
     procedure BlobCmp_FieldRef_RefgetEmpty_AgainstItselfAndLaterStates_BothDirections()
+    // CLAIM: the Blob of a record filled by RecordRef.Get of row 4 and SetTable compares equal to itself, in both directions.
     begin
         ObsRow('refget-empty', 2, States());
         Observer.Expect('refget-empty|refget-empty', 'false|true / false|true');
@@ -889,6 +908,7 @@ codeunit 92940 "LT Y49 Blob Compare"
 
     [Test]
     procedure BlobCmp_FieldRef_TemporaryStates_AgainstInit_BothDirections()
+    // CLAIM: the Blob of a temporary record compares equal to an Init record in each of the nine temporary states except t-insert-text, which differs, in both directions.
     begin
         ObsTempPair('t-init', 'init');
         ObsTempPair('t-insert-empty', 'init');
@@ -913,6 +933,7 @@ codeunit 92940 "LT Y49 Blob Compare"
 
     [Test]
     procedure BlobCmp_FieldRef_TemporaryStates_AgainstInsertEmpty_BothDirections()
+    // CLAIM: the Blob of a temporary record compares equal to an inserted record without content in each of the nine temporary states except t-insert-text, which differs, in both directions.
     begin
         ObsTempPair('t-init', 'insert-empty');
         ObsTempPair('t-insert-empty', 'insert-empty');
@@ -937,6 +958,7 @@ codeunit 92940 "LT Y49 Blob Compare"
 
     [Test]
     procedure BlobCmp_FieldRef_TemporaryStates_AgainstGetEmpty_BothDirections()
+    // CLAIM: the Blob of a temporary record compares equal to a Get of row 4 without CalcFields in each of the nine temporary states except t-insert-text, which differs, in both directions.
     begin
         ObsTempPair('t-init', 'get-empty');
         ObsTempPair('t-insert-empty', 'get-empty');
@@ -961,6 +983,7 @@ codeunit 92940 "LT Y49 Blob Compare"
 
     [Test]
     procedure BlobCmp_FieldRef_TemporaryStates_AgainstGetEmptyCalc_BothDirections()
+    // CLAIM: the Blob of a temporary record compares equal to a Get of row 4 with CalcFields in each of the nine temporary states except t-insert-text, which differs, in both directions.
     begin
         ObsTempPair('t-init', 'get-empty-calc');
         ObsTempPair('t-insert-empty', 'get-empty-calc');
@@ -985,6 +1008,7 @@ codeunit 92940 "LT Y49 Blob Compare"
 
     [Test]
     procedure BlobCmp_FieldRef_TemporaryStates_AgainstGetText_BothDirections()
+    // CLAIM: the Blob of a temporary record differs from a Get of row 1 without CalcFields in each of the nine temporary states except t-insert-text, which compares equal, in both directions.
     begin
         ObsTempPair('t-init', 'get-text');
         ObsTempPair('t-insert-empty', 'get-text');
@@ -1009,6 +1033,7 @@ codeunit 92940 "LT Y49 Blob Compare"
 
     [Test]
     procedure Blob_Reads_StatesA_HasValueLengthAndStream()
+    // CLAIM: HasValue and Length > 0 are false for init, insert-empty, get-empty, get-empty-calc and modify-empty and true for insert-text, get-text, get-text-calc and modify-text; a stream reads 3 characters from insert-text, get-text-calc and modify-text, but from get-text (no CalcFields) it is at the end and reads 0.
     begin
         ObsReads('init');
         ObsReads('insert-empty');
@@ -1033,6 +1058,7 @@ codeunit 92940 "LT Y49 Blob Compare"
 
     [Test]
     procedure Blob_Reads_StatesB_HasValueLengthAndStream()
+    // CLAIM: HasValue and Length > 0 are false, a new stream is at the end and reads 0 characters, before and after, for cleared, written-empty, copy-get-empty, copy-init, loadfields-bin, loadfields-txt, transfer-empty and refget-empty.
     begin
         ObsReads('cleared');
         ObsReads('written-empty');
@@ -1055,6 +1081,7 @@ codeunit 92940 "LT Y49 Blob Compare"
 
     [Test]
     procedure BlobCmp_FieldRef_ReopenedByRecordId_LoopOfEveryField()
+    // CLAIM: comparing every field of a record with the same row opened again by its RecordId (no CalcField) differs on field 2 (the Blob) only for get-text-calc and cleared, in both directions, and on no field for the other 12 states.
     begin
         ObsReopen('insert-empty', false);
         ObsReopen('insert-text', false);
@@ -1089,6 +1116,7 @@ codeunit 92940 "LT Y49 Blob Compare"
 
     [Test]
     procedure BlobCmp_FieldRef_ReopenedByRecordIdWithCalcField_LoopOfEveryField()
+    // CLAIM: the same loop with CalcField on the second reference differs on field 2 (the Blob) only for get-text and cleared, in both directions, and on no field for the other 12 states.
     begin
         ObsReopen('insert-empty', true);
         ObsReopen('insert-text', true);

@@ -338,12 +338,28 @@ jobs:
           # Order matters: the fixture and the cross-app fixtures A, B and C (CONTRIBUTING.md, "Multi-app fixtures") are
           # dependencies of al-language, which is in turn a dependency of al-language-onprem. D depends on A only and is
           # published right after A, before B, as in ci.yml (subscriber order of apps that do not depend on each other).
-          $apps = @('tests/al-language-internals-fixture', 'tests/al-language-xapp-a', 'tests/al-language-xapp-d',
-                    'tests/al-language-xapp-b', 'tests/al-language-xapp-c', 'tests/al-language-xapp-n',
-                    'tests/al-language-xapp-t', 'tests/al-language-xapp-e', 'tests/al-language-xapp-g',
-                    'tests/al-language-xapp-h', 'tests/al-language-xapp-j', 'tests/al-language-xapp-k',
-                    'tests/al-language-xapp-p', 'tests/al-language-xapp-q', 'tests/al-language-xapp-r',
-                    'tests/al-language-xapp-m', 'tests/al-language-xapp-f', 'tests/al-language-support', 'tests/al-language',
+          # From XApp O on the order is that of ci.yml, with no other app in between: every app published after XApp A adds an
+          # install session that IeInstallSessionTests.al counts. Apps ci.yml does not publish go before XApp O.
+          $apps = @('tests/al-language-internals-fixture', 'tests/al-language-twin-alpha', 'tests/al-language-twin-beta',
+                    'tests/al-language-twin-gamma', 'tests/al-language-twin-delta', 'tests/al-language-twin-ext', 'tests/al-language-tx-t',
+                    'tests/al-language-tx-s1', 'tests/al-language-tx-s2', 'tests/al-language-tx-e', 'tests/al-language-tx-sub',
+                    'tests/al-language-tx-r', 'tests/al-language-tx-q', 'tests/al-language-tx-w', 'tests/al-language-tx-v',
+                    'tests/al-language-tx-z', 'tests/al-language-tx-zx', 'tests/al-language-tx-ms', 'tests/al-language-xapp-g',
+                    'tests/al-language-xapp-h', 'tests/al-language-xapp-j', 'tests/al-language-xapp-k', 'tests/al-language-xapp-logo-r01',
+                    'tests/al-language-xapp-logo-r02', 'tests/al-language-xapp-logo-r03', 'tests/al-language-xapp-logo-r04',
+                    'tests/al-language-xapp-logo-r05', 'tests/al-language-xapp-logo-r06', 'tests/al-language-xapp-logo-r07',
+                    'tests/al-language-xapp-logo-r08', 'tests/al-language-xapp-logo-h1', 'tests/al-language-xapp-logo-h2',
+                    'tests/al-language-xapp-logo-h3', 'tests/al-language-xapp-logo-e1', 'tests/al-language-xapp-logo-e2',
+                    'tests/al-language-xapp-logo-e3', 'tests/al-language-xapp-logo-e4', 'tests/al-language-xapp-logo-s1',
+                    'tests/al-language-xapp-logo-s2', 'tests/al-language-xapp-logo-p1', 'tests/al-language-xapp-logo-p2',
+                    'tests/al-language-xapp-logo-p3', 'tests/al-language-xapp-logo-f1', 'tests/al-language-xapp-logo-f2',
+                    'tests/al-language-xapp-logo-x1', 'tests/al-language-xapp-logo-x2', 'tests/al-language-xapp-logo-x3',
+                    'tests/al-language-xapp-logo-n1', 'tests/al-language-xapp-o', 'tests/al-language-xapp-s', 'tests/al-language-xapp-x',
+                    'tests/al-language-xapp-w', 'tests/al-language-xapp-y', 'tests/al-language-xapp-a', 'tests/al-language-xapp-d',
+                    'tests/al-language-xapp-b', 'tests/al-language-xapp-c', 'tests/al-language-xapp-n', 'tests/al-language-xapp-t',
+                    'tests/al-language-xapp-e', 'tests/al-language-xapp-p', 'tests/al-language-xapp-q', 'tests/al-language-xapp-r',
+                    'tests/al-language-xapp-u', 'tests/al-language-xapp-v', 'tests/al-language-xapp-m', 'tests/al-language-xapp-f',
+                    'tests/al-language-support', 'tests/al-language',
                     'tests/al-language-onprem')
           $outDir = Join-Path $env:GITHUB_WORKSPACE '.output'
           New-Item -ItemType Directory -Force -Path $outDir | Out-Null
@@ -796,6 +812,9 @@ jobs:
             @{ runner = '130450'; range = '55800..55899'; out = 'xunit-sequence-plainrow-130450.xml' },
             @{ runner = '61301'; range = '55800..55899'; out = 'xunit-sequence-plainrow-codeunit.xml' },
             @{ runner = '61300'; range = '55800..55899'; out = 'xunit-sequence-plainrow-function.xml' },
+            # Number sequences after a failed test with an earlier Commit() in the shapes of a partner test (80208..80232, SqRollbackNp.al;
+            # AL Runner issue 10125): each cell codeunit's tests ending in b_FailsOnPurpose fail on purpose, test c asserts. Measured under 130450 only.
+            @{ runner = '130450'; range = '80208..80232'; out = 'xunit-sequence-rollback-np-130450.xml' },
             # NumberSequence after seven commit kinds before or after a Next (93111..93159, SqCommitKindFunction.al; AL Runner
             # PR 10177): each cell codeunit asserts the Function readings in its Z_Report; under 61301 the row-writing cells
             # fail and their messages carry the Codeunit readings.
@@ -812,7 +831,12 @@ jobs:
             # (79420) fail on purpose with "The following UI handlers were not executed"; "LT RP Reader P9" (79421) asserts what the
             # probe runners recorded for each cell.
             @{ runner = '61330'; range = '79420..79421'; out = 'xunit-two-handlers-codeunit.xml' },
-            @{ runner = '61331'; range = '79420..79421'; out = 'xunit-two-handlers-function.xml' }
+            @{ runner = '61331'; range = '79420..79421'; out = 'xunit-two-handlers-function.xml' },
+            # Handler lists of several handlers of one kind around every body shape (79760..79799, RpP9HandlerLists.al; al-runner
+            # #9864): the cells (79760, 79763, 79764) fail on purpose or pass; "LT RP Reader P9L" (79770) asserts what the probe
+            # runners recorded for each cell.
+            @{ runner = '61330'; range = '79760..79799'; out = 'xunit-handler-lists-codeunit.xml' },
+            @{ runner = '61331'; range = '79760..79799'; out = 'xunit-handler-lists-function.xml' }
           )
           foreach ($r in $runs) {
             Write-Host "::group::isolation probe under runner $($r.runner), test codeunits $($r.range)"
@@ -897,6 +921,20 @@ jobs:
             --run "TestIsolation = Codeunit (runner 61330)=xunit-two-handlers-codeunit.xml" \
             --run "TestIsolation = Function (runner 61331)=xunit-two-handlers-function.xml" \
             --outdir test-results/two-handlers
+
+      # Handler lists with several handlers of one kind (al-runner #9864): every test of "LT RP Reader P9L" (79770).
+      - name: Handler lists with several handlers of one kind -- per-test rows
+        if: always()
+        continue-on-error: true
+        shell: bash
+        run: |
+          python .github/scripts/isolation-probe-results.py \
+            --title "Handler lists with several handlers of one kind (al-runner #9864)" \
+            --note "Not part of the headline above. Each test of LT RP Reader P9L (79770) states what the probe runner recorded for a cell of LT RP P9L Lists (79760) and of 79763 and 79764: the trigger sequence, the reading the test body logged, and what OnAfterTestRun read of the last error (text, code, two facts of the call stack). Most cells fail on purpose with 'The following UI handlers were not executed' or with their own error." \
+            --fixture tests/al-language-isolation-probe/src/RpP9HandlerLists.al \
+            --run "TestIsolation = Codeunit (runner 61330)=xunit-handler-lists-codeunit.xml" \
+            --run "TestIsolation = Function (runner 61331)=xunit-handler-lists-function.xml" \
+            --outdir test-results/handler-lists
 
       # NumberSequence and manual bindings after a test that commits and fails: every test of "LT SQ Reader" (76089).
       # The existing-sequence cells (SqExistingRestart.al): every test of the cell codeunits 79310-79349.

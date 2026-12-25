@@ -1,0 +1,26 @@
+{
+  "id": "98bb8575-6212-5c07-b404-4471d948989a",
+  "name": "AL Language XApp Logo R07",
+  "publisher": "Logo Probe Publisher",
+  "version": "1.0.0.0",
+  "brief": "Cross-app fixture logo R07: APP1 Exif, APP12 Ducky, APP14 Adobe; 64 x 40 baseline JPEG (reporter cell L07).",
+  "description": "Holds no object. Its app.json declares APP1 Exif, APP12 Ducky, APP14 Adobe; 64 x 40 baseline JPEG (reporter cell L07) as the app logo. Read by tests/al-language-onprem/app-lifecycle/app-json/LTUSAppLogoMatrix*.Codeunit.al (al-runner issue 8061); no app depends on it. Published only in the test-onprem job and the nightly Windows run, after cross-app fixture K and before P. The app id, name and publisher are fixed: the probe reads the app by its id.",
+  "privacyStatement": "",
+  "EULA": "",
+  "help": "",
+  "url": "",
+  "logo": "logo.jpg",
+  "platform": "27.0.0.0",
+  "application": "27.0.0.0",
+  "dependencies": [],
+  "screenshots": [],
+  "idRanges": [
+    {
+      "from": 98807,
+      "to": 98807
+    }
+  ],
+  "features": [],
+  "runtime": "18.0",
+  "target": "Cloud"
+}
