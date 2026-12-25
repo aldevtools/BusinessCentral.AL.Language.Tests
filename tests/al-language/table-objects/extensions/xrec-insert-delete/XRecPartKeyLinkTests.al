@@ -16,7 +16,19 @@
 //   OnAfterInsert, OnBeforeModify, OnModify, OnAfterModify; NR and IR are OnNewRecord and OnInsertRecord of the page; r= is Rec, x= is xRec
 //   (No.|Line No.|Code|Comment, and |Date when it is filled), p= is xRec in a table extension procedure when it differs. stored: the rows in the table.
 // Not measured: a part without SubPageLink, a list, worksheet or document host, a temporary part, Rec.Insert called by code of the part, Rename and Delete from a part.
-// Results: still measuring (every test ends with Observer.Finish until the values of BC are in).
+// Results (BC 27.5, 28.5 and 29.0 gave the same values):
+//   - Within one insert or modify every trigger reads the same xRec, and a table extension procedure reads the same one (no line has p=).
+//   - Insert when the test leaves the row or, without DelayedInsert, the control (parts without code): xRec is the row the part stood on before New() (ONE after
+//     First(), TWO after Last(); the first new row for the second one). With no row in the part it is a record with only the link field filled, or, after the host
+//     showed another country, the row of that country (OTHER of XPJ).
+//   - Insert by CurrPage.Update(true) or CurrPage.SaveRecord() in the OnValidate of a control: xRec is the new row as it was before that control was typed, whatever
+//     row the part stood on. In the parts Update and Save it has the line number and no Comment; in the part Var it has only the link field, also for the second new row.
+//   - Modify: xRec is the row as the insert stored it.
+//   - OnInsertRecord (IR, part Var) reads the same xRec as the insert triggers, and Rec has no line number yet. OnNewRecord (NR) reads the last row of the part (TWO, also
+//     after First()), the row of the other country, or a blank record without the link value when the part had no row.
+//   - The link field in the primary key and the one filled by PopulateAllFields give the same xRec.
+//   - AutoSplitKey gives line number 20000 with no row in the part, 15000 after First() and 30000 after Last(). CurrPage.Update(true) in the part Var stores the row
+//     before SetValue returns.
 // BC versions: 27, 28, 29
 
 codeunit 82778 "TBL XPK Tests"
@@ -774,926 +786,1525 @@ codeunit 82778 "TBL XPK Tests"
     end;
 
     [Test]
-    procedure PartXRec_KeyLink_Plain_0Rows_LineOnly()
-    // CLAIM: a part without triggers (no DelayedInsert); the link field is in the primary key; no row in the part; the line number typed: the insert and modify triggers log Rec and xRec.
+    procedure PartXRec_KeyLink_Plain_0Rows_LineOnly_xRecLinkOnly()
+    // CLAIM: a part without triggers (no DelayedInsert); the link field is in the primary key; no row in the part; the line number typed: in the insert triggers xRec is a record with only the link field filled.
     var
         Observer: Codeunit "Probe Observer";
     begin
         RunKeyPlain(Observer, false, false, false, false, false);
-        Observer.Finish();
+        Observer.Expect('l1', '#new');
+        Observer.Expect('l2', '#line');
+        Observer.Expect('l3', 'IB,I,IA r=XPK|50000|| x=XPK|0||');
+        Observer.Expect('l4', '#close');
+        Observer.Expect('stored', 'XPK|50000||');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure PartXRec_KeyLink_Plain_0Rows_LineAndComment()
-    // CLAIM: a part without triggers (no DelayedInsert); the link field is in the primary key; no row in the part; the line number and Comment typed: the insert and modify triggers log Rec and xRec.
+    procedure PartXRec_KeyLink_Plain_0Rows_LineAndComment_xRecLinkOnly()
+    // CLAIM: a part without triggers (no DelayedInsert); the link field is in the primary key; no row in the part; the line number and Comment typed: in the insert triggers xRec is a record with only the link field filled. In the modify triggers it is the row as inserted.
     var
         Observer: Codeunit "Probe Observer";
     begin
         RunKeyPlain(Observer, false, false, false, true, false);
-        Observer.Finish();
+        Observer.Expect('l1', '#new');
+        Observer.Expect('l2', '#line');
+        Observer.Expect('l3', 'IB,I,IA r=XPK|50000|| x=XPK|0||');
+        Observer.Expect('l4', '#comment');
+        Observer.Expect('l5', 'MB,M,MA r=XPK|50000||PAGE x=XPK|50000||');
+        Observer.Expect('l6', '#close');
+        Observer.Expect('stored', 'XPK|50000||PAGE');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure PartXRec_KeyLink_Plain_First_LineOnly()
-    // CLAIM: a part without triggers (no DelayedInsert); the link field is in the primary key; New() on the first of 2 rows; the line number typed: the insert and modify triggers log Rec and xRec.
+    procedure PartXRec_KeyLink_Plain_First_LineOnly_xRecCursorRow()
+    // CLAIM: a part without triggers (no DelayedInsert); the link field is in the primary key; New() on the first of 2 rows; the line number typed: in the insert triggers xRec is the row the part stood on before New() (ONE).
     var
         Observer: Codeunit "Probe Observer";
     begin
         RunKeyPlain(Observer, true, false, false, false, false);
-        Observer.Finish();
+        Observer.Expect('l1', '#new');
+        Observer.Expect('l2', '#line');
+        Observer.Expect('l3', 'IB,I,IA r=XPK|50000|| x=XPK|10000||ONE');
+        Observer.Expect('l4', '#close');
+        Observer.Expect('stored', 'XPK|10000||ONE XPK|20000||TWO XPK|50000||');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure PartXRec_KeyLink_Plain_First_LineAndComment()
-    // CLAIM: a part without triggers (no DelayedInsert); the link field is in the primary key; New() on the first of 2 rows; the line number and Comment typed: the insert and modify triggers log Rec and xRec.
+    procedure PartXRec_KeyLink_Plain_First_LineAndComment_xRecCursorRow()
+    // CLAIM: a part without triggers (no DelayedInsert); the link field is in the primary key; New() on the first of 2 rows; the line number and Comment typed: in the insert triggers xRec is the row the part stood on before New() (ONE). In the modify triggers it is the row as inserted.
     var
         Observer: Codeunit "Probe Observer";
     begin
         RunKeyPlain(Observer, true, false, false, true, false);
-        Observer.Finish();
+        Observer.Expect('l1', '#new');
+        Observer.Expect('l2', '#line');
+        Observer.Expect('l3', 'IB,I,IA r=XPK|50000|| x=XPK|10000||ONE');
+        Observer.Expect('l4', '#comment');
+        Observer.Expect('l5', 'MB,M,MA r=XPK|50000||PAGE x=XPK|50000||');
+        Observer.Expect('l6', '#close');
+        Observer.Expect('stored', 'XPK|10000||ONE XPK|20000||TWO XPK|50000||PAGE');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure PartXRec_KeyLink_Plain_Last_LineOnly()
-    // CLAIM: a part without triggers (no DelayedInsert); the link field is in the primary key; New() on the last of 2 rows; the line number typed: the insert and modify triggers log Rec and xRec.
+    procedure PartXRec_KeyLink_Plain_Last_LineOnly_xRecCursorRow()
+    // CLAIM: a part without triggers (no DelayedInsert); the link field is in the primary key; New() on the last of 2 rows; the line number typed: in the insert triggers xRec is the row the part stood on before New() (TWO).
     var
         Observer: Codeunit "Probe Observer";
     begin
         RunKeyPlain(Observer, true, true, false, false, false);
-        Observer.Finish();
+        Observer.Expect('l1', '#new');
+        Observer.Expect('l2', '#line');
+        Observer.Expect('l3', 'IB,I,IA r=XPK|50000|| x=XPK|20000||TWO');
+        Observer.Expect('l4', '#close');
+        Observer.Expect('stored', 'XPK|10000||ONE XPK|20000||TWO XPK|50000||');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure PartXRec_KeyLink_Plain_Last_LineAndComment()
-    // CLAIM: a part without triggers (no DelayedInsert); the link field is in the primary key; New() on the last of 2 rows; the line number and Comment typed: the insert and modify triggers log Rec and xRec.
+    procedure PartXRec_KeyLink_Plain_Last_LineAndComment_xRecCursorRow()
+    // CLAIM: a part without triggers (no DelayedInsert); the link field is in the primary key; New() on the last of 2 rows; the line number and Comment typed: in the insert triggers xRec is the row the part stood on before New() (TWO). In the modify triggers it is the row as inserted.
     var
         Observer: Codeunit "Probe Observer";
     begin
         RunKeyPlain(Observer, true, true, false, true, false);
-        Observer.Finish();
+        Observer.Expect('l1', '#new');
+        Observer.Expect('l2', '#line');
+        Observer.Expect('l3', 'IB,I,IA r=XPK|50000|| x=XPK|20000||TWO');
+        Observer.Expect('l4', '#comment');
+        Observer.Expect('l5', 'MB,M,MA r=XPK|50000||PAGE x=XPK|50000||');
+        Observer.Expect('l6', '#close');
+        Observer.Expect('stored', 'XPK|10000||ONE XPK|20000||TWO XPK|50000||PAGE');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure PartXRec_KeyLink_Plain_0Rows_TwoNewRows()
-    // CLAIM: a part without triggers (no DelayedInsert); the link field is in the primary key; no row in the part; the line number typed in two new rows after each other: the insert and modify triggers log Rec and xRec.
+    procedure PartXRec_KeyLink_Plain_0Rows_TwoNewRows_xRecLinkOnlyThenFirstNewRow()
+    // CLAIM: a part without triggers (no DelayedInsert); the link field is in the primary key; no row in the part; the line number typed in two new rows after each other: in the insert triggers xRec is a record with only the link field filled for the first new row, and the first new row for the second.
     var
         Observer: Codeunit "Probe Observer";
     begin
         RunKeyPlain(Observer, false, false, false, false, true);
-        Observer.Finish();
+        Observer.Expect('l1', '#new');
+        Observer.Expect('l2', '#line');
+        Observer.Expect('l3', 'IB,I,IA r=XPK|50000|| x=XPK|0||');
+        Observer.Expect('l4', '#new');
+        Observer.Expect('l5', '#line');
+        Observer.Expect('l6', 'IB,I,IA r=XPK|60000|| x=XPK|50000||');
+        Observer.Expect('l7', '#close');
+        Observer.Expect('stored', 'XPK|50000|| XPK|60000||');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure PartXRec_KeyLink_Plain_OtherHostRow_LineAndComment()
-    // CLAIM: a part without triggers (no DelayedInsert); the link field is in the primary key; no row in the part, after the host showed another country with one row; the line number and Comment typed: the insert and modify triggers log Rec and xRec.
+    procedure PartXRec_KeyLink_Plain_OtherHostRow_LineAndComment_xRecOtherHostRow()
+    // CLAIM: a part without triggers (no DelayedInsert); the link field is in the primary key; no row in the part, after the host showed another country with one row; the line number and Comment typed: in the insert triggers xRec is the row of the other country that the host showed before. In the modify triggers it is the row as inserted.
     var
         Observer: Codeunit "Probe Observer";
     begin
         RunKeyPlain(Observer, false, false, true, true, false);
-        Observer.Finish();
+        Observer.Expect('l1', '#new');
+        Observer.Expect('l2', '#line');
+        Observer.Expect('l3', 'IB,I,IA r=XPK|50000|| x=XPJ|10000||OTHER');
+        Observer.Expect('l4', '#comment');
+        Observer.Expect('l5', 'MB,M,MA r=XPK|50000||PAGE x=XPK|50000||');
+        Observer.Expect('l6', '#close');
+        Observer.Expect('stored', 'XPJ|10000||OTHER XPK|50000||PAGE');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('HandleKeyPlain')]
-    procedure PartXRec_KeyLink_Plain_0Rows_LineAndComment_RunModal()
-    // CLAIM: a part without triggers (no DelayedInsert); the link field is in the primary key; no row in the part; the line number and Comment typed; opened by Page.RunModal: the insert and modify triggers log Rec and xRec.
+    procedure PartXRec_KeyLink_Plain_0Rows_LineAndComment_RunModal_xRecLinkOnly()
+    // CLAIM: a part without triggers (no DelayedInsert); the link field is in the primary key; no row in the part; the line number and Comment typed; opened by Page.RunModal: in the insert triggers xRec is a record with only the link field filled. In the modify triggers it is the row as inserted.
     var
         Observer: Codeunit "Probe Observer";
     begin
         RunModalKeyPlain(Observer, false);
-        Observer.Finish();
+        Observer.Expect('l1', '#new');
+        Observer.Expect('l2', '#line');
+        Observer.Expect('l3', 'IB,I,IA r=XPK|50000|| x=XPK|0||');
+        Observer.Expect('l4', '#comment');
+        Observer.Expect('l5', 'MB,M,MA r=XPK|50000||PAGE x=XPK|50000||');
+        Observer.Expect('l6', '#close');
+        Observer.Expect('stored', 'XPK|50000||PAGE');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('HandleKeyPlain')]
-    procedure PartXRec_KeyLink_Plain_First_LineAndComment_RunModal()
-    // CLAIM: a part without triggers (no DelayedInsert); the link field is in the primary key; New() on the first of 2 rows; the line number and Comment typed; opened by Page.RunModal: the insert and modify triggers log Rec and xRec.
+    procedure PartXRec_KeyLink_Plain_First_LineAndComment_RunModal_xRecCursorRow()
+    // CLAIM: a part without triggers (no DelayedInsert); the link field is in the primary key; New() on the first of 2 rows; the line number and Comment typed; opened by Page.RunModal: in the insert triggers xRec is the row the part stood on before New() (ONE). In the modify triggers it is the row as inserted.
     var
         Observer: Codeunit "Probe Observer";
     begin
         RunModalKeyPlain(Observer, true);
-        Observer.Finish();
+        Observer.Expect('l1', '#new');
+        Observer.Expect('l2', '#line');
+        Observer.Expect('l3', 'IB,I,IA r=XPK|50000|| x=XPK|10000||ONE');
+        Observer.Expect('l4', '#comment');
+        Observer.Expect('l5', 'MB,M,MA r=XPK|50000||PAGE x=XPK|50000||');
+        Observer.Expect('l6', '#close');
+        Observer.Expect('stored', 'XPK|10000||ONE XPK|20000||TWO XPK|50000||PAGE');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure PartXRec_KeyLink_Delayed_0Rows_LineOnly()
-    // CLAIM: a part with DelayedInsert = true; the link field is in the primary key; no row in the part; the line number typed: the insert and modify triggers log Rec and xRec.
+    procedure PartXRec_KeyLink_Delayed_0Rows_LineOnly_xRecLinkOnly()
+    // CLAIM: a part with DelayedInsert = true; the link field is in the primary key; no row in the part; the line number typed: in the insert triggers xRec is a record with only the link field filled.
     var
         Observer: Codeunit "Probe Observer";
     begin
         RunKeyDelayed(Observer, false, false, false, false, false);
-        Observer.Finish();
+        Observer.Expect('l1', '#new');
+        Observer.Expect('l2', '#line');
+        Observer.Expect('l3', 'IB,I,IA r=XPK|50000|| x=XPK|0||');
+        Observer.Expect('l4', '#close');
+        Observer.Expect('stored', 'XPK|50000||');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure PartXRec_KeyLink_Delayed_0Rows_LineAndComment()
-    // CLAIM: a part with DelayedInsert = true; the link field is in the primary key; no row in the part; the line number and Comment typed: the insert and modify triggers log Rec and xRec.
+    procedure PartXRec_KeyLink_Delayed_0Rows_LineAndComment_xRecLinkOnly()
+    // CLAIM: a part with DelayedInsert = true; the link field is in the primary key; no row in the part; the line number and Comment typed: in the insert triggers xRec is a record with only the link field filled.
     var
         Observer: Codeunit "Probe Observer";
     begin
         RunKeyDelayed(Observer, false, false, false, true, false);
-        Observer.Finish();
+        Observer.Expect('l1', '#new');
+        Observer.Expect('l2', '#line');
+        Observer.Expect('l3', '#comment');
+        Observer.Expect('l4', 'IB,I,IA r=XPK|50000||PAGE x=XPK|0||');
+        Observer.Expect('l5', '#close');
+        Observer.Expect('stored', 'XPK|50000||PAGE');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure PartXRec_KeyLink_Delayed_First_LineOnly()
-    // CLAIM: a part with DelayedInsert = true; the link field is in the primary key; New() on the first of 2 rows; the line number typed: the insert and modify triggers log Rec and xRec.
+    procedure PartXRec_KeyLink_Delayed_First_LineOnly_xRecCursorRow()
+    // CLAIM: a part with DelayedInsert = true; the link field is in the primary key; New() on the first of 2 rows; the line number typed: in the insert triggers xRec is the row the part stood on before New() (ONE).
     var
         Observer: Codeunit "Probe Observer";
     begin
         RunKeyDelayed(Observer, true, false, false, false, false);
-        Observer.Finish();
+        Observer.Expect('l1', '#new');
+        Observer.Expect('l2', '#line');
+        Observer.Expect('l3', 'IB,I,IA r=XPK|50000|| x=XPK|10000||ONE');
+        Observer.Expect('l4', '#close');
+        Observer.Expect('stored', 'XPK|10000||ONE XPK|20000||TWO XPK|50000||');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure PartXRec_KeyLink_Delayed_First_LineAndComment()
-    // CLAIM: a part with DelayedInsert = true; the link field is in the primary key; New() on the first of 2 rows; the line number and Comment typed: the insert and modify triggers log Rec and xRec.
+    procedure PartXRec_KeyLink_Delayed_First_LineAndComment_xRecCursorRow()
+    // CLAIM: a part with DelayedInsert = true; the link field is in the primary key; New() on the first of 2 rows; the line number and Comment typed: in the insert triggers xRec is the row the part stood on before New() (ONE).
     var
         Observer: Codeunit "Probe Observer";
     begin
         RunKeyDelayed(Observer, true, false, false, true, false);
-        Observer.Finish();
+        Observer.Expect('l1', '#new');
+        Observer.Expect('l2', '#line');
+        Observer.Expect('l3', '#comment');
+        Observer.Expect('l4', 'IB,I,IA r=XPK|50000||PAGE x=XPK|10000||ONE');
+        Observer.Expect('l5', '#close');
+        Observer.Expect('stored', 'XPK|10000||ONE XPK|20000||TWO XPK|50000||PAGE');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure PartXRec_KeyLink_Delayed_Last_LineOnly()
-    // CLAIM: a part with DelayedInsert = true; the link field is in the primary key; New() on the last of 2 rows; the line number typed: the insert and modify triggers log Rec and xRec.
+    procedure PartXRec_KeyLink_Delayed_Last_LineOnly_xRecCursorRow()
+    // CLAIM: a part with DelayedInsert = true; the link field is in the primary key; New() on the last of 2 rows; the line number typed: in the insert triggers xRec is the row the part stood on before New() (TWO).
     var
         Observer: Codeunit "Probe Observer";
     begin
         RunKeyDelayed(Observer, true, true, false, false, false);
-        Observer.Finish();
+        Observer.Expect('l1', '#new');
+        Observer.Expect('l2', '#line');
+        Observer.Expect('l3', 'IB,I,IA r=XPK|50000|| x=XPK|20000||TWO');
+        Observer.Expect('l4', '#close');
+        Observer.Expect('stored', 'XPK|10000||ONE XPK|20000||TWO XPK|50000||');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure PartXRec_KeyLink_Delayed_Last_LineAndComment()
-    // CLAIM: a part with DelayedInsert = true; the link field is in the primary key; New() on the last of 2 rows; the line number and Comment typed: the insert and modify triggers log Rec and xRec.
+    procedure PartXRec_KeyLink_Delayed_Last_LineAndComment_xRecCursorRow()
+    // CLAIM: a part with DelayedInsert = true; the link field is in the primary key; New() on the last of 2 rows; the line number and Comment typed: in the insert triggers xRec is the row the part stood on before New() (TWO).
     var
         Observer: Codeunit "Probe Observer";
     begin
         RunKeyDelayed(Observer, true, true, false, true, false);
-        Observer.Finish();
+        Observer.Expect('l1', '#new');
+        Observer.Expect('l2', '#line');
+        Observer.Expect('l3', '#comment');
+        Observer.Expect('l4', 'IB,I,IA r=XPK|50000||PAGE x=XPK|20000||TWO');
+        Observer.Expect('l5', '#close');
+        Observer.Expect('stored', 'XPK|10000||ONE XPK|20000||TWO XPK|50000||PAGE');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure PartXRec_KeyLink_Delayed_0Rows_TwoNewRows()
-    // CLAIM: a part with DelayedInsert = true; the link field is in the primary key; no row in the part; the line number typed in two new rows after each other: the insert and modify triggers log Rec and xRec.
+    procedure PartXRec_KeyLink_Delayed_0Rows_TwoNewRows_xRecLinkOnlyThenFirstNewRow()
+    // CLAIM: a part with DelayedInsert = true; the link field is in the primary key; no row in the part; the line number typed in two new rows after each other: in the insert triggers xRec is a record with only the link field filled for the first new row, and the first new row for the second.
     var
         Observer: Codeunit "Probe Observer";
     begin
         RunKeyDelayed(Observer, false, false, false, false, true);
-        Observer.Finish();
+        Observer.Expect('l1', '#new');
+        Observer.Expect('l2', '#line');
+        Observer.Expect('l3', 'IB,I,IA r=XPK|50000|| x=XPK|0||');
+        Observer.Expect('l4', '#new');
+        Observer.Expect('l5', '#line');
+        Observer.Expect('l6', 'IB,I,IA r=XPK|60000|| x=XPK|50000||');
+        Observer.Expect('l7', '#close');
+        Observer.Expect('stored', 'XPK|50000|| XPK|60000||');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure PartXRec_KeyLink_Delayed_OtherHostRow_LineAndComment()
-    // CLAIM: a part with DelayedInsert = true; the link field is in the primary key; no row in the part, after the host showed another country with one row; the line number and Comment typed: the insert and modify triggers log Rec and xRec.
+    procedure PartXRec_KeyLink_Delayed_OtherHostRow_LineAndComment_xRecOtherHostRow()
+    // CLAIM: a part with DelayedInsert = true; the link field is in the primary key; no row in the part, after the host showed another country with one row; the line number and Comment typed: in the insert triggers xRec is the row of the other country that the host showed before.
     var
         Observer: Codeunit "Probe Observer";
     begin
         RunKeyDelayed(Observer, false, false, true, true, false);
-        Observer.Finish();
+        Observer.Expect('l1', '#new');
+        Observer.Expect('l2', '#line');
+        Observer.Expect('l3', '#comment');
+        Observer.Expect('l4', 'IB,I,IA r=XPK|50000||PAGE x=XPJ|10000||OTHER');
+        Observer.Expect('l5', '#close');
+        Observer.Expect('stored', 'XPJ|10000||OTHER XPK|50000||PAGE');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('HandleKeyDelayed')]
-    procedure PartXRec_KeyLink_Delayed_0Rows_LineAndComment_RunModal()
-    // CLAIM: a part with DelayedInsert = true; the link field is in the primary key; no row in the part; the line number and Comment typed; opened by Page.RunModal: the insert and modify triggers log Rec and xRec.
+    procedure PartXRec_KeyLink_Delayed_0Rows_LineAndComment_RunModal_xRecLinkOnly()
+    // CLAIM: a part with DelayedInsert = true; the link field is in the primary key; no row in the part; the line number and Comment typed; opened by Page.RunModal: in the insert triggers xRec is a record with only the link field filled.
     var
         Observer: Codeunit "Probe Observer";
     begin
         RunModalKeyDelayed(Observer, false);
-        Observer.Finish();
+        Observer.Expect('l1', '#new');
+        Observer.Expect('l2', '#line');
+        Observer.Expect('l3', '#comment');
+        Observer.Expect('l4', 'IB,I,IA r=XPK|50000||PAGE x=XPK|0||');
+        Observer.Expect('l5', '#close');
+        Observer.Expect('stored', 'XPK|50000||PAGE');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('HandleKeyDelayed')]
-    procedure PartXRec_KeyLink_Delayed_First_LineAndComment_RunModal()
-    // CLAIM: a part with DelayedInsert = true; the link field is in the primary key; New() on the first of 2 rows; the line number and Comment typed; opened by Page.RunModal: the insert and modify triggers log Rec and xRec.
+    procedure PartXRec_KeyLink_Delayed_First_LineAndComment_RunModal_xRecCursorRow()
+    // CLAIM: a part with DelayedInsert = true; the link field is in the primary key; New() on the first of 2 rows; the line number and Comment typed; opened by Page.RunModal: in the insert triggers xRec is the row the part stood on before New() (ONE).
     var
         Observer: Codeunit "Probe Observer";
     begin
         RunModalKeyDelayed(Observer, true);
-        Observer.Finish();
+        Observer.Expect('l1', '#new');
+        Observer.Expect('l2', '#line');
+        Observer.Expect('l3', '#comment');
+        Observer.Expect('l4', 'IB,I,IA r=XPK|50000||PAGE x=XPK|10000||ONE');
+        Observer.Expect('l5', '#close');
+        Observer.Expect('stored', 'XPK|10000||ONE XPK|20000||TWO XPK|50000||PAGE');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure PartXRec_KeyLink_Split_0Rows_CommentOnly()
-    // CLAIM: a part with AutoSplitKey = true; the link field is in the primary key; no row in the part; Comment typed: the insert and modify triggers log Rec and xRec.
+    procedure PartXRec_KeyLink_Split_0Rows_CommentOnly_xRecLinkOnly()
+    // CLAIM: a part with AutoSplitKey = true; the link field is in the primary key; no row in the part; Comment typed: in the insert triggers xRec is a record with only the link field filled.
     var
         Observer: Codeunit "Probe Observer";
     begin
         RunKeySplit(Observer, false, false, false, false, false);
-        Observer.Finish();
+        Observer.Expect('l1', '#new');
+        Observer.Expect('l2', '#comment');
+        Observer.Expect('l3', 'IB,I,IA r=XPK|20000||PAGE x=XPK|0||');
+        Observer.Expect('l4', '#close');
+        Observer.Expect('stored', 'XPK|20000||PAGE');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure PartXRec_KeyLink_Split_0Rows_CommentAndDate()
-    // CLAIM: a part with AutoSplitKey = true; the link field is in the primary key; no row in the part; Comment and Date typed: the insert and modify triggers log Rec and xRec.
+    procedure PartXRec_KeyLink_Split_0Rows_CommentAndDate_xRecLinkOnly()
+    // CLAIM: a part with AutoSplitKey = true; the link field is in the primary key; no row in the part; Comment and Date typed: in the insert triggers xRec is a record with only the link field filled. In the modify triggers it is the row as inserted.
     var
         Observer: Codeunit "Probe Observer";
     begin
         RunKeySplit(Observer, false, false, false, true, false);
-        Observer.Finish();
+        Observer.Expect('l1', '#new');
+        Observer.Expect('l2', '#comment');
+        Observer.Expect('l3', 'IB,I,IA r=XPK|20000||PAGE x=XPK|0||');
+        Observer.Expect('l4', '#date');
+        Observer.Expect('l5', 'MB,M,MA r=XPK|20000||PAGE|2027-01-02 x=XPK|20000||PAGE');
+        Observer.Expect('l6', '#close');
+        Observer.Expect('stored', 'XPK|20000||PAGE|2027-01-02');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure PartXRec_KeyLink_Split_First_CommentOnly()
-    // CLAIM: a part with AutoSplitKey = true; the link field is in the primary key; New() on the first of 2 rows; Comment typed: the insert and modify triggers log Rec and xRec.
+    procedure PartXRec_KeyLink_Split_First_CommentOnly_xRecCursorRow()
+    // CLAIM: a part with AutoSplitKey = true; the link field is in the primary key; New() on the first of 2 rows; Comment typed: in the insert triggers xRec is the row the part stood on before New() (ONE).
     var
         Observer: Codeunit "Probe Observer";
     begin
         RunKeySplit(Observer, true, false, false, false, false);
-        Observer.Finish();
+        Observer.Expect('l1', '#new');
+        Observer.Expect('l2', '#comment');
+        Observer.Expect('l3', 'IB,I,IA r=XPK|15000||PAGE x=XPK|10000||ONE');
+        Observer.Expect('l4', '#close');
+        Observer.Expect('stored', 'XPK|10000||ONE XPK|15000||PAGE XPK|20000||TWO');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure PartXRec_KeyLink_Split_First_CommentAndDate()
-    // CLAIM: a part with AutoSplitKey = true; the link field is in the primary key; New() on the first of 2 rows; Comment and Date typed: the insert and modify triggers log Rec and xRec.
+    procedure PartXRec_KeyLink_Split_First_CommentAndDate_xRecCursorRow()
+    // CLAIM: a part with AutoSplitKey = true; the link field is in the primary key; New() on the first of 2 rows; Comment and Date typed: in the insert triggers xRec is the row the part stood on before New() (ONE). In the modify triggers it is the row as inserted.
     var
         Observer: Codeunit "Probe Observer";
     begin
         RunKeySplit(Observer, true, false, false, true, false);
-        Observer.Finish();
+        Observer.Expect('l1', '#new');
+        Observer.Expect('l2', '#comment');
+        Observer.Expect('l3', 'IB,I,IA r=XPK|15000||PAGE x=XPK|10000||ONE');
+        Observer.Expect('l4', '#date');
+        Observer.Expect('l5', 'MB,M,MA r=XPK|15000||PAGE|2027-01-02 x=XPK|15000||PAGE');
+        Observer.Expect('l6', '#close');
+        Observer.Expect('stored', 'XPK|10000||ONE XPK|15000||PAGE|2027-01-02 XPK|20000||TWO');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure PartXRec_KeyLink_Split_Last_CommentOnly()
-    // CLAIM: a part with AutoSplitKey = true; the link field is in the primary key; New() on the last of 2 rows; Comment typed: the insert and modify triggers log Rec and xRec.
+    procedure PartXRec_KeyLink_Split_Last_CommentOnly_xRecCursorRow()
+    // CLAIM: a part with AutoSplitKey = true; the link field is in the primary key; New() on the last of 2 rows; Comment typed: in the insert triggers xRec is the row the part stood on before New() (TWO).
     var
         Observer: Codeunit "Probe Observer";
     begin
         RunKeySplit(Observer, true, true, false, false, false);
-        Observer.Finish();
+        Observer.Expect('l1', '#new');
+        Observer.Expect('l2', '#comment');
+        Observer.Expect('l3', 'IB,I,IA r=XPK|30000||PAGE x=XPK|20000||TWO');
+        Observer.Expect('l4', '#close');
+        Observer.Expect('stored', 'XPK|10000||ONE XPK|20000||TWO XPK|30000||PAGE');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure PartXRec_KeyLink_Split_Last_CommentAndDate()
-    // CLAIM: a part with AutoSplitKey = true; the link field is in the primary key; New() on the last of 2 rows; Comment and Date typed: the insert and modify triggers log Rec and xRec.
+    procedure PartXRec_KeyLink_Split_Last_CommentAndDate_xRecCursorRow()
+    // CLAIM: a part with AutoSplitKey = true; the link field is in the primary key; New() on the last of 2 rows; Comment and Date typed: in the insert triggers xRec is the row the part stood on before New() (TWO). In the modify triggers it is the row as inserted.
     var
         Observer: Codeunit "Probe Observer";
     begin
         RunKeySplit(Observer, true, true, false, true, false);
-        Observer.Finish();
+        Observer.Expect('l1', '#new');
+        Observer.Expect('l2', '#comment');
+        Observer.Expect('l3', 'IB,I,IA r=XPK|30000||PAGE x=XPK|20000||TWO');
+        Observer.Expect('l4', '#date');
+        Observer.Expect('l5', 'MB,M,MA r=XPK|30000||PAGE|2027-01-02 x=XPK|30000||PAGE');
+        Observer.Expect('l6', '#close');
+        Observer.Expect('stored', 'XPK|10000||ONE XPK|20000||TWO XPK|30000||PAGE|2027-01-02');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure PartXRec_KeyLink_Split_0Rows_TwoNewRows()
-    // CLAIM: a part with AutoSplitKey = true; the link field is in the primary key; no row in the part; Comment typed in two new rows after each other: the insert and modify triggers log Rec and xRec.
+    procedure PartXRec_KeyLink_Split_0Rows_TwoNewRows_xRecLinkOnlyThenFirstNewRow()
+    // CLAIM: a part with AutoSplitKey = true; the link field is in the primary key; no row in the part; Comment typed in two new rows after each other: in the insert triggers xRec is a record with only the link field filled for the first new row, and the first new row for the second.
     var
         Observer: Codeunit "Probe Observer";
     begin
         RunKeySplit(Observer, false, false, false, false, true);
-        Observer.Finish();
+        Observer.Expect('l1', '#new');
+        Observer.Expect('l2', '#comment');
+        Observer.Expect('l3', 'IB,I,IA r=XPK|20000||PAGE x=XPK|0||');
+        Observer.Expect('l4', '#new');
+        Observer.Expect('l5', '#comment');
+        Observer.Expect('l6', 'IB,I,IA r=XPK|30000||NEXT x=XPK|20000||PAGE');
+        Observer.Expect('l7', '#close');
+        Observer.Expect('stored', 'XPK|20000||PAGE XPK|30000||NEXT');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure PartXRec_KeyLink_Split_OtherHostRow_CommentAndDate()
-    // CLAIM: a part with AutoSplitKey = true; the link field is in the primary key; no row in the part, after the host showed another country with one row; Comment and Date typed: the insert and modify triggers log Rec and xRec.
+    procedure PartXRec_KeyLink_Split_OtherHostRow_CommentAndDate_xRecOtherHostRow()
+    // CLAIM: a part with AutoSplitKey = true; the link field is in the primary key; no row in the part, after the host showed another country with one row; Comment and Date typed: in the insert triggers xRec is the row of the other country that the host showed before. In the modify triggers it is the row as inserted.
     var
         Observer: Codeunit "Probe Observer";
     begin
         RunKeySplit(Observer, false, false, true, true, false);
-        Observer.Finish();
+        Observer.Expect('l1', '#new');
+        Observer.Expect('l2', '#comment');
+        Observer.Expect('l3', 'IB,I,IA r=XPK|20000||PAGE x=XPJ|10000||OTHER');
+        Observer.Expect('l4', '#date');
+        Observer.Expect('l5', 'MB,M,MA r=XPK|20000||PAGE|2027-01-02 x=XPK|20000||PAGE');
+        Observer.Expect('l6', '#close');
+        Observer.Expect('stored', 'XPJ|10000||OTHER XPK|20000||PAGE|2027-01-02');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('HandleKeySplit')]
-    procedure PartXRec_KeyLink_Split_0Rows_CommentAndDate_RunModal()
-    // CLAIM: a part with AutoSplitKey = true; the link field is in the primary key; no row in the part; Comment and Date typed; opened by Page.RunModal: the insert and modify triggers log Rec and xRec.
+    procedure PartXRec_KeyLink_Split_0Rows_CommentAndDate_RunModal_xRecLinkOnly()
+    // CLAIM: a part with AutoSplitKey = true; the link field is in the primary key; no row in the part; Comment and Date typed; opened by Page.RunModal: in the insert triggers xRec is a record with only the link field filled. In the modify triggers it is the row as inserted.
     var
         Observer: Codeunit "Probe Observer";
     begin
         RunModalKeySplit(Observer, false);
-        Observer.Finish();
+        Observer.Expect('l1', '#new');
+        Observer.Expect('l2', '#comment');
+        Observer.Expect('l3', 'IB,I,IA r=XPK|20000||PAGE x=XPK|0||');
+        Observer.Expect('l4', '#date');
+        Observer.Expect('l5', 'MB,M,MA r=XPK|20000||PAGE|2027-01-02 x=XPK|20000||PAGE');
+        Observer.Expect('l6', '#close');
+        Observer.Expect('stored', 'XPK|20000||PAGE|2027-01-02');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('HandleKeySplit')]
-    procedure PartXRec_KeyLink_Split_First_CommentAndDate_RunModal()
-    // CLAIM: a part with AutoSplitKey = true; the link field is in the primary key; New() on the first of 2 rows; Comment and Date typed; opened by Page.RunModal: the insert and modify triggers log Rec and xRec.
+    procedure PartXRec_KeyLink_Split_First_CommentAndDate_RunModal_xRecCursorRow()
+    // CLAIM: a part with AutoSplitKey = true; the link field is in the primary key; New() on the first of 2 rows; Comment and Date typed; opened by Page.RunModal: in the insert triggers xRec is the row the part stood on before New() (ONE). In the modify triggers it is the row as inserted.
     var
         Observer: Codeunit "Probe Observer";
     begin
         RunModalKeySplit(Observer, true);
-        Observer.Finish();
+        Observer.Expect('l1', '#new');
+        Observer.Expect('l2', '#comment');
+        Observer.Expect('l3', 'IB,I,IA r=XPK|15000||PAGE x=XPK|10000||ONE');
+        Observer.Expect('l4', '#date');
+        Observer.Expect('l5', 'MB,M,MA r=XPK|15000||PAGE|2027-01-02 x=XPK|15000||PAGE');
+        Observer.Expect('l6', '#close');
+        Observer.Expect('stored', 'XPK|10000||ONE XPK|15000||PAGE|2027-01-02 XPK|20000||TWO');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure PartXRec_KeyLink_SplitDelayed_0Rows_CommentOnly()
-    // CLAIM: a part with AutoSplitKey = true and DelayedInsert = true; the link field is in the primary key; no row in the part; Comment typed: the insert and modify triggers log Rec and xRec.
+    procedure PartXRec_KeyLink_SplitDelayed_0Rows_CommentOnly_xRecLinkOnly()
+    // CLAIM: a part with AutoSplitKey = true and DelayedInsert = true; the link field is in the primary key; no row in the part; Comment typed: in the insert triggers xRec is a record with only the link field filled.
     var
         Observer: Codeunit "Probe Observer";
     begin
         RunKeySplitDelayed(Observer, false, false, false, false, false);
-        Observer.Finish();
+        Observer.Expect('l1', '#new');
+        Observer.Expect('l2', '#comment');
+        Observer.Expect('l3', 'IB,I,IA r=XPK|20000||PAGE x=XPK|0||');
+        Observer.Expect('l4', '#close');
+        Observer.Expect('stored', 'XPK|20000||PAGE');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure PartXRec_KeyLink_SplitDelayed_0Rows_CommentAndDate()
-    // CLAIM: a part with AutoSplitKey = true and DelayedInsert = true; the link field is in the primary key; no row in the part; Comment and Date typed: the insert and modify triggers log Rec and xRec.
+    procedure PartXRec_KeyLink_SplitDelayed_0Rows_CommentAndDate_xRecLinkOnly()
+    // CLAIM: a part with AutoSplitKey = true and DelayedInsert = true; the link field is in the primary key; no row in the part; Comment and Date typed: in the insert triggers xRec is a record with only the link field filled.
     var
         Observer: Codeunit "Probe Observer";
     begin
         RunKeySplitDelayed(Observer, false, false, false, true, false);
-        Observer.Finish();
+        Observer.Expect('l1', '#new');
+        Observer.Expect('l2', '#comment');
+        Observer.Expect('l3', '#date');
+        Observer.Expect('l4', 'IB,I,IA r=XPK|20000||PAGE|2027-01-02 x=XPK|0||');
+        Observer.Expect('l5', '#close');
+        Observer.Expect('stored', 'XPK|20000||PAGE|2027-01-02');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure PartXRec_KeyLink_SplitDelayed_First_CommentOnly()
-    // CLAIM: a part with AutoSplitKey = true and DelayedInsert = true; the link field is in the primary key; New() on the first of 2 rows; Comment typed: the insert and modify triggers log Rec and xRec.
+    procedure PartXRec_KeyLink_SplitDelayed_First_CommentOnly_xRecCursorRow()
+    // CLAIM: a part with AutoSplitKey = true and DelayedInsert = true; the link field is in the primary key; New() on the first of 2 rows; Comment typed: in the insert triggers xRec is the row the part stood on before New() (ONE).
     var
         Observer: Codeunit "Probe Observer";
     begin
         RunKeySplitDelayed(Observer, true, false, false, false, false);
-        Observer.Finish();
+        Observer.Expect('l1', '#new');
+        Observer.Expect('l2', '#comment');
+        Observer.Expect('l3', 'IB,I,IA r=XPK|15000||PAGE x=XPK|10000||ONE');
+        Observer.Expect('l4', '#close');
+        Observer.Expect('stored', 'XPK|10000||ONE XPK|15000||PAGE XPK|20000||TWO');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure PartXRec_KeyLink_SplitDelayed_First_CommentAndDate()
-    // CLAIM: a part with AutoSplitKey = true and DelayedInsert = true; the link field is in the primary key; New() on the first of 2 rows; Comment and Date typed: the insert and modify triggers log Rec and xRec.
+    procedure PartXRec_KeyLink_SplitDelayed_First_CommentAndDate_xRecCursorRow()
+    // CLAIM: a part with AutoSplitKey = true and DelayedInsert = true; the link field is in the primary key; New() on the first of 2 rows; Comment and Date typed: in the insert triggers xRec is the row the part stood on before New() (ONE).
     var
         Observer: Codeunit "Probe Observer";
     begin
         RunKeySplitDelayed(Observer, true, false, false, true, false);
-        Observer.Finish();
+        Observer.Expect('l1', '#new');
+        Observer.Expect('l2', '#comment');
+        Observer.Expect('l3', '#date');
+        Observer.Expect('l4', 'IB,I,IA r=XPK|15000||PAGE|2027-01-02 x=XPK|10000||ONE');
+        Observer.Expect('l5', '#close');
+        Observer.Expect('stored', 'XPK|10000||ONE XPK|15000||PAGE|2027-01-02 XPK|20000||TWO');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure PartXRec_KeyLink_SplitDelayed_Last_CommentOnly()
-    // CLAIM: a part with AutoSplitKey = true and DelayedInsert = true; the link field is in the primary key; New() on the last of 2 rows; Comment typed: the insert and modify triggers log Rec and xRec.
+    procedure PartXRec_KeyLink_SplitDelayed_Last_CommentOnly_xRecCursorRow()
+    // CLAIM: a part with AutoSplitKey = true and DelayedInsert = true; the link field is in the primary key; New() on the last of 2 rows; Comment typed: in the insert triggers xRec is the row the part stood on before New() (TWO).
     var
         Observer: Codeunit "Probe Observer";
     begin
         RunKeySplitDelayed(Observer, true, true, false, false, false);
-        Observer.Finish();
+        Observer.Expect('l1', '#new');
+        Observer.Expect('l2', '#comment');
+        Observer.Expect('l3', 'IB,I,IA r=XPK|30000||PAGE x=XPK|20000||TWO');
+        Observer.Expect('l4', '#close');
+        Observer.Expect('stored', 'XPK|10000||ONE XPK|20000||TWO XPK|30000||PAGE');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure PartXRec_KeyLink_SplitDelayed_Last_CommentAndDate()
-    // CLAIM: a part with AutoSplitKey = true and DelayedInsert = true; the link field is in the primary key; New() on the last of 2 rows; Comment and Date typed: the insert and modify triggers log Rec and xRec.
+    procedure PartXRec_KeyLink_SplitDelayed_Last_CommentAndDate_xRecCursorRow()
+    // CLAIM: a part with AutoSplitKey = true and DelayedInsert = true; the link field is in the primary key; New() on the last of 2 rows; Comment and Date typed: in the insert triggers xRec is the row the part stood on before New() (TWO).
     var
         Observer: Codeunit "Probe Observer";
     begin
         RunKeySplitDelayed(Observer, true, true, false, true, false);
-        Observer.Finish();
+        Observer.Expect('l1', '#new');
+        Observer.Expect('l2', '#comment');
+        Observer.Expect('l3', '#date');
+        Observer.Expect('l4', 'IB,I,IA r=XPK|30000||PAGE|2027-01-02 x=XPK|20000||TWO');
+        Observer.Expect('l5', '#close');
+        Observer.Expect('stored', 'XPK|10000||ONE XPK|20000||TWO XPK|30000||PAGE|2027-01-02');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure PartXRec_KeyLink_SplitDelayed_0Rows_TwoNewRows()
-    // CLAIM: a part with AutoSplitKey = true and DelayedInsert = true; the link field is in the primary key; no row in the part; Comment typed in two new rows after each other: the insert and modify triggers log Rec and xRec.
+    procedure PartXRec_KeyLink_SplitDelayed_0Rows_TwoNewRows_xRecLinkOnlyThenFirstNewRow()
+    // CLAIM: a part with AutoSplitKey = true and DelayedInsert = true; the link field is in the primary key; no row in the part; Comment typed in two new rows after each other: in the insert triggers xRec is a record with only the link field filled for the first new row, and the first new row for the second.
     var
         Observer: Codeunit "Probe Observer";
     begin
         RunKeySplitDelayed(Observer, false, false, false, false, true);
-        Observer.Finish();
+        Observer.Expect('l1', '#new');
+        Observer.Expect('l2', '#comment');
+        Observer.Expect('l3', 'IB,I,IA r=XPK|20000||PAGE x=XPK|0||');
+        Observer.Expect('l4', '#new');
+        Observer.Expect('l5', '#comment');
+        Observer.Expect('l6', 'IB,I,IA r=XPK|30000||NEXT x=XPK|20000||PAGE');
+        Observer.Expect('l7', '#close');
+        Observer.Expect('stored', 'XPK|20000||PAGE XPK|30000||NEXT');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure PartXRec_KeyLink_SplitDelayed_OtherHostRow_CommentAndDate()
-    // CLAIM: a part with AutoSplitKey = true and DelayedInsert = true; the link field is in the primary key; no row in the part, after the host showed another country with one row; Comment and Date typed: the insert and modify triggers log Rec and xRec.
+    procedure PartXRec_KeyLink_SplitDelayed_OtherHostRow_CommentAndDate_xRecOtherHostRow()
+    // CLAIM: a part with AutoSplitKey = true and DelayedInsert = true; the link field is in the primary key; no row in the part, after the host showed another country with one row; Comment and Date typed: in the insert triggers xRec is the row of the other country that the host showed before.
     var
         Observer: Codeunit "Probe Observer";
     begin
         RunKeySplitDelayed(Observer, false, false, true, true, false);
-        Observer.Finish();
+        Observer.Expect('l1', '#new');
+        Observer.Expect('l2', '#comment');
+        Observer.Expect('l3', '#date');
+        Observer.Expect('l4', 'IB,I,IA r=XPK|20000||PAGE|2027-01-02 x=XPJ|10000||OTHER');
+        Observer.Expect('l5', '#close');
+        Observer.Expect('stored', 'XPJ|10000||OTHER XPK|20000||PAGE|2027-01-02');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('HandleKeySplitDelayed')]
-    procedure PartXRec_KeyLink_SplitDelayed_0Rows_CommentAndDate_RunModal()
-    // CLAIM: a part with AutoSplitKey = true and DelayedInsert = true; the link field is in the primary key; no row in the part; Comment and Date typed; opened by Page.RunModal: the insert and modify triggers log Rec and xRec.
+    procedure PartXRec_KeyLink_SplitDelayed_0Rows_CommentAndDate_RunModal_xRecLinkOnly()
+    // CLAIM: a part with AutoSplitKey = true and DelayedInsert = true; the link field is in the primary key; no row in the part; Comment and Date typed; opened by Page.RunModal: in the insert triggers xRec is a record with only the link field filled.
     var
         Observer: Codeunit "Probe Observer";
     begin
         RunModalKeySplitDelayed(Observer, false);
-        Observer.Finish();
+        Observer.Expect('l1', '#new');
+        Observer.Expect('l2', '#comment');
+        Observer.Expect('l3', '#date');
+        Observer.Expect('l4', 'IB,I,IA r=XPK|20000||PAGE|2027-01-02 x=XPK|0||');
+        Observer.Expect('l5', '#close');
+        Observer.Expect('stored', 'XPK|20000||PAGE|2027-01-02');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('HandleKeySplitDelayed')]
-    procedure PartXRec_KeyLink_SplitDelayed_First_CommentAndDate_RunModal()
-    // CLAIM: a part with AutoSplitKey = true and DelayedInsert = true; the link field is in the primary key; New() on the first of 2 rows; Comment and Date typed; opened by Page.RunModal: the insert and modify triggers log Rec and xRec.
+    procedure PartXRec_KeyLink_SplitDelayed_First_CommentAndDate_RunModal_xRecCursorRow()
+    // CLAIM: a part with AutoSplitKey = true and DelayedInsert = true; the link field is in the primary key; New() on the first of 2 rows; Comment and Date typed; opened by Page.RunModal: in the insert triggers xRec is the row the part stood on before New() (ONE).
     var
         Observer: Codeunit "Probe Observer";
     begin
         RunModalKeySplitDelayed(Observer, true);
-        Observer.Finish();
+        Observer.Expect('l1', '#new');
+        Observer.Expect('l2', '#comment');
+        Observer.Expect('l3', '#date');
+        Observer.Expect('l4', 'IB,I,IA r=XPK|15000||PAGE|2027-01-02 x=XPK|10000||ONE');
+        Observer.Expect('l5', '#close');
+        Observer.Expect('stored', 'XPK|10000||ONE XPK|15000||PAGE|2027-01-02 XPK|20000||TWO');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure PartXRec_KeyLink_Update_0Rows_LineAndComment()
-    // CLAIM: a part with DelayedInsert = true whose Comment control calls CurrPage.Update(true) in OnValidate; the link field is in the primary key; no row in the part; the line number and Comment typed: the insert and modify triggers log Rec and xRec.
+    procedure PartXRec_KeyLink_Update_0Rows_LineAndComment_xRecNewRowBeforeComment()
+    // CLAIM: a part with DelayedInsert = true whose Comment control calls CurrPage.Update(true) in OnValidate; the link field is in the primary key; no row in the part; the line number and Comment typed: in the insert triggers xRec is the new row before Comment was typed.
     var
         Observer: Codeunit "Probe Observer";
     begin
         RunKeyUpdate(Observer, false, false, false, true, false);
-        Observer.Finish();
+        Observer.Expect('l1', '#new');
+        Observer.Expect('l2', '#line');
+        Observer.Expect('l3', 'IB,I,IA r=XPK|50000||PAGE x=XPK|50000||');
+        Observer.Expect('l4', '#comment');
+        Observer.Expect('l5', '#close');
+        Observer.Expect('stored', 'XPK|50000||PAGE');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure PartXRec_KeyLink_Update_First_LineAndComment()
-    // CLAIM: a part with DelayedInsert = true whose Comment control calls CurrPage.Update(true) in OnValidate; the link field is in the primary key; New() on the first of 2 rows; the line number and Comment typed: the insert and modify triggers log Rec and xRec.
+    procedure PartXRec_KeyLink_Update_First_LineAndComment_xRecNewRowBeforeComment()
+    // CLAIM: a part with DelayedInsert = true whose Comment control calls CurrPage.Update(true) in OnValidate; the link field is in the primary key; New() on the first of 2 rows; the line number and Comment typed: in the insert triggers xRec is the new row before Comment was typed.
     var
         Observer: Codeunit "Probe Observer";
     begin
         RunKeyUpdate(Observer, true, false, false, true, false);
-        Observer.Finish();
+        Observer.Expect('l1', '#new');
+        Observer.Expect('l2', '#line');
+        Observer.Expect('l3', 'IB,I,IA r=XPK|50000||PAGE x=XPK|50000||');
+        Observer.Expect('l4', '#comment');
+        Observer.Expect('l5', '#close');
+        Observer.Expect('stored', 'XPK|10000||ONE XPK|20000||TWO XPK|50000||PAGE');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure PartXRec_KeyLink_Update_Last_LineAndComment()
-    // CLAIM: a part with DelayedInsert = true whose Comment control calls CurrPage.Update(true) in OnValidate; the link field is in the primary key; New() on the last of 2 rows; the line number and Comment typed: the insert and modify triggers log Rec and xRec.
+    procedure PartXRec_KeyLink_Update_Last_LineAndComment_xRecNewRowBeforeComment()
+    // CLAIM: a part with DelayedInsert = true whose Comment control calls CurrPage.Update(true) in OnValidate; the link field is in the primary key; New() on the last of 2 rows; the line number and Comment typed: in the insert triggers xRec is the new row before Comment was typed.
     var
         Observer: Codeunit "Probe Observer";
     begin
         RunKeyUpdate(Observer, true, true, false, true, false);
-        Observer.Finish();
+        Observer.Expect('l1', '#new');
+        Observer.Expect('l2', '#line');
+        Observer.Expect('l3', 'IB,I,IA r=XPK|50000||PAGE x=XPK|50000||');
+        Observer.Expect('l4', '#comment');
+        Observer.Expect('l5', '#close');
+        Observer.Expect('stored', 'XPK|10000||ONE XPK|20000||TWO XPK|50000||PAGE');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure PartXRec_KeyLink_Update_OtherHostRow_LineAndComment()
-    // CLAIM: a part with DelayedInsert = true whose Comment control calls CurrPage.Update(true) in OnValidate; the link field is in the primary key; no row in the part, after the host showed another country with one row; the line number and Comment typed: the insert and modify triggers log Rec and xRec.
+    procedure PartXRec_KeyLink_Update_OtherHostRow_LineAndComment_xRecNewRowBeforeComment()
+    // CLAIM: a part with DelayedInsert = true whose Comment control calls CurrPage.Update(true) in OnValidate; the link field is in the primary key; no row in the part, after the host showed another country with one row; the line number and Comment typed: in the insert triggers xRec is the new row before Comment was typed.
     var
         Observer: Codeunit "Probe Observer";
     begin
         RunKeyUpdate(Observer, false, false, true, true, false);
-        Observer.Finish();
+        Observer.Expect('l1', '#new');
+        Observer.Expect('l2', '#line');
+        Observer.Expect('l3', 'IB,I,IA r=XPK|50000||PAGE x=XPK|50000||');
+        Observer.Expect('l4', '#comment');
+        Observer.Expect('l5', '#close');
+        Observer.Expect('stored', 'XPJ|10000||OTHER XPK|50000||PAGE');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('HandleKeyUpdate')]
-    procedure PartXRec_KeyLink_Update_0Rows_LineAndComment_RunModal()
-    // CLAIM: a part with DelayedInsert = true whose Comment control calls CurrPage.Update(true) in OnValidate; the link field is in the primary key; no row in the part; the line number and Comment typed; opened by Page.RunModal: the insert and modify triggers log Rec and xRec.
+    procedure PartXRec_KeyLink_Update_0Rows_LineAndComment_RunModal_xRecNewRowBeforeComment()
+    // CLAIM: a part with DelayedInsert = true whose Comment control calls CurrPage.Update(true) in OnValidate; the link field is in the primary key; no row in the part; the line number and Comment typed; opened by Page.RunModal: in the insert triggers xRec is the new row before Comment was typed.
     var
         Observer: Codeunit "Probe Observer";
     begin
         RunModalKeyUpdate(Observer, false);
-        Observer.Finish();
+        Observer.Expect('l1', '#new');
+        Observer.Expect('l2', '#line');
+        Observer.Expect('l3', 'IB,I,IA r=XPK|50000||PAGE x=XPK|50000||');
+        Observer.Expect('l4', '#comment');
+        Observer.Expect('l5', '#close');
+        Observer.Expect('stored', 'XPK|50000||PAGE');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('HandleKeyUpdate')]
-    procedure PartXRec_KeyLink_Update_First_LineAndComment_RunModal()
-    // CLAIM: a part with DelayedInsert = true whose Comment control calls CurrPage.Update(true) in OnValidate; the link field is in the primary key; New() on the first of 2 rows; the line number and Comment typed; opened by Page.RunModal: the insert and modify triggers log Rec and xRec.
+    procedure PartXRec_KeyLink_Update_First_LineAndComment_RunModal_xRecNewRowBeforeComment()
+    // CLAIM: a part with DelayedInsert = true whose Comment control calls CurrPage.Update(true) in OnValidate; the link field is in the primary key; New() on the first of 2 rows; the line number and Comment typed; opened by Page.RunModal: in the insert triggers xRec is the new row before Comment was typed.
     var
         Observer: Codeunit "Probe Observer";
     begin
         RunModalKeyUpdate(Observer, true);
-        Observer.Finish();
+        Observer.Expect('l1', '#new');
+        Observer.Expect('l2', '#line');
+        Observer.Expect('l3', 'IB,I,IA r=XPK|50000||PAGE x=XPK|50000||');
+        Observer.Expect('l4', '#comment');
+        Observer.Expect('l5', '#close');
+        Observer.Expect('stored', 'XPK|10000||ONE XPK|20000||TWO XPK|50000||PAGE');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure PartXRec_KeyLink_Save_0Rows_LineAndComment()
-    // CLAIM: a part with DelayedInsert = true whose Comment control calls CurrPage.SaveRecord() in OnValidate; the link field is in the primary key; no row in the part; the line number and Comment typed: the insert and modify triggers log Rec and xRec.
+    procedure PartXRec_KeyLink_Save_0Rows_LineAndComment_xRecNewRowBeforeComment()
+    // CLAIM: a part with DelayedInsert = true whose Comment control calls CurrPage.SaveRecord() in OnValidate; the link field is in the primary key; no row in the part; the line number and Comment typed: in the insert triggers xRec is the new row before Comment was typed.
     var
         Observer: Codeunit "Probe Observer";
     begin
         RunKeySave(Observer, false, false, false, true, false);
-        Observer.Finish();
+        Observer.Expect('l1', '#new');
+        Observer.Expect('l2', '#line');
+        Observer.Expect('l3', 'IB,I,IA r=XPK|50000||PAGE x=XPK|50000||');
+        Observer.Expect('l4', '#comment');
+        Observer.Expect('l5', '#close');
+        Observer.Expect('stored', 'XPK|50000||PAGE');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure PartXRec_KeyLink_Save_First_LineAndComment()
-    // CLAIM: a part with DelayedInsert = true whose Comment control calls CurrPage.SaveRecord() in OnValidate; the link field is in the primary key; New() on the first of 2 rows; the line number and Comment typed: the insert and modify triggers log Rec and xRec.
+    procedure PartXRec_KeyLink_Save_First_LineAndComment_xRecNewRowBeforeComment()
+    // CLAIM: a part with DelayedInsert = true whose Comment control calls CurrPage.SaveRecord() in OnValidate; the link field is in the primary key; New() on the first of 2 rows; the line number and Comment typed: in the insert triggers xRec is the new row before Comment was typed.
     var
         Observer: Codeunit "Probe Observer";
     begin
         RunKeySave(Observer, true, false, false, true, false);
-        Observer.Finish();
+        Observer.Expect('l1', '#new');
+        Observer.Expect('l2', '#line');
+        Observer.Expect('l3', 'IB,I,IA r=XPK|50000||PAGE x=XPK|50000||');
+        Observer.Expect('l4', '#comment');
+        Observer.Expect('l5', '#close');
+        Observer.Expect('stored', 'XPK|10000||ONE XPK|20000||TWO XPK|50000||PAGE');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure PartXRec_KeyLink_Save_Last_LineAndComment()
-    // CLAIM: a part with DelayedInsert = true whose Comment control calls CurrPage.SaveRecord() in OnValidate; the link field is in the primary key; New() on the last of 2 rows; the line number and Comment typed: the insert and modify triggers log Rec and xRec.
+    procedure PartXRec_KeyLink_Save_Last_LineAndComment_xRecNewRowBeforeComment()
+    // CLAIM: a part with DelayedInsert = true whose Comment control calls CurrPage.SaveRecord() in OnValidate; the link field is in the primary key; New() on the last of 2 rows; the line number and Comment typed: in the insert triggers xRec is the new row before Comment was typed.
     var
         Observer: Codeunit "Probe Observer";
     begin
         RunKeySave(Observer, true, true, false, true, false);
-        Observer.Finish();
+        Observer.Expect('l1', '#new');
+        Observer.Expect('l2', '#line');
+        Observer.Expect('l3', 'IB,I,IA r=XPK|50000||PAGE x=XPK|50000||');
+        Observer.Expect('l4', '#comment');
+        Observer.Expect('l5', '#close');
+        Observer.Expect('stored', 'XPK|10000||ONE XPK|20000||TWO XPK|50000||PAGE');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure PartXRec_KeyLink_Save_OtherHostRow_LineAndComment()
-    // CLAIM: a part with DelayedInsert = true whose Comment control calls CurrPage.SaveRecord() in OnValidate; the link field is in the primary key; no row in the part, after the host showed another country with one row; the line number and Comment typed: the insert and modify triggers log Rec and xRec.
+    procedure PartXRec_KeyLink_Save_OtherHostRow_LineAndComment_xRecNewRowBeforeComment()
+    // CLAIM: a part with DelayedInsert = true whose Comment control calls CurrPage.SaveRecord() in OnValidate; the link field is in the primary key; no row in the part, after the host showed another country with one row; the line number and Comment typed: in the insert triggers xRec is the new row before Comment was typed.
     var
         Observer: Codeunit "Probe Observer";
     begin
         RunKeySave(Observer, false, false, true, true, false);
-        Observer.Finish();
+        Observer.Expect('l1', '#new');
+        Observer.Expect('l2', '#line');
+        Observer.Expect('l3', 'IB,I,IA r=XPK|50000||PAGE x=XPK|50000||');
+        Observer.Expect('l4', '#comment');
+        Observer.Expect('l5', '#close');
+        Observer.Expect('stored', 'XPJ|10000||OTHER XPK|50000||PAGE');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('HandleKeySave')]
-    procedure PartXRec_KeyLink_Save_0Rows_LineAndComment_RunModal()
-    // CLAIM: a part with DelayedInsert = true whose Comment control calls CurrPage.SaveRecord() in OnValidate; the link field is in the primary key; no row in the part; the line number and Comment typed; opened by Page.RunModal: the insert and modify triggers log Rec and xRec.
+    procedure PartXRec_KeyLink_Save_0Rows_LineAndComment_RunModal_xRecNewRowBeforeComment()
+    // CLAIM: a part with DelayedInsert = true whose Comment control calls CurrPage.SaveRecord() in OnValidate; the link field is in the primary key; no row in the part; the line number and Comment typed; opened by Page.RunModal: in the insert triggers xRec is the new row before Comment was typed.
     var
         Observer: Codeunit "Probe Observer";
     begin
         RunModalKeySave(Observer, false);
-        Observer.Finish();
+        Observer.Expect('l1', '#new');
+        Observer.Expect('l2', '#line');
+        Observer.Expect('l3', 'IB,I,IA r=XPK|50000||PAGE x=XPK|50000||');
+        Observer.Expect('l4', '#comment');
+        Observer.Expect('l5', '#close');
+        Observer.Expect('stored', 'XPK|50000||PAGE');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('HandleKeySave')]
-    procedure PartXRec_KeyLink_Save_First_LineAndComment_RunModal()
-    // CLAIM: a part with DelayedInsert = true whose Comment control calls CurrPage.SaveRecord() in OnValidate; the link field is in the primary key; New() on the first of 2 rows; the line number and Comment typed; opened by Page.RunModal: the insert and modify triggers log Rec and xRec.
+    procedure PartXRec_KeyLink_Save_First_LineAndComment_RunModal_xRecNewRowBeforeComment()
+    // CLAIM: a part with DelayedInsert = true whose Comment control calls CurrPage.SaveRecord() in OnValidate; the link field is in the primary key; New() on the first of 2 rows; the line number and Comment typed; opened by Page.RunModal: in the insert triggers xRec is the new row before Comment was typed.
     var
         Observer: Codeunit "Probe Observer";
     begin
         RunModalKeySave(Observer, true);
-        Observer.Finish();
+        Observer.Expect('l1', '#new');
+        Observer.Expect('l2', '#line');
+        Observer.Expect('l3', 'IB,I,IA r=XPK|50000||PAGE x=XPK|50000||');
+        Observer.Expect('l4', '#comment');
+        Observer.Expect('l5', '#close');
+        Observer.Expect('stored', 'XPK|10000||ONE XPK|20000||TWO XPK|50000||PAGE');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure PartXRec_KeyLink_Var_0Rows_CommentOnly()
-    // CLAIM: a part with DelayedInsert = true whose controls are page variables and call CurrPage.Update(true) in OnValidate, whose OnInsertRecord sets the line number and calls CurrPage.Update(false); the link field is in the primary key; no row in the part; Comment typed: the insert and modify triggers log Rec and xRec.
+    procedure PartXRec_KeyLink_Var_0Rows_CommentOnly_xRecLinkOnly()
+    // CLAIM: a part with DelayedInsert = true whose controls are page variables and call CurrPage.Update(true) in OnValidate, whose OnInsertRecord sets the line number and calls CurrPage.Update(false); the link field is in the primary key; no row in the part; Comment typed: in the insert triggers xRec is a record with only the link field filled.
     var
         Observer: Codeunit "Probe Observer";
     begin
         RunKeyVar(Observer, false, false, false, false, false);
-        Observer.Finish();
+        Observer.Expect('l1', 'NR r=XPK|0|| x=|0||');
+        Observer.Expect('l2', '#new');
+        Observer.Expect('l3', 'IR r=XPK|0||PAGE x=XPK|0||');
+        Observer.Expect('l4', 'IB,I,IA r=XPK|10000||PAGE x=XPK|0||');
+        Observer.Expect('l5', '#comment');
+        Observer.Expect('l6', '#close');
+        Observer.Expect('stored', 'XPK|10000||PAGE');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure PartXRec_KeyLink_Var_0Rows_CommentAndDate()
-    // CLAIM: a part with DelayedInsert = true whose controls are page variables and call CurrPage.Update(true) in OnValidate, whose OnInsertRecord sets the line number and calls CurrPage.Update(false); the link field is in the primary key; no row in the part; Comment and Date typed: the insert and modify triggers log Rec and xRec.
+    procedure PartXRec_KeyLink_Var_0Rows_CommentAndDate_xRecLinkOnly()
+    // CLAIM: a part with DelayedInsert = true whose controls are page variables and call CurrPage.Update(true) in OnValidate, whose OnInsertRecord sets the line number and calls CurrPage.Update(false); the link field is in the primary key; no row in the part; Comment and Date typed: in the insert triggers xRec is a record with only the link field filled. In the modify triggers it is the row as inserted.
     var
         Observer: Codeunit "Probe Observer";
     begin
         RunKeyVar(Observer, false, false, false, true, false);
-        Observer.Finish();
+        Observer.Expect('l1', 'NR r=XPK|0|| x=|0||');
+        Observer.Expect('l2', '#new');
+        Observer.Expect('l3', 'IR r=XPK|0||PAGE x=XPK|0||');
+        Observer.Expect('l4', 'IB,I,IA r=XPK|10000||PAGE x=XPK|0||');
+        Observer.Expect('l5', '#comment');
+        Observer.Expect('l6', 'MB,M,MA r=XPK|10000||PAGE|2027-01-02 x=XPK|10000||PAGE');
+        Observer.Expect('l7', '#date');
+        Observer.Expect('l8', '#close');
+        Observer.Expect('stored', 'XPK|10000||PAGE|2027-01-02');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure PartXRec_KeyLink_Var_First_CommentOnly()
-    // CLAIM: a part with DelayedInsert = true whose controls are page variables and call CurrPage.Update(true) in OnValidate, whose OnInsertRecord sets the line number and calls CurrPage.Update(false); the link field is in the primary key; New() on the first of 2 rows; Comment typed: the insert and modify triggers log Rec and xRec.
+    procedure PartXRec_KeyLink_Var_First_CommentOnly_xRecLinkOnly()
+    // CLAIM: a part with DelayedInsert = true whose controls are page variables and call CurrPage.Update(true) in OnValidate, whose OnInsertRecord sets the line number and calls CurrPage.Update(false); the link field is in the primary key; New() on the first of 2 rows; Comment typed: in the insert triggers xRec is a record with only the link field filled.
     var
         Observer: Codeunit "Probe Observer";
     begin
         RunKeyVar(Observer, true, false, false, false, false);
-        Observer.Finish();
+        Observer.Expect('l1', 'NR r=XPK|0|| x=XPK|20000||TWO');
+        Observer.Expect('l2', '#new');
+        Observer.Expect('l3', 'IR r=XPK|0||PAGE x=XPK|0||');
+        Observer.Expect('l4', 'IB,I,IA r=XPK|30000||PAGE x=XPK|0||');
+        Observer.Expect('l5', '#comment');
+        Observer.Expect('l6', '#close');
+        Observer.Expect('stored', 'XPK|10000||ONE XPK|20000||TWO XPK|30000||PAGE');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure PartXRec_KeyLink_Var_First_CommentAndDate()
-    // CLAIM: a part with DelayedInsert = true whose controls are page variables and call CurrPage.Update(true) in OnValidate, whose OnInsertRecord sets the line number and calls CurrPage.Update(false); the link field is in the primary key; New() on the first of 2 rows; Comment and Date typed: the insert and modify triggers log Rec and xRec.
+    procedure PartXRec_KeyLink_Var_First_CommentAndDate_xRecLinkOnly()
+    // CLAIM: a part with DelayedInsert = true whose controls are page variables and call CurrPage.Update(true) in OnValidate, whose OnInsertRecord sets the line number and calls CurrPage.Update(false); the link field is in the primary key; New() on the first of 2 rows; Comment and Date typed: in the insert triggers xRec is a record with only the link field filled. In the modify triggers it is the row as inserted.
     var
         Observer: Codeunit "Probe Observer";
     begin
         RunKeyVar(Observer, true, false, false, true, false);
-        Observer.Finish();
+        Observer.Expect('l1', 'NR r=XPK|0|| x=XPK|20000||TWO');
+        Observer.Expect('l2', '#new');
+        Observer.Expect('l3', 'IR r=XPK|0||PAGE x=XPK|0||');
+        Observer.Expect('l4', 'IB,I,IA r=XPK|30000||PAGE x=XPK|0||');
+        Observer.Expect('l5', '#comment');
+        Observer.Expect('l6', 'MB,M,MA r=XPK|30000||PAGE|2027-01-02 x=XPK|30000||PAGE');
+        Observer.Expect('l7', '#date');
+        Observer.Expect('l8', '#close');
+        Observer.Expect('stored', 'XPK|10000||ONE XPK|20000||TWO XPK|30000||PAGE|2027-01-02');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure PartXRec_KeyLink_Var_Last_CommentOnly()
-    // CLAIM: a part with DelayedInsert = true whose controls are page variables and call CurrPage.Update(true) in OnValidate, whose OnInsertRecord sets the line number and calls CurrPage.Update(false); the link field is in the primary key; New() on the last of 2 rows; Comment typed: the insert and modify triggers log Rec and xRec.
+    procedure PartXRec_KeyLink_Var_Last_CommentOnly_xRecLinkOnly()
+    // CLAIM: a part with DelayedInsert = true whose controls are page variables and call CurrPage.Update(true) in OnValidate, whose OnInsertRecord sets the line number and calls CurrPage.Update(false); the link field is in the primary key; New() on the last of 2 rows; Comment typed: in the insert triggers xRec is a record with only the link field filled.
     var
         Observer: Codeunit "Probe Observer";
     begin
         RunKeyVar(Observer, true, true, false, false, false);
-        Observer.Finish();
+        Observer.Expect('l1', 'NR r=XPK|0|| x=XPK|20000||TWO');
+        Observer.Expect('l2', '#new');
+        Observer.Expect('l3', 'IR r=XPK|0||PAGE x=XPK|0||');
+        Observer.Expect('l4', 'IB,I,IA r=XPK|30000||PAGE x=XPK|0||');
+        Observer.Expect('l5', '#comment');
+        Observer.Expect('l6', '#close');
+        Observer.Expect('stored', 'XPK|10000||ONE XPK|20000||TWO XPK|30000||PAGE');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure PartXRec_KeyLink_Var_Last_CommentAndDate()
-    // CLAIM: a part with DelayedInsert = true whose controls are page variables and call CurrPage.Update(true) in OnValidate, whose OnInsertRecord sets the line number and calls CurrPage.Update(false); the link field is in the primary key; New() on the last of 2 rows; Comment and Date typed: the insert and modify triggers log Rec and xRec.
+    procedure PartXRec_KeyLink_Var_Last_CommentAndDate_xRecLinkOnly()
+    // CLAIM: a part with DelayedInsert = true whose controls are page variables and call CurrPage.Update(true) in OnValidate, whose OnInsertRecord sets the line number and calls CurrPage.Update(false); the link field is in the primary key; New() on the last of 2 rows; Comment and Date typed: in the insert triggers xRec is a record with only the link field filled. In the modify triggers it is the row as inserted.
     var
         Observer: Codeunit "Probe Observer";
     begin
         RunKeyVar(Observer, true, true, false, true, false);
-        Observer.Finish();
+        Observer.Expect('l1', 'NR r=XPK|0|| x=XPK|20000||TWO');
+        Observer.Expect('l2', '#new');
+        Observer.Expect('l3', 'IR r=XPK|0||PAGE x=XPK|0||');
+        Observer.Expect('l4', 'IB,I,IA r=XPK|30000||PAGE x=XPK|0||');
+        Observer.Expect('l5', '#comment');
+        Observer.Expect('l6', 'MB,M,MA r=XPK|30000||PAGE|2027-01-02 x=XPK|30000||PAGE');
+        Observer.Expect('l7', '#date');
+        Observer.Expect('l8', '#close');
+        Observer.Expect('stored', 'XPK|10000||ONE XPK|20000||TWO XPK|30000||PAGE|2027-01-02');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure PartXRec_KeyLink_Var_0Rows_TwoNewRows()
-    // CLAIM: a part with DelayedInsert = true whose controls are page variables and call CurrPage.Update(true) in OnValidate, whose OnInsertRecord sets the line number and calls CurrPage.Update(false); the link field is in the primary key; no row in the part; Comment typed in two new rows after each other: the insert and modify triggers log Rec and xRec.
+    procedure PartXRec_KeyLink_Var_0Rows_TwoNewRows_xRecLinkOnly()
+    // CLAIM: a part with DelayedInsert = true whose controls are page variables and call CurrPage.Update(true) in OnValidate, whose OnInsertRecord sets the line number and calls CurrPage.Update(false); the link field is in the primary key; no row in the part; Comment typed in two new rows after each other: in the insert triggers xRec is a record with only the link field filled for both rows.
     var
         Observer: Codeunit "Probe Observer";
     begin
         RunKeyVar(Observer, false, false, false, false, true);
-        Observer.Finish();
+        Observer.Expect('l1', 'NR r=XPK|0|| x=|0||');
+        Observer.Expect('l2', '#new');
+        Observer.Expect('l3', 'IR r=XPK|0||PAGE x=XPK|0||');
+        Observer.Expect('l4', 'IB,I,IA r=XPK|10000||PAGE x=XPK|0||');
+        Observer.Expect('l5', '#comment');
+        Observer.Expect('l6', 'NR r=XPK|0|| x=XPK|10000||PAGE');
+        Observer.Expect('l7', '#new');
+        Observer.Expect('l8', 'IR r=XPK|0||NEXT x=XPK|0||');
+        Observer.Expect('l9', 'IB,I,IA r=XPK|20000||NEXT x=XPK|0||');
+        Observer.Expect('l10', '#comment');
+        Observer.Expect('l11', '#close');
+        Observer.Expect('stored', 'XPK|10000||PAGE XPK|20000||NEXT');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure PartXRec_KeyLink_Var_OtherHostRow_CommentAndDate()
-    // CLAIM: a part with DelayedInsert = true whose controls are page variables and call CurrPage.Update(true) in OnValidate, whose OnInsertRecord sets the line number and calls CurrPage.Update(false); the link field is in the primary key; no row in the part, after the host showed another country with one row; Comment and Date typed: the insert and modify triggers log Rec and xRec.
+    procedure PartXRec_KeyLink_Var_OtherHostRow_CommentAndDate_xRecLinkOnly()
+    // CLAIM: a part with DelayedInsert = true whose controls are page variables and call CurrPage.Update(true) in OnValidate, whose OnInsertRecord sets the line number and calls CurrPage.Update(false); the link field is in the primary key; no row in the part, after the host showed another country with one row; Comment and Date typed: in the insert triggers xRec is a record with only the link field filled. In the modify triggers it is the row as inserted.
     var
         Observer: Codeunit "Probe Observer";
     begin
         RunKeyVar(Observer, false, false, true, true, false);
-        Observer.Finish();
+        Observer.Expect('l1', 'NR r=XPK|0|| x=XPJ|10000||OTHER');
+        Observer.Expect('l2', '#new');
+        Observer.Expect('l3', 'IR r=XPK|0||PAGE x=XPK|0||');
+        Observer.Expect('l4', 'IB,I,IA r=XPK|10000||PAGE x=XPK|0||');
+        Observer.Expect('l5', '#comment');
+        Observer.Expect('l6', 'MB,M,MA r=XPK|10000||PAGE|2027-01-02 x=XPK|10000||PAGE');
+        Observer.Expect('l7', '#date');
+        Observer.Expect('l8', '#close');
+        Observer.Expect('stored', 'XPJ|10000||OTHER XPK|10000||PAGE|2027-01-02');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('HandleKeyVar')]
-    procedure PartXRec_KeyLink_Var_0Rows_CommentAndDate_RunModal()
-    // CLAIM: a part with DelayedInsert = true whose controls are page variables and call CurrPage.Update(true) in OnValidate, whose OnInsertRecord sets the line number and calls CurrPage.Update(false); the link field is in the primary key; no row in the part; Comment and Date typed; opened by Page.RunModal: the insert and modify triggers log Rec and xRec.
+    procedure PartXRec_KeyLink_Var_0Rows_CommentAndDate_RunModal_xRecLinkOnly()
+    // CLAIM: a part with DelayedInsert = true whose controls are page variables and call CurrPage.Update(true) in OnValidate, whose OnInsertRecord sets the line number and calls CurrPage.Update(false); the link field is in the primary key; no row in the part; Comment and Date typed; opened by Page.RunModal: in the insert triggers xRec is a record with only the link field filled. In the modify triggers it is the row as inserted.
     var
         Observer: Codeunit "Probe Observer";
     begin
         RunModalKeyVar(Observer, false);
-        Observer.Finish();
+        Observer.Expect('l1', 'NR r=XPK|0|| x=|0||');
+        Observer.Expect('l2', '#new');
+        Observer.Expect('l3', 'IR r=XPK|0||PAGE x=XPK|0||');
+        Observer.Expect('l4', 'IB,I,IA r=XPK|10000||PAGE x=XPK|0||');
+        Observer.Expect('l5', '#comment');
+        Observer.Expect('l6', 'MB,M,MA r=XPK|10000||PAGE|2027-01-02 x=XPK|10000||PAGE');
+        Observer.Expect('l7', '#date');
+        Observer.Expect('l8', '#close');
+        Observer.Expect('stored', 'XPK|10000||PAGE|2027-01-02');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('HandleKeyVar')]
-    procedure PartXRec_KeyLink_Var_First_CommentAndDate_RunModal()
-    // CLAIM: a part with DelayedInsert = true whose controls are page variables and call CurrPage.Update(true) in OnValidate, whose OnInsertRecord sets the line number and calls CurrPage.Update(false); the link field is in the primary key; New() on the first of 2 rows; Comment and Date typed; opened by Page.RunModal: the insert and modify triggers log Rec and xRec.
+    procedure PartXRec_KeyLink_Var_First_CommentAndDate_RunModal_xRecLinkOnly()
+    // CLAIM: a part with DelayedInsert = true whose controls are page variables and call CurrPage.Update(true) in OnValidate, whose OnInsertRecord sets the line number and calls CurrPage.Update(false); the link field is in the primary key; New() on the first of 2 rows; Comment and Date typed; opened by Page.RunModal: in the insert triggers xRec is a record with only the link field filled. In the modify triggers it is the row as inserted.
     var
         Observer: Codeunit "Probe Observer";
     begin
         RunModalKeyVar(Observer, true);
-        Observer.Finish();
+        Observer.Expect('l1', 'NR r=XPK|0|| x=XPK|20000||TWO');
+        Observer.Expect('l2', '#new');
+        Observer.Expect('l3', 'IR r=XPK|0||PAGE x=XPK|0||');
+        Observer.Expect('l4', 'IB,I,IA r=XPK|30000||PAGE x=XPK|0||');
+        Observer.Expect('l5', '#comment');
+        Observer.Expect('l6', 'MB,M,MA r=XPK|30000||PAGE|2027-01-02 x=XPK|30000||PAGE');
+        Observer.Expect('l7', '#date');
+        Observer.Expect('l8', '#close');
+        Observer.Expect('stored', 'XPK|10000||ONE XPK|20000||TWO XPK|30000||PAGE|2027-01-02');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure PartXRec_AllLink_Plain_0Rows_LineOnly()
-    // CLAIM: a part without triggers (no DelayedInsert); the link field is not in the primary key, PopulateAllFields = true; no row in the part; the line number typed: the insert and modify triggers log Rec and xRec.
+    procedure PartXRec_AllLink_Plain_0Rows_LineOnly_xRecLinkOnly()
+    // CLAIM: a part without triggers (no DelayedInsert); the link field is not in the primary key, PopulateAllFields = true; no row in the part; the line number typed: in the insert triggers xRec is a record with only the link field filled.
     var
         Observer: Codeunit "Probe Observer";
     begin
         RunAllPlain(Observer, false, false, false, false, false);
-        Observer.Finish();
+        Observer.Expect('l1', '#new');
+        Observer.Expect('l2', '#line');
+        Observer.Expect('l3', 'IB,I,IA r=|50000|XPK| x=|0|XPK|');
+        Observer.Expect('l4', '#close');
+        Observer.Expect('stored', '|50000|XPK|');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure PartXRec_AllLink_Plain_0Rows_LineAndComment()
-    // CLAIM: a part without triggers (no DelayedInsert); the link field is not in the primary key, PopulateAllFields = true; no row in the part; the line number and Comment typed: the insert and modify triggers log Rec and xRec.
+    procedure PartXRec_AllLink_Plain_0Rows_LineAndComment_xRecLinkOnly()
+    // CLAIM: a part without triggers (no DelayedInsert); the link field is not in the primary key, PopulateAllFields = true; no row in the part; the line number and Comment typed: in the insert triggers xRec is a record with only the link field filled. In the modify triggers it is the row as inserted.
     var
         Observer: Codeunit "Probe Observer";
     begin
         RunAllPlain(Observer, false, false, false, true, false);
-        Observer.Finish();
+        Observer.Expect('l1', '#new');
+        Observer.Expect('l2', '#line');
+        Observer.Expect('l3', 'IB,I,IA r=|50000|XPK| x=|0|XPK|');
+        Observer.Expect('l4', '#comment');
+        Observer.Expect('l5', 'MB,M,MA r=|50000|XPK|PAGE x=|50000|XPK|');
+        Observer.Expect('l6', '#close');
+        Observer.Expect('stored', '|50000|XPK|PAGE');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure PartXRec_AllLink_Plain_Last_LineOnly()
-    // CLAIM: a part without triggers (no DelayedInsert); the link field is not in the primary key, PopulateAllFields = true; New() on the last of 2 rows; the line number typed: the insert and modify triggers log Rec and xRec.
+    procedure PartXRec_AllLink_Plain_Last_LineOnly_xRecCursorRow()
+    // CLAIM: a part without triggers (no DelayedInsert); the link field is not in the primary key, PopulateAllFields = true; New() on the last of 2 rows; the line number typed: in the insert triggers xRec is the row the part stood on before New() (TWO).
     var
         Observer: Codeunit "Probe Observer";
     begin
         RunAllPlain(Observer, true, true, false, false, false);
-        Observer.Finish();
+        Observer.Expect('l1', '#new');
+        Observer.Expect('l2', '#line');
+        Observer.Expect('l3', 'IB,I,IA r=|50000|XPK| x=|20000|XPK|TWO');
+        Observer.Expect('l4', '#close');
+        Observer.Expect('stored', '|10000|XPK|ONE |20000|XPK|TWO |50000|XPK|');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure PartXRec_AllLink_Plain_Last_LineAndComment()
-    // CLAIM: a part without triggers (no DelayedInsert); the link field is not in the primary key, PopulateAllFields = true; New() on the last of 2 rows; the line number and Comment typed: the insert and modify triggers log Rec and xRec.
+    procedure PartXRec_AllLink_Plain_Last_LineAndComment_xRecCursorRow()
+    // CLAIM: a part without triggers (no DelayedInsert); the link field is not in the primary key, PopulateAllFields = true; New() on the last of 2 rows; the line number and Comment typed: in the insert triggers xRec is the row the part stood on before New() (TWO). In the modify triggers it is the row as inserted.
     var
         Observer: Codeunit "Probe Observer";
     begin
         RunAllPlain(Observer, true, true, false, true, false);
-        Observer.Finish();
+        Observer.Expect('l1', '#new');
+        Observer.Expect('l2', '#line');
+        Observer.Expect('l3', 'IB,I,IA r=|50000|XPK| x=|20000|XPK|TWO');
+        Observer.Expect('l4', '#comment');
+        Observer.Expect('l5', 'MB,M,MA r=|50000|XPK|PAGE x=|50000|XPK|');
+        Observer.Expect('l6', '#close');
+        Observer.Expect('stored', '|10000|XPK|ONE |20000|XPK|TWO |50000|XPK|PAGE');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure PartXRec_AllLink_Plain_0Rows_TwoNewRows()
-    // CLAIM: a part without triggers (no DelayedInsert); the link field is not in the primary key, PopulateAllFields = true; no row in the part; the line number typed in two new rows after each other: the insert and modify triggers log Rec and xRec.
+    procedure PartXRec_AllLink_Plain_0Rows_TwoNewRows_xRecLinkOnlyThenFirstNewRow()
+    // CLAIM: a part without triggers (no DelayedInsert); the link field is not in the primary key, PopulateAllFields = true; no row in the part; the line number typed in two new rows after each other: in the insert triggers xRec is a record with only the link field filled for the first new row, and the first new row for the second.
     var
         Observer: Codeunit "Probe Observer";
     begin
         RunAllPlain(Observer, false, false, false, false, true);
-        Observer.Finish();
+        Observer.Expect('l1', '#new');
+        Observer.Expect('l2', '#line');
+        Observer.Expect('l3', 'IB,I,IA r=|50000|XPK| x=|0|XPK|');
+        Observer.Expect('l4', '#new');
+        Observer.Expect('l5', '#line');
+        Observer.Expect('l6', 'IB,I,IA r=|60000|XPK| x=|50000|XPK|');
+        Observer.Expect('l7', '#close');
+        Observer.Expect('stored', '|50000|XPK| |60000|XPK|');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure PartXRec_AllLink_Delayed_0Rows_LineOnly()
-    // CLAIM: a part with DelayedInsert = true; the link field is not in the primary key, PopulateAllFields = true; no row in the part; the line number typed: the insert and modify triggers log Rec and xRec.
+    procedure PartXRec_AllLink_Delayed_0Rows_LineOnly_xRecLinkOnly()
+    // CLAIM: a part with DelayedInsert = true; the link field is not in the primary key, PopulateAllFields = true; no row in the part; the line number typed: in the insert triggers xRec is a record with only the link field filled.
     var
         Observer: Codeunit "Probe Observer";
     begin
         RunAllDelayed(Observer, false, false, false, false, false);
-        Observer.Finish();
+        Observer.Expect('l1', '#new');
+        Observer.Expect('l2', '#line');
+        Observer.Expect('l3', 'IB,I,IA r=|50000|XPK| x=|0|XPK|');
+        Observer.Expect('l4', '#close');
+        Observer.Expect('stored', '|50000|XPK|');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure PartXRec_AllLink_Delayed_0Rows_LineAndComment()
-    // CLAIM: a part with DelayedInsert = true; the link field is not in the primary key, PopulateAllFields = true; no row in the part; the line number and Comment typed: the insert and modify triggers log Rec and xRec.
+    procedure PartXRec_AllLink_Delayed_0Rows_LineAndComment_xRecLinkOnly()
+    // CLAIM: a part with DelayedInsert = true; the link field is not in the primary key, PopulateAllFields = true; no row in the part; the line number and Comment typed: in the insert triggers xRec is a record with only the link field filled.
     var
         Observer: Codeunit "Probe Observer";
     begin
         RunAllDelayed(Observer, false, false, false, true, false);
-        Observer.Finish();
+        Observer.Expect('l1', '#new');
+        Observer.Expect('l2', '#line');
+        Observer.Expect('l3', '#comment');
+        Observer.Expect('l4', 'IB,I,IA r=|50000|XPK|PAGE x=|0|XPK|');
+        Observer.Expect('l5', '#close');
+        Observer.Expect('stored', '|50000|XPK|PAGE');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure PartXRec_AllLink_Delayed_Last_LineOnly()
-    // CLAIM: a part with DelayedInsert = true; the link field is not in the primary key, PopulateAllFields = true; New() on the last of 2 rows; the line number typed: the insert and modify triggers log Rec and xRec.
+    procedure PartXRec_AllLink_Delayed_Last_LineOnly_xRecCursorRow()
+    // CLAIM: a part with DelayedInsert = true; the link field is not in the primary key, PopulateAllFields = true; New() on the last of 2 rows; the line number typed: in the insert triggers xRec is the row the part stood on before New() (TWO).
     var
         Observer: Codeunit "Probe Observer";
     begin
         RunAllDelayed(Observer, true, true, false, false, false);
-        Observer.Finish();
+        Observer.Expect('l1', '#new');
+        Observer.Expect('l2', '#line');
+        Observer.Expect('l3', 'IB,I,IA r=|50000|XPK| x=|20000|XPK|TWO');
+        Observer.Expect('l4', '#close');
+        Observer.Expect('stored', '|10000|XPK|ONE |20000|XPK|TWO |50000|XPK|');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure PartXRec_AllLink_Delayed_Last_LineAndComment()
-    // CLAIM: a part with DelayedInsert = true; the link field is not in the primary key, PopulateAllFields = true; New() on the last of 2 rows; the line number and Comment typed: the insert and modify triggers log Rec and xRec.
+    procedure PartXRec_AllLink_Delayed_Last_LineAndComment_xRecCursorRow()
+    // CLAIM: a part with DelayedInsert = true; the link field is not in the primary key, PopulateAllFields = true; New() on the last of 2 rows; the line number and Comment typed: in the insert triggers xRec is the row the part stood on before New() (TWO).
     var
         Observer: Codeunit "Probe Observer";
     begin
         RunAllDelayed(Observer, true, true, false, true, false);
-        Observer.Finish();
+        Observer.Expect('l1', '#new');
+        Observer.Expect('l2', '#line');
+        Observer.Expect('l3', '#comment');
+        Observer.Expect('l4', 'IB,I,IA r=|50000|XPK|PAGE x=|20000|XPK|TWO');
+        Observer.Expect('l5', '#close');
+        Observer.Expect('stored', '|10000|XPK|ONE |20000|XPK|TWO |50000|XPK|PAGE');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure PartXRec_AllLink_Delayed_0Rows_TwoNewRows()
-    // CLAIM: a part with DelayedInsert = true; the link field is not in the primary key, PopulateAllFields = true; no row in the part; the line number typed in two new rows after each other: the insert and modify triggers log Rec and xRec.
+    procedure PartXRec_AllLink_Delayed_0Rows_TwoNewRows_xRecLinkOnlyThenFirstNewRow()
+    // CLAIM: a part with DelayedInsert = true; the link field is not in the primary key, PopulateAllFields = true; no row in the part; the line number typed in two new rows after each other: in the insert triggers xRec is a record with only the link field filled for the first new row, and the first new row for the second.
     var
         Observer: Codeunit "Probe Observer";
     begin
         RunAllDelayed(Observer, false, false, false, false, true);
-        Observer.Finish();
+        Observer.Expect('l1', '#new');
+        Observer.Expect('l2', '#line');
+        Observer.Expect('l3', 'IB,I,IA r=|50000|XPK| x=|0|XPK|');
+        Observer.Expect('l4', '#new');
+        Observer.Expect('l5', '#line');
+        Observer.Expect('l6', 'IB,I,IA r=|60000|XPK| x=|50000|XPK|');
+        Observer.Expect('l7', '#close');
+        Observer.Expect('stored', '|50000|XPK| |60000|XPK|');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure PartXRec_AllLink_Split_0Rows_CommentOnly()
-    // CLAIM: a part with AutoSplitKey = true; the link field is not in the primary key, PopulateAllFields = true; no row in the part; Comment typed: the insert and modify triggers log Rec and xRec.
+    procedure PartXRec_AllLink_Split_0Rows_CommentOnly_xRecLinkOnly()
+    // CLAIM: a part with AutoSplitKey = true; the link field is not in the primary key, PopulateAllFields = true; no row in the part; Comment typed: in the insert triggers xRec is a record with only the link field filled.
     var
         Observer: Codeunit "Probe Observer";
     begin
         RunAllSplit(Observer, false, false, false, false, false);
-        Observer.Finish();
+        Observer.Expect('l1', '#new');
+        Observer.Expect('l2', '#comment');
+        Observer.Expect('l3', 'IB,I,IA r=|20000|XPK|PAGE x=|0|XPK|');
+        Observer.Expect('l4', '#close');
+        Observer.Expect('stored', '|20000|XPK|PAGE');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure PartXRec_AllLink_Split_0Rows_CommentAndDate()
-    // CLAIM: a part with AutoSplitKey = true; the link field is not in the primary key, PopulateAllFields = true; no row in the part; Comment and Date typed: the insert and modify triggers log Rec and xRec.
+    procedure PartXRec_AllLink_Split_0Rows_CommentAndDate_xRecLinkOnly()
+    // CLAIM: a part with AutoSplitKey = true; the link field is not in the primary key, PopulateAllFields = true; no row in the part; Comment and Date typed: in the insert triggers xRec is a record with only the link field filled. In the modify triggers it is the row as inserted.
     var
         Observer: Codeunit "Probe Observer";
     begin
         RunAllSplit(Observer, false, false, false, true, false);
-        Observer.Finish();
+        Observer.Expect('l1', '#new');
+        Observer.Expect('l2', '#comment');
+        Observer.Expect('l3', 'IB,I,IA r=|20000|XPK|PAGE x=|0|XPK|');
+        Observer.Expect('l4', '#date');
+        Observer.Expect('l5', 'MB,M,MA r=|20000|XPK|PAGE|2027-01-02 x=|20000|XPK|PAGE');
+        Observer.Expect('l6', '#close');
+        Observer.Expect('stored', '|20000|XPK|PAGE|2027-01-02');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure PartXRec_AllLink_Split_Last_CommentOnly()
-    // CLAIM: a part with AutoSplitKey = true; the link field is not in the primary key, PopulateAllFields = true; New() on the last of 2 rows; Comment typed: the insert and modify triggers log Rec and xRec.
+    procedure PartXRec_AllLink_Split_Last_CommentOnly_xRecCursorRow()
+    // CLAIM: a part with AutoSplitKey = true; the link field is not in the primary key, PopulateAllFields = true; New() on the last of 2 rows; Comment typed: in the insert triggers xRec is the row the part stood on before New() (TWO).
     var
         Observer: Codeunit "Probe Observer";
     begin
         RunAllSplit(Observer, true, true, false, false, false);
-        Observer.Finish();
+        Observer.Expect('l1', '#new');
+        Observer.Expect('l2', '#comment');
+        Observer.Expect('l3', 'IB,I,IA r=|30000|XPK|PAGE x=|20000|XPK|TWO');
+        Observer.Expect('l4', '#close');
+        Observer.Expect('stored', '|10000|XPK|ONE |20000|XPK|TWO |30000|XPK|PAGE');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure PartXRec_AllLink_Split_Last_CommentAndDate()
-    // CLAIM: a part with AutoSplitKey = true; the link field is not in the primary key, PopulateAllFields = true; New() on the last of 2 rows; Comment and Date typed: the insert and modify triggers log Rec and xRec.
+    procedure PartXRec_AllLink_Split_Last_CommentAndDate_xRecCursorRow()
+    // CLAIM: a part with AutoSplitKey = true; the link field is not in the primary key, PopulateAllFields = true; New() on the last of 2 rows; Comment and Date typed: in the insert triggers xRec is the row the part stood on before New() (TWO). In the modify triggers it is the row as inserted.
     var
         Observer: Codeunit "Probe Observer";
     begin
         RunAllSplit(Observer, true, true, false, true, false);
-        Observer.Finish();
+        Observer.Expect('l1', '#new');
+        Observer.Expect('l2', '#comment');
+        Observer.Expect('l3', 'IB,I,IA r=|30000|XPK|PAGE x=|20000|XPK|TWO');
+        Observer.Expect('l4', '#date');
+        Observer.Expect('l5', 'MB,M,MA r=|30000|XPK|PAGE|2027-01-02 x=|30000|XPK|PAGE');
+        Observer.Expect('l6', '#close');
+        Observer.Expect('stored', '|10000|XPK|ONE |20000|XPK|TWO |30000|XPK|PAGE|2027-01-02');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure PartXRec_AllLink_Split_0Rows_TwoNewRows()
-    // CLAIM: a part with AutoSplitKey = true; the link field is not in the primary key, PopulateAllFields = true; no row in the part; Comment typed in two new rows after each other: the insert and modify triggers log Rec and xRec.
+    procedure PartXRec_AllLink_Split_0Rows_TwoNewRows_xRecLinkOnlyThenFirstNewRow()
+    // CLAIM: a part with AutoSplitKey = true; the link field is not in the primary key, PopulateAllFields = true; no row in the part; Comment typed in two new rows after each other: in the insert triggers xRec is a record with only the link field filled for the first new row, and the first new row for the second.
     var
         Observer: Codeunit "Probe Observer";
     begin
         RunAllSplit(Observer, false, false, false, false, true);
-        Observer.Finish();
+        Observer.Expect('l1', '#new');
+        Observer.Expect('l2', '#comment');
+        Observer.Expect('l3', 'IB,I,IA r=|20000|XPK|PAGE x=|0|XPK|');
+        Observer.Expect('l4', '#new');
+        Observer.Expect('l5', '#comment');
+        Observer.Expect('l6', 'IB,I,IA r=|30000|XPK|NEXT x=|20000|XPK|PAGE');
+        Observer.Expect('l7', '#close');
+        Observer.Expect('stored', '|20000|XPK|PAGE |30000|XPK|NEXT');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure PartXRec_AllLink_SplitDelayed_0Rows_CommentOnly()
-    // CLAIM: a part with AutoSplitKey = true and DelayedInsert = true; the link field is not in the primary key, PopulateAllFields = true; no row in the part; Comment typed: the insert and modify triggers log Rec and xRec.
+    procedure PartXRec_AllLink_SplitDelayed_0Rows_CommentOnly_xRecLinkOnly()
+    // CLAIM: a part with AutoSplitKey = true and DelayedInsert = true; the link field is not in the primary key, PopulateAllFields = true; no row in the part; Comment typed: in the insert triggers xRec is a record with only the link field filled.
     var
         Observer: Codeunit "Probe Observer";
     begin
         RunAllSplitDelayed(Observer, false, false, false, false, false);
-        Observer.Finish();
+        Observer.Expect('l1', '#new');
+        Observer.Expect('l2', '#comment');
+        Observer.Expect('l3', 'IB,I,IA r=|20000|XPK|PAGE x=|0|XPK|');
+        Observer.Expect('l4', '#close');
+        Observer.Expect('stored', '|20000|XPK|PAGE');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure PartXRec_AllLink_SplitDelayed_0Rows_CommentAndDate()
-    // CLAIM: a part with AutoSplitKey = true and DelayedInsert = true; the link field is not in the primary key, PopulateAllFields = true; no row in the part; Comment and Date typed: the insert and modify triggers log Rec and xRec.
+    procedure PartXRec_AllLink_SplitDelayed_0Rows_CommentAndDate_xRecLinkOnly()
+    // CLAIM: a part with AutoSplitKey = true and DelayedInsert = true; the link field is not in the primary key, PopulateAllFields = true; no row in the part; Comment and Date typed: in the insert triggers xRec is a record with only the link field filled.
     var
         Observer: Codeunit "Probe Observer";
     begin
         RunAllSplitDelayed(Observer, false, false, false, true, false);
-        Observer.Finish();
+        Observer.Expect('l1', '#new');
+        Observer.Expect('l2', '#comment');
+        Observer.Expect('l3', '#date');
+        Observer.Expect('l4', 'IB,I,IA r=|20000|XPK|PAGE|2027-01-02 x=|0|XPK|');
+        Observer.Expect('l5', '#close');
+        Observer.Expect('stored', '|20000|XPK|PAGE|2027-01-02');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure PartXRec_AllLink_SplitDelayed_Last_CommentOnly()
-    // CLAIM: a part with AutoSplitKey = true and DelayedInsert = true; the link field is not in the primary key, PopulateAllFields = true; New() on the last of 2 rows; Comment typed: the insert and modify triggers log Rec and xRec.
+    procedure PartXRec_AllLink_SplitDelayed_Last_CommentOnly_xRecCursorRow()
+    // CLAIM: a part with AutoSplitKey = true and DelayedInsert = true; the link field is not in the primary key, PopulateAllFields = true; New() on the last of 2 rows; Comment typed: in the insert triggers xRec is the row the part stood on before New() (TWO).
     var
         Observer: Codeunit "Probe Observer";
     begin
         RunAllSplitDelayed(Observer, true, true, false, false, false);
-        Observer.Finish();
+        Observer.Expect('l1', '#new');
+        Observer.Expect('l2', '#comment');
+        Observer.Expect('l3', 'IB,I,IA r=|30000|XPK|PAGE x=|20000|XPK|TWO');
+        Observer.Expect('l4', '#close');
+        Observer.Expect('stored', '|10000|XPK|ONE |20000|XPK|TWO |30000|XPK|PAGE');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure PartXRec_AllLink_SplitDelayed_Last_CommentAndDate()
-    // CLAIM: a part with AutoSplitKey = true and DelayedInsert = true; the link field is not in the primary key, PopulateAllFields = true; New() on the last of 2 rows; Comment and Date typed: the insert and modify triggers log Rec and xRec.
+    procedure PartXRec_AllLink_SplitDelayed_Last_CommentAndDate_xRecCursorRow()
+    // CLAIM: a part with AutoSplitKey = true and DelayedInsert = true; the link field is not in the primary key, PopulateAllFields = true; New() on the last of 2 rows; Comment and Date typed: in the insert triggers xRec is the row the part stood on before New() (TWO).
     var
         Observer: Codeunit "Probe Observer";
     begin
         RunAllSplitDelayed(Observer, true, true, false, true, false);
-        Observer.Finish();
+        Observer.Expect('l1', '#new');
+        Observer.Expect('l2', '#comment');
+        Observer.Expect('l3', '#date');
+        Observer.Expect('l4', 'IB,I,IA r=|30000|XPK|PAGE|2027-01-02 x=|20000|XPK|TWO');
+        Observer.Expect('l5', '#close');
+        Observer.Expect('stored', '|10000|XPK|ONE |20000|XPK|TWO |30000|XPK|PAGE|2027-01-02');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure PartXRec_AllLink_SplitDelayed_0Rows_TwoNewRows()
-    // CLAIM: a part with AutoSplitKey = true and DelayedInsert = true; the link field is not in the primary key, PopulateAllFields = true; no row in the part; Comment typed in two new rows after each other: the insert and modify triggers log Rec and xRec.
+    procedure PartXRec_AllLink_SplitDelayed_0Rows_TwoNewRows_xRecLinkOnlyThenFirstNewRow()
+    // CLAIM: a part with AutoSplitKey = true and DelayedInsert = true; the link field is not in the primary key, PopulateAllFields = true; no row in the part; Comment typed in two new rows after each other: in the insert triggers xRec is a record with only the link field filled for the first new row, and the first new row for the second.
     var
         Observer: Codeunit "Probe Observer";
     begin
         RunAllSplitDelayed(Observer, false, false, false, false, true);
-        Observer.Finish();
+        Observer.Expect('l1', '#new');
+        Observer.Expect('l2', '#comment');
+        Observer.Expect('l3', 'IB,I,IA r=|20000|XPK|PAGE x=|0|XPK|');
+        Observer.Expect('l4', '#new');
+        Observer.Expect('l5', '#comment');
+        Observer.Expect('l6', 'IB,I,IA r=|30000|XPK|NEXT x=|20000|XPK|PAGE');
+        Observer.Expect('l7', '#close');
+        Observer.Expect('stored', '|20000|XPK|PAGE |30000|XPK|NEXT');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure PartXRec_AllLink_Update_0Rows_LineAndComment()
-    // CLAIM: a part with DelayedInsert = true whose Comment control calls CurrPage.Update(true) in OnValidate; the link field is not in the primary key, PopulateAllFields = true; no row in the part; the line number and Comment typed: the insert and modify triggers log Rec and xRec.
+    procedure PartXRec_AllLink_Update_0Rows_LineAndComment_xRecNewRowBeforeComment()
+    // CLAIM: a part with DelayedInsert = true whose Comment control calls CurrPage.Update(true) in OnValidate; the link field is not in the primary key, PopulateAllFields = true; no row in the part; the line number and Comment typed: in the insert triggers xRec is the new row before Comment was typed.
     var
         Observer: Codeunit "Probe Observer";
     begin
         RunAllUpdate(Observer, false, false, false, true, false);
-        Observer.Finish();
+        Observer.Expect('l1', '#new');
+        Observer.Expect('l2', '#line');
+        Observer.Expect('l3', 'IB,I,IA r=|50000|XPK|PAGE x=|50000|XPK|');
+        Observer.Expect('l4', '#comment');
+        Observer.Expect('l5', '#close');
+        Observer.Expect('stored', '|50000|XPK|PAGE');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure PartXRec_AllLink_Update_Last_LineAndComment()
-    // CLAIM: a part with DelayedInsert = true whose Comment control calls CurrPage.Update(true) in OnValidate; the link field is not in the primary key, PopulateAllFields = true; New() on the last of 2 rows; the line number and Comment typed: the insert and modify triggers log Rec and xRec.
+    procedure PartXRec_AllLink_Update_Last_LineAndComment_xRecNewRowBeforeComment()
+    // CLAIM: a part with DelayedInsert = true whose Comment control calls CurrPage.Update(true) in OnValidate; the link field is not in the primary key, PopulateAllFields = true; New() on the last of 2 rows; the line number and Comment typed: in the insert triggers xRec is the new row before Comment was typed.
     var
         Observer: Codeunit "Probe Observer";
     begin
         RunAllUpdate(Observer, true, true, false, true, false);
-        Observer.Finish();
+        Observer.Expect('l1', '#new');
+        Observer.Expect('l2', '#line');
+        Observer.Expect('l3', 'IB,I,IA r=|50000|XPK|PAGE x=|50000|XPK|');
+        Observer.Expect('l4', '#comment');
+        Observer.Expect('l5', '#close');
+        Observer.Expect('stored', '|10000|XPK|ONE |20000|XPK|TWO |50000|XPK|PAGE');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure PartXRec_AllLink_Save_0Rows_LineAndComment()
-    // CLAIM: a part with DelayedInsert = true whose Comment control calls CurrPage.SaveRecord() in OnValidate; the link field is not in the primary key, PopulateAllFields = true; no row in the part; the line number and Comment typed: the insert and modify triggers log Rec and xRec.
+    procedure PartXRec_AllLink_Save_0Rows_LineAndComment_xRecNewRowBeforeComment()
+    // CLAIM: a part with DelayedInsert = true whose Comment control calls CurrPage.SaveRecord() in OnValidate; the link field is not in the primary key, PopulateAllFields = true; no row in the part; the line number and Comment typed: in the insert triggers xRec is the new row before Comment was typed.
     var
         Observer: Codeunit "Probe Observer";
     begin
         RunAllSave(Observer, false, false, false, true, false);
-        Observer.Finish();
+        Observer.Expect('l1', '#new');
+        Observer.Expect('l2', '#line');
+        Observer.Expect('l3', 'IB,I,IA r=|50000|XPK|PAGE x=|50000|XPK|');
+        Observer.Expect('l4', '#comment');
+        Observer.Expect('l5', '#close');
+        Observer.Expect('stored', '|50000|XPK|PAGE');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure PartXRec_AllLink_Save_Last_LineAndComment()
-    // CLAIM: a part with DelayedInsert = true whose Comment control calls CurrPage.SaveRecord() in OnValidate; the link field is not in the primary key, PopulateAllFields = true; New() on the last of 2 rows; the line number and Comment typed: the insert and modify triggers log Rec and xRec.
+    procedure PartXRec_AllLink_Save_Last_LineAndComment_xRecNewRowBeforeComment()
+    // CLAIM: a part with DelayedInsert = true whose Comment control calls CurrPage.SaveRecord() in OnValidate; the link field is not in the primary key, PopulateAllFields = true; New() on the last of 2 rows; the line number and Comment typed: in the insert triggers xRec is the new row before Comment was typed.
     var
         Observer: Codeunit "Probe Observer";
     begin
         RunAllSave(Observer, true, true, false, true, false);
-        Observer.Finish();
+        Observer.Expect('l1', '#new');
+        Observer.Expect('l2', '#line');
+        Observer.Expect('l3', 'IB,I,IA r=|50000|XPK|PAGE x=|50000|XPK|');
+        Observer.Expect('l4', '#comment');
+        Observer.Expect('l5', '#close');
+        Observer.Expect('stored', '|10000|XPK|ONE |20000|XPK|TWO |50000|XPK|PAGE');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure PartXRec_AllLink_Var_0Rows_CommentOnly()
-    // CLAIM: a part with DelayedInsert = true whose controls are page variables and call CurrPage.Update(true) in OnValidate, whose OnInsertRecord sets the line number and calls CurrPage.Update(false); the link field is not in the primary key, PopulateAllFields = true; no row in the part; Comment typed: the insert and modify triggers log Rec and xRec.
+    procedure PartXRec_AllLink_Var_0Rows_CommentOnly_xRecLinkOnly()
+    // CLAIM: a part with DelayedInsert = true whose controls are page variables and call CurrPage.Update(true) in OnValidate, whose OnInsertRecord sets the line number and calls CurrPage.Update(false); the link field is not in the primary key, PopulateAllFields = true; no row in the part; Comment typed: in the insert triggers xRec is a record with only the link field filled.
     var
         Observer: Codeunit "Probe Observer";
     begin
         RunAllVar(Observer, false, false, false, false, false);
-        Observer.Finish();
+        Observer.Expect('l1', 'NR r=|0|XPK| x=|0||');
+        Observer.Expect('l2', '#new');
+        Observer.Expect('l3', 'IR r=|0|XPK|PAGE x=|0|XPK|');
+        Observer.Expect('l4', 'IB,I,IA r=|10000|XPK|PAGE x=|0|XPK|');
+        Observer.Expect('l5', '#comment');
+        Observer.Expect('l6', '#close');
+        Observer.Expect('stored', '|10000|XPK|PAGE');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure PartXRec_AllLink_Var_0Rows_CommentAndDate()
-    // CLAIM: a part with DelayedInsert = true whose controls are page variables and call CurrPage.Update(true) in OnValidate, whose OnInsertRecord sets the line number and calls CurrPage.Update(false); the link field is not in the primary key, PopulateAllFields = true; no row in the part; Comment and Date typed: the insert and modify triggers log Rec and xRec.
+    procedure PartXRec_AllLink_Var_0Rows_CommentAndDate_xRecLinkOnly()
+    // CLAIM: a part with DelayedInsert = true whose controls are page variables and call CurrPage.Update(true) in OnValidate, whose OnInsertRecord sets the line number and calls CurrPage.Update(false); the link field is not in the primary key, PopulateAllFields = true; no row in the part; Comment and Date typed: in the insert triggers xRec is a record with only the link field filled. In the modify triggers it is the row as inserted.
     var
         Observer: Codeunit "Probe Observer";
     begin
         RunAllVar(Observer, false, false, false, true, false);
-        Observer.Finish();
+        Observer.Expect('l1', 'NR r=|0|XPK| x=|0||');
+        Observer.Expect('l2', '#new');
+        Observer.Expect('l3', 'IR r=|0|XPK|PAGE x=|0|XPK|');
+        Observer.Expect('l4', 'IB,I,IA r=|10000|XPK|PAGE x=|0|XPK|');
+        Observer.Expect('l5', '#comment');
+        Observer.Expect('l6', 'MB,M,MA r=|10000|XPK|PAGE|2027-01-02 x=|10000|XPK|PAGE');
+        Observer.Expect('l7', '#date');
+        Observer.Expect('l8', '#close');
+        Observer.Expect('stored', '|10000|XPK|PAGE|2027-01-02');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure PartXRec_AllLink_Var_Last_CommentOnly()
-    // CLAIM: a part with DelayedInsert = true whose controls are page variables and call CurrPage.Update(true) in OnValidate, whose OnInsertRecord sets the line number and calls CurrPage.Update(false); the link field is not in the primary key, PopulateAllFields = true; New() on the last of 2 rows; Comment typed: the insert and modify triggers log Rec and xRec.
+    procedure PartXRec_AllLink_Var_Last_CommentOnly_xRecLinkOnly()
+    // CLAIM: a part with DelayedInsert = true whose controls are page variables and call CurrPage.Update(true) in OnValidate, whose OnInsertRecord sets the line number and calls CurrPage.Update(false); the link field is not in the primary key, PopulateAllFields = true; New() on the last of 2 rows; Comment typed: in the insert triggers xRec is a record with only the link field filled.
     var
         Observer: Codeunit "Probe Observer";
     begin
         RunAllVar(Observer, true, true, false, false, false);
-        Observer.Finish();
+        Observer.Expect('l1', 'NR r=|0|XPK| x=|20000|XPK|TWO');
+        Observer.Expect('l2', '#new');
+        Observer.Expect('l3', 'IR r=|0|XPK|PAGE x=|0|XPK|');
+        Observer.Expect('l4', 'IB,I,IA r=|30000|XPK|PAGE x=|0|XPK|');
+        Observer.Expect('l5', '#comment');
+        Observer.Expect('l6', '#close');
+        Observer.Expect('stored', '|10000|XPK|ONE |20000|XPK|TWO |30000|XPK|PAGE');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure PartXRec_AllLink_Var_Last_CommentAndDate()
-    // CLAIM: a part with DelayedInsert = true whose controls are page variables and call CurrPage.Update(true) in OnValidate, whose OnInsertRecord sets the line number and calls CurrPage.Update(false); the link field is not in the primary key, PopulateAllFields = true; New() on the last of 2 rows; Comment and Date typed: the insert and modify triggers log Rec and xRec.
+    procedure PartXRec_AllLink_Var_Last_CommentAndDate_xRecLinkOnly()
+    // CLAIM: a part with DelayedInsert = true whose controls are page variables and call CurrPage.Update(true) in OnValidate, whose OnInsertRecord sets the line number and calls CurrPage.Update(false); the link field is not in the primary key, PopulateAllFields = true; New() on the last of 2 rows; Comment and Date typed: in the insert triggers xRec is a record with only the link field filled. In the modify triggers it is the row as inserted.
     var
         Observer: Codeunit "Probe Observer";
     begin
         RunAllVar(Observer, true, true, false, true, false);
-        Observer.Finish();
+        Observer.Expect('l1', 'NR r=|0|XPK| x=|20000|XPK|TWO');
+        Observer.Expect('l2', '#new');
+        Observer.Expect('l3', 'IR r=|0|XPK|PAGE x=|0|XPK|');
+        Observer.Expect('l4', 'IB,I,IA r=|30000|XPK|PAGE x=|0|XPK|');
+        Observer.Expect('l5', '#comment');
+        Observer.Expect('l6', 'MB,M,MA r=|30000|XPK|PAGE|2027-01-02 x=|30000|XPK|PAGE');
+        Observer.Expect('l7', '#date');
+        Observer.Expect('l8', '#close');
+        Observer.Expect('stored', '|10000|XPK|ONE |20000|XPK|TWO |30000|XPK|PAGE|2027-01-02');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure PartXRec_AllLink_Var_0Rows_TwoNewRows()
-    // CLAIM: a part with DelayedInsert = true whose controls are page variables and call CurrPage.Update(true) in OnValidate, whose OnInsertRecord sets the line number and calls CurrPage.Update(false); the link field is not in the primary key, PopulateAllFields = true; no row in the part; Comment typed in two new rows after each other: the insert and modify triggers log Rec and xRec.
+    procedure PartXRec_AllLink_Var_0Rows_TwoNewRows_xRecLinkOnly()
+    // CLAIM: a part with DelayedInsert = true whose controls are page variables and call CurrPage.Update(true) in OnValidate, whose OnInsertRecord sets the line number and calls CurrPage.Update(false); the link field is not in the primary key, PopulateAllFields = true; no row in the part; Comment typed in two new rows after each other: in the insert triggers xRec is a record with only the link field filled for both rows.
     var
         Observer: Codeunit "Probe Observer";
     begin
         RunAllVar(Observer, false, false, false, false, true);
-        Observer.Finish();
+        Observer.Expect('l1', 'NR r=|0|XPK| x=|0||');
+        Observer.Expect('l2', '#new');
+        Observer.Expect('l3', 'IR r=|0|XPK|PAGE x=|0|XPK|');
+        Observer.Expect('l4', 'IB,I,IA r=|10000|XPK|PAGE x=|0|XPK|');
+        Observer.Expect('l5', '#comment');
+        Observer.Expect('l6', 'NR r=|0|XPK| x=|10000|XPK|PAGE');
+        Observer.Expect('l7', '#new');
+        Observer.Expect('l8', 'IR r=|0|XPK|NEXT x=|0|XPK|');
+        Observer.Expect('l9', 'IB,I,IA r=|20000|XPK|NEXT x=|0|XPK|');
+        Observer.Expect('l10', '#comment');
+        Observer.Expect('l11', '#close');
+        Observer.Expect('stored', '|10000|XPK|PAGE |20000|XPK|NEXT');
+        Observer.Verify();
     end;
 }
