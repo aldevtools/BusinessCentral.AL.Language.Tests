@@ -51,7 +51,7 @@
 //   the variable properties, except the part page that says Editable = false and the part control that says
 //   Editable = false (No).
 //   Not measured: a part of a part, a page extension of the host or the part, a host made read-only by its own group, a
-//   CurrPage.Editable call after the open, a variable property that is false, and Enabled() and SetValue of the part's
+//   CurrPage.Editable call after the open, a variable property that is false, and (before the al-runner 11681 cells below) Enabled() and SetValue of the part's
 //   controls.
 //   Round 3 (al-runner issue 11094): the routes and host states the rounds above keep fixed, each on the host that says
 //   Editable = false and on the same host without it, with a field of Rec, a page variable, a page variable whose control
@@ -70,7 +70,7 @@
 //   on a Card with and without a source table, by each route, host state and call above, after Next(), Last(), GoToKey()
 //   and a filter on the host after OpenView as after OpenEdit, and on a host that shows no row. On the editable hosts
 //   every field reads Yes by OpenEdit; by OpenView the Card over a table reads its parts' field of Rec No, the Card
-//   without one Yes. With no line rows, the editable Card over a table reads its unlinked CardPart's field of Rec No.
+//   without one Yes. With no line rows, the editable Card over a table, opened with OpenEdit, reads its unlinked CardPart's field of Rec No.
 //   New() on the part raises DB:ClientInsertDenied on the read-only Card over a table and raises nothing on the one
 //   without; SetValue on the part's field of Rec raises nothing on either.
 //   Not measured again: a host that calls CurrPage.Editable(false), Document and ListPlus hosts.
