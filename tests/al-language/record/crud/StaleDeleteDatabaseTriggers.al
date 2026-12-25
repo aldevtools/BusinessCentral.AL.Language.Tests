@@ -1,8 +1,8 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-global-triggers
 //   https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/record/record-delete-method
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160); own tables 86556 to 86558, log codeunit 86559, subscriber codeunit 86560, writer codeunit
-//   86561, test codeunit 86562
+// Fixtures used: Probe Observer (codeunit 69160); own tables 86556 to 86558, 86563 and 86564, log codeunit 86559, subscriber codeunits 86560
+//   and 86565, writer codeunit 86561, test codeunit 86562
 // local object: the tests commit, and the database delete trigger of a table that nothing else touches is what is under test
 // Area: the stale Delete of StaleDeleteTriggers.al (own Insert, own Modify, another variable's committed Modify, one Commit) in a table for which
 //   "Global Triggers".GetDatabaseTableTriggerSetup sets database triggers, as Base Application does for many tables. "SDD Row": OnDatabaseDelete
@@ -19,14 +19,14 @@
 //   So with OnDatabaseDelete on and acted on, Delete(true) of a stale buffer runs the OnBeforeDeleteEvent subscriber, the OnDelete trigger and
 //   then OnDatabaseDelete with the buffer of the deleting variable (Value 1), and is refused with DB:RecordChanged and the same text as without
 //   database triggers, without OnAfterDeleteEvent; an error of the OnDelete trigger comes first, and OnDatabaseDelete does not run.
-// The other seven readings are still guesses, not measured (those tests raised in their own setup): Delete(false) of a stale buffer, the two
-//   fresh deletes, "SDD Quiet Row" (also that OnDatabaseDelete is called once, dbcalls=1) and "SDD Other Row".
+// Measured the same way as of commit c9997cdf49, none had to be changed: Delete(false) of a stale buffer, the two fresh deletes, "SDD Quiet Row"
+//   (also that OnDatabaseDelete is called once, dbcalls=1), "SDD Other Row" and the two "SDD All Row" cells described below.
 // The "SDD Other Row" readings assume an environment where nothing else switches the delete trigger on for every table (Microsoft's
 //   Tests-TestLibraries does; the main test legs do not install it).
 // Two further cells on "SDD All Row" (tables 86563 and 86564, codeunit 86565), with all four database triggers on and logged, no subscriber of
 //   OnBeforeDeleteEvent or OnAfterDeleteEvent, an OnModify trigger that calls Modify() and updates another row, an other writer that uses
 //   Validate and Modify(true), and an OnDelete trigger that reads another table by a secondary key and then raises a label error (or returns,
-//   in the control, and publishes an event). Their readings are guesses, the CI run decides: the delete (log, code, row, text) and then
+//   in the control, and publishes an event). A reading is the delete (log, code, row, text) and then
 //   writes=<the log of the own Insert, the own Modify and the other writer>.
 // BC versions: 27, 28, 29
 
@@ -542,7 +542,7 @@ codeunit 86562 "SDD Stale Delete"
             Log.Add('deleted');
             Error('SDD marker');
         end;
-        CheckAllRow(Writes, 'log=trigger; code=Dialog row=2', 'SDD row X is still in use.', 'dbinsert(0);dbmodify(1);validate;onmodify;dbmodify(2);dbmodify(2);'); // guess
+        CheckAllRow(Writes, 'log=trigger; code=Dialog row=2', 'SDD row X is still in use.', 'dbinsert(0);dbmodify(1);validate;onmodify;dbmodify(2);dbmodify(2);');
     end;
 
     [Test]
@@ -558,7 +558,7 @@ codeunit 86562 "SDD Stale Delete"
             Log.Add('deleted');
             Error('SDD marker');
         end;
-        CheckAllRow(Writes, 'log=trigger;event;dbdelete(1); code=DB:RecordChanged row=2', 'The changes to the SDD All Row record cannot be saved because some information on the page is not up-to-date. Close the page, reopen it, and try again.\\Identification fields and values:\\No.=''X''', 'dbinsert(0);dbmodify(1);validate;onmodify;dbmodify(2);dbmodify(2);'); // guess
+        CheckAllRow(Writes, 'log=trigger;event;dbdelete(1); code=DB:RecordChanged row=2', 'The changes to the SDD All Row record cannot be saved because some information on the page is not up-to-date. Close the page, reopen it, and try again.\\Identification fields and values:\\No.=''X''', 'dbinsert(0);dbmodify(1);validate;onmodify;dbmodify(2);dbmodify(2);');
     end;
 
     // Row X inserted (Value 0) and modified (Value 1) through A, then validated to 2 and modified with RunTrigger by the writer, one Commit.
