@@ -8,7 +8,7 @@ codeunit 98794 "RXE Rendering Tests"
     TestPermissions = Disabled;
 
     var
-        Run: Codeunit "RXE Run";
+        Rxe: Codeunit "RXE Run";
         Log: Codeunit "RXE Log Single";
         Assert: Codeunit Assert;
 
@@ -500,12 +500,12 @@ codeunit 98794 "RXE Rendering Tests"
         Ok: Boolean;
         Result: Text;
     begin
-        Run.Seed(Id, Selection);
+        Rxe.Seed(Id, Selection);
         ClearLastError();
         Log.Reset(Mode);
         Blob.Data.CreateOutStream(O);
         Ok := Report.SaveAs(Id, '', Format, O);
-        Result := Run.Outcome(Ok, Log.Get());
+        Result := Rxe.Outcome(Ok, Log.Get());
         Design.SetSelectedLayout('');
         exit(Result);
     end;

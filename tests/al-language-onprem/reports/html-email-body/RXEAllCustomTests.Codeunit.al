@@ -8,7 +8,7 @@ codeunit 98799 "RXE All Custom Tests"
     TestPermissions = Disabled;
 
     var
-        Run: Codeunit "RXE Run";
+        Rxe: Codeunit "RXE Run";
         Log: Codeunit "RXE Log MC";
         Assert: Codeunit Assert;
         Route: Text;
@@ -789,19 +789,19 @@ codeunit 98799 "RXE All Custom Tests"
         Ok: Boolean;
         Result: Text;
     begin
-        Run.Seed(Id, Selection);
+        Rxe.Seed(Id, Selection);
         ClearLastError();
         Log.Reset(Mode);
         Blob.Data.CreateOutStream(O);
         Ok := Report.SaveAs(Id, '', Format, O);
-        Result := Run.Outcome(Ok, Log.Get());
+        Result := Rxe.Outcome(Ok, Log.Get());
         Design.SetSelectedLayout('');
         exit(Result);
     end;
 
     local procedure Page(NewRoute: Text; Selection: Text): Text
     begin
-        Run.Seed(Report::"RXE MC", Selection);
+        Rxe.Seed(Report::"RXE MC", Selection);
         ClearLastError();
         Log.Reset('FMT');
         Route := NewRoute;
@@ -810,8 +810,8 @@ codeunit 98799 "RXE All Custom Tests"
             Error('NOERR');
         end;
         if GetLastErrorText() = 'NOERR' then
-            exit(Run.Outcome(true, Log.Get()));
-        exit(Run.Outcome(false, Log.Get()));
+            exit(Rxe.Outcome(true, Log.Get()));
+        exit(Rxe.Outcome(false, Log.Get()));
     end;
 
     [RequestPageHandler]

@@ -8,7 +8,7 @@ codeunit 98793 "RXE Property Tests"
     TestPermissions = Disabled;
 
     var
-        Run: Codeunit "RXE Run";
+        Rxe: Codeunit "RXE Run";
         Log: Codeunit "RXE Log Prop";
         Assert: Codeunit Assert;
 
@@ -440,12 +440,12 @@ codeunit 98793 "RXE Property Tests"
         Ok: Boolean;
         Result: Text;
     begin
-        Run.Seed(Id, Selection);
+        Rxe.Seed(Id, Selection);
         ClearLastError();
         Log.Reset(Mode);
         Blob.Data.CreateOutStream(O);
         Ok := Report.SaveAs(Id, '', Format, O);
-        Result := Run.Outcome(Ok, Log.Get());
+        Result := Rxe.Outcome(Ok, Log.Get());
         Design.SetSelectedLayout('');
         exit(Result);
     end;
