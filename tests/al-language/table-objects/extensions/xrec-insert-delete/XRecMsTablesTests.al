@@ -61,6 +61,7 @@ codeunit 54200 "LT XSM Tests"
         Log: Codeunit "XA XSM Log";
         XsmMode: Codeunit "XA XSM Mode";
         XptErrorText: Text;
+        XptModalErrorText: Text;
 
     local procedure Start()
     var
@@ -5327,7 +5328,8 @@ codeunit 54200 "LT XSM Tests"
     begin
         StartXpt(TwoRows);
         Country.Get('XPT');
-        Page.RunModal(Page::"LT XPT Card Plain", Country);
+        asserterror Page.RunModal(Page::"LT XPT Card Plain", Country);
+        XptModalErrorText := GetLastErrorText();
     end;
 
     [ModalPageHandler]
@@ -6578,26 +6580,30 @@ codeunit 54200 "LT XSM Tests"
     [Test]
     [HandlerFunctions('HandleXptCardPlain')]
     procedure PartInsertXRec_Card_Plain_0Rows_KeyAndName_RunModal_NameRaises()
-    // CLAIM: Card host, a part without triggers (no DelayedInsert), no row in the part, the key and Name typed, opened by Page.RunModal: SetValue of Name after the key raises, because the new row is outside the link of the part.
+    // CLAIM: Card host, a part without triggers (no DelayedInsert), no row in the part, the key and Name typed, opened by Page.RunModal: SetValue of Name after the key raises, because the new row is outside the link of the part. Page.RunModal then raises that the new row does not exist.
     var
         Observer: Codeunit "Probe Observer";
     begin
         RunModalXptCardPlain(false);
         Observer.Observe('error', XptErrorText);
+        Observer.Observe('RunModal error', XptModalErrorText);
         Observer.Expect('error', 'Validation error for Field: ,  Message = ''The view is filtered, and the entry is outside the filter. Some actions may not work.''');
+        Observer.Expect('RunModal error', 'The Location does not exist. Identification fields and values: Code=''XPT5''');
         Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('HandleXptCardPlain')]
     procedure PartInsertXRec_Card_Plain_First_KeyAndName_RunModal_NameRaises()
-    // CLAIM: Card host, a part without triggers (no DelayedInsert), New() on the first of 2 rows, the key and Name typed, opened by Page.RunModal: SetValue of Name after the key raises, because the new row is outside the link of the part.
+    // CLAIM: Card host, a part without triggers (no DelayedInsert), New() on the first of 2 rows, the key and Name typed, opened by Page.RunModal: SetValue of Name after the key raises, because the new row is outside the link of the part. Page.RunModal then raises that the new row does not exist.
     var
         Observer: Codeunit "Probe Observer";
     begin
         RunModalXptCardPlain(true);
         Observer.Observe('error', XptErrorText);
+        Observer.Observe('RunModal error', XptModalErrorText);
         Observer.Expect('error', 'Validation error for Field: ,  Message = ''The view is filtered, and the entry is outside the filter. Some actions may not work.''');
+        Observer.Expect('RunModal error', 'The Location does not exist. Identification fields and values: Code=''XPT5''');
         Observer.Verify();
     end;
 
