@@ -397,6 +397,27 @@ codeunit 72027 "LT HtT Test Messages"
         asserterror SetLanguageAndFail(1031);
         Observer.Observe('set by a procedure that fails', Format(GlobalLanguage(), 0, 9) + ' ' + RefusedText(418));
         GlobalLanguage(1033);
+        asserterror
+        begin
+            GlobalLanguage(1031);
+            Error('After the language is set');
+        end;
+        Observer.Observe('set in an asserterror block', Format(GlobalLanguage(), 0, 9) + ' ' + RefusedText(418));
+        GlobalLanguage(1031);
+        asserterror
+        begin
+            GlobalLanguage(1033);
+            Error('After the language is set');
+        end;
+        Observer.Observe('1031 here, then 1033 in an asserterror block', Format(GlobalLanguage(), 0, 9) + ' ' + RefusedText(418));
+        GlobalLanguage(1033);
+        asserterror
+        begin
+            GlobalLanguage(1031);
+            Observer.Observe('inside the asserterror block', RefusedText(418));
+            Error('After the language is set');
+        end;
+        GlobalLanguage(1033);
         Observer.Observe('inside the procedure that sets it', RefusedTextIn(1031, 418));
         GlobalLanguage(1031);
         Setter.SetLanguage(1033);
@@ -410,6 +431,9 @@ codeunit 72027 "LT HtT Test Messages"
         Observer.Expect('set by a TryFunction', '1031 ' + 'The value ''418'' is not a valid HTTP status code.|InvalidValue');
         Observer.Expect('set by a TryFunction that fails', '1031 ' + 'The value ''418'' is not a valid HTTP status code.|InvalidValue');
         Observer.Expect('set by a procedure that fails', '1031 ' + 'The value ''418'' is not a valid HTTP status code.|InvalidValue');
+        Observer.Expect('set in an asserterror block', '1031 ' + 'The value ''418'' is not a valid HTTP status code.|InvalidValue');
+        Observer.Expect('1031 here, then 1033 in an asserterror block', '1033 ' + 'Der Wert „418“ ist kein zulässiger HTTP-Statuscode.|InvalidValue');
+        Observer.Expect('inside the asserterror block', 'Der Wert „418“ ist kein zulässiger HTTP-Statuscode.|InvalidValue');
         Observer.Expect('inside the procedure that sets it', 'Der Wert „418“ ist kein zulässiger HTTP-Statuscode.|InvalidValue');
         Observer.Expect('1031 here, then 1033 by another codeunit', '1033 ' + 'Der Wert „418“ ist kein zulässiger HTTP-Statuscode.|InvalidValue');
         Observer.Expect('1031 here, then 1033 by a procedure that fails', '1033 ' + 'Der Wert „418“ ist kein zulässiger HTTP-Statuscode.|InvalidValue');
@@ -453,11 +477,15 @@ codeunit 72027 "LT HtT Test Messages"
         GlobalLanguage(1031);
         Observer.Observe('1031', RefusedInTask(0));
         Observer.Observe('1031, 1030 set by the task', RefusedInTask(1030));
+        Observer.Observe('1031, after that task', Format(GlobalLanguage(), 0, 9) + ' ' + RefusedText(418));
+        Observer.Observe('1031, the next task', RefusedInTask(0));
         GlobalLanguage(Before);
         Observer.Expect('1033', 'The value ''418'' is not a valid HTTP status code.|InvalidValue');
         Observer.Expect('1031 set by a procedure', 'Der Wert „418“ ist kein zulässiger HTTP-Statuscode.|InvalidValue');
         Observer.Expect('1031', 'Der Wert „418“ ist kein zulässiger HTTP-Statuscode.|InvalidValue');
         Observer.Expect('1031, 1030 set by the task', 'Værdien "418" er ikke en gyldig HTTP-statuskode.|InvalidValue');
+        Observer.Expect('1031, after that task', '1031 ' + 'Der Wert „418“ ist kein zulässiger HTTP-Statuscode.|InvalidValue');
+        Observer.Expect('1031, the next task', 'Der Wert „418“ ist kein zulässiger HTTP-Statuscode.|InvalidValue');
         Observer.Verify();
     end;
 
