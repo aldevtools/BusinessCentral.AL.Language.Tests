@@ -2,18 +2,171 @@
 // Scope: in-scope
 // BC versions: 29
 // local object: each object is under test
-// Fixtures used: none; codeunits 79076 and 79077, and the objects of ByValueRecordCopyChangedAgain.al
+// Fixtures used: none; page 79397 and codeunits 79402 to 79407; table, table extension and interface of
+// ByValueRecordCopyChangedAgain.al
 // What this measures: Record.IsDirty (BC 29 and later) of a by-value copy that fetched its row again, after Modify, Insert, Rename,
 // a read, LoadFields, TransferFields, an assignment and Clear. Each act runs for the five callees and the three callers of
-// ByValueRecordCopyChangedAgain.al. The answer is the same every time.
+// ByValueRecordCopyChangedAgain.al, through a page, subscribers and a SingleInstance log of this file. The answer is the same every
+// time.
 
 #if BC29PLUS
-codeunit 79076 "BVLA Dirty"
+codeunit 79404 "BVLA Dirty Log"
+{
+    SingleInstance = true;
+
+    var
+        Act: Text;
+        Answer: Text;
+        Trail: Text;
+        UsedBy: Integer;
+        Turn: Integer;
+
+    procedure Start(NewAct: Text; NewUsedBy: Integer)
+    begin
+        Act := NewAct;
+        UsedBy := NewUsedBy;
+        Turn := 0;
+        Trail := '';
+        Answer := '';
+    end;
+
+    procedure SetAnswer(NewAnswer: Text)
+    begin
+        Answer := NewAnswer;
+    end;
+
+    procedure Result(): Text
+    begin
+        exit(Answer);
+    end;
+
+    /// The subscriber with the number UsedBy uses its copy. One before it reads a field of the record the event was raised with.
+    procedure Subscriber(var Given: Record "BVLA Row"; var Got: Record "BVLA Row")
+    begin
+        Turn += 1;
+        if Turn = UsedBy then
+            Use(Got)
+        else
+            if Turn < UsedBy then
+                if Given.Qty = 0 then;
+    end;
+
+    procedure Use(var Got: Record "BVLA Row")
+    var
+        Dirty: Codeunit "BVLA Dirty";
+    begin
+        Dirty.Use(Act, Got);
+    end;
+}
+
+codeunit 79405 "BVLA Dirty Taker" implements "BVLA Take"
+{
+    var
+        Log: Codeunit "BVLA Dirty Log";
+
+    procedure Take(Got: Record "BVLA Row")
+    begin
+        Log.Use(Got);
+    end;
+}
+
+page 79397 "BVLA Dirty Page"
+{
+    SourceTable = "BVLA Row";
+
+    var
+        Log: Codeunit "BVLA Dirty Log";
+
+    procedure Take(Got: Record "BVLA Row")
+    begin
+        Log.Use(Got);
+    end;
+
+    procedure Raise(var Given: Record "BVLA Row")
+    begin
+        OnRaise(Given, Given);
+    end;
+
+    [IntegrationEvent(false, false)]
+    local procedure OnRaise(var Given: Record "BVLA Row"; Got: Record "BVLA Row")
+    begin
+    end;
+}
+
+codeunit 79406 "BVLA Dirty Subscribers"
+{
+    var
+        Log: Codeunit "BVLA Dirty Log";
+
+    [EventSubscriber(ObjectType::Page, Page::"BVLA Dirty Page", 'OnRaise', '', false, false)]
+    local procedure SubOne(var Given: Record "BVLA Row"; Got: Record "BVLA Row")
+    begin
+        Log.Subscriber(Given, Got);
+    end;
+
+    [EventSubscriber(ObjectType::Page, Page::"BVLA Dirty Page", 'OnRaise', '', false, false)]
+    local procedure SubTwo(var Given: Record "BVLA Row"; Got: Record "BVLA Row")
+    begin
+        Log.Subscriber(Given, Got);
+    end;
+}
+
+codeunit 79407 "BVLA Dirty Caller"
+{
+    var
+        Log: Codeunit "BVLA Dirty Log";
+
+    /// The answers of the three callers (every field loaded, SetLoadFields only, SetLoadFields and Get), with a bar after each.
+    procedure Answers(Act: Text; Callee: Text) All: Text
+    begin
+        All += One(Act, Callee, 'None') + '|';
+        All += One(Act, Callee, 'Pending') + '|';
+        All += One(Act, Callee, 'Load') + '|';
+    end;
+
+    local procedure One(Act: Text; Callee: Text; Load: Text): Text
+    var
+        Row: Record "BVLA Row";
+        Taker: Codeunit "BVLA Dirty Taker";
+        Face: Interface "BVLA Take";
+        Pag: Page "BVLA Dirty Page";
+    begin
+        Row.DeleteAll();
+        Row.Id := 1;
+        Row.Insert();
+        Clear(Row);
+        SelectLatestVersion();
+        if Callee = 'EventSecond' then
+            Log.Start(Act, 2)
+        else
+            Log.Start(Act, 1);
+        if Load <> 'None' then
+            Row.SetLoadFields(Txt);
+        if Load <> 'Pending' then
+            Row.Get(1);
+        case Callee of
+            'Codeunit':
+                Taker.Take(Row);
+            'Interface':
+                begin
+                    Face := Taker;
+                    Face.Take(Row);
+                end;
+            'Page':
+                Pag.Take(Row);
+            'EventFirst', 'EventSecond':
+                Pag.Raise(Row);
+        end;
+        exit(Log.Result());
+    end;
+}
+
+codeunit 79402 "BVLA Dirty"
 {
     procedure Use(Act: Text; var Got: Record "BVLA Row")
     var
         Other: Record "BVLA Row";
-        Log: Codeunit "BVLA Log";
+        Log: Codeunit "BVLA Dirty Log";
         Ref: RecordRef;
         Answer: Text;
     begin
@@ -272,13 +425,13 @@ codeunit 79076 "BVLA Dirty"
     end;
 }
 
-codeunit 79077 "BVLA Dirty Tests"
+codeunit 79403 "BVLA Dirty Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;
 
     var
-        Caller: Codeunit "BVLA Caller";
+        Caller: Codeunit "BVLA Dirty Caller";
         Assert: Codeunit Assert;
 
     [Test]
@@ -484,7 +637,7 @@ codeunit 79077 "BVLA Dirty Tests"
         Callee: Text;
     begin
         foreach Callee in 'Codeunit,Interface,Page,EventFirst,EventSecond'.Split(',') do
-            Assert.AreEqual(Want + '|' + Want + '|' + Want + '|', Caller.Answers(Act, 'Dirty', Callee), Callee);
+            Assert.AreEqual(Want + '|' + Want + '|' + Want + '|', Caller.Answers(Act, Callee), Callee);
     end;
 }
 #endif

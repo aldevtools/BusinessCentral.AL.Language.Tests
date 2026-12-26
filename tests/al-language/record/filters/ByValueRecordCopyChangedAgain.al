@@ -2,7 +2,7 @@
 // Scope: in-scope
 // BC versions: 27, 28, 29
 // local object: each object is under test (the record is handed by value to a codeunit, an interface, a page and two subscribers)
-// Fixtures used: none; table, table extension and page 79070, codeunits 79070 to 79075
+// Fixtures used: none; table, table extension and page 79396, codeunits 79396 to 79401
 // What this measures: a record is handed by value and the callee fetches the row again. Each act runs for a caller that loaded every
 // field, one with a SetLoadFields request and no fetch yet, and one that fetched with that request. The answer is the same every time.
 // Again*, ChangedAgain: another variable changes the row before LoadFields and once more after it. The callee's copy holds every
@@ -10,7 +10,7 @@
 // Delete_*: xRec of Delete(true) in OnBeforeDelete (b) and OnAfterDelete (a) of a table extension and in OnDelete (t): the values, a value written there and
 // the loaded fields.
 
-table 79070 "BVLA Row"
+table 79396 "BVLA Row"
 {
     fields
     {
@@ -29,7 +29,7 @@ table 79070 "BVLA Row"
     end;
 }
 
-tableextension 79070 "BVLA Row Ext" extends "BVLA Row"
+tableextension 79396 "BVLA Row Ext" extends "BVLA Row"
 {
     trigger OnBeforeDelete()
     var
@@ -46,7 +46,7 @@ tableextension 79070 "BVLA Row Ext" extends "BVLA Row"
     end;
 }
 
-codeunit 79070 "BVLA Log"
+codeunit 79396 "BVLA Log"
 {
     SingleInstance = true;
 
@@ -92,17 +92,10 @@ codeunit 79070 "BVLA Log"
     procedure Use(var Got: Record "BVLA Row")
     var
         Again: Codeunit "BVLA Again";
-#if BC29PLUS
-        Dirty: Codeunit "BVLA Dirty";
-#endif
     begin
         case Mode of
             '':
                 Again.Use(Act, Got);
-#if BC29PLUS
-            'Dirty':
-                Dirty.Use(Act, Got);
-#endif
             else
                 Again.Remove(Act, Got);
         end;
@@ -125,7 +118,7 @@ codeunit 79070 "BVLA Log"
     end;
 }
 
-codeunit 79071 "BVLA Again"
+codeunit 79397 "BVLA Again"
 {
     var
         Log: Codeunit "BVLA Log";
@@ -526,7 +519,7 @@ interface "BVLA Take"
     procedure Take(Got: Record "BVLA Row");
 }
 
-codeunit 79072 "BVLA Taker" implements "BVLA Take"
+codeunit 79398 "BVLA Taker" implements "BVLA Take"
 {
     var
         Log: Codeunit "BVLA Log";
@@ -552,7 +545,7 @@ codeunit 79072 "BVLA Taker" implements "BVLA Take"
     end;
 }
 
-page 79070 "BVLA Page"
+page 79396 "BVLA Page"
 {
     SourceTable = "BVLA Row";
 
@@ -575,7 +568,7 @@ page 79070 "BVLA Page"
     end;
 }
 
-codeunit 79073 "BVLA Subscribers"
+codeunit 79399 "BVLA Subscribers"
 {
     var
         Log: Codeunit "BVLA Log";
@@ -593,7 +586,7 @@ codeunit 79073 "BVLA Subscribers"
     end;
 }
 
-codeunit 79074 "BVLA Caller"
+codeunit 79400 "BVLA Caller"
 {
     var
         Log: Codeunit "BVLA Log";
@@ -643,7 +636,7 @@ codeunit 79074 "BVLA Caller"
     end;
 }
 
-codeunit 79075 "BVLA Tests"
+codeunit 79401 "BVLA Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;
