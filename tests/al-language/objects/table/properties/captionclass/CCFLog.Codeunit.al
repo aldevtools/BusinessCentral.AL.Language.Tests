@@ -20,7 +20,7 @@
 //   and Close on a Card, open and Close on the cue CardPart, and two FieldCaption reads per field.
 // Neighbours (not repeated here): CaptionExpressionPlainText.al (AsInteger in the table itself, plain texts, Card and List),
 //   SxCaptionClassCount.al and testpage/Y61CaptionClassCount.al (counts for one to fifteen fields, a Message that always runs),
-//   testpage/QbCaptionClassModify.al (modify() with a CaptionClass), format-evaluate/autoformat/TestCaptionClassResolverFailure.al (an error in
+//   objects/page/properties/caption/QbCaptionClassModify.al (modify() with a CaptionClass), format-evaluate/autoformat/TestCaptionClassResolverFailure.al (an error in
 //   an OnResolveCaptionClass subscriber).
 // Not covered: a RoleCenter page that hosts the cue part (a TestPage of a RoleCenter is its own area).
 // Observe form: every test ends with Finish(), which reports the observed values.

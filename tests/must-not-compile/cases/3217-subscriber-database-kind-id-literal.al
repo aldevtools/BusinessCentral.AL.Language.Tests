@@ -1,6 +1,6 @@
 // @expect AL0104 | Syntax error, ',' expected
 // A table event subscriber names its table as Database::<id> (al-runner issue 8470). The bare id (ObjectType::Table, 50000) compiles
-// and runs: tests/al-language/events/subscriber-by-id/SbiSubscriberByIdTests.al.
+// and runs: tests/al-language/events/eventsubscriber/SbiSubscriberByIdTests.al.
 table 50000 "MNC SBI Row"
 {
     fields

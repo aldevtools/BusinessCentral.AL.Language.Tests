@@ -1,5 +1,5 @@
 // Cross-app fixture of the xRec probe of al-runner issues 9180 and 8986 (test: AL Language Coverage Tests app,
-// table-objects/extensions/xrec-insert-delete/XRecInsDelTests.al).
+// tests/al-language/datatypes/record/insert/XRecInsDelTests.al).
 // - "XA XRE Base Line": the base table of issue 8986. Its own OnInsert stores xRec."Serial No."; a table extension in the
 //   dependent app reads xRec in its insert and delete triggers.
 
