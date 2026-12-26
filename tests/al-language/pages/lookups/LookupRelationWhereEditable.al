@@ -5,8 +5,8 @@
 // local object: the lookup list's editability and the relation are what the cells vary
 // Area: the lookup of a TableRelation with where(field()) onto a list that is editable (al-runner issue 12007), as
 //   LookupRelationWhere.al and LookupRelationWhereLists.al measure it onto lists with Editable = false.
-// The cells with Expect carry the values BC 27.5, 28.5 and 29.0 produced alike; the held-row cell, TestField_Lookup_HeldRowPickAnother_WritesIt,
-//   is an observe round and ends with Finish().
+// The values are those BC 27.5, 28.5 and 29.0 produced alike.
+// Not measured: a where() with const() or filter(), a list with CardPageId or page extensions, a ListPart host.
 // BC versions: 27, 28, 29
 
 table 67710 "ELW Unit"
@@ -652,7 +652,8 @@ codeunit 67253 "ELW Editable Where"
         Outcome += 'ok,';
         Value := P."Unit Code".Value();
         CloseAndObserve('TestField_Lookup_HeldRowPickAnother_WritesIt', P, Outcome, Value, 'LINE');
-        Observer.Finish();
+        Observer.Expect('TestField_Lookup_HeldRowPickAnother_WritesIt', 'outcome=ok, value=PALLET stored=PALLET// list=at=BOX rows=BOX,PALLET, editable=No tpfilter=BIKE; log=validate BOX;list open filters=0:Item No.: BIKE  lookup=No editable=Yes;list open filters=0:Item No.: BIKE  lookup=No editable=No;list close LookupOK;validate PALLET;');
+        Observer.Verify();
     end;
 
     [Test]

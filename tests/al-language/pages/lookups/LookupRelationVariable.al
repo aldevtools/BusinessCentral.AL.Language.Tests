@@ -5,6 +5,8 @@
 // local object: the host page type, the control's relation and type, and the lookup list are what the cells vary
 // Area: Lookup() on a control that is bound to a page variable and has its own TableRelation and no OnLookup (al-runner issue 12008).
 // The values are those BC 27.5, 28.5 and 29.0 produced alike.
+// Not measured: a Text variable that holds a value, a Variant variable, a key that is not Code, GoToKey in the handler,
+//   a user part on the lookup list, a host that is not editable or is a part or a modal page.
 // BC versions: 27, 28, 29
 
 table 67702 "VLK Shade"
@@ -2447,7 +2449,8 @@ codeunit 67252 "VLK Variable Lookup"
         Value := P.Grouped.Value();
         P.Close();
         Observer.Observe('TestField_Lookup_ControlInAGroup_WritesTheRow', 'outcome=' + Outcome + ' value=' + Value + ' list=' + Seen + ' log=' + Log.Joined());
-        Observer.Finish();
+        Observer.Expect('TestField_Lookup_ControlInAGroup_WritesTheRow', 'outcome=ok value=RED list=at=BLUE rows=BLUE,RED,TEAL, editable=No; log=list open filters= lookup=No editable=Yes;list open filters= lookup=No editable=No;list close LookupOK;');
+        Observer.Verify();
     end;
 
     [TryFunction]
@@ -2479,7 +2482,8 @@ codeunit 67252 "VLK Variable Lookup"
         Value := P.ModeRel.Value();
         P.Close();
         Observer.Observe('TestField_Lookup_ListReadsLookupMode_InRowAndCloseTriggers', 'outcome=' + Outcome + ' value=' + Value + ' log=' + Log.Joined());
-        Observer.Finish();
+        Observer.Expect('TestField_Lookup_ListReadsLookupMode_InRowAndCloseTriggers', 'outcome=ok value=M1 log=get No;query No;closed No;');
+        Observer.Verify();
     end;
 
     [TryFunction]
@@ -2503,7 +2507,8 @@ codeunit 67252 "VLK Variable Lookup"
         Act := 'ok2';
         Page.Run(Page::"VLK Group Card");
         Observer.Observe('TestField_Lookup_PageHandlerRun_WritesTheRow', Handled + ' list=' + Seen + ' log=' + Log.Joined());
-        Observer.Finish();
+        Observer.Expect('TestField_Lookup_PageHandlerRun_WritesTheRow', 'outcome=ok value=RED list=at=BLUE rows=BLUE,RED,TEAL, editable=No; log=list open filters= lookup=No editable=Yes;list open filters= lookup=No editable=No;list close LookupOK;');
+        Observer.Verify();
     end;
 
     [PageHandler]
