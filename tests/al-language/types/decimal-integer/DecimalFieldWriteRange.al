@@ -1001,7 +1001,7 @@ codeunit 95943 "DEC FieldWrite Tests"
     end;
 
     [Test]
-    procedure Var_Loops_PastRange_Raise()
+    procedure Var_ForeachVariable_PastRange_Raises()
     var
         Probe: Codeunit "DEC FieldWrite Probe";
         Observer: Codeunit "Probe Observer";
@@ -1009,13 +1009,25 @@ codeunit 95943 "DEC FieldWrite Tests"
         Initialize();
 
         Probe.Cell(Observer, 'var foreach');
-        Probe.Cell(Observer, 'var for');
         Probe.TempCell(Observer, 'var foreach');
-        Probe.TempCell(Observer, 'var for');
 
         Observer.Expect('var foreach', 'raises 10,000,000,000,000,000, 1 | raises -10,000,000,000,000,000, 1 | raises 999,999,999,999,999.991, 1 | raises -999,999,999,999,999.995, 1 | 999999999999999.99');
-        Observer.Expect('var for', 'raises 10,000,000,000,000,000, 1 | raises -10,000,000,000,000,000, 1 | raises 999,999,999,999,999.991, 1 | raises -999,999,999,999,999.995, 1 | 999999999999999.99');
         Observer.Expect('temp var foreach', 'raises 10,000,000,000,000,000, 1 | raises -10,000,000,000,000,000, 1 | raises 999,999,999,999,999.991, 1 | raises -999,999,999,999,999.995, 1 | 999999999999999.99');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Var_ForVariable_PastRange_Raises()
+    var
+        Probe: Codeunit "DEC FieldWrite Probe";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+
+        Probe.Cell(Observer, 'var for');
+        Probe.TempCell(Observer, 'var for');
+
+        Observer.Expect('var for', 'raises 10,000,000,000,000,000, 1 | raises -10,000,000,000,000,000, 1 | raises 999,999,999,999,999.991, 1 | raises -999,999,999,999,999.995, 1 | 999999999999999.99');
         Observer.Expect('temp var for', 'raises 10,000,000,000,000,000, 1 | raises -10,000,000,000,000,000, 1 | raises 999,999,999,999,999.991, 1 | raises -999,999,999,999,999.995, 1 | 999999999999999.99');
         Observer.Verify();
     end;
