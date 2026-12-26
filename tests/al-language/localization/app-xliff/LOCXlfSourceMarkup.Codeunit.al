@@ -1,9 +1,11 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-work-with-translation-files
 // Scope: in-scope
 // Fixtures used: Probe Observer (69160), ALTFixtureCleanup (60019); tables 62032 and 62033, queries 62034 and 62035 and the translation files of
-//   AL Language XApp D (LocXlfSourceMarkupXd.al), an app that the main test app depends on and that no other test reads captions of.
+//   AL Language XApp D (LocXlfSourceMarkupXd.al); objects 62039 to 62044 and the translation files of AL Language Twin Alpha
+//   (LocXlfEnglishFallback.al). Two apps that the main test app depends on and that no other test reads captions of.
 // Area: what may stand inside the `<source>` of a unit of a translation file, by element, place and reader. Each language has a file
-//   with one form; `First`, `Odd` and `Last` have a unit (unless the line says otherwise), `None` has none.
+//   with one form. Every file has a unit for `First`, and most also for `Odd` and `Last`. `None` has one in the de-CH file and in the first
+//   da-DK file, whose target must never show, and none elsewhere.
 // Probe: al-runner issue 7401. Values: measured on a local BC 28.5, not taken from a CI result of this pull request.
 // BC versions: 27 - 29
 codeunit 62036 "LOC XlfSrc Markup Tests"
@@ -264,6 +266,96 @@ codeunit 62036 "LOC XlfSrc Markup Tests"
     end;
 
     [Test]
+    procedure FieldCaption_XliffSource_FileOfAnotherRegion()
+    // A file of the language for another region does not count, whether or not the file of the language itself is read.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        Observer.Observe('es-ES: g, es-MX regular', FieldCaptions(3082));
+        Observer.Observe('es-MX: regular', FieldCaptions(2058));
+        Observer.Observe('de-CH: g, de-DE and de-AT regular', FieldCaptions(2055));
+        Observer.Observe('de-AT: regular', FieldCaptions(3079));
+        Observer.Expect('es-ES: g, es-MX regular', 'First C | Odd C | Last C | None C');
+        Observer.Expect('es-MX: regular', 'First T | Odd T | Last T | None C');
+        Observer.Expect('de-CH: g, de-DE and de-AT regular', 'First T | Odd T | Last T | None C');
+        Observer.Expect('de-AT: regular', 'First AT | Odd AT | Last AT | None C');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure ColumnCaption_FlowField_XliffSource_FileOfAnotherRegion()
+    // A file of the language for another region does not count, whether or not the file of the language itself is read.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        Observer.Observe('es-ES: g, es-MX regular', FlowCaptions(3082));
+        Observer.Observe('es-MX: regular', FlowCaptions(2058));
+        Observer.Observe('de-CH: g, de-DE and de-AT regular', FlowCaptions(2055));
+        Observer.Observe('de-AT: regular', FlowCaptions(3079));
+        Observer.Expect('es-ES: g, es-MX regular', 'First C | Odd C | Last C | None C');
+        Observer.Expect('es-MX: regular', 'First T | Odd T | Last T | None C');
+        Observer.Expect('de-CH: g, de-DE and de-AT regular', 'First T | Odd T | Last T | None C');
+        Observer.Expect('de-AT: regular', 'First AT | Odd AT | Last AT | None C');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure ColumnCaption_NormalField_XliffSource_FileOfAnotherRegion()
+    // A file of the language for another region does not count, whether or not the file of the language itself is read.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        Observer.Observe('es-ES: g, es-MX regular', NormalCaptions(3082));
+        Observer.Observe('es-MX: regular', NormalCaptions(2058));
+        Observer.Observe('de-CH: g, de-DE and de-AT regular', NormalCaptions(2055));
+        Observer.Observe('de-AT: regular', NormalCaptions(3079));
+        Observer.Expect('es-ES: g, es-MX regular', 'First C | Odd C | Last C | None C');
+        Observer.Expect('es-MX: regular', 'First T | Odd T | Last T | None C');
+        Observer.Expect('de-CH: g, de-DE and de-AT regular', 'First T | Odd T | Last T | None C');
+        Observer.Expect('de-AT: regular', 'First AT | Odd AT | Last AT | None C');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure FieldCaption_XliffSource_FileOfAnotherApp()
+    // A file whose `original` names another app, without an element in a `<source>`: the control for the file of another app above.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        Observer.Observe('regular file of another app', FieldCaptions(1026));
+        Observer.Expect('regular file of another app', 'First T | Odd T | Last T | None C');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure ColumnCaption_FlowField_XliffSource_FileOfAnotherApp()
+    // A file whose `original` names another app, without an element in a `<source>`: the control for the file of another app above.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        Observer.Observe('regular file of another app', FlowCaptions(1026));
+        Observer.Expect('regular file of another app', 'First T | Odd T | Last T | None C');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure ColumnCaption_NormalField_XliffSource_FileOfAnotherApp()
+    // A file whose `original` names another app, without an element in a `<source>`: the control for the file of another app above.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        Observer.Observe('regular file of another app', NormalCaptions(1026));
+        Observer.Expect('regular file of another app', 'First T | Odd T | Last T | None C');
+        Observer.Verify();
+    end;
+
+    [Test]
     procedure FieldCaption_XliffSource_UnitWithoutTranslate()
     // A unit without a `translate` attribute, alone in the file or beside units with one.
     var
@@ -338,6 +430,135 @@ codeunit 62036 "LOC XlfSrc Markup Tests"
         Initialize();
         Observer.Observe('en-US: g', NormalCaptions(1033));
         Observer.Expect('en-US: g', 'First C | Odd C | Last C | None C');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure FieldCaption_XliffSource_EnglishFileForADroppedFile()
+    // The file of the language is not read, the en-US file is: it gives the text. A text without a unit there keeps its source.
+    var
+        R: Record "LOC XlfEn Row";
+        Observer: Codeunit "Probe Observer";
+        Saved: Integer;
+    begin
+        Initialize();
+        Saved := GlobalLanguage();
+        GlobalLanguage(1031);
+        Observer.Observe('de-DE: g', R.FieldCaption("First") + ' | ' + R.FieldCaption("None"));
+        GlobalLanguage(3079);
+        Observer.Observe('de-AT, de-DE: g', R.FieldCaption("First") + ' | ' + R.FieldCaption("None"));
+        GlobalLanguage(1036);
+        Observer.Observe('fr-FR: g', R.FieldCaption("First") + ' | ' + R.FieldCaption("None"));
+        GlobalLanguage(3084);
+        Observer.Observe('fr-CA, fr-FR: g', R.FieldCaption("First") + ' | ' + R.FieldCaption("None"));
+        GlobalLanguage(Saved);
+        Observer.Expect('de-DE: g', 'First C EN | None C');
+        Observer.Expect('de-AT, de-DE: g', 'First C EN | None C');
+        Observer.Expect('fr-FR: g', 'First C EN | None C');
+        Observer.Expect('fr-CA, fr-FR: g', 'First C EN | None C');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure ColumnCaption_FlowField_XliffSource_EnglishFileForADroppedFile()
+    // The file of the language is not read, the en-US file is: it gives the text. A text without a unit there keeps its source.
+    var
+        Q: Query "LOC XlfEn Flow";
+        Observer: Codeunit "Probe Observer";
+        Saved: Integer;
+    begin
+        Initialize();
+        Saved := GlobalLanguage();
+        GlobalLanguage(1031);
+        Observer.Observe('de-DE: g', Q.ColumnCaption(cFirst) + ' | ' + Q.ColumnCaption(cNone));
+        GlobalLanguage(3079);
+        Observer.Observe('de-AT, de-DE: g', Q.ColumnCaption(cFirst) + ' | ' + Q.ColumnCaption(cNone));
+        GlobalLanguage(1036);
+        Observer.Observe('fr-FR: g', Q.ColumnCaption(cFirst) + ' | ' + Q.ColumnCaption(cNone));
+        GlobalLanguage(3084);
+        Observer.Observe('fr-CA, fr-FR: g', Q.ColumnCaption(cFirst) + ' | ' + Q.ColumnCaption(cNone));
+        GlobalLanguage(Saved);
+        Observer.Expect('de-DE: g', 'First C EN | None C');
+        Observer.Expect('de-AT, de-DE: g', 'First C EN | None C');
+        Observer.Expect('fr-FR: g', 'First C EN | None C');
+        Observer.Expect('fr-CA, fr-FR: g', 'First C EN | None C');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure ColumnCaption_NormalField_XliffSource_EnglishFileForADroppedFile()
+    // The file of the language is not read, the en-US file is: it gives the text. A text without a unit there keeps its source.
+    var
+        Q: Query "LOC XlfEn Normal";
+        Observer: Codeunit "Probe Observer";
+        Saved: Integer;
+    begin
+        Initialize();
+        Saved := GlobalLanguage();
+        GlobalLanguage(1031);
+        Observer.Observe('de-DE: g', Q.ColumnCaption(cFirst) + ' | ' + Q.ColumnCaption(cNone));
+        GlobalLanguage(3079);
+        Observer.Observe('de-AT, de-DE: g', Q.ColumnCaption(cFirst) + ' | ' + Q.ColumnCaption(cNone));
+        GlobalLanguage(1036);
+        Observer.Observe('fr-FR: g', Q.ColumnCaption(cFirst) + ' | ' + Q.ColumnCaption(cNone));
+        GlobalLanguage(3084);
+        Observer.Observe('fr-CA, fr-FR: g', Q.ColumnCaption(cFirst) + ' | ' + Q.ColumnCaption(cNone));
+        GlobalLanguage(Saved);
+        Observer.Expect('de-DE: g', 'First C EN | None C');
+        Observer.Expect('de-AT, de-DE: g', 'First C EN | None C');
+        Observer.Expect('fr-FR: g', 'First C EN | None C');
+        Observer.Expect('fr-CA, fr-FR: g', 'First C EN | None C');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Format_EnumValue_XliffSource_EnglishFileForADroppedFile()
+    // The file of the language is not read, the en-US file is: it gives the text. A text without a unit there keeps its source.
+    var
+        Observer: Codeunit "Probe Observer";
+        Saved: Integer;
+    begin
+        Initialize();
+        Saved := GlobalLanguage();
+        GlobalLanguage(1031);
+        Observer.Observe('de-DE: g', Format("LOC XlfEn Enum"::"First") + ' | ' + Format("LOC XlfEn Enum"::"None"));
+        GlobalLanguage(3079);
+        Observer.Observe('de-AT, de-DE: g', Format("LOC XlfEn Enum"::"First") + ' | ' + Format("LOC XlfEn Enum"::"None"));
+        GlobalLanguage(1036);
+        Observer.Observe('fr-FR: g', Format("LOC XlfEn Enum"::"First") + ' | ' + Format("LOC XlfEn Enum"::"None"));
+        GlobalLanguage(3084);
+        Observer.Observe('fr-CA, fr-FR: g', Format("LOC XlfEn Enum"::"First") + ' | ' + Format("LOC XlfEn Enum"::"None"));
+        GlobalLanguage(Saved);
+        Observer.Expect('de-DE: g', 'First E EN | None E');
+        Observer.Expect('de-AT, de-DE: g', 'First E EN | None E');
+        Observer.Expect('fr-FR: g', 'First E EN | None E');
+        Observer.Expect('fr-CA, fr-FR: g', 'First E EN | None E');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Label_XliffSource_EnglishFileForADroppedFile()
+    // The file of the language is not read, the en-US file is: it gives the text. A text without a unit there keeps its source.
+    var
+        L: Codeunit "LOC XlfEn Labels";
+        Observer: Codeunit "Probe Observer";
+        Saved: Integer;
+    begin
+        Initialize();
+        Saved := GlobalLanguage();
+        GlobalLanguage(1031);
+        Observer.Observe('de-DE: g', L.Texts());
+        GlobalLanguage(3079);
+        Observer.Observe('de-AT, de-DE: g', L.Texts());
+        GlobalLanguage(1036);
+        Observer.Observe('fr-FR: g', L.Texts());
+        GlobalLanguage(3084);
+        Observer.Observe('fr-CA, fr-FR: g', L.Texts());
+        GlobalLanguage(Saved);
+        Observer.Expect('de-DE: g', 'First L EN | None L');
+        Observer.Expect('de-AT, de-DE: g', 'First L EN | None L');
+        Observer.Expect('fr-FR: g', 'First L EN | None L');
+        Observer.Expect('fr-CA, fr-FR: g', 'First L EN | None L');
         Observer.Verify();
     end;
 

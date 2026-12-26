@@ -3,7 +3,8 @@
 // Fixture of tests/al-language/localization/app-xliff/LOCXlfSourceMarkup.Codeunit.al: a table whose field captions the files in
 // Translations/ of this app translate, a table with FlowFields over it, and a query over each.
 // local object: the captions of its fields, and the FlowFields and columns over them, are what the translation files change.
-// Every file has a unit for `First`, and most also for `Odd` and `Last`; none has one for `None`.
+// Every file has a unit for `First`, and most also for `Odd` and `Last`; `None` has one only in the de-CH file and in the
+// first da-DK file, whose target must never show.
 table 62032 "LOC XlfSrc Row"
 {
     fields
