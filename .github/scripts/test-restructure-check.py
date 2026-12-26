@@ -175,9 +175,26 @@ def test_outcomes_and_version():
         check('outcomes: with a run id, only the suites of that run', set(rc.outcomes([a, b], '500')) ==
               {'50001/One', '50002/Old'}, rc.outcomes([a, b], '500'))
         ver = {'bc_build': '27.5.10.0', 'legs': {'junit-a.xml': {}}}
-        r = rc.compare_version('27.5.11.0', {}, ver, {'junit-a.xml': a}, None, '500', [50001], {})
-        check('compare_version: another BC build than the base run is a problem with a note',
-              r['problem'] and '27.5.10.0' in r['note'] and r['compared'] == 0, r)
+        m, n = os.path.join(d, 'junit-base.xml'), os.path.join(d, 'junit-now.xml')
+        junit(m, {50001: {'One': 'passed', 'Two': 'passed'}}, run='400')
+        both = {'bc_build': '27.5.10.0', 'legs': {'junit-base.xml': {}}}
+
+        def other_build(tests):
+            junit(n, {50001: tests}, run='500', build='27.5.11.0')
+            return rc.compare_version('27.5.11.0', {'junit-now.xml': n}, both, {'junit-base.xml': m}, None, '500',
+                                      [50001], {})
+
+        r = other_build({'One': 'passed', 'Two': 'passed'})
+        check('compare_version: another BC build with the same outcome of every key is same, with a note that names '
+              'both builds', not r['problem'] and r['compared'] == 2 and '27.5.10.0' in r['note']
+              and '27.5.11.0' in r['note'], r)
+        for what, tests in (('differs', {'One': 'failure', 'Two': 'passed'}), ('is missing', {'One': 'passed'})):
+            r = other_build(tests)
+            check('compare_version: another BC build where a key %s is a problem with the row and a note' % what,
+                  r['problem'] and len(r['rows']) == 1 and '27.5.10.0' in r['note'] and '27.5.11.0' in r['note']
+                  and 'new build' in r['note'] and 'full master run' in r['note'], r)
+        r = rc.compare_version('27.5.10.0', {'junit-base.xml': a}, both, {'junit-base.xml': a}, None, '500', [50001], {})
+        check('compare_version: the same BC build has no note', not r['problem'] and r['note'] is None, r)
         r = rc.compare_version('27.5.10.0', {}, None, {}, None, '500', [50001], {})
         check('compare_version: a version the base run lacks is a problem', r['problem'] and r['note'], r)
         err = raises(lambda: rc.compare_version('27.5.10.0', {}, ver, {}, None, '500', [50001], {}))
