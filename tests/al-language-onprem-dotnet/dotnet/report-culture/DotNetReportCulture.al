@@ -1,7 +1,7 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/properties/devenv-formatregion-property
 // Scope: in-scope, but ONLY for a Target = OnPrem app (DotNet), AL compiler 18.0 or newer (see TestDotNetValueKindsContracts.al)
 // Fixtures used: Probe Observer (69160), from the AL Language Coverage Tests app
-// local object: the FormatRegion property, the triggers and the start of the reports 99430-99433 are under test
+// local object: the FormatRegion property, the triggers and the start of the reports 99430-99433 and 99436 and of report extension 99437 are under test
 // Probe: which .NET culture code in a report runs in (CultureInfo.CurrentCulture), beside the cells of AmPm_ReportFormatRegion in
 // codeunit 99043 (FormatRegion = 'de-DE' and none, OnPreReport and OnAfterGetRecord, Report.Run).
 // Area, one cell per line:
@@ -9,17 +9,19 @@
 //   - CurrReport.FormatRegion := in each trigger that has a next one, in a procedure, twice in a trigger, and for 15 regions;
 //   - CurrReport.Language := and GlobalLanguage := in the trigger;
 //   - the start: Report.Run, RunModal, Execute, a report variable, SaveAs Xml (static, variable, variable with FormatRegion);
+//   - the source expression of a column, and the triggers of a report extension;
 //   - a report started from a trigger of another report;
 //   - a culture AL code sets itself (CultureInfo.CurrentCulture :=): in the test, in a called procedure, in a report trigger.
 // Measured on BC on Linux 29.0; the three versions of the CI run the same cells.
-//   - The culture is the region of the property, else en-US, in every trigger except OnInitReport, which keeps the culture of the
-//     caller. After the report the caller's culture is back. The start of the report makes no difference; a SaveAs of a variable
-//     with FormatRegion uses that region.
+//   - The culture is the region of the property, else en-US, in every trigger of the report and of a report extension and in the
+//     source expressions of columns. OnInitReport keeps the culture of the caller.
+//   - After the report the caller's culture is back. The start of the report makes no difference; a SaveAs of a variable with
+//     FormatRegion uses that region.
 //   - A new culture, set by CurrReport.FormatRegion := or by AL code, ends with the procedure or trigger that set it.
 //   - CurrReport.Language := and GlobalLanguage do not change it; the UI culture follows GlobalLanguage.
 //   - A report without the property, started from a trigger, runs in the culture of that trigger, OnInitReport included.
 // Possible Linux suspect: the texts of ReportCulture_Regions come from the culture data (ICU) of the server.
-// Not covered: triggers of report extensions, request pages, SaveAs in other formats.
+// Not covered: request pages, OnPreRendering, extensions of another app, SaveAs in other formats.
 // BC versions: 27, 28, 29
 
 dotnet
@@ -63,6 +65,13 @@ codeunit 99434 "DOT ReportCulture Text"
         if Lines <> '' then
             Lines += ' | ';
         Lines += Place + ': ' + Here();
+    end;
+
+    // For the source expression of a column: logs the culture and gives a number.
+    procedure Column(): Integer
+    begin
+        Add('column');
+        exit(1);
     end;
 
     procedure Take(): Text
@@ -369,7 +378,7 @@ report 99432 "DOT ReportCulture Sheet"
         {
             DataItemTableView = where(Number = filter(1 .. 2));
 
-            column(Number; Number) { }
+            column(Culture; T.Column()) { }
 
             trigger OnPreDataItem()
             begin
@@ -472,6 +481,158 @@ report 99432 "DOT ReportCulture Sheet"
 
     var
         T: Codeunit "DOT ReportCulture Text";
+}
+
+report 99436 "DOT ReportCulture Plain"
+{
+    UseRequestPage = false;
+
+    dataset
+    {
+        dataitem(Row; Integer)
+        {
+            DataItemTableView = where(Number = filter(1 .. 2));
+
+            column(Culture; T.Column()) { }
+
+            trigger OnPreDataItem()
+            begin
+                T.Add('OnPreDataItem');
+                if T.Is('set OnPreDataItem') then begin
+                    CurrReport.FormatRegion := 'en-GB';
+                    T.Add('set in OnPreDataItem');
+                end;
+            end;
+
+            trigger OnAfterGetRecord()
+            begin
+                T.Add('OnAfterGetRecord');
+                if Number = 1 then
+                    if T.Is('set OnAfterGetRecord') then begin
+                        CurrReport.FormatRegion := 'en-GB';
+                        T.Add('set in OnAfterGetRecord');
+                    end;
+            end;
+
+            trigger OnPostDataItem()
+            begin
+                T.Add('OnPostDataItem');
+                if T.Is('set OnPostDataItem') then begin
+                    CurrReport.FormatRegion := 'en-GB';
+                    T.Add('set in OnPostDataItem');
+                end;
+            end;
+        }
+    }
+
+    trigger OnInitReport()
+    begin
+        T.Add('OnInitReport');
+    end;
+
+    trigger OnPreReport()
+    begin
+        T.Add('OnPreReport');
+        if T.Is('set OnPreReport') then begin
+            CurrReport.FormatRegion := 'en-GB';
+            T.Add('set in OnPreReport');
+        end;
+        case true of
+            T.Is('region'):
+                begin
+                    CurrReport.FormatRegion := T.WantedRegion();
+                    Error('%1', T.Patterns());
+                end;
+            T.Is('procedure'):
+                begin
+                    SetInProcedure();
+                    T.Add('after the procedure');
+                end;
+            T.Is('twice'):
+                begin
+                    CurrReport.FormatRegion := 'en-GB';
+                    T.Add('en-GB');
+                    CurrReport.FormatRegion := 'fr-FR';
+                    T.Add('fr-FR');
+                    CurrReport.FormatRegion := 'en-US';
+                    T.Add('en-US');
+                end;
+            T.Is('language'):
+                begin
+                    CurrReport.Language := 1036;
+                    T.Add('Language 1036');
+                    CurrReport.FormatRegion := 'en-GB';
+                    T.Add('en-GB after it');
+                end;
+            T.Is('culture in procedure'):
+                begin
+                    T.SetCulture('ja-JP');
+                    T.Add('after the procedure');
+                end;
+            T.Is('nested'):
+                begin
+                    Report.Run(Report::"DOT ReportCulture Inner", false);
+                    T.Add('after the inner report');
+                end;
+            T.Is('nested after setter'):
+                begin
+                    CurrReport.FormatRegion := 'en-GB';
+                    Report.Run(Report::"DOT ReportCulture Inner", false);
+                    T.Add('after the inner report');
+                end;
+        end;
+    end;
+
+    trigger OnPostReport()
+    begin
+        T.Add('OnPostReport');
+    end;
+
+    local procedure SetInProcedure()
+    begin
+        CurrReport.FormatRegion := 'en-GB';
+        T.Add('in the procedure');
+    end;
+
+    var
+        T: Codeunit "DOT ReportCulture Text";
+}
+
+// The same triggers in a report extension, and those of `modify`.
+reportextension 99437 "DOT ReportCulture Ext" extends "DOT ReportCulture Plain"
+{
+    dataset
+    {
+        modify(Row)
+        {
+            trigger OnBeforeAfterGetRecord()
+            begin
+                T2.Add('ext OnBeforeAfterGetRecord');
+            end;
+
+            trigger OnAfterAfterGetRecord()
+            begin
+                T2.Add('ext OnAfterAfterGetRecord');
+            end;
+        }
+        add(Row)
+        {
+            column(ExtCulture; T2.Column()) { }
+        }
+    }
+
+    trigger OnPreReport()
+    begin
+        T2.Add('ext OnPreReport');
+    end;
+
+    trigger OnPostReport()
+    begin
+        T2.Add('ext OnPostReport');
+    end;
+
+    var
+        T2: Codeunit "DOT ReportCulture Text";
 }
 
 report 99433 "DOT ReportCulture Inner"
@@ -723,6 +884,7 @@ codeunit 99435 "DOT ReportCulture Tests"
         Obs: Codeunit "Probe Observer";
         Sheet: Report "DOT ReportCulture Sheet";
         Sheet2: Report "DOT ReportCulture Sheet";
+        Plain: Report "DOT ReportCulture Plain";
         TempBlob: Codeunit "Temp Blob";
         OutStr: OutStream;
     begin
@@ -740,13 +902,26 @@ codeunit 99435 "DOT ReportCulture Tests"
         Sheet2.FormatRegion := 'en-GB';
         Sheet2.SaveAs('', ReportFormat::Xml, OutStr);
         Obs.Observe('variable, en-GB', T.Take());
+        T.Start('triggers', '');
+        Report.SaveAs(Report::"DOT ReportCulture Plain", '', ReportFormat::Xml, OutStr);
+        Obs.Observe('no property', T.Take());
+        T.Start('set OnPreReport', '');
+        Report.SaveAs(Report::"DOT ReportCulture Plain", '', ReportFormat::Xml, OutStr);
+        Obs.Observe('no property, setter', T.Take());
+        T.Start('triggers', '');
+        Plain.FormatRegion := 'de-DE';
+        Plain.SaveAs('', ReportFormat::Xml, OutStr);
+        Obs.Observe('no property, variable de-DE', T.Take());
         T.Start('', '');
         T.Add('after');
         Obs.Observe('after', T.Take());
-        Obs.Expect('static', 'OnInitReport: en-US 1234.5 1/15/2023 ui=en-US | OnPreReport: de-DE 1234,5 15.01.2023 ui=en-US | OnPreDataItem: de-DE 1234,5 15.01.2023 ui=en-US | OnAfterGetRecord: de-DE 1234,5 15.01.2023 ui=en-US | OnAfterGetRecord: de-DE 1234,5 15.01.2023 ui=en-US | OnPostDataItem: de-DE 1234,5 15.01.2023 ui=en-US | OnPostReport: de-DE 1234,5 15.01.2023 ui=en-US');
-        Obs.Expect('static, setter', 'OnInitReport: en-US 1234.5 1/15/2023 ui=en-US | OnPreReport: de-DE 1234,5 15.01.2023 ui=en-US | set in OnPreReport: en-GB 1234.5 15/01/2023 ui=en-US | OnPreDataItem: de-DE 1234,5 15.01.2023 ui=en-US | OnAfterGetRecord: de-DE 1234,5 15.01.2023 ui=en-US | OnAfterGetRecord: de-DE 1234,5 15.01.2023 ui=en-US | OnPostDataItem: de-DE 1234,5 15.01.2023 ui=en-US | OnPostReport: de-DE 1234,5 15.01.2023 ui=en-US');
-        Obs.Expect('variable', 'OnInitReport: en-US 1234.5 1/15/2023 ui=en-US | OnPreReport: de-DE 1234,5 15.01.2023 ui=en-US | OnPreDataItem: de-DE 1234,5 15.01.2023 ui=en-US | OnAfterGetRecord: de-DE 1234,5 15.01.2023 ui=en-US | OnAfterGetRecord: de-DE 1234,5 15.01.2023 ui=en-US | OnPostDataItem: de-DE 1234,5 15.01.2023 ui=en-US | OnPostReport: de-DE 1234,5 15.01.2023 ui=en-US');
-        Obs.Expect('variable, en-GB', 'OnInitReport: en-US 1234.5 1/15/2023 ui=en-US | OnPreReport: en-GB 1234.5 15/01/2023 ui=en-US | OnPreDataItem: en-GB 1234.5 15/01/2023 ui=en-US | OnAfterGetRecord: en-GB 1234.5 15/01/2023 ui=en-US | OnAfterGetRecord: en-GB 1234.5 15/01/2023 ui=en-US | OnPostDataItem: en-GB 1234.5 15/01/2023 ui=en-US | OnPostReport: en-GB 1234.5 15/01/2023 ui=en-US');
+        Obs.Expect('static', 'OnInitReport: en-US 1234.5 1/15/2023 ui=en-US | OnPreReport: de-DE 1234,5 15.01.2023 ui=en-US | OnPreDataItem: de-DE 1234,5 15.01.2023 ui=en-US | OnAfterGetRecord: de-DE 1234,5 15.01.2023 ui=en-US | column: de-DE 1234,5 15.01.2023 ui=en-US | OnAfterGetRecord: de-DE 1234,5 15.01.2023 ui=en-US | column: de-DE 1234,5 15.01.2023 ui=en-US | OnPostDataItem: de-DE 1234,5 15.01.2023 ui=en-US | OnPostReport: de-DE 1234,5 15.01.2023 ui=en-US');
+        Obs.Expect('static, setter', 'OnInitReport: en-US 1234.5 1/15/2023 ui=en-US | OnPreReport: de-DE 1234,5 15.01.2023 ui=en-US | set in OnPreReport: en-GB 1234.5 15/01/2023 ui=en-US | OnPreDataItem: de-DE 1234,5 15.01.2023 ui=en-US | OnAfterGetRecord: de-DE 1234,5 15.01.2023 ui=en-US | column: de-DE 1234,5 15.01.2023 ui=en-US | OnAfterGetRecord: de-DE 1234,5 15.01.2023 ui=en-US | column: de-DE 1234,5 15.01.2023 ui=en-US | OnPostDataItem: de-DE 1234,5 15.01.2023 ui=en-US | OnPostReport: de-DE 1234,5 15.01.2023 ui=en-US');
+        Obs.Expect('variable', 'OnInitReport: en-US 1234.5 1/15/2023 ui=en-US | OnPreReport: de-DE 1234,5 15.01.2023 ui=en-US | OnPreDataItem: de-DE 1234,5 15.01.2023 ui=en-US | OnAfterGetRecord: de-DE 1234,5 15.01.2023 ui=en-US | column: de-DE 1234,5 15.01.2023 ui=en-US | OnAfterGetRecord: de-DE 1234,5 15.01.2023 ui=en-US | column: de-DE 1234,5 15.01.2023 ui=en-US | OnPostDataItem: de-DE 1234,5 15.01.2023 ui=en-US | OnPostReport: de-DE 1234,5 15.01.2023 ui=en-US');
+        Obs.Expect('variable, en-GB', 'OnInitReport: en-US 1234.5 1/15/2023 ui=en-US | OnPreReport: en-GB 1234.5 15/01/2023 ui=en-US | OnPreDataItem: en-GB 1234.5 15/01/2023 ui=en-US | OnAfterGetRecord: en-GB 1234.5 15/01/2023 ui=en-US | column: en-GB 1234.5 15/01/2023 ui=en-US | OnAfterGetRecord: en-GB 1234.5 15/01/2023 ui=en-US | column: en-GB 1234.5 15/01/2023 ui=en-US | OnPostDataItem: en-GB 1234.5 15/01/2023 ui=en-US | OnPostReport: en-GB 1234.5 15/01/2023 ui=en-US');
+        Obs.Expect('no property', 'OnInitReport: en-US 1234.5 1/15/2023 ui=en-US | OnPreReport: en-US 1234.5 1/15/2023 ui=en-US | ext OnPreReport: en-US 1234.5 1/15/2023 ui=en-US | OnPreDataItem: en-US 1234.5 1/15/2023 ui=en-US | ext OnBeforeAfterGetRecord: en-US 1234.5 1/15/2023 ui=en-US | OnAfterGetRecord: en-US 1234.5 1/15/2023 ui=en-US | ext OnAfterAfterGetRecord: en-US 1234.5 1/15/2023 ui=en-US | column: en-US 1234.5 1/15/2023 ui=en-US | column: en-US 1234.5 1/15/2023 ui=en-US | ext OnBeforeAfterGetRecord: en-US 1234.5 1/15/2023 ui=en-US | OnAfterGetRecord: en-US 1234.5 1/15/2023 ui=en-US | ext OnAfterAfterGetRecord: en-US 1234.5 1/15/2023 ui=en-US | column: en-US 1234.5 1/15/2023 ui=en-US | column: en-US 1234.5 1/15/2023 ui=en-US | OnPostDataItem: en-US 1234.5 1/15/2023 ui=en-US | OnPostReport: en-US 1234.5 1/15/2023 ui=en-US | ext OnPostReport: en-US 1234.5 1/15/2023 ui=en-US');
+        Obs.Expect('no property, setter', 'OnInitReport: en-US 1234.5 1/15/2023 ui=en-US | OnPreReport: en-US 1234.5 1/15/2023 ui=en-US | set in OnPreReport: en-GB 1234.5 15/01/2023 ui=en-US | ext OnPreReport: en-US 1234.5 1/15/2023 ui=en-US | OnPreDataItem: en-US 1234.5 1/15/2023 ui=en-US | ext OnBeforeAfterGetRecord: en-US 1234.5 1/15/2023 ui=en-US | OnAfterGetRecord: en-US 1234.5 1/15/2023 ui=en-US | ext OnAfterAfterGetRecord: en-US 1234.5 1/15/2023 ui=en-US | column: en-US 1234.5 1/15/2023 ui=en-US | column: en-US 1234.5 1/15/2023 ui=en-US | ext OnBeforeAfterGetRecord: en-US 1234.5 1/15/2023 ui=en-US | OnAfterGetRecord: en-US 1234.5 1/15/2023 ui=en-US | ext OnAfterAfterGetRecord: en-US 1234.5 1/15/2023 ui=en-US | column: en-US 1234.5 1/15/2023 ui=en-US | column: en-US 1234.5 1/15/2023 ui=en-US | OnPostDataItem: en-US 1234.5 1/15/2023 ui=en-US | OnPostReport: en-US 1234.5 1/15/2023 ui=en-US | ext OnPostReport: en-US 1234.5 1/15/2023 ui=en-US');
+        Obs.Expect('no property, variable de-DE', 'OnInitReport: en-US 1234.5 1/15/2023 ui=en-US | OnPreReport: de-DE 1234,5 15.01.2023 ui=en-US | ext OnPreReport: de-DE 1234,5 15.01.2023 ui=en-US | OnPreDataItem: de-DE 1234,5 15.01.2023 ui=en-US | ext OnBeforeAfterGetRecord: de-DE 1234,5 15.01.2023 ui=en-US | OnAfterGetRecord: de-DE 1234,5 15.01.2023 ui=en-US | ext OnAfterAfterGetRecord: de-DE 1234,5 15.01.2023 ui=en-US | column: de-DE 1234,5 15.01.2023 ui=en-US | column: de-DE 1234,5 15.01.2023 ui=en-US | ext OnBeforeAfterGetRecord: de-DE 1234,5 15.01.2023 ui=en-US | OnAfterGetRecord: de-DE 1234,5 15.01.2023 ui=en-US | ext OnAfterAfterGetRecord: de-DE 1234,5 15.01.2023 ui=en-US | column: de-DE 1234,5 15.01.2023 ui=en-US | column: de-DE 1234,5 15.01.2023 ui=en-US | OnPostDataItem: de-DE 1234,5 15.01.2023 ui=en-US | OnPostReport: de-DE 1234,5 15.01.2023 ui=en-US | ext OnPostReport: de-DE 1234,5 15.01.2023 ui=en-US');
         Obs.Expect('after', 'after: en-US 1234.5 1/15/2023 ui=en-US');
         Obs.Verify();
     end;
