@@ -12,6 +12,7 @@ The TestPage and TestPart API: opening, navigating, fields and actions, filters,
 - `new-setvalue-insert/`: whether SetValue after TestPage.New inserts the new row, per host page type, part, route and typed field (1 AL file).
 - `parts/`: page parts and subpages (49 AL files).
 - `control-value-line-breaks/`: Value() of a text control (field, Text variable, MultiLine, RichContent) holding line breaks and markup, and the SetValue round trip (2 AL files).
+- `saved-row-shown/`: what a list row shows after a move saved the edit and a later move came back to it (1 AL file).
 - `no-source-controls/`: SetValue and Value on controls of a page with no source table bound to global record fields (1 AL file).
 - `close-save/`: what each way of closing a page (Close, OK, Yes, No, Cancel, CurrPage.Close, modal handler) does when saving the pending row fails, per page type, source and open mode (10 AL files).
 - `bgtask-query-cache/`: what a page background task worker's Get and FindFirst see after earlier reads and table changes, committed or not (21 AL files).
