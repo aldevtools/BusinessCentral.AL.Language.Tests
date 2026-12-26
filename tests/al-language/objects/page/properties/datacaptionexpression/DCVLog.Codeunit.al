@@ -1,6 +1,7 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/properties/devenv-datacaptionexpression-property
 // Scope: in-scope
 // Fixtures used: Probe Observer (codeunit 69160); own objects 84202 to 84214
+// local object: the page shapes, their triggers and the expression are what the tests check.
 // Probe (al-runner issues 6924 and 9508): AL code opens a Worksheet that has a DataCaptionExpression, with Page.Run(Id, Rec) and a PageHandler or with
 //   Page.RunModal(Id, Rec) and a ModalPageHandler. How often does the expression run before the handler, on which row, and does that depend on (1) the
 //   VALUES in the handed record and (2) facts of the page that have nothing to do with the caption? DCGLog.Codeunit.al and DCWLog.Codeunit.al measure
@@ -26,10 +27,11 @@
 //     CurrPage.Update(false), and an expression in the table change nothing.
 //   With row triggers (RowTrig, All) it runs after each OnAfterGetRecord (when three rows were read, the page then reads the current row twice
 //     more and the expression runs after the second of these reads), and once more after OnAfterGetCurrRecord.
-//     An OnAfterGetCurrRecord in a page extension (Ext) also adds an evaluation before and after it.
+//     The page extension of Ext (OnOpenPage, OnAfterGetCurrRecord, a control and an action together) adds one evaluation before its
+//     OnAfterGetCurrRecord and one after it. No cell has an extension with one of these four parts alone.
 //   The control reads and Close() of the handler run it no more. Page.Run leaves the record of the caller as it was.
-// The 18 Page.RunModal cells gave on BC 27.5 and 28.5 the same log up to the end of the handler, the same caption, rows and record as the
-//   Page.Run cell with the same page, rows and record. Their values for BC 29.0 are expected to be the same; no 29.0 value was read yet.
+// The 18 Page.RunModal cells gave on BC 27.5, 28.5 and 29.0 the same log up to the end of the handler, the same caption, rows and
+//   record as the Page.Run cell with the same page, rows and record.
 // Not measured: a Trap, a run through a page variable, marks, a temporary record, an expression that raises an error, other page types.
 // BC versions: 27.5, 28.5, 29.0
 
