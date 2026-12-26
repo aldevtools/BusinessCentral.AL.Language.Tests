@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/page/page-setselectionfilter-method
 // Scope: in-scope
-// Fixtures used: Probe Observer (69160), ALT Universal; own table 76174 and the pages, codeunits and page extensions LT R1B
+// Fixtures used: Probe Observer (69160), SH Trace (53001), ALT Universal; own table 76174 and the pages, codeunits and page extensions LT R1B
 // Probe (al-runner 12054, 12055): a ListPlus lookup page with a linked part. Page extensions, subscribers, host and part triggers,
 //   CardPart and Page.Run around a part on no row; 2 to 50 rows; the call after a filter; sort key and temporary source; filter
 //   sources on a key field; the first part read after a SetValue of a page variable of the host.
@@ -26,32 +26,6 @@ table 76174 "LT R1B Line"
         key(Link; Cust) { }
         key(AltKey; Alt) { }
     }
-}
-
-codeunit 76882 "LT R1B Log"
-{
-    SingleInstance = true;
-
-    var
-        Text: TextBuilder;
-
-    procedure Reset()
-    begin
-        Text.Clear();
-    end;
-
-    procedure Add(Line: Text)
-    begin
-        if Text.Length() > 0 then
-            Text.Append(' ');
-        Text.Append(Line);
-    end;
-
-    procedure Take() Result: Text
-    begin
-        Result := Text.ToText();
-        Text.Clear();
-    end;
 }
 
 // local object: the rows: N lines of customer 1 (document S1, Alt descending), one line of customer 2 and one of customer 0
@@ -131,7 +105,7 @@ page 76114 "LT R1B ANone P"
     end;
 
     var
-        Log: Codeunit "LT R1B Log";
+        Log: Codeunit "SH Trace";
 }
 
 // local object: the lookup host of shape ANone
@@ -175,7 +149,7 @@ page 76115 "LT R1B ANone H"
     end;
 
     var
-        Log: Codeunit "LT R1B Log";
+        Log: Codeunit "SH Trace";
         Menu: Integer;
         Shown: Boolean;
 }
@@ -185,7 +159,7 @@ codeunit 76884 "LT R1B ANone Tests"
     Subtype = Test;
 
     var
-        Log: Codeunit "LT R1B Log";
+        Log: Codeunit "SH Trace";
         Steps: List of [Text];
         Obs: Text;
 
@@ -312,6 +286,7 @@ codeunit 76884 "LT R1B ANone Tests"
     begin
         Data.Fill(Rows, true);
         Log.Reset();
+        Log.SetSeparator(' ', true);
         Clear(Obs);
         Clear(Steps);
         foreach Step in Script.Split(',') do
@@ -403,7 +378,7 @@ page 76116 "LT R1B HNone P"
     end;
 
     var
-        Log: Codeunit "LT R1B Log";
+        Log: Codeunit "SH Trace";
 }
 
 // local object: the lookup host of shape HNone
@@ -448,7 +423,7 @@ page 76117 "LT R1B HNone H"
     end;
 
     var
-        Log: Codeunit "LT R1B Log";
+        Log: Codeunit "SH Trace";
         Menu: Integer;
         Shown: Boolean;
 }
@@ -458,7 +433,7 @@ codeunit 76885 "LT R1B HNone Tests"
     Subtype = Test;
 
     var
-        Log: Codeunit "LT R1B Log";
+        Log: Codeunit "SH Trace";
         Steps: List of [Text];
         Obs: Text;
 
@@ -585,6 +560,7 @@ codeunit 76885 "LT R1B HNone Tests"
     begin
         Data.Fill(Rows, true);
         Log.Reset();
+        Log.SetSeparator(' ', true);
         Clear(Obs);
         Clear(Steps);
         foreach Step in Script.Split(',') do
@@ -698,7 +674,7 @@ page 76118 "LT R1B GNone P"
     end;
 
     var
-        Log: Codeunit "LT R1B Log";
+        Log: Codeunit "SH Trace";
         Guard: Boolean;
 }
 
@@ -743,7 +719,7 @@ page 76119 "LT R1B GNone H"
     end;
 
     var
-        Log: Codeunit "LT R1B Log";
+        Log: Codeunit "SH Trace";
         Menu: Integer;
         Shown: Boolean;
 }
@@ -753,7 +729,7 @@ codeunit 76886 "LT R1B GNone Tests"
     Subtype = Test;
 
     var
-        Log: Codeunit "LT R1B Log";
+        Log: Codeunit "SH Trace";
         Steps: List of [Text];
         Obs: Text;
 
@@ -880,6 +856,7 @@ codeunit 76886 "LT R1B GNone Tests"
     begin
         Data.Fill(Rows, true);
         Log.Reset();
+        Log.SetSeparator(' ', true);
         Clear(Obs);
         Clear(Steps);
         foreach Step in Script.Split(',') do
@@ -971,7 +948,7 @@ page 76120 "LT R1B AHExtOpen P"
     end;
 
     var
-        Log: Codeunit "LT R1B Log";
+        Log: Codeunit "SH Trace";
 }
 
 // local object: the lookup host of shape AHExtOpen
@@ -1015,7 +992,7 @@ page 76121 "LT R1B AHExtOpen H"
     end;
 
     var
-        Log: Codeunit "LT R1B Log";
+        Log: Codeunit "SH Trace";
         Menu: Integer;
         Shown: Boolean;
 }
@@ -1028,7 +1005,7 @@ pageextension 76540 "LT R1B AHExtOpen HX" extends "LT R1B AHExtOpen H"
     end;
 
     var
-        Log: Codeunit "LT R1B Log";
+        Log: Codeunit "SH Trace";
 }
 
 codeunit 76887 "LT R1B AHExtOpen Tests"
@@ -1036,7 +1013,7 @@ codeunit 76887 "LT R1B AHExtOpen Tests"
     Subtype = Test;
 
     var
-        Log: Codeunit "LT R1B Log";
+        Log: Codeunit "SH Trace";
         Steps: List of [Text];
         Obs: Text;
 
@@ -1163,6 +1140,7 @@ codeunit 76887 "LT R1B AHExtOpen Tests"
     begin
         Data.Fill(Rows, true);
         Log.Reset();
+        Log.SetSeparator(' ', true);
         Clear(Obs);
         Clear(Steps);
         foreach Step in Script.Split(',') do
@@ -1243,7 +1221,7 @@ page 76122 "LT R1B HHExtOpen P"
     end;
 
     var
-        Log: Codeunit "LT R1B Log";
+        Log: Codeunit "SH Trace";
 }
 
 // local object: the lookup host of shape HHExtOpen
@@ -1288,7 +1266,7 @@ page 76123 "LT R1B HHExtOpen H"
     end;
 
     var
-        Log: Codeunit "LT R1B Log";
+        Log: Codeunit "SH Trace";
         Menu: Integer;
         Shown: Boolean;
 }
@@ -1301,7 +1279,7 @@ pageextension 76541 "LT R1B HHExtOpen HX" extends "LT R1B HHExtOpen H"
     end;
 
     var
-        Log: Codeunit "LT R1B Log";
+        Log: Codeunit "SH Trace";
 }
 
 codeunit 76888 "LT R1B HHExtOpen Tests"
@@ -1309,7 +1287,7 @@ codeunit 76888 "LT R1B HHExtOpen Tests"
     Subtype = Test;
 
     var
-        Log: Codeunit "LT R1B Log";
+        Log: Codeunit "SH Trace";
         Steps: List of [Text];
         Obs: Text;
 
@@ -1436,6 +1414,7 @@ codeunit 76888 "LT R1B HHExtOpen Tests"
     begin
         Data.Fill(Rows, true);
         Log.Reset();
+        Log.SetSeparator(' ', true);
         Clear(Obs);
         Clear(Steps);
         foreach Step in Script.Split(',') do
@@ -1538,7 +1517,7 @@ page 76124 "LT R1B GHExtOpen P"
     end;
 
     var
-        Log: Codeunit "LT R1B Log";
+        Log: Codeunit "SH Trace";
         Guard: Boolean;
 }
 
@@ -1583,7 +1562,7 @@ page 76125 "LT R1B GHExtOpen H"
     end;
 
     var
-        Log: Codeunit "LT R1B Log";
+        Log: Codeunit "SH Trace";
         Menu: Integer;
         Shown: Boolean;
 }
@@ -1596,7 +1575,7 @@ pageextension 76542 "LT R1B GHExtOpen HX" extends "LT R1B GHExtOpen H"
     end;
 
     var
-        Log: Codeunit "LT R1B Log";
+        Log: Codeunit "SH Trace";
 }
 
 codeunit 76889 "LT R1B GHExtOpen Tests"
@@ -1604,7 +1583,7 @@ codeunit 76889 "LT R1B GHExtOpen Tests"
     Subtype = Test;
 
     var
-        Log: Codeunit "LT R1B Log";
+        Log: Codeunit "SH Trace";
         Steps: List of [Text];
         Obs: Text;
 
@@ -1731,6 +1710,7 @@ codeunit 76889 "LT R1B GHExtOpen Tests"
     begin
         Data.Fill(Rows, true);
         Log.Reset();
+        Log.SetSeparator(' ', true);
         Clear(Obs);
         Clear(Steps);
         foreach Step in Script.Split(',') do
@@ -1811,7 +1791,7 @@ page 76126 "LT R1B AHExtQuery P"
     end;
 
     var
-        Log: Codeunit "LT R1B Log";
+        Log: Codeunit "SH Trace";
 }
 
 // local object: the lookup host of shape AHExtQuery
@@ -1855,7 +1835,7 @@ page 76127 "LT R1B AHExtQuery H"
     end;
 
     var
-        Log: Codeunit "LT R1B Log";
+        Log: Codeunit "SH Trace";
         Menu: Integer;
         Shown: Boolean;
 }
@@ -1869,7 +1849,7 @@ pageextension 76543 "LT R1B AHExtQuery HX" extends "LT R1B AHExtQuery H"
     end;
 
     var
-        Log: Codeunit "LT R1B Log";
+        Log: Codeunit "SH Trace";
 }
 
 codeunit 76890 "LT R1B AHExtQuery Tests"
@@ -1877,7 +1857,7 @@ codeunit 76890 "LT R1B AHExtQuery Tests"
     Subtype = Test;
 
     var
-        Log: Codeunit "LT R1B Log";
+        Log: Codeunit "SH Trace";
         Steps: List of [Text];
         Obs: Text;
 
@@ -2004,6 +1984,7 @@ codeunit 76890 "LT R1B AHExtQuery Tests"
     begin
         Data.Fill(Rows, true);
         Log.Reset();
+        Log.SetSeparator(' ', true);
         Clear(Obs);
         Clear(Steps);
         foreach Step in Script.Split(',') do
@@ -2084,7 +2065,7 @@ page 76128 "LT R1B HHExtQuery P"
     end;
 
     var
-        Log: Codeunit "LT R1B Log";
+        Log: Codeunit "SH Trace";
 }
 
 // local object: the lookup host of shape HHExtQuery
@@ -2129,7 +2110,7 @@ page 76129 "LT R1B HHExtQuery H"
     end;
 
     var
-        Log: Codeunit "LT R1B Log";
+        Log: Codeunit "SH Trace";
         Menu: Integer;
         Shown: Boolean;
 }
@@ -2143,7 +2124,7 @@ pageextension 76544 "LT R1B HHExtQuery HX" extends "LT R1B HHExtQuery H"
     end;
 
     var
-        Log: Codeunit "LT R1B Log";
+        Log: Codeunit "SH Trace";
 }
 
 codeunit 76891 "LT R1B HHExtQuery Tests"
@@ -2151,7 +2132,7 @@ codeunit 76891 "LT R1B HHExtQuery Tests"
     Subtype = Test;
 
     var
-        Log: Codeunit "LT R1B Log";
+        Log: Codeunit "SH Trace";
         Steps: List of [Text];
         Obs: Text;
 
@@ -2278,6 +2259,7 @@ codeunit 76891 "LT R1B HHExtQuery Tests"
     begin
         Data.Fill(Rows, true);
         Log.Reset();
+        Log.SetSeparator(' ', true);
         Clear(Obs);
         Clear(Steps);
         foreach Step in Script.Split(',') do
@@ -2380,7 +2362,7 @@ page 76130 "LT R1B GHExtQuery P"
     end;
 
     var
-        Log: Codeunit "LT R1B Log";
+        Log: Codeunit "SH Trace";
         Guard: Boolean;
 }
 
@@ -2425,7 +2407,7 @@ page 76131 "LT R1B GHExtQuery H"
     end;
 
     var
-        Log: Codeunit "LT R1B Log";
+        Log: Codeunit "SH Trace";
         Menu: Integer;
         Shown: Boolean;
 }
@@ -2439,7 +2421,7 @@ pageextension 76545 "LT R1B GHExtQuery HX" extends "LT R1B GHExtQuery H"
     end;
 
     var
-        Log: Codeunit "LT R1B Log";
+        Log: Codeunit "SH Trace";
 }
 
 codeunit 76892 "LT R1B GHExtQuery Tests"
@@ -2447,7 +2429,7 @@ codeunit 76892 "LT R1B GHExtQuery Tests"
     Subtype = Test;
 
     var
-        Log: Codeunit "LT R1B Log";
+        Log: Codeunit "SH Trace";
         Steps: List of [Text];
         Obs: Text;
 
@@ -2574,6 +2556,7 @@ codeunit 76892 "LT R1B GHExtQuery Tests"
     begin
         Data.Fill(Rows, true);
         Log.Reset();
+        Log.SetSeparator(' ', true);
         Clear(Obs);
         Clear(Steps);
         foreach Step in Script.Split(',') do
@@ -2654,7 +2637,7 @@ page 76132 "LT R1B APExtOpen P"
     end;
 
     var
-        Log: Codeunit "LT R1B Log";
+        Log: Codeunit "SH Trace";
 }
 
 // local object: the lookup host of shape APExtOpen
@@ -2698,7 +2681,7 @@ page 76133 "LT R1B APExtOpen H"
     end;
 
     var
-        Log: Codeunit "LT R1B Log";
+        Log: Codeunit "SH Trace";
         Menu: Integer;
         Shown: Boolean;
 }
@@ -2711,7 +2694,7 @@ pageextension 76546 "LT R1B APExtOpen PX" extends "LT R1B APExtOpen P"
     end;
 
     var
-        Log: Codeunit "LT R1B Log";
+        Log: Codeunit "SH Trace";
 }
 
 codeunit 76893 "LT R1B APExtOpen Tests"
@@ -2719,7 +2702,7 @@ codeunit 76893 "LT R1B APExtOpen Tests"
     Subtype = Test;
 
     var
-        Log: Codeunit "LT R1B Log";
+        Log: Codeunit "SH Trace";
         Steps: List of [Text];
         Obs: Text;
 
@@ -2846,6 +2829,7 @@ codeunit 76893 "LT R1B APExtOpen Tests"
     begin
         Data.Fill(Rows, true);
         Log.Reset();
+        Log.SetSeparator(' ', true);
         Clear(Obs);
         Clear(Steps);
         foreach Step in Script.Split(',') do
@@ -2926,7 +2910,7 @@ page 76134 "LT R1B HPExtOpen P"
     end;
 
     var
-        Log: Codeunit "LT R1B Log";
+        Log: Codeunit "SH Trace";
 }
 
 // local object: the lookup host of shape HPExtOpen
@@ -2971,7 +2955,7 @@ page 76135 "LT R1B HPExtOpen H"
     end;
 
     var
-        Log: Codeunit "LT R1B Log";
+        Log: Codeunit "SH Trace";
         Menu: Integer;
         Shown: Boolean;
 }
@@ -2984,7 +2968,7 @@ pageextension 76547 "LT R1B HPExtOpen PX" extends "LT R1B HPExtOpen P"
     end;
 
     var
-        Log: Codeunit "LT R1B Log";
+        Log: Codeunit "SH Trace";
 }
 
 codeunit 76894 "LT R1B HPExtOpen Tests"
@@ -2992,7 +2976,7 @@ codeunit 76894 "LT R1B HPExtOpen Tests"
     Subtype = Test;
 
     var
-        Log: Codeunit "LT R1B Log";
+        Log: Codeunit "SH Trace";
         Steps: List of [Text];
         Obs: Text;
 
@@ -3119,6 +3103,7 @@ codeunit 76894 "LT R1B HPExtOpen Tests"
     begin
         Data.Fill(Rows, true);
         Log.Reset();
+        Log.SetSeparator(' ', true);
         Clear(Obs);
         Clear(Steps);
         foreach Step in Script.Split(',') do
@@ -3221,7 +3206,7 @@ page 76136 "LT R1B GPExtOpen P"
     end;
 
     var
-        Log: Codeunit "LT R1B Log";
+        Log: Codeunit "SH Trace";
         Guard: Boolean;
 }
 
@@ -3266,7 +3251,7 @@ page 76137 "LT R1B GPExtOpen H"
     end;
 
     var
-        Log: Codeunit "LT R1B Log";
+        Log: Codeunit "SH Trace";
         Menu: Integer;
         Shown: Boolean;
 }
@@ -3279,7 +3264,7 @@ pageextension 76548 "LT R1B GPExtOpen PX" extends "LT R1B GPExtOpen P"
     end;
 
     var
-        Log: Codeunit "LT R1B Log";
+        Log: Codeunit "SH Trace";
 }
 
 codeunit 76895 "LT R1B GPExtOpen Tests"
@@ -3287,7 +3272,7 @@ codeunit 76895 "LT R1B GPExtOpen Tests"
     Subtype = Test;
 
     var
-        Log: Codeunit "LT R1B Log";
+        Log: Codeunit "SH Trace";
         Steps: List of [Text];
         Obs: Text;
 
@@ -3414,6 +3399,7 @@ codeunit 76895 "LT R1B GPExtOpen Tests"
     begin
         Data.Fill(Rows, true);
         Log.Reset();
+        Log.SetSeparator(' ', true);
         Clear(Obs);
         Clear(Steps);
         foreach Step in Script.Split(',') do
@@ -3494,7 +3480,7 @@ page 76138 "LT R1B APExtAgr P"
     end;
 
     var
-        Log: Codeunit "LT R1B Log";
+        Log: Codeunit "SH Trace";
 }
 
 // local object: the lookup host of shape APExtAgr
@@ -3538,7 +3524,7 @@ page 76139 "LT R1B APExtAgr H"
     end;
 
     var
-        Log: Codeunit "LT R1B Log";
+        Log: Codeunit "SH Trace";
         Menu: Integer;
         Shown: Boolean;
 }
@@ -3551,7 +3537,7 @@ pageextension 76549 "LT R1B APExtAgr PX" extends "LT R1B APExtAgr P"
     end;
 
     var
-        Log: Codeunit "LT R1B Log";
+        Log: Codeunit "SH Trace";
 }
 
 codeunit 76896 "LT R1B APExtAgr Tests"
@@ -3559,7 +3545,7 @@ codeunit 76896 "LT R1B APExtAgr Tests"
     Subtype = Test;
 
     var
-        Log: Codeunit "LT R1B Log";
+        Log: Codeunit "SH Trace";
         Steps: List of [Text];
         Obs: Text;
 
@@ -3686,6 +3672,7 @@ codeunit 76896 "LT R1B APExtAgr Tests"
     begin
         Data.Fill(Rows, true);
         Log.Reset();
+        Log.SetSeparator(' ', true);
         Clear(Obs);
         Clear(Steps);
         foreach Step in Script.Split(',') do
@@ -3766,7 +3753,7 @@ page 76140 "LT R1B HPExtAgr P"
     end;
 
     var
-        Log: Codeunit "LT R1B Log";
+        Log: Codeunit "SH Trace";
 }
 
 // local object: the lookup host of shape HPExtAgr
@@ -3811,7 +3798,7 @@ page 76141 "LT R1B HPExtAgr H"
     end;
 
     var
-        Log: Codeunit "LT R1B Log";
+        Log: Codeunit "SH Trace";
         Menu: Integer;
         Shown: Boolean;
 }
@@ -3824,7 +3811,7 @@ pageextension 76550 "LT R1B HPExtAgr PX" extends "LT R1B HPExtAgr P"
     end;
 
     var
-        Log: Codeunit "LT R1B Log";
+        Log: Codeunit "SH Trace";
 }
 
 codeunit 76897 "LT R1B HPExtAgr Tests"
@@ -3832,7 +3819,7 @@ codeunit 76897 "LT R1B HPExtAgr Tests"
     Subtype = Test;
 
     var
-        Log: Codeunit "LT R1B Log";
+        Log: Codeunit "SH Trace";
         Steps: List of [Text];
         Obs: Text;
 
@@ -3959,6 +3946,7 @@ codeunit 76897 "LT R1B HPExtAgr Tests"
     begin
         Data.Fill(Rows, true);
         Log.Reset();
+        Log.SetSeparator(' ', true);
         Clear(Obs);
         Clear(Steps);
         foreach Step in Script.Split(',') do
@@ -4061,7 +4049,7 @@ page 76142 "LT R1B GPExtAgr P"
     end;
 
     var
-        Log: Codeunit "LT R1B Log";
+        Log: Codeunit "SH Trace";
         Guard: Boolean;
 }
 
@@ -4106,7 +4094,7 @@ page 76143 "LT R1B GPExtAgr H"
     end;
 
     var
-        Log: Codeunit "LT R1B Log";
+        Log: Codeunit "SH Trace";
         Menu: Integer;
         Shown: Boolean;
 }
@@ -4119,7 +4107,7 @@ pageextension 76551 "LT R1B GPExtAgr PX" extends "LT R1B GPExtAgr P"
     end;
 
     var
-        Log: Codeunit "LT R1B Log";
+        Log: Codeunit "SH Trace";
 }
 
 codeunit 76898 "LT R1B GPExtAgr Tests"
@@ -4127,7 +4115,7 @@ codeunit 76898 "LT R1B GPExtAgr Tests"
     Subtype = Test;
 
     var
-        Log: Codeunit "LT R1B Log";
+        Log: Codeunit "SH Trace";
         Steps: List of [Text];
         Obs: Text;
 
@@ -4254,6 +4242,7 @@ codeunit 76898 "LT R1B GPExtAgr Tests"
     begin
         Data.Fill(Rows, true);
         Log.Reset();
+        Log.SetSeparator(' ', true);
         Clear(Obs);
         Clear(Steps);
         foreach Step in Script.Split(',') do
@@ -4334,7 +4323,7 @@ page 76144 "LT R1B AHSub P"
     end;
 
     var
-        Log: Codeunit "LT R1B Log";
+        Log: Codeunit "SH Trace";
 }
 
 // local object: the lookup host of shape AHSub
@@ -4378,7 +4367,7 @@ page 76145 "LT R1B AHSub H"
     end;
 
     var
-        Log: Codeunit "LT R1B Log";
+        Log: Codeunit "SH Trace";
         Menu: Integer;
         Shown: Boolean;
 }
@@ -4388,7 +4377,7 @@ codeunit 76900 "LT R1B AHSub HS"
     [EventSubscriber(ObjectType::Page, Page::"LT R1B AHSub H", 'OnOpenPageEvent', '', false, false)]
     local procedure Opened(var Rec: Record "ALT Universal")
     var
-        Log: Codeunit "LT R1B Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('HevOpen');
     end;
@@ -4396,7 +4385,7 @@ codeunit 76900 "LT R1B AHSub HS"
     [EventSubscriber(ObjectType::Page, Page::"LT R1B AHSub H", 'OnAfterGetRecordEvent', '', false, false)]
     local procedure Got(var Rec: Record "ALT Universal")
     var
-        Log: Codeunit "LT R1B Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('HevR');
     end;
@@ -4407,7 +4396,7 @@ codeunit 76899 "LT R1B AHSub Tests"
     Subtype = Test;
 
     var
-        Log: Codeunit "LT R1B Log";
+        Log: Codeunit "SH Trace";
         Steps: List of [Text];
         Obs: Text;
 
@@ -4534,6 +4523,7 @@ codeunit 76899 "LT R1B AHSub Tests"
     begin
         Data.Fill(Rows, true);
         Log.Reset();
+        Log.SetSeparator(' ', true);
         Clear(Obs);
         Clear(Steps);
         foreach Step in Script.Split(',') do
@@ -4614,7 +4604,7 @@ page 76146 "LT R1B HHSub P"
     end;
 
     var
-        Log: Codeunit "LT R1B Log";
+        Log: Codeunit "SH Trace";
 }
 
 // local object: the lookup host of shape HHSub
@@ -4659,7 +4649,7 @@ page 76147 "LT R1B HHSub H"
     end;
 
     var
-        Log: Codeunit "LT R1B Log";
+        Log: Codeunit "SH Trace";
         Menu: Integer;
         Shown: Boolean;
 }
@@ -4669,7 +4659,7 @@ codeunit 75917 "LT R1B HHSub HS"
     [EventSubscriber(ObjectType::Page, Page::"LT R1B HHSub H", 'OnOpenPageEvent', '', false, false)]
     local procedure Opened(var Rec: Record "ALT Universal")
     var
-        Log: Codeunit "LT R1B Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('HevOpen');
     end;
@@ -4677,7 +4667,7 @@ codeunit 75917 "LT R1B HHSub HS"
     [EventSubscriber(ObjectType::Page, Page::"LT R1B HHSub H", 'OnAfterGetRecordEvent', '', false, false)]
     local procedure Got(var Rec: Record "ALT Universal")
     var
-        Log: Codeunit "LT R1B Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('HevR');
     end;
@@ -4688,7 +4678,7 @@ codeunit 75916 "LT R1B HHSub Tests"
     Subtype = Test;
 
     var
-        Log: Codeunit "LT R1B Log";
+        Log: Codeunit "SH Trace";
         Steps: List of [Text];
         Obs: Text;
 
@@ -4815,6 +4805,7 @@ codeunit 75916 "LT R1B HHSub Tests"
     begin
         Data.Fill(Rows, true);
         Log.Reset();
+        Log.SetSeparator(' ', true);
         Clear(Obs);
         Clear(Steps);
         foreach Step in Script.Split(',') do
@@ -4917,7 +4908,7 @@ page 76148 "LT R1B GHSub P"
     end;
 
     var
-        Log: Codeunit "LT R1B Log";
+        Log: Codeunit "SH Trace";
         Guard: Boolean;
 }
 
@@ -4962,7 +4953,7 @@ page 76149 "LT R1B GHSub H"
     end;
 
     var
-        Log: Codeunit "LT R1B Log";
+        Log: Codeunit "SH Trace";
         Menu: Integer;
         Shown: Boolean;
 }
@@ -4972,7 +4963,7 @@ codeunit 75919 "LT R1B GHSub HS"
     [EventSubscriber(ObjectType::Page, Page::"LT R1B GHSub H", 'OnOpenPageEvent', '', false, false)]
     local procedure Opened(var Rec: Record "ALT Universal")
     var
-        Log: Codeunit "LT R1B Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('HevOpen');
     end;
@@ -4980,7 +4971,7 @@ codeunit 75919 "LT R1B GHSub HS"
     [EventSubscriber(ObjectType::Page, Page::"LT R1B GHSub H", 'OnAfterGetRecordEvent', '', false, false)]
     local procedure Got(var Rec: Record "ALT Universal")
     var
-        Log: Codeunit "LT R1B Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('HevR');
     end;
@@ -4991,7 +4982,7 @@ codeunit 75918 "LT R1B GHSub Tests"
     Subtype = Test;
 
     var
-        Log: Codeunit "LT R1B Log";
+        Log: Codeunit "SH Trace";
         Steps: List of [Text];
         Obs: Text;
 
@@ -5118,6 +5109,7 @@ codeunit 75918 "LT R1B GHSub Tests"
     begin
         Data.Fill(Rows, true);
         Log.Reset();
+        Log.SetSeparator(' ', true);
         Clear(Obs);
         Clear(Steps);
         foreach Step in Script.Split(',') do
@@ -5198,7 +5190,7 @@ page 76150 "LT R1B APSub P"
     end;
 
     var
-        Log: Codeunit "LT R1B Log";
+        Log: Codeunit "SH Trace";
 }
 
 // local object: the lookup host of shape APSub
@@ -5242,7 +5234,7 @@ page 76151 "LT R1B APSub H"
     end;
 
     var
-        Log: Codeunit "LT R1B Log";
+        Log: Codeunit "SH Trace";
         Menu: Integer;
         Shown: Boolean;
 }
@@ -5252,7 +5244,7 @@ codeunit 75921 "LT R1B APSub PS"
     [EventSubscriber(ObjectType::Page, Page::"LT R1B APSub P", 'OnOpenPageEvent', '', false, false)]
     local procedure Opened(var Rec: Record "LT R1B Line")
     var
-        Log: Codeunit "LT R1B Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('PevOpen');
     end;
@@ -5260,7 +5252,7 @@ codeunit 75921 "LT R1B APSub PS"
     [EventSubscriber(ObjectType::Page, Page::"LT R1B APSub P", 'OnAfterGetRecordEvent', '', false, false)]
     local procedure Got(var Rec: Record "LT R1B Line")
     var
-        Log: Codeunit "LT R1B Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('PevR');
     end;
@@ -5271,7 +5263,7 @@ codeunit 75920 "LT R1B APSub Tests"
     Subtype = Test;
 
     var
-        Log: Codeunit "LT R1B Log";
+        Log: Codeunit "SH Trace";
         Steps: List of [Text];
         Obs: Text;
 
@@ -5398,6 +5390,7 @@ codeunit 75920 "LT R1B APSub Tests"
     begin
         Data.Fill(Rows, true);
         Log.Reset();
+        Log.SetSeparator(' ', true);
         Clear(Obs);
         Clear(Steps);
         foreach Step in Script.Split(',') do
@@ -5478,7 +5471,7 @@ page 76152 "LT R1B HPSub P"
     end;
 
     var
-        Log: Codeunit "LT R1B Log";
+        Log: Codeunit "SH Trace";
 }
 
 // local object: the lookup host of shape HPSub
@@ -5523,7 +5516,7 @@ page 76153 "LT R1B HPSub H"
     end;
 
     var
-        Log: Codeunit "LT R1B Log";
+        Log: Codeunit "SH Trace";
         Menu: Integer;
         Shown: Boolean;
 }
@@ -5533,7 +5526,7 @@ codeunit 75923 "LT R1B HPSub PS"
     [EventSubscriber(ObjectType::Page, Page::"LT R1B HPSub P", 'OnOpenPageEvent', '', false, false)]
     local procedure Opened(var Rec: Record "LT R1B Line")
     var
-        Log: Codeunit "LT R1B Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('PevOpen');
     end;
@@ -5541,7 +5534,7 @@ codeunit 75923 "LT R1B HPSub PS"
     [EventSubscriber(ObjectType::Page, Page::"LT R1B HPSub P", 'OnAfterGetRecordEvent', '', false, false)]
     local procedure Got(var Rec: Record "LT R1B Line")
     var
-        Log: Codeunit "LT R1B Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('PevR');
     end;
@@ -5552,7 +5545,7 @@ codeunit 75922 "LT R1B HPSub Tests"
     Subtype = Test;
 
     var
-        Log: Codeunit "LT R1B Log";
+        Log: Codeunit "SH Trace";
         Steps: List of [Text];
         Obs: Text;
 
@@ -5679,6 +5672,7 @@ codeunit 75922 "LT R1B HPSub Tests"
     begin
         Data.Fill(Rows, true);
         Log.Reset();
+        Log.SetSeparator(' ', true);
         Clear(Obs);
         Clear(Steps);
         foreach Step in Script.Split(',') do
@@ -5781,7 +5775,7 @@ page 76154 "LT R1B GPSub P"
     end;
 
     var
-        Log: Codeunit "LT R1B Log";
+        Log: Codeunit "SH Trace";
         Guard: Boolean;
 }
 
@@ -5826,7 +5820,7 @@ page 76155 "LT R1B GPSub H"
     end;
 
     var
-        Log: Codeunit "LT R1B Log";
+        Log: Codeunit "SH Trace";
         Menu: Integer;
         Shown: Boolean;
 }
@@ -5836,7 +5830,7 @@ codeunit 75925 "LT R1B GPSub PS"
     [EventSubscriber(ObjectType::Page, Page::"LT R1B GPSub P", 'OnOpenPageEvent', '', false, false)]
     local procedure Opened(var Rec: Record "LT R1B Line")
     var
-        Log: Codeunit "LT R1B Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('PevOpen');
     end;
@@ -5844,7 +5838,7 @@ codeunit 75925 "LT R1B GPSub PS"
     [EventSubscriber(ObjectType::Page, Page::"LT R1B GPSub P", 'OnAfterGetRecordEvent', '', false, false)]
     local procedure Got(var Rec: Record "LT R1B Line")
     var
-        Log: Codeunit "LT R1B Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('PevR');
     end;
@@ -5855,7 +5849,7 @@ codeunit 75924 "LT R1B GPSub Tests"
     Subtype = Test;
 
     var
-        Log: Codeunit "LT R1B Log";
+        Log: Codeunit "SH Trace";
         Steps: List of [Text];
         Obs: Text;
 
@@ -5982,6 +5976,7 @@ codeunit 75924 "LT R1B GPSub Tests"
     begin
         Data.Fill(Rows, true);
         Log.Reset();
+        Log.SetSeparator(' ', true);
         Clear(Obs);
         Clear(Steps);
         foreach Step in Script.Split(',') do
@@ -6062,7 +6057,7 @@ page 76156 "LT R1B AHQuery P"
     end;
 
     var
-        Log: Codeunit "LT R1B Log";
+        Log: Codeunit "SH Trace";
 }
 
 // local object: the lookup host of shape AHQuery
@@ -6112,7 +6107,7 @@ page 76157 "LT R1B AHQuery H"
     end;
 
     var
-        Log: Codeunit "LT R1B Log";
+        Log: Codeunit "SH Trace";
         Menu: Integer;
         Shown: Boolean;
 }
@@ -6122,7 +6117,7 @@ codeunit 75926 "LT R1B AHQuery Tests"
     Subtype = Test;
 
     var
-        Log: Codeunit "LT R1B Log";
+        Log: Codeunit "SH Trace";
         Steps: List of [Text];
         Obs: Text;
 
@@ -6249,6 +6244,7 @@ codeunit 75926 "LT R1B AHQuery Tests"
     begin
         Data.Fill(Rows, true);
         Log.Reset();
+        Log.SetSeparator(' ', true);
         Clear(Obs);
         Clear(Steps);
         foreach Step in Script.Split(',') do
@@ -6340,7 +6336,7 @@ page 76158 "LT R1B HHQuery P"
     end;
 
     var
-        Log: Codeunit "LT R1B Log";
+        Log: Codeunit "SH Trace";
 }
 
 // local object: the lookup host of shape HHQuery
@@ -6391,7 +6387,7 @@ page 76159 "LT R1B HHQuery H"
     end;
 
     var
-        Log: Codeunit "LT R1B Log";
+        Log: Codeunit "SH Trace";
         Menu: Integer;
         Shown: Boolean;
 }
@@ -6401,7 +6397,7 @@ codeunit 75927 "LT R1B HHQuery Tests"
     Subtype = Test;
 
     var
-        Log: Codeunit "LT R1B Log";
+        Log: Codeunit "SH Trace";
         Steps: List of [Text];
         Obs: Text;
 
@@ -6528,6 +6524,7 @@ codeunit 75927 "LT R1B HHQuery Tests"
     begin
         Data.Fill(Rows, true);
         Log.Reset();
+        Log.SetSeparator(' ', true);
         Clear(Obs);
         Clear(Steps);
         foreach Step in Script.Split(',') do
@@ -6641,7 +6638,7 @@ page 76160 "LT R1B GHQuery P"
     end;
 
     var
-        Log: Codeunit "LT R1B Log";
+        Log: Codeunit "SH Trace";
         Guard: Boolean;
 }
 
@@ -6692,7 +6689,7 @@ page 76161 "LT R1B GHQuery H"
     end;
 
     var
-        Log: Codeunit "LT R1B Log";
+        Log: Codeunit "SH Trace";
         Menu: Integer;
         Shown: Boolean;
 }
@@ -6702,7 +6699,7 @@ codeunit 75928 "LT R1B GHQuery Tests"
     Subtype = Test;
 
     var
-        Log: Codeunit "LT R1B Log";
+        Log: Codeunit "SH Trace";
         Steps: List of [Text];
         Obs: Text;
 
@@ -6829,6 +6826,7 @@ codeunit 75928 "LT R1B GHQuery Tests"
     begin
         Data.Fill(Rows, true);
         Log.Reset();
+        Log.SetSeparator(' ', true);
         Clear(Obs);
         Clear(Steps);
         foreach Step in Script.Split(',') do
@@ -6920,7 +6918,7 @@ page 76162 "LT R1B AHClose P"
     end;
 
     var
-        Log: Codeunit "LT R1B Log";
+        Log: Codeunit "SH Trace";
 }
 
 // local object: the lookup host of shape AHClose
@@ -6969,7 +6967,7 @@ page 76163 "LT R1B AHClose H"
     end;
 
     var
-        Log: Codeunit "LT R1B Log";
+        Log: Codeunit "SH Trace";
         Menu: Integer;
         Shown: Boolean;
 }
@@ -6979,7 +6977,7 @@ codeunit 75929 "LT R1B AHClose Tests"
     Subtype = Test;
 
     var
-        Log: Codeunit "LT R1B Log";
+        Log: Codeunit "SH Trace";
         Steps: List of [Text];
         Obs: Text;
 
@@ -7106,6 +7104,7 @@ codeunit 75929 "LT R1B AHClose Tests"
     begin
         Data.Fill(Rows, true);
         Log.Reset();
+        Log.SetSeparator(' ', true);
         Clear(Obs);
         Clear(Steps);
         foreach Step in Script.Split(',') do
@@ -7186,7 +7185,7 @@ page 76164 "LT R1B HHClose P"
     end;
 
     var
-        Log: Codeunit "LT R1B Log";
+        Log: Codeunit "SH Trace";
 }
 
 // local object: the lookup host of shape HHClose
@@ -7236,7 +7235,7 @@ page 76165 "LT R1B HHClose H"
     end;
 
     var
-        Log: Codeunit "LT R1B Log";
+        Log: Codeunit "SH Trace";
         Menu: Integer;
         Shown: Boolean;
 }
@@ -7246,7 +7245,7 @@ codeunit 76652 "LT R1B HHClose Tests"
     Subtype = Test;
 
     var
-        Log: Codeunit "LT R1B Log";
+        Log: Codeunit "SH Trace";
         Steps: List of [Text];
         Obs: Text;
 
@@ -7373,6 +7372,7 @@ codeunit 76652 "LT R1B HHClose Tests"
     begin
         Data.Fill(Rows, true);
         Log.Reset();
+        Log.SetSeparator(' ', true);
         Clear(Obs);
         Clear(Steps);
         foreach Step in Script.Split(',') do
@@ -7475,7 +7475,7 @@ page 76166 "LT R1B GHClose P"
     end;
 
     var
-        Log: Codeunit "LT R1B Log";
+        Log: Codeunit "SH Trace";
         Guard: Boolean;
 }
 
@@ -7525,7 +7525,7 @@ page 76167 "LT R1B GHClose H"
     end;
 
     var
-        Log: Codeunit "LT R1B Log";
+        Log: Codeunit "SH Trace";
         Menu: Integer;
         Shown: Boolean;
 }
@@ -7535,7 +7535,7 @@ codeunit 76653 "LT R1B GHClose Tests"
     Subtype = Test;
 
     var
-        Log: Codeunit "LT R1B Log";
+        Log: Codeunit "SH Trace";
         Steps: List of [Text];
         Obs: Text;
 
@@ -7662,6 +7662,7 @@ codeunit 76653 "LT R1B GHClose Tests"
     begin
         Data.Fill(Rows, true);
         Log.Reset();
+        Log.SetSeparator(' ', true);
         Clear(Obs);
         Clear(Steps);
         foreach Step in Script.Split(',') do
@@ -7748,7 +7749,7 @@ page 76168 "LT R1B APQuery P"
     end;
 
     var
-        Log: Codeunit "LT R1B Log";
+        Log: Codeunit "SH Trace";
 }
 
 // local object: the lookup host of shape APQuery
@@ -7792,7 +7793,7 @@ page 76169 "LT R1B APQuery H"
     end;
 
     var
-        Log: Codeunit "LT R1B Log";
+        Log: Codeunit "SH Trace";
         Menu: Integer;
         Shown: Boolean;
 }
@@ -7802,7 +7803,7 @@ codeunit 76654 "LT R1B APQuery Tests"
     Subtype = Test;
 
     var
-        Log: Codeunit "LT R1B Log";
+        Log: Codeunit "SH Trace";
         Steps: List of [Text];
         Obs: Text;
 
@@ -7929,6 +7930,7 @@ codeunit 76654 "LT R1B APQuery Tests"
     begin
         Data.Fill(Rows, true);
         Log.Reset();
+        Log.SetSeparator(' ', true);
         Clear(Obs);
         Clear(Steps);
         foreach Step in Script.Split(',') do
@@ -8015,7 +8017,7 @@ page 76170 "LT R1B HPQuery P"
     end;
 
     var
-        Log: Codeunit "LT R1B Log";
+        Log: Codeunit "SH Trace";
 }
 
 // local object: the lookup host of shape HPQuery
@@ -8060,7 +8062,7 @@ page 76171 "LT R1B HPQuery H"
     end;
 
     var
-        Log: Codeunit "LT R1B Log";
+        Log: Codeunit "SH Trace";
         Menu: Integer;
         Shown: Boolean;
 }
@@ -8070,7 +8072,7 @@ codeunit 76655 "LT R1B HPQuery Tests"
     Subtype = Test;
 
     var
-        Log: Codeunit "LT R1B Log";
+        Log: Codeunit "SH Trace";
         Steps: List of [Text];
         Obs: Text;
 
@@ -8197,6 +8199,7 @@ codeunit 76655 "LT R1B HPQuery Tests"
     begin
         Data.Fill(Rows, true);
         Log.Reset();
+        Log.SetSeparator(' ', true);
         Clear(Obs);
         Clear(Steps);
         foreach Step in Script.Split(',') do
@@ -8305,7 +8308,7 @@ page 76172 "LT R1B GPQuery P"
     end;
 
     var
-        Log: Codeunit "LT R1B Log";
+        Log: Codeunit "SH Trace";
         Guard: Boolean;
 }
 
@@ -8350,7 +8353,7 @@ page 76051 "LT R1B GPQuery H"
     end;
 
     var
-        Log: Codeunit "LT R1B Log";
+        Log: Codeunit "SH Trace";
         Menu: Integer;
         Shown: Boolean;
 }
@@ -8360,7 +8363,7 @@ codeunit 76656 "LT R1B GPQuery Tests"
     Subtype = Test;
 
     var
-        Log: Codeunit "LT R1B Log";
+        Log: Codeunit "SH Trace";
         Steps: List of [Text];
         Obs: Text;
 
@@ -8487,6 +8490,7 @@ codeunit 76656 "LT R1B GPQuery Tests"
     begin
         Data.Fill(Rows, true);
         Log.Reset();
+        Log.SetSeparator(' ', true);
         Clear(Obs);
         Clear(Steps);
         foreach Step in Script.Split(',') do
@@ -8572,7 +8576,7 @@ page 76052 "LT R1B APClose P"
     end;
 
     var
-        Log: Codeunit "LT R1B Log";
+        Log: Codeunit "SH Trace";
 }
 
 // local object: the lookup host of shape APClose
@@ -8616,7 +8620,7 @@ page 76053 "LT R1B APClose H"
     end;
 
     var
-        Log: Codeunit "LT R1B Log";
+        Log: Codeunit "SH Trace";
         Menu: Integer;
         Shown: Boolean;
 }
@@ -8626,7 +8630,7 @@ codeunit 76657 "LT R1B APClose Tests"
     Subtype = Test;
 
     var
-        Log: Codeunit "LT R1B Log";
+        Log: Codeunit "SH Trace";
         Steps: List of [Text];
         Obs: Text;
 
@@ -8753,6 +8757,7 @@ codeunit 76657 "LT R1B APClose Tests"
     begin
         Data.Fill(Rows, true);
         Log.Reset();
+        Log.SetSeparator(' ', true);
         Clear(Obs);
         Clear(Steps);
         foreach Step in Script.Split(',') do
@@ -8838,7 +8843,7 @@ page 76054 "LT R1B HPClose P"
     end;
 
     var
-        Log: Codeunit "LT R1B Log";
+        Log: Codeunit "SH Trace";
 }
 
 // local object: the lookup host of shape HPClose
@@ -8883,7 +8888,7 @@ page 76055 "LT R1B HPClose H"
     end;
 
     var
-        Log: Codeunit "LT R1B Log";
+        Log: Codeunit "SH Trace";
         Menu: Integer;
         Shown: Boolean;
 }
@@ -8893,7 +8898,7 @@ codeunit 76658 "LT R1B HPClose Tests"
     Subtype = Test;
 
     var
-        Log: Codeunit "LT R1B Log";
+        Log: Codeunit "SH Trace";
         Steps: List of [Text];
         Obs: Text;
 
@@ -9020,6 +9025,7 @@ codeunit 76658 "LT R1B HPClose Tests"
     begin
         Data.Fill(Rows, true);
         Log.Reset();
+        Log.SetSeparator(' ', true);
         Clear(Obs);
         Clear(Steps);
         foreach Step in Script.Split(',') do
@@ -9127,7 +9133,7 @@ page 76056 "LT R1B GPClose P"
     end;
 
     var
-        Log: Codeunit "LT R1B Log";
+        Log: Codeunit "SH Trace";
         Guard: Boolean;
 }
 
@@ -9172,7 +9178,7 @@ page 76057 "LT R1B GPClose H"
     end;
 
     var
-        Log: Codeunit "LT R1B Log";
+        Log: Codeunit "SH Trace";
         Menu: Integer;
         Shown: Boolean;
 }
@@ -9182,7 +9188,7 @@ codeunit 76659 "LT R1B GPClose Tests"
     Subtype = Test;
 
     var
-        Log: Codeunit "LT R1B Log";
+        Log: Codeunit "SH Trace";
         Steps: List of [Text];
         Obs: Text;
 
@@ -9309,6 +9315,7 @@ codeunit 76659 "LT R1B GPClose Tests"
     begin
         Data.Fill(Rows, true);
         Log.Reset();
+        Log.SetSeparator(' ', true);
         Clear(Obs);
         Clear(Steps);
         foreach Step in Script.Split(',') do
@@ -9394,7 +9401,7 @@ page 76058 "LT R1B APNew P"
     end;
 
     var
-        Log: Codeunit "LT R1B Log";
+        Log: Codeunit "SH Trace";
 }
 
 // local object: the lookup host of shape APNew
@@ -9438,7 +9445,7 @@ page 76059 "LT R1B APNew H"
     end;
 
     var
-        Log: Codeunit "LT R1B Log";
+        Log: Codeunit "SH Trace";
         Menu: Integer;
         Shown: Boolean;
 }
@@ -9448,7 +9455,7 @@ codeunit 76660 "LT R1B APNew Tests"
     Subtype = Test;
 
     var
-        Log: Codeunit "LT R1B Log";
+        Log: Codeunit "SH Trace";
         Steps: List of [Text];
         Obs: Text;
 
@@ -9575,6 +9582,7 @@ codeunit 76660 "LT R1B APNew Tests"
     begin
         Data.Fill(Rows, true);
         Log.Reset();
+        Log.SetSeparator(' ', true);
         Clear(Obs);
         Clear(Steps);
         foreach Step in Script.Split(',') do
@@ -9660,7 +9668,7 @@ page 76060 "LT R1B HPNew P"
     end;
 
     var
-        Log: Codeunit "LT R1B Log";
+        Log: Codeunit "SH Trace";
 }
 
 // local object: the lookup host of shape HPNew
@@ -9705,7 +9713,7 @@ page 76061 "LT R1B HPNew H"
     end;
 
     var
-        Log: Codeunit "LT R1B Log";
+        Log: Codeunit "SH Trace";
         Menu: Integer;
         Shown: Boolean;
 }
@@ -9715,7 +9723,7 @@ codeunit 76661 "LT R1B HPNew Tests"
     Subtype = Test;
 
     var
-        Log: Codeunit "LT R1B Log";
+        Log: Codeunit "SH Trace";
         Steps: List of [Text];
         Obs: Text;
 
@@ -9842,6 +9850,7 @@ codeunit 76661 "LT R1B HPNew Tests"
     begin
         Data.Fill(Rows, true);
         Log.Reset();
+        Log.SetSeparator(' ', true);
         Clear(Obs);
         Clear(Steps);
         foreach Step in Script.Split(',') do
@@ -9949,7 +9958,7 @@ page 76062 "LT R1B GPNew P"
     end;
 
     var
-        Log: Codeunit "LT R1B Log";
+        Log: Codeunit "SH Trace";
         Guard: Boolean;
 }
 
@@ -9994,7 +10003,7 @@ page 76063 "LT R1B GPNew H"
     end;
 
     var
-        Log: Codeunit "LT R1B Log";
+        Log: Codeunit "SH Trace";
         Menu: Integer;
         Shown: Boolean;
 }
@@ -10004,7 +10013,7 @@ codeunit 76662 "LT R1B GPNew Tests"
     Subtype = Test;
 
     var
-        Log: Codeunit "LT R1B Log";
+        Log: Codeunit "SH Trace";
         Steps: List of [Text];
         Obs: Text;
 
@@ -10131,6 +10140,7 @@ codeunit 76662 "LT R1B GPNew Tests"
     begin
         Data.Fill(Rows, true);
         Log.Reset();
+        Log.SetSeparator(' ', true);
         Clear(Obs);
         Clear(Steps);
         foreach Step in Script.Split(',') do
@@ -10216,7 +10226,7 @@ page 76064 "LT R1B APInit P"
     end;
 
     var
-        Log: Codeunit "LT R1B Log";
+        Log: Codeunit "SH Trace";
 }
 
 // local object: the lookup host of shape APInit
@@ -10260,7 +10270,7 @@ page 76065 "LT R1B APInit H"
     end;
 
     var
-        Log: Codeunit "LT R1B Log";
+        Log: Codeunit "SH Trace";
         Menu: Integer;
         Shown: Boolean;
 }
@@ -10270,7 +10280,7 @@ codeunit 76663 "LT R1B APInit Tests"
     Subtype = Test;
 
     var
-        Log: Codeunit "LT R1B Log";
+        Log: Codeunit "SH Trace";
         Steps: List of [Text];
         Obs: Text;
 
@@ -10397,6 +10407,7 @@ codeunit 76663 "LT R1B APInit Tests"
     begin
         Data.Fill(Rows, true);
         Log.Reset();
+        Log.SetSeparator(' ', true);
         Clear(Obs);
         Clear(Steps);
         foreach Step in Script.Split(',') do
@@ -10482,7 +10493,7 @@ page 76066 "LT R1B HPInit P"
     end;
 
     var
-        Log: Codeunit "LT R1B Log";
+        Log: Codeunit "SH Trace";
 }
 
 // local object: the lookup host of shape HPInit
@@ -10527,7 +10538,7 @@ page 76067 "LT R1B HPInit H"
     end;
 
     var
-        Log: Codeunit "LT R1B Log";
+        Log: Codeunit "SH Trace";
         Menu: Integer;
         Shown: Boolean;
 }
@@ -10537,7 +10548,7 @@ codeunit 76664 "LT R1B HPInit Tests"
     Subtype = Test;
 
     var
-        Log: Codeunit "LT R1B Log";
+        Log: Codeunit "SH Trace";
         Steps: List of [Text];
         Obs: Text;
 
@@ -10664,6 +10675,7 @@ codeunit 76664 "LT R1B HPInit Tests"
     begin
         Data.Fill(Rows, true);
         Log.Reset();
+        Log.SetSeparator(' ', true);
         Clear(Obs);
         Clear(Steps);
         foreach Step in Script.Split(',') do
@@ -10771,7 +10783,7 @@ page 76068 "LT R1B GPInit P"
     end;
 
     var
-        Log: Codeunit "LT R1B Log";
+        Log: Codeunit "SH Trace";
         Guard: Boolean;
 }
 
@@ -10816,7 +10828,7 @@ page 76069 "LT R1B GPInit H"
     end;
 
     var
-        Log: Codeunit "LT R1B Log";
+        Log: Codeunit "SH Trace";
         Menu: Integer;
         Shown: Boolean;
 }
@@ -10826,7 +10838,7 @@ codeunit 76665 "LT R1B GPInit Tests"
     Subtype = Test;
 
     var
-        Log: Codeunit "LT R1B Log";
+        Log: Codeunit "SH Trace";
         Steps: List of [Text];
         Obs: Text;
 
@@ -10953,6 +10965,7 @@ codeunit 76665 "LT R1B GPInit Tests"
     begin
         Data.Fill(Rows, true);
         Log.Reset();
+        Log.SetSeparator(' ', true);
         Clear(Obs);
         Clear(Steps);
         foreach Step in Script.Split(',') do
@@ -11033,7 +11046,7 @@ page 76070 "LT R1B APCard P"
     end;
 
     var
-        Log: Codeunit "LT R1B Log";
+        Log: Codeunit "SH Trace";
 }
 
 // local object: the lookup host of shape APCard
@@ -11077,7 +11090,7 @@ page 76071 "LT R1B APCard H"
     end;
 
     var
-        Log: Codeunit "LT R1B Log";
+        Log: Codeunit "SH Trace";
         Menu: Integer;
         Shown: Boolean;
 }
@@ -11087,7 +11100,7 @@ codeunit 76182 "LT R1B APCard Tests"
     Subtype = Test;
 
     var
-        Log: Codeunit "LT R1B Log";
+        Log: Codeunit "SH Trace";
         Steps: List of [Text];
         Obs: Text;
 
@@ -11214,6 +11227,7 @@ codeunit 76182 "LT R1B APCard Tests"
     begin
         Data.Fill(Rows, true);
         Log.Reset();
+        Log.SetSeparator(' ', true);
         Clear(Obs);
         Clear(Steps);
         foreach Step in Script.Split(',') do
@@ -11294,7 +11308,7 @@ page 76072 "LT R1B HPCard P"
     end;
 
     var
-        Log: Codeunit "LT R1B Log";
+        Log: Codeunit "SH Trace";
 }
 
 // local object: the lookup host of shape HPCard
@@ -11339,7 +11353,7 @@ page 76073 "LT R1B HPCard H"
     end;
 
     var
-        Log: Codeunit "LT R1B Log";
+        Log: Codeunit "SH Trace";
         Menu: Integer;
         Shown: Boolean;
 }
@@ -11349,7 +11363,7 @@ codeunit 76183 "LT R1B HPCard Tests"
     Subtype = Test;
 
     var
-        Log: Codeunit "LT R1B Log";
+        Log: Codeunit "SH Trace";
         Steps: List of [Text];
         Obs: Text;
 
@@ -11476,6 +11490,7 @@ codeunit 76183 "LT R1B HPCard Tests"
     begin
         Data.Fill(Rows, true);
         Log.Reset();
+        Log.SetSeparator(' ', true);
         Clear(Obs);
         Clear(Steps);
         foreach Step in Script.Split(',') do
@@ -11578,7 +11593,7 @@ page 76074 "LT R1B GPCard P"
     end;
 
     var
-        Log: Codeunit "LT R1B Log";
+        Log: Codeunit "SH Trace";
         Guard: Boolean;
 }
 
@@ -11623,7 +11638,7 @@ page 76075 "LT R1B GPCard H"
     end;
 
     var
-        Log: Codeunit "LT R1B Log";
+        Log: Codeunit "SH Trace";
         Menu: Integer;
         Shown: Boolean;
 }
@@ -11633,7 +11648,7 @@ codeunit 76184 "LT R1B GPCard Tests"
     Subtype = Test;
 
     var
-        Log: Codeunit "LT R1B Log";
+        Log: Codeunit "SH Trace";
         Steps: List of [Text];
         Obs: Text;
 
@@ -11760,6 +11775,7 @@ codeunit 76184 "LT R1B GPCard Tests"
     begin
         Data.Fill(Rows, true);
         Log.Reset();
+        Log.SetSeparator(' ', true);
         Clear(Obs);
         Clear(Steps);
         foreach Step in Script.Split(',') do
@@ -11863,7 +11879,7 @@ page 76076 "LT R1B CntFNA P"
     end;
 
     var
-        Log: Codeunit "LT R1B Log";
+        Log: Codeunit "SH Trace";
 }
 
 // local object: the lookup host of shape CntFNA
@@ -11907,7 +11923,7 @@ page 76077 "LT R1B CntFNA H"
     end;
 
     var
-        Log: Codeunit "LT R1B Log";
+        Log: Codeunit "SH Trace";
         Menu: Integer;
         Shown: Boolean;
 }
@@ -11917,7 +11933,7 @@ codeunit 76185 "LT R1B CntFNA Tests"
     Subtype = Test;
 
     var
-        Log: Codeunit "LT R1B Log";
+        Log: Codeunit "SH Trace";
         Steps: List of [Text];
         Obs: Text;
 
@@ -12044,6 +12060,7 @@ codeunit 76185 "LT R1B CntFNA Tests"
     begin
         Data.Fill(Rows, true);
         Log.Reset();
+        Log.SetSeparator(' ', true);
         Clear(Obs);
         Clear(Steps);
         foreach Step in Script.Split(',') do
@@ -12171,7 +12188,7 @@ page 76078 "LT R1B CntA P"
     end;
 
     var
-        Log: Codeunit "LT R1B Log";
+        Log: Codeunit "SH Trace";
 }
 
 // local object: the lookup host of shape CntA
@@ -12215,7 +12232,7 @@ page 76079 "LT R1B CntA H"
     end;
 
     var
-        Log: Codeunit "LT R1B Log";
+        Log: Codeunit "SH Trace";
         Menu: Integer;
         Shown: Boolean;
 }
@@ -12225,7 +12242,7 @@ codeunit 76186 "LT R1B CntA Tests"
     Subtype = Test;
 
     var
-        Log: Codeunit "LT R1B Log";
+        Log: Codeunit "SH Trace";
         Steps: List of [Text];
         Obs: Text;
 
@@ -12352,6 +12369,7 @@ codeunit 76186 "LT R1B CntA Tests"
     begin
         Data.Fill(Rows, true);
         Log.Reset();
+        Log.SetSeparator(' ', true);
         Clear(Obs);
         Clear(Steps);
         foreach Step in Script.Split(',') do
@@ -12497,7 +12515,7 @@ page 76080 "LT R1B Call P"
     end;
 
     var
-        Log: Codeunit "LT R1B Log";
+        Log: Codeunit "SH Trace";
 }
 
 // local object: the lookup host of shape Call
@@ -12541,7 +12559,7 @@ page 76081 "LT R1B Call H"
     end;
 
     var
-        Log: Codeunit "LT R1B Log";
+        Log: Codeunit "SH Trace";
         Menu: Integer;
         Shown: Boolean;
 }
@@ -12551,7 +12569,7 @@ codeunit 76187 "LT R1B Call Tests"
     Subtype = Test;
 
     var
-        Log: Codeunit "LT R1B Log";
+        Log: Codeunit "SH Trace";
         Steps: List of [Text];
         Obs: Text;
 
@@ -12678,6 +12696,7 @@ codeunit 76187 "LT R1B Call Tests"
     begin
         Data.Fill(Rows, true);
         Log.Reset();
+        Log.SetSeparator(' ', true);
         Clear(Obs);
         Clear(Steps);
         foreach Step in Script.Split(',') do
@@ -12845,7 +12864,7 @@ page 76082 "LT R1B KeyPK P"
     end;
 
     var
-        Log: Codeunit "LT R1B Log";
+        Log: Codeunit "SH Trace";
 }
 
 // local object: the lookup host of shape KeyPK
@@ -12889,7 +12908,7 @@ page 76083 "LT R1B KeyPK H"
     end;
 
     var
-        Log: Codeunit "LT R1B Log";
+        Log: Codeunit "SH Trace";
         Menu: Integer;
         Shown: Boolean;
 }
@@ -12899,7 +12918,7 @@ codeunit 76188 "LT R1B KeyPK Tests"
     Subtype = Test;
 
     var
-        Log: Codeunit "LT R1B Log";
+        Log: Codeunit "SH Trace";
         Steps: List of [Text];
         Obs: Text;
 
@@ -13026,6 +13045,7 @@ codeunit 76188 "LT R1B KeyPK Tests"
     begin
         Data.Fill(Rows, true);
         Log.Reset();
+        Log.SetSeparator(' ', true);
         Clear(Obs);
         Clear(Steps);
         foreach Step in Script.Split(',') do
@@ -13151,7 +13171,7 @@ page 76084 "LT R1B KeyView P"
     end;
 
     var
-        Log: Codeunit "LT R1B Log";
+        Log: Codeunit "SH Trace";
 }
 
 // local object: the lookup host of shape KeyView
@@ -13195,7 +13215,7 @@ page 76085 "LT R1B KeyView H"
     end;
 
     var
-        Log: Codeunit "LT R1B Log";
+        Log: Codeunit "SH Trace";
         Menu: Integer;
         Shown: Boolean;
 }
@@ -13205,7 +13225,7 @@ codeunit 76189 "LT R1B KeyView Tests"
     Subtype = Test;
 
     var
-        Log: Codeunit "LT R1B Log";
+        Log: Codeunit "SH Trace";
         Steps: List of [Text];
         Obs: Text;
 
@@ -13332,6 +13352,7 @@ codeunit 76189 "LT R1B KeyView Tests"
     begin
         Data.Fill(Rows, true);
         Log.Reset();
+        Log.SetSeparator(' ', true);
         Clear(Obs);
         Clear(Steps);
         foreach Step in Script.Split(',') do
@@ -13463,7 +13484,7 @@ page 76086 "LT R1B KeyOpen P"
     end;
 
     var
-        Log: Codeunit "LT R1B Log";
+        Log: Codeunit "SH Trace";
 }
 
 // local object: the lookup host of shape KeyOpen
@@ -13507,7 +13528,7 @@ page 76087 "LT R1B KeyOpen H"
     end;
 
     var
-        Log: Codeunit "LT R1B Log";
+        Log: Codeunit "SH Trace";
         Menu: Integer;
         Shown: Boolean;
 }
@@ -13517,7 +13538,7 @@ codeunit 76190 "LT R1B KeyOpen Tests"
     Subtype = Test;
 
     var
-        Log: Codeunit "LT R1B Log";
+        Log: Codeunit "SH Trace";
         Steps: List of [Text];
         Obs: Text;
 
@@ -13644,6 +13665,7 @@ codeunit 76190 "LT R1B KeyOpen Tests"
     begin
         Data.Fill(Rows, true);
         Log.Reset();
+        Log.SetSeparator(' ', true);
         Clear(Obs);
         Clear(Steps);
         foreach Step in Script.Split(',') do
@@ -13769,7 +13791,7 @@ page 76088 "LT R1B KeyViewSub P"
     end;
 
     var
-        Log: Codeunit "LT R1B Log";
+        Log: Codeunit "SH Trace";
 }
 
 // local object: the lookup host of shape KeyViewSub
@@ -13814,7 +13836,7 @@ page 76089 "LT R1B KeyViewSub H"
     end;
 
     var
-        Log: Codeunit "LT R1B Log";
+        Log: Codeunit "SH Trace";
         Menu: Integer;
         Shown: Boolean;
 }
@@ -13824,7 +13846,7 @@ codeunit 76191 "LT R1B KeyViewSub Tests"
     Subtype = Test;
 
     var
-        Log: Codeunit "LT R1B Log";
+        Log: Codeunit "SH Trace";
         Steps: List of [Text];
         Obs: Text;
 
@@ -13951,6 +13973,7 @@ codeunit 76191 "LT R1B KeyViewSub Tests"
     begin
         Data.Fill(Rows, true);
         Log.Reset();
+        Log.SetSeparator(' ', true);
         Clear(Obs);
         Clear(Steps);
         foreach Step in Script.Split(',') do
@@ -14090,7 +14113,7 @@ page 76090 "LT R1B KeyTemp P"
     end;
 
     var
-        Log: Codeunit "LT R1B Log";
+        Log: Codeunit "SH Trace";
 }
 
 // local object: the lookup host of shape KeyTemp
@@ -14134,7 +14157,7 @@ page 76091 "LT R1B KeyTemp H"
     end;
 
     var
-        Log: Codeunit "LT R1B Log";
+        Log: Codeunit "SH Trace";
         Menu: Integer;
         Shown: Boolean;
 }
@@ -14144,7 +14167,7 @@ codeunit 76192 "LT R1B KeyTemp Tests"
     Subtype = Test;
 
     var
-        Log: Codeunit "LT R1B Log";
+        Log: Codeunit "SH Trace";
         Steps: List of [Text];
         Obs: Text;
 
@@ -14271,6 +14294,7 @@ codeunit 76192 "LT R1B KeyTemp Tests"
     begin
         Data.Fill(Rows, true);
         Log.Reset();
+        Log.SetSeparator(' ', true);
         Clear(Obs);
         Clear(Steps);
         foreach Step in Script.Split(',') do
@@ -14373,7 +14397,7 @@ page 76092 "LT R1B FRange P"
     end;
 
     var
-        Log: Codeunit "LT R1B Log";
+        Log: Codeunit "SH Trace";
 }
 
 // local object: the lookup host of shape FRange
@@ -14417,7 +14441,7 @@ page 76093 "LT R1B FRange H"
     end;
 
     var
-        Log: Codeunit "LT R1B Log";
+        Log: Codeunit "SH Trace";
         Menu: Integer;
         Shown: Boolean;
 }
@@ -14427,7 +14451,7 @@ codeunit 76193 "LT R1B FRange Tests"
     Subtype = Test;
 
     var
-        Log: Codeunit "LT R1B Log";
+        Log: Codeunit "SH Trace";
         Steps: List of [Text];
         Obs: Text;
 
@@ -14554,6 +14578,7 @@ codeunit 76193 "LT R1B FRange Tests"
     begin
         Data.Fill(Rows, true);
         Log.Reset();
+        Log.SetSeparator(' ', true);
         Clear(Obs);
         Clear(Steps);
         foreach Step in Script.Split(',') do
@@ -14634,7 +14659,7 @@ page 76094 "LT R1B FWild P"
     end;
 
     var
-        Log: Codeunit "LT R1B Log";
+        Log: Codeunit "SH Trace";
 }
 
 // local object: the lookup host of shape FWild
@@ -14678,7 +14703,7 @@ page 76095 "LT R1B FWild H"
     end;
 
     var
-        Log: Codeunit "LT R1B Log";
+        Log: Codeunit "SH Trace";
         Menu: Integer;
         Shown: Boolean;
 }
@@ -14688,7 +14713,7 @@ codeunit 75904 "LT R1B FWild Tests"
     Subtype = Test;
 
     var
-        Log: Codeunit "LT R1B Log";
+        Log: Codeunit "SH Trace";
         Steps: List of [Text];
         Obs: Text;
 
@@ -14815,6 +14840,7 @@ codeunit 75904 "LT R1B FWild Tests"
     begin
         Data.Fill(Rows, true);
         Log.Reset();
+        Log.SetSeparator(' ', true);
         Clear(Obs);
         Clear(Steps);
         foreach Step in Script.Split(',') do
@@ -14895,7 +14921,7 @@ page 76096 "LT R1B FLineRange P"
     end;
 
     var
-        Log: Codeunit "LT R1B Log";
+        Log: Codeunit "SH Trace";
 }
 
 // local object: the lookup host of shape FLineRange
@@ -14939,7 +14965,7 @@ page 76097 "LT R1B FLineRange H"
     end;
 
     var
-        Log: Codeunit "LT R1B Log";
+        Log: Codeunit "SH Trace";
         Menu: Integer;
         Shown: Boolean;
 }
@@ -14949,7 +14975,7 @@ codeunit 75905 "LT R1B FLineRange Tests"
     Subtype = Test;
 
     var
-        Log: Codeunit "LT R1B Log";
+        Log: Codeunit "SH Trace";
         Steps: List of [Text];
         Obs: Text;
 
@@ -15076,6 +15102,7 @@ codeunit 75905 "LT R1B FLineRange Tests"
     begin
         Data.Fill(Rows, true);
         Log.Reset();
+        Log.SetSeparator(' ', true);
         Clear(Obs);
         Clear(Steps);
         foreach Step in Script.Split(',') do
@@ -15156,7 +15183,7 @@ page 76098 "LT R1B ViewDoc P"
     end;
 
     var
-        Log: Codeunit "LT R1B Log";
+        Log: Codeunit "SH Trace";
 }
 
 // local object: the lookup host of shape ViewDoc
@@ -15200,7 +15227,7 @@ page 76099 "LT R1B ViewDoc H"
     end;
 
     var
-        Log: Codeunit "LT R1B Log";
+        Log: Codeunit "SH Trace";
         Menu: Integer;
         Shown: Boolean;
 }
@@ -15210,7 +15237,7 @@ codeunit 75906 "LT R1B ViewDoc Tests"
     Subtype = Test;
 
     var
-        Log: Codeunit "LT R1B Log";
+        Log: Codeunit "SH Trace";
         Steps: List of [Text];
         Obs: Text;
 
@@ -15337,6 +15364,7 @@ codeunit 75906 "LT R1B ViewDoc Tests"
     begin
         Data.Fill(Rows, true);
         Log.Reset();
+        Log.SetSeparator(' ', true);
         Clear(Obs);
         Clear(Steps);
         foreach Step in Script.Split(',') do
@@ -15417,7 +15445,7 @@ page 75862 "LT R1B ViewLine P"
     end;
 
     var
-        Log: Codeunit "LT R1B Log";
+        Log: Codeunit "SH Trace";
 }
 
 // local object: the lookup host of shape ViewLine
@@ -15461,7 +15489,7 @@ page 75863 "LT R1B ViewLine H"
     end;
 
     var
-        Log: Codeunit "LT R1B Log";
+        Log: Codeunit "SH Trace";
         Menu: Integer;
         Shown: Boolean;
 }
@@ -15471,7 +15499,7 @@ codeunit 75907 "LT R1B ViewLine Tests"
     Subtype = Test;
 
     var
-        Log: Codeunit "LT R1B Log";
+        Log: Codeunit "SH Trace";
         Steps: List of [Text];
         Obs: Text;
 
@@ -15598,6 +15626,7 @@ codeunit 75907 "LT R1B ViewLine Tests"
     begin
         Data.Fill(Rows, true);
         Log.Reset();
+        Log.SetSeparator(' ', true);
         Clear(Obs);
         Clear(Steps);
         foreach Step in Script.Split(',') do
@@ -15678,7 +15707,7 @@ page 75864 "LT R1B SubConst P"
     end;
 
     var
-        Log: Codeunit "LT R1B Log";
+        Log: Codeunit "SH Trace";
 }
 
 // local object: the lookup host of shape SubConst
@@ -15723,7 +15752,7 @@ page 75865 "LT R1B SubConst H"
     end;
 
     var
-        Log: Codeunit "LT R1B Log";
+        Log: Codeunit "SH Trace";
         Menu: Integer;
         Shown: Boolean;
 }
@@ -15733,7 +15762,7 @@ codeunit 75908 "LT R1B SubConst Tests"
     Subtype = Test;
 
     var
-        Log: Codeunit "LT R1B Log";
+        Log: Codeunit "SH Trace";
         Steps: List of [Text];
         Obs: Text;
 
@@ -15860,6 +15889,7 @@ codeunit 75908 "LT R1B SubConst Tests"
     begin
         Data.Fill(Rows, true);
         Log.Reset();
+        Log.SetSeparator(' ', true);
         Clear(Obs);
         Clear(Steps);
         foreach Step in Script.Split(',') do
@@ -15946,7 +15976,7 @@ page 75866 "LT R1B OpenConst P"
     end;
 
     var
-        Log: Codeunit "LT R1B Log";
+        Log: Codeunit "SH Trace";
 }
 
 // local object: the lookup host of shape OpenConst
@@ -15990,7 +16020,7 @@ page 75867 "LT R1B OpenConst H"
     end;
 
     var
-        Log: Codeunit "LT R1B Log";
+        Log: Codeunit "SH Trace";
         Menu: Integer;
         Shown: Boolean;
 }
@@ -16000,7 +16030,7 @@ codeunit 75909 "LT R1B OpenConst Tests"
     Subtype = Test;
 
     var
-        Log: Codeunit "LT R1B Log";
+        Log: Codeunit "SH Trace";
         Steps: List of [Text];
         Obs: Text;
 
@@ -16127,6 +16157,7 @@ codeunit 75909 "LT R1B OpenConst Tests"
     begin
         Data.Fill(Rows, true);
         Log.Reset();
+        Log.SetSeparator(' ', true);
         Clear(Obs);
         Clear(Steps);
         foreach Step in Script.Split(',') do
@@ -16213,7 +16244,7 @@ page 75868 "LT R1B OpenRange P"
     end;
 
     var
-        Log: Codeunit "LT R1B Log";
+        Log: Codeunit "SH Trace";
 }
 
 // local object: the lookup host of shape OpenRange
@@ -16257,7 +16288,7 @@ page 75869 "LT R1B OpenRange H"
     end;
 
     var
-        Log: Codeunit "LT R1B Log";
+        Log: Codeunit "SH Trace";
         Menu: Integer;
         Shown: Boolean;
 }
@@ -16267,7 +16298,7 @@ codeunit 75910 "LT R1B OpenRange Tests"
     Subtype = Test;
 
     var
-        Log: Codeunit "LT R1B Log";
+        Log: Codeunit "SH Trace";
         Steps: List of [Text];
         Obs: Text;
 
@@ -16394,6 +16425,7 @@ codeunit 75910 "LT R1B OpenRange Tests"
     begin
         Data.Fill(Rows, true);
         Log.Reset();
+        Log.SetSeparator(' ', true);
         Clear(Obs);
         Clear(Steps);
         foreach Step in Script.Split(',') do
@@ -16480,7 +16512,7 @@ page 75870 "LT R1B OpenWild P"
     end;
 
     var
-        Log: Codeunit "LT R1B Log";
+        Log: Codeunit "SH Trace";
 }
 
 // local object: the lookup host of shape OpenWild
@@ -16524,7 +16556,7 @@ page 75871 "LT R1B OpenWild H"
     end;
 
     var
-        Log: Codeunit "LT R1B Log";
+        Log: Codeunit "SH Trace";
         Menu: Integer;
         Shown: Boolean;
 }
@@ -16534,7 +16566,7 @@ codeunit 75911 "LT R1B OpenWild Tests"
     Subtype = Test;
 
     var
-        Log: Codeunit "LT R1B Log";
+        Log: Codeunit "SH Trace";
         Steps: List of [Text];
         Obs: Text;
 
@@ -16661,6 +16693,7 @@ codeunit 75911 "LT R1B OpenWild Tests"
     begin
         Data.Fill(Rows, true);
         Log.Reset();
+        Log.SetSeparator(' ', true);
         Clear(Obs);
         Clear(Steps);
         foreach Step in Script.Split(',') do
@@ -16747,7 +16780,7 @@ page 75872 "LT R1B OpenDocRange P"
     end;
 
     var
-        Log: Codeunit "LT R1B Log";
+        Log: Codeunit "SH Trace";
 }
 
 // local object: the lookup host of shape OpenDocRange
@@ -16791,7 +16824,7 @@ page 75873 "LT R1B OpenDocRange H"
     end;
 
     var
-        Log: Codeunit "LT R1B Log";
+        Log: Codeunit "SH Trace";
         Menu: Integer;
         Shown: Boolean;
 }
@@ -16801,7 +16834,7 @@ codeunit 75912 "LT R1B OpenDocRange Tests"
     Subtype = Test;
 
     var
-        Log: Codeunit "LT R1B Log";
+        Log: Codeunit "SH Trace";
         Steps: List of [Text];
         Obs: Text;
 
@@ -16928,6 +16961,7 @@ codeunit 75912 "LT R1B OpenDocRange Tests"
     begin
         Data.Fill(Rows, true);
         Log.Reset();
+        Log.SetSeparator(' ', true);
         Clear(Obs);
         Clear(Steps);
         foreach Step in Script.Split(',') do
@@ -17008,7 +17042,7 @@ page 75874 "LT R1B ViewAndTest P"
     end;
 
     var
-        Log: Codeunit "LT R1B Log";
+        Log: Codeunit "SH Trace";
 }
 
 // local object: the lookup host of shape ViewAndTest
@@ -17052,7 +17086,7 @@ page 75875 "LT R1B ViewAndTest H"
     end;
 
     var
-        Log: Codeunit "LT R1B Log";
+        Log: Codeunit "SH Trace";
         Menu: Integer;
         Shown: Boolean;
 }
@@ -17062,7 +17096,7 @@ codeunit 75913 "LT R1B ViewAndTest Tests"
     Subtype = Test;
 
     var
-        Log: Codeunit "LT R1B Log";
+        Log: Codeunit "SH Trace";
         Steps: List of [Text];
         Obs: Text;
 
@@ -17189,6 +17223,7 @@ codeunit 75913 "LT R1B ViewAndTest Tests"
     begin
         Data.Fill(Rows, true);
         Log.Reset();
+        Log.SetSeparator(' ', true);
         Clear(Obs);
         Clear(Steps);
         foreach Step in Script.Split(',') do
@@ -17292,7 +17327,7 @@ page 75876 "LT R1B VNoOpen P"
     end;
 
     var
-        Log: Codeunit "LT R1B Log";
+        Log: Codeunit "SH Trace";
 }
 
 // local object: the lookup host of shape VNoOpen
@@ -17347,7 +17382,7 @@ page 75877 "LT R1B VNoOpen H"
     end;
 
     var
-        Log: Codeunit "LT R1B Log";
+        Log: Codeunit "SH Trace";
         Menu: Integer;
         Shown: Boolean;
 }
@@ -17357,7 +17392,7 @@ codeunit 75914 "LT R1B VNoOpen Tests"
     Subtype = Test;
 
     var
-        Log: Codeunit "LT R1B Log";
+        Log: Codeunit "SH Trace";
         Steps: List of [Text];
         Obs: Text;
 
@@ -17484,6 +17519,7 @@ codeunit 75914 "LT R1B VNoOpen Tests"
     begin
         Data.Fill(Rows, true);
         Log.Reset();
+        Log.SetSeparator(' ', true);
         Clear(Obs);
         Clear(Steps);
         foreach Step in Script.Split(',') do
@@ -17574,7 +17610,7 @@ page 75878 "LT R1B VMade P"
     end;
 
     var
-        Log: Codeunit "LT R1B Log";
+        Log: Codeunit "SH Trace";
 }
 
 // local object: the lookup host of shape VMade
@@ -17634,7 +17670,7 @@ page 75879 "LT R1B VMade H"
     end;
 
     var
-        Log: Codeunit "LT R1B Log";
+        Log: Codeunit "SH Trace";
         Menu: Integer;
         Shown: Boolean;
 }
@@ -17644,7 +17680,7 @@ codeunit 76105 "LT R1B VMade Tests"
     Subtype = Test;
 
     var
-        Log: Codeunit "LT R1B Log";
+        Log: Codeunit "SH Trace";
         Steps: List of [Text];
         Obs: Text;
 
@@ -17771,6 +17807,7 @@ codeunit 76105 "LT R1B VMade Tests"
     begin
         Data.Fill(Rows, true);
         Log.Reset();
+        Log.SetSeparator(' ', true);
         Clear(Obs);
         Clear(Steps);
         foreach Step in Script.Split(',') do
@@ -17867,7 +17904,7 @@ page 75880 "LT R1B VShown P"
     end;
 
     var
-        Log: Codeunit "LT R1B Log";
+        Log: Codeunit "SH Trace";
 }
 
 // local object: the lookup host of shape VShown
@@ -17926,7 +17963,7 @@ page 75881 "LT R1B VShown H"
     end;
 
     var
-        Log: Codeunit "LT R1B Log";
+        Log: Codeunit "SH Trace";
         Menu: Integer;
         Shown: Boolean;
 }
@@ -17936,7 +17973,7 @@ codeunit 76106 "LT R1B VShown Tests"
     Subtype = Test;
 
     var
-        Log: Codeunit "LT R1B Log";
+        Log: Codeunit "SH Trace";
         Steps: List of [Text];
         Obs: Text;
 
@@ -18063,6 +18100,7 @@ codeunit 76106 "LT R1B VShown Tests"
     begin
         Data.Fill(Rows, true);
         Log.Reset();
+        Log.SetSeparator(' ', true);
         Clear(Obs);
         Clear(Steps);
         foreach Step in Script.Split(',') do
@@ -18153,7 +18191,7 @@ page 75882 "LT R1B VIdle P"
     end;
 
     var
-        Log: Codeunit "LT R1B Log";
+        Log: Codeunit "SH Trace";
 }
 
 // local object: the lookup host of shape VIdle
@@ -18211,7 +18249,7 @@ page 75883 "LT R1B VIdle H"
     end;
 
     var
-        Log: Codeunit "LT R1B Log";
+        Log: Codeunit "SH Trace";
         Menu: Integer;
         Shown: Boolean;
 }
@@ -18221,7 +18259,7 @@ codeunit 76107 "LT R1B VIdle Tests"
     Subtype = Test;
 
     var
-        Log: Codeunit "LT R1B Log";
+        Log: Codeunit "SH Trace";
         Steps: List of [Text];
         Obs: Text;
 
@@ -18348,6 +18386,7 @@ codeunit 76107 "LT R1B VIdle Tests"
     begin
         Data.Fill(Rows, true);
         Log.Reset();
+        Log.SetSeparator(' ', true);
         Clear(Obs);
         Clear(Steps);
         foreach Step in Script.Split(',') do
@@ -18429,7 +18468,7 @@ page 75884 "LT R1B VCardMade P"
     end;
 
     var
-        Log: Codeunit "LT R1B Log";
+        Log: Codeunit "SH Trace";
 }
 
 // local object: the lookup host of shape VCardMade
@@ -18489,7 +18528,7 @@ page 75885 "LT R1B VCardMade H"
     end;
 
     var
-        Log: Codeunit "LT R1B Log";
+        Log: Codeunit "SH Trace";
         Menu: Integer;
         Shown: Boolean;
 }
@@ -18499,7 +18538,7 @@ codeunit 76108 "LT R1B VCardMade Tests"
     Subtype = Test;
 
     var
-        Log: Codeunit "LT R1B Log";
+        Log: Codeunit "SH Trace";
         Steps: List of [Text];
         Obs: Text;
 
@@ -18626,6 +18665,7 @@ codeunit 76108 "LT R1B VCardMade Tests"
     begin
         Data.Fill(Rows, true);
         Log.Reset();
+        Log.SetSeparator(' ', true);
         Clear(Obs);
         Clear(Steps);
         foreach Step in Script.Split(',') do
@@ -18713,7 +18753,7 @@ page 75886 "LT R1B VCardShown P"
     end;
 
     var
-        Log: Codeunit "LT R1B Log";
+        Log: Codeunit "SH Trace";
 }
 
 // local object: the lookup host of shape VCardShown
@@ -18772,7 +18812,7 @@ page 75887 "LT R1B VCardShown H"
     end;
 
     var
-        Log: Codeunit "LT R1B Log";
+        Log: Codeunit "SH Trace";
         Menu: Integer;
         Shown: Boolean;
 }
@@ -18782,7 +18822,7 @@ codeunit 76109 "LT R1B VCardShown Tests"
     Subtype = Test;
 
     var
-        Log: Codeunit "LT R1B Log";
+        Log: Codeunit "SH Trace";
         Steps: List of [Text];
         Obs: Text;
 
@@ -18909,6 +18949,7 @@ codeunit 76109 "LT R1B VCardShown Tests"
     begin
         Data.Fill(Rows, true);
         Log.Reset();
+        Log.SetSeparator(' ', true);
         Clear(Obs);
         Clear(Steps);
         foreach Step in Script.Split(',') do
@@ -18999,7 +19040,7 @@ page 75888 "LT R1B VExtMade P"
     end;
 
     var
-        Log: Codeunit "LT R1B Log";
+        Log: Codeunit "SH Trace";
 }
 
 // local object: the lookup host of shape VExtMade
@@ -19059,7 +19100,7 @@ page 75889 "LT R1B VExtMade H"
     end;
 
     var
-        Log: Codeunit "LT R1B Log";
+        Log: Codeunit "SH Trace";
         Menu: Integer;
         Shown: Boolean;
 }
@@ -19072,7 +19113,7 @@ pageextension 76552 "LT R1B VExtMade PX" extends "LT R1B VExtMade P"
     end;
 
     var
-        Log: Codeunit "LT R1B Log";
+        Log: Codeunit "SH Trace";
 }
 
 codeunit 76110 "LT R1B VExtMade Tests"
@@ -19080,7 +19121,7 @@ codeunit 76110 "LT R1B VExtMade Tests"
     Subtype = Test;
 
     var
-        Log: Codeunit "LT R1B Log";
+        Log: Codeunit "SH Trace";
         Steps: List of [Text];
         Obs: Text;
 
@@ -19207,6 +19248,7 @@ codeunit 76110 "LT R1B VExtMade Tests"
     begin
         Data.Fill(Rows, true);
         Log.Reset();
+        Log.SetSeparator(' ', true);
         Clear(Obs);
         Clear(Steps);
         foreach Step in Script.Split(',') do
@@ -19303,7 +19345,7 @@ page 75890 "LT R1B VExtShown P"
     end;
 
     var
-        Log: Codeunit "LT R1B Log";
+        Log: Codeunit "SH Trace";
 }
 
 // local object: the lookup host of shape VExtShown
@@ -19362,7 +19404,7 @@ page 75891 "LT R1B VExtShown H"
     end;
 
     var
-        Log: Codeunit "LT R1B Log";
+        Log: Codeunit "SH Trace";
         Menu: Integer;
         Shown: Boolean;
 }
@@ -19375,7 +19417,7 @@ pageextension 76553 "LT R1B VExtShown PX" extends "LT R1B VExtShown P"
     end;
 
     var
-        Log: Codeunit "LT R1B Log";
+        Log: Codeunit "SH Trace";
 }
 
 codeunit 76111 "LT R1B VExtShown Tests"
@@ -19383,7 +19425,7 @@ codeunit 76111 "LT R1B VExtShown Tests"
     Subtype = Test;
 
     var
-        Log: Codeunit "LT R1B Log";
+        Log: Codeunit "SH Trace";
         Steps: List of [Text];
         Obs: Text;
 
@@ -19510,6 +19552,7 @@ codeunit 76111 "LT R1B VExtShown Tests"
     begin
         Data.Fill(Rows, true);
         Log.Reset();
+        Log.SetSeparator(' ', true);
         Clear(Obs);
         Clear(Steps);
         foreach Step in Script.Split(',') do
@@ -19600,7 +19643,7 @@ page 75892 "LT R1B VSubMade P"
     end;
 
     var
-        Log: Codeunit "LT R1B Log";
+        Log: Codeunit "SH Trace";
 }
 
 // local object: the lookup host of shape VSubMade
@@ -19660,7 +19703,7 @@ page 75893 "LT R1B VSubMade H"
     end;
 
     var
-        Log: Codeunit "LT R1B Log";
+        Log: Codeunit "SH Trace";
         Menu: Integer;
         Shown: Boolean;
 }
@@ -19670,7 +19713,7 @@ codeunit 76113 "LT R1B VSubMade PS"
     [EventSubscriber(ObjectType::Page, Page::"LT R1B VSubMade P", 'OnOpenPageEvent', '', false, false)]
     local procedure Opened(var Rec: Record "LT R1B Line")
     var
-        Log: Codeunit "LT R1B Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('PevOpen');
     end;
@@ -19678,7 +19721,7 @@ codeunit 76113 "LT R1B VSubMade PS"
     [EventSubscriber(ObjectType::Page, Page::"LT R1B VSubMade P", 'OnAfterGetRecordEvent', '', false, false)]
     local procedure Got(var Rec: Record "LT R1B Line")
     var
-        Log: Codeunit "LT R1B Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('PevR');
     end;
@@ -19689,7 +19732,7 @@ codeunit 76112 "LT R1B VSubMade Tests"
     Subtype = Test;
 
     var
-        Log: Codeunit "LT R1B Log";
+        Log: Codeunit "SH Trace";
         Steps: List of [Text];
         Obs: Text;
 
@@ -19816,6 +19859,7 @@ codeunit 76112 "LT R1B VSubMade Tests"
     begin
         Data.Fill(Rows, true);
         Log.Reset();
+        Log.SetSeparator(' ', true);
         Clear(Obs);
         Clear(Steps);
         foreach Step in Script.Split(',') do
@@ -19906,7 +19950,7 @@ page 75894 "LT R1B VNewMade P"
     end;
 
     var
-        Log: Codeunit "LT R1B Log";
+        Log: Codeunit "SH Trace";
 }
 
 // local object: the lookup host of shape VNewMade
@@ -19966,7 +20010,7 @@ page 75895 "LT R1B VNewMade H"
     end;
 
     var
-        Log: Codeunit "LT R1B Log";
+        Log: Codeunit "SH Trace";
         Menu: Integer;
         Shown: Boolean;
 }
@@ -19976,7 +20020,7 @@ codeunit 76114 "LT R1B VNewMade Tests"
     Subtype = Test;
 
     var
-        Log: Codeunit "LT R1B Log";
+        Log: Codeunit "SH Trace";
         Steps: List of [Text];
         Obs: Text;
 
@@ -20103,6 +20147,7 @@ codeunit 76114 "LT R1B VNewMade Tests"
     begin
         Data.Fill(Rows, false);
         Log.Reset();
+        Log.SetSeparator(' ', true);
         Clear(Obs);
         Clear(Steps);
         foreach Step in Script.Split(',') do
@@ -20199,7 +20244,7 @@ page 75896 "LT R1B VNewShown P"
     end;
 
     var
-        Log: Codeunit "LT R1B Log";
+        Log: Codeunit "SH Trace";
 }
 
 // local object: the lookup host of shape VNewShown
@@ -20258,7 +20303,7 @@ page 75897 "LT R1B VNewShown H"
     end;
 
     var
-        Log: Codeunit "LT R1B Log";
+        Log: Codeunit "SH Trace";
         Menu: Integer;
         Shown: Boolean;
 }
@@ -20268,7 +20313,7 @@ codeunit 76115 "LT R1B VNewShown Tests"
     Subtype = Test;
 
     var
-        Log: Codeunit "LT R1B Log";
+        Log: Codeunit "SH Trace";
         Steps: List of [Text];
         Obs: Text;
 
@@ -20395,6 +20440,7 @@ codeunit 76115 "LT R1B VNewShown Tests"
     begin
         Data.Fill(Rows, false);
         Log.Reset();
+        Log.SetSeparator(' ', true);
         Clear(Obs);
         Clear(Steps);
         foreach Step in Script.Split(',') do
@@ -20467,7 +20513,7 @@ page 75898 "LT R1B VAgrMade P"
     end;
 
     var
-        Log: Codeunit "LT R1B Log";
+        Log: Codeunit "SH Trace";
 }
 
 // local object: the lookup host of shape VAgrMade
@@ -20527,7 +20573,7 @@ page 75899 "LT R1B VAgrMade H"
     end;
 
     var
-        Log: Codeunit "LT R1B Log";
+        Log: Codeunit "SH Trace";
         Menu: Integer;
         Shown: Boolean;
 }
@@ -20537,7 +20583,7 @@ codeunit 77309 "LT R1B VAgrMade Tests"
     Subtype = Test;
 
     var
-        Log: Codeunit "LT R1B Log";
+        Log: Codeunit "SH Trace";
         Steps: List of [Text];
         Obs: Text;
 
@@ -20664,6 +20710,7 @@ codeunit 77309 "LT R1B VAgrMade Tests"
     begin
         Data.Fill(Rows, true);
         Log.Reset();
+        Log.SetSeparator(' ', true);
         Clear(Obs);
         Clear(Steps);
         foreach Step in Script.Split(',') do
@@ -20742,7 +20789,7 @@ page 75900 "LT R1B VAgrShown P"
     end;
 
     var
-        Log: Codeunit "LT R1B Log";
+        Log: Codeunit "SH Trace";
 }
 
 // local object: the lookup host of shape VAgrShown
@@ -20801,7 +20848,7 @@ page 75901 "LT R1B VAgrShown H"
     end;
 
     var
-        Log: Codeunit "LT R1B Log";
+        Log: Codeunit "SH Trace";
         Menu: Integer;
         Shown: Boolean;
 }
@@ -20811,7 +20858,7 @@ codeunit 77310 "LT R1B VAgrShown Tests"
     Subtype = Test;
 
     var
-        Log: Codeunit "LT R1B Log";
+        Log: Codeunit "SH Trace";
         Steps: List of [Text];
         Obs: Text;
 
@@ -20938,6 +20985,7 @@ codeunit 77310 "LT R1B VAgrShown Tests"
     begin
         Data.Fill(Rows, true);
         Log.Reset();
+        Log.SetSeparator(' ', true);
         Clear(Obs);
         Clear(Steps);
         foreach Step in Script.Split(',') do
