@@ -3,7 +3,7 @@
 // local object: which use of a report runs what in and around a [ReportHandler] is what is under test
 // Fixtures used: shared Assert (60021); own tables, reports and codeunits "RHF ..."
 // Probe (al-runner issues 6924 and 8084): the static run got a MarkedOnly record and a [ReportHandler] takes it over (all
-//   tests but Direct_).
+//   tests but Direct_ and the two FirstUse_..._Plain_ tests, which run with no record).
 //   - First and direct use: which use of a report variable runs OnInitReport and the OnInit of the request page, in a
 //     procedure the handler calls (FirstUse_), and in a procedure the test calls with no handler (Direct_).
 //   - Early read (EarlyRead_): a SaveAs in the handler itself (_Here_) or in a procedure it calls (_Helper_), over reports
