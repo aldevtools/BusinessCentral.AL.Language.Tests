@@ -12,7 +12,7 @@
 //   action reads Rec. The reading is what the page shows after the first action, what Rec and the stored row hold in the second action, and
 //   the log. One variant filters the view on the field the action writes, so the changed row leaves the view.
 //   Already pinned: testpage/Y1WorksheetPostLog.al and WbWorksheetPostDeletesLines.al (Post deletes the lines, no Close),
-//   ui-handlers/TestPageModalSelfClose_Tests.al (CurrPage.Close() in an action that changes no row), pages/actions/R7114EditableBlobAction.al
+//   datatypes/page/data-type/TestPageModalSelfClose_Tests.al (CurrPage.Close() in an action that changes no row), pages/actions/R7114EditableBlobAction.al
 //   and WfFlowFieldActionRec.al (an action whose code stores the shown row through another variable, then Close).
 //   Log: C:<line> = OnAfterGetCurrRecord, R:<line> = OnAfterGetRecord, M:<line> = OnModifyRecord, Q:<action> = OnQueryClosePage, X = OnClosePage,
 //   A:<step> = a step of an action.

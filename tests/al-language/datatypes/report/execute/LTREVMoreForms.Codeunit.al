@@ -2,10 +2,10 @@
 // Scope: in-scope
 // Fixtures used: Probe Observer (codeunit 69160); Temp Blob (System Application); own log and manual subscriber codeunits 96790 and 96791 (ReportEventsMoreCallFormsFixtures.al);
 //   report "LT V Report A" (RDLC layout) from events/platform-triggers/PeVFixtures.al;
-//   table "Probe Rep Parent" (text/TestReportSaveAsDatasetContracts.al); report "LT AM Word Rpt" (reports/layouts-saveas, a Word layout);
+//   table "Probe Rep Parent" (datatypes/report/saveas/TestReportSaveAsDatasetContracts.al); report "LT AM Word Rpt" (reports/layouts-saveas, a Word layout);
 //   own codeunit 96630.
 // Probe: from the code-sweep issues al-runner 7634 and 7608 (cell d): which Reporting Triggers events the call forms raise that
-//   events/platform-triggers/PeVTests.al does not pin, and the RecordRef SubstituteReport gets. The expected values are what the corpus CI legs (BC 27.5, 28.5, 29.0) returned.
+//   datatypes/report/data-type/PeVTests.al does not pin, and the RecordRef SubstituteReport gets. The expected values are what the corpus CI legs (BC 27.5, 28.5, 29.0) returned.
 // Area (Xml only, so the Linux tier renders nothing):
 //   - Report.Execute(Number, '', RecordRef) and Report.Execute(Number, Parameters, RecordRef): SubstituteReport's RunMode, RequestPageXml and
 //     RecordRef.Number, then the events raised;

@@ -12,7 +12,7 @@
 //   order and the order of the fields in the parameters text.
 //   The two reports swap the order of the extension object ids and of the extension names (see the fixture file of app A), so
 //   the results tell an order by app from an order by extension id or name.
-// Already pinned elsewhere: extensions of apps that a dependency path orders (reports/extensions/Y64XappRunOrder.al).
+// Already pinned elsewhere: extensions of apps that a dependency path orders (datatypes/testrequestpage/data-type/Y64XappRunOrder.al).
 // BC versions: 27-29
 codeunit 62360 "RPT Indep Ext Tests"
 {

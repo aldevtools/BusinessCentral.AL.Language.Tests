@@ -40,10 +40,10 @@
 // DeleteAll on the same table; no contact with the table at 1, 2 and 4 Commits; Modify(false) and Delete(false) as the stale write; a
 // rolled-back open transaction; `if Codeunit.Run` and Codeunit.Run as a statement around the writes; the committed-read buffer and the
 // two Get buffers with an own write or an uncommitted row.
-// Already pinned elsewhere (this file measures the mixes they leave open): record/crud/SbStaleOwnModify.al (own Insert and Modify, 1 to 3
-// Commits, one action in the new transaction), record/crud/Y76StaleBuffers.al and record/stale-find/Y89StaleFind.al (an Insert of another
+// Already pinned elsewhere (this file measures the mixes they leave open): datatypes/record/modify/SbStaleOwnModify.al (own Insert and Modify, 1 to 3
+// Commits, one action in the new transaction), datatypes/record/modify/Y76StaleBuffers.al and datatypes/record/find/Y89StaleFind.al (an Insert of another
 // row plus one more action), record/crud/Y27StaleOtherVarTests.al and Y27StaleOwnInsertMore.al (the row modified in the new transaction),
-// record/TestRecordStaleBufferWrite.al (the committed-read buffer at one Commit), record/crud/StaleTwoCommitsOtherVars.al (the reporter's
+// datatypes/record/modify/TestRecordStaleBufferWrite.al (the committed-read buffer at one Commit), record/crud/StaleTwoCommitsOtherVars.al (the reporter's
 // sequence with `if Codeunit.Run`).
 // BC versions: 27+
 
@@ -749,7 +749,7 @@ codeunit 97291 "REC StaleMx Probe"
     end;
 
     // 1 Commit(s); the open transaction ran ModifyAll or DeleteAll filtered to other rows of the table.
-    // Linux suspect: measured on the Linux CI containers only. record/TestRecordStaleBufferWrite.al notes that a stale Modify after a ModifyAll of
+    // Linux suspect: measured on the Linux CI containers only. datatypes/record/modify/TestRecordStaleBufferWrite.al notes that a stale Modify after a ModifyAll of
     // the row itself (no Commit) is accepted on the Windows container and refused on the Linux image, so these cells wait for a Windows check.
     [Test]
     procedure StaleMx_BulkSameTable_1C()
@@ -769,7 +769,7 @@ codeunit 97291 "REC StaleMx Probe"
     end;
 
     // 2 Commit(s); the open transaction ran ModifyAll or DeleteAll filtered to other rows of the table.
-    // Linux suspect: measured on the Linux CI containers only. record/TestRecordStaleBufferWrite.al notes that a stale Modify after a ModifyAll of
+    // Linux suspect: measured on the Linux CI containers only. datatypes/record/modify/TestRecordStaleBufferWrite.al notes that a stale Modify after a ModifyAll of
     // the row itself (no Commit) is accepted on the Windows container and refused on the Linux image, so these cells wait for a Windows check.
     [Test]
     procedure StaleMx_BulkSameTable_2C()
