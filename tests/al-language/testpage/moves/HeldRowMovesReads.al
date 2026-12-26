@@ -42,6 +42,7 @@ codeunit 68583 "TP HRM Read Moves"
         Step('06 Previous', Answer + '|' + T.Lines."Line No.".Value() + '|' + T.Lines.Name.Value() + '|' + Log.Take(), 'Yes|18|A18|');
         T.Close();
         Step('close', Log.Take(), '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -71,6 +72,7 @@ codeunit 68583 "TP HRM Read Moves"
         Step('08 First', Answer + '|' + T.Lines."Line No.".Value() + '|' + T.Lines.Name.Value() + '|' + Log.Take(), 'Yes|1|A1|');
         T.Close();
         Step('close', Log.Take(), '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -98,6 +100,7 @@ codeunit 68583 "TP HRM Read Moves"
         Step('07 First', Answer + '|' + T.Lines."Line No.".Value() + '|' + T.Lines.Name.Value() + '|' + Log.Take(), 'Yes|1|A1|G:1;F=:1;G:1;C:1;');
         T.Close();
         Step('close', Log.Take(), '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -123,6 +126,7 @@ codeunit 68583 "TP HRM Read Moves"
         Step('06 Last', Answer + '|' + T.Lines."Line No.".Value() + '|' + T.Lines.Name.Value() + '|' + Log.Take(), 'Yes|19|A19|C:0;G:19;F=:19;G:19;C:19;');
         T.Close();
         Step('close', Log.Take(), '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -150,6 +154,7 @@ codeunit 68583 "TP HRM Read Moves"
         Step('07 Last', Answer + '|' + T.Lines."Line No.".Value() + '|' + T.Lines.Name.Value() + '|' + Log.Take(), 'Yes|19|A19|');
         T.Close();
         Step('close', Log.Take(), '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -179,6 +184,7 @@ codeunit 68583 "TP HRM Read Moves"
         Step('07 Last', Answer + '|' + T.Lines."Line No.".Value() + '|' + T.Lines.Name.Value() + '|' + Log.Take(), 'Yes|19|A19|');
         T.Close();
         Step('close', Log.Take(), '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -204,6 +210,7 @@ codeunit 68583 "TP HRM Read Moves"
         Step('06 Previous', Answer + '|' + T.Lines."Line No.".Value() + '|' + T.Lines.Name.Value() + '|' + Log.Take(), 'Yes|19|A19|');
         T.Close();
         Step('close', Log.Take(), '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -233,6 +240,7 @@ codeunit 68583 "TP HRM Read Moves"
         Step('08 First', Answer + '|' + T.Lines."Line No.".Value() + '|' + T.Lines.Name.Value() + '|' + Log.Take(), 'Yes|1|A1|G:1;F=:1;G:1;C:1;');
         T.Close();
         Step('close', Log.Take(), '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -260,6 +268,7 @@ codeunit 68583 "TP HRM Read Moves"
         Step('07 First', Answer + '|' + T.Lines."Line No.".Value() + '|' + T.Lines.Name.Value() + '|' + Log.Take(), 'Yes|1|A1|G:1;F=:1;G:1;C:1;');
         T.Close();
         Step('close', Log.Take(), '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -285,6 +294,7 @@ codeunit 68583 "TP HRM Read Moves"
         Step('06 Last', Answer + '|' + T.Lines."Line No.".Value() + '|' + T.Lines.Name.Value() + '|' + Log.Take(), 'Yes|20|A20|');
         T.Close();
         Step('close', Log.Take(), '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -312,6 +322,7 @@ codeunit 68583 "TP HRM Read Moves"
         Step('07 Last', Answer + '|' + T.Lines."Line No.".Value() + '|' + T.Lines.Name.Value() + '|' + Log.Take(), 'Yes|20|A20|');
         T.Close();
         Step('close', Log.Take(), '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -341,6 +352,7 @@ codeunit 68583 "TP HRM Read Moves"
         Step('07 Last', Answer + '|' + T.Lines."Line No.".Value() + '|' + T.Lines.Name.Value() + '|' + Log.Take(), 'Yes|20|A20|C:0;G:20;F=:20;G:20;C:20;');
         T.Close();
         Step('close', Log.Take(), '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -366,6 +378,7 @@ codeunit 68583 "TP HRM Read Moves"
         Step('06 Previous', Answer + '|' + T.Lines."Line No.".Value() + '|' + T.Lines.Name.Value() + '|' + Log.Take(), 'Yes|39|A39|G:39;F=:39;G:39;C:39;');
         T.Close();
         Step('close', Log.Take(), '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -395,6 +408,7 @@ codeunit 68583 "TP HRM Read Moves"
         Step('08 First', Answer + '|' + T.Lines."Line No.".Value() + '|' + T.Lines.Name.Value() + '|' + Log.Take(), 'Yes|1|A1|G:1;F=:1;G:1;C:1;');
         T.Close();
         Step('close', Log.Take(), '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -422,6 +436,7 @@ codeunit 68583 "TP HRM Read Moves"
         Step('07 First', Answer + '|' + T.Lines."Line No.".Value() + '|' + T.Lines.Name.Value() + '|' + Log.Take(), 'Yes|1|A1|');
         T.Close();
         Step('close', Log.Take(), '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -447,6 +462,7 @@ codeunit 68583 "TP HRM Read Moves"
         Step('06 Last', Answer + '|' + T.Lines."Line No.".Value() + '|' + T.Lines.Name.Value() + '|' + Log.Take(), 'Yes|40|A40|');
         T.Close();
         Step('close', Log.Take(), '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -474,6 +490,7 @@ codeunit 68583 "TP HRM Read Moves"
         Step('07 Last', Answer + '|' + T.Lines."Line No.".Value() + '|' + T.Lines.Name.Value() + '|' + Log.Take(), 'Yes|40|A40|C:0;G:40;F=:40;G:40;C:40;');
         T.Close();
         Step('close', Log.Take(), '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -503,6 +520,7 @@ codeunit 68583 "TP HRM Read Moves"
         Step('07 Last', Answer + '|' + T.Lines."Line No.".Value() + '|' + T.Lines.Name.Value() + '|' + Log.Take(), 'Yes|40|A40|G:40;N1=0:40;C:0;G:40;F=:40;G:40;C:40;');
         T.Close();
         Step('close', Log.Take(), '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -528,6 +546,7 @@ codeunit 68583 "TP HRM Read Moves"
         Step('06 Previous', Answer + '|' + T.Lines."Line No.".Value() + '|' + T.Lines.Name.Value() + '|' + Log.Take(), 'Yes|18|A18|');
         T.Close();
         Step('close', Log.Take(), '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -557,6 +576,7 @@ codeunit 68583 "TP HRM Read Moves"
         Step('08 First', Answer + '|' + T.Lines."Line No.".Value() + '|' + T.Lines.Name.Value() + '|' + Log.Take(), 'Yes|1|A1|G:1;F=:1;G:1;C:1;');
         T.Close();
         Step('close', Log.Take(), '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -584,6 +604,7 @@ codeunit 68583 "TP HRM Read Moves"
         Step('07 First', Answer + '|' + T.Lines."Line No.".Value() + '|' + T.Lines.Name.Value() + '|' + Log.Take(), 'Yes|1|A1|G:1;F=:1;G:1;C:1;');
         T.Close();
         Step('close', Log.Take(), '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -609,6 +630,7 @@ codeunit 68583 "TP HRM Read Moves"
         Step('06 Last', Answer + '|' + T.Lines."Line No.".Value() + '|' + T.Lines.Name.Value() + '|' + Log.Take(), 'Yes|19|A19|');
         T.Close();
         Step('close', Log.Take(), '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -636,6 +658,7 @@ codeunit 68583 "TP HRM Read Moves"
         Step('07 Last', Answer + '|' + T.Lines."Line No.".Value() + '|' + T.Lines.Name.Value() + '|' + Log.Take(), 'Yes|19|A19|');
         T.Close();
         Step('close', Log.Take(), '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -665,6 +688,7 @@ codeunit 68583 "TP HRM Read Moves"
         Step('07 Last', Answer + '|' + T.Lines."Line No.".Value() + '|' + T.Lines.Name.Value() + '|' + Log.Take(), 'Yes|19|A19|G:19;F=:19;G:19;C:19;');
         T.Close();
         Step('close', Log.Take(), '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -690,6 +714,7 @@ codeunit 68583 "TP HRM Read Moves"
         Step('06 Previous', Answer + '|' + T.Lines."Line No.".Value() + '|' + T.Lines.Name.Value() + '|' + Log.Take(), 'Yes|19|A19|G:19;F=:19;G:19;C:19;');
         T.Close();
         Step('close', Log.Take(), '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -719,6 +744,7 @@ codeunit 68583 "TP HRM Read Moves"
         Step('08 First', Answer + '|' + T.Lines."Line No.".Value() + '|' + T.Lines.Name.Value() + '|' + Log.Take(), 'Yes|1|A1|G:1;F=:1;G:1;C:1;');
         T.Close();
         Step('close', Log.Take(), '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -746,6 +772,7 @@ codeunit 68583 "TP HRM Read Moves"
         Step('07 First', Answer + '|' + T.Lines."Line No.".Value() + '|' + T.Lines.Name.Value() + '|' + Log.Take(), 'Yes|1|A1|');
         T.Close();
         Step('close', Log.Take(), '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -771,6 +798,7 @@ codeunit 68583 "TP HRM Read Moves"
         Step('06 Last', Answer + '|' + T.Lines."Line No.".Value() + '|' + T.Lines.Name.Value() + '|' + Log.Take(), 'Yes|20|A20|');
         T.Close();
         Step('close', Log.Take(), '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -798,6 +826,7 @@ codeunit 68583 "TP HRM Read Moves"
         Step('07 Last', Answer + '|' + T.Lines."Line No.".Value() + '|' + T.Lines.Name.Value() + '|' + Log.Take(), 'Yes|20|A20|G:20;F=:20;G:20;C:20;');
         T.Close();
         Step('close', Log.Take(), '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -827,6 +856,7 @@ codeunit 68583 "TP HRM Read Moves"
         Step('07 Last', Answer + '|' + T.Lines."Line No.".Value() + '|' + T.Lines.Name.Value() + '|' + Log.Take(), 'Yes|20|A20|G:20;N1=0:20;G:20;F=:20;G:20;C:20;');
         T.Close();
         Step('close', Log.Take(), '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -852,6 +882,7 @@ codeunit 68583 "TP HRM Read Moves"
         Step('06 Previous', Answer + '|' + T.Lines."Line No.".Value() + '|' + T.Lines.Name.Value() + '|' + Log.Take(), 'Yes|39|A39|G:39;F=:39;G:39;C:39;');
         T.Close();
         Step('close', Log.Take(), '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -881,6 +912,7 @@ codeunit 68583 "TP HRM Read Moves"
         Step('08 First', Answer + '|' + T.Lines."Line No.".Value() + '|' + T.Lines.Name.Value() + '|' + Log.Take(), 'Yes|1|A1|');
         T.Close();
         Step('close', Log.Take(), '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -908,6 +940,7 @@ codeunit 68583 "TP HRM Read Moves"
         Step('07 First', Answer + '|' + T.Lines."Line No.".Value() + '|' + T.Lines.Name.Value() + '|' + Log.Take(), 'Yes|1|A1|N-1=-1:19;N-1=-1:18;N-1=-1:17;N-1=-1:16;N-1=-1:15;N-1=-1:14;N-1=-1:13;N-1=-1:12;N-1=-1:11;N-1=-1:10;N-1=-1:9;N-1=-1:8;N-1=-1:7;N-1=-1:6;N-1=-1:5;N-1=-1:4;N-1=-1:3;N-1=-1:2;N-1=-1:1;N-1=0:1;');
         T.Close();
         Step('close', Log.Take(), '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -933,6 +966,7 @@ codeunit 68583 "TP HRM Read Moves"
         Step('06 Last', Answer + '|' + T.Lines."Line No.".Value() + '|' + T.Lines.Name.Value() + '|' + Log.Take(), 'Yes|40|A40|G:40;F=:40;G:40;C:40;');
         T.Close();
         Step('close', Log.Take(), '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -960,6 +994,7 @@ codeunit 68583 "TP HRM Read Moves"
         Step('07 Last', Answer + '|' + T.Lines."Line No.".Value() + '|' + T.Lines.Name.Value() + '|' + Log.Take(), 'Yes|40|A40|G:40;F=:40;G:40;C:40;');
         T.Close();
         Step('close', Log.Take(), '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -989,6 +1024,7 @@ codeunit 68583 "TP HRM Read Moves"
         Step('07 Last', Answer + '|' + T.Lines."Line No.".Value() + '|' + T.Lines.Name.Value() + '|' + Log.Take(), 'Yes|40|A40|');
         T.Close();
         Step('close', Log.Take(), '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1014,6 +1050,7 @@ codeunit 68583 "TP HRM Read Moves"
         Step('06 Last', Answer + '|' + T.Lines."Line No.".Value() + '|' + T.Lines.Name.Value() + '|' + Log.Take(), 'Yes|1|A1|C:0;C:0;C:0;C:0;G:1;F=:1;G:1;C:1;');
         T.Close();
         Step('close', Log.Take(), '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1039,6 +1076,7 @@ codeunit 68583 "TP HRM Read Moves"
         Step('06 Last', Answer + '|' + T.Lines."Line No.".Value() + '|' + T.Lines.Name.Value() + '|' + Log.Take(), 'Yes|1|A1|C:0;C:0;C:0;G:1;F=:1;G:1;C:1;');
         T.Close();
         Step('close', Log.Take(), '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1062,6 +1100,7 @@ codeunit 68583 "TP HRM Read Moves"
         Step('05 Last', Answer + '|' + T.Lines."Line No.".Value() + '|' + T.Lines.Name.Value() + '|' + Log.Take(), 'Yes|1|A1|C:0;C:0;C:0;G:1;F=:1;G:1;C:1;');
         T.Close();
         Step('close', Log.Take(), '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1081,6 +1120,7 @@ codeunit 68583 "TP HRM Read Moves"
         Step('03 Last', Answer + '|' + T.Lines."Line No.".Value() + '|' + T.Lines.Name.Value() + '|' + Log.Take(), 'Yes|1|A1|C:0;C:0;C:0;G:1;F=:1;G:1;C:1;');
         T.Close();
         Step('close', Log.Take(), '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1103,6 +1143,7 @@ codeunit 68583 "TP HRM Read Moves"
         Step('04 Last', Answer + '|' + T.Lines."Line No.".Value() + '|' + T.Lines.Name.Value() + '|' + Log.Take(), 'Yes|1|A1|C:0;C:0;C:0;G:1;F=:1;G:1;C:1;');
         T.Close();
         Step('close', Log.Take(), '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1125,6 +1166,7 @@ codeunit 68583 "TP HRM Read Moves"
         Step('04 Last', Answer + '|' + T.Lines."Line No.".Value() + '|' + T.Lines.Name.Value() + '|' + Log.Take(), 'Yes|1|A1|C:0;C:0;C:0;G:1;F=:1;G:1;C:1;');
         T.Close();
         Step('close', Log.Take(), '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1148,6 +1190,7 @@ codeunit 68583 "TP HRM Read Moves"
         Step('05 Last', Answer + '|' + T.Lines."Line No.".Value() + '|' + T.Lines.Name.Value() + '|' + Log.Take(), 'Yes|1|A1|C:0;C:0;C:0;G:1;F=:1;G:1;C:1;');
         T.Close();
         Step('close', Log.Take(), '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1173,6 +1216,7 @@ codeunit 68583 "TP HRM Read Moves"
         Step('06 Last', Answer + '|' + T.Lines."Line No.".Value() + '|' + T.Lines.Name.Value() + '|' + Log.Take(), 'Yes|1|A1|C:0;C:0;G:1;F=:1;G:1;C:1;');
         T.Close();
         Step('close', Log.Take(), '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1198,6 +1242,7 @@ codeunit 68583 "TP HRM Read Moves"
         Step('06 Last', Answer + '|' + T.Lines."Line No.".Value() + '|' + T.Lines.Name.Value() + '|' + Log.Take(), 'Yes|1|A1|');
         T.Close();
         Step('close', Log.Take(), '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1223,6 +1268,7 @@ codeunit 68583 "TP HRM Read Moves"
         Step('06 Last', Answer + '|' + T.Lines."Line No.".Value() + '|' + T.Lines.Name.Value() + '|' + Log.Take(), 'Yes|1|A1|');
         T.Close();
         Step('close', Log.Take(), '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1246,6 +1292,7 @@ codeunit 68583 "TP HRM Read Moves"
         Step('05 Last', Answer + '|' + T.Lines."Line No.".Value() + '|' + T.Lines.Name.Value() + '|' + Log.Take(), 'Yes|1|A1|');
         T.Close();
         Step('close', Log.Take(), '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1265,6 +1312,7 @@ codeunit 68583 "TP HRM Read Moves"
         Step('03 Last', Answer + '|' + T.Lines."Line No.".Value() + '|' + T.Lines.Name.Value() + '|' + Log.Take(), 'Yes|1|A1|');
         T.Close();
         Step('close', Log.Take(), '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1288,6 +1336,7 @@ codeunit 68583 "TP HRM Read Moves"
         Step('05 Last', Answer + '|' + T.Lines."Line No.".Value() + '|' + T.Lines.Name.Value() + '|' + Log.Take(), 'Yes|1|A1|');
         T.Close();
         Step('close', Log.Take(), '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1313,6 +1362,7 @@ codeunit 68583 "TP HRM Read Moves"
         Step('06 Last', Answer + '|' + T.Lines."Line No.".Value() + '|' + T.Lines.Name.Value() + '|' + Log.Take(), 'Yes|1|A1|');
         T.Close();
         Step('close', Log.Take(), '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1341,6 +1391,7 @@ codeunit 68583 "TP HRM Read Moves"
         Step('07 Last', Answer + '|' + T.Lines."Line No.".Value() + '|' + T.Lines.Name.Value() + '|' + Log.Take() + '|' + Stored(), 'Yes|2|A2|C:2;C:2;C:2;C:2;F=:2;G:2;C:2;|1=A1,2=A2,3=A3,');
         T.Close();
         Step('close', Log.Take(), '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1369,6 +1420,7 @@ codeunit 68583 "TP HRM Read Moves"
         Step('07 Last', Answer + '|' + T.Lines."Line No.".Value() + '|' + T.Lines.Name.Value() + '|' + Log.Take() + '|' + Stored(), 'Yes|2|A2|C:2;C:2;C:2;F=:2;G:2;C:2;|1=A1,2=A2,3=A3,');
         T.Close();
         Step('close', Log.Take(), '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1395,6 +1447,7 @@ codeunit 68583 "TP HRM Read Moves"
         Step('06 Last', Answer + '|' + T.Lines."Line No.".Value() + '|' + T.Lines.Name.Value() + '|' + Log.Take() + '|' + Stored(), 'Yes|2|A2|C:2;C:2;C:2;F=:2;G:2;C:2;|1=A1,2=A2,3=A3,');
         T.Close();
         Step('close', Log.Take(), '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1420,6 +1473,7 @@ codeunit 68583 "TP HRM Read Moves"
         Step('06 Last', Answer + '|' + T.Lines."Line No.".Value() + '|' + T.Lines.Name.Value() + '|' + Log.Take(), 'Yes|1|A1|C:0;C:0;C:0;C:0;G:1;G:1;C:1;');
         T.Close();
         Step('close', Log.Take(), '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1445,6 +1499,7 @@ codeunit 68583 "TP HRM Read Moves"
         Step('06 Last', Answer + '|' + T.Lines."Line No.".Value() + '|' + T.Lines.Name.Value() + '|' + Log.Take(), 'Yes|1|A1|C:0;C:0;C:0;G:1;G:1;C:1;');
         T.Close();
         Step('close', Log.Take(), '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1468,6 +1523,7 @@ codeunit 68583 "TP HRM Read Moves"
         Step('05 Last', Answer + '|' + T.Lines."Line No.".Value() + '|' + T.Lines.Name.Value() + '|' + Log.Take(), 'Yes|1|A1|C:0;C:0;C:0;G:1;G:1;C:1;');
         T.Close();
         Step('close', Log.Take(), '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1487,6 +1543,7 @@ codeunit 68583 "TP HRM Read Moves"
         Step('03 Last', Answer + '|' + T.Lines."Line No.".Value() + '|' + T.Lines.Name.Value() + '|' + Log.Take(), 'Yes|1|A1|C:0;C:0;C:0;G:1;G:1;C:1;');
         T.Close();
         Step('close', Log.Take(), '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1512,6 +1569,7 @@ codeunit 68583 "TP HRM Read Moves"
         Step('06 Last', Answer + '|' + T.Lines."Line No.".Value() + '|' + T.Lines.Name.Value() + '|' + Log.Take(), 'Yes|1|A1|C:0;C:0;C:0;C:0;G:1;F=:1;G:1;C:1;');
         T.Close();
         Step('close', Log.Take(), '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1537,6 +1595,7 @@ codeunit 68583 "TP HRM Read Moves"
         Step('06 Last', Answer + '|' + T.Lines."Line No.".Value() + '|' + T.Lines.Name.Value() + '|' + Log.Take(), 'Yes|1|A1|');
         T.Close();
         Step('close', Log.Take(), '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1562,6 +1621,7 @@ codeunit 68583 "TP HRM Read Moves"
         Step('06 Last', Answer + '|' + T.Lines."Line No.".Value() + '|' + T.Lines.Name.Value() + '|' + Log.Take(), 'Yes|1|A1|C:0;C:0;C:0;C:0;G:1;F=:1;G:1;C:1;');
         T.Close();
         Step('close', Log.Take(), '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1596,6 +1656,7 @@ codeunit 68583 "TP HRM Read Moves"
         Step('09 Last', Answer + '|' + T."Line No.".Value() + '|' + T.Name.Value() + '|' + Log.Take() + '|' + Stored(), 'Yes|3|A3|C:0;C:0;G:3;F=:3;G:3;C:3;|1=A1,2=A2,3=A3,');
         T.Close();
         Step('close', Log.Take(), '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1630,6 +1691,7 @@ codeunit 68583 "TP HRM Read Moves"
         Step('09 Last', Answer + '|' + T.Lines."Line No.".Value() + '|' + T.Lines.Name.Value() + '|' + Log.Take() + '|' + Stored(), 'Yes|3|A3||1=A1,2=A2,3=A3,');
         T.Close();
         Step('close', Log.Take(), '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1653,6 +1715,7 @@ codeunit 68583 "TP HRM Read Moves"
         Step('05 Last', Answer + '|' + T.Lines."Line No.".Value() + '|' + T.Lines.Name.Value() + '|' + Log.Take() + '|' + Stored(), 'Yes|3|A3|C:0;C:0;G:3;F=:3;G:3;C:3;|1=A1,2=A2,3=A3,');
         T.Close();
         Step('close', Log.Take(), '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1682,6 +1745,7 @@ codeunit 68583 "TP HRM Read Moves"
         Step('08 Previous', Answer + '|' + T.Lines."Line No.".Value() + '|' + T.Lines.Name.Value() + '|' + Log.Take() + '|' + Stored(), 'Yes|3|A3|G:2;F=:3;G:3;C:3;G:1;F=:3;G:3;C:3;F=:3;G:3;C:3;|1=A1,2=A2,3=A3,');
         T.Close();
         Step('close', Log.Take(), '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1713,6 +1777,7 @@ codeunit 68583 "TP HRM Read Moves"
         Step('09 First', Answer + '|' + T."Line No.".Value() + '|' + T.Name.Value() + '|' + Log.Take() + '|' + Stored(), 'Yes|3|A3||1=A1,2=A2,3=A3,');
         T.Close();
         Step('close', Log.Take(), '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1744,6 +1809,7 @@ codeunit 68583 "TP HRM Read Moves"
         Step('09 First', Answer + '|' + T.Lines."Line No.".Value() + '|' + T.Lines.Name.Value() + '|' + Log.Take() + '|' + Stored(), 'Yes|3|A3||1=A1,2=A2,3=A3,');
         T.Close();
         Step('close', Log.Take(), '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1767,6 +1833,7 @@ codeunit 68583 "TP HRM Read Moves"
         Step('05 First', Answer + '|' + T."Line No.".Value() + '|' + T.Name.Value() + '|' + Log.Take() + '|' + Stored(), 'Yes|3|A3||1=A1,2=A2,3=A3,');
         T.Close();
         Step('close', Log.Take(), '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1790,6 +1857,7 @@ codeunit 68583 "TP HRM Read Moves"
         Step('05 First', Answer + '|' + T.Lines."Line No.".Value() + '|' + T.Lines.Name.Value() + '|' + Log.Take() + '|' + Stored(), 'Yes|3|A3||1=A1,2=A2,3=A3,');
         T.Close();
         Step('close', Log.Take(), '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1824,6 +1892,7 @@ codeunit 68583 "TP HRM Read Moves"
         Step('09 Last', Answer + '|' + T."Line No.".Value() + '|' + T.Name.Value() + '|' + Log.Take() + '|' + Stored(), 'Yes|3|A3|G:3;F=:3;G:3;C:3;|1=A1,2=A2,3=A3,');
         T.Close();
         Step('close', Log.Take(), '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1858,6 +1927,7 @@ codeunit 68583 "TP HRM Read Moves"
         Step('09 Last', Answer + '|' + T.Lines."Line No.".Value() + '|' + T.Lines.Name.Value() + '|' + Log.Take() + '|' + Stored(), 'Yes|3|A3|C:0;G:3;F=:3;G:3;C:3;|1=A1,2=A2,3=A3,');
         T.Close();
         Step('close', Log.Take(), '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1881,6 +1951,7 @@ codeunit 68583 "TP HRM Read Moves"
         Step('05 Last', Answer + '|' + T.Lines."Line No.".Value() + '|' + T.Lines.Name.Value() + '|' + Log.Take() + '|' + Stored(), 'Yes|3|A3|G:3;F=:3;G:3;C:3;|1=A1,2=A2,3=A3,');
         T.Close();
         Step('close', Log.Take(), '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1910,6 +1981,7 @@ codeunit 68583 "TP HRM Read Moves"
         Step('08 Previous', Answer + '|' + T.Lines."Line No.".Value() + '|' + T.Lines.Name.Value() + '|' + Log.Take() + '|' + Stored(), 'Yes|2|A2|G:2;F=:2;G:2;C:2;|1=A1,2=A2,3=A3,');
         T.Close();
         Step('close', Log.Take(), '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1941,6 +2013,7 @@ codeunit 68583 "TP HRM Read Moves"
         Step('09 First', Answer + '|' + T."Line No.".Value() + '|' + T.Name.Value() + '|' + Log.Take() + '|' + Stored(), 'Yes|1|A1|G:1;F=:1;G:1;C:1;|1=A1,2=A2,3=A3,');
         T.Close();
         Step('close', Log.Take(), '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1972,6 +2045,7 @@ codeunit 68583 "TP HRM Read Moves"
         Step('09 First', Answer + '|' + T.Lines."Line No.".Value() + '|' + T.Lines.Name.Value() + '|' + Log.Take() + '|' + Stored(), 'Yes|1|A1|G:1;F=:1;G:1;C:1;|1=A1,2=A2,3=A3,');
         T.Close();
         Step('close', Log.Take(), '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1995,6 +2069,7 @@ codeunit 68583 "TP HRM Read Moves"
         Step('05 First', Answer + '|' + T."Line No.".Value() + '|' + T.Name.Value() + '|' + Log.Take() + '|' + Stored(), 'Yes|1|A1|G:1;F=:1;G:1;C:1;|1=A1,2=A2,3=A3,');
         T.Close();
         Step('close', Log.Take(), '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2018,6 +2093,7 @@ codeunit 68583 "TP HRM Read Moves"
         Step('05 First', Answer + '|' + T.Lines."Line No.".Value() + '|' + T.Lines.Name.Value() + '|' + Log.Take() + '|' + Stored(), 'Yes|1|A1|G:1;F=:1;G:1;C:1;|1=A1,2=A2,3=A3,');
         T.Close();
         Step('close', Log.Take(), '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2052,6 +2128,7 @@ codeunit 68583 "TP HRM Read Moves"
         Step('09 Last', Answer + '|' + T."Line No.".Value() + '|' + T.Name.Value() + '|' + Log.Take() + '|' + Stored(), 'Yes|3|A3|C:0;C:0;G:3;F=:3;G:3;C:3;|1=A1,2=A2,3=A3,');
         T.Close();
         Step('close', Log.Take(), '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2086,6 +2163,7 @@ codeunit 68583 "TP HRM Read Moves"
         Step('09 Last', Answer + '|' + T.Lines."Line No.".Value() + '|' + T.Lines.Name.Value() + '|' + Log.Take() + '|' + Stored(), 'Yes|3|A3||1=A1,2=A2,3=A3,');
         T.Close();
         Step('close', Log.Take(), '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2109,6 +2187,7 @@ codeunit 68583 "TP HRM Read Moves"
         Step('05 Last', Answer + '|' + T.Lines."Line No.".Value() + '|' + T.Lines.Name.Value() + '|' + Log.Take() + '|' + Stored(), 'Yes|3|A3|C:0;G:3;F=:3;G:3;C:3;|1=A1,2=A2,3=A3,');
         T.Close();
         Step('close', Log.Take(), '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2138,6 +2217,7 @@ codeunit 68583 "TP HRM Read Moves"
         Step('08 Previous', Answer + '|' + T.Lines."Line No.".Value() + '|' + T.Lines.Name.Value() + '|' + Log.Take() + '|' + Stored(), 'Yes|2|A2|G:2;F=:2;G:2;C:2;|1=A1,2=A2,3=A3,');
         T.Close();
         Step('close', Log.Take(), '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2169,6 +2249,7 @@ codeunit 68583 "TP HRM Read Moves"
         Step('09 First', Answer + '|' + T."Line No.".Value() + '|' + T.Name.Value() + '|' + Log.Take() + '|' + Stored(), 'Yes|1|A1|G:1;F=:1;G:1;C:1;|1=A1,2=A2,3=A3,');
         T.Close();
         Step('close', Log.Take(), '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2200,6 +2281,7 @@ codeunit 68583 "TP HRM Read Moves"
         Step('09 First', Answer + '|' + T.Lines."Line No.".Value() + '|' + T.Lines.Name.Value() + '|' + Log.Take() + '|' + Stored(), 'Yes|1|A1|G:1;F=:1;G:1;C:1;|1=A1,2=A2,3=A3,');
         T.Close();
         Step('close', Log.Take(), '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2223,6 +2305,7 @@ codeunit 68583 "TP HRM Read Moves"
         Step('05 First', Answer + '|' + T."Line No.".Value() + '|' + T.Name.Value() + '|' + Log.Take() + '|' + Stored(), 'Yes|1|A1|G:1;F=:1;G:1;C:1;|1=A1,2=A2,3=A3,');
         T.Close();
         Step('close', Log.Take(), '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2246,6 +2329,7 @@ codeunit 68583 "TP HRM Read Moves"
         Step('05 First', Answer + '|' + T.Lines."Line No.".Value() + '|' + T.Lines.Name.Value() + '|' + Log.Take() + '|' + Stored(), 'Yes|1|A1|G:1;F=:1;G:1;C:1;|1=A1,2=A2,3=A3,');
         T.Close();
         Step('close', Log.Take(), '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2280,6 +2364,7 @@ codeunit 68583 "TP HRM Read Moves"
         Step('09 Last', Answer + '|' + T."Line No.".Value() + '|' + T.Name.Value() + '|' + Log.Take() + '|' + Stored(), 'Yes|1|A1|G:3;F=:1;G:1;C:1;F=:1;G:1;C:1;|1=A1,2=A2,3=A3,');
         T.Close();
         Step('close', Log.Take(), '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2314,6 +2399,7 @@ codeunit 68583 "TP HRM Read Moves"
         Step('09 Last', Answer + '|' + T.Lines."Line No.".Value() + '|' + T.Lines.Name.Value() + '|' + Log.Take() + '|' + Stored(), 'Yes|1|A1|C:0;G:3;F=:1;G:1;C:1;F=:1;G:1;C:1;|1=A1,2=A2,3=A3,');
         T.Close();
         Step('close', Log.Take(), '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2337,6 +2423,7 @@ codeunit 68583 "TP HRM Read Moves"
         Step('05 Last', Answer + '|' + T.Lines."Line No.".Value() + '|' + T.Lines.Name.Value() + '|' + Log.Take() + '|' + Stored(), 'Yes|1|A1|G:3;F=:1;G:1;C:1;F=:1;G:1;C:1;|1=A1,2=A2,3=A3,');
         T.Close();
         Step('close', Log.Take(), '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2366,6 +2453,7 @@ codeunit 68583 "TP HRM Read Moves"
         Step('08 Previous', Answer + '|' + T.Lines."Line No.".Value() + '|' + T.Lines.Name.Value() + '|' + Log.Take() + '|' + Stored(), 'No|1|A1||1=A1,2=A2,3=A3,');
         T.Close();
         Step('close', Log.Take(), '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2397,6 +2485,7 @@ codeunit 68583 "TP HRM Read Moves"
         Step('09 First', Answer + '|' + T."Line No.".Value() + '|' + T.Name.Value() + '|' + Log.Take() + '|' + Stored(), 'Yes|1|A1||1=A1,2=A2,3=A3,');
         T.Close();
         Step('close', Log.Take(), '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2428,6 +2517,7 @@ codeunit 68583 "TP HRM Read Moves"
         Step('09 First', Answer + '|' + T.Lines."Line No.".Value() + '|' + T.Lines.Name.Value() + '|' + Log.Take() + '|' + Stored(), 'Yes|1|A1||1=A1,2=A2,3=A3,');
         T.Close();
         Step('close', Log.Take(), '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2451,6 +2541,7 @@ codeunit 68583 "TP HRM Read Moves"
         Step('05 First', Answer + '|' + T."Line No.".Value() + '|' + T.Name.Value() + '|' + Log.Take() + '|' + Stored(), 'Yes|1|A1||1=A1,2=A2,3=A3,');
         T.Close();
         Step('close', Log.Take(), '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2474,6 +2565,7 @@ codeunit 68583 "TP HRM Read Moves"
         Step('05 First', Answer + '|' + T.Lines."Line No.".Value() + '|' + T.Lines.Name.Value() + '|' + Log.Take() + '|' + Stored(), 'Yes|1|A1||1=A1,2=A2,3=A3,');
         T.Close();
         Step('close', Log.Take(), '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2500,6 +2592,7 @@ codeunit 68583 "TP HRM Read Moves"
         Step('06 Last', Answer + '|' + T.Lines."Line No.".Value() + '|' + T.Lines.Name.Value() + '|' + Log.Take() + '|' + Stored(), 'Yes|2|A2||1=A1,2=A2,3=A3,');
         T.Close();
         Step('close', Log.Take(), '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2526,6 +2619,7 @@ codeunit 68583 "TP HRM Read Moves"
         Step('06 First', Answer + '|' + T.Lines."Line No.".Value() + '|' + T.Lines.Name.Value() + '|' + Log.Take() + '|' + Stored(), 'Yes|2|A2||1=A1,2=A2,3=A3,');
         T.Close();
         Step('close', Log.Take(), '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2552,6 +2646,7 @@ codeunit 68583 "TP HRM Read Moves"
         Step('06 First', Answer + '|' + T.Lines."Line No.".Value() + '|' + T.Lines.Name.Value() + '|' + Log.Take() + '|' + Stored(), 'Yes|3|A3||1=A1,2=A2,3=A3,');
         T.Close();
         Step('close', Log.Take(), '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2579,6 +2674,7 @@ codeunit 68583 "TP HRM Read Moves"
         Step('06 Last', Answer + '|' + T.Lines."Line No.".Value() + '|' + T.Lines.Name.Value() + '|' + Log.Take() + '|' + Stored(), 'Yes|3|A3||1=A1,2=A2,3=A3,');
         T.Close();
         Step('close', Log.Take(), '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2605,6 +2701,7 @@ codeunit 68583 "TP HRM Read Moves"
         Step('06 Last', Answer + '|' + T.Lines."Line No.".Value() + '|' + T.Lines.Name.Value() + '|' + Log.Take() + '|' + Stored(), 'Yes|2|A2|C:2;C:2;C:2;F=:2;G:2;C:2;|1=A1,2=A2,3=A3,');
         T.Close();
         Step('close', Log.Take(), '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2630,6 +2727,7 @@ codeunit 68583 "TP HRM Read Moves"
         Step('05 Previous', Answer + '|' + T.Lines."Line No.".Value() + '|' + T.Lines.Name.Value() + '|' + Log.Take() + '|' + Stored(), 'Yes|2|A2|F=:2;G:2;C:2;|1=A1,2=A2,3=A3,');
         T.Close();
         Step('close', Log.Take(), '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2656,6 +2754,7 @@ codeunit 68583 "TP HRM Read Moves"
         Step('06 First', Answer + '|' + T.Lines."Line No.".Value() + '|' + T.Lines.Name.Value() + '|' + Log.Take() + '|' + Stored(), 'Yes|3|A3|G:3;F=:3;G:3;C:3;|1=A1,2=A2,3=A3,');
         T.Close();
         Step('close', Log.Take(), '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2683,6 +2782,7 @@ codeunit 68583 "TP HRM Read Moves"
         Step('06 Last', Answer + '|' + T.Lines."Line No.".Value() + '|' + T.Lines.Name.Value() + '|' + Log.Take() + '|' + Stored(), 'Yes|3|A3|C:0;G:3;F=:3;G:3;C:3;|1=A1,2=A2,3=A3,');
         T.Close();
         Step('close', Log.Take(), '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2709,6 +2809,7 @@ codeunit 68583 "TP HRM Read Moves"
         Step('06 First', Answer + '|' + T.Lines."Line No.".Value() + '|' + T.Lines.Name.Value() + '|' + Log.Take() + '|' + Stored(), 'Yes|2|A2|G:2;F=:2;G:2;C:2;|1=A1,2=A2,3=A3,');
         T.Close();
         Step('close', Log.Take(), '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2735,6 +2836,7 @@ codeunit 68583 "TP HRM Read Moves"
         Step('06 Last', Answer + '|' + T.Lines."Line No.".Value() + '|' + T.Lines.Name.Value() + '|' + Log.Take() + '|' + Stored(), 'Yes|2|A2|C:2;C:2;F=:2;G:2;C:2;|1=A1,2=A2,3=A3,');
         T.Close();
         Step('close', Log.Take(), '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2761,6 +2863,7 @@ codeunit 68583 "TP HRM Read Moves"
         Step('06 First', Answer + '|' + T.Lines."Line No.".Value() + '|' + T.Lines.Name.Value() + '|' + Log.Take() + '|' + Stored(), 'Yes|3|A3|G:3;F=:3;G:3;C:3;|1=A1,2=A2,3=A3,');
         T.Close();
         Step('close', Log.Take(), '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2787,6 +2890,7 @@ codeunit 68583 "TP HRM Read Moves"
         Step('06 Last', Answer + '|' + T."Line No.".Value() + '|' + T.Name.Value() + '|' + Log.Take() + '|' + Stored(), 'Yes|2|A2|C:2;C:2;G:2;F=:2;G:2;C:2;|1=A1,2=A2,3=A3,');
         T.Close();
         Step('close', Log.Take(), '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2813,6 +2917,7 @@ codeunit 68583 "TP HRM Read Moves"
         Step('06 First', Answer + '|' + T."Line No.".Value() + '|' + T.Name.Value() + '|' + Log.Take() + '|' + Stored(), 'Yes|3|A3|G:3;F=:3;G:3;C:3;|1=A1,2=A2,3=A3,');
         T.Close();
         Step('close', Log.Take(), '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2840,6 +2945,7 @@ codeunit 68583 "TP HRM Read Moves"
         Step('06 Last', Answer + '|' + T."Line No.".Value() + '|' + T.Name.Value() + '|' + Log.Take() + '|' + Stored(), 'Yes|3|A3|C:0;G:3;F=:3;G:3;C:3;|1=A1,2=A2,3=A3,');
         T.Close();
         Step('close', Log.Take(), '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2861,6 +2967,7 @@ codeunit 68583 "TP HRM Read Moves"
         Step('04 First', Answer + '|' + T."Line No.".Value() + '|' + T.Name.Value() + '|' + Log.Take(), 'Yes|1|A1|G:1;F=:1;G:1;C:1;');
         T.Close();
         Step('close', Log.Take(), '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2887,6 +2994,7 @@ codeunit 68583 "TP HRM Read Moves"
         Step('06 First', Answer + '|' + T."Line No.".Value() + '|' + T.Name.Value() + '|' + Log.Take() + '|' + Stored(), 'Yes|3|A3||1=A1,2=A2,3=A3,');
         T.Close();
         Step('close', Log.Take(), '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2914,6 +3022,7 @@ codeunit 68583 "TP HRM Read Moves"
         Step('06 Last', Answer + '|' + T."Line No.".Value() + '|' + T.Name.Value() + '|' + Log.Take() + '|' + Stored(), 'Yes|3|A3||1=A1,2=A2,3=A3,');
         T.Close();
         Step('close', Log.Take(), '');
+        Observer.Verify();
     end;
 
     local procedure Seed(Parts: Boolean; Rows: Integer)
