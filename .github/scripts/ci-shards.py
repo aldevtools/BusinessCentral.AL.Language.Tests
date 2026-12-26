@@ -346,7 +346,7 @@ def pack(costs, n):
 
 
 def slim_units(app, units):
-    """The units of `units` (unit_tests(app)) whose test files reach no listing of the whole app, by the rule slim-app.py applies to
+    """The units of `units` (unit_tests(app)) whose test codeunits reach no listing of the whole app, by the rule slim-app.py applies to
     a pull request and to a side app (reads_whole_app, the keep ratio): their shard may publish a slim app. The empty set when
     slim-app.py or its config is not there or fails: every shard then publishes the full app."""
     try:
@@ -362,8 +362,8 @@ def slim_units(app, units):
         out = set()
         for u, ids in units.items():
             seeds = {f for f in ids.values() if f in tree.files}
-            reached = sa.closure(tree, seeds, always, with_always=False)
-            if seeds and not sa.whole_app_reasons(tree, reached, config) \
+            start = sa.start_objects(tree, [], [{'id': i, 'file': f} for i, f in ids.items() if f in tree.files])
+            if seeds and not sa.whole_app_reasons(tree, sa.reached(tree, start), config) \
                     and len(sa.closure(tree, seeds, always)) <= config.get('max_keep_ratio', 0.6) * len(tree.files):
                 out.add(u)
         return out
