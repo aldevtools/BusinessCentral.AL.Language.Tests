@@ -2,6 +2,7 @@
 // TryFunction whose result is used (`if TryIt() then`, `Ok := TryIt()`), next to the same operation without one. In this app
 // because the triggers write inside the try scope (DisableWriteInsideTryFunctions=false).
 // Values measured on BC 28.5 only.
+// singleinstance-shared-on-purpose: five test codeunits use LT XTS Mode, and every test sets all of its variables (SetEarly, Start, SetFail) first.
 codeunit 81705 "LT XTS Mode"
 {
     SingleInstance = true;
