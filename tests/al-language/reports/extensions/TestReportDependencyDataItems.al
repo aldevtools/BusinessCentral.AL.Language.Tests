@@ -56,6 +56,12 @@ codeunit 50898 "RPT Dependency Tests"
             Error('The dependent column did not contain the owner row value.');
     end;
 
+    // The trigger trace of the reports "RPT Nested Proc Base" and "RPT Nested Data Base": con.* are the modify() triggers of the other app, own.* the triggers of the report's own app.
+    local procedure ExpectedNestedAddedTrace(): Text
+    begin
+        exit('con.headerBeforePre|own.headerPre=1|con.headerAfterPre|con.headerBeforePost|con.headerAfterPost|con.headerBeforePre|own.headerPre=2|con.headerAfterPre|con.headerBeforeAGR=1|con.headerAfterAGR=1|con.lineBeforePre[]|own.linePre|con.lineAfterPre[1..3]|con.lineBeforeAGR=2|own.line=2|con.lineAfterAGR=2|con.lineBeforeAGR=3|own.line=3|con.lineAfterAGR=3|con.lineBeforePost|own.linePost|con.lineAfterPost|con.headerBeforePost|con.headerAfterPost|');
+    end;
+
     local procedure Initialize()
     var
         Trace: Codeunit "RPT Dependency Trace";
@@ -64,8 +70,8 @@ codeunit 50898 "RPT Dependency Tests"
     end;
 
     [Test]
-    procedure Report_RunModalWithoutRequestPage_ModifyOfChildOfAddedItem_Observed()
-    // CLAIM: Observation only, nothing is asserted yet: which modify() triggers of another app run on a data item that the report's own app adds beside a nested base item, and on its child, on a report variable with UseRequestPage(false) and RunModal.
+    procedure Report_RunModalWithoutRequestPage_ModifyOfChildOfAddedItem_RunsConsumerTriggers()
+    // CLAIM: BC runs all six modify() triggers of another app on a data item that the report's own app adds beside a nested base item, and on its child: OnBefore and OnAfter of OnPreDataItem, OnAfterGetRecord and OnPostDataItem wrap the own triggers, for each run of the added item, and the child's OnAfterPreDataItem sees the SetRange that its own OnPreDataItem sets; on a report variable with UseRequestPage(false) and RunModal.
     var
         Trace: Codeunit "RPT Dependency Trace";
         Observer: Codeunit "Probe Observer";
@@ -75,12 +81,13 @@ codeunit 50898 "RPT Dependency Tests"
         NestedReport.UseRequestPage(false);
         NestedReport.RunModal();
         Observer.Observe('trace', Trace.Read());
-        Observer.Finish();
+        Observer.Expect('trace', ExpectedNestedAddedTrace());
+        Observer.Verify();
     end;
 
     [Test]
-    procedure Report_RunWithoutRequestPage_ModifyOfChildOfAddedItem_Observed()
-    // CLAIM: Observation only, nothing is asserted yet: the same modify() triggers on a report variable with UseRequestPage(false) and Run.
+    procedure Report_RunWithoutRequestPage_ModifyOfChildOfAddedItem_RunsConsumerTriggers()
+    // CLAIM: The same trigger trace as with RunModal on a report variable with UseRequestPage(false) and Run.
     var
         Trace: Codeunit "RPT Dependency Trace";
         Observer: Codeunit "Probe Observer";
@@ -90,12 +97,13 @@ codeunit 50898 "RPT Dependency Tests"
         NestedReport.UseRequestPage(false);
         NestedReport.Run();
         Observer.Observe('trace', Trace.Read());
-        Observer.Finish();
+        Observer.Expect('trace', ExpectedNestedAddedTrace());
+        Observer.Verify();
     end;
 
     [Test]
-    procedure Report_StaticRunModalWithoutRequestPage_ModifyOfChildOfAddedItem_Observed()
-    // CLAIM: Observation only, nothing is asserted yet: the same modify() triggers on the static Report.RunModal with the request page off.
+    procedure Report_StaticRunModalWithoutRequestPage_ModifyOfChildOfAddedItem_RunsConsumerTriggers()
+    // CLAIM: The same trigger trace on the static Report.RunModal with the request page off.
     var
         Trace: Codeunit "RPT Dependency Trace";
         Observer: Codeunit "Probe Observer";
@@ -103,12 +111,13 @@ codeunit 50898 "RPT Dependency Tests"
         Initialize();
         Report.RunModal(Report::"RPT Nested Proc Base", false);
         Observer.Observe('trace', Trace.Read());
-        Observer.Finish();
+        Observer.Expect('trace', ExpectedNestedAddedTrace());
+        Observer.Verify();
     end;
 
     [Test]
-    procedure Report_StaticRunWithoutRequestPage_ModifyOfChildOfAddedItem_Observed()
-    // CLAIM: Observation only, nothing is asserted yet: the same modify() triggers on the static Report.Run with the request page off.
+    procedure Report_StaticRunWithoutRequestPage_ModifyOfChildOfAddedItem_RunsConsumerTriggers()
+    // CLAIM: The same trigger trace on the static Report.Run with the request page off.
     var
         Trace: Codeunit "RPT Dependency Trace";
         Observer: Codeunit "Probe Observer";
@@ -116,12 +125,13 @@ codeunit 50898 "RPT Dependency Tests"
         Initialize();
         Report.Run(Report::"RPT Nested Proc Base", false);
         Observer.Observe('trace', Trace.Read());
-        Observer.Finish();
+        Observer.Expect('trace', ExpectedNestedAddedTrace());
+        Observer.Verify();
     end;
 
     [Test]
-    procedure Report_SaveAs_ColumnAndModifyOnChildOfAddedItem_Observed()
-    // CLAIM: Observation only, nothing is asserted yet: the trigger trace and the XML dataset columns when another app modifies a data item that the report's own app adds beside a nested base item, and modifies and adds a column to its child.
+    procedure Report_SaveAs_ColumnAndModifyOnChildOfAddedItem_KeepsColumnAndRunsTriggers()
+    // CLAIM: Report.SaveAs to XML returns true, runs the same trigger trace, and the dataset has the column that another app adds to the child of a data item that the report's own app adds beside a nested base item, next to the child's own column.
     var
         Trace: Codeunit "RPT Dependency Trace";
         Observer: Codeunit "Probe Observer";
@@ -146,7 +156,10 @@ codeunit 50898 "RPT Dependency Tests"
         end;
         Observer.Observe('trace', Trace.Read());
         Observer.Observe('columns', Columns);
-        Observer.Finish();
+        Observer.Expect('saved', 'true');
+        Observer.Expect('trace', ExpectedNestedAddedTrace());
+        Observer.Expect('columns', '<Column name="BaseChildNo">1</Column><Column name="BaseChildNo">1</Column><Column name="OwnerLineNo">2</Column><Column name="ConsumerLineNo">2</Column><Column name="OwnerLineNo">3</Column><Column name="ConsumerLineNo">3</Column>');
+        Observer.Verify();
     end;
 }
 
