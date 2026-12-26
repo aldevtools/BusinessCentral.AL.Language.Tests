@@ -1,0 +1,33 @@
+{
+  "id": "f901364c-c23b-52ad-b8da-f220343ca817",
+  "name": "AL Language Login Upgrade Fixture",
+  "publisher": "AL Language",
+  "version": "1.0.0.0",
+  "brief": "Fixture of the login Upgrade Tags probe (al-runner issues 10428, 10624): an OnAfterLogin subscriber that sets Upgrade Tags and fills a SingleInstance holder.",
+  "privacyStatement": "",
+  "EULA": "",
+  "help": "",
+  "url": "",
+  "logo": "",
+  "platform": "27.0.0.0",
+  "dependencies": [
+    {
+      "id": "63ca2fa4-4f03-4f2b-a480-172fef340d3f",
+      "name": "System Application",
+      "publisher": "Microsoft",
+      "version": "27.0.0.0"
+    }
+  ],
+  "screenshots": [],
+  "idRanges": [
+    {
+      "from": 98150,
+      "to": 98159
+    }
+  ],
+  "features": [
+    "NoImplicitWith"
+  ],
+  "runtime": "18.0",
+  "target": "Cloud"
+}

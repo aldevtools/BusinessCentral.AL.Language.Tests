@@ -1,7 +1,7 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/errorinfo/errorinfo-data-type
 // Scope: in-scope
 // Fixtures used: Probe Observer (69160); objects 80600-80606 below (self-contained)
-// Probe: corpus issue 652 (test handlers, dialogs and error texts), items 10, 14 and 15 (items 11 and 13 are pinned in errors/W5ErrorInfoUntouched.al and misc/lt-probes-needed-6/PnF23DecimalToIntegerParam.al), writer AZ.
+// Probe: corpus issue 652 (test handlers, dialogs and error texts), items 10, 14 and 15 (items 11 and 13 are pinned in datatypes/errorinfo/data-type/W5ErrorInfoUntouched.al and misc/lt-probes-needed-6/PnF23DecimalToIntegerParam.al), writer AZ.
 // BC versions: 27, 28, 29
 
 codeunit 80600 "LT AZ Throw Codeunit"

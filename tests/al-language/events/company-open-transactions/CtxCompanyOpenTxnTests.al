@@ -13,7 +13,7 @@
 // BC result: measured on BC 28.5, one Expect per cell.
 // BC 28 and later only: every cell starts a session, which needs TestIsolation = Disabled. BC 27 has no TestRunnerHub, so its legs run every codeunit
 //   under "Test Runner - Isol. Codeunit" (130450), which refuses StartSession (TestStartSessionNotAllowed, pinned by RQ_D03's #else branch in
-//   codeunits/run-onrun/RqIsolationModes.al; al-language run 51341699965 raised it in all 222 cells on 27.5).
+//   testing/requiredtestisolation/RqIsolationModes.al; al-language run in the CI of pull request 2510 raised it in all 222 cells on 27.5).
 #if BC28PLUS
 codeunit 70244 "LT CTX Tests"
 {

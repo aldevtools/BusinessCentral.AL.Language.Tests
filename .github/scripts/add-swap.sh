@@ -42,7 +42,7 @@ echo "add-swap: $total_mb MB of RAM, BC gets a cap once it runs"
 # 12 GB for BC leaves about 3.5 GB for SQL Server (limit 2 GB), the system and the runner process.
 cap_bc() {
   local id
-  for _ in $(seq 1 180); do
+  for _ in $(seq 1 360); do
     id="$(docker ps -q --filter label=com.docker.compose.service=bc | head -1)"
     # "healthy" means that the server runs, so .NET has read its limits.
     if [ -n "$id" ] && [ "$(docker inspect -f '{{.State.Health.Status}}' "$id")" = healthy ]; then
@@ -52,7 +52,10 @@ cap_bc() {
     fi
     sleep 5
   done
-  echo "add-swap: no healthy BC container within 15 minutes, no cap set"
+  # This loop's output goes to cap-bc.log, which no step prints. A line in the BC log with the hook's prefix is printed by the
+  # job's "[StartupHook]" step, so a missed cap is visible there.
+  echo "add-swap: no healthy BC container within 30 minutes, no cap set"
+  [ -z "$id" ] || docker exec "$id" sh -c 'echo "[StartupHook] add-swap: BC not healthy within 30 minutes, no memory cap set" > /proc/1/fd/1' || true
 }
 export -f cap_bc
 nohup setsid bash -c cap_bc > "${RUNNER_TEMP:-/tmp}/cap-bc.log" 2>&1 < /dev/null &

@@ -5,7 +5,7 @@
 //   79981 (above them) of the publisher of XApp B and of Format Address (365), System Initialization (150) and Company Triggers (2000000003).
 // Probe (al-runner issue 10531, follow-up of corpus pull request 2079): subscribers that name a Microsoft or dependency-app CODEUNIT by object
 //   id ([EventSubscriber(ObjectType::Codeunit, 150, 'OnAfterLogin', ...)]) next to subscribers that name it by name. Fixtures of the probe
-//   tests/al-language/events/subscriber-by-id/SbiCodeunitTests.al: each subscriber codeunit notes its tag. Tags: X* = XApp A, D* = XApp B,
+//   tests/al-language/datatypes/system/format/SbiCodeunitTests.al: each subscriber codeunit notes its tag. Tags: X* = XApp A, D* = XApp B,
 //   C* = XApp C, A* = the app under test; second letter I = by id, N = by name, SI / SN = by id / by name with SkipOnMissingLicense and
 //   SkipOnMissingPermission true, A/B/M/Z = the methods of the "mixed" codeunits (declared Zulu, Alpha, Mike, Bravo; two by id, two by name);
 //   AL / AH (third letter L / H) = app codeunit ids below (79952 - 79957) / above (79980, 79981) the dependency codeunits (79960 - 79978).

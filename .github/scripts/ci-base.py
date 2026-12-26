@@ -14,7 +14,8 @@ plan   prints the matrix of the job `base` ({"include": [...]}, the versions whe
        app themselves.
 ids    prints the app ids (lower case, comma separated) of the given app dirs: bc-linux's skip_publish_app_ids.
 check  fails when a job that uses the base does not start with the base's list, or tests an app of the base list that is not
-       its last app (bc-linux skips that test app's publish, so it must come after everything it depends on).
+       its last app (bc-linux skips that test app's publish, so it must come after everything it depends on). Also fails when a
+       job compiles the main app without need or next to BC (check_compile).
 """
 import argparse
 import json
@@ -23,6 +24,10 @@ import re
 import sys
 
 BASE_JOB = 'base'
+# The apps of the base are compiled before they are published, so its artifact also helps when its publish failed.
+COMPILED_APPS = "${{ needs.base.result != 'skipped' && format('compiled-apps-base-{0}', matrix.bc_version) || '' }}"
+# Inputs that go into a compile: with another value every app has another key and is compiled again.
+SAME_IN_BASE = ('bc_version', 'bc_country', 'preprocessor_symbols', 'al_tool_version', 'runtime_version', 'bc_artifact_url')
 
 
 def jobs(text):
@@ -107,6 +112,38 @@ def check(ci_text):
     return errors
 
 
+def value(job_text, name):
+    """The text of an input of a job, without quotes, or ''."""
+    m = re.search(r'^ {6}%s:[ \t]*(.*?)[ \t]*$' % re.escape(name), job_text, re.M)
+    return m.group(1).strip('"') if m else ''
+
+
+def check_compile(ci_text):
+    """COMPILE ONCE: the job base uploads its compiled apps, the jobs that wait for it take them (CONTRIBUTING.md, "Compile once")."""
+    all_jobs = jobs(ci_text)
+    base = all_jobs.get(BASE_JOB, '')
+    main_app = (app_dirs(base) or [''])[-1]
+    errors = []
+    for name in ('upload_compiled_apps', 'start_bc_after_compile'):
+        if value(base, name) != 'true':
+            errors.append('job %s must set %s: true' % (BASE_JOB, name))
+    for name, text in sorted(all_jobs.items()):
+        if name == BASE_JOB:
+            continue
+        # The compile of the main app needs 4.6 GB: never next to SQL Server and BC.
+        if main_app in app_dirs(text) and value(text, 'compile_first') != 'true':
+            errors.append('job %s compiles %s: it must set compile_first: true' % (name, main_app))
+    for name, text in sorted(users(all_jobs).items()):
+        if value(text, 'compiled_apps') != COMPILED_APPS:
+            errors.append('job %s must pass compiled_apps: %s' % (name, COMPILED_APPS))
+        if not re.search(r'^ {4}needs:.*\b%s\b' % BASE_JOB, text, re.M):
+            errors.append('job %s takes the apps of job %s but does not wait for it' % (name, BASE_JOB))
+        for key in SAME_IN_BASE:
+            if value(text, key) != value(base, key):
+                errors.append('job %s: %s differs from job %s, so no compiled app would be reused' % (name, key, BASE_JOB))
+    return errors
+
+
 def ids(dirs, repo='.'):
     out = []
     for d in dirs:
@@ -147,7 +184,8 @@ def main(argv=None):
         emit({'ids': ','.join(ids([x.strip() for x in args.dirs.splitlines() if x.strip()], args.repo))}, args.github)
     else:
         with open(args.ci_yml, encoding='utf-8') as f:
-            errors = check(f.read())
+            text = f.read()
+        errors = check(text) + check_compile(text)
         for e in errors:
             print('FAIL %s' % e)
         return 1 if errors else 0
