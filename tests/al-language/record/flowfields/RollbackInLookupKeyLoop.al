@@ -26,10 +26,10 @@ codeunit 93008 "REC FlowKey Rollback Tests"
         Observer.Observe('neglookup.Plain', RowsAfterRollback(true, 'modify', 'none', false));
         Observer.Observe('neglookup.CalcFields', RowsAfterRollback(true, 'modify', 'none', true));
         DeleteCommittedRows();
-        Observer.Expect('lookup.Plain', '@OwnRowModified_NothingWrittenInTheLoop.lookup.Plain@');
-        Observer.Expect('lookup.CalcFields', '@OwnRowModified_NothingWrittenInTheLoop.lookup.CalcFields@');
-        Observer.Expect('neglookup.Plain', '@OwnRowModified_NothingWrittenInTheLoop.neglookup.Plain@');
-        Observer.Expect('neglookup.CalcFields', '@OwnRowModified_NothingWrittenInTheLoop.neglookup.CalcFields@');
+        Observer.Expect('lookup.Plain', 'H2:H3,H4,H5,');
+        Observer.Expect('lookup.CalcFields', 'H2:H3,H4,H5,');
+        Observer.Expect('neglookup.Plain', 'H2:H3,H4,H5,');
+        Observer.Expect('neglookup.CalcFields', 'H2:H3,H4,H5,');
         Observer.Verify();
     end;
 
@@ -44,10 +44,10 @@ codeunit 93008 "REC FlowKey Rollback Tests"
         Observer.Observe('neglookup.Plain', RowsAfterRollback(true, 'modify', 'before', false));
         Observer.Observe('neglookup.CalcFields', RowsAfterRollback(true, 'modify', 'before', true));
         DeleteCommittedRows();
-        Observer.Expect('lookup.Plain', '@OwnRowModified_LookedUpRowWritten.lookup.Plain@');
-        Observer.Expect('lookup.CalcFields', '@OwnRowModified_LookedUpRowWritten.lookup.CalcFields@');
-        Observer.Expect('neglookup.Plain', '@OwnRowModified_LookedUpRowWritten.neglookup.Plain@');
-        Observer.Expect('neglookup.CalcFields', '@OwnRowModified_LookedUpRowWritten.neglookup.CalcFields@');
+        Observer.Expect('lookup.Plain', 'H2:H3,H4,H5,');
+        Observer.Expect('lookup.CalcFields', 'H2:H3,H4,H5,');
+        Observer.Expect('neglookup.Plain', 'H2:H3,H4,H5,');
+        Observer.Expect('neglookup.CalcFields', 'H2:H3,H4,H5,');
         Observer.Verify();
     end;
 
@@ -62,10 +62,10 @@ codeunit 93008 "REC FlowKey Rollback Tests"
         Observer.Observe('neglookup.Plain', RowsAfterRollback(true, 'modify', 'after', false));
         Observer.Observe('neglookup.CalcFields', RowsAfterRollback(true, 'modify', 'after', true));
         DeleteCommittedRows();
-        Observer.Expect('lookup.Plain', '@OwnRowModified_LookedUpRowWrittenAfterTheRollback.lookup.Plain@');
-        Observer.Expect('lookup.CalcFields', '@OwnRowModified_LookedUpRowWrittenAfterTheRollback.lookup.CalcFields@');
-        Observer.Expect('neglookup.Plain', '@OwnRowModified_LookedUpRowWrittenAfterTheRollback.neglookup.Plain@');
-        Observer.Expect('neglookup.CalcFields', '@OwnRowModified_LookedUpRowWrittenAfterTheRollback.neglookup.CalcFields@');
+        Observer.Expect('lookup.Plain', 'H2:H3,H4,H2,H5,');
+        Observer.Expect('lookup.CalcFields', 'H2:H3,H4,H2,H5,');
+        Observer.Expect('neglookup.Plain', 'H2:H3,H4,H2,H5,');
+        Observer.Expect('neglookup.CalcFields', 'H2:H3,H4,H2,H5,');
         Observer.Verify();
     end;
 
@@ -80,10 +80,10 @@ codeunit 93008 "REC FlowKey Rollback Tests"
         Observer.Observe('neglookup.Plain', RowsAfterRollback(true, 'insert', 'before', false));
         Observer.Observe('neglookup.CalcFields', RowsAfterRollback(true, 'insert', 'before', true));
         DeleteCommittedRows();
-        Observer.Expect('lookup.Plain', '@OwnRowInserted_LookedUpRowWritten.lookup.Plain@');
-        Observer.Expect('lookup.CalcFields', '@OwnRowInserted_LookedUpRowWritten.lookup.CalcFields@');
-        Observer.Expect('neglookup.Plain', '@OwnRowInserted_LookedUpRowWritten.neglookup.Plain@');
-        Observer.Expect('neglookup.CalcFields', '@OwnRowInserted_LookedUpRowWritten.neglookup.CalcFields@');
+        Observer.Expect('lookup.Plain', 'H2:H3,H4,H5,');
+        Observer.Expect('lookup.CalcFields', 'H2:H3,H4,H5,');
+        Observer.Expect('neglookup.Plain', 'H2:H3,H4,H5,');
+        Observer.Expect('neglookup.CalcFields', 'H2:H3,H4,H5,');
         Observer.Verify();
     end;
 
@@ -98,10 +98,10 @@ codeunit 93008 "REC FlowKey Rollback Tests"
         Observer.Observe('neglookup.Plain', RowsAfterRollback(true, 'delete', 'before', false));
         Observer.Observe('neglookup.CalcFields', RowsAfterRollback(true, 'delete', 'before', true));
         DeleteCommittedRows();
-        Observer.Expect('lookup.Plain', '@OwnRowDeleted_LookedUpRowWritten.lookup.Plain@');
-        Observer.Expect('lookup.CalcFields', '@OwnRowDeleted_LookedUpRowWritten.lookup.CalcFields@');
-        Observer.Expect('neglookup.Plain', '@OwnRowDeleted_LookedUpRowWritten.neglookup.Plain@');
-        Observer.Expect('neglookup.CalcFields', '@OwnRowDeleted_LookedUpRowWritten.neglookup.CalcFields@');
+        Observer.Expect('lookup.Plain', 'H2:H3,H4,H5,');
+        Observer.Expect('lookup.CalcFields', 'H2:H3,H4,H5,');
+        Observer.Expect('neglookup.Plain', 'H2:H3,H4,H5,');
+        Observer.Expect('neglookup.CalcFields', 'H2:H3,H4,H5,');
         Observer.Verify();
     end;
 
@@ -116,10 +116,10 @@ codeunit 93008 "REC FlowKey Rollback Tests"
         Observer.Observe('neglookup.Plain', RowsAfterRollback(true, 'modify', 'own', false));
         Observer.Observe('neglookup.CalcFields', RowsAfterRollback(true, 'modify', 'own', true));
         DeleteCommittedRows();
-        Observer.Expect('lookup.Plain', '@OwnRowModifiedAgain_InTheLoop.lookup.Plain@');
-        Observer.Expect('lookup.CalcFields', '@OwnRowModifiedAgain_InTheLoop.lookup.CalcFields@');
-        Observer.Expect('neglookup.Plain', '@OwnRowModifiedAgain_InTheLoop.neglookup.Plain@');
-        Observer.Expect('neglookup.CalcFields', '@OwnRowModifiedAgain_InTheLoop.neglookup.CalcFields@');
+        Observer.Expect('lookup.Plain', 'H2:H3,H4,H5,');
+        Observer.Expect('lookup.CalcFields', 'H2:H3,H4,H5,');
+        Observer.Expect('neglookup.Plain', 'H2:H3,H4,H5,');
+        Observer.Expect('neglookup.CalcFields', 'H2:');
         Observer.Verify();
     end;
 
