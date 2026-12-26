@@ -11,6 +11,9 @@
 // report/lt-ch-report-leads/ChReportLeads.al:133-146.
 // BC 27.5-29.0: the handler reaches the extension's field on the empty base page; SaveValues stores and restores both extension
 // fields (base array element and own global), Cancel stores nothing, and the stored values reach the next test of the codeunit.
+// (c) addfirst(Content) on a base request page declared as `layout { }`, and on one with an empty `area(Content)` (the
+//     control); both base reports are in AL Language XApp A (tests/al-language-xapp-a/Y42XaRequestPageContent.al).
+//     On both pages the handler reaches the field and reads false, and OnPreReport of the extension sees the true set there.
 
 table 92825 "LT Y42 Rx Row"
 {
@@ -69,6 +72,54 @@ reportextension 92820 "LT Y42 Rx Empty Rp Ext" extends "LT Y42 Xa Empty Rp"
     trigger OnPostReport()
     begin
         L.Add('ext post flag=' + Format(Flag));
+    end;
+
+    var
+        L: Codeunit "LT Y42 Rx Log";
+        Flag: Boolean;
+}
+
+// local object: extends the base report without a layout area; the extension shape is what the test checks.
+reportextension 69750 "LT Y42 Rx Addfirst Empty Ext" extends "LT Y42 Xa Empty Layout Rp"
+{
+    requestpage
+    {
+        layout
+        {
+            addfirst(Content)
+            {
+                field(FlagCtl; Flag) { ApplicationArea = All; }
+            }
+        }
+    }
+
+    trigger OnPreReport()
+    begin
+        L.Add('ext pre flag=' + Format(Flag, 0, 9));
+    end;
+
+    var
+        L: Codeunit "LT Y42 Rx Log";
+        Flag: Boolean;
+}
+
+// local object: the same extension on the control report with an empty area(Content).
+reportextension 69751 "LT Y42 Rx Addfirst Area Ext" extends "LT Y42 Xa Empty Area Rp"
+{
+    requestpage
+    {
+        layout
+        {
+            addfirst(Content)
+            {
+                field(FlagCtl; Flag) { ApplicationArea = All; }
+            }
+        }
+    }
+
+    trigger OnPreReport()
+    begin
+        L.Add('ext pre flag=' + Format(Flag, 0, 9));
     end;
 
     var
@@ -376,10 +427,90 @@ codeunit 92832 "LT Y42 Rx Request Page"
         Observer.Verify();
     end;
 
+    // addfirst(Content) on a base request page declared as layout { }, report of another app.
+    [Test]
+    [HandlerFunctions('EmptyLayoutHandler')]
+    procedure RXR_EmptyLayout_AddfirstContent_HandlerSetsExtensionField()
+    // CLAIM: with a base request page declared as an empty layout in another app, a reportextension's addfirst(Content) field reads false in the handler, and the true set there is what OnPreReport of the extension reads.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Seed();
+        Exec(Observer, 'run', 0, Report::"LT Y42 Xa Empty Layout Rp");
+        Observer.Expect('run ok', 'Yes');
+        Observer.Expect('run error|text', '');
+        Observer.Expect('run error|code', '');
+        Observer.Expect('run log', 'h flag=false;ext pre flag=true;');
+        Observer.Verify();
+    end;
+
+    // The control: the same extension on a base request page with an empty area(Content).
+    [Test]
+    [HandlerFunctions('EmptyAreaHandler')]
+    procedure RXR_EmptyContentArea_AddfirstContent_HandlerSetsExtensionField()
+    // CLAIM: with a base request page holding an empty area(Content) in another app, a reportextension's addfirst(Content) field reads false in the handler, and the true set there is what OnPreReport of the extension reads.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Seed();
+        Exec(Observer, 'run', 0, Report::"LT Y42 Xa Empty Area Rp");
+        Observer.Expect('run ok', 'Yes');
+        Observer.Expect('run error|text', '');
+        Observer.Expect('run error|code', '');
+        Observer.Expect('run log', 'h flag=false;ext pre flag=true;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure RXR_EmptyLayout_AddfirstContent_NoReqWindow_FieldReadsFalse()
+    // CLAIM: without the request page, a run of the base report with a request page declared as an empty layout in another app succeeds, and OnPreReport of the extension reads its addfirst(Content) field as false.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Seed();
+        Exec(Observer, 'run', 1, Report::"LT Y42 Xa Empty Layout Rp");
+        Observer.Expect('run ok', 'Yes');
+        Observer.Expect('run error|text', '');
+        Observer.Expect('run error|code', '');
+        Observer.Expect('run log', 'ext pre flag=false;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure RXR_EmptyContentArea_AddfirstContent_NoReqWindow_FieldReadsFalse()
+    // CLAIM: without the request page, a run of the base report with a request page holding an empty area(Content) in another app succeeds, and OnPreReport of the extension reads its addfirst(Content) field as false.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Seed();
+        Exec(Observer, 'run', 1, Report::"LT Y42 Xa Empty Area Rp");
+        Observer.Expect('run ok', 'Yes');
+        Observer.Expect('run error|text', '');
+        Observer.Expect('run error|code', '');
+        Observer.Expect('run log', 'ext pre flag=false;');
+        Observer.Verify();
+    end;
+
     [RequestPageHandler]
     procedure EmptyRpHandler(var RP: TestRequestPage "LT Y42 Xa Empty Rp")
     begin
         L.Add('h flag=' + RP.FlagCtl.Value());
+        RP.FlagCtl.SetValue(true);
+        RP.OK().Invoke();
+    end;
+
+    [RequestPageHandler]
+    procedure EmptyLayoutHandler(var RP: TestRequestPage "LT Y42 Xa Empty Layout Rp")
+    begin
+        L.Add('h flag=' + Format(RP.FlagCtl.AsBoolean(), 0, 9));
+        RP.FlagCtl.SetValue(true);
+        RP.OK().Invoke();
+    end;
+
+    [RequestPageHandler]
+    procedure EmptyAreaHandler(var RP: TestRequestPage "LT Y42 Xa Empty Area Rp")
+    begin
+        L.Add('h flag=' + Format(RP.FlagCtl.AsBoolean(), 0, 9));
         RP.FlagCtl.SetValue(true);
         RP.OK().Invoke();
     end;

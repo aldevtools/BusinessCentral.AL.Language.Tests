@@ -1118,6 +1118,7 @@ stem	area
 2513-testrequestpage-typed-on-xmlport	xmlports
 2514-currreport-requestoptionspage	reports
 2525-reportext-addlast-content-empty-requestpage-same-app	reports
+2526-reportext-addfirst-content-empty-requestpage-same-app	reports
 2540-option-initvalue-single-quoted	types
 2541-option-initvalue-single-quoted-plain	types
 2542-enum-initvalue-unknown-member	types
