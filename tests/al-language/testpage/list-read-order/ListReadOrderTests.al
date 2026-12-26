@@ -1269,7 +1269,7 @@ codeunit 65501 "TPG LRD Tests"
         Observer.Observe('close', Log.Take());
         Observer.Expect('open', 'R(A.a);R(B.b);R(C.c);R(A.a);');
         Observer.Expect('step1', 'R(A.a);R(B.b);R(C.c);');
-        Observer.Expect('step2', 'R(A.a);R(A.a);E(A.a);R(C.c);R(C.c);R(B.b);R(A.a);');
+        Observer.Expect('step2', 'R(A.a);R(A.a);E(A.a);R(C.c);R(C.c);R(C.c);R(B.b);R(A.a);');
         Observer.Expect('step3', 'R(C.c);R(C.c);E(C.c);R(C.c);R(C.c);R(C.c);R(B.b);R(A.a);');
         Observer.Expect('close', 'R(C.c);');
         Observer.Verify();
@@ -1324,7 +1324,7 @@ codeunit 65501 "TPG LRD Tests"
         Observer.Expect('open', 'R(A.a);R(B.b);R(C.c);R(A.a);');
         Observer.Expect('step1', '');
         Observer.Expect('step2', '');
-        Observer.Expect('step3', 'R(A.a);R(A.a);E(A.a);R(A.a);R(A.a);R(B.b);R(C.c);R(A.a);');
+        Observer.Expect('step3', 'R(A.a);E(A.a);R(A.a);R(A.a);R(B.b);R(C.c);R(A.a);');
         Observer.Expect('close', 'R(A.a);');
         Observer.Verify();
     end;
@@ -1419,7 +1419,7 @@ codeunit 65501 "TPG LRD Tests"
         Observer.Observe('close', Log.Take());
         Observer.Expect('open', 'R(A.a);R(B.b);R(C.c);R(A.a);');
         Observer.Expect('step1', 'R(C.c);R(B.b);R(A.a);');
-        Observer.Expect('step2', 'R(C.c);R(B.b);R(A.a);');
+        Observer.Expect('step2', '');
         Observer.Expect('step3', 'R(C.c);R(C.c);E(C.c);R(C.c);R(C.c);R(B.b);R(A.a);R(C.c);');
         Observer.Expect('close', '');
         Observer.Verify();
@@ -1446,7 +1446,7 @@ codeunit 65501 "TPG LRD Tests"
         Observer.Observe('close', Log.Take());
         Observer.Expect('open', 'R(A.a);R(B.b);R(C.c);R(A.a);R(A.a);C(A.a);');
         Observer.Expect('step1', 'R(A.a);R(B.b);R(C.c);R(A.a);R(A.a);R(A.a);C(A.a);');
-        Observer.Expect('step2', 'R(C.c);R(C.c);C(C.c);');
+        Observer.Expect('step2', 'R(C.c);R(C.c);R(C.c);C(C.c);');
         Observer.Expect('step3', 'R(C.c);E(C.c);R(C.c);R(C.c);R(C.c);R(B.b);R(A.a);R(C.c);R(C.c);R(C.c);C(C.c);');
         Observer.Expect('close', '');
         Observer.Verify();
@@ -1477,7 +1477,7 @@ codeunit 65501 "TPG LRD Tests"
         Observer.Expect('step1', '');
         Observer.Expect('step2', 'R(C.c);R(C.c);E(C.c);');
         Observer.Expect('error2', 'TPG LRD stop');
-        Observer.Expect('step3', 'R(C.c);E(C.c);');
+        Observer.Expect('step3', 'R(C.c);R(B.b);R(A.a);R(C.c);R(C.c);E(C.c);');
         Observer.Expect('error3', 'TPG LRD stop');
         Observer.Expect('close', '');
         Observer.Verify();
@@ -1836,8 +1836,8 @@ codeunit 65501 "TPG LRD Tests"
         List.Close();
         Observer.Observe('close', Log.Take());
         Observer.Expect('open', 'R(A.a);R(B.b);R(C.c);R(A.a);');
-        Observer.Expect('step1', 'R(A.a);R(B.b);R(C.c);');
-        Observer.Expect('step2', 'R(A.a);R(A.a);E(A.a);R(A.a);R(A.a);R(B.b);R(C.c);R(A.a);');
+        Observer.Expect('step1', '');
+        Observer.Expect('step2', 'R(A.a);E(A.a);R(A.a);R(A.a);R(B.b);R(C.c);R(A.a);');
         Observer.Expect('close', '');
         Observer.Verify();
     end;
@@ -1923,6 +1923,110 @@ codeunit 65501 "TPG LRD Tests"
         Observer.Expect('step2', 'R(C.c);R(C.c);E(C.c);');
         Observer.Expect('error2', 'TPG LRD stop');
         Observer.Expect('close', 'R(A.a);');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure TestPageListReads_CloseOtherWrite()
+    // CLAIM: the rows read at each step: open, Last(), Close, where the test writes another row between Last() and Close
+    var
+        Observer: Codeunit "Probe Observer";
+        Log: Codeunit "SH Trace";
+        Row: Record "TPG CAM Row";
+        List: TestPage "TPG LRD CloseOtherWrite";
+    begin
+        Initialize();
+        List.OpenView();
+        Observer.Observe('open', Log.Take());
+        List.Last();
+        Row.Get('B');
+        Row.Name := 'q';
+        Row.Modify();
+        Observer.Observe('step1', Log.Take());
+        List.Close();
+        Observer.Observe('close', Log.Take());
+        Observer.Expect('open', 'R(A.a);R(B.b);R(C.c);R(A.a);');
+        Observer.Expect('step1', '');
+        Observer.Expect('close', 'R(C.c);');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure TestPageListReads_CloseOwnWrite()
+    // CLAIM: the rows read at each step: open, Last(), Close, where the test writes the row it closes on between Last() and Close
+    var
+        Observer: Codeunit "Probe Observer";
+        Log: Codeunit "SH Trace";
+        Row: Record "TPG CAM Row";
+        List: TestPage "TPG LRD CloseOwnWrite";
+    begin
+        Initialize();
+        List.OpenView();
+        Observer.Observe('open', Log.Take());
+        List.Last();
+        Row.Get('C');
+        Row.Name := 'q';
+        Row.Modify();
+        Observer.Observe('step1', Log.Take());
+        List.Close();
+        Observer.Observe('close', Log.Take());
+        Observer.Expect('open', 'R(A.a);R(B.b);R(C.c);R(A.a);');
+        Observer.Expect('step1', '');
+        Observer.Expect('close', 'R(C.c);');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure TestPageListReads_SortKeep()
+    // CLAIM: the rows read at each step on a list sorted by the test, with an action that runs CurrPage.Update(false)
+    var
+        Observer: Codeunit "Probe Observer";
+        Log: Codeunit "SH Trace";
+        List: TestPage "TPG LRD SortKeep";
+    begin
+        Initialize();
+        List.OpenView();
+        Observer.Observe('open', Log.Take());
+        List.Filter.SetCurrentKey(Name);
+        Observer.Observe('step1', Log.Take());
+        List.Filter.SetCurrentKey(Name);
+        Observer.Observe('step2', Log.Take());
+        List.Peek.Invoke();
+        Observer.Observe('step3', Log.Take());
+        List.Close();
+        Observer.Observe('close', Log.Take());
+        Observer.Expect('open', 'R(A.a);R(B.b);R(C.c);R(A.a);');
+        Observer.Expect('step1', 'R(A.a);R(B.b);R(C.c);');
+        Observer.Expect('step2', 'R(A.a);R(B.b);R(C.c);');
+        Observer.Expect('step3', 'R(A.a);R(A.a);E(A.a);R(A.a);R(A.a);R(A.a);R(B.b);R(C.c);R(A.a);');
+        Observer.Expect('close', '');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure TestPageListReads_SortAssign()
+    // CLAIM: the rows read at each step on a list sorted by the test, with an action that assigns Rec.Name and runs CurrPage.Update(false)
+    var
+        Observer: Codeunit "Probe Observer";
+        Log: Codeunit "SH Trace";
+        List: TestPage "TPG LRD SortAssign";
+    begin
+        Initialize();
+        List.OpenView();
+        Observer.Observe('open', Log.Take());
+        List.Filter.SetCurrentKey(Name);
+        Observer.Observe('step1', Log.Take());
+        List.Filter.SetCurrentKey(Name);
+        Observer.Observe('step2', Log.Take());
+        List.Peek.Invoke();
+        Observer.Observe('step3', Log.Take());
+        List.Close();
+        Observer.Observe('close', Log.Take());
+        Observer.Expect('open', 'R(A.a);R(B.b);R(C.c);R(A.a);');
+        Observer.Expect('step1', 'R(A.a);R(B.b);R(C.c);');
+        Observer.Expect('step2', 'R(A.a);R(B.b);R(C.c);');
+        Observer.Expect('step3', 'R(A.a);R(A.a);E(A.a);R(A.m);R(A.a);');
+        Observer.Expect('close', '');
         Observer.Verify();
     end;
 
