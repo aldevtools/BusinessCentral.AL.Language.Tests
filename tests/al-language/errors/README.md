@@ -8,6 +8,7 @@ Error, asserterror, ErrorInfo, collected errors, GetLastError*, TryFunction and 
 - `error-texts/`: the texts of runtime errors (14 AL files).
 - `errorinfo/`: ErrorInfo and error notifications (13 AL files).
 - `last-error/`: GetLastError* and call stacks (19 AL files).
+- `tryfunction/`: the result of a TryFunction declared in an extension object (1 AL file).
 
 A new topic gets a line here in the same pull request (standing rule 8 in CONTRIBUTING.md).
 
@@ -27,7 +28,7 @@ A new topic gets a line here in the same pull request (standing rule 8 in CONTRI
 ## Other apps
 
 - Same area in other apps (only what cannot compile in the Cloud app): none.
-- Must-not-compile cases (6, in `tests/must-not-compile/cases/`, listed by `tests/must-not-compile/areas.tsv`): `0068-trigger-function-with-return-value`, `0110-getlasterrorobject-is-onprem`, `1372-tryfunction-explicit-return-value`, `1384-tryfunction-implements-interface`, `1752-tryfunction-implements-interface-method`, `1760-tryfunction-explicit-exit-value`.
+- Must-not-compile cases (7, in `tests/must-not-compile/cases/`, listed by `tests/must-not-compile/areas.tsv`): `0068-trigger-function-with-return-value`, `0110-getlasterrorobject-is-onprem`, `1372-tryfunction-explicit-return-value`, `1384-tryfunction-implements-interface`, `1752-tryfunction-implements-interface-method`, `1760-tryfunction-explicit-exit-value`, `6223-tryfunction-result-assigned-to-other-type`.
 
 ## Adding a test
 

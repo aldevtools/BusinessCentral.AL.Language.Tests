@@ -2939,3 +2939,4 @@ stem	area
 6220-handlerfunctions-one-character	ui-handlers
 6221-handlerfunctions-character-test-method	ui-handlers
 6222-handlerfunctions-character-other-routines	ui-handlers
+6223-tryfunction-result-assigned-to-other-type	errors
