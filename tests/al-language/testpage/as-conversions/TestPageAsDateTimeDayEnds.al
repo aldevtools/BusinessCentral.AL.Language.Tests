@@ -61,10 +61,10 @@ codeunit 69656 "LT ADS Time Tests"
 
     local procedure Read(Which: Text)
     var
-        Answer: Text;
+        Value: DateTime;
     begin
-        if TryRead(Which, Answer) then
-            Observer.Observe(Which, 'ok ' + Answer)
+        if TryRead(Which, Value) then
+            Observer.Observe(Which, 'ok ' + Describe(Value))
         else
             Observer.ObserveError(Which);
     end;
@@ -76,7 +76,22 @@ codeunit 69656 "LT ADS Time Tests"
     begin
         if not TryParts(Value, Parts) then
             Parts := ' parts ' + GetLastErrorCode();
-        exit(Format(Value, 0, 9) + ' zero=' + Format(Value = 0DT) + Parts);
+        exit(Formatted(Value) + ' zero=' + Format(Value = 0DT) + Parts);
+    end;
+
+    local procedure Formatted(Value: DateTime): Text
+    var
+        Result: Text;
+    begin
+        if TryFormat(Value, Result) then
+            exit(Result);
+        exit('format?' + GetLastErrorCode());
+    end;
+
+    [TryFunction]
+    local procedure TryFormat(Value: DateTime; var Result: Text)
+    begin
+        Result := Format(Value, 0, 9);
     end;
 
     [TryFunction]
@@ -86,15 +101,15 @@ codeunit 69656 "LT ADS Time Tests"
     end;
 
     [TryFunction]
-    local procedure TryRead(Which: Text; var Answer: Text)
+    local procedure TryRead(Which: Text; var Value: DateTime)
     begin
         case Which of
             'TimeMidnight':
-                Answer := P.TimeMidnight.Value() + ' ' + Describe(P.TimeMidnight.AsDateTime());
+                Value := P.TimeMidnight.AsDateTime();
             'TimeEarly':
-                Answer := P.TimeEarly.Value() + ' ' + Describe(P.TimeEarly.AsDateTime());
+                Value := P.TimeEarly.AsDateTime();
             'TimeLate':
-                Answer := P.TimeLate.Value() + ' ' + Describe(P.TimeLate.AsDateTime());
+                Value := P.TimeLate.AsDateTime();
         end;
     end;
 }

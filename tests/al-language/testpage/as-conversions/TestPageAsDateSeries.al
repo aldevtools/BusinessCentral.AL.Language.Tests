@@ -288,20 +288,20 @@ codeunit 69655 "LT ADS Series Tests"
 
     local procedure Read(Item: Text)
     var
-        Answer: Text;
+        Value: Date;
     begin
-        if TryNum(Answer) then
-            Observer.Observe(Item, 'ok ' + Answer)
+        if TryNum(Value) then
+            Observer.Observe(Item, 'ok ' + Describe(Value))
         else
             ObserveRaised(Item);
     end;
 
     local procedure ReadBig(Item: Text)
     var
-        Answer: Text;
+        Value: Date;
     begin
-        if TryBig(Answer) then
-            Observer.Observe(Item, 'ok ' + Answer)
+        if TryBig(Value) then
+            Observer.Observe(Item, 'ok ' + Describe(Value))
         else
             ObserveRaised(Item);
     end;
@@ -317,9 +317,9 @@ codeunit 69655 "LT ADS Series Tests"
     end;
 
     [TryFunction]
-    local procedure TryNum(var Answer: Text)
+    local procedure TryNum(var Value: Date)
     begin
-        Answer := Describe(P.Num.AsDate());
+        Value := P.Num.AsDate();
     end;
 
     // The date, and whether BC holds it as a closing date; the check is trapped so that it cannot hide the value.
@@ -330,10 +330,25 @@ codeunit 69655 "LT ADS Series Tests"
         if Value = 0D then
             exit('0D');
         if not TryClosing(Value, Closing) then
-            exit(Format(Value, 0, 9) + ' closing?' + GetLastErrorCode());
+            exit(Formatted(Value) + ' closing?' + GetLastErrorCode());
         if Closing then
-            exit(Format(NormalDate(Value), 0, 9) + ' closing');
-        exit(Format(Value, 0, 9));
+            exit(Formatted(NormalDate(Value)) + ' closing');
+        exit(Formatted(Value));
+    end;
+
+    local procedure Formatted(Value: Date): Text
+    var
+        Result: Text;
+    begin
+        if TryFormat(Value, Result) then
+            exit(Result);
+        exit('format?' + GetLastErrorCode());
+    end;
+
+    [TryFunction]
+    local procedure TryFormat(Value: Date; var Result: Text)
+    begin
+        Result := Format(Value, 0, 9);
     end;
 
     [TryFunction]
@@ -343,8 +358,8 @@ codeunit 69655 "LT ADS Series Tests"
     end;
 
     [TryFunction]
-    local procedure TryBig(var Answer: Text)
+    local procedure TryBig(var Value: Date)
     begin
-        Answer := Describe(P.BigNum.AsDate());
+        Value := P.BigNum.AsDate();
     end;
 }
