@@ -29,3 +29,7 @@ A new topic gets a line here in the same pull request (standing rule 8 in CONTRI
 5. Renaming a test or a codeunit, or renumbering a codeunit, needs a line in `tests/rename-map.tsv`. Read the standing rules in `CONTRIBUTING.md` first.
 
 - `management-properties/`: neutral public-API and page contracts reproduced from AL Runner reports.
+- `JsonArrayCopySharing<Type>.al`: which variables share a Json value after CopyArray, by-value arrays, assignment, parameters and collections.
+- `JsonArrayCopySharingWrites.al`: ReadFrom(InStream), ReadFromYaml, SetValueToNull, SetValueToUndefined and a failed ReadFrom on a CopyArray or by-value array element.
+- `JsonVariableObjectAndNode.al`: what is one variable and what only shares a value; the place (Path, IndexOf) of a scalar a variable added; Format 9 of a value nobody assigned.
+- `JsonNullFormatIndexOfAndReturns.al`: Format of a null JsonToken, IndexOf of an added element, writes on a return value.
