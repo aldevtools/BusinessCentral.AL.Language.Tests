@@ -508,8 +508,9 @@ codeunit 69815 "PA Misc Contracts"
         // support app (CONTRIBUTING.md, "Support app") did, 11 since cross-app fixture D (the long list probe) did. Dependencies() lists the apps in ascending app id order (the earlier
         // entries were already in that order), 12 since the fixture TX T (cross-app table extension order) did, 17 since the five
         // twin apps (FieldNo cells of table twins) did.
-        O.Expect('dependencies_count', '17');
+        O.Expect('dependencies_count', '21');
         O.Expect('dependency_AL Language XApp C', '{0DF0FADC-D339-4B0F-A1D5-51DC51F10900} Bravo Probe Publisher');
+        O.Expect('dependency_AL Language XApp Xliff DeDe', '{2B8F6A30-91D4-4C75-B3E8-6A05D7F1C924} Xliff Probe Publisher');
         O.Expect('dependency_AL Language Coverage Tests Support', '{3F6A9C52-8D1E-4B7A-9C40-5E2B7D1A6F38} AL Language Support');
         O.Expect('dependency_Permissions Mock', '{40860557-A18D-42AD-AECB-22B7DD80DC80} Microsoft');
         O.Expect('dependency_Base Application', '{437DBF0E-84FF-417A-965D-ED2BB9650972} Microsoft');
@@ -519,11 +520,14 @@ codeunit 69815 "PA Misc Contracts"
         O.Expect('dependency_AL Language Twin Gamma', '{7A3C0000-0000-0000-0000-000000000003} Gamma Twin Publisher');
         O.Expect('dependency_AL Language Twin Delta', '{7A3C0000-0000-0000-0000-000000000004} Delta Twin Publisher');
         O.Expect('dependency_AL Language Twin Ext', '{7A3C0000-0000-0000-0000-000000000005} Ext Twin Publisher');
+        O.Expect('dependency_AL Language XApp Xliff DeAt', '{7C1D4E2A-5B93-4F60-8A17-3E9D0C6B2F41} Xliff Probe Publisher');
+        O.Expect('dependency_AL Language XApp Xliff Both', '{93F5B2C8-7E0A-4D19-A6C4-0B8E1D37F5A2} Xliff Probe Publisher');
         O.Expect('dependency_System Application Test Library', '{9856AE4F-D1A7-46EF-89BB-6EF056398228} Microsoft');
         O.Expect('dependency_AL Language TX T', '{B0000000-0000-4000-8000-000000000001} Probe Publisher');
         O.Expect('dependency_Application', '{C1335042-3002-4257-BF8A-75C898CCB1B8} Microsoft');
         O.Expect('dependency_AL Language XApp B', '{C87CED6D-11A6-4AD2-87C7-AC10083D0A2F} Zulu Probe Publisher');
         O.Expect('dependency_AL Language XApp A', '{CD6A4292-F27B-4AF9-89BC-15A5956F5C71} AL Language');
+        O.Expect('dependency_AL Language XApp Xliff De', '{E4A09D57-3C26-48B1-9F7A-D15B82C0A63E} Xliff Probe Publisher');
         O.Expect('dependency_AL Language XApp D', '{E92BE076-DE11-44ED-895E-17031341DF29} Mike Probe Publisher');
         O.Expect('dependency_AL Internals Test Fixture', '{F1E2D3C4-B5A6-7890-FEDC-BA9876543210} AL Language');
         O.Verify();
