@@ -1,9 +1,11 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/testfield/testfield-asdate-method
 // Scope: in-scope
 // Fixtures used: Probe Observer (69160)
-// local object: the page under test binds an Integer and a BigInteger variable whose values the test writes.
+// local object: the pages under test bind Integer, BigInteger and Time variables whose values the test writes or opens with.
 // Probe: what TestPage field AsDate() answers or raises for a control that holds a whole number, over a dense series of
-//   numbers (al-runner 11458). Follows TestPageAsConversionVars.al, where 0, 1 and 1000 give a date and 5 and -5 raise.
+//   numbers (al-runner 11458), and what AsDateTime() answers for a Time at the ends of a day. Follows
+//   TestPageAsConversionVars.al, where 1 and 1000 give a date, 0 gives none and 5 and -5 raise.
+// Not measured: a session time zone other than UTC (a background session cannot open a TestPage).
 // BC versions: 27-29
 
 page 69655 "LT ADS Numbers"
@@ -147,6 +149,102 @@ codeunit 69655 "LT ADS Series Tests"
     end;
 
     [Test]
+    procedure TestField_AsDate_WholeSeries_LowerEdge()
+    begin
+        Series('730,731,732,733,734,735,736,737,738,739,740,741,742,743,744,745,746,747,748,749,750,751,752,753,754,755,756,757,758,759,760,761,762,763,764,765,766,767,768,769');
+    end;
+
+    [Test]
+    procedure TestField_AsDate_WholeSeries_LowerEdge_More1()
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    procedure TestField_AsDate_WholeSeries_LowerEdge_More2()
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    procedure TestField_AsDate_WholeSeries_LowerEdge_More3()
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    procedure TestField_AsDate_WholeSeries_LowerEdgeRest()
+    begin
+        Series('770,771,772,773,774,775,776,777,778,779,780,781,782,783,784,785,786,787,788,789,790,791,792,793,794,795,796,797,798,799,800,801,802,803,804,805');
+    end;
+
+    [Test]
+    procedure TestField_AsDate_WholeSeries_LowerEdgeRest_More1()
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    procedure TestField_AsDate_WholeSeries_LowerEdgeRest_More2()
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    procedure TestField_AsDate_WholeSeries_LowerEdgeRest_More3()
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    procedure TestField_AsDate_WholeSeries_UpperEdge()
+    begin
+        Series('3652060,3652061,4000000,5000000,6000000,7000000,7304000,7304845,7304846,7304847,7304848,7304849,7304850,7304851,7304852,7304853,7304854,7304855,7304856,7305000,7400000,8000000,9000000,9999999');
+    end;
+
+    [Test]
+    procedure TestField_AsDate_WholeSeries_UpperEdge_More1()
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    procedure TestField_AsDate_WholeSeries_UpperEdge_More2()
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    procedure TestField_AsDate_WholeSeries_UpperEdge_More3()
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    procedure TestField_AsDate_WholeSeries_MoreMidRange()
+    begin
+        Series('100001,100002,1234567,1234568,2000001,3000000,3333333,5555555');
+    end;
+
+    [Test]
+    procedure TestField_AsDate_WholeSeries_MoreMidRange_More1()
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    procedure TestField_AsDate_WholeSeries_MoreMidRange_More2()
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    procedure TestField_AsDate_WholeSeries_MoreMidRange_More3()
+    begin
+        Observer.More();
+    end;
+
+    [Test]
     procedure TestField_AsDate_WholeBig_ResultPerValue()
     var
         Value: BigInteger;
@@ -222,12 +320,96 @@ codeunit 69655 "LT ADS Series Tests"
     [TryFunction]
     local procedure TryNum(var Answer: Text)
     begin
-        Answer := Format(P.Num.AsDate(), 0, 9);
+        Answer := Describe(P.Num.AsDate());
+    end;
+
+    // The date, and whether BC holds it as a closing date.
+    local procedure Describe(Value: Date): Text
+    begin
+        if (Value <> 0D) and (Value <> NormalDate(Value)) then
+            exit(Format(NormalDate(Value), 0, 9) + ' closing');
+        exit(Format(Value, 0, 9));
     end;
 
     [TryFunction]
     local procedure TryBig(var Answer: Text)
     begin
-        Answer := Format(P.BigNum.AsDate(), 0, 9);
+        Answer := Describe(P.BigNum.AsDate());
+    end;
+}
+
+page 69656 "LT ADS Times"
+{
+    PageType = Card;
+    ApplicationArea = All;
+    Caption = 'LT ADS Times';
+
+    layout
+    {
+        area(Content)
+        {
+            group(General)
+            {
+                field(TimeMidnight; TimeMidnight) { ApplicationArea = All; }
+                field(TimeEarly; TimeEarly) { ApplicationArea = All; }
+                field(TimeLate; TimeLate) { ApplicationArea = All; }
+            }
+        }
+    }
+
+    trigger OnOpenPage()
+    begin
+        TimeMidnight := 000000T;
+        TimeEarly := 000000.001T;
+        TimeLate := 235959.999T;
+    end;
+
+    var
+        TimeMidnight: Time;
+        TimeEarly: Time;
+        TimeLate: Time;
+}
+
+codeunit 69656 "LT ADS Time Tests"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+
+    var
+        Observer: Codeunit "Probe Observer";
+        P: TestPage "LT ADS Times";
+
+    [Test]
+    procedure TestField_AsDateTime_TimeAtDayEnds_ResultPerValue()
+    begin
+        P.OpenView();
+        Read('TimeMidnight');
+        Read('TimeEarly');
+        Read('TimeLate');
+        P.Close();
+        Observer.Finish();
+    end;
+
+    local procedure Read(Which: Text)
+    var
+        Answer: Text;
+    begin
+        if TryRead(Which, Answer) then
+            Observer.Observe(Which, 'ok ' + Answer)
+        else
+            Observer.ObserveError(Which);
+    end;
+
+    [TryFunction]
+    local procedure TryRead(Which: Text; var Answer: Text)
+    begin
+        case Which of
+            'TimeMidnight':
+                Answer := P.TimeMidnight.Value() + ' ' + Format(P.TimeMidnight.AsDateTime(), 0, 9);
+            'TimeEarly':
+                Answer := P.TimeEarly.Value() + ' ' + Format(P.TimeEarly.AsDateTime(), 0, 9);
+            'TimeLate':
+                Answer := P.TimeLate.Value() + ' ' + Format(P.TimeLate.AsDateTime(), 0, 9);
+        end;
     end;
 }
