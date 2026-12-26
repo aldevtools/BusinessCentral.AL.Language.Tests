@@ -27,93 +27,6 @@ table 96404 "RCC Line"
     keys { key(PK; "No.") { Clustered = true; } }
 }
 
-codeunit 96429 "RCC Data"
-{
-    SingleInstance = true;
-
-    var
-        Log: Text;
-
-    procedure Note(T: Text)
-    begin
-        Log += T;
-    end;
-
-    procedure Noted(): Text
-    begin
-        exit(Log);
-    end;
-
-    procedure Seed(State: Text)
-    var
-        Row: Record "RCC Row";
-        Line: Record "RCC Line";
-    begin
-        Log := '';
-        Row.DeleteAll();
-        Line.DeleteAll();
-        Line."No." := 1;
-        Line."Row Code" := 'A';
-        Line.Insert();
-        Line."No." := 2;
-        Line.Insert();
-        Add('A', 'C');
-        if State.EndsWith('2') then
-            Add('B', 'C');
-        Add('Z', 'Z');
-        Commit();
-    end;
-
-    local procedure Add(C: Code[10]; G: Code[10])
-    var
-        Row: Record "RCC Row";
-    begin
-        Row."Code" := C;
-        Row.Name := 'st' + C;
-        Row.Grp := G;
-        Row.Num := 3;
-        Row.Insert();
-    end;
-
-    procedure Outside(State: Text)
-    var
-        Row: Record "RCC Row";
-    begin
-        case State of
-            'ModIn':
-                begin
-                    Row.Get('A');
-                    Row.Name := 'db';
-                    Row.Modify();
-                end;
-            'ModOut', 'ModOut2', 'ModOutNop', 'ModOutNop2', 'ModOutUpd', 'ModOutUpd2':
-                begin
-                    Row.Get('A');
-                    Row.Grp := 'X';
-                    Row.Modify();
-                end;
-            'Del', 'Del2', 'DelNop', 'DelNop2':
-                begin
-                    Row.Get('A');
-                    Row.Delete();
-                end;
-        end;
-    end;
-
-    procedure Show(R: Record "RCC Row"): Text
-    begin
-        exit(R."Code" + '/' + R.Name + '/' + R.Grp + '/' + Format(R.Num) + '/' + Format(R.Rank) + '/' + Format(R.Total));
-    end;
-
-    procedure Db(): Text
-    var
-        Row: Record "RCC Row";
-    begin
-        if Row.Get('A') then
-            exit(Show(Row));
-        exit('gone');
-    end;
-}
 
 page 96411 "RCC LF Page"
 {
@@ -469,7 +382,7 @@ page 96414 "RCC CQ Page"
     end;
 
     var
-        Data: Codeunit "RCC Data";
+        Data: Codeunit "RCC Data CQ";
 }
 
 page 96415 "RCC DO Page"
@@ -900,4 +813,796 @@ page 96419 "RCC PR Page"
             }
         }
     }
+}
+
+codeunit 96429 "RCC Data CF"
+{
+    SingleInstance = true;
+
+    var
+        Log: Text;
+
+    procedure Note(T: Text)
+    begin
+        Log += T;
+    end;
+
+    procedure Noted(): Text
+    begin
+        exit(Log);
+    end;
+
+    procedure Seed(State: Text)
+    var
+        Row: Record "RCC Row";
+        Line: Record "RCC Line";
+    begin
+        Log := '';
+        Row.DeleteAll();
+        Line.DeleteAll();
+        Line."No." := 1;
+        Line."Row Code" := 'A';
+        Line.Insert();
+        Line."No." := 2;
+        Line.Insert();
+        Add('A', 'C');
+        if State.EndsWith('2') then
+            Add('B', 'C');
+        Add('Z', 'Z');
+        Commit();
+    end;
+
+    local procedure Add(C: Code[10]; G: Code[10])
+    var
+        Row: Record "RCC Row";
+    begin
+        Row."Code" := C;
+        Row.Name := 'st' + C;
+        Row.Grp := G;
+        Row.Num := 3;
+        Row.Insert();
+    end;
+
+    procedure Outside(State: Text)
+    var
+        Row: Record "RCC Row";
+    begin
+        case State of
+            'ModIn':
+                begin
+                    Row.Get('A');
+                    Row.Name := 'db';
+                    Row.Modify();
+                end;
+            'ModOut', 'ModOut2', 'ModOutNop', 'ModOutNop2', 'ModOutUpd', 'ModOutUpd2':
+                begin
+                    Row.Get('A');
+                    Row.Grp := 'X';
+                    Row.Modify();
+                end;
+            'Del', 'Del2', 'DelNop', 'DelNop2':
+                begin
+                    Row.Get('A');
+                    Row.Delete();
+                end;
+        end;
+    end;
+
+    procedure Show(R: Record "RCC Row"): Text
+    begin
+        exit(R."Code" + '/' + R.Name + '/' + R.Grp + '/' + Format(R.Num) + '/' + Format(R.Rank) + '/' + Format(R.Total));
+    end;
+
+    procedure Db(): Text
+    var
+        Row: Record "RCC Row";
+    begin
+        if Row.Get('A') then
+            exit(Show(Row));
+        exit('gone');
+    end;
+}
+
+codeunit 96430 "RCC Data CQ"
+{
+    SingleInstance = true;
+
+    var
+        Log: Text;
+
+    procedure Note(T: Text)
+    begin
+        Log += T;
+    end;
+
+    procedure Noted(): Text
+    begin
+        exit(Log);
+    end;
+
+    procedure Seed(State: Text)
+    var
+        Row: Record "RCC Row";
+        Line: Record "RCC Line";
+    begin
+        Log := '';
+        Row.DeleteAll();
+        Line.DeleteAll();
+        Line."No." := 1;
+        Line."Row Code" := 'A';
+        Line.Insert();
+        Line."No." := 2;
+        Line.Insert();
+        Add('A', 'C');
+        if State.EndsWith('2') then
+            Add('B', 'C');
+        Add('Z', 'Z');
+        Commit();
+    end;
+
+    local procedure Add(C: Code[10]; G: Code[10])
+    var
+        Row: Record "RCC Row";
+    begin
+        Row."Code" := C;
+        Row.Name := 'st' + C;
+        Row.Grp := G;
+        Row.Num := 3;
+        Row.Insert();
+    end;
+
+    procedure Outside(State: Text)
+    var
+        Row: Record "RCC Row";
+    begin
+        case State of
+            'ModIn':
+                begin
+                    Row.Get('A');
+                    Row.Name := 'db';
+                    Row.Modify();
+                end;
+            'ModOut', 'ModOut2', 'ModOutNop', 'ModOutNop2', 'ModOutUpd', 'ModOutUpd2':
+                begin
+                    Row.Get('A');
+                    Row.Grp := 'X';
+                    Row.Modify();
+                end;
+            'Del', 'Del2', 'DelNop', 'DelNop2':
+                begin
+                    Row.Get('A');
+                    Row.Delete();
+                end;
+        end;
+    end;
+
+    procedure Show(R: Record "RCC Row"): Text
+    begin
+        exit(R."Code" + '/' + R.Name + '/' + R.Grp + '/' + Format(R.Num) + '/' + Format(R.Rank) + '/' + Format(R.Total));
+    end;
+
+    procedure Db(): Text
+    var
+        Row: Record "RCC Row";
+    begin
+        if Row.Get('A') then
+            exit(Show(Row));
+        exit('gone');
+    end;
+}
+
+codeunit 96431 "RCC Data DO"
+{
+    SingleInstance = true;
+
+    var
+        Log: Text;
+
+    procedure Note(T: Text)
+    begin
+        Log += T;
+    end;
+
+    procedure Noted(): Text
+    begin
+        exit(Log);
+    end;
+
+    procedure Seed(State: Text)
+    var
+        Row: Record "RCC Row";
+        Line: Record "RCC Line";
+    begin
+        Log := '';
+        Row.DeleteAll();
+        Line.DeleteAll();
+        Line."No." := 1;
+        Line."Row Code" := 'A';
+        Line.Insert();
+        Line."No." := 2;
+        Line.Insert();
+        Add('A', 'C');
+        if State.EndsWith('2') then
+            Add('B', 'C');
+        Add('Z', 'Z');
+        Commit();
+    end;
+
+    local procedure Add(C: Code[10]; G: Code[10])
+    var
+        Row: Record "RCC Row";
+    begin
+        Row."Code" := C;
+        Row.Name := 'st' + C;
+        Row.Grp := G;
+        Row.Num := 3;
+        Row.Insert();
+    end;
+
+    procedure Outside(State: Text)
+    var
+        Row: Record "RCC Row";
+    begin
+        case State of
+            'ModIn':
+                begin
+                    Row.Get('A');
+                    Row.Name := 'db';
+                    Row.Modify();
+                end;
+            'ModOut', 'ModOut2', 'ModOutNop', 'ModOutNop2', 'ModOutUpd', 'ModOutUpd2':
+                begin
+                    Row.Get('A');
+                    Row.Grp := 'X';
+                    Row.Modify();
+                end;
+            'Del', 'Del2', 'DelNop', 'DelNop2':
+                begin
+                    Row.Get('A');
+                    Row.Delete();
+                end;
+        end;
+    end;
+
+    procedure Show(R: Record "RCC Row"): Text
+    begin
+        exit(R."Code" + '/' + R.Name + '/' + R.Grp + '/' + Format(R.Num) + '/' + Format(R.Rank) + '/' + Format(R.Total));
+    end;
+
+    procedure Db(): Text
+    var
+        Row: Record "RCC Row";
+    begin
+        if Row.Get('A') then
+            exit(Show(Row));
+        exit('gone');
+    end;
+}
+
+codeunit 96432 "RCC Data LF"
+{
+    SingleInstance = true;
+
+    var
+        Log: Text;
+
+    procedure Note(T: Text)
+    begin
+        Log += T;
+    end;
+
+    procedure Noted(): Text
+    begin
+        exit(Log);
+    end;
+
+    procedure Seed(State: Text)
+    var
+        Row: Record "RCC Row";
+        Line: Record "RCC Line";
+    begin
+        Log := '';
+        Row.DeleteAll();
+        Line.DeleteAll();
+        Line."No." := 1;
+        Line."Row Code" := 'A';
+        Line.Insert();
+        Line."No." := 2;
+        Line.Insert();
+        Add('A', 'C');
+        if State.EndsWith('2') then
+            Add('B', 'C');
+        Add('Z', 'Z');
+        Commit();
+    end;
+
+    local procedure Add(C: Code[10]; G: Code[10])
+    var
+        Row: Record "RCC Row";
+    begin
+        Row."Code" := C;
+        Row.Name := 'st' + C;
+        Row.Grp := G;
+        Row.Num := 3;
+        Row.Insert();
+    end;
+
+    procedure Outside(State: Text)
+    var
+        Row: Record "RCC Row";
+    begin
+        case State of
+            'ModIn':
+                begin
+                    Row.Get('A');
+                    Row.Name := 'db';
+                    Row.Modify();
+                end;
+            'ModOut', 'ModOut2', 'ModOutNop', 'ModOutNop2', 'ModOutUpd', 'ModOutUpd2':
+                begin
+                    Row.Get('A');
+                    Row.Grp := 'X';
+                    Row.Modify();
+                end;
+            'Del', 'Del2', 'DelNop', 'DelNop2':
+                begin
+                    Row.Get('A');
+                    Row.Delete();
+                end;
+        end;
+    end;
+
+    procedure Show(R: Record "RCC Row"): Text
+    begin
+        exit(R."Code" + '/' + R.Name + '/' + R.Grp + '/' + Format(R.Num) + '/' + Format(R.Rank) + '/' + Format(R.Total));
+    end;
+
+    procedure Db(): Text
+    var
+        Row: Record "RCC Row";
+    begin
+        if Row.Get('A') then
+            exit(Show(Row));
+        exit('gone');
+    end;
+}
+
+codeunit 96433 "RCC Data LG"
+{
+    SingleInstance = true;
+
+    var
+        Log: Text;
+
+    procedure Note(T: Text)
+    begin
+        Log += T;
+    end;
+
+    procedure Noted(): Text
+    begin
+        exit(Log);
+    end;
+
+    procedure Seed(State: Text)
+    var
+        Row: Record "RCC Row";
+        Line: Record "RCC Line";
+    begin
+        Log := '';
+        Row.DeleteAll();
+        Line.DeleteAll();
+        Line."No." := 1;
+        Line."Row Code" := 'A';
+        Line.Insert();
+        Line."No." := 2;
+        Line.Insert();
+        Add('A', 'C');
+        if State.EndsWith('2') then
+            Add('B', 'C');
+        Add('Z', 'Z');
+        Commit();
+    end;
+
+    local procedure Add(C: Code[10]; G: Code[10])
+    var
+        Row: Record "RCC Row";
+    begin
+        Row."Code" := C;
+        Row.Name := 'st' + C;
+        Row.Grp := G;
+        Row.Num := 3;
+        Row.Insert();
+    end;
+
+    procedure Outside(State: Text)
+    var
+        Row: Record "RCC Row";
+    begin
+        case State of
+            'ModIn':
+                begin
+                    Row.Get('A');
+                    Row.Name := 'db';
+                    Row.Modify();
+                end;
+            'ModOut', 'ModOut2', 'ModOutNop', 'ModOutNop2', 'ModOutUpd', 'ModOutUpd2':
+                begin
+                    Row.Get('A');
+                    Row.Grp := 'X';
+                    Row.Modify();
+                end;
+            'Del', 'Del2', 'DelNop', 'DelNop2':
+                begin
+                    Row.Get('A');
+                    Row.Delete();
+                end;
+        end;
+    end;
+
+    procedure Show(R: Record "RCC Row"): Text
+    begin
+        exit(R."Code" + '/' + R.Name + '/' + R.Grp + '/' + Format(R.Num) + '/' + Format(R.Rank) + '/' + Format(R.Total));
+    end;
+
+    procedure Db(): Text
+    var
+        Row: Record "RCC Row";
+    begin
+        if Row.Get('A') then
+            exit(Show(Row));
+        exit('gone');
+    end;
+}
+
+codeunit 96434 "RCC Data LR"
+{
+    SingleInstance = true;
+
+    var
+        Log: Text;
+
+    procedure Note(T: Text)
+    begin
+        Log += T;
+    end;
+
+    procedure Noted(): Text
+    begin
+        exit(Log);
+    end;
+
+    procedure Seed(State: Text)
+    var
+        Row: Record "RCC Row";
+        Line: Record "RCC Line";
+    begin
+        Log := '';
+        Row.DeleteAll();
+        Line.DeleteAll();
+        Line."No." := 1;
+        Line."Row Code" := 'A';
+        Line.Insert();
+        Line."No." := 2;
+        Line.Insert();
+        Add('A', 'C');
+        if State.EndsWith('2') then
+            Add('B', 'C');
+        Add('Z', 'Z');
+        Commit();
+    end;
+
+    local procedure Add(C: Code[10]; G: Code[10])
+    var
+        Row: Record "RCC Row";
+    begin
+        Row."Code" := C;
+        Row.Name := 'st' + C;
+        Row.Grp := G;
+        Row.Num := 3;
+        Row.Insert();
+    end;
+
+    procedure Outside(State: Text)
+    var
+        Row: Record "RCC Row";
+    begin
+        case State of
+            'ModIn':
+                begin
+                    Row.Get('A');
+                    Row.Name := 'db';
+                    Row.Modify();
+                end;
+            'ModOut', 'ModOut2', 'ModOutNop', 'ModOutNop2', 'ModOutUpd', 'ModOutUpd2':
+                begin
+                    Row.Get('A');
+                    Row.Grp := 'X';
+                    Row.Modify();
+                end;
+            'Del', 'Del2', 'DelNop', 'DelNop2':
+                begin
+                    Row.Get('A');
+                    Row.Delete();
+                end;
+        end;
+    end;
+
+    procedure Show(R: Record "RCC Row"): Text
+    begin
+        exit(R."Code" + '/' + R.Name + '/' + R.Grp + '/' + Format(R.Num) + '/' + Format(R.Rank) + '/' + Format(R.Total));
+    end;
+
+    procedure Db(): Text
+    var
+        Row: Record "RCC Row";
+    begin
+        if Row.Get('A') then
+            exit(Show(Row));
+        exit('gone');
+    end;
+}
+
+codeunit 96437 "RCC Data PG"
+{
+    SingleInstance = true;
+
+    var
+        Log: Text;
+
+    procedure Note(T: Text)
+    begin
+        Log += T;
+    end;
+
+    procedure Noted(): Text
+    begin
+        exit(Log);
+    end;
+
+    procedure Seed(State: Text)
+    var
+        Row: Record "RCC Row";
+        Line: Record "RCC Line";
+    begin
+        Log := '';
+        Row.DeleteAll();
+        Line.DeleteAll();
+        Line."No." := 1;
+        Line."Row Code" := 'A';
+        Line.Insert();
+        Line."No." := 2;
+        Line.Insert();
+        Add('A', 'C');
+        if State.EndsWith('2') then
+            Add('B', 'C');
+        Add('Z', 'Z');
+        Commit();
+    end;
+
+    local procedure Add(C: Code[10]; G: Code[10])
+    var
+        Row: Record "RCC Row";
+    begin
+        Row."Code" := C;
+        Row.Name := 'st' + C;
+        Row.Grp := G;
+        Row.Num := 3;
+        Row.Insert();
+    end;
+
+    procedure Outside(State: Text)
+    var
+        Row: Record "RCC Row";
+    begin
+        case State of
+            'ModIn':
+                begin
+                    Row.Get('A');
+                    Row.Name := 'db';
+                    Row.Modify();
+                end;
+            'ModOut', 'ModOut2', 'ModOutNop', 'ModOutNop2', 'ModOutUpd', 'ModOutUpd2':
+                begin
+                    Row.Get('A');
+                    Row.Grp := 'X';
+                    Row.Modify();
+                end;
+            'Del', 'Del2', 'DelNop', 'DelNop2':
+                begin
+                    Row.Get('A');
+                    Row.Delete();
+                end;
+        end;
+    end;
+
+    procedure Show(R: Record "RCC Row"): Text
+    begin
+        exit(R."Code" + '/' + R.Name + '/' + R.Grp + '/' + Format(R.Num) + '/' + Format(R.Rank) + '/' + Format(R.Total));
+    end;
+
+    procedure Db(): Text
+    var
+        Row: Record "RCC Row";
+    begin
+        if Row.Get('A') then
+            exit(Show(Row));
+        exit('gone');
+    end;
+}
+
+codeunit 96439 "RCC Data PR"
+{
+    SingleInstance = true;
+
+    var
+        Log: Text;
+
+    procedure Note(T: Text)
+    begin
+        Log += T;
+    end;
+
+    procedure Noted(): Text
+    begin
+        exit(Log);
+    end;
+
+    procedure Seed(State: Text)
+    var
+        Row: Record "RCC Row";
+        Line: Record "RCC Line";
+    begin
+        Log := '';
+        Row.DeleteAll();
+        Line.DeleteAll();
+        Line."No." := 1;
+        Line."Row Code" := 'A';
+        Line.Insert();
+        Line."No." := 2;
+        Line.Insert();
+        Add('A', 'C');
+        if State.EndsWith('2') then
+            Add('B', 'C');
+        Add('Z', 'Z');
+        Commit();
+    end;
+
+    local procedure Add(C: Code[10]; G: Code[10])
+    var
+        Row: Record "RCC Row";
+    begin
+        Row."Code" := C;
+        Row.Name := 'st' + C;
+        Row.Grp := G;
+        Row.Num := 3;
+        Row.Insert();
+    end;
+
+    procedure Outside(State: Text)
+    var
+        Row: Record "RCC Row";
+    begin
+        case State of
+            'ModIn':
+                begin
+                    Row.Get('A');
+                    Row.Name := 'db';
+                    Row.Modify();
+                end;
+            'ModOut', 'ModOut2', 'ModOutNop', 'ModOutNop2', 'ModOutUpd', 'ModOutUpd2':
+                begin
+                    Row.Get('A');
+                    Row.Grp := 'X';
+                    Row.Modify();
+                end;
+            'Del', 'Del2', 'DelNop', 'DelNop2':
+                begin
+                    Row.Get('A');
+                    Row.Delete();
+                end;
+        end;
+    end;
+
+    procedure Show(R: Record "RCC Row"): Text
+    begin
+        exit(R."Code" + '/' + R.Name + '/' + R.Grp + '/' + Format(R.Num) + '/' + Format(R.Rank) + '/' + Format(R.Total));
+    end;
+
+    procedure Db(): Text
+    var
+        Row: Record "RCC Row";
+    begin
+        if Row.Get('A') then
+            exit(Show(Row));
+        exit('gone');
+    end;
+}
+
+codeunit 96440 "RCC Data WF"
+{
+    SingleInstance = true;
+
+    var
+        Log: Text;
+
+    procedure Note(T: Text)
+    begin
+        Log += T;
+    end;
+
+    procedure Noted(): Text
+    begin
+        exit(Log);
+    end;
+
+    procedure Seed(State: Text)
+    var
+        Row: Record "RCC Row";
+        Line: Record "RCC Line";
+    begin
+        Log := '';
+        Row.DeleteAll();
+        Line.DeleteAll();
+        Line."No." := 1;
+        Line."Row Code" := 'A';
+        Line.Insert();
+        Line."No." := 2;
+        Line.Insert();
+        Add('A', 'C');
+        if State.EndsWith('2') then
+            Add('B', 'C');
+        Add('Z', 'Z');
+        Commit();
+    end;
+
+    local procedure Add(C: Code[10]; G: Code[10])
+    var
+        Row: Record "RCC Row";
+    begin
+        Row."Code" := C;
+        Row.Name := 'st' + C;
+        Row.Grp := G;
+        Row.Num := 3;
+        Row.Insert();
+    end;
+
+    procedure Outside(State: Text)
+    var
+        Row: Record "RCC Row";
+    begin
+        case State of
+            'ModIn':
+                begin
+                    Row.Get('A');
+                    Row.Name := 'db';
+                    Row.Modify();
+                end;
+            'ModOut', 'ModOut2', 'ModOutNop', 'ModOutNop2', 'ModOutUpd', 'ModOutUpd2':
+                begin
+                    Row.Get('A');
+                    Row.Grp := 'X';
+                    Row.Modify();
+                end;
+            'Del', 'Del2', 'DelNop', 'DelNop2':
+                begin
+                    Row.Get('A');
+                    Row.Delete();
+                end;
+        end;
+    end;
+
+    procedure Show(R: Record "RCC Row"): Text
+    begin
+        exit(R."Code" + '/' + R.Name + '/' + R.Grp + '/' + Format(R.Num) + '/' + Format(R.Rank) + '/' + Format(R.Total));
+    end;
+
+    procedure Db(): Text
+    var
+        Row: Record "RCC Row";
+    begin
+        if Row.Get('A') then
+            exit(Show(Row));
+        exit('gone');
+    end;
 }

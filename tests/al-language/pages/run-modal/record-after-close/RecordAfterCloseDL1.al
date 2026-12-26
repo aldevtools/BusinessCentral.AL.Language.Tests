@@ -8,14 +8,14 @@
 // local object: the page shapes are what the tests check
 // BC versions: 27, 28, 29
 
-codeunit 96446 "RCD L Tests 1"
+codeunit 96456 "RCD L Tests 1"
 {
     Subtype = Test;
     TestPermissions = Disabled;
 
     var
         Assert: Codeunit Assert;
-        Data: Codeunit "RCD Data";
+        Data: Codeunit "RCD Data L";
         State: Text;
         Close: Text;
 
