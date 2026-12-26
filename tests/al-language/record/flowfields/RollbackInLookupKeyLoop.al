@@ -7,7 +7,8 @@
 //   (taken back too, or made after the rollback), with a second write to the table of the loop, each without and with CalcFields before Next.
 //   The value the read row is ordered by, changed before or after the read and taken back. What else ends or keeps the set of rows: a write that
 //   finds no row or an existing one, LockTable, ModifyAll and DeleteAll of no row, a write or LockTable in another company, a table that all
-//   companies share, an error of the OnModify trigger.
+//   companies share, an error of the OnModify trigger, a write that is refused: a unique secondary key, another SystemId, a stale record, a date
+//   its SQL column cannot hold, ModifyAll of a primary key field.
 //   Not covered: a rollback by a failing Codeunit.Run (its return value cannot be used while a write is pending).
 // Nearby: FfmOperations.al (loops over the same tables that change the looked up rows)
 
@@ -40,11 +41,14 @@ table 93010 "REC FlowKey Shared Header"
         field(2; Rank; Integer) { }
         field(3; LkDecF; Decimal) { FieldClass = FlowField; CalcFormula = lookup("REC FlowKey Shared Detail".Amt where(Owner = field(Code))); }
         field(4; NLkDecF; Decimal) { FieldClass = FlowField; CalcFormula = -lookup("REC FlowKey Shared Detail".Amt where(Owner = field(Code))); }
+        field(5; "Unique No."; Integer) { }
+        field(6; Day; Date) { }
     }
 
     keys
     {
         key(PK; Code) { Clustered = true; }
+        key(UniqueNo; "Unique No.") { Unique = true; }
     }
 
     trigger OnModify()
@@ -512,6 +516,168 @@ codeunit 93008 "REC FlowKey Rollback Tests"
         Observer.Verify();
     end;
 
+    [Test]
+    procedure FlowFieldSort_LoopOverSharedTable_InsertOfATakenUniqueValue()
+    // CLAIM: in the order of a lookup and of a -lookup FlowField, the rows Next reads after FindSet and Next in a table with DataPerCompany = false when the looked up value of the current row (H2) moves to a later place and a row is inserted into the same table whose value of a unique secondary key another row has, so Insert returns false, without and with CalcFields of the FlowField before the next Next.
+    // DOCS: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/record/record-next-method
+    begin
+        Initialize();
+        Observer.Observe('lookup.Plain', SharedRowsAfterStep(false, 'uniqueinsert', false));
+        Observer.Observe('lookup.CalcFields', SharedRowsAfterStep(false, 'uniqueinsert', true));
+        Observer.Observe('neglookup.Plain', SharedRowsAfterStep(true, 'uniqueinsert', false));
+        Observer.Observe('neglookup.CalcFields', SharedRowsAfterStep(true, 'uniqueinsert', true));
+        DeleteCommittedRows();
+        Observer.Expect('lookup.Plain', 'H2:H3,H4,H2,H5,');
+        Observer.Expect('lookup.CalcFields', 'H2:H5,');
+        Observer.Expect('neglookup.Plain', 'H2:H3,H4,H2,H5,');
+        Observer.Expect('neglookup.CalcFields', 'H2:');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure FlowFieldSort_LoopOverSharedTable_ModifyToATakenUniqueValue()
+    // CLAIM: in the order of a lookup and of a -lookup FlowField, the rows Next reads after FindSet and Next in a table with DataPerCompany = false when the looked up value of the current row (H2) moves to a later place and a Modify of a row of the same table to a value of a unique secondary key that another row has raises an error, without and with CalcFields of the FlowField before the next Next.
+    // DOCS: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/record/record-next-method
+    begin
+        Initialize();
+        Observer.Observe('lookup.Plain', SharedRowsAfterStep(false, 'uniquemodify', false));
+        Observer.Observe('lookup.CalcFields', SharedRowsAfterStep(false, 'uniquemodify', true));
+        Observer.Observe('neglookup.Plain', SharedRowsAfterStep(true, 'uniquemodify', false));
+        Observer.Observe('neglookup.CalcFields', SharedRowsAfterStep(true, 'uniquemodify', true));
+        DeleteCommittedRows();
+        Observer.Expect('lookup.Plain', 'H2:H3,H4,H2,H5,');
+        Observer.Expect('lookup.CalcFields', 'H2:H5,');
+        Observer.Expect('neglookup.Plain', 'H2:H3,H4,H2,H5,');
+        Observer.Expect('neglookup.CalcFields', 'H2:');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure FlowFieldSort_LoopOverSharedTable_RenameWithATakenUniqueValue()
+    // CLAIM: in the order of a lookup and of a -lookup FlowField, the rows Next reads after FindSet and Next in a table with DataPerCompany = false when the looked up value of the current row (H2) moves to a later place and a Rename in the same table with a value of a unique secondary key that another row has raises an error, without and with CalcFields of the FlowField before the next Next.
+    // DOCS: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/record/record-next-method
+    begin
+        Initialize();
+        Observer.Observe('lookup.Plain', SharedRowsAfterStep(false, 'uniquerename', false));
+        Observer.Observe('lookup.CalcFields', SharedRowsAfterStep(false, 'uniquerename', true));
+        Observer.Observe('neglookup.Plain', SharedRowsAfterStep(true, 'uniquerename', false));
+        Observer.Observe('neglookup.CalcFields', SharedRowsAfterStep(true, 'uniquerename', true));
+        DeleteCommittedRows();
+        Observer.Expect('lookup.Plain', 'H2:H3,H4,H2,H5,');
+        Observer.Expect('lookup.CalcFields', 'H2:H5,');
+        Observer.Expect('neglookup.Plain', 'H2:H3,H4,H2,H5,');
+        Observer.Expect('neglookup.CalcFields', 'H2:');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure FlowFieldSort_LoopOverSharedTable_ModifyAllToATakenUniqueValue()
+    // CLAIM: in the order of a lookup and of a -lookup FlowField, the rows Next reads after FindSet and Next in a table with DataPerCompany = false when the looked up value of the current row (H2) moves to a later place and a ModifyAll of the same table that gives every row one value of a unique secondary key raises an error, without and with CalcFields of the FlowField before the next Next.
+    // DOCS: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/record/record-next-method
+    begin
+        Initialize();
+        Observer.Observe('lookup.Plain', SharedRowsAfterStep(false, 'uniquemodifyall', false));
+        Observer.Observe('lookup.CalcFields', SharedRowsAfterStep(false, 'uniquemodifyall', true));
+        Observer.Observe('neglookup.Plain', SharedRowsAfterStep(true, 'uniquemodifyall', false));
+        Observer.Observe('neglookup.CalcFields', SharedRowsAfterStep(true, 'uniquemodifyall', true));
+        DeleteCommittedRows();
+        Observer.Expect('lookup.Plain', 'H2:H3,H4,H2,H5,');
+        Observer.Expect('lookup.CalcFields', 'H2:H5,');
+        Observer.Expect('neglookup.Plain', 'H2:H3,H4,H2,H5,');
+        Observer.Expect('neglookup.CalcFields', 'H2:');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure FlowFieldSort_LoopOverSharedTable_ModifyAllOfThePrimaryKey()
+    // CLAIM: in the order of a lookup and of a -lookup FlowField, the rows Next reads after FindSet and Next in a table with DataPerCompany = false when the looked up value of the current row (H2) moves to a later place and a ModifyAll of the primary key field of the same table raises an error, without and with CalcFields of the FlowField before the next Next.
+    // DOCS: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/record/record-next-method
+    begin
+        Initialize();
+        Observer.Observe('lookup.Plain', SharedRowsAfterStep(false, 'keymodifyall', false));
+        Observer.Observe('lookup.CalcFields', SharedRowsAfterStep(false, 'keymodifyall', true));
+        Observer.Observe('neglookup.Plain', SharedRowsAfterStep(true, 'keymodifyall', false));
+        Observer.Observe('neglookup.CalcFields', SharedRowsAfterStep(true, 'keymodifyall', true));
+        DeleteCommittedRows();
+        Observer.Expect('lookup.Plain', 'H2:H3,H4,H2,H5,');
+        Observer.Expect('lookup.CalcFields', 'H2:H3,H4,H2,H5,');
+        Observer.Expect('neglookup.Plain', 'H2:H3,H4,H2,H5,');
+        Observer.Expect('neglookup.CalcFields', 'H2:H3,H4,H2,H5,');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure FlowFieldSort_LoopOverSharedTable_ModifyWithAnotherSystemId()
+    // CLAIM: in the order of a lookup and of a -lookup FlowField, the rows Next reads after FindSet and Next in a table with DataPerCompany = false when the looked up value of the current row (H2) moves to a later place and a Modify of a row of the same table with another SystemId raises an error, without and with CalcFields of the FlowField before the next Next.
+    // DOCS: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/record/record-next-method
+    begin
+        Initialize();
+        Observer.Observe('lookup.Plain', SharedRowsAfterStep(false, 'systemid', false));
+        Observer.Observe('lookup.CalcFields', SharedRowsAfterStep(false, 'systemid', true));
+        Observer.Observe('neglookup.Plain', SharedRowsAfterStep(true, 'systemid', false));
+        Observer.Observe('neglookup.CalcFields', SharedRowsAfterStep(true, 'systemid', true));
+        DeleteCommittedRows();
+        Observer.Expect('lookup.Plain', 'H2:H3,H4,H2,H5,');
+        Observer.Expect('lookup.CalcFields', 'H2:H5,');
+        Observer.Expect('neglookup.Plain', 'H2:H3,H4,H2,H5,');
+        Observer.Expect('neglookup.CalcFields', 'H2:');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure FlowFieldSort_LoopOverSharedTable_ModifyOfADateBeforeTheSqlRange()
+    // CLAIM: in the order of a lookup and of a -lookup FlowField, the rows Next reads after FindSet and Next in a table with DataPerCompany = false when the looked up value of the current row (H2) moves to a later place and a Modify of a row of the same table with the date 1700-01-01 raises an error, without and with CalcFields of the FlowField before the next Next.
+    // DOCS: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/record/record-next-method
+    begin
+        Initialize();
+        Observer.Observe('lookup.Plain', SharedRowsAfterStep(false, 'date', false));
+        Observer.Observe('lookup.CalcFields', SharedRowsAfterStep(false, 'date', true));
+        Observer.Observe('neglookup.Plain', SharedRowsAfterStep(true, 'date', false));
+        Observer.Observe('neglookup.CalcFields', SharedRowsAfterStep(true, 'date', true));
+        DeleteCommittedRows();
+        Observer.Expect('lookup.Plain', 'H2:H3,H4,H2,H5,');
+        Observer.Expect('lookup.CalcFields', 'H2:H5,');
+        Observer.Expect('neglookup.Plain', 'H2:H3,H4,H2,H5,');
+        Observer.Expect('neglookup.CalcFields', 'H2:');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure FlowFieldSort_LoopOverSharedTable_ModifyOfAStaleRecord()
+    // CLAIM: in the order of a lookup and of a -lookup FlowField, the rows Next reads after FindSet and Next in a table with DataPerCompany = false when the looked up value of the current row (H2) moves to a later place and a Modify of a record of the same table that another record variable changed and committed before the loop raises an error, without and with CalcFields of the FlowField before the next Next.
+    // DOCS: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/record/record-next-method
+    begin
+        Initialize();
+        Observer.Observe('lookup.Plain', SharedRowsAfterStep(false, 'stalemodify', false));
+        Observer.Observe('lookup.CalcFields', SharedRowsAfterStep(false, 'stalemodify', true));
+        Observer.Observe('neglookup.Plain', SharedRowsAfterStep(true, 'stalemodify', false));
+        Observer.Observe('neglookup.CalcFields', SharedRowsAfterStep(true, 'stalemodify', true));
+        DeleteCommittedRows();
+        Observer.Expect('lookup.Plain', 'H2:H3,H4,H2,H5,');
+        Observer.Expect('lookup.CalcFields', 'H2:H5,');
+        Observer.Expect('neglookup.Plain', 'H2:H3,H4,H2,H5,');
+        Observer.Expect('neglookup.CalcFields', 'H2:');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure FlowFieldSort_LoopOverSharedTable_DeleteOfAStaleRecord()
+    // CLAIM: in the order of a lookup and of a -lookup FlowField, the rows Next reads after FindSet and Next in a table with DataPerCompany = false when the looked up value of the current row (H2) moves to a later place and a Delete of a record of the same table that another record variable changed and committed before the loop raises an error, without and with CalcFields of the FlowField before the next Next.
+    // DOCS: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/record/record-next-method
+    begin
+        Initialize();
+        Observer.Observe('lookup.Plain', SharedRowsAfterStep(false, 'staledelete', false));
+        Observer.Observe('lookup.CalcFields', SharedRowsAfterStep(false, 'staledelete', true));
+        Observer.Observe('neglookup.Plain', SharedRowsAfterStep(true, 'staledelete', false));
+        Observer.Observe('neglookup.CalcFields', SharedRowsAfterStep(true, 'staledelete', true));
+        DeleteCommittedRows();
+        Observer.Expect('lookup.Plain', 'H2:H3,H4,H2,H5,');
+        Observer.Expect('lookup.CalcFields', 'H2:H5,');
+        Observer.Expect('neglookup.Plain', 'H2:H3,H4,H2,H5,');
+        Observer.Expect('neglookup.CalcFields', 'H2:');
+        Observer.Verify();
+    end;
+
     local procedure RowsAfterRollback(Negated: Boolean; Before: Text; Inside: Text; Calc: Boolean): Text
     // The key values of H1..H5 are -50, -40, -30, -20 and -10.
     var
@@ -663,6 +829,7 @@ codeunit 93008 "REC FlowKey Rollback Tests"
         D: Record "REC FlowKey Shared Detail";
         G: Record "REC FlowKey Shared Header";
         H: Record "REC FlowKey Shared Header";
+        Stale: Record "REC FlowKey Shared Header";
         I: Integer;
         Rows: Integer;
         Result: Text;
@@ -675,9 +842,17 @@ codeunit 93008 "REC FlowKey Rollback Tests"
             D.Amt := KeyAmount(Negated, 10 * I - 60);
             D.Insert();
             H.Code := 'H' + Format(I);
+            H."Unique No." := I;
             H.Insert();
         end;
         Commit();
+        Stale.Get('H5');
+        if Step in ['stalemodify', 'staledelete'] then begin
+            G.Get('H5');
+            G.Rank := 2;
+            G.Modify();
+            Commit();
+        end;
         if Negated then
             H.SetCurrentKey(NLkDecF)
         else
@@ -689,17 +864,55 @@ codeunit 93008 "REC FlowKey Rollback Tests"
         D.Amt := KeyAmount(Negated, -15);
         D.Modify();
         Commit();
-        if Step = 'triggererror' then begin
-            G.Get('H5');
-            G.Rank := 99;
-            asserterror G.Modify(true);
-        end else begin
-            G.ChangeCompany(OtherCompany());
-            G.Get('H5');
-            G.Rank := 4;
-            G.Modify();
-            if Step = 'othertakenback' then
-                asserterror Error('taken back');
+        G.Get('H5');
+        case Step of
+            'triggererror':
+                begin
+                    G.Rank := 99;
+                    asserterror G.Modify(true);
+                end;
+            'uniqueinsert':
+                begin
+                    G.Code := 'H9';
+                    G."Unique No." := 4;
+                    if G.Insert() then;
+                end;
+            'uniquemodify':
+                begin
+                    G."Unique No." := 4;
+                    asserterror G.Modify();
+                end;
+            'uniquerename':
+                begin
+                    G."Unique No." := 4;
+                    asserterror G.Rename('H9');
+                end;
+            'uniquemodifyall':
+                asserterror G.ModifyAll("Unique No.", 4);
+            'keymodifyall':
+                asserterror G.ModifyAll(Code, 'H9');
+            'systemid':
+                begin
+                    G.SystemId := CreateGuid();
+                    asserterror G.Modify();
+                end;
+            'date':
+                begin
+                    G.Day := DMY2Date(1, 1, 1700);
+                    asserterror G.Modify();
+                end;
+            'stalemodify':
+                asserterror Stale.Modify();
+            'staledelete':
+                asserterror Stale.Delete();
+            else begin
+                G.ChangeCompany(OtherCompany());
+                G.Get('H5');
+                G.Rank := 4;
+                G.Modify();
+                if Step = 'othertakenback' then
+                    asserterror Error('taken back');
+            end;
         end;
         if Calc then
             if Negated then
