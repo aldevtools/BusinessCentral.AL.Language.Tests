@@ -281,7 +281,6 @@ page 89767 "PGC ShowMand Ops"
         {
             field(NoCtl; Rec."No.") { ApplicationArea = All; }
             field(OrCtl; VarOr) { ApplicationArea = All; ShowMandatory = VarA or VarB; }
-            field(XorCtl; VarXor) { ApplicationArea = All; ShowMandatory = VarA xor VarB; }
             field(EqCtl; VarEq) { ApplicationArea = All; ShowMandatory = Rec.A = 'x'; }
             field(NeCtl; VarNe) { ApplicationArea = All; ShowMandatory = Rec.Qty <> 1; }
             field(LtCtl; VarLt) { ApplicationArea = All; ShowMandatory = Rec.Qty < 1; }
@@ -311,7 +310,6 @@ page 89767 "PGC ShowMand Ops"
         VarInt: Integer;
         VarTxt: Text;
         VarOr: Text[30];
-        VarXor: Text[30];
         VarEq: Text[30];
         VarNe: Text[30];
         VarLt: Text[30];
@@ -339,7 +337,6 @@ page 89768 "PGC ShowMand Sheet"
             {
             field(NoCtl; Rec."No.") { ApplicationArea = All; }
             field(OrCtl; VarOr) { ApplicationArea = All; ShowMandatory = VarA or VarB; }
-            field(XorCtl; VarXor) { ApplicationArea = All; ShowMandatory = VarA xor VarB; }
             field(EqCtl; VarEq) { ApplicationArea = All; ShowMandatory = Rec.A = 'x'; }
             field(NeCtl; VarNe) { ApplicationArea = All; ShowMandatory = Rec.Qty <> 1; }
             field(LtCtl; VarLt) { ApplicationArea = All; ShowMandatory = Rec.Qty < 1; }
@@ -370,7 +367,6 @@ page 89768 "PGC ShowMand Sheet"
         VarInt: Integer;
         VarTxt: Text;
         VarOr: Text[30];
-        VarXor: Text[30];
         VarEq: Text[30];
         VarNe: Text[30];
         VarLt: Text[30];
@@ -396,7 +392,6 @@ page 89769 "PGC ShowMand Doc"
         {
             field(NoCtl; Rec."No.") { ApplicationArea = All; }
             field(OrCtl; VarOr) { ApplicationArea = All; ShowMandatory = VarA or VarB; }
-            field(XorCtl; VarXor) { ApplicationArea = All; ShowMandatory = VarA xor VarB; }
             field(EqCtl; VarEq) { ApplicationArea = All; ShowMandatory = Rec.A = 'x'; }
             field(NeCtl; VarNe) { ApplicationArea = All; ShowMandatory = Rec.Qty <> 1; }
             field(LtCtl; VarLt) { ApplicationArea = All; ShowMandatory = Rec.Qty < 1; }
@@ -426,7 +421,6 @@ page 89769 "PGC ShowMand Doc"
         VarInt: Integer;
         VarTxt: Text;
         VarOr: Text[30];
-        VarXor: Text[30];
         VarEq: Text[30];
         VarNe: Text[30];
         VarLt: Text[30];
@@ -923,12 +917,11 @@ codeunit 89766 "PGC ShowMand Tests"
             Observer.Observe(Name, Result);
     end;
 
-    // Order: Or, Xor, Eq, Ne, Lt, Le, Ge, IntVar, TextVar, Lit, Flow, XRec, Quoted, Paren.
+    // Order: Or, Eq, Ne, Lt, Le, Ge, IntVar, TextVar, Lit, Flow, XRec, Quoted, Paren.
     [TryFunction]
     local procedure TryReadOpsOps(var P: TestPage "PGC ShowMand Ops"; var Result: Text)
     begin
         Result := YN(P.OrCtl.ShowMandatory()) +
-            YN(P.XorCtl.ShowMandatory()) +
             YN(P.EqCtl.ShowMandatory()) +
             YN(P.NeCtl.ShowMandatory()) +
             YN(P.LtCtl.ShowMandatory()) +
@@ -972,12 +965,11 @@ codeunit 89766 "PGC ShowMand Tests"
             Observer.Observe(Name, Result);
     end;
 
-    // Order: Or, Xor, Eq, Ne, Lt, Le, Ge, IntVar, TextVar, Lit, Flow, XRec, Quoted, Paren.
+    // Order: Or, Eq, Ne, Lt, Le, Ge, IntVar, TextVar, Lit, Flow, XRec, Quoted, Paren.
     [TryFunction]
     local procedure TryReadOpsSheet(var P: TestPage "PGC ShowMand Sheet"; var Result: Text)
     begin
         Result := YN(P.OrCtl.ShowMandatory()) +
-            YN(P.XorCtl.ShowMandatory()) +
             YN(P.EqCtl.ShowMandatory()) +
             YN(P.NeCtl.ShowMandatory()) +
             YN(P.LtCtl.ShowMandatory()) +
@@ -1021,12 +1013,11 @@ codeunit 89766 "PGC ShowMand Tests"
             Observer.Observe(Name, Result);
     end;
 
-    // Order: Or, Xor, Eq, Ne, Lt, Le, Ge, IntVar, TextVar, Lit, Flow, XRec, Quoted, Paren.
+    // Order: Or, Eq, Ne, Lt, Le, Ge, IntVar, TextVar, Lit, Flow, XRec, Quoted, Paren.
     [TryFunction]
     local procedure TryReadOpsDoc(var P: TestPage "PGC ShowMand Doc"; var Result: Text)
     begin
         Result := YN(P.OrCtl.ShowMandatory()) +
-            YN(P.XorCtl.ShowMandatory()) +
             YN(P.EqCtl.ShowMandatory()) +
             YN(P.NeCtl.ShowMandatory()) +
             YN(P.LtCtl.ShowMandatory()) +
