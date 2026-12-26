@@ -2,14 +2,16 @@
 // Scope: in-scope (Cloud-compatible)
 // Fixtures used: Probe Observer (69160)
 // Probe: observed on BC 28.5 (W1, Docker on Linux); 27.5 and 29.0 are checked by the corpus CI matrix.
-// Area: `field(upperlimit(F))` in a CalcFormula when the FlowFilter F holds a list (`|`) of values, ranges and comparisons, for every type a
-// FlowFilter over a plain field can have, every CalcFormula method, and every reader of the FlowField. The line table holds the values 1 to 9
+// Area: `field(upperlimit(F))` in a CalcFormula when the FlowFilter F holds a list (`|`) of values, ranges and comparisons, for the types of the
+// line table, the CalcFormula methods, and the readers of the FlowField. The line table holds the values 1 to 9
 // of each type, so the count is the place of the bound. One value, one range and one open end are measured in "LT UL Upper Limit".
+// Not here: a FlowFilter of type Boolean or Guid, a formula with a minus sign, and a report as the reader.
 // Facts:
 // - BC sorts the parts of the list by their lower end and joins equal, overlapping and touching ones. One range left with an upper end: that end is
 //   the bound (4|2|3 reads as 4). More than one range, or no upper end that belongs to the range (`<3`, `3..`): an error.
 // - Neighboring values touch for Integer, BigInteger, Duration, Option and Enum (by ordinal, 4 beside 3 also when no member has it), not for the other
-//   types. `<4|>3` stays two ranges for those five types, although no whole number lies between.
+//   types. `<4|>3` stays two ranges for Integer, BigInteger, Duration and Option, although no whole number lies between. In the names of the
+//   Enum observations a digit is the place of the member, not its ordinal.
 // - A reversed range counts with its ends as written: 4..2 is dropped after a part that ends at 2 or above (4|4..2), else it stays a range (4..2|4),
 //   unless the next part touches its upper end (4..3|4 of an Integer).
 // - The error text shows the joined list, not the filter as set: `<=3` for `..3`, `==` when everything passes, and brackets from four ranges on:
@@ -17,6 +19,7 @@
 // - Reads of many rows from the database (FindFirst, FindSet, a filter or key on the FlowField, a query) raise another text with the same code.
 // - Text is case sensitive in the join (ax|AX is two ranges), Code sorts as text (10 before 9).
 // - A wildcard or `@` anywhere in the list raises an error of its own; filters joined by `&` are intersected first.
+//   When nothing is left of them (`2&4`), the count is 0 and there is no error.
 // BC versions: 27.5+
 
 // local object: the CalcFormula of the FlowFields is what the tests measure, and the error text names the table and the field
@@ -156,6 +159,7 @@ codeunit 91487 "REC UpperLimit List Tests"
     var
         Header: Record "REC UpperLimit List Header";
         Observer: Codeunit "Probe Observer";
+        CountFilter: Text;
 
     local procedure Initialize()
     var
@@ -2020,28 +2024,28 @@ codeunit 91487 "REC UpperLimit List Tests"
                     TempHeader."No." := 'A';
                     TempHeader.Insert();
                     TempHeader.CopyFilters(Header);
-                    TempHeader.SetFilter(Cnt_IntF, '>1');
+                    TempHeader.SetFilter(Cnt_IntF, CountFilter);
                     Result := Format(TempHeader.Count());
                 end;
             'filter Count':
                 begin
-                    Header.SetFilter(Cnt_IntF, '>1');
+                    Header.SetFilter(Cnt_IntF, CountFilter);
                     Result := Format(Header.Count());
                 end;
             'filter IsEmpty':
                 begin
-                    Header.SetFilter(Cnt_IntF, '>1');
+                    Header.SetFilter(Cnt_IntF, CountFilter);
                     Result := Format(Header.IsEmpty());
                 end;
             'filter FindFirst':
                 begin
-                    Header.SetFilter(Cnt_IntF, '>1');
+                    Header.SetFilter(Cnt_IntF, CountFilter);
                     Header.FindFirst();
                     Result := Header."No.";
                 end;
             'filter FindSet':
                 begin
-                    Header.SetFilter(Cnt_IntF, '>1');
+                    Header.SetFilter(Cnt_IntF, CountFilter);
                     Header.FindSet();
                     Result := Header."No.";
                 end;
@@ -2068,13 +2072,21 @@ codeunit 91487 "REC UpperLimit List Tests"
         end;
     end;
 
-    local procedure Read(Reader: Text; FilterText: Text) Result: Text
+    // CountFilter: the filter on the FlowField itself. With the expected count in it, the filter reads find a row only for that bound.
+    // The two key reads show that BC sorts by the FlowField without an error, not which bound it used.
+    local procedure Read(Reader: Text; FilterText: Text): Text
+    begin
+        exit(Read(Reader, FilterText, '>1'));
+    end;
+
+    local procedure Read(Reader: Text; FilterText: Text; NewCountFilter: Text) Result: Text
     begin
         Header.Reset();
         Header.SetAutoCalcFields();
         Header.Get('A');
         Header.SetFilter(IntF, FilterText);
         ClearLastError();
+        CountFilter := NewCountFilter;
         if not TryRead(Reader, Result) then
             Result := Failure('IntF');
     end;
@@ -2093,11 +2105,11 @@ codeunit 91487 "REC UpperLimit List Tests"
         Observer.Observe('FieldRef', Read('FieldRef', '4|3'));
         Observer.Observe('temporary', Read('temporary', '4|3'));
         Observer.Observe('temporary auto FindFirst', Read('temporary auto FindFirst', '4|3'));
-        Observer.Observe('temporary filter Count', Read('temporary filter Count', '4|3'));
-        Observer.Observe('filter Count', Read('filter Count', '4|3'));
-        Observer.Observe('filter IsEmpty', Read('filter IsEmpty', '4|3'));
-        Observer.Observe('filter FindFirst', Read('filter FindFirst', '4|3'));
-        Observer.Observe('filter FindSet', Read('filter FindSet', '4|3'));
+        Observer.Observe('temporary filter Count', Read('temporary filter Count', '4|3', '=4'));
+        Observer.Observe('filter Count', Read('filter Count', '4|3', '=4'));
+        Observer.Observe('filter IsEmpty', Read('filter IsEmpty', '4|3', '=4'));
+        Observer.Observe('filter FindFirst', Read('filter FindFirst', '4|3', '=4'));
+        Observer.Observe('filter FindSet', Read('filter FindSet', '4|3', '=4'));
         Observer.Observe('key FindFirst', Read('key FindFirst', '4|3'));
         Observer.Observe('key FindSet', Read('key FindSet', '4|3'));
         Observer.Observe('query', Read('query', '4|3'));
@@ -2136,11 +2148,11 @@ codeunit 91487 "REC UpperLimit List Tests"
         Observer.Observe('FieldRef', Read('FieldRef', '2..5|3'));
         Observer.Observe('temporary', Read('temporary', '2..5|3'));
         Observer.Observe('temporary auto FindFirst', Read('temporary auto FindFirst', '2..5|3'));
-        Observer.Observe('temporary filter Count', Read('temporary filter Count', '2..5|3'));
-        Observer.Observe('filter Count', Read('filter Count', '2..5|3'));
-        Observer.Observe('filter IsEmpty', Read('filter IsEmpty', '2..5|3'));
-        Observer.Observe('filter FindFirst', Read('filter FindFirst', '2..5|3'));
-        Observer.Observe('filter FindSet', Read('filter FindSet', '2..5|3'));
+        Observer.Observe('temporary filter Count', Read('temporary filter Count', '2..5|3', '=5'));
+        Observer.Observe('filter Count', Read('filter Count', '2..5|3', '=5'));
+        Observer.Observe('filter IsEmpty', Read('filter IsEmpty', '2..5|3', '=5'));
+        Observer.Observe('filter FindFirst', Read('filter FindFirst', '2..5|3', '=5'));
+        Observer.Observe('filter FindSet', Read('filter FindSet', '2..5|3', '=5'));
         Observer.Observe('key FindFirst', Read('key FindFirst', '2..5|3'));
         Observer.Observe('key FindSet', Read('key FindSet', '2..5|3'));
         Observer.Observe('query', Read('query', '2..5|3'));

@@ -1,7 +1,7 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/record/record-getrangemin-method
 // Scope: in-scope
 // Fixtures used: Probe Observer (codeunit 69160), ALT Universal; table 70701
-// Probe: written against a local BC 29.0.54011.55816 service tier; every literal asserted below is what that tier produced. Other BC versions are checked by the corpus CI matrix.
+// Probe: written against a local BC 29.0.54011.55816 service tier; every literal asserted below is what that tier produced, up to the comment that names BC 28.5. Other BC versions are checked by the corpus CI matrix.
 // Facts: GetRangeMin / GetRangeMax with no filter and with filters that are not a single range
 // BC versions: 29 (27 and 28 by CI)
 
@@ -291,6 +291,13 @@ codeunit 70721 "LT P68 Range MinMax"
     // They read a list (`|`) of values, ranges and comparisons: BC sorts and joins the parts first, and one range left gives its bounds. More than one
     // raises the error with the joined list. The rule is the one of `upperlimit()`, described in "REC UpperLimit List Tests".
     // ALT Universal has a field of every type. 'more than one range: <list>' stands for the whole error text, checked in ListFailure, with its code.
+
+    // Format 9 of a DateTime is UTC. This text is the time of the session, the one the test wrote.
+    local procedure SessionTime(Value: DateTime): Text
+    begin
+        exit(Format(DT2Date(Value), 0, 9) + ' ' + Format(DT2Time(Value), 0, 9));
+    end;
+
     [TryFunction]
     local procedure TryListBound(var Universal: Record "ALT Universal"; FieldNumber: Integer; Upper: Boolean; var Res: Text)
     begin
@@ -327,9 +334,9 @@ codeunit 70721 "LT P68 Range MinMax"
                     Res := Format(Universal.GetRangeMin("Time Field"), 0, 9);
             Universal.FieldNo("DateTime Field"):
                 if Upper then
-                    Res := Format(Universal.GetRangeMax("DateTime Field"), 0, 9)
+                    Res := SessionTime(Universal.GetRangeMax("DateTime Field"))
                 else
-                    Res := Format(Universal.GetRangeMin("DateTime Field"), 0, 9);
+                    Res := SessionTime(Universal.GetRangeMin("DateTime Field"));
             Universal.FieldNo("Code Field"):
                 if Upper then
                     Res := Format(Universal.GetRangeMax("Code Field"), 0, 9)
@@ -1236,11 +1243,11 @@ codeunit 70721 "LT P68 Range MinMax"
         Observer.Expect('2|3', 'both more than one range: 01/10/26 08:00:02 AM|01/10/26 08:00:03 AM');
         Observer.Expect('3|2', 'both more than one range: 01/10/26 08:00:02 AM|01/10/26 08:00:03 AM');
         Observer.Expect('4|2', 'both more than one range: 01/10/26 08:00:02 AM|01/10/26 08:00:04 AM');
-        Observer.Expect('3|3', 'both 2026-01-10T08:00:03Z');
+        Observer.Expect('3|3', 'both 2026-01-10 08:00:03');
         Observer.Expect('4|2|3', 'both more than one range: 01/10/26 08:00:02 AM|01/10/26 08:00:03 AM|01/10/26 08:00:04 AM');
-        Observer.Expect('2..4|3', '2026-01-10T08:00:02Z / 2026-01-10T08:00:04Z');
+        Observer.Expect('2..4|3', '2026-01-10 08:00:02 / 2026-01-10 08:00:04');
         Observer.Expect('2..3|4', 'both more than one range: 01/10/26 08:00:02 AM..01/10/26 08:00:03 AM|01/10/26 08:00:04 AM');
-        Observer.Expect('2..4|3..5', '2026-01-10T08:00:02Z / 2026-01-10T08:00:05Z');
+        Observer.Expect('2..4|3..5', '2026-01-10 08:00:02 / 2026-01-10 08:00:05');
         Observer.Expect('2..3|6', 'both more than one range: 01/10/26 08:00:02 AM..01/10/26 08:00:03 AM|01/10/26 08:00:06 AM');
         Observer.Verify();
     end;
@@ -1271,11 +1278,11 @@ codeunit 70721 "LT P68 Range MinMax"
         Universal.SetFilter("DateTime Field", '<>%1|%1', CreateDateTime(DMY2Date(10, 1, 2026), 080000T + 3000));
         Observer.Observe('<>3|3', ListBounds(Universal, Universal.FieldNo("DateTime Field")));
         Observer.Expect('..3|4', 'both more than one range: <=01/10/26 08:00:03 AM|01/10/26 08:00:04 AM');
-        Observer.Expect('..4|3', 'error:The filter "<=01/10/26 08:00:04 AM" on the DateTime Field field in the ALT Universal table has no lower bound.|DB:Ok / 2026-01-10T08:00:04Z');
+        Observer.Expect('..4|3', 'error:The filter "<=01/10/26 08:00:04 AM" on the DateTime Field field in the ALT Universal table has no lower bound.|DB:Ok / 2026-01-10 08:00:04');
         Observer.Expect('3..|2', 'both more than one range: 01/10/26 08:00:02 AM|>=01/10/26 08:00:03 AM');
-        Observer.Expect('<3|3', 'error:The filter "<=01/10/26 08:00:03 AM" on the DateTime Field field in the ALT Universal table has no lower bound.|DB:Ok / 2026-01-10T08:00:03Z');
-        Observer.Expect('<3|2', 'error:The filter "<01/10/26 08:00:03 AM" on the DateTime Field field in the ALT Universal table has no lower bound.|DB:Ok / 2026-01-10T08:00:03Z');
-        Observer.Expect('>3|3', '2026-01-10T08:00:03Z / error:The filter ">=01/10/26 08:00:03 AM" on the DateTime Field field in the ALT Universal table has no upper bound.|DB:Ok');
+        Observer.Expect('<3|3', 'error:The filter "<=01/10/26 08:00:03 AM" on the DateTime Field field in the ALT Universal table has no lower bound.|DB:Ok / 2026-01-10 08:00:03');
+        Observer.Expect('<3|2', 'error:The filter "<01/10/26 08:00:03 AM" on the DateTime Field field in the ALT Universal table has no lower bound.|DB:Ok / 2026-01-10 08:00:03');
+        Observer.Expect('>3|3', '2026-01-10 08:00:03 / error:The filter ">=01/10/26 08:00:03 AM" on the DateTime Field field in the ALT Universal table has no upper bound.|DB:Ok');
         Observer.Expect('<3|>3', 'both more than one range: <>01/10/26 08:00:03 AM');
         Observer.Expect('<4|>3', 'error:The filter "==" on the DateTime Field field in the ALT Universal table has no lower bound.|DB:Ok / error:The filter "==" on the DateTime Field field in the ALT Universal table has no upper bound.|DB:Ok');
         Observer.Expect('<>3|3', 'error:The filter "==" on the DateTime Field field in the ALT Universal table has no lower bound.|DB:Ok / error:The filter "==" on the DateTime Field field in the ALT Universal table has no upper bound.|DB:Ok');
@@ -1305,11 +1312,11 @@ codeunit 70721 "LT P68 Range MinMax"
         Observer.Observe('<>3|<>4', ListBounds(Universal, Universal.FieldNo("DateTime Field")));
         Universal.SetFilter("DateTime Field", '<>%1|<>%2', CreateDateTime(DMY2Date(10, 1, 2026), 080000T + 3000), CreateDateTime(DMY2Date(10, 1, 2026), 080000T + 5000));
         Observer.Observe('<>3|<>5', ListBounds(Universal, Universal.FieldNo("DateTime Field")));
-        Observer.Expect('4..2|3', 'both 2026-01-10T08:00:03Z');
+        Observer.Expect('4..2|3', 'both 2026-01-10 08:00:03');
         Observer.Expect('4..2|5', 'both more than one range: 01/10/26 08:00:04 AM..01/10/26 08:00:02 AM|01/10/26 08:00:05 AM');
         Observer.Expect('>=3|2', 'both more than one range: 01/10/26 08:00:02 AM|>=01/10/26 08:00:03 AM');
-        Observer.Expect('<=3|2', 'error:The filter "<=01/10/26 08:00:03 AM" on the DateTime Field field in the ALT Universal table has no lower bound.|DB:Ok / 2026-01-10T08:00:03Z');
-        Observer.Expect('>3|4', '2026-01-10T08:00:03Z / error:The filter ">01/10/26 08:00:03 AM" on the DateTime Field field in the ALT Universal table has no upper bound.|DB:Ok');
+        Observer.Expect('<=3|2', 'error:The filter "<=01/10/26 08:00:03 AM" on the DateTime Field field in the ALT Universal table has no lower bound.|DB:Ok / 2026-01-10 08:00:03');
+        Observer.Expect('>3|4', '2026-01-10 08:00:03 / error:The filter ">01/10/26 08:00:03 AM" on the DateTime Field field in the ALT Universal table has no upper bound.|DB:Ok');
         Observer.Expect('<>3|2', 'both more than one range: <>01/10/26 08:00:03 AM');
         Observer.Expect('<>3|<>4', 'error:The filter "==" on the DateTime Field field in the ALT Universal table has no lower bound.|DB:Ok / error:The filter "==" on the DateTime Field field in the ALT Universal table has no upper bound.|DB:Ok');
         Observer.Expect('<>3|<>5', 'error:The filter "==" on the DateTime Field field in the ALT Universal table has no lower bound.|DB:Ok / error:The filter "==" on the DateTime Field field in the ALT Universal table has no upper bound.|DB:Ok');
