@@ -2965,3 +2965,5 @@ stem	area
 6323-report-column-source-member-and-scope-all-words	reports
 6324-reportextension-column-source-member-and-scope-all-words	reports
 6325-tableextension-field-named-all-words	table-objects
+6326-scope-every-owner	types
+6327-pageextension-modify-every-target	pages
