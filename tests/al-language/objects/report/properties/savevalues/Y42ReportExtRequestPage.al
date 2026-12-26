@@ -461,6 +461,36 @@ codeunit 92832 "LT Y42 Rx Request Page"
         Observer.Verify();
     end;
 
+    [Test]
+    procedure RXR_EmptyLayout_AddfirstContent_NoReqWindow_FieldReadsFalse()
+    // CLAIM: without the request page, a run of the base report with a request page declared as an empty layout in another app succeeds, and OnPreReport of the extension reads its addfirst(Content) field as false.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Seed();
+        Exec(Observer, 'run', 1, Report::"LT Y42 Xa Empty Layout Rp");
+        Observer.Expect('run ok', 'Yes');
+        Observer.Expect('run error|text', '');
+        Observer.Expect('run error|code', '');
+        Observer.Expect('run log', 'ext pre flag=false;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure RXR_EmptyContentArea_AddfirstContent_NoReqWindow_FieldReadsFalse()
+    // CLAIM: without the request page, a run of the base report with a request page holding an empty area(Content) in another app succeeds, and OnPreReport of the extension reads its addfirst(Content) field as false.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Seed();
+        Exec(Observer, 'run', 1, Report::"LT Y42 Xa Empty Area Rp");
+        Observer.Expect('run ok', 'Yes');
+        Observer.Expect('run error|text', '');
+        Observer.Expect('run error|code', '');
+        Observer.Expect('run log', 'ext pre flag=false;');
+        Observer.Verify();
+    end;
+
     [RequestPageHandler]
     procedure EmptyRpHandler(var RP: TestRequestPage "LT Y42 Xa Empty Rp")
     begin
