@@ -1,5 +1,5 @@
 // Objects of the "ASN R3 Tests" codeunits: moves after an action, the xRec of OnInsertRecord, table triggers on another order.
-table 95200 "ASN R3 Row"
+table 95400 "ASN R3 Row"
 {
     fields
     {
@@ -11,7 +11,7 @@ table 95200 "ASN R3 Row"
     keys { key(PK; "Head Code", "Line No.") { Clustered = true; }  }
 }
 
-table 95201 "ASN R3 TRow"
+table 95401 "ASN R3 TRow"
 {
     fields
     {
@@ -42,7 +42,7 @@ table 95201 "ASN R3 TRow"
     end;
 }
 
-table 95202 "ASN R3 Head"
+table 95402 "ASN R3 Head"
 {
     fields
     {
@@ -52,7 +52,7 @@ table 95202 "ASN R3 Head"
     keys { key(PK; Id) { Clustered = true; } }
 }
 
-codeunit 95200 "ASN R3 Hook"
+codeunit 95400 "ASN R3 Hook"
 {
     SingleInstance = true;
 
@@ -270,7 +270,7 @@ codeunit 95200 "ASN R3 Hook"
     end;
 }
 
-page 95200 "ASN R3A List"
+page 95400 "ASN R3A List"
 {
     PageType = List;
     SourceTable = "ASN R3 Row";
@@ -292,7 +292,7 @@ page 95200 "ASN R3A List"
         Hook: Codeunit "ASN R3 Hook";
 }
 
-page 95201 "ASN R3A Part"
+page 95401 "ASN R3A Part"
 {
     PageType = ListPart;
     SourceTable = "ASN R3 Row";
@@ -314,7 +314,7 @@ page 95201 "ASN R3A Part"
         Hook: Codeunit "ASN R3 Hook";
 }
 
-page 95202 "ASN R3A Card"
+page 95402 "ASN R3A Card"
 {
     PageType = Card;
     SourceTable = "ASN R3 Head";
@@ -324,7 +324,7 @@ page 95202 "ASN R3A Card"
     } }
 }
 
-page 95203 "ASN R3A Doc"
+page 95403 "ASN R3A Doc"
 {
     PageType = Document;
     SourceTable = "ASN R3 Head";
@@ -334,7 +334,7 @@ page 95203 "ASN R3A Doc"
     } }
 }
 
-page 95204 "ASN R3I List"
+page 95404 "ASN R3I List"
 {
     PageType = List;
     SourceTable = "ASN R3 Row";
@@ -353,7 +353,7 @@ page 95204 "ASN R3I List"
     end;
 }
 
-page 95205 "ASN R3I Part"
+page 95405 "ASN R3I Part"
 {
     PageType = ListPart;
     SourceTable = "ASN R3 Row";
@@ -372,7 +372,7 @@ page 95205 "ASN R3I Part"
     end;
 }
 
-page 95206 "ASN R3I Card"
+page 95406 "ASN R3I Card"
 {
     PageType = Card;
     SourceTable = "ASN R3 Head";
@@ -382,7 +382,7 @@ page 95206 "ASN R3I Card"
     } }
 }
 
-page 95207 "ASN R3TD List"
+page 95407 "ASN R3TD List"
 {
     PageType = List;
     SourceTable = "ASN R3 TRow";
@@ -395,7 +395,7 @@ page 95207 "ASN R3TD List"
     } } }
 }
 
-page 95208 "ASN R3TD Part"
+page 95408 "ASN R3TD Part"
 {
     PageType = ListPart;
     SourceTable = "ASN R3 TRow";
@@ -407,7 +407,7 @@ page 95208 "ASN R3TD Part"
     } } }
 }
 
-page 95209 "ASN R3TD Card"
+page 95409 "ASN R3TD Card"
 {
     PageType = Card;
     SourceTable = "ASN R3 Head";
@@ -417,7 +417,7 @@ page 95209 "ASN R3TD Card"
     } }
 }
 
-page 95210 "ASN R3TK List"
+page 95410 "ASN R3TK List"
 {
     PageType = List;
     SourceTable = "ASN R3 TRow";
@@ -430,7 +430,7 @@ page 95210 "ASN R3TK List"
     } } }
 }
 
-page 95211 "ASN R3TK Part"
+page 95411 "ASN R3TK Part"
 {
     PageType = ListPart;
     SourceTable = "ASN R3 TRow";
@@ -442,7 +442,7 @@ page 95211 "ASN R3TK Part"
     } } }
 }
 
-page 95212 "ASN R3TK Card"
+page 95412 "ASN R3TK Card"
 {
     PageType = Card;
     SourceTable = "ASN R3 Head";
