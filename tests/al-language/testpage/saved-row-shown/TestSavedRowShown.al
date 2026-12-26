@@ -3,10 +3,11 @@
 // Fixtures used: Probe Observer (codeunit 69160), ALTFixtureCleanup
 // Area: what a list row shows after the test edited it, a move off the row saved it and a later move came back to it.
 //   page kinds: List, Worksheet, ListPart, List with OnFindRecord, List with OnModifyRecord (all with OnAfterGetRecord and without
-//     OnAfterGetCurrRecord), List without triggers; ways off and back: Next/Previous, Previous/Next, First/Next, Last/Previous,
+//     OnAfterGetCurrRecord), List without triggers, List and ListPart with OnFindRecord and a filtered view, List whose
+//     OnAfterGetRecord writes a field of Rec; ways off and back: Next/Previous, Previous/Next, First/Next, Last/Previous,
 //     GoToRecord/GoToRecord; on every way back the typed value, a field OnModify wrote, and a FlowField over the typed value
-//   beside it: a row that test code changed after the save; the first row, where Previous and First answer without a move; the
-//     OnAfterGetRecord calls of the save; CurrPage.SaveRecord in OnValidate
+//   beside it: a row that test code changed after the save (also by GoToRecord); the first row, where Previous and First answer
+//     without a move; the OnAfterGetRecord calls of the save; CurrPage.SaveRecord in OnValidate
 //   not covered: DelayedInsert, rename of the primary key, rows past the first window
 // BC versions: 27.5+
 // Every expected value was measured on BC 28.5 with the observing form of Probe Observer.
@@ -310,6 +311,106 @@ page 95804 "SRS Host"
             part(Lines; "SRS Part") { ApplicationArea = All; }
         }
     }
+}
+
+// local object: its triggers are under test.
+page 95806 "SRS Filtered Find"
+{
+    PageType = List;
+    SourceTable = "SRS Row";
+    SourceTableView = where(Value = filter(<> 'hidden'));
+    ApplicationArea = All;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Rows)
+            {
+                field("No."; Rec."No.") { ApplicationArea = All; }
+                field(Value; Rec.Value) { ApplicationArea = All; }
+                field(Note; Rec.Note) { ApplicationArea = All; }
+                field("Same Value"; Rec."Same Value") { ApplicationArea = All; }
+            }
+        }
+    }
+
+    trigger OnFindRecord(Which: Text): Boolean
+    begin
+        exit(Rec.Find(Which));
+    end;
+}
+
+// local object: its triggers are under test.
+page 95807 "SRS Filtered Part"
+{
+    PageType = ListPart;
+    SourceTable = "SRS Row";
+    SourceTableView = where(Value = filter(<> 'hidden'));
+    ApplicationArea = All;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Rows)
+            {
+                field("No."; Rec."No.") { ApplicationArea = All; }
+                field(Value; Rec.Value) { ApplicationArea = All; }
+                field(Note; Rec.Note) { ApplicationArea = All; }
+                field("Same Value"; Rec."Same Value") { ApplicationArea = All; }
+            }
+        }
+    }
+
+    trigger OnFindRecord(Which: Text): Boolean
+    begin
+        exit(Rec.Find(Which));
+    end;
+}
+
+// local object: the host of the part under test.
+page 95808 "SRS Filtered Host"
+{
+    PageType = Document;
+    SourceTable = "SRS Row";
+    ApplicationArea = All;
+
+    layout
+    {
+        area(Content)
+        {
+            field("No."; Rec."No.") { ApplicationArea = All; }
+            part(Lines; "SRS Filtered Part") { ApplicationArea = All; }
+        }
+    }
+}
+
+// local object: its triggers are under test.
+page 95809 "SRS Read Writes"
+{
+    PageType = List;
+    SourceTable = "SRS Row";
+    ApplicationArea = All;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Rows)
+            {
+                field("No."; Rec."No.") { ApplicationArea = All; }
+                field(Value; Rec.Value) { ApplicationArea = All; }
+                field(Note; Rec.Note) { ApplicationArea = All; }
+                field("Same Value"; Rec."Same Value") { ApplicationArea = All; }
+            }
+        }
+    }
+
+    trigger OnAfterGetRecord()
+    begin
+        Rec.Note := CopyStr('read:' + Rec.Value, 1, MaxStrLen(Rec.Note));
+    end;
 }
 
 codeunit 95805 "SRS Tests"
@@ -1154,4 +1255,182 @@ codeunit 95805 "SRS Tests"
         Observer.Verify();
     end;
 
+    [Test]
+    procedure SavedRow_FilteredFind_NextPrevious_ShowsTheStoredRow()
+    // CLAIM: on a List with a filtered view and OnFindRecord, without row triggers, the row left with Next shows what the save stored when Previous comes back to it.
+    var
+        Rows: TestPage "SRS Filtered Find";
+    begin
+        Initialize();
+        Rows.OpenEdit();
+        Rows.Next();
+        Rows.Value.SetValue('new');
+        Rows.Next();
+        Observer.Observe('off', Rows."No.".Value() + '|' + Rows.Value.Value() + '|' + Rows.Note.Value() + '|' + Rows."Same Value".Value());
+        Rows.Previous();
+        Observer.Observe('back', Rows."No.".Value() + '|' + Rows.Value.Value() + '|' + Rows.Note.Value() + '|' + Rows."Same Value".Value());
+        Observer.Observe('stored', StoredRow('B'));
+        Observer.Expect('off', 'C|||3');
+        Observer.Expect('back', 'B|new|modified new|1');
+        Observer.Expect('stored', 'new|modified new');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure SavedRow_FilteredFind_PreviousNext_ShowsTheStoredRow()
+    // CLAIM: on a List with a filtered view and OnFindRecord, without row triggers, the row left with Previous shows what the save stored when Next comes back to it.
+    var
+        Rows: TestPage "SRS Filtered Find";
+    begin
+        Initialize();
+        Rows.OpenEdit();
+        Rows.Next();
+        Rows.Value.SetValue('new');
+        Rows.Previous();
+        Observer.Observe('off', Rows."No.".Value() + '|' + Rows.Value.Value() + '|' + Rows.Note.Value() + '|' + Rows."Same Value".Value());
+        Rows.Next();
+        Observer.Observe('back', Rows."No.".Value() + '|' + Rows.Value.Value() + '|' + Rows.Note.Value() + '|' + Rows."Same Value".Value());
+        Observer.Observe('stored', StoredRow('B'));
+        Observer.Expect('off', 'A|||3');
+        Observer.Expect('back', 'B|new|modified new|1');
+        Observer.Expect('stored', 'new|modified new');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure SavedRow_FilteredFindPart_NextPrevious_ShowsTheStoredRow()
+    // CLAIM: on a ListPart with a filtered view and OnFindRecord, without row triggers, the row left with Next shows what the save stored when Previous comes back to it.
+    var
+        Rows: TestPage "SRS Filtered Host";
+    begin
+        Initialize();
+        Rows.OpenEdit();
+        Rows.Lines.Next();
+        Rows.Lines.Value.SetValue('new');
+        Rows.Lines.Next();
+        Observer.Observe('off', Rows.Lines."No.".Value() + '|' + Rows.Lines.Value.Value() + '|' + Rows.Lines.Note.Value() + '|' + Rows.Lines."Same Value".Value());
+        Rows.Lines.Previous();
+        Observer.Observe('back', Rows.Lines."No.".Value() + '|' + Rows.Lines.Value.Value() + '|' + Rows.Lines.Note.Value() + '|' + Rows.Lines."Same Value".Value());
+        Observer.Observe('stored', StoredRow('B'));
+        Observer.Expect('off', 'C|||3');
+        Observer.Expect('back', 'B|new|modified new|1');
+        Observer.Expect('stored', 'new|modified new');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure SavedRow_FilteredFindPart_PreviousNext_ShowsTheStoredRow()
+    // CLAIM: on a ListPart with a filtered view and OnFindRecord, without row triggers, the row left with Previous shows what the save stored when Next comes back to it.
+    var
+        Rows: TestPage "SRS Filtered Host";
+    begin
+        Initialize();
+        Rows.OpenEdit();
+        Rows.Lines.Next();
+        Rows.Lines.Value.SetValue('new');
+        Rows.Lines.Previous();
+        Observer.Observe('off', Rows.Lines."No.".Value() + '|' + Rows.Lines.Value.Value() + '|' + Rows.Lines.Note.Value() + '|' + Rows.Lines."Same Value".Value());
+        Rows.Lines.Next();
+        Observer.Observe('back', Rows.Lines."No.".Value() + '|' + Rows.Lines.Value.Value() + '|' + Rows.Lines.Note.Value() + '|' + Rows.Lines."Same Value".Value());
+        Observer.Observe('stored', StoredRow('B'));
+        Observer.Expect('off', 'A|||3');
+        Observer.Expect('back', 'B|new|modified new|1');
+        Observer.Expect('stored', 'new|modified new');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure SavedRow_ReadWritesRec_NextPrevious_ShowsTheStoredRow()
+    // CLAIM: on a List whose OnAfterGetRecord writes a field of Rec, the row left with Next shows the stored value of that field, not the one the trigger writes, when Previous comes back to it.
+    var
+        Rows: TestPage "SRS Read Writes";
+    begin
+        Initialize();
+        Rows.OpenEdit();
+        Rows.Next();
+        Rows.Value.SetValue('new');
+        Rows.Next();
+        Observer.Observe('off', Rows."No.".Value() + '|' + Rows.Value.Value() + '|' + Rows.Note.Value() + '|' + Rows."Same Value".Value());
+        Rows.Previous();
+        Observer.Observe('back', Rows."No.".Value() + '|' + Rows.Value.Value() + '|' + Rows.Note.Value() + '|' + Rows."Same Value".Value());
+        Observer.Observe('stored', StoredRow('B'));
+        Observer.Expect('off', 'C||read:|3');
+        Observer.Expect('back', 'B|new|modified new|1');
+        Observer.Expect('stored', 'new|modified new');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure SavedRow_ReadWritesRec_PreviousNext_ShowsTheStoredRow()
+    // CLAIM: on a List whose OnAfterGetRecord writes a field of Rec, the row left with Previous shows the stored value of that field, not the one the trigger writes, when Next comes back to it.
+    var
+        Rows: TestPage "SRS Read Writes";
+    begin
+        Initialize();
+        Rows.OpenEdit();
+        Rows.Next();
+        Rows.Value.SetValue('new');
+        Rows.Previous();
+        Observer.Observe('off', Rows."No.".Value() + '|' + Rows.Value.Value() + '|' + Rows.Note.Value() + '|' + Rows."Same Value".Value());
+        Rows.Next();
+        Observer.Observe('back', Rows."No.".Value() + '|' + Rows.Value.Value() + '|' + Rows.Note.Value() + '|' + Rows."Same Value".Value());
+        Observer.Observe('stored', StoredRow('B'));
+        Observer.Expect('off', 'A||read:|3');
+        Observer.Expect('back', 'B|new|modified new|1');
+        Observer.Expect('stored', 'new|modified new');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure SavedRow_Quiet_ChangedByTestCodeAfterTheSave_Next_ShowsTheSavedRow()
+    // CLAIM: on a List without triggers the client shows the row it saved, not a later change test code made to the stored row.
+    var
+        Edited: Record "SRS Row";
+        Rows: TestPage "SRS Quiet";
+    begin
+        Initialize();
+        Rows.OpenEdit();
+        Rows.Next();
+        Rows.Value.SetValue('new');
+        Rows.Previous();
+        Observer.Observe('off', Rows."No.".Value() + '|' + Rows.Value.Value() + '|' + Rows.Note.Value() + '|' + Rows."Same Value".Value());
+        Edited.Get('B');
+        Edited.Note := 'by test code';
+        Edited.Modify(false);
+        Rows.Next();
+        Observer.Observe('back', Rows."No.".Value() + '|' + Rows.Value.Value() + '|' + Rows.Note.Value() + '|' + Rows."Same Value".Value());
+        Observer.Observe('stored', StoredRow('B'));
+        Observer.Expect('off', 'A|||3');
+        Observer.Expect('back', 'B|new|modified new|1');
+        Observer.Expect('stored', 'new|by test code');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure SavedRow_Quiet_ChangedByTestCodeAfterTheSave_GoToRecord_ShowsTheSavedRow()
+    // CLAIM: on a List without triggers GoToRecord shows the row the client saved, not a later change test code made to the stored row.
+    var
+        Edited: Record "SRS Row";
+        Other: Record "SRS Row";
+        Rows: TestPage "SRS Quiet";
+    begin
+        Initialize();
+        Edited.Get('B');
+        Other.Get('A');
+        Rows.OpenEdit();
+        Rows.Next();
+        Rows.Value.SetValue('new');
+        Rows.GoToRecord(Other);
+        Observer.Observe('off', Rows."No.".Value() + '|' + Rows.Value.Value() + '|' + Rows.Note.Value() + '|' + Rows."Same Value".Value());
+        Edited.Get('B');
+        Edited.Note := 'by test code';
+        Edited.Modify(false);
+        Rows.GoToRecord(Edited);
+        Observer.Observe('back', Rows."No.".Value() + '|' + Rows.Value.Value() + '|' + Rows.Note.Value() + '|' + Rows."Same Value".Value());
+        Observer.Observe('stored', StoredRow('B'));
+        Observer.Expect('off', 'A|||3');
+        Observer.Expect('back', 'B|new|modified new|1');
+        Observer.Expect('stored', 'new|by test code');
+        Observer.Verify();
+    end;
 }
