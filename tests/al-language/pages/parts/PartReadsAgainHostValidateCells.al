@@ -24,6 +24,273 @@
 // BC versions: 27, 28, 29
 
 // local object: the row triggers of the part are what the tests read.
+// The cells codeunit has its own log and its own copies of the two parts that write it: a SingleInstance codeunit
+// belongs to one test codeunit. Otherwise they equal "LT PRV Log", "LT PRV Part T" and "LT PRV Part P".
+codeunit 83102 "LT PRV Cells Log"
+{
+    SingleInstance = true;
+
+    var
+        Current: Text;
+        All: Text;
+        Steps: Text;
+        Show: Boolean;
+        Guarded: Boolean;
+
+    procedure Start(NewShow: Boolean; NewGuarded: Boolean; NewSteps: Text)
+    begin
+        Current := '';
+        All := '';
+        Show := NewShow;
+        Guarded := NewGuarded;
+        Steps := NewSteps;
+    end;
+
+    procedure Add(S: Text)
+    begin
+        Current += S + ';';
+    end;
+
+    procedure Take(Name: Text)
+    begin
+        Answer(Name, '');
+    end;
+
+    procedure Answer(Name: Text; Value: Text)
+    begin
+        All += Name + '[' + Current + ']' + Value + ' ';
+        Current := '';
+    end;
+
+    procedure GetAll(): Text
+    begin
+        exit(All.TrimEnd());
+    end;
+
+    procedure GetShow(): Boolean
+    begin
+        exit(Show);
+    end;
+
+    procedure IsGuarded(): Boolean
+    begin
+        exit(Guarded);
+    end;
+
+    procedure GetSteps(): Text
+    begin
+        exit(Steps);
+    end;
+}
+
+// local object: the row triggers of the part are what the tests read.
+
+page 83100 "LT PRV Cells Part T"
+{
+    PageType = ListPart;
+    SourceTable = "LT PRV Line";
+    Editable = false;
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Lines)
+            {
+                field(LineNo; Rec."Line No.") { ApplicationArea = All; }
+                field(Kind; Rec.Kind) { ApplicationArea = All; }
+            }
+        }
+    }
+
+    var
+        Log: Codeunit "LT PRV Cells Log";
+        Flag: Boolean;
+
+    trigger OnFindRecord(Which: Text): Boolean
+    var
+        Found: Boolean;
+    begin
+        if Log.IsGuarded() and not Flag then begin
+            Log.Add('F' + Which + 'off');
+            exit(false);
+        end;
+        Found := Rec.Find(Which);
+        Log.Add('F' + Which + Format(Found, 0, 9).Substring(1, 1) + Format(Rec."Line No."));
+        exit(Found);
+    end;
+
+    trigger OnNextRecord(Steps: Integer): Integer
+    var
+        Moved: Integer;
+    begin
+        Moved := Rec.Next(Steps);
+        Log.Add('N' + Format(Steps) + '=' + Format(Moved));
+        exit(Moved);
+    end;
+
+    trigger OnAfterGetRecord()
+    begin
+        Log.Add('R' + Format(Rec."Line No."));
+    end;
+
+    trigger OnAfterGetCurrRecord()
+    begin
+        Log.Add('C' + Format(Rec."Line No."));
+    end;
+
+    procedure Nothing()
+    begin
+        Log.Add('p');
+    end;
+
+    procedure SetFlag()
+    begin
+        Flag := true;
+        Log.Add('pG');
+    end;
+
+    procedure FilterRec()
+    begin
+        Rec.SetRange(Kind, 'Y');
+        Log.Add('pF');
+    end;
+
+    procedure FilterAndUpdate(Save: Boolean)
+    begin
+        Rec.SetRange(Kind, 'Y');
+        Log.Add('pFU');
+        CurrPage.Update(Save);
+    end;
+
+    procedure UpdatePart()
+    begin
+        Log.Add('pU');
+        CurrPage.Update(false);
+    end;
+
+    procedure MoveLast()
+    begin
+        if Rec.FindLast() then;
+        Log.Add('pM' + Format(Rec."Line No."));
+    end;
+
+    procedure SortDown()
+    begin
+        Rec.Ascending(false);
+        Log.Add('pA' + Format(Rec."Line No."));
+    end;
+
+    procedure SortKind()
+    begin
+        Rec.SetCurrentKey(Kind);
+        Log.Add('pK' + Format(Rec."Line No."));
+    end;
+
+    procedure MarkOnly()
+    begin
+        Rec.Mark(true);
+        Rec.MarkedOnly(true);
+        Log.Add('pO' + Format(Rec."Line No."));
+    end;
+}
+
+// local object: the row triggers of the part are what the tests read.
+
+page 83101 "LT PRV Cells Part P"
+{
+    PageType = ListPart;
+    SourceTable = "LT PRV Line";
+    Editable = false;
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Lines)
+            {
+                field(LineNo; Rec."Line No.") { ApplicationArea = All; }
+                field(Kind; Rec.Kind) { ApplicationArea = All; }
+            }
+        }
+    }
+
+    var
+        Log: Codeunit "LT PRV Cells Log";
+        Flag: Boolean;
+
+    trigger OnAfterGetRecord()
+    begin
+        Log.Add('R' + Format(Rec."Line No."));
+    end;
+
+    trigger OnAfterGetCurrRecord()
+    begin
+        Log.Add('C' + Format(Rec."Line No."));
+    end;
+
+    procedure Nothing()
+    begin
+        Log.Add('p');
+    end;
+
+    procedure SetFlag()
+    begin
+        Flag := true;
+        Log.Add('pG');
+    end;
+
+    procedure FilterRec()
+    begin
+        Rec.SetRange(Kind, 'Y');
+        Log.Add('pF');
+    end;
+
+    procedure FilterAndUpdate(Save: Boolean)
+    begin
+        Rec.SetRange(Kind, 'Y');
+        Log.Add('pFU');
+        CurrPage.Update(Save);
+    end;
+
+    procedure UpdatePart()
+    begin
+        Log.Add('pU');
+        CurrPage.Update(false);
+    end;
+
+    procedure MoveLast()
+    begin
+        if Rec.FindLast() then;
+        Log.Add('pM' + Format(Rec."Line No."));
+    end;
+
+    procedure SortDown()
+    begin
+        Rec.Ascending(false);
+        Log.Add('pA' + Format(Rec."Line No."));
+    end;
+
+    procedure SortKind()
+    begin
+        Rec.SetCurrentKey(Kind);
+        Log.Add('pK' + Format(Rec."Line No."));
+    end;
+
+    procedure MarkOnly()
+    begin
+        Rec.Mark(true);
+        Rec.MarkedOnly(true);
+        Log.Add('pO' + Format(Rec."Line No."));
+    end;
+}
+
+// local object: the row triggers of the part are what the tests read.
+
 page 83000 "LT PRV Part D"
 {
     PageType = ListPart;
@@ -46,7 +313,7 @@ page 83000 "LT PRV Part D"
     }
 
     var
-        Log: Codeunit "LT PRV Log";
+        Log: Codeunit "LT PRV Cells Log";
 
     trigger OnFindRecord(Which: Text): Boolean
     var
@@ -137,7 +404,7 @@ page 83001 "LT PRV Part DP"
     }
 
     var
-        Log: Codeunit "LT PRV Log";
+        Log: Codeunit "LT PRV Cells Log";
 
     trigger OnAfterGetRecord()
     begin
@@ -210,7 +477,7 @@ page 83002 "LT PRV Part A"
     }
 
     var
-        Log: Codeunit "LT PRV Log";
+        Log: Codeunit "LT PRV Cells Log";
 
     trigger OnFindRecord(Which: Text): Boolean
     var
@@ -301,7 +568,7 @@ page 83003 "LT PRV Part AP"
     }
 
     var
-        Log: Codeunit "LT PRV Log";
+        Log: Codeunit "LT PRV Cells Log";
 
     trigger OnAfterGetRecord()
     begin
@@ -368,12 +635,12 @@ page 83004 "LT PRV Host MLfT"
                 field(No; Rec."No.") { ApplicationArea = All; }
                 field(Ctl; Ctl) { ApplicationArea = All; trigger OnValidate() begin Log.Add('v'); Step(Ctl); end; }
             }
-            part(Lines; "LT PRV Part T") { ApplicationArea = All; SubPageLink = Head = field("No."); Visible = ShowLines; }
+            part(Lines; "LT PRV Cells Part T") { ApplicationArea = All; SubPageLink = Head = field("No."); Visible = ShowLines; }
         }
     }
 
     var
-        Log: Codeunit "LT PRV Log";
+        Log: Codeunit "LT PRV Cells Log";
         Ctl: Text[30];
         ShowLines: Boolean;
         Always: Boolean;
@@ -455,12 +722,12 @@ page 83005 "LT PRV Host MLfP"
                 field(No; Rec."No.") { ApplicationArea = All; }
                 field(Ctl; Ctl) { ApplicationArea = All; trigger OnValidate() begin Log.Add('v'); Step(Ctl); end; }
             }
-            part(Lines; "LT PRV Part P") { ApplicationArea = All; SubPageLink = Head = field("No."); Visible = ShowLines; }
+            part(Lines; "LT PRV Cells Part P") { ApplicationArea = All; SubPageLink = Head = field("No."); Visible = ShowLines; }
         }
     }
 
     var
-        Log: Codeunit "LT PRV Log";
+        Log: Codeunit "LT PRV Cells Log";
         Ctl: Text[30];
         ShowLines: Boolean;
         Always: Boolean;
@@ -547,7 +814,7 @@ page 83006 "LT PRV Host MDscT"
     }
 
     var
-        Log: Codeunit "LT PRV Log";
+        Log: Codeunit "LT PRV Cells Log";
         Ctl: Text[30];
         ShowLines: Boolean;
         Always: Boolean;
@@ -634,7 +901,7 @@ page 83007 "LT PRV Host MDscP"
     }
 
     var
-        Log: Codeunit "LT PRV Log";
+        Log: Codeunit "LT PRV Cells Log";
         Ctl: Text[30];
         ShowLines: Boolean;
         Always: Boolean;
@@ -721,7 +988,7 @@ page 83008 "LT PRV Host MAscT"
     }
 
     var
-        Log: Codeunit "LT PRV Log";
+        Log: Codeunit "LT PRV Cells Log";
         Ctl: Text[30];
         ShowLines: Boolean;
         Always: Boolean;
@@ -808,7 +1075,7 @@ page 83009 "LT PRV Host MAscP"
     }
 
     var
-        Log: Codeunit "LT PRV Log";
+        Log: Codeunit "LT PRV Cells Log";
         Ctl: Text[30];
         ShowLines: Boolean;
         Always: Boolean;
@@ -890,12 +1157,12 @@ page 83010 "LT PRV Host MBothT"
                 field(No; Rec."No.") { ApplicationArea = All; }
                 field(Ctl; Ctl) { ApplicationArea = All; trigger OnValidate() begin Log.Add('v'); Step(Ctl); end; }
             }
-            part(Lines; "LT PRV Part T") { ApplicationArea = All; SubPageLink = Head = field("No."); UpdatePropagation = Both; Visible = ShowLines; }
+            part(Lines; "LT PRV Cells Part T") { ApplicationArea = All; SubPageLink = Head = field("No."); UpdatePropagation = Both; Visible = ShowLines; }
         }
     }
 
     var
-        Log: Codeunit "LT PRV Log";
+        Log: Codeunit "LT PRV Cells Log";
         Ctl: Text[30];
         ShowLines: Boolean;
         Always: Boolean;
@@ -977,12 +1244,12 @@ page 83014 "LT PRV Host MBothP"
                 field(No; Rec."No.") { ApplicationArea = All; }
                 field(Ctl; Ctl) { ApplicationArea = All; trigger OnValidate() begin Log.Add('v'); Step(Ctl); end; }
             }
-            part(Lines; "LT PRV Part P") { ApplicationArea = All; SubPageLink = Head = field("No."); UpdatePropagation = Both; Visible = ShowLines; }
+            part(Lines; "LT PRV Cells Part P") { ApplicationArea = All; SubPageLink = Head = field("No."); UpdatePropagation = Both; Visible = ShowLines; }
         }
     }
 
     var
-        Log: Codeunit "LT PRV Log";
+        Log: Codeunit "LT PRV Cells Log";
         Ctl: Text[30];
         ShowLines: Boolean;
         Always: Boolean;
@@ -1064,12 +1331,12 @@ page 83019 "LT PRV Host MViewT"
                 field(No; Rec."No.") { ApplicationArea = All; }
                 field(Ctl; Ctl) { ApplicationArea = All; trigger OnValidate() begin Log.Add('v'); Step(Ctl); end; }
             }
-            part(Lines; "LT PRV Part T") { ApplicationArea = All; SubPageLink = Head = field("No."); SubPageView = where("Line No." = filter('<>2')); Visible = ShowLines; }
+            part(Lines; "LT PRV Cells Part T") { ApplicationArea = All; SubPageLink = Head = field("No."); SubPageView = where("Line No." = filter('<>2')); Visible = ShowLines; }
         }
     }
 
     var
-        Log: Codeunit "LT PRV Log";
+        Log: Codeunit "LT PRV Cells Log";
         Ctl: Text[30];
         ShowLines: Boolean;
         Always: Boolean;
@@ -1151,12 +1418,12 @@ page 83021 "LT PRV Host MViewP"
                 field(No; Rec."No.") { ApplicationArea = All; }
                 field(Ctl; Ctl) { ApplicationArea = All; trigger OnValidate() begin Log.Add('v'); Step(Ctl); end; }
             }
-            part(Lines; "LT PRV Part P") { ApplicationArea = All; SubPageLink = Head = field("No."); SubPageView = where("Line No." = filter('<>2')); Visible = ShowLines; }
+            part(Lines; "LT PRV Cells Part P") { ApplicationArea = All; SubPageLink = Head = field("No."); SubPageView = where("Line No." = filter('<>2')); Visible = ShowLines; }
         }
     }
 
     var
-        Log: Codeunit "LT PRV Log";
+        Log: Codeunit "LT PRV Cells Log";
         Ctl: Text[30];
         ShowLines: Boolean;
         Always: Boolean;
@@ -1241,13 +1508,13 @@ page 83023 "LT PRV Host MGrpT"
             group(Holder)
             {
                 Visible = ShowLines;
-                part(Lines; "LT PRV Part T") { ApplicationArea = All; SubPageLink = Head = field("No."); }
+                part(Lines; "LT PRV Cells Part T") { ApplicationArea = All; SubPageLink = Head = field("No."); }
             }
         }
     }
 
     var
-        Log: Codeunit "LT PRV Log";
+        Log: Codeunit "LT PRV Cells Log";
         Ctl: Text[30];
         ShowLines: Boolean;
         Always: Boolean;
@@ -1332,13 +1599,13 @@ page 83025 "LT PRV Host MGrpP"
             group(Holder)
             {
                 Visible = ShowLines;
-                part(Lines; "LT PRV Part P") { ApplicationArea = All; SubPageLink = Head = field("No."); }
+                part(Lines; "LT PRV Cells Part P") { ApplicationArea = All; SubPageLink = Head = field("No."); }
             }
         }
     }
 
     var
-        Log: Codeunit "LT PRV Log";
+        Log: Codeunit "LT PRV Cells Log";
         Ctl: Text[30];
         ShowLines: Boolean;
         Always: Boolean;
@@ -1423,13 +1690,13 @@ page 83026 "LT PRV Host MGrpOwnT"
             group(Holder)
             {
                 Visible = ShowLines;
-                part(Lines; "LT PRV Part T") { ApplicationArea = All; SubPageLink = Head = field("No."); Visible = Always; }
+                part(Lines; "LT PRV Cells Part T") { ApplicationArea = All; SubPageLink = Head = field("No."); Visible = Always; }
             }
         }
     }
 
     var
-        Log: Codeunit "LT PRV Log";
+        Log: Codeunit "LT PRV Cells Log";
         Ctl: Text[30];
         ShowLines: Boolean;
         Always: Boolean;
@@ -1514,13 +1781,13 @@ page 83028 "LT PRV Host MGrpOwnP"
             group(Holder)
             {
                 Visible = ShowLines;
-                part(Lines; "LT PRV Part P") { ApplicationArea = All; SubPageLink = Head = field("No."); Visible = Always; }
+                part(Lines; "LT PRV Cells Part P") { ApplicationArea = All; SubPageLink = Head = field("No."); Visible = Always; }
             }
         }
     }
 
     var
-        Log: Codeunit "LT PRV Log";
+        Log: Codeunit "LT PRV Cells Log";
         Ctl: Text[30];
         ShowLines: Boolean;
         Always: Boolean;
@@ -1592,7 +1859,7 @@ codeunit 83000 "LT PRV Part Reads Cells Tests"
     Subtype = Test;
 
     var
-        Log: Codeunit "LT PRV Log";
+        Log: Codeunit "LT PRV Cells Log";
         Assert: Codeunit Assert;
 
     local procedure Seed(Rows: Integer; Show: Boolean; Guarded: Boolean; Steps: Text)
