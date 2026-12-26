@@ -1,11 +1,11 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/properties/devenv-tablerelation-property
 //   https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/testfield/testfield-lookup-method
 // Scope: in-scope (Cloud). TestField.Lookup with a ModalPageHandler.
-// Fixtures used: Probe Observer (codeunit 69160), SH Trace (codeunit 53001); own tables 51330 to 51331, pages 51330 to 51331, codeunit 51331
+// Fixtures used: Probe Observer (codeunit 69160), SH Trace (codeunit 53001); own tables 51330 to 51335, pages 51330 to 51335, codeunit 51331
 // local object: the lookup list's editability and the relation are what the cells vary
 // Area: the lookup of a TableRelation with where(field()) onto a list that is editable (al-runner issue 12007), as
 //   LookupRelationWhere.al and LookupRelationWhereLists.al measure it onto lists with Editable = false.
-// Observe round: every test records its reading and ends with Finish().
+// The cells with Expect carry the values BC 27.5, 28.5 and 29.0 produced alike; the Traced_ cells are an observe round and end with Finish().
 // BC versions: 27, 28, 29
 
 table 51330 "ELW Unit"
@@ -139,6 +139,319 @@ page 51331 "ELW Card"
     }
 }
 
+table 51332 "ELW Traced Ed"
+{
+    DataClassification = SystemMetadata;
+    LookupPageId = "ELW Traced Ed";
+
+    fields
+    {
+        field(1; "Item No."; Code[20]) { DataClassification = SystemMetadata; }
+        field(2; "Code"; Code[10]) { DataClassification = SystemMetadata; }
+    }
+
+    keys
+    {
+        key(PK; "Item No.", "Code") { Clustered = true; }
+    }
+}
+
+page 51332 "ELW Traced Ed"
+{
+    PageType = List;
+    SourceTable = "ELW Traced Ed";
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Rows)
+            {
+                field("Code"; Rec."Code") { ApplicationArea = All; }
+            }
+        }
+    }
+
+    trigger OnInit()
+    var
+        Log: Codeunit "SH Trace";
+    begin
+        Inits += 1;
+        Log.Add('init ' + Format(Inits));
+    end;
+
+    trigger OnOpenPage()
+    var
+        Log: Codeunit "SH Trace";
+    begin
+        Opens += 1;
+        Log.Add('open ' + CurrPage.ObjectId(false) + ' ' + Format(Opens) + ' ed=' + Format(CurrPage.Editable()));
+    end;
+
+    trigger OnAfterGetRecord()
+    var
+        Log: Codeunit "SH Trace";
+    begin
+        Log.Add('get ' + Rec."Code");
+    end;
+
+    trigger OnAfterGetCurrRecord()
+    var
+        Log: Codeunit "SH Trace";
+    begin
+        Log.Add('curr ' + Rec."Code");
+    end;
+
+    trigger OnQueryClosePage(CloseAction: Action): Boolean
+    var
+        Log: Codeunit "SH Trace";
+    begin
+        Log.Add('query ' + Format(CloseAction));
+    end;
+
+    trigger OnClosePage()
+    var
+        Log: Codeunit "SH Trace";
+    begin
+        Log.Add('closed ' + Format(Opens));
+    end;
+
+    var
+        Inits: Integer;
+        Opens: Integer;
+}
+
+table 51333 "ELW Traced RO"
+{
+    DataClassification = SystemMetadata;
+    LookupPageId = "ELW Traced RO";
+
+    fields
+    {
+        field(1; "Item No."; Code[20]) { DataClassification = SystemMetadata; }
+        field(2; "Code"; Code[10]) { DataClassification = SystemMetadata; }
+    }
+
+    keys
+    {
+        key(PK; "Item No.", "Code") { Clustered = true; }
+    }
+}
+
+page 51333 "ELW Traced RO"
+{
+    PageType = List;
+    SourceTable = "ELW Traced RO";
+    ApplicationArea = All;
+    UsageCategory = None;
+    Editable = false;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Rows)
+            {
+                field("Code"; Rec."Code") { ApplicationArea = All; }
+            }
+        }
+    }
+
+    trigger OnInit()
+    var
+        Log: Codeunit "SH Trace";
+    begin
+        Inits += 1;
+        Log.Add('init ' + Format(Inits));
+    end;
+
+    trigger OnOpenPage()
+    var
+        Log: Codeunit "SH Trace";
+    begin
+        Opens += 1;
+        Log.Add('open ' + CurrPage.ObjectId(false) + ' ' + Format(Opens) + ' ed=' + Format(CurrPage.Editable()));
+    end;
+
+    trigger OnAfterGetRecord()
+    var
+        Log: Codeunit "SH Trace";
+    begin
+        Log.Add('get ' + Rec."Code");
+    end;
+
+    trigger OnAfterGetCurrRecord()
+    var
+        Log: Codeunit "SH Trace";
+    begin
+        Log.Add('curr ' + Rec."Code");
+    end;
+
+    trigger OnQueryClosePage(CloseAction: Action): Boolean
+    var
+        Log: Codeunit "SH Trace";
+    begin
+        Log.Add('query ' + Format(CloseAction));
+    end;
+
+    trigger OnClosePage()
+    var
+        Log: Codeunit "SH Trace";
+    begin
+        Log.Add('closed ' + Format(Opens));
+    end;
+
+    var
+        Inits: Integer;
+        Opens: Integer;
+}
+
+table 51334 "ELW Traced Fix"
+{
+    DataClassification = SystemMetadata;
+    LookupPageId = "ELW Traced Fix";
+
+    fields
+    {
+        field(1; "Item No."; Code[20]) { DataClassification = SystemMetadata; }
+        field(2; "Code"; Code[10]) { DataClassification = SystemMetadata; }
+    }
+
+    keys
+    {
+        key(PK; "Item No.", "Code") { Clustered = true; }
+    }
+}
+
+page 51334 "ELW Traced Fix"
+{
+    PageType = List;
+    SourceTable = "ELW Traced Fix";
+    ApplicationArea = All;
+    UsageCategory = None;
+    InsertAllowed = false;
+    ModifyAllowed = false;
+    DeleteAllowed = false;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Rows)
+            {
+                field("Code"; Rec."Code") { ApplicationArea = All; }
+            }
+        }
+    }
+
+    trigger OnInit()
+    var
+        Log: Codeunit "SH Trace";
+    begin
+        Inits += 1;
+        Log.Add('init ' + Format(Inits));
+    end;
+
+    trigger OnOpenPage()
+    var
+        Log: Codeunit "SH Trace";
+    begin
+        Opens += 1;
+        Log.Add('open ' + CurrPage.ObjectId(false) + ' ' + Format(Opens) + ' ed=' + Format(CurrPage.Editable()));
+    end;
+
+    trigger OnAfterGetRecord()
+    var
+        Log: Codeunit "SH Trace";
+    begin
+        Log.Add('get ' + Rec."Code");
+    end;
+
+    trigger OnAfterGetCurrRecord()
+    var
+        Log: Codeunit "SH Trace";
+    begin
+        Log.Add('curr ' + Rec."Code");
+    end;
+
+    trigger OnQueryClosePage(CloseAction: Action): Boolean
+    var
+        Log: Codeunit "SH Trace";
+    begin
+        Log.Add('query ' + Format(CloseAction));
+    end;
+
+    trigger OnClosePage()
+    var
+        Log: Codeunit "SH Trace";
+    begin
+        Log.Add('closed ' + Format(Opens));
+    end;
+
+    var
+        Inits: Integer;
+        Opens: Integer;
+}
+
+table 51335 "ELW Traced Line"
+{
+    DataClassification = SystemMetadata;
+
+    fields
+    {
+        field(1; "No."; Code[20]) { DataClassification = SystemMetadata; }
+        field(2; "Item No."; Code[20]) { DataClassification = SystemMetadata; }
+        field(3; WhereEd; Code[10])
+        {
+            DataClassification = SystemMetadata;
+            TableRelation = "ELW Traced Ed"."Code" where("Item No." = field("Item No."));
+        }
+        field(4; PlainEd; Code[10])
+        {
+            DataClassification = SystemMetadata;
+            TableRelation = "ELW Traced Ed"."Code";
+        }
+        field(5; WhereRO; Code[10])
+        {
+            DataClassification = SystemMetadata;
+            TableRelation = "ELW Traced RO"."Code" where("Item No." = field("Item No."));
+        }
+        field(6; WhereFix; Code[10])
+        {
+            DataClassification = SystemMetadata;
+            TableRelation = "ELW Traced Fix"."Code" where("Item No." = field("Item No."));
+        }
+    }
+
+    keys
+    {
+        key(PK; "No.") { Clustered = true; }
+    }
+}
+
+page 51335 "ELW Traced Card"
+{
+    PageType = Card;
+    SourceTable = "ELW Traced Line";
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            field("No."; Rec."No.") { ApplicationArea = All; }
+            field("Item No."; Rec."Item No.") { ApplicationArea = All; }
+            field(WhereEd; Rec.WhereEd) { ApplicationArea = All; }
+            field(PlainEd; Rec.PlainEd) { ApplicationArea = All; }
+            field(WhereRO; Rec.WhereRO) { ApplicationArea = All; }
+            field(WhereFix; Rec.WhereFix) { ApplicationArea = All; }
+        }
+    }
+}
+
 codeunit 51331 "ELW Editable Where"
 {
     Subtype = Test;
@@ -209,6 +522,8 @@ codeunit 51331 "ELW Editable Where"
         Outcome += 'ok,';
         Value := P."Unit Code".Value();
         Finish('Unit_Ok1', P, Outcome, Value, 'LINE');
+        Observer.Expect('Unit_Ok1', 'outcome=ok, value=BOX stored=BOX// list=at=BOX rows=BOX,PALLET, editable=No tpfilter=BIKE; log=list open filters=0:Item No.: BIKE  lookup=No editable=Yes;list open filters=0:Item No.: BIKE  lookup=No editable=No;list close LookupOK;validate BOX;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -228,6 +543,8 @@ codeunit 51331 "ELW Editable Where"
         Outcome += 'ok,';
         Value := P."Unit Code".Value();
         Finish('Unit_Ok2', P, Outcome, Value, 'LINE');
+        Observer.Expect('Unit_Ok2', 'outcome=ok, value=PALLET stored=PALLET// list=at=BOX rows=BOX,PALLET, editable=No tpfilter=BIKE; log=list open filters=0:Item No.: BIKE  lookup=No editable=Yes;list open filters=0:Item No.: BIKE  lookup=No editable=No;list close LookupOK;validate PALLET;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -247,6 +564,8 @@ codeunit 51331 "ELW Editable Where"
         Outcome += 'ok,';
         Value := P."Unit Code".Value();
         Finish('Unit_Cancel', P, Outcome, Value, 'LINE');
+        Observer.Expect('Unit_Cancel', 'outcome=ok, value= stored=// list=at=BOX rows=BOX,PALLET, editable=No tpfilter=BIKE; log=list open filters=0:Item No.: BIKE  lookup=No editable=Yes;list open filters=0:Item No.: BIKE  lookup=No editable=No;list close LookupCancel;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -266,6 +585,8 @@ codeunit 51331 "ELW Editable Where"
         Outcome += 'ok,';
         Value := P."Unit Code".Value();
         Finish('Unit_Close', P, Outcome, Value, 'LINE');
+        Observer.Expect('Unit_Close', 'outcome=ok, value=PALLET stored=PALLET// list=at=BOX rows=BOX,PALLET, editable=No tpfilter=BIKE; log=list open filters=0:Item No.: BIKE  lookup=No editable=Yes;list open filters=0:Item No.: BIKE  lookup=No editable=No;list close LookupCancel;validate PALLET;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -285,6 +606,8 @@ codeunit 51331 "ELW Editable Where"
         Outcome += 'ok,';
         Value := P."Unit Code".Value();
         Finish('Unit_Return', P, Outcome, Value, 'LINE');
+        Observer.Expect('Unit_Return', 'outcome=ok, value=PALLET stored=PALLET// list=at=BOX rows=BOX,PALLET, editable=No tpfilter=BIKE; log=list open filters=0:Item No.: BIKE  lookup=No editable=Yes;list open filters=0:Item No.: BIKE  lookup=No editable=No;list close LookupCancel;validate PALLET;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -307,6 +630,8 @@ codeunit 51331 "ELW Editable Where"
         Outcome += 'ok,';
         Value := P."Unit Code".Value();
         Finish('Unit_OkTwice', P, Outcome, Value, 'LINE');
+        Observer.Expect('Unit_OkTwice', 'outcome=ok,ok, value=PALLET stored=PALLET// list=at=BOX rows=BOX,PALLET, editable=No tpfilter=BIKE;at=PALLET rows=BOX,PALLET, editable=No tpfilter=BIKE; log=list open filters=0:Item No.: BIKE  lookup=No editable=Yes;list open filters=0:Item No.: BIKE  lookup=No editable=No;list close LookupOK;validate PALLET;list open filters=0:Item No.: BIKE  lookup=No editable=Yes;list open filters=0:Item No.: BIKE  lookup=No editable=No;list close LookupOK;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -327,6 +652,8 @@ codeunit 51331 "ELW Editable Where"
         Outcome += 'ok,';
         Value := P."Unit Code".Value();
         Finish('Unit_Held', P, Outcome, Value, 'LINE');
+        Observer.Expect('Unit_Held', 'outcome=ok, value=PALLET stored=PALLET// list=at=PALLET rows=BOX,PALLET, editable=No tpfilter=BIKE; log=validate PALLET;list open filters=0:Item No.: BIKE  lookup=No editable=Yes;list open filters=0:Item No.: BIKE  lookup=No editable=No;list close LookupOK;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -347,6 +674,8 @@ codeunit 51331 "ELW Editable Where"
         Outcome += 'ok,';
         Value := P."Unit Code".Value();
         Finish('Unit_BlankItem', P, Outcome, Value, 'LINE');
+        Observer.Expect('Unit_BlankItem', 'outcome=ok, value=EACH stored=EACH// list=at=EACH rows=EACH, editable=No tpfilter=''''; log=list open filters=0:Item No.: ''''  lookup=No editable=Yes;list open filters=0:Item No.: ''''  lookup=No editable=No;list close LookupOK;validate EACH;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -367,6 +696,8 @@ codeunit 51331 "ELW Editable Where"
         Outcome += 'ok,';
         Value := P."Unit Code".Value();
         Finish('Unit_NoRows', P, Outcome, Value, 'LINE');
+        Observer.Expect('Unit_NoRows', 'outcome=ok, value= stored=// list=at= rows= editable=No tpfilter=NONE;ok error The built-in action = OK is not found on the page.; log=list open filters=0:Item No.: NONE  lookup=No editable=Yes;list open filters=0:Item No.: NONE  lookup=No editable=No;list close LookupCancel;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -386,6 +717,8 @@ codeunit 51331 "ELW Editable Where"
         Outcome += 'ok,';
         Value := P."Unit Code".Value();
         Finish('Unit_View', P, Outcome, Value, 'LINE');
+        Observer.Expect('Unit_View', 'outcome=ok, value=PALLET stored=PALLET// list=at=BOX rows=BOX,PALLET, editable=No tpfilter=BIKE; log=list open filters=0:Item No.: BIKE  lookup=No editable=Yes;list open filters=0:Item No.: BIKE  lookup=No editable=No;list close LookupOK;validate PALLET;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -406,6 +739,8 @@ codeunit 51331 "ELW Editable Where"
         Outcome += 'ok,';
         Value := P."Unit Code".Value();
         Finish('Unit_New', P, Outcome, Value, 'NEW');
+        Observer.Expect('Unit_New', 'outcome=ok, value=PALLET stored=PALLET// list=at=BOX rows=BOX,PALLET, editable=No tpfilter=BIKE; log=list open filters=0:Item No.: BIKE  lookup=No editable=Yes;list open filters=0:Item No.: BIKE  lookup=No editable=No;list close LookupOK;validate PALLET;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -425,6 +760,8 @@ codeunit 51331 "ELW Editable Where"
         Outcome += 'ok,';
         Value := P."Const Code".Value();
         Finish('Const_Ok2', P, Outcome, Value, 'LINE');
+        Observer.Expect('Const_Ok2', 'outcome=ok, value=PALLET stored=/PALLET/ list=at=BOX rows=BOX,PALLET, editable=No tpfilter=BIKE; log=list open filters=0:Item No.: BIKE  lookup=No editable=Yes;list open filters=0:Item No.: BIKE  lookup=No editable=No;list close LookupOK;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -444,6 +781,8 @@ codeunit 51331 "ELW Editable Where"
         Outcome += 'ok,';
         Value := P."Filter Code".Value();
         Finish('Filter_Ok2', P, Outcome, Value, 'LINE');
+        Observer.Expect('Filter_Ok2', 'outcome=ok, value=CRATE stored=//CRATE list=at=EACH rows=EACH,CRATE, editable=No tpfilter=CAR|''''; log=list open filters=0:Item No.: CAR|''''  lookup=No editable=Yes;list open filters=0:Item No.: CAR|''''  lookup=No editable=No;list close LookupOK;');
+        Observer.Verify();
     end;
 
     [ModalPageHandler]
@@ -506,5 +845,139 @@ codeunit 51331 "ELW Editable Where"
     local procedure TryOk(var L: TestPage "ELW Units")
     begin
         L.OK().Invoke();
+    end;
+
+    [Test]
+    [HandlerFunctions('TracedEd')]
+    procedure Traced_WhereEd()
+    var
+        P: TestPage "ELW Traced Card";
+        Value: Text;
+    begin
+        InitializeTraced();
+        P.OpenEdit();
+        P.GoToKey('LINE');
+        Log.Reset();
+        P.WhereEd.Lookup();
+        Value := P.WhereEd.Value();
+        P.Close();
+        Observer.Observe('Traced_WhereEd', 'value=' + Value + ' log=' + Log.Joined());
+        Observer.Finish();
+    end;
+
+    [Test]
+    [HandlerFunctions('TracedEd')]
+    procedure Traced_PlainEd()
+    var
+        P: TestPage "ELW Traced Card";
+        Value: Text;
+    begin
+        InitializeTraced();
+        P.OpenEdit();
+        P.GoToKey('LINE');
+        Log.Reset();
+        P.PlainEd.Lookup();
+        Value := P.PlainEd.Value();
+        P.Close();
+        Observer.Observe('Traced_PlainEd', 'value=' + Value + ' log=' + Log.Joined());
+        Observer.Finish();
+    end;
+
+    [Test]
+    [HandlerFunctions('TracedRO')]
+    procedure Traced_WhereRO()
+    var
+        P: TestPage "ELW Traced Card";
+        Value: Text;
+    begin
+        InitializeTraced();
+        P.OpenEdit();
+        P.GoToKey('LINE');
+        Log.Reset();
+        P.WhereRO.Lookup();
+        Value := P.WhereRO.Value();
+        P.Close();
+        Observer.Observe('Traced_WhereRO', 'value=' + Value + ' log=' + Log.Joined());
+        Observer.Finish();
+    end;
+
+    [Test]
+    [HandlerFunctions('TracedFix')]
+    procedure Traced_WhereFix()
+    var
+        P: TestPage "ELW Traced Card";
+        Value: Text;
+    begin
+        InitializeTraced();
+        P.OpenEdit();
+        P.GoToKey('LINE');
+        Log.Reset();
+        P.WhereFix.Lookup();
+        Value := P.WhereFix.Value();
+        P.Close();
+        Observer.Observe('Traced_WhereFix', 'value=' + Value + ' log=' + Log.Joined());
+        Observer.Finish();
+    end;
+
+    [ModalPageHandler]
+    procedure TracedEd(var L: TestPage "ELW Traced Ed")
+    var
+        Log: Codeunit "SH Trace";
+    begin
+        Log.Add('handler');
+        L.First();
+        L.OK().Invoke();
+    end;
+
+    [ModalPageHandler]
+    procedure TracedRO(var L: TestPage "ELW Traced RO")
+    var
+        Log: Codeunit "SH Trace";
+    begin
+        Log.Add('handler');
+        L.First();
+        L.OK().Invoke();
+    end;
+
+    [ModalPageHandler]
+    procedure TracedFix(var L: TestPage "ELW Traced Fix")
+    var
+        Log: Codeunit "SH Trace";
+    begin
+        Log.Add('handler');
+        L.First();
+        L.OK().Invoke();
+    end;
+
+    local procedure InitializeTraced()
+    var
+        Ed: Record "ELW Traced Ed";
+        RO: Record "ELW Traced RO";
+        Fix: Record "ELW Traced Fix";
+        Line: Record "ELW Traced Line";
+    begin
+        Ed.DeleteAll();
+        RO.DeleteAll();
+        Fix.DeleteAll();
+        Line.DeleteAll();
+        Ed."Item No." := 'BIKE';
+        Ed."Code" := 'A';
+        Ed.Insert();
+        Ed."Code" := 'B';
+        Ed.Insert();
+        RO."Item No." := 'BIKE';
+        RO."Code" := 'A';
+        RO.Insert();
+        RO."Code" := 'B';
+        RO.Insert();
+        Fix."Item No." := 'BIKE';
+        Fix."Code" := 'A';
+        Fix.Insert();
+        Fix."Code" := 'B';
+        Fix.Insert();
+        Line."No." := 'LINE';
+        Line."Item No." := 'BIKE';
+        Line.Insert();
+        Clear(Observer);
     end;
 }
