@@ -14,7 +14,7 @@
 // where the relation was DECLARED, not about Job.
 //
 // "ALT Relation Parent" (60028) is the related table, already in this corpus and already used
-// by fieldref/TestFieldRefRelation.al, so the related side is a shape other tests pin too.
+// by datatypes/fieldref/relation/TestFieldRefRelation.al, so the related side is a shape other tests pin too.
 tableextension 60406 "ALT Src Ext Relation" extends Job
 {
     fields

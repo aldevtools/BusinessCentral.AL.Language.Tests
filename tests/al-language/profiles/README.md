@@ -14,7 +14,7 @@ A new topic gets a line here in the same pull request (standing rule 8 in CONTRI
 
 ## Other apps
 
-- Same area in other apps (only what cannot compile in the Cloud app): `tests/al-language-onprem/profiles/`.
+- Same area in other apps (only what cannot compile in the Cloud app): none.
 - Must-not-compile cases (5, in `tests/must-not-compile/cases/`, listed by `tests/must-not-compile/areas.tsv`): `0019-executionmode-profile-does-not-exist`, `0765-table-allowincustomizations-invalid`, `0795-profile-profiledescriptionml-bad-language`, `2034-parameter-named-profileextension`, `2130-profile-name-31-characters`.
 
 ## Adding a test
