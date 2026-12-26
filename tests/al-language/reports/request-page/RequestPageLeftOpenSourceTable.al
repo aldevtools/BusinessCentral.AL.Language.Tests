@@ -8,7 +8,13 @@
 //   a report variable, RunRequestPage.
 //   Each test observes the last error after the call, then the trace: the triggers of the request page and the report with the fields of Rec and the rows of
 //   its table, then the stored rows and the table triggers that ran.
-// Results: still measuring (every test ends with Observer.Finish until the values of BC are in).
+// Results: measured on BC 27.5, 28.5 and 29.0 (CI), the same values on all three, no version guard. BC closes a request page that the handler leaves
+//   open with the action Cancel. The source table (temporary or database, on a row or not, with or without code) makes no difference.
+//   OnQueryClosePage true, or none: OnClosePage runs, the report does not run, there is no error, and RunRequestPage returns an empty text.
+//   OnQueryClosePage false: OnClosePage does not run. The last error is FormCloseNotAllowed, but the call itself raises no error, and the report runs with
+//   the values the handler set: OnPreReport sees the changed Rec. RunRequestPage returns the parameters.
+//   A change of a field or of the primary key stays in Rec: OnModifyRecord does not run and neither table is written. SetValue on a field does run the
+//   OnValidate triggers of a table with code.
 // Measured elsewhere: the same without a source table (Y42RequestLeftOpen.al); a changed row at OK and Cancel (open PRs 2814, 2859 and 2863).
 // Not measured: parts on the request page, a request page of a report extension, SaveValues with a source table.
 // BC versions: 27.5, 28.5, 29.0
@@ -512,440 +518,512 @@ codeunit 83947 "RPT RLO Tests"
 
     [Test]
     [HandlerFunctions('TempRowHandler')]
-    procedure RequestPageLeftOpen_TempRow_QueryCloseTrue_NoChange_Run()
-    // CLAIM: temporary table, one row with a blank key inserted in OnOpenPage, OnQueryClosePage answers true; the handler only reads the controls and returns without OK or Cancel; Report.Run.
+    procedure RequestPageLeftOpen_TempRow_QueryCloseTrue_NoChange_Run_ReportNotRun()
+    // CLAIM: temporary table, one row with a blank key inserted in OnOpenPage, OnQueryClosePage answers true; the handler only reads the controls and returns without OK or Cancel; Report.Run: the page closes as with Cancel, the report does not run, nothing is stored.
     begin
         Initialize(true);
         Change := 'NoChange';
         Report.Run(Report::"RPT RLO TempRow");
         ObserveResult();
-        Observer.Finish();
+        Observer.Expect('error', '|');
+        Observer.Expect('result', 'OnOpenPage;opened [|];OnQueryClosePage Cancel rec=[|] rows=[|];OnClosePage rec=[|] rows=[|]; stored[A|stored][1|stored] triggers');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('TempRowHandler')]
-    procedure RequestPageLeftOpen_TempRow_QueryCloseTrue_Field_Run()
-    // CLAIM: temporary table, one row with a blank key inserted in OnOpenPage, OnQueryClosePage answers true; the handler sets a field and returns without OK or Cancel; Report.Run.
+    procedure RequestPageLeftOpen_TempRow_QueryCloseTrue_Field_Run_ReportNotRun()
+    // CLAIM: temporary table, one row with a blank key inserted in OnOpenPage, OnQueryClosePage answers true; the handler sets a field and returns without OK or Cancel; Report.Run: the page closes as with Cancel, the report does not run, nothing is stored.
     begin
         Initialize(true);
         Change := 'Field';
         Report.Run(Report::"RPT RLO TempRow");
         ObserveResult();
-        Observer.Finish();
+        Observer.Expect('error', '|');
+        Observer.Expect('result', 'OnOpenPage;opened [|];set [|typed];OnQueryClosePage Cancel rec=[|typed] rows=[|];OnClosePage rec=[|typed] rows=[|]; stored[A|stored][1|stored] triggers');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('TempRowHandler')]
-    procedure RequestPageLeftOpen_TempRow_QueryCloseTrue_Key_Run()
-    // CLAIM: temporary table, one row with a blank key inserted in OnOpenPage, OnQueryClosePage answers true; the handler sets the primary key and returns without OK or Cancel; Report.Run.
+    procedure RequestPageLeftOpen_TempRow_QueryCloseTrue_Key_Run_ReportNotRun()
+    // CLAIM: temporary table, one row with a blank key inserted in OnOpenPage, OnQueryClosePage answers true; the handler sets the primary key and returns without OK or Cancel; Report.Run: the page closes as with Cancel, the report does not run, nothing is stored.
     begin
         Initialize(true);
         Change := 'Key';
         Report.Run(Report::"RPT RLO TempRow");
         ObserveResult();
-        Observer.Finish();
+        Observer.Expect('error', '|');
+        Observer.Expect('result', 'OnOpenPage;opened [|];set [N|];OnQueryClosePage Cancel rec=[N|] rows=[|];OnClosePage rec=[N|] rows=[|]; stored[A|stored][1|stored] triggers');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('TempRowHandler')]
-    procedure RequestPageLeftOpen_TempRow_QueryCloseFalse_NoChange_Run()
-    // CLAIM: temporary table, one row with a blank key inserted in OnOpenPage, OnQueryClosePage answers false; the handler only reads the controls and returns without OK or Cancel; Report.Run.
+    procedure RequestPageLeftOpen_TempRow_QueryCloseFalse_NoChange_Run_CloseNotAllowedReportRuns()
+    // CLAIM: temporary table, one row with a blank key inserted in OnOpenPage, OnQueryClosePage answers false; the handler only reads the controls and returns without OK or Cancel; Report.Run: no error reaches the caller, the last error is FormCloseNotAllowed, the report runs, nothing is stored.
     begin
         Initialize(false);
         Change := 'NoChange';
         Report.Run(Report::"RPT RLO TempRow");
         ObserveResult();
-        Observer.Finish();
+        Observer.Expect('error', 'FormCloseNotAllowed|The page cannot be closed at this time.');
+        Observer.Expect('result', 'OnOpenPage;opened [|];OnQueryClosePage Cancel rec=[|] rows=[|];OnPreReport rec=[|] rows=[|];OnPostReport; stored[A|stored][1|stored] triggers');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('TempRowHandler')]
-    procedure RequestPageLeftOpen_TempRow_QueryCloseFalse_Field_Run()
-    // CLAIM: temporary table, one row with a blank key inserted in OnOpenPage, OnQueryClosePage answers false; the handler sets a field and returns without OK or Cancel; Report.Run.
+    procedure RequestPageLeftOpen_TempRow_QueryCloseFalse_Field_Run_CloseNotAllowedReportRuns()
+    // CLAIM: temporary table, one row with a blank key inserted in OnOpenPage, OnQueryClosePage answers false; the handler sets a field and returns without OK or Cancel; Report.Run: no error reaches the caller, the last error is FormCloseNotAllowed, the report runs, nothing is stored.
     begin
         Initialize(false);
         Change := 'Field';
         Report.Run(Report::"RPT RLO TempRow");
         ObserveResult();
-        Observer.Finish();
+        Observer.Expect('error', 'FormCloseNotAllowed|The page cannot be closed at this time.');
+        Observer.Expect('result', 'OnOpenPage;opened [|];set [|typed];OnQueryClosePage Cancel rec=[|typed] rows=[|];OnPreReport rec=[|typed] rows=[|];OnPostReport; stored[A|stored][1|stored] triggers');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('TempRowHandler')]
-    procedure RequestPageLeftOpen_TempRow_QueryCloseFalse_Key_Run()
-    // CLAIM: temporary table, one row with a blank key inserted in OnOpenPage, OnQueryClosePage answers false; the handler sets the primary key and returns without OK or Cancel; Report.Run.
+    procedure RequestPageLeftOpen_TempRow_QueryCloseFalse_Key_Run_CloseNotAllowedReportRuns()
+    // CLAIM: temporary table, one row with a blank key inserted in OnOpenPage, OnQueryClosePage answers false; the handler sets the primary key and returns without OK or Cancel; Report.Run: no error reaches the caller, the last error is FormCloseNotAllowed, the report runs, nothing is stored.
     begin
         Initialize(false);
         Change := 'Key';
         Report.Run(Report::"RPT RLO TempRow");
         ObserveResult();
-        Observer.Finish();
+        Observer.Expect('error', 'FormCloseNotAllowed|The page cannot be closed at this time.');
+        Observer.Expect('result', 'OnOpenPage;opened [|];set [N|];OnQueryClosePage Cancel rec=[N|] rows=[|];OnPreReport rec=[N|] rows=[|];OnPostReport; stored[A|stored][1|stored] triggers');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('TempRowTriggersHandler')]
-    procedure RequestPageLeftOpen_TempRowTriggers_QueryCloseTrue_NoChange_Run()
-    // CLAIM: temporary table, one row, a page with OnAfterGetRecord, OnAfterGetCurrRecord and OnModifyRecord, OnQueryClosePage answers true; the handler only reads the controls and returns without OK or Cancel; Report.Run.
+    procedure RequestPageLeftOpen_TempRowTriggers_QueryCloseTrue_NoChange_Run_ReportNotRun()
+    // CLAIM: temporary table, one row, a page with OnAfterGetRecord, OnAfterGetCurrRecord and OnModifyRecord, OnQueryClosePage answers true; the handler only reads the controls and returns without OK or Cancel; Report.Run: the page closes as with Cancel, the report does not run, nothing is stored.
     begin
         Initialize(true);
         Change := 'NoChange';
         Report.Run(Report::"RPT RLO TempRowTriggers");
         ObserveResult();
-        Observer.Finish();
+        Observer.Expect('error', '|');
+        Observer.Expect('result', 'OnOpenPage;OnAfterGetRecord rec=[|] rows=[|];OnAfterGetCurrRecord rec=[|] rows=[|];opened [|];OnQueryClosePage Cancel rec=[|] rows=[|];OnClosePage rec=[|] rows=[|]; stored[A|stored][1|stored] triggers');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('TempRowTriggersHandler')]
-    procedure RequestPageLeftOpen_TempRowTriggers_QueryCloseTrue_Field_Run()
-    // CLAIM: temporary table, one row, a page with OnAfterGetRecord, OnAfterGetCurrRecord and OnModifyRecord, OnQueryClosePage answers true; the handler sets a field and returns without OK or Cancel; Report.Run.
+    procedure RequestPageLeftOpen_TempRowTriggers_QueryCloseTrue_Field_Run_ReportNotRun()
+    // CLAIM: temporary table, one row, a page with OnAfterGetRecord, OnAfterGetCurrRecord and OnModifyRecord, OnQueryClosePage answers true; the handler sets a field and returns without OK or Cancel; Report.Run: the page closes as with Cancel, the report does not run, nothing is stored.
     begin
         Initialize(true);
         Change := 'Field';
         Report.Run(Report::"RPT RLO TempRowTriggers");
         ObserveResult();
-        Observer.Finish();
+        Observer.Expect('error', '|');
+        Observer.Expect('result', 'OnOpenPage;OnAfterGetRecord rec=[|] rows=[|];OnAfterGetCurrRecord rec=[|] rows=[|];opened [|];set [|typed];OnQueryClosePage Cancel rec=[|typed] rows=[|];OnClosePage rec=[|typed] rows=[|]; stored[A|stored][1|stored] triggers');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('TempRowTriggersHandler')]
-    procedure RequestPageLeftOpen_TempRowTriggers_QueryCloseTrue_Key_Run()
-    // CLAIM: temporary table, one row, a page with OnAfterGetRecord, OnAfterGetCurrRecord and OnModifyRecord, OnQueryClosePage answers true; the handler sets the primary key and returns without OK or Cancel; Report.Run.
+    procedure RequestPageLeftOpen_TempRowTriggers_QueryCloseTrue_Key_Run_ReportNotRun()
+    // CLAIM: temporary table, one row, a page with OnAfterGetRecord, OnAfterGetCurrRecord and OnModifyRecord, OnQueryClosePage answers true; the handler sets the primary key and returns without OK or Cancel; Report.Run: the page closes as with Cancel, the report does not run, nothing is stored.
     begin
         Initialize(true);
         Change := 'Key';
         Report.Run(Report::"RPT RLO TempRowTriggers");
         ObserveResult();
-        Observer.Finish();
+        Observer.Expect('error', '|');
+        Observer.Expect('result', 'OnOpenPage;OnAfterGetRecord rec=[|] rows=[|];OnAfterGetCurrRecord rec=[|] rows=[|];opened [|];set [N|];OnQueryClosePage Cancel rec=[N|] rows=[|];OnClosePage rec=[N|] rows=[|]; stored[A|stored][1|stored] triggers');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('TempRowTriggersHandler')]
-    procedure RequestPageLeftOpen_TempRowTriggers_QueryCloseFalse_NoChange_Run()
-    // CLAIM: temporary table, one row, a page with OnAfterGetRecord, OnAfterGetCurrRecord and OnModifyRecord, OnQueryClosePage answers false; the handler only reads the controls and returns without OK or Cancel; Report.Run.
+    procedure RequestPageLeftOpen_TempRowTriggers_QueryCloseFalse_NoChange_Run_CloseNotAllowedReportRuns()
+    // CLAIM: temporary table, one row, a page with OnAfterGetRecord, OnAfterGetCurrRecord and OnModifyRecord, OnQueryClosePage answers false; the handler only reads the controls and returns without OK or Cancel; Report.Run: no error reaches the caller, the last error is FormCloseNotAllowed, the report runs, nothing is stored.
     begin
         Initialize(false);
         Change := 'NoChange';
         Report.Run(Report::"RPT RLO TempRowTriggers");
         ObserveResult();
-        Observer.Finish();
+        Observer.Expect('error', 'FormCloseNotAllowed|The page cannot be closed at this time.');
+        Observer.Expect('result', 'OnOpenPage;OnAfterGetRecord rec=[|] rows=[|];OnAfterGetCurrRecord rec=[|] rows=[|];opened [|];OnQueryClosePage Cancel rec=[|] rows=[|];OnPreReport rec=[|] rows=[|];OnPostReport; stored[A|stored][1|stored] triggers');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('TempRowTriggersHandler')]
-    procedure RequestPageLeftOpen_TempRowTriggers_QueryCloseFalse_Field_Run()
-    // CLAIM: temporary table, one row, a page with OnAfterGetRecord, OnAfterGetCurrRecord and OnModifyRecord, OnQueryClosePage answers false; the handler sets a field and returns without OK or Cancel; Report.Run.
+    procedure RequestPageLeftOpen_TempRowTriggers_QueryCloseFalse_Field_Run_CloseNotAllowedReportRuns()
+    // CLAIM: temporary table, one row, a page with OnAfterGetRecord, OnAfterGetCurrRecord and OnModifyRecord, OnQueryClosePage answers false; the handler sets a field and returns without OK or Cancel; Report.Run: no error reaches the caller, the last error is FormCloseNotAllowed, the report runs, nothing is stored.
     begin
         Initialize(false);
         Change := 'Field';
         Report.Run(Report::"RPT RLO TempRowTriggers");
         ObserveResult();
-        Observer.Finish();
+        Observer.Expect('error', 'FormCloseNotAllowed|The page cannot be closed at this time.');
+        Observer.Expect('result', 'OnOpenPage;OnAfterGetRecord rec=[|] rows=[|];OnAfterGetCurrRecord rec=[|] rows=[|];opened [|];set [|typed];OnQueryClosePage Cancel rec=[|typed] rows=[|];OnPreReport rec=[|typed] rows=[|];OnPostReport; stored[A|stored][1|stored] triggers');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('TempRowTriggersHandler')]
-    procedure RequestPageLeftOpen_TempRowTriggers_QueryCloseFalse_Key_Run()
-    // CLAIM: temporary table, one row, a page with OnAfterGetRecord, OnAfterGetCurrRecord and OnModifyRecord, OnQueryClosePage answers false; the handler sets the primary key and returns without OK or Cancel; Report.Run.
+    procedure RequestPageLeftOpen_TempRowTriggers_QueryCloseFalse_Key_Run_CloseNotAllowedReportRuns()
+    // CLAIM: temporary table, one row, a page with OnAfterGetRecord, OnAfterGetCurrRecord and OnModifyRecord, OnQueryClosePage answers false; the handler sets the primary key and returns without OK or Cancel; Report.Run: no error reaches the caller, the last error is FormCloseNotAllowed, the report runs, nothing is stored.
     begin
         Initialize(false);
         Change := 'Key';
         Report.Run(Report::"RPT RLO TempRowTriggers");
         ObserveResult();
-        Observer.Finish();
+        Observer.Expect('error', 'FormCloseNotAllowed|The page cannot be closed at this time.');
+        Observer.Expect('result', 'OnOpenPage;OnAfterGetRecord rec=[|] rows=[|];OnAfterGetCurrRecord rec=[|] rows=[|];opened [|];set [N|];OnQueryClosePage Cancel rec=[N|] rows=[|];OnPreReport rec=[N|] rows=[|];OnPostReport; stored[A|stored][1|stored] triggers');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('DbRowHandler')]
-    procedure RequestPageLeftOpen_DbRow_QueryCloseTrue_NoChange_Run()
-    // CLAIM: database table without code, on its only row, OnQueryClosePage answers true; the handler only reads the controls and returns without OK or Cancel; Report.Run.
+    procedure RequestPageLeftOpen_DbRow_QueryCloseTrue_NoChange_Run_ReportNotRun()
+    // CLAIM: database table without code, on its only row, OnQueryClosePage answers true; the handler only reads the controls and returns without OK or Cancel; Report.Run: the page closes as with Cancel, the report does not run, nothing is stored.
     begin
         Initialize(true);
         Change := 'NoChange';
         Report.Run(Report::"RPT RLO DbRow");
         ObserveResult();
-        Observer.Finish();
+        Observer.Expect('error', '|');
+        Observer.Expect('result', 'OnOpenPage;opened [A|stored];OnQueryClosePage Cancel rec=[A|stored] rows=[A|stored];OnClosePage rec=[A|stored] rows=[A|stored]; stored[A|stored][1|stored] triggers');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('DbRowHandler')]
-    procedure RequestPageLeftOpen_DbRow_QueryCloseTrue_Field_Run()
-    // CLAIM: database table without code, on its only row, OnQueryClosePage answers true; the handler sets a field and returns without OK or Cancel; Report.Run.
+    procedure RequestPageLeftOpen_DbRow_QueryCloseTrue_Field_Run_ReportNotRun()
+    // CLAIM: database table without code, on its only row, OnQueryClosePage answers true; the handler sets a field and returns without OK or Cancel; Report.Run: the page closes as with Cancel, the report does not run, nothing is stored.
     begin
         Initialize(true);
         Change := 'Field';
         Report.Run(Report::"RPT RLO DbRow");
         ObserveResult();
-        Observer.Finish();
+        Observer.Expect('error', '|');
+        Observer.Expect('result', 'OnOpenPage;opened [A|stored];set [A|typed];OnQueryClosePage Cancel rec=[A|typed] rows=[A|stored];OnClosePage rec=[A|typed] rows=[A|stored]; stored[A|stored][1|stored] triggers');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('DbRowHandler')]
-    procedure RequestPageLeftOpen_DbRow_QueryCloseTrue_Key_Run()
-    // CLAIM: database table without code, on its only row, OnQueryClosePage answers true; the handler sets the primary key and returns without OK or Cancel; Report.Run.
+    procedure RequestPageLeftOpen_DbRow_QueryCloseTrue_Key_Run_ReportNotRun()
+    // CLAIM: database table without code, on its only row, OnQueryClosePage answers true; the handler sets the primary key and returns without OK or Cancel; Report.Run: the page closes as with Cancel, the report does not run, nothing is stored.
     begin
         Initialize(true);
         Change := 'Key';
         Report.Run(Report::"RPT RLO DbRow");
         ObserveResult();
-        Observer.Finish();
+        Observer.Expect('error', '|');
+        Observer.Expect('result', 'OnOpenPage;opened [A|stored];set [N|stored];OnQueryClosePage Cancel rec=[N|stored] rows=[A|stored];OnClosePage rec=[N|stored] rows=[A|stored]; stored[A|stored][1|stored] triggers');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('DbRowHandler')]
-    procedure RequestPageLeftOpen_DbRow_QueryCloseFalse_NoChange_Run()
-    // CLAIM: database table without code, on its only row, OnQueryClosePage answers false; the handler only reads the controls and returns without OK or Cancel; Report.Run.
+    procedure RequestPageLeftOpen_DbRow_QueryCloseFalse_NoChange_Run_CloseNotAllowedReportRuns()
+    // CLAIM: database table without code, on its only row, OnQueryClosePage answers false; the handler only reads the controls and returns without OK or Cancel; Report.Run: no error reaches the caller, the last error is FormCloseNotAllowed, the report runs, nothing is stored.
     begin
         Initialize(false);
         Change := 'NoChange';
         Report.Run(Report::"RPT RLO DbRow");
         ObserveResult();
-        Observer.Finish();
+        Observer.Expect('error', 'FormCloseNotAllowed|The page cannot be closed at this time.');
+        Observer.Expect('result', 'OnOpenPage;opened [A|stored];OnQueryClosePage Cancel rec=[A|stored] rows=[A|stored];OnPreReport rec=[A|stored] rows=[A|stored];OnPostReport; stored[A|stored][1|stored] triggers');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('DbRowHandler')]
-    procedure RequestPageLeftOpen_DbRow_QueryCloseFalse_Field_Run()
-    // CLAIM: database table without code, on its only row, OnQueryClosePage answers false; the handler sets a field and returns without OK or Cancel; Report.Run.
+    procedure RequestPageLeftOpen_DbRow_QueryCloseFalse_Field_Run_CloseNotAllowedReportRuns()
+    // CLAIM: database table without code, on its only row, OnQueryClosePage answers false; the handler sets a field and returns without OK or Cancel; Report.Run: no error reaches the caller, the last error is FormCloseNotAllowed, the report runs, nothing is stored.
     begin
         Initialize(false);
         Change := 'Field';
         Report.Run(Report::"RPT RLO DbRow");
         ObserveResult();
-        Observer.Finish();
+        Observer.Expect('error', 'FormCloseNotAllowed|The page cannot be closed at this time.');
+        Observer.Expect('result', 'OnOpenPage;opened [A|stored];set [A|typed];OnQueryClosePage Cancel rec=[A|typed] rows=[A|stored];OnPreReport rec=[A|typed] rows=[A|stored];OnPostReport; stored[A|stored][1|stored] triggers');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('DbRowHandler')]
-    procedure RequestPageLeftOpen_DbRow_QueryCloseFalse_Key_Run()
-    // CLAIM: database table without code, on its only row, OnQueryClosePage answers false; the handler sets the primary key and returns without OK or Cancel; Report.Run.
+    procedure RequestPageLeftOpen_DbRow_QueryCloseFalse_Key_Run_CloseNotAllowedReportRuns()
+    // CLAIM: database table without code, on its only row, OnQueryClosePage answers false; the handler sets the primary key and returns without OK or Cancel; Report.Run: no error reaches the caller, the last error is FormCloseNotAllowed, the report runs, nothing is stored.
     begin
         Initialize(false);
         Change := 'Key';
         Report.Run(Report::"RPT RLO DbRow");
         ObserveResult();
-        Observer.Finish();
+        Observer.Expect('error', 'FormCloseNotAllowed|The page cannot be closed at this time.');
+        Observer.Expect('result', 'OnOpenPage;opened [A|stored];set [N|stored];OnQueryClosePage Cancel rec=[N|stored] rows=[A|stored];OnPreReport rec=[N|stored] rows=[A|stored];OnPostReport; stored[A|stored][1|stored] triggers');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('DbTableCodeHandler')]
-    procedure RequestPageLeftOpen_DbTableCode_QueryCloseTrue_NoChange_Run()
-    // CLAIM: database table with triggers that write to a log table, OnQueryClosePage answers true; the handler only reads the controls and returns without OK or Cancel; Report.Run.
+    procedure RequestPageLeftOpen_DbTableCode_QueryCloseTrue_NoChange_Run_ReportNotRun()
+    // CLAIM: database table with triggers that write to a log table, OnQueryClosePage answers true; the handler only reads the controls and returns without OK or Cancel; Report.Run: the page closes as with Cancel, the report does not run, nothing is stored.
     begin
         Initialize(true);
         Change := 'NoChange';
         Report.Run(Report::"RPT RLO DbTableCode");
         ObserveResult();
-        Observer.Finish();
+        Observer.Expect('error', '|');
+        Observer.Expect('result', 'OnOpenPage;opened [1|stored];OnQueryClosePage Cancel rec=[1|stored] rows=[1|stored];OnClosePage rec=[1|stored] rows=[1|stored]; stored[A|stored][1|stored] triggers');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('DbTableCodeHandler')]
-    procedure RequestPageLeftOpen_DbTableCode_QueryCloseTrue_Field_Run()
-    // CLAIM: database table with triggers that write to a log table, OnQueryClosePage answers true; the handler sets a field and returns without OK or Cancel; Report.Run.
+    procedure RequestPageLeftOpen_DbTableCode_QueryCloseTrue_Field_Run_ReportNotRun()
+    // CLAIM: database table with triggers that write to a log table, OnQueryClosePage answers true; the handler sets a field and returns without OK or Cancel; Report.Run: the page closes as with Cancel, the report does not run, nothing is stored.
     begin
         Initialize(true);
         Change := 'Field';
         Report.Run(Report::"RPT RLO DbTableCode");
         ObserveResult();
-        Observer.Finish();
+        Observer.Expect('error', '|');
+        Observer.Expect('result', 'OnOpenPage;opened [1|stored];set [1|typed];OnQueryClosePage Cancel rec=[1|typed] rows=[1|stored];OnClosePage rec=[1|typed] rows=[1|stored]; stored[A|stored][1|stored] triggers TABLEONBEFOREVALIDATE TABLEEXTONBEFOREVALIDATE ONVALIDATE TABLEEXTONAFTERVALIDATE TABLEONAFTERVALIDATE');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('DbTableCodeHandler')]
-    procedure RequestPageLeftOpen_DbTableCode_QueryCloseTrue_Key_Run()
-    // CLAIM: database table with triggers that write to a log table, OnQueryClosePage answers true; the handler sets the primary key and returns without OK or Cancel; Report.Run.
+    procedure RequestPageLeftOpen_DbTableCode_QueryCloseTrue_Key_Run_ReportNotRun()
+    // CLAIM: database table with triggers that write to a log table, OnQueryClosePage answers true; the handler sets the primary key and returns without OK or Cancel; Report.Run: the page closes as with Cancel, the report does not run, nothing is stored.
     begin
         Initialize(true);
         Change := 'Key';
         Report.Run(Report::"RPT RLO DbTableCode");
         ObserveResult();
-        Observer.Finish();
+        Observer.Expect('error', '|');
+        Observer.Expect('result', 'OnOpenPage;opened [1|stored];set [9|stored];OnQueryClosePage Cancel rec=[9|stored] rows=[1|stored];OnClosePage rec=[9|stored] rows=[1|stored]; stored[A|stored][1|stored] triggers');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('DbTableCodeHandler')]
-    procedure RequestPageLeftOpen_DbTableCode_QueryCloseFalse_NoChange_Run()
-    // CLAIM: database table with triggers that write to a log table, OnQueryClosePage answers false; the handler only reads the controls and returns without OK or Cancel; Report.Run.
+    procedure RequestPageLeftOpen_DbTableCode_QueryCloseFalse_NoChange_Run_CloseNotAllowedReportRuns()
+    // CLAIM: database table with triggers that write to a log table, OnQueryClosePage answers false; the handler only reads the controls and returns without OK or Cancel; Report.Run: no error reaches the caller, the last error is FormCloseNotAllowed, the report runs, nothing is stored.
     begin
         Initialize(false);
         Change := 'NoChange';
         Report.Run(Report::"RPT RLO DbTableCode");
         ObserveResult();
-        Observer.Finish();
+        Observer.Expect('error', 'FormCloseNotAllowed|The page cannot be closed at this time.');
+        Observer.Expect('result', 'OnOpenPage;opened [1|stored];OnQueryClosePage Cancel rec=[1|stored] rows=[1|stored];OnPreReport rec=[1|stored] rows=[1|stored];OnPostReport; stored[A|stored][1|stored] triggers');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('DbTableCodeHandler')]
-    procedure RequestPageLeftOpen_DbTableCode_QueryCloseFalse_Field_Run()
-    // CLAIM: database table with triggers that write to a log table, OnQueryClosePage answers false; the handler sets a field and returns without OK or Cancel; Report.Run.
+    procedure RequestPageLeftOpen_DbTableCode_QueryCloseFalse_Field_Run_CloseNotAllowedReportRuns()
+    // CLAIM: database table with triggers that write to a log table, OnQueryClosePage answers false; the handler sets a field and returns without OK or Cancel; Report.Run: no error reaches the caller, the last error is FormCloseNotAllowed, the report runs, nothing is stored.
     begin
         Initialize(false);
         Change := 'Field';
         Report.Run(Report::"RPT RLO DbTableCode");
         ObserveResult();
-        Observer.Finish();
+        Observer.Expect('error', 'FormCloseNotAllowed|The page cannot be closed at this time.');
+        Observer.Expect('result', 'OnOpenPage;opened [1|stored];set [1|typed];OnQueryClosePage Cancel rec=[1|typed] rows=[1|stored];OnPreReport rec=[1|typed] rows=[1|stored];OnPostReport; stored[A|stored][1|stored] triggers TABLEONBEFOREVALIDATE TABLEEXTONBEFOREVALIDATE ONVALIDATE TABLEEXTONAFTERVALIDATE TABLEONAFTERVALIDATE');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('DbTableCodeHandler')]
-    procedure RequestPageLeftOpen_DbTableCode_QueryCloseFalse_Key_Run()
-    // CLAIM: database table with triggers that write to a log table, OnQueryClosePage answers false; the handler sets the primary key and returns without OK or Cancel; Report.Run.
+    procedure RequestPageLeftOpen_DbTableCode_QueryCloseFalse_Key_Run_CloseNotAllowedReportRuns()
+    // CLAIM: database table with triggers that write to a log table, OnQueryClosePage answers false; the handler sets the primary key and returns without OK or Cancel; Report.Run: no error reaches the caller, the last error is FormCloseNotAllowed, the report runs, nothing is stored.
     begin
         Initialize(false);
         Change := 'Key';
         Report.Run(Report::"RPT RLO DbTableCode");
         ObserveResult();
-        Observer.Finish();
+        Observer.Expect('error', 'FormCloseNotAllowed|The page cannot be closed at this time.');
+        Observer.Expect('result', 'OnOpenPage;opened [1|stored];set [9|stored];OnQueryClosePage Cancel rec=[9|stored] rows=[1|stored];OnPreReport rec=[9|stored] rows=[1|stored];OnPostReport; stored[A|stored][1|stored] triggers');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('TempVariableHandler')]
-    procedure RequestPageLeftOpen_TempVariable_QueryCloseTrue_NoChange_Run()
-    // CLAIM: temporary table, one row, and a control on a variable of the request page, OnQueryClosePage answers true; the handler only reads the controls and returns without OK or Cancel; Report.Run.
+    procedure RequestPageLeftOpen_TempVariable_QueryCloseTrue_NoChange_Run_ReportNotRun()
+    // CLAIM: temporary table, one row, and a control on a variable of the request page, OnQueryClosePage answers true; the handler only reads the controls and returns without OK or Cancel; Report.Run: the page closes as with Cancel, the report does not run, nothing is stored.
     begin
         Initialize(true);
         Change := 'NoChange';
         Report.Run(Report::"RPT RLO TempVariable");
         ObserveResult();
-        Observer.Finish();
+        Observer.Expect('error', '|');
+        Observer.Expect('result', 'OnOpenPage;opened [||open];OnQueryClosePage Cancel rec=[|] rows=[|] choice=open;OnClosePage rec=[|] rows=[|] choice=open; stored[A|stored][1|stored] triggers');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('TempVariableHandler')]
-    procedure RequestPageLeftOpen_TempVariable_QueryCloseTrue_Variable_Run()
-    // CLAIM: temporary table, one row, and a control on a variable of the request page, OnQueryClosePage answers true; the handler sets the control on the variable and returns without OK or Cancel; Report.Run.
+    procedure RequestPageLeftOpen_TempVariable_QueryCloseTrue_Variable_Run_ReportNotRun()
+    // CLAIM: temporary table, one row, and a control on a variable of the request page, OnQueryClosePage answers true; the handler sets the control on the variable and returns without OK or Cancel; Report.Run: the page closes as with Cancel, the report does not run, nothing is stored.
     begin
         Initialize(true);
         Change := 'Variable';
         Report.Run(Report::"RPT RLO TempVariable");
         ObserveResult();
-        Observer.Finish();
+        Observer.Expect('error', '|');
+        Observer.Expect('result', 'OnOpenPage;opened [||open];set [||typed];OnQueryClosePage Cancel rec=[|] rows=[|] choice=typed;OnClosePage rec=[|] rows=[|] choice=typed; stored[A|stored][1|stored] triggers');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('TempVariableHandler')]
-    procedure RequestPageLeftOpen_TempVariable_QueryCloseTrue_Field_Run()
-    // CLAIM: temporary table, one row, and a control on a variable of the request page, OnQueryClosePage answers true; the handler sets a field and returns without OK or Cancel; Report.Run.
+    procedure RequestPageLeftOpen_TempVariable_QueryCloseTrue_Field_Run_ReportNotRun()
+    // CLAIM: temporary table, one row, and a control on a variable of the request page, OnQueryClosePage answers true; the handler sets a field and returns without OK or Cancel; Report.Run: the page closes as with Cancel, the report does not run, nothing is stored.
     begin
         Initialize(true);
         Change := 'Field';
         Report.Run(Report::"RPT RLO TempVariable");
         ObserveResult();
-        Observer.Finish();
+        Observer.Expect('error', '|');
+        Observer.Expect('result', 'OnOpenPage;opened [||open];set [|typed|open];OnQueryClosePage Cancel rec=[|typed] rows=[|] choice=open;OnClosePage rec=[|typed] rows=[|] choice=open; stored[A|stored][1|stored] triggers');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('TempVariableHandler')]
-    procedure RequestPageLeftOpen_TempVariable_QueryCloseFalse_NoChange_Run()
-    // CLAIM: temporary table, one row, and a control on a variable of the request page, OnQueryClosePage answers false; the handler only reads the controls and returns without OK or Cancel; Report.Run.
+    procedure RequestPageLeftOpen_TempVariable_QueryCloseFalse_NoChange_Run_CloseNotAllowedReportRuns()
+    // CLAIM: temporary table, one row, and a control on a variable of the request page, OnQueryClosePage answers false; the handler only reads the controls and returns without OK or Cancel; Report.Run: no error reaches the caller, the last error is FormCloseNotAllowed, the report runs, nothing is stored.
     begin
         Initialize(false);
         Change := 'NoChange';
         Report.Run(Report::"RPT RLO TempVariable");
         ObserveResult();
-        Observer.Finish();
+        Observer.Expect('error', 'FormCloseNotAllowed|The page cannot be closed at this time.');
+        Observer.Expect('result', 'OnOpenPage;opened [||open];OnQueryClosePage Cancel rec=[|] rows=[|] choice=open;OnPreReport rec=[|] rows=[|];OnPostReport; stored[A|stored][1|stored] triggers');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('TempVariableHandler')]
-    procedure RequestPageLeftOpen_TempVariable_QueryCloseFalse_Variable_Run()
-    // CLAIM: temporary table, one row, and a control on a variable of the request page, OnQueryClosePage answers false; the handler sets the control on the variable and returns without OK or Cancel; Report.Run.
+    procedure RequestPageLeftOpen_TempVariable_QueryCloseFalse_Variable_Run_CloseNotAllowedReportRuns()
+    // CLAIM: temporary table, one row, and a control on a variable of the request page, OnQueryClosePage answers false; the handler sets the control on the variable and returns without OK or Cancel; Report.Run: no error reaches the caller, the last error is FormCloseNotAllowed, the report runs, nothing is stored.
     begin
         Initialize(false);
         Change := 'Variable';
         Report.Run(Report::"RPT RLO TempVariable");
         ObserveResult();
-        Observer.Finish();
+        Observer.Expect('error', 'FormCloseNotAllowed|The page cannot be closed at this time.');
+        Observer.Expect('result', 'OnOpenPage;opened [||open];set [||typed];OnQueryClosePage Cancel rec=[|] rows=[|] choice=typed;OnPreReport rec=[|] rows=[|];OnPostReport; stored[A|stored][1|stored] triggers');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('TempVariableHandler')]
-    procedure RequestPageLeftOpen_TempVariable_QueryCloseFalse_Field_Run()
-    // CLAIM: temporary table, one row, and a control on a variable of the request page, OnQueryClosePage answers false; the handler sets a field and returns without OK or Cancel; Report.Run.
+    procedure RequestPageLeftOpen_TempVariable_QueryCloseFalse_Field_Run_CloseNotAllowedReportRuns()
+    // CLAIM: temporary table, one row, and a control on a variable of the request page, OnQueryClosePage answers false; the handler sets a field and returns without OK or Cancel; Report.Run: no error reaches the caller, the last error is FormCloseNotAllowed, the report runs, nothing is stored.
     begin
         Initialize(false);
         Change := 'Field';
         Report.Run(Report::"RPT RLO TempVariable");
         ObserveResult();
-        Observer.Finish();
+        Observer.Expect('error', 'FormCloseNotAllowed|The page cannot be closed at this time.');
+        Observer.Expect('result', 'OnOpenPage;opened [||open];set [|typed|open];OnQueryClosePage Cancel rec=[|typed] rows=[|] choice=open;OnPreReport rec=[|typed] rows=[|];OnPostReport; stored[A|stored][1|stored] triggers');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('TempNoRowHandler')]
-    procedure RequestPageLeftOpen_TempNoRow_QueryCloseTrue_NoChange_Run()
-    // CLAIM: temporary table without a row, OnQueryClosePage answers true; the handler only reads the controls and returns without OK or Cancel; Report.Run.
+    procedure RequestPageLeftOpen_TempNoRow_QueryCloseTrue_NoChange_Run_ReportNotRun()
+    // CLAIM: temporary table without a row, OnQueryClosePage answers true; the handler only reads the controls and returns without OK or Cancel; Report.Run: the page closes as with Cancel, the report does not run, nothing is stored.
     begin
         Initialize(true);
         Change := 'NoChange';
         Report.Run(Report::"RPT RLO TempNoRow");
         ObserveResult();
-        Observer.Finish();
+        Observer.Expect('error', '|');
+        Observer.Expect('result', 'OnOpenPage;opened [|];OnQueryClosePage Cancel rec=[|] rows=;OnClosePage rec=[|] rows=; stored[A|stored][1|stored] triggers');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('TempNoRowHandler')]
-    procedure RequestPageLeftOpen_TempNoRow_QueryCloseFalse_NoChange_Run()
-    // CLAIM: temporary table without a row, OnQueryClosePage answers false; the handler only reads the controls and returns without OK or Cancel; Report.Run.
+    procedure RequestPageLeftOpen_TempNoRow_QueryCloseFalse_NoChange_Run_CloseNotAllowedReportRuns()
+    // CLAIM: temporary table without a row, OnQueryClosePage answers false; the handler only reads the controls and returns without OK or Cancel; Report.Run: no error reaches the caller, the last error is FormCloseNotAllowed, the report runs, nothing is stored.
     begin
         Initialize(false);
         Change := 'NoChange';
         Report.Run(Report::"RPT RLO TempNoRow");
         ObserveResult();
-        Observer.Finish();
+        Observer.Expect('error', 'FormCloseNotAllowed|The page cannot be closed at this time.');
+        Observer.Expect('result', 'OnOpenPage;opened [|];OnQueryClosePage Cancel rec=[|] rows=;OnPreReport rec=[|] rows=;OnPostReport; stored[A|stored][1|stored] triggers');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('TempNoQueryCloseHandler')]
-    procedure RequestPageLeftOpen_TempNoQueryClose_NoChange_Run()
-    // CLAIM: temporary table, one row, a page without OnQueryClosePage; the handler only reads the controls and returns without OK or Cancel; Report.Run.
+    procedure RequestPageLeftOpen_TempNoQueryClose_NoChange_Run_ReportNotRun()
+    // CLAIM: temporary table, one row, a page without OnQueryClosePage; the handler only reads the controls and returns without OK or Cancel; Report.Run: the page closes as with Cancel, the report does not run, nothing is stored.
     begin
         Initialize(true);
         Change := 'NoChange';
         Report.Run(Report::"RPT RLO TempNoQueryClose");
         ObserveResult();
-        Observer.Finish();
+        Observer.Expect('error', '|');
+        Observer.Expect('result', 'OnOpenPage;opened [|];OnClosePage rec=[|] rows=[|]; stored[A|stored][1|stored] triggers');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('TempNoQueryCloseHandler')]
-    procedure RequestPageLeftOpen_TempNoQueryClose_Field_Run()
-    // CLAIM: temporary table, one row, a page without OnQueryClosePage; the handler sets a field and returns without OK or Cancel; Report.Run.
+    procedure RequestPageLeftOpen_TempNoQueryClose_Field_Run_ReportNotRun()
+    // CLAIM: temporary table, one row, a page without OnQueryClosePage; the handler sets a field and returns without OK or Cancel; Report.Run: the page closes as with Cancel, the report does not run, nothing is stored.
     begin
         Initialize(true);
         Change := 'Field';
         Report.Run(Report::"RPT RLO TempNoQueryClose");
         ObserveResult();
-        Observer.Finish();
+        Observer.Expect('error', '|');
+        Observer.Expect('result', 'OnOpenPage;opened [|];set [|typed];OnClosePage rec=[|typed] rows=[|]; stored[A|stored][1|stored] triggers');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('TempRowHandler')]
-    procedure RequestPageLeftOpen_TempRow_QueryCloseTrue_NoChange_RunModal()
-    // CLAIM: temporary table, one row with a blank key inserted in OnOpenPage, OnQueryClosePage answers true; the handler only reads the controls and returns without OK or Cancel; Report.RunModal.
+    procedure RequestPageLeftOpen_TempRow_QueryCloseTrue_NoChange_RunModal_ReportNotRun()
+    // CLAIM: temporary table, one row with a blank key inserted in OnOpenPage, OnQueryClosePage answers true; the handler only reads the controls and returns without OK or Cancel; Report.RunModal: the page closes as with Cancel, the report does not run, nothing is stored.
     begin
         Initialize(true);
         Change := 'NoChange';
         Report.RunModal(Report::"RPT RLO TempRow");
         ObserveResult();
-        Observer.Finish();
+        Observer.Expect('error', '|');
+        Observer.Expect('result', 'OnOpenPage;opened [|];OnQueryClosePage Cancel rec=[|] rows=[|];OnClosePage rec=[|] rows=[|]; stored[A|stored][1|stored] triggers');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('TempRowHandler')]
-    procedure RequestPageLeftOpen_TempRow_QueryCloseFalse_NoChange_RunModal()
-    // CLAIM: temporary table, one row with a blank key inserted in OnOpenPage, OnQueryClosePage answers false; the handler only reads the controls and returns without OK or Cancel; Report.RunModal.
+    procedure RequestPageLeftOpen_TempRow_QueryCloseFalse_NoChange_RunModal_CloseNotAllowedReportRuns()
+    // CLAIM: temporary table, one row with a blank key inserted in OnOpenPage, OnQueryClosePage answers false; the handler only reads the controls and returns without OK or Cancel; Report.RunModal: no error reaches the caller, the last error is FormCloseNotAllowed, the report runs, nothing is stored.
     begin
         Initialize(false);
         Change := 'NoChange';
         Report.RunModal(Report::"RPT RLO TempRow");
         ObserveResult();
-        Observer.Finish();
+        Observer.Expect('error', 'FormCloseNotAllowed|The page cannot be closed at this time.');
+        Observer.Expect('result', 'OnOpenPage;opened [|];OnQueryClosePage Cancel rec=[|] rows=[|];OnPreReport rec=[|] rows=[|];OnPostReport; stored[A|stored][1|stored] triggers');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('TempRowHandler')]
-    procedure RequestPageLeftOpen_TempRow_QueryCloseTrue_NoChange_VarRunModal()
-    // CLAIM: temporary table, one row with a blank key inserted in OnOpenPage, OnQueryClosePage answers true; the handler only reads the controls and returns without OK or Cancel; RunModal of a report variable.
+    procedure RequestPageLeftOpen_TempRow_QueryCloseTrue_NoChange_VarRunModal_ReportNotRun()
+    // CLAIM: temporary table, one row with a blank key inserted in OnOpenPage, OnQueryClosePage answers true; the handler only reads the controls and returns without OK or Cancel; RunModal of a report variable: the page closes as with Cancel, the report does not run, nothing is stored.
     var
         LeftOpen: Report "RPT RLO TempRow";
     begin
@@ -953,13 +1031,15 @@ codeunit 83947 "RPT RLO Tests"
         Change := 'NoChange';
         LeftOpen.RunModal();
         ObserveResult();
-        Observer.Finish();
+        Observer.Expect('error', '|');
+        Observer.Expect('result', 'OnOpenPage;opened [|];OnQueryClosePage Cancel rec=[|] rows=[|];OnClosePage rec=[|] rows=[|]; stored[A|stored][1|stored] triggers');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('TempRowHandler')]
-    procedure RequestPageLeftOpen_TempRow_QueryCloseTrue_Field_VarRunModal()
-    // CLAIM: temporary table, one row with a blank key inserted in OnOpenPage, OnQueryClosePage answers true; the handler sets a field and returns without OK or Cancel; RunModal of a report variable.
+    procedure RequestPageLeftOpen_TempRow_QueryCloseTrue_Field_VarRunModal_ReportNotRun()
+    // CLAIM: temporary table, one row with a blank key inserted in OnOpenPage, OnQueryClosePage answers true; the handler sets a field and returns without OK or Cancel; RunModal of a report variable: the page closes as with Cancel, the report does not run, nothing is stored.
     var
         LeftOpen: Report "RPT RLO TempRow";
     begin
@@ -967,13 +1047,15 @@ codeunit 83947 "RPT RLO Tests"
         Change := 'Field';
         LeftOpen.RunModal();
         ObserveResult();
-        Observer.Finish();
+        Observer.Expect('error', '|');
+        Observer.Expect('result', 'OnOpenPage;opened [|];set [|typed];OnQueryClosePage Cancel rec=[|typed] rows=[|];OnClosePage rec=[|typed] rows=[|]; stored[A|stored][1|stored] triggers');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('TempRowHandler')]
-    procedure RequestPageLeftOpen_TempRow_QueryCloseFalse_NoChange_VarRunModal()
-    // CLAIM: temporary table, one row with a blank key inserted in OnOpenPage, OnQueryClosePage answers false; the handler only reads the controls and returns without OK or Cancel; RunModal of a report variable.
+    procedure RequestPageLeftOpen_TempRow_QueryCloseFalse_NoChange_VarRunModal_CloseNotAllowedReportRuns()
+    // CLAIM: temporary table, one row with a blank key inserted in OnOpenPage, OnQueryClosePage answers false; the handler only reads the controls and returns without OK or Cancel; RunModal of a report variable: no error reaches the caller, the last error is FormCloseNotAllowed, the report runs, nothing is stored.
     var
         LeftOpen: Report "RPT RLO TempRow";
     begin
@@ -981,13 +1063,15 @@ codeunit 83947 "RPT RLO Tests"
         Change := 'NoChange';
         LeftOpen.RunModal();
         ObserveResult();
-        Observer.Finish();
+        Observer.Expect('error', 'FormCloseNotAllowed|The page cannot be closed at this time.');
+        Observer.Expect('result', 'OnOpenPage;opened [|];OnQueryClosePage Cancel rec=[|] rows=[|];OnPreReport rec=[|] rows=[|];OnPostReport; stored[A|stored][1|stored] triggers');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('TempRowHandler')]
-    procedure RequestPageLeftOpen_TempRow_QueryCloseFalse_Field_VarRunModal()
-    // CLAIM: temporary table, one row with a blank key inserted in OnOpenPage, OnQueryClosePage answers false; the handler sets a field and returns without OK or Cancel; RunModal of a report variable.
+    procedure RequestPageLeftOpen_TempRow_QueryCloseFalse_Field_VarRunModal_CloseNotAllowedReportRuns()
+    // CLAIM: temporary table, one row with a blank key inserted in OnOpenPage, OnQueryClosePage answers false; the handler sets a field and returns without OK or Cancel; RunModal of a report variable: no error reaches the caller, the last error is FormCloseNotAllowed, the report runs, nothing is stored.
     var
         LeftOpen: Report "RPT RLO TempRow";
     begin
@@ -995,103 +1079,129 @@ codeunit 83947 "RPT RLO Tests"
         Change := 'Field';
         LeftOpen.RunModal();
         ObserveResult();
-        Observer.Finish();
+        Observer.Expect('error', 'FormCloseNotAllowed|The page cannot be closed at this time.');
+        Observer.Expect('result', 'OnOpenPage;opened [|];set [|typed];OnQueryClosePage Cancel rec=[|typed] rows=[|];OnPreReport rec=[|typed] rows=[|];OnPostReport; stored[A|stored][1|stored] triggers');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('TempRowHandler')]
-    procedure RequestPageLeftOpen_TempRow_QueryCloseTrue_NoChange_RunRequestPage()
-    // CLAIM: temporary table, one row with a blank key inserted in OnOpenPage, OnQueryClosePage answers true; the handler only reads the controls and returns without OK or Cancel; Report.RunRequestPage.
+    procedure RequestPageLeftOpen_TempRow_QueryCloseTrue_NoChange_RunRequestPage_ReportNotRun()
+    // CLAIM: temporary table, one row with a blank key inserted in OnOpenPage, OnQueryClosePage answers true; the handler only reads the controls and returns without OK or Cancel; Report.RunRequestPage: the page closes as with Cancel, the report does not run and the parameters are empty, nothing is stored.
     begin
         Initialize(true);
         Change := 'NoChange';
         Observer.Observe('parameters', Report.RunRequestPage(Report::"RPT RLO TempRow"));
         ObserveResult();
-        Observer.Finish();
+        Observer.Expect('parameters', '');
+        Observer.Expect('error', '|');
+        Observer.Expect('result', 'OnOpenPage;opened [|];OnQueryClosePage Cancel rec=[|] rows=[|];OnClosePage rec=[|] rows=[|]; stored[A|stored][1|stored] triggers');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('TempRowHandler')]
-    procedure RequestPageLeftOpen_TempRow_QueryCloseTrue_Field_RunRequestPage()
-    // CLAIM: temporary table, one row with a blank key inserted in OnOpenPage, OnQueryClosePage answers true; the handler sets a field and returns without OK or Cancel; Report.RunRequestPage.
+    procedure RequestPageLeftOpen_TempRow_QueryCloseTrue_Field_RunRequestPage_ReportNotRun()
+    // CLAIM: temporary table, one row with a blank key inserted in OnOpenPage, OnQueryClosePage answers true; the handler sets a field and returns without OK or Cancel; Report.RunRequestPage: the page closes as with Cancel, the report does not run and the parameters are empty, nothing is stored.
     begin
         Initialize(true);
         Change := 'Field';
         Observer.Observe('parameters', Report.RunRequestPage(Report::"RPT RLO TempRow"));
         ObserveResult();
-        Observer.Finish();
+        Observer.Expect('parameters', '');
+        Observer.Expect('error', '|');
+        Observer.Expect('result', 'OnOpenPage;opened [|];set [|typed];OnQueryClosePage Cancel rec=[|typed] rows=[|];OnClosePage rec=[|typed] rows=[|]; stored[A|stored][1|stored] triggers');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('TempRowHandler')]
-    procedure RequestPageLeftOpen_TempRow_QueryCloseFalse_NoChange_RunRequestPage()
-    // CLAIM: temporary table, one row with a blank key inserted in OnOpenPage, OnQueryClosePage answers false; the handler only reads the controls and returns without OK or Cancel; Report.RunRequestPage.
+    procedure RequestPageLeftOpen_TempRow_QueryCloseFalse_NoChange_RunRequestPage_CloseNotAllowedReportRuns()
+    // CLAIM: temporary table, one row with a blank key inserted in OnOpenPage, OnQueryClosePage answers false; the handler only reads the controls and returns without OK or Cancel; Report.RunRequestPage: no error reaches the caller, the last error is FormCloseNotAllowed, the report runs and the parameters are returned, nothing is stored.
     begin
         Initialize(false);
         Change := 'NoChange';
         Observer.Observe('parameters', Report.RunRequestPage(Report::"RPT RLO TempRow"));
         ObserveResult();
-        Observer.Finish();
+        Observer.Expect('parameters', '<?xml version="1.0" standalone="yes"?><ReportParameters name="RPT RLO TempRow" id="83940" />');
+        Observer.Expect('error', 'FormCloseNotAllowed|The page cannot be closed at this time.');
+        Observer.Expect('result', 'OnOpenPage;opened [|];OnQueryClosePage Cancel rec=[|] rows=[|];OnPreReport rec=[|] rows=[|];OnPostReport; stored[A|stored][1|stored] triggers');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('TempRowHandler')]
-    procedure RequestPageLeftOpen_TempRow_QueryCloseFalse_Field_RunRequestPage()
-    // CLAIM: temporary table, one row with a blank key inserted in OnOpenPage, OnQueryClosePage answers false; the handler sets a field and returns without OK or Cancel; Report.RunRequestPage.
+    procedure RequestPageLeftOpen_TempRow_QueryCloseFalse_Field_RunRequestPage_CloseNotAllowedReportRuns()
+    // CLAIM: temporary table, one row with a blank key inserted in OnOpenPage, OnQueryClosePage answers false; the handler sets a field and returns without OK or Cancel; Report.RunRequestPage: no error reaches the caller, the last error is FormCloseNotAllowed, the report runs and the parameters are returned, nothing is stored.
     begin
         Initialize(false);
         Change := 'Field';
         Observer.Observe('parameters', Report.RunRequestPage(Report::"RPT RLO TempRow"));
         ObserveResult();
-        Observer.Finish();
+        Observer.Expect('parameters', '<?xml version="1.0" standalone="yes"?><ReportParameters name="RPT RLO TempRow" id="83940" />');
+        Observer.Expect('error', 'FormCloseNotAllowed|The page cannot be closed at this time.');
+        Observer.Expect('result', 'OnOpenPage;opened [|];set [|typed];OnQueryClosePage Cancel rec=[|typed] rows=[|];OnPreReport rec=[|typed] rows=[|];OnPostReport; stored[A|stored][1|stored] triggers');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('DbRowHandler')]
-    procedure RequestPageLeftOpen_DbRow_QueryCloseTrue_NoChange_RunRequestPage()
-    // CLAIM: database table without code, on its only row, OnQueryClosePage answers true; the handler only reads the controls and returns without OK or Cancel; Report.RunRequestPage.
+    procedure RequestPageLeftOpen_DbRow_QueryCloseTrue_NoChange_RunRequestPage_ReportNotRun()
+    // CLAIM: database table without code, on its only row, OnQueryClosePage answers true; the handler only reads the controls and returns without OK or Cancel; Report.RunRequestPage: the page closes as with Cancel, the report does not run and the parameters are empty, nothing is stored.
     begin
         Initialize(true);
         Change := 'NoChange';
         Observer.Observe('parameters', Report.RunRequestPage(Report::"RPT RLO DbRow"));
         ObserveResult();
-        Observer.Finish();
+        Observer.Expect('parameters', '');
+        Observer.Expect('error', '|');
+        Observer.Expect('result', 'OnOpenPage;opened [A|stored];OnQueryClosePage Cancel rec=[A|stored] rows=[A|stored];OnClosePage rec=[A|stored] rows=[A|stored]; stored[A|stored][1|stored] triggers');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('DbRowHandler')]
-    procedure RequestPageLeftOpen_DbRow_QueryCloseTrue_Field_RunRequestPage()
-    // CLAIM: database table without code, on its only row, OnQueryClosePage answers true; the handler sets a field and returns without OK or Cancel; Report.RunRequestPage.
+    procedure RequestPageLeftOpen_DbRow_QueryCloseTrue_Field_RunRequestPage_ReportNotRun()
+    // CLAIM: database table without code, on its only row, OnQueryClosePage answers true; the handler sets a field and returns without OK or Cancel; Report.RunRequestPage: the page closes as with Cancel, the report does not run and the parameters are empty, nothing is stored.
     begin
         Initialize(true);
         Change := 'Field';
         Observer.Observe('parameters', Report.RunRequestPage(Report::"RPT RLO DbRow"));
         ObserveResult();
-        Observer.Finish();
+        Observer.Expect('parameters', '');
+        Observer.Expect('error', '|');
+        Observer.Expect('result', 'OnOpenPage;opened [A|stored];set [A|typed];OnQueryClosePage Cancel rec=[A|typed] rows=[A|stored];OnClosePage rec=[A|typed] rows=[A|stored]; stored[A|stored][1|stored] triggers');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('DbRowHandler')]
-    procedure RequestPageLeftOpen_DbRow_QueryCloseFalse_NoChange_RunRequestPage()
-    // CLAIM: database table without code, on its only row, OnQueryClosePage answers false; the handler only reads the controls and returns without OK or Cancel; Report.RunRequestPage.
+    procedure RequestPageLeftOpen_DbRow_QueryCloseFalse_NoChange_RunRequestPage_CloseNotAllowedReportRuns()
+    // CLAIM: database table without code, on its only row, OnQueryClosePage answers false; the handler only reads the controls and returns without OK or Cancel; Report.RunRequestPage: no error reaches the caller, the last error is FormCloseNotAllowed, the report runs and the parameters are returned, nothing is stored.
     begin
         Initialize(false);
         Change := 'NoChange';
         Observer.Observe('parameters', Report.RunRequestPage(Report::"RPT RLO DbRow"));
         ObserveResult();
-        Observer.Finish();
+        Observer.Expect('parameters', '<?xml version="1.0" standalone="yes"?><ReportParameters name="RPT RLO DbRow" id="83945" />');
+        Observer.Expect('error', 'FormCloseNotAllowed|The page cannot be closed at this time.');
+        Observer.Expect('result', 'OnOpenPage;opened [A|stored];OnQueryClosePage Cancel rec=[A|stored] rows=[A|stored];OnPreReport rec=[A|stored] rows=[A|stored];OnPostReport; stored[A|stored][1|stored] triggers');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('DbRowHandler')]
-    procedure RequestPageLeftOpen_DbRow_QueryCloseFalse_Field_RunRequestPage()
-    // CLAIM: database table without code, on its only row, OnQueryClosePage answers false; the handler sets a field and returns without OK or Cancel; Report.RunRequestPage.
+    procedure RequestPageLeftOpen_DbRow_QueryCloseFalse_Field_RunRequestPage_CloseNotAllowedReportRuns()
+    // CLAIM: database table without code, on its only row, OnQueryClosePage answers false; the handler sets a field and returns without OK or Cancel; Report.RunRequestPage: no error reaches the caller, the last error is FormCloseNotAllowed, the report runs and the parameters are returned, nothing is stored.
     begin
         Initialize(false);
         Change := 'Field';
         Observer.Observe('parameters', Report.RunRequestPage(Report::"RPT RLO DbRow"));
         ObserveResult();
-        Observer.Finish();
+        Observer.Expect('parameters', '<?xml version="1.0" standalone="yes"?><ReportParameters name="RPT RLO DbRow" id="83945" />');
+        Observer.Expect('error', 'FormCloseNotAllowed|The page cannot be closed at this time.');
+        Observer.Expect('result', 'OnOpenPage;opened [A|stored];set [A|typed];OnQueryClosePage Cancel rec=[A|typed] rows=[A|stored];OnPreReport rec=[A|typed] rows=[A|stored];OnPostReport; stored[A|stored][1|stored] triggers');
+        Observer.Verify();
     end;
 
     [RequestPageHandler]
