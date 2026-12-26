@@ -846,5 +846,6 @@ BC container. Run locally with the tools in `~/.al-tool-cache` it passes today w
 | 6220 | AL0133 | `[HandlerFunctions]` with a one-character literal: it is a Char, not a Text (seven shapes). (7 diagnostics) |
 | 6221 | AL0133 | The same on a test method with TransactionModel or TestPermissions, a local and an internal method. (4 diagnostics) |
 | 6222 | AL0133 (AL0187, AL0238, AL0239, AL0243, AL0245, AL0313, AL0501) | The same where the compiler also refuses the attribute: triggers, two attributes, two arguments (only the first is converted), event subscriber, other object kinds, upgrade and test runner codeunits. (48 diagnostics) |
+| 6328 to 6330 | AL0162 | A trigger name that no page has, in the request page of a reportextension (6328), a report (6329) and an XMLport (6330). |
 
 Legacy Statistics compatibility: cases 2971 (extension anchor, AL0271) and 2972 (TestPage member, AL0132) apply from BC29. The public replacements are SalesOrderStatistics and SalesStatistics.
