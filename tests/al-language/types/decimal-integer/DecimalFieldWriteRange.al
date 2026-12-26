@@ -2176,7 +2176,7 @@ codeunit 95943 "DEC FieldWrite Tests"
     end;
 
     [Test]
-    // CLAIM: CalcSums reads a sum past the range into the field, and TransferFields, a record assignment and a temporary Insert take it along; an assignment to another field, Insert and Modify raise.
+    // CLAIM: CalcSums reads a sum past the range into the field, and TransferFields, a record assignment and a temporary Insert take it along; an assignment to another field raises.
     procedure Stored_CalcSums_PastRange()
     var
         Probe: Codeunit "DEC FieldWrite Probe";
@@ -2188,23 +2188,36 @@ codeunit 95943 "DEC FieldWrite Tests"
         Probe.Cell(Observer, 'stored calcsums assign');
         Probe.Cell(Observer, 'stored calcsums transferfields');
         Probe.Cell(Observer, 'stored calcsums record assign');
-        Probe.Cell(Observer, 'stored calcsums insert');
-        Probe.Cell(Observer, 'stored calcsums modify');
         Probe.Cell(Observer, 'stored calcsums insert temporary');
 
         Observer.Expect('stored calcsums', 'big 1.99999999999999998 e15 | big -1.99999999999999998 e15 | big 1.99999999999999998 e15 | big -1.99999999999999998 e15 | 2');
         Observer.Expect('stored calcsums assign', 'raises 1,999,999,999,999,999.98, 3 | raises -1,999,999,999,999,999.98, 3 | raises 1,999,999,999,999,999.98, 3 | raises -1,999,999,999,999,999.98, 3 | 2');
         Observer.Expect('stored calcsums transferfields', 'big 1.99999999999999998 e15 | big -1.99999999999999998 e15 | big 1.99999999999999998 e15 | big -1.99999999999999998 e15 | 2');
         Observer.Expect('stored calcsums record assign', 'big 1.99999999999999998 e15 | big -1.99999999999999998 e15 | big 1.99999999999999998 e15 | big -1.99999999999999998 e15 | 2');
-        Observer.Expect('stored calcsums insert', 'raises 1,999,999,999,999,999.98, 3 | raises -1,999,999,999,999,999.98, 3 | raises 1,999,999,999,999,999.98, 3 | raises -1,999,999,999,999,999.98, 3 | 2');
-        Observer.Expect('stored calcsums modify', 'raises 1,999,999,999,999,999.98, 3 | raises -1,999,999,999,999,999.98, 3 | raises 1,999,999,999,999,999.98, 3 | raises -1,999,999,999,999,999.98, 3 | 2');
         Observer.Expect('stored calcsums insert temporary', 'big 1.99999999999999998 e15 | big -1.99999999999999998 e15 | big 1.99999999999999998 e15 | big -1.99999999999999998 e15 | 2');
         Observer.Verify();
     end;
 
     [Test]
+    // CLAIM: Insert and Modify of a database row whose field holds a sum past the range raise the range error, at the statement or at the Get behind it.
+    procedure Stored_InsertAndModify_PastRange_Raise()
+    var
+        Probe: Codeunit "DEC FieldWrite Probe";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+
+        Probe.Cell(Observer, 'stored calcsums insert');
+        Probe.Cell(Observer, 'stored calcsums modify');
+
+        Observer.Expect('stored calcsums insert', 'raises 1,999,999,999,999,999.98, 3 | raises -1,999,999,999,999,999.98, 3 | raises 1,999,999,999,999,999.98, 3 | raises -1,999,999,999,999,999.98, 3 | 2');
+        Observer.Expect('stored calcsums modify', 'raises 1,999,999,999,999,999.98, 3 | raises -1,999,999,999,999,999.98, 3 | raises 1,999,999,999,999,999.98, 3 | raises -1,999,999,999,999,999.98, 3 | 2');
+        Observer.Verify();
+    end;
+
+    [Test]
     // CLAIM: OutStream.Write of a Decimal past the range raises the range error of a Numeric parameter, so InStream.Read never meets one; the largest value in range is read into the field.
-    procedure Other_InStreamRead_PastRange()
+    procedure Other_OutStreamWrite_PastRange_Raises()
     var
         Probe: Codeunit "DEC FieldWrite Probe";
         Observer: Codeunit "Probe Observer";
