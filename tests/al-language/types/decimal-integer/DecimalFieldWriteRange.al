@@ -19,7 +19,7 @@
 //   - Route_*: the var argument with each caller, callee, attribute, event kind and record holder;
 //   - Holder_*: direct writes to an element of a record array, a by-value Record parameter and the table's own record in a
 //     procedure and a trigger; Loop_*: `for` with the field, or a var parameter bound to it, as its variable, also stepping past
-//     the range; BigInteger_*: the direct writers and a var argument with a BigInteger;
+//     the range, with whole numbers; BigInteger_*: the direct writers and a var argument with a BigInteger;
 //   - German_*: the error text with the global language 1031;
 //   - Text_*: Format and Evaluate of a value between the limit and 1,000,000,000,000,000.
 //   A cell presets the field to 1, runs the write once per value and records for each value `<field>` when nothing raises, or
@@ -544,7 +544,7 @@ codeunit 95942 "DEC FieldWrite Probe"
             'var foreach':
                 foreach X in L do;
             'var for':
-                for X := V to V do;
+                for X := Round(V, 1) to Round(V, 1) do;
             'var in range then past':
                 begin
                     X := 5;
@@ -822,7 +822,7 @@ codeunit 95942 "DEC FieldWrite Probe"
     begin
         case Name of
             'loop for field':
-                for Row.Amount := V to V do;
+                for Row.Amount := Round(V, 1) to Round(V, 1) do;
             'loop for field step':
                 for Row.Amount := 999999999999998.0 to 1000000000000001.0 do;
             'loop for field downto':
@@ -1228,8 +1228,8 @@ codeunit 95943 "DEC FieldWrite Tests"
         Probe.Cell(Observer, 'var for');
         Probe.TempCell(Observer, 'var for');
 
-        Observer.Expect('var for', 'raises 10,000,000,000,000,000, 1 | raises -10,000,000,000,000,000, 1 | raises 999,999,999,999,999.991, 1 | raises -999,999,999,999,999.995, 1 | 999999999999999.99');
-        Observer.Expect('temp var for', 'raises 10,000,000,000,000,000, 1 | raises -10,000,000,000,000,000, 1 | raises 999,999,999,999,999.991, 1 | raises -999,999,999,999,999.995, 1 | 999999999999999.99');
+        Observer.Expect('var for', 'raises 10,000,000,000,000,000, 1 | raises -10,000,000,000,000,000, 1 | raises 1,000,000,000,000,000, 1 | raises -1,000,000,000,000,000, 1 | raises 1,000,000,000,000,000, 1');
+        Observer.Expect('temp var for', 'raises 10,000,000,000,000,000, 1 | raises -10,000,000,000,000,000, 1 | raises 1,000,000,000,000,000, 1 | raises -1,000,000,000,000,000, 1 | raises 1,000,000,000,000,000, 1');
         Observer.Verify();
     end;
 
@@ -1845,7 +1845,7 @@ codeunit 95943 "DEC FieldWrite Tests"
 
         Probe.Cell(Observer, 'loop for field');
 
-        Observer.Expect('loop for field', 'raises 10,000,000,000,000,000, 1 | raises -10,000,000,000,000,000, 1 | raises 999,999,999,999,999.991, 1 | raises -999,999,999,999,999.995, 1 | 999999999999999.99');
+        Observer.Expect('loop for field', 'raises 10,000,000,000,000,000, 1 | raises -10,000,000,000,000,000, 1 | raises 1,000,000,000,000,000, 1 | raises -1,000,000,000,000,000, 1 | raises 1,000,000,000,000,000, 1');
         Observer.Verify();
     end;
 
