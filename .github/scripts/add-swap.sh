@@ -13,9 +13,13 @@
 # with `docker update` once BC runs: .NET reads a container limit only at its start and would cap its heap at 75 % of it, which
 # ends in OutOfMemoryException. This script runs before the container exists, so a background loop waits for it.
 #
-# usage: add-swap.sh [SIZE_GB]   (default 8)
+# Size of the swap: the memory of the publish grows with the app. On 2026-12-26 the source of al-language was 1.6 times that of
+# 2026-12-18, and three BC 29.0 publishes were killed with 12 GB of RAM in use, most likely because the swap was full (runs 51780785114 and
+# 51858097968, machines with 11 GB of swap in total). So the file is 24 GB, and BC may use all swap of the machine.
+#
+# usage: add-swap.sh [SIZE_GB]   (default 24)
 set -euo pipefail
-size_gb="${1:-8}"
+size_gb="${1:-24}"
 need_kb=$(( (size_gb + 5) * 1024 * 1024 ))   # leave 5 GB of the disk for the job itself
 
 # The file goes to the disk with the most free space: some runner images have a second disk at /mnt.
@@ -46,7 +50,7 @@ cap_bc() {
     id="$(docker ps -q --filter label=com.docker.compose.service=bc | head -1)"
     # "healthy" means that the server runs, so .NET has read its limits.
     if [ -n "$id" ] && [ "$(docker inspect -f '{{.State.Health.Status}}' "$id")" = healthy ]; then
-      docker update --memory 12g --memory-swap 24g "$id"
+      docker update --memory 12g --memory-swap -1 "$id"   # -1: no limit on the swap
       echo "add-swap: BC container $id capped at 12 GB of RAM"
       return
     fi
