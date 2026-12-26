@@ -899,12 +899,15 @@ codeunit 89766 "PGC ShowMand Tests"
         P: TestPage "PGC ShowMand Ops";
     begin
         Initialize();
+        Insert('D', false, 1, '');
         P.OpenEdit();
         ReadOpsOps('A', P);
         P.GoToKey('B');
         ReadOpsOps('B', P);
         P.GoToKey('C');
         ReadOpsOps('C', P);
+        P.GoToKey('D');
+        ReadOpsOps('D', P);
         P.Close();
         Observer.Finish();
     end;
@@ -945,12 +948,15 @@ codeunit 89766 "PGC ShowMand Tests"
         P: TestPage "PGC ShowMand Sheet";
     begin
         Initialize();
+        Insert('D', false, 1, '');
         P.OpenEdit();
         ReadOpsSheet('A', P);
         P.GoToKey('B');
         ReadOpsSheet('B', P);
         P.GoToKey('C');
         ReadOpsSheet('C', P);
+        P.GoToKey('D');
+        ReadOpsSheet('D', P);
         P.Close();
         Observer.Finish();
     end;
@@ -991,12 +997,15 @@ codeunit 89766 "PGC ShowMand Tests"
         P: TestPage "PGC ShowMand Doc";
     begin
         Initialize();
+        Insert('D', false, 1, '');
         P.OpenEdit();
         ReadOpsDoc('A', P);
         P.GoToKey('B');
         ReadOpsDoc('B', P);
         P.GoToKey('C');
         ReadOpsDoc('C', P);
+        P.GoToKey('D');
+        ReadOpsDoc('D', P);
         P.Close();
         Observer.Finish();
     end;
