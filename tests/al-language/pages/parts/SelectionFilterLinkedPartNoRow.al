@@ -52,8 +52,10 @@
 //               Validate_FilterOther: BaseShape switches the guard of the invoice part off, that part is read again after the action
 //               or the filter, and then it has no row.
 //               A part on no row (guard off, or a TestPart filter that no row of the link has) gives no row and no error. The
-//               selection then filters a blank key: the key fields hold the link value, the value of the TestPart filter, or blank,
-//               and the line number 0. PlainNoCurr has no guard: its parts read their rows at the open, also when they are hidden.
+//               selection then filters the primary key only. A key field holds the value of the TestPart filter, or else blank, and
+//               the line number 0. In NoCurr the link field is part of the primary key, so that field holds the link value. SortKey
+//               and BaseShape link by the field Cust outside the primary key, and the selection does not filter Cust.
+//               PlainNoCurr has no guard: its parts read their rows at the open, also when they are hidden.
 // BC versions: 27-29
 
 table 95656 "LT SFL Head"
