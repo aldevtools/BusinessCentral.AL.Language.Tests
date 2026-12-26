@@ -474,6 +474,8 @@ codeunit 77482 "JSON Yaml Reader Rules"
         Fails('a:~{T}~b: 1');
         Fails('a: |~{T}~');
         Fails('-~{T}');
+        Reads('a:~  {T}- b', '{"a":["b"]}');
+        Reads('a:~- b~ {T}- c', '{"a":["b - c"]}');
     end;
 
     [Test]
