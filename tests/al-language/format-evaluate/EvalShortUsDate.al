@@ -7,6 +7,9 @@
 //   does not exist, a time past 23:59, a time that is not one; targets Date and DateTime; no number, number 0 and number 9; the
 //   Boolean-return form (return value, value, whether a last error is left) and the statement form (value or error text and code);
 //   the reporter's two-step ParseDate procedure.
+// The `EveryTimeTail` tests (al-runner issue 10765) cross the three date forms and five dates that do not exist (month 00, month 13,
+//   02/30, day 00, day 32) with nine texts after the date (12:00 PM, 12:00 AM, 1:20 AM, 13:00 PM, two blanks, 23:59:59, 25:00, noon, T12:00), for both
+//   targets and both call forms, without a number and with number 0.
 // Settings: date texts are read with the session's regional settings and DateTime texts in the session's time zone. The test
 //   `Settings_OfTheSession` records them (the format of a known date and DateTime, GlobalLanguage, WindowsLanguage); every other
 //   cell holds only under these settings.
@@ -496,6 +499,732 @@ codeunit 74074 "FE ShortUsDate Tests"
         Observer.Expect('datetime only 02/01/25', '2025-02-01');
         Observer.Expect('datetime only 12/31/24', '2024-12-31');
         Observer.Expect('datetime only 01/04/25 12:00 PM', '2025-01-04');
+        Observer.Verify();
+    end;
+
+    local procedure Initialize()
+    var
+        Cleanup: Codeunit ALTFixtureCleanup;
+    begin
+        Cleanup.Initialize();
+    end;
+
+    // The result used: return value, value, last error code and text.
+    local procedure Used(Txt: Text; ToDateTime: Boolean; Fmt: Integer): Text
+    var
+        D: Date;
+        DT: DateTime;
+        Ok: Boolean;
+        Value: Text;
+    begin
+        ClearLastError();
+        case true of
+            ToDateTime and (Fmt < 0):
+                Ok := Evaluate(DT, Txt);
+            ToDateTime:
+                Ok := Evaluate(DT, Txt, Fmt);
+            Fmt < 0:
+                Ok := Evaluate(D, Txt);
+            else
+                Ok := Evaluate(D, Txt, Fmt);
+        end;
+        if ToDateTime then
+            Value := Format(DT, 0, 9)
+        else
+            Value := Format(D, 0, 9);
+        exit(Format(Ok) + '|' + Value + '|' + GetLastErrorCode() + '|' + GetLastErrorText());
+    end;
+
+    // One date part with every time tail: without a number, and whether number 0 gives the same.
+    local procedure Tails(var Observer: Codeunit "Probe Observer"; DatePart: Text; ToDateTime: Boolean; AsStatement: Boolean)
+    begin
+        Both(Observer, DatePart, ToDateTime, AsStatement);
+        Both(Observer, DatePart + ' 12:00 PM', ToDateTime, AsStatement);
+        Both(Observer, DatePart + ' 12:00 AM', ToDateTime, AsStatement);
+        Both(Observer, DatePart + ' 1:20 AM', ToDateTime, AsStatement);
+        Both(Observer, DatePart + ' 13:00 PM', ToDateTime, AsStatement);
+        Both(Observer, DatePart + '  12:00 PM', ToDateTime, AsStatement);
+        Both(Observer, DatePart + ' 23:59:59', ToDateTime, AsStatement);
+        Both(Observer, DatePart + ' 25:00', ToDateTime, AsStatement);
+        Both(Observer, DatePart + ' noon', ToDateTime, AsStatement);
+        Both(Observer, DatePart + 'T12:00', ToDateTime, AsStatement);
+    end;
+
+    local procedure Both(var Observer: Codeunit "Probe Observer"; Txt: Text; ToDateTime: Boolean; AsStatement: Boolean)
+    var
+        First: Text;
+        Second: Text;
+    begin
+        First := OneForm(Txt, ToDateTime, -1, AsStatement);
+        Second := OneForm(Txt, ToDateTime, 0, AsStatement);
+        if First = Second then
+            Second := 'same';
+        Observer.Observe(Txt, NamedError(Txt, First) + '|number 0: ' + Second);
+    end;
+
+    // The Date error is long, so a cell names it by the text it quotes. Its wording is read from a bad date without a time.
+    local procedure NamedError(Txt: Text; Answer: Text): Text
+    var
+        D: Date;
+        DateError: Text;
+        DatePart: Text;
+    begin
+        ClearLastError();
+        if Evaluate(D, '13/01/25') then;
+        DateError := GetLastErrorText();
+        DatePart := CopyStr(Txt, 1, StrPos(Txt + ' ', ' ') - 1);
+        if StrPos(Txt, 'T') > 0 then
+            DatePart := CopyStr(Txt, 1, StrPos(Txt, 'T') - 1);
+        Answer := Answer.Replace(DateError.Replace('13/01/25', Txt), '<Date error of the whole text>');
+        exit(Answer.Replace(DateError.Replace('13/01/25', DatePart), '<Date error of the date part>'));
+    end;
+
+    local procedure OneForm(Txt: Text; ToDateTime: Boolean; Fmt: Integer; AsStatement: Boolean): Text
+    begin
+        if not AsStatement then
+            exit(Used(Txt, ToDateTime, Fmt));
+        if ToDateTime then
+            exit(EDT(Txt, Fmt));
+        exit(EDate(Txt, Fmt));
+    end;
+
+    [Test]
+    procedure Date_TwoDigits_EveryTimeTail_ResultUsed()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        Tails(Observer, '01/04/25', false, false);
+        Observer.Expect('01/04/25', 'Yes|2025-01-04|||number 0: same');
+        Observer.Expect('01/04/25 12:00 PM', 'Yes|2025-01-04|||number 0: same');
+        Observer.Expect('01/04/25 12:00 AM', 'Yes|2025-01-04|||number 0: same');
+        Observer.Expect('01/04/25 1:20 AM', 'Yes|2025-01-04|||number 0: same');
+        Observer.Expect('01/04/25 13:00 PM', 'Yes|2025-01-04|||number 0: same');
+        Observer.Expect('01/04/25  12:00 PM', 'Yes|2025-01-04|||number 0: same');
+        Observer.Expect('01/04/25 23:59:59', 'Yes|2025-01-04|||number 0: same');
+        Observer.Expect('01/04/25 25:00', 'Yes|2025-01-04|||number 0: same');
+        Observer.Expect('01/04/25 noon', 'Yes|2025-01-04|||number 0: same');
+        Observer.Expect('01/04/25T12:00', 'Yes|2025-01-04|||number 0: same');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Date_TwoDigits_EveryTimeTail_Statement()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        Tails(Observer, '01/04/25', false, true);
+        Observer.Expect('01/04/25', 'ok|2025-01-04|number 0: same');
+        Observer.Expect('01/04/25 12:00 PM', 'ok|2025-01-04|number 0: same');
+        Observer.Expect('01/04/25 12:00 AM', 'ok|2025-01-04|number 0: same');
+        Observer.Expect('01/04/25 1:20 AM', 'ok|2025-01-04|number 0: same');
+        Observer.Expect('01/04/25 13:00 PM', 'ok|2025-01-04|number 0: same');
+        Observer.Expect('01/04/25  12:00 PM', 'ok|2025-01-04|number 0: same');
+        Observer.Expect('01/04/25 23:59:59', 'ok|2025-01-04|number 0: same');
+        Observer.Expect('01/04/25 25:00', 'ok|2025-01-04|number 0: same');
+        Observer.Expect('01/04/25 noon', 'ok|2025-01-04|number 0: same');
+        Observer.Expect('01/04/25T12:00', 'ok|2025-01-04|number 0: same');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure DateTime_TwoDigits_EveryTimeTail_ResultUsed()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        Tails(Observer, '01/04/25', true, false);
+        Observer.Expect('01/04/25', 'Yes|2025-01-04T00:00:00Z|||number 0: same');
+        Observer.Expect('01/04/25 12:00 PM', 'Yes|2025-01-04T12:00:00Z|||number 0: same');
+        Observer.Expect('01/04/25 12:00 AM', 'Yes|2025-01-04T00:00:00Z|||number 0: same');
+        Observer.Expect('01/04/25 1:20 AM', 'Yes|2025-01-04T01:20:00Z|||number 0: same');
+        Observer.Expect('01/04/25 13:00 PM', 'No||DateInvalid|The date is not valid.|number 0: same');
+        Observer.Expect('01/04/25  12:00 PM', 'Yes|2025-01-04T12:00:00Z|||number 0: same');
+        Observer.Expect('01/04/25 23:59:59', 'Yes|2025-01-04T23:59:59Z|||number 0: same');
+        Observer.Expect('01/04/25 25:00', 'No||Evaluate|The value " 25:00" can''t be evaluated into type Time.|number 0: same');
+        Observer.Expect('01/04/25 noon', 'No||||number 0: same');
+        Observer.Expect('01/04/25T12:00', 'Yes|2025-01-04T00:00:00Z|||number 0: same');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure DateTime_TwoDigits_EveryTimeTail_Statement()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        Tails(Observer, '01/04/25', true, true);
+        Observer.Expect('01/04/25', 'ok|2025-01-04T00:00:00Z|number 0: same');
+        Observer.Expect('01/04/25 12:00 PM', 'ok|2025-01-04T12:00:00Z|number 0: same');
+        Observer.Expect('01/04/25 12:00 AM', 'ok|2025-01-04T00:00:00Z|number 0: same');
+        Observer.Expect('01/04/25 1:20 AM', 'ok|2025-01-04T01:20:00Z|number 0: same');
+        Observer.Expect('01/04/25 13:00 PM', 'err:The date is not valid.|DateInvalid||number 0: same');
+        Observer.Expect('01/04/25  12:00 PM', 'ok|2025-01-04T12:00:00Z|number 0: same');
+        Observer.Expect('01/04/25 23:59:59', 'ok|2025-01-04T23:59:59Z|number 0: same');
+        Observer.Expect('01/04/25 25:00', 'err:The value "01/04/25 25:00" can''t be evaluated into type DateTime.|Evaluate||number 0: same');
+        Observer.Expect('01/04/25 noon', 'err:The value "01/04/25 noon" can''t be evaluated into type DateTime.|Evaluate||number 0: same');
+        Observer.Expect('01/04/25T12:00', 'ok|2025-01-04T00:00:00Z|number 0: same');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Date_OneDigit_EveryTimeTail_ResultUsed()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        Tails(Observer, '1/4/25', false, false);
+        Observer.Expect('1/4/25', 'Yes|2025-01-04|||number 0: same');
+        Observer.Expect('1/4/25 12:00 PM', 'Yes|2025-01-04|||number 0: same');
+        Observer.Expect('1/4/25 12:00 AM', 'Yes|2025-01-04|||number 0: same');
+        Observer.Expect('1/4/25 1:20 AM', 'Yes|2025-01-04|||number 0: same');
+        Observer.Expect('1/4/25 13:00 PM', 'Yes|2025-01-04|||number 0: same');
+        Observer.Expect('1/4/25  12:00 PM', 'Yes|2025-01-04|||number 0: same');
+        Observer.Expect('1/4/25 23:59:59', 'Yes|2025-01-04|||number 0: same');
+        Observer.Expect('1/4/25 25:00', 'Yes|2025-01-04|||number 0: same');
+        Observer.Expect('1/4/25 noon', 'Yes|2025-01-04|||number 0: same');
+        Observer.Expect('1/4/25T12:00', 'Yes|2025-01-04|||number 0: same');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Date_OneDigit_EveryTimeTail_Statement()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        Tails(Observer, '1/4/25', false, true);
+        Observer.Expect('1/4/25', 'ok|2025-01-04|number 0: same');
+        Observer.Expect('1/4/25 12:00 PM', 'ok|2025-01-04|number 0: same');
+        Observer.Expect('1/4/25 12:00 AM', 'ok|2025-01-04|number 0: same');
+        Observer.Expect('1/4/25 1:20 AM', 'ok|2025-01-04|number 0: same');
+        Observer.Expect('1/4/25 13:00 PM', 'ok|2025-01-04|number 0: same');
+        Observer.Expect('1/4/25  12:00 PM', 'ok|2025-01-04|number 0: same');
+        Observer.Expect('1/4/25 23:59:59', 'ok|2025-01-04|number 0: same');
+        Observer.Expect('1/4/25 25:00', 'ok|2025-01-04|number 0: same');
+        Observer.Expect('1/4/25 noon', 'ok|2025-01-04|number 0: same');
+        Observer.Expect('1/4/25T12:00', 'ok|2025-01-04|number 0: same');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure DateTime_OneDigit_EveryTimeTail_ResultUsed()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        Tails(Observer, '1/4/25', true, false);
+        Observer.Expect('1/4/25', 'Yes|2025-01-04T00:00:00Z|||number 0: same');
+        Observer.Expect('1/4/25 12:00 PM', 'Yes|2025-01-04T12:00:00Z|||number 0: same');
+        Observer.Expect('1/4/25 12:00 AM', 'Yes|2025-01-04T00:00:00Z|||number 0: same');
+        Observer.Expect('1/4/25 1:20 AM', 'Yes|2025-01-04T01:20:00Z|||number 0: same');
+        Observer.Expect('1/4/25 13:00 PM', 'No||DateInvalid|The date is not valid.|number 0: same');
+        Observer.Expect('1/4/25  12:00 PM', 'Yes|2025-01-04T12:00:00Z|||number 0: same');
+        Observer.Expect('1/4/25 23:59:59', 'Yes|2025-01-04T23:59:59Z|||number 0: same');
+        Observer.Expect('1/4/25 25:00', 'No||Evaluate|The value " 25:00" can''t be evaluated into type Time.|number 0: same');
+        Observer.Expect('1/4/25 noon', 'No||||number 0: same');
+        Observer.Expect('1/4/25T12:00', 'Yes|2025-01-04T00:00:00Z|||number 0: same');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure DateTime_OneDigit_EveryTimeTail_Statement()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        Tails(Observer, '1/4/25', true, true);
+        Observer.Expect('1/4/25', 'ok|2025-01-04T00:00:00Z|number 0: same');
+        Observer.Expect('1/4/25 12:00 PM', 'ok|2025-01-04T12:00:00Z|number 0: same');
+        Observer.Expect('1/4/25 12:00 AM', 'ok|2025-01-04T00:00:00Z|number 0: same');
+        Observer.Expect('1/4/25 1:20 AM', 'ok|2025-01-04T01:20:00Z|number 0: same');
+        Observer.Expect('1/4/25 13:00 PM', 'err:The date is not valid.|DateInvalid||number 0: same');
+        Observer.Expect('1/4/25  12:00 PM', 'ok|2025-01-04T12:00:00Z|number 0: same');
+        Observer.Expect('1/4/25 23:59:59', 'ok|2025-01-04T23:59:59Z|number 0: same');
+        Observer.Expect('1/4/25 25:00', 'err:The value "1/4/25 25:00" can''t be evaluated into type DateTime.|Evaluate||number 0: same');
+        Observer.Expect('1/4/25 noon', 'err:The value "1/4/25 noon" can''t be evaluated into type DateTime.|Evaluate||number 0: same');
+        Observer.Expect('1/4/25T12:00', 'ok|2025-01-04T00:00:00Z|number 0: same');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Date_FourDigitYear_EveryTimeTail_ResultUsed()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        Tails(Observer, '01/04/2025', false, false);
+        Observer.Expect('01/04/2025', 'Yes|2025-01-04|||number 0: same');
+        Observer.Expect('01/04/2025 12:00 PM', 'Yes|2025-01-04|||number 0: same');
+        Observer.Expect('01/04/2025 12:00 AM', 'Yes|2025-01-04|||number 0: same');
+        Observer.Expect('01/04/2025 1:20 AM', 'Yes|2025-01-04|||number 0: same');
+        Observer.Expect('01/04/2025 13:00 PM', 'Yes|2025-01-04|||number 0: same');
+        Observer.Expect('01/04/2025  12:00 PM', 'Yes|2025-01-04|||number 0: same');
+        Observer.Expect('01/04/2025 23:59:59', 'Yes|2025-01-04|||number 0: same');
+        Observer.Expect('01/04/2025 25:00', 'Yes|2025-01-04|||number 0: same');
+        Observer.Expect('01/04/2025 noon', 'Yes|2025-01-04|||number 0: same');
+        Observer.Expect('01/04/2025T12:00', 'Yes|2025-01-04|||number 0: same');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Date_FourDigitYear_EveryTimeTail_Statement()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        Tails(Observer, '01/04/2025', false, true);
+        Observer.Expect('01/04/2025', 'ok|2025-01-04|number 0: same');
+        Observer.Expect('01/04/2025 12:00 PM', 'ok|2025-01-04|number 0: same');
+        Observer.Expect('01/04/2025 12:00 AM', 'ok|2025-01-04|number 0: same');
+        Observer.Expect('01/04/2025 1:20 AM', 'ok|2025-01-04|number 0: same');
+        Observer.Expect('01/04/2025 13:00 PM', 'ok|2025-01-04|number 0: same');
+        Observer.Expect('01/04/2025  12:00 PM', 'ok|2025-01-04|number 0: same');
+        Observer.Expect('01/04/2025 23:59:59', 'ok|2025-01-04|number 0: same');
+        Observer.Expect('01/04/2025 25:00', 'ok|2025-01-04|number 0: same');
+        Observer.Expect('01/04/2025 noon', 'ok|2025-01-04|number 0: same');
+        Observer.Expect('01/04/2025T12:00', 'ok|2025-01-04|number 0: same');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure DateTime_FourDigitYear_EveryTimeTail_ResultUsed()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        Tails(Observer, '01/04/2025', true, false);
+        Observer.Expect('01/04/2025', 'Yes|2025-01-04T00:00:00Z|||number 0: same');
+        Observer.Expect('01/04/2025 12:00 PM', 'Yes|2025-01-04T12:00:00Z|||number 0: same');
+        Observer.Expect('01/04/2025 12:00 AM', 'Yes|2025-01-04T00:00:00Z|||number 0: same');
+        Observer.Expect('01/04/2025 1:20 AM', 'Yes|2025-01-04T01:20:00Z|||number 0: same');
+        Observer.Expect('01/04/2025 13:00 PM', 'No||DateInvalid|The date is not valid.|number 0: same');
+        Observer.Expect('01/04/2025  12:00 PM', 'Yes|2025-01-04T12:00:00Z|||number 0: same');
+        Observer.Expect('01/04/2025 23:59:59', 'Yes|2025-01-04T23:59:59Z|||number 0: same');
+        Observer.Expect('01/04/2025 25:00', 'No||Evaluate|The value " 25:00" can''t be evaluated into type Time.|number 0: same');
+        Observer.Expect('01/04/2025 noon', 'No||||number 0: same');
+        Observer.Expect('01/04/2025T12:00', 'Yes|2025-01-04T00:00:00Z|||number 0: same');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure DateTime_FourDigitYear_EveryTimeTail_Statement()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        Tails(Observer, '01/04/2025', true, true);
+        Observer.Expect('01/04/2025', 'ok|2025-01-04T00:00:00Z|number 0: same');
+        Observer.Expect('01/04/2025 12:00 PM', 'ok|2025-01-04T12:00:00Z|number 0: same');
+        Observer.Expect('01/04/2025 12:00 AM', 'ok|2025-01-04T00:00:00Z|number 0: same');
+        Observer.Expect('01/04/2025 1:20 AM', 'ok|2025-01-04T01:20:00Z|number 0: same');
+        Observer.Expect('01/04/2025 13:00 PM', 'err:The date is not valid.|DateInvalid||number 0: same');
+        Observer.Expect('01/04/2025  12:00 PM', 'ok|2025-01-04T12:00:00Z|number 0: same');
+        Observer.Expect('01/04/2025 23:59:59', 'ok|2025-01-04T23:59:59Z|number 0: same');
+        Observer.Expect('01/04/2025 25:00', 'err:The value "01/04/2025 25:00" can''t be evaluated into type DateTime.|Evaluate||number 0: same');
+        Observer.Expect('01/04/2025 noon', 'err:The value "01/04/2025 noon" can''t be evaluated into type DateTime.|Evaluate||number 0: same');
+        Observer.Expect('01/04/2025T12:00', 'ok|2025-01-04T00:00:00Z|number 0: same');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Date_Month00_EveryTimeTail_ResultUsed()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        Tails(Observer, '00/01/25', false, false);
+        Observer.Expect('00/01/25', 'No||Evaluate|<Date error of the whole text>|number 0: same');
+        Observer.Expect('00/01/25 12:00 PM', 'No||Evaluate|<Date error of the whole text>|number 0: same');
+        Observer.Expect('00/01/25 12:00 AM', 'No||Evaluate|<Date error of the whole text>|number 0: same');
+        Observer.Expect('00/01/25 1:20 AM', 'No||Evaluate|<Date error of the whole text>|number 0: same');
+        Observer.Expect('00/01/25 13:00 PM', 'No||Evaluate|<Date error of the whole text>|number 0: same');
+        Observer.Expect('00/01/25  12:00 PM', 'No||Evaluate|<Date error of the whole text>|number 0: same');
+        Observer.Expect('00/01/25 23:59:59', 'No||Evaluate|<Date error of the whole text>|number 0: same');
+        Observer.Expect('00/01/25 25:00', 'No||Evaluate|<Date error of the whole text>|number 0: same');
+        Observer.Expect('00/01/25 noon', 'No||Evaluate|<Date error of the whole text>|number 0: same');
+        Observer.Expect('00/01/25T12:00', 'No||Evaluate|<Date error of the whole text>|number 0: same');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Date_Month00_EveryTimeTail_Statement()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        Tails(Observer, '00/01/25', false, true);
+        Observer.Expect('00/01/25', 'err:<Date error of the whole text>|Evaluate||number 0: same');
+        Observer.Expect('00/01/25 12:00 PM', 'err:<Date error of the whole text>|Evaluate||number 0: same');
+        Observer.Expect('00/01/25 12:00 AM', 'err:<Date error of the whole text>|Evaluate||number 0: same');
+        Observer.Expect('00/01/25 1:20 AM', 'err:<Date error of the whole text>|Evaluate||number 0: same');
+        Observer.Expect('00/01/25 13:00 PM', 'err:<Date error of the whole text>|Evaluate||number 0: same');
+        Observer.Expect('00/01/25  12:00 PM', 'err:<Date error of the whole text>|Evaluate||number 0: same');
+        Observer.Expect('00/01/25 23:59:59', 'err:<Date error of the whole text>|Evaluate||number 0: same');
+        Observer.Expect('00/01/25 25:00', 'err:<Date error of the whole text>|Evaluate||number 0: same');
+        Observer.Expect('00/01/25 noon', 'err:<Date error of the whole text>|Evaluate||number 0: same');
+        Observer.Expect('00/01/25T12:00', 'err:<Date error of the whole text>|Evaluate||number 0: same');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure DateTime_Month00_EveryTimeTail_ResultUsed()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        Tails(Observer, '00/01/25', true, false);
+        Observer.Expect('00/01/25', 'No||Evaluate|<Date error of the whole text>|number 0: same');
+        Observer.Expect('00/01/25 12:00 PM', 'No||Evaluate|<Date error of the date part>|number 0: same');
+        Observer.Expect('00/01/25 12:00 AM', 'No||Evaluate|<Date error of the date part>|number 0: same');
+        Observer.Expect('00/01/25 1:20 AM', 'No||Evaluate|<Date error of the date part>|number 0: same');
+        Observer.Expect('00/01/25 13:00 PM', 'No||Evaluate|<Date error of the date part>|number 0: same');
+        Observer.Expect('00/01/25  12:00 PM', 'No||Evaluate|<Date error of the date part>|number 0: same');
+        Observer.Expect('00/01/25 23:59:59', 'No||Evaluate|<Date error of the date part>|number 0: same');
+        Observer.Expect('00/01/25 25:00', 'No||Evaluate|The value " 25:00" can''t be evaluated into type Time.|number 0: same');
+        Observer.Expect('00/01/25 noon', 'No||Evaluate|<Date error of the date part>|number 0: same');
+        Observer.Expect('00/01/25T12:00', 'No||Evaluate|<Date error of the whole text>|number 0: same');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure DateTime_Month00_EveryTimeTail_Statement()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        Tails(Observer, '00/01/25', true, true);
+        Observer.Expect('00/01/25', 'err:The value "00/01/25" can''t be evaluated into type DateTime.|Evaluate||number 0: same');
+        Observer.Expect('00/01/25 12:00 PM', 'err:The value "00/01/25 12:00 PM" can''t be evaluated into type DateTime.|Evaluate||number 0: same');
+        Observer.Expect('00/01/25 12:00 AM', 'err:The value "00/01/25 12:00 AM" can''t be evaluated into type DateTime.|Evaluate||number 0: same');
+        Observer.Expect('00/01/25 1:20 AM', 'err:The value "00/01/25 1:20 AM" can''t be evaluated into type DateTime.|Evaluate||number 0: same');
+        Observer.Expect('00/01/25 13:00 PM', 'err:The value "00/01/25 13:00 PM" can''t be evaluated into type DateTime.|Evaluate||number 0: same');
+        Observer.Expect('00/01/25  12:00 PM', 'err:The value "00/01/25  12:00 PM" can''t be evaluated into type DateTime.|Evaluate||number 0: same');
+        Observer.Expect('00/01/25 23:59:59', 'err:The value "00/01/25 23:59:59" can''t be evaluated into type DateTime.|Evaluate||number 0: same');
+        Observer.Expect('00/01/25 25:00', 'err:The value "00/01/25 25:00" can''t be evaluated into type DateTime.|Evaluate||number 0: same');
+        Observer.Expect('00/01/25 noon', 'err:The value "00/01/25 noon" can''t be evaluated into type DateTime.|Evaluate||number 0: same');
+        Observer.Expect('00/01/25T12:00', 'err:The value "00/01/25T12:00" can''t be evaluated into type DateTime.|Evaluate||number 0: same');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Date_Month13_EveryTimeTail_ResultUsed()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        Tails(Observer, '13/04/25', false, false);
+        Observer.Expect('13/04/25', 'No||Evaluate|<Date error of the whole text>|number 0: same');
+        Observer.Expect('13/04/25 12:00 PM', 'No||Evaluate|<Date error of the whole text>|number 0: same');
+        Observer.Expect('13/04/25 12:00 AM', 'No||Evaluate|<Date error of the whole text>|number 0: same');
+        Observer.Expect('13/04/25 1:20 AM', 'No||Evaluate|<Date error of the whole text>|number 0: same');
+        Observer.Expect('13/04/25 13:00 PM', 'No||Evaluate|<Date error of the whole text>|number 0: same');
+        Observer.Expect('13/04/25  12:00 PM', 'No||Evaluate|<Date error of the whole text>|number 0: same');
+        Observer.Expect('13/04/25 23:59:59', 'No||Evaluate|<Date error of the whole text>|number 0: same');
+        Observer.Expect('13/04/25 25:00', 'No||Evaluate|<Date error of the whole text>|number 0: same');
+        Observer.Expect('13/04/25 noon', 'No||Evaluate|<Date error of the whole text>|number 0: same');
+        Observer.Expect('13/04/25T12:00', 'No||Evaluate|<Date error of the whole text>|number 0: same');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Date_Month13_EveryTimeTail_Statement()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        Tails(Observer, '13/04/25', false, true);
+        Observer.Expect('13/04/25', 'err:<Date error of the whole text>|Evaluate||number 0: same');
+        Observer.Expect('13/04/25 12:00 PM', 'err:<Date error of the whole text>|Evaluate||number 0: same');
+        Observer.Expect('13/04/25 12:00 AM', 'err:<Date error of the whole text>|Evaluate||number 0: same');
+        Observer.Expect('13/04/25 1:20 AM', 'err:<Date error of the whole text>|Evaluate||number 0: same');
+        Observer.Expect('13/04/25 13:00 PM', 'err:<Date error of the whole text>|Evaluate||number 0: same');
+        Observer.Expect('13/04/25  12:00 PM', 'err:<Date error of the whole text>|Evaluate||number 0: same');
+        Observer.Expect('13/04/25 23:59:59', 'err:<Date error of the whole text>|Evaluate||number 0: same');
+        Observer.Expect('13/04/25 25:00', 'err:<Date error of the whole text>|Evaluate||number 0: same');
+        Observer.Expect('13/04/25 noon', 'err:<Date error of the whole text>|Evaluate||number 0: same');
+        Observer.Expect('13/04/25T12:00', 'err:<Date error of the whole text>|Evaluate||number 0: same');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure DateTime_Month13_EveryTimeTail_ResultUsed()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        Tails(Observer, '13/04/25', true, false);
+        Observer.Expect('13/04/25', 'No||Evaluate|<Date error of the whole text>|number 0: same');
+        Observer.Expect('13/04/25 12:00 PM', 'No||Evaluate|<Date error of the date part>|number 0: same');
+        Observer.Expect('13/04/25 12:00 AM', 'No||Evaluate|<Date error of the date part>|number 0: same');
+        Observer.Expect('13/04/25 1:20 AM', 'No||Evaluate|<Date error of the date part>|number 0: same');
+        Observer.Expect('13/04/25 13:00 PM', 'No||Evaluate|<Date error of the date part>|number 0: same');
+        Observer.Expect('13/04/25  12:00 PM', 'No||Evaluate|<Date error of the date part>|number 0: same');
+        Observer.Expect('13/04/25 23:59:59', 'No||Evaluate|<Date error of the date part>|number 0: same');
+        Observer.Expect('13/04/25 25:00', 'No||Evaluate|The value " 25:00" can''t be evaluated into type Time.|number 0: same');
+        Observer.Expect('13/04/25 noon', 'No||Evaluate|<Date error of the date part>|number 0: same');
+        Observer.Expect('13/04/25T12:00', 'No||Evaluate|<Date error of the whole text>|number 0: same');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure DateTime_Month13_EveryTimeTail_Statement()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        Tails(Observer, '13/04/25', true, true);
+        Observer.Expect('13/04/25', 'err:The value "13/04/25" can''t be evaluated into type DateTime.|Evaluate||number 0: same');
+        Observer.Expect('13/04/25 12:00 PM', 'err:The value "13/04/25 12:00 PM" can''t be evaluated into type DateTime.|Evaluate||number 0: same');
+        Observer.Expect('13/04/25 12:00 AM', 'err:The value "13/04/25 12:00 AM" can''t be evaluated into type DateTime.|Evaluate||number 0: same');
+        Observer.Expect('13/04/25 1:20 AM', 'err:The value "13/04/25 1:20 AM" can''t be evaluated into type DateTime.|Evaluate||number 0: same');
+        Observer.Expect('13/04/25 13:00 PM', 'err:The value "13/04/25 13:00 PM" can''t be evaluated into type DateTime.|Evaluate||number 0: same');
+        Observer.Expect('13/04/25  12:00 PM', 'err:The value "13/04/25  12:00 PM" can''t be evaluated into type DateTime.|Evaluate||number 0: same');
+        Observer.Expect('13/04/25 23:59:59', 'err:The value "13/04/25 23:59:59" can''t be evaluated into type DateTime.|Evaluate||number 0: same');
+        Observer.Expect('13/04/25 25:00', 'err:The value "13/04/25 25:00" can''t be evaluated into type DateTime.|Evaluate||number 0: same');
+        Observer.Expect('13/04/25 noon', 'err:The value "13/04/25 noon" can''t be evaluated into type DateTime.|Evaluate||number 0: same');
+        Observer.Expect('13/04/25T12:00', 'err:The value "13/04/25T12:00" can''t be evaluated into type DateTime.|Evaluate||number 0: same');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Date_Day30OfFebruary_EveryTimeTail_ResultUsed()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        Tails(Observer, '02/30/25', false, false);
+        Observer.Expect('02/30/25', 'No||Evaluate|<Date error of the whole text>|number 0: same');
+        Observer.Expect('02/30/25 12:00 PM', 'No||Evaluate|<Date error of the whole text>|number 0: same');
+        Observer.Expect('02/30/25 12:00 AM', 'No||Evaluate|<Date error of the whole text>|number 0: same');
+        Observer.Expect('02/30/25 1:20 AM', 'No||Evaluate|<Date error of the whole text>|number 0: same');
+        Observer.Expect('02/30/25 13:00 PM', 'No||Evaluate|<Date error of the whole text>|number 0: same');
+        Observer.Expect('02/30/25  12:00 PM', 'No||Evaluate|<Date error of the whole text>|number 0: same');
+        Observer.Expect('02/30/25 23:59:59', 'No||Evaluate|<Date error of the whole text>|number 0: same');
+        Observer.Expect('02/30/25 25:00', 'No||Evaluate|<Date error of the whole text>|number 0: same');
+        Observer.Expect('02/30/25 noon', 'No||Evaluate|<Date error of the whole text>|number 0: same');
+        Observer.Expect('02/30/25T12:00', 'No||Evaluate|<Date error of the whole text>|number 0: same');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Date_Day30OfFebruary_EveryTimeTail_Statement()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        Tails(Observer, '02/30/25', false, true);
+        Observer.Expect('02/30/25', 'err:<Date error of the whole text>|Evaluate||number 0: same');
+        Observer.Expect('02/30/25 12:00 PM', 'err:<Date error of the whole text>|Evaluate||number 0: same');
+        Observer.Expect('02/30/25 12:00 AM', 'err:<Date error of the whole text>|Evaluate||number 0: same');
+        Observer.Expect('02/30/25 1:20 AM', 'err:<Date error of the whole text>|Evaluate||number 0: same');
+        Observer.Expect('02/30/25 13:00 PM', 'err:<Date error of the whole text>|Evaluate||number 0: same');
+        Observer.Expect('02/30/25  12:00 PM', 'err:<Date error of the whole text>|Evaluate||number 0: same');
+        Observer.Expect('02/30/25 23:59:59', 'err:<Date error of the whole text>|Evaluate||number 0: same');
+        Observer.Expect('02/30/25 25:00', 'err:<Date error of the whole text>|Evaluate||number 0: same');
+        Observer.Expect('02/30/25 noon', 'err:<Date error of the whole text>|Evaluate||number 0: same');
+        Observer.Expect('02/30/25T12:00', 'err:<Date error of the whole text>|Evaluate||number 0: same');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure DateTime_Day30OfFebruary_EveryTimeTail_ResultUsed()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        Tails(Observer, '02/30/25', true, false);
+        Observer.Expect('02/30/25', 'No||Evaluate|<Date error of the whole text>|number 0: same');
+        Observer.Expect('02/30/25 12:00 PM', 'No||Evaluate|<Date error of the date part>|number 0: same');
+        Observer.Expect('02/30/25 12:00 AM', 'No||Evaluate|<Date error of the date part>|number 0: same');
+        Observer.Expect('02/30/25 1:20 AM', 'No||Evaluate|<Date error of the date part>|number 0: same');
+        Observer.Expect('02/30/25 13:00 PM', 'No||Evaluate|<Date error of the date part>|number 0: same');
+        Observer.Expect('02/30/25  12:00 PM', 'No||Evaluate|<Date error of the date part>|number 0: same');
+        Observer.Expect('02/30/25 23:59:59', 'No||Evaluate|<Date error of the date part>|number 0: same');
+        Observer.Expect('02/30/25 25:00', 'No||Evaluate|The value " 25:00" can''t be evaluated into type Time.|number 0: same');
+        Observer.Expect('02/30/25 noon', 'No||Evaluate|<Date error of the date part>|number 0: same');
+        Observer.Expect('02/30/25T12:00', 'No||Evaluate|<Date error of the whole text>|number 0: same');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure DateTime_Day30OfFebruary_EveryTimeTail_Statement()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        Tails(Observer, '02/30/25', true, true);
+        Observer.Expect('02/30/25', 'err:The value "02/30/25" can''t be evaluated into type DateTime.|Evaluate||number 0: same');
+        Observer.Expect('02/30/25 12:00 PM', 'err:The value "02/30/25 12:00 PM" can''t be evaluated into type DateTime.|Evaluate||number 0: same');
+        Observer.Expect('02/30/25 12:00 AM', 'err:The value "02/30/25 12:00 AM" can''t be evaluated into type DateTime.|Evaluate||number 0: same');
+        Observer.Expect('02/30/25 1:20 AM', 'err:The value "02/30/25 1:20 AM" can''t be evaluated into type DateTime.|Evaluate||number 0: same');
+        Observer.Expect('02/30/25 13:00 PM', 'err:The value "02/30/25 13:00 PM" can''t be evaluated into type DateTime.|Evaluate||number 0: same');
+        Observer.Expect('02/30/25  12:00 PM', 'err:The value "02/30/25  12:00 PM" can''t be evaluated into type DateTime.|Evaluate||number 0: same');
+        Observer.Expect('02/30/25 23:59:59', 'err:The value "02/30/25 23:59:59" can''t be evaluated into type DateTime.|Evaluate||number 0: same');
+        Observer.Expect('02/30/25 25:00', 'err:The value "02/30/25 25:00" can''t be evaluated into type DateTime.|Evaluate||number 0: same');
+        Observer.Expect('02/30/25 noon', 'err:The value "02/30/25 noon" can''t be evaluated into type DateTime.|Evaluate||number 0: same');
+        Observer.Expect('02/30/25T12:00', 'err:The value "02/30/25T12:00" can''t be evaluated into type DateTime.|Evaluate||number 0: same');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Date_Day00_EveryTimeTail_ResultUsed()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        Tails(Observer, '01/00/25', false, false);
+        Observer.Expect('01/00/25', 'No||Evaluate|<Date error of the whole text>|number 0: same');
+        Observer.Expect('01/00/25 12:00 PM', 'No||Evaluate|<Date error of the whole text>|number 0: same');
+        Observer.Expect('01/00/25 12:00 AM', 'No||Evaluate|<Date error of the whole text>|number 0: same');
+        Observer.Expect('01/00/25 1:20 AM', 'No||Evaluate|<Date error of the whole text>|number 0: same');
+        Observer.Expect('01/00/25 13:00 PM', 'No||Evaluate|<Date error of the whole text>|number 0: same');
+        Observer.Expect('01/00/25  12:00 PM', 'No||Evaluate|<Date error of the whole text>|number 0: same');
+        Observer.Expect('01/00/25 23:59:59', 'No||Evaluate|<Date error of the whole text>|number 0: same');
+        Observer.Expect('01/00/25 25:00', 'No||Evaluate|<Date error of the whole text>|number 0: same');
+        Observer.Expect('01/00/25 noon', 'No||Evaluate|<Date error of the whole text>|number 0: same');
+        Observer.Expect('01/00/25T12:00', 'No||Evaluate|<Date error of the whole text>|number 0: same');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Date_Day00_EveryTimeTail_Statement()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        Tails(Observer, '01/00/25', false, true);
+        Observer.Expect('01/00/25', 'err:<Date error of the whole text>|Evaluate||number 0: same');
+        Observer.Expect('01/00/25 12:00 PM', 'err:<Date error of the whole text>|Evaluate||number 0: same');
+        Observer.Expect('01/00/25 12:00 AM', 'err:<Date error of the whole text>|Evaluate||number 0: same');
+        Observer.Expect('01/00/25 1:20 AM', 'err:<Date error of the whole text>|Evaluate||number 0: same');
+        Observer.Expect('01/00/25 13:00 PM', 'err:<Date error of the whole text>|Evaluate||number 0: same');
+        Observer.Expect('01/00/25  12:00 PM', 'err:<Date error of the whole text>|Evaluate||number 0: same');
+        Observer.Expect('01/00/25 23:59:59', 'err:<Date error of the whole text>|Evaluate||number 0: same');
+        Observer.Expect('01/00/25 25:00', 'err:<Date error of the whole text>|Evaluate||number 0: same');
+        Observer.Expect('01/00/25 noon', 'err:<Date error of the whole text>|Evaluate||number 0: same');
+        Observer.Expect('01/00/25T12:00', 'err:<Date error of the whole text>|Evaluate||number 0: same');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure DateTime_Day00_EveryTimeTail_ResultUsed()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        Tails(Observer, '01/00/25', true, false);
+        Observer.Expect('01/00/25', 'No||Evaluate|<Date error of the whole text>|number 0: same');
+        Observer.Expect('01/00/25 12:00 PM', 'No||Evaluate|<Date error of the date part>|number 0: same');
+        Observer.Expect('01/00/25 12:00 AM', 'No||Evaluate|<Date error of the date part>|number 0: same');
+        Observer.Expect('01/00/25 1:20 AM', 'No||Evaluate|<Date error of the date part>|number 0: same');
+        Observer.Expect('01/00/25 13:00 PM', 'No||Evaluate|<Date error of the date part>|number 0: same');
+        Observer.Expect('01/00/25  12:00 PM', 'No||Evaluate|<Date error of the date part>|number 0: same');
+        Observer.Expect('01/00/25 23:59:59', 'No||Evaluate|<Date error of the date part>|number 0: same');
+        Observer.Expect('01/00/25 25:00', 'No||Evaluate|The value " 25:00" can''t be evaluated into type Time.|number 0: same');
+        Observer.Expect('01/00/25 noon', 'No||Evaluate|<Date error of the date part>|number 0: same');
+        Observer.Expect('01/00/25T12:00', 'No||Evaluate|<Date error of the whole text>|number 0: same');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure DateTime_Day00_EveryTimeTail_Statement()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        Tails(Observer, '01/00/25', true, true);
+        Observer.Expect('01/00/25', 'err:The value "01/00/25" can''t be evaluated into type DateTime.|Evaluate||number 0: same');
+        Observer.Expect('01/00/25 12:00 PM', 'err:The value "01/00/25 12:00 PM" can''t be evaluated into type DateTime.|Evaluate||number 0: same');
+        Observer.Expect('01/00/25 12:00 AM', 'err:The value "01/00/25 12:00 AM" can''t be evaluated into type DateTime.|Evaluate||number 0: same');
+        Observer.Expect('01/00/25 1:20 AM', 'err:The value "01/00/25 1:20 AM" can''t be evaluated into type DateTime.|Evaluate||number 0: same');
+        Observer.Expect('01/00/25 13:00 PM', 'err:The value "01/00/25 13:00 PM" can''t be evaluated into type DateTime.|Evaluate||number 0: same');
+        Observer.Expect('01/00/25  12:00 PM', 'err:The value "01/00/25  12:00 PM" can''t be evaluated into type DateTime.|Evaluate||number 0: same');
+        Observer.Expect('01/00/25 23:59:59', 'err:The value "01/00/25 23:59:59" can''t be evaluated into type DateTime.|Evaluate||number 0: same');
+        Observer.Expect('01/00/25 25:00', 'err:The value "01/00/25 25:00" can''t be evaluated into type DateTime.|Evaluate||number 0: same');
+        Observer.Expect('01/00/25 noon', 'err:The value "01/00/25 noon" can''t be evaluated into type DateTime.|Evaluate||number 0: same');
+        Observer.Expect('01/00/25T12:00', 'err:The value "01/00/25T12:00" can''t be evaluated into type DateTime.|Evaluate||number 0: same');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Date_Day32_EveryTimeTail_ResultUsed()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        Tails(Observer, '01/32/25', false, false);
+        Observer.Expect('01/32/25', 'No||Evaluate|<Date error of the whole text>|number 0: same');
+        Observer.Expect('01/32/25 12:00 PM', 'No||Evaluate|<Date error of the whole text>|number 0: same');
+        Observer.Expect('01/32/25 12:00 AM', 'No||Evaluate|<Date error of the whole text>|number 0: same');
+        Observer.Expect('01/32/25 1:20 AM', 'No||Evaluate|<Date error of the whole text>|number 0: same');
+        Observer.Expect('01/32/25 13:00 PM', 'No||Evaluate|<Date error of the whole text>|number 0: same');
+        Observer.Expect('01/32/25  12:00 PM', 'No||Evaluate|<Date error of the whole text>|number 0: same');
+        Observer.Expect('01/32/25 23:59:59', 'No||Evaluate|<Date error of the whole text>|number 0: same');
+        Observer.Expect('01/32/25 25:00', 'No||Evaluate|<Date error of the whole text>|number 0: same');
+        Observer.Expect('01/32/25 noon', 'No||Evaluate|<Date error of the whole text>|number 0: same');
+        Observer.Expect('01/32/25T12:00', 'No||Evaluate|<Date error of the whole text>|number 0: same');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Date_Day32_EveryTimeTail_Statement()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        Tails(Observer, '01/32/25', false, true);
+        Observer.Expect('01/32/25', 'err:<Date error of the whole text>|Evaluate||number 0: same');
+        Observer.Expect('01/32/25 12:00 PM', 'err:<Date error of the whole text>|Evaluate||number 0: same');
+        Observer.Expect('01/32/25 12:00 AM', 'err:<Date error of the whole text>|Evaluate||number 0: same');
+        Observer.Expect('01/32/25 1:20 AM', 'err:<Date error of the whole text>|Evaluate||number 0: same');
+        Observer.Expect('01/32/25 13:00 PM', 'err:<Date error of the whole text>|Evaluate||number 0: same');
+        Observer.Expect('01/32/25  12:00 PM', 'err:<Date error of the whole text>|Evaluate||number 0: same');
+        Observer.Expect('01/32/25 23:59:59', 'err:<Date error of the whole text>|Evaluate||number 0: same');
+        Observer.Expect('01/32/25 25:00', 'err:<Date error of the whole text>|Evaluate||number 0: same');
+        Observer.Expect('01/32/25 noon', 'err:<Date error of the whole text>|Evaluate||number 0: same');
+        Observer.Expect('01/32/25T12:00', 'err:<Date error of the whole text>|Evaluate||number 0: same');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure DateTime_Day32_EveryTimeTail_ResultUsed()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        Tails(Observer, '01/32/25', true, false);
+        Observer.Expect('01/32/25', 'No||Evaluate|<Date error of the whole text>|number 0: same');
+        Observer.Expect('01/32/25 12:00 PM', 'No||Evaluate|<Date error of the date part>|number 0: same');
+        Observer.Expect('01/32/25 12:00 AM', 'No||Evaluate|<Date error of the date part>|number 0: same');
+        Observer.Expect('01/32/25 1:20 AM', 'No||Evaluate|<Date error of the date part>|number 0: same');
+        Observer.Expect('01/32/25 13:00 PM', 'No||Evaluate|<Date error of the date part>|number 0: same');
+        Observer.Expect('01/32/25  12:00 PM', 'No||Evaluate|<Date error of the date part>|number 0: same');
+        Observer.Expect('01/32/25 23:59:59', 'No||Evaluate|<Date error of the date part>|number 0: same');
+        Observer.Expect('01/32/25 25:00', 'No||Evaluate|The value " 25:00" can''t be evaluated into type Time.|number 0: same');
+        Observer.Expect('01/32/25 noon', 'No||Evaluate|<Date error of the date part>|number 0: same');
+        Observer.Expect('01/32/25T12:00', 'No||Evaluate|<Date error of the whole text>|number 0: same');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure DateTime_Day32_EveryTimeTail_Statement()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        Tails(Observer, '01/32/25', true, true);
+        Observer.Expect('01/32/25', 'err:The value "01/32/25" can''t be evaluated into type DateTime.|Evaluate||number 0: same');
+        Observer.Expect('01/32/25 12:00 PM', 'err:The value "01/32/25 12:00 PM" can''t be evaluated into type DateTime.|Evaluate||number 0: same');
+        Observer.Expect('01/32/25 12:00 AM', 'err:The value "01/32/25 12:00 AM" can''t be evaluated into type DateTime.|Evaluate||number 0: same');
+        Observer.Expect('01/32/25 1:20 AM', 'err:The value "01/32/25 1:20 AM" can''t be evaluated into type DateTime.|Evaluate||number 0: same');
+        Observer.Expect('01/32/25 13:00 PM', 'err:The value "01/32/25 13:00 PM" can''t be evaluated into type DateTime.|Evaluate||number 0: same');
+        Observer.Expect('01/32/25  12:00 PM', 'err:The value "01/32/25  12:00 PM" can''t be evaluated into type DateTime.|Evaluate||number 0: same');
+        Observer.Expect('01/32/25 23:59:59', 'err:The value "01/32/25 23:59:59" can''t be evaluated into type DateTime.|Evaluate||number 0: same');
+        Observer.Expect('01/32/25 25:00', 'err:The value "01/32/25 25:00" can''t be evaluated into type DateTime.|Evaluate||number 0: same');
+        Observer.Expect('01/32/25 noon', 'err:The value "01/32/25 noon" can''t be evaluated into type DateTime.|Evaluate||number 0: same');
+        Observer.Expect('01/32/25T12:00', 'err:The value "01/32/25T12:00" can''t be evaluated into type DateTime.|Evaluate||number 0: same');
         Observer.Verify();
     end;
 }
