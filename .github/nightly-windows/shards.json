@@ -1,0 +1,33 @@
+{
+ "apps": {
+  "tests/al-language": {
+   "27": [
+    50000,
+    66603,
+    69519,
+    75235,
+    80278,
+    88422
+   ],
+   "28": [
+    50000,
+    66603,
+    69519,
+    75235,
+    80278,
+    88422
+   ],
+   "29": [
+    50000,
+    66603,
+    69519,
+    75235,
+    80278,
+    88422
+   ]
+  }
+ },
+ "source": {
+  "tests/al-language": "nightly-windows run 51766101411 (2026-12-25, BC 28.4), codeunits it did not report from run 51026542949: 187 min of test time, 27 to 35 min per shard"
+ }
+}
