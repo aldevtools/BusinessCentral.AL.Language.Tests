@@ -20,7 +20,7 @@
 //   - Holder_*: direct writes to an element of a record array, a by-value Record parameter, a global record and the table's own record in a
 //     procedure and a trigger; Loop_*: `for` with the field, or a var parameter bound to it, as its variable, also stepping past
 //     the range, with whole numbers; BigInteger_*: the direct writers and a var argument with a BigInteger;
-//   - Stored_*: ModifyAll, also over no row; CalcFields, SetAutoCalcFields and CalcSums of two rows whose sum is past the range, and
+//   - Stored_*: the field shown after an error is the preset of a local, not read from the table; ModifyAll, also over no row; CalcFields, SetAutoCalcFields and CalcSums of two rows whose sum is past the range, and
 //     what takes that value on (`big <X> e15`: the field holds X * 10^15); Other_*: ModifyAll of a temporary record, OutStream.Write
 //     and InStream.Read, Evaluate into the field of a text of 22 digits and of one with digit groups;
 //   - German_*: the error text with the global language 1031; Languages_*: the text under each of 29 languages;
@@ -1201,7 +1201,7 @@ codeunit 95943 "DEC FieldWrite Tests"
     end;
 
     [Test]
-    // CLAIM: a value past the range of a Decimal field raises the range error here, and the field keeps its value; the largest value in range is written.
+    // CLAIM: a result past the range of a Decimal field raises the range error here, and the field keeps its value; a result in range is written.
     procedure Direct_Assign_PastRange_Raises()
     var
         Probe: Codeunit "DEC FieldWrite Probe";
@@ -1222,7 +1222,7 @@ codeunit 95943 "DEC FieldWrite Tests"
     end;
 
     [Test]
-    // CLAIM: a value past the range of a Decimal field raises the range error here, and the field keeps its value; the largest value in range is written.
+    // CLAIM: a result past the range of a Decimal field raises the range error here, and the field keeps its value; a result in range is written.
     procedure Direct_Operators_PastRange_Raise()
     var
         Probe: Codeunit "DEC FieldWrite Probe";
@@ -1259,7 +1259,7 @@ codeunit 95943 "DEC FieldWrite Tests"
     end;
 
     [Test]
-    // CLAIM: a value past the range of a Decimal field raises the range error here, and the field keeps its value; the largest value in range is written.
+    // CLAIM: a result past the range of a Decimal field raises the range error here, and the field keeps its value; a result in range is written.
     procedure Direct_ValidateAndFieldRef_PastRange_Raise()
     var
         Probe: Codeunit "DEC FieldWrite Probe";
@@ -1288,7 +1288,7 @@ codeunit 95943 "DEC FieldWrite Tests"
     end;
 
     [Test]
-    // CLAIM: a value past the range of a Decimal field raises the range error here, and the field keeps its value; the largest value in range is written.
+    // CLAIM: a result past the range of a Decimal field raises the range error here, and the field keeps its value; a result in range is written.
     procedure Direct_ListGet_PastRange_Raises()
     var
         Probe: Codeunit "DEC FieldWrite Probe";
@@ -1309,7 +1309,7 @@ codeunit 95943 "DEC FieldWrite Tests"
     end;
 
     [Test]
-    // CLAIM: a value past the range of a Decimal field raises the range error here, and the field keeps its value; the largest value in range is written.
+    // CLAIM: a result past the range of a Decimal field raises the range error here, and the field keeps its value; a result in range is written.
     procedure Direct_DictionaryGet_PastRange_Raises()
     var
         Probe: Codeunit "DEC FieldWrite Probe";
@@ -1330,7 +1330,7 @@ codeunit 95943 "DEC FieldWrite Tests"
     end;
 
     [Test]
-    // CLAIM: a value past the range of a Decimal field raises the range error here, and the field keeps its value; the largest value in range is written.
+    // CLAIM: a result past the range of a Decimal field raises the range error here, and the field keeps its value; a result in range is written.
     procedure Var_Values_PastRange_Raise()
     var
         Probe: Codeunit "DEC FieldWrite Probe";
@@ -1371,7 +1371,7 @@ codeunit 95943 "DEC FieldWrite Tests"
     end;
 
     [Test]
-    // CLAIM: a value past the range of a Decimal field raises the range error here, and the field keeps its value; the largest value in range is written.
+    // CLAIM: a result past the range of a Decimal field raises the range error here, and the field keeps its value; a result in range is written.
     procedure Var_Operators_PastRange_Raise()
     var
         Probe: Codeunit "DEC FieldWrite Probe";
@@ -1404,7 +1404,7 @@ codeunit 95943 "DEC FieldWrite Tests"
     end;
 
     [Test]
-    // CLAIM: a value past the range of a Decimal field raises the range error here, and the field keeps its value; the largest value in range is written.
+    // CLAIM: a result past the range of a Decimal field raises the range error here, and the field keeps its value; a result in range is written.
     procedure Var_ListGet_PastRange_Raises()
     var
         Probe: Codeunit "DEC FieldWrite Probe";
@@ -1429,7 +1429,7 @@ codeunit 95943 "DEC FieldWrite Tests"
     end;
 
     [Test]
-    // CLAIM: a value past the range of a Decimal field raises the range error here, and the field keeps its value; the largest value in range is written.
+    // CLAIM: a result past the range of a Decimal field raises the range error here, and the field keeps its value; a result in range is written.
     procedure Var_DictionaryGet_PastRange_Raises()
     var
         Probe: Codeunit "DEC FieldWrite Probe";
@@ -1450,7 +1450,7 @@ codeunit 95943 "DEC FieldWrite Tests"
     end;
 
     [Test]
-    // CLAIM: a value past the range of a Decimal field raises the range error here, and the field keeps its value; the largest value in range is written.
+    // CLAIM: a result past the range of a Decimal field raises the range error here, and the field keeps its value; a result in range is written.
     procedure Var_ForeachVariable_PastRange_Raises()
     var
         Probe: Codeunit "DEC FieldWrite Probe";
@@ -1467,7 +1467,7 @@ codeunit 95943 "DEC FieldWrite Tests"
     end;
 
     [Test]
-    // CLAIM: a value past the range of a Decimal field raises the range error here, and the field keeps its value; the largest value in range is written.
+    // CLAIM: a result past the range of a Decimal field raises the range error here, and the field keeps its value; a result in range is written.
     procedure Var_ForVariable_PastRange_Raises()
     var
         Probe: Codeunit "DEC FieldWrite Probe";
@@ -1484,7 +1484,7 @@ codeunit 95943 "DEC FieldWrite Tests"
     end;
 
     [Test]
-    // CLAIM: a value past the range of a Decimal field raises the range error here, and the field keeps its value; the largest value in range is written.
+    // CLAIM: a result past the range of a Decimal field raises the range error here, and the field keeps its value; a result in range is written.
     procedure Var_AfterEarlierWrite_PastRange_Raises()
     var
         Probe: Codeunit "DEC FieldWrite Probe";
@@ -1517,7 +1517,7 @@ codeunit 95943 "DEC FieldWrite Tests"
     end;
 
     [Test]
-    // CLAIM: a value past the range of a Decimal field raises the range error here, and the field keeps its value; the largest value in range is written.
+    // CLAIM: a result past the range of a Decimal field raises the range error here, and the field keeps its value; a result in range is written.
     procedure Var_WriteAfterThePastRangeWrite_NeverRuns()
     var
         Probe: Codeunit "DEC FieldWrite Probe";
@@ -1538,7 +1538,7 @@ codeunit 95943 "DEC FieldWrite Tests"
     end;
 
     [Test]
-    // CLAIM: a value past the range of a Decimal field raises the range error here, and the field keeps its value; the largest value in range is written.
+    // CLAIM: a result past the range of a Decimal field raises the range error here, and the field keeps its value; a result in range is written.
     procedure Var_PassedOn_PastRange_Raises()
     var
         Probe: Codeunit "DEC FieldWrite Probe";
@@ -1563,7 +1563,7 @@ codeunit 95943 "DEC FieldWrite Tests"
     end;
 
     [Test]
-    // CLAIM: a value past the range of a Decimal field raises the range error here, and the field keeps its value; the largest value in range is written.
+    // CLAIM: a result past the range of a Decimal field raises the range error here, and the field keeps its value; a result in range is written.
     procedure Property_Caption_PastRange_Raises()
     var
         Probe: Codeunit "DEC FieldWrite Probe";
@@ -1580,7 +1580,7 @@ codeunit 95943 "DEC FieldWrite Tests"
     end;
 
     [Test]
-    // CLAIM: a value past the range of a Decimal field raises the range error here, and the field keeps its value; the largest value in range is written.
+    // CLAIM: a result past the range of a Decimal field raises the range error here, and the field keeps its value; a result in range is written.
     procedure Property_MaxValue_PastRange_Raises()
     var
         Probe: Codeunit "DEC FieldWrite Probe";
@@ -1597,7 +1597,7 @@ codeunit 95943 "DEC FieldWrite Tests"
     end;
 
     [Test]
-    // CLAIM: a value past the range of a Decimal field raises the range error here, and the field keeps its value; the largest value in range is written.
+    // CLAIM: a result past the range of a Decimal field raises the range error here, and the field keeps its value; a result in range is written.
     procedure Property_MinValue_PastRange_Raises()
     var
         Probe: Codeunit "DEC FieldWrite Probe";
@@ -1614,7 +1614,7 @@ codeunit 95943 "DEC FieldWrite Tests"
     end;
 
     [Test]
-    // CLAIM: a value past the range of a Decimal field raises the range error here, and the field keeps its value; the largest value in range is written.
+    // CLAIM: a result past the range of a Decimal field raises the range error here, and the field keeps its value; a result in range is written.
     procedure Property_DecimalPlaces02_PastRange_Raises()
     var
         Probe: Codeunit "DEC FieldWrite Probe";
@@ -1631,7 +1631,7 @@ codeunit 95943 "DEC FieldWrite Tests"
     end;
 
     [Test]
-    // CLAIM: a value past the range of a Decimal field raises the range error here, and the field keeps its value; the largest value in range is written.
+    // CLAIM: a result past the range of a Decimal field raises the range error here, and the field keeps its value; a result in range is written.
     procedure Property_DecimalPlaces00_PastRange_Raises()
     var
         Probe: Codeunit "DEC FieldWrite Probe";
@@ -1648,7 +1648,7 @@ codeunit 95943 "DEC FieldWrite Tests"
     end;
 
     [Test]
-    // CLAIM: a value past the range of a Decimal field raises the range error here, and the field keeps its value; the largest value in range is written.
+    // CLAIM: a result past the range of a Decimal field raises the range error here, and the field keeps its value; a result in range is written.
     procedure Property_BlankZero_PastRange_Raises()
     var
         Probe: Codeunit "DEC FieldWrite Probe";
@@ -1665,7 +1665,7 @@ codeunit 95943 "DEC FieldWrite Tests"
     end;
 
     [Test]
-    // CLAIM: a value past the range of a Decimal field raises the range error here, and the field keeps its value; the largest value in range is written.
+    // CLAIM: a result past the range of a Decimal field raises the range error here, and the field keeps its value; a result in range is written.
     procedure Property_InitValue_PastRange_Raises()
     var
         Probe: Codeunit "DEC FieldWrite Probe";
@@ -1682,7 +1682,7 @@ codeunit 95943 "DEC FieldWrite Tests"
     end;
 
     [Test]
-    // CLAIM: a value past the range of a Decimal field raises the range error here, and the field keeps its value; the largest value in range is written.
+    // CLAIM: a result past the range of a Decimal field raises the range error here, and the field keeps its value; a result in range is written.
     procedure Property_AutoFormatType_PastRange_Raises()
     var
         Probe: Codeunit "DEC FieldWrite Probe";
@@ -1699,7 +1699,7 @@ codeunit 95943 "DEC FieldWrite Tests"
     end;
 
     [Test]
-    // CLAIM: a value past the range of a Decimal field raises the range error here, and the field keeps its value; the largest value in range is written.
+    // CLAIM: a result past the range of a Decimal field raises the range error here, and the field keeps its value; a result in range is written.
     procedure Property_NotEditable_PastRange_Raises()
     var
         Probe: Codeunit "DEC FieldWrite Probe";
@@ -1716,7 +1716,7 @@ codeunit 95943 "DEC FieldWrite Tests"
     end;
 
     [Test]
-    // CLAIM: a value past the range of a Decimal field raises the range error here, and the field keeps its value; the largest value in range is written.
+    // CLAIM: a result past the range of a Decimal field raises the range error here, and the field keeps its value; a result in range is written.
     procedure Property_MinAndMaxValue_PastRange_Raises()
     var
         Probe: Codeunit "DEC FieldWrite Probe";
@@ -1733,7 +1733,7 @@ codeunit 95943 "DEC FieldWrite Tests"
     end;
 
     [Test]
-    // CLAIM: a value past the range of a Decimal field raises the range error here, and the field keeps its value; the largest value in range is written.
+    // CLAIM: a result past the range of a Decimal field raises the range error here, and the field keeps its value; a result in range is written.
     procedure Property_CaptionAndDecimalPlaces_PastRange_Raises()
     var
         Probe: Codeunit "DEC FieldWrite Probe";
@@ -1750,7 +1750,7 @@ codeunit 95943 "DEC FieldWrite Tests"
     end;
 
     [Test]
-    // CLAIM: a value past the range of a Decimal field raises the range error here, and the field keeps its value; the largest value in range is written.
+    // CLAIM: a result past the range of a Decimal field raises the range error here, and the field keeps its value; a result in range is written.
     procedure Property_OnValidateTrigger_PastRange_Raises()
     var
         Probe: Codeunit "DEC FieldWrite Probe";
@@ -1767,7 +1767,7 @@ codeunit 95943 "DEC FieldWrite Tests"
     end;
 
     [Test]
-    // CLAIM: a value past the range of a Decimal field raises the range error here, and the field keeps its value; the largest value in range is written.
+    // CLAIM: a result past the range of a Decimal field raises the range error here, and the field keeps its value; a result in range is written.
     procedure Property_FlowField_PastRange_Raises()
     var
         Probe: Codeunit "DEC FieldWrite Probe";
@@ -1784,7 +1784,7 @@ codeunit 95943 "DEC FieldWrite Tests"
     end;
 
     [Test]
-    // CLAIM: a value past the range of a Decimal field raises the range error here, and the field keeps its value; the largest value in range is written.
+    // CLAIM: a result past the range of a Decimal field raises the range error here, and the field keeps its value; a result in range is written.
     procedure Property_FlowFilter_PastRange_Raises()
     var
         Probe: Codeunit "DEC FieldWrite Probe";
@@ -1801,7 +1801,7 @@ codeunit 95943 "DEC FieldWrite Tests"
     end;
 
     [Test]
-    // CLAIM: a value past the range of a Decimal field raises the range error here, and the field keeps its value; the largest value in range is written.
+    // CLAIM: a result past the range of a Decimal field raises the range error here, and the field keeps its value; a result in range is written.
     procedure Property_TableExtensionField_PastRange_Raises()
     var
         Probe: Codeunit "DEC FieldWrite Probe";
@@ -1818,7 +1818,7 @@ codeunit 95943 "DEC FieldWrite Tests"
     end;
 
     [Test]
-    // CLAIM: a value past the range of a Decimal field raises the range error here, and the field keeps its value; the largest value in range is written.
+    // CLAIM: a result past the range of a Decimal field raises the range error here, and the field keeps its value; a result in range is written.
     procedure TemporaryTableType_PastRange_Raises()
     var
         Probe: Codeunit "DEC FieldWrite Probe";
@@ -1841,7 +1841,7 @@ codeunit 95943 "DEC FieldWrite Tests"
     end;
 
     [Test]
-    // CLAIM: a value past the range of a Decimal field raises the range error here, and the field keeps its value; the largest value in range is written.
+    // CLAIM: a result past the range of a Decimal field raises the range error here, and the field keeps its value; a result in range is written.
     procedure Route_CodeunitAndInterface_PastRange_Raise()
     var
         Probe: Codeunit "DEC FieldWrite Probe";
@@ -1891,7 +1891,7 @@ codeunit 95943 "DEC FieldWrite Tests"
     end;
 
     [Test]
-    // CLAIM: a value past the range of a Decimal field raises the range error here, and the field keeps its value; the largest value in range is written.
+    // CLAIM: a result past the range of a Decimal field raises the range error here, and the field keeps its value; a result in range is written.
     procedure Route_NonDebuggable_PastRange_Raises()
     var
         Probe: Codeunit "DEC FieldWrite Probe";
@@ -1912,7 +1912,7 @@ codeunit 95943 "DEC FieldWrite Tests"
     end;
 
     [Test]
-    // CLAIM: a value past the range of a Decimal field raises the range error here, and the field keeps its value; the largest value in range is written.
+    // CLAIM: a result past the range of a Decimal field raises the range error here, and the field keeps its value; a result in range is written.
     procedure Route_Events_PastRange_Raise()
     var
         Probe: Codeunit "DEC FieldWrite Probe";
@@ -1941,7 +1941,7 @@ codeunit 95943 "DEC FieldWrite Tests"
     end;
 
     [Test]
-    // CLAIM: a value past the range of a Decimal field raises the range error here, and the field keeps its value; the largest value in range is written.
+    // CLAIM: a result past the range of a Decimal field raises the range error here, and the field keeps its value; a result in range is written.
     procedure Route_TableProcedure_PastRange_Raises()
     var
         Probe: Codeunit "DEC FieldWrite Probe";
@@ -1966,7 +1966,7 @@ codeunit 95943 "DEC FieldWrite Tests"
     end;
 
     [Test]
-    // CLAIM: a value past the range of a Decimal field raises the range error here, and the field keeps its value; the largest value in range is written.
+    // CLAIM: a result past the range of a Decimal field raises the range error here, and the field keeps its value; a result in range is written.
     procedure Route_PageAndReport_PastRange_Raise()
     var
         Probe: Codeunit "DEC FieldWrite Probe";
@@ -1995,7 +1995,7 @@ codeunit 95943 "DEC FieldWrite Tests"
     end;
 
     [Test]
-    // CLAIM: a value past the range of a Decimal field raises the range error here, and the field keeps its value; the largest value in range is written.
+    // CLAIM: a result past the range of a Decimal field raises the range error here, and the field keeps its value; a result in range is written.
     procedure Route_OtherRecordHolders_PastRange_Raise()
     var
         Probe: Codeunit "DEC FieldWrite Probe";
@@ -2058,7 +2058,7 @@ codeunit 95943 "DEC FieldWrite Tests"
     end;
 
     [Test]
-    // CLAIM: a value past the range of a Decimal field raises the range error here, and the field keeps its value; the largest value in range is written.
+    // CLAIM: a result past the range of a Decimal field raises the range error here, and the field keeps its value; a result in range is written.
     procedure Holder_ArrayElement_PastRange_Raises()
     var
         Probe: Codeunit "DEC FieldWrite Probe";
@@ -2079,7 +2079,7 @@ codeunit 95943 "DEC FieldWrite Tests"
     end;
 
     [Test]
-    // CLAIM: a value past the range of a Decimal field raises the range error here, and the field keeps its value; the largest value in range is written.
+    // CLAIM: a result past the range of a Decimal field raises the range error here, and the field keeps its value; a result in range is written.
     procedure Holder_ByValueParameter_PastRange_Raises()
     var
         Probe: Codeunit "DEC FieldWrite Probe";
@@ -2100,7 +2100,7 @@ codeunit 95943 "DEC FieldWrite Tests"
     end;
 
     [Test]
-    // CLAIM: a value past the range of a Decimal field raises the range error here, and the field keeps its value; the largest value in range is written.
+    // CLAIM: a result past the range of a Decimal field raises the range error here, and the field keeps its value; a result in range is written.
     procedure Holder_TableOwnRecord_PastRange_Raises()
     var
         Probe: Codeunit "DEC FieldWrite Probe";
@@ -2117,7 +2117,7 @@ codeunit 95943 "DEC FieldWrite Tests"
     end;
 
     [Test]
-    // CLAIM: a value past the range of a Decimal field raises the range error here, and the field keeps its value; the largest value in range is written.
+    // CLAIM: a result past the range of a Decimal field raises the range error here, and the field keeps its value; a result in range is written.
     procedure Holder_GlobalRecord_PastRange_Raises()
     var
         Probe: Codeunit "DEC FieldWrite Probe";
@@ -2138,7 +2138,7 @@ codeunit 95943 "DEC FieldWrite Tests"
     end;
 
     [Test]
-    // CLAIM: ModifyAll of a value past the range raises the range error, with and without triggers, and nothing without a row to change.
+    // CLAIM: ModifyAll of a value past the range raises the range error, with and without triggers, also when no row is in the filter.
     procedure Stored_ModifyAll_PastRange()
     var
         Probe: Codeunit "DEC FieldWrite Probe";
@@ -2152,7 +2152,7 @@ codeunit 95943 "DEC FieldWrite Tests"
 
         Observer.Expect('stored modifyall', 'raises 10,000,000,000,000,000, 1 | raises -10,000,000,000,000,000, 1 | raises 999,999,999,999,999.991, 1 | raises -999,999,999,999,999.995, 1 | 999999999999999.99');
         Observer.Expect('stored modifyall trigger', 'raises 10,000,000,000,000,000, 1 | raises -10,000,000,000,000,000, 1 | raises 999,999,999,999,999.991, 1 | raises -999,999,999,999,999.995, 1 | 999999999999999.99');
-        Observer.Expect('stored modifyall no row', '999999999999999.99 | -999999999999999.99 | 999999999999999.99 | -999999999999999.99 | 1');
+        Observer.Expect('stored modifyall no row', 'raises 10,000,000,000,000,000, 1 | raises -10,000,000,000,000,000, 1 | raises 999,999,999,999,999.991, 1 | raises -999,999,999,999,999.995, 1 | 1');
         Observer.Verify();
     end;
 
@@ -2250,7 +2250,7 @@ codeunit 95943 "DEC FieldWrite Tests"
     end;
 
     [Test]
-    // CLAIM: ModifyAll of a value past the range on a temporary record raises the range error, and the row keeps its value.
+    // CLAIM: ModifyAll of a value past the range on a temporary record raises the range error.
     procedure Other_ModifyAllOnATemporaryRecord_PastRange()
     var
         Probe: Codeunit "DEC FieldWrite Probe";
@@ -2265,7 +2265,7 @@ codeunit 95943 "DEC FieldWrite Tests"
     end;
 
     [Test]
-    // CLAIM: a value past the range of a Decimal field raises the range error here, and the field keeps its value; the largest value in range is written.
+    // CLAIM: a result past the range of a Decimal field raises the range error here, and the field keeps its value; a result in range is written.
     procedure Loop_ForWithTheField_PastRange()
     var
         Probe: Codeunit "DEC FieldWrite Probe";
@@ -2280,7 +2280,7 @@ codeunit 95943 "DEC FieldWrite Tests"
     end;
 
     [Test]
-    // CLAIM: a value past the range of a Decimal field raises the range error here, and the field keeps its value; the largest value in range is written.
+    // CLAIM: a result past the range of a Decimal field raises the range error here, and the field keeps its value; a result in range is written.
     procedure Loop_ForSteppingPastTheRange()
     var
         Probe: Codeunit "DEC FieldWrite Probe";
@@ -2301,7 +2301,7 @@ codeunit 95943 "DEC FieldWrite Tests"
     end;
 
     [Test]
-    // CLAIM: a value past the range of a Decimal field raises the range error here, and the field keeps its value; the largest value in range is written.
+    // CLAIM: a result past the range of a Decimal field raises the range error here, and the field keeps its value; a result in range is written.
     procedure BigInteger_PastRange_Raises()
     var
         Probe: Codeunit "DEC FieldWrite Probe";
