@@ -2,7 +2,7 @@
 // Scope: in-scope
 // local object: the page triggers of the part, its field triggers and two page extensions are what is under test
 // Fixtures used: Probe Observer (codeunit 69160); own tables 92810 and 76731, log codeunit 76732, pages 76733 and 76734, page extensions
-//   76735 and 76736, test codeunit 76737
+//   76735 and 76736, test codeunit 76737; pages and page extensions 79022 to 79035
 // Probe (al-runner issues 7403 and 6924): what xRec a page extension's OnAfterValidate reads after a row is stored inside a control
 //   validation, on a ListPart (AutoSplitKey, DelayedInsert) of a Document page when the PART HAS PAGE TRIGGERS (OnAfterGetRecord,
 //   OnNewRecord, OnAfterGetCurrRecord). XRecAfterUpdateInPart.al measures the same part without page triggers.
@@ -13,6 +13,15 @@
 //   "No." (with the SaveRecord) or Ref (without) set before the quantity.
 //   A log entry is '<where> <field> rec=<Rec.field> xrec=<xRec.field> xline=<xRec."Line No."> line=<Rec."Line No.">'.
 // Measured by the corpus CI matrix (BC 27.5, 28.5, 29.0, run 43078862011); the values are the same on all three.
+// Second part (79022 to 79035, tests Eight_* to NewModify_*; al-runner issue 6924): the same question when the part has MORE page triggers,
+//   as the lines part of an order page has: OnInit, OnOpenPage, OnFindRecord, OnAfterGetRecord, OnAfterGetCurrRecord, OnNewRecord,
+//   OnModifyRecord and OnDeleteRecord (Eight). EightExt: its page extension also has OnOpenPage, OnAfterGetRecord and
+//   OnAfterGetCurrRecord, and its OnAfterValidate reads xRec through a procedure of the base page ('totals'). OpenFind and NewModify
+//   have only a part of the eight. The host is a Document without triggers (QuietHost) or with seven (TriggerHost).
+//   NewDoc: OpenNew. NewLine: a new line below two stored lines. StoredLine: the first stored line. Ref is set first, or "No." whose
+//   OnValidate calls CurrPage.SaveRecord() (NoFirst). The quantity control calls SaveRecord, Update(true) or nothing.
+//   Not measured: OnValidate, OnInsert or OnModify triggers of the table, a part on another host type.
+//   Results: still measuring.
 // BC versions: 27, 28, 29
 
 table 76731 "PXT Line"
@@ -217,6 +226,807 @@ pageextension 76736 "PXT Lines Save Ext" extends "PXT Lines"
 
     var
         Log: Codeunit "PXT Log";
+}
+
+page 79022 "PXE Eight Lines"
+{
+    PageType = ListPart;
+    SourceTable = "PXT Line";
+    AutoSplitKey = true;
+    DelayedInsert = true;
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Rows)
+            {
+                field("Line No."; Rec."Line No.") { ApplicationArea = All; Editable = false; }
+                field("No."; Rec."No.")
+                {
+                    ApplicationArea = All;
+
+                    trigger OnValidate()
+                    begin
+                        Log.Add('base No. line=' + Format(Rec."Line No.") + ' save');
+                        CurrPage.SaveRecord();
+                    end;
+                }
+                field(Ref; Rec.Ref) { ApplicationArea = All; }
+                field(Qty; Rec.Qty)
+                {
+                    ApplicationArea = All;
+
+                    trigger OnValidate()
+                    begin
+                        Log.Entry('base', 'Qty', Rec.Qty, xRec.Qty, Rec, xRec);
+                        CurrPage.SaveRecord();
+                    end;
+                }
+                field(Qty2; Rec.Qty2)
+                {
+                    ApplicationArea = All;
+
+                    trigger OnValidate()
+                    begin
+                        Log.Entry('base', 'Qty2', Rec.Qty2, xRec.Qty2, Rec, xRec);
+                        CurrPage.Update(true);
+                    end;
+                }
+                field(Qty3; Rec.Qty3)
+                {
+                    ApplicationArea = All;
+
+                    trigger OnValidate()
+                    begin
+                        Log.Entry('base', 'Qty3', Rec.Qty3, xRec.Qty3, Rec, xRec);
+                    end;
+                }
+            }
+        }
+    }
+
+    var
+        Log: Codeunit "PXT Log";
+
+    trigger OnInit()
+    begin
+        Log.Add('init');
+    end;
+
+    trigger OnOpenPage()
+    begin
+        Log.Add('open');
+    end;
+
+    trigger OnFindRecord(Which: Text): Boolean
+    begin
+        Log.Add('find ' + Which);
+        exit(Rec.Find(Which));
+    end;
+
+    trigger OnAfterGetRecord()
+    begin
+        Log.Add('agr line=' + Format(Rec."Line No."));
+    end;
+
+    trigger OnAfterGetCurrRecord()
+    begin
+        Log.Add('agcr line=' + Format(Rec."Line No.") + ' xline=' + Format(xRec."Line No."));
+    end;
+
+    trigger OnNewRecord(BelowxRec: Boolean)
+    begin
+        Log.Add('new xline=' + Format(xRec."Line No."));
+    end;
+
+    trigger OnModifyRecord(): Boolean
+    begin
+        Log.Add('modify qty=' + Format(Rec.Qty) + '/' + Format(Rec.Qty2) + '/' + Format(Rec.Qty3) + ' xqty=' + Format(xRec.Qty) + '/' + Format(xRec.Qty2) + '/' + Format(xRec.Qty3) + ' xline=' + Format(xRec."Line No."));
+    end;
+
+    trigger OnDeleteRecord(): Boolean
+    begin
+        Log.Add('delete');
+    end;
+}
+
+pageextension 79023 "PXE Eight Lines Ext" extends "PXE Eight Lines"
+{
+    layout
+    {
+        modify(Qty)
+        {
+            trigger OnBeforeValidate()
+            begin
+                Log.Entry('before', 'Qty', Rec.Qty, xRec.Qty, Rec, xRec);
+            end;
+
+            trigger OnAfterValidate()
+            begin
+                Log.Entry('after', 'Qty', Rec.Qty, xRec.Qty, Rec, xRec);
+            end;
+        }
+        modify(Qty2)
+        {
+            trigger OnBeforeValidate()
+            begin
+                Log.Entry('before', 'Qty2', Rec.Qty2, xRec.Qty2, Rec, xRec);
+            end;
+
+            trigger OnAfterValidate()
+            begin
+                Log.Entry('after', 'Qty2', Rec.Qty2, xRec.Qty2, Rec, xRec);
+            end;
+        }
+        modify(Qty3)
+        {
+            trigger OnBeforeValidate()
+            begin
+                Log.Entry('before', 'Qty3', Rec.Qty3, xRec.Qty3, Rec, xRec);
+            end;
+
+            trigger OnAfterValidate()
+            begin
+                Log.Entry('after', 'Qty3', Rec.Qty3, xRec.Qty3, Rec, xRec);
+            end;
+        }
+    }
+
+    var
+        Log: Codeunit "PXT Log";
+}
+
+page 79024 "PXE Eight Ext Lines"
+{
+    PageType = ListPart;
+    SourceTable = "PXT Line";
+    AutoSplitKey = true;
+    DelayedInsert = true;
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Rows)
+            {
+                field("Line No."; Rec."Line No.") { ApplicationArea = All; Editable = false; }
+                field("No."; Rec."No.")
+                {
+                    ApplicationArea = All;
+
+                    trigger OnValidate()
+                    begin
+                        Log.Add('base No. line=' + Format(Rec."Line No.") + ' save');
+                        CurrPage.SaveRecord();
+                    end;
+                }
+                field(Ref; Rec.Ref) { ApplicationArea = All; }
+                field(Qty; Rec.Qty)
+                {
+                    ApplicationArea = All;
+
+                    trigger OnValidate()
+                    begin
+                        Log.Entry('base', 'Qty', Rec.Qty, xRec.Qty, Rec, xRec);
+                        CurrPage.SaveRecord();
+                    end;
+                }
+                field(Qty2; Rec.Qty2)
+                {
+                    ApplicationArea = All;
+
+                    trigger OnValidate()
+                    begin
+                        Log.Entry('base', 'Qty2', Rec.Qty2, xRec.Qty2, Rec, xRec);
+                        CurrPage.Update(true);
+                    end;
+                }
+                field(Qty3; Rec.Qty3)
+                {
+                    ApplicationArea = All;
+
+                    trigger OnValidate()
+                    begin
+                        Log.Entry('base', 'Qty3', Rec.Qty3, xRec.Qty3, Rec, xRec);
+                    end;
+                }
+            }
+        }
+    }
+
+    var
+        Log: Codeunit "PXT Log";
+
+    trigger OnInit()
+    begin
+        Log.Add('init');
+    end;
+
+    trigger OnOpenPage()
+    begin
+        Log.Add('open');
+    end;
+
+    trigger OnFindRecord(Which: Text): Boolean
+    begin
+        Log.Add('find ' + Which);
+        exit(Rec.Find(Which));
+    end;
+
+    trigger OnAfterGetRecord()
+    begin
+        Log.Add('agr line=' + Format(Rec."Line No."));
+    end;
+
+    trigger OnAfterGetCurrRecord()
+    begin
+        Log.Add('agcr line=' + Format(Rec."Line No.") + ' xline=' + Format(xRec."Line No."));
+    end;
+
+    trigger OnNewRecord(BelowxRec: Boolean)
+    begin
+        Log.Add('new xline=' + Format(xRec."Line No."));
+    end;
+
+    trigger OnModifyRecord(): Boolean
+    begin
+        Log.Add('modify qty=' + Format(Rec.Qty) + '/' + Format(Rec.Qty2) + '/' + Format(Rec.Qty3) + ' xqty=' + Format(xRec.Qty) + '/' + Format(xRec.Qty2) + '/' + Format(xRec.Qty3) + ' xline=' + Format(xRec."Line No."));
+    end;
+
+    trigger OnDeleteRecord(): Boolean
+    begin
+        Log.Add('delete');
+    end;
+
+    procedure ShowTotals(FieldName: Text)
+    begin
+        Log.Entry('totals', FieldName, Rec.Qty + Rec.Qty2 + Rec.Qty3, xRec.Qty + xRec.Qty2 + xRec.Qty3, Rec, xRec);
+    end;
+}
+
+pageextension 79025 "PXE Eight Ext Lines Ext" extends "PXE Eight Ext Lines"
+{
+    layout
+    {
+        modify(Qty)
+        {
+            trigger OnBeforeValidate()
+            begin
+                Log.Entry('before', 'Qty', Rec.Qty, xRec.Qty, Rec, xRec);
+            end;
+
+            trigger OnAfterValidate()
+            begin
+                ShowTotals('Qty');
+            end;
+        }
+        modify(Qty2)
+        {
+            trigger OnBeforeValidate()
+            begin
+                Log.Entry('before', 'Qty2', Rec.Qty2, xRec.Qty2, Rec, xRec);
+            end;
+
+            trigger OnAfterValidate()
+            begin
+                ShowTotals('Qty2');
+            end;
+        }
+        modify(Qty3)
+        {
+            trigger OnBeforeValidate()
+            begin
+                Log.Entry('before', 'Qty3', Rec.Qty3, xRec.Qty3, Rec, xRec);
+            end;
+
+            trigger OnAfterValidate()
+            begin
+                ShowTotals('Qty3');
+            end;
+        }
+    }
+
+    var
+        Log: Codeunit "PXT Log";
+
+    trigger OnOpenPage()
+    begin
+        Log.Add('ext open');
+    end;
+
+    trigger OnAfterGetRecord()
+    begin
+        Log.Add('ext agr line=' + Format(Rec."Line No."));
+    end;
+
+    trigger OnAfterGetCurrRecord()
+    begin
+        Log.Add('ext agcr line=' + Format(Rec."Line No."));
+    end;
+}
+
+page 79026 "PXE Open Find Lines"
+{
+    PageType = ListPart;
+    SourceTable = "PXT Line";
+    AutoSplitKey = true;
+    DelayedInsert = true;
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Rows)
+            {
+                field("Line No."; Rec."Line No.") { ApplicationArea = All; Editable = false; }
+                field("No."; Rec."No.")
+                {
+                    ApplicationArea = All;
+
+                    trigger OnValidate()
+                    begin
+                        Log.Add('base No. line=' + Format(Rec."Line No.") + ' save');
+                        CurrPage.SaveRecord();
+                    end;
+                }
+                field(Ref; Rec.Ref) { ApplicationArea = All; }
+                field(Qty; Rec.Qty)
+                {
+                    ApplicationArea = All;
+
+                    trigger OnValidate()
+                    begin
+                        Log.Entry('base', 'Qty', Rec.Qty, xRec.Qty, Rec, xRec);
+                        CurrPage.SaveRecord();
+                    end;
+                }
+                field(Qty2; Rec.Qty2)
+                {
+                    ApplicationArea = All;
+
+                    trigger OnValidate()
+                    begin
+                        Log.Entry('base', 'Qty2', Rec.Qty2, xRec.Qty2, Rec, xRec);
+                        CurrPage.Update(true);
+                    end;
+                }
+                field(Qty3; Rec.Qty3)
+                {
+                    ApplicationArea = All;
+
+                    trigger OnValidate()
+                    begin
+                        Log.Entry('base', 'Qty3', Rec.Qty3, xRec.Qty3, Rec, xRec);
+                    end;
+                }
+            }
+        }
+    }
+
+    var
+        Log: Codeunit "PXT Log";
+
+    trigger OnInit()
+    begin
+        Log.Add('init');
+    end;
+
+    trigger OnOpenPage()
+    begin
+        Log.Add('open');
+    end;
+
+    trigger OnFindRecord(Which: Text): Boolean
+    begin
+        Log.Add('find ' + Which);
+        exit(Rec.Find(Which));
+    end;
+}
+
+pageextension 79027 "PXE Open Find Lines Ext" extends "PXE Open Find Lines"
+{
+    layout
+    {
+        modify(Qty)
+        {
+            trigger OnBeforeValidate()
+            begin
+                Log.Entry('before', 'Qty', Rec.Qty, xRec.Qty, Rec, xRec);
+            end;
+
+            trigger OnAfterValidate()
+            begin
+                Log.Entry('after', 'Qty', Rec.Qty, xRec.Qty, Rec, xRec);
+            end;
+        }
+        modify(Qty2)
+        {
+            trigger OnBeforeValidate()
+            begin
+                Log.Entry('before', 'Qty2', Rec.Qty2, xRec.Qty2, Rec, xRec);
+            end;
+
+            trigger OnAfterValidate()
+            begin
+                Log.Entry('after', 'Qty2', Rec.Qty2, xRec.Qty2, Rec, xRec);
+            end;
+        }
+        modify(Qty3)
+        {
+            trigger OnBeforeValidate()
+            begin
+                Log.Entry('before', 'Qty3', Rec.Qty3, xRec.Qty3, Rec, xRec);
+            end;
+
+            trigger OnAfterValidate()
+            begin
+                Log.Entry('after', 'Qty3', Rec.Qty3, xRec.Qty3, Rec, xRec);
+            end;
+        }
+    }
+
+    var
+        Log: Codeunit "PXT Log";
+}
+
+page 79028 "PXE New Modify Lines"
+{
+    PageType = ListPart;
+    SourceTable = "PXT Line";
+    AutoSplitKey = true;
+    DelayedInsert = true;
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Rows)
+            {
+                field("Line No."; Rec."Line No.") { ApplicationArea = All; Editable = false; }
+                field("No."; Rec."No.")
+                {
+                    ApplicationArea = All;
+
+                    trigger OnValidate()
+                    begin
+                        Log.Add('base No. line=' + Format(Rec."Line No.") + ' save');
+                        CurrPage.SaveRecord();
+                    end;
+                }
+                field(Ref; Rec.Ref) { ApplicationArea = All; }
+                field(Qty; Rec.Qty)
+                {
+                    ApplicationArea = All;
+
+                    trigger OnValidate()
+                    begin
+                        Log.Entry('base', 'Qty', Rec.Qty, xRec.Qty, Rec, xRec);
+                        CurrPage.SaveRecord();
+                    end;
+                }
+                field(Qty2; Rec.Qty2)
+                {
+                    ApplicationArea = All;
+
+                    trigger OnValidate()
+                    begin
+                        Log.Entry('base', 'Qty2', Rec.Qty2, xRec.Qty2, Rec, xRec);
+                        CurrPage.Update(true);
+                    end;
+                }
+                field(Qty3; Rec.Qty3)
+                {
+                    ApplicationArea = All;
+
+                    trigger OnValidate()
+                    begin
+                        Log.Entry('base', 'Qty3', Rec.Qty3, xRec.Qty3, Rec, xRec);
+                    end;
+                }
+            }
+        }
+    }
+
+    var
+        Log: Codeunit "PXT Log";
+
+    trigger OnNewRecord(BelowxRec: Boolean)
+    begin
+        Log.Add('new xline=' + Format(xRec."Line No."));
+    end;
+
+    trigger OnModifyRecord(): Boolean
+    begin
+        Log.Add('modify qty=' + Format(Rec.Qty) + '/' + Format(Rec.Qty2) + '/' + Format(Rec.Qty3) + ' xqty=' + Format(xRec.Qty) + '/' + Format(xRec.Qty2) + '/' + Format(xRec.Qty3) + ' xline=' + Format(xRec."Line No."));
+    end;
+
+    trigger OnDeleteRecord(): Boolean
+    begin
+        Log.Add('delete');
+    end;
+}
+
+pageextension 79029 "PXE New Modify Lines Ext" extends "PXE New Modify Lines"
+{
+    layout
+    {
+        modify(Qty)
+        {
+            trigger OnBeforeValidate()
+            begin
+                Log.Entry('before', 'Qty', Rec.Qty, xRec.Qty, Rec, xRec);
+            end;
+
+            trigger OnAfterValidate()
+            begin
+                Log.Entry('after', 'Qty', Rec.Qty, xRec.Qty, Rec, xRec);
+            end;
+        }
+        modify(Qty2)
+        {
+            trigger OnBeforeValidate()
+            begin
+                Log.Entry('before', 'Qty2', Rec.Qty2, xRec.Qty2, Rec, xRec);
+            end;
+
+            trigger OnAfterValidate()
+            begin
+                Log.Entry('after', 'Qty2', Rec.Qty2, xRec.Qty2, Rec, xRec);
+            end;
+        }
+        modify(Qty3)
+        {
+            trigger OnBeforeValidate()
+            begin
+                Log.Entry('before', 'Qty3', Rec.Qty3, xRec.Qty3, Rec, xRec);
+            end;
+
+            trigger OnAfterValidate()
+            begin
+                Log.Entry('after', 'Qty3', Rec.Qty3, xRec.Qty3, Rec, xRec);
+            end;
+        }
+    }
+
+    var
+        Log: Codeunit "PXT Log";
+}
+
+page 79030 "PXE Eight Doc"
+{
+    PageType = Document;
+    SourceTable = "LT Y41 GK Row";
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            group(General)
+            {
+                field("No."; Rec."No.") { ApplicationArea = All; }
+                field(Name; Rec.Name) { ApplicationArea = All; }
+            }
+            part(Lines; "PXE Eight Lines")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Doc No." = field("No.");
+            }
+        }
+    }
+}
+
+page 79031 "PXE Eight Trig Doc"
+{
+    PageType = Document;
+    SourceTable = "LT Y41 GK Row";
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            group(General)
+            {
+                field("No."; Rec."No.") { ApplicationArea = All; }
+                field(Name; Rec.Name) { ApplicationArea = All; }
+            }
+            part(Lines; "PXE Eight Lines")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Doc No." = field("No.");
+            }
+        }
+    }
+
+    var
+        Log: Codeunit "PXT Log";
+
+    trigger OnOpenPage()
+    begin
+        Log.Add('host open');
+    end;
+
+    trigger OnAfterGetRecord()
+    begin
+        Log.Add('host agr ' + Rec."No.");
+    end;
+
+    trigger OnAfterGetCurrRecord()
+    begin
+        Log.Add('host agcr ' + Rec."No.");
+    end;
+
+    trigger OnNewRecord(BelowxRec: Boolean)
+    begin
+        Log.Add('host new');
+    end;
+
+    trigger OnInsertRecord(BelowxRec: Boolean): Boolean
+    begin
+        Log.Add('host insert ' + Rec."No.");
+    end;
+
+    trigger OnModifyRecord(): Boolean
+    begin
+        Log.Add('host modify ' + Rec."No.");
+    end;
+
+    trigger OnQueryClosePage(CloseAction: Action): Boolean
+    begin
+        Log.Add('host query close');
+        exit(true);
+    end;
+}
+
+page 79032 "PXE Eight Ext Doc"
+{
+    PageType = Document;
+    SourceTable = "LT Y41 GK Row";
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            group(General)
+            {
+                field("No."; Rec."No.") { ApplicationArea = All; }
+                field(Name; Rec.Name) { ApplicationArea = All; }
+            }
+            part(Lines; "PXE Eight Ext Lines")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Doc No." = field("No.");
+            }
+        }
+    }
+}
+
+page 79033 "PXE Eight Ext Trig Doc"
+{
+    PageType = Document;
+    SourceTable = "LT Y41 GK Row";
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            group(General)
+            {
+                field("No."; Rec."No.") { ApplicationArea = All; }
+                field(Name; Rec.Name) { ApplicationArea = All; }
+            }
+            part(Lines; "PXE Eight Ext Lines")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Doc No." = field("No.");
+            }
+        }
+    }
+
+    var
+        Log: Codeunit "PXT Log";
+
+    trigger OnOpenPage()
+    begin
+        Log.Add('host open');
+    end;
+
+    trigger OnAfterGetRecord()
+    begin
+        Log.Add('host agr ' + Rec."No.");
+    end;
+
+    trigger OnAfterGetCurrRecord()
+    begin
+        Log.Add('host agcr ' + Rec."No.");
+    end;
+
+    trigger OnNewRecord(BelowxRec: Boolean)
+    begin
+        Log.Add('host new');
+    end;
+
+    trigger OnInsertRecord(BelowxRec: Boolean): Boolean
+    begin
+        Log.Add('host insert ' + Rec."No.");
+    end;
+
+    trigger OnModifyRecord(): Boolean
+    begin
+        Log.Add('host modify ' + Rec."No.");
+    end;
+
+    trigger OnQueryClosePage(CloseAction: Action): Boolean
+    begin
+        Log.Add('host query close');
+        exit(true);
+    end;
+}
+
+page 79034 "PXE Open Find Doc"
+{
+    PageType = Document;
+    SourceTable = "LT Y41 GK Row";
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            group(General)
+            {
+                field("No."; Rec."No.") { ApplicationArea = All; }
+                field(Name; Rec.Name) { ApplicationArea = All; }
+            }
+            part(Lines; "PXE Open Find Lines")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Doc No." = field("No.");
+            }
+        }
+    }
+}
+
+page 79035 "PXE New Modify Doc"
+{
+    PageType = Document;
+    SourceTable = "LT Y41 GK Row";
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            group(General)
+            {
+                field("No."; Rec."No.") { ApplicationArea = All; }
+                field(Name; Rec.Name) { ApplicationArea = All; }
+            }
+            part(Lines; "PXE New Modify Lines")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Doc No." = field("No.");
+            }
+        }
+    }
 }
 
 codeunit 76737 "PXT Part Triggers Save Tests"
@@ -489,5 +1299,887 @@ codeunit 76737 "PXT Part Triggers Save Tests"
         Observer.Expect('lines after the quantity', 'H1/10000:  REF1 5 1 1; H1/20000:   2 2 2; ');
         Observer.Expect('lines after close', 'H1/10000:  REF1 5 1 1; H1/20000:   2 2 2; ');
         Observer.Verify();
+    end;
+
+    local procedure WalkEightQuietHost(var Observer: Codeunit "Probe Observer"; Start: Text; NoFirst: Boolean; QtyIndex: Integer)
+    var
+        Doc: TestPage "PXE Eight Doc";
+    begin
+        Seed();
+        case Start of
+            'NewDoc':
+                begin
+                    Doc.OpenNew();
+                    Doc."No.".SetValue('N1');
+                end;
+            'NewLine':
+                begin
+                    Doc.OpenEdit();
+                    Doc.GoToKey('H1');
+                    Doc.Lines.Last();
+                    Doc.Lines.New();
+                end;
+            'StoredLine':
+                begin
+                    Doc.OpenEdit();
+                    Doc.GoToKey('H1');
+                    Doc.Lines.First();
+                end;
+        end;
+        Log.Take();
+        if NoFirst then
+            Doc.Lines."No.".SetValue('ITEM1')
+        else
+            Doc.Lines.Ref.SetValue('REF1');
+        Observer.Observe('first field', Log.Take());
+        case QtyIndex of
+            1:
+                Doc.Lines.Qty.SetValue(5);
+            2:
+                Doc.Lines.Qty2.SetValue(5);
+            3:
+                Doc.Lines.Qty3.SetValue(5);
+        end;
+        Observer.Observe('quantity to 5', Log.Take());
+        Observer.Observe('lines after the quantity', Stored());
+        case QtyIndex of
+            1:
+                Doc.Lines.Qty.SetValue(6);
+            2:
+                Doc.Lines.Qty2.SetValue(6);
+            3:
+                Doc.Lines.Qty3.SetValue(6);
+        end;
+        Observer.Observe('quantity 5 to 6', Log.Take());
+        Doc.Close();
+        Observer.Observe('lines after close', Stored());
+    end;
+
+    local procedure WalkEightTriggerHost(var Observer: Codeunit "Probe Observer"; Start: Text; NoFirst: Boolean; QtyIndex: Integer)
+    var
+        Doc: TestPage "PXE Eight Trig Doc";
+    begin
+        Seed();
+        case Start of
+            'NewDoc':
+                begin
+                    Doc.OpenNew();
+                    Doc."No.".SetValue('N1');
+                end;
+            'NewLine':
+                begin
+                    Doc.OpenEdit();
+                    Doc.GoToKey('H1');
+                    Doc.Lines.Last();
+                    Doc.Lines.New();
+                end;
+            'StoredLine':
+                begin
+                    Doc.OpenEdit();
+                    Doc.GoToKey('H1');
+                    Doc.Lines.First();
+                end;
+        end;
+        Log.Take();
+        if NoFirst then
+            Doc.Lines."No.".SetValue('ITEM1')
+        else
+            Doc.Lines.Ref.SetValue('REF1');
+        Observer.Observe('first field', Log.Take());
+        case QtyIndex of
+            1:
+                Doc.Lines.Qty.SetValue(5);
+            2:
+                Doc.Lines.Qty2.SetValue(5);
+            3:
+                Doc.Lines.Qty3.SetValue(5);
+        end;
+        Observer.Observe('quantity to 5', Log.Take());
+        Observer.Observe('lines after the quantity', Stored());
+        case QtyIndex of
+            1:
+                Doc.Lines.Qty.SetValue(6);
+            2:
+                Doc.Lines.Qty2.SetValue(6);
+            3:
+                Doc.Lines.Qty3.SetValue(6);
+        end;
+        Observer.Observe('quantity 5 to 6', Log.Take());
+        Doc.Close();
+        Observer.Observe('lines after close', Stored());
+    end;
+
+    local procedure WalkEightExtQuietHost(var Observer: Codeunit "Probe Observer"; Start: Text; NoFirst: Boolean; QtyIndex: Integer)
+    var
+        Doc: TestPage "PXE Eight Ext Doc";
+    begin
+        Seed();
+        case Start of
+            'NewDoc':
+                begin
+                    Doc.OpenNew();
+                    Doc."No.".SetValue('N1');
+                end;
+            'NewLine':
+                begin
+                    Doc.OpenEdit();
+                    Doc.GoToKey('H1');
+                    Doc.Lines.Last();
+                    Doc.Lines.New();
+                end;
+            'StoredLine':
+                begin
+                    Doc.OpenEdit();
+                    Doc.GoToKey('H1');
+                    Doc.Lines.First();
+                end;
+        end;
+        Log.Take();
+        if NoFirst then
+            Doc.Lines."No.".SetValue('ITEM1')
+        else
+            Doc.Lines.Ref.SetValue('REF1');
+        Observer.Observe('first field', Log.Take());
+        case QtyIndex of
+            1:
+                Doc.Lines.Qty.SetValue(5);
+            2:
+                Doc.Lines.Qty2.SetValue(5);
+            3:
+                Doc.Lines.Qty3.SetValue(5);
+        end;
+        Observer.Observe('quantity to 5', Log.Take());
+        Observer.Observe('lines after the quantity', Stored());
+        case QtyIndex of
+            1:
+                Doc.Lines.Qty.SetValue(6);
+            2:
+                Doc.Lines.Qty2.SetValue(6);
+            3:
+                Doc.Lines.Qty3.SetValue(6);
+        end;
+        Observer.Observe('quantity 5 to 6', Log.Take());
+        Doc.Close();
+        Observer.Observe('lines after close', Stored());
+    end;
+
+    local procedure WalkEightExtTriggerHost(var Observer: Codeunit "Probe Observer"; Start: Text; NoFirst: Boolean; QtyIndex: Integer)
+    var
+        Doc: TestPage "PXE Eight Ext Trig Doc";
+    begin
+        Seed();
+        case Start of
+            'NewDoc':
+                begin
+                    Doc.OpenNew();
+                    Doc."No.".SetValue('N1');
+                end;
+            'NewLine':
+                begin
+                    Doc.OpenEdit();
+                    Doc.GoToKey('H1');
+                    Doc.Lines.Last();
+                    Doc.Lines.New();
+                end;
+            'StoredLine':
+                begin
+                    Doc.OpenEdit();
+                    Doc.GoToKey('H1');
+                    Doc.Lines.First();
+                end;
+        end;
+        Log.Take();
+        if NoFirst then
+            Doc.Lines."No.".SetValue('ITEM1')
+        else
+            Doc.Lines.Ref.SetValue('REF1');
+        Observer.Observe('first field', Log.Take());
+        case QtyIndex of
+            1:
+                Doc.Lines.Qty.SetValue(5);
+            2:
+                Doc.Lines.Qty2.SetValue(5);
+            3:
+                Doc.Lines.Qty3.SetValue(5);
+        end;
+        Observer.Observe('quantity to 5', Log.Take());
+        Observer.Observe('lines after the quantity', Stored());
+        case QtyIndex of
+            1:
+                Doc.Lines.Qty.SetValue(6);
+            2:
+                Doc.Lines.Qty2.SetValue(6);
+            3:
+                Doc.Lines.Qty3.SetValue(6);
+        end;
+        Observer.Observe('quantity 5 to 6', Log.Take());
+        Doc.Close();
+        Observer.Observe('lines after close', Stored());
+    end;
+
+    local procedure WalkOpenFindQuietHost(var Observer: Codeunit "Probe Observer"; Start: Text; NoFirst: Boolean; QtyIndex: Integer)
+    var
+        Doc: TestPage "PXE Open Find Doc";
+    begin
+        Seed();
+        case Start of
+            'NewDoc':
+                begin
+                    Doc.OpenNew();
+                    Doc."No.".SetValue('N1');
+                end;
+            'NewLine':
+                begin
+                    Doc.OpenEdit();
+                    Doc.GoToKey('H1');
+                    Doc.Lines.Last();
+                    Doc.Lines.New();
+                end;
+            'StoredLine':
+                begin
+                    Doc.OpenEdit();
+                    Doc.GoToKey('H1');
+                    Doc.Lines.First();
+                end;
+        end;
+        Log.Take();
+        if NoFirst then
+            Doc.Lines."No.".SetValue('ITEM1')
+        else
+            Doc.Lines.Ref.SetValue('REF1');
+        Observer.Observe('first field', Log.Take());
+        case QtyIndex of
+            1:
+                Doc.Lines.Qty.SetValue(5);
+            2:
+                Doc.Lines.Qty2.SetValue(5);
+            3:
+                Doc.Lines.Qty3.SetValue(5);
+        end;
+        Observer.Observe('quantity to 5', Log.Take());
+        Observer.Observe('lines after the quantity', Stored());
+        case QtyIndex of
+            1:
+                Doc.Lines.Qty.SetValue(6);
+            2:
+                Doc.Lines.Qty2.SetValue(6);
+            3:
+                Doc.Lines.Qty3.SetValue(6);
+        end;
+        Observer.Observe('quantity 5 to 6', Log.Take());
+        Doc.Close();
+        Observer.Observe('lines after close', Stored());
+    end;
+
+    local procedure WalkNewModifyQuietHost(var Observer: Codeunit "Probe Observer"; Start: Text; NoFirst: Boolean; QtyIndex: Integer)
+    var
+        Doc: TestPage "PXE New Modify Doc";
+    begin
+        Seed();
+        case Start of
+            'NewDoc':
+                begin
+                    Doc.OpenNew();
+                    Doc."No.".SetValue('N1');
+                end;
+            'NewLine':
+                begin
+                    Doc.OpenEdit();
+                    Doc.GoToKey('H1');
+                    Doc.Lines.Last();
+                    Doc.Lines.New();
+                end;
+            'StoredLine':
+                begin
+                    Doc.OpenEdit();
+                    Doc.GoToKey('H1');
+                    Doc.Lines.First();
+                end;
+        end;
+        Log.Take();
+        if NoFirst then
+            Doc.Lines."No.".SetValue('ITEM1')
+        else
+            Doc.Lines.Ref.SetValue('REF1');
+        Observer.Observe('first field', Log.Take());
+        case QtyIndex of
+            1:
+                Doc.Lines.Qty.SetValue(5);
+            2:
+                Doc.Lines.Qty2.SetValue(5);
+            3:
+                Doc.Lines.Qty3.SetValue(5);
+        end;
+        Observer.Observe('quantity to 5', Log.Take());
+        Observer.Observe('lines after the quantity', Stored());
+        case QtyIndex of
+            1:
+                Doc.Lines.Qty.SetValue(6);
+            2:
+                Doc.Lines.Qty2.SetValue(6);
+            3:
+                Doc.Lines.Qty3.SetValue(6);
+        end;
+        Observer.Observe('quantity 5 to 6', Log.Take());
+        Doc.Close();
+        Observer.Observe('lines after close', Stored());
+    end;
+
+    [Test]
+    procedure Eight_QuietHost_NewDoc_SaveRecord()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        WalkEightQuietHost(Observer, 'NewDoc', false, 1);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Eight_QuietHost_NewDoc_UpdateTrue()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        WalkEightQuietHost(Observer, 'NewDoc', false, 2);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Eight_QuietHost_NewDoc_NoCall()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        WalkEightQuietHost(Observer, 'NewDoc', false, 3);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Eight_QuietHost_NewLine_SaveRecord()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        WalkEightQuietHost(Observer, 'NewLine', false, 1);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Eight_QuietHost_NewLine_UpdateTrue()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        WalkEightQuietHost(Observer, 'NewLine', false, 2);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Eight_QuietHost_NewLine_NoCall()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        WalkEightQuietHost(Observer, 'NewLine', false, 3);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Eight_QuietHost_StoredLine_SaveRecord()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        WalkEightQuietHost(Observer, 'StoredLine', false, 1);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Eight_QuietHost_StoredLine_UpdateTrue()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        WalkEightQuietHost(Observer, 'StoredLine', false, 2);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Eight_QuietHost_StoredLine_NoCall()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        WalkEightQuietHost(Observer, 'StoredLine', false, 3);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Eight_QuietHost_NewDoc_NoFirst_SaveRecord()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        WalkEightQuietHost(Observer, 'NewDoc', true, 1);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Eight_QuietHost_NewLine_NoFirst_SaveRecord()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        WalkEightQuietHost(Observer, 'NewLine', true, 1);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Eight_TriggerHost_NewDoc_SaveRecord()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        WalkEightTriggerHost(Observer, 'NewDoc', false, 1);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Eight_TriggerHost_NewDoc_UpdateTrue()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        WalkEightTriggerHost(Observer, 'NewDoc', false, 2);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Eight_TriggerHost_NewDoc_NoCall()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        WalkEightTriggerHost(Observer, 'NewDoc', false, 3);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Eight_TriggerHost_NewLine_SaveRecord()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        WalkEightTriggerHost(Observer, 'NewLine', false, 1);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Eight_TriggerHost_NewLine_UpdateTrue()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        WalkEightTriggerHost(Observer, 'NewLine', false, 2);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Eight_TriggerHost_NewLine_NoCall()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        WalkEightTriggerHost(Observer, 'NewLine', false, 3);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Eight_TriggerHost_StoredLine_SaveRecord()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        WalkEightTriggerHost(Observer, 'StoredLine', false, 1);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Eight_TriggerHost_StoredLine_UpdateTrue()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        WalkEightTriggerHost(Observer, 'StoredLine', false, 2);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Eight_TriggerHost_StoredLine_NoCall()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        WalkEightTriggerHost(Observer, 'StoredLine', false, 3);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Eight_TriggerHost_NewDoc_NoFirst_SaveRecord()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        WalkEightTriggerHost(Observer, 'NewDoc', true, 1);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Eight_TriggerHost_NewLine_NoFirst_SaveRecord()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        WalkEightTriggerHost(Observer, 'NewLine', true, 1);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure EightExt_QuietHost_NewDoc_SaveRecord()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        WalkEightExtQuietHost(Observer, 'NewDoc', false, 1);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure EightExt_QuietHost_NewDoc_UpdateTrue()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        WalkEightExtQuietHost(Observer, 'NewDoc', false, 2);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure EightExt_QuietHost_NewDoc_NoCall()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        WalkEightExtQuietHost(Observer, 'NewDoc', false, 3);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure EightExt_QuietHost_NewLine_SaveRecord()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        WalkEightExtQuietHost(Observer, 'NewLine', false, 1);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure EightExt_QuietHost_NewLine_UpdateTrue()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        WalkEightExtQuietHost(Observer, 'NewLine', false, 2);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure EightExt_QuietHost_NewLine_NoCall()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        WalkEightExtQuietHost(Observer, 'NewLine', false, 3);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure EightExt_QuietHost_StoredLine_SaveRecord()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        WalkEightExtQuietHost(Observer, 'StoredLine', false, 1);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure EightExt_QuietHost_StoredLine_UpdateTrue()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        WalkEightExtQuietHost(Observer, 'StoredLine', false, 2);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure EightExt_QuietHost_StoredLine_NoCall()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        WalkEightExtQuietHost(Observer, 'StoredLine', false, 3);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure EightExt_QuietHost_NewDoc_NoFirst_SaveRecord()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        WalkEightExtQuietHost(Observer, 'NewDoc', true, 1);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure EightExt_QuietHost_NewLine_NoFirst_SaveRecord()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        WalkEightExtQuietHost(Observer, 'NewLine', true, 1);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure EightExt_TriggerHost_NewDoc_SaveRecord()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        WalkEightExtTriggerHost(Observer, 'NewDoc', false, 1);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure EightExt_TriggerHost_NewDoc_UpdateTrue()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        WalkEightExtTriggerHost(Observer, 'NewDoc', false, 2);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure EightExt_TriggerHost_NewDoc_NoCall()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        WalkEightExtTriggerHost(Observer, 'NewDoc', false, 3);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure EightExt_TriggerHost_NewLine_SaveRecord()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        WalkEightExtTriggerHost(Observer, 'NewLine', false, 1);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure EightExt_TriggerHost_NewLine_UpdateTrue()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        WalkEightExtTriggerHost(Observer, 'NewLine', false, 2);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure EightExt_TriggerHost_NewLine_NoCall()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        WalkEightExtTriggerHost(Observer, 'NewLine', false, 3);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure EightExt_TriggerHost_StoredLine_SaveRecord()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        WalkEightExtTriggerHost(Observer, 'StoredLine', false, 1);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure EightExt_TriggerHost_StoredLine_UpdateTrue()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        WalkEightExtTriggerHost(Observer, 'StoredLine', false, 2);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure EightExt_TriggerHost_StoredLine_NoCall()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        WalkEightExtTriggerHost(Observer, 'StoredLine', false, 3);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure EightExt_TriggerHost_NewDoc_NoFirst_SaveRecord()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        WalkEightExtTriggerHost(Observer, 'NewDoc', true, 1);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure EightExt_TriggerHost_NewLine_NoFirst_SaveRecord()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        WalkEightExtTriggerHost(Observer, 'NewLine', true, 1);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenFind_QuietHost_NewDoc_SaveRecord()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        WalkOpenFindQuietHost(Observer, 'NewDoc', false, 1);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenFind_QuietHost_NewDoc_UpdateTrue()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        WalkOpenFindQuietHost(Observer, 'NewDoc', false, 2);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenFind_QuietHost_NewDoc_NoCall()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        WalkOpenFindQuietHost(Observer, 'NewDoc', false, 3);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenFind_QuietHost_NewLine_SaveRecord()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        WalkOpenFindQuietHost(Observer, 'NewLine', false, 1);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenFind_QuietHost_NewLine_UpdateTrue()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        WalkOpenFindQuietHost(Observer, 'NewLine', false, 2);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenFind_QuietHost_NewLine_NoCall()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        WalkOpenFindQuietHost(Observer, 'NewLine', false, 3);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenFind_QuietHost_StoredLine_SaveRecord()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        WalkOpenFindQuietHost(Observer, 'StoredLine', false, 1);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenFind_QuietHost_StoredLine_UpdateTrue()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        WalkOpenFindQuietHost(Observer, 'StoredLine', false, 2);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenFind_QuietHost_StoredLine_NoCall()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        WalkOpenFindQuietHost(Observer, 'StoredLine', false, 3);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure NewModify_QuietHost_NewDoc_SaveRecord()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        WalkNewModifyQuietHost(Observer, 'NewDoc', false, 1);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure NewModify_QuietHost_NewDoc_UpdateTrue()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        WalkNewModifyQuietHost(Observer, 'NewDoc', false, 2);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure NewModify_QuietHost_NewDoc_NoCall()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        WalkNewModifyQuietHost(Observer, 'NewDoc', false, 3);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure NewModify_QuietHost_NewLine_SaveRecord()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        WalkNewModifyQuietHost(Observer, 'NewLine', false, 1);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure NewModify_QuietHost_NewLine_UpdateTrue()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        WalkNewModifyQuietHost(Observer, 'NewLine', false, 2);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure NewModify_QuietHost_NewLine_NoCall()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        WalkNewModifyQuietHost(Observer, 'NewLine', false, 3);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure NewModify_QuietHost_StoredLine_SaveRecord()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        WalkNewModifyQuietHost(Observer, 'StoredLine', false, 1);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure NewModify_QuietHost_StoredLine_UpdateTrue()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        WalkNewModifyQuietHost(Observer, 'StoredLine', false, 2);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure NewModify_QuietHost_StoredLine_NoCall()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        WalkNewModifyQuietHost(Observer, 'StoredLine', false, 3);
+        Observer.Finish();
     end;
 }
