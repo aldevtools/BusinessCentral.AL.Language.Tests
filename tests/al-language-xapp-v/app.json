@@ -4,7 +4,7 @@
   "publisher": "Vantage Probe Publisher",
   "version": "1.0.0.0",
   "brief": "Cross-app fixture V: an app on XApp B only that propagates its dependencies and runs a Moved stub at run time.",
-  "description": "Depends on XApp B (which holds Moved stubs and does not propagate XApp A) and sets propagateDependencies, so an app on V sees B and not A (al-runner PR 10276, compile cases 4144 and 4145 of tests/must-not-compile). Its codeunits 95860 to 95862 write and read A's table 95846 through B's stub by the namespace-qualified name (95862 assigns a field only the stub declares, a run-time error); the main test app runs them by id (MvMovedStubShapes.al). No app depends on it.",
+  "description": "Depends on XApp B (which holds Moved stubs and does not propagate XApp A) and sets propagateDependencies, so an app on V sees B and not A (al-runner PR 10276, compile cases 4144 and 4145 of tests/must-not-compile). Its codeunits 95860 to 95862 write and read A's table 95846 through B's stub by the namespace-qualified name (95862 assigns a field only the stub declares, a run-time error); the main test app runs them by id (MvMovedStubShapes.al). It also depends on XApp N, for a Moved stub of an app that does not know fixture A, and runs the record cells of MvMovedRuntime*.al. No app depends on it.",
   "privacyStatement": "",
   "EULA": "",
   "help": "",
@@ -13,6 +13,12 @@
   "platform": "27.0.0.0",
   "propagateDependencies": true,
   "dependencies": [
+    {
+      "id": "01a5e2c7-4f3b-4d1e-9b6a-2c8d7e1f0a53",
+      "name": "AL Language XApp N",
+      "publisher": "Yankee Probe Publisher",
+      "version": "1.0.0.0"
+    },
     {
       "id": "c87ced6d-11a6-4ad2-87c7-ac10083d0a2f",
       "name": "AL Language XApp B",
@@ -37,7 +43,9 @@
     {
       "from": 95860,
       "to": 95864
-    }
+    },
+    { "from": 56900, "to": 56902 },
+    { "from": 56938, "to": 56939 }
   ],
   "features": [],
   "runtime": "18.0",
