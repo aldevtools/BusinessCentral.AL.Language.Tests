@@ -1,7 +1,7 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/record/record-filtergroup-method
 // Scope: in-scope
-// Probe (al-runner issue 8071; tests: tests/al-language/install-upgrade/G1sInstallSessionTests.al): does a filter in filter group 1 (the
-//   global group, which stays on every record of the table for the rest of the session: types/text-code-char/P145PageRunView.al:232-235)
+// Probe (al-runner issue 8071; tests: tests/al-language/app-lifecycle/install/general/G1sInstallSessionTests.al): does a filter in filter group 1 (the
+//   global group, which stays on every record of the table for the rest of the session: tests/al-language/datatypes/page/run/P145PageRunView.al:232-235)
 //   reach another session? 98472 (install codeunit of XApp A) seeds two rows of 98470 (Qty 1 and 5), sets Qty >= 3 in filter group 1
 //   through a local record and leaves it set, then counts the table with a new record (same session). XApp B's install code
 //   (tests/al-language-xapp-b/G1sXbInstall.al), the main app's install code and the tests count it again with a new record.
