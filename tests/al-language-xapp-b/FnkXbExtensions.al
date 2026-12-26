@@ -1,4 +1,4 @@
-// Table extensions of fixture B for record/filters/FieldNoGlobalFilterMatrixKeys.al (corpus PR 2363): each adds one Integer field to a table of fixture A.
+// Table extensions of fixture B for tests/al-language/datatypes/record/fieldno/FieldNoGlobalFilterMatrixKeys.al (corpus PR 2363): each adds one Integer field to a table of fixture A.
 
 tableextension 88554 "REC FNK XM Base E1" extends "REC FNK XM Base"
 {

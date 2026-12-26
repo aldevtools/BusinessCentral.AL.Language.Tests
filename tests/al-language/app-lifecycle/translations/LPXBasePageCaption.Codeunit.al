@@ -14,7 +14,7 @@
 //   The error text of a SetValue the control cannot take (it names the caption), for the untouched, the modified and the added controls.
 //   A value typed into a control of the extended page (the third test of the issue).
 // Neighbours (not repeated here): lt-r7144-ext-caption/R7187PageCaption.al (the app's OWN page: a control with a unit, a field control, the
-//   SetValue error), lt-r7144-ext-caption/R7184BaseAppCaption.al (FieldCaption of a Base Application TABLE the app extends).
+//   SetValue error), datatypes/record/data-type/R7184BaseAppCaption.al (FieldCaption of a Base Application TABLE the app extends).
 // The corpus ships only an nl-NL file, so the other language is Dutch (the issue used Danish).
 // Observe form: every test ends with Finish(), which reports the observed values.
 // BC versions: 27, 28, 29 (corpus CI)

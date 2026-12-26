@@ -3,7 +3,7 @@
 // Fixtures used: Probe Observer (69160), ALT ObsoleteState Fixture (60984); self-contained codeunit 69351
 // Probe: written against a real BC 29.0 service tier (29.0.54011.55816); every literal below is what that tier produced. Other BC versions are checked by the CI matrix.
 //
-// The Field table rows of a Live, a Pending and a Removed field of one table (record/TestFieldObsoleteStateFixture.Table.al): all three have a row, Enabled Yes, Class Normal and the same
+// The Field table rows of a Live, a Pending and a Removed field of one table (objects/table/properties/obsoletestate/TestFieldObsoleteStateFixture.Table.al): all three have a row, Enabled Yes, Class Normal and the same
 // Type, Len, Type Name, SQL data type and Data Classification; only ObsoleteState and ObsoleteReason differ. Counts of the own fields (numbers 1 to 100) by Enabled, ObsoleteState, Class and Type.
 // Only columns 1 to 28 are read (later columns differ between BC versions); system fields are left out of the counts.
 // BC versions: 29.0

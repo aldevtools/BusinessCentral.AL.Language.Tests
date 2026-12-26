@@ -1,4 +1,4 @@
-// Fixture of the twin table probe (tests/al-language/events/subscriber-namespace/TwTable*.al): table "LT TW Twin" is declared in the
+// Fixture of the twin table probe (tests/al-language/language/namespaces/general/TwTable*.al): table "LT TW Twin" is declared in the
 // apps AL Language Twin Alpha, Beta, Gamma and Delta, each in its own namespace (an app may not declare two objects of one name, AL0197).
 namespace TW.Delta;
 
