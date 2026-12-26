@@ -69,16 +69,32 @@ codeunit 69656 "LT ADS Time Tests"
             Observer.ObserveError(Which);
     end;
 
+    // The DateTime as text, whether it is 0DT, and its local date and time.
+    local procedure Describe(Value: DateTime): Text
+    var
+        Parts: Text;
+    begin
+        if not TryParts(Value, Parts) then
+            Parts := ' parts ' + GetLastErrorCode();
+        exit(Format(Value, 0, 9) + ' zero=' + Format(Value = 0DT) + Parts);
+    end;
+
+    [TryFunction]
+    local procedure TryParts(Value: DateTime; var Parts: Text)
+    begin
+        Parts := ' date=' + Format(DT2Date(Value), 0, 9) + ' time=' + Format(DT2Time(Value), 0, 9);
+    end;
+
     [TryFunction]
     local procedure TryRead(Which: Text; var Answer: Text)
     begin
         case Which of
             'TimeMidnight':
-                Answer := P.TimeMidnight.Value() + ' ' + Format(P.TimeMidnight.AsDateTime(), 0, 9);
+                Answer := P.TimeMidnight.Value() + ' ' + Describe(P.TimeMidnight.AsDateTime());
             'TimeEarly':
-                Answer := P.TimeEarly.Value() + ' ' + Format(P.TimeEarly.AsDateTime(), 0, 9);
+                Answer := P.TimeEarly.Value() + ' ' + Describe(P.TimeEarly.AsDateTime());
             'TimeLate':
-                Answer := P.TimeLate.Value() + ' ' + Format(P.TimeLate.AsDateTime(), 0, 9);
+                Answer := P.TimeLate.Value() + ' ' + Describe(P.TimeLate.AsDateTime());
         end;
     end;
 }

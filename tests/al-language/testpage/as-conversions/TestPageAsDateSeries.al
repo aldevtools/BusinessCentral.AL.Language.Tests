@@ -250,7 +250,7 @@ codeunit 69655 "LT ADS Series Tests"
         Item: Text;
     begin
         P.OpenView();
-        foreach Item in '0,1,5,732,733,734,1000,7304849,7304850,7304851,2147483647,2147483648,3000000000,-1,-2147483648,-2147483649,-3000000000'.Split(',') do begin
+        foreach Item in '0,1,2,5,732,733,734,735,736,737,738,1000,7304849,7304850,7304851,2147483647,2147483648,3000000000,-1,-2147483648,-2147483649,-3000000000'.Split(',') do begin
             Evaluate(Value, Item, 9);
             P.BigNum.SetValue(Value);
             ReadBig(Item);
@@ -322,12 +322,24 @@ codeunit 69655 "LT ADS Series Tests"
         Answer := Describe(P.Num.AsDate());
     end;
 
-    // The date, and whether BC holds it as a closing date.
+    // The date, and whether BC holds it as a closing date; the check is trapped so that it cannot hide the value.
     local procedure Describe(Value: Date): Text
+    var
+        Closing: Boolean;
     begin
-        if (Value <> 0D) and (Value <> NormalDate(Value)) then
+        if Value = 0D then
+            exit('0D');
+        if not TryClosing(Value, Closing) then
+            exit(Format(Value, 0, 9) + ' closing?' + GetLastErrorCode());
+        if Closing then
             exit(Format(NormalDate(Value), 0, 9) + ' closing');
         exit(Format(Value, 0, 9));
+    end;
+
+    [TryFunction]
+    local procedure TryClosing(Value: Date; var Closing: Boolean)
+    begin
+        Closing := Value <> NormalDate(Value);
     end;
 
     [TryFunction]
