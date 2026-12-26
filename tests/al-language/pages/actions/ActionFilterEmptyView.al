@@ -14,7 +14,7 @@
 //   once, for the row before the current one (the row after it when there is none); on 28.5 for every other row, from the row before
 //   the current one up to the first, then the rows after it. First, Next, Last, Previous, GoToRecord and GoToKey then answer false and
 //   the row stays blank. An action invoked on the blank row sees a blank Rec (a0); clearing the filters there shows the rows again
-//   from the first one, read as at open. A filter that keeps rows behaves as the pinned cases (pages/list-order/AiListOrderTests.al).
+//   from the first one, read as at open. A filter that keeps rows behaves as the pinned cases (datatypes/testpage/data-type/AiListOrderTests.al).
 // BC versions: 27, 28, 29
 
 page 95429 "PAG ActEmpty List"

@@ -13,7 +13,7 @@
 //   "Doc No." (it stays blank) and the header element's "No." reads blank in the line's OnBeforeInsertRecord; a line whose own "Doc No."
 //   is not blank raises "The data conflicts with the LinkTable and LinkFields setup of Table TransportLine."; a header after a line is
 //   rejected by the schema check (the sequence is Header*, Line*).
-// Neighbours: xmlports/import/XmlPortLinkTableNoLinkFields.al (LinkTable without LinkFields), streams/Y14XmlPortLink.al (a nested link).
+// Neighbours: datatypes/xmlport/import/XmlPortLinkTableNoLinkFields.al (LinkTable without LinkFields), streams/Y14XmlPortLink.al (a nested link).
 // BC versions: all (CI)
 
 table 95350 "LT R6924e Hdr"

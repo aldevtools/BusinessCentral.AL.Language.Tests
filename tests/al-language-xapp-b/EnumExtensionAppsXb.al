@@ -1,4 +1,4 @@
-// Cross-app fixture B of tests/al-language/table-objects/extensions/EnumExtensionAppsOrder.al: enum extensions of the enums of fixture A
+// Cross-app fixture B of tests/al-language/datatypes/enum/ordinals/EnumExtensionAppsOrder.al: enum extensions of the enums of fixture A
 // (al-runner issue 10897). Where two extend one enum, the higher id comes first; for the three of "FIX XA Order Id Ord In B" the comment
 // above them gives the order. No code uses them.
 
