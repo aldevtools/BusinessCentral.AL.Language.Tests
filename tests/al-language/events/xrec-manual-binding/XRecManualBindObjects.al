@@ -11,7 +11,7 @@
 //   SingleInstance, tag SS, Mode T), "XMB Manual Sub" (Manual, tag M plus the instance id), "XMB Manual SI Sub" (Manual +
 //   SingleInstance, tag I). The manual ones act on every row while bound; only the XMB tests bind them.
 // Field names have more than one letter on purpose: a validate subscriber on a one-letter field never runs (see the note on
-//   "LT CL One Letter Subs" in events/ClEventObjects.al).
+//   "LT CL One Letter Subs" in events/eventsubscriber/ClEventObjects.al).
 // BC versions: 27, 28, 29
 
 

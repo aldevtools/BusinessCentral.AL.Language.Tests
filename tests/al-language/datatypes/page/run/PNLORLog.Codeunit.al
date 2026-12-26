@@ -13,7 +13,7 @@
 //   or RunModal(), so Rec stands on the row inserted last, which is a middle row of the view. The reading is the row it opens on, the rows
 //   First / Next walk through, and the log.
 //   Already pinned: pages/onopenpage-moves-rec/QtTempWorksheetObjects.al (a temporary Worksheet in the primary key, and SetCurrentKey then Get,
-//   RunModal), ui-handlers/Y72PageHandlerSetUpVariable.al (Page-typed handlers), pages/currpage/PageVarSetRecordTableView.al (SetRecord and
+//   RunModal), ui-handlers/Y72PageHandlerSetUpVariable.al (Page-typed handlers), datatypes/page/settableview/PageVarSetRecordTableView.al (SetRecord and
 //   SetTableView), pages/currpage/Y50UpdateNeverRun.al (CurrPage.RunModal() of a NavigatePage with no source table).
 //   Log: O:<code> = Rec at the end of OnOpenPage, R:<code> = OnAfterGetRecord, C:<code> = OnAfterGetCurrRecord, N = OnNewRecord,
 //   I:<code> = OnInsertRecord, X = OnClosePage.

@@ -2,7 +2,7 @@
 // Scope: in-scope
 // Probe: written against a real BC 27.5 service tier; every literal below is what that tier produced. Other BC versions were not measured.
 //
-// A FileUpload variable no client filled (see types/TestHttpRequestFileUploadFieldErrorContracts.al): CreateInStream with no encoding and with UTF8, UTF16, MSDos and Windows
+// A FileUpload variable no client filled (see datatypes/httprequestmessage/data-type/TestHttpRequestFileUploadFieldErrorContracts.al): CreateInStream with no encoding and with UTF8, UTF16, MSDos and Windows
 // opens a stream that is at its end (EOS true, Length 0, Position 1); ReadText answers 0 and reads '', Read(Byte) raises "Invalid data encountered in stream, unable to read
 // text." / InvalidStreamData; a copy (`Copy := Upload`), a Clear'ed variable and a FileUpload passed by value or var all behave the same, FileName() reads ''.
 // Fixtures used: self-contained codeunit 69546
