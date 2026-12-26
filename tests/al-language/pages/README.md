@@ -58,7 +58,7 @@ The page object: page triggers, parts, controls, actions, CurrPage, Run and RunM
 - `record-changed-by-other-user/`: the error when another user changed the record (asserterror on save and edit) (3 AL files).
 - `record-save/`: how a page saves its record (3 AL files).
 - `row-page-variable/`: rows bound to a page variable (1 AL file).
-- `run-modal/`: Page.Run and RunModal and their results (39 AL files).
+- `run-modal/`: Page.Run and RunModal and their results (123 AL files). `builtin-actions/`: the built-in OK, Cancel, Yes and No actions of a modal page. `record-after-close/`: the record at OK, Cancel and close after the row changed or an action moved the page. `left-row/`: the record that RunModal and GetRecord hand back when the row changed while the page was open.
 - `save-deleted-row/`: saving a page row that is gone (1 AL file).
 - `subpagelink-empty-term/`: SubPageLink with an empty term (1 AL file).
 - `subpageview/`: SubPageView (2 AL files).
