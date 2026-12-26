@@ -6,6 +6,7 @@
 //   field(filter(F)) over Integer, Decimal, Date, Code, Option, Enum and Text FlowFilters, field(upperlimit(F)), field(upperlimit(filter(F))))
 //   and the two states of every FlowFilter (not set, set), read with CalcFields on a record with rows, and on a record with no match.
 //   The shapes BC rejects at compile time are pinned in tests/must-not-compile/cases (upperlimit outside field()).
+//   A Date FlowFilter over an Integer field: the number BC compares for each date, at the edges of ranges and for the other filter forms.
 // Nearby: record/flowfields/Y17SumWhereFlowField.al, record/flowfields/CalcFormulaDateLiteral.al, TestCalcFormulaFlowFiltersTests.Codeunit.al
 // Probe: values recorded on BC; the corpus CI matrix checks the other versions.
 
@@ -2246,5 +2247,275 @@ codeunit 64103 "FFM SumAvg Tests"
         H.Init();
         H.Code := HeaderCode;
         H.Insert();
+    end;
+
+    [Test]
+    procedure FlowFieldSum_DateFilterOverInteger_OneDate_MatchesItsNumber()
+    // CLAIM: a FlowField whose field(filter(F)) condition compares an Integer field with a Date FlowFilter: the number that one date matches, for five dates; the rows hold the number, its neighbors, and 0 to 7.
+    // DOCS: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/properties/devenv-calcformula-property
+    var
+        H: Record "FFM SumAvg Header";
+    begin
+        InitializeNumbers();
+        AddNumber(0);
+        AddNumber(1);
+        AddNumber(2);
+        AddNumber(3);
+        AddNumber(4);
+        AddNumber(5);
+        AddNumber(6);
+        AddNumber(7);
+        AddNumber(736);
+        AddNumber(737);
+        AddNumber(738);
+        AddNumber(1280542);
+        AddNumber(1280543);
+        AddNumber(1280544);
+        AddNumber(1387922);
+        AddNumber(1387923);
+        AddNumber(1387924);
+        AddNumber(1479982);
+        AddNumber(1479983);
+        AddNumber(1479984);
+        AddNumber(7304848);
+        AddNumber(7304849);
+        AddNumber(7304850);
+        H.SetRange(DateF, 00010103D);
+        Observer.Observe('0001', RowsOfDateFilter(H));
+        H.SetRange(DateF, 17530101D);
+        Observer.Observe('1753', RowsOfDateFilter(H));
+        H.SetRange(DateF, 19000101D);
+        Observer.Observe('1900', RowsOfDateFilter(H));
+        H.SetRange(DateF, 20260110D);
+        Observer.Observe('2026', RowsOfDateFilter(H));
+        H.SetRange(DateF, 99991231D);
+        Observer.Observe('9999', RowsOfDateFilter(H));
+        Observer.Expect('0001', '737,');
+        Observer.Expect('1753', '1280543,');
+        Observer.Expect('1900', '1387923,');
+        Observer.Expect('2026', '1479983,');
+        Observer.Expect('9999', '7304849,');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure FlowFieldSum_DateFilterOverInteger_ClosingDate_MatchesTheNextNumber()
+    // CLAIM: a FlowField whose field(filter(F)) condition compares an Integer field with a Date FlowFilter: the number that a closing date matches, alone and as the end of a range.
+    // DOCS: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/properties/devenv-calcformula-property
+    var
+        H: Record "FFM SumAvg Header";
+    begin
+        InitializeNumbers();
+        AddNumber(1280542);
+        AddNumber(1280543);
+        AddNumber(1280544);
+        AddNumber(1280545);
+        AddNumber(1387922);
+        AddNumber(1387923);
+        AddNumber(1387924);
+        AddNumber(1387925);
+        AddNumber(1479982);
+        AddNumber(1479983);
+        AddNumber(1479984);
+        AddNumber(1479985);
+        AddNumber(7304848);
+        AddNumber(7304849);
+        AddNumber(7304850);
+        AddNumber(7304851);
+        H.SetRange(DateF, ClosingDate(17530101D));
+        Observer.Observe('1753', RowsOfDateFilter(H));
+        H.SetRange(DateF, ClosingDate(19000101D));
+        Observer.Observe('1900', RowsOfDateFilter(H));
+        H.SetRange(DateF, ClosingDate(20260110D));
+        Observer.Observe('2026', RowsOfDateFilter(H));
+        H.SetRange(DateF, ClosingDate(99991231D));
+        Observer.Observe('9999', RowsOfDateFilter(H));
+        H.SetRange(DateF, 20260110D, ClosingDate(20260110D));
+        Observer.Observe('range', RowsOfDateFilter(H));
+        Observer.Expect('1753', '1280544,');
+        Observer.Expect('1900', '1387924,');
+        Observer.Expect('2026', '1479984,');
+        Observer.Expect('9999', '7304850,');
+        Observer.Expect('range', '1479983,1479984,');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure FlowFieldSum_DateFilterOverInteger_Range_MatchesTheNumbersBetween()
+    // CLAIM: a FlowField whose field(filter(F)) condition compares an Integer field with a Date FlowFilter: the rows a closed range matches: one in 2026, one that starts in 1753, one that starts at 0001-01-03, one that starts at the blank date, and a reversed one.
+    // DOCS: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/properties/devenv-calcformula-property
+    var
+        H: Record "FFM SumAvg Header";
+    begin
+        InitializeNumbers();
+        AddNumber(-5);
+        AddNumber(-1);
+        AddNumber(0);
+        AddNumber(1);
+        AddNumber(2);
+        AddNumber(3);
+        AddNumber(4);
+        AddNumber(5);
+        AddNumber(6);
+        AddNumber(7);
+        AddNumber(736);
+        AddNumber(737);
+        AddNumber(1280542);
+        AddNumber(1280543);
+        AddNumber(1480026);
+        AddNumber(1480027);
+        AddNumber(1480028);
+        AddNumber(1480202);
+        AddNumber(1480203);
+        AddNumber(1480204);
+        H.SetRange(DateF, 20260201D, 20260430D);
+        Observer.Observe('2026', RowsOfDateFilter(H));
+        H.SetRange(DateF, 17530101D, 20260430D);
+        Observer.Observe('1753', RowsOfDateFilter(H));
+        H.SetRange(DateF, 00010103D, 20260430D);
+        Observer.Observe('0001', RowsOfDateFilter(H));
+        H.SetFilter(DateF, '%1..%2', 0D, 20260430D);
+        Observer.Observe('blank', RowsOfDateFilter(H));
+        H.SetFilter(DateF, '%1..%2', 20260430D, 20260201D);
+        Observer.Observe('reversed', RowsOfDateFilter(H));
+        Observer.Expect('2026', '1480027,1480028,1480202,1480203,');
+        Observer.Expect('1753', '1280543,1480026,1480027,1480028,1480202,1480203,');
+        Observer.Expect('0001', '737,1280542,1280543,1480026,1480027,1480028,1480202,1480203,');
+        Observer.Expect('blank', '0,1,2,3,4,5,6,7,736,737,1280542,1280543,1480026,1480027,1480028,1480202,1480203,');
+        Observer.Expect('reversed', '');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure FlowFieldSum_DateFilterOverInteger_OpenRangeAndComparison()
+    // CLAIM: a FlowField whose field(filter(F)) condition compares an Integer field with a Date FlowFilter: the rows an open range, <, > and <> match.
+    // DOCS: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/properties/devenv-calcformula-property
+    var
+        H: Record "FFM SumAvg Header";
+    begin
+        InitializeNumbers();
+        AddNumber(-5);
+        AddNumber(-1);
+        AddNumber(0);
+        AddNumber(1);
+        AddNumber(2);
+        AddNumber(3);
+        AddNumber(4);
+        AddNumber(5);
+        AddNumber(6);
+        AddNumber(7);
+        AddNumber(736);
+        AddNumber(737);
+        AddNumber(1280542);
+        AddNumber(1280543);
+        AddNumber(1480026);
+        AddNumber(1480027);
+        AddNumber(1480028);
+        AddNumber(1480202);
+        AddNumber(1480203);
+        AddNumber(1480204);
+        H.SetFilter(DateF, '..%1', 20260201D);
+        Observer.Observe('upto', RowsOfDateFilter(H));
+        H.SetFilter(DateF, '%1..', 20260201D);
+        Observer.Observe('from', RowsOfDateFilter(H));
+        H.SetFilter(DateF, '<%1', 20260201D);
+        Observer.Observe('less', RowsOfDateFilter(H));
+        H.SetFilter(DateF, '>%1', 20260201D);
+        Observer.Observe('greater', RowsOfDateFilter(H));
+        H.SetFilter(DateF, '<>%1', 20260201D);
+        Observer.Observe('not', RowsOfDateFilter(H));
+        Observer.Expect('upto', '-5,-1,0,1,2,3,4,5,6,7,736,737,1280542,1280543,1480026,1480027,');
+        Observer.Expect('from', '1480027,1480028,1480202,1480203,1480204,');
+        Observer.Expect('less', '-5,-1,0,1,2,3,4,5,6,7,736,737,1280542,1280543,1480026,');
+        Observer.Expect('greater', '1480028,1480202,1480203,1480204,');
+        Observer.Expect('not', '-5,-1,0,1,2,3,4,5,6,7,736,737,1280542,1280543,1480026,1480028,1480202,1480203,1480204,');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure FlowFieldSum_DateFilterOverInteger_ListAndBlank()
+    // CLAIM: a FlowField whose field(filter(F)) condition compares an Integer field with a Date FlowFilter: the rows a list of dates and ranges, the blank date and two quotes match.
+    // DOCS: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/properties/devenv-calcformula-property
+    var
+        H: Record "FFM SumAvg Header";
+    begin
+        InitializeNumbers();
+        AddNumber(-5);
+        AddNumber(-1);
+        AddNumber(0);
+        AddNumber(1);
+        AddNumber(2);
+        AddNumber(3);
+        AddNumber(4);
+        AddNumber(5);
+        AddNumber(6);
+        AddNumber(7);
+        AddNumber(736);
+        AddNumber(737);
+        AddNumber(1280542);
+        AddNumber(1280543);
+        AddNumber(1480026);
+        AddNumber(1480027);
+        AddNumber(1480028);
+        AddNumber(1480202);
+        AddNumber(1480203);
+        AddNumber(1480204);
+        H.SetFilter(DateF, '%1|%2', 17530101D, 20260430D);
+        Observer.Observe('two dates', RowsOfDateFilter(H));
+        H.SetFilter(DateF, '%1|%2..', 17530101D, 20260430D);
+        Observer.Observe('date and range', RowsOfDateFilter(H));
+        H.SetRange(DateF, 0D);
+        Observer.Observe('blank date', RowsOfDateFilter(H));
+        H.SetFilter(DateF, '''''');
+        Observer.Observe('quotes', RowsOfDateFilter(H));
+        H.SetRange(DateF);
+        Observer.Observe('not set', RowsOfDateFilter(H));
+        Observer.Expect('two dates', '1280543,1480203,');
+        Observer.Expect('date and range', '1280543,1480203,1480204,');
+        Observer.Expect('blank date', '0,');
+        Observer.Expect('quotes', '0,');
+        Observer.Expect('not set', '-5,-1,0,1,2,3,4,5,6,7,736,737,1280542,1280543,1480026,1480027,1480028,1480202,1480203,1480204,');
+        Observer.Verify();
+    end;
+
+    local procedure InitializeNumbers()
+    var
+        D: Record "FFM SumAvg Detail";
+        H: Record "FFM SumAvg Header";
+    begin
+        D.DeleteAll();
+        H.DeleteAll();
+        AddHeader('H1');
+    end;
+
+    local procedure AddNumber(Number: Integer)
+    // The n-th row adds the n-th power of two, so a sum names its rows.
+    var
+        D: Record "FFM SumAvg Detail";
+        EntryNo: Integer;
+    begin
+        EntryNo := D.Count() + 1;
+        AddDetail(EntryNo, 'H1', Number, Power(2, EntryNo - 1), 0D, '', 0, 0, false, '');
+    end;
+
+    local procedure RowsOfDateFilter(var H: Record "FFM SumAvg Header"): Text
+    // The numbers of the rows that make up the sum.
+    var
+        D: Record "FFM SumAvg Detail";
+        Rest: Decimal;
+        Result: Text;
+    begin
+        H.Get('H1');
+        H.CalcFields(Sum_ffmismatch);
+        Rest := H.Sum_ffmismatch;
+        D.Ascending(false);
+        if D.FindSet() then
+            repeat
+                if Rest >= D.Amt then begin
+                    Rest -= D.Amt;
+                    Result := Format(D.Qty, 0, 9) + ',' + Result;
+                end;
+            until D.Next() = 0;
+        exit(Result);
     end;
 }

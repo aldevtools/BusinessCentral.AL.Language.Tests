@@ -7,6 +7,8 @@
 //   trigger log afterwards, whether a later CalcFields overwrites it), assignment then CalcFields, SetAutoCalcFields (Get, Find, FindSet and Next),
 //   SetRange and SetFilter on the FlowField (the rows found and Count), SetCurrentKey with the FlowField (the row order).
 //   CalcSums on a FlowField does not compile (tests/must-not-compile/cases, AL0827).
+//   Loops that change the looked up rows while they read in the order of a lookup and a -lookup of a Decimal: the row Next reads, with and without
+//   CalcFields. Not covered: Commit inside the loop, a temporary header table, RecordRef, other FlowField kinds.
 // Nearby: TestCalcFormulaValidationTests.Codeunit.al, TestSetAutoCalcFieldsOnGet.Codeunit.al, record/keys-sorting/PwFlowFieldKeyRule.al
 // Probe: values recorded on BC; the corpus CI matrix checks the other versions.
 
@@ -1141,5 +1143,965 @@ codeunit 64503 "FFM Ops Tests"
         H.Code := HeaderCode;
         H.Rank := RankValue;
         H.Insert();
+    end;
+
+    [Test]
+    procedure FlowFieldSort_LoopOverLookup_NothingChanges()
+    // CLAIM: in the order of a lookup and of a -lookup FlowField, the rows a FindSet and Next loop reads when nothing changes in the loop, without CalcFields, with CalcFields of the FlowField and, for the lookup, with SetAutoCalcFields.
+    // DOCS: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/record/record-next-method
+    begin
+        Initialize();
+        Observer.Observe('lookup.Plain', ChangeLoop(false, 'Plain', 'none'));
+        Observer.Observe('lookup.CalcFields', ChangeLoop(false, 'CalcFields', 'none'));
+        Observer.Observe('lookup.AutoCalc', ChangeLoop(false, 'AutoCalc', 'none'));
+        Observer.Observe('neglookup.Plain', ChangeLoop(true, 'Plain', 'none'));
+        Observer.Observe('neglookup.CalcFields', ChangeLoop(true, 'CalcFields', 'none'));
+        Observer.Expect('lookup.Plain', 'H1,H2,H3,H4,H5,');
+        Observer.Expect('lookup.CalcFields', 'H1,H2,H3,H4,H5,');
+        Observer.Expect('lookup.AutoCalc', 'H1,H2,H3,H4,H5,');
+        Observer.Expect('neglookup.Plain', 'H1,H2,H3,H4,H5,');
+        Observer.Expect('neglookup.CalcFields', 'H1,H2,H3,H4,H5,');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure FlowFieldSort_LoopOverLookup_CurrentRowMovesLater()
+    // CLAIM: in the order of a lookup and of a -lookup FlowField, the rows a FindSet and Next loop reads when the current row (H2) moves between two unread rows, without CalcFields, with CalcFields of the FlowField and, for the lookup, with SetAutoCalcFields.
+    // DOCS: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/record/record-next-method
+    begin
+        Initialize();
+        Observer.Observe('lookup.Plain', ChangeLoop(false, 'Plain', 'later'));
+        Observer.Observe('lookup.CalcFields', ChangeLoop(false, 'CalcFields', 'later'));
+        Observer.Observe('lookup.AutoCalc', ChangeLoop(false, 'AutoCalc', 'later'));
+        Observer.Observe('neglookup.Plain', ChangeLoop(true, 'Plain', 'later'));
+        Observer.Observe('neglookup.CalcFields', ChangeLoop(true, 'CalcFields', 'later'));
+        Observer.Expect('lookup.Plain', 'H1,H2,H3,H2,H4,H5,');
+        Observer.Expect('lookup.CalcFields', 'H1,H2,H3,H2,H4,H5,');
+        Observer.Expect('lookup.AutoCalc', 'H1,H2,H3,H2,H4,H5,');
+        Observer.Expect('neglookup.Plain', 'H1,H2,H3,H2,H4,H5,');
+        Observer.Expect('neglookup.CalcFields', 'H1,H2,H3,H2,H4,H5,');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure FlowFieldSort_LoopOverLookup_CurrentRowMovesToEnd()
+    // CLAIM: in the order of a lookup and of a -lookup FlowField, the rows a FindSet and Next loop reads when the current row (H2) moves behind the last row, without CalcFields, with CalcFields of the FlowField and, for the lookup, with SetAutoCalcFields.
+    // DOCS: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/record/record-next-method
+    begin
+        Initialize();
+        Observer.Observe('lookup.Plain', ChangeLoop(false, 'Plain', 'end'));
+        Observer.Observe('lookup.CalcFields', ChangeLoop(false, 'CalcFields', 'end'));
+        Observer.Observe('lookup.AutoCalc', ChangeLoop(false, 'AutoCalc', 'end'));
+        Observer.Observe('neglookup.Plain', ChangeLoop(true, 'Plain', 'end'));
+        Observer.Observe('neglookup.CalcFields', ChangeLoop(true, 'CalcFields', 'end'));
+        Observer.Expect('lookup.Plain', 'H1,H2,H3,H4,H5,H2,');
+        Observer.Expect('lookup.CalcFields', 'H1,H2,H3,H4,H5,H2,');
+        Observer.Expect('lookup.AutoCalc', 'H1,H2,H3,H4,H5,H2,');
+        Observer.Expect('neglookup.Plain', 'H1,H2,H3,H4,H5,H2,');
+        Observer.Expect('neglookup.CalcFields', 'H1,H2,H3,H4,H5,H2,');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure FlowFieldSort_LoopOverLookup_CurrentRowMovesEarlier()
+    // CLAIM: in the order of a lookup and of a -lookup FlowField, the rows a FindSet and Next loop reads when the current row (H2) moves before the first row, without CalcFields, with CalcFields of the FlowField and, for the lookup, with SetAutoCalcFields.
+    // DOCS: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/record/record-next-method
+    begin
+        Initialize();
+        Observer.Observe('lookup.Plain', ChangeLoop(false, 'Plain', 'earlier'));
+        Observer.Observe('lookup.CalcFields', ChangeLoop(false, 'CalcFields', 'earlier'));
+        Observer.Observe('lookup.AutoCalc', ChangeLoop(false, 'AutoCalc', 'earlier'));
+        Observer.Observe('neglookup.Plain', ChangeLoop(true, 'Plain', 'earlier'));
+        Observer.Observe('neglookup.CalcFields', ChangeLoop(true, 'CalcFields', 'earlier'));
+        Observer.Expect('lookup.Plain', 'H1,H2,H3,H4,H5,');
+        Observer.Expect('lookup.CalcFields', 'H1,H2,H3,H4,H5,');
+        Observer.Expect('lookup.AutoCalc', 'H1,H2,H3,H4,H5,');
+        Observer.Expect('neglookup.Plain', 'H1,H2,H3,H4,H5,');
+        Observer.Expect('neglookup.CalcFields', 'H1,H2,H3,H4,H5,');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure FlowFieldSort_LoopOverLookup_CurrentRowKeepsItsPlace()
+    // CLAIM: in the order of a lookup and of a -lookup FlowField, the rows a FindSet and Next loop reads when the value of the current row (H2) changes between the same neighbors, without CalcFields, with CalcFields of the FlowField and, for the lookup, with SetAutoCalcFields.
+    // DOCS: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/record/record-next-method
+    begin
+        Initialize();
+        Observer.Observe('lookup.Plain', ChangeLoop(false, 'Plain', 'keep'));
+        Observer.Observe('lookup.CalcFields', ChangeLoop(false, 'CalcFields', 'keep'));
+        Observer.Observe('lookup.AutoCalc', ChangeLoop(false, 'AutoCalc', 'keep'));
+        Observer.Observe('neglookup.Plain', ChangeLoop(true, 'Plain', 'keep'));
+        Observer.Observe('neglookup.CalcFields', ChangeLoop(true, 'CalcFields', 'keep'));
+        Observer.Expect('lookup.Plain', 'H1,H2,H3,H4,H5,');
+        Observer.Expect('lookup.CalcFields', 'H1,H2,H3,H4,H5,');
+        Observer.Expect('lookup.AutoCalc', 'H1,H2,H3,H4,H5,');
+        Observer.Expect('neglookup.Plain', 'H1,H2,H3,H4,H5,');
+        Observer.Expect('neglookup.CalcFields', 'H1,H2,H3,H4,H5,');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure FlowFieldSort_LoopOverLookup_CurrentRowTiesWithNext()
+    // CLAIM: in the order of a lookup and of a -lookup FlowField, the rows a FindSet and Next loop reads when the current row (H2) gets the value of the next row, without CalcFields, with CalcFields of the FlowField and, for the lookup, with SetAutoCalcFields.
+    // DOCS: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/record/record-next-method
+    begin
+        Initialize();
+        Observer.Observe('lookup.Plain', ChangeLoop(false, 'Plain', 'tie'));
+        Observer.Observe('lookup.CalcFields', ChangeLoop(false, 'CalcFields', 'tie'));
+        Observer.Observe('lookup.AutoCalc', ChangeLoop(false, 'AutoCalc', 'tie'));
+        Observer.Observe('neglookup.Plain', ChangeLoop(true, 'Plain', 'tie'));
+        Observer.Observe('neglookup.CalcFields', ChangeLoop(true, 'CalcFields', 'tie'));
+        Observer.Expect('lookup.Plain', 'H1,H2,H2,H3,H4,H5,');
+        Observer.Expect('lookup.CalcFields', 'H1,H2,H2,H3,H4,H5,');
+        Observer.Expect('lookup.AutoCalc', 'H1,H2,H2,H3,H4,H5,');
+        Observer.Expect('neglookup.Plain', 'H1,H2,H2,H3,H4,H5,');
+        Observer.Expect('neglookup.CalcFields', 'H1,H2,H2,H3,H4,H5,');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure FlowFieldSort_LoopOverLookup_UnreadRowMovesBefore()
+    // CLAIM: in the order of a lookup and of a -lookup FlowField, the rows a FindSet and Next loop reads when an unread row (H4) moves before the current one, without CalcFields, with CalcFields of the FlowField and, for the lookup, with SetAutoCalcFields.
+    // DOCS: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/record/record-next-method
+    begin
+        Initialize();
+        Observer.Observe('lookup.Plain', ChangeLoop(false, 'Plain', 'unreadbefore'));
+        Observer.Observe('lookup.CalcFields', ChangeLoop(false, 'CalcFields', 'unreadbefore'));
+        Observer.Observe('lookup.AutoCalc', ChangeLoop(false, 'AutoCalc', 'unreadbefore'));
+        Observer.Observe('neglookup.Plain', ChangeLoop(true, 'Plain', 'unreadbefore'));
+        Observer.Observe('neglookup.CalcFields', ChangeLoop(true, 'CalcFields', 'unreadbefore'));
+        Observer.Expect('lookup.Plain', 'H1,H2,H3,H5,');
+        Observer.Expect('lookup.CalcFields', 'H1,H2,H3,H5,');
+        Observer.Expect('lookup.AutoCalc', 'H1,H2,H3,H5,');
+        Observer.Expect('neglookup.Plain', 'H1,H2,H3,H5,');
+        Observer.Expect('neglookup.CalcFields', 'H1,H2,H3,H5,');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure FlowFieldSort_LoopOverLookup_UnreadRowMovesNext()
+    // CLAIM: in the order of a lookup and of a -lookup FlowField, the rows a FindSet and Next loop reads when an unread row (H5) moves right behind the current one, without CalcFields, with CalcFields of the FlowField and, for the lookup, with SetAutoCalcFields.
+    // DOCS: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/record/record-next-method
+    begin
+        Initialize();
+        Observer.Observe('lookup.Plain', ChangeLoop(false, 'Plain', 'unreadnext'));
+        Observer.Observe('lookup.CalcFields', ChangeLoop(false, 'CalcFields', 'unreadnext'));
+        Observer.Observe('lookup.AutoCalc', ChangeLoop(false, 'AutoCalc', 'unreadnext'));
+        Observer.Observe('neglookup.Plain', ChangeLoop(true, 'Plain', 'unreadnext'));
+        Observer.Observe('neglookup.CalcFields', ChangeLoop(true, 'CalcFields', 'unreadnext'));
+        Observer.Expect('lookup.Plain', 'H1,H2,H5,H3,H4,');
+        Observer.Expect('lookup.CalcFields', 'H1,H2,H5,H3,H4,');
+        Observer.Expect('lookup.AutoCalc', 'H1,H2,H5,H3,H4,');
+        Observer.Expect('neglookup.Plain', 'H1,H2,H5,H3,H4,');
+        Observer.Expect('neglookup.CalcFields', 'H1,H2,H5,H3,H4,');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure FlowFieldSort_LoopOverLookup_ReadRowMovesLater()
+    // CLAIM: in the order of a lookup and of a -lookup FlowField, the rows a FindSet and Next loop reads when a row already read (H1) moves behind the current one, without CalcFields, with CalcFields of the FlowField and, for the lookup, with SetAutoCalcFields.
+    // DOCS: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/record/record-next-method
+    begin
+        Initialize();
+        Observer.Observe('lookup.Plain', ChangeLoop(false, 'Plain', 'readlater'));
+        Observer.Observe('lookup.CalcFields', ChangeLoop(false, 'CalcFields', 'readlater'));
+        Observer.Observe('lookup.AutoCalc', ChangeLoop(false, 'AutoCalc', 'readlater'));
+        Observer.Observe('neglookup.Plain', ChangeLoop(true, 'Plain', 'readlater'));
+        Observer.Observe('neglookup.CalcFields', ChangeLoop(true, 'CalcFields', 'readlater'));
+        Observer.Expect('lookup.Plain', 'H1,H2,H3,H1,H4,H5,');
+        Observer.Expect('lookup.CalcFields', 'H1,H2,H3,H1,H4,H5,');
+        Observer.Expect('lookup.AutoCalc', 'H1,H2,H3,H1,H4,H5,');
+        Observer.Expect('neglookup.Plain', 'H1,H2,H3,H1,H4,H5,');
+        Observer.Expect('neglookup.CalcFields', 'H1,H2,H3,H1,H4,H5,');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure FlowFieldSort_LoopOverLookup_NextRowMovesLater()
+    // CLAIM: in the order of a lookup and of a -lookup FlowField, the rows a FindSet and Next loop reads when the next row (H3) moves further on, without CalcFields, with CalcFields of the FlowField and, for the lookup, with SetAutoCalcFields.
+    // DOCS: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/record/record-next-method
+    begin
+        Initialize();
+        Observer.Observe('lookup.Plain', ChangeLoop(false, 'Plain', 'nextlater'));
+        Observer.Observe('lookup.CalcFields', ChangeLoop(false, 'CalcFields', 'nextlater'));
+        Observer.Observe('lookup.AutoCalc', ChangeLoop(false, 'AutoCalc', 'nextlater'));
+        Observer.Observe('neglookup.Plain', ChangeLoop(true, 'Plain', 'nextlater'));
+        Observer.Observe('neglookup.CalcFields', ChangeLoop(true, 'CalcFields', 'nextlater'));
+        Observer.Expect('lookup.Plain', 'H1,H2,H4,H3,H5,');
+        Observer.Expect('lookup.CalcFields', 'H1,H2,H4,H3,H5,');
+        Observer.Expect('lookup.AutoCalc', 'H1,H2,H4,H3,H5,');
+        Observer.Expect('neglookup.Plain', 'H1,H2,H4,H3,H5,');
+        Observer.Expect('neglookup.CalcFields', 'H1,H2,H4,H3,H5,');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure FlowFieldSort_LoopOverLookup_LaterRowDeleted()
+    // CLAIM: in the order of a lookup and of a -lookup FlowField, the rows a FindSet and Next loop reads when the next row (H3) is deleted, without CalcFields, with CalcFields of the FlowField and, for the lookup, with SetAutoCalcFields.
+    // DOCS: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/record/record-next-method
+    begin
+        Initialize();
+        Observer.Observe('lookup.Plain', ChangeLoop(false, 'Plain', 'deletenext'));
+        Observer.Observe('lookup.CalcFields', ChangeLoop(false, 'CalcFields', 'deletenext'));
+        Observer.Observe('lookup.AutoCalc', ChangeLoop(false, 'AutoCalc', 'deletenext'));
+        Observer.Observe('neglookup.Plain', ChangeLoop(true, 'Plain', 'deletenext'));
+        Observer.Observe('neglookup.CalcFields', ChangeLoop(true, 'CalcFields', 'deletenext'));
+        Observer.Expect('lookup.Plain', 'H1,H2,H4,H5,');
+        Observer.Expect('lookup.CalcFields', 'H1,H2,H4,H5,');
+        Observer.Expect('lookup.AutoCalc', 'H1,H2,H4,H5,');
+        Observer.Expect('neglookup.Plain', 'H1,H2,H4,H5,');
+        Observer.Expect('neglookup.CalcFields', 'H1,H2,');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure FlowFieldSort_LoopOverLookup_CurrentRowDeleted()
+    // CLAIM: in the order of a lookup and of a -lookup FlowField, the rows a FindSet and Next loop reads when the current row (H2) is deleted, without CalcFields, with CalcFields of the FlowField and, for the lookup, with SetAutoCalcFields.
+    // DOCS: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/record/record-next-method
+    begin
+        Initialize();
+        Observer.Observe('lookup.Plain', ChangeLoop(false, 'Plain', 'deletecurrent'));
+        Observer.Observe('lookup.CalcFields', ChangeLoop(false, 'CalcFields', 'deletecurrent'));
+        Observer.Observe('lookup.AutoCalc', ChangeLoop(false, 'AutoCalc', 'deletecurrent'));
+        Observer.Observe('neglookup.Plain', ChangeLoop(true, 'Plain', 'deletecurrent'));
+        Observer.Observe('neglookup.CalcFields', ChangeLoop(true, 'CalcFields', 'deletecurrent'));
+        Observer.Expect('lookup.Plain', 'H1,H2,H3,H4,H5,');
+        Observer.Expect('lookup.CalcFields', 'H1,H2,H3,H4,H5,');
+        Observer.Expect('lookup.AutoCalc', 'H1,H2,H3,H4,H5,');
+        Observer.Expect('neglookup.Plain', 'H1,H2,H3,H4,H5,');
+        Observer.Expect('neglookup.CalcFields', 'H1,H2,');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure FlowFieldSort_LoopOverLookup_RowInsertedNext()
+    // CLAIM: in the order of a lookup and of a -lookup FlowField, the rows a FindSet and Next loop reads when a row (H25) is inserted right behind the current one, without CalcFields, with CalcFields of the FlowField and, for the lookup, with SetAutoCalcFields.
+    // DOCS: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/record/record-next-method
+    begin
+        Initialize();
+        Observer.Observe('lookup.Plain', ChangeLoop(false, 'Plain', 'insertnext'));
+        Observer.Observe('lookup.CalcFields', ChangeLoop(false, 'CalcFields', 'insertnext'));
+        Observer.Observe('lookup.AutoCalc', ChangeLoop(false, 'AutoCalc', 'insertnext'));
+        Observer.Observe('neglookup.Plain', ChangeLoop(true, 'Plain', 'insertnext'));
+        Observer.Observe('neglookup.CalcFields', ChangeLoop(true, 'CalcFields', 'insertnext'));
+        Observer.Expect('lookup.Plain', 'H1,H2,H25,H3,H4,H5,');
+        Observer.Expect('lookup.CalcFields', 'H1,H2,H25,H3,H4,H5,');
+        Observer.Expect('lookup.AutoCalc', 'H1,H2,H25,H3,H4,H5,');
+        Observer.Expect('neglookup.Plain', 'H1,H2,H25,H3,H4,H5,');
+        Observer.Expect('neglookup.CalcFields', 'H1,H2,');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure FlowFieldSort_LoopOverLookup_CurrentRowMovesLaterAndRowModified()
+    // CLAIM: in the order of a lookup and of a -lookup FlowField, the rows a FindSet and Next loop reads when the current row (H2) moves and another variable modifies a row of the same table, without CalcFields, with CalcFields of the FlowField and, for the lookup, with SetAutoCalcFields.
+    // DOCS: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/record/record-next-method
+    begin
+        Initialize();
+        Observer.Observe('lookup.Plain', ChangeLoop(false, 'Plain', 'latermodify'));
+        Observer.Observe('lookup.CalcFields', ChangeLoop(false, 'CalcFields', 'latermodify'));
+        Observer.Observe('lookup.AutoCalc', ChangeLoop(false, 'AutoCalc', 'latermodify'));
+        Observer.Observe('neglookup.Plain', ChangeLoop(true, 'Plain', 'latermodify'));
+        Observer.Observe('neglookup.CalcFields', ChangeLoop(true, 'CalcFields', 'latermodify'));
+        Observer.Expect('lookup.Plain', 'H1,H2,H3,H2,H4,H5,');
+        Observer.Expect('lookup.CalcFields', 'H1,H2,H4,H5,');
+        Observer.Expect('lookup.AutoCalc', 'H1,H2,H3,H2,H4,H5,');
+        Observer.Expect('neglookup.Plain', 'H1,H2,H3,H2,H4,H5,');
+        Observer.Expect('neglookup.CalcFields', 'H1,H2,');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure FlowFieldSort_LoopOverLookup_Backward_CurrentRowMoves()
+    // CLAIM: in the order of a lookup FlowField, the rows a FindLast and Next(-1) loop reads when nothing changes and when the current row (H2) moves later or earlier.
+    // DOCS: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/record/record-next-method
+    begin
+        Initialize();
+        Observer.Observe('lookup.Backward.none', ChangeLoop(false, 'Backward', 'none'));
+        Observer.Observe('lookup.BackwardCalc.none', ChangeLoop(false, 'BackwardCalc', 'none'));
+        Observer.Observe('lookup.Backward.later', ChangeLoop(false, 'Backward', 'later'));
+        Observer.Observe('lookup.BackwardCalc.later', ChangeLoop(false, 'BackwardCalc', 'later'));
+        Observer.Observe('lookup.Backward.earlier', ChangeLoop(false, 'Backward', 'earlier'));
+        Observer.Observe('lookup.BackwardCalc.earlier', ChangeLoop(false, 'BackwardCalc', 'earlier'));
+        Observer.Expect('lookup.Backward.none', 'H5,H4,H3,H2,H1,');
+        Observer.Expect('lookup.BackwardCalc.none', 'H5,H4,H3,H2,H1,');
+        Observer.Expect('lookup.Backward.later', 'H5,H4,H3,H2,H1,');
+        Observer.Expect('lookup.BackwardCalc.later', 'H5,H4,H3,H2,H1,');
+        Observer.Expect('lookup.Backward.earlier', 'H5,H4,H3,H2,H1,H2,');
+        Observer.Expect('lookup.BackwardCalc.earlier', 'H5,H4,H3,H2,H1,H2,');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure FlowFieldSort_LoopOverLookup_StepOfTwo_RowMoves()
+    // CLAIM: in the order of a lookup and of a -lookup FlowField, the rows a FindSet and Next(2) loop reads when nothing changes and when the current row (H3) moves later, to the end or earlier.
+    // DOCS: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/record/record-next-method
+    begin
+        Initialize();
+        Observer.Observe('lookup.StepOfTwo.none', ChangeLoop(false, 'StepOfTwo', 'none'));
+        Observer.Observe('lookup.StepOfTwoCalc.none', ChangeLoop(false, 'StepOfTwoCalc', 'none'));
+        Observer.Observe('neglookup.StepOfTwo.none', ChangeLoop(true, 'StepOfTwo', 'none'));
+        Observer.Observe('neglookup.StepOfTwoCalc.none', ChangeLoop(true, 'StepOfTwoCalc', 'none'));
+        Observer.Observe('lookup.StepOfTwo.later3', ChangeLoop(false, 'StepOfTwo', 'later3'));
+        Observer.Observe('lookup.StepOfTwoCalc.later3', ChangeLoop(false, 'StepOfTwoCalc', 'later3'));
+        Observer.Observe('neglookup.StepOfTwo.later3', ChangeLoop(true, 'StepOfTwo', 'later3'));
+        Observer.Observe('neglookup.StepOfTwoCalc.later3', ChangeLoop(true, 'StepOfTwoCalc', 'later3'));
+        Observer.Observe('lookup.StepOfTwo.end3', ChangeLoop(false, 'StepOfTwo', 'end3'));
+        Observer.Observe('lookup.StepOfTwoCalc.end3', ChangeLoop(false, 'StepOfTwoCalc', 'end3'));
+        Observer.Observe('neglookup.StepOfTwo.end3', ChangeLoop(true, 'StepOfTwo', 'end3'));
+        Observer.Observe('neglookup.StepOfTwoCalc.end3', ChangeLoop(true, 'StepOfTwoCalc', 'end3'));
+        Observer.Observe('lookup.StepOfTwo.earlier3', ChangeLoop(false, 'StepOfTwo', 'earlier3'));
+        Observer.Observe('lookup.StepOfTwoCalc.earlier3', ChangeLoop(false, 'StepOfTwoCalc', 'earlier3'));
+        Observer.Observe('neglookup.StepOfTwo.earlier3', ChangeLoop(true, 'StepOfTwo', 'earlier3'));
+        Observer.Observe('neglookup.StepOfTwoCalc.earlier3', ChangeLoop(true, 'StepOfTwoCalc', 'earlier3'));
+        Observer.Expect('lookup.StepOfTwo.none', 'H1,H3,H5,');
+        Observer.Expect('lookup.StepOfTwoCalc.none', 'H1,H3,H5,');
+        Observer.Expect('neglookup.StepOfTwo.none', 'H1,H3,H5,');
+        Observer.Expect('neglookup.StepOfTwoCalc.none', 'H1,H3,H5,');
+        Observer.Expect('lookup.StepOfTwo.later3', 'H1,H3,H3,H5,');
+        Observer.Expect('lookup.StepOfTwoCalc.later3', 'H1,H3,H3,H5,');
+        Observer.Expect('neglookup.StepOfTwo.later3', 'H1,H3,H3,H5,');
+        Observer.Expect('neglookup.StepOfTwoCalc.later3', 'H1,H3,H3,H5,');
+        Observer.Expect('lookup.StepOfTwo.end3', 'H1,H3,H5,H3,');
+        Observer.Expect('lookup.StepOfTwoCalc.end3', 'H1,H3,H5,H3,');
+        Observer.Expect('neglookup.StepOfTwo.end3', 'H1,H3,H5,H3,');
+        Observer.Expect('neglookup.StepOfTwoCalc.end3', 'H1,H3,H5,H3,');
+        Observer.Expect('lookup.StepOfTwo.earlier3', 'H1,H3,H5,');
+        Observer.Expect('lookup.StepOfTwoCalc.earlier3', 'H1,H3,H5,');
+        Observer.Expect('neglookup.StepOfTwo.earlier3', 'H1,H3,H5,');
+        Observer.Expect('neglookup.StepOfTwoCalc.earlier3', 'H1,H3,H5,');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure FlowFieldSort_LoopOverLookup_KeyWithSecondField_CurrentRowMoves()
+    // CLAIM: in the order of the FlowField and a stored field, the rows a FindSet and Next loop reads when the current row (H2) moves later or ties with the next row.
+    // DOCS: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/record/record-next-method
+    begin
+        Initialize();
+        Observer.Observe('lookup.SecondField.later', ChangeLoop(false, 'SecondField', 'later'));
+        Observer.Observe('lookup.SecondFieldCalc.later', ChangeLoop(false, 'SecondFieldCalc', 'later'));
+        Observer.Observe('neglookup.SecondField.later', ChangeLoop(true, 'SecondField', 'later'));
+        Observer.Observe('neglookup.SecondFieldCalc.later', ChangeLoop(true, 'SecondFieldCalc', 'later'));
+        Observer.Observe('lookup.SecondField.tie', ChangeLoop(false, 'SecondField', 'tie'));
+        Observer.Observe('lookup.SecondFieldCalc.tie', ChangeLoop(false, 'SecondFieldCalc', 'tie'));
+        Observer.Observe('neglookup.SecondField.tie', ChangeLoop(true, 'SecondField', 'tie'));
+        Observer.Observe('neglookup.SecondFieldCalc.tie', ChangeLoop(true, 'SecondFieldCalc', 'tie'));
+        Observer.Expect('lookup.SecondField.later', 'H1,H2,H3,H2,H4,H5,');
+        Observer.Expect('lookup.SecondFieldCalc.later', 'H1,H2,H3,H2,H4,H5,');
+        Observer.Expect('neglookup.SecondField.later', 'H1,H2,H3,H2,H4,H5,');
+        Observer.Expect('neglookup.SecondFieldCalc.later', 'H1,H2,H3,H2,H4,H5,');
+        Observer.Expect('lookup.SecondField.tie', 'H1,H2,H2,H3,H4,H5,');
+        Observer.Expect('lookup.SecondFieldCalc.tie', 'H1,H2,H2,H3,H4,H5,');
+        Observer.Expect('neglookup.SecondField.tie', 'H1,H2,H2,H3,H4,H5,');
+        Observer.Expect('neglookup.SecondFieldCalc.tie', 'H1,H2,H2,H3,H4,H5,');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure FlowFieldSort_NextAfterLookupRead_FindFirst_RowMoves()
+    // CLAIM: in the order of a lookup FlowField, the rows Next reads after FindFirst when the row found (H1) moves between H3 and H4, without and with CalcFields of the FlowField before that.
+    // DOCS: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/record/record-next-method
+    begin
+        Initialize();
+        Observer.Observe('lookup.Plain', NextAfter(false, 'FindFirst', 'move1', false));
+        Observer.Observe('lookup.CalcFields', NextAfter(false, 'FindFirst', 'move1', true));
+        Observer.Expect('lookup.Plain', 'H1:H2,H3,H1,H4,H5,');
+        Observer.Expect('lookup.CalcFields', 'H1:H4,H5,');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure FlowFieldSort_NextAfterLookupRead_FindFirst_NothingChanges()
+    // CLAIM: in the order of a lookup FlowField, the rows Next reads after FindFirst when nothing changes, without and with CalcFields of the FlowField before that.
+    // DOCS: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/record/record-next-method
+    begin
+        Initialize();
+        Observer.Observe('lookup.Plain', NextAfter(false, 'FindFirst', 'none', false));
+        Observer.Observe('lookup.CalcFields', NextAfter(false, 'FindFirst', 'none', true));
+        Observer.Expect('lookup.Plain', 'H1:H2,H3,H4,H5,');
+        Observer.Expect('lookup.CalcFields', 'H1:H2,H3,H4,H5,');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure FlowFieldSort_NextAfterLookupRead_FindSet_RowMoves()
+    // CLAIM: in the order of a lookup and of a -lookup FlowField, the rows Next reads after FindSet when the row found (H1) moves between H3 and H4, without and with CalcFields of the FlowField before that.
+    // DOCS: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/record/record-next-method
+    begin
+        Initialize();
+        Observer.Observe('lookup.Plain', NextAfter(false, 'FindSet', 'move1', false));
+        Observer.Observe('lookup.CalcFields', NextAfter(false, 'FindSet', 'move1', true));
+        Observer.Observe('neglookup.Plain', NextAfter(true, 'FindSet', 'move1', false));
+        Observer.Observe('neglookup.CalcFields', NextAfter(true, 'FindSet', 'move1', true));
+        Observer.Expect('lookup.Plain', 'H1:H2,H3,H1,H4,H5,');
+        Observer.Expect('lookup.CalcFields', 'H1:H2,H3,H1,H4,H5,');
+        Observer.Expect('neglookup.Plain', 'H1:H2,H3,H1,H4,H5,');
+        Observer.Expect('neglookup.CalcFields', 'H1:H2,H3,H1,H4,H5,');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure FlowFieldSort_NextAfterLookupRead_SecondRow_RowMoves()
+    // CLAIM: in the order of a lookup and of a -lookup FlowField, the rows Next reads after FindSet and Next when the current row (H2) moves between H4 and H5, without and with CalcFields of the FlowField before that.
+    // DOCS: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/record/record-next-method
+    begin
+        Initialize();
+        Observer.Observe('lookup.Plain', NextAfter(false, 'FindSetNext', 'move2', false));
+        Observer.Observe('lookup.CalcFields', NextAfter(false, 'FindSetNext', 'move2', true));
+        Observer.Observe('neglookup.Plain', NextAfter(true, 'FindSetNext', 'move2', false));
+        Observer.Observe('neglookup.CalcFields', NextAfter(true, 'FindSetNext', 'move2', true));
+        Observer.Expect('lookup.Plain', 'H2:H3,H4,H2,H5,');
+        Observer.Expect('lookup.CalcFields', 'H2:H3,H4,H2,H5,');
+        Observer.Expect('neglookup.Plain', 'H2:H3,H4,H2,H5,');
+        Observer.Expect('neglookup.CalcFields', 'H2:H3,H4,H2,H5,');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure FlowFieldSort_NextAfterLookupRead_SecondRow_FilterSet()
+    // CLAIM: in the order of a lookup and of a -lookup FlowField, the rows Next reads after FindSet and Next when the current row (H2) moves and a filter that keeps every row is set, without and with CalcFields of the FlowField before that.
+    // DOCS: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/record/record-next-method
+    begin
+        Initialize();
+        Observer.Observe('lookup.Plain', NextAfter(false, 'FindSetNext', 'filter', false));
+        Observer.Observe('lookup.CalcFields', NextAfter(false, 'FindSetNext', 'filter', true));
+        Observer.Observe('neglookup.Plain', NextAfter(true, 'FindSetNext', 'filter', false));
+        Observer.Observe('neglookup.CalcFields', NextAfter(true, 'FindSetNext', 'filter', true));
+        Observer.Expect('lookup.Plain', 'H2:H3,H4,H2,H5,');
+        Observer.Expect('lookup.CalcFields', 'H2:H5,');
+        Observer.Expect('neglookup.Plain', 'H2:H3,H4,H2,H5,');
+        Observer.Expect('neglookup.CalcFields', 'H2:');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure FlowFieldSort_NextAfterLookupRead_SecondRow_SelectLatestVersion()
+    // CLAIM: in the order of a lookup and of a -lookup FlowField, the rows Next reads after FindSet and Next when the current row (H2) moves and SelectLatestVersion is called, without and with CalcFields of the FlowField before that.
+    // DOCS: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/record/record-next-method
+    begin
+        Initialize();
+        Observer.Observe('lookup.Plain', NextAfter(false, 'FindSetNext', 'selectlatest', false));
+        Observer.Observe('lookup.CalcFields', NextAfter(false, 'FindSetNext', 'selectlatest', true));
+        Observer.Observe('neglookup.Plain', NextAfter(true, 'FindSetNext', 'selectlatest', false));
+        Observer.Observe('neglookup.CalcFields', NextAfter(true, 'FindSetNext', 'selectlatest', true));
+        Observer.Expect('lookup.Plain', 'H2:H3,H4,H2,H5,');
+        Observer.Expect('lookup.CalcFields', 'H2:H5,');
+        Observer.Expect('neglookup.Plain', 'H2:H3,H4,H2,H5,');
+        Observer.Expect('neglookup.CalcFields', 'H2:');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure FlowFieldSort_NextAfterLookupRead_SecondRow_KeySetAgain()
+    // CLAIM: in the order of a lookup and of a -lookup FlowField, the rows Next reads after FindSet and Next when the current row (H2) moves and the same key is set again, without and with CalcFields of the FlowField before that.
+    // DOCS: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/record/record-next-method
+    begin
+        Initialize();
+        Observer.Observe('lookup.Plain', NextAfter(false, 'FindSetNext', 'keyagain', false));
+        Observer.Observe('lookup.CalcFields', NextAfter(false, 'FindSetNext', 'keyagain', true));
+        Observer.Observe('neglookup.Plain', NextAfter(true, 'FindSetNext', 'keyagain', false));
+        Observer.Observe('neglookup.CalcFields', NextAfter(true, 'FindSetNext', 'keyagain', true));
+        Observer.Expect('lookup.Plain', 'H2:H3,H4,H2,H5,');
+        Observer.Expect('lookup.CalcFields', 'H2:H3,H4,H2,H5,');
+        Observer.Expect('neglookup.Plain', 'H2:H3,H4,H2,H5,');
+        Observer.Expect('neglookup.CalcFields', 'H2:H3,H4,H2,H5,');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure FlowFieldSort_NextAfterLookupRead_SecondRow_OtherRowModified()
+    // CLAIM: in the order of a lookup and of a -lookup FlowField, the rows Next reads after FindSet and Next when the current row (H2) moves and a row of the same table is modified, without and with CalcFields of the FlowField before that.
+    // DOCS: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/record/record-next-method
+    begin
+        Initialize();
+        Observer.Observe('lookup.Plain', NextAfter(false, 'FindSetNext', 'modify', false));
+        Observer.Observe('lookup.CalcFields', NextAfter(false, 'FindSetNext', 'modify', true));
+        Observer.Observe('neglookup.Plain', NextAfter(true, 'FindSetNext', 'modify', false));
+        Observer.Observe('neglookup.CalcFields', NextAfter(true, 'FindSetNext', 'modify', true));
+        Observer.Expect('lookup.Plain', 'H2:H3,H4,H2,H5,');
+        Observer.Expect('lookup.CalcFields', 'H2:H5,');
+        Observer.Expect('neglookup.Plain', 'H2:H3,H4,H2,H5,');
+        Observer.Expect('neglookup.CalcFields', 'H2:');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure FlowFieldSort_NextAfterLookupRead_SecondRow_OtherTableModified()
+    // CLAIM: in the order of a lookup and of a -lookup FlowField, the rows Next reads after FindSet and Next when only the looked up row of H5 is modified, to the same place, without and with CalcFields of the FlowField before that.
+    // DOCS: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/record/record-next-method
+    begin
+        Initialize();
+        Observer.Observe('lookup.Plain', NextAfter(false, 'FindSetNext', 'other', false));
+        Observer.Observe('lookup.CalcFields', NextAfter(false, 'FindSetNext', 'other', true));
+        Observer.Observe('neglookup.Plain', NextAfter(true, 'FindSetNext', 'other', false));
+        Observer.Observe('neglookup.CalcFields', NextAfter(true, 'FindSetNext', 'other', true));
+        Observer.Expect('lookup.Plain', 'H2:H3,H4,H5,');
+        Observer.Expect('lookup.CalcFields', 'H2:H3,H4,H5,');
+        Observer.Expect('neglookup.Plain', 'H2:H3,H4,H5,');
+        Observer.Expect('neglookup.CalcFields', 'H2:H3,H4,H5,');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure FlowFieldSort_NextAfterLookupRead_SecondRow_NextZero()
+    // CLAIM: in the order of a lookup and of a -lookup FlowField, the rows Next reads after FindSet and Next when the current row (H2) moves and Next(0) is called, without and with CalcFields of the FlowField before that.
+    // DOCS: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/record/record-next-method
+    begin
+        Initialize();
+        Observer.Observe('lookup.Plain', NextAfter(false, 'FindSetNext', 'nextzero', false));
+        Observer.Observe('lookup.CalcFields', NextAfter(false, 'FindSetNext', 'nextzero', true));
+        Observer.Observe('neglookup.Plain', NextAfter(true, 'FindSetNext', 'nextzero', false));
+        Observer.Observe('neglookup.CalcFields', NextAfter(true, 'FindSetNext', 'nextzero', true));
+        Observer.Expect('lookup.Plain', 'H2:H3,H4,H2,H5,');
+        Observer.Expect('lookup.CalcFields', 'H2:H3,H4,H2,H5,');
+        Observer.Expect('neglookup.Plain', 'H2:H3,H4,H2,H5,');
+        Observer.Expect('neglookup.CalcFields', 'H2:H3,H4,H2,H5,');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure FlowFieldSort_NextAfterLookupRead_SecondRow_Copy()
+    // CLAIM: in the order of a lookup and of a -lookup FlowField, the rows Next reads after FindSet and Next when the current row (H2) moves and Copy takes the record into another variable, without and with CalcFields of the FlowField before that.
+    // DOCS: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/record/record-next-method
+    begin
+        Initialize();
+        Observer.Observe('lookup.Plain', NextAfter(false, 'FindSetNext', 'copy', false));
+        Observer.Observe('lookup.CalcFields', NextAfter(false, 'FindSetNext', 'copy', true));
+        Observer.Observe('neglookup.Plain', NextAfter(true, 'FindSetNext', 'copy', false));
+        Observer.Observe('neglookup.CalcFields', NextAfter(true, 'FindSetNext', 'copy', true));
+        Observer.Expect('lookup.Plain', 'H2:H3,H4,H2,H5,');
+        Observer.Expect('lookup.CalcFields', 'H2:H3,H4,H2,H5,');
+        Observer.Expect('neglookup.Plain', 'H2:H3,H4,H2,H5,');
+        Observer.Expect('neglookup.CalcFields', 'H2:H3,H4,H2,H5,');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure FlowFieldSort_NextAfterLookupRead_ValueAssigned()
+    // CLAIM: in the order of a lookup and of a -lookup FlowField, the rows Next reads after FindSet, and after FindSet and Next, when a value between H3 and H4 is assigned to the FlowField.
+    // DOCS: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/record/record-next-method
+    begin
+        Initialize();
+        Observer.Observe('lookup.FindSet', NextAfter(false, 'FindSet', 'assign', false));
+        Observer.Observe('lookup.FindSetNext', NextAfter(false, 'FindSetNext', 'assign', false));
+        Observer.Observe('neglookup.FindSet', NextAfter(true, 'FindSet', 'assign', false));
+        Observer.Observe('neglookup.FindSetNext', NextAfter(true, 'FindSetNext', 'assign', false));
+        Observer.Expect('lookup.FindSet', 'H1:H4,H5,');
+        Observer.Expect('lookup.FindSetNext', 'H2:H4,H5,');
+        Observer.Expect('neglookup.FindSet', 'H1:H4,H5,');
+        Observer.Expect('neglookup.FindSetNext', 'H2:H4,H5,');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure FlowFieldSort_NextAfterLookupRead_SecondRow_WriteTakenBack()
+    // CLAIM: in the order of a lookup and of a -lookup FlowField, the rows Next reads after FindSet and Next when the current row (H2) moves and a row of the same table is modified, which an asserterror takes back, without and with CalcFields of the FlowField before that.
+    // DOCS: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/record/record-next-method
+    begin
+        Initialize();
+        Observer.Observe('lookup.Plain', NextAfter(false, 'FindSetNext', 'takenback', false));
+        Observer.Observe('lookup.CalcFields', NextAfter(false, 'FindSetNext', 'takenback', true));
+        Observer.Observe('neglookup.Plain', NextAfter(true, 'FindSetNext', 'takenback', false));
+        Observer.Observe('neglookup.CalcFields', NextAfter(true, 'FindSetNext', 'takenback', true));
+        DeleteCommittedRows();
+        Observer.Expect('lookup.Plain', 'H2:H3,H4,H2,H5,');
+        Observer.Expect('lookup.CalcFields', 'H2:H5,');
+        Observer.Expect('neglookup.Plain', 'H2:H3,H4,H2,H5,');
+        Observer.Expect('neglookup.CalcFields', 'H2:');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure FlowFieldSort_NextAfterLookupRead_SecondRow_LookedUpWriteTakenBack()
+    // CLAIM: in the order of a lookup and of a -lookup FlowField, the rows Next reads after FindSet and Next when the current row (H2) moves and a looked up row is modified, which an asserterror takes back, without and with CalcFields of the FlowField before that.
+    // DOCS: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/record/record-next-method
+    begin
+        Initialize();
+        Observer.Observe('lookup.Plain', NextAfter(false, 'FindSetNext', 'sourcetakenback', false));
+        Observer.Observe('lookup.CalcFields', NextAfter(false, 'FindSetNext', 'sourcetakenback', true));
+        Observer.Observe('neglookup.Plain', NextAfter(true, 'FindSetNext', 'sourcetakenback', false));
+        Observer.Observe('neglookup.CalcFields', NextAfter(true, 'FindSetNext', 'sourcetakenback', true));
+        DeleteCommittedRows();
+        Observer.Expect('lookup.Plain', 'H2:H3,H4,H2,H5,');
+        Observer.Expect('lookup.CalcFields', 'H2:H3,H4,H2,H5,');
+        Observer.Expect('neglookup.Plain', 'H2:H3,H4,H2,H5,');
+        Observer.Expect('neglookup.CalcFields', 'H2:H3,H4,H2,H5,');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure FlowFieldSort_NextAfterLookupRead_SecondRow_RollbackAlone()
+    // CLAIM: in the order of a lookup and of a -lookup FlowField, the rows Next reads after FindSet and Next when the current row (H2) moves and an asserterror takes back nothing, without and with CalcFields of the FlowField before that.
+    // DOCS: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/record/record-next-method
+    begin
+        Initialize();
+        Observer.Observe('lookup.Plain', NextAfter(false, 'FindSetNext', 'rollback', false));
+        Observer.Observe('lookup.CalcFields', NextAfter(false, 'FindSetNext', 'rollback', true));
+        Observer.Observe('neglookup.Plain', NextAfter(true, 'FindSetNext', 'rollback', false));
+        Observer.Observe('neglookup.CalcFields', NextAfter(true, 'FindSetNext', 'rollback', true));
+        DeleteCommittedRows();
+        Observer.Expect('lookup.Plain', 'H2:H3,H4,H2,H5,');
+        Observer.Expect('lookup.CalcFields', 'H2:H3,H4,H2,H5,');
+        Observer.Expect('neglookup.Plain', 'H2:H3,H4,H2,H5,');
+        Observer.Expect('neglookup.CalcFields', 'H2:H3,H4,H2,H5,');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure FlowFieldSort_NextAfterLookupRead_DirectionTurned()
+    // CLAIM: in the order of a lookup and of a -lookup FlowField, the rows read after FindSet, Next and Next when the current row (H3) moves to the front and Next(-1) turns the direction.
+    // DOCS: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/record/record-next-method
+    begin
+        Initialize();
+        Observer.Observe('lookup.Plain', NextAfter(false, 'FindSetNextNext', 'turn', false));
+        Observer.Observe('lookup.CalcFields', NextAfter(false, 'FindSetNextNext', 'turn', true));
+        Observer.Observe('neglookup.Plain', NextAfter(true, 'FindSetNextNext', 'turn', false));
+        Observer.Observe('neglookup.CalcFields', NextAfter(true, 'FindSetNextNext', 'turn', true));
+        Observer.Expect('lookup.Plain', 'H3:H2/H3,H4,H5,');
+        Observer.Expect('lookup.CalcFields', 'H3:H2/H3,H4,H5,');
+        Observer.Expect('neglookup.Plain', 'H3:H2/H3,H4,H5,');
+        Observer.Expect('neglookup.CalcFields', 'H3:H2/H3,H4,H5,');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure FlowFieldSort_LoopOverNegatedLookup_AutoCalcFields_RowsChange()
+    // CLAIM: the rows a FindSet and Next loop reads in the order of a -lookup FlowField that SetAutoCalcFields calculates, for every change the tests above make without it.
+    // DOCS: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/record/record-next-method
+    begin
+        Initialize();
+        Observer.Observe('none', ChangeLoop(true, 'AutoCalc', 'none'));
+        Observer.Observe('later', ChangeLoop(true, 'AutoCalc', 'later'));
+        Observer.Observe('end', ChangeLoop(true, 'AutoCalc', 'end'));
+        Observer.Observe('earlier', ChangeLoop(true, 'AutoCalc', 'earlier'));
+        Observer.Observe('keep', ChangeLoop(true, 'AutoCalc', 'keep'));
+        Observer.Observe('tie', ChangeLoop(true, 'AutoCalc', 'tie'));
+        Observer.Observe('unreadbefore', ChangeLoop(true, 'AutoCalc', 'unreadbefore'));
+        Observer.Observe('unreadnext', ChangeLoop(true, 'AutoCalc', 'unreadnext'));
+        Observer.Observe('readlater', ChangeLoop(true, 'AutoCalc', 'readlater'));
+        Observer.Observe('nextlater', ChangeLoop(true, 'AutoCalc', 'nextlater'));
+        Observer.Observe('deletenext', ChangeLoop(true, 'AutoCalc', 'deletenext'));
+        Observer.Observe('deletecurrent', ChangeLoop(true, 'AutoCalc', 'deletecurrent'));
+        Observer.Observe('insertnext', ChangeLoop(true, 'AutoCalc', 'insertnext'));
+        Observer.Observe('latermodify', ChangeLoop(true, 'AutoCalc', 'latermodify'));
+        Observer.Expect('none', 'H1,H2,H3,H4,H5,');
+        Observer.Expect('later', 'H1,H2,H3,H2,H4,H5,');
+        Observer.Expect('end', 'H1,H2,H3,H4,H5,H2,');
+        Observer.Expect('earlier', 'H1,H2,H3,H4,H5,');
+        Observer.Expect('keep', 'H1,H2,H3,H4,H5,');
+        Observer.Expect('tie', 'H1,H2,H2,H3,H4,H5,');
+        Observer.Expect('unreadbefore', 'H1,H2,H3,H5,');
+        Observer.Expect('unreadnext', 'H1,H2,H5,H3,H4,');
+        Observer.Expect('readlater', 'H1,H2,H3,H1,H4,H5,');
+        Observer.Expect('nextlater', 'H1,H2,H4,H3,H5,');
+        Observer.Expect('deletenext', 'H1,H2,H4,H5,');
+        Observer.Expect('deletecurrent', 'H1,H2,H3,H4,H5,');
+        Observer.Expect('insertnext', 'H1,H2,H25,H3,H4,H5,');
+        Observer.Expect('latermodify', 'H1,H2,H3,H2,H4,H5,');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure FlowFieldSort_LoopOverNegatedLookup_Backward_CurrentRowMoves()
+    // CLAIM: in the order of a -lookup FlowField, the rows a FindLast and Next(-1) loop reads when nothing changes and when the current row (H2) moves later or earlier.
+    // DOCS: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/record/record-next-method
+    begin
+        Initialize();
+        Observer.Observe('neglookup.Backward.none', ChangeLoop(true, 'Backward', 'none'));
+        Observer.Observe('neglookup.BackwardCalc.none', ChangeLoop(true, 'BackwardCalc', 'none'));
+        Observer.Observe('neglookup.Backward.later', ChangeLoop(true, 'Backward', 'later'));
+        Observer.Observe('neglookup.BackwardCalc.later', ChangeLoop(true, 'BackwardCalc', 'later'));
+        Observer.Observe('neglookup.Backward.earlier', ChangeLoop(true, 'Backward', 'earlier'));
+        Observer.Observe('neglookup.BackwardCalc.earlier', ChangeLoop(true, 'BackwardCalc', 'earlier'));
+        Observer.Expect('neglookup.Backward.none', 'H5,H4,H3,H2,H1,');
+        Observer.Expect('neglookup.BackwardCalc.none', 'H5,H5,H4,H3,H2,H1,');
+        Observer.Expect('neglookup.Backward.later', 'H5,H4,H3,H2,H1,');
+        Observer.Expect('neglookup.BackwardCalc.later', 'H5,H5,H4,H3,H2,H1,');
+        Observer.Expect('neglookup.Backward.earlier', 'H5,H4,H3,H2,H1,H2,');
+        Observer.Expect('neglookup.BackwardCalc.earlier', 'H5,H5,H4,H3,H2,H1,H2,');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure FlowFieldSort_NextAfterNegatedLookupRead_FindFirst_RowMoves()
+    // CLAIM: in the order of a -lookup FlowField, the rows Next reads after FindFirst when the row found (H1) moves between H3 and H4, without and with CalcFields of the FlowField before that.
+    // DOCS: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/record/record-next-method
+    begin
+        Initialize();
+        Observer.Observe('neglookup.Plain', NextAfter(true, 'FindFirst', 'move1', false));
+        Observer.Observe('neglookup.CalcFields', NextAfter(true, 'FindFirst', 'move1', true));
+        Observer.Expect('neglookup.Plain', 'H1:H2,H3,H1,H4,H5,');
+        Observer.Expect('neglookup.CalcFields', 'H1:');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure FlowFieldSort_NextAfterNegatedLookupRead_FindFirst_NothingChanges()
+    // CLAIM: in the order of a -lookup FlowField, the rows Next reads after FindFirst when nothing changes, without and with CalcFields of the FlowField before that.
+    // DOCS: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/record/record-next-method
+    begin
+        Initialize();
+        Observer.Observe('neglookup.Plain', NextAfter(true, 'FindFirst', 'none', false));
+        Observer.Observe('neglookup.CalcFields', NextAfter(true, 'FindFirst', 'none', true));
+        Observer.Expect('neglookup.Plain', 'H1:H2,H3,H4,H5,');
+        Observer.Expect('neglookup.CalcFields', 'H1:');
+        Observer.Verify();
+    end;
+
+    local procedure ChangeLoop(Negated: Boolean; Mode: Text; Change: Text): Text
+    // Reads the rows H1..H5, whose key values are -50, -40, -30, -20 and -10, and makes the change once, at H2 (at H3 in the steps of two).
+    var
+        H: Record "FFM Ops Header";
+        Changed: Boolean;
+        More: Boolean;
+        ChangeAt: Code[10];
+        Rows: Integer;
+        Step: Integer;
+        Result: Text;
+    begin
+        LoopRows(Negated);
+        SetLoopKey(H, Negated, Mode in ['SecondField', 'SecondFieldCalc']);
+        ChangeAt := 'H2';
+        Step := 1;
+        case Mode of
+            'AutoCalc':
+                if Negated then
+                    H.SetAutoCalcFields(NLkDecF)
+                else
+                    H.SetAutoCalcFields(LkDecF);
+            'Backward', 'BackwardCalc':
+                Step := -1;
+            'StepOfTwo', 'StepOfTwoCalc':
+                begin
+                    ChangeAt := 'H3';
+                    Step := 2;
+                end;
+        end;
+        if Step = -1 then
+            More := H.FindLast()
+        else
+            More := H.FindSet();
+        while More and (Rows < 9) do begin
+            Rows += 1;
+            Result += H.Code + ',';
+            if (H.Code = ChangeAt) and not Changed then begin
+                Changed := true;
+                MakeChange(Negated, Change);
+            end;
+            if Mode in ['CalcFields', 'BackwardCalc', 'StepOfTwoCalc', 'SecondFieldCalc'] then
+                CalcLoopKey(H, Negated);
+            More := H.Next(Step) <> 0;
+        end;
+        exit(Result);
+    end;
+
+    local procedure NextAfter(Negated: Boolean; Read: Text; Change: Text; Calc: Boolean): Text
+    // Reads a row, makes the change, and then reads on with Next.
+    var
+        G: Record "FFM Ops Header";
+        H: Record "FFM Ops Header";
+        Rows: Integer;
+        Result: Text;
+    begin
+        LoopRows(Negated);
+        SetLoopKey(H, Negated, false);
+        if Read = 'FindFirst' then
+            H.FindFirst()
+        else
+            H.FindSet();
+        if Read in ['FindSetNext', 'FindSetNextNext'] then
+            H.Next();
+        if Read = 'FindSetNextNext' then
+            H.Next();
+        Result := H.Code + ':';
+        MakeChange(Negated, Change);
+        if Change = 'selectlatest' then
+            SelectLatestVersion();
+        if Calc then
+            CalcLoopKey(H, Negated);
+        case Change of
+            'filter':
+                H.SetRange(Rank, 1);
+            'keyagain':
+                SetLoopKey(H, Negated, false);
+            'nextzero':
+                H.Next(0);
+            'assign':
+                if Negated then
+                    H.NLkDecF := -25
+                else
+                    H.LkDecF := -25;
+            'copy':
+                begin
+                    G.Copy(H);
+                    while (G.Next() <> 0) and (Rows < 9) do begin
+                        Rows += 1;
+                        Result += G.Code + ',';
+                    end;
+                    exit(Result);
+                end;
+            'turn':
+                begin
+                    H.Next(-1);
+                    Result += H.Code + '/';
+                end;
+        end;
+        while (Rows < 9) and (H.Next() <> 0) do begin
+            Rows += 1;
+            Result += H.Code + ',';
+        end;
+        exit(Result);
+    end;
+
+    local procedure MakeChange(Negated: Boolean; Change: Text)
+    var
+        H: Record "FFM Ops Header";
+    begin
+        case Change of
+            'later':
+                SetKeyValue(Negated, 2, -25);
+            'latermodify':
+                begin
+                    SetKeyValue(Negated, 2, -25);
+                    H.Get('H4');
+                    H.Rank := 2;
+                    H.Modify();
+                end;
+            'end':
+                SetKeyValue(Negated, 2, -5);
+            'earlier':
+                SetKeyValue(Negated, 2, -60);
+            'keep':
+                SetKeyValue(Negated, 2, -41);
+            'tie':
+                SetKeyValue(Negated, 2, -30);
+            'unreadbefore':
+                SetKeyValue(Negated, 4, -60);
+            'unreadnext':
+                SetKeyValue(Negated, 5, -35);
+            'readlater':
+                SetKeyValue(Negated, 1, -25);
+            'nextlater':
+                SetKeyValue(Negated, 3, -15);
+            'later3':
+                SetKeyValue(Negated, 3, -15);
+            'end3':
+                SetKeyValue(Negated, 3, -5);
+            'earlier3', 'turn':
+                SetKeyValue(Negated, 3, -45);
+            'move1':
+                SetKeyValue(Negated, 1, -25);
+            'move2', 'filter', 'selectlatest', 'keyagain', 'nextzero', 'copy':
+                SetKeyValue(Negated, 2, -15);
+            'other':
+                SetKeyValue(Negated, 5, -9);
+            'modify':
+                begin
+                    SetKeyValue(Negated, 2, -15);
+                    H.Get('H4');
+                    H.Rank := 2;
+                    H.Modify();
+                end;
+            'takenback':
+                begin
+                    SetKeyValue(Negated, 2, -15);
+                    Commit();
+                    H.Get('H4');
+                    H.Rank := 2;
+                    H.Modify();
+                    asserterror Error('taken back');
+                end;
+            'sourcetakenback':
+                begin
+                    SetKeyValue(Negated, 2, -15);
+                    Commit();
+                    SetKeyValue(Negated, 5, -9);
+                    asserterror Error('taken back');
+                end;
+            'rollback':
+                begin
+                    SetKeyValue(Negated, 2, -15);
+                    Commit();
+                    asserterror Error('nothing to take back');
+                end;
+            'deletenext':
+                begin
+                    H.Get('H3');
+                    H.Delete();
+                end;
+            'deletecurrent':
+                begin
+                    H.Get('H2');
+                    H.Delete();
+                end;
+            'insertnext':
+                begin
+                    AddDetail(6, 'H25', KeyAmount(Negated, -35), '', 0D);
+                    AddHeader('H25', 1);
+                end;
+        end;
+    end;
+
+    local procedure DeleteCommittedRows()
+    var
+        D: Record "FFM Ops Detail";
+        H: Record "FFM Ops Header";
+    begin
+        D.DeleteAll();
+        H.DeleteAll();
+        Commit();
+    end;
+
+    local procedure LoopRows(Negated: Boolean)
+    var
+        D: Record "FFM Ops Detail";
+        H: Record "FFM Ops Header";
+        I: Integer;
+    begin
+        D.DeleteAll();
+        H.DeleteAll();
+        for I := 1 to 5 do begin
+            AddDetail(I, 'H' + Format(I), KeyAmount(Negated, 10 * I - 60), '', 0D);
+            AddHeader('H' + Format(I), 1);
+        end;
+    end;
+
+    local procedure SetKeyValue(Negated: Boolean; EntryNo: Integer; KeyValue: Decimal)
+    var
+        D: Record "FFM Ops Detail";
+    begin
+        D.Get(EntryNo);
+        D.Amt := KeyAmount(Negated, KeyValue);
+        D.Modify();
+    end;
+
+    local procedure KeyAmount(Negated: Boolean; KeyValue: Decimal): Decimal
+    begin
+        if Negated then
+            exit(-KeyValue);
+        exit(KeyValue);
+    end;
+
+    local procedure SetLoopKey(var H: Record "FFM Ops Header"; Negated: Boolean; SecondField: Boolean)
+    begin
+        case true of
+            Negated and SecondField:
+                H.SetCurrentKey(NLkDecF, Rank);
+            Negated:
+                H.SetCurrentKey(NLkDecF);
+            SecondField:
+                H.SetCurrentKey(LkDecF, Rank);
+            else
+                H.SetCurrentKey(LkDecF);
+        end;
+    end;
+
+    local procedure CalcLoopKey(var H: Record "FFM Ops Header"; Negated: Boolean)
+    begin
+        if Negated then
+            H.CalcFields(NLkDecF)
+        else
+            H.CalcFields(LkDecF);
     end;
 }
