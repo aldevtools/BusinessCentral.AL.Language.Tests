@@ -3,7 +3,7 @@
 // Fixtures used: Probe Observer (codeunit 69160); own table 89760, pages 89761 to 89764, pageextension 89765, test codeunit 89766, pages 89767 to 89769
 // Probe (al-runner issue 12006): what TestPage.ShowMandatory() answers where the property is an expression.
 // Result (27.5, 28.5, 29.0): the value follows the page variables and the row's record after each page interaction (open, row
-//   move, validate, action), per row in a repeater; a later-declared control of the same field with ShowMandatory = true makes it
+//   move, validate, action), per row in a repeater; an earlier-declared control of the same field with ShowMandatory = true makes it
 //   Yes. A Card or Document with a control bound to a page variable whose expression names a record field does not open ("The
 //   identifier 'Qty' could not be found."); a Worksheet repeater does, and the operators are pinned there.
 // Not measured: request pages, a variable-bound control in a List repeater that names a record field, `xor`, a control with an
