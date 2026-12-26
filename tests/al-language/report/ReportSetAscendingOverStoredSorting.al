@@ -1,7 +1,7 @@
 // A run of a SaveValues report variable whose request page stored a descending sorting, when the caller gives the second
 // data item a view with a descending direction (SetTableView) and a procedure of the report calls SetAscending.
 // The expected text is the rows the run reads: '|' opens a data item, then one digit per row.
-table 95562 "RSA Row Plain"
+table 95562 "RDA Row Plain"
 {
     fields
     {
@@ -15,7 +15,7 @@ table 95562 "RSA Row Plain"
     }
 }
 
-table 95563 "RSA Row Sorted"
+table 95563 "RDA Row Sorted"
 {
     fields
     {
@@ -29,7 +29,7 @@ table 95563 "RSA Row Sorted"
     }
 }
 
-codeunit 95562 "RSA Rows"
+codeunit 95562 "RDA Rows"
 {
     SingleInstance = true;
 
@@ -52,14 +52,14 @@ codeunit 95562 "RSA Rows"
     end;
 }
 
-report 95562 "RSA Report"
+report 95562 "RDA Report"
 {
     ProcessingOnly = true;
     UsageCategory = None;
 
     dataset
     {
-        dataitem(Plain; "RSA Row Plain")
+        dataitem(Plain; "RDA Row Plain")
         {
             RequestFilterFields = "No.";
 
@@ -73,7 +73,7 @@ report 95562 "RSA Report"
                 Log.Add(Format("No."));
             end;
         }
-        dataitem(Sorted; "RSA Row Sorted")
+        dataitem(Sorted; "RDA Row Sorted")
         {
             DataItemTableView = sorting(Grp) where("No." = filter(<> 5));
             RequestFilterFields = "No.";
@@ -103,7 +103,7 @@ report 95562 "RSA Report"
     }
 
     var
-        Log: Codeunit "RSA Rows";
+        Log: Codeunit "RDA Rows";
         Qty: Integer;
 
     procedure SetDescending()
@@ -113,20 +113,20 @@ report 95562 "RSA Report"
     end;
 }
 
-codeunit 95563 "RSA Tests"
+codeunit 95563 "RDA Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;
 
     var
-        Log: Codeunit "RSA Rows";
+        Log: Codeunit "RDA Rows";
 
     [Test]
     [HandlerFunctions('PageHandler')]
     procedure SetAscending_CallersDescendingView()
     var
-        SortedRow: Record "RSA Row Sorted";
-        Saved: Report "RSA Report";
+        SortedRow: Record "RDA Row Sorted";
+        Saved: Report "RDA Report";
     begin
         Store();
         SortedRow.SetCurrentKey(Grp);
@@ -142,14 +142,14 @@ codeunit 95563 "RSA Tests"
     // Stores a request page whose caller gave both data items a descending view.
     local procedure Store()
     var
-        PlainRow: Record "RSA Row Plain";
-        SortedRow: Record "RSA Row Sorted";
-        Saved: Report "RSA Report";
+        PlainRow: Record "RDA Row Plain";
+        SortedRow: Record "RDA Row Sorted";
+        Saved: Report "RDA Report";
         ObjectOptions: Record "Object Options";
         No: Integer;
     begin
         ObjectOptions.SetRange("Object Type", ObjectOptions."Object Type"::Report);
-        ObjectOptions.SetRange("Object ID", Report::"RSA Report");
+        ObjectOptions.SetRange("Object ID", Report::"RDA Report");
         ObjectOptions.DeleteAll();
         for No := 1 to 5 do begin
             PlainRow."No." := No;
@@ -170,7 +170,7 @@ codeunit 95563 "RSA Tests"
     end;
 
     [RequestPageHandler]
-    procedure PageHandler(var RequestPage: TestRequestPage "RSA Report")
+    procedure PageHandler(var RequestPage: TestRequestPage "RDA Report")
     begin
         RequestPage.OK().Invoke();
     end;
