@@ -6,7 +6,7 @@
 // @expect AL0133 | Argument 1: cannot convert from 'array[2, 2, 2, 2] of Integer' to 'var array[2, 3, 4] of Integer'
 // @expect AL0133 | Argument 1: cannot convert from 'array[2, 3, 4] of Integer' to 'array[2, 2, 2, 2] of Integer'
 // @expect AL0133 | Argument 1: cannot convert from 'array[2, 3, 4] of Integer' to 'var array[2, 2, 2, 2] of Integer'
-// An array parameter takes only an array of the same number of dimensions (al-runner issue 10634; MNC 4018 and 3962 cover one, two and three dimensions): a four-dimensional parameter called with a three-dimensional or a one-dimensional array, a three-dimensional parameter called with a four-dimensional array and a one-dimensional parameter called with a four-dimensional array, var and by value. Only the number of dimensions has to match: tests/al-language/collections/ArrayParam4D.al.
+// An array parameter takes only an array of the same number of dimensions (al-runner issue 10634; MNC 4018 and 3962 cover one, two and three dimensions): a four-dimensional parameter called with a three-dimensional or a one-dimensional array, a three-dimensional parameter called with a four-dimensional array and a one-dimensional parameter called with a four-dimensional array, var and by value. Only the number of dimensions has to match: tests/al-language/language/variables/arrays/ArrayParam4D.al.
 codeunit 50000 "MNC Array Param Rank Four"
 {
     procedure Measure()

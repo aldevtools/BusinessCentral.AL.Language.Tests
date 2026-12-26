@@ -1,4 +1,4 @@
-// Cross-app fixture C of tests/al-language/recordref-fieldref/recordref/FieldIndexExtensionApps.al: two fields, the higher number first, for
+// Cross-app fixture C of tests/al-language/datatypes/recordref/fieldindex/FieldIndexExtensionApps.al: two fields, the higher number first, for
 // tables of fixture A (al-runner issue 10886). No code uses them.
 
 tableextension 54152 "FIX XC Ext BC" extends "FIX XA Host BC"
