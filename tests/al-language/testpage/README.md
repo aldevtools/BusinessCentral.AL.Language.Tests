@@ -53,4 +53,4 @@ A new topic gets a line here in the same pull request (standing rule 8 in CONTRI
 
 - `empty-standard-host/`: neutral public-API and page contracts reproduced from AL Runner reports.
 - `open-modes/`: what a page shows and allows per open mode (OpenNew, OpenEdit, OpenView, Run, RunPageMode), page type, page properties and `Editable` on the page variable; also a dialog over a view without a row or with `ModifyAllowed = false`, and a Page variable run modally twice; table tests, one `Assert` per row.
-- `typed-decimal-places/`: SetValue on a decimal control with more decimal places than the control takes, per format property, argument type, page type and language, and calculations, blanks, bounds and Integer controls (6 AL files).
+- `typed-decimal-places/`: SetValue on a decimal control with more decimal places than the control takes, per format property, argument type, page type and language, and calculations, blanks, bounds and Integer controls (6 AL files). TypedNumberShapes: the field places by page type and source, the words under 1036, 1030, 1031 and 1043, the empty text in a Variant, and a missing value behind an operator.
