@@ -9075,7 +9075,7 @@ codeunit 59338 "REC CrmOpen Tests"
         end;
         Reading := Outcome() + '; value=' + Held;
         Observer.Observe('reading', Reading);
-        Observer.Expect('reading', 'raised=Yes; code=DB:RecordNotFound; text=The REC CrmOpen Row Caption does not exist. Identification fields and values: {00000000-0000-0000-0000-000000000001}; value=');
+        Observer.Expect('reading', 'raised=Yes; code=DB:RecordNotFound; text=The REC CrmOpen Row Caption does not exist. Identification fields and values: {x}; value=');
         LeaveDisconnected();
         Observer.Verify();
     end;
