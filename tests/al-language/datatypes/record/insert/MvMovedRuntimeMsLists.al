@@ -2,7 +2,8 @@
 // Scope: in-scope
 // Fixtures used: "LT MVR List Reader" (codeunit 56908)
 // Probe: al-runner corpus bump probe. Microsoft's eight tables that moved from Base Application to Business Foundation: every list row names
-//   Business Foundation, and Base Application's package holds none of them.
+//   Business Foundation, and Base Application's package holds none of them. Fields 5900 and 5901 of "Reason Code" are
+//   the exception: their rows name Base Application's package.
 // BC versions: 27, 28, 29 (values measured on BC 28.5)
 
 codeunit 56907 "LT MVR MS List Tests"
@@ -99,12 +100,17 @@ codeunit 56907 "LT MVR MS List Tests"
         FieldRec: Record Field;
         KeyRec: Record "Key";
         Info: ModuleInfo;
+        Base: ModuleInfo;
     begin
         NavApp.GetModuleInfo('f3552374-a1f2-4356-848e-196002525837', Info);
         FieldRec.SetRange(TableNo, 231);
         Assert.IsFalse(FieldRec.IsEmpty(), 'field rows');
         FieldRec.SetFilter("App Package ID", '<>%1', Info.PackageId());
-        Assert.AreEqual(0, FieldRec.Count(), 'field rows of another package');
+        NavApp.GetModuleInfo('437dbf0e-84ff-417a-965d-ed2bb9650972', Base);
+        Assert.AreEqual(2, FieldRec.Count(), 'field rows of another package');
+        FieldRec.SetRange("App Package ID", Base.PackageId());
+        FieldRec.SetRange("No.", 5900, 5901);
+        Assert.AreEqual(2, FieldRec.Count(), 'fields 5900 and 5901 in Base Application''s package');
         KeyRec.SetRange(TableNo, 231);
         Assert.IsFalse(KeyRec.IsEmpty(), 'key rows');
         #if BC28PLUS
