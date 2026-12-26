@@ -7,7 +7,19 @@
 // opens the host with OpenEdit, invokes Build (WHEEL and SADDLE, then CurrPage.Update(false)), sets a filter SADDLE, takes a
 // First, invokes a second action and calls SetCurrentKey. A walk is First and the value shown, then Next and the value shown
 // until Next answers No.
-// Observe round: every test ends in Probe Observer Finish and fails with the values BC produced.
+// Result: the same values on BC 27.5, 28.5 and 29.0, no version guard. Every call and every Close succeeds. A blank line
+//   below is Next answering Yes with an empty value; the Next after it answers No.
+//   SetCurrentKey("Component No.") shows every row of the refilled part by Component No., then the blank line, the rows the
+//   SADDLE filter hid included: after three rows BOLT, SADDLE, WHEEL; after six BELL, BOLT, NUT, SADDLE, SEAT, WHEEL; after
+//   forty P01 to P38, SADDLE, WHEEL. After a refill that leaves no row First and Next answer No.
+//   A second action that writes SADDLE after CurrPage.Update(false) shows the same as one that writes both rows before it:
+//   SADDLE, WHEEL, blank.
+//   SetCurrentKey("Line No.") walks WHEEL, SADDLE, blank; SetCurrentKey("Component No.", "Line No."), for which the table
+//   declares no key, walks SADDLE, WHEEL, blank.
+// Not measured: OpenView, a first look other than First alone (NoSrcHostPartRefillGaps.al has more for two rows), other row
+// counts (that file has one and five), equal values of "Component No.", Ascending, other keys or fields, a filter other than
+// SADDLE, a delete or modify after CurrPage.Update, a late insert of other rows, a walk after the key call where the part
+// was not refilled, a part over a stored table, and other page types for host or part.
 
 // local object: the part's refills, also one that writes a row after CurrPage.Update, are the shape under test.
 page 67414 "PAG KRG Part"
@@ -168,8 +180,8 @@ codeunit 67414 "PAG KRG Tests"
     end;
 
     [Test]
-    procedure ComponentKey_RefillToNoRow()
-    // CLAIM: observe SetCurrentKey on Component No. after a second refill that leaves no row.
+    procedure ComponentKey_RefillToNoRow_FirstAnswersNo()
+    // CLAIM: after a second refill that leaves no row, SetCurrentKey on Component No. leaves First and Next answering No.
     var
         Host: TestPage "PAG KRG Host";
     begin
@@ -182,12 +194,23 @@ codeunit 67414 "PAG KRG Tests"
         Step(Host, 'key', 'key');
         Walk(Host, 'walk');
         Step(Host, 'close', 'close');
-        Observer.Finish();
+        Observer.Expect('build', 'ok');
+        Observer.Expect('saddle', 'ok');
+        Observer.Expect('saddle first', 'Yes');
+        Observer.Expect('saddle value', 'SADDLE');
+        Observer.Expect('second', 'ok');
+        Observer.Expect('key', 'ok');
+        Observer.Expect('walk first', 'No');
+        Observer.Expect('walk value', '');
+        Observer.Expect('walk next 1', 'No');
+        Observer.Expect('walk after next 1', '');
+        Observer.Expect('close', 'ok');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure ComponentKey_RefillToThreeRows()
-    // CLAIM: observe SetCurrentKey on Component No. after a second refill that leaves three rows.
+    procedure ComponentKey_RefillToThreeRows_WalksAllByComponent()
+    // CLAIM: after a second refill of three rows, SetCurrentKey on Component No. walks all three by Component No., then the blank line.
     var
         Host: TestPage "PAG KRG Host";
     begin
@@ -200,12 +223,29 @@ codeunit 67414 "PAG KRG Tests"
         Step(Host, 'key', 'key');
         Walk(Host, 'walk');
         Step(Host, 'close', 'close');
-        Observer.Finish();
+        Observer.Expect('build', 'ok');
+        Observer.Expect('saddle', 'ok');
+        Observer.Expect('saddle first', 'Yes');
+        Observer.Expect('saddle value', 'SADDLE');
+        Observer.Expect('second', 'ok');
+        Observer.Expect('key', 'ok');
+        Observer.Expect('walk first', 'Yes');
+        Observer.Expect('walk value', 'BOLT');
+        Observer.Expect('walk next 1', 'Yes');
+        Observer.Expect('walk after next 1', 'SADDLE');
+        Observer.Expect('walk next 2', 'Yes');
+        Observer.Expect('walk after next 2', 'WHEEL');
+        Observer.Expect('walk next 3', 'Yes');
+        Observer.Expect('walk after next 3', '');
+        Observer.Expect('walk next 4', 'No');
+        Observer.Expect('walk after next 4', '');
+        Observer.Expect('close', 'ok');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure ComponentKey_RefillToSixRows()
-    // CLAIM: observe SetCurrentKey on Component No. after a second refill that leaves six rows.
+    procedure ComponentKey_RefillToSixRows_WalksAllByComponent()
+    // CLAIM: after a second refill of six rows, SetCurrentKey on Component No. walks all six by Component No., then the blank line.
     var
         Host: TestPage "PAG KRG Host";
     begin
@@ -218,12 +258,35 @@ codeunit 67414 "PAG KRG Tests"
         Step(Host, 'key', 'key');
         Walk(Host, 'walk');
         Step(Host, 'close', 'close');
-        Observer.Finish();
+        Observer.Expect('build', 'ok');
+        Observer.Expect('saddle', 'ok');
+        Observer.Expect('saddle first', 'Yes');
+        Observer.Expect('saddle value', 'SADDLE');
+        Observer.Expect('second', 'ok');
+        Observer.Expect('key', 'ok');
+        Observer.Expect('walk first', 'Yes');
+        Observer.Expect('walk value', 'BELL');
+        Observer.Expect('walk next 1', 'Yes');
+        Observer.Expect('walk after next 1', 'BOLT');
+        Observer.Expect('walk next 2', 'Yes');
+        Observer.Expect('walk after next 2', 'NUT');
+        Observer.Expect('walk next 3', 'Yes');
+        Observer.Expect('walk after next 3', 'SADDLE');
+        Observer.Expect('walk next 4', 'Yes');
+        Observer.Expect('walk after next 4', 'SEAT');
+        Observer.Expect('walk next 5', 'Yes');
+        Observer.Expect('walk after next 5', 'WHEEL');
+        Observer.Expect('walk next 6', 'Yes');
+        Observer.Expect('walk after next 6', '');
+        Observer.Expect('walk next 7', 'No');
+        Observer.Expect('walk after next 7', '');
+        Observer.Expect('close', 'ok');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure ComponentKey_RefillToFortyRows()
-    // CLAIM: observe SetCurrentKey on Component No. after a second refill that leaves forty rows.
+    procedure ComponentKey_RefillToFortyRows_WalksAllByComponent()
+    // CLAIM: after a second refill of forty rows, SetCurrentKey on Component No. walks all forty by Component No., then the blank line.
     var
         Host: TestPage "PAG KRG Host";
     begin
@@ -236,12 +299,22 @@ codeunit 67414 "PAG KRG Tests"
         Step(Host, 'key', 'key');
         WalkInOne(Host, 'walk');
         Step(Host, 'close', 'close');
-        Observer.Finish();
+        Observer.Expect('build', 'ok');
+        Observer.Expect('saddle', 'ok');
+        Observer.Expect('saddle first', 'Yes');
+        Observer.Expect('saddle value', 'SADDLE');
+        Observer.Expect('second', 'ok');
+        Observer.Expect('key', 'ok');
+        Observer.Expect('walk first', 'Yes');
+        Observer.Expect('walk value', 'P01');
+        Observer.Expect('walk nexts', 'Yes=P02;Yes=P03;Yes=P04;Yes=P05;Yes=P06;Yes=P07;Yes=P08;Yes=P09;Yes=P10;Yes=P11;Yes=P12;Yes=P13;Yes=P14;Yes=P15;Yes=P16;Yes=P17;Yes=P18;Yes=P19;Yes=P20;Yes=P21;Yes=P22;Yes=P23;Yes=P24;Yes=P25;Yes=P26;Yes=P27;Yes=P28;Yes=P29;Yes=P30;Yes=P31;Yes=P32;Yes=P33;Yes=P34;Yes=P35;Yes=P36;Yes=P37;Yes=P38;Yes=SADDLE;Yes=WHEEL;Yes=;No=;');
+        Observer.Expect('close', 'ok');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure ComponentKey_RowInsertedAfterUpdate()
-    // CLAIM: observe SetCurrentKey on Component No. when the second action inserts SADDLE after CurrPage.Update.
+    procedure ComponentKey_RowInsertedAfterUpdate_ShowsBothRows()
+    // CLAIM: a row the second action inserts after CurrPage.Update(false) shows under SetCurrentKey with the row written before it.
     var
         Host: TestPage "PAG KRG Host";
     begin
@@ -254,12 +327,27 @@ codeunit 67414 "PAG KRG Tests"
         Step(Host, 'key', 'key');
         Walk(Host, 'walk');
         Step(Host, 'close', 'close');
-        Observer.Finish();
+        Observer.Expect('build', 'ok');
+        Observer.Expect('saddle', 'ok');
+        Observer.Expect('saddle first', 'Yes');
+        Observer.Expect('saddle value', 'SADDLE');
+        Observer.Expect('second', 'ok');
+        Observer.Expect('key', 'ok');
+        Observer.Expect('walk first', 'Yes');
+        Observer.Expect('walk value', 'SADDLE');
+        Observer.Expect('walk next 1', 'Yes');
+        Observer.Expect('walk after next 1', 'WHEEL');
+        Observer.Expect('walk next 2', 'Yes');
+        Observer.Expect('walk after next 2', '');
+        Observer.Expect('walk next 3', 'No');
+        Observer.Expect('walk after next 3', '');
+        Observer.Expect('close', 'ok');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure ComponentKey_RowsInsertedBeforeUpdate()
-    // CLAIM: observe the control: the same two rows, both inserted before CurrPage.Update.
+    procedure ComponentKey_RowsInsertedBeforeUpdate_ShowsBothRows()
+    // CLAIM: two rows inserted before CurrPage.Update(false) show under SetCurrentKey by Component No..
     var
         Host: TestPage "PAG KRG Host";
     begin
@@ -272,12 +360,27 @@ codeunit 67414 "PAG KRG Tests"
         Step(Host, 'key', 'key');
         Walk(Host, 'walk');
         Step(Host, 'close', 'close');
-        Observer.Finish();
+        Observer.Expect('build', 'ok');
+        Observer.Expect('saddle', 'ok');
+        Observer.Expect('saddle first', 'Yes');
+        Observer.Expect('saddle value', 'SADDLE');
+        Observer.Expect('second', 'ok');
+        Observer.Expect('key', 'ok');
+        Observer.Expect('walk first', 'Yes');
+        Observer.Expect('walk value', 'SADDLE');
+        Observer.Expect('walk next 1', 'Yes');
+        Observer.Expect('walk after next 1', 'WHEEL');
+        Observer.Expect('walk next 2', 'Yes');
+        Observer.Expect('walk after next 2', '');
+        Observer.Expect('walk next 3', 'No');
+        Observer.Expect('walk after next 3', '');
+        Observer.Expect('close', 'ok');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure PrimaryKey_CallAndClose()
-    // CLAIM: observe SetCurrentKey on the primary key after a second refill, then Close.
+    procedure PrimaryKey_CallAndClose_Succeeds()
+    // CLAIM: SetCurrentKey on the primary key right after a second refill succeeds, and so does Close.
     var
         Host: TestPage "PAG KRG Host";
     begin
@@ -289,12 +392,19 @@ codeunit 67414 "PAG KRG Tests"
         Step(Host, 'second', 'build');
         Step(Host, 'key', 'lineno');
         Step(Host, 'close', 'close');
-        Observer.Finish();
+        Observer.Expect('build', 'ok');
+        Observer.Expect('saddle', 'ok');
+        Observer.Expect('saddle first', 'Yes');
+        Observer.Expect('saddle value', 'SADDLE');
+        Observer.Expect('second', 'ok');
+        Observer.Expect('key', 'ok');
+        Observer.Expect('close', 'ok');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure PrimaryKey_Walk()
-    // CLAIM: observe SetCurrentKey on the primary key after a second refill, then a walk.
+    procedure PrimaryKey_Walk_ShowsPrimaryKeyOrder()
+    // CLAIM: SetCurrentKey on the primary key right after a second refill walks the rows in primary key order, then the blank line.
     var
         Host: TestPage "PAG KRG Host";
     begin
@@ -307,12 +417,27 @@ codeunit 67414 "PAG KRG Tests"
         Step(Host, 'key', 'lineno');
         Walk(Host, 'walk');
         Step(Host, 'close', 'close');
-        Observer.Finish();
+        Observer.Expect('build', 'ok');
+        Observer.Expect('saddle', 'ok');
+        Observer.Expect('saddle first', 'Yes');
+        Observer.Expect('saddle value', 'SADDLE');
+        Observer.Expect('second', 'ok');
+        Observer.Expect('key', 'ok');
+        Observer.Expect('walk first', 'Yes');
+        Observer.Expect('walk value', 'WHEEL');
+        Observer.Expect('walk next 1', 'Yes');
+        Observer.Expect('walk after next 1', 'SADDLE');
+        Observer.Expect('walk next 2', 'Yes');
+        Observer.Expect('walk after next 2', '');
+        Observer.Expect('walk next 3', 'No');
+        Observer.Expect('walk after next 3', '');
+        Observer.Expect('close', 'ok');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure CompositeKey_CallAndClose()
-    // CLAIM: observe SetCurrentKey on Component No., Line No. after a second refill, then Close.
+    procedure CompositeKey_CallAndClose_Succeeds()
+    // CLAIM: SetCurrentKey on Component No., Line No. right after a second refill succeeds, and so does Close.
     var
         Host: TestPage "PAG KRG Host";
     begin
@@ -324,12 +449,19 @@ codeunit 67414 "PAG KRG Tests"
         Step(Host, 'second', 'build');
         Step(Host, 'key', 'composite');
         Step(Host, 'close', 'close');
-        Observer.Finish();
+        Observer.Expect('build', 'ok');
+        Observer.Expect('saddle', 'ok');
+        Observer.Expect('saddle first', 'Yes');
+        Observer.Expect('saddle value', 'SADDLE');
+        Observer.Expect('second', 'ok');
+        Observer.Expect('key', 'ok');
+        Observer.Expect('close', 'ok');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure CompositeKey_Walk()
-    // CLAIM: observe SetCurrentKey on Component No., Line No. after a second refill, then a walk.
+    procedure CompositeKey_Walk_ShowsComponentOrder()
+    // CLAIM: SetCurrentKey on Component No., Line No. right after a second refill walks the rows by Component No., then the blank line.
     var
         Host: TestPage "PAG KRG Host";
     begin
@@ -342,7 +474,22 @@ codeunit 67414 "PAG KRG Tests"
         Step(Host, 'key', 'composite');
         Walk(Host, 'walk');
         Step(Host, 'close', 'close');
-        Observer.Finish();
+        Observer.Expect('build', 'ok');
+        Observer.Expect('saddle', 'ok');
+        Observer.Expect('saddle first', 'Yes');
+        Observer.Expect('saddle value', 'SADDLE');
+        Observer.Expect('second', 'ok');
+        Observer.Expect('key', 'ok');
+        Observer.Expect('walk first', 'Yes');
+        Observer.Expect('walk value', 'SADDLE');
+        Observer.Expect('walk next 1', 'Yes');
+        Observer.Expect('walk after next 1', 'WHEEL');
+        Observer.Expect('walk next 2', 'Yes');
+        Observer.Expect('walk after next 2', '');
+        Observer.Expect('walk next 3', 'No');
+        Observer.Expect('walk after next 3', '');
+        Observer.Expect('close', 'ok');
+        Observer.Verify();
     end;
 
     local procedure Step(var Host: TestPage "PAG KRG Host"; Name: Text; What: Text)
