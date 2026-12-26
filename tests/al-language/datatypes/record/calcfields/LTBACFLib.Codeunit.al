@@ -4134,6 +4134,326 @@ codeunit 97733 "LT BACF Neighbors"
     end;
 
     [Test]
+    procedure CalcFields_UnsavedBlob_InsertedTemporaryRecord_Assigned()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        RecordMoveCells(Observer, 'temporary inserted', 'assign');
+        Observer.Expect('empty', 'hv:new');
+        Observer.Expect('empty saved', 'nohv:');
+        Observer.Expect('empty then assigned', 'hv:stored');
+        Observer.Expect('empty then assigned saved', 'hv:stored');
+        Observer.Expect('filled', 'hv:old');
+        Observer.Expect('filled saved', 'hv:old');
+        Observer.Expect('filled then assigned', 'hv:old');
+        Observer.Expect('filled then assigned saved', 'hv:old');
+        Observer.Expect('none', 'nohv:');
+        Observer.Expect('none then assigned', 'nohv:');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure CalcFields_UnsavedBlob_InsertedTemporaryRecord_SetTable()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        RecordMoveCells(Observer, 'temporary inserted', 'settable');
+        Observer.Expect('empty', 'hv:new');
+        Observer.Expect('empty saved', 'nohv:');
+        Observer.Expect('empty then assigned', 'hv:stored');
+        Observer.Expect('empty then assigned saved', 'hv:stored');
+        Observer.Expect('filled', 'hv:old');
+        Observer.Expect('filled saved', 'hv:old');
+        Observer.Expect('filled then assigned', 'hv:old');
+        Observer.Expect('filled then assigned saved', 'hv:old');
+        Observer.Expect('none', 'nohv:');
+        Observer.Expect('none then assigned', 'nohv:');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure CalcFields_UnsavedBlob_InsertedTemporaryRecord_Copied()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        RecordMoveCells(Observer, 'temporary inserted', 'copy');
+        Observer.Expect('empty', 'hv:new');
+        Observer.Expect('empty saved', 'nohv:');
+        Observer.Expect('empty then assigned', 'hv:stored');
+        Observer.Expect('empty then assigned saved', 'hv:stored');
+        Observer.Expect('filled', 'hv:old');
+        Observer.Expect('filled saved', 'hv:old');
+        Observer.Expect('filled then assigned', 'hv:old');
+        Observer.Expect('filled then assigned saved', 'hv:old');
+        Observer.Expect('none', 'nohv:');
+        Observer.Expect('none then assigned', 'nohv:');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure CalcFields_UnsavedBlob_InsertedTemporaryRecord_TransferFields()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        RecordMoveCells(Observer, 'temporary inserted', 'transferfields');
+        Observer.Expect('empty', 'hv:new');
+        Observer.Expect('empty saved', 'hv:new');
+        Observer.Expect('empty then assigned', 'hv:stored');
+        Observer.Expect('empty then assigned saved', 'hv:stored');
+        Observer.Expect('filled', 'hv:old');
+        Observer.Expect('filled saved', 'hv:old');
+        Observer.Expect('filled then assigned', 'hv:old');
+        Observer.Expect('filled then assigned saved', 'hv:old');
+        Observer.Expect('none', 'nohv:');
+        Observer.Expect('none then assigned', 'nohv:');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure CalcFields_UnsavedBlob_CalculatedTemporaryRecord_Assigned()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        RecordMoveCells(Observer, 'temporary calculated', 'assign');
+        Observer.Expect('empty', 'hv:new');
+        Observer.Expect('empty saved', 'hv:new');
+        Observer.Expect('empty then assigned', 'hv:stored');
+        Observer.Expect('empty then assigned saved', 'hv:stored');
+        Observer.Expect('filled', 'hv:old');
+        Observer.Expect('filled saved', 'hv:old');
+        Observer.Expect('filled then assigned', 'hv:old');
+        Observer.Expect('filled then assigned saved', 'hv:old');
+        Observer.Expect('none', 'nohv:');
+        Observer.Expect('none then assigned', 'nohv:');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure CalcFields_UnsavedBlob_CalculatedTemporaryRecord_SetTable()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        RecordMoveCells(Observer, 'temporary calculated', 'settable');
+        Observer.Expect('empty', 'hv:new');
+        Observer.Expect('empty saved', 'hv:new');
+        Observer.Expect('empty then assigned', 'hv:stored');
+        Observer.Expect('empty then assigned saved', 'hv:stored');
+        Observer.Expect('filled', 'hv:old');
+        Observer.Expect('filled saved', 'hv:old');
+        Observer.Expect('filled then assigned', 'hv:old');
+        Observer.Expect('filled then assigned saved', 'hv:old');
+        Observer.Expect('none', 'nohv:');
+        Observer.Expect('none then assigned', 'nohv:');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure CalcFields_UnsavedBlob_CalculatedTemporaryRecord_Copied()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        RecordMoveCells(Observer, 'temporary calculated', 'copy');
+        Observer.Expect('empty', 'hv:new');
+        Observer.Expect('empty saved', 'hv:new');
+        Observer.Expect('empty then assigned', 'hv:stored');
+        Observer.Expect('empty then assigned saved', 'hv:stored');
+        Observer.Expect('filled', 'hv:old');
+        Observer.Expect('filled saved', 'hv:old');
+        Observer.Expect('filled then assigned', 'hv:old');
+        Observer.Expect('filled then assigned saved', 'hv:old');
+        Observer.Expect('none', 'nohv:');
+        Observer.Expect('none then assigned', 'nohv:');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure CalcFields_UnsavedBlob_CalculatedTemporaryRecord_TransferFields()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        RecordMoveCells(Observer, 'temporary calculated', 'transferfields');
+        Observer.Expect('empty', 'hv:new');
+        Observer.Expect('empty saved', 'hv:new');
+        Observer.Expect('empty then assigned', 'hv:stored');
+        Observer.Expect('empty then assigned saved', 'hv:stored');
+        Observer.Expect('filled', 'hv:old');
+        Observer.Expect('filled saved', 'hv:old');
+        Observer.Expect('filled then assigned', 'hv:old');
+        Observer.Expect('filled then assigned saved', 'hv:old');
+        Observer.Expect('none', 'nohv:');
+        Observer.Expect('none then assigned', 'nohv:');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure CalcFields_UnsavedBlob_UnsavedTemporaryRecord_Assigned()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        RecordMoveCells(Observer, 'temporary unsaved', 'assign');
+        Observer.Expect('empty', 'hv:new');
+        Observer.Expect('empty saved', 'hv:new');
+        Observer.Expect('empty then assigned', 'hv:stored');
+        Observer.Expect('empty then assigned saved', 'hv:stored');
+        Observer.Expect('filled', 'hv:old');
+        Observer.Expect('filled saved', 'hv:old');
+        Observer.Expect('filled then assigned', 'hv:old');
+        Observer.Expect('filled then assigned saved', 'hv:old');
+        Observer.Expect('none', 'nohv:');
+        Observer.Expect('none then assigned', 'nohv:');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure CalcFields_UnsavedBlob_UnsavedTemporaryRecord_SetTable()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        RecordMoveCells(Observer, 'temporary unsaved', 'settable');
+        Observer.Expect('empty', 'hv:new');
+        Observer.Expect('empty saved', 'hv:new');
+        Observer.Expect('empty then assigned', 'hv:stored');
+        Observer.Expect('empty then assigned saved', 'hv:stored');
+        Observer.Expect('filled', 'hv:old');
+        Observer.Expect('filled saved', 'hv:old');
+        Observer.Expect('filled then assigned', 'hv:old');
+        Observer.Expect('filled then assigned saved', 'hv:old');
+        Observer.Expect('none', 'nohv:');
+        Observer.Expect('none then assigned', 'nohv:');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure CalcFields_UnsavedBlob_UnsavedTemporaryRecord_Copied()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        RecordMoveCells(Observer, 'temporary unsaved', 'copy');
+        Observer.Expect('empty', 'hv:new');
+        Observer.Expect('empty saved', 'hv:new');
+        Observer.Expect('empty then assigned', 'hv:stored');
+        Observer.Expect('empty then assigned saved', 'hv:stored');
+        Observer.Expect('filled', 'hv:old');
+        Observer.Expect('filled saved', 'hv:old');
+        Observer.Expect('filled then assigned', 'hv:old');
+        Observer.Expect('filled then assigned saved', 'hv:old');
+        Observer.Expect('none', 'nohv:');
+        Observer.Expect('none then assigned', 'nohv:');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure CalcFields_UnsavedBlob_UnsavedTemporaryRecord_TransferFields()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        RecordMoveCells(Observer, 'temporary unsaved', 'transferfields');
+        Observer.Expect('empty', 'hv:new');
+        Observer.Expect('empty saved', 'hv:new');
+        Observer.Expect('empty then assigned', 'hv:stored');
+        Observer.Expect('empty then assigned saved', 'hv:stored');
+        Observer.Expect('filled', 'hv:old');
+        Observer.Expect('filled saved', 'hv:old');
+        Observer.Expect('filled then assigned', 'hv:old');
+        Observer.Expect('filled then assigned saved', 'hv:old');
+        Observer.Expect('none', 'nohv:');
+        Observer.Expect('none then assigned', 'nohv:');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure CalcFields_UnsavedBlob_CalculatedStoredRecord_Assigned()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        RecordMoveCells(Observer, 'stored calculated', 'assign');
+        Observer.Expect('empty', 'hv:new');
+        Observer.Expect('empty saved', 'hv:new');
+        Observer.Expect('empty then assigned', 'hv:stored');
+        Observer.Expect('empty then assigned saved', 'hv:stored');
+        Observer.Expect('filled', 'hv:old');
+        Observer.Expect('filled saved', 'hv:old');
+        Observer.Expect('filled then assigned', 'hv:old');
+        Observer.Expect('filled then assigned saved', 'hv:old');
+        Observer.Expect('none', 'nohv:');
+        Observer.Expect('none then assigned', 'nohv:');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure CalcFields_UnsavedBlob_CalculatedStoredRecord_SetTable()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        RecordMoveCells(Observer, 'stored calculated', 'settable');
+        Observer.Expect('empty', 'hv:new');
+        Observer.Expect('empty saved', 'hv:new');
+        Observer.Expect('empty then assigned', 'hv:stored');
+        Observer.Expect('empty then assigned saved', 'hv:stored');
+        Observer.Expect('filled', 'hv:old');
+        Observer.Expect('filled saved', 'hv:old');
+        Observer.Expect('filled then assigned', 'hv:old');
+        Observer.Expect('filled then assigned saved', 'hv:old');
+        Observer.Expect('none', 'nohv:');
+        Observer.Expect('none then assigned', 'nohv:');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure CalcFields_UnsavedBlob_CalculatedStoredRecord_Copied()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        RecordMoveCells(Observer, 'stored calculated', 'copy');
+        Observer.Expect('empty', 'hv:new');
+        Observer.Expect('empty saved', 'hv:new');
+        Observer.Expect('empty then assigned', 'hv:stored');
+        Observer.Expect('empty then assigned saved', 'hv:stored');
+        Observer.Expect('filled', 'hv:old');
+        Observer.Expect('filled saved', 'hv:old');
+        Observer.Expect('filled then assigned', 'hv:old');
+        Observer.Expect('filled then assigned saved', 'hv:old');
+        Observer.Expect('none', 'nohv:');
+        Observer.Expect('none then assigned', 'nohv:');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure CalcFields_UnsavedBlob_CalculatedStoredRecord_TransferFields()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        RecordMoveCells(Observer, 'stored calculated', 'transferfields');
+        Observer.Expect('empty', 'hv:new');
+        Observer.Expect('empty saved', 'hv:new');
+        Observer.Expect('empty then assigned', 'hv:stored');
+        Observer.Expect('empty then assigned saved', 'hv:stored');
+        Observer.Expect('filled', 'hv:old');
+        Observer.Expect('filled saved', 'hv:old');
+        Observer.Expect('filled then assigned', 'hv:old');
+        Observer.Expect('filled then assigned saved', 'hv:old');
+        Observer.Expect('none', 'nohv:');
+        Observer.Expect('none then assigned', 'nohv:');
+        Observer.Verify();
+    end;
+
+    [Test]
     procedure CalcFields_SavedBlob_InsertedThenOtherEmpties()
     var
         Observer: Codeunit "Probe Observer";
@@ -4822,6 +5142,88 @@ codeunit 97733 "LT BACF Neighbors"
         Row.Content.CreateInStream(IS);
         IS.ReadText(T);
         exit(L.HasValueText(HV) + T);
+    end;
+
+    // A record that holds 'new' is moved into a stored record: its row is empty, holds 'old' or does not exist. 'then assigned': the
+    // Blob gets 'stored' after the move.
+    local procedure RecordMoveCells(var Observer: Codeunit "Probe Observer"; SourceState: Text; Way: Text)
+    var
+        RowState: Text;
+    begin
+        foreach RowState in 'empty,filled,none'.Split(',') do begin
+            RecordMoveCell(Observer, SourceState, Way, RowState, false);
+            RecordMoveCell(Observer, SourceState, Way, RowState, true);
+        end;
+    end;
+
+    local procedure RecordMoveCell(var Observer: Codeunit "Probe Observer"; SourceState: Text; Way: Text; RowState: Text; ThenAssign: Boolean)
+    var
+        Row: Record "REC CalcFields Blob Row";
+        StoredSource: Record "REC CalcFields Blob Row";
+        TemporarySource: Record "REC CalcFields Blob Row" temporary;
+        Name: Text;
+    begin
+        Row.DeleteAll();
+        Name := RowState;
+        if ThenAssign then
+            Name += ' then assigned';
+        case RowState of
+            'empty':
+                StoreRow(1, '');
+            'filled':
+                StoreRow(1, 'old');
+        end;
+        if SourceState = 'stored calculated' then begin
+            StoreRow(3, 'new');
+            StoredSource.Get(3);
+            StoredSource.CalcFields(Content);
+            StoredSource.Key1 := 1;
+            MoveRecord(Row, StoredSource, Way);
+        end else begin
+            TemporarySource.Key1 := 1;
+            if SourceState <> 'temporary unsaved' then
+                WriteContent(TemporarySource, 'new');
+            TemporarySource.Insert();
+            case SourceState of
+                'temporary calculated':
+                    begin
+                        TemporarySource.Get(1);
+                        TemporarySource.CalcFields(Content);
+                    end;
+                'temporary unsaved':
+                    FillContent(TemporarySource, 'assign');
+            end;
+            MoveRecord(Row, TemporarySource, Way);
+        end;
+        if ThenAssign then
+            FillContent(Row, 'assign stored');
+        Row.CalcFields(Content);
+        Observer.Observe(Name, ReadContent(Row));
+        if not Row.Modify() then
+            exit;
+        Clear(StoredSource);
+        StoredSource.Get(1);
+        StoredSource.CalcFields(Content);
+        Observer.Observe(Name + ' saved', ReadContent(StoredSource));
+    end;
+
+    local procedure MoveRecord(var Row: Record "REC CalcFields Blob Row"; var Source: Record "REC CalcFields Blob Row"; Way: Text)
+    var
+        SourceRef: RecordRef;
+    begin
+        case Way of
+            'assign':
+                Row := Source;
+            'settable':
+                begin
+                    SourceRef.GetTable(Source);
+                    SourceRef.SetTable(Row);
+                end;
+            'copy':
+                Row.Copy(Source);
+            'transferfields':
+                Row.TransferFields(Source);
+        end;
     end;
 
     local procedure TemporaryTableCells(var Observer: Codeunit "Probe Observer")
