@@ -17,9 +17,12 @@
 //   - Property_*: `:=` and a var argument into a field with each property, two properties, of a table extension, a FlowField and
 //     a FlowFilter, and into a field of a TableType = Temporary table;
 //   - Route_*: the var argument with each caller, callee, attribute, event kind and record holder;
-//   - Holder_*: direct writes to an element of a record array, a by-value Record parameter and the table's own record in a
+//   - Holder_*: direct writes to an element of a record array, a by-value Record parameter, a global record and the table's own record in a
 //     procedure and a trigger; Loop_*: `for` with the field, or a var parameter bound to it, as its variable, also stepping past
 //     the range, with whole numbers; BigInteger_*: the direct writers and a var argument with a BigInteger;
+//   - Stored_*: ModifyAll, also over no row; CalcFields, SetAutoCalcFields and CalcSums of two rows whose sum is past the range, and
+//     what takes that value on (`big <X> e15`: the field holds X * 10^15); Other_*: ModifyAll of a temporary record, OutStream.Write
+//     and InStream.Read, Evaluate into the field of a text of 22 digits and of one with digit groups;
 //   - German_*: the error text with the global language 1031; Languages_*: the text under each of 29 languages;
 //   - Text_*: Format and Evaluate of a value between the limit and 1,000,000,000,000,000.
 //   A cell presets the field to 1, runs the write once per value and records for each value `<field>` when nothing raises, or
@@ -28,7 +31,8 @@
 //   the result used answer false instead (the cell then writes 7 when the last error is the range error, 8 for another one).
 //   `/=` divides by 1 / value, so its result is the value to 18 digits (1,000,000,000,000,000 for the last three).
 //   Measured on a local BC 28.5.54976.60507 (Linux, W1, en-US session).
-//   Not in this file: `foreach Rec.Field in ..` (does not compile, AL0104); DotNet by-reference arguments (not in
+//   Not in this file: `foreach Rec.Field in ..` (does not compile, AL0104); the field passed to a
+//   `var X: Variant` parameter (does not compile, AL0133); DataTransfer (runs only in install and upgrade code); DotNet by-reference arguments (not in
 //   Cloud); page controls and XMLports (another writer than AL code).
 // BC versions: 27, 28, 29 by CI
 table 95938 "DEC FieldWrite Row"
@@ -59,6 +63,7 @@ table 95938 "DEC FieldWrite Row"
         }
         field(15; Total; Decimal) { FieldClass = FlowField; CalcFormula = sum("DEC FieldWrite Row".Amount); }
         field(16; Flt; Decimal) { FieldClass = FlowFilter; }
+        field(18; Picture; Blob) { }
         field(17; Echo; Integer)
         {
             trigger OnValidate()
@@ -165,9 +170,10 @@ codeunit 95940 "DEC FieldWrite Host" implements "DEC FieldWrite Setter"
     end;
 
     [TryFunction]
-    procedure TryRowByValue(Row: Record "DEC FieldWrite Row"; V: Decimal)
+    procedure TryRowByValue(Row: Record "DEC FieldWrite Row"; V: Decimal; var After: Decimal)
     begin
         SetTo(Row.Amount, V);
+        After := Row.Amount;
     end;
 
     [IntegrationEvent(false, false)]
@@ -271,6 +277,7 @@ codeunit 95942 "DEC FieldWrite Probe"
     var
         Host: Codeunit "DEC FieldWrite Host";
         GRow: Record "DEC FieldWrite Row";
+        CopyAmount: Decimal;
 
     procedure Cell(var Observer: Codeunit "Probe Observer"; Name: Text)
     var
@@ -339,6 +346,8 @@ codeunit 95942 "DEC FieldWrite Probe"
         Ok: Boolean;
     begin
         GRow.Amount := 1;
+        if Name.StartsWith('stored ') then
+            exit(Stored(Name, V));
         if Name.StartsWith('temptable ') then begin
             TT.Amount := 1;
             TT.Dp02 := 1;
@@ -395,6 +404,10 @@ codeunit 95942 "DEC FieldWrite Probe"
         Behind := '. Der zulässige Bereich ist: -999,999,999,999,999.99 bis 999,999,999,999,999.99.';
         if (GetLastErrorCode() = 'OutsidePermittedRange') and T.StartsWith(Before) and T.EndsWith(Behind) then
             exit('raises in German ' + CopyStr(T, StrLen(Before) + 1, StrLen(T) - StrLen(Before) - StrLen(Behind)) + ', ' + Show(After));
+        Before := 'The value of Numeric parameter  is outside of the permitted range. The current value is: ';
+        Behind := '. The permitted range is: from -999,999,999,999,999.99 to 999,999,999,999,999.99.';
+        if (GetLastErrorCode() = 'OutsidePermittedRange') and T.StartsWith(Before) and T.EndsWith(Behind) then
+            exit('raises for a Numeric ' + CopyStr(T, StrLen(Before) + 1, StrLen(T) - StrLen(Before) - StrLen(Behind)) + ', ' + Show(After));
         exit('E: ' + T + ' [' + GetLastErrorCode() + '], ' + Show(After));
     end;
 
@@ -418,6 +431,8 @@ codeunit 95942 "DEC FieldWrite Probe"
                 Route(Name, V, Row);
             'text':
                 Texts(Name, V, Row);
+            'other':
+                Others(Name, V, Row);
             'holder':
                 Holders(Name, V, Row);
             'loop':
@@ -754,18 +769,170 @@ codeunit 95942 "DEC FieldWrite Probe"
             'route report caller':
                 SetterReport.CallHost(Row, V);
             'route record by value':
-                if not Host.TryRowByValue(Row, V) then
+                if Host.TryRowByValue(Row, V, D) then
+                    Row.Amount := D
+                else
                     Row.Amount := LastErrorMark();
             'route record array':
                 begin
                     Rows[2].Amount := 1;
-                    if not Host.TrySetTo(Rows[2].Amount, V) then
+                    if Host.TrySetTo(Rows[2].Amount, V) then
+                        Row.Amount := Rows[2].Amount
+                    else
                         Row.Amount := 10 * Rows[2].Amount + LastErrorMark();
                 end;
             'route global record':
-                if not Host.TrySetTo(GRow.Amount, V) then
+                if Host.TrySetTo(GRow.Amount, V) then
+                    Row.Amount := GRow.Amount
+                else
                     Row.Amount := 10 * GRow.Amount + LastErrorMark();
         end;
+    end;
+
+    // Writes into a field that no assignment does. A `var X: Variant` parameter takes no Decimal field: AL0133.
+    local procedure Others(Name: Text; V: Decimal; var Row: Record "DEC FieldWrite Row")
+    var
+        TempBlobRow: Record "DEC FieldWrite Row" temporary;
+        InStr: InStream;
+        OutStr: OutStream;
+        Sign: Text;
+    begin
+        if V < 0 then
+            Sign := '-';
+        case Name of
+            'other modifyall temporary':
+                begin
+                    TempBlobRow.Amount := 1;
+                    TempBlobRow.Insert();
+                    TempBlobRow.ModifyAll(Amount, V);
+                    TempBlobRow.FindFirst();
+                    Row.Amount := TempBlobRow.Amount;
+                end;
+            'other outstream write':
+                begin
+                    TempBlobRow.Picture.CreateOutStream(OutStr);
+                    OutStr.Write(V);
+                end;
+            'other instream read':
+                begin
+                    TempBlobRow.Picture.CreateOutStream(OutStr);
+                    OutStr.Write(V);
+                    TempBlobRow.Picture.CreateInStream(InStr);
+                    InStr.Read(Row.Amount);
+                end;
+            'other evaluate 22 digits':
+                Evaluate(Row.Amount, Sign + '1000000000000000000000', 9);
+            'other evaluate groups':
+                Evaluate(Row.Amount, Sign + '10,000,000,000,000,000');
+        end;
+    end;
+
+    // Cells with stored rows. The error at the end rolls the rows back.
+    local procedure Stored(Name: Text; V: Decimal): Text
+    var
+        After: Decimal;
+        Ok: Boolean;
+    begin
+        After := 1;
+        ClearLastError();
+        asserterror
+        begin
+            StoredCell(Name, V, After);
+            Ok := true;
+            Error('done');
+        end;
+        exit(Outcome(Ok, After));
+    end;
+
+    // Two rows with the largest value in range, of the sign of V, or with 1 when V is in range. After is 3 when a value past the
+    // range was read into the record and the next write starts.
+    local procedure StoredCell(Name: Text; V: Decimal; var After: Decimal)
+    var
+        Row: Record "DEC FieldWrite Row";
+        Target: Record "DEC FieldWrite Row";
+        TempRow: Record "DEC FieldWrite Row" temporary;
+    begin
+        Row.Amount := 1;
+        if V > 999999999999999.99 then
+            Row.Amount := 999999999999999.99;
+        if V < 0 then
+            Row.Amount := -999999999999999.99;
+        Row.Id := 1;
+        Row.Insert();
+        Row.Id := 2;
+        Row.Insert();
+        case Name of
+            'stored modifyall',
+            'stored modifyall trigger',
+            'stored modifyall no row':
+                begin
+                    if Name = 'stored modifyall no row' then
+                        Row.SetRange(Id, 7);
+                    Row.ModifyAll(Amount, V, Name = 'stored modifyall trigger');
+                    Row.Reset();
+                    Row.FindFirst();
+                    After := Row.Amount;
+                    exit;
+                end;
+            'stored calcfields',
+            'stored calcfields assign':
+                begin
+                    Row.CalcFields(Total);
+                    After := Row.Total;
+                    if Name = 'stored calcfields assign' then begin
+                        After := 3;
+                        Target.Capt := Row.Total;
+                        After := Target.Capt;
+                    end;
+                    exit;
+                end;
+            'stored autocalcfields':
+                begin
+                    Row.SetAutoCalcFields(Total);
+                    Row.FindFirst();
+                    After := Row.Total;
+                    exit;
+                end;
+        end;
+        Row.CalcSums(Amount);
+        After := Row.Amount;
+        case Name of
+            'stored calcsums':
+                exit;
+        end;
+        After := 3;
+        case Name of
+            'stored calcsums assign':
+                Target.Amount := Row.Amount;
+            'stored calcsums transferfields':
+                Target.TransferFields(Row);
+            'stored calcsums record assign':
+                Target := Row;
+            'stored calcsums insert':
+                begin
+                    Row.Id := 3;
+                    Row.Insert();
+                    Target.Get(3);
+                end;
+            'stored calcsums modify':
+                begin
+                    Row.FindFirst();
+                    Target.Copy(Row);
+                    Target.CalcSums(Amount);
+                    Target.Modify();
+                    Target.Get(Row.Id);
+                end;
+            'stored calcsums insert temporary':
+                begin
+                    TempRow.TransferFields(Row);
+                    TempRow.Insert();
+                    Clear(TempRow);
+                    TempRow.FindFirst();
+                    Target.Amount := 5;
+                    Target.TransferFields(TempRow);
+                end;
+        end;
+        After := Target.Amount;
     end;
 
     local procedure Holders(Name: Text; V: Decimal; var Row: Record "DEC FieldWrite Row")
@@ -774,6 +941,14 @@ codeunit 95942 "DEC FieldWrite Probe"
     begin
         Rows[2].Amount := 1;
         case Name of
+            'holder global assign',
+            'holder global plus',
+            'holder global minus',
+            'holder global validate':
+                if TryGlobal(Name, V) then
+                    Row.Amount := GRow.Amount
+                else
+                    Row.Amount := 10 * GRow.Amount + LastErrorMark();
             'holder table procedure':
                 Row.AssignOwn(V);
             'holder table trigger':
@@ -782,11 +957,30 @@ codeunit 95942 "DEC FieldWrite Probe"
             'holder by value plus',
             'holder by value validate',
             'holder by value fieldref':
-                if not TryByValue(Name, V, Row) then
+                if TryByValue(Name, V, Row) then
+                    Row.Amount := CopyAmount
+                else
                     Row.Amount := LastErrorMark();
             else
-                if not TryElement(Name, V, Rows) then
+                if TryElement(Name, V, Rows) then
+                    Row.Amount := Rows[2].Amount
+                else
                     Row.Amount := 10 * Rows[2].Amount + LastErrorMark();
+        end;
+    end;
+
+    [TryFunction]
+    local procedure TryGlobal(Name: Text; V: Decimal)
+    begin
+        case Name of
+            'holder global assign':
+                GRow.Amount := V;
+            'holder global plus':
+                GRow.Amount += V;
+            'holder global minus':
+                GRow.Amount -= -V;
+            'holder global validate':
+                GRow.Validate(Amount, V);
         end;
     end;
 
@@ -831,8 +1025,10 @@ codeunit 95942 "DEC FieldWrite Probe"
                     RR.GetTable(Row);
                     FR := RR.Field(2);
                     FR.Value := V;
+                    RR.SetTable(Row);
                 end;
         end;
+        CopyAmount := Row.Amount;
     end;
 
     local procedure Loops(Name: Text; V: Decimal; var Row: Record "DEC FieldWrite Row")
@@ -916,7 +1112,10 @@ codeunit 95942 "DEC FieldWrite Probe"
             'language list get':
                 L.Get(1, Row.Amount);
             'language format':
-                T := Format(V);
+                begin
+                    T := Format(V, 0, 9);
+                    Evaluate(Row.Amount, T, 9);
+                end;
         end;
     end;
 
@@ -927,21 +1126,44 @@ codeunit 95942 "DEC FieldWrite Probe"
     begin
         case Name of
             'text format':
-                T := Format(V);
+                begin
+                    T := Format(V);
+                    Evaluate(Row.Amount, T.Trim());
+                end;
             'text format 1':
-                T := Format(V, 0, 1);
+                begin
+                    T := Format(V, 0, 1);
+                    Evaluate(Row.Amount, T.Trim());
+                end;
             'text format 2':
-                T := Format(V, 0, 2);
+                begin
+                    T := Format(V, 0, 2);
+                    Evaluate(Row.Amount, T.Trim());
+                end;
             'text format 9':
-                T := Format(V, 0, 9);
+                begin
+                    T := Format(V, 0, 9);
+                    Evaluate(Row.Amount, T, 9);
+                end;
             'text format length':
-                T := Format(V, 30);
+                begin
+                    T := Format(V, 30);
+                    Evaluate(Row.Amount, T.Trim());
+                end;
             'text evaluate':
-                Evaluate(D, Written(V), 9);
+                begin
+                    Evaluate(D, Written(V), 9);
+                    Row.Amount := D;
+                end;
             'text evaluate 0':
-                Evaluate(D, Written(V));
+                begin
+                    Evaluate(D, Written(V));
+                    Row.Amount := D;
+                end;
             'text evaluate used':
-                if not Evaluate(D, Written(V), 9) then
+                if Evaluate(D, Written(V), 9) then
+                    Row.Amount := D
+                else
                     Row.Amount := 6;
             'text evaluate field':
                 Evaluate(Row.Amount, Written(V), 9);
@@ -979,6 +1201,7 @@ codeunit 95943 "DEC FieldWrite Tests"
     end;
 
     [Test]
+    // CLAIM: a value past the range of a Decimal field raises the range error here, and the field keeps its value; the largest value in range is written.
     procedure Direct_Assign_PastRange_Raises()
     var
         Probe: Codeunit "DEC FieldWrite Probe";
@@ -999,6 +1222,7 @@ codeunit 95943 "DEC FieldWrite Tests"
     end;
 
     [Test]
+    // CLAIM: a value past the range of a Decimal field raises the range error here, and the field keeps its value; the largest value in range is written.
     procedure Direct_Operators_PastRange_Raise()
     var
         Probe: Codeunit "DEC FieldWrite Probe";
@@ -1035,6 +1259,7 @@ codeunit 95943 "DEC FieldWrite Tests"
     end;
 
     [Test]
+    // CLAIM: a value past the range of a Decimal field raises the range error here, and the field keeps its value; the largest value in range is written.
     procedure Direct_ValidateAndFieldRef_PastRange_Raise()
     var
         Probe: Codeunit "DEC FieldWrite Probe";
@@ -1063,6 +1288,7 @@ codeunit 95943 "DEC FieldWrite Tests"
     end;
 
     [Test]
+    // CLAIM: a value past the range of a Decimal field raises the range error here, and the field keeps its value; the largest value in range is written.
     procedure Direct_ListGet_PastRange_Raises()
     var
         Probe: Codeunit "DEC FieldWrite Probe";
@@ -1083,6 +1309,7 @@ codeunit 95943 "DEC FieldWrite Tests"
     end;
 
     [Test]
+    // CLAIM: a value past the range of a Decimal field raises the range error here, and the field keeps its value; the largest value in range is written.
     procedure Direct_DictionaryGet_PastRange_Raises()
     var
         Probe: Codeunit "DEC FieldWrite Probe";
@@ -1103,6 +1330,7 @@ codeunit 95943 "DEC FieldWrite Tests"
     end;
 
     [Test]
+    // CLAIM: a value past the range of a Decimal field raises the range error here, and the field keeps its value; the largest value in range is written.
     procedure Var_Values_PastRange_Raise()
     var
         Probe: Codeunit "DEC FieldWrite Probe";
@@ -1143,6 +1371,7 @@ codeunit 95943 "DEC FieldWrite Tests"
     end;
 
     [Test]
+    // CLAIM: a value past the range of a Decimal field raises the range error here, and the field keeps its value; the largest value in range is written.
     procedure Var_Operators_PastRange_Raise()
     var
         Probe: Codeunit "DEC FieldWrite Probe";
@@ -1175,6 +1404,7 @@ codeunit 95943 "DEC FieldWrite Tests"
     end;
 
     [Test]
+    // CLAIM: a value past the range of a Decimal field raises the range error here, and the field keeps its value; the largest value in range is written.
     procedure Var_ListGet_PastRange_Raises()
     var
         Probe: Codeunit "DEC FieldWrite Probe";
@@ -1199,6 +1429,7 @@ codeunit 95943 "DEC FieldWrite Tests"
     end;
 
     [Test]
+    // CLAIM: a value past the range of a Decimal field raises the range error here, and the field keeps its value; the largest value in range is written.
     procedure Var_DictionaryGet_PastRange_Raises()
     var
         Probe: Codeunit "DEC FieldWrite Probe";
@@ -1219,6 +1450,7 @@ codeunit 95943 "DEC FieldWrite Tests"
     end;
 
     [Test]
+    // CLAIM: a value past the range of a Decimal field raises the range error here, and the field keeps its value; the largest value in range is written.
     procedure Var_ForeachVariable_PastRange_Raises()
     var
         Probe: Codeunit "DEC FieldWrite Probe";
@@ -1235,6 +1467,7 @@ codeunit 95943 "DEC FieldWrite Tests"
     end;
 
     [Test]
+    // CLAIM: a value past the range of a Decimal field raises the range error here, and the field keeps its value; the largest value in range is written.
     procedure Var_ForVariable_PastRange_Raises()
     var
         Probe: Codeunit "DEC FieldWrite Probe";
@@ -1251,6 +1484,7 @@ codeunit 95943 "DEC FieldWrite Tests"
     end;
 
     [Test]
+    // CLAIM: a value past the range of a Decimal field raises the range error here, and the field keeps its value; the largest value in range is written.
     procedure Var_AfterEarlierWrite_PastRange_Raises()
     var
         Probe: Codeunit "DEC FieldWrite Probe";
@@ -1283,6 +1517,7 @@ codeunit 95943 "DEC FieldWrite Tests"
     end;
 
     [Test]
+    // CLAIM: a value past the range of a Decimal field raises the range error here, and the field keeps its value; the largest value in range is written.
     procedure Var_WriteAfterThePastRangeWrite_NeverRuns()
     var
         Probe: Codeunit "DEC FieldWrite Probe";
@@ -1303,6 +1538,7 @@ codeunit 95943 "DEC FieldWrite Tests"
     end;
 
     [Test]
+    // CLAIM: a value past the range of a Decimal field raises the range error here, and the field keeps its value; the largest value in range is written.
     procedure Var_PassedOn_PastRange_Raises()
     var
         Probe: Codeunit "DEC FieldWrite Probe";
@@ -1327,6 +1563,7 @@ codeunit 95943 "DEC FieldWrite Tests"
     end;
 
     [Test]
+    // CLAIM: a value past the range of a Decimal field raises the range error here, and the field keeps its value; the largest value in range is written.
     procedure Property_Caption_PastRange_Raises()
     var
         Probe: Codeunit "DEC FieldWrite Probe";
@@ -1343,6 +1580,7 @@ codeunit 95943 "DEC FieldWrite Tests"
     end;
 
     [Test]
+    // CLAIM: a value past the range of a Decimal field raises the range error here, and the field keeps its value; the largest value in range is written.
     procedure Property_MaxValue_PastRange_Raises()
     var
         Probe: Codeunit "DEC FieldWrite Probe";
@@ -1359,6 +1597,7 @@ codeunit 95943 "DEC FieldWrite Tests"
     end;
 
     [Test]
+    // CLAIM: a value past the range of a Decimal field raises the range error here, and the field keeps its value; the largest value in range is written.
     procedure Property_MinValue_PastRange_Raises()
     var
         Probe: Codeunit "DEC FieldWrite Probe";
@@ -1375,6 +1614,7 @@ codeunit 95943 "DEC FieldWrite Tests"
     end;
 
     [Test]
+    // CLAIM: a value past the range of a Decimal field raises the range error here, and the field keeps its value; the largest value in range is written.
     procedure Property_DecimalPlaces02_PastRange_Raises()
     var
         Probe: Codeunit "DEC FieldWrite Probe";
@@ -1391,6 +1631,7 @@ codeunit 95943 "DEC FieldWrite Tests"
     end;
 
     [Test]
+    // CLAIM: a value past the range of a Decimal field raises the range error here, and the field keeps its value; the largest value in range is written.
     procedure Property_DecimalPlaces00_PastRange_Raises()
     var
         Probe: Codeunit "DEC FieldWrite Probe";
@@ -1407,6 +1648,7 @@ codeunit 95943 "DEC FieldWrite Tests"
     end;
 
     [Test]
+    // CLAIM: a value past the range of a Decimal field raises the range error here, and the field keeps its value; the largest value in range is written.
     procedure Property_BlankZero_PastRange_Raises()
     var
         Probe: Codeunit "DEC FieldWrite Probe";
@@ -1423,6 +1665,7 @@ codeunit 95943 "DEC FieldWrite Tests"
     end;
 
     [Test]
+    // CLAIM: a value past the range of a Decimal field raises the range error here, and the field keeps its value; the largest value in range is written.
     procedure Property_InitValue_PastRange_Raises()
     var
         Probe: Codeunit "DEC FieldWrite Probe";
@@ -1439,6 +1682,7 @@ codeunit 95943 "DEC FieldWrite Tests"
     end;
 
     [Test]
+    // CLAIM: a value past the range of a Decimal field raises the range error here, and the field keeps its value; the largest value in range is written.
     procedure Property_AutoFormatType_PastRange_Raises()
     var
         Probe: Codeunit "DEC FieldWrite Probe";
@@ -1455,6 +1699,7 @@ codeunit 95943 "DEC FieldWrite Tests"
     end;
 
     [Test]
+    // CLAIM: a value past the range of a Decimal field raises the range error here, and the field keeps its value; the largest value in range is written.
     procedure Property_NotEditable_PastRange_Raises()
     var
         Probe: Codeunit "DEC FieldWrite Probe";
@@ -1471,6 +1716,7 @@ codeunit 95943 "DEC FieldWrite Tests"
     end;
 
     [Test]
+    // CLAIM: a value past the range of a Decimal field raises the range error here, and the field keeps its value; the largest value in range is written.
     procedure Property_MinAndMaxValue_PastRange_Raises()
     var
         Probe: Codeunit "DEC FieldWrite Probe";
@@ -1487,6 +1733,7 @@ codeunit 95943 "DEC FieldWrite Tests"
     end;
 
     [Test]
+    // CLAIM: a value past the range of a Decimal field raises the range error here, and the field keeps its value; the largest value in range is written.
     procedure Property_CaptionAndDecimalPlaces_PastRange_Raises()
     var
         Probe: Codeunit "DEC FieldWrite Probe";
@@ -1503,6 +1750,7 @@ codeunit 95943 "DEC FieldWrite Tests"
     end;
 
     [Test]
+    // CLAIM: a value past the range of a Decimal field raises the range error here, and the field keeps its value; the largest value in range is written.
     procedure Property_OnValidateTrigger_PastRange_Raises()
     var
         Probe: Codeunit "DEC FieldWrite Probe";
@@ -1519,6 +1767,7 @@ codeunit 95943 "DEC FieldWrite Tests"
     end;
 
     [Test]
+    // CLAIM: a value past the range of a Decimal field raises the range error here, and the field keeps its value; the largest value in range is written.
     procedure Property_FlowField_PastRange_Raises()
     var
         Probe: Codeunit "DEC FieldWrite Probe";
@@ -1535,6 +1784,7 @@ codeunit 95943 "DEC FieldWrite Tests"
     end;
 
     [Test]
+    // CLAIM: a value past the range of a Decimal field raises the range error here, and the field keeps its value; the largest value in range is written.
     procedure Property_FlowFilter_PastRange_Raises()
     var
         Probe: Codeunit "DEC FieldWrite Probe";
@@ -1551,6 +1801,7 @@ codeunit 95943 "DEC FieldWrite Tests"
     end;
 
     [Test]
+    // CLAIM: a value past the range of a Decimal field raises the range error here, and the field keeps its value; the largest value in range is written.
     procedure Property_TableExtensionField_PastRange_Raises()
     var
         Probe: Codeunit "DEC FieldWrite Probe";
@@ -1567,6 +1818,7 @@ codeunit 95943 "DEC FieldWrite Tests"
     end;
 
     [Test]
+    // CLAIM: a value past the range of a Decimal field raises the range error here, and the field keeps its value; the largest value in range is written.
     procedure TemporaryTableType_PastRange_Raises()
     var
         Probe: Codeunit "DEC FieldWrite Probe";
@@ -1589,6 +1841,7 @@ codeunit 95943 "DEC FieldWrite Tests"
     end;
 
     [Test]
+    // CLAIM: a value past the range of a Decimal field raises the range error here, and the field keeps its value; the largest value in range is written.
     procedure Route_CodeunitAndInterface_PastRange_Raise()
     var
         Probe: Codeunit "DEC FieldWrite Probe";
@@ -1617,6 +1870,7 @@ codeunit 95943 "DEC FieldWrite Tests"
     end;
 
     [Test]
+    // CLAIM: a TryFunction whose var parameter is the field raises for a value past the range; with its result used it answers false, and the field keeps its value.
     procedure Route_TryFunction_PastRange_IsTrapped()
     var
         Probe: Codeunit "DEC FieldWrite Probe";
@@ -1637,6 +1891,7 @@ codeunit 95943 "DEC FieldWrite Tests"
     end;
 
     [Test]
+    // CLAIM: a value past the range of a Decimal field raises the range error here, and the field keeps its value; the largest value in range is written.
     procedure Route_NonDebuggable_PastRange_Raises()
     var
         Probe: Codeunit "DEC FieldWrite Probe";
@@ -1657,6 +1912,7 @@ codeunit 95943 "DEC FieldWrite Tests"
     end;
 
     [Test]
+    // CLAIM: a value past the range of a Decimal field raises the range error here, and the field keeps its value; the largest value in range is written.
     procedure Route_Events_PastRange_Raise()
     var
         Probe: Codeunit "DEC FieldWrite Probe";
@@ -1685,6 +1941,7 @@ codeunit 95943 "DEC FieldWrite Tests"
     end;
 
     [Test]
+    // CLAIM: a value past the range of a Decimal field raises the range error here, and the field keeps its value; the largest value in range is written.
     procedure Route_TableProcedure_PastRange_Raises()
     var
         Probe: Codeunit "DEC FieldWrite Probe";
@@ -1709,6 +1966,7 @@ codeunit 95943 "DEC FieldWrite Tests"
     end;
 
     [Test]
+    // CLAIM: a value past the range of a Decimal field raises the range error here, and the field keeps its value; the largest value in range is written.
     procedure Route_PageAndReport_PastRange_Raise()
     var
         Probe: Codeunit "DEC FieldWrite Probe";
@@ -1737,6 +1995,7 @@ codeunit 95943 "DEC FieldWrite Tests"
     end;
 
     [Test]
+    // CLAIM: a value past the range of a Decimal field raises the range error here, and the field keeps its value; the largest value in range is written.
     procedure Route_OtherRecordHolders_PastRange_Raise()
     var
         Probe: Codeunit "DEC FieldWrite Probe";
@@ -1748,13 +2007,14 @@ codeunit 95943 "DEC FieldWrite Tests"
         Probe.Cell(Observer, 'route record array');
         Probe.Cell(Observer, 'route global record');
 
-        Observer.Expect('route record by value', '7 | 7 | 7 | 7 | 1');
-        Observer.Expect('route record array', '17 | 17 | 17 | 17 | 1');
-        Observer.Expect('route global record', '17 | 17 | 17 | 17 | 1');
+        Observer.Expect('route record by value', '7 | 7 | 7 | 7 | 999999999999999.99');
+        Observer.Expect('route record array', '17 | 17 | 17 | 17 | 999999999999999.99');
+        Observer.Expect('route global record', '17 | 17 | 17 | 17 | 999999999999999.99');
         Observer.Verify();
     end;
 
     [Test]
+    // CLAIM: Format of a Decimal past the range raises the range error; the largest value in range is formatted and reads back.
     procedure Text_Format_PastRange_Raises()
     var
         Probe: Codeunit "DEC FieldWrite Probe";
@@ -1768,15 +2028,16 @@ codeunit 95943 "DEC FieldWrite Tests"
         Probe.Cell(Observer, 'text format 9');
         Probe.Cell(Observer, 'text format length');
 
-        Observer.Expect('text format', 'raises 10,000,000,000,000,000, 1 | raises -10,000,000,000,000,000, 1 | raises 999,999,999,999,999.991, 1 | raises -999,999,999,999,999.995, 1 | 1');
-        Observer.Expect('text format 1', 'raises 10,000,000,000,000,000, 1 | raises -10,000,000,000,000,000, 1 | raises 999,999,999,999,999.991, 1 | raises -999,999,999,999,999.995, 1 | 1');
-        Observer.Expect('text format 2', 'raises 10,000,000,000,000,000, 1 | raises -10,000,000,000,000,000, 1 | raises 999,999,999,999,999.991, 1 | raises -999,999,999,999,999.995, 1 | 1');
-        Observer.Expect('text format 9', 'raises 10,000,000,000,000,000, 1 | raises -10,000,000,000,000,000, 1 | raises 999,999,999,999,999.991, 1 | raises -999,999,999,999,999.995, 1 | 1');
-        Observer.Expect('text format length', 'raises 10,000,000,000,000,000, 1 | raises -10,000,000,000,000,000, 1 | raises 999,999,999,999,999.991, 1 | raises -999,999,999,999,999.995, 1 | 1');
+        Observer.Expect('text format', 'raises 10,000,000,000,000,000, 1 | raises -10,000,000,000,000,000, 1 | raises 999,999,999,999,999.991, 1 | raises -999,999,999,999,999.995, 1 | 999999999999999.99');
+        Observer.Expect('text format 1', 'raises 10,000,000,000,000,000, 1 | raises -10,000,000,000,000,000, 1 | raises 999,999,999,999,999.991, 1 | raises -999,999,999,999,999.995, 1 | 999999999999999.99');
+        Observer.Expect('text format 2', 'raises 10,000,000,000,000,000, 1 | raises -10,000,000,000,000,000, 1 | raises 999,999,999,999,999.991, 1 | raises -999,999,999,999,999.995, 1 | 999999999999999.99');
+        Observer.Expect('text format 9', 'raises 10,000,000,000,000,000, 1 | raises -10,000,000,000,000,000, 1 | raises 999,999,999,999,999.991, 1 | raises -999,999,999,999,999.995, 1 | 999999999999999.99');
+        Observer.Expect('text format length', 'raises 10,000,000,000,000,000, 1 | raises -10,000,000,000,000,000, 1 | raises 999,999,999,999,999.991, 1 | raises -999,999,999,999,999.995, 1 | 999999999999999.99');
         Observer.Verify();
     end;
 
     [Test]
+    // CLAIM: Evaluate rejects a text past the range, also with its result used; the largest value in range is read.
     procedure Text_Evaluate_PastRange_Fails()
     var
         Probe: Codeunit "DEC FieldWrite Probe";
@@ -1789,14 +2050,15 @@ codeunit 95943 "DEC FieldWrite Tests"
         Probe.Cell(Observer, 'text evaluate used');
         Probe.Cell(Observer, 'text evaluate field');
 
-        Observer.Expect('text evaluate', 'E: The value "10000000000000000" can''t be evaluated into type Decimal. [Evaluate], 1 | E: The value "-10000000000000000" can''t be evaluated into type Decimal. [Evaluate], 1 | E: The value "999999999999999.991" can''t be evaluated into type Decimal. [Evaluate], 1 | E: The value "-999999999999999.995" can''t be evaluated into type Decimal. [Evaluate], 1 | 1');
-        Observer.Expect('text evaluate 0', 'E: The value "10000000000000000" can''t be evaluated into type Decimal. [Evaluate], 1 | E: The value "-10000000000000000" can''t be evaluated into type Decimal. [Evaluate], 1 | E: The value "999999999999999.991" can''t be evaluated into type Decimal. [Evaluate], 1 | E: The value "-999999999999999.995" can''t be evaluated into type Decimal. [Evaluate], 1 | 1');
-        Observer.Expect('text evaluate used', '6 | 6 | 6 | 6 | 1');
+        Observer.Expect('text evaluate', 'E: The value "10000000000000000" can''t be evaluated into type Decimal. [Evaluate], 1 | E: The value "-10000000000000000" can''t be evaluated into type Decimal. [Evaluate], 1 | E: The value "999999999999999.991" can''t be evaluated into type Decimal. [Evaluate], 1 | E: The value "-999999999999999.995" can''t be evaluated into type Decimal. [Evaluate], 1 | 999999999999999.99');
+        Observer.Expect('text evaluate 0', 'E: The value "10000000000000000" can''t be evaluated into type Decimal. [Evaluate], 1 | E: The value "-10000000000000000" can''t be evaluated into type Decimal. [Evaluate], 1 | E: The value "999999999999999.991" can''t be evaluated into type Decimal. [Evaluate], 1 | E: The value "-999999999999999.995" can''t be evaluated into type Decimal. [Evaluate], 1 | 999999999999999.99');
+        Observer.Expect('text evaluate used', '6 | 6 | 6 | 6 | 999999999999999.99');
         Observer.Expect('text evaluate field', 'E: The value "10000000000000000" can''t be evaluated into type Decimal. [Evaluate], 1 | E: The value "-10000000000000000" can''t be evaluated into type Decimal. [Evaluate], 1 | E: The value "999999999999999.991" can''t be evaluated into type Decimal. [Evaluate], 1 | E: The value "-999999999999999.995" can''t be evaluated into type Decimal. [Evaluate], 1 | 999999999999999.99');
         Observer.Verify();
     end;
 
     [Test]
+    // CLAIM: a value past the range of a Decimal field raises the range error here, and the field keeps its value; the largest value in range is written.
     procedure Holder_ArrayElement_PastRange_Raises()
     var
         Probe: Codeunit "DEC FieldWrite Probe";
@@ -1809,14 +2071,15 @@ codeunit 95943 "DEC FieldWrite Tests"
         Probe.Cell(Observer, 'holder element validate');
         Probe.Cell(Observer, 'holder element fieldref');
 
-        Observer.Expect('holder element assign', '17 | 17 | 17 | 17 | 1');
-        Observer.Expect('holder element plus', '17 | 17 | 17 | 1 | 17');
-        Observer.Expect('holder element validate', '17 | 17 | 17 | 17 | 1');
-        Observer.Expect('holder element fieldref', '17 | 17 | 17 | 17 | 1');
+        Observer.Expect('holder element assign', '17 | 17 | 17 | 17 | 999999999999999.99');
+        Observer.Expect('holder element plus', '17 | 17 | 17 | -999999999999998.995 | 17');
+        Observer.Expect('holder element validate', '17 | 17 | 17 | 17 | 999999999999999.99');
+        Observer.Expect('holder element fieldref', '17 | 17 | 17 | 17 | 999999999999999.99');
         Observer.Verify();
     end;
 
     [Test]
+    // CLAIM: a value past the range of a Decimal field raises the range error here, and the field keeps its value; the largest value in range is written.
     procedure Holder_ByValueParameter_PastRange_Raises()
     var
         Probe: Codeunit "DEC FieldWrite Probe";
@@ -1829,14 +2092,15 @@ codeunit 95943 "DEC FieldWrite Tests"
         Probe.Cell(Observer, 'holder by value validate');
         Probe.Cell(Observer, 'holder by value fieldref');
 
-        Observer.Expect('holder by value assign', '7 | 7 | 7 | 7 | 1');
-        Observer.Expect('holder by value plus', '7 | 7 | 7 | 1 | 7');
-        Observer.Expect('holder by value validate', '7 | 7 | 7 | 7 | 1');
-        Observer.Expect('holder by value fieldref', '7 | 7 | 7 | 7 | 1');
+        Observer.Expect('holder by value assign', '7 | 7 | 7 | 7 | 999999999999999.99');
+        Observer.Expect('holder by value plus', '7 | 7 | 7 | -999999999999998.995 | 7');
+        Observer.Expect('holder by value validate', '7 | 7 | 7 | 7 | 999999999999999.99');
+        Observer.Expect('holder by value fieldref', '7 | 7 | 7 | 7 | 999999999999999.99');
         Observer.Verify();
     end;
 
     [Test]
+    // CLAIM: a value past the range of a Decimal field raises the range error here, and the field keeps its value; the largest value in range is written.
     procedure Holder_TableOwnRecord_PastRange_Raises()
     var
         Probe: Codeunit "DEC FieldWrite Probe";
@@ -1853,6 +2117,142 @@ codeunit 95943 "DEC FieldWrite Tests"
     end;
 
     [Test]
+    // CLAIM: a value past the range of a Decimal field raises the range error here, and the field keeps its value; the largest value in range is written.
+    procedure Holder_GlobalRecord_PastRange_Raises()
+    var
+        Probe: Codeunit "DEC FieldWrite Probe";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+
+        Probe.Cell(Observer, 'holder global assign');
+        Probe.Cell(Observer, 'holder global plus');
+        Probe.Cell(Observer, 'holder global minus');
+        Probe.Cell(Observer, 'holder global validate');
+
+        Observer.Expect('holder global assign', '17 | 17 | 17 | 17 | 999999999999999.99');
+        Observer.Expect('holder global plus', '17 | 17 | 17 | -999999999999998.995 | 17');
+        Observer.Expect('holder global minus', '17 | 17 | 17 | -999999999999998.995 | 17');
+        Observer.Expect('holder global validate', '17 | 17 | 17 | 17 | 999999999999999.99');
+        Observer.Verify();
+    end;
+
+    [Test]
+    // CLAIM: ModifyAll of a value past the range raises the range error, with and without triggers, and nothing without a row to change.
+    procedure Stored_ModifyAll_PastRange()
+    var
+        Probe: Codeunit "DEC FieldWrite Probe";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+
+        Probe.Cell(Observer, 'stored modifyall');
+        Probe.Cell(Observer, 'stored modifyall trigger');
+        Probe.Cell(Observer, 'stored modifyall no row');
+
+        Observer.Expect('stored modifyall', 'raises 10,000,000,000,000,000, 1 | raises -10,000,000,000,000,000, 1 | raises 999,999,999,999,999.991, 1 | raises -999,999,999,999,999.995, 1 | 999999999999999.99');
+        Observer.Expect('stored modifyall trigger', 'raises 10,000,000,000,000,000, 1 | raises -10,000,000,000,000,000, 1 | raises 999,999,999,999,999.991, 1 | raises -999,999,999,999,999.995, 1 | 999999999999999.99');
+        Observer.Expect('stored modifyall no row', '999999999999999.99 | -999999999999999.99 | 999999999999999.99 | -999999999999999.99 | 1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    // CLAIM: CalcFields and SetAutoCalcFields read a sum past the range into the FlowField without an error; assigning it to another field raises.
+    procedure Stored_CalcFields_PastRange()
+    var
+        Probe: Codeunit "DEC FieldWrite Probe";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+
+        Probe.Cell(Observer, 'stored calcfields');
+        Probe.Cell(Observer, 'stored calcfields assign');
+        Probe.Cell(Observer, 'stored autocalcfields');
+
+        Observer.Expect('stored calcfields', 'big 1.99999999999999998 e15 | big -1.99999999999999998 e15 | big 1.99999999999999998 e15 | big -1.99999999999999998 e15 | 2');
+        Observer.Expect('stored calcfields assign', 'raises 1,999,999,999,999,999.98, 3 | raises -1,999,999,999,999,999.98, 3 | raises 1,999,999,999,999,999.98, 3 | raises -1,999,999,999,999,999.98, 3 | 2');
+        Observer.Expect('stored autocalcfields', 'big 1.99999999999999998 e15 | big -1.99999999999999998 e15 | big 1.99999999999999998 e15 | big -1.99999999999999998 e15 | 2');
+        Observer.Verify();
+    end;
+
+    [Test]
+    // CLAIM: CalcSums reads a sum past the range into the field, and TransferFields, a record assignment and a temporary Insert take it along; an assignment to another field, Insert and Modify raise.
+    procedure Stored_CalcSums_PastRange()
+    var
+        Probe: Codeunit "DEC FieldWrite Probe";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+
+        Probe.Cell(Observer, 'stored calcsums');
+        Probe.Cell(Observer, 'stored calcsums assign');
+        Probe.Cell(Observer, 'stored calcsums transferfields');
+        Probe.Cell(Observer, 'stored calcsums record assign');
+        Probe.Cell(Observer, 'stored calcsums insert');
+        Probe.Cell(Observer, 'stored calcsums modify');
+        Probe.Cell(Observer, 'stored calcsums insert temporary');
+
+        Observer.Expect('stored calcsums', 'big 1.99999999999999998 e15 | big -1.99999999999999998 e15 | big 1.99999999999999998 e15 | big -1.99999999999999998 e15 | 2');
+        Observer.Expect('stored calcsums assign', 'raises 1,999,999,999,999,999.98, 3 | raises -1,999,999,999,999,999.98, 3 | raises 1,999,999,999,999,999.98, 3 | raises -1,999,999,999,999,999.98, 3 | 2');
+        Observer.Expect('stored calcsums transferfields', 'big 1.99999999999999998 e15 | big -1.99999999999999998 e15 | big 1.99999999999999998 e15 | big -1.99999999999999998 e15 | 2');
+        Observer.Expect('stored calcsums record assign', 'big 1.99999999999999998 e15 | big -1.99999999999999998 e15 | big 1.99999999999999998 e15 | big -1.99999999999999998 e15 | 2');
+        Observer.Expect('stored calcsums insert', 'raises 1,999,999,999,999,999.98, 3 | raises -1,999,999,999,999,999.98, 3 | raises 1,999,999,999,999,999.98, 3 | raises -1,999,999,999,999,999.98, 3 | 2');
+        Observer.Expect('stored calcsums modify', 'raises 1,999,999,999,999,999.98, 3 | raises -1,999,999,999,999,999.98, 3 | raises 1,999,999,999,999,999.98, 3 | raises -1,999,999,999,999,999.98, 3 | 2');
+        Observer.Expect('stored calcsums insert temporary', 'big 1.99999999999999998 e15 | big -1.99999999999999998 e15 | big 1.99999999999999998 e15 | big -1.99999999999999998 e15 | 2');
+        Observer.Verify();
+    end;
+
+    [Test]
+    // CLAIM: OutStream.Write of a Decimal past the range raises the range error of a Numeric parameter, so InStream.Read never meets one; the largest value in range is read into the field.
+    procedure Other_InStreamRead_PastRange()
+    var
+        Probe: Codeunit "DEC FieldWrite Probe";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+
+        Probe.Cell(Observer, 'other outstream write');
+        Probe.Cell(Observer, 'other instream read');
+
+        Observer.Expect('other outstream write', 'raises for a Numeric 10,000,000,000,000,000, 1 | raises for a Numeric -10,000,000,000,000,000, 1 | raises for a Numeric 999,999,999,999,999.991, 1 | raises for a Numeric -999,999,999,999,999.995, 1 | 1');
+        Observer.Expect('other instream read', 'raises for a Numeric 10,000,000,000,000,000, 1 | raises for a Numeric -10,000,000,000,000,000, 1 | raises for a Numeric 999,999,999,999,999.991, 1 | raises for a Numeric -999,999,999,999,999.995, 1 | 999999999999999.99');
+        Observer.Verify();
+    end;
+
+    [Test]
+    // CLAIM: Evaluate into the field rejects a text of 22 digits and one with digit groups past the range, and the field keeps its value.
+    procedure Other_EvaluateIntoTheField_PastRange()
+    var
+        Probe: Codeunit "DEC FieldWrite Probe";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+
+        Probe.Cell(Observer, 'other evaluate 22 digits');
+        Probe.Cell(Observer, 'other evaluate groups');
+
+        Observer.Expect('other evaluate 22 digits', 'E: The value "1000000000000000000000" can''t be evaluated into type Decimal. [Evaluate], 1 | E: The value "-1000000000000000000000" can''t be evaluated into type Decimal. [Evaluate], 1 | E: The value "1000000000000000000000" can''t be evaluated into type Decimal. [Evaluate], 1 | E: The value "-1000000000000000000000" can''t be evaluated into type Decimal. [Evaluate], 1 | E: The value "1000000000000000000000" can''t be evaluated into type Decimal. [Evaluate], 1');
+        Observer.Expect('other evaluate groups', 'E: The value "10,000,000,000,000,000" can''t be evaluated into type Decimal. [Evaluate], 1 | E: The value "-10,000,000,000,000,000" can''t be evaluated into type Decimal. [Evaluate], 1 | E: The value "10,000,000,000,000,000" can''t be evaluated into type Decimal. [Evaluate], 1 | E: The value "-10,000,000,000,000,000" can''t be evaluated into type Decimal. [Evaluate], 1 | E: The value "10,000,000,000,000,000" can''t be evaluated into type Decimal. [Evaluate], 1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    // CLAIM: ModifyAll of a value past the range on a temporary record raises the range error, and the row keeps its value.
+    procedure Other_ModifyAllOnATemporaryRecord_PastRange()
+    var
+        Probe: Codeunit "DEC FieldWrite Probe";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+
+        Probe.Cell(Observer, 'other modifyall temporary');
+
+        Observer.Expect('other modifyall temporary', 'raises 10,000,000,000,000,000, 1 | raises -10,000,000,000,000,000, 1 | raises 999,999,999,999,999.991, 1 | raises -999,999,999,999,999.995, 1 | 999999999999999.99');
+        Observer.Verify();
+    end;
+
+    [Test]
+    // CLAIM: a value past the range of a Decimal field raises the range error here, and the field keeps its value; the largest value in range is written.
     procedure Loop_ForWithTheField_PastRange()
     var
         Probe: Codeunit "DEC FieldWrite Probe";
@@ -1867,6 +2267,7 @@ codeunit 95943 "DEC FieldWrite Tests"
     end;
 
     [Test]
+    // CLAIM: a value past the range of a Decimal field raises the range error here, and the field keeps its value; the largest value in range is written.
     procedure Loop_ForSteppingPastTheRange()
     var
         Probe: Codeunit "DEC FieldWrite Probe";
@@ -1887,6 +2288,7 @@ codeunit 95943 "DEC FieldWrite Tests"
     end;
 
     [Test]
+    // CLAIM: a value past the range of a Decimal field raises the range error here, and the field keeps its value; the largest value in range is written.
     procedure BigInteger_PastRange_Raises()
     var
         Probe: Codeunit "DEC FieldWrite Probe";
@@ -1911,6 +2313,7 @@ codeunit 95943 "DEC FieldWrite Tests"
     end;
 
     [Test]
+    // CLAIM: under the global language 1031 the range error has the German text; the numbers stay in English format.
     procedure German_PastRange_ErrorText()
     var
         Probe: Codeunit "DEC FieldWrite Probe";
@@ -1930,11 +2333,12 @@ codeunit 95943 "DEC FieldWrite Tests"
         Observer.Expect('language validate', 'raises in German 10,000,000,000,000,000, 1 | raises in German -10,000,000,000,000,000, 1 | raises in German 999,999,999,999,999.991, 1 | raises in German -999,999,999,999,999.995, 1 | 999999999999999.99');
         Observer.Expect('language var', 'raises in German 10,000,000,000,000,000, 1 | raises in German -10,000,000,000,000,000, 1 | raises in German 999,999,999,999,999.991, 1 | raises in German -999,999,999,999,999.995, 1 | 999999999999999.99');
         Observer.Expect('language list get', 'raises in German 10,000,000,000,000,000, 1 | raises in German -10,000,000,000,000,000, 1 | raises in German 999,999,999,999,999.991, 1 | raises in German -999,999,999,999,999.995, 1 | 999999999999999.99');
-        Observer.Expect('language format', 'raises in German 10,000,000,000,000,000, 1 | raises in German -10,000,000,000,000,000, 1 | raises in German 999,999,999,999,999.991, 1 | raises in German -999,999,999,999,999.995, 1 | 1');
+        Observer.Expect('language format', 'raises in German 10,000,000,000,000,000, 1 | raises in German -10,000,000,000,000,000, 1 | raises in German 999,999,999,999,999.991, 1 | raises in German -999,999,999,999,999.995, 1 | 999999999999999.99');
         Observer.Verify();
     end;
 
     [Test]
+    // CLAIM: the range error text is translated by the global language: 25 of these 29 languages have their own text, four the English one.
     procedure Languages_PastRange_ErrorText()
     var
         Probe: Codeunit "DEC FieldWrite Probe";
