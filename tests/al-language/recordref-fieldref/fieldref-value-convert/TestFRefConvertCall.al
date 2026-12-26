@@ -77,6 +77,8 @@ codeunit 96108 "REC FRef Convert Call Tests"
 
     [Test]
     procedure FilterTexts_TextDigits_IntoInteger()
+    // CLAIM: a text of digits for an Integer field gives the same conversion or error under every filter text and in SetRange with
+    //   two values.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -110,6 +112,8 @@ codeunit 96108 "REC FRef Convert Call Tests"
 
     [Test]
     procedure FilterTexts_TextNoNumber_IntoInteger()
+    // CLAIM: a text that is no number for an Integer field gives the same conversion or error under every filter text and in
+    //   SetRange with two values.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -158,6 +162,8 @@ codeunit 96108 "REC FRef Convert Call Tests"
 
     [Test]
     procedure FilterTexts_SecondNoNumber_IntoInteger()
+    // CLAIM: a second value that is no number for an Integer field gives the same conversion or error under every filter text and
+    //   in SetRange with two values.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -198,6 +204,8 @@ codeunit 96108 "REC FRef Convert Call Tests"
 
     [Test]
     procedure FilterTexts_BigIntegerTooLarge_IntoInteger()
+    // CLAIM: a BigInteger beyond Int32 for an Integer field gives the same conversion or error under every filter text and in
+    //   SetRange with two values.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -231,6 +239,7 @@ codeunit 96108 "REC FRef Convert Call Tests"
 
     [Test]
     procedure FilterTexts_Date_IntoDecimal()
+    // CLAIM: a Date for a Decimal field gives the same conversion or error under every filter text and in SetRange with two values.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -264,6 +273,8 @@ codeunit 96108 "REC FRef Convert Call Tests"
 
     [Test]
     procedure FilterTexts_Integer_IntoDate()
+    // CLAIM: an Integer for a Date field gives the same conversion or error under every filter text and in SetRange with two
+    //   values.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -312,6 +323,8 @@ codeunit 96108 "REC FRef Convert Call Tests"
 
     [Test]
     procedure FilterTexts_TextDigits_IntoOption()
+    // CLAIM: a text of digits for an Option field gives the same conversion or error under every filter text and in SetRange with
+    //   two values.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -345,6 +358,8 @@ codeunit 96108 "REC FRef Convert Call Tests"
 
     [Test]
     procedure FilterTexts_MemberName_IntoEnum()
+    // CLAIM: a text that names a member for an Enum field gives the same conversion or error under every filter text and in
+    //   SetRange with two values.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -393,6 +408,8 @@ codeunit 96108 "REC FRef Convert Call Tests"
 
     [Test]
     procedure FilterTexts_TextDigits_IntoDuration()
+    // CLAIM: a text of digits for a Duration field gives the same conversion or error under every filter text and in SetRange with
+    //   two values.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -426,6 +443,7 @@ codeunit 96108 "REC FRef Convert Call Tests"
 
     [Test]
     procedure FilterTexts_Date_IntoTime()
+    // CLAIM: a Date for a Time field gives the same conversion or error under every filter text and in SetRange with two values.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -459,6 +477,8 @@ codeunit 96108 "REC FRef Convert Call Tests"
 
     [Test]
     procedure FilterTexts_Date_IntoDateTime()
+    // CLAIM: a Date for a DateTime field gives the same conversion or error under every filter text and in SetRange with two
+    //   values.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -492,6 +512,8 @@ codeunit 96108 "REC FRef Convert Call Tests"
 
     [Test]
     procedure FilterTexts_TextNoGuid_IntoGuid()
+    // CLAIM: a text that is no Guid for a Guid field gives the same conversion or error under every filter text and in SetRange
+    //   with two values.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -540,6 +562,7 @@ codeunit 96108 "REC FRef Convert Call Tests"
 
     [Test]
     procedure State_NewRecord()
+    // CLAIM: on a new record the sample cells give the answers of the value tables.
     var
         Observer: Codeunit "Probe Observer";
         Rec: RecordRef;
@@ -557,6 +580,7 @@ codeunit 96108 "REC FRef Convert Call Tests"
 
     [Test]
     procedure State_Temporary()
+    // CLAIM: a temporary record changes no answer.
     var
         Observer: Codeunit "Probe Observer";
         Rec: RecordRef;
@@ -574,6 +598,7 @@ codeunit 96108 "REC FRef Convert Call Tests"
 
     [Test]
     procedure State_FilterGroup1()
+    // CLAIM: filter group 1 changes no answer.
     var
         Observer: Codeunit "Probe Observer";
         Rec: RecordRef;
@@ -592,6 +617,7 @@ codeunit 96108 "REC FRef Convert Call Tests"
 
     [Test]
     procedure State_FilterGroup2()
+    // CLAIM: filter group 2 changes no answer.
     var
         Observer: Codeunit "Probe Observer";
         Rec: RecordRef;
@@ -610,6 +636,7 @@ codeunit 96108 "REC FRef Convert Call Tests"
 
     [Test]
     procedure State_FilterGroupMinus1()
+    // CLAIM: filter group -1 changes no answer.
     var
         Observer: Codeunit "Probe Observer";
         Rec: RecordRef;
@@ -628,6 +655,7 @@ codeunit 96108 "REC FRef Convert Call Tests"
 
     [Test]
     procedure State_FilterGroup6()
+    // CLAIM: filter group 6 changes no answer.
     var
         Observer: Codeunit "Probe Observer";
         Rec: RecordRef;
@@ -646,6 +674,7 @@ codeunit 96108 "REC FRef Convert Call Tests"
 
     [Test]
     procedure State_StoredRow()
+    // CLAIM: a stored row that was read changes no answer.
     var
         Observer: Codeunit "Probe Observer";
         Rec: RecordRef;
@@ -669,6 +698,7 @@ codeunit 96108 "REC FRef Convert Call Tests"
 
     [Test]
     procedure State_GetTable()
+    // CLAIM: a RecordRef from GetTable changes no answer.
     var
         Observer: Codeunit "Probe Observer";
         Rec: RecordRef;
@@ -689,6 +719,7 @@ codeunit 96108 "REC FRef Convert Call Tests"
 
     [Test]
     procedure State_KeyRefField()
+    // CLAIM: a FieldRef from KeyRef.FieldIndex converts as one from RecordRef.Field.
     var
         Observer: Codeunit "Probe Observer";
         Rec: RecordRef;
@@ -724,6 +755,7 @@ codeunit 96108 "REC FRef Convert Call Tests"
 
     [Test]
     procedure State_PrimaryKeyField()
+    // CLAIM: the primary key field converts as any other Integer field.
     var
         Observer: Codeunit "Probe Observer";
         Rec: RecordRef;
@@ -757,6 +789,7 @@ codeunit 96108 "REC FRef Convert Call Tests"
 
     [Test]
     procedure State_FlowFieldCount()
+    // CLAIM: a Count FlowField converts as a stored field, but Validate raises FlowFieldValidation where the value converts.
     var
         Observer: Codeunit "Probe Observer";
         Rec: RecordRef;
@@ -790,6 +823,7 @@ codeunit 96108 "REC FRef Convert Call Tests"
 
     [Test]
     procedure State_FlowFieldLookup()
+    // CLAIM: a Lookup FlowField converts as a stored field, but Validate raises FlowFieldValidation where the value converts.
     var
         Observer: Codeunit "Probe Observer";
         Rec: RecordRef;
@@ -815,6 +849,7 @@ codeunit 96108 "REC FRef Convert Call Tests"
 
     [Test]
     procedure State_FlowFilterField()
+    // CLAIM: a FlowFilter field converts as a stored field.
     var
         Observer: Codeunit "Probe Observer";
         Rec: RecordRef;
@@ -881,6 +916,7 @@ codeunit 96108 "REC FRef Convert Call Tests"
 
     [Test]
     procedure State_ExtensionField()
+    // CLAIM: a field of a table extension converts as a field of the table.
     var
         Observer: Codeunit "Probe Observer";
         Rec: RecordRef;
@@ -1277,6 +1313,8 @@ codeunit 96108 "REC FRef Convert Call Tests"
 
     [Test]
     procedure RecordCalls_Variant_IntoInteger()
+    // CLAIM: a Variant given to an Integer field by Record.SetRange, SetFilter and Validate converts or raises as through a
+    //   FieldRef.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -1331,6 +1369,8 @@ codeunit 96108 "REC FRef Convert Call Tests"
 
     [Test]
     procedure RecordCalls_Variant_IntoDecimal()
+    // CLAIM: a Variant given to a Decimal field by Record.SetRange, SetFilter and Validate converts or raises as through a
+    //   FieldRef.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -1364,39 +1404,42 @@ codeunit 96108 "REC FRef Convert Call Tests"
 
     [Test]
     procedure RecordCalls_Variant_IntoBoolean()
+    // CLAIM: a Variant given to a Boolean field by Record.SetRange, SetFilter and Validate converts or raises as through a
+    //   FieldRef.
     var
         Observer: Codeunit "Probe Observer";
     begin
         Initialize();
-        Observer.Observe('SetRange 5', RecordBoolean('r', '5'));
-        Observer.Observe('SetFilter 5', RecordBoolean('f', '5'));
-        Observer.Observe('SetFilter not equal 5', RecordBoolean('n', '5'));
-        Observer.Observe('SetRange two 5', RecordBoolean('rr', '5'));
-        Observer.Observe('SetFilter two 5', RecordBoolean('ff', '5'));
-        Observer.Observe('Validate 5', RecordBoolean('d', '5'));
-        Observer.Observe('SetRange 5', RecordBoolean('r', 5));
-        Observer.Observe('SetFilter 5', RecordBoolean('f', 5));
-        Observer.Observe('SetFilter not equal 5', RecordBoolean('n', 5));
-        Observer.Observe('SetRange two 5', RecordBoolean('rr', 5));
-        Observer.Observe('SetFilter two 5', RecordBoolean('ff', 5));
-        Observer.Observe('Validate 5', RecordBoolean('d', 5));
-        Observer.Expect('SetRange 5', 'ok: Yes');
-        Observer.Expect('SetFilter 5', 'ok: Yes');
-        Observer.Expect('SetFilter not equal 5', 'ok: <>Yes');
-        Observer.Expect('SetRange two 5', 'ok: Yes');
-        Observer.Expect('SetFilter two 5', 'ok: Yes|Yes');
-        Observer.Expect('Validate 5', 'ok: true');
-        Observer.Expect('SetRange 5', 'ok: Yes');
-        Observer.Expect('SetFilter 5', 'ok: Yes');
-        Observer.Expect('SetFilter not equal 5', 'ok: <>Yes');
-        Observer.Expect('SetRange two 5', 'ok: Yes');
-        Observer.Expect('SetFilter two 5', 'ok: Yes|Yes');
-        Observer.Expect('Validate 5', 'ok: true');
+        Observer.Observe('SetRange Text 5', RecordBoolean('r', '5'));
+        Observer.Observe('SetFilter Text 5', RecordBoolean('f', '5'));
+        Observer.Observe('SetFilter not equal Text 5', RecordBoolean('n', '5'));
+        Observer.Observe('SetRange two Text 5', RecordBoolean('rr', '5'));
+        Observer.Observe('SetFilter two Text 5', RecordBoolean('ff', '5'));
+        Observer.Observe('Validate Text 5', RecordBoolean('d', '5'));
+        Observer.Observe('SetRange Integer 5', RecordBoolean('r', 5));
+        Observer.Observe('SetFilter Integer 5', RecordBoolean('f', 5));
+        Observer.Observe('SetFilter not equal Integer 5', RecordBoolean('n', 5));
+        Observer.Observe('SetRange two Integer 5', RecordBoolean('rr', 5));
+        Observer.Observe('SetFilter two Integer 5', RecordBoolean('ff', 5));
+        Observer.Observe('Validate Integer 5', RecordBoolean('d', 5));
+        Observer.Expect('SetRange Text 5', 'ok: Yes');
+        Observer.Expect('SetFilter Text 5', 'ok: Yes');
+        Observer.Expect('SetFilter not equal Text 5', 'ok: <>Yes');
+        Observer.Expect('SetRange two Text 5', 'ok: Yes');
+        Observer.Expect('SetFilter two Text 5', 'ok: Yes|Yes');
+        Observer.Expect('Validate Text 5', 'ok: true');
+        Observer.Expect('SetRange Integer 5', 'ok: Yes');
+        Observer.Expect('SetFilter Integer 5', 'ok: Yes');
+        Observer.Expect('SetFilter not equal Integer 5', 'ok: <>Yes');
+        Observer.Expect('SetRange two Integer 5', 'ok: Yes');
+        Observer.Expect('SetFilter two Integer 5', 'ok: Yes|Yes');
+        Observer.Expect('Validate Integer 5', 'ok: true');
         Observer.Verify();
     end;
 
     [Test]
     procedure RecordCalls_Variant_IntoDate()
+    // CLAIM: a Variant given to a Date field by Record.SetRange, SetFilter and Validate converts or raises as through a FieldRef.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -1445,6 +1488,7 @@ codeunit 96108 "REC FRef Convert Call Tests"
 
     [Test]
     procedure RecordCalls_Variant_IntoTime()
+    // CLAIM: a Variant given to a Time field by Record.SetRange, SetFilter and Validate converts or raises as through a FieldRef.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -1466,6 +1510,8 @@ codeunit 96108 "REC FRef Convert Call Tests"
 
     [Test]
     procedure RecordCalls_Variant_IntoDateTime()
+    // CLAIM: a Variant given to a DateTime field by Record.SetRange, SetFilter and Validate converts or raises as through a
+    //   FieldRef.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -1487,6 +1533,8 @@ codeunit 96108 "REC FRef Convert Call Tests"
 
     [Test]
     procedure RecordCalls_Variant_IntoDuration()
+    // CLAIM: a Variant given to a Duration field by Record.SetRange, SetFilter and Validate converts or raises as through a
+    //   FieldRef.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -1508,6 +1556,7 @@ codeunit 96108 "REC FRef Convert Call Tests"
 
     [Test]
     procedure RecordCalls_Variant_IntoGuid()
+    // CLAIM: a Variant given to a Guid field by Record.SetRange, SetFilter and Validate converts or raises as through a FieldRef.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -1556,6 +1605,8 @@ codeunit 96108 "REC FRef Convert Call Tests"
 
     [Test]
     procedure RecordCalls_Variant_IntoOption()
+    // CLAIM: a Variant given to an Option field by Record.SetRange, SetFilter and Validate converts or raises as through a
+    //   FieldRef.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -1598,6 +1649,7 @@ codeunit 96108 "REC FRef Convert Call Tests"
 
     [Test]
     procedure RecordCalls_Variant_IntoCode()
+    // CLAIM: a Variant given to a Code field by Record.SetRange, SetFilter and Validate converts or raises as through a FieldRef.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -1740,6 +1792,7 @@ codeunit 96108 "REC FRef Convert Call Tests"
 
     [Test]
     procedure TextInto_Guid_Literal_Guid()
+    // CLAIM: a Guid text with braces and hyphens from a literal is read as a Guid for a Guid field, in all five calls.
     var
         Observer: Codeunit "Probe Observer";
         Row: Record "ALT Universal";
@@ -1791,6 +1844,7 @@ codeunit 96108 "REC FRef Convert Call Tests"
 
     [Test]
     procedure TextInto_Guid_Label_Guid()
+    // CLAIM: a Guid text with braces and hyphens from a Label is read as a Guid for a Guid field, in all five calls.
     var
         Observer: Codeunit "Probe Observer";
         Row: Record "ALT Universal";
@@ -1842,6 +1896,7 @@ codeunit 96108 "REC FRef Convert Call Tests"
 
     [Test]
     procedure TextInto_Guid_Function_Guid()
+    // CLAIM: a Guid text with braces and hyphens from a function is read as a Guid for a Guid field, in all five calls.
     var
         Observer: Codeunit "Probe Observer";
         Row: Record "ALT Universal";
@@ -1893,6 +1948,7 @@ codeunit 96108 "REC FRef Convert Call Tests"
 
     [Test]
     procedure TextInto_Guid_Field_Guid()
+    // CLAIM: a Guid text with braces and hyphens from a Text field is read as a Guid for a Guid field, in all five calls.
     var
         Observer: Codeunit "Probe Observer";
         Row: Record "ALT Universal";
@@ -1944,6 +2000,7 @@ codeunit 96108 "REC FRef Convert Call Tests"
 
     [Test]
     procedure TextInto_Guid_FieldRefValue_Guid()
+    // CLAIM: a Guid text with braces and hyphens from FieldRef.Value is read as a Guid for a Guid field, in all five calls.
     var
         Observer: Codeunit "Probe Observer";
         Row: Record "ALT Universal";
@@ -1995,6 +2052,7 @@ codeunit 96108 "REC FRef Convert Call Tests"
 
     [Test]
     procedure TextInto_Guid_Variant_Guid()
+    // CLAIM: a Guid text with braces and hyphens from a Variant raises for a Guid field, in all five calls.
     var
         Observer: Codeunit "Probe Observer";
         Row: Record "ALT Universal";
@@ -2158,6 +2216,7 @@ codeunit 96108 "REC FRef Convert Call Tests"
 
     [Test]
     procedure TextInto_Guid_Literal_Guid32()
+    // CLAIM: a Guid text of 32 digits from a literal is read as a Guid for a Guid field, in all five calls.
     var
         Observer: Codeunit "Probe Observer";
         Row: Record "ALT Universal";
@@ -2209,6 +2268,7 @@ codeunit 96108 "REC FRef Convert Call Tests"
 
     [Test]
     procedure TextInto_Guid_Label_Guid32()
+    // CLAIM: a Guid text of 32 digits from a Label is read as a Guid for a Guid field, in all five calls.
     var
         Observer: Codeunit "Probe Observer";
         Row: Record "ALT Universal";
@@ -2260,6 +2320,7 @@ codeunit 96108 "REC FRef Convert Call Tests"
 
     [Test]
     procedure TextInto_Guid_Function_Guid32()
+    // CLAIM: a Guid text of 32 digits from a function is read as a Guid for a Guid field, in all five calls.
     var
         Observer: Codeunit "Probe Observer";
         Row: Record "ALT Universal";
@@ -2311,6 +2372,7 @@ codeunit 96108 "REC FRef Convert Call Tests"
 
     [Test]
     procedure TextInto_Guid_Field_Guid32()
+    // CLAIM: a Guid text of 32 digits from a Text field is read as a Guid for a Guid field, in all five calls.
     var
         Observer: Codeunit "Probe Observer";
         Row: Record "ALT Universal";
@@ -2362,6 +2424,7 @@ codeunit 96108 "REC FRef Convert Call Tests"
 
     [Test]
     procedure TextInto_Guid_FieldRefValue_Guid32()
+    // CLAIM: a Guid text of 32 digits from FieldRef.Value is read as a Guid for a Guid field, in all five calls.
     var
         Observer: Codeunit "Probe Observer";
         Row: Record "ALT Universal";
@@ -2413,6 +2476,7 @@ codeunit 96108 "REC FRef Convert Call Tests"
 
     [Test]
     procedure TextInto_Guid_Variant_Guid32()
+    // CLAIM: a Guid text of 32 digits from a Variant raises for a Guid field, in all five calls.
     var
         Observer: Codeunit "Probe Observer";
         Row: Record "ALT Universal";
@@ -2576,6 +2640,7 @@ codeunit 96108 "REC FRef Convert Call Tests"
 
     [Test]
     procedure TextInto_Guid_Literal_NoGuid()
+    // CLAIM: a text that is no Guid from a literal raises for a Guid field, in all five calls.
     var
         Observer: Codeunit "Probe Observer";
         Row: Record "ALT Universal";
@@ -2627,6 +2692,7 @@ codeunit 96108 "REC FRef Convert Call Tests"
 
     [Test]
     procedure TextInto_Guid_Label_NoGuid()
+    // CLAIM: a text that is no Guid from a Label raises for a Guid field, in all five calls.
     var
         Observer: Codeunit "Probe Observer";
         Row: Record "ALT Universal";
@@ -2678,6 +2744,7 @@ codeunit 96108 "REC FRef Convert Call Tests"
 
     [Test]
     procedure TextInto_Guid_Function_NoGuid()
+    // CLAIM: a text that is no Guid from a function raises for a Guid field, in all five calls.
     var
         Observer: Codeunit "Probe Observer";
         Row: Record "ALT Universal";
@@ -2729,6 +2796,7 @@ codeunit 96108 "REC FRef Convert Call Tests"
 
     [Test]
     procedure TextInto_Guid_Field_NoGuid()
+    // CLAIM: a text that is no Guid from a Text field raises for a Guid field, in all five calls.
     var
         Observer: Codeunit "Probe Observer";
         Row: Record "ALT Universal";
@@ -2780,6 +2848,7 @@ codeunit 96108 "REC FRef Convert Call Tests"
 
     [Test]
     procedure TextInto_Guid_FieldRefValue_NoGuid()
+    // CLAIM: a text that is no Guid from FieldRef.Value raises for a Guid field, in all five calls.
     var
         Observer: Codeunit "Probe Observer";
         Row: Record "ALT Universal";
@@ -2831,6 +2900,7 @@ codeunit 96108 "REC FRef Convert Call Tests"
 
     [Test]
     procedure TextInto_Guid_Variant_NoGuid()
+    // CLAIM: a text that is no Guid from a Variant raises for a Guid field, in all five calls.
     var
         Observer: Codeunit "Probe Observer";
         Row: Record "ALT Universal";
@@ -2994,6 +3064,7 @@ codeunit 96108 "REC FRef Convert Call Tests"
 
     [Test]
     procedure TextInto_Guid_Literal_Empty()
+    // CLAIM: an empty text from a literal raises for a Guid field, in all five calls.
     var
         Observer: Codeunit "Probe Observer";
         Row: Record "ALT Universal";
@@ -3045,6 +3116,7 @@ codeunit 96108 "REC FRef Convert Call Tests"
 
     [Test]
     procedure TextInto_Guid_Label_Empty()
+    // CLAIM: an empty text from a Label raises for a Guid field, in all five calls.
     var
         Observer: Codeunit "Probe Observer";
         Row: Record "ALT Universal";
@@ -3096,6 +3168,7 @@ codeunit 96108 "REC FRef Convert Call Tests"
 
     [Test]
     procedure TextInto_Guid_Function_Empty()
+    // CLAIM: an empty text from a function raises for a Guid field, in all five calls.
     var
         Observer: Codeunit "Probe Observer";
         Row: Record "ALT Universal";
@@ -3147,6 +3220,7 @@ codeunit 96108 "REC FRef Convert Call Tests"
 
     [Test]
     procedure TextInto_Guid_Field_Empty()
+    // CLAIM: an empty text from a Text field raises for a Guid field, in all five calls.
     var
         Observer: Codeunit "Probe Observer";
         Row: Record "ALT Universal";
@@ -3198,6 +3272,7 @@ codeunit 96108 "REC FRef Convert Call Tests"
 
     [Test]
     procedure TextInto_Guid_FieldRefValue_Empty()
+    // CLAIM: an empty text from FieldRef.Value raises for a Guid field, in all five calls.
     var
         Observer: Codeunit "Probe Observer";
         Row: Record "ALT Universal";
@@ -3249,6 +3324,7 @@ codeunit 96108 "REC FRef Convert Call Tests"
 
     [Test]
     procedure TextInto_Guid_Variant_Empty()
+    // CLAIM: an empty text from a Variant raises for a Guid field, in all five calls.
     var
         Observer: Codeunit "Probe Observer";
         Row: Record "ALT Universal";

@@ -7,9 +7,12 @@
 codeunit 96148 "REC FRef Convert Cells"
 {
     // One value into one field, each call on a fresh RecordRef of ALT Universal in a TryFunction: r SetRange(X), f SetFilter('%1', X),
-    // v Value := X, d Validate(X), each with the typed value (t) and with a Variant that holds it (v).
+    // v Value := X, d Validate(X), each with the typed value (t) and with a Variant that holds it (v). Each call runs twice: on a new
+    // record, and on one whose field holds another value that is not the default. The second run must give the same answer, so a write of
+    // 0, false or an empty text that did nothing would show. A write that raises must leave the other value in the field.
     var
         Failed: Boolean;
+        Held: Text;
 
     procedure FieldNo(Name: Text): Integer
     begin
@@ -109,6 +112,12 @@ codeunit 96148 "REC FRef Convert Cells"
             Fresh(Rec, F, Field);
             Failed := not TryVar(F, M, V);
             R[I, 2] := Outcome(F, M, not Failed);
+            Filled(Rec, F, Field);
+            Failed := not TryBool(F, M, X);
+            R[I, 1] += Again(F, M, R[I, 1]);
+            Filled(Rec, F, Field);
+            Failed := not TryVar(F, M, V);
+            R[I, 2] += Again(F, M, R[I, 2]);
         end;
         exit(Merge(R));
     end;
@@ -146,6 +155,12 @@ codeunit 96148 "REC FRef Convert Cells"
             Fresh(Rec, F, Field);
             Failed := not TryVar(F, M, V);
             R[I, 2] := Outcome(F, M, not Failed);
+            Filled(Rec, F, Field);
+            Failed := not TryInt(F, M, X);
+            R[I, 1] += Again(F, M, R[I, 1]);
+            Filled(Rec, F, Field);
+            Failed := not TryVar(F, M, V);
+            R[I, 2] += Again(F, M, R[I, 2]);
         end;
         exit(Merge(R));
     end;
@@ -183,6 +198,12 @@ codeunit 96148 "REC FRef Convert Cells"
             Fresh(Rec, F, Field);
             Failed := not TryVar(F, M, V);
             R[I, 2] := Outcome(F, M, not Failed);
+            Filled(Rec, F, Field);
+            Failed := not TryBig(F, M, X);
+            R[I, 1] += Again(F, M, R[I, 1]);
+            Filled(Rec, F, Field);
+            Failed := not TryVar(F, M, V);
+            R[I, 2] += Again(F, M, R[I, 2]);
         end;
         exit(Merge(R));
     end;
@@ -220,6 +241,12 @@ codeunit 96148 "REC FRef Convert Cells"
             Fresh(Rec, F, Field);
             Failed := not TryVar(F, M, V);
             R[I, 2] := Outcome(F, M, not Failed);
+            Filled(Rec, F, Field);
+            Failed := not TryDec(F, M, X);
+            R[I, 1] += Again(F, M, R[I, 1]);
+            Filled(Rec, F, Field);
+            Failed := not TryVar(F, M, V);
+            R[I, 2] += Again(F, M, R[I, 2]);
         end;
         exit(Merge(R));
     end;
@@ -257,6 +284,12 @@ codeunit 96148 "REC FRef Convert Cells"
             Fresh(Rec, F, Field);
             Failed := not TryVar(F, M, V);
             R[I, 2] := Outcome(F, M, not Failed);
+            Filled(Rec, F, Field);
+            Failed := not TryOpt(F, M, X);
+            R[I, 1] += Again(F, M, R[I, 1]);
+            Filled(Rec, F, Field);
+            Failed := not TryVar(F, M, V);
+            R[I, 2] += Again(F, M, R[I, 2]);
         end;
         exit(Merge(R));
     end;
@@ -294,6 +327,12 @@ codeunit 96148 "REC FRef Convert Cells"
             Fresh(Rec, F, Field);
             Failed := not TryVar(F, M, V);
             R[I, 2] := Outcome(F, M, not Failed);
+            Filled(Rec, F, Field);
+            Failed := not TryEnum(F, M, X);
+            R[I, 1] += Again(F, M, R[I, 1]);
+            Filled(Rec, F, Field);
+            Failed := not TryVar(F, M, V);
+            R[I, 2] += Again(F, M, R[I, 2]);
         end;
         exit(Merge(R));
     end;
@@ -331,6 +370,12 @@ codeunit 96148 "REC FRef Convert Cells"
             Fresh(Rec, F, Field);
             Failed := not TryVar(F, M, V);
             R[I, 2] := Outcome(F, M, not Failed);
+            Filled(Rec, F, Field);
+            Failed := not TryChr(F, M, X);
+            R[I, 1] += Again(F, M, R[I, 1]);
+            Filled(Rec, F, Field);
+            Failed := not TryVar(F, M, V);
+            R[I, 2] += Again(F, M, R[I, 2]);
         end;
         exit(Merge(R));
     end;
@@ -368,6 +413,12 @@ codeunit 96148 "REC FRef Convert Cells"
             Fresh(Rec, F, Field);
             Failed := not TryVar(F, M, V);
             R[I, 2] := Outcome(F, M, not Failed);
+            Filled(Rec, F, Field);
+            Failed := not TryByt(F, M, X);
+            R[I, 1] += Again(F, M, R[I, 1]);
+            Filled(Rec, F, Field);
+            Failed := not TryVar(F, M, V);
+            R[I, 2] += Again(F, M, R[I, 2]);
         end;
         exit(Merge(R));
     end;
@@ -405,6 +456,12 @@ codeunit 96148 "REC FRef Convert Cells"
             Fresh(Rec, F, Field);
             Failed := not TryVar(F, M, V);
             R[I, 2] := Outcome(F, M, not Failed);
+            Filled(Rec, F, Field);
+            Failed := not TryDat(F, M, X);
+            R[I, 1] += Again(F, M, R[I, 1]);
+            Filled(Rec, F, Field);
+            Failed := not TryVar(F, M, V);
+            R[I, 2] += Again(F, M, R[I, 2]);
         end;
         exit(Merge(R));
     end;
@@ -442,6 +499,12 @@ codeunit 96148 "REC FRef Convert Cells"
             Fresh(Rec, F, Field);
             Failed := not TryVar(F, M, V);
             R[I, 2] := Outcome(F, M, not Failed);
+            Filled(Rec, F, Field);
+            Failed := not TryTim(F, M, X);
+            R[I, 1] += Again(F, M, R[I, 1]);
+            Filled(Rec, F, Field);
+            Failed := not TryVar(F, M, V);
+            R[I, 2] += Again(F, M, R[I, 2]);
         end;
         exit(Merge(R));
     end;
@@ -479,6 +542,12 @@ codeunit 96148 "REC FRef Convert Cells"
             Fresh(Rec, F, Field);
             Failed := not TryVar(F, M, V);
             R[I, 2] := Outcome(F, M, not Failed);
+            Filled(Rec, F, Field);
+            Failed := not TryDT(F, M, X);
+            R[I, 1] += Again(F, M, R[I, 1]);
+            Filled(Rec, F, Field);
+            Failed := not TryVar(F, M, V);
+            R[I, 2] += Again(F, M, R[I, 2]);
         end;
         exit(Merge(R));
     end;
@@ -516,6 +585,12 @@ codeunit 96148 "REC FRef Convert Cells"
             Fresh(Rec, F, Field);
             Failed := not TryVar(F, M, V);
             R[I, 2] := Outcome(F, M, not Failed);
+            Filled(Rec, F, Field);
+            Failed := not TryDur(F, M, X);
+            R[I, 1] += Again(F, M, R[I, 1]);
+            Filled(Rec, F, Field);
+            Failed := not TryVar(F, M, V);
+            R[I, 2] += Again(F, M, R[I, 2]);
         end;
         exit(Merge(R));
     end;
@@ -553,6 +628,12 @@ codeunit 96148 "REC FRef Convert Cells"
             Fresh(Rec, F, Field);
             Failed := not TryVar(F, M, V);
             R[I, 2] := Outcome(F, M, not Failed);
+            Filled(Rec, F, Field);
+            Failed := not TryGui(F, M, X);
+            R[I, 1] += Again(F, M, R[I, 1]);
+            Filled(Rec, F, Field);
+            Failed := not TryVar(F, M, V);
+            R[I, 2] += Again(F, M, R[I, 2]);
         end;
         exit(Merge(R));
     end;
@@ -590,6 +671,12 @@ codeunit 96148 "REC FRef Convert Cells"
             Fresh(Rec, F, Field);
             Failed := not TryVar(F, M, V);
             R[I, 2] := Outcome(F, M, not Failed);
+            Filled(Rec, F, Field);
+            Failed := not TryTxt(F, M, X);
+            R[I, 1] += Again(F, M, R[I, 1]);
+            Filled(Rec, F, Field);
+            Failed := not TryVar(F, M, V);
+            R[I, 2] += Again(F, M, R[I, 2]);
         end;
         exit(Merge(R));
     end;
@@ -627,6 +714,12 @@ codeunit 96148 "REC FRef Convert Cells"
             Fresh(Rec, F, Field);
             Failed := not TryVar(F, M, V);
             R[I, 2] := Outcome(F, M, not Failed);
+            Filled(Rec, F, Field);
+            Failed := not TryCod(F, M, X);
+            R[I, 1] += Again(F, M, R[I, 1]);
+            Filled(Rec, F, Field);
+            Failed := not TryVar(F, M, V);
+            R[I, 2] += Again(F, M, R[I, 2]);
         end;
         exit(Merge(R));
     end;
@@ -704,5 +797,42 @@ codeunit 96148 "REC FRef Convert Cells"
         Rec.Open(Database::"ALT Universal");
         F := Rec.Field(FieldNo(Field));
         ClearLastError();
+    end;
+
+    // As Fresh, but every field holds a value that is not its default; `Held` keeps the one of F.
+    local procedure Filled(var Rec: RecordRef; var F: FieldRef; Field: Text)
+    var
+        Row: Record "ALT Universal";
+    begin
+        Row."Integer Field" := 77;
+        Row."BigInteger Field" := 77000000000L;
+        Row."Decimal Field" := 77.25;
+        Row."Duration Field" := 77;
+        Row."Boolean Field" := true;
+        Row."Option Field" := Row."Option Field"::Closed;
+        Row."Status Field" := Row."Status Field"::Closed;
+        Row."Date Field" := 19770707D;
+        Row."Time Field" := 070707T;
+        Row."DateTime Field" := CreateDateTime(19770707D, 070707T);
+        Row."Guid Field" := '{77777777-7777-7777-7777-777777777777}';
+        Row."Code Field" := 'FILLED';
+        Row."Text Field" := 'filled';
+        Clear(Rec);
+        Rec.GetTable(Row);
+        F := Rec.Field(FieldNo(Field));
+        Held := Format(F.Value, 0, 9);
+        ClearLastError();
+    end;
+
+    // The second run of a call: nothing when it agrees with the first, else what it gave.
+    local procedure Again(var F: FieldRef; M: Text; First: Text): Text
+    var
+        Second: Text;
+    begin
+        Second := Outcome(F, M, not Failed);
+        if Second <> First then
+            exit(' [filled field: ' + Second + ']');
+        if Failed and (Format(F.Value, 0, 9) <> Held) then
+            exit(' [filled field: the error left ' + Format(F.Value, 0, 9) + ']');
     end;
 }

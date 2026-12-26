@@ -8,6 +8,10 @@
 //   This file: Boolean, Integer, BigInteger, Decimal and Duration values. "REC FRef Convert Kind Tests": Option, Enum, Char, Byte, Date,
 //   Time, DateTime and Guid values. "REC FRef Convert Text Tests": Text and Code values. "REC FRef Convert Call Tests": other filter
 //   texts, two values, states of the record, Record calls with a Variant and the sources of a text for a Guid field.
+//   Each call runs on a new record and again on one whose field holds another value; both must agree (the helper reports it otherwise).
+// Already pinned elsewhere, one or two values per type: "LT FRC Number Tests", "LT FRC Text Tests", "LT FRC More Tests",
+//   "LT FRC Bool Date Tests", "LT FVR Value Tests" and "LT FVR Date Tests" (datatypes/fieldref/), and "LT Y67 FV Tests"
+//   (recordref-fieldref/fieldref/). This table repeats those cells so that it is complete.
 // An observation reads "<filter> / <value>": GetFilter() after the two filter calls, Format(Value, 0, 9) after the two writes. Only one
 //   part means that all eight calls agree. " ~ " starts a call that differs: r SetRange, f SetFilter, v Value, d Validate; t typed,
 //   v Variant. "E: " starts an error text, with its code behind " | ".
@@ -32,6 +36,8 @@ codeunit 96105 "REC FRef Convert Number Tests"
 
     [Test]
     procedure BoolTrue_IntoEveryFieldType()
+    // CLAIM: the Boolean true converts into Integer, BigInteger, Decimal, Duration, Boolean, Option, Enum, Code, Text; it raises
+    //   for Date, Time, DateTime, Guid.
     var
         Observer: Codeunit "Probe Observer";
         X: Boolean;
@@ -76,6 +82,8 @@ codeunit 96105 "REC FRef Convert Number Tests"
 
     [Test]
     procedure BoolFalse_IntoEveryFieldType()
+    // CLAIM: the Boolean false converts into Integer, BigInteger, Decimal, Duration, Boolean, Option, Enum, Code, Text; it raises
+    //   for Date, Time, DateTime, Guid.
     var
         Observer: Codeunit "Probe Observer";
         X: Boolean;
@@ -120,6 +128,8 @@ codeunit 96105 "REC FRef Convert Number Tests"
 
     [Test]
     procedure Int0_IntoEveryFieldType()
+    // CLAIM: the Integer 0 converts into Integer, BigInteger, Decimal, Duration, Boolean, Option, Enum, Code, Text; it raises for
+    //   Date, Time, DateTime, Guid.
     var
         Observer: Codeunit "Probe Observer";
         X: Integer;
@@ -164,6 +174,8 @@ codeunit 96105 "REC FRef Convert Number Tests"
 
     [Test]
     procedure Int1_IntoEveryFieldType()
+    // CLAIM: the Integer 1 converts into Integer, BigInteger, Decimal, Duration, Boolean, Option, Enum, Code, Text; it raises for
+    //   Date, Time, DateTime, Guid.
     var
         Observer: Codeunit "Probe Observer";
         X: Integer;
@@ -208,6 +220,8 @@ codeunit 96105 "REC FRef Convert Number Tests"
 
     [Test]
     procedure Int5_IntoEveryFieldType()
+    // CLAIM: the Integer 5 converts into Integer, BigInteger, Decimal, Duration, Boolean, Option, Enum, Code, Text; it raises for
+    //   Date, Time, DateTime, Guid.
     var
         Observer: Codeunit "Probe Observer";
         X: Integer;
@@ -252,6 +266,8 @@ codeunit 96105 "REC FRef Convert Number Tests"
 
     [Test]
     procedure Int12_IntoEveryFieldType()
+    // CLAIM: the Integer 12 converts into Integer, BigInteger, Decimal, Duration, Boolean, Option, Enum, Code, Text; it raises for
+    //   Date, Time, DateTime, Guid.
     var
         Observer: Codeunit "Probe Observer";
         X: Integer;
@@ -296,6 +312,8 @@ codeunit 96105 "REC FRef Convert Number Tests"
 
     [Test]
     procedure Int31_IntoEveryFieldType()
+    // CLAIM: the Integer 31 converts into Integer, BigInteger, Decimal, Duration, Boolean, Option, Enum, Code, Text; it raises for
+    //   Date, Time, DateTime, Guid.
     var
         Observer: Codeunit "Probe Observer";
         X: Integer;
@@ -340,6 +358,8 @@ codeunit 96105 "REC FRef Convert Number Tests"
 
     [Test]
     procedure IntMinus3_IntoEveryFieldType()
+    // CLAIM: the Integer -3 converts into Integer, BigInteger, Decimal, Duration, Boolean, Option, Enum, Code, Text; it raises for
+    //   Date, Time, DateTime, Guid.
     var
         Observer: Codeunit "Probe Observer";
         X: Integer;
@@ -384,6 +404,8 @@ codeunit 96105 "REC FRef Convert Number Tests"
 
     [Test]
     procedure Int20260115_IntoEveryFieldType()
+    // CLAIM: the Integer 20260115 converts into Integer, BigInteger, Decimal, Duration, Boolean, Option, Enum, Code, Text; it
+    //   raises for Date, Time, DateTime, Guid.
     var
         Observer: Codeunit "Probe Observer";
         X: Integer;
@@ -428,6 +450,8 @@ codeunit 96105 "REC FRef Convert Number Tests"
 
     [Test]
     procedure IntMax_IntoEveryFieldType()
+    // CLAIM: the Integer 2147483647 converts into Integer, BigInteger, Decimal, Duration, Boolean, Option, Enum, Code, Text; it
+    //   raises for Date, Time, DateTime, Guid.
     var
         Observer: Codeunit "Probe Observer";
         X: Integer;
@@ -472,6 +496,8 @@ codeunit 96105 "REC FRef Convert Number Tests"
 
     [Test]
     procedure Big0_IntoEveryFieldType()
+    // CLAIM: the BigInteger 0 converts into Integer, BigInteger, Decimal, Duration, Boolean, Option, Enum, Code, Text; it raises
+    //   for Date, Time, DateTime, Guid.
     var
         Observer: Codeunit "Probe Observer";
         X: BigInteger;
@@ -516,6 +542,8 @@ codeunit 96105 "REC FRef Convert Number Tests"
 
     [Test]
     procedure Big5_IntoEveryFieldType()
+    // CLAIM: the BigInteger 5 converts into Integer, BigInteger, Decimal, Duration, Boolean, Option, Enum, Code, Text; it raises
+    //   for Date, Time, DateTime, Guid.
     var
         Observer: Codeunit "Probe Observer";
         X: BigInteger;
@@ -560,6 +588,8 @@ codeunit 96105 "REC FRef Convert Number Tests"
 
     [Test]
     procedure Big31_IntoEveryFieldType()
+    // CLAIM: the BigInteger 31 converts into Integer, BigInteger, Decimal, Duration, Boolean, Option, Enum, Code, Text; it raises
+    //   for Date, Time, DateTime, Guid.
     var
         Observer: Codeunit "Probe Observer";
         X: BigInteger;
@@ -604,6 +634,8 @@ codeunit 96105 "REC FRef Convert Number Tests"
 
     [Test]
     procedure Big32_IntoEveryFieldType()
+    // CLAIM: the BigInteger 32 converts into Integer, BigInteger, Decimal, Duration, Boolean, Option, Enum, Code, Text; it raises
+    //   for Date, Time, DateTime, Guid.
     var
         Observer: Codeunit "Probe Observer";
         X: BigInteger;
@@ -648,6 +680,8 @@ codeunit 96105 "REC FRef Convert Number Tests"
 
     [Test]
     procedure BigMinus3_IntoEveryFieldType()
+    // CLAIM: the BigInteger -3 converts into Integer, BigInteger, Decimal, Duration, Boolean, Option, Enum, Code, Text; it raises
+    //   for Date, Time, DateTime, Guid.
     var
         Observer: Codeunit "Probe Observer";
         X: BigInteger;
@@ -692,6 +726,8 @@ codeunit 96105 "REC FRef Convert Number Tests"
 
     [Test]
     procedure Big5000000000_IntoEveryFieldType()
+    // CLAIM: the BigInteger 5000000000L converts into BigInteger, Decimal, Duration, Code, Text; it raises for Integer, Boolean,
+    //   Option, Enum, Date, Time, DateTime, Guid.
     var
         Observer: Codeunit "Probe Observer";
         X: BigInteger;
@@ -736,6 +772,8 @@ codeunit 96105 "REC FRef Convert Number Tests"
 
     [Test]
     procedure Dec0_IntoEveryFieldType()
+    // CLAIM: the Decimal 0 converts into Integer, BigInteger, Decimal, Duration, Boolean, Option, Enum, Code, Text; it raises for
+    //   Date, Time, DateTime, Guid.
     var
         Observer: Codeunit "Probe Observer";
         X: Decimal;
@@ -780,6 +818,8 @@ codeunit 96105 "REC FRef Convert Number Tests"
 
     [Test]
     procedure Dec2_IntoEveryFieldType()
+    // CLAIM: the Decimal 2 converts into Integer, BigInteger, Decimal, Duration, Boolean, Option, Enum, Code, Text; it raises for
+    //   Date, Time, DateTime, Guid.
     var
         Observer: Codeunit "Probe Observer";
         X: Decimal;
@@ -824,6 +864,8 @@ codeunit 96105 "REC FRef Convert Number Tests"
 
     [Test]
     procedure Dec31_IntoEveryFieldType()
+    // CLAIM: the Decimal 31 converts into Integer, BigInteger, Decimal, Duration, Boolean, Option, Enum, Code, Text; it raises for
+    //   Date, Time, DateTime, Guid.
     var
         Observer: Codeunit "Probe Observer";
         X: Decimal;
@@ -868,6 +910,8 @@ codeunit 96105 "REC FRef Convert Number Tests"
 
     [Test]
     procedure DecHalf_IntoEveryFieldType()
+    // CLAIM: the Decimal 0.5 converts into Decimal, Code, Text; it raises for Integer, BigInteger, Duration, Boolean, Option,
+    //   Enum, Date, Time, DateTime, Guid.
     var
         Observer: Codeunit "Probe Observer";
         X: Decimal;
@@ -912,6 +956,8 @@ codeunit 96105 "REC FRef Convert Number Tests"
 
     [Test]
     procedure DecMinus1Half_IntoEveryFieldType()
+    // CLAIM: the Decimal -1.5 converts into Decimal, Code, Text; it raises for Integer, BigInteger, Duration, Boolean, Option,
+    //   Enum, Date, Time, DateTime, Guid.
     var
         Observer: Codeunit "Probe Observer";
         X: Decimal;
@@ -956,6 +1002,8 @@ codeunit 96105 "REC FRef Convert Number Tests"
 
     [Test]
     procedure Dec1000_IntoEveryFieldType()
+    // CLAIM: the Decimal 1000 converts into Integer, BigInteger, Decimal, Duration, Boolean, Option, Enum, Code, Text; it raises
+    //   for Date, Time, DateTime, Guid.
     var
         Observer: Codeunit "Probe Observer";
         X: Decimal;
@@ -1000,6 +1048,8 @@ codeunit 96105 "REC FRef Convert Number Tests"
 
     [Test]
     procedure Dec1000Half_IntoEveryFieldType()
+    // CLAIM: the Decimal 1000.5 converts into Decimal, Code, Text; it raises for Integer, BigInteger, Duration, Boolean, Option,
+    //   Enum, Date, Time, DateTime, Guid.
     var
         Observer: Codeunit "Probe Observer";
         X: Decimal;
@@ -1044,6 +1094,8 @@ codeunit 96105 "REC FRef Convert Number Tests"
 
     [Test]
     procedure DecTwoPoint50_IntoEveryFieldType()
+    // CLAIM: the Decimal 2.50 converts into Decimal, Code, Text; it raises for Integer, BigInteger, Duration, Boolean, Option,
+    //   Enum, Date, Time, DateTime, Guid.
     var
         Observer: Codeunit "Probe Observer";
         X: Decimal;
@@ -1088,6 +1140,8 @@ codeunit 96105 "REC FRef Convert Number Tests"
 
     [Test]
     procedure Dec3Billion_IntoEveryFieldType()
+    // CLAIM: the Decimal 3000000000.0 converts into BigInteger, Decimal, Duration, Code, Text; it raises for Integer, Boolean,
+    //   Option, Enum, Date, Time, DateTime, Guid.
     var
         Observer: Codeunit "Probe Observer";
         X: Decimal;
@@ -1132,6 +1186,8 @@ codeunit 96105 "REC FRef Convert Number Tests"
 
     [Test]
     procedure Dur1500_IntoEveryFieldType()
+    // CLAIM: the Duration 1500 converts into Integer, BigInteger, Decimal, Duration, Boolean, Option, Enum, Text; it raises for
+    //   Date, Time, DateTime, Guid, Code.
     var
         Observer: Codeunit "Probe Observer";
         X: Duration;
@@ -1176,6 +1232,8 @@ codeunit 96105 "REC FRef Convert Number Tests"
 
     [Test]
     procedure Dur0_IntoEveryFieldType()
+    // CLAIM: the Duration 0 converts into Integer, BigInteger, Decimal, Duration, Boolean, Option, Enum, Code, Text; it raises for
+    //   Date, Time, DateTime, Guid.
     var
         Observer: Codeunit "Probe Observer";
         X: Duration;
@@ -1220,6 +1278,8 @@ codeunit 96105 "REC FRef Convert Number Tests"
 
     [Test]
     procedure Dur31_IntoEveryFieldType()
+    // CLAIM: the Duration 31 converts into Integer, BigInteger, Decimal, Duration, Boolean, Option, Enum, Code, Text; it raises
+    //   for Date, Time, DateTime, Guid.
     var
         Observer: Codeunit "Probe Observer";
         X: Duration;
@@ -1264,6 +1324,8 @@ codeunit 96105 "REC FRef Convert Number Tests"
 
     [Test]
     procedure Dur5000000000_IntoEveryFieldType()
+    // CLAIM: the Duration 5000000000L converts into BigInteger, Decimal, Duration, Text; it raises for Integer, Boolean, Option,
+    //   Enum, Date, Time, DateTime, Guid, Code.
     var
         Observer: Codeunit "Probe Observer";
         X: Duration;

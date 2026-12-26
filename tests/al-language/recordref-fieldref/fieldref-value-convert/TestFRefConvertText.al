@@ -26,6 +26,8 @@ codeunit 96107 "REC FRef Convert Text Tests"
 
     [Test]
     procedure TxtEmpty_IntoEveryFieldType()
+    // CLAIM: the Text '' converts into Code, Text; it raises for Integer, BigInteger, Decimal, Duration, Boolean, Option, Enum,
+    //   Date, Time, DateTime, Guid. The calls differ for Guid.
     var
         Observer: Codeunit "Probe Observer";
         X: Text;
@@ -77,6 +79,8 @@ codeunit 96107 "REC FRef Convert Text Tests"
 
     [Test]
     procedure TxtBlank_IntoEveryFieldType()
+    // CLAIM: the Text ' ' converts into Code, Text; it raises for Integer, BigInteger, Decimal, Duration, Boolean, Option, Enum,
+    //   Date, Time, DateTime, Guid. The calls differ for Guid.
     var
         Observer: Codeunit "Probe Observer";
         X: Text;
@@ -128,6 +132,8 @@ codeunit 96107 "REC FRef Convert Text Tests"
 
     [Test]
     procedure TxtXY_IntoEveryFieldType()
+    // CLAIM: the Text 'XY' converts into Code, Text; it raises for Integer, BigInteger, Decimal, Duration, Boolean, Option, Enum,
+    //   Date, Time, DateTime, Guid. The calls differ for Guid.
     var
         Observer: Codeunit "Probe Observer";
         X: Text;
@@ -179,6 +185,8 @@ codeunit 96107 "REC FRef Convert Text Tests"
 
     [Test]
     procedure TxtYes_IntoEveryFieldType()
+    // CLAIM: the Text 'Yes' converts into Code, Text; it raises for Integer, BigInteger, Decimal, Duration, Boolean, Option, Enum,
+    //   Date, Time, DateTime, Guid. The calls differ for Guid.
     var
         Observer: Codeunit "Probe Observer";
         X: Text;
@@ -230,6 +238,8 @@ codeunit 96107 "REC FRef Convert Text Tests"
 
     [Test]
     procedure TxtLowerTrue_IntoEveryFieldType()
+    // CLAIM: the Text 'true' converts into Code, Text; it raises for Integer, BigInteger, Decimal, Duration, Boolean, Option,
+    //   Enum, Date, Time, DateTime, Guid. The calls differ for Guid.
     var
         Observer: Codeunit "Probe Observer";
         X: Text;
@@ -281,6 +291,8 @@ codeunit 96107 "REC FRef Convert Text Tests"
 
     [Test]
     procedure TxtMember_IntoEveryFieldType()
+    // CLAIM: the Text 'Active' converts into Code, Text; it raises for Integer, BigInteger, Decimal, Duration, Boolean, Option,
+    //   Enum, Date, Time, DateTime, Guid. The calls differ for Guid.
     var
         Observer: Codeunit "Probe Observer";
         X: Text;
@@ -332,6 +344,8 @@ codeunit 96107 "REC FRef Convert Text Tests"
 
     [Test]
     procedure TxtDigit0_IntoEveryFieldType()
+    // CLAIM: the Text '0' converts into Integer, BigInteger, Decimal, Duration, Boolean, Option, Enum, Code, Text; it raises for
+    //   Date, Time, DateTime, Guid. The calls differ for Guid.
     var
         Observer: Codeunit "Probe Observer";
         X: Text;
@@ -376,6 +390,8 @@ codeunit 96107 "REC FRef Convert Text Tests"
 
     [Test]
     procedure TxtDigit5_IntoEveryFieldType()
+    // CLAIM: the Text '5' converts into Integer, BigInteger, Decimal, Duration, Boolean, Option, Enum, Code, Text; it raises for
+    //   Date, Time, DateTime, Guid. The calls differ for Guid.
     var
         Observer: Codeunit "Probe Observer";
         X: Text;
@@ -420,6 +436,8 @@ codeunit 96107 "REC FRef Convert Text Tests"
 
     [Test]
     procedure TxtDigits123_IntoEveryFieldType()
+    // CLAIM: the Text '123' converts into Integer, BigInteger, Decimal, Duration, Boolean, Option, Enum, Code, Text; it raises for
+    //   Date, Time, DateTime, Guid. The calls differ for Guid.
     var
         Observer: Codeunit "Probe Observer";
         X: Text;
@@ -464,6 +482,8 @@ codeunit 96107 "REC FRef Convert Text Tests"
 
     [Test]
     procedure TxtLeadingZero_IntoEveryFieldType()
+    // CLAIM: the Text '01' converts into Integer, BigInteger, Decimal, Duration, Boolean, Option, Enum, Code, Text; it raises for
+    //   Date, Time, DateTime, Guid. The calls differ for Guid.
     var
         Observer: Codeunit "Probe Observer";
         X: Text;
@@ -508,6 +528,8 @@ codeunit 96107 "REC FRef Convert Text Tests"
 
     [Test]
     procedure TxtLeadingBlank_IntoEveryFieldType()
+    // CLAIM: the Text ' 1' converts into Integer, BigInteger, Decimal, Duration, Boolean, Option, Enum, Code, Text; it raises for
+    //   Date, Time, DateTime, Guid. The calls differ for Guid.
     var
         Observer: Codeunit "Probe Observer";
         X: Text;
@@ -552,6 +574,8 @@ codeunit 96107 "REC FRef Convert Text Tests"
 
     [Test]
     procedure TxtTrailingBlank_IntoEveryFieldType()
+    // CLAIM: the Text '1 ' converts into Integer, BigInteger, Decimal, Duration, Boolean, Option, Enum, Code, Text; it raises for
+    //   Date, Time, DateTime, Guid. The calls differ for Guid.
     var
         Observer: Codeunit "Probe Observer";
         X: Text;
@@ -596,6 +620,8 @@ codeunit 96107 "REC FRef Convert Text Tests"
 
     [Test]
     procedure TxtMinus1_IntoEveryFieldType()
+    // CLAIM: the Text '-1' converts into Integer, BigInteger, Decimal, Duration, Boolean, Option, Enum, Code, Text; it raises for
+    //   Date, Time, DateTime, Guid. The calls differ for Guid.
     var
         Observer: Codeunit "Probe Observer";
         X: Text;
@@ -640,6 +666,8 @@ codeunit 96107 "REC FRef Convert Text Tests"
 
     [Test]
     procedure TxtPlus1_IntoEveryFieldType()
+    // CLAIM: the Text '+1' converts into Integer, BigInteger, Decimal, Duration, Boolean, Option, Enum, Code, Text; it raises for
+    //   Date, Time, DateTime, Guid. The calls differ for Guid.
     var
         Observer: Codeunit "Probe Observer";
         X: Text;
@@ -684,6 +712,8 @@ codeunit 96107 "REC FRef Convert Text Tests"
 
     [Test]
     procedure TxtMinusBlank1_IntoEveryFieldType()
+    // CLAIM: the Text '- 1' converts into Code, Text; it raises for Integer, BigInteger, Decimal, Duration, Boolean, Option, Enum,
+    //   Date, Time, DateTime, Guid. The calls differ for Guid.
     var
         Observer: Codeunit "Probe Observer";
         X: Text;
@@ -735,6 +765,8 @@ codeunit 96107 "REC FRef Convert Text Tests"
 
     [Test]
     procedure TxtMinus_IntoEveryFieldType()
+    // CLAIM: the Text '-' converts into Code, Text; it raises for Integer, BigInteger, Decimal, Duration, Boolean, Option, Enum,
+    //   Date, Time, DateTime, Guid. The calls differ for Guid.
     var
         Observer: Codeunit "Probe Observer";
         X: Text;
@@ -786,6 +818,8 @@ codeunit 96107 "REC FRef Convert Text Tests"
 
     [Test]
     procedure TxtTrailingMinus_IntoEveryFieldType()
+    // CLAIM: the Text '1-' converts into Decimal, Code, Text; it raises for Integer, BigInteger, Duration, Boolean, Option, Enum,
+    //   Date, Time, DateTime, Guid. The calls differ for Guid.
     var
         Observer: Codeunit "Probe Observer";
         X: Text;
@@ -839,6 +873,8 @@ codeunit 96107 "REC FRef Convert Text Tests"
 
     [Test]
     procedure TxtPoint_IntoEveryFieldType()
+    // CLAIM: the Text '1.5' converts into Decimal, Code, Text; it raises for Integer, BigInteger, Duration, Boolean, Option, Enum,
+    //   Date, Time, DateTime, Guid. The calls differ for Guid.
     var
         Observer: Codeunit "Probe Observer";
         X: Text;
@@ -892,6 +928,8 @@ codeunit 96107 "REC FRef Convert Text Tests"
 
     [Test]
     procedure TxtPointFirst_IntoEveryFieldType()
+    // CLAIM: the Text '.5' converts into Decimal, Code, Text; it raises for Integer, BigInteger, Duration, Boolean, Option, Enum,
+    //   Date, Time, DateTime, Guid. The calls differ for Guid.
     var
         Observer: Codeunit "Probe Observer";
         X: Text;
@@ -945,6 +983,8 @@ codeunit 96107 "REC FRef Convert Text Tests"
 
     [Test]
     procedure TxtPointLast_IntoEveryFieldType()
+    // CLAIM: the Text '5.' converts into Decimal, Code, Text; it raises for Integer, BigInteger, Duration, Boolean, Option, Enum,
+    //   Date, Time, DateTime, Guid. The calls differ for Guid.
     var
         Observer: Codeunit "Probe Observer";
         X: Text;
@@ -998,6 +1038,8 @@ codeunit 96107 "REC FRef Convert Text Tests"
 
     [Test]
     procedure TxtGroup_IntoEveryFieldType()
+    // CLAIM: the Text '1,000' converts into Decimal, Code, Text; it raises for Integer, BigInteger, Duration, Boolean, Option,
+    //   Enum, Date, Time, DateTime, Guid. The calls differ for Guid.
     var
         Observer: Codeunit "Probe Observer";
         X: Text;
@@ -1051,6 +1093,8 @@ codeunit 96107 "REC FRef Convert Text Tests"
 
     [Test]
     procedure TxtOddGroup_IntoEveryFieldType()
+    // CLAIM: the Text '1,5' converts into Decimal, Code, Text; it raises for Integer, BigInteger, Duration, Boolean, Option, Enum,
+    //   Date, Time, DateTime, Guid. The calls differ for Guid.
     var
         Observer: Codeunit "Probe Observer";
         X: Text;
@@ -1104,6 +1148,8 @@ codeunit 96107 "REC FRef Convert Text Tests"
 
     [Test]
     procedure TxtBlankGroup_IntoEveryFieldType()
+    // CLAIM: the Text '1 000' converts into Code, Text; it raises for Integer, BigInteger, Decimal, Duration, Boolean, Option,
+    //   Enum, Date, Time, DateTime, Guid. The calls differ for Guid.
     var
         Observer: Codeunit "Probe Observer";
         X: Text;
@@ -1155,6 +1201,8 @@ codeunit 96107 "REC FRef Convert Text Tests"
 
     [Test]
     procedure TxtParentheses_IntoEveryFieldType()
+    // CLAIM: the Text '(1)' converts into Code, Text; it raises for Integer, BigInteger, Decimal, Duration, Boolean, Option, Enum,
+    //   Date, Time, DateTime, Guid. The calls differ for Guid.
     var
         Observer: Codeunit "Probe Observer";
         X: Text;
@@ -1206,6 +1254,8 @@ codeunit 96107 "REC FRef Convert Text Tests"
 
     [Test]
     procedure TxtExponent_IntoEveryFieldType()
+    // CLAIM: the Text '1e3' converts into Code, Text; it raises for Integer, BigInteger, Decimal, Duration, Boolean, Option, Enum,
+    //   Date, Time, DateTime, Guid. The calls differ for Guid.
     var
         Observer: Codeunit "Probe Observer";
         X: Text;
@@ -1257,6 +1307,8 @@ codeunit 96107 "REC FRef Convert Text Tests"
 
     [Test]
     procedure TxtMaxInt_IntoEveryFieldType()
+    // CLAIM: the Text '2147483647' converts into Integer, BigInteger, Decimal, Duration, Boolean, Option, Enum, Code, Text; it
+    //   raises for Date, Time, DateTime, Guid. The calls differ for Guid.
     var
         Observer: Codeunit "Probe Observer";
         X: Text;
@@ -1301,6 +1353,8 @@ codeunit 96107 "REC FRef Convert Text Tests"
 
     [Test]
     procedure TxtOverInt_IntoEveryFieldType()
+    // CLAIM: the Text '2147483648' converts into BigInteger, Decimal, Duration, Code, Text; it raises for Integer, Boolean,
+    //   Option, Enum, Date, Time, DateTime, Guid. The calls differ for Guid.
     var
         Observer: Codeunit "Probe Observer";
         X: Text;
@@ -1345,6 +1399,8 @@ codeunit 96107 "REC FRef Convert Text Tests"
 
     [Test]
     procedure TxtOverBig_IntoEveryFieldType()
+    // CLAIM: the Text '9223372036854775808' converts into Code, Text; it raises for Integer, BigInteger, Duration, Boolean,
+    //   Option, Enum, Date, Time, DateTime, Guid. The calls differ for Guid.
     var
         Observer: Codeunit "Probe Observer";
         X: Text;
@@ -1387,6 +1443,8 @@ codeunit 96107 "REC FRef Convert Text Tests"
 
     [Test]
     procedure TxtIsoDate_IntoEveryFieldType()
+    // CLAIM: the Text '2026-01-17' converts into Code, Text; it raises for Integer, BigInteger, Decimal, Duration, Boolean,
+    //   Option, Enum, Date, Time, DateTime, Guid. The calls differ for Guid.
     var
         Observer: Codeunit "Probe Observer";
         X: Text;
@@ -1438,6 +1496,8 @@ codeunit 96107 "REC FRef Convert Text Tests"
 
     [Test]
     procedure TxtLocalDate_IntoEveryFieldType()
+    // CLAIM: the Text '01/17/26' converts into Code, Text; it raises for Integer, BigInteger, Decimal, Duration, Boolean, Option,
+    //   Enum, Date, Time, DateTime, Guid. The calls differ for Guid.
     var
         Observer: Codeunit "Probe Observer";
         X: Text;
@@ -1489,6 +1549,8 @@ codeunit 96107 "REC FRef Convert Text Tests"
 
     [Test]
     procedure TxtWorkDateLetter_IntoEveryFieldType()
+    // CLAIM: the Text 'w' converts into Code, Text; it raises for Integer, BigInteger, Decimal, Duration, Boolean, Option, Enum,
+    //   Date, Time, DateTime, Guid. The calls differ for Guid.
     var
         Observer: Codeunit "Probe Observer";
         X: Text;
@@ -1540,6 +1602,8 @@ codeunit 96107 "REC FRef Convert Text Tests"
 
     [Test]
     procedure TxtClockTime_IntoEveryFieldType()
+    // CLAIM: the Text '12:00:00' converts into Code, Text; it raises for Integer, BigInteger, Decimal, Duration, Boolean, Option,
+    //   Enum, Date, Time, DateTime, Guid. The calls differ for Guid.
     var
         Observer: Codeunit "Probe Observer";
         X: Text;
@@ -1591,6 +1655,8 @@ codeunit 96107 "REC FRef Convert Text Tests"
 
     [Test]
     procedure TxtTimeDigits_IntoEveryFieldType()
+    // CLAIM: the Text '120000' converts into Integer, BigInteger, Decimal, Duration, Boolean, Option, Enum, Code, Text; it raises
+    //   for Date, Time, DateTime, Guid. The calls differ for Guid.
     var
         Observer: Codeunit "Probe Observer";
         X: Text;
@@ -1635,6 +1701,8 @@ codeunit 96107 "REC FRef Convert Text Tests"
 
     [Test]
     procedure TxtIsoDateTime_IntoEveryFieldType()
+    // CLAIM: the Text '2026-01-17T12:00:00Z' converts into Code, Text; it raises for Integer, BigInteger, Decimal, Duration,
+    //   Boolean, Option, Enum, Date, Time, DateTime, Guid. The calls differ for Guid.
     var
         Observer: Codeunit "Probe Observer";
         X: Text;
@@ -1686,6 +1754,8 @@ codeunit 96107 "REC FRef Convert Text Tests"
 
     [Test]
     procedure TxtFilterSigns_IntoEveryFieldType()
+    // CLAIM: the Text '1..5' converts into Code, Text; it raises for Integer, BigInteger, Decimal, Duration, Boolean, Option,
+    //   Enum, Date, Time, DateTime, Guid. The calls differ for Guid.
     var
         Observer: Codeunit "Probe Observer";
         X: Text;
@@ -1737,6 +1807,8 @@ codeunit 96107 "REC FRef Convert Text Tests"
 
     [Test]
     procedure TxtGuid_IntoEveryFieldType()
+    // CLAIM: the Text '{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}' converts into Guid, Text; it raises for Integer, BigInteger,
+    //   Decimal, Duration, Boolean, Option, Enum, Date, Time, DateTime, Code. The calls differ for Guid.
     var
         Observer: Codeunit "Probe Observer";
         X: Text;
@@ -1788,6 +1860,8 @@ codeunit 96107 "REC FRef Convert Text Tests"
 
     [Test]
     procedure TxtGuidNoBraces_IntoEveryFieldType()
+    // CLAIM: the Text '1f2e3d4c-5b6a-4978-8695-a4b3c2d1e0f9' converts into Guid, Text; it raises for Integer, BigInteger, Decimal,
+    //   Duration, Boolean, Option, Enum, Date, Time, DateTime, Code. The calls differ for Guid.
     var
         Observer: Codeunit "Probe Observer";
         X: Text;
@@ -1839,6 +1913,8 @@ codeunit 96107 "REC FRef Convert Text Tests"
 
     [Test]
     procedure TxtGuid32_IntoEveryFieldType()
+    // CLAIM: the Text '1F2E3D4C5B6A49788695A4B3C2D1E0F9' converts into Guid, Text; it raises for Integer, BigInteger, Decimal,
+    //   Duration, Boolean, Option, Enum, Date, Time, DateTime, Code. The calls differ for Guid.
     var
         Observer: Codeunit "Probe Observer";
         X: Text;
@@ -1890,6 +1966,8 @@ codeunit 96107 "REC FRef Convert Text Tests"
 
     [Test]
     procedure CodEmpty_IntoEveryFieldType()
+    // CLAIM: the Code '' converts into Code, Text; it raises for Integer, BigInteger, Decimal, Duration, Boolean, Option, Enum,
+    //   Date, Time, DateTime, Guid. The calls differ for Guid.
     var
         Observer: Codeunit "Probe Observer";
         X: Code[50];
@@ -1941,6 +2019,8 @@ codeunit 96107 "REC FRef Convert Text Tests"
 
     [Test]
     procedure CodABC_IntoEveryFieldType()
+    // CLAIM: the Code 'ABC' converts into Code, Text; it raises for Integer, BigInteger, Decimal, Duration, Boolean, Option, Enum,
+    //   Date, Time, DateTime, Guid. The calls differ for Guid.
     var
         Observer: Codeunit "Probe Observer";
         X: Code[50];
@@ -1992,6 +2072,8 @@ codeunit 96107 "REC FRef Convert Text Tests"
 
     [Test]
     procedure CodDigits123_IntoEveryFieldType()
+    // CLAIM: the Code '123' converts into Integer, BigInteger, Decimal, Duration, Boolean, Option, Enum, Code, Text; it raises for
+    //   Date, Time, DateTime, Guid. The calls differ for Guid.
     var
         Observer: Codeunit "Probe Observer";
         X: Code[50];
@@ -2036,6 +2118,8 @@ codeunit 96107 "REC FRef Convert Text Tests"
 
     [Test]
     procedure CodMinus1_IntoEveryFieldType()
+    // CLAIM: the Code '-1' converts into Integer, BigInteger, Decimal, Duration, Boolean, Option, Enum, Code, Text; it raises for
+    //   Date, Time, DateTime, Guid. The calls differ for Guid.
     var
         Observer: Codeunit "Probe Observer";
         X: Code[50];
@@ -2080,6 +2164,8 @@ codeunit 96107 "REC FRef Convert Text Tests"
 
     [Test]
     procedure CodMixed_IntoEveryFieldType()
+    // CLAIM: the Code 'A1' converts into Code, Text; it raises for Integer, BigInteger, Decimal, Duration, Boolean, Option, Enum,
+    //   Date, Time, DateTime, Guid. The calls differ for Guid.
     var
         Observer: Codeunit "Probe Observer";
         X: Code[50];
@@ -2131,6 +2217,8 @@ codeunit 96107 "REC FRef Convert Text Tests"
 
     [Test]
     procedure CodGuid32_IntoEveryFieldType()
+    // CLAIM: the Code '1F2E3D4C5B6A49788695A4B3C2D1E0F9' converts into Guid, Text; it raises for Integer, BigInteger, Decimal,
+    //   Duration, Boolean, Option, Enum, Date, Time, DateTime, Code. The calls differ for Guid, Code.
     var
         Observer: Codeunit "Probe Observer";
         X: Code[50];
