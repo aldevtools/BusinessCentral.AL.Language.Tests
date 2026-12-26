@@ -38,6 +38,7 @@ table 96743 "LT PRW Line"
     end;
 }
 
+// singleinstance-shared-on-purpose: every test of the three codeunits calls Log.Start before it opens a page, and Start clears every value.
 codeunit 96963 "LT PRW Log"
 {
     SingleInstance = true;
