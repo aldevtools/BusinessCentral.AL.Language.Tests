@@ -12,6 +12,7 @@ assert chk.cited_ids('corpus CI run 39418527129): each') == ['39418527129']
 assert chk.cited_ids('see https://github.com/o/r/actions/runs/39418527129') == ['39418527129']
 assert chk.cited_ids('runs 39418527121 and 39418527122') == ['39418527121', '39418527122']
 assert chk.cited_ids('codeunit 1234567890123 no word') == []
+assert chk.cited_ids('the run in https://github.com/o/r/issues/5#issuecomment-8050777093') == []  # a comment id
 assert chk.cited_ids('run 12345') == []
 
 DIFF = '''diff --git a/tests/a.al b/tests/a.al
