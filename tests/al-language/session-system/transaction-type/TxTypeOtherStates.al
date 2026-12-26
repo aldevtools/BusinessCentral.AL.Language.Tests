@@ -6,10 +6,14 @@
 // Probe (al-runner issue 10765): the states beside the cells of record/TxTypeUpdateReport.al, TxTypeNextTestMethod.al,
 //   TxTypeFirstTestMethod.al and "LT DB Duplicate Buffer". No test calls ALTFixtureCleanup: its DeleteAll starts the transaction
 //   whose start is under test.
-//   * A Commit keeps the type after a read and a lock, in a trigger, a subscriber, Codeunit.Run and a TryFunction, in the first test
-//     method of a codeunit and under TransactionModel None.
+//   * A Commit keeps the type after a read, a lock, a query, an isolated storage or a number sequence call and a rollback, in a
+//     trigger, a subscriber, Codeunit.Run, a TryFunction and an asserterror, in the first test method of a codeunit and under
+//     TransactionModel None.
 //   * An Update a test left with a read, a write or a lock, or under AutoRollback, is the type the next test starts with, also when
-//     that one runs under AutoRollback.
+//     that one runs under AutoRollback; also one set in a subscriber, Codeunit.Run, a TryFunction or an asserterror, and one left two
+//     tests before.
+//   * A report without a TransactionType keeps the type when it is the first such report of the codeunit. A later one with nothing
+//     before it in its transaction leaves UpdateNoLocks; after a read, an insert or another report in the transaction it keeps the type.
 //   * Tests under TransactionModel None have a type of their own: one starts with the type the last of them left, whatever a test
 //     between them set, and the test after one starts with UpdateNoLocks.
 //   * After the rollback of an asserterror in a codeunit's first test method a set takes effect: a read, a lock or a write before it,
@@ -18,11 +22,11 @@
 //     and a handler.
 //   * An Update report joins a transaction of type Update that a trigger, a subscriber or a RecordRef used, and commits its row in a
 //     world inside an asserterror for every other type.
-//   Skipped: a test that ends at Snapshot, Browse or Report (it stops the test runner on a local container), LockTable at these types
-//   (it raises), and the type after a report without a TransactionType (it depends on the reports that ran before).
+//   Skipped: a test that ends at Snapshot, Browse or Report (it stops the test runner on a local container) and LockTable at these
+//   types (it raises).
 //   Measured on BC 28.5 (Docker, Linux); 27.5 and 29.0 are left to CI.
 // BC versions: 27.5+
-// Fixtures used: Probe Observer; own table 94025, codeunit 94026, reports 94027 and 94028, page 94029, test codeunits below
+// Fixtures used: Probe Observer; own table 94025, codeunit 94026, reports 94027 and 94028, page 94029, codeunits 94102 and 94110, report and query 94102, test codeunits below
 table 94025 "TxO Row"
 {
     DataClassification = SystemMetadata;
@@ -154,6 +158,54 @@ page 94029 "TxO Commit Page"
     begin
         Commit();
     end;
+}
+
+codeunit 94102 "TxO Setter"
+{
+    trigger OnRun()
+    begin
+        CurrentTransactionType(TransactionType::Update);
+    end;
+
+    [TryFunction]
+    procedure TrySet()
+    begin
+        CurrentTransactionType(TransactionType::Update);
+    end;
+
+    [IntegrationEvent(false, false)]
+    procedure OnSetNow()
+    begin
+    end;
+
+    [EventSubscriber(ObjectType::Codeunit, Codeunit::"TxO Setter", 'OnSetNow', '', false, false)]
+    local procedure SetOnSetNow()
+    begin
+        CurrentTransactionType(TransactionType::Update);
+    end;
+}
+
+codeunit 94110 "TxO Empty"
+{
+}
+
+report 94102 "TxO Plain Report"
+{
+    ProcessingOnly = true;
+    UseRequestPage = false;
+}
+
+query 94102 "TxO Rows"
+{
+    QueryType = Normal;
+
+    elements
+    {
+        dataitem(Row; "TxO Row")
+        {
+            column(EntryNo; "Entry No.") { }
+        }
+    }
 }
 
 codeunit 94030 "TxO Commit Type"
@@ -340,6 +392,148 @@ codeunit 94030 "TxO Commit Type"
     end;
 
     [Test]
+    procedure TxO_UpdateNoLocks_StorageRead_TypeAfterCommit()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Commit();
+        CurrentTransactionType(TransactionType::UpdateNoLocks);
+        if IsolatedStorage.Contains('TxO') then;
+        Commit();
+        Observer.Observe('type', Format(CurrentTransactionType()));
+        Commit();
+        CurrentTransactionType(TransactionType::UpdateNoLocks);
+        Observer.Expect('type', 'UpdateNoLocks');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure TxO_UpdateNoLocks_SequenceExists_TypeAfterCommit()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Commit();
+        CurrentTransactionType(TransactionType::UpdateNoLocks);
+        if NumberSequence.Exists('TxO') then;
+        Commit();
+        Observer.Observe('type', Format(CurrentTransactionType()));
+        Commit();
+        CurrentTransactionType(TransactionType::UpdateNoLocks);
+        Observer.Expect('type', 'UpdateNoLocks');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure TxO_UpdateNoLocks_QueryRead_TypeAfterCommit()
+    var
+        Observer: Codeunit "Probe Observer";
+        RowQuery: Query "TxO Rows";
+    begin
+        Commit();
+        CurrentTransactionType(TransactionType::UpdateNoLocks);
+        RowQuery.Open();
+        if RowQuery.Read() then;
+        RowQuery.Close();
+        Commit();
+        Observer.Observe('type', Format(CurrentTransactionType()));
+        Commit();
+        CurrentTransactionType(TransactionType::UpdateNoLocks);
+        Observer.Expect('type', 'UpdateNoLocks');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure TxO_UpdateNoLocks_Rollback_TypeAfterCommit()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Commit();
+        CurrentTransactionType(TransactionType::UpdateNoLocks);
+        asserterror Error('trapped');
+        Commit();
+        Observer.Observe('type', Format(CurrentTransactionType()));
+        Commit();
+        CurrentTransactionType(TransactionType::UpdateNoLocks);
+        Observer.Expect('type', 'UpdateNoLocks');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure TxO_UpdateNoLocks_EmptyCodeunitRun_TypeAfterCommit()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Commit();
+        CurrentTransactionType(TransactionType::UpdateNoLocks);
+        Codeunit.Run(Codeunit::"TxO Empty");
+        Commit();
+        Observer.Observe('type', Format(CurrentTransactionType()));
+        Commit();
+        CurrentTransactionType(TransactionType::UpdateNoLocks);
+        Observer.Expect('type', 'UpdateNoLocks');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure TxO_UpdateNoLocks_InAssertError_TypeAfterCommit()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Commit();
+        CurrentTransactionType(TransactionType::UpdateNoLocks);
+        asserterror begin
+            Commit();
+            Observer.Observe('type inside', Format(CurrentTransactionType()));
+            Error('trapped');
+        end;
+        Observer.Observe('type', Format(CurrentTransactionType()));
+        Commit();
+        CurrentTransactionType(TransactionType::UpdateNoLocks);
+        Observer.Expect('type inside', 'UpdateNoLocks');
+        Observer.Expect('type', 'UpdateNoLocks');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure TxO_UpdateNoLocks_ReadThenInsert_TypeAfterCommit()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "TxO Row";
+    begin
+        Commit();
+        CurrentTransactionType(TransactionType::UpdateNoLocks);
+        if Row.FindFirst() then;
+        Row."Entry No." := 94029017;
+        Row.Insert();
+        Commit();
+        Observer.Observe('type', Format(CurrentTransactionType()));
+        Commit();
+        CurrentTransactionType(TransactionType::UpdateNoLocks);
+        Observer.Expect('type', 'UpdateNoLocks');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure TxO_UpdateNoLocks_InsertThenModify_TypeAfterCommit()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "TxO Row";
+    begin
+        Commit();
+        CurrentTransactionType(TransactionType::UpdateNoLocks);
+        Row."Entry No." := 94029018;
+        Row.Insert();
+        Row."Other No." := 1;
+        Row.Modify();
+        Commit();
+        Observer.Observe('type', Format(CurrentTransactionType()));
+        Commit();
+        CurrentTransactionType(TransactionType::UpdateNoLocks);
+        Observer.Expect('type', 'UpdateNoLocks');
+        Observer.Verify();
+    end;
+
+    [Test]
     procedure TxO_Update_FieldTrigger_TypeAfterCommit()
     var
         Observer: Codeunit "Probe Observer";
@@ -506,6 +700,148 @@ codeunit 94030 "TxO Commit Type"
     end;
 
     [Test]
+    procedure TxO_Update_StorageRead_TypeAfterCommit()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Commit();
+        CurrentTransactionType(TransactionType::Update);
+        if IsolatedStorage.Contains('TxO') then;
+        Commit();
+        Observer.Observe('type', Format(CurrentTransactionType()));
+        Commit();
+        CurrentTransactionType(TransactionType::UpdateNoLocks);
+        Observer.Expect('type', 'Update');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure TxO_Update_SequenceExists_TypeAfterCommit()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Commit();
+        CurrentTransactionType(TransactionType::Update);
+        if NumberSequence.Exists('TxO') then;
+        Commit();
+        Observer.Observe('type', Format(CurrentTransactionType()));
+        Commit();
+        CurrentTransactionType(TransactionType::UpdateNoLocks);
+        Observer.Expect('type', 'Update');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure TxO_Update_QueryRead_TypeAfterCommit()
+    var
+        Observer: Codeunit "Probe Observer";
+        RowQuery: Query "TxO Rows";
+    begin
+        Commit();
+        CurrentTransactionType(TransactionType::Update);
+        RowQuery.Open();
+        if RowQuery.Read() then;
+        RowQuery.Close();
+        Commit();
+        Observer.Observe('type', Format(CurrentTransactionType()));
+        Commit();
+        CurrentTransactionType(TransactionType::UpdateNoLocks);
+        Observer.Expect('type', 'Update');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure TxO_Update_Rollback_TypeAfterCommit()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Commit();
+        CurrentTransactionType(TransactionType::Update);
+        asserterror Error('trapped');
+        Commit();
+        Observer.Observe('type', Format(CurrentTransactionType()));
+        Commit();
+        CurrentTransactionType(TransactionType::UpdateNoLocks);
+        Observer.Expect('type', 'Update');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure TxO_Update_EmptyCodeunitRun_TypeAfterCommit()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Commit();
+        CurrentTransactionType(TransactionType::Update);
+        Codeunit.Run(Codeunit::"TxO Empty");
+        Commit();
+        Observer.Observe('type', Format(CurrentTransactionType()));
+        Commit();
+        CurrentTransactionType(TransactionType::UpdateNoLocks);
+        Observer.Expect('type', 'Update');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure TxO_Update_InAssertError_TypeAfterCommit()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Commit();
+        CurrentTransactionType(TransactionType::Update);
+        asserterror begin
+            Commit();
+            Observer.Observe('type inside', Format(CurrentTransactionType()));
+            Error('trapped');
+        end;
+        Observer.Observe('type', Format(CurrentTransactionType()));
+        Commit();
+        CurrentTransactionType(TransactionType::UpdateNoLocks);
+        Observer.Expect('type inside', 'Update');
+        Observer.Expect('type', 'Update');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure TxO_Update_ReadThenInsert_TypeAfterCommit()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "TxO Row";
+    begin
+        Commit();
+        CurrentTransactionType(TransactionType::Update);
+        if Row.FindFirst() then;
+        Row."Entry No." := 94029035;
+        Row.Insert();
+        Commit();
+        Observer.Observe('type', Format(CurrentTransactionType()));
+        Commit();
+        CurrentTransactionType(TransactionType::UpdateNoLocks);
+        Observer.Expect('type', 'Update');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure TxO_Update_InsertThenModify_TypeAfterCommit()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "TxO Row";
+    begin
+        Commit();
+        CurrentTransactionType(TransactionType::Update);
+        Row."Entry No." := 94029036;
+        Row.Insert();
+        Row."Other No." := 1;
+        Row.Modify();
+        Commit();
+        Observer.Observe('type', Format(CurrentTransactionType()));
+        Commit();
+        CurrentTransactionType(TransactionType::UpdateNoLocks);
+        Observer.Expect('type', 'Update');
+        Observer.Verify();
+    end;
+
+    [Test]
     procedure TxO_Snapshot_FieldTrigger_TypeAfterCommit()
     var
         Observer: Codeunit "Probe Observer";
@@ -631,6 +967,109 @@ codeunit 94030 "TxO Commit Type"
         Observer.Observe('type', Format(CurrentTransactionType()));
         Commit();
         CurrentTransactionType(TransactionType::UpdateNoLocks);
+        Observer.Expect('type', 'Snapshot');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure TxO_Snapshot_StorageRead_TypeAfterCommit()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Commit();
+        CurrentTransactionType(TransactionType::Snapshot);
+        if IsolatedStorage.Contains('TxO') then;
+        Commit();
+        Observer.Observe('type', Format(CurrentTransactionType()));
+        Commit();
+        CurrentTransactionType(TransactionType::UpdateNoLocks);
+        Observer.Expect('type', 'Snapshot');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure TxO_Snapshot_SequenceExists_TypeAfterCommit()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Commit();
+        CurrentTransactionType(TransactionType::Snapshot);
+        if NumberSequence.Exists('TxO') then;
+        Commit();
+        Observer.Observe('type', Format(CurrentTransactionType()));
+        Commit();
+        CurrentTransactionType(TransactionType::UpdateNoLocks);
+        Observer.Expect('type', 'Snapshot');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure TxO_Snapshot_QueryRead_TypeAfterCommit()
+    var
+        Observer: Codeunit "Probe Observer";
+        RowQuery: Query "TxO Rows";
+    begin
+        Commit();
+        CurrentTransactionType(TransactionType::Snapshot);
+        RowQuery.Open();
+        if RowQuery.Read() then;
+        RowQuery.Close();
+        Commit();
+        Observer.Observe('type', Format(CurrentTransactionType()));
+        Commit();
+        CurrentTransactionType(TransactionType::UpdateNoLocks);
+        Observer.Expect('type', 'Snapshot');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure TxO_Snapshot_Rollback_TypeAfterCommit()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Commit();
+        CurrentTransactionType(TransactionType::Snapshot);
+        asserterror Error('trapped');
+        Commit();
+        Observer.Observe('type', Format(CurrentTransactionType()));
+        Commit();
+        CurrentTransactionType(TransactionType::UpdateNoLocks);
+        Observer.Expect('type', 'Snapshot');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure TxO_Snapshot_EmptyCodeunitRun_TypeAfterCommit()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Commit();
+        CurrentTransactionType(TransactionType::Snapshot);
+        Codeunit.Run(Codeunit::"TxO Empty");
+        Commit();
+        Observer.Observe('type', Format(CurrentTransactionType()));
+        Commit();
+        CurrentTransactionType(TransactionType::UpdateNoLocks);
+        Observer.Expect('type', 'Snapshot');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure TxO_Snapshot_InAssertError_TypeAfterCommit()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Commit();
+        CurrentTransactionType(TransactionType::Snapshot);
+        asserterror begin
+            Commit();
+            Observer.Observe('type inside', Format(CurrentTransactionType()));
+            Error('trapped');
+        end;
+        Observer.Observe('type', Format(CurrentTransactionType()));
+        Commit();
+        CurrentTransactionType(TransactionType::UpdateNoLocks);
+        Observer.Expect('type inside', 'Snapshot');
         Observer.Expect('type', 'Snapshot');
         Observer.Verify();
     end;
@@ -766,6 +1205,109 @@ codeunit 94030 "TxO Commit Type"
     end;
 
     [Test]
+    procedure TxO_Browse_StorageRead_TypeAfterCommit()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Commit();
+        CurrentTransactionType(TransactionType::Browse);
+        if IsolatedStorage.Contains('TxO') then;
+        Commit();
+        Observer.Observe('type', Format(CurrentTransactionType()));
+        Commit();
+        CurrentTransactionType(TransactionType::UpdateNoLocks);
+        Observer.Expect('type', 'Browse');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure TxO_Browse_SequenceExists_TypeAfterCommit()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Commit();
+        CurrentTransactionType(TransactionType::Browse);
+        if NumberSequence.Exists('TxO') then;
+        Commit();
+        Observer.Observe('type', Format(CurrentTransactionType()));
+        Commit();
+        CurrentTransactionType(TransactionType::UpdateNoLocks);
+        Observer.Expect('type', 'Browse');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure TxO_Browse_QueryRead_TypeAfterCommit()
+    var
+        Observer: Codeunit "Probe Observer";
+        RowQuery: Query "TxO Rows";
+    begin
+        Commit();
+        CurrentTransactionType(TransactionType::Browse);
+        RowQuery.Open();
+        if RowQuery.Read() then;
+        RowQuery.Close();
+        Commit();
+        Observer.Observe('type', Format(CurrentTransactionType()));
+        Commit();
+        CurrentTransactionType(TransactionType::UpdateNoLocks);
+        Observer.Expect('type', 'Browse');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure TxO_Browse_Rollback_TypeAfterCommit()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Commit();
+        CurrentTransactionType(TransactionType::Browse);
+        asserterror Error('trapped');
+        Commit();
+        Observer.Observe('type', Format(CurrentTransactionType()));
+        Commit();
+        CurrentTransactionType(TransactionType::UpdateNoLocks);
+        Observer.Expect('type', 'Browse');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure TxO_Browse_EmptyCodeunitRun_TypeAfterCommit()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Commit();
+        CurrentTransactionType(TransactionType::Browse);
+        Codeunit.Run(Codeunit::"TxO Empty");
+        Commit();
+        Observer.Observe('type', Format(CurrentTransactionType()));
+        Commit();
+        CurrentTransactionType(TransactionType::UpdateNoLocks);
+        Observer.Expect('type', 'Browse');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure TxO_Browse_InAssertError_TypeAfterCommit()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Commit();
+        CurrentTransactionType(TransactionType::Browse);
+        asserterror begin
+            Commit();
+            Observer.Observe('type inside', Format(CurrentTransactionType()));
+            Error('trapped');
+        end;
+        Observer.Observe('type', Format(CurrentTransactionType()));
+        Commit();
+        CurrentTransactionType(TransactionType::UpdateNoLocks);
+        Observer.Expect('type inside', 'Browse');
+        Observer.Expect('type', 'Browse');
+        Observer.Verify();
+    end;
+
+    [Test]
     procedure TxO_Report_FieldTrigger_TypeAfterCommit()
     var
         Observer: Codeunit "Probe Observer";
@@ -891,6 +1433,109 @@ codeunit 94030 "TxO Commit Type"
         Observer.Observe('type', Format(CurrentTransactionType()));
         Commit();
         CurrentTransactionType(TransactionType::UpdateNoLocks);
+        Observer.Expect('type', 'Report');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure TxO_Report_StorageRead_TypeAfterCommit()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Commit();
+        CurrentTransactionType(TransactionType::Report);
+        if IsolatedStorage.Contains('TxO') then;
+        Commit();
+        Observer.Observe('type', Format(CurrentTransactionType()));
+        Commit();
+        CurrentTransactionType(TransactionType::UpdateNoLocks);
+        Observer.Expect('type', 'Report');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure TxO_Report_SequenceExists_TypeAfterCommit()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Commit();
+        CurrentTransactionType(TransactionType::Report);
+        if NumberSequence.Exists('TxO') then;
+        Commit();
+        Observer.Observe('type', Format(CurrentTransactionType()));
+        Commit();
+        CurrentTransactionType(TransactionType::UpdateNoLocks);
+        Observer.Expect('type', 'Report');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure TxO_Report_QueryRead_TypeAfterCommit()
+    var
+        Observer: Codeunit "Probe Observer";
+        RowQuery: Query "TxO Rows";
+    begin
+        Commit();
+        CurrentTransactionType(TransactionType::Report);
+        RowQuery.Open();
+        if RowQuery.Read() then;
+        RowQuery.Close();
+        Commit();
+        Observer.Observe('type', Format(CurrentTransactionType()));
+        Commit();
+        CurrentTransactionType(TransactionType::UpdateNoLocks);
+        Observer.Expect('type', 'Report');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure TxO_Report_Rollback_TypeAfterCommit()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Commit();
+        CurrentTransactionType(TransactionType::Report);
+        asserterror Error('trapped');
+        Commit();
+        Observer.Observe('type', Format(CurrentTransactionType()));
+        Commit();
+        CurrentTransactionType(TransactionType::UpdateNoLocks);
+        Observer.Expect('type', 'Report');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure TxO_Report_EmptyCodeunitRun_TypeAfterCommit()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Commit();
+        CurrentTransactionType(TransactionType::Report);
+        Codeunit.Run(Codeunit::"TxO Empty");
+        Commit();
+        Observer.Observe('type', Format(CurrentTransactionType()));
+        Commit();
+        CurrentTransactionType(TransactionType::UpdateNoLocks);
+        Observer.Expect('type', 'Report');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure TxO_Report_InAssertError_TypeAfterCommit()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Commit();
+        CurrentTransactionType(TransactionType::Report);
+        asserterror begin
+            Commit();
+            Observer.Observe('type inside', Format(CurrentTransactionType()));
+            Error('trapped');
+        end;
+        Observer.Observe('type', Format(CurrentTransactionType()));
+        Commit();
+        CurrentTransactionType(TransactionType::UpdateNoLocks);
+        Observer.Expect('type inside', 'Report');
         Observer.Expect('type', 'Report');
         Observer.Verify();
     end;
@@ -1550,6 +2195,179 @@ codeunit 94031 "TxO Type Next Test"
         Commit();
         CurrentTransactionType(TransactionType::UpdateNoLocks);
         Observer.Observe('type', TypeAtStart);
+        Observer.Expect('type', 'Update');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure TxO_Update_Rollback_a_Sets()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Commit();
+        CurrentTransactionType(TransactionType::Update);
+        asserterror Error('trapped');
+    end;
+
+    [Test]
+    procedure TxO_Update_Rollback_b_TypeAtStart()
+    var
+        Observer: Codeunit "Probe Observer";
+        TypeAtStart: Text;
+    begin
+        TypeAtStart := Format(CurrentTransactionType());
+        Commit();
+        CurrentTransactionType(TransactionType::UpdateNoLocks);
+        Observer.Observe('type', TypeAtStart);
+        Observer.Expect('type', 'Update');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure TxO_Update_EmptyCodeunitRun_a_Sets()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Commit();
+        CurrentTransactionType(TransactionType::Update);
+        Codeunit.Run(Codeunit::"TxO Empty");
+    end;
+
+    [Test]
+    procedure TxO_Update_EmptyCodeunitRun_b_TypeAtStart()
+    var
+        Observer: Codeunit "Probe Observer";
+        TypeAtStart: Text;
+    begin
+        TypeAtStart := Format(CurrentTransactionType());
+        Commit();
+        CurrentTransactionType(TransactionType::UpdateNoLocks);
+        Observer.Observe('type', TypeAtStart);
+        Observer.Expect('type', 'Update');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure TxO_Update_SetInCodeunitRun_a_Sets()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Commit();
+        Codeunit.Run(Codeunit::"TxO Setter");
+    end;
+
+    [Test]
+    procedure TxO_Update_SetInCodeunitRun_b_TypeAtStart()
+    var
+        Observer: Codeunit "Probe Observer";
+        TypeAtStart: Text;
+    begin
+        TypeAtStart := Format(CurrentTransactionType());
+        Commit();
+        CurrentTransactionType(TransactionType::UpdateNoLocks);
+        Observer.Observe('type', TypeAtStart);
+        Observer.Expect('type', 'Update');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure TxO_Update_SetInTryFunction_a_Sets()
+    var
+        Observer: Codeunit "Probe Observer";
+        Setter: Codeunit "TxO Setter";
+    begin
+        Commit();
+        Setter.TrySet();
+    end;
+
+    [Test]
+    procedure TxO_Update_SetInTryFunction_b_TypeAtStart()
+    var
+        Observer: Codeunit "Probe Observer";
+        TypeAtStart: Text;
+    begin
+        TypeAtStart := Format(CurrentTransactionType());
+        Commit();
+        CurrentTransactionType(TransactionType::UpdateNoLocks);
+        Observer.Observe('type', TypeAtStart);
+        Observer.Expect('type', 'Update');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure TxO_Update_SetInSubscriber_a_Sets()
+    var
+        Observer: Codeunit "Probe Observer";
+        Setter: Codeunit "TxO Setter";
+    begin
+        Commit();
+        Setter.OnSetNow();
+    end;
+
+    [Test]
+    procedure TxO_Update_SetInSubscriber_b_TypeAtStart()
+    var
+        Observer: Codeunit "Probe Observer";
+        TypeAtStart: Text;
+    begin
+        TypeAtStart := Format(CurrentTransactionType());
+        Commit();
+        CurrentTransactionType(TransactionType::UpdateNoLocks);
+        Observer.Observe('type', TypeAtStart);
+        Observer.Expect('type', 'Update');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure TxO_Update_SetInAssertError_a_Sets()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Commit();
+        asserterror begin
+            CurrentTransactionType(TransactionType::Update);
+            Error('trapped');
+        end;
+    end;
+
+    [Test]
+    procedure TxO_Update_SetInAssertError_b_TypeAtStart()
+    var
+        Observer: Codeunit "Probe Observer";
+        TypeAtStart: Text;
+    begin
+        TypeAtStart := Format(CurrentTransactionType());
+        Commit();
+        CurrentTransactionType(TransactionType::UpdateNoLocks);
+        Observer.Observe('type', TypeAtStart);
+        Observer.Expect('type', 'Update');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure TxO_Update_TwoTestsBefore_a_Sets()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Commit();
+        CurrentTransactionType(TransactionType::Update);
+    end;
+
+    [Test]
+    procedure TxO_Update_TwoTestsBefore_b_Empty()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+    end;
+
+    [Test]
+    procedure TxO_Update_TwoTestsBefore_c_TypeAtStart()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('type', Format(CurrentTransactionType()));
+        Commit();
+        CurrentTransactionType(TransactionType::UpdateNoLocks);
         Observer.Expect('type', 'Update');
         Observer.Verify();
     end;
@@ -2332,6 +3150,40 @@ codeunit 94097 "TxO AutoRollback Commit"
 
     [Test]
     [TransactionModel(TransactionModel::AutoRollback)]
+    procedure TxO_AutoRollback_Commit_AfterReadAndInsert_TextAndCode()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "TxO Row";
+    begin
+        if Row.FindFirst() then;
+        Row."Entry No." := 94029903;
+        Row.Insert();
+        asserterror Commit();
+        Observer.ObserveError('Commit');
+        Observer.Expect('Commit|text', 'Tests cannot call the Commit function if TransactionModel property is set to AutoRollback.');
+        Observer.Expect('Commit|code', 'TestExplicitCommitNotAllowed');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [TransactionModel(TransactionModel::AutoRollback)]
+    procedure TxO_AutoRollback_Commit_AfterQueryRead_TextAndCode()
+    var
+        Observer: Codeunit "Probe Observer";
+        RowQuery: Query "TxO Rows";
+    begin
+        RowQuery.Open();
+        if RowQuery.Read() then;
+        RowQuery.Close();
+        asserterror Commit();
+        Observer.ObserveError('Commit');
+        Observer.Expect('Commit|text', 'Tests cannot call the Commit function if TransactionModel property is set to AutoRollback.');
+        Observer.Expect('Commit|code', 'TestExplicitCommitNotAllowed');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [TransactionModel(TransactionModel::AutoRollback)]
     procedure TxO_AutoRollback_Commit_FieldTrigger_TextAndCode()
     var
         Observer: Codeunit "Probe Observer";
@@ -2669,6 +3521,265 @@ codeunit 94098 "TxO Update Report Tx"
         CurrentTransactionType(TransactionType::UpdateNoLocks);
         Observer.Expect('marker after the run', 'Yes');
         Observer.Expect('marker after a rollback', 'No');
+        Observer.Verify();
+    end;
+}
+
+codeunit 94099 "TxO Plain Report"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+
+    [Test]
+    procedure TxO_PlainReport_FirstOfTheCodeunit_TypeAfter()
+    var
+        Observer: Codeunit "Probe Observer";
+        PlainReport: Report "TxO Plain Report";
+    begin
+        Commit();
+        CurrentTransactionType(TransactionType::Update);
+        PlainReport.Run();
+        Observer.Observe('type', Format(CurrentTransactionType()));
+        Commit();
+        CurrentTransactionType(TransactionType::UpdateNoLocks);
+        Observer.Expect('type', 'Update');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure TxO_PlainReport_LaterAtUpdate_TypeAfter()
+    var
+        Observer: Codeunit "Probe Observer";
+        PlainReport: Report "TxO Plain Report";
+    begin
+        Commit();
+        CurrentTransactionType(TransactionType::Update);
+        PlainReport.Run();
+        Observer.Observe('type', Format(CurrentTransactionType()));
+        Commit();
+        CurrentTransactionType(TransactionType::UpdateNoLocks);
+        Observer.Expect('type', 'UpdateNoLocks');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure TxO_PlainReport_LaterAtSnapshot_TypeAfter()
+    var
+        Observer: Codeunit "Probe Observer";
+        PlainReport: Report "TxO Plain Report";
+    begin
+        Commit();
+        CurrentTransactionType(TransactionType::Snapshot);
+        PlainReport.Run();
+        Observer.Observe('type', Format(CurrentTransactionType()));
+        Commit();
+        CurrentTransactionType(TransactionType::UpdateNoLocks);
+        Observer.Expect('type', 'UpdateNoLocks');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure TxO_PlainReport_LaterAtBrowse_TypeAfter()
+    var
+        Observer: Codeunit "Probe Observer";
+        PlainReport: Report "TxO Plain Report";
+    begin
+        Commit();
+        CurrentTransactionType(TransactionType::Browse);
+        PlainReport.Run();
+        Observer.Observe('type', Format(CurrentTransactionType()));
+        Commit();
+        CurrentTransactionType(TransactionType::UpdateNoLocks);
+        Observer.Expect('type', 'UpdateNoLocks');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure TxO_PlainReport_LaterAtReport_TypeAfter()
+    var
+        Observer: Codeunit "Probe Observer";
+        PlainReport: Report "TxO Plain Report";
+    begin
+        Commit();
+        CurrentTransactionType(TransactionType::Report);
+        PlainReport.Run();
+        Observer.Observe('type', Format(CurrentTransactionType()));
+        Commit();
+        CurrentTransactionType(TransactionType::UpdateNoLocks);
+        Observer.Expect('type', 'UpdateNoLocks');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure TxO_PlainReport_LaterThenCommit_TypeAfter()
+    var
+        Observer: Codeunit "Probe Observer";
+        PlainReport: Report "TxO Plain Report";
+    begin
+        Commit();
+        CurrentTransactionType(TransactionType::Update);
+        PlainReport.Run();
+        Commit();
+        Observer.Observe('type', Format(CurrentTransactionType()));
+        Commit();
+        CurrentTransactionType(TransactionType::UpdateNoLocks);
+        Observer.Expect('type', 'UpdateNoLocks');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure TxO_PlainReport_LaterStatic_TypeAfter()
+    var
+        Observer: Codeunit "Probe Observer";
+        PlainReport: Report "TxO Plain Report";
+    begin
+        Commit();
+        CurrentTransactionType(TransactionType::Update);
+        Report.Run(Report::"TxO Plain Report");
+        Observer.Observe('type', Format(CurrentTransactionType()));
+        Commit();
+        CurrentTransactionType(TransactionType::UpdateNoLocks);
+        Observer.Expect('type', 'UpdateNoLocks');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure TxO_PlainReport_LaterModal_TypeAfter()
+    var
+        Observer: Codeunit "Probe Observer";
+        PlainReport: Report "TxO Plain Report";
+    begin
+        Commit();
+        CurrentTransactionType(TransactionType::Update);
+        PlainReport.RunModal();
+        Observer.Observe('type', Format(CurrentTransactionType()));
+        Commit();
+        CurrentTransactionType(TransactionType::UpdateNoLocks);
+        Observer.Expect('type', 'UpdateNoLocks');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure TxO_PlainReport_LaterAfterARead_TypeAfter()
+    var
+        Observer: Codeunit "Probe Observer";
+        PlainReport: Report "TxO Plain Report";
+        Row: Record "TxO Row";
+    begin
+        Commit();
+        CurrentTransactionType(TransactionType::Update);
+        if Row.FindFirst() then;
+        PlainReport.Run();
+        Observer.Observe('type', Format(CurrentTransactionType()));
+        Commit();
+        CurrentTransactionType(TransactionType::UpdateNoLocks);
+        Observer.Expect('type', 'Update');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure TxO_PlainReport_LaterAfterAnInsert_TypeAfter()
+    var
+        Observer: Codeunit "Probe Observer";
+        PlainReport: Report "TxO Plain Report";
+        Row: Record "TxO Row";
+    begin
+        Commit();
+        CurrentTransactionType(TransactionType::Update);
+        Row."Entry No." := 94029901;
+        Row.Insert();
+        PlainReport.Run();
+        Observer.Observe('type', Format(CurrentTransactionType()));
+        Commit();
+        CurrentTransactionType(TransactionType::UpdateNoLocks);
+        Observer.Expect('type', 'Update');
+        Observer.Verify();
+    end;
+}
+
+codeunit 94103 "TxO Plain Report Twice"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+
+    [Test]
+    procedure TxO_PlainReport_TwiceInOneTransaction_TypeAfterEach()
+    var
+        Observer: Codeunit "Probe Observer";
+        PlainReport: Report "TxO Plain Report";
+    begin
+        Commit();
+        CurrentTransactionType(TransactionType::Update);
+        PlainReport.Run();
+        Observer.Observe('type after the first', Format(CurrentTransactionType()));
+        PlainReport.Run();
+        Observer.Observe('type', Format(CurrentTransactionType()));
+        Commit();
+        CurrentTransactionType(TransactionType::UpdateNoLocks);
+        Observer.Expect('type after the first', 'Update');
+        Observer.Expect('type', 'Update');
+        Observer.Verify();
+    end;
+}
+
+codeunit 94104 "TxO Plain Report NoLocks"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+
+    [Test]
+    procedure TxO_PlainReport_FirstAtUpdateNoLocks_TypeAfter()
+    var
+        Observer: Codeunit "Probe Observer";
+        PlainReport: Report "TxO Plain Report";
+    begin
+        Commit();
+        PlainReport.Run();
+        Observer.Observe('type', Format(CurrentTransactionType()));
+        Commit();
+        CurrentTransactionType(TransactionType::UpdateNoLocks);
+        Observer.Expect('type', 'UpdateNoLocks');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure TxO_PlainReport_FirstAtUpdateAfterOneAtUpdateNoLocks_TypeAfter()
+    var
+        Observer: Codeunit "Probe Observer";
+        PlainReport: Report "TxO Plain Report";
+    begin
+        Commit();
+        CurrentTransactionType(TransactionType::Update);
+        PlainReport.Run();
+        Observer.Observe('type', Format(CurrentTransactionType()));
+        Commit();
+        CurrentTransactionType(TransactionType::UpdateNoLocks);
+        Observer.Expect('type', 'UpdateNoLocks');
+        Observer.Verify();
+    end;
+}
+
+codeunit 94105 "TxO ReadThenWrite Update"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+
+    [Test]
+    procedure FirstTest_ReadThenWrite_SetUpdate_TakesEffect()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "TxO Row";
+    begin
+        asserterror begin
+            if Row.FindFirst() then;
+            Row."Entry No." := 94029902;
+            Row.Insert();
+            Error('trapped');
+        end;
+        CurrentTransactionType(TransactionType::Update);
+        Observer.Observe('type', Format(CurrentTransactionType()));
+        CurrentTransactionType(TransactionType::UpdateNoLocks);
+        Observer.Expect('type', 'Update');
         Observer.Verify();
     end;
 }
