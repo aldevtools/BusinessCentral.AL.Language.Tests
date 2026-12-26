@@ -53,6 +53,51 @@ for f in sorted(os.listdir(cases)):
         expect(hh['expect'] != [], '%s has no @expect line' % f)
         expect(all(c.startswith('AL') for c, _ in hh['expect']), '%s: bad code' % f)
 
+# The order of the diagnostics (order.tsv): the parser, the row logic and the comparison.
+out = ("case.al(14,9): error AL0296: first\n"
+       "case.al(9,3): warning AL0432: not an error\n"
+       "case.al(4,30): error AL0850: second\n"
+       "case.al(4,30): error AL0296: third [/tmp/x/app.json]\n")
+od = mnc.ordered_diagnostics(out)
+expect(od == [('AL0296', '14:9'), ('AL0850', '4:30'), ('AL0296', '4:30')], 'ordered diagnostics keep the printed order, errors only: %r' % od)
+rows = {}
+mnc.add_order_row(rows, 'c1', 27, 16, od)
+mnc.add_order_row(rows, 'c1', 27, 30, od)
+mnc.add_order_row(rows, 'c1', 27, 18, [('AL0850', '4:30'), ('AL0296', '14:9'), ('AL0296', '4:30')])
+expect(len(rows[('c1', 27)]) == 2 and rows[('c1', 27)][0][0] == {16, 30}, 'same codes share a row: %r' % rows)
+text = mnc.format_order(rows)
+expect(mnc.parse_order(text) == rows, 'order file round trip')
+rec = mnc.parse_order(text)[('c1', 27)]
+expect(mnc.check_order(rec, 16, od) == [], 'recorded order passes')
+expect(mnc.check_order(rec, 16, [od[1], od[0], od[2]]) != [], 'another order fails')
+expect(mnc.check_order(rec, 18, od) != [] and mnc.check_order(rec, 18, [('AL0850', '1:1'), ('AL0296', '2:2'), ('AL0296', '3:3')]) == [], 'rows are per AL major; positions are not compared')
+expect(mnc.check_order(rec, None, od) == [], 'unknown AL major accepts any recorded order')
+expect(mnc.check_order(rec, 17, od) != [], 'no row for an AL major is a problem')
+mnc.drop_order_rows(rows, 27, 30)
+expect(rows[('c1', 27)][0][0] == {16} and len(rows[('c1', 27)]) == 2, 'drop forgets one AL major')
+mnc.drop_order_rows(rows, 27, 16)
+mnc.drop_order_rows(rows, 27, 18)
+expect(rows == {}, 'rows without an AL major disappear')
+
+# order.tsv against the cases: no compiler. Every row belongs to a case that applies to its BC major, holds exactly the @expect codes, and has
+# a position for each code. Every case with two or more @expect lines has a row for each BC major (27, 28, 29) it applies to.
+order_file = os.path.join(here, '..', '..', 'tests', 'must-not-compile', 'order.tsv')
+recorded = mnc.parse_order(open(order_file).read())
+heads = {f[:-3]: mnc.parse_header(open(os.path.join(cases, f)).read()) for f in os.listdir(cases) if f.endswith('.al')}
+for (stem, major), rs in recorded.items():
+    if stem not in heads:
+        expect(False, 'order.tsv: no case %s' % stem)
+        continue
+    expect(mnc.applies(heads[stem], major, None), 'order.tsv: %s does not apply to BC %d' % (stem, major))
+    for als, r in rs:
+        expect(als <= {16, 17, 18, 30}, 'order.tsv: %s BC %d: AL majors %r' % (stem, major, als))
+        expect(sorted(c for c, _ in r) == sorted(c for c, _ in heads[stem]['expect']), 'order.tsv: %s BC %d: codes differ from the @expect lines' % (stem, major))
+        expect(all(p != '' and ':' in p for _, p in r), 'order.tsv: %s BC %d: bad position' % (stem, major))
+for stem, hh in heads.items():
+    if len(hh['expect']) > 1:
+        for major in (27, 28, 29):
+            expect(not mnc.applies(hh, major, None) or (stem, major) in recorded, 'order.tsv: no row for %s on BC %d' % (stem, major))
+
 if failures:
     print('FAIL:\n  ' + '\n  '.join(failures))
     sys.exit(1)
