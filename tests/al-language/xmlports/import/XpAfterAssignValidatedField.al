@@ -1,14 +1,16 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/triggers-auto/xmlport/devenv-onafterassignfield-xmlport-trigger
 // Scope: in-scope
 // Fixtures used: Probe Observer (codeunit 69160), ALTFixtureCleanup (60019), Temp Blob (System Application); own tables 59451 and 59452, enum 59451,
-//   codeunits 59451 to 59453, xmlports 59451 to 59482, test codeunits 59454 and 59455.
+//   codeunits 59451 to 59453, xmlports 59451 to 59483, test codeunits 59454 to 59456.
 // local object: the fields' OnValidate triggers and TableRelations, the ports' properties and their OnAfterAssignField triggers are what is under test.
 // Probe: al-runner issues 11634 and 11623. An Xml import into a field with an OnValidate trigger, a TableRelation or subscribers to its validate
 //   events, from a field node with an OnAfterAssignField trigger. XpAfterAssignTableRelation.al has the reporter's shapes of one relation field and one row.
-// Area, as a matrix (names: <port>_<field>_<case> in the Types codeunit, <port>_<case> in the Port codeunit; E = fieldelement, A = fieldattribute):
+// Area, as a matrix (names: <port>_<field>_<case> in the Types codeunit, <port>_<case> in the Port codeunit, both in the Row codeunit,
+//   which holds Break before the last field of a row and AutoUpdate of an existing row; E = fieldelement, A = fieldattribute):
 //   Types ports: 14 field types with OnValidate, a field with subscribers only, one with both, one with neither, and five Code fields with a
 //     TableRelation (with and without OnValidate, ValidateTableRelation = false, conditional, filtered) x a value, a blank value, the trigger sets
-//     another value x stored and temporary table element x with and without the trigger; without the trigger the stored case exists for attributes only.
+//     another value x stored and temporary table element x with and without the trigger.
+//     A Time also as one space and as a self-closing element.
 //   Port ports (Text and Integer field): FieldValidate absent, No, Yes x DefaultFieldsValidation true, false; UseTemporary; AutoReplace and AutoUpdate
 //     with a new and an existing row; AutoSave = false; Direction, Encoding and FormatEvaluate set; a nested table element; an attribute before elements.
 //   What the trigger does: reads, sets its own field, sets another field, clears, validates its own field, Error, Skip, Break, BreakUnbound, Quit.
@@ -20,7 +22,8 @@
 //   TableRelation, OnBeforeValidateEvent, OnValidate, OnAfterValidateEvent; xRec already holds that value). Skip, Break and BreakUnbound do not stop
 //   that validation; Quit and Error do. The field is not validated with FieldValidate = No, without FieldValidate on a port with
 //   DefaultFieldsValidation = false, and on a table element with UseTemporary = true. A blank attribute runs neither OnAfterAssignField nor the
-//   validation; a blank element runs both.
+//   validation; a blank element runs both. A Time
+//   element without text is 00:00:00 (FormatEvaluate = Xml), one of a single space fails the schema check, an attribute of a space is blank.
 // Not covered: a TableRelation to a field of a table extension and validate triggers of a table extension (an app cannot extend its own table);
 //   Format = VariableText and FixedText.
 // singleinstance-shared-on-purpose: every import starts with Log.Reset, and the trace is read by the test that wrote it.
@@ -4536,6 +4539,142 @@ xmlport 59482 "XP AAV Mixed"
         Log: Codeunit "XP AAV Log";
 }
 
+xmlport 59483 "XP AAV E Types Plain"
+{
+    // local object: the shape of this port is under test.
+    Format = Xml;
+    UseRequestPage = false;
+    FormatEvaluate = Xml;
+
+    schema
+    {
+        textelement(Root)
+        {
+            tableelement(Row; "XP AAV Row")
+            {
+                fieldelement(Id; Row.Id)
+                {
+                }
+                fieldelement(FTxt; Row.FTxt)
+                {
+                    MinOccurs = Zero;
+                }
+                fieldelement(FCod; Row.FCod)
+                {
+                    MinOccurs = Zero;
+                }
+                fieldelement(FInt; Row.FInt)
+                {
+                    MinOccurs = Zero;
+                }
+                fieldelement(FDec; Row.FDec)
+                {
+                    MinOccurs = Zero;
+                }
+                fieldelement(FBoo; Row.FBoo)
+                {
+                    MinOccurs = Zero;
+                }
+                fieldelement(FDat; Row.FDat)
+                {
+                    MinOccurs = Zero;
+                }
+                fieldelement(FOpt; Row.FOpt)
+                {
+                    MinOccurs = Zero;
+                }
+                fieldelement(FEnu; Row.FEnu)
+                {
+                    MinOccurs = Zero;
+                }
+                fieldelement(FGui; Row.FGui)
+                {
+                    MinOccurs = Zero;
+                }
+                fieldelement(FBig; Row.FBig)
+                {
+                    MinOccurs = Zero;
+                }
+                fieldelement(FDtm; Row.FDtm)
+                {
+                    MinOccurs = Zero;
+                }
+                fieldelement(FTim; Row.FTim)
+                {
+                    MinOccurs = Zero;
+                }
+                fieldelement(FDur; Row.FDur)
+                {
+                    MinOccurs = Zero;
+                }
+                fieldelement(FDfo; Row.FDfo)
+                {
+                    MinOccurs = Zero;
+                }
+                fieldelement(FSub; Row.FSub)
+                {
+                    MinOccurs = Zero;
+                }
+                fieldelement(FBth; Row.FBth)
+                {
+                    MinOccurs = Zero;
+                }
+                fieldelement(FPln; Row.FPln)
+                {
+                    MinOccurs = Zero;
+                }
+                fieldelement(FRel; Row.FRel)
+                {
+                    MinOccurs = Zero;
+                }
+                fieldelement(FRnv; Row.FRnv)
+                {
+                    MinOccurs = Zero;
+                }
+                fieldelement(FRnc; Row.FRnc)
+                {
+                    MinOccurs = Zero;
+                }
+                fieldelement(FRco; Row.FRco)
+                {
+                    MinOccurs = Zero;
+                }
+                fieldelement(FRwh; Row.FRwh)
+                {
+                    MinOccurs = Zero;
+                }
+                trigger OnAfterInitRecord()
+                begin
+                    Log.Add('Init');
+                end;
+
+                trigger OnBeforeInsertRecord()
+                begin
+                    Log.Add('BI ' + Format(Row.Id) + ':' + Row.FTxt + ':' + Format(Row.FInt));
+                end;
+
+                trigger OnAfterInsertRecord()
+                begin
+                    Log.Add('AI');
+                end;
+
+                trigger OnBeforeModifyRecord()
+                begin
+                    Log.Add('BM ' + Format(Row.Id) + ':' + Row.FTxt + ':' + Format(Row.FInt));
+                end;
+
+                trigger OnAfterModifyRecord()
+                begin
+                    Log.Add('AM');
+                end;
+            }
+        }
+    }
+
+    var
+        Log: Codeunit "XP AAV Log";
+}
+
 codeunit 59454 "XP AAV Types Tests"
 {
     Subtype = Test;
@@ -5329,6 +5468,24 @@ codeunit 59454 "XP AAV Types Tests"
     end;
 
     [Test]
+    procedure XmlPort_AfterAssignValidated_ETypes_FTim_BlankSpace()
+    begin
+        Initialize();
+        Observer.Observe('import', Import(59451, '<Root><Row><Id>1</Id><FTim> </FTim></Row></Root>', 0, '', 0));
+        Observer.Expect('import', 'error Imported XML cannot validate with the schema: The ''FTim'' element is invalid - The value '' '' is invalid according to its datatype ''http://www.w3.org/2001/XMLSchema:time'' - The string '' '' is not a valid Time value.|XmlPortInvalidXml ## 9 FTxt=s FInt=9; ## Init, A.Id 1, V.Id 1, ');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure XmlPort_AfterAssignValidated_ETypes_FTim_SelfClosing()
+    begin
+        Initialize();
+        Observer.Observe('import', Import(59451, '<Root><Row><Id>1</Id><FTim /></Row></Root>', 0, '', 0));
+        Observer.Expect('import', 'ok ## 1 FTim=00:00:00; 9 FTxt=s FInt=9; ## Init, A.Id 1, V.Id 1, A.FTim 00:00:00, V.FTim 00:00:00/00:00:00, BI 1::0, T.Insert 1, AI, ');
+        Observer.Verify();
+    end;
+
+    [Test]
     procedure XmlPort_AfterAssignValidated_ATypes_FTxt_Value()
     begin
         Initialize();
@@ -6058,6 +6215,15 @@ codeunit 59454 "XP AAV Types Tests"
     end;
 
     [Test]
+    procedure XmlPort_AfterAssignValidated_ATypes_FTim_BlankSpace()
+    begin
+        Initialize();
+        Observer.Observe('import', Import(59452, '<Root><Row Id="1" FTim=" " /></Root>', 0, '', 0));
+        Observer.Expect('import', 'ok ## 1; 9 FTxt=s FInt=9; ## Init, A.Id 1, V.Id 1, BI 1::0, T.Insert 1, AI, ');
+        Observer.Verify();
+    end;
+
+    [Test]
     procedure XmlPort_AfterAssignValidated_ATypesPlain_FTxt_Value()
     begin
         Initialize();
@@ -6476,6 +6642,15 @@ codeunit 59454 "XP AAV Types Tests"
     begin
         Initialize();
         Observer.Observe('import', Import(59453, '<Root><Row Id="1" /></Root>', 0, '', 0));
+        Observer.Expect('import', 'ok ## 1; 9 FTxt=s FInt=9; ## Init, V.Id 1, BI 1::0, T.Insert 1, AI, ');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure XmlPort_AfterAssignValidated_ATypesPlain_FTim_BlankSpace()
+    begin
+        Initialize();
+        Observer.Observe('import', Import(59453, '<Root><Row Id="1" FTim=" " /></Root>', 0, '', 0));
         Observer.Expect('import', 'ok ## 1; 9 FTxt=s FInt=9; ## Init, V.Id 1, BI 1::0, T.Insert 1, AI, ');
         Observer.Verify();
     end;
@@ -7147,6 +7322,24 @@ codeunit 59454 "XP AAV Types Tests"
     end;
 
     [Test]
+    procedure XmlPort_AfterAssignValidated_ETypesTemp_FTim_BlankSpace()
+    begin
+        Initialize();
+        Observer.Observe('import', Import(59454, '<Root><Row><Id>1</Id><FTim> </FTim></Row></Root>', 0, '', 0));
+        Observer.Expect('import', 'error Imported XML cannot validate with the schema: The ''FTim'' element is invalid - The value '' '' is invalid according to its datatype ''http://www.w3.org/2001/XMLSchema:time'' - The string '' '' is not a valid Time value.|XmlPortInvalidXml ## 9 FTxt=s FInt=9; ## Init, A.Id 1, ');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure XmlPort_AfterAssignValidated_ETypesTemp_FTim_SelfClosing()
+    begin
+        Initialize();
+        Observer.Observe('import', Import(59454, '<Root><Row><Id>1</Id><FTim /></Row></Root>', 0, '', 0));
+        Observer.Expect('import', 'ok ## 9 FTxt=s FInt=9; ## Init, A.Id 1, A.FTim 00:00:00, BI 1::0, AI, ');
+        Observer.Verify();
+    end;
+
+    [Test]
     procedure XmlPort_AfterAssignValidated_ATypesTemp_FTxt_Value()
     begin
         Initialize();
@@ -7813,6 +8006,15 @@ codeunit 59454 "XP AAV Types Tests"
     end;
 
     [Test]
+    procedure XmlPort_AfterAssignValidated_ATypesTemp_FTim_BlankSpace()
+    begin
+        Initialize();
+        Observer.Observe('import', Import(59455, '<Root><Row Id="1" FTim=" " /></Root>', 0, '', 0));
+        Observer.Expect('import', 'ok ## 9 FTxt=s FInt=9; ## Init, A.Id 1, BI 1::0, AI, ');
+        Observer.Verify();
+    end;
+
+    [Test]
     procedure XmlPort_AfterAssignValidated_ETypesPlainTemp_FTxt_Value()
     begin
         Initialize();
@@ -8231,6 +8433,24 @@ codeunit 59454 "XP AAV Types Tests"
     begin
         Initialize();
         Observer.Observe('import', Import(59456, '<Root><Row><Id>1</Id></Row></Root>', 0, '', 0));
+        Observer.Expect('import', 'ok ## 9 FTxt=s FInt=9; ## Init, BI 1::0, AI, ');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure XmlPort_AfterAssignValidated_ETypesPlainTemp_FTim_BlankSpace()
+    begin
+        Initialize();
+        Observer.Observe('import', Import(59456, '<Root><Row><Id>1</Id><FTim> </FTim></Row></Root>', 0, '', 0));
+        Observer.Expect('import', 'error Imported XML cannot validate with the schema: The ''FTim'' element is invalid - The value '' '' is invalid according to its datatype ''http://www.w3.org/2001/XMLSchema:time'' - The string '' '' is not a valid Time value.|XmlPortInvalidXml ## 9 FTxt=s FInt=9; ## Init, ');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure XmlPort_AfterAssignValidated_ETypesPlainTemp_FTim_SelfClosing()
+    begin
+        Initialize();
+        Observer.Observe('import', Import(59456, '<Root><Row><Id>1</Id><FTim /></Row></Root>', 0, '', 0));
         Observer.Expect('import', 'ok ## 9 FTxt=s FInt=9; ## Init, BI 1::0, AI, ');
         Observer.Verify();
     end;
@@ -8658,6 +8878,456 @@ codeunit 59454 "XP AAV Types Tests"
         Observer.Verify();
     end;
 
+    [Test]
+    procedure XmlPort_AfterAssignValidated_ATypesPlainTemp_FTim_BlankSpace()
+    begin
+        Initialize();
+        Observer.Observe('import', Import(59457, '<Root><Row Id="1" FTim=" " /></Root>', 0, '', 0));
+        Observer.Expect('import', 'ok ## 9 FTxt=s FInt=9; ## Init, BI 1::0, AI, ');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure XmlPort_AfterAssignValidated_ETypesPlain_FTxt_Value()
+    begin
+        Initialize();
+        Observer.Observe('import', Import(59483, '<Root><Row><Id>1</Id><FTxt>n1</FTxt></Row></Root>', 0, '', 0));
+        Observer.Expect('import', 'ok ## 1 FTxt=n1; 9 FTxt=s FInt=9; ## Init, V.Id 1, V.FTxt n1/n1, BI 1:n1:0, T.Insert 1, AI, ');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure XmlPort_AfterAssignValidated_ETypesPlain_FTxt_Blank()
+    begin
+        Initialize();
+        Observer.Observe('import', Import(59483, '<Root><Row><Id>1</Id><FTxt></FTxt></Row></Root>', 0, '', 0));
+        Observer.Expect('import', 'ok ## 1; 9 FTxt=s FInt=9; ## Init, V.Id 1, V.FTxt /, BI 1::0, T.Insert 1, AI, ');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure XmlPort_AfterAssignValidated_ETypesPlain_FCod_Value()
+    begin
+        Initialize();
+        Observer.Observe('import', Import(59483, '<Root><Row><Id>1</Id><FCod>c1</FCod></Row></Root>', 0, '', 0));
+        Observer.Expect('import', 'ok ## 1 FCod=C1; 9 FTxt=s FInt=9; ## Init, V.Id 1, V.FCod C1/C1, BI 1::0, T.Insert 1, AI, ');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure XmlPort_AfterAssignValidated_ETypesPlain_FCod_Blank()
+    begin
+        Initialize();
+        Observer.Observe('import', Import(59483, '<Root><Row><Id>1</Id><FCod></FCod></Row></Root>', 0, '', 0));
+        Observer.Expect('import', 'ok ## 1; 9 FTxt=s FInt=9; ## Init, V.Id 1, V.FCod /, BI 1::0, T.Insert 1, AI, ');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure XmlPort_AfterAssignValidated_ETypesPlain_FInt_Value()
+    begin
+        Initialize();
+        Observer.Observe('import', Import(59483, '<Root><Row><Id>1</Id><FInt>1</FInt></Row></Root>', 0, '', 0));
+        Observer.Expect('import', 'ok ## 1 FInt=1; 9 FTxt=s FInt=9; ## Init, V.Id 1, V.FInt 1/1, BI 1::1, T.Insert 1, AI, ');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure XmlPort_AfterAssignValidated_ETypesPlain_FInt_Blank()
+    begin
+        Initialize();
+        Observer.Observe('import', Import(59483, '<Root><Row><Id>1</Id><FInt></FInt></Row></Root>', 0, '', 0));
+        Observer.Expect('import', 'ok ## 1; 9 FTxt=s FInt=9; ## Init, V.Id 1, V.FInt 0/0, BI 1::0, T.Insert 1, AI, ');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure XmlPort_AfterAssignValidated_ETypesPlain_FDec_Value()
+    begin
+        Initialize();
+        Observer.Observe('import', Import(59483, '<Root><Row><Id>1</Id><FDec>1.5</FDec></Row></Root>', 0, '', 0));
+        Observer.Expect('import', 'ok ## 1 FDec=1.5; 9 FTxt=s FInt=9; ## Init, V.Id 1, V.FDec 1.5/1.5, BI 1::0, T.Insert 1, AI, ');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure XmlPort_AfterAssignValidated_ETypesPlain_FDec_Blank()
+    begin
+        Initialize();
+        Observer.Observe('import', Import(59483, '<Root><Row><Id>1</Id><FDec></FDec></Row></Root>', 0, '', 0));
+        Observer.Expect('import', 'ok ## 1; 9 FTxt=s FInt=9; ## Init, V.Id 1, V.FDec 0/0, BI 1::0, T.Insert 1, AI, ');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure XmlPort_AfterAssignValidated_ETypesPlain_FBoo_Value()
+    begin
+        Initialize();
+        Observer.Observe('import', Import(59483, '<Root><Row><Id>1</Id><FBoo>true</FBoo></Row></Root>', 0, '', 0));
+        Observer.Expect('import', 'ok ## 1 FBoo=true; 9 FTxt=s FInt=9; ## Init, V.Id 1, V.FBoo true/true, BI 1::0, T.Insert 1, AI, ');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure XmlPort_AfterAssignValidated_ETypesPlain_FBoo_Blank()
+    begin
+        Initialize();
+        Observer.Observe('import', Import(59483, '<Root><Row><Id>1</Id><FBoo></FBoo></Row></Root>', 0, '', 0));
+        Observer.Expect('import', 'ok ## 1; 9 FTxt=s FInt=9; ## Init, V.Id 1, V.FBoo false/false, BI 1::0, T.Insert 1, AI, ');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure XmlPort_AfterAssignValidated_ETypesPlain_FDat_Value()
+    begin
+        Initialize();
+        Observer.Observe('import', Import(59483, '<Root><Row><Id>1</Id><FDat>2024-02-03</FDat></Row></Root>', 0, '', 0));
+        Observer.Expect('import', 'ok ## 1 FDat=2024-02-03; 9 FTxt=s FInt=9; ## Init, V.Id 1, V.FDat 2024-02-03/2024-02-03, BI 1::0, T.Insert 1, AI, ');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure XmlPort_AfterAssignValidated_ETypesPlain_FDat_Blank()
+    begin
+        Initialize();
+        Observer.Observe('import', Import(59483, '<Root><Row><Id>1</Id><FDat></FDat></Row></Root>', 0, '', 0));
+        Observer.Expect('import', 'ok ## 1; 9 FTxt=s FInt=9; ## Init, V.Id 1, V.FDat /, BI 1::0, T.Insert 1, AI, ');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure XmlPort_AfterAssignValidated_ETypesPlain_FOpt_Value()
+    begin
+        Initialize();
+        Observer.Observe('import', Import(59483, '<Root><Row><Id>1</Id><FOpt>1</FOpt></Row></Root>', 0, '', 0));
+        Observer.Expect('import', 'ok ## 1 FOpt=1; 9 FTxt=s FInt=9; ## Init, V.Id 1, V.FOpt 1/1, BI 1::0, T.Insert 1, AI, ');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure XmlPort_AfterAssignValidated_ETypesPlain_FOpt_Blank()
+    begin
+        Initialize();
+        Observer.Observe('import', Import(59483, '<Root><Row><Id>1</Id><FOpt></FOpt></Row></Root>', 0, '', 0));
+        Observer.Expect('import', 'ok ## 1; 9 FTxt=s FInt=9; ## Init, V.Id 1, V.FOpt 0/0, BI 1::0, T.Insert 1, AI, ');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure XmlPort_AfterAssignValidated_ETypesPlain_FEnu_Value()
+    begin
+        Initialize();
+        Observer.Observe('import', Import(59483, '<Root><Row><Id>1</Id><FEnu>1</FEnu></Row></Root>', 0, '', 0));
+        Observer.Expect('import', 'ok ## 1 FEnu=1; 9 FTxt=s FInt=9; ## Init, V.Id 1, V.FEnu 1/1, BI 1::0, T.Insert 1, AI, ');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure XmlPort_AfterAssignValidated_ETypesPlain_FEnu_Blank()
+    begin
+        Initialize();
+        Observer.Observe('import', Import(59483, '<Root><Row><Id>1</Id><FEnu></FEnu></Row></Root>', 0, '', 0));
+        Observer.Expect('import', 'ok ## 1; 9 FTxt=s FInt=9; ## Init, V.Id 1, V.FEnu 0/0, BI 1::0, T.Insert 1, AI, ');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure XmlPort_AfterAssignValidated_ETypesPlain_FGui_Value()
+    begin
+        Initialize();
+        Observer.Observe('import', Import(59483, '<Root><Row><Id>1</Id><FGui>{11111111-2222-3333-4444-555555555555}</FGui></Row></Root>', 0, '', 0));
+        Observer.Expect('import', 'ok ## 1 FGui={11111111-2222-3333-4444-555555555555}; 9 FTxt=s FInt=9; ## Init, V.Id 1, V.FGui {11111111-2222-3333-4444-555555555555}/{11111111-2222-3333-4444-555555555555}, BI 1::0, T.Insert 1, AI, ');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure XmlPort_AfterAssignValidated_ETypesPlain_FGui_Blank()
+    begin
+        Initialize();
+        Observer.Observe('import', Import(59483, '<Root><Row><Id>1</Id><FGui></FGui></Row></Root>', 0, '', 0));
+        Observer.Expect('import', 'ok ## 1; 9 FTxt=s FInt=9; ## Init, V.Id 1, V.FGui {00000000-0000-0000-0000-000000000000}/{00000000-0000-0000-0000-000000000000}, BI 1::0, T.Insert 1, AI, ');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure XmlPort_AfterAssignValidated_ETypesPlain_FBig_Value()
+    begin
+        Initialize();
+        Observer.Observe('import', Import(59483, '<Root><Row><Id>1</Id><FBig>5000000000</FBig></Row></Root>', 0, '', 0));
+        Observer.Expect('import', 'ok ## 1 FBig=5000000000; 9 FTxt=s FInt=9; ## Init, V.Id 1, V.FBig 5000000000/5000000000, BI 1::0, T.Insert 1, AI, ');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure XmlPort_AfterAssignValidated_ETypesPlain_FBig_Blank()
+    begin
+        Initialize();
+        Observer.Observe('import', Import(59483, '<Root><Row><Id>1</Id><FBig></FBig></Row></Root>', 0, '', 0));
+        Observer.Expect('import', 'ok ## 1; 9 FTxt=s FInt=9; ## Init, V.Id 1, V.FBig 0/0, BI 1::0, T.Insert 1, AI, ');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure XmlPort_AfterAssignValidated_ETypesPlain_FDtm_Value()
+    begin
+        Initialize();
+        Observer.Observe('import', Import(59483, '<Root><Row><Id>1</Id><FDtm>2024-02-03T04:05:06Z</FDtm></Row></Root>', 0, '', 0));
+        Observer.Expect('import', 'ok ## 1 FDtm=2024-02-03T04:05:06Z; 9 FTxt=s FInt=9; ## Init, V.Id 1, V.FDtm 2024-02-03T04:05:06Z/2024-02-03T04:05:06Z, BI 1::0, T.Insert 1, AI, ');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure XmlPort_AfterAssignValidated_ETypesPlain_FDtm_Blank()
+    begin
+        Initialize();
+        Observer.Observe('import', Import(59483, '<Root><Row><Id>1</Id><FDtm></FDtm></Row></Root>', 0, '', 0));
+        Observer.Expect('import', 'ok ## 1; 9 FTxt=s FInt=9; ## Init, V.Id 1, V.FDtm /, BI 1::0, T.Insert 1, AI, ');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure XmlPort_AfterAssignValidated_ETypesPlain_FTim_Value()
+    begin
+        Initialize();
+        Observer.Observe('import', Import(59483, '<Root><Row><Id>1</Id><FTim>04:05:06</FTim></Row></Root>', 0, '', 0));
+        Observer.Expect('import', 'ok ## 1 FTim=04:05:06; 9 FTxt=s FInt=9; ## Init, V.Id 1, V.FTim 04:05:06/04:05:06, BI 1::0, T.Insert 1, AI, ');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure XmlPort_AfterAssignValidated_ETypesPlain_FTim_Blank()
+    begin
+        Initialize();
+        Observer.Observe('import', Import(59483, '<Root><Row><Id>1</Id><FTim></FTim></Row></Root>', 0, '', 0));
+        Observer.Expect('import', 'ok ## 1 FTim=00:00:00; 9 FTxt=s FInt=9; ## Init, V.Id 1, V.FTim 00:00:00/00:00:00, BI 1::0, T.Insert 1, AI, ');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure XmlPort_AfterAssignValidated_ETypesPlain_FDur_Value()
+    begin
+        Initialize();
+        Observer.Observe('import', Import(59483, '<Root><Row><Id>1</Id><FDur>PT1M</FDur></Row></Root>', 0, '', 0));
+        Observer.Expect('import', 'ok ## 1 FDur=P0DT0H1M0.0S; 9 FTxt=s FInt=9; ## Init, V.Id 1, V.FDur P0DT0H1M0.0S/P0DT0H1M0.0S, BI 1::0, T.Insert 1, AI, ');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure XmlPort_AfterAssignValidated_ETypesPlain_FDur_Blank()
+    begin
+        Initialize();
+        Observer.Observe('import', Import(59483, '<Root><Row><Id>1</Id><FDur></FDur></Row></Root>', 0, '', 0));
+        Observer.Expect('import', 'ok ## 1; 9 FTxt=s FInt=9; ## Init, V.Id 1, V.FDur P0DT0H0M0.0S/P0DT0H0M0.0S, BI 1::0, T.Insert 1, AI, ');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure XmlPort_AfterAssignValidated_ETypesPlain_FDfo_Value()
+    begin
+        Initialize();
+        Observer.Observe('import', Import(59483, '<Root><Row><Id>1</Id><FDfo>1D</FDfo></Row></Root>', 0, '', 0));
+        Observer.Expect('import', 'ok ## 1 FDfo=1D; 9 FTxt=s FInt=9; ## Init, V.Id 1, V.FDfo 1D/1D, BI 1::0, T.Insert 1, AI, ');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure XmlPort_AfterAssignValidated_ETypesPlain_FDfo_Blank()
+    begin
+        Initialize();
+        Observer.Observe('import', Import(59483, '<Root><Row><Id>1</Id><FDfo></FDfo></Row></Root>', 0, '', 0));
+        Observer.Expect('import', 'ok ## 1; 9 FTxt=s FInt=9; ## Init, V.Id 1, V.FDfo /, BI 1::0, T.Insert 1, AI, ');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure XmlPort_AfterAssignValidated_ETypesPlain_FSub_Value()
+    begin
+        Initialize();
+        Observer.Observe('import', Import(59483, '<Root><Row><Id>1</Id><FSub>n1</FSub></Row></Root>', 0, '', 0));
+        Observer.Expect('import', 'ok ## 1 FSub=n1; 9 FTxt=s FInt=9; ## Init, V.Id 1, S.Before n1/n1/0, S.After n1/n1/0, BI 1::0, T.Insert 1, AI, ');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure XmlPort_AfterAssignValidated_ETypesPlain_FSub_Blank()
+    begin
+        Initialize();
+        Observer.Observe('import', Import(59483, '<Root><Row><Id>1</Id><FSub></FSub></Row></Root>', 0, '', 0));
+        Observer.Expect('import', 'ok ## 1; 9 FTxt=s FInt=9; ## Init, V.Id 1, S.Before //0, S.After //0, BI 1::0, T.Insert 1, AI, ');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure XmlPort_AfterAssignValidated_ETypesPlain_FBth_Value()
+    begin
+        Initialize();
+        Observer.Observe('import', Import(59483, '<Root><Row><Id>1</Id><FBth>n1</FBth></Row></Root>', 0, '', 0));
+        Observer.Expect('import', 'ok ## 1 FBth=n1; 9 FTxt=s FInt=9; ## Init, V.Id 1, S.Before n1/n1/0, V.FBth n1/n1, S.After n1/n1/0, BI 1::0, T.Insert 1, AI, ');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure XmlPort_AfterAssignValidated_ETypesPlain_FBth_Blank()
+    begin
+        Initialize();
+        Observer.Observe('import', Import(59483, '<Root><Row><Id>1</Id><FBth></FBth></Row></Root>', 0, '', 0));
+        Observer.Expect('import', 'ok ## 1; 9 FTxt=s FInt=9; ## Init, V.Id 1, S.Before //0, V.FBth /, S.After //0, BI 1::0, T.Insert 1, AI, ');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure XmlPort_AfterAssignValidated_ETypesPlain_FPln_Value()
+    begin
+        Initialize();
+        Observer.Observe('import', Import(59483, '<Root><Row><Id>1</Id><FPln>n1</FPln></Row></Root>', 0, '', 0));
+        Observer.Expect('import', 'ok ## 1 FPln=n1; 9 FTxt=s FInt=9; ## Init, V.Id 1, BI 1::0, T.Insert 1, AI, ');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure XmlPort_AfterAssignValidated_ETypesPlain_FPln_Blank()
+    begin
+        Initialize();
+        Observer.Observe('import', Import(59483, '<Root><Row><Id>1</Id><FPln></FPln></Row></Root>', 0, '', 0));
+        Observer.Expect('import', 'ok ## 1; 9 FTxt=s FInt=9; ## Init, V.Id 1, BI 1::0, T.Insert 1, AI, ');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure XmlPort_AfterAssignValidated_ETypesPlain_FRel_ExistingMissing()
+    begin
+        Initialize();
+        Observer.Observe('import', Import(59483, '<Root><Row><Id>1</Id><FRel>P1</FRel></Row><Row><Id>2</Id><FRel>MISS</FRel></Row></Root>', 0, '', 0));
+        Observer.Expect('import', 'error The field FRel of table XP AAV Row contains a value (MISS) that cannot be found in the related table (XP AAV Rel).|DB:PrimRecordNotFound ## 9 FTxt=s FInt=9; ## Init, V.Id 1, V.FRel P1/P1, BI 1::0, T.Insert 1, AI, Init, V.Id 2, ');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure XmlPort_AfterAssignValidated_ETypesPlain_FRel_ExistingBlank()
+    begin
+        Initialize();
+        Observer.Observe('import', Import(59483, '<Root><Row><Id>1</Id><FRel>P1</FRel></Row><Row><Id>2</Id><FRel></FRel></Row></Root>', 0, '', 0));
+        Observer.Expect('import', 'ok ## 1 FRel=P1; 2; 9 FTxt=s FInt=9; ## Init, V.Id 1, V.FRel P1/P1, BI 1::0, T.Insert 1, AI, Init, V.Id 2, V.FRel /, BI 2::0, T.Insert 2, AI, ');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure XmlPort_AfterAssignValidated_ETypesPlain_FRnv_ExistingMissing()
+    begin
+        Initialize();
+        Observer.Observe('import', Import(59483, '<Root><Row><Id>1</Id><FRnv>P1</FRnv></Row><Row><Id>2</Id><FRnv>MISS</FRnv></Row></Root>', 0, '', 0));
+        Observer.Expect('import', 'error The field FRnv of table XP AAV Row contains a value (MISS) that cannot be found in the related table (XP AAV Rel).|DB:PrimRecordNotFound ## 9 FTxt=s FInt=9; ## Init, V.Id 1, BI 1::0, T.Insert 1, AI, Init, V.Id 2, ');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure XmlPort_AfterAssignValidated_ETypesPlain_FRnv_ExistingBlank()
+    begin
+        Initialize();
+        Observer.Observe('import', Import(59483, '<Root><Row><Id>1</Id><FRnv>P1</FRnv></Row><Row><Id>2</Id><FRnv></FRnv></Row></Root>', 0, '', 0));
+        Observer.Expect('import', 'ok ## 1 FRnv=P1; 2; 9 FTxt=s FInt=9; ## Init, V.Id 1, BI 1::0, T.Insert 1, AI, Init, V.Id 2, BI 2::0, T.Insert 2, AI, ');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure XmlPort_AfterAssignValidated_ETypesPlain_FRnc_ExistingMissing()
+    begin
+        Initialize();
+        Observer.Observe('import', Import(59483, '<Root><Row><Id>1</Id><FRnc>P1</FRnc></Row><Row><Id>2</Id><FRnc>MISS</FRnc></Row></Root>', 0, '', 0));
+        Observer.Expect('import', 'ok ## 1 FRnc=P1; 2 FRnc=MISS; 9 FTxt=s FInt=9; ## Init, V.Id 1, V.FRnc P1/P1, BI 1::0, T.Insert 1, AI, Init, V.Id 2, V.FRnc MISS/MISS, BI 2::0, T.Insert 2, AI, ');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure XmlPort_AfterAssignValidated_ETypesPlain_FRnc_ExistingBlank()
+    begin
+        Initialize();
+        Observer.Observe('import', Import(59483, '<Root><Row><Id>1</Id><FRnc>P1</FRnc></Row><Row><Id>2</Id><FRnc></FRnc></Row></Root>', 0, '', 0));
+        Observer.Expect('import', 'ok ## 1 FRnc=P1; 2; 9 FTxt=s FInt=9; ## Init, V.Id 1, V.FRnc P1/P1, BI 1::0, T.Insert 1, AI, Init, V.Id 2, V.FRnc /, BI 2::0, T.Insert 2, AI, ');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure XmlPort_AfterAssignValidated_ETypesPlain_FRco_ExistingMissing()
+    begin
+        Initialize();
+        Observer.Observe('import', Import(59483, '<Root><Row><Id>1</Id><FOpt>1</FOpt><FRco>P1</FRco></Row><Row><Id>2</Id><FOpt>1</FOpt><FRco>MISS</FRco></Row></Root>', 0, '', 0));
+        Observer.Expect('import', 'error The field FRco of table XP AAV Row contains a value (MISS) that cannot be found in the related table (XP AAV Rel).|DB:PrimRecordNotFound ## 9 FTxt=s FInt=9; ## Init, V.Id 1, V.FOpt 1/1, V.FRco P1/P1, BI 1::0, T.Insert 1, AI, Init, V.Id 2, V.FOpt 1/1, ');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure XmlPort_AfterAssignValidated_ETypesPlain_FRco_ExistingBlank()
+    begin
+        Initialize();
+        Observer.Observe('import', Import(59483, '<Root><Row><Id>1</Id><FOpt>1</FOpt><FRco>P1</FRco></Row><Row><Id>2</Id><FOpt>1</FOpt><FRco></FRco></Row></Root>', 0, '', 0));
+        Observer.Expect('import', 'ok ## 1 FOpt=1 FRco=P1; 2 FOpt=1; 9 FTxt=s FInt=9; ## Init, V.Id 1, V.FOpt 1/1, V.FRco P1/P1, BI 1::0, T.Insert 1, AI, Init, V.Id 2, V.FOpt 1/1, V.FRco /, BI 2::0, T.Insert 2, AI, ');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure XmlPort_AfterAssignValidated_ETypesPlain_FRco_ConditionNotMet()
+    begin
+        Initialize();
+        Observer.Observe('import', Import(59483, '<Root><Row><Id>1</Id><FRco>P1</FRco></Row><Row><Id>2</Id><FRco>MISS</FRco></Row></Root>', 0, '', 0));
+        Observer.Expect('import', 'ok ## 1 FRco=P1; 2 FRco=MISS; 9 FTxt=s FInt=9; ## Init, V.Id 1, V.FRco P1/P1, BI 1::0, T.Insert 1, AI, Init, V.Id 2, V.FRco MISS/MISS, BI 2::0, T.Insert 2, AI, ');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure XmlPort_AfterAssignValidated_ETypesPlain_FRwh_ExistingMissing()
+    begin
+        Initialize();
+        Observer.Observe('import', Import(59483, '<Root><Row><Id>1</Id><FRwh>P1</FRwh></Row><Row><Id>2</Id><FRwh>MISS</FRwh></Row></Root>', 0, '', 0));
+        Observer.Expect('import', 'error The field FRwh of table XP AAV Row contains a value (MISS) that cannot be found in the related table (XP AAV Rel).|DB:NothingInsideFilter ## 9 FTxt=s FInt=9; ## Init, V.Id 1, V.FRwh P1/P1, BI 1::0, T.Insert 1, AI, Init, V.Id 2, ');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure XmlPort_AfterAssignValidated_ETypesPlain_FRwh_ExistingBlank()
+    begin
+        Initialize();
+        Observer.Observe('import', Import(59483, '<Root><Row><Id>1</Id><FRwh>P1</FRwh></Row><Row><Id>2</Id><FRwh></FRwh></Row></Root>', 0, '', 0));
+        Observer.Expect('import', 'ok ## 1 FRwh=P1; 2; 9 FTxt=s FInt=9; ## Init, V.Id 1, V.FRwh P1/P1, BI 1::0, T.Insert 1, AI, Init, V.Id 2, V.FRwh /, BI 2::0, T.Insert 2, AI, ');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure XmlPort_AfterAssignValidated_ETypesPlain_FRwh_FilteredOut()
+    begin
+        Initialize();
+        Observer.Observe('import', Import(59483, '<Root><Row><Id>1</Id><FRwh>P1</FRwh></Row><Row><Id>2</Id><FRwh>B1</FRwh></Row></Root>', 0, '', 0));
+        Observer.Expect('import', 'error The field FRwh of table XP AAV Row contains a value (B1) that cannot be found in the related table (XP AAV Rel).|DB:NothingInsideFilter ## 9 FTxt=s FInt=9; ## Init, V.Id 1, V.FRwh P1/P1, BI 1::0, T.Insert 1, AI, Init, V.Id 2, ');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure XmlPort_AfterAssignValidated_ETypesPlain_Absent()
+    begin
+        Initialize();
+        Observer.Observe('import', Import(59483, '<Root><Row><Id>1</Id></Row></Root>', 0, '', 0));
+        Observer.Expect('import', 'ok ## 1; 9 FTxt=s FInt=9; ## Init, V.Id 1, BI 1::0, T.Insert 1, AI, ');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure XmlPort_AfterAssignValidated_ETypesPlain_FTim_BlankSpace()
+    begin
+        Initialize();
+        Observer.Observe('import', Import(59483, '<Root><Row><Id>1</Id><FTim> </FTim></Row></Root>', 0, '', 0));
+        Observer.Expect('import', 'error Imported XML cannot validate with the schema: The ''FTim'' element is invalid - The value '' '' is invalid according to its datatype ''http://www.w3.org/2001/XMLSchema:time'' - The string '' '' is not a valid Time value.|XmlPortInvalidXml ## 9 FTxt=s FInt=9; ## Init, V.Id 1, ');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure XmlPort_AfterAssignValidated_ETypesPlain_FTim_SelfClosing()
+    begin
+        Initialize();
+        Observer.Observe('import', Import(59483, '<Root><Row><Id>1</Id><FTim /></Row></Root>', 0, '', 0));
+        Observer.Expect('import', 'ok ## 1 FTim=00:00:00; 9 FTxt=s FInt=9; ## Init, V.Id 1, V.FTim 00:00:00/00:00:00, BI 1::0, T.Insert 1, AI, ');
+        Observer.Verify();
+    end;
+
 }
 
 codeunit 59455 "XP AAV Port Tests"
@@ -8828,15 +9498,6 @@ codeunit 59455 "XP AAV Port Tests"
         Initialize();
         Observer.Observe('import', Import(59458, '<Root><Row><Id>1</Id><FTxt>n1</FTxt><FInt>1</FInt></Row><Row><Id>2</Id><FTxt>m1</FTxt><FInt>5</FInt></Row></Root>', 4, 'FInt', 0));
         Observer.Expect('import', 'ok ## 1 FTxt=n1 FInt=1; 2 FTxt=m1 FInt=5; 9 FTxt=s FInt=9; ## Init, A.Id 1, V.Id 1, A.FTxt n1, V.FTxt n1/n1, A.FInt 1, V.FInt 1/1, BI 1:n1:1, T.Insert 1, AI, Init, A.Id 2, V.Id 2, A.FTxt m1, V.FTxt m1/m1, A.FInt 5, V.FInt 5/5, BI 2:m1:5, T.Insert 2, AI, ');
-        Observer.Verify();
-    end;
-
-    [Test]
-    procedure XmlPort_AfterAssignValidated_E_TwoRows_TextBreak()
-    begin
-        Initialize();
-        Observer.Observe('import', Import(59458, '<Root><Row><Id>1</Id><FTxt>n1</FTxt><FInt>1</FInt></Row><Row><Id>2</Id><FTxt>m1</FTxt><FInt>5</FInt></Row></Root>', 5, 'FTxt', 0));
-        Observer.Expect('import', 'ok ## 1 FTxt=n1; 2 FTxt=m1; 9 FTxt=s FInt=9; ## Init, A.Id 1, V.Id 1, A.FTxt n1, V.FTxt n1/n1, BI 1:n1:0, T.Insert 1, AI, Init, A.Id 2, V.Id 2, A.FTxt m1, V.FTxt m1/m1, BI 2:m1:0, T.Insert 2, AI, ');
         Observer.Verify();
     end;
 
@@ -9228,15 +9889,6 @@ codeunit 59455 "XP AAV Port Tests"
     end;
 
     [Test]
-    procedure XmlPort_AfterAssignValidated_ENo_TwoRows_TextBreak()
-    begin
-        Initialize();
-        Observer.Observe('import', Import(59459, '<Root><Row><Id>1</Id><FTxt>n1</FTxt><FInt>1</FInt></Row><Row><Id>2</Id><FTxt>m1</FTxt><FInt>5</FInt></Row></Root>', 5, 'FTxt', 0));
-        Observer.Expect('import', 'ok ## 1 FTxt=n1; 2 FTxt=m1; 9 FTxt=s FInt=9; ## Init, A.Id 1, V.Id 1, A.FTxt n1, BI 1:n1:0, T.Insert 1, AI, Init, A.Id 2, V.Id 2, A.FTxt m1, BI 2:m1:0, T.Insert 2, AI, ');
-        Observer.Verify();
-    end;
-
-    [Test]
     procedure XmlPort_AfterAssignValidated_ENo_TwoRows_TextTriggerValidates()
     begin
         Initialize();
@@ -9332,15 +9984,6 @@ codeunit 59455 "XP AAV Port Tests"
         Initialize();
         Observer.Observe('import', Import(59460, '<Root><Row><Id>1</Id><FTxt>n1</FTxt><FInt>1</FInt></Row><Row><Id>2</Id><FTxt>m1</FTxt><FInt>5</FInt></Row></Root>', 4, 'FTxt', 0));
         Observer.Expect('import', 'ok ## 1 FTxt=n1 FInt=1; 2 FTxt=m1 FInt=5; 9 FTxt=s FInt=9; ## Init, A.Id 1, V.Id 1, A.FTxt n1, V.FTxt n1/n1, A.FInt 1, V.FInt 1/1, BI 1:n1:1, T.Insert 1, AI, Init, A.Id 2, V.Id 2, A.FTxt m1, V.FTxt m1/m1, A.FInt 5, V.FInt 5/5, BI 2:m1:5, T.Insert 2, AI, ');
-        Observer.Verify();
-    end;
-
-    [Test]
-    procedure XmlPort_AfterAssignValidated_EYes_TwoRows_TextBreak()
-    begin
-        Initialize();
-        Observer.Observe('import', Import(59460, '<Root><Row><Id>1</Id><FTxt>n1</FTxt><FInt>1</FInt></Row><Row><Id>2</Id><FTxt>m1</FTxt><FInt>5</FInt></Row></Root>', 5, 'FTxt', 0));
-        Observer.Expect('import', 'ok ## 1 FTxt=n1; 2 FTxt=m1; 9 FTxt=s FInt=9; ## Init, A.Id 1, V.Id 1, A.FTxt n1, V.FTxt n1/n1, BI 1:n1:0, T.Insert 1, AI, Init, A.Id 2, V.Id 2, A.FTxt m1, V.FTxt m1/m1, BI 2:m1:0, T.Insert 2, AI, ');
         Observer.Verify();
     end;
 
@@ -9516,15 +10159,6 @@ codeunit 59455 "XP AAV Port Tests"
     end;
 
     [Test]
-    procedure XmlPort_AfterAssignValidated_EDfvYes_TwoRows_TextBreak()
-    begin
-        Initialize();
-        Observer.Observe('import', Import(59462, '<Root><Row><Id>1</Id><FTxt>n1</FTxt><FInt>1</FInt></Row><Row><Id>2</Id><FTxt>m1</FTxt><FInt>5</FInt></Row></Root>', 5, 'FTxt', 0));
-        Observer.Expect('import', 'ok ## 1 FTxt=n1; 2 FTxt=m1; 9 FTxt=s FInt=9; ## Init, A.Id 1, A.FTxt n1, V.FTxt n1/n1, BI 1:n1:0, T.Insert 1, AI, Init, A.Id 2, A.FTxt m1, V.FTxt m1/m1, BI 2:m1:0, T.Insert 2, AI, ');
-        Observer.Verify();
-    end;
-
-    [Test]
     procedure XmlPort_AfterAssignValidated_EDfvYes_TwoRows_TextTriggerValidates()
     begin
         Initialize();
@@ -9620,15 +10254,6 @@ codeunit 59455 "XP AAV Port Tests"
         Initialize();
         Observer.Observe('import', Import(59463, '<Root><Row><Id>1</Id><FTxt>n1</FTxt><FInt>1</FInt></Row><Row><Id>2</Id><FTxt>m1</FTxt><FInt>5</FInt></Row></Root>', 4, 'FTxt', 0));
         Observer.Expect('import', 'ok ## 1 FTxt=n1 FInt=1; 2 FTxt=m1 FInt=5; 9 FTxt=s FInt=9; ## Init, A.Id 1, A.FTxt n1, A.FInt 1, BI 1:n1:1, T.Insert 1, AI, Init, A.Id 2, A.FTxt m1, A.FInt 5, BI 2:m1:5, T.Insert 2, AI, ');
-        Observer.Verify();
-    end;
-
-    [Test]
-    procedure XmlPort_AfterAssignValidated_EDfvNo_TwoRows_TextBreak()
-    begin
-        Initialize();
-        Observer.Observe('import', Import(59463, '<Root><Row><Id>1</Id><FTxt>n1</FTxt><FInt>1</FInt></Row><Row><Id>2</Id><FTxt>m1</FTxt><FInt>5</FInt></Row></Root>', 5, 'FTxt', 0));
-        Observer.Expect('import', 'ok ## 1 FTxt=n1; 2 FTxt=m1; 9 FTxt=s FInt=9; ## Init, A.Id 1, A.FTxt n1, BI 1:n1:0, T.Insert 1, AI, Init, A.Id 2, A.FTxt m1, BI 2:m1:0, T.Insert 2, AI, ');
         Observer.Verify();
     end;
 
@@ -9732,15 +10357,6 @@ codeunit 59455 "XP AAV Port Tests"
     end;
 
     [Test]
-    procedure XmlPort_AfterAssignValidated_ETemp_TwoRows_TextBreak()
-    begin
-        Initialize();
-        Observer.Observe('import', Import(59464, '<Root><Row><Id>1</Id><FTxt>n1</FTxt><FInt>1</FInt></Row><Row><Id>2</Id><FTxt>m1</FTxt><FInt>5</FInt></Row></Root>', 5, 'FTxt', 0));
-        Observer.Expect('import', 'ok ## 9 FTxt=s FInt=9; ## Init, A.Id 1, A.FTxt n1, BI 1:n1:0, AI, Init, A.Id 2, A.FTxt m1, BI 2:m1:0, AI, ');
-        Observer.Verify();
-    end;
-
-    [Test]
     procedure XmlPort_AfterAssignValidated_ETemp_TwoRows_TextTriggerValidates()
     begin
         Initialize();
@@ -9840,15 +10456,6 @@ codeunit 59455 "XP AAV Port Tests"
     end;
 
     [Test]
-    procedure XmlPort_AfterAssignValidated_ETempYes_TwoRows_TextBreak()
-    begin
-        Initialize();
-        Observer.Observe('import', Import(59465, '<Root><Row><Id>1</Id><FTxt>n1</FTxt><FInt>1</FInt></Row><Row><Id>2</Id><FTxt>m1</FTxt><FInt>5</FInt></Row></Root>', 5, 'FTxt', 0));
-        Observer.Expect('import', 'ok ## 9 FTxt=s FInt=9; ## Init, A.Id 1, A.FTxt n1, BI 1:n1:0, AI, Init, A.Id 2, A.FTxt m1, BI 2:m1:0, AI, ');
-        Observer.Verify();
-    end;
-
-    [Test]
     procedure XmlPort_AfterAssignValidated_ETempYes_TwoRows_TextTriggerValidates()
     begin
         Initialize();
@@ -9944,15 +10551,6 @@ codeunit 59455 "XP AAV Port Tests"
         Initialize();
         Observer.Observe('import', Import(59466, '<Root><Row><Id>1</Id><FTxt>n1</FTxt><FInt>1</FInt></Row><Row><Id>2</Id><FTxt>m1</FTxt><FInt>5</FInt></Row></Root>', 4, 'FTxt', 0));
         Observer.Expect('import', 'ok ## 1 FTxt=n1 FInt=1; 2 FTxt=m1 FInt=5; 9 FTxt=s FInt=9; ## Init, A.Id 1, V.Id 1, A.FTxt n1, V.FTxt n1/n1, A.FInt 1, V.FInt 1/1, BI 1:n1:1, T.Insert 1, AI, Init, A.Id 2, V.Id 2, A.FTxt m1, V.FTxt m1/m1, A.FInt 5, V.FInt 5/5, BI 2:m1:5, T.Insert 2, AI, ');
-        Observer.Verify();
-    end;
-
-    [Test]
-    procedure XmlPort_AfterAssignValidated_EReplace_TwoRows_TextBreak()
-    begin
-        Initialize();
-        Observer.Observe('import', Import(59466, '<Root><Row><Id>1</Id><FTxt>n1</FTxt><FInt>1</FInt></Row><Row><Id>2</Id><FTxt>m1</FTxt><FInt>5</FInt></Row></Root>', 5, 'FTxt', 0));
-        Observer.Expect('import', 'ok ## 1 FTxt=n1; 2 FTxt=m1; 9 FTxt=s FInt=9; ## Init, A.Id 1, V.Id 1, A.FTxt n1, V.FTxt n1/n1, BI 1:n1:0, T.Insert 1, AI, Init, A.Id 2, V.Id 2, A.FTxt m1, V.FTxt m1/m1, BI 2:m1:0, T.Insert 2, AI, ');
         Observer.Verify();
     end;
 
@@ -10200,15 +10798,6 @@ codeunit 59455 "XP AAV Port Tests"
     end;
 
     [Test]
-    procedure XmlPort_AfterAssignValidated_ENoSave_TwoRows_TextBreak()
-    begin
-        Initialize();
-        Observer.Observe('import', Import(59468, '<Root><Row><Id>1</Id><FTxt>n1</FTxt><FInt>1</FInt></Row><Row><Id>2</Id><FTxt>m1</FTxt><FInt>5</FInt></Row></Root>', 5, 'FTxt', 0));
-        Observer.Expect('import', 'ok ## 9 FTxt=s FInt=9; ## Init, A.Id 1, V.Id 1, A.FTxt n1, V.FTxt n1/n1, BI 1:n1:0, AI, Init, A.Id 2, V.Id 2, A.FTxt m1, V.FTxt m1/m1, BI 2:m1:0, AI, ');
-        Observer.Verify();
-    end;
-
-    [Test]
     procedure XmlPort_AfterAssignValidated_ENoSave_TwoRows_TextTriggerValidates()
     begin
         Initialize();
@@ -10331,15 +10920,6 @@ codeunit 59455 "XP AAV Port Tests"
         Initialize();
         Observer.Observe('import', Import(59469, '<Root><Row Id="1" FTxt="n1" FInt="1" /><Row Id="2" FTxt="m1" FInt="5" /></Root>', 4, 'FInt', 0));
         Observer.Expect('import', 'ok ## 1 FTxt=n1 FInt=1; 2 FTxt=m1 FInt=5; 9 FTxt=s FInt=9; ## Init, A.Id 1, V.Id 1, A.FTxt n1, V.FTxt n1/n1, A.FInt 1, V.FInt 1/1, BI 1:n1:1, T.Insert 1, AI, Init, A.Id 2, V.Id 2, A.FTxt m1, V.FTxt m1/m1, A.FInt 5, V.FInt 5/5, BI 2:m1:5, T.Insert 2, AI, ');
-        Observer.Verify();
-    end;
-
-    [Test]
-    procedure XmlPort_AfterAssignValidated_A_TwoRows_TextBreak()
-    begin
-        Initialize();
-        Observer.Observe('import', Import(59469, '<Root><Row Id="1" FTxt="n1" FInt="1" /><Row Id="2" FTxt="m1" FInt="5" /></Root>', 5, 'FTxt', 0));
-        Observer.Expect('import', 'ok ## 1 FTxt=n1; 2 FTxt=m1; 9 FTxt=s FInt=9; ## Init, A.Id 1, V.Id 1, A.FTxt n1, V.FTxt n1/n1, BI 1:n1:0, T.Insert 1, AI, Init, A.Id 2, V.Id 2, A.FTxt m1, V.FTxt m1/m1, BI 2:m1:0, T.Insert 2, AI, ');
         Observer.Verify();
     end;
 
@@ -10641,15 +11221,6 @@ codeunit 59455 "XP AAV Port Tests"
     end;
 
     [Test]
-    procedure XmlPort_AfterAssignValidated_ANo_TwoRows_TextBreak()
-    begin
-        Initialize();
-        Observer.Observe('import', Import(59470, '<Root><Row Id="1" FTxt="n1" FInt="1" /><Row Id="2" FTxt="m1" FInt="5" /></Root>', 5, 'FTxt', 0));
-        Observer.Expect('import', 'ok ## 1 FTxt=n1; 2 FTxt=m1; 9 FTxt=s FInt=9; ## Init, A.Id 1, V.Id 1, A.FTxt n1, BI 1:n1:0, T.Insert 1, AI, Init, A.Id 2, V.Id 2, A.FTxt m1, BI 2:m1:0, T.Insert 2, AI, ');
-        Observer.Verify();
-    end;
-
-    [Test]
     procedure XmlPort_AfterAssignValidated_ANo_TwoRows_TextTriggerValidates()
     begin
         Initialize();
@@ -10745,15 +11316,6 @@ codeunit 59455 "XP AAV Port Tests"
         Initialize();
         Observer.Observe('import', Import(59471, '<Root><Row Id="1" FTxt="n1" FInt="1" /><Row Id="2" FTxt="m1" FInt="5" /></Root>', 4, 'FTxt', 0));
         Observer.Expect('import', 'ok ## 1 FTxt=n1 FInt=1; 2 FTxt=m1 FInt=5; 9 FTxt=s FInt=9; ## Init, A.Id 1, V.Id 1, A.FTxt n1, V.FTxt n1/n1, A.FInt 1, V.FInt 1/1, BI 1:n1:1, T.Insert 1, AI, Init, A.Id 2, V.Id 2, A.FTxt m1, V.FTxt m1/m1, A.FInt 5, V.FInt 5/5, BI 2:m1:5, T.Insert 2, AI, ');
-        Observer.Verify();
-    end;
-
-    [Test]
-    procedure XmlPort_AfterAssignValidated_AYes_TwoRows_TextBreak()
-    begin
-        Initialize();
-        Observer.Observe('import', Import(59471, '<Root><Row Id="1" FTxt="n1" FInt="1" /><Row Id="2" FTxt="m1" FInt="5" /></Root>', 5, 'FTxt', 0));
-        Observer.Expect('import', 'ok ## 1 FTxt=n1; 2 FTxt=m1; 9 FTxt=s FInt=9; ## Init, A.Id 1, V.Id 1, A.FTxt n1, V.FTxt n1/n1, BI 1:n1:0, T.Insert 1, AI, Init, A.Id 2, V.Id 2, A.FTxt m1, V.FTxt m1/m1, BI 2:m1:0, T.Insert 2, AI, ');
         Observer.Verify();
     end;
 
@@ -10929,15 +11491,6 @@ codeunit 59455 "XP AAV Port Tests"
     end;
 
     [Test]
-    procedure XmlPort_AfterAssignValidated_ADfvYes_TwoRows_TextBreak()
-    begin
-        Initialize();
-        Observer.Observe('import', Import(59473, '<Root><Row Id="1" FTxt="n1" FInt="1" /><Row Id="2" FTxt="m1" FInt="5" /></Root>', 5, 'FTxt', 0));
-        Observer.Expect('import', 'ok ## 1 FTxt=n1; 2 FTxt=m1; 9 FTxt=s FInt=9; ## Init, A.Id 1, A.FTxt n1, V.FTxt n1/n1, BI 1:n1:0, T.Insert 1, AI, Init, A.Id 2, A.FTxt m1, V.FTxt m1/m1, BI 2:m1:0, T.Insert 2, AI, ');
-        Observer.Verify();
-    end;
-
-    [Test]
     procedure XmlPort_AfterAssignValidated_ADfvYes_TwoRows_TextTriggerValidates()
     begin
         Initialize();
@@ -11033,15 +11586,6 @@ codeunit 59455 "XP AAV Port Tests"
         Initialize();
         Observer.Observe('import', Import(59474, '<Root><Row Id="1" FTxt="n1" FInt="1" /><Row Id="2" FTxt="m1" FInt="5" /></Root>', 4, 'FTxt', 0));
         Observer.Expect('import', 'ok ## 1 FTxt=n1 FInt=1; 2 FTxt=m1 FInt=5; 9 FTxt=s FInt=9; ## Init, A.Id 1, A.FTxt n1, A.FInt 1, BI 1:n1:1, T.Insert 1, AI, Init, A.Id 2, A.FTxt m1, A.FInt 5, BI 2:m1:5, T.Insert 2, AI, ');
-        Observer.Verify();
-    end;
-
-    [Test]
-    procedure XmlPort_AfterAssignValidated_ADfvNo_TwoRows_TextBreak()
-    begin
-        Initialize();
-        Observer.Observe('import', Import(59474, '<Root><Row Id="1" FTxt="n1" FInt="1" /><Row Id="2" FTxt="m1" FInt="5" /></Root>', 5, 'FTxt', 0));
-        Observer.Expect('import', 'ok ## 1 FTxt=n1; 2 FTxt=m1; 9 FTxt=s FInt=9; ## Init, A.Id 1, A.FTxt n1, BI 1:n1:0, T.Insert 1, AI, Init, A.Id 2, A.FTxt m1, BI 2:m1:0, T.Insert 2, AI, ');
         Observer.Verify();
     end;
 
@@ -11145,15 +11689,6 @@ codeunit 59455 "XP AAV Port Tests"
     end;
 
     [Test]
-    procedure XmlPort_AfterAssignValidated_ATemp_TwoRows_TextBreak()
-    begin
-        Initialize();
-        Observer.Observe('import', Import(59475, '<Root><Row Id="1" FTxt="n1" FInt="1" /><Row Id="2" FTxt="m1" FInt="5" /></Root>', 5, 'FTxt', 0));
-        Observer.Expect('import', 'ok ## 9 FTxt=s FInt=9; ## Init, A.Id 1, A.FTxt n1, BI 1:n1:0, AI, Init, A.Id 2, A.FTxt m1, BI 2:m1:0, AI, ');
-        Observer.Verify();
-    end;
-
-    [Test]
     procedure XmlPort_AfterAssignValidated_ATemp_TwoRows_TextTriggerValidates()
     begin
         Initialize();
@@ -11253,15 +11788,6 @@ codeunit 59455 "XP AAV Port Tests"
     end;
 
     [Test]
-    procedure XmlPort_AfterAssignValidated_ATempYes_TwoRows_TextBreak()
-    begin
-        Initialize();
-        Observer.Observe('import', Import(59476, '<Root><Row Id="1" FTxt="n1" FInt="1" /><Row Id="2" FTxt="m1" FInt="5" /></Root>', 5, 'FTxt', 0));
-        Observer.Expect('import', 'ok ## 9 FTxt=s FInt=9; ## Init, A.Id 1, A.FTxt n1, BI 1:n1:0, AI, Init, A.Id 2, A.FTxt m1, BI 2:m1:0, AI, ');
-        Observer.Verify();
-    end;
-
-    [Test]
     procedure XmlPort_AfterAssignValidated_ATempYes_TwoRows_TextTriggerValidates()
     begin
         Initialize();
@@ -11357,15 +11883,6 @@ codeunit 59455 "XP AAV Port Tests"
         Initialize();
         Observer.Observe('import', Import(59477, '<Root><Row Id="1" FTxt="n1" FInt="1" /><Row Id="2" FTxt="m1" FInt="5" /></Root>', 4, 'FTxt', 0));
         Observer.Expect('import', 'ok ## 1 FTxt=n1 FInt=1; 2 FTxt=m1 FInt=5; 9 FTxt=s FInt=9; ## Init, A.Id 1, V.Id 1, A.FTxt n1, V.FTxt n1/n1, A.FInt 1, V.FInt 1/1, BI 1:n1:1, T.Insert 1, AI, Init, A.Id 2, V.Id 2, A.FTxt m1, V.FTxt m1/m1, A.FInt 5, V.FInt 5/5, BI 2:m1:5, T.Insert 2, AI, ');
-        Observer.Verify();
-    end;
-
-    [Test]
-    procedure XmlPort_AfterAssignValidated_AReplace_TwoRows_TextBreak()
-    begin
-        Initialize();
-        Observer.Observe('import', Import(59477, '<Root><Row Id="1" FTxt="n1" FInt="1" /><Row Id="2" FTxt="m1" FInt="5" /></Root>', 5, 'FTxt', 0));
-        Observer.Expect('import', 'ok ## 1 FTxt=n1; 2 FTxt=m1; 9 FTxt=s FInt=9; ## Init, A.Id 1, V.Id 1, A.FTxt n1, V.FTxt n1/n1, BI 1:n1:0, T.Insert 1, AI, Init, A.Id 2, V.Id 2, A.FTxt m1, V.FTxt m1/m1, BI 2:m1:0, T.Insert 2, AI, ');
         Observer.Verify();
     end;
 
@@ -11496,42 +12013,6 @@ codeunit 59455 "XP AAV Port Tests"
     end;
 
     [Test]
-    procedure XmlPort_AfterAssignValidated_AUpdate_Existing_Value()
-    begin
-        Initialize();
-        Observer.Observe('import', Import(59478, '<Root><Row Id="9" FTxt="n1" FInt="1" /></Root>', 0, '', 0));
-        Observer.Expect('import', 'ok ## 9 FTxt=n1 FInt=1; ## Init, A.Id 9, V.Id 9, A.FTxt n1, V.FTxt n1/n1, A.FInt 1, V.FInt 1/1, BM 9:n1:1, T.Modify 9, AM, ');
-        Observer.Verify();
-    end;
-
-    [Test]
-    procedure XmlPort_AfterAssignValidated_AUpdate_Existing_TextTriggerSets()
-    begin
-        Initialize();
-        Observer.Observe('import', Import(59478, '<Root><Row Id="9" FTxt="n1" FInt="1" /></Root>', 1, 'FTxt', 0));
-        Observer.Expect('import', 'ok ## 9 FTxt=n2 FInt=1; ## Init, A.Id 9, V.Id 9, A.FTxt n1, V.FTxt n2/n2, A.FInt 1, V.FInt 1/1, BM 9:n2:1, T.Modify 9, AM, ');
-        Observer.Verify();
-    end;
-
-    [Test]
-    procedure XmlPort_AfterAssignValidated_AUpdate_Existing_Blank()
-    begin
-        Initialize();
-        Observer.Observe('import', Import(59478, '<Root><Row Id="9" FTxt="" FInt="" /></Root>', 0, '', 0));
-        Observer.Expect('import', 'ok ## 9 FTxt=s FInt=9; ## Init, A.Id 9, V.Id 9, BM 9:s:9, T.Modify 9, AM, ');
-        Observer.Verify();
-    end;
-
-    [Test]
-    procedure XmlPort_AfterAssignValidated_AUpdate_Existing_SameValue()
-    begin
-        Initialize();
-        Observer.Observe('import', Import(59478, '<Root><Row Id="9" FTxt="s" FInt="9" /></Root>', 0, '', 0));
-        Observer.Expect('import', 'ok ## 9 FTxt=s FInt=9; ## Init, A.Id 9, V.Id 9, A.FTxt s, V.FTxt s/s, A.FInt 9, V.FInt 9/9, BM 9:s:9, T.Modify 9, AM, ');
-        Observer.Verify();
-    end;
-
-    [Test]
     procedure XmlPort_AfterAssignValidated_ANoSave_Value()
     begin
         Initialize();
@@ -11609,15 +12090,6 @@ codeunit 59455 "XP AAV Port Tests"
         Initialize();
         Observer.Observe('import', Import(59479, '<Root><Row Id="1" FTxt="n1" FInt="1" /><Row Id="2" FTxt="m1" FInt="5" /></Root>', 4, 'FTxt', 0));
         Observer.Expect('import', 'ok ## 9 FTxt=s FInt=9; ## Init, A.Id 1, V.Id 1, A.FTxt n1, V.FTxt n1/n1, A.FInt 1, V.FInt 1/1, BI 1:n1:1, AI, Init, A.Id 2, V.Id 2, A.FTxt m1, V.FTxt m1/m1, A.FInt 5, V.FInt 5/5, BI 2:m1:5, AI, ');
-        Observer.Verify();
-    end;
-
-    [Test]
-    procedure XmlPort_AfterAssignValidated_ANoSave_TwoRows_TextBreak()
-    begin
-        Initialize();
-        Observer.Observe('import', Import(59479, '<Root><Row Id="1" FTxt="n1" FInt="1" /><Row Id="2" FTxt="m1" FInt="5" /></Root>', 5, 'FTxt', 0));
-        Observer.Expect('import', 'ok ## 9 FTxt=s FInt=9; ## Init, A.Id 1, V.Id 1, A.FTxt n1, V.FTxt n1/n1, BI 1:n1:0, AI, Init, A.Id 2, V.Id 2, A.FTxt m1, V.FTxt m1/m1, BI 2:m1:0, AI, ');
         Observer.Verify();
     end;
 
@@ -11802,15 +12274,6 @@ codeunit 59455 "XP AAV Port Tests"
     end;
 
     [Test]
-    procedure XmlPort_AfterAssignValidated_EKid_TwoRows_TextBreak()
-    begin
-        Initialize();
-        Observer.Observe('import', Import(59481, '<Root><Row><Id>1</Id><FTxt>n1</FTxt><FInt>1</FInt><Kid><Id>51</Id><FTxt>k1</FTxt></Kid></Row><Row><Id>2</Id><FTxt>m1</FTxt><FInt>5</FInt><Kid><Id>52</Id><FTxt>k2</FTxt></Kid></Row></Root>', 5, 'FTxt', 0));
-        Observer.Expect('import', 'ok ## 1 FTxt=n1; 2 FTxt=m1; 9 FTxt=s FInt=9; ## Init, A.Id 1, V.Id 1, A.FTxt n1, V.FTxt n1/n1, BI 1:n1:0, T.Insert 1, AI, Init, A.Id 2, V.Id 2, A.FTxt m1, V.FTxt m1/m1, BI 2:m1:0, T.Insert 2, AI, ');
-        Observer.Verify();
-    end;
-
-    [Test]
     procedure XmlPort_AfterAssignValidated_EKid_TwoRows_TextTriggerValidates()
     begin
         Initialize();
@@ -11870,6 +12333,278 @@ codeunit 59455 "XP AAV Port Tests"
         Initialize();
         Observer.Observe('import', Import(59481, '<Root><Row><Id>1</Id><FTxt>n1</FTxt><FInt>1</FInt><Kid><Id>51</Id><FTxt>k1</FTxt></Kid></Row><Row><Id>2</Id><FTxt>m1</FTxt><FInt>5</FInt><Kid><Id>52</Id><FTxt>k2</FTxt></Kid></Row></Root>', 22, 'FTxt', 0));
         Observer.Expect('import', 'ok ## 1 FTxt=n1 FInt=1; 2 FTxt=m1 FInt=5; 9 FTxt=s FInt=9; 51 FTxt=k1 FInt=88; 52 FTxt=k2 FInt=88; ## Init, A.Id 1, V.Id 1, A.FTxt n1, V.FTxt n1/n1, A.FInt 1, V.FInt 1/1, V.Id 51, A.FTxt k1, V.FTxt k1/k1, T.Insert 51, BI 1:n1:1, T.Insert 1, AI, Init, A.Id 2, V.Id 2, A.FTxt m1, V.FTxt m1/m1, A.FInt 5, V.FInt 5/5, V.Id 52, A.FTxt k2, V.FTxt k2/k2, T.Insert 52, BI 2:m1:5, T.Insert 2, AI, ');
+        Observer.Verify();
+    end;
+
+}
+
+codeunit 59456 "XP AAV Row Tests"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+
+    var
+        Observer: Codeunit "Probe Observer";
+        FixtureCleanup: Codeunit ALTFixtureCleanup;
+
+    local procedure Initialize()
+    var
+        Row: Record "XP AAV Row";
+        Rel: Record "XP AAV Rel";
+    begin
+        FixtureCleanup.Initialize();
+        Rel.DeleteAll();
+        Rel.Code := 'P1';
+        Rel.Insert();
+        Rel.Code := 'P2';
+        Rel.Insert();
+        Rel.Code := 'B1';
+        Rel.Blocked := true;
+        Rel.Insert();
+        Row.DeleteAll();
+        Row.Id := 9;
+        Row.FTxt := 's';
+        Row.FInt := 9;
+        Row.Insert();
+        Commit();
+    end;
+
+    local procedure Rows() Result: Text
+    var
+        Row: Record "XP AAV Row";
+        RecRef: RecordRef;
+        i: Integer;
+    begin
+        if Row.FindSet() then
+            repeat
+                RecRef.GetTable(Row);
+                Result += Format(Row.Id);
+                for i := 2 to 23 do
+                    if not (Format(RecRef.Field(i).Value, 0, 9) in ['', '0', 'false', 'P0DT0H0M0.0S', '{00000000-0000-0000-0000-000000000000}']) then
+                        Result += ' ' + RecRef.Field(i).Name + '=' + Format(RecRef.Field(i).Value, 0, 9);
+                Result += '; ';
+            until Row.Next() = 0;
+    end;
+
+    // One import: outcome ## committed rows ## trace. Row 9 stands in the table before every import.
+    local procedure Import(Port: Integer; Doc: Text; Mode: Integer; FieldName: Text; Route: Integer): Text
+    var
+        Log: Codeunit "XP AAV Log";
+        Outcome: Text;
+    begin
+        Log.Reset(Port, Doc, Mode, FieldName, Route);
+        ClearLastError();
+        if Codeunit.Run(Codeunit::"XP AAV Runner") then
+            Outcome := 'ok'
+        else
+            Outcome := 'error ' + GetLastErrorText() + '|' + GetLastErrorCode();
+        exit(Outcome + ' ## ' + Rows() + '## ' + Log.Get());
+    end;
+
+    [Test]
+    procedure XmlPort_AfterAssignValidated_E_TwoRows_TextBreak()
+    begin
+        Initialize();
+        Observer.Observe('import', Import(59458, '<Root><Row><Id>1</Id><FTxt>n1</FTxt><FInt>1</FInt></Row><Row><Id>2</Id><FTxt>m1</FTxt><FInt>5</FInt></Row></Root>', 5, 'FTxt', 0));
+        Observer.Expect('import', 'ok ## 1 FTxt=n1; 2 FTxt=m1; 9 FTxt=s FInt=9; ## Init, A.Id 1, V.Id 1, A.FTxt n1, V.FTxt n1/n1, BI 1:n1:0, T.Insert 1, AI, Init, A.Id 2, V.Id 2, A.FTxt m1, V.FTxt m1/m1, BI 2:m1:0, T.Insert 2, AI, ');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure XmlPort_AfterAssignValidated_ENo_TwoRows_TextBreak()
+    begin
+        Initialize();
+        Observer.Observe('import', Import(59459, '<Root><Row><Id>1</Id><FTxt>n1</FTxt><FInt>1</FInt></Row><Row><Id>2</Id><FTxt>m1</FTxt><FInt>5</FInt></Row></Root>', 5, 'FTxt', 0));
+        Observer.Expect('import', 'ok ## 1 FTxt=n1; 2 FTxt=m1; 9 FTxt=s FInt=9; ## Init, A.Id 1, V.Id 1, A.FTxt n1, BI 1:n1:0, T.Insert 1, AI, Init, A.Id 2, V.Id 2, A.FTxt m1, BI 2:m1:0, T.Insert 2, AI, ');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure XmlPort_AfterAssignValidated_EYes_TwoRows_TextBreak()
+    begin
+        Initialize();
+        Observer.Observe('import', Import(59460, '<Root><Row><Id>1</Id><FTxt>n1</FTxt><FInt>1</FInt></Row><Row><Id>2</Id><FTxt>m1</FTxt><FInt>5</FInt></Row></Root>', 5, 'FTxt', 0));
+        Observer.Expect('import', 'ok ## 1 FTxt=n1; 2 FTxt=m1; 9 FTxt=s FInt=9; ## Init, A.Id 1, V.Id 1, A.FTxt n1, V.FTxt n1/n1, BI 1:n1:0, T.Insert 1, AI, Init, A.Id 2, V.Id 2, A.FTxt m1, V.FTxt m1/m1, BI 2:m1:0, T.Insert 2, AI, ');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure XmlPort_AfterAssignValidated_EDfvYes_TwoRows_TextBreak()
+    begin
+        Initialize();
+        Observer.Observe('import', Import(59462, '<Root><Row><Id>1</Id><FTxt>n1</FTxt><FInt>1</FInt></Row><Row><Id>2</Id><FTxt>m1</FTxt><FInt>5</FInt></Row></Root>', 5, 'FTxt', 0));
+        Observer.Expect('import', 'ok ## 1 FTxt=n1; 2 FTxt=m1; 9 FTxt=s FInt=9; ## Init, A.Id 1, A.FTxt n1, V.FTxt n1/n1, BI 1:n1:0, T.Insert 1, AI, Init, A.Id 2, A.FTxt m1, V.FTxt m1/m1, BI 2:m1:0, T.Insert 2, AI, ');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure XmlPort_AfterAssignValidated_EDfvNo_TwoRows_TextBreak()
+    begin
+        Initialize();
+        Observer.Observe('import', Import(59463, '<Root><Row><Id>1</Id><FTxt>n1</FTxt><FInt>1</FInt></Row><Row><Id>2</Id><FTxt>m1</FTxt><FInt>5</FInt></Row></Root>', 5, 'FTxt', 0));
+        Observer.Expect('import', 'ok ## 1 FTxt=n1; 2 FTxt=m1; 9 FTxt=s FInt=9; ## Init, A.Id 1, A.FTxt n1, BI 1:n1:0, T.Insert 1, AI, Init, A.Id 2, A.FTxt m1, BI 2:m1:0, T.Insert 2, AI, ');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure XmlPort_AfterAssignValidated_ETemp_TwoRows_TextBreak()
+    begin
+        Initialize();
+        Observer.Observe('import', Import(59464, '<Root><Row><Id>1</Id><FTxt>n1</FTxt><FInt>1</FInt></Row><Row><Id>2</Id><FTxt>m1</FTxt><FInt>5</FInt></Row></Root>', 5, 'FTxt', 0));
+        Observer.Expect('import', 'ok ## 9 FTxt=s FInt=9; ## Init, A.Id 1, A.FTxt n1, BI 1:n1:0, AI, Init, A.Id 2, A.FTxt m1, BI 2:m1:0, AI, ');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure XmlPort_AfterAssignValidated_ETempYes_TwoRows_TextBreak()
+    begin
+        Initialize();
+        Observer.Observe('import', Import(59465, '<Root><Row><Id>1</Id><FTxt>n1</FTxt><FInt>1</FInt></Row><Row><Id>2</Id><FTxt>m1</FTxt><FInt>5</FInt></Row></Root>', 5, 'FTxt', 0));
+        Observer.Expect('import', 'ok ## 9 FTxt=s FInt=9; ## Init, A.Id 1, A.FTxt n1, BI 1:n1:0, AI, Init, A.Id 2, A.FTxt m1, BI 2:m1:0, AI, ');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure XmlPort_AfterAssignValidated_EReplace_TwoRows_TextBreak()
+    begin
+        Initialize();
+        Observer.Observe('import', Import(59466, '<Root><Row><Id>1</Id><FTxt>n1</FTxt><FInt>1</FInt></Row><Row><Id>2</Id><FTxt>m1</FTxt><FInt>5</FInt></Row></Root>', 5, 'FTxt', 0));
+        Observer.Expect('import', 'ok ## 1 FTxt=n1; 2 FTxt=m1; 9 FTxt=s FInt=9; ## Init, A.Id 1, V.Id 1, A.FTxt n1, V.FTxt n1/n1, BI 1:n1:0, T.Insert 1, AI, Init, A.Id 2, V.Id 2, A.FTxt m1, V.FTxt m1/m1, BI 2:m1:0, T.Insert 2, AI, ');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure XmlPort_AfterAssignValidated_ENoSave_TwoRows_TextBreak()
+    begin
+        Initialize();
+        Observer.Observe('import', Import(59468, '<Root><Row><Id>1</Id><FTxt>n1</FTxt><FInt>1</FInt></Row><Row><Id>2</Id><FTxt>m1</FTxt><FInt>5</FInt></Row></Root>', 5, 'FTxt', 0));
+        Observer.Expect('import', 'ok ## 9 FTxt=s FInt=9; ## Init, A.Id 1, V.Id 1, A.FTxt n1, V.FTxt n1/n1, BI 1:n1:0, AI, Init, A.Id 2, V.Id 2, A.FTxt m1, V.FTxt m1/m1, BI 2:m1:0, AI, ');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure XmlPort_AfterAssignValidated_A_TwoRows_TextBreak()
+    begin
+        Initialize();
+        Observer.Observe('import', Import(59469, '<Root><Row Id="1" FTxt="n1" FInt="1" /><Row Id="2" FTxt="m1" FInt="5" /></Root>', 5, 'FTxt', 0));
+        Observer.Expect('import', 'ok ## 1 FTxt=n1; 2 FTxt=m1; 9 FTxt=s FInt=9; ## Init, A.Id 1, V.Id 1, A.FTxt n1, V.FTxt n1/n1, BI 1:n1:0, T.Insert 1, AI, Init, A.Id 2, V.Id 2, A.FTxt m1, V.FTxt m1/m1, BI 2:m1:0, T.Insert 2, AI, ');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure XmlPort_AfterAssignValidated_ANo_TwoRows_TextBreak()
+    begin
+        Initialize();
+        Observer.Observe('import', Import(59470, '<Root><Row Id="1" FTxt="n1" FInt="1" /><Row Id="2" FTxt="m1" FInt="5" /></Root>', 5, 'FTxt', 0));
+        Observer.Expect('import', 'ok ## 1 FTxt=n1; 2 FTxt=m1; 9 FTxt=s FInt=9; ## Init, A.Id 1, V.Id 1, A.FTxt n1, BI 1:n1:0, T.Insert 1, AI, Init, A.Id 2, V.Id 2, A.FTxt m1, BI 2:m1:0, T.Insert 2, AI, ');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure XmlPort_AfterAssignValidated_AYes_TwoRows_TextBreak()
+    begin
+        Initialize();
+        Observer.Observe('import', Import(59471, '<Root><Row Id="1" FTxt="n1" FInt="1" /><Row Id="2" FTxt="m1" FInt="5" /></Root>', 5, 'FTxt', 0));
+        Observer.Expect('import', 'ok ## 1 FTxt=n1; 2 FTxt=m1; 9 FTxt=s FInt=9; ## Init, A.Id 1, V.Id 1, A.FTxt n1, V.FTxt n1/n1, BI 1:n1:0, T.Insert 1, AI, Init, A.Id 2, V.Id 2, A.FTxt m1, V.FTxt m1/m1, BI 2:m1:0, T.Insert 2, AI, ');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure XmlPort_AfterAssignValidated_ADfvYes_TwoRows_TextBreak()
+    begin
+        Initialize();
+        Observer.Observe('import', Import(59473, '<Root><Row Id="1" FTxt="n1" FInt="1" /><Row Id="2" FTxt="m1" FInt="5" /></Root>', 5, 'FTxt', 0));
+        Observer.Expect('import', 'ok ## 1 FTxt=n1; 2 FTxt=m1; 9 FTxt=s FInt=9; ## Init, A.Id 1, A.FTxt n1, V.FTxt n1/n1, BI 1:n1:0, T.Insert 1, AI, Init, A.Id 2, A.FTxt m1, V.FTxt m1/m1, BI 2:m1:0, T.Insert 2, AI, ');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure XmlPort_AfterAssignValidated_ADfvNo_TwoRows_TextBreak()
+    begin
+        Initialize();
+        Observer.Observe('import', Import(59474, '<Root><Row Id="1" FTxt="n1" FInt="1" /><Row Id="2" FTxt="m1" FInt="5" /></Root>', 5, 'FTxt', 0));
+        Observer.Expect('import', 'ok ## 1 FTxt=n1; 2 FTxt=m1; 9 FTxt=s FInt=9; ## Init, A.Id 1, A.FTxt n1, BI 1:n1:0, T.Insert 1, AI, Init, A.Id 2, A.FTxt m1, BI 2:m1:0, T.Insert 2, AI, ');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure XmlPort_AfterAssignValidated_ATemp_TwoRows_TextBreak()
+    begin
+        Initialize();
+        Observer.Observe('import', Import(59475, '<Root><Row Id="1" FTxt="n1" FInt="1" /><Row Id="2" FTxt="m1" FInt="5" /></Root>', 5, 'FTxt', 0));
+        Observer.Expect('import', 'ok ## 9 FTxt=s FInt=9; ## Init, A.Id 1, A.FTxt n1, BI 1:n1:0, AI, Init, A.Id 2, A.FTxt m1, BI 2:m1:0, AI, ');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure XmlPort_AfterAssignValidated_ATempYes_TwoRows_TextBreak()
+    begin
+        Initialize();
+        Observer.Observe('import', Import(59476, '<Root><Row Id="1" FTxt="n1" FInt="1" /><Row Id="2" FTxt="m1" FInt="5" /></Root>', 5, 'FTxt', 0));
+        Observer.Expect('import', 'ok ## 9 FTxt=s FInt=9; ## Init, A.Id 1, A.FTxt n1, BI 1:n1:0, AI, Init, A.Id 2, A.FTxt m1, BI 2:m1:0, AI, ');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure XmlPort_AfterAssignValidated_AReplace_TwoRows_TextBreak()
+    begin
+        Initialize();
+        Observer.Observe('import', Import(59477, '<Root><Row Id="1" FTxt="n1" FInt="1" /><Row Id="2" FTxt="m1" FInt="5" /></Root>', 5, 'FTxt', 0));
+        Observer.Expect('import', 'ok ## 1 FTxt=n1; 2 FTxt=m1; 9 FTxt=s FInt=9; ## Init, A.Id 1, V.Id 1, A.FTxt n1, V.FTxt n1/n1, BI 1:n1:0, T.Insert 1, AI, Init, A.Id 2, V.Id 2, A.FTxt m1, V.FTxt m1/m1, BI 2:m1:0, T.Insert 2, AI, ');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure XmlPort_AfterAssignValidated_AUpdate_Existing_Value()
+    begin
+        Initialize();
+        Observer.Observe('import', Import(59478, '<Root><Row Id="9" FTxt="n1" FInt="1" /></Root>', 0, '', 0));
+        Observer.Expect('import', 'ok ## 9 FTxt=n1 FInt=1; ## Init, A.Id 9, V.Id 9, A.FTxt n1, V.FTxt n1/n1, A.FInt 1, V.FInt 1/1, BM 9:n1:1, T.Modify 9, AM, ');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure XmlPort_AfterAssignValidated_AUpdate_Existing_TextTriggerSets()
+    begin
+        Initialize();
+        Observer.Observe('import', Import(59478, '<Root><Row Id="9" FTxt="n1" FInt="1" /></Root>', 1, 'FTxt', 0));
+        Observer.Expect('import', 'ok ## 9 FTxt=n2 FInt=1; ## Init, A.Id 9, V.Id 9, A.FTxt n1, V.FTxt n2/n2, A.FInt 1, V.FInt 1/1, BM 9:n2:1, T.Modify 9, AM, ');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure XmlPort_AfterAssignValidated_AUpdate_Existing_Blank()
+    begin
+        Initialize();
+        Observer.Observe('import', Import(59478, '<Root><Row Id="9" FTxt="" FInt="" /></Root>', 0, '', 0));
+        Observer.Expect('import', 'ok ## 9 FTxt=s FInt=9; ## Init, A.Id 9, V.Id 9, BM 9:s:9, T.Modify 9, AM, ');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure XmlPort_AfterAssignValidated_AUpdate_Existing_SameValue()
+    begin
+        Initialize();
+        Observer.Observe('import', Import(59478, '<Root><Row Id="9" FTxt="s" FInt="9" /></Root>', 0, '', 0));
+        Observer.Expect('import', 'ok ## 9 FTxt=s FInt=9; ## Init, A.Id 9, V.Id 9, A.FTxt s, V.FTxt s/s, A.FInt 9, V.FInt 9/9, BM 9:s:9, T.Modify 9, AM, ');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure XmlPort_AfterAssignValidated_ANoSave_TwoRows_TextBreak()
+    begin
+        Initialize();
+        Observer.Observe('import', Import(59479, '<Root><Row Id="1" FTxt="n1" FInt="1" /><Row Id="2" FTxt="m1" FInt="5" /></Root>', 5, 'FTxt', 0));
+        Observer.Expect('import', 'ok ## 9 FTxt=s FInt=9; ## Init, A.Id 1, V.Id 1, A.FTxt n1, V.FTxt n1/n1, BI 1:n1:0, AI, Init, A.Id 2, V.Id 2, A.FTxt m1, V.FTxt m1/m1, BI 2:m1:0, AI, ');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure XmlPort_AfterAssignValidated_EKid_TwoRows_TextBreak()
+    begin
+        Initialize();
+        Observer.Observe('import', Import(59481, '<Root><Row><Id>1</Id><FTxt>n1</FTxt><FInt>1</FInt><Kid><Id>51</Id><FTxt>k1</FTxt></Kid></Row><Row><Id>2</Id><FTxt>m1</FTxt><FInt>5</FInt><Kid><Id>52</Id><FTxt>k2</FTxt></Kid></Row></Root>', 5, 'FTxt', 0));
+        Observer.Expect('import', 'ok ## 1 FTxt=n1; 2 FTxt=m1; 9 FTxt=s FInt=9; ## Init, A.Id 1, V.Id 1, A.FTxt n1, V.FTxt n1/n1, BI 1:n1:0, T.Insert 1, AI, Init, A.Id 2, V.Id 2, A.FTxt m1, V.FTxt m1/m1, BI 2:m1:0, T.Insert 2, AI, ');
         Observer.Verify();
     end;
 
