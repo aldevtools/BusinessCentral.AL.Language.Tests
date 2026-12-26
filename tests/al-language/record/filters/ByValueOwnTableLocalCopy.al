@@ -27,7 +27,8 @@
 //   - back in the caller, its own view is unchanged: no filter (Net 60, Count 2), 'Date Filter: ..01/31/26' (Net 100,
 //     Count 2) or 'Amount: <>0' (Net 60, Count 1); No. A1, FilterGroup() 0.
 // Added (al-runner issue 10765): the by-value record as the second parameter, after an Integer or after another by-value record
-//   of the table: the same copy without filters, in the table and in the table extension (observed on a local BC 28.5).
+//   of the table: the same copy without filters, in the table and in the table extension (observed on a local BC 28.5). The
+//   same in the table when the callee has the attribute Obsolete or TryFunction, or the caller is a TryFunction.
 // BC versions: 27.5, 28.5, 29.0
 
 table 77370 "BVO Item"
@@ -147,6 +148,48 @@ table 77370 "BVO Item"
     local procedure CalleeBothT(First: Record "BVO Item"; Item: Record "BVO Item"): Text
     begin
         exit(Describe(First) + ' | ' + Describe(Item));
+    end;
+
+    // The callee or the caller has an attribute.
+    procedure CallerObsoleteT(View: Integer): Text
+    var
+        Item: Record "BVO Item";
+    begin
+        Item.Get("No.");
+        SetView(Item, View);
+        exit(CalleeObsoleteT(Item));
+    end;
+
+    [Obsolete('The attribute is under test.', '1.0')]
+    local procedure CalleeObsoleteT(Item: Record "BVO Item"): Text
+    begin
+        exit(Describe(Item));
+    end;
+
+    procedure CallerOfTryT(View: Integer) Result: Text
+    var
+        Item: Record "BVO Item";
+    begin
+        Item.Get("No.");
+        SetView(Item, View);
+        if not CalleeTryT(Item, Result) then
+            Result := GetLastErrorText();
+    end;
+
+    [TryFunction]
+    local procedure CalleeTryT(Item: Record "BVO Item"; var Result: Text)
+    begin
+        Result := Describe(Item);
+    end;
+
+    [TryFunction]
+    procedure TryCallerT(View: Integer; var Result: Text)
+    var
+        Item: Record "BVO Item";
+    begin
+        Item.Get("No.");
+        SetView(Item, View);
+        Result := CalleeT(Item, 0);
     end;
 }
 
@@ -452,6 +495,44 @@ codeunit 77373 "BVO By Value Local Copy Tests"
         Setup(Item);
         Observer.Observe('readings', Item.CallerBothX(1, 2));
         Observer.Expect('readings', 'No.=A1 Net=60 Count=2 FindSet rows=2 GetFilters=[] g0 DateFilter=[] g0 Amount=[] FilterGroup()=0 | No.=A1 Net=60 Count=2 FindSet rows=2 GetFilters=[] g0 DateFilter=[] g0 Amount=[] FilterGroup()=0');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure ByValueLocal_Table_ObsoleteCallee_CopyHasNoFilters()
+    var
+        Observer: Codeunit "Probe Observer";
+        Item: Record "BVO Item";
+    begin
+        Setup(Item);
+        Observer.Observe('readings', Item.CallerObsoleteT(1));
+        Observer.Expect('readings', 'No.=A1 Net=60 Count=2 FindSet rows=2 GetFilters=[] g0 DateFilter=[] g0 Amount=[] FilterGroup()=0');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure ByValueLocal_Table_TryFunctionCallee_CopyHasNoFilters()
+    var
+        Observer: Codeunit "Probe Observer";
+        Item: Record "BVO Item";
+    begin
+        Setup(Item);
+        Observer.Observe('readings', Item.CallerOfTryT(1));
+        Observer.Expect('readings', 'No.=A1 Net=60 Count=2 FindSet rows=2 GetFilters=[] g0 DateFilter=[] g0 Amount=[] FilterGroup()=0');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure ByValueLocal_Table_TryFunctionCaller_CopyHasNoFilters()
+    var
+        Observer: Codeunit "Probe Observer";
+        Item: Record "BVO Item";
+        Result: Text;
+    begin
+        Setup(Item);
+        if Item.TryCallerT(1, Result) then
+            Observer.Observe('readings', Result);
+        Observer.Expect('readings', 'before op: No.=A1 Net=60 Count=2 FindSet rows=2 GetFilters=[] g0 DateFilter=[] g0 Amount=[] FilterGroup()=0 ; after op: No.=A2 Net=0 Count=2 FindSet rows=2 GetFilters=[] g0 DateFilter=[] g0 Amount=[] FilterGroup()=0');
         Observer.Verify();
     end;
 }

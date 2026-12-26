@@ -37,7 +37,8 @@
 //   - the caller's own filters, filter group, key, order and marks are unchanged after every call.
 // Added (al-runner issue 10765): the by-value record as a later parameter (after an Integer, after a var record and a Text, two
 //   by-value records, the same record twice), from the test codeunit and from a table's procedure: the view of a fresh record in
-//   each position (observed on a local BC 28.5).
+//   each position (observed on a local BC 28.5). The same view when the procedure or its caller has the attribute Obsolete or
+//   TryFunction, from a third table's OnRename, with ReadIsolation UpdLock in the caller, and for the virtual table Integer.
 // BC versions: 27.5, 28.5, 29.0
 
 table 78790 "BVT Entry"
@@ -191,6 +192,29 @@ table 78791 "BVT Buffer"
         Filters := E.GetFilters();
         E.FilterGroup(Group);
     end;
+
+    // The procedure has an attribute.
+    [Obsolete('The attribute is under test.', '1.0')]
+    procedure ObsoleteFactsOf(E: Record "BVT Entry"): Text
+    begin
+        exit(Facts(E));
+    end;
+
+    [TryFunction]
+    procedure TryFactsOf(E: Record "BVT Entry"; var Result: Text)
+    begin
+        Result := Facts(E);
+    end;
+
+    procedure FactsOf(E: Record "BVT Entry"): Text
+    begin
+        exit(Facts(E));
+    end;
+
+    procedure NumbersOf(N: Record Integer): Text
+    begin
+        exit('no=' + Format(N.Number) + ' f={' + N.GetFilters() + '} key=' + N.CurrentKey() + ' asc=' + Format(N.Ascending()) + ' grp=' + Format(N.FilterGroup()));
+    end;
 }
 
 table 78792 "BVT Holder"
@@ -258,6 +282,18 @@ table 78792 "BVT Holder"
         RecRef.GetTable(E);
         exit('rid=' + Format(RecRef.RecordId) + ' f={' + RecRef.GetFilters() + '} n=' + Format(RecRef.Count()) + ' view=' + RecRef.GetView(false));
     end;
+
+    [Obsolete('The attribute is under test.', '1.0')]
+    procedure ObsoleteCollectFromTable(): Text
+    var
+        Entry: Record "BVT Entry";
+        Buffer: Record "BVT Buffer";
+    begin
+        Entry.SetCurrentKey("Item Code", "Location Code");
+        Entry.SetRange("Item Code", 'ITEM-A');
+        Entry.FindFirst();
+        exit(Buffer.FactsOf(Entry));
+    end;
 }
 
 codeunit 78793 "BVT Caller"
@@ -278,6 +314,18 @@ codeunit 78793 "BVT Caller"
             CallerAfter := 'id=' + Format(Entry."Entry No.") + ' f={' + Entry.GetFilters() + '} n=' + Format(Entry.Count()) + ' key=' + Entry.CurrentKey()
                 + ' sum=' + Format(Entry.Quantity);
         end;
+    end;
+
+    [TryFunction]
+    procedure TryCollect(var Result: Text)
+    var
+        Entry: Record "BVT Entry";
+        Buffer: Record "BVT Buffer";
+    begin
+        Entry.SetCurrentKey("Item Code", "Location Code");
+        Entry.SetRange("Item Code", 'ITEM-A');
+        Entry.FindFirst();
+        Result := Buffer.FactsOf(Entry);
     end;
 }
 
@@ -954,6 +1002,172 @@ codeunit 78794 "BVT By Value Table Proc Tests"
         Observer.Expect('callee', '7 id=1 f={} n=4 key=Entry No. asc=Yes grp=0 g2={}');
         Observer.Verify();
     end;
+
+    // Added (al-runner issue 10765): the callee or the caller has an attribute, the caller is OnRename or reads with
+    // UpdLock, the record is of a virtual table.
+    [Test]
+    procedure ByValueTableProc_OtherTable_ObsoleteProcedure()
+    var
+        Observer: Codeunit "Probe Observer";
+        Entry: Record "BVT Entry";
+        Buffer: Record "BVT Buffer";
+    begin
+        Initialize();
+        RichEntry(Entry);
+        Observer.Observe('callee', Buffer.ObsoleteFactsOf(Entry));
+        ObserveCaller(Observer, Entry);
+        Observer.Expect('callee', 'id=2 f={} n=4 key=Entry No. asc=Yes grp=0 g2={}');
+        Observer.Expect('caller after', 'f={Item Code: ITEM-A} n=2 grp=0 key=Item Code,Location Code asc=No');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure ByValueTableProc_OtherTable_TryFunction_ResultUsed()
+    var
+        Observer: Codeunit "Probe Observer";
+        Entry: Record "BVT Entry";
+        Buffer: Record "BVT Buffer";
+        Result: Text;
+    begin
+        Initialize();
+        RichEntry(Entry);
+        if Buffer.TryFactsOf(Entry, Result) then
+            Observer.Observe('callee', Result);
+        ObserveCaller(Observer, Entry);
+        Observer.Expect('callee', 'id=2 f={} n=4 key=Entry No. asc=Yes grp=0 g2={}');
+        Observer.Expect('caller after', 'f={Item Code: ITEM-A} n=2 grp=0 key=Item Code,Location Code asc=No');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure ByValueTableProc_OtherTable_TryFunction_Statement()
+    var
+        Observer: Codeunit "Probe Observer";
+        Entry: Record "BVT Entry";
+        Buffer: Record "BVT Buffer";
+        Result: Text;
+    begin
+        Initialize();
+        RichEntry(Entry);
+        Buffer.TryFactsOf(Entry, Result);
+        Observer.Observe('callee', Result);
+        ObserveCaller(Observer, Entry);
+        Observer.Expect('callee', 'id=2 f={} n=4 key=Entry No. asc=Yes grp=0 g2={}');
+        Observer.Expect('caller after', 'f={Item Code: ITEM-A} n=2 grp=0 key=Item Code,Location Code asc=No');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure ByValueTableProc_OtherTable_FromTryFunction_ResultUsed()
+    var
+        Observer: Codeunit "Probe Observer";
+        Caller: Codeunit "BVT Caller";
+        Result: Text;
+    begin
+        Initialize();
+        if Caller.TryCollect(Result) then
+            Observer.Observe('callee', Result);
+        Observer.Expect('callee', 'id=1 f={} n=4 key=Entry No. asc=Yes grp=0 g2={}');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure ByValueTableProc_OtherTable_FromTryFunction_Statement()
+    var
+        Observer: Codeunit "Probe Observer";
+        Caller: Codeunit "BVT Caller";
+        Result: Text;
+    begin
+        Initialize();
+        Caller.TryCollect(Result);
+        Observer.Observe('callee', Result);
+        Observer.Expect('callee', 'id=1 f={} n=4 key=Entry No. asc=Yes grp=0 g2={}');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure ByValueTableProc_VirtualTable_Filter()
+    var
+        Observer: Codeunit "Probe Observer";
+        Numbers: Record Integer;
+        Buffer: Record "BVT Buffer";
+    begin
+        Initialize();
+        Numbers.Ascending(false);
+        Numbers.SetRange(Number, 1, 3);
+        Numbers.FindFirst();
+        Observer.Observe('callee', Buffer.NumbersOf(Numbers));
+        Observer.Observe('caller after', 'f={' + Numbers.GetFilters() + '} asc=' + Format(Numbers.Ascending()));
+        Observer.Expect('callee', 'no=3 f={} key=Number asc=Yes grp=0');
+        Observer.Expect('caller after', 'f={Number: 1..3} asc=No');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure ByValueTableProc_OtherTable_FromOtherTableOnRename()
+    var
+        Observer: Codeunit "Probe Observer";
+        Holder: Record "BVT Trigger Holder";
+        Log: Codeunit "BVT Log";
+    begin
+        Initialize();
+        Holder."Line No." := 1;
+        Holder.Insert(false);
+        Log.Take();
+        Holder.Rename(2);
+        Observer.Observe('callee', Log.Take());
+        Observer.Expect('callee', 'rename id=3 f={} n=4 key=Entry No. asc=Yes grp=0 first=1;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure ByValueTableProc_OtherTable_FromObsoleteTableProcedure()
+    var
+        Observer: Codeunit "Probe Observer";
+        Holder: Record "BVT Holder";
+    begin
+        Initialize();
+        Observer.Observe('callee', Holder.ObsoleteCollectFromTable());
+        Observer.Expect('callee', 'id=1 f={} n=4 key=Entry No. asc=Yes grp=0 g2={}');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure ByValueTableProc_OtherTable_ReadIsolation_Group0Filter()
+    var
+        Observer: Codeunit "Probe Observer";
+        Entry: Record "BVT Entry";
+        Buffer: Record "BVT Buffer";
+    begin
+        Initialize();
+        Entry.ReadIsolation := IsolationLevel::UpdLock;
+        Entry.SetRange("Item Code", 'ITEM-A');
+        Entry.FindFirst();
+        Observer.Observe('callee', Buffer.FactsOf(Entry));
+        ObserveCaller(Observer, Entry);
+        Observer.Expect('callee', 'id=1 f={} n=4 key=Entry No. asc=Yes grp=0 g2={}');
+        Observer.Expect('caller after', 'f={Item Code: ITEM-A} n=3 grp=0 key=Entry No. asc=Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure ByValueTableProc_OtherTable_ReadIsolation_SecondaryKeyFilter()
+    var
+        Observer: Codeunit "Probe Observer";
+        Entry: Record "BVT Entry";
+        Buffer: Record "BVT Buffer";
+    begin
+        Initialize();
+        Entry.ReadIsolation := IsolationLevel::UpdLock;
+        Entry.SetCurrentKey("Item Code", "Location Code");
+        Entry.SetRange("Item Code", 'ITEM-A');
+        Entry.FindFirst();
+        Observer.Observe('callee', Buffer.FactsOf(Entry));
+        ObserveCaller(Observer, Entry);
+        Observer.Expect('callee', 'id=1 f={} n=4 key=Entry No. asc=Yes grp=0 g2={}');
+        Observer.Expect('caller after', 'f={Item Code: ITEM-A} n=3 grp=0 key=Item Code,Location Code asc=Yes');
+        Observer.Verify();
+    end;
 }
 
 // Added for the review of al-runner PR 8390: more callers of Buffer.Proc(Entry).
@@ -1068,6 +1282,11 @@ table 78799 "BVT Trigger Holder"
     trigger OnDelete()
     begin
         Describe('delete');
+    end;
+
+    trigger OnRename()
+    begin
+        Describe('rename');
     end;
 
     local procedure Describe(Name: Text)

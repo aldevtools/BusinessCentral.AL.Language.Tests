@@ -97,6 +97,12 @@ codeunit 68761 "MOC Inner"
     begin
         Report.Run(Id);
     end;
+
+    [Obsolete('The attribute is under test.', '1.0')]
+    procedure RunMissingCodeunitObsolete(Id: Integer)
+    begin
+        Codeunit.Run(Id);
+    end;
 }
 
 codeunit 68762 "MOC Outer"
@@ -156,6 +162,13 @@ codeunit 68762 "MOC Outer"
     begin
         Inner.TryRunMissingReport(Id);
     end;
+
+    procedure RunMissingCodeunitObsolete(Id: Integer)
+    var
+        Inner: Codeunit "MOC Inner";
+    begin
+        Inner.RunMissingCodeunitObsolete(Id);
+    end;
 }
 
 codeunit 68765 "MOC Top"
@@ -172,6 +185,13 @@ codeunit 68765 "MOC Top"
         Outer: Codeunit "MOC Outer";
     begin
         Outer.RunMissingReport(Id);
+    end;
+
+    procedure RunMissingCodeunitObsolete(Id: Integer)
+    var
+        Outer: Codeunit "MOC Outer";
+    begin
+        Outer.RunMissingCodeunitObsolete(Id);
     end;
 }
 
@@ -315,6 +335,17 @@ page 68762 "MOC Open Page"
     end;
 }
 
+page 68764 "MOC Part Page"
+{
+    PageType = CardPart;
+    ApplicationArea = All;
+
+    trigger OnOpenPage()
+    begin
+        Codeunit.Run(99999999);
+    end;
+}
+
 page 68763 "MOC Host Page"
 {
     PageType = Card;
@@ -324,7 +355,7 @@ page 68763 "MOC Host Page"
     {
         area(Content)
         {
-            part(Lines; "MOC Open Page") { }
+            part(Lines; "MOC Part Page") { }
         }
     }
 }
@@ -1091,7 +1122,7 @@ codeunit 68764 "MOC Missing Caller Tests"
         ClearLastError();
         asserterror HostPage.OpenView();
         Observer.ObserveError('page trigger part');
-        Observer.Expect('page trigger part|text', 'You tried to invoke the CodeUnit object with the ID 99999999 from the object MOC Open Page. An object with that ID does not exist in the current application compiled with emit version n.');
+        Observer.Expect('page trigger part|text', 'You tried to invoke the CodeUnit object with the ID 99999999 from the object MOC Part Page. An object with that ID does not exist in the current application compiled with emit version n.');
         Observer.Expect('page trigger part|code', 'AL:MetadataNotFound');
         Observer.Verify();
     end;
@@ -1224,6 +1255,22 @@ codeunit 68764 "MOC Missing Caller Tests"
     [IntegrationEvent(false, false)]
     local procedure OnOpenMissingFromTest(Id: Integer)
     begin
+    end;
+
+    [Test]
+    procedure Deep_CodeunitObsolete()
+    var
+        Observer: Codeunit "Probe Observer";
+        Top: Codeunit "MOC Top";
+    begin
+        Initialize();
+
+        ClearLastError();
+        asserterror Top.RunMissingCodeunitObsolete(99999999);
+        Observer.ObserveError('deep codeunit obsolete');
+        Observer.Expect('deep codeunit obsolete|text', 'You tried to invoke the CodeUnit object with the ID 99999999 from the object MOC Outer. An object with that ID does not exist in the current application compiled with emit version n.');
+        Observer.Expect('deep codeunit obsolete|code', 'AL:MetadataNotFound');
+        Observer.Verify();
     end;
 
     local procedure Initialize()
