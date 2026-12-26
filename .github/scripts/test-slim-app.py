@@ -183,6 +183,18 @@ try:
 except SystemExit:
     check('seeds: an unsafe path is refused', True)
 
+# --- the two forms of the walk: per object (pull request) and per file (full master run)
+two = {APP + '/h/Test.al': codeunit(50060, 'Two A', '"Two Helper".Run();'),
+       APP + '/h/Helper.al': codeunit(50061, 'Two Helper') + codeunit(50062, 'Two Sibling', '"Two Far".Run();'),
+       APP + '/h/Far.al': codeunit(50063, 'Two Far', 'AllObj.FindFirst();')}
+t = sa.Tree(two)
+start = t.files[APP + '/h/Test.al']
+check('reached per object: the sibling of a named object does not run', sa.whole_app_reasons(t, sa.reached(t, start), CONFIG) == [])
+r = sa.whole_app_reasons(t, sa.reached(t, start, whole_files=True), CONFIG)
+check('reached per file: every object of a brought file counts, and what it names', len(r) == 1 and 'Two Far' in r[0], r)
+r = sa.whole_app_reasons(t, sa.reached(t, t.files[APP + '/h/Helper.al'][:1], whole_files=True), CONFIG)
+check('reached per file: every object of a start file counts', len(r) == 1 and 'Two Far' in r[0], r)
+
 # --- the real tree and the real config
 # --- whole-app listings (review r1, finding 2)
 check('whole-app read: Record "Event Subscription"', sa.whole_app_reads('var R: Record "Event Subscription";', ['Event Subscription']) == ['Event Subscription'])
@@ -323,6 +335,11 @@ with tempfile.TemporaryDirectory() as d:
     put(APP + '/x/Helper.al', codeunit(50102, 'Helper') + LISTING % (50104, 'Listing Test'))
     so = sa.side_plan(str(root), CONFIG, 'tests/side')
     check('side: slim when an object that nothing reached, in a compiled file, reads a listing', so['mode'] == 'slim' and APP + '/x/Helper.al' in so['keep'], so)
+    (root / 'c.json').write_text(json.dumps(CONFIG))
+    for event, want in (('pull_request', True), ('schedule', False), ('workflow_dispatch', False)):
+        sa.main(['side', '--repo', str(root), '--config', str(root / 'c.json'), '--apps', 'tests/side', '--event', event, '--json', str(root / 'ev.json')])
+        got = json.loads((root / 'ev.json').read_text())
+        check('side: %s asks %s' % (event, 'per object' if want else 'per file, as a full master run does'), bool(got['tests/side']) == want, got)
     put(APP + '/x/Helper.al', codeunit(50102, 'Helper', '"Listing Test".Run();') + LISTING % (50104, 'Listing Test'))
     so = sa.side_plan(str(root), CONFIG, 'tests/side')
     check('side: full when a reached object reads a listing', so['mode'] == 'full', so)

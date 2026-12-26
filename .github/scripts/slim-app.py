@@ -169,17 +169,26 @@ def closure(tree, seeds, always_paths):
     return kept
 
 
-def reached(tree, start):
+def reached(tree, start, whole_files=False):
     """{object: why}: the objects that a run of the objects `start` can use. By object, not by file: the other objects of a compiled file
     do not run. An always file counts only through an object that something here brings: it is in the slim app for its global
-    effect, and a subscriber in it runs only when its event is raised, by a test that names the publisher."""
-    found = {o: 'selected or changed' for o in start}
-    work = list(found)
-    while work:
-        for x, why in tree.brings(work.pop()):
+    effect, and a subscriber in it runs only when its event is raised, by a test that names the publisher.
+    whole_files: the wider form, by file: every object of the file of an object found counts too. A full master run takes it
+    (ci-shards.py slim_units), because it is the check on the slim runs of pull requests."""
+    found = {}
+    work = []
+
+    def take(o, why):
+        for x in tree.files[o.path] if whole_files else (o,):
             if x not in found:
                 found[x] = why
                 work.append(x)
+
+    for o in start:
+        take(o, 'selected or changed')
+    while work:
+        for x, why in tree.brings(work.pop()):
+            take(x, why)
     return found
 
 
@@ -401,12 +410,12 @@ def plan(root, config, selection, git=None, base=None):
             'files_kept': len(kept), 'why': kept}
 
 
-def side_plan(root, config, side_app, tree=None):
+def side_plan(root, config, side_app, tree=None, whole_files=False):
     """The slim plan for a test app that depends on the al-language app (OnPrem, OnPrem DotNet, Test Libraries, ...): the seeds are
     the files of al-language that declare an object the side app names (none is possible: the closure is then the always files),
     and the closure is the one of a pull request. The full
     path is taken, with the files that force it listed, when the side app or a file the seeds reach reads a listing of the whole
-    app (the same rule as for a pull request: such a test would see another app)."""
+    app (the same rule as for a pull request: such a test would see another app). whole_files: the wider form (reached)."""
     tree = tree or Tree(read_app(root, config['app']))
     side = Tree(read_app(root, side_app))
     start = [x for o in side.objs for t in o.tokens for x in tree.by_key.get(t, ())]
@@ -422,7 +431,7 @@ def side_plan(root, config, side_app, tree=None):
     if reasons:
         return full_path(reasons)
     kept = closure(tree, seeds, always)
-    reasons += whole_app_reasons(tree, reached(tree, start), config)
+    reasons += whole_app_reasons(tree, reached(tree, start, whole_files), config)
     if reasons:
         return full_path(reasons)
     return {'mode': 'slim', 'reasons': [], 'seeds': sorted(seeds), 'keep': sorted(kept), 'files_total': len(tree.files),
@@ -496,7 +505,7 @@ def side_main(a, config):
         lines.append('- slim-app.py failed: %s: %s (every side app takes the full app)' % (type(e).__name__, e))
     for app in [x for x in (a.apps or '').split(',') if x]:
         try:
-            p = side_plan(a.repo, config, app, tree) if tree else full_path(['no tree'])
+            p = side_plan(a.repo, config, app, tree, a.event != 'pull_request') if tree else full_path(['no tree'])
         except Exception as e:  # noqa: BLE001 - any failure is the full path
             p = full_path(['slim-app.py failed: %s: %s' % (type(e).__name__, e)])
         out[app] = encode_seeds(p['seeds']) if p['mode'] == 'slim' else ''
@@ -532,6 +541,7 @@ def main(argv=None):
     ap.add_argument('--github', action='store_true')
     ap.add_argument('--seeds-b64')
     ap.add_argument('--apps', help='side: test app folders, comma separated')
+    ap.add_argument('--event', help='side: the event of the run; any but pull_request takes the wider rule (whole files)')
     ap.add_argument('--expected', type=int)
     ap.add_argument('--ranges', help='tests: codeunit ids, "a..b|c"')
     ap.add_argument('--symbols', default='', help='tests: preprocessor symbols of the leg')

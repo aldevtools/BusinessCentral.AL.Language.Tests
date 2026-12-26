@@ -488,11 +488,14 @@ jobs:
       # Subscriber Order, de-DE) depend
       # on al-language for a few objects each, and used to publish all of it. They get the slim app: the files that declare what they
       # name, plus everything slim-app.json keeps always. A side app with a test that reads a listing of the whole app takes the full
-      # app, and every leg falls back to it when its slim run fails (bc-leg.yml). The step runs in every event, also on master.
+      # app, and every leg falls back to it when its slim run fails (bc-leg.yml). The step runs in every event, also on master; outside
+      # a pull request it asks what reads a listing per file, the wider rule, because that run checks the slim runs of pull requests.
       - id: slim_side
         name: Plan the slim al-language of the side apps
         continue-on-error: true
-        run: python3 .github/scripts/slim-app.py side --apps "tests/al-language-onprem,tests/al-language-onprem-dotnet,tests/al-language-testlibraries,tests/al-language-install-session,tests/al-language-login-session,tests/al-language-login-narrowed,tests/al-language-implied-app,tests/al-language-subord-app,tests/al-language-de-de" --github
+        env:
+          EVENT: ${{ github.event_name }}
+        run: python3 .github/scripts/slim-app.py side --event "$EVENT" --apps "tests/al-language-onprem,tests/al-language-onprem-dotnet,tests/al-language-testlibraries,tests/al-language-install-session,tests/al-language-login-session,tests/al-language-login-narrowed,tests/al-language-implied-app,tests/al-language-subord-app,tests/al-language-de-de" --github
 
       - id: slim
         name: Plan the slim app
