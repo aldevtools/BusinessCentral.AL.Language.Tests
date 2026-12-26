@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<xliff version="1.2" xmlns="urn:oasis:names:tc:xliff:document:1.2">
+  <file datatype="xml" source-language="en-US" target-language="de-DE" original="AL Language XApp B">
+    <body>
+      <group id="body">
+        <trans-unit id="TableExtension 1531063733 - Field 1023329370 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>TLEC B field</source>
+          <target>TLEC B Feld erstes</target>
+          <note from="Xliff Generator" annotates="general" priority="3">TableExtension TLEC B Three Ext - Field TLEC B Field - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="TableExtension 1531063733 - Field 1023329370 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>TLEC B field</source>
+          <target>TLEC B Feld doppelt</target>
+          <note from="Xliff Generator" annotates="general" priority="3">TableExtension TLEC B Three Ext - Field TLEC B Field - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="TableExtension 1531063733 - Field 610942472 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>TLEC B second</source>
+          <target>TLEC B Feld zweites</target>
+          <note from="Xliff Generator" annotates="general" priority="3">TableExtension TLEC B Three Ext - Field TLEC B Second - Property Caption</note>
+        </trans-unit>
+      </group>
+    </body>
+  </file>
+</xliff>

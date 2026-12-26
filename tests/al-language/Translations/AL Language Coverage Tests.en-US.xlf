@@ -1,0 +1,144 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<xliff version="1.2" xmlns="urn:oasis:names:tc:xliff:document:1.2" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="urn:oasis:names:tc:xliff:document:1.2 xliff-core-1.2-transitional.xsd">
+  <file datatype="xml" source-language="en-US" target-language="en-US" original="AL Language Coverage Tests">
+    <body>
+      <group id="body">
+        <trans-unit id="Table 1069925537 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>TLNU enu table</source>
+          <target>TLNU enu table US</target>
+          <note from="Xliff Generator" annotates="general" priority="3">Table TLNU Enu Row - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 1069925537 - Field 3731481282 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>TLNU enu field</source>
+          <target>TLNU enu field US</target>
+          <note from="Xliff Generator" annotates="general" priority="3">Table TLNU Enu Row - Field Fld - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Page 4080477931 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>TLNU enu page</source>
+          <target>TLNU enu page US</target>
+          <note from="Xliff Generator" annotates="general" priority="3">Page TLNU Enu Card - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Page 4080477931 - Control 2523546036 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>TLNU enu control</source>
+          <target>TLNU enu control US</target>
+          <note from="Xliff Generator" annotates="general" priority="3">Page TLNU Enu Card - Control OwnCaption - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Enum 630494602 - EnumValue 3592160600 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>TLNU enu value</source>
+          <target>TLNU enu value US</target>
+          <note from="Xliff Generator" annotates="general" priority="3">Enum TLNU Enu Choice - EnumValue One - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Enum 231338128 - EnumValue 381557584 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>TLCF B one</source>
+          <target>TLCF B one US</target>
+          <note from="Xliff Generator" annotates="general" priority="3">Enum TLCF B Choice - EnumValue Ma - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Enum 2597368252 - EnumValue 381557584 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>TLCF own base</source>
+          <target>TLCF own base US</target>
+          <note from="Xliff Generator" annotates="general" priority="3">Enum TLCF Own Choice - EnumValue Ma - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Enum 2597368252 - EnumValue 1188163224 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>TLCF own both</source>
+          <target>TLCF own both US</target>
+          <note from="Xliff Generator" annotates="general" priority="3">Enum TLCF Own Choice - EnumValue My - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="EnumExtension 1667730470 - EnumValue 1188163224 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>TLCF own both</source>
+          <target>TLCF own both US</target>
+          <note from="Xliff Generator" annotates="general" priority="3">EnumExtension TLCF Own Ext - EnumValue My - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Enum 2597368252 - EnumValue 1825859841 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>TLCF own enus</source>
+          <target>TLCF own enus US</target>
+          <note from="Xliff Generator" annotates="general" priority="3">Enum TLCF Own Choice - EnumValue Mz - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="EnumExtension 1667730470 - EnumValue 1825859841 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>TLCF own enus</source>
+          <target>TLCF own enus US</target>
+          <note from="Xliff Generator" annotates="general" priority="3">EnumExtension TLCF Own Ext - EnumValue Mz - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="EnumExtension 3565898169 - EnumValue 1188163224 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>TLCF xc both</source>
+          <target>TLCF xc both US</target>
+          <note from="Xliff Generator" annotates="general" priority="3">EnumExtension TLCF XC Ext - EnumValue My - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="EnumExtension 3565898169 - EnumValue 1825859841 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>TLCF xc enus</source>
+          <target>TLCF xc enus US</target>
+          <note from="Xliff Generator" annotates="general" priority="3">EnumExtension TLCF XC Ext - EnumValue Mz - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 2092115170 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>TLCF both table</source>
+          <target>TLCF both table US</target>
+          <note from="Xliff Generator" annotates="general" priority="3">Table TLCF Both Row - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Page 1741320596 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>TLCF both page</source>
+          <target>TLCF both page US</target>
+          <note from="Xliff Generator" annotates="general" priority="3">Page TLCF Both Card - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Enum 3705011860 - EnumValue 381557584 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>TLCF ev EnE</source>
+          <target>TLCF ev EnE US</target>
+          <note from="Xliff Generator" annotates="general" priority="3">Enum TLCF Ev EnE - EnumValue Ma - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Enum 1791922009 - EnumValue 381557584 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>TLCF ev EnB</source>
+          <target>TLCF ev EnB US</target>
+          <note from="Xliff Generator" annotates="general" priority="3">Enum TLCF Ev EnB - EnumValue Ma - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Enum 3753907283 - EnumValue 381557584 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>TLCF ev EoE</source>
+          <target>TLCF ev EoE US</target>
+          <note from="Xliff Generator" annotates="general" priority="3">Enum TLCF Ev EoE - EnumValue Ma - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Enum 3116210666 - EnumValue 381557584 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>TLCF ev EoB</source>
+          <target>TLCF ev EoB US</target>
+          <note from="Xliff Generator" annotates="general" priority="3">Enum TLCF Ev EoB - EnumValue Ma - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Enum 2474224769 - EnumValue 381557584 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>TLCF ev EyE</source>
+          <target>TLCF ev EyE US</target>
+          <note from="Xliff Generator" annotates="general" priority="3">Enum TLCF Ev EyE - EnumValue Ma - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Enum 92347324 - EnumValue 381557584 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>TLCF ev EyB</source>
+          <target>TLCF ev EyB US</target>
+          <note from="Xliff Generator" annotates="general" priority="3">Enum TLCF Ev EyB - EnumValue Ma - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Enum 1650409819 - EnumValue 550466607 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>TLCF ev ext EwE</source>
+          <target>TLCF ev ext EwE US</target>
+          <note from="Xliff Generator" annotates="general" priority="3">Enum TLCF Ev EwE - EnumValue Mx - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="EnumExtension 250756892 - EnumValue 550466607 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>TLCF ev ext EwE</source>
+          <target>TLCF ev ext EwE US</target>
+          <note from="Xliff Generator" annotates="general" priority="3">EnumExtension TLCF Ev EwE Ext - EnumValue Mx - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Enum 1012713202 - EnumValue 550466607 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>TLCF ev ext EwB</source>
+          <target>TLCF ev ext EwB US</target>
+          <note from="Xliff Generator" annotates="general" priority="3">Enum TLCF Ev EwB - EnumValue Mx - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="EnumExtension 1867762897 - EnumValue 550466607 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>TLCF ev ext EwB</source>
+          <target>TLCF ev ext EwB US</target>
+          <note from="Xliff Generator" annotates="general" priority="3">EnumExtension TLCF Ev EwB Ext - EnumValue Mx - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="EnumExtension 1229776735 - EnumValue 550466607 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>TLCF ev ext EzE</source>
+          <target>TLCF ev ext EzE US</target>
+          <note from="Xliff Generator" annotates="general" priority="3">EnumExtension TLCF Ev EzE Ext - EnumValue Mx - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="EnumExtension 291221326 - EnumValue 550466607 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>TLCF ev ext EzB</source>
+          <target>TLCF ev ext EzB US</target>
+          <note from="Xliff Generator" annotates="general" priority="3">EnumExtension TLCF Ev EzB Ext - EnumValue Mx - Property Caption</note>
+        </trans-unit>
+      </group>
+    </body>
+  </file>
+</xliff>
