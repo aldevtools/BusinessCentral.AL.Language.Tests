@@ -1,7 +1,7 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/properties/devenv-tablerelation-property
 //   https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/testfield/testfield-lookup-method
 // Scope: in-scope (Cloud). TestField.Lookup with a ModalPageHandler.
-// Fixtures used: Probe Observer (codeunit 69160), SH Trace (codeunit 53001); own tables 67000, 67001, 67003, 67004, 67005, 67006, 67007; pages 67000, 67002, 67003, 67006, 67007, 67008, 67009, 67014, 67015, 67018, 67019, 67020, 67021, 67022, 67023; codeunit 67002
+// Fixtures used: Probe Observer (codeunit 69160), SH Trace (codeunit 53001); own tables 67000, 67001, 67003, 67004, 67005, 67006, 67007, 67014; pages 67000, 67002, 67003, 67006, 67007, 67008, 67009, 67014, 67015, 67018, 67019, 67020, 67021, 67022, 67023, 67031, 67032; codeunit 67002
 // local object: the host page type, the control's relation and type, and the lookup list are what the cells vary
 // Area: Lookup() on a control that is bound to a page variable and has its own TableRelation and no OnLookup (al-runner issue 12008).
 // The values are those BC 27.5, 28.5 and 29.0 produced alike.
@@ -902,6 +902,87 @@ page 67023 "VLK Rich Host"
         RichRel: Code[10];
 }
 
+table 67014 "VLK Mode"
+{
+    DataClassification = SystemMetadata;
+    LookupPageId = "VLK Mode";
+
+    fields
+    {
+        field(1; "Code"; Code[10]) { DataClassification = SystemMetadata; }
+    }
+
+    keys
+    {
+        key(PK; "Code") { Clustered = true; }
+    }
+}
+
+page 67031 "VLK Mode"
+{
+    PageType = List;
+    SourceTable = "VLK Mode";
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Rows)
+            {
+                field("Code"; Rec."Code") { ApplicationArea = All; }
+            }
+        }
+    }
+
+    trigger OnAfterGetRecord()
+    var
+        Log: Codeunit "SH Trace";
+    begin
+        Log.Add('get ' + Format(CurrPage.LookupMode()));
+    end;
+
+    trigger OnQueryClosePage(CloseAction: Action): Boolean
+    var
+        Log: Codeunit "SH Trace";
+    begin
+        Log.Add('query ' + Format(CurrPage.LookupMode()));
+    end;
+
+    trigger OnClosePage()
+    var
+        Log: Codeunit "SH Trace";
+    begin
+        Log.Add('closed ' + Format(CurrPage.LookupMode()));
+    end;
+}
+
+page 67032 "VLK Group Card"
+{
+    PageType = Card;
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            group(General)
+            {
+                Caption = 'General';
+
+                field(Grouped; Grouped) { ApplicationArea = All; TableRelation = "VLK Shade"."Code"; }
+            }
+            field(ModeRel; ModeRel) { ApplicationArea = All; TableRelation = "VLK Mode"."Code"; }
+        }
+    }
+
+    var
+        Grouped: Code[10];
+        ModeRel: Code[10];
+}
+
 codeunit 67002 "VLK Variable Lookup"
 {
     Subtype = Test;
@@ -912,6 +993,7 @@ codeunit 67002 "VLK Variable Lookup"
         Log: Codeunit "SH Trace";
         Act: Text;
         Seen: Text;
+        Handled: Text;
 
     local procedure Initialize()
     var
@@ -929,6 +1011,7 @@ codeunit 67002 "VLK Variable Lookup"
         Clear(Observer);
         Seen := '';
         Act := '';
+        Handled := '';
     end;
 
     local procedure AddShade(NewCode: Code[10]; NewName: Text[30])
@@ -2342,6 +2425,97 @@ codeunit 67002 "VLK Variable Lookup"
         L.First();
         L.Next();
         Error('handler stops');
+    end;
+
+    [Test]
+    [HandlerFunctions('Pick')]
+    procedure TestField_Lookup_ControlInAGroup_WritesTheRow()
+    var
+        P: TestPage "VLK Group Card";
+        Outcome: Text;
+        Value: Text;
+    begin
+        Initialize();
+        Act := 'ok2';
+        P.OpenEdit();
+        Log.Reset();
+        ClearLastError();
+        if TryLookupGrouped(P) then
+            Outcome := 'ok'
+        else
+            Outcome := GetLastErrorText();
+        Value := P.Grouped.Value();
+        P.Close();
+        Observer.Observe('TestField_Lookup_ControlInAGroup_WritesTheRow', 'outcome=' + Outcome + ' value=' + Value + ' list=' + Seen + ' log=' + Log.Joined());
+        Observer.Finish();
+    end;
+
+    [TryFunction]
+    local procedure TryLookupGrouped(var P: TestPage "VLK Group Card")
+    begin
+        P.Grouped.Lookup();
+    end;
+
+    [Test]
+    [HandlerFunctions('PickMode')]
+    procedure TestField_Lookup_ListReadsLookupMode_InRowAndCloseTriggers()
+    var
+        P: TestPage "VLK Group Card";
+        Mode: Record "VLK Mode";
+        Outcome: Text;
+        Value: Text;
+    begin
+        Initialize();
+        Mode.DeleteAll();
+        Mode."Code" := 'M1';
+        Mode.Insert();
+        P.OpenEdit();
+        Log.Reset();
+        ClearLastError();
+        if TryLookupMode(P) then
+            Outcome := 'ok'
+        else
+            Outcome := GetLastErrorText();
+        Value := P.ModeRel.Value();
+        P.Close();
+        Observer.Observe('TestField_Lookup_ListReadsLookupMode_InRowAndCloseTriggers', 'outcome=' + Outcome + ' value=' + Value + ' log=' + Log.Joined());
+        Observer.Finish();
+    end;
+
+    [TryFunction]
+    local procedure TryLookupMode(var P: TestPage "VLK Group Card")
+    begin
+        P.ModeRel.Lookup();
+    end;
+
+    [ModalPageHandler]
+    procedure PickMode(var L: TestPage "VLK Mode")
+    begin
+        L.First();
+        L.OK().Invoke();
+    end;
+
+    [Test]
+    [HandlerFunctions('RunCard,Pick')]
+    procedure TestField_Lookup_PageHandlerRun_WritesTheRow()
+    begin
+        Initialize();
+        Act := 'ok2';
+        Page.Run(Page::"VLK Group Card");
+        Observer.Observe('TestField_Lookup_PageHandlerRun_WritesTheRow', Handled + ' list=' + Seen + ' log=' + Log.Joined());
+        Observer.Finish();
+    end;
+
+    [PageHandler]
+    procedure RunCard(var P: TestPage "VLK Group Card")
+    begin
+        Log.Reset();
+        ClearLastError();
+        if TryLookupGrouped(P) then
+            Handled := 'outcome=ok'
+        else
+            Handled := 'outcome=' + GetLastErrorText();
+        Handled += ' value=' + P.Grouped.Value();
     end;
 
     local procedure AddRich()
