@@ -10,7 +10,7 @@
 //   option types of the platform are refused with the name of the .NET type. Every other type is passed over: 75842 measures that with Run.
 //   A method name that is no platform member is taken there too (tests ErrorInfo_AddAction_OtherNameEveryType_*); those cells cannot tell
 //   "passed over" from "takes the action".
-// - RUN is tried before run (ordinal order), whatever the source order.
+// - RUN is tried before run (ordinal order), also when run stands first in the source; the other source order is not measured.
 // List and Dictionary cannot be the element type of an array (AL0408).
 // Fixtures used: Probe Observer (69160); table 73026 and codeunit 73027 (EnTErrorInfoProps.al, EnTErrorInfoRaise.al); IALTCompute (60011);
 // control add-in "MX Cl AddIn"; codeunits 94456 to 94458 (AL Language XApp A); ALTFixtureCleanup (60019); self-contained codeunits 88874 to 88884.
@@ -757,7 +757,7 @@ codeunit 88874 "ERR AddAct Own Handlers"
 
     [Test]
     procedure ErrorInfo_AddAction_OverloadsInDifferentLetterCase_FirstDecides()
-    // CLAIM: names that differ in letter case only are tried in ordinal order too: RUN before run, whatever the source order and the case of the method name.
+    // CLAIM: names that differ in letter case only are tried in ordinal order too: RUN before run, also when run stands first in the source, and whatever the case of the method name.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -828,9 +828,53 @@ codeunit 88876 "ERR AddAct Own Upgrade"
 codeunit 88877 "ERR AddAct Own Test"
 {
     Subtype = Test;
+    TestPermissions = Disabled;
+
+    [Test]
+    procedure ErrorInfo_AddAction_RunOfTheRunningTestCodeunit_TakesTheAction()
+    // CLAIM: a test codeunit can name its own Run(ErrorInfo) while one of its tests runs; Run of a codeunit without a Run of its own is refused.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+
+        ObserveAddAction(Observer, 'own Run', Codeunit::"ERR AddAct Own Test");
+        ObserveAddAction(Observer, 'no own Run', Codeunit::"Probe Observer");
+        Observer.Expect('own Run', 'taken: cell message/Dialog');
+        Observer.Expect('no own Run', 'The type Microsoft.Dynamics.Nav.Types.DataError is unknown./NotSupportedType');
+        Observer.Verify();
+    end;
 
     procedure Run(Info: ErrorInfo)
     begin
+    end;
+
+    // Like ObserveAddAction of codeunit 88874, with the method name Run.
+    local procedure ObserveAddAction(var Observer: Codeunit "Probe Observer"; CellName: Text; CodeunitId: Integer)
+    var
+        ErrInfo: ErrorInfo;
+    begin
+        ErrInfo.Message := 'cell message';
+        ClearLastError();
+        if not TryAddAction(ErrInfo, CodeunitId) then begin
+            Observer.Observe(CellName, GetLastErrorText() + '/' + GetLastErrorCode());
+            exit;
+        end;
+        asserterror Error(ErrInfo);
+        Observer.Observe(CellName, 'taken: ' + GetLastErrorText() + '/' + GetLastErrorCode());
+    end;
+
+    [TryFunction]
+    local procedure TryAddAction(var ErrInfo: ErrorInfo; CodeunitId: Integer)
+    begin
+        ErrInfo.AddAction('Fix it', CodeunitId, 'Run');
+    end;
+
+    local procedure Initialize()
+    var
+        FixtureCleanup: Codeunit ALTFixtureCleanup;
+    begin
+        FixtureCleanup.Initialize();
     end;
 }
 
