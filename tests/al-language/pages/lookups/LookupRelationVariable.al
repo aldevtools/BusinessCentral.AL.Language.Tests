@@ -1,13 +1,13 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/properties/devenv-tablerelation-property
 //   https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/testfield/testfield-lookup-method
 // Scope: in-scope (Cloud). TestField.Lookup with a ModalPageHandler.
-// Fixtures used: Probe Observer (codeunit 69160), SH Trace (codeunit 53001); own tables 67000, 67001, 67109, 67110, 67111, 67113, 67114, 67121; pages 67000, 67002, 67003, 67006, 67007, 67008, 67009, 67014, 67015, 67018, 67019, 67020, 67021, 67022, 67023, 67031, 67032; codeunit 67002
+// Fixtures used: Probe Observer (codeunit 69160), SH Trace (codeunit 53001); own tables 67702, 67703, 67704, 67705, 67706, 67707, 67708, 67709; pages 67721, 67722, 67723, 67724, 67725, 67726, 67727, 67728, 67729, 67730, 67731, 67732, 67733, 67734, 67735, 67736, 67737; codeunit 67252
 // local object: the host page type, the control's relation and type, and the lookup list are what the cells vary
 // Area: Lookup() on a control that is bound to a page variable and has its own TableRelation and no OnLookup (al-runner issue 12008).
 // The values are those BC 27.5, 28.5 and 29.0 produced alike.
 // BC versions: 27, 28, 29
 
-table 67000 "VLK Shade"
+table 67702 "VLK Shade"
 {
     DataClassification = SystemMetadata;
     LookupPageId = "VLK Shades";
@@ -24,7 +24,7 @@ table 67000 "VLK Shade"
     }
 }
 
-table 67001 "VLK Host"
+table 67703 "VLK Host"
 {
     DataClassification = SystemMetadata;
 
@@ -47,7 +47,7 @@ table 67001 "VLK Host"
 }
 
 
-page 67000 "VLK Shades"
+page 67721 "VLK Shades"
 {
     PageType = List;
     SourceTable = "VLK Shade";
@@ -88,7 +88,7 @@ page 67000 "VLK Shades"
     end;
 }
 
-page 67002 "VLK Other Shades"
+page 67722 "VLK Other Shades"
 {
     PageType = List;
     SourceTable = "VLK Shade";
@@ -129,7 +129,7 @@ page 67002 "VLK Other Shades"
     end;
 }
 
-page 67003 "VLK Card"
+page 67723 "VLK Card"
 {
     PageType = Card;
     ApplicationArea = All;
@@ -183,7 +183,7 @@ page 67003 "VLK Card"
         OtherList: Code[10];
 }
 
-page 67006 "VLK Dialog"
+page 67724 "VLK Dialog"
 {
     PageType = StandardDialog;
     ApplicationArea = All;
@@ -237,7 +237,7 @@ page 67006 "VLK Dialog"
         OtherList: Code[10];
 }
 
-page 67007 "VLK Source Card"
+page 67725 "VLK Source Card"
 {
     PageType = Card;
     SourceTable = "VLK Host";
@@ -306,7 +306,7 @@ page 67007 "VLK Source Card"
         OtherList: Code[10];
 }
 
-page 67008 "VLK Sheet"
+page 67726 "VLK Sheet"
 {
     PageType = Worksheet;
     SourceTable = "VLK Host";
@@ -379,7 +379,7 @@ page 67008 "VLK Sheet"
         OtherList: Code[10];
 }
 
-page 67009 "VLK Held Card"
+page 67727 "VLK Held Card"
 {
     PageType = Card;
     ApplicationArea = All;
@@ -439,7 +439,7 @@ page 67009 "VLK Held Card"
         OtherList: Code[10];
 }
 
-table 67109 "VLK Traced Ed"
+table 67704 "VLK Traced Ed"
 {
     DataClassification = SystemMetadata;
     LookupPageId = "VLK Traced Ed";
@@ -455,7 +455,7 @@ table 67109 "VLK Traced Ed"
     }
 }
 
-page 67014 "VLK Traced Ed"
+page 67728 "VLK Traced Ed"
 {
     PageType = List;
     SourceTable = "VLK Traced Ed";
@@ -522,7 +522,7 @@ page 67014 "VLK Traced Ed"
         Opens: Integer;
 }
 
-table 67110 "VLK Traced RO"
+table 67705 "VLK Traced RO"
 {
     DataClassification = SystemMetadata;
     LookupPageId = "VLK Traced RO";
@@ -538,7 +538,7 @@ table 67110 "VLK Traced RO"
     }
 }
 
-page 67015 "VLK Traced RO"
+page 67729 "VLK Traced RO"
 {
     PageType = List;
     SourceTable = "VLK Traced RO";
@@ -606,7 +606,7 @@ page 67015 "VLK Traced RO"
         Opens: Integer;
 }
 
-table 67111 "VLK Traced Fix"
+table 67706 "VLK Traced Fix"
 {
     DataClassification = SystemMetadata;
     LookupPageId = "VLK Traced Fix";
@@ -622,7 +622,7 @@ table 67111 "VLK Traced Fix"
     }
 }
 
-page 67018 "VLK Traced Fix"
+page 67730 "VLK Traced Fix"
 {
     PageType = List;
     SourceTable = "VLK Traced Fix";
@@ -692,7 +692,7 @@ page 67018 "VLK Traced Fix"
         Opens: Integer;
 }
 
-table 67113 "VLK Pair"
+table 67707 "VLK Pair"
 {
     DataClassification = SystemMetadata;
     LookupPageId = "VLK Pairs";
@@ -709,7 +709,7 @@ table 67113 "VLK Pair"
     }
 }
 
-page 67019 "VLK Pairs"
+page 67731 "VLK Pairs"
 {
     PageType = List;
     SourceTable = "VLK Pair";
@@ -729,7 +729,7 @@ page 67019 "VLK Pairs"
     }
 }
 
-page 67020 "VLK More Card"
+page 67732 "VLK More Card"
 {
     PageType = Card;
     ApplicationArea = All;
@@ -771,7 +771,7 @@ page 67020 "VLK More Card"
         Gone: Code[10];
 }
 
-table 67114 "VLK Rich"
+table 67708 "VLK Rich"
 {
     DataClassification = SystemMetadata;
     LookupPageId = "VLK Rich List";
@@ -790,7 +790,7 @@ table 67114 "VLK Rich"
     }
 }
 
-page 67021 "VLK Rich Card"
+page 67733 "VLK Rich Card"
 {
     PageType = Card;
     SourceTable = "VLK Rich";
@@ -806,7 +806,7 @@ page 67021 "VLK Rich Card"
     }
 }
 
-page 67022 "VLK Rich List"
+page 67734 "VLK Rich List"
 {
     PageType = List;
     SourceTable = "VLK Rich";
@@ -884,7 +884,7 @@ page 67022 "VLK Rich List"
         Style: Text;
 }
 
-page 67023 "VLK Rich Host"
+page 67735 "VLK Rich Host"
 {
     PageType = Card;
     ApplicationArea = All;
@@ -902,7 +902,7 @@ page 67023 "VLK Rich Host"
         RichRel: Code[10];
 }
 
-table 67121 "VLK Mode"
+table 67709 "VLK Mode"
 {
     DataClassification = SystemMetadata;
     LookupPageId = "VLK Mode";
@@ -918,7 +918,7 @@ table 67121 "VLK Mode"
     }
 }
 
-page 67031 "VLK Mode"
+page 67736 "VLK Mode"
 {
     PageType = List;
     SourceTable = "VLK Mode";
@@ -958,7 +958,7 @@ page 67031 "VLK Mode"
     end;
 }
 
-page 67032 "VLK Group Card"
+page 67737 "VLK Group Card"
 {
     PageType = Card;
     ApplicationArea = All;
@@ -983,7 +983,7 @@ page 67032 "VLK Group Card"
         ModeRel: Code[10];
 }
 
-codeunit 67002 "VLK Variable Lookup"
+codeunit 67252 "VLK Variable Lookup"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -2084,7 +2084,7 @@ codeunit 67002 "VLK Variable Lookup"
         Value := P.TracedEd.Value();
         P.Close();
         Observer.Observe('TestField_Lookup_EditableList_OpensTwoInstances', 'outcome=' + Outcome + ' value=' + Value + ' list=' + Seen + ' log=' + Log.Joined());
-        Observer.Expect('TestField_Lookup_EditableList_OpensTwoInstances', 'outcome=ok value=A list= log=init 1;open Page 67014 1 ed=Yes;init 1;open Page 67014 1 ed=No;get A;get B;get A;get A;curr A;handler;query LookupOK;closed 1;');
+        Observer.Expect('TestField_Lookup_EditableList_OpensTwoInstances', 'outcome=ok value=A list= log=init 1;open Page 67728 1 ed=Yes;init 1;open Page 67728 1 ed=No;get A;get B;get A;get A;curr A;handler;query LookupOK;closed 1;');
         Observer.Verify();
     end;
 
@@ -2115,7 +2115,7 @@ codeunit 67002 "VLK Variable Lookup"
         Value := P.TracedRO.Value();
         P.Close();
         Observer.Observe('TestField_Lookup_ReadOnlyList_OpensTwoInstances', 'outcome=' + Outcome + ' value=' + Value + ' list=' + Seen + ' log=' + Log.Joined());
-        Observer.Expect('TestField_Lookup_ReadOnlyList_OpensTwoInstances', 'outcome=ok value=A list= log=init 1;open Page 67015 1 ed=No;init 1;open Page 67015 1 ed=No;get A;get B;get A;get A;curr A;handler;query LookupOK;closed 1;');
+        Observer.Expect('TestField_Lookup_ReadOnlyList_OpensTwoInstances', 'outcome=ok value=A list= log=init 1;open Page 67729 1 ed=No;init 1;open Page 67729 1 ed=No;get A;get B;get A;get A;curr A;handler;query LookupOK;closed 1;');
         Observer.Verify();
     end;
 
@@ -2146,7 +2146,7 @@ codeunit 67002 "VLK Variable Lookup"
         Value := P.TracedFix.Value();
         P.Close();
         Observer.Observe('TestField_Lookup_FixedList_OpensTwoInstances', 'outcome=' + Outcome + ' value=' + Value + ' list=' + Seen + ' log=' + Log.Joined());
-        Observer.Expect('TestField_Lookup_FixedList_OpensTwoInstances', 'outcome=ok value=A list= log=init 1;open Page 67018 1 ed=No;init 1;open Page 67018 1 ed=No;get A;get B;get A;get A;curr A;handler;query LookupOK;closed 1;');
+        Observer.Expect('TestField_Lookup_FixedList_OpensTwoInstances', 'outcome=ok value=A list= log=init 1;open Page 67730 1 ed=No;init 1;open Page 67730 1 ed=No;get A;get B;get A;get A;curr A;handler;query LookupOK;closed 1;');
         Observer.Verify();
     end;
 

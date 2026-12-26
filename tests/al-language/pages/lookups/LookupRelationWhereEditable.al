@@ -1,7 +1,7 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/properties/devenv-tablerelation-property
 //   https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/testfield/testfield-lookup-method
 // Scope: in-scope (Cloud). TestField.Lookup with a ModalPageHandler.
-// Fixtures used: Probe Observer (codeunit 69160), SH Trace (codeunit 53001); own tables 67115, 67117, 67118, 67119, 67120, 67122; pages 67024, 67025, 67026, 67028, 67029, 67030; codeunit 67004
+// Fixtures used: Probe Observer (codeunit 69160), SH Trace (codeunit 53001); own tables 67710, 67711, 67712, 67713, 67714, 67715; pages 67738, 67739, 67740, 67741, 67742, 67743; codeunit 67253
 // local object: the lookup list's editability and the relation are what the cells vary
 // Area: the lookup of a TableRelation with where(field()) onto a list that is editable (al-runner issue 12007), as
 //   LookupRelationWhere.al and LookupRelationWhereLists.al measure it onto lists with Editable = false.
@@ -9,7 +9,7 @@
 //   is an observe round and ends with Finish().
 // BC versions: 27, 28, 29
 
-table 67115 "ELW Unit"
+table 67710 "ELW Unit"
 {
     DataClassification = SystemMetadata;
     LookupPageId = "ELW Units";
@@ -40,7 +40,7 @@ table 67115 "ELW Unit"
     end;
 }
 
-table 67117 "ELW Line"
+table 67711 "ELW Line"
 {
     DataClassification = SystemMetadata;
 
@@ -79,7 +79,7 @@ table 67117 "ELW Line"
 }
 
 
-page 67024 "ELW Units"
+page 67738 "ELW Units"
 {
     PageType = List;
     SourceTable = "ELW Unit";
@@ -120,7 +120,7 @@ page 67024 "ELW Units"
     end;
 }
 
-page 67025 "ELW Card"
+page 67739 "ELW Card"
 {
     PageType = Card;
     SourceTable = "ELW Line";
@@ -140,7 +140,7 @@ page 67025 "ELW Card"
     }
 }
 
-table 67118 "ELW Traced Ed"
+table 67712 "ELW Traced Ed"
 {
     DataClassification = SystemMetadata;
     LookupPageId = "ELW Traced Ed";
@@ -157,7 +157,7 @@ table 67118 "ELW Traced Ed"
     }
 }
 
-page 67026 "ELW Traced Ed"
+page 67740 "ELW Traced Ed"
 {
     PageType = List;
     SourceTable = "ELW Traced Ed";
@@ -224,7 +224,7 @@ page 67026 "ELW Traced Ed"
         Opens: Integer;
 }
 
-table 67119 "ELW Traced RO"
+table 67713 "ELW Traced RO"
 {
     DataClassification = SystemMetadata;
     LookupPageId = "ELW Traced RO";
@@ -241,7 +241,7 @@ table 67119 "ELW Traced RO"
     }
 }
 
-page 67028 "ELW Traced RO"
+page 67741 "ELW Traced RO"
 {
     PageType = List;
     SourceTable = "ELW Traced RO";
@@ -309,7 +309,7 @@ page 67028 "ELW Traced RO"
         Opens: Integer;
 }
 
-table 67120 "ELW Traced Fix"
+table 67714 "ELW Traced Fix"
 {
     DataClassification = SystemMetadata;
     LookupPageId = "ELW Traced Fix";
@@ -326,7 +326,7 @@ table 67120 "ELW Traced Fix"
     }
 }
 
-page 67029 "ELW Traced Fix"
+page 67742 "ELW Traced Fix"
 {
     PageType = List;
     SourceTable = "ELW Traced Fix";
@@ -396,7 +396,7 @@ page 67029 "ELW Traced Fix"
         Opens: Integer;
 }
 
-table 67122 "ELW Traced Line"
+table 67715 "ELW Traced Line"
 {
     DataClassification = SystemMetadata;
 
@@ -432,7 +432,7 @@ table 67122 "ELW Traced Line"
     }
 }
 
-page 67030 "ELW Traced Card"
+page 67743 "ELW Traced Card"
 {
     PageType = Card;
     SourceTable = "ELW Traced Line";
@@ -453,7 +453,7 @@ page 67030 "ELW Traced Card"
     }
 }
 
-codeunit 67004 "ELW Editable Where"
+codeunit 67253 "ELW Editable Where"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -862,7 +862,7 @@ codeunit 67004 "ELW Editable Where"
         Value := P.WhereEd.Value();
         P.Close();
         Observer.Observe('TestField_Lookup_WhereEditableList_OpensTwoInstances', 'value=' + Value + ' log=' + Log.Joined());
-        Observer.Expect('TestField_Lookup_WhereEditableList_OpensTwoInstances', 'value=A log=init 1;open Page 67026 1 ed=Yes;init 1;open Page 67026 1 ed=No;get A;get B;get A;get A;curr A;handler;query LookupOK;closed 1;');
+        Observer.Expect('TestField_Lookup_WhereEditableList_OpensTwoInstances', 'value=A log=init 1;open Page 67740 1 ed=Yes;init 1;open Page 67740 1 ed=No;get A;get B;get A;get A;curr A;handler;query LookupOK;closed 1;');
         Observer.Verify();
     end;
 
@@ -881,7 +881,7 @@ codeunit 67004 "ELW Editable Where"
         Value := P.PlainEd.Value();
         P.Close();
         Observer.Observe('TestField_Lookup_PlainEditableList_OpensTwoInstances', 'value=' + Value + ' log=' + Log.Joined());
-        Observer.Expect('TestField_Lookup_PlainEditableList_OpensTwoInstances', 'value=A log=init 1;open Page 67026 1 ed=Yes;init 1;open Page 67026 1 ed=No;get A;get B;get A;get A;curr A;handler;query LookupOK;closed 1;');
+        Observer.Expect('TestField_Lookup_PlainEditableList_OpensTwoInstances', 'value=A log=init 1;open Page 67740 1 ed=Yes;init 1;open Page 67740 1 ed=No;get A;get B;get A;get A;curr A;handler;query LookupOK;closed 1;');
         Observer.Verify();
     end;
 
@@ -900,7 +900,7 @@ codeunit 67004 "ELW Editable Where"
         Value := P.WhereRO.Value();
         P.Close();
         Observer.Observe('TestField_Lookup_WhereReadOnlyList_OpensTwoInstances', 'value=' + Value + ' log=' + Log.Joined());
-        Observer.Expect('TestField_Lookup_WhereReadOnlyList_OpensTwoInstances', 'value=A log=init 1;open Page 67028 1 ed=No;init 1;open Page 67028 1 ed=No;get A;get B;get A;get A;curr A;handler;query LookupOK;closed 1;');
+        Observer.Expect('TestField_Lookup_WhereReadOnlyList_OpensTwoInstances', 'value=A log=init 1;open Page 67741 1 ed=No;init 1;open Page 67741 1 ed=No;get A;get B;get A;get A;curr A;handler;query LookupOK;closed 1;');
         Observer.Verify();
     end;
 
@@ -919,7 +919,7 @@ codeunit 67004 "ELW Editable Where"
         Value := P.WhereFix.Value();
         P.Close();
         Observer.Observe('TestField_Lookup_WhereFixedList_OpensTwoInstances', 'value=' + Value + ' log=' + Log.Joined());
-        Observer.Expect('TestField_Lookup_WhereFixedList_OpensTwoInstances', 'value=A log=init 1;open Page 67029 1 ed=No;init 1;open Page 67029 1 ed=No;get A;get B;get A;get A;curr A;handler;query LookupOK;closed 1;');
+        Observer.Expect('TestField_Lookup_WhereFixedList_OpensTwoInstances', 'value=A log=init 1;open Page 67742 1 ed=No;init 1;open Page 67742 1 ed=No;get A;get B;get A;get A;curr A;handler;query LookupOK;closed 1;');
         Observer.Verify();
     end;
 
