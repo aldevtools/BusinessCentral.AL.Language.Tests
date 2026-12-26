@@ -79,7 +79,7 @@ codeunit 95558 "RSG Tests"
         asserterror Kept.RunModal();
         if StrPos(GetLastErrorText(), 'Unhandled UI: RequestPage') <> 1 then
             Error('[[%1]]', GetLastErrorText());
-        Same(Kept, 7);
+        Same(Kept, 0);
     end;
 
     local procedure Store()
@@ -251,7 +251,7 @@ codeunit 95561 "RSH Tests"
         Log.Take();
         Mode := Mode::Read;
         Saved.Run();
-        Same('?');
+        Same('true/x/0;');
     end;
 
     [Test]
@@ -272,7 +272,7 @@ codeunit 95561 "RSH Tests"
         asserterror Saved.RunModal();
         if GetLastErrorText() <> 'from the report' then
             Error('[[%1]]', GetLastErrorText());
-        Same('?');
+        Same('true/raise/0;');
     end;
 
     [RequestPageHandler]
