@@ -17,6 +17,10 @@
 //   - Property_*: `:=` and a var argument into a field with each property, two properties, of a table extension, a FlowField and
 //     a FlowFilter, and into a field of a TableType = Temporary table;
 //   - Route_*: the var argument with each caller, callee, attribute, event kind and record holder;
+//   - Holder_*: direct writes to an element of a record array, a by-value Record parameter and the table's own record in a
+//     procedure and a trigger; Loop_*: `for` with the field, or a var parameter bound to it, as its variable, also stepping past
+//     the range; BigInteger_*: the direct writers and a var argument with a BigInteger;
+//   - German_*: the error text with the global language 1031;
 //   - Text_*: Format and Evaluate of a value between the limit and 1,000,000,000,000,000.
 //   A cell presets the field to 1, runs the write once per value and records for each value `<field>` when nothing raises, or
 //   `raises <value in the text>, <field>` for the range error (text and code compared whole; any other error is written out).
@@ -24,8 +28,7 @@
 //   the result used answer false instead (the cell then writes 7 when the last error is the range error, 8 for another one).
 //   `/=` divides by 1 / value, so its result is the value to 18 digits (1,000,000,000,000,000 for the last three).
 //   Measured on a local BC 28.5.54976.60507 (Linux, W1, en-US session).
-//   Not in this file: `for Rec.Field := ..` and `foreach Rec.Field in ..` (the loop variable here is the parameter); DotNet
-//   by-reference arguments (not in Cloud); page controls and XMLports (another writer than AL code).
+//   Not in this file: `foreach Rec.Field in ..` (does not compile, AL0104); the text in other languages; DotNet by-reference arguments (not in Cloud); page controls and XMLports (another writer than AL code).
 // BC versions: 27, 28, 29 by CI
 table 95938 "DEC FieldWrite Row"
 {
@@ -55,13 +58,34 @@ table 95938 "DEC FieldWrite Row"
         }
         field(15; Total; Decimal) { FieldClass = FlowField; CalcFormula = sum("DEC FieldWrite Row".Amount); }
         field(16; Flt; Decimal) { FieldClass = FlowFilter; }
+        field(17; Echo; Integer)
+        {
+            trigger OnValidate()
+            begin
+                Amount := Next;
+            end;
+        }
     }
 
     keys { key(PK; Id) { Clustered = true; } }
 
+    var
+        Next: Decimal;
+
     procedure SetTo(var X: Decimal; V: Decimal)
     begin
         X := V;
+    end;
+
+    procedure AssignOwn(V: Decimal)
+    begin
+        Amount := V;
+    end;
+
+    procedure AssignInTrigger(V: Decimal)
+    begin
+        Next := V;
+        Validate(Echo, 1);
     end;
 
     procedure OwnField(V: Decimal)
@@ -323,6 +347,7 @@ codeunit 95942 "DEC FieldWrite Probe"
         Row.Amount := 1;
         ClearLastError();
         Ok := TryRow(Name, V, Row);
+        GlobalLanguage(1033);
         exit(Outcome(Ok, Row.Amount));
     end;
 
@@ -349,6 +374,10 @@ codeunit 95942 "DEC FieldWrite Probe"
         Behind := '. The permitted range is: from -999,999,999,999,999.99 to 999,999,999,999,999.99.';
         if (GetLastErrorCode() = 'OutsidePermittedRange') and T.StartsWith(Before) and T.EndsWith(Behind) then
             exit('raises ' + CopyStr(T, StrLen(Before) + 1, StrLen(T) - StrLen(Before) - StrLen(Behind)) + ', ' + Show(After));
+        Before := 'Der Wert des Decimal-Parameters  liegt außerhalb des zulässigen Bereichs. Der aktuelle Wert ist: ';
+        Behind := '. Der zulässige Bereich ist: -999,999,999,999,999.99 bis 999,999,999,999,999.99.';
+        if (GetLastErrorCode() = 'OutsidePermittedRange') and T.StartsWith(Before) and T.EndsWith(Behind) then
+            exit('raises in German ' + CopyStr(T, StrLen(Before) + 1, StrLen(T) - StrLen(Before) - StrLen(Behind)) + ', ' + Show(After));
         exit('E: ' + T + ' [' + GetLastErrorCode() + '], ' + Show(After));
     end;
 
@@ -372,6 +401,17 @@ codeunit 95942 "DEC FieldWrite Probe"
                 Route(Name, V, Row);
             'text':
                 Texts(Name, V, Row);
+            'holder':
+                Holders(Name, V, Row);
+            'loop':
+                Loops(Name, V, Row);
+            'biginteger':
+                BigIntegers(Name, V, Row);
+            'language':
+                begin
+                    GlobalLanguage(1031);
+                    Languages(Name, V, Row);
+                end;
         end;
     end;
 
@@ -402,6 +442,11 @@ codeunit 95942 "DEC FieldWrite Probe"
                 Row.Amount := Row.Amount - (-V);
             'direct validate':
                 Row.Validate(Amount, V);
+            'direct validate variant':
+                begin
+                    A := V;
+                    Row.Validate(Amount, A);
+                end;
             'direct fieldref value':
                 begin
                     RR.GetTable(Row);
@@ -706,6 +751,158 @@ codeunit 95942 "DEC FieldWrite Probe"
         end;
     end;
 
+    local procedure Holders(Name: Text; V: Decimal; var Row: Record "DEC FieldWrite Row")
+    var
+        Rows: array[2] of Record "DEC FieldWrite Row";
+    begin
+        Rows[2].Amount := 1;
+        case Name of
+            'holder table procedure':
+                Row.AssignOwn(V);
+            'holder table trigger':
+                Row.AssignInTrigger(V);
+            'holder by value assign',
+            'holder by value plus',
+            'holder by value validate',
+            'holder by value fieldref':
+                if not TryByValue(Name, V, Row) then
+                    Row.Amount := LastErrorMark();
+            else
+                if not TryElement(Name, V, Rows) then
+                    Row.Amount := 10 * Rows[2].Amount + LastErrorMark();
+        end;
+    end;
+
+    [TryFunction]
+    local procedure TryElement(Name: Text; V: Decimal; var Rows: array[2] of Record "DEC FieldWrite Row")
+    var
+        RR: RecordRef;
+        FR: FieldRef;
+    begin
+        case Name of
+            'holder element assign':
+                Rows[2].Amount := V;
+            'holder element plus':
+                Rows[2].Amount += V;
+            'holder element validate':
+                Rows[2].Validate(Amount, V);
+            'holder element fieldref':
+                begin
+                    RR.GetTable(Rows[2]);
+                    FR := RR.Field(2);
+                    FR.Value := V;
+                    RR.SetTable(Rows[2]);
+                end;
+        end;
+    end;
+
+    [TryFunction]
+    local procedure TryByValue(Name: Text; V: Decimal; Row: Record "DEC FieldWrite Row")
+    var
+        RR: RecordRef;
+        FR: FieldRef;
+    begin
+        case Name of
+            'holder by value assign':
+                Row.Amount := V;
+            'holder by value plus':
+                Row.Amount += V;
+            'holder by value validate':
+                Row.Validate(Amount, V);
+            'holder by value fieldref':
+                begin
+                    RR.GetTable(Row);
+                    FR := RR.Field(2);
+                    FR.Value := V;
+                end;
+        end;
+    end;
+
+    local procedure Loops(Name: Text; V: Decimal; var Row: Record "DEC FieldWrite Row")
+    begin
+        case Name of
+            'loop for field':
+                for Row.Amount := V to V do;
+            'loop for field step':
+                for Row.Amount := 999999999999998.0 to 1000000000000001.0 do;
+            'loop for field downto':
+                for Row.Amount := -999999999999998.0 downto -1000000000000001.0 do;
+            'loop for var step':
+                ForUp(Row.Amount);
+            'loop for var downto':
+                ForDown(Row.Amount);
+        end;
+    end;
+
+    local procedure ForUp(var X: Decimal)
+    begin
+        for X := 999999999999998.0 to 1000000000000001.0 do;
+    end;
+
+    local procedure ForDown(var X: Decimal)
+    begin
+        for X := -999999999999998.0 downto -1000000000000001.0 do;
+    end;
+
+    // The value is 10,000,000,000,000,000 with the sign of V.
+    local procedure BigIntegers(Name: Text; V: Decimal; var Row: Record "DEC FieldWrite Row")
+    var
+        RR: RecordRef;
+        FR: FieldRef;
+        B: BigInteger;
+    begin
+        B := 10000000000000000L;
+        if V < 0 then
+            B := -B;
+        case Name of
+            'biginteger assign':
+                Row.Amount := B;
+            'biginteger plus':
+                Row.Amount += B;
+            'biginteger validate':
+                Row.Validate(Amount, B);
+            'biginteger fieldref value':
+                begin
+                    RR.GetTable(Row);
+                    FR := RR.Field(2);
+                    FR.Value := B;
+                    RR.SetTable(Row);
+                end;
+            'biginteger fieldref validate':
+                begin
+                    RR.GetTable(Row);
+                    FR := RR.Field(2);
+                    FR.Validate(B);
+                    RR.SetTable(Row);
+                end;
+            'biginteger var':
+                Host.SetTo(Row.Amount, B);
+        end;
+    end;
+
+    // With the global language 1031 (German) at the write.
+    local procedure Languages(Name: Text; V: Decimal; var Row: Record "DEC FieldWrite Row")
+    var
+        L: List of [Decimal];
+        T: Text;
+    begin
+        L.Add(V);
+        case Name of
+            'language assign':
+                Row.Amount := V;
+            'language plus':
+                Row.Amount += V;
+            'language validate':
+                Row.Validate(Amount, V);
+            'language var':
+                Host.SetTo(Row.Amount, V);
+            'language list get':
+                L.Get(1, Row.Amount);
+            'language format':
+                T := Format(V);
+        end;
+    end;
+
     local procedure Texts(Name: Text; V: Decimal; var Row: Record "DEC FieldWrite Row")
     var
         D: Decimal;
@@ -829,16 +1026,20 @@ codeunit 95943 "DEC FieldWrite Tests"
         Initialize();
 
         Probe.Cell(Observer, 'direct validate');
+        Probe.Cell(Observer, 'direct validate variant');
         Probe.Cell(Observer, 'direct fieldref value');
         Probe.Cell(Observer, 'direct fieldref validate');
         Probe.TempCell(Observer, 'direct validate');
+        Probe.TempCell(Observer, 'direct validate variant');
         Probe.TempCell(Observer, 'direct fieldref value');
         Probe.TempCell(Observer, 'direct fieldref validate');
 
         Observer.Expect('direct validate', 'raises 10,000,000,000,000,000, 1 | raises -10,000,000,000,000,000, 1 | raises 999,999,999,999,999.991, 1 | raises -999,999,999,999,999.995, 1 | 999999999999999.99');
+        Observer.Expect('direct validate variant', 'raises 10,000,000,000,000,000, 1 | raises -10,000,000,000,000,000, 1 | raises 999,999,999,999,999.991, 1 | raises -999,999,999,999,999.995, 1 | 999999999999999.99');
         Observer.Expect('direct fieldref value', 'raises 10,000,000,000,000,000, 1 | raises -10,000,000,000,000,000, 1 | raises 999,999,999,999,999.991, 1 | raises -999,999,999,999,999.995, 1 | 999999999999999.99');
         Observer.Expect('direct fieldref validate', 'raises 10,000,000,000,000,000, 1 | raises -10,000,000,000,000,000, 1 | raises 999,999,999,999,999.991, 1 | raises -999,999,999,999,999.995, 1 | 999999999999999.99');
         Observer.Expect('temp direct validate', 'raises 10,000,000,000,000,000, 1 | raises -10,000,000,000,000,000, 1 | raises 999,999,999,999,999.991, 1 | raises -999,999,999,999,999.995, 1 | 999999999999999.99');
+        Observer.Expect('temp direct validate variant', 'raises 10,000,000,000,000,000, 1 | raises -10,000,000,000,000,000, 1 | raises 999,999,999,999,999.991, 1 | raises -999,999,999,999,999.995, 1 | 999999999999999.99');
         Observer.Expect('temp direct fieldref value', 'raises 10,000,000,000,000,000, 1 | raises -10,000,000,000,000,000, 1 | raises 999,999,999,999,999.991, 1 | raises -999,999,999,999,999.995, 1 | 999999999999999.99');
         Observer.Expect('temp direct fieldref validate', 'raises 10,000,000,000,000,000, 1 | raises -10,000,000,000,000,000, 1 | raises 999,999,999,999,999.991, 1 | raises -999,999,999,999,999.995, 1 | 999999999999999.99');
         Observer.Verify();
@@ -1575,6 +1776,144 @@ codeunit 95943 "DEC FieldWrite Tests"
         Observer.Expect('text evaluate 0', 'E: The value "10000000000000000" can''t be evaluated into type Decimal. [Evaluate], 1 | E: The value "-10000000000000000" can''t be evaluated into type Decimal. [Evaluate], 1 | E: The value "999999999999999.991" can''t be evaluated into type Decimal. [Evaluate], 1 | E: The value "-999999999999999.995" can''t be evaluated into type Decimal. [Evaluate], 1 | 1');
         Observer.Expect('text evaluate used', '6 | 6 | 6 | 6 | 1');
         Observer.Expect('text evaluate field', 'E: The value "10000000000000000" can''t be evaluated into type Decimal. [Evaluate], 1 | E: The value "-10000000000000000" can''t be evaluated into type Decimal. [Evaluate], 1 | E: The value "999999999999999.991" can''t be evaluated into type Decimal. [Evaluate], 1 | E: The value "-999999999999999.995" can''t be evaluated into type Decimal. [Evaluate], 1 | 999999999999999.99');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Holder_ArrayElement_PastRange_Raises()
+    var
+        Probe: Codeunit "DEC FieldWrite Probe";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+
+        Probe.Cell(Observer, 'holder element assign');
+        Probe.Cell(Observer, 'holder element plus');
+        Probe.Cell(Observer, 'holder element validate');
+        Probe.Cell(Observer, 'holder element fieldref');
+
+        Observer.Expect('holder element assign', '17 | 17 | 17 | 17 | 1');
+        Observer.Expect('holder element plus', '17 | 17 | 17 | 1 | 17');
+        Observer.Expect('holder element validate', '17 | 17 | 17 | 17 | 1');
+        Observer.Expect('holder element fieldref', '17 | 17 | 17 | 17 | 1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Holder_ByValueParameter_PastRange_Raises()
+    var
+        Probe: Codeunit "DEC FieldWrite Probe";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+
+        Probe.Cell(Observer, 'holder by value assign');
+        Probe.Cell(Observer, 'holder by value plus');
+        Probe.Cell(Observer, 'holder by value validate');
+        Probe.Cell(Observer, 'holder by value fieldref');
+
+        Observer.Expect('holder by value assign', '7 | 7 | 7 | 7 | 1');
+        Observer.Expect('holder by value plus', '7 | 7 | 7 | 1 | 7');
+        Observer.Expect('holder by value validate', '7 | 7 | 7 | 7 | 1');
+        Observer.Expect('holder by value fieldref', '7 | 7 | 7 | 7 | 1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Holder_TableOwnRecord_PastRange_Raises()
+    var
+        Probe: Codeunit "DEC FieldWrite Probe";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+
+        Probe.Cell(Observer, 'holder table procedure');
+        Probe.Cell(Observer, 'holder table trigger');
+
+        Observer.Expect('holder table procedure', 'raises 10,000,000,000,000,000, 1 | raises -10,000,000,000,000,000, 1 | raises 999,999,999,999,999.991, 1 | raises -999,999,999,999,999.995, 1 | 999999999999999.99');
+        Observer.Expect('holder table trigger', 'raises 10,000,000,000,000,000, 1 | raises -10,000,000,000,000,000, 1 | raises 999,999,999,999,999.991, 1 | raises -999,999,999,999,999.995, 1 | 999999999999999.99');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Loop_ForWithTheField_PastRange()
+    var
+        Probe: Codeunit "DEC FieldWrite Probe";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+
+        Probe.Cell(Observer, 'loop for field');
+
+        Observer.Expect('loop for field', 'raises 10,000,000,000,000,000, 1 | raises -10,000,000,000,000,000, 1 | raises 999,999,999,999,999.991, 1 | raises -999,999,999,999,999.995, 1 | 999999999999999.99');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Loop_ForSteppingPastTheRange()
+    var
+        Probe: Codeunit "DEC FieldWrite Probe";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+
+        Probe.Cell(Observer, 'loop for field step');
+        Probe.Cell(Observer, 'loop for field downto');
+        Probe.Cell(Observer, 'loop for var step');
+        Probe.Cell(Observer, 'loop for var downto');
+
+        Observer.Expect('loop for field step', 'raises 1,000,000,000,000,000, 999999999999999 | raises 1,000,000,000,000,000, 999999999999999 | raises 1,000,000,000,000,000, 999999999999999 | raises 1,000,000,000,000,000, 999999999999999 | raises 1,000,000,000,000,000, 999999999999999');
+        Observer.Expect('loop for field downto', 'raises -1,000,000,000,000,000, -999999999999999 | raises -1,000,000,000,000,000, -999999999999999 | raises -1,000,000,000,000,000, -999999999999999 | raises -1,000,000,000,000,000, -999999999999999 | raises -1,000,000,000,000,000, -999999999999999');
+        Observer.Expect('loop for var step', 'raises 1,000,000,000,000,000, 999999999999999 | raises 1,000,000,000,000,000, 999999999999999 | raises 1,000,000,000,000,000, 999999999999999 | raises 1,000,000,000,000,000, 999999999999999 | raises 1,000,000,000,000,000, 999999999999999');
+        Observer.Expect('loop for var downto', 'raises -1,000,000,000,000,000, -999999999999999 | raises -1,000,000,000,000,000, -999999999999999 | raises -1,000,000,000,000,000, -999999999999999 | raises -1,000,000,000,000,000, -999999999999999 | raises -1,000,000,000,000,000, -999999999999999');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure BigInteger_PastRange_Raises()
+    var
+        Probe: Codeunit "DEC FieldWrite Probe";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+
+        Probe.Cell(Observer, 'biginteger assign');
+        Probe.Cell(Observer, 'biginteger plus');
+        Probe.Cell(Observer, 'biginteger validate');
+        Probe.Cell(Observer, 'biginteger fieldref value');
+        Probe.Cell(Observer, 'biginteger fieldref validate');
+        Probe.Cell(Observer, 'biginteger var');
+
+        Observer.Expect('biginteger assign', 'raises 10,000,000,000,000,000, 1 | raises -10,000,000,000,000,000, 1 | raises 10,000,000,000,000,000, 1 | raises -10,000,000,000,000,000, 1 | raises 10,000,000,000,000,000, 1');
+        Observer.Expect('biginteger plus', 'raises 10,000,000,000,000,001, 1 | raises -9,999,999,999,999,999, 1 | raises 10,000,000,000,000,001, 1 | raises -9,999,999,999,999,999, 1 | raises 10,000,000,000,000,001, 1');
+        Observer.Expect('biginteger validate', 'raises 10,000,000,000,000,000, 1 | raises -10,000,000,000,000,000, 1 | raises 10,000,000,000,000,000, 1 | raises -10,000,000,000,000,000, 1 | raises 10,000,000,000,000,000, 1');
+        Observer.Expect('biginteger fieldref value', 'raises 10,000,000,000,000,000, 1 | raises -10,000,000,000,000,000, 1 | raises 10,000,000,000,000,000, 1 | raises -10,000,000,000,000,000, 1 | raises 10,000,000,000,000,000, 1');
+        Observer.Expect('biginteger fieldref validate', 'raises 10,000,000,000,000,000, 1 | raises -10,000,000,000,000,000, 1 | raises 10,000,000,000,000,000, 1 | raises -10,000,000,000,000,000, 1 | raises 10,000,000,000,000,000, 1');
+        Observer.Expect('biginteger var', 'raises 10,000,000,000,000,000, 1 | raises -10,000,000,000,000,000, 1 | raises 10,000,000,000,000,000, 1 | raises -10,000,000,000,000,000, 1 | raises 10,000,000,000,000,000, 1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure German_PastRange_ErrorText()
+    var
+        Probe: Codeunit "DEC FieldWrite Probe";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+
+        Probe.Cell(Observer, 'language assign');
+        Probe.Cell(Observer, 'language plus');
+        Probe.Cell(Observer, 'language validate');
+        Probe.Cell(Observer, 'language var');
+        Probe.Cell(Observer, 'language list get');
+        Probe.Cell(Observer, 'language format');
+
+        Observer.Expect('language assign', 'raises in German 10,000,000,000,000,000, 1 | raises in German -10,000,000,000,000,000, 1 | raises in German 999,999,999,999,999.991, 1 | raises in German -999,999,999,999,999.995, 1 | 999999999999999.99');
+        Observer.Expect('language plus', 'raises in German 10,000,000,000,000,001, 1 | raises in German -9,999,999,999,999,999, 1 | raises in German 1,000,000,000,000,000.99, 1 | -999999999999998.995 | raises in German 1,000,000,000,000,000.99, 1');
+        Observer.Expect('language validate', 'raises in German 10,000,000,000,000,000, 1 | raises in German -10,000,000,000,000,000, 1 | raises in German 999,999,999,999,999.991, 1 | raises in German -999,999,999,999,999.995, 1 | 999999999999999.99');
+        Observer.Expect('language var', 'raises in German 10,000,000,000,000,000, 1 | raises in German -10,000,000,000,000,000, 1 | raises in German 999,999,999,999,999.991, 1 | raises in German -999,999,999,999,999.995, 1 | 999999999999999.99');
+        Observer.Expect('language list get', 'raises in German 10,000,000,000,000,000, 1 | raises in German -10,000,000,000,000,000, 1 | raises in German 999,999,999,999,999.991, 1 | raises in German -999,999,999,999,999.995, 1 | 999999999999999.99');
+        Observer.Expect('language format', 'raises in German 10,000,000,000,000,000, 1 | raises in German -10,000,000,000,000,000, 1 | raises in German 999,999,999,999,999.991, 1 | raises in German -999,999,999,999,999.995, 1 | 1');
         Observer.Verify();
     end;
 }
