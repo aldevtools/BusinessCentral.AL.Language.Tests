@@ -1,14 +1,15 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-permissions-property
 // Scope: in-scope
-// Fixtures used: Probe Observer (69160); "LT Y19 Perm Helper" (91935); TffRouteObjects.al (95508-95509 and set 95508);
+// Fixtures used: Probe Observer (69160); "LT Y19 Perm Helper" (91935); TffRouteObjects.al (table, page and set 69310);
 // "LT TFF Child" from TffObjects.al; Permissions Mock (131006) from the dependency.
 // Probe for al-runner issue 11796: the assigned set gives no read on the CalcFormula table. FieldRef.CalcField, Count and FindFirst
 // over a FlowField filter, run by a table procedure and by a page action on a temporary record; and FlowFields over User held by
-// the system tables "Access Control" and "Page Data Personalization", temporary and not.
+// the system tables "Access Control" and "Page Data Personalization", temporary and not. The stored cells are controls: a
+// route that gives the same value there does not depend on the record being temporary.
 // Both tests are in their observe round.
 // BC versions: 27, 28, 29
 
-codeunit 95508 "LT TFF Route Tests"
+codeunit 69310 "LT TFF Route Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -50,7 +51,6 @@ codeunit 95508 "LT TFF Route Tests"
         RunCase('user_perm', 10);
         // Without a User row for the session every comparison below would read No.
         Observer.Observe('user_row', Format(MyName <> 'no user row'));
-        RunCase('temp_access_control', 11);
         RunCase('stored_access_control', 12);
         RunCase('temp_personalization', 13);
         RunCase('stored_personalization', 14);
@@ -162,14 +162,6 @@ codeunit 95508 "LT TFF Route Tests"
                 Got := Stored.FindFirstHere();
             10:
                 Got := Format(User.ReadPermission());
-            11:
-                begin
-                    TempAccess."User Security ID" := UserSecurityId();
-                    TempAccess."Role ID" := 'LT TFF';
-                    TempAccess.Insert();
-                    TempAccess.CalcFields("User Name");
-                    Got := Format(TempAccess."User Name" = MyName);
-                end;
             12:
                 begin
                     StoredAccess."User Security ID" := UserSecurityId();

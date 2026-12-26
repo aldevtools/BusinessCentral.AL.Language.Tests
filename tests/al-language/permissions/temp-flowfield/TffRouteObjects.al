@@ -4,7 +4,7 @@
 // Objects for the probe of al-runner issue 11796: FieldRef.CalcField and filtered reads of a FlowField run by table and page code.
 // local object: code in the table and page under test, over a table no set under test grants.
 
-table 95508 "LT TFF Route"
+table 69310 "LT TFF Route"
 {
     DataClassification = SystemMetadata;
 
@@ -55,14 +55,14 @@ table 95508 "LT TFF Route"
 }
 
 // Read on the holder table only, so the stored controls get as far as the FlowField.
-permissionset 95508 "LT TFF Route R"
+permissionset 69310 "LT TFF Route R"
 {
     Assignable = true;
     Permissions = tabledata "LT TFF Route" = R;
 }
 
 // The same three reads written in page triggers, on a temporary source record.
-page 95509 "LT TFF Route Card"
+page 69310 "LT TFF Route Card"
 {
     PageType = Card;
     SourceTable = "LT TFF Route";
