@@ -177,6 +177,9 @@ def container_apps():
     text = (ROOT / ".github/actions/nightly-windows-container/action.yml").read_text(encoding="utf-8")
     check(re.search(r"(?m)^\s*includeTestFrameworkOnly\s*=\s*\$true", text) and
           not re.search(r"(?m)^\s*includeTestLibrariesOnly\s*=", text), "New-BcContainer installs the test framework only")
+    # GetUrl prints both: 461 texts of run 51766101411 differed from the Linux legs only in these two settings.
+    check(re.search(r"(?m)^\s*multitenant\s*=\s*\$false", text), "the container has one tenant")
+    check(re.search(r"(?m)^\s*additionalParameters\s*=.*'--env customNavSettings=DefaultClient=Windows'", text), "DefaultClient is Windows")
     m = re.search(r"(?m)^  - name: Install the System Application Test Library\n    shell: pwsh\n    run: \|\n((?:(?:      .*)?\n)+)", text)
     check(m, "one step installs the System Application Test Library")
     if not m:

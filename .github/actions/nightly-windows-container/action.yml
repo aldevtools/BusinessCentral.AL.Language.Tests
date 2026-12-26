@@ -213,7 +213,10 @@ runs:
         doNotExportObjectsToText = $true
         useBestContainerOS   = $true      # match the host build so process isolation works
         isolation            = 'process'
-        additionalParameters = @($volume)
+        # The next two settings as on the Linux legs. GetUrl prints both: by default a sandbox container is multitenant (its URLs
+        # carry tenant=...), and its setup script changes DefaultClient from Windows, the value BC ships with, to Web.
+        multitenant          = $false
+        additionalParameters = @($volume, '--env customNavSettings=DefaultClient=Windows')
       }
       # Newer BcContainerHelper needs this for insider builds; older ones do not have the
       # parameter at all and would hard-error on it.
