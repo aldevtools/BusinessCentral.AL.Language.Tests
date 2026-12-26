@@ -3965,6 +3965,7 @@ codeunit 69863 "LT FSR2 Test"
 
     [Test]
     procedure TempPart_BufferAssign_ThenQty()
+    // CLAIM: after the action Lines walks BELL, CHAIN, SADDLE, after the first call, Qty read, answered 4 CHAIN.
     var
         P: TestPage "LT FSR2 Temp Host";
         Seen: Text;
@@ -3992,11 +3993,19 @@ codeunit 69863 "LT FSR2 Test"
             Observer.ObserveError('peek');
         Observer.Observe('rec', Ctl.Log());
         P.Close();
-        Observer.Finish();
+        Observer.Expect('walk0 Lines', 'BELL|CHAIN|SADDLE||');
+        Observer.Expect('row before', 'CHAIN');
+        Observer.Expect('log after change', 'before [Component No.: BELL..SADDLE;n=3] row CHAIN 4 changed CHAIN 9 after [;n=4] ');
+        Observer.Expect('first call', '4 CHAIN');
+        Observer.Expect('walk1 Lines', 'BELL|CHAIN|SADDLE||');
+        Observer.Expect('getfilter Lines', 'BELL..SADDLE;;;;;;;');
+        Observer.Expect('rec', 'before [Component No.: BELL..SADDLE;n=3] row CHAIN 4 changed CHAIN 9 after [;n=4] peek [Component No.: BELL..SADDLE;n=3] ');
+        Observer.Verify();
     end;
 
     [Test]
     procedure StoredPart_BufferAssign_ThenQty()
+    // CLAIM: after the action Lines walks BELL, CHAIN, SADDLE, after the first call, Qty read, answered 4 CHAIN.
     var
         P: TestPage "LT FSR2 Host";
         Seen: Text;
@@ -4024,11 +4033,19 @@ codeunit 69863 "LT FSR2 Test"
             Observer.ObserveError('peek');
         Observer.Observe('rec', Ctl.Log());
         P.Close();
-        Observer.Finish();
+        Observer.Expect('walk0 Lines', 'BELL|CHAIN|SADDLE||');
+        Observer.Expect('row before', 'CHAIN');
+        Observer.Expect('log after change', 'before [Component No.: BELL..SADDLE;n=3] row CHAIN 4 changed CHAIN 9 after [;n=4] ');
+        Observer.Expect('first call', '4 CHAIN');
+        Observer.Expect('walk1 Lines', 'BELL|CHAIN|SADDLE||');
+        Observer.Expect('getfilter Lines', 'BELL..SADDLE;;;;;;;');
+        Observer.Expect('rec', 'before [Component No.: BELL..SADDLE;n=3] row CHAIN 4 changed CHAIN 9 after [;n=4] peek [Component No.: BELL..SADDLE;n=3] ');
+        Observer.Verify();
     end;
 
     [Test]
     procedure TempPart_BufferInit_ThenQty()
+    // CLAIM: after the action Lines walks BELL, CHAIN, SADDLE, after the first call, Qty read, answered 4 CHAIN.
     var
         P: TestPage "LT FSR2 Temp Host";
         Seen: Text;
@@ -4056,11 +4073,19 @@ codeunit 69863 "LT FSR2 Test"
             Observer.ObserveError('peek');
         Observer.Observe('rec', Ctl.Log());
         P.Close();
-        Observer.Finish();
+        Observer.Expect('walk0 Lines', 'BELL|CHAIN|SADDLE||');
+        Observer.Expect('row before', 'CHAIN');
+        Observer.Expect('log after change', 'before [Component No.: BELL..SADDLE;n=3] row CHAIN 4 changed CHAIN 0 after [;n=4] ');
+        Observer.Expect('first call', '4 CHAIN');
+        Observer.Expect('walk1 Lines', 'BELL|CHAIN|SADDLE||');
+        Observer.Expect('getfilter Lines', 'BELL..SADDLE;;;;;;;');
+        Observer.Expect('rec', 'before [Component No.: BELL..SADDLE;n=3] row CHAIN 4 changed CHAIN 0 after [;n=4] peek [Component No.: BELL..SADDLE;n=3] ');
+        Observer.Verify();
     end;
 
     [Test]
     procedure StoredPart_BufferInit_ThenQty()
+    // CLAIM: after the action Lines walks BELL, CHAIN, SADDLE, after the first call, Qty read, answered 4 CHAIN.
     var
         P: TestPage "LT FSR2 Host";
         Seen: Text;
@@ -4088,7 +4113,14 @@ codeunit 69863 "LT FSR2 Test"
             Observer.ObserveError('peek');
         Observer.Observe('rec', Ctl.Log());
         P.Close();
-        Observer.Finish();
+        Observer.Expect('walk0 Lines', 'BELL|CHAIN|SADDLE||');
+        Observer.Expect('row before', 'CHAIN');
+        Observer.Expect('log after change', 'before [Component No.: BELL..SADDLE;n=3] row CHAIN 4 changed CHAIN 0 after [;n=4] ');
+        Observer.Expect('first call', '4 CHAIN');
+        Observer.Expect('walk1 Lines', 'BELL|CHAIN|SADDLE||');
+        Observer.Expect('getfilter Lines', 'BELL..SADDLE;;;;;;;');
+        Observer.Expect('rec', 'before [Component No.: BELL..SADDLE;n=3] row CHAIN 4 changed CHAIN 0 after [;n=4] peek [Component No.: BELL..SADDLE;n=3] ');
+        Observer.Verify();
     end;
 
     [Test]
