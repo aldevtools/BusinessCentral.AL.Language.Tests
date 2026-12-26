@@ -7,6 +7,7 @@ List, Dictionary and the array functions (CopyArray, ArrayLen, CompressArray).
 - (area folder itself): 36 AL files that are about the area as a whole or were not given a topic yet.
 - `copyarray-procedure-result/`: CopyArray with a procedure result as source or target (1 AL file).
 - `array-result-element/`: reading one element of the array a procedure returns, `P.GetInts()[2]`: receivers, index positions and errors, call order, writes through the result, an index call that changes the source array, three and ten dimensions, and the same access for each element type (3 AL files).
+- `array-reference-elements/`: arrays whose elements are objects (streams, HTTP, JSON, XML, TextBuilder, Notification, ErrorInfo, codeunit, interface, query): which writes, `Clear`, `:=` and CopyArray one element shares with the others; `ArraySharedObject*.al` measures the five types that share one object further: by-value and `var` arguments, returned arrays, rows, ClearAll per object kind, a page that saves, and `ArraySharedObjectHolders.al` resets that reach the array through a codeunit, interface, record, page or report (al-runner issue 10653).
 - `multi-dimension-array-rows/`: rows of multi-dimensional arrays: clear, pass by value and var, CopyArray (1 AL file).
 - `list-set-getrange-matrix/`: List.Set and Dictionary.Set inside a foreach (over the same list, another list, Keys and Values) and List.GetRange on empty and short lists for every Index and Count, result and error, for ten item types (13 AL files; al-runner issue 10206).
 
