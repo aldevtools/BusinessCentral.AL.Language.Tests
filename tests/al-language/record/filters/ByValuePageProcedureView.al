@@ -423,9 +423,20 @@ page 97407 "REC BVPage Row List"
         Log: Codeunit "REC BVPage Log";
     begin
         Log.SetSlot('list', 'callee ' + OwnLocal(Rec) + ';caller ' + Rec.CallerView());
+        Log.SetSlot('list obsolete', 'callee ' + OwnLocalObsolete(Rec) + ';caller ' + Rec.CallerView());
     end;
 
     local procedure OwnLocal(Copy: Record "REC BVPage Row"): Text
+    var
+        Callee: Codeunit "REC BVPage Callee";
+        Result: Text;
+    begin
+        Result := Callee.DescribeCopy(Copy);
+        exit(Result + ' ' + Callee.Seq(Copy));
+    end;
+
+    [Obsolete('The attribute is under test.', '1.0')]
+    local procedure OwnLocalObsolete(Copy: Record "REC BVPage Row"): Text
     var
         Callee: Codeunit "REC BVPage Callee";
         Result: Text;
@@ -922,6 +933,26 @@ codeunit 97409 "REC BVPage Tests"
         Observer.Observe('param', Callee.AdHocFiltered(Temp));
         Observer.Expect('caller', 'key=Note filters={Head No.: T} view=VERSION(1) SORTING(Note) WHERE(Head No.=FILTER(T))');
         Observer.Expect('param', 'temp=No key=Head No.,Line No. filters={} view=VERSION(1) SORTING(Head No.,Line No.) order=H1/10000 H1/20000 H2/10000');
+        Observer.Verify();
+    end;
+
+    // Added (al-runner issue 10765): the local procedure has the attribute Obsolete (observed on a local BC 28.5).
+    [Test]
+    procedure ByValue_PageRec_Group0_ObsoleteOwnLocalProc()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "REC BVPage Row";
+        List: TestPage "REC BVPage Row List";
+    begin
+        Initialize();
+        Row.SetCurrentKey(Kind, "Line No.");
+        Row.SetRange("Head No.", 'H1');
+        Log.Arm(0, 2);
+        List.Trap();
+        Page.Run(Page::"REC BVPage Row List", Row);
+        Observer.Observe('list', Log.GetSlot('list obsolete'));
+        List.Close();
+        Observer.Expect('list', 'callee grp=0 key=Head No.,Line No. asc=Yes -1={} 0={} 1={} 2={} 3={} 4={} 5={} 6={} n=3 holds=H1/20000 amount=1 note=old kind=K1 find=Yes reads=H1/20000 amount=1 note=old kind=K1 seq_n=1;caller grp=0 -1={} 0={Head No.: H1} 1={} 2={} 3={} 4={} 5={} 6={} n=2');
         Observer.Verify();
     end;
 }
