@@ -785,7 +785,7 @@ codeunit 83947 "RPT RLO Tests"
     [Test]
     [HandlerFunctions('DbTableCodeHandler')]
     procedure RequestPageLeftOpen_DbTableCode_QueryCloseTrue_Field_Run_ReportNotRun()
-    // CLAIM: database table with triggers that write to a log table, OnQueryClosePage answers true; the handler sets a field and returns without OK or Cancel; Report.Run: the page closes as with Cancel, the report does not run, nothing is stored.
+    // CLAIM: database table with triggers that write to a log table, OnQueryClosePage answers true; the handler sets a field and returns without OK or Cancel; Report.Run: the page closes as with Cancel, the report does not run, the OnValidate triggers run and write their log, the row in the source table does not change.
     begin
         Initialize(true);
         Change := 'Field';
@@ -827,7 +827,7 @@ codeunit 83947 "RPT RLO Tests"
     [Test]
     [HandlerFunctions('DbTableCodeHandler')]
     procedure RequestPageLeftOpen_DbTableCode_QueryCloseFalse_Field_Run_CloseNotAllowedReportRuns()
-    // CLAIM: database table with triggers that write to a log table, OnQueryClosePage answers false; the handler sets a field and returns without OK or Cancel; Report.Run: no error reaches the caller, the last error is FormCloseNotAllowed, the report runs, nothing is stored.
+    // CLAIM: database table with triggers that write to a log table, OnQueryClosePage answers false; the handler sets a field and returns without OK or Cancel; Report.Run: no error reaches the caller, the last error is FormCloseNotAllowed, the report runs, the OnValidate triggers run and write their log, the row in the source table does not change.
     begin
         Initialize(false);
         Change := 'Field';
