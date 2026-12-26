@@ -514,6 +514,7 @@ codeunit 90677 "SDH Stale Delete Hooks"
         Note: Record "SDH Note";
         ErrorText: Text;
         Stored: Text;
+        Reading: Text;
     begin
         ErrorText := GetLastErrorText();
         if Row.FindSet() then
@@ -522,7 +523,8 @@ codeunit 90677 "SDH Stale Delete Hooks"
                     Stored += ',';
                 Stored += Row."No." + ':' + Format(Row.Value);
             until Row.Next() = 0;
-        Observer.Observe('reading', 'log=' + Log.Get() + ' code=' + GetLastErrorCode() + ' rows=' + Stored + ' deps=' + Format(Dependent.Count()) + ' notes=' + Format(Note.Count()));
+        Reading := 'log=' + Log.Get() + ' code=' + GetLastErrorCode() + ' rows=' + Stored + ' deps=' + Format(Dependent.Count()) + ' notes=' + Format(Note.Count());
+        Observer.Observe('reading', Reading);
         Observer.Observe('text', ErrorText);
         Observer.Expect('reading', Expected);
         Observer.Expect('text', ExpectedText);
@@ -530,6 +532,9 @@ codeunit 90677 "SDH Stale Delete Hooks"
         // The subscriber also runs for Cleanup's DeleteAll: no mode may be left that raises.
         Log.Reset('');
         Cleanup();
+        // Verify() shows one value and only a part of a long one, so a difference raises everything that was read.
+        if (Reading <> Expected) or (ErrorText <> ExpectedText) then
+            Error('reading=[%1] text=[%2]', Reading, ErrorText);
         Observer.Verify();
     end;
 
