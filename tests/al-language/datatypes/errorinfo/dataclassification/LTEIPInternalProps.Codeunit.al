@@ -30,13 +30,16 @@
 //   - The *_RaisedText tests, one value each: Title, ControlName, TableId (an existing table), FieldNo, PageNo, RecordId, SystemId,
 //     CustomDimensions (one entry, or only read), one AddAction, one AddNavigationAction, and SystemMetadata together with a
 //     DetailedMessage, without a Message or with Verbose: raised not collectible under asserterror, the same backslash text, code
-//     Dialog; GetLastErrorText(false) the same text, GetLastErrorText(true) the personal data removed text. Only that path was
-//     measured for these.
+//     Dialog; GetLastErrorText(false) the same text, GetLastErrorText(true) the personal data removed text.
+//   - OtherProperties_OtherRaisePaths_RaisedText: the same values after a [TryFunction] and Codeunit.Run, and for one that was
+//     collected once and is then raised not collectible (with a new id), with the collected Message or another one. The collected
+//     Message and the end text of a collecting procedure were not measured for these.
+//   - NoProperty_DetailedMessageWithoutMessage_EveryPath: a DetailedMessage without a Message gives the same on every path.
 //   The order of the setters makes no difference: each member set after ErrorType gives what it gives set before it.
 //   Not measured here: two properties other than SystemMetadata and Verbose set together, other values of the open-valued
 //   properties, ErrorInfo.Create with a record, and the failure text read in a TestRunner's OnAfterTestRun (a test cannot run a
 //   TestRunner codeunit, see ErrorInfoInternalText.al).
-// BC versions: 27, 28, 29 (the same values on 27.5, 28.5 and 29.0 in corpus CI, and on 29.1 locally).
+// BC versions: 27, 28, 29 (the same values on 27.5, 28.5 and 29.0 in corpus CI, and on 29.1 locally; the two tests above on 28.5 locally).
 
 codeunit 77480 "LT EIP Internal Props"
 {
@@ -1542,28 +1545,48 @@ codeunit 77480 "LT EIP Internal Props"
         Observer.Verify();
     end;
 
-    // The kinds measured on the raised text only (101 to 114), collected once and then raised again not collectible.
+    // The kinds measured above only after asserterror of a fresh one (101 to 114): under a [TryFunction] and Codeunit.Run, and
+    // collected once and then raised not collectible, with the collected Message and with another one.
     [Test]
-    procedure OtherProperties_CollectedThenRaised_RaisedText()
+    procedure OtherProperties_OtherRaisePaths_RaisedText()
     var
         Observer: Codeunit "Probe Observer";
+        Raiser: Codeunit "LT EIT Raiser";
         Collected: ErrorInfo;
         Count: Integer;
         Kind: Integer;
+        Id: Text;
     begin
         for Kind := 101 to 114 do begin
+            Id := Format(Kind) + ' ';
+            ClearLastError();
+            Observer.Observe(Id + 'try', Format(TryRaise(Build(Kind, false))) + ' | ' + Shape(GetLastErrorText()));
+            Observer.Observe(Id + 'try true', Shape(GetLastErrorText(true)));
+            ClearLastError();
+            Clear(Raiser);
+            Raiser.SetInfo(Build(Kind, false));
+            Observer.Observe(Id + 'run', Format(Raiser.Run()) + ' | ' + Shape(GetLastErrorText()));
+            Observer.Observe(Id + 'run true', Shape(GetLastErrorText(true)));
             Clear(Collected);
             CollectOne(Build(Kind, true), Collected, Count);
-            Observer.Observe(Format(Kind) + ' count', Format(Count));
             Collected.Collectible(false);
             asserterror Error(Collected);
-            Observer.Observe(Format(Kind) + ' raise', Shape(GetLastErrorText()) + ' | ' + GetLastErrorCode());
-            Observer.Observe(Format(Kind) + ' raise true', Shape(GetLastErrorText(true)));
-            Observer.Observe(Format(Kind) + ' id = collected id', Format(IdOf(GetLastErrorText()) = IdOf(Collected.Message)));
-            Observer.Expect(Format(Kind) + ' count', '1');
-            Observer.Expect(Format(Kind) + ' raise', 'An error has occurred. If the error persists, please contact your system administrator.\Correlation ID=hhhhhhhh-hhhh-hhhh-hhhh-hhhhhhhhhhhh | Dialog');
-            Observer.Expect(Format(Kind) + ' raise true', '[no id] This message had personal data removed. The original may still be in transient telemetry. Find it using the transientTelemetryId.');
-            Observer.Expect(Format(Kind) + ' id = collected id', 'No');
+            Observer.Observe(Id + 'raised again', Format(Count) + ' | ' + Shape(GetLastErrorText()) + ' | ' + GetLastErrorCode());
+            Observer.Observe(Id + 'raised again true', Shape(GetLastErrorText(true)));
+            Observer.Observe(Id + 'raised again id = collected id', Format(IdOf(GetLastErrorText()) = IdOf(Collected.Message)));
+            Collected.Message('another message');
+            asserterror Error(Collected);
+            Observer.Observe(Id + 'other message', Shape(GetLastErrorText()) + ' | ' + GetLastErrorCode());
+            Observer.Observe(Id + 'other message true', Shape(GetLastErrorText(true)));
+            Observer.Expect(Id + 'try', 'No | An error has occurred. If the error persists, please contact your system administrator.\Correlation ID=hhhhhhhh-hhhh-hhhh-hhhh-hhhhhhhhhhhh');
+            Observer.Expect(Id + 'try true', '[no id] This message had personal data removed. The original may still be in transient telemetry. Find it using the transientTelemetryId.');
+            Observer.Expect(Id + 'run', 'No | An error has occurred. If the error persists, please contact your system administrator.\Correlation ID=hhhhhhhh-hhhh-hhhh-hhhh-hhhhhhhhhhhh');
+            Observer.Expect(Id + 'run true', '[no id] This message had personal data removed. The original may still be in transient telemetry. Find it using the transientTelemetryId.');
+            Observer.Expect(Id + 'raised again', '1 | An error has occurred. If the error persists, please contact your system administrator.\Correlation ID=hhhhhhhh-hhhh-hhhh-hhhh-hhhhhhhhhhhh | Dialog');
+            Observer.Expect(Id + 'raised again true', '[no id] This message had personal data removed. The original may still be in transient telemetry. Find it using the transientTelemetryId.');
+            Observer.Expect(Id + 'raised again id = collected id', 'No');
+            Observer.Expect(Id + 'other message', 'An error has occurred. If the error persists, please contact your system administrator.\Correlation ID=hhhhhhhh-hhhh-hhhh-hhhh-hhhhhhhhhhhh | Dialog');
+            Observer.Expect(Id + 'other message true', '[no id] This message had personal data removed. The original may still be in transient telemetry. Find it using the transientTelemetryId.');
         end;
         Observer.Verify();
     end;

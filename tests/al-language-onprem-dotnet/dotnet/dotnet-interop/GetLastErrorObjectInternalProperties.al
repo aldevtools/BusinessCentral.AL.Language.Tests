@@ -18,9 +18,11 @@
 //     and the id of GetLastErrorText() (36 characters, lower case, NO braces); after TestField and for the returned ErrorInfo it is
 //     also the id of the collected Message; raised again, it is a new id, not the collected one. ToString() starts with the class
 //     name, ': ' and that Message.
+//   - The same for a DetailedMessage without a Message, and for the kinds 101 to 114 of LTEIPInternalProps.Codeunit.al (one other
+//     property, or two) on the raise paths: asserterror, [TryFunction], Codeunit.Run, and collected once and then raised.
 //   - After asserterror: the class is Microsoft.Dynamics.Nav.Types.Exceptions.NavNCLDialogException, InnerException is null,
 //     GetBaseException() is the same class with the same Message.
-// BC versions: 27, 28, 29 (the same values on 27.5, 28.5 and 29.0 in corpus CI, and on 29.1 locally).
+// BC versions: 27, 28, 29 (the same values on 27.5, 28.5 and 29.0 in corpus CI, and on 29.1 locally; the last two tests on 28.5 locally).
 dotnet
 {
     assembly("mscorlib")
@@ -107,6 +109,8 @@ codeunit 95312 "LT EIP Last Error Object"
     var
         EI: ErrorInfo;
     begin
+        if Kind = 117 then
+            exit(BuildOther(Kind, Collectible));
         if Kind <> 115 then
             EI.Message('internal with one property set');
         case Kind of
@@ -1517,6 +1521,178 @@ codeunit 95312 "LT EIP Last Error Object"
         Observer.Expect('nested', 'An error has occurred. If the error persists, please contact your system administrator.\r\nCorrelation ID=hhhhhhhh-hhhh-hhhh-hhhh-hhhhhhhhhhhh');
         Observer.Expect('nested ids', 'Yes | Yes');
         Observer.Expect('nested tostring', 'Yes');
+        Observer.Verify();
+    end;
+
+    // The kinds of LTEIPInternalProps.Codeunit.al this codeunit does not build above: 101 to 114, one other property or two properties
+    // set, and 117, a DetailedMessage without a Message.
+    local procedure BuildOther(Kind: Integer; Collectible: Boolean): ErrorInfo
+    var
+        EI: ErrorInfo;
+        Row: Record "ALT Universal";
+        Dimensions: Dictionary of [Text, Text];
+    begin
+        if not (Kind in [113, 117]) then
+            EI.Message('internal with one property set');
+        case Kind of
+            101:
+                EI.Title('A title');
+            102:
+                EI.ControlName('Text Field');
+            103:
+                EI.TableId(Database::"ALT Universal");
+            104:
+                EI.FieldNo(6);
+            105:
+                EI.PageNo(22);
+            106:
+                begin
+                    Row."Entry No." := 1;
+                    EI.RecordId(Row.RecordId);
+                end;
+            107:
+                EI.SystemId(CreateGuid());
+            108:
+                begin
+                    Dimensions.Add('Key', 'Value');
+                    EI.CustomDimensions(Dimensions);
+                end;
+            109:
+                EI.CustomDimensions();
+            110:
+                EI.AddAction('Fix it', Codeunit::"ALT ErrorInfo Action Sink", 'HandleErrorAction');
+            111:
+                EI.AddNavigationAction('Open it');
+            112:
+                begin
+                    EI.DataClassification(DataClassification::SystemMetadata);
+                    EI.DetailedMessage('detail of the internal error');
+                end;
+            113:
+                EI.DataClassification(DataClassification::SystemMetadata);
+            114:
+                begin
+                    EI.DataClassification(DataClassification::SystemMetadata);
+                    EI.Verbosity(Verbosity::Verbose);
+                end;
+            117:
+                EI.DetailedMessage('detail of the internal error');
+        end;
+        EI.ErrorType(ErrorType::Internal);
+        EI.Collectible(Collectible);
+        exit(EI);
+    end;
+
+    // The class of the object of the last error and whether it has no inner exception.
+    local procedure ClassOfLast(): Text
+    var
+        Exc: DotNet LtEipExc;
+        TypeOfExc: DotNet LtEipType;
+    begin
+        Exc := GetLastErrorObject();
+        TypeOfExc := Exc.GetType();
+        exit(TypeOfExc.FullName + ' | ' + Format(IsNull(Exc.InnerException)));
+    end;
+
+    // A DetailedMessage without a Message and with no other property.
+    [Test]
+    procedure NoProperty_DetailedMessageWithoutMessage_LastErrorObject()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        ObservePaths(Observer, 117);
+        Observer.Expect('type', 'Microsoft.Dynamics.Nav.Types.Exceptions.NavNCLDialogException');
+        Observer.Expect('inner is null', 'Yes');
+        Observer.Expect('base', 'Microsoft.Dynamics.Nav.Types.Exceptions.NavNCLDialogException | Yes');
+        Observer.Expect('raise', 'An error has occurred. If the error persists, please contact your system administrator.\r\nCorrelation ID=hhhhhhhh-hhhh-hhhh-hhhh-hhhhhhhhhhhh');
+        Observer.Expect('raise ids', 'Yes | Yes');
+        Observer.Expect('raise tostring', 'Yes');
+        Observer.Expect('try result', 'No');
+        Observer.Expect('try', 'An error has occurred. If the error persists, please contact your system administrator.\r\nCorrelation ID=hhhhhhhh-hhhh-hhhh-hhhh-hhhhhhhhhhhh');
+        Observer.Expect('try ids', 'Yes | Yes');
+        Observer.Expect('try tostring', 'Yes');
+        Observer.Expect('run result', 'No');
+        Observer.Expect('run', 'An error has occurred. If the error persists, please contact your system administrator.\r\nCorrelation ID=hhhhhhhh-hhhh-hhhh-hhhh-hhhhhhhhhhhh');
+        Observer.Expect('run ids', 'Yes | Yes');
+        Observer.Expect('run tostring', 'Yes');
+        Observer.Expect('held', 'An error has occurred. If the error persists, please contact your system administrator.\r\nCorrelation ID=hhhhhhhh-hhhh-hhhh-hhhh-hhhhhhhhhhhh');
+        Observer.Expect('held ids', 'Yes | Yes');
+        Observer.Expect('held tostring', 'Yes');
+        Observer.Expect('leave', 'An error has occurred. If the error persists, please contact your system administrator.\r\nCorrelation ID=hhhhhhhh-hhhh-hhhh-hhhh-hhhhhhhhhhhh');
+        Observer.Expect('leave ids', 'Yes | Yes');
+        Observer.Expect('leave tostring', 'Yes');
+        Observer.Expect('testfield returned', 'An error has occurred. If the error persists, please contact your system administrator.\r\nCorrelation ID=hhhhhhhh-hhhh-hhhh-hhhh-hhhhhhhhhhhh');
+        Observer.Expect('testfield returned ids', 'Yes | Yes');
+        Observer.Expect('testfield returned tostring', 'Yes');
+        Observer.Expect('collected again leave', 'An error has occurred. If the error persists, please contact your system administrator.\r\nCorrelation ID=hhhhhhhh-hhhh-hhhh-hhhh-hhhhhhhhhhhh');
+        Observer.Expect('collected again leave ids', 'Yes | Yes');
+        Observer.Expect('collected again leave tostring', 'Yes');
+        Observer.Expect('raised again', 'An error has occurred. If the error persists, please contact your system administrator.\r\nCorrelation ID=hhhhhhhh-hhhh-hhhh-hhhh-hhhhhhhhhhhh');
+        Observer.Expect('raised again ids', 'Yes | Yes');
+        Observer.Expect('raised again tostring', 'Yes');
+        Observer.Expect('raised again id = collected id', 'No');
+        Observer.Expect('testfield', 'An error has occurred. If the error persists, please contact your system administrator.\r\nCorrelation ID=hhhhhhhh-hhhh-hhhh-hhhh-hhhhhhhhhhhh');
+        Observer.Expect('testfield ids', 'Yes | Yes');
+        Observer.Expect('testfield tostring', 'Yes');
+        Observer.Expect('testfield value', 'An error has occurred. If the error persists, please contact your system administrator.\r\nCorrelation ID=hhhhhhhh-hhhh-hhhh-hhhh-hhhhhhhhhhhh');
+        Observer.Expect('testfield value ids', 'Yes | Yes');
+        Observer.Expect('testfield value tostring', 'Yes');
+        Observer.Expect('nested', 'An error has occurred. If the error persists, please contact your system administrator.\r\nCorrelation ID=hhhhhhhh-hhhh-hhhh-hhhh-hhhhhhhhhhhh');
+        Observer.Expect('nested ids', 'Yes | Yes');
+        Observer.Expect('nested tostring', 'Yes');
+        Observer.Verify();
+    end;
+
+    // One other property or two properties set (101 to 114): raised not collectible under asserterror, a [TryFunction] and
+    // Codeunit.Run, and collected once and then raised not collectible.
+    [Test]
+    procedure OtherProperties_RaisePaths_LastErrorObject()
+    var
+        Observer: Codeunit "Probe Observer";
+        Raiser: Codeunit "LT EIT Raiser";
+        Collected: ErrorInfo;
+        Count: Integer;
+        Kind: Integer;
+        Id: Text;
+    begin
+        for Kind := 101 to 114 do begin
+            Id := Format(Kind) + ' ';
+            asserterror Error(BuildOther(Kind, false));
+            Observer.Observe(Id + 'raise class', ClassOfLast());
+            DescribeAt(Observer, Id + 'raise', '');
+            ClearLastError();
+            if TryRaise(BuildOther(Kind, false)) then;
+            Observer.Observe(Id + 'try class', ClassOfLast());
+            DescribeAt(Observer, Id + 'try', '');
+            ClearLastError();
+            Clear(Raiser);
+            Raiser.SetInfo(BuildOther(Kind, false));
+            if Raiser.Run() then;
+            Observer.Observe(Id + 'run class', ClassOfLast());
+            DescribeAt(Observer, Id + 'run', '');
+            Clear(Collected);
+            CollectOne(BuildOther(Kind, true), Collected, Count);
+            Collected.Collectible(false);
+            asserterror Error(Collected);
+            Observer.Observe(Id + 'raised again class', ClassOfLast());
+            DescribeAt(Observer, Id + 'raised again', '');
+            Observer.Expect(Id + 'raise class', 'Microsoft.Dynamics.Nav.Types.Exceptions.NavNCLDialogException | Yes');
+            Observer.Expect(Id + 'raise', 'An error has occurred. If the error persists, please contact your system administrator.\r\nCorrelation ID=hhhhhhhh-hhhh-hhhh-hhhh-hhhhhhhhhhhh');
+            Observer.Expect(Id + 'raise ids', 'Yes | Yes');
+            Observer.Expect(Id + 'raise tostring', 'Yes');
+            Observer.Expect(Id + 'try class', 'Microsoft.Dynamics.Nav.Types.Exceptions.NavNCLDialogException | Yes');
+            Observer.Expect(Id + 'try', 'An error has occurred. If the error persists, please contact your system administrator.\r\nCorrelation ID=hhhhhhhh-hhhh-hhhh-hhhh-hhhhhhhhhhhh');
+            Observer.Expect(Id + 'try ids', 'Yes | Yes');
+            Observer.Expect(Id + 'try tostring', 'Yes');
+            Observer.Expect(Id + 'run class', 'Microsoft.Dynamics.Nav.Types.Exceptions.NavNCLDialogException | Yes');
+            Observer.Expect(Id + 'run', 'An error has occurred. If the error persists, please contact your system administrator.\r\nCorrelation ID=hhhhhhhh-hhhh-hhhh-hhhh-hhhhhhhhhhhh');
+            Observer.Expect(Id + 'run ids', 'Yes | Yes');
+            Observer.Expect(Id + 'run tostring', 'Yes');
+            Observer.Expect(Id + 'raised again class', 'Microsoft.Dynamics.Nav.Types.Exceptions.NavNCLDialogException | Yes');
+            Observer.Expect(Id + 'raised again', 'An error has occurred. If the error persists, please contact your system administrator.\r\nCorrelation ID=hhhhhhhh-hhhh-hhhh-hhhh-hhhhhhhhhhhh');
+            Observer.Expect(Id + 'raised again ids', 'Yes | Yes');
+            Observer.Expect(Id + 'raised again tostring', 'Yes');
+        end;
         Observer.Verify();
     end;
 
