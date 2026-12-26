@@ -29,6 +29,7 @@ table 92990 "REC SetView Names Row"
         field(5; Debtor; Code[20]) { CaptionML = ENU = 'Customer Ref', DEU = 'Debitor'; }
         field(6; "Time Zone"; Code[20]) { }
         field(7; Number; Code[20]) { CaptionML = ENU = 'Number', DEU = 'Zahl'; }
+        field(8; Vendor; Code[20]) { Caption = 'Supplier'; }
         field(15; "Abc One"; Code[20]) { }
         field(13; "Abc Two"; Code[20]) { }
         field(14; Xa; Code[20]) { Caption = 'Abd B'; }
@@ -941,6 +942,53 @@ codeunit 92992 "REC SetView Rule Tests"
         CheckNames('WHERE(Kunde=FILTER(1))', 'VERSION(1) SORTING(CustomerGroup) |  | 31');
         CheckNames('WHERE(Kunde=FILTER(1),Zip=FILTER(8))', 'VERSION(1) SORTING(CustomerGroup) WHERE(Town=FILTER(8)) | Town: 8 | 31');
         CheckNames('SORTING(Kunde)', 'VERSION(1) SORTING(CustomerGroup) |  | 31');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure SetView_CaptionOfATranslationFile_English()
+    // CLAIM: in an English session the caption names the field, and the German one of the translation file names none.
+    begin
+        Initialize();
+        CheckNames('WHERE(Supplier=FILTER(1))', 'VERSION(1) SORTING(CustomerGroup) WHERE(Supplier=FILTER(1)) | Supplier: 1 | 0');
+        CheckNames('WHERE(Supplier=FILTER(1),Zip=FILTER(8))', 'VERSION(1) SORTING(CustomerGroup) WHERE(Town=FILTER(8),Supplier=FILTER(1)) | Town: 8, Supplier: 1 | 0');
+        CheckNames('SORTING(Supplier)', 'VERSION(1) SORTING(Supplier) |  | 31');
+        CheckNames('WHERE(Supp=FILTER(1))', 'VERSION(1) SORTING(CustomerGroup) WHERE(Supplier=FILTER(1)) | Supplier: 1 | 0');
+        CheckNames('WHERE(Supp=FILTER(1),Zip=FILTER(8))', 'VERSION(1) SORTING(CustomerGroup) WHERE(Town=FILTER(8),Supplier=FILTER(1)) | Town: 8, Supplier: 1 | 0');
+        CheckNames('SORTING(Supp)', 'VERSION(1) SORTING(Supplier) |  | 31');
+        CheckNames('WHERE(Lieferant=FILTER(1))', 'VERSION(1) SORTING(CustomerGroup) |  | 31');
+        CheckNames('WHERE(Lieferant=FILTER(1),Zip=FILTER(8))', 'VERSION(1) SORTING(CustomerGroup) WHERE(Town=FILTER(8)) | Town: 8 | 31');
+        CheckNames('SORTING(Lieferant)', 'VERSION(1) SORTING(CustomerGroup) |  | 31');
+        CheckNames('WHERE(Lief=FILTER(1))', 'VERSION(1) SORTING(CustomerGroup) |  | 31');
+        CheckNames('WHERE(Lief=FILTER(1),Zip=FILTER(8))', 'VERSION(1) SORTING(CustomerGroup) WHERE(Town=FILTER(8)) | Town: 8 | 31');
+        CheckNames('SORTING(Lief)', 'VERSION(1) SORTING(CustomerGroup) |  | 31');
+        CheckNames('WHERE(Vendor=FILTER(1))', 'VERSION(1) SORTING(CustomerGroup) WHERE(Supplier=FILTER(1)) | Supplier: 1 | 0');
+        CheckNames('WHERE(Vendor=FILTER(1),Zip=FILTER(8))', 'VERSION(1) SORTING(CustomerGroup) WHERE(Town=FILTER(8),Supplier=FILTER(1)) | Town: 8, Supplier: 1 | 0');
+        CheckNames('SORTING(Vendor)', 'VERSION(1) SORTING(Supplier) |  | 31');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure SetView_CaptionOfATranslationFile_German()
+    // CLAIM: in a German session the caption of the German translation file names the field, whole or its start, and the source caption names none.
+    begin
+        Initialize();
+        SessionLanguage := 1031;
+        CheckNames('WHERE(Supplier=FILTER(1))', 'VERSION(1) SORTING(CustomerGroup) |  | 31');
+        CheckNames('WHERE(Supplier=FILTER(1),Zip=FILTER(8))', 'VERSION(1) SORTING(CustomerGroup) WHERE(Town=FILTER(8)) | Town: 8 | 31');
+        CheckNames('SORTING(Supplier)', 'VERSION(1) SORTING(CustomerGroup) |  | 31');
+        CheckNames('WHERE(Supp=FILTER(1))', 'VERSION(1) SORTING(CustomerGroup) |  | 31');
+        CheckNames('WHERE(Supp=FILTER(1),Zip=FILTER(8))', 'VERSION(1) SORTING(CustomerGroup) WHERE(Town=FILTER(8)) | Town: 8 | 31');
+        CheckNames('SORTING(Supp)', 'VERSION(1) SORTING(CustomerGroup) |  | 31');
+        CheckNames('WHERE(Lieferant=FILTER(1))', 'VERSION(1) SORTING(CustomerGroup) WHERE(Supplier=FILTER(1)) | Supplier: 1 | 0');
+        CheckNames('WHERE(Lieferant=FILTER(1),Zip=FILTER(8))', 'VERSION(1) SORTING(CustomerGroup) WHERE(Town=FILTER(8),Supplier=FILTER(1)) | Town: 8, Supplier: 1 | 0');
+        CheckNames('SORTING(Lieferant)', 'VERSION(1) SORTING(Supplier) |  | 31');
+        CheckNames('WHERE(Lief=FILTER(1))', 'VERSION(1) SORTING(CustomerGroup) WHERE(Supplier=FILTER(1)) | Supplier: 1 | 0');
+        CheckNames('WHERE(Lief=FILTER(1),Zip=FILTER(8))', 'VERSION(1) SORTING(CustomerGroup) WHERE(Town=FILTER(8),Supplier=FILTER(1)) | Town: 8, Supplier: 1 | 0');
+        CheckNames('SORTING(Lief)', 'VERSION(1) SORTING(Supplier) |  | 31');
+        CheckNames('WHERE(Vendor=FILTER(1))', 'VERSION(1) SORTING(CustomerGroup) WHERE(Supplier=FILTER(1)) | Supplier: 1 | 0');
+        CheckNames('WHERE(Vendor=FILTER(1),Zip=FILTER(8))', 'VERSION(1) SORTING(CustomerGroup) WHERE(Town=FILTER(8),Supplier=FILTER(1)) | Town: 8, Supplier: 1 | 0');
+        CheckNames('SORTING(Vendor)', 'VERSION(1) SORTING(Supplier) |  | 31');
         Observer.Verify();
     end;
 
