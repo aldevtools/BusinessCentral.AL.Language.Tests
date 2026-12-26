@@ -1,10 +1,11 @@
 // Scope: in-scope
 // Cross-app fixture for pages/parts/PartRefreshWaitsThenMoves.al (al-runner issue 10470): the pages another app extends there.
 // Base Application's page 99000887 "Work Center Load" is a ListPlus host of the ListPart "Work Center Load Lines", page 99000888,
-// which serves period rows from OnFindRecord and OnNextRecord; other apps extend both. Object ids 83170 to 83180.
+// which serves period rows from OnFindRecord and OnNextRecord; other apps extend both. Object ids: tables 77490 and 77491,
+// codeunit 77490, pages 77490 to 77497.
 // BC versions: 27-29
 
-table 83170 "XA RFW Day"
+table 77490 "XA RFW Day"
 {
     DataClassification = SystemMetadata;
 
@@ -21,7 +22,7 @@ table 83170 "XA RFW Day"
     }
 }
 
-table 83171 "XA RFW Host Row"
+table 77491 "XA RFW Host Row"
 {
     DataClassification = SystemMetadata;
 
@@ -39,7 +40,7 @@ table 83171 "XA RFW Host Row"
 // Serves one row per period of Length days over days 1 to LastDayNo (a period starts on day 1, 1 + Length, ...; Length 0 or 1
 // is a day per row), the first read on StartDayNo. '=' finds only the start of a period, '>' the next start, '<' the one before.
 // Log: F(<which>)=<Y|N>:<day> for OnFindRecord, N(<steps>)=<moved>:<day> for OnNextRecord, R<day> for OnAfterGetRecord.
-codeunit 83172 "XA RFW Walker"
+codeunit 77490 "XA RFW Walker"
 {
     SingleInstance = true;
 
@@ -169,7 +170,7 @@ codeunit 83172 "XA RFW Walker"
     end;
 }
 
-page 83173 "XA RFW Lines"
+page 77490 "XA RFW Lines"
 {
     PageType = ListPart;
     SourceTable = "XA RFW Day";
@@ -238,7 +239,7 @@ page 83173 "XA RFW Lines"
 }
 
 // The same part, which pages/parts/PartRefreshWaitsThenMoves.al extends.
-page 83174 "XA RFW Lines X"
+page 77491 "XA RFW Lines X"
 {
     PageType = ListPart;
     SourceTable = "XA RFW Day";
@@ -306,7 +307,7 @@ page 83174 "XA RFW Lines X"
     end;
 }
 
-page 83175 "XA RFW Host"
+page 77492 "XA RFW Host"
 {
     PageType = ListPlus;
     SourceTable = "XA RFW Host Row";
@@ -381,7 +382,7 @@ page 83175 "XA RFW Host"
         Again: Boolean;
 }
 
-page 83176 "XA RFW Host E"
+page 77493 "XA RFW Host E"
 {
     PageType = ListPlus;
     SourceTable = "XA RFW Host Row";
@@ -456,7 +457,7 @@ page 83176 "XA RFW Host E"
         Again: Boolean;
 }
 
-page 83177 "XA RFW Host L"
+page 77494 "XA RFW Host L"
 {
     PageType = ListPlus;
     SourceTable = "XA RFW Host Row";
@@ -531,7 +532,7 @@ page 83177 "XA RFW Host L"
         Again: Boolean;
 }
 
-page 83178 "XA RFW Host B"
+page 77495 "XA RFW Host B"
 {
     PageType = ListPlus;
     SourceTable = "XA RFW Host Row";
@@ -607,7 +608,7 @@ page 83178 "XA RFW Host B"
 }
 
 // A top-level list with the triggers of the part and its own actions that ask for the update.
-page 83179 "XA RFW List"
+page 77496 "XA RFW List"
 {
     PageType = List;
     SourceTable = "XA RFW Day";
@@ -700,7 +701,7 @@ page 83179 "XA RFW List"
 }
 
 // The part a page extension adds, hidden, to the extended hosts.
-page 83180 "XA RFW Side"
+page 77497 "XA RFW Side"
 {
     PageType = ListPart;
     SourceTable = "XA RFW Host Row";
