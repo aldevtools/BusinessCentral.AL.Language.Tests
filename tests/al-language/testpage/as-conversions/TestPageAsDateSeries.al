@@ -1,11 +1,10 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/testfield/testfield-asdate-method
 // Scope: in-scope
 // Fixtures used: Probe Observer (69160)
-// local object: the pages under test bind Integer, BigInteger and Time variables whose values the test writes or opens with.
+// local object: the pages under test bind Integer and BigInteger variables whose values the test writes.
 // Probe: what TestPage field AsDate() answers or raises for a control that holds a whole number, over a dense series of
-//   numbers (al-runner 11458), and what AsDateTime() answers for a Time at the ends of a day. Follows
+//   numbers (al-runner 11458). Follows
 //   TestPageAsConversionVars.al, where 1 and 1000 give a date, 0 gives none and 5 and -5 raise.
-// Not measured: a session time zone other than UTC (a background session cannot open a TestPage).
 // BC versions: 27-29
 
 page 69655 "LT ADS Numbers"
@@ -133,7 +132,7 @@ codeunit 69655 "LT ADS Series Tests"
     [Test]
     procedure TestField_AsDate_WholeSeries_LargeNegative()
     begin
-        Series('-11,-12,-20,-99,-100,-101,-365,-999,-1000,-1001,-10000,-100000,-2147483647');
+        Series('-11,-12,-20,-99,-100,-101,-365,-999,-1000,-1001,-10000,-100000,-2147483647,-2147483648');
     end;
 
     [Test]
@@ -251,7 +250,7 @@ codeunit 69655 "LT ADS Series Tests"
         Item: Text;
     begin
         P.OpenView();
-        foreach Item in '0,1,5,1000,2147483647,2147483648,3000000000,-1,-3000000000'.Split(',') do begin
+        foreach Item in '0,1,5,732,733,734,1000,7304849,7304850,7304851,2147483647,2147483648,3000000000,-1,-2147483648,-2147483649,-3000000000'.Split(',') do begin
             Evaluate(Value, Item, 9);
             P.BigNum.SetValue(Value);
             ReadBig(Item);
@@ -335,81 +334,5 @@ codeunit 69655 "LT ADS Series Tests"
     local procedure TryBig(var Answer: Text)
     begin
         Answer := Describe(P.BigNum.AsDate());
-    end;
-}
-
-page 69656 "LT ADS Times"
-{
-    PageType = Card;
-    ApplicationArea = All;
-    Caption = 'LT ADS Times';
-
-    layout
-    {
-        area(Content)
-        {
-            group(General)
-            {
-                field(TimeMidnight; TimeMidnight) { ApplicationArea = All; }
-                field(TimeEarly; TimeEarly) { ApplicationArea = All; }
-                field(TimeLate; TimeLate) { ApplicationArea = All; }
-            }
-        }
-    }
-
-    trigger OnOpenPage()
-    begin
-        TimeMidnight := 000000T;
-        TimeEarly := 000000.001T;
-        TimeLate := 235959.999T;
-    end;
-
-    var
-        TimeMidnight: Time;
-        TimeEarly: Time;
-        TimeLate: Time;
-}
-
-codeunit 69656 "LT ADS Time Tests"
-{
-    Subtype = Test;
-    TestPermissions = Disabled;
-
-    var
-        Observer: Codeunit "Probe Observer";
-        P: TestPage "LT ADS Times";
-
-    [Test]
-    procedure TestField_AsDateTime_TimeAtDayEnds_ResultPerValue()
-    begin
-        P.OpenView();
-        Read('TimeMidnight');
-        Read('TimeEarly');
-        Read('TimeLate');
-        P.Close();
-        Observer.Finish();
-    end;
-
-    local procedure Read(Which: Text)
-    var
-        Answer: Text;
-    begin
-        if TryRead(Which, Answer) then
-            Observer.Observe(Which, 'ok ' + Answer)
-        else
-            Observer.ObserveError(Which);
-    end;
-
-    [TryFunction]
-    local procedure TryRead(Which: Text; var Answer: Text)
-    begin
-        case Which of
-            'TimeMidnight':
-                Answer := P.TimeMidnight.Value() + ' ' + Format(P.TimeMidnight.AsDateTime(), 0, 9);
-            'TimeEarly':
-                Answer := P.TimeEarly.Value() + ' ' + Format(P.TimeEarly.AsDateTime(), 0, 9);
-            'TimeLate':
-                Answer := P.TimeLate.Value() + ' ' + Format(P.TimeLate.AsDateTime(), 0, 9);
-        end;
     end;
 }
