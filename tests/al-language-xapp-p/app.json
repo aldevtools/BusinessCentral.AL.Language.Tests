@@ -4,7 +4,7 @@
   "publisher": "Papa Probe Publisher",
   "version": "1.0.0.0",
   "brief": "Cross-app fixture P: layout P of the xRec layout probe; platform and application, no listed dependencies.",
-  "description": "Holds the chain objects of layout P of the xRec layout probe (al-runner issue 6924, tests/al-language/table-objects/extensions/xrec-insert-delete/XRecLayoutTests.al): a log, Sales Line and Customer table extensions, their codeunits, a subscriber, and a bridge codeunit the tests run by number. Its manifest has platform and application and no dependencies list on purpose (the dependency form under test). No app depends on it.",
+  "description": "Holds the chain objects of layout P of the xRec layout probe (al-runner issue 6924, tests/al-language/datatypes/record/data-type/XRecLayoutTests.al): a log, Sales Line and Customer table extensions, their codeunits, a subscriber, and a bridge codeunit the tests run by number. Its manifest has platform and application and no dependencies list on purpose (the dependency form under test). No app depends on it.",
   "privacyStatement": "",
   "EULA": "",
   "help": "",

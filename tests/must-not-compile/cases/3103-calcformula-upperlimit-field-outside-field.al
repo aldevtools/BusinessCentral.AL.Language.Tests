@@ -10,7 +10,7 @@
 // @expect AL0104 | Syntax error, '{' expected
 // @expect AL0104 | Syntax error, '}' expected
 // @expect AL0198 | Expected one of the application object keywords (table, tableextension, page, pageextension, pagecustomization, profile, profileextension, codeunit, report, reportextension, xmlport, query, controladdin, dotnet, enum, enumextension, interface, permissionset, permissionsetextension, entitlement)
-// upperlimit is written inside field(): field(upperlimit(F)) and field(upperlimit(filter(F))) compile (queries/flowfields-filters and record/flowfields matrix); written as Day = upperlimit(field(DateF)) it is a syntax error.
+// upperlimit is written inside field(): field(upperlimit(F)) and field(upperlimit(filter(F))) compile (tests/al-language/datatypes/query/setrange and record/flowfields matrix); written as Day = upperlimit(field(DateF)) it is a syntax error.
 table 53130 "MNC FFM D3"
 {
     fields
