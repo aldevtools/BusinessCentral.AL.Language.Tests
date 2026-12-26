@@ -492,7 +492,7 @@ codeunit 51331 "ELW Editable Where"
         Unit.Insert();
     end;
 
-    local procedure Finish(TestName: Text; var P: TestPage "ELW Card"; Outcome: Text; Value: Text; LineNo: Code[20])
+    local procedure CloseAndObserve(TestName: Text; var P: TestPage "ELW Card"; Outcome: Text; Value: Text; LineNo: Code[20])
     var
         Line: Record "ELW Line";
         Stored: Text;
@@ -502,7 +502,6 @@ codeunit 51331 "ELW Editable Where"
         if Line.Get(LineNo) then
             Stored := Line."Unit Code" + '/' + Line."Const Code" + '/' + Line."Filter Code";
         Observer.Observe(TestName, 'outcome=' + Outcome + ' value=' + Value + ' stored=' + Stored + ' list=' + Seen + ' log=' + Log.Joined());
-        Observer.Finish();
     end;
 
     [Test]
@@ -521,7 +520,7 @@ codeunit 51331 "ELW Editable Where"
         P."Unit Code".Lookup();
         Outcome += 'ok,';
         Value := P."Unit Code".Value();
-        Finish('Unit_Ok1', P, Outcome, Value, 'LINE');
+        CloseAndObserve('Unit_Ok1', P, Outcome, Value, 'LINE');
         Observer.Expect('Unit_Ok1', 'outcome=ok, value=BOX stored=BOX// list=at=BOX rows=BOX,PALLET, editable=No tpfilter=BIKE; log=list open filters=0:Item No.: BIKE  lookup=No editable=Yes;list open filters=0:Item No.: BIKE  lookup=No editable=No;list close LookupOK;validate BOX;');
         Observer.Verify();
     end;
@@ -542,7 +541,7 @@ codeunit 51331 "ELW Editable Where"
         P."Unit Code".Lookup();
         Outcome += 'ok,';
         Value := P."Unit Code".Value();
-        Finish('Unit_Ok2', P, Outcome, Value, 'LINE');
+        CloseAndObserve('Unit_Ok2', P, Outcome, Value, 'LINE');
         Observer.Expect('Unit_Ok2', 'outcome=ok, value=PALLET stored=PALLET// list=at=BOX rows=BOX,PALLET, editable=No tpfilter=BIKE; log=list open filters=0:Item No.: BIKE  lookup=No editable=Yes;list open filters=0:Item No.: BIKE  lookup=No editable=No;list close LookupOK;validate PALLET;');
         Observer.Verify();
     end;
@@ -563,7 +562,7 @@ codeunit 51331 "ELW Editable Where"
         P."Unit Code".Lookup();
         Outcome += 'ok,';
         Value := P."Unit Code".Value();
-        Finish('Unit_Cancel', P, Outcome, Value, 'LINE');
+        CloseAndObserve('Unit_Cancel', P, Outcome, Value, 'LINE');
         Observer.Expect('Unit_Cancel', 'outcome=ok, value= stored=// list=at=BOX rows=BOX,PALLET, editable=No tpfilter=BIKE; log=list open filters=0:Item No.: BIKE  lookup=No editable=Yes;list open filters=0:Item No.: BIKE  lookup=No editable=No;list close LookupCancel;');
         Observer.Verify();
     end;
@@ -584,7 +583,7 @@ codeunit 51331 "ELW Editable Where"
         P."Unit Code".Lookup();
         Outcome += 'ok,';
         Value := P."Unit Code".Value();
-        Finish('Unit_Close', P, Outcome, Value, 'LINE');
+        CloseAndObserve('Unit_Close', P, Outcome, Value, 'LINE');
         Observer.Expect('Unit_Close', 'outcome=ok, value=PALLET stored=PALLET// list=at=BOX rows=BOX,PALLET, editable=No tpfilter=BIKE; log=list open filters=0:Item No.: BIKE  lookup=No editable=Yes;list open filters=0:Item No.: BIKE  lookup=No editable=No;list close LookupCancel;validate PALLET;');
         Observer.Verify();
     end;
@@ -605,7 +604,7 @@ codeunit 51331 "ELW Editable Where"
         P."Unit Code".Lookup();
         Outcome += 'ok,';
         Value := P."Unit Code".Value();
-        Finish('Unit_Return', P, Outcome, Value, 'LINE');
+        CloseAndObserve('Unit_Return', P, Outcome, Value, 'LINE');
         Observer.Expect('Unit_Return', 'outcome=ok, value=PALLET stored=PALLET// list=at=BOX rows=BOX,PALLET, editable=No tpfilter=BIKE; log=list open filters=0:Item No.: BIKE  lookup=No editable=Yes;list open filters=0:Item No.: BIKE  lookup=No editable=No;list close LookupCancel;validate PALLET;');
         Observer.Verify();
     end;
@@ -629,7 +628,7 @@ codeunit 51331 "ELW Editable Where"
         P."Unit Code".Lookup();
         Outcome += 'ok,';
         Value := P."Unit Code".Value();
-        Finish('Unit_OkTwice', P, Outcome, Value, 'LINE');
+        CloseAndObserve('Unit_OkTwice', P, Outcome, Value, 'LINE');
         Observer.Expect('Unit_OkTwice', 'outcome=ok,ok, value=PALLET stored=PALLET// list=at=BOX rows=BOX,PALLET, editable=No tpfilter=BIKE;at=PALLET rows=BOX,PALLET, editable=No tpfilter=BIKE; log=list open filters=0:Item No.: BIKE  lookup=No editable=Yes;list open filters=0:Item No.: BIKE  lookup=No editable=No;list close LookupOK;validate PALLET;list open filters=0:Item No.: BIKE  lookup=No editable=Yes;list open filters=0:Item No.: BIKE  lookup=No editable=No;list close LookupOK;');
         Observer.Verify();
     end;
@@ -651,7 +650,7 @@ codeunit 51331 "ELW Editable Where"
         P."Unit Code".Lookup();
         Outcome += 'ok,';
         Value := P."Unit Code".Value();
-        Finish('Unit_Held', P, Outcome, Value, 'LINE');
+        CloseAndObserve('Unit_Held', P, Outcome, Value, 'LINE');
         Observer.Expect('Unit_Held', 'outcome=ok, value=PALLET stored=PALLET// list=at=PALLET rows=BOX,PALLET, editable=No tpfilter=BIKE; log=validate PALLET;list open filters=0:Item No.: BIKE  lookup=No editable=Yes;list open filters=0:Item No.: BIKE  lookup=No editable=No;list close LookupOK;');
         Observer.Verify();
     end;
@@ -673,7 +672,7 @@ codeunit 51331 "ELW Editable Where"
         P."Unit Code".Lookup();
         Outcome += 'ok,';
         Value := P."Unit Code".Value();
-        Finish('Unit_BlankItem', P, Outcome, Value, 'LINE');
+        CloseAndObserve('Unit_BlankItem', P, Outcome, Value, 'LINE');
         Observer.Expect('Unit_BlankItem', 'outcome=ok, value=EACH stored=EACH// list=at=EACH rows=EACH, editable=No tpfilter=''''; log=list open filters=0:Item No.: ''''  lookup=No editable=Yes;list open filters=0:Item No.: ''''  lookup=No editable=No;list close LookupOK;validate EACH;');
         Observer.Verify();
     end;
@@ -695,7 +694,7 @@ codeunit 51331 "ELW Editable Where"
         P."Unit Code".Lookup();
         Outcome += 'ok,';
         Value := P."Unit Code".Value();
-        Finish('Unit_NoRows', P, Outcome, Value, 'LINE');
+        CloseAndObserve('Unit_NoRows', P, Outcome, Value, 'LINE');
         Observer.Expect('Unit_NoRows', 'outcome=ok, value= stored=// list=at= rows= editable=No tpfilter=NONE;ok error The built-in action = OK is not found on the page.; log=list open filters=0:Item No.: NONE  lookup=No editable=Yes;list open filters=0:Item No.: NONE  lookup=No editable=No;list close LookupCancel;');
         Observer.Verify();
     end;
@@ -716,7 +715,7 @@ codeunit 51331 "ELW Editable Where"
         P."Unit Code".Lookup();
         Outcome += 'ok,';
         Value := P."Unit Code".Value();
-        Finish('Unit_View', P, Outcome, Value, 'LINE');
+        CloseAndObserve('Unit_View', P, Outcome, Value, 'LINE');
         Observer.Expect('Unit_View', 'outcome=ok, value=PALLET stored=PALLET// list=at=BOX rows=BOX,PALLET, editable=No tpfilter=BIKE; log=list open filters=0:Item No.: BIKE  lookup=No editable=Yes;list open filters=0:Item No.: BIKE  lookup=No editable=No;list close LookupOK;validate PALLET;');
         Observer.Verify();
     end;
@@ -738,7 +737,7 @@ codeunit 51331 "ELW Editable Where"
         P."Unit Code".Lookup();
         Outcome += 'ok,';
         Value := P."Unit Code".Value();
-        Finish('Unit_New', P, Outcome, Value, 'NEW');
+        CloseAndObserve('Unit_New', P, Outcome, Value, 'NEW');
         Observer.Expect('Unit_New', 'outcome=ok, value=PALLET stored=PALLET// list=at=BOX rows=BOX,PALLET, editable=No tpfilter=BIKE; log=list open filters=0:Item No.: BIKE  lookup=No editable=Yes;list open filters=0:Item No.: BIKE  lookup=No editable=No;list close LookupOK;validate PALLET;');
         Observer.Verify();
     end;
@@ -759,7 +758,7 @@ codeunit 51331 "ELW Editable Where"
         P."Const Code".Lookup();
         Outcome += 'ok,';
         Value := P."Const Code".Value();
-        Finish('Const_Ok2', P, Outcome, Value, 'LINE');
+        CloseAndObserve('Const_Ok2', P, Outcome, Value, 'LINE');
         Observer.Expect('Const_Ok2', 'outcome=ok, value=PALLET stored=/PALLET/ list=at=BOX rows=BOX,PALLET, editable=No tpfilter=BIKE; log=list open filters=0:Item No.: BIKE  lookup=No editable=Yes;list open filters=0:Item No.: BIKE  lookup=No editable=No;list close LookupOK;');
         Observer.Verify();
     end;
@@ -780,7 +779,7 @@ codeunit 51331 "ELW Editable Where"
         P."Filter Code".Lookup();
         Outcome += 'ok,';
         Value := P."Filter Code".Value();
-        Finish('Filter_Ok2', P, Outcome, Value, 'LINE');
+        CloseAndObserve('Filter_Ok2', P, Outcome, Value, 'LINE');
         Observer.Expect('Filter_Ok2', 'outcome=ok, value=CRATE stored=//CRATE list=at=EACH rows=EACH,CRATE, editable=No tpfilter=CAR|''''; log=list open filters=0:Item No.: CAR|''''  lookup=No editable=Yes;list open filters=0:Item No.: CAR|''''  lookup=No editable=No;list close LookupOK;');
         Observer.Verify();
     end;
