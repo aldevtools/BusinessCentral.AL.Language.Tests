@@ -9,6 +9,8 @@ List, Dictionary and the array functions (CopyArray, ArrayLen, CompressArray).
 - `array-result-element/`: reading one element of the array a procedure returns, `P.GetInts()[2]`: receivers, index positions and errors, call order, writes through the result, an index call that changes the source array, three and ten dimensions, and the same access for each element type (3 AL files).
 - `multi-dimension-array-rows/`: rows of multi-dimensional arrays: clear, pass by value and var, CopyArray (1 AL file).
 - `list-set-getrange-matrix/`: List.Set and Dictionary.Set inside a foreach (over the same list, another list, Keys and Values) and List.GetRange on empty and short lists for every Index and Count, result and error, for ten item types (13 AL files; al-runner issue 10206).
+- `list-unchanged/`: List element access and foreach that leave the list unchanged (3 AL files).
+- `copyarray-same-array/`: CopyArray with the same array as source and target (2 AL files).
 
 A new topic gets a line here in the same pull request (standing rule 8 in CONTRIBUTING.md).
 

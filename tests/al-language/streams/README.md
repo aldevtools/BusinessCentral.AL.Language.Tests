@@ -7,7 +7,7 @@ InStream and OutStream, Blob fields, TempBlob, Media and MediaSet, files in memo
 - (area folder itself): 74 AL files that are about the area as a whole or were not given a topic yet.
 - `blob-tempblob/`: Blob fields and TempBlob (3 AL files).
 - `instream-outstream/`: InStream and OutStream (17 AL files).
-- `media/`: Media and MediaSet (17 AL files).
+- `media/`: Media and MediaSet (21 AL files).
 
 A new topic gets a line here in the same pull request (standing rule 8 in CONTRIBUTING.md).
 
