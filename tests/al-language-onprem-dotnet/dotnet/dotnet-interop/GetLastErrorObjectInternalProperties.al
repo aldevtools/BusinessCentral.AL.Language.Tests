@@ -1644,6 +1644,31 @@ codeunit 95312 "LT EIP Last Error Object"
         Observer.Verify();
     end;
 
+    // Kind collected once and then raised not collectible, with the collected Message and with another one.
+    local procedure RaiseCollected(var Observer: Codeunit "Probe Observer"; Kind: Integer; Id: Text)
+    var
+        Collected: ErrorInfo;
+        Count: Integer;
+    begin
+        CollectOne(BuildOther(Kind, true), Collected, Count);
+        Collected.Collectible(false);
+        asserterror Error(Collected);
+        Observer.Observe(Id + 'raised again class', ClassOfLast());
+        DescribeAt(Observer, Id + 'raised again', '');
+        Collected.Message('another message');
+        asserterror Error(Collected);
+        Observer.Observe(Id + 'other message class', ClassOfLast());
+        DescribeAt(Observer, Id + 'other message', '');
+        Observer.Expect(Id + 'raised again class', 'Microsoft.Dynamics.Nav.Types.Exceptions.NavNCLDialogException | Yes');
+        Observer.Expect(Id + 'raised again', 'An error has occurred. If the error persists, please contact your system administrator.\r\nCorrelation ID=hhhhhhhh-hhhh-hhhh-hhhh-hhhhhhhhhhhh');
+        Observer.Expect(Id + 'raised again ids', 'Yes | Yes');
+        Observer.Expect(Id + 'raised again tostring', 'Yes');
+        Observer.Expect(Id + 'other message class', 'Microsoft.Dynamics.Nav.Types.Exceptions.NavNCLDialogException | Yes');
+        Observer.Expect(Id + 'other message', 'An error has occurred. If the error persists, please contact your system administrator.\r\nCorrelation ID=hhhhhhhh-hhhh-hhhh-hhhh-hhhhhhhhhhhh');
+        Observer.Expect(Id + 'other message ids', 'Yes | Yes');
+        Observer.Expect(Id + 'other message tostring', 'Yes');
+    end;
+
     // One other property or two properties set (101 to 114): raised not collectible under asserterror, a [TryFunction] and
     // Codeunit.Run, and collected once and then raised not collectible, with the collected Message and with another one.
     [Test]
@@ -1651,8 +1676,6 @@ codeunit 95312 "LT EIP Last Error Object"
     var
         Observer: Codeunit "Probe Observer";
         Raiser: Codeunit "LT EIT Raiser";
-        Collected: ErrorInfo;
-        Count: Integer;
         Kind: Integer;
         Id: Text;
     begin
@@ -1671,16 +1694,6 @@ codeunit 95312 "LT EIP Last Error Object"
             if Raiser.Run() then;
             Observer.Observe(Id + 'run class', ClassOfLast());
             DescribeAt(Observer, Id + 'run', '');
-            Clear(Collected);
-            CollectOne(BuildOther(Kind, true), Collected, Count);
-            Collected.Collectible(false);
-            asserterror Error(Collected);
-            Observer.Observe(Id + 'raised again class', ClassOfLast());
-            DescribeAt(Observer, Id + 'raised again', '');
-            Collected.Message('another message');
-            asserterror Error(Collected);
-            Observer.Observe(Id + 'other message class', ClassOfLast());
-            DescribeAt(Observer, Id + 'other message', '');
             Observer.Expect(Id + 'raise class', 'Microsoft.Dynamics.Nav.Types.Exceptions.NavNCLDialogException | Yes');
             Observer.Expect(Id + 'raise', 'An error has occurred. If the error persists, please contact your system administrator.\r\nCorrelation ID=hhhhhhhh-hhhh-hhhh-hhhh-hhhhhhhhhhhh');
             Observer.Expect(Id + 'raise ids', 'Yes | Yes');
@@ -1693,15 +1706,20 @@ codeunit 95312 "LT EIP Last Error Object"
             Observer.Expect(Id + 'run', 'An error has occurred. If the error persists, please contact your system administrator.\r\nCorrelation ID=hhhhhhhh-hhhh-hhhh-hhhh-hhhhhhhhhhhh');
             Observer.Expect(Id + 'run ids', 'Yes | Yes');
             Observer.Expect(Id + 'run tostring', 'Yes');
-            Observer.Expect(Id + 'raised again class', 'Microsoft.Dynamics.Nav.Types.Exceptions.NavNCLDialogException | Yes');
-            Observer.Expect(Id + 'raised again', 'An error has occurred. If the error persists, please contact your system administrator.\r\nCorrelation ID=hhhhhhhh-hhhh-hhhh-hhhh-hhhhhhhhhhhh');
-            Observer.Expect(Id + 'raised again ids', 'Yes | Yes');
-            Observer.Expect(Id + 'raised again tostring', 'Yes');
-            Observer.Expect(Id + 'other message class', 'Microsoft.Dynamics.Nav.Types.Exceptions.NavNCLDialogException | Yes');
-            Observer.Expect(Id + 'other message', 'An error has occurred. If the error persists, please contact your system administrator.\r\nCorrelation ID=hhhhhhhh-hhhh-hhhh-hhhh-hhhhhhhhhhhh');
-            Observer.Expect(Id + 'other message ids', 'Yes | Yes');
-            Observer.Expect(Id + 'other message tostring', 'Yes');
+            // 113 has tests of its own, below.
+            if Kind <> 113 then
+                RaiseCollected(Observer, Kind, Id);
         end;
+        Observer.Verify();
+    end;
+
+    // DataClassification SystemMetadata without a Message (113), collected once and then raised not collectible.
+    [Test]
+    procedure SystemMetadata_NoMessage_CollectedThenRaised_LastErrorObject()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        RaiseCollected(Observer, 113, '');
         Observer.Verify();
     end;
 
