@@ -4,7 +4,7 @@
   "publisher": "Yankee Probe Publisher",
   "version": "1.0.0.0",
   "brief": "Cross-app fixture N: a subscriber app that depends on no app and that only cross-app fixture T depends on.",
-  "description": "Holds one subscriber of the Company table event of the two-top subscriber order probe (tests/al-language/events/subscriber-order/TtSubscriberOrderTests.al). Depends on no app; only cross-app fixture T depends on it. The app id is lower than the id of every other corpus app on purpose. The app id, name and publisher are fixed on purpose: they decide the candidate orders of the probe (CONTRIBUTING.md, \"Multi-app fixtures\"). Do not change them.",
+  "description": "Holds one subscriber of the Company table event of the two-top subscriber order probe (tests/al-language/events/subscriber-order/TtSubscriberOrderTests.al). It also holds a Moved stub of a fixture A table (MvXnRuntimeTwinStub.al). Depends on no app; cross-app fixtures T and V depend on it. The app id is lower than the id of every other corpus app on purpose. The app id, name and publisher are fixed on purpose: they decide the candidate orders of the probe (CONTRIBUTING.md, \"Multi-app fixtures\"). Do not change them.",
   "privacyStatement": "",
   "EULA": "",
   "help": "",
@@ -17,7 +17,8 @@
     {
       "from": 97810,
       "to": 97814
-    }
+    },
+    { "from": 56936, "to": 56936 }
   ],
   "features": [],
   "runtime": "18.0",

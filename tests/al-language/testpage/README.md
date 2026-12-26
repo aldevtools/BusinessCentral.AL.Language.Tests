@@ -8,16 +8,16 @@ The TestPage and TestPart API: opening, navigating, fields and actions, filters,
 - `filters/`: SetRange, SetFilter, filter syntax and GetFilter(s) (8 AL files).
 - `lifecycle/`: opening, closing and page variables (6 AL files).
 - `notifications-and-control-values/`: notification handlers, control values read as decimal or text, role center TestPage (3 AL files).
-- `new-write-setvalue/`: writes between TestPage.New and SetValue, and when the new row is stored (1 AL file).
+- `../datatypes/testpage/new/`: writes between TestPage.New and SetValue, and when the new row is stored (1 AL file).
 - `new-setvalue-insert/`: whether SetValue after TestPage.New inserts the new row, per host page type, part, route and typed field (1 AL file).
 - `parts/`: page parts and subpages (49 AL files).
-- `control-value-line-breaks/`: Value() of a text control (field, Text variable, MultiLine, RichContent) holding line breaks and markup, and the SetValue round trip (2 AL files).
-- `no-source-controls/`: SetValue and Value on controls of a page with no source table bound to global record fields (1 AL file).
-- `close-save/`: what each way of closing a page (Close, OK, Yes, No, Cancel, CurrPage.Close, modal handler) does when saving the pending row fails, per page type, source and open mode (10 AL files).
+- `../datatypes/testpage/data-type/`: Value() of a text control (field, Text variable, MultiLine, RichContent) holding line breaks and markup, and the SetValue round trip (2 AL files).
+- `../datatypes/testfield/data-type/`, `../datatypes/testfield/setvalue/`: SetValue and Value on controls of a page with no source table bound to global record fields (1 AL file).
+- `../datatypes/testpage/close/`: what each way of closing a page (Close, OK, Yes, No, Cancel, CurrPage.Close, modal handler) does when saving the pending row fails, per page type, source and open mode (10 AL files).
 - `bgtask-query-cache/`: what a page background task worker's Get and FindFirst see after earlier reads and table changes, committed or not (21 AL files).
 - `currpage-update-header-field/`: CurrPage.Update from a header field of a List or Worksheet page, per page property, trigger, extension and subscriber shape (15 AL files).
-- `view-mode-setvalue/`: SetValue on controls of a page opened with OpenView or OpenEdit, key fields and others (4 AL files).
-- `as-conversions/`: what TestPage field AsInteger(), AsDecimal(), AsBoolean(), AsDate(), AsTime() and AsDateTime() answer or raise per control type, value and binding (6 AL files).
+- `../datatypes/testfield/setvalue/`: SetValue on controls of a page opened with OpenView or OpenEdit, key fields and others (4 AL files).
+- `../datatypes/testfield/data-type/`: what TestPage field AsInteger(), AsDecimal(), AsBoolean(), AsDate(), AsTime() and AsDateTime() answer or raise per control type, value and binding (6 AL files).
 - `close-after-move/`: CurrPage.Close() in a list action that leaves another row in Rec (control cells: actions that keep the shown row), per page type, read and close triggers, move and open route (4 AL files). Also code after the call, an error in `OnQueryClosePage`, `SourceTableView`, FlowFields and `Page.Run`.
 - `typed-date-text/`: texts typed into DateTime and Date controls: two-digit years, times, ISO dates, date words, refused texts (3 AL files).
 
@@ -51,5 +51,5 @@ A new topic gets a line here in the same pull request (standing rule 8 in CONTRI
 4. Name the folder after the topic, never after a writer, an issue or a batch.
 5. Renaming a test or a codeunit, or renumbering a codeunit, needs a line in `tests/rename-map.tsv`. Read the standing rules in `CONTRIBUTING.md` first.
 
-- `empty-standard-host/`: neutral public-API and page contracts reproduced from AL Runner reports.
+- `../datatypes/testpage/openview/`: neutral public-API and page contracts reproduced from AL Runner reports.
 - `open-modes/`: what a page shows and allows per open mode (OpenNew, OpenEdit, OpenView, Run, RunPageMode), page type, page properties and `Editable` on the page variable; also a dialog over a view without a row or with `ModifyAllowed = false`, and a Page variable run modally twice; table tests, one `Assert` per row.
