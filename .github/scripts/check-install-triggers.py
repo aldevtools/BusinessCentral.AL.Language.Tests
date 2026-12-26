@@ -163,6 +163,10 @@ ALLOWED = {
     # (IeXbInstall.al, IeXtInstall.al, IeInstallSessionTests.al)
     'tests/al-language-xapp-b codeunit 50282',  # "LT IE XB Install"
     'tests/al-language-xapp-t codeunit 50283',  # "LT IE XT Install"
+    # al-runner issue 11351, asked for in the review of al-runner pull request 11783: ErrorInfo.AddAction on an Install and an Upgrade codeunit that
+    # declare a procedure Run(ErrorInfo). Neither has a trigger, so publishing runs none of their code. (LTAddActionOwnHandlers.Codeunit.al)
+    'tests/al-language codeunit 88875',  # "ERR AddAct Own Install"
+    'tests/al-language codeunit 88876',  # "ERR AddAct Own Upgrade"
 }
 PATTERN = re.compile(r'^\s*Subtype\s*=\s*(Install|Upgrade)\s*;', re.M | re.I)
 # The object a Subtype line belongs to is the last object header above it.
