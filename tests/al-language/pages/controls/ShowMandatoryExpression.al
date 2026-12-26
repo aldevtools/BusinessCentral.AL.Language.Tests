@@ -565,24 +565,20 @@ codeunit 89766 "PGC ShowMand Tests"
 
     local procedure Read(Name: Text; var Card: TestPage "PGC ShowMand Card")
     var
-        Text1: Text;
+        Main: Text;
+        Sib: Text;
+        Ext: Text;
     begin
-        if not TryReadMain(Card, Text1) then
+        if not TryReadMain(Card, Main) then
             Observer.ObserveError(Name)
         else
-            Observer.Observe(Name, Text1);
-        if not TryReadSibling(Card, Text1) then
-            Observer.ObserveError(Name + ' sib')
-        else
-            Observer.Observe(Name + ' sib', Text1);
-        if not TryReadExtension(Card, Text1) then
-            Observer.ObserveError(Name + ' ext')
-        else
-            Observer.Observe(Name + ' ext', Text1);
-        if not TryReadHidden(Card, Text1) then
-            Observer.ObserveError(Name + ' hid')
-        else
-            Observer.Observe(Name + ' hid', Text1);
+            if not TryReadSibling(Card, Sib) then
+                Observer.ObserveError(Name)
+            else
+                if not TryReadExtension(Card, Ext) then
+                    Observer.ObserveError(Name)
+                else
+                    Observer.Observe(Name, Main + Sib + Ext);
     end;
 
     // Order: VarCtl, NotCtl, RecCtl, CmpCtl, AndCtl, CurrCtl, OpenCtl, NeverCtl, VarSrcCtl, ActCtl, ValCtl, RoCtl, OffCtl.
@@ -609,12 +605,6 @@ codeunit 89766 "PGC ShowMand Tests"
     local procedure TryReadExtension(var Card: TestPage "PGC ShowMand Card"; var Result: Text)
     begin
         Result := YN(Card.QtyCtl.ShowMandatory()) + YN(Card.ExtCtl.ShowMandatory()) + YN(Card.OvrCtl.ShowMandatory());
-    end;
-
-    [TryFunction]
-    local procedure TryReadHidden(var Card: TestPage "PGC ShowMand Card"; var Result: Text)
-    begin
-        Result := YN(Card.HiddenCtl.ShowMandatory());
     end;
 
     // Order: VarCtl, NotCtl, RecCtl, CurrCtl; the row the list stands on in front.
@@ -649,5 +639,27 @@ codeunit 89766 "PGC ShowMand Tests"
     local procedure TryReadPart(var Host: TestPage "PGC ShowMand Host"; var Result: Text)
     begin
         Result := Host.Lines.NoCtl.Value() + ' ' + YN(Host.Lines.VarCtl.ShowMandatory()) + YN(Host.Lines.RecCtl.ShowMandatory());
+    end;
+
+    [Test]
+    procedure ShowMandatoryExpr_Card_HiddenControl()
+    var
+        Card: TestPage "PGC ShowMand Card";
+        Result: Text;
+    begin
+        Initialize();
+        Card.OpenEdit();
+        if not TryReadHidden(Card, Result) then
+            Observer.ObserveError('hidden')
+        else
+            Observer.Observe('hidden', Result);
+        Card.Close();
+        Observer.Finish();
+    end;
+
+    [TryFunction]
+    local procedure TryReadHidden(var Card: TestPage "PGC ShowMand Card"; var Result: Text)
+    begin
+        Result := YN(Card.HiddenCtl.ShowMandatory());
     end;
 }
