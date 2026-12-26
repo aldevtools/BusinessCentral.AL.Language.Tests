@@ -28,7 +28,7 @@ codeunit 79590 "LT AO TestPage Probes"
         Hdr.DeleteAll();
         Line.DeleteAll();
         Dep.DeleteAll();
-        Log.Take();
+        Log.Reset();
     end;
 
     local procedure AddRow(Id: Integer; F: Code[10]; Op: Text[30])
