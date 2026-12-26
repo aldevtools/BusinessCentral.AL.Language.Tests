@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-subscribing-to-events
 // Scope: in-scope
-// Probe (al-runner issue 8239, probe P2; tests: tests/al-language/events/platform-triggers/P2LoginMemoTests.al): memos (SingleInstance codeunits
+// Probe (al-runner issue 8239, probe P2; tests: tests/al-language/events/eventsubscriber/P2LoginMemoTests.al): memos (SingleInstance codeunits
 //   that fill their globals on first use) of a dependency app (XApp A, not the app under test, not Microsoft), filled or changed by the
 //   "System Initialization".OnAfterLogin subscribers of XApp A (this file) and of XApp B (tests/al-language-xapp-b/P2XbLoginMemos.al).
 //   - "LT P2 XA Bool Memo": two Booleans (Initialized, Value), filled by the XApp A subscriber (same app as the memo, one subscriber).
