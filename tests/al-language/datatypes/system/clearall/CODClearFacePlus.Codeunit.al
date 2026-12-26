@@ -10,9 +10,10 @@
 //   codeunit variables and a Variant only.
 // Matrix: 5 stores x 5 owners (plain, SingleInstance, Subtype Normal, with a TableNo, test codeunit) x 4 states of the
 //   instance before ClearAll (Uncalled: no call; Touched: a call that wrote nothing; Scalars: a call that wrote scalars
-//   only; Rows: calls that wrote rows and scalars) x 10 holders. Each is the only holder besides the owner: an interface
+//   only; Rows: calls that wrote rows and scalars) x 13 holders. Each is the only holder besides the owner's variable: an interface
 //   as local of the caller, by-value parameter, var parameter, global of another codeunit, element of a List and of a
-//   Dictionary of [Integer, Interface] (each a local and a global); a codeunit global; and no other holder at all.
+//   Dictionary of [Integer, Interface] (each a local and a global); a codeunit global; an element of an array of
+//   codeunits; a Variant; the owner's own second global; and no other holder at all.
 //   One more test per owner: a codeunit variable holds the store inside the wrapper.
 // Not here: a report as owner (it cannot implement the owner interface), a bound store, and a ClearAll that runs while a
 //   routine of the store runs.
@@ -33,6 +34,8 @@ interface "COD ClearFace Owner"
     procedure ClearAllGlobals();
     procedure WriteX(S: Integer; V: Integer);
     procedure StateX(S: Integer): Text;
+    procedure ShareWithSecond(S: Integer);
+    procedure Second(S: Integer): Interface "COD ClearFace Store";
 }
 
 codeunit 64285 "COD ClearFace Plus" implements "COD ClearFace Store"
@@ -206,18 +209,28 @@ codeunit 64290 "COD ClearFace Plain Owner" implements "COD ClearFace Owner"
 {
     var
         Plus: Codeunit "COD ClearFace Plus";
+        SecondPlus: Codeunit "COD ClearFace Plus";
         Wrap: Codeunit "COD ClearFace Wrap";
+        SecondWrap: Codeunit "COD ClearFace Wrap";
         TwoDim: Codeunit "COD ClearFace TwoDim";
+        SecondTwoDim: Codeunit "COD ClearFace TwoDim";
         Reg: Codeunit "COD ClearFace Reg";
+        SecondReg: Codeunit "COD ClearFace Reg";
         Price: Codeunit "COD ClearFace Price";
+        SecondPrice: Codeunit "COD ClearFace Price";
 
     procedure Fresh(S: Integer; var I: Interface "COD ClearFace Store")
     begin
         Clear(Plus);
+        Clear(SecondPlus);
         Clear(Wrap);
+        Clear(SecondWrap);
         Clear(TwoDim);
+        Clear(SecondTwoDim);
         Clear(Reg);
+        Clear(SecondReg);
         Clear(Price);
+        Clear(SecondPrice);
         case S of
             1:
                 I := Plus;
@@ -235,10 +248,15 @@ codeunit 64290 "COD ClearFace Plain Owner" implements "COD ClearFace Owner"
     procedure FreshCodeunit(S: Integer; var Plus2: Codeunit "COD ClearFace Plus"; var Wrap2: Codeunit "COD ClearFace Wrap"; var TwoDim2: Codeunit "COD ClearFace TwoDim"; var Reg2: Codeunit "COD ClearFace Reg"; var Price2: Codeunit "COD ClearFace Price")
     begin
         Clear(Plus);
+        Clear(SecondPlus);
         Clear(Wrap);
+        Clear(SecondWrap);
         Clear(TwoDim);
+        Clear(SecondTwoDim);
         Clear(Reg);
+        Clear(SecondReg);
         Clear(Price);
+        Clear(SecondPrice);
         case S of
             1:
                 Plus2 := Plus;
@@ -287,6 +305,38 @@ codeunit 64290 "COD ClearFace Plain Owner" implements "COD ClearFace Owner"
                 exit(Reg.State());
             5:
                 exit(Price.State());
+        end;
+    end;
+
+    procedure ShareWithSecond(S: Integer)
+    begin
+        case S of
+            1:
+                SecondPlus := Plus;
+            2:
+                SecondWrap := Wrap;
+            3:
+                SecondTwoDim := TwoDim;
+            4:
+                SecondReg := Reg;
+            5:
+                SecondPrice := Price;
+        end;
+    end;
+
+    procedure Second(S: Integer): Interface "COD ClearFace Store"
+    begin
+        case S of
+            1:
+                exit(SecondPlus);
+            2:
+                exit(SecondWrap);
+            3:
+                exit(SecondTwoDim);
+            4:
+                exit(SecondReg);
+            5:
+                exit(SecondPrice);
         end;
     end;
 }
@@ -297,18 +347,28 @@ codeunit 64291 "COD ClearFace SI Owner" implements "COD ClearFace Owner"
 
     var
         Plus: Codeunit "COD ClearFace Plus";
+        SecondPlus: Codeunit "COD ClearFace Plus";
         Wrap: Codeunit "COD ClearFace Wrap";
+        SecondWrap: Codeunit "COD ClearFace Wrap";
         TwoDim: Codeunit "COD ClearFace TwoDim";
+        SecondTwoDim: Codeunit "COD ClearFace TwoDim";
         Reg: Codeunit "COD ClearFace Reg";
+        SecondReg: Codeunit "COD ClearFace Reg";
         Price: Codeunit "COD ClearFace Price";
+        SecondPrice: Codeunit "COD ClearFace Price";
 
     procedure Fresh(S: Integer; var I: Interface "COD ClearFace Store")
     begin
         Clear(Plus);
+        Clear(SecondPlus);
         Clear(Wrap);
+        Clear(SecondWrap);
         Clear(TwoDim);
+        Clear(SecondTwoDim);
         Clear(Reg);
+        Clear(SecondReg);
         Clear(Price);
+        Clear(SecondPrice);
         case S of
             1:
                 I := Plus;
@@ -326,10 +386,15 @@ codeunit 64291 "COD ClearFace SI Owner" implements "COD ClearFace Owner"
     procedure FreshCodeunit(S: Integer; var Plus2: Codeunit "COD ClearFace Plus"; var Wrap2: Codeunit "COD ClearFace Wrap"; var TwoDim2: Codeunit "COD ClearFace TwoDim"; var Reg2: Codeunit "COD ClearFace Reg"; var Price2: Codeunit "COD ClearFace Price")
     begin
         Clear(Plus);
+        Clear(SecondPlus);
         Clear(Wrap);
+        Clear(SecondWrap);
         Clear(TwoDim);
+        Clear(SecondTwoDim);
         Clear(Reg);
+        Clear(SecondReg);
         Clear(Price);
+        Clear(SecondPrice);
         case S of
             1:
                 Plus2 := Plus;
@@ -378,6 +443,38 @@ codeunit 64291 "COD ClearFace SI Owner" implements "COD ClearFace Owner"
                 exit(Reg.State());
             5:
                 exit(Price.State());
+        end;
+    end;
+
+    procedure ShareWithSecond(S: Integer)
+    begin
+        case S of
+            1:
+                SecondPlus := Plus;
+            2:
+                SecondWrap := Wrap;
+            3:
+                SecondTwoDim := TwoDim;
+            4:
+                SecondReg := Reg;
+            5:
+                SecondPrice := Price;
+        end;
+    end;
+
+    procedure Second(S: Integer): Interface "COD ClearFace Store"
+    begin
+        case S of
+            1:
+                exit(SecondPlus);
+            2:
+                exit(SecondWrap);
+            3:
+                exit(SecondTwoDim);
+            4:
+                exit(SecondReg);
+            5:
+                exit(SecondPrice);
         end;
     end;
 }
@@ -388,18 +485,28 @@ codeunit 64292 "COD ClearFace Normal Owner" implements "COD ClearFace Owner"
 
     var
         Plus: Codeunit "COD ClearFace Plus";
+        SecondPlus: Codeunit "COD ClearFace Plus";
         Wrap: Codeunit "COD ClearFace Wrap";
+        SecondWrap: Codeunit "COD ClearFace Wrap";
         TwoDim: Codeunit "COD ClearFace TwoDim";
+        SecondTwoDim: Codeunit "COD ClearFace TwoDim";
         Reg: Codeunit "COD ClearFace Reg";
+        SecondReg: Codeunit "COD ClearFace Reg";
         Price: Codeunit "COD ClearFace Price";
+        SecondPrice: Codeunit "COD ClearFace Price";
 
     procedure Fresh(S: Integer; var I: Interface "COD ClearFace Store")
     begin
         Clear(Plus);
+        Clear(SecondPlus);
         Clear(Wrap);
+        Clear(SecondWrap);
         Clear(TwoDim);
+        Clear(SecondTwoDim);
         Clear(Reg);
+        Clear(SecondReg);
         Clear(Price);
+        Clear(SecondPrice);
         case S of
             1:
                 I := Plus;
@@ -417,10 +524,15 @@ codeunit 64292 "COD ClearFace Normal Owner" implements "COD ClearFace Owner"
     procedure FreshCodeunit(S: Integer; var Plus2: Codeunit "COD ClearFace Plus"; var Wrap2: Codeunit "COD ClearFace Wrap"; var TwoDim2: Codeunit "COD ClearFace TwoDim"; var Reg2: Codeunit "COD ClearFace Reg"; var Price2: Codeunit "COD ClearFace Price")
     begin
         Clear(Plus);
+        Clear(SecondPlus);
         Clear(Wrap);
+        Clear(SecondWrap);
         Clear(TwoDim);
+        Clear(SecondTwoDim);
         Clear(Reg);
+        Clear(SecondReg);
         Clear(Price);
+        Clear(SecondPrice);
         case S of
             1:
                 Plus2 := Plus;
@@ -469,6 +581,38 @@ codeunit 64292 "COD ClearFace Normal Owner" implements "COD ClearFace Owner"
                 exit(Reg.State());
             5:
                 exit(Price.State());
+        end;
+    end;
+
+    procedure ShareWithSecond(S: Integer)
+    begin
+        case S of
+            1:
+                SecondPlus := Plus;
+            2:
+                SecondWrap := Wrap;
+            3:
+                SecondTwoDim := TwoDim;
+            4:
+                SecondReg := Reg;
+            5:
+                SecondPrice := Price;
+        end;
+    end;
+
+    procedure Second(S: Integer): Interface "COD ClearFace Store"
+    begin
+        case S of
+            1:
+                exit(SecondPlus);
+            2:
+                exit(SecondWrap);
+            3:
+                exit(SecondTwoDim);
+            4:
+                exit(SecondReg);
+            5:
+                exit(SecondPrice);
         end;
     end;
 }
@@ -479,18 +623,28 @@ codeunit 64293 "COD ClearFace TableNo Owner" implements "COD ClearFace Owner"
 
     var
         Plus: Codeunit "COD ClearFace Plus";
+        SecondPlus: Codeunit "COD ClearFace Plus";
         Wrap: Codeunit "COD ClearFace Wrap";
+        SecondWrap: Codeunit "COD ClearFace Wrap";
         TwoDim: Codeunit "COD ClearFace TwoDim";
+        SecondTwoDim: Codeunit "COD ClearFace TwoDim";
         Reg: Codeunit "COD ClearFace Reg";
+        SecondReg: Codeunit "COD ClearFace Reg";
         Price: Codeunit "COD ClearFace Price";
+        SecondPrice: Codeunit "COD ClearFace Price";
 
     procedure Fresh(S: Integer; var I: Interface "COD ClearFace Store")
     begin
         Clear(Plus);
+        Clear(SecondPlus);
         Clear(Wrap);
+        Clear(SecondWrap);
         Clear(TwoDim);
+        Clear(SecondTwoDim);
         Clear(Reg);
+        Clear(SecondReg);
         Clear(Price);
+        Clear(SecondPrice);
         case S of
             1:
                 I := Plus;
@@ -508,10 +662,15 @@ codeunit 64293 "COD ClearFace TableNo Owner" implements "COD ClearFace Owner"
     procedure FreshCodeunit(S: Integer; var Plus2: Codeunit "COD ClearFace Plus"; var Wrap2: Codeunit "COD ClearFace Wrap"; var TwoDim2: Codeunit "COD ClearFace TwoDim"; var Reg2: Codeunit "COD ClearFace Reg"; var Price2: Codeunit "COD ClearFace Price")
     begin
         Clear(Plus);
+        Clear(SecondPlus);
         Clear(Wrap);
+        Clear(SecondWrap);
         Clear(TwoDim);
+        Clear(SecondTwoDim);
         Clear(Reg);
+        Clear(SecondReg);
         Clear(Price);
+        Clear(SecondPrice);
         case S of
             1:
                 Plus2 := Plus;
@@ -560,6 +719,38 @@ codeunit 64293 "COD ClearFace TableNo Owner" implements "COD ClearFace Owner"
                 exit(Reg.State());
             5:
                 exit(Price.State());
+        end;
+    end;
+
+    procedure ShareWithSecond(S: Integer)
+    begin
+        case S of
+            1:
+                SecondPlus := Plus;
+            2:
+                SecondWrap := Wrap;
+            3:
+                SecondTwoDim := TwoDim;
+            4:
+                SecondReg := Reg;
+            5:
+                SecondPrice := Price;
+        end;
+    end;
+
+    procedure Second(S: Integer): Interface "COD ClearFace Store"
+    begin
+        case S of
+            1:
+                exit(SecondPlus);
+            2:
+                exit(SecondWrap);
+            3:
+                exit(SecondTwoDim);
+            4:
+                exit(SecondReg);
+            5:
+                exit(SecondPrice);
         end;
     end;
 }
@@ -571,10 +762,15 @@ codeunit 64294 "COD ClearFace Slots"
         GlobalList: List of [Interface "COD ClearFace Store"];
         GlobalDict: Dictionary of [Integer, Interface "COD ClearFace Store"];
         KeptPlus: Codeunit "COD ClearFace Plus";
+        ElementPlus: array[2] of Codeunit "COD ClearFace Plus";
         KeptWrap: Codeunit "COD ClearFace Wrap";
+        ElementWrap: array[2] of Codeunit "COD ClearFace Wrap";
         KeptTwoDim: Codeunit "COD ClearFace TwoDim";
+        ElementTwoDim: array[2] of Codeunit "COD ClearFace TwoDim";
         KeptReg: Codeunit "COD ClearFace Reg";
+        ElementReg: array[2] of Codeunit "COD ClearFace Reg";
         KeptPrice: Codeunit "COD ClearFace Price";
+        ElementPrice: array[2] of Codeunit "COD ClearFace Price";
 
     // Every slot, one after the other, each with a fresh instance the owner and the slot hold.
     procedure EverySlot(O: Interface "COD ClearFace Owner"; S: Integer; State: Integer; var Observer: Codeunit "Probe Observer")
@@ -582,6 +778,7 @@ codeunit 64294 "COD ClearFace Slots"
         Face: Interface "COD ClearFace Store";
         LocalList: List of [Interface "COD ClearFace Store"];
         LocalDict: Dictionary of [Integer, Interface "COD ClearFace Store"];
+        Held: Variant;
     begin
         Start(O, S, State, Face);
         O.ClearAllGlobals();
@@ -626,6 +823,24 @@ codeunit 64294 "COD ClearFace Slots"
         O.ClearAllGlobals();
         Report('codeunit', O, S, Kept(S), Observer);
 
+        O.FreshCodeunit(S, ElementPlus[2], ElementWrap[2], ElementTwoDim[2], ElementReg[2], ElementPrice[2]);
+        Bring(Element(S), State);
+        O.ClearAllGlobals();
+        Report('array element', O, S, Element(S), Observer);
+
+        O.FreshCodeunit(S, KeptPlus, KeptWrap, KeptTwoDim, KeptReg, KeptPrice);
+        Bring(Kept(S), State);
+        MoveToVariant(S, Held);
+        O.ClearAllGlobals();
+        MoveFromVariant(S, Held);
+        Report('variant', O, S, Kept(S), Observer);
+
+        Start(O, S, State, Face);
+        O.ShareWithSecond(S);
+        Clear(Face);
+        O.ClearAllGlobals();
+        Report('second global', O, S, O.Second(S), Observer);
+
         Start(O, S, State, Face);
         Clear(Face);
         O.ClearAllGlobals();
@@ -667,6 +882,69 @@ codeunit 64294 "COD ClearFace Slots"
                 exit(KeptReg);
             5:
                 exit(KeptPrice);
+        end;
+    end;
+
+    local procedure Element(S: Integer): Interface "COD ClearFace Store"
+    begin
+        case S of
+            1:
+                exit(ElementPlus[2]);
+            2:
+                exit(ElementWrap[2]);
+            3:
+                exit(ElementTwoDim[2]);
+            4:
+                exit(ElementReg[2]);
+            5:
+                exit(ElementPrice[2]);
+        end;
+    end;
+
+    local procedure MoveToVariant(S: Integer; var Held: Variant)
+    begin
+        case S of
+            1:
+                begin
+                    Held := KeptPlus;
+                    Clear(KeptPlus);
+                end;
+            2:
+                begin
+                    Held := KeptWrap;
+                    Clear(KeptWrap);
+                end;
+            3:
+                begin
+                    Held := KeptTwoDim;
+                    Clear(KeptTwoDim);
+                end;
+            4:
+                begin
+                    Held := KeptReg;
+                    Clear(KeptReg);
+                end;
+            5:
+                begin
+                    Held := KeptPrice;
+                    Clear(KeptPrice);
+                end;
+        end;
+    end;
+
+    local procedure MoveFromVariant(S: Integer; Held: Variant)
+    begin
+        case S of
+            1:
+                KeptPlus := Held;
+            2:
+                KeptWrap := Held;
+            3:
+                KeptTwoDim := Held;
+            4:
+                KeptReg := Held;
+            5:
+                KeptPrice := Held;
         end;
     end;
 
@@ -755,6 +1033,18 @@ codeunit 64295 "COD ClearFace Tests"
         Observer.Expect('codeunit holder', 'rows=0 ref11=0 int1=0 n=0');
         Observer.Expect('codeunit owner after holder write', 'rows=1 ref11=75586 int1=5 n=5');
         Observer.Expect('codeunit holder after owner write', 'rows=2 ref11=75586 int1=7 n=7');
+        Observer.Expect('array element owner', 'rows=0 ref11=0 int1=0 n=0');
+        Observer.Expect('array element holder', 'rows=0 ref11=0 int1=0 n=0');
+        Observer.Expect('array element owner after holder write', 'rows=1 ref11=75586 int1=5 n=5');
+        Observer.Expect('array element holder after owner write', 'rows=2 ref11=75586 int1=7 n=7');
+        Observer.Expect('variant owner', 'rows=0 ref11=0 int1=0 n=0');
+        Observer.Expect('variant holder', 'rows=0 ref11=0 int1=0 n=0');
+        Observer.Expect('variant owner after holder write', 'rows=1 ref11=75586 int1=5 n=5');
+        Observer.Expect('variant holder after owner write', 'rows=2 ref11=75586 int1=7 n=7');
+        Observer.Expect('second global owner', 'rows=0 ref11=0 int1=0 n=0');
+        Observer.Expect('second global holder', 'rows=0 ref11=0 int1=0 n=0');
+        Observer.Expect('second global owner after holder write', 'rows=1 ref11=75586 int1=5 n=5');
+        Observer.Expect('second global holder after owner write', 'rows=2 ref11=75586 int1=7 n=7');
         Observer.Expect('owner only', 'rows=0 ref11=0 int1=0 n=0');
         Observer.Verify();
     end;
@@ -806,6 +1096,18 @@ codeunit 64295 "COD ClearFace Tests"
         Observer.Expect('codeunit holder', 'rows=0 ref11=0 int1=0 n=0');
         Observer.Expect('codeunit owner after holder write', 'rows=1 ref11=75586 int1=5 n=5');
         Observer.Expect('codeunit holder after owner write', 'rows=2 ref11=75586 int1=7 n=7');
+        Observer.Expect('array element owner', 'rows=0 ref11=0 int1=0 n=0');
+        Observer.Expect('array element holder', 'rows=0 ref11=0 int1=0 n=0');
+        Observer.Expect('array element owner after holder write', 'rows=1 ref11=75586 int1=5 n=5');
+        Observer.Expect('array element holder after owner write', 'rows=2 ref11=75586 int1=7 n=7');
+        Observer.Expect('variant owner', 'rows=0 ref11=0 int1=0 n=0');
+        Observer.Expect('variant holder', 'rows=0 ref11=0 int1=0 n=0');
+        Observer.Expect('variant owner after holder write', 'rows=1 ref11=75586 int1=5 n=5');
+        Observer.Expect('variant holder after owner write', 'rows=2 ref11=75586 int1=7 n=7');
+        Observer.Expect('second global owner', 'rows=0 ref11=0 int1=0 n=0');
+        Observer.Expect('second global holder', 'rows=0 ref11=0 int1=0 n=0');
+        Observer.Expect('second global owner after holder write', 'rows=1 ref11=75586 int1=5 n=5');
+        Observer.Expect('second global holder after owner write', 'rows=2 ref11=75586 int1=7 n=7');
         Observer.Expect('owner only', 'rows=0 ref11=0 int1=0 n=0');
         Observer.Verify();
     end;
@@ -857,6 +1159,18 @@ codeunit 64295 "COD ClearFace Tests"
         Observer.Expect('codeunit holder', 'rows=0 ref11=0 int1=0 n=0');
         Observer.Expect('codeunit owner after holder write', 'rows=1 ref11=75586 int1=5 n=5');
         Observer.Expect('codeunit holder after owner write', 'rows=2 ref11=75586 int1=7 n=7');
+        Observer.Expect('array element owner', 'rows=0 ref11=0 int1=0 n=0');
+        Observer.Expect('array element holder', 'rows=0 ref11=0 int1=0 n=0');
+        Observer.Expect('array element owner after holder write', 'rows=1 ref11=75586 int1=5 n=5');
+        Observer.Expect('array element holder after owner write', 'rows=2 ref11=75586 int1=7 n=7');
+        Observer.Expect('variant owner', 'rows=0 ref11=0 int1=0 n=0');
+        Observer.Expect('variant holder', 'rows=0 ref11=0 int1=0 n=0');
+        Observer.Expect('variant owner after holder write', 'rows=1 ref11=75586 int1=5 n=5');
+        Observer.Expect('variant holder after owner write', 'rows=2 ref11=75586 int1=7 n=7');
+        Observer.Expect('second global owner', 'rows=0 ref11=0 int1=0 n=0');
+        Observer.Expect('second global holder', 'rows=0 ref11=0 int1=0 n=0');
+        Observer.Expect('second global owner after holder write', 'rows=1 ref11=75586 int1=5 n=5');
+        Observer.Expect('second global holder after owner write', 'rows=2 ref11=75586 int1=7 n=7');
         Observer.Expect('owner only', 'rows=0 ref11=0 int1=0 n=0');
         Observer.Verify();
     end;
@@ -908,6 +1222,18 @@ codeunit 64295 "COD ClearFace Tests"
         Observer.Expect('codeunit holder', 'rows=2 ref11=0 int1=0 n=0');
         Observer.Expect('codeunit owner after holder write', 'rows=3 ref11=75586 int1=5 n=5');
         Observer.Expect('codeunit holder after owner write', 'rows=4 ref11=75586 int1=7 n=7');
+        Observer.Expect('array element owner', 'rows=2 ref11=0 int1=0 n=0');
+        Observer.Expect('array element holder', 'rows=2 ref11=0 int1=0 n=0');
+        Observer.Expect('array element owner after holder write', 'rows=3 ref11=75586 int1=5 n=5');
+        Observer.Expect('array element holder after owner write', 'rows=4 ref11=75586 int1=7 n=7');
+        Observer.Expect('variant owner', 'rows=2 ref11=0 int1=0 n=0');
+        Observer.Expect('variant holder', 'rows=2 ref11=0 int1=0 n=0');
+        Observer.Expect('variant owner after holder write', 'rows=3 ref11=75586 int1=5 n=5');
+        Observer.Expect('variant holder after owner write', 'rows=4 ref11=75586 int1=7 n=7');
+        Observer.Expect('second global owner', 'rows=2 ref11=0 int1=0 n=0');
+        Observer.Expect('second global holder', 'rows=2 ref11=0 int1=0 n=0');
+        Observer.Expect('second global owner after holder write', 'rows=3 ref11=75586 int1=5 n=5');
+        Observer.Expect('second global holder after owner write', 'rows=4 ref11=75586 int1=7 n=7');
         Observer.Expect('owner only', 'rows=2 ref11=0 int1=0 n=0');
         Observer.Verify();
     end;
@@ -959,6 +1285,18 @@ codeunit 64295 "COD ClearFace Tests"
         Observer.Expect('codeunit holder', 'rows=0 ref11=0 refrows=- ref23=0 int1=0 int3=0 n=0');
         Observer.Expect('codeunit owner after holder write', 'rows=1 ref11=75586 refrows=1 ref23=0 int1=5 int3=0 n=5');
         Observer.Expect('codeunit holder after owner write', 'rows=2 ref11=75586 refrows=2 ref23=0 int1=7 int3=0 n=7');
+        Observer.Expect('array element owner', 'rows=0 ref11=0 refrows=- ref23=0 int1=0 int3=0 n=0');
+        Observer.Expect('array element holder', 'rows=0 ref11=0 refrows=- ref23=0 int1=0 int3=0 n=0');
+        Observer.Expect('array element owner after holder write', 'rows=1 ref11=75586 refrows=1 ref23=0 int1=5 int3=0 n=5');
+        Observer.Expect('array element holder after owner write', 'rows=2 ref11=75586 refrows=2 ref23=0 int1=7 int3=0 n=7');
+        Observer.Expect('variant owner', 'rows=0 ref11=0 refrows=- ref23=0 int1=0 int3=0 n=0');
+        Observer.Expect('variant holder', 'rows=0 ref11=0 refrows=- ref23=0 int1=0 int3=0 n=0');
+        Observer.Expect('variant owner after holder write', 'rows=1 ref11=75586 refrows=1 ref23=0 int1=5 int3=0 n=5');
+        Observer.Expect('variant holder after owner write', 'rows=2 ref11=75586 refrows=2 ref23=0 int1=7 int3=0 n=7');
+        Observer.Expect('second global owner', 'rows=0 ref11=0 refrows=- ref23=0 int1=0 int3=0 n=0');
+        Observer.Expect('second global holder', 'rows=0 ref11=0 refrows=- ref23=0 int1=0 int3=0 n=0');
+        Observer.Expect('second global owner after holder write', 'rows=1 ref11=75586 refrows=1 ref23=0 int1=5 int3=0 n=5');
+        Observer.Expect('second global holder after owner write', 'rows=2 ref11=75586 refrows=2 ref23=0 int1=7 int3=0 n=7');
         Observer.Expect('owner only', 'rows=0 ref11=0 refrows=- ref23=0 int1=0 int3=0 n=0');
         Observer.Verify();
     end;
@@ -1010,6 +1348,18 @@ codeunit 64295 "COD ClearFace Tests"
         Observer.Expect('codeunit holder', 'rows=0 ref11=0 refrows=- ref23=0 int1=0 int3=0 n=0');
         Observer.Expect('codeunit owner after holder write', 'rows=1 ref11=75586 refrows=1 ref23=0 int1=5 int3=0 n=5');
         Observer.Expect('codeunit holder after owner write', 'rows=2 ref11=75586 refrows=2 ref23=0 int1=7 int3=0 n=7');
+        Observer.Expect('array element owner', 'rows=0 ref11=0 refrows=- ref23=0 int1=0 int3=0 n=0');
+        Observer.Expect('array element holder', 'rows=0 ref11=0 refrows=- ref23=0 int1=0 int3=0 n=0');
+        Observer.Expect('array element owner after holder write', 'rows=1 ref11=75586 refrows=1 ref23=0 int1=5 int3=0 n=5');
+        Observer.Expect('array element holder after owner write', 'rows=2 ref11=75586 refrows=2 ref23=0 int1=7 int3=0 n=7');
+        Observer.Expect('variant owner', 'rows=0 ref11=0 refrows=- ref23=0 int1=0 int3=0 n=0');
+        Observer.Expect('variant holder', 'rows=0 ref11=0 refrows=- ref23=0 int1=0 int3=0 n=0');
+        Observer.Expect('variant owner after holder write', 'rows=1 ref11=75586 refrows=1 ref23=0 int1=5 int3=0 n=5');
+        Observer.Expect('variant holder after owner write', 'rows=2 ref11=75586 refrows=2 ref23=0 int1=7 int3=0 n=7');
+        Observer.Expect('second global owner', 'rows=0 ref11=0 refrows=- ref23=0 int1=0 int3=0 n=0');
+        Observer.Expect('second global holder', 'rows=0 ref11=0 refrows=- ref23=0 int1=0 int3=0 n=0');
+        Observer.Expect('second global owner after holder write', 'rows=1 ref11=75586 refrows=1 ref23=0 int1=5 int3=0 n=5');
+        Observer.Expect('second global holder after owner write', 'rows=2 ref11=75586 refrows=2 ref23=0 int1=7 int3=0 n=7');
         Observer.Expect('owner only', 'rows=0 ref11=0 refrows=- ref23=0 int1=0 int3=0 n=0');
         Observer.Verify();
     end;
@@ -1061,6 +1411,18 @@ codeunit 64295 "COD ClearFace Tests"
         Observer.Expect('codeunit holder', 'rows=0 ref11=0 refrows=- ref23=0 int1=0 int3=0 n=0');
         Observer.Expect('codeunit owner after holder write', 'rows=1 ref11=75586 refrows=1 ref23=0 int1=5 int3=0 n=5');
         Observer.Expect('codeunit holder after owner write', 'rows=2 ref11=75586 refrows=2 ref23=0 int1=7 int3=0 n=7');
+        Observer.Expect('array element owner', 'rows=0 ref11=0 refrows=- ref23=0 int1=0 int3=0 n=0');
+        Observer.Expect('array element holder', 'rows=0 ref11=0 refrows=- ref23=0 int1=0 int3=0 n=0');
+        Observer.Expect('array element owner after holder write', 'rows=1 ref11=75586 refrows=1 ref23=0 int1=5 int3=0 n=5');
+        Observer.Expect('array element holder after owner write', 'rows=2 ref11=75586 refrows=2 ref23=0 int1=7 int3=0 n=7');
+        Observer.Expect('variant owner', 'rows=0 ref11=0 refrows=- ref23=0 int1=0 int3=0 n=0');
+        Observer.Expect('variant holder', 'rows=0 ref11=0 refrows=- ref23=0 int1=0 int3=0 n=0');
+        Observer.Expect('variant owner after holder write', 'rows=1 ref11=75586 refrows=1 ref23=0 int1=5 int3=0 n=5');
+        Observer.Expect('variant holder after owner write', 'rows=2 ref11=75586 refrows=2 ref23=0 int1=7 int3=0 n=7');
+        Observer.Expect('second global owner', 'rows=0 ref11=0 refrows=- ref23=0 int1=0 int3=0 n=0');
+        Observer.Expect('second global holder', 'rows=0 ref11=0 refrows=- ref23=0 int1=0 int3=0 n=0');
+        Observer.Expect('second global owner after holder write', 'rows=1 ref11=75586 refrows=1 ref23=0 int1=5 int3=0 n=5');
+        Observer.Expect('second global holder after owner write', 'rows=2 ref11=75586 refrows=2 ref23=0 int1=7 int3=0 n=7');
         Observer.Expect('owner only', 'rows=0 ref11=0 refrows=- ref23=0 int1=0 int3=0 n=0');
         Observer.Verify();
     end;
@@ -1112,6 +1474,18 @@ codeunit 64295 "COD ClearFace Tests"
         Observer.Expect('codeunit holder', 'rows=2 ref11=0 refrows=- ref23=0 int1=0 int3=0 n=0');
         Observer.Expect('codeunit owner after holder write', 'rows=3 ref11=75586 refrows=1 ref23=0 int1=5 int3=0 n=5');
         Observer.Expect('codeunit holder after owner write', 'rows=4 ref11=75586 refrows=2 ref23=0 int1=7 int3=0 n=7');
+        Observer.Expect('array element owner', 'rows=2 ref11=0 refrows=- ref23=0 int1=0 int3=0 n=0');
+        Observer.Expect('array element holder', 'rows=2 ref11=0 refrows=- ref23=0 int1=0 int3=0 n=0');
+        Observer.Expect('array element owner after holder write', 'rows=3 ref11=75586 refrows=1 ref23=0 int1=5 int3=0 n=5');
+        Observer.Expect('array element holder after owner write', 'rows=4 ref11=75586 refrows=2 ref23=0 int1=7 int3=0 n=7');
+        Observer.Expect('variant owner', 'rows=2 ref11=0 refrows=- ref23=0 int1=0 int3=0 n=0');
+        Observer.Expect('variant holder', 'rows=2 ref11=0 refrows=- ref23=0 int1=0 int3=0 n=0');
+        Observer.Expect('variant owner after holder write', 'rows=3 ref11=75586 refrows=1 ref23=0 int1=5 int3=0 n=5');
+        Observer.Expect('variant holder after owner write', 'rows=4 ref11=75586 refrows=2 ref23=0 int1=7 int3=0 n=7');
+        Observer.Expect('second global owner', 'rows=2 ref11=0 refrows=- ref23=0 int1=0 int3=0 n=0');
+        Observer.Expect('second global holder', 'rows=2 ref11=0 refrows=- ref23=0 int1=0 int3=0 n=0');
+        Observer.Expect('second global owner after holder write', 'rows=3 ref11=75586 refrows=1 ref23=0 int1=5 int3=0 n=5');
+        Observer.Expect('second global holder after owner write', 'rows=4 ref11=75586 refrows=2 ref23=0 int1=7 int3=0 n=7');
         Observer.Expect('owner only', 'rows=2 ref11=0 refrows=- ref23=0 int1=0 int3=0 n=0');
         Observer.Verify();
     end;
@@ -1163,6 +1537,18 @@ codeunit 64295 "COD ClearFace Tests"
         Observer.Expect('codeunit holder', 'rows=0 int1=0');
         Observer.Expect('codeunit owner after holder write', 'rows=1 int1=5');
         Observer.Expect('codeunit holder after owner write', 'rows=2 int1=7');
+        Observer.Expect('array element owner', 'rows=0 int1=0');
+        Observer.Expect('array element holder', 'rows=0 int1=0');
+        Observer.Expect('array element owner after holder write', 'rows=1 int1=5');
+        Observer.Expect('array element holder after owner write', 'rows=2 int1=7');
+        Observer.Expect('variant owner', 'rows=0 int1=0');
+        Observer.Expect('variant holder', 'rows=0 int1=0');
+        Observer.Expect('variant owner after holder write', 'rows=1 int1=5');
+        Observer.Expect('variant holder after owner write', 'rows=2 int1=7');
+        Observer.Expect('second global owner', 'rows=0 int1=0');
+        Observer.Expect('second global holder', 'rows=0 int1=0');
+        Observer.Expect('second global owner after holder write', 'rows=1 int1=5');
+        Observer.Expect('second global holder after owner write', 'rows=2 int1=7');
         Observer.Expect('owner only', 'rows=0 int1=0');
         Observer.Verify();
     end;
@@ -1214,6 +1600,18 @@ codeunit 64295 "COD ClearFace Tests"
         Observer.Expect('codeunit holder', 'rows=0 int1=0');
         Observer.Expect('codeunit owner after holder write', 'rows=1 int1=5');
         Observer.Expect('codeunit holder after owner write', 'rows=2 int1=7');
+        Observer.Expect('array element owner', 'rows=0 int1=0');
+        Observer.Expect('array element holder', 'rows=0 int1=0');
+        Observer.Expect('array element owner after holder write', 'rows=1 int1=5');
+        Observer.Expect('array element holder after owner write', 'rows=2 int1=7');
+        Observer.Expect('variant owner', 'rows=0 int1=0');
+        Observer.Expect('variant holder', 'rows=0 int1=0');
+        Observer.Expect('variant owner after holder write', 'rows=1 int1=5');
+        Observer.Expect('variant holder after owner write', 'rows=2 int1=7');
+        Observer.Expect('second global owner', 'rows=0 int1=0');
+        Observer.Expect('second global holder', 'rows=0 int1=0');
+        Observer.Expect('second global owner after holder write', 'rows=1 int1=5');
+        Observer.Expect('second global holder after owner write', 'rows=2 int1=7');
         Observer.Expect('owner only', 'rows=0 int1=0');
         Observer.Verify();
     end;
@@ -1265,6 +1663,18 @@ codeunit 64295 "COD ClearFace Tests"
         Observer.Expect('codeunit holder', 'rows=0 int1=0');
         Observer.Expect('codeunit owner after holder write', 'rows=1 int1=5');
         Observer.Expect('codeunit holder after owner write', 'rows=2 int1=7');
+        Observer.Expect('array element owner', 'rows=0 int1=0');
+        Observer.Expect('array element holder', 'rows=0 int1=0');
+        Observer.Expect('array element owner after holder write', 'rows=1 int1=5');
+        Observer.Expect('array element holder after owner write', 'rows=2 int1=7');
+        Observer.Expect('variant owner', 'rows=0 int1=0');
+        Observer.Expect('variant holder', 'rows=0 int1=0');
+        Observer.Expect('variant owner after holder write', 'rows=1 int1=5');
+        Observer.Expect('variant holder after owner write', 'rows=2 int1=7');
+        Observer.Expect('second global owner', 'rows=0 int1=0');
+        Observer.Expect('second global holder', 'rows=0 int1=0');
+        Observer.Expect('second global owner after holder write', 'rows=1 int1=5');
+        Observer.Expect('second global holder after owner write', 'rows=2 int1=7');
         Observer.Expect('owner only', 'rows=0 int1=0');
         Observer.Verify();
     end;
@@ -1316,6 +1726,18 @@ codeunit 64295 "COD ClearFace Tests"
         Observer.Expect('codeunit holder', 'rows=2 int1=0');
         Observer.Expect('codeunit owner after holder write', 'rows=3 int1=5');
         Observer.Expect('codeunit holder after owner write', 'rows=4 int1=7');
+        Observer.Expect('array element owner', 'rows=2 int1=0');
+        Observer.Expect('array element holder', 'rows=2 int1=0');
+        Observer.Expect('array element owner after holder write', 'rows=3 int1=5');
+        Observer.Expect('array element holder after owner write', 'rows=4 int1=7');
+        Observer.Expect('variant owner', 'rows=2 int1=0');
+        Observer.Expect('variant holder', 'rows=2 int1=0');
+        Observer.Expect('variant owner after holder write', 'rows=3 int1=5');
+        Observer.Expect('variant holder after owner write', 'rows=4 int1=7');
+        Observer.Expect('second global owner', 'rows=2 int1=0');
+        Observer.Expect('second global holder', 'rows=2 int1=0');
+        Observer.Expect('second global owner after holder write', 'rows=3 int1=5');
+        Observer.Expect('second global holder after owner write', 'rows=4 int1=7');
         Observer.Expect('owner only', 'rows=2 int1=0');
         Observer.Verify();
     end;
@@ -1367,6 +1789,18 @@ codeunit 64295 "COD ClearFace Tests"
         Observer.Expect('codeunit holder', 'rows=0 filter= dec=0 flag=false code= nested=0');
         Observer.Expect('codeunit owner after holder write', 'rows=1 filter=No.: 5 dec=5.5 flag=true code=MARK nested=5');
         Observer.Expect('codeunit holder after owner write', 'rows=2 filter=No.: 7 dec=7.5 flag=true code=MARK nested=7');
+        Observer.Expect('array element owner', 'rows=0 filter= dec=0 flag=false code= nested=0');
+        Observer.Expect('array element holder', 'rows=0 filter= dec=0 flag=false code= nested=0');
+        Observer.Expect('array element owner after holder write', 'rows=1 filter=No.: 5 dec=5.5 flag=true code=MARK nested=5');
+        Observer.Expect('array element holder after owner write', 'rows=2 filter=No.: 7 dec=7.5 flag=true code=MARK nested=7');
+        Observer.Expect('variant owner', 'rows=0 filter= dec=0 flag=false code= nested=0');
+        Observer.Expect('variant holder', 'rows=0 filter= dec=0 flag=false code= nested=0');
+        Observer.Expect('variant owner after holder write', 'rows=1 filter=No.: 5 dec=5.5 flag=true code=MARK nested=5');
+        Observer.Expect('variant holder after owner write', 'rows=2 filter=No.: 7 dec=7.5 flag=true code=MARK nested=7');
+        Observer.Expect('second global owner', 'rows=0 filter= dec=0 flag=false code= nested=0');
+        Observer.Expect('second global holder', 'rows=0 filter= dec=0 flag=false code= nested=0');
+        Observer.Expect('second global owner after holder write', 'rows=1 filter=No.: 5 dec=5.5 flag=true code=MARK nested=5');
+        Observer.Expect('second global holder after owner write', 'rows=2 filter=No.: 7 dec=7.5 flag=true code=MARK nested=7');
         Observer.Expect('owner only', 'rows=0 filter= dec=0 flag=false code= nested=0');
         Observer.Verify();
     end;
@@ -1418,6 +1852,18 @@ codeunit 64295 "COD ClearFace Tests"
         Observer.Expect('codeunit holder', 'rows=0 filter= dec=0 flag=false code= nested=0');
         Observer.Expect('codeunit owner after holder write', 'rows=1 filter=No.: 5 dec=5.5 flag=true code=MARK nested=5');
         Observer.Expect('codeunit holder after owner write', 'rows=2 filter=No.: 7 dec=7.5 flag=true code=MARK nested=7');
+        Observer.Expect('array element owner', 'rows=0 filter= dec=0 flag=false code= nested=0');
+        Observer.Expect('array element holder', 'rows=0 filter= dec=0 flag=false code= nested=0');
+        Observer.Expect('array element owner after holder write', 'rows=1 filter=No.: 5 dec=5.5 flag=true code=MARK nested=5');
+        Observer.Expect('array element holder after owner write', 'rows=2 filter=No.: 7 dec=7.5 flag=true code=MARK nested=7');
+        Observer.Expect('variant owner', 'rows=0 filter= dec=0 flag=false code= nested=0');
+        Observer.Expect('variant holder', 'rows=0 filter= dec=0 flag=false code= nested=0');
+        Observer.Expect('variant owner after holder write', 'rows=1 filter=No.: 5 dec=5.5 flag=true code=MARK nested=5');
+        Observer.Expect('variant holder after owner write', 'rows=2 filter=No.: 7 dec=7.5 flag=true code=MARK nested=7');
+        Observer.Expect('second global owner', 'rows=0 filter= dec=0 flag=false code= nested=0');
+        Observer.Expect('second global holder', 'rows=0 filter= dec=0 flag=false code= nested=0');
+        Observer.Expect('second global owner after holder write', 'rows=1 filter=No.: 5 dec=5.5 flag=true code=MARK nested=5');
+        Observer.Expect('second global holder after owner write', 'rows=2 filter=No.: 7 dec=7.5 flag=true code=MARK nested=7');
         Observer.Expect('owner only', 'rows=0 filter= dec=0 flag=false code= nested=0');
         Observer.Verify();
     end;
@@ -1469,6 +1915,18 @@ codeunit 64295 "COD ClearFace Tests"
         Observer.Expect('codeunit holder', 'rows=0 filter= dec=0 flag=false code= nested=0');
         Observer.Expect('codeunit owner after holder write', 'rows=1 filter=No.: 5 dec=5.5 flag=true code=MARK nested=5');
         Observer.Expect('codeunit holder after owner write', 'rows=2 filter=No.: 7 dec=7.5 flag=true code=MARK nested=7');
+        Observer.Expect('array element owner', 'rows=0 filter= dec=0 flag=false code= nested=0');
+        Observer.Expect('array element holder', 'rows=0 filter= dec=0 flag=false code= nested=0');
+        Observer.Expect('array element owner after holder write', 'rows=1 filter=No.: 5 dec=5.5 flag=true code=MARK nested=5');
+        Observer.Expect('array element holder after owner write', 'rows=2 filter=No.: 7 dec=7.5 flag=true code=MARK nested=7');
+        Observer.Expect('variant owner', 'rows=0 filter= dec=0 flag=false code= nested=0');
+        Observer.Expect('variant holder', 'rows=0 filter= dec=0 flag=false code= nested=0');
+        Observer.Expect('variant owner after holder write', 'rows=1 filter=No.: 5 dec=5.5 flag=true code=MARK nested=5');
+        Observer.Expect('variant holder after owner write', 'rows=2 filter=No.: 7 dec=7.5 flag=true code=MARK nested=7');
+        Observer.Expect('second global owner', 'rows=0 filter= dec=0 flag=false code= nested=0');
+        Observer.Expect('second global holder', 'rows=0 filter= dec=0 flag=false code= nested=0');
+        Observer.Expect('second global owner after holder write', 'rows=1 filter=No.: 5 dec=5.5 flag=true code=MARK nested=5');
+        Observer.Expect('second global holder after owner write', 'rows=2 filter=No.: 7 dec=7.5 flag=true code=MARK nested=7');
         Observer.Expect('owner only', 'rows=0 filter= dec=0 flag=false code= nested=0');
         Observer.Verify();
     end;
@@ -1520,6 +1978,18 @@ codeunit 64295 "COD ClearFace Tests"
         Observer.Expect('codeunit holder', 'rows=2 filter= dec=0 flag=false code= nested=0');
         Observer.Expect('codeunit owner after holder write', 'rows=3 filter=No.: 5 dec=5.5 flag=true code=MARK nested=5');
         Observer.Expect('codeunit holder after owner write', 'rows=4 filter=No.: 7 dec=7.5 flag=true code=MARK nested=7');
+        Observer.Expect('array element owner', 'rows=2 filter= dec=0 flag=false code= nested=0');
+        Observer.Expect('array element holder', 'rows=2 filter= dec=0 flag=false code= nested=0');
+        Observer.Expect('array element owner after holder write', 'rows=3 filter=No.: 5 dec=5.5 flag=true code=MARK nested=5');
+        Observer.Expect('array element holder after owner write', 'rows=4 filter=No.: 7 dec=7.5 flag=true code=MARK nested=7');
+        Observer.Expect('variant owner', 'rows=2 filter= dec=0 flag=false code= nested=0');
+        Observer.Expect('variant holder', 'rows=2 filter= dec=0 flag=false code= nested=0');
+        Observer.Expect('variant owner after holder write', 'rows=3 filter=No.: 5 dec=5.5 flag=true code=MARK nested=5');
+        Observer.Expect('variant holder after owner write', 'rows=4 filter=No.: 7 dec=7.5 flag=true code=MARK nested=7');
+        Observer.Expect('second global owner', 'rows=2 filter= dec=0 flag=false code= nested=0');
+        Observer.Expect('second global holder', 'rows=2 filter= dec=0 flag=false code= nested=0');
+        Observer.Expect('second global owner after holder write', 'rows=3 filter=No.: 5 dec=5.5 flag=true code=MARK nested=5');
+        Observer.Expect('second global holder after owner write', 'rows=4 filter=No.: 7 dec=7.5 flag=true code=MARK nested=7');
         Observer.Expect('owner only', 'rows=2 filter= dec=0 flag=false code= nested=0');
         Observer.Verify();
     end;
@@ -1571,6 +2041,18 @@ codeunit 64295 "COD ClearFace Tests"
         Observer.Expect('codeunit holder', 'rows=0 kind=0 int=0 label=store label');
         Observer.Expect('codeunit owner after holder write', 'rows=1 kind=2 int=5 label=store label');
         Observer.Expect('codeunit holder after owner write', 'rows=2 kind=2 int=7 label=store label');
+        Observer.Expect('array element owner', 'rows=0 kind=0 int=0 label=store label');
+        Observer.Expect('array element holder', 'rows=0 kind=0 int=0 label=store label');
+        Observer.Expect('array element owner after holder write', 'rows=1 kind=2 int=5 label=store label');
+        Observer.Expect('array element holder after owner write', 'rows=2 kind=2 int=7 label=store label');
+        Observer.Expect('variant owner', 'rows=0 kind=0 int=0 label=store label');
+        Observer.Expect('variant holder', 'rows=0 kind=0 int=0 label=store label');
+        Observer.Expect('variant owner after holder write', 'rows=1 kind=2 int=5 label=store label');
+        Observer.Expect('variant holder after owner write', 'rows=2 kind=2 int=7 label=store label');
+        Observer.Expect('second global owner', 'rows=0 kind=0 int=0 label=store label');
+        Observer.Expect('second global holder', 'rows=0 kind=0 int=0 label=store label');
+        Observer.Expect('second global owner after holder write', 'rows=1 kind=2 int=5 label=store label');
+        Observer.Expect('second global holder after owner write', 'rows=2 kind=2 int=7 label=store label');
         Observer.Expect('owner only', 'rows=0 kind=0 int=0 label=store label');
         Observer.Verify();
     end;
@@ -1622,6 +2104,18 @@ codeunit 64295 "COD ClearFace Tests"
         Observer.Expect('codeunit holder', 'rows=0 kind=0 int=0 label=store label');
         Observer.Expect('codeunit owner after holder write', 'rows=1 kind=2 int=5 label=store label');
         Observer.Expect('codeunit holder after owner write', 'rows=2 kind=2 int=7 label=store label');
+        Observer.Expect('array element owner', 'rows=0 kind=0 int=0 label=store label');
+        Observer.Expect('array element holder', 'rows=0 kind=0 int=0 label=store label');
+        Observer.Expect('array element owner after holder write', 'rows=1 kind=2 int=5 label=store label');
+        Observer.Expect('array element holder after owner write', 'rows=2 kind=2 int=7 label=store label');
+        Observer.Expect('variant owner', 'rows=0 kind=0 int=0 label=store label');
+        Observer.Expect('variant holder', 'rows=0 kind=0 int=0 label=store label');
+        Observer.Expect('variant owner after holder write', 'rows=1 kind=2 int=5 label=store label');
+        Observer.Expect('variant holder after owner write', 'rows=2 kind=2 int=7 label=store label');
+        Observer.Expect('second global owner', 'rows=0 kind=0 int=0 label=store label');
+        Observer.Expect('second global holder', 'rows=0 kind=0 int=0 label=store label');
+        Observer.Expect('second global owner after holder write', 'rows=1 kind=2 int=5 label=store label');
+        Observer.Expect('second global holder after owner write', 'rows=2 kind=2 int=7 label=store label');
         Observer.Expect('owner only', 'rows=0 kind=0 int=0 label=store label');
         Observer.Verify();
     end;
@@ -1673,6 +2167,18 @@ codeunit 64295 "COD ClearFace Tests"
         Observer.Expect('codeunit holder', 'rows=0 kind=0 int=0 label=store label');
         Observer.Expect('codeunit owner after holder write', 'rows=1 kind=2 int=5 label=store label');
         Observer.Expect('codeunit holder after owner write', 'rows=2 kind=2 int=7 label=store label');
+        Observer.Expect('array element owner', 'rows=0 kind=0 int=0 label=store label');
+        Observer.Expect('array element holder', 'rows=0 kind=0 int=0 label=store label');
+        Observer.Expect('array element owner after holder write', 'rows=1 kind=2 int=5 label=store label');
+        Observer.Expect('array element holder after owner write', 'rows=2 kind=2 int=7 label=store label');
+        Observer.Expect('variant owner', 'rows=0 kind=0 int=0 label=store label');
+        Observer.Expect('variant holder', 'rows=0 kind=0 int=0 label=store label');
+        Observer.Expect('variant owner after holder write', 'rows=1 kind=2 int=5 label=store label');
+        Observer.Expect('variant holder after owner write', 'rows=2 kind=2 int=7 label=store label');
+        Observer.Expect('second global owner', 'rows=0 kind=0 int=0 label=store label');
+        Observer.Expect('second global holder', 'rows=0 kind=0 int=0 label=store label');
+        Observer.Expect('second global owner after holder write', 'rows=1 kind=2 int=5 label=store label');
+        Observer.Expect('second global holder after owner write', 'rows=2 kind=2 int=7 label=store label');
         Observer.Expect('owner only', 'rows=0 kind=0 int=0 label=store label');
         Observer.Verify();
     end;
@@ -1724,6 +2230,18 @@ codeunit 64295 "COD ClearFace Tests"
         Observer.Expect('codeunit holder', 'rows=2 kind=0 int=0 label=store label');
         Observer.Expect('codeunit owner after holder write', 'rows=3 kind=2 int=5 label=store label');
         Observer.Expect('codeunit holder after owner write', 'rows=4 kind=2 int=7 label=store label');
+        Observer.Expect('array element owner', 'rows=2 kind=0 int=0 label=store label');
+        Observer.Expect('array element holder', 'rows=2 kind=0 int=0 label=store label');
+        Observer.Expect('array element owner after holder write', 'rows=3 kind=2 int=5 label=store label');
+        Observer.Expect('array element holder after owner write', 'rows=4 kind=2 int=7 label=store label');
+        Observer.Expect('variant owner', 'rows=2 kind=0 int=0 label=store label');
+        Observer.Expect('variant holder', 'rows=2 kind=0 int=0 label=store label');
+        Observer.Expect('variant owner after holder write', 'rows=3 kind=2 int=5 label=store label');
+        Observer.Expect('variant holder after owner write', 'rows=4 kind=2 int=7 label=store label');
+        Observer.Expect('second global owner', 'rows=2 kind=0 int=0 label=store label');
+        Observer.Expect('second global holder', 'rows=2 kind=0 int=0 label=store label');
+        Observer.Expect('second global owner after holder write', 'rows=3 kind=2 int=5 label=store label');
+        Observer.Expect('second global holder after owner write', 'rows=4 kind=2 int=7 label=store label');
         Observer.Expect('owner only', 'rows=2 kind=0 int=0 label=store label');
         Observer.Verify();
     end;
@@ -1804,6 +2322,18 @@ codeunit 64295 "COD ClearFace Tests"
         Observer.Expect('codeunit holder', 'rows=0 ref11=0 int1=0 n=0');
         Observer.Expect('codeunit owner after holder write', 'rows=1 ref11=75586 int1=5 n=5');
         Observer.Expect('codeunit holder after owner write', 'rows=2 ref11=75586 int1=7 n=7');
+        Observer.Expect('array element owner', 'rows=0 ref11=0 int1=0 n=0');
+        Observer.Expect('array element holder', 'rows=0 ref11=0 int1=0 n=0');
+        Observer.Expect('array element owner after holder write', 'rows=1 ref11=75586 int1=5 n=5');
+        Observer.Expect('array element holder after owner write', 'rows=2 ref11=75586 int1=7 n=7');
+        Observer.Expect('variant owner', 'rows=0 ref11=0 int1=0 n=0');
+        Observer.Expect('variant holder', 'rows=0 ref11=0 int1=0 n=0');
+        Observer.Expect('variant owner after holder write', 'rows=1 ref11=75586 int1=5 n=5');
+        Observer.Expect('variant holder after owner write', 'rows=2 ref11=75586 int1=7 n=7');
+        Observer.Expect('second global owner', 'rows=0 ref11=0 int1=0 n=0');
+        Observer.Expect('second global holder', 'rows=0 ref11=0 int1=0 n=0');
+        Observer.Expect('second global owner after holder write', 'rows=1 ref11=75586 int1=5 n=5');
+        Observer.Expect('second global holder after owner write', 'rows=2 ref11=75586 int1=7 n=7');
         Observer.Expect('owner only', 'rows=0 ref11=0 int1=0 n=0');
         Observer.Verify();
     end;
@@ -1855,6 +2385,18 @@ codeunit 64295 "COD ClearFace Tests"
         Observer.Expect('codeunit holder', 'rows=0 ref11=0 int1=0 n=0');
         Observer.Expect('codeunit owner after holder write', 'rows=1 ref11=75586 int1=5 n=5');
         Observer.Expect('codeunit holder after owner write', 'rows=2 ref11=75586 int1=7 n=7');
+        Observer.Expect('array element owner', 'rows=0 ref11=0 int1=0 n=0');
+        Observer.Expect('array element holder', 'rows=0 ref11=0 int1=0 n=0');
+        Observer.Expect('array element owner after holder write', 'rows=1 ref11=75586 int1=5 n=5');
+        Observer.Expect('array element holder after owner write', 'rows=2 ref11=75586 int1=7 n=7');
+        Observer.Expect('variant owner', 'rows=0 ref11=0 int1=0 n=0');
+        Observer.Expect('variant holder', 'rows=0 ref11=0 int1=0 n=0');
+        Observer.Expect('variant owner after holder write', 'rows=1 ref11=75586 int1=5 n=5');
+        Observer.Expect('variant holder after owner write', 'rows=2 ref11=75586 int1=7 n=7');
+        Observer.Expect('second global owner', 'rows=0 ref11=0 int1=0 n=0');
+        Observer.Expect('second global holder', 'rows=0 ref11=0 int1=0 n=0');
+        Observer.Expect('second global owner after holder write', 'rows=1 ref11=75586 int1=5 n=5');
+        Observer.Expect('second global holder after owner write', 'rows=2 ref11=75586 int1=7 n=7');
         Observer.Expect('owner only', 'rows=0 ref11=0 int1=0 n=0');
         Observer.Verify();
     end;
@@ -1906,6 +2448,18 @@ codeunit 64295 "COD ClearFace Tests"
         Observer.Expect('codeunit holder', 'rows=0 ref11=0 int1=0 n=0');
         Observer.Expect('codeunit owner after holder write', 'rows=1 ref11=75586 int1=5 n=5');
         Observer.Expect('codeunit holder after owner write', 'rows=2 ref11=75586 int1=7 n=7');
+        Observer.Expect('array element owner', 'rows=0 ref11=0 int1=0 n=0');
+        Observer.Expect('array element holder', 'rows=0 ref11=0 int1=0 n=0');
+        Observer.Expect('array element owner after holder write', 'rows=1 ref11=75586 int1=5 n=5');
+        Observer.Expect('array element holder after owner write', 'rows=2 ref11=75586 int1=7 n=7');
+        Observer.Expect('variant owner', 'rows=0 ref11=0 int1=0 n=0');
+        Observer.Expect('variant holder', 'rows=0 ref11=0 int1=0 n=0');
+        Observer.Expect('variant owner after holder write', 'rows=1 ref11=75586 int1=5 n=5');
+        Observer.Expect('variant holder after owner write', 'rows=2 ref11=75586 int1=7 n=7');
+        Observer.Expect('second global owner', 'rows=0 ref11=0 int1=0 n=0');
+        Observer.Expect('second global holder', 'rows=0 ref11=0 int1=0 n=0');
+        Observer.Expect('second global owner after holder write', 'rows=1 ref11=75586 int1=5 n=5');
+        Observer.Expect('second global holder after owner write', 'rows=2 ref11=75586 int1=7 n=7');
         Observer.Expect('owner only', 'rows=0 ref11=0 int1=0 n=0');
         Observer.Verify();
     end;
@@ -1957,6 +2511,18 @@ codeunit 64295 "COD ClearFace Tests"
         Observer.Expect('codeunit holder', 'rows=2 ref11=0 int1=0 n=0');
         Observer.Expect('codeunit owner after holder write', 'rows=3 ref11=75586 int1=5 n=5');
         Observer.Expect('codeunit holder after owner write', 'rows=4 ref11=75586 int1=7 n=7');
+        Observer.Expect('array element owner', 'rows=2 ref11=0 int1=0 n=0');
+        Observer.Expect('array element holder', 'rows=2 ref11=0 int1=0 n=0');
+        Observer.Expect('array element owner after holder write', 'rows=3 ref11=75586 int1=5 n=5');
+        Observer.Expect('array element holder after owner write', 'rows=4 ref11=75586 int1=7 n=7');
+        Observer.Expect('variant owner', 'rows=2 ref11=0 int1=0 n=0');
+        Observer.Expect('variant holder', 'rows=2 ref11=0 int1=0 n=0');
+        Observer.Expect('variant owner after holder write', 'rows=3 ref11=75586 int1=5 n=5');
+        Observer.Expect('variant holder after owner write', 'rows=4 ref11=75586 int1=7 n=7');
+        Observer.Expect('second global owner', 'rows=2 ref11=0 int1=0 n=0');
+        Observer.Expect('second global holder', 'rows=2 ref11=0 int1=0 n=0');
+        Observer.Expect('second global owner after holder write', 'rows=3 ref11=75586 int1=5 n=5');
+        Observer.Expect('second global holder after owner write', 'rows=4 ref11=75586 int1=7 n=7');
         Observer.Expect('owner only', 'rows=2 ref11=0 int1=0 n=0');
         Observer.Verify();
     end;
@@ -2008,6 +2574,18 @@ codeunit 64295 "COD ClearFace Tests"
         Observer.Expect('codeunit holder', 'rows=0 ref11=0 refrows=- ref23=0 int1=0 int3=0 n=0');
         Observer.Expect('codeunit owner after holder write', 'rows=1 ref11=75586 refrows=1 ref23=0 int1=5 int3=0 n=5');
         Observer.Expect('codeunit holder after owner write', 'rows=2 ref11=75586 refrows=2 ref23=0 int1=7 int3=0 n=7');
+        Observer.Expect('array element owner', 'rows=0 ref11=0 refrows=- ref23=0 int1=0 int3=0 n=0');
+        Observer.Expect('array element holder', 'rows=0 ref11=0 refrows=- ref23=0 int1=0 int3=0 n=0');
+        Observer.Expect('array element owner after holder write', 'rows=1 ref11=75586 refrows=1 ref23=0 int1=5 int3=0 n=5');
+        Observer.Expect('array element holder after owner write', 'rows=2 ref11=75586 refrows=2 ref23=0 int1=7 int3=0 n=7');
+        Observer.Expect('variant owner', 'rows=0 ref11=0 refrows=- ref23=0 int1=0 int3=0 n=0');
+        Observer.Expect('variant holder', 'rows=0 ref11=0 refrows=- ref23=0 int1=0 int3=0 n=0');
+        Observer.Expect('variant owner after holder write', 'rows=1 ref11=75586 refrows=1 ref23=0 int1=5 int3=0 n=5');
+        Observer.Expect('variant holder after owner write', 'rows=2 ref11=75586 refrows=2 ref23=0 int1=7 int3=0 n=7');
+        Observer.Expect('second global owner', 'rows=0 ref11=0 refrows=- ref23=0 int1=0 int3=0 n=0');
+        Observer.Expect('second global holder', 'rows=0 ref11=0 refrows=- ref23=0 int1=0 int3=0 n=0');
+        Observer.Expect('second global owner after holder write', 'rows=1 ref11=75586 refrows=1 ref23=0 int1=5 int3=0 n=5');
+        Observer.Expect('second global holder after owner write', 'rows=2 ref11=75586 refrows=2 ref23=0 int1=7 int3=0 n=7');
         Observer.Expect('owner only', 'rows=0 ref11=0 refrows=- ref23=0 int1=0 int3=0 n=0');
         Observer.Verify();
     end;
@@ -2059,6 +2637,18 @@ codeunit 64295 "COD ClearFace Tests"
         Observer.Expect('codeunit holder', 'rows=0 ref11=0 refrows=- ref23=0 int1=0 int3=0 n=0');
         Observer.Expect('codeunit owner after holder write', 'rows=1 ref11=75586 refrows=1 ref23=0 int1=5 int3=0 n=5');
         Observer.Expect('codeunit holder after owner write', 'rows=2 ref11=75586 refrows=2 ref23=0 int1=7 int3=0 n=7');
+        Observer.Expect('array element owner', 'rows=0 ref11=0 refrows=- ref23=0 int1=0 int3=0 n=0');
+        Observer.Expect('array element holder', 'rows=0 ref11=0 refrows=- ref23=0 int1=0 int3=0 n=0');
+        Observer.Expect('array element owner after holder write', 'rows=1 ref11=75586 refrows=1 ref23=0 int1=5 int3=0 n=5');
+        Observer.Expect('array element holder after owner write', 'rows=2 ref11=75586 refrows=2 ref23=0 int1=7 int3=0 n=7');
+        Observer.Expect('variant owner', 'rows=0 ref11=0 refrows=- ref23=0 int1=0 int3=0 n=0');
+        Observer.Expect('variant holder', 'rows=0 ref11=0 refrows=- ref23=0 int1=0 int3=0 n=0');
+        Observer.Expect('variant owner after holder write', 'rows=1 ref11=75586 refrows=1 ref23=0 int1=5 int3=0 n=5');
+        Observer.Expect('variant holder after owner write', 'rows=2 ref11=75586 refrows=2 ref23=0 int1=7 int3=0 n=7');
+        Observer.Expect('second global owner', 'rows=0 ref11=0 refrows=- ref23=0 int1=0 int3=0 n=0');
+        Observer.Expect('second global holder', 'rows=0 ref11=0 refrows=- ref23=0 int1=0 int3=0 n=0');
+        Observer.Expect('second global owner after holder write', 'rows=1 ref11=75586 refrows=1 ref23=0 int1=5 int3=0 n=5');
+        Observer.Expect('second global holder after owner write', 'rows=2 ref11=75586 refrows=2 ref23=0 int1=7 int3=0 n=7');
         Observer.Expect('owner only', 'rows=0 ref11=0 refrows=- ref23=0 int1=0 int3=0 n=0');
         Observer.Verify();
     end;
@@ -2110,6 +2700,18 @@ codeunit 64295 "COD ClearFace Tests"
         Observer.Expect('codeunit holder', 'rows=0 ref11=0 refrows=- ref23=0 int1=0 int3=0 n=0');
         Observer.Expect('codeunit owner after holder write', 'rows=1 ref11=75586 refrows=1 ref23=0 int1=5 int3=0 n=5');
         Observer.Expect('codeunit holder after owner write', 'rows=2 ref11=75586 refrows=2 ref23=0 int1=7 int3=0 n=7');
+        Observer.Expect('array element owner', 'rows=0 ref11=0 refrows=- ref23=0 int1=0 int3=0 n=0');
+        Observer.Expect('array element holder', 'rows=0 ref11=0 refrows=- ref23=0 int1=0 int3=0 n=0');
+        Observer.Expect('array element owner after holder write', 'rows=1 ref11=75586 refrows=1 ref23=0 int1=5 int3=0 n=5');
+        Observer.Expect('array element holder after owner write', 'rows=2 ref11=75586 refrows=2 ref23=0 int1=7 int3=0 n=7');
+        Observer.Expect('variant owner', 'rows=0 ref11=0 refrows=- ref23=0 int1=0 int3=0 n=0');
+        Observer.Expect('variant holder', 'rows=0 ref11=0 refrows=- ref23=0 int1=0 int3=0 n=0');
+        Observer.Expect('variant owner after holder write', 'rows=1 ref11=75586 refrows=1 ref23=0 int1=5 int3=0 n=5');
+        Observer.Expect('variant holder after owner write', 'rows=2 ref11=75586 refrows=2 ref23=0 int1=7 int3=0 n=7');
+        Observer.Expect('second global owner', 'rows=0 ref11=0 refrows=- ref23=0 int1=0 int3=0 n=0');
+        Observer.Expect('second global holder', 'rows=0 ref11=0 refrows=- ref23=0 int1=0 int3=0 n=0');
+        Observer.Expect('second global owner after holder write', 'rows=1 ref11=75586 refrows=1 ref23=0 int1=5 int3=0 n=5');
+        Observer.Expect('second global holder after owner write', 'rows=2 ref11=75586 refrows=2 ref23=0 int1=7 int3=0 n=7');
         Observer.Expect('owner only', 'rows=0 ref11=0 refrows=- ref23=0 int1=0 int3=0 n=0');
         Observer.Verify();
     end;
@@ -2161,6 +2763,18 @@ codeunit 64295 "COD ClearFace Tests"
         Observer.Expect('codeunit holder', 'rows=2 ref11=0 refrows=- ref23=0 int1=0 int3=0 n=0');
         Observer.Expect('codeunit owner after holder write', 'rows=3 ref11=75586 refrows=1 ref23=0 int1=5 int3=0 n=5');
         Observer.Expect('codeunit holder after owner write', 'rows=4 ref11=75586 refrows=2 ref23=0 int1=7 int3=0 n=7');
+        Observer.Expect('array element owner', 'rows=2 ref11=0 refrows=- ref23=0 int1=0 int3=0 n=0');
+        Observer.Expect('array element holder', 'rows=2 ref11=0 refrows=- ref23=0 int1=0 int3=0 n=0');
+        Observer.Expect('array element owner after holder write', 'rows=3 ref11=75586 refrows=1 ref23=0 int1=5 int3=0 n=5');
+        Observer.Expect('array element holder after owner write', 'rows=4 ref11=75586 refrows=2 ref23=0 int1=7 int3=0 n=7');
+        Observer.Expect('variant owner', 'rows=2 ref11=0 refrows=- ref23=0 int1=0 int3=0 n=0');
+        Observer.Expect('variant holder', 'rows=2 ref11=0 refrows=- ref23=0 int1=0 int3=0 n=0');
+        Observer.Expect('variant owner after holder write', 'rows=3 ref11=75586 refrows=1 ref23=0 int1=5 int3=0 n=5');
+        Observer.Expect('variant holder after owner write', 'rows=4 ref11=75586 refrows=2 ref23=0 int1=7 int3=0 n=7');
+        Observer.Expect('second global owner', 'rows=2 ref11=0 refrows=- ref23=0 int1=0 int3=0 n=0');
+        Observer.Expect('second global holder', 'rows=2 ref11=0 refrows=- ref23=0 int1=0 int3=0 n=0');
+        Observer.Expect('second global owner after holder write', 'rows=3 ref11=75586 refrows=1 ref23=0 int1=5 int3=0 n=5');
+        Observer.Expect('second global holder after owner write', 'rows=4 ref11=75586 refrows=2 ref23=0 int1=7 int3=0 n=7');
         Observer.Expect('owner only', 'rows=2 ref11=0 refrows=- ref23=0 int1=0 int3=0 n=0');
         Observer.Verify();
     end;
@@ -2212,6 +2826,18 @@ codeunit 64295 "COD ClearFace Tests"
         Observer.Expect('codeunit holder', 'rows=0 int1=0');
         Observer.Expect('codeunit owner after holder write', 'rows=1 int1=5');
         Observer.Expect('codeunit holder after owner write', 'rows=2 int1=7');
+        Observer.Expect('array element owner', 'rows=0 int1=0');
+        Observer.Expect('array element holder', 'rows=0 int1=0');
+        Observer.Expect('array element owner after holder write', 'rows=1 int1=5');
+        Observer.Expect('array element holder after owner write', 'rows=2 int1=7');
+        Observer.Expect('variant owner', 'rows=0 int1=0');
+        Observer.Expect('variant holder', 'rows=0 int1=0');
+        Observer.Expect('variant owner after holder write', 'rows=1 int1=5');
+        Observer.Expect('variant holder after owner write', 'rows=2 int1=7');
+        Observer.Expect('second global owner', 'rows=0 int1=0');
+        Observer.Expect('second global holder', 'rows=0 int1=0');
+        Observer.Expect('second global owner after holder write', 'rows=1 int1=5');
+        Observer.Expect('second global holder after owner write', 'rows=2 int1=7');
         Observer.Expect('owner only', 'rows=0 int1=0');
         Observer.Verify();
     end;
@@ -2263,6 +2889,18 @@ codeunit 64295 "COD ClearFace Tests"
         Observer.Expect('codeunit holder', 'rows=0 int1=0');
         Observer.Expect('codeunit owner after holder write', 'rows=1 int1=5');
         Observer.Expect('codeunit holder after owner write', 'rows=2 int1=7');
+        Observer.Expect('array element owner', 'rows=0 int1=0');
+        Observer.Expect('array element holder', 'rows=0 int1=0');
+        Observer.Expect('array element owner after holder write', 'rows=1 int1=5');
+        Observer.Expect('array element holder after owner write', 'rows=2 int1=7');
+        Observer.Expect('variant owner', 'rows=0 int1=0');
+        Observer.Expect('variant holder', 'rows=0 int1=0');
+        Observer.Expect('variant owner after holder write', 'rows=1 int1=5');
+        Observer.Expect('variant holder after owner write', 'rows=2 int1=7');
+        Observer.Expect('second global owner', 'rows=0 int1=0');
+        Observer.Expect('second global holder', 'rows=0 int1=0');
+        Observer.Expect('second global owner after holder write', 'rows=1 int1=5');
+        Observer.Expect('second global holder after owner write', 'rows=2 int1=7');
         Observer.Expect('owner only', 'rows=0 int1=0');
         Observer.Verify();
     end;
@@ -2314,6 +2952,18 @@ codeunit 64295 "COD ClearFace Tests"
         Observer.Expect('codeunit holder', 'rows=0 int1=0');
         Observer.Expect('codeunit owner after holder write', 'rows=1 int1=5');
         Observer.Expect('codeunit holder after owner write', 'rows=2 int1=7');
+        Observer.Expect('array element owner', 'rows=0 int1=0');
+        Observer.Expect('array element holder', 'rows=0 int1=0');
+        Observer.Expect('array element owner after holder write', 'rows=1 int1=5');
+        Observer.Expect('array element holder after owner write', 'rows=2 int1=7');
+        Observer.Expect('variant owner', 'rows=0 int1=0');
+        Observer.Expect('variant holder', 'rows=0 int1=0');
+        Observer.Expect('variant owner after holder write', 'rows=1 int1=5');
+        Observer.Expect('variant holder after owner write', 'rows=2 int1=7');
+        Observer.Expect('second global owner', 'rows=0 int1=0');
+        Observer.Expect('second global holder', 'rows=0 int1=0');
+        Observer.Expect('second global owner after holder write', 'rows=1 int1=5');
+        Observer.Expect('second global holder after owner write', 'rows=2 int1=7');
         Observer.Expect('owner only', 'rows=0 int1=0');
         Observer.Verify();
     end;
@@ -2365,6 +3015,18 @@ codeunit 64295 "COD ClearFace Tests"
         Observer.Expect('codeunit holder', 'rows=2 int1=0');
         Observer.Expect('codeunit owner after holder write', 'rows=3 int1=5');
         Observer.Expect('codeunit holder after owner write', 'rows=4 int1=7');
+        Observer.Expect('array element owner', 'rows=2 int1=0');
+        Observer.Expect('array element holder', 'rows=2 int1=0');
+        Observer.Expect('array element owner after holder write', 'rows=3 int1=5');
+        Observer.Expect('array element holder after owner write', 'rows=4 int1=7');
+        Observer.Expect('variant owner', 'rows=2 int1=0');
+        Observer.Expect('variant holder', 'rows=2 int1=0');
+        Observer.Expect('variant owner after holder write', 'rows=3 int1=5');
+        Observer.Expect('variant holder after owner write', 'rows=4 int1=7');
+        Observer.Expect('second global owner', 'rows=2 int1=0');
+        Observer.Expect('second global holder', 'rows=2 int1=0');
+        Observer.Expect('second global owner after holder write', 'rows=3 int1=5');
+        Observer.Expect('second global holder after owner write', 'rows=4 int1=7');
         Observer.Expect('owner only', 'rows=2 int1=0');
         Observer.Verify();
     end;
@@ -2416,6 +3078,18 @@ codeunit 64295 "COD ClearFace Tests"
         Observer.Expect('codeunit holder', 'rows=0 filter= dec=0 flag=false code= nested=0');
         Observer.Expect('codeunit owner after holder write', 'rows=1 filter=No.: 5 dec=5.5 flag=true code=MARK nested=5');
         Observer.Expect('codeunit holder after owner write', 'rows=2 filter=No.: 7 dec=7.5 flag=true code=MARK nested=7');
+        Observer.Expect('array element owner', 'rows=0 filter= dec=0 flag=false code= nested=0');
+        Observer.Expect('array element holder', 'rows=0 filter= dec=0 flag=false code= nested=0');
+        Observer.Expect('array element owner after holder write', 'rows=1 filter=No.: 5 dec=5.5 flag=true code=MARK nested=5');
+        Observer.Expect('array element holder after owner write', 'rows=2 filter=No.: 7 dec=7.5 flag=true code=MARK nested=7');
+        Observer.Expect('variant owner', 'rows=0 filter= dec=0 flag=false code= nested=0');
+        Observer.Expect('variant holder', 'rows=0 filter= dec=0 flag=false code= nested=0');
+        Observer.Expect('variant owner after holder write', 'rows=1 filter=No.: 5 dec=5.5 flag=true code=MARK nested=5');
+        Observer.Expect('variant holder after owner write', 'rows=2 filter=No.: 7 dec=7.5 flag=true code=MARK nested=7');
+        Observer.Expect('second global owner', 'rows=0 filter= dec=0 flag=false code= nested=0');
+        Observer.Expect('second global holder', 'rows=0 filter= dec=0 flag=false code= nested=0');
+        Observer.Expect('second global owner after holder write', 'rows=1 filter=No.: 5 dec=5.5 flag=true code=MARK nested=5');
+        Observer.Expect('second global holder after owner write', 'rows=2 filter=No.: 7 dec=7.5 flag=true code=MARK nested=7');
         Observer.Expect('owner only', 'rows=0 filter= dec=0 flag=false code= nested=0');
         Observer.Verify();
     end;
@@ -2467,6 +3141,18 @@ codeunit 64295 "COD ClearFace Tests"
         Observer.Expect('codeunit holder', 'rows=0 filter= dec=0 flag=false code= nested=0');
         Observer.Expect('codeunit owner after holder write', 'rows=1 filter=No.: 5 dec=5.5 flag=true code=MARK nested=5');
         Observer.Expect('codeunit holder after owner write', 'rows=2 filter=No.: 7 dec=7.5 flag=true code=MARK nested=7');
+        Observer.Expect('array element owner', 'rows=0 filter= dec=0 flag=false code= nested=0');
+        Observer.Expect('array element holder', 'rows=0 filter= dec=0 flag=false code= nested=0');
+        Observer.Expect('array element owner after holder write', 'rows=1 filter=No.: 5 dec=5.5 flag=true code=MARK nested=5');
+        Observer.Expect('array element holder after owner write', 'rows=2 filter=No.: 7 dec=7.5 flag=true code=MARK nested=7');
+        Observer.Expect('variant owner', 'rows=0 filter= dec=0 flag=false code= nested=0');
+        Observer.Expect('variant holder', 'rows=0 filter= dec=0 flag=false code= nested=0');
+        Observer.Expect('variant owner after holder write', 'rows=1 filter=No.: 5 dec=5.5 flag=true code=MARK nested=5');
+        Observer.Expect('variant holder after owner write', 'rows=2 filter=No.: 7 dec=7.5 flag=true code=MARK nested=7');
+        Observer.Expect('second global owner', 'rows=0 filter= dec=0 flag=false code= nested=0');
+        Observer.Expect('second global holder', 'rows=0 filter= dec=0 flag=false code= nested=0');
+        Observer.Expect('second global owner after holder write', 'rows=1 filter=No.: 5 dec=5.5 flag=true code=MARK nested=5');
+        Observer.Expect('second global holder after owner write', 'rows=2 filter=No.: 7 dec=7.5 flag=true code=MARK nested=7');
         Observer.Expect('owner only', 'rows=0 filter= dec=0 flag=false code= nested=0');
         Observer.Verify();
     end;
@@ -2518,6 +3204,18 @@ codeunit 64295 "COD ClearFace Tests"
         Observer.Expect('codeunit holder', 'rows=0 filter= dec=0 flag=false code= nested=0');
         Observer.Expect('codeunit owner after holder write', 'rows=1 filter=No.: 5 dec=5.5 flag=true code=MARK nested=5');
         Observer.Expect('codeunit holder after owner write', 'rows=2 filter=No.: 7 dec=7.5 flag=true code=MARK nested=7');
+        Observer.Expect('array element owner', 'rows=0 filter= dec=0 flag=false code= nested=0');
+        Observer.Expect('array element holder', 'rows=0 filter= dec=0 flag=false code= nested=0');
+        Observer.Expect('array element owner after holder write', 'rows=1 filter=No.: 5 dec=5.5 flag=true code=MARK nested=5');
+        Observer.Expect('array element holder after owner write', 'rows=2 filter=No.: 7 dec=7.5 flag=true code=MARK nested=7');
+        Observer.Expect('variant owner', 'rows=0 filter= dec=0 flag=false code= nested=0');
+        Observer.Expect('variant holder', 'rows=0 filter= dec=0 flag=false code= nested=0');
+        Observer.Expect('variant owner after holder write', 'rows=1 filter=No.: 5 dec=5.5 flag=true code=MARK nested=5');
+        Observer.Expect('variant holder after owner write', 'rows=2 filter=No.: 7 dec=7.5 flag=true code=MARK nested=7');
+        Observer.Expect('second global owner', 'rows=0 filter= dec=0 flag=false code= nested=0');
+        Observer.Expect('second global holder', 'rows=0 filter= dec=0 flag=false code= nested=0');
+        Observer.Expect('second global owner after holder write', 'rows=1 filter=No.: 5 dec=5.5 flag=true code=MARK nested=5');
+        Observer.Expect('second global holder after owner write', 'rows=2 filter=No.: 7 dec=7.5 flag=true code=MARK nested=7');
         Observer.Expect('owner only', 'rows=0 filter= dec=0 flag=false code= nested=0');
         Observer.Verify();
     end;
@@ -2569,6 +3267,18 @@ codeunit 64295 "COD ClearFace Tests"
         Observer.Expect('codeunit holder', 'rows=2 filter= dec=0 flag=false code= nested=0');
         Observer.Expect('codeunit owner after holder write', 'rows=3 filter=No.: 5 dec=5.5 flag=true code=MARK nested=5');
         Observer.Expect('codeunit holder after owner write', 'rows=4 filter=No.: 7 dec=7.5 flag=true code=MARK nested=7');
+        Observer.Expect('array element owner', 'rows=2 filter= dec=0 flag=false code= nested=0');
+        Observer.Expect('array element holder', 'rows=2 filter= dec=0 flag=false code= nested=0');
+        Observer.Expect('array element owner after holder write', 'rows=3 filter=No.: 5 dec=5.5 flag=true code=MARK nested=5');
+        Observer.Expect('array element holder after owner write', 'rows=4 filter=No.: 7 dec=7.5 flag=true code=MARK nested=7');
+        Observer.Expect('variant owner', 'rows=2 filter= dec=0 flag=false code= nested=0');
+        Observer.Expect('variant holder', 'rows=2 filter= dec=0 flag=false code= nested=0');
+        Observer.Expect('variant owner after holder write', 'rows=3 filter=No.: 5 dec=5.5 flag=true code=MARK nested=5');
+        Observer.Expect('variant holder after owner write', 'rows=4 filter=No.: 7 dec=7.5 flag=true code=MARK nested=7');
+        Observer.Expect('second global owner', 'rows=2 filter= dec=0 flag=false code= nested=0');
+        Observer.Expect('second global holder', 'rows=2 filter= dec=0 flag=false code= nested=0');
+        Observer.Expect('second global owner after holder write', 'rows=3 filter=No.: 5 dec=5.5 flag=true code=MARK nested=5');
+        Observer.Expect('second global holder after owner write', 'rows=4 filter=No.: 7 dec=7.5 flag=true code=MARK nested=7');
         Observer.Expect('owner only', 'rows=2 filter= dec=0 flag=false code= nested=0');
         Observer.Verify();
     end;
@@ -2620,6 +3330,18 @@ codeunit 64295 "COD ClearFace Tests"
         Observer.Expect('codeunit holder', 'rows=0 kind=0 int=0 label=store label');
         Observer.Expect('codeunit owner after holder write', 'rows=1 kind=2 int=5 label=store label');
         Observer.Expect('codeunit holder after owner write', 'rows=2 kind=2 int=7 label=store label');
+        Observer.Expect('array element owner', 'rows=0 kind=0 int=0 label=store label');
+        Observer.Expect('array element holder', 'rows=0 kind=0 int=0 label=store label');
+        Observer.Expect('array element owner after holder write', 'rows=1 kind=2 int=5 label=store label');
+        Observer.Expect('array element holder after owner write', 'rows=2 kind=2 int=7 label=store label');
+        Observer.Expect('variant owner', 'rows=0 kind=0 int=0 label=store label');
+        Observer.Expect('variant holder', 'rows=0 kind=0 int=0 label=store label');
+        Observer.Expect('variant owner after holder write', 'rows=1 kind=2 int=5 label=store label');
+        Observer.Expect('variant holder after owner write', 'rows=2 kind=2 int=7 label=store label');
+        Observer.Expect('second global owner', 'rows=0 kind=0 int=0 label=store label');
+        Observer.Expect('second global holder', 'rows=0 kind=0 int=0 label=store label');
+        Observer.Expect('second global owner after holder write', 'rows=1 kind=2 int=5 label=store label');
+        Observer.Expect('second global holder after owner write', 'rows=2 kind=2 int=7 label=store label');
         Observer.Expect('owner only', 'rows=0 kind=0 int=0 label=store label');
         Observer.Verify();
     end;
@@ -2671,6 +3393,18 @@ codeunit 64295 "COD ClearFace Tests"
         Observer.Expect('codeunit holder', 'rows=0 kind=0 int=0 label=store label');
         Observer.Expect('codeunit owner after holder write', 'rows=1 kind=2 int=5 label=store label');
         Observer.Expect('codeunit holder after owner write', 'rows=2 kind=2 int=7 label=store label');
+        Observer.Expect('array element owner', 'rows=0 kind=0 int=0 label=store label');
+        Observer.Expect('array element holder', 'rows=0 kind=0 int=0 label=store label');
+        Observer.Expect('array element owner after holder write', 'rows=1 kind=2 int=5 label=store label');
+        Observer.Expect('array element holder after owner write', 'rows=2 kind=2 int=7 label=store label');
+        Observer.Expect('variant owner', 'rows=0 kind=0 int=0 label=store label');
+        Observer.Expect('variant holder', 'rows=0 kind=0 int=0 label=store label');
+        Observer.Expect('variant owner after holder write', 'rows=1 kind=2 int=5 label=store label');
+        Observer.Expect('variant holder after owner write', 'rows=2 kind=2 int=7 label=store label');
+        Observer.Expect('second global owner', 'rows=0 kind=0 int=0 label=store label');
+        Observer.Expect('second global holder', 'rows=0 kind=0 int=0 label=store label');
+        Observer.Expect('second global owner after holder write', 'rows=1 kind=2 int=5 label=store label');
+        Observer.Expect('second global holder after owner write', 'rows=2 kind=2 int=7 label=store label');
         Observer.Expect('owner only', 'rows=0 kind=0 int=0 label=store label');
         Observer.Verify();
     end;
@@ -2722,6 +3456,18 @@ codeunit 64295 "COD ClearFace Tests"
         Observer.Expect('codeunit holder', 'rows=0 kind=0 int=0 label=store label');
         Observer.Expect('codeunit owner after holder write', 'rows=1 kind=2 int=5 label=store label');
         Observer.Expect('codeunit holder after owner write', 'rows=2 kind=2 int=7 label=store label');
+        Observer.Expect('array element owner', 'rows=0 kind=0 int=0 label=store label');
+        Observer.Expect('array element holder', 'rows=0 kind=0 int=0 label=store label');
+        Observer.Expect('array element owner after holder write', 'rows=1 kind=2 int=5 label=store label');
+        Observer.Expect('array element holder after owner write', 'rows=2 kind=2 int=7 label=store label');
+        Observer.Expect('variant owner', 'rows=0 kind=0 int=0 label=store label');
+        Observer.Expect('variant holder', 'rows=0 kind=0 int=0 label=store label');
+        Observer.Expect('variant owner after holder write', 'rows=1 kind=2 int=5 label=store label');
+        Observer.Expect('variant holder after owner write', 'rows=2 kind=2 int=7 label=store label');
+        Observer.Expect('second global owner', 'rows=0 kind=0 int=0 label=store label');
+        Observer.Expect('second global holder', 'rows=0 kind=0 int=0 label=store label');
+        Observer.Expect('second global owner after holder write', 'rows=1 kind=2 int=5 label=store label');
+        Observer.Expect('second global holder after owner write', 'rows=2 kind=2 int=7 label=store label');
         Observer.Expect('owner only', 'rows=0 kind=0 int=0 label=store label');
         Observer.Verify();
     end;
@@ -2773,6 +3519,18 @@ codeunit 64295 "COD ClearFace Tests"
         Observer.Expect('codeunit holder', 'rows=2 kind=0 int=0 label=store label');
         Observer.Expect('codeunit owner after holder write', 'rows=3 kind=2 int=5 label=store label');
         Observer.Expect('codeunit holder after owner write', 'rows=4 kind=2 int=7 label=store label');
+        Observer.Expect('array element owner', 'rows=2 kind=0 int=0 label=store label');
+        Observer.Expect('array element holder', 'rows=2 kind=0 int=0 label=store label');
+        Observer.Expect('array element owner after holder write', 'rows=3 kind=2 int=5 label=store label');
+        Observer.Expect('array element holder after owner write', 'rows=4 kind=2 int=7 label=store label');
+        Observer.Expect('variant owner', 'rows=2 kind=0 int=0 label=store label');
+        Observer.Expect('variant holder', 'rows=2 kind=0 int=0 label=store label');
+        Observer.Expect('variant owner after holder write', 'rows=3 kind=2 int=5 label=store label');
+        Observer.Expect('variant holder after owner write', 'rows=4 kind=2 int=7 label=store label');
+        Observer.Expect('second global owner', 'rows=2 kind=0 int=0 label=store label');
+        Observer.Expect('second global holder', 'rows=2 kind=0 int=0 label=store label');
+        Observer.Expect('second global owner after holder write', 'rows=3 kind=2 int=5 label=store label');
+        Observer.Expect('second global holder after owner write', 'rows=4 kind=2 int=7 label=store label');
         Observer.Expect('owner only', 'rows=2 kind=0 int=0 label=store label');
         Observer.Verify();
     end;
@@ -2853,6 +3611,18 @@ codeunit 64295 "COD ClearFace Tests"
         Observer.Expect('codeunit holder', 'rows=0 ref11=0 int1=0 n=0');
         Observer.Expect('codeunit owner after holder write', 'rows=1 ref11=75586 int1=5 n=5');
         Observer.Expect('codeunit holder after owner write', 'rows=2 ref11=75586 int1=7 n=7');
+        Observer.Expect('array element owner', 'rows=0 ref11=0 int1=0 n=0');
+        Observer.Expect('array element holder', 'rows=0 ref11=0 int1=0 n=0');
+        Observer.Expect('array element owner after holder write', 'rows=1 ref11=75586 int1=5 n=5');
+        Observer.Expect('array element holder after owner write', 'rows=2 ref11=75586 int1=7 n=7');
+        Observer.Expect('variant owner', 'rows=0 ref11=0 int1=0 n=0');
+        Observer.Expect('variant holder', 'rows=0 ref11=0 int1=0 n=0');
+        Observer.Expect('variant owner after holder write', 'rows=1 ref11=75586 int1=5 n=5');
+        Observer.Expect('variant holder after owner write', 'rows=2 ref11=75586 int1=7 n=7');
+        Observer.Expect('second global owner', 'rows=0 ref11=0 int1=0 n=0');
+        Observer.Expect('second global holder', 'rows=0 ref11=0 int1=0 n=0');
+        Observer.Expect('second global owner after holder write', 'rows=1 ref11=75586 int1=5 n=5');
+        Observer.Expect('second global holder after owner write', 'rows=2 ref11=75586 int1=7 n=7');
         Observer.Expect('owner only', 'rows=0 ref11=0 int1=0 n=0');
         Observer.Verify();
     end;
@@ -2904,6 +3674,18 @@ codeunit 64295 "COD ClearFace Tests"
         Observer.Expect('codeunit holder', 'rows=0 ref11=0 int1=0 n=0');
         Observer.Expect('codeunit owner after holder write', 'rows=1 ref11=75586 int1=5 n=5');
         Observer.Expect('codeunit holder after owner write', 'rows=2 ref11=75586 int1=7 n=7');
+        Observer.Expect('array element owner', 'rows=0 ref11=0 int1=0 n=0');
+        Observer.Expect('array element holder', 'rows=0 ref11=0 int1=0 n=0');
+        Observer.Expect('array element owner after holder write', 'rows=1 ref11=75586 int1=5 n=5');
+        Observer.Expect('array element holder after owner write', 'rows=2 ref11=75586 int1=7 n=7');
+        Observer.Expect('variant owner', 'rows=0 ref11=0 int1=0 n=0');
+        Observer.Expect('variant holder', 'rows=0 ref11=0 int1=0 n=0');
+        Observer.Expect('variant owner after holder write', 'rows=1 ref11=75586 int1=5 n=5');
+        Observer.Expect('variant holder after owner write', 'rows=2 ref11=75586 int1=7 n=7');
+        Observer.Expect('second global owner', 'rows=0 ref11=0 int1=0 n=0');
+        Observer.Expect('second global holder', 'rows=0 ref11=0 int1=0 n=0');
+        Observer.Expect('second global owner after holder write', 'rows=1 ref11=75586 int1=5 n=5');
+        Observer.Expect('second global holder after owner write', 'rows=2 ref11=75586 int1=7 n=7');
         Observer.Expect('owner only', 'rows=0 ref11=0 int1=0 n=0');
         Observer.Verify();
     end;
@@ -2955,6 +3737,18 @@ codeunit 64295 "COD ClearFace Tests"
         Observer.Expect('codeunit holder', 'rows=0 ref11=0 int1=0 n=0');
         Observer.Expect('codeunit owner after holder write', 'rows=1 ref11=75586 int1=5 n=5');
         Observer.Expect('codeunit holder after owner write', 'rows=2 ref11=75586 int1=7 n=7');
+        Observer.Expect('array element owner', 'rows=0 ref11=0 int1=0 n=0');
+        Observer.Expect('array element holder', 'rows=0 ref11=0 int1=0 n=0');
+        Observer.Expect('array element owner after holder write', 'rows=1 ref11=75586 int1=5 n=5');
+        Observer.Expect('array element holder after owner write', 'rows=2 ref11=75586 int1=7 n=7');
+        Observer.Expect('variant owner', 'rows=0 ref11=0 int1=0 n=0');
+        Observer.Expect('variant holder', 'rows=0 ref11=0 int1=0 n=0');
+        Observer.Expect('variant owner after holder write', 'rows=1 ref11=75586 int1=5 n=5');
+        Observer.Expect('variant holder after owner write', 'rows=2 ref11=75586 int1=7 n=7');
+        Observer.Expect('second global owner', 'rows=0 ref11=0 int1=0 n=0');
+        Observer.Expect('second global holder', 'rows=0 ref11=0 int1=0 n=0');
+        Observer.Expect('second global owner after holder write', 'rows=1 ref11=75586 int1=5 n=5');
+        Observer.Expect('second global holder after owner write', 'rows=2 ref11=75586 int1=7 n=7');
         Observer.Expect('owner only', 'rows=0 ref11=0 int1=0 n=0');
         Observer.Verify();
     end;
@@ -3006,6 +3800,18 @@ codeunit 64295 "COD ClearFace Tests"
         Observer.Expect('codeunit holder', 'rows=2 ref11=0 int1=0 n=0');
         Observer.Expect('codeunit owner after holder write', 'rows=3 ref11=75586 int1=5 n=5');
         Observer.Expect('codeunit holder after owner write', 'rows=4 ref11=75586 int1=7 n=7');
+        Observer.Expect('array element owner', 'rows=2 ref11=0 int1=0 n=0');
+        Observer.Expect('array element holder', 'rows=2 ref11=0 int1=0 n=0');
+        Observer.Expect('array element owner after holder write', 'rows=3 ref11=75586 int1=5 n=5');
+        Observer.Expect('array element holder after owner write', 'rows=4 ref11=75586 int1=7 n=7');
+        Observer.Expect('variant owner', 'rows=2 ref11=0 int1=0 n=0');
+        Observer.Expect('variant holder', 'rows=2 ref11=0 int1=0 n=0');
+        Observer.Expect('variant owner after holder write', 'rows=3 ref11=75586 int1=5 n=5');
+        Observer.Expect('variant holder after owner write', 'rows=4 ref11=75586 int1=7 n=7');
+        Observer.Expect('second global owner', 'rows=2 ref11=0 int1=0 n=0');
+        Observer.Expect('second global holder', 'rows=2 ref11=0 int1=0 n=0');
+        Observer.Expect('second global owner after holder write', 'rows=3 ref11=75586 int1=5 n=5');
+        Observer.Expect('second global holder after owner write', 'rows=4 ref11=75586 int1=7 n=7');
         Observer.Expect('owner only', 'rows=2 ref11=0 int1=0 n=0');
         Observer.Verify();
     end;
@@ -3057,6 +3863,18 @@ codeunit 64295 "COD ClearFace Tests"
         Observer.Expect('codeunit holder', 'rows=0 ref11=0 refrows=- ref23=0 int1=0 int3=0 n=0');
         Observer.Expect('codeunit owner after holder write', 'rows=1 ref11=75586 refrows=1 ref23=0 int1=5 int3=0 n=5');
         Observer.Expect('codeunit holder after owner write', 'rows=2 ref11=75586 refrows=2 ref23=0 int1=7 int3=0 n=7');
+        Observer.Expect('array element owner', 'rows=0 ref11=0 refrows=- ref23=0 int1=0 int3=0 n=0');
+        Observer.Expect('array element holder', 'rows=0 ref11=0 refrows=- ref23=0 int1=0 int3=0 n=0');
+        Observer.Expect('array element owner after holder write', 'rows=1 ref11=75586 refrows=1 ref23=0 int1=5 int3=0 n=5');
+        Observer.Expect('array element holder after owner write', 'rows=2 ref11=75586 refrows=2 ref23=0 int1=7 int3=0 n=7');
+        Observer.Expect('variant owner', 'rows=0 ref11=0 refrows=- ref23=0 int1=0 int3=0 n=0');
+        Observer.Expect('variant holder', 'rows=0 ref11=0 refrows=- ref23=0 int1=0 int3=0 n=0');
+        Observer.Expect('variant owner after holder write', 'rows=1 ref11=75586 refrows=1 ref23=0 int1=5 int3=0 n=5');
+        Observer.Expect('variant holder after owner write', 'rows=2 ref11=75586 refrows=2 ref23=0 int1=7 int3=0 n=7');
+        Observer.Expect('second global owner', 'rows=0 ref11=0 refrows=- ref23=0 int1=0 int3=0 n=0');
+        Observer.Expect('second global holder', 'rows=0 ref11=0 refrows=- ref23=0 int1=0 int3=0 n=0');
+        Observer.Expect('second global owner after holder write', 'rows=1 ref11=75586 refrows=1 ref23=0 int1=5 int3=0 n=5');
+        Observer.Expect('second global holder after owner write', 'rows=2 ref11=75586 refrows=2 ref23=0 int1=7 int3=0 n=7');
         Observer.Expect('owner only', 'rows=0 ref11=0 refrows=- ref23=0 int1=0 int3=0 n=0');
         Observer.Verify();
     end;
@@ -3108,6 +3926,18 @@ codeunit 64295 "COD ClearFace Tests"
         Observer.Expect('codeunit holder', 'rows=0 ref11=0 refrows=- ref23=0 int1=0 int3=0 n=0');
         Observer.Expect('codeunit owner after holder write', 'rows=1 ref11=75586 refrows=1 ref23=0 int1=5 int3=0 n=5');
         Observer.Expect('codeunit holder after owner write', 'rows=2 ref11=75586 refrows=2 ref23=0 int1=7 int3=0 n=7');
+        Observer.Expect('array element owner', 'rows=0 ref11=0 refrows=- ref23=0 int1=0 int3=0 n=0');
+        Observer.Expect('array element holder', 'rows=0 ref11=0 refrows=- ref23=0 int1=0 int3=0 n=0');
+        Observer.Expect('array element owner after holder write', 'rows=1 ref11=75586 refrows=1 ref23=0 int1=5 int3=0 n=5');
+        Observer.Expect('array element holder after owner write', 'rows=2 ref11=75586 refrows=2 ref23=0 int1=7 int3=0 n=7');
+        Observer.Expect('variant owner', 'rows=0 ref11=0 refrows=- ref23=0 int1=0 int3=0 n=0');
+        Observer.Expect('variant holder', 'rows=0 ref11=0 refrows=- ref23=0 int1=0 int3=0 n=0');
+        Observer.Expect('variant owner after holder write', 'rows=1 ref11=75586 refrows=1 ref23=0 int1=5 int3=0 n=5');
+        Observer.Expect('variant holder after owner write', 'rows=2 ref11=75586 refrows=2 ref23=0 int1=7 int3=0 n=7');
+        Observer.Expect('second global owner', 'rows=0 ref11=0 refrows=- ref23=0 int1=0 int3=0 n=0');
+        Observer.Expect('second global holder', 'rows=0 ref11=0 refrows=- ref23=0 int1=0 int3=0 n=0');
+        Observer.Expect('second global owner after holder write', 'rows=1 ref11=75586 refrows=1 ref23=0 int1=5 int3=0 n=5');
+        Observer.Expect('second global holder after owner write', 'rows=2 ref11=75586 refrows=2 ref23=0 int1=7 int3=0 n=7');
         Observer.Expect('owner only', 'rows=0 ref11=0 refrows=- ref23=0 int1=0 int3=0 n=0');
         Observer.Verify();
     end;
@@ -3159,6 +3989,18 @@ codeunit 64295 "COD ClearFace Tests"
         Observer.Expect('codeunit holder', 'rows=0 ref11=0 refrows=- ref23=0 int1=0 int3=0 n=0');
         Observer.Expect('codeunit owner after holder write', 'rows=1 ref11=75586 refrows=1 ref23=0 int1=5 int3=0 n=5');
         Observer.Expect('codeunit holder after owner write', 'rows=2 ref11=75586 refrows=2 ref23=0 int1=7 int3=0 n=7');
+        Observer.Expect('array element owner', 'rows=0 ref11=0 refrows=- ref23=0 int1=0 int3=0 n=0');
+        Observer.Expect('array element holder', 'rows=0 ref11=0 refrows=- ref23=0 int1=0 int3=0 n=0');
+        Observer.Expect('array element owner after holder write', 'rows=1 ref11=75586 refrows=1 ref23=0 int1=5 int3=0 n=5');
+        Observer.Expect('array element holder after owner write', 'rows=2 ref11=75586 refrows=2 ref23=0 int1=7 int3=0 n=7');
+        Observer.Expect('variant owner', 'rows=0 ref11=0 refrows=- ref23=0 int1=0 int3=0 n=0');
+        Observer.Expect('variant holder', 'rows=0 ref11=0 refrows=- ref23=0 int1=0 int3=0 n=0');
+        Observer.Expect('variant owner after holder write', 'rows=1 ref11=75586 refrows=1 ref23=0 int1=5 int3=0 n=5');
+        Observer.Expect('variant holder after owner write', 'rows=2 ref11=75586 refrows=2 ref23=0 int1=7 int3=0 n=7');
+        Observer.Expect('second global owner', 'rows=0 ref11=0 refrows=- ref23=0 int1=0 int3=0 n=0');
+        Observer.Expect('second global holder', 'rows=0 ref11=0 refrows=- ref23=0 int1=0 int3=0 n=0');
+        Observer.Expect('second global owner after holder write', 'rows=1 ref11=75586 refrows=1 ref23=0 int1=5 int3=0 n=5');
+        Observer.Expect('second global holder after owner write', 'rows=2 ref11=75586 refrows=2 ref23=0 int1=7 int3=0 n=7');
         Observer.Expect('owner only', 'rows=0 ref11=0 refrows=- ref23=0 int1=0 int3=0 n=0');
         Observer.Verify();
     end;
@@ -3210,6 +4052,18 @@ codeunit 64295 "COD ClearFace Tests"
         Observer.Expect('codeunit holder', 'rows=2 ref11=0 refrows=- ref23=0 int1=0 int3=0 n=0');
         Observer.Expect('codeunit owner after holder write', 'rows=3 ref11=75586 refrows=1 ref23=0 int1=5 int3=0 n=5');
         Observer.Expect('codeunit holder after owner write', 'rows=4 ref11=75586 refrows=2 ref23=0 int1=7 int3=0 n=7');
+        Observer.Expect('array element owner', 'rows=2 ref11=0 refrows=- ref23=0 int1=0 int3=0 n=0');
+        Observer.Expect('array element holder', 'rows=2 ref11=0 refrows=- ref23=0 int1=0 int3=0 n=0');
+        Observer.Expect('array element owner after holder write', 'rows=3 ref11=75586 refrows=1 ref23=0 int1=5 int3=0 n=5');
+        Observer.Expect('array element holder after owner write', 'rows=4 ref11=75586 refrows=2 ref23=0 int1=7 int3=0 n=7');
+        Observer.Expect('variant owner', 'rows=2 ref11=0 refrows=- ref23=0 int1=0 int3=0 n=0');
+        Observer.Expect('variant holder', 'rows=2 ref11=0 refrows=- ref23=0 int1=0 int3=0 n=0');
+        Observer.Expect('variant owner after holder write', 'rows=3 ref11=75586 refrows=1 ref23=0 int1=5 int3=0 n=5');
+        Observer.Expect('variant holder after owner write', 'rows=4 ref11=75586 refrows=2 ref23=0 int1=7 int3=0 n=7');
+        Observer.Expect('second global owner', 'rows=2 ref11=0 refrows=- ref23=0 int1=0 int3=0 n=0');
+        Observer.Expect('second global holder', 'rows=2 ref11=0 refrows=- ref23=0 int1=0 int3=0 n=0');
+        Observer.Expect('second global owner after holder write', 'rows=3 ref11=75586 refrows=1 ref23=0 int1=5 int3=0 n=5');
+        Observer.Expect('second global holder after owner write', 'rows=4 ref11=75586 refrows=2 ref23=0 int1=7 int3=0 n=7');
         Observer.Expect('owner only', 'rows=2 ref11=0 refrows=- ref23=0 int1=0 int3=0 n=0');
         Observer.Verify();
     end;
@@ -3261,6 +4115,18 @@ codeunit 64295 "COD ClearFace Tests"
         Observer.Expect('codeunit holder', 'rows=0 int1=0');
         Observer.Expect('codeunit owner after holder write', 'rows=1 int1=5');
         Observer.Expect('codeunit holder after owner write', 'rows=2 int1=7');
+        Observer.Expect('array element owner', 'rows=0 int1=0');
+        Observer.Expect('array element holder', 'rows=0 int1=0');
+        Observer.Expect('array element owner after holder write', 'rows=1 int1=5');
+        Observer.Expect('array element holder after owner write', 'rows=2 int1=7');
+        Observer.Expect('variant owner', 'rows=0 int1=0');
+        Observer.Expect('variant holder', 'rows=0 int1=0');
+        Observer.Expect('variant owner after holder write', 'rows=1 int1=5');
+        Observer.Expect('variant holder after owner write', 'rows=2 int1=7');
+        Observer.Expect('second global owner', 'rows=0 int1=0');
+        Observer.Expect('second global holder', 'rows=0 int1=0');
+        Observer.Expect('second global owner after holder write', 'rows=1 int1=5');
+        Observer.Expect('second global holder after owner write', 'rows=2 int1=7');
         Observer.Expect('owner only', 'rows=0 int1=0');
         Observer.Verify();
     end;
@@ -3312,6 +4178,18 @@ codeunit 64295 "COD ClearFace Tests"
         Observer.Expect('codeunit holder', 'rows=0 int1=0');
         Observer.Expect('codeunit owner after holder write', 'rows=1 int1=5');
         Observer.Expect('codeunit holder after owner write', 'rows=2 int1=7');
+        Observer.Expect('array element owner', 'rows=0 int1=0');
+        Observer.Expect('array element holder', 'rows=0 int1=0');
+        Observer.Expect('array element owner after holder write', 'rows=1 int1=5');
+        Observer.Expect('array element holder after owner write', 'rows=2 int1=7');
+        Observer.Expect('variant owner', 'rows=0 int1=0');
+        Observer.Expect('variant holder', 'rows=0 int1=0');
+        Observer.Expect('variant owner after holder write', 'rows=1 int1=5');
+        Observer.Expect('variant holder after owner write', 'rows=2 int1=7');
+        Observer.Expect('second global owner', 'rows=0 int1=0');
+        Observer.Expect('second global holder', 'rows=0 int1=0');
+        Observer.Expect('second global owner after holder write', 'rows=1 int1=5');
+        Observer.Expect('second global holder after owner write', 'rows=2 int1=7');
         Observer.Expect('owner only', 'rows=0 int1=0');
         Observer.Verify();
     end;
@@ -3363,6 +4241,18 @@ codeunit 64295 "COD ClearFace Tests"
         Observer.Expect('codeunit holder', 'rows=0 int1=0');
         Observer.Expect('codeunit owner after holder write', 'rows=1 int1=5');
         Observer.Expect('codeunit holder after owner write', 'rows=2 int1=7');
+        Observer.Expect('array element owner', 'rows=0 int1=0');
+        Observer.Expect('array element holder', 'rows=0 int1=0');
+        Observer.Expect('array element owner after holder write', 'rows=1 int1=5');
+        Observer.Expect('array element holder after owner write', 'rows=2 int1=7');
+        Observer.Expect('variant owner', 'rows=0 int1=0');
+        Observer.Expect('variant holder', 'rows=0 int1=0');
+        Observer.Expect('variant owner after holder write', 'rows=1 int1=5');
+        Observer.Expect('variant holder after owner write', 'rows=2 int1=7');
+        Observer.Expect('second global owner', 'rows=0 int1=0');
+        Observer.Expect('second global holder', 'rows=0 int1=0');
+        Observer.Expect('second global owner after holder write', 'rows=1 int1=5');
+        Observer.Expect('second global holder after owner write', 'rows=2 int1=7');
         Observer.Expect('owner only', 'rows=0 int1=0');
         Observer.Verify();
     end;
@@ -3414,6 +4304,18 @@ codeunit 64295 "COD ClearFace Tests"
         Observer.Expect('codeunit holder', 'rows=2 int1=0');
         Observer.Expect('codeunit owner after holder write', 'rows=3 int1=5');
         Observer.Expect('codeunit holder after owner write', 'rows=4 int1=7');
+        Observer.Expect('array element owner', 'rows=2 int1=0');
+        Observer.Expect('array element holder', 'rows=2 int1=0');
+        Observer.Expect('array element owner after holder write', 'rows=3 int1=5');
+        Observer.Expect('array element holder after owner write', 'rows=4 int1=7');
+        Observer.Expect('variant owner', 'rows=2 int1=0');
+        Observer.Expect('variant holder', 'rows=2 int1=0');
+        Observer.Expect('variant owner after holder write', 'rows=3 int1=5');
+        Observer.Expect('variant holder after owner write', 'rows=4 int1=7');
+        Observer.Expect('second global owner', 'rows=2 int1=0');
+        Observer.Expect('second global holder', 'rows=2 int1=0');
+        Observer.Expect('second global owner after holder write', 'rows=3 int1=5');
+        Observer.Expect('second global holder after owner write', 'rows=4 int1=7');
         Observer.Expect('owner only', 'rows=2 int1=0');
         Observer.Verify();
     end;
@@ -3465,6 +4367,18 @@ codeunit 64295 "COD ClearFace Tests"
         Observer.Expect('codeunit holder', 'rows=0 filter= dec=0 flag=false code= nested=0');
         Observer.Expect('codeunit owner after holder write', 'rows=1 filter=No.: 5 dec=5.5 flag=true code=MARK nested=5');
         Observer.Expect('codeunit holder after owner write', 'rows=2 filter=No.: 7 dec=7.5 flag=true code=MARK nested=7');
+        Observer.Expect('array element owner', 'rows=0 filter= dec=0 flag=false code= nested=0');
+        Observer.Expect('array element holder', 'rows=0 filter= dec=0 flag=false code= nested=0');
+        Observer.Expect('array element owner after holder write', 'rows=1 filter=No.: 5 dec=5.5 flag=true code=MARK nested=5');
+        Observer.Expect('array element holder after owner write', 'rows=2 filter=No.: 7 dec=7.5 flag=true code=MARK nested=7');
+        Observer.Expect('variant owner', 'rows=0 filter= dec=0 flag=false code= nested=0');
+        Observer.Expect('variant holder', 'rows=0 filter= dec=0 flag=false code= nested=0');
+        Observer.Expect('variant owner after holder write', 'rows=1 filter=No.: 5 dec=5.5 flag=true code=MARK nested=5');
+        Observer.Expect('variant holder after owner write', 'rows=2 filter=No.: 7 dec=7.5 flag=true code=MARK nested=7');
+        Observer.Expect('second global owner', 'rows=0 filter= dec=0 flag=false code= nested=0');
+        Observer.Expect('second global holder', 'rows=0 filter= dec=0 flag=false code= nested=0');
+        Observer.Expect('second global owner after holder write', 'rows=1 filter=No.: 5 dec=5.5 flag=true code=MARK nested=5');
+        Observer.Expect('second global holder after owner write', 'rows=2 filter=No.: 7 dec=7.5 flag=true code=MARK nested=7');
         Observer.Expect('owner only', 'rows=0 filter= dec=0 flag=false code= nested=0');
         Observer.Verify();
     end;
@@ -3516,6 +4430,18 @@ codeunit 64295 "COD ClearFace Tests"
         Observer.Expect('codeunit holder', 'rows=0 filter= dec=0 flag=false code= nested=0');
         Observer.Expect('codeunit owner after holder write', 'rows=1 filter=No.: 5 dec=5.5 flag=true code=MARK nested=5');
         Observer.Expect('codeunit holder after owner write', 'rows=2 filter=No.: 7 dec=7.5 flag=true code=MARK nested=7');
+        Observer.Expect('array element owner', 'rows=0 filter= dec=0 flag=false code= nested=0');
+        Observer.Expect('array element holder', 'rows=0 filter= dec=0 flag=false code= nested=0');
+        Observer.Expect('array element owner after holder write', 'rows=1 filter=No.: 5 dec=5.5 flag=true code=MARK nested=5');
+        Observer.Expect('array element holder after owner write', 'rows=2 filter=No.: 7 dec=7.5 flag=true code=MARK nested=7');
+        Observer.Expect('variant owner', 'rows=0 filter= dec=0 flag=false code= nested=0');
+        Observer.Expect('variant holder', 'rows=0 filter= dec=0 flag=false code= nested=0');
+        Observer.Expect('variant owner after holder write', 'rows=1 filter=No.: 5 dec=5.5 flag=true code=MARK nested=5');
+        Observer.Expect('variant holder after owner write', 'rows=2 filter=No.: 7 dec=7.5 flag=true code=MARK nested=7');
+        Observer.Expect('second global owner', 'rows=0 filter= dec=0 flag=false code= nested=0');
+        Observer.Expect('second global holder', 'rows=0 filter= dec=0 flag=false code= nested=0');
+        Observer.Expect('second global owner after holder write', 'rows=1 filter=No.: 5 dec=5.5 flag=true code=MARK nested=5');
+        Observer.Expect('second global holder after owner write', 'rows=2 filter=No.: 7 dec=7.5 flag=true code=MARK nested=7');
         Observer.Expect('owner only', 'rows=0 filter= dec=0 flag=false code= nested=0');
         Observer.Verify();
     end;
@@ -3567,6 +4493,18 @@ codeunit 64295 "COD ClearFace Tests"
         Observer.Expect('codeunit holder', 'rows=0 filter= dec=0 flag=false code= nested=0');
         Observer.Expect('codeunit owner after holder write', 'rows=1 filter=No.: 5 dec=5.5 flag=true code=MARK nested=5');
         Observer.Expect('codeunit holder after owner write', 'rows=2 filter=No.: 7 dec=7.5 flag=true code=MARK nested=7');
+        Observer.Expect('array element owner', 'rows=0 filter= dec=0 flag=false code= nested=0');
+        Observer.Expect('array element holder', 'rows=0 filter= dec=0 flag=false code= nested=0');
+        Observer.Expect('array element owner after holder write', 'rows=1 filter=No.: 5 dec=5.5 flag=true code=MARK nested=5');
+        Observer.Expect('array element holder after owner write', 'rows=2 filter=No.: 7 dec=7.5 flag=true code=MARK nested=7');
+        Observer.Expect('variant owner', 'rows=0 filter= dec=0 flag=false code= nested=0');
+        Observer.Expect('variant holder', 'rows=0 filter= dec=0 flag=false code= nested=0');
+        Observer.Expect('variant owner after holder write', 'rows=1 filter=No.: 5 dec=5.5 flag=true code=MARK nested=5');
+        Observer.Expect('variant holder after owner write', 'rows=2 filter=No.: 7 dec=7.5 flag=true code=MARK nested=7');
+        Observer.Expect('second global owner', 'rows=0 filter= dec=0 flag=false code= nested=0');
+        Observer.Expect('second global holder', 'rows=0 filter= dec=0 flag=false code= nested=0');
+        Observer.Expect('second global owner after holder write', 'rows=1 filter=No.: 5 dec=5.5 flag=true code=MARK nested=5');
+        Observer.Expect('second global holder after owner write', 'rows=2 filter=No.: 7 dec=7.5 flag=true code=MARK nested=7');
         Observer.Expect('owner only', 'rows=0 filter= dec=0 flag=false code= nested=0');
         Observer.Verify();
     end;
@@ -3618,6 +4556,18 @@ codeunit 64295 "COD ClearFace Tests"
         Observer.Expect('codeunit holder', 'rows=2 filter= dec=0 flag=false code= nested=0');
         Observer.Expect('codeunit owner after holder write', 'rows=3 filter=No.: 5 dec=5.5 flag=true code=MARK nested=5');
         Observer.Expect('codeunit holder after owner write', 'rows=4 filter=No.: 7 dec=7.5 flag=true code=MARK nested=7');
+        Observer.Expect('array element owner', 'rows=2 filter= dec=0 flag=false code= nested=0');
+        Observer.Expect('array element holder', 'rows=2 filter= dec=0 flag=false code= nested=0');
+        Observer.Expect('array element owner after holder write', 'rows=3 filter=No.: 5 dec=5.5 flag=true code=MARK nested=5');
+        Observer.Expect('array element holder after owner write', 'rows=4 filter=No.: 7 dec=7.5 flag=true code=MARK nested=7');
+        Observer.Expect('variant owner', 'rows=2 filter= dec=0 flag=false code= nested=0');
+        Observer.Expect('variant holder', 'rows=2 filter= dec=0 flag=false code= nested=0');
+        Observer.Expect('variant owner after holder write', 'rows=3 filter=No.: 5 dec=5.5 flag=true code=MARK nested=5');
+        Observer.Expect('variant holder after owner write', 'rows=4 filter=No.: 7 dec=7.5 flag=true code=MARK nested=7');
+        Observer.Expect('second global owner', 'rows=2 filter= dec=0 flag=false code= nested=0');
+        Observer.Expect('second global holder', 'rows=2 filter= dec=0 flag=false code= nested=0');
+        Observer.Expect('second global owner after holder write', 'rows=3 filter=No.: 5 dec=5.5 flag=true code=MARK nested=5');
+        Observer.Expect('second global holder after owner write', 'rows=4 filter=No.: 7 dec=7.5 flag=true code=MARK nested=7');
         Observer.Expect('owner only', 'rows=2 filter= dec=0 flag=false code= nested=0');
         Observer.Verify();
     end;
@@ -3669,6 +4619,18 @@ codeunit 64295 "COD ClearFace Tests"
         Observer.Expect('codeunit holder', 'rows=0 kind=0 int=0 label=store label');
         Observer.Expect('codeunit owner after holder write', 'rows=1 kind=2 int=5 label=store label');
         Observer.Expect('codeunit holder after owner write', 'rows=2 kind=2 int=7 label=store label');
+        Observer.Expect('array element owner', 'rows=0 kind=0 int=0 label=store label');
+        Observer.Expect('array element holder', 'rows=0 kind=0 int=0 label=store label');
+        Observer.Expect('array element owner after holder write', 'rows=1 kind=2 int=5 label=store label');
+        Observer.Expect('array element holder after owner write', 'rows=2 kind=2 int=7 label=store label');
+        Observer.Expect('variant owner', 'rows=0 kind=0 int=0 label=store label');
+        Observer.Expect('variant holder', 'rows=0 kind=0 int=0 label=store label');
+        Observer.Expect('variant owner after holder write', 'rows=1 kind=2 int=5 label=store label');
+        Observer.Expect('variant holder after owner write', 'rows=2 kind=2 int=7 label=store label');
+        Observer.Expect('second global owner', 'rows=0 kind=0 int=0 label=store label');
+        Observer.Expect('second global holder', 'rows=0 kind=0 int=0 label=store label');
+        Observer.Expect('second global owner after holder write', 'rows=1 kind=2 int=5 label=store label');
+        Observer.Expect('second global holder after owner write', 'rows=2 kind=2 int=7 label=store label');
         Observer.Expect('owner only', 'rows=0 kind=0 int=0 label=store label');
         Observer.Verify();
     end;
@@ -3720,6 +4682,18 @@ codeunit 64295 "COD ClearFace Tests"
         Observer.Expect('codeunit holder', 'rows=0 kind=0 int=0 label=store label');
         Observer.Expect('codeunit owner after holder write', 'rows=1 kind=2 int=5 label=store label');
         Observer.Expect('codeunit holder after owner write', 'rows=2 kind=2 int=7 label=store label');
+        Observer.Expect('array element owner', 'rows=0 kind=0 int=0 label=store label');
+        Observer.Expect('array element holder', 'rows=0 kind=0 int=0 label=store label');
+        Observer.Expect('array element owner after holder write', 'rows=1 kind=2 int=5 label=store label');
+        Observer.Expect('array element holder after owner write', 'rows=2 kind=2 int=7 label=store label');
+        Observer.Expect('variant owner', 'rows=0 kind=0 int=0 label=store label');
+        Observer.Expect('variant holder', 'rows=0 kind=0 int=0 label=store label');
+        Observer.Expect('variant owner after holder write', 'rows=1 kind=2 int=5 label=store label');
+        Observer.Expect('variant holder after owner write', 'rows=2 kind=2 int=7 label=store label');
+        Observer.Expect('second global owner', 'rows=0 kind=0 int=0 label=store label');
+        Observer.Expect('second global holder', 'rows=0 kind=0 int=0 label=store label');
+        Observer.Expect('second global owner after holder write', 'rows=1 kind=2 int=5 label=store label');
+        Observer.Expect('second global holder after owner write', 'rows=2 kind=2 int=7 label=store label');
         Observer.Expect('owner only', 'rows=0 kind=0 int=0 label=store label');
         Observer.Verify();
     end;
@@ -3771,6 +4745,18 @@ codeunit 64295 "COD ClearFace Tests"
         Observer.Expect('codeunit holder', 'rows=0 kind=0 int=0 label=store label');
         Observer.Expect('codeunit owner after holder write', 'rows=1 kind=2 int=5 label=store label');
         Observer.Expect('codeunit holder after owner write', 'rows=2 kind=2 int=7 label=store label');
+        Observer.Expect('array element owner', 'rows=0 kind=0 int=0 label=store label');
+        Observer.Expect('array element holder', 'rows=0 kind=0 int=0 label=store label');
+        Observer.Expect('array element owner after holder write', 'rows=1 kind=2 int=5 label=store label');
+        Observer.Expect('array element holder after owner write', 'rows=2 kind=2 int=7 label=store label');
+        Observer.Expect('variant owner', 'rows=0 kind=0 int=0 label=store label');
+        Observer.Expect('variant holder', 'rows=0 kind=0 int=0 label=store label');
+        Observer.Expect('variant owner after holder write', 'rows=1 kind=2 int=5 label=store label');
+        Observer.Expect('variant holder after owner write', 'rows=2 kind=2 int=7 label=store label');
+        Observer.Expect('second global owner', 'rows=0 kind=0 int=0 label=store label');
+        Observer.Expect('second global holder', 'rows=0 kind=0 int=0 label=store label');
+        Observer.Expect('second global owner after holder write', 'rows=1 kind=2 int=5 label=store label');
+        Observer.Expect('second global holder after owner write', 'rows=2 kind=2 int=7 label=store label');
         Observer.Expect('owner only', 'rows=0 kind=0 int=0 label=store label');
         Observer.Verify();
     end;
@@ -3822,6 +4808,18 @@ codeunit 64295 "COD ClearFace Tests"
         Observer.Expect('codeunit holder', 'rows=2 kind=0 int=0 label=store label');
         Observer.Expect('codeunit owner after holder write', 'rows=3 kind=2 int=5 label=store label');
         Observer.Expect('codeunit holder after owner write', 'rows=4 kind=2 int=7 label=store label');
+        Observer.Expect('array element owner', 'rows=2 kind=0 int=0 label=store label');
+        Observer.Expect('array element holder', 'rows=2 kind=0 int=0 label=store label');
+        Observer.Expect('array element owner after holder write', 'rows=3 kind=2 int=5 label=store label');
+        Observer.Expect('array element holder after owner write', 'rows=4 kind=2 int=7 label=store label');
+        Observer.Expect('variant owner', 'rows=2 kind=0 int=0 label=store label');
+        Observer.Expect('variant holder', 'rows=2 kind=0 int=0 label=store label');
+        Observer.Expect('variant owner after holder write', 'rows=3 kind=2 int=5 label=store label');
+        Observer.Expect('variant holder after owner write', 'rows=4 kind=2 int=7 label=store label');
+        Observer.Expect('second global owner', 'rows=2 kind=0 int=0 label=store label');
+        Observer.Expect('second global holder', 'rows=2 kind=0 int=0 label=store label');
+        Observer.Expect('second global owner after holder write', 'rows=3 kind=2 int=5 label=store label');
+        Observer.Expect('second global holder after owner write', 'rows=4 kind=2 int=7 label=store label');
         Observer.Expect('owner only', 'rows=2 kind=0 int=0 label=store label');
         Observer.Verify();
     end;
@@ -3902,6 +4900,18 @@ codeunit 64295 "COD ClearFace Tests"
         Observer.Expect('codeunit holder', 'rows=0 ref11=0 int1=0 n=0');
         Observer.Expect('codeunit owner after holder write', 'rows=1 ref11=75586 int1=5 n=5');
         Observer.Expect('codeunit holder after owner write', 'rows=2 ref11=75586 int1=7 n=7');
+        Observer.Expect('array element owner', 'rows=0 ref11=0 int1=0 n=0');
+        Observer.Expect('array element holder', 'rows=0 ref11=0 int1=0 n=0');
+        Observer.Expect('array element owner after holder write', 'rows=1 ref11=75586 int1=5 n=5');
+        Observer.Expect('array element holder after owner write', 'rows=2 ref11=75586 int1=7 n=7');
+        Observer.Expect('variant owner', 'rows=0 ref11=0 int1=0 n=0');
+        Observer.Expect('variant holder', 'rows=0 ref11=0 int1=0 n=0');
+        Observer.Expect('variant owner after holder write', 'rows=1 ref11=75586 int1=5 n=5');
+        Observer.Expect('variant holder after owner write', 'rows=2 ref11=75586 int1=7 n=7');
+        Observer.Expect('second global owner', 'rows=0 ref11=0 int1=0 n=0');
+        Observer.Expect('second global holder', 'rows=0 ref11=0 int1=0 n=0');
+        Observer.Expect('second global owner after holder write', 'rows=1 ref11=75586 int1=5 n=5');
+        Observer.Expect('second global holder after owner write', 'rows=2 ref11=75586 int1=7 n=7');
         Observer.Expect('owner only', 'rows=0 ref11=0 int1=0 n=0');
         Observer.Verify();
     end;
@@ -3953,6 +4963,18 @@ codeunit 64295 "COD ClearFace Tests"
         Observer.Expect('codeunit holder', 'rows=0 ref11=0 int1=0 n=0');
         Observer.Expect('codeunit owner after holder write', 'rows=1 ref11=75586 int1=5 n=5');
         Observer.Expect('codeunit holder after owner write', 'rows=2 ref11=75586 int1=7 n=7');
+        Observer.Expect('array element owner', 'rows=0 ref11=0 int1=0 n=0');
+        Observer.Expect('array element holder', 'rows=0 ref11=0 int1=0 n=0');
+        Observer.Expect('array element owner after holder write', 'rows=1 ref11=75586 int1=5 n=5');
+        Observer.Expect('array element holder after owner write', 'rows=2 ref11=75586 int1=7 n=7');
+        Observer.Expect('variant owner', 'rows=0 ref11=0 int1=0 n=0');
+        Observer.Expect('variant holder', 'rows=0 ref11=0 int1=0 n=0');
+        Observer.Expect('variant owner after holder write', 'rows=1 ref11=75586 int1=5 n=5');
+        Observer.Expect('variant holder after owner write', 'rows=2 ref11=75586 int1=7 n=7');
+        Observer.Expect('second global owner', 'rows=0 ref11=0 int1=0 n=0');
+        Observer.Expect('second global holder', 'rows=0 ref11=0 int1=0 n=0');
+        Observer.Expect('second global owner after holder write', 'rows=1 ref11=75586 int1=5 n=5');
+        Observer.Expect('second global holder after owner write', 'rows=2 ref11=75586 int1=7 n=7');
         Observer.Expect('owner only', 'rows=0 ref11=0 int1=0 n=0');
         Observer.Verify();
     end;
@@ -4004,6 +5026,18 @@ codeunit 64295 "COD ClearFace Tests"
         Observer.Expect('codeunit holder', 'rows=0 ref11=0 int1=0 n=0');
         Observer.Expect('codeunit owner after holder write', 'rows=1 ref11=75586 int1=5 n=5');
         Observer.Expect('codeunit holder after owner write', 'rows=2 ref11=75586 int1=7 n=7');
+        Observer.Expect('array element owner', 'rows=0 ref11=0 int1=0 n=0');
+        Observer.Expect('array element holder', 'rows=0 ref11=0 int1=0 n=0');
+        Observer.Expect('array element owner after holder write', 'rows=1 ref11=75586 int1=5 n=5');
+        Observer.Expect('array element holder after owner write', 'rows=2 ref11=75586 int1=7 n=7');
+        Observer.Expect('variant owner', 'rows=0 ref11=0 int1=0 n=0');
+        Observer.Expect('variant holder', 'rows=0 ref11=0 int1=0 n=0');
+        Observer.Expect('variant owner after holder write', 'rows=1 ref11=75586 int1=5 n=5');
+        Observer.Expect('variant holder after owner write', 'rows=2 ref11=75586 int1=7 n=7');
+        Observer.Expect('second global owner', 'rows=0 ref11=0 int1=0 n=0');
+        Observer.Expect('second global holder', 'rows=0 ref11=0 int1=0 n=0');
+        Observer.Expect('second global owner after holder write', 'rows=1 ref11=75586 int1=5 n=5');
+        Observer.Expect('second global holder after owner write', 'rows=2 ref11=75586 int1=7 n=7');
         Observer.Expect('owner only', 'rows=0 ref11=0 int1=0 n=0');
         Observer.Verify();
     end;
@@ -4055,6 +5089,18 @@ codeunit 64295 "COD ClearFace Tests"
         Observer.Expect('codeunit holder', 'rows=2 ref11=0 int1=0 n=0');
         Observer.Expect('codeunit owner after holder write', 'rows=3 ref11=75586 int1=5 n=5');
         Observer.Expect('codeunit holder after owner write', 'rows=4 ref11=75586 int1=7 n=7');
+        Observer.Expect('array element owner', 'rows=2 ref11=0 int1=0 n=0');
+        Observer.Expect('array element holder', 'rows=2 ref11=0 int1=0 n=0');
+        Observer.Expect('array element owner after holder write', 'rows=3 ref11=75586 int1=5 n=5');
+        Observer.Expect('array element holder after owner write', 'rows=4 ref11=75586 int1=7 n=7');
+        Observer.Expect('variant owner', 'rows=2 ref11=0 int1=0 n=0');
+        Observer.Expect('variant holder', 'rows=2 ref11=0 int1=0 n=0');
+        Observer.Expect('variant owner after holder write', 'rows=3 ref11=75586 int1=5 n=5');
+        Observer.Expect('variant holder after owner write', 'rows=4 ref11=75586 int1=7 n=7');
+        Observer.Expect('second global owner', 'rows=2 ref11=0 int1=0 n=0');
+        Observer.Expect('second global holder', 'rows=2 ref11=0 int1=0 n=0');
+        Observer.Expect('second global owner after holder write', 'rows=3 ref11=75586 int1=5 n=5');
+        Observer.Expect('second global holder after owner write', 'rows=4 ref11=75586 int1=7 n=7');
         Observer.Expect('owner only', 'rows=2 ref11=0 int1=0 n=0');
         Observer.Verify();
     end;
@@ -4106,6 +5152,18 @@ codeunit 64295 "COD ClearFace Tests"
         Observer.Expect('codeunit holder', 'rows=0 ref11=0 refrows=- ref23=0 int1=0 int3=0 n=0');
         Observer.Expect('codeunit owner after holder write', 'rows=1 ref11=75586 refrows=1 ref23=0 int1=5 int3=0 n=5');
         Observer.Expect('codeunit holder after owner write', 'rows=2 ref11=75586 refrows=2 ref23=0 int1=7 int3=0 n=7');
+        Observer.Expect('array element owner', 'rows=0 ref11=0 refrows=- ref23=0 int1=0 int3=0 n=0');
+        Observer.Expect('array element holder', 'rows=0 ref11=0 refrows=- ref23=0 int1=0 int3=0 n=0');
+        Observer.Expect('array element owner after holder write', 'rows=1 ref11=75586 refrows=1 ref23=0 int1=5 int3=0 n=5');
+        Observer.Expect('array element holder after owner write', 'rows=2 ref11=75586 refrows=2 ref23=0 int1=7 int3=0 n=7');
+        Observer.Expect('variant owner', 'rows=0 ref11=0 refrows=- ref23=0 int1=0 int3=0 n=0');
+        Observer.Expect('variant holder', 'rows=0 ref11=0 refrows=- ref23=0 int1=0 int3=0 n=0');
+        Observer.Expect('variant owner after holder write', 'rows=1 ref11=75586 refrows=1 ref23=0 int1=5 int3=0 n=5');
+        Observer.Expect('variant holder after owner write', 'rows=2 ref11=75586 refrows=2 ref23=0 int1=7 int3=0 n=7');
+        Observer.Expect('second global owner', 'rows=0 ref11=0 refrows=- ref23=0 int1=0 int3=0 n=0');
+        Observer.Expect('second global holder', 'rows=0 ref11=0 refrows=- ref23=0 int1=0 int3=0 n=0');
+        Observer.Expect('second global owner after holder write', 'rows=1 ref11=75586 refrows=1 ref23=0 int1=5 int3=0 n=5');
+        Observer.Expect('second global holder after owner write', 'rows=2 ref11=75586 refrows=2 ref23=0 int1=7 int3=0 n=7');
         Observer.Expect('owner only', 'rows=0 ref11=0 refrows=- ref23=0 int1=0 int3=0 n=0');
         Observer.Verify();
     end;
@@ -4157,6 +5215,18 @@ codeunit 64295 "COD ClearFace Tests"
         Observer.Expect('codeunit holder', 'rows=0 ref11=0 refrows=- ref23=0 int1=0 int3=0 n=0');
         Observer.Expect('codeunit owner after holder write', 'rows=1 ref11=75586 refrows=1 ref23=0 int1=5 int3=0 n=5');
         Observer.Expect('codeunit holder after owner write', 'rows=2 ref11=75586 refrows=2 ref23=0 int1=7 int3=0 n=7');
+        Observer.Expect('array element owner', 'rows=0 ref11=0 refrows=- ref23=0 int1=0 int3=0 n=0');
+        Observer.Expect('array element holder', 'rows=0 ref11=0 refrows=- ref23=0 int1=0 int3=0 n=0');
+        Observer.Expect('array element owner after holder write', 'rows=1 ref11=75586 refrows=1 ref23=0 int1=5 int3=0 n=5');
+        Observer.Expect('array element holder after owner write', 'rows=2 ref11=75586 refrows=2 ref23=0 int1=7 int3=0 n=7');
+        Observer.Expect('variant owner', 'rows=0 ref11=0 refrows=- ref23=0 int1=0 int3=0 n=0');
+        Observer.Expect('variant holder', 'rows=0 ref11=0 refrows=- ref23=0 int1=0 int3=0 n=0');
+        Observer.Expect('variant owner after holder write', 'rows=1 ref11=75586 refrows=1 ref23=0 int1=5 int3=0 n=5');
+        Observer.Expect('variant holder after owner write', 'rows=2 ref11=75586 refrows=2 ref23=0 int1=7 int3=0 n=7');
+        Observer.Expect('second global owner', 'rows=0 ref11=0 refrows=- ref23=0 int1=0 int3=0 n=0');
+        Observer.Expect('second global holder', 'rows=0 ref11=0 refrows=- ref23=0 int1=0 int3=0 n=0');
+        Observer.Expect('second global owner after holder write', 'rows=1 ref11=75586 refrows=1 ref23=0 int1=5 int3=0 n=5');
+        Observer.Expect('second global holder after owner write', 'rows=2 ref11=75586 refrows=2 ref23=0 int1=7 int3=0 n=7');
         Observer.Expect('owner only', 'rows=0 ref11=0 refrows=- ref23=0 int1=0 int3=0 n=0');
         Observer.Verify();
     end;
@@ -4208,6 +5278,18 @@ codeunit 64295 "COD ClearFace Tests"
         Observer.Expect('codeunit holder', 'rows=0 ref11=0 refrows=- ref23=0 int1=0 int3=0 n=0');
         Observer.Expect('codeunit owner after holder write', 'rows=1 ref11=75586 refrows=1 ref23=0 int1=5 int3=0 n=5');
         Observer.Expect('codeunit holder after owner write', 'rows=2 ref11=75586 refrows=2 ref23=0 int1=7 int3=0 n=7');
+        Observer.Expect('array element owner', 'rows=0 ref11=0 refrows=- ref23=0 int1=0 int3=0 n=0');
+        Observer.Expect('array element holder', 'rows=0 ref11=0 refrows=- ref23=0 int1=0 int3=0 n=0');
+        Observer.Expect('array element owner after holder write', 'rows=1 ref11=75586 refrows=1 ref23=0 int1=5 int3=0 n=5');
+        Observer.Expect('array element holder after owner write', 'rows=2 ref11=75586 refrows=2 ref23=0 int1=7 int3=0 n=7');
+        Observer.Expect('variant owner', 'rows=0 ref11=0 refrows=- ref23=0 int1=0 int3=0 n=0');
+        Observer.Expect('variant holder', 'rows=0 ref11=0 refrows=- ref23=0 int1=0 int3=0 n=0');
+        Observer.Expect('variant owner after holder write', 'rows=1 ref11=75586 refrows=1 ref23=0 int1=5 int3=0 n=5');
+        Observer.Expect('variant holder after owner write', 'rows=2 ref11=75586 refrows=2 ref23=0 int1=7 int3=0 n=7');
+        Observer.Expect('second global owner', 'rows=0 ref11=0 refrows=- ref23=0 int1=0 int3=0 n=0');
+        Observer.Expect('second global holder', 'rows=0 ref11=0 refrows=- ref23=0 int1=0 int3=0 n=0');
+        Observer.Expect('second global owner after holder write', 'rows=1 ref11=75586 refrows=1 ref23=0 int1=5 int3=0 n=5');
+        Observer.Expect('second global holder after owner write', 'rows=2 ref11=75586 refrows=2 ref23=0 int1=7 int3=0 n=7');
         Observer.Expect('owner only', 'rows=0 ref11=0 refrows=- ref23=0 int1=0 int3=0 n=0');
         Observer.Verify();
     end;
@@ -4259,6 +5341,18 @@ codeunit 64295 "COD ClearFace Tests"
         Observer.Expect('codeunit holder', 'rows=2 ref11=0 refrows=- ref23=0 int1=0 int3=0 n=0');
         Observer.Expect('codeunit owner after holder write', 'rows=3 ref11=75586 refrows=1 ref23=0 int1=5 int3=0 n=5');
         Observer.Expect('codeunit holder after owner write', 'rows=4 ref11=75586 refrows=2 ref23=0 int1=7 int3=0 n=7');
+        Observer.Expect('array element owner', 'rows=2 ref11=0 refrows=- ref23=0 int1=0 int3=0 n=0');
+        Observer.Expect('array element holder', 'rows=2 ref11=0 refrows=- ref23=0 int1=0 int3=0 n=0');
+        Observer.Expect('array element owner after holder write', 'rows=3 ref11=75586 refrows=1 ref23=0 int1=5 int3=0 n=5');
+        Observer.Expect('array element holder after owner write', 'rows=4 ref11=75586 refrows=2 ref23=0 int1=7 int3=0 n=7');
+        Observer.Expect('variant owner', 'rows=2 ref11=0 refrows=- ref23=0 int1=0 int3=0 n=0');
+        Observer.Expect('variant holder', 'rows=2 ref11=0 refrows=- ref23=0 int1=0 int3=0 n=0');
+        Observer.Expect('variant owner after holder write', 'rows=3 ref11=75586 refrows=1 ref23=0 int1=5 int3=0 n=5');
+        Observer.Expect('variant holder after owner write', 'rows=4 ref11=75586 refrows=2 ref23=0 int1=7 int3=0 n=7');
+        Observer.Expect('second global owner', 'rows=2 ref11=0 refrows=- ref23=0 int1=0 int3=0 n=0');
+        Observer.Expect('second global holder', 'rows=2 ref11=0 refrows=- ref23=0 int1=0 int3=0 n=0');
+        Observer.Expect('second global owner after holder write', 'rows=3 ref11=75586 refrows=1 ref23=0 int1=5 int3=0 n=5');
+        Observer.Expect('second global holder after owner write', 'rows=4 ref11=75586 refrows=2 ref23=0 int1=7 int3=0 n=7');
         Observer.Expect('owner only', 'rows=2 ref11=0 refrows=- ref23=0 int1=0 int3=0 n=0');
         Observer.Verify();
     end;
@@ -4310,6 +5404,18 @@ codeunit 64295 "COD ClearFace Tests"
         Observer.Expect('codeunit holder', 'rows=0 int1=0');
         Observer.Expect('codeunit owner after holder write', 'rows=1 int1=5');
         Observer.Expect('codeunit holder after owner write', 'rows=2 int1=7');
+        Observer.Expect('array element owner', 'rows=0 int1=0');
+        Observer.Expect('array element holder', 'rows=0 int1=0');
+        Observer.Expect('array element owner after holder write', 'rows=1 int1=5');
+        Observer.Expect('array element holder after owner write', 'rows=2 int1=7');
+        Observer.Expect('variant owner', 'rows=0 int1=0');
+        Observer.Expect('variant holder', 'rows=0 int1=0');
+        Observer.Expect('variant owner after holder write', 'rows=1 int1=5');
+        Observer.Expect('variant holder after owner write', 'rows=2 int1=7');
+        Observer.Expect('second global owner', 'rows=0 int1=0');
+        Observer.Expect('second global holder', 'rows=0 int1=0');
+        Observer.Expect('second global owner after holder write', 'rows=1 int1=5');
+        Observer.Expect('second global holder after owner write', 'rows=2 int1=7');
         Observer.Expect('owner only', 'rows=0 int1=0');
         Observer.Verify();
     end;
@@ -4361,6 +5467,18 @@ codeunit 64295 "COD ClearFace Tests"
         Observer.Expect('codeunit holder', 'rows=0 int1=0');
         Observer.Expect('codeunit owner after holder write', 'rows=1 int1=5');
         Observer.Expect('codeunit holder after owner write', 'rows=2 int1=7');
+        Observer.Expect('array element owner', 'rows=0 int1=0');
+        Observer.Expect('array element holder', 'rows=0 int1=0');
+        Observer.Expect('array element owner after holder write', 'rows=1 int1=5');
+        Observer.Expect('array element holder after owner write', 'rows=2 int1=7');
+        Observer.Expect('variant owner', 'rows=0 int1=0');
+        Observer.Expect('variant holder', 'rows=0 int1=0');
+        Observer.Expect('variant owner after holder write', 'rows=1 int1=5');
+        Observer.Expect('variant holder after owner write', 'rows=2 int1=7');
+        Observer.Expect('second global owner', 'rows=0 int1=0');
+        Observer.Expect('second global holder', 'rows=0 int1=0');
+        Observer.Expect('second global owner after holder write', 'rows=1 int1=5');
+        Observer.Expect('second global holder after owner write', 'rows=2 int1=7');
         Observer.Expect('owner only', 'rows=0 int1=0');
         Observer.Verify();
     end;
@@ -4412,6 +5530,18 @@ codeunit 64295 "COD ClearFace Tests"
         Observer.Expect('codeunit holder', 'rows=0 int1=0');
         Observer.Expect('codeunit owner after holder write', 'rows=1 int1=5');
         Observer.Expect('codeunit holder after owner write', 'rows=2 int1=7');
+        Observer.Expect('array element owner', 'rows=0 int1=0');
+        Observer.Expect('array element holder', 'rows=0 int1=0');
+        Observer.Expect('array element owner after holder write', 'rows=1 int1=5');
+        Observer.Expect('array element holder after owner write', 'rows=2 int1=7');
+        Observer.Expect('variant owner', 'rows=0 int1=0');
+        Observer.Expect('variant holder', 'rows=0 int1=0');
+        Observer.Expect('variant owner after holder write', 'rows=1 int1=5');
+        Observer.Expect('variant holder after owner write', 'rows=2 int1=7');
+        Observer.Expect('second global owner', 'rows=0 int1=0');
+        Observer.Expect('second global holder', 'rows=0 int1=0');
+        Observer.Expect('second global owner after holder write', 'rows=1 int1=5');
+        Observer.Expect('second global holder after owner write', 'rows=2 int1=7');
         Observer.Expect('owner only', 'rows=0 int1=0');
         Observer.Verify();
     end;
@@ -4463,6 +5593,18 @@ codeunit 64295 "COD ClearFace Tests"
         Observer.Expect('codeunit holder', 'rows=2 int1=0');
         Observer.Expect('codeunit owner after holder write', 'rows=3 int1=5');
         Observer.Expect('codeunit holder after owner write', 'rows=4 int1=7');
+        Observer.Expect('array element owner', 'rows=2 int1=0');
+        Observer.Expect('array element holder', 'rows=2 int1=0');
+        Observer.Expect('array element owner after holder write', 'rows=3 int1=5');
+        Observer.Expect('array element holder after owner write', 'rows=4 int1=7');
+        Observer.Expect('variant owner', 'rows=2 int1=0');
+        Observer.Expect('variant holder', 'rows=2 int1=0');
+        Observer.Expect('variant owner after holder write', 'rows=3 int1=5');
+        Observer.Expect('variant holder after owner write', 'rows=4 int1=7');
+        Observer.Expect('second global owner', 'rows=2 int1=0');
+        Observer.Expect('second global holder', 'rows=2 int1=0');
+        Observer.Expect('second global owner after holder write', 'rows=3 int1=5');
+        Observer.Expect('second global holder after owner write', 'rows=4 int1=7');
         Observer.Expect('owner only', 'rows=2 int1=0');
         Observer.Verify();
     end;
@@ -4514,6 +5656,18 @@ codeunit 64295 "COD ClearFace Tests"
         Observer.Expect('codeunit holder', 'rows=0 filter= dec=0 flag=false code= nested=0');
         Observer.Expect('codeunit owner after holder write', 'rows=1 filter=No.: 5 dec=5.5 flag=true code=MARK nested=5');
         Observer.Expect('codeunit holder after owner write', 'rows=2 filter=No.: 7 dec=7.5 flag=true code=MARK nested=7');
+        Observer.Expect('array element owner', 'rows=0 filter= dec=0 flag=false code= nested=0');
+        Observer.Expect('array element holder', 'rows=0 filter= dec=0 flag=false code= nested=0');
+        Observer.Expect('array element owner after holder write', 'rows=1 filter=No.: 5 dec=5.5 flag=true code=MARK nested=5');
+        Observer.Expect('array element holder after owner write', 'rows=2 filter=No.: 7 dec=7.5 flag=true code=MARK nested=7');
+        Observer.Expect('variant owner', 'rows=0 filter= dec=0 flag=false code= nested=0');
+        Observer.Expect('variant holder', 'rows=0 filter= dec=0 flag=false code= nested=0');
+        Observer.Expect('variant owner after holder write', 'rows=1 filter=No.: 5 dec=5.5 flag=true code=MARK nested=5');
+        Observer.Expect('variant holder after owner write', 'rows=2 filter=No.: 7 dec=7.5 flag=true code=MARK nested=7');
+        Observer.Expect('second global owner', 'rows=0 filter= dec=0 flag=false code= nested=0');
+        Observer.Expect('second global holder', 'rows=0 filter= dec=0 flag=false code= nested=0');
+        Observer.Expect('second global owner after holder write', 'rows=1 filter=No.: 5 dec=5.5 flag=true code=MARK nested=5');
+        Observer.Expect('second global holder after owner write', 'rows=2 filter=No.: 7 dec=7.5 flag=true code=MARK nested=7');
         Observer.Expect('owner only', 'rows=0 filter= dec=0 flag=false code= nested=0');
         Observer.Verify();
     end;
@@ -4565,6 +5719,18 @@ codeunit 64295 "COD ClearFace Tests"
         Observer.Expect('codeunit holder', 'rows=0 filter= dec=0 flag=false code= nested=0');
         Observer.Expect('codeunit owner after holder write', 'rows=1 filter=No.: 5 dec=5.5 flag=true code=MARK nested=5');
         Observer.Expect('codeunit holder after owner write', 'rows=2 filter=No.: 7 dec=7.5 flag=true code=MARK nested=7');
+        Observer.Expect('array element owner', 'rows=0 filter= dec=0 flag=false code= nested=0');
+        Observer.Expect('array element holder', 'rows=0 filter= dec=0 flag=false code= nested=0');
+        Observer.Expect('array element owner after holder write', 'rows=1 filter=No.: 5 dec=5.5 flag=true code=MARK nested=5');
+        Observer.Expect('array element holder after owner write', 'rows=2 filter=No.: 7 dec=7.5 flag=true code=MARK nested=7');
+        Observer.Expect('variant owner', 'rows=0 filter= dec=0 flag=false code= nested=0');
+        Observer.Expect('variant holder', 'rows=0 filter= dec=0 flag=false code= nested=0');
+        Observer.Expect('variant owner after holder write', 'rows=1 filter=No.: 5 dec=5.5 flag=true code=MARK nested=5');
+        Observer.Expect('variant holder after owner write', 'rows=2 filter=No.: 7 dec=7.5 flag=true code=MARK nested=7');
+        Observer.Expect('second global owner', 'rows=0 filter= dec=0 flag=false code= nested=0');
+        Observer.Expect('second global holder', 'rows=0 filter= dec=0 flag=false code= nested=0');
+        Observer.Expect('second global owner after holder write', 'rows=1 filter=No.: 5 dec=5.5 flag=true code=MARK nested=5');
+        Observer.Expect('second global holder after owner write', 'rows=2 filter=No.: 7 dec=7.5 flag=true code=MARK nested=7');
         Observer.Expect('owner only', 'rows=0 filter= dec=0 flag=false code= nested=0');
         Observer.Verify();
     end;
@@ -4616,6 +5782,18 @@ codeunit 64295 "COD ClearFace Tests"
         Observer.Expect('codeunit holder', 'rows=0 filter= dec=0 flag=false code= nested=0');
         Observer.Expect('codeunit owner after holder write', 'rows=1 filter=No.: 5 dec=5.5 flag=true code=MARK nested=5');
         Observer.Expect('codeunit holder after owner write', 'rows=2 filter=No.: 7 dec=7.5 flag=true code=MARK nested=7');
+        Observer.Expect('array element owner', 'rows=0 filter= dec=0 flag=false code= nested=0');
+        Observer.Expect('array element holder', 'rows=0 filter= dec=0 flag=false code= nested=0');
+        Observer.Expect('array element owner after holder write', 'rows=1 filter=No.: 5 dec=5.5 flag=true code=MARK nested=5');
+        Observer.Expect('array element holder after owner write', 'rows=2 filter=No.: 7 dec=7.5 flag=true code=MARK nested=7');
+        Observer.Expect('variant owner', 'rows=0 filter= dec=0 flag=false code= nested=0');
+        Observer.Expect('variant holder', 'rows=0 filter= dec=0 flag=false code= nested=0');
+        Observer.Expect('variant owner after holder write', 'rows=1 filter=No.: 5 dec=5.5 flag=true code=MARK nested=5');
+        Observer.Expect('variant holder after owner write', 'rows=2 filter=No.: 7 dec=7.5 flag=true code=MARK nested=7');
+        Observer.Expect('second global owner', 'rows=0 filter= dec=0 flag=false code= nested=0');
+        Observer.Expect('second global holder', 'rows=0 filter= dec=0 flag=false code= nested=0');
+        Observer.Expect('second global owner after holder write', 'rows=1 filter=No.: 5 dec=5.5 flag=true code=MARK nested=5');
+        Observer.Expect('second global holder after owner write', 'rows=2 filter=No.: 7 dec=7.5 flag=true code=MARK nested=7');
         Observer.Expect('owner only', 'rows=0 filter= dec=0 flag=false code= nested=0');
         Observer.Verify();
     end;
@@ -4667,6 +5845,18 @@ codeunit 64295 "COD ClearFace Tests"
         Observer.Expect('codeunit holder', 'rows=2 filter= dec=0 flag=false code= nested=0');
         Observer.Expect('codeunit owner after holder write', 'rows=3 filter=No.: 5 dec=5.5 flag=true code=MARK nested=5');
         Observer.Expect('codeunit holder after owner write', 'rows=4 filter=No.: 7 dec=7.5 flag=true code=MARK nested=7');
+        Observer.Expect('array element owner', 'rows=2 filter= dec=0 flag=false code= nested=0');
+        Observer.Expect('array element holder', 'rows=2 filter= dec=0 flag=false code= nested=0');
+        Observer.Expect('array element owner after holder write', 'rows=3 filter=No.: 5 dec=5.5 flag=true code=MARK nested=5');
+        Observer.Expect('array element holder after owner write', 'rows=4 filter=No.: 7 dec=7.5 flag=true code=MARK nested=7');
+        Observer.Expect('variant owner', 'rows=2 filter= dec=0 flag=false code= nested=0');
+        Observer.Expect('variant holder', 'rows=2 filter= dec=0 flag=false code= nested=0');
+        Observer.Expect('variant owner after holder write', 'rows=3 filter=No.: 5 dec=5.5 flag=true code=MARK nested=5');
+        Observer.Expect('variant holder after owner write', 'rows=4 filter=No.: 7 dec=7.5 flag=true code=MARK nested=7');
+        Observer.Expect('second global owner', 'rows=2 filter= dec=0 flag=false code= nested=0');
+        Observer.Expect('second global holder', 'rows=2 filter= dec=0 flag=false code= nested=0');
+        Observer.Expect('second global owner after holder write', 'rows=3 filter=No.: 5 dec=5.5 flag=true code=MARK nested=5');
+        Observer.Expect('second global holder after owner write', 'rows=4 filter=No.: 7 dec=7.5 flag=true code=MARK nested=7');
         Observer.Expect('owner only', 'rows=2 filter= dec=0 flag=false code= nested=0');
         Observer.Verify();
     end;
@@ -4718,6 +5908,18 @@ codeunit 64295 "COD ClearFace Tests"
         Observer.Expect('codeunit holder', 'rows=0 kind=0 int=0 label=store label');
         Observer.Expect('codeunit owner after holder write', 'rows=1 kind=2 int=5 label=store label');
         Observer.Expect('codeunit holder after owner write', 'rows=2 kind=2 int=7 label=store label');
+        Observer.Expect('array element owner', 'rows=0 kind=0 int=0 label=store label');
+        Observer.Expect('array element holder', 'rows=0 kind=0 int=0 label=store label');
+        Observer.Expect('array element owner after holder write', 'rows=1 kind=2 int=5 label=store label');
+        Observer.Expect('array element holder after owner write', 'rows=2 kind=2 int=7 label=store label');
+        Observer.Expect('variant owner', 'rows=0 kind=0 int=0 label=store label');
+        Observer.Expect('variant holder', 'rows=0 kind=0 int=0 label=store label');
+        Observer.Expect('variant owner after holder write', 'rows=1 kind=2 int=5 label=store label');
+        Observer.Expect('variant holder after owner write', 'rows=2 kind=2 int=7 label=store label');
+        Observer.Expect('second global owner', 'rows=0 kind=0 int=0 label=store label');
+        Observer.Expect('second global holder', 'rows=0 kind=0 int=0 label=store label');
+        Observer.Expect('second global owner after holder write', 'rows=1 kind=2 int=5 label=store label');
+        Observer.Expect('second global holder after owner write', 'rows=2 kind=2 int=7 label=store label');
         Observer.Expect('owner only', 'rows=0 kind=0 int=0 label=store label');
         Observer.Verify();
     end;
@@ -4769,6 +5971,18 @@ codeunit 64295 "COD ClearFace Tests"
         Observer.Expect('codeunit holder', 'rows=0 kind=0 int=0 label=store label');
         Observer.Expect('codeunit owner after holder write', 'rows=1 kind=2 int=5 label=store label');
         Observer.Expect('codeunit holder after owner write', 'rows=2 kind=2 int=7 label=store label');
+        Observer.Expect('array element owner', 'rows=0 kind=0 int=0 label=store label');
+        Observer.Expect('array element holder', 'rows=0 kind=0 int=0 label=store label');
+        Observer.Expect('array element owner after holder write', 'rows=1 kind=2 int=5 label=store label');
+        Observer.Expect('array element holder after owner write', 'rows=2 kind=2 int=7 label=store label');
+        Observer.Expect('variant owner', 'rows=0 kind=0 int=0 label=store label');
+        Observer.Expect('variant holder', 'rows=0 kind=0 int=0 label=store label');
+        Observer.Expect('variant owner after holder write', 'rows=1 kind=2 int=5 label=store label');
+        Observer.Expect('variant holder after owner write', 'rows=2 kind=2 int=7 label=store label');
+        Observer.Expect('second global owner', 'rows=0 kind=0 int=0 label=store label');
+        Observer.Expect('second global holder', 'rows=0 kind=0 int=0 label=store label');
+        Observer.Expect('second global owner after holder write', 'rows=1 kind=2 int=5 label=store label');
+        Observer.Expect('second global holder after owner write', 'rows=2 kind=2 int=7 label=store label');
         Observer.Expect('owner only', 'rows=0 kind=0 int=0 label=store label');
         Observer.Verify();
     end;
@@ -4820,6 +6034,18 @@ codeunit 64295 "COD ClearFace Tests"
         Observer.Expect('codeunit holder', 'rows=0 kind=0 int=0 label=store label');
         Observer.Expect('codeunit owner after holder write', 'rows=1 kind=2 int=5 label=store label');
         Observer.Expect('codeunit holder after owner write', 'rows=2 kind=2 int=7 label=store label');
+        Observer.Expect('array element owner', 'rows=0 kind=0 int=0 label=store label');
+        Observer.Expect('array element holder', 'rows=0 kind=0 int=0 label=store label');
+        Observer.Expect('array element owner after holder write', 'rows=1 kind=2 int=5 label=store label');
+        Observer.Expect('array element holder after owner write', 'rows=2 kind=2 int=7 label=store label');
+        Observer.Expect('variant owner', 'rows=0 kind=0 int=0 label=store label');
+        Observer.Expect('variant holder', 'rows=0 kind=0 int=0 label=store label');
+        Observer.Expect('variant owner after holder write', 'rows=1 kind=2 int=5 label=store label');
+        Observer.Expect('variant holder after owner write', 'rows=2 kind=2 int=7 label=store label');
+        Observer.Expect('second global owner', 'rows=0 kind=0 int=0 label=store label');
+        Observer.Expect('second global holder', 'rows=0 kind=0 int=0 label=store label');
+        Observer.Expect('second global owner after holder write', 'rows=1 kind=2 int=5 label=store label');
+        Observer.Expect('second global holder after owner write', 'rows=2 kind=2 int=7 label=store label');
         Observer.Expect('owner only', 'rows=0 kind=0 int=0 label=store label');
         Observer.Verify();
     end;
@@ -4871,6 +6097,18 @@ codeunit 64295 "COD ClearFace Tests"
         Observer.Expect('codeunit holder', 'rows=2 kind=0 int=0 label=store label');
         Observer.Expect('codeunit owner after holder write', 'rows=3 kind=2 int=5 label=store label');
         Observer.Expect('codeunit holder after owner write', 'rows=4 kind=2 int=7 label=store label');
+        Observer.Expect('array element owner', 'rows=2 kind=0 int=0 label=store label');
+        Observer.Expect('array element holder', 'rows=2 kind=0 int=0 label=store label');
+        Observer.Expect('array element owner after holder write', 'rows=3 kind=2 int=5 label=store label');
+        Observer.Expect('array element holder after owner write', 'rows=4 kind=2 int=7 label=store label');
+        Observer.Expect('variant owner', 'rows=2 kind=0 int=0 label=store label');
+        Observer.Expect('variant holder', 'rows=2 kind=0 int=0 label=store label');
+        Observer.Expect('variant owner after holder write', 'rows=3 kind=2 int=5 label=store label');
+        Observer.Expect('variant holder after owner write', 'rows=4 kind=2 int=7 label=store label');
+        Observer.Expect('second global owner', 'rows=2 kind=0 int=0 label=store label');
+        Observer.Expect('second global holder', 'rows=2 kind=0 int=0 label=store label');
+        Observer.Expect('second global owner after holder write', 'rows=3 kind=2 int=5 label=store label');
+        Observer.Expect('second global holder after owner write', 'rows=4 kind=2 int=7 label=store label');
         Observer.Expect('owner only', 'rows=2 kind=0 int=0 label=store label');
         Observer.Verify();
     end;
@@ -4919,10 +6157,15 @@ codeunit 64296 "COD ClearFace Test Owner" implements "COD ClearFace Owner"
 
     var
         Plus: Codeunit "COD ClearFace Plus";
+        SecondPlus: Codeunit "COD ClearFace Plus";
         Wrap: Codeunit "COD ClearFace Wrap";
+        SecondWrap: Codeunit "COD ClearFace Wrap";
         TwoDim: Codeunit "COD ClearFace TwoDim";
+        SecondTwoDim: Codeunit "COD ClearFace TwoDim";
         Reg: Codeunit "COD ClearFace Reg";
+        SecondReg: Codeunit "COD ClearFace Reg";
         Price: Codeunit "COD ClearFace Price";
+        SecondPrice: Codeunit "COD ClearFace Price";
 
     [Test]
     procedure ClearAll_TestOwner_PlusStore_Uncalled_EveryHolderSeesReset()
@@ -4970,6 +6213,18 @@ codeunit 64296 "COD ClearFace Test Owner" implements "COD ClearFace Owner"
         Observer.Expect('codeunit holder', 'rows=0 ref11=0 int1=0 n=0');
         Observer.Expect('codeunit owner after holder write', 'rows=1 ref11=75586 int1=5 n=5');
         Observer.Expect('codeunit holder after owner write', 'rows=2 ref11=75586 int1=7 n=7');
+        Observer.Expect('array element owner', 'rows=0 ref11=0 int1=0 n=0');
+        Observer.Expect('array element holder', 'rows=0 ref11=0 int1=0 n=0');
+        Observer.Expect('array element owner after holder write', 'rows=1 ref11=75586 int1=5 n=5');
+        Observer.Expect('array element holder after owner write', 'rows=2 ref11=75586 int1=7 n=7');
+        Observer.Expect('variant owner', 'rows=0 ref11=0 int1=0 n=0');
+        Observer.Expect('variant holder', 'rows=0 ref11=0 int1=0 n=0');
+        Observer.Expect('variant owner after holder write', 'rows=1 ref11=75586 int1=5 n=5');
+        Observer.Expect('variant holder after owner write', 'rows=2 ref11=75586 int1=7 n=7');
+        Observer.Expect('second global owner', 'rows=0 ref11=0 int1=0 n=0');
+        Observer.Expect('second global holder', 'rows=0 ref11=0 int1=0 n=0');
+        Observer.Expect('second global owner after holder write', 'rows=1 ref11=75586 int1=5 n=5');
+        Observer.Expect('second global holder after owner write', 'rows=2 ref11=75586 int1=7 n=7');
         Observer.Expect('owner only', 'rows=0 ref11=0 int1=0 n=0');
         Observer.Verify();
     end;
@@ -5020,6 +6275,18 @@ codeunit 64296 "COD ClearFace Test Owner" implements "COD ClearFace Owner"
         Observer.Expect('codeunit holder', 'rows=0 ref11=0 int1=0 n=0');
         Observer.Expect('codeunit owner after holder write', 'rows=1 ref11=75586 int1=5 n=5');
         Observer.Expect('codeunit holder after owner write', 'rows=2 ref11=75586 int1=7 n=7');
+        Observer.Expect('array element owner', 'rows=0 ref11=0 int1=0 n=0');
+        Observer.Expect('array element holder', 'rows=0 ref11=0 int1=0 n=0');
+        Observer.Expect('array element owner after holder write', 'rows=1 ref11=75586 int1=5 n=5');
+        Observer.Expect('array element holder after owner write', 'rows=2 ref11=75586 int1=7 n=7');
+        Observer.Expect('variant owner', 'rows=0 ref11=0 int1=0 n=0');
+        Observer.Expect('variant holder', 'rows=0 ref11=0 int1=0 n=0');
+        Observer.Expect('variant owner after holder write', 'rows=1 ref11=75586 int1=5 n=5');
+        Observer.Expect('variant holder after owner write', 'rows=2 ref11=75586 int1=7 n=7');
+        Observer.Expect('second global owner', 'rows=0 ref11=0 int1=0 n=0');
+        Observer.Expect('second global holder', 'rows=0 ref11=0 int1=0 n=0');
+        Observer.Expect('second global owner after holder write', 'rows=1 ref11=75586 int1=5 n=5');
+        Observer.Expect('second global holder after owner write', 'rows=2 ref11=75586 int1=7 n=7');
         Observer.Expect('owner only', 'rows=0 ref11=0 int1=0 n=0');
         Observer.Verify();
     end;
@@ -5070,6 +6337,18 @@ codeunit 64296 "COD ClearFace Test Owner" implements "COD ClearFace Owner"
         Observer.Expect('codeunit holder', 'rows=0 ref11=0 int1=0 n=0');
         Observer.Expect('codeunit owner after holder write', 'rows=1 ref11=75586 int1=5 n=5');
         Observer.Expect('codeunit holder after owner write', 'rows=2 ref11=75586 int1=7 n=7');
+        Observer.Expect('array element owner', 'rows=0 ref11=0 int1=0 n=0');
+        Observer.Expect('array element holder', 'rows=0 ref11=0 int1=0 n=0');
+        Observer.Expect('array element owner after holder write', 'rows=1 ref11=75586 int1=5 n=5');
+        Observer.Expect('array element holder after owner write', 'rows=2 ref11=75586 int1=7 n=7');
+        Observer.Expect('variant owner', 'rows=0 ref11=0 int1=0 n=0');
+        Observer.Expect('variant holder', 'rows=0 ref11=0 int1=0 n=0');
+        Observer.Expect('variant owner after holder write', 'rows=1 ref11=75586 int1=5 n=5');
+        Observer.Expect('variant holder after owner write', 'rows=2 ref11=75586 int1=7 n=7');
+        Observer.Expect('second global owner', 'rows=0 ref11=0 int1=0 n=0');
+        Observer.Expect('second global holder', 'rows=0 ref11=0 int1=0 n=0');
+        Observer.Expect('second global owner after holder write', 'rows=1 ref11=75586 int1=5 n=5');
+        Observer.Expect('second global holder after owner write', 'rows=2 ref11=75586 int1=7 n=7');
         Observer.Expect('owner only', 'rows=0 ref11=0 int1=0 n=0');
         Observer.Verify();
     end;
@@ -5120,6 +6399,18 @@ codeunit 64296 "COD ClearFace Test Owner" implements "COD ClearFace Owner"
         Observer.Expect('codeunit holder', 'rows=2 ref11=0 int1=0 n=0');
         Observer.Expect('codeunit owner after holder write', 'rows=3 ref11=75586 int1=5 n=5');
         Observer.Expect('codeunit holder after owner write', 'rows=4 ref11=75586 int1=7 n=7');
+        Observer.Expect('array element owner', 'rows=2 ref11=0 int1=0 n=0');
+        Observer.Expect('array element holder', 'rows=2 ref11=0 int1=0 n=0');
+        Observer.Expect('array element owner after holder write', 'rows=3 ref11=75586 int1=5 n=5');
+        Observer.Expect('array element holder after owner write', 'rows=4 ref11=75586 int1=7 n=7');
+        Observer.Expect('variant owner', 'rows=2 ref11=0 int1=0 n=0');
+        Observer.Expect('variant holder', 'rows=2 ref11=0 int1=0 n=0');
+        Observer.Expect('variant owner after holder write', 'rows=3 ref11=75586 int1=5 n=5');
+        Observer.Expect('variant holder after owner write', 'rows=4 ref11=75586 int1=7 n=7');
+        Observer.Expect('second global owner', 'rows=2 ref11=0 int1=0 n=0');
+        Observer.Expect('second global holder', 'rows=2 ref11=0 int1=0 n=0');
+        Observer.Expect('second global owner after holder write', 'rows=3 ref11=75586 int1=5 n=5');
+        Observer.Expect('second global holder after owner write', 'rows=4 ref11=75586 int1=7 n=7');
         Observer.Expect('owner only', 'rows=2 ref11=0 int1=0 n=0');
         Observer.Verify();
     end;
@@ -5170,6 +6461,18 @@ codeunit 64296 "COD ClearFace Test Owner" implements "COD ClearFace Owner"
         Observer.Expect('codeunit holder', 'rows=0 ref11=0 refrows=- ref23=0 int1=0 int3=0 n=0');
         Observer.Expect('codeunit owner after holder write', 'rows=1 ref11=75586 refrows=1 ref23=0 int1=5 int3=0 n=5');
         Observer.Expect('codeunit holder after owner write', 'rows=2 ref11=75586 refrows=2 ref23=0 int1=7 int3=0 n=7');
+        Observer.Expect('array element owner', 'rows=0 ref11=0 refrows=- ref23=0 int1=0 int3=0 n=0');
+        Observer.Expect('array element holder', 'rows=0 ref11=0 refrows=- ref23=0 int1=0 int3=0 n=0');
+        Observer.Expect('array element owner after holder write', 'rows=1 ref11=75586 refrows=1 ref23=0 int1=5 int3=0 n=5');
+        Observer.Expect('array element holder after owner write', 'rows=2 ref11=75586 refrows=2 ref23=0 int1=7 int3=0 n=7');
+        Observer.Expect('variant owner', 'rows=0 ref11=0 refrows=- ref23=0 int1=0 int3=0 n=0');
+        Observer.Expect('variant holder', 'rows=0 ref11=0 refrows=- ref23=0 int1=0 int3=0 n=0');
+        Observer.Expect('variant owner after holder write', 'rows=1 ref11=75586 refrows=1 ref23=0 int1=5 int3=0 n=5');
+        Observer.Expect('variant holder after owner write', 'rows=2 ref11=75586 refrows=2 ref23=0 int1=7 int3=0 n=7');
+        Observer.Expect('second global owner', 'rows=0 ref11=0 refrows=- ref23=0 int1=0 int3=0 n=0');
+        Observer.Expect('second global holder', 'rows=0 ref11=0 refrows=- ref23=0 int1=0 int3=0 n=0');
+        Observer.Expect('second global owner after holder write', 'rows=1 ref11=75586 refrows=1 ref23=0 int1=5 int3=0 n=5');
+        Observer.Expect('second global holder after owner write', 'rows=2 ref11=75586 refrows=2 ref23=0 int1=7 int3=0 n=7');
         Observer.Expect('owner only', 'rows=0 ref11=0 refrows=- ref23=0 int1=0 int3=0 n=0');
         Observer.Verify();
     end;
@@ -5220,6 +6523,18 @@ codeunit 64296 "COD ClearFace Test Owner" implements "COD ClearFace Owner"
         Observer.Expect('codeunit holder', 'rows=0 ref11=0 refrows=- ref23=0 int1=0 int3=0 n=0');
         Observer.Expect('codeunit owner after holder write', 'rows=1 ref11=75586 refrows=1 ref23=0 int1=5 int3=0 n=5');
         Observer.Expect('codeunit holder after owner write', 'rows=2 ref11=75586 refrows=2 ref23=0 int1=7 int3=0 n=7');
+        Observer.Expect('array element owner', 'rows=0 ref11=0 refrows=- ref23=0 int1=0 int3=0 n=0');
+        Observer.Expect('array element holder', 'rows=0 ref11=0 refrows=- ref23=0 int1=0 int3=0 n=0');
+        Observer.Expect('array element owner after holder write', 'rows=1 ref11=75586 refrows=1 ref23=0 int1=5 int3=0 n=5');
+        Observer.Expect('array element holder after owner write', 'rows=2 ref11=75586 refrows=2 ref23=0 int1=7 int3=0 n=7');
+        Observer.Expect('variant owner', 'rows=0 ref11=0 refrows=- ref23=0 int1=0 int3=0 n=0');
+        Observer.Expect('variant holder', 'rows=0 ref11=0 refrows=- ref23=0 int1=0 int3=0 n=0');
+        Observer.Expect('variant owner after holder write', 'rows=1 ref11=75586 refrows=1 ref23=0 int1=5 int3=0 n=5');
+        Observer.Expect('variant holder after owner write', 'rows=2 ref11=75586 refrows=2 ref23=0 int1=7 int3=0 n=7');
+        Observer.Expect('second global owner', 'rows=0 ref11=0 refrows=- ref23=0 int1=0 int3=0 n=0');
+        Observer.Expect('second global holder', 'rows=0 ref11=0 refrows=- ref23=0 int1=0 int3=0 n=0');
+        Observer.Expect('second global owner after holder write', 'rows=1 ref11=75586 refrows=1 ref23=0 int1=5 int3=0 n=5');
+        Observer.Expect('second global holder after owner write', 'rows=2 ref11=75586 refrows=2 ref23=0 int1=7 int3=0 n=7');
         Observer.Expect('owner only', 'rows=0 ref11=0 refrows=- ref23=0 int1=0 int3=0 n=0');
         Observer.Verify();
     end;
@@ -5270,6 +6585,18 @@ codeunit 64296 "COD ClearFace Test Owner" implements "COD ClearFace Owner"
         Observer.Expect('codeunit holder', 'rows=0 ref11=0 refrows=- ref23=0 int1=0 int3=0 n=0');
         Observer.Expect('codeunit owner after holder write', 'rows=1 ref11=75586 refrows=1 ref23=0 int1=5 int3=0 n=5');
         Observer.Expect('codeunit holder after owner write', 'rows=2 ref11=75586 refrows=2 ref23=0 int1=7 int3=0 n=7');
+        Observer.Expect('array element owner', 'rows=0 ref11=0 refrows=- ref23=0 int1=0 int3=0 n=0');
+        Observer.Expect('array element holder', 'rows=0 ref11=0 refrows=- ref23=0 int1=0 int3=0 n=0');
+        Observer.Expect('array element owner after holder write', 'rows=1 ref11=75586 refrows=1 ref23=0 int1=5 int3=0 n=5');
+        Observer.Expect('array element holder after owner write', 'rows=2 ref11=75586 refrows=2 ref23=0 int1=7 int3=0 n=7');
+        Observer.Expect('variant owner', 'rows=0 ref11=0 refrows=- ref23=0 int1=0 int3=0 n=0');
+        Observer.Expect('variant holder', 'rows=0 ref11=0 refrows=- ref23=0 int1=0 int3=0 n=0');
+        Observer.Expect('variant owner after holder write', 'rows=1 ref11=75586 refrows=1 ref23=0 int1=5 int3=0 n=5');
+        Observer.Expect('variant holder after owner write', 'rows=2 ref11=75586 refrows=2 ref23=0 int1=7 int3=0 n=7');
+        Observer.Expect('second global owner', 'rows=0 ref11=0 refrows=- ref23=0 int1=0 int3=0 n=0');
+        Observer.Expect('second global holder', 'rows=0 ref11=0 refrows=- ref23=0 int1=0 int3=0 n=0');
+        Observer.Expect('second global owner after holder write', 'rows=1 ref11=75586 refrows=1 ref23=0 int1=5 int3=0 n=5');
+        Observer.Expect('second global holder after owner write', 'rows=2 ref11=75586 refrows=2 ref23=0 int1=7 int3=0 n=7');
         Observer.Expect('owner only', 'rows=0 ref11=0 refrows=- ref23=0 int1=0 int3=0 n=0');
         Observer.Verify();
     end;
@@ -5320,6 +6647,18 @@ codeunit 64296 "COD ClearFace Test Owner" implements "COD ClearFace Owner"
         Observer.Expect('codeunit holder', 'rows=2 ref11=0 refrows=- ref23=0 int1=0 int3=0 n=0');
         Observer.Expect('codeunit owner after holder write', 'rows=3 ref11=75586 refrows=1 ref23=0 int1=5 int3=0 n=5');
         Observer.Expect('codeunit holder after owner write', 'rows=4 ref11=75586 refrows=2 ref23=0 int1=7 int3=0 n=7');
+        Observer.Expect('array element owner', 'rows=2 ref11=0 refrows=- ref23=0 int1=0 int3=0 n=0');
+        Observer.Expect('array element holder', 'rows=2 ref11=0 refrows=- ref23=0 int1=0 int3=0 n=0');
+        Observer.Expect('array element owner after holder write', 'rows=3 ref11=75586 refrows=1 ref23=0 int1=5 int3=0 n=5');
+        Observer.Expect('array element holder after owner write', 'rows=4 ref11=75586 refrows=2 ref23=0 int1=7 int3=0 n=7');
+        Observer.Expect('variant owner', 'rows=2 ref11=0 refrows=- ref23=0 int1=0 int3=0 n=0');
+        Observer.Expect('variant holder', 'rows=2 ref11=0 refrows=- ref23=0 int1=0 int3=0 n=0');
+        Observer.Expect('variant owner after holder write', 'rows=3 ref11=75586 refrows=1 ref23=0 int1=5 int3=0 n=5');
+        Observer.Expect('variant holder after owner write', 'rows=4 ref11=75586 refrows=2 ref23=0 int1=7 int3=0 n=7');
+        Observer.Expect('second global owner', 'rows=2 ref11=0 refrows=- ref23=0 int1=0 int3=0 n=0');
+        Observer.Expect('second global holder', 'rows=2 ref11=0 refrows=- ref23=0 int1=0 int3=0 n=0');
+        Observer.Expect('second global owner after holder write', 'rows=3 ref11=75586 refrows=1 ref23=0 int1=5 int3=0 n=5');
+        Observer.Expect('second global holder after owner write', 'rows=4 ref11=75586 refrows=2 ref23=0 int1=7 int3=0 n=7');
         Observer.Expect('owner only', 'rows=2 ref11=0 refrows=- ref23=0 int1=0 int3=0 n=0');
         Observer.Verify();
     end;
@@ -5370,6 +6709,18 @@ codeunit 64296 "COD ClearFace Test Owner" implements "COD ClearFace Owner"
         Observer.Expect('codeunit holder', 'rows=0 int1=0');
         Observer.Expect('codeunit owner after holder write', 'rows=1 int1=5');
         Observer.Expect('codeunit holder after owner write', 'rows=2 int1=7');
+        Observer.Expect('array element owner', 'rows=0 int1=0');
+        Observer.Expect('array element holder', 'rows=0 int1=0');
+        Observer.Expect('array element owner after holder write', 'rows=1 int1=5');
+        Observer.Expect('array element holder after owner write', 'rows=2 int1=7');
+        Observer.Expect('variant owner', 'rows=0 int1=0');
+        Observer.Expect('variant holder', 'rows=0 int1=0');
+        Observer.Expect('variant owner after holder write', 'rows=1 int1=5');
+        Observer.Expect('variant holder after owner write', 'rows=2 int1=7');
+        Observer.Expect('second global owner', 'rows=0 int1=0');
+        Observer.Expect('second global holder', 'rows=0 int1=0');
+        Observer.Expect('second global owner after holder write', 'rows=1 int1=5');
+        Observer.Expect('second global holder after owner write', 'rows=2 int1=7');
         Observer.Expect('owner only', 'rows=0 int1=0');
         Observer.Verify();
     end;
@@ -5420,6 +6771,18 @@ codeunit 64296 "COD ClearFace Test Owner" implements "COD ClearFace Owner"
         Observer.Expect('codeunit holder', 'rows=0 int1=0');
         Observer.Expect('codeunit owner after holder write', 'rows=1 int1=5');
         Observer.Expect('codeunit holder after owner write', 'rows=2 int1=7');
+        Observer.Expect('array element owner', 'rows=0 int1=0');
+        Observer.Expect('array element holder', 'rows=0 int1=0');
+        Observer.Expect('array element owner after holder write', 'rows=1 int1=5');
+        Observer.Expect('array element holder after owner write', 'rows=2 int1=7');
+        Observer.Expect('variant owner', 'rows=0 int1=0');
+        Observer.Expect('variant holder', 'rows=0 int1=0');
+        Observer.Expect('variant owner after holder write', 'rows=1 int1=5');
+        Observer.Expect('variant holder after owner write', 'rows=2 int1=7');
+        Observer.Expect('second global owner', 'rows=0 int1=0');
+        Observer.Expect('second global holder', 'rows=0 int1=0');
+        Observer.Expect('second global owner after holder write', 'rows=1 int1=5');
+        Observer.Expect('second global holder after owner write', 'rows=2 int1=7');
         Observer.Expect('owner only', 'rows=0 int1=0');
         Observer.Verify();
     end;
@@ -5470,6 +6833,18 @@ codeunit 64296 "COD ClearFace Test Owner" implements "COD ClearFace Owner"
         Observer.Expect('codeunit holder', 'rows=0 int1=0');
         Observer.Expect('codeunit owner after holder write', 'rows=1 int1=5');
         Observer.Expect('codeunit holder after owner write', 'rows=2 int1=7');
+        Observer.Expect('array element owner', 'rows=0 int1=0');
+        Observer.Expect('array element holder', 'rows=0 int1=0');
+        Observer.Expect('array element owner after holder write', 'rows=1 int1=5');
+        Observer.Expect('array element holder after owner write', 'rows=2 int1=7');
+        Observer.Expect('variant owner', 'rows=0 int1=0');
+        Observer.Expect('variant holder', 'rows=0 int1=0');
+        Observer.Expect('variant owner after holder write', 'rows=1 int1=5');
+        Observer.Expect('variant holder after owner write', 'rows=2 int1=7');
+        Observer.Expect('second global owner', 'rows=0 int1=0');
+        Observer.Expect('second global holder', 'rows=0 int1=0');
+        Observer.Expect('second global owner after holder write', 'rows=1 int1=5');
+        Observer.Expect('second global holder after owner write', 'rows=2 int1=7');
         Observer.Expect('owner only', 'rows=0 int1=0');
         Observer.Verify();
     end;
@@ -5520,6 +6895,18 @@ codeunit 64296 "COD ClearFace Test Owner" implements "COD ClearFace Owner"
         Observer.Expect('codeunit holder', 'rows=2 int1=0');
         Observer.Expect('codeunit owner after holder write', 'rows=3 int1=5');
         Observer.Expect('codeunit holder after owner write', 'rows=4 int1=7');
+        Observer.Expect('array element owner', 'rows=2 int1=0');
+        Observer.Expect('array element holder', 'rows=2 int1=0');
+        Observer.Expect('array element owner after holder write', 'rows=3 int1=5');
+        Observer.Expect('array element holder after owner write', 'rows=4 int1=7');
+        Observer.Expect('variant owner', 'rows=2 int1=0');
+        Observer.Expect('variant holder', 'rows=2 int1=0');
+        Observer.Expect('variant owner after holder write', 'rows=3 int1=5');
+        Observer.Expect('variant holder after owner write', 'rows=4 int1=7');
+        Observer.Expect('second global owner', 'rows=2 int1=0');
+        Observer.Expect('second global holder', 'rows=2 int1=0');
+        Observer.Expect('second global owner after holder write', 'rows=3 int1=5');
+        Observer.Expect('second global holder after owner write', 'rows=4 int1=7');
         Observer.Expect('owner only', 'rows=2 int1=0');
         Observer.Verify();
     end;
@@ -5570,6 +6957,18 @@ codeunit 64296 "COD ClearFace Test Owner" implements "COD ClearFace Owner"
         Observer.Expect('codeunit holder', 'rows=0 filter= dec=0 flag=false code= nested=0');
         Observer.Expect('codeunit owner after holder write', 'rows=1 filter=No.: 5 dec=5.5 flag=true code=MARK nested=5');
         Observer.Expect('codeunit holder after owner write', 'rows=2 filter=No.: 7 dec=7.5 flag=true code=MARK nested=7');
+        Observer.Expect('array element owner', 'rows=0 filter= dec=0 flag=false code= nested=0');
+        Observer.Expect('array element holder', 'rows=0 filter= dec=0 flag=false code= nested=0');
+        Observer.Expect('array element owner after holder write', 'rows=1 filter=No.: 5 dec=5.5 flag=true code=MARK nested=5');
+        Observer.Expect('array element holder after owner write', 'rows=2 filter=No.: 7 dec=7.5 flag=true code=MARK nested=7');
+        Observer.Expect('variant owner', 'rows=0 filter= dec=0 flag=false code= nested=0');
+        Observer.Expect('variant holder', 'rows=0 filter= dec=0 flag=false code= nested=0');
+        Observer.Expect('variant owner after holder write', 'rows=1 filter=No.: 5 dec=5.5 flag=true code=MARK nested=5');
+        Observer.Expect('variant holder after owner write', 'rows=2 filter=No.: 7 dec=7.5 flag=true code=MARK nested=7');
+        Observer.Expect('second global owner', 'rows=0 filter= dec=0 flag=false code= nested=0');
+        Observer.Expect('second global holder', 'rows=0 filter= dec=0 flag=false code= nested=0');
+        Observer.Expect('second global owner after holder write', 'rows=1 filter=No.: 5 dec=5.5 flag=true code=MARK nested=5');
+        Observer.Expect('second global holder after owner write', 'rows=2 filter=No.: 7 dec=7.5 flag=true code=MARK nested=7');
         Observer.Expect('owner only', 'rows=0 filter= dec=0 flag=false code= nested=0');
         Observer.Verify();
     end;
@@ -5620,6 +7019,18 @@ codeunit 64296 "COD ClearFace Test Owner" implements "COD ClearFace Owner"
         Observer.Expect('codeunit holder', 'rows=0 filter= dec=0 flag=false code= nested=0');
         Observer.Expect('codeunit owner after holder write', 'rows=1 filter=No.: 5 dec=5.5 flag=true code=MARK nested=5');
         Observer.Expect('codeunit holder after owner write', 'rows=2 filter=No.: 7 dec=7.5 flag=true code=MARK nested=7');
+        Observer.Expect('array element owner', 'rows=0 filter= dec=0 flag=false code= nested=0');
+        Observer.Expect('array element holder', 'rows=0 filter= dec=0 flag=false code= nested=0');
+        Observer.Expect('array element owner after holder write', 'rows=1 filter=No.: 5 dec=5.5 flag=true code=MARK nested=5');
+        Observer.Expect('array element holder after owner write', 'rows=2 filter=No.: 7 dec=7.5 flag=true code=MARK nested=7');
+        Observer.Expect('variant owner', 'rows=0 filter= dec=0 flag=false code= nested=0');
+        Observer.Expect('variant holder', 'rows=0 filter= dec=0 flag=false code= nested=0');
+        Observer.Expect('variant owner after holder write', 'rows=1 filter=No.: 5 dec=5.5 flag=true code=MARK nested=5');
+        Observer.Expect('variant holder after owner write', 'rows=2 filter=No.: 7 dec=7.5 flag=true code=MARK nested=7');
+        Observer.Expect('second global owner', 'rows=0 filter= dec=0 flag=false code= nested=0');
+        Observer.Expect('second global holder', 'rows=0 filter= dec=0 flag=false code= nested=0');
+        Observer.Expect('second global owner after holder write', 'rows=1 filter=No.: 5 dec=5.5 flag=true code=MARK nested=5');
+        Observer.Expect('second global holder after owner write', 'rows=2 filter=No.: 7 dec=7.5 flag=true code=MARK nested=7');
         Observer.Expect('owner only', 'rows=0 filter= dec=0 flag=false code= nested=0');
         Observer.Verify();
     end;
@@ -5670,6 +7081,18 @@ codeunit 64296 "COD ClearFace Test Owner" implements "COD ClearFace Owner"
         Observer.Expect('codeunit holder', 'rows=0 filter= dec=0 flag=false code= nested=0');
         Observer.Expect('codeunit owner after holder write', 'rows=1 filter=No.: 5 dec=5.5 flag=true code=MARK nested=5');
         Observer.Expect('codeunit holder after owner write', 'rows=2 filter=No.: 7 dec=7.5 flag=true code=MARK nested=7');
+        Observer.Expect('array element owner', 'rows=0 filter= dec=0 flag=false code= nested=0');
+        Observer.Expect('array element holder', 'rows=0 filter= dec=0 flag=false code= nested=0');
+        Observer.Expect('array element owner after holder write', 'rows=1 filter=No.: 5 dec=5.5 flag=true code=MARK nested=5');
+        Observer.Expect('array element holder after owner write', 'rows=2 filter=No.: 7 dec=7.5 flag=true code=MARK nested=7');
+        Observer.Expect('variant owner', 'rows=0 filter= dec=0 flag=false code= nested=0');
+        Observer.Expect('variant holder', 'rows=0 filter= dec=0 flag=false code= nested=0');
+        Observer.Expect('variant owner after holder write', 'rows=1 filter=No.: 5 dec=5.5 flag=true code=MARK nested=5');
+        Observer.Expect('variant holder after owner write', 'rows=2 filter=No.: 7 dec=7.5 flag=true code=MARK nested=7');
+        Observer.Expect('second global owner', 'rows=0 filter= dec=0 flag=false code= nested=0');
+        Observer.Expect('second global holder', 'rows=0 filter= dec=0 flag=false code= nested=0');
+        Observer.Expect('second global owner after holder write', 'rows=1 filter=No.: 5 dec=5.5 flag=true code=MARK nested=5');
+        Observer.Expect('second global holder after owner write', 'rows=2 filter=No.: 7 dec=7.5 flag=true code=MARK nested=7');
         Observer.Expect('owner only', 'rows=0 filter= dec=0 flag=false code= nested=0');
         Observer.Verify();
     end;
@@ -5720,6 +7143,18 @@ codeunit 64296 "COD ClearFace Test Owner" implements "COD ClearFace Owner"
         Observer.Expect('codeunit holder', 'rows=2 filter= dec=0 flag=false code= nested=0');
         Observer.Expect('codeunit owner after holder write', 'rows=3 filter=No.: 5 dec=5.5 flag=true code=MARK nested=5');
         Observer.Expect('codeunit holder after owner write', 'rows=4 filter=No.: 7 dec=7.5 flag=true code=MARK nested=7');
+        Observer.Expect('array element owner', 'rows=2 filter= dec=0 flag=false code= nested=0');
+        Observer.Expect('array element holder', 'rows=2 filter= dec=0 flag=false code= nested=0');
+        Observer.Expect('array element owner after holder write', 'rows=3 filter=No.: 5 dec=5.5 flag=true code=MARK nested=5');
+        Observer.Expect('array element holder after owner write', 'rows=4 filter=No.: 7 dec=7.5 flag=true code=MARK nested=7');
+        Observer.Expect('variant owner', 'rows=2 filter= dec=0 flag=false code= nested=0');
+        Observer.Expect('variant holder', 'rows=2 filter= dec=0 flag=false code= nested=0');
+        Observer.Expect('variant owner after holder write', 'rows=3 filter=No.: 5 dec=5.5 flag=true code=MARK nested=5');
+        Observer.Expect('variant holder after owner write', 'rows=4 filter=No.: 7 dec=7.5 flag=true code=MARK nested=7');
+        Observer.Expect('second global owner', 'rows=2 filter= dec=0 flag=false code= nested=0');
+        Observer.Expect('second global holder', 'rows=2 filter= dec=0 flag=false code= nested=0');
+        Observer.Expect('second global owner after holder write', 'rows=3 filter=No.: 5 dec=5.5 flag=true code=MARK nested=5');
+        Observer.Expect('second global holder after owner write', 'rows=4 filter=No.: 7 dec=7.5 flag=true code=MARK nested=7');
         Observer.Expect('owner only', 'rows=2 filter= dec=0 flag=false code= nested=0');
         Observer.Verify();
     end;
@@ -5770,6 +7205,18 @@ codeunit 64296 "COD ClearFace Test Owner" implements "COD ClearFace Owner"
         Observer.Expect('codeunit holder', 'rows=0 kind=0 int=0 label=store label');
         Observer.Expect('codeunit owner after holder write', 'rows=1 kind=2 int=5 label=store label');
         Observer.Expect('codeunit holder after owner write', 'rows=2 kind=2 int=7 label=store label');
+        Observer.Expect('array element owner', 'rows=0 kind=0 int=0 label=store label');
+        Observer.Expect('array element holder', 'rows=0 kind=0 int=0 label=store label');
+        Observer.Expect('array element owner after holder write', 'rows=1 kind=2 int=5 label=store label');
+        Observer.Expect('array element holder after owner write', 'rows=2 kind=2 int=7 label=store label');
+        Observer.Expect('variant owner', 'rows=0 kind=0 int=0 label=store label');
+        Observer.Expect('variant holder', 'rows=0 kind=0 int=0 label=store label');
+        Observer.Expect('variant owner after holder write', 'rows=1 kind=2 int=5 label=store label');
+        Observer.Expect('variant holder after owner write', 'rows=2 kind=2 int=7 label=store label');
+        Observer.Expect('second global owner', 'rows=0 kind=0 int=0 label=store label');
+        Observer.Expect('second global holder', 'rows=0 kind=0 int=0 label=store label');
+        Observer.Expect('second global owner after holder write', 'rows=1 kind=2 int=5 label=store label');
+        Observer.Expect('second global holder after owner write', 'rows=2 kind=2 int=7 label=store label');
         Observer.Expect('owner only', 'rows=0 kind=0 int=0 label=store label');
         Observer.Verify();
     end;
@@ -5820,6 +7267,18 @@ codeunit 64296 "COD ClearFace Test Owner" implements "COD ClearFace Owner"
         Observer.Expect('codeunit holder', 'rows=0 kind=0 int=0 label=store label');
         Observer.Expect('codeunit owner after holder write', 'rows=1 kind=2 int=5 label=store label');
         Observer.Expect('codeunit holder after owner write', 'rows=2 kind=2 int=7 label=store label');
+        Observer.Expect('array element owner', 'rows=0 kind=0 int=0 label=store label');
+        Observer.Expect('array element holder', 'rows=0 kind=0 int=0 label=store label');
+        Observer.Expect('array element owner after holder write', 'rows=1 kind=2 int=5 label=store label');
+        Observer.Expect('array element holder after owner write', 'rows=2 kind=2 int=7 label=store label');
+        Observer.Expect('variant owner', 'rows=0 kind=0 int=0 label=store label');
+        Observer.Expect('variant holder', 'rows=0 kind=0 int=0 label=store label');
+        Observer.Expect('variant owner after holder write', 'rows=1 kind=2 int=5 label=store label');
+        Observer.Expect('variant holder after owner write', 'rows=2 kind=2 int=7 label=store label');
+        Observer.Expect('second global owner', 'rows=0 kind=0 int=0 label=store label');
+        Observer.Expect('second global holder', 'rows=0 kind=0 int=0 label=store label');
+        Observer.Expect('second global owner after holder write', 'rows=1 kind=2 int=5 label=store label');
+        Observer.Expect('second global holder after owner write', 'rows=2 kind=2 int=7 label=store label');
         Observer.Expect('owner only', 'rows=0 kind=0 int=0 label=store label');
         Observer.Verify();
     end;
@@ -5870,6 +7329,18 @@ codeunit 64296 "COD ClearFace Test Owner" implements "COD ClearFace Owner"
         Observer.Expect('codeunit holder', 'rows=0 kind=0 int=0 label=store label');
         Observer.Expect('codeunit owner after holder write', 'rows=1 kind=2 int=5 label=store label');
         Observer.Expect('codeunit holder after owner write', 'rows=2 kind=2 int=7 label=store label');
+        Observer.Expect('array element owner', 'rows=0 kind=0 int=0 label=store label');
+        Observer.Expect('array element holder', 'rows=0 kind=0 int=0 label=store label');
+        Observer.Expect('array element owner after holder write', 'rows=1 kind=2 int=5 label=store label');
+        Observer.Expect('array element holder after owner write', 'rows=2 kind=2 int=7 label=store label');
+        Observer.Expect('variant owner', 'rows=0 kind=0 int=0 label=store label');
+        Observer.Expect('variant holder', 'rows=0 kind=0 int=0 label=store label');
+        Observer.Expect('variant owner after holder write', 'rows=1 kind=2 int=5 label=store label');
+        Observer.Expect('variant holder after owner write', 'rows=2 kind=2 int=7 label=store label');
+        Observer.Expect('second global owner', 'rows=0 kind=0 int=0 label=store label');
+        Observer.Expect('second global holder', 'rows=0 kind=0 int=0 label=store label');
+        Observer.Expect('second global owner after holder write', 'rows=1 kind=2 int=5 label=store label');
+        Observer.Expect('second global holder after owner write', 'rows=2 kind=2 int=7 label=store label');
         Observer.Expect('owner only', 'rows=0 kind=0 int=0 label=store label');
         Observer.Verify();
     end;
@@ -5920,6 +7391,18 @@ codeunit 64296 "COD ClearFace Test Owner" implements "COD ClearFace Owner"
         Observer.Expect('codeunit holder', 'rows=2 kind=0 int=0 label=store label');
         Observer.Expect('codeunit owner after holder write', 'rows=3 kind=2 int=5 label=store label');
         Observer.Expect('codeunit holder after owner write', 'rows=4 kind=2 int=7 label=store label');
+        Observer.Expect('array element owner', 'rows=2 kind=0 int=0 label=store label');
+        Observer.Expect('array element holder', 'rows=2 kind=0 int=0 label=store label');
+        Observer.Expect('array element owner after holder write', 'rows=3 kind=2 int=5 label=store label');
+        Observer.Expect('array element holder after owner write', 'rows=4 kind=2 int=7 label=store label');
+        Observer.Expect('variant owner', 'rows=2 kind=0 int=0 label=store label');
+        Observer.Expect('variant holder', 'rows=2 kind=0 int=0 label=store label');
+        Observer.Expect('variant owner after holder write', 'rows=3 kind=2 int=5 label=store label');
+        Observer.Expect('variant holder after owner write', 'rows=4 kind=2 int=7 label=store label');
+        Observer.Expect('second global owner', 'rows=2 kind=0 int=0 label=store label');
+        Observer.Expect('second global holder', 'rows=2 kind=0 int=0 label=store label');
+        Observer.Expect('second global owner after holder write', 'rows=3 kind=2 int=5 label=store label');
+        Observer.Expect('second global holder after owner write', 'rows=4 kind=2 int=7 label=store label');
         Observer.Expect('owner only', 'rows=2 kind=0 int=0 label=store label');
         Observer.Verify();
     end;
@@ -5962,10 +7445,15 @@ codeunit 64296 "COD ClearFace Test Owner" implements "COD ClearFace Owner"
     procedure Fresh(S: Integer; var I: Interface "COD ClearFace Store")
     begin
         Clear(Plus);
+        Clear(SecondPlus);
         Clear(Wrap);
+        Clear(SecondWrap);
         Clear(TwoDim);
+        Clear(SecondTwoDim);
         Clear(Reg);
+        Clear(SecondReg);
         Clear(Price);
+        Clear(SecondPrice);
         case S of
             1:
                 I := Plus;
@@ -5983,10 +7471,15 @@ codeunit 64296 "COD ClearFace Test Owner" implements "COD ClearFace Owner"
     procedure FreshCodeunit(S: Integer; var Plus2: Codeunit "COD ClearFace Plus"; var Wrap2: Codeunit "COD ClearFace Wrap"; var TwoDim2: Codeunit "COD ClearFace TwoDim"; var Reg2: Codeunit "COD ClearFace Reg"; var Price2: Codeunit "COD ClearFace Price")
     begin
         Clear(Plus);
+        Clear(SecondPlus);
         Clear(Wrap);
+        Clear(SecondWrap);
         Clear(TwoDim);
+        Clear(SecondTwoDim);
         Clear(Reg);
+        Clear(SecondReg);
         Clear(Price);
+        Clear(SecondPrice);
         case S of
             1:
                 Plus2 := Plus;
@@ -6035,6 +7528,38 @@ codeunit 64296 "COD ClearFace Test Owner" implements "COD ClearFace Owner"
                 exit(Reg.State());
             5:
                 exit(Price.State());
+        end;
+    end;
+
+    procedure ShareWithSecond(S: Integer)
+    begin
+        case S of
+            1:
+                SecondPlus := Plus;
+            2:
+                SecondWrap := Wrap;
+            3:
+                SecondTwoDim := TwoDim;
+            4:
+                SecondReg := Reg;
+            5:
+                SecondPrice := Price;
+        end;
+    end;
+
+    procedure Second(S: Integer): Interface "COD ClearFace Store"
+    begin
+        case S of
+            1:
+                exit(SecondPlus);
+            2:
+                exit(SecondWrap);
+            3:
+                exit(SecondTwoDim);
+            4:
+                exit(SecondReg);
+            5:
+                exit(SecondPrice);
         end;
     end;
 }
