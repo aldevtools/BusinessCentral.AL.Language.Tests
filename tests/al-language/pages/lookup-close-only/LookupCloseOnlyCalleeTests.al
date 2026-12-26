@@ -11,7 +11,11 @@
 //   so, o, c, p, sf.
 // A Prop_* reading is shorter: l= h= ref= rows= | c= rows=, with no s=, key=, set= or log=. A row there reads as "No." followed by the looked-up
 //   field when that is not empty.
-// Every expected value is a guess; the corpus CI run of this file is the measurement. The reason of each guess stands above its test.
+// Measured by corpus CI as of commit 7f7f016498, the same on BC 27.5, 28.5 and 29.0; what BC does stands above each test. In short:
+//   - A value a trigger assigns to the looked-up field or to another field stays, and is written with the row.
+//   - A key set on a stored row does not stick: no error, the page shows the old key and nothing is renamed.
+//   - An OnValidate that assigns the key leaves the old key, and nothing is saved at List.Close().
+//   - An OnValidate that raises an error: the subscriber catches it, and Lookup() still raises TestValidation.
 // BC versions: 27, 28, 29
 
 codeunit 51547 "LKV Lookup Callee Tests"
@@ -33,7 +37,7 @@ codeunit 51547 "LKV Lookup Callee Tests"
         Mode: Integer;
         SetOutcome: Text;
 
-    // Guess: a stored row is written at List.Close(), and the value assigned in OnValidate stays on the record.
+    // BC: the value assigned in OnValidate stays and the row is written at List.Close().
     [Test]
     [HandlerFunctions('H_Raise')]
     procedure SetAssignsLookedUp_Stored()
@@ -58,11 +62,11 @@ codeunit 51547 "LKV Lookup Callee Tests"
         Reading += ' | c=' + Outcome(TryClose_Host());
         Reading += ' rows=' + Rows_Host() + ' log=' + Log.Take();
         Observer.Observe('reading', Reading);
-        Observer.Expect('reading', 'l=none h=1 s=none ref=C2 key=H1 set=a rows=1:H1 log=vSR | c=none rows=1:H1 ref=C2 sr=a log=pMod,tMod'); // guess
+        Observer.Expect('reading', 'l=none h=1 s=none ref=C2 key=H1 set=a rows=1:H1 log=vSR | c=none rows=1:H1 ref=C2 sr=a log=pMod,tMod');
         Observer.Verify();
     end;
 
-    // Guess: the row is inserted while the value is set, as measured for a plain field, and written again at close.
+    // BC: the row is inserted before OnValidate runs, and the assigned value is written at List.Close().
     [Test]
     [HandlerFunctions('H_Raise')]
     procedure SetAssignsLookedUp_NewTypedKey()
@@ -85,11 +89,11 @@ codeunit 51547 "LKV Lookup Callee Tests"
         Reading += ' rows=' + Rows_Host() + ' log=' + Log.Take();
         Observer.Observe('reading', Reading);
         Observer.Expect('key set', 'none');
-        Observer.Expect('reading', 'l=none h=1 s=none ref=C2 key=N1 set=a rows=1:N1 log=pIns,tIns,vSR | c=none rows=1:N1 ref=C2 sr=a log=pMod,tMod'); // guess
+        Observer.Expect('reading', 'l=none h=1 s=none ref=C2 key=N1 set=a rows=1:N1 log=pIns,tIns,vSR | c=none rows=1:N1 ref=C2 sr=a log=pMod,tMod');
         Observer.Verify();
     end;
 
-    // Guess: the page renames a stored row whose key a trigger changed.
+    // BC: an OnValidate that assigns the key leaves the old key on the page, and nothing is saved at List.Close(), the set field included.
     [Test]
     [HandlerFunctions('H_Raise')]
     procedure SetAssignsKey_Stored()
@@ -114,11 +118,11 @@ codeunit 51547 "LKV Lookup Callee Tests"
         Reading += ' | c=' + Outcome(TryClose_Host());
         Reading += ' rows=' + Rows_Host() + ' log=' + Log.Take();
         Observer.Observe('reading', Reading);
-        Observer.Expect('reading', 'l=none h=1 s=none ref= key=Z1 set=a rows=1:H1 log=vSK | c=none rows=1:Z1 sk=a log=tRen,pMod,tMod'); // guess
+        Observer.Expect('reading', 'l=none h=1 s=none ref= key=H1 set=a rows=1:H1 log=vSK | c=none rows=1:H1 log=');
         Observer.Verify();
     end;
 
-    // Guess: the row is inserted under the typed key before the trigger changes it, then renamed.
+    // BC: the row inserted under the typed key keeps it after OnValidate assigns another, and nothing more is saved at List.Close().
     [Test]
     [HandlerFunctions('H_Raise')]
     procedure SetAssignsKey_NewTypedKey()
@@ -141,11 +145,11 @@ codeunit 51547 "LKV Lookup Callee Tests"
         Reading += ' rows=' + Rows_Host() + ' log=' + Log.Take();
         Observer.Observe('reading', Reading);
         Observer.Expect('key set', 'none');
-        Observer.Expect('reading', 'l=none h=1 s=none ref= key=Z1 set=a rows=1:N1 log=pIns,tIns,vSK | c=none rows=1:Z1 sk=a log=tRen,pMod,tMod'); // guess
+        Observer.Expect('reading', 'l=none h=1 s=none ref= key=N1 set=a rows=1:N1 log=pIns,tIns,vSK | c=none rows=1:N1 log=');
         Observer.Verify();
     end;
 
-    // Guess: the other field is saved with the set field at close.
+    // BC: the other field is saved with the set field at List.Close().
     [Test]
     [HandlerFunctions('H_Raise')]
     procedure SetAssignsOther_Stored()
@@ -170,11 +174,11 @@ codeunit 51547 "LKV Lookup Callee Tests"
         Reading += ' | c=' + Outcome(TryClose_Host());
         Reading += ' rows=' + Rows_Host() + ' log=' + Log.Take();
         Observer.Observe('reading', Reading);
-        Observer.Expect('reading', 'l=none h=1 s=none ref= key=H1 set=a rows=1:H1 log=vSO | c=none rows=1:H1 so=a o=x log=pMod,tMod'); // guess
+        Observer.Expect('reading', 'l=none h=1 s=none ref= key=H1 set=a rows=1:H1 log=vSO | c=none rows=1:H1 so=a o=x log=pMod,tMod');
         Observer.Verify();
     end;
 
-    // Guess: as a plain field on a typed new row, with the assigned field saved along.
+    // BC: the row is inserted before OnValidate runs, and both fields are written at List.Close().
     [Test]
     [HandlerFunctions('H_Raise')]
     procedure SetAssignsOther_NewTypedKey()
@@ -197,11 +201,11 @@ codeunit 51547 "LKV Lookup Callee Tests"
         Reading += ' rows=' + Rows_Host() + ' log=' + Log.Take();
         Observer.Observe('reading', Reading);
         Observer.Expect('key set', 'none');
-        Observer.Expect('reading', 'l=none h=1 s=none ref= key=N1 set=a rows=1:N1 log=pIns,tIns,vSO | c=none rows=1:N1 so=a o=x log=pMod,tMod'); // guess
+        Observer.Expect('reading', 'l=none h=1 s=none ref= key=N1 set=a rows=1:N1 log=pIns,tIns,vSO | c=none rows=1:N1 so=a o=x log=pMod,tMod');
         Observer.Verify();
     end;
 
-    // Guess: the insert during the lookup runs OnInsert, so the page shows its value.
+    // BC: the insert during the lookup runs OnInsert, and the page shows its value.
     [Test]
     [HandlerFunctions('H_Raise')]
     procedure OnInsertAssignsLookedUp_NewTypedKey()
@@ -223,11 +227,11 @@ codeunit 51547 "LKV Lookup Callee Tests"
         Reading += ' rows=' + Rows_Ins() + ' log=' + Log.Take();
         Observer.Observe('reading', Reading);
         Observer.Expect('key set', 'none');
-        Observer.Expect('reading', 'l=none h=1 s=none ref=C2 key=N1 set=a rows=1:N1 ref=C2 log=pIns,tIns,vP | c=none rows=1:N1 ref=C2 p=a log=pMod,tMod'); // guess
+        Observer.Expect('reading', 'l=none h=1 s=none ref=C2 key=N1 set=a rows=1:N1 ref=C2 log=pIns,tIns,vP | c=none rows=1:N1 ref=C2 p=a log=pMod,tMod');
         Observer.Verify();
     end;
 
-    // Guess: the control trigger runs on SetValue and the row is saved at close.
+    // BC: the control trigger runs on SetValue, and the row is written at List.Close().
     [Test]
     [HandlerFunctions('H_Raise')]
     procedure ControlValidateAssignsLookedUp_Stored()
@@ -252,11 +256,11 @@ codeunit 51547 "LKV Lookup Callee Tests"
         Reading += ' | c=' + Outcome(TryClose_Host());
         Reading += ' rows=' + Rows_Host() + ' log=' + Log.Take();
         Observer.Observe('reading', Reading);
-        Observer.Expect('reading', 'l=none h=1 s=none ref=C2 key=H1 set=a rows=1:H1 log=cCtl | c=none rows=1:H1 ref=C2 c=a log=pMod,tMod'); // guess
+        Observer.Expect('reading', 'l=none h=1 s=none ref=C2 key=H1 set=a rows=1:H1 log=cCtl | c=none rows=1:H1 ref=C2 c=a log=pMod,tMod');
         Observer.Verify();
     end;
 
-    // Guess: the row is inserted before the value is set, and the control trigger value is written at close.
+    // BC: the row is inserted before the control trigger runs, and its value is written at List.Close().
     [Test]
     [HandlerFunctions('H_Raise')]
     procedure ControlValidateAssignsLookedUp_NewTypedKey()
@@ -279,11 +283,11 @@ codeunit 51547 "LKV Lookup Callee Tests"
         Reading += ' rows=' + Rows_Host() + ' log=' + Log.Take();
         Observer.Observe('reading', Reading);
         Observer.Expect('key set', 'none');
-        Observer.Expect('reading', 'l=none h=1 s=none ref=C2 key=N1 set=a rows=1:N1 log=pIns,tIns,cCtl | c=none rows=1:N1 ref=C2 c=a log=pMod,tMod'); // guess
+        Observer.Expect('reading', 'l=none h=1 s=none ref=C2 key=N1 set=a rows=1:N1 log=pIns,tIns,cCtl | c=none rows=1:N1 ref=C2 c=a log=pMod,tMod');
         Observer.Verify();
     end;
 
-    // Guess: the insert during the lookup stores the row under the key OnInsert gives it, and the page follows.
+    // BC: the row is stored under the key OnInsert gives it, and the page shows that key.
     [Test]
     [HandlerFunctions('H_Raise')]
     procedure OnInsertAssignsKey_NewTypedKey()
@@ -305,11 +309,11 @@ codeunit 51547 "LKV Lookup Callee Tests"
         Reading += ' rows=' + Rows_Key() + ' log=' + Log.Take();
         Observer.Observe('reading', Reading);
         Observer.Expect('key set', 'none');
-        Observer.Expect('reading', 'l=none h=1 s=none ref= key=Z1 set=a rows=1:Z1 log=pIns,tIns,vP | c=none rows=1:Z1 p=a log=pMod,tMod'); // guess
+        Observer.Expect('reading', 'l=none h=1 s=none ref= key=Z1 set=a rows=1:Z1 log=pIns,tIns,vP | c=none rows=1:Z1 p=a log=pMod,tMod');
         Observer.Verify();
     end;
 
-    // Guess: a refused value takes the trigger assignments back with it and nothing is saved at close.
+    // BC: the error the subscriber caught still comes out of Lookup(); the assigned value is gone and nothing is saved at List.Close().
     [Test]
     [HandlerFunctions('H_Raise')]
     procedure ValidateAssignsLookedUpThenFails_Stored()
@@ -334,11 +338,11 @@ codeunit 51547 "LKV Lookup Callee Tests"
         Reading += ' | c=' + Outcome(TryClose_Host());
         Reading += ' rows=' + Rows_Host() + ' log=' + Log.Take();
         Observer.Observe('reading', Reading);
-        Observer.Expect('reading', 'l=none h=1 s=TestValidation ref= key=H1 set= rows=1:H1 log=vSF | c=none rows=1:H1 log='); // guess
+        Observer.Expect('reading', 'l=TestValidation h=1 s=TestValidation ref= key=H1 set= rows=1:H1 log=vSF | c=none rows=1:H1 log=');
         Observer.Verify();
     end;
 
-    // Guess: the row inserted before the refused value stays, without the assigned value.
+    // BC: the error the subscriber caught still comes out of Lookup(); the row inserted before OnValidate stays, without the assigned value.
     [Test]
     [HandlerFunctions('H_Raise')]
     procedure ValidateAssignsLookedUpThenFails_NewTypedKey()
@@ -361,11 +365,11 @@ codeunit 51547 "LKV Lookup Callee Tests"
         Reading += ' rows=' + Rows_Host() + ' log=' + Log.Take();
         Observer.Observe('reading', Reading);
         Observer.Expect('key set', 'none');
-        Observer.Expect('reading', 'l=none h=1 s=TestValidation ref= key=N1 set= rows=1:N1 log=pIns,tIns,vSF | c=none rows=1:N1 log='); // guess
+        Observer.Expect('reading', 'l=TestValidation h=1 s=TestValidation ref= key=N1 set= rows=1:N1 log=pIns,tIns,vSF | c=none rows=1:N1 log=');
         Observer.Verify();
     end;
 
-    // Guess: a changed key on a stored row is renamed when the page saves it.
+    // BC: a key set on a stored row does not stick: no error, OnValidate runs, the page shows the old key and nothing is renamed.
     [Test]
     [HandlerFunctions('H_Raise')]
     procedure SetKey_Stored()
@@ -390,11 +394,11 @@ codeunit 51547 "LKV Lookup Callee Tests"
         Reading += ' | c=' + Outcome(TryClose_Host());
         Reading += ' rows=' + Rows_Host() + ' log=' + Log.Take();
         Observer.Observe('reading', Reading);
-        Observer.Expect('reading', 'l=none h=1 s=none ref= key=N2 set=N2 rows=1:H1 log=vNo | c=none rows=1:N2 log=tRen'); // guess
+        Observer.Expect('reading', 'l=none h=1 s=none ref= key=H1 set=H1 rows=1:H1 log=vNo | c=none rows=1:H1 log=');
         Observer.Verify();
     end;
 
-    // Guess: the focus stays on the key, so the row is inserted once, under the new key, at close.
+    // BC: the row is inserted once, under the second key, at List.Close().
     [Test]
     [HandlerFunctions('H_Raise')]
     procedure SetKey_NewTypedKey()
@@ -417,11 +421,11 @@ codeunit 51547 "LKV Lookup Callee Tests"
         Reading += ' rows=' + Rows_Host() + ' log=' + Log.Take();
         Observer.Observe('reading', Reading);
         Observer.Expect('key set', 'none');
-        Observer.Expect('reading', 'l=none h=1 s=none ref= key=N2 set=N2 rows=0: log=vNo | c=none rows=1:N2 log=pIns,tIns'); // guess
+        Observer.Expect('reading', 'l=none h=1 s=none ref= key=N2 set=N2 rows=0: log=vNo | c=none rows=1:N2 log=pIns,tIns');
         Observer.Verify();
     end;
 
-    // Guess: a blank second key field does not stop the insert during the lookup.
+    // BC: a blank second key field does not stop the insert during the lookup.
     [Test]
     [HandlerFunctions('H_Raise')]
     procedure TwoFieldKeyPartTyped_SetPlain()
@@ -443,11 +447,11 @@ codeunit 51547 "LKV Lookup Callee Tests"
         Reading += ' rows=' + Rows_Two() + ' log=' + Log.Take();
         Observer.Observe('reading', Reading);
         Observer.Expect('key set', 'none');
-        Observer.Expect('reading', 'l=none h=1 s=none ref= key=K/ set=a rows=1:K/ log=pIns,tIns,vP | c=none rows=1:K/ p=a log=pMod,tMod'); // guess
+        Observer.Expect('reading', 'l=none h=1 s=none ref= key=K/ set=a rows=1:K/ log=pIns,tIns,vP | c=none rows=1:K/ p=a log=pMod,tMod');
         Observer.Verify();
     end;
 
-    // Guess: the second control validates the field and the row is saved at close.
+    // BC: the second control validates the field, and the row is written at List.Close().
     [Test]
     [HandlerFunctions('H_Raise')]
     procedure SetSecondControlOverLookedUp_Stored()
@@ -472,11 +476,11 @@ codeunit 51547 "LKV Lookup Callee Tests"
         Reading += ' | c=' + Outcome(TryClose_Host());
         Reading += ' rows=' + Rows_Host() + ' log=' + Log.Take();
         Observer.Observe('reading', Reading);
-        Observer.Expect('reading', 'l=none h=1 s=none ref=C2 key=H1 set=C2 rows=1:H1 log=vRef | c=none rows=1:H1 ref=C2 log=pMod,tMod'); // guess
+        Observer.Expect('reading', 'l=none h=1 s=none ref=C2 key=H1 set=C2 rows=1:H1 log=vRef | c=none rows=1:H1 ref=C2 log=pMod,tMod');
         Observer.Verify();
     end;
 
-    // Guess: NotBlank is not checked on a field the lookup does not write; an untouched new row is not stored.
+    // BC: no error and no value in the field, and the untouched new row is not stored.
     [Test]
     [HandlerFunctions('H_Look')]
     procedure Prop_NotBlankRef_NewUntouched()
@@ -491,11 +495,11 @@ codeunit 51547 "LKV Lookup Callee Tests"
         Reading += ' h=' + Format(Log.HandlerCount()) + ' ref=' + Value_HostP_NotBlankRef(List) + ' rows=' + Rows_HostP();
         Reading += ' | c=' + Outcome(TryClose_HostP(List)) + ' rows=' + Rows_HostP();
         Observer.Observe('reading', Reading);
-        Observer.Expect('reading', 'l=none h=1 ref= rows=0: | c=none rows=0:'); // guess
+        Observer.Expect('reading', 'l=none h=1 ref= rows=0: | c=none rows=0:');
         Observer.Verify();
     end;
 
-    // Guess: nothing is validated when the handler only closes; an untouched new row is not stored.
+    // BC: no error and no value in the field, and the untouched new row is not stored.
     [Test]
     [HandlerFunctions('H_Look')]
     procedure Prop_NoValidate_NewUntouched()
@@ -510,11 +514,11 @@ codeunit 51547 "LKV Lookup Callee Tests"
         Reading += ' h=' + Format(Log.HandlerCount()) + ' ref=' + Value_HostP_NoValidate(List) + ' rows=' + Rows_HostP();
         Reading += ' | c=' + Outcome(TryClose_HostP(List)) + ' rows=' + Rows_HostP();
         Observer.Observe('reading', Reading);
-        Observer.Expect('reading', 'l=none h=1 ref= rows=0: | c=none rows=0:'); // guess
+        Observer.Expect('reading', 'l=none h=1 ref= rows=0: | c=none rows=0:');
         Observer.Verify();
     end;
 
-    // Guess: nothing is tested when the handler only closes; an untouched new row is not stored.
+    // BC: no error and no value in the field, and the untouched new row is not stored.
     [Test]
     [HandlerFunctions('H_Look')]
     procedure Prop_NoTest_NewUntouched()
@@ -529,11 +533,11 @@ codeunit 51547 "LKV Lookup Callee Tests"
         Reading += ' h=' + Format(Log.HandlerCount()) + ' ref=' + Value_HostP_NoTest(List) + ' rows=' + Rows_HostP();
         Reading += ' | c=' + Outcome(TryClose_HostP(List)) + ' rows=' + Rows_HostP();
         Observer.Observe('reading', Reading);
-        Observer.Expect('reading', 'l=none h=1 ref= rows=0: | c=none rows=0:'); // guess
+        Observer.Expect('reading', 'l=none h=1 ref= rows=0: | c=none rows=0:');
         Observer.Verify();
     end;
 
-    // Guess: Numeric only matters for a value that is written; an untouched new row is not stored.
+    // BC: no error and no value in the field, and the untouched new row is not stored.
     [Test]
     [HandlerFunctions('H_Look')]
     procedure Prop_NumericRef_NewUntouched()
@@ -548,7 +552,7 @@ codeunit 51547 "LKV Lookup Callee Tests"
         Reading += ' h=' + Format(Log.HandlerCount()) + ' ref=' + Value_HostP_NumericRef(List) + ' rows=' + Rows_HostP();
         Reading += ' | c=' + Outcome(TryClose_HostP(List)) + ' rows=' + Rows_HostP();
         Observer.Observe('reading', Reading);
-        Observer.Expect('reading', 'l=none h=1 ref= rows=0: | c=none rows=0:'); // guess
+        Observer.Expect('reading', 'l=none h=1 ref= rows=0: | c=none rows=0:');
         Observer.Verify();
     end;
 
