@@ -2,6 +2,11 @@
 // Scope: in-scope
 // Fixtures used: Probe Observer (codeunit 69160); own table 89760, pages 89761 to 89764, pageextension 89765, test codeunit 89766, pages 89767 to 89769
 // Probe (al-runner issue 12006): what TestPage.ShowMandatory() answers where the property is an expression.
+// Result (27.5, 28.5, 29.0): the expression is evaluated when the property is read, from the page variables and the row's record,
+//   per row in a repeater; another control of the same field with ShowMandatory = true makes it Yes. A Card or Document with a
+//   control bound to a page variable whose expression names a record field does not open ("The identifier 'Qty' could not be
+//   found."); a Worksheet repeater does, and the operators are pinned there.
+// Not measured: request pages, a variable-bound control in a List repeater that names a record field, `xor` (ControlExpressionXor.al).
 // local object: the properties and triggers of the pages are what is under test.
 // BC versions: 27, 28, 29 (by the corpus CI matrix)
 
@@ -901,46 +906,12 @@ codeunit 89766 "PGC ShowMand Tests"
     var
         P: TestPage "PGC ShowMand Ops";
     begin
+        // A control bound to a page variable whose ShowMandatory names a field of the record: the card does not open.
         Initialize();
-        Insert('D', false, 1, '');
-        P.OpenEdit();
-        ReadOpsOps('A', P);
-        P.GoToKey('B');
-        ReadOpsOps('B', P);
-        P.GoToKey('C');
-        ReadOpsOps('C', P);
-        P.GoToKey('D');
-        ReadOpsOps('D', P);
-        P.Close();
-        Observer.Finish();
-    end;
-
-    local procedure ReadOpsOps(Name: Text; var P: TestPage "PGC ShowMand Ops")
-    var
-        Result: Text;
-    begin
-        if not TryReadOpsOps(P, Result) then
-            Observer.ObserveError(Name)
-        else
-            Observer.Observe(Name, Result);
-    end;
-
-    // Order: Or, Ne, Lt, Le, Ge, IntVar, TextVar, Lit, Flow, XRec, Quoted, Paren.
-    [TryFunction]
-    local procedure TryReadOpsOps(var P: TestPage "PGC ShowMand Ops"; var Result: Text)
-    begin
-        Result := YN(P.OrCtl.ShowMandatory()) +
-            YN(P.NeCtl.ShowMandatory()) +
-            YN(P.LtCtl.ShowMandatory()) +
-            YN(P.LeCtl.ShowMandatory()) +
-            YN(P.GeCtl.ShowMandatory()) +
-            YN(P.IntVarCtl.ShowMandatory()) +
-            YN(P.TextVarCtl.ShowMandatory()) +
-            YN(P.LitCtl.ShowMandatory()) +
-            YN(P.FlowCtl.ShowMandatory()) +
-            YN(P.XRecCtl.ShowMandatory()) +
-            YN(P.QuotedCtl.ShowMandatory()) +
-            YN(P.ParenCtl.ShowMandatory());
+        asserterror P.OpenEdit();
+        Observer.Observe('open|text', GetLastErrorText());
+        Observer.Expect('open|text', 'The identifier ''Qty'' could not be found.');
+        Observer.Verify();
     end;
 
     [Test]
@@ -959,7 +930,11 @@ codeunit 89766 "PGC ShowMand Tests"
         P.GoToKey('D');
         ReadOpsSheet('D', P);
         P.Close();
-        Observer.Finish();
+        Observer.Expect('A', 'YNNNNYYNYYYYN');
+        Observer.Expect('B', 'NNYYYNNNNYNNN');
+        Observer.Expect('C', 'YYYYYNNYYYYYN');
+        Observer.Expect('D', 'YNNNNYYNNYNNY');
+        Observer.Verify();
     end;
 
     local procedure ReadOpsSheet(Name: Text; var P: TestPage "PGC ShowMand Sheet")
@@ -996,46 +971,12 @@ codeunit 89766 "PGC ShowMand Tests"
     var
         P: TestPage "PGC ShowMand Doc";
     begin
+        // A control bound to a page variable whose ShowMandatory names a field of the record: the document does not open.
         Initialize();
-        Insert('D', false, 1, '');
-        P.OpenEdit();
-        ReadOpsDoc('A', P);
-        P.GoToKey('B');
-        ReadOpsDoc('B', P);
-        P.GoToKey('C');
-        ReadOpsDoc('C', P);
-        P.GoToKey('D');
-        ReadOpsDoc('D', P);
-        P.Close();
-        Observer.Finish();
-    end;
-
-    local procedure ReadOpsDoc(Name: Text; var P: TestPage "PGC ShowMand Doc")
-    var
-        Result: Text;
-    begin
-        if not TryReadOpsDoc(P, Result) then
-            Observer.ObserveError(Name)
-        else
-            Observer.Observe(Name, Result);
-    end;
-
-    // Order: Or, Ne, Lt, Le, Ge, IntVar, TextVar, Lit, Flow, XRec, Quoted, Paren.
-    [TryFunction]
-    local procedure TryReadOpsDoc(var P: TestPage "PGC ShowMand Doc"; var Result: Text)
-    begin
-        Result := YN(P.OrCtl.ShowMandatory()) +
-            YN(P.NeCtl.ShowMandatory()) +
-            YN(P.LtCtl.ShowMandatory()) +
-            YN(P.LeCtl.ShowMandatory()) +
-            YN(P.GeCtl.ShowMandatory()) +
-            YN(P.IntVarCtl.ShowMandatory()) +
-            YN(P.TextVarCtl.ShowMandatory()) +
-            YN(P.LitCtl.ShowMandatory()) +
-            YN(P.FlowCtl.ShowMandatory()) +
-            YN(P.XRecCtl.ShowMandatory()) +
-            YN(P.QuotedCtl.ShowMandatory()) +
-            YN(P.ParenCtl.ShowMandatory());
+        asserterror P.OpenEdit();
+        Observer.Observe('open|text', GetLastErrorText());
+        Observer.Expect('open|text', 'The identifier ''Qty'' could not be found.');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1048,6 +989,7 @@ codeunit 89766 "PGC ShowMand Tests"
         Host.Lines.New();
         ReadPart('new', Host);
         Host.Close();
-        Observer.Finish();
+        Observer.Expect('new', ' YN');
+        Observer.Verify();
     end;
 }
