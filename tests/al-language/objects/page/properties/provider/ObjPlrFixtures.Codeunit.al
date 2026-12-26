@@ -154,3 +154,18 @@ page 65256 "OBJ PLR LPXCRORO" { PageType = ListPlus; SourceTable = "OBJ PLR Head
     trigger OnInsertRecord(B: Boolean): Boolean var L: Codeunit "OBJ PLR Log"; begin L.Add('h-insrec(' + Rec."No." + ')'); exit(true); end; }
 
 pageextension 65256 "OBJ PLR LPXCRORO X" extends "OBJ PLR LPXCRORO" { layout { addlast(Content) { part(Detail; "OBJ PLR DetRO") { ApplicationArea = All; Provider = Lines; SubPageLink = "Line Ref" = field("Line No."); } } } }
+
+page 65258 "OBJ PLR CardFBCPRO" { PageType = Card; SourceTable = "OBJ PLR Head";
+    layout { area(Content) { field("No."; Rec."No.") { ApplicationArea = All; }  } area(FactBoxes) { part(Lines; "OBJ PLR LinesCP") { ApplicationArea = All; SubPageLink = "Doc No." = field("No."); }part(Detail; "OBJ PLR DetRO") { ApplicationArea = All; Provider = Lines; SubPageLink = "Line Ref" = field("Line No."); } } }
+    trigger OnAfterGetCurrRecord() var L: Codeunit "OBJ PLR Log"; begin L.Add('host-row(' + Rec."No." + ')'); end;
+    trigger OnInsertRecord(B: Boolean): Boolean var L: Codeunit "OBJ PLR Log"; begin L.Add('h-insrec(' + Rec."No." + ')'); exit(true); end; }
+
+page 65259 "OBJ PLR DocFBCPRO" { PageType = Document; SourceTable = "OBJ PLR Head";
+    layout { area(Content) { field("No."; Rec."No.") { ApplicationArea = All; }  } area(FactBoxes) { part(Lines; "OBJ PLR LinesCP") { ApplicationArea = All; SubPageLink = "Doc No." = field("No."); }part(Detail; "OBJ PLR DetRO") { ApplicationArea = All; Provider = Lines; SubPageLink = "Line Ref" = field("Line No."); } } }
+    trigger OnAfterGetCurrRecord() var L: Codeunit "OBJ PLR Log"; begin L.Add('host-row(' + Rec."No." + ')'); end;
+    trigger OnInsertRecord(B: Boolean): Boolean var L: Codeunit "OBJ PLR Log"; begin L.Add('h-insrec(' + Rec."No." + ')'); exit(true); end; }
+
+page 65277 "OBJ PLR LPFBCPRO" { PageType = ListPlus; SourceTable = "OBJ PLR Head";
+    layout { area(Content) { field("No."; Rec."No.") { ApplicationArea = All; }  } area(FactBoxes) { part(Lines; "OBJ PLR LinesCP") { ApplicationArea = All; SubPageLink = "Doc No." = field("No."); }part(Detail; "OBJ PLR DetRO") { ApplicationArea = All; Provider = Lines; SubPageLink = "Line Ref" = field("Line No."); } } }
+    trigger OnAfterGetCurrRecord() var L: Codeunit "OBJ PLR Log"; begin L.Add('host-row(' + Rec."No." + ')'); end;
+    trigger OnInsertRecord(B: Boolean): Boolean var L: Codeunit "OBJ PLR Log"; begin L.Add('h-insrec(' + Rec."No." + ')'); exit(true); end; }
