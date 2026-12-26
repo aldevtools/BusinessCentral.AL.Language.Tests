@@ -61,6 +61,47 @@ pageextension 52439 "XB HXS CurrExt Ext" extends "XA HXS CurrExt"
     end;
 }
 
+pageextension 52400 "XB HXS ValModify Ext" extends "XA HXS ValModify"
+{
+    layout
+    {
+        modify(HistCtl)
+        {
+            trigger OnAfterValidate()
+            begin
+                RaiseIt();
+            end;
+        }
+    }
+}
+
+pageextension 52401 "XB HXS OpenExt Ext" extends "XA HXS OpenExt"
+{
+    trigger OnOpenPage()
+    begin
+        RaiseIt();
+    end;
+}
+
+pageextension 52402 "XB HXS ActExt Ext" extends "XA HXS ActExt"
+{
+    actions
+    {
+        addlast(Processing)
+        {
+            action("XB HXS RaiseCtl")
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    RaiseIt();
+                end;
+            }
+        }
+    }
+}
+
 codeunit 52426 "XB HXS Subscribers"
 {
     [EventSubscriber(ObjectType::Page, Page::"XA HXS Val", 'OnOwnEvent', '', false, false)]
@@ -141,5 +182,45 @@ codeunit 52426 "XB HXS Subscribers"
         Log: Codeunit "XA HXS Log";
     begin
         Log.Add('Ev:' + Format(Line.Id));
+    end;
+
+    [EventSubscriber(ObjectType::Page, Page::"XA HXS ValModify", 'OnOwnEvent', '', false, false)]
+    local procedure ValModifyOwn(var Line: Record "XA HXS Line")
+    var
+        Log: Codeunit "XA HXS Log";
+    begin
+        Log.Add('Ev:' + Format(Line.Id));
+    end;
+
+    [EventSubscriber(ObjectType::Page, Page::"XA HXS OpenExt", 'OnOwnEvent', '', false, false)]
+    local procedure OpenExtOwn(var Line: Record "XA HXS Line")
+    var
+        Log: Codeunit "XA HXS Log";
+    begin
+        Log.Add('Ev:' + Format(Line.Id));
+    end;
+
+    [EventSubscriber(ObjectType::Page, Page::"XA HXS ActExt", 'OnOwnEvent', '', false, false)]
+    local procedure ActExtOwn(var Line: Record "XA HXS Line")
+    var
+        Log: Codeunit "XA HXS Log";
+    begin
+        Log.Add('Ev:' + Format(Line.Id));
+    end;
+
+    [EventSubscriber(ObjectType::Page, Page::"XA HXS RowSub", 'OnAfterGetRecordEvent', '', false, false)]
+    local procedure RowSubRuns(var Rec: Record "XA HXS Line")
+    var
+        Log: Codeunit "XA HXS Log";
+    begin
+        Log.Add('SR:' + Format(Rec.Id));
+    end;
+
+    [EventSubscriber(ObjectType::Page, Page::"XA HXS CurrSub", 'OnAfterGetCurrRecordEvent', '', false, false)]
+    local procedure CurrSubRuns(var Rec: Record "XA HXS Line")
+    var
+        Log: Codeunit "XA HXS Log";
+    begin
+        Log.Add('SC:' + Format(Rec.Id));
     end;
 }

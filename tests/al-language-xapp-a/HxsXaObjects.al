@@ -1122,3 +1122,338 @@ page 99197 "XA HXS RowNone"
         }
     }
 }
+
+page 99150 "XA HXS ValModify"
+{
+    PageType = Worksheet;
+    SourceTable = "XA HXS Line";
+    SourceTableTemporary = true;
+    InsertAllowed = false;
+    DeleteAllowed = false;
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Lines)
+            {
+                field(IdCtl; Rec.Id) { ApplicationArea = All; }
+                field(DocCtl; Rec.DocType) { ApplicationArea = All; }
+                field(HistCtl; Rec.IsHist) { ApplicationArea = All; }
+            }
+        }
+        area(FactBoxes)
+        {
+            part(InfoPart; "XA HXS Part")
+            {
+                ApplicationArea = All;
+                SubPageLink = Id = field(Id);
+            }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(Fill)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                var
+                    Info: Record "XA HXS Line";
+                    I: Integer;
+                begin
+                    for I := 1 to 6 do begin
+                        Rec.Init();
+                        Rec.Id := I;
+                        Rec.DocType := Enum::"XA HXS Doc".FromInteger((I - 1) mod 3);
+                        Rec.IsHist := I mod 3 = 0;
+                        Rec.Insert();
+                        Info := Rec;
+                        Info.Insert();
+                    end;
+                    Rec.FindFirst();
+                    CurrPage.Update(false);
+                end;
+            }
+        }
+    }
+
+    procedure RaiseIt()
+    begin
+        OnOwnEvent(Rec);
+    end;
+
+    [IntegrationEvent(false, false)]
+    local procedure OnOwnEvent(var Line: Record "XA HXS Line")
+    begin
+    end;
+}
+
+page 99151 "XA HXS OpenExt"
+{
+    PageType = Worksheet;
+    SourceTable = "XA HXS Line";
+    SourceTableTemporary = true;
+    InsertAllowed = false;
+    DeleteAllowed = false;
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Lines)
+            {
+                field(IdCtl; Rec.Id) { ApplicationArea = All; }
+                field(DocCtl; Rec.DocType) { ApplicationArea = All; }
+                field(HistCtl; Rec.IsHist) { ApplicationArea = All; }
+            }
+        }
+        area(FactBoxes)
+        {
+            part(InfoPart; "XA HXS Part")
+            {
+                ApplicationArea = All;
+                SubPageLink = Id = field(Id);
+            }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(Fill)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                var
+                    Info: Record "XA HXS Line";
+                    I: Integer;
+                begin
+                    for I := 1 to 6 do begin
+                        Rec.Init();
+                        Rec.Id := I;
+                        Rec.DocType := Enum::"XA HXS Doc".FromInteger((I - 1) mod 3);
+                        Rec.IsHist := I mod 3 = 0;
+                        Rec.Insert();
+                        Info := Rec;
+                        Info.Insert();
+                    end;
+                    Rec.FindFirst();
+                    CurrPage.Update(false);
+                end;
+            }
+        }
+    }
+
+    procedure RaiseIt()
+    begin
+        OnOwnEvent(Rec);
+    end;
+
+    [IntegrationEvent(false, false)]
+    local procedure OnOwnEvent(var Line: Record "XA HXS Line")
+    begin
+    end;
+}
+
+page 99152 "XA HXS ActExt"
+{
+    PageType = Worksheet;
+    SourceTable = "XA HXS Line";
+    SourceTableTemporary = true;
+    InsertAllowed = false;
+    DeleteAllowed = false;
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Lines)
+            {
+                field(IdCtl; Rec.Id) { ApplicationArea = All; }
+                field(DocCtl; Rec.DocType) { ApplicationArea = All; }
+                field(HistCtl; Rec.IsHist) { ApplicationArea = All; }
+            }
+        }
+        area(FactBoxes)
+        {
+            part(InfoPart; "XA HXS Part")
+            {
+                ApplicationArea = All;
+                SubPageLink = Id = field(Id);
+            }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(Fill)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                var
+                    Info: Record "XA HXS Line";
+                    I: Integer;
+                begin
+                    for I := 1 to 6 do begin
+                        Rec.Init();
+                        Rec.Id := I;
+                        Rec.DocType := Enum::"XA HXS Doc".FromInteger((I - 1) mod 3);
+                        Rec.IsHist := I mod 3 = 0;
+                        Rec.Insert();
+                        Info := Rec;
+                        Info.Insert();
+                    end;
+                    Rec.FindFirst();
+                    CurrPage.Update(false);
+                end;
+            }
+        }
+    }
+
+    procedure RaiseIt()
+    begin
+        OnOwnEvent(Rec);
+    end;
+
+    [IntegrationEvent(false, false)]
+    local procedure OnOwnEvent(var Line: Record "XA HXS Line")
+    begin
+    end;
+}
+
+page 99153 "XA HXS RowSub"
+{
+    PageType = Worksheet;
+    SourceTable = "XA HXS Line";
+    SourceTableTemporary = true;
+    InsertAllowed = false;
+    DeleteAllowed = false;
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Lines)
+            {
+                field(IdCtl; Rec.Id) { ApplicationArea = All; }
+                field(DocCtl; Rec.DocType) { ApplicationArea = All; }
+                field(HistCtl; Rec.IsHist) { ApplicationArea = All; }
+            }
+        }
+        area(FactBoxes)
+        {
+            part(InfoPart; "XA HXS Part")
+            {
+                ApplicationArea = All;
+                SubPageLink = Id = field(Id);
+            }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(Fill)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                var
+                    Info: Record "XA HXS Line";
+                    I: Integer;
+                begin
+                    for I := 1 to 6 do begin
+                        Rec.Init();
+                        Rec.Id := I;
+                        Rec.DocType := Enum::"XA HXS Doc".FromInteger((I - 1) mod 3);
+                        Rec.IsHist := I mod 3 = 0;
+                        Rec.Insert();
+                        Info := Rec;
+                        Info.Insert();
+                    end;
+                    Rec.FindFirst();
+                    CurrPage.Update(false);
+                end;
+            }
+        }
+    }
+}
+
+page 99154 "XA HXS CurrSub"
+{
+    PageType = Worksheet;
+    SourceTable = "XA HXS Line";
+    SourceTableTemporary = true;
+    InsertAllowed = false;
+    DeleteAllowed = false;
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Lines)
+            {
+                field(IdCtl; Rec.Id) { ApplicationArea = All; }
+                field(DocCtl; Rec.DocType) { ApplicationArea = All; }
+                field(HistCtl; Rec.IsHist) { ApplicationArea = All; }
+            }
+        }
+        area(FactBoxes)
+        {
+            part(InfoPart; "XA HXS Part")
+            {
+                ApplicationArea = All;
+                SubPageLink = Id = field(Id);
+            }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(Fill)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                var
+                    Info: Record "XA HXS Line";
+                    I: Integer;
+                begin
+                    for I := 1 to 6 do begin
+                        Rec.Init();
+                        Rec.Id := I;
+                        Rec.DocType := Enum::"XA HXS Doc".FromInteger((I - 1) mod 3);
+                        Rec.IsHist := I mod 3 = 0;
+                        Rec.Insert();
+                        Info := Rec;
+                        Info.Insert();
+                    end;
+                    Rec.FindFirst();
+                    CurrPage.Update(false);
+                end;
+            }
+        }
+    }
+}
