@@ -13546,6 +13546,7 @@ table 56707 "PGF Code First Row"
     }
 }
 
+// singleinstance-shared-on-purpose: the log of the pages below, which "PGF Typed Host Tests" (codeunit 56282) opens too; every test resets it before it opens a page.
 codeunit 56001 "PGF Link Log"
 {
     SingleInstance = true;
