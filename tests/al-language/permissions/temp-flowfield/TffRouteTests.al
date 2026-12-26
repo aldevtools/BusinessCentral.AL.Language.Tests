@@ -8,7 +8,7 @@
 // Result: BC 27.5, 28.5 and 29.0 agree. Stored controls: FieldRef.CalcField is refused; Count and FindFirst give the temporary
 // values, so those two routes do not depend on the record being temporary. A stored "Access Control" calculates, a stored "Page
 // Data Personalization" is refused. Inserting a temporary "Access Control" record is itself refused (User Read).
-// Not measured: a permission set with a license cap, codeunit code for the system holders, other system tables.
+// Not measured: a permission set with a license cap, the system holders on other routes than CalcFields in a codeunit, other system tables.
 // BC versions: 27, 28, 29
 
 codeunit 69570 "LT TFF Route Tests"
