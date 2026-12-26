@@ -3089,6 +3089,270 @@ codeunit 57106 "NPR Host Counts Tests"
         Observer.Verify();
     end;
 
+    [Test]
+    procedure W_List_41_21_Key()
+    begin
+        Initialize(3, false, 'ITEM');
+        AddHeads(20, 20);
+        RunWListBothKey(21, 1, 1, 1, false, false);
+        Observer.Expect('new ok', 'true');
+        Observer.Expect('new log', 'c(0  0<0)');
+        Observer.Expect('new stored', 'n=3 h=41');
+        Observer.Expect('item ok', 'true');
+        Observer.Expect('item log', 'L.V(0 NEW<) L.V.end(0 NEW) A(H1 1<1) A(H101 1<1) A(H102 1<1) A(H103 1<1) A(H104 1<1) A(H105 1<1) A(H106 1<1) A(H107 1<1) A(H108 1<1) A(H109 1<1) A(H110 1<1) A(H111 1<1) A(H112 1<1) A(H113 1<1) A(H114 1<1) A(H115 1<1) A(H116 1<1) A(H117 1<1) A(H118 1<1) A(H119 1<1) A(H1 1<1) A(A120 1<1) A(A119 1<1) A(A118 1<1) A(A117 1<1) A(A116 1<1) A(A115 1<1) A(A114 1<1) A(A113 1<1) A(A112 1<1) A(A111 1<1) A(A110 1<1) A(A109 1<1) A(A108 1<1) A(A107 1<1) A(A106 1<1) A(A105 1<1) A(A104 1<1) A(A103 1<1) A(A102 1<1) A(A101 1<1) A(H1 1<1) A(H1 1<1) C(H1 1<1)');
+        Observer.Expect('item stored', 'n=3 h=41');
+        Observer.Expect('item read ok', 'true');
+        Observer.Expect('item read log', '');
+        Observer.Expect('item read stored', 'n=3 h=41');
+        Observer.Expect('item shown', 'line=0 item=NEW qty=0');
+        Observer.Expect('close ok', 'true');
+        Observer.Expect('close log', 'L.INSR(15000 NEW 0) T.INS(15000 NEW 0)');
+        Observer.Expect('close stored', 'n=4 h=41 H1/15000:NEW:0');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure W_List_60_21_Key()
+    begin
+        Initialize(3, false, 'ITEM');
+        AddHeads(20, 39);
+        RunWListBothKey(21, 1, 1, 1, false, false);
+        Observer.Expect('new ok', 'true');
+        Observer.Expect('new log', 'c(0  0<0)');
+        Observer.Expect('new stored', 'n=3 h=60');
+        Observer.Expect('item ok', 'true');
+        Observer.Expect('item log', 'L.V(0 NEW<) L.V.end(0 NEW) A(H1 1<1) A(H101 1<1) A(H102 1<1) A(H103 1<1) A(H104 1<1) A(H105 1<1) A(H106 1<1) A(H107 1<1) A(H108 1<1) A(H109 1<1) A(H110 1<1) A(H111 1<1) A(H112 1<1) A(H113 1<1) A(H114 1<1) A(H115 1<1) A(H116 1<1) A(H117 1<1) A(H118 1<1) A(H119 1<1) A(H1 1<1) A(A120 1<1) A(A119 1<1) A(A118 1<1) A(A117 1<1) A(A116 1<1) A(A115 1<1) A(A114 1<1) A(A113 1<1) A(A112 1<1) A(A111 1<1) A(A110 1<1) A(A109 1<1) A(A108 1<1) A(A107 1<1) A(A106 1<1) A(A105 1<1) A(A104 1<1) A(A103 1<1) A(A102 1<1) A(A101 1<1) A(H1 1<1) A(H1 1<1) C(H1 1<1)');
+        Observer.Expect('item stored', 'n=3 h=60');
+        Observer.Expect('item read ok', 'true');
+        Observer.Expect('item read log', '');
+        Observer.Expect('item read stored', 'n=3 h=60');
+        Observer.Expect('item shown', 'line=0 item=NEW qty=0');
+        Observer.Expect('close ok', 'true');
+        Observer.Expect('close log', 'L.INSR(15000 NEW 0) T.INS(15000 NEW 0)');
+        Observer.Expect('close stored', 'n=4 h=60 H1/15000:NEW:0');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure W_Worksheet_39_21_Key()
+    begin
+        Initialize(3, false, 'ITEM');
+        AddHeads(20, 18);
+        RunWWorksheetBothKey(21, 1, 1, 1, false, false);
+        Observer.Expect('new ok', 'true');
+        Observer.Expect('new log', 'c(0  0<0)');
+        Observer.Expect('new stored', 'n=3 h=39');
+        Observer.Expect('item ok', 'true');
+        Observer.Expect('item log', 'L.V(0 NEW<) L.V.end(0 NEW) A(H1 1<1) A(H101 1<1) A(H102 1<1) A(H103 1<1) A(H104 1<1) A(H105 1<1) A(H106 1<1) A(H107 1<1) A(H108 1<1) A(H109 1<1) A(H110 1<1) A(H111 1<1) A(H112 1<1) A(H113 1<1) A(H114 1<1) A(H115 1<1) A(H116 1<1) A(H117 1<1) A(H118 1<1) A(H1 1<1) A(A120 1<1) A(A119 1<1) A(A118 1<1) A(A117 1<1) A(A116 1<1) A(A115 1<1) A(A114 1<1) A(A113 1<1) A(A112 1<1) A(A111 1<1) A(A110 1<1) A(A109 1<1) A(A108 1<1) A(A107 1<1) A(A106 1<1) A(A105 1<1) A(A104 1<1) A(A103 1<1) A(A102 1<1) A(A101 1<1) A(H1 1<1) A(H1 1<1) C(H1 1<1)');
+        Observer.Expect('item stored', 'n=3 h=39');
+        Observer.Expect('item read ok', 'true');
+        Observer.Expect('item read log', '');
+        Observer.Expect('item read stored', 'n=3 h=39');
+        Observer.Expect('item shown', 'line=0 item=NEW qty=0');
+        Observer.Expect('close ok', 'true');
+        Observer.Expect('close log', 'L.INSR(15000 NEW 0) T.INS(15000 NEW 0)');
+        Observer.Expect('close stored', 'n=4 h=39 H1/15000:NEW:0');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure W_Worksheet_60_21_Key()
+    begin
+        Initialize(3, false, 'ITEM');
+        AddHeads(20, 39);
+        RunWWorksheetBothKey(21, 1, 1, 1, false, false);
+        Observer.Expect('new ok', 'true');
+        Observer.Expect('new log', 'c(0  0<0)');
+        Observer.Expect('new stored', 'n=3 h=60');
+        Observer.Expect('item ok', 'true');
+        Observer.Expect('item log', 'L.V(0 NEW<) L.V.end(0 NEW) A(H1 1<1) A(H101 1<1) A(H102 1<1) A(H103 1<1) A(H104 1<1) A(H105 1<1) A(H106 1<1) A(H107 1<1) A(H108 1<1) A(H109 1<1) A(H110 1<1) A(H111 1<1) A(H112 1<1) A(H113 1<1) A(H114 1<1) A(H115 1<1) A(H116 1<1) A(H117 1<1) A(H118 1<1) A(H119 1<1) A(H1 1<1) A(A120 1<1) A(A119 1<1) A(A118 1<1) A(A117 1<1) A(A116 1<1) A(A115 1<1) A(A114 1<1) A(A113 1<1) A(A112 1<1) A(A111 1<1) A(A110 1<1) A(A109 1<1) A(A108 1<1) A(A107 1<1) A(A106 1<1) A(A105 1<1) A(A104 1<1) A(A103 1<1) A(A102 1<1) A(A101 1<1) A(H1 1<1) A(H1 1<1) C(H1 1<1)');
+        Observer.Expect('item stored', 'n=3 h=60');
+        Observer.Expect('item read ok', 'true');
+        Observer.Expect('item read log', '');
+        Observer.Expect('item read stored', 'n=3 h=60');
+        Observer.Expect('item shown', 'line=0 item=NEW qty=0');
+        Observer.Expect('close ok', 'true');
+        Observer.Expect('close log', 'L.INSR(15000 NEW 0) T.INS(15000 NEW 0)');
+        Observer.Expect('close stored', 'n=4 h=60 H1/15000:NEW:0');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure W_Worksheet_21_21_Next()
+    begin
+        Initialize(3, false, 'ITEM');
+        AddHeads(20, 0);
+        RunWWorksheetBothNext(21, 1, 1, 1, false, false);
+        Observer.Expect('new ok', 'true');
+        Observer.Expect('new log', 'c(0  0<0)');
+        Observer.Expect('new stored', 'n=3 h=21');
+        Observer.Expect('item ok', 'true');
+        Observer.Expect('item log', 'L.V(0 NEW<) L.V.end(0 NEW) A(H1 1<1) A(A120 1<1) A(A119 1<1) A(A118 1<1) A(A117 1<1) A(A116 1<1) A(A115 1<1) A(A114 1<1) A(A113 1<1) A(A112 1<1) A(A111 1<1) A(A110 1<1) A(A109 1<1) A(A108 1<1) A(A107 1<1) A(A106 1<1) A(A105 1<1) A(A104 1<1) A(A103 1<1) A(A102 1<1) A(A101 1<1) A(H1 1<1) A(H1 1<1) C(H1 1<1)');
+        Observer.Expect('item stored', 'n=3 h=21');
+        Observer.Expect('item read ok', 'true');
+        Observer.Expect('item read log', '');
+        Observer.Expect('item read stored', 'n=3 h=21');
+        Observer.Expect('item shown', 'line=0 item=NEW qty=0');
+        Observer.Expect('close ok', 'true');
+        Observer.Expect('close log', 'L.INSR(15000 NEW 0) T.INS(15000 NEW 0)');
+        Observer.Expect('close stored', 'n=4 h=21 H1/15000:NEW:0');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure W_Worksheet_21_21_Last()
+    begin
+        Initialize(3, false, 'ITEM');
+        AddHeads(20, 0);
+        RunWWorksheetBothLast(21, 1, 1, 1, false, false);
+        Observer.Expect('new ok', 'true');
+        Observer.Expect('new log', 'c(0  0<0)');
+        Observer.Expect('new stored', 'n=3 h=21');
+        Observer.Expect('item ok', 'true');
+        Observer.Expect('item log', 'L.V(0 NEW<) L.V.end(0 NEW) A(H1 1<1) A(A120 1<1) A(A119 1<1) A(A118 1<1) A(A117 1<1) A(A116 1<1) A(A115 1<1) A(A114 1<1) A(A113 1<1) A(A112 1<1) A(A111 1<1) A(A110 1<1) A(A109 1<1) A(A108 1<1) A(A107 1<1) A(A106 1<1) A(A105 1<1) A(A104 1<1) A(A103 1<1) A(A102 1<1) A(A101 1<1) A(H1 1<1) A(H1 1<1) C(H1 1<1)');
+        Observer.Expect('item stored', 'n=3 h=21');
+        Observer.Expect('item read ok', 'true');
+        Observer.Expect('item read log', '');
+        Observer.Expect('item read stored', 'n=3 h=21');
+        Observer.Expect('item shown', 'line=0 item=NEW qty=0');
+        Observer.Expect('close ok', 'true');
+        Observer.Expect('close log', 'L.INSR(15000 NEW 0) T.INS(15000 NEW 0)');
+        Observer.Expect('close stored', 'n=4 h=21 H1/15000:NEW:0');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure W_List_41_23_Next()
+    begin
+        Initialize(3, false, 'ITEM');
+        AddHeads(22, 18);
+        RunWListBothNext(23, 1, 1, 1, false, false);
+        Observer.Expect('new ok', 'true');
+        Observer.Expect('new log', 'c(0  0<0)');
+        Observer.Expect('new stored', 'n=3 h=41');
+        Observer.Expect('item ok', 'true');
+        Observer.Expect('item log', 'L.V(0 NEW<) L.V.end(0 NEW) A(H1 1<1) A(H101 1<1) A(H102 1<1) A(H103 1<1) A(H104 1<1) A(H105 1<1) A(H106 1<1) A(H107 1<1) A(H108 1<1) A(H109 1<1) A(H110 1<1) A(H111 1<1) A(H112 1<1) A(H113 1<1) A(H114 1<1) A(H115 1<1) A(H116 1<1) A(H117 1<1) A(H118 1<1) A(H1 1<1) A(A122 1<1) A(A121 1<1) A(A120 1<1) A(A119 1<1) A(A118 1<1) A(A117 1<1) A(A116 1<1) A(A115 1<1) A(A114 1<1) A(A113 1<1) A(A112 1<1) A(A111 1<1) A(A110 1<1) A(A109 1<1) A(A108 1<1) A(A107 1<1) A(A106 1<1) A(A105 1<1) A(A104 1<1) A(A103 1<1) A(H1 1<1) A(H1 1<1) C(H1 1<1)');
+        Observer.Expect('item stored', 'n=3 h=41');
+        Observer.Expect('item read ok', 'true');
+        Observer.Expect('item read log', '');
+        Observer.Expect('item read stored', 'n=3 h=41');
+        Observer.Expect('item shown', 'line=0 item=NEW qty=0');
+        Observer.Expect('close ok', 'true');
+        Observer.Expect('close log', 'L.INSR(15000 NEW 0) T.INS(15000 NEW 0)');
+        Observer.Expect('close stored', 'n=4 h=41 H1/15000:NEW:0');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure W_Worksheet_41_23_Next()
+    begin
+        Initialize(3, false, 'ITEM');
+        AddHeads(22, 18);
+        RunWWorksheetBothNext(23, 1, 1, 1, false, false);
+        Observer.Expect('new ok', 'true');
+        Observer.Expect('new log', 'c(0  0<0)');
+        Observer.Expect('new stored', 'n=3 h=41');
+        Observer.Expect('item ok', 'true');
+        Observer.Expect('item log', 'L.V(0 NEW<) L.V.end(0 NEW) A(H1 1<1) A(H101 1<1) A(H102 1<1) A(H103 1<1) A(H104 1<1) A(H105 1<1) A(H106 1<1) A(H107 1<1) A(H108 1<1) A(H109 1<1) A(H110 1<1) A(H111 1<1) A(H112 1<1) A(H113 1<1) A(H114 1<1) A(H115 1<1) A(H116 1<1) A(H117 1<1) A(H118 1<1) A(H1 1<1) A(A122 1<1) A(A121 1<1) A(A120 1<1) A(A119 1<1) A(A118 1<1) A(A117 1<1) A(A116 1<1) A(A115 1<1) A(A114 1<1) A(A113 1<1) A(A112 1<1) A(A111 1<1) A(A110 1<1) A(A109 1<1) A(A108 1<1) A(A107 1<1) A(A106 1<1) A(A105 1<1) A(A104 1<1) A(A103 1<1) A(H1 1<1) A(H1 1<1) C(H1 1<1)');
+        Observer.Expect('item stored', 'n=3 h=41');
+        Observer.Expect('item read ok', 'true');
+        Observer.Expect('item read log', '');
+        Observer.Expect('item read stored', 'n=3 h=41');
+        Observer.Expect('item shown', 'line=0 item=NEW qty=0');
+        Observer.Expect('close ok', 'true');
+        Observer.Expect('close log', 'L.INSR(15000 NEW 0) T.INS(15000 NEW 0)');
+        Observer.Expect('close stored', 'n=4 h=41 H1/15000:NEW:0');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure W_List_60_41_Next()
+    begin
+        Initialize(3, false, 'ITEM');
+        AddHeads(40, 19);
+        RunWListBothNext(41, 1, 1, 1, false, false);
+        Observer.Expect('new ok', 'true');
+        Observer.Expect('new log', 'c(0  0<0)');
+        Observer.Expect('new stored', 'n=3 h=60');
+        Observer.Expect('item ok', 'true');
+        Observer.Expect('item log', 'L.V(0 NEW<) L.V.end(0 NEW) A(H1 1<1) A(H101 1<1) A(H102 1<1) A(H103 1<1) A(H104 1<1) A(H105 1<1) A(H106 1<1) A(H107 1<1) A(H108 1<1) A(H109 1<1) A(H110 1<1) A(H111 1<1) A(H112 1<1) A(H113 1<1) A(H114 1<1) A(H115 1<1) A(H116 1<1) A(H117 1<1) A(H118 1<1) A(H119 1<1) A(H1 1<1) A(A140 1<1) A(A139 1<1) A(A138 1<1) A(A137 1<1) A(A136 1<1) A(A135 1<1) A(A134 1<1) A(A133 1<1) A(A132 1<1) A(A131 1<1) A(A130 1<1) A(A129 1<1) A(A128 1<1) A(A127 1<1) A(A126 1<1) A(A125 1<1) A(A124 1<1) A(A123 1<1) A(A122 1<1) A(A121 1<1) A(H1 1<1) A(H1 1<1) C(H1 1<1)');
+        Observer.Expect('item stored', 'n=3 h=60');
+        Observer.Expect('item read ok', 'true');
+        Observer.Expect('item read log', '');
+        Observer.Expect('item read stored', 'n=3 h=60');
+        Observer.Expect('item shown', 'line=0 item=NEW qty=0');
+        Observer.Expect('close ok', 'true');
+        Observer.Expect('close log', 'L.INSR(15000 NEW 0) T.INS(15000 NEW 0)');
+        Observer.Expect('close stored', 'n=4 h=60 H1/15000:NEW:0');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure W_Worksheet_60_41_Next()
+    begin
+        Initialize(3, false, 'ITEM');
+        AddHeads(40, 19);
+        RunWWorksheetBothNext(41, 1, 1, 1, false, false);
+        Observer.Expect('new ok', 'true');
+        Observer.Expect('new log', 'c(0  0<0)');
+        Observer.Expect('new stored', 'n=3 h=60');
+        Observer.Expect('item ok', 'true');
+        Observer.Expect('item log', 'L.V(0 NEW<) L.V.end(0 NEW) A(H1 1<1) A(H101 1<1) A(H102 1<1) A(H103 1<1) A(H104 1<1) A(H105 1<1) A(H106 1<1) A(H107 1<1) A(H108 1<1) A(H109 1<1) A(H110 1<1) A(H111 1<1) A(H112 1<1) A(H113 1<1) A(H114 1<1) A(H115 1<1) A(H116 1<1) A(H117 1<1) A(H118 1<1) A(H119 1<1) A(H1 1<1) A(A140 1<1) A(A139 1<1) A(A138 1<1) A(A137 1<1) A(A136 1<1) A(A135 1<1) A(A134 1<1) A(A133 1<1) A(A132 1<1) A(A131 1<1) A(A130 1<1) A(A129 1<1) A(A128 1<1) A(A127 1<1) A(A126 1<1) A(A125 1<1) A(A124 1<1) A(A123 1<1) A(A122 1<1) A(A121 1<1) A(H1 1<1) A(H1 1<1) C(H1 1<1)');
+        Observer.Expect('item stored', 'n=3 h=60');
+        Observer.Expect('item read ok', 'true');
+        Observer.Expect('item read log', '');
+        Observer.Expect('item read stored', 'n=3 h=60');
+        Observer.Expect('item shown', 'line=0 item=NEW qty=0');
+        Observer.Expect('close ok', 'true');
+        Observer.Expect('close log', 'L.INSR(15000 NEW 0) T.INS(15000 NEW 0)');
+        Observer.Expect('close stored', 'n=4 h=60 H1/15000:NEW:0');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure W_List_60_42_Key()
+    begin
+        Initialize(3, false, 'ITEM');
+        AddHeads(41, 18);
+        RunWListBothKey(42, 1, 1, 1, false, false);
+        Observer.Expect('new ok', 'true');
+        Observer.Expect('new log', 'c(0  0<0)');
+        Observer.Expect('new stored', 'n=3 h=60');
+        Observer.Expect('item ok', 'true');
+        Observer.Expect('item log', 'L.V(0 NEW<) L.V.end(0 NEW) A(H1 1<1) A(H101 1<1) A(H102 1<1) A(H103 1<1) A(H104 1<1) A(H105 1<1) A(H106 1<1) A(H107 1<1) A(H108 1<1) A(H109 1<1) A(H110 1<1) A(H111 1<1) A(H112 1<1) A(H113 1<1) A(H114 1<1) A(H115 1<1) A(H116 1<1) A(H117 1<1) A(H118 1<1) A(H1 1<1) A(A141 1<1) A(A140 1<1) A(A139 1<1) A(A138 1<1) A(A137 1<1) A(A136 1<1) A(A135 1<1) A(A134 1<1) A(A133 1<1) A(A132 1<1) A(A131 1<1) A(A130 1<1) A(A129 1<1) A(A128 1<1) A(A127 1<1) A(A126 1<1) A(A125 1<1) A(A124 1<1) A(A123 1<1) A(A122 1<1) A(H1 1<1) A(H1 1<1) C(H1 1<1)');
+        Observer.Expect('item stored', 'n=3 h=60');
+        Observer.Expect('item read ok', 'true');
+        Observer.Expect('item read log', '');
+        Observer.Expect('item read stored', 'n=3 h=60');
+        Observer.Expect('item shown', 'line=0 item=NEW qty=0');
+        Observer.Expect('close ok', 'true');
+        Observer.Expect('close log', 'L.INSR(15000 NEW 0) T.INS(15000 NEW 0)');
+        Observer.Expect('close stored', 'n=4 h=60 H1/15000:NEW:0');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure W_Worksheet_60_42_Key()
+    begin
+        Initialize(3, false, 'ITEM');
+        AddHeads(41, 18);
+        RunWWorksheetBothKey(42, 1, 1, 1, false, false);
+        Observer.Expect('new ok', 'true');
+        Observer.Expect('new log', 'c(0  0<0)');
+        Observer.Expect('new stored', 'n=3 h=60');
+        Observer.Expect('item ok', 'true');
+        Observer.Expect('item log', 'L.V(0 NEW<) L.V.end(0 NEW) A(H1 1<1) A(H101 1<1) A(H102 1<1) A(H103 1<1) A(H104 1<1) A(H105 1<1) A(H106 1<1) A(H107 1<1) A(H108 1<1) A(H109 1<1) A(H110 1<1) A(H111 1<1) A(H112 1<1) A(H113 1<1) A(H114 1<1) A(H115 1<1) A(H116 1<1) A(H117 1<1) A(H118 1<1) A(H1 1<1) A(A141 1<1) A(A140 1<1) A(A139 1<1) A(A138 1<1) A(A137 1<1) A(A136 1<1) A(A135 1<1) A(A134 1<1) A(A133 1<1) A(A132 1<1) A(A131 1<1) A(A130 1<1) A(A129 1<1) A(A128 1<1) A(A127 1<1) A(A126 1<1) A(A125 1<1) A(A124 1<1) A(A123 1<1) A(A122 1<1) A(H1 1<1) A(H1 1<1) C(H1 1<1)');
+        Observer.Expect('item stored', 'n=3 h=60');
+        Observer.Expect('item read ok', 'true');
+        Observer.Expect('item read log', '');
+        Observer.Expect('item read stored', 'n=3 h=60');
+        Observer.Expect('item shown', 'line=0 item=NEW qty=0');
+        Observer.Expect('close ok', 'true');
+        Observer.Expect('close log', 'L.INSR(15000 NEW 0) T.INS(15000 NEW 0)');
+        Observer.Expect('close stored', 'n=4 h=60 H1/15000:NEW:0');
+        Observer.Verify();
+    end;
+
     local procedure Initialize(Rows: Integer; SaveArg: Boolean; Flags: Text)
     var
         Head: Record "NPX R2 Head";
@@ -4041,6 +4305,65 @@ codeunit 57106 "NPR Host Counts Tests"
             Observer.Observe('last shown', Shown);
         end;
         ObserveStep('close', TryCloseWListBothKey(Host));
+    end;
+
+    [TryFunction]
+    local procedure TryNewWListBothNext(var Host: TestPage "NPX R5 W ListBoth")
+    begin
+        Host.Lines.New();
+    end;
+
+    [TryFunction]
+    local procedure TryItemWListBothNext(var Host: TestPage "NPX R5 W ListBoth")
+    begin
+        Host.Lines.ItemF.SetValue('NEW');
+    end;
+
+    [TryFunction]
+    local procedure TryQtyWListBothNext(var Host: TestPage "NPX R5 W ListBoth")
+    begin
+        Host.Lines.QtyF.SetValue(7);
+    end;
+
+    [TryFunction]
+    local procedure TryShownWListBothNext(var Host: TestPage "NPX R5 W ListBoth"; var Shown: Text)
+    begin
+        Shown := 'line=' + Host.Lines.LineNoF.Value() + ' item=' + Host.Lines.ItemF.Value() + ' qty=' + Host.Lines.QtyF.Value();
+    end;
+
+    [TryFunction]
+    local procedure TryCloseWListBothNext(var Host: TestPage "NPX R5 W ListBoth")
+    begin
+        Host.Close();
+    end;
+
+    local procedure RunWListBothNext(HostRow: Integer; Stand: Integer; OtherRow: Integer; Typed: Integer; Arm: Boolean; NewHost: Boolean)
+    var
+        Host: TestPage "NPX R5 W ListBoth";
+        Shown: Text;
+        i: Integer;
+    begin
+        Host.OpenEdit();
+        for i := 2 to HostRow do
+            Host.Next();
+        for i := 2 to Stand do
+            Host.Lines.Next();
+        Log.Take();
+        if Arm then
+            Log.Arm();
+        ObserveStep('new', TryNewWListBothNext(Host));
+        if Typed > 0 then begin
+            ObserveStep('item', TryItemWListBothNext(Host));
+            ObserveStep('item read', TryShownWListBothNext(Host, Shown));
+            Observer.Observe('item shown', Shown);
+        end;
+        if Typed > 1 then begin
+            ObserveStep('qty', TryQtyWListBothNext(Host));
+            Shown := '';
+            ObserveStep('last read', TryShownWListBothNext(Host, Shown));
+            Observer.Observe('last shown', Shown);
+        end;
+        ObserveStep('close', TryCloseWListBothNext(Host));
     end;
 
     [TryFunction]

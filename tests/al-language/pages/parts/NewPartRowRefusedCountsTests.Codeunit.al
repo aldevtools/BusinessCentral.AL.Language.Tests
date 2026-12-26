@@ -1529,6 +1529,734 @@ codeunit 57107 "NPR Refused Counts Tests"
         Observer.Verify();
     end;
 
+    [Test]
+    procedure D_Agcr_Card_20First_UF_Chg()
+    begin
+        Initialize(20, false, 'ITEM HOST DENY');
+        RunAgcrCard(1, 1, 2, false, false);
+        Observer.Expect('new ok', 'true');
+        Observer.Expect('new log', 'c(0  0<0)');
+        Observer.Expect('new stored', 'n=20 h=1');
+        Observer.Expect('item ok', 'true');
+        Observer.Expect('item log', 'L.V(0 NEW<) L.V.end(0 NEW) a(1k R1 1<0) a(1k R1 1<1k) a(2k R2 2<1k) a(3k R3 3<2k) a(4k R4 4<3k) a(5k R5 5<4k) a(6k R6 6<5k) a(7k R7 7<6k) a(8k R8 8<7k) a(9k R9 9<8k) a(1k0 R10 10<9k) a(11k R11 11<1k0) a(12k R12 12<11k) a(13k R13 13<12k) a(14k R14 14<13k) a(15k R15 15<14k) a(16k R16 16<15k) a(17k R17 17<16k) a(18k R18 18<17k) a(19k R19 19<18k) a(2k0 R20 20<19k) a(1k R1 1<2k0) a(1k R1 1<1k) c(1k R1 1<1k) c(0  0<0) A(2<1) C(2<1)');
+        Observer.Expect('item stored', 'n=20 h=1 H1:t=2');
+        Observer.Expect('item read ok', 'true');
+        Observer.Expect('item read log', '');
+        Observer.Expect('item read stored', 'n=20 h=1 H1:t=2');
+        Observer.Expect('item shown', 'line=0 item= qty=0');
+        Observer.Expect('qty ok', 'true');
+        Observer.Expect('qty log', 'L.Q(0  7)');
+        Observer.Expect('qty stored', 'n=20 h=1 H1:t=2');
+        Observer.Expect('last read ok', 'true');
+        Observer.Expect('last read log', '');
+        Observer.Expect('last read stored', 'n=20 h=1 H1:t=2');
+        Observer.Expect('last shown', 'line=0 item= qty=7');
+        Observer.Expect('close ok', 'true');
+        Observer.Expect('close log', 'L.INSR(21k  7)');
+        Observer.Expect('close stored', 'n=20 h=1 H1:t=2');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure D_Agcr_Card_20First_UT_Chg()
+    begin
+        Initialize(20, true, 'ITEM HOST DENY');
+        RunAgcrCard(1, 1, 2, false, false);
+        Observer.Expect('new ok', 'true');
+        Observer.Expect('new log', 'c(0  0<0)');
+        Observer.Expect('new stored', 'n=20 h=1');
+        Observer.Expect('item ok', 'true');
+        Observer.Expect('item log', 'L.V(0 NEW<) L.INSR(15000 NEW 0) L.V.end(15000 NEW) a(2k R2 2<0) a(3k R3 3<2k) a(4k R4 4<3k) a(5k R5 5<4k) a(6k R6 6<5k) a(7k R7 7<6k) a(8k R8 8<7k) a(9k R9 9<8k) a(1k0 R10 10<9k) a(11k R11 11<1k0) a(12k R12 12<11k) a(13k R13 13<12k) a(14k R14 14<13k) a(15k R15 15<14k) a(16k R16 16<15k) a(17k R17 17<16k) a(18k R18 18<17k) a(19k R19 19<18k) a(2k0 R20 20<19k) a(2k R2 2<2k0) a(1k R1 1<2k) a(2k R2 2<1k) a(2k R2 2<2k) c(2k R2 2<15000) A(2<1) C(2<1)');
+        Observer.Expect('item stored', 'n=20 h=1 H1:t=2');
+        Observer.Expect('item read ok', 'true');
+        Observer.Expect('item read log', '');
+        Observer.Expect('item read stored', 'n=20 h=1 H1:t=2');
+        Observer.Expect('item shown', 'line=20000 item=R2 qty=2');
+        Observer.Expect('qty ok', 'true');
+        Observer.Expect('qty log', 'L.Q(2k R2 7)');
+        Observer.Expect('qty stored', 'n=20 h=1 H1:t=2');
+        Observer.Expect('last read ok', 'true');
+        Observer.Expect('last read log', '');
+        Observer.Expect('last read stored', 'n=20 h=1 H1:t=2');
+        Observer.Expect('last shown', 'line=20000 item=R2 qty=7');
+        Observer.Expect('close ok', 'true');
+        Observer.Expect('close log', 'L.MODR(2k R2 7) T.MOD(2k R2 7)');
+        Observer.Expect('close stored', 'n=20 h=1 H1/20000:R2:7 H1:t=2');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure D_Agcr_Card_20Mid_UF_Chg()
+    begin
+        Initialize(20, false, 'ITEM HOST DENY');
+        RunAgcrCard(10, 1, 2, false, false);
+        Observer.Expect('new ok', 'true');
+        Observer.Expect('new log', 'c(0  0<0)');
+        Observer.Expect('new stored', 'n=20 h=1');
+        Observer.Expect('item ok', 'true');
+        Observer.Expect('item log', 'L.V(0 NEW<) L.V.end(0 NEW) a(1k0 R10 10<0) a(1k0 R10 10<1k0) a(11k R11 11<1k0) a(12k R12 12<11k) a(13k R13 13<12k) a(14k R14 14<13k) a(15k R15 15<14k) a(16k R16 16<15k) a(17k R17 17<16k) a(18k R18 18<17k) a(19k R19 19<18k) a(2k0 R20 20<19k) a(1k0 R10 10<2k0) a(9k R9 9<1k0) a(8k R8 8<9k) a(7k R7 7<8k) a(6k R6 6<7k) a(5k R5 5<6k) a(4k R4 4<5k) a(3k R3 3<4k) a(2k R2 2<3k) a(1k R1 1<2k) a(1k0 R10 10<1k) a(1k0 R10 10<1k0) c(1k0 R10 10<1k0) c(0  0<0) A(2<1) C(2<1)');
+        Observer.Expect('item stored', 'n=20 h=1 H1:t=2');
+        Observer.Expect('item read ok', 'true');
+        Observer.Expect('item read log', '');
+        Observer.Expect('item read stored', 'n=20 h=1 H1:t=2');
+        Observer.Expect('item shown', 'line=0 item= qty=0');
+        Observer.Expect('qty ok', 'true');
+        Observer.Expect('qty log', 'L.Q(0  7)');
+        Observer.Expect('qty stored', 'n=20 h=1 H1:t=2');
+        Observer.Expect('last read ok', 'true');
+        Observer.Expect('last read log', '');
+        Observer.Expect('last read stored', 'n=20 h=1 H1:t=2');
+        Observer.Expect('last shown', 'line=0 item= qty=7');
+        Observer.Expect('close ok', 'true');
+        Observer.Expect('close log', 'L.INSR(21k  7)');
+        Observer.Expect('close stored', 'n=20 h=1 H1:t=2');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure D_Agcr_Card_20Mid_UF_Same()
+    begin
+        Initialize(20, false, 'ITEM DENY');
+        RunAgcrCard(10, 1, 2, false, false);
+        Observer.Expect('new ok', 'true');
+        Observer.Expect('new log', 'c(0  0<0)');
+        Observer.Expect('new stored', 'n=20 h=1');
+        Observer.Expect('item ok', 'true');
+        Observer.Expect('item log', 'L.V(0 NEW<) L.V.end(0 NEW) a(1k0 R10 10<0) a(1k0 R10 10<1k0) a(11k R11 11<1k0) a(12k R12 12<11k) a(13k R13 13<12k) a(14k R14 14<13k) a(15k R15 15<14k) a(16k R16 16<15k) a(17k R17 17<16k) a(18k R18 18<17k) a(19k R19 19<18k) a(2k0 R20 20<19k) a(1k0 R10 10<2k0) a(9k R9 9<1k0) a(8k R8 8<9k) a(7k R7 7<8k) a(6k R6 6<7k) a(5k R5 5<6k) a(4k R4 4<5k) a(3k R3 3<4k) a(2k R2 2<3k) a(1k R1 1<2k) a(1k0 R10 10<1k) a(1k0 R10 10<1k0) c(1k0 R10 10<1k0) c(0  0<0)');
+        Observer.Expect('item stored', 'n=20 h=1');
+        Observer.Expect('item read ok', 'true');
+        Observer.Expect('item read log', '');
+        Observer.Expect('item read stored', 'n=20 h=1');
+        Observer.Expect('item shown', 'line=0 item= qty=0');
+        Observer.Expect('qty ok', 'true');
+        Observer.Expect('qty log', 'L.Q(0  7)');
+        Observer.Expect('qty stored', 'n=20 h=1');
+        Observer.Expect('last read ok', 'true');
+        Observer.Expect('last read log', '');
+        Observer.Expect('last read stored', 'n=20 h=1');
+        Observer.Expect('last shown', 'line=0 item= qty=7');
+        Observer.Expect('close ok', 'true');
+        Observer.Expect('close log', 'L.INSR(21k  7)');
+        Observer.Expect('close stored', 'n=20 h=1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure D_Agcr_Card_20Mid_UT_Chg()
+    begin
+        Initialize(20, true, 'ITEM HOST DENY');
+        RunAgcrCard(10, 1, 2, false, false);
+        Observer.Expect('new ok', 'true');
+        Observer.Expect('new log', 'c(0  0<0)');
+        Observer.Expect('new stored', 'n=20 h=1');
+        Observer.Expect('item ok', 'true');
+        Observer.Expect('item log', 'L.V(0 NEW<) L.INSR(105000 NEW 0) L.V.end(105000 NEW) a(11k R11 11<0) a(12k R12 12<11k) a(13k R13 13<12k) a(14k R14 14<13k) a(15k R15 15<14k) a(16k R16 16<15k) a(17k R17 17<16k) a(18k R18 18<17k) a(19k R19 19<18k) a(2k0 R20 20<19k) a(11k R11 11<2k0) a(1k0 R10 10<11k) a(9k R9 9<1k0) a(8k R8 8<9k) a(7k R7 7<8k) a(6k R6 6<7k) a(5k R5 5<6k) a(4k R4 4<5k) a(3k R3 3<4k) a(2k R2 2<3k) a(1k R1 1<2k) a(11k R11 11<1k) a(11k R11 11<11k) c(11k R11 11<105000) A(2<1) C(2<1)');
+        Observer.Expect('item stored', 'n=20 h=1 H1:t=2');
+        Observer.Expect('item read ok', 'true');
+        Observer.Expect('item read log', '');
+        Observer.Expect('item read stored', 'n=20 h=1 H1:t=2');
+        Observer.Expect('item shown', 'line=110000 item=R11 qty=11');
+        Observer.Expect('qty ok', 'true');
+        Observer.Expect('qty log', 'L.Q(11k R11 7)');
+        Observer.Expect('qty stored', 'n=20 h=1 H1:t=2');
+        Observer.Expect('last read ok', 'true');
+        Observer.Expect('last read log', '');
+        Observer.Expect('last read stored', 'n=20 h=1 H1:t=2');
+        Observer.Expect('last shown', 'line=110000 item=R11 qty=7');
+        Observer.Expect('close ok', 'true');
+        Observer.Expect('close log', 'L.MODR(11k R11 7) T.MOD(11k R11 7)');
+        Observer.Expect('close stored', 'n=20 h=1 H1/110000:R11:7 H1:t=2');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure D_Agcr_Card_20Mid_UT_Same()
+    begin
+        Initialize(20, true, 'ITEM DENY');
+        RunAgcrCard(10, 1, 2, false, false);
+        Observer.Expect('new ok', 'true');
+        Observer.Expect('new log', 'c(0  0<0)');
+        Observer.Expect('new stored', 'n=20 h=1');
+        Observer.Expect('item ok', 'true');
+        Observer.Expect('item log', 'L.V(0 NEW<) L.INSR(105000 NEW 0) L.V.end(105000 NEW) a(11k R11 11<0) a(12k R12 12<11k) a(13k R13 13<12k) a(14k R14 14<13k) a(15k R15 15<14k) a(16k R16 16<15k) a(17k R17 17<16k) a(18k R18 18<17k) a(19k R19 19<18k) a(2k0 R20 20<19k) a(11k R11 11<2k0) a(1k0 R10 10<11k) a(9k R9 9<1k0) a(8k R8 8<9k) a(7k R7 7<8k) a(6k R6 6<7k) a(5k R5 5<6k) a(4k R4 4<5k) a(3k R3 3<4k) a(2k R2 2<3k) a(1k R1 1<2k) a(11k R11 11<1k) a(11k R11 11<11k) c(11k R11 11<105000)');
+        Observer.Expect('item stored', 'n=20 h=1');
+        Observer.Expect('item read ok', 'true');
+        Observer.Expect('item read log', '');
+        Observer.Expect('item read stored', 'n=20 h=1');
+        Observer.Expect('item shown', 'line=110000 item=R11 qty=11');
+        Observer.Expect('qty ok', 'true');
+        Observer.Expect('qty log', 'L.Q(11k R11 7)');
+        Observer.Expect('qty stored', 'n=20 h=1');
+        Observer.Expect('last read ok', 'true');
+        Observer.Expect('last read log', '');
+        Observer.Expect('last read stored', 'n=20 h=1');
+        Observer.Expect('last shown', 'line=110000 item=R11 qty=7');
+        Observer.Expect('close ok', 'true');
+        Observer.Expect('close log', 'L.MODR(11k R11 7) T.MOD(11k R11 7)');
+        Observer.Expect('close stored', 'n=20 h=1 H1/110000:R11:7');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure D_Agcr_Document_20First_UF_Chg()
+    begin
+        Initialize(20, false, 'ITEM HOST DENY');
+        RunAgcrDocument(1, 1, 2, false, false);
+        Observer.Expect('new ok', 'true');
+        Observer.Expect('new log', 'c(0  0<0)');
+        Observer.Expect('new stored', 'n=20 h=1');
+        Observer.Expect('item ok', 'true');
+        Observer.Expect('item log', 'L.V(0 NEW<) L.V.end(0 NEW) a(1k R1 1<0) a(1k R1 1<1k) a(2k R2 2<1k) a(3k R3 3<2k) a(4k R4 4<3k) a(5k R5 5<4k) a(6k R6 6<5k) a(7k R7 7<6k) a(8k R8 8<7k) a(9k R9 9<8k) a(1k0 R10 10<9k) a(11k R11 11<1k0) a(12k R12 12<11k) a(13k R13 13<12k) a(14k R14 14<13k) a(15k R15 15<14k) a(16k R16 16<15k) a(17k R17 17<16k) a(18k R18 18<17k) a(19k R19 19<18k) a(2k0 R20 20<19k) a(1k R1 1<2k0) a(1k R1 1<1k) c(1k R1 1<1k) c(0  0<0) A(2<1) C(2<1)');
+        Observer.Expect('item stored', 'n=20 h=1 H1:t=2');
+        Observer.Expect('item read ok', 'true');
+        Observer.Expect('item read log', '');
+        Observer.Expect('item read stored', 'n=20 h=1 H1:t=2');
+        Observer.Expect('item shown', 'line=0 item= qty=0');
+        Observer.Expect('qty ok', 'true');
+        Observer.Expect('qty log', 'L.Q(0  7)');
+        Observer.Expect('qty stored', 'n=20 h=1 H1:t=2');
+        Observer.Expect('last read ok', 'true');
+        Observer.Expect('last read log', '');
+        Observer.Expect('last read stored', 'n=20 h=1 H1:t=2');
+        Observer.Expect('last shown', 'line=0 item= qty=7');
+        Observer.Expect('close ok', 'true');
+        Observer.Expect('close log', 'L.INSR(21k  7)');
+        Observer.Expect('close stored', 'n=20 h=1 H1:t=2');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure D_Agcr_Document_20First_UF_Same()
+    begin
+        Initialize(20, false, 'ITEM DENY');
+        RunAgcrDocument(1, 1, 2, false, false);
+        Observer.Expect('new ok', 'true');
+        Observer.Expect('new log', 'c(0  0<0)');
+        Observer.Expect('new stored', 'n=20 h=1');
+        Observer.Expect('item ok', 'true');
+        Observer.Expect('item log', 'L.V(0 NEW<) L.V.end(0 NEW) a(1k R1 1<0) a(1k R1 1<1k) a(2k R2 2<1k) a(3k R3 3<2k) a(4k R4 4<3k) a(5k R5 5<4k) a(6k R6 6<5k) a(7k R7 7<6k) a(8k R8 8<7k) a(9k R9 9<8k) a(1k0 R10 10<9k) a(11k R11 11<1k0) a(12k R12 12<11k) a(13k R13 13<12k) a(14k R14 14<13k) a(15k R15 15<14k) a(16k R16 16<15k) a(17k R17 17<16k) a(18k R18 18<17k) a(19k R19 19<18k) a(2k0 R20 20<19k) a(1k R1 1<2k0) a(1k R1 1<1k) c(1k R1 1<1k) c(0  0<0)');
+        Observer.Expect('item stored', 'n=20 h=1');
+        Observer.Expect('item read ok', 'true');
+        Observer.Expect('item read log', '');
+        Observer.Expect('item read stored', 'n=20 h=1');
+        Observer.Expect('item shown', 'line=0 item= qty=0');
+        Observer.Expect('qty ok', 'true');
+        Observer.Expect('qty log', 'L.Q(0  7)');
+        Observer.Expect('qty stored', 'n=20 h=1');
+        Observer.Expect('last read ok', 'true');
+        Observer.Expect('last read log', '');
+        Observer.Expect('last read stored', 'n=20 h=1');
+        Observer.Expect('last shown', 'line=0 item= qty=7');
+        Observer.Expect('close ok', 'true');
+        Observer.Expect('close log', 'L.INSR(21k  7)');
+        Observer.Expect('close stored', 'n=20 h=1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure D_Agcr_Document_20First_UT_Chg()
+    begin
+        Initialize(20, true, 'ITEM HOST DENY');
+        RunAgcrDocument(1, 1, 2, false, false);
+        Observer.Expect('new ok', 'true');
+        Observer.Expect('new log', 'c(0  0<0)');
+        Observer.Expect('new stored', 'n=20 h=1');
+        Observer.Expect('item ok', 'true');
+        Observer.Expect('item log', 'L.V(0 NEW<) L.INSR(15000 NEW 0) L.V.end(15000 NEW) a(2k R2 2<0) a(3k R3 3<2k) a(4k R4 4<3k) a(5k R5 5<4k) a(6k R6 6<5k) a(7k R7 7<6k) a(8k R8 8<7k) a(9k R9 9<8k) a(1k0 R10 10<9k) a(11k R11 11<1k0) a(12k R12 12<11k) a(13k R13 13<12k) a(14k R14 14<13k) a(15k R15 15<14k) a(16k R16 16<15k) a(17k R17 17<16k) a(18k R18 18<17k) a(19k R19 19<18k) a(2k0 R20 20<19k) a(2k R2 2<2k0) a(1k R1 1<2k) a(2k R2 2<1k) a(2k R2 2<2k) c(2k R2 2<15000) A(2<1) C(2<1)');
+        Observer.Expect('item stored', 'n=20 h=1 H1:t=2');
+        Observer.Expect('item read ok', 'true');
+        Observer.Expect('item read log', '');
+        Observer.Expect('item read stored', 'n=20 h=1 H1:t=2');
+        Observer.Expect('item shown', 'line=20000 item=R2 qty=2');
+        Observer.Expect('qty ok', 'true');
+        Observer.Expect('qty log', 'L.Q(2k R2 7)');
+        Observer.Expect('qty stored', 'n=20 h=1 H1:t=2');
+        Observer.Expect('last read ok', 'true');
+        Observer.Expect('last read log', '');
+        Observer.Expect('last read stored', 'n=20 h=1 H1:t=2');
+        Observer.Expect('last shown', 'line=20000 item=R2 qty=7');
+        Observer.Expect('close ok', 'true');
+        Observer.Expect('close log', 'L.MODR(2k R2 7) T.MOD(2k R2 7)');
+        Observer.Expect('close stored', 'n=20 h=1 H1/20000:R2:7 H1:t=2');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure D_Agcr_Document_20First_UT_Same()
+    begin
+        Initialize(20, true, 'ITEM DENY');
+        RunAgcrDocument(1, 1, 2, false, false);
+        Observer.Expect('new ok', 'true');
+        Observer.Expect('new log', 'c(0  0<0)');
+        Observer.Expect('new stored', 'n=20 h=1');
+        Observer.Expect('item ok', 'true');
+        Observer.Expect('item log', 'L.V(0 NEW<) L.INSR(15000 NEW 0) L.V.end(15000 NEW) a(2k R2 2<0) a(3k R3 3<2k) a(4k R4 4<3k) a(5k R5 5<4k) a(6k R6 6<5k) a(7k R7 7<6k) a(8k R8 8<7k) a(9k R9 9<8k) a(1k0 R10 10<9k) a(11k R11 11<1k0) a(12k R12 12<11k) a(13k R13 13<12k) a(14k R14 14<13k) a(15k R15 15<14k) a(16k R16 16<15k) a(17k R17 17<16k) a(18k R18 18<17k) a(19k R19 19<18k) a(2k0 R20 20<19k) a(2k R2 2<2k0) a(1k R1 1<2k) a(2k R2 2<1k) a(2k R2 2<2k) c(2k R2 2<15000)');
+        Observer.Expect('item stored', 'n=20 h=1');
+        Observer.Expect('item read ok', 'true');
+        Observer.Expect('item read log', '');
+        Observer.Expect('item read stored', 'n=20 h=1');
+        Observer.Expect('item shown', 'line=20000 item=R2 qty=2');
+        Observer.Expect('qty ok', 'true');
+        Observer.Expect('qty log', 'L.Q(2k R2 7)');
+        Observer.Expect('qty stored', 'n=20 h=1');
+        Observer.Expect('last read ok', 'true');
+        Observer.Expect('last read log', '');
+        Observer.Expect('last read stored', 'n=20 h=1');
+        Observer.Expect('last shown', 'line=20000 item=R2 qty=7');
+        Observer.Expect('close ok', 'true');
+        Observer.Expect('close log', 'L.MODR(2k R2 7) T.MOD(2k R2 7)');
+        Observer.Expect('close stored', 'n=20 h=1 H1/20000:R2:7');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure D_Agcr_Document_20Last_UF_Chg()
+    begin
+        Initialize(20, false, 'ITEM HOST DENY');
+        RunAgcrDocument(20, 1, 2, false, false);
+        Observer.Expect('new ok', 'true');
+        Observer.Expect('new log', 'c(0  0<0)');
+        Observer.Expect('new stored', 'n=20 h=1');
+        Observer.Expect('item ok', 'true');
+        Observer.Expect('item log', 'L.V(0 NEW<) L.V.end(0 NEW) a(2k0 R20 20<0) a(2k0 R20 20<2k0) a(19k R19 19<2k0) a(18k R18 18<19k) a(17k R17 17<18k) a(16k R16 16<17k) a(15k R15 15<16k) a(14k R14 14<15k) a(13k R13 13<14k) a(12k R12 12<13k) a(11k R11 11<12k) a(1k0 R10 10<11k) a(9k R9 9<1k0) a(8k R8 8<9k) a(7k R7 7<8k) a(6k R6 6<7k) a(5k R5 5<6k) a(4k R4 4<5k) a(3k R3 3<4k) a(2k R2 2<3k) a(1k R1 1<2k) a(2k0 R20 20<1k) a(2k0 R20 20<2k0) c(2k0 R20 20<2k0) c(0  0<0) A(2<1) C(2<1)');
+        Observer.Expect('item stored', 'n=20 h=1 H1:t=2');
+        Observer.Expect('item read ok', 'true');
+        Observer.Expect('item read log', '');
+        Observer.Expect('item read stored', 'n=20 h=1 H1:t=2');
+        Observer.Expect('item shown', 'line=0 item= qty=0');
+        Observer.Expect('qty ok', 'true');
+        Observer.Expect('qty log', 'L.Q(0  7)');
+        Observer.Expect('qty stored', 'n=20 h=1 H1:t=2');
+        Observer.Expect('last read ok', 'true');
+        Observer.Expect('last read log', '');
+        Observer.Expect('last read stored', 'n=20 h=1 H1:t=2');
+        Observer.Expect('last shown', 'line=0 item= qty=7');
+        Observer.Expect('close ok', 'true');
+        Observer.Expect('close log', 'L.INSR(21k  7)');
+        Observer.Expect('close stored', 'n=20 h=1 H1:t=2');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure D_Agcr_Document_20Last_UF_Same()
+    begin
+        Initialize(20, false, 'ITEM DENY');
+        RunAgcrDocument(20, 1, 2, false, false);
+        Observer.Expect('new ok', 'true');
+        Observer.Expect('new log', 'c(0  0<0)');
+        Observer.Expect('new stored', 'n=20 h=1');
+        Observer.Expect('item ok', 'true');
+        Observer.Expect('item log', 'L.V(0 NEW<) L.V.end(0 NEW) a(2k0 R20 20<0) a(2k0 R20 20<2k0) a(19k R19 19<2k0) a(18k R18 18<19k) a(17k R17 17<18k) a(16k R16 16<17k) a(15k R15 15<16k) a(14k R14 14<15k) a(13k R13 13<14k) a(12k R12 12<13k) a(11k R11 11<12k) a(1k0 R10 10<11k) a(9k R9 9<1k0) a(8k R8 8<9k) a(7k R7 7<8k) a(6k R6 6<7k) a(5k R5 5<6k) a(4k R4 4<5k) a(3k R3 3<4k) a(2k R2 2<3k) a(1k R1 1<2k) a(2k0 R20 20<1k) a(2k0 R20 20<2k0) c(2k0 R20 20<2k0) c(0  0<0)');
+        Observer.Expect('item stored', 'n=20 h=1');
+        Observer.Expect('item read ok', 'true');
+        Observer.Expect('item read log', '');
+        Observer.Expect('item read stored', 'n=20 h=1');
+        Observer.Expect('item shown', 'line=0 item= qty=0');
+        Observer.Expect('qty ok', 'true');
+        Observer.Expect('qty log', 'L.Q(0  7)');
+        Observer.Expect('qty stored', 'n=20 h=1');
+        Observer.Expect('last read ok', 'true');
+        Observer.Expect('last read log', '');
+        Observer.Expect('last read stored', 'n=20 h=1');
+        Observer.Expect('last shown', 'line=0 item= qty=7');
+        Observer.Expect('close ok', 'true');
+        Observer.Expect('close log', 'L.INSR(21k  7)');
+        Observer.Expect('close stored', 'n=20 h=1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure D_Agcr_Document_20Last_UT_Chg()
+    begin
+        Initialize(20, true, 'ITEM HOST DENY');
+        RunAgcrDocument(20, 1, 2, false, false);
+        Observer.Expect('new ok', 'true');
+        Observer.Expect('new log', 'c(0  0<0)');
+        Observer.Expect('new stored', 'n=20 h=1');
+        Observer.Expect('item ok', 'true');
+        Observer.Expect('item log', 'L.V(0 NEW<) L.INSR(21k NEW 0) L.V.end(21k NEW) a(2k0 R20 20<0) a(19k R19 19<2k0) a(18k R18 18<19k) a(17k R17 17<18k) a(16k R16 16<17k) a(15k R15 15<16k) a(14k R14 14<15k) a(13k R13 13<14k) a(12k R12 12<13k) a(11k R11 11<12k) a(1k0 R10 10<11k) a(9k R9 9<1k0) a(8k R8 8<9k) a(7k R7 7<8k) a(6k R6 6<7k) a(5k R5 5<6k) a(4k R4 4<5k) a(3k R3 3<4k) a(2k R2 2<3k) a(1k R1 1<2k) a(2k0 R20 20<1k) a(2k0 R20 20<2k0) c(2k0 R20 20<21k) A(2<1) C(2<1)');
+        Observer.Expect('item stored', 'n=20 h=1 H1:t=2');
+        Observer.Expect('item read ok', 'true');
+        Observer.Expect('item read log', '');
+        Observer.Expect('item read stored', 'n=20 h=1 H1:t=2');
+        Observer.Expect('item shown', 'line=200000 item=R20 qty=20');
+        Observer.Expect('qty ok', 'true');
+        Observer.Expect('qty log', 'L.Q(2k0 R20 7)');
+        Observer.Expect('qty stored', 'n=20 h=1 H1:t=2');
+        Observer.Expect('last read ok', 'true');
+        Observer.Expect('last read log', '');
+        Observer.Expect('last read stored', 'n=20 h=1 H1:t=2');
+        Observer.Expect('last shown', 'line=200000 item=R20 qty=7');
+        Observer.Expect('close ok', 'true');
+        Observer.Expect('close log', 'L.MODR(2k0 R20 7) T.MOD(2k0 R20 7)');
+        Observer.Expect('close stored', 'n=20 h=1 H1/200000:R20:7 H1:t=2');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure D_Agcr_Document_20Last_UT_Same()
+    begin
+        Initialize(20, true, 'ITEM DENY');
+        RunAgcrDocument(20, 1, 2, false, false);
+        Observer.Expect('new ok', 'true');
+        Observer.Expect('new log', 'c(0  0<0)');
+        Observer.Expect('new stored', 'n=20 h=1');
+        Observer.Expect('item ok', 'true');
+        Observer.Expect('item log', 'L.V(0 NEW<) L.INSR(21k NEW 0) L.V.end(21k NEW) a(2k0 R20 20<0) a(19k R19 19<2k0) a(18k R18 18<19k) a(17k R17 17<18k) a(16k R16 16<17k) a(15k R15 15<16k) a(14k R14 14<15k) a(13k R13 13<14k) a(12k R12 12<13k) a(11k R11 11<12k) a(1k0 R10 10<11k) a(9k R9 9<1k0) a(8k R8 8<9k) a(7k R7 7<8k) a(6k R6 6<7k) a(5k R5 5<6k) a(4k R4 4<5k) a(3k R3 3<4k) a(2k R2 2<3k) a(1k R1 1<2k) a(2k0 R20 20<1k) a(2k0 R20 20<2k0) c(2k0 R20 20<21k)');
+        Observer.Expect('item stored', 'n=20 h=1');
+        Observer.Expect('item read ok', 'true');
+        Observer.Expect('item read log', '');
+        Observer.Expect('item read stored', 'n=20 h=1');
+        Observer.Expect('item shown', 'line=200000 item=R20 qty=20');
+        Observer.Expect('qty ok', 'true');
+        Observer.Expect('qty log', 'L.Q(2k0 R20 7)');
+        Observer.Expect('qty stored', 'n=20 h=1');
+        Observer.Expect('last read ok', 'true');
+        Observer.Expect('last read log', '');
+        Observer.Expect('last read stored', 'n=20 h=1');
+        Observer.Expect('last shown', 'line=200000 item=R20 qty=7');
+        Observer.Expect('close ok', 'true');
+        Observer.Expect('close log', 'L.MODR(2k0 R20 7) T.MOD(2k0 R20 7)');
+        Observer.Expect('close stored', 'n=20 h=1 H1/200000:R20:7');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure D_Agcr_Document_20Mid_UF_Chg()
+    begin
+        Initialize(20, false, 'ITEM HOST DENY');
+        RunAgcrDocument(10, 1, 2, false, false);
+        Observer.Expect('new ok', 'true');
+        Observer.Expect('new log', 'c(0  0<0)');
+        Observer.Expect('new stored', 'n=20 h=1');
+        Observer.Expect('item ok', 'true');
+        Observer.Expect('item log', 'L.V(0 NEW<) L.V.end(0 NEW) a(1k0 R10 10<0) a(1k0 R10 10<1k0) a(11k R11 11<1k0) a(12k R12 12<11k) a(13k R13 13<12k) a(14k R14 14<13k) a(15k R15 15<14k) a(16k R16 16<15k) a(17k R17 17<16k) a(18k R18 18<17k) a(19k R19 19<18k) a(2k0 R20 20<19k) a(1k0 R10 10<2k0) a(9k R9 9<1k0) a(8k R8 8<9k) a(7k R7 7<8k) a(6k R6 6<7k) a(5k R5 5<6k) a(4k R4 4<5k) a(3k R3 3<4k) a(2k R2 2<3k) a(1k R1 1<2k) a(1k0 R10 10<1k) a(1k0 R10 10<1k0) c(1k0 R10 10<1k0) c(0  0<0) A(2<1) C(2<1)');
+        Observer.Expect('item stored', 'n=20 h=1 H1:t=2');
+        Observer.Expect('item read ok', 'true');
+        Observer.Expect('item read log', '');
+        Observer.Expect('item read stored', 'n=20 h=1 H1:t=2');
+        Observer.Expect('item shown', 'line=0 item= qty=0');
+        Observer.Expect('qty ok', 'true');
+        Observer.Expect('qty log', 'L.Q(0  7)');
+        Observer.Expect('qty stored', 'n=20 h=1 H1:t=2');
+        Observer.Expect('last read ok', 'true');
+        Observer.Expect('last read log', '');
+        Observer.Expect('last read stored', 'n=20 h=1 H1:t=2');
+        Observer.Expect('last shown', 'line=0 item= qty=7');
+        Observer.Expect('close ok', 'true');
+        Observer.Expect('close log', 'L.INSR(21k  7)');
+        Observer.Expect('close stored', 'n=20 h=1 H1:t=2');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure D_Agcr_Document_20Mid_UF_Same()
+    begin
+        Initialize(20, false, 'ITEM DENY');
+        RunAgcrDocument(10, 1, 2, false, false);
+        Observer.Expect('new ok', 'true');
+        Observer.Expect('new log', 'c(0  0<0)');
+        Observer.Expect('new stored', 'n=20 h=1');
+        Observer.Expect('item ok', 'true');
+        Observer.Expect('item log', 'L.V(0 NEW<) L.V.end(0 NEW) a(1k0 R10 10<0) a(1k0 R10 10<1k0) a(11k R11 11<1k0) a(12k R12 12<11k) a(13k R13 13<12k) a(14k R14 14<13k) a(15k R15 15<14k) a(16k R16 16<15k) a(17k R17 17<16k) a(18k R18 18<17k) a(19k R19 19<18k) a(2k0 R20 20<19k) a(1k0 R10 10<2k0) a(9k R9 9<1k0) a(8k R8 8<9k) a(7k R7 7<8k) a(6k R6 6<7k) a(5k R5 5<6k) a(4k R4 4<5k) a(3k R3 3<4k) a(2k R2 2<3k) a(1k R1 1<2k) a(1k0 R10 10<1k) a(1k0 R10 10<1k0) c(1k0 R10 10<1k0) c(0  0<0)');
+        Observer.Expect('item stored', 'n=20 h=1');
+        Observer.Expect('item read ok', 'true');
+        Observer.Expect('item read log', '');
+        Observer.Expect('item read stored', 'n=20 h=1');
+        Observer.Expect('item shown', 'line=0 item= qty=0');
+        Observer.Expect('qty ok', 'true');
+        Observer.Expect('qty log', 'L.Q(0  7)');
+        Observer.Expect('qty stored', 'n=20 h=1');
+        Observer.Expect('last read ok', 'true');
+        Observer.Expect('last read log', '');
+        Observer.Expect('last read stored', 'n=20 h=1');
+        Observer.Expect('last shown', 'line=0 item= qty=7');
+        Observer.Expect('close ok', 'true');
+        Observer.Expect('close log', 'L.INSR(21k  7)');
+        Observer.Expect('close stored', 'n=20 h=1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure D_Agcr_Document_20Mid_UT_Chg()
+    begin
+        Initialize(20, true, 'ITEM HOST DENY');
+        RunAgcrDocument(10, 1, 2, false, false);
+        Observer.Expect('new ok', 'true');
+        Observer.Expect('new log', 'c(0  0<0)');
+        Observer.Expect('new stored', 'n=20 h=1');
+        Observer.Expect('item ok', 'true');
+        Observer.Expect('item log', 'L.V(0 NEW<) L.INSR(105000 NEW 0) L.V.end(105000 NEW) a(11k R11 11<0) a(12k R12 12<11k) a(13k R13 13<12k) a(14k R14 14<13k) a(15k R15 15<14k) a(16k R16 16<15k) a(17k R17 17<16k) a(18k R18 18<17k) a(19k R19 19<18k) a(2k0 R20 20<19k) a(11k R11 11<2k0) a(1k0 R10 10<11k) a(9k R9 9<1k0) a(8k R8 8<9k) a(7k R7 7<8k) a(6k R6 6<7k) a(5k R5 5<6k) a(4k R4 4<5k) a(3k R3 3<4k) a(2k R2 2<3k) a(1k R1 1<2k) a(11k R11 11<1k) a(11k R11 11<11k) c(11k R11 11<105000) A(2<1) C(2<1)');
+        Observer.Expect('item stored', 'n=20 h=1 H1:t=2');
+        Observer.Expect('item read ok', 'true');
+        Observer.Expect('item read log', '');
+        Observer.Expect('item read stored', 'n=20 h=1 H1:t=2');
+        Observer.Expect('item shown', 'line=110000 item=R11 qty=11');
+        Observer.Expect('qty ok', 'true');
+        Observer.Expect('qty log', 'L.Q(11k R11 7)');
+        Observer.Expect('qty stored', 'n=20 h=1 H1:t=2');
+        Observer.Expect('last read ok', 'true');
+        Observer.Expect('last read log', '');
+        Observer.Expect('last read stored', 'n=20 h=1 H1:t=2');
+        Observer.Expect('last shown', 'line=110000 item=R11 qty=7');
+        Observer.Expect('close ok', 'true');
+        Observer.Expect('close log', 'L.MODR(11k R11 7) T.MOD(11k R11 7)');
+        Observer.Expect('close stored', 'n=20 h=1 H1/110000:R11:7 H1:t=2');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure D_Agcr_Document_20Mid_UT_Same()
+    begin
+        Initialize(20, true, 'ITEM DENY');
+        RunAgcrDocument(10, 1, 2, false, false);
+        Observer.Expect('new ok', 'true');
+        Observer.Expect('new log', 'c(0  0<0)');
+        Observer.Expect('new stored', 'n=20 h=1');
+        Observer.Expect('item ok', 'true');
+        Observer.Expect('item log', 'L.V(0 NEW<) L.INSR(105000 NEW 0) L.V.end(105000 NEW) a(11k R11 11<0) a(12k R12 12<11k) a(13k R13 13<12k) a(14k R14 14<13k) a(15k R15 15<14k) a(16k R16 16<15k) a(17k R17 17<16k) a(18k R18 18<17k) a(19k R19 19<18k) a(2k0 R20 20<19k) a(11k R11 11<2k0) a(1k0 R10 10<11k) a(9k R9 9<1k0) a(8k R8 8<9k) a(7k R7 7<8k) a(6k R6 6<7k) a(5k R5 5<6k) a(4k R4 4<5k) a(3k R3 3<4k) a(2k R2 2<3k) a(1k R1 1<2k) a(11k R11 11<1k) a(11k R11 11<11k) c(11k R11 11<105000)');
+        Observer.Expect('item stored', 'n=20 h=1');
+        Observer.Expect('item read ok', 'true');
+        Observer.Expect('item read log', '');
+        Observer.Expect('item read stored', 'n=20 h=1');
+        Observer.Expect('item shown', 'line=110000 item=R11 qty=11');
+        Observer.Expect('qty ok', 'true');
+        Observer.Expect('qty log', 'L.Q(11k R11 7)');
+        Observer.Expect('qty stored', 'n=20 h=1');
+        Observer.Expect('last read ok', 'true');
+        Observer.Expect('last read log', '');
+        Observer.Expect('last read stored', 'n=20 h=1');
+        Observer.Expect('last shown', 'line=110000 item=R11 qty=7');
+        Observer.Expect('close ok', 'true');
+        Observer.Expect('close log', 'L.MODR(11k R11 7) T.MOD(11k R11 7)');
+        Observer.Expect('close stored', 'n=20 h=1 H1/110000:R11:7');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure D_NoAgcr_Card_20First_UF_Chg()
+    begin
+        Initialize(20, false, 'ITEM HOST DENY');
+        RunNoAgcrCard(1, 1, 2, false, false);
+        Observer.Expect('new ok', 'true');
+        Observer.Expect('new log', 'c(0  0<0)');
+        Observer.Expect('new stored', 'n=20 h=1');
+        Observer.Expect('item ok', 'true');
+        Observer.Expect('item log', 'L.V(0 NEW<) L.V.end(0 NEW) a(1k R1 1<0) a(1k R1 1<1k) a(2k R2 2<1k) a(3k R3 3<2k) a(4k R4 4<3k) a(5k R5 5<4k) a(6k R6 6<5k) a(7k R7 7<6k) a(8k R8 8<7k) a(9k R9 9<8k) a(1k0 R10 10<9k) a(11k R11 11<1k0) a(12k R12 12<11k) a(13k R13 13<12k) a(14k R14 14<13k) a(15k R15 15<14k) a(16k R16 16<15k) a(17k R17 17<16k) a(18k R18 18<17k) a(19k R19 19<18k) a(2k0 R20 20<19k) a(1k R1 1<2k0) a(1k R1 1<1k) c(1k R1 1<1k) c(0  0<0) A(2<1) C(2<1)');
+        Observer.Expect('item stored', 'n=20 h=1 H1:t=2');
+        Observer.Expect('item read ok', 'true');
+        Observer.Expect('item read log', '');
+        Observer.Expect('item read stored', 'n=20 h=1 H1:t=2');
+        Observer.Expect('item shown', 'line=0 item= qty=0');
+        Observer.Expect('qty ok', 'true');
+        Observer.Expect('qty log', 'L.Q(0  7)');
+        Observer.Expect('qty stored', 'n=20 h=1 H1:t=2');
+        Observer.Expect('last read ok', 'true');
+        Observer.Expect('last read log', '');
+        Observer.Expect('last read stored', 'n=20 h=1 H1:t=2');
+        Observer.Expect('last shown', 'line=0 item= qty=7');
+        Observer.Expect('close ok', 'true');
+        Observer.Expect('close log', 'L.INSR(21k  7)');
+        Observer.Expect('close stored', 'n=20 h=1 H1:t=2');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure D_NoAgcr_Card_20First_UF_Same()
+    begin
+        Initialize(20, false, 'ITEM DENY');
+        RunNoAgcrCard(1, 1, 2, false, false);
+        Observer.Expect('new ok', 'true');
+        Observer.Expect('new log', 'c(0  0<0)');
+        Observer.Expect('new stored', 'n=20 h=1');
+        Observer.Expect('item ok', 'true');
+        Observer.Expect('item log', 'L.V(0 NEW<) L.V.end(0 NEW) a(1k R1 1<0) a(1k R1 1<1k) a(2k R2 2<1k) a(3k R3 3<2k) a(4k R4 4<3k) a(5k R5 5<4k) a(6k R6 6<5k) a(7k R7 7<6k) a(8k R8 8<7k) a(9k R9 9<8k) a(1k0 R10 10<9k) a(11k R11 11<1k0) a(12k R12 12<11k) a(13k R13 13<12k) a(14k R14 14<13k) a(15k R15 15<14k) a(16k R16 16<15k) a(17k R17 17<16k) a(18k R18 18<17k) a(19k R19 19<18k) a(2k0 R20 20<19k) a(1k R1 1<2k0) a(1k R1 1<1k) c(1k R1 1<1k) c(0  0<0)');
+        Observer.Expect('item stored', 'n=20 h=1');
+        Observer.Expect('item read ok', 'true');
+        Observer.Expect('item read log', '');
+        Observer.Expect('item read stored', 'n=20 h=1');
+        Observer.Expect('item shown', 'line=0 item= qty=0');
+        Observer.Expect('qty ok', 'true');
+        Observer.Expect('qty log', 'L.Q(0  7)');
+        Observer.Expect('qty stored', 'n=20 h=1');
+        Observer.Expect('last read ok', 'true');
+        Observer.Expect('last read log', '');
+        Observer.Expect('last read stored', 'n=20 h=1');
+        Observer.Expect('last shown', 'line=0 item= qty=7');
+        Observer.Expect('close ok', 'true');
+        Observer.Expect('close log', 'L.INSR(21k  7)');
+        Observer.Expect('close stored', 'n=20 h=1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure D_NoAgcr_Card_20First_UT_Chg()
+    begin
+        Initialize(20, true, 'ITEM HOST DENY');
+        RunNoAgcrCard(1, 1, 2, false, false);
+        Observer.Expect('new ok', 'true');
+        Observer.Expect('new log', 'c(0  0<0)');
+        Observer.Expect('new stored', 'n=20 h=1');
+        Observer.Expect('item ok', 'true');
+        Observer.Expect('item log', 'L.V(0 NEW<) L.INSR(15000 NEW 0) L.V.end(15000 NEW) a(2k R2 2<0) a(3k R3 3<2k) a(4k R4 4<3k) a(5k R5 5<4k) a(6k R6 6<5k) a(7k R7 7<6k) a(8k R8 8<7k) a(9k R9 9<8k) a(1k0 R10 10<9k) a(11k R11 11<1k0) a(12k R12 12<11k) a(13k R13 13<12k) a(14k R14 14<13k) a(15k R15 15<14k) a(16k R16 16<15k) a(17k R17 17<16k) a(18k R18 18<17k) a(19k R19 19<18k) a(2k0 R20 20<19k) a(2k R2 2<2k0) a(1k R1 1<2k) a(2k R2 2<1k) a(2k R2 2<2k) c(2k R2 2<15000) A(2<1) C(2<1)');
+        Observer.Expect('item stored', 'n=20 h=1 H1:t=2');
+        Observer.Expect('item read ok', 'true');
+        Observer.Expect('item read log', '');
+        Observer.Expect('item read stored', 'n=20 h=1 H1:t=2');
+        Observer.Expect('item shown', 'line=20000 item=R2 qty=2');
+        Observer.Expect('qty ok', 'true');
+        Observer.Expect('qty log', 'L.Q(2k R2 7)');
+        Observer.Expect('qty stored', 'n=20 h=1 H1:t=2');
+        Observer.Expect('last read ok', 'true');
+        Observer.Expect('last read log', '');
+        Observer.Expect('last read stored', 'n=20 h=1 H1:t=2');
+        Observer.Expect('last shown', 'line=20000 item=R2 qty=7');
+        Observer.Expect('close ok', 'true');
+        Observer.Expect('close log', 'L.MODR(2k R2 7) T.MOD(2k R2 7)');
+        Observer.Expect('close stored', 'n=20 h=1 H1/20000:R2:7 H1:t=2');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure D_NoAgcr_Card_20First_UT_Same()
+    begin
+        Initialize(20, true, 'ITEM DENY');
+        RunNoAgcrCard(1, 1, 2, false, false);
+        Observer.Expect('new ok', 'true');
+        Observer.Expect('new log', 'c(0  0<0)');
+        Observer.Expect('new stored', 'n=20 h=1');
+        Observer.Expect('item ok', 'true');
+        Observer.Expect('item log', 'L.V(0 NEW<) L.INSR(15000 NEW 0) L.V.end(15000 NEW) a(2k R2 2<0) a(3k R3 3<2k) a(4k R4 4<3k) a(5k R5 5<4k) a(6k R6 6<5k) a(7k R7 7<6k) a(8k R8 8<7k) a(9k R9 9<8k) a(1k0 R10 10<9k) a(11k R11 11<1k0) a(12k R12 12<11k) a(13k R13 13<12k) a(14k R14 14<13k) a(15k R15 15<14k) a(16k R16 16<15k) a(17k R17 17<16k) a(18k R18 18<17k) a(19k R19 19<18k) a(2k0 R20 20<19k) a(2k R2 2<2k0) a(1k R1 1<2k) a(2k R2 2<1k) a(2k R2 2<2k) c(2k R2 2<15000)');
+        Observer.Expect('item stored', 'n=20 h=1');
+        Observer.Expect('item read ok', 'true');
+        Observer.Expect('item read log', '');
+        Observer.Expect('item read stored', 'n=20 h=1');
+        Observer.Expect('item shown', 'line=20000 item=R2 qty=2');
+        Observer.Expect('qty ok', 'true');
+        Observer.Expect('qty log', 'L.Q(2k R2 7)');
+        Observer.Expect('qty stored', 'n=20 h=1');
+        Observer.Expect('last read ok', 'true');
+        Observer.Expect('last read log', '');
+        Observer.Expect('last read stored', 'n=20 h=1');
+        Observer.Expect('last shown', 'line=20000 item=R2 qty=7');
+        Observer.Expect('close ok', 'true');
+        Observer.Expect('close log', 'L.MODR(2k R2 7) T.MOD(2k R2 7)');
+        Observer.Expect('close stored', 'n=20 h=1 H1/20000:R2:7');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure D_NoAgcr_Card_20Mid_UF_Chg()
+    begin
+        Initialize(20, false, 'ITEM HOST DENY');
+        RunNoAgcrCard(10, 1, 2, false, false);
+        Observer.Expect('new ok', 'true');
+        Observer.Expect('new log', 'c(0  0<0)');
+        Observer.Expect('new stored', 'n=20 h=1');
+        Observer.Expect('item ok', 'true');
+        Observer.Expect('item log', 'L.V(0 NEW<) L.V.end(0 NEW) a(1k0 R10 10<0) a(1k0 R10 10<1k0) a(11k R11 11<1k0) a(12k R12 12<11k) a(13k R13 13<12k) a(14k R14 14<13k) a(15k R15 15<14k) a(16k R16 16<15k) a(17k R17 17<16k) a(18k R18 18<17k) a(19k R19 19<18k) a(2k0 R20 20<19k) a(1k0 R10 10<2k0) a(9k R9 9<1k0) a(8k R8 8<9k) a(7k R7 7<8k) a(6k R6 6<7k) a(5k R5 5<6k) a(4k R4 4<5k) a(3k R3 3<4k) a(2k R2 2<3k) a(1k R1 1<2k) a(1k0 R10 10<1k) a(1k0 R10 10<1k0) c(1k0 R10 10<1k0) c(0  0<0) A(2<1) C(2<1)');
+        Observer.Expect('item stored', 'n=20 h=1 H1:t=2');
+        Observer.Expect('item read ok', 'true');
+        Observer.Expect('item read log', '');
+        Observer.Expect('item read stored', 'n=20 h=1 H1:t=2');
+        Observer.Expect('item shown', 'line=0 item= qty=0');
+        Observer.Expect('qty ok', 'true');
+        Observer.Expect('qty log', 'L.Q(0  7)');
+        Observer.Expect('qty stored', 'n=20 h=1 H1:t=2');
+        Observer.Expect('last read ok', 'true');
+        Observer.Expect('last read log', '');
+        Observer.Expect('last read stored', 'n=20 h=1 H1:t=2');
+        Observer.Expect('last shown', 'line=0 item= qty=7');
+        Observer.Expect('close ok', 'true');
+        Observer.Expect('close log', 'L.INSR(21k  7)');
+        Observer.Expect('close stored', 'n=20 h=1 H1:t=2');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure D_NoAgcr_Card_20Mid_UF_Same()
+    begin
+        Initialize(20, false, 'ITEM DENY');
+        RunNoAgcrCard(10, 1, 2, false, false);
+        Observer.Expect('new ok', 'true');
+        Observer.Expect('new log', 'c(0  0<0)');
+        Observer.Expect('new stored', 'n=20 h=1');
+        Observer.Expect('item ok', 'true');
+        Observer.Expect('item log', 'L.V(0 NEW<) L.V.end(0 NEW) a(1k0 R10 10<0) a(1k0 R10 10<1k0) a(11k R11 11<1k0) a(12k R12 12<11k) a(13k R13 13<12k) a(14k R14 14<13k) a(15k R15 15<14k) a(16k R16 16<15k) a(17k R17 17<16k) a(18k R18 18<17k) a(19k R19 19<18k) a(2k0 R20 20<19k) a(1k0 R10 10<2k0) a(9k R9 9<1k0) a(8k R8 8<9k) a(7k R7 7<8k) a(6k R6 6<7k) a(5k R5 5<6k) a(4k R4 4<5k) a(3k R3 3<4k) a(2k R2 2<3k) a(1k R1 1<2k) a(1k0 R10 10<1k) a(1k0 R10 10<1k0) c(1k0 R10 10<1k0) c(0  0<0)');
+        Observer.Expect('item stored', 'n=20 h=1');
+        Observer.Expect('item read ok', 'true');
+        Observer.Expect('item read log', '');
+        Observer.Expect('item read stored', 'n=20 h=1');
+        Observer.Expect('item shown', 'line=0 item= qty=0');
+        Observer.Expect('qty ok', 'true');
+        Observer.Expect('qty log', 'L.Q(0  7)');
+        Observer.Expect('qty stored', 'n=20 h=1');
+        Observer.Expect('last read ok', 'true');
+        Observer.Expect('last read log', '');
+        Observer.Expect('last read stored', 'n=20 h=1');
+        Observer.Expect('last shown', 'line=0 item= qty=7');
+        Observer.Expect('close ok', 'true');
+        Observer.Expect('close log', 'L.INSR(21k  7)');
+        Observer.Expect('close stored', 'n=20 h=1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure D_NoAgcr_Card_20Mid_UT_Chg()
+    begin
+        Initialize(20, true, 'ITEM HOST DENY');
+        RunNoAgcrCard(10, 1, 2, false, false);
+        Observer.Expect('new ok', 'true');
+        Observer.Expect('new log', 'c(0  0<0)');
+        Observer.Expect('new stored', 'n=20 h=1');
+        Observer.Expect('item ok', 'true');
+        Observer.Expect('item log', 'L.V(0 NEW<) L.INSR(105000 NEW 0) L.V.end(105000 NEW) a(11k R11 11<0) a(12k R12 12<11k) a(13k R13 13<12k) a(14k R14 14<13k) a(15k R15 15<14k) a(16k R16 16<15k) a(17k R17 17<16k) a(18k R18 18<17k) a(19k R19 19<18k) a(2k0 R20 20<19k) a(11k R11 11<2k0) a(1k0 R10 10<11k) a(9k R9 9<1k0) a(8k R8 8<9k) a(7k R7 7<8k) a(6k R6 6<7k) a(5k R5 5<6k) a(4k R4 4<5k) a(3k R3 3<4k) a(2k R2 2<3k) a(1k R1 1<2k) a(11k R11 11<1k) a(11k R11 11<11k) c(11k R11 11<105000) A(2<1) C(2<1)');
+        Observer.Expect('item stored', 'n=20 h=1 H1:t=2');
+        Observer.Expect('item read ok', 'true');
+        Observer.Expect('item read log', '');
+        Observer.Expect('item read stored', 'n=20 h=1 H1:t=2');
+        Observer.Expect('item shown', 'line=110000 item=R11 qty=11');
+        Observer.Expect('qty ok', 'true');
+        Observer.Expect('qty log', 'L.Q(11k R11 7)');
+        Observer.Expect('qty stored', 'n=20 h=1 H1:t=2');
+        Observer.Expect('last read ok', 'true');
+        Observer.Expect('last read log', '');
+        Observer.Expect('last read stored', 'n=20 h=1 H1:t=2');
+        Observer.Expect('last shown', 'line=110000 item=R11 qty=7');
+        Observer.Expect('close ok', 'true');
+        Observer.Expect('close log', 'L.MODR(11k R11 7) T.MOD(11k R11 7)');
+        Observer.Expect('close stored', 'n=20 h=1 H1/110000:R11:7 H1:t=2');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure D_NoAgcr_Card_20Mid_UT_Same()
+    begin
+        Initialize(20, true, 'ITEM DENY');
+        RunNoAgcrCard(10, 1, 2, false, false);
+        Observer.Expect('new ok', 'true');
+        Observer.Expect('new log', 'c(0  0<0)');
+        Observer.Expect('new stored', 'n=20 h=1');
+        Observer.Expect('item ok', 'true');
+        Observer.Expect('item log', 'L.V(0 NEW<) L.INSR(105000 NEW 0) L.V.end(105000 NEW) a(11k R11 11<0) a(12k R12 12<11k) a(13k R13 13<12k) a(14k R14 14<13k) a(15k R15 15<14k) a(16k R16 16<15k) a(17k R17 17<16k) a(18k R18 18<17k) a(19k R19 19<18k) a(2k0 R20 20<19k) a(11k R11 11<2k0) a(1k0 R10 10<11k) a(9k R9 9<1k0) a(8k R8 8<9k) a(7k R7 7<8k) a(6k R6 6<7k) a(5k R5 5<6k) a(4k R4 4<5k) a(3k R3 3<4k) a(2k R2 2<3k) a(1k R1 1<2k) a(11k R11 11<1k) a(11k R11 11<11k) c(11k R11 11<105000)');
+        Observer.Expect('item stored', 'n=20 h=1');
+        Observer.Expect('item read ok', 'true');
+        Observer.Expect('item read log', '');
+        Observer.Expect('item read stored', 'n=20 h=1');
+        Observer.Expect('item shown', 'line=110000 item=R11 qty=11');
+        Observer.Expect('qty ok', 'true');
+        Observer.Expect('qty log', 'L.Q(11k R11 7)');
+        Observer.Expect('qty stored', 'n=20 h=1');
+        Observer.Expect('last read ok', 'true');
+        Observer.Expect('last read log', '');
+        Observer.Expect('last read stored', 'n=20 h=1');
+        Observer.Expect('last shown', 'line=110000 item=R11 qty=7');
+        Observer.Expect('close ok', 'true');
+        Observer.Expect('close log', 'L.MODR(11k R11 7) T.MOD(11k R11 7)');
+        Observer.Expect('close stored', 'n=20 h=1 H1/110000:R11:7');
+        Observer.Verify();
+    end;
+
     local procedure Initialize(Rows: Integer; SaveArg: Boolean; Flags: Text)
     var
         Head: Record "NPX R2 Head";
