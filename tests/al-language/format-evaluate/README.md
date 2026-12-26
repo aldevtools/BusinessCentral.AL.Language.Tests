@@ -51,3 +51,6 @@ A new topic gets a line here in the same pull request (standing rule 8 in CONTRI
 - `tablefilter-neutral/`: setup-grammar batch controls for Code wildcards, Boolean Yes, nonzero Decimal and sum FlowField predicates, and nonempty Text wildcards.
 
 - `EvalOptionEnumTextObjects.al`, `EvalOptionTextForms.al`, `EvalEnumVarTextForms.al`, `EvalEnumFieldTextForms.al`, `EvalOptionEnumFieldRefTextForms.al`: Evaluate of blank texts, names, captions and ordinals into Option variables, Option fields, Enum variables, Enum fields and FieldRefs, with and without format number 9, as a function and as a statement, including enumextension members with blank captions.
+
+- `EvalShortUsDate.al`: Evaluate of short US dates into Date and DateTime, with every kind of text after the date and with dates that do not exist.
+- `OptionEnumTextConversion.al`: Format of an Option or Enum with a length and `<Number>` strings, a Variant of an Option field, FieldRef.Validate and assignment of a text, and SetFilter by name, caption and unknown text.
