@@ -4,7 +4,7 @@
   "publisher": "Romeo Probe Publisher",
   "version": "1.0.0.0",
   "brief": "Cross-app fixture R: the subscriber of layout AOtherSub of the xRec layout probe; depends on XApp A.",
-  "description": "Holds one subscriber of OnBeforeVATRegistrationValidation that calls the Customer table extension of XApp A (layout AOtherSub of the xRec layout probe, al-runner issue 6924, tests/al-language/table-objects/extensions/xrec-insert-delete/XRecLayoutTests.al): the subscriber in another app than the extension. No app depends on it.",
+  "description": "Holds one subscriber of OnBeforeVATRegistrationValidation that calls the Customer table extension of XApp A (layout AOtherSub of the xRec layout probe, al-runner issue 6924, tests/al-language/datatypes/record/data-type/XRecLayoutTests.al): the subscriber in another app than the extension. No app depends on it.",
   "privacyStatement": "",
   "EULA": "",
   "help": "",

@@ -2,7 +2,7 @@
 // Scope: in-scope (Cloud). TestPage only.
 // local object: the fileuploadaction and the actionref that promotes it are what is under test
 // Fixtures used: own page 63460 (no test codeunit: see the comment at the end of the file)
-// Probe (al-runner issue 3990): a TestPage has no member for a fileuploadaction (pinned: testpage/TestPageLabelControlContracts.al, AL0132), but an
+// Probe (al-runner issue 3990): a TestPage has no member for a fileuploadaction (pinned: datatypes/testfield/visible/TestPageLabelControlContracts.al, AL0132), but an
 //   actionref that promotes one compiles as a TestPage member. What Invoke() of that actionref does: whether the OnAction(Files) trigger runs
 //   and with how many files, or the error text and code; and what Visible() and Enabled() answer. An actionref of a plain action is the control.
 //   Answer: Invoke() ends the test with an uncatchable CLR exception (comment at the end of the file).

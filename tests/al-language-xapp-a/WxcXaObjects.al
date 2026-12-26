@@ -1,5 +1,5 @@
 // Fixtures for the xRec chain probe of al-runner issue 6924 (test codeunit "LT WXC Chain Tests" 54320 in the main app,
-// tests/al-language/table-objects/extensions/xrec-insert-delete/XRecChainsTests.al).
+// tests/al-language/datatypes/record/data-type/XRecChainsTests.al).
 // A Sales Line table extension whose OnInsert, OnModify and OnDelete pass xRec as a var argument to a procedure of the same
 // extension, which hands it by value to a codeunit procedure, and then call a second extension procedure with xRec; a Customer
 // table extension procedure without parameters that passes Rec and xRec as var arguments to a codeunit procedure.
