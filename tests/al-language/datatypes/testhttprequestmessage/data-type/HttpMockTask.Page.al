@@ -7,8 +7,14 @@ page 72034 "HTTP Mock Status Task"
     {
         area(Content)
         {
-            field(Language; TaskLanguage) { }
-            field(Seen; SeenText) { }
+            field(Language; TaskLanguage)
+            {
+                ApplicationArea = All;
+            }
+            field(Seen; SeenText)
+            {
+                ApplicationArea = All;
+            }
         }
     }
 
@@ -18,6 +24,8 @@ page 72034 "HTTP Mock Status Task"
         {
             action(RunTask)
             {
+                ApplicationArea = All;
+
                 trigger OnAction()
                 var
                     Parameters: Dictionary of [Text, Text];
