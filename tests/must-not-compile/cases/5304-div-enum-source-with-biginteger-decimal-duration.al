@@ -36,7 +36,7 @@
 // @expect AL0175 | Operator 'div' cannot be applied to operands of type 'Enum "MNC Src Enum"' and 'Duration'
 // An Enum operand of div stays AL0175 with a BigInteger, a Decimal or a Duration operand whatever the source of the Enum operand is: a table field, a procedure parameter
 // (by value and var), a global variable, a procedure call result and an array element, on either side. The variable and literal sources are case 5300.
-enum 50010 "MNC Src Enum"
+enum 50195 "MNC Src Enum"
 {
     value(0; A) { }
     value(1; B) { }

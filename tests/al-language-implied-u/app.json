@@ -1,0 +1,26 @@
+{
+  "id": "95e0e187-5ec7-5305-9e6d-c367d3ce8990",
+  "name": "AL Language Implied U",
+  "publisher": "AL Language",
+  "version": "1.0.0.0",
+  "brief": "ModuleInfo.Dependencies probe fixture U (al-runner issue 10062): `platform` only, no `application`, no dependencies.",
+  "privacyStatement": "",
+  "EULA": "",
+  "help": "",
+  "url": "",
+  "logo": "",
+  "platform": "27.0.0.0",
+  "dependencies": [],
+  "screenshots": [],
+  "idRanges": [
+    {
+      "from": 62850,
+      "to": 62854
+    }
+  ],
+  "features": [
+    "NoImplicitWith"
+  ],
+  "runtime": "18.0",
+  "target": "Cloud"
+}

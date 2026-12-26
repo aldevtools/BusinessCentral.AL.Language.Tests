@@ -2,7 +2,7 @@
 // Scope: in-scope
 // Fixtures used: self-contained tables 74092 to 74094, test codeunit 74095, Probe Observer 69160
 // Probe: written against a local BC 29.0.54011.55816 service tier; every literal asserted below is what that tier produced. Other BC versions are checked by the corpus CI matrix.
-// Facts: Record.LockTable with the Wait and VersionCheck arguments (corpus issue 10059; the RecordRef forms are pinned in recordref-fieldref/recordref/RfTViews.al,
+// Facts: Record.LockTable with the Wait and VersionCheck arguments (corpus issue 10059; the RecordRef forms are pinned in datatypes/recordref/data-type/RfTViews.al,
 // the forms LockTable() and LockTable(false) in RcBMeta.al): which overloads raise, the error text and code, that the error is catchable with asserterror,
 // what stays usable after it (the record, its filters, a later LockTable), and the table name the text carries (name, caption, company-free table).
 // Measured on 27.5, 28.5 and 29.0 alike: LockTable(), (true) and (true, false) raise nothing; (false), (true, true), (false, true) and (false, false) raise

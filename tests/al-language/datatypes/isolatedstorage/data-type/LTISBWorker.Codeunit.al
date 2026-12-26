@@ -1,7 +1,7 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/isolatedstorage/isolatedstorage-data-type
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160); table "LT CN TF Row" (84884, record/crud/CnTransferFieldsModify.al) and page "LT CN BgTask Card"
-//   (84898, session-system/CnIsolatedStorageLeads.al); own worker codeunit 75105, pages 75106-75107, test codeunits 75108-75114
+// Fixtures used: Probe Observer (codeunit 69160); table "LT CN TF Row" (84884, datatypes/record/transferfields/CnTransferFieldsModify.al) and page "LT CN BgTask Card"
+//   (84898, datatypes/isolatedstorage/data-type/CnIsolatedStorageLeads.al); own worker codeunit 75105, pages 75106-75107, test codeunits 75108-75114
 // Probe (observe only): al-runner issue 7576. CnIsolatedStorageLeads.al pins, for a page background task worker: Get and Contains of a missing key
 //   with the result used (false), Get of a key the test wrote and did not commit (false), and Get of a key the test wrote and committed
 //   (NDBCS:LockTimeout). The report measured on BC 29 that the lock timeout does not depend on the key, also happens when an earlier test of the

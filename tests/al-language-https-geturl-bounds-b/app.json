@@ -1,0 +1,50 @@
+{
+  "id": "1229bfa8-57c0-5378-9af8-b47856a17177",
+  "name": "AL Language Coverage Tests (GetUrl Bounds B)",
+  "publisher": "AL Language",
+  "version": "1.0.0.0",
+  "brief": "Probe of GetUrl with public base addresses: the host rule of the .NET Uri class (a name of 257 characters, loopback, octal and short IPv4 forms) and a closed RecordRef on a report and a table.",
+  "description": "Probe of GetUrl with public base addresses: the host rule of the .NET Uri class (a name of 257 characters, loopback, octal and short IPv4 forms) and a closed RecordRef on a report and a table.",
+  "privacyStatement": "",
+  "EULA": "",
+  "help": "",
+  "url": "",
+  "logo": "",
+  "platform": "27.0.0.0",
+  "application": "27.0.0.0",
+  "dependencies": [
+    {
+      "id": "3f6a9c52-8d1e-4b7a-9c40-5e2b7d1a6f38",
+      "name": "AL Language Coverage Tests Support",
+      "publisher": "AL Language Support",
+      "version": "1.0.0.0"
+    },
+    {
+      "id": "63ca2fa4-4f03-4f2b-a480-172fef340d3f",
+      "name": "System Application",
+      "publisher": "Microsoft",
+      "version": "27.0.0.0"
+    },
+    {
+      "id": "437dbf0e-84ff-417a-965d-ed2bb9650972",
+      "name": "Base Application",
+      "publisher": "Microsoft",
+      "version": "27.0.0.0"
+    }
+  ],
+  "screenshots": [],
+  "idRanges": [
+    {
+      "from": 200150,
+      "to": 200159
+    }
+  ],
+  "features": [],
+  "runtime": "18.0",
+  "target": "Cloud",
+  "resourceExposurePolicy": {
+    "allowDebugging": true,
+    "allowDownloadingSource": true,
+    "includeSourceInSymbolFile": true
+  }
+}

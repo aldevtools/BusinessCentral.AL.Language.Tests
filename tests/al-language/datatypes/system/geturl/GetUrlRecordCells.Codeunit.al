@@ -13,6 +13,9 @@
 // bookmark or filter of the record and the id of the page, whatever the page is; every other object type with a Record gives the empty text; the
 // service client types give the empty text for every object and record. The Api address of an existing company ends in companies(<id>) with the
 // company's Company.Id (the SystemId is the same value), in lower case without braces.
+// CLAIM: In the cells measured here, System.GetUrl with a Record of four tables answers the full address with the bookmark or filter of the record and the id of the page for every page, the empty text for every other object type, the empty text for the service client types, and the Api address ends in the company's Company.Id.
+// Session and data: measured in an en-US session on the CRONUS demo data; the cell GetUrl_Api_MyCompany_Id needs the company `My Company` that the BC sandbox database of the matrix has, and compares the Id of that company.
+// Not measured: records of tables other than the four above, a Record with a filter on a key field, and UseFilters with a RecordRef or a view set through SetView.
 // BC versions: 27, 28, 29
 
 table 80540 "GU7586 RC Row"

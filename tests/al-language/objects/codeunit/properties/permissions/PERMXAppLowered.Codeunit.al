@@ -25,6 +25,8 @@
 //   succeeds. An exclusion in one assigned set does not remove the grant of another assigned set (Set Grants B, Assign Excludes
 //   B: the insert succeeds, also with D365 BASIC). A set including a set that excludes B and a sibling set that grants B: the
 //   insert succeeds.
+// - Second probe, cells c601 to c604 (the letters m and d, a chain of two codeunits of xapp-a, the public writer with Permissions = ri):
+//   their values are in the test IA_XAppChain_LowerCaseLetters; BC 27.5, 28.5 and 29.0 agree (corpus CI).
 // BC versions: 27, 28, 29
 
 codeunit 91001 "PERM XApp Lowered"
@@ -518,6 +520,7 @@ codeunit 91001 "PERM XApp Lowered"
         DocDC: Record "PERM XA Doc DC";
         ItemA: Record "PERM XA Item A";
         ItemB: Record "PERM XA Item B";
+        ChainRow: Record "PERM XA Chain Row";
     begin
         WasStarted := Helper.StartMock(Mock);
         Mock.ClearAssignments();
@@ -528,6 +531,7 @@ codeunit 91001 "PERM XApp Lowered"
         DocDC.DeleteAll();
         ItemA.DeleteAll();
         ItemB.DeleteAll();
+        ChainRow.DeleteAll();
         IaRow.Id := 1;
         IaRow.Value := 10;
         IaRow.Insert();
@@ -585,5 +589,86 @@ codeunit 91001 "PERM XApp Lowered"
             repeat
                 Result += 'B ' + ItemB.Code + ';';
             until ItemB.Next() = 0;
+    end;
+
+    // 8066 with the letters m and d and a chain of two codeunits of another app: the entry has no property, the implementation has
+    // Permissions = rimd and the attribute on the local procedure that modifies or deletes the row the public procedure read (c601 to
+    // c603); a public writer with Permissions = ri and the attribute i on the public procedure that inserts (c604).
+    [Test]
+    procedure IA_XAppChain_LowerCaseLetters()
+    // CLAIM: across two codeunits of another app a lower-case m or d on the local procedure gives the indirect level for that write when the public
+    // procedure read the row under R (c601, c603), the modify is denied with IndirectRead when the set grants nothing on the table (c602), and a public
+    // writer with Permissions = ri and a lower-case i on its public procedure inserts under a set for another table (c604).
+    var
+        Observer: Codeunit "Probe Observer";
+        WasStarted: Boolean;
+    begin
+        WasStarted := Initialize();
+        RunXCell(Observer, 'c601', 'PERM XA Chain R', 'ChainEntry.ModifyViaImpl()');
+        RunXCell(Observer, 'c602', 'PERM XA Other', 'ChainEntry.ModifyViaImpl()');
+        RunXCell(Observer, 'c603', 'PERM XA Chain R', 'ChainEntry.DeleteViaImpl()');
+        RunXCell(Observer, 'c604', 'PERM XA Other', 'WriterRI.SelfInsert()');
+        Helper.RestoreMock(Mock, WasStarted);
+        Observer.Expect('c601|what', 'LT IL ok');
+        Observer.Expect('c601|code', 'Dialog');
+        Observer.Expect('c602|what', 'TableData 85400 PERM XA Chain Row IndirectRead: AL Language XApp A');
+        Observer.Expect('c602|code', 'DB:ClientReadDenied');
+        Observer.Expect('c603|what', 'LT IL ok');
+        Observer.Expect('c603|code', 'Dialog');
+        Observer.Expect('c604|what', 'LT IL ok');
+        Observer.Expect('c604|code', 'Dialog');
+        Observer.Verify();
+    end;
+
+    local procedure SeedChain()
+    var
+        ChainRow: Record "PERM XA Chain Row";
+    begin
+        ChainRow.DeleteAll();
+        ChainRow.Id := 1;
+        ChainRow.Value := 10;
+        ChainRow.Insert();
+    end;
+
+    local procedure RunXCell(var Observer: Codeunit "Probe Observer"; Name: Text; SetName: Text; Call: Text)
+    begin
+        Mock.ClearAssignments();
+        SeedChain();
+        Mock.Set(SetName);
+        asserterror XOp(Call);
+        ObserveXCell(Observer, Name);
+        Mock.ClearAssignments();
+    end;
+
+    local procedure XOp(Call: Text)
+    var
+        ChainEntry: Codeunit "PERM XA Chain Entry";
+        WriterRI: Codeunit "PERM XA Writer RI";
+    begin
+        case Call of
+            'ChainEntry.ModifyViaImpl()':
+                ChainEntry.ModifyViaImpl();
+            'ChainEntry.DeleteViaImpl()':
+                ChainEntry.DeleteViaImpl();
+            'WriterRI.SelfInsert()':
+                WriterRI.SelfInsert();
+        end;
+        Error('LT IL ok');
+    end;
+
+    local procedure ObserveXCell(var Observer: Codeunit "Probe Observer"; Name: Text)
+    var
+        ErrorText: Text;
+        FromPos: Integer;
+        ToPos: Integer;
+    begin
+        ErrorText := GetLastErrorText();
+        FromPos := ErrorText.IndexOf('(');
+        ToPos := ErrorText.LastIndexOf(')');
+        if (FromPos > 0) and (ToPos > FromPos) then
+            ErrorText := ErrorText.Substring(FromPos + 1, ToPos - FromPos - 1);
+        Observer.Observe(Name + '|what', ErrorText);
+        Observer.Observe(Name + '|code', GetLastErrorCode());
+        ClearLastError();
     end;
 }
