@@ -2438,7 +2438,11 @@ codeunit 94098 "TxO Update Report Tx"
     procedure TxO_FirstTest()
     var
         Observer: Codeunit "Probe Observer";
+        Row: Record "TxO Row";
     begin
+        // The first write of the table in the session.
+        Row."Entry No." := 94026000;
+        Row.Insert();
         Commit();
     end;
 
