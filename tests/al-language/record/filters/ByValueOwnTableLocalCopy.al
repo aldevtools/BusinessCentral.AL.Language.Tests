@@ -182,6 +182,21 @@ table 77370 "BVO Item"
         Result := Describe(Item);
     end;
 
+    [Obsolete('The attribute is under test.', '1.0')]
+    procedure ObsoleteCallerT(View: Integer): Text
+    var
+        Item: Record "BVO Item";
+    begin
+        Item.Get("No.");
+        SetView(Item, View);
+        exit(CalleePlainT(Item));
+    end;
+
+    local procedure CalleePlainT(Item: Record "BVO Item"): Text
+    begin
+        exit(Describe(Item));
+    end;
+
     [TryFunction]
     procedure TryCallerT(View: Integer; var Result: Text)
     var
@@ -533,6 +548,18 @@ codeunit 77373 "BVO By Value Local Copy Tests"
         if Item.TryCallerT(1, Result) then
             Observer.Observe('readings', Result);
         Observer.Expect('readings', 'before op: No.=A1 Net=60 Count=2 FindSet rows=2 GetFilters=[] g0 DateFilter=[] g0 Amount=[] FilterGroup()=0 ; after op: No.=A2 Net=0 Count=2 FindSet rows=2 GetFilters=[] g0 DateFilter=[] g0 Amount=[] FilterGroup()=0');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure ByValueLocal_Table_ObsoleteCaller_CopyHasNoFilters()
+    var
+        Observer: Codeunit "Probe Observer";
+        Item: Record "BVO Item";
+    begin
+        Setup(Item);
+        Observer.Observe('readings', Item.ObsoleteCallerT(1));
+        Observer.Expect('readings', 'No.=A1 Net=60 Count=2 FindSet rows=2 GetFilters=[] g0 DateFilter=[] g0 Amount=[] FilterGroup()=0');
         Observer.Verify();
     end;
 }
