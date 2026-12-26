@@ -509,9 +509,11 @@ codeunit 67254 "VLS Lookup Shapes"
         Host.DeleteAll();
         Pair.DeleteAll();
         Tree.DeleteAll();
+        AddShade('AQUA', 'Xray', false);
         AddShade('BLUE', 'Zulu', false);
         AddShade('GREEN', 'Mike', true);
         AddShade('RED', 'Alpha', false);
+        AddShade('TAN', 'Bravo', false);
         Host."No." := 'H1';
         Host.Insert();
         AddPair('G1', 'A');
@@ -639,9 +641,9 @@ codeunit 67254 "VLS Lookup Shapes"
         Value: Text;
     begin
         Initialize();
-        Block('RED');
+        Block('TAN');
         P.OpenEdit();
-        P.FilterRel.SetValue('RED');
+        P.FilterRel.SetValue('TAN');
         ClearLastError();
         Commit();
         if Try_FilteredListHeldAfterLast_OpensOnRow(P) then
@@ -759,7 +761,7 @@ codeunit 67254 "VLS Lookup Shapes"
     begin
         Initialize();
         P.OpenEdit();
-        P.LastRel.SetValue('BLUE');
+        P.LastRel.SetValue('GREEN');
         ClearLastError();
         Commit();
         if Try_LastedListHeld_OpensOnRow(P) then
