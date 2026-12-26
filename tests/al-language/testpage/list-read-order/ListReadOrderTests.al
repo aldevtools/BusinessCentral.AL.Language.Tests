@@ -2,11 +2,12 @@
 // Scope: in-scope
 // Fixtures used: Probe Observer (codeunit 69160), SH Trace, "TPG CAM Row"; ListReadOrderObjects.al
 // BC versions: 27.5+ (observed by the corpus CI)
-// Area: the rows a list page reads for a TestPage before and after an action (al-runner 11547): after a sort set by the test,
+// Area: the rows a list page reads for a TestPage before and after an action (al-runner 11547), also with failing, SaveRecord
+// and Update actions, an editable list and a sort after SetValue: after a sort set by the test,
 // after Last(), First(), GoToKey and Next(), before a field read, and on a second open of the same page. Also two cells of al-runner 11249: OnClosePage
 // raising after a second OnQueryClosePage allowed the close, and what a page variable's RunModal returns after such a close
 // with an OnClosePage that does not raise.
-// Two, 19, 20 and 25 rows: only the cells named Rows*. Not measured: other row counts, filters, other page types, multi-field keys.
+// Two, five, 19, 20 and 25 rows: only the cells named Rows*. Not measured: other row counts, filters, other page types, multi-field keys.
 
 codeunit 65501 "TPG LRD Tests"
 {
@@ -1466,14 +1467,18 @@ codeunit 65501 "TPG LRD Tests"
         Observer.Observe('step1', Log.Take());
         asserterror List.Peek.Invoke();
         Observer.Observe('step2', Log.Take());
+        Observer.Observe('error2', GetLastErrorText());
         asserterror List.Peek.Invoke();
         Observer.Observe('step3', Log.Take());
+        Observer.Observe('error3', GetLastErrorText());
         List.Close();
         Observer.Observe('close', Log.Take());
         Observer.Expect('open', 'R(A.a);R(B.b);R(C.c);R(A.a);');
         Observer.Expect('step1', '');
         Observer.Expect('step2', 'R(C.c);R(C.c);E(C.c);');
+        Observer.Expect('error2', 'TPG LRD stop');
         Observer.Expect('step3', 'R(C.c);E(C.c);');
+        Observer.Expect('error3', 'TPG LRD stop');
         Observer.Expect('close', '');
         Observer.Verify();
     end;
@@ -1493,11 +1498,13 @@ codeunit 65501 "TPG LRD Tests"
         Observer.Observe('step1', Log.Take());
         asserterror List.Peek.Invoke();
         Observer.Observe('step2', Log.Take());
+        Observer.Observe('error2', GetLastErrorText());
         List.Close();
         Observer.Observe('close', Log.Take());
         Observer.Expect('open', 'R(A.a);R(B.b);R(C.c);R(A.a);');
         Observer.Expect('step1', '');
         Observer.Expect('step2', 'R(C.c);R(C.c);E(C.c);');
+        Observer.Expect('error2', 'TPG LRD stop');
         Observer.Expect('close', '');
         Observer.Verify();
     end;
@@ -1837,7 +1844,7 @@ codeunit 65501 "TPG LRD Tests"
 
     [Test]
     procedure TestPageListReads_SetValueThenSort()
-    // CLAIM: the rows read at each step: open, NameF.SetValue('a'), Filter.SetCurrentKey(Name), Peek.Invoke(), Close
+    // CLAIM: the rows read at each step: open, NameF.SetValue('z'), Filter.SetCurrentKey(Name), Peek.Invoke(), Close
     var
         Observer: Codeunit "Probe Observer";
         Log: Codeunit "SH Trace";
@@ -1846,7 +1853,7 @@ codeunit 65501 "TPG LRD Tests"
         Initialize();
         List.OpenEdit();
         Observer.Observe('open', Log.Take());
-        List.NameF.SetValue('a');
+        List.NameF.SetValue('z');
         Observer.Observe('step1', Log.Take());
         List.Filter.SetCurrentKey(Name);
         Observer.Observe('step2', Log.Take());
@@ -1856,9 +1863,66 @@ codeunit 65501 "TPG LRD Tests"
         Observer.Observe('close', Log.Take());
         Observer.Expect('open', 'R(A.a);R(B.b);R(C.c);R(A.a);');
         Observer.Expect('step1', '');
-        Observer.Expect('step2', 'R(A.a);R(B.b);R(C.c);');
-        Observer.Expect('step3', 'R(A.a);R(A.a);E(A.a);R(A.a);R(A.a);R(A.a);R(B.b);R(C.c);R(A.a);');
+        Observer.Expect('step2', 'R(B.b);R(C.c);R(A.z);');
+        Observer.Expect('step3', 'R(B.b);R(B.b);E(B.b);R(B.b);R(B.b);R(B.b);R(C.c);R(A.z);R(B.b);');
         Observer.Expect('close', '');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure TestPageListReads_MoveFail()
+    // CLAIM: the rows read at each step: open, Last(), Peek.Invoke(), Peek.Invoke(), Close, with an action that runs Error('TPG LRD stop'); the action runs Rec.FindFirst() before it fails
+    var
+        Observer: Codeunit "Probe Observer";
+        Log: Codeunit "SH Trace";
+        List: TestPage "TPG LRD MoveFail";
+    begin
+        Initialize();
+        List.OpenView();
+        Observer.Observe('open', Log.Take());
+        List.Last();
+        Observer.Observe('step1', Log.Take());
+        asserterror List.Peek.Invoke();
+        Observer.Observe('step2', Log.Take());
+        Observer.Observe('error2', GetLastErrorText());
+        asserterror List.Peek.Invoke();
+        Observer.Observe('step3', Log.Take());
+        Observer.Observe('error3', GetLastErrorText());
+        List.Close();
+        Observer.Observe('close', Log.Take());
+        Observer.Expect('open', 'R(A.a);R(B.b);R(C.c);R(A.a);');
+        Observer.Expect('step1', '');
+        Observer.Expect('step2', 'R(C.c);R(C.c);E(C.c);');
+        Observer.Expect('error2', 'TPG LRD stop');
+        Observer.Expect('step3', 'R(A.a);R(A.a);E(A.a);');
+        Observer.Expect('error3', 'TPG LRD stop');
+        Observer.Expect('close', '');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure TestPageListReads_MoveFailClose()
+    // CLAIM: the rows read at each step: open, Last(), Peek.Invoke(), Close, with an action that runs Error('TPG LRD stop'); the action runs Rec.FindFirst() before it fails
+    var
+        Observer: Codeunit "Probe Observer";
+        Log: Codeunit "SH Trace";
+        List: TestPage "TPG LRD MoveFailClose";
+    begin
+        Initialize();
+        List.OpenView();
+        Observer.Observe('open', Log.Take());
+        List.Last();
+        Observer.Observe('step1', Log.Take());
+        asserterror List.Peek.Invoke();
+        Observer.Observe('step2', Log.Take());
+        Observer.Observe('error2', GetLastErrorText());
+        List.Close();
+        Observer.Observe('close', Log.Take());
+        Observer.Expect('open', 'R(A.a);R(B.b);R(C.c);R(A.a);');
+        Observer.Expect('step1', '');
+        Observer.Expect('step2', 'R(C.c);R(C.c);E(C.c);');
+        Observer.Expect('error2', 'TPG LRD stop');
+        Observer.Expect('close', 'R(A.a);');
         Observer.Verify();
     end;
 
