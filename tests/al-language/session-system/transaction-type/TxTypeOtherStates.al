@@ -2400,10 +2400,32 @@ codeunit 94097 "TxO AutoRollback Commit"
         Observer.Verify();
     end;
 
+    [Test]
+    [TransactionModel(TransactionModel::AutoRollback)]
+    [HandlerFunctions('CommitConfirmHandler')]
+    procedure TxO_AutoRollback_Commit_ConfirmHandler_TextAndCode()
+    var
+        Observer: Codeunit "Probe Observer";
+        Confirmed: Boolean;
+    begin
+        asserterror Confirmed := Confirm('Commit now');
+        Observer.ObserveError('Commit');
+        Observer.Expect('Commit|text', 'Tests cannot call the Commit function if TransactionModel property is set to AutoRollback.');
+        Observer.Expect('Commit|code', 'TestExplicitCommitNotAllowed');
+        Observer.Verify();
+    end;
+
     [MessageHandler]
     procedure CommitMessageHandler(Message: Text[1024])
     begin
         Commit();
+    end;
+
+    [ConfirmHandler]
+    procedure CommitConfirmHandler(Question: Text[1024]; var Reply: Boolean)
+    begin
+        Commit();
+        Reply := true;
     end;
 }
 
