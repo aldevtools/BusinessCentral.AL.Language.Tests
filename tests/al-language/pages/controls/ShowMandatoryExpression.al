@@ -2,11 +2,12 @@
 // Scope: in-scope
 // Fixtures used: Probe Observer (codeunit 69160); own table 89760, pages 89761 to 89764, pageextension 89765, test codeunit 89766, pages 89767 to 89769
 // Probe (al-runner issue 12006): what TestPage.ShowMandatory() answers where the property is an expression.
-// Result (27.5, 28.5, 29.0): the expression is evaluated when the property is read, from the page variables and the row's record,
-//   per row in a repeater; another control of the same field with ShowMandatory = true makes it Yes. A Card or Document with a
-//   control bound to a page variable whose expression names a record field does not open ("The identifier 'Qty' could not be
-//   found."); a Worksheet repeater does, and the operators are pinned there.
-// Not measured: request pages, a variable-bound control in a List repeater that names a record field, `xor` (ControlExpressionXor.al).
+// Result (27.5, 28.5, 29.0): the value follows the page variables and the row's record after each page interaction (open, row
+//   move, validate, action), per row in a repeater; a later-declared control of the same field with ShowMandatory = true makes it
+//   Yes. A Card or Document with a control bound to a page variable whose expression names a record field does not open ("The
+//   identifier 'Qty' could not be found."); a Worksheet repeater does, and the operators are pinned there.
+// Not measured: request pages, a variable-bound control in a List repeater that names a record field, `xor`, a control with an
+//   expression declared before the ShowMandatory = true control of the same field, a read with no page interaction since a change.
 // local object: the properties and triggers of the pages are what is under test.
 // BC versions: 27, 28, 29 (by the corpus CI matrix)
 
@@ -457,7 +458,8 @@ codeunit 89766 "PGC ShowMand Tests"
         Observer: Codeunit "Probe Observer";
 
     [Test]
-    procedure ShowMandatoryExpr_Card_OpenEdit_Rows()
+    // CLAIM: on a Card opened for edit the value follows the record of the row moved to.
+    procedure ShowMandatoryExpr_Card_OpenEdit_Rows_FollowsTheRowOnMoves()
     var
         Card: TestPage "PGC ShowMand Card";
     begin
@@ -485,7 +487,8 @@ codeunit 89766 "PGC ShowMand Tests"
     end;
 
     [Test]
-    procedure ShowMandatoryExpr_Card_OpenView_Rows()
+    // CLAIM: on a Card opened for view the value follows the record of the row moved to.
+    procedure ShowMandatoryExpr_Card_OpenView_Rows_FollowsTheRowOnMoves()
     var
         Card: TestPage "PGC ShowMand Card";
     begin
@@ -504,7 +507,8 @@ codeunit 89766 "PGC ShowMand Tests"
     end;
 
     [Test]
-    procedure ShowMandatoryExpr_Card_OpenNew()
+    // CLAIM: on a new Card record the value follows each validated field.
+    procedure ShowMandatoryExpr_Card_OpenNew_FollowsValidatedValues()
     var
         Card: TestPage "PGC ShowMand Card";
     begin
@@ -526,7 +530,8 @@ codeunit 89766 "PGC ShowMand Tests"
     end;
 
     [Test]
-    procedure ShowMandatoryExpr_Card_Writes()
+    // CLAIM: after a validate the value follows the record's new values.
+    procedure ShowMandatoryExpr_Card_Writes_FollowsValidatedValues()
     var
         Card: TestPage "PGC ShowMand Card";
     begin
@@ -556,7 +561,8 @@ codeunit 89766 "PGC ShowMand Tests"
     end;
 
     [Test]
-    procedure ShowMandatoryExpr_Card_Actions()
+    // CLAIM: after an action the value follows the page variables and the record.
+    procedure ShowMandatoryExpr_Card_Actions_FollowsVariablesAfterActions()
     var
         Card: TestPage "PGC ShowMand Card";
     begin
@@ -586,7 +592,8 @@ codeunit 89766 "PGC ShowMand Tests"
     end;
 
     [Test]
-    procedure ShowMandatoryExpr_Card_Empty()
+    // CLAIM: a Card with no row reads the values of the blank record.
+    procedure ShowMandatoryExpr_Card_Empty_ReadsTheBlankRecordsValues()
     var
         Row: Record "PGC ShowMand Row";
         Card: TestPage "PGC ShowMand Card";
@@ -605,7 +612,8 @@ codeunit 89766 "PGC ShowMand Tests"
     end;
 
     [Test]
-    procedure ShowMandatoryExpr_Card_Reopen()
+    // CLAIM: a reopened page starts from fresh variables.
+    procedure ShowMandatoryExpr_Card_Reopen_ResetsTheVariables()
     var
         Card: TestPage "PGC ShowMand Card";
     begin
@@ -628,7 +636,8 @@ codeunit 89766 "PGC ShowMand Tests"
 
     [Test]
     [HandlerFunctions('CardHandler')]
-    procedure ShowMandatoryExpr_Card_RunModalHandler()
+    // CLAIM: a Card handled by a ModalPageHandler reads the value of its row.
+    procedure ShowMandatoryExpr_Card_RunModalHandler_FollowsTheRow()
     var
         Row: Record "PGC ShowMand Row";
     begin
@@ -649,7 +658,8 @@ codeunit 89766 "PGC ShowMand Tests"
     end;
 
     [Test]
-    procedure ShowMandatoryExpr_Card_Trap()
+    // CLAIM: a trapped Card reads the value of its row.
+    procedure ShowMandatoryExpr_Card_Trap_ReadsTheRow()
     var
         Row: Record "PGC ShowMand Row";
         Card: TestPage "PGC ShowMand Card";
@@ -665,7 +675,8 @@ codeunit 89766 "PGC ShowMand Tests"
     end;
 
     [Test]
-    procedure ShowMandatoryExpr_List_Moves()
+    // CLAIM: in a List repeater the value is that of the current row.
+    procedure ShowMandatoryExpr_List_Moves_IsPerRow()
     var
         List: TestPage "PGC ShowMand List";
     begin
@@ -719,7 +730,8 @@ codeunit 89766 "PGC ShowMand Tests"
     end;
 
     [Test]
-    procedure ShowMandatoryExpr_List_View()
+    // CLAIM: in a List opened for view the value is that of the current row.
+    procedure ShowMandatoryExpr_List_View_IsPerRow()
     var
         Row: Record "PGC ShowMand Row";
         List: TestPage "PGC ShowMand List";
@@ -741,7 +753,8 @@ codeunit 89766 "PGC ShowMand Tests"
     end;
 
     [Test]
-    procedure ShowMandatoryExpr_ListPart()
+    // CLAIM: in a ListPart the value is that of the current row.
+    procedure ShowMandatoryExpr_ListPart_IsPerRow()
     var
         Host: TestPage "PGC ShowMand Host";
     begin
@@ -878,7 +891,8 @@ codeunit 89766 "PGC ShowMand Tests"
     end;
 
     [Test]
-    procedure ShowMandatoryExpr_Card_HiddenControl()
+    // CLAIM: reading a control with Visible = false raises TestFieldNotFound.
+    procedure ShowMandatoryExpr_Card_HiddenControl_RaisesTestFieldNotFound()
     var
         Card: TestPage "PGC ShowMand Card";
         Result: Text;
@@ -902,7 +916,8 @@ codeunit 89766 "PGC ShowMand Tests"
     end;
 
     [Test]
-    procedure ShowMandatoryExpr_Card_Operators()
+    // CLAIM: a Card with a variable-bound control whose expression names a record field does not open.
+    procedure ShowMandatoryExpr_Card_Operators_DoesNotOpen()
     var
         P: TestPage "PGC ShowMand Ops";
     begin
@@ -915,7 +930,8 @@ codeunit 89766 "PGC ShowMand Tests"
     end;
 
     [Test]
-    procedure ShowMandatoryExpr_Worksheet_Operators()
+    // CLAIM: a Worksheet repeater evaluates the operators, record fields included.
+    procedure ShowMandatoryExpr_Worksheet_Operators_EvaluatesTheOperators()
     var
         P: TestPage "PGC ShowMand Sheet";
     begin
@@ -967,7 +983,8 @@ codeunit 89766 "PGC ShowMand Tests"
     end;
 
     [Test]
-    procedure ShowMandatoryExpr_Document_Operators()
+    // CLAIM: a Document with a variable-bound control whose expression names a record field does not open.
+    procedure ShowMandatoryExpr_Document_Operators_DoesNotOpen()
     var
         P: TestPage "PGC ShowMand Doc";
     begin
@@ -980,7 +997,8 @@ codeunit 89766 "PGC ShowMand Tests"
     end;
 
     [Test]
-    procedure ShowMandatoryExpr_ListPart_New()
+    // CLAIM: on a new ListPart line the value follows the new record.
+    procedure ShowMandatoryExpr_ListPart_New_ReadsTheNewLinesValues()
     var
         Host: TestPage "PGC ShowMand Host";
     begin
