@@ -316,8 +316,8 @@ codeunit 89785 "PGC XorExpr Tests"
     end;
 
     [Test]
-    // CLAIM: the same page with or instead of xor opens, so the failure is xor's.
-    procedure XorExpr_Visible_OrExpression_FollowsActions()
+    // CLAIM: the same page with or instead of xor opens; Editable follows the expression and Visible stays as set at open.
+    procedure XorExpr_OrExpression_OpenEdit_OpensAndEditableFollows()
     var
         P: TestPage "PGC XorExpr Or";
     begin
@@ -332,7 +332,10 @@ codeunit 89785 "PGC XorExpr Tests"
             Observer.Observe('neither', Format(P.Ctl.Visible()) + ' ' + Format(P.Ctl.Editable()));
             P.Close();
         end;
-        Observer.Finish();
+        Observer.Expect('open', 'Yes Yes');
+        Observer.Expect('both', 'Yes Yes');
+        Observer.Expect('neither', 'Yes No');
+        Observer.Verify();
     end;
 
     [TryFunction]
