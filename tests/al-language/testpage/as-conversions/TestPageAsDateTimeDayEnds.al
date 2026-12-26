@@ -4,6 +4,9 @@
 // local object: the page under test binds Time variables whose values it opens with.
 // Probe: what TestPage field AsDateTime() answers for a Time at the ends of a day, in the CI session's time zone, UTC
 //   (al-runner 11458). Follows TestPageAsConversionVars.al.
+// Result: asserted; the values of the observe rounds, the same on 27.5, 28.5 and 29.0. 000000.001T and 235959.999T
+//   are 0001-01-02 at that time; 000000T has the same date and time parts, is not 0DT, and Format(..., 0, 9) writes
+//   it as 0000-01-01T00:00:00Z.
 // Not measured: a session time zone other than UTC (a background session cannot open a TestPage).
 // BC versions: 27-29
 
@@ -50,6 +53,7 @@ codeunit 69656 "LT ADS Time Tests"
 
     [Test]
     procedure TestField_AsDateTime_TimeAtDayEnds_ResultPerValue()
+    // CLAIM: for the Times 000000T, 000000.001T and 235959.999T, AsDateTime answers the values below.
     begin
         P.OpenView();
         Observer.Observe('TimeMidnight|value', P.TimeMidnight.Value());
@@ -59,7 +63,13 @@ codeunit 69656 "LT ADS Time Tests"
         Read('TimeEarly');
         Read('TimeLate');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('TimeMidnight|value', '12:00:00 AM');
+        Observer.Expect('TimeEarly|value', '12:00:00 AM');
+        Observer.Expect('TimeLate|value', '11:59:59 PM');
+        Observer.Expect('TimeMidnight', 'ok 0000-01-01T00:00:00Z zero=No date=0001-01-02 time=00:00:00');
+        Observer.Expect('TimeEarly', 'ok 0001-01-02T00:00:00.001Z zero=No date=0001-01-02 time=00:00:00.001');
+        Observer.Expect('TimeLate', 'ok 0001-01-02T23:59:59.999Z zero=No date=0001-01-02 time=23:59:59.999');
+        Observer.Verify();
     end;
 
     local procedure Read(Which: Text)
