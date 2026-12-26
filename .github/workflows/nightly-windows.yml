@@ -141,9 +141,10 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          # Always measure master, whatever ref triggered this. Reading a stale or
-          # differently-pointed tree is how a wrong answer gets produced confidently.
-          ref: master
+          # The schedule and a manual start measure master. A labeled pull request measures its own
+          # merge commit, the commit the other jobs of this run check out: its shard file and its
+          # scripts are not on master yet.
+          ref: ${{ github.event_name == 'pull_request' && github.sha || 'master' }}
           fetch-depth: 1
 
       - id: decide
@@ -161,7 +162,7 @@ jobs:
           COMMIT_ISO=$(git log -1 --format=%cI HEAD)
           echo "head_sha=$HEAD_SHA" >> "$GITHUB_OUTPUT"
 
-          echo "master head        : $HEAD_SHA"
+          echo "measured commit    : $HEAD_SHA"
           echo "master committed at: $COMMIT_ISO"
 
           if [ "$EVENT" != "schedule" ]; then
