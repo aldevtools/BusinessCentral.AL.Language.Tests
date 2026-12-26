@@ -1,11 +1,11 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/properties/devenv-visible-property
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160); own pages 89770 to 89774, test codeunit 89775
+// Fixtures used: Probe Observer (codeunit 69160); own pages 89780 to 89784, test codeunit 89785
 // Probe, observe round: what opening a page does where a control property is an expression with `xor`.
 // local object: the control properties of the pages are what is under test.
 // BC versions: 27, 28, 29 (by the corpus CI matrix)
 
-page 89770 "PGC XorExpr Visible"
+page 89780 "PGC XorExpr Visible"
 {
     PageType = Card;
 
@@ -28,7 +28,7 @@ page 89770 "PGC XorExpr Visible"
         VarText: Text[30];
 }
 
-page 89771 "PGC XorExpr Editable"
+page 89781 "PGC XorExpr Editable"
 {
     PageType = Card;
 
@@ -51,7 +51,7 @@ page 89771 "PGC XorExpr Editable"
         VarText: Text[30];
 }
 
-page 89772 "PGC XorExpr Enabled"
+page 89782 "PGC XorExpr Enabled"
 {
     PageType = Card;
 
@@ -74,7 +74,7 @@ page 89772 "PGC XorExpr Enabled"
         VarText: Text[30];
 }
 
-page 89773 "PGC XorExpr Hide"
+page 89783 "PGC XorExpr Hide"
 {
     PageType = Card;
 
@@ -97,7 +97,7 @@ page 89773 "PGC XorExpr Hide"
         VarText: Text[30];
 }
 
-page 89774 "PGC XorExpr Or"
+page 89784 "PGC XorExpr Or"
 {
     PageType = Card;
 
@@ -120,7 +120,7 @@ page 89774 "PGC XorExpr Or"
         VarText: Text[30];
 }
 
-codeunit 89775 "PGC XorExpr Tests"
+codeunit 89785 "PGC XorExpr Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;
