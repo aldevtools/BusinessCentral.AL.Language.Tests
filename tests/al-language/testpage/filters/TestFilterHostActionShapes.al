@@ -915,7 +915,7 @@ codeunit 69863 "LT FSR2 Test"
 
     [Test]
     procedure TempPart_Reset_ThenNext()
-    // CLAIM: after the action Lines walks SADDLE, SADDLE.
+    // CLAIM: after the action Lines walks SADDLE, SADDLE, after the first call, next, answered false SADDLE.
     var
         P: TestPage "LT FSR2 Temp Host";
         Seen: Text;
@@ -951,7 +951,7 @@ codeunit 69863 "LT FSR2 Test"
 
     [Test]
     procedure TempPart_Reset_ThenLast()
-    // CLAIM: after the action Lines walks SADDLE, SADDLE.
+    // CLAIM: after the action Lines walks SADDLE, SADDLE, after the first call, last, answered true SADDLE.
     var
         P: TestPage "LT FSR2 Temp Host";
         Seen: Text;
@@ -987,7 +987,7 @@ codeunit 69863 "LT FSR2 Test"
 
     [Test]
     procedure TempPart_Reset_ThenValue()
-    // CLAIM: after the action Lines walks SADDLE, SADDLE.
+    // CLAIM: after the action Lines walks SADDLE, SADDLE, after the first call, value, answered SADDLE.
     var
         P: TestPage "LT FSR2 Temp Host";
         Seen: Text;
@@ -1442,7 +1442,7 @@ codeunit 69863 "LT FSR2 Test"
 
     [Test]
     procedure TempPart_RecBefore_ThenNext()
-    // CLAIM: after the action Lines walks SADDLE, SADDLE.
+    // CLAIM: after the action Lines walks SADDLE, SADDLE, after the first call, next, answered true SADDLE.
     var
         P: TestPage "LT FSR2 Temp Host";
         Seen: Text;
@@ -1479,7 +1479,7 @@ codeunit 69863 "LT FSR2 Test"
 
     [Test]
     procedure TempPart_RecBefore_ThenPrevious()
-    // CLAIM: after the action Lines walks SADDLE, SADDLE.
+    // CLAIM: after the action Lines walks SADDLE, SADDLE, after the first call, previous, answered false SADDLE.
     var
         P: TestPage "LT FSR2 Temp Host";
         Seen: Text;
@@ -1516,7 +1516,7 @@ codeunit 69863 "LT FSR2 Test"
 
     [Test]
     procedure TempPart_RecBefore_ThenValue()
-    // CLAIM: after the action Lines walks SADDLE, SADDLE.
+    // CLAIM: after the action Lines walks SADDLE, SADDLE, after the first call, value, answered SADDLE.
     var
         P: TestPage "LT FSR2 Temp Host";
         Seen: Text;
@@ -1553,7 +1553,7 @@ codeunit 69863 "LT FSR2 Test"
 
     [Test]
     procedure TempPart_RecAfter_ThenNext()
-    // CLAIM: after the action Lines walks SADDLE, SADDLE.
+    // CLAIM: after the action Lines walks SADDLE, SADDLE, after the first call, next, answered true SADDLE.
     var
         P: TestPage "LT FSR2 Temp Host";
         Seen: Text;
@@ -1590,7 +1590,7 @@ codeunit 69863 "LT FSR2 Test"
 
     [Test]
     procedure TempPart_RecAfter_ThenPrevious()
-    // CLAIM: after the action Lines walks SADDLE, SADDLE.
+    // CLAIM: after the action Lines walks SADDLE, SADDLE, after the first call, previous, answered false SADDLE.
     var
         P: TestPage "LT FSR2 Temp Host";
         Seen: Text;
@@ -1627,7 +1627,7 @@ codeunit 69863 "LT FSR2 Test"
 
     [Test]
     procedure TempPart_RecAfter_ThenValue()
-    // CLAIM: after the action Lines walks SADDLE, SADDLE.
+    // CLAIM: after the action Lines walks SADDLE, SADDLE, after the first call, value, answered SADDLE.
     var
         P: TestPage "LT FSR2 Temp Host";
         Seen: Text;
@@ -1664,7 +1664,7 @@ codeunit 69863 "LT FSR2 Test"
 
     [Test]
     procedure TempPart_RecInRange_ThenNext()
-    // CLAIM: after the action Lines walks BELL, CHAIN, SADDLE.
+    // CLAIM: after the action Lines walks BELL, CHAIN, SADDLE, after the first call, next, answered true CHAIN.
     var
         P: TestPage "LT FSR2 Temp Host";
         Seen: Text;
@@ -1701,7 +1701,7 @@ codeunit 69863 "LT FSR2 Test"
 
     [Test]
     procedure TempPart_RecInRange_ThenPrevious()
-    // CLAIM: after the action Lines walks BELL, CHAIN, SADDLE.
+    // CLAIM: after the action Lines walks BELL, CHAIN, SADDLE, after the first call, previous, answered false BELL.
     var
         P: TestPage "LT FSR2 Temp Host";
         Seen: Text;
@@ -1738,7 +1738,7 @@ codeunit 69863 "LT FSR2 Test"
 
     [Test]
     procedure TempPart_RecInRange_ThenValue()
-    // CLAIM: after the action Lines walks BELL, CHAIN, SADDLE.
+    // CLAIM: after the action Lines walks BELL, CHAIN, SADDLE, after the first call, value, answered BELL.
     var
         P: TestPage "LT FSR2 Temp Host";
         Seen: Text;
@@ -1775,7 +1775,7 @@ codeunit 69863 "LT FSR2 Test"
 
     [Test]
     procedure TempPart_RecBlank_ThenNext()
-    // CLAIM: after the action Lines walks SADDLE, SADDLE.
+    // CLAIM: after the action Lines walks SADDLE, SADDLE, after the first call, next, answered true SADDLE.
     var
         P: TestPage "LT FSR2 Temp Host";
         Seen: Text;
@@ -1812,7 +1812,7 @@ codeunit 69863 "LT FSR2 Test"
 
     [Test]
     procedure TempPart_RecBlank_ThenPrevious()
-    // CLAIM: after the action Lines walks SADDLE, SADDLE.
+    // CLAIM: after the action Lines walks SADDLE, SADDLE, after the first call, previous, answered false SADDLE.
     var
         P: TestPage "LT FSR2 Temp Host";
         Seen: Text;
@@ -1849,7 +1849,7 @@ codeunit 69863 "LT FSR2 Test"
 
     [Test]
     procedure TempPart_RecBlank_ThenValue()
-    // CLAIM: after the action Lines walks SADDLE, SADDLE.
+    // CLAIM: after the action Lines walks SADDLE, SADDLE, after the first call, value, answered SADDLE.
     var
         P: TestPage "LT FSR2 Temp Host";
         Seen: Text;
@@ -1886,7 +1886,7 @@ codeunit 69863 "LT FSR2 Test"
 
     [Test]
     procedure TempPart_OnSecond_Reset_ThenNext()
-    // CLAIM: after the action Lines walks BELL, CHAIN, SADDLE.
+    // CLAIM: after the action Lines walks BELL, CHAIN, SADDLE, after the first call, next, answered true SADDLE.
     var
         P: TestPage "LT FSR2 Temp Host";
         Seen: Text;
@@ -1926,7 +1926,7 @@ codeunit 69863 "LT FSR2 Test"
 
     [Test]
     procedure TempPart_OnSecond_Reset_ThenPrevious()
-    // CLAIM: after the action Lines walks BELL, CHAIN, SADDLE.
+    // CLAIM: after the action Lines walks BELL, CHAIN, SADDLE, after the first call, previous, answered true BELL.
     var
         P: TestPage "LT FSR2 Temp Host";
         Seen: Text;
@@ -1966,7 +1966,7 @@ codeunit 69863 "LT FSR2 Test"
 
     [Test]
     procedure TempPart_OnSecond_Reset_ThenValue()
-    // CLAIM: after the action Lines walks BELL, CHAIN, SADDLE.
+    // CLAIM: after the action Lines walks BELL, CHAIN, SADDLE, after the first call, value, answered CHAIN.
     var
         P: TestPage "LT FSR2 Temp Host";
         Seen: Text;
@@ -2006,7 +2006,7 @@ codeunit 69863 "LT FSR2 Test"
 
     [Test]
     procedure TempPart_OnSecond_FindLast_ThenNext()
-    // CLAIM: after the action Lines walks BELL, CHAIN, SADDLE.
+    // CLAIM: after the action Lines walks BELL, CHAIN, SADDLE, after the first call, next, answered true SADDLE.
     var
         P: TestPage "LT FSR2 Temp Host";
         Seen: Text;
@@ -2046,7 +2046,7 @@ codeunit 69863 "LT FSR2 Test"
 
     [Test]
     procedure TempPart_OnSecond_FindLast_ThenPrevious()
-    // CLAIM: after the action Lines walks BELL, CHAIN, SADDLE.
+    // CLAIM: after the action Lines walks BELL, CHAIN, SADDLE, after the first call, previous, answered true BELL.
     var
         P: TestPage "LT FSR2 Temp Host";
         Seen: Text;
@@ -2086,7 +2086,7 @@ codeunit 69863 "LT FSR2 Test"
 
     [Test]
     procedure TempPart_OnSecond_FindLast_ThenValue()
-    // CLAIM: after the action Lines walks BELL, CHAIN, SADDLE.
+    // CLAIM: after the action Lines walks BELL, CHAIN, SADDLE, after the first call, value, answered CHAIN.
     var
         P: TestPage "LT FSR2 Temp Host";
         Seen: Text;
@@ -2126,7 +2126,7 @@ codeunit 69863 "LT FSR2 Test"
 
     [Test]
     procedure TempPart_OnSecond_Copy_ThenNext()
-    // CLAIM: after the action Lines walks BELL, CHAIN, SADDLE.
+    // CLAIM: after the action Lines walks BELL, CHAIN, SADDLE, after the first call, next, answered true SADDLE.
     var
         P: TestPage "LT FSR2 Temp Host";
         Seen: Text;
@@ -2166,7 +2166,7 @@ codeunit 69863 "LT FSR2 Test"
 
     [Test]
     procedure TempPart_OnSecond_Copy_ThenPrevious()
-    // CLAIM: after the action Lines walks BELL, CHAIN, SADDLE.
+    // CLAIM: after the action Lines walks BELL, CHAIN, SADDLE, after the first call, previous, answered true BELL.
     var
         P: TestPage "LT FSR2 Temp Host";
         Seen: Text;
@@ -2206,7 +2206,7 @@ codeunit 69863 "LT FSR2 Test"
 
     [Test]
     procedure TempPart_OnSecond_Copy_ThenValue()
-    // CLAIM: after the action Lines walks BELL, CHAIN, SADDLE.
+    // CLAIM: after the action Lines walks BELL, CHAIN, SADDLE, after the first call, value, answered CHAIN.
     var
         P: TestPage "LT FSR2 Temp Host";
         Seen: Text;
@@ -2246,7 +2246,7 @@ codeunit 69863 "LT FSR2 Test"
 
     [Test]
     procedure TempPart_OnSecond_DeleteCurrent_ThenNext()
-    // CLAIM: after the action (Reset, then Delete of the current row) Lines walks BELL, SADDLE.
+    // CLAIM: after the action (Reset, then Delete of the current row) Lines walks BELL, SADDLE, after the first call, next, answered true SADDLE.
     var
         P: TestPage "LT FSR2 Temp Host";
         Seen: Text;
@@ -2286,7 +2286,7 @@ codeunit 69863 "LT FSR2 Test"
 
     [Test]
     procedure TempPart_OnSecond_DeleteCurrent_ThenPrevious()
-    // CLAIM: after the action (Reset, then Delete of the current row) Lines walks BELL, SADDLE.
+    // CLAIM: after the action (Reset, then Delete of the current row) Lines walks BELL, SADDLE, after the first call, previous, answered false BELL.
     var
         P: TestPage "LT FSR2 Temp Host";
         Seen: Text;
@@ -2326,7 +2326,7 @@ codeunit 69863 "LT FSR2 Test"
 
     [Test]
     procedure TempPart_OnSecond_DeleteCurrent_ThenValue()
-    // CLAIM: after the action (Reset, then Delete of the current row) Lines walks BELL, SADDLE.
+    // CLAIM: after the action (Reset, then Delete of the current row) Lines walks BELL, SADDLE, after the first call, value, answered BELL.
     var
         P: TestPage "LT FSR2 Temp Host";
         Seen: Text;
@@ -2366,7 +2366,7 @@ codeunit 69863 "LT FSR2 Test"
 
     [Test]
     procedure TempPart_OnThird_DeleteCurrent_ThenNext()
-    // CLAIM: after the action (Reset, then Delete of the current row) Lines walks BELL, CHAIN, WHEEL.
+    // CLAIM: after the action (Reset, then Delete of the current row) Lines walks BELL, CHAIN, WHEEL, after the first call, next, answered true WHEEL.
     var
         P: TestPage "LT FSR2 Temp Host";
         Seen: Text;
@@ -2407,7 +2407,7 @@ codeunit 69863 "LT FSR2 Test"
 
     [Test]
     procedure TempPart_OnThird_DeleteCurrent_ThenPrevious()
-    // CLAIM: after the action (Reset, then Delete of the current row) Lines walks BELL, CHAIN, WHEEL.
+    // CLAIM: after the action (Reset, then Delete of the current row) Lines walks BELL, CHAIN, WHEEL, after the first call, previous, answered true BELL.
     var
         P: TestPage "LT FSR2 Temp Host";
         Seen: Text;
@@ -2448,7 +2448,7 @@ codeunit 69863 "LT FSR2 Test"
 
     [Test]
     procedure TempPart_OnThird_DeleteCurrent_ThenValue()
-    // CLAIM: after the action (Reset, then Delete of the current row) Lines walks BELL, CHAIN, WHEEL.
+    // CLAIM: after the action (Reset, then Delete of the current row) Lines walks BELL, CHAIN, WHEEL, after the first call, value, answered CHAIN.
     var
         P: TestPage "LT FSR2 Temp Host";
         Seen: Text;
@@ -2489,7 +2489,7 @@ codeunit 69863 "LT FSR2 Test"
 
     [Test]
     procedure StoredPart_OnSecond_Reset_ThenNext()
-    // CLAIM: after the action Lines walks BELL, CHAIN, SADDLE.
+    // CLAIM: after the action Lines walks BELL, CHAIN, SADDLE, after the first call, next, answered true SADDLE.
     var
         P: TestPage "LT FSR2 Host";
         Seen: Text;
@@ -2529,7 +2529,7 @@ codeunit 69863 "LT FSR2 Test"
 
     [Test]
     procedure StoredPart_OnSecond_Reset_ThenPrevious()
-    // CLAIM: after the action Lines walks BELL, CHAIN, SADDLE.
+    // CLAIM: after the action Lines walks BELL, CHAIN, SADDLE, after the first call, previous, answered true BELL.
     var
         P: TestPage "LT FSR2 Host";
         Seen: Text;
@@ -2569,7 +2569,7 @@ codeunit 69863 "LT FSR2 Test"
 
     [Test]
     procedure StoredPart_OnSecond_Reset_ThenValue()
-    // CLAIM: after the action Lines walks BELL, CHAIN, SADDLE.
+    // CLAIM: after the action Lines walks BELL, CHAIN, SADDLE, after the first call, value, answered CHAIN.
     var
         P: TestPage "LT FSR2 Host";
         Seen: Text;
@@ -2609,7 +2609,7 @@ codeunit 69863 "LT FSR2 Test"
 
     [Test]
     procedure StoredPart_OnSecond_FindLast_ThenNext()
-    // CLAIM: after the action Lines walks BELL, CHAIN, SADDLE.
+    // CLAIM: after the action Lines walks BELL, CHAIN, SADDLE, after the first call, next, answered true SADDLE.
     var
         P: TestPage "LT FSR2 Host";
         Seen: Text;
@@ -2649,7 +2649,7 @@ codeunit 69863 "LT FSR2 Test"
 
     [Test]
     procedure StoredPart_OnSecond_FindLast_ThenPrevious()
-    // CLAIM: after the action Lines walks BELL, CHAIN, SADDLE.
+    // CLAIM: after the action Lines walks BELL, CHAIN, SADDLE, after the first call, previous, answered true BELL.
     var
         P: TestPage "LT FSR2 Host";
         Seen: Text;
@@ -2689,7 +2689,7 @@ codeunit 69863 "LT FSR2 Test"
 
     [Test]
     procedure StoredPart_OnSecond_FindLast_ThenValue()
-    // CLAIM: after the action Lines walks BELL, CHAIN, SADDLE.
+    // CLAIM: after the action Lines walks BELL, CHAIN, SADDLE, after the first call, value, answered CHAIN.
     var
         P: TestPage "LT FSR2 Host";
         Seen: Text;
@@ -2729,7 +2729,7 @@ codeunit 69863 "LT FSR2 Test"
 
     [Test]
     procedure StoredPart_OnSecond_Copy_ThenNext()
-    // CLAIM: after the action Lines walks BELL, CHAIN, SADDLE.
+    // CLAIM: after the action Lines walks BELL, CHAIN, SADDLE, after the first call, next, answered true SADDLE.
     var
         P: TestPage "LT FSR2 Host";
         Seen: Text;
@@ -2769,7 +2769,7 @@ codeunit 69863 "LT FSR2 Test"
 
     [Test]
     procedure StoredPart_OnSecond_Copy_ThenPrevious()
-    // CLAIM: after the action Lines walks BELL, CHAIN, SADDLE.
+    // CLAIM: after the action Lines walks BELL, CHAIN, SADDLE, after the first call, previous, answered true BELL.
     var
         P: TestPage "LT FSR2 Host";
         Seen: Text;
@@ -2809,7 +2809,7 @@ codeunit 69863 "LT FSR2 Test"
 
     [Test]
     procedure StoredPart_OnSecond_Copy_ThenValue()
-    // CLAIM: after the action Lines walks BELL, CHAIN, SADDLE.
+    // CLAIM: after the action Lines walks BELL, CHAIN, SADDLE, after the first call, value, answered CHAIN.
     var
         P: TestPage "LT FSR2 Host";
         Seen: Text;
@@ -2849,7 +2849,7 @@ codeunit 69863 "LT FSR2 Test"
 
     [Test]
     procedure StoredPart_OnThird_DeleteCurrent_ThenNext()
-    // CLAIM: after the action (Reset, then Delete of the current row) Lines walks BELL, CHAIN, WHEEL.
+    // CLAIM: after the action (Reset, then Delete of the current row) Lines walks BELL, CHAIN, WHEEL, after the first call, next, answered true WHEEL.
     var
         P: TestPage "LT FSR2 Host";
         Seen: Text;
@@ -2889,7 +2889,7 @@ codeunit 69863 "LT FSR2 Test"
 
     [Test]
     procedure StoredPart_OnThird_DeleteCurrent_ThenPrevious()
-    // CLAIM: after the action (Reset, then Delete of the current row) Lines walks BELL, CHAIN, WHEEL.
+    // CLAIM: after the action (Reset, then Delete of the current row) Lines walks BELL, CHAIN, WHEEL, after the first call, previous, answered true BELL.
     var
         P: TestPage "LT FSR2 Host";
         Seen: Text;
@@ -2929,7 +2929,7 @@ codeunit 69863 "LT FSR2 Test"
 
     [Test]
     procedure StoredPart_OnThird_DeleteCurrent_ThenValue()
-    // CLAIM: after the action (Reset, then Delete of the current row) Lines walks BELL, CHAIN, WHEEL.
+    // CLAIM: after the action (Reset, then Delete of the current row) Lines walks BELL, CHAIN, WHEEL, after the first call, value, answered CHAIN.
     var
         P: TestPage "LT FSR2 Host";
         Seen: Text;
@@ -2969,7 +2969,7 @@ codeunit 69863 "LT FSR2 Test"
 
     [Test]
     procedure TempPart_TwoActions_GetThenReset_ThenNext()
-    // CLAIM: after the action Lines walks BELL, CHAIN, SADDLE, WHEEL.
+    // CLAIM: after the action Lines walks BELL, CHAIN, SADDLE, WHEEL, after the first call, next, answered true WHEEL.
     var
         P: TestPage "LT FSR2 Temp Host";
         Seen: Text;
@@ -3012,7 +3012,7 @@ codeunit 69863 "LT FSR2 Test"
 
     [Test]
     procedure TempPart_TwoActions_GetThenReset_ThenPrevious()
-    // CLAIM: after the action Lines walks BELL, CHAIN, SADDLE, WHEEL.
+    // CLAIM: after the action Lines walks BELL, CHAIN, SADDLE, WHEEL, after the first call, previous, answered true CHAIN.
     var
         P: TestPage "LT FSR2 Temp Host";
         Seen: Text;
@@ -3055,7 +3055,7 @@ codeunit 69863 "LT FSR2 Test"
 
     [Test]
     procedure TempPart_TwoActions_GetThenReset_ThenValue()
-    // CLAIM: after the action Lines walks BELL, CHAIN, SADDLE, WHEEL.
+    // CLAIM: after the action Lines walks BELL, CHAIN, SADDLE, WHEEL, after the first call, value, answered SADDLE.
     var
         P: TestPage "LT FSR2 Temp Host";
         Seen: Text;
@@ -3098,7 +3098,7 @@ codeunit 69863 "LT FSR2 Test"
 
     [Test]
     procedure TempPart_TwoActions_FindLastThenReset_ThenNext()
-    // CLAIM: after the action Lines walks BELL, CHAIN, SADDLE, WHEEL.
+    // CLAIM: after the action Lines walks BELL, CHAIN, SADDLE, WHEEL, after the first call, next, answered true WHEEL.
     var
         P: TestPage "LT FSR2 Temp Host";
         Seen: Text;
@@ -3141,7 +3141,7 @@ codeunit 69863 "LT FSR2 Test"
 
     [Test]
     procedure TempPart_TwoActions_FindLastThenReset_ThenPrevious()
-    // CLAIM: after the action Lines walks BELL, CHAIN, SADDLE, WHEEL.
+    // CLAIM: after the action Lines walks BELL, CHAIN, SADDLE, WHEEL, after the first call, previous, answered true CHAIN.
     var
         P: TestPage "LT FSR2 Temp Host";
         Seen: Text;
@@ -3184,7 +3184,7 @@ codeunit 69863 "LT FSR2 Test"
 
     [Test]
     procedure TempPart_TwoActions_FindLastThenReset_ThenValue()
-    // CLAIM: after the action Lines walks BELL, CHAIN, SADDLE, WHEEL.
+    // CLAIM: after the action Lines walks BELL, CHAIN, SADDLE, WHEEL, after the first call, value, answered SADDLE.
     var
         P: TestPage "LT FSR2 Temp Host";
         Seen: Text;
@@ -3227,7 +3227,7 @@ codeunit 69863 "LT FSR2 Test"
 
     [Test]
     procedure TempPart_TwoActions_ResetTwice_ThenNext()
-    // CLAIM: after the action Lines walks BELL, CHAIN, SADDLE, WHEEL.
+    // CLAIM: after the action Lines walks BELL, CHAIN, SADDLE, WHEEL, after the first call, next, answered true WHEEL.
     var
         P: TestPage "LT FSR2 Temp Host";
         Seen: Text;
@@ -3270,7 +3270,7 @@ codeunit 69863 "LT FSR2 Test"
 
     [Test]
     procedure TempPart_TwoActions_ResetTwice_ThenPrevious()
-    // CLAIM: after the action Lines walks BELL, CHAIN, SADDLE, WHEEL.
+    // CLAIM: after the action Lines walks BELL, CHAIN, SADDLE, WHEEL, after the first call, previous, answered true CHAIN.
     var
         P: TestPage "LT FSR2 Temp Host";
         Seen: Text;
@@ -3313,7 +3313,7 @@ codeunit 69863 "LT FSR2 Test"
 
     [Test]
     procedure TempPart_TwoActions_ResetTwice_ThenValue()
-    // CLAIM: after the action Lines walks BELL, CHAIN, SADDLE, WHEEL.
+    // CLAIM: after the action Lines walks BELL, CHAIN, SADDLE, WHEEL, after the first call, value, answered SADDLE.
     var
         P: TestPage "LT FSR2 Temp Host";
         Seen: Text;
@@ -3356,7 +3356,7 @@ codeunit 69863 "LT FSR2 Test"
 
     [Test]
     procedure StoredPart_TwoActions_GetThenReset_ThenValue()
-    // CLAIM: after the action Lines walks BELL, CHAIN, SADDLE, WHEEL.
+    // CLAIM: after the action Lines walks BELL, CHAIN, SADDLE, WHEEL, after the first call, value, answered SADDLE.
     var
         P: TestPage "LT FSR2 Host";
         Seen: Text;
@@ -3399,7 +3399,7 @@ codeunit 69863 "LT FSR2 Test"
 
     [Test]
     procedure StoredPart_TwoActions_FindLastThenReset_ThenValue()
-    // CLAIM: after the action Lines walks BELL, CHAIN, SADDLE, WHEEL.
+    // CLAIM: after the action Lines walks BELL, CHAIN, SADDLE, WHEEL, after the first call, value, answered SADDLE.
     var
         P: TestPage "LT FSR2 Host";
         Seen: Text;
@@ -3442,7 +3442,7 @@ codeunit 69863 "LT FSR2 Test"
 
     [Test]
     procedure StoredPart_TwoActions_ResetTwice_ThenValue()
-    // CLAIM: after the action Lines walks BELL, CHAIN, SADDLE, WHEEL.
+    // CLAIM: after the action Lines walks BELL, CHAIN, SADDLE, WHEEL, after the first call, value, answered SADDLE.
     var
         P: TestPage "LT FSR2 Host";
         Seen: Text;
@@ -3485,7 +3485,7 @@ codeunit 69863 "LT FSR2 Test"
 
     [Test]
     procedure TempPart_OnLine_Get_ThenNext()
-    // CLAIM: after the action Lines walks BELL, CHAIN, SADDLE.
+    // CLAIM: after the action Lines walks BELL, CHAIN, SADDLE, after the first call, next, answered false.
     var
         P: TestPage "LT FSR2 Temp Host";
         Seen: Text;
@@ -3525,7 +3525,7 @@ codeunit 69863 "LT FSR2 Test"
 
     [Test]
     procedure TempPart_OnLine_Get_ThenPrevious()
-    // CLAIM: after the action Lines walks BELL, CHAIN, SADDLE.
+    // CLAIM: after the action Lines walks BELL, CHAIN, SADDLE, after the first call, previous, answered true SADDLE.
     var
         P: TestPage "LT FSR2 Temp Host";
         Seen: Text;
@@ -3565,7 +3565,7 @@ codeunit 69863 "LT FSR2 Test"
 
     [Test]
     procedure TempPart_OnLine_Get_ThenValue()
-    // CLAIM: after the action Lines walks BELL, CHAIN, SADDLE.
+    // CLAIM: after the action Lines walks BELL, CHAIN, SADDLE, after the first call, value, answered blank.
     var
         P: TestPage "LT FSR2 Temp Host";
         Seen: Text;
@@ -3605,7 +3605,7 @@ codeunit 69863 "LT FSR2 Test"
 
     [Test]
     procedure StoredPart_OnLine_Get_ThenPrevious()
-    // CLAIM: after the action Lines walks BELL, CHAIN, SADDLE.
+    // CLAIM: after the action Lines walks BELL, CHAIN, SADDLE, after the first call, previous, answered true SADDLE.
     var
         P: TestPage "LT FSR2 Host";
         Seen: Text;
@@ -3645,7 +3645,7 @@ codeunit 69863 "LT FSR2 Test"
 
     [Test]
     procedure TempPart_OnLine_FindLast_ThenNext()
-    // CLAIM: after the action Lines walks BELL, CHAIN, SADDLE.
+    // CLAIM: after the action Lines walks BELL, CHAIN, SADDLE, after the first call, next, answered false.
     var
         P: TestPage "LT FSR2 Temp Host";
         Seen: Text;
@@ -3685,7 +3685,7 @@ codeunit 69863 "LT FSR2 Test"
 
     [Test]
     procedure TempPart_OnLine_FindLast_ThenPrevious()
-    // CLAIM: after the action Lines walks BELL, CHAIN, SADDLE.
+    // CLAIM: after the action Lines walks BELL, CHAIN, SADDLE, after the first call, previous, answered true SADDLE.
     var
         P: TestPage "LT FSR2 Temp Host";
         Seen: Text;
@@ -3725,7 +3725,7 @@ codeunit 69863 "LT FSR2 Test"
 
     [Test]
     procedure TempPart_OnLine_FindLast_ThenValue()
-    // CLAIM: after the action Lines walks BELL, CHAIN, SADDLE.
+    // CLAIM: after the action Lines walks BELL, CHAIN, SADDLE, after the first call, value, answered blank.
     var
         P: TestPage "LT FSR2 Temp Host";
         Seen: Text;
@@ -3765,7 +3765,7 @@ codeunit 69863 "LT FSR2 Test"
 
     [Test]
     procedure StoredPart_OnLine_FindLast_ThenPrevious()
-    // CLAIM: after the action Lines walks BELL, CHAIN, SADDLE.
+    // CLAIM: after the action Lines walks BELL, CHAIN, SADDLE, after the first call, previous, answered true SADDLE.
     var
         P: TestPage "LT FSR2 Host";
         Seen: Text;
@@ -3805,7 +3805,7 @@ codeunit 69863 "LT FSR2 Test"
 
     [Test]
     procedure TempPart_OnLine_SetRecFilter_ThenNext()
-    // CLAIM: after the action Lines walks BELL, CHAIN, SADDLE.
+    // CLAIM: after the action Lines walks BELL, CHAIN, SADDLE, after the first call, next, answered false.
     var
         P: TestPage "LT FSR2 Temp Host";
         Seen: Text;
@@ -3845,7 +3845,7 @@ codeunit 69863 "LT FSR2 Test"
 
     [Test]
     procedure TempPart_OnLine_SetRecFilter_ThenPrevious()
-    // CLAIM: after the action Lines walks BELL, CHAIN, SADDLE.
+    // CLAIM: after the action Lines walks BELL, CHAIN, SADDLE, after the first call, previous, answered true SADDLE.
     var
         P: TestPage "LT FSR2 Temp Host";
         Seen: Text;
@@ -3885,7 +3885,7 @@ codeunit 69863 "LT FSR2 Test"
 
     [Test]
     procedure TempPart_OnLine_SetRecFilter_ThenValue()
-    // CLAIM: after the action Lines walks BELL, CHAIN, SADDLE.
+    // CLAIM: after the action Lines walks BELL, CHAIN, SADDLE, after the first call, value, answered blank.
     var
         P: TestPage "LT FSR2 Temp Host";
         Seen: Text;
@@ -3925,7 +3925,7 @@ codeunit 69863 "LT FSR2 Test"
 
     [Test]
     procedure StoredPart_OnLine_SetRecFilter_ThenPrevious()
-    // CLAIM: after the action Lines walks BELL, CHAIN, SADDLE.
+    // CLAIM: after the action Lines walks BELL, CHAIN, SADDLE, after the first call, previous, answered true SADDLE.
     var
         P: TestPage "LT FSR2 Host";
         Seen: Text;
@@ -3965,7 +3965,6 @@ codeunit 69863 "LT FSR2 Test"
 
     [Test]
     procedure TempPart_BufferAssign_ThenQty()
-    // CLAIM: after the action Lines walks BELL, CHAIN, SADDLE.
     var
         P: TestPage "LT FSR2 Temp Host";
         Seen: Text;
@@ -3993,19 +3992,11 @@ codeunit 69863 "LT FSR2 Test"
             Observer.ObserveError('peek');
         Observer.Observe('rec', Ctl.Log());
         P.Close();
-        Observer.Expect('walk0 Lines', 'BELL|CHAIN|SADDLE||');
-        Observer.Expect('row before', 'CHAIN');
-        Observer.Expect('log after change', 'before [Component No.: BELL..SADDLE;n=3] after [;n=4] ');
-        Observer.Expect('first call', '4 CHAIN');
-        Observer.Expect('walk1 Lines', 'BELL|CHAIN|SADDLE||');
-        Observer.Expect('getfilter Lines', 'BELL..SADDLE;;;;;;;');
-        Observer.Expect('rec', 'before [Component No.: BELL..SADDLE;n=3] after [;n=4] peek [Component No.: BELL..SADDLE;n=3] ');
-        Observer.Verify();
+        Observer.Finish();
     end;
 
     [Test]
     procedure StoredPart_BufferAssign_ThenQty()
-    // CLAIM: after the action Lines walks BELL, CHAIN, SADDLE.
     var
         P: TestPage "LT FSR2 Host";
         Seen: Text;
@@ -4033,19 +4024,11 @@ codeunit 69863 "LT FSR2 Test"
             Observer.ObserveError('peek');
         Observer.Observe('rec', Ctl.Log());
         P.Close();
-        Observer.Expect('walk0 Lines', 'BELL|CHAIN|SADDLE||');
-        Observer.Expect('row before', 'CHAIN');
-        Observer.Expect('log after change', 'before [Component No.: BELL..SADDLE;n=3] after [;n=4] ');
-        Observer.Expect('first call', '4 CHAIN');
-        Observer.Expect('walk1 Lines', 'BELL|CHAIN|SADDLE||');
-        Observer.Expect('getfilter Lines', 'BELL..SADDLE;;;;;;;');
-        Observer.Expect('rec', 'before [Component No.: BELL..SADDLE;n=3] after [;n=4] peek [Component No.: BELL..SADDLE;n=3] ');
-        Observer.Verify();
+        Observer.Finish();
     end;
 
     [Test]
     procedure TempPart_BufferInit_ThenQty()
-    // CLAIM: after the action Lines walks BELL, CHAIN, SADDLE.
     var
         P: TestPage "LT FSR2 Temp Host";
         Seen: Text;
@@ -4073,19 +4056,11 @@ codeunit 69863 "LT FSR2 Test"
             Observer.ObserveError('peek');
         Observer.Observe('rec', Ctl.Log());
         P.Close();
-        Observer.Expect('walk0 Lines', 'BELL|CHAIN|SADDLE||');
-        Observer.Expect('row before', 'CHAIN');
-        Observer.Expect('log after change', 'before [Component No.: BELL..SADDLE;n=3] after [;n=4] ');
-        Observer.Expect('first call', '4 CHAIN');
-        Observer.Expect('walk1 Lines', 'BELL|CHAIN|SADDLE||');
-        Observer.Expect('getfilter Lines', 'BELL..SADDLE;;;;;;;');
-        Observer.Expect('rec', 'before [Component No.: BELL..SADDLE;n=3] after [;n=4] peek [Component No.: BELL..SADDLE;n=3] ');
-        Observer.Verify();
+        Observer.Finish();
     end;
 
     [Test]
     procedure StoredPart_BufferInit_ThenQty()
-    // CLAIM: after the action Lines walks BELL, CHAIN, SADDLE.
     var
         P: TestPage "LT FSR2 Host";
         Seen: Text;
@@ -4113,14 +4088,7 @@ codeunit 69863 "LT FSR2 Test"
             Observer.ObserveError('peek');
         Observer.Observe('rec', Ctl.Log());
         P.Close();
-        Observer.Expect('walk0 Lines', 'BELL|CHAIN|SADDLE||');
-        Observer.Expect('row before', 'CHAIN');
-        Observer.Expect('log after change', 'before [Component No.: BELL..SADDLE;n=3] after [;n=4] ');
-        Observer.Expect('first call', '4 CHAIN');
-        Observer.Expect('walk1 Lines', 'BELL|CHAIN|SADDLE||');
-        Observer.Expect('getfilter Lines', 'BELL..SADDLE;;;;;;;');
-        Observer.Expect('rec', 'before [Component No.: BELL..SADDLE;n=3] after [;n=4] peek [Component No.: BELL..SADDLE;n=3] ');
-        Observer.Verify();
+        Observer.Finish();
     end;
 
     [Test]

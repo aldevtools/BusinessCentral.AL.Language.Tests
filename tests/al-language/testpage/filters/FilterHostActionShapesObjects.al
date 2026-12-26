@@ -94,12 +94,18 @@ codeunit 69862 "LT FSR2 Ctl"
             'buffer':
                 begin
                     Rec.Reset();
+                    if Rec.Get('CHAIN') then;
+                    LogText += 'row ' + Rec."Component No." + ' ' + Format(Rec.Qty) + ' ';
                     Rec.Qty := 9;
+                    LogText += 'changed ' + Rec."Component No." + ' ' + Format(Rec.Qty) + ' ';
                 end;
             'init':
                 begin
                     Rec.Reset();
+                    if Rec.Get('CHAIN') then;
+                    LogText += 'row ' + Rec."Component No." + ' ' + Format(Rec.Qty) + ' ';
                     Rec.Init();
+                    LogText += 'changed ' + Rec."Component No." + ' ' + Format(Rec.Qty) + ' ';
                 end;
             'reset':
                 Rec.Reset();
