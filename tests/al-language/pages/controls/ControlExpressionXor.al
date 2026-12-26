@@ -1,7 +1,12 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/properties/devenv-visible-property
 // Scope: in-scope
 // Fixtures used: Probe Observer (codeunit 69160); own pages 89780 to 89784, test codeunit 89785
-// Probe, observe round: what opening a page does, and what the property reads, where a control property is an expression with `xor`.
+// Probe: a control property written as an expression with `xor`, on a card with no source table.
+// Result: BC compiles the expression on the client and its compiler has no `xor`: with Editable or Enabled, opening the page raises
+//   Expression:Parse on BC 27.5, 28.5 and 29.0; with HideValue the page opens and reading HideValue() raises the same text; with
+//   Visible, opening raises on BC 27.5 and 28.5, and on BC 29.0 the page opens and Visible() reads Yes while the expression is true
+//   and after it turns false. The control expression with `or` opens and reads Yes.
+// Not measured: a page with a source table, repeaters, parts, actions, groups, `xor` with a record field.
 // local object: the control properties of the pages are what is under test.
 // BC versions: 27, 28, 29 (by the corpus CI matrix)
 
@@ -222,7 +227,14 @@ codeunit 89785 "PGC XorExpr Tests"
             Observer.Observe('both', Format(P.Ctl.Visible()));
             P.Close();
         end;
-        Observer.Finish();
+        #if BC29PLUS // BC 29 opens the page, BC 27 and 28 raise
+        Observer.Expect('open', 'Yes');
+        Observer.Expect('both', 'Yes');
+#else
+        Observer.Expect('open|text', 'Error compiling dynamic control expression: ''p89780p89780VarA xor p89780p89780VarB'' at index ''17''. The error is: End of expression expected..');
+        Observer.Expect('open|code', 'Expression:Parse');
+#endif
+        Observer.Verify();
     end;
 
     [TryFunction]
@@ -245,7 +257,9 @@ codeunit 89785 "PGC XorExpr Tests"
             Observer.Observe('both', Format(P.Ctl.Editable()));
             P.Close();
         end;
-        Observer.Finish();
+        Observer.Expect('open|text', 'Error compiling dynamic control expression: ''p89781p89781VarA xor p89781p89781VarB'' at index ''17''. The error is: End of expression expected..');
+        Observer.Expect('open|code', 'Expression:Parse');
+        Observer.Verify();
     end;
 
     [TryFunction]
@@ -268,7 +282,9 @@ codeunit 89785 "PGC XorExpr Tests"
             Observer.Observe('both', Format(P.Ctl.Enabled()));
             P.Close();
         end;
-        Observer.Finish();
+        Observer.Expect('open|text', 'Error compiling dynamic control expression: ''p89782p89782VarA xor p89782p89782VarB'' at index ''17''. The error is: End of expression expected..');
+        Observer.Expect('open|code', 'Expression:Parse');
+        Observer.Verify();
     end;
 
     [TryFunction]
@@ -286,12 +302,11 @@ codeunit 89785 "PGC XorExpr Tests"
         if not TryOpenHide(P) then
             Observer.ObserveError('open')
         else begin
-            Observer.Observe('open', Format(P.Ctl.HideValue()));
-            P.Both.Invoke();
-            Observer.Observe('both', Format(P.Ctl.HideValue()));
-            P.Close();
+            asserterror Observer.Observe('open', Format(P.Ctl.HideValue()));
+            Observer.Observe('read|text', GetLastErrorText());
         end;
-        Observer.Finish();
+        Observer.Expect('read|text', 'Error compiling dynamic control expression: ''p89783p89783VarA xor p89783p89783VarB'' at index ''17''. The error is: End of expression expected..');
+        Observer.Verify();
     end;
 
     [TryFunction]
@@ -314,7 +329,9 @@ codeunit 89785 "PGC XorExpr Tests"
             Observer.Observe('both', Format(P.Ctl.Visible()));
             P.Close();
         end;
-        Observer.Finish();
+        Observer.Expect('open', 'Yes');
+        Observer.Expect('both', 'Yes');
+        Observer.Verify();
     end;
 
     [TryFunction]
