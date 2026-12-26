@@ -3,10 +3,10 @@
 // Scope: in-scope (Cloud). TestField.Lookup with a ModalPageHandler.
 // Fixtures used: Probe Observer (codeunit 69160), SH Trace (codeunit 53001); own tables 67710, 67711, 67712, 67713, 67714, 67715; pages 67738, 67739, 67740, 67741, 67742, 67743; codeunit 67253
 // local object: the lookup list's editability and the relation are what the cells vary
-// Area: the lookup of a TableRelation with where(field()) onto a list that is editable (al-runner issue 12007), as
+// Area: the lookup of a TableRelation with where() onto a list that is editable (al-runner issue 12007), as
 //   LookupRelationWhere.al and LookupRelationWhereLists.al measure it onto lists with Editable = false.
 // The values are those BC 27.5, 28.5 and 29.0 produced alike.
-// Not measured: a where() with const() or filter(), a list with CardPageId or page extensions, a ListPart host.
+// Not measured: a list with CardPageId or a page extension, a ListPart host.
 // BC versions: 27, 28, 29
 
 table 67710 "ELW Unit"
