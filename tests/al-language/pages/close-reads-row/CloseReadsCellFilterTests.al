@@ -11,7 +11,7 @@
 // Observed on BC 28.5 with a standalone app of these cells.
 // BC versions: 27 to 29 (CI matrix)
 
-codeunit 75438 "CRN Filter Tests"
+codeunit 75428 "CRN Filter Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;
