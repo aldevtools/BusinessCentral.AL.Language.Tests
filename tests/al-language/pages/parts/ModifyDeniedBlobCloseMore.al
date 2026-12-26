@@ -5,13 +5,13 @@
 // cells run the page variable again after TestPage.Close() in the modal handler. Values measured on BC 28.5.
 // Not repeated here: the cells of ModifyDeniedBlobClose.al, and the cells that only say the page has no Cancel action.
 // Fixtures used: own table, pages and SingleInstance log; Assert.
-table 98000 "LT PUC T"
+table 96007 "LT PUC T"
 {
     fields { field(1; "No"; Integer) { } field(2; D; Text[20]) { } field(3; B; Blob) { } }
     keys { key(PK; "No") { } }
 }
 
-page 98100 "LT PUC Card"
+page 96500 "LT PUC Card"
 {
     PageType = Card;
     SourceTable = "LT PUC T";
@@ -20,7 +20,7 @@ page 98100 "LT PUC Card"
     var Menu: Integer; RowVar: Integer;
 }
 
-codeunit 98307 "LT PUC Card Tests"
+codeunit 97100 "LT PUC Card Tests"
 {
     Subtype = Test;
     var
@@ -375,7 +375,7 @@ codeunit 98307 "LT PUC Card Tests"
     end;
 }
 
-page 98101 "LT PUC Document"
+page 96501 "LT PUC Document"
 {
     PageType = Document;
     SourceTable = "LT PUC T";
@@ -384,7 +384,7 @@ page 98101 "LT PUC Document"
     var Menu: Integer; RowVar: Integer;
 }
 
-codeunit 98308 "LT PUC Document Tests"
+codeunit 97101 "LT PUC Document Tests"
 {
     Subtype = Test;
     var
@@ -855,7 +855,7 @@ codeunit 98308 "LT PUC Document Tests"
     end;
 }
 
-page 98102 "LT PUC ListPlus"
+page 96502 "LT PUC ListPlus"
 {
     PageType = ListPlus;
     SourceTable = "LT PUC T";
@@ -864,7 +864,7 @@ page 98102 "LT PUC ListPlus"
     var Menu: Integer; RowVar: Integer;
 }
 
-codeunit 98309 "LT PUC ListPlus Tests"
+codeunit 97102 "LT PUC ListPlus Tests"
 {
     Subtype = Test;
     var
@@ -1219,7 +1219,7 @@ codeunit 98309 "LT PUC ListPlus Tests"
     end;
 }
 
-page 98103 "LT PUC List"
+page 96503 "LT PUC List"
 {
     PageType = List;
     SourceTable = "LT PUC T";
@@ -1228,7 +1228,7 @@ page 98103 "LT PUC List"
     var Menu: Integer; RowVar: Integer;
 }
 
-codeunit 98310 "LT PUC List Tests"
+codeunit 97104 "LT PUC List Tests"
 {
     Subtype = Test;
     var
@@ -1743,7 +1743,7 @@ codeunit 98310 "LT PUC List Tests"
     end;
 }
 
-page 98104 "LT PUC Worksheet"
+page 96504 "LT PUC Worksheet"
 {
     PageType = Worksheet;
     SourceTable = "LT PUC T";
@@ -1752,7 +1752,7 @@ page 98104 "LT PUC Worksheet"
     var Menu: Integer; RowVar: Integer;
 }
 
-codeunit 98311 "LT PUC Worksheet Tests"
+codeunit 97105 "LT PUC Worksheet Tests"
 {
     Subtype = Test;
     var
@@ -2267,7 +2267,7 @@ codeunit 98311 "LT PUC Worksheet Tests"
     end;
 }
 
-page 98105 "LT PUC Sub"
+page 96505 "LT PUC Sub"
 {
     PageType = ListPart;
     SourceTable = "LT PUC T";
@@ -2276,7 +2276,7 @@ page 98105 "LT PUC Sub"
     var Menu: Integer; RowVar: Integer;
 }
 
-page 98106 "LT PUC Card Host"
+page 96506 "LT PUC Card Host"
 {
     PageType = Card;
     SourceTable = "LT PUC T";
@@ -2285,7 +2285,7 @@ page 98106 "LT PUC Card Host"
     var Menu: Integer; RowVar: Integer;
 }
 
-codeunit 98312 "LT PUC PartCard Tests"
+codeunit 97106 "LT PUC PartCard Tests"
 {
     Subtype = Test;
     var
@@ -2916,7 +2916,7 @@ codeunit 98312 "LT PUC PartCard Tests"
     end;
 }
 
-page 98107 "LT PUC Document Host"
+page 96507 "LT PUC Document Host"
 {
     PageType = Document;
     SourceTable = "LT PUC T";
@@ -2925,7 +2925,7 @@ page 98107 "LT PUC Document Host"
     var Menu: Integer; RowVar: Integer;
 }
 
-codeunit 98313 "LT PUC PartDocument Tests"
+codeunit 97107 "LT PUC PartDocument Tests"
 {
     Subtype = Test;
     var
@@ -3556,7 +3556,7 @@ codeunit 98313 "LT PUC PartDocument Tests"
     end;
 }
 
-page 98108 "LT PUC ListPlus Host"
+page 96508 "LT PUC ListPlus Host"
 {
     PageType = ListPlus;
     SourceTable = "LT PUC T";
@@ -3565,7 +3565,7 @@ page 98108 "LT PUC ListPlus Host"
     var Menu: Integer; RowVar: Integer;
 }
 
-codeunit 98314 "LT PUC PartListPlus Tests"
+codeunit 97110 "LT PUC PartListPlus Tests"
 {
     Subtype = Test;
     var
@@ -4080,7 +4080,7 @@ codeunit 98314 "LT PUC PartListPlus Tests"
     end;
 }
 
-codeunit 98315 "LT PUC Card 2 Tests"
+codeunit 97111 "LT PUC Card 2 Tests"
 {
     Subtype = Test;
     var
@@ -4403,7 +4403,7 @@ codeunit 98315 "LT PUC Card 2 Tests"
     end;
 }
 
-codeunit 98316 "LT PUC Document 2 Tests"
+codeunit 97112 "LT PUC Document 2 Tests"
 {
     Subtype = Test;
     var
@@ -4726,7 +4726,7 @@ codeunit 98316 "LT PUC Document 2 Tests"
     end;
 }
 
-codeunit 98317 "LT PUC ListPlus 2 Tests"
+codeunit 97113 "LT PUC ListPlus 2 Tests"
 {
     Subtype = Test;
     var
@@ -5049,7 +5049,7 @@ codeunit 98317 "LT PUC ListPlus 2 Tests"
     end;
 }
 
-codeunit 98318 "LT PUC List 2 Tests"
+codeunit 97114 "LT PUC List 2 Tests"
 {
     Subtype = Test;
     var
@@ -5372,7 +5372,7 @@ codeunit 98318 "LT PUC List 2 Tests"
     end;
 }
 
-codeunit 98319 "LT PUC Worksheet 2 Tests"
+codeunit 97115 "LT PUC Worksheet 2 Tests"
 {
     Subtype = Test;
     var
@@ -5695,7 +5695,7 @@ codeunit 98319 "LT PUC Worksheet 2 Tests"
     end;
 }
 
-codeunit 98320 "LT PUC PartCard 2 Tests"
+codeunit 97116 "LT PUC PartCard 2 Tests"
 {
     Subtype = Test;
     var
@@ -6018,7 +6018,7 @@ codeunit 98320 "LT PUC PartCard 2 Tests"
     end;
 }
 
-codeunit 98321 "LT PUC PartDocument 2 Tests"
+codeunit 97118 "LT PUC PartDocument 2 Tests"
 {
     Subtype = Test;
     var
@@ -6341,7 +6341,7 @@ codeunit 98321 "LT PUC PartDocument 2 Tests"
     end;
 }
 
-codeunit 98322 "LT PUC PartListPlus 2 Tests"
+codeunit 97119 "LT PUC PartListPlus 2 Tests"
 {
     Subtype = Test;
     var
@@ -6664,7 +6664,7 @@ codeunit 98322 "LT PUC PartListPlus 2 Tests"
     end;
 }
 
-page 98109 "LT PUC NavPage"
+page 96509 "LT PUC NavPage"
 {
     PageType = NavigatePage;
     SourceTable = "LT PUC T";
@@ -6673,7 +6673,7 @@ page 98109 "LT PUC NavPage"
     var Menu: Integer; RowVar: Integer;
 }
 
-codeunit 98323 "LT PUC NavPage Tests"
+codeunit 97120 "LT PUC NavPage Tests"
 {
     Subtype = Test;
     var
@@ -7244,7 +7244,7 @@ codeunit 98323 "LT PUC NavPage Tests"
     end;
 }
 
-page 98110 "LT PUC StdDlg"
+page 96518 "LT PUC StdDlg"
 {
     PageType = StandardDialog;
     SourceTable = "LT PUC T";
@@ -7253,7 +7253,7 @@ page 98110 "LT PUC StdDlg"
     var Menu: Integer; RowVar: Integer;
 }
 
-codeunit 98324 "LT PUC StdDlg Tests"
+codeunit 97121 "LT PUC StdDlg Tests"
 {
     Subtype = Test;
     var
@@ -7979,7 +7979,7 @@ codeunit 98324 "LT PUC StdDlg Tests"
     end;
 }
 
-page 98111 "LT PUC ConfirmDlg"
+page 96519 "LT PUC ConfirmDlg"
 {
     PageType = ConfirmationDialog;
     SourceTable = "LT PUC T";
@@ -7988,7 +7988,7 @@ page 98111 "LT PUC ConfirmDlg"
     var Menu: Integer; RowVar: Integer;
 }
 
-codeunit 98325 "LT PUC ConfirmDlg Tests"
+codeunit 97122 "LT PUC ConfirmDlg Tests"
 {
     Subtype = Test;
     var
@@ -8706,7 +8706,7 @@ codeunit 98325 "LT PUC ConfirmDlg Tests"
     end;
 }
 
-page 98112 "LT PUC CSub"
+page 96520 "LT PUC CSub"
 {
     PageType = CardPart;
     SourceTable = "LT PUC T";
@@ -8715,7 +8715,7 @@ page 98112 "LT PUC CSub"
     var Menu: Integer; RowVar: Integer;
 }
 
-page 98113 "LT PUC PartCardPart H"
+page 96521 "LT PUC PartCardPart H"
 {
     PageType = Card;
     SourceTable = "LT PUC T";
@@ -8724,7 +8724,7 @@ page 98113 "LT PUC PartCardPart H"
     var Menu: Integer; RowVar: Integer;
 }
 
-codeunit 98326 "LT PUC PartCardPart Tests"
+codeunit 97123 "LT PUC PartCardPart Tests"
 {
     Subtype = Test;
     var
@@ -9375,7 +9375,7 @@ codeunit 98326 "LT PUC PartCardPart Tests"
     end;
 }
 
-page 98114 "LT PUC PartFactBox H"
+page 96522 "LT PUC PartFactBox H"
 {
     PageType = Card;
     SourceTable = "LT PUC T";
@@ -9384,7 +9384,7 @@ page 98114 "LT PUC PartFactBox H"
     var Menu: Integer; RowVar: Integer;
 }
 
-codeunit 98327 "LT PUC PartFactBox Tests"
+codeunit 97124 "LT PUC PartFactBox Tests"
 {
     Subtype = Test;
     var
@@ -10027,7 +10027,7 @@ codeunit 98327 "LT PUC PartFactBox Tests"
     end;
 }
 
-page 98115 "LT PUC PartWorksheet H"
+page 96526 "LT PUC PartWorksheet H"
 {
     PageType = Worksheet;
     SourceTable = "LT PUC T";
@@ -10036,7 +10036,7 @@ page 98115 "LT PUC PartWorksheet H"
     var Menu: Integer; RowVar: Integer;
 }
 
-codeunit 98328 "LT PUC PartWorksheet Tests"
+codeunit 97125 "LT PUC PartWorksheet Tests"
 {
     Subtype = Test;
     var
@@ -10687,7 +10687,7 @@ codeunit 98328 "LT PUC PartWorksheet Tests"
     end;
 }
 
-page 98116 "LT PUC PartNavPage H"
+page 96528 "LT PUC PartNavPage H"
 {
     PageType = NavigatePage;
     SourceTable = "LT PUC T";
@@ -10696,7 +10696,7 @@ page 98116 "LT PUC PartNavPage H"
     var Menu: Integer; RowVar: Integer;
 }
 
-codeunit 98329 "LT PUC PartNavPage Tests"
+codeunit 97126 "LT PUC PartNavPage Tests"
 {
     Subtype = Test;
     var
@@ -11267,7 +11267,7 @@ codeunit 98329 "LT PUC PartNavPage Tests"
     end;
 }
 
-page 98117 "LT PUC PartList H"
+page 96531 "LT PUC PartList H"
 {
     PageType = List;
     SourceTable = "LT PUC T";
@@ -11276,7 +11276,7 @@ page 98117 "LT PUC PartList H"
     var Menu: Integer; RowVar: Integer;
 }
 
-codeunit 98330 "LT PUC PartList Tests"
+codeunit 97127 "LT PUC PartList Tests"
 {
     Subtype = Test;
     var
@@ -11927,7 +11927,7 @@ codeunit 98330 "LT PUC PartList Tests"
     end;
 }
 
-codeunit 98331 "LT PUC Log"
+codeunit 97128 "LT PUC Log"
 {
     SingleInstance = true;
     var S: Text;
@@ -11935,7 +11935,7 @@ codeunit 98331 "LT PUC Log"
     procedure Take(): Text var R: Text; begin R := S; S := ''; exit(R); end;
 }
 
-page 98118 "LT PUC NCard"
+page 96532 "LT PUC NCard"
 {
     PageType = Card; SourceTable = "LT PUC T"; ModifyAllowed = false;
     layout { area(Content) { field(V; RowVar) { } field(N; Rec."No") { Editable = false; } field(D; Rec.D) { } } }
@@ -11945,7 +11945,7 @@ page 98118 "LT PUC NCard"
     procedure GetNum(): Integer begin exit(Num); end;
 }
 
-page 98119 "LT PUC NDocument"
+page 96533 "LT PUC NDocument"
 {
     PageType = Document; SourceTable = "LT PUC T"; ModifyAllowed = false;
     layout { area(Content) { field(V; RowVar) { } field(N; Rec."No") { Editable = false; } field(D; Rec.D) { } } }
@@ -11955,7 +11955,7 @@ page 98119 "LT PUC NDocument"
     procedure GetNum(): Integer begin exit(Num); end;
 }
 
-page 98120 "LT PUC NListPlus"
+page 96534 "LT PUC NListPlus"
 {
     PageType = ListPlus; SourceTable = "LT PUC T"; ModifyAllowed = false;
     layout { area(Content) { field(V; RowVar) { } field(N; Rec."No") { Editable = false; } field(D; Rec.D) { } } }
@@ -11965,7 +11965,7 @@ page 98120 "LT PUC NListPlus"
     procedure GetNum(): Integer begin exit(Num); end;
 }
 
-page 98121 "LT PUC NWorksheet"
+page 96535 "LT PUC NWorksheet"
 {
     PageType = Worksheet; SourceTable = "LT PUC T"; ModifyAllowed = false;
     layout { area(Content) { field(M; Menu) { } repeater(R) { field(N; Rec."No") { Editable = false; } field(D; Rec.D) { } field(V; RowVar) { } } } }
@@ -11975,7 +11975,7 @@ page 98121 "LT PUC NWorksheet"
     procedure GetNum(): Integer begin exit(Num); end;
 }
 
-page 98122 "LT PUC NPartCard"
+page 96536 "LT PUC NPartCard"
 {
     PageType = Card; SourceTable = "LT PUC T"; 
     layout { area(Content) { field(N; Rec."No") { Editable = false; } part(Sub; "LT PUC Sub") { } } }
@@ -11985,7 +11985,7 @@ page 98122 "LT PUC NPartCard"
     procedure GetNum(): Integer begin exit(Num); end;
 }
 
-page 98123 "LT PUC NPartDocument"
+page 96537 "LT PUC NPartDocument"
 {
     PageType = Document; SourceTable = "LT PUC T"; 
     layout { area(Content) { field(N; Rec."No") { Editable = false; } part(Sub; "LT PUC Sub") { } } }
@@ -11995,7 +11995,7 @@ page 98123 "LT PUC NPartDocument"
     procedure GetNum(): Integer begin exit(Num); end;
 }
 
-page 98124 "LT PUC NPartListPlus"
+page 96538 "LT PUC NPartListPlus"
 {
     PageType = ListPlus; SourceTable = "LT PUC T"; 
     layout { area(Content) { field(N; Rec."No") { Editable = false; } part(Sub; "LT PUC Sub") { } } }
@@ -12005,7 +12005,7 @@ page 98124 "LT PUC NPartListPlus"
     procedure GetNum(): Integer begin exit(Num); end;
 }
 
-page 98125 "LT PUC NPartWorksheet"
+page 96539 "LT PUC NPartWorksheet"
 {
     PageType = Worksheet; SourceTable = "LT PUC T"; 
     layout { area(Content) { field(N; Rec."No") { Editable = false; } part(Sub; "LT PUC Sub") { } } }
@@ -12015,7 +12015,7 @@ page 98125 "LT PUC NPartWorksheet"
     procedure GetNum(): Integer begin exit(Num); end;
 }
 
-codeunit 98332 "LT PUC Next Tests"
+codeunit 97129 "LT PUC Next Tests"
 {
     Subtype = Test;
     var
@@ -12931,7 +12931,7 @@ codeunit 98332 "LT PUC Next Tests"
     end;
 }
 
-page 98126 "LT PUC NNavPage"
+page 96540 "LT PUC NNavPage"
 {
     PageType = NavigatePage; SourceTable = "LT PUC T"; ModifyAllowed = false;
     layout { area(Content) { field(V; RowVar) { } field(N; Rec."No") { Editable = false; } field(D; Rec.D) { } } }
@@ -12941,7 +12941,7 @@ page 98126 "LT PUC NNavPage"
     procedure GetNum(): Integer begin exit(Num); end;
 }
 
-page 98127 "LT PUC NPartList"
+page 96541 "LT PUC NPartList"
 {
     PageType = List; SourceTable = "LT PUC T"; 
     layout { area(Content) { field(N; Rec."No") { Editable = false; } part(Sub; "LT PUC Sub") { } } }
@@ -12951,7 +12951,7 @@ page 98127 "LT PUC NPartList"
     procedure GetNum(): Integer begin exit(Num); end;
 }
 
-page 98128 "LT PUC NPartNavPage"
+page 96542 "LT PUC NPartNavPage"
 {
     PageType = NavigatePage; SourceTable = "LT PUC T"; 
     layout { area(Content) { field(N; Rec."No") { Editable = false; } part(Sub; "LT PUC Sub") { } } }
