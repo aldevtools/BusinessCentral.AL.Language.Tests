@@ -4,7 +4,7 @@
 // Probe: al-runner issue 10014. The fields of the "Scheduled Task" row that TaskScheduler.CreateTask writes, read in the same
 //   transaction: two arguments; no failure codeunit and not ready; six arguments with a RecordId; seven arguments with a
 //   Timeout; SetTaskReady(id, date time); a RecordId of a record that does not exist.
-// Session values (language 1033, format 1033, time zone 'UTC', user app 'NAV'): the BC 27.5, 28.5 and 29.0 test
+// Session values (language 1033, format 1033, time zone 'UTC', user app 'FIN'): the BC 27.5, 28.5 and 29.0 test
 //   sessions gave the same values. They describe the test session, not CreateTask's arguments.
 // Not asserted: "Tenant ID" (depends on the server instance) and "Last Error" (not measured).
 // BC versions: 27, 28, 29
@@ -168,7 +168,7 @@ codeunit 79703 "LT OSF Task Fields"
         Assert.AreEqual(1033, Task."User Language ID", 'User Language ID');
         Assert.AreEqual(1033, Task."User Format ID", 'User Format ID');
         Assert.AreEqual('UTC', Task."User Time Zone", 'User Time Zone');
-        Assert.AreEqual('NAV', Task."User App ID", 'User App ID');
+        Assert.AreEqual('FIN', Task."User App ID", 'User App ID');
         Assert.AreEqual(CompanyName(), Task.Company, 'Company');
         Assert.AreEqual(Codeunit::"LT OSF Task Worker", Task."Run Codeunit", 'Run Codeunit');
         Assert.AreEqual('', Format(Task."Auth Delegation Related Record"), 'Auth Delegation Related Record');

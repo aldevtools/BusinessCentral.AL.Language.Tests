@@ -7,7 +7,7 @@
 //   The [Test] procedures assert only what Windows and Linux agree on. The Suspect_ procedures (no [Test]) hold the Windows/SaaS values from
 //   record/lt-y39-windows-language-table/Y39WindowsLanguageTable.al:72-319 (writer Y39, measured) of the assertions on which Linux differs: the row count (248 there, 208 or 212 on Linux),
 //   the digests (computed from those 248 rows, not yet run on Windows), Chinese (China) / Spanish (Spain) / Korean names.
-// Facts: the full list behind the three or four rows other files pin (record/TestWindowsLanguageTable.al, errors/lt-ms-refusals-129, -133, -137).
+// Facts: the full list behind the three or four rows other files pin (datatypes/record/data-type/TestWindowsLanguageTable.al, errors/lt-ms-refusals-129, -133, -137).
 // Writer QX (Microsoft's DemoTool): Globally Enabled and STX File Exist of a few rows and the counts they filter; the row the DemoTool's
 //   lookup by Abbreviated Name finds for each of its 54 language codes (count of the filter and the row).
 // BC versions: 27-29

@@ -1,4 +1,4 @@
-// Cross-app fixture D of tests/al-language/metadata/platform-tables/FieldRelationFieldNoModifyTwoApps.al: modify() of the
+// Cross-app fixture D of tests/al-language/objects/table/properties/tablerelation/FieldRelationFieldNoModifyTwoApps.al: modify() of the
 // fields of fixture A's table 93969 (al-runner issue 10396). No code uses it.
 
 tableextension 54171 "MD RelTwo XD Ext" extends "MD RelTwo XA Host"

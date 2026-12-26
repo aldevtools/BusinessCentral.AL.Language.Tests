@@ -8,7 +8,7 @@
 //        the statement CaptionClassTranslate('LTY71,x') twice with a language change between.
 //        Per step: the log of every event (name, Language as a number, expression, caption) and the captions the TestPage reads.
 //        Already pinned nearby: events/lt-global-triggers-statements/P114GlobalTriggerEvents.al (CaptionClassTranslate raised for every caption
-//        class, area 3 included, Language = the session language), types/PSCaptionClass.al.
+//        class, area 3 included, Language = the session language), datatypes/system/captionclasstranslate/PSCaptionClass.al.
 
 table 93830 "LT Y71 CC Tab"
 {
