@@ -15,6 +15,8 @@ The TestPage and TestPart API: opening, navigating, fields and actions, filters,
 - `../datatypes/testfield/data-type/`, `../datatypes/testfield/setvalue/`: SetValue and Value on controls of a page with no source table bound to global record fields (1 AL file).
 - `../datatypes/testpage/close/`: what each way of closing a page (Close, OK, Yes, No, Cancel, CurrPage.Close, modal handler) does when saving the pending row fails, per page type, source and open mode (10 AL files).
 - `bgtask-query-cache/`: what a page background task worker's Get and FindFirst see after earlier reads and table changes, committed or not (21 AL files).
+- `currpage-update-header-field/`: CurrPage.Update from a header field of a List or Worksheet page, per page property, trigger, extension and subscriber shape, also the Base Application pages Sales Prices and Sales Line Discounts; `SqoTests.al`: which rows a list holds after a header OnValidate filters and updates, by the calls before it, the source of an earlier filter and the earlier header OnValidate (50 AL files).
+- `view-mode-setvalue/`: SetValue on controls of a page opened with OpenView or OpenEdit, key fields and others (1 AL file).
 - `currpage-update-header-field/`: CurrPage.Update from a header field of a List or Worksheet page, per page property, trigger, extension and subscriber shape (15 AL files).
 - `../datatypes/testfield/setvalue/`: SetValue on controls of a page opened with OpenView or OpenEdit, key fields and others (4 AL files).
 - `../datatypes/testfield/data-type/`: what TestPage field AsInteger(), AsDecimal(), AsBoolean(), AsDate(), AsTime() and AsDateTime() answer or raise per control type, value and binding (6 AL files).
