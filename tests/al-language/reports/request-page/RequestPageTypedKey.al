@@ -8,7 +8,8 @@
 //   The result line has, in order: the controls at the open and after each SetValue (on a database table with the rows and triggers stored at that
 //   point); for OnModifyRecord (with the key of xRec), OnQueryClosePage and OnPreReport the fields of Rec and the rows of its table; then the stored
 //   rows and the table triggers that ran.
-// Results (the same on 27.5, 28.5 and 29.0): nothing is written while the handler types. The row is written when the page closes, before OnQueryClosePage,
+// Results (the same on 27.5, 28.5 and 29.0): on a database table nothing is written while the handler types (the temporary cells read the rows only from
+//   the close on). The row is written when the page closes, before OnQueryClosePage,
 //   with OK and with Cancel. A new key is a rename: the row moves to the typed key with the other typed field, the rename triggers of the table run, its
 //   modify triggers do not, and OnModifyRecord of the page does not run (so its false stops nothing). A key set back to its old value is a modify:
 //   OnModifyRecord and the modify triggers run. The key of another row gives no error in the test: both rows stay as they were; after OK Rec still has the
