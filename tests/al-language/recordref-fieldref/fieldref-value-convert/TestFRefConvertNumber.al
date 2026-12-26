@@ -1305,4 +1305,28 @@ codeunit 96105 "REC FRef Convert Number Tests"
         Observer.Expect('Text', 'ok: 57 days 20 hours 53 minutes 20 seconds');
         Observer.Verify();
     end;
+
+    [Test]
+    procedure DecOverBig_IntoEveryNumberFieldType()
+    // CLAIM: a whole Decimal beyond Int64 raises the ConversionCast error of the .NET type the field reads.
+    var
+        Observer: Codeunit "Probe Observer";
+        X: Decimal;
+    begin
+        Initialize();
+        X := 99999999999999999999.0;
+        Observer.Observe('Integer', Cells.Dec('Integer', X));
+        Observer.Observe('BigInteger', Cells.Dec('BigInteger', X));
+        Observer.Observe('Duration', Cells.Dec('Duration', X));
+        Observer.Observe('Boolean', Cells.Dec('Boolean', X));
+        Observer.Observe('Option', Cells.Dec('Option', X));
+        Observer.Observe('Enum', Cells.Dec('Enum', X));
+        Observer.Expect('Integer', 'E: Overflow under conversion of Microsoft.Dynamics.Nav.Runtime.Decimal18 value 100000000000000000000 to System.Int32. | ConversionCast');
+        Observer.Expect('BigInteger', 'E: Overflow under conversion of Microsoft.Dynamics.Nav.Runtime.Decimal18 value 100000000000000000000 to System.Int64. | ConversionCast');
+        Observer.Expect('Duration', 'E: Overflow under conversion of Microsoft.Dynamics.Nav.Runtime.Decimal18 value 100000000000000000000 to System.Int64. | ConversionCast');
+        Observer.Expect('Boolean', 'E: Overflow under conversion of Microsoft.Dynamics.Nav.Runtime.Decimal18 value 100000000000000000000 to System.Int32. | ConversionCast');
+        Observer.Expect('Option', 'E: Overflow under conversion of Microsoft.Dynamics.Nav.Runtime.Decimal18 value 100000000000000000000 to System.Int32. | ConversionCast');
+        Observer.Expect('Enum', 'E: Overflow under conversion of Microsoft.Dynamics.Nav.Runtime.Decimal18 value 100000000000000000000 to System.Int32. | ConversionCast');
+        Observer.Verify();
+    end;
 }
