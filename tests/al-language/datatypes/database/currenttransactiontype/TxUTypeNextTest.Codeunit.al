@@ -1,7 +1,7 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/database/database-currenttransactiontype-method
 // Scope: in-scope
 // local object: the session's transaction type at the start of a test method, after the test method before it set one
-// Fixtures used: shared Assert (60021); table 97180 and report 97181 of record/TxTypeUpdateReport.al; own test codeunit 97185
+// Fixtures used: shared Assert (60021); table 97180 and report 97181 of datatypes/database/commit/TxTypeUpdateReport.al; own test codeunit 97185
 // Probe (al-runner issue 8606): the type a test method leaves is the type the next test method of the codeunit starts with; the
 //   test runner does not put it back to UpdateNoLocks. TxN01 commits, sets Browse and ends with no database call; TxN02 reads it at its
 //   start, then sets UpdateNoLocks back after a Commit, as Library - Manufacturing.RefreshProdOrder does after its run. The

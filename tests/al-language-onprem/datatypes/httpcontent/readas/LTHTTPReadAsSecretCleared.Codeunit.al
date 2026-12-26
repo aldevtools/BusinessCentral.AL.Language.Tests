@@ -2,7 +2,7 @@
 // Scope: in-scope (OnPrem app only because SecretText.Unwrap is Scope OnPrem; the read itself is Cloud surface)
 // Fixtures used: Probe Observer (codeunit 69160)
 // Probe: al-runner assumption http-readas-secret-statement, shape "cleared secret copy, asked".
-//   tests/al-language/http/CzHttpNoNetwork.al:25-57 (DescribeContent) takes a content made by codeunit "Http Content".Create(SecretText)
+//   tests/al-language/datatypes/httpclient/defaultrequestheaders/CzHttpNoNetwork.al:25-57 (DescribeContent) takes a content made by codeunit "Http Content".Create(SecretText)
 //   by value, asks IsSecretContent, reads it with ReadAs(SecretText) as a statement and pins the secret only as "not empty".
 //   This file runs the same sequence and records the unwrapped text, its length and IsEmpty at each step.
 // Steps (same order as CzHttpNoNetwork.al): Create(Secret).GetHttpContent() -> copy taken by value -> GetHeaders -> IsSecretContent
