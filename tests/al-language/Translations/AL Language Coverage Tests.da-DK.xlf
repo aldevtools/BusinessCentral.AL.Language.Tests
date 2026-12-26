@@ -255,6 +255,180 @@
           <note from="Developer" annotates="general" priority="2"></note>
           <note from="Xliff Generator" annotates="general" priority="3">ReportExtension LOC LabelGen Report Ext - NamedType ReportExtLbl</note>
         </trans-unit>
+        <trans-unit id="Table 1658184563 - Field 2947254842 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>S Dan Class Cap</source>
+          <target>S Dansk Klasse</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table LT QFN Cap Src - Field S Dan Class - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 1658184563 - Field 2475562851 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>S Dan ML ENU</source>
+          <target>S Dansk Fil ML</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table LT QFN Cap Src - Field S Dan ML - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 1658184563 - Field 1957599200 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>S Dan Eng ENU</source>
+          <target>S Dansk Fil Eng</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table LT QFN Cap Src - Field S Dan Eng - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 1658184563 - Field 3202269742 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>S Dan None</source>
+          <target>S Dansk Uden</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table LT QFN Cap Src - Field S Dan None - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 1658184563 - Field 1636254418 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>S Dan Mod Base</source>
+          <target>S Dansk Basis</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table LT QFN Cap Src - Field S Dan Mod - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 1658184563 - Change 1636254418 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>S Dan Mod Ext</source>
+          <target>S Dansk Udvidelse</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table LT QFN Cap Src - Change S Dan Mod - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 1658184563 - Field 3157532557 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>S Dan Mod Base Base</source>
+          <target>S Dansk Kun Basis</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table LT QFN Cap Src - Field S Dan Mod Base - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 1517938524 - Field 2577355933 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>U Base Dan T</source>
+          <target>U Base Dan T da</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table LT QFE Src - Field U Base Dan - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 1517938524 - Field 656057130 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>U Base Enu T</source>
+          <target>U Base Enu T da</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table LT QFE Src - Field U Base Enu - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 1517938524 - Field 2515247997 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>U Capt T</source>
+          <target>U Capt T da</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table LT QFE Src - Field U Capt - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 1517938524 - Field 1164856951 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>U Capt Unit T</source>
+          <target>U Capt Unit T da</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table LT QFE Src - Field U Capt Unit - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 1517938524 - Change 1164856951 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve" al-object-target="Table 1517938524">
+          <source>U Capt Unit E1</source>
+          <target>U Capt Unit E1 da</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">TableExtension LT QFE Zulu - Change U Capt Unit - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 1517938524 - Change 2527201492 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve" al-object-target="Table 1517938524">
+          <source>U Over Dan E2</source>
+          <target>U Over Dan E2 da</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">TableExtension LT QFE Mike - Change U Over Dan - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 1517938524 - Change 1635251515 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve" al-object-target="Table 1517938524">
+          <source>U Then Dan E1</source>
+          <target>U Then Dan E1 da</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">TableExtension LT QFE Zulu - Change U Then Dan - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 1517938524 - Change 3692104955 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve" al-object-target="Table 1517938524">
+          <source>Dan Then U E3</source>
+          <target>Dan Then U E3 da</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">TableExtension LT QFE Alfa - Change Dan Then U - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 1517938524 - Field 3174974601 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>U None</source>
+          <target>U None T da</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table LT QFE Src - Field U None - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 1517938524 - Change 64711892 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve" al-object-target="Table 1517938524">
+          <source>U Beside ML E1 ENU</source>
+          <target>U Beside ML E1 da</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">TableExtension LT QFE Zulu - Change U Beside ML - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 1517938524 - Field 1986238614 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve" al-object-target="Table 1517938524">
+          <source>D Unit E1</source>
+          <target>D Unit E1 da</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">TableExtension LT QFE Zulu - Field D Unit - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 1517938524 - Field 2967693908 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve" al-object-target="Table 1517938524">
+          <source>D None Unit</source>
+          <target>D None Unit E3 da</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">TableExtension LT QFE Alfa - Field D None Unit - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 1517938524 - Field 2439541637 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve" al-object-target="Table 1517938524">
+          <source>D ML Unit E1 ENU</source>
+          <target>D ML Unit E1 da</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">TableExtension LT QFE Zulu - Field D ML Unit - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 1517938524 - Field 766566990 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve" al-object-target="Table 1517938524">
+          <source>D Class E3</source>
+          <target>D Class E3 da</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">TableExtension LT QFE Alfa - Field D Class - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="TableExtension 3798509129 - Change 2961552353 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve" al-object-target="Table 1638008909">
+          <source>Name X1</source>
+          <target>Name X1 da</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">TableExtension LT QFE Union Zulu - Change Name - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="TableExtension 3798509129 - Change 3168444338 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve" al-object-target="Table 1638008909">
+          <source>Address X2</source>
+          <target>Address X2 da</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">TableExtension LT QFE Union Alfa - Change Address - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="TableExtension 3798509129 - Change 2909674232 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve" al-object-target="Table 1638008909">
+          <source>Home Page X1</source>
+          <target>Home Page X1 da</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">TableExtension LT QFE Union Zulu - Change Home Page - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="TableExtension 3798509129 - Field 3372570698 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve" al-object-target="Table 1638008909">
+          <source>X Unit X1</source>
+          <target>X Unit X1 da</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">TableExtension LT QFE Union Zulu - Field X Unit - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="TableExtension 3798509129 - Field 1789442008 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve" al-object-target="Table 1638008909">
+          <source>X None Unit</source>
+          <target>X None Unit X2 da</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">TableExtension LT QFE Union Alfa - Field X None Unit - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="TableExtension 3798509129 - Field 2297166386 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve" al-object-target="Table 1638008909">
+          <source>X Class X1</source>
+          <target>X Class X1 da</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">TableExtension LT QFE Union Zulu - Field X Class - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="TableExtension 3798509129 - Change 2336676041 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve" al-object-target="Table 1638008909">
+          <source>C Changed Unit X2</source>
+          <target>C Changed Unit X2 da</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">TableExtension LT QFE Union Alfa - Change C Changed Unit - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="TableExtension 2790706559 - Change 2794694191 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve" al-object-target="Table 3378252776">
+          <source>A Two XM</source>
+          <target>A Two XM da</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">TableExtension LT QFE TX Main - Change A Two - Property Caption</note>
+        </trans-unit>
       </group>
     </body>
   </file>

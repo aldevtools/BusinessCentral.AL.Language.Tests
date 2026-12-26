@@ -1,0 +1,134 @@
+<?xml version="1.0" encoding="utf-8"?>
+<xliff version="1.2" xmlns="urn:oasis:names:tc:xliff:document:1.2" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="urn:oasis:names:tc:xliff:document:1.2 xliff-core-1.2-transitional.xsd">
+  <file datatype="xml" source-language="en-US" target-language="en-US" original="AL Language TX T">
+    <body>
+      <group id="body">
+        <trans-unit id="Table 3378252776 - Field 3802261952 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>F English T</source>
+          <target>F English T en</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table LT TX QFE Src - Field F English - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 3378252776 - Field 691335976 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>F Engl German T</source>
+          <target>F Engl German T en</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table LT TX QFE Src - Field F Engl German - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 3378252776 - Field 589259600 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>F Engl None</source>
+          <target>F Engl None T en</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table LT TX QFE Src - Field F Engl None - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 3378252776 - Field 27679385 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>F Engl ML T ENU</source>
+          <target>F Engl ML T en</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table LT TX QFE Src - Field F Engl ML - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 3378252776 - Field 3843634744 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>W Good T</source>
+          <target>W Good T en</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table LT TX QFE Src - Field W Good - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 3378252776 - Field 4221129116 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>W Older T</source>
+          <target>W Old T en</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table LT TX QFE Src - Field W Old - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 3378252776 - Field 3843793525 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>W CASE T</source>
+          <target>W Case T en</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table LT TX QFE Src - Field W Case - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 3378252776 - Field 2651300621 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>W Space T </source>
+          <target>W Space T en</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table LT TX QFE Src - Field W Space - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 3378252776 - Field 2794166580 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>W Name</source>
+          <target>W Name T en</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table LT TX QFE Src - Field W Name - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 3378252776 - Field 946152325 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <target>W Missing T en</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table LT TX QFE Src - Field W Missing - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 3378252776 - Field 113041223 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Other</source>
+          <target>W None T en</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table LT TX QFE Src - Field W None - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 3378252776 - Field 3289367270 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Other</source>
+          <target>W Empty T en</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table LT TX QFE Src - Field W Empty - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 3378252776 - Field 3290456149 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>W Old Dan T</source>
+          <target>W Old Dan T en</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table LT TX QFE Src - Field W Old Dan - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 3378252776 - Field 982661460 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Other</source>
+          <target>W Old Engl T en</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table LT TX QFE Src - Field W Old Engl - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 3378252776 - Change 303464747 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>W Ext Old T</source>
+          <target>W Ext Old E en</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table LT TX QFE Src - Change W Ext Old - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 3378252776 - Field 2193299326 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>W Ext Falls T</source>
+          <target>W Ext Falls T en</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table LT TX QFE Src - Field W Ext Falls - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 3378252776 - Change 2193299326 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Other</source>
+          <target>W Ext Falls E en</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table LT TX QFE Src - Change W Ext Falls - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 3378252776 - Field 3380848431 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Other</source>
+          <target>W Ext Good T en</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table LT TX QFE Src - Field W Ext Good - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 3378252776 - Change 3380848431 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>W Ext Good E</source>
+          <target>W Ext Good E en</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table LT TX QFE Src - Change W Ext Good - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 3378252776 - Field 2816474656 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Other</source>
+          <target>W Ext None T en</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table LT TX QFE Src - Field W Ext None - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 3378252776 - Change 2816474656 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Other</source>
+          <target>W Ext None E en</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table LT TX QFE Src - Change W Ext None - Property Caption</note>
+        </trans-unit>
+      </group>
+    </body>
+  </file>
+</xliff>
