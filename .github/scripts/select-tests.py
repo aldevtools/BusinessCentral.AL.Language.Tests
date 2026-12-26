@@ -15,7 +15,8 @@ fetches the missing history first. Both trees are read from git objects, so no c
 What is selected, per test job of .github/workflows/ci.yml:
   * every test codeunit (Subtype = Test, at least one [Test] procedure) declared in a changed file, and
   * every test codeunit that references a changed object, directly or through other objects: an object that names a
-    changed object by name or id is itself treated as changed, until nothing new is found. An extension object
+    changed object by name or id (any number, see DECLARED_ID for the two exceptions) is itself treated as changed, until
+    nothing new is found. An extension object
     (tableextension, pageextension, enumextension, ...) also counts as a change of the object it extends. A changed
     object is one whose code changed, not every object of a changed file.
   * event subscribers: an object that runs a publisher may run its automatic subscribers, so the tests that use the
@@ -318,11 +319,69 @@ def words(parts):
     return tokens
 
 
+# Every number in an object is read as an object id: Page.Run(N), RecordRef.Open(N), a property, a filter, a table relation, a case
+# label, a comparison (`if TableId = N` in a subscriber). Two kinds of number cannot be one, and reading them as one links objects
+# that have nothing to do with each other: the id in the declaration of a field or an enum value, and a character code.
+DECLARED_ID = re.compile(r'\b(?:field|value)\s*\(\s*(\d+)\s*;', re.I)
+COMPARED = re.compile(r'(?<![\w.":])([A-Za-z_]\w*)\s*(?:<>|<=|>=|=|<|>)\s*(\d+)(?=\s*(?:\)|(?:then|and|or|do)\b))', re.I)
+PROCEDURE_HEAD = re.compile(r'\b(?:procedure|trigger)\b[^(;]*\(([^)]*)\)', re.I)
+
+
+def is_text(name, code):
+    """True when every declaration of `name` in the code gives it the type Text or Code."""
+    types = re.findall(r'(?<![\w.:])"?%s"?\s*(?:,\s*(?:\w+|"[^"]*")\s*)*:(?![:=])\s*(Text\b|Code\s*\[)?' % name, code, re.I)
+    return bool(types) and all(types)
+
+
+def holds_characters(name, code):
+    """True when the variable `name` can only hold a character of a text, and its value goes nowhere: it is a local or global number
+    or Char, every assignment is `name := T[..];` with T a Text or Code, and every other use compares it or takes its div or mod.
+    Any other use (an argument, a parameter, a loop, the right side of an assignment) answers False: the number then stays an id.
+    `name[` is not the variable: a number has no elements (it is the type Code[20], for a variable called Code)."""
+    word = r'"?\b%s\b"?' % name
+    if any(re.search(word + r'\s*:', m.group(1), re.I) for m in PROCEDURE_HEAD.finditer(code)) or re.search(
+            r'\)\s*%s\s*:(?!=)' % word, code, re.I):  # a parameter or a named return value
+        return False
+    written = False
+    for m in re.finditer(r'(?<![\w.:"])%s\s*(?::\s*(?:Integer|BigInteger|Char|Byte)\s*;|:=\s*(\w+)\s*\[[^\[\];]*\]\s*;|'
+                         r'(?:<>|<=|>=|=|<|>|div\b|mod\b|\[)|(.?))' % word, code, re.I | re.S):
+        if m.group(2) is not None:
+            return False
+        if m.group(1):
+            if not is_text(m.group(1), code):
+                return False
+            written = True
+    return written
+
+
+def without_plain_numbers(body):
+    """The parts of an object's body, with the numbers that are no object id (see DECLARED_ID) replaced by spaces."""
+    code = ''.join("'%s'" % (' ' * (len(p) - 2)) if p[:1] == "'" else p for p in body)  # same length, no text of strings
+    spans = [m.span(1) for m in DECLARED_ID.finditer(code)]
+    characters = {}
+    for m in COMPARED.finditer(code):
+        name = m.group(1).lower()
+        if name not in characters:
+            characters[name] = holds_characters(name, code)
+        if characters[name]:
+            spans.append(m.span(2))
+    if not spans:
+        return body
+    text = ''.join(body)
+    for a, b in spans:
+        text = text[:a] + ' ' * (b - a) + text[b:]
+    out, at = [], 0
+    for p in body:
+        out.append(text[at:at + len(p)])
+        at += len(p)
+    return out
+
+
 def finish(o, body):
     text = ''.join(body)
     # what the object is, comments left out and whitespace outside strings folded: equal text = unchanged object
     o.text = ''.join(t if t[:1] in '\'"' else re.sub(r'\s+', ' ', t) for t in o.tokens + body).strip()
-    head, tokens = words(o.tokens), words(body)
+    head, tokens = words(o.tokens), words(without_plain_numbers(body))
     # The header's own id and name are not a reference: without this, table 60985 would "name" codeunit 60985.
     o.tokens = tokens | (head - {o.id, o.name})
     sm = SUBTYPE.search(text)

@@ -503,6 +503,81 @@ def nightly_cases():
         check('nightly files with %s: still a full run' % name, r['mode'] == 'full', r.get('apps'))
 
 
+def number_cases():
+    """Which numbers of an object are read as object ids: every one, except a character code and the id of a declared field or
+    enum value."""
+    def nums(body, decl='codeunit 50060 X'):
+        o = st.parse_al('n.al', '%s\n{\n%s\n}\n' % (decl, body))[0]
+        return {t for t in o.tokens if t.isdigit() and int(t) >= 1000}
+
+    def proc(code, var="Code: Integer;", params='Value: Text; Id: Integer; Rec: Record "Probe Rec"'):
+        return '    procedure P(%s)\n    var\n        i: Integer;\n        %s\n    begin\n        %s\n    end;' % (params, var, code)
+
+    escape = ('for i := 1 to StrLen(Value) do begin\n Code := Value[i];\n if (Code < 32) or (Code = 65534) or ((Code >= 55296) and (Code <= 57343)) then\n'
+              " Out += '\\u' + CopyStr(Hex, (Code div 4096) + 1, 1)\n else\n Out += CopyStr(Value, i, 1);\n end;")
+    got = nums(proc(escape))
+    check('a number compared with a character of a text is no object id', got == {'4096'}, got)
+    got = nums(proc(escape + '\n Page.Run(65534);'))
+    check('the same number in an object call of that codeunit stays one', '65534' in got and '55296' not in got, got)
+
+    got = nums(proc(escape, params='Value: Text; Key: Code[20]') + '\n' + proc('Log(Key);', params='Key: Code[10]').replace('P(', 'Q('))
+    check('the type Code[20] is not the variable Code', got == {'4096'}, got)
+
+    # every other place of a number stays a reference: a codeunit left out is worse than one too many
+    for name, body in {
+            'object call': proc('Page.Run(65534);'),
+            'RecordRef.Open': proc('Ref.Open(65534);'),
+            'assignment': proc('Id := 65534;'),
+            'assignment to the character variable': proc('Code := Value[i]; Code := 65534;'),
+            'filter': proc('Obj.SetRange("Object ID", 65534);'),
+            'case label': proc('Code := Value[i]; case Code of 65534: exit; end;'),
+            'property': '    TableNo = 65534;',
+            'link constant': '    SubPageLink = "Table No." = const(65534);',
+            'variable type': '    var R: Record 65534;',
+            'subscriber argument': "    [EventSubscriber(ObjectType::Table, 65534, 'OnAfterInsertEvent', '', false, false)]\n" + proc(''),
+            'compared parameter': proc('if (Id = 65534) then Hits += 1;'),
+            'compared parameter that is run': proc('if Id = 65534 then Page.Run(Id);'),
+            'compared field': proc('if Rec."Object ID" = 65534 then Hits += 1;'),
+            'compared call': proc('if Ref.Number() = 65534 then Hits += 1;'),
+            'id from a loop over the objects': proc('Code := Obj."Object ID"; if Code = 65534 then Page.Run(Code);'),
+            'number of a loop': proc('for Code := 65530 to 65540 do if Code = 65534 then Page.Run(Code);'),
+            'character and other source': proc('Code := Value[i]; if Value = \'\' then Code := Id; if Code = 65534 then exit;'),
+            'character variable that is run': proc('Code := Value[i]; if Code = 65534 then Page.Run(Code);'),
+            'character variable that is copied': proc('Code := Value[i]; if Code = 65534 then Id := Code;'),
+            'character variable that a call can set': proc('Code := Value[i]; Find(Code, Value); if Code = 65534 then exit;'),
+            'element of a list of numbers': proc('Code := Value[i]; if (Code = 65534) then exit;', params='Value: List of [Integer]'),
+            'element of an array of numbers': proc('Code := Value[i]; if (Code = 65534) then exit;', params='Value: array[9] of Integer'),
+            'name that is a text in one procedure only': proc('Code := Value[i]; if (Code = 65534) then exit;')
+            + '\n' + proc('Code := Value[i];', params='Value: List of [Integer]').replace('P(', 'Q('),
+            'named return value': proc('Code := Value[i]; if (Code = 65534) then exit;')
+            + '\n    procedure R(Value: Text) Code: Integer\n    begin\n        Code := Value[1];\n    end;',
+            'array of characters': proc('Code := Value[i]; if (Code = 65534) then exit;')
+            + '\n' + proc('Page.Run(Code[1]);', var='Code: array[3] of Integer;').replace('P(', 'Q('),
+            'name that is also a parameter': proc('Code := Value[i]; if (Code = 65534) then exit;')
+            + '\n' + proc('if Code = 65534 then exit;', var='', params='Code: Integer').replace('P(', 'Q('),
+    }.items():
+        got = nums(body)
+        check('a number stays an object id: %s' % name, '65534' in got, got)
+
+    ext = 'tableextension 50061 E extends "Probe Rec"'
+    got = nums('    fields\n    {\n        field(60250; "My Field"; Integer) { TableRelation = 60251; }\n        FIELD( 60252 ;Other; Code[10]) { }\n    }', ext)
+    check('the id of a declared field is no object id, its properties are read', got == {'60251'}, got)
+    got = nums('    value(60250; "My Value") { Implementation = I = "Impl"; }', 'enumextension 50062 V extends "Some Enum"')
+    check('the id of a declared enum value is no object id', got == set(), got)
+    got = nums(proc('Ref.Field(60250).Value(60251);'))
+    check('Field(N) and Value(N) in code are read as before', got == {'60250', '60251'}, got)
+
+    # the whole path: a shared codeunit compares characters, and a new object has that number as its id
+    observer = {'tests/main/Observer.al': 'codeunit 50063 "Observer"\n{\n%s\n}\n' % proc(escape),
+                'tests/main/TO.al': ('codeunit 50064 "Uses Observer"\n{\n    Subtype = Test;\n    [Test]\n    procedure A()\n'
+                                     '    var O: Codeunit Observer;\n    begin end;\n}\n')}
+    r = make({'tests/main/New.al': 'page 65534 "New Page"\n{\n}\n',
+              'tests/main/TN.al': ('codeunit 50065 "Uses New Page"\n{\n    Subtype = Test;\n    [Test]\n    procedure A()\n'
+                                   '    begin Page.Run(65534); end;\n}\n')}, base_files=dict(BASE_FILES, **observer))
+    check('a new object with the number of a character code selects no user of the shared codeunit',
+          r['mode'] == 'subset' and ids(r, 'tests/main') == [50065], r)
+
+
 def script_refers(code, name):
     """True when code (Python, shell or YAML, comments dropped) names the script file `name` of .github/scripts: by its
     file name, by a path without the suffix, as a Python module (import, from ... import, importlib, __import__) or as a
@@ -1104,6 +1179,7 @@ def main():
         check('a new file with a space in its path is read, and selects its own codeunit', False, repr(e))
 
     blind_cases()
+    number_cases()
     ws_edit_cases()
     dependency_cases()
     real_repo_case(real)

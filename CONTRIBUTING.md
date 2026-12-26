@@ -428,7 +428,7 @@ The "Run AL tests" step of a full `al-language` leg takes 70 to 100 minutes of t
 `.github/scripts/select-tests.py` compares the pull request with its base branch. For each test job in `ci.yml` it selects:
 
 - every test codeunit declared in a changed file;
-- every test codeunit that uses an object the change touches, directly or through other objects. A codeunit uses an object when its source code names the object by name or by id (an object's own id and name in its header do not count). A changed extension object (`tableextension`, `pageextension`, `enumextension`, `reportextension`) also counts as a change to the object it extends;
+- every test codeunit that uses an object the change touches, directly or through other objects. A codeunit uses an object when its source code names the object by name or by id (an object's own id and name in its header do not count). Every number in the code counts as an id, except the id in the declaration of a field or an enum value and a number that is compared with a character of a text (`Code := Value[i]; if Code = 65534 then`). A changed extension object (`tableextension`, `pageextension`, `enumextension`, `reportextension`) also counts as a change to the object it extends;
 - for a changed file that is not AL code (a report layout, an add-in script), the objects that name the file, and the test codeunits that use those objects.
 
 An object the change touches is one whose code changed. An object in a changed file whose code is the same before and after (comments and line breaks do not count) is not one, unless the file's `namespace`, `using` or `#define` lines changed. If only comments changed in a file, the test codeunits that use its objects run.
