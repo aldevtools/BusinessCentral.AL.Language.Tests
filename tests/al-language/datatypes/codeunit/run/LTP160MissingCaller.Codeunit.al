@@ -163,13 +163,29 @@ codeunit 71927 "LT P160 Emit Version"
         ObserveSame('xmlport import', Codeunit_);
         asserterror Query.SaveAsXml(71998, OutS);
         ObserveSame('query saveasxml', Codeunit_);
-        asserterror Query.SaveAsCsv(71998, OutS);
-        ObserveSame('query saveascsv', Codeunit_);
         ExpectMissing('codeunit');
         ExpectSame('xmlport run');
         ExpectSame('xmlport export');
         ExpectSame('xmlport import');
         ExpectSame('query saveasxml');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure MissingQuery_SaveAsCsv_SameNumber()
+    var
+        TempBlob: Codeunit "Temp Blob";
+        OutS: OutStream;
+        Codeunit_: Text;
+    begin
+        Initialize();
+
+        asserterror Codeunit.Run(71998);
+        Codeunit_ := ObserveMissing('codeunit');
+        TempBlob.CreateOutStream(OutS);
+        asserterror Query.SaveAsCsv(71998, OutS);
+        ObserveSame('query saveascsv', Codeunit_);
+        ExpectMissing('codeunit');
         ExpectSame('query saveascsv');
         Observer.Verify();
     end;
@@ -197,7 +213,7 @@ codeunit 71927 "LT P160 Emit Version"
         Observer.Verify();
     end;
 
-    // 1 codeunit, 2 table, 3 page, 4 report, 5 xmlport, 6 query.
+    // 1 codeunit, 2 table, 3 page, 4 report, 5 xmlport.
     [Test]
     procedure MissingObject_InTryFunction_SameNumber()
     var
@@ -209,13 +225,13 @@ codeunit 71927 "LT P160 Emit Version"
 
         asserterror Codeunit.Run(71998);
         Codeunit_ := ObserveMissing('codeunit');
-        for Kind := 1 to 6 do begin
+        for Kind := 1 to 5 do begin
             Name := 'try ' + Format(Kind);
             Observer.Observe(Name + ' ok', Format(TryRunMissing(Kind)));
             ObserveSame(Name, Codeunit_);
         end;
         ExpectMissing('codeunit');
-        for Kind := 1 to 6 do begin
+        for Kind := 1 to 5 do begin
             Name := 'try ' + Format(Kind);
             Observer.Expect(Name + ' ok', 'No');
             ExpectSame(Name);
@@ -223,6 +239,24 @@ codeunit 71927 "LT P160 Emit Version"
         Observer.Verify();
     end;
 
+    [Test]
+    procedure MissingQuery_InTryFunction_SameNumber()
+    var
+        Codeunit_: Text;
+    begin
+        Initialize();
+
+        asserterror Codeunit.Run(71998);
+        Codeunit_ := ObserveMissing('codeunit');
+        Observer.Observe('try query ok', Format(TryRunMissing(6)));
+        ObserveSame('try query', Codeunit_);
+        ExpectMissing('codeunit');
+        Observer.Expect('try query ok', 'No');
+        ExpectSame('try query');
+        Observer.Verify();
+    end;
+
+    // 6: query.
     [TryFunction]
     local procedure TryRunMissing(Kind: Integer)
     var
