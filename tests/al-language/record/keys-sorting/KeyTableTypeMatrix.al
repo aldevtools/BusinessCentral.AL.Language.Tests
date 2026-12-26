@@ -5,7 +5,7 @@
 // Documentation: https://learn.microsoft.com/dynamics365/business-central/dev-itpro/developer/properties/devenv-tabletype-property
 // local object: the tests read the keys of the tables declared here.
 
-table 84551 "LT KTM Live None"
+table 84666 "LT KTM Live None"
 {
     DataClassification = SystemMetadata;
     fields
@@ -50,7 +50,7 @@ table 84551 "LT KTM Live None"
     }
 }
 
-table 84552 "LT KTM Gone None"
+table 84667 "LT KTM Gone None"
 {
     DataClassification = SystemMetadata;
     fields
@@ -83,7 +83,7 @@ table 84552 "LT KTM Gone None"
     }
 }
 
-table 84553 "LT KTM DisClust None"
+table 84668 "LT KTM DisClust None"
 {
     DataClassification = SystemMetadata;
     fields
@@ -103,7 +103,7 @@ table 84553 "LT KTM DisClust None"
     }
 }
 
-table 84554 "LT KTM GoneClust None"
+table 84669 "LT KTM GoneClust None"
 {
     DataClassification = SystemMetadata;
     fields
@@ -124,7 +124,7 @@ table 84554 "LT KTM GoneClust None"
     }
 }
 
-table 84555 "LT KTM PkProps None"
+table 84670 "LT KTM PkProps None"
 {
     DataClassification = SystemMetadata;
     fields
@@ -144,7 +144,7 @@ table 84555 "LT KTM PkProps None"
     }
 }
 
-table 84556 "LT KTM Live Normal"
+table 84671 "LT KTM Live Normal"
 {
     DataClassification = SystemMetadata;
     TableType = Normal;
@@ -190,7 +190,7 @@ table 84556 "LT KTM Live Normal"
     }
 }
 
-table 84557 "LT KTM Gone Normal"
+table 84672 "LT KTM Gone Normal"
 {
     DataClassification = SystemMetadata;
     TableType = Normal;
@@ -224,7 +224,7 @@ table 84557 "LT KTM Gone Normal"
     }
 }
 
-table 84558 "LT KTM DisClust Normal"
+table 84673 "LT KTM DisClust Normal"
 {
     DataClassification = SystemMetadata;
     TableType = Normal;
@@ -245,7 +245,7 @@ table 84558 "LT KTM DisClust Normal"
     }
 }
 
-table 84559 "LT KTM GoneClust Normal"
+table 84674 "LT KTM GoneClust Normal"
 {
     DataClassification = SystemMetadata;
     TableType = Normal;
@@ -267,7 +267,7 @@ table 84559 "LT KTM GoneClust Normal"
     }
 }
 
-table 84560 "LT KTM PkProps Normal"
+table 84675 "LT KTM PkProps Normal"
 {
     DataClassification = SystemMetadata;
     TableType = Normal;
@@ -288,7 +288,7 @@ table 84560 "LT KTM PkProps Normal"
     }
 }
 
-table 84561 "LT KTM Live Temporary"
+table 84676 "LT KTM Live Temporary"
 {
     DataClassification = SystemMetadata;
     TableType = Temporary;
@@ -334,7 +334,7 @@ table 84561 "LT KTM Live Temporary"
     }
 }
 
-table 84562 "LT KTM Gone Temporary"
+table 84677 "LT KTM Gone Temporary"
 {
     DataClassification = SystemMetadata;
     TableType = Temporary;
@@ -368,7 +368,7 @@ table 84562 "LT KTM Gone Temporary"
     }
 }
 
-table 84563 "LT KTM DisClust Temporary"
+table 84678 "LT KTM DisClust Temporary"
 {
     DataClassification = SystemMetadata;
     TableType = Temporary;
@@ -389,7 +389,7 @@ table 84563 "LT KTM DisClust Temporary"
     }
 }
 
-table 84564 "LT KTM GoneClust Temporary"
+table 84679 "LT KTM GoneClust Temporary"
 {
     DataClassification = SystemMetadata;
     TableType = Temporary;
@@ -411,7 +411,7 @@ table 84564 "LT KTM GoneClust Temporary"
     }
 }
 
-table 84565 "LT KTM PkProps Temporary"
+table 84680 "LT KTM PkProps Temporary"
 {
     DataClassification = SystemMetadata;
     TableType = Temporary;
@@ -432,7 +432,7 @@ table 84565 "LT KTM PkProps Temporary"
     }
 }
 
-table 84566 "LT KTM Live CRM"
+table 84681 "LT KTM Live CRM"
 {
     DataClassification = SystemMetadata;
     TableType = CRM;
@@ -478,7 +478,7 @@ table 84566 "LT KTM Live CRM"
     }
 }
 
-table 84567 "LT KTM Gone CRM"
+table 84682 "LT KTM Gone CRM"
 {
     DataClassification = SystemMetadata;
     TableType = CRM;
@@ -512,7 +512,7 @@ table 84567 "LT KTM Gone CRM"
     }
 }
 
-table 84568 "LT KTM DisClust CRM"
+table 84683 "LT KTM DisClust CRM"
 {
     DataClassification = SystemMetadata;
     TableType = CRM;
@@ -533,7 +533,7 @@ table 84568 "LT KTM DisClust CRM"
     }
 }
 
-table 84569 "LT KTM GoneClust CRM"
+table 84684 "LT KTM GoneClust CRM"
 {
     DataClassification = SystemMetadata;
     TableType = CRM;
@@ -555,7 +555,7 @@ table 84569 "LT KTM GoneClust CRM"
     }
 }
 
-table 84570 "LT KTM PkProps CRM"
+table 84685 "LT KTM PkProps CRM"
 {
     DataClassification = SystemMetadata;
     TableType = CRM;
@@ -576,7 +576,7 @@ table 84570 "LT KTM PkProps CRM"
     }
 }
 
-table 84571 "LT KTM Live CDS"
+table 84686 "LT KTM Live CDS"
 {
     DataClassification = SystemMetadata;
     TableType = CDS;
@@ -622,7 +622,7 @@ table 84571 "LT KTM Live CDS"
     }
 }
 
-table 84572 "LT KTM Gone CDS"
+table 84687 "LT KTM Gone CDS"
 {
     DataClassification = SystemMetadata;
     TableType = CDS;
@@ -656,7 +656,7 @@ table 84572 "LT KTM Gone CDS"
     }
 }
 
-table 84573 "LT KTM DisClust CDS"
+table 84688 "LT KTM DisClust CDS"
 {
     DataClassification = SystemMetadata;
     TableType = CDS;
@@ -677,7 +677,7 @@ table 84573 "LT KTM DisClust CDS"
     }
 }
 
-table 84574 "LT KTM GoneClust CDS"
+table 84689 "LT KTM GoneClust CDS"
 {
     DataClassification = SystemMetadata;
     TableType = CDS;
@@ -699,7 +699,7 @@ table 84574 "LT KTM GoneClust CDS"
     }
 }
 
-table 84575 "LT KTM PkProps CDS"
+table 84690 "LT KTM PkProps CDS"
 {
     DataClassification = SystemMetadata;
     TableType = CDS;
