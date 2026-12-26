@@ -1,7 +1,7 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/properties/devenv-tablerelation-property
 //   https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/testfield/testfield-lookup-method
 // Scope: in-scope (Cloud). TestField.Lookup with a ModalPageHandler.
-// Fixtures used: Probe Observer (codeunit 69160); own tables 51320 to 51321, pages 51320 to 51326, codeunits 51320 to 51321
+// Fixtures used: Probe Observer (codeunit 69160), SH Trace (codeunit 53001); own tables 51320 to 51321, pages 51320 to 51326, codeunit 51321
 // local object: the host page type, the control's relation and type, and the lookup list are what the cells vary
 // Area: Lookup() on a control that is bound to a page variable and has its own TableRelation and no OnLookup (al-runner issue 12008).
 // Observe round: every test records its reading and ends with Finish().
@@ -40,34 +40,12 @@ table 51321 "VLK Host"
 
     trigger OnModify()
     var
-        Log: Codeunit "VLK Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('modify');
     end;
 }
 
-codeunit 51320 "VLK Log"
-{
-    SingleInstance = true;
-
-    var
-        Entries: Text;
-
-    procedure Clear()
-    begin
-        Entries := '';
-    end;
-
-    procedure Add(Entry: Text)
-    begin
-        Entries += Entry + ';';
-    end;
-
-    procedure Get(): Text
-    begin
-        exit(Entries);
-    end;
-}
 
 page 51320 "VLK Shades"
 {
@@ -89,14 +67,22 @@ page 51320 "VLK Shades"
 
     trigger OnOpenPage()
     var
-        Log: Codeunit "VLK Log";
+        Log: Codeunit "SH Trace";
+        Filters: Text;
+        i: Integer;
     begin
-        Log.Add('list open filters=' + Rec.GetFilters() + ' lookup=' + Format(CurrPage.LookupMode()) + ' editable=' + Format(CurrPage.Editable()));
+        for i := 0 to 9 do begin
+            Rec.FilterGroup(i);
+            if Rec.GetFilters() <> '' then
+                Filters += Format(i) + ':' + Rec.GetFilters() + ' ';
+        end;
+        Rec.FilterGroup(0);
+        Log.Add('list open filters=' + Filters + ' lookup=' + Format(CurrPage.LookupMode()) + ' editable=' + Format(CurrPage.Editable()));
     end;
 
     trigger OnQueryClosePage(CloseAction: Action): Boolean
     var
-        Log: Codeunit "VLK Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('list close ' + Format(CloseAction));
     end;
@@ -108,7 +94,6 @@ page 51321 "VLK Other Shades"
     SourceTable = "VLK Shade";
     ApplicationArea = All;
     UsageCategory = None;
-    Editable = false;
 
     layout
     {
@@ -123,14 +108,22 @@ page 51321 "VLK Other Shades"
 
     trigger OnOpenPage()
     var
-        Log: Codeunit "VLK Log";
+        Log: Codeunit "SH Trace";
+        Filters: Text;
+        i: Integer;
     begin
-        Log.Add('list open filters=' + Rec.GetFilters() + ' lookup=' + Format(CurrPage.LookupMode()) + ' editable=' + Format(CurrPage.Editable()));
+        for i := 0 to 9 do begin
+            Rec.FilterGroup(i);
+            if Rec.GetFilters() <> '' then
+                Filters += Format(i) + ':' + Rec.GetFilters() + ' ';
+        end;
+        Rec.FilterGroup(0);
+        Log.Add('list open filters=' + Filters + ' lookup=' + Format(CurrPage.LookupMode()) + ' editable=' + Format(CurrPage.Editable()));
     end;
 
     trigger OnQueryClosePage(CloseAction: Action): Boolean
     var
-        Log: Codeunit "VLK Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('list close ' + Format(CloseAction));
     end;
@@ -155,14 +148,14 @@ page 51322 "VLK Card"
 
                 trigger OnValidate()
                 var
-                    Log: Codeunit "VLK Log";
+                    Log: Codeunit "SH Trace";
                 begin
                     Log.Add('validate ' + Trig);
                 end;
 
                 trigger OnAfterLookup(Selected: RecordRef)
                 var
-                    Log: Codeunit "VLK Log";
+                    Log: Codeunit "SH Trace";
                 begin
                     Log.Add('afterlookup ' + Format(Selected.Field(1).Value()) + ' value=' + Trig);
                 end;
@@ -209,14 +202,14 @@ page 51323 "VLK Dialog"
 
                 trigger OnValidate()
                 var
-                    Log: Codeunit "VLK Log";
+                    Log: Codeunit "SH Trace";
                 begin
                     Log.Add('validate ' + Trig);
                 end;
 
                 trigger OnAfterLookup(Selected: RecordRef)
                 var
-                    Log: Codeunit "VLK Log";
+                    Log: Codeunit "SH Trace";
                 begin
                     Log.Add('afterlookup ' + Format(Selected.Field(1).Value()) + ' value=' + Trig);
                 end;
@@ -264,14 +257,14 @@ page 51324 "VLK Source Card"
 
                 trigger OnValidate()
                 var
-                    Log: Codeunit "VLK Log";
+                    Log: Codeunit "SH Trace";
                 begin
                     Log.Add('validate ' + Trig);
                 end;
 
                 trigger OnAfterLookup(Selected: RecordRef)
                 var
-                    Log: Codeunit "VLK Log";
+                    Log: Codeunit "SH Trace";
                 begin
                     Log.Add('afterlookup ' + Format(Selected.Field(1).Value()) + ' value=' + Trig);
                 end;
@@ -288,14 +281,14 @@ page 51324 "VLK Source Card"
 
     trigger OnAfterGetRecord()
     var
-        Log: Codeunit "VLK Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('host get');
     end;
 
     trigger OnAfterGetCurrRecord()
     var
-        Log: Codeunit "VLK Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('host curr');
     end;
@@ -333,14 +326,14 @@ page 51325 "VLK Sheet"
 
                 trigger OnValidate()
                 var
-                    Log: Codeunit "VLK Log";
+                    Log: Codeunit "SH Trace";
                 begin
                     Log.Add('validate ' + Trig);
                 end;
 
                 trigger OnAfterLookup(Selected: RecordRef)
                 var
-                    Log: Codeunit "VLK Log";
+                    Log: Codeunit "SH Trace";
                 begin
                     Log.Add('afterlookup ' + Format(Selected.Field(1).Value()) + ' value=' + Trig);
                 end;
@@ -361,14 +354,14 @@ page 51325 "VLK Sheet"
 
     trigger OnAfterGetRecord()
     var
-        Log: Codeunit "VLK Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('host get');
     end;
 
     trigger OnAfterGetCurrRecord()
     var
-        Log: Codeunit "VLK Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('host curr');
     end;
@@ -405,14 +398,14 @@ page 51326 "VLK Held Card"
 
                 trigger OnValidate()
                 var
-                    Log: Codeunit "VLK Log";
+                    Log: Codeunit "SH Trace";
                 begin
                     Log.Add('validate ' + Trig);
                 end;
 
                 trigger OnAfterLookup(Selected: RecordRef)
                 var
-                    Log: Codeunit "VLK Log";
+                    Log: Codeunit "SH Trace";
                 begin
                     Log.Add('afterlookup ' + Format(Selected.Field(1).Value()) + ' value=' + Trig);
                 end;
@@ -430,6 +423,7 @@ page 51326 "VLK Held Card"
     trigger OnOpenPage()
     begin
         Plain := 'RED';
+        Trig := 'RED';
     end;
 
     var
@@ -452,7 +446,7 @@ codeunit 51321 "VLK Variable Lookup"
 
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "VLK Log";
+        Log: Codeunit "SH Trace";
         Act: Text;
         Seen: Text;
 
@@ -468,7 +462,7 @@ codeunit 51321 "VLK Variable Lookup"
         AddShade('TEAL', 'Sea');
         Host."No." := 'H1';
         Host.Insert();
-        Log.Clear();
+        Log.Reset();
         Clear(Observer);
         Seen := '';
         Act := '';
@@ -493,15 +487,17 @@ codeunit 51321 "VLK Variable Lookup"
     begin
         Initialize();
         Act := 'ok1';
-        P.OpenEdit();
+        if not OpenEditCard(P) then
+            Outcome := 'open ' + GetLastErrorText() + ',';
         ClearLastError();
         if TryLookupCardPlain(P) then
             Outcome += 'ok,'
         else
             Outcome += GetLastErrorText() + ',';
         Value := P.Plain.Value();
-        P.Close();
-        Observer.Observe('Card_Plain_Ok1', 'outcome=' + Outcome + ' value=' + Value + ' list=' + Seen + ' log=' + Log.Get());
+        if not CloseCard(P) then
+            Outcome += ' close ' + GetLastErrorText();
+        Observer.Observe('Card_Plain_Ok1', 'outcome=' + Outcome + ' value=' + Value + ' list=' + Seen + ' log=' + Log.Joined());
         Observer.Finish();
     end;
 
@@ -515,15 +511,17 @@ codeunit 51321 "VLK Variable Lookup"
     begin
         Initialize();
         Act := 'ok2';
-        P.OpenEdit();
+        if not OpenEditCard(P) then
+            Outcome := 'open ' + GetLastErrorText() + ',';
         ClearLastError();
         if TryLookupCardPlain(P) then
             Outcome += 'ok,'
         else
             Outcome += GetLastErrorText() + ',';
         Value := P.Plain.Value();
-        P.Close();
-        Observer.Observe('Card_Plain_Ok2', 'outcome=' + Outcome + ' value=' + Value + ' list=' + Seen + ' log=' + Log.Get());
+        if not CloseCard(P) then
+            Outcome += ' close ' + GetLastErrorText();
+        Observer.Observe('Card_Plain_Ok2', 'outcome=' + Outcome + ' value=' + Value + ' list=' + Seen + ' log=' + Log.Joined());
         Observer.Finish();
     end;
 
@@ -537,15 +535,17 @@ codeunit 51321 "VLK Variable Lookup"
     begin
         Initialize();
         Act := 'cancel';
-        P.OpenEdit();
+        if not OpenEditCard(P) then
+            Outcome := 'open ' + GetLastErrorText() + ',';
         ClearLastError();
         if TryLookupCardPlain(P) then
             Outcome += 'ok,'
         else
             Outcome += GetLastErrorText() + ',';
         Value := P.Plain.Value();
-        P.Close();
-        Observer.Observe('Card_Plain_Cancel', 'outcome=' + Outcome + ' value=' + Value + ' list=' + Seen + ' log=' + Log.Get());
+        if not CloseCard(P) then
+            Outcome += ' close ' + GetLastErrorText();
+        Observer.Observe('Card_Plain_Cancel', 'outcome=' + Outcome + ' value=' + Value + ' list=' + Seen + ' log=' + Log.Joined());
         Observer.Finish();
     end;
 
@@ -559,15 +559,17 @@ codeunit 51321 "VLK Variable Lookup"
     begin
         Initialize();
         Act := 'close';
-        P.OpenEdit();
+        if not OpenEditCard(P) then
+            Outcome := 'open ' + GetLastErrorText() + ',';
         ClearLastError();
         if TryLookupCardPlain(P) then
             Outcome += 'ok,'
         else
             Outcome += GetLastErrorText() + ',';
         Value := P.Plain.Value();
-        P.Close();
-        Observer.Observe('Card_Plain_Close', 'outcome=' + Outcome + ' value=' + Value + ' list=' + Seen + ' log=' + Log.Get());
+        if not CloseCard(P) then
+            Outcome += ' close ' + GetLastErrorText();
+        Observer.Observe('Card_Plain_Close', 'outcome=' + Outcome + ' value=' + Value + ' list=' + Seen + ' log=' + Log.Joined());
         Observer.Finish();
     end;
 
@@ -581,15 +583,17 @@ codeunit 51321 "VLK Variable Lookup"
     begin
         Initialize();
         Act := 'return';
-        P.OpenEdit();
+        if not OpenEditCard(P) then
+            Outcome := 'open ' + GetLastErrorText() + ',';
         ClearLastError();
         if TryLookupCardPlain(P) then
             Outcome += 'ok,'
         else
             Outcome += GetLastErrorText() + ',';
         Value := P.Plain.Value();
-        P.Close();
-        Observer.Observe('Card_Plain_Return', 'outcome=' + Outcome + ' value=' + Value + ' list=' + Seen + ' log=' + Log.Get());
+        if not CloseCard(P) then
+            Outcome += ' close ' + GetLastErrorText();
+        Observer.Observe('Card_Plain_Return', 'outcome=' + Outcome + ' value=' + Value + ' list=' + Seen + ' log=' + Log.Joined());
         Observer.Finish();
     end;
 
@@ -603,7 +607,8 @@ codeunit 51321 "VLK Variable Lookup"
     begin
         Initialize();
         Act := 'ok2';
-        P.OpenEdit();
+        if not OpenEditCard(P) then
+            Outcome := 'open ' + GetLastErrorText() + ',';
         ClearLastError();
         if TryLookupCardPlain(P) then
             Outcome += 'ok,'
@@ -615,8 +620,9 @@ codeunit 51321 "VLK Variable Lookup"
         else
             Outcome += GetLastErrorText() + ',';
         Value := P.Plain.Value();
-        P.Close();
-        Observer.Observe('Card_Plain_OkTwice', 'outcome=' + Outcome + ' value=' + Value + ' list=' + Seen + ' log=' + Log.Get());
+        if not CloseCard(P) then
+            Outcome += ' close ' + GetLastErrorText();
+        Observer.Observe('Card_Plain_OkTwice', 'outcome=' + Outcome + ' value=' + Value + ' list=' + Seen + ' log=' + Log.Joined());
         Observer.Finish();
     end;
 
@@ -630,15 +636,17 @@ codeunit 51321 "VLK Variable Lookup"
     begin
         Initialize();
         Act := 'ok2';
-        P.OpenView();
+        if not OpenViewCard(P) then
+            Outcome := 'open ' + GetLastErrorText() + ',';
         ClearLastError();
         if TryLookupCardPlain(P) then
             Outcome += 'ok,'
         else
             Outcome += GetLastErrorText() + ',';
         Value := P.Plain.Value();
-        P.Close();
-        Observer.Observe('Card_Plain_View', 'outcome=' + Outcome + ' value=' + Value + ' list=' + Seen + ' log=' + Log.Get());
+        if not CloseCard(P) then
+            Outcome += ' close ' + GetLastErrorText();
+        Observer.Observe('Card_Plain_View', 'outcome=' + Outcome + ' value=' + Value + ' list=' + Seen + ' log=' + Log.Joined());
         Observer.Finish();
     end;
 
@@ -652,15 +660,17 @@ codeunit 51321 "VLK Variable Lookup"
     begin
         Initialize();
         Act := 'ok2';
-        P.OpenNew();
+        if not OpenNewCard(P) then
+            Outcome := 'open ' + GetLastErrorText() + ',';
         ClearLastError();
         if TryLookupCardPlain(P) then
             Outcome += 'ok,'
         else
             Outcome += GetLastErrorText() + ',';
         Value := P.Plain.Value();
-        P.Close();
-        Observer.Observe('Card_Plain_New', 'outcome=' + Outcome + ' value=' + Value + ' list=' + Seen + ' log=' + Log.Get());
+        if not CloseCard(P) then
+            Outcome += ' close ' + GetLastErrorText();
+        Observer.Observe('Card_Plain_New', 'outcome=' + Outcome + ' value=' + Value + ' list=' + Seen + ' log=' + Log.Joined());
         Observer.Finish();
     end;
 
@@ -675,15 +685,17 @@ codeunit 51321 "VLK Variable Lookup"
         Initialize();
         DeleteShades();
         Act := 'okhere';
-        P.OpenEdit();
+        if not OpenEditCard(P) then
+            Outcome := 'open ' + GetLastErrorText() + ',';
         ClearLastError();
         if TryLookupCardPlain(P) then
             Outcome += 'ok,'
         else
             Outcome += GetLastErrorText() + ',';
         Value := P.Plain.Value();
-        P.Close();
-        Observer.Observe('Card_Plain_NoRows', 'outcome=' + Outcome + ' value=' + Value + ' list=' + Seen + ' log=' + Log.Get());
+        if not CloseCard(P) then
+            Outcome += ' close ' + GetLastErrorText();
+        Observer.Observe('Card_Plain_NoRows', 'outcome=' + Outcome + ' value=' + Value + ' list=' + Seen + ' log=' + Log.Joined());
         Observer.Finish();
     end;
 
@@ -697,15 +709,17 @@ codeunit 51321 "VLK Variable Lookup"
     begin
         Initialize();
         Act := 'ok2';
-        P.OpenEdit();
+        if not OpenEditCard(P) then
+            Outcome := 'open ' + GetLastErrorText() + ',';
         ClearLastError();
         if TryLookupCardTableOnly(P) then
             Outcome += 'ok,'
         else
             Outcome += GetLastErrorText() + ',';
         Value := P.TableOnly.Value();
-        P.Close();
-        Observer.Observe('Card_TableOnly_Ok2', 'outcome=' + Outcome + ' value=' + Value + ' list=' + Seen + ' log=' + Log.Get());
+        if not CloseCard(P) then
+            Outcome += ' close ' + GetLastErrorText();
+        Observer.Observe('Card_TableOnly_Ok2', 'outcome=' + Outcome + ' value=' + Value + ' list=' + Seen + ' log=' + Log.Joined());
         Observer.Finish();
     end;
 
@@ -719,15 +733,17 @@ codeunit 51321 "VLK Variable Lookup"
     begin
         Initialize();
         Act := 'ok2';
-        P.OpenEdit();
+        if not OpenEditCard(P) then
+            Outcome := 'open ' + GetLastErrorText() + ',';
         ClearLastError();
         if TryLookupCardTrig(P) then
             Outcome += 'ok,'
         else
             Outcome += GetLastErrorText() + ',';
         Value := P.Trig.Value();
-        P.Close();
-        Observer.Observe('Card_Trig_Ok2', 'outcome=' + Outcome + ' value=' + Value + ' list=' + Seen + ' log=' + Log.Get());
+        if not CloseCard(P) then
+            Outcome += ' close ' + GetLastErrorText();
+        Observer.Observe('Card_Trig_Ok2', 'outcome=' + Outcome + ' value=' + Value + ' list=' + Seen + ' log=' + Log.Joined());
         Observer.Finish();
     end;
 
@@ -741,15 +757,17 @@ codeunit 51321 "VLK Variable Lookup"
     begin
         Initialize();
         Act := 'cancel';
-        P.OpenEdit();
+        if not OpenEditCard(P) then
+            Outcome := 'open ' + GetLastErrorText() + ',';
         ClearLastError();
         if TryLookupCardTrig(P) then
             Outcome += 'ok,'
         else
             Outcome += GetLastErrorText() + ',';
         Value := P.Trig.Value();
-        P.Close();
-        Observer.Observe('Card_Trig_Cancel', 'outcome=' + Outcome + ' value=' + Value + ' list=' + Seen + ' log=' + Log.Get());
+        if not CloseCard(P) then
+            Outcome += ' close ' + GetLastErrorText();
+        Observer.Observe('Card_Trig_Cancel', 'outcome=' + Outcome + ' value=' + Value + ' list=' + Seen + ' log=' + Log.Joined());
         Observer.Finish();
     end;
 
@@ -763,15 +781,17 @@ codeunit 51321 "VLK Variable Lookup"
     begin
         Initialize();
         Act := 'ok2';
-        P.OpenEdit();
+        if not OpenEditCard(P) then
+            Outcome := 'open ' + GetLastErrorText() + ',';
         ClearLastError();
         if TryLookupCardLonger(P) then
             Outcome += 'ok,'
         else
             Outcome += GetLastErrorText() + ',';
         Value := P.Longer.Value();
-        P.Close();
-        Observer.Observe('Card_Longer_Ok2', 'outcome=' + Outcome + ' value=' + Value + ' list=' + Seen + ' log=' + Log.Get());
+        if not CloseCard(P) then
+            Outcome += ' close ' + GetLastErrorText();
+        Observer.Observe('Card_Longer_Ok2', 'outcome=' + Outcome + ' value=' + Value + ' list=' + Seen + ' log=' + Log.Joined());
         Observer.Finish();
     end;
 
@@ -785,15 +805,17 @@ codeunit 51321 "VLK Variable Lookup"
     begin
         Initialize();
         Act := 'ok1';
-        P.OpenEdit();
+        if not OpenEditCard(P) then
+            Outcome := 'open ' + GetLastErrorText() + ',';
         ClearLastError();
         if TryLookupCardShorter(P) then
             Outcome += 'ok,'
         else
             Outcome += GetLastErrorText() + ',';
         Value := P.Shorter.Value();
-        P.Close();
-        Observer.Observe('Card_Shorter_Ok1', 'outcome=' + Outcome + ' value=' + Value + ' list=' + Seen + ' log=' + Log.Get());
+        if not CloseCard(P) then
+            Outcome += ' close ' + GetLastErrorText();
+        Observer.Observe('Card_Shorter_Ok1', 'outcome=' + Outcome + ' value=' + Value + ' list=' + Seen + ' log=' + Log.Joined());
         Observer.Finish();
     end;
 
@@ -807,15 +829,17 @@ codeunit 51321 "VLK Variable Lookup"
     begin
         Initialize();
         Act := 'ok2';
-        P.OpenEdit();
+        if not OpenEditCard(P) then
+            Outcome := 'open ' + GetLastErrorText() + ',';
         ClearLastError();
         if TryLookupCardShorter(P) then
             Outcome += 'ok,'
         else
             Outcome += GetLastErrorText() + ',';
         Value := P.Shorter.Value();
-        P.Close();
-        Observer.Observe('Card_Shorter_Ok2', 'outcome=' + Outcome + ' value=' + Value + ' list=' + Seen + ' log=' + Log.Get());
+        if not CloseCard(P) then
+            Outcome += ' close ' + GetLastErrorText();
+        Observer.Observe('Card_Shorter_Ok2', 'outcome=' + Outcome + ' value=' + Value + ' list=' + Seen + ' log=' + Log.Joined());
         Observer.Finish();
     end;
 
@@ -829,15 +853,17 @@ codeunit 51321 "VLK Variable Lookup"
     begin
         Initialize();
         Act := 'ok2';
-        P.OpenEdit();
+        if not OpenEditCard(P) then
+            Outcome := 'open ' + GetLastErrorText() + ',';
         ClearLastError();
         if TryLookupCardTextVar(P) then
             Outcome += 'ok,'
         else
             Outcome += GetLastErrorText() + ',';
         Value := P.TextVar.Value();
-        P.Close();
-        Observer.Observe('Card_TextVar_Ok2', 'outcome=' + Outcome + ' value=' + Value + ' list=' + Seen + ' log=' + Log.Get());
+        if not CloseCard(P) then
+            Outcome += ' close ' + GetLastErrorText();
+        Observer.Observe('Card_TextVar_Ok2', 'outcome=' + Outcome + ' value=' + Value + ' list=' + Seen + ' log=' + Log.Joined());
         Observer.Finish();
     end;
 
@@ -851,15 +877,17 @@ codeunit 51321 "VLK Variable Lookup"
     begin
         Initialize();
         Act := 'ok2';
-        P.OpenEdit();
+        if not OpenEditCard(P) then
+            Outcome := 'open ' + GetLastErrorText() + ',';
         ClearLastError();
         if TryLookupCardNameRel(P) then
             Outcome += 'ok,'
         else
             Outcome += GetLastErrorText() + ',';
         Value := P.NameRel.Value();
-        P.Close();
-        Observer.Observe('Card_NameRel_Ok2', 'outcome=' + Outcome + ' value=' + Value + ' list=' + Seen + ' log=' + Log.Get());
+        if not CloseCard(P) then
+            Outcome += ' close ' + GetLastErrorText();
+        Observer.Observe('Card_NameRel_Ok2', 'outcome=' + Outcome + ' value=' + Value + ' list=' + Seen + ' log=' + Log.Joined());
         Observer.Finish();
     end;
 
@@ -873,15 +901,17 @@ codeunit 51321 "VLK Variable Lookup"
     begin
         Initialize();
         Act := 'ok2';
-        P.OpenEdit();
+        if not OpenEditCard(P) then
+            Outcome := 'open ' + GetLastErrorText() + ',';
         ClearLastError();
         if TryLookupCardLocked(P) then
             Outcome += 'ok,'
         else
             Outcome += GetLastErrorText() + ',';
         Value := P.Locked.Value();
-        P.Close();
-        Observer.Observe('Card_Locked_Ok2', 'outcome=' + Outcome + ' value=' + Value + ' list=' + Seen + ' log=' + Log.Get());
+        if not CloseCard(P) then
+            Outcome += ' close ' + GetLastErrorText();
+        Observer.Observe('Card_Locked_Ok2', 'outcome=' + Outcome + ' value=' + Value + ' list=' + Seen + ' log=' + Log.Joined());
         Observer.Finish();
     end;
 
@@ -895,15 +925,17 @@ codeunit 51321 "VLK Variable Lookup"
     begin
         Initialize();
         Act := 'ok2';
-        P.OpenEdit();
+        if not OpenEditCard(P) then
+            Outcome := 'open ' + GetLastErrorText() + ',';
         ClearLastError();
         if TryLookupCardDisabled(P) then
             Outcome += 'ok,'
         else
             Outcome += GetLastErrorText() + ',';
         Value := P.Disabled.Value();
-        P.Close();
-        Observer.Observe('Card_Disabled_Ok2', 'outcome=' + Outcome + ' value=' + Value + ' list=' + Seen + ' log=' + Log.Get());
+        if not CloseCard(P) then
+            Outcome += ' close ' + GetLastErrorText();
+        Observer.Observe('Card_Disabled_Ok2', 'outcome=' + Outcome + ' value=' + Value + ' list=' + Seen + ' log=' + Log.Joined());
         Observer.Finish();
     end;
 
@@ -917,15 +949,17 @@ codeunit 51321 "VLK Variable Lookup"
     begin
         Initialize();
         Act := 'ok2';
-        P.OpenEdit();
+        if not OpenEditCard(P) then
+            Outcome := 'open ' + GetLastErrorText() + ',';
         ClearLastError();
         if TryLookupCardOtherList(P) then
             Outcome += 'ok,'
         else
             Outcome += GetLastErrorText() + ',';
         Value := P.OtherList.Value();
-        P.Close();
-        Observer.Observe('Card_OtherList_Ok2', 'outcome=' + Outcome + ' value=' + Value + ' list=' + Seen + ' log=' + Log.Get());
+        if not CloseCard(P) then
+            Outcome += ' close ' + GetLastErrorText();
+        Observer.Observe('Card_OtherList_Ok2', 'outcome=' + Outcome + ' value=' + Value + ' list=' + Seen + ' log=' + Log.Joined());
         Observer.Finish();
     end;
 
@@ -939,15 +973,17 @@ codeunit 51321 "VLK Variable Lookup"
     begin
         Initialize();
         Act := 'ok2';
-        P.OpenEdit();
+        if not OpenEditDialog(P) then
+            Outcome := 'open ' + GetLastErrorText() + ',';
         ClearLastError();
         if TryLookupDialogPlain(P) then
             Outcome += 'ok,'
         else
             Outcome += GetLastErrorText() + ',';
         Value := P.Plain.Value();
-        P.Close();
-        Observer.Observe('Dialog_Plain_Ok2', 'outcome=' + Outcome + ' value=' + Value + ' list=' + Seen + ' log=' + Log.Get());
+        if not CloseDialog(P) then
+            Outcome += ' close ' + GetLastErrorText();
+        Observer.Observe('Dialog_Plain_Ok2', 'outcome=' + Outcome + ' value=' + Value + ' list=' + Seen + ' log=' + Log.Joined());
         Observer.Finish();
     end;
 
@@ -961,15 +997,17 @@ codeunit 51321 "VLK Variable Lookup"
     begin
         Initialize();
         Act := 'ok2';
-        P.OpenEdit();
+        if not OpenEditDialog(P) then
+            Outcome := 'open ' + GetLastErrorText() + ',';
         ClearLastError();
         if TryLookupDialogTrig(P) then
             Outcome += 'ok,'
         else
             Outcome += GetLastErrorText() + ',';
         Value := P.Trig.Value();
-        P.Close();
-        Observer.Observe('Dialog_Trig_Ok2', 'outcome=' + Outcome + ' value=' + Value + ' list=' + Seen + ' log=' + Log.Get());
+        if not CloseDialog(P) then
+            Outcome += ' close ' + GetLastErrorText();
+        Observer.Observe('Dialog_Trig_Ok2', 'outcome=' + Outcome + ' value=' + Value + ' list=' + Seen + ' log=' + Log.Joined());
         Observer.Finish();
     end;
 
@@ -983,15 +1021,17 @@ codeunit 51321 "VLK Variable Lookup"
     begin
         Initialize();
         Act := 'ok2';
-        P.OpenEdit();
+        if not OpenEditSourceCard(P) then
+            Outcome := 'open ' + GetLastErrorText() + ',';
         ClearLastError();
         if TryLookupSourceCardPlain(P) then
             Outcome += 'ok,'
         else
             Outcome += GetLastErrorText() + ',';
         Value := P.Plain.Value();
-        P.Close();
-        Observer.Observe('Source_Plain_Ok2', 'outcome=' + Outcome + ' value=' + Value + ' list=' + Seen + ' log=' + Log.Get());
+        if not CloseSourceCard(P) then
+            Outcome += ' close ' + GetLastErrorText();
+        Observer.Observe('Source_Plain_Ok2', 'outcome=' + Outcome + ' value=' + Value + ' list=' + Seen + ' log=' + Log.Joined());
         Observer.Finish();
     end;
 
@@ -1005,15 +1045,17 @@ codeunit 51321 "VLK Variable Lookup"
     begin
         Initialize();
         Act := 'ok2';
-        P.OpenEdit();
+        if not OpenEditSourceCard(P) then
+            Outcome := 'open ' + GetLastErrorText() + ',';
         ClearLastError();
         if TryLookupSourceCardTrig(P) then
             Outcome += 'ok,'
         else
             Outcome += GetLastErrorText() + ',';
         Value := P.Trig.Value();
-        P.Close();
-        Observer.Observe('Source_Trig_Ok2', 'outcome=' + Outcome + ' value=' + Value + ' list=' + Seen + ' log=' + Log.Get());
+        if not CloseSourceCard(P) then
+            Outcome += ' close ' + GetLastErrorText();
+        Observer.Observe('Source_Trig_Ok2', 'outcome=' + Outcome + ' value=' + Value + ' list=' + Seen + ' log=' + Log.Joined());
         Observer.Finish();
     end;
 
@@ -1027,15 +1069,17 @@ codeunit 51321 "VLK Variable Lookup"
     begin
         Initialize();
         Act := 'ok2';
-        P.OpenView();
+        if not OpenViewSourceCard(P) then
+            Outcome := 'open ' + GetLastErrorText() + ',';
         ClearLastError();
         if TryLookupSourceCardPlain(P) then
             Outcome += 'ok,'
         else
             Outcome += GetLastErrorText() + ',';
         Value := P.Plain.Value();
-        P.Close();
-        Observer.Observe('Source_Plain_View', 'outcome=' + Outcome + ' value=' + Value + ' list=' + Seen + ' log=' + Log.Get());
+        if not CloseSourceCard(P) then
+            Outcome += ' close ' + GetLastErrorText();
+        Observer.Observe('Source_Plain_View', 'outcome=' + Outcome + ' value=' + Value + ' list=' + Seen + ' log=' + Log.Joined());
         Observer.Finish();
     end;
 
@@ -1049,15 +1093,17 @@ codeunit 51321 "VLK Variable Lookup"
     begin
         Initialize();
         Act := 'ok2';
-        P.OpenEdit();
+        if not OpenEditSheet(P) then
+            Outcome := 'open ' + GetLastErrorText() + ',';
         ClearLastError();
         if TryLookupSheetPlain(P) then
             Outcome += 'ok,'
         else
             Outcome += GetLastErrorText() + ',';
         Value := P.Plain.Value();
-        P.Close();
-        Observer.Observe('Sheet_Plain_Ok2', 'outcome=' + Outcome + ' value=' + Value + ' list=' + Seen + ' log=' + Log.Get());
+        if not CloseSheet(P) then
+            Outcome += ' close ' + GetLastErrorText();
+        Observer.Observe('Sheet_Plain_Ok2', 'outcome=' + Outcome + ' value=' + Value + ' list=' + Seen + ' log=' + Log.Joined());
         Observer.Finish();
     end;
 
@@ -1071,15 +1117,17 @@ codeunit 51321 "VLK Variable Lookup"
     begin
         Initialize();
         Act := 'ok2';
-        P.OpenEdit();
+        if not OpenEditSheet(P) then
+            Outcome := 'open ' + GetLastErrorText() + ',';
         ClearLastError();
         if TryLookupSheetTrig(P) then
             Outcome += 'ok,'
         else
             Outcome += GetLastErrorText() + ',';
         Value := P.Trig.Value();
-        P.Close();
-        Observer.Observe('Sheet_Trig_Ok2', 'outcome=' + Outcome + ' value=' + Value + ' list=' + Seen + ' log=' + Log.Get());
+        if not CloseSheet(P) then
+            Outcome += ' close ' + GetLastErrorText();
+        Observer.Observe('Sheet_Trig_Ok2', 'outcome=' + Outcome + ' value=' + Value + ' list=' + Seen + ' log=' + Log.Joined());
         Observer.Finish();
     end;
 
@@ -1093,15 +1141,41 @@ codeunit 51321 "VLK Variable Lookup"
     begin
         Initialize();
         Act := 'okhere';
-        P.OpenEdit();
+        if not OpenEditHeldCard(P) then
+            Outcome := 'open ' + GetLastErrorText() + ',';
         ClearLastError();
         if TryLookupHeldCardPlain(P) then
             Outcome += 'ok,'
         else
             Outcome += GetLastErrorText() + ',';
         Value := P.Plain.Value();
-        P.Close();
-        Observer.Observe('Held_Ok1', 'outcome=' + Outcome + ' value=' + Value + ' list=' + Seen + ' log=' + Log.Get());
+        if not CloseHeldCard(P) then
+            Outcome += ' close ' + GetLastErrorText();
+        Observer.Observe('Held_Ok1', 'outcome=' + Outcome + ' value=' + Value + ' list=' + Seen + ' log=' + Log.Joined());
+        Observer.Finish();
+    end;
+
+    [Test]
+    [HandlerFunctions('Pick')]
+    procedure Held_Trig()
+    var
+        P: TestPage "VLK Held Card";
+        Outcome: Text;
+        Value: Text;
+    begin
+        Initialize();
+        Act := 'okhere';
+        if not OpenEditHeldCard(P) then
+            Outcome := 'open ' + GetLastErrorText() + ',';
+        ClearLastError();
+        if TryLookupHeldCardTrig(P) then
+            Outcome += 'ok,'
+        else
+            Outcome += GetLastErrorText() + ',';
+        Value := P.Trig.Value();
+        if not CloseHeldCard(P) then
+            Outcome += ' close ' + GetLastErrorText();
+        Observer.Observe('Held_Trig', 'outcome=' + Outcome + ' value=' + Value + ' list=' + Seen + ' log=' + Log.Joined());
         Observer.Finish();
     end;
 
@@ -1115,15 +1189,17 @@ codeunit 51321 "VLK Variable Lookup"
     begin
         Initialize();
         Act := 'cancel';
-        P.OpenEdit();
+        if not OpenEditHeldCard(P) then
+            Outcome := 'open ' + GetLastErrorText() + ',';
         ClearLastError();
         if TryLookupHeldCardPlain(P) then
             Outcome += 'ok,'
         else
             Outcome += GetLastErrorText() + ',';
         Value := P.Plain.Value();
-        P.Close();
-        Observer.Observe('Held_Cancel', 'outcome=' + Outcome + ' value=' + Value + ' list=' + Seen + ' log=' + Log.Get());
+        if not CloseHeldCard(P) then
+            Outcome += ' close ' + GetLastErrorText();
+        Observer.Observe('Held_Cancel', 'outcome=' + Outcome + ' value=' + Value + ' list=' + Seen + ' log=' + Log.Joined());
         Observer.Finish();
     end;
 
@@ -1347,6 +1423,90 @@ codeunit 51321 "VLK Variable Lookup"
     local procedure TryReadPickOther(var L: TestPage "VLK Other Shades"; var At: Text)
     begin
         At := L."Code".Value();
+    end;
+
+    [TryFunction]
+    local procedure CloseCard(var P: TestPage "VLK Card")
+    begin
+        P.Close();
+    end;
+
+    [TryFunction]
+    local procedure CloseDialog(var P: TestPage "VLK Dialog")
+    begin
+        P.Close();
+    end;
+
+    [TryFunction]
+    local procedure CloseHeldCard(var P: TestPage "VLK Held Card")
+    begin
+        P.Close();
+    end;
+
+    [TryFunction]
+    local procedure CloseSheet(var P: TestPage "VLK Sheet")
+    begin
+        P.Close();
+    end;
+
+    [TryFunction]
+    local procedure CloseSourceCard(var P: TestPage "VLK Source Card")
+    begin
+        P.Close();
+    end;
+
+    [TryFunction]
+    local procedure OpenEditCard(var P: TestPage "VLK Card")
+    begin
+        P.OpenEdit();
+    end;
+
+    [TryFunction]
+    local procedure OpenEditDialog(var P: TestPage "VLK Dialog")
+    begin
+        P.OpenEdit();
+    end;
+
+    [TryFunction]
+    local procedure OpenEditHeldCard(var P: TestPage "VLK Held Card")
+    begin
+        P.OpenEdit();
+    end;
+
+    [TryFunction]
+    local procedure OpenEditSheet(var P: TestPage "VLK Sheet")
+    begin
+        P.OpenEdit();
+    end;
+
+    [TryFunction]
+    local procedure OpenEditSourceCard(var P: TestPage "VLK Source Card")
+    begin
+        P.OpenEdit();
+    end;
+
+    [TryFunction]
+    local procedure OpenNewCard(var P: TestPage "VLK Card")
+    begin
+        P.OpenNew();
+    end;
+
+    [TryFunction]
+    local procedure OpenViewCard(var P: TestPage "VLK Card")
+    begin
+        P.OpenView();
+    end;
+
+    [TryFunction]
+    local procedure OpenViewSourceCard(var P: TestPage "VLK Source Card")
+    begin
+        P.OpenView();
+    end;
+
+    [TryFunction]
+    local procedure TryLookupHeldCardTrig(var P: TestPage "VLK Held Card")
+    begin
+        P.Trig.Lookup();
     end;
 
     local procedure DeleteShades()
