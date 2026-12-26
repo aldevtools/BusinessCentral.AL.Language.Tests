@@ -1,4 +1,4 @@
-table 94340 "TPTS Row"
+table 94342 "TPTS Row"
 {
     DataClassification = SystemMetadata;
     fields
@@ -513,7 +513,7 @@ page 94360 "TPTS Host Src"
     }
 }
 
-report 94361 "TPTS Report None"
+report 94376 "TPTS Report None"
 {
     ProcessingOnly = true;
     UsageCategory = None;
@@ -541,7 +541,7 @@ report 94361 "TPTS Report None"
         VInt: Integer;
 }
 
-report 94362 "TPTS Report Src"
+report 94377 "TPTS Report Src"
 {
     ProcessingOnly = true;
     UsageCategory = None;

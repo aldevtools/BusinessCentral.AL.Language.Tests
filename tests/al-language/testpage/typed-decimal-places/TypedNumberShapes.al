@@ -1,6 +1,6 @@
 // What a typed number reads as, and which error refuses it, by the page that holds the control, the source of its value and the
 // session language (runner issue 11889). Measured on BC 28.5. Each cell is one Observer.Expect line.
-codeunit 94340 "TP Typed Number Shapes"
+codeunit 94345 "TP Typed Number Shapes"
 {
     Subtype = Test;
 
