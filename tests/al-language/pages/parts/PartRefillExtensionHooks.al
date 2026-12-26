@@ -5,15 +5,16 @@
 //   the pages and page extensions from 57010
 // local object: page extensions apply to every user of a page, so each cell's set of extension facts needs its own part or host
 //   page; the triggers, controls and properties of those pages and extensions are what the tests measure. The walker and log are
-//   a copy of codeunit 89316's (a SingleInstance codeunit is not shared between test codeunits).
+//   a copy of codeunit 89316's (a SingleInstance codeunit is not shared between test codeunits), and codeunit 57001 opens
+//   the host of the cells run from a codeunit.
 // Probe (al-runner issue 10515): refill of a ListPart with a page extension after its host control's OnValidate calls a procedure
 //   of the part that empties its temporary table and asks CurrPage.Update(false). The measured cells (PnF06FindListMoves.al,
 //   WD_DayFieldHost_*) have a part extension with OnAfterGetRecord and an added variable field. Each cell here adds one fact to
 //   that shape, then all facts together:
 //   part extension: OnOpenPage sets a Boolean; OnAfterGetRecord exits unless it; modify() of a base control with Visible = the
 //   Boolean; an added variable field with Visible = the Boolean; an added field bound to a Rec field, without and with Visible;
-//   host extension: OnAfterGetRecord; OnOpenPage; an added second part (Visible = a Boolean) that OnAfterValidate of the refill
-//   control calls, with and without that part's own CurrPage.Update(false); the host run from a codeunit; the part's or the
+//   host extension: OnAfterGetRecord; OnOpenPage; an added second part (Visible = a Boolean), uncalled, or
+//   called by OnAfterValidate of the refill control without or with that part's own CurrPage.Update(false), also hidden; the host run from a codeunit; the part's or the
 //   host's own OnOpenPage.
 //   Each cell runs a ListPlus host by Page.RunModal(Id, Rec) over days 1 to 60, first read on day 30, sets the refill
 //   control, walks Previous 21 times (past the top row held) and Next three times, and closes with OK. Asserted: the log at
@@ -3182,7 +3183,7 @@ codeunit 57002 "PAG XH Tests"
     [Test]
     [HandlerFunctions('SideCallHandler')]
     procedure ValidateCallsAddedPart_PartRefillsAndMoves()
-    // CELL SideCall: Ctl + OnAfterValidate calls the shown added part, which asks nothing.
+    // CELL SideCall: OnAfterValidate calls the shown added part, which asks nothing. Its one-fact control is SideIdle.
     var
         HostRow: Record "LT SF Day Host";
     begin
@@ -3195,7 +3196,7 @@ codeunit 57002 "PAG XH Tests"
     [Test]
     [HandlerFunctions('SideUpdHandler')]
     procedure AddedPartAsksUpdate_PartRefillsAndMoves()
-    // CELL SideUpd: Ctl + OnAfterValidate calls the shown added part, which asks CurrPage.Update(false).
+    // CELL SideUpd: OnAfterValidate calls the shown added part, which asks CurrPage.Update(false). Its one-fact control is SideCall.
     var
         HostRow: Record "LT SF Day Host";
     begin
@@ -3208,7 +3209,7 @@ codeunit 57002 "PAG XH Tests"
     [Test]
     [HandlerFunctions('SideHidHandler')]
     procedure HiddenAddedPartAsksUpdate_PartRefillsAndMoves()
-    // CELL SideHid: Ctl + OnAfterValidate calls the hidden added part, which asks CurrPage.Update(false).
+    // CELL SideHid: OnAfterValidate calls the hidden added part, which asks CurrPage.Update(false). Its one-fact control is SideUpd.
     var
         HostRow: Record "LT SF Day Host";
     begin
