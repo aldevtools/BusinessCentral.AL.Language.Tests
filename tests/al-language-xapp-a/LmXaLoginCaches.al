@@ -1,7 +1,7 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-subscribing-to-events
 //   and https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-global-triggers
 // Scope: in-scope
-// Probe (al-runner issue 8945; tests: tests/al-language/events/platform-triggers/LmLoginCacheTests.al and
+// Probe (al-runner issue 8945; tests: tests/al-language/events/eventsubscriber/LmLoginCacheTests.al and
 //   tests/al-language-testlibraries/test-framework/login-caches/LmLoginCacheTlTests.al): what load-once caches hold after login
 //   subscribers of a dependency app (XApp A) filled them, and whether a test's later read sees the login's value.
 //   - L1 "LT LM XA L1 Memo": reached only through the integration events of the wrapper 98459 (LmXaMemoShapes.al). Its setup table is

@@ -1,7 +1,7 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-subscribing-to-events
 //   and https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-instrumenting-application-for-telemetry-feature-telemetry
 // Scope: in-scope
-// Probe (al-runner issue 9699; tests: tests/al-language/events/platform-triggers/AzLoginTelemetryTests.al): a "System Initialization"
+// Probe (al-runner issue 9699; tests: tests/al-language/events/eventsubscriber/AzLoginTelemetryTests.al): a "System Initialization"
 //   OnAfterLogin subscriber of a dependency app (XApp A) logs feature telemetry, called directly (no "Global Triggers" raise). The log
 //   asks the common custom dimensions of System Application. The set-up is meant to make its SingleInstance codeunit "Azure AD User
 //   Subscribers" fill its cache in the login (that codeunit is System Application and its cache is not observable here). Does a later

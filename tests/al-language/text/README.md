@@ -5,9 +5,9 @@ Text and Code methods, TextBuilder, BigText, TextConst and Label.
 ## Topics
 
 - (area folder itself): 34 AL files that are about the area as a whole or were not given a topic yet.
-- `text-methods/`: Text and Code methods (28 AL files).
-- `textbuilder-bigtext/`: TextBuilder and BigText (7 AL files).
-- `textconst-label/`: TextConst and Label (11 AL files).
+- `../datatypes/system/data-type/`, `../datatypes/text/data-type/`, `../datatypes/text/strsubstno/`, `../datatypes/system/evaluate/`, `../language/operators/general/`, `../datatypes/text/delchr/`, `../datatypes/text/split/`, `../datatypes/textbuilder/data-type/`: Text and Code methods (28 AL files).
+- `../datatypes/textbuilder/data-type/`, `../datatypes/textbuilder/append/`, `../datatypes/variant/data-type/`, `../datatypes/label/data-type/`, `../datatypes/bigtext/data-type/`: TextBuilder and BigText (7 AL files).
+- `../datatypes/text/data-type/`, `../datatypes/text/split/`, `../datatypes/text/indexofany/`, `../datatypes/textconst/data-type/`, `../datatypes/dialog/data-type/`, `../datatypes/label/data-type/`: TextConst and Label (11 AL files).
 - `verbatim-literals/`: verbatim text literals (@'...') in every declaration, property, attribute and Char position (5 AL files).
 
 A new topic gets a line here in the same pull request (standing rule 8 in CONTRIBUTING.md).

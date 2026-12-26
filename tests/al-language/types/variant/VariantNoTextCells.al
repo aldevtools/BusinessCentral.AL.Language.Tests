@@ -81,6 +81,23 @@ codeunit 52722 "TYP VarText Cells"
         exit(ContentNames().GetRange(1, 20));
     end;
 
+    // Every cell name of Run.
+    procedure CellNames() Names: List of [Text]
+    var
+        Places: Text;
+        MorePlaces: Text;
+        Place: Text;
+        Source: Text;
+    begin
+        Places := 'text variable,code variable,text field,code field,exit text,exit code,text array element,code array element,argument text,argument code,try argument text,try argument code,interface argument text,interface argument code,event argument text,event argument code,list add,dictionary key';
+        MorePlaces := 'event argument without subscriber,list set,list insert,list contains,list index of,list remove,dictionary value,dictionary set,dictionary contains key,text builder append,strlen,uppercase,copystr,strpos';
+        foreach Source in 'variable,function result,codeunit function result,interface function result,array element,conditional'.Split(',') do
+            foreach Place in Places.Split(',') do
+                Names.Add(Place + ' from ' + Source);
+        foreach Place in MorePlaces.Split(',') do
+            Names.Add(Place + ' from variable');
+    end;
+
     procedure Fill(Content: Text) V: Variant
     var
         Universal: Record "ALT Universal";
@@ -93,6 +110,8 @@ codeunit 52722 "TYP VarText Cells"
         AGuid: Guid;
         ADateFormula: DateFormula;
         ALabel: Label 'a label', Locked = true;
+        OpenRef: RecordRef;
+        ClosedRef: RecordRef;
     begin
         Universal."Entry No." := 7;
         Universal."Option Field" := 1;
@@ -144,6 +163,13 @@ codeunit 52722 "TYP VarText Cells"
                 V := Universal.RecordId();
             'record':
                 V := Universal;
+            'record ref':
+                begin
+                    OpenRef.GetTable(Universal);
+                    V := OpenRef;
+                end;
+            'closed record ref':
+                V := ClosedRef;
             'text':
                 V := 'abc';
             'code':

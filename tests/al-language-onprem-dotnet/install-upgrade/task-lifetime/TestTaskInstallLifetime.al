@@ -5,7 +5,7 @@
 // Matrix per context: implicit/explicit company, retained not-ready, future-ready,
 // cancellation before install end, later commit, later rollback of cancellation, later cancellation.
 // All task IDs are fixture-owned; no Scheduled Task DeleteAll or unrelated task cancellation.
-// Ordinary-session counterparts: metadata/session-system/Y43TaskAfterCommit.al, PlTTaskScheduler.al.
+// Ordinary-session counterparts: tests/al-language/datatypes/taskscheduler/data-type/Y43TaskAfterCommit.al, PlTTaskScheduler.al.
 // Failed-app-install rollback is excluded: it aborts deployment; this matrix measures later test rollback.
 codeunit 99469 "INST Task Lifetime Tests"
 {

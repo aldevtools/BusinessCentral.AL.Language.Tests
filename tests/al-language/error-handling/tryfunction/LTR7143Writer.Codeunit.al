@@ -5,7 +5,7 @@
 //   CI containers (server setting DisableWriteInsideTryFunctions at its default): Delete, DeleteAll (with rows and on an empty table), ModifyAll
 //   and Rename. Each test calls a procedure that returns the TryFunction's result (`exit(TryX())`, the reporter's shape) under asserterror and
 //   records the error text (the scope name masked as <scope>), the error code, the value the call returned and the rows afterwards.
-//   Insert, Modify and Commit are pinned in errors/CuTryTests.al and errors/Y68Small.al.
+//   Insert, Modify and Commit are pinned in datatypes/record/insert/CuTryTests.al and datatypes/system/data-type/Y68Small.al.
 // Facts (27.5, 28.5 and 29.0 CI containers, the same on each): each of the four raises TryFunctionWrite 'Call to the function '<NAME>' is not
 //   allowed inside the call to '<scope>' when it is used as a TryFunction.' with the names DELETE, DELETEALL, MODIFYALL and RENAME; the call
 //   returns no value (Ok stays No) and no row changes. DeleteAll raises on an empty table too.
