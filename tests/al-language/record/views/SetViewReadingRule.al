@@ -11,6 +11,8 @@
 //   A name is, in this order: a field name, a number (alone or after Field), a caption of the session language, the start of a
 //   field name, the start of a caption; of several the first declared one. timestamp is the first field, and SystemId is called $systemId.
 //   A condition on a name of no field is dropped, and so is such a name in SORTING.
+//   A caption is the one of the session language, or the English one where the field has none in it. Measured in English, German, French, Danish,
+//   Spanish and Dutch sessions; the system fields have captions in each of them.
 //   FILTER() is a filter written as == that keeps every row, for every type. The value of CONST is the text itself up to the first ).
 // Not here: FilterPageBuilder.SetView and the views of page, report and XMLport properties.
 // BC versions: 27.5+
@@ -30,6 +32,8 @@ table 92990 "REC SetView Names Row"
         field(6; "Time Zone"; Code[20]) { }
         field(7; Number; Code[20]) { CaptionML = ENU = 'Number', DEU = 'Zahl'; }
         field(8; Vendor; Code[20]) { Caption = 'Supplier'; }
+        field(9; Buyer; Code[20]) { CaptionML = ENU = 'Buyer Ref', FRA = 'Acheteur', DAN = 'Indkøber'; }
+        field(10; State; Option) { OptionMembers = Open,"Paid?","A*","@x"; }
         field(15; "Abc One"; Code[20]) { }
         field(13; "Abc Two"; Code[20]) { }
         field(14; Xa; Code[20]) { Caption = 'Abd B'; }
@@ -1065,6 +1069,298 @@ codeunit 92992 "REC SetView Rule Tests"
         CheckNames('WHERE()', 'DB:Ok: Ungültiger Ausdruck folgenden Typs: table view.\<view> | VERSION(1) SORTING(CustomerGroup) WHERE(CustomerGroup=FILTER(2)) | CustomerGroup: 2 | 12');
         CheckNames('SORTING()', 'DB:Ok: Ungültiger Ausdruck folgenden Typs: table view.\<view> | VERSION(1) SORTING(CustomerGroup) WHERE(CustomerGroup=FILTER(2)) | CustomerGroup: 2 | 12');
         CheckNames('WHERE(Zip=FILTER(8),=FILTER(X))', 'DB:Ok: Ungültiger Ausdruck folgenden Typs: table view.\<view> | VERSION(1) SORTING(CustomerGroup) WHERE(CustomerGroup=FILTER(2)) | CustomerGroup: 2 | 12');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure SetView_TranslatedCaption_French()
+    // CLAIM: in a French session the French caption names the field; without one the English caption does, and the captions of other languages name none.
+    begin
+        Initialize();
+        SessionLanguage := 1036;
+        CheckNames('WHERE(Acheteur=FILTER(1))', 'VERSION(1) SORTING(CustomerGroup) WHERE(Buyer Ref=FILTER(1)) | Buyer Ref: 1 | 0');
+        CheckNames('WHERE(Acheteur=FILTER(1),Zip=FILTER(8))', 'VERSION(1) SORTING(CustomerGroup) WHERE(Town=FILTER(8),Buyer Ref=FILTER(1)) | Town: 8, Buyer Ref: 1 | 0');
+        CheckNames('SORTING(Acheteur)', 'VERSION(1) SORTING(Buyer Ref) |  | 31');
+        CheckNames('WHERE(Ach=FILTER(1))', 'VERSION(1) SORTING(CustomerGroup) WHERE(Buyer Ref=FILTER(1)) | Buyer Ref: 1 | 0');
+        CheckNames('WHERE(Ach=FILTER(1),Zip=FILTER(8))', 'VERSION(1) SORTING(CustomerGroup) WHERE(Town=FILTER(8),Buyer Ref=FILTER(1)) | Town: 8, Buyer Ref: 1 | 0');
+        CheckNames('SORTING(Ach)', 'VERSION(1) SORTING(Buyer Ref) |  | 31');
+        CheckNames('WHERE(Buyer Ref=FILTER(1))', 'VERSION(1) SORTING(CustomerGroup) |  | 31');
+        CheckNames('WHERE(Buyer Ref=FILTER(1),Zip=FILTER(8))', 'VERSION(1) SORTING(CustomerGroup) WHERE(Town=FILTER(8)) | Town: 8 | 31');
+        CheckNames('SORTING(Buyer Ref)', 'VERSION(1) SORTING(CustomerGroup) |  | 31');
+        CheckNames('WHERE(Debitor=FILTER(1))', 'VERSION(1) SORTING(CustomerGroup) |  | 31');
+        CheckNames('WHERE(Debitor=FILTER(1),Zip=FILTER(8))', 'VERSION(1) SORTING(CustomerGroup) WHERE(Town=FILTER(8)) | Town: 8 | 31');
+        CheckNames('SORTING(Debitor)', 'VERSION(1) SORTING(CustomerGroup) |  | 31');
+        CheckNames('WHERE(Customer Ref=FILTER(1))', 'VERSION(1) SORTING(CustomerGroup) WHERE(Customer Ref=FILTER(1)) | Customer Ref: 1 | 13');
+        CheckNames('WHERE(Customer Ref=FILTER(1),Zip=FILTER(8))', 'VERSION(1) SORTING(CustomerGroup) WHERE(Town=FILTER(8),Customer Ref=FILTER(1)) | Town: 8, Customer Ref: 1 | 13');
+        CheckNames('SORTING(Customer Ref)', 'VERSION(1) SORTING(Customer Ref) |  | 31');
+        CheckNames('WHERE(Customer R=FILTER(1))', 'VERSION(1) SORTING(CustomerGroup) WHERE(Customer Ref=FILTER(1)) | Customer Ref: 1 | 13');
+        CheckNames('WHERE(Customer R=FILTER(1),Zip=FILTER(8))', 'VERSION(1) SORTING(CustomerGroup) WHERE(Town=FILTER(8),Customer Ref=FILTER(1)) | Town: 8, Customer Ref: 1 | 13');
+        CheckNames('SORTING(Customer R)', 'VERSION(1) SORTING(Customer Ref) |  | 31');
+        CheckNames('WHERE(Supplier=FILTER(1))', 'VERSION(1) SORTING(CustomerGroup) WHERE(Supplier=FILTER(1)) | Supplier: 1 | 0');
+        CheckNames('WHERE(Supplier=FILTER(1),Zip=FILTER(8))', 'VERSION(1) SORTING(CustomerGroup) WHERE(Town=FILTER(8),Supplier=FILTER(1)) | Town: 8, Supplier: 1 | 0');
+        CheckNames('SORTING(Supplier)', 'VERSION(1) SORTING(Supplier) |  | 31');
+        CheckNames('WHERE(Lieferant=FILTER(1))', 'VERSION(1) SORTING(CustomerGroup) |  | 31');
+        CheckNames('WHERE(Lieferant=FILTER(1),Zip=FILTER(8))', 'VERSION(1) SORTING(CustomerGroup) WHERE(Town=FILTER(8)) | Town: 8 | 31');
+        CheckNames('SORTING(Lieferant)', 'VERSION(1) SORTING(CustomerGroup) |  | 31');
+        CheckNames('WHERE(Town=FILTER(1))', 'VERSION(1) SORTING(CustomerGroup) WHERE(Town=FILTER(1)) | Town: 1 | 0');
+        CheckNames('WHERE(Town=FILTER(1),Zip=FILTER(8))', 'VERSION(1) SORTING(CustomerGroup) WHERE(Town=FILTER(8)) | Town: 8 | 31');
+        CheckNames('SORTING(Town)', 'VERSION(1) SORTING(Town) |  | 31');
+        CheckNames('WHERE(Kunde=FILTER(1))', 'VERSION(1) SORTING(CustomerGroup) |  | 31');
+        CheckNames('WHERE(Kunde=FILTER(1),Zip=FILTER(8))', 'VERSION(1) SORTING(CustomerGroup) WHERE(Town=FILTER(8)) | Town: 8 | 31');
+        CheckNames('SORTING(Kunde)', 'VERSION(1) SORTING(CustomerGroup) |  | 31');
+        CheckNames('WHERE(Customer=FILTER(1))', 'VERSION(1) SORTING(CustomerGroup) WHERE(CustomerGroup=FILTER(1)) | CustomerGroup: 1 | 11');
+        CheckNames('WHERE(Customer=FILTER(1),Zip=FILTER(8))', 'VERSION(1) SORTING(CustomerGroup) WHERE(CustomerGroup=FILTER(1),Town=FILTER(8)) | CustomerGroup: 1, Town: 8 | 11');
+        CheckNames('SORTING(Customer)', 'VERSION(1) SORTING(CustomerGroup) |  | 31');
+        CheckNames('WHERE(Number=FILTER(1))', 'VERSION(1) SORTING(CustomerGroup) WHERE(Number=FILTER(1)) | Number: 1 | 0');
+        CheckNames('WHERE(Number=FILTER(1),Zip=FILTER(8))', 'VERSION(1) SORTING(CustomerGroup) WHERE(Town=FILTER(8),Number=FILTER(1)) | Town: 8, Number: 1 | 0');
+        CheckNames('SORTING(Number)', 'VERSION(1) SORTING(Number) |  | 31');
+        CheckNames('WHERE(Zahl=FILTER(1))', 'VERSION(1) SORTING(CustomerGroup) |  | 31');
+        CheckNames('WHERE(Zahl=FILTER(1),Zip=FILTER(8))', 'VERSION(1) SORTING(CustomerGroup) WHERE(Town=FILTER(8)) | Town: 8 | 31');
+        CheckNames('SORTING(Zahl)', 'VERSION(1) SORTING(CustomerGroup) |  | 31');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure SetView_SystemFieldCaption_French()
+    // CLAIM: in a French session the French captions of the system fields name them and the English ones name none.
+    begin
+        Initialize();
+        SessionLanguage := 1036;
+        CheckNames('WHERE(Créé=FILTER())', 'VERSION(1) SORTING(CustomerGroup) WHERE(Created At=FILTER(==)) | Created At: == | 31');
+        CheckNames('WHERE(Créé p=FILTER())', 'VERSION(1) SORTING(CustomerGroup) WHERE(Created By=FILTER(==)) | Created By: == | 31');
+        CheckNames('WHERE(Modifié à=FILTER())', 'VERSION(1) SORTING(CustomerGroup) WHERE(Modified At=FILTER(==)) | Modified At: == | 31');
+        CheckNames('WHERE(Modifié par=FILTER())', 'VERSION(1) SORTING(CustomerGroup) WHERE(Modified By=FILTER(==)) | Modified By: == | 31');
+        CheckNames('WHERE(ID s=FILTER())', 'VERSION(1) SORTING(CustomerGroup) WHERE(System ID=FILTER(==)) | System ID: == | 31');
+        CheckNames('WHERE(ID système=FILTER())', 'VERSION(1) SORTING(CustomerGroup) WHERE(System ID=FILTER(==)) | System ID: == | 31');
+        CheckNames('WHERE(System ID=FILTER())', 'VERSION(1) SORTING(CustomerGroup) |  | 31');
+        CheckNames('WHERE(Created At=FILTER())', 'VERSION(1) SORTING(CustomerGroup) |  | 31');
+        CheckNames('WHERE(M=FILTER())', 'VERSION(1) SORTING(CustomerGroup) WHERE(Modified At=FILTER(==)) | Modified At: == | 31');
+        CheckNames('WHERE(Sys=FILTER())', 'VERSION(1) SORTING(CustomerGroup) WHERE(Created At=FILTER(==)) | Created At: == | 31');
+        CheckNames('WHERE(Erstellt=FILTER())', 'VERSION(1) SORTING(CustomerGroup) |  | 31');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure SetView_Malformed_French_RaisesInFrench()
+    // CLAIM: in a French session the sentence of the error is French.
+    begin
+        Initialize();
+        SessionLanguage := 1036;
+        CheckNames('WHERE(Zip)', 'DB:Ok: Expression non valide du type : table view.\<view> | VERSION(1) SORTING(CustomerGroup) WHERE(CustomerGroup=FILTER(2)) | CustomerGroup: 2 | 12');
+        CheckNames('WHERE()', 'DB:Ok: Expression non valide du type : table view.\<view> | VERSION(1) SORTING(CustomerGroup) WHERE(CustomerGroup=FILTER(2)) | CustomerGroup: 2 | 12');
+        CheckNames('SORTING()', 'DB:Ok: Expression non valide du type : table view.\<view> | VERSION(1) SORTING(CustomerGroup) WHERE(CustomerGroup=FILTER(2)) | CustomerGroup: 2 | 12');
+        CheckNames('WHERE(NoSuch=FILTER(X),=FILTER())', 'DB:Ok: Expression non valide du type : table view.\<view> | VERSION(1) SORTING(CustomerGroup) WHERE(CustomerGroup=FILTER(2)) | CustomerGroup: 2 | 12');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure SetView_TranslatedCaption_Danish()
+    // CLAIM: in a Danish session the Danish caption names the field; without one the English caption does, and the captions of other languages name none.
+    begin
+        Initialize();
+        SessionLanguage := 1030;
+        CheckNames('WHERE(Indkøber=FILTER(1))', 'VERSION(1) SORTING(CustomerGroup) WHERE(Buyer Ref=FILTER(1)) | Buyer Ref: 1 | 0');
+        CheckNames('WHERE(Indkøber=FILTER(1),Zip=FILTER(8))', 'VERSION(1) SORTING(CustomerGroup) WHERE(Town=FILTER(8),Buyer Ref=FILTER(1)) | Town: 8, Buyer Ref: 1 | 0');
+        CheckNames('SORTING(Indkøber)', 'VERSION(1) SORTING(Buyer Ref) |  | 31');
+        CheckNames('WHERE(Ind=FILTER(1))', 'VERSION(1) SORTING(CustomerGroup) WHERE(Buyer Ref=FILTER(1)) | Buyer Ref: 1 | 0');
+        CheckNames('WHERE(Ind=FILTER(1),Zip=FILTER(8))', 'VERSION(1) SORTING(CustomerGroup) WHERE(Town=FILTER(8),Buyer Ref=FILTER(1)) | Town: 8, Buyer Ref: 1 | 0');
+        CheckNames('SORTING(Ind)', 'VERSION(1) SORTING(Buyer Ref) |  | 31');
+        CheckNames('WHERE(Buyer Ref=FILTER(1))', 'VERSION(1) SORTING(CustomerGroup) |  | 31');
+        CheckNames('WHERE(Buyer Ref=FILTER(1),Zip=FILTER(8))', 'VERSION(1) SORTING(CustomerGroup) WHERE(Town=FILTER(8)) | Town: 8 | 31');
+        CheckNames('SORTING(Buyer Ref)', 'VERSION(1) SORTING(CustomerGroup) |  | 31');
+        CheckNames('WHERE(Debitor=FILTER(1))', 'VERSION(1) SORTING(CustomerGroup) |  | 31');
+        CheckNames('WHERE(Debitor=FILTER(1),Zip=FILTER(8))', 'VERSION(1) SORTING(CustomerGroup) WHERE(Town=FILTER(8)) | Town: 8 | 31');
+        CheckNames('SORTING(Debitor)', 'VERSION(1) SORTING(CustomerGroup) |  | 31');
+        CheckNames('WHERE(Customer Ref=FILTER(1))', 'VERSION(1) SORTING(CustomerGroup) WHERE(Customer Ref=FILTER(1)) | Customer Ref: 1 | 13');
+        CheckNames('WHERE(Customer Ref=FILTER(1),Zip=FILTER(8))', 'VERSION(1) SORTING(CustomerGroup) WHERE(Town=FILTER(8),Customer Ref=FILTER(1)) | Town: 8, Customer Ref: 1 | 13');
+        CheckNames('SORTING(Customer Ref)', 'VERSION(1) SORTING(Customer Ref) |  | 31');
+        CheckNames('WHERE(Customer R=FILTER(1))', 'VERSION(1) SORTING(CustomerGroup) WHERE(Customer Ref=FILTER(1)) | Customer Ref: 1 | 13');
+        CheckNames('WHERE(Customer R=FILTER(1),Zip=FILTER(8))', 'VERSION(1) SORTING(CustomerGroup) WHERE(Town=FILTER(8),Customer Ref=FILTER(1)) | Town: 8, Customer Ref: 1 | 13');
+        CheckNames('SORTING(Customer R)', 'VERSION(1) SORTING(Customer Ref) |  | 31');
+        CheckNames('WHERE(Supplier=FILTER(1))', 'VERSION(1) SORTING(CustomerGroup) WHERE(Supplier=FILTER(1)) | Supplier: 1 | 0');
+        CheckNames('WHERE(Supplier=FILTER(1),Zip=FILTER(8))', 'VERSION(1) SORTING(CustomerGroup) WHERE(Town=FILTER(8),Supplier=FILTER(1)) | Town: 8, Supplier: 1 | 0');
+        CheckNames('SORTING(Supplier)', 'VERSION(1) SORTING(Supplier) |  | 31');
+        CheckNames('WHERE(Lieferant=FILTER(1))', 'VERSION(1) SORTING(CustomerGroup) |  | 31');
+        CheckNames('WHERE(Lieferant=FILTER(1),Zip=FILTER(8))', 'VERSION(1) SORTING(CustomerGroup) WHERE(Town=FILTER(8)) | Town: 8 | 31');
+        CheckNames('SORTING(Lieferant)', 'VERSION(1) SORTING(CustomerGroup) |  | 31');
+        CheckNames('WHERE(Town=FILTER(1))', 'VERSION(1) SORTING(CustomerGroup) WHERE(Town=FILTER(1)) | Town: 1 | 0');
+        CheckNames('WHERE(Town=FILTER(1),Zip=FILTER(8))', 'VERSION(1) SORTING(CustomerGroup) WHERE(Town=FILTER(8)) | Town: 8 | 31');
+        CheckNames('SORTING(Town)', 'VERSION(1) SORTING(Town) |  | 31');
+        CheckNames('WHERE(Kunde=FILTER(1))', 'VERSION(1) SORTING(CustomerGroup) |  | 31');
+        CheckNames('WHERE(Kunde=FILTER(1),Zip=FILTER(8))', 'VERSION(1) SORTING(CustomerGroup) WHERE(Town=FILTER(8)) | Town: 8 | 31');
+        CheckNames('SORTING(Kunde)', 'VERSION(1) SORTING(CustomerGroup) |  | 31');
+        CheckNames('WHERE(Customer=FILTER(1))', 'VERSION(1) SORTING(CustomerGroup) WHERE(CustomerGroup=FILTER(1)) | CustomerGroup: 1 | 11');
+        CheckNames('WHERE(Customer=FILTER(1),Zip=FILTER(8))', 'VERSION(1) SORTING(CustomerGroup) WHERE(CustomerGroup=FILTER(1),Town=FILTER(8)) | CustomerGroup: 1, Town: 8 | 11');
+        CheckNames('SORTING(Customer)', 'VERSION(1) SORTING(CustomerGroup) |  | 31');
+        CheckNames('WHERE(Number=FILTER(1))', 'VERSION(1) SORTING(CustomerGroup) WHERE(Number=FILTER(1)) | Number: 1 | 0');
+        CheckNames('WHERE(Number=FILTER(1),Zip=FILTER(8))', 'VERSION(1) SORTING(CustomerGroup) WHERE(Town=FILTER(8),Number=FILTER(1)) | Town: 8, Number: 1 | 0');
+        CheckNames('SORTING(Number)', 'VERSION(1) SORTING(Number) |  | 31');
+        CheckNames('WHERE(Zahl=FILTER(1))', 'VERSION(1) SORTING(CustomerGroup) |  | 31');
+        CheckNames('WHERE(Zahl=FILTER(1),Zip=FILTER(8))', 'VERSION(1) SORTING(CustomerGroup) WHERE(Town=FILTER(8)) | Town: 8 | 31');
+        CheckNames('SORTING(Zahl)', 'VERSION(1) SORTING(CustomerGroup) |  | 31');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure SetView_SystemFieldCaption_Danish()
+    // CLAIM: in a Danish session the Danish captions of the system fields name them and the English ones name none.
+    begin
+        Initialize();
+        SessionLanguage := 1030;
+        CheckNames('WHERE(Oprettet=FILTER())', 'VERSION(1) SORTING(CustomerGroup) WHERE(Created At=FILTER(==)) | Created At: == | 31');
+        CheckNames('WHERE(Oprettet af=FILTER())', 'VERSION(1) SORTING(CustomerGroup) WHERE(Created By=FILTER(==)) | Created By: == | 31');
+        CheckNames('WHERE(Redigeret kl=FILTER())', 'VERSION(1) SORTING(CustomerGroup) WHERE(Modified At=FILTER(==)) | Modified At: == | 31');
+        CheckNames('WHERE(Redigeret af=FILTER())', 'VERSION(1) SORTING(CustomerGroup) WHERE(Modified By=FILTER(==)) | Modified By: == | 31');
+        CheckNames('WHERE(System-=FILTER())', 'VERSION(1) SORTING(CustomerGroup) WHERE(System ID=FILTER(==)) | System ID: == | 31');
+        CheckNames('WHERE(System-id=FILTER())', 'VERSION(1) SORTING(CustomerGroup) WHERE(System ID=FILTER(==)) | System ID: == | 31');
+        CheckNames('WHERE(System ID=FILTER())', 'VERSION(1) SORTING(CustomerGroup) |  | 31');
+        CheckNames('WHERE(Created At=FILTER())', 'VERSION(1) SORTING(CustomerGroup) |  | 31');
+        CheckNames('WHERE(M=FILTER())', 'VERSION(1) SORTING(CustomerGroup) |  | 31');
+        CheckNames('WHERE(Sys=FILTER())', 'VERSION(1) SORTING(CustomerGroup) WHERE(Created At=FILTER(==)) | Created At: == | 31');
+        CheckNames('WHERE(Erstellt=FILTER())', 'VERSION(1) SORTING(CustomerGroup) |  | 31');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure SetView_Malformed_Danish_RaisesInDanish()
+    // CLAIM: in a Danish session the sentence of the error is Danish.
+    begin
+        Initialize();
+        SessionLanguage := 1030;
+        CheckNames('WHERE(Zip)', 'DB:Ok: Ugyldigt udtryk af typen: table view.\<view> | VERSION(1) SORTING(CustomerGroup) WHERE(CustomerGroup=FILTER(2)) | CustomerGroup: 2 | 12');
+        CheckNames('WHERE()', 'DB:Ok: Ugyldigt udtryk af typen: table view.\<view> | VERSION(1) SORTING(CustomerGroup) WHERE(CustomerGroup=FILTER(2)) | CustomerGroup: 2 | 12');
+        CheckNames('SORTING()', 'DB:Ok: Ugyldigt udtryk af typen: table view.\<view> | VERSION(1) SORTING(CustomerGroup) WHERE(CustomerGroup=FILTER(2)) | CustomerGroup: 2 | 12');
+        CheckNames('WHERE(NoSuch=FILTER(X),=FILTER())', 'DB:Ok: Ugyldigt udtryk af typen: table view.\<view> | VERSION(1) SORTING(CustomerGroup) WHERE(CustomerGroup=FILTER(2)) | CustomerGroup: 2 | 12');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure SetView_OtherNames_Spanish()
+    // CLAIM: in a Spanish session a name of no field is dropped, a caption and the caption of a system field name the field, and the sentence of the error is in that language.
+    begin
+        Initialize();
+        SessionLanguage := 1034;
+        CheckNames('WHERE(NoSuch=FILTER(X),Zip=FILTER(8))', 'VERSION(1) SORTING(CustomerGroup) WHERE(Town=FILTER(8)) | Town: 8 | 31');
+        CheckNames('SORTING(NoSuch)', 'VERSION(1) SORTING(CustomerGroup) |  | 31');
+        CheckNames('WHERE(Town=FILTER(8))', 'VERSION(1) SORTING(CustomerGroup) WHERE(Town=FILTER(8)) | Town: 8 | 31');
+        CheckNames('WHERE(Customer Ref=FILTER(1))', 'VERSION(1) SORTING(CustomerGroup) WHERE(Customer Ref=FILTER(1)) | Customer Ref: 1 | 13');
+        CheckNames('WHERE(Supplier=FILTER(1))', 'VERSION(1) SORTING(CustomerGroup) WHERE(Supplier=FILTER(1)) | Supplier: 1 | 0');
+        CheckNames('WHERE(Created At=FILTER())', 'VERSION(1) SORTING(CustomerGroup) |  | 31');
+        CheckNames('WHERE(Hora de c=FILTER())', 'VERSION(1) SORTING(CustomerGroup) WHERE(Created At=FILTER(==)) | Created At: == | 31');
+        CheckNames('WHERE(Autor=FILTER())', 'VERSION(1) SORTING(CustomerGroup) WHERE(Created By=FILTER(==)) | Created By: == | 31');
+        CheckNames('WHERE(Gemaakt=FILTER())', 'VERSION(1) SORTING(CustomerGroup) |  | 31');
+        CheckNames('WHERE(Gewijzigd door=FILTER())', 'VERSION(1) SORTING(CustomerGroup) |  | 31');
+        CheckNames('WHERE(Systeem-id=FILTER())', 'VERSION(1) SORTING(CustomerGroup) |  | 31');
+        CheckNames('WHERE(Id. de=FILTER())', 'VERSION(1) SORTING(CustomerGroup) WHERE(System ID=FILTER(==)) | System ID: == | 31');
+        CheckNames('WHERE()', 'DB:Ok: Expresión de tipo no válida: table view.\<view> | VERSION(1) SORTING(CustomerGroup) WHERE(CustomerGroup=FILTER(2)) | CustomerGroup: 2 | 12');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure SetView_OtherNames_Dutch()
+    // CLAIM: in a Dutch session a name of no field is dropped, a caption and the caption of a system field name the field, and the sentence of the error is in that language.
+    begin
+        Initialize();
+        SessionLanguage := 1043;
+        CheckNames('WHERE(NoSuch=FILTER(X),Zip=FILTER(8))', 'VERSION(1) SORTING(CustomerGroup) WHERE(Town=FILTER(8)) | Town: 8 | 31');
+        CheckNames('SORTING(NoSuch)', 'VERSION(1) SORTING(CustomerGroup) |  | 31');
+        CheckNames('WHERE(Town=FILTER(8))', 'VERSION(1) SORTING(CustomerGroup) WHERE(Town=FILTER(8)) | Town: 8 | 31');
+        CheckNames('WHERE(Customer Ref=FILTER(1))', 'VERSION(1) SORTING(CustomerGroup) WHERE(Customer Ref=FILTER(1)) | Customer Ref: 1 | 13');
+        CheckNames('WHERE(Supplier=FILTER(1))', 'VERSION(1) SORTING(CustomerGroup) WHERE(Supplier=FILTER(1)) | Supplier: 1 | 0');
+        CheckNames('WHERE(Created At=FILTER())', 'VERSION(1) SORTING(CustomerGroup) |  | 31');
+        CheckNames('WHERE(Hora de c=FILTER())', 'VERSION(1) SORTING(CustomerGroup) |  | 31');
+        CheckNames('WHERE(Autor=FILTER())', 'VERSION(1) SORTING(CustomerGroup) |  | 31');
+        CheckNames('WHERE(Gemaakt=FILTER())', 'VERSION(1) SORTING(CustomerGroup) WHERE(Created At=FILTER(==)) | Created At: == | 31');
+        CheckNames('WHERE(Gewijzigd door=FILTER())', 'VERSION(1) SORTING(CustomerGroup) WHERE(Modified By=FILTER(==)) | Modified By: == | 31');
+        CheckNames('WHERE(Systeem-id=FILTER())', 'VERSION(1) SORTING(CustomerGroup) WHERE(System ID=FILTER(==)) | System ID: == | 31');
+        CheckNames('WHERE(Id. de=FILTER())', 'VERSION(1) SORTING(CustomerGroup) |  | 31');
+        CheckNames('WHERE()', 'DB:Ok: Ongeldige expressie met type: table view.\<view> | VERSION(1) SORTING(CustomerGroup) WHERE(CustomerGroup=FILTER(2)) | CustomerGroup: 2 | 12');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure SetView_OtherNames_BelgianDutch()
+    // CLAIM: in a BelgianDutch session a name of no field is dropped, a caption and the caption of a system field name the field, and the sentence of the error is in that language.
+    begin
+        Initialize();
+        SessionLanguage := 2067;
+        CheckNames('WHERE(NoSuch=FILTER(X),Zip=FILTER(8))', 'VERSION(1) SORTING(CustomerGroup) WHERE(Town=FILTER(8)) | Town: 8 | 31');
+        CheckNames('SORTING(NoSuch)', 'VERSION(1) SORTING(CustomerGroup) |  | 31');
+        CheckNames('WHERE(Town=FILTER(8))', 'VERSION(1) SORTING(CustomerGroup) WHERE(Town=FILTER(8)) | Town: 8 | 31');
+        CheckNames('WHERE(Customer Ref=FILTER(1))', 'VERSION(1) SORTING(CustomerGroup) WHERE(Customer Ref=FILTER(1)) | Customer Ref: 1 | 13');
+        CheckNames('WHERE(Supplier=FILTER(1))', 'VERSION(1) SORTING(CustomerGroup) WHERE(Supplier=FILTER(1)) | Supplier: 1 | 0');
+        CheckNames('WHERE(Created At=FILTER())', 'VERSION(1) SORTING(CustomerGroup) |  | 31');
+        CheckNames('WHERE(Hora de c=FILTER())', 'VERSION(1) SORTING(CustomerGroup) |  | 31');
+        CheckNames('WHERE(Autor=FILTER())', 'VERSION(1) SORTING(CustomerGroup) |  | 31');
+        CheckNames('WHERE(Gemaakt=FILTER())', 'VERSION(1) SORTING(CustomerGroup) WHERE(Created At=FILTER(==)) | Created At: == | 31');
+        CheckNames('WHERE(Gewijzigd door=FILTER())', 'VERSION(1) SORTING(CustomerGroup) WHERE(Modified By=FILTER(==)) | Modified By: == | 31');
+        CheckNames('WHERE(Systeem-id=FILTER())', 'VERSION(1) SORTING(CustomerGroup) WHERE(System ID=FILTER(==)) | System ID: == | 31');
+        CheckNames('WHERE(Id. de=FILTER())', 'VERSION(1) SORTING(CustomerGroup) |  | 31');
+        CheckNames('WHERE()', 'DB:Ok: Ongeldige expressie met type: table view.\<view> | VERSION(1) SORTING(CustomerGroup) WHERE(CustomerGroup=FILTER(2)) | CustomerGroup: 2 | 12');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure SetView_ConstValue_OptionMemberWithAFilterSign()
+    // CLAIM: CONST takes an option member whose name holds a filter sign.
+    begin
+        Initialize();
+        CheckNames('WHERE(State=CONST(Paid?))', 'VERSION(1) SORTING(CustomerGroup) WHERE(State=FILTER(Paid?)) | State: Paid? | 0');
+        CheckNames('WHERE(State=CONST(A*))', 'VERSION(1) SORTING(CustomerGroup) WHERE(State=FILTER(A*)) | State: A* | 0');
+        CheckNames('WHERE(State=CONST(@x))', 'VERSION(1) SORTING(CustomerGroup) WHERE(State=FILTER(@x)) | State: @x | 0');
+        CheckNames('WHERE(State=CONST(<>Open))', 'InvalidOptionString: ''<>Open'' is not an option. The existing options are: Open,Paid?,A*,@x | VERSION(1) SORTING(CustomerGroup) WHERE(CustomerGroup=FILTER(2)) | CustomerGroup: 2 | 12');
+        CheckNames('WHERE(State=CONST(Pai?))', 'InvalidOptionString: ''Pai?'' is not an option. The existing options are: Open,Paid?,A*,@x | VERSION(1) SORTING(CustomerGroup) WHERE(CustomerGroup=FILTER(2)) | CustomerGroup: 2 | 12');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure SetView_ConstValue_SingleQuotes_RaiseForOtherTypes()
+    // CLAIM: single quotes are part of the value of CONST, so a field of another type cannot read it.
+    begin
+        Initialize();
+        CheckKinds('WHERE(Status=CONST(''Open''))', 'InvalidOptionString: ''''Open'''' is not an option. The existing options are: Open,Released | VERSION(1) SORTING(Code) WHERE(Customer No.=FILTER(C2)) | Customer No.: C2 | 1B');
+        CheckKinds('WHERE(Amount=CONST(''5''))', 'Evaluate: The value "''5''" can''t be evaluated into type Integer. | VERSION(1) SORTING(Code) WHERE(Customer No.=FILTER(C2)) | Customer No.: C2 | 1B');
+        CheckKinds('WHERE(Open=CONST(''Yes''))', 'Evaluate: The value "''Yes''" can''t be evaluated into type Boolean. | VERSION(1) SORTING(Code) WHERE(Customer No.=FILTER(C2)) | Customer No.: C2 | 1B');
+        CheckKinds('WHERE(Unit Cost (LCY)=CONST(''5''))', 'Evaluate: The value "''5''" can''t be evaluated into type Decimal. | VERSION(1) SORTING(Code) WHERE(Customer No.=FILTER(C2)) | Customer No.: C2 | 1B');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure SetView_Order_TwoDirections_Raises()
+    // CLAIM: ORDER with two directions raises, beside a dropped name too.
+    begin
+        Initialize();
+        CheckKinds('SORTING(Code) ORDER(Ascending,Descending)', 'DB:Ok: The number of ascending/descending specifications in the ORDER clause must either be 1 or the same as number of fields specified in the SORTING clause. | VERSION(1) SORTING(Code) WHERE(Customer No.=FILTER(C2)) | Customer No.: C2 | 1B');
+        CheckKinds('SORTING(Code) ORDER(Ascending,Descending) WHERE(NoSuch=FILTER(X),Code=FILTER(A))', 'DB:Ok: The number of ascending/descending specifications in the ORDER clause must either be 1 or the same as number of fields specified in the SORTING clause. | VERSION(1) SORTING(Code) WHERE(Customer No.=FILTER(C2)) | Customer No.: C2 | 1B');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure SetView_SyntaxError_BehindTimestamp_Raises()
+    // CLAIM: a syntax error behind a condition on timestamp raises.
+    begin
+        Initialize();
+        CheckNames('WHERE(timestamp=FILTER(1),=FILTER())', 'DB:Ok: Invalid expression of type: table view.\<view> | VERSION(1) SORTING(CustomerGroup) WHERE(CustomerGroup=FILTER(2)) | CustomerGroup: 2 | 12');
+        CheckNames('WHERE(T=FILTER(1),Zip)', 'DB:Ok: Invalid expression of type: table view.\<view> | VERSION(1) SORTING(CustomerGroup) WHERE(CustomerGroup=FILTER(2)) | CustomerGroup: 2 | 12');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure SetView_Parts_BehindTheWhere_AreRead()
+    // CLAIM: SORTING and VERSION behind the WHERE are read.
+    begin
+        Initialize();
+        CheckKinds('WHERE(Field99=FILTER(X),Code=FILTER(A)) SORTING(Code)', 'VERSION(1) SORTING(Code) WHERE(Code=FILTER(A)) | Code: A | 1A');
+        CheckKinds('WHERE(NoSuch=FILTER(X),Code=FILTER(A)) VERSION(1)', 'VERSION(1) SORTING(Code) WHERE(Code=FILTER(A)) | Code: A | 1A');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure SetView_TwoConditionsOnOneField_BesideADroppedOne()
+    // CLAIM: of two conditions on one field the last one counts, also beside a dropped one.
+    begin
+        Initialize();
+        CheckKinds('WHERE(Customer No.=FILTER(C1),Customer No.=FILTER(C2),Field99=FILTER(X))', 'VERSION(1) SORTING(Code) WHERE(Customer No.=FILTER(C2)) | Customer No.: C2 | 1B');
         Observer.Verify();
     end;
 }
