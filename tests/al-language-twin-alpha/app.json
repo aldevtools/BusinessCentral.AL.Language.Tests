@@ -5,9 +5,10 @@
   "version": "1.0.0.0",
   "brief": "Twin table fixture: table \"LT TW Twin\" declared in several apps (al-runner issue 9893, PR 10639).",
   "description": "Fixture of tests/al-language/events/subscriber-namespace/TwTable*.al. It holds no tests; see CONTRIBUTING.md, Multi-app fixtures.",
-  "privacyStatement": "",
-  "EULA": "",
-  "help": "",
+  "privacyStatement": "https://example.com/alpha/privacy#p",
+  "EULA": "https://example.com/alpha/eula?a=1&b=2",
+  "help": "https://example.com/alpha/Help/",
+  "contextSensitiveHelpUrl": "https://example.com/alpha/context/",
   "url": "",
   "logo": "",
   "platform": "27.0.0.0",
@@ -31,6 +32,10 @@
     {
       "from": 86101,
       "to": 86101
+    },
+    {
+      "from": 86105,
+      "to": 86105
     }
   ],
   "features": [],
