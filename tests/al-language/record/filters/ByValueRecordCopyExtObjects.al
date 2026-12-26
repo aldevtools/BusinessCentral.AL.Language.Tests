@@ -5,8 +5,9 @@
 // Fixtures used: none; objects 79740 (table, table and page extension, report, xmlport, query), 79743 (reportextension), 79741 (table), 79746 (page, codeunit), 79741..79744 (codeunits)
 // What this measures, with ByValueRecordCopyExt.al: a record passed by value to a procedure of each kind of object and of each
 // kind of extension object, or published by an event of one, is a copy. The cells assert its loaded fields, its filters, key,
-// marks and FlowField, and what a Get and a FindFirst of its own give. The Prepared_* cells set filters, a key, marks, load
+// MarkedOnly and FlowField, and what a Get and a FindFirst of its own give. The Prepared_* cells set filters, a key, marks, load
 // fields, auto calc fields or a company on the record before the call or the event is raised.
+// The *_LoadThenReset cells call Get(1) and Reset() on the copy, then read only its loaded fields.
 
 table 79740 "BVRX Row"
 {
@@ -462,6 +463,9 @@ codeunit 79741 "BVRX Log"
     /// The state of the copy, then what its own reads give. AreFieldsLoaded goes first: reading a field can load it.
     procedure Look(Who: Text; var R: Record "BVRX Row")
     begin
+        // Act 22: the second subscriber reads nothing, so only the third copy asks.
+        if (Act = 22) and (Turn = 1) then
+            exit;
         if Act = 21 then begin
             R.Get(1);
             R.Reset();
@@ -584,6 +588,11 @@ codeunit 79741 "BVRX Log"
                     Given.FilterGroup(2 * Turn);
                     Given.SetRange(Qty, 10 + 10 * Turn, 30);
                     Given.FilterGroup(0);
+                end;
+            22:
+                if Turn = 1 then begin
+                    Given.SetLoadFields();
+                    Given.Get(1);
                 end;
         end;
     end;

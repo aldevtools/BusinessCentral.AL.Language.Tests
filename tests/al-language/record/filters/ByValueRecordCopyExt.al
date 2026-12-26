@@ -1513,6 +1513,20 @@ codeunit 79745 "BVRX Copy Tests"
     end;
 
     [Test]
+    procedure Event_Page_LoadFieldsThirdOnly()
+    var
+        Row: Record "BVRX Row";
+        Pag: Page "BVRX Page";
+    begin
+        Start(22, false);
+        Row.SetLoadFields(Txt);
+        Row.Get(1);
+        Pag.Raise(Row, false);
+        Log.Caller(Row);
+        Check('S( ld=T id=1 txt=row1 tot=0 f= key=Id asc=true n=3 mo=false get: ld=TQN tot=0 first:1 ld=TQN tot=0) S( ld=TQN id=1 txt=row1 tot=0 f= key=Id asc=true n=3 mo=false get: ld=TQN tot=0 first:1 ld=TQN tot=0) caller( ld=TQN id=1 txt=row1 tot=0 f= key=Id asc=true n=3 mo=false)');
+    end;
+
+    [Test]
     procedure Event_Page_Company()
     var
         Row: Record "BVRX Row";
