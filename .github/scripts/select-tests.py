@@ -41,7 +41,7 @@ full run: the selection is made as usual, plus every test codeunit the edit brin
 
 A change that only adds, removes or edits the isolation probe lines of the job test-webservice in ci.yml (WS_JOB,
 ISOLATION_LINE), alone or with a CI range edit, is selected as usual too. A change of files that no BC leg reads
-(leg_blind: must-not-compile cases, Markdown, an app no keyed job builds), a check-only script, such a ci.yml edit or an
+(leg_blind: must-not-compile cases, Markdown, the Windows nightly's own files, an app no keyed job builds), a check-only script, such a ci.yml edit or an
 added id range of a dependency app runs the sentinels only. A dependency app that only adds plain objects (DEPENDENCY_NEW_KINDS,
 no subscriber) is selected by reference like the support app.
 
@@ -84,6 +84,14 @@ SUPPORT_APPS = ('tests/al-language-support',)
 # Shared fixtures (CONTRIBUTING.md, standing rule 3). A change to a file under one that the base already has is a full run.
 FIXTURE_FILE = re.compile(r'^tests/[^/]+/_fixtures/')
 
+# Files that only the Windows nightly (nightly-windows.yml) reads: its workflow, its folder (scripts, data, helper apps such as
+# encryption-key), its composite action, and the expected failures of bc-test-results.py. No job of ci.yml that builds or runs
+# tests names one (test-select-tests.py checks that against ci.yml, bc-leg.yml and every script they reach). An app the
+# nightly alone publishes belongs under .github/nightly-windows/, never under tests/.
+NIGHTLY_ONLY = (
+    re.compile(r'^\.github/nightly-windows/'), re.compile(r'^\.github/actions/nightly-windows[^/]*/'),
+    re.compile(r'^\.github/workflows/nightly-windows\.yml$'), re.compile(r'^\.github/expected-failures/'),
+)
 # Paths outside the CI apps that no CI leg reads. A change to anything else outside the CI apps means a full run.
 IGNORED_OUTSIDE_APPS = (
     re.compile(r'^docs/'), re.compile(r'^scripts/'), re.compile(r'^\.claude/'), re.compile(r'^tests/must-not-compile/'),
@@ -91,9 +99,7 @@ IGNORED_OUTSIDE_APPS = (
     re.compile(r'^(tests/)?v2-classification\.json$'), re.compile(r'^\.gitignore$'),
     # The restructure rename map and facts-changes file: read by facts.py (coverage-facts job) and by al-runtime-rs, never by a BC leg.
     re.compile(r'^tests/rename-map\.tsv$'), re.compile(r'^tests/facts-changes\.tsv$'),
-    # The Windows nightly's own files: ci.yml and the scripts it runs never read them.
-    re.compile(r'^\.github/nightly-windows/'), re.compile(r'^\.github/workflows/nightly-windows\.yml$'),
-)
+) + NIGHTLY_ONLY
 # Scripts under .github/scripts/ that only check or report: no BC leg, no job that builds or publishes an app and no
 # script such a job calls reads them (test-select-tests.py checks that against ci.yml and bc-leg.yml). Their checks (the
 # ones a job runs) and self-tests run on every pull request in their own jobs, so a change to one needs no test run beyond the sentinels. The
@@ -111,7 +117,7 @@ CHECK_ONLY_SCRIPTS = (
 )
 # Files no BC leg of a job with a test selection reads or builds, so a change of nothing else runs the sentinels only
 # (every leg still runs and reports; the leg without a shard reports success without starting BC, as for a check-only
-# script): the must-not-compile cases (read by the job coverage-facts and the self-tests only; slim-app.py leaves the folder
+# script): the Windows nightly's own files (NIGHTLY_ONLY), the must-not-compile cases (read by the job coverage-facts and the self-tests only; slim-app.py leaves the folder
 # out), Markdown files, and a file of an app under tests/ that no such job builds (the web-service apps and the isolation
 # probe: the job test-webservice has its own `affected` step and runs for every change to them). One predicate, `leg_blind`.
 MUST_NOT_COMPILE = re.compile(r'^tests/must-not-compile/')
@@ -1106,7 +1112,8 @@ def test_app_outside_ci(f, all_files, ci_apps):
 
 def leg_blind(f, all_files, ci_apps):
     """True for an ignored file that no BC leg of a job with a test selection reads or builds (see MUST_NOT_COMPILE)."""
-    return bool(MUST_NOT_COMPILE.search(f)) or f.endswith('.md') or test_app_outside_ci(f, all_files, ci_apps)
+    return bool(MUST_NOT_COMPILE.search(f)) or f.endswith('.md') or any(p.search(f) for p in NIGHTLY_ONLY) \
+        or test_app_outside_ci(f, all_files, ci_apps)
 
 
 def full(result, *reasons):
