@@ -14,7 +14,7 @@
 //   Over a normal table: page 68776 is the same List without SourceTableTemporary; the test inserts R1, R2, R3 and its OnOpenPage calls
 //   Rec.FindFirst().
 //   Every cell opens and closes the page once first: the reads of an open that is not the first one of the page in the session start with
-//   a find (pages/list-order/AiListOrderTests.al, OpenOnRow_SetPositionInOnOpenPage_LastRow_OpenLog). The two NoWarmOpen cells do not:
+//   a find (datatypes/testpage/data-type/AiListOrderTests.al, OpenOnRow_SetPositionInOnOpenPage_LastRow_OpenLog). The two NoWarmOpen cells do not:
 //   each opens a copy of the List (68777 with FindFirst, 68778 with Get('R2')) that no other test opens, so its open is the first one of
 //   that page in the session whatever the order of the tests.
 //   Other sources of Rec on the first row (al-runner PR 10506, review round 1): OnOpenPage inserts R1 only and finds nothing (OneRow),
