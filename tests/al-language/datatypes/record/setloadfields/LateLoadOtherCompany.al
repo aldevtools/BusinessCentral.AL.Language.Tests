@@ -24,7 +24,7 @@
 //   G5 as G4 in the session company, without ChangeCompany.
 //   B1 the Blob, not loaded: CalcFields and its text. RF1 RecordRef.Open in the other company, SetLoadFields, FindFirst, read Name. RF2
 //   RecordRef.GetTable of a partial record of the other company. C1 SetLoadFields(Name), read Name. C2 L1 in the session company.
-// record/system-fields/GetBySystemIdOtherCompanyEffects.al (F2) loads Name itself with GetBySystemId; the late load after it is L5 here.
+// datatypes/record/getbysystemid/GetBySystemIdOtherCompanyEffects.al (F2) loads Name itself with GetBySystemId; the late load after it is L5 here.
 // MEASURED by earlier CI runs, the same on BC 27.5, 28.5 and 29.0: L1 to L9, L12, G1 to G5, B1, RF1, RF2, C1 and C2 as written
 //   here (every later load reads the record's company; G1, G3, G4, G5 and L12 raise the error of a later load whose row is gone, as
 //   LTPGJitLoadGone.Codeunit.al measured it, and the list of G4 does not name the Blob). L10, L11, L13 and L14 raise InconsistentRead on the

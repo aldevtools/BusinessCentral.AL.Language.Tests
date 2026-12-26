@@ -10,7 +10,7 @@
 //   A length against 0 and two lengths against each other are asserted in separate tests.
 // Leans on: a saved document with output for each layout and format (LTAMReportOutputTests.Codeunit.al: WordLayout_SaveAsPdf,
 //   WordLayout_SaveAsWord, WordLayout_SaveAsHtml, ExcelLayout_SaveAsExcel; LTAMRdlcLog.Codeunit.al: TextRdlc_SaveAsPdf); InStream.Length
-//   is the whole length of the stream after a partial read (streams/ProbeJsonAndInStreamBytes.al, 'positionAfter').
+//   is the whole length of the stream after a partial read (datatypes/jsonobject/data-type/ProbeJsonAndInStreamBytes.al, 'positionAfter').
 // The RDLC Pdf cell is left out on BC 29, like TextRdlc_SaveAsPdf.
 // Values: not observed on a local BC. The corpus CI run of this file is the measurement.
 // BC versions: 27.5, 28.5, 29.0
