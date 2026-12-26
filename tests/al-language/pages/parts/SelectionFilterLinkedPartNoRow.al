@@ -1,7 +1,7 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/page/page-setselectionfilter-method
 // Scope: in-scope
 // Fixtures used: Probe Observer (69160); own tables 95656-95657, pages 95658-95659, SingleInstance log 95660 (used only by test codeunit 95661); SH Trace (codeunit 53001); writer SSG: ALT Universal (60000), ALT Composite (60001), pages 95676-95678
-//   (SelectionFilterGuardedPartPages.al)
+//   (SelectionFilterGuardedPartPages.al); writer NCR: pages 84927-84938, table 84939 (SelectionFilterNoCurrPartPages.al)
 // Probe (al-runner issue 6964): CurrPage.SetSelectionFilter called from OnAfterGetCurrRecord of a ListPart whose SubPageLink
 //   (`"Table ID" = const(..), "No." = field("No.")`) selects no row of a table that has rows for other documents (the shape of Base
 //   Application's "Doc. Attachment List Factbox"). Logged per call: the count and filters of a separate record that receives the selection,
@@ -34,6 +34,17 @@
 //               no error. A visible part whose guard was never set gives the same (group D): no current row, the blank key with
 //               the own TestPart filter value, no row, no error; so the guard decides, not the visibility. A filter on the other
 //               part changes nothing in this one.
+// Writer NCR (al-runner issue 6924, a partner suite): the cells of writer SSG for parts WITHOUT OnAfterGetCurrRecord. The parts of writer
+//   SSG declare that trigger for the log; Base Application parts 5851 and 5852 do not. Question: does a part without it still read its
+//   rows when a host OnValidate shows it and sets its guard, and which row does SetSelectionFilter then give after OK?
+//   Four variants of host and parts (SelectionFilterNoCurrPartPages.al), 14 cells each:
+//     NoCurr: pages 95676-95678 with only OnAfterGetCurrRecord left out of the parts.
+//     SortKey: OnAfterGetCurrRecord kept, but the part is linked by a field outside the primary key and sorted by the secondary key on it.
+//     BaseShape: the facts of page 5850 together: no OnAfterGetCurrRecord, the secondary key, the guard of the part of the old menu switched off, a host that cannot insert, modify or delete and that filters its Rec in OnOpenPage.
+//     PlainNoCurr: parts with OnAfterGetRecord only, so without a guard.
+//   Steps and trace as in writer SSG; RS = the test reads the shipment part's controls ('shown'). In a HiddenOpen cell OnOpenPage chooses
+//   no menu, so both parts are hidden at the open.
+//   Result: not measured yet (Observer.Finish).
 // BC versions: 27-29
 
 table 95656 "LT SFL Head"
@@ -1430,5 +1441,1064 @@ codeunit 95661 "LT SFL Tests"
         Observer.Expect('sel other', '0|Key1: 1, Key2: I2, Key3: 0');
         Observer.Expect('log sel other', '');
         Observer.Verify();
+    end;
+
+    // ---- Writer NCR (al-runner issue 6924): guarded linked parts without OnAfterGetCurrRecord. See the header.
+
+    local procedure NcrStart(OpenGuard: Boolean; Steps: Text)
+    var
+        Line: Record "PAG NoCurr Line";
+    begin
+        Line.DeleteAll();
+        NcrLine(1, 'S1', 1, 'S');
+        NcrLine(1, 'S1', 2, 'S');
+        NcrLine(1, 'S2', 1, 'S');
+        NcrLine(2, 'S9', 1, 'S');
+        NcrLine(1, 'I1', 1, 'I');
+        NcrLine(1, 'I2', 1, 'I');
+        NcrLine(1, 'I2', 2, 'I');
+        NcrLine(2, 'I9', 1, 'I');
+        SsgStart(OpenGuard, false, Steps);
+    end;
+
+    local procedure NcrLine(Cust: Integer; DocNo: Code[20]; LineNo: Integer; Kind: Text[10])
+    var
+        Line: Record "PAG NoCurr Line";
+    begin
+        Line.Init();
+        Line.Doc := DocNo;
+        Line."Line No." := LineNo;
+        Line.Cust := Cust;
+        Line.Kind := Kind;
+        Line.Insert();
+    end;
+
+    local procedure NcrStepDone(Step: Text; Ok: Boolean)
+    begin
+        SsgNote(Step + ' ok', Format(Ok));
+        if not Ok then
+            SsgNote(Step + ' error', GetLastErrorText());
+        ClearLastError();
+        SsgNote('log ' + Step, Log.Take());
+    end;
+
+    [ModalPageHandler]
+    procedure NcrHandlerNoCurr(var Host: TestPage "PAG NoCurr Host")
+    var
+        Step: Text;
+    begin
+        SsgNote('log open', Log.Take());
+        foreach Step in SsgSteps.Split(',') do
+            if Step <> '' then
+                NcrStepDone(Step, NcrTryStepNoCurr(Host, Step));
+        NcrStepDone('OK', NcrTryStepNoCurr(Host, 'OK'));
+    end;
+
+    [TryFunction]
+    local procedure NcrTryStepNoCurr(var Host: TestPage "PAG NoCurr Host"; Step: Text)
+    begin
+        case Step of
+            'V0':
+                Host.MenuCtl.SetValue('Posted Shipments');
+            'V1':
+                Host.MenuCtl.SetValue('Posted Invoices');
+            'FS':
+                Host.ShptPart.Filter.SetFilter(Key2, 'S2');
+            'FI':
+                Host.InvPart.Filter.SetFilter(Key2, 'I2');
+            'RS':
+                SsgNote('shown', Host.ShptPart.DocNo.Value() + '/' + Host.ShptPart.LineNo.Value());
+            'CAP':
+                Host.Capture.Invoke();
+            'OK':
+                Host.OK().Invoke();
+        end;
+    end;
+
+    [TryFunction]
+    local procedure NcrTryRunNoCurr(var Host: Page "PAG NoCurr Host"; var Result: Action)
+    begin
+        Result := Host.RunModal();
+    end;
+
+    [TryFunction]
+    local procedure NcrTrySelNoCurr(var Host: Page "PAG NoCurr Host"; PartNo: Integer; var SelText: Text)
+    begin
+        SelText := '';
+        SelText := Host.SelText(PartNo);
+    end;
+
+    local procedure NcrRunNoCurr(var Observer: Codeunit "Probe Observer")
+    var
+        Row: Record "ALT Universal";
+        Host: Page "PAG NoCurr Host";
+        Result: Action;
+        SelText: Text;
+        i: Integer;
+    begin
+        Row.Get(1);
+        Host.SetRecord(Row);
+        Host.LookupMode(true);
+        Observer.Observe('run ok', Format(NcrTryRunNoCurr(Host, Result)));
+        Observer.ObserveError('run');
+        Observer.Observe('result', Format(Result));
+        for i := 1 to SsgNames.Count() do
+            Observer.Observe(SsgNames.Get(i), SsgValues.Get(i));
+        Observer.Observe('log closed', Log.Take());
+        Observer.Observe('menu', Format(Host.CurrentMenu()));
+        Observer.Observe('shipment ok', Format(NcrTrySelNoCurr(Host, 0, SelText)));
+        Observer.ObserveError('shipment');
+        Observer.Observe('shipment', SelText);
+        Observer.Observe('invoice ok', Format(NcrTrySelNoCurr(Host, 1, SelText)));
+        Observer.ObserveError('invoice');
+        Observer.Observe('invoice', SelText);
+        Observer.Observe('log selection', Log.Take());
+    end;
+
+    [ModalPageHandler]
+    procedure NcrHandlerSortKey(var Host: TestPage "PAG SortKey Host")
+    var
+        Step: Text;
+    begin
+        SsgNote('log open', Log.Take());
+        foreach Step in SsgSteps.Split(',') do
+            if Step <> '' then
+                NcrStepDone(Step, NcrTryStepSortKey(Host, Step));
+        NcrStepDone('OK', NcrTryStepSortKey(Host, 'OK'));
+    end;
+
+    [TryFunction]
+    local procedure NcrTryStepSortKey(var Host: TestPage "PAG SortKey Host"; Step: Text)
+    begin
+        case Step of
+            'V0':
+                Host.MenuCtl.SetValue('Posted Shipments');
+            'V1':
+                Host.MenuCtl.SetValue('Posted Invoices');
+            'FS':
+                Host.ShptPart.Filter.SetFilter(Doc, 'S2');
+            'FI':
+                Host.InvPart.Filter.SetFilter(Doc, 'I2');
+            'RS':
+                SsgNote('shown', Host.ShptPart.DocNo.Value() + '/' + Host.ShptPart.LineNo.Value());
+            'CAP':
+                Host.Capture.Invoke();
+            'OK':
+                Host.OK().Invoke();
+        end;
+    end;
+
+    [TryFunction]
+    local procedure NcrTryRunSortKey(var Host: Page "PAG SortKey Host"; var Result: Action)
+    begin
+        Result := Host.RunModal();
+    end;
+
+    [TryFunction]
+    local procedure NcrTrySelSortKey(var Host: Page "PAG SortKey Host"; PartNo: Integer; var SelText: Text)
+    begin
+        SelText := '';
+        SelText := Host.SelText(PartNo);
+    end;
+
+    local procedure NcrRunSortKey(var Observer: Codeunit "Probe Observer")
+    var
+        Row: Record "ALT Universal";
+        Host: Page "PAG SortKey Host";
+        Result: Action;
+        SelText: Text;
+        i: Integer;
+    begin
+        Row.Get(1);
+        Host.SetRecord(Row);
+        Host.LookupMode(true);
+        Observer.Observe('run ok', Format(NcrTryRunSortKey(Host, Result)));
+        Observer.ObserveError('run');
+        Observer.Observe('result', Format(Result));
+        for i := 1 to SsgNames.Count() do
+            Observer.Observe(SsgNames.Get(i), SsgValues.Get(i));
+        Observer.Observe('log closed', Log.Take());
+        Observer.Observe('menu', Format(Host.CurrentMenu()));
+        Observer.Observe('shipment ok', Format(NcrTrySelSortKey(Host, 0, SelText)));
+        Observer.ObserveError('shipment');
+        Observer.Observe('shipment', SelText);
+        Observer.Observe('invoice ok', Format(NcrTrySelSortKey(Host, 1, SelText)));
+        Observer.ObserveError('invoice');
+        Observer.Observe('invoice', SelText);
+        Observer.Observe('log selection', Log.Take());
+    end;
+
+    [ModalPageHandler]
+    procedure NcrHandlerBaseShape(var Host: TestPage "PAG BaseShape Host")
+    var
+        Step: Text;
+    begin
+        SsgNote('log open', Log.Take());
+        foreach Step in SsgSteps.Split(',') do
+            if Step <> '' then
+                NcrStepDone(Step, NcrTryStepBaseShape(Host, Step));
+        NcrStepDone('OK', NcrTryStepBaseShape(Host, 'OK'));
+    end;
+
+    [TryFunction]
+    local procedure NcrTryStepBaseShape(var Host: TestPage "PAG BaseShape Host"; Step: Text)
+    begin
+        case Step of
+            'V0':
+                Host.MenuCtl.SetValue('Posted Shipments');
+            'V1':
+                Host.MenuCtl.SetValue('Posted Invoices');
+            'FS':
+                Host.ShptPart.Filter.SetFilter(Doc, 'S2');
+            'FI':
+                Host.InvPart.Filter.SetFilter(Doc, 'I2');
+            'RS':
+                SsgNote('shown', Host.ShptPart.DocNo.Value() + '/' + Host.ShptPart.LineNo.Value());
+            'CAP':
+                Host.Capture.Invoke();
+            'OK':
+                Host.OK().Invoke();
+        end;
+    end;
+
+    [TryFunction]
+    local procedure NcrTryRunBaseShape(var Host: Page "PAG BaseShape Host"; var Result: Action)
+    begin
+        Result := Host.RunModal();
+    end;
+
+    [TryFunction]
+    local procedure NcrTrySelBaseShape(var Host: Page "PAG BaseShape Host"; PartNo: Integer; var SelText: Text)
+    begin
+        SelText := '';
+        SelText := Host.SelText(PartNo);
+    end;
+
+    local procedure NcrRunBaseShape(var Observer: Codeunit "Probe Observer")
+    var
+        Row: Record "ALT Universal";
+        Host: Page "PAG BaseShape Host";
+        Result: Action;
+        SelText: Text;
+        i: Integer;
+    begin
+        Row.Get(1);
+        Host.SetRecord(Row);
+        Host.LookupMode(true);
+        Observer.Observe('run ok', Format(NcrTryRunBaseShape(Host, Result)));
+        Observer.ObserveError('run');
+        Observer.Observe('result', Format(Result));
+        for i := 1 to SsgNames.Count() do
+            Observer.Observe(SsgNames.Get(i), SsgValues.Get(i));
+        Observer.Observe('log closed', Log.Take());
+        Observer.Observe('menu', Format(Host.CurrentMenu()));
+        Observer.Observe('shipment ok', Format(NcrTrySelBaseShape(Host, 0, SelText)));
+        Observer.ObserveError('shipment');
+        Observer.Observe('shipment', SelText);
+        Observer.Observe('invoice ok', Format(NcrTrySelBaseShape(Host, 1, SelText)));
+        Observer.ObserveError('invoice');
+        Observer.Observe('invoice', SelText);
+        Observer.Observe('log selection', Log.Take());
+    end;
+
+    [ModalPageHandler]
+    procedure NcrHandlerPlainNoCurr(var Host: TestPage "PAG PlainNoCurr Host")
+    var
+        Step: Text;
+    begin
+        SsgNote('log open', Log.Take());
+        foreach Step in SsgSteps.Split(',') do
+            if Step <> '' then
+                NcrStepDone(Step, NcrTryStepPlainNoCurr(Host, Step));
+        NcrStepDone('OK', NcrTryStepPlainNoCurr(Host, 'OK'));
+    end;
+
+    [TryFunction]
+    local procedure NcrTryStepPlainNoCurr(var Host: TestPage "PAG PlainNoCurr Host"; Step: Text)
+    begin
+        case Step of
+            'V0':
+                Host.MenuCtl.SetValue('Posted Shipments');
+            'V1':
+                Host.MenuCtl.SetValue('Posted Invoices');
+            'FS':
+                Host.ShptPart.Filter.SetFilter(Key2, 'S2');
+            'FI':
+                Host.InvPart.Filter.SetFilter(Key2, 'I2');
+            'RS':
+                SsgNote('shown', Host.ShptPart.DocNo.Value() + '/' + Host.ShptPart.LineNo.Value());
+            'CAP':
+                Host.Capture.Invoke();
+            'OK':
+                Host.OK().Invoke();
+        end;
+    end;
+
+    [TryFunction]
+    local procedure NcrTryRunPlainNoCurr(var Host: Page "PAG PlainNoCurr Host"; var Result: Action)
+    begin
+        Result := Host.RunModal();
+    end;
+
+    [TryFunction]
+    local procedure NcrTrySelPlainNoCurr(var Host: Page "PAG PlainNoCurr Host"; PartNo: Integer; var SelText: Text)
+    begin
+        SelText := '';
+        SelText := Host.SelText(PartNo);
+    end;
+
+    local procedure NcrRunPlainNoCurr(var Observer: Codeunit "Probe Observer")
+    var
+        Row: Record "ALT Universal";
+        Host: Page "PAG PlainNoCurr Host";
+        Result: Action;
+        SelText: Text;
+        i: Integer;
+    begin
+        Row.Get(1);
+        Host.SetRecord(Row);
+        Host.LookupMode(true);
+        Observer.Observe('run ok', Format(NcrTryRunPlainNoCurr(Host, Result)));
+        Observer.ObserveError('run');
+        Observer.Observe('result', Format(Result));
+        for i := 1 to SsgNames.Count() do
+            Observer.Observe(SsgNames.Get(i), SsgValues.Get(i));
+        Observer.Observe('log closed', Log.Take());
+        Observer.Observe('menu', Format(Host.CurrentMenu()));
+        Observer.Observe('shipment ok', Format(NcrTrySelPlainNoCurr(Host, 0, SelText)));
+        Observer.ObserveError('shipment');
+        Observer.Observe('shipment', SelText);
+        Observer.Observe('invoice ok', Format(NcrTrySelPlainNoCurr(Host, 1, SelText)));
+        Observer.ObserveError('invoice');
+        Observer.Observe('invoice', SelText);
+        Observer.Observe('log selection', Log.Take());
+    end;
+
+    // Variant NoCurr; invoice menu chosen in OnOpenPage: yes; handler steps: none, then OK.
+    // CLAIM: observed: which row SetSelectionFilter gives on each part after OK, and what the parts read.
+    [Test]
+    [HandlerFunctions('NcrHandlerNoCurr')]
+    procedure Page_SetSelectionFilter_NoCurr_Open()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        NcrStart(true, '');
+        NcrRunNoCurr(Observer);
+        Observer.Finish();
+    end;
+
+    // Variant NoCurr; invoice menu chosen in OnOpenPage: yes; handler steps: FI, then OK.
+    // CLAIM: observed: which row SetSelectionFilter gives on each part after OK, and what the parts read.
+    [Test]
+    [HandlerFunctions('NcrHandlerNoCurr')]
+    procedure Page_SetSelectionFilter_NoCurr_Open_FilterOwn()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        NcrStart(true, 'FI');
+        NcrRunNoCurr(Observer);
+        Observer.Finish();
+    end;
+
+    // Variant NoCurr; invoice menu chosen in OnOpenPage: yes; handler steps: FS, then OK.
+    // CLAIM: observed: which row SetSelectionFilter gives on each part after OK, and what the parts read.
+    [Test]
+    [HandlerFunctions('NcrHandlerNoCurr')]
+    procedure Page_SetSelectionFilter_NoCurr_Open_FilterOther()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        NcrStart(true, 'FS');
+        NcrRunNoCurr(Observer);
+        Observer.Finish();
+    end;
+
+    // Variant NoCurr; invoice menu chosen in OnOpenPage: yes; handler steps: CAP, then OK.
+    // CLAIM: observed: which row SetSelectionFilter gives on each part after OK, and what the parts read.
+    [Test]
+    [HandlerFunctions('NcrHandlerNoCurr')]
+    procedure Page_SetSelectionFilter_NoCurr_Open_Capture()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        NcrStart(true, 'CAP');
+        NcrRunNoCurr(Observer);
+        Observer.Finish();
+    end;
+
+    // Variant NoCurr; invoice menu chosen in OnOpenPage: yes; handler steps: V0, then OK.
+    // CLAIM: observed: which row SetSelectionFilter gives on each part after OK, and what the parts read.
+    [Test]
+    [HandlerFunctions('NcrHandlerNoCurr')]
+    procedure Page_SetSelectionFilter_NoCurr_Validate()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        NcrStart(true, 'V0');
+        NcrRunNoCurr(Observer);
+        Observer.Finish();
+    end;
+
+    // Variant NoCurr; invoice menu chosen in OnOpenPage: yes; handler steps: V0, RS, then OK.
+    // CLAIM: observed: which row SetSelectionFilter gives on each part after OK, and what the parts read.
+    [Test]
+    [HandlerFunctions('NcrHandlerNoCurr')]
+    procedure Page_SetSelectionFilter_NoCurr_Validate_Read()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        NcrStart(true, 'V0,RS');
+        NcrRunNoCurr(Observer);
+        Observer.Finish();
+    end;
+
+    // Variant NoCurr; invoice menu chosen in OnOpenPage: yes; handler steps: V0, CAP, then OK.
+    // CLAIM: observed: which row SetSelectionFilter gives on each part after OK, and what the parts read.
+    [Test]
+    [HandlerFunctions('NcrHandlerNoCurr')]
+    procedure Page_SetSelectionFilter_NoCurr_Validate_Capture()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        NcrStart(true, 'V0,CAP');
+        NcrRunNoCurr(Observer);
+        Observer.Finish();
+    end;
+
+    // Variant NoCurr; invoice menu chosen in OnOpenPage: yes; handler steps: V0, FI, then OK.
+    // CLAIM: observed: which row SetSelectionFilter gives on each part after OK, and what the parts read.
+    [Test]
+    [HandlerFunctions('NcrHandlerNoCurr')]
+    procedure Page_SetSelectionFilter_NoCurr_Validate_FilterOther()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        NcrStart(true, 'V0,FI');
+        NcrRunNoCurr(Observer);
+        Observer.Finish();
+    end;
+
+    // Variant NoCurr; invoice menu chosen in OnOpenPage: yes; handler steps: V0, FS, then OK.
+    // CLAIM: observed: which row SetSelectionFilter gives on each part after OK, and what the parts read.
+    [Test]
+    [HandlerFunctions('NcrHandlerNoCurr')]
+    procedure Page_SetSelectionFilter_NoCurr_Validate_FilterOwn()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        NcrStart(true, 'V0,FS');
+        NcrRunNoCurr(Observer);
+        Observer.Finish();
+    end;
+
+    // Variant NoCurr; invoice menu chosen in OnOpenPage: yes; handler steps: FS, V0, then OK.
+    // CLAIM: observed: which row SetSelectionFilter gives on each part after OK, and what the parts read.
+    [Test]
+    [HandlerFunctions('NcrHandlerNoCurr')]
+    procedure Page_SetSelectionFilter_NoCurr_FilterOwn_Validate()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        NcrStart(true, 'FS,V0');
+        NcrRunNoCurr(Observer);
+        Observer.Finish();
+    end;
+
+    // Variant NoCurr; invoice menu chosen in OnOpenPage: yes; handler steps: V0, V1, then OK.
+    // CLAIM: observed: which row SetSelectionFilter gives on each part after OK, and what the parts read.
+    [Test]
+    [HandlerFunctions('NcrHandlerNoCurr')]
+    procedure Page_SetSelectionFilter_NoCurr_Validate_Back()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        NcrStart(true, 'V0,V1');
+        NcrRunNoCurr(Observer);
+        Observer.Finish();
+    end;
+
+    // Variant NoCurr; invoice menu chosen in OnOpenPage: no; handler steps: V0, then OK.
+    // CLAIM: observed: which row SetSelectionFilter gives on each part after OK, and what the parts read.
+    [Test]
+    [HandlerFunctions('NcrHandlerNoCurr')]
+    procedure Page_SetSelectionFilter_NoCurr_HiddenOpen_Validate()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        NcrStart(false, 'V0');
+        NcrRunNoCurr(Observer);
+        Observer.Finish();
+    end;
+
+    // Variant NoCurr; invoice menu chosen in OnOpenPage: no; handler steps: none, then OK.
+    // CLAIM: observed: which row SetSelectionFilter gives on each part after OK, and what the parts read.
+    [Test]
+    [HandlerFunctions('NcrHandlerNoCurr')]
+    procedure Page_SetSelectionFilter_NoCurr_HiddenOpen()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        NcrStart(false, '');
+        NcrRunNoCurr(Observer);
+        Observer.Finish();
+    end;
+
+    // Variant NoCurr; invoice menu chosen in OnOpenPage: no; handler steps: FS, then OK.
+    // CLAIM: observed: which row SetSelectionFilter gives on each part after OK, and what the parts read.
+    [Test]
+    [HandlerFunctions('NcrHandlerNoCurr')]
+    procedure Page_SetSelectionFilter_NoCurr_HiddenOpen_FilterOwn()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        NcrStart(false, 'FS');
+        NcrRunNoCurr(Observer);
+        Observer.Finish();
+    end;
+
+    // Variant SortKey; invoice menu chosen in OnOpenPage: yes; handler steps: none, then OK.
+    // CLAIM: observed: which row SetSelectionFilter gives on each part after OK, and what the parts read.
+    [Test]
+    [HandlerFunctions('NcrHandlerSortKey')]
+    procedure Page_SetSelectionFilter_SortKey_Open()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        NcrStart(true, '');
+        NcrRunSortKey(Observer);
+        Observer.Finish();
+    end;
+
+    // Variant SortKey; invoice menu chosen in OnOpenPage: yes; handler steps: FI, then OK.
+    // CLAIM: observed: which row SetSelectionFilter gives on each part after OK, and what the parts read.
+    [Test]
+    [HandlerFunctions('NcrHandlerSortKey')]
+    procedure Page_SetSelectionFilter_SortKey_Open_FilterOwn()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        NcrStart(true, 'FI');
+        NcrRunSortKey(Observer);
+        Observer.Finish();
+    end;
+
+    // Variant SortKey; invoice menu chosen in OnOpenPage: yes; handler steps: FS, then OK.
+    // CLAIM: observed: which row SetSelectionFilter gives on each part after OK, and what the parts read.
+    [Test]
+    [HandlerFunctions('NcrHandlerSortKey')]
+    procedure Page_SetSelectionFilter_SortKey_Open_FilterOther()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        NcrStart(true, 'FS');
+        NcrRunSortKey(Observer);
+        Observer.Finish();
+    end;
+
+    // Variant SortKey; invoice menu chosen in OnOpenPage: yes; handler steps: CAP, then OK.
+    // CLAIM: observed: which row SetSelectionFilter gives on each part after OK, and what the parts read.
+    [Test]
+    [HandlerFunctions('NcrHandlerSortKey')]
+    procedure Page_SetSelectionFilter_SortKey_Open_Capture()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        NcrStart(true, 'CAP');
+        NcrRunSortKey(Observer);
+        Observer.Finish();
+    end;
+
+    // Variant SortKey; invoice menu chosen in OnOpenPage: yes; handler steps: V0, then OK.
+    // CLAIM: observed: which row SetSelectionFilter gives on each part after OK, and what the parts read.
+    [Test]
+    [HandlerFunctions('NcrHandlerSortKey')]
+    procedure Page_SetSelectionFilter_SortKey_Validate()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        NcrStart(true, 'V0');
+        NcrRunSortKey(Observer);
+        Observer.Finish();
+    end;
+
+    // Variant SortKey; invoice menu chosen in OnOpenPage: yes; handler steps: V0, RS, then OK.
+    // CLAIM: observed: which row SetSelectionFilter gives on each part after OK, and what the parts read.
+    [Test]
+    [HandlerFunctions('NcrHandlerSortKey')]
+    procedure Page_SetSelectionFilter_SortKey_Validate_Read()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        NcrStart(true, 'V0,RS');
+        NcrRunSortKey(Observer);
+        Observer.Finish();
+    end;
+
+    // Variant SortKey; invoice menu chosen in OnOpenPage: yes; handler steps: V0, CAP, then OK.
+    // CLAIM: observed: which row SetSelectionFilter gives on each part after OK, and what the parts read.
+    [Test]
+    [HandlerFunctions('NcrHandlerSortKey')]
+    procedure Page_SetSelectionFilter_SortKey_Validate_Capture()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        NcrStart(true, 'V0,CAP');
+        NcrRunSortKey(Observer);
+        Observer.Finish();
+    end;
+
+    // Variant SortKey; invoice menu chosen in OnOpenPage: yes; handler steps: V0, FI, then OK.
+    // CLAIM: observed: which row SetSelectionFilter gives on each part after OK, and what the parts read.
+    [Test]
+    [HandlerFunctions('NcrHandlerSortKey')]
+    procedure Page_SetSelectionFilter_SortKey_Validate_FilterOther()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        NcrStart(true, 'V0,FI');
+        NcrRunSortKey(Observer);
+        Observer.Finish();
+    end;
+
+    // Variant SortKey; invoice menu chosen in OnOpenPage: yes; handler steps: V0, FS, then OK.
+    // CLAIM: observed: which row SetSelectionFilter gives on each part after OK, and what the parts read.
+    [Test]
+    [HandlerFunctions('NcrHandlerSortKey')]
+    procedure Page_SetSelectionFilter_SortKey_Validate_FilterOwn()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        NcrStart(true, 'V0,FS');
+        NcrRunSortKey(Observer);
+        Observer.Finish();
+    end;
+
+    // Variant SortKey; invoice menu chosen in OnOpenPage: yes; handler steps: FS, V0, then OK.
+    // CLAIM: observed: which row SetSelectionFilter gives on each part after OK, and what the parts read.
+    [Test]
+    [HandlerFunctions('NcrHandlerSortKey')]
+    procedure Page_SetSelectionFilter_SortKey_FilterOwn_Validate()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        NcrStart(true, 'FS,V0');
+        NcrRunSortKey(Observer);
+        Observer.Finish();
+    end;
+
+    // Variant SortKey; invoice menu chosen in OnOpenPage: yes; handler steps: V0, V1, then OK.
+    // CLAIM: observed: which row SetSelectionFilter gives on each part after OK, and what the parts read.
+    [Test]
+    [HandlerFunctions('NcrHandlerSortKey')]
+    procedure Page_SetSelectionFilter_SortKey_Validate_Back()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        NcrStart(true, 'V0,V1');
+        NcrRunSortKey(Observer);
+        Observer.Finish();
+    end;
+
+    // Variant SortKey; invoice menu chosen in OnOpenPage: no; handler steps: V0, then OK.
+    // CLAIM: observed: which row SetSelectionFilter gives on each part after OK, and what the parts read.
+    [Test]
+    [HandlerFunctions('NcrHandlerSortKey')]
+    procedure Page_SetSelectionFilter_SortKey_HiddenOpen_Validate()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        NcrStart(false, 'V0');
+        NcrRunSortKey(Observer);
+        Observer.Finish();
+    end;
+
+    // Variant SortKey; invoice menu chosen in OnOpenPage: no; handler steps: none, then OK.
+    // CLAIM: observed: which row SetSelectionFilter gives on each part after OK, and what the parts read.
+    [Test]
+    [HandlerFunctions('NcrHandlerSortKey')]
+    procedure Page_SetSelectionFilter_SortKey_HiddenOpen()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        NcrStart(false, '');
+        NcrRunSortKey(Observer);
+        Observer.Finish();
+    end;
+
+    // Variant SortKey; invoice menu chosen in OnOpenPage: no; handler steps: FS, then OK.
+    // CLAIM: observed: which row SetSelectionFilter gives on each part after OK, and what the parts read.
+    [Test]
+    [HandlerFunctions('NcrHandlerSortKey')]
+    procedure Page_SetSelectionFilter_SortKey_HiddenOpen_FilterOwn()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        NcrStart(false, 'FS');
+        NcrRunSortKey(Observer);
+        Observer.Finish();
+    end;
+
+    // Variant BaseShape; invoice menu chosen in OnOpenPage: yes; handler steps: none, then OK.
+    // CLAIM: observed: which row SetSelectionFilter gives on each part after OK, and what the parts read.
+    [Test]
+    [HandlerFunctions('NcrHandlerBaseShape')]
+    procedure Page_SetSelectionFilter_BaseShape_Open()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        NcrStart(true, '');
+        NcrRunBaseShape(Observer);
+        Observer.Finish();
+    end;
+
+    // Variant BaseShape; invoice menu chosen in OnOpenPage: yes; handler steps: FI, then OK.
+    // CLAIM: observed: which row SetSelectionFilter gives on each part after OK, and what the parts read.
+    [Test]
+    [HandlerFunctions('NcrHandlerBaseShape')]
+    procedure Page_SetSelectionFilter_BaseShape_Open_FilterOwn()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        NcrStart(true, 'FI');
+        NcrRunBaseShape(Observer);
+        Observer.Finish();
+    end;
+
+    // Variant BaseShape; invoice menu chosen in OnOpenPage: yes; handler steps: FS, then OK.
+    // CLAIM: observed: which row SetSelectionFilter gives on each part after OK, and what the parts read.
+    [Test]
+    [HandlerFunctions('NcrHandlerBaseShape')]
+    procedure Page_SetSelectionFilter_BaseShape_Open_FilterOther()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        NcrStart(true, 'FS');
+        NcrRunBaseShape(Observer);
+        Observer.Finish();
+    end;
+
+    // Variant BaseShape; invoice menu chosen in OnOpenPage: yes; handler steps: CAP, then OK.
+    // CLAIM: observed: which row SetSelectionFilter gives on each part after OK, and what the parts read.
+    [Test]
+    [HandlerFunctions('NcrHandlerBaseShape')]
+    procedure Page_SetSelectionFilter_BaseShape_Open_Capture()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        NcrStart(true, 'CAP');
+        NcrRunBaseShape(Observer);
+        Observer.Finish();
+    end;
+
+    // Variant BaseShape; invoice menu chosen in OnOpenPage: yes; handler steps: V0, then OK.
+    // CLAIM: observed: which row SetSelectionFilter gives on each part after OK, and what the parts read.
+    [Test]
+    [HandlerFunctions('NcrHandlerBaseShape')]
+    procedure Page_SetSelectionFilter_BaseShape_Validate()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        NcrStart(true, 'V0');
+        NcrRunBaseShape(Observer);
+        Observer.Finish();
+    end;
+
+    // Variant BaseShape; invoice menu chosen in OnOpenPage: yes; handler steps: V0, RS, then OK.
+    // CLAIM: observed: which row SetSelectionFilter gives on each part after OK, and what the parts read.
+    [Test]
+    [HandlerFunctions('NcrHandlerBaseShape')]
+    procedure Page_SetSelectionFilter_BaseShape_Validate_Read()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        NcrStart(true, 'V0,RS');
+        NcrRunBaseShape(Observer);
+        Observer.Finish();
+    end;
+
+    // Variant BaseShape; invoice menu chosen in OnOpenPage: yes; handler steps: V0, CAP, then OK.
+    // CLAIM: observed: which row SetSelectionFilter gives on each part after OK, and what the parts read.
+    [Test]
+    [HandlerFunctions('NcrHandlerBaseShape')]
+    procedure Page_SetSelectionFilter_BaseShape_Validate_Capture()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        NcrStart(true, 'V0,CAP');
+        NcrRunBaseShape(Observer);
+        Observer.Finish();
+    end;
+
+    // Variant BaseShape; invoice menu chosen in OnOpenPage: yes; handler steps: V0, FI, then OK.
+    // CLAIM: observed: which row SetSelectionFilter gives on each part after OK, and what the parts read.
+    [Test]
+    [HandlerFunctions('NcrHandlerBaseShape')]
+    procedure Page_SetSelectionFilter_BaseShape_Validate_FilterOther()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        NcrStart(true, 'V0,FI');
+        NcrRunBaseShape(Observer);
+        Observer.Finish();
+    end;
+
+    // Variant BaseShape; invoice menu chosen in OnOpenPage: yes; handler steps: V0, FS, then OK.
+    // CLAIM: observed: which row SetSelectionFilter gives on each part after OK, and what the parts read.
+    [Test]
+    [HandlerFunctions('NcrHandlerBaseShape')]
+    procedure Page_SetSelectionFilter_BaseShape_Validate_FilterOwn()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        NcrStart(true, 'V0,FS');
+        NcrRunBaseShape(Observer);
+        Observer.Finish();
+    end;
+
+    // Variant BaseShape; invoice menu chosen in OnOpenPage: yes; handler steps: FS, V0, then OK.
+    // CLAIM: observed: which row SetSelectionFilter gives on each part after OK, and what the parts read.
+    [Test]
+    [HandlerFunctions('NcrHandlerBaseShape')]
+    procedure Page_SetSelectionFilter_BaseShape_FilterOwn_Validate()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        NcrStart(true, 'FS,V0');
+        NcrRunBaseShape(Observer);
+        Observer.Finish();
+    end;
+
+    // Variant BaseShape; invoice menu chosen in OnOpenPage: yes; handler steps: V0, V1, then OK.
+    // CLAIM: observed: which row SetSelectionFilter gives on each part after OK, and what the parts read.
+    [Test]
+    [HandlerFunctions('NcrHandlerBaseShape')]
+    procedure Page_SetSelectionFilter_BaseShape_Validate_Back()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        NcrStart(true, 'V0,V1');
+        NcrRunBaseShape(Observer);
+        Observer.Finish();
+    end;
+
+    // Variant BaseShape; invoice menu chosen in OnOpenPage: no; handler steps: V0, then OK.
+    // CLAIM: observed: which row SetSelectionFilter gives on each part after OK, and what the parts read.
+    [Test]
+    [HandlerFunctions('NcrHandlerBaseShape')]
+    procedure Page_SetSelectionFilter_BaseShape_HiddenOpen_Validate()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        NcrStart(false, 'V0');
+        NcrRunBaseShape(Observer);
+        Observer.Finish();
+    end;
+
+    // Variant BaseShape; invoice menu chosen in OnOpenPage: no; handler steps: none, then OK.
+    // CLAIM: observed: which row SetSelectionFilter gives on each part after OK, and what the parts read.
+    [Test]
+    [HandlerFunctions('NcrHandlerBaseShape')]
+    procedure Page_SetSelectionFilter_BaseShape_HiddenOpen()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        NcrStart(false, '');
+        NcrRunBaseShape(Observer);
+        Observer.Finish();
+    end;
+
+    // Variant BaseShape; invoice menu chosen in OnOpenPage: no; handler steps: FS, then OK.
+    // CLAIM: observed: which row SetSelectionFilter gives on each part after OK, and what the parts read.
+    [Test]
+    [HandlerFunctions('NcrHandlerBaseShape')]
+    procedure Page_SetSelectionFilter_BaseShape_HiddenOpen_FilterOwn()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        NcrStart(false, 'FS');
+        NcrRunBaseShape(Observer);
+        Observer.Finish();
+    end;
+
+    // Variant PlainNoCurr; invoice menu chosen in OnOpenPage: yes; handler steps: none, then OK.
+    // CLAIM: observed: which row SetSelectionFilter gives on each part after OK, and what the parts read.
+    [Test]
+    [HandlerFunctions('NcrHandlerPlainNoCurr')]
+    procedure Page_SetSelectionFilter_PlainNoCurr_Open()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        NcrStart(true, '');
+        NcrRunPlainNoCurr(Observer);
+        Observer.Finish();
+    end;
+
+    // Variant PlainNoCurr; invoice menu chosen in OnOpenPage: yes; handler steps: FI, then OK.
+    // CLAIM: observed: which row SetSelectionFilter gives on each part after OK, and what the parts read.
+    [Test]
+    [HandlerFunctions('NcrHandlerPlainNoCurr')]
+    procedure Page_SetSelectionFilter_PlainNoCurr_Open_FilterOwn()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        NcrStart(true, 'FI');
+        NcrRunPlainNoCurr(Observer);
+        Observer.Finish();
+    end;
+
+    // Variant PlainNoCurr; invoice menu chosen in OnOpenPage: yes; handler steps: FS, then OK.
+    // CLAIM: observed: which row SetSelectionFilter gives on each part after OK, and what the parts read.
+    [Test]
+    [HandlerFunctions('NcrHandlerPlainNoCurr')]
+    procedure Page_SetSelectionFilter_PlainNoCurr_Open_FilterOther()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        NcrStart(true, 'FS');
+        NcrRunPlainNoCurr(Observer);
+        Observer.Finish();
+    end;
+
+    // Variant PlainNoCurr; invoice menu chosen in OnOpenPage: yes; handler steps: CAP, then OK.
+    // CLAIM: observed: which row SetSelectionFilter gives on each part after OK, and what the parts read.
+    [Test]
+    [HandlerFunctions('NcrHandlerPlainNoCurr')]
+    procedure Page_SetSelectionFilter_PlainNoCurr_Open_Capture()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        NcrStart(true, 'CAP');
+        NcrRunPlainNoCurr(Observer);
+        Observer.Finish();
+    end;
+
+    // Variant PlainNoCurr; invoice menu chosen in OnOpenPage: yes; handler steps: V0, then OK.
+    // CLAIM: observed: which row SetSelectionFilter gives on each part after OK, and what the parts read.
+    [Test]
+    [HandlerFunctions('NcrHandlerPlainNoCurr')]
+    procedure Page_SetSelectionFilter_PlainNoCurr_Validate()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        NcrStart(true, 'V0');
+        NcrRunPlainNoCurr(Observer);
+        Observer.Finish();
+    end;
+
+    // Variant PlainNoCurr; invoice menu chosen in OnOpenPage: yes; handler steps: V0, RS, then OK.
+    // CLAIM: observed: which row SetSelectionFilter gives on each part after OK, and what the parts read.
+    [Test]
+    [HandlerFunctions('NcrHandlerPlainNoCurr')]
+    procedure Page_SetSelectionFilter_PlainNoCurr_Validate_Read()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        NcrStart(true, 'V0,RS');
+        NcrRunPlainNoCurr(Observer);
+        Observer.Finish();
+    end;
+
+    // Variant PlainNoCurr; invoice menu chosen in OnOpenPage: yes; handler steps: V0, CAP, then OK.
+    // CLAIM: observed: which row SetSelectionFilter gives on each part after OK, and what the parts read.
+    [Test]
+    [HandlerFunctions('NcrHandlerPlainNoCurr')]
+    procedure Page_SetSelectionFilter_PlainNoCurr_Validate_Capture()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        NcrStart(true, 'V0,CAP');
+        NcrRunPlainNoCurr(Observer);
+        Observer.Finish();
+    end;
+
+    // Variant PlainNoCurr; invoice menu chosen in OnOpenPage: yes; handler steps: V0, FI, then OK.
+    // CLAIM: observed: which row SetSelectionFilter gives on each part after OK, and what the parts read.
+    [Test]
+    [HandlerFunctions('NcrHandlerPlainNoCurr')]
+    procedure Page_SetSelectionFilter_PlainNoCurr_Validate_FilterOther()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        NcrStart(true, 'V0,FI');
+        NcrRunPlainNoCurr(Observer);
+        Observer.Finish();
+    end;
+
+    // Variant PlainNoCurr; invoice menu chosen in OnOpenPage: yes; handler steps: V0, FS, then OK.
+    // CLAIM: observed: which row SetSelectionFilter gives on each part after OK, and what the parts read.
+    [Test]
+    [HandlerFunctions('NcrHandlerPlainNoCurr')]
+    procedure Page_SetSelectionFilter_PlainNoCurr_Validate_FilterOwn()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        NcrStart(true, 'V0,FS');
+        NcrRunPlainNoCurr(Observer);
+        Observer.Finish();
+    end;
+
+    // Variant PlainNoCurr; invoice menu chosen in OnOpenPage: yes; handler steps: FS, V0, then OK.
+    // CLAIM: observed: which row SetSelectionFilter gives on each part after OK, and what the parts read.
+    [Test]
+    [HandlerFunctions('NcrHandlerPlainNoCurr')]
+    procedure Page_SetSelectionFilter_PlainNoCurr_FilterOwn_Validate()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        NcrStart(true, 'FS,V0');
+        NcrRunPlainNoCurr(Observer);
+        Observer.Finish();
+    end;
+
+    // Variant PlainNoCurr; invoice menu chosen in OnOpenPage: yes; handler steps: V0, V1, then OK.
+    // CLAIM: observed: which row SetSelectionFilter gives on each part after OK, and what the parts read.
+    [Test]
+    [HandlerFunctions('NcrHandlerPlainNoCurr')]
+    procedure Page_SetSelectionFilter_PlainNoCurr_Validate_Back()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        NcrStart(true, 'V0,V1');
+        NcrRunPlainNoCurr(Observer);
+        Observer.Finish();
+    end;
+
+    // Variant PlainNoCurr; invoice menu chosen in OnOpenPage: no; handler steps: V0, then OK.
+    // CLAIM: observed: which row SetSelectionFilter gives on each part after OK, and what the parts read.
+    [Test]
+    [HandlerFunctions('NcrHandlerPlainNoCurr')]
+    procedure Page_SetSelectionFilter_PlainNoCurr_HiddenOpen_Validate()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        NcrStart(false, 'V0');
+        NcrRunPlainNoCurr(Observer);
+        Observer.Finish();
+    end;
+
+    // Variant PlainNoCurr; invoice menu chosen in OnOpenPage: no; handler steps: none, then OK.
+    // CLAIM: observed: which row SetSelectionFilter gives on each part after OK, and what the parts read.
+    [Test]
+    [HandlerFunctions('NcrHandlerPlainNoCurr')]
+    procedure Page_SetSelectionFilter_PlainNoCurr_HiddenOpen()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        NcrStart(false, '');
+        NcrRunPlainNoCurr(Observer);
+        Observer.Finish();
+    end;
+
+    // Variant PlainNoCurr; invoice menu chosen in OnOpenPage: no; handler steps: FS, then OK.
+    // CLAIM: observed: which row SetSelectionFilter gives on each part after OK, and what the parts read.
+    [Test]
+    [HandlerFunctions('NcrHandlerPlainNoCurr')]
+    procedure Page_SetSelectionFilter_PlainNoCurr_HiddenOpen_FilterOwn()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        NcrStart(false, 'FS');
+        NcrRunPlainNoCurr(Observer);
+        Observer.Finish();
     end;
 }
