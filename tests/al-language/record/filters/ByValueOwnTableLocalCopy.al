@@ -26,6 +26,8 @@
 //     FilterGroup() 0 (No. A2 and Net 0: the first Describe's FindSet loop left the copy on the last row);
 //   - back in the caller, its own view is unchanged: no filter (Net 60, Count 2), 'Date Filter: ..01/31/26' (Net 100,
 //     Count 2) or 'Amount: <>0' (Net 60, Count 1); No. A1, FilterGroup() 0.
+// Added (al-runner issue 10765): the by-value record as the second parameter, after an Integer or after another by-value record
+//   of the table: the same copy without filters, in the table and in the table extension (observed on a local BC 28.5).
 // BC versions: 27.5, 28.5, 29.0
 
 table 77370 "BVO Item"
@@ -108,6 +110,44 @@ table 77370 "BVO Item"
         exit(StrSubstNo('No.=%1 Net=%2 Count=%3 FindSet rows=%4 GetFilters=[%5] g0 DateFilter=[%6] g0 Amount=[%7] FilterGroup()=%8',
             No, N, Item.Count(), Seen, Item.GetFilters(), Item.GetFilter("Date Filter"), Item.GetFilter(Amount), G));
     end;
+
+    // The by-value record is the second parameter: after an Integer, or after a by-value record of the same table.
+    procedure CallerSecondT(View: Integer; Op: Integer): Text
+    var
+        Item: Record "BVO Item";
+        Inside: Text;
+    begin
+        Item.Get("No.");
+        SetView(Item, View);
+        Inside := CalleeSecondT(Op, Item);
+        exit('inside: ' + Inside + ' || caller after: ' + Describe(Item));
+    end;
+
+    local procedure CalleeSecondT(Op: Integer; Item: Record "BVO Item"): Text
+    var
+        Before: Text;
+    begin
+        Before := Describe(Item);
+        DoOp(Item, Op);
+        exit('before op: ' + Before + ' ; after op: ' + Describe(Item));
+    end;
+
+    procedure CallerBothT(View: Integer; OtherView: Integer): Text
+    var
+        Item: Record "BVO Item";
+        Other: Record "BVO Item";
+    begin
+        Item.Get("No.");
+        SetView(Item, View);
+        Other.Get("No.");
+        SetView(Other, OtherView);
+        exit(CalleeBothT(Other, Item));
+    end;
+
+    local procedure CalleeBothT(First: Record "BVO Item"; Item: Record "BVO Item"): Text
+    begin
+        exit(Describe(First) + ' | ' + Describe(Item));
+    end;
 }
 
 table 77371 "BVO Entry"
@@ -149,6 +189,44 @@ tableextension 77372 "BVO Item Ext" extends "BVO Item"
         Before := Describe(Item);
         DoOp(Item, Op);
         exit('before op: ' + Before + ' ; after op: ' + Describe(Item));
+    end;
+
+    // The by-value record is the second parameter: after an Integer, or after a by-value record of the same table.
+    procedure CallerSecondX(View: Integer; Op: Integer): Text
+    var
+        Item: Record "BVO Item";
+        Inside: Text;
+    begin
+        Item.Get("No.");
+        SetView(Item, View);
+        Inside := CalleeSecondX(Op, Item);
+        exit('inside: ' + Inside + ' || caller after: ' + Describe(Item));
+    end;
+
+    local procedure CalleeSecondX(Op: Integer; Item: Record "BVO Item"): Text
+    var
+        Before: Text;
+    begin
+        Before := Describe(Item);
+        DoOp(Item, Op);
+        exit('before op: ' + Before + ' ; after op: ' + Describe(Item));
+    end;
+
+    procedure CallerBothX(View: Integer; OtherView: Integer): Text
+    var
+        Item: Record "BVO Item";
+        Other: Record "BVO Item";
+    begin
+        Item.Get("No.");
+        SetView(Item, View);
+        Other.Get("No.");
+        SetView(Other, OtherView);
+        exit(CalleeBothX(Other, Item));
+    end;
+
+    local procedure CalleeBothX(First: Record "BVO Item"; Item: Record "BVO Item"): Text
+    begin
+        exit(Describe(First) + ' | ' + Describe(Item));
     end;
 }
 
@@ -327,5 +405,53 @@ codeunit 77373 "BVO By Value Local Copy Tests"
             Entry.Insert();
         end;
         Item.Get('A1');
+    end;
+
+    [Test]
+    procedure ByValueLocal_Table_SecondParameter_CopyHasNoFilters()
+    var
+        Observer: Codeunit "Probe Observer";
+        Item: Record "BVO Item";
+    begin
+        Setup(Item);
+        Observer.Observe('readings', Item.CallerSecondT(1, 1));
+        Observer.Expect('readings', 'inside: before op: No.=A1 Net=60 Count=2 FindSet rows=2 GetFilters=[] g0 DateFilter=[] g0 Amount=[] FilterGroup()=0 ; after op: No.=A2 Net=0 Count=2 FindSet rows=2 GetFilters=[Date Filter: ..12/31/26] g0 DateFilter=[..12/31/26] g0 Amount=[] FilterGroup()=0 || caller after: No.=A1 Net=100 Count=2 FindSet rows=2 GetFilters=[Date Filter: ..01/31/26] g0 DateFilter=[..01/31/26] g0 Amount=[] FilterGroup()=0');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure ByValueLocal_Table_TwoByValueParameters_CopyHasNoFilters()
+    var
+        Observer: Codeunit "Probe Observer";
+        Item: Record "BVO Item";
+    begin
+        Setup(Item);
+        Observer.Observe('readings', Item.CallerBothT(1, 2));
+        Observer.Expect('readings', 'No.=A1 Net=60 Count=2 FindSet rows=2 GetFilters=[] g0 DateFilter=[] g0 Amount=[] FilterGroup()=0 | No.=A1 Net=60 Count=2 FindSet rows=2 GetFilters=[] g0 DateFilter=[] g0 Amount=[] FilterGroup()=0');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure ByValueLocal_TableExt_SecondParameter_CopyHasNoFilters()
+    var
+        Observer: Codeunit "Probe Observer";
+        Item: Record "BVO Item";
+    begin
+        Setup(Item);
+        Observer.Observe('readings', Item.CallerSecondX(1, 1));
+        Observer.Expect('readings', 'inside: before op: No.=A1 Net=60 Count=2 FindSet rows=2 GetFilters=[] g0 DateFilter=[] g0 Amount=[] FilterGroup()=0 ; after op: No.=A2 Net=0 Count=2 FindSet rows=2 GetFilters=[Date Filter: ..12/31/26] g0 DateFilter=[..12/31/26] g0 Amount=[] FilterGroup()=0 || caller after: No.=A1 Net=100 Count=2 FindSet rows=2 GetFilters=[Date Filter: ..01/31/26] g0 DateFilter=[..01/31/26] g0 Amount=[] FilterGroup()=0');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure ByValueLocal_TableExt_TwoByValueParameters_CopyHasNoFilters()
+    var
+        Observer: Codeunit "Probe Observer";
+        Item: Record "BVO Item";
+    begin
+        Setup(Item);
+        Observer.Observe('readings', Item.CallerBothX(1, 2));
+        Observer.Expect('readings', 'No.=A1 Net=60 Count=2 FindSet rows=2 GetFilters=[] g0 DateFilter=[] g0 Amount=[] FilterGroup()=0 | No.=A1 Net=60 Count=2 FindSet rows=2 GetFilters=[] g0 DateFilter=[] g0 Amount=[] FilterGroup()=0');
+        Observer.Verify();
     end;
 }

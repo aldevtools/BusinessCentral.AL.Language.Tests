@@ -35,6 +35,9 @@
 //   - it keeps the field values of the caller's current row (RecordRef.GetTable: RecordId 'BVT Entry: 3' after FindFirst);
 //   - Other.Copy of the copy in the callee has no filter and the primary key;
 //   - the caller's own filters, filter group, key, order and marks are unchanged after every call.
+// Added (al-runner issue 10765): the by-value record as a later parameter (after an Integer, after a var record and a Text, two
+//   by-value records, the same record twice), from the test codeunit and from a table's procedure: the view of a fresh record in
+//   each position (observed on a local BC 28.5).
 // BC versions: 27.5, 28.5, 29.0
 
 table 78790 "BVT Entry"
@@ -156,6 +159,38 @@ table 78791 "BVT Buffer"
         Other.Copy(E);
         exit('id=' + Format(Other."Entry No.") + ' f={' + Other.GetFilters() + '} n=' + Format(Other.Count()) + ' key=' + Other.CurrentKey());
     end;
+
+    // The by-value record is not the first parameter: after an Integer, after a var record and a Text, and two by-value
+    // records of one table.
+    procedure SecondParameter(Tag: Integer; E: Record "BVT Entry"): Text
+    begin
+        exit(Format(Tag) + ' ' + Facts(E));
+    end;
+
+    procedure ThirdParameter(var Other: Record "BVT Entry"; Tag: Text; E: Record "BVT Entry"): Text
+    begin
+        exit(Tag + ' other={' + Other.GetFilters() + '} ' + Facts(E));
+    end;
+
+    procedure BothParameters(First: Record "BVT Entry"; E: Record "BVT Entry"): Text
+    begin
+        exit(Facts(First) + ' | ' + Facts(E));
+    end;
+
+    local procedure Facts(var E: Record "BVT Entry"): Text
+    begin
+        exit('id=' + Format(E."Entry No.") + ' f={' + E.GetFilters() + '} n=' + Format(E.Count()) + ' key=' + E.CurrentKey()
+            + ' asc=' + Format(E.Ascending()) + ' grp=' + Format(E.FilterGroup()) + ' g2={' + Group2Of(E) + '}');
+    end;
+
+    local procedure Group2Of(var E: Record "BVT Entry") Filters: Text
+    var
+        Group: Integer;
+    begin
+        Group := E.FilterGroup(2);
+        Filters := E.GetFilters();
+        E.FilterGroup(Group);
+    end;
 }
 
 table 78792 "BVT Holder"
@@ -189,6 +224,17 @@ table 78792 "BVT Holder"
         Entry.SetRange("Item Code", 'ITEM-A');
         Entry.FindFirst();
         exit(Buffer.RecRefOf(Entry) + ' | ' + Buffer.DescribeEntry(Entry));
+    end;
+
+    procedure SecondParameterFromTable(): Text
+    var
+        Entry: Record "BVT Entry";
+        Buffer: Record "BVT Buffer";
+    begin
+        Entry.SetCurrentKey("Item Code", "Location Code");
+        Entry.SetRange("Item Code", 'ITEM-A');
+        Entry.FindFirst();
+        exit(Buffer.SecondParameter(7, Entry));
     end;
 
     procedure DescribeEntry(E: Record "BVT Entry"): Text
@@ -827,6 +873,85 @@ codeunit 78794 "BVT By Value Table Proc Tests"
         TriggerHolder.Delete(true);
         Observer.Observe('callee', Log.Take());
         Observer.Expect('callee', 'delete id=3 f={} n=4 key=Entry No. asc=Yes grp=0 first=1;');
+        Observer.Verify();
+    end;
+
+    // The by-value record in a later parameter position. The caller's view: a declared secondary key, descending, a filter in
+    // group 0 and one in group 2.
+    local procedure RichEntry(var Entry: Record "BVT Entry")
+    begin
+        Entry.SetCurrentKey("Item Code", "Location Code");
+        Entry.Ascending(false);
+        Entry.SetRange("Item Code", 'ITEM-A');
+        Entry.FilterGroup(2);
+        Entry.SetRange("Location Code", 'BLUE');
+        Entry.FilterGroup(0);
+        Entry.FindFirst();
+    end;
+
+    [Test]
+    procedure ByValueTableProc_OtherTable_SecondParameter()
+    var
+        Observer: Codeunit "Probe Observer";
+        Entry: Record "BVT Entry";
+        Buffer: Record "BVT Buffer";
+    begin
+        Initialize();
+        RichEntry(Entry);
+        Observer.Observe('callee', Buffer.SecondParameter(7, Entry));
+        ObserveCaller(Observer, Entry);
+        Observer.Expect('callee', '7 id=2 f={} n=4 key=Entry No. asc=Yes grp=0 g2={}');
+        Observer.Expect('caller after', 'f={Item Code: ITEM-A} n=2 grp=0 key=Item Code,Location Code asc=No');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure ByValueTableProc_OtherTable_ThirdParameterAfterVar()
+    var
+        Observer: Codeunit "Probe Observer";
+        Entry: Record "BVT Entry";
+        Other: Record "BVT Entry";
+        Buffer: Record "BVT Buffer";
+    begin
+        Initialize();
+        RichEntry(Entry);
+        Other.SetRange("Item Code", 'ITEM-B');
+        Observer.Observe('callee', Buffer.ThirdParameter(Other, 'tag', Entry));
+        ObserveCaller(Observer, Entry);
+        Observer.Expect('callee', 'tag other={Item Code: ITEM-B} id=2 f={} n=4 key=Entry No. asc=Yes grp=0 g2={}');
+        Observer.Expect('caller after', 'f={Item Code: ITEM-A} n=2 grp=0 key=Item Code,Location Code asc=No');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure ByValueTableProc_OtherTable_TwoByValueParameters()
+    var
+        Observer: Codeunit "Probe Observer";
+        Entry: Record "BVT Entry";
+        Other: Record "BVT Entry";
+        Buffer: Record "BVT Buffer";
+    begin
+        Initialize();
+        RichEntry(Entry);
+        Other.SetRange("Item Code", 'ITEM-B');
+        Observer.Observe('callee', Buffer.BothParameters(Other, Entry));
+        Observer.Observe('callee same record', Buffer.BothParameters(Entry, Entry));
+        ObserveCaller(Observer, Entry);
+        Observer.Expect('callee', 'id=0 f={} n=4 key=Entry No. asc=Yes grp=0 g2={} | id=2 f={} n=4 key=Entry No. asc=Yes grp=0 g2={}');
+        Observer.Expect('callee same record', 'id=2 f={} n=4 key=Entry No. asc=Yes grp=0 g2={} | id=2 f={} n=4 key=Entry No. asc=Yes grp=0 g2={}');
+        Observer.Expect('caller after', 'f={Item Code: ITEM-A} n=2 grp=0 key=Item Code,Location Code asc=No');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure ByValueTableProc_OtherTable_SecondParameter_FromTableProcedure()
+    var
+        Observer: Codeunit "Probe Observer";
+        Holder: Record "BVT Holder";
+    begin
+        Initialize();
+        Observer.Observe('callee', Holder.SecondParameterFromTable());
+        Observer.Expect('callee', '7 id=1 f={} n=4 key=Entry No. asc=Yes grp=0 g2={}');
         Observer.Verify();
     end;
 }

@@ -8,6 +8,9 @@
 //   from the test method and from a helper codeunit. Only the text from "An object with that ID" on is observed: the caller the text
 //   names differs between the CI and a local container with another test runner (a local BC 28.5 named the test codeunit for every
 //   kind, where the corpus pins "Test Runner - Mgt", errors/error-texts/AzErrorTexts.al:110-134), and it is not what this file asks.
+// Added (al-runner issue 10765): the same number for a missing xmlport (Run, Export, Import) and query (SaveAsXml, SaveAsCsv), for
+//   Codeunit.Run with its result used, Page.RunModal and Report.RunModal, and for every kind inside a try function (observed on a
+//   local BC 28.5).
 // Facts wanted by al-runtime-rs (assumption missing-object-emit-version-from-artifact): the number is the constant
 //   EmitVersion.CodeEmitVersion of Microsoft.Dynamics.Nav.CodeAnalysis.dll of the build's platform artifact (29022 in 29.0.54011.55816).
 // BC versions: 27.5, 28.5, 29.0
@@ -134,5 +137,144 @@ codeunit 71927 "LT P160 Emit Version"
         Observer.Expect('helper|code', 'AL:MetadataNotFound');
         ExpectMajor('helper');
         Observer.Verify();
+    end;
+
+    // The kinds and calls the tests above leave out: the number is the one of a missing codeunit of the same test.
+
+    [Test]
+    procedure MissingXmlPortQuery_SameNumber()
+    var
+        TempBlob: Codeunit "Temp Blob";
+        InS: InStream;
+        OutS: OutStream;
+        Codeunit_: Text;
+    begin
+        Initialize();
+
+        asserterror Codeunit.Run(71998);
+        Codeunit_ := ObserveMissing('codeunit');
+        TempBlob.CreateOutStream(OutS);
+        TempBlob.CreateInStream(InS);
+        asserterror Xmlport.Run(71998);
+        ObserveSame('xmlport run', Codeunit_);
+        asserterror Xmlport.Export(71998, OutS);
+        ObserveSame('xmlport export', Codeunit_);
+        asserterror Xmlport.Import(71998, InS);
+        ObserveSame('xmlport import', Codeunit_);
+        asserterror Query.SaveAsXml(71998, OutS);
+        ObserveSame('query saveasxml', Codeunit_);
+        asserterror Query.SaveAsCsv(71998, OutS);
+        ObserveSame('query saveascsv', Codeunit_);
+        ExpectMissing('codeunit');
+        ExpectSame('xmlport run');
+        ExpectSame('xmlport export');
+        ExpectSame('xmlport import');
+        ExpectSame('query saveasxml');
+        ExpectSame('query saveascsv');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure MissingObject_OtherCalls_SameNumber()
+    var
+        Codeunit_: Text;
+        Ok: Boolean;
+    begin
+        Initialize();
+
+        asserterror Codeunit.Run(71998);
+        Codeunit_ := ObserveMissing('codeunit');
+        asserterror Ok := Codeunit.Run(71998);
+        ObserveSame('codeunit guarded', Codeunit_);
+        asserterror Page.RunModal(71998);
+        ObserveSame('page runmodal', Codeunit_);
+        asserterror Report.RunModal(71998);
+        ObserveSame('report runmodal', Codeunit_);
+        ExpectMissing('codeunit');
+        ExpectSame('codeunit guarded');
+        ExpectSame('page runmodal');
+        ExpectSame('report runmodal');
+        Observer.Verify();
+    end;
+
+    // 1 codeunit, 2 table, 3 page, 4 report, 5 xmlport, 6 query.
+    [Test]
+    procedure MissingObject_InTryFunction_SameNumber()
+    var
+        Codeunit_: Text;
+        Kind: Integer;
+        Name: Text;
+    begin
+        Initialize();
+
+        asserterror Codeunit.Run(71998);
+        Codeunit_ := ObserveMissing('codeunit');
+        for Kind := 1 to 6 do begin
+            Name := 'try ' + Format(Kind);
+            Observer.Observe(Name + ' ok', Format(TryRunMissing(Kind)));
+            ObserveSame(Name, Codeunit_);
+        end;
+        ExpectMissing('codeunit');
+        for Kind := 1 to 6 do begin
+            Name := 'try ' + Format(Kind);
+            Observer.Expect(Name + ' ok', 'No');
+            ExpectSame(Name);
+        end;
+        Observer.Verify();
+    end;
+
+    [TryFunction]
+    local procedure TryRunMissing(Kind: Integer)
+    var
+        TempBlob: Codeunit "Temp Blob";
+        RR: RecordRef;
+        OutS: OutStream;
+    begin
+        case Kind of
+            1:
+                Codeunit.Run(71998);
+            2:
+                RR.Open(71998);
+            3:
+                Page.Run(71998);
+            4:
+                Report.Run(71998);
+            5:
+                Xmlport.Run(71998);
+            6:
+                begin
+                    TempBlob.CreateOutStream(OutS);
+                    Query.SaveAsXml(71998, OutS);
+                end;
+        end;
+    end;
+
+    // Observes the last error (ObserveMissing) and whether its number is `Number`.
+    local procedure ObserveSame(Name: Text; Number: Text)
+    var
+        Seen: Text;
+    begin
+        Seen := ObserveMissing(Name);
+        Observer.Observe(Name + ' same number', Format((Seen <> '') and (Seen = Number)));
+    end;
+
+    local procedure ExpectSame(Name: Text)
+    begin
+        ExpectMissing(Name);
+        Observer.Expect(Name + ' same number', 'Yes');
+    end;
+
+    local procedure ExpectMissing(Name: Text)
+    begin
+        Observer.Expect(Name + '|tail', 'An object with that ID does not exist in the current application compiled with emit version n.');
+        Observer.Expect(Name + '|code', 'AL:MetadataNotFound');
+        ExpectMajor(Name);
+    end;
+
+    local procedure Initialize()
+    var
+        Cleanup: Codeunit ALTFixtureCleanup;
+    begin
+        Cleanup.Initialize();
     end;
 }
