@@ -4,17 +4,19 @@
 // Area: how SetView reads its text: the parts, the list of conditions, the name, the keyword, the value. Each view runs on a Record, a temporary
 //   Record, a RecordRef and a RecordRef of a temporary Record, with one expected result for all four: the view, the filters, the
 //   number of rows and the first row after the call, or the text of the error. Each has a filter before the call; a raise must keep it.
+//   About 40 of the view texts are also in the older SetView files, most of them in SetViewMalformedFieldKinds.al. They stay here for the four receivers.
 // Facts:
-//   A view is VERSION(..), SORTING(..), ORDER(..) and WHERE(..), each at most once and in any order. Another word raises.
+//   A view is VERSION(..), SORTING(..), ORDER(..) and WHERE(..), in any order. A second SORTING or WHERE raises, and so does another word.
 //   WHERE is a list of any length: a name up to =, FILTER, CONST, 1 or 0 up to (, a value, then a comma or the closing parenthesis. Everything else
 //   raises "Invalid expression of type: table view.", at every place of the list and for every type of field.
-//   A name is, in this order: a number (alone or after Field), a field name, a caption of the session language, the start of a
-//   field name, the start of a caption; of several the first declared one. timestamp is the first field, and SystemId is called $systemId.
+//   A name is a number (alone or after Field), a field name or a caption of the session language. Else it is the start of a
+//   field name, and after that the start of a caption; of several the first declared one. timestamp is the first field, and SystemId is called $systemId.
 //   A condition on a name of no field is dropped, and so is such a name in SORTING.
 //   A caption is the one of the session language, or the English one where the field has none in it. Measured in English, German, French, Danish,
 //   Spanish and Dutch sessions; the system fields have captions in each of them.
 //   FILTER() is a filter written as == that keeps every row, for every type. The value of CONST is the text itself up to the first ).
-// Not here: FilterPageBuilder.SetView and the views of page, report and XMLport properties.
+// Not here: a field name that is also the caption of another field, a second ORDER or VERSION, SORTING of a FlowField,
+//   FilterPageBuilder.SetView and the views of page, report and XMLport properties.
 // BC versions: 27.5+
 
 // local object: the tests assert its field names, captions, numbers and their order.
@@ -684,7 +686,7 @@ codeunit 92992 "REC SetView Rule Tests"
 
     [Test]
     procedure SetView_Parts_RepeatedOrBad_Raise()
-    // CLAIM: a part given twice, a VERSION that is no number, an empty ORDER and an empty name in SORTING raise.
+    // CLAIM: a second WHERE or SORTING, a VERSION that is no number, an empty ORDER and an empty name in SORTING raise.
     begin
         Initialize();
         CheckKinds('WHERE(Code=FILTER(A)) WHERE(Region=FILTER(N))', 'DB:Ok: Invalid expression of type: table view.\<view> | VERSION(1) SORTING(Code) WHERE(Customer No.=FILTER(C2)) | Customer No.: C2 | 1B');
@@ -825,7 +827,7 @@ codeunit 92992 "REC SetView Rule Tests"
     end;
 
     [Test]
-    procedure SetView_Sorting_FlowFieldOrFlowFilter()
+    procedure SetView_Sorting_FlowFilter_Raises()
     // CLAIM: SORTING of a FlowFilter raises and leaves the record as it was.
     begin
         Initialize();
@@ -928,6 +930,7 @@ codeunit 92992 "REC SetView Rule Tests"
     // CLAIM: in an English session the English caption names the field and the German one names none.
     begin
         Initialize();
+        SessionLanguage := 1033;
         CheckNames('WHERE(Customer Ref=FILTER(1))', 'VERSION(1) SORTING(CustomerGroup) WHERE(Customer Ref=FILTER(1)) | Customer Ref: 1 | 13');
         CheckNames('WHERE(Customer Ref=FILTER(1),Zip=FILTER(8))', 'VERSION(1) SORTING(CustomerGroup) WHERE(Town=FILTER(8),Customer Ref=FILTER(1)) | Town: 8, Customer Ref: 1 | 13');
         CheckNames('SORTING(Customer Ref)', 'VERSION(1) SORTING(Customer Ref) |  | 31');
@@ -954,6 +957,7 @@ codeunit 92992 "REC SetView Rule Tests"
     // CLAIM: in an English session the caption names the field, and the German one of the translation file names none.
     begin
         Initialize();
+        SessionLanguage := 1033;
         CheckNames('WHERE(Supplier=FILTER(1))', 'VERSION(1) SORTING(CustomerGroup) WHERE(Supplier=FILTER(1)) | Supplier: 1 | 0');
         CheckNames('WHERE(Supplier=FILTER(1),Zip=FILTER(8))', 'VERSION(1) SORTING(CustomerGroup) WHERE(Town=FILTER(8),Supplier=FILTER(1)) | Town: 8, Supplier: 1 | 0');
         CheckNames('SORTING(Supplier)', 'VERSION(1) SORTING(Supplier) |  | 31');
@@ -1235,7 +1239,7 @@ codeunit 92992 "REC SetView Rule Tests"
     end;
 
     [Test]
-    procedure SetView_OtherNames_Spanish()
+    procedure SetView_SpanishSession_ReadsItsCaptions()
     // CLAIM: in a Spanish session a name of no field is dropped, a caption and the caption of a system field name the field, and the sentence of the error is in that language.
     begin
         Initialize();
@@ -1257,7 +1261,7 @@ codeunit 92992 "REC SetView Rule Tests"
     end;
 
     [Test]
-    procedure SetView_OtherNames_Dutch()
+    procedure SetView_DutchSession_ReadsItsCaptions()
     // CLAIM: in a Dutch session a name of no field is dropped, a caption and the caption of a system field name the field, and the sentence of the error is in that language.
     begin
         Initialize();
@@ -1279,7 +1283,7 @@ codeunit 92992 "REC SetView Rule Tests"
     end;
 
     [Test]
-    procedure SetView_OtherNames_BelgianDutch()
+    procedure SetView_BelgianDutchSession_ReadsItsCaptions()
     // CLAIM: in a BelgianDutch session a name of no field is dropped, a caption and the caption of a system field name the field, and the sentence of the error is in that language.
     begin
         Initialize();
