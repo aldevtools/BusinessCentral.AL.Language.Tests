@@ -6,7 +6,8 @@
 // codeunit 99043 (FormatRegion = 'de-DE' and none, OnPreReport and OnAfterGetRecord, Report.Run).
 // Area, one cell per line:
 //   - every report trigger, with the property and without, and after the report;
-//   - CurrReport.FormatRegion := in each trigger that has a next one, in a procedure, twice in a trigger, and for 15 regions;
+//   - CurrReport.FormatRegion := in each trigger that has a next one, in a procedure, twice in a trigger, and for 15 regions (texts and
+//     the settings they come from);
 //   - CurrReport.Language := and GlobalLanguage := in the trigger;
 //   - the start: Report.Run, RunModal, Execute, a report variable, SaveAs Xml (static, variable, variable with FormatRegion);
 //   - the source expression of a column, and the triggers of a report extension;
@@ -20,7 +21,9 @@
 //   - A new culture, set by CurrReport.FormatRegion := or by AL code, ends with the procedure or trigger that set it.
 //   - CurrReport.Language := and GlobalLanguage do not change it; the UI culture follows GlobalLanguage.
 //   - A report without the property, started from a trigger, runs in the culture of that trigger, OnInitReport included.
-// Possible Linux suspect: the texts of ReportCulture_Regions come from the culture data (ICU) of the server.
+//   - The settings of a region are not all those of .NET's own culture: da-DK has dd-MM-yyyy and HH:mm, fr-FR has U+00A0 in numbers
+//     and U+202F in currency amounts.
+// Possible Linux suspect: the cells of ReportCulture_Regions and ReportCulture_RegionSettings depend on the culture data of the server.
 // Not covered: request pages, OnPreRendering, extensions of another app, SaveAs in other formats.
 // BC versions: 27, 28, 29
 
@@ -31,6 +34,8 @@ dotnet
         type("System.DateTime"; LtRcDateTime) { }
         type("System.Double"; LtRcDouble) { }
         type("System.Globalization.CultureInfo"; LtRcCulture) { }
+        type("System.Globalization.DateTimeFormatInfo"; LtRcDateFormat) { }
+        type("System.Globalization.NumberFormatInfo"; LtRcNumberFormat) { }
     }
 }
 
@@ -91,7 +96,7 @@ codeunit 99434 "DOT ReportCulture Text"
         exit(Culture.CurrentCulture.Name + ' ' + Number.ToString() + ' ' + Dn.ToString('d') + ' ui=' + Culture.CurrentUICulture.Name);
     end;
 
-    // More of the culture: group separator, currency-free number, long date, times, spelled with <U+XXXX> outside ASCII.
+    // More of the culture: a number with group separators, a date with time, a short time and a long date, spelled with <U+XXXX> outside ASCII.
     procedure Patterns(): Text
     var
         Culture: DotNet LtRcCulture;
@@ -101,6 +106,18 @@ codeunit 99434 "DOT ReportCulture Text"
         Dn := Dn.DateTime(2023, 1, 15, 15, 4, 5);
         Number := Number.Parse('-1234567.5', Culture.InvariantCulture);
         exit(Culture.CurrentCulture.Name + ' [' + Spell(Number.ToString('N1')) + '] [' + Spell(Dn.ToString()) + '] [' + Spell(Dn.ToString('t')) + '] [' + Spell(Dn.ToString('D')) + ']');
+    end;
+
+    // The settings those texts come from.
+    procedure Settings(): Text
+    var
+        Culture: DotNet LtRcCulture;
+        Dates: DotNet LtRcDateFormat;
+        Numbers: DotNet LtRcNumberFormat;
+    begin
+        Dates := Culture.CurrentCulture.DateTimeFormat;
+        Numbers := Culture.CurrentCulture.NumberFormat;
+        exit(Culture.CurrentCulture.Name + ' [' + Spell(Dates.ShortDatePattern) + '] [' + Spell(Dates.LongDatePattern) + '] [' + Spell(Dates.ShortTimePattern) + '] [' + Spell(Dates.LongTimePattern) + '] [' + Spell(Dates.MonthDayPattern) + '] [' + Spell(Dates.YearMonthPattern) + '] [' + Spell(Numbers.NumberDecimalSeparator) + '] [' + Spell(Numbers.NumberGroupSeparator) + '] [' + Spell(Numbers.CurrencyGroupSeparator) + '] [' + Spell(Numbers.PercentGroupSeparator) + '] [' + Spell(Numbers.NegativeSign) + '] [' + Spell(Numbers.CurrencySymbol) + ']');
     end;
 
     procedure SetCulture(Name: Text)
@@ -193,9 +210,11 @@ report 99430 "DOT ReportCulture De"
             T.Add('set in OnPreReport');
         end;
         case true of
-            T.Is('region'):
+            T.Is('region'), T.Is('region settings'):
                 begin
                     CurrReport.FormatRegion := T.WantedRegion();
+                    if T.Is('region settings') then
+                        Error('%1', T.Settings());
                     Error('%1', T.Patterns());
                 end;
             T.Is('procedure'):
@@ -214,8 +233,8 @@ report 99430 "DOT ReportCulture De"
                 end;
             T.Is('language'):
                 begin
-                    CurrReport.Language := 1036;
-                    T.Add('Language 1036');
+                    CurrReport.Language := 2057;
+                    T.Add('Language 2057');
                     CurrReport.FormatRegion := 'en-GB';
                     T.Add('en-GB after it');
                 end;
@@ -307,9 +326,11 @@ report 99431 "DOT ReportCulture None"
             T.Add('set in OnPreReport');
         end;
         case true of
-            T.Is('region'):
+            T.Is('region'), T.Is('region settings'):
                 begin
                     CurrReport.FormatRegion := T.WantedRegion();
+                    if T.Is('region settings') then
+                        Error('%1', T.Settings());
                     Error('%1', T.Patterns());
                 end;
             T.Is('procedure'):
@@ -328,8 +349,8 @@ report 99431 "DOT ReportCulture None"
                 end;
             T.Is('language'):
                 begin
-                    CurrReport.Language := 1036;
-                    T.Add('Language 1036');
+                    CurrReport.Language := 2057;
+                    T.Add('Language 2057');
                     CurrReport.FormatRegion := 'en-GB';
                     T.Add('en-GB after it');
                 end;
@@ -423,9 +444,11 @@ report 99432 "DOT ReportCulture Sheet"
             T.Add('set in OnPreReport');
         end;
         case true of
-            T.Is('region'):
+            T.Is('region'), T.Is('region settings'):
                 begin
                     CurrReport.FormatRegion := T.WantedRegion();
+                    if T.Is('region settings') then
+                        Error('%1', T.Settings());
                     Error('%1', T.Patterns());
                 end;
             T.Is('procedure'):
@@ -444,8 +467,8 @@ report 99432 "DOT ReportCulture Sheet"
                 end;
             T.Is('language'):
                 begin
-                    CurrReport.Language := 1036;
-                    T.Add('Language 1036');
+                    CurrReport.Language := 2057;
+                    T.Add('Language 2057');
                     CurrReport.FormatRegion := 'en-GB';
                     T.Add('en-GB after it');
                 end;
@@ -538,9 +561,11 @@ report 99436 "DOT ReportCulture Plain"
             T.Add('set in OnPreReport');
         end;
         case true of
-            T.Is('region'):
+            T.Is('region'), T.Is('region settings'):
                 begin
                     CurrReport.FormatRegion := T.WantedRegion();
+                    if T.Is('region settings') then
+                        Error('%1', T.Settings());
                     Error('%1', T.Patterns());
                 end;
             T.Is('procedure'):
@@ -559,8 +584,8 @@ report 99436 "DOT ReportCulture Plain"
                 end;
             T.Is('language'):
                 begin
-                    CurrReport.Language := 1036;
-                    T.Add('Language 1036');
+                    CurrReport.Language := 2057;
+                    T.Add('Language 2057');
                     CurrReport.FormatRegion := 'en-GB';
                     T.Add('en-GB after it');
                 end;
@@ -681,9 +706,9 @@ codeunit 99435 "DOT ReportCulture Tests"
         Obs.Observe('none', T.Take());
     end;
 
-    local procedure ObserveRegion(Region: Text; var Obs: Codeunit "Probe Observer")
+    local procedure ObserveRegion(Mode: Text; Region: Text; var Obs: Codeunit "Probe Observer")
     begin
-        T.Start('region', Region);
+        T.Start(Mode, Region);
         ClearLastError();
         asserterror Report.Run(Report::"DOT ReportCulture None", false);
         Obs.Observe(Region, GetLastErrorText());
@@ -772,8 +797,8 @@ codeunit 99435 "DOT ReportCulture Tests"
         Obs: Codeunit "Probe Observer";
     begin
         RunBoth('language', Obs);
-        Obs.Expect('de-DE', 'OnInitReport: en-US 1234.5 1/15/2023 ui=en-US | OnPreReport: de-DE 1234,5 15.01.2023 ui=en-US | Language 1036: de-DE 1234,5 15.01.2023 ui=en-US | en-GB after it: en-GB 1234.5 15/01/2023 ui=en-US | OnPreDataItem: de-DE 1234,5 15.01.2023 ui=en-US | OnAfterGetRecord: de-DE 1234,5 15.01.2023 ui=en-US | OnAfterGetRecord: de-DE 1234,5 15.01.2023 ui=en-US | OnPostDataItem: de-DE 1234,5 15.01.2023 ui=en-US | OnPostReport: de-DE 1234,5 15.01.2023 ui=en-US | after: en-US 1234.5 1/15/2023 ui=en-US');
-        Obs.Expect('none', 'OnInitReport: en-US 1234.5 1/15/2023 ui=en-US | OnPreReport: en-US 1234.5 1/15/2023 ui=en-US | Language 1036: en-US 1234.5 1/15/2023 ui=en-US | en-GB after it: en-GB 1234.5 15/01/2023 ui=en-US | OnPreDataItem: en-US 1234.5 1/15/2023 ui=en-US | OnAfterGetRecord: en-US 1234.5 1/15/2023 ui=en-US | OnAfterGetRecord: en-US 1234.5 1/15/2023 ui=en-US | OnPostDataItem: en-US 1234.5 1/15/2023 ui=en-US | OnPostReport: en-US 1234.5 1/15/2023 ui=en-US | after: en-US 1234.5 1/15/2023 ui=en-US');
+        Obs.Expect('de-DE', 'OnInitReport: en-US 1234.5 1/15/2023 ui=en-US | OnPreReport: de-DE 1234,5 15.01.2023 ui=en-US | Language 2057: de-DE 1234,5 15.01.2023 ui=en-US | en-GB after it: en-GB 1234.5 15/01/2023 ui=en-US | OnPreDataItem: de-DE 1234,5 15.01.2023 ui=en-US | OnAfterGetRecord: de-DE 1234,5 15.01.2023 ui=en-US | OnAfterGetRecord: de-DE 1234,5 15.01.2023 ui=en-US | OnPostDataItem: de-DE 1234,5 15.01.2023 ui=en-US | OnPostReport: de-DE 1234,5 15.01.2023 ui=en-US | after: en-US 1234.5 1/15/2023 ui=en-US');
+        Obs.Expect('none', 'OnInitReport: en-US 1234.5 1/15/2023 ui=en-US | OnPreReport: en-US 1234.5 1/15/2023 ui=en-US | Language 2057: en-US 1234.5 1/15/2023 ui=en-US | en-GB after it: en-GB 1234.5 15/01/2023 ui=en-US | OnPreDataItem: en-US 1234.5 1/15/2023 ui=en-US | OnAfterGetRecord: en-US 1234.5 1/15/2023 ui=en-US | OnAfterGetRecord: en-US 1234.5 1/15/2023 ui=en-US | OnPostDataItem: en-US 1234.5 1/15/2023 ui=en-US | OnPostReport: en-US 1234.5 1/15/2023 ui=en-US | after: en-US 1234.5 1/15/2023 ui=en-US');
         Obs.Verify();
     end;
 
@@ -800,36 +825,25 @@ codeunit 99435 "DOT ReportCulture Tests"
     end;
 
     [Test]
-    procedure ReportCulture_CultureSetInCalledProcedure()
-    var
-        Obs: Codeunit "Probe Observer";
-    begin
-        RunBoth('culture in procedure', Obs);
-        Obs.Expect('de-DE', 'OnInitReport: en-US 1234.5 1/15/2023 ui=en-US | OnPreReport: de-DE 1234,5 15.01.2023 ui=en-US | in procedure: ja-JP 1234.5 2023/01/15 ui=en-US | after the procedure: de-DE 1234,5 15.01.2023 ui=en-US | OnPreDataItem: de-DE 1234,5 15.01.2023 ui=en-US | OnAfterGetRecord: de-DE 1234,5 15.01.2023 ui=en-US | OnAfterGetRecord: de-DE 1234,5 15.01.2023 ui=en-US | OnPostDataItem: de-DE 1234,5 15.01.2023 ui=en-US | OnPostReport: de-DE 1234,5 15.01.2023 ui=en-US | after: en-US 1234.5 1/15/2023 ui=en-US');
-        Obs.Expect('none', 'OnInitReport: en-US 1234.5 1/15/2023 ui=en-US | OnPreReport: en-US 1234.5 1/15/2023 ui=en-US | in procedure: ja-JP 1234.5 2023/01/15 ui=en-US | after the procedure: en-US 1234.5 1/15/2023 ui=en-US | OnPreDataItem: en-US 1234.5 1/15/2023 ui=en-US | OnAfterGetRecord: en-US 1234.5 1/15/2023 ui=en-US | OnAfterGetRecord: en-US 1234.5 1/15/2023 ui=en-US | OnPostDataItem: en-US 1234.5 1/15/2023 ui=en-US | OnPostReport: en-US 1234.5 1/15/2023 ui=en-US | after: en-US 1234.5 1/15/2023 ui=en-US');
-        Obs.Verify();
-    end;
-
-    [Test]
     procedure ReportCulture_Regions()
     var
         Obs: Codeunit "Probe Observer";
     begin
-        ObserveRegion('de-DE', Obs);
-        ObserveRegion('en-GB', Obs);
-        ObserveRegion('en-AU', Obs);
-        ObserveRegion('en-US', Obs);
-        ObserveRegion('fr-FR', Obs);
-        ObserveRegion('de-CH', Obs);
-        ObserveRegion('de-AT', Obs);
-        ObserveRegion('ja-JP', Obs);
-        ObserveRegion('es-ES', Obs);
-        ObserveRegion('da-DK', Obs);
-        ObserveRegion('nl-NL', Obs);
-        ObserveRegion('it-IT', Obs);
-        ObserveRegion('sv-SE', Obs);
-        ObserveRegion('nb-NO', Obs);
-        ObserveRegion('pt-BR', Obs);
+        ObserveRegion('region', 'de-DE', Obs);
+        ObserveRegion('region', 'en-GB', Obs);
+        ObserveRegion('region', 'en-AU', Obs);
+        ObserveRegion('region', 'en-US', Obs);
+        ObserveRegion('region', 'fr-FR', Obs);
+        ObserveRegion('region', 'de-CH', Obs);
+        ObserveRegion('region', 'de-AT', Obs);
+        ObserveRegion('region', 'ja-JP', Obs);
+        ObserveRegion('region', 'es-ES', Obs);
+        ObserveRegion('region', 'da-DK', Obs);
+        ObserveRegion('region', 'nl-NL', Obs);
+        ObserveRegion('region', 'it-IT', Obs);
+        ObserveRegion('region', 'sv-SE', Obs);
+        ObserveRegion('region', 'nb-NO', Obs);
+        ObserveRegion('region', 'pt-BR', Obs);
         Obs.Expect('de-DE', 'de-DE [-1.234.567,5] [15.01.2023 15:04:05] [15:04] [Sonntag, 15. Januar 2023]');
         Obs.Expect('en-GB', 'en-GB [-1,234,567.5] [15/01/2023 15:04:05] [15:04] [15 January 2023]');
         Obs.Expect('en-AU', 'en-AU [-1,234,567.5] [15/1/2023 3:04:05 pm] [3:04 pm] [Sunday 15 January 2023]');
@@ -845,6 +859,44 @@ codeunit 99435 "DOT ReportCulture Tests"
         Obs.Expect('sv-SE', 'sv-SE [-1<U+00A0>234<U+00A0>567,5] [2023-01-15 15:04:05] [15:04] [den 15 januari 2023]');
         Obs.Expect('nb-NO', 'nb-NO [-1<U+00A0>234<U+00A0>567,5] [15.01.2023 15:04:05] [15:04] [s<U+00F8>ndag 15. januar 2023]');
         Obs.Expect('pt-BR', 'pt-BR [-1.234.567,5] [15/01/2023 15:04:05] [15:04] [domingo, 15 de janeiro de 2023]');
+        Obs.Verify();
+    end;
+
+    [Test]
+    procedure ReportCulture_RegionSettings()
+    var
+        Obs: Codeunit "Probe Observer";
+    begin
+        ObserveRegion('region settings', 'de-DE', Obs);
+        ObserveRegion('region settings', 'en-GB', Obs);
+        ObserveRegion('region settings', 'en-AU', Obs);
+        ObserveRegion('region settings', 'en-US', Obs);
+        ObserveRegion('region settings', 'fr-FR', Obs);
+        ObserveRegion('region settings', 'de-CH', Obs);
+        ObserveRegion('region settings', 'de-AT', Obs);
+        ObserveRegion('region settings', 'ja-JP', Obs);
+        ObserveRegion('region settings', 'es-ES', Obs);
+        ObserveRegion('region settings', 'da-DK', Obs);
+        ObserveRegion('region settings', 'nl-NL', Obs);
+        ObserveRegion('region settings', 'it-IT', Obs);
+        ObserveRegion('region settings', 'sv-SE', Obs);
+        ObserveRegion('region settings', 'nb-NO', Obs);
+        ObserveRegion('region settings', 'pt-BR', Obs);
+        Obs.Expect('de-DE', 'de-DE [dd.MM.yyyy] [dddd, d. MMMM yyyy] [HH:mm] [HH:mm:ss] [d. MMMM] [MMMM yyyy] [,] [.] [.] [.] [-] [<U+20AC>]');
+        Obs.Expect('en-GB', 'en-GB [dd/MM/yyyy] [dd MMMM yyyy] [HH:mm] [HH:mm:ss] [d MMMM] [MMMM yyyy] [.] [,] [,] [,] [-] [<U+00A3>]');
+        Obs.Expect('en-AU', 'en-AU [d/M/yyyy] [dddd d MMMM yyyy] [h:mm tt] [h:mm:ss tt] [d MMMM] [MMMM yyyy] [.] [,] [,] [,] [-] [$]');
+        Obs.Expect('en-US', 'en-US [M/d/yyyy] [dddd, MMMM d, yyyy] [h:mm tt] [h:mm:ss tt] [MMMM d] [MMMM yyyy] [.] [,] [,] [,] [-] [$]');
+        Obs.Expect('fr-FR', 'fr-FR [dd/MM/yyyy] [dddd d MMMM yyyy] [HH:mm] [HH:mm:ss] [d MMMM] [MMMM yyyy] [,] [<U+00A0>] [<U+202F>] [<U+202F>] [-] [<U+20AC>]');
+        Obs.Expect('de-CH', 'de-CH [dd.MM.yyyy] [dddd, d. MMMM yyyy] [HH:mm] [HH:mm:ss] [d. MMMM] [MMMM yyyy] [.] [<U+2019>] [<U+2019>] [<U+2019>] [-] [CHF]');
+        Obs.Expect('de-AT', 'de-AT [dd.MM.yyyy] [dddd, d. MMMM yyyy] [HH:mm] [HH:mm:ss] [d. MMMM] [MMMM yyyy] [,] [<U+00A0>] [.] [<U+00A0>] [-] [<U+20AC>]');
+        Obs.Expect('ja-JP', 'ja-JP [yyyy/MM/dd] [yyyy<U+5E74>M<U+6708>d<U+65E5>dddd] [H:mm] [H:mm:ss] [M<U+6708>d<U+65E5>] [yyyy<U+5E74>M<U+6708>] [.] [,] [,] [,] [-] [<U+FFE5>]');
+        Obs.Expect('es-ES', 'es-ES [dd/MM/yyyy] [dddd, d ''de'' MMMM ''de'' yyyy] [H:mm] [H:mm:ss] [d ''de'' MMMM] [MMMM ''de'' yyyy] [,] [.] [.] [.] [-] [<U+20AC>]');
+        Obs.Expect('da-DK', 'da-DK [dd-MM-yyyy] [dddd ''den'' d. MMMM yyyy] [HH:mm] [HH:mm:ss] [d. MMMM] [MMMM yyyy] [,] [.] [.] [.] [-] [kr.]');
+        Obs.Expect('nl-NL', 'nl-NL [d-M-yyyy] [dddd d MMMM yyyy] [HH:mm] [HH:mm:ss] [d MMMM] [MMMM yyyy] [,] [.] [.] [.] [-] [<U+20AC>]');
+        Obs.Expect('it-IT', 'it-IT [dd/MM/yyyy] [dddd d MMMM yyyy] [HH:mm] [HH:mm:ss] [d MMMM] [MMMM yyyy] [,] [.] [.] [.] [-] [<U+20AC>]');
+        Obs.Expect('sv-SE', 'sv-SE [yyyy-MM-dd] [''den ''d MMMM yyyy] [HH:mm] [HH:mm:ss] [d MMMM] [MMMM yyyy] [,] [<U+00A0>] [<U+00A0>] [<U+00A0>] [-] [kr]');
+        Obs.Expect('nb-NO', 'nb-NO [dd.MM.yyyy] [dddd d. MMMM yyyy] [HH:mm] [HH:mm:ss] [d. MMMM] [MMMM yyyy] [,] [<U+00A0>] [<U+00A0>] [<U+00A0>] [-] [kr]');
+        Obs.Expect('pt-BR', 'pt-BR [dd/MM/yyyy] [dddd, d ''de'' MMMM ''de'' yyyy] [HH:mm] [HH:mm:ss] [d ''de'' MMMM] [MMMM ''de'' yyyy] [,] [.] [.] [.] [-] [R$]');
         Obs.Verify();
     end;
 
@@ -883,8 +935,6 @@ codeunit 99435 "DOT ReportCulture Tests"
     var
         Obs: Codeunit "Probe Observer";
         Sheet: Report "DOT ReportCulture Sheet";
-        Sheet2: Report "DOT ReportCulture Sheet";
-        Plain: Report "DOT ReportCulture Plain";
         TempBlob: Codeunit "Temp Blob";
         OutStr: OutStream;
     begin
@@ -899,29 +949,19 @@ codeunit 99435 "DOT ReportCulture Tests"
         Sheet.SaveAs('', ReportFormat::Xml, OutStr);
         Obs.Observe('variable', T.Take());
         T.Start('triggers', '');
-        Sheet2.FormatRegion := 'en-GB';
-        Sheet2.SaveAs('', ReportFormat::Xml, OutStr);
-        Obs.Observe('variable, en-GB', T.Take());
-        T.Start('triggers', '');
         Report.SaveAs(Report::"DOT ReportCulture Plain", '', ReportFormat::Xml, OutStr);
         Obs.Observe('no property', T.Take());
         T.Start('set OnPreReport', '');
         Report.SaveAs(Report::"DOT ReportCulture Plain", '', ReportFormat::Xml, OutStr);
         Obs.Observe('no property, setter', T.Take());
-        T.Start('triggers', '');
-        Plain.FormatRegion := 'de-DE';
-        Plain.SaveAs('', ReportFormat::Xml, OutStr);
-        Obs.Observe('no property, variable de-DE', T.Take());
         T.Start('', '');
         T.Add('after');
         Obs.Observe('after', T.Take());
         Obs.Expect('static', 'OnInitReport: en-US 1234.5 1/15/2023 ui=en-US | OnPreReport: de-DE 1234,5 15.01.2023 ui=en-US | OnPreDataItem: de-DE 1234,5 15.01.2023 ui=en-US | OnAfterGetRecord: de-DE 1234,5 15.01.2023 ui=en-US | column: de-DE 1234,5 15.01.2023 ui=en-US | OnAfterGetRecord: de-DE 1234,5 15.01.2023 ui=en-US | column: de-DE 1234,5 15.01.2023 ui=en-US | OnPostDataItem: de-DE 1234,5 15.01.2023 ui=en-US | OnPostReport: de-DE 1234,5 15.01.2023 ui=en-US');
         Obs.Expect('static, setter', 'OnInitReport: en-US 1234.5 1/15/2023 ui=en-US | OnPreReport: de-DE 1234,5 15.01.2023 ui=en-US | set in OnPreReport: en-GB 1234.5 15/01/2023 ui=en-US | OnPreDataItem: de-DE 1234,5 15.01.2023 ui=en-US | OnAfterGetRecord: de-DE 1234,5 15.01.2023 ui=en-US | column: de-DE 1234,5 15.01.2023 ui=en-US | OnAfterGetRecord: de-DE 1234,5 15.01.2023 ui=en-US | column: de-DE 1234,5 15.01.2023 ui=en-US | OnPostDataItem: de-DE 1234,5 15.01.2023 ui=en-US | OnPostReport: de-DE 1234,5 15.01.2023 ui=en-US');
         Obs.Expect('variable', 'OnInitReport: en-US 1234.5 1/15/2023 ui=en-US | OnPreReport: de-DE 1234,5 15.01.2023 ui=en-US | OnPreDataItem: de-DE 1234,5 15.01.2023 ui=en-US | OnAfterGetRecord: de-DE 1234,5 15.01.2023 ui=en-US | column: de-DE 1234,5 15.01.2023 ui=en-US | OnAfterGetRecord: de-DE 1234,5 15.01.2023 ui=en-US | column: de-DE 1234,5 15.01.2023 ui=en-US | OnPostDataItem: de-DE 1234,5 15.01.2023 ui=en-US | OnPostReport: de-DE 1234,5 15.01.2023 ui=en-US');
-        Obs.Expect('variable, en-GB', 'OnInitReport: en-US 1234.5 1/15/2023 ui=en-US | OnPreReport: en-GB 1234.5 15/01/2023 ui=en-US | OnPreDataItem: en-GB 1234.5 15/01/2023 ui=en-US | OnAfterGetRecord: en-GB 1234.5 15/01/2023 ui=en-US | column: en-GB 1234.5 15/01/2023 ui=en-US | OnAfterGetRecord: en-GB 1234.5 15/01/2023 ui=en-US | column: en-GB 1234.5 15/01/2023 ui=en-US | OnPostDataItem: en-GB 1234.5 15/01/2023 ui=en-US | OnPostReport: en-GB 1234.5 15/01/2023 ui=en-US');
         Obs.Expect('no property', 'OnInitReport: en-US 1234.5 1/15/2023 ui=en-US | OnPreReport: en-US 1234.5 1/15/2023 ui=en-US | ext OnPreReport: en-US 1234.5 1/15/2023 ui=en-US | OnPreDataItem: en-US 1234.5 1/15/2023 ui=en-US | ext OnBeforeAfterGetRecord: en-US 1234.5 1/15/2023 ui=en-US | OnAfterGetRecord: en-US 1234.5 1/15/2023 ui=en-US | ext OnAfterAfterGetRecord: en-US 1234.5 1/15/2023 ui=en-US | column: en-US 1234.5 1/15/2023 ui=en-US | column: en-US 1234.5 1/15/2023 ui=en-US | ext OnBeforeAfterGetRecord: en-US 1234.5 1/15/2023 ui=en-US | OnAfterGetRecord: en-US 1234.5 1/15/2023 ui=en-US | ext OnAfterAfterGetRecord: en-US 1234.5 1/15/2023 ui=en-US | column: en-US 1234.5 1/15/2023 ui=en-US | column: en-US 1234.5 1/15/2023 ui=en-US | OnPostDataItem: en-US 1234.5 1/15/2023 ui=en-US | OnPostReport: en-US 1234.5 1/15/2023 ui=en-US | ext OnPostReport: en-US 1234.5 1/15/2023 ui=en-US');
         Obs.Expect('no property, setter', 'OnInitReport: en-US 1234.5 1/15/2023 ui=en-US | OnPreReport: en-US 1234.5 1/15/2023 ui=en-US | set in OnPreReport: en-GB 1234.5 15/01/2023 ui=en-US | ext OnPreReport: en-US 1234.5 1/15/2023 ui=en-US | OnPreDataItem: en-US 1234.5 1/15/2023 ui=en-US | ext OnBeforeAfterGetRecord: en-US 1234.5 1/15/2023 ui=en-US | OnAfterGetRecord: en-US 1234.5 1/15/2023 ui=en-US | ext OnAfterAfterGetRecord: en-US 1234.5 1/15/2023 ui=en-US | column: en-US 1234.5 1/15/2023 ui=en-US | column: en-US 1234.5 1/15/2023 ui=en-US | ext OnBeforeAfterGetRecord: en-US 1234.5 1/15/2023 ui=en-US | OnAfterGetRecord: en-US 1234.5 1/15/2023 ui=en-US | ext OnAfterAfterGetRecord: en-US 1234.5 1/15/2023 ui=en-US | column: en-US 1234.5 1/15/2023 ui=en-US | column: en-US 1234.5 1/15/2023 ui=en-US | OnPostDataItem: en-US 1234.5 1/15/2023 ui=en-US | OnPostReport: en-US 1234.5 1/15/2023 ui=en-US | ext OnPostReport: en-US 1234.5 1/15/2023 ui=en-US');
-        Obs.Expect('no property, variable de-DE', 'OnInitReport: en-US 1234.5 1/15/2023 ui=en-US | OnPreReport: de-DE 1234,5 15.01.2023 ui=en-US | ext OnPreReport: de-DE 1234,5 15.01.2023 ui=en-US | OnPreDataItem: de-DE 1234,5 15.01.2023 ui=en-US | ext OnBeforeAfterGetRecord: de-DE 1234,5 15.01.2023 ui=en-US | OnAfterGetRecord: de-DE 1234,5 15.01.2023 ui=en-US | ext OnAfterAfterGetRecord: de-DE 1234,5 15.01.2023 ui=en-US | column: de-DE 1234,5 15.01.2023 ui=en-US | column: de-DE 1234,5 15.01.2023 ui=en-US | ext OnBeforeAfterGetRecord: de-DE 1234,5 15.01.2023 ui=en-US | OnAfterGetRecord: de-DE 1234,5 15.01.2023 ui=en-US | ext OnAfterAfterGetRecord: de-DE 1234,5 15.01.2023 ui=en-US | column: de-DE 1234,5 15.01.2023 ui=en-US | column: de-DE 1234,5 15.01.2023 ui=en-US | OnPostDataItem: de-DE 1234,5 15.01.2023 ui=en-US | OnPostReport: de-DE 1234,5 15.01.2023 ui=en-US | ext OnPostReport: de-DE 1234,5 15.01.2023 ui=en-US');
         Obs.Expect('after', 'after: en-US 1234.5 1/15/2023 ui=en-US');
         Obs.Verify();
     end;
@@ -949,6 +989,40 @@ codeunit 99435 "DOT ReportCulture Tests"
     end;
 
     [Test]
+    procedure ReportCulture_SaveAsXml_RegionOfTheVariable()
+    var
+        Obs: Codeunit "Probe Observer";
+        Plain: Report "DOT ReportCulture Plain";
+        TempBlob: Codeunit "Temp Blob";
+        OutStr: OutStream;
+    begin
+        TempBlob.CreateOutStream(OutStr);
+        T.Start('triggers', '');
+        Plain.FormatRegion := 'de-DE';
+        Plain.SaveAs('', ReportFormat::Xml, OutStr);
+        Obs.Observe('no property, variable de-DE', T.Take());
+        Obs.Expect('no property, variable de-DE', 'OnInitReport: en-US 1234.5 1/15/2023 ui=en-US | OnPreReport: de-DE 1234,5 15.01.2023 ui=en-US | ext OnPreReport: de-DE 1234,5 15.01.2023 ui=en-US | OnPreDataItem: de-DE 1234,5 15.01.2023 ui=en-US | ext OnBeforeAfterGetRecord: de-DE 1234,5 15.01.2023 ui=en-US | OnAfterGetRecord: de-DE 1234,5 15.01.2023 ui=en-US | ext OnAfterAfterGetRecord: de-DE 1234,5 15.01.2023 ui=en-US | column: de-DE 1234,5 15.01.2023 ui=en-US | column: de-DE 1234,5 15.01.2023 ui=en-US | ext OnBeforeAfterGetRecord: de-DE 1234,5 15.01.2023 ui=en-US | OnAfterGetRecord: de-DE 1234,5 15.01.2023 ui=en-US | ext OnAfterAfterGetRecord: de-DE 1234,5 15.01.2023 ui=en-US | column: de-DE 1234,5 15.01.2023 ui=en-US | column: de-DE 1234,5 15.01.2023 ui=en-US | OnPostDataItem: de-DE 1234,5 15.01.2023 ui=en-US | OnPostReport: de-DE 1234,5 15.01.2023 ui=en-US | ext OnPostReport: de-DE 1234,5 15.01.2023 ui=en-US');
+        Obs.Verify();
+    end;
+
+    [Test]
+    procedure ReportCulture_SaveAsXml_VariableRegionReplacesTheProperty()
+    var
+        Obs: Codeunit "Probe Observer";
+        Sheet: Report "DOT ReportCulture Sheet";
+        TempBlob: Codeunit "Temp Blob";
+        OutStr: OutStream;
+    begin
+        TempBlob.CreateOutStream(OutStr);
+        T.Start('triggers', '');
+        Sheet.FormatRegion := 'en-GB';
+        Sheet.SaveAs('', ReportFormat::Xml, OutStr);
+        Obs.Observe('variable, en-GB', T.Take());
+        Obs.Expect('variable, en-GB', 'OnInitReport: en-US 1234.5 1/15/2023 ui=en-US | OnPreReport: en-GB 1234.5 15/01/2023 ui=en-US | OnPreDataItem: en-GB 1234.5 15/01/2023 ui=en-US | OnAfterGetRecord: en-GB 1234.5 15/01/2023 ui=en-US | column: en-GB 1234.5 15/01/2023 ui=en-US | OnAfterGetRecord: en-GB 1234.5 15/01/2023 ui=en-US | column: en-GB 1234.5 15/01/2023 ui=en-US | OnPostDataItem: en-GB 1234.5 15/01/2023 ui=en-US | OnPostReport: en-GB 1234.5 15/01/2023 ui=en-US');
+        Obs.Verify();
+    end;
+
+    [Test]
     procedure ReportCulture_GlobalLanguage()
     var
         Obs: Codeunit "Probe Observer";
@@ -960,6 +1034,17 @@ codeunit 99435 "DOT ReportCulture Tests"
         GlobalLanguage(Before);
         Obs.Expect('de-DE', 'OnInitReport: en-US 1234.5 1/15/2023 ui=fr-FR | OnPreReport: de-DE 1234,5 15.01.2023 ui=fr-FR | OnPreDataItem: de-DE 1234,5 15.01.2023 ui=fr-FR | OnAfterGetRecord: de-DE 1234,5 15.01.2023 ui=fr-FR | OnAfterGetRecord: de-DE 1234,5 15.01.2023 ui=fr-FR | OnPostDataItem: de-DE 1234,5 15.01.2023 ui=fr-FR | OnPostReport: de-DE 1234,5 15.01.2023 ui=fr-FR | after: en-US 1234.5 1/15/2023 ui=fr-FR');
         Obs.Expect('none', 'OnInitReport: en-US 1234.5 1/15/2023 ui=fr-FR | OnPreReport: en-US 1234.5 1/15/2023 ui=fr-FR | OnPreDataItem: en-US 1234.5 1/15/2023 ui=fr-FR | OnAfterGetRecord: en-US 1234.5 1/15/2023 ui=fr-FR | OnAfterGetRecord: en-US 1234.5 1/15/2023 ui=fr-FR | OnPostDataItem: en-US 1234.5 1/15/2023 ui=fr-FR | OnPostReport: en-US 1234.5 1/15/2023 ui=fr-FR | after: en-US 1234.5 1/15/2023 ui=fr-FR');
+        Obs.Verify();
+    end;
+
+    [Test]
+    procedure ReportCulture_CultureSetInCalledProcedure()
+    var
+        Obs: Codeunit "Probe Observer";
+    begin
+        RunBoth('culture in procedure', Obs);
+        Obs.Expect('de-DE', 'OnInitReport: en-US 1234.5 1/15/2023 ui=en-US | OnPreReport: de-DE 1234,5 15.01.2023 ui=en-US | in procedure: ja-JP 1234.5 2023/01/15 ui=en-US | after the procedure: de-DE 1234,5 15.01.2023 ui=en-US | OnPreDataItem: de-DE 1234,5 15.01.2023 ui=en-US | OnAfterGetRecord: de-DE 1234,5 15.01.2023 ui=en-US | OnAfterGetRecord: de-DE 1234,5 15.01.2023 ui=en-US | OnPostDataItem: de-DE 1234,5 15.01.2023 ui=en-US | OnPostReport: de-DE 1234,5 15.01.2023 ui=en-US | after: en-US 1234.5 1/15/2023 ui=en-US');
+        Obs.Expect('none', 'OnInitReport: en-US 1234.5 1/15/2023 ui=en-US | OnPreReport: en-US 1234.5 1/15/2023 ui=en-US | in procedure: ja-JP 1234.5 2023/01/15 ui=en-US | after the procedure: en-US 1234.5 1/15/2023 ui=en-US | OnPreDataItem: en-US 1234.5 1/15/2023 ui=en-US | OnAfterGetRecord: en-US 1234.5 1/15/2023 ui=en-US | OnAfterGetRecord: en-US 1234.5 1/15/2023 ui=en-US | OnPostDataItem: en-US 1234.5 1/15/2023 ui=en-US | OnPostReport: en-US 1234.5 1/15/2023 ui=en-US | after: en-US 1234.5 1/15/2023 ui=en-US');
         Obs.Verify();
     end;
 }
