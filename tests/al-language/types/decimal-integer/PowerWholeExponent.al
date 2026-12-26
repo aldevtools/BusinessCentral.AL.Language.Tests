@@ -9,8 +9,8 @@
 //     0, but the values are 8.67361738E-19 and 4.33680869E-19 (codeunit 75019, ResultsBelowOneDigit), and the last digit of 0.595^9
 //     follows from products of 18 digits, not of 18 decimals (codeunit 75016, Small_1 and Small_2);
 //   - a product is first a .NET Decimal (28 decimals at most, rounded) and only then kept to 18 digits: 1.00000047437854083^2 is
-//     1.0000009487573067, the exact square 1.0000009487573066949999999991889 rounded once would end in 669 (TwoRoundings). So
-//     0.5^101 and -0.5^101 are 0 (NegativeUnderflow), and below 1 the cut at 28 decimals decides the last digits (ProductsPast28Decimals);
+//     1.0000009487573067, the exact square 1.0000009487573066949999999999770889 rounded once would end in 669 (TwoRoundings). So
+//     0.5^101 and -0.5^101 are 0 (PositiveUnderflow, NegativeUnderflow), and below 1 the cut at 28 decimals decides the last digits (ProductsPast28Decimals);
 //   - there is no limit at 10000: 1.0001^10001 and 1.0000000001^2147483646 are 18-digit products too;
 //   - from 2147483647 on, and for every negative or fractional exponent, BC answers a double of 15 significant digits
 //     (1.0000000001^2147483647 is 1.23954996520806, 6^-2 is 0.0277777777777778);
@@ -22,8 +22,10 @@
 //     in an en-US session, not -0.5, so the formula of the report does not overflow in Power.
 //   - Integer, BigInteger and Byte arguments, literals and variables give the values of Decimal variables; a base or an exponent of
 //     more than 18 digits is kept to 18 first, so 100.00000000000000000001 is a whole exponent, and 2147483646.9999999999 is 2147483647 (codeunit 75019).
+//     The source of the base decides how: a literal is rounded, a text read with Evaluate(B, BaseText, 9) is cut (EighteenDigitsBySource).
 //   Measured on a local BC 27.5, 28.5 and 29.0 (Linux, W1, en-US session): the first 34 probe tests gave the same readings on the
-//   three versions, so they hold on every version with no version guard; the 17 tests of AL Runner issue 11615 on a local BC 28.5.
+//   three versions, so they hold on every version with no version guard; the 17 tests of AL Runner issue 11615 and
+//   the last two tests, PositiveUnderflow and EighteenDigitsBySource, on a local BC 28.5.
 // BC versions: 27, 28, 29
 codeunit 75014 "LT PW Helper"
 {
@@ -595,7 +597,7 @@ codeunit 75016 "LT PW Steps And Range"
         Observer.Verify();
     end;
 
-    // The exact square is 1.0000009487573066949999999991889: rounded once at 18 digits it ends in 669, rounded at 28 digits first in 670.
+    // The exact square is 1.0000009487573066949999999999770889: rounded once at 18 digits it ends in 669, rounded at 28 digits first in 670.
     [Test]
     procedure TwoRoundings()
     var
@@ -1530,5 +1532,64 @@ codeunit 75019 "LT PW Chain"
         if TryShow(Value, Result) then
             exit(Result);
         exit('ERR ' + GetLastErrorCode() + ' | ' + GetLastErrorText());
+    end;
+
+    // 0.5^94 still rounds up to the last of the 28 decimals of a .NET Decimal, 0.5^95 rounds to 0. Negative base: NegativeUnderflow.
+    [Test]
+    procedure PositiveUnderflow()
+    var
+        Observer: Codeunit "Probe Observer";
+        D: Decimal;
+        R: Decimal;
+    begin
+        D := 0.5;
+        Observer.Observe('0.5^61', Shown(Power(D, 61)));
+        Observer.Observe('0.5^61 = 0', Format(Power(D, 61) = 0, 0, 9));
+        Observer.Observe('0.5^92 = 0', Format(Power(D, 92) = 0, 0, 9));
+        Observer.Observe('0.5^93 = 0', Format(Power(D, 93) = 0, 0, 9));
+        Observer.Observe('0.5^94 = 0', Format(Power(D, 94) = 0, 0, 9));
+        Observer.Observe('0.5^95 = 0', Format(Power(D, 95) = 0, 0, 9));
+        Observer.Observe('0.5^101', Shown(Power(D, 101)));
+        Observer.Observe('0.5^101 = 0', Format(Power(D, 101) = 0, 0, 9));
+        R := Power(D, 101);
+        Observer.Observe('0.5^101 plus 1', Shown(R + 1));
+        Observer.Expect('0.5^61', '0');
+        Observer.Expect('0.5^61 = 0', 'false');
+        Observer.Expect('0.5^92 = 0', 'false');
+        Observer.Expect('0.5^93 = 0', 'false');
+        Observer.Expect('0.5^94 = 0', 'false');
+        Observer.Expect('0.5^95 = 0', 'true');
+        Observer.Expect('0.5^101', '0');
+        Observer.Expect('0.5^101 = 0', 'true');
+        Observer.Expect('0.5^101 plus 1', '1');
+        Observer.Verify();
+    end;
+
+    // The same digits as a base of Power(B, 1), by the way they reach it.
+    [Test]
+    procedure EighteenDigitsBySource()
+    var
+        Observer: Codeunit "Probe Observer";
+        D: Decimal;
+        E: Decimal;
+    begin
+        Observer.Observe('literal', Shown(Power(0.1234567890123456789, 1)));
+        D := 0.1234567890123456789;
+        Observer.Observe('variable from a literal', Shown(Power(D, 1)));
+        Evaluate(E, '0.1234567890123456789', 9);
+        Observer.Observe('variable from Evaluate', Shown(Power(E, 1)));
+        Observer.Observe('negative literal', Shown(Power(-0.1234567890123456789, 1)));
+        Evaluate(E, '-0.1234567890123456789', 9);
+        Observer.Observe('negative from Evaluate', Shown(Power(E, 1)));
+        Observer.Observe('literal below the half', Shown(Power(0.1234567890123456784, 1)));
+        Observer.Observe('literal at the half', Shown(Power(0.1234567890123456785, 1)));
+        Observer.Expect('literal', '0.123456789012345679');
+        Observer.Expect('variable from a literal', '0.123456789012345679');
+        Observer.Expect('variable from Evaluate', '0.123456789012345678');
+        Observer.Expect('negative literal', '-0.123456789012345679');
+        Observer.Expect('negative from Evaluate', '-0.123456789012345678');
+        Observer.Expect('literal below the half', '0.123456789012345678');
+        Observer.Expect('literal at the half', '0.123456789012345679');
+        Observer.Verify();
     end;
 }
