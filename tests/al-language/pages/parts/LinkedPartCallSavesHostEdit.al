@@ -52,7 +52,7 @@
 //   matching rows, other than 1, 2 and 60; 2 matching rows only without non-matching ones; 60 only together with them; with no matching row,
 //   non-matching rows other than two on one side or two on each side); with rows in the part table, Close with no part call; with other rows
 //   and one matching row, anything but Value() after OpenEdit; in the FactBoxes, calls other than Visible(), and with rows in the
-//   table a matching row and the OpenNew + New() route; host or part page triggers; a host opened in another way (OpenView,
+//   table a matching row, rows sorting before the linked value and the OpenNew + New() route; host or part page triggers; a host opened in another way (OpenView,
 //   Page.Run under Trap, RunModal); host page types other than ListPlus, Card and Document; a second call on the part (other than the `shown` read); a failing
 //   save at the call; page extensions and subscribers.
 // BC versions: 27-29
