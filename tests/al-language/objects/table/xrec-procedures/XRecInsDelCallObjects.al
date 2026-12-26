@@ -1,5 +1,6 @@
 // al-runner issue 6924: the xRec that a procedure or a Validate reads in an insert or delete trigger, for each way the
 // Insert or Delete can be called. Each test records xRec.Serial at the reader.
+// singleinstance-shared-on-purpose: four test codeunits use LT XIDC Mode, and every test sets all of its variables (Start, SetEarly) first.
 codeunit 89564 "LT XIDC Mode"
 {
     SingleInstance = true;
