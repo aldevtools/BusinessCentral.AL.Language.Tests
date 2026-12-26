@@ -10,6 +10,7 @@ Session, Company, User, NavApp, IsolatedStorage, TaskScheduler, StartSession and
 - `company/`: Company and CompanyName (6 AL files).
 - `isolated-storage/`: IsolatedStorage and encryption (9 AL files).
 - `session/`: Session, User and system functions (11 AL files).
+- `transaction-type/`: Database.CurrentTransactionType across a Commit, a test method, a rollback and an Update report, in the states beside the cells of the area folder (1 AL file).
 - `system-application/`: System Application codeunits used from tests (2 AL files).
 
 A new topic gets a line here in the same pull request (standing rule 8 in CONTRIBUTING.md).
