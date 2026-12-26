@@ -10,6 +10,7 @@
 // The `EveryTimeTail` tests (al-runner issue 10765) cross the three date forms and five dates that do not exist (month 00, month 13,
 //   02/30, day 00, day 32) with nine texts after the date (12:00 PM, 12:00 AM, 1:20 AM, 13:00 PM, two blanks, 23:59:59, 25:00, noon, T12:00), for both
 //   targets and both call forms, without a number and with number 0.
+//   They are full matrices, so some cells of 01/04/25 into a Date are also in `Date_WithTime_NoNumber_Return` and `Date_WithTime_Number0_Return`.
 // Settings: date texts are read with the session's regional settings and DateTime texts in the session's time zone. The test
 //   `Settings_OfTheSession` records them (the format of a known date and DateTime, GlobalLanguage, WindowsLanguage); every other
 //   cell holds only under these settings.
@@ -590,6 +591,7 @@ codeunit 74074 "FE ShortUsDate Tests"
 
     [Test]
     procedure Date_TwoDigits_EveryTimeTail_ResultUsed()
+    // CLAIM: Evaluate of a MM/DD/YY date, alone and with each of nine texts after it, into a Date, with its result used; no number and number 0 answer the same.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -610,6 +612,7 @@ codeunit 74074 "FE ShortUsDate Tests"
 
     [Test]
     procedure Date_TwoDigits_EveryTimeTail_Statement()
+    // CLAIM: Evaluate of a MM/DD/YY date, alone and with each of nine texts after it, into a Date, as a statement; no number and number 0 answer the same.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -630,6 +633,7 @@ codeunit 74074 "FE ShortUsDate Tests"
 
     [Test]
     procedure DateTime_TwoDigits_EveryTimeTail_ResultUsed()
+    // CLAIM: Evaluate of a MM/DD/YY date, alone and with each of nine texts after it, into a DateTime, with its result used; no number and number 0 answer the same.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -650,6 +654,7 @@ codeunit 74074 "FE ShortUsDate Tests"
 
     [Test]
     procedure DateTime_TwoDigits_EveryTimeTail_Statement()
+    // CLAIM: Evaluate of a MM/DD/YY date, alone and with each of nine texts after it, into a DateTime, as a statement; no number and number 0 answer the same.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -670,6 +675,7 @@ codeunit 74074 "FE ShortUsDate Tests"
 
     [Test]
     procedure Date_OneDigit_EveryTimeTail_ResultUsed()
+    // CLAIM: Evaluate of a M/D/YY date, alone and with each of nine texts after it, into a Date, with its result used; no number and number 0 answer the same.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -690,6 +696,7 @@ codeunit 74074 "FE ShortUsDate Tests"
 
     [Test]
     procedure Date_OneDigit_EveryTimeTail_Statement()
+    // CLAIM: Evaluate of a M/D/YY date, alone and with each of nine texts after it, into a Date, as a statement; no number and number 0 answer the same.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -710,6 +717,7 @@ codeunit 74074 "FE ShortUsDate Tests"
 
     [Test]
     procedure DateTime_OneDigit_EveryTimeTail_ResultUsed()
+    // CLAIM: Evaluate of a M/D/YY date, alone and with each of nine texts after it, into a DateTime, with its result used; no number and number 0 answer the same.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -730,6 +738,7 @@ codeunit 74074 "FE ShortUsDate Tests"
 
     [Test]
     procedure DateTime_OneDigit_EveryTimeTail_Statement()
+    // CLAIM: Evaluate of a M/D/YY date, alone and with each of nine texts after it, into a DateTime, as a statement; no number and number 0 answer the same.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -750,6 +759,7 @@ codeunit 74074 "FE ShortUsDate Tests"
 
     [Test]
     procedure Date_FourDigitYear_EveryTimeTail_ResultUsed()
+    // CLAIM: Evaluate of a MM/DD/YYYY date, alone and with each of nine texts after it, into a Date, with its result used; no number and number 0 answer the same.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -770,6 +780,7 @@ codeunit 74074 "FE ShortUsDate Tests"
 
     [Test]
     procedure Date_FourDigitYear_EveryTimeTail_Statement()
+    // CLAIM: Evaluate of a MM/DD/YYYY date, alone and with each of nine texts after it, into a Date, as a statement; no number and number 0 answer the same.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -790,6 +801,7 @@ codeunit 74074 "FE ShortUsDate Tests"
 
     [Test]
     procedure DateTime_FourDigitYear_EveryTimeTail_ResultUsed()
+    // CLAIM: Evaluate of a MM/DD/YYYY date, alone and with each of nine texts after it, into a DateTime, with its result used; no number and number 0 answer the same.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -810,6 +822,7 @@ codeunit 74074 "FE ShortUsDate Tests"
 
     [Test]
     procedure DateTime_FourDigitYear_EveryTimeTail_Statement()
+    // CLAIM: Evaluate of a MM/DD/YYYY date, alone and with each of nine texts after it, into a DateTime, as a statement; no number and number 0 answer the same.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -830,6 +843,7 @@ codeunit 74074 "FE ShortUsDate Tests"
 
     [Test]
     procedure Date_Month00_EveryTimeTail_ResultUsed()
+    // CLAIM: Evaluate of a month 00 date, alone and with each of nine texts after it, into a Date, with its result used; no number and number 0 answer the same.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -850,6 +864,7 @@ codeunit 74074 "FE ShortUsDate Tests"
 
     [Test]
     procedure Date_Month00_EveryTimeTail_Statement()
+    // CLAIM: Evaluate of a month 00 date, alone and with each of nine texts after it, into a Date, as a statement; no number and number 0 answer the same.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -870,6 +885,7 @@ codeunit 74074 "FE ShortUsDate Tests"
 
     [Test]
     procedure DateTime_Month00_EveryTimeTail_ResultUsed()
+    // CLAIM: Evaluate of a month 00 date, alone and with each of nine texts after it, into a DateTime, with its result used; no number and number 0 answer the same.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -890,6 +906,7 @@ codeunit 74074 "FE ShortUsDate Tests"
 
     [Test]
     procedure DateTime_Month00_EveryTimeTail_Statement()
+    // CLAIM: Evaluate of a month 00 date, alone and with each of nine texts after it, into a DateTime, as a statement; no number and number 0 answer the same.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -910,6 +927,7 @@ codeunit 74074 "FE ShortUsDate Tests"
 
     [Test]
     procedure Date_Month13_EveryTimeTail_ResultUsed()
+    // CLAIM: Evaluate of a month 13 date, alone and with each of nine texts after it, into a Date, with its result used; no number and number 0 answer the same.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -930,6 +948,7 @@ codeunit 74074 "FE ShortUsDate Tests"
 
     [Test]
     procedure Date_Month13_EveryTimeTail_Statement()
+    // CLAIM: Evaluate of a month 13 date, alone and with each of nine texts after it, into a Date, as a statement; no number and number 0 answer the same.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -950,6 +969,7 @@ codeunit 74074 "FE ShortUsDate Tests"
 
     [Test]
     procedure DateTime_Month13_EveryTimeTail_ResultUsed()
+    // CLAIM: Evaluate of a month 13 date, alone and with each of nine texts after it, into a DateTime, with its result used; no number and number 0 answer the same.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -970,6 +990,7 @@ codeunit 74074 "FE ShortUsDate Tests"
 
     [Test]
     procedure DateTime_Month13_EveryTimeTail_Statement()
+    // CLAIM: Evaluate of a month 13 date, alone and with each of nine texts after it, into a DateTime, as a statement; no number and number 0 answer the same.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -990,6 +1011,7 @@ codeunit 74074 "FE ShortUsDate Tests"
 
     [Test]
     procedure Date_Day30OfFebruary_EveryTimeTail_ResultUsed()
+    // CLAIM: Evaluate of a February 30 date, alone and with each of nine texts after it, into a Date, with its result used; no number and number 0 answer the same.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -1010,6 +1032,7 @@ codeunit 74074 "FE ShortUsDate Tests"
 
     [Test]
     procedure Date_Day30OfFebruary_EveryTimeTail_Statement()
+    // CLAIM: Evaluate of a February 30 date, alone and with each of nine texts after it, into a Date, as a statement; no number and number 0 answer the same.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -1030,6 +1053,7 @@ codeunit 74074 "FE ShortUsDate Tests"
 
     [Test]
     procedure DateTime_Day30OfFebruary_EveryTimeTail_ResultUsed()
+    // CLAIM: Evaluate of a February 30 date, alone and with each of nine texts after it, into a DateTime, with its result used; no number and number 0 answer the same.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -1050,6 +1074,7 @@ codeunit 74074 "FE ShortUsDate Tests"
 
     [Test]
     procedure DateTime_Day30OfFebruary_EveryTimeTail_Statement()
+    // CLAIM: Evaluate of a February 30 date, alone and with each of nine texts after it, into a DateTime, as a statement; no number and number 0 answer the same.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -1070,6 +1095,7 @@ codeunit 74074 "FE ShortUsDate Tests"
 
     [Test]
     procedure Date_Day00_EveryTimeTail_ResultUsed()
+    // CLAIM: Evaluate of a day 00 date, alone and with each of nine texts after it, into a Date, with its result used; no number and number 0 answer the same.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -1090,6 +1116,7 @@ codeunit 74074 "FE ShortUsDate Tests"
 
     [Test]
     procedure Date_Day00_EveryTimeTail_Statement()
+    // CLAIM: Evaluate of a day 00 date, alone and with each of nine texts after it, into a Date, as a statement; no number and number 0 answer the same.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -1110,6 +1137,7 @@ codeunit 74074 "FE ShortUsDate Tests"
 
     [Test]
     procedure DateTime_Day00_EveryTimeTail_ResultUsed()
+    // CLAIM: Evaluate of a day 00 date, alone and with each of nine texts after it, into a DateTime, with its result used; no number and number 0 answer the same.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -1130,6 +1158,7 @@ codeunit 74074 "FE ShortUsDate Tests"
 
     [Test]
     procedure DateTime_Day00_EveryTimeTail_Statement()
+    // CLAIM: Evaluate of a day 00 date, alone and with each of nine texts after it, into a DateTime, as a statement; no number and number 0 answer the same.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -1150,6 +1179,7 @@ codeunit 74074 "FE ShortUsDate Tests"
 
     [Test]
     procedure Date_Day32_EveryTimeTail_ResultUsed()
+    // CLAIM: Evaluate of a day 32 date, alone and with each of nine texts after it, into a Date, with its result used; no number and number 0 answer the same.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -1170,6 +1200,7 @@ codeunit 74074 "FE ShortUsDate Tests"
 
     [Test]
     procedure Date_Day32_EveryTimeTail_Statement()
+    // CLAIM: Evaluate of a day 32 date, alone and with each of nine texts after it, into a Date, as a statement; no number and number 0 answer the same.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -1190,6 +1221,7 @@ codeunit 74074 "FE ShortUsDate Tests"
 
     [Test]
     procedure DateTime_Day32_EveryTimeTail_ResultUsed()
+    // CLAIM: Evaluate of a day 32 date, alone and with each of nine texts after it, into a DateTime, with its result used; no number and number 0 answer the same.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -1210,6 +1242,7 @@ codeunit 74074 "FE ShortUsDate Tests"
 
     [Test]
     procedure DateTime_Day32_EveryTimeTail_Statement()
+    // CLAIM: Evaluate of a day 32 date, alone and with each of nine texts after it, into a DateTime, as a statement; no number and number 0 answer the same.
     var
         Observer: Codeunit "Probe Observer";
     begin

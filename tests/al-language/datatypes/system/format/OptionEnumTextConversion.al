@@ -17,6 +17,7 @@
 //     without OptionCaption, with and without a blank first member, and on an Enum field; two of them also under language 1031;
 //   - SetFilter by caption, other case and name with caption in every filter form on Option fields and an Enum field, and by a text that
 //     names no member. The tests of this list were measured on BC 27.5 and 28.5; 29.0 is covered by the CI of this repository.
+//     They are full matrices, so some caption forms on the Option field are also in `FilterRecord_OptionBlankFirstMember`.
 // Facts: see the Expect lines. Measured on BC 27.5, 28.5 and 29.0 (standalone app); BC 27 raises a different error for FieldRef.Validate(Text) and FieldRef.Value := Text on an Option field (guarded by #if BC28PLUS).
 // BC versions: 27+ (tested by the corpus CI matrix)
 
@@ -556,9 +557,11 @@ codeunit 82825 "LT OT Format Tests"
 
     local procedure Initialize()
     var
+        Row: Record "LT OT Row";
         Cleanup: Codeunit ALTFixtureCleanup;
     begin
         Cleanup.Initialize();
+        Row.DeleteAll();
     end;
 
     local procedure Strings(var Observer: Codeunit "Probe Observer"; Tag: Text; V: Variant)
@@ -624,6 +627,7 @@ codeunit 82825 "LT OT Format Tests"
 
     [Test]
     procedure Number_EveryString_Option()
+    // CLAIM: Format of an Option field and variable with every `<Number>` string and length.
     var
         Observer: Codeunit "Probe Observer";
         Row: Record "LT OT Row";
@@ -673,6 +677,7 @@ codeunit 82825 "LT OT Format Tests"
 
     [Test]
     procedure Number_EveryString_NegativeOption()
+    // CLAIM: Format of a negative Option value with every `<Number>` string and length.
     var
         Observer: Codeunit "Probe Observer";
         Row: Record "LT OT Row";
@@ -726,6 +731,7 @@ codeunit 82825 "LT OT Format Tests"
 
     [Test]
     procedure Number_EveryString_Enum()
+    // CLAIM: Format of an Enum value with every `<Number>` string and length.
     var
         Observer: Codeunit "Probe Observer";
         E: Enum "LT OT Kind";
@@ -755,6 +761,7 @@ codeunit 82825 "LT OT Format Tests"
 
     [Test]
     procedure Number_NegativeOption_FieldRefValue()
+    // CLAIM: Format of a FieldRef value that holds a negative ordinal, with `<Number>` strings.
     var
         Observer: Codeunit "Probe Observer";
         Row: Record "LT OT Row";
@@ -786,6 +793,7 @@ codeunit 82825 "LT OT Format Tests"
 
     [Test]
     procedure VariantOfOptionField_Places_Language1033()
+    // CLAIM: a Variant of an Option field formats the same after an assignment, in a local and in a codeunit parameter, in an English session.
     var
         Observer: Codeunit "Probe Observer";
         Row: Record "LT OT Row";
@@ -822,6 +830,7 @@ codeunit 82825 "LT OT Format Tests"
 
     [Test]
     procedure VariantOfOptionField_Places_Language1030()
+    // CLAIM: a Variant of an Option field formats the same after an assignment, in a local and in a codeunit parameter, in a Danish session.
     var
         Observer: Codeunit "Probe Observer";
         Row: Record "LT OT Row";
@@ -858,6 +867,7 @@ codeunit 82825 "LT OT Format Tests"
 
     [Test]
     procedure VariantOfOptionField_Places_Language1031()
+    // CLAIM: a Variant of an Option field formats the same after an assignment, in a local and in a codeunit parameter, in a German session.
     var
         Observer: Codeunit "Probe Observer";
         Row: Record "LT OT Row";
@@ -1253,9 +1263,11 @@ codeunit 82826 "LT OT Validate Tests"
 
     local procedure Initialize()
     var
+        Row: Record "LT OT Row";
         Cleanup: Codeunit ALTFixtureCleanup;
     begin
         Cleanup.Initialize();
+        Row.DeleteAll();
     end;
 
     local procedure EveryText(var Observer: Codeunit "Probe Observer"; FieldNo: Integer; Assign: Boolean)
@@ -1311,6 +1323,7 @@ codeunit 82826 "LT OT Validate Tests"
 
     [Test]
     procedure ValidateText_EveryText_OptionCaption()
+    // CLAIM: FieldRef.Validate with each member name, caption, other case, blank and number on an Option field with captions: what it stores or raises.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -1343,6 +1356,7 @@ codeunit 82826 "LT OT Validate Tests"
 
     [Test]
     procedure ValidateText_EveryText_Enum()
+    // CLAIM: FieldRef.Validate with each member name, caption, other case, blank and number on an Enum field: what it stores or raises.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -1379,6 +1393,7 @@ codeunit 82826 "LT OT Validate Tests"
 
     [Test]
     procedure ValidateText_EveryText_NoOptionCaption()
+    // CLAIM: FieldRef.Validate with each member name, caption, other case, blank and number on an Option field without captions: what it stores or raises.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -1411,6 +1426,7 @@ codeunit 82826 "LT OT Validate Tests"
 
     [Test]
     procedure ValidateText_EveryText_OptionCaptionNoBlank()
+    // CLAIM: FieldRef.Validate with each member name, caption, other case, blank and number on an Option field with captions and no blank first member: what it stores or raises.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -1443,6 +1459,7 @@ codeunit 82826 "LT OT Validate Tests"
 
     [Test]
     procedure ValidateText_EveryText_NoOptionCaptionNoBlank()
+    // CLAIM: FieldRef.Validate with each member name, caption, other case, blank and number on an Option field without captions and without a blank first member: what it stores or raises.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -1475,6 +1492,7 @@ codeunit 82826 "LT OT Validate Tests"
 
     [Test]
     procedure AssignText_EveryText_OptionCaption()
+    // CLAIM: FieldRef.Value := with each member name, caption, other case, blank and number on an Option field with captions: what it stores or raises.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -1507,6 +1525,7 @@ codeunit 82826 "LT OT Validate Tests"
 
     [Test]
     procedure AssignText_EveryText_Enum()
+    // CLAIM: FieldRef.Value := with each member name, caption, other case, blank and number on an Enum field: what it stores or raises.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -1543,6 +1562,7 @@ codeunit 82826 "LT OT Validate Tests"
 
     [Test]
     procedure AssignText_EveryText_NoOptionCaption()
+    // CLAIM: FieldRef.Value := with each member name, caption, other case, blank and number on an Option field without captions: what it stores or raises.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -1575,6 +1595,7 @@ codeunit 82826 "LT OT Validate Tests"
 
     [Test]
     procedure AssignText_EveryText_OptionCaptionNoBlank()
+    // CLAIM: FieldRef.Value := with each member name, caption, other case, blank and number on an Option field with captions and no blank first member: what it stores or raises.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -1607,6 +1628,7 @@ codeunit 82826 "LT OT Validate Tests"
 
     [Test]
     procedure AssignText_EveryText_NoOptionCaptionNoBlank()
+    // CLAIM: FieldRef.Value := with each member name, caption, other case, blank and number on an Option field without captions and without a blank first member: what it stores or raises.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -1639,6 +1661,7 @@ codeunit 82826 "LT OT Validate Tests"
 
     [Test]
     procedure ValidateText_EveryText_Language1031()
+    // CLAIM: FieldRef.Validate with each member name, caption, other case, blank and number on an Option field with captions in a German session: what it stores or raises.
     var
         Observer: Codeunit "Probe Observer";
         Old: Integer;
@@ -1675,6 +1698,7 @@ codeunit 82826 "LT OT Validate Tests"
 
     [Test]
     procedure ValidateText_EveryText_Enum_Language1031()
+    // CLAIM: FieldRef.Validate with each member name, caption, other case, blank and number on an Enum field in a German session: what it stores or raises.
     var
         Observer: Codeunit "Probe Observer";
         Old: Integer;
@@ -1849,9 +1873,11 @@ codeunit 82827 "LT OT Filter Tests"
 
     local procedure Initialize()
     var
+        Row: Record "LT OT Row";
         Cleanup: Codeunit ALTFixtureCleanup;
     begin
         Cleanup.Initialize();
+        Row.DeleteAll();
     end;
 
     local procedure PrepareAll()
@@ -1916,6 +1942,7 @@ codeunit 82827 "LT OT Filter Tests"
 
     [Test]
     procedure Filter_EveryForm_OptionCaption_Captions()
+    // CLAIM: SetFilter with its captions in every filter form on an Option field with captions: Record and FieldRef keep the same rows.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -1952,6 +1979,7 @@ codeunit 82827 "LT OT Filter Tests"
 
     [Test]
     procedure Filter_EveryForm_OptionCaption_OtherCase()
+    // CLAIM: SetFilter with captions in other case in every filter form on an Option field with captions: Record and FieldRef keep the same rows.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -1988,6 +2016,7 @@ codeunit 82827 "LT OT Filter Tests"
 
     [Test]
     procedure Filter_EveryForm_OptionCaption_NameAndCaption()
+    // CLAIM: SetFilter with a member name and a caption in every filter form on an Option field with captions: Record and FieldRef keep the same rows.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -2024,6 +2053,7 @@ codeunit 82827 "LT OT Filter Tests"
 
     [Test]
     procedure Filter_EveryForm_Enum_Captions()
+    // CLAIM: SetFilter with its captions in every filter form on an Enum field: Record and FieldRef keep the same rows.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -2060,6 +2090,7 @@ codeunit 82827 "LT OT Filter Tests"
 
     [Test]
     procedure Filter_EveryForm_Enum_OtherCase()
+    // CLAIM: SetFilter with captions in other case in every filter form on an Enum field: Record and FieldRef keep the same rows.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -2096,6 +2127,7 @@ codeunit 82827 "LT OT Filter Tests"
 
     [Test]
     procedure Filter_EveryForm_Enum_NameAndCaption()
+    // CLAIM: SetFilter with a member name and a caption in every filter form on an Enum field: Record and FieldRef keep the same rows.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -2132,6 +2164,7 @@ codeunit 82827 "LT OT Filter Tests"
 
     [Test]
     procedure Filter_EveryForm_OptionCaptionNoBlank_Captions()
+    // CLAIM: SetFilter with its captions in every filter form on an Option field with captions and no blank first member: Record and FieldRef keep the same rows.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -2168,6 +2201,7 @@ codeunit 82827 "LT OT Filter Tests"
 
     [Test]
     procedure Filter_EveryForm_OptionCaptionNoBlank_OtherCase()
+    // CLAIM: SetFilter with captions in other case in every filter form on an Option field with captions and no blank first member: Record and FieldRef keep the same rows.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -2204,6 +2238,7 @@ codeunit 82827 "LT OT Filter Tests"
 
     [Test]
     procedure Filter_EveryForm_OptionCaptionNoBlank_NameAndCaption()
+    // CLAIM: SetFilter with a member name and a caption in every filter form on an Option field with captions and no blank first member: Record and FieldRef keep the same rows.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -2240,6 +2275,7 @@ codeunit 82827 "LT OT Filter Tests"
 
     [Test]
     procedure Filter_Unknown_OptionCaption_Record()
+    // CLAIM: SetFilter on an Option field with captions by Record with a text that names no member, a number or a blank: the error, or the rows it keeps.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -2265,6 +2301,7 @@ codeunit 82827 "LT OT Filter Tests"
 
     [Test]
     procedure Filter_Unknown_OptionCaption_FieldRef()
+    // CLAIM: SetFilter on an Option field with captions by FieldRef with a text that names no member, a number or a blank: the error, or the rows it keeps.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -2290,6 +2327,7 @@ codeunit 82827 "LT OT Filter Tests"
 
     [Test]
     procedure Filter_Unknown_Enum_Record()
+    // CLAIM: SetFilter on an Enum field by Record with a text that names no member, a number or a blank: the error, or the rows it keeps.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -2316,6 +2354,7 @@ codeunit 82827 "LT OT Filter Tests"
 
     [Test]
     procedure Filter_Unknown_Enum_FieldRef()
+    // CLAIM: SetFilter on an Enum field by FieldRef with a text that names no member, a number or a blank: the error, or the rows it keeps.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -2342,6 +2381,7 @@ codeunit 82827 "LT OT Filter Tests"
 
     [Test]
     procedure Filter_Unknown_NoOptionCaption_Record()
+    // CLAIM: SetFilter on an Option field without captions by Record with a text that names no member, a number or a blank: the error, or the rows it keeps.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -2367,6 +2407,7 @@ codeunit 82827 "LT OT Filter Tests"
 
     [Test]
     procedure Filter_Unknown_NoOptionCaption_FieldRef()
+    // CLAIM: SetFilter on an Option field without captions by FieldRef with a text that names no member, a number or a blank: the error, or the rows it keeps.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -2392,6 +2433,7 @@ codeunit 82827 "LT OT Filter Tests"
 
     [Test]
     procedure Filter_Unknown_OptionCaptionNoBlank_Record()
+    // CLAIM: SetFilter on an Option field with captions and no blank first member by Record with a text that names no member, a number or a blank: the error, or the rows it keeps.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -2418,6 +2460,7 @@ codeunit 82827 "LT OT Filter Tests"
 
     [Test]
     procedure Filter_Unknown_OptionCaptionNoBlank_FieldRef()
+    // CLAIM: SetFilter on an Option field with captions and no blank first member by FieldRef with a text that names no member, a number or a blank: the error, or the rows it keeps.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -2444,6 +2487,7 @@ codeunit 82827 "LT OT Filter Tests"
 
     [Test]
     procedure Filter_Unknown_NoOptionCaptionNoBlank_Record()
+    // CLAIM: SetFilter on an Option field without captions and without a blank first member by Record with a text that names no member, a number or a blank: the error, or the rows it keeps.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -2470,6 +2514,7 @@ codeunit 82827 "LT OT Filter Tests"
 
     [Test]
     procedure Filter_Unknown_NoOptionCaptionNoBlank_FieldRef()
+    // CLAIM: SetFilter on an Option field without captions and without a blank first member by FieldRef with a text that names no member, a number or a blank: the error, or the rows it keeps.
     var
         Observer: Codeunit "Probe Observer";
     begin
