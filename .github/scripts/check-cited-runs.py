@@ -24,9 +24,9 @@ import subprocess
 import sys
 import urllib.request
 
-# A line cites runs when it says "run" (or has an actions/runs URL); every number of 10+ digits on it is a run id.
+# A line cites runs when it says "run" (or has an actions/runs URL); every number of 11+ digits on it is a run id (comment ids have 10).
 RUN_WORD = re.compile(r'\bruns?\b|actions/runs/', re.I)
-RUN_ID = re.compile(r'\b\d{10,}\b')
+RUN_ID = re.compile(r'\b\d{11,}\b')
 
 
 def cited_ids(text):
@@ -122,7 +122,7 @@ def main():
     branch = set(git('rev-list', f'{base}..{head}').stdout.split())
     cites = [(f, n, rid) for f, n, t in added_lines(git('diff', '-U0', '--no-color', f'{base}...{head}').stdout) for rid in cited_ids(t)]
     cites += [(None, 0, rid) for rid in cited_ids(body)]
-    old = set(RUN_ID.findall(git('grep', '-hoE', r'[0-9]{10,}', base).stdout))
+    old = set(RUN_ID.findall(git('grep', '-hoE', r'[0-9]{11,}', base).stdout))
     cites = [c for c in cites if c[2] not in old]
     green = lambda: next(iter(api(f'actions/workflows/ci.yml/runs?head_sha={head}&status=success&per_page=1')['workflow_runs']), {}).get('id')
     found = problems(

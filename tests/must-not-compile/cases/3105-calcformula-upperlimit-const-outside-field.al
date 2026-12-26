@@ -1,7 +1,7 @@
 // @expect AL0104 | Syntax error, 'field' expected
 // @expect AL0292 | 'FIELD', 'CONST' or 'FILTER' keyword is expected.
 // @expect AL0104 | Syntax error, ')' expected
-// upperlimit is written inside field(): field(upperlimit(F)) and field(upperlimit(filter(F))) compile (queries/flowfields-filters and record/flowfields matrix); written as Day = upperlimit(const(0D)) it is a syntax error.
+// upperlimit is written inside field(): field(upperlimit(F)) and field(upperlimit(filter(F))) compile (tests/al-language/datatypes/query/setrange and record/flowfields matrix); written as Day = upperlimit(const(0D)) it is a syntax error.
 table 53150 "MNC FFM D5"
 {
     fields

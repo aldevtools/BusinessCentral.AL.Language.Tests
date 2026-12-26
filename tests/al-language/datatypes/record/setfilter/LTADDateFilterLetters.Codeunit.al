@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/record/record-setfilter-method
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160), table 70316 "LT P81 DF" (record/load-fields/P81DateFilters.al)
+// Fixtures used: Probe Observer (codeunit 69160), table 70316 "LT P81 DF" (datatypes/record/setfilter/P81DateFilters.al)
 // Probe: the date filter letters TODAY, WORKDATE, M, Y, D, CM, CY, CW, -1D, +1D, T-1D and 1D set with Record.SetFilter, each under five fixed work dates, so
 // that the filter text shows which letters follow the work date and which follow Today(). Moved here from P81DateFilters.al (test
 // SetFilter_Date_OtherKeywordLetters, which asserted dates of the day it was written). Object id 78000.

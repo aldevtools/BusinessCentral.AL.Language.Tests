@@ -337,7 +337,7 @@ def main():
     calls = ci.count('uses: ./.github/workflows/bc-leg.yml') + len(re.findall(r'^    uses: .*/bc-test-from-source\.yml@', ci, re.M))
     check('real ci.yml: no artifact URL is written in the test jobs', 'bcartifacts' not in ci and 'bcinsider' not in ci)
     check('real ci.yml: every leg takes the resolved URL',
-          len(re.findall(r'^\s+bc_artifact_url:\s+\$\{\{ matrix\.bc_artifact_url \}\}$', ci, re.M)) == calls, calls)
+          len(re.findall(r'^\s+bc_artifact_url:\s+\$\{\{ matrix\.(?:leg\.)?bc_artifact_url \}\}$', ci, re.M)) == calls, calls)
     check('real ci.yml: no leg passes the build apart from its URL', 'bc_build:' not in ci)
     check('real ci.yml: the prepare job resolves the builds', 'provenance.py resolve' in ci)
     check('real ci.yml: a manifest job on full master runs runs provenance.py manifest and uploads results-manifest',

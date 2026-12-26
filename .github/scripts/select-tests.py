@@ -144,7 +144,8 @@ LEX = re.compile(r"//[^\n]*|/\*.*?\*/|'(?:[^']|'')*'|\"[^\"\n]*\"|[{}]|[^/'\"{}]
 WORD = re.compile(r'[A-Za-z_][A-Za-z0-9_]*|\d+')
 NAME = r'(?:"[^"\n]*"|[A-Za-z_][A-Za-z0-9_]*)'
 QUALIFIED = r'(?:(?:%s)\s*\.\s*)*%s' % (NAME, NAME)
-HEADER = re.compile(r'\b(%s)\b(?:\s+(\d+))?\s+(%s)(?:\s+(?:extends|customizes)\s+(%s))?' % ('|'.join(KINDS), NAME, QUALIFIED),
+# A quoted name may follow the kind or the id without a space.
+HEADER = re.compile(r'\b(%s)\b(?:\s+(\d+))?(?:\s+|\s*(?="))(%s)(?:\s+(?:extends|customizes)\s+(%s))?' % ('|'.join(KINDS), NAME, QUALIFIED),
                     re.I | re.S)
 DOTNET_HEADER = re.compile(r'\bdotnet\s*$', re.I)
 DOTNET_ALIAS = re.compile(r'\btype\s*\(\s*"[^"]*"\s*;\s*(%s)\s*\)' % NAME, re.I)
@@ -393,12 +394,17 @@ class Git:
 # ---------- ci.yml ----------
 
 RANGE_EXPR = re.compile(r"^\$\{\{\s*fromJson\(needs\.prepare\.outputs\.subset\)\[\s*'([^']+)'\s*\]\s*\|\|\s*'([^']*)'\s*\}\}$")
+# A job with a row per test app (`matrix: set:`, test-geturl): the app and the range come from the row.
+SET_APP = '${{ matrix.set.app }}'
+SET_RANGE = '${{ fromJson(needs.prepare.outputs.subset)[matrix.set.app] || matrix.set.range }}'
+SET_ROW = re.compile(r'^          (- |  )([a-z0-9_]+):\s*(.*?)\s*$')
 
 
 def parse_ci(text):
     """The jobs of ci.yml that call the BC test workflow: [{job, app_dirs, test_app_dirs, range, key, slim_side}]. `key` is the
     subset key the job's codeunit_range reads, or None when the job always runs its full range. `slim_side` is true for a
-    side app: its slim_seeds_b64 reads the plan of slim-app.py side, so it runs against a slim al-language in every run."""
+    side app: its slim_seeds_b64 reads the plan of slim-app.py side, so it runs against a slim al-language in every run.
+    A job whose test app comes from the rows of `matrix: set:` (SET_APP, SET_RANGE) gives one entry per row."""
     jobs, cur, in_jobs = [], None, False
     lines = text.split('\n')
     i = 0
@@ -407,7 +413,7 @@ def parse_ci(text):
         if re.match(r'^jobs:\s*$', line):
             in_jobs = True
         elif in_jobs and re.match(r'^  ([A-Za-z0-9_-]+):\s*$', line):
-            cur = {'job': line.strip()[:-1], 'with': {}}
+            cur = {'job': line.strip()[:-1], 'with': {}, 'sets': set_rows(lines, i + 1)}
             jobs.append(cur)
         elif cur is not None:
             m = re.match(r'^      ([a-z0-9_]+):\s*(.*?)\s*$', line)
@@ -434,10 +440,31 @@ def parse_ci(text):
         m = RANGE_EXPR.match(rng)
         if m:
             key, rng = m.group(1), m.group(2)
-        out.append({'job': j['job'], 'app_dirs': [d for d in w.get('app_dirs', '').split('\n') if d],
-                    'test_app_dirs': [d for d in w['test_app_dirs'].split('\n') if d], 'range': rng, 'key': key,
-                    'slim_side': 'slim_side' in w.get('slim_seeds_b64', '')})
+        entry = {'job': j['job'], 'app_dirs': [d for d in w.get('app_dirs', '').split('\n') if d],
+                 'test_app_dirs': [d for d in w['test_app_dirs'].split('\n') if d], 'range': rng, 'key': key,
+                 'slim_side': 'slim_side' in w.get('slim_seeds_b64', '')}
+        if w['test_app_dirs'] == SET_APP and rng == SET_RANGE:
+            out += [dict(entry, test_app_dirs=[r['app']], range=r['range'], key=r['app']) for r in j['sets']]
+        else:
+            out.append(entry)
     return out
+
+
+def set_rows(lines, i):
+    """The rows of `matrix: set:` of the job whose body starts at line i: [{'app', 'range', ..}]."""
+    rows, inside = [], False
+    while i < len(lines) and not re.match(r'^  \S', lines[i]):
+        if lines[i] == '        set:':
+            inside = True
+        elif inside and lines[i].strip() and not lines[i].lstrip().startswith('#'):
+            m = SET_ROW.match(lines[i])
+            if not m:
+                break
+            if m.group(1) == '- ':
+                rows.append({})
+            rows[-1][m.group(2)] = m.group(3).strip('"')
+        i += 1
+    return rows
 
 
 def lines_in_with(lines, i):
@@ -452,10 +479,15 @@ def lines_in_with(lines, i):
 
 
 RANGE_LINE = re.compile(r'^      codeunit_range:\s*(.*?)\s*$')
+SET_RANGE_LINE = re.compile(r'^            range:\s*(\S+)\s*$')
 
 
 def range_line_key(lines, i):
-    """For a codeunit_range line of a test job: ('key', subset key or None). None when line i is not one."""
+    """For a codeunit_range line of a test job, or the `range` line of a `matrix: set:` row (written after the row's `app`):
+    ('key', subset key or None). None when line i is not one."""
+    if SET_RANGE_LINE.match(lines[i]):
+        m = SET_ROW.match(lines[i - 1])
+        return ('key', m.group(3)) if m and m.group(2) == 'app' else None
     m = RANGE_LINE.match(lines[i])
     if not m or not lines_in_with(lines, i):
         return None
