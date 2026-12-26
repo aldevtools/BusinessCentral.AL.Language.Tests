@@ -1025,6 +1025,7 @@ codeunit 67252 "VLK Variable Lookup"
         Shade.Insert();
     end;
 
+    // CLAIM: Lookup() on a page variable control with its own TableRelation opens the related list, and OK writes the row the handler stands on.
     [Test]
     [HandlerFunctions('Pick')]
     procedure TestField_Lookup_CardVariableOkFirstRow_WritesIt()
@@ -1050,6 +1051,7 @@ codeunit 67252 "VLK Variable Lookup"
         Observer.Verify();
     end;
 
+    // CLAIM: OK after moving to the second row writes that row to the page variable.
     [Test]
     [HandlerFunctions('Pick')]
     procedure TestField_Lookup_CardVariableOkSecondRow_WritesIt()
@@ -1075,6 +1077,7 @@ codeunit 67252 "VLK Variable Lookup"
         Observer.Verify();
     end;
 
+    // CLAIM: Cancel on the lookup list leaves the page variable unchanged.
     [Test]
     [HandlerFunctions('Pick')]
     procedure TestField_Lookup_CardVariableCancel_WritesNothing()
@@ -1100,6 +1103,7 @@ codeunit 67252 "VLK Variable Lookup"
         Observer.Verify();
     end;
 
+    // CLAIM: Close() on the lookup list writes the row the handler stands on.
     [Test]
     [HandlerFunctions('Pick')]
     procedure TestField_Lookup_CardVariableClose_WritesTheRow()
@@ -1125,6 +1129,7 @@ codeunit 67252 "VLK Variable Lookup"
         Observer.Verify();
     end;
 
+    // CLAIM: A handler that returns without closing writes the row it stands on.
     [Test]
     [HandlerFunctions('Pick')]
     procedure TestField_Lookup_CardVariableHandlerReturns_WritesTheRow()
@@ -1150,6 +1155,7 @@ codeunit 67252 "VLK Variable Lookup"
         Observer.Verify();
     end;
 
+    // CLAIM: A second lookup opens on the row that holds the variable value.
     [Test]
     [HandlerFunctions('Pick')]
     procedure TestField_Lookup_CardVariableTwice_OpensOnHeldRow()
@@ -1180,6 +1186,7 @@ codeunit 67252 "VLK Variable Lookup"
         Observer.Verify();
     end;
 
+    // CLAIM: A card opened with OpenView writes the picked row to the variable.
     [Test]
     [HandlerFunctions('Pick')]
     procedure TestField_Lookup_CardOpenView_WritesTheRow()
@@ -1205,6 +1212,7 @@ codeunit 67252 "VLK Variable Lookup"
         Observer.Verify();
     end;
 
+    // CLAIM: An empty lookup list has no OK action, and the blank variable stays blank.
     [Test]
     [HandlerFunctions('Pick')]
     procedure TestField_Lookup_CardNoRows_OffersNoOk()
@@ -1231,6 +1239,7 @@ codeunit 67252 "VLK Variable Lookup"
         Observer.Verify();
     end;
 
+    // CLAIM: A relation that names only the table writes the primary key value.
     [Test]
     [HandlerFunctions('Pick')]
     procedure TestField_Lookup_RelationNamesTableOnly_WritesTheKey()
@@ -1256,6 +1265,7 @@ codeunit 67252 "VLK Variable Lookup"
         Observer.Verify();
     end;
 
+    // CLAIM: A pick runs OnAfterLookup with the old value, then OnValidate with the new one.
     [Test]
     [HandlerFunctions('Pick')]
     procedure TestField_Lookup_ControlTriggersOk_AfterLookupThenValidate()
@@ -1281,6 +1291,7 @@ codeunit 67252 "VLK Variable Lookup"
         Observer.Verify();
     end;
 
+    // CLAIM: Cancel runs neither OnAfterLookup nor OnValidate.
     [Test]
     [HandlerFunctions('Pick')]
     procedure TestField_Lookup_ControlTriggersCancel_RunsNone()
@@ -1306,6 +1317,7 @@ codeunit 67252 "VLK Variable Lookup"
         Observer.Verify();
     end;
 
+    // CLAIM: A Code variable longer than the related key takes the picked value.
     [Test]
     [HandlerFunctions('Pick')]
     procedure TestField_Lookup_LongerCodeVariable_WritesTheRow()
@@ -1331,6 +1343,7 @@ codeunit 67252 "VLK Variable Lookup"
         Observer.Verify();
     end;
 
+    // CLAIM: A picked value longer than the variable raises.
     [Test]
     [HandlerFunctions('Pick')]
     procedure TestField_Lookup_ShorterVariableLongValue_Raises()
@@ -1356,6 +1369,7 @@ codeunit 67252 "VLK Variable Lookup"
         Observer.Verify();
     end;
 
+    // CLAIM: A picked value that fits a shorter variable is written.
     [Test]
     [HandlerFunctions('Pick')]
     procedure TestField_Lookup_ShorterVariableFittingValue_Writes()
@@ -1381,6 +1395,7 @@ codeunit 67252 "VLK Variable Lookup"
         Observer.Verify();
     end;
 
+    // CLAIM: A blank Text variable takes the picked key value.
     [Test]
     [HandlerFunctions('Pick')]
     procedure TestField_Lookup_TextVariable_WritesTheRow()
@@ -1406,6 +1421,7 @@ codeunit 67252 "VLK Variable Lookup"
         Observer.Verify();
     end;
 
+    // CLAIM: A lookup over a relation to a field outside the key raises.
     [Test]
     [HandlerFunctions('Pick')]
     procedure TestField_Lookup_RelationOnNonKeyField_Raises()
@@ -1431,6 +1447,7 @@ codeunit 67252 "VLK Variable Lookup"
         Observer.Verify();
     end;
 
+    // CLAIM: A control with Editable = false is still written by the pick.
     [Test]
     [HandlerFunctions('Pick')]
     procedure TestField_Lookup_NotEditableControl_WritesTheRow()
@@ -1456,6 +1473,7 @@ codeunit 67252 "VLK Variable Lookup"
         Observer.Verify();
     end;
 
+    // CLAIM: A control with Enabled = false is still written by the pick.
     [Test]
     [HandlerFunctions('Pick')]
     procedure TestField_Lookup_DisabledControl_WritesTheRow()
@@ -1481,6 +1499,7 @@ codeunit 67252 "VLK Variable Lookup"
         Observer.Verify();
     end;
 
+    // CLAIM: The control LookupPageId decides which list opens.
     [Test]
     [HandlerFunctions('PickOther')]
     procedure TestField_Lookup_ControlLookupPageId_OpensThatList()
@@ -1506,6 +1525,7 @@ codeunit 67252 "VLK Variable Lookup"
         Observer.Verify();
     end;
 
+    // CLAIM: On a StandardDialog the pick writes the variable.
     [Test]
     [HandlerFunctions('Pick')]
     procedure TestField_Lookup_StandardDialog_WritesTheRow()
@@ -1531,6 +1551,7 @@ codeunit 67252 "VLK Variable Lookup"
         Observer.Verify();
     end;
 
+    // CLAIM: On a StandardDialog a pick runs OnAfterLookup, then OnValidate.
     [Test]
     [HandlerFunctions('Pick')]
     procedure TestField_Lookup_StandardDialogTriggers_AfterLookupThenValidate()
@@ -1556,6 +1577,7 @@ codeunit 67252 "VLK Variable Lookup"
         Observer.Verify();
     end;
 
+    // CLAIM: On a card with a source table the pick writes the variable.
     [Test]
     [HandlerFunctions('Pick')]
     procedure TestField_Lookup_CardWithSourceTable_WritesTheRow()
@@ -1581,6 +1603,7 @@ codeunit 67252 "VLK Variable Lookup"
         Observer.Verify();
     end;
 
+    // CLAIM: On a card with a source table a pick runs OnAfterLookup and OnValidate.
     [Test]
     [HandlerFunctions('Pick')]
     procedure TestField_Lookup_CardWithSourceTableTriggers_RunsBoth()
@@ -1606,6 +1629,7 @@ codeunit 67252 "VLK Variable Lookup"
         Observer.Verify();
     end;
 
+    // CLAIM: On a card with a source table opened with OpenView the pick writes the variable.
     [Test]
     [HandlerFunctions('Pick')]
     procedure TestField_Lookup_CardWithSourceTableView_WritesTheRow()
@@ -1631,6 +1655,7 @@ codeunit 67252 "VLK Variable Lookup"
         Observer.Verify();
     end;
 
+    // CLAIM: On a Worksheet the pick writes the variable.
     [Test]
     [HandlerFunctions('Pick')]
     procedure TestField_Lookup_Worksheet_WritesTheRow()
@@ -1656,6 +1681,7 @@ codeunit 67252 "VLK Variable Lookup"
         Observer.Verify();
     end;
 
+    // CLAIM: On a Worksheet a pick runs OnAfterLookup, then OnValidate.
     [Test]
     [HandlerFunctions('Pick')]
     procedure TestField_Lookup_WorksheetTriggers_AfterLookupThenValidate()
@@ -1681,6 +1707,7 @@ codeunit 67252 "VLK Variable Lookup"
         Observer.Verify();
     end;
 
+    // CLAIM: The lookup list opens on the row that holds the variable value.
     [Test]
     [HandlerFunctions('Pick')]
     procedure TestField_Lookup_HeldValue_OpensOnItsRow()
@@ -1706,6 +1733,7 @@ codeunit 67252 "VLK Variable Lookup"
         Observer.Verify();
     end;
 
+    // CLAIM: With a held value OnAfterLookup sees the old value and OnValidate the new one.
     [Test]
     [HandlerFunctions('Pick')]
     procedure TestField_Lookup_HeldValueTriggers_SeeOldThenNew()
@@ -1731,6 +1759,7 @@ codeunit 67252 "VLK Variable Lookup"
         Observer.Verify();
     end;
 
+    // CLAIM: Cancel keeps the value the variable held.
     [Test]
     [HandlerFunctions('Pick')]
     procedure TestField_Lookup_HeldValueCancel_KeepsIt()
@@ -2065,6 +2094,7 @@ codeunit 67252 "VLK Variable Lookup"
         Shade.DeleteAll();
     end;
 
+    // CLAIM: An editable lookup list runs OnInit and OnOpenPage on two page instances.
     [Test]
     [HandlerFunctions('TracedEd')]
     procedure TestField_Lookup_EditableList_OpensTwoInstances()
@@ -2096,6 +2126,7 @@ codeunit 67252 "VLK Variable Lookup"
         P.TracedEd.Lookup();
     end;
 
+    // CLAIM: A read-only lookup list runs OnInit and OnOpenPage on two page instances.
     [Test]
     [HandlerFunctions('TracedRO')]
     procedure TestField_Lookup_ReadOnlyList_OpensTwoInstances()
@@ -2127,6 +2158,7 @@ codeunit 67252 "VLK Variable Lookup"
         P.TracedRO.Lookup();
     end;
 
+    // CLAIM: A lookup list that allows no insert, modify or delete runs OnInit and OnOpenPage on two page instances.
     [Test]
     [HandlerFunctions('TracedFix')]
     procedure TestField_Lookup_FixedList_OpensTwoInstances()
@@ -2158,6 +2190,7 @@ codeunit 67252 "VLK Variable Lookup"
         P.TracedFix.Lookup();
     end;
 
+    // CLAIM: A relation to the second key field writes that field of the picked row.
     [Test]
     [HandlerFunctions('PickPair')]
     procedure TestField_Lookup_SecondKeyField_WritesThatField()
@@ -2189,6 +2222,7 @@ codeunit 67252 "VLK Variable Lookup"
         P.PairRel.Lookup();
     end;
 
+    // CLAIM: An error in OnValidate comes out of the lookup and the variable is not written.
     [Test]
     [HandlerFunctions('Pick')]
     procedure TestField_Lookup_ValidateRaises_ComesOutAndWritesNothing()
@@ -2220,6 +2254,7 @@ codeunit 67252 "VLK Variable Lookup"
         P.Fails.Lookup();
     end;
 
+    // CLAIM: A held value that has no row opens the list on its first row.
     [Test]
     [HandlerFunctions('Pick')]
     procedure TestField_Lookup_HeldValueWithoutRow_OpensOnFirstRow()
@@ -2251,6 +2286,7 @@ codeunit 67252 "VLK Variable Lookup"
         P.Gone.Lookup();
     end;
 
+    // CLAIM: On a page run by code and trapped the pick writes the variable.
     [Test]
     [HandlerFunctions('Pick')]
     procedure TestField_Lookup_PageRunByCode_WritesTheRow()
@@ -2364,6 +2400,7 @@ codeunit 67252 "VLK Variable Lookup"
         Pair.Insert();
     end;
 
+    // CLAIM: A lookup list with actions, system parts and row triggers writes the picked row.
     [Test]
     [HandlerFunctions('PickRich')]
     procedure TestField_Lookup_ListWithActionsAndTriggers_WritesTheRow()
@@ -2383,6 +2420,7 @@ codeunit 67252 "VLK Variable Lookup"
         Observer.Verify();
     end;
 
+    // CLAIM: A handler error comes out of the lookup, and the row the handler stood on is still written.
     [Test]
     [HandlerFunctions('PickError')]
     procedure TestField_Lookup_HandlerRaises_WritesRowAndRaises()
@@ -2429,6 +2467,7 @@ codeunit 67252 "VLK Variable Lookup"
         Error('handler stops');
     end;
 
+    // CLAIM: A control inside a group with only a caption is written by the pick.
     [Test]
     [HandlerFunctions('Pick')]
     procedure TestField_Lookup_ControlInAGroup_WritesTheRow()
@@ -2459,6 +2498,7 @@ codeunit 67252 "VLK Variable Lookup"
         P.Grouped.Lookup();
     end;
 
+    // CLAIM: CurrPage.LookupMode() is No in the row and close triggers of the lookup list.
     [Test]
     [HandlerFunctions('PickMode')]
     procedure TestField_Lookup_ListReadsLookupMode_InRowAndCloseTriggers()
@@ -2499,6 +2539,7 @@ codeunit 67252 "VLK Variable Lookup"
         L.OK().Invoke();
     end;
 
+    // CLAIM: On a page run into a PageHandler the pick writes the variable.
     [Test]
     [HandlerFunctions('RunCard,Pick')]
     procedure TestField_Lookup_PageHandlerRun_WritesTheRow()

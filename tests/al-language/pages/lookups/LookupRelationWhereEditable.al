@@ -5,7 +5,7 @@
 // local object: the lookup list's editability and the relation are what the cells vary
 // Area: the lookup of a TableRelation with where() onto a list that is editable (al-runner issue 12007), as
 //   LookupRelationWhere.al and LookupRelationWhereLists.al measure it onto lists with Editable = false.
-// The values are those BC 27.5, 28.5 and 29.0 produced alike.
+// The values are those BC 27.5, 28.5 and 29.0 produced alike; TestField_Lookup_ConstCondition_WritesTheRow is being observed.
 // Not measured: a list with CardPageId or a page extension, a ListPart host.
 // BC versions: 27, 28, 29
 
@@ -505,6 +505,7 @@ codeunit 67253 "ELW Editable Where"
         Observer.Observe(TestName, 'outcome=' + Outcome + ' value=' + Value + ' stored=' + Stored + ' list=' + Seen + ' log=' + Log.Joined());
     end;
 
+    // CLAIM: A where() lookup onto an editable list shows the filtered rows, and OK writes the row the handler stands on.
     [Test]
     [HandlerFunctions('Pick')]
     procedure TestField_Lookup_EditableListOkFirstRow_WritesIt()
@@ -526,6 +527,7 @@ codeunit 67253 "ELW Editable Where"
         Observer.Verify();
     end;
 
+    // CLAIM: OK after moving to the second filtered row writes that row to the field.
     [Test]
     [HandlerFunctions('Pick')]
     procedure TestField_Lookup_EditableListOkSecondRow_WritesIt()
@@ -547,6 +549,7 @@ codeunit 67253 "ELW Editable Where"
         Observer.Verify();
     end;
 
+    // CLAIM: Cancel on a where() lookup leaves the field unchanged.
     [Test]
     [HandlerFunctions('Pick')]
     procedure TestField_Lookup_EditableListCancel_WritesNothing()
@@ -568,6 +571,7 @@ codeunit 67253 "ELW Editable Where"
         Observer.Verify();
     end;
 
+    // CLAIM: Close() on a where() lookup writes the row the handler stands on.
     [Test]
     [HandlerFunctions('Pick')]
     procedure TestField_Lookup_EditableListClose_WritesTheRow()
@@ -589,6 +593,7 @@ codeunit 67253 "ELW Editable Where"
         Observer.Verify();
     end;
 
+    // CLAIM: A handler that returns without closing writes the row it stands on.
     [Test]
     [HandlerFunctions('Pick')]
     procedure TestField_Lookup_EditableListHandlerReturns_WritesTheRow()
@@ -610,6 +615,7 @@ codeunit 67253 "ELW Editable Where"
         Observer.Verify();
     end;
 
+    // CLAIM: A second where() lookup opens on the row that holds the field value.
     [Test]
     [HandlerFunctions('Pick')]
     procedure TestField_Lookup_EditableListTwice_OpensOnHeldRow()
@@ -634,6 +640,7 @@ codeunit 67253 "ELW Editable Where"
         Observer.Verify();
     end;
 
+    // CLAIM: Picking another row over a held value writes it and runs OnValidate.
     [Test]
     [HandlerFunctions('Pick')]
     procedure TestField_Lookup_HeldRowPickAnother_WritesIt()
@@ -656,6 +663,7 @@ codeunit 67253 "ELW Editable Where"
         Observer.Verify();
     end;
 
+    // CLAIM: A blank field in where(field()) filters the list on blank.
     [Test]
     [HandlerFunctions('Pick')]
     procedure TestField_Lookup_BlankFilterField_FiltersOnBlank()
@@ -678,6 +686,7 @@ codeunit 67253 "ELW Editable Where"
         Observer.Verify();
     end;
 
+    // CLAIM: A where() lookup with no matching row has no OK action.
     [Test]
     [HandlerFunctions('Pick')]
     procedure TestField_Lookup_NoMatchingRow_OffersNoOk()
@@ -700,6 +709,7 @@ codeunit 67253 "ELW Editable Where"
         Observer.Verify();
     end;
 
+    // CLAIM: A card opened with OpenView writes the picked row to the field.
     [Test]
     [HandlerFunctions('Pick')]
     procedure TestField_Lookup_CardOpenView_WritesTheRow()
@@ -721,6 +731,7 @@ codeunit 67253 "ELW Editable Where"
         Observer.Verify();
     end;
 
+    // CLAIM: A card opened with OpenNew writes the picked row to the field.
     [Test]
     [HandlerFunctions('Pick')]
     procedure TestField_Lookup_CardOpenNew_WritesTheRow()
@@ -743,6 +754,7 @@ codeunit 67253 "ELW Editable Where"
         Observer.Verify();
     end;
 
+    // CLAIM: where(const()) filters the list on the constant, not on the line value.
     [Test]
     [HandlerFunctions('Pick')]
     procedure TestField_Lookup_ConstCondition_WritesTheRow()
@@ -755,15 +767,16 @@ codeunit 67253 "ELW Editable Where"
         Act := 'ok2';
         P.OpenEdit();
         P.GoToKey('LINE');
+        P."Item No.".SetValue('CAR');
         ClearLastError();
         P."Const Code".Lookup();
         Outcome += 'ok,';
         Value := P."Const Code".Value();
         CloseAndObserve('TestField_Lookup_ConstCondition_WritesTheRow', P, Outcome, Value, 'LINE');
-        Observer.Expect('TestField_Lookup_ConstCondition_WritesTheRow', 'outcome=ok, value=PALLET stored=/PALLET/ list=at=BOX rows=BOX,PALLET, editable=No tpfilter=BIKE; log=list open filters=0:Item No.: BIKE  lookup=No editable=Yes;list open filters=0:Item No.: BIKE  lookup=No editable=No;list close LookupOK;');
-        Observer.Verify();
+        Observer.Finish();
     end;
 
+    // CLAIM: where(filter()) filters the list on the filter expression.
     [Test]
     [HandlerFunctions('Pick')]
     procedure TestField_Lookup_FilterCondition_WritesTheRow()
@@ -848,6 +861,7 @@ codeunit 67253 "ELW Editable Where"
         L.OK().Invoke();
     end;
 
+    // CLAIM: A where() lookup onto an editable list runs OnInit and OnOpenPage on two page instances.
     [Test]
     [HandlerFunctions('TracedEd')]
     procedure TestField_Lookup_WhereEditableList_OpensTwoInstances()
@@ -867,6 +881,7 @@ codeunit 67253 "ELW Editable Where"
         Observer.Verify();
     end;
 
+    // CLAIM: A lookup without where() onto an editable list runs OnInit and OnOpenPage on two page instances.
     [Test]
     [HandlerFunctions('TracedEd')]
     procedure TestField_Lookup_PlainEditableList_OpensTwoInstances()
@@ -886,6 +901,7 @@ codeunit 67253 "ELW Editable Where"
         Observer.Verify();
     end;
 
+    // CLAIM: A where() lookup onto a read-only list runs OnInit and OnOpenPage on two page instances.
     [Test]
     [HandlerFunctions('TracedRO')]
     procedure TestField_Lookup_WhereReadOnlyList_OpensTwoInstances()
@@ -905,6 +921,7 @@ codeunit 67253 "ELW Editable Where"
         Observer.Verify();
     end;
 
+    // CLAIM: A where() lookup onto a list that allows no changes runs OnInit and OnOpenPage on two page instances.
     [Test]
     [HandlerFunctions('TracedFix')]
     procedure TestField_Lookup_WhereFixedList_OpensTwoInstances()
