@@ -19,7 +19,8 @@
 //     also the id of the collected Message; raised again, it is a new id, not the collected one. ToString() starts with the class
 //     name, ': ' and that Message.
 //   - The same for a DetailedMessage without a Message, and for the kinds 101 to 114 of LTEIPInternalProps.Codeunit.al (one other
-//     property, or two) on the raise paths: asserterror, [TryFunction], Codeunit.Run, and collected once and then raised.
+//     property, or two) on the raise paths: asserterror, [TryFunction], Codeunit.Run, and collected once and then raised
+//     with the collected Message and with another one.
 //   - After asserterror: the class is Microsoft.Dynamics.Nav.Types.Exceptions.NavNCLDialogException, InnerException is null,
 //     GetBaseException() is the same class with the same Message.
 // BC versions: 27, 28, 29 (the same values on 27.5, 28.5 and 29.0 in corpus CI, and on 29.1 locally; the last two tests on 28.5 locally).
@@ -1644,7 +1645,7 @@ codeunit 95312 "LT EIP Last Error Object"
     end;
 
     // One other property or two properties set (101 to 114): raised not collectible under asserterror, a [TryFunction] and
-    // Codeunit.Run, and collected once and then raised not collectible.
+    // Codeunit.Run, and collected once and then raised not collectible, with the collected Message and with another one.
     [Test]
     procedure OtherProperties_RaisePaths_LastErrorObject()
     var
@@ -1676,6 +1677,10 @@ codeunit 95312 "LT EIP Last Error Object"
             asserterror Error(Collected);
             Observer.Observe(Id + 'raised again class', ClassOfLast());
             DescribeAt(Observer, Id + 'raised again', '');
+            Collected.Message('another message');
+            asserterror Error(Collected);
+            Observer.Observe(Id + 'other message class', ClassOfLast());
+            DescribeAt(Observer, Id + 'other message', '');
             Observer.Expect(Id + 'raise class', 'Microsoft.Dynamics.Nav.Types.Exceptions.NavNCLDialogException | Yes');
             Observer.Expect(Id + 'raise', 'An error has occurred. If the error persists, please contact your system administrator.\r\nCorrelation ID=hhhhhhhh-hhhh-hhhh-hhhh-hhhhhhhhhhhh');
             Observer.Expect(Id + 'raise ids', 'Yes | Yes');
@@ -1692,6 +1697,10 @@ codeunit 95312 "LT EIP Last Error Object"
             Observer.Expect(Id + 'raised again', 'An error has occurred. If the error persists, please contact your system administrator.\r\nCorrelation ID=hhhhhhhh-hhhh-hhhh-hhhh-hhhhhhhhhhhh');
             Observer.Expect(Id + 'raised again ids', 'Yes | Yes');
             Observer.Expect(Id + 'raised again tostring', 'Yes');
+            Observer.Expect(Id + 'other message class', 'Microsoft.Dynamics.Nav.Types.Exceptions.NavNCLDialogException | Yes');
+            Observer.Expect(Id + 'other message', 'An error has occurred. If the error persists, please contact your system administrator.\r\nCorrelation ID=hhhhhhhh-hhhh-hhhh-hhhh-hhhhhhhhhhhh');
+            Observer.Expect(Id + 'other message ids', 'Yes | Yes');
+            Observer.Expect(Id + 'other message tostring', 'Yes');
         end;
         Observer.Verify();
     end;
