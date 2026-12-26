@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-subscribing-to-events
 // Scope: in-scope
-// Probe (al-runner issue 9699; tests: tests/al-language/events/platform-triggers/UlLoginUnchangedListTests.al): a SingleInstance codeunit of a
+// Probe (al-runner issue 9699; tests: tests/al-language/events/eventsubscriber/UlLoginUnchangedListTests.al): a SingleInstance codeunit of a
 //   dependency app (XApp A, not the app under test, not Microsoft) with Boolean globals and a global of type List of [Enum], changed by the
 //   app's own "System Initialization".OnAfterLogin subscriber, called directly (no "Global Triggers" raise).
 //   - "LT UL XA Filter": the subscriber assigns false to one Boolean (its default) and true to another; the two List of [Enum] (one of a
