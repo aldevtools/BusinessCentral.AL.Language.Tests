@@ -30,13 +30,15 @@
 //   - The *_RaisedText tests, one value each: Title, ControlName, TableId (an existing table), FieldNo, PageNo, RecordId, SystemId,
 //     CustomDimensions (one entry, or only read), one AddAction, one AddNavigationAction, and SystemMetadata together with a
 //     DetailedMessage, without a Message or with Verbose: raised not collectible under asserterror, the same backslash text, code
-//     Dialog; GetLastErrorText(false) the same text, GetLastErrorText(true) the personal data removed text. Only that path was
-//     measured for these.
+//     Dialog; GetLastErrorText(false) the same text, GetLastErrorText(true) the personal data removed text.
+//   - The matrix tests at the end: every property alone, every pair and all of them, on every path; no property while the scope holds
+//     other errors, Internal ones included, and in three nested scopes; and one changed after it was collected. The id never has
+//     braces. One collected before keeps its id, also when its Message was changed since.
+//   - NoProperty_DetailedMessageWithoutMessage_EveryPath: a DetailedMessage without a Message gives the same on every path.
 //   The order of the setters makes no difference: each member set after ErrorType gives what it gives set before it.
-//   Not measured here: two properties other than SystemMetadata and Verbose set together, other values of the open-valued
-//   properties, ErrorInfo.Create with a record, and the failure text read in a TestRunner's OnAfterTestRun (a test cannot run a
-//   TestRunner codeunit, see ErrorInfoInternalText.al).
-// BC versions: 27, 28, 29 (the same values on 27.5, 28.5 and 29.0 in corpus CI, and on 29.1 locally).
+//   Not measured here: other values of the open-valued properties, ErrorInfo.Create with a record, and the failure text
+//   read in a TestRunner's OnAfterTestRun (a test cannot run a TestRunner codeunit, see ErrorInfoInternalText.al).
+// BC versions: 27, 28, 29 (the same values on 27.5, 28.5 and 29.0 in corpus CI, and on 29.1 locally; the tests from NoProperty_DetailedMessageWithoutMessage_EveryPath on: 28.5 locally).
 
 codeunit 77480 "LT EIP Internal Props"
 {
@@ -110,14 +112,15 @@ codeunit 77480 "LT EIP Internal Props"
     // A fresh ErrorInfo with a Message, the one property of Kind set to a value other than a fresh ErrorInfo's, ErrorType Internal
     // and the given Collectible, set in the order the repro of al-runner issue 9741 sets them. Kind 0 sets none, kinds 1 to 12 are
     // enum values (every member other than the fresh one), 13 to 22 each member of kinds 1 to 12 set after ErrorType, 101 to 114
-    // other properties and combinations, 115 no Message and 116 a DetailedMessage with no other property.
+    // other properties and combinations, 115 no Message, 116 a DetailedMessage and 117 a DetailedMessage without a Message, with no
+    // other property.
     local procedure Build(Kind: Integer; Collectible: Boolean): ErrorInfo
     var
         EI: ErrorInfo;
         Row: Record "ALT Universal";
         Dimensions: Dictionary of [Text, Text];
     begin
-        if not (Kind in [113, 115]) then
+        if not (Kind in [113, 115, 117]) then
             EI.Message('internal with one property set');
         case Kind of
             1:
@@ -184,7 +187,7 @@ codeunit 77480 "LT EIP Internal Props"
                     EI.DataClassification(DataClassification::SystemMetadata);
                     EI.Verbosity(Verbosity::Verbose);
                 end;
-            116:
+            116, 117:
                 EI.DetailedMessage('detail of the internal error');
         end;
         EI.ErrorType(ErrorType::Internal);
@@ -1502,8 +1505,568 @@ codeunit 77480 "LT EIP Internal Props"
         Observer.Verify();
     end;
 
+    // A DetailedMessage without a Message and with no other property.
+    [Test]
+    procedure NoProperty_DetailedMessageWithoutMessage_EveryPath()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        ObservePaths(Observer, 117);
+        Observer.Expect('raise', 'An error has occurred. If the error persists, please contact your system administrator.\Correlation ID=hhhhhhhh-hhhh-hhhh-hhhh-hhhhhhhhhhhh | Dialog');
+        Observer.Expect('raise true', '[no id] This message had personal data removed. The original may still be in transient telemetry. Find it using the transientTelemetryId.');
+        Observer.Expect('raise false', 'An error has occurred. If the error persists, please contact your system administrator.\Correlation ID=hhhhhhhh-hhhh-hhhh-hhhh-hhhhhhhhhhhh');
+        Observer.Expect('try', 'No | An error has occurred. If the error persists, please contact your system administrator.\Correlation ID=hhhhhhhh-hhhh-hhhh-hhhh-hhhhhhhhhhhh');
+        Observer.Expect('run', 'No | An error has occurred. If the error persists, please contact your system administrator.\Correlation ID=hhhhhhhh-hhhh-hhhh-hhhh-hhhhhhhhhhhh');
+        Observer.Expect('held', 'An error has occurred. If the error persists, please contact your system administrator.\Correlation ID=hhhhhhhh-hhhh-hhhh-hhhh-hhhhhhhhhhhh | Dialog');
+        Observer.Expect('collected', '1 | An error has occurred. If the error persists, please contact your system administrator.\r\nCorrelation ID=hhhhhhhh-hhhh-hhhh-hhhh-hhhhhhhhhhhh');
+        Observer.Expect('leave', 'An error has occurred. If the error persists, please contact your system administrator.\Correlation ID=hhhhhhhh-hhhh-hhhh-hhhh-hhhhhhhhhhhh | Dialog');
+        Observer.Expect('leave true', '[no id] Message not shown because the NavBaseException constructor was used without privacy classification');
+        Observer.Expect('leave false', 'An error has occurred. If the error persists, please contact your system administrator.\Correlation ID=hhhhhhhh-hhhh-hhhh-hhhh-hhhhhhhhhhhh');
+        Observer.Expect('second', '2 | An error has occurred. If the error persists, please contact your system administrator.\r\nCorrelation ID=hhhhhhhh-hhhh-hhhh-hhhh-hhhhhhhhhhhh');
+        Observer.Expect('nested inner', '1 | An error has occurred. If the error persists, please contact your system administrator.\r\nCorrelation ID=hhhhhhhh-hhhh-hhhh-hhhh-hhhhhhhhhhhh');
+        Observer.Expect('nested end', 'An error has occurred. If the error persists, please contact your system administrator.\Correlation ID=hhhhhhhh-hhhh-hhhh-hhhh-hhhhhhhhhhhh');
+        Observer.Expect('nested end id = inner id', 'Yes');
+        Observer.Expect('nested end true', '[no id] Message not shown because the NavBaseException constructor was used without privacy classification');
+        Observer.Expect('nested end false', 'An error has occurred. If the error persists, please contact your system administrator.\Correlation ID=hhhhhhhh-hhhh-hhhh-hhhh-hhhhhhhhhhhh');
+        Observer.Expect('collected again', '1 | Yes');
+        Observer.Expect('testfield returned', '1 | Yes');
+        Observer.Expect('testfield returned end', 'Yes | [no id] Message not shown because the NavBaseException constructor was used without privacy classification');
+        Observer.Expect('collected again leave', 'An error has occurred. If the error persists, please contact your system administrator.\Correlation ID=hhhhhhhh-hhhh-hhhh-hhhh-hhhhhhhhhhhh | Yes | [no id] Message not shown because the NavBaseException constructor was used without privacy classification');
+        Observer.Expect('raised again', 'An error has occurred. If the error persists, please contact your system administrator.\Correlation ID=hhhhhhhh-hhhh-hhhh-hhhh-hhhhhhhhhhhh');
+        Observer.Expect('raised again id = collected id', 'No');
+        Observer.Expect('testfield', '1 | An error has occurred. If the error persists, please contact your system administrator.\r\nCorrelation ID=hhhhhhhh-hhhh-hhhh-hhhh-hhhhhhhhhhhh');
+        Observer.Expect('testfield end', 'An error has occurred. If the error persists, please contact your system administrator.\Correlation ID=hhhhhhhh-hhhh-hhhh-hhhh-hhhhhhhhhhhh | Yes');
+        Observer.Expect('testfield end true', '[no id] Message not shown because the NavBaseException constructor was used without privacy classification');
+        Observer.Expect('testfield end false', 'An error has occurred. If the error persists, please contact your system administrator.\Correlation ID=hhhhhhhh-hhhh-hhhh-hhhh-hhhhhhhhhhhh');
+        Observer.Expect('testfield value', '1 | An error has occurred. If the error persists, please contact your system administrator.\r\nCorrelation ID=hhhhhhhh-hhhh-hhhh-hhhh-hhhhhhhhhhhh');
+        Observer.Expect('testfield value end', 'An error has occurred. If the error persists, please contact your system administrator.\Correlation ID=hhhhhhhh-hhhh-hhhh-hhhh-hhhhhhhhhhhh | Yes');
+        Observer.Expect('testfield value end true', '[no id] Message not shown because the NavBaseException constructor was used without privacy classification');
+        Observer.Verify();
+    end;
+
+    local procedure Add(var Seen: Dictionary of [Text, Integer]; Name: Text; Value: Text)
+    begin
+        if not Seen.ContainsKey(Name + ': ' + Value) then
+            Seen.Add(Name + ': ' + Value, 0);
+        Seen.Set(Name + ': ' + Value, Seen.Get(Name + ': ' + Value) + 1);
+    end;
+
+    // Every path and value seen, with the number of times.
+    local procedure ObserveSeen(var Observer: Codeunit "Probe Observer"; Seen: Dictionary of [Text, Integer])
+    var
+        Value: Text;
+    begin
+        foreach Value in Seen.Keys() do
+            Observer.Observe(Value.Split(': ').Get(1), Format(Seen.Get(Value)) + ' x ' + CopyStr(Value, StrPos(Value, ': ') + 2));
+    end;
+
+    // Every property alone, every pair and all of them (107 sets), raised not collectible.
+    [Test]
+    procedure PropertySets_Raised_BareId()
+    var
+        Observer: Codeunit "Probe Observer";
+        Paths: Codeunit "LT EIP Paths";
+        Raiser: Codeunit "LT EIT Raiser";
+        Seen: Dictionary of [Text, Integer];
+        Bits: Integer;
+    begin
+        foreach Bits in Paths.PropertySets() do begin
+            asserterror Paths.Raise('raise', Bits);
+            Add(Seen, 'raise', Shape(GetLastErrorText()) + ' | ' + GetLastErrorCode() + ' | ' + Shape(GetLastErrorText(true)));
+            asserterror Paths.Raise('held', Bits);
+            Add(Seen, 'held', Shape(GetLastErrorText()) + ' | ' + GetLastErrorCode() + ' | ' + Shape(GetLastErrorText(true)));
+            asserterror Paths.Raise('raised again', Bits);
+            Add(Seen, 'raised again', Shape(GetLastErrorText()) + ' | ' + GetLastErrorCode() + ' | ' + Shape(GetLastErrorText(true)));
+            ClearLastError();
+            Add(Seen, 'try', Format(TryRaise(Paths.BuildSet(Bits, false))) + ' | ' + Shape(GetLastErrorText()) + ' | ' + GetLastErrorCode() + ' | ' + Shape(GetLastErrorText(true)));
+            ClearLastError();
+            Clear(Raiser);
+            Raiser.SetInfo(Paths.BuildSet(Bits, false));
+            Add(Seen, 'run', Format(Raiser.Run()) + ' | ' + Shape(GetLastErrorText()) + ' | ' + GetLastErrorCode() + ' | ' + Shape(GetLastErrorText(true)));
+        end;
+        ObserveSeen(Observer, Seen);
+        Observer.Expect('raise', '107 x An error has occurred. If the error persists, please contact your system administrator.\Correlation ID=hhhhhhhh-hhhh-hhhh-hhhh-hhhhhhhhhhhh | Dialog | [no id] This message had personal data removed. The original may still be in transient telemetry. Find it using the transientTelemetryId.');
+        Observer.Expect('held', '107 x An error has occurred. If the error persists, please contact your system administrator.\Correlation ID=hhhhhhhh-hhhh-hhhh-hhhh-hhhhhhhhhhhh | Dialog | [no id] This message had personal data removed. The original may still be in transient telemetry. Find it using the transientTelemetryId.');
+        Observer.Expect('raised again', '107 x An error has occurred. If the error persists, please contact your system administrator.\Correlation ID=hhhhhhhh-hhhh-hhhh-hhhh-hhhhhhhhhhhh | Dialog | [no id] This message had personal data removed. The original may still be in transient telemetry. Find it using the transientTelemetryId.');
+        Observer.Expect('try', '107 x No | An error has occurred. If the error persists, please contact your system administrator.\Correlation ID=hhhhhhhh-hhhh-hhhh-hhhh-hhhhhhhhhhhh | Dialog | [no id] This message had personal data removed. The original may still be in transient telemetry. Find it using the transientTelemetryId.');
+        Observer.Expect('run', '107 x No | An error has occurred. If the error persists, please contact your system administrator.\Correlation ID=hhhhhhhh-hhhh-hhhh-hhhh-hhhhhhhhhhhh | Dialog | [no id] This message had personal data removed. The original may still be in transient telemetry. Find it using the transientTelemetryId.');
+        Observer.Verify();
+    end;
+
+    // The same sets collected: the collected Message, and whether it has the id the ErrorInfo already had.
+    [Test]
+    procedure PropertySets_Collected_BareId()
+    var
+        Observer: Codeunit "Probe Observer";
+        Paths: Codeunit "LT EIP Paths";
+        Seen: Dictionary of [Text, Integer];
+        Bits: Integer;
+        Before: Text;
+        Message: Text;
+    begin
+        foreach Bits in Paths.PropertySets() do begin
+            Message := Paths.CollectedMessage('collected', Bits, Before);
+            Add(Seen, 'collected', Shape(Message) + ' | ' + Format(IdOf(Message) = IdOf(Before)));
+            Message := Paths.CollectedMessage('second', Bits, Before);
+            Add(Seen, 'second', Shape(Message) + ' | ' + Format(IdOf(Message) = IdOf(Before)));
+            Message := Paths.CollectedMessage('nested', Bits, Before);
+            Add(Seen, 'nested', Shape(Message) + ' | ' + Format(IdOf(Message) = IdOf(Before)));
+            Message := Paths.CollectedMessage('collected again', Bits, Before);
+            Add(Seen, 'collected again', Shape(Message) + ' | ' + Format(IdOf(Message) = IdOf(Before)));
+            Message := Paths.CollectedMessage('testfield', Bits, Before);
+            Add(Seen, 'testfield', Shape(Message) + ' | ' + Format(IdOf(Message) = IdOf(Before)));
+            Message := Paths.CollectedMessage('testfield value', Bits, Before);
+            Add(Seen, 'testfield value', Shape(Message) + ' | ' + Format(IdOf(Message) = IdOf(Before)));
+            Message := Paths.CollectedMessage('testfield returned', Bits, Before);
+            Add(Seen, 'testfield returned', Shape(Message) + ' | ' + Format(IdOf(Message) = IdOf(Before)));
+        end;
+        ObserveSeen(Observer, Seen);
+        Observer.Expect('collected', '107 x An error has occurred. If the error persists, please contact your system administrator.\r\nCorrelation ID=hhhhhhhh-hhhh-hhhh-hhhh-hhhhhhhhhhhh | No');
+        Observer.Expect('second', '107 x An error has occurred. If the error persists, please contact your system administrator.\r\nCorrelation ID=hhhhhhhh-hhhh-hhhh-hhhh-hhhhhhhhhhhh | No');
+        Observer.Expect('nested', '107 x An error has occurred. If the error persists, please contact your system administrator.\r\nCorrelation ID=hhhhhhhh-hhhh-hhhh-hhhh-hhhhhhhhhhhh | No');
+        Observer.Expect('collected again', '107 x An error has occurred. If the error persists, please contact your system administrator.\r\nCorrelation ID=hhhhhhhh-hhhh-hhhh-hhhh-hhhhhhhhhhhh | Yes');
+        Observer.Expect('testfield', '107 x An error has occurred. If the error persists, please contact your system administrator.\r\nCorrelation ID=hhhhhhhh-hhhh-hhhh-hhhh-hhhhhhhhhhhh | No');
+        Observer.Expect('testfield value', '107 x An error has occurred. If the error persists, please contact your system administrator.\r\nCorrelation ID=hhhhhhhh-hhhh-hhhh-hhhh-hhhhhhhhhhhh | No');
+        Observer.Expect('testfield returned', '107 x An error has occurred. If the error persists, please contact your system administrator.\r\nCorrelation ID=hhhhhhhh-hhhh-hhhh-hhhh-hhhhhhhhhhhh | Yes');
+        Observer.Verify();
+    end;
+
+    // The same sets, held by a collecting procedure that ends.
+    [Test]
+    procedure PropertySets_EndOfScope_BareId()
+    var
+        Observer: Codeunit "Probe Observer";
+        Paths: Codeunit "LT EIP Paths";
+        Seen: Dictionary of [Text, Integer];
+        Bits: Integer;
+    begin
+        foreach Bits in Paths.PropertySets() do begin
+            asserterror Paths.Raise('end', Bits);
+            Add(Seen, 'end', Shape(GetLastErrorText()) + ' | ' + GetLastErrorCode() + ' | ' + Shape(GetLastErrorText(true)));
+            asserterror Paths.Raise('nested end', Bits);
+            Add(Seen, 'nested end', Shape(GetLastErrorText()) + ' | ' + GetLastErrorCode() + ' | ' + Shape(GetLastErrorText(true)));
+            asserterror Paths.Raise('testfield end', Bits);
+            Add(Seen, 'testfield end', Shape(GetLastErrorText()) + ' | ' + GetLastErrorCode() + ' | ' + Shape(GetLastErrorText(true)));
+            asserterror Paths.Raise('testfield value end', Bits);
+            Add(Seen, 'testfield value end', Shape(GetLastErrorText()) + ' | ' + GetLastErrorCode() + ' | ' + Shape(GetLastErrorText(true)));
+            asserterror Paths.Raise('collected again end', Bits);
+            Add(Seen, 'collected again end', Shape(GetLastErrorText()) + ' | ' + GetLastErrorCode() + ' | ' + Shape(GetLastErrorText(true)));
+        end;
+        ObserveSeen(Observer, Seen);
+        Observer.Expect('end', '107 x An error has occurred. If the error persists, please contact your system administrator.\Correlation ID=hhhhhhhh-hhhh-hhhh-hhhh-hhhhhhhhhhhh | Dialog | [no id] Message not shown because the NavBaseException constructor was used without privacy classification');
+        Observer.Expect('nested end', '107 x An error has occurred. If the error persists, please contact your system administrator.\Correlation ID=hhhhhhhh-hhhh-hhhh-hhhh-hhhhhhhhhhhh | Dialog | [no id] Message not shown because the NavBaseException constructor was used without privacy classification');
+        Observer.Expect('testfield end', '107 x An error has occurred. If the error persists, please contact your system administrator.\Correlation ID=hhhhhhhh-hhhh-hhhh-hhhh-hhhhhhhhhhhh | Dialog | [no id] Message not shown because the NavBaseException constructor was used without privacy classification');
+        Observer.Expect('testfield value end', '107 x An error has occurred. If the error persists, please contact your system administrator.\Correlation ID=hhhhhhhh-hhhh-hhhh-hhhh-hhhhhhhhhhhh | Dialog | [no id] Message not shown because the NavBaseException constructor was used without privacy classification');
+        Observer.Expect('collected again end', '107 x An error has occurred. If the error persists, please contact your system administrator.\Correlation ID=hhhhhhhh-hhhh-hhhh-hhhh-hhhhhhhhhhhh | Dialog | [no id] Message not shown because the NavBaseException constructor was used without privacy classification');
+        Observer.Verify();
+    end;
+
+    // No property, while the open scope holds nothing, one or two Client errors, an Internal one, or both in either order, and in nested scopes.
+    [Test]
+    procedure HeldErrors_NoProperty_BareId()
+    var
+        Observer: Codeunit "Probe Observer";
+        Paths: Codeunit "LT EIP Paths";
+        Seen: Dictionary of [Text, Integer];
+        Held: Text;
+        Message: Text;
+    begin
+        foreach Held in Paths.HeldStates() do begin
+            asserterror Paths.RaiseHeld('raise', Held);
+            Add(Seen, 'raise', Shape(GetLastErrorText()) + ' | ' + GetLastErrorCode() + ' | ' + Shape(GetLastErrorText(true)));
+            asserterror Paths.RaiseHeld('nested raise', Held);
+            Add(Seen, 'nested raise', Shape(GetLastErrorText()) + ' | ' + GetLastErrorCode() + ' | ' + Shape(GetLastErrorText(true)));
+            Message := Paths.CollectedHeld('collect', Held);
+            Add(Seen, 'collect', Shape(Message));
+            Message := Paths.CollectedHeld('nested', Held);
+            Add(Seen, 'nested', Shape(Message));
+            Message := Paths.CollectedHeld('nested twice', Held);
+            Add(Seen, 'nested twice', Shape(Message));
+            Message := Paths.CollectedHeld('testfield', Held);
+            Add(Seen, 'testfield', Shape(Message));
+            Message := Paths.CollectedHeld('nested testfield', Held);
+            Add(Seen, 'nested testfield', Shape(Message));
+        end;
+        ObserveSeen(Observer, Seen);
+        Observer.Expect('raise', '6 x An error has occurred. If the error persists, please contact your system administrator.\Correlation ID=hhhhhhhh-hhhh-hhhh-hhhh-hhhhhhhhhhhh | Dialog | [no id] This message had personal data removed. The original may still be in transient telemetry. Find it using the transientTelemetryId.');
+        Observer.Expect('nested raise', '6 x An error has occurred. If the error persists, please contact your system administrator.\Correlation ID=hhhhhhhh-hhhh-hhhh-hhhh-hhhhhhhhhhhh | Dialog | [no id] This message had personal data removed. The original may still be in transient telemetry. Find it using the transientTelemetryId.');
+        Observer.Expect('collect', '6 x An error has occurred. If the error persists, please contact your system administrator.\r\nCorrelation ID=hhhhhhhh-hhhh-hhhh-hhhh-hhhhhhhhhhhh');
+        Observer.Expect('nested', '6 x An error has occurred. If the error persists, please contact your system administrator.\r\nCorrelation ID=hhhhhhhh-hhhh-hhhh-hhhh-hhhhhhhhhhhh');
+        Observer.Expect('nested twice', '6 x An error has occurred. If the error persists, please contact your system administrator.\r\nCorrelation ID=hhhhhhhh-hhhh-hhhh-hhhh-hhhhhhhhhhhh');
+        Observer.Expect('testfield', '6 x An error has occurred. If the error persists, please contact your system administrator.\r\nCorrelation ID=hhhhhhhh-hhhh-hhhh-hhhh-hhhhhhhhhhhh');
+        Observer.Expect('nested testfield', '6 x An error has occurred. If the error persists, please contact your system administrator.\r\nCorrelation ID=hhhhhhhh-hhhh-hhhh-hhhh-hhhhhhhhhhhh');
+        Observer.Verify();
+    end;
+
+    // Collectible, but raised where no scope is open.
+    [Test]
+    procedure NoScope_Collectible_BareId()
+    var
+        Observer: Codeunit "Probe Observer";
+        Paths: Codeunit "LT EIP Paths";
+    begin
+        asserterror Error(Paths.BuildSet(0, true));
+        Observer.Observe('raise', Shape(GetLastErrorText()) + ' | ' + GetLastErrorCode() + ' | ' + Shape(GetLastErrorText(true)));
+        Observer.Expect('raise', 'An error has occurred. If the error persists, please contact your system administrator.\Correlation ID=hhhhhhhh-hhhh-hhhh-hhhh-hhhhhhhhhhhh | Dialog | [no id] This message had personal data removed. The original may still be in transient telemetry. Find it using the transientTelemetryId.');
+        Observer.Verify();
+    end;
+
+    // Collected (or collected by TestField) and then changed, its Message included: collected again it gets the same Message and id again.
+    [Test]
+    procedure CollectedThenChanged_KeepsId()
+    var
+        Observer: Codeunit "Probe Observer";
+        Paths: Codeunit "LT EIP Paths";
+        Seen: Dictionary of [Text, Integer];
+        Change: Text;
+        Before: Text;
+        Message: Text;
+    begin
+        foreach Change in Paths.Changes() do begin
+            Message := Paths.CollectedChanged('collect', Change, Before);
+            Add(Seen, 'collect', Shape(Message) + ' | ' + Format(IdOf(Message) = IdOf(Before)));
+            Message := Paths.CollectedChanged('testfield', Change, Before);
+            Add(Seen, 'testfield', Shape(Message) + ' | ' + Format(IdOf(Message) = IdOf(Before)));
+            asserterror Paths.RaiseChanged('end', Change);
+            Add(Seen, 'end', Shape(GetLastErrorText()) + ' | ' + GetLastErrorCode() + ' | ' + Shape(GetLastErrorText(true)) + ' | ' + Format(IdOf(GetLastErrorText()) = IdOf(Paths.LastBefore())));
+            asserterror Paths.RaiseChanged('testfield end', Change);
+            Add(Seen, 'testfield end', Shape(GetLastErrorText()) + ' | ' + GetLastErrorCode() + ' | ' + Shape(GetLastErrorText(true)) + ' | ' + Format(IdOf(GetLastErrorText()) = IdOf(Paths.LastBefore())));
+            asserterror Paths.RaiseChanged('raise', Change);
+            Add(Seen, 'raise', Shape(GetLastErrorText()) + ' | ' + GetLastErrorCode() + ' | ' + Shape(GetLastErrorText(true)) + ' | ' + Format(IdOf(GetLastErrorText()) = IdOf(Paths.LastBefore())));
+        end;
+        ObserveSeen(Observer, Seen);
+        Observer.Expect('collect', '9 x An error has occurred. If the error persists, please contact your system administrator.\r\nCorrelation ID=hhhhhhhh-hhhh-hhhh-hhhh-hhhhhhhhhhhh | Yes');
+        Observer.Expect('testfield', '9 x An error has occurred. If the error persists, please contact your system administrator.\r\nCorrelation ID=hhhhhhhh-hhhh-hhhh-hhhh-hhhhhhhhhhhh | Yes');
+        Observer.Expect('end', '9 x An error has occurred. If the error persists, please contact your system administrator.\Correlation ID=hhhhhhhh-hhhh-hhhh-hhhh-hhhhhhhhhhhh | Dialog | [no id] Message not shown because the NavBaseException constructor was used without privacy classification | Yes');
+        Observer.Expect('testfield end', '9 x An error has occurred. If the error persists, please contact your system administrator.\Correlation ID=hhhhhhhh-hhhh-hhhh-hhhh-hhhhhhhhhhhh | Dialog | [no id] Message not shown because the NavBaseException constructor was used without privacy classification | Yes');
+        Observer.Expect('raise', '9 x An error has occurred. If the error persists, please contact your system administrator.\Correlation ID=hhhhhhhh-hhhh-hhhh-hhhh-hhhhhhhhhhhh | Dialog | [no id] This message had personal data removed. The original may still be in transient telemetry. Find it using the transientTelemetryId. | No');
+        Observer.Verify();
+    end;
+
+    // Collected as a Client error and then set to Internal: raised or collected again it gets the generic text with a new id.
+    [Test]
+    procedure CollectedAsClient_ThenInternal_NewId()
+    var
+        Observer: Codeunit "Probe Observer";
+        Paths: Codeunit "LT EIP Paths";
+        Before: Text;
+        Message: Text;
+    begin
+        Message := Paths.CollectedChanged('collect', 'client first', Before);
+        Observer.Observe('collect', Shape(Message) + ' | ' + Format(IdOf(Message) = IdOf(Before)));
+        Message := Paths.CollectedChanged('testfield', 'client first', Before);
+        Observer.Observe('testfield', Shape(Message) + ' | ' + Format(IdOf(Message) = IdOf(Before)));
+        asserterror Paths.RaiseChanged('end', 'client first');
+        Observer.Observe('end', Shape(GetLastErrorText()) + ' | ' + GetLastErrorCode() + ' | ' + Shape(GetLastErrorText(true)) + ' | ' + Format(IdOf(GetLastErrorText()) = IdOf(Paths.LastBefore())));
+        asserterror Paths.RaiseChanged('testfield end', 'client first');
+        Observer.Observe('testfield end', Shape(GetLastErrorText()) + ' | ' + GetLastErrorCode() + ' | ' + Shape(GetLastErrorText(true)) + ' | ' + Format(IdOf(GetLastErrorText()) = IdOf(Paths.LastBefore())));
+        asserterror Paths.RaiseChanged('raise', 'client first');
+        Observer.Observe('raise', Shape(GetLastErrorText()) + ' | ' + GetLastErrorCode() + ' | ' + Shape(GetLastErrorText(true)) + ' | ' + Format(IdOf(GetLastErrorText()) = IdOf(Paths.LastBefore())));
+        Observer.Expect('collect', 'An error has occurred. If the error persists, please contact your system administrator.\r\nCorrelation ID=hhhhhhhh-hhhh-hhhh-hhhh-hhhhhhhhhhhh | No');
+        Observer.Expect('testfield', 'An error has occurred. If the error persists, please contact your system administrator.\r\nCorrelation ID=hhhhhhhh-hhhh-hhhh-hhhh-hhhhhhhhhhhh | No');
+        Observer.Expect('end', 'An error has occurred. If the error persists, please contact your system administrator.\Correlation ID=hhhhhhhh-hhhh-hhhh-hhhh-hhhhhhhhhhhh | Dialog | [no id] Message not shown because the NavBaseException constructor was used without privacy classification | No');
+        Observer.Expect('testfield end', 'An error has occurred. If the error persists, please contact your system administrator.\Correlation ID=hhhhhhhh-hhhh-hhhh-hhhh-hhhhhhhhhhhh | Dialog | [no id] Message not shown because the NavBaseException constructor was used without privacy classification | No');
+        Observer.Expect('raise', 'An error has occurred. If the error persists, please contact your system administrator.\Correlation ID=hhhhhhhh-hhhh-hhhh-hhhh-hhhhhhhhhhhh | Dialog | [no id] This message had personal data removed. The original may still be in transient telemetry. Find it using the transientTelemetryId. | No');
+        Observer.Verify();
+    end;
+
     var
         InnerCount: Integer;
         InnerLastMessage: Text;
         CidLbl: Label 'Correlation ID: ', Locked = true;
+}
+
+// The paths of an Internal ErrorInfo for the matrix tests above and those of codeunit 95312. It raises to its caller, so each test
+// codeunit reads the last error itself. Bits is a set of properties, bit N for property N of BuildSet.
+codeunit 77481 "LT EIP Paths"
+{
+    procedure BuildSet(Bits: Integer; Collectible: Boolean): ErrorInfo
+    var
+        EI: ErrorInfo;
+        Row: Record "ALT Universal";
+        Dimensions: Dictionary of [Text, Text];
+    begin
+        Dimensions.Add('Key', 'Value');
+        Row."Entry No." := 1;
+        EI.Message('internal');
+        if Has(Bits, 0) then
+            EI.Title('A title');
+        if Has(Bits, 1) then
+            EI.ControlName('Text Field');
+        if Has(Bits, 2) then
+            EI.TableId(Database::"ALT Universal");
+        if Has(Bits, 3) then
+            EI.FieldNo(6);
+        if Has(Bits, 4) then
+            EI.PageNo(22);
+        if Has(Bits, 5) then
+            EI.RecordId(Row.RecordId);
+        if Has(Bits, 6) then
+            EI.SystemId(CreateGuid());
+        if Has(Bits, 7) then
+            EI.CustomDimensions(Dimensions);
+        if Has(Bits, 8) then
+            EI.AddAction('Fix it', Codeunit::"ALT ErrorInfo Action Sink", 'HandleErrorAction');
+        if Has(Bits, 9) then
+            EI.AddNavigationAction('Open it');
+        if Has(Bits, 10) then
+            EI.DataClassification(DataClassification::SystemMetadata);
+        if Has(Bits, 11) then
+            EI.Verbosity(Verbosity::Verbose);
+        if Has(Bits, 12) then
+            EI.DetailedMessage('detail');
+        if Has(Bits, 13) then
+            EI.Message('');
+        EI.ErrorType(ErrorType::Internal);
+        EI.Collectible(Collectible);
+        exit(EI);
+    end;
+
+    local procedure Has(Bits: Integer; Property: Integer): Boolean
+    begin
+        exit((Bits div Power(2, Property)) mod 2 = 1);
+    end;
+
+    // Each of the 14 properties alone, each pair, all but the empty Message, and all.
+    procedure PropertySets() Sets: List of [Integer]
+    var
+        A: Integer;
+        B: Integer;
+    begin
+        for A := 0 to 13 do begin
+            Sets.Add(Power(2, A));
+            for B := A + 1 to 13 do
+                Sets.Add(Power(2, A) + Power(2, B));
+        end;
+        Sets.Add(8191);
+        Sets.Add(16383);
+    end;
+
+    // What the scope holds: C a Client error, I an Internal one.
+    procedure HeldStates() States: List of [Text]
+    begin
+        States.AddRange('', 'C', 'CC', 'I', 'CI', 'IC');
+    end;
+
+    // What a test changes on a collected one; see Changed.
+    procedure Changes() Result: List of [Text]
+    begin
+        Result.AddRange('message', 'no message', 'same message', 'title', 'detail', 'verbosity', 'classification', 'type', 'testfield');
+    end;
+
+    procedure Raise(Path: Text; Bits: Integer)
+    var
+        Inner: Text;
+    begin
+        case Path of
+            'raise':
+                Error(BuildSet(Bits, false));
+            'held':
+                InScope('C', 'raise', BuildSet(Bits, false), Inner);
+            'raised again':
+                RaiseNotCollectible(Collect(BuildSet(Bits, true)));
+            'end':
+                Leave(BuildSet(Bits, true));
+            'nested end':
+                LeaveNested(BuildSet(Bits, true));
+            'testfield end':
+                LeaveTestField(BuildSet(Bits, true), false);
+            'testfield value end':
+                LeaveTestField(BuildSet(Bits, true), true);
+            'collected again end':
+                Leave(Collect(BuildSet(Bits, true)));
+        end;
+    end;
+
+    // The Message collected on Path. Before is the Message of the ErrorInfo that was collected.
+    procedure CollectedMessage(Path: Text; Bits: Integer; var Before: Text) Result: Text
+    var
+        EI: ErrorInfo;
+    begin
+        EI := BuildSet(Bits, true);
+        if Path in ['collected again', 'testfield returned'] then
+            EI := Collect(EI);
+        Before := EI.Message;
+        case Path of
+            'collected', 'collected again':
+                InScope('', 'collect', EI, Result);
+            'second':
+                InScope('C', 'collect', EI, Result);
+            'nested':
+                InScope('', 'nested', EI, Result);
+            'testfield', 'testfield returned':
+                InScope('', 'testfield', EI, Result);
+            'testfield value':
+                InScope('', 'testfield value', EI, Result);
+        end;
+    end;
+
+    procedure RaiseHeld(Way: Text; Held: Text)
+    var
+        Inner: Text;
+    begin
+        InScope(Held, Way, BuildSet(0, false), Inner);
+    end;
+
+    procedure CollectedHeld(Way: Text; Held: Text) Result: Text
+    begin
+        InScope(Held, Way, BuildSet(0, true), Result);
+    end;
+
+    procedure CollectedChanged(Way: Text; Change: Text; var Before: Text) Result: Text
+    var
+        EI: ErrorInfo;
+    begin
+        EI := Changed(Change);
+        Before := BeforeText;
+        InScope('', Way, EI, Result);
+    end;
+
+    procedure RaiseChanged(Way: Text; Change: Text)
+    var
+        EI: ErrorInfo;
+    begin
+        EI := Changed(Change);
+        case Way of
+            'end':
+                Leave(EI);
+            'testfield end':
+                LeaveTestField(EI, false);
+            'raise':
+                RaiseNotCollectible(EI);
+        end;
+    end;
+
+    // The collected Message before the last Change.
+    procedure LastBefore(): Text
+    begin
+        exit(BeforeText);
+    end;
+
+    // One collected and then changed; 'client first' was a Client error when it was collected, 'testfield' is one that TestField collected, which sets its TableId, FieldNo and RecordId.
+    local procedure Changed(Change: Text) EI: ErrorInfo
+    begin
+        case Change of
+            'testfield':
+                EI := CollectByTestField(BuildSet(0, true));
+            'client first':
+                begin
+                    EI := BuildSet(0, true);
+                    EI.ErrorType(ErrorType::Client);
+                    EI.Message('client');
+                    EI := Collect(EI);
+                    EI.ErrorType(ErrorType::Internal);
+                end;
+            else
+                EI := Collect(BuildSet(0, true));
+        end;
+        BeforeText := EI.Message;
+        case Change of
+            'message':
+                EI.Message('another message');
+            'no message':
+                EI.Message('');
+            'same message':
+                EI.Message(EI.Message);
+            'title':
+                EI.Title('A title');
+            'detail':
+                EI.DetailedMessage('detail');
+            'verbosity':
+                EI.Verbosity(Verbosity::Verbose);
+            'classification':
+                EI.DataClassification(DataClassification::SystemMetadata);
+            'type':
+                begin
+                    EI.ErrorType(ErrorType::Client);
+                    EI.ErrorType(ErrorType::Internal);
+                end;
+        end;
+    end;
+
+    local procedure RaiseNotCollectible(EI: ErrorInfo)
+    begin
+        EI.Collectible(false);
+        Error(EI);
+    end;
+
+    local procedure TestEmptyField(EI: ErrorInfo; WithValue: Boolean)
+    var
+        Row: Record "ALT Universal";
+    begin
+        Row."Entry No." := 1;
+        if WithValue then
+            Row.TestField("Text Field", 'x', EI)
+        else
+            Row.TestField("Text Field", EI);
+    end;
+
+    // Fills the scope with Held, then raises or collects EI the given way; Result is the Message collected last. Nothing stays held.
+    [ErrorBehavior(ErrorBehavior::Collect)]
+    local procedure InScope(Held: Text; Way: Text; EI: ErrorInfo; var Result: Text)
+    var
+        Client: ErrorInfo;
+        Errors: List of [ErrorInfo];
+        I: Integer;
+    begin
+        Client.Message('client');
+        Client.Collectible(true);
+        for I := 1 to StrLen(Held) do
+            if Held[I] = 'C' then
+                Error(Client)
+            else
+                Error(BuildSet(0, true));
+        case Way of
+            'raise', 'collect':
+                Error(EI);
+            'testfield':
+                TestEmptyField(EI, false);
+            'testfield value':
+                TestEmptyField(EI, true);
+            'nested raise', 'nested':
+                InScope('', 'collect', EI, Result);
+            'nested twice':
+                InScope('', 'nested', EI, Result);
+            'nested testfield':
+                InScope('', 'testfield', EI, Result);
+        end;
+        Errors := GetCollectedErrors(true);
+        if Errors.Count() > StrLen(Held) then
+            Result := Errors.Get(Errors.Count()).Message;
+    end;
+
+    [ErrorBehavior(ErrorBehavior::Collect)]
+    local procedure Collect(EI: ErrorInfo): ErrorInfo
+    begin
+        Error(EI);
+        exit(GetCollectedErrors(true).Get(1));
+    end;
+
+    [ErrorBehavior(ErrorBehavior::Collect)]
+    local procedure CollectByTestField(EI: ErrorInfo): ErrorInfo
+    begin
+        TestEmptyField(EI, false);
+        exit(GetCollectedErrors(true).Get(1));
+    end;
+
+    [ErrorBehavior(ErrorBehavior::Collect)]
+    local procedure Leave(EI: ErrorInfo)
+    begin
+        Error(EI);
+    end;
+
+    [ErrorBehavior(ErrorBehavior::Collect)]
+    local procedure LeaveNested(EI: ErrorInfo)
+    begin
+        Leave(EI);
+    end;
+
+    [ErrorBehavior(ErrorBehavior::Collect)]
+    local procedure LeaveTestField(EI: ErrorInfo; WithValue: Boolean)
+    begin
+        TestEmptyField(EI, WithValue);
+    end;
+
+    var
+        BeforeText: Text;
 }
