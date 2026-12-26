@@ -45,7 +45,15 @@
 //   Steps and trace as in writer SSG; RS = the test reads the shipment part's controls ('shown'), NS / NI = a TestPart
 //   filter on the document of a row with another link value (S9, I9), so the guard is on and the part shows no row (FilterOtherLink cells). In a HiddenOpen cell OnOpenPage chooses
 //   no menu, so both parts are hidden at the open.
-//   Result: not measured yet (Observer.Finish).
+//   Result: all 68 cells measured on BC 27.5, 28.5 and 29.0 (CI), the same values on all three, no version guard; every step
+//               succeeds. A guarded part without OnAfterGetCurrRecord behaves as one with it: when the host's OnValidate shows it and
+//               sets its guard, it reads its rows within that step, and SetSelectionFilter gives its current row after OK. In 15 of
+//               the 17 cells NoCurr, SortKey and BaseShape select the same rows. The two others are Validate_Capture and
+//               Validate_FilterOther: BaseShape switches the guard of the invoice part off, that part is read again after the action
+//               or the filter, and then it has no row.
+//               A part on no row (guard off, or a TestPart filter that no row of the link has) gives no row and no error. The
+//               selection then filters a blank key: the key fields hold the link value, the value of the TestPart filter, or blank,
+//               and the line number 0. PlainNoCurr has no guard: its parts read their rows at the open, also when they are hidden.
 // BC versions: 27-29
 
 table 95656 "LT SFL Head"
@@ -1792,886 +1800,2298 @@ codeunit 95661 "LT SFL Tests"
     end;
 
     // Variant NoCurr; invoice menu chosen in OnOpenPage: yes; handler steps: none, then OK.
-    // CLAIM: observed: which row SetSelectionFilter gives on each part after OK, and what the parts read.
+    // CLAIM: after OK, SetSelectionFilter gives on the shipment part no row with the filters Key1: 1, Key2: '', Key3: 0, on the invoice part 1 row (1/I1/1) with the filters Key1: 1, Key2: I1, Key3: 1.
     [Test]
     [HandlerFunctions('NcrHandlerNoCurr')]
-    procedure Page_SetSelectionFilter_NoCurr_Open()
+    procedure Page_SetSelectionFilter_NoCurr_Open_ShptNoRow_InvRow()
     var
         Observer: Codeunit "Probe Observer";
     begin
         NcrStart(true, '');
         NcrRunNoCurr(Observer);
-        Observer.Finish();
+        Observer.Expect('run ok', 'Yes');
+        Observer.Expect('run|text', '');
+        Observer.Expect('run|code', '');
+        Observer.Expect('result', 'LookupOK');
+        Observer.Expect('log open', 'HOpen;IInit Yes;SF=>< off;IF=>< Yes 1/I1/1;IR 1/I1/1;IN1=1 1/I2/1;IR 1/I2/1;IN1=1 1/I2/2;IR 1/I2/2;IN1=0 1/I2/2;IR 1/I1/1;IN-1=0 1/I1/1;');
+        Observer.Expect('OK ok', 'Yes');
+        Observer.Expect('log OK', '');
+        Observer.Expect('log closed', '');
+        Observer.Expect('menu', '1');
+        Observer.Expect('shipment ok', 'Yes');
+        Observer.Expect('shipment|text', '');
+        Observer.Expect('shipment|code', '');
+        Observer.Expect('shipment', '0|Key1: 1, Key2: '''', Key3: 0');
+        Observer.Expect('invoice ok', 'Yes');
+        Observer.Expect('invoice|text', '');
+        Observer.Expect('invoice|code', '');
+        Observer.Expect('invoice', '1|Key1: 1, Key2: I1, Key3: 1|1/I1/1');
+        Observer.Expect('log selection', '');
+        Observer.Verify();
     end;
 
     // Variant NoCurr; invoice menu chosen in OnOpenPage: yes; handler steps: FI, then OK.
-    // CLAIM: observed: which row SetSelectionFilter gives on each part after OK, and what the parts read.
+    // CLAIM: after OK, SetSelectionFilter gives on the shipment part no row with the filters Key1: 1, Key2: '', Key3: 0, on the invoice part 1 row (1/I2/1) with the filters Key1: 1, Key2: I2, Key3: 1.
     [Test]
     [HandlerFunctions('NcrHandlerNoCurr')]
-    procedure Page_SetSelectionFilter_NoCurr_Open_FilterOwn()
+    procedure Page_SetSelectionFilter_NoCurr_Open_FilterOwn_ShptNoRow_InvRow()
     var
         Observer: Codeunit "Probe Observer";
     begin
         NcrStart(true, 'FI');
         NcrRunNoCurr(Observer);
-        Observer.Finish();
+        Observer.Expect('run ok', 'Yes');
+        Observer.Expect('run|text', '');
+        Observer.Expect('run|code', '');
+        Observer.Expect('result', 'LookupOK');
+        Observer.Expect('log open', 'HOpen;IInit Yes;SF=>< off;IF=>< Yes 1/I1/1;IR 1/I1/1;IN1=1 1/I2/1;IR 1/I2/1;IN1=1 1/I2/2;IR 1/I2/2;IN1=0 1/I2/2;IR 1/I1/1;IN-1=0 1/I1/1;');
+        Observer.Expect('FI ok', 'Yes');
+        Observer.Expect('log FI', 'IF- Yes 1/I2/1;IR 1/I2/1;IN1=1 1/I2/2;IR 1/I2/2;IN1=0 1/I2/2;');
+        Observer.Expect('OK ok', 'Yes');
+        Observer.Expect('log OK', 'IR 1/I2/1;');
+        Observer.Expect('log closed', '');
+        Observer.Expect('menu', '1');
+        Observer.Expect('shipment ok', 'Yes');
+        Observer.Expect('shipment|text', '');
+        Observer.Expect('shipment|code', '');
+        Observer.Expect('shipment', '0|Key1: 1, Key2: '''', Key3: 0');
+        Observer.Expect('invoice ok', 'Yes');
+        Observer.Expect('invoice|text', '');
+        Observer.Expect('invoice|code', '');
+        Observer.Expect('invoice', '1|Key1: 1, Key2: I2, Key3: 1|1/I2/1');
+        Observer.Expect('log selection', '');
+        Observer.Verify();
     end;
 
     // Variant NoCurr; invoice menu chosen in OnOpenPage: yes; handler steps: FS, then OK.
-    // CLAIM: observed: which row SetSelectionFilter gives on each part after OK, and what the parts read.
+    // CLAIM: after OK, SetSelectionFilter gives on the shipment part no row with the filters Key1: 1, Key2: S2, Key3: 0, on the invoice part 1 row (1/I1/1) with the filters Key1: 1, Key2: I1, Key3: 1.
     [Test]
     [HandlerFunctions('NcrHandlerNoCurr')]
-    procedure Page_SetSelectionFilter_NoCurr_Open_FilterOther()
+    procedure Page_SetSelectionFilter_NoCurr_Open_FilterOther_ShptNoRow_InvRow()
     var
         Observer: Codeunit "Probe Observer";
     begin
         NcrStart(true, 'FS');
         NcrRunNoCurr(Observer);
-        Observer.Finish();
+        Observer.Expect('run ok', 'Yes');
+        Observer.Expect('run|text', '');
+        Observer.Expect('run|code', '');
+        Observer.Expect('result', 'LookupOK');
+        Observer.Expect('log open', 'HOpen;IInit Yes;SF=>< off;IF=>< Yes 1/I1/1;IR 1/I1/1;IN1=1 1/I2/1;IR 1/I2/1;IN1=1 1/I2/2;IR 1/I2/2;IN1=0 1/I2/2;IR 1/I1/1;IN-1=0 1/I1/1;');
+        Observer.Expect('FS ok', 'Yes');
+        Observer.Expect('log FS', 'SF- off;');
+        Observer.Expect('OK ok', 'Yes');
+        Observer.Expect('log OK', '');
+        Observer.Expect('log closed', '');
+        Observer.Expect('menu', '1');
+        Observer.Expect('shipment ok', 'Yes');
+        Observer.Expect('shipment|text', '');
+        Observer.Expect('shipment|code', '');
+        Observer.Expect('shipment', '0|Key1: 1, Key2: S2, Key3: 0');
+        Observer.Expect('invoice ok', 'Yes');
+        Observer.Expect('invoice|text', '');
+        Observer.Expect('invoice|code', '');
+        Observer.Expect('invoice', '1|Key1: 1, Key2: I1, Key3: 1|1/I1/1');
+        Observer.Expect('log selection', '');
+        Observer.Verify();
     end;
 
     // Variant NoCurr; invoice menu chosen in OnOpenPage: yes; handler steps: CAP, then OK.
-    // CLAIM: observed: which row SetSelectionFilter gives on each part after OK, and what the parts read.
+    // CLAIM: after OK, SetSelectionFilter gives on the shipment part no row with the filters Key1: 1, Key2: '', Key3: 0, on the invoice part 1 row (1/I1/1) with the filters Key1: 1, Key2: I1, Key3: 1.
     [Test]
     [HandlerFunctions('NcrHandlerNoCurr')]
-    procedure Page_SetSelectionFilter_NoCurr_Open_Capture()
+    procedure Page_SetSelectionFilter_NoCurr_Open_Capture_ShptNoRow_InvRow()
     var
         Observer: Codeunit "Probe Observer";
     begin
         NcrStart(true, 'CAP');
         NcrRunNoCurr(Observer);
-        Observer.Finish();
+        Observer.Expect('run ok', 'Yes');
+        Observer.Expect('run|text', '');
+        Observer.Expect('run|code', '');
+        Observer.Expect('result', 'LookupOK');
+        Observer.Expect('log open', 'HOpen;IInit Yes;SF=>< off;IF=>< Yes 1/I1/1;IR 1/I1/1;IN1=1 1/I2/1;IR 1/I2/1;IN1=1 1/I2/2;IR 1/I2/2;IN1=0 1/I2/2;IR 1/I1/1;IN-1=0 1/I1/1;');
+        Observer.Expect('CAP ok', 'Yes');
+        Observer.Expect('log CAP', 'HCapture 1|Key1: 1, Key2: I1, Key3: 1|1/I1/1;SF=>< off;IF=> Yes 1/I1/1;IR 1/I1/1;IN1=1 1/I2/1;IR 1/I2/1;IN1=1 1/I2/2;IR 1/I2/2;IN1=0 1/I2/2;IR 1/I1/1;IN-1=0 1/I1/1;');
+        Observer.Expect('OK ok', 'Yes');
+        Observer.Expect('log OK', '');
+        Observer.Expect('log closed', '');
+        Observer.Expect('menu', '1');
+        Observer.Expect('shipment ok', 'Yes');
+        Observer.Expect('shipment|text', '');
+        Observer.Expect('shipment|code', '');
+        Observer.Expect('shipment', '0|Key1: 1, Key2: '''', Key3: 0');
+        Observer.Expect('invoice ok', 'Yes');
+        Observer.Expect('invoice|text', '');
+        Observer.Expect('invoice|code', '');
+        Observer.Expect('invoice', '1|Key1: 1, Key2: I1, Key3: 1|1/I1/1');
+        Observer.Expect('log selection', '');
+        Observer.Verify();
     end;
 
     // Variant NoCurr; invoice menu chosen in OnOpenPage: yes; handler steps: V0, then OK.
-    // CLAIM: observed: which row SetSelectionFilter gives on each part after OK, and what the parts read.
+    // CLAIM: after OK, SetSelectionFilter gives on the shipment part 1 row (1/S1/1) with the filters Key1: 1, Key2: S1, Key3: 1, on the invoice part 1 row (1/I1/1) with the filters Key1: 1, Key2: I1, Key3: 1.
     [Test]
     [HandlerFunctions('NcrHandlerNoCurr')]
-    procedure Page_SetSelectionFilter_NoCurr_Validate()
+    procedure Page_SetSelectionFilter_NoCurr_Validate_ShptRow_InvRow()
     var
         Observer: Codeunit "Probe Observer";
     begin
         NcrStart(true, 'V0');
         NcrRunNoCurr(Observer);
-        Observer.Finish();
+        Observer.Expect('run ok', 'Yes');
+        Observer.Expect('run|text', '');
+        Observer.Expect('run|code', '');
+        Observer.Expect('result', 'LookupOK');
+        Observer.Expect('log open', 'HOpen;IInit Yes;SF=>< off;IF=>< Yes 1/I1/1;IR 1/I1/1;IN1=1 1/I2/1;IR 1/I2/1;IN1=1 1/I2/2;IR 1/I2/2;IN1=0 1/I2/2;IR 1/I1/1;IN-1=0 1/I1/1;');
+        Observer.Expect('V0 ok', 'Yes');
+        Observer.Expect('log V0', 'HValidate 0;SInit Yes;SF=>< Yes 1/S1/1;SR 1/S1/1;SN1=1 1/S1/2;SR 1/S1/2;SN1=1 1/S2/1;SR 1/S2/1;SN1=0 1/S2/1;SR 1/S1/1;SN-1=0 1/S1/1;');
+        Observer.Expect('OK ok', 'Yes');
+        Observer.Expect('log OK', '');
+        Observer.Expect('log closed', '');
+        Observer.Expect('menu', '0');
+        Observer.Expect('shipment ok', 'Yes');
+        Observer.Expect('shipment|text', '');
+        Observer.Expect('shipment|code', '');
+        Observer.Expect('shipment', '1|Key1: 1, Key2: S1, Key3: 1|1/S1/1');
+        Observer.Expect('invoice ok', 'Yes');
+        Observer.Expect('invoice|text', '');
+        Observer.Expect('invoice|code', '');
+        Observer.Expect('invoice', '1|Key1: 1, Key2: I1, Key3: 1|1/I1/1');
+        Observer.Expect('log selection', '');
+        Observer.Verify();
     end;
 
     // Variant NoCurr; invoice menu chosen in OnOpenPage: yes; handler steps: V0, RS, then OK.
-    // CLAIM: observed: which row SetSelectionFilter gives on each part after OK, and what the parts read.
+    // CLAIM: after OK, SetSelectionFilter gives on the shipment part 1 row (1/S1/1) with the filters Key1: 1, Key2: S1, Key3: 1, on the invoice part 1 row (1/I1/1) with the filters Key1: 1, Key2: I1, Key3: 1.
     [Test]
     [HandlerFunctions('NcrHandlerNoCurr')]
-    procedure Page_SetSelectionFilter_NoCurr_Validate_Read()
+    procedure Page_SetSelectionFilter_NoCurr_Validate_Read_ShptRow_InvRow()
     var
         Observer: Codeunit "Probe Observer";
     begin
         NcrStart(true, 'V0,RS');
         NcrRunNoCurr(Observer);
-        Observer.Finish();
+        Observer.Expect('run ok', 'Yes');
+        Observer.Expect('run|text', '');
+        Observer.Expect('run|code', '');
+        Observer.Expect('result', 'LookupOK');
+        Observer.Expect('log open', 'HOpen;IInit Yes;SF=>< off;IF=>< Yes 1/I1/1;IR 1/I1/1;IN1=1 1/I2/1;IR 1/I2/1;IN1=1 1/I2/2;IR 1/I2/2;IN1=0 1/I2/2;IR 1/I1/1;IN-1=0 1/I1/1;');
+        Observer.Expect('V0 ok', 'Yes');
+        Observer.Expect('log V0', 'HValidate 0;SInit Yes;SF=>< Yes 1/S1/1;SR 1/S1/1;SN1=1 1/S1/2;SR 1/S1/2;SN1=1 1/S2/1;SR 1/S2/1;SN1=0 1/S2/1;SR 1/S1/1;SN-1=0 1/S1/1;');
+        Observer.Expect('shown', 'S1/1');
+        Observer.Expect('RS ok', 'Yes');
+        Observer.Expect('log RS', '');
+        Observer.Expect('OK ok', 'Yes');
+        Observer.Expect('log OK', '');
+        Observer.Expect('log closed', '');
+        Observer.Expect('menu', '0');
+        Observer.Expect('shipment ok', 'Yes');
+        Observer.Expect('shipment|text', '');
+        Observer.Expect('shipment|code', '');
+        Observer.Expect('shipment', '1|Key1: 1, Key2: S1, Key3: 1|1/S1/1');
+        Observer.Expect('invoice ok', 'Yes');
+        Observer.Expect('invoice|text', '');
+        Observer.Expect('invoice|code', '');
+        Observer.Expect('invoice', '1|Key1: 1, Key2: I1, Key3: 1|1/I1/1');
+        Observer.Expect('log selection', '');
+        Observer.Verify();
     end;
 
     // Variant NoCurr; invoice menu chosen in OnOpenPage: yes; handler steps: V0, CAP, then OK.
-    // CLAIM: observed: which row SetSelectionFilter gives on each part after OK, and what the parts read.
+    // CLAIM: after OK, SetSelectionFilter gives on the shipment part 1 row (1/S1/1) with the filters Key1: 1, Key2: S1, Key3: 1, on the invoice part 1 row (1/I1/1) with the filters Key1: 1, Key2: I1, Key3: 1.
     [Test]
     [HandlerFunctions('NcrHandlerNoCurr')]
-    procedure Page_SetSelectionFilter_NoCurr_Validate_Capture()
+    procedure Page_SetSelectionFilter_NoCurr_Validate_Capture_ShptRow_InvRow()
     var
         Observer: Codeunit "Probe Observer";
     begin
         NcrStart(true, 'V0,CAP');
         NcrRunNoCurr(Observer);
-        Observer.Finish();
+        Observer.Expect('run ok', 'Yes');
+        Observer.Expect('run|text', '');
+        Observer.Expect('run|code', '');
+        Observer.Expect('result', 'LookupOK');
+        Observer.Expect('log open', 'HOpen;IInit Yes;SF=>< off;IF=>< Yes 1/I1/1;IR 1/I1/1;IN1=1 1/I2/1;IR 1/I2/1;IN1=1 1/I2/2;IR 1/I2/2;IN1=0 1/I2/2;IR 1/I1/1;IN-1=0 1/I1/1;');
+        Observer.Expect('V0 ok', 'Yes');
+        Observer.Expect('log V0', 'HValidate 0;SInit Yes;SF=>< Yes 1/S1/1;SR 1/S1/1;SN1=1 1/S1/2;SR 1/S1/2;SN1=1 1/S2/1;SR 1/S2/1;SN1=0 1/S2/1;SR 1/S1/1;SN-1=0 1/S1/1;');
+        Observer.Expect('CAP ok', 'Yes');
+        Observer.Expect('log CAP', 'HCapture 1|Key1: 1, Key2: S1, Key3: 1|1/S1/1;SF=> Yes 1/S1/1;SR 1/S1/1;SN1=1 1/S1/2;SR 1/S1/2;SN1=1 1/S2/1;SR 1/S2/1;SN1=0 1/S2/1;SR 1/S1/1;SN-1=0 1/S1/1;IF=> Yes 1/I1/1;IR 1/I1/1;IN1=1 1/I2/1;IR 1/I2/1;IN1=1 1/I2/2;IR 1/I2/2;IN1=0 1/I2/2;IR 1/I1/1;IN-1=0 1/I1/1;');
+        Observer.Expect('OK ok', 'Yes');
+        Observer.Expect('log OK', '');
+        Observer.Expect('log closed', '');
+        Observer.Expect('menu', '0');
+        Observer.Expect('shipment ok', 'Yes');
+        Observer.Expect('shipment|text', '');
+        Observer.Expect('shipment|code', '');
+        Observer.Expect('shipment', '1|Key1: 1, Key2: S1, Key3: 1|1/S1/1');
+        Observer.Expect('invoice ok', 'Yes');
+        Observer.Expect('invoice|text', '');
+        Observer.Expect('invoice|code', '');
+        Observer.Expect('invoice', '1|Key1: 1, Key2: I1, Key3: 1|1/I1/1');
+        Observer.Expect('log selection', '');
+        Observer.Verify();
     end;
 
     // Variant NoCurr; invoice menu chosen in OnOpenPage: yes; handler steps: V0, FI, then OK.
-    // CLAIM: observed: which row SetSelectionFilter gives on each part after OK, and what the parts read.
+    // CLAIM: after OK, SetSelectionFilter gives on the shipment part 1 row (1/S1/1) with the filters Key1: 1, Key2: S1, Key3: 1, on the invoice part 1 row (1/I2/1) with the filters Key1: 1, Key2: I2, Key3: 1.
     [Test]
     [HandlerFunctions('NcrHandlerNoCurr')]
-    procedure Page_SetSelectionFilter_NoCurr_Validate_FilterOther()
+    procedure Page_SetSelectionFilter_NoCurr_Validate_FilterOther_ShptRow_InvRow()
     var
         Observer: Codeunit "Probe Observer";
     begin
         NcrStart(true, 'V0,FI');
         NcrRunNoCurr(Observer);
-        Observer.Finish();
+        Observer.Expect('run ok', 'Yes');
+        Observer.Expect('run|text', '');
+        Observer.Expect('run|code', '');
+        Observer.Expect('result', 'LookupOK');
+        Observer.Expect('log open', 'HOpen;IInit Yes;SF=>< off;IF=>< Yes 1/I1/1;IR 1/I1/1;IN1=1 1/I2/1;IR 1/I2/1;IN1=1 1/I2/2;IR 1/I2/2;IN1=0 1/I2/2;IR 1/I1/1;IN-1=0 1/I1/1;');
+        Observer.Expect('V0 ok', 'Yes');
+        Observer.Expect('log V0', 'HValidate 0;SInit Yes;SF=>< Yes 1/S1/1;SR 1/S1/1;SN1=1 1/S1/2;SR 1/S1/2;SN1=1 1/S2/1;SR 1/S2/1;SN1=0 1/S2/1;SR 1/S1/1;SN-1=0 1/S1/1;');
+        Observer.Expect('FI ok', 'Yes');
+        Observer.Expect('log FI', 'IF- Yes 1/I2/1;IR 1/I2/1;IN1=1 1/I2/2;IR 1/I2/2;IN1=0 1/I2/2;');
+        Observer.Expect('OK ok', 'Yes');
+        Observer.Expect('log OK', 'IR 1/I2/1;');
+        Observer.Expect('log closed', '');
+        Observer.Expect('menu', '0');
+        Observer.Expect('shipment ok', 'Yes');
+        Observer.Expect('shipment|text', '');
+        Observer.Expect('shipment|code', '');
+        Observer.Expect('shipment', '1|Key1: 1, Key2: S1, Key3: 1|1/S1/1');
+        Observer.Expect('invoice ok', 'Yes');
+        Observer.Expect('invoice|text', '');
+        Observer.Expect('invoice|code', '');
+        Observer.Expect('invoice', '1|Key1: 1, Key2: I2, Key3: 1|1/I2/1');
+        Observer.Expect('log selection', '');
+        Observer.Verify();
     end;
 
     // Variant NoCurr; invoice menu chosen in OnOpenPage: yes; handler steps: V0, FS, then OK.
-    // CLAIM: observed: which row SetSelectionFilter gives on each part after OK, and what the parts read.
+    // CLAIM: after OK, SetSelectionFilter gives on the shipment part 1 row (1/S2/1) with the filters Key1: 1, Key2: S2, Key3: 1, on the invoice part 1 row (1/I1/1) with the filters Key1: 1, Key2: I1, Key3: 1.
     [Test]
     [HandlerFunctions('NcrHandlerNoCurr')]
-    procedure Page_SetSelectionFilter_NoCurr_Validate_FilterOwn()
+    procedure Page_SetSelectionFilter_NoCurr_Validate_FilterOwn_ShptRow_InvRow()
     var
         Observer: Codeunit "Probe Observer";
     begin
         NcrStart(true, 'V0,FS');
         NcrRunNoCurr(Observer);
-        Observer.Finish();
+        Observer.Expect('run ok', 'Yes');
+        Observer.Expect('run|text', '');
+        Observer.Expect('run|code', '');
+        Observer.Expect('result', 'LookupOK');
+        Observer.Expect('log open', 'HOpen;IInit Yes;SF=>< off;IF=>< Yes 1/I1/1;IR 1/I1/1;IN1=1 1/I2/1;IR 1/I2/1;IN1=1 1/I2/2;IR 1/I2/2;IN1=0 1/I2/2;IR 1/I1/1;IN-1=0 1/I1/1;');
+        Observer.Expect('V0 ok', 'Yes');
+        Observer.Expect('log V0', 'HValidate 0;SInit Yes;SF=>< Yes 1/S1/1;SR 1/S1/1;SN1=1 1/S1/2;SR 1/S1/2;SN1=1 1/S2/1;SR 1/S2/1;SN1=0 1/S2/1;SR 1/S1/1;SN-1=0 1/S1/1;');
+        Observer.Expect('FS ok', 'Yes');
+        Observer.Expect('log FS', 'SF- Yes 1/S2/1;SR 1/S2/1;SN1=0 1/S2/1;');
+        Observer.Expect('OK ok', 'Yes');
+        Observer.Expect('log OK', '');
+        Observer.Expect('log closed', '');
+        Observer.Expect('menu', '0');
+        Observer.Expect('shipment ok', 'Yes');
+        Observer.Expect('shipment|text', '');
+        Observer.Expect('shipment|code', '');
+        Observer.Expect('shipment', '1|Key1: 1, Key2: S2, Key3: 1|1/S2/1');
+        Observer.Expect('invoice ok', 'Yes');
+        Observer.Expect('invoice|text', '');
+        Observer.Expect('invoice|code', '');
+        Observer.Expect('invoice', '1|Key1: 1, Key2: I1, Key3: 1|1/I1/1');
+        Observer.Expect('log selection', '');
+        Observer.Verify();
     end;
 
     // Variant NoCurr; invoice menu chosen in OnOpenPage: yes; handler steps: FS, V0, then OK.
-    // CLAIM: observed: which row SetSelectionFilter gives on each part after OK, and what the parts read.
+    // CLAIM: after OK, SetSelectionFilter gives on the shipment part 1 row (1/S2/1) with the filters Key1: 1, Key2: S2, Key3: 1, on the invoice part 1 row (1/I1/1) with the filters Key1: 1, Key2: I1, Key3: 1.
     [Test]
     [HandlerFunctions('NcrHandlerNoCurr')]
-    procedure Page_SetSelectionFilter_NoCurr_FilterOwn_Validate()
+    procedure Page_SetSelectionFilter_NoCurr_FilterOwn_Validate_ShptRow_InvRow()
     var
         Observer: Codeunit "Probe Observer";
     begin
         NcrStart(true, 'FS,V0');
         NcrRunNoCurr(Observer);
-        Observer.Finish();
+        Observer.Expect('run ok', 'Yes');
+        Observer.Expect('run|text', '');
+        Observer.Expect('run|code', '');
+        Observer.Expect('result', 'LookupOK');
+        Observer.Expect('log open', 'HOpen;IInit Yes;SF=>< off;IF=>< Yes 1/I1/1;IR 1/I1/1;IN1=1 1/I2/1;IR 1/I2/1;IN1=1 1/I2/2;IR 1/I2/2;IN1=0 1/I2/2;IR 1/I1/1;IN-1=0 1/I1/1;');
+        Observer.Expect('FS ok', 'Yes');
+        Observer.Expect('log FS', 'SF- off;');
+        Observer.Expect('V0 ok', 'Yes');
+        Observer.Expect('log V0', 'HValidate 0;SInit Yes;SF=>< Yes 1/S2/1;SR 1/S2/1;SN1=0 1/S2/1;SN-1=0 1/S2/1;');
+        Observer.Expect('OK ok', 'Yes');
+        Observer.Expect('log OK', '');
+        Observer.Expect('log closed', '');
+        Observer.Expect('menu', '0');
+        Observer.Expect('shipment ok', 'Yes');
+        Observer.Expect('shipment|text', '');
+        Observer.Expect('shipment|code', '');
+        Observer.Expect('shipment', '1|Key1: 1, Key2: S2, Key3: 1|1/S2/1');
+        Observer.Expect('invoice ok', 'Yes');
+        Observer.Expect('invoice|text', '');
+        Observer.Expect('invoice|code', '');
+        Observer.Expect('invoice', '1|Key1: 1, Key2: I1, Key3: 1|1/I1/1');
+        Observer.Expect('log selection', '');
+        Observer.Verify();
     end;
 
     // Variant NoCurr; invoice menu chosen in OnOpenPage: yes; handler steps: V0, V1, then OK.
-    // CLAIM: observed: which row SetSelectionFilter gives on each part after OK, and what the parts read.
+    // CLAIM: after OK, SetSelectionFilter gives on the shipment part 1 row (1/S1/1) with the filters Key1: 1, Key2: S1, Key3: 1, on the invoice part 1 row (1/I1/1) with the filters Key1: 1, Key2: I1, Key3: 1.
     [Test]
     [HandlerFunctions('NcrHandlerNoCurr')]
-    procedure Page_SetSelectionFilter_NoCurr_Validate_Back()
+    procedure Page_SetSelectionFilter_NoCurr_Validate_Back_ShptRow_InvRow()
     var
         Observer: Codeunit "Probe Observer";
     begin
         NcrStart(true, 'V0,V1');
         NcrRunNoCurr(Observer);
-        Observer.Finish();
+        Observer.Expect('run ok', 'Yes');
+        Observer.Expect('run|text', '');
+        Observer.Expect('run|code', '');
+        Observer.Expect('result', 'LookupOK');
+        Observer.Expect('log open', 'HOpen;IInit Yes;SF=>< off;IF=>< Yes 1/I1/1;IR 1/I1/1;IN1=1 1/I2/1;IR 1/I2/1;IN1=1 1/I2/2;IR 1/I2/2;IN1=0 1/I2/2;IR 1/I1/1;IN-1=0 1/I1/1;');
+        Observer.Expect('V0 ok', 'Yes');
+        Observer.Expect('log V0', 'HValidate 0;SInit Yes;SF=>< Yes 1/S1/1;SR 1/S1/1;SN1=1 1/S1/2;SR 1/S1/2;SN1=1 1/S2/1;SR 1/S2/1;SN1=0 1/S2/1;SR 1/S1/1;SN-1=0 1/S1/1;');
+        Observer.Expect('V1 ok', 'Yes');
+        Observer.Expect('log V1', 'HValidate 1;IInit Yes;IF=>< Yes 1/I1/1;IR 1/I1/1;IN1=1 1/I2/1;IR 1/I2/1;IN1=1 1/I2/2;IR 1/I2/2;IN1=0 1/I2/2;IR 1/I1/1;IN-1=0 1/I1/1;');
+        Observer.Expect('OK ok', 'Yes');
+        Observer.Expect('log OK', '');
+        Observer.Expect('log closed', '');
+        Observer.Expect('menu', '1');
+        Observer.Expect('shipment ok', 'Yes');
+        Observer.Expect('shipment|text', '');
+        Observer.Expect('shipment|code', '');
+        Observer.Expect('shipment', '1|Key1: 1, Key2: S1, Key3: 1|1/S1/1');
+        Observer.Expect('invoice ok', 'Yes');
+        Observer.Expect('invoice|text', '');
+        Observer.Expect('invoice|code', '');
+        Observer.Expect('invoice', '1|Key1: 1, Key2: I1, Key3: 1|1/I1/1');
+        Observer.Expect('log selection', '');
+        Observer.Verify();
     end;
 
     // Variant NoCurr; invoice menu chosen in OnOpenPage: no; handler steps: V0, then OK.
-    // CLAIM: observed: which row SetSelectionFilter gives on each part after OK, and what the parts read.
+    // CLAIM: after OK, SetSelectionFilter gives on the shipment part 1 row (1/S1/1) with the filters Key1: 1, Key2: S1, Key3: 1, on the invoice part no row with the filters Key1: 1, Key2: '', Key3: 0.
     [Test]
     [HandlerFunctions('NcrHandlerNoCurr')]
-    procedure Page_SetSelectionFilter_NoCurr_HiddenOpen_Validate()
+    procedure Page_SetSelectionFilter_NoCurr_HiddenOpen_Validate_ShptRow_InvNoRow()
     var
         Observer: Codeunit "Probe Observer";
     begin
         NcrStart(false, 'V0');
         NcrRunNoCurr(Observer);
-        Observer.Finish();
+        Observer.Expect('run ok', 'Yes');
+        Observer.Expect('run|text', '');
+        Observer.Expect('run|code', '');
+        Observer.Expect('result', 'LookupOK');
+        Observer.Expect('log open', 'HOpen;SF=>< off;IF=>< off;');
+        Observer.Expect('V0 ok', 'Yes');
+        Observer.Expect('log V0', 'HValidate 0;SInit Yes;SF=>< Yes 1/S1/1;SR 1/S1/1;SN1=1 1/S1/2;SR 1/S1/2;SN1=1 1/S2/1;SR 1/S2/1;SN1=0 1/S2/1;SR 1/S1/1;SN-1=0 1/S1/1;');
+        Observer.Expect('OK ok', 'Yes');
+        Observer.Expect('log OK', '');
+        Observer.Expect('log closed', '');
+        Observer.Expect('menu', '0');
+        Observer.Expect('shipment ok', 'Yes');
+        Observer.Expect('shipment|text', '');
+        Observer.Expect('shipment|code', '');
+        Observer.Expect('shipment', '1|Key1: 1, Key2: S1, Key3: 1|1/S1/1');
+        Observer.Expect('invoice ok', 'Yes');
+        Observer.Expect('invoice|text', '');
+        Observer.Expect('invoice|code', '');
+        Observer.Expect('invoice', '0|Key1: 1, Key2: '''', Key3: 0');
+        Observer.Expect('log selection', '');
+        Observer.Verify();
     end;
 
     // Variant NoCurr; invoice menu chosen in OnOpenPage: no; handler steps: none, then OK.
-    // CLAIM: observed: which row SetSelectionFilter gives on each part after OK, and what the parts read.
+    // CLAIM: after OK, SetSelectionFilter gives on the shipment part no row with the filters Key1: 1, Key2: '', Key3: 0, on the invoice part no row with the filters Key1: 1, Key2: '', Key3: 0.
     [Test]
     [HandlerFunctions('NcrHandlerNoCurr')]
-    procedure Page_SetSelectionFilter_NoCurr_HiddenOpen()
+    procedure Page_SetSelectionFilter_NoCurr_HiddenOpen_ShptNoRow_InvNoRow()
     var
         Observer: Codeunit "Probe Observer";
     begin
         NcrStart(false, '');
         NcrRunNoCurr(Observer);
-        Observer.Finish();
+        Observer.Expect('run ok', 'Yes');
+        Observer.Expect('run|text', '');
+        Observer.Expect('run|code', '');
+        Observer.Expect('result', 'LookupOK');
+        Observer.Expect('log open', 'HOpen;SF=>< off;IF=>< off;');
+        Observer.Expect('OK ok', 'Yes');
+        Observer.Expect('log OK', '');
+        Observer.Expect('log closed', '');
+        Observer.Expect('menu', '0');
+        Observer.Expect('shipment ok', 'Yes');
+        Observer.Expect('shipment|text', '');
+        Observer.Expect('shipment|code', '');
+        Observer.Expect('shipment', '0|Key1: 1, Key2: '''', Key3: 0');
+        Observer.Expect('invoice ok', 'Yes');
+        Observer.Expect('invoice|text', '');
+        Observer.Expect('invoice|code', '');
+        Observer.Expect('invoice', '0|Key1: 1, Key2: '''', Key3: 0');
+        Observer.Expect('log selection', '');
+        Observer.Verify();
     end;
 
     // Variant NoCurr; invoice menu chosen in OnOpenPage: no; handler steps: FS, then OK.
-    // CLAIM: observed: which row SetSelectionFilter gives on each part after OK, and what the parts read.
+    // CLAIM: after OK, SetSelectionFilter gives on the shipment part no row with the filters Key1: 1, Key2: S2, Key3: 0, on the invoice part no row with the filters Key1: 1, Key2: '', Key3: 0.
     [Test]
     [HandlerFunctions('NcrHandlerNoCurr')]
-    procedure Page_SetSelectionFilter_NoCurr_HiddenOpen_FilterOwn()
+    procedure Page_SetSelectionFilter_NoCurr_HiddenOpen_FilterOwn_ShptNoRow_InvNoRow()
     var
         Observer: Codeunit "Probe Observer";
     begin
         NcrStart(false, 'FS');
         NcrRunNoCurr(Observer);
-        Observer.Finish();
+        Observer.Expect('run ok', 'Yes');
+        Observer.Expect('run|text', '');
+        Observer.Expect('run|code', '');
+        Observer.Expect('result', 'LookupOK');
+        Observer.Expect('log open', 'HOpen;SF=>< off;IF=>< off;');
+        Observer.Expect('FS ok', 'Yes');
+        Observer.Expect('log FS', 'SF- off;');
+        Observer.Expect('OK ok', 'Yes');
+        Observer.Expect('log OK', '');
+        Observer.Expect('log closed', '');
+        Observer.Expect('menu', '0');
+        Observer.Expect('shipment ok', 'Yes');
+        Observer.Expect('shipment|text', '');
+        Observer.Expect('shipment|code', '');
+        Observer.Expect('shipment', '0|Key1: 1, Key2: S2, Key3: 0');
+        Observer.Expect('invoice ok', 'Yes');
+        Observer.Expect('invoice|text', '');
+        Observer.Expect('invoice|code', '');
+        Observer.Expect('invoice', '0|Key1: 1, Key2: '''', Key3: 0');
+        Observer.Expect('log selection', '');
+        Observer.Verify();
     end;
 
     // Variant NoCurr; invoice menu chosen in OnOpenPage: yes; handler steps: NI, then OK.
-    // CLAIM: observed: which row SetSelectionFilter gives on each part after OK, and what the parts read.
+    // CLAIM: after OK, SetSelectionFilter gives on the shipment part no row with the filters Key1: 1, Key2: '', Key3: 0, on the invoice part no row with the filters Key1: 1, Key2: I9, Key3: 0.
     [Test]
     [HandlerFunctions('NcrHandlerNoCurr')]
-    procedure Page_SetSelectionFilter_NoCurr_Open_FilterOtherLink()
+    procedure Page_SetSelectionFilter_NoCurr_Open_FilterOtherLink_ShptNoRow_InvNoRow()
     var
         Observer: Codeunit "Probe Observer";
     begin
         NcrStart(true, 'NI');
         NcrRunNoCurr(Observer);
-        Observer.Finish();
+        Observer.Expect('run ok', 'Yes');
+        Observer.Expect('run|text', '');
+        Observer.Expect('run|code', '');
+        Observer.Expect('result', 'LookupOK');
+        Observer.Expect('log open', 'HOpen;IInit Yes;SF=>< off;IF=>< Yes 1/I1/1;IR 1/I1/1;IN1=1 1/I2/1;IR 1/I2/1;IN1=1 1/I2/2;IR 1/I2/2;IN1=0 1/I2/2;IR 1/I1/1;IN-1=0 1/I1/1;');
+        Observer.Expect('NI ok', 'Yes');
+        Observer.Expect('log NI', 'IF- No 1/I1/1;');
+        Observer.Expect('OK ok', 'Yes');
+        Observer.Expect('log OK', '');
+        Observer.Expect('log closed', '');
+        Observer.Expect('menu', '1');
+        Observer.Expect('shipment ok', 'Yes');
+        Observer.Expect('shipment|text', '');
+        Observer.Expect('shipment|code', '');
+        Observer.Expect('shipment', '0|Key1: 1, Key2: '''', Key3: 0');
+        Observer.Expect('invoice ok', 'Yes');
+        Observer.Expect('invoice|text', '');
+        Observer.Expect('invoice|code', '');
+        Observer.Expect('invoice', '0|Key1: 1, Key2: I9, Key3: 0');
+        Observer.Expect('log selection', '');
+        Observer.Verify();
     end;
 
     // Variant NoCurr; invoice menu chosen in OnOpenPage: yes; handler steps: NI, CAP, then OK.
-    // CLAIM: observed: which row SetSelectionFilter gives on each part after OK, and what the parts read.
+    // CLAIM: after OK, SetSelectionFilter gives on the shipment part no row with the filters Key1: 1, Key2: '', Key3: 0, on the invoice part no row with the filters Key1: 1, Key2: I9, Key3: 0.
     [Test]
     [HandlerFunctions('NcrHandlerNoCurr')]
-    procedure Page_SetSelectionFilter_NoCurr_Open_FilterOtherLink_Capture()
+    procedure Page_SetSelectionFilter_NoCurr_Open_FilterOtherLink_Capture_ShptNoRow_InvNoRow()
     var
         Observer: Codeunit "Probe Observer";
     begin
         NcrStart(true, 'NI,CAP');
         NcrRunNoCurr(Observer);
-        Observer.Finish();
+        Observer.Expect('run ok', 'Yes');
+        Observer.Expect('run|text', '');
+        Observer.Expect('run|code', '');
+        Observer.Expect('result', 'LookupOK');
+        Observer.Expect('log open', 'HOpen;IInit Yes;SF=>< off;IF=>< Yes 1/I1/1;IR 1/I1/1;IN1=1 1/I2/1;IR 1/I2/1;IN1=1 1/I2/2;IR 1/I2/2;IN1=0 1/I2/2;IR 1/I1/1;IN-1=0 1/I1/1;');
+        Observer.Expect('NI ok', 'Yes');
+        Observer.Expect('log NI', 'IF- No 1/I1/1;');
+        Observer.Expect('CAP ok', 'Yes');
+        Observer.Expect('log CAP', 'HCapture 0|Key1: 1, Key2: I9, Key3: 0;SF=>< off;IF=>< No 1/I9/0;');
+        Observer.Expect('OK ok', 'Yes');
+        Observer.Expect('log OK', '');
+        Observer.Expect('log closed', '');
+        Observer.Expect('menu', '1');
+        Observer.Expect('shipment ok', 'Yes');
+        Observer.Expect('shipment|text', '');
+        Observer.Expect('shipment|code', '');
+        Observer.Expect('shipment', '0|Key1: 1, Key2: '''', Key3: 0');
+        Observer.Expect('invoice ok', 'Yes');
+        Observer.Expect('invoice|text', '');
+        Observer.Expect('invoice|code', '');
+        Observer.Expect('invoice', '0|Key1: 1, Key2: I9, Key3: 0');
+        Observer.Expect('log selection', '');
+        Observer.Verify();
     end;
 
     // Variant NoCurr; invoice menu chosen in OnOpenPage: yes; handler steps: V0, NS, then OK.
-    // CLAIM: observed: which row SetSelectionFilter gives on each part after OK, and what the parts read.
+    // CLAIM: after OK, SetSelectionFilter gives on the shipment part no row with the filters Key1: 1, Key2: S9, Key3: 0, on the invoice part 1 row (1/I1/1) with the filters Key1: 1, Key2: I1, Key3: 1.
     [Test]
     [HandlerFunctions('NcrHandlerNoCurr')]
-    procedure Page_SetSelectionFilter_NoCurr_Validate_FilterOtherLink()
+    procedure Page_SetSelectionFilter_NoCurr_Validate_FilterOtherLink_ShptNoRow_InvRow()
     var
         Observer: Codeunit "Probe Observer";
     begin
         NcrStart(true, 'V0,NS');
         NcrRunNoCurr(Observer);
-        Observer.Finish();
+        Observer.Expect('run ok', 'Yes');
+        Observer.Expect('run|text', '');
+        Observer.Expect('run|code', '');
+        Observer.Expect('result', 'LookupOK');
+        Observer.Expect('log open', 'HOpen;IInit Yes;SF=>< off;IF=>< Yes 1/I1/1;IR 1/I1/1;IN1=1 1/I2/1;IR 1/I2/1;IN1=1 1/I2/2;IR 1/I2/2;IN1=0 1/I2/2;IR 1/I1/1;IN-1=0 1/I1/1;');
+        Observer.Expect('V0 ok', 'Yes');
+        Observer.Expect('log V0', 'HValidate 0;SInit Yes;SF=>< Yes 1/S1/1;SR 1/S1/1;SN1=1 1/S1/2;SR 1/S1/2;SN1=1 1/S2/1;SR 1/S2/1;SN1=0 1/S2/1;SR 1/S1/1;SN-1=0 1/S1/1;');
+        Observer.Expect('NS ok', 'Yes');
+        Observer.Expect('log NS', 'SF- No 1/S1/1;');
+        Observer.Expect('OK ok', 'Yes');
+        Observer.Expect('log OK', '');
+        Observer.Expect('log closed', '');
+        Observer.Expect('menu', '0');
+        Observer.Expect('shipment ok', 'Yes');
+        Observer.Expect('shipment|text', '');
+        Observer.Expect('shipment|code', '');
+        Observer.Expect('shipment', '0|Key1: 1, Key2: S9, Key3: 0');
+        Observer.Expect('invoice ok', 'Yes');
+        Observer.Expect('invoice|text', '');
+        Observer.Expect('invoice|code', '');
+        Observer.Expect('invoice', '1|Key1: 1, Key2: I1, Key3: 1|1/I1/1');
+        Observer.Expect('log selection', '');
+        Observer.Verify();
     end;
 
     // Variant SortKey; invoice menu chosen in OnOpenPage: yes; handler steps: none, then OK.
-    // CLAIM: observed: which row SetSelectionFilter gives on each part after OK, and what the parts read.
+    // CLAIM: after OK, SetSelectionFilter gives on the shipment part no row with the filters Doc: '', Line No.: 0, on the invoice part 1 row (1/I1/1) with the filters Doc: I1, Line No.: 1.
     [Test]
     [HandlerFunctions('NcrHandlerSortKey')]
-    procedure Page_SetSelectionFilter_SortKey_Open()
+    procedure Page_SetSelectionFilter_SortKey_Open_ShptNoRow_InvRow()
     var
         Observer: Codeunit "Probe Observer";
     begin
         NcrStart(true, '');
         NcrRunSortKey(Observer);
-        Observer.Finish();
+        Observer.Expect('run ok', 'Yes');
+        Observer.Expect('run|text', '');
+        Observer.Expect('run|code', '');
+        Observer.Expect('result', 'LookupOK');
+        Observer.Expect('log open', 'HOpen;IInit Yes;SF=>< off;SC 0//0;SC 0//0;IF=>< Yes 1/I1/1;IR 1/I1/1;IN1=1 1/I2/1;IR 1/I2/1;IN1=1 1/I2/2;IR 1/I2/2;IN1=0 1/I2/2;IR 1/I1/1;IN-1=0 1/I1/1;IR 1/I1/1;IF= Yes 1/I1/1;IR 1/I1/1;IC 1/I1/1;');
+        Observer.Expect('OK ok', 'Yes');
+        Observer.Expect('log OK', '');
+        Observer.Expect('log closed', '');
+        Observer.Expect('menu', '1');
+        Observer.Expect('shipment ok', 'Yes');
+        Observer.Expect('shipment|text', '');
+        Observer.Expect('shipment|code', '');
+        Observer.Expect('shipment', '0|Doc: '''', Line No.: 0');
+        Observer.Expect('invoice ok', 'Yes');
+        Observer.Expect('invoice|text', '');
+        Observer.Expect('invoice|code', '');
+        Observer.Expect('invoice', '1|Doc: I1, Line No.: 1|1/I1/1');
+        Observer.Expect('log selection', '');
+        Observer.Verify();
     end;
 
     // Variant SortKey; invoice menu chosen in OnOpenPage: yes; handler steps: FI, then OK.
-    // CLAIM: observed: which row SetSelectionFilter gives on each part after OK, and what the parts read.
+    // CLAIM: after OK, SetSelectionFilter gives on the shipment part no row with the filters Doc: '', Line No.: 0, on the invoice part 1 row (1/I2/1) with the filters Doc: I2, Line No.: 1.
     [Test]
     [HandlerFunctions('NcrHandlerSortKey')]
-    procedure Page_SetSelectionFilter_SortKey_Open_FilterOwn()
+    procedure Page_SetSelectionFilter_SortKey_Open_FilterOwn_ShptNoRow_InvRow()
     var
         Observer: Codeunit "Probe Observer";
     begin
         NcrStart(true, 'FI');
         NcrRunSortKey(Observer);
-        Observer.Finish();
+        Observer.Expect('run ok', 'Yes');
+        Observer.Expect('run|text', '');
+        Observer.Expect('run|code', '');
+        Observer.Expect('result', 'LookupOK');
+        Observer.Expect('log open', 'HOpen;IInit Yes;SF=>< off;SC 0//0;SC 0//0;IF=>< Yes 1/I1/1;IR 1/I1/1;IN1=1 1/I2/1;IR 1/I2/1;IN1=1 1/I2/2;IR 1/I2/2;IN1=0 1/I2/2;IR 1/I1/1;IN-1=0 1/I1/1;IR 1/I1/1;IF= Yes 1/I1/1;IR 1/I1/1;IC 1/I1/1;');
+        Observer.Expect('FI ok', 'Yes');
+        Observer.Expect('log FI', 'IF- Yes 1/I2/1;IR 1/I2/1;IN1=1 1/I2/2;IR 1/I2/2;IN1=0 1/I2/2;IR 1/I2/1;IR 1/I2/1;IF= Yes 1/I2/1;IR 1/I2/1;IC 1/I2/1;');
+        Observer.Expect('OK ok', 'Yes');
+        Observer.Expect('log OK', '');
+        Observer.Expect('log closed', '');
+        Observer.Expect('menu', '1');
+        Observer.Expect('shipment ok', 'Yes');
+        Observer.Expect('shipment|text', '');
+        Observer.Expect('shipment|code', '');
+        Observer.Expect('shipment', '0|Doc: '''', Line No.: 0');
+        Observer.Expect('invoice ok', 'Yes');
+        Observer.Expect('invoice|text', '');
+        Observer.Expect('invoice|code', '');
+        Observer.Expect('invoice', '1|Doc: I2, Line No.: 1|1/I2/1');
+        Observer.Expect('log selection', '');
+        Observer.Verify();
     end;
 
     // Variant SortKey; invoice menu chosen in OnOpenPage: yes; handler steps: FS, then OK.
-    // CLAIM: observed: which row SetSelectionFilter gives on each part after OK, and what the parts read.
+    // CLAIM: after OK, SetSelectionFilter gives on the shipment part no row with the filters Doc: S2, Line No.: 0, on the invoice part 1 row (1/I1/1) with the filters Doc: I1, Line No.: 1.
     [Test]
     [HandlerFunctions('NcrHandlerSortKey')]
-    procedure Page_SetSelectionFilter_SortKey_Open_FilterOther()
+    procedure Page_SetSelectionFilter_SortKey_Open_FilterOther_ShptNoRow_InvRow()
     var
         Observer: Codeunit "Probe Observer";
     begin
         NcrStart(true, 'FS');
         NcrRunSortKey(Observer);
-        Observer.Finish();
+        Observer.Expect('run ok', 'Yes');
+        Observer.Expect('run|text', '');
+        Observer.Expect('run|code', '');
+        Observer.Expect('result', 'LookupOK');
+        Observer.Expect('log open', 'HOpen;IInit Yes;SF=>< off;SC 0//0;SC 0//0;IF=>< Yes 1/I1/1;IR 1/I1/1;IN1=1 1/I2/1;IR 1/I2/1;IN1=1 1/I2/2;IR 1/I2/2;IN1=0 1/I2/2;IR 1/I1/1;IN-1=0 1/I1/1;IR 1/I1/1;IF= Yes 1/I1/1;IR 1/I1/1;IC 1/I1/1;');
+        Observer.Expect('FS ok', 'Yes');
+        Observer.Expect('log FS', 'SF- off;SC 0/S2/0;SC 0/S2/0;');
+        Observer.Expect('OK ok', 'Yes');
+        Observer.Expect('log OK', '');
+        Observer.Expect('log closed', '');
+        Observer.Expect('menu', '1');
+        Observer.Expect('shipment ok', 'Yes');
+        Observer.Expect('shipment|text', '');
+        Observer.Expect('shipment|code', '');
+        Observer.Expect('shipment', '0|Doc: S2, Line No.: 0');
+        Observer.Expect('invoice ok', 'Yes');
+        Observer.Expect('invoice|text', '');
+        Observer.Expect('invoice|code', '');
+        Observer.Expect('invoice', '1|Doc: I1, Line No.: 1|1/I1/1');
+        Observer.Expect('log selection', '');
+        Observer.Verify();
     end;
 
     // Variant SortKey; invoice menu chosen in OnOpenPage: yes; handler steps: CAP, then OK.
-    // CLAIM: observed: which row SetSelectionFilter gives on each part after OK, and what the parts read.
+    // CLAIM: after OK, SetSelectionFilter gives on the shipment part no row with the filters Doc: '', Line No.: 0, on the invoice part 1 row (1/I1/1) with the filters Doc: I1, Line No.: 1.
     [Test]
     [HandlerFunctions('NcrHandlerSortKey')]
-    procedure Page_SetSelectionFilter_SortKey_Open_Capture()
+    procedure Page_SetSelectionFilter_SortKey_Open_Capture_ShptNoRow_InvRow()
     var
         Observer: Codeunit "Probe Observer";
     begin
         NcrStart(true, 'CAP');
         NcrRunSortKey(Observer);
-        Observer.Finish();
+        Observer.Expect('run ok', 'Yes');
+        Observer.Expect('run|text', '');
+        Observer.Expect('run|code', '');
+        Observer.Expect('result', 'LookupOK');
+        Observer.Expect('log open', 'HOpen;IInit Yes;SF=>< off;SC 0//0;SC 0//0;IF=>< Yes 1/I1/1;IR 1/I1/1;IN1=1 1/I2/1;IR 1/I2/1;IN1=1 1/I2/2;IR 1/I2/2;IN1=0 1/I2/2;IR 1/I1/1;IN-1=0 1/I1/1;IR 1/I1/1;IF= Yes 1/I1/1;IR 1/I1/1;IC 1/I1/1;');
+        Observer.Expect('CAP ok', 'Yes');
+        Observer.Expect('log CAP', 'HCapture 1|Doc: I1, Line No.: 1|1/I1/1;SF=>< off;SC 0//0;SC 0//0;IR 1/I1/1;IF=> Yes 1/I1/1;IR 1/I1/1;IN1=1 1/I2/1;IR 1/I2/1;IN1=1 1/I2/2;IR 1/I2/2;IN1=0 1/I2/2;IR 1/I1/1;IN-1=0 1/I1/1;IR 1/I1/1;IF= Yes 1/I1/1;IR 1/I1/1;IC 1/I1/1;');
+        Observer.Expect('OK ok', 'Yes');
+        Observer.Expect('log OK', '');
+        Observer.Expect('log closed', '');
+        Observer.Expect('menu', '1');
+        Observer.Expect('shipment ok', 'Yes');
+        Observer.Expect('shipment|text', '');
+        Observer.Expect('shipment|code', '');
+        Observer.Expect('shipment', '0|Doc: '''', Line No.: 0');
+        Observer.Expect('invoice ok', 'Yes');
+        Observer.Expect('invoice|text', '');
+        Observer.Expect('invoice|code', '');
+        Observer.Expect('invoice', '1|Doc: I1, Line No.: 1|1/I1/1');
+        Observer.Expect('log selection', '');
+        Observer.Verify();
     end;
 
     // Variant SortKey; invoice menu chosen in OnOpenPage: yes; handler steps: V0, then OK.
-    // CLAIM: observed: which row SetSelectionFilter gives on each part after OK, and what the parts read.
+    // CLAIM: after OK, SetSelectionFilter gives on the shipment part 1 row (1/S1/1) with the filters Doc: S1, Line No.: 1, on the invoice part 1 row (1/I1/1) with the filters Doc: I1, Line No.: 1.
     [Test]
     [HandlerFunctions('NcrHandlerSortKey')]
-    procedure Page_SetSelectionFilter_SortKey_Validate()
+    procedure Page_SetSelectionFilter_SortKey_Validate_ShptRow_InvRow()
     var
         Observer: Codeunit "Probe Observer";
     begin
         NcrStart(true, 'V0');
         NcrRunSortKey(Observer);
-        Observer.Finish();
+        Observer.Expect('run ok', 'Yes');
+        Observer.Expect('run|text', '');
+        Observer.Expect('run|code', '');
+        Observer.Expect('result', 'LookupOK');
+        Observer.Expect('log open', 'HOpen;IInit Yes;SF=>< off;SC 0//0;SC 0//0;IF=>< Yes 1/I1/1;IR 1/I1/1;IN1=1 1/I2/1;IR 1/I2/1;IN1=1 1/I2/2;IR 1/I2/2;IN1=0 1/I2/2;IR 1/I1/1;IN-1=0 1/I1/1;IR 1/I1/1;IF= Yes 1/I1/1;IR 1/I1/1;IC 1/I1/1;');
+        Observer.Expect('V0 ok', 'Yes');
+        Observer.Expect('log V0', 'HValidate 0;SInit Yes;SF=>< Yes 1/S1/1;SR 1/S1/1;SN1=1 1/S1/2;SR 1/S1/2;SN1=1 1/S2/1;SR 1/S2/1;SN1=0 1/S2/1;SR 1/S1/1;SN-1=0 1/S1/1;SR 1/S1/1;SF= Yes 1/S1/1;SR 1/S1/1;SC 1/S1/1;');
+        Observer.Expect('OK ok', 'Yes');
+        Observer.Expect('log OK', '');
+        Observer.Expect('log closed', '');
+        Observer.Expect('menu', '0');
+        Observer.Expect('shipment ok', 'Yes');
+        Observer.Expect('shipment|text', '');
+        Observer.Expect('shipment|code', '');
+        Observer.Expect('shipment', '1|Doc: S1, Line No.: 1|1/S1/1');
+        Observer.Expect('invoice ok', 'Yes');
+        Observer.Expect('invoice|text', '');
+        Observer.Expect('invoice|code', '');
+        Observer.Expect('invoice', '1|Doc: I1, Line No.: 1|1/I1/1');
+        Observer.Expect('log selection', '');
+        Observer.Verify();
     end;
 
     // Variant SortKey; invoice menu chosen in OnOpenPage: yes; handler steps: V0, RS, then OK.
-    // CLAIM: observed: which row SetSelectionFilter gives on each part after OK, and what the parts read.
+    // CLAIM: after OK, SetSelectionFilter gives on the shipment part 1 row (1/S1/1) with the filters Doc: S1, Line No.: 1, on the invoice part 1 row (1/I1/1) with the filters Doc: I1, Line No.: 1.
     [Test]
     [HandlerFunctions('NcrHandlerSortKey')]
-    procedure Page_SetSelectionFilter_SortKey_Validate_Read()
+    procedure Page_SetSelectionFilter_SortKey_Validate_Read_ShptRow_InvRow()
     var
         Observer: Codeunit "Probe Observer";
     begin
         NcrStart(true, 'V0,RS');
         NcrRunSortKey(Observer);
-        Observer.Finish();
+        Observer.Expect('run ok', 'Yes');
+        Observer.Expect('run|text', '');
+        Observer.Expect('run|code', '');
+        Observer.Expect('result', 'LookupOK');
+        Observer.Expect('log open', 'HOpen;IInit Yes;SF=>< off;SC 0//0;SC 0//0;IF=>< Yes 1/I1/1;IR 1/I1/1;IN1=1 1/I2/1;IR 1/I2/1;IN1=1 1/I2/2;IR 1/I2/2;IN1=0 1/I2/2;IR 1/I1/1;IN-1=0 1/I1/1;IR 1/I1/1;IF= Yes 1/I1/1;IR 1/I1/1;IC 1/I1/1;');
+        Observer.Expect('V0 ok', 'Yes');
+        Observer.Expect('log V0', 'HValidate 0;SInit Yes;SF=>< Yes 1/S1/1;SR 1/S1/1;SN1=1 1/S1/2;SR 1/S1/2;SN1=1 1/S2/1;SR 1/S2/1;SN1=0 1/S2/1;SR 1/S1/1;SN-1=0 1/S1/1;SR 1/S1/1;SF= Yes 1/S1/1;SR 1/S1/1;SC 1/S1/1;');
+        Observer.Expect('shown', 'S1/1');
+        Observer.Expect('RS ok', 'Yes');
+        Observer.Expect('log RS', '');
+        Observer.Expect('OK ok', 'Yes');
+        Observer.Expect('log OK', '');
+        Observer.Expect('log closed', '');
+        Observer.Expect('menu', '0');
+        Observer.Expect('shipment ok', 'Yes');
+        Observer.Expect('shipment|text', '');
+        Observer.Expect('shipment|code', '');
+        Observer.Expect('shipment', '1|Doc: S1, Line No.: 1|1/S1/1');
+        Observer.Expect('invoice ok', 'Yes');
+        Observer.Expect('invoice|text', '');
+        Observer.Expect('invoice|code', '');
+        Observer.Expect('invoice', '1|Doc: I1, Line No.: 1|1/I1/1');
+        Observer.Expect('log selection', '');
+        Observer.Verify();
     end;
 
     // Variant SortKey; invoice menu chosen in OnOpenPage: yes; handler steps: V0, CAP, then OK.
-    // CLAIM: observed: which row SetSelectionFilter gives on each part after OK, and what the parts read.
+    // CLAIM: after OK, SetSelectionFilter gives on the shipment part 1 row (1/S1/1) with the filters Doc: S1, Line No.: 1, on the invoice part 1 row (1/I1/1) with the filters Doc: I1, Line No.: 1.
     [Test]
     [HandlerFunctions('NcrHandlerSortKey')]
-    procedure Page_SetSelectionFilter_SortKey_Validate_Capture()
+    procedure Page_SetSelectionFilter_SortKey_Validate_Capture_ShptRow_InvRow()
     var
         Observer: Codeunit "Probe Observer";
     begin
         NcrStart(true, 'V0,CAP');
         NcrRunSortKey(Observer);
-        Observer.Finish();
+        Observer.Expect('run ok', 'Yes');
+        Observer.Expect('run|text', '');
+        Observer.Expect('run|code', '');
+        Observer.Expect('result', 'LookupOK');
+        Observer.Expect('log open', 'HOpen;IInit Yes;SF=>< off;SC 0//0;SC 0//0;IF=>< Yes 1/I1/1;IR 1/I1/1;IN1=1 1/I2/1;IR 1/I2/1;IN1=1 1/I2/2;IR 1/I2/2;IN1=0 1/I2/2;IR 1/I1/1;IN-1=0 1/I1/1;IR 1/I1/1;IF= Yes 1/I1/1;IR 1/I1/1;IC 1/I1/1;');
+        Observer.Expect('V0 ok', 'Yes');
+        Observer.Expect('log V0', 'HValidate 0;SInit Yes;SF=>< Yes 1/S1/1;SR 1/S1/1;SN1=1 1/S1/2;SR 1/S1/2;SN1=1 1/S2/1;SR 1/S2/1;SN1=0 1/S2/1;SR 1/S1/1;SN-1=0 1/S1/1;SR 1/S1/1;SF= Yes 1/S1/1;SR 1/S1/1;SC 1/S1/1;');
+        Observer.Expect('CAP ok', 'Yes');
+        Observer.Expect('log CAP', 'HCapture 1|Doc: S1, Line No.: 1|1/S1/1;SR 1/S1/1;SF=> Yes 1/S1/1;SR 1/S1/1;SN1=1 1/S1/2;SR 1/S1/2;SN1=1 1/S2/1;SR 1/S2/1;SN1=0 1/S2/1;SR 1/S1/1;SN-1=0 1/S1/1;SR 1/S1/1;SF= Yes 1/S1/1;SR 1/S1/1;SC 1/S1/1;IR 1/I1/1;IF=> Yes 1/I1/1;IR 1/I1/1;IN1=1 1/I2/1;IR 1/I2/1;IN1=1 1/I2/2;IR 1/I2/2;IN1=0 1/I2/2;IR 1/I1/1;IN-1=0 1/I1/1;IR 1/I1/1;IF= Yes 1/I1/1;IR 1/I1/1;IC 1/I1/1;');
+        Observer.Expect('OK ok', 'Yes');
+        Observer.Expect('log OK', '');
+        Observer.Expect('log closed', '');
+        Observer.Expect('menu', '0');
+        Observer.Expect('shipment ok', 'Yes');
+        Observer.Expect('shipment|text', '');
+        Observer.Expect('shipment|code', '');
+        Observer.Expect('shipment', '1|Doc: S1, Line No.: 1|1/S1/1');
+        Observer.Expect('invoice ok', 'Yes');
+        Observer.Expect('invoice|text', '');
+        Observer.Expect('invoice|code', '');
+        Observer.Expect('invoice', '1|Doc: I1, Line No.: 1|1/I1/1');
+        Observer.Expect('log selection', '');
+        Observer.Verify();
     end;
 
     // Variant SortKey; invoice menu chosen in OnOpenPage: yes; handler steps: V0, FI, then OK.
-    // CLAIM: observed: which row SetSelectionFilter gives on each part after OK, and what the parts read.
+    // CLAIM: after OK, SetSelectionFilter gives on the shipment part 1 row (1/S1/1) with the filters Doc: S1, Line No.: 1, on the invoice part 1 row (1/I2/1) with the filters Doc: I2, Line No.: 1.
     [Test]
     [HandlerFunctions('NcrHandlerSortKey')]
-    procedure Page_SetSelectionFilter_SortKey_Validate_FilterOther()
+    procedure Page_SetSelectionFilter_SortKey_Validate_FilterOther_ShptRow_InvRow()
     var
         Observer: Codeunit "Probe Observer";
     begin
         NcrStart(true, 'V0,FI');
         NcrRunSortKey(Observer);
-        Observer.Finish();
+        Observer.Expect('run ok', 'Yes');
+        Observer.Expect('run|text', '');
+        Observer.Expect('run|code', '');
+        Observer.Expect('result', 'LookupOK');
+        Observer.Expect('log open', 'HOpen;IInit Yes;SF=>< off;SC 0//0;SC 0//0;IF=>< Yes 1/I1/1;IR 1/I1/1;IN1=1 1/I2/1;IR 1/I2/1;IN1=1 1/I2/2;IR 1/I2/2;IN1=0 1/I2/2;IR 1/I1/1;IN-1=0 1/I1/1;IR 1/I1/1;IF= Yes 1/I1/1;IR 1/I1/1;IC 1/I1/1;');
+        Observer.Expect('V0 ok', 'Yes');
+        Observer.Expect('log V0', 'HValidate 0;SInit Yes;SF=>< Yes 1/S1/1;SR 1/S1/1;SN1=1 1/S1/2;SR 1/S1/2;SN1=1 1/S2/1;SR 1/S2/1;SN1=0 1/S2/1;SR 1/S1/1;SN-1=0 1/S1/1;SR 1/S1/1;SF= Yes 1/S1/1;SR 1/S1/1;SC 1/S1/1;');
+        Observer.Expect('FI ok', 'Yes');
+        Observer.Expect('log FI', 'IF- Yes 1/I2/1;IR 1/I2/1;IN1=1 1/I2/2;IR 1/I2/2;IN1=0 1/I2/2;IR 1/I2/1;IR 1/I2/1;IF= Yes 1/I2/1;IR 1/I2/1;IC 1/I2/1;');
+        Observer.Expect('OK ok', 'Yes');
+        Observer.Expect('log OK', '');
+        Observer.Expect('log closed', '');
+        Observer.Expect('menu', '0');
+        Observer.Expect('shipment ok', 'Yes');
+        Observer.Expect('shipment|text', '');
+        Observer.Expect('shipment|code', '');
+        Observer.Expect('shipment', '1|Doc: S1, Line No.: 1|1/S1/1');
+        Observer.Expect('invoice ok', 'Yes');
+        Observer.Expect('invoice|text', '');
+        Observer.Expect('invoice|code', '');
+        Observer.Expect('invoice', '1|Doc: I2, Line No.: 1|1/I2/1');
+        Observer.Expect('log selection', '');
+        Observer.Verify();
     end;
 
     // Variant SortKey; invoice menu chosen in OnOpenPage: yes; handler steps: V0, FS, then OK.
-    // CLAIM: observed: which row SetSelectionFilter gives on each part after OK, and what the parts read.
+    // CLAIM: after OK, SetSelectionFilter gives on the shipment part 1 row (1/S2/1) with the filters Doc: S2, Line No.: 1, on the invoice part 1 row (1/I1/1) with the filters Doc: I1, Line No.: 1.
     [Test]
     [HandlerFunctions('NcrHandlerSortKey')]
-    procedure Page_SetSelectionFilter_SortKey_Validate_FilterOwn()
+    procedure Page_SetSelectionFilter_SortKey_Validate_FilterOwn_ShptRow_InvRow()
     var
         Observer: Codeunit "Probe Observer";
     begin
         NcrStart(true, 'V0,FS');
         NcrRunSortKey(Observer);
-        Observer.Finish();
+        Observer.Expect('run ok', 'Yes');
+        Observer.Expect('run|text', '');
+        Observer.Expect('run|code', '');
+        Observer.Expect('result', 'LookupOK');
+        Observer.Expect('log open', 'HOpen;IInit Yes;SF=>< off;SC 0//0;SC 0//0;IF=>< Yes 1/I1/1;IR 1/I1/1;IN1=1 1/I2/1;IR 1/I2/1;IN1=1 1/I2/2;IR 1/I2/2;IN1=0 1/I2/2;IR 1/I1/1;IN-1=0 1/I1/1;IR 1/I1/1;IF= Yes 1/I1/1;IR 1/I1/1;IC 1/I1/1;');
+        Observer.Expect('V0 ok', 'Yes');
+        Observer.Expect('log V0', 'HValidate 0;SInit Yes;SF=>< Yes 1/S1/1;SR 1/S1/1;SN1=1 1/S1/2;SR 1/S1/2;SN1=1 1/S2/1;SR 1/S2/1;SN1=0 1/S2/1;SR 1/S1/1;SN-1=0 1/S1/1;SR 1/S1/1;SF= Yes 1/S1/1;SR 1/S1/1;SC 1/S1/1;');
+        Observer.Expect('FS ok', 'Yes');
+        Observer.Expect('log FS', 'SF- Yes 1/S2/1;SR 1/S2/1;SN1=0 1/S2/1;SR 1/S2/1;SF= Yes 1/S2/1;SR 1/S2/1;SC 1/S2/1;');
+        Observer.Expect('OK ok', 'Yes');
+        Observer.Expect('log OK', '');
+        Observer.Expect('log closed', '');
+        Observer.Expect('menu', '0');
+        Observer.Expect('shipment ok', 'Yes');
+        Observer.Expect('shipment|text', '');
+        Observer.Expect('shipment|code', '');
+        Observer.Expect('shipment', '1|Doc: S2, Line No.: 1|1/S2/1');
+        Observer.Expect('invoice ok', 'Yes');
+        Observer.Expect('invoice|text', '');
+        Observer.Expect('invoice|code', '');
+        Observer.Expect('invoice', '1|Doc: I1, Line No.: 1|1/I1/1');
+        Observer.Expect('log selection', '');
+        Observer.Verify();
     end;
 
     // Variant SortKey; invoice menu chosen in OnOpenPage: yes; handler steps: FS, V0, then OK.
-    // CLAIM: observed: which row SetSelectionFilter gives on each part after OK, and what the parts read.
+    // CLAIM: after OK, SetSelectionFilter gives on the shipment part 1 row (1/S2/1) with the filters Doc: S2, Line No.: 1, on the invoice part 1 row (1/I1/1) with the filters Doc: I1, Line No.: 1.
     [Test]
     [HandlerFunctions('NcrHandlerSortKey')]
-    procedure Page_SetSelectionFilter_SortKey_FilterOwn_Validate()
+    procedure Page_SetSelectionFilter_SortKey_FilterOwn_Validate_ShptRow_InvRow()
     var
         Observer: Codeunit "Probe Observer";
     begin
         NcrStart(true, 'FS,V0');
         NcrRunSortKey(Observer);
-        Observer.Finish();
+        Observer.Expect('run ok', 'Yes');
+        Observer.Expect('run|text', '');
+        Observer.Expect('run|code', '');
+        Observer.Expect('result', 'LookupOK');
+        Observer.Expect('log open', 'HOpen;IInit Yes;SF=>< off;SC 0//0;SC 0//0;IF=>< Yes 1/I1/1;IR 1/I1/1;IN1=1 1/I2/1;IR 1/I2/1;IN1=1 1/I2/2;IR 1/I2/2;IN1=0 1/I2/2;IR 1/I1/1;IN-1=0 1/I1/1;IR 1/I1/1;IF= Yes 1/I1/1;IR 1/I1/1;IC 1/I1/1;');
+        Observer.Expect('FS ok', 'Yes');
+        Observer.Expect('log FS', 'SF- off;SC 0/S2/0;SC 0/S2/0;');
+        Observer.Expect('V0 ok', 'Yes');
+        Observer.Expect('log V0', 'HValidate 0;SInit Yes;SF=>< Yes 1/S2/1;SR 1/S2/1;SN1=0 1/S2/1;SN-1=0 1/S2/1;SR 1/S2/1;SF= Yes 1/S2/1;SR 1/S2/1;SC 1/S2/1;');
+        Observer.Expect('OK ok', 'Yes');
+        Observer.Expect('log OK', '');
+        Observer.Expect('log closed', '');
+        Observer.Expect('menu', '0');
+        Observer.Expect('shipment ok', 'Yes');
+        Observer.Expect('shipment|text', '');
+        Observer.Expect('shipment|code', '');
+        Observer.Expect('shipment', '1|Doc: S2, Line No.: 1|1/S2/1');
+        Observer.Expect('invoice ok', 'Yes');
+        Observer.Expect('invoice|text', '');
+        Observer.Expect('invoice|code', '');
+        Observer.Expect('invoice', '1|Doc: I1, Line No.: 1|1/I1/1');
+        Observer.Expect('log selection', '');
+        Observer.Verify();
     end;
 
     // Variant SortKey; invoice menu chosen in OnOpenPage: yes; handler steps: V0, V1, then OK.
-    // CLAIM: observed: which row SetSelectionFilter gives on each part after OK, and what the parts read.
+    // CLAIM: after OK, SetSelectionFilter gives on the shipment part 1 row (1/S1/1) with the filters Doc: S1, Line No.: 1, on the invoice part 1 row (1/I1/1) with the filters Doc: I1, Line No.: 1.
     [Test]
     [HandlerFunctions('NcrHandlerSortKey')]
-    procedure Page_SetSelectionFilter_SortKey_Validate_Back()
+    procedure Page_SetSelectionFilter_SortKey_Validate_Back_ShptRow_InvRow()
     var
         Observer: Codeunit "Probe Observer";
     begin
         NcrStart(true, 'V0,V1');
         NcrRunSortKey(Observer);
-        Observer.Finish();
+        Observer.Expect('run ok', 'Yes');
+        Observer.Expect('run|text', '');
+        Observer.Expect('run|code', '');
+        Observer.Expect('result', 'LookupOK');
+        Observer.Expect('log open', 'HOpen;IInit Yes;SF=>< off;SC 0//0;SC 0//0;IF=>< Yes 1/I1/1;IR 1/I1/1;IN1=1 1/I2/1;IR 1/I2/1;IN1=1 1/I2/2;IR 1/I2/2;IN1=0 1/I2/2;IR 1/I1/1;IN-1=0 1/I1/1;IR 1/I1/1;IF= Yes 1/I1/1;IR 1/I1/1;IC 1/I1/1;');
+        Observer.Expect('V0 ok', 'Yes');
+        Observer.Expect('log V0', 'HValidate 0;SInit Yes;SF=>< Yes 1/S1/1;SR 1/S1/1;SN1=1 1/S1/2;SR 1/S1/2;SN1=1 1/S2/1;SR 1/S2/1;SN1=0 1/S2/1;SR 1/S1/1;SN-1=0 1/S1/1;SR 1/S1/1;SF= Yes 1/S1/1;SR 1/S1/1;SC 1/S1/1;');
+        Observer.Expect('V1 ok', 'Yes');
+        Observer.Expect('log V1', 'HValidate 1;IInit Yes;IF=>< Yes 1/I1/1;IR 1/I1/1;IN1=1 1/I2/1;IR 1/I2/1;IN1=1 1/I2/2;IR 1/I2/2;IN1=0 1/I2/2;IR 1/I1/1;IN-1=0 1/I1/1;IR 1/I1/1;IF= Yes 1/I1/1;IR 1/I1/1;IC 1/I1/1;');
+        Observer.Expect('OK ok', 'Yes');
+        Observer.Expect('log OK', '');
+        Observer.Expect('log closed', '');
+        Observer.Expect('menu', '1');
+        Observer.Expect('shipment ok', 'Yes');
+        Observer.Expect('shipment|text', '');
+        Observer.Expect('shipment|code', '');
+        Observer.Expect('shipment', '1|Doc: S1, Line No.: 1|1/S1/1');
+        Observer.Expect('invoice ok', 'Yes');
+        Observer.Expect('invoice|text', '');
+        Observer.Expect('invoice|code', '');
+        Observer.Expect('invoice', '1|Doc: I1, Line No.: 1|1/I1/1');
+        Observer.Expect('log selection', '');
+        Observer.Verify();
     end;
 
     // Variant SortKey; invoice menu chosen in OnOpenPage: no; handler steps: V0, then OK.
-    // CLAIM: observed: which row SetSelectionFilter gives on each part after OK, and what the parts read.
+    // CLAIM: after OK, SetSelectionFilter gives on the shipment part 1 row (1/S1/1) with the filters Doc: S1, Line No.: 1, on the invoice part no row with the filters Doc: '', Line No.: 0.
     [Test]
     [HandlerFunctions('NcrHandlerSortKey')]
-    procedure Page_SetSelectionFilter_SortKey_HiddenOpen_Validate()
+    procedure Page_SetSelectionFilter_SortKey_HiddenOpen_Validate_ShptRow_InvNoRow()
     var
         Observer: Codeunit "Probe Observer";
     begin
         NcrStart(false, 'V0');
         NcrRunSortKey(Observer);
-        Observer.Finish();
+        Observer.Expect('run ok', 'Yes');
+        Observer.Expect('run|text', '');
+        Observer.Expect('run|code', '');
+        Observer.Expect('result', 'LookupOK');
+        Observer.Expect('log open', 'HOpen;SF=>< off;SC 0//0;SC 0//0;IF=>< off;IC 0//0;IC 0//0;');
+        Observer.Expect('V0 ok', 'Yes');
+        Observer.Expect('log V0', 'HValidate 0;SInit Yes;SF=>< Yes 1/S1/1;SR 1/S1/1;SN1=1 1/S1/2;SR 1/S1/2;SN1=1 1/S2/1;SR 1/S2/1;SN1=0 1/S2/1;SR 1/S1/1;SN-1=0 1/S1/1;SR 1/S1/1;SF= Yes 1/S1/1;SR 1/S1/1;SC 1/S1/1;');
+        Observer.Expect('OK ok', 'Yes');
+        Observer.Expect('log OK', '');
+        Observer.Expect('log closed', '');
+        Observer.Expect('menu', '0');
+        Observer.Expect('shipment ok', 'Yes');
+        Observer.Expect('shipment|text', '');
+        Observer.Expect('shipment|code', '');
+        Observer.Expect('shipment', '1|Doc: S1, Line No.: 1|1/S1/1');
+        Observer.Expect('invoice ok', 'Yes');
+        Observer.Expect('invoice|text', '');
+        Observer.Expect('invoice|code', '');
+        Observer.Expect('invoice', '0|Doc: '''', Line No.: 0');
+        Observer.Expect('log selection', '');
+        Observer.Verify();
     end;
 
     // Variant SortKey; invoice menu chosen in OnOpenPage: no; handler steps: none, then OK.
-    // CLAIM: observed: which row SetSelectionFilter gives on each part after OK, and what the parts read.
+    // CLAIM: after OK, SetSelectionFilter gives on the shipment part no row with the filters Doc: '', Line No.: 0, on the invoice part no row with the filters Doc: '', Line No.: 0.
     [Test]
     [HandlerFunctions('NcrHandlerSortKey')]
-    procedure Page_SetSelectionFilter_SortKey_HiddenOpen()
+    procedure Page_SetSelectionFilter_SortKey_HiddenOpen_ShptNoRow_InvNoRow()
     var
         Observer: Codeunit "Probe Observer";
     begin
         NcrStart(false, '');
         NcrRunSortKey(Observer);
-        Observer.Finish();
+        Observer.Expect('run ok', 'Yes');
+        Observer.Expect('run|text', '');
+        Observer.Expect('run|code', '');
+        Observer.Expect('result', 'LookupOK');
+        Observer.Expect('log open', 'HOpen;SF=>< off;SC 0//0;SC 0//0;IF=>< off;IC 0//0;IC 0//0;');
+        Observer.Expect('OK ok', 'Yes');
+        Observer.Expect('log OK', '');
+        Observer.Expect('log closed', '');
+        Observer.Expect('menu', '0');
+        Observer.Expect('shipment ok', 'Yes');
+        Observer.Expect('shipment|text', '');
+        Observer.Expect('shipment|code', '');
+        Observer.Expect('shipment', '0|Doc: '''', Line No.: 0');
+        Observer.Expect('invoice ok', 'Yes');
+        Observer.Expect('invoice|text', '');
+        Observer.Expect('invoice|code', '');
+        Observer.Expect('invoice', '0|Doc: '''', Line No.: 0');
+        Observer.Expect('log selection', '');
+        Observer.Verify();
     end;
 
     // Variant SortKey; invoice menu chosen in OnOpenPage: no; handler steps: FS, then OK.
-    // CLAIM: observed: which row SetSelectionFilter gives on each part after OK, and what the parts read.
+    // CLAIM: after OK, SetSelectionFilter gives on the shipment part no row with the filters Doc: S2, Line No.: 0, on the invoice part no row with the filters Doc: '', Line No.: 0.
     [Test]
     [HandlerFunctions('NcrHandlerSortKey')]
-    procedure Page_SetSelectionFilter_SortKey_HiddenOpen_FilterOwn()
+    procedure Page_SetSelectionFilter_SortKey_HiddenOpen_FilterOwn_ShptNoRow_InvNoRow()
     var
         Observer: Codeunit "Probe Observer";
     begin
         NcrStart(false, 'FS');
         NcrRunSortKey(Observer);
-        Observer.Finish();
+        Observer.Expect('run ok', 'Yes');
+        Observer.Expect('run|text', '');
+        Observer.Expect('run|code', '');
+        Observer.Expect('result', 'LookupOK');
+        Observer.Expect('log open', 'HOpen;SF=>< off;SC 0//0;SC 0//0;IF=>< off;IC 0//0;IC 0//0;');
+        Observer.Expect('FS ok', 'Yes');
+        Observer.Expect('log FS', 'SF- off;SC 0/S2/0;SC 0/S2/0;');
+        Observer.Expect('OK ok', 'Yes');
+        Observer.Expect('log OK', '');
+        Observer.Expect('log closed', '');
+        Observer.Expect('menu', '0');
+        Observer.Expect('shipment ok', 'Yes');
+        Observer.Expect('shipment|text', '');
+        Observer.Expect('shipment|code', '');
+        Observer.Expect('shipment', '0|Doc: S2, Line No.: 0');
+        Observer.Expect('invoice ok', 'Yes');
+        Observer.Expect('invoice|text', '');
+        Observer.Expect('invoice|code', '');
+        Observer.Expect('invoice', '0|Doc: '''', Line No.: 0');
+        Observer.Expect('log selection', '');
+        Observer.Verify();
     end;
 
     // Variant SortKey; invoice menu chosen in OnOpenPage: yes; handler steps: NI, then OK.
-    // CLAIM: observed: which row SetSelectionFilter gives on each part after OK, and what the parts read.
+    // CLAIM: after OK, SetSelectionFilter gives on the shipment part no row with the filters Doc: '', Line No.: 0, on the invoice part no row with the filters Doc: I9, Line No.: 0.
     [Test]
     [HandlerFunctions('NcrHandlerSortKey')]
-    procedure Page_SetSelectionFilter_SortKey_Open_FilterOtherLink()
+    procedure Page_SetSelectionFilter_SortKey_Open_FilterOtherLink_ShptNoRow_InvNoRow()
     var
         Observer: Codeunit "Probe Observer";
     begin
         NcrStart(true, 'NI');
         NcrRunSortKey(Observer);
-        Observer.Finish();
+        Observer.Expect('run ok', 'Yes');
+        Observer.Expect('run|text', '');
+        Observer.Expect('run|code', '');
+        Observer.Expect('result', 'LookupOK');
+        Observer.Expect('log open', 'HOpen;IInit Yes;SF=>< off;SC 0//0;SC 0//0;IF=>< Yes 1/I1/1;IR 1/I1/1;IN1=1 1/I2/1;IR 1/I2/1;IN1=1 1/I2/2;IR 1/I2/2;IN1=0 1/I2/2;IR 1/I1/1;IN-1=0 1/I1/1;IR 1/I1/1;IF= Yes 1/I1/1;IR 1/I1/1;IC 1/I1/1;');
+        Observer.Expect('NI ok', 'Yes');
+        Observer.Expect('log NI', 'IF- No 1/I1/1;IC 0/I9/0;IC 0/I9/0;');
+        Observer.Expect('OK ok', 'Yes');
+        Observer.Expect('log OK', '');
+        Observer.Expect('log closed', '');
+        Observer.Expect('menu', '1');
+        Observer.Expect('shipment ok', 'Yes');
+        Observer.Expect('shipment|text', '');
+        Observer.Expect('shipment|code', '');
+        Observer.Expect('shipment', '0|Doc: '''', Line No.: 0');
+        Observer.Expect('invoice ok', 'Yes');
+        Observer.Expect('invoice|text', '');
+        Observer.Expect('invoice|code', '');
+        Observer.Expect('invoice', '0|Doc: I9, Line No.: 0');
+        Observer.Expect('log selection', '');
+        Observer.Verify();
     end;
 
     // Variant SortKey; invoice menu chosen in OnOpenPage: yes; handler steps: NI, CAP, then OK.
-    // CLAIM: observed: which row SetSelectionFilter gives on each part after OK, and what the parts read.
+    // CLAIM: after OK, SetSelectionFilter gives on the shipment part no row with the filters Doc: '', Line No.: 0, on the invoice part no row with the filters Doc: I9, Line No.: 0.
     [Test]
     [HandlerFunctions('NcrHandlerSortKey')]
-    procedure Page_SetSelectionFilter_SortKey_Open_FilterOtherLink_Capture()
+    procedure Page_SetSelectionFilter_SortKey_Open_FilterOtherLink_Capture_ShptNoRow_InvNoRow()
     var
         Observer: Codeunit "Probe Observer";
     begin
         NcrStart(true, 'NI,CAP');
         NcrRunSortKey(Observer);
-        Observer.Finish();
+        Observer.Expect('run ok', 'Yes');
+        Observer.Expect('run|text', '');
+        Observer.Expect('run|code', '');
+        Observer.Expect('result', 'LookupOK');
+        Observer.Expect('log open', 'HOpen;IInit Yes;SF=>< off;SC 0//0;SC 0//0;IF=>< Yes 1/I1/1;IR 1/I1/1;IN1=1 1/I2/1;IR 1/I2/1;IN1=1 1/I2/2;IR 1/I2/2;IN1=0 1/I2/2;IR 1/I1/1;IN-1=0 1/I1/1;IR 1/I1/1;IF= Yes 1/I1/1;IR 1/I1/1;IC 1/I1/1;');
+        Observer.Expect('NI ok', 'Yes');
+        Observer.Expect('log NI', 'IF- No 1/I1/1;IC 0/I9/0;IC 0/I9/0;');
+        Observer.Expect('CAP ok', 'Yes');
+        Observer.Expect('log CAP', 'HCapture 0|Doc: I9, Line No.: 0;SF=>< off;SC 0//0;SC 0//0;IF=>< No 0/I9/0;IC 0/I9/0;IC 0/I9/0;');
+        Observer.Expect('OK ok', 'Yes');
+        Observer.Expect('log OK', '');
+        Observer.Expect('log closed', '');
+        Observer.Expect('menu', '1');
+        Observer.Expect('shipment ok', 'Yes');
+        Observer.Expect('shipment|text', '');
+        Observer.Expect('shipment|code', '');
+        Observer.Expect('shipment', '0|Doc: '''', Line No.: 0');
+        Observer.Expect('invoice ok', 'Yes');
+        Observer.Expect('invoice|text', '');
+        Observer.Expect('invoice|code', '');
+        Observer.Expect('invoice', '0|Doc: I9, Line No.: 0');
+        Observer.Expect('log selection', '');
+        Observer.Verify();
     end;
 
     // Variant SortKey; invoice menu chosen in OnOpenPage: yes; handler steps: V0, NS, then OK.
-    // CLAIM: observed: which row SetSelectionFilter gives on each part after OK, and what the parts read.
+    // CLAIM: after OK, SetSelectionFilter gives on the shipment part no row with the filters Doc: S9, Line No.: 0, on the invoice part 1 row (1/I1/1) with the filters Doc: I1, Line No.: 1.
     [Test]
     [HandlerFunctions('NcrHandlerSortKey')]
-    procedure Page_SetSelectionFilter_SortKey_Validate_FilterOtherLink()
+    procedure Page_SetSelectionFilter_SortKey_Validate_FilterOtherLink_ShptNoRow_InvRow()
     var
         Observer: Codeunit "Probe Observer";
     begin
         NcrStart(true, 'V0,NS');
         NcrRunSortKey(Observer);
-        Observer.Finish();
+        Observer.Expect('run ok', 'Yes');
+        Observer.Expect('run|text', '');
+        Observer.Expect('run|code', '');
+        Observer.Expect('result', 'LookupOK');
+        Observer.Expect('log open', 'HOpen;IInit Yes;SF=>< off;SC 0//0;SC 0//0;IF=>< Yes 1/I1/1;IR 1/I1/1;IN1=1 1/I2/1;IR 1/I2/1;IN1=1 1/I2/2;IR 1/I2/2;IN1=0 1/I2/2;IR 1/I1/1;IN-1=0 1/I1/1;IR 1/I1/1;IF= Yes 1/I1/1;IR 1/I1/1;IC 1/I1/1;');
+        Observer.Expect('V0 ok', 'Yes');
+        Observer.Expect('log V0', 'HValidate 0;SInit Yes;SF=>< Yes 1/S1/1;SR 1/S1/1;SN1=1 1/S1/2;SR 1/S1/2;SN1=1 1/S2/1;SR 1/S2/1;SN1=0 1/S2/1;SR 1/S1/1;SN-1=0 1/S1/1;SR 1/S1/1;SF= Yes 1/S1/1;SR 1/S1/1;SC 1/S1/1;');
+        Observer.Expect('NS ok', 'Yes');
+        Observer.Expect('log NS', 'SF- No 1/S1/1;SC 0/S9/0;SC 0/S9/0;');
+        Observer.Expect('OK ok', 'Yes');
+        Observer.Expect('log OK', '');
+        Observer.Expect('log closed', '');
+        Observer.Expect('menu', '0');
+        Observer.Expect('shipment ok', 'Yes');
+        Observer.Expect('shipment|text', '');
+        Observer.Expect('shipment|code', '');
+        Observer.Expect('shipment', '0|Doc: S9, Line No.: 0');
+        Observer.Expect('invoice ok', 'Yes');
+        Observer.Expect('invoice|text', '');
+        Observer.Expect('invoice|code', '');
+        Observer.Expect('invoice', '1|Doc: I1, Line No.: 1|1/I1/1');
+        Observer.Expect('log selection', '');
+        Observer.Verify();
     end;
 
     // Variant BaseShape; invoice menu chosen in OnOpenPage: yes; handler steps: none, then OK.
-    // CLAIM: observed: which row SetSelectionFilter gives on each part after OK, and what the parts read.
+    // CLAIM: after OK, SetSelectionFilter gives on the shipment part no row with the filters Doc: '', Line No.: 0, on the invoice part 1 row (1/I1/1) with the filters Doc: I1, Line No.: 1.
     [Test]
     [HandlerFunctions('NcrHandlerBaseShape')]
-    procedure Page_SetSelectionFilter_BaseShape_Open()
+    procedure Page_SetSelectionFilter_BaseShape_Open_ShptNoRow_InvRow()
     var
         Observer: Codeunit "Probe Observer";
     begin
         NcrStart(true, '');
         NcrRunBaseShape(Observer);
-        Observer.Finish();
+        Observer.Expect('run ok', 'Yes');
+        Observer.Expect('run|text', '');
+        Observer.Expect('run|code', '');
+        Observer.Expect('result', 'LookupOK');
+        Observer.Expect('log open', 'HOpen;SInit No;IInit Yes;SF=>< off;IF=>< Yes 1/I1/1;IR 1/I1/1;IN1=1 1/I2/1;IR 1/I2/1;IN1=1 1/I2/2;IR 1/I2/2;IN1=0 1/I2/2;IR 1/I1/1;IN-1=0 1/I1/1;');
+        Observer.Expect('OK ok', 'Yes');
+        Observer.Expect('log OK', '');
+        Observer.Expect('log closed', '');
+        Observer.Expect('menu', '1');
+        Observer.Expect('shipment ok', 'Yes');
+        Observer.Expect('shipment|text', '');
+        Observer.Expect('shipment|code', '');
+        Observer.Expect('shipment', '0|Doc: '''', Line No.: 0');
+        Observer.Expect('invoice ok', 'Yes');
+        Observer.Expect('invoice|text', '');
+        Observer.Expect('invoice|code', '');
+        Observer.Expect('invoice', '1|Doc: I1, Line No.: 1|1/I1/1');
+        Observer.Expect('log selection', '');
+        Observer.Verify();
     end;
 
     // Variant BaseShape; invoice menu chosen in OnOpenPage: yes; handler steps: FI, then OK.
-    // CLAIM: observed: which row SetSelectionFilter gives on each part after OK, and what the parts read.
+    // CLAIM: after OK, SetSelectionFilter gives on the shipment part no row with the filters Doc: '', Line No.: 0, on the invoice part 1 row (1/I2/1) with the filters Doc: I2, Line No.: 1.
     [Test]
     [HandlerFunctions('NcrHandlerBaseShape')]
-    procedure Page_SetSelectionFilter_BaseShape_Open_FilterOwn()
+    procedure Page_SetSelectionFilter_BaseShape_Open_FilterOwn_ShptNoRow_InvRow()
     var
         Observer: Codeunit "Probe Observer";
     begin
         NcrStart(true, 'FI');
         NcrRunBaseShape(Observer);
-        Observer.Finish();
+        Observer.Expect('run ok', 'Yes');
+        Observer.Expect('run|text', '');
+        Observer.Expect('run|code', '');
+        Observer.Expect('result', 'LookupOK');
+        Observer.Expect('log open', 'HOpen;SInit No;IInit Yes;SF=>< off;IF=>< Yes 1/I1/1;IR 1/I1/1;IN1=1 1/I2/1;IR 1/I2/1;IN1=1 1/I2/2;IR 1/I2/2;IN1=0 1/I2/2;IR 1/I1/1;IN-1=0 1/I1/1;');
+        Observer.Expect('FI ok', 'Yes');
+        Observer.Expect('log FI', 'IF- Yes 1/I2/1;IR 1/I2/1;IN1=1 1/I2/2;IR 1/I2/2;IN1=0 1/I2/2;');
+        Observer.Expect('OK ok', 'Yes');
+        Observer.Expect('log OK', 'IR 1/I2/1;');
+        Observer.Expect('log closed', '');
+        Observer.Expect('menu', '1');
+        Observer.Expect('shipment ok', 'Yes');
+        Observer.Expect('shipment|text', '');
+        Observer.Expect('shipment|code', '');
+        Observer.Expect('shipment', '0|Doc: '''', Line No.: 0');
+        Observer.Expect('invoice ok', 'Yes');
+        Observer.Expect('invoice|text', '');
+        Observer.Expect('invoice|code', '');
+        Observer.Expect('invoice', '1|Doc: I2, Line No.: 1|1/I2/1');
+        Observer.Expect('log selection', '');
+        Observer.Verify();
     end;
 
     // Variant BaseShape; invoice menu chosen in OnOpenPage: yes; handler steps: FS, then OK.
-    // CLAIM: observed: which row SetSelectionFilter gives on each part after OK, and what the parts read.
+    // CLAIM: after OK, SetSelectionFilter gives on the shipment part no row with the filters Doc: S2, Line No.: 0, on the invoice part 1 row (1/I1/1) with the filters Doc: I1, Line No.: 1.
     [Test]
     [HandlerFunctions('NcrHandlerBaseShape')]
-    procedure Page_SetSelectionFilter_BaseShape_Open_FilterOther()
+    procedure Page_SetSelectionFilter_BaseShape_Open_FilterOther_ShptNoRow_InvRow()
     var
         Observer: Codeunit "Probe Observer";
     begin
         NcrStart(true, 'FS');
         NcrRunBaseShape(Observer);
-        Observer.Finish();
+        Observer.Expect('run ok', 'Yes');
+        Observer.Expect('run|text', '');
+        Observer.Expect('run|code', '');
+        Observer.Expect('result', 'LookupOK');
+        Observer.Expect('log open', 'HOpen;SInit No;IInit Yes;SF=>< off;IF=>< Yes 1/I1/1;IR 1/I1/1;IN1=1 1/I2/1;IR 1/I2/1;IN1=1 1/I2/2;IR 1/I2/2;IN1=0 1/I2/2;IR 1/I1/1;IN-1=0 1/I1/1;');
+        Observer.Expect('FS ok', 'Yes');
+        Observer.Expect('log FS', 'SF- off;');
+        Observer.Expect('OK ok', 'Yes');
+        Observer.Expect('log OK', '');
+        Observer.Expect('log closed', '');
+        Observer.Expect('menu', '1');
+        Observer.Expect('shipment ok', 'Yes');
+        Observer.Expect('shipment|text', '');
+        Observer.Expect('shipment|code', '');
+        Observer.Expect('shipment', '0|Doc: S2, Line No.: 0');
+        Observer.Expect('invoice ok', 'Yes');
+        Observer.Expect('invoice|text', '');
+        Observer.Expect('invoice|code', '');
+        Observer.Expect('invoice', '1|Doc: I1, Line No.: 1|1/I1/1');
+        Observer.Expect('log selection', '');
+        Observer.Verify();
     end;
 
     // Variant BaseShape; invoice menu chosen in OnOpenPage: yes; handler steps: CAP, then OK.
-    // CLAIM: observed: which row SetSelectionFilter gives on each part after OK, and what the parts read.
+    // CLAIM: after OK, SetSelectionFilter gives on the shipment part no row with the filters Doc: '', Line No.: 0, on the invoice part 1 row (1/I1/1) with the filters Doc: I1, Line No.: 1.
     [Test]
     [HandlerFunctions('NcrHandlerBaseShape')]
-    procedure Page_SetSelectionFilter_BaseShape_Open_Capture()
+    procedure Page_SetSelectionFilter_BaseShape_Open_Capture_ShptNoRow_InvRow()
     var
         Observer: Codeunit "Probe Observer";
     begin
         NcrStart(true, 'CAP');
         NcrRunBaseShape(Observer);
-        Observer.Finish();
+        Observer.Expect('run ok', 'Yes');
+        Observer.Expect('run|text', '');
+        Observer.Expect('run|code', '');
+        Observer.Expect('result', 'LookupOK');
+        Observer.Expect('log open', 'HOpen;SInit No;IInit Yes;SF=>< off;IF=>< Yes 1/I1/1;IR 1/I1/1;IN1=1 1/I2/1;IR 1/I2/1;IN1=1 1/I2/2;IR 1/I2/2;IN1=0 1/I2/2;IR 1/I1/1;IN-1=0 1/I1/1;');
+        Observer.Expect('CAP ok', 'Yes');
+        Observer.Expect('log CAP', 'HCapture 1|Doc: I1, Line No.: 1|1/I1/1;SF=>< off;IR 1/I1/1;IF=> Yes 1/I1/1;IR 1/I1/1;IN1=1 1/I2/1;IR 1/I2/1;IN1=1 1/I2/2;IR 1/I2/2;IN1=0 1/I2/2;IR 1/I1/1;IN-1=0 1/I1/1;');
+        Observer.Expect('OK ok', 'Yes');
+        Observer.Expect('log OK', '');
+        Observer.Expect('log closed', '');
+        Observer.Expect('menu', '1');
+        Observer.Expect('shipment ok', 'Yes');
+        Observer.Expect('shipment|text', '');
+        Observer.Expect('shipment|code', '');
+        Observer.Expect('shipment', '0|Doc: '''', Line No.: 0');
+        Observer.Expect('invoice ok', 'Yes');
+        Observer.Expect('invoice|text', '');
+        Observer.Expect('invoice|code', '');
+        Observer.Expect('invoice', '1|Doc: I1, Line No.: 1|1/I1/1');
+        Observer.Expect('log selection', '');
+        Observer.Verify();
     end;
 
     // Variant BaseShape; invoice menu chosen in OnOpenPage: yes; handler steps: V0, then OK.
-    // CLAIM: observed: which row SetSelectionFilter gives on each part after OK, and what the parts read.
+    // CLAIM: after OK, SetSelectionFilter gives on the shipment part 1 row (1/S1/1) with the filters Doc: S1, Line No.: 1, on the invoice part 1 row (1/I1/1) with the filters Doc: I1, Line No.: 1.
     [Test]
     [HandlerFunctions('NcrHandlerBaseShape')]
-    procedure Page_SetSelectionFilter_BaseShape_Validate()
+    procedure Page_SetSelectionFilter_BaseShape_Validate_ShptRow_InvRow()
     var
         Observer: Codeunit "Probe Observer";
     begin
         NcrStart(true, 'V0');
         NcrRunBaseShape(Observer);
-        Observer.Finish();
+        Observer.Expect('run ok', 'Yes');
+        Observer.Expect('run|text', '');
+        Observer.Expect('run|code', '');
+        Observer.Expect('result', 'LookupOK');
+        Observer.Expect('log open', 'HOpen;SInit No;IInit Yes;SF=>< off;IF=>< Yes 1/I1/1;IR 1/I1/1;IN1=1 1/I2/1;IR 1/I2/1;IN1=1 1/I2/2;IR 1/I2/2;IN1=0 1/I2/2;IR 1/I1/1;IN-1=0 1/I1/1;');
+        Observer.Expect('V0 ok', 'Yes');
+        Observer.Expect('log V0', 'HValidate 0;IInit No;SInit Yes;SF=>< Yes 1/S1/1;SR 1/S1/1;SN1=1 1/S1/2;SR 1/S1/2;SN1=1 1/S2/1;SR 1/S2/1;SN1=0 1/S2/1;SR 1/S1/1;SN-1=0 1/S1/1;');
+        Observer.Expect('OK ok', 'Yes');
+        Observer.Expect('log OK', '');
+        Observer.Expect('log closed', '');
+        Observer.Expect('menu', '0');
+        Observer.Expect('shipment ok', 'Yes');
+        Observer.Expect('shipment|text', '');
+        Observer.Expect('shipment|code', '');
+        Observer.Expect('shipment', '1|Doc: S1, Line No.: 1|1/S1/1');
+        Observer.Expect('invoice ok', 'Yes');
+        Observer.Expect('invoice|text', '');
+        Observer.Expect('invoice|code', '');
+        Observer.Expect('invoice', '1|Doc: I1, Line No.: 1|1/I1/1');
+        Observer.Expect('log selection', '');
+        Observer.Verify();
     end;
 
     // Variant BaseShape; invoice menu chosen in OnOpenPage: yes; handler steps: V0, RS, then OK.
-    // CLAIM: observed: which row SetSelectionFilter gives on each part after OK, and what the parts read.
+    // CLAIM: after OK, SetSelectionFilter gives on the shipment part 1 row (1/S1/1) with the filters Doc: S1, Line No.: 1, on the invoice part 1 row (1/I1/1) with the filters Doc: I1, Line No.: 1.
     [Test]
     [HandlerFunctions('NcrHandlerBaseShape')]
-    procedure Page_SetSelectionFilter_BaseShape_Validate_Read()
+    procedure Page_SetSelectionFilter_BaseShape_Validate_Read_ShptRow_InvRow()
     var
         Observer: Codeunit "Probe Observer";
     begin
         NcrStart(true, 'V0,RS');
         NcrRunBaseShape(Observer);
-        Observer.Finish();
+        Observer.Expect('run ok', 'Yes');
+        Observer.Expect('run|text', '');
+        Observer.Expect('run|code', '');
+        Observer.Expect('result', 'LookupOK');
+        Observer.Expect('log open', 'HOpen;SInit No;IInit Yes;SF=>< off;IF=>< Yes 1/I1/1;IR 1/I1/1;IN1=1 1/I2/1;IR 1/I2/1;IN1=1 1/I2/2;IR 1/I2/2;IN1=0 1/I2/2;IR 1/I1/1;IN-1=0 1/I1/1;');
+        Observer.Expect('V0 ok', 'Yes');
+        Observer.Expect('log V0', 'HValidate 0;IInit No;SInit Yes;SF=>< Yes 1/S1/1;SR 1/S1/1;SN1=1 1/S1/2;SR 1/S1/2;SN1=1 1/S2/1;SR 1/S2/1;SN1=0 1/S2/1;SR 1/S1/1;SN-1=0 1/S1/1;');
+        Observer.Expect('shown', 'S1/1');
+        Observer.Expect('RS ok', 'Yes');
+        Observer.Expect('log RS', '');
+        Observer.Expect('OK ok', 'Yes');
+        Observer.Expect('log OK', '');
+        Observer.Expect('log closed', '');
+        Observer.Expect('menu', '0');
+        Observer.Expect('shipment ok', 'Yes');
+        Observer.Expect('shipment|text', '');
+        Observer.Expect('shipment|code', '');
+        Observer.Expect('shipment', '1|Doc: S1, Line No.: 1|1/S1/1');
+        Observer.Expect('invoice ok', 'Yes');
+        Observer.Expect('invoice|text', '');
+        Observer.Expect('invoice|code', '');
+        Observer.Expect('invoice', '1|Doc: I1, Line No.: 1|1/I1/1');
+        Observer.Expect('log selection', '');
+        Observer.Verify();
     end;
 
     // Variant BaseShape; invoice menu chosen in OnOpenPage: yes; handler steps: V0, CAP, then OK.
-    // CLAIM: observed: which row SetSelectionFilter gives on each part after OK, and what the parts read.
+    // CLAIM: after OK, SetSelectionFilter gives on the shipment part 1 row (1/S1/1) with the filters Doc: S1, Line No.: 1, on the invoice part no row with the filters Doc: '', Line No.: 0.
     [Test]
     [HandlerFunctions('NcrHandlerBaseShape')]
-    procedure Page_SetSelectionFilter_BaseShape_Validate_Capture()
+    procedure Page_SetSelectionFilter_BaseShape_Validate_Capture_ShptRow_InvNoRow()
     var
         Observer: Codeunit "Probe Observer";
     begin
         NcrStart(true, 'V0,CAP');
         NcrRunBaseShape(Observer);
-        Observer.Finish();
+        Observer.Expect('run ok', 'Yes');
+        Observer.Expect('run|text', '');
+        Observer.Expect('run|code', '');
+        Observer.Expect('result', 'LookupOK');
+        Observer.Expect('log open', 'HOpen;SInit No;IInit Yes;SF=>< off;IF=>< Yes 1/I1/1;IR 1/I1/1;IN1=1 1/I2/1;IR 1/I2/1;IN1=1 1/I2/2;IR 1/I2/2;IN1=0 1/I2/2;IR 1/I1/1;IN-1=0 1/I1/1;');
+        Observer.Expect('V0 ok', 'Yes');
+        Observer.Expect('log V0', 'HValidate 0;IInit No;SInit Yes;SF=>< Yes 1/S1/1;SR 1/S1/1;SN1=1 1/S1/2;SR 1/S1/2;SN1=1 1/S2/1;SR 1/S2/1;SN1=0 1/S2/1;SR 1/S1/1;SN-1=0 1/S1/1;');
+        Observer.Expect('CAP ok', 'Yes');
+        Observer.Expect('log CAP', 'HCapture 1|Doc: S1, Line No.: 1|1/S1/1;SR 1/S1/1;SF=> Yes 1/S1/1;SR 1/S1/1;SN1=1 1/S1/2;SR 1/S1/2;SN1=1 1/S2/1;SR 1/S2/1;SN1=0 1/S2/1;SR 1/S1/1;SN-1=0 1/S1/1;IR 1/I1/1;IF=> off;IF=>< off;');
+        Observer.Expect('OK ok', 'Yes');
+        Observer.Expect('log OK', '');
+        Observer.Expect('log closed', '');
+        Observer.Expect('menu', '0');
+        Observer.Expect('shipment ok', 'Yes');
+        Observer.Expect('shipment|text', '');
+        Observer.Expect('shipment|code', '');
+        Observer.Expect('shipment', '1|Doc: S1, Line No.: 1|1/S1/1');
+        Observer.Expect('invoice ok', 'Yes');
+        Observer.Expect('invoice|text', '');
+        Observer.Expect('invoice|code', '');
+        Observer.Expect('invoice', '0|Doc: '''', Line No.: 0');
+        Observer.Expect('log selection', '');
+        Observer.Verify();
     end;
 
     // Variant BaseShape; invoice menu chosen in OnOpenPage: yes; handler steps: V0, FI, then OK.
-    // CLAIM: observed: which row SetSelectionFilter gives on each part after OK, and what the parts read.
+    // CLAIM: after OK, SetSelectionFilter gives on the shipment part 1 row (1/S1/1) with the filters Doc: S1, Line No.: 1, on the invoice part no row with the filters Doc: I2, Line No.: 0.
     [Test]
     [HandlerFunctions('NcrHandlerBaseShape')]
-    procedure Page_SetSelectionFilter_BaseShape_Validate_FilterOther()
+    procedure Page_SetSelectionFilter_BaseShape_Validate_FilterOther_ShptRow_InvNoRow()
     var
         Observer: Codeunit "Probe Observer";
     begin
         NcrStart(true, 'V0,FI');
         NcrRunBaseShape(Observer);
-        Observer.Finish();
+        Observer.Expect('run ok', 'Yes');
+        Observer.Expect('run|text', '');
+        Observer.Expect('run|code', '');
+        Observer.Expect('result', 'LookupOK');
+        Observer.Expect('log open', 'HOpen;SInit No;IInit Yes;SF=>< off;IF=>< Yes 1/I1/1;IR 1/I1/1;IN1=1 1/I2/1;IR 1/I2/1;IN1=1 1/I2/2;IR 1/I2/2;IN1=0 1/I2/2;IR 1/I1/1;IN-1=0 1/I1/1;');
+        Observer.Expect('V0 ok', 'Yes');
+        Observer.Expect('log V0', 'HValidate 0;IInit No;SInit Yes;SF=>< Yes 1/S1/1;SR 1/S1/1;SN1=1 1/S1/2;SR 1/S1/2;SN1=1 1/S2/1;SR 1/S2/1;SN1=0 1/S2/1;SR 1/S1/1;SN-1=0 1/S1/1;');
+        Observer.Expect('FI ok', 'Yes');
+        Observer.Expect('log FI', 'IF- off;');
+        Observer.Expect('OK ok', 'Yes');
+        Observer.Expect('log OK', '');
+        Observer.Expect('log closed', '');
+        Observer.Expect('menu', '0');
+        Observer.Expect('shipment ok', 'Yes');
+        Observer.Expect('shipment|text', '');
+        Observer.Expect('shipment|code', '');
+        Observer.Expect('shipment', '1|Doc: S1, Line No.: 1|1/S1/1');
+        Observer.Expect('invoice ok', 'Yes');
+        Observer.Expect('invoice|text', '');
+        Observer.Expect('invoice|code', '');
+        Observer.Expect('invoice', '0|Doc: I2, Line No.: 0');
+        Observer.Expect('log selection', '');
+        Observer.Verify();
     end;
 
     // Variant BaseShape; invoice menu chosen in OnOpenPage: yes; handler steps: V0, FS, then OK.
-    // CLAIM: observed: which row SetSelectionFilter gives on each part after OK, and what the parts read.
+    // CLAIM: after OK, SetSelectionFilter gives on the shipment part 1 row (1/S2/1) with the filters Doc: S2, Line No.: 1, on the invoice part 1 row (1/I1/1) with the filters Doc: I1, Line No.: 1.
     [Test]
     [HandlerFunctions('NcrHandlerBaseShape')]
-    procedure Page_SetSelectionFilter_BaseShape_Validate_FilterOwn()
+    procedure Page_SetSelectionFilter_BaseShape_Validate_FilterOwn_ShptRow_InvRow()
     var
         Observer: Codeunit "Probe Observer";
     begin
         NcrStart(true, 'V0,FS');
         NcrRunBaseShape(Observer);
-        Observer.Finish();
+        Observer.Expect('run ok', 'Yes');
+        Observer.Expect('run|text', '');
+        Observer.Expect('run|code', '');
+        Observer.Expect('result', 'LookupOK');
+        Observer.Expect('log open', 'HOpen;SInit No;IInit Yes;SF=>< off;IF=>< Yes 1/I1/1;IR 1/I1/1;IN1=1 1/I2/1;IR 1/I2/1;IN1=1 1/I2/2;IR 1/I2/2;IN1=0 1/I2/2;IR 1/I1/1;IN-1=0 1/I1/1;');
+        Observer.Expect('V0 ok', 'Yes');
+        Observer.Expect('log V0', 'HValidate 0;IInit No;SInit Yes;SF=>< Yes 1/S1/1;SR 1/S1/1;SN1=1 1/S1/2;SR 1/S1/2;SN1=1 1/S2/1;SR 1/S2/1;SN1=0 1/S2/1;SR 1/S1/1;SN-1=0 1/S1/1;');
+        Observer.Expect('FS ok', 'Yes');
+        Observer.Expect('log FS', 'SF- Yes 1/S2/1;SR 1/S2/1;SN1=0 1/S2/1;');
+        Observer.Expect('OK ok', 'Yes');
+        Observer.Expect('log OK', '');
+        Observer.Expect('log closed', '');
+        Observer.Expect('menu', '0');
+        Observer.Expect('shipment ok', 'Yes');
+        Observer.Expect('shipment|text', '');
+        Observer.Expect('shipment|code', '');
+        Observer.Expect('shipment', '1|Doc: S2, Line No.: 1|1/S2/1');
+        Observer.Expect('invoice ok', 'Yes');
+        Observer.Expect('invoice|text', '');
+        Observer.Expect('invoice|code', '');
+        Observer.Expect('invoice', '1|Doc: I1, Line No.: 1|1/I1/1');
+        Observer.Expect('log selection', '');
+        Observer.Verify();
     end;
 
     // Variant BaseShape; invoice menu chosen in OnOpenPage: yes; handler steps: FS, V0, then OK.
-    // CLAIM: observed: which row SetSelectionFilter gives on each part after OK, and what the parts read.
+    // CLAIM: after OK, SetSelectionFilter gives on the shipment part 1 row (1/S2/1) with the filters Doc: S2, Line No.: 1, on the invoice part 1 row (1/I1/1) with the filters Doc: I1, Line No.: 1.
     [Test]
     [HandlerFunctions('NcrHandlerBaseShape')]
-    procedure Page_SetSelectionFilter_BaseShape_FilterOwn_Validate()
+    procedure Page_SetSelectionFilter_BaseShape_FilterOwn_Validate_ShptRow_InvRow()
     var
         Observer: Codeunit "Probe Observer";
     begin
         NcrStart(true, 'FS,V0');
         NcrRunBaseShape(Observer);
-        Observer.Finish();
+        Observer.Expect('run ok', 'Yes');
+        Observer.Expect('run|text', '');
+        Observer.Expect('run|code', '');
+        Observer.Expect('result', 'LookupOK');
+        Observer.Expect('log open', 'HOpen;SInit No;IInit Yes;SF=>< off;IF=>< Yes 1/I1/1;IR 1/I1/1;IN1=1 1/I2/1;IR 1/I2/1;IN1=1 1/I2/2;IR 1/I2/2;IN1=0 1/I2/2;IR 1/I1/1;IN-1=0 1/I1/1;');
+        Observer.Expect('FS ok', 'Yes');
+        Observer.Expect('log FS', 'SF- off;');
+        Observer.Expect('V0 ok', 'Yes');
+        Observer.Expect('log V0', 'HValidate 0;IInit No;SInit Yes;SF=>< Yes 1/S2/1;SR 1/S2/1;SN1=0 1/S2/1;SN-1=0 1/S2/1;');
+        Observer.Expect('OK ok', 'Yes');
+        Observer.Expect('log OK', '');
+        Observer.Expect('log closed', '');
+        Observer.Expect('menu', '0');
+        Observer.Expect('shipment ok', 'Yes');
+        Observer.Expect('shipment|text', '');
+        Observer.Expect('shipment|code', '');
+        Observer.Expect('shipment', '1|Doc: S2, Line No.: 1|1/S2/1');
+        Observer.Expect('invoice ok', 'Yes');
+        Observer.Expect('invoice|text', '');
+        Observer.Expect('invoice|code', '');
+        Observer.Expect('invoice', '1|Doc: I1, Line No.: 1|1/I1/1');
+        Observer.Expect('log selection', '');
+        Observer.Verify();
     end;
 
     // Variant BaseShape; invoice menu chosen in OnOpenPage: yes; handler steps: V0, V1, then OK.
-    // CLAIM: observed: which row SetSelectionFilter gives on each part after OK, and what the parts read.
+    // CLAIM: after OK, SetSelectionFilter gives on the shipment part 1 row (1/S1/1) with the filters Doc: S1, Line No.: 1, on the invoice part 1 row (1/I1/1) with the filters Doc: I1, Line No.: 1.
     [Test]
     [HandlerFunctions('NcrHandlerBaseShape')]
-    procedure Page_SetSelectionFilter_BaseShape_Validate_Back()
+    procedure Page_SetSelectionFilter_BaseShape_Validate_Back_ShptRow_InvRow()
     var
         Observer: Codeunit "Probe Observer";
     begin
         NcrStart(true, 'V0,V1');
         NcrRunBaseShape(Observer);
-        Observer.Finish();
+        Observer.Expect('run ok', 'Yes');
+        Observer.Expect('run|text', '');
+        Observer.Expect('run|code', '');
+        Observer.Expect('result', 'LookupOK');
+        Observer.Expect('log open', 'HOpen;SInit No;IInit Yes;SF=>< off;IF=>< Yes 1/I1/1;IR 1/I1/1;IN1=1 1/I2/1;IR 1/I2/1;IN1=1 1/I2/2;IR 1/I2/2;IN1=0 1/I2/2;IR 1/I1/1;IN-1=0 1/I1/1;');
+        Observer.Expect('V0 ok', 'Yes');
+        Observer.Expect('log V0', 'HValidate 0;IInit No;SInit Yes;SF=>< Yes 1/S1/1;SR 1/S1/1;SN1=1 1/S1/2;SR 1/S1/2;SN1=1 1/S2/1;SR 1/S2/1;SN1=0 1/S2/1;SR 1/S1/1;SN-1=0 1/S1/1;');
+        Observer.Expect('V1 ok', 'Yes');
+        Observer.Expect('log V1', 'HValidate 1;SInit No;IInit Yes;IF=>< Yes 1/I1/1;IR 1/I1/1;IN1=1 1/I2/1;IR 1/I2/1;IN1=1 1/I2/2;IR 1/I2/2;IN1=0 1/I2/2;IR 1/I1/1;IN-1=0 1/I1/1;');
+        Observer.Expect('OK ok', 'Yes');
+        Observer.Expect('log OK', '');
+        Observer.Expect('log closed', '');
+        Observer.Expect('menu', '1');
+        Observer.Expect('shipment ok', 'Yes');
+        Observer.Expect('shipment|text', '');
+        Observer.Expect('shipment|code', '');
+        Observer.Expect('shipment', '1|Doc: S1, Line No.: 1|1/S1/1');
+        Observer.Expect('invoice ok', 'Yes');
+        Observer.Expect('invoice|text', '');
+        Observer.Expect('invoice|code', '');
+        Observer.Expect('invoice', '1|Doc: I1, Line No.: 1|1/I1/1');
+        Observer.Expect('log selection', '');
+        Observer.Verify();
     end;
 
     // Variant BaseShape; invoice menu chosen in OnOpenPage: no; handler steps: V0, then OK.
-    // CLAIM: observed: which row SetSelectionFilter gives on each part after OK, and what the parts read.
+    // CLAIM: after OK, SetSelectionFilter gives on the shipment part 1 row (1/S1/1) with the filters Doc: S1, Line No.: 1, on the invoice part no row with the filters Doc: '', Line No.: 0.
     [Test]
     [HandlerFunctions('NcrHandlerBaseShape')]
-    procedure Page_SetSelectionFilter_BaseShape_HiddenOpen_Validate()
+    procedure Page_SetSelectionFilter_BaseShape_HiddenOpen_Validate_ShptRow_InvNoRow()
     var
         Observer: Codeunit "Probe Observer";
     begin
         NcrStart(false, 'V0');
         NcrRunBaseShape(Observer);
-        Observer.Finish();
+        Observer.Expect('run ok', 'Yes');
+        Observer.Expect('run|text', '');
+        Observer.Expect('run|code', '');
+        Observer.Expect('result', 'LookupOK');
+        Observer.Expect('log open', 'HOpen;SF=>< off;IF=>< off;');
+        Observer.Expect('V0 ok', 'Yes');
+        Observer.Expect('log V0', 'HValidate 0;SInit Yes;SF=>< Yes 1/S1/1;SR 1/S1/1;SN1=1 1/S1/2;SR 1/S1/2;SN1=1 1/S2/1;SR 1/S2/1;SN1=0 1/S2/1;SR 1/S1/1;SN-1=0 1/S1/1;');
+        Observer.Expect('OK ok', 'Yes');
+        Observer.Expect('log OK', '');
+        Observer.Expect('log closed', '');
+        Observer.Expect('menu', '0');
+        Observer.Expect('shipment ok', 'Yes');
+        Observer.Expect('shipment|text', '');
+        Observer.Expect('shipment|code', '');
+        Observer.Expect('shipment', '1|Doc: S1, Line No.: 1|1/S1/1');
+        Observer.Expect('invoice ok', 'Yes');
+        Observer.Expect('invoice|text', '');
+        Observer.Expect('invoice|code', '');
+        Observer.Expect('invoice', '0|Doc: '''', Line No.: 0');
+        Observer.Expect('log selection', '');
+        Observer.Verify();
     end;
 
     // Variant BaseShape; invoice menu chosen in OnOpenPage: no; handler steps: none, then OK.
-    // CLAIM: observed: which row SetSelectionFilter gives on each part after OK, and what the parts read.
+    // CLAIM: after OK, SetSelectionFilter gives on the shipment part no row with the filters Doc: '', Line No.: 0, on the invoice part no row with the filters Doc: '', Line No.: 0.
     [Test]
     [HandlerFunctions('NcrHandlerBaseShape')]
-    procedure Page_SetSelectionFilter_BaseShape_HiddenOpen()
+    procedure Page_SetSelectionFilter_BaseShape_HiddenOpen_ShptNoRow_InvNoRow()
     var
         Observer: Codeunit "Probe Observer";
     begin
         NcrStart(false, '');
         NcrRunBaseShape(Observer);
-        Observer.Finish();
+        Observer.Expect('run ok', 'Yes');
+        Observer.Expect('run|text', '');
+        Observer.Expect('run|code', '');
+        Observer.Expect('result', 'LookupOK');
+        Observer.Expect('log open', 'HOpen;SF=>< off;IF=>< off;');
+        Observer.Expect('OK ok', 'Yes');
+        Observer.Expect('log OK', '');
+        Observer.Expect('log closed', '');
+        Observer.Expect('menu', '0');
+        Observer.Expect('shipment ok', 'Yes');
+        Observer.Expect('shipment|text', '');
+        Observer.Expect('shipment|code', '');
+        Observer.Expect('shipment', '0|Doc: '''', Line No.: 0');
+        Observer.Expect('invoice ok', 'Yes');
+        Observer.Expect('invoice|text', '');
+        Observer.Expect('invoice|code', '');
+        Observer.Expect('invoice', '0|Doc: '''', Line No.: 0');
+        Observer.Expect('log selection', '');
+        Observer.Verify();
     end;
 
     // Variant BaseShape; invoice menu chosen in OnOpenPage: no; handler steps: FS, then OK.
-    // CLAIM: observed: which row SetSelectionFilter gives on each part after OK, and what the parts read.
+    // CLAIM: after OK, SetSelectionFilter gives on the shipment part no row with the filters Doc: S2, Line No.: 0, on the invoice part no row with the filters Doc: '', Line No.: 0.
     [Test]
     [HandlerFunctions('NcrHandlerBaseShape')]
-    procedure Page_SetSelectionFilter_BaseShape_HiddenOpen_FilterOwn()
+    procedure Page_SetSelectionFilter_BaseShape_HiddenOpen_FilterOwn_ShptNoRow_InvNoRow()
     var
         Observer: Codeunit "Probe Observer";
     begin
         NcrStart(false, 'FS');
         NcrRunBaseShape(Observer);
-        Observer.Finish();
+        Observer.Expect('run ok', 'Yes');
+        Observer.Expect('run|text', '');
+        Observer.Expect('run|code', '');
+        Observer.Expect('result', 'LookupOK');
+        Observer.Expect('log open', 'HOpen;SF=>< off;IF=>< off;');
+        Observer.Expect('FS ok', 'Yes');
+        Observer.Expect('log FS', 'SF- off;');
+        Observer.Expect('OK ok', 'Yes');
+        Observer.Expect('log OK', '');
+        Observer.Expect('log closed', '');
+        Observer.Expect('menu', '0');
+        Observer.Expect('shipment ok', 'Yes');
+        Observer.Expect('shipment|text', '');
+        Observer.Expect('shipment|code', '');
+        Observer.Expect('shipment', '0|Doc: S2, Line No.: 0');
+        Observer.Expect('invoice ok', 'Yes');
+        Observer.Expect('invoice|text', '');
+        Observer.Expect('invoice|code', '');
+        Observer.Expect('invoice', '0|Doc: '''', Line No.: 0');
+        Observer.Expect('log selection', '');
+        Observer.Verify();
     end;
 
     // Variant BaseShape; invoice menu chosen in OnOpenPage: yes; handler steps: NI, then OK.
-    // CLAIM: observed: which row SetSelectionFilter gives on each part after OK, and what the parts read.
+    // CLAIM: after OK, SetSelectionFilter gives on the shipment part no row with the filters Doc: '', Line No.: 0, on the invoice part no row with the filters Doc: I9, Line No.: 0.
     [Test]
     [HandlerFunctions('NcrHandlerBaseShape')]
-    procedure Page_SetSelectionFilter_BaseShape_Open_FilterOtherLink()
+    procedure Page_SetSelectionFilter_BaseShape_Open_FilterOtherLink_ShptNoRow_InvNoRow()
     var
         Observer: Codeunit "Probe Observer";
     begin
         NcrStart(true, 'NI');
         NcrRunBaseShape(Observer);
-        Observer.Finish();
+        Observer.Expect('run ok', 'Yes');
+        Observer.Expect('run|text', '');
+        Observer.Expect('run|code', '');
+        Observer.Expect('result', 'LookupOK');
+        Observer.Expect('log open', 'HOpen;SInit No;IInit Yes;SF=>< off;IF=>< Yes 1/I1/1;IR 1/I1/1;IN1=1 1/I2/1;IR 1/I2/1;IN1=1 1/I2/2;IR 1/I2/2;IN1=0 1/I2/2;IR 1/I1/1;IN-1=0 1/I1/1;');
+        Observer.Expect('NI ok', 'Yes');
+        Observer.Expect('log NI', 'IF- No 1/I1/1;');
+        Observer.Expect('OK ok', 'Yes');
+        Observer.Expect('log OK', '');
+        Observer.Expect('log closed', '');
+        Observer.Expect('menu', '1');
+        Observer.Expect('shipment ok', 'Yes');
+        Observer.Expect('shipment|text', '');
+        Observer.Expect('shipment|code', '');
+        Observer.Expect('shipment', '0|Doc: '''', Line No.: 0');
+        Observer.Expect('invoice ok', 'Yes');
+        Observer.Expect('invoice|text', '');
+        Observer.Expect('invoice|code', '');
+        Observer.Expect('invoice', '0|Doc: I9, Line No.: 0');
+        Observer.Expect('log selection', '');
+        Observer.Verify();
     end;
 
     // Variant BaseShape; invoice menu chosen in OnOpenPage: yes; handler steps: NI, CAP, then OK.
-    // CLAIM: observed: which row SetSelectionFilter gives on each part after OK, and what the parts read.
+    // CLAIM: after OK, SetSelectionFilter gives on the shipment part no row with the filters Doc: '', Line No.: 0, on the invoice part no row with the filters Doc: I9, Line No.: 0.
     [Test]
     [HandlerFunctions('NcrHandlerBaseShape')]
-    procedure Page_SetSelectionFilter_BaseShape_Open_FilterOtherLink_Capture()
+    procedure Page_SetSelectionFilter_BaseShape_Open_FilterOtherLink_Capture_ShptNoRow_InvNoRow()
     var
         Observer: Codeunit "Probe Observer";
     begin
         NcrStart(true, 'NI,CAP');
         NcrRunBaseShape(Observer);
-        Observer.Finish();
+        Observer.Expect('run ok', 'Yes');
+        Observer.Expect('run|text', '');
+        Observer.Expect('run|code', '');
+        Observer.Expect('result', 'LookupOK');
+        Observer.Expect('log open', 'HOpen;SInit No;IInit Yes;SF=>< off;IF=>< Yes 1/I1/1;IR 1/I1/1;IN1=1 1/I2/1;IR 1/I2/1;IN1=1 1/I2/2;IR 1/I2/2;IN1=0 1/I2/2;IR 1/I1/1;IN-1=0 1/I1/1;');
+        Observer.Expect('NI ok', 'Yes');
+        Observer.Expect('log NI', 'IF- No 1/I1/1;');
+        Observer.Expect('CAP ok', 'Yes');
+        Observer.Expect('log CAP', 'HCapture 0|Doc: I9, Line No.: 0;SF=>< off;IF=>< No 0/I9/0;');
+        Observer.Expect('OK ok', 'Yes');
+        Observer.Expect('log OK', '');
+        Observer.Expect('log closed', '');
+        Observer.Expect('menu', '1');
+        Observer.Expect('shipment ok', 'Yes');
+        Observer.Expect('shipment|text', '');
+        Observer.Expect('shipment|code', '');
+        Observer.Expect('shipment', '0|Doc: '''', Line No.: 0');
+        Observer.Expect('invoice ok', 'Yes');
+        Observer.Expect('invoice|text', '');
+        Observer.Expect('invoice|code', '');
+        Observer.Expect('invoice', '0|Doc: I9, Line No.: 0');
+        Observer.Expect('log selection', '');
+        Observer.Verify();
     end;
 
     // Variant BaseShape; invoice menu chosen in OnOpenPage: yes; handler steps: V0, NS, then OK.
-    // CLAIM: observed: which row SetSelectionFilter gives on each part after OK, and what the parts read.
+    // CLAIM: after OK, SetSelectionFilter gives on the shipment part no row with the filters Doc: S9, Line No.: 0, on the invoice part 1 row (1/I1/1) with the filters Doc: I1, Line No.: 1.
     [Test]
     [HandlerFunctions('NcrHandlerBaseShape')]
-    procedure Page_SetSelectionFilter_BaseShape_Validate_FilterOtherLink()
+    procedure Page_SetSelectionFilter_BaseShape_Validate_FilterOtherLink_ShptNoRow_InvRow()
     var
         Observer: Codeunit "Probe Observer";
     begin
         NcrStart(true, 'V0,NS');
         NcrRunBaseShape(Observer);
-        Observer.Finish();
+        Observer.Expect('run ok', 'Yes');
+        Observer.Expect('run|text', '');
+        Observer.Expect('run|code', '');
+        Observer.Expect('result', 'LookupOK');
+        Observer.Expect('log open', 'HOpen;SInit No;IInit Yes;SF=>< off;IF=>< Yes 1/I1/1;IR 1/I1/1;IN1=1 1/I2/1;IR 1/I2/1;IN1=1 1/I2/2;IR 1/I2/2;IN1=0 1/I2/2;IR 1/I1/1;IN-1=0 1/I1/1;');
+        Observer.Expect('V0 ok', 'Yes');
+        Observer.Expect('log V0', 'HValidate 0;IInit No;SInit Yes;SF=>< Yes 1/S1/1;SR 1/S1/1;SN1=1 1/S1/2;SR 1/S1/2;SN1=1 1/S2/1;SR 1/S2/1;SN1=0 1/S2/1;SR 1/S1/1;SN-1=0 1/S1/1;');
+        Observer.Expect('NS ok', 'Yes');
+        Observer.Expect('log NS', 'SF- No 1/S1/1;');
+        Observer.Expect('OK ok', 'Yes');
+        Observer.Expect('log OK', '');
+        Observer.Expect('log closed', '');
+        Observer.Expect('menu', '0');
+        Observer.Expect('shipment ok', 'Yes');
+        Observer.Expect('shipment|text', '');
+        Observer.Expect('shipment|code', '');
+        Observer.Expect('shipment', '0|Doc: S9, Line No.: 0');
+        Observer.Expect('invoice ok', 'Yes');
+        Observer.Expect('invoice|text', '');
+        Observer.Expect('invoice|code', '');
+        Observer.Expect('invoice', '1|Doc: I1, Line No.: 1|1/I1/1');
+        Observer.Expect('log selection', '');
+        Observer.Verify();
     end;
 
     // Variant PlainNoCurr; invoice menu chosen in OnOpenPage: yes; handler steps: none, then OK.
-    // CLAIM: observed: which row SetSelectionFilter gives on each part after OK, and what the parts read.
+    // CLAIM: after OK, SetSelectionFilter gives on the shipment part 1 row (1/S1/1) with the filters Key1: 1, Key2: S1, Key3: 1, on the invoice part 1 row (1/I1/1) with the filters Key1: 1, Key2: I1, Key3: 1.
     [Test]
     [HandlerFunctions('NcrHandlerPlainNoCurr')]
-    procedure Page_SetSelectionFilter_PlainNoCurr_Open()
+    procedure Page_SetSelectionFilter_PlainNoCurr_Open_ShptRow_InvRow()
     var
         Observer: Codeunit "Probe Observer";
     begin
         NcrStart(true, '');
         NcrRunPlainNoCurr(Observer);
-        Observer.Finish();
+        Observer.Expect('run ok', 'Yes');
+        Observer.Expect('run|text', '');
+        Observer.Expect('run|code', '');
+        Observer.Expect('result', 'LookupOK');
+        Observer.Expect('log open', 'HOpen;IInit Yes;SR 1/S1/1;SR 1/S1/2;SR 1/S2/1;SR 1/S1/1;IR 1/I1/1;IR 1/I2/1;IR 1/I2/2;IR 1/I1/1;');
+        Observer.Expect('OK ok', 'Yes');
+        Observer.Expect('log OK', '');
+        Observer.Expect('log closed', '');
+        Observer.Expect('menu', '1');
+        Observer.Expect('shipment ok', 'Yes');
+        Observer.Expect('shipment|text', '');
+        Observer.Expect('shipment|code', '');
+        Observer.Expect('shipment', '1|Key1: 1, Key2: S1, Key3: 1|1/S1/1');
+        Observer.Expect('invoice ok', 'Yes');
+        Observer.Expect('invoice|text', '');
+        Observer.Expect('invoice|code', '');
+        Observer.Expect('invoice', '1|Key1: 1, Key2: I1, Key3: 1|1/I1/1');
+        Observer.Expect('log selection', '');
+        Observer.Verify();
     end;
 
     // Variant PlainNoCurr; invoice menu chosen in OnOpenPage: yes; handler steps: FI, then OK.
-    // CLAIM: observed: which row SetSelectionFilter gives on each part after OK, and what the parts read.
+    // CLAIM: after OK, SetSelectionFilter gives on the shipment part 1 row (1/S1/1) with the filters Key1: 1, Key2: S1, Key3: 1, on the invoice part 1 row (1/I2/1) with the filters Key1: 1, Key2: I2, Key3: 1.
     [Test]
     [HandlerFunctions('NcrHandlerPlainNoCurr')]
-    procedure Page_SetSelectionFilter_PlainNoCurr_Open_FilterOwn()
+    procedure Page_SetSelectionFilter_PlainNoCurr_Open_FilterOwn_ShptRow_InvRow()
     var
         Observer: Codeunit "Probe Observer";
     begin
         NcrStart(true, 'FI');
         NcrRunPlainNoCurr(Observer);
-        Observer.Finish();
+        Observer.Expect('run ok', 'Yes');
+        Observer.Expect('run|text', '');
+        Observer.Expect('run|code', '');
+        Observer.Expect('result', 'LookupOK');
+        Observer.Expect('log open', 'HOpen;IInit Yes;SR 1/S1/1;SR 1/S1/2;SR 1/S2/1;SR 1/S1/1;IR 1/I1/1;IR 1/I2/1;IR 1/I2/2;IR 1/I1/1;');
+        Observer.Expect('FI ok', 'Yes');
+        Observer.Expect('log FI', 'IR 1/I2/1;IR 1/I2/2;');
+        Observer.Expect('OK ok', 'Yes');
+        Observer.Expect('log OK', 'IR 1/I2/1;');
+        Observer.Expect('log closed', '');
+        Observer.Expect('menu', '1');
+        Observer.Expect('shipment ok', 'Yes');
+        Observer.Expect('shipment|text', '');
+        Observer.Expect('shipment|code', '');
+        Observer.Expect('shipment', '1|Key1: 1, Key2: S1, Key3: 1|1/S1/1');
+        Observer.Expect('invoice ok', 'Yes');
+        Observer.Expect('invoice|text', '');
+        Observer.Expect('invoice|code', '');
+        Observer.Expect('invoice', '1|Key1: 1, Key2: I2, Key3: 1|1/I2/1');
+        Observer.Expect('log selection', '');
+        Observer.Verify();
     end;
 
     // Variant PlainNoCurr; invoice menu chosen in OnOpenPage: yes; handler steps: FS, then OK.
-    // CLAIM: observed: which row SetSelectionFilter gives on each part after OK, and what the parts read.
+    // CLAIM: after OK, SetSelectionFilter gives on the shipment part 1 row (1/S2/1) with the filters Key1: 1, Key2: S2, Key3: 1, on the invoice part 1 row (1/I1/1) with the filters Key1: 1, Key2: I1, Key3: 1.
     [Test]
     [HandlerFunctions('NcrHandlerPlainNoCurr')]
-    procedure Page_SetSelectionFilter_PlainNoCurr_Open_FilterOther()
+    procedure Page_SetSelectionFilter_PlainNoCurr_Open_FilterOther_ShptRow_InvRow()
     var
         Observer: Codeunit "Probe Observer";
     begin
         NcrStart(true, 'FS');
         NcrRunPlainNoCurr(Observer);
-        Observer.Finish();
+        Observer.Expect('run ok', 'Yes');
+        Observer.Expect('run|text', '');
+        Observer.Expect('run|code', '');
+        Observer.Expect('result', 'LookupOK');
+        Observer.Expect('log open', 'HOpen;IInit Yes;SR 1/S1/1;SR 1/S1/2;SR 1/S2/1;SR 1/S1/1;IR 1/I1/1;IR 1/I2/1;IR 1/I2/2;IR 1/I1/1;');
+        Observer.Expect('FS ok', 'Yes');
+        Observer.Expect('log FS', 'SR 1/S2/1;');
+        Observer.Expect('OK ok', 'Yes');
+        Observer.Expect('log OK', '');
+        Observer.Expect('log closed', '');
+        Observer.Expect('menu', '1');
+        Observer.Expect('shipment ok', 'Yes');
+        Observer.Expect('shipment|text', '');
+        Observer.Expect('shipment|code', '');
+        Observer.Expect('shipment', '1|Key1: 1, Key2: S2, Key3: 1|1/S2/1');
+        Observer.Expect('invoice ok', 'Yes');
+        Observer.Expect('invoice|text', '');
+        Observer.Expect('invoice|code', '');
+        Observer.Expect('invoice', '1|Key1: 1, Key2: I1, Key3: 1|1/I1/1');
+        Observer.Expect('log selection', '');
+        Observer.Verify();
     end;
 
     // Variant PlainNoCurr; invoice menu chosen in OnOpenPage: yes; handler steps: CAP, then OK.
-    // CLAIM: observed: which row SetSelectionFilter gives on each part after OK, and what the parts read.
+    // CLAIM: after OK, SetSelectionFilter gives on the shipment part 1 row (1/S1/1) with the filters Key1: 1, Key2: S1, Key3: 1, on the invoice part 1 row (1/I1/1) with the filters Key1: 1, Key2: I1, Key3: 1.
     [Test]
     [HandlerFunctions('NcrHandlerPlainNoCurr')]
-    procedure Page_SetSelectionFilter_PlainNoCurr_Open_Capture()
+    procedure Page_SetSelectionFilter_PlainNoCurr_Open_Capture_ShptRow_InvRow()
     var
         Observer: Codeunit "Probe Observer";
     begin
         NcrStart(true, 'CAP');
         NcrRunPlainNoCurr(Observer);
-        Observer.Finish();
+        Observer.Expect('run ok', 'Yes');
+        Observer.Expect('run|text', '');
+        Observer.Expect('run|code', '');
+        Observer.Expect('result', 'LookupOK');
+        Observer.Expect('log open', 'HOpen;IInit Yes;SR 1/S1/1;SR 1/S1/2;SR 1/S2/1;SR 1/S1/1;IR 1/I1/1;IR 1/I2/1;IR 1/I2/2;IR 1/I1/1;');
+        Observer.Expect('CAP ok', 'Yes');
+        Observer.Expect('log CAP', 'HCapture 1|Key1: 1, Key2: I1, Key3: 1|1/I1/1;SR 1/S1/1;SR 1/S1/2;SR 1/S2/1;SR 1/S1/1;IR 1/I1/1;IR 1/I2/1;IR 1/I2/2;IR 1/I1/1;');
+        Observer.Expect('OK ok', 'Yes');
+        Observer.Expect('log OK', '');
+        Observer.Expect('log closed', '');
+        Observer.Expect('menu', '1');
+        Observer.Expect('shipment ok', 'Yes');
+        Observer.Expect('shipment|text', '');
+        Observer.Expect('shipment|code', '');
+        Observer.Expect('shipment', '1|Key1: 1, Key2: S1, Key3: 1|1/S1/1');
+        Observer.Expect('invoice ok', 'Yes');
+        Observer.Expect('invoice|text', '');
+        Observer.Expect('invoice|code', '');
+        Observer.Expect('invoice', '1|Key1: 1, Key2: I1, Key3: 1|1/I1/1');
+        Observer.Expect('log selection', '');
+        Observer.Verify();
     end;
 
     // Variant PlainNoCurr; invoice menu chosen in OnOpenPage: yes; handler steps: V0, then OK.
-    // CLAIM: observed: which row SetSelectionFilter gives on each part after OK, and what the parts read.
+    // CLAIM: after OK, SetSelectionFilter gives on the shipment part 1 row (1/S1/1) with the filters Key1: 1, Key2: S1, Key3: 1, on the invoice part 1 row (1/I1/1) with the filters Key1: 1, Key2: I1, Key3: 1.
     [Test]
     [HandlerFunctions('NcrHandlerPlainNoCurr')]
-    procedure Page_SetSelectionFilter_PlainNoCurr_Validate()
+    procedure Page_SetSelectionFilter_PlainNoCurr_Validate_ShptRow_InvRow()
     var
         Observer: Codeunit "Probe Observer";
     begin
         NcrStart(true, 'V0');
         NcrRunPlainNoCurr(Observer);
-        Observer.Finish();
+        Observer.Expect('run ok', 'Yes');
+        Observer.Expect('run|text', '');
+        Observer.Expect('run|code', '');
+        Observer.Expect('result', 'LookupOK');
+        Observer.Expect('log open', 'HOpen;IInit Yes;SR 1/S1/1;SR 1/S1/2;SR 1/S2/1;SR 1/S1/1;IR 1/I1/1;IR 1/I2/1;IR 1/I2/2;IR 1/I1/1;');
+        Observer.Expect('V0 ok', 'Yes');
+        Observer.Expect('log V0', 'HValidate 0;SInit Yes;SR 1/S1/1;SR 1/S1/2;SR 1/S2/1;SR 1/S1/1;');
+        Observer.Expect('OK ok', 'Yes');
+        Observer.Expect('log OK', '');
+        Observer.Expect('log closed', '');
+        Observer.Expect('menu', '0');
+        Observer.Expect('shipment ok', 'Yes');
+        Observer.Expect('shipment|text', '');
+        Observer.Expect('shipment|code', '');
+        Observer.Expect('shipment', '1|Key1: 1, Key2: S1, Key3: 1|1/S1/1');
+        Observer.Expect('invoice ok', 'Yes');
+        Observer.Expect('invoice|text', '');
+        Observer.Expect('invoice|code', '');
+        Observer.Expect('invoice', '1|Key1: 1, Key2: I1, Key3: 1|1/I1/1');
+        Observer.Expect('log selection', '');
+        Observer.Verify();
     end;
 
     // Variant PlainNoCurr; invoice menu chosen in OnOpenPage: yes; handler steps: V0, RS, then OK.
-    // CLAIM: observed: which row SetSelectionFilter gives on each part after OK, and what the parts read.
+    // CLAIM: after OK, SetSelectionFilter gives on the shipment part 1 row (1/S1/1) with the filters Key1: 1, Key2: S1, Key3: 1, on the invoice part 1 row (1/I1/1) with the filters Key1: 1, Key2: I1, Key3: 1.
     [Test]
     [HandlerFunctions('NcrHandlerPlainNoCurr')]
-    procedure Page_SetSelectionFilter_PlainNoCurr_Validate_Read()
+    procedure Page_SetSelectionFilter_PlainNoCurr_Validate_Read_ShptRow_InvRow()
     var
         Observer: Codeunit "Probe Observer";
     begin
         NcrStart(true, 'V0,RS');
         NcrRunPlainNoCurr(Observer);
-        Observer.Finish();
+        Observer.Expect('run ok', 'Yes');
+        Observer.Expect('run|text', '');
+        Observer.Expect('run|code', '');
+        Observer.Expect('result', 'LookupOK');
+        Observer.Expect('log open', 'HOpen;IInit Yes;SR 1/S1/1;SR 1/S1/2;SR 1/S2/1;SR 1/S1/1;IR 1/I1/1;IR 1/I2/1;IR 1/I2/2;IR 1/I1/1;');
+        Observer.Expect('V0 ok', 'Yes');
+        Observer.Expect('log V0', 'HValidate 0;SInit Yes;SR 1/S1/1;SR 1/S1/2;SR 1/S2/1;SR 1/S1/1;');
+        Observer.Expect('shown', 'S1/1');
+        Observer.Expect('RS ok', 'Yes');
+        Observer.Expect('log RS', '');
+        Observer.Expect('OK ok', 'Yes');
+        Observer.Expect('log OK', '');
+        Observer.Expect('log closed', '');
+        Observer.Expect('menu', '0');
+        Observer.Expect('shipment ok', 'Yes');
+        Observer.Expect('shipment|text', '');
+        Observer.Expect('shipment|code', '');
+        Observer.Expect('shipment', '1|Key1: 1, Key2: S1, Key3: 1|1/S1/1');
+        Observer.Expect('invoice ok', 'Yes');
+        Observer.Expect('invoice|text', '');
+        Observer.Expect('invoice|code', '');
+        Observer.Expect('invoice', '1|Key1: 1, Key2: I1, Key3: 1|1/I1/1');
+        Observer.Expect('log selection', '');
+        Observer.Verify();
     end;
 
     // Variant PlainNoCurr; invoice menu chosen in OnOpenPage: yes; handler steps: V0, CAP, then OK.
-    // CLAIM: observed: which row SetSelectionFilter gives on each part after OK, and what the parts read.
+    // CLAIM: after OK, SetSelectionFilter gives on the shipment part 1 row (1/S1/1) with the filters Key1: 1, Key2: S1, Key3: 1, on the invoice part 1 row (1/I1/1) with the filters Key1: 1, Key2: I1, Key3: 1.
     [Test]
     [HandlerFunctions('NcrHandlerPlainNoCurr')]
-    procedure Page_SetSelectionFilter_PlainNoCurr_Validate_Capture()
+    procedure Page_SetSelectionFilter_PlainNoCurr_Validate_Capture_ShptRow_InvRow()
     var
         Observer: Codeunit "Probe Observer";
     begin
         NcrStart(true, 'V0,CAP');
         NcrRunPlainNoCurr(Observer);
-        Observer.Finish();
+        Observer.Expect('run ok', 'Yes');
+        Observer.Expect('run|text', '');
+        Observer.Expect('run|code', '');
+        Observer.Expect('result', 'LookupOK');
+        Observer.Expect('log open', 'HOpen;IInit Yes;SR 1/S1/1;SR 1/S1/2;SR 1/S2/1;SR 1/S1/1;IR 1/I1/1;IR 1/I2/1;IR 1/I2/2;IR 1/I1/1;');
+        Observer.Expect('V0 ok', 'Yes');
+        Observer.Expect('log V0', 'HValidate 0;SInit Yes;SR 1/S1/1;SR 1/S1/2;SR 1/S2/1;SR 1/S1/1;');
+        Observer.Expect('CAP ok', 'Yes');
+        Observer.Expect('log CAP', 'HCapture 1|Key1: 1, Key2: S1, Key3: 1|1/S1/1;SR 1/S1/1;SR 1/S1/2;SR 1/S2/1;SR 1/S1/1;IR 1/I1/1;IR 1/I2/1;IR 1/I2/2;IR 1/I1/1;');
+        Observer.Expect('OK ok', 'Yes');
+        Observer.Expect('log OK', '');
+        Observer.Expect('log closed', '');
+        Observer.Expect('menu', '0');
+        Observer.Expect('shipment ok', 'Yes');
+        Observer.Expect('shipment|text', '');
+        Observer.Expect('shipment|code', '');
+        Observer.Expect('shipment', '1|Key1: 1, Key2: S1, Key3: 1|1/S1/1');
+        Observer.Expect('invoice ok', 'Yes');
+        Observer.Expect('invoice|text', '');
+        Observer.Expect('invoice|code', '');
+        Observer.Expect('invoice', '1|Key1: 1, Key2: I1, Key3: 1|1/I1/1');
+        Observer.Expect('log selection', '');
+        Observer.Verify();
     end;
 
     // Variant PlainNoCurr; invoice menu chosen in OnOpenPage: yes; handler steps: V0, FI, then OK.
-    // CLAIM: observed: which row SetSelectionFilter gives on each part after OK, and what the parts read.
+    // CLAIM: after OK, SetSelectionFilter gives on the shipment part 1 row (1/S1/1) with the filters Key1: 1, Key2: S1, Key3: 1, on the invoice part 1 row (1/I2/1) with the filters Key1: 1, Key2: I2, Key3: 1.
     [Test]
     [HandlerFunctions('NcrHandlerPlainNoCurr')]
-    procedure Page_SetSelectionFilter_PlainNoCurr_Validate_FilterOther()
+    procedure Page_SetSelectionFilter_PlainNoCurr_Validate_FilterOther_ShptRow_InvRow()
     var
         Observer: Codeunit "Probe Observer";
     begin
         NcrStart(true, 'V0,FI');
         NcrRunPlainNoCurr(Observer);
-        Observer.Finish();
+        Observer.Expect('run ok', 'Yes');
+        Observer.Expect('run|text', '');
+        Observer.Expect('run|code', '');
+        Observer.Expect('result', 'LookupOK');
+        Observer.Expect('log open', 'HOpen;IInit Yes;SR 1/S1/1;SR 1/S1/2;SR 1/S2/1;SR 1/S1/1;IR 1/I1/1;IR 1/I2/1;IR 1/I2/2;IR 1/I1/1;');
+        Observer.Expect('V0 ok', 'Yes');
+        Observer.Expect('log V0', 'HValidate 0;SInit Yes;SR 1/S1/1;SR 1/S1/2;SR 1/S2/1;SR 1/S1/1;');
+        Observer.Expect('FI ok', 'Yes');
+        Observer.Expect('log FI', 'IR 1/I2/1;IR 1/I2/2;');
+        Observer.Expect('OK ok', 'Yes');
+        Observer.Expect('log OK', 'IR 1/I2/1;');
+        Observer.Expect('log closed', '');
+        Observer.Expect('menu', '0');
+        Observer.Expect('shipment ok', 'Yes');
+        Observer.Expect('shipment|text', '');
+        Observer.Expect('shipment|code', '');
+        Observer.Expect('shipment', '1|Key1: 1, Key2: S1, Key3: 1|1/S1/1');
+        Observer.Expect('invoice ok', 'Yes');
+        Observer.Expect('invoice|text', '');
+        Observer.Expect('invoice|code', '');
+        Observer.Expect('invoice', '1|Key1: 1, Key2: I2, Key3: 1|1/I2/1');
+        Observer.Expect('log selection', '');
+        Observer.Verify();
     end;
 
     // Variant PlainNoCurr; invoice menu chosen in OnOpenPage: yes; handler steps: V0, FS, then OK.
-    // CLAIM: observed: which row SetSelectionFilter gives on each part after OK, and what the parts read.
+    // CLAIM: after OK, SetSelectionFilter gives on the shipment part 1 row (1/S2/1) with the filters Key1: 1, Key2: S2, Key3: 1, on the invoice part 1 row (1/I1/1) with the filters Key1: 1, Key2: I1, Key3: 1.
     [Test]
     [HandlerFunctions('NcrHandlerPlainNoCurr')]
-    procedure Page_SetSelectionFilter_PlainNoCurr_Validate_FilterOwn()
+    procedure Page_SetSelectionFilter_PlainNoCurr_Validate_FilterOwn_ShptRow_InvRow()
     var
         Observer: Codeunit "Probe Observer";
     begin
         NcrStart(true, 'V0,FS');
         NcrRunPlainNoCurr(Observer);
-        Observer.Finish();
+        Observer.Expect('run ok', 'Yes');
+        Observer.Expect('run|text', '');
+        Observer.Expect('run|code', '');
+        Observer.Expect('result', 'LookupOK');
+        Observer.Expect('log open', 'HOpen;IInit Yes;SR 1/S1/1;SR 1/S1/2;SR 1/S2/1;SR 1/S1/1;IR 1/I1/1;IR 1/I2/1;IR 1/I2/2;IR 1/I1/1;');
+        Observer.Expect('V0 ok', 'Yes');
+        Observer.Expect('log V0', 'HValidate 0;SInit Yes;SR 1/S1/1;SR 1/S1/2;SR 1/S2/1;SR 1/S1/1;');
+        Observer.Expect('FS ok', 'Yes');
+        Observer.Expect('log FS', 'SR 1/S2/1;');
+        Observer.Expect('OK ok', 'Yes');
+        Observer.Expect('log OK', '');
+        Observer.Expect('log closed', '');
+        Observer.Expect('menu', '0');
+        Observer.Expect('shipment ok', 'Yes');
+        Observer.Expect('shipment|text', '');
+        Observer.Expect('shipment|code', '');
+        Observer.Expect('shipment', '1|Key1: 1, Key2: S2, Key3: 1|1/S2/1');
+        Observer.Expect('invoice ok', 'Yes');
+        Observer.Expect('invoice|text', '');
+        Observer.Expect('invoice|code', '');
+        Observer.Expect('invoice', '1|Key1: 1, Key2: I1, Key3: 1|1/I1/1');
+        Observer.Expect('log selection', '');
+        Observer.Verify();
     end;
 
     // Variant PlainNoCurr; invoice menu chosen in OnOpenPage: yes; handler steps: FS, V0, then OK.
-    // CLAIM: observed: which row SetSelectionFilter gives on each part after OK, and what the parts read.
+    // CLAIM: after OK, SetSelectionFilter gives on the shipment part 1 row (1/S2/1) with the filters Key1: 1, Key2: S2, Key3: 1, on the invoice part 1 row (1/I1/1) with the filters Key1: 1, Key2: I1, Key3: 1.
     [Test]
     [HandlerFunctions('NcrHandlerPlainNoCurr')]
-    procedure Page_SetSelectionFilter_PlainNoCurr_FilterOwn_Validate()
+    procedure Page_SetSelectionFilter_PlainNoCurr_FilterOwn_Validate_ShptRow_InvRow()
     var
         Observer: Codeunit "Probe Observer";
     begin
         NcrStart(true, 'FS,V0');
         NcrRunPlainNoCurr(Observer);
-        Observer.Finish();
+        Observer.Expect('run ok', 'Yes');
+        Observer.Expect('run|text', '');
+        Observer.Expect('run|code', '');
+        Observer.Expect('result', 'LookupOK');
+        Observer.Expect('log open', 'HOpen;IInit Yes;SR 1/S1/1;SR 1/S1/2;SR 1/S2/1;SR 1/S1/1;IR 1/I1/1;IR 1/I2/1;IR 1/I2/2;IR 1/I1/1;');
+        Observer.Expect('FS ok', 'Yes');
+        Observer.Expect('log FS', 'SR 1/S2/1;');
+        Observer.Expect('V0 ok', 'Yes');
+        Observer.Expect('log V0', 'HValidate 0;SInit Yes;SR 1/S2/1;');
+        Observer.Expect('OK ok', 'Yes');
+        Observer.Expect('log OK', '');
+        Observer.Expect('log closed', '');
+        Observer.Expect('menu', '0');
+        Observer.Expect('shipment ok', 'Yes');
+        Observer.Expect('shipment|text', '');
+        Observer.Expect('shipment|code', '');
+        Observer.Expect('shipment', '1|Key1: 1, Key2: S2, Key3: 1|1/S2/1');
+        Observer.Expect('invoice ok', 'Yes');
+        Observer.Expect('invoice|text', '');
+        Observer.Expect('invoice|code', '');
+        Observer.Expect('invoice', '1|Key1: 1, Key2: I1, Key3: 1|1/I1/1');
+        Observer.Expect('log selection', '');
+        Observer.Verify();
     end;
 
     // Variant PlainNoCurr; invoice menu chosen in OnOpenPage: yes; handler steps: V0, V1, then OK.
-    // CLAIM: observed: which row SetSelectionFilter gives on each part after OK, and what the parts read.
+    // CLAIM: after OK, SetSelectionFilter gives on the shipment part 1 row (1/S1/1) with the filters Key1: 1, Key2: S1, Key3: 1, on the invoice part 1 row (1/I1/1) with the filters Key1: 1, Key2: I1, Key3: 1.
     [Test]
     [HandlerFunctions('NcrHandlerPlainNoCurr')]
-    procedure Page_SetSelectionFilter_PlainNoCurr_Validate_Back()
+    procedure Page_SetSelectionFilter_PlainNoCurr_Validate_Back_ShptRow_InvRow()
     var
         Observer: Codeunit "Probe Observer";
     begin
         NcrStart(true, 'V0,V1');
         NcrRunPlainNoCurr(Observer);
-        Observer.Finish();
+        Observer.Expect('run ok', 'Yes');
+        Observer.Expect('run|text', '');
+        Observer.Expect('run|code', '');
+        Observer.Expect('result', 'LookupOK');
+        Observer.Expect('log open', 'HOpen;IInit Yes;SR 1/S1/1;SR 1/S1/2;SR 1/S2/1;SR 1/S1/1;IR 1/I1/1;IR 1/I2/1;IR 1/I2/2;IR 1/I1/1;');
+        Observer.Expect('V0 ok', 'Yes');
+        Observer.Expect('log V0', 'HValidate 0;SInit Yes;SR 1/S1/1;SR 1/S1/2;SR 1/S2/1;SR 1/S1/1;');
+        Observer.Expect('V1 ok', 'Yes');
+        Observer.Expect('log V1', 'HValidate 1;IInit Yes;IR 1/I1/1;IR 1/I2/1;IR 1/I2/2;IR 1/I1/1;');
+        Observer.Expect('OK ok', 'Yes');
+        Observer.Expect('log OK', '');
+        Observer.Expect('log closed', '');
+        Observer.Expect('menu', '1');
+        Observer.Expect('shipment ok', 'Yes');
+        Observer.Expect('shipment|text', '');
+        Observer.Expect('shipment|code', '');
+        Observer.Expect('shipment', '1|Key1: 1, Key2: S1, Key3: 1|1/S1/1');
+        Observer.Expect('invoice ok', 'Yes');
+        Observer.Expect('invoice|text', '');
+        Observer.Expect('invoice|code', '');
+        Observer.Expect('invoice', '1|Key1: 1, Key2: I1, Key3: 1|1/I1/1');
+        Observer.Expect('log selection', '');
+        Observer.Verify();
     end;
 
     // Variant PlainNoCurr; invoice menu chosen in OnOpenPage: no; handler steps: V0, then OK.
-    // CLAIM: observed: which row SetSelectionFilter gives on each part after OK, and what the parts read.
+    // CLAIM: after OK, SetSelectionFilter gives on the shipment part 1 row (1/S1/1) with the filters Key1: 1, Key2: S1, Key3: 1, on the invoice part 1 row (1/I1/1) with the filters Key1: 1, Key2: I1, Key3: 1.
     [Test]
     [HandlerFunctions('NcrHandlerPlainNoCurr')]
-    procedure Page_SetSelectionFilter_PlainNoCurr_HiddenOpen_Validate()
+    procedure Page_SetSelectionFilter_PlainNoCurr_HiddenOpen_Validate_ShptRow_InvRow()
     var
         Observer: Codeunit "Probe Observer";
     begin
         NcrStart(false, 'V0');
         NcrRunPlainNoCurr(Observer);
-        Observer.Finish();
+        Observer.Expect('run ok', 'Yes');
+        Observer.Expect('run|text', '');
+        Observer.Expect('run|code', '');
+        Observer.Expect('result', 'LookupOK');
+        Observer.Expect('log open', 'HOpen;SR 1/S1/1;SR 1/S1/2;SR 1/S2/1;SR 1/S1/1;IR 1/I1/1;IR 1/I2/1;IR 1/I2/2;IR 1/I1/1;');
+        Observer.Expect('V0 ok', 'Yes');
+        Observer.Expect('log V0', 'HValidate 0;SInit Yes;SR 1/S1/1;SR 1/S1/2;SR 1/S2/1;SR 1/S1/1;');
+        Observer.Expect('OK ok', 'Yes');
+        Observer.Expect('log OK', '');
+        Observer.Expect('log closed', '');
+        Observer.Expect('menu', '0');
+        Observer.Expect('shipment ok', 'Yes');
+        Observer.Expect('shipment|text', '');
+        Observer.Expect('shipment|code', '');
+        Observer.Expect('shipment', '1|Key1: 1, Key2: S1, Key3: 1|1/S1/1');
+        Observer.Expect('invoice ok', 'Yes');
+        Observer.Expect('invoice|text', '');
+        Observer.Expect('invoice|code', '');
+        Observer.Expect('invoice', '1|Key1: 1, Key2: I1, Key3: 1|1/I1/1');
+        Observer.Expect('log selection', '');
+        Observer.Verify();
     end;
 
     // Variant PlainNoCurr; invoice menu chosen in OnOpenPage: no; handler steps: none, then OK.
-    // CLAIM: observed: which row SetSelectionFilter gives on each part after OK, and what the parts read.
+    // CLAIM: after OK, SetSelectionFilter gives on the shipment part 1 row (1/S1/1) with the filters Key1: 1, Key2: S1, Key3: 1, on the invoice part 1 row (1/I1/1) with the filters Key1: 1, Key2: I1, Key3: 1.
     [Test]
     [HandlerFunctions('NcrHandlerPlainNoCurr')]
-    procedure Page_SetSelectionFilter_PlainNoCurr_HiddenOpen()
+    procedure Page_SetSelectionFilter_PlainNoCurr_HiddenOpen_ShptRow_InvRow()
     var
         Observer: Codeunit "Probe Observer";
     begin
         NcrStart(false, '');
         NcrRunPlainNoCurr(Observer);
-        Observer.Finish();
+        Observer.Expect('run ok', 'Yes');
+        Observer.Expect('run|text', '');
+        Observer.Expect('run|code', '');
+        Observer.Expect('result', 'LookupOK');
+        Observer.Expect('log open', 'HOpen;SR 1/S1/1;SR 1/S1/2;SR 1/S2/1;SR 1/S1/1;IR 1/I1/1;IR 1/I2/1;IR 1/I2/2;IR 1/I1/1;');
+        Observer.Expect('OK ok', 'Yes');
+        Observer.Expect('log OK', '');
+        Observer.Expect('log closed', '');
+        Observer.Expect('menu', '0');
+        Observer.Expect('shipment ok', 'Yes');
+        Observer.Expect('shipment|text', '');
+        Observer.Expect('shipment|code', '');
+        Observer.Expect('shipment', '1|Key1: 1, Key2: S1, Key3: 1|1/S1/1');
+        Observer.Expect('invoice ok', 'Yes');
+        Observer.Expect('invoice|text', '');
+        Observer.Expect('invoice|code', '');
+        Observer.Expect('invoice', '1|Key1: 1, Key2: I1, Key3: 1|1/I1/1');
+        Observer.Expect('log selection', '');
+        Observer.Verify();
     end;
 
     // Variant PlainNoCurr; invoice menu chosen in OnOpenPage: no; handler steps: FS, then OK.
-    // CLAIM: observed: which row SetSelectionFilter gives on each part after OK, and what the parts read.
+    // CLAIM: after OK, SetSelectionFilter gives on the shipment part 1 row (1/S2/1) with the filters Key1: 1, Key2: S2, Key3: 1, on the invoice part 1 row (1/I1/1) with the filters Key1: 1, Key2: I1, Key3: 1.
     [Test]
     [HandlerFunctions('NcrHandlerPlainNoCurr')]
-    procedure Page_SetSelectionFilter_PlainNoCurr_HiddenOpen_FilterOwn()
+    procedure Page_SetSelectionFilter_PlainNoCurr_HiddenOpen_FilterOwn_ShptRow_InvRow()
     var
         Observer: Codeunit "Probe Observer";
     begin
         NcrStart(false, 'FS');
         NcrRunPlainNoCurr(Observer);
-        Observer.Finish();
+        Observer.Expect('run ok', 'Yes');
+        Observer.Expect('run|text', '');
+        Observer.Expect('run|code', '');
+        Observer.Expect('result', 'LookupOK');
+        Observer.Expect('log open', 'HOpen;SR 1/S1/1;SR 1/S1/2;SR 1/S2/1;SR 1/S1/1;IR 1/I1/1;IR 1/I2/1;IR 1/I2/2;IR 1/I1/1;');
+        Observer.Expect('FS ok', 'Yes');
+        Observer.Expect('log FS', 'SR 1/S2/1;');
+        Observer.Expect('OK ok', 'Yes');
+        Observer.Expect('log OK', '');
+        Observer.Expect('log closed', '');
+        Observer.Expect('menu', '0');
+        Observer.Expect('shipment ok', 'Yes');
+        Observer.Expect('shipment|text', '');
+        Observer.Expect('shipment|code', '');
+        Observer.Expect('shipment', '1|Key1: 1, Key2: S2, Key3: 1|1/S2/1');
+        Observer.Expect('invoice ok', 'Yes');
+        Observer.Expect('invoice|text', '');
+        Observer.Expect('invoice|code', '');
+        Observer.Expect('invoice', '1|Key1: 1, Key2: I1, Key3: 1|1/I1/1');
+        Observer.Expect('log selection', '');
+        Observer.Verify();
     end;
 
     // Variant PlainNoCurr; invoice menu chosen in OnOpenPage: yes; handler steps: NI, then OK.
-    // CLAIM: observed: which row SetSelectionFilter gives on each part after OK, and what the parts read.
+    // CLAIM: after OK, SetSelectionFilter gives on the shipment part 1 row (1/S1/1) with the filters Key1: 1, Key2: S1, Key3: 1, on the invoice part no row with the filters Key1: 1, Key2: I9, Key3: 0.
     [Test]
     [HandlerFunctions('NcrHandlerPlainNoCurr')]
-    procedure Page_SetSelectionFilter_PlainNoCurr_Open_FilterOtherLink()
+    procedure Page_SetSelectionFilter_PlainNoCurr_Open_FilterOtherLink_ShptRow_InvNoRow()
     var
         Observer: Codeunit "Probe Observer";
     begin
         NcrStart(true, 'NI');
         NcrRunPlainNoCurr(Observer);
-        Observer.Finish();
+        Observer.Expect('run ok', 'Yes');
+        Observer.Expect('run|text', '');
+        Observer.Expect('run|code', '');
+        Observer.Expect('result', 'LookupOK');
+        Observer.Expect('log open', 'HOpen;IInit Yes;SR 1/S1/1;SR 1/S1/2;SR 1/S2/1;SR 1/S1/1;IR 1/I1/1;IR 1/I2/1;IR 1/I2/2;IR 1/I1/1;');
+        Observer.Expect('NI ok', 'Yes');
+        Observer.Expect('log NI', '');
+        Observer.Expect('OK ok', 'Yes');
+        Observer.Expect('log OK', '');
+        Observer.Expect('log closed', '');
+        Observer.Expect('menu', '1');
+        Observer.Expect('shipment ok', 'Yes');
+        Observer.Expect('shipment|text', '');
+        Observer.Expect('shipment|code', '');
+        Observer.Expect('shipment', '1|Key1: 1, Key2: S1, Key3: 1|1/S1/1');
+        Observer.Expect('invoice ok', 'Yes');
+        Observer.Expect('invoice|text', '');
+        Observer.Expect('invoice|code', '');
+        Observer.Expect('invoice', '0|Key1: 1, Key2: I9, Key3: 0');
+        Observer.Expect('log selection', '');
+        Observer.Verify();
     end;
 
     // Variant PlainNoCurr; invoice menu chosen in OnOpenPage: yes; handler steps: NI, CAP, then OK.
-    // CLAIM: observed: which row SetSelectionFilter gives on each part after OK, and what the parts read.
+    // CLAIM: after OK, SetSelectionFilter gives on the shipment part 1 row (1/S1/1) with the filters Key1: 1, Key2: S1, Key3: 1, on the invoice part no row with the filters Key1: 1, Key2: I9, Key3: 0.
     [Test]
     [HandlerFunctions('NcrHandlerPlainNoCurr')]
-    procedure Page_SetSelectionFilter_PlainNoCurr_Open_FilterOtherLink_Capture()
+    procedure Page_SetSelectionFilter_PlainNoCurr_Open_FilterOtherLink_Capture_ShptRow_InvNoRow()
     var
         Observer: Codeunit "Probe Observer";
     begin
         NcrStart(true, 'NI,CAP');
         NcrRunPlainNoCurr(Observer);
-        Observer.Finish();
+        Observer.Expect('run ok', 'Yes');
+        Observer.Expect('run|text', '');
+        Observer.Expect('run|code', '');
+        Observer.Expect('result', 'LookupOK');
+        Observer.Expect('log open', 'HOpen;IInit Yes;SR 1/S1/1;SR 1/S1/2;SR 1/S2/1;SR 1/S1/1;IR 1/I1/1;IR 1/I2/1;IR 1/I2/2;IR 1/I1/1;');
+        Observer.Expect('NI ok', 'Yes');
+        Observer.Expect('log NI', '');
+        Observer.Expect('CAP ok', 'Yes');
+        Observer.Expect('log CAP', 'HCapture 0|Key1: 1, Key2: I9, Key3: 0;SR 1/S1/1;SR 1/S1/2;SR 1/S2/1;SR 1/S1/1;');
+        Observer.Expect('OK ok', 'Yes');
+        Observer.Expect('log OK', '');
+        Observer.Expect('log closed', '');
+        Observer.Expect('menu', '1');
+        Observer.Expect('shipment ok', 'Yes');
+        Observer.Expect('shipment|text', '');
+        Observer.Expect('shipment|code', '');
+        Observer.Expect('shipment', '1|Key1: 1, Key2: S1, Key3: 1|1/S1/1');
+        Observer.Expect('invoice ok', 'Yes');
+        Observer.Expect('invoice|text', '');
+        Observer.Expect('invoice|code', '');
+        Observer.Expect('invoice', '0|Key1: 1, Key2: I9, Key3: 0');
+        Observer.Expect('log selection', '');
+        Observer.Verify();
     end;
 
     // Variant PlainNoCurr; invoice menu chosen in OnOpenPage: yes; handler steps: V0, NS, then OK.
-    // CLAIM: observed: which row SetSelectionFilter gives on each part after OK, and what the parts read.
+    // CLAIM: after OK, SetSelectionFilter gives on the shipment part no row with the filters Key1: 1, Key2: S9, Key3: 0, on the invoice part 1 row (1/I1/1) with the filters Key1: 1, Key2: I1, Key3: 1.
     [Test]
     [HandlerFunctions('NcrHandlerPlainNoCurr')]
-    procedure Page_SetSelectionFilter_PlainNoCurr_Validate_FilterOtherLink()
+    procedure Page_SetSelectionFilter_PlainNoCurr_Validate_FilterOtherLink_ShptNoRow_InvRow()
     var
         Observer: Codeunit "Probe Observer";
     begin
         NcrStart(true, 'V0,NS');
         NcrRunPlainNoCurr(Observer);
-        Observer.Finish();
+        Observer.Expect('run ok', 'Yes');
+        Observer.Expect('run|text', '');
+        Observer.Expect('run|code', '');
+        Observer.Expect('result', 'LookupOK');
+        Observer.Expect('log open', 'HOpen;IInit Yes;SR 1/S1/1;SR 1/S1/2;SR 1/S2/1;SR 1/S1/1;IR 1/I1/1;IR 1/I2/1;IR 1/I2/2;IR 1/I1/1;');
+        Observer.Expect('V0 ok', 'Yes');
+        Observer.Expect('log V0', 'HValidate 0;SInit Yes;SR 1/S1/1;SR 1/S1/2;SR 1/S2/1;SR 1/S1/1;');
+        Observer.Expect('NS ok', 'Yes');
+        Observer.Expect('log NS', '');
+        Observer.Expect('OK ok', 'Yes');
+        Observer.Expect('log OK', '');
+        Observer.Expect('log closed', '');
+        Observer.Expect('menu', '0');
+        Observer.Expect('shipment ok', 'Yes');
+        Observer.Expect('shipment|text', '');
+        Observer.Expect('shipment|code', '');
+        Observer.Expect('shipment', '0|Key1: 1, Key2: S9, Key3: 0');
+        Observer.Expect('invoice ok', 'Yes');
+        Observer.Expect('invoice|text', '');
+        Observer.Expect('invoice|code', '');
+        Observer.Expect('invoice', '1|Key1: 1, Key2: I1, Key3: 1|1/I1/1');
+        Observer.Expect('log selection', '');
+        Observer.Verify();
     end;
 }
