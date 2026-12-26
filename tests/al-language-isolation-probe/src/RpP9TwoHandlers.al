@@ -6,7 +6,7 @@ namespace ALLanguage.IsolationProbe;
 //
 // Why this app: a test that binds two handlers of one kind leaves one of them unused, and BC then fails the test with "The
 // following UI handlers were not executed: <names>" whenever its body ends without an error. That failure is the measurement,
-// and it cannot be asserted from AL inside the test (reports/reporthandler/AeReportHandler.al:6 of the main app); only a runner's
+// and it cannot be asserted from AL inside the test (tests/al-language/datatypes/report/data-type/AeReportHandler.al:6 of the main app); only a runner's
 // OnAfterTestRun sees it, so these cells run under the probe runners of this app, which only the Windows nightly runs. The cells
 // have their own id range (79420..79421, run as a group of its own, the reader last), because 61330..61349 has no free id below
 // "LT RP Reader" (61346).

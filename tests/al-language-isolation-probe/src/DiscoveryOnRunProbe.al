@@ -12,7 +12,7 @@ namespace ALLanguage.IsolationProbe;
 // (d). "LT DO Cell C" has no OnRun (control). "LT DO Reader" has the highest id: it reads what is left after the cells' runs.
 // The tests fail on purpose; the failure message carries the readings (onrun_calls, seq / is = 'found' or 'created', taken = what
 // Next gave in OnRun, rows, seqcur, is_now, si_now). Nothing is asserted: the Linux legs of the same cells (tests/al-language,
-// codeunits/run-onrun/DiscoveryOnRun.al) read 'found' and taken 2 in the run, and the SingleInstance counter 1 because their suite
+// tests/al-language/testing/general/DiscoveryOnRun.al) read 'found' and taken 2 in the run, and the SingleInstance counter 1 because their suite
 // fill runs in another session; this nightly shows whether the fill and the run share a session here (si 2). The second run (61301)
 // continues the numbers of the first (the sequence and the key stay): taken is then 3 and rows 3 in test 1.
 //

@@ -2,7 +2,7 @@
 // Scope: in-scope
 // Fixtures used: Probe Observer (codeunit 69160); own table 75116 (TableType = Temporary), test codeunit 75117; Base Application tables 18, 33 and 5341
 // local object: the TableType of the table is what is under test
-// Probe (observe only): al-runner issue 7465. types/AjMisc.al (QT_FieldTable_*) pins the Field table row of the rowversion (No. 0, timestamp) for
+// Probe (observe only): al-runner issue 7465. platform/system-tables/AjMisc.al (QT_FieldTable_*) pins the Field table row of the rowversion (No. 0, timestamp) for
 //   normal tables: found by a FieldName filter only, not by Get(table, 0), a No. filter or a Type filter. Base Application codeunit 408
 //   DimensionManagement reads the Field table over every table with filters on Class, ObsoleteState, FieldName (a wildcard), Type, Len and
 //   RelationTableNo, so the same questions need an answer for the other kinds of tables:
