@@ -39,7 +39,7 @@ report 75221 "HT Static Rpt"
         layout(HtDefaults)
         {
             Type = Word;
-            LayoutFile = './reports/layouts-html-text/HtDefaults.docx';
+            LayoutFile = './reports/layouts-html-text/HtDefaults_HTStaticRpt.docx';
         }
         layout(HtExtras)
         {

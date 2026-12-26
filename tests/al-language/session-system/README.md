@@ -5,11 +5,12 @@ Session, Company, User, NavApp, IsolatedStorage, TaskScheduler, StartSession and
 ## Topics
 
 - (area folder itself): 83 AL files that are about the area as a whole or were not given a topic yet.
-- `background-session/`: what a background session (Session.StartSession) leaves in the database when it fails or ends cleanly (2 AL files).
+- `../datatypes/session/startsession/`: what a background session (Session.StartSession) leaves in the database when it fails or ends cleanly (2 AL files).
 - `callstack/`: SessionInformation.Callstack read in triggers, procedures and events of every object type (7 AL files, CallstackFullText.al reads the whole text including the frames below the test procedure, CallstackRunnerFrames.al pins every frame of Microsoft's test runner below it).
 - `company/`: Company and CompanyName (6 AL files).
-- `isolated-storage/`: IsolatedStorage and encryption (9 AL files).
+- `../datatypes/isolatedstorage/data-type/`, `../datatypes/isolatedstorage/get/`, `../datatypes/codeunit/run/`, `../datatypes/system/deleteencryptionkey/`, `../datatypes/system/encryptionenabled/`, `../datatypes/integer/data-type/`, `../datatypes/system/decrypt/`: IsolatedStorage and encryption (9 AL files).
 - `session/`: Session, User and system functions (11 AL files).
+- `transaction-type/`: Database.CurrentTransactionType across a Commit, a test method, a rollback and an Update report, in the states beside the cells of the area folder (1 AL file).
 - `system-application/`: System Application codeunits used from tests (2 AL files).
 
 A new topic gets a line here in the same pull request (standing rule 8 in CONTRIBUTING.md).
@@ -30,7 +31,7 @@ A new topic gets a line here in the same pull request (standing rule 8 in CONTRI
 
 ## Other apps
 
-- Same area in other apps (only what cannot compile in the Cloud app): `tests/al-language-onprem/session-system/`.
+- Same area in other apps (only what cannot compile in the Cloud app): none.
 - Must-not-compile cases (12, in `tests/must-not-compile/cases/`, listed by `tests/must-not-compile/areas.tsv`): `0560-navapp-getcallstackmoduleinfos`, `0565-session-aitokensused-is-onprem`, `0567-database-changeuserpassword-is-onprem`, `0568-database-setuserpassword-is-onprem`, `0569-database-exportdata-is-onprem`, `0570-database-importdata-is-onprem`, `0575-session-logsecurityaudit-is-onprem`, `0963-isolatedstorage-get-isolationlevel`, `0965-navapp-resources-appid`, `2791-loadpackagedata-no-argument`, `2792-loadpackagedata-two-arguments`, `2793-loadpackagedata-used-as-value`.
 
 ## Adding a test
