@@ -8,9 +8,13 @@
 //   The result line has, in order: the controls at the open and after each SetValue (on a database table with the rows and triggers stored at that
 //   point); for OnModifyRecord (with the key of xRec), OnQueryClosePage and OnPreReport the fields of Rec and the rows of its table; then the stored
 //   rows and the table triggers that ran.
-// Results: still measuring (every test ends with Observer.Finish until the values of BC are in).
+// Results (the same on 27.5, 28.5 and 29.0): nothing is written while the handler types. The row is written when the page closes, before OnQueryClosePage,
+//   with OK and with Cancel. A new key is a rename: the row moves to the typed key with the other typed field, the rename triggers of the table run, its
+//   modify triggers do not, and OnModifyRecord of the page does not run (so its false stops nothing). A key set back to its old value is a modify:
+//   OnModifyRecord and the modify triggers run. The key of another row gives no error in the test: both rows stay as they were; after OK Rec still has the
+//   typed key in OnQueryClosePage and OnPreReport, after Cancel it has the stored key.
 // Measured elsewhere: the same with a field outside the key (open PR 2814, RequestPageChangedRowSave.al).
-// Not measured: a key of more than one typed field, New() on the request page.
+// Not measured: a key of more than one typed field, New() on the request page, a taken key on a table with its own code.
 // BC versions: 27.5, 28.5, 29.0
 
 // local object: the request page, its source table and its triggers are what is measured
@@ -72,7 +76,7 @@ report 83927 "RPT RQK TempPlain"
 }
 
 // local object: the request page, its source table and its triggers are what is measured
-// the same with OnModifyRecord that returns true
+// temporary table without code, one row with a blank key, OnModifyRecord returns true
 report 83928 "RPT RQK TempModifyTrue"
 {
     UsageCategory = None;
@@ -136,7 +140,7 @@ report 83928 "RPT RQK TempModifyTrue"
 }
 
 // local object: the request page, its source table and its triggers are what is measured
-// the same with OnModifyRecord that returns false
+// temporary table without code, one row with a blank key, OnModifyRecord returns false
 report 83929 "RPT RQK TempModifyFalse"
 {
     UsageCategory = None;
@@ -374,7 +378,7 @@ report 83932 "RPT RQK DbPlain"
 }
 
 // local object: the request page, its source table and its triggers are what is measured
-// the same with OnModifyRecord that returns true
+// database table without code, on its only row, OnModifyRecord returns true
 report 83933 "RPT RQK DbModifyTrue"
 {
     UsageCategory = None;
@@ -554,756 +558,814 @@ codeunit 83936 "RPT RQK Tests"
 
     [Test]
     [HandlerFunctions('TempPlainHandler')]
-    procedure RequestPageKey_TempPlain_KeyOnly_OK()
-    // CLAIM: temporary table without code, one row with a blank key inserted in OnOpenPage: the key set to a new value, then OK.
+    procedure RequestPageKey_TempPlain_KeyOnly_OK_Renamed()
+    // CLAIM: temporary table without code, one row with a blank key inserted in OnOpenPage: the key set to a new value, then OK. The row has the typed key when OnQueryClosePage runs.
     begin
         Initialize(false);
         Change := 'KeyOnly';
         CloseWith := 'OK';
         Report.Run(Report::"RPT RQK TempPlain");
         Observer.Observe('result', Result());
-        Observer.Finish();
+        Observer.Expect('result', 'opened [|];key set [N|];OnQueryClosePage OK rec=[N|] rows=[N|];OnPreReport rec=[N|] rows=[N|]; stored[A|stored][1|stored] triggers');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('TempPlainHandler')]
-    procedure RequestPageKey_TempPlain_KeyOnly_Cancel()
-    // CLAIM: temporary table without code, one row with a blank key inserted in OnOpenPage: the key set to a new value, then Cancel.
+    procedure RequestPageKey_TempPlain_KeyOnly_Cancel_Renamed()
+    // CLAIM: temporary table without code, one row with a blank key inserted in OnOpenPage: the key set to a new value, then Cancel. The row has the typed key when OnQueryClosePage runs.
     begin
         Initialize(false);
         Change := 'KeyOnly';
         CloseWith := 'Cancel';
         Report.Run(Report::"RPT RQK TempPlain");
         Observer.Observe('result', Result());
-        Observer.Finish();
+        Observer.Expect('result', 'opened [|];key set [N|];OnQueryClosePage Cancel rec=[N|] rows=[N|]; stored[A|stored][1|stored] triggers');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('TempPlainHandler')]
-    procedure RequestPageKey_TempPlain_KeyThenField_OK()
-    // CLAIM: temporary table without code, one row with a blank key inserted in OnOpenPage: the key set to a new value, then another field, then OK.
+    procedure RequestPageKey_TempPlain_KeyThenField_OK_Renamed()
+    // CLAIM: temporary table without code, one row with a blank key inserted in OnOpenPage: the key set to a new value, then another field, then OK. The row has the typed key when OnQueryClosePage runs.
     begin
         Initialize(false);
         Change := 'KeyThenField';
         CloseWith := 'OK';
         Report.Run(Report::"RPT RQK TempPlain");
         Observer.Observe('result', Result());
-        Observer.Finish();
+        Observer.Expect('result', 'opened [|];key set [N|];field set [N|typed];OnQueryClosePage OK rec=[N|typed] rows=[N|typed];OnPreReport rec=[N|typed] rows=[N|typed]; stored[A|stored][1|stored] triggers');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('TempPlainHandler')]
-    procedure RequestPageKey_TempPlain_KeyThenField_Cancel()
-    // CLAIM: temporary table without code, one row with a blank key inserted in OnOpenPage: the key set to a new value, then another field, then Cancel.
+    procedure RequestPageKey_TempPlain_KeyThenField_Cancel_Renamed()
+    // CLAIM: temporary table without code, one row with a blank key inserted in OnOpenPage: the key set to a new value, then another field, then Cancel. The row has the typed key when OnQueryClosePage runs.
     begin
         Initialize(false);
         Change := 'KeyThenField';
         CloseWith := 'Cancel';
         Report.Run(Report::"RPT RQK TempPlain");
         Observer.Observe('result', Result());
-        Observer.Finish();
+        Observer.Expect('result', 'opened [|];key set [N|];field set [N|typed];OnQueryClosePage Cancel rec=[N|typed] rows=[N|typed]; stored[A|stored][1|stored] triggers');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('TempPlainHandler')]
-    procedure RequestPageKey_TempPlain_FieldThenKey_OK()
-    // CLAIM: temporary table without code, one row with a blank key inserted in OnOpenPage: another field set, then the key set to a new value, then OK.
+    procedure RequestPageKey_TempPlain_FieldThenKey_OK_Renamed()
+    // CLAIM: temporary table without code, one row with a blank key inserted in OnOpenPage: another field set, then the key set to a new value, then OK. The row has the typed key when OnQueryClosePage runs.
     begin
         Initialize(false);
         Change := 'FieldThenKey';
         CloseWith := 'OK';
         Report.Run(Report::"RPT RQK TempPlain");
         Observer.Observe('result', Result());
-        Observer.Finish();
+        Observer.Expect('result', 'opened [|];field set [|typed];key set [N|typed];OnQueryClosePage OK rec=[N|typed] rows=[N|typed];OnPreReport rec=[N|typed] rows=[N|typed]; stored[A|stored][1|stored] triggers');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('TempPlainHandler')]
-    procedure RequestPageKey_TempPlain_KeyBack_OK()
-    // CLAIM: temporary table without code, one row with a blank key inserted in OnOpenPage: the key set to a new value and back, then OK.
+    procedure RequestPageKey_TempPlain_KeyBack_OK_KeepsKey()
+    // CLAIM: temporary table without code, one row with a blank key inserted in OnOpenPage: the key set to a new value and back, then OK. The row keeps its key.
     begin
         Initialize(false);
         Change := 'KeyBack';
         CloseWith := 'OK';
         Report.Run(Report::"RPT RQK TempPlain");
         Observer.Observe('result', Result());
-        Observer.Finish();
+        Observer.Expect('result', 'opened [|];key set [N|];key back [|];OnQueryClosePage OK rec=[|] rows=[|];OnPreReport rec=[|] rows=[|]; stored[A|stored][1|stored] triggers');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('TempModifyTrueHandler')]
-    procedure RequestPageKey_TempModifyTrue_KeyOnly_OK()
-    // CLAIM: the same with OnModifyRecord that returns true: the key set to a new value, then OK.
+    procedure RequestPageKey_TempModifyTrue_KeyOnly_OK_Renamed()
+    // CLAIM: temporary table without code, one row with a blank key, OnModifyRecord returns true: the key set to a new value, then OK. The row has the typed key when OnQueryClosePage runs, and OnModifyRecord does not run.
     begin
         Initialize(false);
         Change := 'KeyOnly';
         CloseWith := 'OK';
         Report.Run(Report::"RPT RQK TempModifyTrue");
         Observer.Observe('result', Result());
-        Observer.Finish();
+        Observer.Expect('result', 'opened [|];key set [N|];OnQueryClosePage OK rec=[N|] rows=[N|];OnPreReport rec=[N|] rows=[N|]; stored[A|stored][1|stored] triggers');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('TempModifyTrueHandler')]
-    procedure RequestPageKey_TempModifyTrue_KeyOnly_Cancel()
-    // CLAIM: the same with OnModifyRecord that returns true: the key set to a new value, then Cancel.
+    procedure RequestPageKey_TempModifyTrue_KeyOnly_Cancel_Renamed()
+    // CLAIM: temporary table without code, one row with a blank key, OnModifyRecord returns true: the key set to a new value, then Cancel. The row has the typed key when OnQueryClosePage runs, and OnModifyRecord does not run.
     begin
         Initialize(false);
         Change := 'KeyOnly';
         CloseWith := 'Cancel';
         Report.Run(Report::"RPT RQK TempModifyTrue");
         Observer.Observe('result', Result());
-        Observer.Finish();
+        Observer.Expect('result', 'opened [|];key set [N|];OnQueryClosePage Cancel rec=[N|] rows=[N|]; stored[A|stored][1|stored] triggers');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('TempModifyTrueHandler')]
-    procedure RequestPageKey_TempModifyTrue_KeyThenField_OK()
-    // CLAIM: the same with OnModifyRecord that returns true: the key set to a new value, then another field, then OK.
+    procedure RequestPageKey_TempModifyTrue_KeyThenField_OK_Renamed()
+    // CLAIM: temporary table without code, one row with a blank key, OnModifyRecord returns true: the key set to a new value, then another field, then OK. The row has the typed key when OnQueryClosePage runs, and OnModifyRecord does not run.
     begin
         Initialize(false);
         Change := 'KeyThenField';
         CloseWith := 'OK';
         Report.Run(Report::"RPT RQK TempModifyTrue");
         Observer.Observe('result', Result());
-        Observer.Finish();
+        Observer.Expect('result', 'opened [|];key set [N|];field set [N|typed];OnQueryClosePage OK rec=[N|typed] rows=[N|typed];OnPreReport rec=[N|typed] rows=[N|typed]; stored[A|stored][1|stored] triggers');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('TempModifyTrueHandler')]
-    procedure RequestPageKey_TempModifyTrue_KeyThenField_Cancel()
-    // CLAIM: the same with OnModifyRecord that returns true: the key set to a new value, then another field, then Cancel.
+    procedure RequestPageKey_TempModifyTrue_KeyThenField_Cancel_Renamed()
+    // CLAIM: temporary table without code, one row with a blank key, OnModifyRecord returns true: the key set to a new value, then another field, then Cancel. The row has the typed key when OnQueryClosePage runs, and OnModifyRecord does not run.
     begin
         Initialize(false);
         Change := 'KeyThenField';
         CloseWith := 'Cancel';
         Report.Run(Report::"RPT RQK TempModifyTrue");
         Observer.Observe('result', Result());
-        Observer.Finish();
+        Observer.Expect('result', 'opened [|];key set [N|];field set [N|typed];OnQueryClosePage Cancel rec=[N|typed] rows=[N|typed]; stored[A|stored][1|stored] triggers');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('TempModifyTrueHandler')]
-    procedure RequestPageKey_TempModifyTrue_FieldThenKey_OK()
-    // CLAIM: the same with OnModifyRecord that returns true: another field set, then the key set to a new value, then OK.
+    procedure RequestPageKey_TempModifyTrue_FieldThenKey_OK_Renamed()
+    // CLAIM: temporary table without code, one row with a blank key, OnModifyRecord returns true: another field set, then the key set to a new value, then OK. The row has the typed key when OnQueryClosePage runs, and OnModifyRecord does not run.
     begin
         Initialize(false);
         Change := 'FieldThenKey';
         CloseWith := 'OK';
         Report.Run(Report::"RPT RQK TempModifyTrue");
         Observer.Observe('result', Result());
-        Observer.Finish();
+        Observer.Expect('result', 'opened [|];field set [|typed];key set [N|typed];OnQueryClosePage OK rec=[N|typed] rows=[N|typed];OnPreReport rec=[N|typed] rows=[N|typed]; stored[A|stored][1|stored] triggers');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('TempModifyTrueHandler')]
-    procedure RequestPageKey_TempModifyTrue_KeyBack_OK()
-    // CLAIM: the same with OnModifyRecord that returns true: the key set to a new value and back, then OK.
+    procedure RequestPageKey_TempModifyTrue_KeyBack_OK_Modified()
+    // CLAIM: temporary table without code, one row with a blank key, OnModifyRecord returns true: the key set to a new value and back, then OK. The row keeps its key and OnModifyRecord runs.
     begin
         Initialize(false);
         Change := 'KeyBack';
         CloseWith := 'OK';
         Report.Run(Report::"RPT RQK TempModifyTrue");
         Observer.Observe('result', Result());
-        Observer.Finish();
+        Observer.Expect('result', 'opened [|];key set [N|];key back [|];OnModifyRecord x=[] rec=[|] rows=[|];OnQueryClosePage OK rec=[|] rows=[|];OnPreReport rec=[|] rows=[|]; stored[A|stored][1|stored] triggers');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('TempModifyFalseHandler')]
-    procedure RequestPageKey_TempModifyFalse_KeyOnly_OK()
-    // CLAIM: the same with OnModifyRecord that returns false: the key set to a new value, then OK.
+    procedure RequestPageKey_TempModifyFalse_KeyOnly_OK_Renamed()
+    // CLAIM: temporary table without code, one row with a blank key, OnModifyRecord returns false: the key set to a new value, then OK. The row has the typed key when OnQueryClosePage runs, and OnModifyRecord does not run.
     begin
         Initialize(false);
         Change := 'KeyOnly';
         CloseWith := 'OK';
         Report.Run(Report::"RPT RQK TempModifyFalse");
         Observer.Observe('result', Result());
-        Observer.Finish();
+        Observer.Expect('result', 'opened [|];key set [N|];OnQueryClosePage OK rec=[N|] rows=[N|];OnPreReport rec=[N|] rows=[N|]; stored[A|stored][1|stored] triggers');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('TempModifyFalseHandler')]
-    procedure RequestPageKey_TempModifyFalse_KeyOnly_Cancel()
-    // CLAIM: the same with OnModifyRecord that returns false: the key set to a new value, then Cancel.
+    procedure RequestPageKey_TempModifyFalse_KeyOnly_Cancel_Renamed()
+    // CLAIM: temporary table without code, one row with a blank key, OnModifyRecord returns false: the key set to a new value, then Cancel. The row has the typed key when OnQueryClosePage runs, and OnModifyRecord does not run.
     begin
         Initialize(false);
         Change := 'KeyOnly';
         CloseWith := 'Cancel';
         Report.Run(Report::"RPT RQK TempModifyFalse");
         Observer.Observe('result', Result());
-        Observer.Finish();
+        Observer.Expect('result', 'opened [|];key set [N|];OnQueryClosePage Cancel rec=[N|] rows=[N|]; stored[A|stored][1|stored] triggers');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('TempModifyFalseHandler')]
-    procedure RequestPageKey_TempModifyFalse_KeyThenField_OK()
-    // CLAIM: the same with OnModifyRecord that returns false: the key set to a new value, then another field, then OK.
+    procedure RequestPageKey_TempModifyFalse_KeyThenField_OK_Renamed()
+    // CLAIM: temporary table without code, one row with a blank key, OnModifyRecord returns false: the key set to a new value, then another field, then OK. The row has the typed key when OnQueryClosePage runs, and OnModifyRecord does not run.
     begin
         Initialize(false);
         Change := 'KeyThenField';
         CloseWith := 'OK';
         Report.Run(Report::"RPT RQK TempModifyFalse");
         Observer.Observe('result', Result());
-        Observer.Finish();
+        Observer.Expect('result', 'opened [|];key set [N|];field set [N|typed];OnQueryClosePage OK rec=[N|typed] rows=[N|typed];OnPreReport rec=[N|typed] rows=[N|typed]; stored[A|stored][1|stored] triggers');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('TempModifyFalseHandler')]
-    procedure RequestPageKey_TempModifyFalse_KeyThenField_Cancel()
-    // CLAIM: the same with OnModifyRecord that returns false: the key set to a new value, then another field, then Cancel.
+    procedure RequestPageKey_TempModifyFalse_KeyThenField_Cancel_Renamed()
+    // CLAIM: temporary table without code, one row with a blank key, OnModifyRecord returns false: the key set to a new value, then another field, then Cancel. The row has the typed key when OnQueryClosePage runs, and OnModifyRecord does not run.
     begin
         Initialize(false);
         Change := 'KeyThenField';
         CloseWith := 'Cancel';
         Report.Run(Report::"RPT RQK TempModifyFalse");
         Observer.Observe('result', Result());
-        Observer.Finish();
+        Observer.Expect('result', 'opened [|];key set [N|];field set [N|typed];OnQueryClosePage Cancel rec=[N|typed] rows=[N|typed]; stored[A|stored][1|stored] triggers');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('TempModifyFalseHandler')]
-    procedure RequestPageKey_TempModifyFalse_FieldThenKey_OK()
-    // CLAIM: the same with OnModifyRecord that returns false: another field set, then the key set to a new value, then OK.
+    procedure RequestPageKey_TempModifyFalse_FieldThenKey_OK_Renamed()
+    // CLAIM: temporary table without code, one row with a blank key, OnModifyRecord returns false: another field set, then the key set to a new value, then OK. The row has the typed key when OnQueryClosePage runs, and OnModifyRecord does not run.
     begin
         Initialize(false);
         Change := 'FieldThenKey';
         CloseWith := 'OK';
         Report.Run(Report::"RPT RQK TempModifyFalse");
         Observer.Observe('result', Result());
-        Observer.Finish();
+        Observer.Expect('result', 'opened [|];field set [|typed];key set [N|typed];OnQueryClosePage OK rec=[N|typed] rows=[N|typed];OnPreReport rec=[N|typed] rows=[N|typed]; stored[A|stored][1|stored] triggers');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('TempModifyFalseHandler')]
-    procedure RequestPageKey_TempModifyFalse_KeyBack_OK()
-    // CLAIM: the same with OnModifyRecord that returns false: the key set to a new value and back, then OK.
+    procedure RequestPageKey_TempModifyFalse_KeyBack_OK_Modified()
+    // CLAIM: temporary table without code, one row with a blank key, OnModifyRecord returns false: the key set to a new value and back, then OK. The row keeps its key and OnModifyRecord runs.
     begin
         Initialize(false);
         Change := 'KeyBack';
         CloseWith := 'OK';
         Report.Run(Report::"RPT RQK TempModifyFalse");
         Observer.Observe('result', Result());
-        Observer.Finish();
+        Observer.Expect('result', 'opened [|];key set [N|];key back [|];OnModifyRecord x=[] rec=[|] rows=[|];OnQueryClosePage OK rec=[|] rows=[|];OnPreReport rec=[|] rows=[|]; stored[A|stored][1|stored] triggers');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('TempTwoRowsHandler')]
-    procedure RequestPageKey_TempTwoRows_KeyOnly_OK()
-    // CLAIM: temporary table without code, OnOpenPage inserts a second row and goes back to the first one: the key set to a new value, then OK.
+    procedure RequestPageKey_TempTwoRows_KeyOnly_OK_Renamed()
+    // CLAIM: temporary table without code, OnOpenPage inserts a second row and goes back to the first one: the key set to a new value, then OK. The row has the typed key when OnQueryClosePage runs.
     begin
         Initialize(true);
         Change := 'KeyOnly';
         CloseWith := 'OK';
         Report.Run(Report::"RPT RQK TempTwoRows");
         Observer.Observe('result', Result());
-        Observer.Finish();
+        Observer.Expect('result', 'opened [|];key set [N|];OnQueryClosePage OK rec=[N|] rows=[N|][P|second];OnPreReport rec=[N|] rows=[N|][P|second]; stored[A|stored][P|second][1|stored] triggers');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('TempTwoRowsHandler')]
-    procedure RequestPageKey_TempTwoRows_KeyOnly_Cancel()
-    // CLAIM: temporary table without code, OnOpenPage inserts a second row and goes back to the first one: the key set to a new value, then Cancel.
+    procedure RequestPageKey_TempTwoRows_KeyOnly_Cancel_Renamed()
+    // CLAIM: temporary table without code, OnOpenPage inserts a second row and goes back to the first one: the key set to a new value, then Cancel. The row has the typed key when OnQueryClosePage runs.
     begin
         Initialize(true);
         Change := 'KeyOnly';
         CloseWith := 'Cancel';
         Report.Run(Report::"RPT RQK TempTwoRows");
         Observer.Observe('result', Result());
-        Observer.Finish();
+        Observer.Expect('result', 'opened [|];key set [N|];OnQueryClosePage Cancel rec=[N|] rows=[N|][P|second]; stored[A|stored][P|second][1|stored] triggers');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('TempTwoRowsHandler')]
-    procedure RequestPageKey_TempTwoRows_KeyThenField_OK()
-    // CLAIM: temporary table without code, OnOpenPage inserts a second row and goes back to the first one: the key set to a new value, then another field, then OK.
+    procedure RequestPageKey_TempTwoRows_KeyThenField_OK_Renamed()
+    // CLAIM: temporary table without code, OnOpenPage inserts a second row and goes back to the first one: the key set to a new value, then another field, then OK. The row has the typed key when OnQueryClosePage runs.
     begin
         Initialize(true);
         Change := 'KeyThenField';
         CloseWith := 'OK';
         Report.Run(Report::"RPT RQK TempTwoRows");
         Observer.Observe('result', Result());
-        Observer.Finish();
+        Observer.Expect('result', 'opened [|];key set [N|];field set [N|typed];OnQueryClosePage OK rec=[N|typed] rows=[N|typed][P|second];OnPreReport rec=[N|typed] rows=[N|typed][P|second]; stored[A|stored][P|second][1|stored] triggers');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('TempTwoRowsHandler')]
-    procedure RequestPageKey_TempTwoRows_KeyThenField_Cancel()
-    // CLAIM: temporary table without code, OnOpenPage inserts a second row and goes back to the first one: the key set to a new value, then another field, then Cancel.
+    procedure RequestPageKey_TempTwoRows_KeyThenField_Cancel_Renamed()
+    // CLAIM: temporary table without code, OnOpenPage inserts a second row and goes back to the first one: the key set to a new value, then another field, then Cancel. The row has the typed key when OnQueryClosePage runs.
     begin
         Initialize(true);
         Change := 'KeyThenField';
         CloseWith := 'Cancel';
         Report.Run(Report::"RPT RQK TempTwoRows");
         Observer.Observe('result', Result());
-        Observer.Finish();
+        Observer.Expect('result', 'opened [|];key set [N|];field set [N|typed];OnQueryClosePage Cancel rec=[N|typed] rows=[N|typed][P|second]; stored[A|stored][P|second][1|stored] triggers');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('TempTwoRowsHandler')]
-    procedure RequestPageKey_TempTwoRows_FieldThenKey_OK()
-    // CLAIM: temporary table without code, OnOpenPage inserts a second row and goes back to the first one: another field set, then the key set to a new value, then OK.
+    procedure RequestPageKey_TempTwoRows_FieldThenKey_OK_Renamed()
+    // CLAIM: temporary table without code, OnOpenPage inserts a second row and goes back to the first one: another field set, then the key set to a new value, then OK. The row has the typed key when OnQueryClosePage runs.
     begin
         Initialize(true);
         Change := 'FieldThenKey';
         CloseWith := 'OK';
         Report.Run(Report::"RPT RQK TempTwoRows");
         Observer.Observe('result', Result());
-        Observer.Finish();
+        Observer.Expect('result', 'opened [|];field set [|typed];key set [N|typed];OnQueryClosePage OK rec=[N|typed] rows=[N|typed][P|second];OnPreReport rec=[N|typed] rows=[N|typed][P|second]; stored[A|stored][P|second][1|stored] triggers');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('TempTwoRowsHandler')]
-    procedure RequestPageKey_TempTwoRows_KeyBack_OK()
-    // CLAIM: temporary table without code, OnOpenPage inserts a second row and goes back to the first one: the key set to a new value and back, then OK.
+    procedure RequestPageKey_TempTwoRows_KeyBack_OK_KeepsKey()
+    // CLAIM: temporary table without code, OnOpenPage inserts a second row and goes back to the first one: the key set to a new value and back, then OK. The row keeps its key.
     begin
         Initialize(true);
         Change := 'KeyBack';
         CloseWith := 'OK';
         Report.Run(Report::"RPT RQK TempTwoRows");
         Observer.Observe('result', Result());
-        Observer.Finish();
+        Observer.Expect('result', 'opened [|];key set [N|];key back [|];OnQueryClosePage OK rec=[|] rows=[|][P|second];OnPreReport rec=[|] rows=[|][P|second]; stored[A|stored][P|second][1|stored] triggers');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('TempTwoRowsHandler')]
-    procedure RequestPageKey_TempTwoRows_KeyTaken_OK()
-    // CLAIM: temporary table without code, OnOpenPage inserts a second row and goes back to the first one: the key set to that of the second row, then OK.
+    procedure RequestPageKey_TempTwoRows_KeyTaken_OK_RecKeepsTypedKey()
+    // CLAIM: temporary table without code, OnOpenPage inserts a second row and goes back to the first one: the key set to that of the second row, then OK. No error: the row keeps its key, Rec keeps the typed one.
     begin
         Initialize(true);
         Change := 'KeyTaken';
         CloseWith := 'OK';
         Report.Run(Report::"RPT RQK TempTwoRows");
         Observer.Observe('result', Result());
-        Observer.Finish();
+        Observer.Expect('result', 'opened [|];key set [P|];OnQueryClosePage OK rec=[P|] rows=[|][P|second];OnPreReport rec=[P|] rows=[|][P|second]; stored[A|stored][P|second][1|stored] triggers');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('TempTwoRowsHandler')]
-    procedure RequestPageKey_TempTwoRows_KeyTaken_Cancel()
-    // CLAIM: temporary table without code, OnOpenPage inserts a second row and goes back to the first one: the key set to that of the second row, then Cancel.
+    procedure RequestPageKey_TempTwoRows_KeyTaken_Cancel_RecBackToStoredKey()
+    // CLAIM: temporary table without code, OnOpenPage inserts a second row and goes back to the first one: the key set to that of the second row, then Cancel. No error: the row keeps its key and Rec has it again.
     begin
         Initialize(true);
         Change := 'KeyTaken';
         CloseWith := 'Cancel';
         Report.Run(Report::"RPT RQK TempTwoRows");
         Observer.Observe('result', Result());
-        Observer.Finish();
+        Observer.Expect('result', 'opened [|];key set [P|];OnQueryClosePage Cancel rec=[|] rows=[|][P|second]; stored[A|stored][P|second][1|stored] triggers');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('TempTableCodeHandler')]
-    procedure RequestPageKey_TempTableCode_KeyOnly_OK()
-    // CLAIM: temporary table with triggers that write to a log table: the key set to a new value, then OK.
+    procedure RequestPageKey_TempTableCode_KeyOnly_OK_Renamed()
+    // CLAIM: temporary table with triggers that write to a log table: the key set to a new value, then OK. The row has the typed key when OnQueryClosePage runs, and the rename triggers of the table run, not its modify triggers.
     begin
         Initialize(false);
         Change := 'KeyOnly';
         CloseWith := 'OK';
         Report.Run(Report::"RPT RQK TempTableCode");
         Observer.Observe('result', Result());
-        Observer.Finish();
+        Observer.Expect('result', 'opened [0|];key set [9|];OnQueryClosePage OK rec=[9|] rows=[9|];OnPreReport rec=[9|] rows=[9|]; stored[A|stored][1|stored] triggers TABLEONBEFOREINSERT TABLEONAFTERINSERT TABLEONBEFORERENAME TABLEEXTONBEFORERENAME ONRENAME TABLEEXTONRENAME TABLEEXTONAFTERRENAME TABLEONAFTERRENAME');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('TempTableCodeHandler')]
-    procedure RequestPageKey_TempTableCode_KeyOnly_Cancel()
-    // CLAIM: temporary table with triggers that write to a log table: the key set to a new value, then Cancel.
+    procedure RequestPageKey_TempTableCode_KeyOnly_Cancel_Renamed()
+    // CLAIM: temporary table with triggers that write to a log table: the key set to a new value, then Cancel. The row has the typed key when OnQueryClosePage runs, and the rename triggers of the table run, not its modify triggers.
     begin
         Initialize(false);
         Change := 'KeyOnly';
         CloseWith := 'Cancel';
         Report.Run(Report::"RPT RQK TempTableCode");
         Observer.Observe('result', Result());
-        Observer.Finish();
+        Observer.Expect('result', 'opened [0|];key set [9|];OnQueryClosePage Cancel rec=[9|] rows=[9|]; stored[A|stored][1|stored] triggers TABLEONBEFOREINSERT TABLEONAFTERINSERT TABLEONBEFORERENAME TABLEEXTONBEFORERENAME ONRENAME TABLEEXTONRENAME TABLEEXTONAFTERRENAME TABLEONAFTERRENAME');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('TempTableCodeHandler')]
-    procedure RequestPageKey_TempTableCode_KeyThenField_OK()
-    // CLAIM: temporary table with triggers that write to a log table: the key set to a new value, then another field, then OK.
+    procedure RequestPageKey_TempTableCode_KeyThenField_OK_Renamed()
+    // CLAIM: temporary table with triggers that write to a log table: the key set to a new value, then another field, then OK. The row has the typed key when OnQueryClosePage runs, and the rename triggers of the table run, not its modify triggers.
     begin
         Initialize(false);
         Change := 'KeyThenField';
         CloseWith := 'OK';
         Report.Run(Report::"RPT RQK TempTableCode");
         Observer.Observe('result', Result());
-        Observer.Finish();
+        Observer.Expect('result', 'opened [0|];key set [9|];field set [9|typed];OnQueryClosePage OK rec=[9|typed] rows=[9|typed];OnPreReport rec=[9|typed] rows=[9|typed]; stored[A|stored][1|stored] triggers TABLEONBEFOREINSERT TABLEONAFTERINSERT TABLEONBEFOREVALIDATE TABLEEXTONBEFOREVALIDATE ONVALIDATE TABLEEXTONAFTERVALIDATE TABLEONAFTERVALIDATE TABLEONBEFORERENAME TABLEEXTONBEFORERENAME ONRENAME TABLEEXTONRENAME TABLEEXTONAFTERRENAME TABLEONAFTERRENAME');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('TempTableCodeHandler')]
-    procedure RequestPageKey_TempTableCode_KeyThenField_Cancel()
-    // CLAIM: temporary table with triggers that write to a log table: the key set to a new value, then another field, then Cancel.
+    procedure RequestPageKey_TempTableCode_KeyThenField_Cancel_Renamed()
+    // CLAIM: temporary table with triggers that write to a log table: the key set to a new value, then another field, then Cancel. The row has the typed key when OnQueryClosePage runs, and the rename triggers of the table run, not its modify triggers.
     begin
         Initialize(false);
         Change := 'KeyThenField';
         CloseWith := 'Cancel';
         Report.Run(Report::"RPT RQK TempTableCode");
         Observer.Observe('result', Result());
-        Observer.Finish();
+        Observer.Expect('result', 'opened [0|];key set [9|];field set [9|typed];OnQueryClosePage Cancel rec=[9|typed] rows=[9|typed]; stored[A|stored][1|stored] triggers TABLEONBEFOREINSERT TABLEONAFTERINSERT TABLEONBEFOREVALIDATE TABLEEXTONBEFOREVALIDATE ONVALIDATE TABLEEXTONAFTERVALIDATE TABLEONAFTERVALIDATE TABLEONBEFORERENAME TABLEEXTONBEFORERENAME ONRENAME TABLEEXTONRENAME TABLEEXTONAFTERRENAME TABLEONAFTERRENAME');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('TempTableCodeHandler')]
-    procedure RequestPageKey_TempTableCode_FieldThenKey_OK()
-    // CLAIM: temporary table with triggers that write to a log table: another field set, then the key set to a new value, then OK.
+    procedure RequestPageKey_TempTableCode_FieldThenKey_OK_Renamed()
+    // CLAIM: temporary table with triggers that write to a log table: another field set, then the key set to a new value, then OK. The row has the typed key when OnQueryClosePage runs, and the rename triggers of the table run, not its modify triggers.
     begin
         Initialize(false);
         Change := 'FieldThenKey';
         CloseWith := 'OK';
         Report.Run(Report::"RPT RQK TempTableCode");
         Observer.Observe('result', Result());
-        Observer.Finish();
+        Observer.Expect('result', 'opened [0|];field set [0|typed];key set [9|typed];OnQueryClosePage OK rec=[9|typed] rows=[9|typed];OnPreReport rec=[9|typed] rows=[9|typed]; stored[A|stored][1|stored] triggers TABLEONBEFOREINSERT TABLEONAFTERINSERT TABLEONBEFOREVALIDATE TABLEEXTONBEFOREVALIDATE ONVALIDATE TABLEEXTONAFTERVALIDATE TABLEONAFTERVALIDATE TABLEONBEFORERENAME TABLEEXTONBEFORERENAME ONRENAME TABLEEXTONRENAME TABLEEXTONAFTERRENAME TABLEONAFTERRENAME');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('TempTableCodeHandler')]
-    procedure RequestPageKey_TempTableCode_KeyBack_OK()
-    // CLAIM: temporary table with triggers that write to a log table: the key set to a new value and back, then OK.
+    procedure RequestPageKey_TempTableCode_KeyBack_OK_Modified()
+    // CLAIM: temporary table with triggers that write to a log table: the key set to a new value and back, then OK. The row keeps its key and the modify triggers of the table run, not its rename triggers.
     begin
         Initialize(false);
         Change := 'KeyBack';
         CloseWith := 'OK';
         Report.Run(Report::"RPT RQK TempTableCode");
         Observer.Observe('result', Result());
-        Observer.Finish();
+        Observer.Expect('result', 'opened [0|];key set [9|];key back [0|];OnQueryClosePage OK rec=[0|] rows=[0|];OnPreReport rec=[0|] rows=[0|]; stored[A|stored][1|stored] triggers TABLEONBEFOREINSERT TABLEONAFTERINSERT TABLEONBEFOREMODIFY TABLEEXTONBEFOREMODIFY ONMODIFY TABLEEXTONMODIFY TABLEEXTONAFTERMODIFY TABLEONAFTERMODIFY');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('DbPlainHandler')]
-    procedure RequestPageKey_DbPlain_KeyOnly_OK()
-    // CLAIM: database table without code, on its only row: the key set to a new value, then OK.
+    procedure RequestPageKey_DbPlain_KeyOnly_OK_Renamed()
+    // CLAIM: database table without code, on its only row: the key set to a new value, then OK. The row has the typed key when OnQueryClosePage runs.
     begin
         Initialize(false);
         Change := 'KeyOnly';
         CloseWith := 'OK';
         Report.Run(Report::"RPT RQK DbPlain");
         Observer.Observe('result', Result());
-        Observer.Finish();
+        Observer.Expect('result', 'opened [A|stored];key set [N|stored] stored[A|stored][1|stored] triggers;OnQueryClosePage OK rec=[N|stored] rows=[N|stored];OnPreReport rec=[N|stored] rows=[N|stored]; stored[N|stored][1|stored] triggers');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('DbPlainHandler')]
-    procedure RequestPageKey_DbPlain_KeyOnly_Cancel()
-    // CLAIM: database table without code, on its only row: the key set to a new value, then Cancel.
+    procedure RequestPageKey_DbPlain_KeyOnly_Cancel_Renamed()
+    // CLAIM: database table without code, on its only row: the key set to a new value, then Cancel. The row has the typed key when OnQueryClosePage runs.
     begin
         Initialize(false);
         Change := 'KeyOnly';
         CloseWith := 'Cancel';
         Report.Run(Report::"RPT RQK DbPlain");
         Observer.Observe('result', Result());
-        Observer.Finish();
+        Observer.Expect('result', 'opened [A|stored];key set [N|stored] stored[A|stored][1|stored] triggers;OnQueryClosePage Cancel rec=[N|stored] rows=[N|stored]; stored[N|stored][1|stored] triggers');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('DbPlainHandler')]
-    procedure RequestPageKey_DbPlain_KeyThenField_OK()
-    // CLAIM: database table without code, on its only row: the key set to a new value, then another field, then OK.
+    procedure RequestPageKey_DbPlain_KeyThenField_OK_Renamed()
+    // CLAIM: database table without code, on its only row: the key set to a new value, then another field, then OK. The row has the typed key when OnQueryClosePage runs.
     begin
         Initialize(false);
         Change := 'KeyThenField';
         CloseWith := 'OK';
         Report.Run(Report::"RPT RQK DbPlain");
         Observer.Observe('result', Result());
-        Observer.Finish();
+        Observer.Expect('result', 'opened [A|stored];key set [N|stored] stored[A|stored][1|stored] triggers;field set [N|typed] stored[A|stored][1|stored] triggers;OnQueryClosePage OK rec=[N|typed] rows=[N|typed];OnPreReport rec=[N|typed] rows=[N|typed]; stored[N|typed][1|stored] triggers');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('DbPlainHandler')]
-    procedure RequestPageKey_DbPlain_KeyThenField_Cancel()
-    // CLAIM: database table without code, on its only row: the key set to a new value, then another field, then Cancel.
+    procedure RequestPageKey_DbPlain_KeyThenField_Cancel_Renamed()
+    // CLAIM: database table without code, on its only row: the key set to a new value, then another field, then Cancel. The row has the typed key when OnQueryClosePage runs.
     begin
         Initialize(false);
         Change := 'KeyThenField';
         CloseWith := 'Cancel';
         Report.Run(Report::"RPT RQK DbPlain");
         Observer.Observe('result', Result());
-        Observer.Finish();
+        Observer.Expect('result', 'opened [A|stored];key set [N|stored] stored[A|stored][1|stored] triggers;field set [N|typed] stored[A|stored][1|stored] triggers;OnQueryClosePage Cancel rec=[N|typed] rows=[N|typed]; stored[N|typed][1|stored] triggers');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('DbPlainHandler')]
-    procedure RequestPageKey_DbPlain_FieldThenKey_OK()
-    // CLAIM: database table without code, on its only row: another field set, then the key set to a new value, then OK.
+    procedure RequestPageKey_DbPlain_FieldThenKey_OK_Renamed()
+    // CLAIM: database table without code, on its only row: another field set, then the key set to a new value, then OK. The row has the typed key when OnQueryClosePage runs.
     begin
         Initialize(false);
         Change := 'FieldThenKey';
         CloseWith := 'OK';
         Report.Run(Report::"RPT RQK DbPlain");
         Observer.Observe('result', Result());
-        Observer.Finish();
+        Observer.Expect('result', 'opened [A|stored];field set [A|typed] stored[A|stored][1|stored] triggers;key set [N|typed] stored[A|stored][1|stored] triggers;OnQueryClosePage OK rec=[N|typed] rows=[N|typed];OnPreReport rec=[N|typed] rows=[N|typed]; stored[N|typed][1|stored] triggers');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('DbPlainHandler')]
-    procedure RequestPageKey_DbPlain_KeyBack_OK()
-    // CLAIM: database table without code, on its only row: the key set to a new value and back, then OK.
+    procedure RequestPageKey_DbPlain_KeyBack_OK_KeepsKey()
+    // CLAIM: database table without code, on its only row: the key set to a new value and back, then OK. The row keeps its key.
     begin
         Initialize(false);
         Change := 'KeyBack';
         CloseWith := 'OK';
         Report.Run(Report::"RPT RQK DbPlain");
         Observer.Observe('result', Result());
-        Observer.Finish();
+        Observer.Expect('result', 'opened [A|stored];key set [N|stored] stored[A|stored][1|stored] triggers;key back [A|stored] stored[A|stored][1|stored] triggers;OnQueryClosePage OK rec=[A|stored] rows=[A|stored];OnPreReport rec=[A|stored] rows=[A|stored]; stored[A|stored][1|stored] triggers');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('DbModifyTrueHandler')]
-    procedure RequestPageKey_DbModifyTrue_KeyOnly_OK()
-    // CLAIM: the same with OnModifyRecord that returns true: the key set to a new value, then OK.
+    procedure RequestPageKey_DbModifyTrue_KeyOnly_OK_Renamed()
+    // CLAIM: database table without code, on its only row, OnModifyRecord returns true: the key set to a new value, then OK. The row has the typed key when OnQueryClosePage runs, and OnModifyRecord does not run.
     begin
         Initialize(false);
         Change := 'KeyOnly';
         CloseWith := 'OK';
         Report.Run(Report::"RPT RQK DbModifyTrue");
         Observer.Observe('result', Result());
-        Observer.Finish();
+        Observer.Expect('result', 'opened [A|stored];key set [N|stored] stored[A|stored][1|stored] triggers;OnQueryClosePage OK rec=[N|stored] rows=[N|stored];OnPreReport rec=[N|stored] rows=[N|stored]; stored[N|stored][1|stored] triggers');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('DbModifyTrueHandler')]
-    procedure RequestPageKey_DbModifyTrue_KeyOnly_Cancel()
-    // CLAIM: the same with OnModifyRecord that returns true: the key set to a new value, then Cancel.
+    procedure RequestPageKey_DbModifyTrue_KeyOnly_Cancel_Renamed()
+    // CLAIM: database table without code, on its only row, OnModifyRecord returns true: the key set to a new value, then Cancel. The row has the typed key when OnQueryClosePage runs, and OnModifyRecord does not run.
     begin
         Initialize(false);
         Change := 'KeyOnly';
         CloseWith := 'Cancel';
         Report.Run(Report::"RPT RQK DbModifyTrue");
         Observer.Observe('result', Result());
-        Observer.Finish();
+        Observer.Expect('result', 'opened [A|stored];key set [N|stored] stored[A|stored][1|stored] triggers;OnQueryClosePage Cancel rec=[N|stored] rows=[N|stored]; stored[N|stored][1|stored] triggers');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('DbModifyTrueHandler')]
-    procedure RequestPageKey_DbModifyTrue_KeyThenField_OK()
-    // CLAIM: the same with OnModifyRecord that returns true: the key set to a new value, then another field, then OK.
+    procedure RequestPageKey_DbModifyTrue_KeyThenField_OK_Renamed()
+    // CLAIM: database table without code, on its only row, OnModifyRecord returns true: the key set to a new value, then another field, then OK. The row has the typed key when OnQueryClosePage runs, and OnModifyRecord does not run.
     begin
         Initialize(false);
         Change := 'KeyThenField';
         CloseWith := 'OK';
         Report.Run(Report::"RPT RQK DbModifyTrue");
         Observer.Observe('result', Result());
-        Observer.Finish();
+        Observer.Expect('result', 'opened [A|stored];key set [N|stored] stored[A|stored][1|stored] triggers;field set [N|typed] stored[A|stored][1|stored] triggers;OnQueryClosePage OK rec=[N|typed] rows=[N|typed];OnPreReport rec=[N|typed] rows=[N|typed]; stored[N|typed][1|stored] triggers');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('DbModifyTrueHandler')]
-    procedure RequestPageKey_DbModifyTrue_KeyThenField_Cancel()
-    // CLAIM: the same with OnModifyRecord that returns true: the key set to a new value, then another field, then Cancel.
+    procedure RequestPageKey_DbModifyTrue_KeyThenField_Cancel_Renamed()
+    // CLAIM: database table without code, on its only row, OnModifyRecord returns true: the key set to a new value, then another field, then Cancel. The row has the typed key when OnQueryClosePage runs, and OnModifyRecord does not run.
     begin
         Initialize(false);
         Change := 'KeyThenField';
         CloseWith := 'Cancel';
         Report.Run(Report::"RPT RQK DbModifyTrue");
         Observer.Observe('result', Result());
-        Observer.Finish();
+        Observer.Expect('result', 'opened [A|stored];key set [N|stored] stored[A|stored][1|stored] triggers;field set [N|typed] stored[A|stored][1|stored] triggers;OnQueryClosePage Cancel rec=[N|typed] rows=[N|typed]; stored[N|typed][1|stored] triggers');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('DbModifyTrueHandler')]
-    procedure RequestPageKey_DbModifyTrue_FieldThenKey_OK()
-    // CLAIM: the same with OnModifyRecord that returns true: another field set, then the key set to a new value, then OK.
+    procedure RequestPageKey_DbModifyTrue_FieldThenKey_OK_Renamed()
+    // CLAIM: database table without code, on its only row, OnModifyRecord returns true: another field set, then the key set to a new value, then OK. The row has the typed key when OnQueryClosePage runs, and OnModifyRecord does not run.
     begin
         Initialize(false);
         Change := 'FieldThenKey';
         CloseWith := 'OK';
         Report.Run(Report::"RPT RQK DbModifyTrue");
         Observer.Observe('result', Result());
-        Observer.Finish();
+        Observer.Expect('result', 'opened [A|stored];field set [A|typed] stored[A|stored][1|stored] triggers;key set [N|typed] stored[A|stored][1|stored] triggers;OnQueryClosePage OK rec=[N|typed] rows=[N|typed];OnPreReport rec=[N|typed] rows=[N|typed]; stored[N|typed][1|stored] triggers');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('DbModifyTrueHandler')]
-    procedure RequestPageKey_DbModifyTrue_KeyBack_OK()
-    // CLAIM: the same with OnModifyRecord that returns true: the key set to a new value and back, then OK.
+    procedure RequestPageKey_DbModifyTrue_KeyBack_OK_Modified()
+    // CLAIM: database table without code, on its only row, OnModifyRecord returns true: the key set to a new value and back, then OK. The row keeps its key and OnModifyRecord runs.
     begin
         Initialize(false);
         Change := 'KeyBack';
         CloseWith := 'OK';
         Report.Run(Report::"RPT RQK DbModifyTrue");
         Observer.Observe('result', Result());
-        Observer.Finish();
+        Observer.Expect('result', 'opened [A|stored];key set [N|stored] stored[A|stored][1|stored] triggers;key back [A|stored] stored[A|stored][1|stored] triggers;OnModifyRecord x=[A] rec=[A|stored] rows=[A|stored];OnQueryClosePage OK rec=[A|stored] rows=[A|stored];OnPreReport rec=[A|stored] rows=[A|stored]; stored[A|stored][1|stored] triggers');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('DbTwoRowsHandler')]
-    procedure RequestPageKey_DbTwoRows_KeyOnly_OK()
-    // CLAIM: database table without code, with a second row: the key set to a new value, then OK.
+    procedure RequestPageKey_DbTwoRows_KeyOnly_OK_Renamed()
+    // CLAIM: database table without code, with a second row: the key set to a new value, then OK. The row has the typed key when OnQueryClosePage runs.
     begin
         Initialize(true);
         Change := 'KeyOnly';
         CloseWith := 'OK';
         Report.Run(Report::"RPT RQK DbTwoRows");
         Observer.Observe('result', Result());
-        Observer.Finish();
+        Observer.Expect('result', 'opened [A|stored];key set [N|stored] stored[A|stored][P|second][1|stored] triggers;OnQueryClosePage OK rec=[N|stored] rows=[N|stored][P|second];OnPreReport rec=[N|stored] rows=[N|stored][P|second]; stored[N|stored][P|second][1|stored] triggers');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('DbTwoRowsHandler')]
-    procedure RequestPageKey_DbTwoRows_KeyOnly_Cancel()
-    // CLAIM: database table without code, with a second row: the key set to a new value, then Cancel.
+    procedure RequestPageKey_DbTwoRows_KeyOnly_Cancel_Renamed()
+    // CLAIM: database table without code, with a second row: the key set to a new value, then Cancel. The row has the typed key when OnQueryClosePage runs.
     begin
         Initialize(true);
         Change := 'KeyOnly';
         CloseWith := 'Cancel';
         Report.Run(Report::"RPT RQK DbTwoRows");
         Observer.Observe('result', Result());
-        Observer.Finish();
+        Observer.Expect('result', 'opened [A|stored];key set [N|stored] stored[A|stored][P|second][1|stored] triggers;OnQueryClosePage Cancel rec=[N|stored] rows=[N|stored][P|second]; stored[N|stored][P|second][1|stored] triggers');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('DbTwoRowsHandler')]
-    procedure RequestPageKey_DbTwoRows_KeyThenField_OK()
-    // CLAIM: database table without code, with a second row: the key set to a new value, then another field, then OK.
+    procedure RequestPageKey_DbTwoRows_KeyThenField_OK_Renamed()
+    // CLAIM: database table without code, with a second row: the key set to a new value, then another field, then OK. The row has the typed key when OnQueryClosePage runs.
     begin
         Initialize(true);
         Change := 'KeyThenField';
         CloseWith := 'OK';
         Report.Run(Report::"RPT RQK DbTwoRows");
         Observer.Observe('result', Result());
-        Observer.Finish();
+        Observer.Expect('result', 'opened [A|stored];key set [N|stored] stored[A|stored][P|second][1|stored] triggers;field set [N|typed] stored[A|stored][P|second][1|stored] triggers;OnQueryClosePage OK rec=[N|typed] rows=[N|typed][P|second];OnPreReport rec=[N|typed] rows=[N|typed][P|second]; stored[N|typed][P|second][1|stored] triggers');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('DbTwoRowsHandler')]
-    procedure RequestPageKey_DbTwoRows_KeyThenField_Cancel()
-    // CLAIM: database table without code, with a second row: the key set to a new value, then another field, then Cancel.
+    procedure RequestPageKey_DbTwoRows_KeyThenField_Cancel_Renamed()
+    // CLAIM: database table without code, with a second row: the key set to a new value, then another field, then Cancel. The row has the typed key when OnQueryClosePage runs.
     begin
         Initialize(true);
         Change := 'KeyThenField';
         CloseWith := 'Cancel';
         Report.Run(Report::"RPT RQK DbTwoRows");
         Observer.Observe('result', Result());
-        Observer.Finish();
+        Observer.Expect('result', 'opened [A|stored];key set [N|stored] stored[A|stored][P|second][1|stored] triggers;field set [N|typed] stored[A|stored][P|second][1|stored] triggers;OnQueryClosePage Cancel rec=[N|typed] rows=[N|typed][P|second]; stored[N|typed][P|second][1|stored] triggers');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('DbTwoRowsHandler')]
-    procedure RequestPageKey_DbTwoRows_FieldThenKey_OK()
-    // CLAIM: database table without code, with a second row: another field set, then the key set to a new value, then OK.
+    procedure RequestPageKey_DbTwoRows_FieldThenKey_OK_Renamed()
+    // CLAIM: database table without code, with a second row: another field set, then the key set to a new value, then OK. The row has the typed key when OnQueryClosePage runs.
     begin
         Initialize(true);
         Change := 'FieldThenKey';
         CloseWith := 'OK';
         Report.Run(Report::"RPT RQK DbTwoRows");
         Observer.Observe('result', Result());
-        Observer.Finish();
+        Observer.Expect('result', 'opened [A|stored];field set [A|typed] stored[A|stored][P|second][1|stored] triggers;key set [N|typed] stored[A|stored][P|second][1|stored] triggers;OnQueryClosePage OK rec=[N|typed] rows=[N|typed][P|second];OnPreReport rec=[N|typed] rows=[N|typed][P|second]; stored[N|typed][P|second][1|stored] triggers');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('DbTwoRowsHandler')]
-    procedure RequestPageKey_DbTwoRows_KeyBack_OK()
-    // CLAIM: database table without code, with a second row: the key set to a new value and back, then OK.
+    procedure RequestPageKey_DbTwoRows_KeyBack_OK_KeepsKey()
+    // CLAIM: database table without code, with a second row: the key set to a new value and back, then OK. The row keeps its key.
     begin
         Initialize(true);
         Change := 'KeyBack';
         CloseWith := 'OK';
         Report.Run(Report::"RPT RQK DbTwoRows");
         Observer.Observe('result', Result());
-        Observer.Finish();
+        Observer.Expect('result', 'opened [A|stored];key set [N|stored] stored[A|stored][P|second][1|stored] triggers;key back [A|stored] stored[A|stored][P|second][1|stored] triggers;OnQueryClosePage OK rec=[A|stored] rows=[A|stored][P|second];OnPreReport rec=[A|stored] rows=[A|stored][P|second]; stored[A|stored][P|second][1|stored] triggers');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('DbTwoRowsHandler')]
-    procedure RequestPageKey_DbTwoRows_KeyTaken_OK()
-    // CLAIM: database table without code, with a second row: the key set to that of the second row, then OK.
+    procedure RequestPageKey_DbTwoRows_KeyTaken_OK_RecKeepsTypedKey()
+    // CLAIM: database table without code, with a second row: the key set to that of the second row, then OK. No error: the row keeps its key, Rec keeps the typed one.
     begin
         Initialize(true);
         Change := 'KeyTaken';
         CloseWith := 'OK';
         Report.Run(Report::"RPT RQK DbTwoRows");
         Observer.Observe('result', Result());
-        Observer.Finish();
+        Observer.Expect('result', 'opened [A|stored];key set [P|stored] stored[A|stored][P|second][1|stored] triggers;OnQueryClosePage OK rec=[P|stored] rows=[A|stored][P|second];OnPreReport rec=[P|stored] rows=[A|stored][P|second]; stored[A|stored][P|second][1|stored] triggers');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('DbTwoRowsHandler')]
-    procedure RequestPageKey_DbTwoRows_KeyTaken_Cancel()
-    // CLAIM: database table without code, with a second row: the key set to that of the second row, then Cancel.
+    procedure RequestPageKey_DbTwoRows_KeyTaken_Cancel_RecBackToStoredKey()
+    // CLAIM: database table without code, with a second row: the key set to that of the second row, then Cancel. No error: the row keeps its key and Rec has it again.
     begin
         Initialize(true);
         Change := 'KeyTaken';
         CloseWith := 'Cancel';
         Report.Run(Report::"RPT RQK DbTwoRows");
         Observer.Observe('result', Result());
-        Observer.Finish();
+        Observer.Expect('result', 'opened [A|stored];key set [P|stored] stored[A|stored][P|second][1|stored] triggers;OnQueryClosePage Cancel rec=[A|stored] rows=[A|stored][P|second]; stored[A|stored][P|second][1|stored] triggers');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('DbTableCodeHandler')]
-    procedure RequestPageKey_DbTableCode_KeyOnly_OK()
-    // CLAIM: database table with triggers that write to a log table: the key set to a new value, then OK.
+    procedure RequestPageKey_DbTableCode_KeyOnly_OK_Renamed()
+    // CLAIM: database table with triggers that write to a log table: the key set to a new value, then OK. The row has the typed key when OnQueryClosePage runs, and the rename triggers of the table run, not its modify triggers.
     begin
         Initialize(false);
         Change := 'KeyOnly';
         CloseWith := 'OK';
         Report.Run(Report::"RPT RQK DbTableCode");
         Observer.Observe('result', Result());
-        Observer.Finish();
+        Observer.Expect('result', 'opened [1|stored];key set [9|stored] stored[A|stored][1|stored] triggers;OnQueryClosePage OK rec=[9|stored] rows=[9|stored];OnPreReport rec=[9|stored] rows=[9|stored]; stored[A|stored][9|stored] triggers TABLEONBEFORERENAME TABLEEXTONBEFORERENAME ONRENAME TABLEEXTONRENAME ONGLOBALRENAME ONDATABASERENAME TABLEEXTONAFTERRENAME TABLEONAFTERRENAME');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('DbTableCodeHandler')]
-    procedure RequestPageKey_DbTableCode_KeyOnly_Cancel()
-    // CLAIM: database table with triggers that write to a log table: the key set to a new value, then Cancel.
+    procedure RequestPageKey_DbTableCode_KeyOnly_Cancel_Renamed()
+    // CLAIM: database table with triggers that write to a log table: the key set to a new value, then Cancel. The row has the typed key when OnQueryClosePage runs, and the rename triggers of the table run, not its modify triggers.
     begin
         Initialize(false);
         Change := 'KeyOnly';
         CloseWith := 'Cancel';
         Report.Run(Report::"RPT RQK DbTableCode");
         Observer.Observe('result', Result());
-        Observer.Finish();
+        Observer.Expect('result', 'opened [1|stored];key set [9|stored] stored[A|stored][1|stored] triggers;OnQueryClosePage Cancel rec=[9|stored] rows=[9|stored]; stored[A|stored][9|stored] triggers TABLEONBEFORERENAME TABLEEXTONBEFORERENAME ONRENAME TABLEEXTONRENAME ONGLOBALRENAME ONDATABASERENAME TABLEEXTONAFTERRENAME TABLEONAFTERRENAME');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('DbTableCodeHandler')]
-    procedure RequestPageKey_DbTableCode_KeyThenField_OK()
-    // CLAIM: database table with triggers that write to a log table: the key set to a new value, then another field, then OK.
+    procedure RequestPageKey_DbTableCode_KeyThenField_OK_Renamed()
+    // CLAIM: database table with triggers that write to a log table: the key set to a new value, then another field, then OK. The row has the typed key when OnQueryClosePage runs, and the rename triggers of the table run, not its modify triggers.
     begin
         Initialize(false);
         Change := 'KeyThenField';
         CloseWith := 'OK';
         Report.Run(Report::"RPT RQK DbTableCode");
         Observer.Observe('result', Result());
-        Observer.Finish();
+        Observer.Expect('result', 'opened [1|stored];key set [9|stored] stored[A|stored][1|stored] triggers;field set [9|typed] stored[A|stored][1|stored] triggers TABLEONBEFOREVALIDATE TABLEEXTONBEFOREVALIDATE ONVALIDATE TABLEEXTONAFTERVALIDATE TABLEONAFTERVALIDATE;OnQueryClosePage OK rec=[9|typed] rows=[9|typed];OnPreReport rec=[9|typed] rows=[9|typed]; stored[A|stored][9|typed] triggers TABLEONBEFOREVALIDATE TABLEEXTONBEFOREVALIDATE ONVALIDATE TABLEEXTONAFTERVALIDATE TABLEONAFTERVALIDATE TABLEONBEFORERENAME TABLEEXTONBEFORERENAME ONRENAME TABLEEXTONRENAME ONGLOBALRENAME ONDATABASERENAME TABLEEXTONAFTERRENAME TABLEONAFTERRENAME');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('DbTableCodeHandler')]
-    procedure RequestPageKey_DbTableCode_KeyThenField_Cancel()
-    // CLAIM: database table with triggers that write to a log table: the key set to a new value, then another field, then Cancel.
+    procedure RequestPageKey_DbTableCode_KeyThenField_Cancel_Renamed()
+    // CLAIM: database table with triggers that write to a log table: the key set to a new value, then another field, then Cancel. The row has the typed key when OnQueryClosePage runs, and the rename triggers of the table run, not its modify triggers.
     begin
         Initialize(false);
         Change := 'KeyThenField';
         CloseWith := 'Cancel';
         Report.Run(Report::"RPT RQK DbTableCode");
         Observer.Observe('result', Result());
-        Observer.Finish();
+        Observer.Expect('result', 'opened [1|stored];key set [9|stored] stored[A|stored][1|stored] triggers;field set [9|typed] stored[A|stored][1|stored] triggers TABLEONBEFOREVALIDATE TABLEEXTONBEFOREVALIDATE ONVALIDATE TABLEEXTONAFTERVALIDATE TABLEONAFTERVALIDATE;OnQueryClosePage Cancel rec=[9|typed] rows=[9|typed]; stored[A|stored][9|typed] triggers TABLEONBEFOREVALIDATE TABLEEXTONBEFOREVALIDATE ONVALIDATE TABLEEXTONAFTERVALIDATE TABLEONAFTERVALIDATE TABLEONBEFORERENAME TABLEEXTONBEFORERENAME ONRENAME TABLEEXTONRENAME ONGLOBALRENAME ONDATABASERENAME TABLEEXTONAFTERRENAME TABLEONAFTERRENAME');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('DbTableCodeHandler')]
-    procedure RequestPageKey_DbTableCode_FieldThenKey_OK()
-    // CLAIM: database table with triggers that write to a log table: another field set, then the key set to a new value, then OK.
+    procedure RequestPageKey_DbTableCode_FieldThenKey_OK_Renamed()
+    // CLAIM: database table with triggers that write to a log table: another field set, then the key set to a new value, then OK. The row has the typed key when OnQueryClosePage runs, and the rename triggers of the table run, not its modify triggers.
     begin
         Initialize(false);
         Change := 'FieldThenKey';
         CloseWith := 'OK';
         Report.Run(Report::"RPT RQK DbTableCode");
         Observer.Observe('result', Result());
-        Observer.Finish();
+        Observer.Expect('result', 'opened [1|stored];field set [1|typed] stored[A|stored][1|stored] triggers TABLEONBEFOREVALIDATE TABLEEXTONBEFOREVALIDATE ONVALIDATE TABLEEXTONAFTERVALIDATE TABLEONAFTERVALIDATE;key set [9|typed] stored[A|stored][1|stored] triggers TABLEONBEFOREVALIDATE TABLEEXTONBEFOREVALIDATE ONVALIDATE TABLEEXTONAFTERVALIDATE TABLEONAFTERVALIDATE;OnQueryClosePage OK rec=[9|typed] rows=[9|typed];OnPreReport rec=[9|typed] rows=[9|typed]; stored[A|stored][9|typed] triggers TABLEONBEFOREVALIDATE TABLEEXTONBEFOREVALIDATE ONVALIDATE TABLEEXTONAFTERVALIDATE TABLEONAFTERVALIDATE TABLEONBEFORERENAME TABLEEXTONBEFORERENAME ONRENAME TABLEEXTONRENAME ONGLOBALRENAME ONDATABASERENAME TABLEEXTONAFTERRENAME TABLEONAFTERRENAME');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('DbTableCodeHandler')]
-    procedure RequestPageKey_DbTableCode_KeyBack_OK()
-    // CLAIM: database table with triggers that write to a log table: the key set to a new value and back, then OK.
+    procedure RequestPageKey_DbTableCode_KeyBack_OK_Modified()
+    // CLAIM: database table with triggers that write to a log table: the key set to a new value and back, then OK. The row keeps its key and the modify triggers of the table run, not its rename triggers.
     begin
         Initialize(false);
         Change := 'KeyBack';
         CloseWith := 'OK';
         Report.Run(Report::"RPT RQK DbTableCode");
         Observer.Observe('result', Result());
-        Observer.Finish();
+        Observer.Expect('result', 'opened [1|stored];key set [9|stored] stored[A|stored][1|stored] triggers;key back [1|stored] stored[A|stored][1|stored] triggers;OnQueryClosePage OK rec=[1|stored] rows=[1|stored];OnPreReport rec=[1|stored] rows=[1|stored]; stored[A|stored][1|stored] triggers TABLEONBEFOREMODIFY TABLEEXTONBEFOREMODIFY ONMODIFY TABLEEXTONMODIFY ONGLOBALMODIFY ONDATABASEMODIFY TABLEEXTONAFTERMODIFY TABLEONAFTERMODIFY');
+        Observer.Verify();
     end;
 
     [RequestPageHandler]
