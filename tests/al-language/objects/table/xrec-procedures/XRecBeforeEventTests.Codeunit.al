@@ -1,5 +1,6 @@
 // al-runner issue 10591: a subscriber of the table's OnBeforeValidateEvent calls a table procedure that reads xRec, in a Validate
 // from the test (B1) and in one that another field's OnValidate starts (B2). xRec holds the value before the Validate.
+// Values measured on BC 28.5 only.
 codeunit 88006 "LT XBE Tests"
 {
     Subtype = Test;

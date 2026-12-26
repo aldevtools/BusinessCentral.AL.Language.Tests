@@ -1,5 +1,6 @@
 // al-runner issue 6924: what a nested OnValidate or a table procedure writes to xRec is in the xRec of the trigger around it
 // and in the later triggers of the operation.
+// Values measured on BC 28.5 only.
 codeunit 89563 "LT XSV Shared View Tests"
 {
     Subtype = Test;

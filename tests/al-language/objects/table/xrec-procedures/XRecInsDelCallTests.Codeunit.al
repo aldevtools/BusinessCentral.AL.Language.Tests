@@ -1,5 +1,8 @@
 // al-runner issue 6924: the xRec that a procedure or a Validate reads in an insert or delete trigger, for each way the
 // Insert or Delete can be called. Each test records xRec.Serial at the reader.
+// The Try_* and TryAll_* cells do not use the result of the [TryFunction] procedure, so AL runs it as an ordinary call:
+// they measure no try scope. The cells with a used result are in al-language-trywrite-allowed (XRecTryScope*).
+// Values measured on BC 28.5 only.
 codeunit 89571 "LT XIDC Call Tests"
 {
     Subtype = Test;

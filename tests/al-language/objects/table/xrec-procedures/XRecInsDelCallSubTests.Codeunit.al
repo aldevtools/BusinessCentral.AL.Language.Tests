@@ -1,6 +1,7 @@
 // al-runner issue 6924: the xRec that a procedure or a Validate reads when a subscriber of a table event calls it, and the
 // subscriber declares only Rec (and CurrFieldNo or RunTrigger). Serial is 1 stored and 7 in the variable at the statement;
 // the subscriber adds 1000 before the call. 7 is the operation's xRec, 1007 is an xRec of the nested Validate itself.
+// Values measured on BC 28.5 only.
 codeunit 89576 "LT XIDS Mode"
 {
     SingleInstance = true;
