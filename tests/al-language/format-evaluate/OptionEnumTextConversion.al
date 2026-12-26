@@ -13,9 +13,10 @@
 // Added for al-runner issue 10765:
 //   - `<Number>` strings with a length, a second element or literal text, on negative ordinals and on a FieldRef value;
 //   - a Variant of an Option field assigned, passed to a local procedure and passed to a codeunit, in every format, languages 1033, 1030, 1031;
-//   - FieldRef.Validate(Text) of every member name and caption, exact and in other case, on Option fields with and without OptionCaption,
-//     with and without a blank first member, and on an Enum field; a few under language 1031;
-//   - SetFilter by caption, other case and name with caption in every filter form, and by a text that names no member.
+//   - FieldRef.Validate(Text) and FieldRef.Value := Text of every member name and caption, exact and in other case, on Option fields with and
+//     without OptionCaption, with and without a blank first member, and on an Enum field; two of them also under language 1031;
+//   - SetFilter by caption, other case and name with caption in every filter form on Option fields and an Enum field, and by a text that
+//     names no member. The tests of this list were measured on BC 27.5 and 28.5; 29.0 is covered by the CI of this repository.
 // Facts: see the Expect lines. Measured on BC 27.5, 28.5 and 29.0 (standalone app); BC 27 raises a different error for FieldRef.Validate(Text) and FieldRef.Value := Text on an Option field (guarded by #if BC28PLUS).
 // BC versions: 27+ (tested by the corpus CI matrix)
 
@@ -1473,6 +1474,38 @@ codeunit 82826 "LT OT Validate Tests"
     end;
 
     [Test]
+    procedure AssignText_EveryText_OptionCaption()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        EveryText(Observer, 2, true);
+#if BC28PLUS
+        Observer.Expect('Nonsense', 'Evaluate:Format|The value "Nonsense" can''t be evaluated into type Option.|0');
+#else
+        Observer.Expect('Nonsense', 'NotSupportedType|The type NavOption is unknown.|0');
+#endif
+        Observer.Expect('1 [ ]', 'rejected as Nonsense is');
+        Observer.Expect('2 [ ]', 'rejected as Nonsense is');
+        Observer.Expect('3 [ ]', 'rejected as Nonsense is');
+        Observer.Expect('4 [ ]', 'rejected as Nonsense is');
+        Observer.Expect('5 [Open]', 'rejected as Nonsense is');
+        Observer.Expect('6 [Open Cap]', 'rejected as Nonsense is');
+        Observer.Expect('7 [open]', 'rejected as Nonsense is');
+        Observer.Expect('8 [OPEN CAP]', 'rejected as Nonsense is');
+        Observer.Expect('9 [Closed]', 'rejected as Nonsense is');
+        Observer.Expect('10 [Closed Cap]', 'rejected as Nonsense is');
+        Observer.Expect('11 [closed]', 'rejected as Nonsense is');
+        Observer.Expect('12 [CLOSED CAP]', 'rejected as Nonsense is');
+        Observer.Expect('13 [ ]', 'rejected as Nonsense is');
+        Observer.Expect('14 [  ]', 'rejected as Nonsense is');
+        Observer.Expect('15 [ Open]', 'rejected as Nonsense is');
+        Observer.Expect('16 [-1]', 'ok|-1|-1');
+        Observer.Expect('17 [99]', 'ok|99|99');
+        Observer.Verify();
+    end;
+
+    [Test]
     procedure AssignText_EveryText_Enum()
     var
         Observer: Codeunit "Probe Observer";
@@ -1505,6 +1538,102 @@ codeunit 82826 "LT OT Validate Tests"
         Observer.Expect('19 [ Seventh]', 'rejected as Nonsense is');
         Observer.Expect('20 [-1]', 'ok|-1|-1');
         Observer.Expect('21 [99]', 'ok|99|99');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure AssignText_EveryText_NoOptionCaption()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        EveryText(Observer, 4, true);
+#if BC28PLUS
+        Observer.Expect('Nonsense', 'Evaluate:Format|The value "Nonsense" can''t be evaluated into type Option.|0');
+#else
+        Observer.Expect('Nonsense', 'NotSupportedType|The type NavOption is unknown.|0');
+#endif
+        Observer.Expect('1 [ ]', 'rejected as Nonsense is');
+        Observer.Expect('2 [ ]', 'rejected as Nonsense is');
+        Observer.Expect('3 [ ]', 'rejected as Nonsense is');
+        Observer.Expect('4 [ ]', 'rejected as Nonsense is');
+        Observer.Expect('5 [Open]', 'rejected as Nonsense is');
+        Observer.Expect('6 [Open]', 'rejected as Nonsense is');
+        Observer.Expect('7 [open]', 'rejected as Nonsense is');
+        Observer.Expect('8 [OPEN]', 'rejected as Nonsense is');
+        Observer.Expect('9 [Closed]', 'rejected as Nonsense is');
+        Observer.Expect('10 [Closed]', 'rejected as Nonsense is');
+        Observer.Expect('11 [closed]', 'rejected as Nonsense is');
+        Observer.Expect('12 [CLOSED]', 'rejected as Nonsense is');
+        Observer.Expect('13 [ ]', 'rejected as Nonsense is');
+        Observer.Expect('14 [  ]', 'rejected as Nonsense is');
+        Observer.Expect('15 [ Open]', 'rejected as Nonsense is');
+        Observer.Expect('16 [-1]', 'ok|-1|-1');
+        Observer.Expect('17 [99]', 'ok|99|99');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure AssignText_EveryText_OptionCaptionNoBlank()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        EveryText(Observer, 5, true);
+#if BC28PLUS
+        Observer.Expect('Nonsense', 'Evaluate:Format|The value "Nonsense" can''t be evaluated into type Option.|0');
+#else
+        Observer.Expect('Nonsense', 'NotSupportedType|The type NavOption is unknown.|0');
+#endif
+        Observer.Expect('1 [Small]', 'rejected as Nonsense is');
+        Observer.Expect('2 [Small Cap]', 'rejected as Nonsense is');
+        Observer.Expect('3 [small]', 'rejected as Nonsense is');
+        Observer.Expect('4 [SMALL CAP]', 'rejected as Nonsense is');
+        Observer.Expect('5 [Medium]', 'rejected as Nonsense is');
+        Observer.Expect('6 [Medium Cap]', 'rejected as Nonsense is');
+        Observer.Expect('7 [medium]', 'rejected as Nonsense is');
+        Observer.Expect('8 [MEDIUM CAP]', 'rejected as Nonsense is');
+        Observer.Expect('9 [Large]', 'rejected as Nonsense is');
+        Observer.Expect('10 [Large Cap]', 'rejected as Nonsense is');
+        Observer.Expect('11 [large]', 'rejected as Nonsense is');
+        Observer.Expect('12 [LARGE CAP]', 'rejected as Nonsense is');
+        Observer.Expect('13 [ ]', 'rejected as Nonsense is');
+        Observer.Expect('14 [  ]', 'rejected as Nonsense is');
+        Observer.Expect('15 [ Medium]', 'rejected as Nonsense is');
+        Observer.Expect('16 [-1]', 'ok|-1|-1');
+        Observer.Expect('17 [99]', 'ok|99|99');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure AssignText_EveryText_NoOptionCaptionNoBlank()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        EveryText(Observer, 6, true);
+#if BC28PLUS
+        Observer.Expect('Nonsense', 'Evaluate:Format|The value "Nonsense" can''t be evaluated into type Option.|0');
+#else
+        Observer.Expect('Nonsense', 'NotSupportedType|The type NavOption is unknown.|0');
+#endif
+        Observer.Expect('1 [Alpha]', 'rejected as Nonsense is');
+        Observer.Expect('2 [Alpha]', 'rejected as Nonsense is');
+        Observer.Expect('3 [alpha]', 'rejected as Nonsense is');
+        Observer.Expect('4 [ALPHA]', 'rejected as Nonsense is');
+        Observer.Expect('5 [Beta]', 'rejected as Nonsense is');
+        Observer.Expect('6 [Beta]', 'rejected as Nonsense is');
+        Observer.Expect('7 [beta]', 'rejected as Nonsense is');
+        Observer.Expect('8 [BETA]', 'rejected as Nonsense is');
+        Observer.Expect('9 [Gamma]', 'rejected as Nonsense is');
+        Observer.Expect('10 [Gamma]', 'rejected as Nonsense is');
+        Observer.Expect('11 [gamma]', 'rejected as Nonsense is');
+        Observer.Expect('12 [GAMMA]', 'rejected as Nonsense is');
+        Observer.Expect('13 [ ]', 'rejected as Nonsense is');
+        Observer.Expect('14 [  ]', 'rejected as Nonsense is');
+        Observer.Expect('15 [ Beta]', 'rejected as Nonsense is');
+        Observer.Expect('16 [-1]', 'ok|-1|-1');
+        Observer.Expect('17 [99]', 'ok|99|99');
         Observer.Verify();
     end;
 
@@ -1894,6 +2023,114 @@ codeunit 82827 "LT OT Filter Tests"
     end;
 
     [Test]
+    procedure Filter_EveryForm_Enum_Captions()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        EveryFilter(Observer, 3, 'Seventh Cap', 'Extra Cap');
+        Observer.Expect('record [Extra Cap]', 'ok|count=1|filter=Kind: Extra Cap');
+        Observer.Expect('fieldref [Extra Cap]', 'ok|count=1|filter=Extra Cap');
+        Observer.Expect('record [Seventh Cap|Extra Cap]', 'ok|count=2|filter=Kind: Seventh Cap|Extra Cap');
+        Observer.Expect('fieldref [Seventh Cap|Extra Cap]', 'ok|count=2|filter=Seventh Cap|Extra Cap');
+        Observer.Expect('record [Seventh Cap | Extra Cap]', 'ok|count=2|filter=Kind: Seventh Cap|Extra Cap');
+        Observer.Expect('fieldref [Seventh Cap | Extra Cap]', 'ok|count=2|filter=Seventh Cap|Extra Cap');
+        Observer.Expect('record [Seventh Cap..Extra Cap]', 'ok|count=2|filter=Kind: Seventh Cap..Extra Cap');
+        Observer.Expect('fieldref [Seventh Cap..Extra Cap]', 'ok|count=2|filter=Seventh Cap..Extra Cap');
+        Observer.Expect('record [Seventh Cap .. Extra Cap]', 'ok|count=2|filter=Kind: Seventh Cap..Extra Cap');
+        Observer.Expect('fieldref [Seventh Cap .. Extra Cap]', 'ok|count=2|filter=Seventh Cap..Extra Cap');
+        Observer.Expect('record [Seventh Cap..]', 'ok|count=2|filter=Kind: Seventh Cap..');
+        Observer.Expect('fieldref [Seventh Cap..]', 'ok|count=2|filter=Seventh Cap..');
+        Observer.Expect('record [..Seventh Cap]', 'ok|count=2|filter=Kind: ..Seventh Cap');
+        Observer.Expect('fieldref [..Seventh Cap]', 'ok|count=2|filter=..Seventh Cap');
+        Observer.Expect('record [<>Extra Cap]', 'ok|count=2|filter=Kind: <>Extra Cap');
+        Observer.Expect('fieldref [<>Extra Cap]', 'ok|count=2|filter=<>Extra Cap');
+        Observer.Expect('record [<> Extra Cap]', 'ok|count=2|filter=Kind: <>Extra Cap');
+        Observer.Expect('fieldref [<> Extra Cap]', 'ok|count=2|filter=<>Extra Cap');
+        Observer.Expect('record [<>Seventh Cap&<>Extra Cap]', 'ok|count=1|filter=Kind: <>Seventh Cap&<>Extra Cap');
+        Observer.Expect('fieldref [<>Seventh Cap&<>Extra Cap]', 'ok|count=1|filter=<>Seventh Cap&<>Extra Cap');
+        Observer.Expect('record [>Seventh Cap]', 'ok|count=1|filter=Kind: >Seventh Cap');
+        Observer.Expect('fieldref [>Seventh Cap]', 'ok|count=1|filter=>Seventh Cap');
+        Observer.Expect('record [ Extra Cap ]', 'ok|count=1|filter=Kind: Extra Cap');
+        Observer.Expect('fieldref [ Extra Cap ]', 'ok|count=1|filter=Extra Cap');
+        Observer.Expect('record [''Extra Cap'']', 'ok|count=1|filter=Kind: Extra Cap');
+        Observer.Expect('fieldref [''Extra Cap'']', 'ok|count=1|filter=Extra Cap');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Filter_EveryForm_Enum_OtherCase()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        EveryFilter(Observer, 3, 'seventh cap', 'EXTRA CAP');
+        Observer.Expect('record [EXTRA CAP]', 'ok|count=1|filter=Kind: Extra Cap');
+        Observer.Expect('fieldref [EXTRA CAP]', 'ok|count=1|filter=Extra Cap');
+        Observer.Expect('record [seventh cap|EXTRA CAP]', 'ok|count=2|filter=Kind: Seventh Cap|Extra Cap');
+        Observer.Expect('fieldref [seventh cap|EXTRA CAP]', 'ok|count=2|filter=Seventh Cap|Extra Cap');
+        Observer.Expect('record [seventh cap | EXTRA CAP]', 'ok|count=2|filter=Kind: Seventh Cap|Extra Cap');
+        Observer.Expect('fieldref [seventh cap | EXTRA CAP]', 'ok|count=2|filter=Seventh Cap|Extra Cap');
+        Observer.Expect('record [seventh cap..EXTRA CAP]', 'ok|count=2|filter=Kind: Seventh Cap..Extra Cap');
+        Observer.Expect('fieldref [seventh cap..EXTRA CAP]', 'ok|count=2|filter=Seventh Cap..Extra Cap');
+        Observer.Expect('record [seventh cap .. EXTRA CAP]', 'ok|count=2|filter=Kind: Seventh Cap..Extra Cap');
+        Observer.Expect('fieldref [seventh cap .. EXTRA CAP]', 'ok|count=2|filter=Seventh Cap..Extra Cap');
+        Observer.Expect('record [seventh cap..]', 'ok|count=2|filter=Kind: Seventh Cap..');
+        Observer.Expect('fieldref [seventh cap..]', 'ok|count=2|filter=Seventh Cap..');
+        Observer.Expect('record [..seventh cap]', 'ok|count=2|filter=Kind: ..Seventh Cap');
+        Observer.Expect('fieldref [..seventh cap]', 'ok|count=2|filter=..Seventh Cap');
+        Observer.Expect('record [<>EXTRA CAP]', 'ok|count=2|filter=Kind: <>Extra Cap');
+        Observer.Expect('fieldref [<>EXTRA CAP]', 'ok|count=2|filter=<>Extra Cap');
+        Observer.Expect('record [<> EXTRA CAP]', 'ok|count=2|filter=Kind: <>Extra Cap');
+        Observer.Expect('fieldref [<> EXTRA CAP]', 'ok|count=2|filter=<>Extra Cap');
+        Observer.Expect('record [<>seventh cap&<>EXTRA CAP]', 'ok|count=1|filter=Kind: <>Seventh Cap&<>Extra Cap');
+        Observer.Expect('fieldref [<>seventh cap&<>EXTRA CAP]', 'ok|count=1|filter=<>Seventh Cap&<>Extra Cap');
+        Observer.Expect('record [>seventh cap]', 'ok|count=1|filter=Kind: >Seventh Cap');
+        Observer.Expect('fieldref [>seventh cap]', 'ok|count=1|filter=>Seventh Cap');
+        Observer.Expect('record [ EXTRA CAP ]', 'ok|count=1|filter=Kind: Extra Cap');
+        Observer.Expect('fieldref [ EXTRA CAP ]', 'ok|count=1|filter=Extra Cap');
+        Observer.Expect('record [''EXTRA CAP'']', 'ok|count=1|filter=Kind: Extra Cap');
+        Observer.Expect('fieldref [''EXTRA CAP'']', 'ok|count=1|filter=Extra Cap');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Filter_EveryForm_Enum_NameAndCaption()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        EveryFilter(Observer, 3, 'Seventh', 'Extra Cap');
+        Observer.Expect('record [Extra Cap]', 'ok|count=1|filter=Kind: Extra Cap');
+        Observer.Expect('fieldref [Extra Cap]', 'ok|count=1|filter=Extra Cap');
+        Observer.Expect('record [Seventh|Extra Cap]', 'ok|count=2|filter=Kind: Seventh Cap|Extra Cap');
+        Observer.Expect('fieldref [Seventh|Extra Cap]', 'ok|count=2|filter=Seventh Cap|Extra Cap');
+        Observer.Expect('record [Seventh | Extra Cap]', 'ok|count=2|filter=Kind: Seventh Cap|Extra Cap');
+        Observer.Expect('fieldref [Seventh | Extra Cap]', 'ok|count=2|filter=Seventh Cap|Extra Cap');
+        Observer.Expect('record [Seventh..Extra Cap]', 'ok|count=2|filter=Kind: Seventh Cap..Extra Cap');
+        Observer.Expect('fieldref [Seventh..Extra Cap]', 'ok|count=2|filter=Seventh Cap..Extra Cap');
+        Observer.Expect('record [Seventh .. Extra Cap]', 'ok|count=2|filter=Kind: Seventh Cap..Extra Cap');
+        Observer.Expect('fieldref [Seventh .. Extra Cap]', 'ok|count=2|filter=Seventh Cap..Extra Cap');
+        Observer.Expect('record [Seventh..]', 'ok|count=2|filter=Kind: Seventh Cap..');
+        Observer.Expect('fieldref [Seventh..]', 'ok|count=2|filter=Seventh Cap..');
+        Observer.Expect('record [..Seventh]', 'ok|count=2|filter=Kind: ..Seventh Cap');
+        Observer.Expect('fieldref [..Seventh]', 'ok|count=2|filter=..Seventh Cap');
+        Observer.Expect('record [<>Extra Cap]', 'ok|count=2|filter=Kind: <>Extra Cap');
+        Observer.Expect('fieldref [<>Extra Cap]', 'ok|count=2|filter=<>Extra Cap');
+        Observer.Expect('record [<> Extra Cap]', 'ok|count=2|filter=Kind: <>Extra Cap');
+        Observer.Expect('fieldref [<> Extra Cap]', 'ok|count=2|filter=<>Extra Cap');
+        Observer.Expect('record [<>Seventh&<>Extra Cap]', 'ok|count=1|filter=Kind: <>Seventh Cap&<>Extra Cap');
+        Observer.Expect('fieldref [<>Seventh&<>Extra Cap]', 'ok|count=1|filter=<>Seventh Cap&<>Extra Cap');
+        Observer.Expect('record [>Seventh]', 'ok|count=1|filter=Kind: >Seventh Cap');
+        Observer.Expect('fieldref [>Seventh]', 'ok|count=1|filter=>Seventh Cap');
+        Observer.Expect('record [ Extra Cap ]', 'ok|count=1|filter=Kind: Extra Cap');
+        Observer.Expect('fieldref [ Extra Cap ]', 'ok|count=1|filter=Extra Cap');
+        Observer.Expect('record [''Extra Cap'']', 'ok|count=1|filter=Kind: Extra Cap');
+        Observer.Expect('fieldref [''Extra Cap'']', 'ok|count=1|filter=Extra Cap');
+        Observer.Verify();
+    end;
+
+    [Test]
     procedure Filter_EveryForm_OptionCaptionNoBlank_Captions()
     var
         Observer: Codeunit "Probe Observer";
@@ -2048,6 +2285,58 @@ codeunit 82827 "LT OT Filter Tests"
         Observer.Expect('[9]', 'ok|count=0|filter=9');
         Observer.Expect('[ ]', 'ok|count=3|filter=');
         Observer.Expect('['' '']', 'ok|count=1|filter='' ''');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Filter_Unknown_Enum_Record()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        EveryUnknown(Observer, 3, 'Seventh Cap', false);
+        Observer.Expect('[Nonsense]|text', 'The filter "Nonsense" is not valid for the Kind field on the LT OT Row table. ''Nonsense'' is not an option. The existing options are: First Cap,Seventh Cap,Nine,Extra Cap');
+        Observer.Expect('[Nonsense]|code', 'Filter:CSide');
+        Observer.Expect('[No Sense]|text', 'The filter "No Sense" is not valid for the Kind field on the LT OT Row table. ''No Sense'' is not an option. The existing options are: First Cap,Seventh Cap,Nine,Extra Cap');
+        Observer.Expect('[No Sense]|code', 'Filter:CSide');
+        Observer.Expect('[<>Nonsense]|text', 'The filter "<>Nonsense" is not valid for the Kind field on the LT OT Row table. ''Nonsense'' is not an option. The existing options are: First Cap,Seventh Cap,Nine,Extra Cap');
+        Observer.Expect('[<>Nonsense]|code', 'Filter:CSide');
+        Observer.Expect('[Seventh Cap|Nonsense]|text', 'The filter "Seventh Cap|Nonsense" is not valid for the Kind field on the LT OT Row table. ''Nonsense'' is not an option. The existing options are: First Cap,Seventh Cap,Nine,Extra Cap');
+        Observer.Expect('[Seventh Cap|Nonsense]|code', 'Filter:CSide');
+        Observer.Expect('[Nonsense..Seventh Cap]|text', 'The filter "Nonsense..Seventh Cap" is not valid for the Kind field on the LT OT Row table. ''Nonsense'' is not an option. The existing options are: First Cap,Seventh Cap,Nine,Extra Cap');
+        Observer.Expect('[Nonsense..Seventh Cap]|code', 'Filter:CSide');
+        Observer.Expect('[-1]|text', 'The filter "-1" is not valid for the Kind field on the LT OT Row table. ''-1'' is not an option. The existing options are: First Cap,Seventh Cap,Nine,Extra Cap');
+        Observer.Expect('[-1]|code', 'Filter:CSide');
+        Observer.Expect('[9]', 'ok|count=0|filter=Kind: Nine');
+        Observer.Expect('[ ]', 'ok|count=3|filter=');
+        Observer.Expect('['' '']|text', 'The filter "'' ''" is not valid for the Kind field on the LT OT Row table. '' '' is not an option. The existing options are: First Cap,Seventh Cap,Nine,Extra Cap');
+        Observer.Expect('['' '']|code', 'Filter:CSide');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Filter_Unknown_Enum_FieldRef()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        EveryUnknown(Observer, 3, 'Seventh Cap', true);
+        Observer.Expect('[Nonsense]|text', 'The filter "Nonsense" is not valid for the Kind field on the LT OT Row table. ''Nonsense'' is not an option. The existing options are: First Cap,Seventh Cap,Nine,Extra Cap');
+        Observer.Expect('[Nonsense]|code', 'Filter:CSide');
+        Observer.Expect('[No Sense]|text', 'The filter "No Sense" is not valid for the Kind field on the LT OT Row table. ''No Sense'' is not an option. The existing options are: First Cap,Seventh Cap,Nine,Extra Cap');
+        Observer.Expect('[No Sense]|code', 'Filter:CSide');
+        Observer.Expect('[<>Nonsense]|text', 'The filter "<>Nonsense" is not valid for the Kind field on the LT OT Row table. ''Nonsense'' is not an option. The existing options are: First Cap,Seventh Cap,Nine,Extra Cap');
+        Observer.Expect('[<>Nonsense]|code', 'Filter:CSide');
+        Observer.Expect('[Seventh Cap|Nonsense]|text', 'The filter "Seventh Cap|Nonsense" is not valid for the Kind field on the LT OT Row table. ''Nonsense'' is not an option. The existing options are: First Cap,Seventh Cap,Nine,Extra Cap');
+        Observer.Expect('[Seventh Cap|Nonsense]|code', 'Filter:CSide');
+        Observer.Expect('[Nonsense..Seventh Cap]|text', 'The filter "Nonsense..Seventh Cap" is not valid for the Kind field on the LT OT Row table. ''Nonsense'' is not an option. The existing options are: First Cap,Seventh Cap,Nine,Extra Cap');
+        Observer.Expect('[Nonsense..Seventh Cap]|code', 'Filter:CSide');
+        Observer.Expect('[-1]|text', 'The filter "-1" is not valid for the Kind field on the LT OT Row table. ''-1'' is not an option. The existing options are: First Cap,Seventh Cap,Nine,Extra Cap');
+        Observer.Expect('[-1]|code', 'Filter:CSide');
+        Observer.Expect('[9]', 'ok|count=0|filter=Nine');
+        Observer.Expect('[ ]', 'ok|count=3|filter=');
+        Observer.Expect('['' '']|text', 'The filter "'' ''" is not valid for the Kind field on the LT OT Row table. '' '' is not an option. The existing options are: First Cap,Seventh Cap,Nine,Extra Cap');
+        Observer.Expect('['' '']|code', 'Filter:CSide');
         Observer.Verify();
     end;
 
