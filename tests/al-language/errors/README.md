@@ -6,8 +6,8 @@ Error, asserterror, ErrorInfo, collected errors, GetLastError*, TryFunction and 
 
 - (area folder itself): 59 AL files that are about the area as a whole or were not given a topic yet.
 - `error-texts/`: the texts of runtime errors (14 AL files).
-- `errorinfo/`: ErrorInfo and error notifications (13 AL files).
-- `last-error/`: GetLastError* and call stacks (19 AL files).
+- `../datatypes/errorinfo/addaction/`, `../datatypes/errorinfo/data-type/`, `../datatypes/errorinfo/errortype/`, `../datatypes/secrettext/data-type/`, `../datatypes/dialog/data-type/`, `../datatypes/notification/data-type/`, `../datatypes/notification/setdata/`, `../datatypes/errorinfo/dataclassification/`, `../datatypes/errorinfo/callstack/`, `../objects/table/system-fields/`: ErrorInfo and error notifications (13 AL files).
+- `../datatypes/system/getlasterrortext/`, `../datatypes/record/fielderror/`, `../datatypes/system/data-type/`, `../error-handling/tryfunction/`, `../datatypes/report/run/`, `../datatypes/record/findset/`, `../datatypes/errorinfo/callstack/`, `../datatypes/page/runmodal/`, `../datatypes/record/testfield/`, `../datatypes/record/insert/`, `../datatypes/page/data-type/`, `../datatypes/record/data-type/`, `../datatypes/codeunit/run/`, `../events/eventsubscriber/`: GetLastError* and call stacks (19 AL files).
 - `tryfunction/`: the result of a TryFunction declared in an extension object (1 AL file).
 
 A new topic gets a line here in the same pull request (standing rule 8 in CONTRIBUTING.md).
@@ -28,7 +28,7 @@ A new topic gets a line here in the same pull request (standing rule 8 in CONTRI
 ## Other apps
 
 - Same area in other apps (only what cannot compile in the Cloud app): none.
-- Must-not-compile cases (7, in `tests/must-not-compile/cases/`, listed by `tests/must-not-compile/areas.tsv`): `0068-trigger-function-with-return-value`, `0110-getlasterrorobject-is-onprem`, `1372-tryfunction-explicit-return-value`, `1384-tryfunction-implements-interface`, `1752-tryfunction-implements-interface-method`, `1760-tryfunction-explicit-exit-value`, `6223-tryfunction-result-assigned-to-other-type`.
+- Must-not-compile cases (6, in `tests/must-not-compile/cases/`, listed by `tests/must-not-compile/areas.tsv`): `0068-trigger-function-with-return-value`, `0110-getlasterrorobject-is-onprem`, `1372-tryfunction-explicit-return-value`, `1384-tryfunction-implements-interface`, `1752-tryfunction-implements-interface-method`, `1760-tryfunction-explicit-exit-value`.
 
 ## Adding a test
 
