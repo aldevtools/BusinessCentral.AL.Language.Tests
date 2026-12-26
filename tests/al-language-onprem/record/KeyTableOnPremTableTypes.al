@@ -130,6 +130,42 @@ codeunit 98654 "LT Key OnPrem Types"
         Assert.AreEqual(4, KeyRow.Count(), 'one row per declared key');
     end;
 
+    [Test]
+    procedure ExternalSql_Ref_CountsNoSystemIdKey()
+    var
+        TempRec: Record "LT Key OnPrem ExternalSql" temporary;
+        Ref: RecordRef;
+    begin
+        Ref.GetTable(TempRec);
+        Assert.AreEqual(4, Ref.KeyCount(), 'KeyCount');
+        asserterror Ref.CurrentKeyIndex(5);
+        Assert.ExpectedErrorCode('DB:KeyNotFound');
+    end;
+
+    [Test]
+    procedure Exchange_Ref_CountsNoSystemIdKey()
+    var
+        TempRec: Record "LT Key OnPrem Exchange" temporary;
+        Ref: RecordRef;
+    begin
+        Ref.GetTable(TempRec);
+        Assert.AreEqual(4, Ref.KeyCount(), 'KeyCount');
+        asserterror Ref.CurrentKeyIndex(5);
+        Assert.ExpectedErrorCode('DB:KeyNotFound');
+    end;
+
+    [Test]
+    procedure Graph_Ref_CountsNoSystemIdKey()
+    var
+        TempRec: Record "LT Key OnPrem Graph" temporary;
+        Ref: RecordRef;
+    begin
+        Ref.GetTable(TempRec);
+        Assert.AreEqual(4, Ref.KeyCount(), 'KeyCount');
+        asserterror Ref.CurrentKeyIndex(5);
+        Assert.ExpectedErrorCode('DB:KeyNotFound');
+    end;
+
     local procedure AssertKey(TableNo: Integer; KeyNo: Integer; ExpectedKey: Text; ExpectedSumIndexFields: Text)
     var
         KeyRow: Record "Key";
