@@ -47,7 +47,7 @@ page 89761 "PGC ShowMand Card"
 
                 trigger OnValidate()
                 begin
-                    VarMand := Rec.Needs;
+                    VarVal := Rec.Needs;
                 end;
             }
             field(QtyCtl; Rec.Qty) { ApplicationArea = All; }
@@ -66,6 +66,9 @@ page 89761 "PGC ShowMand Card"
             field(NeverCtl; VarText) { ApplicationArea = All; ShowMandatory = VarNever; }
             field(VarSrcCtl; VarText2) { ApplicationArea = All; ShowMandatory = VarMand; }
             field(HiddenCtl; VarText3) { ApplicationArea = All; Visible = false; ShowMandatory = VarMand; }
+            field(ActCtl; VarText4) { ApplicationArea = All; ShowMandatory = VarAct; }
+            field(ValCtl; VarText5) { ApplicationArea = All; ShowMandatory = VarVal; }
+            field(OvrCtl; VarText6) { ApplicationArea = All; ShowMandatory = VarMand; }
         }
     }
 
@@ -91,13 +94,22 @@ page 89761 "PGC ShowMand Card"
                     Rec.Needs := not Rec.Needs;
                 end;
             }
+            action(SetAct)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    VarAct := true;
+                end;
+            }
             action(UpdateAct)
             {
                 ApplicationArea = All;
 
                 trigger OnAction()
                 begin
-                    VarMand := not VarMand;
+                    VarMand := not Rec.Needs;
                     CurrPage.Update(false);
                 end;
             }
@@ -127,6 +139,11 @@ page 89761 "PGC ShowMand Card"
         VarText: Text[30];
         VarText2: Text[30];
         VarText3: Text[30];
+        VarText4: Text[30];
+        VarText5: Text[30];
+        VarText6: Text[30];
+        VarAct: Boolean;
+        VarVal: Boolean;
 }
 
 page 89762 "PGC ShowMand List"
@@ -141,6 +158,7 @@ page 89762 "PGC ShowMand List"
             repeater(Lines)
             {
                 field(NoCtl; Rec."No.") { ApplicationArea = All; }
+                field(NeedsCtl; Rec.Needs) { ApplicationArea = All; }
                 field(VarCtl; Rec.A) { ApplicationArea = All; ShowMandatory = VarMand; }
                 field(NotCtl; Rec.D) { ApplicationArea = All; ShowMandatory = not VarMand; }
                 field(RecCtl; Rec.E) { ApplicationArea = All; ShowMandatory = Rec.Needs; }
@@ -192,6 +210,7 @@ page 89763 "PGC ShowMand Lines"
             repeater(Lines)
             {
                 field(NoCtl; Rec."No.") { ApplicationArea = All; }
+                field(NeedsCtl; Rec.Needs) { ApplicationArea = All; }
                 field(VarCtl; Rec.A) { ApplicationArea = All; ShowMandatory = VarMand; }
                 field(RecCtl; Rec.E) { ApplicationArea = All; ShowMandatory = Rec.Needs; }
             }
@@ -225,6 +244,7 @@ pageextension 89765 "PGC ShowMand Card Ext" extends "PGC ShowMand Card"
     layout
     {
         modify(QtyCtl) { ShowMandatory = ExtMand; }
+        modify(OvrCtl) { ShowMandatory = not ExtMand; }
         addlast(Content)
         {
             field(ExtCtl; ExtText) { ApplicationArea = All; ShowMandatory = ExtMand; }
@@ -320,6 +340,7 @@ codeunit 89766 "PGC ShowMand Tests"
         Read('needsFalse', Card);
         Card.QtyCtl.SetValue(5);
         Read('qty5', Card);
+        Card.NeedsCtl.SetValue(true);
         Card.VarCtl.SetValue('filled');
         Read('filled', Card);
         Card.VarCtl.SetValue('');
@@ -340,10 +361,12 @@ codeunit 89766 "PGC ShowMand Tests"
         Read('toggleVar', Card);
         Card.ToggleVar.Invoke();
         Read('toggleVar2', Card);
-        Card.ToggleRec.Invoke();
-        Read('toggleRec', Card);
         Card.UpdateAct.Invoke();
         Read('update', Card);
+        Card.ToggleRec.Invoke();
+        Read('toggleRec', Card);
+        Card.SetAct.Invoke();
+        Read('setAct', Card);
         Card.GoToKey('A');
         Read('A', Card);
         Card.Close();
@@ -375,7 +398,8 @@ codeunit 89766 "PGC ShowMand Tests"
         Initialize();
         Card.OpenEdit();
         Card.GoToKey('B');
-        Card.ToggleVar.Invoke();
+        Card.SetAct.Invoke();
+        Read('set', Card);
         Card.Close();
         Card.OpenEdit();
         Read('reopenFirst', Card);
@@ -442,6 +466,22 @@ codeunit 89766 "PGC ShowMand Tests"
         ReadList('A', List);
         List.ToggleVar.Invoke();
         ReadList('toggle', List);
+        List.Next();
+        ReadList('toggleNext', List);
+        List.Previous();
+        ReadList('togglePrev', List);
+        List.GoToKey('B');
+        List.NeedsCtl.SetValue(true);
+        ReadList('setB', List);
+        List.GoToKey('A');
+        ReadList('afterSetA', List);
+        List.GoToKey('B');
+        ReadList('afterSetB', List);
+        List.Last();
+        List.New();
+        ReadList('new', List);
+        List.GoToKey('A');
+        ReadList('leftNew', List);
         List.Close();
         Observer.Finish();
     end;
@@ -479,6 +519,13 @@ codeunit 89766 "PGC ShowMand Tests"
         ReadPart('A', Host);
         Host.Lines.Last();
         ReadPart('last', Host);
+        Host.Lines.GoToKey('B');
+        Host.Lines.NeedsCtl.SetValue(true);
+        ReadPart('setB', Host);
+        Host.Lines.GoToKey('A');
+        ReadPart('afterSetA', Host);
+        Host.Lines.New();
+        ReadPart('new', Host);
         Host.Close();
         Observer.Finish();
     end;
@@ -534,13 +581,14 @@ codeunit 89766 "PGC ShowMand Tests"
             Observer.Observe(Name + ' hid', Text1);
     end;
 
-    // Order: VarCtl, NotCtl, RecCtl, CmpCtl, AndCtl, CurrCtl, OpenCtl, NeverCtl, VarSrcCtl.
+    // Order: VarCtl, NotCtl, RecCtl, CmpCtl, AndCtl, CurrCtl, OpenCtl, NeverCtl, VarSrcCtl, ActCtl, ValCtl.
     [TryFunction]
     local procedure TryReadMain(var Card: TestPage "PGC ShowMand Card"; var Result: Text)
     begin
         Result := YN(Card.VarCtl.ShowMandatory()) + YN(Card.NotCtl.ShowMandatory()) + YN(Card.RecCtl.ShowMandatory()) +
             YN(Card.CmpCtl.ShowMandatory()) + YN(Card.AndCtl.ShowMandatory()) + YN(Card.CurrCtl.ShowMandatory()) +
-            YN(Card.OpenCtl.ShowMandatory()) + YN(Card.NeverCtl.ShowMandatory()) + YN(Card.VarSrcCtl.ShowMandatory());
+            YN(Card.OpenCtl.ShowMandatory()) + YN(Card.NeverCtl.ShowMandatory()) + YN(Card.VarSrcCtl.ShowMandatory()) +
+            YN(Card.ActCtl.ShowMandatory()) + YN(Card.ValCtl.ShowMandatory());
     end;
 
     // Order: SibCtl, SibTrueCtl, SibTrueVarCtl, SibFalseCtl, SibFalseVarCtl.
@@ -551,11 +599,11 @@ codeunit 89766 "PGC ShowMand Tests"
             YN(Card.SibFalseCtl.ShowMandatory()) + YN(Card.SibFalseVarCtl.ShowMandatory());
     end;
 
-    // Order: QtyCtl (extension modify), ExtCtl (extension control).
+    // Order: QtyCtl (modify adds), ExtCtl (extension control), OvrCtl (modify replaces).
     [TryFunction]
     local procedure TryReadExtension(var Card: TestPage "PGC ShowMand Card"; var Result: Text)
     begin
-        Result := YN(Card.QtyCtl.ShowMandatory()) + YN(Card.ExtCtl.ShowMandatory());
+        Result := YN(Card.QtyCtl.ShowMandatory()) + YN(Card.ExtCtl.ShowMandatory()) + YN(Card.OvrCtl.ShowMandatory());
     end;
 
     [TryFunction]
