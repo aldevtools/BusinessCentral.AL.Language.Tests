@@ -10,7 +10,9 @@ codeunit-coverage.py, so the loop that is tested is the loop the nightly runs. W
   * the extra run of a codeunit that checks the test runner is not merged a second time;
   * the results of every finished call are on disk when the job is cut off during the next call (time limit);
   * an error in the first app does not keep the second app from running, and the step still ends red;
-  * no call loads the test codeunits of the corpus app before it sets its range.
+  * no call loads the test codeunits of the corpus app before it sets its range;
+  * a call holds the codeunits of one test runner: those of the plan first, then the others under 130450, as on the Linux legs.
+The step "Plan the test runners" runs with the real test-runners.py and a small classifier in the place of bc-linux's.
 The plan step runs with the real scripts over a small app: shard borders that do not fit its test files fail the step. The real
 .github/nightly-windows/shards.json must fit the real test files (.github/nightly-windows/check-shards.py).
 """
@@ -43,10 +45,11 @@ function Start-Sleep { param([int]$Seconds) }
 function Import-Clixml { param($Path) 'credential' }
 function Run-TestsInBcContainer {
   param($containerName, $credential, $extensionId, $testCodeunitRange, $interactionTimeout, $culture, $timezone,
-        $XUnitResultFileName, $AzureDevOps, $GitHubActions, [switch]$detailed, [switch]$returnTrueIfAllPassed)
+        $testRunnerCodeunitId, $XUnitResultFileName, $AzureDevOps, $GitHubActions, [switch]$detailed, [switch]$returnTrueIfAllPassed)
   $script:calls++
   "$testCodeunitRange" | Out-File $env:FAKE_CALLS -Append -Encoding utf8
   "$extensionId" | Out-File "$env:FAKE_CALLS.ext" -Append -Encoding utf8
+  "$testRunnerCodeunitId" | Out-File "$env:FAKE_CALLS.runner" -Append -Encoding utf8
   if ($script:calls -eq $plan.kill_call) { [Environment]::Exit(9) }
   if ($plan.dead_after -ge 0 -and $script:calls -gt $plan.dead_after) { throw 'fake: no connection' }
   $reported = @()
@@ -76,6 +79,7 @@ print(json.dumps({'tests': plan['tests'], 'foreign': [999], 'no_methods': [], 'n
 
 
 ONPREM = []  # what al-language-onprem reported in the last run()
+RUNNERS = []  # the test runner of every call of the last run()
 
 
 def check(cond, label):
@@ -99,8 +103,9 @@ def step_script(text, name):
     return "\n".join(body)
 
 
-def run(script, tests, stoppers=(), dead_after=-1, stray_call=0, stray=0, kill_call=0, shard="2"):
-    """Runs the step. Returns (exit code, log, range filter of every call, reported ids, runner stop ids, ABORTED value)."""
+def run(script, tests, stoppers=(), dead_after=-1, stray_call=0, stray=0, kill_call=0, shard="2", own=()):
+    """Runs the step. Returns (exit code, log, range filter of every call, reported ids, runner stop ids, ABORTED value).
+    `own`: the codeunits the plan gives the runner 97934."""
     with tempfile.TemporaryDirectory() as tmp:
         tmp = Path(tmp)
         ws = tmp / "ws"
@@ -118,6 +123,8 @@ def run(script, tests, stoppers=(), dead_after=-1, stray_call=0, stray=0, kill_c
         (tmp / "bin/python").symlink_to(sys.executable)
         (tmp / "plan.json").write_text(json.dumps({"tests": list(tests), "stoppers": list(stoppers), "dead_after": dead_after,
                                                    "stray_call": stray_call, "stray": stray, "kill_call": kill_call}))
+        (tmp / "test-runners.json").write_text(json.dumps({"tests/al-language": {"runner": 97934, "codeunits": list(own)},
+                                                           "tests/al-language-onprem": {"runner": 97934, "codeunits": []}}))
         # As GitHub runs a `shell: pwsh` step. The fake module goes first on the module path in the script itself: pwsh puts the
         # user's own modules before the value it inherits, and a real BcContainerHelper may be installed there.
         (tmp / "step.ps1").write_text(f"$env:PSModulePath = '{tmp / 'modules'}{os.pathsep}' + $env:PSModulePath\n"
@@ -135,6 +142,8 @@ def run(script, tests, stoppers=(), dead_after=-1, stray_call=0, stray=0, kill_c
         calls = (tmp / "calls").read_text(encoding="utf-8-sig").split()
         extensions = set((tmp / "calls.ext").read_text(encoding="utf-8-sig").split())
         check(extensions == {"al-language-support"}, f"every call names the app without test codeunits: {extensions}")
+        runners = tmp / "calls.runner"
+        RUNNERS[:] = runners.read_text(encoding="utf-8-sig").split() if runners.exists() else []
         onprem = ws / "xunit-al-language-onprem.xml"
         ONPREM[:] = [int(a.get("name").split()[0]) for a in ET.parse(onprem).getroot()] if onprem.exists() else []
         reported, stops = [], []
@@ -169,6 +178,42 @@ def plan(script, borders, app="tests/al-language"):
         out = (tmp / "output").read_text() if (tmp / "output").exists() else ""
         shards = re.findall(r"^shards=(.*)$", out, re.M)
         return p.returncode, p.stdout + p.stderr, [s["range"] for s in json.loads(shards[0])] if shards else None
+
+
+FAKE_CLASSIFIER = """import json, sys
+args = sys.argv[1:]
+assert args[1:] == ['--api-page-source', 'tests/al-language-support', '--define', DEFINE, '--format', 'json'], args
+print(json.dumps({'hub': [] if 'empty' in args[0] else [50000, 50020], 'websocket': [50010], 'unmatched': []}))
+"""
+
+
+def runner_plan(script, version, pins=("a" * 40, "a" * 40), app="tests/al-language"):
+    """Runs the steps that pin bc-linux and plan the test runners. Returns (exit code, log, commit, plan)."""
+    with tempfile.TemporaryDirectory() as tmp:
+        tmp = Path(tmp)
+        (tmp / ".github/workflows").mkdir(parents=True)
+        (tmp / ".github/workflows/bc-leg.yml").write_text("".join(f'      bc_linux_ref:           "{p}"\n' for p in pins))
+        shutil.copytree(ROOT / ".github/nightly-windows", tmp / ".github/nightly-windows")
+        (tmp / ".bc-linux/scripts").mkdir(parents=True)
+        define = ",".join(f"BC{v}PLUS" for v in (27, 28, 29) if v <= int(version.split(".")[0]))
+        (tmp / ".bc-linux/scripts/classify-handler-codeunits.py").write_text(FAKE_CLASSIFIER.replace("DEFINE", repr(define)))
+        (tmp / "step.ps1").write_text(f"function python {{ & '{sys.executable}' @args }}\n$ErrorActionPreference = 'stop'\n" +
+                                      "\n".join(script).replace("tests/al-language'", app + "'") + "\nexit $LASTEXITCODE\n")
+        p = subprocess.run(["pwsh", "-NoProfile", "-NonInteractive", "-File", str(tmp / "step.ps1")], cwd=tmp, stdin=subprocess.DEVNULL,
+                           env=dict(os.environ, BC_VERSION=version, RUNNER_TEMP=str(tmp), GITHUB_OUTPUT=str(tmp / "output")),
+                           capture_output=True, text=True, timeout=300)
+        out = (tmp / "output").read_text(encoding="utf-8-sig") if (tmp / "output").exists() else ""
+        plan_file = tmp / "test-runners.json"
+        return p.returncode, p.stdout + p.stderr, out.strip(), json.loads(plan_file.read_text()) if plan_file.exists() else None
+
+
+def runner_app():
+    """The small app of the nightly: no object of the corpus has its ids, and the plan names its dispatcher."""
+    app = ROOT / ".github/nightly-windows/test-runners"
+    objects = dict(re.findall(r'(?m)^codeunit (\d+) "([^"]+)"', "\n".join(f.read_text() for f in sorted(app.rglob("*.al")))))
+    check(sorted(objects) == ["97934", "97935"], f"two codeunits: {objects}")
+    p = subprocess.run(["git", "grep", "-nE", r"^\s*codeunit\s+(97934|97935)\b", "--", "tests"], cwd=ROOT, capture_output=True, text=True)
+    check(not p.stdout, f"the corpus uses neither id: {p.stdout}")
 
 
 def container_apps():
@@ -256,6 +301,35 @@ def main():
     rc, log, calls, reported, stops, aborted = run(script, range(1, 9), stray_call=1, stray=50, shard="1")
     check(ONPREM == list(range(1, 9)), f"the second app ran: {ONPREM}")
     check(rc != 0 and "range filter was not applied" in log, f"the step is red and says why: {rc}")
+
+    print("two test runners")
+    rc, log, calls, reported, stops, aborted = run(script, range(1, 9), own=(2, 3, 6, 77))
+    check((rc, sorted(reported)) == (0, list(range(1, 9))), f"every codeunit once: {rc} {reported}")
+    check(list(zip(RUNNERS, calls)) == [("97934", "2..3|6"), ("130450", "1|4..5|7..8")],
+          f"the codeunits of the plan first, then the others under 130450: {list(zip(RUNNERS, calls))}")
+
+    print("two test runners, three stops in a row across the change of the runner")
+    rc, log, calls, reported, stops, aborted = run(script, range(1, 9), stoppers=(6, 1, 4), own=(2, 3, 6))
+    check((rc, sorted(reported), stops) == (0, [2, 3, 5, 7, 8], [6, 1, 4]), f"the run goes on: {rc} {reported} {stops}")
+    check(("97934", "2") in zip(RUNNERS, calls), f"the check uses the runner codeunit 2 reported under: {list(zip(RUNNERS, calls))}")
+
+    print("no codeunit in the plan")
+    rc, log, calls, reported, stops, aborted = run(script, range(1, 9))
+    check(RUNNERS == ["130450"], f"everything under 130450: {RUNNERS}")
+
+    print("the plan of the test runners")
+    text = WORKFLOW.read_text(encoding="utf-8")
+    steps = [step_script(text, "Read the bc-linux commit of the Linux legs"), step_script(text, "Plan the test runners")]
+    for version, own in (("27.5", []), ("28.4", [50000, 50020]), ("29.0", [50000, 50020])):
+        rc, log, commit, got = runner_plan(steps, version)
+        check((rc, commit) == (0, "ref=" + "a" * 40), f"BC {version}: green, the commit of bc-leg.yml: {rc} {commit} {log.strip()[-300:]}")
+        check(got == {a: {"runner": 97934, "codeunits": own} for a in ("tests/al-language", "tests/al-language-onprem")}, f"BC {version}: {got}")
+    for pins in ((), ("a" * 40, "b" * 40)):
+        rc, log, commit, got = runner_plan(steps[:1], "28.4", pins)
+        check(rc != 0 and not commit and "bc_linux_ref" in log, f"{len(set(pins))} commits in bc-leg.yml: red: {rc} {commit}")
+    rc, log, commit, got = runner_plan(steps, "28.4", app="tests/empty")
+    check(rc != 0 and got is None and "tests/empty" in log, f"no codeunit for the platform's runner: red: {rc} {got} {log.strip()[-200:]}")
+    runner_app()
 
     print("the plan of the shards")
     script = step_script(WORKFLOW.read_text(encoding="utf-8"), PLAN_STEP)

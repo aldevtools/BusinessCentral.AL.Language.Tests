@@ -245,6 +245,28 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      # Every test codeunit runs under the test runner the Linux legs use for it (.github/nightly-windows/test-runners.py). Before the
+      # container, so that a plan that cannot be made stops the job in its first minutes.
+      - name: Read the bc-linux commit of the Linux legs
+        id: bc_linux
+        run: |
+          python .github/nightly-windows/test-runners.py pin | Tee-Object -FilePath $env:GITHUB_OUTPUT -Append
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - uses: actions/checkout@v4
+        with:
+          repository: aldevtools/MsDyn365Bc.On.Linux
+          ref: ${{ steps.bc_linux.outputs.ref }}
+          path: .bc-linux
+          sparse-checkout: scripts
+
+      - name: Plan the test runners
+        run: |
+          python .github/nightly-windows/test-runners.py plan --major ($env:BC_VERSION -split '\.')[0] `
+            --classifier '.bc-linux/scripts/classify-handler-codeunits.py' --out "$env:RUNNER_TEMP/test-runners.json" `
+            'tests/al-language' 'tests/al-language-onprem'
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
       - name: Prepare the BC container (docker, BcContainerHelper, container, AL compiler, encryption key, runtime)
         uses: ./.github/actions/nightly-windows-container
 
@@ -343,7 +365,8 @@ jobs:
           # published right after A, before B, as in ci.yml (subscriber order of apps that do not depend on each other).
           # From XApp O on the order is that of ci.yml, with no other app in between: every app published after XApp A adds an
           # install session that IeInstallSessionTests.al counts. Apps ci.yml does not publish go before XApp O.
-          $apps = @('tests/al-language-internals-fixture', 'tests/al-language-twin-alpha', 'tests/al-language-twin-beta',
+          # The first app holds the test runners of the nightly, not a corpus app.
+          $apps = @('.github/nightly-windows/test-runners', 'tests/al-language-internals-fixture', 'tests/al-language-twin-alpha', 'tests/al-language-twin-beta',
                     'tests/al-language-twin-gamma', 'tests/al-language-twin-delta', 'tests/al-language-twin-ext', 'tests/al-language-tx-t',
                     'tests/al-language-tx-s1', 'tests/al-language-tx-s2', 'tests/al-language-tx-e', 'tests/al-language-tx-sub',
                     'tests/al-language-tx-r', 'tests/al-language-tx-q', 'tests/al-language-tx-w', 'tests/al-language-tx-v',
@@ -438,7 +461,7 @@ jobs:
           # formatting. If this build of BcContainerHelper cannot pin it, stop: an unpinned run
           # would report those three as BC divergences on any European-defaulting image.
           $rt = Get-Command Run-TestsInBcContainer
-          foreach ($p in 'culture', 'timezone', 'testCodeunitRange', 'interactionTimeout') {
+          foreach ($p in 'culture', 'timezone', 'testCodeunitRange', 'testRunnerCodeunitId', 'interactionTimeout') {
             if (-not $rt.Parameters.ContainsKey($p)) {
               throw "Run-TestsInBcContainer has no -$p parameter in BcContainerHelper $env:BCCH_VERSION. Refusing to run with an undeclared session $p."
             }
@@ -455,6 +478,7 @@ jobs:
           # BcContainerHelper uses its older test loop.
           $emptyExtensionId = (Get-Content (Join-Path $env:GITHUB_WORKSPACE 'tests/al-language-support/app.json') -Raw | ConvertFrom-Json).id
           $problems = @()
+          $runnerPlan = Get-Content (Join-Path $env:RUNNER_TEMP 'test-runners.json') -Raw | ConvertFrom-Json
 
           # "a..b|c..d" over $ids, split wherever a $blocked id lies between two neighbours.
           function ConvertTo-RangeFilter([int[]]$ids, [int[]]$sortedBlocked) {
@@ -484,10 +508,10 @@ jobs:
           }
 
           # One call of the test runner. Returns the error text for a codeunit that gets no result from this call.
-          function Invoke-TestRunner([string]$extensionId, [string]$filter, [string]$file, [string]$what) {
+          function Invoke-TestRunner([int]$runner, [string]$extensionId, [string]$filter, [string]$file, [string]$what) {
             try {
               Run-TestsInBcContainer -containerName $c -credential $cred `
-                -extensionId $extensionId -testCodeunitRange $filter `
+                -extensionId $extensionId -testCodeunitRange $filter -testRunnerCodeunitId "$runner" `
                 -interactionTimeout ([timespan]::FromMinutes(10)) `
                 -culture $env:CULTURE -timezone $env:TIMEZONE `
                 -XUnitResultFileName $file -AzureDevOps 'no' -GitHubActions 'no' `
@@ -526,6 +550,13 @@ jobs:
             $blockedBase = [System.Collections.Generic.HashSet[int]]::new()
             foreach ($i in @($info.foreign) + @($info.no_methods)) { [void]$blockedBase.Add([int]$i) }
             Write-Host ("{0}: {1} test codeunits expected ({2}..{3})" -f $s.name, $expected.Count, $expected[0], $expected[-1])
+            # A call holds the codeunits of one test runner: first those of the plan, then the others under 130450. The Linux legs
+            # run them in this order too, and some codeunits read what an earlier one left (HubLegOrder.al, OnRunDeleteCarry.al).
+            $own = $runnerPlan.($s.folder)
+            if (-not $own) { throw "$($s.name): the plan of the test runners does not name $($s.folder)." }
+            $ownIds = [System.Collections.Generic.HashSet[int]]::new([int[]]@($own.codeunits))
+            $runnerOf = { param([int]$id) if ($ownIds.Contains($id)) { $own.runner } else { 130450 } }
+            $expected = @($expected | Where-Object { $ownIds.Contains($_) }) + @($expected | Where-Object { -not $ownIds.Contains($_) })
             "$($s.name)=$($app.FullName)" | Out-File (Join-Path $env:RUNNER_TEMP 'suite-apps.txt') -Append -Encoding utf8
 
             $out = Join-Path $env:GITHUB_WORKSPACE "xunit-$($s.name).xml"
@@ -549,14 +580,15 @@ jobs:
               $call++
               if ($call -gt 200) { Write-Host "::warning::$($s.name): stopped after 200 test runner calls"; break }
               $size = if ($stopperAlone) { 1 } else { $chunkSize }
-              $chunk = @($remaining | Select-Object -First $size)
+              $runner = & $runnerOf $remaining[0]
+              $chunk = @($remaining | Select-Object -First $size | Where-Object { (& $runnerOf $_) -eq $runner })
               $chunkSet = [System.Collections.Generic.HashSet[int]]::new([int[]]$chunk)
               $blocked = [System.Collections.Generic.HashSet[int]]::new($blockedBase)
               foreach ($i in $all) { if (-not $chunkSet.Contains($i)) { [void]$blocked.Add($i) } }
               $filter = ConvertTo-RangeFilter $chunk ([int[]]@($blocked | Sort-Object))
               $part = Join-Path $partsDir ("part-{0:d3}.xml" -f $call)
-              Write-Host ("call {0}: {1} codeunit(s) from {2}, filter {3}" -f $call, $chunk.Count, $chunk[0], $filter)
-              $lastError = Invoke-TestRunner $emptyExtensionId $filter $part "$($s.name) (call $call, from $($chunk[0]))"
+              Write-Host ("call {0}: {1} codeunit(s) from {2} under {3}, filter {4}" -f $call, $chunk.Count, $chunk[0], $runner, $filter)
+              $lastError = Invoke-TestRunner $runner $emptyExtensionId $filter $part "$($s.name) (call $call, from $($chunk[0]))"
               $got = Get-ReportedIds $part
               $outside = @($got | Where-Object { -not $chunkSet.Contains($_) })
               if ($outside.Count) {
@@ -609,7 +641,7 @@ jobs:
                   if ($checkId) {
                     Write-Host "$abortedInARow codeunits in a row reported nothing; checking the test runner with codeunit $checkId, which reported before (result not merged)"
                     $checkPart = Join-Path $partsDir ("check-{0:d3}.xml" -f $call)
-                    [void](Invoke-TestRunner $emptyExtensionId "$checkId" $checkPart "$($s.name) (check after call $call, codeunit $checkId)")
+                    [void](Invoke-TestRunner (& $runnerOf $checkId) $emptyExtensionId "$checkId" $checkPart "$($s.name) (check after call $call, codeunit $checkId)")
                     $works = (Get-ReportedIds $checkPart).Contains($checkId)
                   }
                   if (-not $works) { $stop = "$($s.name): $abortedInARow codeunits in a row reported nothing ($($aborted[-3..-1] -join ', ')); the test runner is not working. Last error above."; break }
