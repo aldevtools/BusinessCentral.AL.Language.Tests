@@ -8,7 +8,7 @@
 // UseResponseCookies, AddCertificate) on a handle taken before and after; Add then Remove; Add then Clear; Content-Type removed and re-added;
 // a standalone content after one WriteFrom(Text), after two, after WriteFrom(InStream), after WriteFrom then Clear, a copy of a written content;
 // a secret content; a content after ReadAs; Request.Content := C; the response of a failed call; a text write on Request.Content after the request was sent.
-// Handler-written responses are in tests/al-language-onprem/http/HttpHandlerResponseShapes.al.
+// Handler-written responses are in tests/al-language-onprem/testing/handlers/httpclienthandler/HttpHandlerResponseShapes.al.
 // BC versions: 27, 28, 29 (the failed-call cells are BC28PLUS: on 27.5 the tier asks the outbound-request approval prompt, see LtDaSendFailure.al).
 // Correction (bc-linux #268): a Windows sandbox container does show the outbound-request approval prompt (Windows nightly, BC 28.4 sandbox);
 //   the 'never shows it' finding came from an onprem tier. Under LT_HELD_BCLINUX_HTTP_PROMPT (the Windows nightly on sandbox artifacts) the tests

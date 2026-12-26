@@ -1,4 +1,4 @@
-// Cross-app fixture D for the long list open probes (al-language/pages/long-list-open/LongOpenXApp.al): a page extension of the list page of app A.
+// Cross-app fixture D for the long list open probes (tests/al-language/datatypes/testpage/openview/LongOpenXApp.al): a page extension of the list page of app A.
 pageextension 86540 "LOF XD Ext" extends "LOF XA List"
 {
     layout

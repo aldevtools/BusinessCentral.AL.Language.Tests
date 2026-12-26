@@ -225,7 +225,7 @@ def decisions():
     # every `BC ` job of the earlier run counts, not only the required ones
     legs = {n: 'success' for n in BC}
     extra = {'BC Install Session 29.0 / test': 'success', 'BC WebService 29.0': 'success', 'BC HttpsUrls 28.5 / shard 1 of 1 / test': 'success'}
-    inner = {'BC 29.0 / slim_check': 'skipped', 'BC 29.0 / drop_slim_results': 'skipped', 'BC 29.0 / slim shard ${{ matrix.shard.n }}': 'skipped',
+    inner = {'BC 29.0 / slim_check': 'skipped', 'BC 29.0 / list_slim_results': 'skipped', 'BC 29.0 / slim shard ${{ matrix.shard.n }}': 'skipped',
              'BC GetUrl Bounds 29.0 / base_plan': 'skipped'}
     api = Fake(compares=cmp_([('x.md', 'modified')]), jobs={1: {**legs, **extra, **inner}})
     check('all legs green, the slim jobs of a leg skipped: skip', decide(api)[0], decide(api)[1])

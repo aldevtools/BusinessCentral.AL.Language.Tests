@@ -1,6 +1,6 @@
 // Objects of cross-app fixture A for the TransferFields probe with a field declared ObsoleteState = Removed in another app
 // (al-runner issue 6924: a partner suite transfers a removed Base Application field into a live field of its own table).
-// Tests: tests/al-language/record/transferfields-cross-app/TransferFieldsRemovedCrossApp.al.
+// Tests: tests/al-language/datatypes/record/transferfields/TransferFieldsRemovedCrossApp.al.
 //   95840: source with a removed Boolean field 2.
 //   95841 and 95842: targets with a removed field 2 (Boolean, Code[5]).
 //   95843 and 95844: source and target without the field; fixture B extends them with a removed field 95840 (a field of a table extension).
