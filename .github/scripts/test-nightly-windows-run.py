@@ -171,6 +171,34 @@ def plan(script, borders, app="tests/al-language"):
         return p.returncode, p.stdout + p.stderr, [s["range"] for s in json.loads(shards[0])] if shards else None
 
 
+def container_apps():
+    """The app set of the container: the Linux legs' set has no Tests-TestLibraries (ci.yml, job test-testlibraries)."""
+    print("the apps of the container")
+    text = (ROOT / ".github/actions/nightly-windows-container/action.yml").read_text(encoding="utf-8")
+    check(re.search(r"(?m)^\s*includeTestFrameworkOnly\s*=\s*\$true", text) and
+          not re.search(r"(?m)^\s*includeTestLibrariesOnly\s*=", text), "New-BcContainer installs the test framework only")
+    m = re.search(r"(?m)^  - name: Install the System Application Test Library\n    shell: pwsh\n    run: \|\n((?:(?:      .*)?\n)+)", text)
+    check(m, "one step installs the System Application Test Library")
+    if not m:
+        return
+    # A stand-in for a container: `apps` are installed before the step runs.
+    fake = """function Invoke-ScriptInBcContainer { 'C:\\Applications\\x\\Microsoft_System Application Test Library.app' }
+function Publish-BcContainerApp { param($containerName, $appFile, $scope, [switch]$skipVerification, [switch]$sync, [switch]$install)
+  if ($install) { $script:apps += [IO.Path]::GetFileNameWithoutExtension(($appFile -split '\\\\')[-1]) -replace '^Microsoft_' } }
+function Get-BcContainerAppInfo { param($containerName, [switch]$tenantSpecificProperties)
+  $script:apps | ForEach-Object { [pscustomobject]@{ Name = $_; IsInstalled = $tenantSpecificProperties.IsPresent } } }
+function Import-Module { }
+"""
+    for apps, ok in (("'Test Runner'", True), ("'Test Runner', 'Tests-TestLibraries'", False)):
+        with tempfile.TemporaryDirectory() as d:
+            step = Path(d) / "step.ps1"
+            step.write_text(f"$apps = @({apps})\n{fake}" + re.sub(r"(?m)^      ", "", m.group(1)))
+            p = subprocess.run(["pwsh", "-NoProfile", "-NonInteractive", "-Command", f". '{step}'"], stdin=subprocess.DEVNULL,
+                               env=dict(os.environ, CONTAINER_NAME="c"), capture_output=True, text=True, timeout=300)
+        log = p.stdout + p.stderr
+        check((p.returncode == 0) == ok, f"installed before: {apps}: the step is {'green' if ok else 'red'}: {log.strip()[-300:]}")
+
+
 def main():
     if not shutil.which("pwsh"):
         sys.exit("pwsh is not installed: the step cannot be tested")
@@ -249,6 +277,7 @@ def main():
         spans = cs.CS.app_spans(conf, "tests/al-language", major)
         bad = cs.problems([{"n": i + 1, "range": cs.CS.fmt([s])} for i, s in enumerate(spans)], files)
         check(not bad, f"BC {major}: {len(spans)} shards fit the test files: {bad}")
+    container_apps()
 
     if FAILURES:
         sys.exit(f"{FAILURES} check(s) failed")

@@ -209,7 +209,7 @@ runs:
         updateHosts          = $true
         shortcuts            = 'None'
         includeTestToolkit   = $true      # brings the Test Runner (130450/130454/130456)
-        includeTestLibrariesOnly = $true  # ... without Microsoft's own test apps
+        includeTestFrameworkOnly = $true  # ... without Microsoft's test libraries, see "Install the System Application Test Library"
         doNotExportObjectsToText = $true
         useBestContainerOS   = $true      # match the host build so process isolation works
         isolation            = 'process'
@@ -232,6 +232,28 @@ runs:
         throw "The workspace ($env:GITHUB_WORKSPACE) is not visible inside the container. Compiling would fail with 'is not shared with the container'."
       }
       Write-Host ("workspace {0} -> {1} inside the container" -f $env:GITHUB_WORKSPACE, $mapped)
+
+  # The corpus apps of the nightly depend on the System Application Test Library, not on Tests-TestLibraries. The switch
+  # includeTestLibrariesOnly installs both. With Tests-TestLibraries installed, Microsoft's Test Runner (codeunit 130453)
+  # runs that app's codeunit 130302 before each test whose TestPermissions is not Disabled, and it lowers the session to the
+  # permission set 'D365 Full Access', which does not cover the corpus app's own tables. ci.yml keeps that app out of the
+  # corpus legs for the same reason and installs it only for tests/al-language-testlibraries (see its job test-testlibraries).
+  - name: Install the System Application Test Library
+    shell: pwsh
+    run: |
+      $ErrorActionPreference = 'Stop'
+      Import-Module BcContainerHelper -DisableNameChecking
+      $c = $env:CONTAINER_NAME
+      $appFile = @(Invoke-ScriptInBcContainer -containerName $c -scriptblock {
+        Get-ChildItem -Path 'C:\Applications' -Recurse -Filter 'Microsoft_System Application Test Library.app' | ForEach-Object FullName
+      })
+      if ($appFile.Count -ne 1) { throw "Expected one System Application Test Library in the container, found $($appFile.Count)." }
+      Publish-BcContainerApp -containerName $c -appFile ":$($appFile[0])" -skipVerification -sync -install -scope Global
+      $installed = @(Get-BcContainerAppInfo -containerName $c -tenantSpecificProperties | Where-Object IsInstalled | ForEach-Object Name)
+      if ($installed -notcontains 'System Application Test Library') { throw 'The System Application Test Library is not installed.' }
+      if ($installed -contains 'Tests-TestLibraries') {
+        throw 'Tests-TestLibraries is installed. It lowers the permissions of the corpus tests, and the Linux legs do not have it.'
+      }
 
   # ---------------------------------------------------------------------------------
   # The AL compiler: the newest one, never the container's own (owner rule 2026-10-20).
