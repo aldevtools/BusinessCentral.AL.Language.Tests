@@ -1,11 +1,11 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/properties/devenv-tablerelation-property
 //   https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/testfield/testfield-lookup-method
 // Scope: in-scope (Cloud). TestField.Lookup with a ModalPageHandler.
-// Fixtures used: Probe Observer (codeunit 69160), SH Trace (codeunit 53001); own tables 51320 to 51325, pages 51320 to 51329, 51336 and 51337, codeunit 51321
+// Fixtures used: Probe Observer (codeunit 69160), SH Trace (codeunit 53001); own tables 51320 to 51325 and 51338, pages 51320 to 51329 and 51336 to 51340, codeunit 51321
 // local object: the host page type, the control's relation and type, and the lookup list are what the cells vary
 // Area: Lookup() on a control that is bound to a page variable and has its own TableRelation and no OnLookup (al-runner issue 12008).
-// The cells with Expect carry the values BC 27.5, 28.5 and 29.0 produced alike; the Traced_, Pair_, Validate_, Held_NoRow and CodeRun_ cells
-//   are an observe round and end with Finish().
+// The cells with Expect carry the values BC 27.5, 28.5 and 29.0 produced alike; Rich_Ok2 and Handler_Error are an observe round and
+//   end with Finish().
 // BC versions: 27, 28, 29
 
 table 51320 "VLK Shade"
@@ -770,6 +770,137 @@ page 51337 "VLK More Card"
         PairRel: Code[10];
         Fails: Code[10];
         Gone: Code[10];
+}
+
+table 51338 "VLK Rich"
+{
+    DataClassification = SystemMetadata;
+    LookupPageId = "VLK Rich List";
+    DataCaptionFields = "Code", Name;
+
+    fields
+    {
+        field(1; "Code"; Code[10]) { DataClassification = SystemMetadata; }
+        field(2; Name; Text[30]) { DataClassification = SystemMetadata; }
+        field(3; Indent; Integer) { DataClassification = SystemMetadata; }
+    }
+
+    keys
+    {
+        key(PK; "Code") { Clustered = true; }
+    }
+}
+
+page 51338 "VLK Rich Card"
+{
+    PageType = Card;
+    SourceTable = "VLK Rich";
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            field("Code"; Rec."Code") { ApplicationArea = All; }
+        }
+    }
+}
+
+page 51339 "VLK Rich List"
+{
+    PageType = List;
+    SourceTable = "VLK Rich";
+    ApplicationArea = All;
+    UsageCategory = None;
+    CardPageId = "VLK Rich Card";
+    Editable = false;
+    DataCaptionFields = "Code";
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Rows)
+            {
+                IndentationColumn = Indentation;
+                IndentationControls = Name;
+                field("Code"; Rec."Code") { ApplicationArea = All; StyleExpr = Style; }
+                field(Name; Rec.Name) { ApplicationArea = All; }
+                field(Indent; Rec.Indent) { ApplicationArea = All; Visible = false; }
+            }
+        }
+        area(FactBoxes)
+        {
+            systempart(Links; Links) { ApplicationArea = RecordLinks; Visible = false; }
+            systempart(Notes; Notes) { ApplicationArea = Notes; }
+        }
+    }
+
+    actions
+    {
+        area(Navigation)
+        {
+            group(Rich)
+            {
+                action(OpenCard)
+                {
+                    ApplicationArea = All;
+                    RunObject = page "VLK Rich Card";
+                    RunPageLink = "Code" = field("Code");
+                }
+                action(Logged)
+                {
+                    ApplicationArea = All;
+
+                    trigger OnAction()
+                    var
+                        Log: Codeunit "SH Trace";
+                    begin
+                        Log.Add('action');
+                    end;
+                }
+            }
+        }
+    }
+
+    trigger OnAfterGetRecord()
+    var
+        Log: Codeunit "SH Trace";
+    begin
+        Indentation := Rec.Indent;
+        Style := 'Strong';
+        Log.Add('get ' + Rec."Code");
+    end;
+
+    trigger OnAfterGetCurrRecord()
+    var
+        Log: Codeunit "SH Trace";
+    begin
+        Log.Add('curr ' + Rec."Code");
+    end;
+
+    var
+        Indentation: Integer;
+        Style: Text;
+}
+
+page 51340 "VLK Rich Host"
+{
+    PageType = Card;
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            field(RichRel; RichRel) { ApplicationArea = All; TableRelation = "VLK Rich"; }
+        }
+    }
+
+    var
+        RichRel: Code[10];
 }
 
 codeunit 51321 "VLK Variable Lookup"
@@ -1869,7 +2000,8 @@ codeunit 51321 "VLK Variable Lookup"
         Value := P.TracedEd.Value();
         P.Close();
         Observer.Observe('Traced_Ed', 'outcome=' + Outcome + ' value=' + Value + ' list=' + Seen + ' log=' + Log.Joined());
-        Observer.Finish();
+        Observer.Expect('Traced_Ed', 'outcome=ok value=A list= log=init 1;open Page 51327 1 ed=Yes;init 1;open Page 51327 1 ed=No;get A;get B;get A;get A;curr A;handler;query LookupOK;closed 1;');
+        Observer.Verify();
     end;
 
     [TryFunction]
@@ -1899,7 +2031,8 @@ codeunit 51321 "VLK Variable Lookup"
         Value := P.TracedRO.Value();
         P.Close();
         Observer.Observe('Traced_RO', 'outcome=' + Outcome + ' value=' + Value + ' list=' + Seen + ' log=' + Log.Joined());
-        Observer.Finish();
+        Observer.Expect('Traced_RO', 'outcome=ok value=A list= log=init 1;open Page 51328 1 ed=No;init 1;open Page 51328 1 ed=No;get A;get B;get A;get A;curr A;handler;query LookupOK;closed 1;');
+        Observer.Verify();
     end;
 
     [TryFunction]
@@ -1929,7 +2062,8 @@ codeunit 51321 "VLK Variable Lookup"
         Value := P.TracedFix.Value();
         P.Close();
         Observer.Observe('Traced_Fix', 'outcome=' + Outcome + ' value=' + Value + ' list=' + Seen + ' log=' + Log.Joined());
-        Observer.Finish();
+        Observer.Expect('Traced_Fix', 'outcome=ok value=A list= log=init 1;open Page 51329 1 ed=No;init 1;open Page 51329 1 ed=No;get A;get B;get A;get A;curr A;handler;query LookupOK;closed 1;');
+        Observer.Verify();
     end;
 
     [TryFunction]
@@ -1959,7 +2093,8 @@ codeunit 51321 "VLK Variable Lookup"
         Value := P.PairRel.Value();
         P.Close();
         Observer.Observe('Pair_Ok2', 'outcome=' + Outcome + ' value=' + Value + ' list=' + Seen + ' log=' + Log.Joined());
-        Observer.Finish();
+        Observer.Expect('Pair_Ok2', 'outcome=ok value=TWO list=rows=G1/ONE,G2/TWO,; log=');
+        Observer.Verify();
     end;
 
     [TryFunction]
@@ -1989,7 +2124,8 @@ codeunit 51321 "VLK Variable Lookup"
         Value := P.Fails.Value();
         P.Close();
         Observer.Observe('Validate_Error', 'outcome=' + Outcome + ' value=' + Value + ' list=' + Seen + ' log=' + Log.Joined());
-        Observer.Finish();
+        Observer.Expect('Validate_Error', 'outcome=Validation error for Field: Fails,  Message = ''refused RED'' value= list=at=BLUE rows=BLUE,RED,TEAL, editable=No; log=list open filters= lookup=No editable=Yes;list open filters= lookup=No editable=No;list close LookupOK;');
+        Observer.Verify();
     end;
 
     [TryFunction]
@@ -2019,7 +2155,8 @@ codeunit 51321 "VLK Variable Lookup"
         Value := P.Gone.Value();
         P.Close();
         Observer.Observe('Held_NoRow', 'outcome=' + Outcome + ' value=' + Value + ' list=' + Seen + ' log=' + Log.Joined());
-        Observer.Finish();
+        Observer.Expect('Held_NoRow', 'outcome=ok value=TEAL list=at=BLUE rows=BLUE,RED,TEAL, editable=No; log=list open filters= lookup=No editable=Yes;list open filters= lookup=No editable=No;list close LookupOK;');
+        Observer.Verify();
     end;
 
     [TryFunction]
@@ -2050,7 +2187,8 @@ codeunit 51321 "VLK Variable Lookup"
         Value := P.Plain.Value();
         P.Close();
         Observer.Observe('CodeRun_Plain', 'outcome=' + Outcome + ' value=' + Value + ' list=' + Seen + ' log=' + Log.Joined());
-        Observer.Finish();
+        Observer.Expect('CodeRun_Plain', 'outcome=ok value=RED list=at=BLUE rows=BLUE,RED,TEAL, editable=No; log=list open filters= lookup=No editable=Yes;list open filters= lookup=No editable=No;list close LookupOK;');
+        Observer.Verify();
     end;
 
     [TryFunction]
@@ -2138,5 +2276,80 @@ codeunit 51321 "VLK Variable Lookup"
         Pair."Group" := NewGroup;
         Pair."Code" := NewCode;
         Pair.Insert();
+    end;
+
+    [Test]
+    [HandlerFunctions('PickRich')]
+    procedure Rich_Ok2()
+    var
+        P: TestPage "VLK Rich Host";
+        Value: Text;
+    begin
+        Initialize();
+        AddRich();
+        P.OpenEdit();
+        Log.Reset();
+        P.RichRel.Lookup();
+        Value := P.RichRel.Value();
+        P.Close();
+        Observer.Observe('Rich_Ok2', 'value=' + Value + ' list=' + Seen + ' log=' + Log.Joined());
+        Observer.Finish();
+    end;
+
+    [Test]
+    [HandlerFunctions('PickError')]
+    procedure Handler_Error()
+    var
+        P: TestPage "VLK Card";
+        Outcome: Text;
+        Value: Text;
+    begin
+        Initialize();
+        P.OpenEdit();
+        Log.Reset();
+        ClearLastError();
+        if TryLookupCardPlain(P) then
+            Outcome := 'ok'
+        else
+            Outcome := GetLastErrorCode() + ' ' + GetLastErrorText();
+        Value := P.Plain.Value();
+        P.Close();
+        Observer.Observe('Handler_Error', 'outcome=' + Outcome + ' value=' + Value + ' log=' + Log.Joined());
+        Observer.Finish();
+    end;
+
+    [ModalPageHandler]
+    procedure PickRich(var L: TestPage "VLK Rich List")
+    var
+        Rows: Text;
+    begin
+        if L.First() then
+            repeat
+                Rows += L."Code".Value() + ',';
+            until not L.Next();
+        Seen += 'rows=' + Rows + ';';
+        L.First();
+        L.Next();
+        L.OK().Invoke();
+    end;
+
+    [ModalPageHandler]
+    procedure PickError(var L: TestPage "VLK Shades")
+    begin
+        L.First();
+        L.Next();
+        Error('handler stops');
+    end;
+
+    local procedure AddRich()
+    var
+        Rich: Record "VLK Rich";
+    begin
+        Rich.DeleteAll();
+        Rich."Code" := 'R1';
+        Rich.Insert();
+        Rich."Code" := 'R2';
+        Rich.Indent := 1;
+        Rich.Insert();
     end;
 }

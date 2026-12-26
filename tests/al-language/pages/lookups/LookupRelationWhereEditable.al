@@ -5,7 +5,7 @@
 // local object: the lookup list's editability and the relation are what the cells vary
 // Area: the lookup of a TableRelation with where(field()) onto a list that is editable (al-runner issue 12007), as
 //   LookupRelationWhere.al and LookupRelationWhereLists.al measure it onto lists with Editable = false.
-// The cells with Expect carry the values BC 27.5, 28.5 and 29.0 produced alike; the Traced_ cells are an observe round and end with Finish().
+// The values are those BC 27.5, 28.5 and 29.0 produced alike.
 // BC versions: 27, 28, 29
 
 table 51330 "ELW Unit"
@@ -861,7 +861,8 @@ codeunit 51331 "ELW Editable Where"
         Value := P.WhereEd.Value();
         P.Close();
         Observer.Observe('Traced_WhereEd', 'value=' + Value + ' log=' + Log.Joined());
-        Observer.Finish();
+        Observer.Expect('Traced_WhereEd', 'value=A log=init 1;open Page 51332 1 ed=Yes;init 1;open Page 51332 1 ed=No;get A;get B;get A;get A;curr A;handler;query LookupOK;closed 1;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -879,7 +880,8 @@ codeunit 51331 "ELW Editable Where"
         Value := P.PlainEd.Value();
         P.Close();
         Observer.Observe('Traced_PlainEd', 'value=' + Value + ' log=' + Log.Joined());
-        Observer.Finish();
+        Observer.Expect('Traced_PlainEd', 'value=A log=init 1;open Page 51332 1 ed=Yes;init 1;open Page 51332 1 ed=No;get A;get B;get A;get A;curr A;handler;query LookupOK;closed 1;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -897,7 +899,8 @@ codeunit 51331 "ELW Editable Where"
         Value := P.WhereRO.Value();
         P.Close();
         Observer.Observe('Traced_WhereRO', 'value=' + Value + ' log=' + Log.Joined());
-        Observer.Finish();
+        Observer.Expect('Traced_WhereRO', 'value=A log=init 1;open Page 51333 1 ed=No;init 1;open Page 51333 1 ed=No;get A;get B;get A;get A;curr A;handler;query LookupOK;closed 1;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -915,7 +918,8 @@ codeunit 51331 "ELW Editable Where"
         Value := P.WhereFix.Value();
         P.Close();
         Observer.Observe('Traced_WhereFix', 'value=' + Value + ' log=' + Log.Joined());
-        Observer.Finish();
+        Observer.Expect('Traced_WhereFix', 'value=A log=init 1;open Page 51334 1 ed=No;init 1;open Page 51334 1 ed=No;get A;get B;get A;get A;curr A;handler;query LookupOK;closed 1;');
+        Observer.Verify();
     end;
 
     [ModalPageHandler]
