@@ -766,6 +766,7 @@ codeunit 89766 "PGC ShowMand Tests"
     var
         Row: Record "PGC ShowMand Row";
     begin
+        Clear(Observer);
         Row.DeleteAll();
         Insert('A', true, 1, '');
         Insert('B', false, 0, '');
