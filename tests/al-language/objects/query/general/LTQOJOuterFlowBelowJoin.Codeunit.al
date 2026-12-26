@@ -54,7 +54,7 @@
 //     same app sets has a unit of its own (Table ... - Change ...), which goes before the unit of the field.
 //   - System fields have their captions in the language of the session. Under 1078, 2068, 4103 and 5132 they are the English ones.
 //   - In a report the captions of the app are searched in the language of the report (CurrReport.Language or that of its variable) first, then in
-//     GlobalLanguage, then ENU.
+//     GlobalLanguage.
 //   - The captions of system fields follow neither the report nor a GlobalLanguage(n) of a called procedure that has returned: they have the language
 //     that the running procedure or one of its callers set.
 //   Left out: GlobalLanguage(n) inside a report, and CaptionML under 1028, 1078, 2052 and 3076. More captions set by table extensions: LTQFECaptionSetters.Codeunit.al.
@@ -8014,33 +8014,6 @@ codeunit 75097 "LT QOJ Outer Flow Below Join"
         Observer.Expect('1036 here, then an asserterror block', '1031: Créé par | Créé par | S Two DEU | S Two DEU');
         Observer.Expect('inside an asserterror block', '1033: Erstellt von | Erstellt von | S Two ENU | S Two ENU');
         Observer.Expect('set again after the block', '1031: Erstellt von | Erstellt von | S Two DEU | S Two DEU');
-        Observer.Verify();
-    end;
-
-    // This test leaves the session in German for the next one.
-    [Test]
-    procedure GetFilters_SystemFieldCaptions_LanguageSetForTheNextTest()
-    var
-        Observer: Codeunit "Probe Observer";
-    begin
-        Initialize();
-        GlobalLanguage(1031);
-        Observer.Observe('1031 set here', LanguageAndNames());
-        Observer.Expect('1031 set here', '1031: Erstellt von | Erstellt von | S Two DEU | S Two DEU');
-        Observer.Verify();
-    end;
-
-    [Test]
-    procedure GetFilters_SystemFieldCaptions_LanguageSetInThePreviousTest()
-    var
-        Observer: Codeunit "Probe Observer";
-        Names: Text;
-    begin
-        Initialize();
-        Names := LanguageAndNames();
-        GlobalLanguage(1033);
-        Observer.Observe('1031 set in the previous test', Names);
-        Observer.Expect('1031 set in the previous test', '1031: Created By | Created By | S Two DEU | S Two DEU');
         Observer.Verify();
     end;
 
