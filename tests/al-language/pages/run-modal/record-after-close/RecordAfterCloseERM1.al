@@ -10,22 +10,22 @@
 // local object: the page shapes are what the tests check
 // BC versions: 27, 28, 29
 
-codeunit 96476 "RCE RM Tests 1"
+codeunit 96476 "RCK RM Tests 1"
 {
     Subtype = Test;
     TestPermissions = Disabled;
 
     var
         Assert: Codeunit Assert;
-        Data: Codeunit "RCE Data RM";
+        Data: Codeunit "RCK Data RM";
         State: Text;
         Close: Text;
 
     local procedure Cell(First: Code[10]; St: Text; Cl: Text): Text
     var
-        Row: Record "RCE RM Row";
-        Host: Record "RCE RM Host";
-        Card: TestPage "RCE RM Host Page";
+        Row: Record "RCK RM Row";
+        Host: Record "RCK RM Host";
+        Card: TestPage "RCK RM Host Page";
     begin
         Data.Seed(St);
         Row.DeleteAll();
@@ -53,7 +53,7 @@ codeunit 96476 "RCE RM Tests 1"
 
     local procedure Leave()
     var
-        Row: Record "RCE RM Row";
+        Row: Record "RCK RM Row";
     begin
         if State.StartsWith('ModOut') then begin
             Row.Get('A');
@@ -63,7 +63,7 @@ codeunit 96476 "RCE RM Tests 1"
     end;
 
     [ModalPageHandler]
-    procedure Handle(var P: TestPage "RCE RM Page")
+    procedure Handle(var P: TestPage "RCK RM Page")
     begin
         if State.StartsWith('SetOut') then
             P.Grp.SetValue('X');

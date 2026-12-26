@@ -10,22 +10,22 @@
 // local object: the page shapes are what the tests check
 // BC versions: 27, 28, 29
 
-codeunit 96468 "RCE CN Tests 1"
+codeunit 96468 "RCK CN Tests 1"
 {
     Subtype = Test;
     TestPermissions = Disabled;
 
     var
         Assert: Codeunit Assert;
-        Data: Codeunit "RCE Data CN";
+        Data: Codeunit "RCK Data CN";
         State: Text;
         Close: Text;
 
     local procedure Cell(Flt: Text; Form: Text; St: Text; Cl: Text): Text
     var
-        Row: Record "RCE Row";
-        Got: Record "RCE Row";
-        Pg: Page "RCE CN Page";
+        Row: Record "RCK Row";
+        Got: Record "RCK Row";
+        Pg: Page "RCK CN Page";
         A: Action;
         Told: Text;
     begin
@@ -44,12 +44,12 @@ codeunit 96468 "RCE CN Tests 1"
         case Form of
             'ST':
                 begin
-                    Page.RunModal(Page::"RCE CN Page", Row);
+                    Page.RunModal(Page::"RCK CN Page", Row);
                     Got := Row;
                 end;
             'SR':
                 begin
-                    A := Page.RunModal(Page::"RCE CN Page", Row);
+                    A := Page.RunModal(Page::"RCK CN Page", Row);
                     Told := Format(A);
                     Got := Row;
                 end;
@@ -68,7 +68,7 @@ codeunit 96468 "RCE CN Tests 1"
     end;
 
     [ModalPageHandler]
-    procedure Handle(var P: TestPage "RCE CN Page")
+    procedure Handle(var P: TestPage "RCK CN Page")
     begin
         if State.StartsWith('SetOut') then
             P.Grp.SetValue('X');

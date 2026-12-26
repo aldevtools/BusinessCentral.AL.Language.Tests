@@ -6,7 +6,7 @@
 // local object: the page shapes are what the tests check
 // BC versions: 27, 28, 29
 
-table 96407 "RCE Row"
+table 96407 "RCK Row"
 {
     DataClassification = SystemMetadata;
     fields
@@ -16,12 +16,12 @@ table 96407 "RCE Row"
         field(3; Grp; Code[10]) { }
         field(4; Num; Integer) { InitValue = 7; }
         field(5; Rank; Integer) { }
-        field(6; Total; Integer) { FieldClass = FlowField; CalcFormula = count("RCE Line" where("Row Code" = field("Code"))); }
+        field(6; Total; Integer) { FieldClass = FlowField; CalcFormula = count("RCK Line" where("Row Code" = field("Code"))); }
     }
     keys { key(PK; "Code") { Clustered = true; } }
 }
 
-table 96408 "RCE Line"
+table 96408 "RCK Line"
 {
     DataClassification = SystemMetadata;
     fields { field(1; "No."; Integer) { } field(2; "Row Code"; Code[10]) { } }
@@ -29,10 +29,10 @@ table 96408 "RCE Line"
 }
 
 
-page 96424 "RCE CQ Page"
+page 96424 "RCK CQ Page"
 {
     PageType = Card;
-    SourceTable = "RCE Row";
+    SourceTable = "RCK Row";
     layout
     {
         area(Content)
@@ -125,13 +125,13 @@ page 96424 "RCE CQ Page"
     end;
 
     var
-        Data: Codeunit "RCE Data CQ";
+        Data: Codeunit "RCK Data CQ";
 }
 
-page 96425 "RCE CN Page"
+page 96425 "RCK CN Page"
 {
     PageType = Card;
-    SourceTable = "RCE Row";
+    SourceTable = "RCK Row";
     layout
     {
         area(Content)
@@ -214,10 +214,10 @@ page 96425 "RCE CN Page"
     }
 }
 
-page 96426 "RCE DO Page"
+page 96426 "RCK DO Page"
 {
     PageType = Document;
-    SourceTable = "RCE Row";
+    SourceTable = "RCK Row";
     layout
     {
         area(Content)
@@ -300,10 +300,10 @@ page 96426 "RCE DO Page"
     }
 }
 
-page 96427 "RCE LG Page"
+page 96427 "RCK LG Page"
 {
     PageType = ListPlus;
-    SourceTable = "RCE Row";
+    SourceTable = "RCK Row";
     layout
     {
         area(Content)
@@ -386,10 +386,10 @@ page 96427 "RCE LG Page"
     }
 }
 
-page 96428 "RCE PG Page"
+page 96428 "RCK PG Page"
 {
     
-    SourceTable = "RCE Row";
+    SourceTable = "RCK Row";
     layout
     {
         area(Content)
@@ -472,25 +472,25 @@ page 96428 "RCE PG Page"
     }
 }
 
-table 96409 "RCE RL Row"
+table 96409 "RCK RL Row"
 {
     DataClassification = SystemMetadata;
-    LookupPageId = "RCE RL Page";
+    LookupPageId = "RCK RL Page";
     fields { field(1; "Code"; Code[10]) { } field(2; Name; Text[30]) { } field(3; Grp; Code[10]) { } }
     keys { key(PK; "Code") { Clustered = true; } }
 }
 
-table 96410 "RCE RL Host"
+table 96410 "RCK RL Host"
 {
     DataClassification = SystemMetadata;
-    fields { field(1; "Code"; Code[10]) { } field(2; Ref; Code[10]) { TableRelation = "RCE RL Row"; } }
+    fields { field(1; "Code"; Code[10]) { } field(2; Ref; Code[10]) { TableRelation = "RCK RL Row"; } }
     keys { key(PK; "Code") { Clustered = true; } }
 }
 
-page 96429 "RCE RL Page"
+page 96429 "RCK RL Page"
 {
     PageType = List;
-    SourceTable = "RCE RL Row";
+    SourceTable = "RCK RL Row";
     SourceTableView = where(Grp = const('C'));
     layout { area(Content) { repeater(Rows) { field("Code"; Rec."Code") { } field(Name; Rec.Name) { } field(Grp; Rec.Grp) { } } } }
     actions
@@ -504,32 +504,32 @@ page 96429 "RCE RL Page"
     }
 }
 
-page 96430 "RCE RL Host Page"
+page 96430 "RCK RL Host Page"
 {
     PageType = Card;
-    SourceTable = "RCE RL Host";
+    SourceTable = "RCK RL Host";
     layout { area(Content) { field("Code"; Rec."Code") { } field(Ref; Rec.Ref) { } } }
 }
 
-table 96411 "RCE RM Row"
+table 96411 "RCK RM Row"
 {
     DataClassification = SystemMetadata;
-    LookupPageId = "RCE RM Page";
+    LookupPageId = "RCK RM Page";
     fields { field(1; "Code"; Code[10]) { } field(2; Name; Text[30]) { } field(3; Grp; Code[10]) { } }
     keys { key(PK; "Code") { Clustered = true; } }
 }
 
-table 96412 "RCE RM Host"
+table 96412 "RCK RM Host"
 {
     DataClassification = SystemMetadata;
-    fields { field(1; "Code"; Code[10]) { } field(2; Ref; Code[10]) { TableRelation = "RCE RM Row" where(Grp = const('C')); } }
+    fields { field(1; "Code"; Code[10]) { } field(2; Ref; Code[10]) { TableRelation = "RCK RM Row" where(Grp = const('C')); } }
     keys { key(PK; "Code") { Clustered = true; } }
 }
 
-page 96435 "RCE RM Page"
+page 96435 "RCK RM Page"
 {
     PageType = List;
-    SourceTable = "RCE RM Row";
+    SourceTable = "RCK RM Row";
     
     layout { area(Content) { repeater(Rows) { field("Code"; Rec."Code") { } field(Name; Rec.Name) { } field(Grp; Rec.Grp) { } } } }
     actions
@@ -543,32 +543,32 @@ page 96435 "RCE RM Page"
     }
 }
 
-page 96436 "RCE RM Host Page"
+page 96436 "RCK RM Host Page"
 {
     PageType = Card;
-    SourceTable = "RCE RM Host";
+    SourceTable = "RCK RM Host";
     layout { area(Content) { field("Code"; Rec."Code") { } field(Ref; Rec.Ref) { } } }
 }
 
-table 96413 "RCE RN Row"
+table 96413 "RCK RN Row"
 {
     DataClassification = SystemMetadata;
-    LookupPageId = "RCE RN Page";
+    LookupPageId = "RCK RN Page";
     fields { field(1; "Code"; Code[10]) { } field(2; Name; Text[30]) { } field(3; Grp; Code[10]) { } }
     keys { key(PK; "Code") { Clustered = true; } }
 }
 
-table 96414 "RCE RN Host"
+table 96414 "RCK RN Host"
 {
     DataClassification = SystemMetadata;
-    fields { field(1; "Code"; Code[10]) { } field(2; Ref; Code[10]) { TableRelation = "RCE RN Row" where(Grp = const('C')); } }
+    fields { field(1; "Code"; Code[10]) { } field(2; Ref; Code[10]) { TableRelation = "RCK RN Row" where(Grp = const('C')); } }
     keys { key(PK; "Code") { Clustered = true; } }
 }
 
-page 96437 "RCE RN Page"
+page 96437 "RCK RN Page"
 {
     PageType = Card;
-    SourceTable = "RCE RN Row";
+    SourceTable = "RCK RN Row";
     
     layout { area(Content) { group(Fields) { field("Code"; Rec."Code") { } field(Name; Rec.Name) { } field(Grp; Rec.Grp) { } } } }
     actions
@@ -582,14 +582,14 @@ page 96437 "RCE RN Page"
     }
 }
 
-page 96438 "RCE RN Host Page"
+page 96438 "RCK RN Host Page"
 {
     PageType = Card;
-    SourceTable = "RCE RN Host";
+    SourceTable = "RCK RN Host";
     layout { area(Content) { field("Code"; Rec."Code") { } field(Ref; Rec.Ref) { } } }
 }
 
-codeunit 96459 "RCE Data CN"
+codeunit 96459 "RCK Data CN"
 {
     SingleInstance = true;
 
@@ -608,8 +608,8 @@ codeunit 96459 "RCE Data CN"
 
     procedure Seed(State: Text)
     var
-        Row: Record "RCE Row";
-        Line: Record "RCE Line";
+        Row: Record "RCK Row";
+        Line: Record "RCK Line";
     begin
         Log := '';
         Row.DeleteAll();
@@ -628,7 +628,7 @@ codeunit 96459 "RCE Data CN"
 
     local procedure Add(C: Code[10]; G: Code[10])
     var
-        Row: Record "RCE Row";
+        Row: Record "RCK Row";
     begin
         Row."Code" := C;
         Row.Name := 'st' + C;
@@ -639,7 +639,7 @@ codeunit 96459 "RCE Data CN"
 
     procedure Outside(State: Text)
     var
-        Row: Record "RCE Row";
+        Row: Record "RCK Row";
     begin
         case State of
             'ModIn':
@@ -662,14 +662,14 @@ codeunit 96459 "RCE Data CN"
         end;
     end;
 
-    procedure Show(R: Record "RCE Row"): Text
+    procedure Show(R: Record "RCK Row"): Text
     begin
         exit(R."Code" + '/' + R.Name + '/' + R.Grp + '/' + Format(R.Num) + '/' + Format(R.Rank) + '/' + Format(R.Total));
     end;
 
     procedure Db(): Text
     var
-        Row: Record "RCE Row";
+        Row: Record "RCK Row";
     begin
         if Row.Get('A') then
             exit(Show(Row));
@@ -677,7 +677,7 @@ codeunit 96459 "RCE Data CN"
     end;
 }
 
-codeunit 96461 "RCE Data CQ"
+codeunit 96461 "RCK Data CQ"
 {
     SingleInstance = true;
 
@@ -696,8 +696,8 @@ codeunit 96461 "RCE Data CQ"
 
     procedure Seed(State: Text)
     var
-        Row: Record "RCE Row";
-        Line: Record "RCE Line";
+        Row: Record "RCK Row";
+        Line: Record "RCK Line";
     begin
         Log := '';
         Row.DeleteAll();
@@ -716,7 +716,7 @@ codeunit 96461 "RCE Data CQ"
 
     local procedure Add(C: Code[10]; G: Code[10])
     var
-        Row: Record "RCE Row";
+        Row: Record "RCK Row";
     begin
         Row."Code" := C;
         Row.Name := 'st' + C;
@@ -727,7 +727,7 @@ codeunit 96461 "RCE Data CQ"
 
     procedure Outside(State: Text)
     var
-        Row: Record "RCE Row";
+        Row: Record "RCK Row";
     begin
         case State of
             'ModIn':
@@ -750,14 +750,14 @@ codeunit 96461 "RCE Data CQ"
         end;
     end;
 
-    procedure Show(R: Record "RCE Row"): Text
+    procedure Show(R: Record "RCK Row"): Text
     begin
         exit(R."Code" + '/' + R.Name + '/' + R.Grp + '/' + Format(R.Num) + '/' + Format(R.Rank) + '/' + Format(R.Total));
     end;
 
     procedure Db(): Text
     var
-        Row: Record "RCE Row";
+        Row: Record "RCK Row";
     begin
         if Row.Get('A') then
             exit(Show(Row));
@@ -765,7 +765,7 @@ codeunit 96461 "RCE Data CQ"
     end;
 }
 
-codeunit 96462 "RCE Data DO"
+codeunit 96462 "RCK Data DO"
 {
     SingleInstance = true;
 
@@ -784,8 +784,8 @@ codeunit 96462 "RCE Data DO"
 
     procedure Seed(State: Text)
     var
-        Row: Record "RCE Row";
-        Line: Record "RCE Line";
+        Row: Record "RCK Row";
+        Line: Record "RCK Line";
     begin
         Log := '';
         Row.DeleteAll();
@@ -804,7 +804,7 @@ codeunit 96462 "RCE Data DO"
 
     local procedure Add(C: Code[10]; G: Code[10])
     var
-        Row: Record "RCE Row";
+        Row: Record "RCK Row";
     begin
         Row."Code" := C;
         Row.Name := 'st' + C;
@@ -815,7 +815,7 @@ codeunit 96462 "RCE Data DO"
 
     procedure Outside(State: Text)
     var
-        Row: Record "RCE Row";
+        Row: Record "RCK Row";
     begin
         case State of
             'ModIn':
@@ -838,14 +838,14 @@ codeunit 96462 "RCE Data DO"
         end;
     end;
 
-    procedure Show(R: Record "RCE Row"): Text
+    procedure Show(R: Record "RCK Row"): Text
     begin
         exit(R."Code" + '/' + R.Name + '/' + R.Grp + '/' + Format(R.Num) + '/' + Format(R.Rank) + '/' + Format(R.Total));
     end;
 
     procedure Db(): Text
     var
-        Row: Record "RCE Row";
+        Row: Record "RCK Row";
     begin
         if Row.Get('A') then
             exit(Show(Row));
@@ -853,7 +853,7 @@ codeunit 96462 "RCE Data DO"
     end;
 }
 
-codeunit 96463 "RCE Data LG"
+codeunit 96463 "RCK Data LG"
 {
     SingleInstance = true;
 
@@ -872,8 +872,8 @@ codeunit 96463 "RCE Data LG"
 
     procedure Seed(State: Text)
     var
-        Row: Record "RCE Row";
-        Line: Record "RCE Line";
+        Row: Record "RCK Row";
+        Line: Record "RCK Line";
     begin
         Log := '';
         Row.DeleteAll();
@@ -892,7 +892,7 @@ codeunit 96463 "RCE Data LG"
 
     local procedure Add(C: Code[10]; G: Code[10])
     var
-        Row: Record "RCE Row";
+        Row: Record "RCK Row";
     begin
         Row."Code" := C;
         Row.Name := 'st' + C;
@@ -903,7 +903,7 @@ codeunit 96463 "RCE Data LG"
 
     procedure Outside(State: Text)
     var
-        Row: Record "RCE Row";
+        Row: Record "RCK Row";
     begin
         case State of
             'ModIn':
@@ -926,14 +926,14 @@ codeunit 96463 "RCE Data LG"
         end;
     end;
 
-    procedure Show(R: Record "RCE Row"): Text
+    procedure Show(R: Record "RCK Row"): Text
     begin
         exit(R."Code" + '/' + R.Name + '/' + R.Grp + '/' + Format(R.Num) + '/' + Format(R.Rank) + '/' + Format(R.Total));
     end;
 
     procedure Db(): Text
     var
-        Row: Record "RCE Row";
+        Row: Record "RCK Row";
     begin
         if Row.Get('A') then
             exit(Show(Row));
@@ -941,7 +941,7 @@ codeunit 96463 "RCE Data LG"
     end;
 }
 
-codeunit 96464 "RCE Data PG"
+codeunit 96464 "RCK Data PG"
 {
     SingleInstance = true;
 
@@ -960,8 +960,8 @@ codeunit 96464 "RCE Data PG"
 
     procedure Seed(State: Text)
     var
-        Row: Record "RCE Row";
-        Line: Record "RCE Line";
+        Row: Record "RCK Row";
+        Line: Record "RCK Line";
     begin
         Log := '';
         Row.DeleteAll();
@@ -980,7 +980,7 @@ codeunit 96464 "RCE Data PG"
 
     local procedure Add(C: Code[10]; G: Code[10])
     var
-        Row: Record "RCE Row";
+        Row: Record "RCK Row";
     begin
         Row."Code" := C;
         Row.Name := 'st' + C;
@@ -991,7 +991,7 @@ codeunit 96464 "RCE Data PG"
 
     procedure Outside(State: Text)
     var
-        Row: Record "RCE Row";
+        Row: Record "RCK Row";
     begin
         case State of
             'ModIn':
@@ -1014,14 +1014,14 @@ codeunit 96464 "RCE Data PG"
         end;
     end;
 
-    procedure Show(R: Record "RCE Row"): Text
+    procedure Show(R: Record "RCK Row"): Text
     begin
         exit(R."Code" + '/' + R.Name + '/' + R.Grp + '/' + Format(R.Num) + '/' + Format(R.Rank) + '/' + Format(R.Total));
     end;
 
     procedure Db(): Text
     var
-        Row: Record "RCE Row";
+        Row: Record "RCK Row";
     begin
         if Row.Get('A') then
             exit(Show(Row));
@@ -1029,7 +1029,7 @@ codeunit 96464 "RCE Data PG"
     end;
 }
 
-codeunit 96465 "RCE Data RL"
+codeunit 96465 "RCK Data RL"
 {
     SingleInstance = true;
 
@@ -1048,8 +1048,8 @@ codeunit 96465 "RCE Data RL"
 
     procedure Seed(State: Text)
     var
-        Row: Record "RCE Row";
-        Line: Record "RCE Line";
+        Row: Record "RCK Row";
+        Line: Record "RCK Line";
     begin
         Log := '';
         Row.DeleteAll();
@@ -1068,7 +1068,7 @@ codeunit 96465 "RCE Data RL"
 
     local procedure Add(C: Code[10]; G: Code[10])
     var
-        Row: Record "RCE Row";
+        Row: Record "RCK Row";
     begin
         Row."Code" := C;
         Row.Name := 'st' + C;
@@ -1079,7 +1079,7 @@ codeunit 96465 "RCE Data RL"
 
     procedure Outside(State: Text)
     var
-        Row: Record "RCE Row";
+        Row: Record "RCK Row";
     begin
         case State of
             'ModIn':
@@ -1102,14 +1102,14 @@ codeunit 96465 "RCE Data RL"
         end;
     end;
 
-    procedure Show(R: Record "RCE Row"): Text
+    procedure Show(R: Record "RCK Row"): Text
     begin
         exit(R."Code" + '/' + R.Name + '/' + R.Grp + '/' + Format(R.Num) + '/' + Format(R.Rank) + '/' + Format(R.Total));
     end;
 
     procedure Db(): Text
     var
-        Row: Record "RCE Row";
+        Row: Record "RCK Row";
     begin
         if Row.Get('A') then
             exit(Show(Row));
@@ -1117,7 +1117,7 @@ codeunit 96465 "RCE Data RL"
     end;
 }
 
-codeunit 96466 "RCE Data RM"
+codeunit 96466 "RCK Data RM"
 {
     SingleInstance = true;
 
@@ -1136,8 +1136,8 @@ codeunit 96466 "RCE Data RM"
 
     procedure Seed(State: Text)
     var
-        Row: Record "RCE Row";
-        Line: Record "RCE Line";
+        Row: Record "RCK Row";
+        Line: Record "RCK Line";
     begin
         Log := '';
         Row.DeleteAll();
@@ -1156,7 +1156,7 @@ codeunit 96466 "RCE Data RM"
 
     local procedure Add(C: Code[10]; G: Code[10])
     var
-        Row: Record "RCE Row";
+        Row: Record "RCK Row";
     begin
         Row."Code" := C;
         Row.Name := 'st' + C;
@@ -1167,7 +1167,7 @@ codeunit 96466 "RCE Data RM"
 
     procedure Outside(State: Text)
     var
-        Row: Record "RCE Row";
+        Row: Record "RCK Row";
     begin
         case State of
             'ModIn':
@@ -1190,14 +1190,14 @@ codeunit 96466 "RCE Data RM"
         end;
     end;
 
-    procedure Show(R: Record "RCE Row"): Text
+    procedure Show(R: Record "RCK Row"): Text
     begin
         exit(R."Code" + '/' + R.Name + '/' + R.Grp + '/' + Format(R.Num) + '/' + Format(R.Rank) + '/' + Format(R.Total));
     end;
 
     procedure Db(): Text
     var
-        Row: Record "RCE Row";
+        Row: Record "RCK Row";
     begin
         if Row.Get('A') then
             exit(Show(Row));
@@ -1205,7 +1205,7 @@ codeunit 96466 "RCE Data RM"
     end;
 }
 
-codeunit 96467 "RCE Data RN"
+codeunit 96467 "RCK Data RN"
 {
     SingleInstance = true;
 
@@ -1224,8 +1224,8 @@ codeunit 96467 "RCE Data RN"
 
     procedure Seed(State: Text)
     var
-        Row: Record "RCE Row";
-        Line: Record "RCE Line";
+        Row: Record "RCK Row";
+        Line: Record "RCK Line";
     begin
         Log := '';
         Row.DeleteAll();
@@ -1244,7 +1244,7 @@ codeunit 96467 "RCE Data RN"
 
     local procedure Add(C: Code[10]; G: Code[10])
     var
-        Row: Record "RCE Row";
+        Row: Record "RCK Row";
     begin
         Row."Code" := C;
         Row.Name := 'st' + C;
@@ -1255,7 +1255,7 @@ codeunit 96467 "RCE Data RN"
 
     procedure Outside(State: Text)
     var
-        Row: Record "RCE Row";
+        Row: Record "RCK Row";
     begin
         case State of
             'ModIn':
@@ -1278,14 +1278,14 @@ codeunit 96467 "RCE Data RN"
         end;
     end;
 
-    procedure Show(R: Record "RCE Row"): Text
+    procedure Show(R: Record "RCK Row"): Text
     begin
         exit(R."Code" + '/' + R.Name + '/' + R.Grp + '/' + Format(R.Num) + '/' + Format(R.Rank) + '/' + Format(R.Total));
     end;
 
     procedure Db(): Text
     var
-        Row: Record "RCE Row";
+        Row: Record "RCK Row";
     begin
         if Row.Get('A') then
             exit(Show(Row));
