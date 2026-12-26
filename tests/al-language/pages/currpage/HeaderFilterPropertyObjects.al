@@ -87,7 +87,7 @@ page 83938 "HFP List RecNew"
 
                 trigger OnAction()
                 begin
-                    Log.Add('A:' + Rec."No.");
+                    Log.Add('A:' + Rec."No." + '/' + Format(Rec.Batch));
                 end;
             }
             action(AddFirst)
@@ -96,9 +96,9 @@ page 83938 "HFP List RecNew"
 
                 trigger OnAction()
                 begin
-                    Log.Add('A:' + Rec."No.");
+                    Log.Add('A:' + Rec."No." + '/' + Format(Rec.Batch));
                     AddRow();
-                    Log.Add('a:' + Rec."No.");
+                    Log.Add('a:' + Rec."No." + '/' + Format(Rec.Batch));
                 end;
             }
             action(AddFirstUpd)
@@ -107,10 +107,10 @@ page 83938 "HFP List RecNew"
 
                 trigger OnAction()
                 begin
-                    Log.Add('A:' + Rec."No.");
+                    Log.Add('A:' + Rec."No." + '/' + Format(Rec.Batch));
                     AddRow();
                     CurrPage.Update(false);
-                    Log.Add('a:' + Rec."No.");
+                    Log.Add('a:' + Rec."No." + '/' + Format(Rec.Batch));
                 end;
             }
         }
@@ -204,7 +204,7 @@ page 83939 "HFP List Both"
 
                 trigger OnAction()
                 begin
-                    Log.Add('A:' + Rec."No.");
+                    Log.Add('A:' + Rec."No." + '/' + Format(Rec.Batch));
                 end;
             }
             action(AddFirst)
@@ -213,9 +213,9 @@ page 83939 "HFP List Both"
 
                 trigger OnAction()
                 begin
-                    Log.Add('A:' + Rec."No.");
+                    Log.Add('A:' + Rec."No." + '/' + Format(Rec.Batch));
                     AddRow();
-                    Log.Add('a:' + Rec."No.");
+                    Log.Add('a:' + Rec."No." + '/' + Format(Rec.Batch));
                 end;
             }
             action(AddFirstUpd)
@@ -224,10 +224,10 @@ page 83939 "HFP List Both"
 
                 trigger OnAction()
                 begin
-                    Log.Add('A:' + Rec."No.");
+                    Log.Add('A:' + Rec."No." + '/' + Format(Rec.Batch));
                     AddRow();
                     CurrPage.Update(false);
-                    Log.Add('a:' + Rec."No.");
+                    Log.Add('a:' + Rec."No." + '/' + Format(Rec.Batch));
                 end;
             }
         }

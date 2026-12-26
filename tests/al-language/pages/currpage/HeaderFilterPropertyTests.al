@@ -9,9 +9,10 @@
 // Observed: open, s1 and s2 give the row the page shows (its No. and Batch) and the triggers since the previous step; 'read' the answer of the
 //   property, 'read triggers' the triggers it ran; 'close' the triggers of Close().
 // Log: O = OnOpenPage, W:<batch> = OnNewRecord, R:<no> = OnAfterGetRecord, C:<no> = OnAfterGetCurrRecord, V / v = start / end of the control's
-//   OnValidate, A:<no> / a:<no> = start / end of the action with the No. of Rec.
+//   OnValidate, A:<no> / a:<no> = start / end of the action with the No. and Batch of Rec.
 // Results (27.5, 28.5 and 29.0 alike): reading a property runs no trigger, moves nothing and gives the value the page variable has after OnValidate,
-//   also as the first call after SetValue. An action runs with Rec on the blank line. After it the view is read again, with the new row, and the page
+//   also as the first call after SetValue. An action runs with Rec on the blank line: its No. is blank, its Batch is the value
+//   OnNewRecord gave it. After it the view is read again, with the new row, and the page
 //   still shows the blank new line, with or without CurrPage.Update(false) in the action. Where the view had rows, one OnAfterGetRecord with a blank
 //   No. runs before OnAction. Close runs no trigger.
 // Measured elsewhere: the filter itself (list-order/AiListOrderTests.al), Close, Next, First and rows that sort last (open PR 2850).
@@ -215,7 +216,7 @@ codeunit 83939 "HFP Tests"
         Observer.Observe('close', Log.Take());
         Observer.Expect('open', '/0:O;W:0;W:0;');
         Observer.Expect('s1', '/3:V;v;R:B1;R:B2;R:B3;R:B1;W:3;');
-        Observer.Expect('s2', '/3:R:;A:;a:;R:B1;R:B1;R:B2;R:B3;R:B1;R:A0;W:3;');
+        Observer.Expect('s2', '/3:R:;A:/3;a:/3;R:B1;R:B1;R:B2;R:B3;R:B1;R:A0;W:3;');
         Observer.Expect('close', '');
         Observer.Verify();
     end;
@@ -237,7 +238,7 @@ codeunit 83939 "HFP Tests"
         Observer.Observe('close', Log.Take());
         Observer.Expect('open', '/0:O;W:0;W:0;');
         Observer.Expect('s1', '/3:V;v;R:B1;R:B2;R:B3;R:B1;W:3;');
-        Observer.Expect('s2', '/3:R:;A:;a:;R:B1;R:B1;R:B2;R:B3;R:B1;R:A0;W:3;');
+        Observer.Expect('s2', '/3:R:;A:/3;a:/3;R:B1;R:B1;R:B2;R:B3;R:B1;R:A0;W:3;');
         Observer.Expect('close', '');
         Observer.Verify();
     end;
@@ -430,7 +431,7 @@ codeunit 83939 "HFP Tests"
         Observer.Observe('close', Log.Take());
         Observer.Expect('open', '/0:O;W:0;W:0;');
         Observer.Expect('s1', '/7:V;v;W:7;W:7;');
-        Observer.Expect('s2', '/7:A:;a:;R:A0;W:7;');
+        Observer.Expect('s2', '/7:A:/7;a:/7;R:A0;W:7;');
         Observer.Expect('close', '');
         Observer.Verify();
     end;
@@ -452,14 +453,14 @@ codeunit 83939 "HFP Tests"
         Observer.Observe('close', Log.Take());
         Observer.Expect('open', '/0:O;W:0;W:0;');
         Observer.Expect('s1', '/7:V;v;W:7;W:7;');
-        Observer.Expect('s2', '/7:A:;a:;R:A0;W:7;');
+        Observer.Expect('s2', '/7:A:/7;a:/7;R:A0;W:7;');
         Observer.Expect('close', '');
         Observer.Verify();
     end;
 
     [Test]
     procedure RecNew_ThreeRows_ActionVisible_ThenOneRow_ActionVisible_TrueThenFalse()
-    // CLAIM: Visible() of the action is true after the first header filter and false after a second one whose OnValidate clears the page variable.
+    // CLAIM: Visible() of an action whose Visible is a page variable is true after the first header filter and false after a second one whose OnValidate clears the page variable.
     var
         P: TestPage "HFP List RecNew";
     begin
@@ -471,6 +472,58 @@ codeunit 83939 "HFP Tests"
         Observer.Observe('s1', P.NoCtl.Value() + '/' + P.RowBatchCtl.Value() + ':' + Log.Take());
         P.BatchCtl.SetValue(1);
         Observer.Observe('read 2', Format(P.Shown.Visible(), 0, 9));
+        Observer.Observe('s2', P.NoCtl.Value() + '/' + P.RowBatchCtl.Value() + ':' + Log.Take());
+        P.Close();
+        Observer.Observe('close', Log.Take());
+        Observer.Expect('open', '/0:O;W:0;W:0;');
+        Observer.Expect('read', 'true');
+        Observer.Expect('s1', '/3:V;v;R:B1;R:B2;R:B3;R:B1;W:3;');
+        Observer.Expect('read 2', 'false');
+        Observer.Expect('s2', '/1:V;v;R:A1;W:1;');
+        Observer.Expect('close', '');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure RecNew_ThreeRows_ActionEnabled_ThenOneRow_ActionEnabled_TrueThenFalse()
+    // CLAIM: Enabled() of an action whose Enabled is a page variable is true after the first header filter and false after a second one whose OnValidate clears the page variable.
+    var
+        P: TestPage "HFP List RecNew";
+    begin
+        Initialize();
+        P.OpenEdit();
+        Observer.Observe('open', P.NoCtl.Value() + '/' + P.RowBatchCtl.Value() + ':' + Log.Take());
+        P.BatchCtl.SetValue(3);
+        Observer.Observe('read', Format(P.Shown.Enabled(), 0, 9));
+        Observer.Observe('s1', P.NoCtl.Value() + '/' + P.RowBatchCtl.Value() + ':' + Log.Take());
+        P.BatchCtl.SetValue(1);
+        Observer.Observe('read 2', Format(P.Shown.Enabled(), 0, 9));
+        Observer.Observe('s2', P.NoCtl.Value() + '/' + P.RowBatchCtl.Value() + ':' + Log.Take());
+        P.Close();
+        Observer.Observe('close', Log.Take());
+        Observer.Expect('open', '/0:O;W:0;W:0;');
+        Observer.Expect('read', 'true');
+        Observer.Expect('s1', '/3:V;v;R:B1;R:B2;R:B3;R:B1;W:3;');
+        Observer.Expect('read 2', 'false');
+        Observer.Expect('s2', '/1:V;v;R:A1;W:1;');
+        Observer.Expect('close', '');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure RecNew_ThreeRows_RowFieldEditable_ThenOneRow_RowFieldEditable_TrueThenFalse()
+    // CLAIM: Editable() of a repeater control that reads the page variable is true after the first header filter and false after a second one whose OnValidate clears the page variable.
+    var
+        P: TestPage "HFP List RecNew";
+    begin
+        Initialize();
+        P.OpenEdit();
+        Observer.Observe('open', P.NoCtl.Value() + '/' + P.RowBatchCtl.Value() + ':' + Log.Take());
+        P.BatchCtl.SetValue(3);
+        Observer.Observe('read', Format(P.RowBatchCtl.Editable(), 0, 9));
+        Observer.Observe('s1', P.NoCtl.Value() + '/' + P.RowBatchCtl.Value() + ':' + Log.Take());
+        P.BatchCtl.SetValue(1);
+        Observer.Observe('read 2', Format(P.RowBatchCtl.Editable(), 0, 9));
         Observer.Observe('s2', P.NoCtl.Value() + '/' + P.RowBatchCtl.Value() + ':' + Log.Take());
         P.Close();
         Observer.Observe('close', Log.Take());
@@ -671,7 +724,7 @@ codeunit 83939 "HFP Tests"
         Observer.Observe('close', Log.Take());
         Observer.Expect('open', '/0:O;W:0;C:;W:0;C:;');
         Observer.Expect('s1', '/3:V;v;R:B1;R:B2;R:B3;R:B1;R:B1;C:B1;W:3;C:;');
-        Observer.Expect('s2', '/3:R:;A:;a:;R:B1;R:B1;R:B2;R:B3;R:B1;R:A0;R:B1;R:B1;C:B1;W:3;C:;');
+        Observer.Expect('s2', '/3:R:;A:/3;a:/3;R:B1;R:B1;R:B2;R:B3;R:B1;R:A0;R:B1;R:B1;C:B1;W:3;C:;');
         Observer.Expect('close', '');
         Observer.Verify();
     end;
@@ -693,7 +746,7 @@ codeunit 83939 "HFP Tests"
         Observer.Observe('close', Log.Take());
         Observer.Expect('open', '/0:O;W:0;C:;W:0;C:;');
         Observer.Expect('s1', '/3:V;v;R:B1;R:B2;R:B3;R:B1;R:B1;C:B1;W:3;C:;');
-        Observer.Expect('s2', '/3:R:;A:;a:;R:B1;R:B1;R:B2;R:B3;R:B1;R:A0;R:B1;R:B1;C:B1;W:3;C:;');
+        Observer.Expect('s2', '/3:R:;A:/3;a:/3;R:B1;R:B1;R:B2;R:B3;R:B1;R:A0;R:B1;R:B1;C:B1;W:3;C:;');
         Observer.Expect('close', '');
         Observer.Verify();
     end;
@@ -886,7 +939,7 @@ codeunit 83939 "HFP Tests"
         Observer.Observe('close', Log.Take());
         Observer.Expect('open', '/0:O;W:0;C:;W:0;C:;');
         Observer.Expect('s1', '/7:V;v;W:7;C:;W:7;C:;');
-        Observer.Expect('s2', '/7:A:;a:;R:A0;R:A0;C:A0;W:7;C:;');
+        Observer.Expect('s2', '/7:A:/7;a:/7;R:A0;R:A0;C:A0;W:7;C:;');
         Observer.Expect('close', '');
         Observer.Verify();
     end;
@@ -908,14 +961,14 @@ codeunit 83939 "HFP Tests"
         Observer.Observe('close', Log.Take());
         Observer.Expect('open', '/0:O;W:0;C:;W:0;C:;');
         Observer.Expect('s1', '/7:V;v;W:7;C:;W:7;C:;');
-        Observer.Expect('s2', '/7:A:;a:;R:A0;R:A0;C:A0;W:7;C:;');
+        Observer.Expect('s2', '/7:A:/7;a:/7;R:A0;R:A0;C:A0;W:7;C:;');
         Observer.Expect('close', '');
         Observer.Verify();
     end;
 
     [Test]
     procedure Both_ThreeRows_ActionVisible_ThenOneRow_ActionVisible_TrueThenFalse()
-    // CLAIM: Visible() of the action is true after the first header filter and false after a second one whose OnValidate clears the page variable.
+    // CLAIM: Visible() of an action whose Visible is a page variable is true after the first header filter and false after a second one whose OnValidate clears the page variable.
     var
         P: TestPage "HFP List Both";
     begin
@@ -927,6 +980,58 @@ codeunit 83939 "HFP Tests"
         Observer.Observe('s1', P.NoCtl.Value() + '/' + P.RowBatchCtl.Value() + ':' + Log.Take());
         P.BatchCtl.SetValue(1);
         Observer.Observe('read 2', Format(P.Shown.Visible(), 0, 9));
+        Observer.Observe('s2', P.NoCtl.Value() + '/' + P.RowBatchCtl.Value() + ':' + Log.Take());
+        P.Close();
+        Observer.Observe('close', Log.Take());
+        Observer.Expect('open', '/0:O;W:0;C:;W:0;C:;');
+        Observer.Expect('read', 'true');
+        Observer.Expect('s1', '/3:V;v;R:B1;R:B2;R:B3;R:B1;R:B1;C:B1;W:3;C:;');
+        Observer.Expect('read 2', 'false');
+        Observer.Expect('s2', '/1:V;v;R:A1;R:A1;C:A1;W:1;C:;');
+        Observer.Expect('close', '');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Both_ThreeRows_ActionEnabled_ThenOneRow_ActionEnabled_TrueThenFalse()
+    // CLAIM: Enabled() of an action whose Enabled is a page variable is true after the first header filter and false after a second one whose OnValidate clears the page variable.
+    var
+        P: TestPage "HFP List Both";
+    begin
+        Initialize();
+        P.OpenEdit();
+        Observer.Observe('open', P.NoCtl.Value() + '/' + P.RowBatchCtl.Value() + ':' + Log.Take());
+        P.BatchCtl.SetValue(3);
+        Observer.Observe('read', Format(P.Shown.Enabled(), 0, 9));
+        Observer.Observe('s1', P.NoCtl.Value() + '/' + P.RowBatchCtl.Value() + ':' + Log.Take());
+        P.BatchCtl.SetValue(1);
+        Observer.Observe('read 2', Format(P.Shown.Enabled(), 0, 9));
+        Observer.Observe('s2', P.NoCtl.Value() + '/' + P.RowBatchCtl.Value() + ':' + Log.Take());
+        P.Close();
+        Observer.Observe('close', Log.Take());
+        Observer.Expect('open', '/0:O;W:0;C:;W:0;C:;');
+        Observer.Expect('read', 'true');
+        Observer.Expect('s1', '/3:V;v;R:B1;R:B2;R:B3;R:B1;R:B1;C:B1;W:3;C:;');
+        Observer.Expect('read 2', 'false');
+        Observer.Expect('s2', '/1:V;v;R:A1;R:A1;C:A1;W:1;C:;');
+        Observer.Expect('close', '');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Both_ThreeRows_RowFieldEditable_ThenOneRow_RowFieldEditable_TrueThenFalse()
+    // CLAIM: Editable() of a repeater control that reads the page variable is true after the first header filter and false after a second one whose OnValidate clears the page variable.
+    var
+        P: TestPage "HFP List Both";
+    begin
+        Initialize();
+        P.OpenEdit();
+        Observer.Observe('open', P.NoCtl.Value() + '/' + P.RowBatchCtl.Value() + ':' + Log.Take());
+        P.BatchCtl.SetValue(3);
+        Observer.Observe('read', Format(P.RowBatchCtl.Editable(), 0, 9));
+        Observer.Observe('s1', P.NoCtl.Value() + '/' + P.RowBatchCtl.Value() + ':' + Log.Take());
+        P.BatchCtl.SetValue(1);
+        Observer.Observe('read 2', Format(P.RowBatchCtl.Editable(), 0, 9));
         Observer.Observe('s2', P.NoCtl.Value() + '/' + P.RowBatchCtl.Value() + ':' + Log.Take());
         P.Close();
         Observer.Observe('close', Log.Take());
