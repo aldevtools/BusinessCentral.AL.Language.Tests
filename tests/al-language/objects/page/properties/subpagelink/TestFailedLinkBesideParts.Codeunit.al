@@ -19,7 +19,8 @@
 //     and beside a second part with other properties; all parts of the tests above set both;
 //   - Update and SaveRecord of a FactBox part in its own OnNewRecord and OnAfterGetCurrRecord while the host opens;
 //   - Next after the test typed into the last row of a part beside the failed one;
-//   - a line added while the host is open, then another host row with the same link value, then a refresh;
+//   - a line added or stored while the host is open: a refresh, other host rows, a filter, two lines, a deleted line (LineInserted_, LineStored_);
+//   - the host's row is stored at the first call on any part after the test typed into the host (HostTyped_);
 //   - a link field outside the primary key, with a lower field number than the key field.
 // Observed: each step is a [TryFunction]; per step ok or the error, and the log (V and K = the OnValidate of the link fields, NEW and AGCR = the part's OnNewRecord and
 //   OnAfterGetCurrRecord, Q. = the other part); at the end the stored rows.
@@ -12052,6 +12053,1298 @@ codeunit 56000 "PGF Failed Link Beside Tests"
         Observer.Expect('log-close', '');
         Observer.Expect('stored', 'H1:n1:K1;H2:n1:K1;');
         Observer.Verify();
+    end;
+
+    [Test]
+    procedure Card_Factbox_LineStored_Refresh_Moves()
+    // CLAIM: a line stored while the page is open; after a refresh the part shows the line and has no new-row line: Next, Previous, Last and GoToKey read nothing.
+    var
+        P: TestPage "PGF Card Kind Factbox";
+    begin
+        Initialize();
+        SeedTwoHosts('all', 0);
+        P.OpenEdit();
+        ObserveResult('open', '');
+        AddLine('K1');
+        P.RefreshPage.Invoke();
+        ObserveResult('refresh', '');
+        ObserveResult('value', P.Lines.Descr.Value());
+        ObserveResult('next', Format(P.Lines.Next()));
+        ObserveResult('previous', Format(P.Lines.Previous()));
+        ObserveResult('last', Format(P.Lines.Last()));
+        ObserveResult('goto', Format(P.Lines.GoToKey('K1', 10000)));
+        ObserveResult('editable', Format(P.Lines.Editable()));
+        P.Close();
+        ObserveResult('close', '');
+        Observer.Observe('stored', StoredRows());
+        Observer.Expect('log-open', 'NEW(K1 0) AGCR(K1 0)');
+        Observer.Expect('log-refresh', 'AGCR(K1 10000)');
+        Observer.Expect('value', 'added');
+        Observer.Expect('log-value', '');
+        Observer.Expect('next', 'No');
+        Observer.Expect('log-next', '');
+        Observer.Expect('previous', 'No');
+        Observer.Expect('log-previous', '');
+        Observer.Expect('last', 'Yes');
+        Observer.Expect('log-last', '');
+        Observer.Expect('goto', 'Yes');
+        Observer.Expect('log-goto', '');
+        Observer.Expect('editable', 'No');
+        Observer.Expect('log-editable', '');
+        Observer.Expect('log-close', '');
+        Observer.Expect('stored', 'H1:n1:K1;H2:n1:K1;K1 10000:added;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Card_Factbox_LineStored_AcceptedValue_Refresh()
+    // CLAIM: a line stored while the page is open; the same with a link value that would be accepted.
+    var
+        P: TestPage "PGF Card Kind Factbox";
+    begin
+        Initialize();
+        SeedTwoHosts('', 0);
+        P.OpenEdit();
+        ObserveResult('open', '');
+        AddLine('K1');
+        P.RefreshPage.Invoke();
+        ObserveResult('refresh', '');
+        ObserveResult('next', Format(P.Lines.Next()));
+        ObserveResult('last', Format(P.Lines.Last()));
+        P.Close();
+        ObserveResult('close', '');
+        Observer.Observe('stored', StoredRows());
+        Observer.Expect('log-open', 'NEW(K1 0) AGCR(K1 0)');
+        Observer.Expect('log-refresh', 'AGCR(K1 10000)');
+        Observer.Expect('next', 'No');
+        Observer.Expect('log-next', '');
+        Observer.Expect('last', 'Yes');
+        Observer.Expect('log-last', '');
+        Observer.Expect('log-close', '');
+        Observer.Expect('stored', 'H1:n1:K1;H2:n1:K1;K1 10000:added;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Card_Factbox_LineStored_RefreshTwice()
+    // CLAIM: a line stored while the page is open; a second refresh reads the line again and starts no blank line.
+    var
+        P: TestPage "PGF Card Kind Factbox";
+    begin
+        Initialize();
+        SeedTwoHosts('all', 0);
+        P.OpenEdit();
+        ObserveResult('open', '');
+        AddLine('K1');
+        P.RefreshPage.Invoke();
+        ObserveResult('refresh', '');
+        P.RefreshPage.Invoke();
+        ObserveResult('refresh again', '');
+        ObserveResult('last', Format(P.Lines.Last()));
+        P.Close();
+        ObserveResult('close', '');
+        Observer.Observe('stored', StoredRows());
+        Observer.Expect('log-open', 'NEW(K1 0) AGCR(K1 0)');
+        Observer.Expect('log-refresh', 'AGCR(K1 10000)');
+        Observer.Expect('log-refresh again', 'AGCR(K1 10000)');
+        Observer.Expect('last', 'Yes');
+        Observer.Expect('log-last', '');
+        Observer.Expect('log-close', '');
+        Observer.Expect('stored', 'H1:n1:K1;H2:n1:K1;K1 10000:added;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Card_Factbox_LineStored_TwoLines_Refresh()
+    // CLAIM: a line stored while the page is open; two lines: Last goes to the second and reads it once, Next past it answers No.
+    var
+        P: TestPage "PGF Card Kind Factbox";
+    begin
+        Initialize();
+        SeedTwoHosts('all', 0);
+        P.OpenEdit();
+        ObserveResult('open', '');
+        AddLine('K1');
+        AddSecondLine('K1');
+        P.RefreshPage.Invoke();
+        ObserveResult('refresh', '');
+        ObserveResult('last', Format(P.Lines.Last()));
+        ObserveResult('value', P.Lines.Descr.Value());
+        ObserveResult('next', Format(P.Lines.Next()));
+        ObserveResult('previous', Format(P.Lines.Previous()));
+        P.Close();
+        ObserveResult('close', '');
+        Observer.Observe('stored', StoredRows());
+        Observer.Expect('log-open', 'NEW(K1 0) AGCR(K1 0)');
+        Observer.Expect('log-refresh', 'AGCR(K1 10000)');
+        Observer.Expect('last', 'Yes');
+        Observer.Expect('log-last', 'AGCR(K1 20000)');
+        Observer.Expect('value', 'second');
+        Observer.Expect('log-value', '');
+        Observer.Expect('next', 'No');
+        Observer.Expect('log-next', '');
+        Observer.Expect('previous', 'Yes');
+        Observer.Expect('log-previous', 'AGCR(K1 10000)');
+        Observer.Expect('log-close', '');
+        Observer.Expect('stored', 'H1:n1:K1;H2:n1:K1;K1 10000:added;K1 20000:second;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Card_Factbox_LineStored_GoToKeyBeforeRefresh()
+    // CLAIM: a line stored while the page is open; before a refresh GoToKey does not find the line.
+    var
+        P: TestPage "PGF Card Kind Factbox";
+    begin
+        Initialize();
+        SeedTwoHosts('all', 0);
+        P.OpenEdit();
+        ObserveResult('open', '');
+        AddLine('K1');
+        ObserveResult('goto', Format(P.Lines.GoToKey('K1', 10000)));
+        ObserveResult('value', P.Lines.Descr.Value());
+        P.Close();
+        ObserveResult('close', '');
+        Observer.Observe('stored', StoredRows());
+        Observer.Expect('log-open', 'NEW(K1 0) AGCR(K1 0)');
+        Observer.Expect('goto', 'No');
+        Observer.Expect('log-goto', '');
+        Observer.Expect('log-value', '');
+        Observer.Expect('log-close', '');
+        Observer.Expect('stored', 'H1:n1:K1;H2:n1:K1;K1 10000:added;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Card_Factbox_LineStored_PartFilter()
+    // CLAIM: a line stored while the page is open; a filter on the part that the line matches shows it.
+    var
+        P: TestPage "PGF Card Kind Factbox";
+    begin
+        Initialize();
+        SeedTwoHosts('all', 0);
+        P.OpenEdit();
+        ObserveResult('open', '');
+        AddLine('K1');
+        P.Lines.Filter.SetFilter(Descr, 'added');
+        ObserveResult('filter', '');
+        ObserveResult('value', P.Lines.Descr.Value());
+        ObserveResult('last', Format(P.Lines.Last()));
+        P.Close();
+        ObserveResult('close', '');
+        Observer.Observe('stored', StoredRows());
+        Observer.Expect('log-open', 'NEW(K1 0) AGCR(K1 0)');
+        Observer.Expect('log-filter', 'AGCR(K1 10000)');
+        Observer.Expect('value', 'added');
+        Observer.Expect('log-value', '');
+        Observer.Expect('last', 'Yes');
+        Observer.Expect('log-last', '');
+        Observer.Expect('log-close', '');
+        Observer.Expect('stored', 'H1:n1:K1;H2:n1:K1;K1 10000:added;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Card_Factbox_LineStored_HostAwayAndBack()
+    // CLAIM: a line stored while the page is open; the line shows when the host comes back from a row with another link value.
+    var
+        P: TestPage "PGF Card Kind Factbox";
+    begin
+        Initialize();
+        SeedTwoHosts('all', 0);
+        SetKind('H2', 'K2');
+        P.OpenEdit();
+        ObserveResult('open', '');
+        AddLine('K1');
+        ObserveResult('away', Format(P.Next()));
+        ObserveResult('last there', Format(P.Lines.Last()));
+        ObserveResult('back', Format(P.Previous()));
+        ObserveResult('value', P.Lines.Descr.Value());
+        ObserveResult('last', Format(P.Lines.Last()));
+        P.Close();
+        ObserveResult('close', '');
+        Observer.Observe('stored', StoredRows());
+        Observer.Expect('log-open', 'NEW(K1 0) AGCR(K1 0)');
+        Observer.Expect('away', 'Yes');
+        Observer.Expect('log-away', 'NEW(K2 0) AGCR(K2 0)');
+        Observer.Expect('last there', 'No');
+        Observer.Expect('log-last there', '');
+        Observer.Expect('back', 'Yes');
+        Observer.Expect('log-back', 'AGCR(K1 10000)');
+        Observer.Expect('value', 'added');
+        Observer.Expect('log-value', '');
+        Observer.Expect('last', 'Yes');
+        Observer.Expect('log-last', '');
+        Observer.Expect('log-close', '');
+        Observer.Expect('stored', 'H1:n1:K1;H2:n1:K2;K1 10000:added;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Card_Factbox_LineStored_GoToSameRow()
+    // CLAIM: a line stored while the page is open; GoToKey of the host onto the row it stands on.
+    var
+        P: TestPage "PGF Card Kind Factbox";
+    begin
+        Initialize();
+        SeedTwoHosts('all', 0);
+        P.OpenEdit();
+        ObserveResult('open', '');
+        AddLine('K1');
+        ObserveResult('goto', Format(P.GoToKey('H1')));
+        ObserveResult('last', Format(P.Lines.Last()));
+        P.Close();
+        ObserveResult('close', '');
+        Observer.Observe('stored', StoredRows());
+        Observer.Expect('log-open', 'NEW(K1 0) AGCR(K1 0)');
+        Observer.Expect('goto', 'Yes');
+#if BC29PLUS // BC 29.0 (build 54011.55816) reads the part again when the host moves, and shows the line.
+        Observer.Expect('log-goto', 'AGCR(K1 10000) AGCR(K1 10000)');
+        Observer.Expect('last', 'Yes');
+#else
+        Observer.Expect('log-goto', '');
+        Observer.Expect('last', 'No');
+#endif
+        Observer.Expect('log-last', '');
+        Observer.Expect('log-close', '');
+        Observer.Expect('stored', 'H1:n1:K1;H2:n1:K1;K1 10000:added;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Card_Factbox_LineStored_Refresh_NextSameLinkValue()
+    // CLAIM: a line stored while the page is open; after a refresh a host row with the same link value reads nothing, also on 29.0.
+    var
+        P: TestPage "PGF Card Kind Factbox";
+    begin
+        Initialize();
+        SeedTwoHosts('all', 0);
+        P.OpenEdit();
+        ObserveResult('open', '');
+        AddLine('K1');
+        P.RefreshPage.Invoke();
+        ObserveResult('refresh', '');
+        ObserveResult('move', Format(P.Next()));
+        ObserveResult('last', Format(P.Lines.Last()));
+        ObserveResult('back', Format(P.Previous()));
+        P.Close();
+        ObserveResult('close', '');
+        Observer.Observe('stored', StoredRows());
+        Observer.Expect('log-open', 'NEW(K1 0) AGCR(K1 0)');
+        Observer.Expect('log-refresh', 'AGCR(K1 10000)');
+        Observer.Expect('move', 'Yes');
+        Observer.Expect('log-move', '');
+        Observer.Expect('last', 'Yes');
+        Observer.Expect('log-last', '');
+        Observer.Expect('back', 'Yes');
+        Observer.Expect('log-back', '');
+        Observer.Expect('log-close', '');
+        Observer.Expect('stored', 'H1:n1:K1;H2:n1:K1;K1 10000:added;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Card_Factbox_LineStored_Deleted_Refresh()
+    // CLAIM: a line stored while the page is open; the line is deleted after a refresh showed it: the next refresh runs the blank line once, without a validation.
+    var
+        P: TestPage "PGF Card Kind Factbox";
+    begin
+        Initialize();
+        SeedTwoHosts('all', 0);
+        P.OpenEdit();
+        ObserveResult('open', '');
+        AddLine('K1');
+        P.RefreshPage.Invoke();
+        ObserveResult('refresh', '');
+        DeleteLines();
+        ObserveResult('delete', '');
+        P.RefreshPage.Invoke();
+        ObserveResult('refresh again', '');
+        ObserveResult('last', Format(P.Lines.Last()));
+        P.Close();
+        ObserveResult('close', '');
+        Observer.Observe('stored', StoredRows());
+        Observer.Expect('log-open', 'NEW(K1 0) AGCR(K1 0)');
+        Observer.Expect('log-refresh', 'AGCR(K1 10000)');
+        Observer.Expect('log-delete', '');
+        Observer.Expect('log-refresh again', 'NEW(K1 0) AGCR(K1 0)');
+        Observer.Expect('last', 'No');
+        Observer.Expect('log-last', '');
+        Observer.Expect('log-close', '');
+        Observer.Expect('stored', 'H1:n1:K1;H2:n1:K1;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Document_Factbox_LineStored_Refresh_Moves()
+    // CLAIM: a line stored while the page is open; after a refresh the part shows the line and has no new-row line: Next, Previous, Last and GoToKey read nothing.
+    var
+        P: TestPage "PGF Document Kind Factbox";
+    begin
+        Initialize();
+        SeedTwoHosts('all', 0);
+        P.OpenEdit();
+        ObserveResult('open', '');
+        AddLine('K1');
+        P.RefreshPage.Invoke();
+        ObserveResult('refresh', '');
+        ObserveResult('value', P.Lines.Descr.Value());
+        ObserveResult('next', Format(P.Lines.Next()));
+        ObserveResult('previous', Format(P.Lines.Previous()));
+        ObserveResult('last', Format(P.Lines.Last()));
+        ObserveResult('goto', Format(P.Lines.GoToKey('K1', 10000)));
+        ObserveResult('editable', Format(P.Lines.Editable()));
+        P.Close();
+        ObserveResult('close', '');
+        Observer.Observe('stored', StoredRows());
+        Observer.Expect('log-open', 'NEW(K1 0) AGCR(K1 0)');
+        Observer.Expect('log-refresh', 'AGCR(K1 10000)');
+        Observer.Expect('value', 'added');
+        Observer.Expect('log-value', '');
+        Observer.Expect('next', 'No');
+        Observer.Expect('log-next', '');
+        Observer.Expect('previous', 'No');
+        Observer.Expect('log-previous', '');
+        Observer.Expect('last', 'Yes');
+        Observer.Expect('log-last', '');
+        Observer.Expect('goto', 'Yes');
+        Observer.Expect('log-goto', '');
+        Observer.Expect('editable', 'No');
+        Observer.Expect('log-editable', '');
+        Observer.Expect('log-close', '');
+        Observer.Expect('stored', 'H1:n1:K1;H2:n1:K1;K1 10000:added;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Document_Factbox_LineStored_AcceptedValue_Refresh()
+    // CLAIM: a line stored while the page is open; the same with a link value that would be accepted.
+    var
+        P: TestPage "PGF Document Kind Factbox";
+    begin
+        Initialize();
+        SeedTwoHosts('', 0);
+        P.OpenEdit();
+        ObserveResult('open', '');
+        AddLine('K1');
+        P.RefreshPage.Invoke();
+        ObserveResult('refresh', '');
+        ObserveResult('next', Format(P.Lines.Next()));
+        ObserveResult('last', Format(P.Lines.Last()));
+        P.Close();
+        ObserveResult('close', '');
+        Observer.Observe('stored', StoredRows());
+        Observer.Expect('log-open', 'NEW(K1 0) AGCR(K1 0)');
+        Observer.Expect('log-refresh', 'AGCR(K1 10000)');
+        Observer.Expect('next', 'No');
+        Observer.Expect('log-next', '');
+        Observer.Expect('last', 'Yes');
+        Observer.Expect('log-last', '');
+        Observer.Expect('log-close', '');
+        Observer.Expect('stored', 'H1:n1:K1;H2:n1:K1;K1 10000:added;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Document_Factbox_LineStored_RefreshTwice()
+    // CLAIM: a line stored while the page is open; a second refresh reads the line again and starts no blank line.
+    var
+        P: TestPage "PGF Document Kind Factbox";
+    begin
+        Initialize();
+        SeedTwoHosts('all', 0);
+        P.OpenEdit();
+        ObserveResult('open', '');
+        AddLine('K1');
+        P.RefreshPage.Invoke();
+        ObserveResult('refresh', '');
+        P.RefreshPage.Invoke();
+        ObserveResult('refresh again', '');
+        ObserveResult('last', Format(P.Lines.Last()));
+        P.Close();
+        ObserveResult('close', '');
+        Observer.Observe('stored', StoredRows());
+        Observer.Expect('log-open', 'NEW(K1 0) AGCR(K1 0)');
+        Observer.Expect('log-refresh', 'AGCR(K1 10000)');
+        Observer.Expect('log-refresh again', 'AGCR(K1 10000)');
+        Observer.Expect('last', 'Yes');
+        Observer.Expect('log-last', '');
+        Observer.Expect('log-close', '');
+        Observer.Expect('stored', 'H1:n1:K1;H2:n1:K1;K1 10000:added;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Document_Factbox_LineStored_TwoLines_Refresh()
+    // CLAIM: a line stored while the page is open; two lines: Last goes to the second and reads it once, Next past it answers No.
+    var
+        P: TestPage "PGF Document Kind Factbox";
+    begin
+        Initialize();
+        SeedTwoHosts('all', 0);
+        P.OpenEdit();
+        ObserveResult('open', '');
+        AddLine('K1');
+        AddSecondLine('K1');
+        P.RefreshPage.Invoke();
+        ObserveResult('refresh', '');
+        ObserveResult('last', Format(P.Lines.Last()));
+        ObserveResult('value', P.Lines.Descr.Value());
+        ObserveResult('next', Format(P.Lines.Next()));
+        ObserveResult('previous', Format(P.Lines.Previous()));
+        P.Close();
+        ObserveResult('close', '');
+        Observer.Observe('stored', StoredRows());
+        Observer.Expect('log-open', 'NEW(K1 0) AGCR(K1 0)');
+        Observer.Expect('log-refresh', 'AGCR(K1 10000)');
+        Observer.Expect('last', 'Yes');
+        Observer.Expect('log-last', 'AGCR(K1 20000)');
+        Observer.Expect('value', 'second');
+        Observer.Expect('log-value', '');
+        Observer.Expect('next', 'No');
+        Observer.Expect('log-next', '');
+        Observer.Expect('previous', 'Yes');
+        Observer.Expect('log-previous', 'AGCR(K1 10000)');
+        Observer.Expect('log-close', '');
+        Observer.Expect('stored', 'H1:n1:K1;H2:n1:K1;K1 10000:added;K1 20000:second;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Document_Factbox_LineStored_GoToKeyBeforeRefresh()
+    // CLAIM: a line stored while the page is open; before a refresh GoToKey does not find the line.
+    var
+        P: TestPage "PGF Document Kind Factbox";
+    begin
+        Initialize();
+        SeedTwoHosts('all', 0);
+        P.OpenEdit();
+        ObserveResult('open', '');
+        AddLine('K1');
+        ObserveResult('goto', Format(P.Lines.GoToKey('K1', 10000)));
+        ObserveResult('value', P.Lines.Descr.Value());
+        P.Close();
+        ObserveResult('close', '');
+        Observer.Observe('stored', StoredRows());
+        Observer.Expect('log-open', 'NEW(K1 0) AGCR(K1 0)');
+        Observer.Expect('goto', 'No');
+        Observer.Expect('log-goto', '');
+        Observer.Expect('log-value', '');
+        Observer.Expect('log-close', '');
+        Observer.Expect('stored', 'H1:n1:K1;H2:n1:K1;K1 10000:added;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Document_Factbox_LineStored_PartFilter()
+    // CLAIM: a line stored while the page is open; a filter on the part that the line matches shows it.
+    var
+        P: TestPage "PGF Document Kind Factbox";
+    begin
+        Initialize();
+        SeedTwoHosts('all', 0);
+        P.OpenEdit();
+        ObserveResult('open', '');
+        AddLine('K1');
+        P.Lines.Filter.SetFilter(Descr, 'added');
+        ObserveResult('filter', '');
+        ObserveResult('value', P.Lines.Descr.Value());
+        ObserveResult('last', Format(P.Lines.Last()));
+        P.Close();
+        ObserveResult('close', '');
+        Observer.Observe('stored', StoredRows());
+        Observer.Expect('log-open', 'NEW(K1 0) AGCR(K1 0)');
+        Observer.Expect('log-filter', 'AGCR(K1 10000)');
+        Observer.Expect('value', 'added');
+        Observer.Expect('log-value', '');
+        Observer.Expect('last', 'Yes');
+        Observer.Expect('log-last', '');
+        Observer.Expect('log-close', '');
+        Observer.Expect('stored', 'H1:n1:K1;H2:n1:K1;K1 10000:added;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Document_Factbox_LineStored_HostAwayAndBack()
+    // CLAIM: a line stored while the page is open; the line shows when the host comes back from a row with another link value.
+    var
+        P: TestPage "PGF Document Kind Factbox";
+    begin
+        Initialize();
+        SeedTwoHosts('all', 0);
+        SetKind('H2', 'K2');
+        P.OpenEdit();
+        ObserveResult('open', '');
+        AddLine('K1');
+        ObserveResult('away', Format(P.Next()));
+        ObserveResult('last there', Format(P.Lines.Last()));
+        ObserveResult('back', Format(P.Previous()));
+        ObserveResult('value', P.Lines.Descr.Value());
+        ObserveResult('last', Format(P.Lines.Last()));
+        P.Close();
+        ObserveResult('close', '');
+        Observer.Observe('stored', StoredRows());
+        Observer.Expect('log-open', 'NEW(K1 0) AGCR(K1 0)');
+        Observer.Expect('away', 'Yes');
+        Observer.Expect('log-away', 'NEW(K2 0) AGCR(K2 0)');
+        Observer.Expect('last there', 'No');
+        Observer.Expect('log-last there', '');
+        Observer.Expect('back', 'Yes');
+        Observer.Expect('log-back', 'AGCR(K1 10000)');
+        Observer.Expect('value', 'added');
+        Observer.Expect('log-value', '');
+        Observer.Expect('last', 'Yes');
+        Observer.Expect('log-last', '');
+        Observer.Expect('log-close', '');
+        Observer.Expect('stored', 'H1:n1:K1;H2:n1:K2;K1 10000:added;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Document_Factbox_LineStored_GoToSameRow()
+    // CLAIM: a line stored while the page is open; GoToKey of the host onto the row it stands on.
+    var
+        P: TestPage "PGF Document Kind Factbox";
+    begin
+        Initialize();
+        SeedTwoHosts('all', 0);
+        P.OpenEdit();
+        ObserveResult('open', '');
+        AddLine('K1');
+        ObserveResult('goto', Format(P.GoToKey('H1')));
+        ObserveResult('last', Format(P.Lines.Last()));
+        P.Close();
+        ObserveResult('close', '');
+        Observer.Observe('stored', StoredRows());
+        Observer.Expect('log-open', 'NEW(K1 0) AGCR(K1 0)');
+        Observer.Expect('goto', 'Yes');
+#if BC29PLUS // BC 29.0 (build 54011.55816) reads the part again when the host moves, and shows the line.
+        Observer.Expect('log-goto', 'AGCR(K1 10000) AGCR(K1 10000)');
+        Observer.Expect('last', 'Yes');
+#else
+        Observer.Expect('log-goto', '');
+        Observer.Expect('last', 'No');
+#endif
+        Observer.Expect('log-last', '');
+        Observer.Expect('log-close', '');
+        Observer.Expect('stored', 'H1:n1:K1;H2:n1:K1;K1 10000:added;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Document_Factbox_LineStored_Refresh_NextSameLinkValue()
+    // CLAIM: a line stored while the page is open; after a refresh a host row with the same link value reads nothing, also on 29.0.
+    var
+        P: TestPage "PGF Document Kind Factbox";
+    begin
+        Initialize();
+        SeedTwoHosts('all', 0);
+        P.OpenEdit();
+        ObserveResult('open', '');
+        AddLine('K1');
+        P.RefreshPage.Invoke();
+        ObserveResult('refresh', '');
+        ObserveResult('move', Format(P.Next()));
+        ObserveResult('last', Format(P.Lines.Last()));
+        ObserveResult('back', Format(P.Previous()));
+        P.Close();
+        ObserveResult('close', '');
+        Observer.Observe('stored', StoredRows());
+        Observer.Expect('log-open', 'NEW(K1 0) AGCR(K1 0)');
+        Observer.Expect('log-refresh', 'AGCR(K1 10000)');
+        Observer.Expect('move', 'Yes');
+        Observer.Expect('log-move', '');
+        Observer.Expect('last', 'Yes');
+        Observer.Expect('log-last', '');
+        Observer.Expect('back', 'Yes');
+        Observer.Expect('log-back', '');
+        Observer.Expect('log-close', '');
+        Observer.Expect('stored', 'H1:n1:K1;H2:n1:K1;K1 10000:added;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Document_Factbox_LineStored_Deleted_Refresh()
+    // CLAIM: a line stored while the page is open; the line is deleted after a refresh showed it: the next refresh runs the blank line once, without a validation.
+    var
+        P: TestPage "PGF Document Kind Factbox";
+    begin
+        Initialize();
+        SeedTwoHosts('all', 0);
+        P.OpenEdit();
+        ObserveResult('open', '');
+        AddLine('K1');
+        P.RefreshPage.Invoke();
+        ObserveResult('refresh', '');
+        DeleteLines();
+        ObserveResult('delete', '');
+        P.RefreshPage.Invoke();
+        ObserveResult('refresh again', '');
+        ObserveResult('last', Format(P.Lines.Last()));
+        P.Close();
+        ObserveResult('close', '');
+        Observer.Observe('stored', StoredRows());
+        Observer.Expect('log-open', 'NEW(K1 0) AGCR(K1 0)');
+        Observer.Expect('log-refresh', 'AGCR(K1 10000)');
+        Observer.Expect('log-delete', '');
+        Observer.Expect('log-refresh again', 'NEW(K1 0) AGCR(K1 0)');
+        Observer.Expect('last', 'No');
+        Observer.Expect('log-last', '');
+        Observer.Expect('log-close', '');
+        Observer.Expect('stored', 'H1:n1:K1;H2:n1:K1;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Card_HostTyped_PartLast()
+    // CLAIM: whether the change the test typed into the host is stored at this call, beside a failed link value.
+    var
+        P: TestPage "PGF Card Linked After";
+    begin
+        Initialize();
+        SeedTwoHosts('all', 2);
+        P.OpenEdit();
+        ObserveResult('open', '');
+        P.Note.SetValue('typed');
+        ObserveResult('note', '');
+        ObserveResult('call', Format(P.Lines.Last()));
+        Observer.Observe('stored at call', StoredRows());
+        P.Close();
+        ObserveResult('close', '');
+        Observer.Observe('stored', StoredRows());
+        Observer.Expect('log-open', 'V(H1) NEW(H1 0) AGCR(H1 0) Q.AGCR(H1 10000)');
+        Observer.Expect('log-note', '');
+        Observer.Expect('call', 'No');
+        Observer.Expect('log-call', '');
+        Observer.Expect('stored at call', 'H1:typed:K1;H2:n1:K1;quiet 1;quiet 2;');
+        Observer.Expect('log-close', '');
+        Observer.Expect('stored', 'H1:typed:K1;H2:n1:K1;quiet 1;quiet 2;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Card_HostTyped_PartFirst()
+    // CLAIM: whether the change the test typed into the host is stored at this call, beside a failed link value.
+    var
+        P: TestPage "PGF Card Linked After";
+    begin
+        Initialize();
+        SeedTwoHosts('all', 2);
+        P.OpenEdit();
+        ObserveResult('open', '');
+        P.Note.SetValue('typed');
+        ObserveResult('note', '');
+        ObserveResult('call', Format(P.Lines.First()));
+        Observer.Observe('stored at call', StoredRows());
+        P.Close();
+        ObserveResult('close', '');
+        Observer.Observe('stored', StoredRows());
+        Observer.Expect('log-open', 'V(H1) NEW(H1 0) AGCR(H1 0) Q.AGCR(H1 10000)');
+        Observer.Expect('log-note', '');
+        Observer.Expect('call', 'No');
+        Observer.Expect('log-call', '');
+        Observer.Expect('stored at call', 'H1:typed:K1;H2:n1:K1;quiet 1;quiet 2;');
+        Observer.Expect('log-close', '');
+        Observer.Expect('stored', 'H1:typed:K1;H2:n1:K1;quiet 1;quiet 2;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Card_HostTyped_PartNext()
+    // CLAIM: whether the change the test typed into the host is stored at this call, beside a failed link value.
+    var
+        P: TestPage "PGF Card Linked After";
+    begin
+        Initialize();
+        SeedTwoHosts('all', 2);
+        P.OpenEdit();
+        ObserveResult('open', '');
+        P.Note.SetValue('typed');
+        ObserveResult('note', '');
+        ObserveResult('call', Format(P.Lines.Next()));
+        Observer.Observe('stored at call', StoredRows());
+        P.Close();
+        ObserveResult('close', '');
+        Observer.Observe('stored', StoredRows());
+        Observer.Expect('log-open', 'V(H1) NEW(H1 0) AGCR(H1 0) Q.AGCR(H1 10000)');
+        Observer.Expect('log-note', '');
+        Observer.Expect('call', 'No');
+        Observer.Expect('log-call', '');
+        Observer.Expect('stored at call', 'H1:typed:K1;H2:n1:K1;quiet 1;quiet 2;');
+        Observer.Expect('log-close', '');
+        Observer.Expect('stored', 'H1:typed:K1;H2:n1:K1;quiet 1;quiet 2;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Card_HostTyped_PartFieldValue()
+    // CLAIM: whether the change the test typed into the host is stored at this call, beside a failed link value.
+    var
+        P: TestPage "PGF Card Linked After";
+    begin
+        Initialize();
+        SeedTwoHosts('all', 2);
+        P.OpenEdit();
+        ObserveResult('open', '');
+        P.Note.SetValue('typed');
+        ObserveResult('note', '');
+        ObserveResult('call', P.Lines.Descr.Value());
+        Observer.Observe('stored at call', StoredRows());
+        P.Close();
+        ObserveResult('close', '');
+        Observer.Observe('stored', StoredRows());
+        Observer.Expect('log-open', 'V(H1) NEW(H1 0) AGCR(H1 0) Q.AGCR(H1 10000)');
+        Observer.Expect('log-note', '');
+        Observer.Expect('log-call', '');
+        Observer.Expect('stored at call', 'H1:typed:K1;H2:n1:K1;quiet 1;quiet 2;');
+        Observer.Expect('log-close', '');
+        Observer.Expect('stored', 'H1:typed:K1;H2:n1:K1;quiet 1;quiet 2;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Card_HostTyped_PartFieldEditable()
+    // CLAIM: whether the change the test typed into the host is stored at this call, beside a failed link value.
+    var
+        P: TestPage "PGF Card Linked After";
+    begin
+        Initialize();
+        SeedTwoHosts('all', 2);
+        P.OpenEdit();
+        ObserveResult('open', '');
+        P.Note.SetValue('typed');
+        ObserveResult('note', '');
+        ObserveResult('call', Format(P.Lines.Descr.Editable()));
+        Observer.Observe('stored at call', StoredRows());
+        P.Close();
+        ObserveResult('close', '');
+        Observer.Observe('stored', StoredRows());
+        Observer.Expect('log-open', 'V(H1) NEW(H1 0) AGCR(H1 0) Q.AGCR(H1 10000)');
+        Observer.Expect('log-note', '');
+        Observer.Expect('call', 'No');
+        Observer.Expect('log-call', '');
+        Observer.Expect('stored at call', 'H1:typed:K1;H2:n1:K1;quiet 1;quiet 2;');
+        Observer.Expect('log-close', '');
+        Observer.Expect('stored', 'H1:typed:K1;H2:n1:K1;quiet 1;quiet 2;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Card_HostTyped_OtherPartLast()
+    // CLAIM: whether the change the test typed into the host is stored at this call, beside a failed link value.
+    var
+        P: TestPage "PGF Card Linked After";
+    begin
+        Initialize();
+        SeedTwoHosts('all', 2);
+        P.OpenEdit();
+        ObserveResult('open', '');
+        P.Note.SetValue('typed');
+        ObserveResult('note', '');
+        ObserveResult('call', Format(P.Quiet.Last()));
+        Observer.Observe('stored at call', StoredRows());
+        P.Close();
+        ObserveResult('close', '');
+        Observer.Observe('stored', StoredRows());
+        Observer.Expect('log-open', 'V(H1) NEW(H1 0) AGCR(H1 0) Q.AGCR(H1 10000)');
+        Observer.Expect('log-note', '');
+        Observer.Expect('call', 'Yes');
+        Observer.Expect('log-call', 'Q.AGCR(H1 20000)');
+        Observer.Expect('stored at call', 'H1:typed:K1;H2:n1:K1;quiet 1;quiet 2;');
+        Observer.Expect('log-close', '');
+        Observer.Expect('stored', 'H1:typed:K1;H2:n1:K1;quiet 1;quiet 2;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Card_HostTyped_OtherPartFieldValue()
+    // CLAIM: whether the change the test typed into the host is stored at this call, beside a failed link value.
+    var
+        P: TestPage "PGF Card Linked After";
+    begin
+        Initialize();
+        SeedTwoHosts('all', 2);
+        P.OpenEdit();
+        ObserveResult('open', '');
+        P.Note.SetValue('typed');
+        ObserveResult('note', '');
+        ObserveResult('call', P.Quiet.Descr.Value());
+        Observer.Observe('stored at call', StoredRows());
+        P.Close();
+        ObserveResult('close', '');
+        Observer.Observe('stored', StoredRows());
+        Observer.Expect('log-open', 'V(H1) NEW(H1 0) AGCR(H1 0) Q.AGCR(H1 10000)');
+        Observer.Expect('log-note', '');
+        Observer.Expect('call', 'quiet 1');
+        Observer.Expect('log-call', '');
+        Observer.Expect('stored at call', 'H1:typed:K1;H2:n1:K1;quiet 1;quiet 2;');
+        Observer.Expect('log-close', '');
+        Observer.Expect('stored', 'H1:typed:K1;H2:n1:K1;quiet 1;quiet 2;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Card_HostTyped_HostFieldValue()
+    // CLAIM: whether the change the test typed into the host is stored at this call, beside a failed link value.
+    var
+        P: TestPage "PGF Card Linked After";
+    begin
+        Initialize();
+        SeedTwoHosts('all', 2);
+        P.OpenEdit();
+        ObserveResult('open', '');
+        P.Note.SetValue('typed');
+        ObserveResult('note', '');
+        ObserveResult('call', P.Note.Value());
+        Observer.Observe('stored at call', StoredRows());
+        P.Close();
+        ObserveResult('close', '');
+        Observer.Observe('stored', StoredRows());
+        Observer.Expect('log-open', 'V(H1) NEW(H1 0) AGCR(H1 0) Q.AGCR(H1 10000)');
+        Observer.Expect('log-note', '');
+        Observer.Expect('call', 'typed');
+        Observer.Expect('log-call', '');
+        Observer.Expect('stored at call', 'H1:n1:K1;H2:n1:K1;quiet 1;quiet 2;');
+        Observer.Expect('log-close', '');
+        Observer.Expect('stored', 'H1:typed:K1;H2:n1:K1;quiet 1;quiet 2;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Card_HostTyped_PartNew()
+    // CLAIM: whether the change the test typed into the host is stored at this call, beside a failed link value.
+    var
+        P: TestPage "PGF Card Linked After";
+    begin
+        Initialize();
+        SeedTwoHosts('all', 2);
+        P.OpenEdit();
+        ObserveResult('open', '');
+        P.Note.SetValue('typed');
+        ObserveResult('note', '');
+        ObserveResult('call', Format(TryHostTypedCard(P, 0)));
+        Observer.Observe('error', GetLastErrorText());
+        Observer.Observe('stored at call', StoredRows());
+        P.Close();
+        ObserveResult('close', '');
+        Observer.Observe('stored', StoredRows());
+        Observer.Expect('log-open', 'V(H1) NEW(H1 0) AGCR(H1 0) Q.AGCR(H1 10000)');
+        Observer.Expect('log-note', '');
+        Observer.Expect('call', 'No');
+        Observer.Expect('log-call', '');
+        Observer.Expect('error', 'New method failed because Insert is not allowed. Page = PGF Link Part, Id = 56709.');
+        Observer.Expect('stored at call', 'H1:typed:K1;H2:n1:K1;quiet 1;quiet 2;');
+        Observer.Expect('log-close', '');
+        Observer.Expect('stored', 'H1:typed:K1;H2:n1:K1;quiet 1;quiet 2;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Card_HostTyped_PartSetValue()
+    // CLAIM: whether the change the test typed into the host is stored at this call, beside a failed link value.
+    var
+        P: TestPage "PGF Card Linked After";
+    begin
+        Initialize();
+        SeedTwoHosts('all', 2);
+        P.OpenEdit();
+        ObserveResult('open', '');
+        P.Note.SetValue('typed');
+        ObserveResult('note', '');
+        ObserveResult('call', Format(TryHostTypedCard(P, 1)));
+        Observer.Observe('error', GetLastErrorText());
+        Observer.Observe('stored at call', StoredRows());
+        P.Close();
+        ObserveResult('close', '');
+        Observer.Observe('stored', StoredRows());
+        Observer.Expect('log-open', 'V(H1) NEW(H1 0) AGCR(H1 0) Q.AGCR(H1 10000)');
+        Observer.Expect('log-note', '');
+        Observer.Expect('call', 'No');
+        Observer.Expect('log-call', '');
+        Observer.Expect('error', 'The row does not exist on the TestPage.');
+        Observer.Expect('stored at call', 'H1:typed:K1;H2:n1:K1;quiet 1;quiet 2;');
+        Observer.Expect('log-close', '');
+        Observer.Expect('stored', 'H1:typed:K1;H2:n1:K1;quiet 1;quiet 2;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Card_HostTyped_OtherPartSetValue()
+    // CLAIM: whether the change the test typed into the host is stored at this call, beside a failed link value.
+    var
+        P: TestPage "PGF Card Linked After";
+    begin
+        Initialize();
+        SeedTwoHosts('all', 2);
+        P.OpenEdit();
+        ObserveResult('open', '');
+        P.Note.SetValue('typed');
+        ObserveResult('note', '');
+        ObserveResult('call', Format(TryHostTypedCard(P, 2)));
+        Observer.Observe('stored at call', StoredRows());
+        P.Close();
+        ObserveResult('close', '');
+        Observer.Observe('stored', StoredRows());
+        Observer.Expect('log-open', 'V(H1) NEW(H1 0) AGCR(H1 0) Q.AGCR(H1 10000)');
+        Observer.Expect('log-note', '');
+        Observer.Expect('call', 'Yes');
+        Observer.Expect('log-call', '');
+        Observer.Expect('stored at call', 'H1:typed:K1;H2:n1:K1;quiet 1;quiet 2;');
+        Observer.Expect('log-close', '');
+        Observer.Expect('stored', 'H1:typed:K1;H2:n1:K1;part;quiet 2;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Document_HostTyped_PartLast()
+    // CLAIM: whether the change the test typed into the host is stored at this call, beside a failed link value.
+    var
+        P: TestPage "PGF Document Linked After";
+    begin
+        Initialize();
+        SeedTwoHosts('all', 2);
+        P.OpenEdit();
+        ObserveResult('open', '');
+        P.Note.SetValue('typed');
+        ObserveResult('note', '');
+        ObserveResult('call', Format(P.Lines.Last()));
+        Observer.Observe('stored at call', StoredRows());
+        P.Close();
+        ObserveResult('close', '');
+        Observer.Observe('stored', StoredRows());
+        Observer.Expect('log-open', 'V(H1) NEW(H1 0) AGCR(H1 0) Q.AGCR(H1 10000)');
+        Observer.Expect('log-note', '');
+        Observer.Expect('call', 'No');
+        Observer.Expect('log-call', '');
+        Observer.Expect('stored at call', 'H1:typed:K1;H2:n1:K1;quiet 1;quiet 2;');
+        Observer.Expect('log-close', '');
+        Observer.Expect('stored', 'H1:typed:K1;H2:n1:K1;quiet 1;quiet 2;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Document_HostTyped_PartFirst()
+    // CLAIM: whether the change the test typed into the host is stored at this call, beside a failed link value.
+    var
+        P: TestPage "PGF Document Linked After";
+    begin
+        Initialize();
+        SeedTwoHosts('all', 2);
+        P.OpenEdit();
+        ObserveResult('open', '');
+        P.Note.SetValue('typed');
+        ObserveResult('note', '');
+        ObserveResult('call', Format(P.Lines.First()));
+        Observer.Observe('stored at call', StoredRows());
+        P.Close();
+        ObserveResult('close', '');
+        Observer.Observe('stored', StoredRows());
+        Observer.Expect('log-open', 'V(H1) NEW(H1 0) AGCR(H1 0) Q.AGCR(H1 10000)');
+        Observer.Expect('log-note', '');
+        Observer.Expect('call', 'No');
+        Observer.Expect('log-call', '');
+        Observer.Expect('stored at call', 'H1:typed:K1;H2:n1:K1;quiet 1;quiet 2;');
+        Observer.Expect('log-close', '');
+        Observer.Expect('stored', 'H1:typed:K1;H2:n1:K1;quiet 1;quiet 2;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Document_HostTyped_PartNext()
+    // CLAIM: whether the change the test typed into the host is stored at this call, beside a failed link value.
+    var
+        P: TestPage "PGF Document Linked After";
+    begin
+        Initialize();
+        SeedTwoHosts('all', 2);
+        P.OpenEdit();
+        ObserveResult('open', '');
+        P.Note.SetValue('typed');
+        ObserveResult('note', '');
+        ObserveResult('call', Format(P.Lines.Next()));
+        Observer.Observe('stored at call', StoredRows());
+        P.Close();
+        ObserveResult('close', '');
+        Observer.Observe('stored', StoredRows());
+        Observer.Expect('log-open', 'V(H1) NEW(H1 0) AGCR(H1 0) Q.AGCR(H1 10000)');
+        Observer.Expect('log-note', '');
+        Observer.Expect('call', 'No');
+        Observer.Expect('log-call', '');
+        Observer.Expect('stored at call', 'H1:typed:K1;H2:n1:K1;quiet 1;quiet 2;');
+        Observer.Expect('log-close', '');
+        Observer.Expect('stored', 'H1:typed:K1;H2:n1:K1;quiet 1;quiet 2;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Document_HostTyped_PartFieldValue()
+    // CLAIM: whether the change the test typed into the host is stored at this call, beside a failed link value.
+    var
+        P: TestPage "PGF Document Linked After";
+    begin
+        Initialize();
+        SeedTwoHosts('all', 2);
+        P.OpenEdit();
+        ObserveResult('open', '');
+        P.Note.SetValue('typed');
+        ObserveResult('note', '');
+        ObserveResult('call', P.Lines.Descr.Value());
+        Observer.Observe('stored at call', StoredRows());
+        P.Close();
+        ObserveResult('close', '');
+        Observer.Observe('stored', StoredRows());
+        Observer.Expect('log-open', 'V(H1) NEW(H1 0) AGCR(H1 0) Q.AGCR(H1 10000)');
+        Observer.Expect('log-note', '');
+        Observer.Expect('log-call', '');
+        Observer.Expect('stored at call', 'H1:typed:K1;H2:n1:K1;quiet 1;quiet 2;');
+        Observer.Expect('log-close', '');
+        Observer.Expect('stored', 'H1:typed:K1;H2:n1:K1;quiet 1;quiet 2;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Document_HostTyped_PartFieldEditable()
+    // CLAIM: whether the change the test typed into the host is stored at this call, beside a failed link value.
+    var
+        P: TestPage "PGF Document Linked After";
+    begin
+        Initialize();
+        SeedTwoHosts('all', 2);
+        P.OpenEdit();
+        ObserveResult('open', '');
+        P.Note.SetValue('typed');
+        ObserveResult('note', '');
+        ObserveResult('call', Format(P.Lines.Descr.Editable()));
+        Observer.Observe('stored at call', StoredRows());
+        P.Close();
+        ObserveResult('close', '');
+        Observer.Observe('stored', StoredRows());
+        Observer.Expect('log-open', 'V(H1) NEW(H1 0) AGCR(H1 0) Q.AGCR(H1 10000)');
+        Observer.Expect('log-note', '');
+        Observer.Expect('call', 'No');
+        Observer.Expect('log-call', '');
+        Observer.Expect('stored at call', 'H1:typed:K1;H2:n1:K1;quiet 1;quiet 2;');
+        Observer.Expect('log-close', '');
+        Observer.Expect('stored', 'H1:typed:K1;H2:n1:K1;quiet 1;quiet 2;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Document_HostTyped_OtherPartLast()
+    // CLAIM: whether the change the test typed into the host is stored at this call, beside a failed link value.
+    var
+        P: TestPage "PGF Document Linked After";
+    begin
+        Initialize();
+        SeedTwoHosts('all', 2);
+        P.OpenEdit();
+        ObserveResult('open', '');
+        P.Note.SetValue('typed');
+        ObserveResult('note', '');
+        ObserveResult('call', Format(P.Quiet.Last()));
+        Observer.Observe('stored at call', StoredRows());
+        P.Close();
+        ObserveResult('close', '');
+        Observer.Observe('stored', StoredRows());
+        Observer.Expect('log-open', 'V(H1) NEW(H1 0) AGCR(H1 0) Q.AGCR(H1 10000)');
+        Observer.Expect('log-note', '');
+        Observer.Expect('call', 'Yes');
+        Observer.Expect('log-call', 'Q.AGCR(H1 20000)');
+        Observer.Expect('stored at call', 'H1:typed:K1;H2:n1:K1;quiet 1;quiet 2;');
+        Observer.Expect('log-close', '');
+        Observer.Expect('stored', 'H1:typed:K1;H2:n1:K1;quiet 1;quiet 2;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Document_HostTyped_OtherPartFieldValue()
+    // CLAIM: whether the change the test typed into the host is stored at this call, beside a failed link value.
+    var
+        P: TestPage "PGF Document Linked After";
+    begin
+        Initialize();
+        SeedTwoHosts('all', 2);
+        P.OpenEdit();
+        ObserveResult('open', '');
+        P.Note.SetValue('typed');
+        ObserveResult('note', '');
+        ObserveResult('call', P.Quiet.Descr.Value());
+        Observer.Observe('stored at call', StoredRows());
+        P.Close();
+        ObserveResult('close', '');
+        Observer.Observe('stored', StoredRows());
+        Observer.Expect('log-open', 'V(H1) NEW(H1 0) AGCR(H1 0) Q.AGCR(H1 10000)');
+        Observer.Expect('log-note', '');
+        Observer.Expect('call', 'quiet 1');
+        Observer.Expect('log-call', '');
+        Observer.Expect('stored at call', 'H1:typed:K1;H2:n1:K1;quiet 1;quiet 2;');
+        Observer.Expect('log-close', '');
+        Observer.Expect('stored', 'H1:typed:K1;H2:n1:K1;quiet 1;quiet 2;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Document_HostTyped_HostFieldValue()
+    // CLAIM: whether the change the test typed into the host is stored at this call, beside a failed link value.
+    var
+        P: TestPage "PGF Document Linked After";
+    begin
+        Initialize();
+        SeedTwoHosts('all', 2);
+        P.OpenEdit();
+        ObserveResult('open', '');
+        P.Note.SetValue('typed');
+        ObserveResult('note', '');
+        ObserveResult('call', P.Note.Value());
+        Observer.Observe('stored at call', StoredRows());
+        P.Close();
+        ObserveResult('close', '');
+        Observer.Observe('stored', StoredRows());
+        Observer.Expect('log-open', 'V(H1) NEW(H1 0) AGCR(H1 0) Q.AGCR(H1 10000)');
+        Observer.Expect('log-note', '');
+        Observer.Expect('call', 'typed');
+        Observer.Expect('log-call', '');
+        Observer.Expect('stored at call', 'H1:n1:K1;H2:n1:K1;quiet 1;quiet 2;');
+        Observer.Expect('log-close', '');
+        Observer.Expect('stored', 'H1:typed:K1;H2:n1:K1;quiet 1;quiet 2;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Document_HostTyped_PartNew()
+    // CLAIM: whether the change the test typed into the host is stored at this call, beside a failed link value.
+    var
+        P: TestPage "PGF Document Linked After";
+    begin
+        Initialize();
+        SeedTwoHosts('all', 2);
+        P.OpenEdit();
+        ObserveResult('open', '');
+        P.Note.SetValue('typed');
+        ObserveResult('note', '');
+        ObserveResult('call', Format(TryHostTypedDocument(P, 0)));
+        Observer.Observe('error', GetLastErrorText());
+        Observer.Observe('stored at call', StoredRows());
+        P.Close();
+        ObserveResult('close', '');
+        Observer.Observe('stored', StoredRows());
+        Observer.Expect('log-open', 'V(H1) NEW(H1 0) AGCR(H1 0) Q.AGCR(H1 10000)');
+        Observer.Expect('log-note', '');
+        Observer.Expect('call', 'No');
+        Observer.Expect('log-call', '');
+        Observer.Expect('error', 'New method failed because Insert is not allowed. Page = PGF Link Part, Id = 56709.');
+        Observer.Expect('stored at call', 'H1:typed:K1;H2:n1:K1;quiet 1;quiet 2;');
+        Observer.Expect('log-close', '');
+        Observer.Expect('stored', 'H1:typed:K1;H2:n1:K1;quiet 1;quiet 2;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Document_HostTyped_PartSetValue()
+    // CLAIM: whether the change the test typed into the host is stored at this call, beside a failed link value.
+    var
+        P: TestPage "PGF Document Linked After";
+    begin
+        Initialize();
+        SeedTwoHosts('all', 2);
+        P.OpenEdit();
+        ObserveResult('open', '');
+        P.Note.SetValue('typed');
+        ObserveResult('note', '');
+        ObserveResult('call', Format(TryHostTypedDocument(P, 1)));
+        Observer.Observe('error', GetLastErrorText());
+        Observer.Observe('stored at call', StoredRows());
+        P.Close();
+        ObserveResult('close', '');
+        Observer.Observe('stored', StoredRows());
+        Observer.Expect('log-open', 'V(H1) NEW(H1 0) AGCR(H1 0) Q.AGCR(H1 10000)');
+        Observer.Expect('log-note', '');
+        Observer.Expect('call', 'No');
+        Observer.Expect('log-call', '');
+        Observer.Expect('error', 'The row does not exist on the TestPage.');
+        Observer.Expect('stored at call', 'H1:typed:K1;H2:n1:K1;quiet 1;quiet 2;');
+        Observer.Expect('log-close', '');
+        Observer.Expect('stored', 'H1:typed:K1;H2:n1:K1;quiet 1;quiet 2;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Document_HostTyped_OtherPartSetValue()
+    // CLAIM: whether the change the test typed into the host is stored at this call, beside a failed link value.
+    var
+        P: TestPage "PGF Document Linked After";
+    begin
+        Initialize();
+        SeedTwoHosts('all', 2);
+        P.OpenEdit();
+        ObserveResult('open', '');
+        P.Note.SetValue('typed');
+        ObserveResult('note', '');
+        ObserveResult('call', Format(TryHostTypedDocument(P, 2)));
+        Observer.Observe('stored at call', StoredRows());
+        P.Close();
+        ObserveResult('close', '');
+        Observer.Observe('stored', StoredRows());
+        Observer.Expect('log-open', 'V(H1) NEW(H1 0) AGCR(H1 0) Q.AGCR(H1 10000)');
+        Observer.Expect('log-note', '');
+        Observer.Expect('call', 'Yes');
+        Observer.Expect('log-call', '');
+        Observer.Expect('stored at call', 'H1:typed:K1;H2:n1:K1;quiet 1;quiet 2;');
+        Observer.Expect('log-close', '');
+        Observer.Expect('stored', 'H1:typed:K1;H2:n1:K1;part;quiet 2;');
+        Observer.Verify();
+    end;
+
+    [TryFunction]
+    local procedure TryHostTypedCard(var P: TestPage "PGF Card Linked After"; Call: Integer)
+    begin
+        case Call of
+            0:
+                P.Lines.New();
+            1:
+                P.Lines.Descr.SetValue('part');
+            2:
+                P.Quiet.Descr.SetValue('part');
+        end;
+    end;
+
+    [TryFunction]
+    local procedure TryHostTypedDocument(var P: TestPage "PGF Document Linked After"; Call: Integer)
+    begin
+        case Call of
+            0:
+                P.Lines.New();
+            1:
+                P.Lines.Descr.SetValue('part');
+            2:
+                P.Quiet.Descr.SetValue('part');
+        end;
+    end;
+
+    local procedure AddSecondLine(LinkValue: Code[10])
+    var
+        LinkRow: Record "PGF Link Row";
+    begin
+        LinkRow."Head Code" := LinkValue;
+        LinkRow."Line No." := 20000;
+        LinkRow.Descr := 'second';
+        LinkRow.Insert();
+    end;
+
+    local procedure DeleteLines()
+    var
+        LinkRow: Record "PGF Link Row";
+    begin
+        LinkRow.DeleteAll();
+    end;
+
+    local procedure SetKind(HostCode: Code[10]; NewKind: Code[10])
+    var
+        HostRow: Record "PGF Host Row";
+    begin
+        HostRow.Get(HostCode);
+        HostRow.Kind := NewKind;
+        HostRow.Modify();
     end;
 }
 
