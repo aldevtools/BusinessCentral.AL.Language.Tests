@@ -5,8 +5,8 @@
 // Result: BC compiles the expression on the client and its compiler has no `xor`: with Editable or Enabled, opening the page raises
 //   Expression:Parse on BC 27.5, 28.5 and 29.0; with HideValue the page opens and reading HideValue() raises the same text; with
 //   Visible, opening raises on BC 27.5 and 28.5, and on BC 29.0 the page opens and Visible() reads Yes while the expression is true
-//   and after it turns false. The control expression with `or` opens and reads Yes.
-// Not measured: a page with a source table, repeaters, parts, actions, groups, `xor` with a record field.
+//   and after it turns false. With `or` the page opens; Visible stays Yes and Editable follows the expression.
+// Not measured: a page with a source table, repeaters, parts, actions, groups, `xor` with a record field, a Visible whose `xor` is false at open.
 // local object: the control properties of the pages are what is under test.
 // BC versions: 27, 28, 29 (by the corpus CI matrix)
 
@@ -158,7 +158,7 @@ page 89784 "PGC XorExpr Or"
     {
         area(Content)
         {
-            field(Ctl; VarText) { ApplicationArea = All; Visible = VarA or VarB; }
+            field(Ctl; VarText) { ApplicationArea = All; Visible = VarA or VarB; Editable = VarA or VarB; }
         }
     }
 
@@ -208,7 +208,7 @@ codeunit 89785 "PGC XorExpr Tests"
         Observer: Codeunit "Probe Observer";
 
     [Test]
-    // CLAIM: a Visible written with xor fails the open before BC 29, and from BC 29 reads Yes even once the expression is false.
+    // CLAIM: a Visible written with xor fails the open before BC 29, and from BC 29 opens and reads Yes, set at open.
     procedure XorExpr_Visible_OpenEdit_RaisesBefore29ReadsYesFrom29()
     var
         P: TestPage "PGC XorExpr Visible";
@@ -304,7 +304,9 @@ codeunit 89785 "PGC XorExpr Tests"
             Observer.Observe('read|text', GetLastErrorText());
             Observer.Observe('read|code', GetLastErrorCode());
         end;
-        Observer.Finish();
+        Observer.Expect('read|text', 'Error compiling dynamic control expression: ''p89783p89783VarA xor p89783p89783VarB'' at index ''17''. The error is: End of expression expected..');
+        Observer.Expect('read|code', 'Expression:Parse');
+        Observer.Verify();
     end;
 
     [TryFunction]
@@ -323,11 +325,11 @@ codeunit 89785 "PGC XorExpr Tests"
         if not TryOpenOr(P) then
             Observer.ObserveError('open')
         else begin
-            Observer.Observe('open', Format(P.Ctl.Visible()));
+            Observer.Observe('open', Format(P.Ctl.Visible()) + ' ' + Format(P.Ctl.Editable()));
             P.Both.Invoke();
-            Observer.Observe('both', Format(P.Ctl.Visible()));
+            Observer.Observe('both', Format(P.Ctl.Visible()) + ' ' + Format(P.Ctl.Editable()));
             P.Neither.Invoke();
-            Observer.Observe('neither', Format(P.Ctl.Visible()));
+            Observer.Observe('neither', Format(P.Ctl.Visible()) + ' ' + Format(P.Ctl.Editable()));
             P.Close();
         end;
         Observer.Finish();
