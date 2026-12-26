@@ -712,6 +712,185 @@ codeunit 80104 "PAG FPH Cells S"
         Observer.Verify();
     end;
 
+    [Test]
+    [HandlerFunctions('StepHandler')]
+    procedure S_ClosedWithHandler_Used()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Start();
+        Clear(GlobalFPB);
+        BuildTable(GlobalFPB, true);
+        Run(Observer, GlobalFPB, 'Close', true, 'run1');
+        Run(Observer, GlobalFPB, 'Untouched', true, 'run2');
+        Observer.Observe('run2 lasterror', GetLastErrorText());
+        Observer.Observe('run2 errorcode', GetLastErrorCode());
+        Observer.Expect('run1', 'true');
+        Observer.Expect('run1 saw', '[in 67698 S(F1) W(F1=1(1..3)) out error The record is not open.]');
+        Observer.Expect('run2', 'false');
+        Observer.Expect('run2 saw', '');
+        Observer.Expect('run2 lasterror', 'The record is not open.');
+        Observer.Expect('run2 errorcode', 'RecordNotOpened');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('StepHandler')]
+    procedure S_ClosedWithHandler_Statement()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Start();
+        Clear(GlobalFPB);
+        BuildTable(GlobalFPB, true);
+        Run(Observer, GlobalFPB, 'Close', true, 'run1');
+        RunStatement(Observer, GlobalFPB, 'run2');
+        Observer.Expect('run1', 'true');
+        Observer.Expect('run1 saw', '[in 67698 S(F1) W(F1=1(1..3)) out error The record is not open.]');
+        Observer.Expect('run2|text', 'The record is not open.');
+        Observer.Expect('run2|code', 'RecordNotOpened');
+        Observer.Expect('run2 saw', '');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('StepHandler')]
+    procedure S_ClearedWithHandler_Used()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Start();
+        Clear(GlobalFPB);
+        BuildTable(GlobalFPB, true);
+        Run(Observer, GlobalFPB, 'Clear', true, 'run1');
+        Run(Observer, GlobalFPB, 'Untouched', true, 'run2');
+        Observer.Observe('run2 lasterror', GetLastErrorText());
+        Observer.Observe('run2 errorcode', GetLastErrorCode());
+        Observer.Expect('run1', 'true');
+        Observer.Expect('run1 saw', '[in 67698 S(F1) W(F1=1(1..3)) out error The record is not open.]');
+        Observer.Expect('run2', 'false');
+        Observer.Expect('run2 saw', '');
+        Observer.Expect('run2 lasterror', 'The record is not open.');
+        Observer.Expect('run2 errorcode', 'RecordNotOpened');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('StepHandler')]
+    procedure S_ClosedWithHandler_RecordRef()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Start();
+        Clear(GlobalFPB);
+        CallerRef.Open(Database::"W3 Row");
+        GlobalFPB.AddRecordRef('Rows', CallerRef);
+        GlobalFPB.AddFieldNo('Rows', 1);
+        Run(Observer, GlobalFPB, 'Close', true, 'run1');
+        Run(Observer, GlobalFPB, 'Untouched', true, 'run2');
+        Observer.Observe('run2 lasterror', GetLastErrorText());
+        Observer.Observe('run2 errorcode', GetLastErrorCode());
+        Observer.Expect('run1', 'true');
+        Observer.Ignore('run1 saw');
+        Observer.Expect('run2', 'false');
+        Observer.Expect('run2 saw', '');
+        Observer.Expect('run2 lasterror', 'The record is not open.');
+        Observer.Expect('run2 errorcode', 'RecordNotOpened');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('StepHandler')]
+    procedure S_ClosedAnsweredFalse_Used()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Start();
+        Clear(GlobalFPB);
+        BuildTable(GlobalFPB, true);
+        Run(Observer, GlobalFPB, 'Close', false, 'run1');
+        Run(Observer, GlobalFPB, 'Untouched', true, 'run2');
+        Observer.Observe('run2 lasterror', GetLastErrorText());
+        Observer.Observe('run2 errorcode', GetLastErrorCode());
+        Observer.Expect('run1', 'false');
+        Observer.Expect('run1 saw', '[in 67698 S(F1) W(F1=1(1..3)) out error The record is not open.]');
+        Observer.Expect('run2', 'true');
+        Observer.Expect('run2 saw', '[in error The record is not open. out error The record is not open.]');
+        Observer.Expect('run2 lasterror', '');
+        Observer.Expect('run2 errorcode', '');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('StepHandler')]
+    procedure S_ClosedNoHandlerStatement_1()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Start();
+        Clear(GlobalFPB);
+        BuildTable(GlobalFPB, true);
+        Run(Observer, GlobalFPB, 'Close', true, 'run1');
+        Observer.Expect('run1', 'true');
+        Observer.Expect('run1 saw', '[in 67698 S(F1) W(F1=1(1..3)) out error The record is not open.]');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure S_ClosedNoHandlerStatement_2()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        RunStatement(Observer, GlobalFPB, 'run2');
+        Observer.Expect('run2|text', 'The record is not open.');
+        Observer.Expect('run2|code', 'RecordNotOpened');
+        Observer.Expect('run2 saw', '');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('StepHandler')]
+    procedure S_CallerClosedByTest_AfterRun()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Start();
+        Clear(GlobalFPB);
+        CallerRef.Open(Database::"W3 Row");
+        GlobalFPB.AddRecordRef('Rows', CallerRef);
+        GlobalFPB.AddFieldNo('Rows', 1);
+        Run(Observer, GlobalFPB, 'Untouched', true, 'run1');
+        CallerRef.Close();
+        Run(Observer, GlobalFPB, 'Untouched', true, 'run2');
+        Observer.Observe('run2 lasterror', GetLastErrorText());
+        Observer.Observe('run2 errorcode', GetLastErrorCode());
+        Observer.Expect('run1', 'true');
+        Observer.Ignore('run1 saw');
+        Observer.Expect('run2', 'false');
+        Observer.Expect('run2 saw', '');
+        Observer.Expect('run2 lasterror', 'The record is not open.');
+        Observer.Expect('run2 errorcode', 'RecordNotOpened');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('StepHandler')]
+    procedure S_CallerClosedByTest_BeforeRun()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Start();
+        Clear(GlobalFPB);
+        CallerRef.Open(Database::"W3 Row");
+        GlobalFPB.AddRecordRef('Rows', CallerRef);
+        GlobalFPB.AddFieldNo('Rows', 1);
+        CallerRef.Close();
+        Run(Observer, GlobalFPB, 'Untouched', true, 'run1');
+        Observer.Expect('run1', 'true');
+        Observer.Expect('run1 saw', '[in error The record is not open. out error The record is not open.]');
+        Observer.Verify();
+    end;
+
     [TryFunction]
     local procedure TryStatement(var FPB: FilterPageBuilder)
     begin
