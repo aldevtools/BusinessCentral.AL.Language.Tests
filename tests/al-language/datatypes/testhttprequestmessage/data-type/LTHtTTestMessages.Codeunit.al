@@ -368,7 +368,7 @@ codeunit 72027 "LT HtT Test Messages"
         Observer.Verify();
     end;
 
-    // The text follows the language that a call still running has set. After the call has returned or failed, GlobalLanguage() keeps the new
+    // The text follows the language that a call still running, or the running block of an asserterror, has set. After that has returned or failed, GlobalLanguage() keeps the new
     // value and the text is in the old language again.
     [Test]
     procedure TestResponse_SetStatus_RefusedCodes_LanguageSetInACalledProcedure()
