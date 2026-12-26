@@ -685,8 +685,8 @@ codeunit 74202 "LT StT CopyStream"
 
     // CopyStream into a new OutStream of a Blob that already holds 16 characters. A copy without a byte count cuts the Blob at the end of
     // the copied bytes, also when nothing is left to copy. A copy with a byte count, like WriteText, writes over the first bytes and keeps
-    // the rest. The rest of a stored or temporary row that was read without CalcFields is gone in both cases, and stays when nothing is
-    // written. Each OutStream of a Blob has its own position. What an InStream created before the copy reads beyond the
+    // the rest. The rest of a stored or temporary row that was read without CalcFields is gone in both cases, and stays after a
+    // copy with a count of 0 or a negative count. Each OutStream of a Blob has its own position. What an InStream created before the copy reads beyond the
     // new end is not asserted: it was the old bytes, and random ones or an error past the old end. Measured on a local BC 28.5 in a standalone app with the same tests; the corpus CI
     // checks the other versions.
     // Target kinds: temp = codeunit Temp Blob, row = stored row after Get and CalcFields, tmp = temporary row after Get and CalcFields,
