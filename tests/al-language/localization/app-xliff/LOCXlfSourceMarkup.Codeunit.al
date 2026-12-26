@@ -2,10 +2,12 @@
 // Scope: in-scope
 // Fixtures used: Probe Observer (69160), ALTFixtureCleanup (60019); tables 62032 and 62033, queries 62034 and 62035 and the translation files of
 //   AL Language XApp D (LocXlfSourceMarkupXd.al); objects 62039 to 62044 and the translation files of AL Language Twin Alpha
-//   (LocXlfEnglishFallback.al). Two apps that the main test app depends on and that no other test reads captions of.
+//   (LocXlfEnglishFallback.al, LocXlfFileOrder.al: objects 62045 to 62054, pages 62265 to 62275); objects 62067 to 62070 and the files of AL Language Twin Ext
+//   (LocXlfFileOrderExt.al). Three apps that the main test app depends on and that no other test reads captions of.
 // Area: what may stand inside the `<source>` of a unit of a translation file, by element, place and reader. Each language has a file
 //   with one form. Every file has a unit for `First`, and most also for `Odd` and `Last`. `None` has one in the de-CH file and in the first
 //   da-DK file, whose target must never show, and none elsewhere.
+//   Then which file gives each text instead of a file that BC does not read, by reader, and two units with one id.
 // Probe: al-runner issue 7401. Values: measured on a local BC 28.5, not taken from a CI result of this pull request.
 // BC versions: 27 - 29
 codeunit 62036 "LOC XlfSrc Markup Tests"
@@ -562,6 +564,614 @@ codeunit 62036 "LOC XlfSrc Markup Tests"
         Observer.Verify();
     end;
 
+    [Test]
+    procedure TableCaption_XliffSource_FallbackOrder()
+    // Each text comes from the first of these files that has a unit for it: a second file of the language, the file of the primary language, en-US.
+    var
+        TDSPE: Record "LOC XlfOrd DSPE";
+        TDPE: Record "LOC XlfOrd DPE";
+        TDE: Record "LOC XlfOrd DE";
+        TD: Record "LOC XlfOrd D";
+        Observer: Codeunit "Probe Observer";
+        Saved: Integer;
+    begin
+        Initialize();
+        Saved := GlobalLanguage();
+        GlobalLanguage(2067);
+        Observer.Observe('nl-BE: g, nl-BE, nl-NL, en-US', TDSPE.TableCaption() + ' | ' + TDPE.TableCaption() + ' | ' + TDE.TableCaption() + ' | ' + TD.TableCaption());
+        GlobalLanguage(2064);
+        Observer.Observe('it-CH: g, it-IT, en-US', TDSPE.TableCaption() + ' | ' + TDPE.TableCaption() + ' | ' + TDE.TableCaption() + ' | ' + TD.TableCaption());
+        GlobalLanguage(1031);
+        Observer.Observe('de-DE: g, en-US', TDSPE.TableCaption() + ' | ' + TDPE.TableCaption() + ' | ' + TDE.TableCaption() + ' | ' + TD.TableCaption());
+        GlobalLanguage(Saved);
+        Observer.Expect('nl-BE: g, nl-BE, nl-NL, en-US', 'DSPE Table S | DPE Table P | DE Table E | D Table');
+        Observer.Expect('it-CH: g, it-IT, en-US', 'DSPE Table P | DPE Table P | DE Table E | D Table');
+        Observer.Expect('de-DE: g, en-US', 'DSPE Table E | DPE Table E | DE Table E | D Table');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure FieldCaption_XliffSource_FallbackOrder()
+    // Each text comes from the first of these files that has a unit for it: a second file of the language, the file of the primary language, en-US.
+    var
+        R: Record "LOC XlfOrd Row";
+        Observer: Codeunit "Probe Observer";
+        Saved: Integer;
+    begin
+        Initialize();
+        Saved := GlobalLanguage();
+        GlobalLanguage(2067);
+        Observer.Observe('nl-BE: g, nl-BE, nl-NL, en-US', R.FieldCaption("DSPE") + ' | ' + R.FieldCaption("DPE") + ' | ' + R.FieldCaption("DE") + ' | ' + R.FieldCaption("D") + ' | ' + R.FieldCaption("PE") + ' | ' + R.FieldCaption("None"));
+        GlobalLanguage(2064);
+        Observer.Observe('it-CH: g, it-IT, en-US', R.FieldCaption("DSPE") + ' | ' + R.FieldCaption("DPE") + ' | ' + R.FieldCaption("DE") + ' | ' + R.FieldCaption("D") + ' | ' + R.FieldCaption("PE") + ' | ' + R.FieldCaption("None"));
+        GlobalLanguage(1031);
+        Observer.Observe('de-DE: g, en-US', R.FieldCaption("DSPE") + ' | ' + R.FieldCaption("DPE") + ' | ' + R.FieldCaption("DE") + ' | ' + R.FieldCaption("D") + ' | ' + R.FieldCaption("PE") + ' | ' + R.FieldCaption("None"));
+        GlobalLanguage(Saved);
+        Observer.Expect('nl-BE: g, nl-BE, nl-NL, en-US', 'DSPE C S | DPE C P | DE C E | D C | PE C P | None C');
+        Observer.Expect('it-CH: g, it-IT, en-US', 'DSPE C P | DPE C P | DE C E | D C | PE C P | None C');
+        Observer.Expect('de-DE: g, en-US', 'DSPE C E | DPE C E | DE C E | D C | PE C E | None C');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure ColumnCaption_FlowField_XliffSource_FallbackOrder()
+    // Each text comes from the first of these files that has a unit for it: a second file of the language, the file of the primary language, en-US.
+    var
+        Q: Query "LOC XlfOrd Flow";
+        Observer: Codeunit "Probe Observer";
+        Saved: Integer;
+    begin
+        Initialize();
+        Saved := GlobalLanguage();
+        GlobalLanguage(2067);
+        Observer.Observe('nl-BE: g, nl-BE, nl-NL, en-US', Q.ColumnCaption(cDSPE) + ' | ' + Q.ColumnCaption(cDPE) + ' | ' + Q.ColumnCaption(cDE) + ' | ' + Q.ColumnCaption(cD) + ' | ' + Q.ColumnCaption(cPE) + ' | ' + Q.ColumnCaption(cNone));
+        GlobalLanguage(2064);
+        Observer.Observe('it-CH: g, it-IT, en-US', Q.ColumnCaption(cDSPE) + ' | ' + Q.ColumnCaption(cDPE) + ' | ' + Q.ColumnCaption(cDE) + ' | ' + Q.ColumnCaption(cD) + ' | ' + Q.ColumnCaption(cPE) + ' | ' + Q.ColumnCaption(cNone));
+        GlobalLanguage(1031);
+        Observer.Observe('de-DE: g, en-US', Q.ColumnCaption(cDSPE) + ' | ' + Q.ColumnCaption(cDPE) + ' | ' + Q.ColumnCaption(cDE) + ' | ' + Q.ColumnCaption(cD) + ' | ' + Q.ColumnCaption(cPE) + ' | ' + Q.ColumnCaption(cNone));
+        GlobalLanguage(Saved);
+        Observer.Expect('nl-BE: g, nl-BE, nl-NL, en-US', 'DSPE C S | DPE C P | DE C E | D C | PE C P | None C');
+        Observer.Expect('it-CH: g, it-IT, en-US', 'DSPE C P | DPE C P | DE C E | D C | PE C P | None C');
+        Observer.Expect('de-DE: g, en-US', 'DSPE C E | DPE C E | DE C E | D C | PE C E | None C');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure ColumnCaption_NormalField_XliffSource_FallbackOrder()
+    // Each text comes from the first of these files that has a unit for it: a second file of the language, the file of the primary language, en-US.
+    var
+        Q: Query "LOC XlfOrd Normal";
+        Observer: Codeunit "Probe Observer";
+        Saved: Integer;
+    begin
+        Initialize();
+        Saved := GlobalLanguage();
+        GlobalLanguage(2067);
+        Observer.Observe('nl-BE: g, nl-BE, nl-NL, en-US', Q.ColumnCaption(cDSPE) + ' | ' + Q.ColumnCaption(cDPE) + ' | ' + Q.ColumnCaption(cDE) + ' | ' + Q.ColumnCaption(cD) + ' | ' + Q.ColumnCaption(cPE) + ' | ' + Q.ColumnCaption(cNone));
+        GlobalLanguage(2064);
+        Observer.Observe('it-CH: g, it-IT, en-US', Q.ColumnCaption(cDSPE) + ' | ' + Q.ColumnCaption(cDPE) + ' | ' + Q.ColumnCaption(cDE) + ' | ' + Q.ColumnCaption(cD) + ' | ' + Q.ColumnCaption(cPE) + ' | ' + Q.ColumnCaption(cNone));
+        GlobalLanguage(1031);
+        Observer.Observe('de-DE: g, en-US', Q.ColumnCaption(cDSPE) + ' | ' + Q.ColumnCaption(cDPE) + ' | ' + Q.ColumnCaption(cDE) + ' | ' + Q.ColumnCaption(cD) + ' | ' + Q.ColumnCaption(cPE) + ' | ' + Q.ColumnCaption(cNone));
+        GlobalLanguage(Saved);
+        Observer.Expect('nl-BE: g, nl-BE, nl-NL, en-US', 'DSPE C S | DPE C P | DE C E | D C | PE C P | None C');
+        Observer.Expect('it-CH: g, it-IT, en-US', 'DSPE C P | DPE C P | DE C E | D C | PE C P | None C');
+        Observer.Expect('de-DE: g, en-US', 'DSPE C E | DPE C E | DE C E | D C | PE C E | None C');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Format_Option_XliffSource_FallbackOrder()
+    // Each text comes from the first of these files that has a unit for it: a second file of the language, the file of the primary language, en-US.
+    var
+        R: Record "LOC XlfOrd Row";
+        Observer: Codeunit "Probe Observer";
+        Saved: Integer;
+    begin
+        Initialize();
+        Saved := GlobalLanguage();
+        GlobalLanguage(2067);
+        Observer.Observe('nl-BE: g, nl-BE, nl-NL, en-US', Format(R."O DSPE") + ' | ' + Format(R."O DPE") + ' | ' + Format(R."O DE") + ' | ' + Format(R."O D") + ' | ' + Format(R."O PE") + ' | ' + Format(R."O None"));
+        GlobalLanguage(2064);
+        Observer.Observe('it-CH: g, it-IT, en-US', Format(R."O DSPE") + ' | ' + Format(R."O DPE") + ' | ' + Format(R."O DE") + ' | ' + Format(R."O D") + ' | ' + Format(R."O PE") + ' | ' + Format(R."O None"));
+        GlobalLanguage(1031);
+        Observer.Observe('de-DE: g, en-US', Format(R."O DSPE") + ' | ' + Format(R."O DPE") + ' | ' + Format(R."O DE") + ' | ' + Format(R."O D") + ' | ' + Format(R."O PE") + ' | ' + Format(R."O None"));
+        GlobalLanguage(Saved);
+        Observer.Expect('nl-BE: g, nl-BE, nl-NL, en-US', 'DSPE O S | DPE O P | DE O E | D O | PE O P | None O');
+        Observer.Expect('it-CH: g, it-IT, en-US', 'DSPE O P | DPE O P | DE O E | D O | PE O P | None O');
+        Observer.Expect('de-DE: g, en-US', 'DSPE O E | DPE O E | DE O E | D O | PE O E | None O');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Format_EnumValue_XliffSource_FallbackOrder()
+    // Each text comes from the first of these files that has a unit for it: a second file of the language, the file of the primary language, en-US.
+    var
+        Observer: Codeunit "Probe Observer";
+        Saved: Integer;
+    begin
+        Initialize();
+        Saved := GlobalLanguage();
+        GlobalLanguage(2067);
+        Observer.Observe('nl-BE: g, nl-BE, nl-NL, en-US', Format("LOC XlfOrd Enum"::"DSPE") + ' | ' + Format("LOC XlfOrd Enum"::"DPE") + ' | ' + Format("LOC XlfOrd Enum"::"DE") + ' | ' + Format("LOC XlfOrd Enum"::"D") + ' | ' + Format("LOC XlfOrd Enum"::"PE") + ' | ' + Format("LOC XlfOrd Enum"::"None"));
+        GlobalLanguage(2064);
+        Observer.Observe('it-CH: g, it-IT, en-US', Format("LOC XlfOrd Enum"::"DSPE") + ' | ' + Format("LOC XlfOrd Enum"::"DPE") + ' | ' + Format("LOC XlfOrd Enum"::"DE") + ' | ' + Format("LOC XlfOrd Enum"::"D") + ' | ' + Format("LOC XlfOrd Enum"::"PE") + ' | ' + Format("LOC XlfOrd Enum"::"None"));
+        GlobalLanguage(1031);
+        Observer.Observe('de-DE: g, en-US', Format("LOC XlfOrd Enum"::"DSPE") + ' | ' + Format("LOC XlfOrd Enum"::"DPE") + ' | ' + Format("LOC XlfOrd Enum"::"DE") + ' | ' + Format("LOC XlfOrd Enum"::"D") + ' | ' + Format("LOC XlfOrd Enum"::"PE") + ' | ' + Format("LOC XlfOrd Enum"::"None"));
+        GlobalLanguage(Saved);
+        Observer.Expect('nl-BE: g, nl-BE, nl-NL, en-US', 'DSPE E S | DPE E P | DE E E | D E | PE E P | None E');
+        Observer.Expect('it-CH: g, it-IT, en-US', 'DSPE E P | DPE E P | DE E E | D E | PE E P | None E');
+        Observer.Expect('de-DE: g, en-US', 'DSPE E E | DPE E E | DE E E | D E | PE E E | None E');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Label_XliffSource_FallbackOrder()
+    // Each text comes from the first of these files that has a unit for it: a second file of the language, the file of the primary language, en-US.
+    var
+        L: Codeunit "LOC XlfOrd Labels";
+        Observer: Codeunit "Probe Observer";
+        Saved: Integer;
+    begin
+        Initialize();
+        Saved := GlobalLanguage();
+        GlobalLanguage(2067);
+        Observer.Observe('nl-BE: g, nl-BE, nl-NL, en-US', L.Texts());
+        GlobalLanguage(2064);
+        Observer.Observe('it-CH: g, it-IT, en-US', L.Texts());
+        GlobalLanguage(1031);
+        Observer.Observe('de-DE: g, en-US', L.Texts());
+        GlobalLanguage(Saved);
+        Observer.Expect('nl-BE: g, nl-BE, nl-NL, en-US', 'DSPE L S | DPE L P | DE L E | D L | PE L P | None L');
+        Observer.Expect('it-CH: g, it-IT, en-US', 'DSPE L P | DPE L P | DE L E | D L | PE L P | None L');
+        Observer.Expect('de-DE: g, en-US', 'DSPE L E | DPE L E | DE L E | D L | PE L E | None L');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure PageVariableCaption_XliffSource_FallbackOrder()
+    // Each text comes from the first of these files that has a unit for it: a second file of the language, the file of the primary language, en-US.
+    var
+        Observer: Codeunit "Probe Observer";
+        Saved: Integer;
+    begin
+        Initialize();
+        Saved := GlobalLanguage();
+        GlobalLanguage(2067);
+        Observer.Observe('nl-BE: g, nl-BE, nl-NL, en-US', PageCaptions());
+        GlobalLanguage(2064);
+        Observer.Observe('it-CH: g, it-IT, en-US', PageCaptions());
+        GlobalLanguage(1031);
+        Observer.Observe('de-DE: g, en-US', PageCaptions());
+        GlobalLanguage(Saved);
+        Observer.Expect('nl-BE: g, nl-BE, nl-NL, en-US', 'DSPE Page S | DPE Page P | DE Page E | D Page');
+        Observer.Expect('it-CH: g, it-IT, en-US', 'DSPE Page P | DPE Page P | DE Page E | D Page');
+        Observer.Expect('de-DE: g, en-US', 'DSPE Page E | DPE Page E | DE Page E | D Page');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure TestPageCaption_XliffSource_FallbackOrder()
+    // Each text comes from the first of these files that has a unit for it: a second file of the language, the file of the primary language, en-US.
+    var
+        PDSPE: TestPage "LOC XlfOrd DSPE";
+        PDPE: TestPage "LOC XlfOrd DPE";
+        PDE: TestPage "LOC XlfOrd DE";
+        PD: TestPage "LOC XlfOrd D";
+        Observer: Codeunit "Probe Observer";
+        Saved: Integer;
+    begin
+        Initialize();
+        Saved := GlobalLanguage();
+        GlobalLanguage(2067);
+        PDSPE.OpenView();
+        PDPE.OpenView();
+        PDE.OpenView();
+        PD.OpenView();
+        Observer.Observe('nl-BE: g, nl-BE, nl-NL, en-US', PDSPE.Caption() + ' | ' + PDPE.Caption() + ' | ' + PDE.Caption() + ' | ' + PD.Caption());
+        PDSPE.Close();
+        PDPE.Close();
+        PDE.Close();
+        PD.Close();
+        GlobalLanguage(2064);
+        PDSPE.OpenView();
+        PDPE.OpenView();
+        PDE.OpenView();
+        PD.OpenView();
+        Observer.Observe('it-CH: g, it-IT, en-US', PDSPE.Caption() + ' | ' + PDPE.Caption() + ' | ' + PDE.Caption() + ' | ' + PD.Caption());
+        PDSPE.Close();
+        PDPE.Close();
+        PDE.Close();
+        PD.Close();
+        GlobalLanguage(1031);
+        PDSPE.OpenView();
+        PDPE.OpenView();
+        PDE.OpenView();
+        PD.OpenView();
+        Observer.Observe('de-DE: g, en-US', PDSPE.Caption() + ' | ' + PDPE.Caption() + ' | ' + PDE.Caption() + ' | ' + PD.Caption());
+        PDSPE.Close();
+        PDPE.Close();
+        PDE.Close();
+        PD.Close();
+        GlobalLanguage(Saved);
+        Observer.Expect('nl-BE: g, nl-BE, nl-NL, en-US', 'DSPE Page S | DPE Page P | DE Page E | D Page');
+        Observer.Expect('it-CH: g, it-IT, en-US', 'DSPE Page P | DPE Page P | DE Page E | D Page');
+        Observer.Expect('de-DE: g, en-US', 'DSPE Page E | DPE Page E | DE Page E | D Page');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure ControlCaption_Own_XliffSource_FallbackOrder()
+    // Each text comes from the first of these files that has a unit for it: a second file of the language, the file of the primary language, en-US.
+    var
+        P: TestPage "LOC XlfOrd Card";
+        Observer: Codeunit "Probe Observer";
+        Saved: Integer;
+    begin
+        Initialize();
+        Saved := GlobalLanguage();
+        GlobalLanguage(2067);
+        P.OpenView();
+        Observer.Observe('nl-BE: g, nl-BE, nl-NL, en-US', P."Own DSPE".Caption() + ' | ' + P."Own DPE".Caption() + ' | ' + P."Own DE".Caption() + ' | ' + P."Own D".Caption() + ' | ' + P."Own PE".Caption() + ' | ' + P."Own None".Caption());
+        P.Close();
+        GlobalLanguage(2064);
+        P.OpenView();
+        Observer.Observe('it-CH: g, it-IT, en-US', P."Own DSPE".Caption() + ' | ' + P."Own DPE".Caption() + ' | ' + P."Own DE".Caption() + ' | ' + P."Own D".Caption() + ' | ' + P."Own PE".Caption() + ' | ' + P."Own None".Caption());
+        P.Close();
+        GlobalLanguage(1031);
+        P.OpenView();
+        Observer.Observe('de-DE: g, en-US', P."Own DSPE".Caption() + ' | ' + P."Own DPE".Caption() + ' | ' + P."Own DE".Caption() + ' | ' + P."Own D".Caption() + ' | ' + P."Own PE".Caption() + ' | ' + P."Own None".Caption());
+        P.Close();
+        GlobalLanguage(Saved);
+        Observer.Expect('nl-BE: g, nl-BE, nl-NL, en-US', 'DSPE Control S | DPE Control P | DE Control E | D Control | PE Control P | None Control');
+        Observer.Expect('it-CH: g, it-IT, en-US', 'DSPE Control P | DPE Control P | DE Control E | D Control | PE Control P | None Control');
+        Observer.Expect('de-DE: g, en-US', 'DSPE Control E | DPE Control E | DE Control E | D Control | PE Control E | None Control');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure ControlCaption_BoundField_XliffSource_FallbackOrder()
+    // Each text comes from the first of these files that has a unit for it: a second file of the language, the file of the primary language, en-US.
+    var
+        P: TestPage "LOC XlfOrd Card";
+        Observer: Codeunit "Probe Observer";
+        Saved: Integer;
+    begin
+        Initialize();
+        Saved := GlobalLanguage();
+        GlobalLanguage(2067);
+        P.OpenView();
+        Observer.Observe('nl-BE: g, nl-BE, nl-NL, en-US', P."Bound DSPE".Caption() + ' | ' + P."Bound DPE".Caption() + ' | ' + P."Bound DE".Caption() + ' | ' + P."Bound D".Caption() + ' | ' + P."Bound PE".Caption() + ' | ' + P."Bound None".Caption());
+        P.Close();
+        GlobalLanguage(2064);
+        P.OpenView();
+        Observer.Observe('it-CH: g, it-IT, en-US', P."Bound DSPE".Caption() + ' | ' + P."Bound DPE".Caption() + ' | ' + P."Bound DE".Caption() + ' | ' + P."Bound D".Caption() + ' | ' + P."Bound PE".Caption() + ' | ' + P."Bound None".Caption());
+        P.Close();
+        GlobalLanguage(1031);
+        P.OpenView();
+        Observer.Observe('de-DE: g, en-US', P."Bound DSPE".Caption() + ' | ' + P."Bound DPE".Caption() + ' | ' + P."Bound DE".Caption() + ' | ' + P."Bound D".Caption() + ' | ' + P."Bound PE".Caption() + ' | ' + P."Bound None".Caption());
+        P.Close();
+        GlobalLanguage(Saved);
+        Observer.Expect('nl-BE: g, nl-BE, nl-NL, en-US', 'DSPE C S | DPE C P | DE C E | D C | PE C P | None C');
+        Observer.Expect('it-CH: g, it-IT, en-US', 'DSPE C P | DPE C P | DE C E | D C | PE C P | None C');
+        Observer.Expect('de-DE: g, en-US', 'DSPE C E | DPE C E | DE C E | D C | PE C E | None C');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure PartCaption_XliffSource_FallbackOrder()
+    // Each text comes from the first of these files that has a unit for it: a second file of the language, the file of the primary language, en-US.
+    var
+        P: TestPage "LOC XlfOrd Card";
+        Observer: Codeunit "Probe Observer";
+        Saved: Integer;
+    begin
+        Initialize();
+        Saved := GlobalLanguage();
+        GlobalLanguage(2067);
+        P.OpenView();
+        Observer.Observe('nl-BE: g, nl-BE, nl-NL, en-US', P."Part DSPE".Caption() + ' | ' + P."Part DPE".Caption() + ' | ' + P."Part DE".Caption() + ' | ' + P."Part D".Caption());
+        P.Close();
+        GlobalLanguage(2064);
+        P.OpenView();
+        Observer.Observe('it-CH: g, it-IT, en-US', P."Part DSPE".Caption() + ' | ' + P."Part DPE".Caption() + ' | ' + P."Part DE".Caption() + ' | ' + P."Part D".Caption());
+        P.Close();
+        GlobalLanguage(1031);
+        P.OpenView();
+        Observer.Observe('de-DE: g, en-US', P."Part DSPE".Caption() + ' | ' + P."Part DPE".Caption() + ' | ' + P."Part DE".Caption() + ' | ' + P."Part D".Caption());
+        P.Close();
+        GlobalLanguage(Saved);
+        Observer.Expect('nl-BE: g, nl-BE, nl-NL, en-US', 'DSPE Part S | DPE Part P | DE Part E | D Part');
+        Observer.Expect('it-CH: g, it-IT, en-US', 'DSPE Part P | DPE Part P | DE Part E | D Part');
+        Observer.Expect('de-DE: g, en-US', 'DSPE Part E | DPE Part E | DE Part E | D Part');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure FieldCaption_ExtensionField_XliffSource_FallbackOrder()
+    // Each text comes from the first of these files that has a unit for it: a second file of the language, the file of the primary language, en-US.
+    var
+        R: Record "LOC XlfOrd Row";
+        Observer: Codeunit "Probe Observer";
+        Saved: Integer;
+    begin
+        Initialize();
+        Saved := GlobalLanguage();
+        GlobalLanguage(2067);
+        Observer.Observe('nl-BE: g, nl-BE, nl-NL, en-US', R.FieldCaption("X DSPE") + ' | ' + R.FieldCaption("X DPE") + ' | ' + R.FieldCaption("X DE") + ' | ' + R.FieldCaption("X D") + ' | ' + R.FieldCaption("X PE") + ' | ' + R.FieldCaption("X None"));
+        GlobalLanguage(2064);
+        Observer.Observe('it-CH: g, it-IT, en-US', R.FieldCaption("X DSPE") + ' | ' + R.FieldCaption("X DPE") + ' | ' + R.FieldCaption("X DE") + ' | ' + R.FieldCaption("X D") + ' | ' + R.FieldCaption("X PE") + ' | ' + R.FieldCaption("X None"));
+        GlobalLanguage(1031);
+        Observer.Observe('de-DE: g, en-US', R.FieldCaption("X DSPE") + ' | ' + R.FieldCaption("X DPE") + ' | ' + R.FieldCaption("X DE") + ' | ' + R.FieldCaption("X D") + ' | ' + R.FieldCaption("X PE") + ' | ' + R.FieldCaption("X None"));
+        GlobalLanguage(Saved);
+        Observer.Expect('nl-BE: g, nl-BE, nl-NL, en-US', 'DSPE XC S | DPE XC P | DE XC E | D XC | PE XC P | None XC');
+        Observer.Expect('it-CH: g, it-IT, en-US', 'DSPE XC P | DPE XC P | DE XC E | D XC | PE XC P | None XC');
+        Observer.Expect('de-DE: g, en-US', 'DSPE XC E | DPE XC E | DE XC E | D XC | PE XC E | None XC');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Format_EnumValue_ExtensionValue_XliffSource_FallbackOrder()
+    // Each text comes from the first of these files that has a unit for it: a second file of the language, the file of the primary language, en-US.
+    var
+        Observer: Codeunit "Probe Observer";
+        Saved: Integer;
+    begin
+        Initialize();
+        Saved := GlobalLanguage();
+        GlobalLanguage(2067);
+        Observer.Observe('nl-BE: g, nl-BE, nl-NL, en-US', Format("LOC XlfOrd Enum"::"X DSPE") + ' | ' + Format("LOC XlfOrd Enum"::"X DPE") + ' | ' + Format("LOC XlfOrd Enum"::"X DE") + ' | ' + Format("LOC XlfOrd Enum"::"X D") + ' | ' + Format("LOC XlfOrd Enum"::"X PE") + ' | ' + Format("LOC XlfOrd Enum"::"X None"));
+        GlobalLanguage(2064);
+        Observer.Observe('it-CH: g, it-IT, en-US', Format("LOC XlfOrd Enum"::"X DSPE") + ' | ' + Format("LOC XlfOrd Enum"::"X DPE") + ' | ' + Format("LOC XlfOrd Enum"::"X DE") + ' | ' + Format("LOC XlfOrd Enum"::"X D") + ' | ' + Format("LOC XlfOrd Enum"::"X PE") + ' | ' + Format("LOC XlfOrd Enum"::"X None"));
+        GlobalLanguage(1031);
+        Observer.Observe('de-DE: g, en-US', Format("LOC XlfOrd Enum"::"X DSPE") + ' | ' + Format("LOC XlfOrd Enum"::"X DPE") + ' | ' + Format("LOC XlfOrd Enum"::"X DE") + ' | ' + Format("LOC XlfOrd Enum"::"X D") + ' | ' + Format("LOC XlfOrd Enum"::"X PE") + ' | ' + Format("LOC XlfOrd Enum"::"X None"));
+        GlobalLanguage(Saved);
+        Observer.Expect('nl-BE: g, nl-BE, nl-NL, en-US', 'DSPE XE S | DPE XE P | DE XE E | D XE | PE XE P | None XE');
+        Observer.Expect('it-CH: g, it-IT, en-US', 'DSPE XE P | DPE XE P | DE XE E | D XE | PE XE P | None XE');
+        Observer.Expect('de-DE: g, en-US', 'DSPE XE E | DPE XE E | DE XE E | D XE | PE XE E | None XE');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure PageVariableCaption_Extension_XliffSource_FallbackOrder()
+    // Each text comes from the first of these files that has a unit for it: a second file of the language, the file of the primary language, en-US.
+    var
+        Observer: Codeunit "Probe Observer";
+        Saved: Integer;
+    begin
+        Initialize();
+        Saved := GlobalLanguage();
+        GlobalLanguage(2067);
+        Observer.Observe('nl-BE: g, nl-BE, nl-NL, en-US', ExtensionPageCaptions());
+        GlobalLanguage(2064);
+        Observer.Observe('it-CH: g, it-IT, en-US', ExtensionPageCaptions());
+        GlobalLanguage(1031);
+        Observer.Observe('de-DE: g, en-US', ExtensionPageCaptions());
+        GlobalLanguage(Saved);
+        Observer.Expect('nl-BE: g, nl-BE, nl-NL, en-US', 'DPE XPage P | D XPage');
+        Observer.Expect('it-CH: g, it-IT, en-US', 'DPE XPage P | D XPage');
+        Observer.Expect('de-DE: g, en-US', 'DPE XPage E | D XPage');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure FieldCaption_XliffSource_RepeatedUnit()
+    // Two units with one id: BC passes over a unit without a `translate` attribute, whichever comes first and whether or not it has a target.
+    var
+        R: Record "LOC XlfOrd Row";
+        Observer: Codeunit "Probe Observer";
+        Saved: Integer;
+    begin
+        Initialize();
+        Saved := GlobalLanguage();
+        GlobalLanguage(1053);
+        Observer.Observe('yes with target, none', R.FieldCaption(Repeated));
+        GlobalLanguage(1044);
+        Observer.Observe('none, yes with target', R.FieldCaption(Repeated));
+        GlobalLanguage(1035);
+        Observer.Observe('none with target, yes with target', R.FieldCaption(Repeated));
+        GlobalLanguage(1029);
+        Observer.Observe('yes with target, none with target', R.FieldCaption(Repeated));
+        GlobalLanguage(1049);
+        Observer.Observe('none with target, yes', R.FieldCaption(Repeated));
+        GlobalLanguage(1055);
+        Observer.Observe('none with target, none with target', R.FieldCaption(Repeated));
+        GlobalLanguage(1045);
+        Observer.Observe('dropped file: yes with target, none', R.FieldCaption(Repeated));
+        GlobalLanguage(1038);
+        Observer.Observe('dropped file: none, yes with target', R.FieldCaption(Repeated));
+        GlobalLanguage(2064);
+        Observer.Observe('dropped file, it-IT: yes with target, none', R.FieldCaption(Repeated));
+        GlobalLanguage(2067);
+        Observer.Observe('dropped file, nl-NL: none, yes with target', R.FieldCaption(Repeated));
+        GlobalLanguage(Saved);
+        Observer.Expect('yes with target, none', 'Repeated C 1');
+        Observer.Expect('none, yes with target', 'Repeated C 2');
+        Observer.Expect('none with target, yes with target', 'Repeated C 2');
+        Observer.Expect('yes with target, none with target', 'Repeated C 1');
+        Observer.Expect('none with target, yes', 'Repeated C');
+        Observer.Expect('none with target, none with target', 'Repeated C');
+        Observer.Expect('dropped file: yes with target, none', 'Repeated C');
+        Observer.Expect('dropped file: none, yes with target', 'Repeated C');
+        Observer.Expect('dropped file, it-IT: yes with target, none', 'Repeated C P');
+        Observer.Expect('dropped file, nl-NL: none, yes with target', 'Repeated C P');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure ColumnCaption_FlowField_XliffSource_RepeatedUnit()
+    // Two units with one id: BC passes over a unit without a `translate` attribute, whichever comes first and whether or not it has a target.
+    var
+        Q: Query "LOC XlfOrd Flow";
+        Observer: Codeunit "Probe Observer";
+        Saved: Integer;
+    begin
+        Initialize();
+        Saved := GlobalLanguage();
+        GlobalLanguage(1053);
+        Observer.Observe('yes with target, none', Q.ColumnCaption(cRepeated));
+        GlobalLanguage(1044);
+        Observer.Observe('none, yes with target', Q.ColumnCaption(cRepeated));
+        GlobalLanguage(1035);
+        Observer.Observe('none with target, yes with target', Q.ColumnCaption(cRepeated));
+        GlobalLanguage(1029);
+        Observer.Observe('yes with target, none with target', Q.ColumnCaption(cRepeated));
+        GlobalLanguage(1049);
+        Observer.Observe('none with target, yes', Q.ColumnCaption(cRepeated));
+        GlobalLanguage(1055);
+        Observer.Observe('none with target, none with target', Q.ColumnCaption(cRepeated));
+        GlobalLanguage(1045);
+        Observer.Observe('dropped file: yes with target, none', Q.ColumnCaption(cRepeated));
+        GlobalLanguage(1038);
+        Observer.Observe('dropped file: none, yes with target', Q.ColumnCaption(cRepeated));
+        GlobalLanguage(2064);
+        Observer.Observe('dropped file, it-IT: yes with target, none', Q.ColumnCaption(cRepeated));
+        GlobalLanguage(2067);
+        Observer.Observe('dropped file, nl-NL: none, yes with target', Q.ColumnCaption(cRepeated));
+        GlobalLanguage(Saved);
+        Observer.Expect('yes with target, none', 'Repeated C 1');
+        Observer.Expect('none, yes with target', 'Repeated C 2');
+        Observer.Expect('none with target, yes with target', 'Repeated C 2');
+        Observer.Expect('yes with target, none with target', 'Repeated C 1');
+        Observer.Expect('none with target, yes', 'Repeated C');
+        Observer.Expect('none with target, none with target', 'Repeated C');
+        Observer.Expect('dropped file: yes with target, none', 'Repeated C');
+        Observer.Expect('dropped file: none, yes with target', 'Repeated C');
+        Observer.Expect('dropped file, it-IT: yes with target, none', 'Repeated C P');
+        Observer.Expect('dropped file, nl-NL: none, yes with target', 'Repeated C P');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure ColumnCaption_NormalField_XliffSource_RepeatedUnit()
+    // Two units with one id: BC passes over a unit without a `translate` attribute, whichever comes first and whether or not it has a target.
+    var
+        Q: Query "LOC XlfOrd Normal";
+        Observer: Codeunit "Probe Observer";
+        Saved: Integer;
+    begin
+        Initialize();
+        Saved := GlobalLanguage();
+        GlobalLanguage(1053);
+        Observer.Observe('yes with target, none', Q.ColumnCaption(cRepeated));
+        GlobalLanguage(1044);
+        Observer.Observe('none, yes with target', Q.ColumnCaption(cRepeated));
+        GlobalLanguage(1035);
+        Observer.Observe('none with target, yes with target', Q.ColumnCaption(cRepeated));
+        GlobalLanguage(1029);
+        Observer.Observe('yes with target, none with target', Q.ColumnCaption(cRepeated));
+        GlobalLanguage(1049);
+        Observer.Observe('none with target, yes', Q.ColumnCaption(cRepeated));
+        GlobalLanguage(1055);
+        Observer.Observe('none with target, none with target', Q.ColumnCaption(cRepeated));
+        GlobalLanguage(1045);
+        Observer.Observe('dropped file: yes with target, none', Q.ColumnCaption(cRepeated));
+        GlobalLanguage(1038);
+        Observer.Observe('dropped file: none, yes with target', Q.ColumnCaption(cRepeated));
+        GlobalLanguage(2064);
+        Observer.Observe('dropped file, it-IT: yes with target, none', Q.ColumnCaption(cRepeated));
+        GlobalLanguage(2067);
+        Observer.Observe('dropped file, nl-NL: none, yes with target', Q.ColumnCaption(cRepeated));
+        GlobalLanguage(Saved);
+        Observer.Expect('yes with target, none', 'Repeated C 1');
+        Observer.Expect('none, yes with target', 'Repeated C 2');
+        Observer.Expect('none with target, yes with target', 'Repeated C 2');
+        Observer.Expect('yes with target, none with target', 'Repeated C 1');
+        Observer.Expect('none with target, yes', 'Repeated C');
+        Observer.Expect('none with target, none with target', 'Repeated C');
+        Observer.Expect('dropped file: yes with target, none', 'Repeated C');
+        Observer.Expect('dropped file: none, yes with target', 'Repeated C');
+        Observer.Expect('dropped file, it-IT: yes with target, none', 'Repeated C P');
+        Observer.Expect('dropped file, nl-NL: none, yes with target', 'Repeated C P');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Format_EnumValue_XliffSource_RepeatedUnit()
+    // Two units with one id: BC passes over a unit without a `translate` attribute, whichever comes first and whether or not it has a target.
+    var
+        Observer: Codeunit "Probe Observer";
+        Saved: Integer;
+    begin
+        Initialize();
+        Saved := GlobalLanguage();
+        GlobalLanguage(1053);
+        Observer.Observe('yes with target, none', Format("LOC XlfOrd Enum"::Repeated));
+        GlobalLanguage(1044);
+        Observer.Observe('none, yes with target', Format("LOC XlfOrd Enum"::Repeated));
+        GlobalLanguage(1035);
+        Observer.Observe('none with target, yes with target', Format("LOC XlfOrd Enum"::Repeated));
+        GlobalLanguage(1029);
+        Observer.Observe('yes with target, none with target', Format("LOC XlfOrd Enum"::Repeated));
+        GlobalLanguage(1049);
+        Observer.Observe('none with target, yes', Format("LOC XlfOrd Enum"::Repeated));
+        GlobalLanguage(1055);
+        Observer.Observe('none with target, none with target', Format("LOC XlfOrd Enum"::Repeated));
+        GlobalLanguage(1045);
+        Observer.Observe('dropped file: yes with target, none', Format("LOC XlfOrd Enum"::Repeated));
+        GlobalLanguage(1038);
+        Observer.Observe('dropped file: none, yes with target', Format("LOC XlfOrd Enum"::Repeated));
+        GlobalLanguage(2064);
+        Observer.Observe('dropped file, it-IT: yes with target, none', Format("LOC XlfOrd Enum"::Repeated));
+        GlobalLanguage(2067);
+        Observer.Observe('dropped file, nl-NL: none, yes with target', Format("LOC XlfOrd Enum"::Repeated));
+        GlobalLanguage(Saved);
+        Observer.Expect('yes with target, none', 'Repeated E 1');
+        Observer.Expect('none, yes with target', 'Repeated E 2');
+        Observer.Expect('none with target, yes with target', 'Repeated E 2');
+        Observer.Expect('yes with target, none with target', 'Repeated E 1');
+        Observer.Expect('none with target, yes', 'Repeated E');
+        Observer.Expect('none with target, none with target', 'Repeated E');
+        Observer.Expect('dropped file: yes with target, none', 'Repeated E');
+        Observer.Expect('dropped file: none, yes with target', 'Repeated E');
+        Observer.Expect('dropped file, it-IT: yes with target, none', 'Repeated E P');
+        Observer.Expect('dropped file, nl-NL: none, yes with target', 'Repeated E P');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Label_XliffSource_RepeatedUnit()
+    // Two units with one id: BC passes over a unit without a `translate` attribute, whichever comes first and whether or not it has a target.
+    var
+        L: Codeunit "LOC XlfOrd Labels";
+        Observer: Codeunit "Probe Observer";
+        Saved: Integer;
+    begin
+        Initialize();
+        Saved := GlobalLanguage();
+        GlobalLanguage(1053);
+        Observer.Observe('yes with target, none', L.Repeated());
+        GlobalLanguage(1044);
+        Observer.Observe('none, yes with target', L.Repeated());
+        GlobalLanguage(1035);
+        Observer.Observe('none with target, yes with target', L.Repeated());
+        GlobalLanguage(1029);
+        Observer.Observe('yes with target, none with target', L.Repeated());
+        GlobalLanguage(1049);
+        Observer.Observe('none with target, yes', L.Repeated());
+        GlobalLanguage(1055);
+        Observer.Observe('none with target, none with target', L.Repeated());
+        GlobalLanguage(1045);
+        Observer.Observe('dropped file: yes with target, none', L.Repeated());
+        GlobalLanguage(1038);
+        Observer.Observe('dropped file: none, yes with target', L.Repeated());
+        GlobalLanguage(2064);
+        Observer.Observe('dropped file, it-IT: yes with target, none', L.Repeated());
+        GlobalLanguage(2067);
+        Observer.Observe('dropped file, nl-NL: none, yes with target', L.Repeated());
+        GlobalLanguage(Saved);
+        Observer.Expect('yes with target, none', 'Repeated L 1');
+        Observer.Expect('none, yes with target', 'Repeated L 2');
+        Observer.Expect('none with target, yes with target', 'Repeated L 2');
+        Observer.Expect('yes with target, none with target', 'Repeated L 1');
+        Observer.Expect('none with target, yes', 'Repeated L');
+        Observer.Expect('none with target, none with target', 'Repeated L');
+        Observer.Expect('dropped file: yes with target, none', 'Repeated L');
+        Observer.Expect('dropped file: none, yes with target', 'Repeated L');
+        Observer.Expect('dropped file, it-IT: yes with target, none', 'Repeated L P');
+        Observer.Expect('dropped file, nl-NL: none, yes with target', 'Repeated L P');
+        Observer.Verify();
+    end;
+
     local procedure FieldCaptions(Language: Integer) Captions: Text
     var
         R: Record "LOC XlfSrc Row";
@@ -593,6 +1203,26 @@ codeunit 62036 "LOC XlfSrc Markup Tests"
         GlobalLanguage(Language);
         Captions := Q.ColumnCaption(cFirst) + ' | ' + Q.ColumnCaption(cOdd) + ' | ' + Q.ColumnCaption(cLast) + ' | ' + Q.ColumnCaption(cNone);
         GlobalLanguage(Saved);
+    end;
+
+    local procedure PageCaptions(): Text
+    // The page variables are local because one keeps the caption that it gave first, also in another language.
+    var
+        PDSPE: Page "LOC XlfOrd DSPE";
+        PDPE: Page "LOC XlfOrd DPE";
+        PDE: Page "LOC XlfOrd DE";
+        PD: Page "LOC XlfOrd D";
+    begin
+        exit(PDSPE.Caption() + ' | ' + PDPE.Caption() + ' | ' + PDE.Caption() + ' | ' + PD.Caption());
+    end;
+
+    local procedure ExtensionPageCaptions(): Text
+    // The page variables are local because one keeps the caption that it gave first, also in another language.
+    var
+        PDPE: Page "LOC XlfOrd Ext DPE";
+        PD: Page "LOC XlfOrd Ext D";
+    begin
+        exit(PDPE.Caption() + ' | ' + PD.Caption());
     end;
 
     local procedure Initialize()

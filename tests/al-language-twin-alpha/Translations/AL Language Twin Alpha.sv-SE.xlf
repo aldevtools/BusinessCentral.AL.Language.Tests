@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<xliff version="1.2" xmlns="urn:oasis:names:tc:xliff:document:1.2">
+<file datatype="xml" source-language="en-US" target-language="sv-SE" original="AL Language Twin Alpha"><body><group id="body">
+<trans-unit id="Table 2947675451 - Field 551768274 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve"><source>Repeated C</source><target>Repeated C 1</target></trans-unit>
+<trans-unit id="Table 2947675451 - Field 551768274 - Property 2879900210" size-unit="char" xml:space="preserve"><source>Repeated C</source></trans-unit>
+<trans-unit id="Enum 4101045588 - EnumValue 551768274 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve"><source>Repeated E</source><target>Repeated E 1</target></trans-unit>
+<trans-unit id="Enum 4101045588 - EnumValue 551768274 - Property 2879900210" size-unit="char" xml:space="preserve"><source>Repeated E</source></trans-unit>
+<trans-unit id="Codeunit 3618086274 - NamedType 1970285976" size-unit="char" translate="yes" xml:space="preserve"><source>Repeated L</source><target>Repeated L 1</target></trans-unit>
+<trans-unit id="Codeunit 3618086274 - NamedType 1970285976" size-unit="char" xml:space="preserve"><source>Repeated L</source></trans-unit>
+</group></body></file>
+</xliff>

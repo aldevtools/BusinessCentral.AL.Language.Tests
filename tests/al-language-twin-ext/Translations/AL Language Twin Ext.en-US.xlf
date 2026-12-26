@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<xliff version="1.2" xmlns="urn:oasis:names:tc:xliff:document:1.2">
+<file datatype="xml" source-language="en-US" target-language="en-US" original="AL Language Twin Ext"><body><group id="body">
+<trans-unit id="TableExtension 2713144835 - Field 148966734 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve"><source>DSPE XC</source><target>DSPE XC E</target></trans-unit>
+<trans-unit id="EnumExtension 50986068 - EnumValue 148966734 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve"><source>DSPE XE</source><target>DSPE XE E</target></trans-unit>
+<trans-unit id="TableExtension 2713144835 - Field 835241195 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve"><source>DPE XC</source><target>DPE XC E</target></trans-unit>
+<trans-unit id="EnumExtension 50986068 - EnumValue 835241195 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve"><source>DPE XE</source><target>DPE XE E</target></trans-unit>
+<trans-unit id="TableExtension 2713144835 - Field 2698042899 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve"><source>DE XC</source><target>DE XC E</target></trans-unit>
+<trans-unit id="EnumExtension 50986068 - EnumValue 2698042899 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve"><source>DE XE</source><target>DE XE E</target></trans-unit>
+<trans-unit id="TableExtension 2713144835 - Field 3002385311 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve"><source>PE XC</source><target>PE XC E</target></trans-unit>
+<trans-unit id="EnumExtension 50986068 - EnumValue 3002385311 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve"><source>PE XE</source><target>PE XE E</target></trans-unit>
+<trans-unit id="PageExtension 1266740453 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve"><source>DPE XPage</source><target>DPE XPage E</target></trans-unit>
+</group></body></file>
+</xliff>
