@@ -3,7 +3,7 @@
 // Fixtures used: none; translation units "Enum RX Xl Status - EnumValue Draft / Ready - Property Caption" in
 //   Translations/AL Language Coverage Tests.nl-NL.xlf (Plain has no unit)
 // Facts: an extensible enum of this app whose captions this app's nl-NL file translates. The OnPrem test app extends it with its own
-//   nl-NL file (tests/al-language-onprem/localization/enum-ext-xliff/RxXlStatusExtTests.al, which holds the tests and the results).
+//   nl-NL file (tests/al-language-onprem/datatypes/system/format/RxXlStatusExtTests.al, which holds the tests and the results).
 // local object: the enum and its translation units are what the tests check (al-runner issue 6924).
 // BC versions: 27 - 29
 
