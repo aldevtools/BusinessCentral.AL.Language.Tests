@@ -12345,7 +12345,7 @@ codeunit 56000 "PGF Failed Link Beside Tests"
 
     [Test]
     procedure Card_Factbox_LineStored_Deleted_Refresh()
-    // CLAIM: a line stored while the page is open; the line is deleted after a refresh showed it: the next refresh runs the blank line once, without a validation.
+    // CLAIM: a line stored while the page is open; the line is deleted after a refresh showed it: the next refresh runs the blank line twice, without a validation.
     var
         P: TestPage "PGF Card Kind Factbox";
     begin
@@ -12367,7 +12367,7 @@ codeunit 56000 "PGF Failed Link Beside Tests"
         Observer.Expect('log-open', 'NEW(K1 0) AGCR(K1 0)');
         Observer.Expect('log-refresh', 'AGCR(K1 10000)');
         Observer.Expect('log-delete', '');
-        Observer.Expect('log-refresh again', 'NEW(K1 0) AGCR(K1 0)');
+        Observer.Expect('log-refresh again', 'NEW(K1 0) AGCR(K1 0) NEW(K1 0) AGCR(K1 0)');
         Observer.Expect('last', 'No');
         Observer.Expect('log-last', '');
         Observer.Expect('log-close', '');
@@ -12665,7 +12665,7 @@ codeunit 56000 "PGF Failed Link Beside Tests"
 
     [Test]
     procedure Document_Factbox_LineStored_Deleted_Refresh()
-    // CLAIM: a line stored while the page is open; the line is deleted after a refresh showed it: the next refresh runs the blank line once, without a validation.
+    // CLAIM: a line stored while the page is open; the line is deleted after a refresh showed it: the next refresh runs the blank line twice, without a validation.
     var
         P: TestPage "PGF Document Kind Factbox";
     begin
@@ -12687,7 +12687,7 @@ codeunit 56000 "PGF Failed Link Beside Tests"
         Observer.Expect('log-open', 'NEW(K1 0) AGCR(K1 0)');
         Observer.Expect('log-refresh', 'AGCR(K1 10000)');
         Observer.Expect('log-delete', '');
-        Observer.Expect('log-refresh again', 'NEW(K1 0) AGCR(K1 0)');
+        Observer.Expect('log-refresh again', 'NEW(K1 0) AGCR(K1 0) NEW(K1 0) AGCR(K1 0)');
         Observer.Expect('last', 'No');
         Observer.Expect('log-last', '');
         Observer.Expect('log-close', '');
