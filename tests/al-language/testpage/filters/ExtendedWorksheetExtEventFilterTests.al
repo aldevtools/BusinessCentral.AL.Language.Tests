@@ -16,7 +16,12 @@
 //   EvOpen and EvFill = the subscribers to the events of the page that call back, MOpen and MFill = the manual subscribers): open, then for each
 //   SetFilter N setN (Y when it returned without an error), getN (both filters) and idN (the current row), then ids (a walk from First).
 //   In the OpenEdit cells of ExtVal and All the test types in the control of the extension before the first SetFilter (crit = the row after it).
-// Results: not measured yet, the first CI run gives the values.
+// Results on BC 28.5 (a local server); the CI run confirms them on 27.5 and 29.0:
+//   Every host gives the filters and the rows of host Plain. =0 and =1 on the Boolean field and =Order on the Enum field raise no error and set no
+//   filter; they leave a filter that was there before as it is. <>Order and <>Quote do set a filter (GetFilter <>1 and <>0). Every SetFilter
+//   call moves the cursor to the first row of the view, also when it sets no filter.
+//   No subscriber runs at a SetFilter call or in the walk after it: the events of the page extension and of the page run only at open, at the fill
+//   action and at the OnValidate of the control of the extension.
 // BC versions: 27.5, 28.5, 29.0
 
 codeunit 80149 "XA HXE Tests"
@@ -328,8 +333,8 @@ codeunit 80149 "XA HXE Tests"
     end;
 
     [Test]
-    procedure Plain_Edit_EqZero_Boolean()
-    // CLAIM: OpenEdit, host Plain (no extension, no subscriber (control)), SetFilter with =0 on the Boolean field: the filters, the rows and the code that ran.
+    procedure TestFilter_SetFilter_PlainEditEqZeroBoolean_NoFilter()
+    // CLAIM: OpenEdit, host Plain (no extension, no subscriber (control)), SetFilter with =0 on the Boolean field: no error, both fields keep no filter, the walk gives rows 1,2,3,4,5,6.
     var
         P: TestPage "XA HXE Host Plain";
     begin
@@ -337,12 +342,17 @@ codeunit 80149 "XA HXE Tests"
         OpenPlain(P, true);
         StepPlain(P, '1', true, '=0');
         WalkPlain(P);
-        Observer.Finish();
+        Observer.Expect('open', '3:');
+        Observer.Expect('set1', 'Y:');
+        Observer.Expect('get1', '&');
+        Observer.Expect('id1', '1:');
+        Observer.Expect('ids', '1,2,3,4,5,6,:');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure Plain_Edit_EqOne_Boolean()
-    // CLAIM: OpenEdit, host Plain (no extension, no subscriber (control)), SetFilter with =1 on the Boolean field: the filters, the rows and the code that ran.
+    procedure TestFilter_SetFilter_PlainEditEqOneBoolean_NoFilter()
+    // CLAIM: OpenEdit, host Plain (no extension, no subscriber (control)), SetFilter with =1 on the Boolean field: no error, both fields keep no filter, the walk gives rows 1,2,3,4,5,6.
     var
         P: TestPage "XA HXE Host Plain";
     begin
@@ -350,12 +360,17 @@ codeunit 80149 "XA HXE Tests"
         OpenPlain(P, true);
         StepPlain(P, '1', true, '=1');
         WalkPlain(P);
-        Observer.Finish();
+        Observer.Expect('open', '3:');
+        Observer.Expect('set1', 'Y:');
+        Observer.Expect('get1', '&');
+        Observer.Expect('id1', '1:');
+        Observer.Expect('ids', '1,2,3,4,5,6,:');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure Plain_Edit_EqOrder_Enum()
-    // CLAIM: OpenEdit, host Plain (no extension, no subscriber (control)), SetFilter with =Order on the Enum field: the filters, the rows and the code that ran.
+    procedure TestFilter_SetFilter_PlainEditEqOrderEnum_NoFilter()
+    // CLAIM: OpenEdit, host Plain (no extension, no subscriber (control)), SetFilter with =Order on the Enum field: no error, both fields keep no filter, the walk gives rows 1,2,3,4,5,6.
     var
         P: TestPage "XA HXE Host Plain";
     begin
@@ -363,12 +378,17 @@ codeunit 80149 "XA HXE Tests"
         OpenPlain(P, true);
         StepPlain(P, '1', false, '=Order');
         WalkPlain(P);
-        Observer.Finish();
+        Observer.Expect('open', '3:');
+        Observer.Expect('set1', 'Y:');
+        Observer.Expect('get1', '&');
+        Observer.Expect('id1', '1:');
+        Observer.Expect('ids', '1,2,3,4,5,6,:');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure Plain_Edit_NotOrder_Enum()
-    // CLAIM: OpenEdit, host Plain (no extension, no subscriber (control)), SetFilter with <>Order on the Enum field (a form that applies): the filters, the rows and the code that ran.
+    procedure TestFilter_SetFilter_PlainEditNotOrderEnum_FilterNotOrder()
+    // CLAIM: OpenEdit, host Plain (no extension, no subscriber (control)), SetFilter with <>Order on the Enum field (a form that applies): no error, the Enum field has the filter <>1, the walk gives rows 1,3,4,6.
     var
         P: TestPage "XA HXE Host Plain";
     begin
@@ -376,12 +396,17 @@ codeunit 80149 "XA HXE Tests"
         OpenPlain(P, true);
         StepPlain(P, '1', false, '<>Order');
         WalkPlain(P);
-        Observer.Finish();
+        Observer.Expect('open', '3:');
+        Observer.Expect('set1', 'Y:');
+        Observer.Expect('get1', '<>1&');
+        Observer.Expect('id1', '1:');
+        Observer.Expect('ids', '1,3,4,6,:');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure Plain_Edit_EqOrder_AfterNotQuote()
-    // CLAIM: OpenEdit, host Plain (no extension, no subscriber (control)), SetFilter with <>Quote and then =Order on the Enum field: the filters, the rows and the code that ran.
+    procedure TestFilter_SetFilter_PlainEditEqOrderAfterNotQuote_FilterNotQuote()
+    // CLAIM: OpenEdit, host Plain (no extension, no subscriber (control)), SetFilter with <>Quote and then =Order on the Enum field: no error, the Enum field keeps the filter <>0, the walk gives rows 2,3,5,6.
     var
         P: TestPage "XA HXE Host Plain";
     begin
@@ -390,12 +415,20 @@ codeunit 80149 "XA HXE Tests"
         StepPlain(P, '1', false, '<>Quote');
         StepPlain(P, '2', false, '=Order');
         WalkPlain(P);
-        Observer.Finish();
+        Observer.Expect('open', '3:');
+        Observer.Expect('set1', 'Y:');
+        Observer.Expect('get1', '<>0&');
+        Observer.Expect('id1', '2:');
+        Observer.Expect('set2', 'Y:');
+        Observer.Expect('get2', '<>0&');
+        Observer.Expect('id2', '2:');
+        Observer.Expect('ids', '2,3,5,6,:');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure Plain_Edit_EqZero_EqOrder_NotOrder()
-    // CLAIM: OpenEdit, host Plain (no extension, no subscriber (control)), SetFilter with =0 on the Boolean field, then =Order and then <>Order on the Enum field: the filters, the rows and the code that ran.
+    procedure TestFilter_SetFilter_PlainEditEqZeroEqOrderNotOrder_FilterNotOrder()
+    // CLAIM: OpenEdit, host Plain (no extension, no subscriber (control)), SetFilter with =0 on the Boolean field, then =Order and then <>Order on the Enum field: no error, the Enum field has the filter <>1, the walk gives rows 1,3,4,6.
     var
         P: TestPage "XA HXE Host Plain";
     begin
@@ -405,12 +438,23 @@ codeunit 80149 "XA HXE Tests"
         StepPlain(P, '2', false, '=Order');
         StepPlain(P, '3', false, '<>Order');
         WalkPlain(P);
-        Observer.Finish();
+        Observer.Expect('open', '3:');
+        Observer.Expect('set1', 'Y:');
+        Observer.Expect('get1', '&');
+        Observer.Expect('id1', '1:');
+        Observer.Expect('set2', 'Y:');
+        Observer.Expect('get2', '&');
+        Observer.Expect('id2', '1:');
+        Observer.Expect('set3', 'Y:');
+        Observer.Expect('get3', '<>1&');
+        Observer.Expect('id3', '1:');
+        Observer.Expect('ids', '1,3,4,6,:');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure Plain_View_EqOne_Boolean()
-    // CLAIM: OpenView, host Plain (no extension, no subscriber (control)), SetFilter with =1 on the Boolean field: the filters, the rows and the code that ran.
+    procedure TestFilter_SetFilter_PlainViewEqOneBoolean_NoFilter()
+    // CLAIM: OpenView, host Plain (no extension, no subscriber (control)), SetFilter with =1 on the Boolean field: no error, both fields keep no filter, the walk gives rows 1,2,3,4,5,6.
     var
         P: TestPage "XA HXE Host Plain";
     begin
@@ -418,12 +462,17 @@ codeunit 80149 "XA HXE Tests"
         OpenPlain(P, false);
         StepPlain(P, '1', true, '=1');
         WalkPlain(P);
-        Observer.Finish();
+        Observer.Expect('open', '3:');
+        Observer.Expect('set1', 'Y:');
+        Observer.Expect('get1', '&');
+        Observer.Expect('id1', '1:');
+        Observer.Expect('ids', '1,2,3,4,5,6,:');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure Plain_View_EqOrder_Enum()
-    // CLAIM: OpenView, host Plain (no extension, no subscriber (control)), SetFilter with =Order on the Enum field: the filters, the rows and the code that ran.
+    procedure TestFilter_SetFilter_PlainViewEqOrderEnum_NoFilter()
+    // CLAIM: OpenView, host Plain (no extension, no subscriber (control)), SetFilter with =Order on the Enum field: no error, both fields keep no filter, the walk gives rows 1,2,3,4,5,6.
     var
         P: TestPage "XA HXE Host Plain";
     begin
@@ -431,12 +480,17 @@ codeunit 80149 "XA HXE Tests"
         OpenPlain(P, false);
         StepPlain(P, '1', false, '=Order');
         WalkPlain(P);
-        Observer.Finish();
+        Observer.Expect('open', '3:');
+        Observer.Expect('set1', 'Y:');
+        Observer.Expect('get1', '&');
+        Observer.Expect('id1', '1:');
+        Observer.Expect('ids', '1,2,3,4,5,6,:');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure ExtOpen_Edit_EqZero_Boolean()
-    // CLAIM: OpenEdit, host ExtOpen (a page extension declares an event and raises it in its own OnOpenPage; a codeunit subscribes), SetFilter with =0 on the Boolean field: the filters, the rows and the code that ran.
+    procedure TestFilter_SetFilter_ExtOpenEditEqZeroBoolean_NoFilter()
+    // CLAIM: OpenEdit, host ExtOpen (a page extension declares an event and raises it in its own OnOpenPage; a codeunit subscribes), SetFilter with =0 on the Boolean field: no error, both fields keep no filter, the walk gives rows 1,2,3,4,5,6.
     var
         P: TestPage "XA HXE Host ExtOpen";
     begin
@@ -444,12 +498,17 @@ codeunit 80149 "XA HXE Tests"
         OpenExtOpen(P, true);
         StepExtOpen(P, '1', true, '=0');
         WalkExtOpen(P);
-        Observer.Finish();
+        Observer.Expect('open', '3:XOpen;');
+        Observer.Expect('set1', 'Y:');
+        Observer.Expect('get1', '&');
+        Observer.Expect('id1', '1:');
+        Observer.Expect('ids', '1,2,3,4,5,6,:');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure ExtOpen_Edit_EqOne_Boolean()
-    // CLAIM: OpenEdit, host ExtOpen (a page extension declares an event and raises it in its own OnOpenPage; a codeunit subscribes), SetFilter with =1 on the Boolean field: the filters, the rows and the code that ran.
+    procedure TestFilter_SetFilter_ExtOpenEditEqOneBoolean_NoFilter()
+    // CLAIM: OpenEdit, host ExtOpen (a page extension declares an event and raises it in its own OnOpenPage; a codeunit subscribes), SetFilter with =1 on the Boolean field: no error, both fields keep no filter, the walk gives rows 1,2,3,4,5,6.
     var
         P: TestPage "XA HXE Host ExtOpen";
     begin
@@ -457,12 +516,17 @@ codeunit 80149 "XA HXE Tests"
         OpenExtOpen(P, true);
         StepExtOpen(P, '1', true, '=1');
         WalkExtOpen(P);
-        Observer.Finish();
+        Observer.Expect('open', '3:XOpen;');
+        Observer.Expect('set1', 'Y:');
+        Observer.Expect('get1', '&');
+        Observer.Expect('id1', '1:');
+        Observer.Expect('ids', '1,2,3,4,5,6,:');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure ExtOpen_Edit_EqOrder_Enum()
-    // CLAIM: OpenEdit, host ExtOpen (a page extension declares an event and raises it in its own OnOpenPage; a codeunit subscribes), SetFilter with =Order on the Enum field: the filters, the rows and the code that ran.
+    procedure TestFilter_SetFilter_ExtOpenEditEqOrderEnum_NoFilter()
+    // CLAIM: OpenEdit, host ExtOpen (a page extension declares an event and raises it in its own OnOpenPage; a codeunit subscribes), SetFilter with =Order on the Enum field: no error, both fields keep no filter, the walk gives rows 1,2,3,4,5,6.
     var
         P: TestPage "XA HXE Host ExtOpen";
     begin
@@ -470,12 +534,17 @@ codeunit 80149 "XA HXE Tests"
         OpenExtOpen(P, true);
         StepExtOpen(P, '1', false, '=Order');
         WalkExtOpen(P);
-        Observer.Finish();
+        Observer.Expect('open', '3:XOpen;');
+        Observer.Expect('set1', 'Y:');
+        Observer.Expect('get1', '&');
+        Observer.Expect('id1', '1:');
+        Observer.Expect('ids', '1,2,3,4,5,6,:');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure ExtOpen_Edit_NotOrder_Enum()
-    // CLAIM: OpenEdit, host ExtOpen (a page extension declares an event and raises it in its own OnOpenPage; a codeunit subscribes), SetFilter with <>Order on the Enum field (a form that applies): the filters, the rows and the code that ran.
+    procedure TestFilter_SetFilter_ExtOpenEditNotOrderEnum_FilterNotOrder()
+    // CLAIM: OpenEdit, host ExtOpen (a page extension declares an event and raises it in its own OnOpenPage; a codeunit subscribes), SetFilter with <>Order on the Enum field (a form that applies): no error, the Enum field has the filter <>1, the walk gives rows 1,3,4,6.
     var
         P: TestPage "XA HXE Host ExtOpen";
     begin
@@ -483,12 +552,17 @@ codeunit 80149 "XA HXE Tests"
         OpenExtOpen(P, true);
         StepExtOpen(P, '1', false, '<>Order');
         WalkExtOpen(P);
-        Observer.Finish();
+        Observer.Expect('open', '3:XOpen;');
+        Observer.Expect('set1', 'Y:');
+        Observer.Expect('get1', '<>1&');
+        Observer.Expect('id1', '1:');
+        Observer.Expect('ids', '1,3,4,6,:');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure ExtOpen_Edit_EqOrder_AfterNotQuote()
-    // CLAIM: OpenEdit, host ExtOpen (a page extension declares an event and raises it in its own OnOpenPage; a codeunit subscribes), SetFilter with <>Quote and then =Order on the Enum field: the filters, the rows and the code that ran.
+    procedure TestFilter_SetFilter_ExtOpenEditEqOrderAfterNotQuote_FilterNotQuote()
+    // CLAIM: OpenEdit, host ExtOpen (a page extension declares an event and raises it in its own OnOpenPage; a codeunit subscribes), SetFilter with <>Quote and then =Order on the Enum field: no error, the Enum field keeps the filter <>0, the walk gives rows 2,3,5,6.
     var
         P: TestPage "XA HXE Host ExtOpen";
     begin
@@ -497,12 +571,20 @@ codeunit 80149 "XA HXE Tests"
         StepExtOpen(P, '1', false, '<>Quote');
         StepExtOpen(P, '2', false, '=Order');
         WalkExtOpen(P);
-        Observer.Finish();
+        Observer.Expect('open', '3:XOpen;');
+        Observer.Expect('set1', 'Y:');
+        Observer.Expect('get1', '<>0&');
+        Observer.Expect('id1', '2:');
+        Observer.Expect('set2', 'Y:');
+        Observer.Expect('get2', '<>0&');
+        Observer.Expect('id2', '2:');
+        Observer.Expect('ids', '2,3,5,6,:');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure ExtOpen_Edit_EqZero_EqOrder_NotOrder()
-    // CLAIM: OpenEdit, host ExtOpen (a page extension declares an event and raises it in its own OnOpenPage; a codeunit subscribes), SetFilter with =0 on the Boolean field, then =Order and then <>Order on the Enum field: the filters, the rows and the code that ran.
+    procedure TestFilter_SetFilter_ExtOpenEditEqZeroEqOrderNotOrder_FilterNotOrder()
+    // CLAIM: OpenEdit, host ExtOpen (a page extension declares an event and raises it in its own OnOpenPage; a codeunit subscribes), SetFilter with =0 on the Boolean field, then =Order and then <>Order on the Enum field: no error, the Enum field has the filter <>1, the walk gives rows 1,3,4,6.
     var
         P: TestPage "XA HXE Host ExtOpen";
     begin
@@ -512,12 +594,23 @@ codeunit 80149 "XA HXE Tests"
         StepExtOpen(P, '2', false, '=Order');
         StepExtOpen(P, '3', false, '<>Order');
         WalkExtOpen(P);
-        Observer.Finish();
+        Observer.Expect('open', '3:XOpen;');
+        Observer.Expect('set1', 'Y:');
+        Observer.Expect('get1', '&');
+        Observer.Expect('id1', '1:');
+        Observer.Expect('set2', 'Y:');
+        Observer.Expect('get2', '&');
+        Observer.Expect('id2', '1:');
+        Observer.Expect('set3', 'Y:');
+        Observer.Expect('get3', '<>1&');
+        Observer.Expect('id3', '1:');
+        Observer.Expect('ids', '1,3,4,6,:');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure ExtVal_Edit_EqZero_Boolean()
-    // CLAIM: OpenEdit, host ExtVal (a page extension declares an event and raises it in the OnValidate of its own control; a codeunit subscribes), SetFilter with =0 on the Boolean field: the filters, the rows and the code that ran.
+    procedure TestFilter_SetFilter_ExtValEditEqZeroBoolean_NoFilter()
+    // CLAIM: OpenEdit, host ExtVal (a page extension declares an event and raises it in the OnValidate of its own control; a codeunit subscribes), SetFilter with =0 on the Boolean field: no error, both fields keep no filter, the walk gives rows 1,2,3,4,5,6.
     var
         P: TestPage "XA HXE Host ExtVal";
     begin
@@ -525,12 +618,18 @@ codeunit 80149 "XA HXE Tests"
         OpenExtVal(P, true);
         StepExtVal(P, '1', true, '=0');
         WalkExtVal(P);
-        Observer.Finish();
+        Observer.Expect('open', '3:');
+        Observer.Expect('crit', '3:XCrit abc;');
+        Observer.Expect('set1', 'Y:');
+        Observer.Expect('get1', '&');
+        Observer.Expect('id1', '1:');
+        Observer.Expect('ids', '1,2,3,4,5,6,:');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure ExtVal_Edit_EqOne_Boolean()
-    // CLAIM: OpenEdit, host ExtVal (a page extension declares an event and raises it in the OnValidate of its own control; a codeunit subscribes), SetFilter with =1 on the Boolean field: the filters, the rows and the code that ran.
+    procedure TestFilter_SetFilter_ExtValEditEqOneBoolean_NoFilter()
+    // CLAIM: OpenEdit, host ExtVal (a page extension declares an event and raises it in the OnValidate of its own control; a codeunit subscribes), SetFilter with =1 on the Boolean field: no error, both fields keep no filter, the walk gives rows 1,2,3,4,5,6.
     var
         P: TestPage "XA HXE Host ExtVal";
     begin
@@ -538,12 +637,18 @@ codeunit 80149 "XA HXE Tests"
         OpenExtVal(P, true);
         StepExtVal(P, '1', true, '=1');
         WalkExtVal(P);
-        Observer.Finish();
+        Observer.Expect('open', '3:');
+        Observer.Expect('crit', '3:XCrit abc;');
+        Observer.Expect('set1', 'Y:');
+        Observer.Expect('get1', '&');
+        Observer.Expect('id1', '1:');
+        Observer.Expect('ids', '1,2,3,4,5,6,:');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure ExtVal_Edit_EqOrder_Enum()
-    // CLAIM: OpenEdit, host ExtVal (a page extension declares an event and raises it in the OnValidate of its own control; a codeunit subscribes), SetFilter with =Order on the Enum field: the filters, the rows and the code that ran.
+    procedure TestFilter_SetFilter_ExtValEditEqOrderEnum_NoFilter()
+    // CLAIM: OpenEdit, host ExtVal (a page extension declares an event and raises it in the OnValidate of its own control; a codeunit subscribes), SetFilter with =Order on the Enum field: no error, both fields keep no filter, the walk gives rows 1,2,3,4,5,6.
     var
         P: TestPage "XA HXE Host ExtVal";
     begin
@@ -551,12 +656,18 @@ codeunit 80149 "XA HXE Tests"
         OpenExtVal(P, true);
         StepExtVal(P, '1', false, '=Order');
         WalkExtVal(P);
-        Observer.Finish();
+        Observer.Expect('open', '3:');
+        Observer.Expect('crit', '3:XCrit abc;');
+        Observer.Expect('set1', 'Y:');
+        Observer.Expect('get1', '&');
+        Observer.Expect('id1', '1:');
+        Observer.Expect('ids', '1,2,3,4,5,6,:');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure ExtVal_Edit_NotOrder_Enum()
-    // CLAIM: OpenEdit, host ExtVal (a page extension declares an event and raises it in the OnValidate of its own control; a codeunit subscribes), SetFilter with <>Order on the Enum field (a form that applies): the filters, the rows and the code that ran.
+    procedure TestFilter_SetFilter_ExtValEditNotOrderEnum_FilterNotOrder()
+    // CLAIM: OpenEdit, host ExtVal (a page extension declares an event and raises it in the OnValidate of its own control; a codeunit subscribes), SetFilter with <>Order on the Enum field (a form that applies): no error, the Enum field has the filter <>1, the walk gives rows 1,3,4,6.
     var
         P: TestPage "XA HXE Host ExtVal";
     begin
@@ -564,12 +675,18 @@ codeunit 80149 "XA HXE Tests"
         OpenExtVal(P, true);
         StepExtVal(P, '1', false, '<>Order');
         WalkExtVal(P);
-        Observer.Finish();
+        Observer.Expect('open', '3:');
+        Observer.Expect('crit', '3:XCrit abc;');
+        Observer.Expect('set1', 'Y:');
+        Observer.Expect('get1', '<>1&');
+        Observer.Expect('id1', '1:');
+        Observer.Expect('ids', '1,3,4,6,:');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure ExtVal_Edit_EqOrder_AfterNotQuote()
-    // CLAIM: OpenEdit, host ExtVal (a page extension declares an event and raises it in the OnValidate of its own control; a codeunit subscribes), SetFilter with <>Quote and then =Order on the Enum field: the filters, the rows and the code that ran.
+    procedure TestFilter_SetFilter_ExtValEditEqOrderAfterNotQuote_FilterNotQuote()
+    // CLAIM: OpenEdit, host ExtVal (a page extension declares an event and raises it in the OnValidate of its own control; a codeunit subscribes), SetFilter with <>Quote and then =Order on the Enum field: no error, the Enum field keeps the filter <>0, the walk gives rows 2,3,5,6.
     var
         P: TestPage "XA HXE Host ExtVal";
     begin
@@ -578,12 +695,21 @@ codeunit 80149 "XA HXE Tests"
         StepExtVal(P, '1', false, '<>Quote');
         StepExtVal(P, '2', false, '=Order');
         WalkExtVal(P);
-        Observer.Finish();
+        Observer.Expect('open', '3:');
+        Observer.Expect('crit', '3:XCrit abc;');
+        Observer.Expect('set1', 'Y:');
+        Observer.Expect('get1', '<>0&');
+        Observer.Expect('id1', '2:');
+        Observer.Expect('set2', 'Y:');
+        Observer.Expect('get2', '<>0&');
+        Observer.Expect('id2', '2:');
+        Observer.Expect('ids', '2,3,5,6,:');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure ExtVal_Edit_EqZero_EqOrder_NotOrder()
-    // CLAIM: OpenEdit, host ExtVal (a page extension declares an event and raises it in the OnValidate of its own control; a codeunit subscribes), SetFilter with =0 on the Boolean field, then =Order and then <>Order on the Enum field: the filters, the rows and the code that ran.
+    procedure TestFilter_SetFilter_ExtValEditEqZeroEqOrderNotOrder_FilterNotOrder()
+    // CLAIM: OpenEdit, host ExtVal (a page extension declares an event and raises it in the OnValidate of its own control; a codeunit subscribes), SetFilter with =0 on the Boolean field, then =Order and then <>Order on the Enum field: no error, the Enum field has the filter <>1, the walk gives rows 1,3,4,6.
     var
         P: TestPage "XA HXE Host ExtVal";
     begin
@@ -593,12 +719,24 @@ codeunit 80149 "XA HXE Tests"
         StepExtVal(P, '2', false, '=Order');
         StepExtVal(P, '3', false, '<>Order');
         WalkExtVal(P);
-        Observer.Finish();
+        Observer.Expect('open', '3:');
+        Observer.Expect('crit', '3:XCrit abc;');
+        Observer.Expect('set1', 'Y:');
+        Observer.Expect('get1', '&');
+        Observer.Expect('id1', '1:');
+        Observer.Expect('set2', 'Y:');
+        Observer.Expect('get2', '&');
+        Observer.Expect('id2', '1:');
+        Observer.Expect('set3', 'Y:');
+        Observer.Expect('get3', '<>1&');
+        Observer.Expect('id3', '1:');
+        Observer.Expect('ids', '1,3,4,6,:');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure CallBack_Edit_EqZero_Boolean()
-    // CLAIM: OpenEdit, host CallBack (the page raises an event with IncludeSender; the subscriber calls a procedure of the page extension, which raises the event of the extension), SetFilter with =0 on the Boolean field: the filters, the rows and the code that ran.
+    procedure TestFilter_SetFilter_CallBackEditEqZeroBoolean_NoFilter()
+    // CLAIM: OpenEdit, host CallBack (the page raises an event with IncludeSender; the subscriber calls a procedure of the page extension, which raises the event of the extension), SetFilter with =0 on the Boolean field: no error, both fields keep no filter, the walk gives rows 1,2,3,4,5,6.
     var
         P: TestPage "XA HXE Host CallBack";
     begin
@@ -606,12 +744,17 @@ codeunit 80149 "XA HXE Tests"
         OpenCallBack(P, true);
         StepCallBack(P, '1', true, '=0');
         WalkCallBack(P);
-        Observer.Finish();
+        Observer.Expect('open', '3:EvOpen;XClear;EvFill;XClear;');
+        Observer.Expect('set1', 'Y:');
+        Observer.Expect('get1', '&');
+        Observer.Expect('id1', '1:');
+        Observer.Expect('ids', '1,2,3,4,5,6,:');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure CallBack_Edit_EqOne_Boolean()
-    // CLAIM: OpenEdit, host CallBack (the page raises an event with IncludeSender; the subscriber calls a procedure of the page extension, which raises the event of the extension), SetFilter with =1 on the Boolean field: the filters, the rows and the code that ran.
+    procedure TestFilter_SetFilter_CallBackEditEqOneBoolean_NoFilter()
+    // CLAIM: OpenEdit, host CallBack (the page raises an event with IncludeSender; the subscriber calls a procedure of the page extension, which raises the event of the extension), SetFilter with =1 on the Boolean field: no error, both fields keep no filter, the walk gives rows 1,2,3,4,5,6.
     var
         P: TestPage "XA HXE Host CallBack";
     begin
@@ -619,12 +762,17 @@ codeunit 80149 "XA HXE Tests"
         OpenCallBack(P, true);
         StepCallBack(P, '1', true, '=1');
         WalkCallBack(P);
-        Observer.Finish();
+        Observer.Expect('open', '3:EvOpen;XClear;EvFill;XClear;');
+        Observer.Expect('set1', 'Y:');
+        Observer.Expect('get1', '&');
+        Observer.Expect('id1', '1:');
+        Observer.Expect('ids', '1,2,3,4,5,6,:');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure CallBack_Edit_EqOrder_Enum()
-    // CLAIM: OpenEdit, host CallBack (the page raises an event with IncludeSender; the subscriber calls a procedure of the page extension, which raises the event of the extension), SetFilter with =Order on the Enum field: the filters, the rows and the code that ran.
+    procedure TestFilter_SetFilter_CallBackEditEqOrderEnum_NoFilter()
+    // CLAIM: OpenEdit, host CallBack (the page raises an event with IncludeSender; the subscriber calls a procedure of the page extension, which raises the event of the extension), SetFilter with =Order on the Enum field: no error, both fields keep no filter, the walk gives rows 1,2,3,4,5,6.
     var
         P: TestPage "XA HXE Host CallBack";
     begin
@@ -632,12 +780,17 @@ codeunit 80149 "XA HXE Tests"
         OpenCallBack(P, true);
         StepCallBack(P, '1', false, '=Order');
         WalkCallBack(P);
-        Observer.Finish();
+        Observer.Expect('open', '3:EvOpen;XClear;EvFill;XClear;');
+        Observer.Expect('set1', 'Y:');
+        Observer.Expect('get1', '&');
+        Observer.Expect('id1', '1:');
+        Observer.Expect('ids', '1,2,3,4,5,6,:');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure CallBack_Edit_NotOrder_Enum()
-    // CLAIM: OpenEdit, host CallBack (the page raises an event with IncludeSender; the subscriber calls a procedure of the page extension, which raises the event of the extension), SetFilter with <>Order on the Enum field (a form that applies): the filters, the rows and the code that ran.
+    procedure TestFilter_SetFilter_CallBackEditNotOrderEnum_FilterNotOrder()
+    // CLAIM: OpenEdit, host CallBack (the page raises an event with IncludeSender; the subscriber calls a procedure of the page extension, which raises the event of the extension), SetFilter with <>Order on the Enum field (a form that applies): no error, the Enum field has the filter <>1, the walk gives rows 1,3,4,6.
     var
         P: TestPage "XA HXE Host CallBack";
     begin
@@ -645,12 +798,17 @@ codeunit 80149 "XA HXE Tests"
         OpenCallBack(P, true);
         StepCallBack(P, '1', false, '<>Order');
         WalkCallBack(P);
-        Observer.Finish();
+        Observer.Expect('open', '3:EvOpen;XClear;EvFill;XClear;');
+        Observer.Expect('set1', 'Y:');
+        Observer.Expect('get1', '<>1&');
+        Observer.Expect('id1', '1:');
+        Observer.Expect('ids', '1,3,4,6,:');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure CallBack_Edit_EqOrder_AfterNotQuote()
-    // CLAIM: OpenEdit, host CallBack (the page raises an event with IncludeSender; the subscriber calls a procedure of the page extension, which raises the event of the extension), SetFilter with <>Quote and then =Order on the Enum field: the filters, the rows and the code that ran.
+    procedure TestFilter_SetFilter_CallBackEditEqOrderAfterNotQuote_FilterNotQuote()
+    // CLAIM: OpenEdit, host CallBack (the page raises an event with IncludeSender; the subscriber calls a procedure of the page extension, which raises the event of the extension), SetFilter with <>Quote and then =Order on the Enum field: no error, the Enum field keeps the filter <>0, the walk gives rows 2,3,5,6.
     var
         P: TestPage "XA HXE Host CallBack";
     begin
@@ -659,12 +817,20 @@ codeunit 80149 "XA HXE Tests"
         StepCallBack(P, '1', false, '<>Quote');
         StepCallBack(P, '2', false, '=Order');
         WalkCallBack(P);
-        Observer.Finish();
+        Observer.Expect('open', '3:EvOpen;XClear;EvFill;XClear;');
+        Observer.Expect('set1', 'Y:');
+        Observer.Expect('get1', '<>0&');
+        Observer.Expect('id1', '2:');
+        Observer.Expect('set2', 'Y:');
+        Observer.Expect('get2', '<>0&');
+        Observer.Expect('id2', '2:');
+        Observer.Expect('ids', '2,3,5,6,:');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure CallBack_Edit_EqZero_EqOrder_NotOrder()
-    // CLAIM: OpenEdit, host CallBack (the page raises an event with IncludeSender; the subscriber calls a procedure of the page extension, which raises the event of the extension), SetFilter with =0 on the Boolean field, then =Order and then <>Order on the Enum field: the filters, the rows and the code that ran.
+    procedure TestFilter_SetFilter_CallBackEditEqZeroEqOrderNotOrder_FilterNotOrder()
+    // CLAIM: OpenEdit, host CallBack (the page raises an event with IncludeSender; the subscriber calls a procedure of the page extension, which raises the event of the extension), SetFilter with =0 on the Boolean field, then =Order and then <>Order on the Enum field: no error, the Enum field has the filter <>1, the walk gives rows 1,3,4,6.
     var
         P: TestPage "XA HXE Host CallBack";
     begin
@@ -674,12 +840,23 @@ codeunit 80149 "XA HXE Tests"
         StepCallBack(P, '2', false, '=Order');
         StepCallBack(P, '3', false, '<>Order');
         WalkCallBack(P);
-        Observer.Finish();
+        Observer.Expect('open', '3:EvOpen;XClear;EvFill;XClear;');
+        Observer.Expect('set1', 'Y:');
+        Observer.Expect('get1', '&');
+        Observer.Expect('id1', '1:');
+        Observer.Expect('set2', 'Y:');
+        Observer.Expect('get2', '&');
+        Observer.Expect('id2', '1:');
+        Observer.Expect('set3', 'Y:');
+        Observer.Expect('get3', '<>1&');
+        Observer.Expect('id3', '1:');
+        Observer.Expect('ids', '1,3,4,6,:');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure Manual_Edit_EqZero_Boolean()
-    // CLAIM: OpenEdit, host Manual (the page raises an event; a codeunit with EventSubscriberInstance = Manual subscribes), SetFilter with =0 on the Boolean field: the filters, the rows and the code that ran.
+    procedure TestFilter_SetFilter_ManualEditEqZeroBoolean_NoFilter()
+    // CLAIM: OpenEdit, host Manual (the page raises an event; a codeunit with EventSubscriberInstance = Manual subscribes), SetFilter with =0 on the Boolean field: no error, both fields keep no filter, the walk gives rows 1,2,3,4,5,6.
     var
         P: TestPage "XA HXE Host Manual";
     begin
@@ -688,12 +865,17 @@ codeunit 80149 "XA HXE Tests"
         OpenManual(P, true);
         StepManual(P, '1', true, '=0');
         WalkManual(P);
-        Observer.Finish();
+        Observer.Expect('open', '3:MOpen;MFill;');
+        Observer.Expect('set1', 'Y:');
+        Observer.Expect('get1', '&');
+        Observer.Expect('id1', '1:');
+        Observer.Expect('ids', '1,2,3,4,5,6,:');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure Manual_Edit_EqOne_Boolean()
-    // CLAIM: OpenEdit, host Manual (the page raises an event; a codeunit with EventSubscriberInstance = Manual subscribes), SetFilter with =1 on the Boolean field: the filters, the rows and the code that ran.
+    procedure TestFilter_SetFilter_ManualEditEqOneBoolean_NoFilter()
+    // CLAIM: OpenEdit, host Manual (the page raises an event; a codeunit with EventSubscriberInstance = Manual subscribes), SetFilter with =1 on the Boolean field: no error, both fields keep no filter, the walk gives rows 1,2,3,4,5,6.
     var
         P: TestPage "XA HXE Host Manual";
     begin
@@ -702,12 +884,17 @@ codeunit 80149 "XA HXE Tests"
         OpenManual(P, true);
         StepManual(P, '1', true, '=1');
         WalkManual(P);
-        Observer.Finish();
+        Observer.Expect('open', '3:MOpen;MFill;');
+        Observer.Expect('set1', 'Y:');
+        Observer.Expect('get1', '&');
+        Observer.Expect('id1', '1:');
+        Observer.Expect('ids', '1,2,3,4,5,6,:');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure Manual_Edit_EqOrder_Enum()
-    // CLAIM: OpenEdit, host Manual (the page raises an event; a codeunit with EventSubscriberInstance = Manual subscribes), SetFilter with =Order on the Enum field: the filters, the rows and the code that ran.
+    procedure TestFilter_SetFilter_ManualEditEqOrderEnum_NoFilter()
+    // CLAIM: OpenEdit, host Manual (the page raises an event; a codeunit with EventSubscriberInstance = Manual subscribes), SetFilter with =Order on the Enum field: no error, both fields keep no filter, the walk gives rows 1,2,3,4,5,6.
     var
         P: TestPage "XA HXE Host Manual";
     begin
@@ -716,12 +903,17 @@ codeunit 80149 "XA HXE Tests"
         OpenManual(P, true);
         StepManual(P, '1', false, '=Order');
         WalkManual(P);
-        Observer.Finish();
+        Observer.Expect('open', '3:MOpen;MFill;');
+        Observer.Expect('set1', 'Y:');
+        Observer.Expect('get1', '&');
+        Observer.Expect('id1', '1:');
+        Observer.Expect('ids', '1,2,3,4,5,6,:');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure Manual_Edit_NotOrder_Enum()
-    // CLAIM: OpenEdit, host Manual (the page raises an event; a codeunit with EventSubscriberInstance = Manual subscribes), SetFilter with <>Order on the Enum field (a form that applies): the filters, the rows and the code that ran.
+    procedure TestFilter_SetFilter_ManualEditNotOrderEnum_FilterNotOrder()
+    // CLAIM: OpenEdit, host Manual (the page raises an event; a codeunit with EventSubscriberInstance = Manual subscribes), SetFilter with <>Order on the Enum field (a form that applies): no error, the Enum field has the filter <>1, the walk gives rows 1,3,4,6.
     var
         P: TestPage "XA HXE Host Manual";
     begin
@@ -730,12 +922,17 @@ codeunit 80149 "XA HXE Tests"
         OpenManual(P, true);
         StepManual(P, '1', false, '<>Order');
         WalkManual(P);
-        Observer.Finish();
+        Observer.Expect('open', '3:MOpen;MFill;');
+        Observer.Expect('set1', 'Y:');
+        Observer.Expect('get1', '<>1&');
+        Observer.Expect('id1', '1:');
+        Observer.Expect('ids', '1,3,4,6,:');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure Manual_Edit_EqOrder_AfterNotQuote()
-    // CLAIM: OpenEdit, host Manual (the page raises an event; a codeunit with EventSubscriberInstance = Manual subscribes), SetFilter with <>Quote and then =Order on the Enum field: the filters, the rows and the code that ran.
+    procedure TestFilter_SetFilter_ManualEditEqOrderAfterNotQuote_FilterNotQuote()
+    // CLAIM: OpenEdit, host Manual (the page raises an event; a codeunit with EventSubscriberInstance = Manual subscribes), SetFilter with <>Quote and then =Order on the Enum field: no error, the Enum field keeps the filter <>0, the walk gives rows 2,3,5,6.
     var
         P: TestPage "XA HXE Host Manual";
     begin
@@ -745,12 +942,20 @@ codeunit 80149 "XA HXE Tests"
         StepManual(P, '1', false, '<>Quote');
         StepManual(P, '2', false, '=Order');
         WalkManual(P);
-        Observer.Finish();
+        Observer.Expect('open', '3:MOpen;MFill;');
+        Observer.Expect('set1', 'Y:');
+        Observer.Expect('get1', '<>0&');
+        Observer.Expect('id1', '2:');
+        Observer.Expect('set2', 'Y:');
+        Observer.Expect('get2', '<>0&');
+        Observer.Expect('id2', '2:');
+        Observer.Expect('ids', '2,3,5,6,:');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure Manual_Edit_EqZero_EqOrder_NotOrder()
-    // CLAIM: OpenEdit, host Manual (the page raises an event; a codeunit with EventSubscriberInstance = Manual subscribes), SetFilter with =0 on the Boolean field, then =Order and then <>Order on the Enum field: the filters, the rows and the code that ran.
+    procedure TestFilter_SetFilter_ManualEditEqZeroEqOrderNotOrder_FilterNotOrder()
+    // CLAIM: OpenEdit, host Manual (the page raises an event; a codeunit with EventSubscriberInstance = Manual subscribes), SetFilter with =0 on the Boolean field, then =Order and then <>Order on the Enum field: no error, the Enum field has the filter <>1, the walk gives rows 1,3,4,6.
     var
         P: TestPage "XA HXE Host Manual";
     begin
@@ -761,12 +966,23 @@ codeunit 80149 "XA HXE Tests"
         StepManual(P, '2', false, '=Order');
         StepManual(P, '3', false, '<>Order');
         WalkManual(P);
-        Observer.Finish();
+        Observer.Expect('open', '3:MOpen;MFill;');
+        Observer.Expect('set1', 'Y:');
+        Observer.Expect('get1', '&');
+        Observer.Expect('id1', '1:');
+        Observer.Expect('set2', 'Y:');
+        Observer.Expect('get2', '&');
+        Observer.Expect('id2', '1:');
+        Observer.Expect('set3', 'Y:');
+        Observer.Expect('get3', '<>1&');
+        Observer.Expect('id3', '1:');
+        Observer.Expect('ids', '1,3,4,6,:');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure Manual_Unbound_EqOne_Boolean()
-    // CLAIM: OpenEdit, host Manual (the page raises an event; a codeunit with EventSubscriberInstance = Manual subscribes, here not bound), SetFilter with =1 on the Boolean field: the filters, the rows and the code that ran.
+    procedure TestFilter_SetFilter_ManualUnboundEqOneBoolean_NoFilter()
+    // CLAIM: OpenEdit, host Manual (the page raises an event; a codeunit with EventSubscriberInstance = Manual subscribes, here not bound), SetFilter with =1 on the Boolean field: no error, both fields keep no filter, the walk gives rows 1,2,3,4,5,6.
     var
         P: TestPage "XA HXE Host Manual";
     begin
@@ -774,12 +990,17 @@ codeunit 80149 "XA HXE Tests"
         OpenManual(P, true);
         StepManual(P, '1', true, '=1');
         WalkManual(P);
-        Observer.Finish();
+        Observer.Expect('open', '3:');
+        Observer.Expect('set1', 'Y:');
+        Observer.Expect('get1', '&');
+        Observer.Expect('id1', '1:');
+        Observer.Expect('ids', '1,2,3,4,5,6,:');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure Manual_Unbound_EqOrder_Enum()
-    // CLAIM: OpenEdit, host Manual (the page raises an event; a codeunit with EventSubscriberInstance = Manual subscribes, here not bound), SetFilter with =Order on the Enum field: the filters, the rows and the code that ran.
+    procedure TestFilter_SetFilter_ManualUnboundEqOrderEnum_NoFilter()
+    // CLAIM: OpenEdit, host Manual (the page raises an event; a codeunit with EventSubscriberInstance = Manual subscribes, here not bound), SetFilter with =Order on the Enum field: no error, both fields keep no filter, the walk gives rows 1,2,3,4,5,6.
     var
         P: TestPage "XA HXE Host Manual";
     begin
@@ -787,12 +1008,17 @@ codeunit 80149 "XA HXE Tests"
         OpenManual(P, true);
         StepManual(P, '1', false, '=Order');
         WalkManual(P);
-        Observer.Finish();
+        Observer.Expect('open', '3:');
+        Observer.Expect('set1', 'Y:');
+        Observer.Expect('get1', '&');
+        Observer.Expect('id1', '1:');
+        Observer.Expect('ids', '1,2,3,4,5,6,:');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure All_Edit_EqZero_Boolean()
-    // CLAIM: OpenEdit, host All (the shapes of ExtOpen, ExtVal, CallBack and Manual together), SetFilter with =0 on the Boolean field: the filters, the rows and the code that ran.
+    procedure TestFilter_SetFilter_AllEditEqZeroBoolean_NoFilter()
+    // CLAIM: OpenEdit, host All (the shapes of ExtOpen, ExtVal, CallBack and Manual together), SetFilter with =0 on the Boolean field: no error, both fields keep no filter, the walk gives rows 1,2,3,4,5,6.
     var
         P: TestPage "XA HXE Host All";
     begin
@@ -801,12 +1027,18 @@ codeunit 80149 "XA HXE Tests"
         OpenAll(P, true);
         StepAll(P, '1', true, '=0');
         WalkAll(P);
-        Observer.Finish();
+        Observer.Expect('open', '3:EvOpen;XClear;MOpen;XOpen;EvFill;XClear;MFill;');
+        Observer.Expect('crit', '3:XCrit abc;');
+        Observer.Expect('set1', 'Y:');
+        Observer.Expect('get1', '&');
+        Observer.Expect('id1', '1:');
+        Observer.Expect('ids', '1,2,3,4,5,6,:');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure All_Edit_EqOne_Boolean()
-    // CLAIM: OpenEdit, host All (the shapes of ExtOpen, ExtVal, CallBack and Manual together), SetFilter with =1 on the Boolean field: the filters, the rows and the code that ran.
+    procedure TestFilter_SetFilter_AllEditEqOneBoolean_NoFilter()
+    // CLAIM: OpenEdit, host All (the shapes of ExtOpen, ExtVal, CallBack and Manual together), SetFilter with =1 on the Boolean field: no error, both fields keep no filter, the walk gives rows 1,2,3,4,5,6.
     var
         P: TestPage "XA HXE Host All";
     begin
@@ -815,12 +1047,18 @@ codeunit 80149 "XA HXE Tests"
         OpenAll(P, true);
         StepAll(P, '1', true, '=1');
         WalkAll(P);
-        Observer.Finish();
+        Observer.Expect('open', '3:EvOpen;XClear;MOpen;XOpen;EvFill;XClear;MFill;');
+        Observer.Expect('crit', '3:XCrit abc;');
+        Observer.Expect('set1', 'Y:');
+        Observer.Expect('get1', '&');
+        Observer.Expect('id1', '1:');
+        Observer.Expect('ids', '1,2,3,4,5,6,:');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure All_Edit_EqOrder_Enum()
-    // CLAIM: OpenEdit, host All (the shapes of ExtOpen, ExtVal, CallBack and Manual together), SetFilter with =Order on the Enum field: the filters, the rows and the code that ran.
+    procedure TestFilter_SetFilter_AllEditEqOrderEnum_NoFilter()
+    // CLAIM: OpenEdit, host All (the shapes of ExtOpen, ExtVal, CallBack and Manual together), SetFilter with =Order on the Enum field: no error, both fields keep no filter, the walk gives rows 1,2,3,4,5,6.
     var
         P: TestPage "XA HXE Host All";
     begin
@@ -829,12 +1067,18 @@ codeunit 80149 "XA HXE Tests"
         OpenAll(P, true);
         StepAll(P, '1', false, '=Order');
         WalkAll(P);
-        Observer.Finish();
+        Observer.Expect('open', '3:EvOpen;XClear;MOpen;XOpen;EvFill;XClear;MFill;');
+        Observer.Expect('crit', '3:XCrit abc;');
+        Observer.Expect('set1', 'Y:');
+        Observer.Expect('get1', '&');
+        Observer.Expect('id1', '1:');
+        Observer.Expect('ids', '1,2,3,4,5,6,:');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure All_Edit_NotOrder_Enum()
-    // CLAIM: OpenEdit, host All (the shapes of ExtOpen, ExtVal, CallBack and Manual together), SetFilter with <>Order on the Enum field (a form that applies): the filters, the rows and the code that ran.
+    procedure TestFilter_SetFilter_AllEditNotOrderEnum_FilterNotOrder()
+    // CLAIM: OpenEdit, host All (the shapes of ExtOpen, ExtVal, CallBack and Manual together), SetFilter with <>Order on the Enum field (a form that applies): no error, the Enum field has the filter <>1, the walk gives rows 1,3,4,6.
     var
         P: TestPage "XA HXE Host All";
     begin
@@ -843,12 +1087,18 @@ codeunit 80149 "XA HXE Tests"
         OpenAll(P, true);
         StepAll(P, '1', false, '<>Order');
         WalkAll(P);
-        Observer.Finish();
+        Observer.Expect('open', '3:EvOpen;XClear;MOpen;XOpen;EvFill;XClear;MFill;');
+        Observer.Expect('crit', '3:XCrit abc;');
+        Observer.Expect('set1', 'Y:');
+        Observer.Expect('get1', '<>1&');
+        Observer.Expect('id1', '1:');
+        Observer.Expect('ids', '1,3,4,6,:');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure All_Edit_EqOrder_AfterNotQuote()
-    // CLAIM: OpenEdit, host All (the shapes of ExtOpen, ExtVal, CallBack and Manual together), SetFilter with <>Quote and then =Order on the Enum field: the filters, the rows and the code that ran.
+    procedure TestFilter_SetFilter_AllEditEqOrderAfterNotQuote_FilterNotQuote()
+    // CLAIM: OpenEdit, host All (the shapes of ExtOpen, ExtVal, CallBack and Manual together), SetFilter with <>Quote and then =Order on the Enum field: no error, the Enum field keeps the filter <>0, the walk gives rows 2,3,5,6.
     var
         P: TestPage "XA HXE Host All";
     begin
@@ -858,12 +1108,21 @@ codeunit 80149 "XA HXE Tests"
         StepAll(P, '1', false, '<>Quote');
         StepAll(P, '2', false, '=Order');
         WalkAll(P);
-        Observer.Finish();
+        Observer.Expect('open', '3:EvOpen;XClear;MOpen;XOpen;EvFill;XClear;MFill;');
+        Observer.Expect('crit', '3:XCrit abc;');
+        Observer.Expect('set1', 'Y:');
+        Observer.Expect('get1', '<>0&');
+        Observer.Expect('id1', '2:');
+        Observer.Expect('set2', 'Y:');
+        Observer.Expect('get2', '<>0&');
+        Observer.Expect('id2', '2:');
+        Observer.Expect('ids', '2,3,5,6,:');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure All_Edit_EqZero_EqOrder_NotOrder()
-    // CLAIM: OpenEdit, host All (the shapes of ExtOpen, ExtVal, CallBack and Manual together), SetFilter with =0 on the Boolean field, then =Order and then <>Order on the Enum field: the filters, the rows and the code that ran.
+    procedure TestFilter_SetFilter_AllEditEqZeroEqOrderNotOrder_FilterNotOrder()
+    // CLAIM: OpenEdit, host All (the shapes of ExtOpen, ExtVal, CallBack and Manual together), SetFilter with =0 on the Boolean field, then =Order and then <>Order on the Enum field: no error, the Enum field has the filter <>1, the walk gives rows 1,3,4,6.
     var
         P: TestPage "XA HXE Host All";
     begin
@@ -874,12 +1133,24 @@ codeunit 80149 "XA HXE Tests"
         StepAll(P, '2', false, '=Order');
         StepAll(P, '3', false, '<>Order');
         WalkAll(P);
-        Observer.Finish();
+        Observer.Expect('open', '3:EvOpen;XClear;MOpen;XOpen;EvFill;XClear;MFill;');
+        Observer.Expect('crit', '3:XCrit abc;');
+        Observer.Expect('set1', 'Y:');
+        Observer.Expect('get1', '&');
+        Observer.Expect('id1', '1:');
+        Observer.Expect('set2', 'Y:');
+        Observer.Expect('get2', '&');
+        Observer.Expect('id2', '1:');
+        Observer.Expect('set3', 'Y:');
+        Observer.Expect('get3', '<>1&');
+        Observer.Expect('id3', '1:');
+        Observer.Expect('ids', '1,3,4,6,:');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure All_View_EqOne_Boolean()
-    // CLAIM: OpenView, host All (the shapes of ExtOpen, ExtVal, CallBack and Manual together), SetFilter with =1 on the Boolean field: the filters, the rows and the code that ran.
+    procedure TestFilter_SetFilter_AllViewEqOneBoolean_NoFilter()
+    // CLAIM: OpenView, host All (the shapes of ExtOpen, ExtVal, CallBack and Manual together), SetFilter with =1 on the Boolean field: no error, both fields keep no filter, the walk gives rows 1,2,3,4,5,6.
     var
         P: TestPage "XA HXE Host All";
     begin
@@ -888,12 +1159,17 @@ codeunit 80149 "XA HXE Tests"
         OpenAll(P, false);
         StepAll(P, '1', true, '=1');
         WalkAll(P);
-        Observer.Finish();
+        Observer.Expect('open', '3:EvOpen;XClear;MOpen;XOpen;EvFill;XClear;MFill;');
+        Observer.Expect('set1', 'Y:');
+        Observer.Expect('get1', '&');
+        Observer.Expect('id1', '1:');
+        Observer.Expect('ids', '1,2,3,4,5,6,:');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure All_View_EqOrder_Enum()
-    // CLAIM: OpenView, host All (the shapes of ExtOpen, ExtVal, CallBack and Manual together), SetFilter with =Order on the Enum field: the filters, the rows and the code that ran.
+    procedure TestFilter_SetFilter_AllViewEqOrderEnum_NoFilter()
+    // CLAIM: OpenView, host All (the shapes of ExtOpen, ExtVal, CallBack and Manual together), SetFilter with =Order on the Enum field: no error, both fields keep no filter, the walk gives rows 1,2,3,4,5,6.
     var
         P: TestPage "XA HXE Host All";
     begin
@@ -902,6 +1178,11 @@ codeunit 80149 "XA HXE Tests"
         OpenAll(P, false);
         StepAll(P, '1', false, '=Order');
         WalkAll(P);
-        Observer.Finish();
+        Observer.Expect('open', '3:EvOpen;XClear;MOpen;XOpen;EvFill;XClear;MFill;');
+        Observer.Expect('set1', 'Y:');
+        Observer.Expect('get1', '&');
+        Observer.Expect('id1', '1:');
+        Observer.Expect('ids', '1,2,3,4,5,6,:');
+        Observer.Verify();
     end;
 }
