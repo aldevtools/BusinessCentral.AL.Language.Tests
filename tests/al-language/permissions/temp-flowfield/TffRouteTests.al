@@ -2,11 +2,13 @@
 // Scope: in-scope
 // Fixtures used: Probe Observer (69160); "LT Y19 Perm Helper" (91935); TffRouteObjects.al (table, page and set 69570);
 // "LT TFF Child" from TffObjects.al; Permissions Mock (131006) from the dependency.
-// Probe for al-runner issue 11796: the assigned set gives no read on the CalcFormula table. FieldRef.CalcField, Count and FindFirst
-// over a FlowField filter, run by a table procedure and by a page action on a temporary record; and FlowFields over User held by
-// the system tables "Access Control" and "Page Data Personalization", temporary and not. The stored cells are controls: a
-// route that gives the same value there does not depend on the record being temporary.
-// Both tests are in their observe round.
+// Fact (al-runner issue 11796): the assigned set gives no read on the CalcFormula table. FieldRef.CalcField, Count and FindFirst
+// over a FlowField filter, run by a table procedure and by a page action on a temporary record, calculate. So do FlowFields over
+// User held by a temporary "Access Control" or "Page Data Personalization" record, with no read on User.
+// Result: BC 27.5, 28.5 and 29.0 agree. Stored controls: FieldRef.CalcField is refused; Count and FindFirst give the temporary
+// values, so those two routes do not depend on the record being temporary. A stored "Access Control" calculates, a stored "Page
+// Data Personalization" is refused. Inserting a temporary "Access Control" record is itself refused (User Read).
+// Not measured: a permission set with a license cap, codeunit code for the system holders, other system tables.
 // BC versions: 27, 28, 29
 
 codeunit 69570 "LT TFF Route Tests"
@@ -39,7 +41,18 @@ codeunit 69570 "LT TFF Route Tests"
         RunCase('stored_findfirst', 20);
         Y19Helper.RestoreMock(Mock, WasStarted);
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('perm', 'No');
+        Observer.Expect('table_fieldref', '12');
+        Observer.Expect('table_count', '1');
+        Observer.Expect('table_findfirst', 'Yes 1');
+        Observer.Expect('page_fieldref', '12');
+        Observer.Expect('page_count', '1');
+        Observer.Expect('page_findfirst', 'Yes 1');
+        Observer.Expect('stored_fieldref|text', 'Sorry, the current permissions prevented the action. (TableData 95502 LT TFF Child IndirectRead: AL Language Coverage Tests)');
+        Observer.Expect('stored_fieldref|code', 'DB:ClientReadDenied');
+        Observer.Expect('stored_count', '1');
+        Observer.Expect('stored_findfirst', 'Yes 1');
+        Observer.Verify();
     end;
 
     [Test]
@@ -60,7 +73,17 @@ codeunit 69570 "LT TFF Route Tests"
         RunCase('temp_personalization_no_insert', 17);
         Y19Helper.RestoreMock(Mock, WasStarted);
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('user_perm', 'No');
+        Observer.Expect('user_row', 'Yes');
+        Observer.Expect('stored_access_control', 'Yes');
+        Observer.Expect('temp_personalization', 'Yes');
+        Observer.Expect('stored_personalization|text', 'Sorry, the current permissions prevented the action. (TableData 2000000120 User IndirectRead: AL Language Coverage Tests)');
+        Observer.Expect('stored_personalization|code', 'DB:ClientReadDenied');
+        Observer.Expect('temp_access_control_insert_only|text', 'Sorry, the current permissions prevented the action. (TableData 2000000120 User Read: Base Application)');
+        Observer.Expect('temp_access_control_insert_only|code', 'DB:ClientReadDenied');
+        Observer.Expect('temp_access_control_no_insert', 'Yes');
+        Observer.Expect('temp_personalization_no_insert', 'Yes');
+        Observer.Verify();
     end;
 
     local procedure RunCase(Name: Text; Which: Integer)
