@@ -138,6 +138,30 @@ codeunit 70186 "LT PnG Find Field"
     end;
 
     [Test]
+    procedure FindPreviousFieldMissAfterWalkUpReadsBackDown()
+    var
+        Log: Codeunit "LT PnG Log";
+        Observer: Codeunit "Probe Observer";
+        List: TestPage "LT PnG List";
+    begin
+        Seed();
+        List.OpenView();
+        List.FindFirstField(List.NameCtl, 'Name 0');
+        List.FindNextField(List.NameCtl, 'Name 0');
+        List.FindNextField(List.NameCtl, 'Name 0');
+        List.FindPreviousField(List.NameCtl, 'Name 0');
+        Log.Reset();
+        Observer.Observe('previous-miss', Format(List.FindPreviousField(List.NameCtl, 'Name 0')));
+        Observer.Observe('previous-miss-log', Log.Dump());
+        Observer.Observe('previous-miss-at', List.NoCtl.Value());
+        List.Close();
+        Observer.Expect('previous-miss', 'No');
+        Observer.Expect('previous-miss-log', 'List.AGR(FF2,Name 2);List.AGR(FF2,Name 2);List.AGCR(FF2,FF3);List.AGR(FF1,Name 1);List.AGR(FF1,Name 1);List.AGCR(FF1,FF2);List.AGR(FF3,Name 0);List.AGR(FF3,Name 0);List.AGCR(FF3,FF1)');
+        Observer.Expect('previous-miss-at', 'FF3');
+        Observer.Verify();
+    end;
+
+    [Test]
     procedure FindFieldOnAnUnpositionedPage()
     var
         Observer: Codeunit "Probe Observer";
