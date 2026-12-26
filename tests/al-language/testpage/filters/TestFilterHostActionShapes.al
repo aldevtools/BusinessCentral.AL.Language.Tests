@@ -17,8 +17,9 @@
 // The walk is the same before and after, also when Next, Last or a value read is the first test call, except when the
 // action deletes a row: that row is then gone from the walk. When the action
 // leaves no row that the filter matches (temporary and stored), First answers No and GetFilter still answers the filter.
-// On a temporary and on a stored part, wherever the action leaves Rec (before, after or inside the test's filter, or blank), the part stays on the row the
-// test was on: Next, Previous and a value read step from that row. When the action deletes the row the test was on (second
+// On a temporary part, wherever the action leaves Rec (before, after or inside the test's filter, or blank), and on a
+// stored part after Reset, FindLast or Copy, the part stays on the row the test was on: Next, Previous and a value read
+// step from that row. When the action deletes the row the test was on (second
 // or third), they step from the row before it.
 // A walk can list a line past the last row: 'SADDLE|SADDLE|' is the SADDLE row and that line.
 // Not measured: an unfiltered part beside the filtered one (only its Rec, and only in
