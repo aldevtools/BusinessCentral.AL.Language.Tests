@@ -10,6 +10,8 @@
 //   Page.GetRecord follows the same rule, whether the page ran or not, and its unsaved write is not stored. A temporary record whose
 //   Blob got a value by assignment keeps that value in its row when record and row part (another key and back, a failed Insert, Rename
 //   or Codeunit.Run, a RecordRef round trip): a stream write after that reaches the record only, and CalcFields reads the assigned value.
+//   A stream opened before they part stays with the row, one opened after belongs to the record. CalcFields parts them too.
+//   Another holder of a value (a RecordRef, another record) keeps it when CalcFields of a record without a row empties the record's.
 //   A stream opened on an empty Blob before CalcFields belongs to the field afterwards, except for a stored record without a row and
 //   for a temporary record that inserted the empty Blob itself.
 // Skipped: Report.SaveAs in other formats (they need a layout), File streams and .NET (not in Cloud), pages on a new line.
@@ -797,6 +799,256 @@ codeunit 96313 "REC CalcFields Writer Tests"
     end;
 
     [Test]
+    procedure CalcFields_StreamAcrossSplit_NoStep_Temporary()
+    // Streams opened before and after the step: nothing.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        StreamSplitCells(Observer, '');
+        Observer.Expect('OutStream opened before, value', 'late');
+        Observer.Expect('OutStream opened before, CalcFields', 'late');
+        Observer.Expect('OutStream opened before, write after CalcFields', 'late');
+        Observer.Expect('OutStream opened before, Get', 'lateZZ');
+        Observer.Expect('InStream opened before', 'late');
+        Observer.Expect('OutStream opened after, write after CalcFields', 'late');
+        Observer.Expect('OutStream opened after, CalcFields again', 'lateZZ');
+        Observer.Expect('InStream opened after', 'late');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure CalcFields_StreamAcrossSplit_KeyChanged_Temporary()
+    // Streams opened before and after the step: another key value by := and back.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        StreamSplitCells(Observer, 'key');
+        Observer.Expect('OutStream opened before, value', '');
+        Observer.Expect('OutStream opened before, CalcFields', 'late');
+        Observer.Expect('OutStream opened before, write after CalcFields', 'late');
+        Observer.Expect('OutStream opened before, Get', 'lateZZ');
+        Observer.Expect('InStream opened before', 'new');
+        Observer.Expect('OutStream opened after, write after CalcFields', 'neweZZ');
+        Observer.Expect('OutStream opened after, CalcFields again', 'new');
+        Observer.Expect('InStream opened after', 'new');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure CalcFields_StreamAcrossSplit_KeyValidated_Temporary()
+    // Streams opened before and after the step: another key value by Validate and back.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        StreamSplitCells(Observer, 'validate');
+        Observer.Expect('OutStream opened before, value', '');
+        Observer.Expect('OutStream opened before, CalcFields', 'late');
+        Observer.Expect('OutStream opened before, write after CalcFields', 'late');
+        Observer.Expect('OutStream opened before, Get', 'lateZZ');
+        Observer.Expect('InStream opened before', 'new');
+        Observer.Expect('OutStream opened after, write after CalcFields', 'neweZZ');
+        Observer.Expect('OutStream opened after, CalcFields again', 'new');
+        Observer.Expect('InStream opened after', 'new');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure CalcFields_StreamAcrossSplit_KeyEvaluated_Temporary()
+    // Streams opened before and after the step: another key value by Evaluate and back.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        StreamSplitCells(Observer, 'evaluate');
+        Observer.Expect('OutStream opened before, value', '');
+        Observer.Expect('OutStream opened before, CalcFields', 'late');
+        Observer.Expect('OutStream opened before, write after CalcFields', 'late');
+        Observer.Expect('OutStream opened before, Get', 'lateZZ');
+        Observer.Expect('InStream opened before', 'new');
+        Observer.Expect('OutStream opened after, write after CalcFields', 'neweZZ');
+        Observer.Expect('OutStream opened after, CalcFields again', 'new');
+        Observer.Expect('InStream opened after', 'new');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure CalcFields_StreamAcrossSplit_PositionSet_Temporary()
+    // Streams opened before and after the step: SetPosition to another key and back.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        StreamSplitCells(Observer, 'position');
+        Observer.Expect('OutStream opened before, value', '');
+        Observer.Expect('OutStream opened before, CalcFields', 'late');
+        Observer.Expect('OutStream opened before, write after CalcFields', 'late');
+        Observer.Expect('OutStream opened before, Get', 'lateZZ');
+        Observer.Expect('InStream opened before', 'new');
+        Observer.Expect('OutStream opened after, write after CalcFields', 'neweZZ');
+        Observer.Expect('OutStream opened after, CalcFields again', 'new');
+        Observer.Expect('InStream opened after', 'new');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure CalcFields_StreamAcrossSplit_FailedInsert_Temporary()
+    // Streams opened before and after the step: a second Insert that fails.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        StreamSplitCells(Observer, 'failed insert');
+        Observer.Expect('OutStream opened before, value', '');
+        Observer.Expect('OutStream opened before, CalcFields', 'late');
+        Observer.Expect('OutStream opened before, write after CalcFields', 'late');
+        Observer.Expect('OutStream opened before, Get', 'lateZZ');
+        Observer.Expect('InStream opened before', 'new');
+        Observer.Expect('OutStream opened after, write after CalcFields', 'neweZZ');
+        Observer.Expect('OutStream opened after, CalcFields again', 'new');
+        Observer.Expect('InStream opened after', 'new');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure CalcFields_StreamAcrossSplit_FailedRun_Temporary()
+    // Streams opened before and after the step: a Codeunit.Run with the record that fails.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        StreamSplitCells(Observer, 'failed run');
+        Observer.Expect('OutStream opened before, value', 'new');
+        Observer.Expect('OutStream opened before, CalcFields', 'late');
+        Observer.Expect('OutStream opened before, write after CalcFields', 'late');
+        Observer.Expect('OutStream opened before, Get', 'lateZZ');
+        Observer.Expect('InStream opened before', 'new');
+        Observer.Expect('OutStream opened after, write after CalcFields', 'neweZZ');
+        Observer.Expect('OutStream opened after, CalcFields again', 'new');
+        Observer.Expect('InStream opened after', 'new');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure CalcFields_StreamAcrossSplit_FailedRename_Temporary()
+    // Streams opened before and after the step: a Rename to a taken key that fails.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        StreamSplitCells(Observer, 'failed rename');
+        Observer.Expect('OutStream opened before, value', 'new');
+        Observer.Expect('OutStream opened before, CalcFields', 'late');
+        Observer.Expect('OutStream opened before, write after CalcFields', 'late');
+        Observer.Expect('OutStream opened before, Get', 'lateZZ');
+        Observer.Expect('InStream opened before', 'new');
+        Observer.Expect('OutStream opened after, write after CalcFields', 'neweZZ');
+        Observer.Expect('OutStream opened after, CalcFields again', 'new');
+        Observer.Expect('InStream opened after', 'new');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure CalcFields_StreamAcrossSplit_RecordRefRoundTrip_Temporary()
+    // Streams opened before and after the step: RecordRef.GetTable and SetTable.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        StreamSplitCells(Observer, 'recordref');
+        Observer.Expect('OutStream opened before, value', 'new');
+        Observer.Expect('OutStream opened before, CalcFields', 'late');
+        Observer.Expect('OutStream opened before, write after CalcFields', 'late');
+        Observer.Expect('OutStream opened before, Get', 'lateZZ');
+        Observer.Expect('InStream opened before', 'new');
+        Observer.Expect('OutStream opened after, write after CalcFields', 'neweZZ');
+        Observer.Expect('OutStream opened after, CalcFields again', 'new');
+        Observer.Expect('InStream opened after', 'new');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure CalcFields_StreamAcrossSplit_OtherKeyValidatedByFieldRef_Temporary()
+    // Streams opened before and after the step: another key value by a FieldRef and back, then SetTable.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        StreamSplitCells(Observer, 'fieldref');
+        Observer.Expect('OutStream opened before, value', 'new');
+        Observer.Expect('OutStream opened before, CalcFields', 'late');
+        Observer.Expect('OutStream opened before, write after CalcFields', 'late');
+        Observer.Expect('OutStream opened before, Get', 'lateZZ');
+        Observer.Expect('InStream opened before', 'new');
+        Observer.Expect('OutStream opened after, write after CalcFields', 'neweZZ');
+        Observer.Expect('OutStream opened after, CalcFields again', 'new');
+        Observer.Expect('InStream opened after', 'new');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure CalcFields_NoRow_ValueAlsoIn_RecordRef()
+    // Another holder of the unsaved value: RecordRef.GetTable of the record. CalcFields of one, then both.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        OtherHolderCells(Observer, 'recordref');
+        Observer.Expect('CalcFields of the first, first', '-');
+        Observer.Expect('CalcFields of the first, second', 'new');
+        Observer.Expect('CalcFields of the second, first', 'new');
+        Observer.Expect('CalcFields of the second, second', '-');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure CalcFields_NoRow_ValueAlsoIn_Assigned()
+    // Another holder of the unsaved value: another record by :=. CalcFields of one, then both.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        OtherHolderCells(Observer, 'assign');
+        Observer.Expect('CalcFields of the first, first', '-');
+        Observer.Expect('CalcFields of the first, second', 'new');
+        Observer.Expect('CalcFields of the second, first', 'new');
+        Observer.Expect('CalcFields of the second, second', '-');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure CalcFields_NoRow_ValueAlsoIn_Copied()
+    // Another holder of the unsaved value: another record by Copy. CalcFields of one, then both.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        OtherHolderCells(Observer, 'copy');
+        Observer.Expect('CalcFields of the first, first', '-');
+        Observer.Expect('CalcFields of the first, second', 'new');
+        Observer.Expect('CalcFields of the second, first', 'new');
+        Observer.Expect('CalcFields of the second, second', '-');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure CalcFields_NoRow_ValueAlsoIn_Variant()
+    // Another holder of the unsaved value: a record by way of a Variant. CalcFields of one, then both.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        OtherHolderCells(Observer, 'variant');
+        Observer.Expect('CalcFields of the first, first', '-');
+        Observer.Expect('CalcFields of the first, second', 'new');
+        Observer.Expect('CalcFields of the second, first', 'new');
+        Observer.Expect('CalcFields of the second, second', '-');
+        Observer.Verify();
+    end;
+
+    [Test]
     procedure CalcFields_EmptyBlob_StreamOpenedBefore()
     // A stream opened on an empty Blob before CalcFields.
     var
@@ -1348,6 +1600,103 @@ codeunit 96313 "REC CalcFields Writer Tests"
         Row.Get('A');
         Row.CalcFields(Data);
         Observer.Observe('Get without CalcFields before', ValueOf(Row));
+    end;
+
+    // The same with streams that are opened before the step, or that stay open across CalcFields.
+    local procedure StreamSplitCells(var Observer: Codeunit "Probe Observer"; Step: Text)
+    var
+        Row: Record "ALT Blob" temporary;
+        OS: OutStream;
+        IS: InStream;
+        Part: Text;
+    begin
+        AssignedRow(Row);
+        Row.Data.CreateOutStream(OS);
+        SplitStep(Row, Step);
+        OS.WriteText('late');
+        Observer.Observe('OutStream opened before, value', ValueOf(Row));
+        Row.CalcFields(Data);
+        Observer.Observe('OutStream opened before, CalcFields', ValueOf(Row));
+        OS.WriteText('ZZ');
+        Observer.Observe('OutStream opened before, write after CalcFields', ValueOf(Row));
+        Row.Get('A');
+        Row.CalcFields(Data);
+        Observer.Observe('OutStream opened before, Get', ValueOf(Row));
+
+        AssignedRow(Row);
+        Row.Data.CreateInStream(IS);
+        SplitStep(Row, Step);
+        WriteInto(Row, 'late');
+        Row.CalcFields(Data);
+        IS.ReadText(Part);
+        Observer.Observe('InStream opened before', Part);
+
+        AssignedRow(Row);
+        SplitStep(Row, Step);
+        Row.Data.CreateOutStream(OS);
+        OS.WriteText('late');
+        Row.CalcFields(Data);
+        OS.WriteText('ZZ');
+        Observer.Observe('OutStream opened after, write after CalcFields', ValueOf(Row));
+        Row.CalcFields(Data);
+        Observer.Observe('OutStream opened after, CalcFields again', ValueOf(Row));
+
+        AssignedRow(Row);
+        SplitStep(Row, Step);
+        WriteInto(Row, 'late');
+        Row.Data.CreateInStream(IS);
+        Row.CalcFields(Data);
+        Clear(Part);
+        IS.ReadText(Part);
+        Observer.Observe('InStream opened after', Part);
+    end;
+
+    local procedure AssignedRow(var Row: Record "ALT Blob" temporary)
+    begin
+        Prepare(Row, 'none');
+        Row.Insert();
+        AssignNew(Row);
+    end;
+
+    // A record that is not stored and another holder of its unsaved value: CalcFields of the one, then the value of both.
+    local procedure OtherHolderCells(var Observer: Codeunit "Probe Observer"; Way: Text)
+    var
+        Row: Record "ALT Blob";
+        Other: Record "ALT Blob";
+        Ref: RecordRef;
+        Holder: Variant;
+        Called: Text;
+    begin
+        foreach Called in 'first,second'.Split(',') do begin
+            Prepare(Row, 'none');
+            Clear(Other);
+            Clear(Ref);
+            WriteInto(Row, 'new');
+            case Way of
+                'recordref':
+                    Ref.GetTable(Row);
+                'assign':
+                    Other := Row;
+                'copy':
+                    Other.Copy(Row);
+                'variant':
+                    begin
+                        Holder := Row;
+                        Other := Holder;
+                    end;
+            end;
+            if Called = 'first' then
+                Row.CalcFields(Data)
+            else
+                if Way = 'recordref' then
+                    Ref.Field(3).CalcField()
+                else
+                    Other.CalcFields(Data);
+            if Way = 'recordref' then
+                Ref.SetTable(Other);
+            Observer.Observe('CalcFields of the ' + Called + ', first', ValueOf(Row));
+            Observer.Observe('CalcFields of the ' + Called + ', second', ValueOf(Other));
+        end;
     end;
 
     local procedure AssignNew(var Row: Record "ALT Blob" temporary)
