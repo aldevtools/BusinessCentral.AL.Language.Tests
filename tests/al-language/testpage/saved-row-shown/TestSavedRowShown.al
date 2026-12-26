@@ -12,7 +12,7 @@
 // Every expected value was measured on BC 28.5 with the observing form of Probe Observer.
 
 // local object: its OnModify and its FlowField over the same table are under test.
-table 97850 "SRS Row"
+table 95795 "SRS Row"
 {
     fields
     {
@@ -37,7 +37,7 @@ table 97850 "SRS Row"
 }
 
 // local object: SingleInstance log of the page triggers under test.
-codeunit 97851 "SRS Log"
+codeunit 95796 "SRS Log"
 {
     SingleInstance = true;
 
@@ -57,7 +57,7 @@ codeunit 97851 "SRS Log"
 }
 
 // local object: its triggers are under test.
-page 97852 "SRS List"
+page 95797 "SRS List"
 {
     PageType = List;
     SourceTable = "SRS Row";
@@ -90,7 +90,7 @@ page 97852 "SRS List"
 }
 
 // local object: its triggers are under test.
-page 97853 "SRS Worksheet"
+page 95798 "SRS Worksheet"
 {
     PageType = Worksheet;
     SourceTable = "SRS Row";
@@ -123,7 +123,7 @@ page 97853 "SRS Worksheet"
 }
 
 // local object: its triggers are under test.
-page 97854 "SRS Part"
+page 95799 "SRS Part"
 {
     PageType = ListPart;
     SourceTable = "SRS Row";
@@ -156,7 +156,7 @@ page 97854 "SRS Part"
 }
 
 // local object: its triggers are under test.
-page 97855 "SRS Find"
+page 95800 "SRS Find"
 {
     PageType = List;
     SourceTable = "SRS Row";
@@ -194,7 +194,7 @@ page 97855 "SRS Find"
 }
 
 // local object: its triggers are under test.
-page 97856 "SRS Modify"
+page 95801 "SRS Modify"
 {
     PageType = List;
     SourceTable = "SRS Row";
@@ -233,7 +233,7 @@ page 97856 "SRS Modify"
 }
 
 // local object: its triggers are under test.
-page 97857 "SRS Quiet"
+page 95802 "SRS Quiet"
 {
     PageType = List;
     SourceTable = "SRS Row";
@@ -258,7 +258,7 @@ page 97857 "SRS Quiet"
 }
 
 // local object: its triggers are under test.
-page 97858 "SRS SaveRecord"
+page 95803 "SRS SaveRecord"
 {
     PageType = List;
     SourceTable = "SRS Row";
@@ -296,7 +296,7 @@ page 97858 "SRS SaveRecord"
 }
 
 // local object: the host of the part under test.
-page 97859 "SRS Host"
+page 95804 "SRS Host"
 {
     PageType = Document;
     SourceTable = "SRS Row";
@@ -312,7 +312,7 @@ page 97859 "SRS Host"
     }
 }
 
-codeunit 97860 "SRS Tests"
+codeunit 95805 "SRS Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;
