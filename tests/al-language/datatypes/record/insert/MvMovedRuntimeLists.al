@@ -12,7 +12,7 @@ codeunit 56906 "LT MVR List Tests"
     TestPermissions = Disabled;
 
     var
-        Assert: Codeunit "Library Assert";
+        Assert: Codeunit Assert;
 
     [Test]
     procedure Pair_AllObj()
@@ -55,8 +55,12 @@ codeunit 56906 "LT MVR List Tests"
     var
         Reader: Codeunit "LT MVR List Reader";
     begin
-        Assert.AreEqual('[1|Id|No|XApp A][2|$systemId|No|XApp A]', Reader.Rows('Key', 56933), 'read from the test app');
-        Assert.AreEqual('[1|Id|No|XApp A][2|$systemId|No|XApp A]', FromV('Key', 56933), 'read from fixture V');
+        Assert.AreEqual('[1|Id|No][2|$systemId|No]', Reader.Rows('Key', 56933), 'read from the test app');
+        Assert.AreEqual('[1|Id|No][2|$systemId|No]', FromV('Key', 56933), 'read from fixture V');
+        #if BC28PLUS
+        Assert.AreEqual('[1|XApp A][2|XApp A]', Reader.Rows('KeyApp', 56933), 'read from the test app');
+        Assert.AreEqual('[1|XApp A][2|XApp A]', FromV('KeyApp', 56933), 'read from fixture V');
+        #endif
     end;
 
     [Test]
@@ -109,8 +113,12 @@ codeunit 56906 "LT MVR List Tests"
     var
         Reader: Codeunit "LT MVR List Reader";
     begin
-        Assert.AreEqual('[1|Id|No|XApp A][2|$systemId|No|XApp A]', Reader.Rows('Key', 56934), 'read from the test app');
-        Assert.AreEqual('[1|Id|No|XApp A][2|$systemId|No|XApp A]', FromV('Key', 56934), 'read from fixture V');
+        Assert.AreEqual('[1|Id|No][2|$systemId|No]', Reader.Rows('Key', 56934), 'read from the test app');
+        Assert.AreEqual('[1|Id|No][2|$systemId|No]', FromV('Key', 56934), 'read from fixture V');
+        #if BC28PLUS
+        Assert.AreEqual('[1|XApp A][2|XApp A]', Reader.Rows('KeyApp', 56934), 'read from the test app');
+        Assert.AreEqual('[1|XApp A][2|XApp A]', FromV('KeyApp', 56934), 'read from fixture V');
+        #endif
     end;
 
     [Test]
@@ -163,8 +171,12 @@ codeunit 56906 "LT MVR List Tests"
     var
         Reader: Codeunit "LT MVR List Reader";
     begin
-        Assert.AreEqual('[1|Id|No|XApp A][2|$systemId|No|XApp A]', Reader.Rows('Key', 56935), 'read from the test app');
-        Assert.AreEqual('[1|Id|No|XApp A][2|$systemId|No|XApp A]', FromV('Key', 56935), 'read from fixture V');
+        Assert.AreEqual('[1|Id|No][2|$systemId|No]', Reader.Rows('Key', 56935), 'read from the test app');
+        Assert.AreEqual('[1|Id|No][2|$systemId|No]', FromV('Key', 56935), 'read from fixture V');
+        #if BC28PLUS
+        Assert.AreEqual('[1|XApp A][2|XApp A]', Reader.Rows('KeyApp', 56935), 'read from the test app');
+        Assert.AreEqual('[1|XApp A][2|XApp A]', FromV('KeyApp', 56935), 'read from fixture V');
+        #endif
     end;
 
     [Test]
@@ -217,8 +229,12 @@ codeunit 56906 "LT MVR List Tests"
     var
         Reader: Codeunit "LT MVR List Reader";
     begin
-        Assert.AreEqual('[1|Id|No|XApp V][2|$systemId|No|XApp V]', Reader.Rows('Key', 56938), 'read from the test app');
-        Assert.AreEqual('[1|Id|No|XApp V][2|$systemId|No|XApp V]', FromV('Key', 56938), 'read from fixture V');
+        Assert.AreEqual('[1|Id|No][2|$systemId|No]', Reader.Rows('Key', 56938), 'read from the test app');
+        Assert.AreEqual('[1|Id|No][2|$systemId|No]', FromV('Key', 56938), 'read from fixture V');
+        #if BC28PLUS
+        Assert.AreEqual('[1|XApp V][2|XApp V]', Reader.Rows('KeyApp', 56938), 'read from the test app');
+        Assert.AreEqual('[1|XApp V][2|XApp V]', FromV('KeyApp', 56938), 'read from fixture V');
+        #endif
     end;
 
     [Test]
@@ -273,6 +289,10 @@ codeunit 56906 "LT MVR List Tests"
     begin
         Assert.AreEqual('', Reader.Rows('Key', 56939), 'read from the test app');
         Assert.AreEqual('', FromV('Key', 56939), 'read from fixture V');
+        #if BC28PLUS
+        Assert.AreEqual('', Reader.Rows('KeyApp', 56939), 'read from the test app');
+        Assert.AreEqual('', FromV('KeyApp', 56939), 'read from fixture V');
+        #endif
     end;
 
     [Test]
@@ -325,8 +345,12 @@ codeunit 56906 "LT MVR List Tests"
     var
         Reader: Codeunit "LT MVR List Reader";
     begin
-        Assert.AreEqual('[1|Id|No|XApp A][2|$systemId|No|XApp A]', Reader.Rows('Key', 56936), 'read from the test app');
-        Assert.AreEqual('[1|Id|No|XApp A][2|$systemId|No|XApp A]', FromV('Key', 56936), 'read from fixture V');
+        Assert.AreEqual('[1|Id|No][2|$systemId|No]', Reader.Rows('Key', 56936), 'read from the test app');
+        Assert.AreEqual('[1|Id|No][2|$systemId|No]', FromV('Key', 56936), 'read from fixture V');
+        #if BC28PLUS
+        Assert.AreEqual('[1|XApp A][2|XApp A]', Reader.Rows('KeyApp', 56936), 'read from the test app');
+        Assert.AreEqual('[1|XApp A][2|XApp A]', FromV('KeyApp', 56936), 'read from fixture V');
+        #endif
     end;
 
     [Test]

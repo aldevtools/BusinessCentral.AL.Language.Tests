@@ -11,7 +11,7 @@ codeunit 56907 "LT MVR MS List Tests"
     TestPermissions = Disabled;
 
     var
-        Assert: Codeunit "Library Assert";
+        Assert: Codeunit Assert;
 
     [Test]
     procedure Table230_ListRowsNameBusinessFoundation()
@@ -107,8 +107,10 @@ codeunit 56907 "LT MVR MS List Tests"
         Assert.AreEqual(0, FieldRec.Count(), 'field rows of another package');
         KeyRec.SetRange(TableNo, 231);
         Assert.IsFalse(KeyRec.IsEmpty(), 'key rows');
+        #if BC28PLUS
         KeyRec.SetFilter("Source App ID", '<>%1', Info.Id());
         Assert.AreEqual(0, KeyRec.Count(), 'key rows of another app');
+        #endif
     end;
 
     [Test]
@@ -125,8 +127,10 @@ codeunit 56907 "LT MVR MS List Tests"
         Assert.AreEqual(0, FieldRec.Count(), 'field rows of another package');
         KeyRec.SetRange(TableNo, 308);
         Assert.IsFalse(KeyRec.IsEmpty(), 'key rows');
+        #if BC28PLUS
         KeyRec.SetFilter("Source App ID", '<>%1', Info.Id());
         Assert.AreEqual(0, KeyRec.Count(), 'key rows of another app');
+        #endif
     end;
 
     [Test]
@@ -143,8 +147,10 @@ codeunit 56907 "LT MVR MS List Tests"
         Assert.AreEqual(0, FieldRec.Count(), 'field rows of another package');
         KeyRec.SetRange(TableNo, 1263);
         Assert.IsFalse(KeyRec.IsEmpty(), 'key rows');
+        #if BC28PLUS
         KeyRec.SetFilter("Source App ID", '<>%1', Info.Id());
         Assert.AreEqual(0, KeyRec.Count(), 'key rows of another app');
+        #endif
     end;
 
     [Test]

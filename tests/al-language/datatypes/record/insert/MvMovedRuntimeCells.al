@@ -13,7 +13,7 @@ codeunit 56904 "LT MVR Cell Tests"
     TestPermissions = Disabled;
 
     var
-        Assert: Codeunit "Library Assert";
+        Assert: Codeunit Assert;
 
     [Test]
     procedure StubOnly_InsertPlain()

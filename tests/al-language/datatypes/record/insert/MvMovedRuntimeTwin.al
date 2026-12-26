@@ -13,7 +13,7 @@ codeunit 56905 "LT MVR Twin Tests"
     TestPermissions = Disabled;
 
     var
-        Assert: Codeunit "Library Assert";
+        Assert: Codeunit Assert;
 
     [Test]
     procedure Twin_InsertPlain()

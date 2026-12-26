@@ -14,6 +14,10 @@ codeunit 56908 "LT MVR List Reader"
                 exit(FieldRows(TableId));
             'Key':
                 exit(KeyRows(TableId));
+#if BC28PLUS
+            'KeyApp':
+                exit(KeyAppRows(TableId));
+#endif
             'Relations':
                 exit(RelationRows(TableId));
         end;
@@ -86,10 +90,26 @@ codeunit 56908 "LT MVR List Reader"
         KeyRec.SetRange(TableNo, TableId);
         if KeyRec.FindSet() then
             repeat
-                Result += StrSubstNo('[%1|%2|%3|%4]', KeyRec."No.", KeyRec."Key", KeyRec.ObsoleteState, AppOf(KeyRec."Source App ID"));
+                Result += StrSubstNo('[%1|%2|%3]', KeyRec."No.", KeyRec."Key", KeyRec.ObsoleteState);
             until KeyRec.Next() = 0;
         exit(Result);
     end;
+
+#if BC28PLUS
+    // The "Source App ID" column of the Key table is new in BC 28.
+    local procedure KeyAppRows(TableId: Integer): Text
+    var
+        KeyRec: Record "Key";
+        Result: Text;
+    begin
+        KeyRec.SetRange(TableNo, TableId);
+        if KeyRec.FindSet() then
+            repeat
+                Result += StrSubstNo('[%1|%2]', KeyRec."No.", AppOf(KeyRec."Source App ID"));
+            until KeyRec.Next() = 0;
+        exit(Result);
+    end;
+#endif
 
     local procedure RelationRows(TableId: Integer): Text
     var
