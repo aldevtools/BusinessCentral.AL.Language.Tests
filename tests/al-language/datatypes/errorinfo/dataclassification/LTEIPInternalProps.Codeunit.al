@@ -110,14 +110,15 @@ codeunit 77480 "LT EIP Internal Props"
     // A fresh ErrorInfo with a Message, the one property of Kind set to a value other than a fresh ErrorInfo's, ErrorType Internal
     // and the given Collectible, set in the order the repro of al-runner issue 9741 sets them. Kind 0 sets none, kinds 1 to 12 are
     // enum values (every member other than the fresh one), 13 to 22 each member of kinds 1 to 12 set after ErrorType, 101 to 114
-    // other properties and combinations, 115 no Message and 116 a DetailedMessage with no other property.
+    // other properties and combinations, 115 no Message, 116 a DetailedMessage and 117 a DetailedMessage without a Message, with no
+    // other property.
     local procedure Build(Kind: Integer; Collectible: Boolean): ErrorInfo
     var
         EI: ErrorInfo;
         Row: Record "ALT Universal";
         Dimensions: Dictionary of [Text, Text];
     begin
-        if not (Kind in [113, 115]) then
+        if not (Kind in [113, 115, 117]) then
             EI.Message('internal with one property set');
         case Kind of
             1:
@@ -184,7 +185,7 @@ codeunit 77480 "LT EIP Internal Props"
                     EI.DataClassification(DataClassification::SystemMetadata);
                     EI.Verbosity(Verbosity::Verbose);
                 end;
-            116:
+            116, 117:
                 EI.DetailedMessage('detail of the internal error');
         end;
         EI.ErrorType(ErrorType::Internal);
@@ -1499,6 +1500,71 @@ codeunit 77480 "LT EIP Internal Props"
         Observer.Expect('testfield value', '1 | An error has occurred. If the error persists, please contact your system administrator.\r\nCorrelation ID=hhhhhhhh-hhhh-hhhh-hhhh-hhhhhhhhhhhh');
         Observer.Expect('testfield value end', 'An error has occurred. If the error persists, please contact your system administrator.\Correlation ID=hhhhhhhh-hhhh-hhhh-hhhh-hhhhhhhhhhhh | Yes');
         Observer.Expect('testfield value end true', '[no id] Message not shown because the NavBaseException constructor was used without privacy classification');
+        Observer.Verify();
+    end;
+
+    // A DetailedMessage without a Message and with no other property.
+    [Test]
+    procedure NoProperty_DetailedMessageWithoutMessage_EveryPath()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        ObservePaths(Observer, 117);
+        Observer.Expect('raise', 'An error has occurred. If the error persists, please contact your system administrator.\Correlation ID=hhhhhhhh-hhhh-hhhh-hhhh-hhhhhhhhhhhh | Dialog');
+        Observer.Expect('raise true', '[no id] This message had personal data removed. The original may still be in transient telemetry. Find it using the transientTelemetryId.');
+        Observer.Expect('raise false', 'An error has occurred. If the error persists, please contact your system administrator.\Correlation ID=hhhhhhhh-hhhh-hhhh-hhhh-hhhhhhhhhhhh');
+        Observer.Expect('try', 'No | An error has occurred. If the error persists, please contact your system administrator.\Correlation ID=hhhhhhhh-hhhh-hhhh-hhhh-hhhhhhhhhhhh');
+        Observer.Expect('run', 'No | An error has occurred. If the error persists, please contact your system administrator.\Correlation ID=hhhhhhhh-hhhh-hhhh-hhhh-hhhhhhhhhhhh');
+        Observer.Expect('held', 'An error has occurred. If the error persists, please contact your system administrator.\Correlation ID=hhhhhhhh-hhhh-hhhh-hhhh-hhhhhhhhhhhh | Dialog');
+        Observer.Expect('collected', '1 | An error has occurred. If the error persists, please contact your system administrator.\r\nCorrelation ID=hhhhhhhh-hhhh-hhhh-hhhh-hhhhhhhhhhhh');
+        Observer.Expect('leave', 'An error has occurred. If the error persists, please contact your system administrator.\Correlation ID=hhhhhhhh-hhhh-hhhh-hhhh-hhhhhhhhhhhh | Dialog');
+        Observer.Expect('leave true', '[no id] Message not shown because the NavBaseException constructor was used without privacy classification');
+        Observer.Expect('leave false', 'An error has occurred. If the error persists, please contact your system administrator.\Correlation ID=hhhhhhhh-hhhh-hhhh-hhhh-hhhhhhhhhhhh');
+        Observer.Expect('second', '2 | An error has occurred. If the error persists, please contact your system administrator.\r\nCorrelation ID=hhhhhhhh-hhhh-hhhh-hhhh-hhhhhhhhhhhh');
+        Observer.Expect('nested inner', '1 | An error has occurred. If the error persists, please contact your system administrator.\r\nCorrelation ID=hhhhhhhh-hhhh-hhhh-hhhh-hhhhhhhhhhhh');
+        Observer.Expect('nested end', 'An error has occurred. If the error persists, please contact your system administrator.\Correlation ID=hhhhhhhh-hhhh-hhhh-hhhh-hhhhhhhhhhhh');
+        Observer.Expect('nested end id = inner id', 'Yes');
+        Observer.Expect('nested end true', '[no id] Message not shown because the NavBaseException constructor was used without privacy classification');
+        Observer.Expect('nested end false', 'An error has occurred. If the error persists, please contact your system administrator.\Correlation ID=hhhhhhhh-hhhh-hhhh-hhhh-hhhhhhhhhhhh');
+        Observer.Expect('collected again', '1 | Yes');
+        Observer.Expect('testfield returned', '1 | Yes');
+        Observer.Expect('testfield returned end', 'Yes | [no id] Message not shown because the NavBaseException constructor was used without privacy classification');
+        Observer.Expect('collected again leave', 'An error has occurred. If the error persists, please contact your system administrator.\Correlation ID=hhhhhhhh-hhhh-hhhh-hhhh-hhhhhhhhhhhh | Yes | [no id] Message not shown because the NavBaseException constructor was used without privacy classification');
+        Observer.Expect('raised again', 'An error has occurred. If the error persists, please contact your system administrator.\Correlation ID=hhhhhhhh-hhhh-hhhh-hhhh-hhhhhhhhhhhh');
+        Observer.Expect('raised again id = collected id', 'No');
+        Observer.Expect('testfield', '1 | An error has occurred. If the error persists, please contact your system administrator.\r\nCorrelation ID=hhhhhhhh-hhhh-hhhh-hhhh-hhhhhhhhhhhh');
+        Observer.Expect('testfield end', 'An error has occurred. If the error persists, please contact your system administrator.\Correlation ID=hhhhhhhh-hhhh-hhhh-hhhh-hhhhhhhhhhhh | Yes');
+        Observer.Expect('testfield end true', '[no id] Message not shown because the NavBaseException constructor was used without privacy classification');
+        Observer.Expect('testfield end false', 'An error has occurred. If the error persists, please contact your system administrator.\Correlation ID=hhhhhhhh-hhhh-hhhh-hhhh-hhhhhhhhhhhh');
+        Observer.Expect('testfield value', '1 | An error has occurred. If the error persists, please contact your system administrator.\r\nCorrelation ID=hhhhhhhh-hhhh-hhhh-hhhh-hhhhhhhhhhhh');
+        Observer.Expect('testfield value end', 'An error has occurred. If the error persists, please contact your system administrator.\Correlation ID=hhhhhhhh-hhhh-hhhh-hhhh-hhhhhhhhhhhh | Yes');
+        Observer.Expect('testfield value end true', '[no id] Message not shown because the NavBaseException constructor was used without privacy classification');
+        Observer.Verify();
+    end;
+
+    // The kinds measured on the raised text only (101 to 114), collected once and then raised again not collectible.
+    [Test]
+    procedure OtherProperties_CollectedThenRaised_RaisedText()
+    var
+        Observer: Codeunit "Probe Observer";
+        Collected: ErrorInfo;
+        Count: Integer;
+        Kind: Integer;
+    begin
+        for Kind := 101 to 114 do begin
+            Clear(Collected);
+            CollectOne(Build(Kind, true), Collected, Count);
+            Observer.Observe(Format(Kind) + ' count', Format(Count));
+            Collected.Collectible(false);
+            asserterror Error(Collected);
+            Observer.Observe(Format(Kind) + ' raise', Shape(GetLastErrorText()) + ' | ' + GetLastErrorCode());
+            Observer.Observe(Format(Kind) + ' raise true', Shape(GetLastErrorText(true)));
+            Observer.Observe(Format(Kind) + ' id = collected id', Format(IdOf(GetLastErrorText()) = IdOf(Collected.Message)));
+            Observer.Expect(Format(Kind) + ' count', '1');
+            Observer.Expect(Format(Kind) + ' raise', 'An error has occurred. If the error persists, please contact your system administrator.\Correlation ID=hhhhhhhh-hhhh-hhhh-hhhh-hhhhhhhhhhhh | Dialog');
+            Observer.Expect(Format(Kind) + ' raise true', '[no id] This message had personal data removed. The original may still be in transient telemetry. Find it using the transientTelemetryId.');
+            Observer.Expect(Format(Kind) + ' id = collected id', 'No');
+        end;
         Observer.Verify();
     end;
 
