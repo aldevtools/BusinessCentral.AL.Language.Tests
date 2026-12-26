@@ -1,14 +1,13 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/properties/devenv-tablerelation-property
 //   https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/testfield/testfield-lookup-method
 // Scope: in-scope (Cloud). TestField.Lookup with a ModalPageHandler.
-// Fixtures used: Probe Observer (codeunit 69160), SH Trace (codeunit 53001); own tables 51320 to 51325 and 51338, pages 51320 to 51329 and 51336 to 51340, codeunit 51321
+// Fixtures used: Probe Observer (codeunit 69160), SH Trace (codeunit 53001); own tables 67000, 67001, 67003, 67004, 67005, 67006, 67007; pages 67000, 67002, 67003, 67006, 67007, 67008, 67009, 67014, 67015, 67018, 67019, 67020, 67021, 67022, 67023; codeunit 67002
 // local object: the host page type, the control's relation and type, and the lookup list are what the cells vary
 // Area: Lookup() on a control that is bound to a page variable and has its own TableRelation and no OnLookup (al-runner issue 12008).
-// The cells with Expect carry the values BC 27.5, 28.5 and 29.0 produced alike; Rich_Ok2 and Handler_Error are an observe round and
-//   end with Finish().
+// The values are those BC 27.5, 28.5 and 29.0 produced alike.
 // BC versions: 27, 28, 29
 
-table 51320 "VLK Shade"
+table 67000 "VLK Shade"
 {
     DataClassification = SystemMetadata;
     LookupPageId = "VLK Shades";
@@ -25,7 +24,7 @@ table 51320 "VLK Shade"
     }
 }
 
-table 51321 "VLK Host"
+table 67001 "VLK Host"
 {
     DataClassification = SystemMetadata;
 
@@ -48,7 +47,7 @@ table 51321 "VLK Host"
 }
 
 
-page 51320 "VLK Shades"
+page 67000 "VLK Shades"
 {
     PageType = List;
     SourceTable = "VLK Shade";
@@ -89,7 +88,7 @@ page 51320 "VLK Shades"
     end;
 }
 
-page 51321 "VLK Other Shades"
+page 67002 "VLK Other Shades"
 {
     PageType = List;
     SourceTable = "VLK Shade";
@@ -130,7 +129,7 @@ page 51321 "VLK Other Shades"
     end;
 }
 
-page 51322 "VLK Card"
+page 67003 "VLK Card"
 {
     PageType = Card;
     ApplicationArea = All;
@@ -184,7 +183,7 @@ page 51322 "VLK Card"
         OtherList: Code[10];
 }
 
-page 51323 "VLK Dialog"
+page 67006 "VLK Dialog"
 {
     PageType = StandardDialog;
     ApplicationArea = All;
@@ -238,7 +237,7 @@ page 51323 "VLK Dialog"
         OtherList: Code[10];
 }
 
-page 51324 "VLK Source Card"
+page 67007 "VLK Source Card"
 {
     PageType = Card;
     SourceTable = "VLK Host";
@@ -307,7 +306,7 @@ page 51324 "VLK Source Card"
         OtherList: Code[10];
 }
 
-page 51325 "VLK Sheet"
+page 67008 "VLK Sheet"
 {
     PageType = Worksheet;
     SourceTable = "VLK Host";
@@ -380,7 +379,7 @@ page 51325 "VLK Sheet"
         OtherList: Code[10];
 }
 
-page 51326 "VLK Held Card"
+page 67009 "VLK Held Card"
 {
     PageType = Card;
     ApplicationArea = All;
@@ -440,7 +439,7 @@ page 51326 "VLK Held Card"
         OtherList: Code[10];
 }
 
-table 51322 "VLK Traced Ed"
+table 67003 "VLK Traced Ed"
 {
     DataClassification = SystemMetadata;
     LookupPageId = "VLK Traced Ed";
@@ -456,7 +455,7 @@ table 51322 "VLK Traced Ed"
     }
 }
 
-page 51327 "VLK Traced Ed"
+page 67014 "VLK Traced Ed"
 {
     PageType = List;
     SourceTable = "VLK Traced Ed";
@@ -523,7 +522,7 @@ page 51327 "VLK Traced Ed"
         Opens: Integer;
 }
 
-table 51323 "VLK Traced RO"
+table 67004 "VLK Traced RO"
 {
     DataClassification = SystemMetadata;
     LookupPageId = "VLK Traced RO";
@@ -539,7 +538,7 @@ table 51323 "VLK Traced RO"
     }
 }
 
-page 51328 "VLK Traced RO"
+page 67015 "VLK Traced RO"
 {
     PageType = List;
     SourceTable = "VLK Traced RO";
@@ -607,7 +606,7 @@ page 51328 "VLK Traced RO"
         Opens: Integer;
 }
 
-table 51324 "VLK Traced Fix"
+table 67005 "VLK Traced Fix"
 {
     DataClassification = SystemMetadata;
     LookupPageId = "VLK Traced Fix";
@@ -623,7 +622,7 @@ table 51324 "VLK Traced Fix"
     }
 }
 
-page 51329 "VLK Traced Fix"
+page 67018 "VLK Traced Fix"
 {
     PageType = List;
     SourceTable = "VLK Traced Fix";
@@ -693,7 +692,7 @@ page 51329 "VLK Traced Fix"
         Opens: Integer;
 }
 
-table 51325 "VLK Pair"
+table 67006 "VLK Pair"
 {
     DataClassification = SystemMetadata;
     LookupPageId = "VLK Pairs";
@@ -710,7 +709,7 @@ table 51325 "VLK Pair"
     }
 }
 
-page 51336 "VLK Pairs"
+page 67019 "VLK Pairs"
 {
     PageType = List;
     SourceTable = "VLK Pair";
@@ -730,7 +729,7 @@ page 51336 "VLK Pairs"
     }
 }
 
-page 51337 "VLK More Card"
+page 67020 "VLK More Card"
 {
     PageType = Card;
     ApplicationArea = All;
@@ -772,7 +771,7 @@ page 51337 "VLK More Card"
         Gone: Code[10];
 }
 
-table 51338 "VLK Rich"
+table 67007 "VLK Rich"
 {
     DataClassification = SystemMetadata;
     LookupPageId = "VLK Rich List";
@@ -791,7 +790,7 @@ table 51338 "VLK Rich"
     }
 }
 
-page 51338 "VLK Rich Card"
+page 67021 "VLK Rich Card"
 {
     PageType = Card;
     SourceTable = "VLK Rich";
@@ -807,7 +806,7 @@ page 51338 "VLK Rich Card"
     }
 }
 
-page 51339 "VLK Rich List"
+page 67022 "VLK Rich List"
 {
     PageType = List;
     SourceTable = "VLK Rich";
@@ -885,7 +884,7 @@ page 51339 "VLK Rich List"
         Style: Text;
 }
 
-page 51340 "VLK Rich Host"
+page 67023 "VLK Rich Host"
 {
     PageType = Card;
     ApplicationArea = All;
@@ -903,7 +902,7 @@ page 51340 "VLK Rich Host"
         RichRel: Code[10];
 }
 
-codeunit 51321 "VLK Variable Lookup"
+codeunit 67002 "VLK Variable Lookup"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -943,7 +942,7 @@ codeunit 51321 "VLK Variable Lookup"
 
     [Test]
     [HandlerFunctions('Pick')]
-    procedure Card_Plain_Ok1()
+    procedure TestField_Lookup_CardVariableOkFirstRow_WritesIt()
     var
         P: TestPage "VLK Card";
         Outcome: Text;
@@ -961,14 +960,14 @@ codeunit 51321 "VLK Variable Lookup"
         Value := P.Plain.Value();
         if not CloseCard(P) then
             Outcome += ' close ' + GetLastErrorText();
-        Observer.Observe('Card_Plain_Ok1', 'outcome=' + Outcome + ' value=' + Value + ' list=' + Seen + ' log=' + Log.Joined());
-        Observer.Expect('Card_Plain_Ok1', 'outcome=ok, value=BLUE list=at=BLUE rows=BLUE,RED,TEAL, editable=No; log=list open filters= lookup=No editable=Yes;list open filters= lookup=No editable=No;list close LookupOK;');
+        Observer.Observe('TestField_Lookup_CardVariableOkFirstRow_WritesIt', 'outcome=' + Outcome + ' value=' + Value + ' list=' + Seen + ' log=' + Log.Joined());
+        Observer.Expect('TestField_Lookup_CardVariableOkFirstRow_WritesIt', 'outcome=ok, value=BLUE list=at=BLUE rows=BLUE,RED,TEAL, editable=No; log=list open filters= lookup=No editable=Yes;list open filters= lookup=No editable=No;list close LookupOK;');
         Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('Pick')]
-    procedure Card_Plain_Ok2()
+    procedure TestField_Lookup_CardVariableOkSecondRow_WritesIt()
     var
         P: TestPage "VLK Card";
         Outcome: Text;
@@ -986,14 +985,14 @@ codeunit 51321 "VLK Variable Lookup"
         Value := P.Plain.Value();
         if not CloseCard(P) then
             Outcome += ' close ' + GetLastErrorText();
-        Observer.Observe('Card_Plain_Ok2', 'outcome=' + Outcome + ' value=' + Value + ' list=' + Seen + ' log=' + Log.Joined());
-        Observer.Expect('Card_Plain_Ok2', 'outcome=ok, value=RED list=at=BLUE rows=BLUE,RED,TEAL, editable=No; log=list open filters= lookup=No editable=Yes;list open filters= lookup=No editable=No;list close LookupOK;');
+        Observer.Observe('TestField_Lookup_CardVariableOkSecondRow_WritesIt', 'outcome=' + Outcome + ' value=' + Value + ' list=' + Seen + ' log=' + Log.Joined());
+        Observer.Expect('TestField_Lookup_CardVariableOkSecondRow_WritesIt', 'outcome=ok, value=RED list=at=BLUE rows=BLUE,RED,TEAL, editable=No; log=list open filters= lookup=No editable=Yes;list open filters= lookup=No editable=No;list close LookupOK;');
         Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('Pick')]
-    procedure Card_Plain_Cancel()
+    procedure TestField_Lookup_CardVariableCancel_WritesNothing()
     var
         P: TestPage "VLK Card";
         Outcome: Text;
@@ -1011,14 +1010,14 @@ codeunit 51321 "VLK Variable Lookup"
         Value := P.Plain.Value();
         if not CloseCard(P) then
             Outcome += ' close ' + GetLastErrorText();
-        Observer.Observe('Card_Plain_Cancel', 'outcome=' + Outcome + ' value=' + Value + ' list=' + Seen + ' log=' + Log.Joined());
-        Observer.Expect('Card_Plain_Cancel', 'outcome=ok, value= list=at=BLUE rows=BLUE,RED,TEAL, editable=No; log=list open filters= lookup=No editable=Yes;list open filters= lookup=No editable=No;list close LookupCancel;');
+        Observer.Observe('TestField_Lookup_CardVariableCancel_WritesNothing', 'outcome=' + Outcome + ' value=' + Value + ' list=' + Seen + ' log=' + Log.Joined());
+        Observer.Expect('TestField_Lookup_CardVariableCancel_WritesNothing', 'outcome=ok, value= list=at=BLUE rows=BLUE,RED,TEAL, editable=No; log=list open filters= lookup=No editable=Yes;list open filters= lookup=No editable=No;list close LookupCancel;');
         Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('Pick')]
-    procedure Card_Plain_Close()
+    procedure TestField_Lookup_CardVariableClose_WritesTheRow()
     var
         P: TestPage "VLK Card";
         Outcome: Text;
@@ -1036,14 +1035,14 @@ codeunit 51321 "VLK Variable Lookup"
         Value := P.Plain.Value();
         if not CloseCard(P) then
             Outcome += ' close ' + GetLastErrorText();
-        Observer.Observe('Card_Plain_Close', 'outcome=' + Outcome + ' value=' + Value + ' list=' + Seen + ' log=' + Log.Joined());
-        Observer.Expect('Card_Plain_Close', 'outcome=ok, value=RED list=at=BLUE rows=BLUE,RED,TEAL, editable=No; log=list open filters= lookup=No editable=Yes;list open filters= lookup=No editable=No;list close LookupCancel;');
+        Observer.Observe('TestField_Lookup_CardVariableClose_WritesTheRow', 'outcome=' + Outcome + ' value=' + Value + ' list=' + Seen + ' log=' + Log.Joined());
+        Observer.Expect('TestField_Lookup_CardVariableClose_WritesTheRow', 'outcome=ok, value=RED list=at=BLUE rows=BLUE,RED,TEAL, editable=No; log=list open filters= lookup=No editable=Yes;list open filters= lookup=No editable=No;list close LookupCancel;');
         Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('Pick')]
-    procedure Card_Plain_Return()
+    procedure TestField_Lookup_CardVariableHandlerReturns_WritesTheRow()
     var
         P: TestPage "VLK Card";
         Outcome: Text;
@@ -1061,14 +1060,14 @@ codeunit 51321 "VLK Variable Lookup"
         Value := P.Plain.Value();
         if not CloseCard(P) then
             Outcome += ' close ' + GetLastErrorText();
-        Observer.Observe('Card_Plain_Return', 'outcome=' + Outcome + ' value=' + Value + ' list=' + Seen + ' log=' + Log.Joined());
-        Observer.Expect('Card_Plain_Return', 'outcome=ok, value=RED list=at=BLUE rows=BLUE,RED,TEAL, editable=No; log=list open filters= lookup=No editable=Yes;list open filters= lookup=No editable=No;list close LookupCancel;');
+        Observer.Observe('TestField_Lookup_CardVariableHandlerReturns_WritesTheRow', 'outcome=' + Outcome + ' value=' + Value + ' list=' + Seen + ' log=' + Log.Joined());
+        Observer.Expect('TestField_Lookup_CardVariableHandlerReturns_WritesTheRow', 'outcome=ok, value=RED list=at=BLUE rows=BLUE,RED,TEAL, editable=No; log=list open filters= lookup=No editable=Yes;list open filters= lookup=No editable=No;list close LookupCancel;');
         Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('Pick')]
-    procedure Card_Plain_OkTwice()
+    procedure TestField_Lookup_CardVariableTwice_OpensOnHeldRow()
     var
         P: TestPage "VLK Card";
         Outcome: Text;
@@ -1091,14 +1090,14 @@ codeunit 51321 "VLK Variable Lookup"
         Value := P.Plain.Value();
         if not CloseCard(P) then
             Outcome += ' close ' + GetLastErrorText();
-        Observer.Observe('Card_Plain_OkTwice', 'outcome=' + Outcome + ' value=' + Value + ' list=' + Seen + ' log=' + Log.Joined());
-        Observer.Expect('Card_Plain_OkTwice', 'outcome=ok,ok, value=RED list=at=BLUE rows=BLUE,RED,TEAL, editable=No;at=RED rows=BLUE,RED,TEAL, editable=No; log=list open filters= lookup=No editable=Yes;list open filters= lookup=No editable=No;list close LookupOK;list open filters= lookup=No editable=Yes;list open filters= lookup=No editable=No;list close LookupOK;');
+        Observer.Observe('TestField_Lookup_CardVariableTwice_OpensOnHeldRow', 'outcome=' + Outcome + ' value=' + Value + ' list=' + Seen + ' log=' + Log.Joined());
+        Observer.Expect('TestField_Lookup_CardVariableTwice_OpensOnHeldRow', 'outcome=ok,ok, value=RED list=at=BLUE rows=BLUE,RED,TEAL, editable=No;at=RED rows=BLUE,RED,TEAL, editable=No; log=list open filters= lookup=No editable=Yes;list open filters= lookup=No editable=No;list close LookupOK;list open filters= lookup=No editable=Yes;list open filters= lookup=No editable=No;list close LookupOK;');
         Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('Pick')]
-    procedure Card_Plain_View()
+    procedure TestField_Lookup_CardOpenView_WritesTheRow()
     var
         P: TestPage "VLK Card";
         Outcome: Text;
@@ -1116,14 +1115,14 @@ codeunit 51321 "VLK Variable Lookup"
         Value := P.Plain.Value();
         if not CloseCard(P) then
             Outcome += ' close ' + GetLastErrorText();
-        Observer.Observe('Card_Plain_View', 'outcome=' + Outcome + ' value=' + Value + ' list=' + Seen + ' log=' + Log.Joined());
-        Observer.Expect('Card_Plain_View', 'outcome=ok, value=RED list=at=BLUE rows=BLUE,RED,TEAL, editable=No; log=list open filters= lookup=No editable=Yes;list open filters= lookup=No editable=No;list close LookupOK;');
+        Observer.Observe('TestField_Lookup_CardOpenView_WritesTheRow', 'outcome=' + Outcome + ' value=' + Value + ' list=' + Seen + ' log=' + Log.Joined());
+        Observer.Expect('TestField_Lookup_CardOpenView_WritesTheRow', 'outcome=ok, value=RED list=at=BLUE rows=BLUE,RED,TEAL, editable=No; log=list open filters= lookup=No editable=Yes;list open filters= lookup=No editable=No;list close LookupOK;');
         Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('Pick')]
-    procedure Card_Plain_NoRows()
+    procedure TestField_Lookup_CardNoRows_OffersNoOk()
     var
         P: TestPage "VLK Card";
         Outcome: Text;
@@ -1142,14 +1141,14 @@ codeunit 51321 "VLK Variable Lookup"
         Value := P.Plain.Value();
         if not CloseCard(P) then
             Outcome += ' close ' + GetLastErrorText();
-        Observer.Observe('Card_Plain_NoRows', 'outcome=' + Outcome + ' value=' + Value + ' list=' + Seen + ' log=' + Log.Joined());
-        Observer.Expect('Card_Plain_NoRows', 'outcome=ok, value= list=at= rows= editable=No;ok error The built-in action = OK is not found on the page.; log=list open filters= lookup=No editable=Yes;list open filters= lookup=No editable=No;list close LookupCancel;');
+        Observer.Observe('TestField_Lookup_CardNoRows_OffersNoOk', 'outcome=' + Outcome + ' value=' + Value + ' list=' + Seen + ' log=' + Log.Joined());
+        Observer.Expect('TestField_Lookup_CardNoRows_OffersNoOk', 'outcome=ok, value= list=at= rows= editable=No;ok error The built-in action = OK is not found on the page.; log=list open filters= lookup=No editable=Yes;list open filters= lookup=No editable=No;list close LookupCancel;');
         Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('Pick')]
-    procedure Card_TableOnly_Ok2()
+    procedure TestField_Lookup_RelationNamesTableOnly_WritesTheKey()
     var
         P: TestPage "VLK Card";
         Outcome: Text;
@@ -1167,14 +1166,14 @@ codeunit 51321 "VLK Variable Lookup"
         Value := P.TableOnly.Value();
         if not CloseCard(P) then
             Outcome += ' close ' + GetLastErrorText();
-        Observer.Observe('Card_TableOnly_Ok2', 'outcome=' + Outcome + ' value=' + Value + ' list=' + Seen + ' log=' + Log.Joined());
-        Observer.Expect('Card_TableOnly_Ok2', 'outcome=ok, value=RED list=at=BLUE rows=BLUE,RED,TEAL, editable=No; log=list open filters= lookup=No editable=Yes;list open filters= lookup=No editable=No;list close LookupOK;');
+        Observer.Observe('TestField_Lookup_RelationNamesTableOnly_WritesTheKey', 'outcome=' + Outcome + ' value=' + Value + ' list=' + Seen + ' log=' + Log.Joined());
+        Observer.Expect('TestField_Lookup_RelationNamesTableOnly_WritesTheKey', 'outcome=ok, value=RED list=at=BLUE rows=BLUE,RED,TEAL, editable=No; log=list open filters= lookup=No editable=Yes;list open filters= lookup=No editable=No;list close LookupOK;');
         Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('Pick')]
-    procedure Card_Trig_Ok2()
+    procedure TestField_Lookup_ControlTriggersOk_AfterLookupThenValidate()
     var
         P: TestPage "VLK Card";
         Outcome: Text;
@@ -1192,14 +1191,14 @@ codeunit 51321 "VLK Variable Lookup"
         Value := P.Trig.Value();
         if not CloseCard(P) then
             Outcome += ' close ' + GetLastErrorText();
-        Observer.Observe('Card_Trig_Ok2', 'outcome=' + Outcome + ' value=' + Value + ' list=' + Seen + ' log=' + Log.Joined());
-        Observer.Expect('Card_Trig_Ok2', 'outcome=ok, value=RED list=at=BLUE rows=BLUE,RED,TEAL, editable=No; log=list open filters= lookup=No editable=Yes;list open filters= lookup=No editable=No;list close LookupOK;afterlookup RED value=;validate RED;');
+        Observer.Observe('TestField_Lookup_ControlTriggersOk_AfterLookupThenValidate', 'outcome=' + Outcome + ' value=' + Value + ' list=' + Seen + ' log=' + Log.Joined());
+        Observer.Expect('TestField_Lookup_ControlTriggersOk_AfterLookupThenValidate', 'outcome=ok, value=RED list=at=BLUE rows=BLUE,RED,TEAL, editable=No; log=list open filters= lookup=No editable=Yes;list open filters= lookup=No editable=No;list close LookupOK;afterlookup RED value=;validate RED;');
         Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('Pick')]
-    procedure Card_Trig_Cancel()
+    procedure TestField_Lookup_ControlTriggersCancel_RunsNone()
     var
         P: TestPage "VLK Card";
         Outcome: Text;
@@ -1217,14 +1216,14 @@ codeunit 51321 "VLK Variable Lookup"
         Value := P.Trig.Value();
         if not CloseCard(P) then
             Outcome += ' close ' + GetLastErrorText();
-        Observer.Observe('Card_Trig_Cancel', 'outcome=' + Outcome + ' value=' + Value + ' list=' + Seen + ' log=' + Log.Joined());
-        Observer.Expect('Card_Trig_Cancel', 'outcome=ok, value= list=at=BLUE rows=BLUE,RED,TEAL, editable=No; log=list open filters= lookup=No editable=Yes;list open filters= lookup=No editable=No;list close LookupCancel;');
+        Observer.Observe('TestField_Lookup_ControlTriggersCancel_RunsNone', 'outcome=' + Outcome + ' value=' + Value + ' list=' + Seen + ' log=' + Log.Joined());
+        Observer.Expect('TestField_Lookup_ControlTriggersCancel_RunsNone', 'outcome=ok, value= list=at=BLUE rows=BLUE,RED,TEAL, editable=No; log=list open filters= lookup=No editable=Yes;list open filters= lookup=No editable=No;list close LookupCancel;');
         Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('Pick')]
-    procedure Card_Longer_Ok2()
+    procedure TestField_Lookup_LongerCodeVariable_WritesTheRow()
     var
         P: TestPage "VLK Card";
         Outcome: Text;
@@ -1242,14 +1241,14 @@ codeunit 51321 "VLK Variable Lookup"
         Value := P.Longer.Value();
         if not CloseCard(P) then
             Outcome += ' close ' + GetLastErrorText();
-        Observer.Observe('Card_Longer_Ok2', 'outcome=' + Outcome + ' value=' + Value + ' list=' + Seen + ' log=' + Log.Joined());
-        Observer.Expect('Card_Longer_Ok2', 'outcome=ok, value=RED list=at=BLUE rows=BLUE,RED,TEAL, editable=No; log=list open filters= lookup=No editable=Yes;list open filters= lookup=No editable=No;list close LookupOK;');
+        Observer.Observe('TestField_Lookup_LongerCodeVariable_WritesTheRow', 'outcome=' + Outcome + ' value=' + Value + ' list=' + Seen + ' log=' + Log.Joined());
+        Observer.Expect('TestField_Lookup_LongerCodeVariable_WritesTheRow', 'outcome=ok, value=RED list=at=BLUE rows=BLUE,RED,TEAL, editable=No; log=list open filters= lookup=No editable=Yes;list open filters= lookup=No editable=No;list close LookupOK;');
         Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('Pick')]
-    procedure Card_Shorter_Ok1()
+    procedure TestField_Lookup_ShorterVariableLongValue_Raises()
     var
         P: TestPage "VLK Card";
         Outcome: Text;
@@ -1267,14 +1266,14 @@ codeunit 51321 "VLK Variable Lookup"
         Value := P.Shorter.Value();
         if not CloseCard(P) then
             Outcome += ' close ' + GetLastErrorText();
-        Observer.Observe('Card_Shorter_Ok1', 'outcome=' + Outcome + ' value=' + Value + ' list=' + Seen + ' log=' + Log.Joined());
-        Observer.Expect('Card_Shorter_Ok1', 'outcome=Validation error for Field: Shorter,  Message = ''The length of the string is 4, but it must be less than or equal to 3 characters. Value: BLUE'', value= list=at=BLUE rows=BLUE,RED,TEAL, editable=No; log=list open filters= lookup=No editable=Yes;list open filters= lookup=No editable=No;list close LookupOK;');
+        Observer.Observe('TestField_Lookup_ShorterVariableLongValue_Raises', 'outcome=' + Outcome + ' value=' + Value + ' list=' + Seen + ' log=' + Log.Joined());
+        Observer.Expect('TestField_Lookup_ShorterVariableLongValue_Raises', 'outcome=Validation error for Field: Shorter,  Message = ''The length of the string is 4, but it must be less than or equal to 3 characters. Value: BLUE'', value= list=at=BLUE rows=BLUE,RED,TEAL, editable=No; log=list open filters= lookup=No editable=Yes;list open filters= lookup=No editable=No;list close LookupOK;');
         Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('Pick')]
-    procedure Card_Shorter_Ok2()
+    procedure TestField_Lookup_ShorterVariableFittingValue_Writes()
     var
         P: TestPage "VLK Card";
         Outcome: Text;
@@ -1292,14 +1291,14 @@ codeunit 51321 "VLK Variable Lookup"
         Value := P.Shorter.Value();
         if not CloseCard(P) then
             Outcome += ' close ' + GetLastErrorText();
-        Observer.Observe('Card_Shorter_Ok2', 'outcome=' + Outcome + ' value=' + Value + ' list=' + Seen + ' log=' + Log.Joined());
-        Observer.Expect('Card_Shorter_Ok2', 'outcome=ok, value=RED list=at=BLUE rows=BLUE,RED,TEAL, editable=No; log=list open filters= lookup=No editable=Yes;list open filters= lookup=No editable=No;list close LookupOK;');
+        Observer.Observe('TestField_Lookup_ShorterVariableFittingValue_Writes', 'outcome=' + Outcome + ' value=' + Value + ' list=' + Seen + ' log=' + Log.Joined());
+        Observer.Expect('TestField_Lookup_ShorterVariableFittingValue_Writes', 'outcome=ok, value=RED list=at=BLUE rows=BLUE,RED,TEAL, editable=No; log=list open filters= lookup=No editable=Yes;list open filters= lookup=No editable=No;list close LookupOK;');
         Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('Pick')]
-    procedure Card_TextVar_Ok2()
+    procedure TestField_Lookup_TextVariable_WritesTheRow()
     var
         P: TestPage "VLK Card";
         Outcome: Text;
@@ -1317,14 +1316,14 @@ codeunit 51321 "VLK Variable Lookup"
         Value := P.TextVar.Value();
         if not CloseCard(P) then
             Outcome += ' close ' + GetLastErrorText();
-        Observer.Observe('Card_TextVar_Ok2', 'outcome=' + Outcome + ' value=' + Value + ' list=' + Seen + ' log=' + Log.Joined());
-        Observer.Expect('Card_TextVar_Ok2', 'outcome=ok, value=RED list=at=BLUE rows=BLUE,RED,TEAL, editable=No; log=list open filters= lookup=No editable=Yes;list open filters= lookup=No editable=No;list close LookupOK;');
+        Observer.Observe('TestField_Lookup_TextVariable_WritesTheRow', 'outcome=' + Outcome + ' value=' + Value + ' list=' + Seen + ' log=' + Log.Joined());
+        Observer.Expect('TestField_Lookup_TextVariable_WritesTheRow', 'outcome=ok, value=RED list=at=BLUE rows=BLUE,RED,TEAL, editable=No; log=list open filters= lookup=No editable=Yes;list open filters= lookup=No editable=No;list close LookupOK;');
         Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('Pick')]
-    procedure Card_NameRel_Ok2()
+    procedure TestField_Lookup_RelationOnNonKeyField_Raises()
     var
         P: TestPage "VLK Card";
         Outcome: Text;
@@ -1342,14 +1341,14 @@ codeunit 51321 "VLK Variable Lookup"
         Value := P.NameRel.Value();
         if not CloseCard(P) then
             Outcome += ' close ' + GetLastErrorText();
-        Observer.Observe('Card_NameRel_Ok2', 'outcome=' + Outcome + ' value=' + Value + ' list=' + Seen + ' log=' + Log.Joined());
-        Observer.Expect('Card_NameRel_Ok2', 'outcome=Validation error for Field: NameRel,  Message = ''The following field must be included into the table''s primary key: Field: Name Table: VLK Shade'', value= list=at=BLUE rows=BLUE,RED,TEAL, editable=No; log=list open filters= lookup=No editable=Yes;list open filters= lookup=No editable=No;list close LookupOK;');
+        Observer.Observe('TestField_Lookup_RelationOnNonKeyField_Raises', 'outcome=' + Outcome + ' value=' + Value + ' list=' + Seen + ' log=' + Log.Joined());
+        Observer.Expect('TestField_Lookup_RelationOnNonKeyField_Raises', 'outcome=Validation error for Field: NameRel,  Message = ''The following field must be included into the table''s primary key: Field: Name Table: VLK Shade'', value= list=at=BLUE rows=BLUE,RED,TEAL, editable=No; log=list open filters= lookup=No editable=Yes;list open filters= lookup=No editable=No;list close LookupOK;');
         Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('Pick')]
-    procedure Card_Locked_Ok2()
+    procedure TestField_Lookup_NotEditableControl_WritesTheRow()
     var
         P: TestPage "VLK Card";
         Outcome: Text;
@@ -1367,14 +1366,14 @@ codeunit 51321 "VLK Variable Lookup"
         Value := P.Locked.Value();
         if not CloseCard(P) then
             Outcome += ' close ' + GetLastErrorText();
-        Observer.Observe('Card_Locked_Ok2', 'outcome=' + Outcome + ' value=' + Value + ' list=' + Seen + ' log=' + Log.Joined());
-        Observer.Expect('Card_Locked_Ok2', 'outcome=ok, value=RED list=at=BLUE rows=BLUE,RED,TEAL, editable=No; log=list open filters= lookup=No editable=Yes;list open filters= lookup=No editable=No;list close LookupOK;');
+        Observer.Observe('TestField_Lookup_NotEditableControl_WritesTheRow', 'outcome=' + Outcome + ' value=' + Value + ' list=' + Seen + ' log=' + Log.Joined());
+        Observer.Expect('TestField_Lookup_NotEditableControl_WritesTheRow', 'outcome=ok, value=RED list=at=BLUE rows=BLUE,RED,TEAL, editable=No; log=list open filters= lookup=No editable=Yes;list open filters= lookup=No editable=No;list close LookupOK;');
         Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('Pick')]
-    procedure Card_Disabled_Ok2()
+    procedure TestField_Lookup_DisabledControl_WritesTheRow()
     var
         P: TestPage "VLK Card";
         Outcome: Text;
@@ -1392,14 +1391,14 @@ codeunit 51321 "VLK Variable Lookup"
         Value := P.Disabled.Value();
         if not CloseCard(P) then
             Outcome += ' close ' + GetLastErrorText();
-        Observer.Observe('Card_Disabled_Ok2', 'outcome=' + Outcome + ' value=' + Value + ' list=' + Seen + ' log=' + Log.Joined());
-        Observer.Expect('Card_Disabled_Ok2', 'outcome=ok, value=RED list=at=BLUE rows=BLUE,RED,TEAL, editable=No; log=list open filters= lookup=No editable=Yes;list open filters= lookup=No editable=No;list close LookupOK;');
+        Observer.Observe('TestField_Lookup_DisabledControl_WritesTheRow', 'outcome=' + Outcome + ' value=' + Value + ' list=' + Seen + ' log=' + Log.Joined());
+        Observer.Expect('TestField_Lookup_DisabledControl_WritesTheRow', 'outcome=ok, value=RED list=at=BLUE rows=BLUE,RED,TEAL, editable=No; log=list open filters= lookup=No editable=Yes;list open filters= lookup=No editable=No;list close LookupOK;');
         Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('PickOther')]
-    procedure Card_OtherList_Ok2()
+    procedure TestField_Lookup_ControlLookupPageId_OpensThatList()
     var
         P: TestPage "VLK Card";
         Outcome: Text;
@@ -1417,14 +1416,14 @@ codeunit 51321 "VLK Variable Lookup"
         Value := P.OtherList.Value();
         if not CloseCard(P) then
             Outcome += ' close ' + GetLastErrorText();
-        Observer.Observe('Card_OtherList_Ok2', 'outcome=' + Outcome + ' value=' + Value + ' list=' + Seen + ' log=' + Log.Joined());
-        Observer.Expect('Card_OtherList_Ok2', 'outcome=ok, value=RED list=at=BLUE rows=BLUE,RED,TEAL, editable=No; log=list open filters= lookup=No editable=Yes;list open filters= lookup=No editable=No;list close LookupOK;');
+        Observer.Observe('TestField_Lookup_ControlLookupPageId_OpensThatList', 'outcome=' + Outcome + ' value=' + Value + ' list=' + Seen + ' log=' + Log.Joined());
+        Observer.Expect('TestField_Lookup_ControlLookupPageId_OpensThatList', 'outcome=ok, value=RED list=at=BLUE rows=BLUE,RED,TEAL, editable=No; log=list open filters= lookup=No editable=Yes;list open filters= lookup=No editable=No;list close LookupOK;');
         Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('Pick')]
-    procedure Dialog_Plain_Ok2()
+    procedure TestField_Lookup_StandardDialog_WritesTheRow()
     var
         P: TestPage "VLK Dialog";
         Outcome: Text;
@@ -1442,14 +1441,14 @@ codeunit 51321 "VLK Variable Lookup"
         Value := P.Plain.Value();
         if not CloseDialog(P) then
             Outcome += ' close ' + GetLastErrorText();
-        Observer.Observe('Dialog_Plain_Ok2', 'outcome=' + Outcome + ' value=' + Value + ' list=' + Seen + ' log=' + Log.Joined());
-        Observer.Expect('Dialog_Plain_Ok2', 'outcome=ok, value=RED list=at=BLUE rows=BLUE,RED,TEAL, editable=No; log=list open filters= lookup=No editable=Yes;list open filters= lookup=No editable=No;list close LookupOK;');
+        Observer.Observe('TestField_Lookup_StandardDialog_WritesTheRow', 'outcome=' + Outcome + ' value=' + Value + ' list=' + Seen + ' log=' + Log.Joined());
+        Observer.Expect('TestField_Lookup_StandardDialog_WritesTheRow', 'outcome=ok, value=RED list=at=BLUE rows=BLUE,RED,TEAL, editable=No; log=list open filters= lookup=No editable=Yes;list open filters= lookup=No editable=No;list close LookupOK;');
         Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('Pick')]
-    procedure Dialog_Trig_Ok2()
+    procedure TestField_Lookup_StandardDialogTriggers_AfterLookupThenValidate()
     var
         P: TestPage "VLK Dialog";
         Outcome: Text;
@@ -1467,14 +1466,14 @@ codeunit 51321 "VLK Variable Lookup"
         Value := P.Trig.Value();
         if not CloseDialog(P) then
             Outcome += ' close ' + GetLastErrorText();
-        Observer.Observe('Dialog_Trig_Ok2', 'outcome=' + Outcome + ' value=' + Value + ' list=' + Seen + ' log=' + Log.Joined());
-        Observer.Expect('Dialog_Trig_Ok2', 'outcome=ok, value=RED list=at=BLUE rows=BLUE,RED,TEAL, editable=No; log=list open filters= lookup=No editable=Yes;list open filters= lookup=No editable=No;list close LookupOK;afterlookup RED value=;validate RED;');
+        Observer.Observe('TestField_Lookup_StandardDialogTriggers_AfterLookupThenValidate', 'outcome=' + Outcome + ' value=' + Value + ' list=' + Seen + ' log=' + Log.Joined());
+        Observer.Expect('TestField_Lookup_StandardDialogTriggers_AfterLookupThenValidate', 'outcome=ok, value=RED list=at=BLUE rows=BLUE,RED,TEAL, editable=No; log=list open filters= lookup=No editable=Yes;list open filters= lookup=No editable=No;list close LookupOK;afterlookup RED value=;validate RED;');
         Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('Pick')]
-    procedure Source_Plain_Ok2()
+    procedure TestField_Lookup_CardWithSourceTable_WritesTheRow()
     var
         P: TestPage "VLK Source Card";
         Outcome: Text;
@@ -1492,14 +1491,14 @@ codeunit 51321 "VLK Variable Lookup"
         Value := P.Plain.Value();
         if not CloseSourceCard(P) then
             Outcome += ' close ' + GetLastErrorText();
-        Observer.Observe('Source_Plain_Ok2', 'outcome=' + Outcome + ' value=' + Value + ' list=' + Seen + ' log=' + Log.Joined());
-        Observer.Expect('Source_Plain_Ok2', 'outcome=ok, value=RED list=at=BLUE rows=BLUE,RED,TEAL, editable=No; log=host get;host curr;list open filters= lookup=No editable=Yes;list open filters= lookup=No editable=No;list close LookupOK;');
+        Observer.Observe('TestField_Lookup_CardWithSourceTable_WritesTheRow', 'outcome=' + Outcome + ' value=' + Value + ' list=' + Seen + ' log=' + Log.Joined());
+        Observer.Expect('TestField_Lookup_CardWithSourceTable_WritesTheRow', 'outcome=ok, value=RED list=at=BLUE rows=BLUE,RED,TEAL, editable=No; log=host get;host curr;list open filters= lookup=No editable=Yes;list open filters= lookup=No editable=No;list close LookupOK;');
         Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('Pick')]
-    procedure Source_Trig_Ok2()
+    procedure TestField_Lookup_CardWithSourceTableTriggers_RunsBoth()
     var
         P: TestPage "VLK Source Card";
         Outcome: Text;
@@ -1517,14 +1516,14 @@ codeunit 51321 "VLK Variable Lookup"
         Value := P.Trig.Value();
         if not CloseSourceCard(P) then
             Outcome += ' close ' + GetLastErrorText();
-        Observer.Observe('Source_Trig_Ok2', 'outcome=' + Outcome + ' value=' + Value + ' list=' + Seen + ' log=' + Log.Joined());
-        Observer.Expect('Source_Trig_Ok2', 'outcome=ok, value=RED list=at=BLUE rows=BLUE,RED,TEAL, editable=No; log=host get;host curr;list open filters= lookup=No editable=Yes;list open filters= lookup=No editable=No;list close LookupOK;afterlookup RED value=;validate RED;');
+        Observer.Observe('TestField_Lookup_CardWithSourceTableTriggers_RunsBoth', 'outcome=' + Outcome + ' value=' + Value + ' list=' + Seen + ' log=' + Log.Joined());
+        Observer.Expect('TestField_Lookup_CardWithSourceTableTriggers_RunsBoth', 'outcome=ok, value=RED list=at=BLUE rows=BLUE,RED,TEAL, editable=No; log=host get;host curr;list open filters= lookup=No editable=Yes;list open filters= lookup=No editable=No;list close LookupOK;afterlookup RED value=;validate RED;');
         Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('Pick')]
-    procedure Source_Plain_View()
+    procedure TestField_Lookup_CardWithSourceTableView_WritesTheRow()
     var
         P: TestPage "VLK Source Card";
         Outcome: Text;
@@ -1542,14 +1541,14 @@ codeunit 51321 "VLK Variable Lookup"
         Value := P.Plain.Value();
         if not CloseSourceCard(P) then
             Outcome += ' close ' + GetLastErrorText();
-        Observer.Observe('Source_Plain_View', 'outcome=' + Outcome + ' value=' + Value + ' list=' + Seen + ' log=' + Log.Joined());
-        Observer.Expect('Source_Plain_View', 'outcome=ok, value=RED list=at=BLUE rows=BLUE,RED,TEAL, editable=No; log=host get;host curr;list open filters= lookup=No editable=Yes;list open filters= lookup=No editable=No;list close LookupOK;');
+        Observer.Observe('TestField_Lookup_CardWithSourceTableView_WritesTheRow', 'outcome=' + Outcome + ' value=' + Value + ' list=' + Seen + ' log=' + Log.Joined());
+        Observer.Expect('TestField_Lookup_CardWithSourceTableView_WritesTheRow', 'outcome=ok, value=RED list=at=BLUE rows=BLUE,RED,TEAL, editable=No; log=host get;host curr;list open filters= lookup=No editable=Yes;list open filters= lookup=No editable=No;list close LookupOK;');
         Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('Pick')]
-    procedure Sheet_Plain_Ok2()
+    procedure TestField_Lookup_Worksheet_WritesTheRow()
     var
         P: TestPage "VLK Sheet";
         Outcome: Text;
@@ -1567,14 +1566,14 @@ codeunit 51321 "VLK Variable Lookup"
         Value := P.Plain.Value();
         if not CloseSheet(P) then
             Outcome += ' close ' + GetLastErrorText();
-        Observer.Observe('Sheet_Plain_Ok2', 'outcome=' + Outcome + ' value=' + Value + ' list=' + Seen + ' log=' + Log.Joined());
-        Observer.Expect('Sheet_Plain_Ok2', 'outcome=ok, value=RED list=at=BLUE rows=BLUE,RED,TEAL, editable=No; log=host get;host get;host curr;list open filters= lookup=No editable=Yes;list open filters= lookup=No editable=No;list close LookupOK;');
+        Observer.Observe('TestField_Lookup_Worksheet_WritesTheRow', 'outcome=' + Outcome + ' value=' + Value + ' list=' + Seen + ' log=' + Log.Joined());
+        Observer.Expect('TestField_Lookup_Worksheet_WritesTheRow', 'outcome=ok, value=RED list=at=BLUE rows=BLUE,RED,TEAL, editable=No; log=host get;host get;host curr;list open filters= lookup=No editable=Yes;list open filters= lookup=No editable=No;list close LookupOK;');
         Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('Pick')]
-    procedure Sheet_Trig_Ok2()
+    procedure TestField_Lookup_WorksheetTriggers_AfterLookupThenValidate()
     var
         P: TestPage "VLK Sheet";
         Outcome: Text;
@@ -1592,14 +1591,14 @@ codeunit 51321 "VLK Variable Lookup"
         Value := P.Trig.Value();
         if not CloseSheet(P) then
             Outcome += ' close ' + GetLastErrorText();
-        Observer.Observe('Sheet_Trig_Ok2', 'outcome=' + Outcome + ' value=' + Value + ' list=' + Seen + ' log=' + Log.Joined());
-        Observer.Expect('Sheet_Trig_Ok2', 'outcome=ok, value=RED list=at=BLUE rows=BLUE,RED,TEAL, editable=No; log=host get;host get;host curr;list open filters= lookup=No editable=Yes;list open filters= lookup=No editable=No;list close LookupOK;afterlookup RED value=;validate RED;');
+        Observer.Observe('TestField_Lookup_WorksheetTriggers_AfterLookupThenValidate', 'outcome=' + Outcome + ' value=' + Value + ' list=' + Seen + ' log=' + Log.Joined());
+        Observer.Expect('TestField_Lookup_WorksheetTriggers_AfterLookupThenValidate', 'outcome=ok, value=RED list=at=BLUE rows=BLUE,RED,TEAL, editable=No; log=host get;host get;host curr;list open filters= lookup=No editable=Yes;list open filters= lookup=No editable=No;list close LookupOK;afterlookup RED value=;validate RED;');
         Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('Pick')]
-    procedure Held_Ok1()
+    procedure TestField_Lookup_HeldValue_OpensOnItsRow()
     var
         P: TestPage "VLK Held Card";
         Outcome: Text;
@@ -1617,14 +1616,14 @@ codeunit 51321 "VLK Variable Lookup"
         Value := P.Plain.Value();
         if not CloseHeldCard(P) then
             Outcome += ' close ' + GetLastErrorText();
-        Observer.Observe('Held_Ok1', 'outcome=' + Outcome + ' value=' + Value + ' list=' + Seen + ' log=' + Log.Joined());
-        Observer.Expect('Held_Ok1', 'outcome=ok, value=TEAL list=at=RED rows=BLUE,RED,TEAL, editable=No; log=list open filters= lookup=No editable=Yes;list open filters= lookup=No editable=No;list close LookupOK;');
+        Observer.Observe('TestField_Lookup_HeldValue_OpensOnItsRow', 'outcome=' + Outcome + ' value=' + Value + ' list=' + Seen + ' log=' + Log.Joined());
+        Observer.Expect('TestField_Lookup_HeldValue_OpensOnItsRow', 'outcome=ok, value=TEAL list=at=RED rows=BLUE,RED,TEAL, editable=No; log=list open filters= lookup=No editable=Yes;list open filters= lookup=No editable=No;list close LookupOK;');
         Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('Pick')]
-    procedure Held_Trig()
+    procedure TestField_Lookup_HeldValueTriggers_SeeOldThenNew()
     var
         P: TestPage "VLK Held Card";
         Outcome: Text;
@@ -1642,14 +1641,14 @@ codeunit 51321 "VLK Variable Lookup"
         Value := P.Trig.Value();
         if not CloseHeldCard(P) then
             Outcome += ' close ' + GetLastErrorText();
-        Observer.Observe('Held_Trig', 'outcome=' + Outcome + ' value=' + Value + ' list=' + Seen + ' log=' + Log.Joined());
-        Observer.Expect('Held_Trig', 'outcome=ok, value=TEAL list=at=RED rows=BLUE,RED,TEAL, editable=No; log=list open filters= lookup=No editable=Yes;list open filters= lookup=No editable=No;list close LookupOK;afterlookup TEAL value=RED;validate TEAL;');
+        Observer.Observe('TestField_Lookup_HeldValueTriggers_SeeOldThenNew', 'outcome=' + Outcome + ' value=' + Value + ' list=' + Seen + ' log=' + Log.Joined());
+        Observer.Expect('TestField_Lookup_HeldValueTriggers_SeeOldThenNew', 'outcome=ok, value=TEAL list=at=RED rows=BLUE,RED,TEAL, editable=No; log=list open filters= lookup=No editable=Yes;list open filters= lookup=No editable=No;list close LookupOK;afterlookup TEAL value=RED;validate TEAL;');
         Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('Pick')]
-    procedure Held_Cancel()
+    procedure TestField_Lookup_HeldValueCancel_KeepsIt()
     var
         P: TestPage "VLK Held Card";
         Outcome: Text;
@@ -1667,8 +1666,8 @@ codeunit 51321 "VLK Variable Lookup"
         Value := P.Plain.Value();
         if not CloseHeldCard(P) then
             Outcome += ' close ' + GetLastErrorText();
-        Observer.Observe('Held_Cancel', 'outcome=' + Outcome + ' value=' + Value + ' list=' + Seen + ' log=' + Log.Joined());
-        Observer.Expect('Held_Cancel', 'outcome=ok, value=RED list=at=RED rows=BLUE,RED,TEAL, editable=No; log=list open filters= lookup=No editable=Yes;list open filters= lookup=No editable=No;list close LookupCancel;');
+        Observer.Observe('TestField_Lookup_HeldValueCancel_KeepsIt', 'outcome=' + Outcome + ' value=' + Value + ' list=' + Seen + ' log=' + Log.Joined());
+        Observer.Expect('TestField_Lookup_HeldValueCancel_KeepsIt', 'outcome=ok, value=RED list=at=RED rows=BLUE,RED,TEAL, editable=No; log=list open filters= lookup=No editable=Yes;list open filters= lookup=No editable=No;list close LookupCancel;');
         Observer.Verify();
     end;
 
@@ -1698,6 +1697,7 @@ codeunit 51321 "VLK Variable Lookup"
                     L.OK().Invoke();
                 end;
             'okhere':
+                // OK on the row where the walk above ended (the last row), not on the row the lookup opened on.
                 if not TryOkPick(L) then
                     Seen += 'ok error ' + GetLastErrorText() + ';';
             'cancel':
@@ -1752,6 +1752,7 @@ codeunit 51321 "VLK Variable Lookup"
                     L.OK().Invoke();
                 end;
             'okhere':
+                // OK on the row where the walk above ended (the last row), not on the row the lookup opened on.
                 if not TryOkPickOther(L) then
                     Seen += 'ok error ' + GetLastErrorText() + ';';
             'cancel':
@@ -1981,7 +1982,7 @@ codeunit 51321 "VLK Variable Lookup"
 
     [Test]
     [HandlerFunctions('TracedEd')]
-    procedure Traced_Ed()
+    procedure TestField_Lookup_EditableList_OpensTwoInstances()
     var
         P: TestPage "VLK More Card";
         Outcome: Text;
@@ -1999,8 +2000,8 @@ codeunit 51321 "VLK Variable Lookup"
             Outcome := GetLastErrorText();
         Value := P.TracedEd.Value();
         P.Close();
-        Observer.Observe('Traced_Ed', 'outcome=' + Outcome + ' value=' + Value + ' list=' + Seen + ' log=' + Log.Joined());
-        Observer.Expect('Traced_Ed', 'outcome=ok value=A list= log=init 1;open Page 51327 1 ed=Yes;init 1;open Page 51327 1 ed=No;get A;get B;get A;get A;curr A;handler;query LookupOK;closed 1;');
+        Observer.Observe('TestField_Lookup_EditableList_OpensTwoInstances', 'outcome=' + Outcome + ' value=' + Value + ' list=' + Seen + ' log=' + Log.Joined());
+        Observer.Expect('TestField_Lookup_EditableList_OpensTwoInstances', 'outcome=ok value=A list= log=init 1;open Page 67014 1 ed=Yes;init 1;open Page 67014 1 ed=No;get A;get B;get A;get A;curr A;handler;query LookupOK;closed 1;');
         Observer.Verify();
     end;
 
@@ -2012,7 +2013,7 @@ codeunit 51321 "VLK Variable Lookup"
 
     [Test]
     [HandlerFunctions('TracedRO')]
-    procedure Traced_RO()
+    procedure TestField_Lookup_ReadOnlyList_OpensTwoInstances()
     var
         P: TestPage "VLK More Card";
         Outcome: Text;
@@ -2030,8 +2031,8 @@ codeunit 51321 "VLK Variable Lookup"
             Outcome := GetLastErrorText();
         Value := P.TracedRO.Value();
         P.Close();
-        Observer.Observe('Traced_RO', 'outcome=' + Outcome + ' value=' + Value + ' list=' + Seen + ' log=' + Log.Joined());
-        Observer.Expect('Traced_RO', 'outcome=ok value=A list= log=init 1;open Page 51328 1 ed=No;init 1;open Page 51328 1 ed=No;get A;get B;get A;get A;curr A;handler;query LookupOK;closed 1;');
+        Observer.Observe('TestField_Lookup_ReadOnlyList_OpensTwoInstances', 'outcome=' + Outcome + ' value=' + Value + ' list=' + Seen + ' log=' + Log.Joined());
+        Observer.Expect('TestField_Lookup_ReadOnlyList_OpensTwoInstances', 'outcome=ok value=A list= log=init 1;open Page 67015 1 ed=No;init 1;open Page 67015 1 ed=No;get A;get B;get A;get A;curr A;handler;query LookupOK;closed 1;');
         Observer.Verify();
     end;
 
@@ -2043,7 +2044,7 @@ codeunit 51321 "VLK Variable Lookup"
 
     [Test]
     [HandlerFunctions('TracedFix')]
-    procedure Traced_Fix()
+    procedure TestField_Lookup_FixedList_OpensTwoInstances()
     var
         P: TestPage "VLK More Card";
         Outcome: Text;
@@ -2061,8 +2062,8 @@ codeunit 51321 "VLK Variable Lookup"
             Outcome := GetLastErrorText();
         Value := P.TracedFix.Value();
         P.Close();
-        Observer.Observe('Traced_Fix', 'outcome=' + Outcome + ' value=' + Value + ' list=' + Seen + ' log=' + Log.Joined());
-        Observer.Expect('Traced_Fix', 'outcome=ok value=A list= log=init 1;open Page 51329 1 ed=No;init 1;open Page 51329 1 ed=No;get A;get B;get A;get A;curr A;handler;query LookupOK;closed 1;');
+        Observer.Observe('TestField_Lookup_FixedList_OpensTwoInstances', 'outcome=' + Outcome + ' value=' + Value + ' list=' + Seen + ' log=' + Log.Joined());
+        Observer.Expect('TestField_Lookup_FixedList_OpensTwoInstances', 'outcome=ok value=A list= log=init 1;open Page 67018 1 ed=No;init 1;open Page 67018 1 ed=No;get A;get B;get A;get A;curr A;handler;query LookupOK;closed 1;');
         Observer.Verify();
     end;
 
@@ -2074,7 +2075,7 @@ codeunit 51321 "VLK Variable Lookup"
 
     [Test]
     [HandlerFunctions('PickPair')]
-    procedure Pair_Ok2()
+    procedure TestField_Lookup_SecondKeyField_WritesThatField()
     var
         P: TestPage "VLK More Card";
         Outcome: Text;
@@ -2092,8 +2093,8 @@ codeunit 51321 "VLK Variable Lookup"
             Outcome := GetLastErrorText();
         Value := P.PairRel.Value();
         P.Close();
-        Observer.Observe('Pair_Ok2', 'outcome=' + Outcome + ' value=' + Value + ' list=' + Seen + ' log=' + Log.Joined());
-        Observer.Expect('Pair_Ok2', 'outcome=ok value=TWO list=rows=G1/ONE,G2/TWO,; log=');
+        Observer.Observe('TestField_Lookup_SecondKeyField_WritesThatField', 'outcome=' + Outcome + ' value=' + Value + ' list=' + Seen + ' log=' + Log.Joined());
+        Observer.Expect('TestField_Lookup_SecondKeyField_WritesThatField', 'outcome=ok value=TWO list=rows=G1/ONE,G2/TWO,; log=');
         Observer.Verify();
     end;
 
@@ -2105,7 +2106,7 @@ codeunit 51321 "VLK Variable Lookup"
 
     [Test]
     [HandlerFunctions('Pick')]
-    procedure Validate_Error()
+    procedure TestField_Lookup_ValidateRaises_ComesOutAndWritesNothing()
     var
         P: TestPage "VLK More Card";
         Outcome: Text;
@@ -2123,8 +2124,8 @@ codeunit 51321 "VLK Variable Lookup"
             Outcome := GetLastErrorText();
         Value := P.Fails.Value();
         P.Close();
-        Observer.Observe('Validate_Error', 'outcome=' + Outcome + ' value=' + Value + ' list=' + Seen + ' log=' + Log.Joined());
-        Observer.Expect('Validate_Error', 'outcome=Validation error for Field: Fails,  Message = ''refused RED'' value= list=at=BLUE rows=BLUE,RED,TEAL, editable=No; log=list open filters= lookup=No editable=Yes;list open filters= lookup=No editable=No;list close LookupOK;');
+        Observer.Observe('TestField_Lookup_ValidateRaises_ComesOutAndWritesNothing', 'outcome=' + Outcome + ' value=' + Value + ' list=' + Seen + ' log=' + Log.Joined());
+        Observer.Expect('TestField_Lookup_ValidateRaises_ComesOutAndWritesNothing', 'outcome=Validation error for Field: Fails,  Message = ''refused RED'' value= list=at=BLUE rows=BLUE,RED,TEAL, editable=No; log=list open filters= lookup=No editable=Yes;list open filters= lookup=No editable=No;list close LookupOK;');
         Observer.Verify();
     end;
 
@@ -2136,7 +2137,7 @@ codeunit 51321 "VLK Variable Lookup"
 
     [Test]
     [HandlerFunctions('Pick')]
-    procedure Held_NoRow()
+    procedure TestField_Lookup_HeldValueWithoutRow_OpensOnFirstRow()
     var
         P: TestPage "VLK More Card";
         Outcome: Text;
@@ -2154,8 +2155,8 @@ codeunit 51321 "VLK Variable Lookup"
             Outcome := GetLastErrorText();
         Value := P.Gone.Value();
         P.Close();
-        Observer.Observe('Held_NoRow', 'outcome=' + Outcome + ' value=' + Value + ' list=' + Seen + ' log=' + Log.Joined());
-        Observer.Expect('Held_NoRow', 'outcome=ok value=TEAL list=at=BLUE rows=BLUE,RED,TEAL, editable=No; log=list open filters= lookup=No editable=Yes;list open filters= lookup=No editable=No;list close LookupOK;');
+        Observer.Observe('TestField_Lookup_HeldValueWithoutRow_OpensOnFirstRow', 'outcome=' + Outcome + ' value=' + Value + ' list=' + Seen + ' log=' + Log.Joined());
+        Observer.Expect('TestField_Lookup_HeldValueWithoutRow_OpensOnFirstRow', 'outcome=ok value=TEAL list=at=BLUE rows=BLUE,RED,TEAL, editable=No; log=list open filters= lookup=No editable=Yes;list open filters= lookup=No editable=No;list close LookupOK;');
         Observer.Verify();
     end;
 
@@ -2167,7 +2168,7 @@ codeunit 51321 "VLK Variable Lookup"
 
     [Test]
     [HandlerFunctions('Pick')]
-    procedure CodeRun_Plain()
+    procedure TestField_Lookup_PageRunByCode_WritesTheRow()
     var
         P: TestPage "VLK Card";
         Outcome: Text;
@@ -2186,8 +2187,8 @@ codeunit 51321 "VLK Variable Lookup"
             Outcome := GetLastErrorText();
         Value := P.Plain.Value();
         P.Close();
-        Observer.Observe('CodeRun_Plain', 'outcome=' + Outcome + ' value=' + Value + ' list=' + Seen + ' log=' + Log.Joined());
-        Observer.Expect('CodeRun_Plain', 'outcome=ok value=RED list=at=BLUE rows=BLUE,RED,TEAL, editable=No; log=list open filters= lookup=No editable=Yes;list open filters= lookup=No editable=No;list close LookupOK;');
+        Observer.Observe('TestField_Lookup_PageRunByCode_WritesTheRow', 'outcome=' + Outcome + ' value=' + Value + ' list=' + Seen + ' log=' + Log.Joined());
+        Observer.Expect('TestField_Lookup_PageRunByCode_WritesTheRow', 'outcome=ok value=RED list=at=BLUE rows=BLUE,RED,TEAL, editable=No; log=list open filters= lookup=No editable=Yes;list open filters= lookup=No editable=No;list close LookupOK;');
         Observer.Verify();
     end;
 
@@ -2280,7 +2281,7 @@ codeunit 51321 "VLK Variable Lookup"
 
     [Test]
     [HandlerFunctions('PickRich')]
-    procedure Rich_Ok2()
+    procedure TestField_Lookup_ListWithActionsAndTriggers_WritesTheRow()
     var
         P: TestPage "VLK Rich Host";
         Value: Text;
@@ -2292,13 +2293,14 @@ codeunit 51321 "VLK Variable Lookup"
         P.RichRel.Lookup();
         Value := P.RichRel.Value();
         P.Close();
-        Observer.Observe('Rich_Ok2', 'value=' + Value + ' list=' + Seen + ' log=' + Log.Joined());
-        Observer.Finish();
+        Observer.Observe('TestField_Lookup_ListWithActionsAndTriggers_WritesTheRow', 'value=' + Value + ' list=' + Seen + ' log=' + Log.Joined());
+        Observer.Expect('TestField_Lookup_ListWithActionsAndTriggers_WritesTheRow', 'value=R2 list=rows=R1,R2,; log=get R1;get R2;get R1;get R1;curr R1;get R2;get R2;curr R2;get R1;get R1;curr R1;get R2;get R2;curr R2;');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('PickError')]
-    procedure Handler_Error()
+    procedure TestField_Lookup_HandlerRaises_WritesRowAndRaises()
     var
         P: TestPage "VLK Card";
         Outcome: Text;
@@ -2314,8 +2316,9 @@ codeunit 51321 "VLK Variable Lookup"
             Outcome := GetLastErrorCode() + ' ' + GetLastErrorText();
         Value := P.Plain.Value();
         P.Close();
-        Observer.Observe('Handler_Error', 'outcome=' + Outcome + ' value=' + Value + ' log=' + Log.Joined());
-        Observer.Finish();
+        Observer.Observe('TestField_Lookup_HandlerRaises_WritesRowAndRaises', 'outcome=' + Outcome + ' value=' + Value + ' log=' + Log.Joined());
+        Observer.Expect('TestField_Lookup_HandlerRaises_WritesRowAndRaises', 'outcome=TestWrapped:Dialog handler stops value=RED log=list open filters= lookup=No editable=Yes;list open filters= lookup=No editable=No;list close LookupCancel;');
+        Observer.Verify();
     end;
 
     [ModalPageHandler]

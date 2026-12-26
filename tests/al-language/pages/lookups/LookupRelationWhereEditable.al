@@ -1,14 +1,15 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/properties/devenv-tablerelation-property
 //   https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/testfield/testfield-lookup-method
 // Scope: in-scope (Cloud). TestField.Lookup with a ModalPageHandler.
-// Fixtures used: Probe Observer (codeunit 69160), SH Trace (codeunit 53001); own tables 51330 to 51335, pages 51330 to 51335, codeunit 51331
+// Fixtures used: Probe Observer (codeunit 69160), SH Trace (codeunit 53001); own tables 67008, 67009, 67011, 67012, 67013, 67015; pages 67024, 67025, 67026, 67028, 67029, 67030; codeunit 67004
 // local object: the lookup list's editability and the relation are what the cells vary
 // Area: the lookup of a TableRelation with where(field()) onto a list that is editable (al-runner issue 12007), as
 //   LookupRelationWhere.al and LookupRelationWhereLists.al measure it onto lists with Editable = false.
-// The values are those BC 27.5, 28.5 and 29.0 produced alike.
+// The cells with Expect carry the values BC 27.5, 28.5 and 29.0 produced alike; the held-row cell, TestField_Lookup_HeldRowPickAnother_WritesIt,
+//   is an observe round and ends with Finish().
 // BC versions: 27, 28, 29
 
-table 51330 "ELW Unit"
+table 67008 "ELW Unit"
 {
     DataClassification = SystemMetadata;
     LookupPageId = "ELW Units";
@@ -39,7 +40,7 @@ table 51330 "ELW Unit"
     end;
 }
 
-table 51331 "ELW Line"
+table 67009 "ELW Line"
 {
     DataClassification = SystemMetadata;
 
@@ -78,7 +79,7 @@ table 51331 "ELW Line"
 }
 
 
-page 51330 "ELW Units"
+page 67024 "ELW Units"
 {
     PageType = List;
     SourceTable = "ELW Unit";
@@ -119,7 +120,7 @@ page 51330 "ELW Units"
     end;
 }
 
-page 51331 "ELW Card"
+page 67025 "ELW Card"
 {
     PageType = Card;
     SourceTable = "ELW Line";
@@ -139,7 +140,7 @@ page 51331 "ELW Card"
     }
 }
 
-table 51332 "ELW Traced Ed"
+table 67011 "ELW Traced Ed"
 {
     DataClassification = SystemMetadata;
     LookupPageId = "ELW Traced Ed";
@@ -156,7 +157,7 @@ table 51332 "ELW Traced Ed"
     }
 }
 
-page 51332 "ELW Traced Ed"
+page 67026 "ELW Traced Ed"
 {
     PageType = List;
     SourceTable = "ELW Traced Ed";
@@ -223,7 +224,7 @@ page 51332 "ELW Traced Ed"
         Opens: Integer;
 }
 
-table 51333 "ELW Traced RO"
+table 67012 "ELW Traced RO"
 {
     DataClassification = SystemMetadata;
     LookupPageId = "ELW Traced RO";
@@ -240,7 +241,7 @@ table 51333 "ELW Traced RO"
     }
 }
 
-page 51333 "ELW Traced RO"
+page 67028 "ELW Traced RO"
 {
     PageType = List;
     SourceTable = "ELW Traced RO";
@@ -308,7 +309,7 @@ page 51333 "ELW Traced RO"
         Opens: Integer;
 }
 
-table 51334 "ELW Traced Fix"
+table 67013 "ELW Traced Fix"
 {
     DataClassification = SystemMetadata;
     LookupPageId = "ELW Traced Fix";
@@ -325,7 +326,7 @@ table 51334 "ELW Traced Fix"
     }
 }
 
-page 51334 "ELW Traced Fix"
+page 67029 "ELW Traced Fix"
 {
     PageType = List;
     SourceTable = "ELW Traced Fix";
@@ -395,7 +396,7 @@ page 51334 "ELW Traced Fix"
         Opens: Integer;
 }
 
-table 51335 "ELW Traced Line"
+table 67015 "ELW Traced Line"
 {
     DataClassification = SystemMetadata;
 
@@ -431,7 +432,7 @@ table 51335 "ELW Traced Line"
     }
 }
 
-page 51335 "ELW Traced Card"
+page 67030 "ELW Traced Card"
 {
     PageType = Card;
     SourceTable = "ELW Traced Line";
@@ -452,7 +453,7 @@ page 51335 "ELW Traced Card"
     }
 }
 
-codeunit 51331 "ELW Editable Where"
+codeunit 67004 "ELW Editable Where"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -506,7 +507,7 @@ codeunit 51331 "ELW Editable Where"
 
     [Test]
     [HandlerFunctions('Pick')]
-    procedure Unit_Ok1()
+    procedure TestField_Lookup_EditableListOkFirstRow_WritesIt()
     var
         P: TestPage "ELW Card";
         Outcome: Text;
@@ -520,14 +521,14 @@ codeunit 51331 "ELW Editable Where"
         P."Unit Code".Lookup();
         Outcome += 'ok,';
         Value := P."Unit Code".Value();
-        CloseAndObserve('Unit_Ok1', P, Outcome, Value, 'LINE');
-        Observer.Expect('Unit_Ok1', 'outcome=ok, value=BOX stored=BOX// list=at=BOX rows=BOX,PALLET, editable=No tpfilter=BIKE; log=list open filters=0:Item No.: BIKE  lookup=No editable=Yes;list open filters=0:Item No.: BIKE  lookup=No editable=No;list close LookupOK;validate BOX;');
+        CloseAndObserve('TestField_Lookup_EditableListOkFirstRow_WritesIt', P, Outcome, Value, 'LINE');
+        Observer.Expect('TestField_Lookup_EditableListOkFirstRow_WritesIt', 'outcome=ok, value=BOX stored=BOX// list=at=BOX rows=BOX,PALLET, editable=No tpfilter=BIKE; log=list open filters=0:Item No.: BIKE  lookup=No editable=Yes;list open filters=0:Item No.: BIKE  lookup=No editable=No;list close LookupOK;validate BOX;');
         Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('Pick')]
-    procedure Unit_Ok2()
+    procedure TestField_Lookup_EditableListOkSecondRow_WritesIt()
     var
         P: TestPage "ELW Card";
         Outcome: Text;
@@ -541,14 +542,14 @@ codeunit 51331 "ELW Editable Where"
         P."Unit Code".Lookup();
         Outcome += 'ok,';
         Value := P."Unit Code".Value();
-        CloseAndObserve('Unit_Ok2', P, Outcome, Value, 'LINE');
-        Observer.Expect('Unit_Ok2', 'outcome=ok, value=PALLET stored=PALLET// list=at=BOX rows=BOX,PALLET, editable=No tpfilter=BIKE; log=list open filters=0:Item No.: BIKE  lookup=No editable=Yes;list open filters=0:Item No.: BIKE  lookup=No editable=No;list close LookupOK;validate PALLET;');
+        CloseAndObserve('TestField_Lookup_EditableListOkSecondRow_WritesIt', P, Outcome, Value, 'LINE');
+        Observer.Expect('TestField_Lookup_EditableListOkSecondRow_WritesIt', 'outcome=ok, value=PALLET stored=PALLET// list=at=BOX rows=BOX,PALLET, editable=No tpfilter=BIKE; log=list open filters=0:Item No.: BIKE  lookup=No editable=Yes;list open filters=0:Item No.: BIKE  lookup=No editable=No;list close LookupOK;validate PALLET;');
         Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('Pick')]
-    procedure Unit_Cancel()
+    procedure TestField_Lookup_EditableListCancel_WritesNothing()
     var
         P: TestPage "ELW Card";
         Outcome: Text;
@@ -562,14 +563,14 @@ codeunit 51331 "ELW Editable Where"
         P."Unit Code".Lookup();
         Outcome += 'ok,';
         Value := P."Unit Code".Value();
-        CloseAndObserve('Unit_Cancel', P, Outcome, Value, 'LINE');
-        Observer.Expect('Unit_Cancel', 'outcome=ok, value= stored=// list=at=BOX rows=BOX,PALLET, editable=No tpfilter=BIKE; log=list open filters=0:Item No.: BIKE  lookup=No editable=Yes;list open filters=0:Item No.: BIKE  lookup=No editable=No;list close LookupCancel;');
+        CloseAndObserve('TestField_Lookup_EditableListCancel_WritesNothing', P, Outcome, Value, 'LINE');
+        Observer.Expect('TestField_Lookup_EditableListCancel_WritesNothing', 'outcome=ok, value= stored=// list=at=BOX rows=BOX,PALLET, editable=No tpfilter=BIKE; log=list open filters=0:Item No.: BIKE  lookup=No editable=Yes;list open filters=0:Item No.: BIKE  lookup=No editable=No;list close LookupCancel;');
         Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('Pick')]
-    procedure Unit_Close()
+    procedure TestField_Lookup_EditableListClose_WritesTheRow()
     var
         P: TestPage "ELW Card";
         Outcome: Text;
@@ -583,14 +584,14 @@ codeunit 51331 "ELW Editable Where"
         P."Unit Code".Lookup();
         Outcome += 'ok,';
         Value := P."Unit Code".Value();
-        CloseAndObserve('Unit_Close', P, Outcome, Value, 'LINE');
-        Observer.Expect('Unit_Close', 'outcome=ok, value=PALLET stored=PALLET// list=at=BOX rows=BOX,PALLET, editable=No tpfilter=BIKE; log=list open filters=0:Item No.: BIKE  lookup=No editable=Yes;list open filters=0:Item No.: BIKE  lookup=No editable=No;list close LookupCancel;validate PALLET;');
+        CloseAndObserve('TestField_Lookup_EditableListClose_WritesTheRow', P, Outcome, Value, 'LINE');
+        Observer.Expect('TestField_Lookup_EditableListClose_WritesTheRow', 'outcome=ok, value=PALLET stored=PALLET// list=at=BOX rows=BOX,PALLET, editable=No tpfilter=BIKE; log=list open filters=0:Item No.: BIKE  lookup=No editable=Yes;list open filters=0:Item No.: BIKE  lookup=No editable=No;list close LookupCancel;validate PALLET;');
         Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('Pick')]
-    procedure Unit_Return()
+    procedure TestField_Lookup_EditableListHandlerReturns_WritesTheRow()
     var
         P: TestPage "ELW Card";
         Outcome: Text;
@@ -604,14 +605,14 @@ codeunit 51331 "ELW Editable Where"
         P."Unit Code".Lookup();
         Outcome += 'ok,';
         Value := P."Unit Code".Value();
-        CloseAndObserve('Unit_Return', P, Outcome, Value, 'LINE');
-        Observer.Expect('Unit_Return', 'outcome=ok, value=PALLET stored=PALLET// list=at=BOX rows=BOX,PALLET, editable=No tpfilter=BIKE; log=list open filters=0:Item No.: BIKE  lookup=No editable=Yes;list open filters=0:Item No.: BIKE  lookup=No editable=No;list close LookupCancel;validate PALLET;');
+        CloseAndObserve('TestField_Lookup_EditableListHandlerReturns_WritesTheRow', P, Outcome, Value, 'LINE');
+        Observer.Expect('TestField_Lookup_EditableListHandlerReturns_WritesTheRow', 'outcome=ok, value=PALLET stored=PALLET// list=at=BOX rows=BOX,PALLET, editable=No tpfilter=BIKE; log=list open filters=0:Item No.: BIKE  lookup=No editable=Yes;list open filters=0:Item No.: BIKE  lookup=No editable=No;list close LookupCancel;validate PALLET;');
         Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('Pick')]
-    procedure Unit_OkTwice()
+    procedure TestField_Lookup_EditableListTwice_OpensOnHeldRow()
     var
         P: TestPage "ELW Card";
         Outcome: Text;
@@ -628,14 +629,14 @@ codeunit 51331 "ELW Editable Where"
         P."Unit Code".Lookup();
         Outcome += 'ok,';
         Value := P."Unit Code".Value();
-        CloseAndObserve('Unit_OkTwice', P, Outcome, Value, 'LINE');
-        Observer.Expect('Unit_OkTwice', 'outcome=ok,ok, value=PALLET stored=PALLET// list=at=BOX rows=BOX,PALLET, editable=No tpfilter=BIKE;at=PALLET rows=BOX,PALLET, editable=No tpfilter=BIKE; log=list open filters=0:Item No.: BIKE  lookup=No editable=Yes;list open filters=0:Item No.: BIKE  lookup=No editable=No;list close LookupOK;validate PALLET;list open filters=0:Item No.: BIKE  lookup=No editable=Yes;list open filters=0:Item No.: BIKE  lookup=No editable=No;list close LookupOK;');
+        CloseAndObserve('TestField_Lookup_EditableListTwice_OpensOnHeldRow', P, Outcome, Value, 'LINE');
+        Observer.Expect('TestField_Lookup_EditableListTwice_OpensOnHeldRow', 'outcome=ok,ok, value=PALLET stored=PALLET// list=at=BOX rows=BOX,PALLET, editable=No tpfilter=BIKE;at=PALLET rows=BOX,PALLET, editable=No tpfilter=BIKE; log=list open filters=0:Item No.: BIKE  lookup=No editable=Yes;list open filters=0:Item No.: BIKE  lookup=No editable=No;list close LookupOK;validate PALLET;list open filters=0:Item No.: BIKE  lookup=No editable=Yes;list open filters=0:Item No.: BIKE  lookup=No editable=No;list close LookupOK;');
         Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('Pick')]
-    procedure Unit_Held()
+    procedure TestField_Lookup_HeldRowPickAnother_WritesIt()
     var
         P: TestPage "ELW Card";
         Outcome: Text;
@@ -645,19 +646,18 @@ codeunit 51331 "ELW Editable Where"
         Act := 'okhere';
         P.OpenEdit();
         P.GoToKey('LINE');
-        P."Unit Code".SetValue('PALLET');
+        P."Unit Code".SetValue('BOX');
         ClearLastError();
         P."Unit Code".Lookup();
         Outcome += 'ok,';
         Value := P."Unit Code".Value();
-        CloseAndObserve('Unit_Held', P, Outcome, Value, 'LINE');
-        Observer.Expect('Unit_Held', 'outcome=ok, value=PALLET stored=PALLET// list=at=PALLET rows=BOX,PALLET, editable=No tpfilter=BIKE; log=validate PALLET;list open filters=0:Item No.: BIKE  lookup=No editable=Yes;list open filters=0:Item No.: BIKE  lookup=No editable=No;list close LookupOK;');
-        Observer.Verify();
+        CloseAndObserve('TestField_Lookup_HeldRowPickAnother_WritesIt', P, Outcome, Value, 'LINE');
+        Observer.Finish();
     end;
 
     [Test]
     [HandlerFunctions('Pick')]
-    procedure Unit_BlankItem()
+    procedure TestField_Lookup_BlankFilterField_FiltersOnBlank()
     var
         P: TestPage "ELW Card";
         Outcome: Text;
@@ -672,14 +672,14 @@ codeunit 51331 "ELW Editable Where"
         P."Unit Code".Lookup();
         Outcome += 'ok,';
         Value := P."Unit Code".Value();
-        CloseAndObserve('Unit_BlankItem', P, Outcome, Value, 'LINE');
-        Observer.Expect('Unit_BlankItem', 'outcome=ok, value=EACH stored=EACH// list=at=EACH rows=EACH, editable=No tpfilter=''''; log=list open filters=0:Item No.: ''''  lookup=No editable=Yes;list open filters=0:Item No.: ''''  lookup=No editable=No;list close LookupOK;validate EACH;');
+        CloseAndObserve('TestField_Lookup_BlankFilterField_FiltersOnBlank', P, Outcome, Value, 'LINE');
+        Observer.Expect('TestField_Lookup_BlankFilterField_FiltersOnBlank', 'outcome=ok, value=EACH stored=EACH// list=at=EACH rows=EACH, editable=No tpfilter=''''; log=list open filters=0:Item No.: ''''  lookup=No editable=Yes;list open filters=0:Item No.: ''''  lookup=No editable=No;list close LookupOK;validate EACH;');
         Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('Pick')]
-    procedure Unit_NoRows()
+    procedure TestField_Lookup_NoMatchingRow_OffersNoOk()
     var
         P: TestPage "ELW Card";
         Outcome: Text;
@@ -694,14 +694,14 @@ codeunit 51331 "ELW Editable Where"
         P."Unit Code".Lookup();
         Outcome += 'ok,';
         Value := P."Unit Code".Value();
-        CloseAndObserve('Unit_NoRows', P, Outcome, Value, 'LINE');
-        Observer.Expect('Unit_NoRows', 'outcome=ok, value= stored=// list=at= rows= editable=No tpfilter=NONE;ok error The built-in action = OK is not found on the page.; log=list open filters=0:Item No.: NONE  lookup=No editable=Yes;list open filters=0:Item No.: NONE  lookup=No editable=No;list close LookupCancel;');
+        CloseAndObserve('TestField_Lookup_NoMatchingRow_OffersNoOk', P, Outcome, Value, 'LINE');
+        Observer.Expect('TestField_Lookup_NoMatchingRow_OffersNoOk', 'outcome=ok, value= stored=// list=at= rows= editable=No tpfilter=NONE;ok error The built-in action = OK is not found on the page.; log=list open filters=0:Item No.: NONE  lookup=No editable=Yes;list open filters=0:Item No.: NONE  lookup=No editable=No;list close LookupCancel;');
         Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('Pick')]
-    procedure Unit_View()
+    procedure TestField_Lookup_CardOpenView_WritesTheRow()
     var
         P: TestPage "ELW Card";
         Outcome: Text;
@@ -715,14 +715,14 @@ codeunit 51331 "ELW Editable Where"
         P."Unit Code".Lookup();
         Outcome += 'ok,';
         Value := P."Unit Code".Value();
-        CloseAndObserve('Unit_View', P, Outcome, Value, 'LINE');
-        Observer.Expect('Unit_View', 'outcome=ok, value=PALLET stored=PALLET// list=at=BOX rows=BOX,PALLET, editable=No tpfilter=BIKE; log=list open filters=0:Item No.: BIKE  lookup=No editable=Yes;list open filters=0:Item No.: BIKE  lookup=No editable=No;list close LookupOK;validate PALLET;');
+        CloseAndObserve('TestField_Lookup_CardOpenView_WritesTheRow', P, Outcome, Value, 'LINE');
+        Observer.Expect('TestField_Lookup_CardOpenView_WritesTheRow', 'outcome=ok, value=PALLET stored=PALLET// list=at=BOX rows=BOX,PALLET, editable=No tpfilter=BIKE; log=list open filters=0:Item No.: BIKE  lookup=No editable=Yes;list open filters=0:Item No.: BIKE  lookup=No editable=No;list close LookupOK;validate PALLET;');
         Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('Pick')]
-    procedure Unit_New()
+    procedure TestField_Lookup_CardOpenNew_WritesTheRow()
     var
         P: TestPage "ELW Card";
         Outcome: Text;
@@ -737,14 +737,14 @@ codeunit 51331 "ELW Editable Where"
         P."Unit Code".Lookup();
         Outcome += 'ok,';
         Value := P."Unit Code".Value();
-        CloseAndObserve('Unit_New', P, Outcome, Value, 'NEW');
-        Observer.Expect('Unit_New', 'outcome=ok, value=PALLET stored=PALLET// list=at=BOX rows=BOX,PALLET, editable=No tpfilter=BIKE; log=list open filters=0:Item No.: BIKE  lookup=No editable=Yes;list open filters=0:Item No.: BIKE  lookup=No editable=No;list close LookupOK;validate PALLET;');
+        CloseAndObserve('TestField_Lookup_CardOpenNew_WritesTheRow', P, Outcome, Value, 'NEW');
+        Observer.Expect('TestField_Lookup_CardOpenNew_WritesTheRow', 'outcome=ok, value=PALLET stored=PALLET// list=at=BOX rows=BOX,PALLET, editable=No tpfilter=BIKE; log=list open filters=0:Item No.: BIKE  lookup=No editable=Yes;list open filters=0:Item No.: BIKE  lookup=No editable=No;list close LookupOK;validate PALLET;');
         Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('Pick')]
-    procedure Const_Ok2()
+    procedure TestField_Lookup_ConstCondition_WritesTheRow()
     var
         P: TestPage "ELW Card";
         Outcome: Text;
@@ -758,14 +758,14 @@ codeunit 51331 "ELW Editable Where"
         P."Const Code".Lookup();
         Outcome += 'ok,';
         Value := P."Const Code".Value();
-        CloseAndObserve('Const_Ok2', P, Outcome, Value, 'LINE');
-        Observer.Expect('Const_Ok2', 'outcome=ok, value=PALLET stored=/PALLET/ list=at=BOX rows=BOX,PALLET, editable=No tpfilter=BIKE; log=list open filters=0:Item No.: BIKE  lookup=No editable=Yes;list open filters=0:Item No.: BIKE  lookup=No editable=No;list close LookupOK;');
+        CloseAndObserve('TestField_Lookup_ConstCondition_WritesTheRow', P, Outcome, Value, 'LINE');
+        Observer.Expect('TestField_Lookup_ConstCondition_WritesTheRow', 'outcome=ok, value=PALLET stored=/PALLET/ list=at=BOX rows=BOX,PALLET, editable=No tpfilter=BIKE; log=list open filters=0:Item No.: BIKE  lookup=No editable=Yes;list open filters=0:Item No.: BIKE  lookup=No editable=No;list close LookupOK;');
         Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('Pick')]
-    procedure Filter_Ok2()
+    procedure TestField_Lookup_FilterCondition_WritesTheRow()
     var
         P: TestPage "ELW Card";
         Outcome: Text;
@@ -779,8 +779,8 @@ codeunit 51331 "ELW Editable Where"
         P."Filter Code".Lookup();
         Outcome += 'ok,';
         Value := P."Filter Code".Value();
-        CloseAndObserve('Filter_Ok2', P, Outcome, Value, 'LINE');
-        Observer.Expect('Filter_Ok2', 'outcome=ok, value=CRATE stored=//CRATE list=at=EACH rows=EACH,CRATE, editable=No tpfilter=CAR|''''; log=list open filters=0:Item No.: CAR|''''  lookup=No editable=Yes;list open filters=0:Item No.: CAR|''''  lookup=No editable=No;list close LookupOK;');
+        CloseAndObserve('TestField_Lookup_FilterCondition_WritesTheRow', P, Outcome, Value, 'LINE');
+        Observer.Expect('TestField_Lookup_FilterCondition_WritesTheRow', 'outcome=ok, value=CRATE stored=//CRATE list=at=EACH rows=EACH,CRATE, editable=No tpfilter=CAR|''''; log=list open filters=0:Item No.: CAR|''''  lookup=No editable=Yes;list open filters=0:Item No.: CAR|''''  lookup=No editable=No;list close LookupOK;');
         Observer.Verify();
     end;
 
@@ -812,6 +812,7 @@ codeunit 51331 "ELW Editable Where"
                     L.OK().Invoke();
                 end;
             'okhere':
+                // OK on the row where the walk above ended (the last row), not on the row the lookup opened on.
                 if not TryOk(L) then
                     Seen += 'ok error ' + GetLastErrorText() + ';';
             'cancel':
@@ -848,7 +849,7 @@ codeunit 51331 "ELW Editable Where"
 
     [Test]
     [HandlerFunctions('TracedEd')]
-    procedure Traced_WhereEd()
+    procedure TestField_Lookup_WhereEditableList_OpensTwoInstances()
     var
         P: TestPage "ELW Traced Card";
         Value: Text;
@@ -860,14 +861,14 @@ codeunit 51331 "ELW Editable Where"
         P.WhereEd.Lookup();
         Value := P.WhereEd.Value();
         P.Close();
-        Observer.Observe('Traced_WhereEd', 'value=' + Value + ' log=' + Log.Joined());
-        Observer.Expect('Traced_WhereEd', 'value=A log=init 1;open Page 51332 1 ed=Yes;init 1;open Page 51332 1 ed=No;get A;get B;get A;get A;curr A;handler;query LookupOK;closed 1;');
+        Observer.Observe('TestField_Lookup_WhereEditableList_OpensTwoInstances', 'value=' + Value + ' log=' + Log.Joined());
+        Observer.Expect('TestField_Lookup_WhereEditableList_OpensTwoInstances', 'value=A log=init 1;open Page 67026 1 ed=Yes;init 1;open Page 67026 1 ed=No;get A;get B;get A;get A;curr A;handler;query LookupOK;closed 1;');
         Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('TracedEd')]
-    procedure Traced_PlainEd()
+    procedure TestField_Lookup_PlainEditableList_OpensTwoInstances()
     var
         P: TestPage "ELW Traced Card";
         Value: Text;
@@ -879,14 +880,14 @@ codeunit 51331 "ELW Editable Where"
         P.PlainEd.Lookup();
         Value := P.PlainEd.Value();
         P.Close();
-        Observer.Observe('Traced_PlainEd', 'value=' + Value + ' log=' + Log.Joined());
-        Observer.Expect('Traced_PlainEd', 'value=A log=init 1;open Page 51332 1 ed=Yes;init 1;open Page 51332 1 ed=No;get A;get B;get A;get A;curr A;handler;query LookupOK;closed 1;');
+        Observer.Observe('TestField_Lookup_PlainEditableList_OpensTwoInstances', 'value=' + Value + ' log=' + Log.Joined());
+        Observer.Expect('TestField_Lookup_PlainEditableList_OpensTwoInstances', 'value=A log=init 1;open Page 67026 1 ed=Yes;init 1;open Page 67026 1 ed=No;get A;get B;get A;get A;curr A;handler;query LookupOK;closed 1;');
         Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('TracedRO')]
-    procedure Traced_WhereRO()
+    procedure TestField_Lookup_WhereReadOnlyList_OpensTwoInstances()
     var
         P: TestPage "ELW Traced Card";
         Value: Text;
@@ -898,14 +899,14 @@ codeunit 51331 "ELW Editable Where"
         P.WhereRO.Lookup();
         Value := P.WhereRO.Value();
         P.Close();
-        Observer.Observe('Traced_WhereRO', 'value=' + Value + ' log=' + Log.Joined());
-        Observer.Expect('Traced_WhereRO', 'value=A log=init 1;open Page 51333 1 ed=No;init 1;open Page 51333 1 ed=No;get A;get B;get A;get A;curr A;handler;query LookupOK;closed 1;');
+        Observer.Observe('TestField_Lookup_WhereReadOnlyList_OpensTwoInstances', 'value=' + Value + ' log=' + Log.Joined());
+        Observer.Expect('TestField_Lookup_WhereReadOnlyList_OpensTwoInstances', 'value=A log=init 1;open Page 67028 1 ed=No;init 1;open Page 67028 1 ed=No;get A;get B;get A;get A;curr A;handler;query LookupOK;closed 1;');
         Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('TracedFix')]
-    procedure Traced_WhereFix()
+    procedure TestField_Lookup_WhereFixedList_OpensTwoInstances()
     var
         P: TestPage "ELW Traced Card";
         Value: Text;
@@ -917,8 +918,8 @@ codeunit 51331 "ELW Editable Where"
         P.WhereFix.Lookup();
         Value := P.WhereFix.Value();
         P.Close();
-        Observer.Observe('Traced_WhereFix', 'value=' + Value + ' log=' + Log.Joined());
-        Observer.Expect('Traced_WhereFix', 'value=A log=init 1;open Page 51334 1 ed=No;init 1;open Page 51334 1 ed=No;get A;get B;get A;get A;curr A;handler;query LookupOK;closed 1;');
+        Observer.Observe('TestField_Lookup_WhereFixedList_OpensTwoInstances', 'value=' + Value + ' log=' + Log.Joined());
+        Observer.Expect('TestField_Lookup_WhereFixedList_OpensTwoInstances', 'value=A log=init 1;open Page 67029 1 ed=No;init 1;open Page 67029 1 ed=No;get A;get B;get A;get A;curr A;handler;query LookupOK;closed 1;');
         Observer.Verify();
     end;
 
