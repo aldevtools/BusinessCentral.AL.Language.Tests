@@ -14,7 +14,7 @@ The simple data types: Date, Time, DateTime, Duration, Decimal, Integer, BigInte
 - `enum-option/`: Enum and Option values, ordinals, names and conversions (22 AL files).
 - `guid/`: Guid (4 AL files).
 - `operators-expressions/`: operators, precedence, ternary, implicit conversions (34 AL files).
-- `operators-expressions/div-mod-result-type/`: the result type of `div` and `mod` per operand pair and operand source (local, field, parameter, global, call result, array element), zero divisors, typed sinks, a Decimal or a Variant as the argument of an Integer parameter of a builtin, and Format of a quotient (127 AL files).
+- `operators-expressions/div-mod-result-type/`: the result type of `div` and `mod` per operand pair and operand source (local, field, parameter, global, call result, array element), zero divisors, typed sinks, a Decimal or a Variant as the argument of an Integer parameter of a builtin, Format of a quotient, and Format(value, length) of a Decimal field under 40 field settings (127 AL files).
 - `page-style/`: PageStyle (1 AL file).
 - `text-code-char/`: Text, Code, Char, Byte, Label and SecretText as values (16 AL files).
 - `variant/`: Variant and its Is* tests (40 AL files).
