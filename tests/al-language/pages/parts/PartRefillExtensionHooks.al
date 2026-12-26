@@ -1,21 +1,21 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/page/page-update-method
 // Scope: in-scope (Cloud-compatible)
 // Fixtures used: Assert (60021); from testpage/PnF06FindListMoves.al the tables "LT SF Day Row" (89310, temporary) and
-//   "LT SF Day Host" (89311) and the enum "TP FL Wide Day Refill Code" (89333); own codeunits 57000 to 57002, page 57009 and
-//   the pages and page extensions from 57010
+//   "LT SF Day Host" (89311) and the enum "TP FL Wide Day Refill Code" (89333); own codeunits 69218 to 69220, page 67677 and
+//   the pages and page extensions from 67678 to 67720
 // local object: page extensions apply to every user of a page, so each cell's set of extension facts needs its own part or host
 //   page; the triggers, controls and properties of those pages and extensions are what the tests measure. The walker and log are
-//   a copy of codeunit 89316's (a SingleInstance codeunit is not shared between test codeunits), and codeunit 57001 opens
+//   a copy of codeunit 89316's (a SingleInstance codeunit is not shared between test codeunits), and codeunit 69219 opens
 //   the host of the cells run from a codeunit.
 // Probe (al-runner issue 10515): refill of a ListPart with a page extension after its host control's OnValidate calls a procedure
 //   of the part that empties its temporary table and asks CurrPage.Update(false). The measured cells (PnF06FindListMoves.al,
 //   WD_DayFieldHost_*) have a part extension with OnAfterGetRecord and an added variable field. Each cell here adds one fact to
 //   that shape, then all facts together:
-//   part extension: OnOpenPage sets a Boolean; OnAfterGetRecord exits unless it; modify() of a base control with Visible = the
-//   Boolean; an added variable field with Visible = the Boolean; an added field bound to a Rec field, without and with Visible;
-//   host extension: OnAfterGetRecord; OnOpenPage; an added second part (Visible = a Boolean), uncalled, or
-//   called by OnAfterValidate of the refill control without or with that part's own CurrPage.Update(false), also hidden; the host run from a codeunit; the part's or the
-//   host's own OnOpenPage.
+//   part extension: OnOpenPage sets a Boolean; OnAfterGetRecord exits unless it; modify() of a base control with Visible =
+//   the Boolean; an added variable field with Visible = the Boolean; an added field bound to a Rec field (ExtRecDay),
+//   without Visible and with Visible true only (never hidden); host extension: OnAfterGetRecord; OnOpenPage; an added second
+//   part (Visible = a Boolean), uncalled, or called by OnAfterValidate of the refill control without or with that part's own
+//   CurrPage.Update(false), also hidden with it; the host run from a codeunit; the part's or the host's own OnOpenPage.
 //   Each cell runs a ListPlus host by Page.RunModal(Id, Rec) over days 1 to 60, first read on day 30, sets the refill
 //   control, walks Previous 21 times (past the top row held) and Next three times, and closes with OK. Asserted: the log at
 //   the open (open), the day and values shown and the log after the SetValue (set), each move with its answer, the day and
@@ -31,19 +31,21 @@
 //   the Day value with each value read; every cell walks the steps of WD_ReadHostPreviousWalkThenNext. Host rows A and B,
 //   run on a filter on A, as WD_SeedHostRows and WD_HostRowA do.
 // Asserted, the same on BC 27.5, 28.5 and 29.0: in every cell the part refills after the SetValue as the measured cell does.
-//   At the open the part asks OnFindRecord('=><') and reads its window once (no second read). The SetValue logs the procedure
-//   (day 10, the day its last read left), XV, the added part's S where it is called, the read of the row it stands on,
-//   OnFindRecord('=>'), the window from that row (on to day 49, day 30 again, back to day 10). 20 Previous move in the rows
-//   read and ask nothing; Previous on day 10 reads on to day 1, answers No and stays; three Next move in the rows read; OK
-//   reads day 13. The extension facts change only what logs and what is shown: the OnOpenPage logs come before the first read
-//   (host, host extension, part, part extension), the host extension's OnAfterGetRecord after the host's own call of the
-//   part; a part extension whose guard is never set logs no XR and leaves its field at 0.00; a control hidden by its Boolean
-//   answers Visible() = No. The values of hidden controls are not read.
+//   At the open the part asks OnFindRecord('=><') and reads its window once (no second read). The SetValue logs the
+//   procedure (day 10, the day its last read left), XV, the added part's S where it is called, the read of the row it stands
+//   on, OnFindRecord('=>'), the window from that row (on to day 49, day 30 again, back to day 10). 20 Previous move in the
+//   rows read and ask nothing; Previous on day 10 reads on to day 1, answers No and stays; three Next move in the rows read;
+//   OK reads day 13. The extension facts change only what logs and what is shown: the OnOpenPage logs come before the first
+//   read (host, host extension, part, part extension), the host extension's OnAfterGetRecord after the host's own call of
+//   the part; a part extension whose guard is never set logs no XR and leaves its field at 0.00; a control hidden by its
+//   Boolean answers Visible() = No. The values of hidden controls are not read. The cells whose added part asks
+//   CurrPage.Update(false) (SideUpd and SideHid like SideCall, AllUpd like AllCall) assert the same values as those where it
+//   asks nothing: they show that the call does not change the refill of Lines, and they cannot show that it ran.
 // Not measured: other host page types and open routes, a part without OnFindRecord/OnNextRecord, other added control types,
 //   Visible and Editable bound to other expressions, subscribers of the pages, the other host and part moves after the refill.
 // BC versions: 27.5, 28.5 and 29.0 by CI
 
-codeunit 57000 "PAG XH Walker"
+codeunit 69218 "PAG XH Walker"
 {
     // SingleInstance: the part, the extensions and the test share the log. The position stays in the part's own variable.
     // Rows on every day 1 to 60 (day 1 = 2030-01-01), the first read on day 30.
@@ -212,7 +214,7 @@ codeunit 57000 "PAG XH Walker"
     end;
 }
 
-page 57009 "PAG XH Side Part"
+page 67677 "PAG XH Side Part"
 {
     PageType = ListPart;
     SourceTable = "LT SF Day Row";
@@ -247,7 +249,7 @@ page 57009 "PAG XH Side Part"
 }
 
 // NoExt: no part page extension.
-page 57010 "PAG XH Part NoExt"
+page 67678 "PAG XH Part NoExt"
 {
     PageType = ListPart;
     SourceTable = "LT SF Day Row";
@@ -296,7 +298,7 @@ page 57010 "PAG XH Part NoExt"
 }
 
 // Ctl: the measured part extension: an added variable field and OnAfterGetRecord.
-page 57011 "PAG XH Part Ctl"
+page 67679 "PAG XH Part Ctl"
 {
     PageType = ListPart;
     SourceTable = "LT SF Day Row";
@@ -344,7 +346,7 @@ page 57011 "PAG XH Part Ctl"
     end;
 }
 
-pageextension 57011 "PAG XH Part Ctl Ext" extends "PAG XH Part Ctl"
+pageextension 67679 "PAG XH Part Ctl Ext" extends "PAG XH Part Ctl"
 {
     layout
     {
@@ -366,7 +368,7 @@ pageextension 57011 "PAG XH Part Ctl Ext" extends "PAG XH Part Ctl"
 }
 
 // Open: Ctl + OnOpenPage of the part extension sets the Boolean.
-page 57012 "PAG XH Part Open"
+page 67680 "PAG XH Part Open"
 {
     PageType = ListPart;
     SourceTable = "LT SF Day Row";
@@ -414,7 +416,7 @@ page 57012 "PAG XH Part Open"
     end;
 }
 
-pageextension 57012 "PAG XH Part Open Ext" extends "PAG XH Part Open"
+pageextension 67680 "PAG XH Part Open Ext" extends "PAG XH Part Open"
 {
     layout
     {
@@ -443,7 +445,7 @@ pageextension 57012 "PAG XH Part Open Ext" extends "PAG XH Part Open"
 }
 
 // Guard: Ctl + OnOpenPage + OnAfterGetRecord exits unless the Boolean.
-page 57013 "PAG XH Part Guard"
+page 67681 "PAG XH Part Guard"
 {
     PageType = ListPart;
     SourceTable = "LT SF Day Row";
@@ -491,7 +493,7 @@ page 57013 "PAG XH Part Guard"
     end;
 }
 
-pageextension 57013 "PAG XH Part Guard Ext" extends "PAG XH Part Guard"
+pageextension 67681 "PAG XH Part Guard Ext" extends "PAG XH Part Guard"
 {
     layout
     {
@@ -522,7 +524,7 @@ pageextension 57013 "PAG XH Part Guard Ext" extends "PAG XH Part Guard"
 }
 
 // GuardOff: Ctl + OnAfterGetRecord exits unless the Boolean, never set.
-page 57014 "PAG XH Part GuardOff"
+page 67682 "PAG XH Part GuardOff"
 {
     PageType = ListPart;
     SourceTable = "LT SF Day Row";
@@ -570,7 +572,7 @@ page 57014 "PAG XH Part GuardOff"
     end;
 }
 
-pageextension 57014 "PAG XH Part GuardOff Ext" extends "PAG XH Part GuardOff"
+pageextension 67682 "PAG XH Part GuardOff Ext" extends "PAG XH Part GuardOff"
 {
     layout
     {
@@ -595,7 +597,7 @@ pageextension 57014 "PAG XH Part GuardOff Ext" extends "PAG XH Part GuardOff"
 }
 
 // ModHide: Ctl + modify(Day) Visible = Boolean, never set.
-page 57015 "PAG XH Part ModHide"
+page 67683 "PAG XH Part ModHide"
 {
     PageType = ListPart;
     SourceTable = "LT SF Day Row";
@@ -643,7 +645,7 @@ page 57015 "PAG XH Part ModHide"
     end;
 }
 
-pageextension 57015 "PAG XH Part ModHide Ext" extends "PAG XH Part ModHide"
+pageextension 67683 "PAG XH Part ModHide Ext" extends "PAG XH Part ModHide"
 {
     layout
     {
@@ -670,7 +672,7 @@ pageextension 57015 "PAG XH Part ModHide Ext" extends "PAG XH Part ModHide"
 }
 
 // ModShow: Ctl + modify(Day) Visible = Boolean, set by OnOpenPage.
-page 57016 "PAG XH Part ModShow"
+page 67684 "PAG XH Part ModShow"
 {
     PageType = ListPart;
     SourceTable = "LT SF Day Row";
@@ -718,7 +720,7 @@ page 57016 "PAG XH Part ModShow"
     end;
 }
 
-pageextension 57016 "PAG XH Part ModShow Ext" extends "PAG XH Part ModShow"
+pageextension 67684 "PAG XH Part ModShow Ext" extends "PAG XH Part ModShow"
 {
     layout
     {
@@ -751,7 +753,7 @@ pageextension 57016 "PAG XH Part ModShow Ext" extends "PAG XH Part ModShow"
 }
 
 // VarHide: Ctl + added variable field Visible = Boolean, never set.
-page 57017 "PAG XH Part VarHide"
+page 67685 "PAG XH Part VarHide"
 {
     PageType = ListPart;
     SourceTable = "LT SF Day Row";
@@ -799,7 +801,7 @@ page 57017 "PAG XH Part VarHide"
     end;
 }
 
-pageextension 57017 "PAG XH Part VarHide Ext" extends "PAG XH Part VarHide"
+pageextension 67685 "PAG XH Part VarHide Ext" extends "PAG XH Part VarHide"
 {
     layout
     {
@@ -822,7 +824,7 @@ pageextension 57017 "PAG XH Part VarHide Ext" extends "PAG XH Part VarHide"
 }
 
 // VarShow: Ctl + added variable field Visible = Boolean, set by OnOpenPage.
-page 57018 "PAG XH Part VarShow"
+page 67686 "PAG XH Part VarShow"
 {
     PageType = ListPart;
     SourceTable = "LT SF Day Row";
@@ -870,7 +872,7 @@ page 57018 "PAG XH Part VarShow"
     end;
 }
 
-pageextension 57018 "PAG XH Part VarShow Ext" extends "PAG XH Part VarShow"
+pageextension 67686 "PAG XH Part VarShow Ext" extends "PAG XH Part VarShow"
 {
     layout
     {
@@ -899,7 +901,7 @@ pageextension 57018 "PAG XH Part VarShow Ext" extends "PAG XH Part VarShow"
 }
 
 // RecFld: Ctl + an added field bound to a Rec field.
-page 57019 "PAG XH Part RecFld"
+page 67687 "PAG XH Part RecFld"
 {
     PageType = ListPart;
     SourceTable = "LT SF Day Row";
@@ -947,7 +949,7 @@ page 57019 "PAG XH Part RecFld"
     end;
 }
 
-pageextension 57019 "PAG XH Part RecFld Ext" extends "PAG XH Part RecFld"
+pageextension 67687 "PAG XH Part RecFld Ext" extends "PAG XH Part RecFld"
 {
     layout
     {
@@ -970,7 +972,7 @@ pageextension 57019 "PAG XH Part RecFld Ext" extends "PAG XH Part RecFld"
 }
 
 // RecShow: Ctl + an added Rec field Visible = Boolean, set by OnOpenPage.
-page 57020 "PAG XH Part RecShow"
+page 67688 "PAG XH Part RecShow"
 {
     PageType = ListPart;
     SourceTable = "LT SF Day Row";
@@ -1018,7 +1020,7 @@ page 57020 "PAG XH Part RecShow"
     end;
 }
 
-pageextension 57020 "PAG XH Part RecShow Ext" extends "PAG XH Part RecShow"
+pageextension 67688 "PAG XH Part RecShow Ext" extends "PAG XH Part RecShow"
 {
     layout
     {
@@ -1048,7 +1050,7 @@ pageextension 57020 "PAG XH Part RecShow Ext" extends "PAG XH Part RecShow"
 }
 
 // BaseOpenPart: Ctl + the part itself has OnOpenPage.
-page 57021 "PAG XH Part BaseOpenPart"
+page 67689 "PAG XH Part BaseOpenPart"
 {
     PageType = ListPart;
     SourceTable = "LT SF Day Row";
@@ -1101,7 +1103,7 @@ page 57021 "PAG XH Part BaseOpenPart"
     end;
 }
 
-pageextension 57021 "PAG XH Part BaseOpenPart Ext" extends "PAG XH Part BaseOpenPart"
+pageextension 67689 "PAG XH Part BaseOpenPart Ext" extends "PAG XH Part BaseOpenPart"
 {
     layout
     {
@@ -1123,7 +1125,7 @@ pageextension 57021 "PAG XH Part BaseOpenPart Ext" extends "PAG XH Part BaseOpen
 }
 
 // All: all part extension facts together.
-page 57022 "PAG XH Part All"
+page 67690 "PAG XH Part All"
 {
     PageType = ListPart;
     SourceTable = "LT SF Day Row";
@@ -1171,7 +1173,7 @@ page 57022 "PAG XH Part All"
     end;
 }
 
-pageextension 57022 "PAG XH Part All Ext" extends "PAG XH Part All"
+pageextension 67690 "PAG XH Part All Ext" extends "PAG XH Part All"
 {
     layout
     {
@@ -1207,7 +1209,7 @@ pageextension 57022 "PAG XH Part All Ext" extends "PAG XH Part All"
 }
 
 // Real: all part extension facts, the part and the host with OnOpenPage.
-page 57023 "PAG XH Part Real"
+page 67691 "PAG XH Part Real"
 {
     PageType = ListPart;
     SourceTable = "LT SF Day Row";
@@ -1260,7 +1262,7 @@ page 57023 "PAG XH Part Real"
     end;
 }
 
-pageextension 57023 "PAG XH Part Real Ext" extends "PAG XH Part Real"
+pageextension 67691 "PAG XH Part Real Ext" extends "PAG XH Part Real"
 {
     layout
     {
@@ -1296,7 +1298,7 @@ pageextension 57023 "PAG XH Part Real Ext" extends "PAG XH Part Real"
 }
 
 // Host NoExt: no part page extension.
-page 57030 "PAG XH Host NoExt"
+page 67698 "PAG XH Host NoExt"
 {
     PageType = ListPlus;
     SourceTable = "LT SF Day Host";
@@ -1336,7 +1338,7 @@ page 57030 "PAG XH Host NoExt"
         RefillCode: Enum "TP FL Wide Day Refill Code";
 }
 
-pageextension 57030 "PAG XH Host NoExt Ext" extends "PAG XH Host NoExt"
+pageextension 67698 "PAG XH Host NoExt Ext" extends "PAG XH Host NoExt"
 {
     layout
     {
@@ -1359,7 +1361,7 @@ pageextension 57030 "PAG XH Host NoExt Ext" extends "PAG XH Host NoExt"
 }
 
 // Host Ctl: the measured part extension: an added variable field and OnAfterGetRecord.
-page 57031 "PAG XH Host Ctl"
+page 67699 "PAG XH Host Ctl"
 {
     PageType = ListPlus;
     SourceTable = "LT SF Day Host";
@@ -1399,7 +1401,7 @@ page 57031 "PAG XH Host Ctl"
         RefillCode: Enum "TP FL Wide Day Refill Code";
 }
 
-pageextension 57031 "PAG XH Host Ctl Ext" extends "PAG XH Host Ctl"
+pageextension 67699 "PAG XH Host Ctl Ext" extends "PAG XH Host Ctl"
 {
     layout
     {
@@ -1422,7 +1424,7 @@ pageextension 57031 "PAG XH Host Ctl Ext" extends "PAG XH Host Ctl"
 }
 
 // Host Open: Ctl + OnOpenPage of the part extension sets the Boolean.
-page 57032 "PAG XH Host Open"
+page 67700 "PAG XH Host Open"
 {
     PageType = ListPlus;
     SourceTable = "LT SF Day Host";
@@ -1462,7 +1464,7 @@ page 57032 "PAG XH Host Open"
         RefillCode: Enum "TP FL Wide Day Refill Code";
 }
 
-pageextension 57032 "PAG XH Host Open Ext" extends "PAG XH Host Open"
+pageextension 67700 "PAG XH Host Open Ext" extends "PAG XH Host Open"
 {
     layout
     {
@@ -1485,7 +1487,7 @@ pageextension 57032 "PAG XH Host Open Ext" extends "PAG XH Host Open"
 }
 
 // Host Guard: Ctl + OnOpenPage + OnAfterGetRecord exits unless the Boolean.
-page 57033 "PAG XH Host Guard"
+page 67701 "PAG XH Host Guard"
 {
     PageType = ListPlus;
     SourceTable = "LT SF Day Host";
@@ -1525,7 +1527,7 @@ page 57033 "PAG XH Host Guard"
         RefillCode: Enum "TP FL Wide Day Refill Code";
 }
 
-pageextension 57033 "PAG XH Host Guard Ext" extends "PAG XH Host Guard"
+pageextension 67701 "PAG XH Host Guard Ext" extends "PAG XH Host Guard"
 {
     layout
     {
@@ -1548,7 +1550,7 @@ pageextension 57033 "PAG XH Host Guard Ext" extends "PAG XH Host Guard"
 }
 
 // Host GuardOff: Ctl + OnAfterGetRecord exits unless the Boolean, never set.
-page 57034 "PAG XH Host GuardOff"
+page 67702 "PAG XH Host GuardOff"
 {
     PageType = ListPlus;
     SourceTable = "LT SF Day Host";
@@ -1588,7 +1590,7 @@ page 57034 "PAG XH Host GuardOff"
         RefillCode: Enum "TP FL Wide Day Refill Code";
 }
 
-pageextension 57034 "PAG XH Host GuardOff Ext" extends "PAG XH Host GuardOff"
+pageextension 67702 "PAG XH Host GuardOff Ext" extends "PAG XH Host GuardOff"
 {
     layout
     {
@@ -1611,7 +1613,7 @@ pageextension 57034 "PAG XH Host GuardOff Ext" extends "PAG XH Host GuardOff"
 }
 
 // Host ModHide: Ctl + modify(Day) Visible = Boolean, never set.
-page 57035 "PAG XH Host ModHide"
+page 67703 "PAG XH Host ModHide"
 {
     PageType = ListPlus;
     SourceTable = "LT SF Day Host";
@@ -1651,7 +1653,7 @@ page 57035 "PAG XH Host ModHide"
         RefillCode: Enum "TP FL Wide Day Refill Code";
 }
 
-pageextension 57035 "PAG XH Host ModHide Ext" extends "PAG XH Host ModHide"
+pageextension 67703 "PAG XH Host ModHide Ext" extends "PAG XH Host ModHide"
 {
     layout
     {
@@ -1674,7 +1676,7 @@ pageextension 57035 "PAG XH Host ModHide Ext" extends "PAG XH Host ModHide"
 }
 
 // Host ModShow: Ctl + modify(Day) Visible = Boolean, set by OnOpenPage.
-page 57036 "PAG XH Host ModShow"
+page 67704 "PAG XH Host ModShow"
 {
     PageType = ListPlus;
     SourceTable = "LT SF Day Host";
@@ -1714,7 +1716,7 @@ page 57036 "PAG XH Host ModShow"
         RefillCode: Enum "TP FL Wide Day Refill Code";
 }
 
-pageextension 57036 "PAG XH Host ModShow Ext" extends "PAG XH Host ModShow"
+pageextension 67704 "PAG XH Host ModShow Ext" extends "PAG XH Host ModShow"
 {
     layout
     {
@@ -1737,7 +1739,7 @@ pageextension 57036 "PAG XH Host ModShow Ext" extends "PAG XH Host ModShow"
 }
 
 // Host VarHide: Ctl + added variable field Visible = Boolean, never set.
-page 57037 "PAG XH Host VarHide"
+page 67705 "PAG XH Host VarHide"
 {
     PageType = ListPlus;
     SourceTable = "LT SF Day Host";
@@ -1777,7 +1779,7 @@ page 57037 "PAG XH Host VarHide"
         RefillCode: Enum "TP FL Wide Day Refill Code";
 }
 
-pageextension 57037 "PAG XH Host VarHide Ext" extends "PAG XH Host VarHide"
+pageextension 67705 "PAG XH Host VarHide Ext" extends "PAG XH Host VarHide"
 {
     layout
     {
@@ -1800,7 +1802,7 @@ pageextension 57037 "PAG XH Host VarHide Ext" extends "PAG XH Host VarHide"
 }
 
 // Host VarShow: Ctl + added variable field Visible = Boolean, set by OnOpenPage.
-page 57038 "PAG XH Host VarShow"
+page 67706 "PAG XH Host VarShow"
 {
     PageType = ListPlus;
     SourceTable = "LT SF Day Host";
@@ -1840,7 +1842,7 @@ page 57038 "PAG XH Host VarShow"
         RefillCode: Enum "TP FL Wide Day Refill Code";
 }
 
-pageextension 57038 "PAG XH Host VarShow Ext" extends "PAG XH Host VarShow"
+pageextension 67706 "PAG XH Host VarShow Ext" extends "PAG XH Host VarShow"
 {
     layout
     {
@@ -1863,7 +1865,7 @@ pageextension 57038 "PAG XH Host VarShow Ext" extends "PAG XH Host VarShow"
 }
 
 // Host RecFld: Ctl + an added field bound to a Rec field.
-page 57039 "PAG XH Host RecFld"
+page 67707 "PAG XH Host RecFld"
 {
     PageType = ListPlus;
     SourceTable = "LT SF Day Host";
@@ -1903,7 +1905,7 @@ page 57039 "PAG XH Host RecFld"
         RefillCode: Enum "TP FL Wide Day Refill Code";
 }
 
-pageextension 57039 "PAG XH Host RecFld Ext" extends "PAG XH Host RecFld"
+pageextension 67707 "PAG XH Host RecFld Ext" extends "PAG XH Host RecFld"
 {
     layout
     {
@@ -1926,7 +1928,7 @@ pageextension 57039 "PAG XH Host RecFld Ext" extends "PAG XH Host RecFld"
 }
 
 // Host RecShow: Ctl + an added Rec field Visible = Boolean, set by OnOpenPage.
-page 57040 "PAG XH Host RecShow"
+page 67708 "PAG XH Host RecShow"
 {
     PageType = ListPlus;
     SourceTable = "LT SF Day Host";
@@ -1966,7 +1968,7 @@ page 57040 "PAG XH Host RecShow"
         RefillCode: Enum "TP FL Wide Day Refill Code";
 }
 
-pageextension 57040 "PAG XH Host RecShow Ext" extends "PAG XH Host RecShow"
+pageextension 67708 "PAG XH Host RecShow Ext" extends "PAG XH Host RecShow"
 {
     layout
     {
@@ -1989,7 +1991,7 @@ pageextension 57040 "PAG XH Host RecShow Ext" extends "PAG XH Host RecShow"
 }
 
 // Host BaseOpenPart: Ctl + the part itself has OnOpenPage.
-page 57041 "PAG XH Host BaseOpenPart"
+page 67709 "PAG XH Host BaseOpenPart"
 {
     PageType = ListPlus;
     SourceTable = "LT SF Day Host";
@@ -2029,7 +2031,7 @@ page 57041 "PAG XH Host BaseOpenPart"
         RefillCode: Enum "TP FL Wide Day Refill Code";
 }
 
-pageextension 57041 "PAG XH Host BaseOpenPart Ext" extends "PAG XH Host BaseOpenPart"
+pageextension 67709 "PAG XH Host BaseOpenPart Ext" extends "PAG XH Host BaseOpenPart"
 {
     layout
     {
@@ -2052,7 +2054,7 @@ pageextension 57041 "PAG XH Host BaseOpenPart Ext" extends "PAG XH Host BaseOpen
 }
 
 // Host All: all part extension facts together.
-page 57042 "PAG XH Host All"
+page 67710 "PAG XH Host All"
 {
     PageType = ListPlus;
     SourceTable = "LT SF Day Host";
@@ -2092,7 +2094,7 @@ page 57042 "PAG XH Host All"
         RefillCode: Enum "TP FL Wide Day Refill Code";
 }
 
-pageextension 57042 "PAG XH Host All Ext" extends "PAG XH Host All"
+pageextension 67710 "PAG XH Host All Ext" extends "PAG XH Host All"
 {
     layout
     {
@@ -2115,7 +2117,7 @@ pageextension 57042 "PAG XH Host All Ext" extends "PAG XH Host All"
 }
 
 // Host Real: all facts together and base OnOpenPage on part and host.
-page 57043 "PAG XH Host Real"
+page 67711 "PAG XH Host Real"
 {
     PageType = ListPlus;
     SourceTable = "LT SF Day Host";
@@ -2161,7 +2163,7 @@ page 57043 "PAG XH Host Real"
         Walker: Codeunit "PAG XH Walker";
 }
 
-pageextension 57043 "PAG XH Host Real Ext" extends "PAG XH Host Real"
+pageextension 67711 "PAG XH Host Real Ext" extends "PAG XH Host Real"
 {
     layout
     {
@@ -2205,7 +2207,7 @@ pageextension 57043 "PAG XH Host Real Ext" extends "PAG XH Host Real"
 }
 
 // Host BaseOpenHost: Ctl + the host itself has OnOpenPage.
-page 57044 "PAG XH Host BaseOpenHost"
+page 67712 "PAG XH Host BaseOpenHost"
 {
     PageType = ListPlus;
     SourceTable = "LT SF Day Host";
@@ -2251,7 +2253,7 @@ page 57044 "PAG XH Host BaseOpenHost"
         Walker: Codeunit "PAG XH Walker";
 }
 
-pageextension 57044 "PAG XH Host BaseOpenHost Ext" extends "PAG XH Host BaseOpenHost"
+pageextension 67712 "PAG XH Host BaseOpenHost Ext" extends "PAG XH Host BaseOpenHost"
 {
     layout
     {
@@ -2274,7 +2276,7 @@ pageextension 57044 "PAG XH Host BaseOpenHost Ext" extends "PAG XH Host BaseOpen
 }
 
 // Host HostRead: Ctl + host extension OnAfterGetRecord.
-page 57045 "PAG XH Host HostRead"
+page 67713 "PAG XH Host HostRead"
 {
     PageType = ListPlus;
     SourceTable = "LT SF Day Host";
@@ -2314,7 +2316,7 @@ page 57045 "PAG XH Host HostRead"
         RefillCode: Enum "TP FL Wide Day Refill Code";
 }
 
-pageextension 57045 "PAG XH Host HostRead Ext" extends "PAG XH Host HostRead"
+pageextension 67713 "PAG XH Host HostRead Ext" extends "PAG XH Host HostRead"
 {
     layout
     {
@@ -2342,7 +2344,7 @@ pageextension 57045 "PAG XH Host HostRead Ext" extends "PAG XH Host HostRead"
 }
 
 // Host HostOpen: Ctl + host extension OnOpenPage.
-page 57046 "PAG XH Host HostOpen"
+page 67714 "PAG XH Host HostOpen"
 {
     PageType = ListPlus;
     SourceTable = "LT SF Day Host";
@@ -2382,7 +2384,7 @@ page 57046 "PAG XH Host HostOpen"
         RefillCode: Enum "TP FL Wide Day Refill Code";
 }
 
-pageextension 57046 "PAG XH Host HostOpen Ext" extends "PAG XH Host HostOpen"
+pageextension 67714 "PAG XH Host HostOpen Ext" extends "PAG XH Host HostOpen"
 {
     layout
     {
@@ -2410,7 +2412,7 @@ pageextension 57046 "PAG XH Host HostOpen Ext" extends "PAG XH Host HostOpen"
 }
 
 // Host SideIdle: Ctl + host extension adds a shown second part nothing calls.
-page 57047 "PAG XH Host SideIdle"
+page 67715 "PAG XH Host SideIdle"
 {
     PageType = ListPlus;
     SourceTable = "LT SF Day Host";
@@ -2450,7 +2452,7 @@ page 57047 "PAG XH Host SideIdle"
         RefillCode: Enum "TP FL Wide Day Refill Code";
 }
 
-pageextension 57047 "PAG XH Host SideIdle Ext" extends "PAG XH Host SideIdle"
+pageextension 67715 "PAG XH Host SideIdle Ext" extends "PAG XH Host SideIdle"
 {
     layout
     {
@@ -2487,8 +2489,8 @@ pageextension 57047 "PAG XH Host SideIdle Ext" extends "PAG XH Host SideIdle"
         ShowSide: Boolean;
 }
 
-// Host SideCall: Ctl + OnAfterValidate calls the shown added part, which asks nothing.
-page 57048 "PAG XH Host SideCall"
+// Host SideCall: OnAfterValidate calls the shown added part, which asks nothing. Its one-fact control is SideIdle.
+page 67716 "PAG XH Host SideCall"
 {
     PageType = ListPlus;
     SourceTable = "LT SF Day Host";
@@ -2528,7 +2530,7 @@ page 57048 "PAG XH Host SideCall"
         RefillCode: Enum "TP FL Wide Day Refill Code";
 }
 
-pageextension 57048 "PAG XH Host SideCall Ext" extends "PAG XH Host SideCall"
+pageextension 67716 "PAG XH Host SideCall Ext" extends "PAG XH Host SideCall"
 {
     layout
     {
@@ -2566,8 +2568,8 @@ pageextension 57048 "PAG XH Host SideCall Ext" extends "PAG XH Host SideCall"
         ShowSide: Boolean;
 }
 
-// Host SideUpd: Ctl + OnAfterValidate calls the shown added part, which asks CurrPage.Update(false).
-page 57049 "PAG XH Host SideUpd"
+// Host SideUpd: OnAfterValidate calls the shown added part, which asks CurrPage.Update(false). Its one-fact control is SideCall.
+page 67717 "PAG XH Host SideUpd"
 {
     PageType = ListPlus;
     SourceTable = "LT SF Day Host";
@@ -2607,7 +2609,7 @@ page 57049 "PAG XH Host SideUpd"
         RefillCode: Enum "TP FL Wide Day Refill Code";
 }
 
-pageextension 57049 "PAG XH Host SideUpd Ext" extends "PAG XH Host SideUpd"
+pageextension 67717 "PAG XH Host SideUpd Ext" extends "PAG XH Host SideUpd"
 {
     layout
     {
@@ -2645,8 +2647,8 @@ pageextension 57049 "PAG XH Host SideUpd Ext" extends "PAG XH Host SideUpd"
         ShowSide: Boolean;
 }
 
-// Host SideHid: Ctl + OnAfterValidate calls the hidden added part, which asks CurrPage.Update(false).
-page 57050 "PAG XH Host SideHid"
+// Host SideHid: OnAfterValidate calls the hidden added part, which asks CurrPage.Update(false). Its one-fact control is SideUpd.
+page 67718 "PAG XH Host SideHid"
 {
     PageType = ListPlus;
     SourceTable = "LT SF Day Host";
@@ -2686,7 +2688,7 @@ page 57050 "PAG XH Host SideHid"
         RefillCode: Enum "TP FL Wide Day Refill Code";
 }
 
-pageextension 57050 "PAG XH Host SideHid Ext" extends "PAG XH Host SideHid"
+pageextension 67718 "PAG XH Host SideHid Ext" extends "PAG XH Host SideHid"
 {
     layout
     {
@@ -2725,7 +2727,7 @@ pageextension 57050 "PAG XH Host SideHid Ext" extends "PAG XH Host SideHid"
 }
 
 // Host AllCall: all extension facts, the added part asks nothing.
-page 57051 "PAG XH Host AllCall"
+page 67719 "PAG XH Host AllCall"
 {
     PageType = ListPlus;
     SourceTable = "LT SF Day Host";
@@ -2765,7 +2767,7 @@ page 57051 "PAG XH Host AllCall"
         RefillCode: Enum "TP FL Wide Day Refill Code";
 }
 
-pageextension 57051 "PAG XH Host AllCall Ext" extends "PAG XH Host AllCall"
+pageextension 67719 "PAG XH Host AllCall Ext" extends "PAG XH Host AllCall"
 {
     layout
     {
@@ -2809,7 +2811,7 @@ pageextension 57051 "PAG XH Host AllCall Ext" extends "PAG XH Host AllCall"
 }
 
 // Host AllUpd: all extension facts, the added part asks CurrPage.Update(false).
-page 57052 "PAG XH Host AllUpd"
+page 67720 "PAG XH Host AllUpd"
 {
     PageType = ListPlus;
     SourceTable = "LT SF Day Host";
@@ -2849,7 +2851,7 @@ page 57052 "PAG XH Host AllUpd"
         RefillCode: Enum "TP FL Wide Day Refill Code";
 }
 
-pageextension 57052 "PAG XH Host AllUpd Ext" extends "PAG XH Host AllUpd"
+pageextension 67720 "PAG XH Host AllUpd Ext" extends "PAG XH Host AllUpd"
 {
     layout
     {
@@ -2893,7 +2895,7 @@ pageextension 57052 "PAG XH Host AllUpd Ext" extends "PAG XH Host AllUpd"
 }
 
 // Runs a host from a codeunit, not from the test procedure.
-codeunit 57001 "PAG XH Opener"
+codeunit 69219 "PAG XH Opener"
 {
     procedure OpenReal(var HostRow: Record "LT SF Day Host")
     begin
@@ -2916,7 +2918,7 @@ codeunit 57001 "PAG XH Opener"
     end;
 }
 
-codeunit 57002 "PAG XH Tests"
+codeunit 69220 "PAG XH Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -2949,6 +2951,7 @@ codeunit 57002 "PAG XH Tests"
     [HandlerFunctions('NoExtHandler')]
     procedure NoPartExtension_PartRefillsAndMoves()
     // CELL NoExt: no part page extension.
+    // CLAIM: without a part page extension, the part refills after the SetValue and moves as the measured cell does.
     var
         HostRow: Record "LT SF Day Host";
     begin
@@ -2962,6 +2965,7 @@ codeunit 57002 "PAG XH Tests"
     [HandlerFunctions('CtlHandler')]
     procedure ExtAddedVariableField_PartRefillsAndMoves()
     // CELL Ctl: the measured part extension: an added variable field and OnAfterGetRecord.
+    // CLAIM: with a part page extension that adds a variable field and OnAfterGetRecord, the part refills after the SetValue and moves as the measured cell does.
     var
         HostRow: Record "LT SF Day Host";
     begin
@@ -2975,6 +2979,7 @@ codeunit 57002 "PAG XH Tests"
     [HandlerFunctions('OpenHandler')]
     procedure ExtOnOpenPage_PartRefillsAndMoves()
     // CELL Open: Ctl + OnOpenPage of the part extension sets the Boolean.
+    // CLAIM: an OnOpenPage of the part page extension that sets a Boolean runs at the open, and the part refills after the SetValue and moves as the measured cell does.
     var
         HostRow: Record "LT SF Day Host";
     begin
@@ -2988,6 +2993,7 @@ codeunit 57002 "PAG XH Tests"
     [HandlerFunctions('GuardHandler')]
     procedure ExtGuardedRead_PartRefillsAndMoves()
     // CELL Guard: Ctl + OnOpenPage + OnAfterGetRecord exits unless the Boolean.
+    // CLAIM: with OnAfterGetRecord of the part page extension guarded by a Boolean that OnOpenPage set, the part refills after the SetValue and moves as the measured cell does.
     var
         HostRow: Record "LT SF Day Host";
     begin
@@ -3001,6 +3007,7 @@ codeunit 57002 "PAG XH Tests"
     [HandlerFunctions('GuardOffHandler')]
     procedure ExtGuardNeverSet_PartRefillsAndFieldStaysZero()
     // CELL GuardOff: Ctl + OnAfterGetRecord exits unless the Boolean, never set.
+    // CLAIM: with the guard never set, the part refills and moves all the same, the extension logs no read and its field stays 0.00.
     var
         HostRow: Record "LT SF Day Host";
     begin
@@ -3014,6 +3021,7 @@ codeunit 57002 "PAG XH Tests"
     [HandlerFunctions('ModHideHandler')]
     procedure ExtModifyHidesBaseControl_PartRefillsAndMoves()
     // CELL ModHide: Ctl + modify(Day) Visible = Boolean, never set.
+    // CLAIM: a base control that modify() hides by a Boolean answers Visible() = No, and the part refills after the SetValue and moves as the measured cell does.
     var
         HostRow: Record "LT SF Day Host";
     begin
@@ -3027,6 +3035,7 @@ codeunit 57002 "PAG XH Tests"
     [HandlerFunctions('ModShowHandler')]
     procedure ExtModifyShowsBaseControl_PartRefillsAndMoves()
     // CELL ModShow: Ctl + modify(Day) Visible = Boolean, set by OnOpenPage.
+    // CLAIM: a base control that modify() shows by a Boolean answers Visible() = Yes, and the part refills after the SetValue and moves as the measured cell does.
     var
         HostRow: Record "LT SF Day Host";
     begin
@@ -3040,6 +3049,7 @@ codeunit 57002 "PAG XH Tests"
     [HandlerFunctions('VarHideHandler')]
     procedure ExtHiddenVariableField_PartRefillsAndMoves()
     // CELL VarHide: Ctl + added variable field Visible = Boolean, never set.
+    // CLAIM: an added variable field hidden by a Boolean answers Visible() = No, and the part refills after the SetValue and moves as the measured cell does.
     var
         HostRow: Record "LT SF Day Host";
     begin
@@ -3053,6 +3063,7 @@ codeunit 57002 "PAG XH Tests"
     [HandlerFunctions('VarShowHandler')]
     procedure ExtShownVariableField_PartRefillsAndMoves()
     // CELL VarShow: Ctl + added variable field Visible = Boolean, set by OnOpenPage.
+    // CLAIM: an added variable field shown by a Boolean answers Visible() = Yes, and the part refills after the SetValue and moves as the measured cell does.
     var
         HostRow: Record "LT SF Day Host";
     begin
@@ -3066,6 +3077,7 @@ codeunit 57002 "PAG XH Tests"
     [HandlerFunctions('RecFldHandler')]
     procedure ExtRecField_PartRefillsAndMoves()
     // CELL RecFld: Ctl + an added field bound to a Rec field.
+    // CLAIM: with an added field bound to a Rec field, the part refills after the SetValue and moves as the measured cell does.
     var
         HostRow: Record "LT SF Day Host";
     begin
@@ -3079,6 +3091,7 @@ codeunit 57002 "PAG XH Tests"
     [HandlerFunctions('RecShowHandler')]
     procedure ExtShownRecField_PartRefillsAndMoves()
     // CELL RecShow: Ctl + an added Rec field Visible = Boolean, set by OnOpenPage.
+    // CLAIM: with an added Rec field shown by a Boolean, the part refills after the SetValue and moves as the measured cell does.
     var
         HostRow: Record "LT SF Day Host";
     begin
@@ -3092,6 +3105,7 @@ codeunit 57002 "PAG XH Tests"
     [HandlerFunctions('BaseOpenPartHandler')]
     procedure PartOnOpenPage_PartRefillsAndMoves()
     // CELL BaseOpenPart: Ctl + the part itself has OnOpenPage.
+    // CLAIM: an OnOpenPage of the part itself runs at the open, and the part refills after the SetValue and moves as the measured cell does.
     var
         HostRow: Record "LT SF Day Host";
     begin
@@ -3105,6 +3119,7 @@ codeunit 57002 "PAG XH Tests"
     [HandlerFunctions('AllHandler')]
     procedure AllPartExtensionFacts_PartRefillsAndMoves()
     // CELL All: all part extension facts together.
+    // CLAIM: with all part page extension facts together, the part refills after the SetValue and moves as the measured cell does.
     var
         HostRow: Record "LT SF Day Host";
     begin
@@ -3118,6 +3133,7 @@ codeunit 57002 "PAG XH Tests"
     [HandlerFunctions('RealHandler')]
     procedure AllFactsAndOwnOnOpenPage_PartRefillsAndMoves()
     // CELL Real: all facts together and base OnOpenPage on part and host.
+    // CLAIM: with all the facts together and the OnOpenPage of part and host, the part refills after the SetValue and moves as the measured cell does.
     var
         HostRow: Record "LT SF Day Host";
         Opener: Codeunit "PAG XH Opener";
@@ -3132,6 +3148,7 @@ codeunit 57002 "PAG XH Tests"
     [HandlerFunctions('BaseOpenHostHandler')]
     procedure HostOnOpenPage_PartRefillsAndMoves()
     // CELL BaseOpenHost: Ctl + the host itself has OnOpenPage.
+    // CLAIM: an OnOpenPage of the host itself runs at the open, and the part refills after the SetValue and moves as the measured cell does.
     var
         HostRow: Record "LT SF Day Host";
     begin
@@ -3145,6 +3162,7 @@ codeunit 57002 "PAG XH Tests"
     [HandlerFunctions('HostReadHandler')]
     procedure HostExtOnAfterGetRecord_PartRefillsAndMoves()
     // CELL HostRead: Ctl + host extension OnAfterGetRecord.
+    // CLAIM: OnAfterGetRecord of the host page extension runs after the host's own call of the part at the open, and the part refills after the SetValue and moves as the measured cell does.
     var
         HostRow: Record "LT SF Day Host";
     begin
@@ -3158,6 +3176,7 @@ codeunit 57002 "PAG XH Tests"
     [HandlerFunctions('HostOpenHandler')]
     procedure HostExtOnOpenPage_PartRefillsAndMoves()
     // CELL HostOpen: Ctl + host extension OnOpenPage.
+    // CLAIM: an OnOpenPage of the host page extension runs at the open, and the part refills after the SetValue and moves as the measured cell does.
     var
         HostRow: Record "LT SF Day Host";
     begin
@@ -3171,6 +3190,7 @@ codeunit 57002 "PAG XH Tests"
     [HandlerFunctions('SideIdleHandler')]
     procedure HostExtAddsUncalledPart_PartRefillsAndMoves()
     // CELL SideIdle: Ctl + host extension adds a shown second part nothing calls. Its one-fact control is HostOpen: the host extension has OnOpenPage in both.
+    // CLAIM: with a second part added by the host page extension that nothing calls, the part refills after the SetValue and moves as the measured cell does.
     var
         HostRow: Record "LT SF Day Host";
     begin
@@ -3184,6 +3204,7 @@ codeunit 57002 "PAG XH Tests"
     [HandlerFunctions('SideCallHandler')]
     procedure ValidateCallsAddedPart_PartRefillsAndMoves()
     // CELL SideCall: OnAfterValidate calls the shown added part, which asks nothing. Its one-fact control is SideIdle.
+    // CLAIM: with OnAfterValidate calling the added part, which asks no Update, the part refills after the SetValue and moves as the measured cell does.
     var
         HostRow: Record "LT SF Day Host";
     begin
@@ -3197,6 +3218,7 @@ codeunit 57002 "PAG XH Tests"
     [HandlerFunctions('SideUpdHandler')]
     procedure AddedPartAsksUpdate_PartRefillsAndMoves()
     // CELL SideUpd: OnAfterValidate calls the shown added part, which asks CurrPage.Update(false). Its one-fact control is SideCall.
+    // CLAIM: an added part asking CurrPage.Update(false) from OnAfterValidate does not change the refill: the part refills after the SetValue and moves as the measured cell does.
     var
         HostRow: Record "LT SF Day Host";
     begin
@@ -3210,6 +3232,7 @@ codeunit 57002 "PAG XH Tests"
     [HandlerFunctions('SideHidHandler')]
     procedure HiddenAddedPartAsksUpdate_PartRefillsAndMoves()
     // CELL SideHid: OnAfterValidate calls the hidden added part, which asks CurrPage.Update(false). Its one-fact control is SideUpd.
+    // CLAIM: a hidden added part asking CurrPage.Update(false) from OnAfterValidate does not change the refill: the part refills after the SetValue and moves as the measured cell does.
     var
         HostRow: Record "LT SF Day Host";
     begin
@@ -3223,6 +3246,7 @@ codeunit 57002 "PAG XH Tests"
     [HandlerFunctions('CuRouteHandler')]
     procedure HostRunFromCodeunit_PartRefillsAndMoves()
     // CELL CuRoute: Ctl, the host run by Page.RunModal from a codeunit.
+    // CLAIM: with the host run by Page.RunModal from a codeunit, the part refills after the SetValue and moves as the measured cell does.
     var
         HostRow: Record "LT SF Day Host";
         Opener: Codeunit "PAG XH Opener";
@@ -3237,6 +3261,7 @@ codeunit 57002 "PAG XH Tests"
     [HandlerFunctions('AllCallHandler')]
     procedure AllExtensionFacts_PartRefillsAndMoves()
     // CELL AllCall: all extension facts, the added part asks nothing.
+    // CLAIM: with all extension facts, the added part asking nothing, the part refills after the SetValue and moves as the measured cell does.
     var
         HostRow: Record "LT SF Day Host";
         Opener: Codeunit "PAG XH Opener";
@@ -3251,6 +3276,7 @@ codeunit 57002 "PAG XH Tests"
     [HandlerFunctions('AllUpdHandler')]
     procedure AllExtensionFactsAndSecondUpdate_PartRefillsAndMoves()
     // CELL AllUpd: all extension facts, the added part asks CurrPage.Update(false).
+    // CLAIM: with all extension facts, the added part asking CurrPage.Update(false), the part refills after the SetValue and moves as the measured cell does.
     var
         HostRow: Record "LT SF Day Host";
         Opener: Codeunit "PAG XH Opener";
