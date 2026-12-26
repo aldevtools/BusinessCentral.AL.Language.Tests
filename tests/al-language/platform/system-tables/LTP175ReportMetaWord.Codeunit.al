@@ -2,7 +2,7 @@
 // Scope: in-scope
 // Fixtures used: Probe Observer (codeunit 69160), LT P175 Meta Helper (71578), layout file ./ProbeRlLayout.docx of the app root
 // Probe: written against a local BC 29.0.54011.55816 service tier; every literal asserted below is what that tier produced. Other BC versions are checked by the corpus CI matrix.
-// RISKY (own file): the Word layout file ProbeRlLayout.docx is referenced like in record/TestEventSubscriptionColumnsReportLayoutListContracts.al; if the file is not
+// RISKY (own file): the Word layout file ProbeRlLayout.docx is referenced like in platform/system-tables/TestEventSubscriptionColumnsReportLayoutListContracts.al; if the file is not
 // present at compile time this file is dropped.
 // Facts: every column of Report Metadata (2000000139) for a report whose default layout is a Word layout (WordMergeDataItem set), and its Report Layout List rows.
 // BC versions: 29 (27 and 28 by CI)

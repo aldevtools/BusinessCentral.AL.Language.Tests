@@ -6,7 +6,7 @@
 // Probe: a TestPage opened with OpenNew on a host whose part has NO link (no SubPageLink, no SubPageView): does the first
 //   Visible() or Editable() of the part insert the new, unsaved host, as it does for a field-linked part on a Card or Document
 //   host (PartLineBeforeHostKey.al R6920_*_OpenNew_*: `visible_log = [H.OnInsert:]`)? Found while measuring al-runner issue
-//   10400 (pages/extensions/ModifyVariableControlPartReads.al, ModifyVariableControl_AfterPartReads_ListPlus_OpenNew_*: a
+//   10400 (datatypes/testpage/openedit/ModifyVariableControlPartReads.al, ModifyVariableControl_AfterPartReads_ListPlus_OpenNew_*: a
 //   ListPlus host whose parts have no link holds one more row right after a single part read).
 //   Cells, each on an empty host table and an empty lines table, then Close: a ListPlus, a Card and a Document host, each with
 //   one ListPart over the lines table that has no link: Visible() of the part, Editable() of the part (ListPlus only), and, as

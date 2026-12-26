@@ -77,6 +77,24 @@ codeunit 61183 "LT Y8 XA Install"
     end;
 }
 
+// The order in which the install trigger and the install subscribers of codeunit 61376 run (al-runner pull request 11291):
+// the subscriber names lie around the trigger's own name. Read by the Install Session app.
+table 61376 "LT Y79 XA Order"
+{
+    DataClassification = SystemMetadata;
+    DataPerCompany = false;
+
+    fields
+    {
+        field(1; "Entry No."; Integer) { AutoIncrement = true; }
+        field(2; Company; Text[30]) { }
+        field(3; Part; Text[10]) { }
+        field(4; Tag; Text[30]) { }
+    }
+
+    keys { key(PK; "Entry No.") { Clustered = true; } }
+}
+
 // Writer Y79 (al-runner issues 6644 and 6755): the install code of A runs the probe of A's hub 61372, per database and per company (see
 // tests/al-language-xapp-a/Y79XaObjects.al). Install code must never fail: every write is `if Insert(true) then;`, the Upgrade Tag calls only read.
 codeunit 61376 "LT Y79 XA Install"
@@ -88,6 +106,7 @@ codeunit 61376 "LT Y79 XA Install"
         Hub: Codeunit "LT Y79 XA Hub";
     begin
         Hub.Probe('A', 'db');
+        Note('bothdb', 'trigger');
     end;
 
     trigger OnInstallAppPerCompany()
@@ -95,6 +114,65 @@ codeunit 61376 "LT Y79 XA Install"
         Hub: Codeunit "LT Y79 XA Hub";
     begin
         Hub.Probe('A', 'co');
+        Note('both', 'trigger');
+    end;
+
+    [EventSubscriber(ObjectType::Codeunit, Codeunit::"Extension Triggers", 'OnInstallAppPerCompany', '', false, false)]
+    local procedure Zebra()
+    begin
+        Note('both', 'Zebra');
+    end;
+
+    [EventSubscriber(ObjectType::Codeunit, Codeunit::"Extension Triggers", 'OnInstallAppPerCompany', '', false, false)]
+    local procedure OnInstallAppPerCompanz()
+    begin
+        Note('both', 'OnInstallAppPerCompanz');
+    end;
+
+    [EventSubscriber(ObjectType::Codeunit, Codeunit::"Extension Triggers", 'OnInstallAppPerCompany', '', false, false)]
+    local procedure onAlower()
+    begin
+        Note('both', 'onAlower');
+    end;
+
+    [EventSubscriber(ObjectType::Codeunit, Codeunit::"Extension Triggers", 'OnInstallAppPerCompany', '', false, false)]
+    local procedure OnInstallAppPerCompanx()
+    begin
+        Note('both', 'OnInstallAppPerCompanx');
+    end;
+
+    [EventSubscriber(ObjectType::Codeunit, Codeunit::"Extension Triggers", 'OnInstallAppPerCompany', '', false, false)]
+    local procedure Aaron()
+    begin
+        Note('both', 'Aaron');
+    end;
+
+    [EventSubscriber(ObjectType::Codeunit, Codeunit::"Extension Triggers", 'OnInstallAppPerDatabase', '', false, false)]
+    local procedure OnInstallAppPerDatabasf()
+    begin
+        Note('bothdb', 'OnInstallAppPerDatabasf');
+    end;
+
+    [EventSubscriber(ObjectType::Codeunit, Codeunit::"Extension Triggers", 'OnInstallAppPerDatabase', '', false, false)]
+    local procedure OnInstallAppPerDatabasd()
+    begin
+        Note('bothdb', 'OnInstallAppPerDatabasd');
+    end;
+
+    [EventSubscriber(ObjectType::Codeunit, Codeunit::"Extension Triggers", 'OnInstallAppPerDatabase', '', false, false)]
+    local procedure ona()
+    begin
+        Note('bothdb', 'ona');
+    end;
+
+    local procedure Note(Part: Text; Tag: Text)
+    var
+        Log: Record "LT Y79 XA Order";
+    begin
+        Log.Company := CopyStr(CompanyName(), 1, MaxStrLen(Log.Company));
+        Log.Part := CopyStr(Part, 1, MaxStrLen(Log.Part));
+        Log.Tag := CopyStr(Tag, 1, MaxStrLen(Log.Tag));
+        if Log.Insert() then;
     end;
 }
 
