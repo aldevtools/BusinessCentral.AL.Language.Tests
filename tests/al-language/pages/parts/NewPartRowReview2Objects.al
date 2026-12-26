@@ -3,7 +3,7 @@
 // Fixtures of the NPX R2 test codeunits (al-runner 11498, review of runner PR 11658).
 // BC versions: 27, 28, 29
 
-table 59452 "NPX R2 Head"
+table 59601 "NPX R2 Head"
 {
     DataClassification = SystemMetadata;
 
@@ -19,7 +19,7 @@ table 59452 "NPX R2 Head"
     }
 }
 
-table 59453 "NPX R2 Line"
+table 59602 "NPX R2 Line"
 {
     DataClassification = SystemMetadata;
 
@@ -51,7 +51,8 @@ table 59453 "NPX R2 Line"
     end;
 }
 
-codeunit 59452 "NPX R2 Log"
+// singleinstance-shared-on-purpose: one log for the four R2 test codeunits; every test clears it first (Setup).
+codeunit 59600 "NPX R2 Log"
 {
     SingleInstance = true;
 
@@ -113,7 +114,7 @@ codeunit 59452 "NPX R2 Log"
     end;
 }
 
-page 59452 "NPX R2 Lines None"
+page 59600 "NPX R2 Lines None"
 {
     PageType = ListPart;
     SourceTable = "NPX R2 Line";
@@ -190,7 +191,7 @@ page 59452 "NPX R2 Lines None"
     end;
 }
 
-page 59453 "NPX R2 Lines Log"
+page 59601 "NPX R2 Lines Log"
 {
     PageType = ListPart;
     SourceTable = "NPX R2 Line";
@@ -272,7 +273,7 @@ page 59453 "NPX R2 Lines Log"
     end;
 }
 
-page 59454 "NPX R2 Lines Same"
+page 59602 "NPX R2 Lines Same"
 {
     PageType = ListPart;
     SourceTable = "NPX R2 Line";
@@ -355,7 +356,7 @@ page 59454 "NPX R2 Lines Same"
     end;
 }
 
-page 59455 "NPX R2 Lines Change"
+page 59603 "NPX R2 Lines Change"
 {
     PageType = ListPart;
     SourceTable = "NPX R2 Line";
@@ -438,7 +439,7 @@ page 59455 "NPX R2 Lines Change"
     end;
 }
 
-page 59456 "NPX R2 Lines Sub"
+page 59604 "NPX R2 Lines Sub"
 {
     PageType = ListPart;
     SourceTable = "NPX R2 Line";
@@ -515,7 +516,7 @@ page 59456 "NPX R2 Lines Sub"
     end;
 }
 
-page 59457 "NPX R2 Other"
+page 59605 "NPX R2 Other"
 {
     PageType = ListPart;
     SourceTable = "NPX R2 Line";
@@ -549,7 +550,7 @@ page 59457 "NPX R2 Other"
     end;
 }
 
-page 59458 "NPX R2 Other NoAGCR"
+page 59606 "NPX R2 Other NoAGCR"
 {
     PageType = ListPart;
     SourceTable = "NPX R2 Line";
@@ -578,7 +579,7 @@ page 59458 "NPX R2 Other NoAGCR"
     end;
 }
 
-page 59459 "NPX R2 Other Find"
+page 59607 "NPX R2 Other Find"
 {
     PageType = ListPart;
     SourceTable = "NPX R2 Line";
@@ -621,7 +622,7 @@ page 59459 "NPX R2 Other Find"
     end;
 }
 
-page 59460 "NPX R2 Other Next"
+page 59609 "NPX R2 Other Next"
 {
     PageType = ListPart;
     SourceTable = "NPX R2 Line";
@@ -664,7 +665,7 @@ page 59460 "NPX R2 Other Next"
     end;
 }
 
-page 59461 "NPX R2 Box"
+page 59610 "NPX R2 Box"
 {
     PageType = CardPart;
     SourceTable = "NPX R2 Head";
@@ -695,7 +696,7 @@ page 59461 "NPX R2 Box"
     end;
 }
 
-codeunit 59453 "NPX R2 Subscriber"
+codeunit 59601 "NPX R2 Subscriber"
 {
     [EventSubscriber(ObjectType::Page, Page::"NPX R2 Lines Sub", 'OnNewRecordEvent', '', false, false)]
     local procedure OnNewSub(var Rec: Record "NPX R2 Line"; BelowxRec: Boolean; var xRec: Record "NPX R2 Line")
@@ -707,7 +708,7 @@ codeunit 59453 "NPX R2 Subscriber"
     end;
 }
 
-page 59462 "NPX R2 New None"
+page 59611 "NPX R2 New None"
 {
     PageType = Card;
     SourceTable = "NPX R2 Head";
@@ -745,7 +746,7 @@ page 59462 "NPX R2 New None"
     end;
 }
 
-page 59463 "NPX R2 New Log"
+page 59613 "NPX R2 New Log"
 {
     PageType = Card;
     SourceTable = "NPX R2 Head";
@@ -783,7 +784,7 @@ page 59463 "NPX R2 New Log"
     end;
 }
 
-page 59464 "NPX R2 New Same"
+page 59614 "NPX R2 New Same"
 {
     PageType = Card;
     SourceTable = "NPX R2 Head";
@@ -821,7 +822,7 @@ page 59464 "NPX R2 New Same"
     end;
 }
 
-page 59465 "NPX R2 New Change"
+page 59615 "NPX R2 New Change"
 {
     PageType = Card;
     SourceTable = "NPX R2 Head";
@@ -859,7 +860,7 @@ page 59465 "NPX R2 New Change"
     end;
 }
 
-page 59466 "NPX R2 New Sub"
+page 59616 "NPX R2 New Sub"
 {
     PageType = Card;
     SourceTable = "NPX R2 Head";
@@ -897,7 +898,7 @@ page 59466 "NPX R2 New Sub"
     end;
 }
 
-page 59467 "NPX R2 Both Worksheet"
+page 59617 "NPX R2 Both Worksheet"
 {
     PageType = Worksheet;
     SourceTable = "NPX R2 Head";
@@ -949,7 +950,7 @@ page 59467 "NPX R2 Both Worksheet"
     end;
 }
 
-page 59468 "NPX R2 Both List"
+page 59618 "NPX R2 Both List"
 {
     PageType = List;
     SourceTable = "NPX R2 Head";
@@ -1001,7 +1002,7 @@ page 59468 "NPX R2 Both List"
     end;
 }
 
-page 59469 "NPX R2 Both Card"
+page 59619 "NPX R2 Both Card"
 {
     PageType = Card;
     SourceTable = "NPX R2 Head";
@@ -1053,7 +1054,7 @@ page 59469 "NPX R2 Both Card"
     end;
 }
 
-page 59470 "NPX R2 Both Document"
+page 59620 "NPX R2 Both Document"
 {
     PageType = Document;
     SourceTable = "NPX R2 Head";
@@ -1105,7 +1106,7 @@ page 59470 "NPX R2 Both Document"
     end;
 }
 
-page 59471 "NPX R2 Both ListPlus"
+page 59624 "NPX R2 Both ListPlus"
 {
     PageType = ListPlus;
     SourceTable = "NPX R2 Head";
@@ -1157,7 +1158,7 @@ page 59471 "NPX R2 Both ListPlus"
     end;
 }
 
-page 59472 "NPX R2 Sib NoAGCR"
+page 59634 "NPX R2 Sib NoAGCR"
 {
     PageType = Card;
     SourceTable = "NPX R2 Head";
@@ -1208,7 +1209,7 @@ page 59472 "NPX R2 Sib NoAGCR"
     end;
 }
 
-page 59473 "NPX R2 Sib NoAGCRBoth"
+page 59635 "NPX R2 Sib NoAGCRBoth"
 {
     PageType = Card;
     SourceTable = "NPX R2 Head";
@@ -1260,7 +1261,7 @@ page 59473 "NPX R2 Sib NoAGCRBoth"
     end;
 }
 
-page 59474 "NPX R2 Sib Find"
+page 59636 "NPX R2 Sib Find"
 {
     PageType = Card;
     SourceTable = "NPX R2 Head";
@@ -1311,7 +1312,7 @@ page 59474 "NPX R2 Sib Find"
     end;
 }
 
-page 59475 "NPX R2 Sib FindBoth"
+page 59637 "NPX R2 Sib FindBoth"
 {
     PageType = Card;
     SourceTable = "NPX R2 Head";
@@ -1363,7 +1364,7 @@ page 59475 "NPX R2 Sib FindBoth"
     end;
 }
 
-page 59476 "NPX R2 Sib Next"
+page 59638 "NPX R2 Sib Next"
 {
     PageType = Card;
     SourceTable = "NPX R2 Head";
@@ -1414,7 +1415,7 @@ page 59476 "NPX R2 Sib Next"
     end;
 }
 
-page 59477 "NPX R2 Sib NextBoth"
+page 59639 "NPX R2 Sib NextBoth"
 {
     PageType = Card;
     SourceTable = "NPX R2 Head";
@@ -1466,7 +1467,7 @@ page 59477 "NPX R2 Sib NextBoth"
     end;
 }
 
-page 59478 "NPX R2 Single"
+page 59640 "NPX R2 Single"
 {
     PageType = Card;
     SourceTable = "NPX R2 Head";
@@ -1504,7 +1505,7 @@ page 59478 "NPX R2 Single"
     end;
 }
 
-page 59479 "NPX R2 SingleBoth"
+page 59641 "NPX R2 SingleBoth"
 {
     PageType = Card;
     SourceTable = "NPX R2 Head";

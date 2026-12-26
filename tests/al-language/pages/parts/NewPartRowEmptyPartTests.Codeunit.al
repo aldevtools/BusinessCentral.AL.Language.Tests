@@ -4,7 +4,7 @@
 // Probe: measured on a local Business Central 28.5.
 // BC versions: 27, 28, 29
 
-codeunit 59457 "NPX R2 Empty Part Tests"
+codeunit 59605 "NPX R2 Empty Part Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;

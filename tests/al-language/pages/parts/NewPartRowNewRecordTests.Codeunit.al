@@ -5,7 +5,7 @@
 // Probe: measured on a local Business Central 28.5.
 // BC versions: 27, 28, 29
 
-codeunit 59454 "NPX R2 NewRecord Tests"
+codeunit 59602 "NPX R2 NewRecord Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;
