@@ -12,7 +12,7 @@
 //   SingleInstance codeunit "PGA HE Subs" (the first test asserts nothing by design); run alone, the second test fails.
 //   Ways the held page ended: TestPage.Close(), still open at the end of the test, OK of the TestPage, Page.Run with a PageHandler that
 //   does nothing, Page.RunModal with a ModalPageHandler that invokes OK.
-//   Already pinned: pages/parts/HeldSenderPartAccess.al (the held page closed by TestPage.Close(), reached from a FactBox event while
+//   Already pinned: datatypes/testpage/data-type/HeldSenderPartAccess.al (the held page closed by TestPage.Close(), reached from a FactBox event while
 //   another TestPage of the same page opens). Not pinned: the other ways to end the held page, and a different page opening.
 // Observed: whether the other page opens (or the error text and code), and the log (fb-refresh(<row the held part shows>), touch,
 //   held-agcr, other-agcr).
