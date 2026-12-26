@@ -728,7 +728,7 @@ page 99175 "XA HXS ExtVal"
     end;
 }
 
-page 99176 "XA HXS ExtValOpen"
+page 99192 "XA HXS ExtValOpen"
 {
     PageType = Worksheet;
     SourceTable = "XA HXS Line";
@@ -804,7 +804,7 @@ page 99176 "XA HXS ExtValOpen"
     end;
 }
 
-page 99177 "XA HXS RowOwn"
+page 99193 "XA HXS RowOwn"
 {
     PageType = Worksheet;
     SourceTable = "XA HXS Line";
@@ -872,7 +872,7 @@ page 99177 "XA HXS RowOwn"
     end;
 }
 
-page 99178 "XA HXS CurrOwn"
+page 99194 "XA HXS CurrOwn"
 {
     PageType = Worksheet;
     SourceTable = "XA HXS Line";
@@ -940,7 +940,7 @@ page 99178 "XA HXS CurrOwn"
     end;
 }
 
-page 99179 "XA HXS RowExt"
+page 99195 "XA HXS RowExt"
 {
     PageType = Worksheet;
     SourceTable = "XA HXS Line";
@@ -1001,7 +1001,7 @@ page 99179 "XA HXS RowExt"
     }
 }
 
-page 99180 "XA HXS CurrExt"
+page 99196 "XA HXS CurrExt"
 {
     PageType = Worksheet;
     SourceTable = "XA HXS Line";
@@ -1062,7 +1062,7 @@ page 99180 "XA HXS CurrExt"
     }
 }
 
-page 99185 "XA HXS RowNone"
+page 99197 "XA HXS RowNone"
 {
     PageType = Worksheet;
     SourceTable = "XA HXS Line";
