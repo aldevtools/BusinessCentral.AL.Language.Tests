@@ -14,11 +14,12 @@
 //   A    cd6a  54060   -
 //   C    0df0  79964   D, B, A, declared in this order
 //   D    e92b  86540   A
+//   TX T b000  65016   - (TX V 0d00, without a company-open subscriber, depends on it)
 //   SYS  Microsoft's subscriber in System Application, seen through codeunit "System Initialization".
 //
 // Measured with standalone apps that carry these ids and dependencies on BC 27.5, 28.5 and 29.0, both events the same:
 //   Microsoft first; then the apps by app id as text, ascending, each after its dependencies (also taken by id); inside one app by
-//   codeunit id. Publish order, app name, publisher and codeunit id across apps do not decide it.
+//   codeunit id. An app without a subscriber takes part in that walk. Publish order, app name, publisher and codeunit id across apps do not decide it.
 // BC versions: 27 - 29
 
 codeunit 68901 "LT CO App Order Tests"
@@ -70,14 +71,16 @@ codeunit 68901 "LT CO App Order Tests"
     end;
 
     [Test]
+    procedure AppWithoutSubscriberBringsItsDependencyForward()
+    begin
+        // TX V (0d00, no company-open subscriber) depends on TX T (b000). TX T runs at the place of TX V, before X (1a2b).
+        AssertOrder('M61195;TXT;X;', 'the dependency of an app without a subscriber runs at the place of that app');
+    end;
+
+    [Test]
     procedure CodeunitsOfOneAppRunByCodeunitId()
     begin
         AssertOrder('M61195;M61196;', 'inside one app the lower codeunit id runs first');
-    end;
-
-    local procedure FullOrder(): Text
-    begin
-        exit('SYS;A;M61195;M61196;B;D;C;X;S;Y;W;T;');
     end;
 
     // Expected holds some of the tags; the observed order is reduced to the same tags, in both events.
@@ -96,25 +99,17 @@ codeunit 68901 "LT CO App Order Tests"
                 Result += Tag + ';';
     end;
 
-    local procedure Order(EventNo: Integer) Result: Text
+    local procedure Order(EventNo: Integer): Text
     var
-        Cell: Record Integer;
-        Position: Integer;
+        Log: Codeunit "LT CO App Order Log";
     begin
-        for Position := 1 to 20 do begin
-            Cell.Number := -(EventNo * 100 + Position);
-            Codeunit.Run(50293, Cell);
-            if Cell.Number = 0 then
-                exit;
-            Result += TagName(Cell.Number) + ';';
-        end;
+        exit(Log.Order(EventNo));
     end;
 
-    local procedure TagName(Tag: Integer): Text
+    local procedure FullOrder(): Text
     var
-        Names: Text;
+        Log: Codeunit "LT CO App Order Log";
     begin
-        Names := 'SYS;A;M61195;M61196;B;D;C;X;S;Y;W;T';
-        exit(Names.Split(';').Get(Tag));
+        exit(Log.FullOrder());
     end;
 }
