@@ -181,7 +181,7 @@ codeunit 92909 "LT Y47 Validate FieldRef"
         Ok: Boolean;
     begin
         Seed();
-        Log.Take();
+        Log.Reset();
         Source.Get('S');
         Target.Get('T');
         SourceRef.GetTable(Source);
@@ -407,7 +407,7 @@ codeunit 92909 "LT Y47 Validate FieldRef"
         TargetField: FieldRef;
         Ok: Boolean;
     begin
-        Log.Take();
+        Log.Reset();
         Target.Get('T');
         TargetRef.GetTable(Target);
         TargetField := TargetRef.Field(TargetNo);

@@ -29,7 +29,7 @@ codeunit 84110 "LT CA TestPage Tests"
         Row.Amt := RowAmt;
         Row.Txt := RowTxt;
         Row.Insert();
-        Log.Take();
+        Log.Reset();
     end;
 
     local procedure OpenCard(var P: TestPage "LT CA Card"; RowCode: Code[20])

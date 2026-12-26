@@ -1,7 +1,7 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-subscribing-to-events
 //   and https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-global-triggers
 // Scope: in-scope
-// Probe (al-runner issue 8945; tests: tests/al-language/events/platform-triggers/LmLoginMemoShapeTests.al): load-once caches in
+// Probe (al-runner issue 8945; tests: tests/al-language/events/eventsubscriber/LmLoginMemoShapeTests.al): load-once caches in
 //   SingleInstance codeunits of a dependency app (XApp A) that are filled by the trigger setup asks of the session's first writes,
 //   the first of which can come from Microsoft's own login code ("User Login", 9008) or from a partner login subscriber.
 //   - "LT LM XA Ask Log": notes every GlobalTriggerManagement.OnAfterGetDatabaseTableTriggerSetup ask (T<id>) and the markers of the
