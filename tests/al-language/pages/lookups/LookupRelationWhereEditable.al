@@ -184,8 +184,8 @@ codeunit 51331 "ELW Editable Where"
         Line: Record "ELW Line";
         Stored: Text;
     begin
-        if not TryClose(P) then
-            Outcome += ' close ' + GetLastErrorText();
+        // Lookup, Close and the opens are called directly: the card writes its record, which a TryFunction would refuse.
+        P.Close();
         if Line.Get(LineNo) then
             Stored := Line."Unit Code" + '/' + Line."Const Code" + '/' + Line."Filter Code";
         Observer.Observe(TestName, 'outcome=' + Outcome + ' value=' + Value + ' stored=' + Stored + ' list=' + Seen + ' log=' + Log.Joined());
@@ -202,14 +202,11 @@ codeunit 51331 "ELW Editable Where"
     begin
         Initialize();
         Act := 'ok1';
-        if not TryOpenEdit(P) then
-            Outcome := 'open ' + GetLastErrorText() + ',';
+        P.OpenEdit();
         P.GoToKey('LINE');
         ClearLastError();
-        if TryLookupUnit(P) then
-            Outcome += 'ok,'
-        else
-            Outcome += GetLastErrorText() + ',';
+        P."Unit Code".Lookup();
+        Outcome += 'ok,';
         Value := P."Unit Code".Value();
         Finish('Unit_Ok1', P, Outcome, Value, 'LINE');
     end;
@@ -224,14 +221,11 @@ codeunit 51331 "ELW Editable Where"
     begin
         Initialize();
         Act := 'ok2';
-        if not TryOpenEdit(P) then
-            Outcome := 'open ' + GetLastErrorText() + ',';
+        P.OpenEdit();
         P.GoToKey('LINE');
         ClearLastError();
-        if TryLookupUnit(P) then
-            Outcome += 'ok,'
-        else
-            Outcome += GetLastErrorText() + ',';
+        P."Unit Code".Lookup();
+        Outcome += 'ok,';
         Value := P."Unit Code".Value();
         Finish('Unit_Ok2', P, Outcome, Value, 'LINE');
     end;
@@ -246,14 +240,11 @@ codeunit 51331 "ELW Editable Where"
     begin
         Initialize();
         Act := 'cancel';
-        if not TryOpenEdit(P) then
-            Outcome := 'open ' + GetLastErrorText() + ',';
+        P.OpenEdit();
         P.GoToKey('LINE');
         ClearLastError();
-        if TryLookupUnit(P) then
-            Outcome += 'ok,'
-        else
-            Outcome += GetLastErrorText() + ',';
+        P."Unit Code".Lookup();
+        Outcome += 'ok,';
         Value := P."Unit Code".Value();
         Finish('Unit_Cancel', P, Outcome, Value, 'LINE');
     end;
@@ -268,14 +259,11 @@ codeunit 51331 "ELW Editable Where"
     begin
         Initialize();
         Act := 'close';
-        if not TryOpenEdit(P) then
-            Outcome := 'open ' + GetLastErrorText() + ',';
+        P.OpenEdit();
         P.GoToKey('LINE');
         ClearLastError();
-        if TryLookupUnit(P) then
-            Outcome += 'ok,'
-        else
-            Outcome += GetLastErrorText() + ',';
+        P."Unit Code".Lookup();
+        Outcome += 'ok,';
         Value := P."Unit Code".Value();
         Finish('Unit_Close', P, Outcome, Value, 'LINE');
     end;
@@ -290,14 +278,11 @@ codeunit 51331 "ELW Editable Where"
     begin
         Initialize();
         Act := 'return';
-        if not TryOpenEdit(P) then
-            Outcome := 'open ' + GetLastErrorText() + ',';
+        P.OpenEdit();
         P.GoToKey('LINE');
         ClearLastError();
-        if TryLookupUnit(P) then
-            Outcome += 'ok,'
-        else
-            Outcome += GetLastErrorText() + ',';
+        P."Unit Code".Lookup();
+        Outcome += 'ok,';
         Value := P."Unit Code".Value();
         Finish('Unit_Return', P, Outcome, Value, 'LINE');
     end;
@@ -312,19 +297,14 @@ codeunit 51331 "ELW Editable Where"
     begin
         Initialize();
         Act := 'ok2';
-        if not TryOpenEdit(P) then
-            Outcome := 'open ' + GetLastErrorText() + ',';
+        P.OpenEdit();
         P.GoToKey('LINE');
         ClearLastError();
-        if TryLookupUnit(P) then
-            Outcome += 'ok,'
-        else
-            Outcome += GetLastErrorText() + ',';
+        P."Unit Code".Lookup();
+        Outcome += 'ok,';
         ClearLastError();
-        if TryLookupUnit(P) then
-            Outcome += 'ok,'
-        else
-            Outcome += GetLastErrorText() + ',';
+        P."Unit Code".Lookup();
+        Outcome += 'ok,';
         Value := P."Unit Code".Value();
         Finish('Unit_OkTwice', P, Outcome, Value, 'LINE');
     end;
@@ -339,15 +319,12 @@ codeunit 51331 "ELW Editable Where"
     begin
         Initialize();
         Act := 'okhere';
-        if not TryOpenEdit(P) then
-            Outcome := 'open ' + GetLastErrorText() + ',';
+        P.OpenEdit();
         P.GoToKey('LINE');
         P."Unit Code".SetValue('PALLET');
         ClearLastError();
-        if TryLookupUnit(P) then
-            Outcome += 'ok,'
-        else
-            Outcome += GetLastErrorText() + ',';
+        P."Unit Code".Lookup();
+        Outcome += 'ok,';
         Value := P."Unit Code".Value();
         Finish('Unit_Held', P, Outcome, Value, 'LINE');
     end;
@@ -362,15 +339,12 @@ codeunit 51331 "ELW Editable Where"
     begin
         Initialize();
         Act := 'okhere';
-        if not TryOpenEdit(P) then
-            Outcome := 'open ' + GetLastErrorText() + ',';
+        P.OpenEdit();
         P.GoToKey('LINE');
         P."Item No.".SetValue('');
         ClearLastError();
-        if TryLookupUnit(P) then
-            Outcome += 'ok,'
-        else
-            Outcome += GetLastErrorText() + ',';
+        P."Unit Code".Lookup();
+        Outcome += 'ok,';
         Value := P."Unit Code".Value();
         Finish('Unit_BlankItem', P, Outcome, Value, 'LINE');
     end;
@@ -385,15 +359,12 @@ codeunit 51331 "ELW Editable Where"
     begin
         Initialize();
         Act := 'okhere';
-        if not TryOpenEdit(P) then
-            Outcome := 'open ' + GetLastErrorText() + ',';
+        P.OpenEdit();
         P.GoToKey('LINE');
         P."Item No.".SetValue('NONE');
         ClearLastError();
-        if TryLookupUnit(P) then
-            Outcome += 'ok,'
-        else
-            Outcome += GetLastErrorText() + ',';
+        P."Unit Code".Lookup();
+        Outcome += 'ok,';
         Value := P."Unit Code".Value();
         Finish('Unit_NoRows', P, Outcome, Value, 'LINE');
     end;
@@ -408,14 +379,11 @@ codeunit 51331 "ELW Editable Where"
     begin
         Initialize();
         Act := 'ok2';
-        if not TryOpenView(P) then
-            Outcome := 'open ' + GetLastErrorText() + ',';
+        P.OpenView();
         P.GoToKey('LINE');
         ClearLastError();
-        if TryLookupUnit(P) then
-            Outcome += 'ok,'
-        else
-            Outcome += GetLastErrorText() + ',';
+        P."Unit Code".Lookup();
+        Outcome += 'ok,';
         Value := P."Unit Code".Value();
         Finish('Unit_View', P, Outcome, Value, 'LINE');
     end;
@@ -430,15 +398,12 @@ codeunit 51331 "ELW Editable Where"
     begin
         Initialize();
         Act := 'ok2';
-        if not TryOpenNew(P) then
-            Outcome := 'open ' + GetLastErrorText() + ',';
+        P.OpenNew();
         P."No.".SetValue('NEW');
         P."Item No.".SetValue('BIKE');
         ClearLastError();
-        if TryLookupUnit(P) then
-            Outcome += 'ok,'
-        else
-            Outcome += GetLastErrorText() + ',';
+        P."Unit Code".Lookup();
+        Outcome += 'ok,';
         Value := P."Unit Code".Value();
         Finish('Unit_New', P, Outcome, Value, 'NEW');
     end;
@@ -453,14 +418,11 @@ codeunit 51331 "ELW Editable Where"
     begin
         Initialize();
         Act := 'ok2';
-        if not TryOpenEdit(P) then
-            Outcome := 'open ' + GetLastErrorText() + ',';
+        P.OpenEdit();
         P.GoToKey('LINE');
         ClearLastError();
-        if TryLookupConst(P) then
-            Outcome += 'ok,'
-        else
-            Outcome += GetLastErrorText() + ',';
+        P."Const Code".Lookup();
+        Outcome += 'ok,';
         Value := P."Const Code".Value();
         Finish('Const_Ok2', P, Outcome, Value, 'LINE');
     end;
@@ -475,14 +437,11 @@ codeunit 51331 "ELW Editable Where"
     begin
         Initialize();
         Act := 'ok2';
-        if not TryOpenEdit(P) then
-            Outcome := 'open ' + GetLastErrorText() + ',';
+        P.OpenEdit();
         P.GoToKey('LINE');
         ClearLastError();
-        if TryLookupFilter(P) then
-            Outcome += 'ok,'
-        else
-            Outcome += GetLastErrorText() + ',';
+        P."Filter Code".Lookup();
+        Outcome += 'ok,';
         Value := P."Filter Code".Value();
         Finish('Filter_Ok2', P, Outcome, Value, 'LINE');
     end;
@@ -547,47 +506,5 @@ codeunit 51331 "ELW Editable Where"
     local procedure TryOk(var L: TestPage "ELW Units")
     begin
         L.OK().Invoke();
-    end;
-
-    [TryFunction]
-    local procedure TryLookupUnit(var P: TestPage "ELW Card")
-    begin
-        P."Unit Code".Lookup();
-    end;
-
-    [TryFunction]
-    local procedure TryLookupConst(var P: TestPage "ELW Card")
-    begin
-        P."Const Code".Lookup();
-    end;
-
-    [TryFunction]
-    local procedure TryLookupFilter(var P: TestPage "ELW Card")
-    begin
-        P."Filter Code".Lookup();
-    end;
-
-    [TryFunction]
-    local procedure TryOpenEdit(var P: TestPage "ELW Card")
-    begin
-        P.OpenEdit();
-    end;
-
-    [TryFunction]
-    local procedure TryOpenView(var P: TestPage "ELW Card")
-    begin
-        P.OpenView();
-    end;
-
-    [TryFunction]
-    local procedure TryOpenNew(var P: TestPage "ELW Card")
-    begin
-        P.OpenNew();
-    end;
-
-    [TryFunction]
-    local procedure TryClose(var P: TestPage "ELW Card")
-    begin
-        P.Close();
     end;
 }
