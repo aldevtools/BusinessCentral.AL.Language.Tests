@@ -150,156 +150,6 @@ page 89783 "PGC XorExpr Hide"
         VarText: Text[30];
 }
 
-codeunit 89785
-// Probe: a control property written as an expression with `xor`, on a card with no source table.
-// Result: BC compiles the expression on the client and its compiler has no `xor`: with Editable or Enabled, opening the page raises
-//   Expression:Parse on BC 27.5, 28.5 and 29.0; with HideValue the page opens and reading HideValue() raises the same text; with
-//   Visible, opening raises on BC 27.5 and 28.5, and on BC 29.0 the page opens and Visible() reads Yes while the expression is true
-//   and after it turns false. The control expression with `or` opens and reads Yes.
-// Not measured: a page with a source table, repeaters, parts, actions, groups, `xor` with a record field.
-// local object: the control properties of the pages are what is under test.
-// BC versions: 27, 28, 29 (by the corpus CI matrix)
-
-page 89780 "PGC XorExpr Visible"
-{
-    PageType = Card;
-
-    layout
-    {
-        area(Content)
-        {
-            field(Ctl; VarText) { ApplicationArea = All; Visible = VarA xor VarB; }
-        }
-    }
-
-    actions
-    {
-        area(Processing)
-        {
-            action(Both)
-            {
-                ApplicationArea = All;
-
-                trigger OnAction()
-                begin
-                    VarB := true;
-                end;
-            }
-        }
-    }
-
-    trigger OnOpenPage()
-    begin
-        VarA := true;
-    end;
-
-    var
-        VarA: Boolean;
-        VarB: Boolean;
-        VarText: Text[30];
-}
-
-page 89781 "PGC XorExpr Editable"
-{
-    PageType = Card;
-
-    layout
-    {
-        area(Content)
-        {
-            field(Ctl; VarText) { ApplicationArea = All; Editable = VarA xor VarB; }
-        }
-    }
-
-    actions
-    {
-        area(Processing)
-        {
-            action(Both)
-            {
-                ApplicationArea = All;
-
-                trigger OnAction()
-                begin
-                    VarB := true;
-                end;
-            }
-        }
-    }
-
-    trigger OnOpenPage()
-    begin
-        VarA := true;
-    end;
-
-    var
-        VarA: Boolean;
-        VarB: Boolean;
-        VarText: Text[30];
-}
-
-page 89782 "PGC XorExpr Enabled"
-{
-    PageType = Card;
-
-    layout
-    {
-        area(Content)
-        {
-            field(Ctl; VarText) { ApplicationArea = All; Enabled = VarA xor VarB; }
-        }
-    }
-
-    actions
-    {
-        area(Processing)
-        {
-            action(Both)
-            {
-                ApplicationArea = All;
-
-                trigger OnAction()
-                begin
-                    VarB := true;
-                end;
-            }
-        }
-    }
-
-    trigger OnOpenPage()
-    begin
-        VarA := true;
-    end;
-
-    var
-        VarA: Boolean;
-        VarB: Boolean;
-        VarText: Text[30];
-}
-
-page 89783 "PGC XorExpr Hide"
-{
-    PageType = Card;
-
-    layout
-    {
-        area(Content)
-        {
-            field(Ctl; VarText) { ApplicationArea = All; HideValue = VarA xor VarB; }
-        }
-    }
-
-    trigger OnOpenPage()
-    begin
-        VarA := true;
-    end;
-
-    var
-        VarA: Boolean;
-        VarB: Boolean;
-        VarText: Text[30];
-}
-
 page 89784 "PGC XorExpr Or"
 {
     PageType = Card;
@@ -323,6 +173,16 @@ page 89784 "PGC XorExpr Or"
                 trigger OnAction()
                 begin
                     VarB := true;
+                end;
+            }
+            action(Neither)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    VarA := false;
+                    VarB := false;
                 end;
             }
         }
