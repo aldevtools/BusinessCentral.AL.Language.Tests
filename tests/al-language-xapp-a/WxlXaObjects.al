@@ -1,5 +1,5 @@
 // Fixtures of the xRec layout probe (al-runner issue 6924, "LT WXL Layout Tests" in the main app,
-// tests/al-language/table-objects/extensions/xrec-insert-delete/XRecLayoutTests.al): layouts A, AMainSub, AOtherSub, Split, Main
+// tests/al-language/datatypes/record/data-type/XRecLayoutTests.al): layouts A, AMainSub, AOtherSub, Split, Main
 // and Q log here. Layout A: a Sales Line table extension and a Customer table extension with their codeunits, and a subscriber of
 // OnBeforeVATRegistrationValidation, all in this app. The triggers and the subscriber do nothing unless the log names their layout.
 

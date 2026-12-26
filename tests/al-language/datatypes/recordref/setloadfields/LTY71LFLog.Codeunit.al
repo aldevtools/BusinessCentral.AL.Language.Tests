@@ -4,7 +4,7 @@
 // Probe: RecordRef.SetLoadFields, AddLoadFields, SetAutoCalcFields and AreFieldsLoaded with the field number 0, with an unknown number among known
 //        ones, and the call shape a partner app makes (a few real numbers followed by many zeros, every argument a function result).
 //        Per call: ok and which fields AreFieldsLoaded reports after FindFirst, the formatted value of each field, or the error text and code.
-//        Already pinned nearby: one unknown number alone (misc/lt-open-overloads-collections-isolated/P107RecRefNames.al, record/TestRecordPartialLoad.al).
+//        Already pinned nearby: one unknown number alone (misc/lt-open-overloads-collections-isolated/P107RecRefNames.al, datatypes/record/data-type/TestRecordPartialLoad.al).
 
 table 93800 "LT Y71 LF Tab"
 {
