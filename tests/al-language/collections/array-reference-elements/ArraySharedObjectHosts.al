@@ -119,6 +119,7 @@ table 83080 "COL ASO Row"
 page 83081 "COL ASO Page"
 {
     PageType = Card;
+    ApplicationArea = All;
 
     var
         GTB: array[3] of TextBuilder;
@@ -933,6 +934,7 @@ tableextension 83081 "COL ASO Paged Ext" extends "COL ASO Paged"
 page 83082 "COL ASO Paged Card"
 {
     PageType = Card;
+    ApplicationArea = All;
     SourceTable = "COL ASO Paged";
 
     layout

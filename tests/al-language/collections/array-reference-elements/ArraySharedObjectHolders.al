@@ -800,6 +800,7 @@ codeunit 83143 "COL ASO Single Owner"
 page 83083 "COL ASO Arrays Page"
 {
     PageType = Card;
+    ApplicationArea = All;
 
     var
         GTB: array[3] of TextBuilder;
@@ -1436,6 +1437,7 @@ tableextension 83082 "COL ASO Held Row Ext" extends "COL ASO Held Row"
 page 83084 "COL ASO Held Card"
 {
     PageType = Card;
+    ApplicationArea = All;
     SourceTable = "COL ASO Held Row";
 
     layout

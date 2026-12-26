@@ -6,6 +6,8 @@
 // Probe: written against al-runner issue 10653. ArraySharedObjectHolders.al shows that a reset goes through the object that holds the codeunit with
 //   the array. This file measures who else sees it: a second variable on the held codeunit, temporary rows beside the array, and the codeunit
 //   that is running while the object that holds it is reset. A read value is `<element 1/element 2>`, an Integer global and the number of rows.
+//   It also measures a codeunit in the held one that no code has called yet, and the globals of xRec after ClearAll in OnModify. There `COL ASO Twice Inner`
+//   reads its own element 2, followed by the value of the codeunit it holds.
 codeunit 83147 "COL ASO Twice"
 {
     var
@@ -332,6 +334,7 @@ table 83087 "COL ASO Twice Rows Row"
 page 83087 "COL ASO Twice Rows Card"
 {
     PageType = Card;
+    ApplicationArea = All;
     SourceTable = "COL ASO Twice Rows Row";
 
     layout
@@ -448,6 +451,7 @@ table 83088 "COL ASO Twice Inner Row"
 page 83088 "COL ASO Twice Inner Card"
 {
     PageType = Card;
+    ApplicationArea = All;
     SourceTable = "COL ASO Twice Inner Row";
 
     layout
@@ -617,6 +621,7 @@ codeunit 83150 "COL ASO Twice Stash"
 page 83085 "COL ASO Twice Card"
 {
     PageType = Card;
+    ApplicationArea = All;
     SourceTable = "COL ASO Twice Owner Row";
 
     layout
