@@ -3,7 +3,7 @@
 // Fixtures used: Probe Observer (codeunit 69160), self-contained codeunit 73123
 // Probe: written against a local BC 29.0.54011.55816 service tier; every literal asserted below is what that tier produced. Other BC versions are checked by the corpus CI matrix.
 // Facts: the columns "Localization Exist" and "Globally Enabled" of the platform table "Windows Language" (2000000045), which the existing probes
-// (record/TestWindowsLanguageTable.al, record/ProbePlatformTableAssumptions.al) leave out as installation dependent: their value for a few language ids, and
+// (datatypes/record/data-type/TestWindowsLanguageTable.al, datatypes/record/data-type/ProbePlatformTableAssumptions.al) leave out as installation dependent: their value for a few language ids, and
 // the Find() that Microsoft's LogInManagement.LogInStart does (SetRange on both, "Language ID" := id, Find()).
 // BC versions: 29 (27 and 28 by CI)
 

@@ -1,4 +1,4 @@
-// The enums of tests/al-language/table-objects/extensions/EnumExtensionAppsOrder.al and the enum extensions of this app: cross-app
+// The enums of tests/al-language/datatypes/enum/ordinals/EnumExtensionAppsOrder.al and the enum extensions of this app: cross-app
 // fixtures B and D extend them too (al-runner issue 10897). No code uses them.
 
 enum 93966 "FIX XA Order B Low" { Extensible = true; value(0; Zero) { } }

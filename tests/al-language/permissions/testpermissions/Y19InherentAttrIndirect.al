@@ -18,8 +18,7 @@
 //   attribute. Each cell runs ONE operation under one set inside asserterror that ends with the own error 'LT IL ok' (a cell that
 //   raises nothing else reads 'LT IL ok' and the code Dialog) and observes text and code.
 //   Third group, cells c701 to c718: the write letters one by one, each write a letter does not name against the one it names, with no read
-//   before the write. Values of c101 to c510: BC 27.5, 28.5 and 29.0 agree (corpus CI);
-//   c701 to c718: BC 27.5 and 28.5 agree.
+//   before the write. Values of c101 to c510 and c701 to c718: BC 27.5, 28.5 and 29.0 agree (corpus CI).
 // Fixtures used (second probe, besides the ones above): "LT Y19 Row" and the permission sets "LT Y19 None", "LT Y19 R", "LT Y19 Ind R",
 //   "LT Y19 R M" and "LT Y19 R Ind D" (record/Y19PermObjects.al).
 // BC versions: 27, 28, 29

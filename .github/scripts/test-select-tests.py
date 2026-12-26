@@ -863,6 +863,16 @@ def real_repo_case(jobs):
           and all(e['sentinel'] for a, e in r['apps'].items() if a != app), r['reasons'] or {a: ids(r, a)[:5] for a in r['apps']})
 
 
+def header_cases():
+    """A header may have no space before a quoted name; the AL compiler accepts it."""
+    for head in ('page 92951"LT Y49 Blob Shared Card"', 'page 92951 "LT Y49 Blob Shared Card"',
+                 'pageextension 92952"LT Y49 Ext" extends "LT Y49 Blob Shared Card"'):
+        m = st.declaration(head + '\n')
+        got = m and (m.group(1), m.group(2), m.group(3))
+        want = (head.split()[0], head.split()[1].split('"')[0], '"%s"' % head.split('"')[1])
+        check('object header read: %s' % head, got == want, got)
+
+
 def main():
     support_app_cases()
     r = make(touch('tests/main/T1.al'))
@@ -995,6 +1005,35 @@ def main():
     check('ci.yml edit of another with: key: full run', r['mode'] == 'full'
           and any('CI configuration' in x for x in r['reasons']), r['reasons'])
 
+    # a job with one row per test app (matrix: set:): one entry per row, and a row's range edit is a CI range edit
+    sets = CI + ("""  test-sets:
+    strategy:
+      matrix:
+        leg: ${{ fromJson(needs.prepare.outputs.matrix).include }}
+        set:
+          # a comment
+          - name: One
+            app: tests/one
+            range: 70000..70009
+            settings: "A=1"
+          - name: Two
+            app: tests/two
+            range: 70010..70019
+            settings: ""
+    uses: ./.github/workflows/bc-leg.yml
+    with:
+      app_dirs: |
+        tests/lib
+      test_app_dirs:        ${{ matrix.set.app }}
+      codeunit_range:       ${{ fromJson(needs.prepare.outputs.subset)[matrix.set.app] || matrix.set.range }}
+""")
+    rows = [(j['key'], j['test_app_dirs'], j['range'], j['app_dirs']) for j in st.parse_ci(sets) if j['job'] == 'test-sets']
+    check('parse_ci: one entry per row of matrix: set:', rows == [
+        ('tests/one', ['tests/one'], '70000..70009', ['tests/lib']), ('tests/two', ['tests/two'], '70010..70019', ['tests/lib'])], rows)
+    check('CI range edit: the range of a row', st.ci_range_edit(sets, sets.replace('70010..70019', '70010..70029')) is True)
+    check('no CI range edit: the settings of a row', st.ci_range_edit(sets, sets.replace('"A=1"', '"A=2"')) is False)
+    check('no CI range edit: the app of a row', st.ci_range_edit(sets, sets.replace('tests/two', 'tests/six')) is False)
+
     # the parser: several objects per file, braces in strings, quoted and namespaced names
     objs = st.parse_al('x.al', BASE_FILES['tests/main/Rep.al'] + BASE_FILES['tests/main/CustExt.al'])
     check('parse_al reads every object', [(o.kind, o.id, o.name, o.target) for o in objs] == [
@@ -1063,6 +1102,7 @@ def main():
     except Exception as e:
         check('a new file with a space in its path is read, and selects its own codeunit', False, repr(e))
 
+    header_cases()
     blind_cases()
     ws_edit_cases()
     dependency_cases()

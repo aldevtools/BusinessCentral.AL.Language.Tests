@@ -22,7 +22,7 @@ report 60872 "RSS Fixture Report"
         layout(RdlcFixture)
         {
             Type = RDLC;
-            LayoutFile = './_fixtures/layouts/FixtureLayout.rdlc';
+            LayoutFile = './_fixtures/layouts/FixtureLayout_RSSFixtureReport.rdlc';
         }
     }
 }
