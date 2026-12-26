@@ -19,26 +19,29 @@
 //     blank on OpenNew, H1 on OpenEdit); *_OtherAndMatchRow_*: that row and two rows (10000, 20000) of document A, which sorts
 //     before the linked value (the *_OtherRows_* document, OTHER, sorts after it); *_Match2_*: two matching rows (30000, 40000);
 //     *_MatchMany_*: 60 matching rows (10000, 20000, ... 600000) and two rows of document OTHER (9000001, 9000002); on OpenEdit
-//     also two rows of document A (1, 2) (no Code sorts before the blank value of OpenNew).
+//     also two rows of document A (1, 2) (no Code sorts before the blank value of OpenNew). *_RowsBefore_*: two rows (10000,
+//     20000) of document A, none matching; *_RowsAround_*: those two and the two OTHER rows, none matching. Both after OpenEdit.
 //   Each cell records the log of the host table's triggers and the host rows after the SetValue, after the call and after Close;
 //   a cell with rows in the part table also records that table's rows after Close (*_MatchMany_*: their count, first row, last row
 //   and the sum of "Line No."). Some cells then read which row the part shows after the call (`shown`) and the log after that
 //   read (`shown_log`).
-// Result: asserted; the values of three observe runs, each the same on 27.5, 28.5 and 29.0; no call raised.
+// Result: asserted; the values of four observe runs, each the same on 27.5, 28.5 and 29.0; no call raised.
 //   Empty part table (run 49207483073, head 3e861f50b); rows in the part table (observe rounds of corpus PR 2508, head 07f33f4ee,
-//   and of corpus PR 2723, head 962a2f9d5).
+//   and of corpus PR 2723, head 962a2f9d5); *_RowsBefore_* and *_RowsAround_* (observe round of corpus PR 2858, head aa25e064d).
 //   - A part linked by SubPageLink in the content area: its first call saves the host's edit at the call: `read_log` =
 //     `[H.OnModify:/N1;]` after OpenNew and after OpenNew + New(), `[H.OnModify:H1/N1;]` after OpenEdit on the stored host, and
 //     Close saves nothing more (`close_log` = `[]`). The same on ListPlus, Card and Document hosts.
 //     Empty table, OtherRows, MatchRow, Match2 and MatchMany: Visible(), Editable(), First(), Last(), New() of the part and
-//     Value() of a part field, on all three routes. OtherAndMatchRow: Value() after OpenEdit.
+//     Value() of a part field, on all three routes. OtherAndMatchRow: Value() after OpenEdit. RowsBefore and RowsAround (no
+//     matching row, rows sorting before the linked value): the same six calls after OpenEdit, on all three host types.
 //   - The same part in the FactBoxes, empty table or OtherRows (OtherRows: after OpenNew and OpenEdit): its first Visible() saves
 //     nothing (`read_log` = `[]`), and Close saves the edit.
 //   - Empty table with no call on the part: Close saves the edit (`close_log` = `[H.OnModify:/N1;]`, `[H.OnModify:H1/N1;]` after
 //     OpenEdit).
 //   - The SetValue of Name inserts the new row with Name blank after OpenNew and after OpenNew + New() (`typed_log` =
 //     `[H.OnInsert:/;]`); after OpenEdit on the stored host it runs nothing (`[]`).
-//   - The answers: Visible() and Editable() true. Empty table and OtherRows: First() and Last() false and the field Value() `0`
+//   - The answers: Visible() and Editable() true. Empty table, OtherRows, RowsBefore and RowsAround: First() and Last() false
+//     and the field Value() `0`
 //     (no row shown). MatchRow: First() and Last() true, Value() `30000`; the row is `30000` after Last() (all routes) and after
 //     First() on OpenNew + New(). Match2: First() on `30000`, Last() on `40000`, Value() `30000`. MatchMany: First() on `10000`,
 //     Last() on `600000` (the linked rows only), Value() `10000`. OtherAndMatchRow: Value() `30000`. After New(), where read
@@ -47,9 +50,9 @@
 //   - With rows in the part table, it holds the same rows after Close; New() of the part with no SetValue in it adds none.
 // Not measured: more than one part; a part with a Provider, a SubPageView or other link fields; other row counts or keys (of
 //   matching rows, other than 1, 2 and 60; 2 matching rows only without non-matching ones; 60 only together with them; with no matching row,
-//   non-matching rows that sort before the linked value); with rows in the part table, Close with no part call; with other rows
+//   non-matching rows other than two on one side or two on each side); with rows in the part table, Close with no part call; with other rows
 //   and one matching row, anything but Value() after OpenEdit; in the FactBoxes, calls other than Visible(), and with rows in the
-//   table a matching row and the OpenNew + New() route; host or part page triggers; a host opened in another way (OpenView,
+//   table a matching row, rows sorting before the linked value and the OpenNew + New() route; host or part page triggers; a host opened in another way (OpenView,
 //   Page.Run under Trap, RunModal); host page types other than ListPlus, Card and Document; a second call on the part (other than the `shown` read); a failing
 //   save at the call; page extensions and subscribers.
 // BC versions: 27-29
@@ -10432,6 +10435,1242 @@ codeunit 62950 "LPS Tests"
         Observer.Expect('close_log', '[]');
         Observer.Expect('close_rows', '1|H1/N1');
         Observer.Expect('close_lines', '64|A/1|OTHER/9000002|36300006');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure ListPlus_Linked_OpenEdit_HostRow_RowsBefore_PartVisible()
+    var
+        P: TestPage "LPS Linked ListPlus";
+    begin
+        Log.Reset();
+        Initialize();
+        AddHost();
+        AddLine('A', 10000);
+        AddLine('A', 20000);
+        P.OpenEdit();
+        Observer.Observe('open', '[' + Log.Take() + ']');
+        P.Name.SetValue('N1');
+        Observer.Observe('typed_log', '[' + Log.Take() + ']');
+        Observer.Observe('typed_rows', Rows());
+        Observer.Observe('read', Answer(P.Lines.Visible()));
+        Observer.Observe('read_log', '[' + Log.Take() + ']');
+        Observer.Observe('read_rows', Rows());
+        P.Close();
+        Observer.Observe('close_log', '[' + Log.Take() + ']');
+        Observer.Observe('close_rows', Rows());
+        Observer.Observe('close_lines', LineRows());
+        Observer.Expect('open', '[]');
+        Observer.Expect('typed_log', '[]');
+        Observer.Expect('typed_rows', '1|H1/Stored');
+        Observer.Expect('read', 'true');
+        Observer.Expect('read_log', '[H.OnModify:H1/N1;]');
+        Observer.Expect('read_rows', '1|H1/N1');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '1|H1/N1');
+        Observer.Expect('close_lines', '2|A/10000|A/20000');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure ListPlus_Linked_OpenEdit_HostRow_RowsBefore_PartEditable()
+    var
+        P: TestPage "LPS Linked ListPlus";
+    begin
+        Log.Reset();
+        Initialize();
+        AddHost();
+        AddLine('A', 10000);
+        AddLine('A', 20000);
+        P.OpenEdit();
+        Observer.Observe('open', '[' + Log.Take() + ']');
+        P.Name.SetValue('N1');
+        Observer.Observe('typed_log', '[' + Log.Take() + ']');
+        Observer.Observe('typed_rows', Rows());
+        Observer.Observe('read', Answer(P.Lines.Editable()));
+        Observer.Observe('read_log', '[' + Log.Take() + ']');
+        Observer.Observe('read_rows', Rows());
+        P.Close();
+        Observer.Observe('close_log', '[' + Log.Take() + ']');
+        Observer.Observe('close_rows', Rows());
+        Observer.Observe('close_lines', LineRows());
+        Observer.Expect('open', '[]');
+        Observer.Expect('typed_log', '[]');
+        Observer.Expect('typed_rows', '1|H1/Stored');
+        Observer.Expect('read', 'true');
+        Observer.Expect('read_log', '[H.OnModify:H1/N1;]');
+        Observer.Expect('read_rows', '1|H1/N1');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '1|H1/N1');
+        Observer.Expect('close_lines', '2|A/10000|A/20000');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure ListPlus_Linked_OpenEdit_HostRow_RowsBefore_PartFirst()
+    var
+        P: TestPage "LPS Linked ListPlus";
+    begin
+        Log.Reset();
+        Initialize();
+        AddHost();
+        AddLine('A', 10000);
+        AddLine('A', 20000);
+        P.OpenEdit();
+        Observer.Observe('open', '[' + Log.Take() + ']');
+        P.Name.SetValue('N1');
+        Observer.Observe('typed_log', '[' + Log.Take() + ']');
+        Observer.Observe('typed_rows', Rows());
+        Observer.Observe('read', Answer(P.Lines.First()));
+        Observer.Observe('read_log', '[' + Log.Take() + ']');
+        Observer.Observe('read_rows', Rows());
+        P.Close();
+        Observer.Observe('close_log', '[' + Log.Take() + ']');
+        Observer.Observe('close_rows', Rows());
+        Observer.Observe('close_lines', LineRows());
+        Observer.Expect('open', '[]');
+        Observer.Expect('typed_log', '[]');
+        Observer.Expect('typed_rows', '1|H1/Stored');
+        Observer.Expect('read', 'false');
+        Observer.Expect('read_log', '[H.OnModify:H1/N1;]');
+        Observer.Expect('read_rows', '1|H1/N1');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '1|H1/N1');
+        Observer.Expect('close_lines', '2|A/10000|A/20000');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure ListPlus_Linked_OpenEdit_HostRow_RowsBefore_PartLast()
+    var
+        P: TestPage "LPS Linked ListPlus";
+    begin
+        Log.Reset();
+        Initialize();
+        AddHost();
+        AddLine('A', 10000);
+        AddLine('A', 20000);
+        P.OpenEdit();
+        Observer.Observe('open', '[' + Log.Take() + ']');
+        P.Name.SetValue('N1');
+        Observer.Observe('typed_log', '[' + Log.Take() + ']');
+        Observer.Observe('typed_rows', Rows());
+        Observer.Observe('read', Answer(P.Lines.Last()));
+        Observer.Observe('read_log', '[' + Log.Take() + ']');
+        Observer.Observe('read_rows', Rows());
+        P.Close();
+        Observer.Observe('close_log', '[' + Log.Take() + ']');
+        Observer.Observe('close_rows', Rows());
+        Observer.Observe('close_lines', LineRows());
+        Observer.Expect('open', '[]');
+        Observer.Expect('typed_log', '[]');
+        Observer.Expect('typed_rows', '1|H1/Stored');
+        Observer.Expect('read', 'false');
+        Observer.Expect('read_log', '[H.OnModify:H1/N1;]');
+        Observer.Expect('read_rows', '1|H1/N1');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '1|H1/N1');
+        Observer.Expect('close_lines', '2|A/10000|A/20000');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure ListPlus_Linked_OpenEdit_HostRow_RowsBefore_PartNew()
+    var
+        P: TestPage "LPS Linked ListPlus";
+    begin
+        Log.Reset();
+        Initialize();
+        AddHost();
+        AddLine('A', 10000);
+        AddLine('A', 20000);
+        P.OpenEdit();
+        Observer.Observe('open', '[' + Log.Take() + ']');
+        P.Name.SetValue('N1');
+        Observer.Observe('typed_log', '[' + Log.Take() + ']');
+        Observer.Observe('typed_rows', Rows());
+        P.Lines.New();
+        Observer.Observe('read_log', '[' + Log.Take() + ']');
+        Observer.Observe('read_rows', Rows());
+        P.Close();
+        Observer.Observe('close_log', '[' + Log.Take() + ']');
+        Observer.Observe('close_rows', Rows());
+        Observer.Observe('close_lines', LineRows());
+        Observer.Expect('open', '[]');
+        Observer.Expect('typed_log', '[]');
+        Observer.Expect('typed_rows', '1|H1/Stored');
+        Observer.Expect('read_log', '[H.OnModify:H1/N1;]');
+        Observer.Expect('read_rows', '1|H1/N1');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '1|H1/N1');
+        Observer.Expect('close_lines', '2|A/10000|A/20000');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure ListPlus_Linked_OpenEdit_HostRow_RowsBefore_ColumnValue()
+    var
+        P: TestPage "LPS Linked ListPlus";
+    begin
+        Log.Reset();
+        Initialize();
+        AddHost();
+        AddLine('A', 10000);
+        AddLine('A', 20000);
+        P.OpenEdit();
+        Observer.Observe('open', '[' + Log.Take() + ']');
+        P.Name.SetValue('N1');
+        Observer.Observe('typed_log', '[' + Log.Take() + ']');
+        Observer.Observe('typed_rows', Rows());
+        Observer.Observe('read', P.Lines."Line No.".Value());
+        Observer.Observe('read_log', '[' + Log.Take() + ']');
+        Observer.Observe('read_rows', Rows());
+        P.Close();
+        Observer.Observe('close_log', '[' + Log.Take() + ']');
+        Observer.Observe('close_rows', Rows());
+        Observer.Observe('close_lines', LineRows());
+        Observer.Expect('open', '[]');
+        Observer.Expect('typed_log', '[]');
+        Observer.Expect('typed_rows', '1|H1/Stored');
+        Observer.Expect('read', '0');
+        Observer.Expect('read_log', '[H.OnModify:H1/N1;]');
+        Observer.Expect('read_rows', '1|H1/N1');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '1|H1/N1');
+        Observer.Expect('close_lines', '2|A/10000|A/20000');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure ListPlus_Linked_OpenEdit_HostRow_RowsAround_PartVisible()
+    var
+        P: TestPage "LPS Linked ListPlus";
+    begin
+        Log.Reset();
+        Initialize();
+        AddHost();
+        AddLine('A', 10000);
+        AddLine('A', 20000);
+        AddOtherLines();
+        P.OpenEdit();
+        Observer.Observe('open', '[' + Log.Take() + ']');
+        P.Name.SetValue('N1');
+        Observer.Observe('typed_log', '[' + Log.Take() + ']');
+        Observer.Observe('typed_rows', Rows());
+        Observer.Observe('read', Answer(P.Lines.Visible()));
+        Observer.Observe('read_log', '[' + Log.Take() + ']');
+        Observer.Observe('read_rows', Rows());
+        P.Close();
+        Observer.Observe('close_log', '[' + Log.Take() + ']');
+        Observer.Observe('close_rows', Rows());
+        Observer.Observe('close_lines', LineRows());
+        Observer.Expect('open', '[]');
+        Observer.Expect('typed_log', '[]');
+        Observer.Expect('typed_rows', '1|H1/Stored');
+        Observer.Expect('read', 'true');
+        Observer.Expect('read_log', '[H.OnModify:H1/N1;]');
+        Observer.Expect('read_rows', '1|H1/N1');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '1|H1/N1');
+        Observer.Expect('close_lines', '4|A/10000|A/20000|OTHER/10000|OTHER/20000');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure ListPlus_Linked_OpenEdit_HostRow_RowsAround_PartEditable()
+    var
+        P: TestPage "LPS Linked ListPlus";
+    begin
+        Log.Reset();
+        Initialize();
+        AddHost();
+        AddLine('A', 10000);
+        AddLine('A', 20000);
+        AddOtherLines();
+        P.OpenEdit();
+        Observer.Observe('open', '[' + Log.Take() + ']');
+        P.Name.SetValue('N1');
+        Observer.Observe('typed_log', '[' + Log.Take() + ']');
+        Observer.Observe('typed_rows', Rows());
+        Observer.Observe('read', Answer(P.Lines.Editable()));
+        Observer.Observe('read_log', '[' + Log.Take() + ']');
+        Observer.Observe('read_rows', Rows());
+        P.Close();
+        Observer.Observe('close_log', '[' + Log.Take() + ']');
+        Observer.Observe('close_rows', Rows());
+        Observer.Observe('close_lines', LineRows());
+        Observer.Expect('open', '[]');
+        Observer.Expect('typed_log', '[]');
+        Observer.Expect('typed_rows', '1|H1/Stored');
+        Observer.Expect('read', 'true');
+        Observer.Expect('read_log', '[H.OnModify:H1/N1;]');
+        Observer.Expect('read_rows', '1|H1/N1');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '1|H1/N1');
+        Observer.Expect('close_lines', '4|A/10000|A/20000|OTHER/10000|OTHER/20000');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure ListPlus_Linked_OpenEdit_HostRow_RowsAround_PartFirst()
+    var
+        P: TestPage "LPS Linked ListPlus";
+    begin
+        Log.Reset();
+        Initialize();
+        AddHost();
+        AddLine('A', 10000);
+        AddLine('A', 20000);
+        AddOtherLines();
+        P.OpenEdit();
+        Observer.Observe('open', '[' + Log.Take() + ']');
+        P.Name.SetValue('N1');
+        Observer.Observe('typed_log', '[' + Log.Take() + ']');
+        Observer.Observe('typed_rows', Rows());
+        Observer.Observe('read', Answer(P.Lines.First()));
+        Observer.Observe('read_log', '[' + Log.Take() + ']');
+        Observer.Observe('read_rows', Rows());
+        P.Close();
+        Observer.Observe('close_log', '[' + Log.Take() + ']');
+        Observer.Observe('close_rows', Rows());
+        Observer.Observe('close_lines', LineRows());
+        Observer.Expect('open', '[]');
+        Observer.Expect('typed_log', '[]');
+        Observer.Expect('typed_rows', '1|H1/Stored');
+        Observer.Expect('read', 'false');
+        Observer.Expect('read_log', '[H.OnModify:H1/N1;]');
+        Observer.Expect('read_rows', '1|H1/N1');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '1|H1/N1');
+        Observer.Expect('close_lines', '4|A/10000|A/20000|OTHER/10000|OTHER/20000');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure ListPlus_Linked_OpenEdit_HostRow_RowsAround_PartLast()
+    var
+        P: TestPage "LPS Linked ListPlus";
+    begin
+        Log.Reset();
+        Initialize();
+        AddHost();
+        AddLine('A', 10000);
+        AddLine('A', 20000);
+        AddOtherLines();
+        P.OpenEdit();
+        Observer.Observe('open', '[' + Log.Take() + ']');
+        P.Name.SetValue('N1');
+        Observer.Observe('typed_log', '[' + Log.Take() + ']');
+        Observer.Observe('typed_rows', Rows());
+        Observer.Observe('read', Answer(P.Lines.Last()));
+        Observer.Observe('read_log', '[' + Log.Take() + ']');
+        Observer.Observe('read_rows', Rows());
+        P.Close();
+        Observer.Observe('close_log', '[' + Log.Take() + ']');
+        Observer.Observe('close_rows', Rows());
+        Observer.Observe('close_lines', LineRows());
+        Observer.Expect('open', '[]');
+        Observer.Expect('typed_log', '[]');
+        Observer.Expect('typed_rows', '1|H1/Stored');
+        Observer.Expect('read', 'false');
+        Observer.Expect('read_log', '[H.OnModify:H1/N1;]');
+        Observer.Expect('read_rows', '1|H1/N1');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '1|H1/N1');
+        Observer.Expect('close_lines', '4|A/10000|A/20000|OTHER/10000|OTHER/20000');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure ListPlus_Linked_OpenEdit_HostRow_RowsAround_PartNew()
+    var
+        P: TestPage "LPS Linked ListPlus";
+    begin
+        Log.Reset();
+        Initialize();
+        AddHost();
+        AddLine('A', 10000);
+        AddLine('A', 20000);
+        AddOtherLines();
+        P.OpenEdit();
+        Observer.Observe('open', '[' + Log.Take() + ']');
+        P.Name.SetValue('N1');
+        Observer.Observe('typed_log', '[' + Log.Take() + ']');
+        Observer.Observe('typed_rows', Rows());
+        P.Lines.New();
+        Observer.Observe('read_log', '[' + Log.Take() + ']');
+        Observer.Observe('read_rows', Rows());
+        P.Close();
+        Observer.Observe('close_log', '[' + Log.Take() + ']');
+        Observer.Observe('close_rows', Rows());
+        Observer.Observe('close_lines', LineRows());
+        Observer.Expect('open', '[]');
+        Observer.Expect('typed_log', '[]');
+        Observer.Expect('typed_rows', '1|H1/Stored');
+        Observer.Expect('read_log', '[H.OnModify:H1/N1;]');
+        Observer.Expect('read_rows', '1|H1/N1');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '1|H1/N1');
+        Observer.Expect('close_lines', '4|A/10000|A/20000|OTHER/10000|OTHER/20000');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure ListPlus_Linked_OpenEdit_HostRow_RowsAround_ColumnValue()
+    var
+        P: TestPage "LPS Linked ListPlus";
+    begin
+        Log.Reset();
+        Initialize();
+        AddHost();
+        AddLine('A', 10000);
+        AddLine('A', 20000);
+        AddOtherLines();
+        P.OpenEdit();
+        Observer.Observe('open', '[' + Log.Take() + ']');
+        P.Name.SetValue('N1');
+        Observer.Observe('typed_log', '[' + Log.Take() + ']');
+        Observer.Observe('typed_rows', Rows());
+        Observer.Observe('read', P.Lines."Line No.".Value());
+        Observer.Observe('read_log', '[' + Log.Take() + ']');
+        Observer.Observe('read_rows', Rows());
+        P.Close();
+        Observer.Observe('close_log', '[' + Log.Take() + ']');
+        Observer.Observe('close_rows', Rows());
+        Observer.Observe('close_lines', LineRows());
+        Observer.Expect('open', '[]');
+        Observer.Expect('typed_log', '[]');
+        Observer.Expect('typed_rows', '1|H1/Stored');
+        Observer.Expect('read', '0');
+        Observer.Expect('read_log', '[H.OnModify:H1/N1;]');
+        Observer.Expect('read_rows', '1|H1/N1');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '1|H1/N1');
+        Observer.Expect('close_lines', '4|A/10000|A/20000|OTHER/10000|OTHER/20000');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Card_Linked_OpenEdit_HostRow_RowsBefore_PartVisible()
+    var
+        P: TestPage "LPS Linked Card";
+    begin
+        Log.Reset();
+        Initialize();
+        AddHost();
+        AddLine('A', 10000);
+        AddLine('A', 20000);
+        P.OpenEdit();
+        Observer.Observe('open', '[' + Log.Take() + ']');
+        P.Name.SetValue('N1');
+        Observer.Observe('typed_log', '[' + Log.Take() + ']');
+        Observer.Observe('typed_rows', Rows());
+        Observer.Observe('read', Answer(P.Lines.Visible()));
+        Observer.Observe('read_log', '[' + Log.Take() + ']');
+        Observer.Observe('read_rows', Rows());
+        P.Close();
+        Observer.Observe('close_log', '[' + Log.Take() + ']');
+        Observer.Observe('close_rows', Rows());
+        Observer.Observe('close_lines', LineRows());
+        Observer.Expect('open', '[]');
+        Observer.Expect('typed_log', '[]');
+        Observer.Expect('typed_rows', '1|H1/Stored');
+        Observer.Expect('read', 'true');
+        Observer.Expect('read_log', '[H.OnModify:H1/N1;]');
+        Observer.Expect('read_rows', '1|H1/N1');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '1|H1/N1');
+        Observer.Expect('close_lines', '2|A/10000|A/20000');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Card_Linked_OpenEdit_HostRow_RowsBefore_PartEditable()
+    var
+        P: TestPage "LPS Linked Card";
+    begin
+        Log.Reset();
+        Initialize();
+        AddHost();
+        AddLine('A', 10000);
+        AddLine('A', 20000);
+        P.OpenEdit();
+        Observer.Observe('open', '[' + Log.Take() + ']');
+        P.Name.SetValue('N1');
+        Observer.Observe('typed_log', '[' + Log.Take() + ']');
+        Observer.Observe('typed_rows', Rows());
+        Observer.Observe('read', Answer(P.Lines.Editable()));
+        Observer.Observe('read_log', '[' + Log.Take() + ']');
+        Observer.Observe('read_rows', Rows());
+        P.Close();
+        Observer.Observe('close_log', '[' + Log.Take() + ']');
+        Observer.Observe('close_rows', Rows());
+        Observer.Observe('close_lines', LineRows());
+        Observer.Expect('open', '[]');
+        Observer.Expect('typed_log', '[]');
+        Observer.Expect('typed_rows', '1|H1/Stored');
+        Observer.Expect('read', 'true');
+        Observer.Expect('read_log', '[H.OnModify:H1/N1;]');
+        Observer.Expect('read_rows', '1|H1/N1');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '1|H1/N1');
+        Observer.Expect('close_lines', '2|A/10000|A/20000');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Card_Linked_OpenEdit_HostRow_RowsBefore_PartFirst()
+    var
+        P: TestPage "LPS Linked Card";
+    begin
+        Log.Reset();
+        Initialize();
+        AddHost();
+        AddLine('A', 10000);
+        AddLine('A', 20000);
+        P.OpenEdit();
+        Observer.Observe('open', '[' + Log.Take() + ']');
+        P.Name.SetValue('N1');
+        Observer.Observe('typed_log', '[' + Log.Take() + ']');
+        Observer.Observe('typed_rows', Rows());
+        Observer.Observe('read', Answer(P.Lines.First()));
+        Observer.Observe('read_log', '[' + Log.Take() + ']');
+        Observer.Observe('read_rows', Rows());
+        P.Close();
+        Observer.Observe('close_log', '[' + Log.Take() + ']');
+        Observer.Observe('close_rows', Rows());
+        Observer.Observe('close_lines', LineRows());
+        Observer.Expect('open', '[]');
+        Observer.Expect('typed_log', '[]');
+        Observer.Expect('typed_rows', '1|H1/Stored');
+        Observer.Expect('read', 'false');
+        Observer.Expect('read_log', '[H.OnModify:H1/N1;]');
+        Observer.Expect('read_rows', '1|H1/N1');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '1|H1/N1');
+        Observer.Expect('close_lines', '2|A/10000|A/20000');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Card_Linked_OpenEdit_HostRow_RowsBefore_PartLast()
+    var
+        P: TestPage "LPS Linked Card";
+    begin
+        Log.Reset();
+        Initialize();
+        AddHost();
+        AddLine('A', 10000);
+        AddLine('A', 20000);
+        P.OpenEdit();
+        Observer.Observe('open', '[' + Log.Take() + ']');
+        P.Name.SetValue('N1');
+        Observer.Observe('typed_log', '[' + Log.Take() + ']');
+        Observer.Observe('typed_rows', Rows());
+        Observer.Observe('read', Answer(P.Lines.Last()));
+        Observer.Observe('read_log', '[' + Log.Take() + ']');
+        Observer.Observe('read_rows', Rows());
+        P.Close();
+        Observer.Observe('close_log', '[' + Log.Take() + ']');
+        Observer.Observe('close_rows', Rows());
+        Observer.Observe('close_lines', LineRows());
+        Observer.Expect('open', '[]');
+        Observer.Expect('typed_log', '[]');
+        Observer.Expect('typed_rows', '1|H1/Stored');
+        Observer.Expect('read', 'false');
+        Observer.Expect('read_log', '[H.OnModify:H1/N1;]');
+        Observer.Expect('read_rows', '1|H1/N1');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '1|H1/N1');
+        Observer.Expect('close_lines', '2|A/10000|A/20000');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Card_Linked_OpenEdit_HostRow_RowsBefore_PartNew()
+    var
+        P: TestPage "LPS Linked Card";
+    begin
+        Log.Reset();
+        Initialize();
+        AddHost();
+        AddLine('A', 10000);
+        AddLine('A', 20000);
+        P.OpenEdit();
+        Observer.Observe('open', '[' + Log.Take() + ']');
+        P.Name.SetValue('N1');
+        Observer.Observe('typed_log', '[' + Log.Take() + ']');
+        Observer.Observe('typed_rows', Rows());
+        P.Lines.New();
+        Observer.Observe('read_log', '[' + Log.Take() + ']');
+        Observer.Observe('read_rows', Rows());
+        P.Close();
+        Observer.Observe('close_log', '[' + Log.Take() + ']');
+        Observer.Observe('close_rows', Rows());
+        Observer.Observe('close_lines', LineRows());
+        Observer.Expect('open', '[]');
+        Observer.Expect('typed_log', '[]');
+        Observer.Expect('typed_rows', '1|H1/Stored');
+        Observer.Expect('read_log', '[H.OnModify:H1/N1;]');
+        Observer.Expect('read_rows', '1|H1/N1');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '1|H1/N1');
+        Observer.Expect('close_lines', '2|A/10000|A/20000');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Card_Linked_OpenEdit_HostRow_RowsBefore_ColumnValue()
+    var
+        P: TestPage "LPS Linked Card";
+    begin
+        Log.Reset();
+        Initialize();
+        AddHost();
+        AddLine('A', 10000);
+        AddLine('A', 20000);
+        P.OpenEdit();
+        Observer.Observe('open', '[' + Log.Take() + ']');
+        P.Name.SetValue('N1');
+        Observer.Observe('typed_log', '[' + Log.Take() + ']');
+        Observer.Observe('typed_rows', Rows());
+        Observer.Observe('read', P.Lines."Line No.".Value());
+        Observer.Observe('read_log', '[' + Log.Take() + ']');
+        Observer.Observe('read_rows', Rows());
+        P.Close();
+        Observer.Observe('close_log', '[' + Log.Take() + ']');
+        Observer.Observe('close_rows', Rows());
+        Observer.Observe('close_lines', LineRows());
+        Observer.Expect('open', '[]');
+        Observer.Expect('typed_log', '[]');
+        Observer.Expect('typed_rows', '1|H1/Stored');
+        Observer.Expect('read', '0');
+        Observer.Expect('read_log', '[H.OnModify:H1/N1;]');
+        Observer.Expect('read_rows', '1|H1/N1');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '1|H1/N1');
+        Observer.Expect('close_lines', '2|A/10000|A/20000');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Card_Linked_OpenEdit_HostRow_RowsAround_PartVisible()
+    var
+        P: TestPage "LPS Linked Card";
+    begin
+        Log.Reset();
+        Initialize();
+        AddHost();
+        AddLine('A', 10000);
+        AddLine('A', 20000);
+        AddOtherLines();
+        P.OpenEdit();
+        Observer.Observe('open', '[' + Log.Take() + ']');
+        P.Name.SetValue('N1');
+        Observer.Observe('typed_log', '[' + Log.Take() + ']');
+        Observer.Observe('typed_rows', Rows());
+        Observer.Observe('read', Answer(P.Lines.Visible()));
+        Observer.Observe('read_log', '[' + Log.Take() + ']');
+        Observer.Observe('read_rows', Rows());
+        P.Close();
+        Observer.Observe('close_log', '[' + Log.Take() + ']');
+        Observer.Observe('close_rows', Rows());
+        Observer.Observe('close_lines', LineRows());
+        Observer.Expect('open', '[]');
+        Observer.Expect('typed_log', '[]');
+        Observer.Expect('typed_rows', '1|H1/Stored');
+        Observer.Expect('read', 'true');
+        Observer.Expect('read_log', '[H.OnModify:H1/N1;]');
+        Observer.Expect('read_rows', '1|H1/N1');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '1|H1/N1');
+        Observer.Expect('close_lines', '4|A/10000|A/20000|OTHER/10000|OTHER/20000');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Card_Linked_OpenEdit_HostRow_RowsAround_PartEditable()
+    var
+        P: TestPage "LPS Linked Card";
+    begin
+        Log.Reset();
+        Initialize();
+        AddHost();
+        AddLine('A', 10000);
+        AddLine('A', 20000);
+        AddOtherLines();
+        P.OpenEdit();
+        Observer.Observe('open', '[' + Log.Take() + ']');
+        P.Name.SetValue('N1');
+        Observer.Observe('typed_log', '[' + Log.Take() + ']');
+        Observer.Observe('typed_rows', Rows());
+        Observer.Observe('read', Answer(P.Lines.Editable()));
+        Observer.Observe('read_log', '[' + Log.Take() + ']');
+        Observer.Observe('read_rows', Rows());
+        P.Close();
+        Observer.Observe('close_log', '[' + Log.Take() + ']');
+        Observer.Observe('close_rows', Rows());
+        Observer.Observe('close_lines', LineRows());
+        Observer.Expect('open', '[]');
+        Observer.Expect('typed_log', '[]');
+        Observer.Expect('typed_rows', '1|H1/Stored');
+        Observer.Expect('read', 'true');
+        Observer.Expect('read_log', '[H.OnModify:H1/N1;]');
+        Observer.Expect('read_rows', '1|H1/N1');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '1|H1/N1');
+        Observer.Expect('close_lines', '4|A/10000|A/20000|OTHER/10000|OTHER/20000');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Card_Linked_OpenEdit_HostRow_RowsAround_PartFirst()
+    var
+        P: TestPage "LPS Linked Card";
+    begin
+        Log.Reset();
+        Initialize();
+        AddHost();
+        AddLine('A', 10000);
+        AddLine('A', 20000);
+        AddOtherLines();
+        P.OpenEdit();
+        Observer.Observe('open', '[' + Log.Take() + ']');
+        P.Name.SetValue('N1');
+        Observer.Observe('typed_log', '[' + Log.Take() + ']');
+        Observer.Observe('typed_rows', Rows());
+        Observer.Observe('read', Answer(P.Lines.First()));
+        Observer.Observe('read_log', '[' + Log.Take() + ']');
+        Observer.Observe('read_rows', Rows());
+        P.Close();
+        Observer.Observe('close_log', '[' + Log.Take() + ']');
+        Observer.Observe('close_rows', Rows());
+        Observer.Observe('close_lines', LineRows());
+        Observer.Expect('open', '[]');
+        Observer.Expect('typed_log', '[]');
+        Observer.Expect('typed_rows', '1|H1/Stored');
+        Observer.Expect('read', 'false');
+        Observer.Expect('read_log', '[H.OnModify:H1/N1;]');
+        Observer.Expect('read_rows', '1|H1/N1');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '1|H1/N1');
+        Observer.Expect('close_lines', '4|A/10000|A/20000|OTHER/10000|OTHER/20000');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Card_Linked_OpenEdit_HostRow_RowsAround_PartLast()
+    var
+        P: TestPage "LPS Linked Card";
+    begin
+        Log.Reset();
+        Initialize();
+        AddHost();
+        AddLine('A', 10000);
+        AddLine('A', 20000);
+        AddOtherLines();
+        P.OpenEdit();
+        Observer.Observe('open', '[' + Log.Take() + ']');
+        P.Name.SetValue('N1');
+        Observer.Observe('typed_log', '[' + Log.Take() + ']');
+        Observer.Observe('typed_rows', Rows());
+        Observer.Observe('read', Answer(P.Lines.Last()));
+        Observer.Observe('read_log', '[' + Log.Take() + ']');
+        Observer.Observe('read_rows', Rows());
+        P.Close();
+        Observer.Observe('close_log', '[' + Log.Take() + ']');
+        Observer.Observe('close_rows', Rows());
+        Observer.Observe('close_lines', LineRows());
+        Observer.Expect('open', '[]');
+        Observer.Expect('typed_log', '[]');
+        Observer.Expect('typed_rows', '1|H1/Stored');
+        Observer.Expect('read', 'false');
+        Observer.Expect('read_log', '[H.OnModify:H1/N1;]');
+        Observer.Expect('read_rows', '1|H1/N1');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '1|H1/N1');
+        Observer.Expect('close_lines', '4|A/10000|A/20000|OTHER/10000|OTHER/20000');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Card_Linked_OpenEdit_HostRow_RowsAround_PartNew()
+    var
+        P: TestPage "LPS Linked Card";
+    begin
+        Log.Reset();
+        Initialize();
+        AddHost();
+        AddLine('A', 10000);
+        AddLine('A', 20000);
+        AddOtherLines();
+        P.OpenEdit();
+        Observer.Observe('open', '[' + Log.Take() + ']');
+        P.Name.SetValue('N1');
+        Observer.Observe('typed_log', '[' + Log.Take() + ']');
+        Observer.Observe('typed_rows', Rows());
+        P.Lines.New();
+        Observer.Observe('read_log', '[' + Log.Take() + ']');
+        Observer.Observe('read_rows', Rows());
+        P.Close();
+        Observer.Observe('close_log', '[' + Log.Take() + ']');
+        Observer.Observe('close_rows', Rows());
+        Observer.Observe('close_lines', LineRows());
+        Observer.Expect('open', '[]');
+        Observer.Expect('typed_log', '[]');
+        Observer.Expect('typed_rows', '1|H1/Stored');
+        Observer.Expect('read_log', '[H.OnModify:H1/N1;]');
+        Observer.Expect('read_rows', '1|H1/N1');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '1|H1/N1');
+        Observer.Expect('close_lines', '4|A/10000|A/20000|OTHER/10000|OTHER/20000');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Card_Linked_OpenEdit_HostRow_RowsAround_ColumnValue()
+    var
+        P: TestPage "LPS Linked Card";
+    begin
+        Log.Reset();
+        Initialize();
+        AddHost();
+        AddLine('A', 10000);
+        AddLine('A', 20000);
+        AddOtherLines();
+        P.OpenEdit();
+        Observer.Observe('open', '[' + Log.Take() + ']');
+        P.Name.SetValue('N1');
+        Observer.Observe('typed_log', '[' + Log.Take() + ']');
+        Observer.Observe('typed_rows', Rows());
+        Observer.Observe('read', P.Lines."Line No.".Value());
+        Observer.Observe('read_log', '[' + Log.Take() + ']');
+        Observer.Observe('read_rows', Rows());
+        P.Close();
+        Observer.Observe('close_log', '[' + Log.Take() + ']');
+        Observer.Observe('close_rows', Rows());
+        Observer.Observe('close_lines', LineRows());
+        Observer.Expect('open', '[]');
+        Observer.Expect('typed_log', '[]');
+        Observer.Expect('typed_rows', '1|H1/Stored');
+        Observer.Expect('read', '0');
+        Observer.Expect('read_log', '[H.OnModify:H1/N1;]');
+        Observer.Expect('read_rows', '1|H1/N1');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '1|H1/N1');
+        Observer.Expect('close_lines', '4|A/10000|A/20000|OTHER/10000|OTHER/20000');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Document_Linked_OpenEdit_HostRow_RowsBefore_PartVisible()
+    var
+        P: TestPage "LPS Linked Document";
+    begin
+        Log.Reset();
+        Initialize();
+        AddHost();
+        AddLine('A', 10000);
+        AddLine('A', 20000);
+        P.OpenEdit();
+        Observer.Observe('open', '[' + Log.Take() + ']');
+        P.Name.SetValue('N1');
+        Observer.Observe('typed_log', '[' + Log.Take() + ']');
+        Observer.Observe('typed_rows', Rows());
+        Observer.Observe('read', Answer(P.Lines.Visible()));
+        Observer.Observe('read_log', '[' + Log.Take() + ']');
+        Observer.Observe('read_rows', Rows());
+        P.Close();
+        Observer.Observe('close_log', '[' + Log.Take() + ']');
+        Observer.Observe('close_rows', Rows());
+        Observer.Observe('close_lines', LineRows());
+        Observer.Expect('open', '[]');
+        Observer.Expect('typed_log', '[]');
+        Observer.Expect('typed_rows', '1|H1/Stored');
+        Observer.Expect('read', 'true');
+        Observer.Expect('read_log', '[H.OnModify:H1/N1;]');
+        Observer.Expect('read_rows', '1|H1/N1');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '1|H1/N1');
+        Observer.Expect('close_lines', '2|A/10000|A/20000');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Document_Linked_OpenEdit_HostRow_RowsBefore_PartEditable()
+    var
+        P: TestPage "LPS Linked Document";
+    begin
+        Log.Reset();
+        Initialize();
+        AddHost();
+        AddLine('A', 10000);
+        AddLine('A', 20000);
+        P.OpenEdit();
+        Observer.Observe('open', '[' + Log.Take() + ']');
+        P.Name.SetValue('N1');
+        Observer.Observe('typed_log', '[' + Log.Take() + ']');
+        Observer.Observe('typed_rows', Rows());
+        Observer.Observe('read', Answer(P.Lines.Editable()));
+        Observer.Observe('read_log', '[' + Log.Take() + ']');
+        Observer.Observe('read_rows', Rows());
+        P.Close();
+        Observer.Observe('close_log', '[' + Log.Take() + ']');
+        Observer.Observe('close_rows', Rows());
+        Observer.Observe('close_lines', LineRows());
+        Observer.Expect('open', '[]');
+        Observer.Expect('typed_log', '[]');
+        Observer.Expect('typed_rows', '1|H1/Stored');
+        Observer.Expect('read', 'true');
+        Observer.Expect('read_log', '[H.OnModify:H1/N1;]');
+        Observer.Expect('read_rows', '1|H1/N1');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '1|H1/N1');
+        Observer.Expect('close_lines', '2|A/10000|A/20000');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Document_Linked_OpenEdit_HostRow_RowsBefore_PartFirst()
+    var
+        P: TestPage "LPS Linked Document";
+    begin
+        Log.Reset();
+        Initialize();
+        AddHost();
+        AddLine('A', 10000);
+        AddLine('A', 20000);
+        P.OpenEdit();
+        Observer.Observe('open', '[' + Log.Take() + ']');
+        P.Name.SetValue('N1');
+        Observer.Observe('typed_log', '[' + Log.Take() + ']');
+        Observer.Observe('typed_rows', Rows());
+        Observer.Observe('read', Answer(P.Lines.First()));
+        Observer.Observe('read_log', '[' + Log.Take() + ']');
+        Observer.Observe('read_rows', Rows());
+        P.Close();
+        Observer.Observe('close_log', '[' + Log.Take() + ']');
+        Observer.Observe('close_rows', Rows());
+        Observer.Observe('close_lines', LineRows());
+        Observer.Expect('open', '[]');
+        Observer.Expect('typed_log', '[]');
+        Observer.Expect('typed_rows', '1|H1/Stored');
+        Observer.Expect('read', 'false');
+        Observer.Expect('read_log', '[H.OnModify:H1/N1;]');
+        Observer.Expect('read_rows', '1|H1/N1');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '1|H1/N1');
+        Observer.Expect('close_lines', '2|A/10000|A/20000');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Document_Linked_OpenEdit_HostRow_RowsBefore_PartLast()
+    var
+        P: TestPage "LPS Linked Document";
+    begin
+        Log.Reset();
+        Initialize();
+        AddHost();
+        AddLine('A', 10000);
+        AddLine('A', 20000);
+        P.OpenEdit();
+        Observer.Observe('open', '[' + Log.Take() + ']');
+        P.Name.SetValue('N1');
+        Observer.Observe('typed_log', '[' + Log.Take() + ']');
+        Observer.Observe('typed_rows', Rows());
+        Observer.Observe('read', Answer(P.Lines.Last()));
+        Observer.Observe('read_log', '[' + Log.Take() + ']');
+        Observer.Observe('read_rows', Rows());
+        P.Close();
+        Observer.Observe('close_log', '[' + Log.Take() + ']');
+        Observer.Observe('close_rows', Rows());
+        Observer.Observe('close_lines', LineRows());
+        Observer.Expect('open', '[]');
+        Observer.Expect('typed_log', '[]');
+        Observer.Expect('typed_rows', '1|H1/Stored');
+        Observer.Expect('read', 'false');
+        Observer.Expect('read_log', '[H.OnModify:H1/N1;]');
+        Observer.Expect('read_rows', '1|H1/N1');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '1|H1/N1');
+        Observer.Expect('close_lines', '2|A/10000|A/20000');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Document_Linked_OpenEdit_HostRow_RowsBefore_PartNew()
+    var
+        P: TestPage "LPS Linked Document";
+    begin
+        Log.Reset();
+        Initialize();
+        AddHost();
+        AddLine('A', 10000);
+        AddLine('A', 20000);
+        P.OpenEdit();
+        Observer.Observe('open', '[' + Log.Take() + ']');
+        P.Name.SetValue('N1');
+        Observer.Observe('typed_log', '[' + Log.Take() + ']');
+        Observer.Observe('typed_rows', Rows());
+        P.Lines.New();
+        Observer.Observe('read_log', '[' + Log.Take() + ']');
+        Observer.Observe('read_rows', Rows());
+        P.Close();
+        Observer.Observe('close_log', '[' + Log.Take() + ']');
+        Observer.Observe('close_rows', Rows());
+        Observer.Observe('close_lines', LineRows());
+        Observer.Expect('open', '[]');
+        Observer.Expect('typed_log', '[]');
+        Observer.Expect('typed_rows', '1|H1/Stored');
+        Observer.Expect('read_log', '[H.OnModify:H1/N1;]');
+        Observer.Expect('read_rows', '1|H1/N1');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '1|H1/N1');
+        Observer.Expect('close_lines', '2|A/10000|A/20000');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Document_Linked_OpenEdit_HostRow_RowsBefore_ColumnValue()
+    var
+        P: TestPage "LPS Linked Document";
+    begin
+        Log.Reset();
+        Initialize();
+        AddHost();
+        AddLine('A', 10000);
+        AddLine('A', 20000);
+        P.OpenEdit();
+        Observer.Observe('open', '[' + Log.Take() + ']');
+        P.Name.SetValue('N1');
+        Observer.Observe('typed_log', '[' + Log.Take() + ']');
+        Observer.Observe('typed_rows', Rows());
+        Observer.Observe('read', P.Lines."Line No.".Value());
+        Observer.Observe('read_log', '[' + Log.Take() + ']');
+        Observer.Observe('read_rows', Rows());
+        P.Close();
+        Observer.Observe('close_log', '[' + Log.Take() + ']');
+        Observer.Observe('close_rows', Rows());
+        Observer.Observe('close_lines', LineRows());
+        Observer.Expect('open', '[]');
+        Observer.Expect('typed_log', '[]');
+        Observer.Expect('typed_rows', '1|H1/Stored');
+        Observer.Expect('read', '0');
+        Observer.Expect('read_log', '[H.OnModify:H1/N1;]');
+        Observer.Expect('read_rows', '1|H1/N1');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '1|H1/N1');
+        Observer.Expect('close_lines', '2|A/10000|A/20000');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Document_Linked_OpenEdit_HostRow_RowsAround_PartVisible()
+    var
+        P: TestPage "LPS Linked Document";
+    begin
+        Log.Reset();
+        Initialize();
+        AddHost();
+        AddLine('A', 10000);
+        AddLine('A', 20000);
+        AddOtherLines();
+        P.OpenEdit();
+        Observer.Observe('open', '[' + Log.Take() + ']');
+        P.Name.SetValue('N1');
+        Observer.Observe('typed_log', '[' + Log.Take() + ']');
+        Observer.Observe('typed_rows', Rows());
+        Observer.Observe('read', Answer(P.Lines.Visible()));
+        Observer.Observe('read_log', '[' + Log.Take() + ']');
+        Observer.Observe('read_rows', Rows());
+        P.Close();
+        Observer.Observe('close_log', '[' + Log.Take() + ']');
+        Observer.Observe('close_rows', Rows());
+        Observer.Observe('close_lines', LineRows());
+        Observer.Expect('open', '[]');
+        Observer.Expect('typed_log', '[]');
+        Observer.Expect('typed_rows', '1|H1/Stored');
+        Observer.Expect('read', 'true');
+        Observer.Expect('read_log', '[H.OnModify:H1/N1;]');
+        Observer.Expect('read_rows', '1|H1/N1');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '1|H1/N1');
+        Observer.Expect('close_lines', '4|A/10000|A/20000|OTHER/10000|OTHER/20000');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Document_Linked_OpenEdit_HostRow_RowsAround_PartEditable()
+    var
+        P: TestPage "LPS Linked Document";
+    begin
+        Log.Reset();
+        Initialize();
+        AddHost();
+        AddLine('A', 10000);
+        AddLine('A', 20000);
+        AddOtherLines();
+        P.OpenEdit();
+        Observer.Observe('open', '[' + Log.Take() + ']');
+        P.Name.SetValue('N1');
+        Observer.Observe('typed_log', '[' + Log.Take() + ']');
+        Observer.Observe('typed_rows', Rows());
+        Observer.Observe('read', Answer(P.Lines.Editable()));
+        Observer.Observe('read_log', '[' + Log.Take() + ']');
+        Observer.Observe('read_rows', Rows());
+        P.Close();
+        Observer.Observe('close_log', '[' + Log.Take() + ']');
+        Observer.Observe('close_rows', Rows());
+        Observer.Observe('close_lines', LineRows());
+        Observer.Expect('open', '[]');
+        Observer.Expect('typed_log', '[]');
+        Observer.Expect('typed_rows', '1|H1/Stored');
+        Observer.Expect('read', 'true');
+        Observer.Expect('read_log', '[H.OnModify:H1/N1;]');
+        Observer.Expect('read_rows', '1|H1/N1');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '1|H1/N1');
+        Observer.Expect('close_lines', '4|A/10000|A/20000|OTHER/10000|OTHER/20000');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Document_Linked_OpenEdit_HostRow_RowsAround_PartFirst()
+    var
+        P: TestPage "LPS Linked Document";
+    begin
+        Log.Reset();
+        Initialize();
+        AddHost();
+        AddLine('A', 10000);
+        AddLine('A', 20000);
+        AddOtherLines();
+        P.OpenEdit();
+        Observer.Observe('open', '[' + Log.Take() + ']');
+        P.Name.SetValue('N1');
+        Observer.Observe('typed_log', '[' + Log.Take() + ']');
+        Observer.Observe('typed_rows', Rows());
+        Observer.Observe('read', Answer(P.Lines.First()));
+        Observer.Observe('read_log', '[' + Log.Take() + ']');
+        Observer.Observe('read_rows', Rows());
+        P.Close();
+        Observer.Observe('close_log', '[' + Log.Take() + ']');
+        Observer.Observe('close_rows', Rows());
+        Observer.Observe('close_lines', LineRows());
+        Observer.Expect('open', '[]');
+        Observer.Expect('typed_log', '[]');
+        Observer.Expect('typed_rows', '1|H1/Stored');
+        Observer.Expect('read', 'false');
+        Observer.Expect('read_log', '[H.OnModify:H1/N1;]');
+        Observer.Expect('read_rows', '1|H1/N1');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '1|H1/N1');
+        Observer.Expect('close_lines', '4|A/10000|A/20000|OTHER/10000|OTHER/20000');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Document_Linked_OpenEdit_HostRow_RowsAround_PartLast()
+    var
+        P: TestPage "LPS Linked Document";
+    begin
+        Log.Reset();
+        Initialize();
+        AddHost();
+        AddLine('A', 10000);
+        AddLine('A', 20000);
+        AddOtherLines();
+        P.OpenEdit();
+        Observer.Observe('open', '[' + Log.Take() + ']');
+        P.Name.SetValue('N1');
+        Observer.Observe('typed_log', '[' + Log.Take() + ']');
+        Observer.Observe('typed_rows', Rows());
+        Observer.Observe('read', Answer(P.Lines.Last()));
+        Observer.Observe('read_log', '[' + Log.Take() + ']');
+        Observer.Observe('read_rows', Rows());
+        P.Close();
+        Observer.Observe('close_log', '[' + Log.Take() + ']');
+        Observer.Observe('close_rows', Rows());
+        Observer.Observe('close_lines', LineRows());
+        Observer.Expect('open', '[]');
+        Observer.Expect('typed_log', '[]');
+        Observer.Expect('typed_rows', '1|H1/Stored');
+        Observer.Expect('read', 'false');
+        Observer.Expect('read_log', '[H.OnModify:H1/N1;]');
+        Observer.Expect('read_rows', '1|H1/N1');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '1|H1/N1');
+        Observer.Expect('close_lines', '4|A/10000|A/20000|OTHER/10000|OTHER/20000');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Document_Linked_OpenEdit_HostRow_RowsAround_PartNew()
+    var
+        P: TestPage "LPS Linked Document";
+    begin
+        Log.Reset();
+        Initialize();
+        AddHost();
+        AddLine('A', 10000);
+        AddLine('A', 20000);
+        AddOtherLines();
+        P.OpenEdit();
+        Observer.Observe('open', '[' + Log.Take() + ']');
+        P.Name.SetValue('N1');
+        Observer.Observe('typed_log', '[' + Log.Take() + ']');
+        Observer.Observe('typed_rows', Rows());
+        P.Lines.New();
+        Observer.Observe('read_log', '[' + Log.Take() + ']');
+        Observer.Observe('read_rows', Rows());
+        P.Close();
+        Observer.Observe('close_log', '[' + Log.Take() + ']');
+        Observer.Observe('close_rows', Rows());
+        Observer.Observe('close_lines', LineRows());
+        Observer.Expect('open', '[]');
+        Observer.Expect('typed_log', '[]');
+        Observer.Expect('typed_rows', '1|H1/Stored');
+        Observer.Expect('read_log', '[H.OnModify:H1/N1;]');
+        Observer.Expect('read_rows', '1|H1/N1');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '1|H1/N1');
+        Observer.Expect('close_lines', '4|A/10000|A/20000|OTHER/10000|OTHER/20000');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Document_Linked_OpenEdit_HostRow_RowsAround_ColumnValue()
+    var
+        P: TestPage "LPS Linked Document";
+    begin
+        Log.Reset();
+        Initialize();
+        AddHost();
+        AddLine('A', 10000);
+        AddLine('A', 20000);
+        AddOtherLines();
+        P.OpenEdit();
+        Observer.Observe('open', '[' + Log.Take() + ']');
+        P.Name.SetValue('N1');
+        Observer.Observe('typed_log', '[' + Log.Take() + ']');
+        Observer.Observe('typed_rows', Rows());
+        Observer.Observe('read', P.Lines."Line No.".Value());
+        Observer.Observe('read_log', '[' + Log.Take() + ']');
+        Observer.Observe('read_rows', Rows());
+        P.Close();
+        Observer.Observe('close_log', '[' + Log.Take() + ']');
+        Observer.Observe('close_rows', Rows());
+        Observer.Observe('close_lines', LineRows());
+        Observer.Expect('open', '[]');
+        Observer.Expect('typed_log', '[]');
+        Observer.Expect('typed_rows', '1|H1/Stored');
+        Observer.Expect('read', '0');
+        Observer.Expect('read_log', '[H.OnModify:H1/N1;]');
+        Observer.Expect('read_rows', '1|H1/N1');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '1|H1/N1');
+        Observer.Expect('close_lines', '4|A/10000|A/20000|OTHER/10000|OTHER/20000');
         Observer.Verify();
     end;
 }
