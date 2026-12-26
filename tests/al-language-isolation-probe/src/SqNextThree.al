@@ -6,7 +6,7 @@ namespace ALLanguage.IsolationProbe;
 // a, read by the next test b of the same test codeunit, under the test runner codeunit with TestIsolation = Function (61300), its
 // TestIsolation = Codeunit control (61301) and Microsoft's Test Runner - Isol. Codeunit (130450) and - Isol. Disabled (130451).
 // Fixtures used: none (the helper "LT SQT3 Seq" is in this file).
-// Probe (AL Runner issue 8002, the L1 shape under runner codeunits): the neighbour of tests/al-language/codeunits/run-onrun/SeqNextTryDefault.al
+// Probe (AL Runner issue 8002, the L1 shape under runner codeunits): the neighbour of tests/al-language/datatypes/numbersequence/data-type/SeqNextTryDefault.al
 // (cells L1-L6, measured under the TestRunnerHub on 28.5 and 29.0 and under 130450 on 27.5). That file cannot run a custom runner; this one is
 // run by the Windows nightly (and by a remote BC container through a runner codeunit) only. The sequence exists before test a: OnRun makes it
 // with Insert(Name, 1, 1) and commits when it is missing. Test a takes the numbers and passes; test b reports every reading in its failure

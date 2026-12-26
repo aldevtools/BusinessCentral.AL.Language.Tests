@@ -3,7 +3,7 @@
 // Scope: in-scope
 // Probe (writer BW): the order in which BC runs the subscribers of one event, inside one app and across apps (corpus #664 item 152;
 //   al-runtime-rs ADR-046 amendment 1, probes Q1, Q2 and Q3). Pinned before: inside one app, ordinary events run their subscriber
-//   codeunits in ascending codeunit id (record/TestTableEventSequenceContracts.al, handlers/ProbeEventSubscriberOrder.al).
+//   codeunits in ascending codeunit id (datatypes/record/data-type/TestTableEventSequenceContracts.al, handlers/ProbeEventSubscriberOrder.al).
 //
 // Q2, across apps. One event of cross-app fixture A ("LT BW XA Order Publisher".OnBwOrder) has subscribers in four apps:
 //   app                          | app id                               | publisher             | subscriber codeunits (tag)

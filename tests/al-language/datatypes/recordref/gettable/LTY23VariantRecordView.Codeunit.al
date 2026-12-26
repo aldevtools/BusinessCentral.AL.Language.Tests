@@ -7,14 +7,14 @@
 //   (filters, current key, marks, temporary flag, field values) GetTable sees, inline and with the Variant passed by var or by value to a
 //   procedure; whether a Variant holds a copy of the record or a reference to it (Rec.SetRange / field change after V := Rec, read through
 //   GetTable and through Back := V); whether a change made through RecordRef/FieldRef after GetTable(V) reaches V or the record; V given a
-//   record of another table. recordref/TestRecordRefVariantGetTable.al pins the first GetTable(Variant) only; record/TestRecordVariantRoundTrip.al
+//   record of another table. datatypes/recordref/gettable/TestRecordRefVariantGetTable.al pins the first GetTable(Variant) only; record/TestRecordVariantRoundTrip.al
 //   pins field values through by-value/var Variant parameters.
 // Describe(V) shape: table=<number> temp=<IsTemporary> count=<Count> filters=[<GetFilters>] key=[<CurrentKey>] markedonly=<MarkedOnly>
 //   no=<field 1> name=<field 2>.
 // Results (BC 29 SaaS): GetTable(V) always sees the record V holds now (filters, current key, marks, temporary flag, field values), never the
 //   record it held before, inline and through var or by-value parameters. V := Rec copies the record: later changes to Rec are not seen. A
 //   change through the RecordRef after GetTable(V) reaches neither V nor Rec. Back := V copies field values only (Back keeps its own view).
-//   A temporary record in a Variant: GetTable gives a temporary RecordRef that counts 0 rows (also pinned by recordref/PWRecordMisc.al).
+//   A temporary record in a Variant: GetTable gives a temporary RecordRef that counts 0 rows (also pinned by datatypes/record/data-type/PWRecordMisc.al).
 // BC versions: 29 (27 and 28 by CI)
 
 table 92200 "LT Y23 VView Row"

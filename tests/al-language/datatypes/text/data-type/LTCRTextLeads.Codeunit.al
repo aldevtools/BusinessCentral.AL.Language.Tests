@@ -80,7 +80,7 @@ codeunit 85120 "LT CR Text Leads"
         Obs.Verify();
     end;
 
-    // Item 51 (BigText boundaries). Already pinned: streams/StTBigText.al (AddText at 0, -1 and length+2; GetSubText 0, negative, length+1
+    // Item 51 (BigText boundaries). Already pinned: datatypes/bigtext/data-type/StTBigText.al (AddText at 0, -1 and length+2; GetSubText 0, negative, length+1
     // and 20 raise no error; TextPos of '' and of a missing text = 0). New here: the values those calls return.
     [Test]
     procedure BigText_BoundaryValues()

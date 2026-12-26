@@ -1,5 +1,5 @@
 // Cross-app base report of the request page probe of a reportextension that changes the run (al-runner issue 6924).
-// Report 54109 is the same base as report 97206 "LT ORT RpExt Base" of the main app (tests/al-language/reports/extensions/W3RpExtRequestPage.al),
+// Report 54109 is the same base as report 97206 "LT ORT RpExt Base" of the main app (tests/al-language/datatypes/report/data-type/W3RpExtRequestPage.al),
 // with an Integer data item (rows 1 and 2) instead of W3 Row, which lives in the main app. Its extension is reportextension 97209
 // "LT ORX RpExt Ext" in the main app, so the report and its extension are in two apps (the partner shape: an extension of a Base
 // Application report). Both write to the SingleInstance log 54109. Tests: the cross-app cell at the end of codeunit 97205
