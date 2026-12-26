@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<xliff version="1.2" xmlns="urn:oasis:names:tc:xliff:document:1.2">
+<file datatype="xml" source-language="en-US" target-language="nl-BE" original="AL Language Twin Alpha"><body><group id="body">
+<trans-unit id="Table 2947675451 - Field 815452422 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve"><source>DSPE C</source><target>DSPE C S</target></trans-unit>
+<trans-unit id="Table 2947675451 - Field 3966593127 - Property 62802879" size-unit="char" translate="yes" xml:space="preserve"><source>DSPE O,b</source><target>DSPE O S,b</target></trans-unit>
+<trans-unit id="Enum 4101045588 - EnumValue 815452422 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve"><source>DSPE E</source><target>DSPE E S</target></trans-unit>
+<trans-unit id="Codeunit 3618086274 - NamedType 4218391660" size-unit="char" translate="yes" xml:space="preserve"><source>DSPE L</source><target>DSPE L S</target></trans-unit>
+<trans-unit id="Page 1304371233 - Control 818489960 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve"><source>DSPE Control</source><target>DSPE Control S</target></trans-unit>
+<trans-unit id="Table 1434880203 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve"><source>DSPE Table</source><target>DSPE Table S</target></trans-unit>
+<trans-unit id="Page 1434880203 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve"><source>DSPE Page</source><target>DSPE Page S</target></trans-unit>
+<trans-unit id="Page 3355453914 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve"><source>DSPE Part</source><target>DSPE Part S</target></trans-unit>
+</group></body></file>
+</xliff>
