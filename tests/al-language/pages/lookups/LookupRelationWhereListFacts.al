@@ -13,8 +13,8 @@
 // A reading is that of LookupRelationWhereLists.al, plus first=<Slot Code the first First() of the handler lands on>:
 //   rows=<Slot Codes walked with First/Next> first= value=<control after Lookup> tpfilter=<TestPage.Filter.GetFilter("Area Code")>
 //   log=<what ran of the host page, the related table and the lookup list, in order> got=<OnAfterGetRecord ran,OnAfterGetCurrRecord ran>.
-// Every expected value is a guess; the corpus CI run of this file is the measurement. The guess: none of the added facts changes what cell H of
-//   LookupRelationWhereLists.al reads, all 40 rows are walked, and First() lands on the first of them.
+// Measured by corpus CI as of commit 3fbb946f77, the same on BC 27.5, 28.5 and 29.0: none of the added facts changes what cell H of
+//   LookupRelationWhereLists.al reads, all 40 rows are walked, and First() lands on the first of them. J and J0 read the same.
 // BC versions: 27, 28, 29
 
 table 62736 "LKF Area"
@@ -665,7 +665,7 @@ codeunit 62743 "LKF Lookup List Facts"
         P.SlotJ.Lookup();
         Value := P.SlotJ.Value();
         P.Close();
-        Check(Value, 'rows=R01,R02,R03,R04,R05,R06,R07,R08,R09,R10,R11,R12,R13,R14,R15,R16,R17,R18,R19,R20,R21,R22,R23,R24,R25,R26,R27,R28,R29,R30,R31,R32,R33,R34,R35,R36,R37,R38,R39,R40, first=R01 value=R01 tpfilter=P1 log=open;query; got=Yes,Yes'); // guess
+        Check(Value, 'rows=R01,R02,R03,R04,R05,R06,R07,R08,R09,R10,R11,R12,R13,R14,R15,R16,R17,R18,R19,R20,R21,R22,R23,R24,R25,R26,R27,R28,R29,R30,R31,R32,R33,R34,R35,R36,R37,R38,R39,R40, first=R01 value=R01 tpfilter=P1 log=open;query; got=Yes,Yes');
     end;
 
     [Test]
@@ -683,7 +683,7 @@ codeunit 62743 "LKF Lookup List Facts"
         P.SlotJ0.Lookup();
         Value := P.SlotJ0.Value();
         P.Close();
-        Check(Value, 'rows=R01,R02,R03,R04,R05,R06,R07,R08,R09,R10,R11,R12,R13,R14,R15,R16,R17,R18,R19,R20,R21,R22,R23,R24,R25,R26,R27,R28,R29,R30,R31,R32,R33,R34,R35,R36,R37,R38,R39,R40, first=R01 value=R01 tpfilter=P1 log=open;query; got=Yes,Yes'); // guess
+        Check(Value, 'rows=R01,R02,R03,R04,R05,R06,R07,R08,R09,R10,R11,R12,R13,R14,R15,R16,R17,R18,R19,R20,R21,R22,R23,R24,R25,R26,R27,R28,R29,R30,R31,R32,R33,R34,R35,R36,R37,R38,R39,R40, first=R01 value=R01 tpfilter=P1 log=open;query; got=Yes,Yes');
     end;
 
     // Area P1 has the slots R01 to R40, area P2 has B1; R01 and R03 are in use.

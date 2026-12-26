@@ -3,7 +3,7 @@
 // Fixtures used: Probe Observer (codeunit 69160); own tables 76617 and 76619, test codeunit 76618
 // local object: the lookup FlowField of each source table and the key of the table whose first field is that FlowField are what is under
 //   test, so the probe needs its own tables.
-// Probe (al-runner issue 7427 neighbours, record/keys-sorting/KeyLookupFlowFieldFirst.al pins Boolean, Integer, Date, Text and Decimal): the
+// Probe (al-runner issue 7427 neighbours, datatypes/record/setcurrentkey/KeyLookupFlowFieldFirst.al pins Boolean, Integer, Date, Text and Decimal): the
 //   row order of a key whose first field is a lookup FlowField of a Code field (values that look like numbers and that do not) and of an
 //   Option field, ascending and descending, with a filter on a stored field.
 // BC versions: 27, 28, 29

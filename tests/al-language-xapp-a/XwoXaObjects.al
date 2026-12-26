@@ -1,7 +1,7 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-table-ext-object
 // Scope: in-scope
 // Objects of the cross-app trigger order cells of the xRec probe for al-runner PR 10203 (al-runner issue 6924), main app test
-// tests/al-language/table-objects/extensions/xrec-insert-delete/XRecXwoOrderTests.al:
+// tests/al-language/datatypes/record/data-type/XRecXwoOrderTests.al:
 // - "XA XWO Wide" (56300): a table of XApp A extended by XApp A itself (56303), B (56306), C (56307, insert and modify triggers
 //   only), D (56308), M (56310), F (56311) and the main app (56312): seven apps, the table's own app among them.
 // - "XA XWO Pair" (56301): extended twice by XApp A (56304 "XA XWO Pair Z" and 56305 "XA XWO Pair A": name order differs from

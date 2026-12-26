@@ -1,7 +1,7 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-dotnet-interoperability
 // Scope: in-scope, but ONLY for a Target = OnPrem app (DotNet), AL compiler 18.0 or newer (see TestDotNetValueKindsContracts.al)
 // Fixtures used: Probe Observer (69160), from the AL Language Coverage Tests app; LT PS Cell (LtPsCell.al); the permission sets of tests/al-language-xapp-a/LtPsxXaPermSets.al
-// Probe: al-runner issue 10439, permission sets of cross-app fixture A that other apps extend (LtPsOtherAppExtensionSets.al, tests/al-language/permissions/LtPsxMainAppExtension.al), asked directly and through a tenant set.
+// Probe: al-runner issue 10439, permission sets of cross-app fixture A that other apps extend (LtPsOtherAppExtensionSets.al, tests/al-language/objects/permissionset/general/LtPsxMainAppExtension.al), asked directly and through a tenant set.
 //   NavUserAccountHelper.GetPermissionSetRelations is described in LtPsCell.al.
 // local object: the test codeunit holds the call shapes under test
 // BC versions: 27.5+
