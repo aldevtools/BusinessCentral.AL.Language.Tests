@@ -26,7 +26,7 @@ The page object: page triggers, parts, controls, actions, CurrPage, Run and RunM
 - `expression-refresh/`: refreshing Visible and other expressions after a change (4 AL files).
 - `extensions/`: extension objects of this object type (85 AL files).
 - `filtered-card-close/`: unavailable-record messages after a trapped temporary Card leaves its view during an action.
-- `filterpagebuilder/`: FilterPageBuilder (2 AL files).
+- `filterpagebuilder/`: FilterPageBuilder (3 AL files).
 - `journal-batch-switch/`: switching the batch of a journal worksheet page (1 AL file).
 - `blank-row-page-code/`: First and Next on a Worksheet that shows its blank record after page code filled the view (OnValidate of a page variable field, an action), by row count and the row Rec is left on; and First after page code or the test changed the rows on a page with a part, with filters, run with RunModal or OpenView, with other insert and temporary properties and after failed calls, with the trigger log in a codeunit of its own (5 AL files).
 - `lifecycle/`: opening, closing and page variables, and the TestPage lifecycle matrix per page shape (3 AL files).
@@ -36,13 +36,14 @@ The page object: page triggers, parts, controls, actions, CurrPage, Run and RunM
 - `list-order/`: row order of list pages (7 AL files).
 - `list-refill-key-order/`: refilling a list on its key and order (1 AL file).
 - `long-list-open/`: opening and moving in long lists (12 AL files).
+- `lookup-close-only/`: the lookup of a TableRelation field from a new row of a List page where the handler only calls Close() on the lookup page: which code of the lookup page, its table and the host runs, and what state is left (2 AL files).
 - `lookups/`: Lookup and DrillDown (1 AL file).
 - `marked-only-modal/`: TestPage.OK on a lookup-mode modal list after an action set MarkedOnly: the rows and current row the caller sees, per trigger shape of the page (1 AL file).
 - `missing-object-fqn/`: running a page or report whose fully qualified name does not exist (1 AL file).
 - `modify-denied/`: pages where modify is not allowed (1 AL file).
 - `new-host-key-entry/`: entering the key of a new host row (1 AL file).
 - `newrecord-blank-row/`: the blank row a page creates when it opens over an empty view (OnNewRecord, OnFindRecord, Editable, raise modes, subscribers), for Card, Document, List, ListPlus and Worksheet pages (161 AL files).
-- `onopenpage-moves-rec/`: OnOpenPage moving the record (17 AL files).
+- `onopenpage-moves-rec/`: OnOpenPage moving the record (19 AL files).
 - `opennew-findrecord/`: OpenNew and OnFindRecord, OpenNew on a page whose OnOpenPage inserted rows: page properties, source, row counts, page types (8 AL files).
 - `or-filter-groups-on-page-rec/`: OR filter groups on the record of a page (1 AL file).
 - `page-customization/`: page customizations (1 AL file).
@@ -50,7 +51,7 @@ The page object: page triggers, parts, controls, actions, CurrPage, Run and RunM
 - `page-property-metadata/`: page properties read as metadata (search terms, captions, prompt modes) (2 AL files).
 - `page-summary/`: page summary (1 AL file).
 - `pages-xmlports-upload-members/`: members of pages, xmlports, reports and Upload (7 AL files).
-- `parts/`: page parts and subpages (46 AL files).
+- `parts/`: page parts and subpages (48 AL files).
 - `trapped-card-edit/` covers `New()`, relinking and nested validation on a trapped Card with multiple parts.
 - `properties/`: page properties (80 AL files).
 - `readonly-repeater/`: read-only repeaters (1 AL file).

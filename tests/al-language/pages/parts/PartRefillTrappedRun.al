@@ -30,7 +30,8 @@
 // Not measured (a runner must refuse these, not serve them on this file's authority): the header cells on a static
 //   Page.Run(Id, Rec) behind Trap and on OpenView; the Round Card of PartRefillCardAction.al on a trapped route; a trapped
 //   Page variable Run() without SetTableView; Selected set to false; the test's filter on another field than Component No.;
-//   Next, or a field read, after the probe's last First; a host step other than an action between the test's two filters.
+//   Next, or a field read, after the probe's last First; between the test's two filters, a host step other than an action on the
+//   trapped cells, or other than an action or a Demand Date SetValue on the header cells.
 // BC versions: 27-29
 table 79084 "LT PFT Line"
 {
