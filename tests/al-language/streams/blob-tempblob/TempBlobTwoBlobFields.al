@@ -7,11 +7,11 @@
 //   second Insert; the second Blob written alone, together with Data, or on the earlier row.
 //   Value format: the rows in key order, each followed by a comma; 'none' = no row; 'nohv' = HasValue false after CalcFields; 'hv:<text>' = the text
 //   read from the Blob; on the tables where the second field is live '<Data>/<Other>'.
-// The expected values are the rule of that file, applied to these tables: each row keeps its own Blobs. The PR checks them on every BC version.
+// Results: the same on every version below. The rule of that file holds on these tables too: each row keeps its own Blobs.
 // BC versions: 27.5, 28.5, 29.0
 
 // local object: the second Blob field of the table is what is measured
-table 84919 "LT TBT Live"
+table 84919 "STR TwoBlob Live"
 {
     DataClassification = SystemMetadata;
 
@@ -29,7 +29,7 @@ table 84919 "LT TBT Live"
 }
 
 // local object: the second Blob field of the table is what is measured
-table 84920 "LT TBT Removed"
+table 84920 "STR TwoBlob Removed"
 {
     DataClassification = SystemMetadata;
 
@@ -47,7 +47,7 @@ table 84920 "LT TBT Removed"
 }
 
 // local object: the second Blob field of the table is what is measured
-table 84921 "LT TBT Ext Live"
+table 84921 "STR TwoBlob Ext Live"
 {
     DataClassification = SystemMetadata;
 
@@ -63,7 +63,7 @@ table 84921 "LT TBT Ext Live"
     }
 }
 
-tableextension 84924 "LT TBT Ext Live Fld" extends "LT TBT Ext Live"
+tableextension 84924 "STR TwoBlob Ext Live Fld" extends "STR TwoBlob Ext Live"
 {
     fields
     {
@@ -72,7 +72,7 @@ tableextension 84924 "LT TBT Ext Live Fld" extends "LT TBT Ext Live"
 }
 
 // local object: the second Blob field of the table is what is measured
-table 84922 "LT TBT Ext Removed"
+table 84922 "STR TwoBlob Ext Removed"
 {
     DataClassification = SystemMetadata;
 
@@ -88,7 +88,7 @@ table 84922 "LT TBT Ext Removed"
     }
 }
 
-tableextension 84925 "LT TBT Ext Removed Fld" extends "LT TBT Ext Removed"
+tableextension 84925 "STR TwoBlob Ext Removed Fld" extends "STR TwoBlob Ext Removed"
 {
     fields
     {
@@ -96,7 +96,7 @@ tableextension 84925 "LT TBT Ext Removed Fld" extends "LT TBT Ext Removed"
     }
 }
 
-codeunit 84926 "LT TBT Tests"
+codeunit 84926 "STR TwoBlob Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -105,10 +105,10 @@ codeunit 84926 "LT TBT Tests"
         Observer: Codeunit "Probe Observer";
 
     [Test]
-    procedure Live_EmptyRow_NextKeyClearWriteInsert_RowsHold()
+    procedure Blob_Insert_Live_EmptyRow_NextKeyClearWriteInsert_RowsHold()
     // CLAIM: 1 row inserted with empty Blobs in a temporary table with a second Blob field stays empty when the same variable moves to a new key, clears and writes Data and inserts.
     var
-        R: Record "LT TBT Live" temporary;
+        R: Record "STR TwoBlob Live" temporary;
         i: Integer;
         Rows: Text;
     begin
@@ -128,10 +128,10 @@ codeunit 84926 "LT TBT Tests"
     end;
 
     [Test]
-    procedure Live_EmptyRow_NextKeyWriteInsert_RowsHold()
+    procedure Blob_Insert_Live_EmptyRow_NextKeyWriteInsert_RowsHold()
     // CLAIM: 1 row inserted with empty Blobs in a temporary table with a second Blob field stays empty when the same variable moves to a new key, writes Data and inserts.
     var
-        R: Record "LT TBT Live" temporary;
+        R: Record "STR TwoBlob Live" temporary;
         i: Integer;
         Rows: Text;
     begin
@@ -150,10 +150,10 @@ codeunit 84926 "LT TBT Tests"
     end;
 
     [Test]
-    procedure Live_TwoEmptyRows_NextKeyClearWriteInsert_RowsHold()
+    procedure Blob_Insert_Live_TwoEmptyRows_NextKeyClearWriteInsert_RowsHold()
     // CLAIM: 2 rows inserted with empty Blobs in a temporary table with a second Blob field stay empty when the same variable moves to a new key, clears and writes Data and inserts.
     var
-        R: Record "LT TBT Live" temporary;
+        R: Record "STR TwoBlob Live" temporary;
         i: Integer;
         Rows: Text;
     begin
@@ -173,10 +173,10 @@ codeunit 84926 "LT TBT Tests"
     end;
 
     [Test]
-    procedure Live_TwoEmptyRows_NextKeyWriteInsert_RowsHold()
+    procedure Blob_Insert_Live_TwoEmptyRows_NextKeyWriteInsert_RowsHold()
     // CLAIM: 2 rows inserted with empty Blobs in a temporary table with a second Blob field stay empty when the same variable moves to a new key, writes Data and inserts.
     var
-        R: Record "LT TBT Live" temporary;
+        R: Record "STR TwoBlob Live" temporary;
         i: Integer;
         Rows: Text;
     begin
@@ -195,10 +195,10 @@ codeunit 84926 "LT TBT Tests"
     end;
 
     [Test]
-    procedure Live_EightEmptyRows_NextKeyClearWriteInsert_RowsHold()
+    procedure Blob_Insert_Live_EightEmptyRows_NextKeyClearWriteInsert_RowsHold()
     // CLAIM: 8 rows inserted with empty Blobs in a temporary table with a second Blob field stay empty when the same variable moves to a new key, clears and writes Data and inserts.
     var
-        R: Record "LT TBT Live" temporary;
+        R: Record "STR TwoBlob Live" temporary;
         i: Integer;
         Rows: Text;
     begin
@@ -218,10 +218,10 @@ codeunit 84926 "LT TBT Tests"
     end;
 
     [Test]
-    procedure Live_EightEmptyRows_NextKeyWriteInsert_RowsHold()
+    procedure Blob_Insert_Live_EightEmptyRows_NextKeyWriteInsert_RowsHold()
     // CLAIM: 8 rows inserted with empty Blobs in a temporary table with a second Blob field stay empty when the same variable moves to a new key, writes Data and inserts.
     var
-        R: Record "LT TBT Live" temporary;
+        R: Record "STR TwoBlob Live" temporary;
         i: Integer;
         Rows: Text;
     begin
@@ -240,10 +240,10 @@ codeunit 84926 "LT TBT Tests"
     end;
 
     [Test]
-    procedure Live_EmptyRow_ClearEveryInsert_RowsHold()
+    procedure Blob_Insert_Live_EmptyRow_ClearEveryInsert_RowsHold()
     // CLAIM: the Excel Buffer order, with Clear(Data) before every Insert, on a temporary table with a second Blob field: each row keeps its own Blob.
     var
-        R: Record "LT TBT Live" temporary;
+        R: Record "STR TwoBlob Live" temporary;
         i: Integer;
         Rows: Text;
     begin
@@ -267,10 +267,10 @@ codeunit 84926 "LT TBT Tests"
     end;
 
     [Test]
-    procedure Live_EmptyRow_NextKeyClearWrite_NoInsert_RowHolds()
+    procedure Blob_Insert_Live_EmptyRow_NextKeyClearWrite_NoInsert_RowHolds()
     // CLAIM: a row inserted with empty Blobs stays empty when the variable writes Data under a new key and does not insert.
     var
-        R: Record "LT TBT Live" temporary;
+        R: Record "STR TwoBlob Live" temporary;
         i: Integer;
         Rows: Text;
     begin
@@ -289,10 +289,10 @@ codeunit 84926 "LT TBT Tests"
     end;
 
     [Test]
-    procedure Live_EmptyRow_SameKeyWrite_GetReads()
+    procedure Blob_CreateOutStream_Live_EmptyRow_SameKeyWrite_GetReads()
     // CLAIM: control: with no key change, Get reads back what was written into Data after the Insert.
     var
-        R: Record "LT TBT Live" temporary;
+        R: Record "STR TwoBlob Live" temporary;
         i: Integer;
         Rows: Text;
     begin
@@ -309,10 +309,10 @@ codeunit 84926 "LT TBT Tests"
     end;
 
     [Test]
-    procedure Live_EmptyRow_NextKeyWriteOther_RowsHold()
+    procedure Blob_Insert_Live_EmptyRow_NextKeyWriteOther_RowsHold()
     // CLAIM: an empty row stays empty when the same variable moves to a new key and writes the second Blob field only.
     var
-        R: Record "LT TBT Live" temporary;
+        R: Record "STR TwoBlob Live" temporary;
         i: Integer;
         Rows: Text;
     begin
@@ -331,10 +331,10 @@ codeunit 84926 "LT TBT Tests"
     end;
 
     [Test]
-    procedure Live_EmptyRow_NextKeyWriteBoth_RowsHold()
+    procedure Blob_Insert_Live_EmptyRow_NextKeyWriteBoth_RowsHold()
     // CLAIM: an empty row stays empty when the same variable moves to a new key and writes both Blob fields.
     var
-        R: Record "LT TBT Live" temporary;
+        R: Record "STR TwoBlob Live" temporary;
         i: Integer;
         Rows: Text;
     begin
@@ -354,10 +354,10 @@ codeunit 84926 "LT TBT Tests"
     end;
 
     [Test]
-    procedure Live_OtherFilled_NextKeyWriteData_RowsHold()
+    procedure Blob_Insert_Live_OtherFilled_NextKeyWriteData_RowsHold()
     // CLAIM: a row with only the second Blob filled keeps it, and its Data stays empty, when the same variable moves to a new key, clears both and writes Data.
     var
-        R: Record "LT TBT Live" temporary;
+        R: Record "STR TwoBlob Live" temporary;
         i: Integer;
         Rows: Text;
     begin
@@ -377,10 +377,10 @@ codeunit 84926 "LT TBT Tests"
     end;
 
     [Test]
-    procedure Removed_EmptyRow_NextKeyClearWriteInsert_RowsHold()
+    procedure Blob_Insert_Removed_EmptyRow_NextKeyClearWriteInsert_RowsHold()
     // CLAIM: 1 row inserted with empty Blobs in a temporary table with a second Blob field with ObsoleteState = Removed stays empty when the same variable moves to a new key, clears and writes Data and inserts.
     var
-        R: Record "LT TBT Removed" temporary;
+        R: Record "STR TwoBlob Removed" temporary;
         i: Integer;
         Rows: Text;
     begin
@@ -400,10 +400,10 @@ codeunit 84926 "LT TBT Tests"
     end;
 
     [Test]
-    procedure Removed_EmptyRow_NextKeyWriteInsert_RowsHold()
+    procedure Blob_Insert_Removed_EmptyRow_NextKeyWriteInsert_RowsHold()
     // CLAIM: 1 row inserted with empty Blobs in a temporary table with a second Blob field with ObsoleteState = Removed stays empty when the same variable moves to a new key, writes Data and inserts.
     var
-        R: Record "LT TBT Removed" temporary;
+        R: Record "STR TwoBlob Removed" temporary;
         i: Integer;
         Rows: Text;
     begin
@@ -422,10 +422,10 @@ codeunit 84926 "LT TBT Tests"
     end;
 
     [Test]
-    procedure Removed_TwoEmptyRows_NextKeyClearWriteInsert_RowsHold()
+    procedure Blob_Insert_Removed_TwoEmptyRows_NextKeyClearWriteInsert_RowsHold()
     // CLAIM: 2 rows inserted with empty Blobs in a temporary table with a second Blob field with ObsoleteState = Removed stay empty when the same variable moves to a new key, clears and writes Data and inserts.
     var
-        R: Record "LT TBT Removed" temporary;
+        R: Record "STR TwoBlob Removed" temporary;
         i: Integer;
         Rows: Text;
     begin
@@ -445,10 +445,10 @@ codeunit 84926 "LT TBT Tests"
     end;
 
     [Test]
-    procedure Removed_TwoEmptyRows_NextKeyWriteInsert_RowsHold()
+    procedure Blob_Insert_Removed_TwoEmptyRows_NextKeyWriteInsert_RowsHold()
     // CLAIM: 2 rows inserted with empty Blobs in a temporary table with a second Blob field with ObsoleteState = Removed stay empty when the same variable moves to a new key, writes Data and inserts.
     var
-        R: Record "LT TBT Removed" temporary;
+        R: Record "STR TwoBlob Removed" temporary;
         i: Integer;
         Rows: Text;
     begin
@@ -467,10 +467,10 @@ codeunit 84926 "LT TBT Tests"
     end;
 
     [Test]
-    procedure Removed_EightEmptyRows_NextKeyClearWriteInsert_RowsHold()
+    procedure Blob_Insert_Removed_EightEmptyRows_NextKeyClearWriteInsert_RowsHold()
     // CLAIM: 8 rows inserted with empty Blobs in a temporary table with a second Blob field with ObsoleteState = Removed stay empty when the same variable moves to a new key, clears and writes Data and inserts.
     var
-        R: Record "LT TBT Removed" temporary;
+        R: Record "STR TwoBlob Removed" temporary;
         i: Integer;
         Rows: Text;
     begin
@@ -490,10 +490,10 @@ codeunit 84926 "LT TBT Tests"
     end;
 
     [Test]
-    procedure Removed_EightEmptyRows_NextKeyWriteInsert_RowsHold()
+    procedure Blob_Insert_Removed_EightEmptyRows_NextKeyWriteInsert_RowsHold()
     // CLAIM: 8 rows inserted with empty Blobs in a temporary table with a second Blob field with ObsoleteState = Removed stay empty when the same variable moves to a new key, writes Data and inserts.
     var
-        R: Record "LT TBT Removed" temporary;
+        R: Record "STR TwoBlob Removed" temporary;
         i: Integer;
         Rows: Text;
     begin
@@ -512,10 +512,10 @@ codeunit 84926 "LT TBT Tests"
     end;
 
     [Test]
-    procedure Removed_EmptyRow_ClearEveryInsert_RowsHold()
+    procedure Blob_Insert_Removed_EmptyRow_ClearEveryInsert_RowsHold()
     // CLAIM: the Excel Buffer order, with Clear(Data) before every Insert, on a temporary table with a second Blob field with ObsoleteState = Removed: each row keeps its own Blob.
     var
-        R: Record "LT TBT Removed" temporary;
+        R: Record "STR TwoBlob Removed" temporary;
         i: Integer;
         Rows: Text;
     begin
@@ -539,10 +539,10 @@ codeunit 84926 "LT TBT Tests"
     end;
 
     [Test]
-    procedure Removed_EmptyRow_NextKeyClearWrite_NoInsert_RowHolds()
+    procedure Blob_Insert_Removed_EmptyRow_NextKeyClearWrite_NoInsert_RowHolds()
     // CLAIM: a row inserted with empty Blobs stays empty when the variable writes Data under a new key and does not insert.
     var
-        R: Record "LT TBT Removed" temporary;
+        R: Record "STR TwoBlob Removed" temporary;
         i: Integer;
         Rows: Text;
     begin
@@ -561,10 +561,10 @@ codeunit 84926 "LT TBT Tests"
     end;
 
     [Test]
-    procedure Removed_EmptyRow_SameKeyWrite_GetReads()
+    procedure Blob_CreateOutStream_Removed_EmptyRow_SameKeyWrite_GetReads()
     // CLAIM: control: with no key change, Get reads back what was written into Data after the Insert.
     var
-        R: Record "LT TBT Removed" temporary;
+        R: Record "STR TwoBlob Removed" temporary;
         i: Integer;
         Rows: Text;
     begin
@@ -581,10 +581,10 @@ codeunit 84926 "LT TBT Tests"
     end;
 
     [Test]
-    procedure ExtLive_EmptyRow_NextKeyClearWriteInsert_RowsHold()
+    procedure Blob_Insert_ExtLive_EmptyRow_NextKeyClearWriteInsert_RowsHold()
     // CLAIM: 1 row inserted with empty Blobs in a temporary table with a second Blob field from a table extension stays empty when the same variable moves to a new key, clears and writes Data and inserts.
     var
-        R: Record "LT TBT Ext Live" temporary;
+        R: Record "STR TwoBlob Ext Live" temporary;
         i: Integer;
         Rows: Text;
     begin
@@ -604,10 +604,10 @@ codeunit 84926 "LT TBT Tests"
     end;
 
     [Test]
-    procedure ExtLive_EmptyRow_NextKeyWriteInsert_RowsHold()
+    procedure Blob_Insert_ExtLive_EmptyRow_NextKeyWriteInsert_RowsHold()
     // CLAIM: 1 row inserted with empty Blobs in a temporary table with a second Blob field from a table extension stays empty when the same variable moves to a new key, writes Data and inserts.
     var
-        R: Record "LT TBT Ext Live" temporary;
+        R: Record "STR TwoBlob Ext Live" temporary;
         i: Integer;
         Rows: Text;
     begin
@@ -626,10 +626,10 @@ codeunit 84926 "LT TBT Tests"
     end;
 
     [Test]
-    procedure ExtLive_TwoEmptyRows_NextKeyClearWriteInsert_RowsHold()
+    procedure Blob_Insert_ExtLive_TwoEmptyRows_NextKeyClearWriteInsert_RowsHold()
     // CLAIM: 2 rows inserted with empty Blobs in a temporary table with a second Blob field from a table extension stay empty when the same variable moves to a new key, clears and writes Data and inserts.
     var
-        R: Record "LT TBT Ext Live" temporary;
+        R: Record "STR TwoBlob Ext Live" temporary;
         i: Integer;
         Rows: Text;
     begin
@@ -649,10 +649,10 @@ codeunit 84926 "LT TBT Tests"
     end;
 
     [Test]
-    procedure ExtLive_TwoEmptyRows_NextKeyWriteInsert_RowsHold()
+    procedure Blob_Insert_ExtLive_TwoEmptyRows_NextKeyWriteInsert_RowsHold()
     // CLAIM: 2 rows inserted with empty Blobs in a temporary table with a second Blob field from a table extension stay empty when the same variable moves to a new key, writes Data and inserts.
     var
-        R: Record "LT TBT Ext Live" temporary;
+        R: Record "STR TwoBlob Ext Live" temporary;
         i: Integer;
         Rows: Text;
     begin
@@ -671,10 +671,10 @@ codeunit 84926 "LT TBT Tests"
     end;
 
     [Test]
-    procedure ExtLive_EightEmptyRows_NextKeyClearWriteInsert_RowsHold()
+    procedure Blob_Insert_ExtLive_EightEmptyRows_NextKeyClearWriteInsert_RowsHold()
     // CLAIM: 8 rows inserted with empty Blobs in a temporary table with a second Blob field from a table extension stay empty when the same variable moves to a new key, clears and writes Data and inserts.
     var
-        R: Record "LT TBT Ext Live" temporary;
+        R: Record "STR TwoBlob Ext Live" temporary;
         i: Integer;
         Rows: Text;
     begin
@@ -694,10 +694,10 @@ codeunit 84926 "LT TBT Tests"
     end;
 
     [Test]
-    procedure ExtLive_EightEmptyRows_NextKeyWriteInsert_RowsHold()
+    procedure Blob_Insert_ExtLive_EightEmptyRows_NextKeyWriteInsert_RowsHold()
     // CLAIM: 8 rows inserted with empty Blobs in a temporary table with a second Blob field from a table extension stay empty when the same variable moves to a new key, writes Data and inserts.
     var
-        R: Record "LT TBT Ext Live" temporary;
+        R: Record "STR TwoBlob Ext Live" temporary;
         i: Integer;
         Rows: Text;
     begin
@@ -716,10 +716,10 @@ codeunit 84926 "LT TBT Tests"
     end;
 
     [Test]
-    procedure ExtLive_EmptyRow_ClearEveryInsert_RowsHold()
+    procedure Blob_Insert_ExtLive_EmptyRow_ClearEveryInsert_RowsHold()
     // CLAIM: the Excel Buffer order, with Clear(Data) before every Insert, on a temporary table with a second Blob field from a table extension: each row keeps its own Blob.
     var
-        R: Record "LT TBT Ext Live" temporary;
+        R: Record "STR TwoBlob Ext Live" temporary;
         i: Integer;
         Rows: Text;
     begin
@@ -743,10 +743,10 @@ codeunit 84926 "LT TBT Tests"
     end;
 
     [Test]
-    procedure ExtLive_EmptyRow_NextKeyClearWrite_NoInsert_RowHolds()
+    procedure Blob_Insert_ExtLive_EmptyRow_NextKeyClearWrite_NoInsert_RowHolds()
     // CLAIM: a row inserted with empty Blobs stays empty when the variable writes Data under a new key and does not insert.
     var
-        R: Record "LT TBT Ext Live" temporary;
+        R: Record "STR TwoBlob Ext Live" temporary;
         i: Integer;
         Rows: Text;
     begin
@@ -765,10 +765,10 @@ codeunit 84926 "LT TBT Tests"
     end;
 
     [Test]
-    procedure ExtLive_EmptyRow_SameKeyWrite_GetReads()
+    procedure Blob_CreateOutStream_ExtLive_EmptyRow_SameKeyWrite_GetReads()
     // CLAIM: control: with no key change, Get reads back what was written into Data after the Insert.
     var
-        R: Record "LT TBT Ext Live" temporary;
+        R: Record "STR TwoBlob Ext Live" temporary;
         i: Integer;
         Rows: Text;
     begin
@@ -785,10 +785,10 @@ codeunit 84926 "LT TBT Tests"
     end;
 
     [Test]
-    procedure ExtLive_EmptyRow_NextKeyWriteOther_RowsHold()
+    procedure Blob_Insert_ExtLive_EmptyRow_NextKeyWriteOther_RowsHold()
     // CLAIM: an empty row stays empty when the same variable moves to a new key and writes the second Blob field only.
     var
-        R: Record "LT TBT Ext Live" temporary;
+        R: Record "STR TwoBlob Ext Live" temporary;
         i: Integer;
         Rows: Text;
     begin
@@ -807,10 +807,10 @@ codeunit 84926 "LT TBT Tests"
     end;
 
     [Test]
-    procedure ExtLive_EmptyRow_NextKeyWriteBoth_RowsHold()
+    procedure Blob_Insert_ExtLive_EmptyRow_NextKeyWriteBoth_RowsHold()
     // CLAIM: an empty row stays empty when the same variable moves to a new key and writes both Blob fields.
     var
-        R: Record "LT TBT Ext Live" temporary;
+        R: Record "STR TwoBlob Ext Live" temporary;
         i: Integer;
         Rows: Text;
     begin
@@ -830,10 +830,10 @@ codeunit 84926 "LT TBT Tests"
     end;
 
     [Test]
-    procedure ExtLive_OtherFilled_NextKeyWriteData_RowsHold()
+    procedure Blob_Insert_ExtLive_OtherFilled_NextKeyWriteData_RowsHold()
     // CLAIM: a row with only the second Blob filled keeps it, and its Data stays empty, when the same variable moves to a new key, clears both and writes Data.
     var
-        R: Record "LT TBT Ext Live" temporary;
+        R: Record "STR TwoBlob Ext Live" temporary;
         i: Integer;
         Rows: Text;
     begin
@@ -853,10 +853,10 @@ codeunit 84926 "LT TBT Tests"
     end;
 
     [Test]
-    procedure ExtRemoved_EmptyRow_NextKeyClearWriteInsert_RowsHold()
+    procedure Blob_Insert_ExtRemoved_EmptyRow_NextKeyClearWriteInsert_RowsHold()
     // CLAIM: 1 row inserted with empty Blobs in a temporary table with a second Blob field with ObsoleteState = Removed from a table extension stays empty when the same variable moves to a new key, clears and writes Data and inserts.
     var
-        R: Record "LT TBT Ext Removed" temporary;
+        R: Record "STR TwoBlob Ext Removed" temporary;
         i: Integer;
         Rows: Text;
     begin
@@ -876,10 +876,10 @@ codeunit 84926 "LT TBT Tests"
     end;
 
     [Test]
-    procedure ExtRemoved_EmptyRow_NextKeyWriteInsert_RowsHold()
+    procedure Blob_Insert_ExtRemoved_EmptyRow_NextKeyWriteInsert_RowsHold()
     // CLAIM: 1 row inserted with empty Blobs in a temporary table with a second Blob field with ObsoleteState = Removed from a table extension stays empty when the same variable moves to a new key, writes Data and inserts.
     var
-        R: Record "LT TBT Ext Removed" temporary;
+        R: Record "STR TwoBlob Ext Removed" temporary;
         i: Integer;
         Rows: Text;
     begin
@@ -898,10 +898,10 @@ codeunit 84926 "LT TBT Tests"
     end;
 
     [Test]
-    procedure ExtRemoved_TwoEmptyRows_NextKeyClearWriteInsert_RowsHold()
+    procedure Blob_Insert_ExtRemoved_TwoEmptyRows_NextKeyClearWriteInsert_RowsHold()
     // CLAIM: 2 rows inserted with empty Blobs in a temporary table with a second Blob field with ObsoleteState = Removed from a table extension stay empty when the same variable moves to a new key, clears and writes Data and inserts.
     var
-        R: Record "LT TBT Ext Removed" temporary;
+        R: Record "STR TwoBlob Ext Removed" temporary;
         i: Integer;
         Rows: Text;
     begin
@@ -921,10 +921,10 @@ codeunit 84926 "LT TBT Tests"
     end;
 
     [Test]
-    procedure ExtRemoved_TwoEmptyRows_NextKeyWriteInsert_RowsHold()
+    procedure Blob_Insert_ExtRemoved_TwoEmptyRows_NextKeyWriteInsert_RowsHold()
     // CLAIM: 2 rows inserted with empty Blobs in a temporary table with a second Blob field with ObsoleteState = Removed from a table extension stay empty when the same variable moves to a new key, writes Data and inserts.
     var
-        R: Record "LT TBT Ext Removed" temporary;
+        R: Record "STR TwoBlob Ext Removed" temporary;
         i: Integer;
         Rows: Text;
     begin
@@ -943,10 +943,10 @@ codeunit 84926 "LT TBT Tests"
     end;
 
     [Test]
-    procedure ExtRemoved_EightEmptyRows_NextKeyClearWriteInsert_RowsHold()
+    procedure Blob_Insert_ExtRemoved_EightEmptyRows_NextKeyClearWriteInsert_RowsHold()
     // CLAIM: 8 rows inserted with empty Blobs in a temporary table with a second Blob field with ObsoleteState = Removed from a table extension stay empty when the same variable moves to a new key, clears and writes Data and inserts.
     var
-        R: Record "LT TBT Ext Removed" temporary;
+        R: Record "STR TwoBlob Ext Removed" temporary;
         i: Integer;
         Rows: Text;
     begin
@@ -966,10 +966,10 @@ codeunit 84926 "LT TBT Tests"
     end;
 
     [Test]
-    procedure ExtRemoved_EightEmptyRows_NextKeyWriteInsert_RowsHold()
+    procedure Blob_Insert_ExtRemoved_EightEmptyRows_NextKeyWriteInsert_RowsHold()
     // CLAIM: 8 rows inserted with empty Blobs in a temporary table with a second Blob field with ObsoleteState = Removed from a table extension stay empty when the same variable moves to a new key, writes Data and inserts.
     var
-        R: Record "LT TBT Ext Removed" temporary;
+        R: Record "STR TwoBlob Ext Removed" temporary;
         i: Integer;
         Rows: Text;
     begin
@@ -988,10 +988,10 @@ codeunit 84926 "LT TBT Tests"
     end;
 
     [Test]
-    procedure ExtRemoved_EmptyRow_ClearEveryInsert_RowsHold()
+    procedure Blob_Insert_ExtRemoved_EmptyRow_ClearEveryInsert_RowsHold()
     // CLAIM: the Excel Buffer order, with Clear(Data) before every Insert, on a temporary table with a second Blob field with ObsoleteState = Removed from a table extension: each row keeps its own Blob.
     var
-        R: Record "LT TBT Ext Removed" temporary;
+        R: Record "STR TwoBlob Ext Removed" temporary;
         i: Integer;
         Rows: Text;
     begin
@@ -1015,10 +1015,10 @@ codeunit 84926 "LT TBT Tests"
     end;
 
     [Test]
-    procedure ExtRemoved_EmptyRow_NextKeyClearWrite_NoInsert_RowHolds()
+    procedure Blob_Insert_ExtRemoved_EmptyRow_NextKeyClearWrite_NoInsert_RowHolds()
     // CLAIM: a row inserted with empty Blobs stays empty when the variable writes Data under a new key and does not insert.
     var
-        R: Record "LT TBT Ext Removed" temporary;
+        R: Record "STR TwoBlob Ext Removed" temporary;
         i: Integer;
         Rows: Text;
     begin
@@ -1037,10 +1037,10 @@ codeunit 84926 "LT TBT Tests"
     end;
 
     [Test]
-    procedure ExtRemoved_EmptyRow_SameKeyWrite_GetReads()
+    procedure Blob_CreateOutStream_ExtRemoved_EmptyRow_SameKeyWrite_GetReads()
     // CLAIM: control: with no key change, Get reads back what was written into Data after the Insert.
     var
-        R: Record "LT TBT Ext Removed" temporary;
+        R: Record "STR TwoBlob Ext Removed" temporary;
         i: Integer;
         Rows: Text;
     begin
@@ -1056,7 +1056,7 @@ codeunit 84926 "LT TBT Tests"
         Observer.Verify();
     end;
 
-    local procedure WriteData(var R: Record "LT TBT Live" temporary; T: Text)
+    local procedure WriteData(var R: Record "STR TwoBlob Live" temporary; T: Text)
     var
         O: OutStream;
     begin
@@ -1064,7 +1064,7 @@ codeunit 84926 "LT TBT Tests"
         O.WriteText(T);
     end;
 
-    local procedure WriteOther(var R: Record "LT TBT Live" temporary; T: Text)
+    local procedure WriteOther(var R: Record "STR TwoBlob Live" temporary; T: Text)
     var
         O: OutStream;
     begin
@@ -1073,7 +1073,7 @@ codeunit 84926 "LT TBT Tests"
     end;
 
     // 'none' without a row, else the facts of Data, '/' and the facts of Other: 'nohv' when it has no value, 'hv:<text>' when it has.
-    local procedure Row(var R: Record "LT TBT Live" temporary; K: Integer) Facts: Text
+    local procedure Row(var R: Record "STR TwoBlob Live" temporary; K: Integer) Facts: Text
     var
         I: InStream;
         T: Text;
@@ -1094,7 +1094,7 @@ codeunit 84926 "LT TBT Tests"
         Facts += '/hv:' + T;
     end;
 
-    local procedure WriteData(var R: Record "LT TBT Removed" temporary; T: Text)
+    local procedure WriteData(var R: Record "STR TwoBlob Removed" temporary; T: Text)
     var
         O: OutStream;
     begin
@@ -1103,7 +1103,7 @@ codeunit 84926 "LT TBT Tests"
     end;
 
     // 'none' without a row, else the facts of Data: 'nohv' when it has no value, 'hv:<text>' when it has.
-    local procedure Row(var R: Record "LT TBT Removed" temporary; K: Integer) Facts: Text
+    local procedure Row(var R: Record "STR TwoBlob Removed" temporary; K: Integer) Facts: Text
     var
         I: InStream;
         T: Text;
@@ -1119,7 +1119,7 @@ codeunit 84926 "LT TBT Tests"
         end;
     end;
 
-    local procedure WriteData(var R: Record "LT TBT Ext Live" temporary; T: Text)
+    local procedure WriteData(var R: Record "STR TwoBlob Ext Live" temporary; T: Text)
     var
         O: OutStream;
     begin
@@ -1127,7 +1127,7 @@ codeunit 84926 "LT TBT Tests"
         O.WriteText(T);
     end;
 
-    local procedure WriteOther(var R: Record "LT TBT Ext Live" temporary; T: Text)
+    local procedure WriteOther(var R: Record "STR TwoBlob Ext Live" temporary; T: Text)
     var
         O: OutStream;
     begin
@@ -1136,7 +1136,7 @@ codeunit 84926 "LT TBT Tests"
     end;
 
     // 'none' without a row, else the facts of Data, '/' and the facts of Other: 'nohv' when it has no value, 'hv:<text>' when it has.
-    local procedure Row(var R: Record "LT TBT Ext Live" temporary; K: Integer) Facts: Text
+    local procedure Row(var R: Record "STR TwoBlob Ext Live" temporary; K: Integer) Facts: Text
     var
         I: InStream;
         T: Text;
@@ -1157,7 +1157,7 @@ codeunit 84926 "LT TBT Tests"
         Facts += '/hv:' + T;
     end;
 
-    local procedure WriteData(var R: Record "LT TBT Ext Removed" temporary; T: Text)
+    local procedure WriteData(var R: Record "STR TwoBlob Ext Removed" temporary; T: Text)
     var
         O: OutStream;
     begin
@@ -1166,7 +1166,7 @@ codeunit 84926 "LT TBT Tests"
     end;
 
     // 'none' without a row, else the facts of Data: 'nohv' when it has no value, 'hv:<text>' when it has.
-    local procedure Row(var R: Record "LT TBT Ext Removed" temporary; K: Integer) Facts: Text
+    local procedure Row(var R: Record "STR TwoBlob Ext Removed" temporary; K: Integer) Facts: Text
     var
         I: InStream;
         T: Text;
