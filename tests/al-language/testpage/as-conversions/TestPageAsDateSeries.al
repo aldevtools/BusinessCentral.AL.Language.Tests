@@ -6,7 +6,8 @@
 //   numbers (al-runner 11458). Follows TestPageAsConversionVars.al.
 // Result: asserted; the values of the observe rounds, the same on 27.5, 28.5 and 29.0. In every number measured:
 //   0 gives 0D; 1 and 2 give 0001-01-02; 737..7304850 give 0001-01-01 plus (number / 2 rounded up) - 367 days, an
-//   even number as the closing date of that day; every other number raises DateInvalid. A BigInteger outside the Int32
+//   even number as the closing date of that day; every other number in the Int32
+//   range raises DateInvalid. A BigInteger outside the Int32
 //   range raises AL:Overflow.
 // Not measured: the numbers between the cells; other control types.
 // BC versions: 27-29
@@ -436,7 +437,8 @@ codeunit 69655 "LT ADS Series Tests"
 
     [Test]
     procedure TestField_AsDate_WholeBig_ResultPerValue()
-    // CLAIM: a BigInteger answers as an Integer does inside the Int32 range, and raises AL:Overflow outside it.
+    // CLAIM: the sampled BigInteger values inside the Int32 range answer as an Integer does, and 2147483648, 3000000000,
+    //   -2147483649 and -3000000000 raise AL:Overflow.
     var
         Value: BigInteger;
         Item: Text;

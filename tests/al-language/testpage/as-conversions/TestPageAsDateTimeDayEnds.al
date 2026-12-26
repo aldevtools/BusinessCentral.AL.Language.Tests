@@ -5,9 +5,10 @@
 // Probe: what TestPage field AsDateTime() answers for a Time at the ends of a day, in the CI session's time zone, UTC
 //   (al-runner 11458). Follows TestPageAsConversionVars.al.
 // Result: asserted; the values of the observe rounds, the same on 27.5, 28.5 and 29.0. 000000.001T and 235959.999T
-//   are 0001-01-02 at that time; 000000T has the same date and time parts, is not 0DT, and Format(..., 0, 9) writes
-//   it as 0000-01-01T00:00:00Z.
-// Not measured: a session time zone other than UTC (a background session cannot open a TestPage).
+//   are 0001-01-02 at that time; 000000T has date part 0001-01-02 and time part 000000T, is not 0DT, and
+//   Format(..., 0, 9) writes it as 0000-01-01T00:00:00Z.
+// Not measured: a session time zone other than UTC. In an observe round (1a5c4c6b) a background session, which can set
+//   one, raised "TestPages can only be instantiated within the context of a running test." on OpenView.
 // BC versions: 27-29
 
 page 69656 "LT ADS Times"
