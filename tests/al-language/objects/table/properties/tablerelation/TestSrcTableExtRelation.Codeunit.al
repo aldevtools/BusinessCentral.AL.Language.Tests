@@ -138,7 +138,7 @@ codeunit 60407 "Test Src TableExt Relation"
         RelParent: Record "ALT Relation Parent";
     begin
         // Only this codeunit's own rows: "ALT Relation Parent" is shared with
-        // fieldref/TestFieldRefRelation.al, so a blanket DeleteAll would destroy rows this test
+        // datatypes/fieldref/relation/TestFieldRefRelation.al, so a blanket DeleteAll would destroy rows this test
         // did not create. No Job row is ever written, so none has to be removed.
         RelParent.Reset();
         RelParent.SetFilter("Code", 'ALTSX*');

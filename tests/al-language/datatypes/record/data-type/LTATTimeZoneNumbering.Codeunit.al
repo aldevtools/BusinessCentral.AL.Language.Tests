@@ -2,7 +2,7 @@
 // Scope: in-scope
 // Fixtures used: Probe Observer (codeunit 69160); own codeunit 80007
 // Probe: the "Time Zone" virtual table (2000000164) lists the time zones of the HOST operating system, so "No." and ID depend on the machine.
-// The shape (1..N, no gaps, non-blank IDs) is pinned host-independently in record/TestTimeZoneVirtualTable.al.
+// The shape (1..N, no gaps, non-blank IDs) is pinned host-independently in datatypes/record/data-type/TestTimeZoneVirtualTable.al.
 // Facts asked: the No. of the row with ID 'W. Europe Standard Time', the row count, the first and last ID.
 // Asserted with the Windows values (corpus #683): BC 27.5 and 28.5 (Windows check 2026-10-20) and 27.5 and 29.0 (Windows check 3) all give
 // 144 rows, 'W. Europe Standard Time' = No. 55, no 'Europe/Berlin', 1=Dateline Standard Time, 2=UTC-11, 3=Aleutian Standard Time,

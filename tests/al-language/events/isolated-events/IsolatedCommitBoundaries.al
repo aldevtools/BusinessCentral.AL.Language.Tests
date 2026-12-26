@@ -5,7 +5,7 @@
 // Fixtures used: self-contained tables 69622, 69623, 69624; codeunits 69627 (publisher), 69629, 69630, 69631 (subscribers),
 //   69628 (SingleInstance order log, used only by "TxB Event Tests"), 69632 (tests); Probe Observer (69160)
 //
-// The measured base is codeunits/TransactionEndShapes.al:112 (CommitThenError_RowsAfterTheEvent, BC 27.5, 28.5, 29.0): the row the
+// The measured base is datatypes/record/data-type/TransactionEndShapes.al:112 (CommitThenError_RowsAfterTheEvent, BC 27.5, 28.5, 29.0): the row the
 // subscriber wrote before its Commit stays, the row after it is rolled back, and the error does not reach the caller. That cell is
 // not repeated here. "base" below is the same shape on this file's tables: insert row 1, Commit, insert row 20, Error. Every cell
 // reads the rows it touched, the count and the last error. The caller holds no pending write at the raise (Initialize commits), as in
