@@ -10,7 +10,56 @@ table 95555 "RSU Row"
     keys { key(PK; "No.") { } }
 }
 
-codeunit 95555 "RSU Log"
+codeunit 95555 "RSU Log X"
+{
+    SingleInstance = true;
+
+    var
+        Seen: Text;
+        Fail: Text;
+        Store: Boolean;
+
+    procedure Start(NewFail: Text; NewStore: Boolean)
+    begin
+        Seen := '';
+        Fail := NewFail;
+        Store := NewStore;
+    end;
+
+    procedure Stores(): Boolean
+    begin
+        exit(Store);
+    end;
+
+    procedure Add(Entry: Text)
+    begin
+        if not Store then
+            Seen += Entry;
+    end;
+
+    procedure Take(): Text
+    begin
+        exit(Seen);
+    end;
+
+    procedure FailInPre()
+    begin
+        if Fail <> 'E' then
+            exit;
+        Fail := '';
+        Error('pre');
+    end;
+
+    procedure FailInHandler()
+    begin
+        if Fail <> 'H' then
+            exit;
+        Fail := '';
+        Error('handler');
+    end;
+}
+
+codeunit 95564 "RSU Log S"
 {
     SingleInstance = true;
 
@@ -115,7 +164,7 @@ reportextension 95556 "RSU Ext Report Ext" extends "RSU Ext Report"
 
     var
         Note: Text[30];
-        Log: Codeunit "RSU Log";
+        Log: Codeunit "RSU Log X";
 
     procedure SetNote(NewNote: Text[30])
     begin
@@ -153,7 +202,7 @@ report 95557 "RSU Own Report"
         Base: Integer;
         N: Integer;
         Note: Text[30];
-        Log: Codeunit "RSU Log";
+        Log: Codeunit "RSU Log S";
 
     trigger OnPreReport()
     begin
@@ -183,7 +232,7 @@ codeunit 95556 "RSU Ext Tests"
     TestPermissions = Disabled;
 
     var
-        Log: Codeunit "RSU Log";
+        Log: Codeunit "RSU Log X";
 
     [Test]
     [HandlerFunctions('PageHandler')]
@@ -1355,7 +1404,7 @@ codeunit 95557 "RSU Own Tests"
     TestPermissions = Disabled;
 
     var
-        Log: Codeunit "RSU Log";
+        Log: Codeunit "RSU Log S";
 
     [Test]
     [HandlerFunctions('PageHandler')]

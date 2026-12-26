@@ -18,7 +18,220 @@ table 95545 "RKE Row"
     }
 }
 
-codeunit 95545 "RKE Log"
+codeunit 95545 "RKE Log S"
+{
+    SingleInstance = true;
+
+    var
+        Seen: Text;
+        Fail: Text;
+        Close: Text;
+        NewNote: Text;
+
+    procedure Start(NewFail: Text; NewClose: Text)
+    begin
+        Seen := '';
+        Start2(NewFail, NewClose, 'c');
+    end;
+
+    procedure Start2(NewFail: Text; NewClose: Text; NewValue: Text)
+    begin
+        Fail := NewFail;
+        Close := NewClose;
+        NewNote := NewValue;
+    end;
+
+    procedure Reads()
+    begin
+        Fail := '';
+        Close := '';
+    end;
+
+    procedure ClosesWith(): Text
+    begin
+        exit(Close);
+    end;
+
+    procedure Value(): Text
+    begin
+        exit(NewNote);
+    end;
+
+    procedure Add(Entry: Text)
+    begin
+        if Close <> 'S' then
+            Seen += Entry;
+    end;
+
+    procedure AddError()
+    begin
+        Seen += '!' + CopyStr(GetLastErrorText(), 1, 70) + '/';
+    end;
+
+    procedure Take(): Text
+    begin
+        exit(Seen);
+    end;
+
+    procedure FailAt(Place: Text)
+    var
+        Row: Record "RKE Row";
+    begin
+        if (Place = 'E') and (Fail = 'W') then begin
+            Row.Id := 99;
+            Row.Insert();
+            Place := 'W';
+        end;
+        if Fail <> Place then
+            exit;
+        Fail := '';
+        Error('at %1', Place);
+    end;
+}
+
+codeunit 95552 "RKE Log X"
+{
+    SingleInstance = true;
+
+    var
+        Seen: Text;
+        Fail: Text;
+        Close: Text;
+        NewNote: Text;
+
+    procedure Start(NewFail: Text; NewClose: Text)
+    begin
+        Seen := '';
+        Start2(NewFail, NewClose, 'c');
+    end;
+
+    procedure Start2(NewFail: Text; NewClose: Text; NewValue: Text)
+    begin
+        Fail := NewFail;
+        Close := NewClose;
+        NewNote := NewValue;
+    end;
+
+    procedure Reads()
+    begin
+        Fail := '';
+        Close := '';
+    end;
+
+    procedure ClosesWith(): Text
+    begin
+        exit(Close);
+    end;
+
+    procedure Value(): Text
+    begin
+        exit(NewNote);
+    end;
+
+    procedure Add(Entry: Text)
+    begin
+        if Close <> 'S' then
+            Seen += Entry;
+    end;
+
+    procedure AddError()
+    begin
+        Seen += '!' + CopyStr(GetLastErrorText(), 1, 70) + '/';
+    end;
+
+    procedure Take(): Text
+    begin
+        exit(Seen);
+    end;
+
+    procedure FailAt(Place: Text)
+    var
+        Row: Record "RKE Row";
+    begin
+        if (Place = 'E') and (Fail = 'W') then begin
+            Row.Id := 99;
+            Row.Insert();
+            Place := 'W';
+        end;
+        if Fail <> Place then
+            exit;
+        Fail := '';
+        Error('at %1', Place);
+    end;
+}
+
+codeunit 95553 "RKE Log L"
+{
+    SingleInstance = true;
+
+    var
+        Seen: Text;
+        Fail: Text;
+        Close: Text;
+        NewNote: Text;
+
+    procedure Start(NewFail: Text; NewClose: Text)
+    begin
+        Seen := '';
+        Start2(NewFail, NewClose, 'c');
+    end;
+
+    procedure Start2(NewFail: Text; NewClose: Text; NewValue: Text)
+    begin
+        Fail := NewFail;
+        Close := NewClose;
+        NewNote := NewValue;
+    end;
+
+    procedure Reads()
+    begin
+        Fail := '';
+        Close := '';
+    end;
+
+    procedure ClosesWith(): Text
+    begin
+        exit(Close);
+    end;
+
+    procedure Value(): Text
+    begin
+        exit(NewNote);
+    end;
+
+    procedure Add(Entry: Text)
+    begin
+        if Close <> 'S' then
+            Seen += Entry;
+    end;
+
+    procedure AddError()
+    begin
+        Seen += '!' + CopyStr(GetLastErrorText(), 1, 70) + '/';
+    end;
+
+    procedure Take(): Text
+    begin
+        exit(Seen);
+    end;
+
+    procedure FailAt(Place: Text)
+    var
+        Row: Record "RKE Row";
+    begin
+        if (Place = 'E') and (Fail = 'W') then begin
+            Row.Id := 99;
+            Row.Insert();
+            Place := 'W';
+        end;
+        if Fail <> Place then
+            exit;
+        Fail := '';
+        Error('at %1', Place);
+    end;
+}
+
+codeunit 95554 "RKE Log P"
 {
     SingleInstance = true;
 
@@ -146,7 +359,7 @@ report 95546 "RKE Own Report"
     var
         Base: Integer;
         Note: Text[30];
-        Log: Codeunit "RKE Log";
+        Log: Codeunit "RKE Log S";
 
     procedure BaseValues(): Text
     begin
@@ -209,7 +422,7 @@ report 95547 "RKE Ext Report"
 
     var
         Base: Integer;
-        Log: Codeunit "RKE Log";
+        Log: Codeunit "RKE Log X";
 
     procedure BaseValues(): Text
     begin
@@ -237,7 +450,7 @@ reportextension 95547 "RKE Ext Report Ext" extends "RKE Ext Report"
 
     var
         Note: Text[30];
-        Log: Codeunit "RKE Log";
+        Log: Codeunit "RKE Log X";
 }
 
 report 95548 "RKE Print Report"
@@ -297,7 +510,7 @@ report 95548 "RKE Print Report"
     var
         Base: Integer;
         Note: Text[30];
-        Log: Codeunit "RKE Log";
+        Log: Codeunit "RKE Log L";
 
     procedure BaseValues(): Text
     begin
@@ -319,7 +532,7 @@ codeunit 95546 "RKE Tests S"
     TestPermissions = Disabled;
 
     var
-        Log: Codeunit "RKE Log";
+        Log: Codeunit "RKE Log S";
 
     [Test]
     [HandlerFunctions('PageHandler')]
@@ -936,7 +1149,7 @@ codeunit 95547 "RKE Tests X"
     TestPermissions = Disabled;
 
     var
-        Log: Codeunit "RKE Log";
+        Log: Codeunit "RKE Log X";
 
     [Test]
     [HandlerFunctions('PageHandler')]
@@ -1515,7 +1728,7 @@ codeunit 95548 "RKE Tests L"
     TestPermissions = Disabled;
 
     var
-        Log: Codeunit "RKE Log";
+        Log: Codeunit "RKE Log L";
 
     [Test]
     [HandlerFunctions('PageHandler')]
@@ -1661,7 +1874,7 @@ codeunit 95551 "RKE Page Tests"
     TestPermissions = Disabled;
 
     var
-        Log: Codeunit "RKE Log";
+        Log: Codeunit "RKE Log P";
 
     [Test]
     [HandlerFunctions('PageHandler')]
