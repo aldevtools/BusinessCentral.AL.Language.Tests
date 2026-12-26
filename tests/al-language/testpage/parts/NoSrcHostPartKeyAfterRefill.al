@@ -345,6 +345,8 @@ codeunit 67414 "PAG KRG Tests"
         Observer.Verify();
     end;
 
+    // The control of the late insert above, on the same page objects. The same steps are pinned on other objects by
+    // EditHost_SetCurrentKeyAfterRefill_FirstOnlyLook_ShowsBothRows (NoSrcHostPartRefillGaps.al:191, codeunit 67408).
     [Test]
     procedure ComponentKey_RowsInsertedBeforeUpdate_ShowsBothRows()
     // CLAIM: two rows inserted before CurrPage.Update(false) show under SetCurrentKey by Component No..
