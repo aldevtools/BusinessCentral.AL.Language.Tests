@@ -8,6 +8,8 @@
 // TryFunction, an interface method, an event and builtins, List and Dictionary methods), and the error text per session language.
 // Observed per cell: `raises`, the contents that raise the TypeConversion into NavText or NavCode in English; `gives`, the result or
 // other error of every other content.
+// The tests from Variant_RecordRef_IntoEveryPlace on add a RecordRef (of a record, and never opened) as a content and the texts of 32 session
+// languages, for every content that is no text.
 // Not covered here: `+=`, `+` and `=` with a Variant and a Text do not compile (AL0175); Validate, FieldRef.Value, SetRange and Get convert
 // (codeunits "LT VaT Convert Errors", "LT VarNum To Field").
 codeunit 52723 "TYP VarText Tests"
@@ -1386,6 +1388,234 @@ codeunit 52723 "TYP VarText Tests"
         Observer.Verify();
     end;
 
+    [Test]
+    procedure Variant_RecordRef_IntoEveryPlace()
+    begin
+        Initialize();
+        ObserveContent('record ref');
+        Observer.Expect('raises', '68 NavText, 42 NavCode, 12 inside the try');
+        Observer.Expect('others', '');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Variant_ClosedRecordRef_IntoEveryPlace()
+    begin
+        Initialize();
+        ObserveContent('closed record ref');
+        Observer.Expect('raises', '68 NavText, 42 NavCode, 12 inside the try');
+        Observer.Expect('others', '');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Variant_AustralianToIrishSessions_ErrorText_EachContent()
+    begin
+        Initialize();
+        ObserveLanguages('3081,4105,5129,6153');
+        Observer.Expect('3081 NavText', 'The expression Microsoft.Dynamics.Nav.Runtime.NavIndirectValue cannot be type-converted to a Microsoft.Dynamics.Nav.Runtime.NavText value.|TypeConversion');
+        Observer.Expect('3081 NavText differs', '');
+        Observer.Expect('3081 NavCode', 'The expression Microsoft.Dynamics.Nav.Runtime.NavIndirectValue cannot be type-converted to a Microsoft.Dynamics.Nav.Runtime.NavCode value.|TypeConversion');
+        Observer.Expect('3081 NavCode differs', '');
+        Observer.Expect('4105 NavText', 'The expression Microsoft.Dynamics.Nav.Runtime.NavIndirectValue cannot be type-converted to a Microsoft.Dynamics.Nav.Runtime.NavText value.|TypeConversion');
+        Observer.Expect('4105 NavText differs', '');
+        Observer.Expect('4105 NavCode', 'The expression Microsoft.Dynamics.Nav.Runtime.NavIndirectValue cannot be type-converted to a Microsoft.Dynamics.Nav.Runtime.NavCode value.|TypeConversion');
+        Observer.Expect('4105 NavCode differs', '');
+        Observer.Expect('5129 NavText', 'The expression Microsoft.Dynamics.Nav.Runtime.NavIndirectValue cannot be type-converted to a Microsoft.Dynamics.Nav.Runtime.NavText value.|TypeConversion');
+        Observer.Expect('5129 NavText differs', '');
+        Observer.Expect('5129 NavCode', 'The expression Microsoft.Dynamics.Nav.Runtime.NavIndirectValue cannot be type-converted to a Microsoft.Dynamics.Nav.Runtime.NavCode value.|TypeConversion');
+        Observer.Expect('5129 NavCode differs', '');
+        Observer.Expect('6153 NavText', 'The expression Microsoft.Dynamics.Nav.Runtime.NavIndirectValue cannot be type-converted to a Microsoft.Dynamics.Nav.Runtime.NavText value.|TypeConversion');
+        Observer.Expect('6153 NavText differs', '');
+        Observer.Expect('6153 NavCode', 'The expression Microsoft.Dynamics.Nav.Runtime.NavIndirectValue cannot be type-converted to a Microsoft.Dynamics.Nav.Runtime.NavCode value.|TypeConversion');
+        Observer.Expect('6153 NavCode differs', '');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Variant_OtherEnglishSessions_ErrorText_EachContent()
+    begin
+        Initialize();
+        ObserveLanguages('7177,16393');
+        Observer.Expect('7177 NavText', 'The expression Microsoft.Dynamics.Nav.Runtime.NavIndirectValue cannot be type-converted to a Microsoft.Dynamics.Nav.Runtime.NavText value.|TypeConversion');
+        Observer.Expect('7177 NavText differs', '');
+        Observer.Expect('7177 NavCode', 'The expression Microsoft.Dynamics.Nav.Runtime.NavIndirectValue cannot be type-converted to a Microsoft.Dynamics.Nav.Runtime.NavCode value.|TypeConversion');
+        Observer.Expect('7177 NavCode differs', '');
+        Observer.Expect('16393 NavText', 'The expression Microsoft.Dynamics.Nav.Runtime.NavIndirectValue cannot be type-converted to a Microsoft.Dynamics.Nav.Runtime.NavText value.|TypeConversion');
+        Observer.Expect('16393 NavText differs', '');
+        Observer.Expect('16393 NavCode', 'The expression Microsoft.Dynamics.Nav.Runtime.NavIndirectValue cannot be type-converted to a Microsoft.Dynamics.Nav.Runtime.NavCode value.|TypeConversion');
+        Observer.Expect('16393 NavCode differs', '');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Variant_GermanSessions_ErrorText_EachContent()
+    begin
+        Initialize();
+        ObserveLanguages('1031,2055,3079');
+        Observer.Expect('1031 NavText', 'Der Ausdruck Microsoft.Dynamics.Nav.Runtime.NavIndirectValue kann nicht in einen Microsoft.Dynamics.Nav.Runtime.NavText-Wert typkonvertiert werden.|TypeConversion');
+        Observer.Expect('1031 NavText differs', '');
+        Observer.Expect('1031 NavCode', 'Der Ausdruck Microsoft.Dynamics.Nav.Runtime.NavIndirectValue kann nicht in einen Microsoft.Dynamics.Nav.Runtime.NavCode-Wert typkonvertiert werden.|TypeConversion');
+        Observer.Expect('1031 NavCode differs', '');
+        Observer.Expect('2055 NavText', 'Der Ausdruck Microsoft.Dynamics.Nav.Runtime.NavIndirectValue kann nicht in einen Microsoft.Dynamics.Nav.Runtime.NavText-Wert typkonvertiert werden.|TypeConversion');
+        Observer.Expect('2055 NavText differs', '');
+        Observer.Expect('2055 NavCode', 'Der Ausdruck Microsoft.Dynamics.Nav.Runtime.NavIndirectValue kann nicht in einen Microsoft.Dynamics.Nav.Runtime.NavCode-Wert typkonvertiert werden.|TypeConversion');
+        Observer.Expect('2055 NavCode differs', '');
+        Observer.Expect('3079 NavText', 'Der Ausdruck Microsoft.Dynamics.Nav.Runtime.NavIndirectValue kann nicht in einen Microsoft.Dynamics.Nav.Runtime.NavText-Wert typkonvertiert werden.|TypeConversion');
+        Observer.Expect('3079 NavText differs', '');
+        Observer.Expect('3079 NavCode', 'Der Ausdruck Microsoft.Dynamics.Nav.Runtime.NavIndirectValue kann nicht in einen Microsoft.Dynamics.Nav.Runtime.NavCode-Wert typkonvertiert werden.|TypeConversion');
+        Observer.Expect('3079 NavCode differs', '');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Variant_FrenchSessions_ErrorText_EachContent()
+    begin
+        Initialize();
+        ObserveLanguages('1036,2060,3084,4108');
+        Observer.Expect('1036 NavText', 'L''expression Microsoft.Dynamics.Nav.Runtime.NavIndirectValue ne peut pas être convertie vers une valeur de type Microsoft.Dynamics.Nav.Runtime.NavText.|TypeConversion');
+        Observer.Expect('1036 NavText differs', '');
+        Observer.Expect('1036 NavCode', 'L''expression Microsoft.Dynamics.Nav.Runtime.NavIndirectValue ne peut pas être convertie vers une valeur de type Microsoft.Dynamics.Nav.Runtime.NavCode.|TypeConversion');
+        Observer.Expect('1036 NavCode differs', '');
+        Observer.Expect('2060 NavText', 'L''expression Microsoft.Dynamics.Nav.Runtime.NavIndirectValue ne peut pas être convertie vers une valeur de type Microsoft.Dynamics.Nav.Runtime.NavText.|TypeConversion');
+        Observer.Expect('2060 NavText differs', '');
+        Observer.Expect('2060 NavCode', 'L''expression Microsoft.Dynamics.Nav.Runtime.NavIndirectValue ne peut pas être convertie vers une valeur de type Microsoft.Dynamics.Nav.Runtime.NavCode.|TypeConversion');
+        Observer.Expect('2060 NavCode differs', '');
+        Observer.Expect('3084 NavText', 'L''expression Microsoft.Dynamics.Nav.Runtime.NavIndirectValue ne peut pas être convertie vers une valeur de type Microsoft.Dynamics.Nav.Runtime.NavText.|TypeConversion');
+        Observer.Expect('3084 NavText differs', '');
+        Observer.Expect('3084 NavCode', 'L''expression Microsoft.Dynamics.Nav.Runtime.NavIndirectValue ne peut pas être convertie vers une valeur de type Microsoft.Dynamics.Nav.Runtime.NavCode.|TypeConversion');
+        Observer.Expect('3084 NavCode differs', '');
+        Observer.Expect('4108 NavText', 'L''expression Microsoft.Dynamics.Nav.Runtime.NavIndirectValue ne peut pas être convertie vers une valeur de type Microsoft.Dynamics.Nav.Runtime.NavText.|TypeConversion');
+        Observer.Expect('4108 NavText differs', '');
+        Observer.Expect('4108 NavCode', 'L''expression Microsoft.Dynamics.Nav.Runtime.NavIndirectValue ne peut pas être convertie vers une valeur de type Microsoft.Dynamics.Nav.Runtime.NavCode.|TypeConversion');
+        Observer.Expect('4108 NavCode differs', '');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Variant_DutchAndDanishSessions_ErrorText_EachContent()
+    begin
+        Initialize();
+        ObserveLanguages('1043,2067,1030');
+        Observer.Expect('1043 NavText', 'Typeconversie van de expressie Microsoft.Dynamics.Nav.Runtime.NavIndirectValue naar een Microsoft.Dynamics.Nav.Runtime.NavText-waarde is niet mogelijk.|TypeConversion');
+        Observer.Expect('1043 NavText differs', '');
+        Observer.Expect('1043 NavCode', 'Typeconversie van de expressie Microsoft.Dynamics.Nav.Runtime.NavIndirectValue naar een Microsoft.Dynamics.Nav.Runtime.NavCode-waarde is niet mogelijk.|TypeConversion');
+        Observer.Expect('1043 NavCode differs', '');
+        Observer.Expect('2067 NavText', 'Typeconversie van de expressie Microsoft.Dynamics.Nav.Runtime.NavIndirectValue naar een Microsoft.Dynamics.Nav.Runtime.NavText-waarde is niet mogelijk.|TypeConversion');
+        Observer.Expect('2067 NavText differs', '');
+        Observer.Expect('2067 NavCode', 'Typeconversie van de expressie Microsoft.Dynamics.Nav.Runtime.NavIndirectValue naar een Microsoft.Dynamics.Nav.Runtime.NavCode-waarde is niet mogelijk.|TypeConversion');
+        Observer.Expect('2067 NavCode differs', '');
+        Observer.Expect('1030 NavText', 'Udtrykket Microsoft.Dynamics.Nav.Runtime.NavIndirectValue kan ikke typekonverteres til en Microsoft.Dynamics.Nav.Runtime.NavText-værdi.|TypeConversion');
+        Observer.Expect('1030 NavText differs', '');
+        Observer.Expect('1030 NavCode', 'Udtrykket Microsoft.Dynamics.Nav.Runtime.NavIndirectValue kan ikke typekonverteres til en Microsoft.Dynamics.Nav.Runtime.NavCode-værdi.|TypeConversion');
+        Observer.Expect('1030 NavCode differs', '');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Variant_NordicSessions_ErrorText_EachContent()
+    begin
+        Initialize();
+        ObserveLanguages('1053,1044,1035,1039');
+        Observer.Expect('1053 NavText', 'Uttrycket Microsoft.Dynamics.Nav.Runtime.NavIndirectValue kan inte typkonverteras till ett Microsoft.Dynamics.Nav.Runtime.NavText-värde.|TypeConversion');
+        Observer.Expect('1053 NavText differs', '');
+        Observer.Expect('1053 NavCode', 'Uttrycket Microsoft.Dynamics.Nav.Runtime.NavIndirectValue kan inte typkonverteras till ett Microsoft.Dynamics.Nav.Runtime.NavCode-värde.|TypeConversion');
+        Observer.Expect('1053 NavCode differs', '');
+        Observer.Expect('1044 NavText', 'Uttrykket Microsoft.Dynamics.Nav.Runtime.NavIndirectValue kan ikke typekonverteres til en Microsoft.Dynamics.Nav.Runtime.NavText-verdi.|TypeConversion');
+        Observer.Expect('1044 NavText differs', '');
+        Observer.Expect('1044 NavCode', 'Uttrykket Microsoft.Dynamics.Nav.Runtime.NavIndirectValue kan ikke typekonverteres til en Microsoft.Dynamics.Nav.Runtime.NavCode-verdi.|TypeConversion');
+        Observer.Expect('1044 NavCode differs', '');
+        Observer.Expect('1035 NavText', 'Lausekkeen Microsoft.Dynamics.Nav.Runtime.NavIndirectValue tyyppiä ei voi muuntaa arvoksi Microsoft.Dynamics.Nav.Runtime.NavText.|TypeConversion');
+        Observer.Expect('1035 NavText differs', '');
+        Observer.Expect('1035 NavCode', 'Lausekkeen Microsoft.Dynamics.Nav.Runtime.NavIndirectValue tyyppiä ei voi muuntaa arvoksi Microsoft.Dynamics.Nav.Runtime.NavCode.|TypeConversion');
+        Observer.Expect('1035 NavCode differs', '');
+        Observer.Expect('1039 NavText', 'Ekki má merkjaskipta segðinni Microsoft.Dynamics.Nav.Runtime.NavIndirectValue í gildið Microsoft.Dynamics.Nav.Runtime.NavText.|TypeConversion');
+        Observer.Expect('1039 NavText differs', '');
+        Observer.Expect('1039 NavCode', 'Ekki má merkjaskipta segðinni Microsoft.Dynamics.Nav.Runtime.NavIndirectValue í gildið Microsoft.Dynamics.Nav.Runtime.NavCode.|TypeConversion');
+        Observer.Expect('1039 NavCode differs', '');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Variant_ItalianAndSpanishSessions_ErrorText_EachContent()
+    begin
+        Initialize();
+        ObserveLanguages('1040,2064,3082,2058');
+        Observer.Expect('1040 NavText', 'Non è possibile convertire il tipo dell''espressione Microsoft.Dynamics.Nav.Runtime.NavIndirectValue in un valore Microsoft.Dynamics.Nav.Runtime.NavText.|TypeConversion');
+        Observer.Expect('1040 NavText differs', '');
+        Observer.Expect('1040 NavCode', 'Non è possibile convertire il tipo dell''espressione Microsoft.Dynamics.Nav.Runtime.NavIndirectValue in un valore Microsoft.Dynamics.Nav.Runtime.NavCode.|TypeConversion');
+        Observer.Expect('1040 NavCode differs', '');
+        Observer.Expect('2064 NavText', 'Non è possibile convertire il tipo dell''espressione Microsoft.Dynamics.Nav.Runtime.NavIndirectValue in un valore Microsoft.Dynamics.Nav.Runtime.NavText.|TypeConversion');
+        Observer.Expect('2064 NavText differs', '');
+        Observer.Expect('2064 NavCode', 'Non è possibile convertire il tipo dell''espressione Microsoft.Dynamics.Nav.Runtime.NavIndirectValue in un valore Microsoft.Dynamics.Nav.Runtime.NavCode.|TypeConversion');
+        Observer.Expect('2064 NavCode differs', '');
+        Observer.Expect('3082 NavText', 'El tipo de la expresión Microsoft.Dynamics.Nav.Runtime.NavIndirectValue no puede convertirse a un valor Microsoft.Dynamics.Nav.Runtime.NavText.|TypeConversion');
+        Observer.Expect('3082 NavText differs', '');
+        Observer.Expect('3082 NavCode', 'El tipo de la expresión Microsoft.Dynamics.Nav.Runtime.NavIndirectValue no puede convertirse a un valor Microsoft.Dynamics.Nav.Runtime.NavCode.|TypeConversion');
+        Observer.Expect('3082 NavCode differs', '');
+        Observer.Expect('2058 NavText', 'El tipo de la expresión Microsoft.Dynamics.Nav.Runtime.NavIndirectValue no puede convertirse a un valor Microsoft.Dynamics.Nav.Runtime.NavText.|TypeConversion');
+        Observer.Expect('2058 NavText differs', '');
+        Observer.Expect('2058 NavCode', 'El tipo de la expresión Microsoft.Dynamics.Nav.Runtime.NavIndirectValue no puede convertirse a un valor Microsoft.Dynamics.Nav.Runtime.NavCode.|TypeConversion');
+        Observer.Expect('2058 NavCode differs', '');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Variant_SlavicSessions_ErrorText_EachContent()
+    begin
+        Initialize();
+        ObserveLanguages('1029,1045,1049');
+        Observer.Expect('1029 NavText', 'Výraz Microsoft.Dynamics.Nav.Runtime.NavIndirectValue nemůže být konvertován na hodnotu Microsoft.Dynamics.Nav.Runtime.NavText.|TypeConversion');
+        Observer.Expect('1029 NavText differs', '');
+        Observer.Expect('1029 NavCode', 'Výraz Microsoft.Dynamics.Nav.Runtime.NavIndirectValue nemůže být konvertován na hodnotu Microsoft.Dynamics.Nav.Runtime.NavCode.|TypeConversion');
+        Observer.Expect('1029 NavCode differs', '');
+        Observer.Expect('1045 NavText', 'Nie można przekonwertować wyrażenia Microsoft.Dynamics.Nav.Runtime.NavIndirectValue na wartość typu Microsoft.Dynamics.Nav.Runtime.NavText.|TypeConversion');
+        Observer.Expect('1045 NavText differs', '');
+        Observer.Expect('1045 NavCode', 'Nie można przekonwertować wyrażenia Microsoft.Dynamics.Nav.Runtime.NavIndirectValue na wartość typu Microsoft.Dynamics.Nav.Runtime.NavCode.|TypeConversion');
+        Observer.Expect('1045 NavCode differs', '');
+        Observer.Expect('1049 NavText', 'Выражение Microsoft.Dynamics.Nav.Runtime.NavIndirectValue нельзя преобразовать по типу к значению Microsoft.Dynamics.Nav.Runtime.NavText.|TypeConversion');
+        Observer.Expect('1049 NavText differs', '');
+        Observer.Expect('1049 NavCode', 'Выражение Microsoft.Dynamics.Nav.Runtime.NavIndirectValue нельзя преобразовать по типу к значению Microsoft.Dynamics.Nav.Runtime.NavCode.|TypeConversion');
+        Observer.Expect('1049 NavCode differs', '');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Variant_PortugueseSessions_ErrorText_EachContent()
+    begin
+        Initialize();
+        ObserveLanguages('1046,2070');
+        Observer.Expect('1046 NavText', 'Não é possível converter o tipo de expressão Microsoft.Dynamics.Nav.Runtime.NavIndirectValue em um valor Microsoft.Dynamics.Nav.Runtime.NavText.|TypeConversion');
+        Observer.Expect('1046 NavText differs', '');
+        Observer.Expect('1046 NavCode', 'Não é possível converter o tipo de expressão Microsoft.Dynamics.Nav.Runtime.NavIndirectValue em um valor Microsoft.Dynamics.Nav.Runtime.NavCode.|TypeConversion');
+        Observer.Expect('1046 NavCode differs', '');
+        Observer.Expect('2070 NavText', 'Não é possível converter o tipo da expressão Microsoft.Dynamics.Nav.Runtime.NavIndirectValue num valor de Microsoft.Dynamics.Nav.Runtime.NavText.|TypeConversion');
+        Observer.Expect('2070 NavText differs', '');
+        Observer.Expect('2070 NavCode', 'Não é possível converter o tipo da expressão Microsoft.Dynamics.Nav.Runtime.NavIndirectValue num valor de Microsoft.Dynamics.Nav.Runtime.NavCode.|TypeConversion');
+        Observer.Expect('2070 NavCode differs', '');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Variant_HungarianTurkishJapaneseSessions_ErrorText_EachContent()
+    begin
+        Initialize();
+        ObserveLanguages('1038,1055,1041');
+        Observer.Expect('1038 NavText', 'A(z) Microsoft.Dynamics.Nav.Runtime.NavIndirectValue kifejezés típusa nem konvertálható Microsoft.Dynamics.Nav.Runtime.NavText értékké.|TypeConversion');
+        Observer.Expect('1038 NavText differs', '');
+        Observer.Expect('1038 NavCode', 'A(z) Microsoft.Dynamics.Nav.Runtime.NavIndirectValue kifejezés típusa nem konvertálható Microsoft.Dynamics.Nav.Runtime.NavCode értékké.|TypeConversion');
+        Observer.Expect('1038 NavCode differs', '');
+        Observer.Expect('1055 NavText', 'Microsoft.Dynamics.Nav.Runtime.NavIndirectValue ifadesi tür dönüşümü Microsoft.Dynamics.Nav.Runtime.NavText değerine yapılamaz.|TypeConversion');
+        Observer.Expect('1055 NavText differs', '');
+        Observer.Expect('1055 NavCode', 'Microsoft.Dynamics.Nav.Runtime.NavIndirectValue ifadesi tür dönüşümü Microsoft.Dynamics.Nav.Runtime.NavCode değerine yapılamaz.|TypeConversion');
+        Observer.Expect('1055 NavCode differs', '');
+        Observer.Expect('1041 NavText', '式 Microsoft.Dynamics.Nav.Runtime.NavIndirectValue は Microsoft.Dynamics.Nav.Runtime.NavText の値に型変換できません。|TypeConversion');
+        Observer.Expect('1041 NavText differs', '');
+        Observer.Expect('1041 NavCode', '式 Microsoft.Dynamics.Nav.Runtime.NavIndirectValue は Microsoft.Dynamics.Nav.Runtime.NavCode の値に型変換できません。|TypeConversion');
+        Observer.Expect('1041 NavCode differs', '');
+        Observer.Verify();
+    end;
+
     local procedure Initialize()
     begin
         Cleanup.Initialize();
@@ -1440,6 +1670,78 @@ codeunit 52723 "TYP VarText Tests"
             end;
         See(Target, First);
         See(Target + ' differs', Differs);
+    end;
+
+    // One content into every cell: how many raise the TypeConversion into NavText and NavCode in English, how many fail inside the TryFunction, and
+    // every other result.
+    local procedure ObserveContent(Content: Text)
+    var
+        Cell: Text;
+        Result: Text;
+        IntoText: Integer;
+        IntoCode: Integer;
+        InsideTry: Integer;
+        Others: TextBuilder;
+    begin
+        foreach Cell in Cells.CellNames() do
+            if Cells.Run(Cell, Content, Result) then
+                if Cell.StartsWith('try argument') and (Result = 'try failed: TypeConversion') then
+                    InsideTry += 1
+                else
+                    Others.Append(Cell + '=' + Result + '; ')
+            else
+                case GetLastErrorText() + '|' + GetLastErrorCode() of
+                    'The expression Microsoft.Dynamics.Nav.Runtime.NavIndirectValue cannot be type-converted to a Microsoft.Dynamics.Nav.Runtime.NavText value.|TypeConversion':
+                        IntoText += 1;
+                    'The expression Microsoft.Dynamics.Nav.Runtime.NavIndirectValue cannot be type-converted to a Microsoft.Dynamics.Nav.Runtime.NavCode value.|TypeConversion':
+                        IntoCode += 1;
+                    else
+                        Others.Append(Cell + '=error ' + GetLastErrorText() + '|' + GetLastErrorCode() + '; ');
+                end;
+        See('raises', StrSubstNo('%1 NavText, %2 NavCode, %3 inside the try', IntoText, IntoCode, InsideTry));
+        See('others', Others.ToText());
+    end;
+
+    // Per session language the error text into a Text and into a Code, and every content and place that gives another one.
+    local procedure ObserveLanguages(Languages: Text)
+    var
+        Language: Text;
+        LanguageId: Integer;
+    begin
+        foreach Language in Languages.Split(',') do begin
+            Evaluate(LanguageId, Language);
+            ObserveLanguage(LanguageId, 'NavText', 'text variable,text field,exit text,argument text,event argument text,list add');
+            ObserveLanguage(LanguageId, 'NavCode', 'code variable,code field,exit code,argument code,event argument code');
+        end;
+    end;
+
+    local procedure ObserveLanguage(LanguageId: Integer; Target: Text; Places: Text)
+    var
+        Contents: List of [Text];
+        Content: Text;
+        First: Text;
+        Differs: Text;
+        Place: Text;
+        Raised: Text;
+        Result: Text;
+    begin
+        Contents := Cells.RaisingNames();
+        Contents.Add('record ref');
+        Contents.Add('closed record ref');
+        GlobalLanguage(LanguageId);
+        foreach Place in Places.Split(',') do
+            foreach Content in Contents do begin
+                Raised := 'no error';
+                if not Cells.Run(Place + ' from variable', Content, Result) then
+                    Raised := GetLastErrorText() + '|' + GetLastErrorCode();
+                if First = '' then
+                    First := Raised;
+                if Raised <> First then
+                    Differs += Place + ', ' + Content + ': ' + Raised + '; ';
+            end;
+        GlobalLanguage(1033);
+        See(Format(LanguageId) + ' ' + Target, First);
+        See(Format(LanguageId) + ' ' + Target + ' differs', Differs);
     end;
 
     local procedure See(Name: Text; Value: Text)
