@@ -456,8 +456,8 @@ codeunit 93871 "TEL Lookup Filter Tests"
         LookupCode := Outcome(TryLookup_TempDialog_FieldByField(P));
         HostParent := P."Parent Code".Value();
         Value := P.FieldByField.Value();
-        P.Close();
         Check(Reading(LookupCode), 'l=none h=1 rows=X1, tpfilter=''R&D'' value=X1 parent=R&D groups=g0=Parent Code: ''R&D'';');
+        P.Close();
     end;
 
     // Guess: the value of the host field filters as one value, not as filter text.
@@ -475,8 +475,8 @@ codeunit 93871 "TEL Lookup Filter Tests"
         LookupCode := Outcome(TryLookup_TempDialog_CtlByField(P));
         HostParent := P."Parent Code".Value();
         Value := P.CtlByField.Value();
-        P.Close();
         Check(Reading(LookupCode), 'l=none h=1 rows=X1, tpfilter=''R&D'' value=X1 parent=R&D groups=g0=Parent Code: ''R&D'';');
+        P.Close();
     end;
 
     // Guess: the value of the host field filters as one value, not as filter text.
@@ -494,8 +494,8 @@ codeunit 93871 "TEL Lookup Filter Tests"
         LookupCode := Outcome(TryLookup_TempDialog_FieldByField(P));
         HostParent := P."Parent Code".Value();
         Value := P.FieldByField.Value();
-        P.Close();
         Check(Reading(LookupCode), 'l=none h=1 rows=P1, tpfilter=''A|B'' value=P1 parent=A|B groups=g0=Parent Code: ''A|B'';');
+        P.Close();
     end;
 
     // Guess: the value of the host field filters as one value, not as filter text.
@@ -513,8 +513,8 @@ codeunit 93871 "TEL Lookup Filter Tests"
         LookupCode := Outcome(TryLookup_TempDialog_CtlByField(P));
         HostParent := P."Parent Code".Value();
         Value := P.CtlByField.Value();
-        P.Close();
         Check(Reading(LookupCode), 'l=none h=1 rows=P1, tpfilter=''A|B'' value=P1 parent=A|B groups=g0=Parent Code: ''A|B'';');
+        P.Close();
     end;
 
     // Guess: the value of the host field filters as one value, not as filter text.
@@ -532,8 +532,8 @@ codeunit 93871 "TEL Lookup Filter Tests"
         LookupCode := Outcome(TryLookup_TempDialog_FieldByField(P));
         HostParent := P."Parent Code".Value();
         Value := P.FieldByField.Value();
-        P.Close();
         Check(Reading(LookupCode), 'l=none h=1 rows=S1, tpfilter=''A*'' value=S1 parent=A* groups=g0=Parent Code: ''A*'';');
+        P.Close();
     end;
 
     // Guess: the value of the host field filters as one value, not as filter text.
@@ -551,8 +551,8 @@ codeunit 93871 "TEL Lookup Filter Tests"
         LookupCode := Outcome(TryLookup_TempDialog_CtlByField(P));
         HostParent := P."Parent Code".Value();
         Value := P.CtlByField.Value();
-        P.Close();
         Check(Reading(LookupCode), 'l=none h=1 rows=S1, tpfilter=''A*'' value=S1 parent=A* groups=g0=Parent Code: ''A*'';');
+        P.Close();
     end;
 
     // Guess: the value of the host field filters as one value, not as filter text.
@@ -570,8 +570,8 @@ codeunit 93871 "TEL Lookup Filter Tests"
         LookupCode := Outcome(TryLookup_TempDialog_FieldByField(P));
         HostParent := P."Parent Code".Value();
         Value := P.FieldByField.Value();
-        P.Close();
         Check(Reading(LookupCode), 'l=none h=1 rows=T1, tpfilter=''A..B'' value=T1 parent=A..B groups=g0=Parent Code: ''A..B'';');
+        P.Close();
     end;
 
     // Guess: the value of the host field filters as one value, not as filter text.
@@ -589,8 +589,8 @@ codeunit 93871 "TEL Lookup Filter Tests"
         LookupCode := Outcome(TryLookup_TempDialog_CtlByField(P));
         HostParent := P."Parent Code".Value();
         Value := P.CtlByField.Value();
-        P.Close();
         Check(Reading(LookupCode), 'l=none h=1 rows=T1, tpfilter=''A..B'' value=T1 parent=A..B groups=g0=Parent Code: ''A..B'';');
+        P.Close();
     end;
 
     // Guess: const() takes a value, not filter text.
@@ -607,8 +607,8 @@ codeunit 93871 "TEL Lookup Filter Tests"
         LookupCode := Outcome(TryLookup_TempDialog_FieldByConst(P));
         HostParent := P."Parent Code".Value();
         Value := P.FieldByConst.Value();
-        P.Close();
         Check(Reading(LookupCode), 'l=none h=1 rows=X1, tpfilter=''R&D'' value=X1 parent= groups=g0=Parent Code: ''R&D'';');
+        P.Close();
     end;
 
     // Guess: const() takes a value, not filter text.
@@ -625,8 +625,8 @@ codeunit 93871 "TEL Lookup Filter Tests"
         LookupCode := Outcome(TryLookup_TempDialog_CtlByConst(P));
         HostParent := P."Parent Code".Value();
         Value := P.CtlByConst.Value();
-        P.Close();
         Check(Reading(LookupCode), 'l=none h=1 rows=X1, tpfilter=''R&D'' value=X1 parent= groups=g0=Parent Code: ''R&D'';');
+        P.Close();
     end;
 
     // Guess: the list shows every row, and a row outside the condition is refused when it is written.
@@ -644,8 +644,8 @@ codeunit 93871 "TEL Lookup Filter Tests"
         LookupCode := Outcome(TryLookup_TempDialog_ByAct(P));
         HostParent := P."Parent Code".Value();
         Value := P.ByAct.Value();
-        P.Close();
         Check(Reading(LookupCode), 'l=TestValidation h=1 rows=A1,A2, tpfilter=P1 value= parent=P1 groups=g0=Parent Code: P1; after=N1,A1,A2,B1,B2, tpfilter2= codefilter=');
+        P.Close();
     end;
 
     // Guess: the list shows the rows of the other value, and such a row is refused when it is written.
@@ -663,8 +663,8 @@ codeunit 93871 "TEL Lookup Filter Tests"
         LookupCode := Outcome(TryLookup_TempDialog_ByAct(P));
         HostParent := P."Parent Code".Value();
         Value := P.ByAct.Value();
-        P.Close();
         Check(Reading(LookupCode), 'l=TestValidation h=1 rows=A1,A2, tpfilter=P1 value= parent=P1 groups=g0=Parent Code: P1; after=B1,B2, tpfilter2=P2 codefilter=');
+        P.Close();
     end;
 
     // Guess: both filters hold, and the row inside the condition is written.
@@ -682,8 +682,8 @@ codeunit 93871 "TEL Lookup Filter Tests"
         LookupCode := Outcome(TryLookup_TempDialog_ByAct(P));
         HostParent := P."Parent Code".Value();
         Value := P.ByAct.Value();
-        P.Close();
         Check(Reading(LookupCode), 'l=none h=1 rows=A1,A2, tpfilter=P1 value=A2 parent=P1 groups=g0=Parent Code: P1; after=A2, tpfilter2=P1 codefilter=A2');
+        P.Close();
     end;
 
     // Guess: the trigger replaces the filter of the relation, and the picked row is refused.
@@ -701,8 +701,8 @@ codeunit 93871 "TEL Lookup Filter Tests"
         LookupCode := Outcome(TryLookup_TempDialog_ByCur(P));
         HostParent := P."Parent Code".Value();
         Value := P.ByCur.Value();
-        P.Close();
         Check(Reading(LookupCode), 'l=TestValidation h=1 rows=B1,B2, tpfilter=P2 value= parent=P1 groups=g0=Parent Code: P1;');
+        P.Close();
     end;
 
     // Guess: OnOpenPage runs after the relation filtered and replaces it, and the picked row is refused.
@@ -720,8 +720,8 @@ codeunit 93871 "TEL Lookup Filter Tests"
         LookupCode := Outcome(TryLookup_TempDialog_ByOpen(P));
         HostParent := P."Parent Code".Value();
         Value := P.ByOpen.Value();
-        P.Close();
         Check(Reading(LookupCode), 'l=TestValidation h=1 rows=B1,B2, tpfilter=P2 value= parent=P1 groups=g0=Parent Code: P1;');
+        P.Close();
     end;
 
     // Guess: every row shows, and the first one is refused.
@@ -739,8 +739,8 @@ codeunit 93871 "TEL Lookup Filter Tests"
         LookupCode := Outcome(TryLookup_TempDialog_ByOpen(P));
         HostParent := P."Parent Code".Value();
         Value := P.ByOpen.Value();
-        P.Close();
         Check(Reading(LookupCode), 'l=TestValidation h=1 rows=N1,A1,A2,B1,B2, tpfilter= value= parent=P1 groups=g0=Parent Code: P1;');
+        P.Close();
     end;
 
     // Guess: the host page changes nothing.
@@ -757,8 +757,8 @@ codeunit 93871 "TEL Lookup Filter Tests"
         LookupCode := Outcome(TryLookup_TempCard_FieldByField(P));
         HostParent := P."Parent Code".Value();
         Value := P.FieldByField.Value();
-        P.Close();
         Check(Reading(LookupCode), 'l=none h=1 rows=A1,A2, tpfilter=P1 value=A1 parent=P1 groups=g0=Parent Code: P1;');
+        P.Close();
     end;
 
     // Guess: the host page changes nothing.
@@ -775,8 +775,8 @@ codeunit 93871 "TEL Lookup Filter Tests"
         LookupCode := Outcome(TryLookup_TempCard_CtlByField(P));
         HostParent := P."Parent Code".Value();
         Value := P.CtlByField.Value();
-        P.Close();
         Check(Reading(LookupCode), 'l=none h=1 rows=A1,A2, tpfilter=P1 value=A1 parent=P1 groups=g0=Parent Code: P1;');
+        P.Close();
     end;
 
     // Guess: the host page changes nothing.
@@ -793,8 +793,8 @@ codeunit 93871 "TEL Lookup Filter Tests"
         LookupCode := Outcome(TryLookup_StoredDialog_FieldByField(P));
         HostParent := P."Parent Code".Value();
         Value := P.FieldByField.Value();
-        P.Close();
         Check(Reading(LookupCode), 'l=none h=1 rows=A1,A2, tpfilter=P1 value=A1 parent=P1 groups=g0=Parent Code: P1;');
+        P.Close();
     end;
 
     // Guess: the host page changes nothing.
@@ -811,8 +811,8 @@ codeunit 93871 "TEL Lookup Filter Tests"
         LookupCode := Outcome(TryLookup_StoredDialog_CtlByField(P));
         HostParent := P."Parent Code".Value();
         Value := P.CtlByField.Value();
-        P.Close();
         Check(Reading(LookupCode), 'l=none h=1 rows=A1,A2, tpfilter=P1 value=A1 parent=P1 groups=g0=Parent Code: P1;');
+        P.Close();
     end;
 
     [ModalPageHandler]
