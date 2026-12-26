@@ -495,7 +495,9 @@ def summary(out):
 
 # ---------- merge ----------
 
-def merge(paths, out_path):
+def newest_suites(paths):
+    """(roots, suites) of the JUnit files, oldest first: per codeunit (testsuite name) the suite of the last file that
+    has it, in the order the codeunits first appear."""
     suites, order, roots = {}, [], []
     for p in paths:
         root = ET.parse(p).getroot()
@@ -505,7 +507,11 @@ def merge(paths, out_path):
             if k not in suites:
                 order.append(k)
             suites[k] = s
-    kept = [suites[k] for k in order]
+    return roots, [suites[k] for k in order]
+
+
+def merge(paths, out_path):
+    roots, kept = newest_suites(paths)
     first = roots[0] if roots else ET.Element('testsuites')
 
     def isum(attr):
