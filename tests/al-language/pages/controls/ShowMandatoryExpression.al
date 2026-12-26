@@ -66,6 +66,8 @@ page 89761 "PGC ShowMand Card"
             field(NeverCtl; VarText) { ApplicationArea = All; ShowMandatory = VarNever; }
             field(VarSrcCtl; VarText2) { ApplicationArea = All; ShowMandatory = VarMand; }
             field(HiddenCtl; VarText3) { ApplicationArea = All; Visible = false; ShowMandatory = VarMand; }
+            field(RoCtl; VarText7) { ApplicationArea = All; Editable = false; ShowMandatory = VarMand; }
+            field(OffCtl; VarText8) { ApplicationArea = All; Enabled = false; ShowMandatory = VarMand; }
             field(ActCtl; VarText4) { ApplicationArea = All; ShowMandatory = VarAct; }
             field(ValCtl; VarText5) { ApplicationArea = All; ShowMandatory = VarVal; }
             field(OvrCtl; VarText6) { ApplicationArea = All; ShowMandatory = VarMand; }
@@ -142,6 +144,8 @@ page 89761 "PGC ShowMand Card"
         VarText4: Text[30];
         VarText5: Text[30];
         VarText6: Text[30];
+        VarText7: Text[30];
+        VarText8: Text[30];
         VarAct: Boolean;
         VarVal: Boolean;
 }
@@ -581,14 +585,15 @@ codeunit 89766 "PGC ShowMand Tests"
             Observer.Observe(Name + ' hid', Text1);
     end;
 
-    // Order: VarCtl, NotCtl, RecCtl, CmpCtl, AndCtl, CurrCtl, OpenCtl, NeverCtl, VarSrcCtl, ActCtl, ValCtl.
+    // Order: VarCtl, NotCtl, RecCtl, CmpCtl, AndCtl, CurrCtl, OpenCtl, NeverCtl, VarSrcCtl, ActCtl, ValCtl, RoCtl, OffCtl.
     [TryFunction]
     local procedure TryReadMain(var Card: TestPage "PGC ShowMand Card"; var Result: Text)
     begin
         Result := YN(Card.VarCtl.ShowMandatory()) + YN(Card.NotCtl.ShowMandatory()) + YN(Card.RecCtl.ShowMandatory()) +
             YN(Card.CmpCtl.ShowMandatory()) + YN(Card.AndCtl.ShowMandatory()) + YN(Card.CurrCtl.ShowMandatory()) +
             YN(Card.OpenCtl.ShowMandatory()) + YN(Card.NeverCtl.ShowMandatory()) + YN(Card.VarSrcCtl.ShowMandatory()) +
-            YN(Card.ActCtl.ShowMandatory()) + YN(Card.ValCtl.ShowMandatory());
+            YN(Card.ActCtl.ShowMandatory()) + YN(Card.ValCtl.ShowMandatory()) +
+            YN(Card.RoCtl.ShowMandatory()) + YN(Card.OffCtl.ShowMandatory());
     end;
 
     // Order: SibCtl, SibTrueCtl, SibTrueVarCtl, SibFalseCtl, SibFalseVarCtl.
