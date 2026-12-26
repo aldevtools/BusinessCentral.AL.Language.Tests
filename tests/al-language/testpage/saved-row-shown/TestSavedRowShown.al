@@ -4,8 +4,9 @@
 // Area: what a list row shows after the test edited it, a move off the row saved it and a later move came back to it.
 //   page kinds: List, Worksheet, ListPart, List with OnFindRecord, List with OnModifyRecord (all with OnAfterGetRecord and without
 //     OnAfterGetCurrRecord), List without triggers, List and ListPart with OnFindRecord and a filtered view, List whose
-//     OnAfterGetRecord writes a field of Rec; ways off and back: Next/Previous, Previous/Next, First/Next, Last/Previous,
-//     GoToRecord/GoToRecord; on every way back the typed value, a field OnModify wrote, and a FlowField over the typed value
+//     OnAfterGetRecord writes a field of Rec; the filtered views leave out a row on each side of the edited one
+//   ways off and back: Next/Previous, Previous/Next, First/Next, Last/Previous, GoToRecord/GoToRecord
+//   read on every way back: the typed value, a field OnModify wrote, and a FlowField over the typed value
 //   beside it: a row that test code changed after the save (also by GoToRecord); the first row, where Previous and First answer
 //     without a move; the OnAfterGetRecord calls of the save; CurrPage.SaveRecord in OnValidate
 //   not covered: DelayedInsert, rename of the primary key, rows past the first window
@@ -442,6 +443,17 @@ codeunit 95805 "SRS Tests"
         Row.Init();
         Row."No." := No;
         Row.Insert(false);
+    end;
+
+    // A row the filtered views leave out; it sorts between two rows they show.
+    local procedure AddHiddenRow(No: Code[10])
+    var
+        Row: Record "SRS Row";
+    begin
+        AddRow(No);
+        Row.Get(No);
+        Row.Value := 'hidden';
+        Row.Modify(false);
     end;
 
     local procedure StoredRow(No: Code[10]): Text
@@ -1166,10 +1178,12 @@ codeunit 95805 "SRS Tests"
         Observer.Observe('left', Log.Take());
         Rows.Previous();
         Observer.Observe('back', Log.Take());
+        Observer.Observe('back row', Rows."No.".Value() + '|' + Rows.Value.Value() + '|' + Rows.Note.Value() + '|' + Rows."Same Value".Value());
         Observer.Expect('open', 'read A ;read B ;read C ;read A ;');
         Observer.Expect('typed', '');
         Observer.Expect('left', 'read B ;');
         Observer.Expect('back', '');
+        Observer.Expect('back row', 'B|new|modified new|1');
         Observer.Verify();
     end;
 
@@ -1181,13 +1195,16 @@ codeunit 95805 "SRS Tests"
     begin
         Initialize();
         Rows.OpenEdit();
+        Observer.Observe('open', Log.Take());
         Rows.Value.SetValue('new');
-        Log.Take();
+        Observer.Observe('typed', Log.Take());
         Rows.Next();
         Observer.Observe('left', Log.Take());
         Rows.Previous();
         Observer.Observe('back', Log.Take());
         Observer.Observe('back row', Rows."No.".Value() + '|' + Rows.Value.Value() + '|' + Rows.Note.Value() + '|' + Rows."Same Value".Value());
+        Observer.Expect('open', 'read A ;read B ;read C ;read A ;');
+        Observer.Expect('typed', '');
         Observer.Expect('left', '');
         Observer.Expect('back', '');
         Observer.Expect('back row', 'A|new|modified new|1');
@@ -1208,10 +1225,14 @@ codeunit 95805 "SRS Tests"
         Observer.Observe('stored', StoredRow('A'));
         Rows.Next();
         Observer.Observe('stored after Next', StoredRow('A'));
+        Observer.Observe('answer on B', Format(Rows.Previous()));
+        Observer.Observe('back', Rows."No.".Value() + '|' + Rows.Value.Value() + '|' + Rows.Note.Value() + '|' + Rows."Same Value".Value());
         Observer.Expect('answer', 'No');
         Observer.Expect('row', 'A|new||3');
         Observer.Expect('stored', '|');
         Observer.Expect('stored after Next', 'new|modified new');
+        Observer.Expect('answer on B', 'Yes');
+        Observer.Expect('back', 'A|new|modified new|1');
         Observer.Verify();
     end;
 
@@ -1247,9 +1268,11 @@ codeunit 95805 "SRS Tests"
         Rows.Next();
         Rows.Value.SetValue('new');
         Rows.Next();
+        Observer.Observe('off', Rows."No.".Value() + '|' + Rows.Value.Value() + '|' + Rows.Note.Value() + '|' + Rows."Same Value".Value());
         Rows.Previous();
         Observer.Observe('back', Rows."No.".Value() + '|' + Rows.Value.Value() + '|' + Rows.Note.Value() + '|' + Rows."Same Value".Value());
         Observer.Observe('stored', StoredRow('B'));
+        Observer.Expect('off', 'C|||3');
         Observer.Expect('back', 'B|new|modified new|3');
         Observer.Expect('stored', 'new|modified new');
         Observer.Verify();
@@ -1262,6 +1285,8 @@ codeunit 95805 "SRS Tests"
         Rows: TestPage "SRS Filtered Find";
     begin
         Initialize();
+        AddHiddenRow('AH');
+        AddHiddenRow('BH');
         Rows.OpenEdit();
         Rows.Next();
         Rows.Value.SetValue('new');
@@ -1283,6 +1308,8 @@ codeunit 95805 "SRS Tests"
         Rows: TestPage "SRS Filtered Find";
     begin
         Initialize();
+        AddHiddenRow('AH');
+        AddHiddenRow('BH');
         Rows.OpenEdit();
         Rows.Next();
         Rows.Value.SetValue('new');
@@ -1304,6 +1331,8 @@ codeunit 95805 "SRS Tests"
         Rows: TestPage "SRS Filtered Host";
     begin
         Initialize();
+        AddHiddenRow('AH');
+        AddHiddenRow('BH');
         Rows.OpenEdit();
         Rows.Lines.Next();
         Rows.Lines.Value.SetValue('new');
@@ -1325,6 +1354,8 @@ codeunit 95805 "SRS Tests"
         Rows: TestPage "SRS Filtered Host";
     begin
         Initialize();
+        AddHiddenRow('AH');
+        AddHiddenRow('BH');
         Rows.OpenEdit();
         Rows.Lines.Next();
         Rows.Lines.Value.SetValue('new');
