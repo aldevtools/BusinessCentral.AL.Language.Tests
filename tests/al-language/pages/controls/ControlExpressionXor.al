@@ -1,7 +1,7 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/properties/devenv-visible-property
 // Scope: in-scope
 // Fixtures used: Probe Observer (codeunit 69160); own pages 89780 to 89784, test codeunit 89785
-// Probe, observe round: what opening a page does where a control property is an expression with `xor`.
+// Probe, observe round: what opening a page does, and what the property reads, where a control property is an expression with `xor`.
 // local object: the control properties of the pages are what is under test.
 // BC versions: 27, 28, 29 (by the corpus CI matrix)
 
@@ -14,6 +14,22 @@ page 89780 "PGC XorExpr Visible"
         area(Content)
         {
             field(Ctl; VarText) { ApplicationArea = All; Visible = VarA xor VarB; }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(Both)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    VarB := true;
+                end;
+            }
         }
     }
 
@@ -40,6 +56,22 @@ page 89781 "PGC XorExpr Editable"
         }
     }
 
+    actions
+    {
+        area(Processing)
+        {
+            action(Both)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    VarB := true;
+                end;
+            }
+        }
+    }
+
     trigger OnOpenPage()
     begin
         VarA := true;
@@ -60,6 +92,22 @@ page 89782 "PGC XorExpr Enabled"
         area(Content)
         {
             field(Ctl; VarText) { ApplicationArea = All; Enabled = VarA xor VarB; }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(Both)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    VarB := true;
+                end;
+            }
         }
     }
 
@@ -86,6 +134,22 @@ page 89783 "PGC XorExpr Hide"
         }
     }
 
+    actions
+    {
+        area(Processing)
+        {
+            action(Both)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    VarB := true;
+                end;
+            }
+        }
+    }
+
     trigger OnOpenPage()
     begin
         VarA := true;
@@ -106,6 +170,22 @@ page 89784 "PGC XorExpr Or"
         area(Content)
         {
             field(Ctl; VarText) { ApplicationArea = All; Visible = VarA or VarB; }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(Both)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    VarB := true;
+                end;
+            }
         }
     }
 
@@ -136,16 +216,19 @@ codeunit 89785 "PGC XorExpr Tests"
         Initialize();
         if not TryOpenVisible(P) then
             Observer.ObserveError('open')
-        else
-            Observer.Observe('open', 'opened');
+        else begin
+            Observer.Observe('open', Format(P.Ctl.Visible()));
+            P.Both.Invoke();
+            Observer.Observe('both', Format(P.Ctl.Visible()));
+            P.Close();
+        end;
         Observer.Finish();
     end;
 
     [TryFunction]
     local procedure TryOpenVisible(var P: TestPage "PGC XorExpr Visible")
     begin
-        P.OpenView();
-        P.Close();
+        P.OpenEdit();
     end;
 
     [Test]
@@ -156,16 +239,19 @@ codeunit 89785 "PGC XorExpr Tests"
         Initialize();
         if not TryOpenEditable(P) then
             Observer.ObserveError('open')
-        else
-            Observer.Observe('open', 'opened');
+        else begin
+            Observer.Observe('open', Format(P.Ctl.Editable()));
+            P.Both.Invoke();
+            Observer.Observe('both', Format(P.Ctl.Editable()));
+            P.Close();
+        end;
         Observer.Finish();
     end;
 
     [TryFunction]
     local procedure TryOpenEditable(var P: TestPage "PGC XorExpr Editable")
     begin
-        P.OpenView();
-        P.Close();
+        P.OpenEdit();
     end;
 
     [Test]
@@ -176,16 +262,19 @@ codeunit 89785 "PGC XorExpr Tests"
         Initialize();
         if not TryOpenEnabled(P) then
             Observer.ObserveError('open')
-        else
-            Observer.Observe('open', 'opened');
+        else begin
+            Observer.Observe('open', Format(P.Ctl.Enabled()));
+            P.Both.Invoke();
+            Observer.Observe('both', Format(P.Ctl.Enabled()));
+            P.Close();
+        end;
         Observer.Finish();
     end;
 
     [TryFunction]
     local procedure TryOpenEnabled(var P: TestPage "PGC XorExpr Enabled")
     begin
-        P.OpenView();
-        P.Close();
+        P.OpenEdit();
     end;
 
     [Test]
@@ -196,16 +285,19 @@ codeunit 89785 "PGC XorExpr Tests"
         Initialize();
         if not TryOpenHide(P) then
             Observer.ObserveError('open')
-        else
-            Observer.Observe('open', 'opened');
+        else begin
+            Observer.Observe('open', Format(P.Ctl.HideValue()));
+            P.Both.Invoke();
+            Observer.Observe('both', Format(P.Ctl.HideValue()));
+            P.Close();
+        end;
         Observer.Finish();
     end;
 
     [TryFunction]
     local procedure TryOpenHide(var P: TestPage "PGC XorExpr Hide")
     begin
-        P.OpenView();
-        P.Close();
+        P.OpenEdit();
     end;
 
     [Test]
@@ -216,16 +308,19 @@ codeunit 89785 "PGC XorExpr Tests"
         Initialize();
         if not TryOpenOr(P) then
             Observer.ObserveError('open')
-        else
-            Observer.Observe('open', 'opened');
+        else begin
+            Observer.Observe('open', Format(P.Ctl.Visible()));
+            P.Both.Invoke();
+            Observer.Observe('both', Format(P.Ctl.Visible()));
+            P.Close();
+        end;
         Observer.Finish();
     end;
 
     [TryFunction]
     local procedure TryOpenOr(var P: TestPage "PGC XorExpr Or")
     begin
-        P.OpenView();
-        P.Close();
+        P.OpenEdit();
     end;
 
     local procedure Initialize()
