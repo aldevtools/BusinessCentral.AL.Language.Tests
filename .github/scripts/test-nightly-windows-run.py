@@ -16,7 +16,9 @@ The step "Plan the test runners" runs with the real test-runners.py and a small 
 The plan step runs with the real scripts over a small app: shard borders that do not fit its test files fail the step. The real
 .github/nightly-windows/shards.json must fit the real test files (.github/nightly-windows/check-shards.py).
 """
+import contextlib
 import importlib.util
+import io
 import json
 import os
 import re
@@ -24,7 +26,9 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import traceback
 import xml.etree.ElementTree as ET
+from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 
 sys.dont_write_bytecode = True
@@ -216,6 +220,186 @@ def runner_app():
     check(not p.stdout, f"the corpus uses neither id: {p.stdout}")
 
 
+SECTIONS = []  # independent of each other; main() runs them side by side and prints them in this order
+
+
+def section(f):
+    SECTIONS.append(f)
+    return f
+
+
+def corpus_step():
+    return step_script(WORKFLOW.read_text(encoding="utf-8"), STEP)
+
+
+@section
+def no_stop():
+    print("no stop")
+    script = corpus_step()
+    rc, log, calls, reported, stops, aborted = run(script, range(1, 9))
+    check(rc == 0, "the step is green")
+    check((reported, stops, aborted) == (list(range(1, 9)), [], ""), "every codeunit once, no runner stop")
+    check(calls == ["1..8"], f"one call, no check of the runner: {calls}")
+
+
+@section
+def three_stops_in_a_row_the_runner_works():
+    print("three stops in a row, the runner works")
+    script = corpus_step()
+    rc, log, calls, reported, stops, aborted = run(script, range(1, 9), stoppers=(3, 4, 5))
+    check(rc == 0, "the step is green")
+    check(reported == [1, 2, 6, 7, 8], f"the codeunits after the stops ran, and the checked one is there once: {reported}")
+    check((stops, aborted) == ([3, 4, 5], "3,4,5"), f"three runner stops: {stops} {aborted}")
+    check(calls.count("1") == 1, f"one check, with codeunit 1: {calls}")
+
+
+@section
+def two_stops_in_a_row_no_check():
+    print("two stops in a row: no check")
+    script = corpus_step()
+    rc, log, calls, reported, stops, aborted = run(script, range(1, 9), stoppers=(3, 4))
+    check((rc, reported, stops) == (0, [1, 2, 5, 6, 7, 8], [3, 4]), f"the run goes on: {rc} {reported} {stops}")
+    check("1" not in calls, f"no check: {calls}")
+
+
+@section
+def six_stops_in_a_row_the_runner_works():
+    print("six stops in a row, the runner works")
+    script = corpus_step()
+    rc, log, calls, reported, stops, aborted = run(script, range(1, 10), stoppers=(3, 4, 5, 6, 7, 8))
+    check((rc, reported, stops) == (0, [1, 2, 9], [3, 4, 5, 6, 7, 8]), f"the run goes on twice: {rc} {reported} {stops}")
+    check(calls.count("1") == 2, f"one check after every third stop: {calls}")
+
+
+@section
+def the_runner_is_dead_after_the_first_call():
+    print("the runner is dead after the first call")
+    script = corpus_step()
+    rc, log, calls, reported, stops, aborted = run(script, range(1, 9), stoppers=(3,), dead_after=1)
+    check(rc != 0 and "the test runner is not working" in log, "the step is red and says why")
+    check(reported == [1, 2], f"the results of the first call are saved: {reported}")
+    check((stops, aborted) == ([3, 4, 5], "3,4,5"), f"the runner stops are saved: {stops} {aborted}")
+    check(calls[-1] == "1", f"the last call is the check: {calls}")
+
+
+@section
+def the_runner_is_dead_from_the_start():
+    print("the runner is dead from the start")
+    script = corpus_step()
+    rc, log, calls, reported, stops, aborted = run(script, range(1, 9), dead_after=0)
+    check(rc != 0 and "the test runner is not working" in log, "the step is red and says why")
+    check((reported, stops, aborted) == ([], [1, 2, 3], "1,2,3"), f"the runner stops are saved: {stops} {aborted}")
+    check(calls[-1] == "3", f"nothing reported before, so there is no check: {calls}")
+
+
+@section
+def the_range_filter_was_not_applied():
+    print("the range filter was not applied")
+    script = corpus_step()
+    rc, log, calls, reported, stops, aborted = run(script, range(1, 9), stoppers=(3,), stray_call=3, stray=2)
+    check(rc != 0 and "range filter was not applied" in log, "the step is red and says why")
+    check((reported, stops, aborted) == ([1, 2], [3], "3"), f"results and runner stops are saved: {reported} {stops} {aborted}")
+
+
+@section
+def the_job_is_cut_off_during_a_call():
+    print("the job is cut off during a call")
+    script = corpus_step()
+    rc, log, calls, reported, stops, aborted = run(script, range(1, 9), stoppers=(3,), kill_call=2)
+    check(rc != 0 and reported == [1, 2], f"the results of the call before are on disk: {rc} {reported}")
+
+
+@section
+def the_first_app_ends_with_an_error_in_the_shard_that_runs_both_apps():
+    print("the first app ends with an error, in the shard that runs both apps")
+    script = corpus_step()
+    rc, log, calls, reported, stops, aborted = run(script, range(1, 9), stray_call=1, stray=50, shard="1")
+    check(ONPREM == list(range(1, 9)), f"the second app ran: {ONPREM}")
+    check(rc != 0 and "range filter was not applied" in log, f"the step is red and says why: {rc}")
+
+
+@section
+def two_test_runners():
+    print("two test runners")
+    script = corpus_step()
+    rc, log, calls, reported, stops, aborted = run(script, range(1, 9), own=(2, 3, 6, 77))
+    check((rc, sorted(reported)) == (0, list(range(1, 9))), f"every codeunit once: {rc} {reported}")
+    check(list(zip(RUNNERS, calls)) == [("97934", "2..3|6"), ("130450", "1|4..5|7..8")],
+          f"the codeunits of the plan first, then the others under 130450: {list(zip(RUNNERS, calls))}")
+
+
+@section
+def two_test_runners_three_stops_in_a_row_across_the_change_of_the_runner():
+    print("two test runners, three stops in a row across the change of the runner")
+    script = corpus_step()
+    rc, log, calls, reported, stops, aborted = run(script, range(1, 9), stoppers=(6, 1, 4), own=(2, 3, 6))
+    check((rc, sorted(reported), stops) == (0, [2, 3, 5, 7, 8], [6, 1, 4]), f"the run goes on: {rc} {reported} {stops}")
+    check(("97934", "2") in zip(RUNNERS, calls), f"the check uses the runner codeunit 2 reported under: {list(zip(RUNNERS, calls))}")
+
+
+@section
+def no_codeunit_in_the_plan():
+    print("no codeunit in the plan")
+    script = corpus_step()
+    rc, log, calls, reported, stops, aborted = run(script, range(1, 9))
+    check(RUNNERS == ["130450"], f"everything under 130450: {RUNNERS}")
+
+
+@section
+def the_plan_of_the_test_runners():
+    print("the plan of the test runners")
+    text = WORKFLOW.read_text(encoding="utf-8")
+    steps = [step_script(text, "Read the bc-linux commit of the Linux legs"), step_script(text, "Plan the test runners")]
+    for version, own in (("27.5", []), ("28.4", [50000, 50020]), ("29.0", [50000, 50020])):
+        rc, log, commit, got = runner_plan(steps, version)
+        check((rc, commit) == (0, "ref=" + "a" * 40), f"BC {version}: green, the commit of bc-leg.yml: {rc} {commit} {log.strip()[-300:]}")
+        check(got == {a: {"runner": 97934, "codeunits": own} for a in ("tests/al-language", "tests/al-language-onprem")}, f"BC {version}: {got}")
+
+
+@section
+def the_plan_of_the_test_runners_red():
+    print("the plan of the test runners: red")
+    text = WORKFLOW.read_text(encoding="utf-8")
+    steps = [step_script(text, "Read the bc-linux commit of the Linux legs"), step_script(text, "Plan the test runners")]
+    for pins in ((), ("a" * 40, "b" * 40)):
+        rc, log, commit, got = runner_plan(steps[:1], "28.4", pins)
+        check(rc != 0 and not commit and "bc_linux_ref" in log, f"{len(set(pins))} commits in bc-leg.yml: red: {rc} {commit}")
+    rc, log, commit, got = runner_plan(steps, "28.4", app="tests/empty")
+    check(rc != 0 and got is None and "tests/empty" in log, f"no codeunit for the platform's runner: red: {rc} {got} {log.strip()[-200:]}")
+    runner_app()
+
+
+@section
+def the_plan_of_the_shards():
+    print("the plan of the shards")
+    script = step_script(WORKFLOW.read_text(encoding="utf-8"), PLAN_STEP)
+    rc, log, ranges = plan(script, [50000, 50010, 50020])
+    check(rc == 0 and ranges == ["0..50009", "50010..50019", "50020..2147483647"], f"borders that fit: green, every id in a shard: {rc} {ranges} {log}")
+    for borders, app, reason in (
+            ([50000, 50011], "tests/al-language", "border 50011 splits tests/al-language/Two.al: its test codeunits 50010 and 50011"),
+            ([50000, 50020, 50010], "tests/al-language", "the borders are not in ascending order"),
+            ([50000, 50012, 50020], "tests/al-language", "shard 2 of 3 (50012..50019) has no test codeunit"),
+            ([50000, 50010, 50030], "tests/al-language", "shard 3 of 3 (50030..2147483647) has no test codeunit"),
+            ([50000, 50010], "tests/other", "names no borders for this app")):
+        rc, log, ranges = plan(script, borders, app)
+        check(rc != 0 and ranges is None and "::error " in log and reason in log, f"{app} {borders}: red, no shards, and it says why: {rc} {log.strip()}")
+
+
+@section
+def the_real_shards_of_the_nightly():
+    print("the real shards of the nightly")
+    spec = importlib.util.spec_from_file_location("check_shards", ROOT / ".github/nightly-windows/check-shards.py")
+    cs = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(cs)
+    files = cs.TestFiles(os.path.relpath(ROOT / "tests/al-language"))
+    conf = json.loads((ROOT / ".github/nightly-windows/shards.json").read_text())
+    for major in ("27", "28", "29"):
+        spans = cs.CS.app_spans(conf, "tests/al-language", major)
+        bad = cs.problems([{"n": i + 1, "range": cs.CS.fmt([s])} for i, s in enumerate(spans)], files)
+        check(not bad, f"BC {major}: {len(spans)} shards fit the test files: {bad}")
+
+
+@section
 def container_apps():
     """The app set of the container: the Linux legs' set has no Tests-TestLibraries (ci.yml, job test-testlibraries)."""
     print("the apps of the container")
@@ -247,117 +431,30 @@ function Import-Module { }
         check((p.returncode == 0) == ok, f"installed before: {apps}: the step is {'green' if ok else 'red'}: {log.strip()[-300:]}")
 
 
+def run_section(index):
+    """In a worker process: what the section printed, and how many of its checks failed."""
+    global FAILURES
+    FAILURES = 0
+    out = io.StringIO()
+    with contextlib.redirect_stdout(out):
+        try:
+            SECTIONS[index]()
+        except (Exception, SystemExit):
+            check(False, f"the section ran to its end:\n{traceback.format_exc()}")
+    return out.getvalue(), FAILURES
+
+
 def main():
     if not shutil.which("pwsh"):
         sys.exit("pwsh is not installed: the step cannot be tested")
-    script = step_script(WORKFLOW.read_text(encoding="utf-8"), STEP)
-
-    print("no stop")
-    rc, log, calls, reported, stops, aborted = run(script, range(1, 9))
-    check(rc == 0, "the step is green")
-    check((reported, stops, aborted) == (list(range(1, 9)), [], ""), "every codeunit once, no runner stop")
-    check(calls == ["1..8"], f"one call, no check of the runner: {calls}")
-
-    print("three stops in a row, the runner works")
-    rc, log, calls, reported, stops, aborted = run(script, range(1, 9), stoppers=(3, 4, 5))
-    check(rc == 0, "the step is green")
-    check(reported == [1, 2, 6, 7, 8], f"the codeunits after the stops ran, and the checked one is there once: {reported}")
-    check((stops, aborted) == ([3, 4, 5], "3,4,5"), f"three runner stops: {stops} {aborted}")
-    check(calls.count("1") == 1, f"one check, with codeunit 1: {calls}")
-
-    print("two stops in a row: no check")
-    rc, log, calls, reported, stops, aborted = run(script, range(1, 9), stoppers=(3, 4))
-    check((rc, reported, stops) == (0, [1, 2, 5, 6, 7, 8], [3, 4]), f"the run goes on: {rc} {reported} {stops}")
-    check("1" not in calls, f"no check: {calls}")
-
-    print("six stops in a row, the runner works")
-    rc, log, calls, reported, stops, aborted = run(script, range(1, 10), stoppers=(3, 4, 5, 6, 7, 8))
-    check((rc, reported, stops) == (0, [1, 2, 9], [3, 4, 5, 6, 7, 8]), f"the run goes on twice: {rc} {reported} {stops}")
-    check(calls.count("1") == 2, f"one check after every third stop: {calls}")
-
-    print("the runner is dead after the first call")
-    rc, log, calls, reported, stops, aborted = run(script, range(1, 9), stoppers=(3,), dead_after=1)
-    check(rc != 0 and "the test runner is not working" in log, "the step is red and says why")
-    check(reported == [1, 2], f"the results of the first call are saved: {reported}")
-    check((stops, aborted) == ([3, 4, 5], "3,4,5"), f"the runner stops are saved: {stops} {aborted}")
-    check(calls[-1] == "1", f"the last call is the check: {calls}")
-
-    print("the runner is dead from the start")
-    rc, log, calls, reported, stops, aborted = run(script, range(1, 9), dead_after=0)
-    check(rc != 0 and "the test runner is not working" in log, "the step is red and says why")
-    check((reported, stops, aborted) == ([], [1, 2, 3], "1,2,3"), f"the runner stops are saved: {stops} {aborted}")
-    check(calls[-1] == "3", f"nothing reported before, so there is no check: {calls}")
-
-    print("the range filter was not applied")
-    rc, log, calls, reported, stops, aborted = run(script, range(1, 9), stoppers=(3,), stray_call=3, stray=2)
-    check(rc != 0 and "range filter was not applied" in log, "the step is red and says why")
-    check((reported, stops, aborted) == ([1, 2], [3], "3"), f"results and runner stops are saved: {reported} {stops} {aborted}")
-
-    print("the job is cut off during a call")
-    rc, log, calls, reported, stops, aborted = run(script, range(1, 9), stoppers=(3,), kill_call=2)
-    check(rc != 0 and reported == [1, 2], f"the results of the call before are on disk: {rc} {reported}")
-
-    print("the first app ends with an error, in the shard that runs both apps")
-    rc, log, calls, reported, stops, aborted = run(script, range(1, 9), stray_call=1, stray=50, shard="1")
-    check(ONPREM == list(range(1, 9)), f"the second app ran: {ONPREM}")
-    check(rc != 0 and "range filter was not applied" in log, f"the step is red and says why: {rc}")
-
-    print("two test runners")
-    rc, log, calls, reported, stops, aborted = run(script, range(1, 9), own=(2, 3, 6, 77))
-    check((rc, sorted(reported)) == (0, list(range(1, 9))), f"every codeunit once: {rc} {reported}")
-    check(list(zip(RUNNERS, calls)) == [("97934", "2..3|6"), ("130450", "1|4..5|7..8")],
-          f"the codeunits of the plan first, then the others under 130450: {list(zip(RUNNERS, calls))}")
-
-    print("two test runners, three stops in a row across the change of the runner")
-    rc, log, calls, reported, stops, aborted = run(script, range(1, 9), stoppers=(6, 1, 4), own=(2, 3, 6))
-    check((rc, sorted(reported), stops) == (0, [2, 3, 5, 7, 8], [6, 1, 4]), f"the run goes on: {rc} {reported} {stops}")
-    check(("97934", "2") in zip(RUNNERS, calls), f"the check uses the runner codeunit 2 reported under: {list(zip(RUNNERS, calls))}")
-
-    print("no codeunit in the plan")
-    rc, log, calls, reported, stops, aborted = run(script, range(1, 9))
-    check(RUNNERS == ["130450"], f"everything under 130450: {RUNNERS}")
-
-    print("the plan of the test runners")
-    text = WORKFLOW.read_text(encoding="utf-8")
-    steps = [step_script(text, "Read the bc-linux commit of the Linux legs"), step_script(text, "Plan the test runners")]
-    for version, own in (("27.5", []), ("28.4", [50000, 50020]), ("29.0", [50000, 50020])):
-        rc, log, commit, got = runner_plan(steps, version)
-        check((rc, commit) == (0, "ref=" + "a" * 40), f"BC {version}: green, the commit of bc-leg.yml: {rc} {commit} {log.strip()[-300:]}")
-        check(got == {a: {"runner": 97934, "codeunits": own} for a in ("tests/al-language", "tests/al-language-onprem")}, f"BC {version}: {got}")
-    for pins in ((), ("a" * 40, "b" * 40)):
-        rc, log, commit, got = runner_plan(steps[:1], "28.4", pins)
-        check(rc != 0 and not commit and "bc_linux_ref" in log, f"{len(set(pins))} commits in bc-leg.yml: red: {rc} {commit}")
-    rc, log, commit, got = runner_plan(steps, "28.4", app="tests/empty")
-    check(rc != 0 and got is None and "tests/empty" in log, f"no codeunit for the platform's runner: red: {rc} {got} {log.strip()[-200:]}")
-    runner_app()
-
-    print("the plan of the shards")
-    script = step_script(WORKFLOW.read_text(encoding="utf-8"), PLAN_STEP)
-    rc, log, ranges = plan(script, [50000, 50010, 50020])
-    check(rc == 0 and ranges == ["0..50009", "50010..50019", "50020..2147483647"], f"borders that fit: green, every id in a shard: {rc} {ranges} {log}")
-    for borders, app, reason in (
-            ([50000, 50011], "tests/al-language", "border 50011 splits tests/al-language/Two.al: its test codeunits 50010 and 50011"),
-            ([50000, 50020, 50010], "tests/al-language", "the borders are not in ascending order"),
-            ([50000, 50012, 50020], "tests/al-language", "shard 2 of 3 (50012..50019) has no test codeunit"),
-            ([50000, 50010, 50030], "tests/al-language", "shard 3 of 3 (50030..2147483647) has no test codeunit"),
-            ([50000, 50010], "tests/other", "names no borders for this app")):
-        rc, log, ranges = plan(script, borders, app)
-        check(rc != 0 and ranges is None and "::error " in log and reason in log, f"{app} {borders}: red, no shards, and it says why: {rc} {log.strip()}")
-
-    print("the real shards of the nightly")
-    spec = importlib.util.spec_from_file_location("check_shards", ROOT / ".github/nightly-windows/check-shards.py")
-    cs = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(cs)
-    files = cs.TestFiles(os.path.relpath(ROOT / "tests/al-language"))
-    conf = json.loads((ROOT / ".github/nightly-windows/shards.json").read_text())
-    for major in ("27", "28", "29"):
-        spans = cs.CS.app_spans(conf, "tests/al-language", major)
-        bad = cs.problems([{"n": i + 1, "range": cs.CS.fmt([s])} for i, s in enumerate(spans)], files)
-        check(not bad, f"BC {major}: {len(spans)} shards fit the test files: {bad}")
-    container_apps()
-
-    if FAILURES:
-        sys.exit(f"{FAILURES} check(s) failed")
+    failures = 0
+    # A section spends its time waiting for PowerShell, and PowerShell takes most of a second to start.
+    with ProcessPoolExecutor(max_workers=8) as pool:
+        for output, failed in pool.map(run_section, range(len(SECTIONS))):
+            print(output, end="", flush=True)
+            failures += failed
+    if failures:
+        sys.exit(f"{failures} check(s) failed")
     print("all checks passed")
 
 
