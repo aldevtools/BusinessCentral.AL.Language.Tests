@@ -5,7 +5,7 @@ The xmlport object: import, export, element and attribute properties.
 ## Topics
 
 - (area folder itself): 22 AL files that are about the area as a whole or were not given a topic yet.
-- `import/`: xmlport import (20 AL files).
+- `import/`: xmlport import (21 AL files).
 - `shapes-properties/`: xmlport shapes, elements and properties (48 AL files).
 - `set-table-view/`: XmlPort.SetTableView and which table element the view goes to (1 AL file).
 
