@@ -1,0 +1,3308 @@
+// BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/fieldref/fieldref-setfilter-method
+// Scope: in-scope (Cloud-compatible)
+// Fixtures used: ALT Universal (60000), ALT Status (60009), Probe Observer (69160), ALT Parent (60004); own table "REC FRef Convert Row"
+// BC versions: 27.5+
+// Area: the conversions of "REC FRef Convert Number Tests" at the places next to a plain call on a fresh RecordRef.
+//   FilterTexts_: eight filter texts with one value, three with two values, and SetRange with two values.
+//   State_: a new, a temporary and a stored record, GetTable, filter groups -1, 1, 2 and 6, a FieldRef of a KeyRef, the primary key
+//   field, a Count and a Lookup FlowField, a FlowFilter and a field of a table extension.
+//   RecordCalls_: Record.SetRange, Record.SetFilter and Record.Validate with a Variant.
+//   TextInto_Guid_: a text for a Guid field from a literal, a Label, a function, a field, FieldRef.Value and a Variant.
+// Not covered: a Sum FlowField, where Validate writes a row, which a TryFunction does not allow.
+// Measured on BC 28.5 (build 28.5.54976.60507) and BC 27.5 (build 27.5.54899.60456); every reading is asserted verbatim.
+// BC 27.5 raises other error texts for the same cells (#else branches); which cells raise an error, and every value, are the same.
+
+// local object: helper codeunit "REC FRef Convert Cells" holds the calls all four test codeunits share.
+codeunit 96108 "REC FRef Convert Call Tests"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+
+    var
+        Cells: Codeunit "REC FRef Convert Cells";
+
+    local procedure Initialize()
+    var
+        Cleanup: Codeunit "ALTFixtureCleanup";
+    begin
+        Cleanup.Initialize();
+    end;
+
+    [TryFunction]
+    local procedure TrySetFilter(var F: FieldRef; FilterText: Text; V: Variant)
+    begin
+        F.SetFilter(FilterText, V);
+    end;
+
+    [TryFunction]
+    local procedure TrySetFilterTwo(var F: FieldRef; FilterText: Text; V: Variant; W: Variant)
+    begin
+        F.SetFilter(FilterText, V, W);
+    end;
+
+    [TryFunction]
+    local procedure TrySetRangeTwo(var F: FieldRef; V: Variant; W: Variant)
+    begin
+        F.SetRange(V, W);
+    end;
+
+    local procedure OneValue(FieldName: Text; FilterText: Text; V: Variant): Text
+    var
+        Rec: RecordRef;
+        F: FieldRef;
+        Ok: Boolean;
+    begin
+        Rec.Open(Database::"ALT Universal");
+        F := Rec.Field(Cells.FieldNo(FieldName));
+        ClearLastError();
+        Ok := TrySetFilter(F, FilterText, V);
+        exit(Cells.Outcome(F, 'f', Ok));
+    end;
+
+    local procedure TwoValues(FieldName: Text; FilterText: Text; V: Variant; W: Variant): Text
+    var
+        Rec: RecordRef;
+        F: FieldRef;
+        Ok: Boolean;
+    begin
+        Rec.Open(Database::"ALT Universal");
+        F := Rec.Field(Cells.FieldNo(FieldName));
+        ClearLastError();
+        if FilterText = '' then
+            Ok := TrySetRangeTwo(F, V, W)
+        else
+            Ok := TrySetFilterTwo(F, FilterText, V, W);
+        exit(Cells.Outcome(F, 'f', Ok));
+    end;
+
+    [Test]
+    procedure FilterTexts_TextDigits_IntoInteger()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        Observer.Observe('%1', OneValue('Integer', '%1', '5'));
+        Observer.Observe('<>%1', OneValue('Integer', '<>%1', '5'));
+        Observer.Observe('>%1', OneValue('Integer', '>%1', '5'));
+        Observer.Observe('<%1', OneValue('Integer', '<%1', '5'));
+        Observer.Observe('>=%1', OneValue('Integer', '>=%1', '5'));
+        Observer.Observe('<=%1', OneValue('Integer', '<=%1', '5'));
+        Observer.Observe('%1..', OneValue('Integer', '%1..', '5'));
+        Observer.Observe('..%1', OneValue('Integer', '..%1', '5'));
+        Observer.Observe('%1|%2', TwoValues('Integer', '%1|%2', '5', '7'));
+        Observer.Observe('%1..%2', TwoValues('Integer', '%1..%2', '5', '7'));
+        Observer.Observe('<>%1&<>%2', TwoValues('Integer', '<>%1&<>%2', '5', '7'));
+        Observer.Observe('SetRange two', TwoValues('Integer', '', '5', '7'));
+        Observer.Expect('%1', 'ok: 5');
+        Observer.Expect('<>%1', 'ok: <>5');
+        Observer.Expect('>%1', 'ok: >5');
+        Observer.Expect('<%1', 'ok: <5');
+        Observer.Expect('>=%1', 'ok: >=5');
+        Observer.Expect('<=%1', 'ok: <=5');
+        Observer.Expect('%1..', 'ok: 5..');
+        Observer.Expect('..%1', 'ok: ..5');
+        Observer.Expect('%1|%2', 'ok: 5|7');
+        Observer.Expect('%1..%2', 'ok: 5..7');
+        Observer.Expect('<>%1&<>%2', 'ok: <>5&<>7');
+        Observer.Expect('SetRange two', 'ok: 5..7');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure FilterTexts_TextNoNumber_IntoInteger()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        Observer.Observe('%1', OneValue('Integer', '%1', 'XY'));
+        Observer.Observe('<>%1', OneValue('Integer', '<>%1', 'XY'));
+        Observer.Observe('>%1', OneValue('Integer', '>%1', 'XY'));
+        Observer.Observe('<%1', OneValue('Integer', '<%1', 'XY'));
+        Observer.Observe('>=%1', OneValue('Integer', '>=%1', 'XY'));
+        Observer.Observe('<=%1', OneValue('Integer', '<=%1', 'XY'));
+        Observer.Observe('%1..', OneValue('Integer', '%1..', 'XY'));
+        Observer.Observe('..%1', OneValue('Integer', '..%1', 'XY'));
+        Observer.Observe('%1|%2', TwoValues('Integer', '%1|%2', 'XY', '5'));
+        Observer.Observe('%1..%2', TwoValues('Integer', '%1..%2', 'XY', '5'));
+        Observer.Observe('<>%1&<>%2', TwoValues('Integer', '<>%1&<>%2', 'XY', '5'));
+        Observer.Observe('SetRange two', TwoValues('Integer', '', 'XY', '5'));
+#if BC28PLUS // BC 27.5 raises other error texts
+        Observer.Expect('%1', 'E: The value "XY" can''t be evaluated into type Integer. | Evaluate:Format');
+        Observer.Expect('<>%1', 'E: The value "XY" can''t be evaluated into type Integer. | Evaluate:Format');
+        Observer.Expect('>%1', 'E: The value "XY" can''t be evaluated into type Integer. | Evaluate:Format');
+        Observer.Expect('<%1', 'E: The value "XY" can''t be evaluated into type Integer. | Evaluate:Format');
+        Observer.Expect('>=%1', 'E: The value "XY" can''t be evaluated into type Integer. | Evaluate:Format');
+        Observer.Expect('<=%1', 'E: The value "XY" can''t be evaluated into type Integer. | Evaluate:Format');
+        Observer.Expect('%1..', 'E: The value "XY" can''t be evaluated into type Integer. | Evaluate:Format');
+        Observer.Expect('..%1', 'E: The value "XY" can''t be evaluated into type Integer. | Evaluate:Format');
+        Observer.Expect('%1|%2', 'E: The value "XY" can''t be evaluated into type Integer. | Evaluate:Format');
+        Observer.Expect('%1..%2', 'E: The value "XY" can''t be evaluated into type Integer. | Evaluate:Format');
+        Observer.Expect('<>%1&<>%2', 'E: The value "XY" can''t be evaluated into type Integer. | Evaluate:Format');
+        Observer.Expect('SetRange two', 'E: The value "XY" can''t be evaluated into type Integer. | Evaluate:Format');
+#else
+        Observer.Expect('%1', 'E: The type NavInteger is unknown. | NotSupportedType');
+        Observer.Expect('<>%1', 'E: The type NavInteger is unknown. | NotSupportedType');
+        Observer.Expect('>%1', 'E: The type NavInteger is unknown. | NotSupportedType');
+        Observer.Expect('<%1', 'E: The type NavInteger is unknown. | NotSupportedType');
+        Observer.Expect('>=%1', 'E: The type NavInteger is unknown. | NotSupportedType');
+        Observer.Expect('<=%1', 'E: The type NavInteger is unknown. | NotSupportedType');
+        Observer.Expect('%1..', 'E: The type NavInteger is unknown. | NotSupportedType');
+        Observer.Expect('..%1', 'E: The type NavInteger is unknown. | NotSupportedType');
+        Observer.Expect('%1|%2', 'E: The type NavInteger is unknown. | NotSupportedType');
+        Observer.Expect('%1..%2', 'E: The type NavInteger is unknown. | NotSupportedType');
+        Observer.Expect('<>%1&<>%2', 'E: The type NavInteger is unknown. | NotSupportedType');
+        Observer.Expect('SetRange two', 'E: The type NavInteger is unknown. | NotSupportedType');
+#endif
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure FilterTexts_SecondNoNumber_IntoInteger()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        Observer.Observe('%1', OneValue('Integer', '%1', '7'));
+        Observer.Observe('<>%1', OneValue('Integer', '<>%1', '7'));
+        Observer.Observe('>%1', OneValue('Integer', '>%1', '7'));
+        Observer.Observe('<%1', OneValue('Integer', '<%1', '7'));
+        Observer.Observe('>=%1', OneValue('Integer', '>=%1', '7'));
+        Observer.Observe('<=%1', OneValue('Integer', '<=%1', '7'));
+        Observer.Observe('%1..', OneValue('Integer', '%1..', '7'));
+        Observer.Observe('..%1', OneValue('Integer', '..%1', '7'));
+        Observer.Observe('%1|%2', TwoValues('Integer', '%1|%2', '7', 'XY'));
+        Observer.Observe('%1..%2', TwoValues('Integer', '%1..%2', '7', 'XY'));
+        Observer.Observe('<>%1&<>%2', TwoValues('Integer', '<>%1&<>%2', '7', 'XY'));
+        Observer.Observe('SetRange two', TwoValues('Integer', '', '7', 'XY'));
+        Observer.Expect('%1', 'ok: 7');
+        Observer.Expect('<>%1', 'ok: <>7');
+        Observer.Expect('>%1', 'ok: >7');
+        Observer.Expect('<%1', 'ok: <7');
+        Observer.Expect('>=%1', 'ok: >=7');
+        Observer.Expect('<=%1', 'ok: <=7');
+        Observer.Expect('%1..', 'ok: 7..');
+        Observer.Expect('..%1', 'ok: ..7');
+#if BC28PLUS // BC 27.5 raises other error texts
+        Observer.Expect('%1|%2', 'E: The value "XY" can''t be evaluated into type Integer. | Evaluate:Format');
+        Observer.Expect('%1..%2', 'E: The value "XY" can''t be evaluated into type Integer. | Evaluate:Format');
+        Observer.Expect('<>%1&<>%2', 'E: The value "XY" can''t be evaluated into type Integer. | Evaluate:Format');
+        Observer.Expect('SetRange two', 'E: The value "XY" can''t be evaluated into type Integer. | Evaluate:Format');
+#else
+        Observer.Expect('%1|%2', 'E: The type NavInteger is unknown. | NotSupportedType');
+        Observer.Expect('%1..%2', 'E: The type NavInteger is unknown. | NotSupportedType');
+        Observer.Expect('<>%1&<>%2', 'E: The type NavInteger is unknown. | NotSupportedType');
+        Observer.Expect('SetRange two', 'E: The type NavInteger is unknown. | NotSupportedType');
+#endif
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure FilterTexts_BigIntegerTooLarge_IntoInteger()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        Observer.Observe('%1', OneValue('Integer', '%1', 5000000000L));
+        Observer.Observe('<>%1', OneValue('Integer', '<>%1', 5000000000L));
+        Observer.Observe('>%1', OneValue('Integer', '>%1', 5000000000L));
+        Observer.Observe('<%1', OneValue('Integer', '<%1', 5000000000L));
+        Observer.Observe('>=%1', OneValue('Integer', '>=%1', 5000000000L));
+        Observer.Observe('<=%1', OneValue('Integer', '<=%1', 5000000000L));
+        Observer.Observe('%1..', OneValue('Integer', '%1..', 5000000000L));
+        Observer.Observe('..%1', OneValue('Integer', '..%1', 5000000000L));
+        Observer.Observe('%1|%2', TwoValues('Integer', '%1|%2', 5000000000L, 5));
+        Observer.Observe('%1..%2', TwoValues('Integer', '%1..%2', 5000000000L, 5));
+        Observer.Observe('<>%1&<>%2', TwoValues('Integer', '<>%1&<>%2', 5000000000L, 5));
+        Observer.Observe('SetRange two', TwoValues('Integer', '', 5000000000L, 5));
+        Observer.Expect('%1', 'E: Arithmetic operation resulted in an overflow. | AL:Overflow');
+        Observer.Expect('<>%1', 'E: Arithmetic operation resulted in an overflow. | AL:Overflow');
+        Observer.Expect('>%1', 'E: Arithmetic operation resulted in an overflow. | AL:Overflow');
+        Observer.Expect('<%1', 'E: Arithmetic operation resulted in an overflow. | AL:Overflow');
+        Observer.Expect('>=%1', 'E: Arithmetic operation resulted in an overflow. | AL:Overflow');
+        Observer.Expect('<=%1', 'E: Arithmetic operation resulted in an overflow. | AL:Overflow');
+        Observer.Expect('%1..', 'E: Arithmetic operation resulted in an overflow. | AL:Overflow');
+        Observer.Expect('..%1', 'E: Arithmetic operation resulted in an overflow. | AL:Overflow');
+        Observer.Expect('%1|%2', 'E: Arithmetic operation resulted in an overflow. | AL:Overflow');
+        Observer.Expect('%1..%2', 'E: Arithmetic operation resulted in an overflow. | AL:Overflow');
+        Observer.Expect('<>%1&<>%2', 'E: Arithmetic operation resulted in an overflow. | AL:Overflow');
+        Observer.Expect('SetRange two', 'E: Arithmetic operation resulted in an overflow. | AL:Overflow');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure FilterTexts_Date_IntoDecimal()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        Observer.Observe('%1', OneValue('Decimal', '%1', 20260117D));
+        Observer.Observe('<>%1', OneValue('Decimal', '<>%1', 20260117D));
+        Observer.Observe('>%1', OneValue('Decimal', '>%1', 20260117D));
+        Observer.Observe('<%1', OneValue('Decimal', '<%1', 20260117D));
+        Observer.Observe('>=%1', OneValue('Decimal', '>=%1', 20260117D));
+        Observer.Observe('<=%1', OneValue('Decimal', '<=%1', 20260117D));
+        Observer.Observe('%1..', OneValue('Decimal', '%1..', 20260117D));
+        Observer.Observe('..%1', OneValue('Decimal', '..%1', 20260117D));
+        Observer.Observe('%1|%2', TwoValues('Decimal', '%1|%2', 20260117D, 20260118D));
+        Observer.Observe('%1..%2', TwoValues('Decimal', '%1..%2', 20260117D, 20260118D));
+        Observer.Observe('<>%1&<>%2', TwoValues('Decimal', '<>%1&<>%2', 20260117D, 20260118D));
+        Observer.Observe('SetRange two', TwoValues('Decimal', '', 20260117D, 20260118D));
+        Observer.Expect('%1', 'ok: 1,479,997');
+        Observer.Expect('<>%1', 'ok: <>1,479,997');
+        Observer.Expect('>%1', 'ok: >1,479,997');
+        Observer.Expect('<%1', 'ok: <1,479,997');
+        Observer.Expect('>=%1', 'ok: >=1,479,997');
+        Observer.Expect('<=%1', 'ok: <=1,479,997');
+        Observer.Expect('%1..', 'ok: 1,479,997..');
+        Observer.Expect('..%1', 'ok: ..1,479,997');
+        Observer.Expect('%1|%2', 'ok: 1,479,997|1,479,999');
+        Observer.Expect('%1..%2', 'ok: 1,479,997..1,479,999');
+        Observer.Expect('<>%1&<>%2', 'ok: <>1,479,997&<>1,479,999');
+        Observer.Expect('SetRange two', 'ok: 1,479,997..1,479,999');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure FilterTexts_Integer_IntoDate()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        Observer.Observe('%1', OneValue('Date', '%1', 5));
+        Observer.Observe('<>%1', OneValue('Date', '<>%1', 5));
+        Observer.Observe('>%1', OneValue('Date', '>%1', 5));
+        Observer.Observe('<%1', OneValue('Date', '<%1', 5));
+        Observer.Observe('>=%1', OneValue('Date', '>=%1', 5));
+        Observer.Observe('<=%1', OneValue('Date', '<=%1', 5));
+        Observer.Observe('%1..', OneValue('Date', '%1..', 5));
+        Observer.Observe('..%1', OneValue('Date', '..%1', 5));
+        Observer.Observe('%1|%2', TwoValues('Date', '%1|%2', 5, 7));
+        Observer.Observe('%1..%2', TwoValues('Date', '%1..%2', 5, 7));
+        Observer.Observe('<>%1&<>%2', TwoValues('Date', '<>%1&<>%2', 5, 7));
+        Observer.Observe('SetRange two', TwoValues('Date', '', 5, 7));
+#if BC28PLUS // BC 27.5 raises other error texts
+        Observer.Expect('%1', 'E: The format of the Date ''5'' does not match your device''s date settings.\\Make sure that the day, month, and year are in the correct order and use the correct separator (such as - or /). Alternatively, you can always use the format ''yyyy-mm-dd''. | Evaluate:Conversion');
+        Observer.Expect('<>%1', 'E: The format of the Date ''5'' does not match your device''s date settings.\\Make sure that the day, month, and year are in the correct order and use the correct separator (such as - or /). Alternatively, you can always use the format ''yyyy-mm-dd''. | Evaluate:Conversion');
+        Observer.Expect('>%1', 'E: The format of the Date ''5'' does not match your device''s date settings.\\Make sure that the day, month, and year are in the correct order and use the correct separator (such as - or /). Alternatively, you can always use the format ''yyyy-mm-dd''. | Evaluate:Conversion');
+        Observer.Expect('<%1', 'E: The format of the Date ''5'' does not match your device''s date settings.\\Make sure that the day, month, and year are in the correct order and use the correct separator (such as - or /). Alternatively, you can always use the format ''yyyy-mm-dd''. | Evaluate:Conversion');
+        Observer.Expect('>=%1', 'E: The format of the Date ''5'' does not match your device''s date settings.\\Make sure that the day, month, and year are in the correct order and use the correct separator (such as - or /). Alternatively, you can always use the format ''yyyy-mm-dd''. | Evaluate:Conversion');
+        Observer.Expect('<=%1', 'E: The format of the Date ''5'' does not match your device''s date settings.\\Make sure that the day, month, and year are in the correct order and use the correct separator (such as - or /). Alternatively, you can always use the format ''yyyy-mm-dd''. | Evaluate:Conversion');
+        Observer.Expect('%1..', 'E: The format of the Date ''5'' does not match your device''s date settings.\\Make sure that the day, month, and year are in the correct order and use the correct separator (such as - or /). Alternatively, you can always use the format ''yyyy-mm-dd''. | Evaluate:Conversion');
+        Observer.Expect('..%1', 'E: The format of the Date ''5'' does not match your device''s date settings.\\Make sure that the day, month, and year are in the correct order and use the correct separator (such as - or /). Alternatively, you can always use the format ''yyyy-mm-dd''. | Evaluate:Conversion');
+        Observer.Expect('%1|%2', 'E: The format of the Date ''5'' does not match your device''s date settings.\\Make sure that the day, month, and year are in the correct order and use the correct separator (such as - or /). Alternatively, you can always use the format ''yyyy-mm-dd''. | Evaluate:Conversion');
+        Observer.Expect('%1..%2', 'E: The format of the Date ''5'' does not match your device''s date settings.\\Make sure that the day, month, and year are in the correct order and use the correct separator (such as - or /). Alternatively, you can always use the format ''yyyy-mm-dd''. | Evaluate:Conversion');
+        Observer.Expect('<>%1&<>%2', 'E: The format of the Date ''5'' does not match your device''s date settings.\\Make sure that the day, month, and year are in the correct order and use the correct separator (such as - or /). Alternatively, you can always use the format ''yyyy-mm-dd''. | Evaluate:Conversion');
+        Observer.Expect('SetRange two', 'E: The format of the Date ''5'' does not match your device''s date settings.\\Make sure that the day, month, and year are in the correct order and use the correct separator (such as - or /). Alternatively, you can always use the format ''yyyy-mm-dd''. | Evaluate:Conversion');
+#else
+        Observer.Expect('%1', 'E: Unable to convert from Microsoft.Dynamics.Nav.Runtime.NavInteger to System.DateTime. | Conversion');
+        Observer.Expect('<>%1', 'E: Unable to convert from Microsoft.Dynamics.Nav.Runtime.NavInteger to System.DateTime. | Conversion');
+        Observer.Expect('>%1', 'E: Unable to convert from Microsoft.Dynamics.Nav.Runtime.NavInteger to System.DateTime. | Conversion');
+        Observer.Expect('<%1', 'E: Unable to convert from Microsoft.Dynamics.Nav.Runtime.NavInteger to System.DateTime. | Conversion');
+        Observer.Expect('>=%1', 'E: Unable to convert from Microsoft.Dynamics.Nav.Runtime.NavInteger to System.DateTime. | Conversion');
+        Observer.Expect('<=%1', 'E: Unable to convert from Microsoft.Dynamics.Nav.Runtime.NavInteger to System.DateTime. | Conversion');
+        Observer.Expect('%1..', 'E: Unable to convert from Microsoft.Dynamics.Nav.Runtime.NavInteger to System.DateTime. | Conversion');
+        Observer.Expect('..%1', 'E: Unable to convert from Microsoft.Dynamics.Nav.Runtime.NavInteger to System.DateTime. | Conversion');
+        Observer.Expect('%1|%2', 'E: Unable to convert from Microsoft.Dynamics.Nav.Runtime.NavInteger to System.DateTime. | Conversion');
+        Observer.Expect('%1..%2', 'E: Unable to convert from Microsoft.Dynamics.Nav.Runtime.NavInteger to System.DateTime. | Conversion');
+        Observer.Expect('<>%1&<>%2', 'E: Unable to convert from Microsoft.Dynamics.Nav.Runtime.NavInteger to System.DateTime. | Conversion');
+        Observer.Expect('SetRange two', 'E: Unable to convert from Microsoft.Dynamics.Nav.Runtime.NavInteger to System.DateTime. | Conversion');
+#endif
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure FilterTexts_TextDigits_IntoOption()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        Observer.Observe('%1', OneValue('Option', '%1', '2'));
+        Observer.Observe('<>%1', OneValue('Option', '<>%1', '2'));
+        Observer.Observe('>%1', OneValue('Option', '>%1', '2'));
+        Observer.Observe('<%1', OneValue('Option', '<%1', '2'));
+        Observer.Observe('>=%1', OneValue('Option', '>=%1', '2'));
+        Observer.Observe('<=%1', OneValue('Option', '<=%1', '2'));
+        Observer.Observe('%1..', OneValue('Option', '%1..', '2'));
+        Observer.Observe('..%1', OneValue('Option', '..%1', '2'));
+        Observer.Observe('%1|%2', TwoValues('Option', '%1|%2', '2', '3'));
+        Observer.Observe('%1..%2', TwoValues('Option', '%1..%2', '2', '3'));
+        Observer.Observe('<>%1&<>%2', TwoValues('Option', '<>%1&<>%2', '2', '3'));
+        Observer.Observe('SetRange two', TwoValues('Option', '', '2', '3'));
+        Observer.Expect('%1', 'ok: Active');
+        Observer.Expect('<>%1', 'ok: <>Active');
+        Observer.Expect('>%1', 'ok: >Active');
+        Observer.Expect('<%1', 'ok: <Active');
+        Observer.Expect('>=%1', 'ok: >=Active');
+        Observer.Expect('<=%1', 'ok: <=Active');
+        Observer.Expect('%1..', 'ok: Active..');
+        Observer.Expect('..%1', 'ok: ..Active');
+        Observer.Expect('%1|%2', 'ok: Active|Closed');
+        Observer.Expect('%1..%2', 'ok: Active..Closed');
+        Observer.Expect('<>%1&<>%2', 'ok: <>Active&<>Closed');
+        Observer.Expect('SetRange two', 'ok: Active..Closed');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure FilterTexts_MemberName_IntoEnum()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        Observer.Observe('%1', OneValue('Enum', '%1', 'Active'));
+        Observer.Observe('<>%1', OneValue('Enum', '<>%1', 'Active'));
+        Observer.Observe('>%1', OneValue('Enum', '>%1', 'Active'));
+        Observer.Observe('<%1', OneValue('Enum', '<%1', 'Active'));
+        Observer.Observe('>=%1', OneValue('Enum', '>=%1', 'Active'));
+        Observer.Observe('<=%1', OneValue('Enum', '<=%1', 'Active'));
+        Observer.Observe('%1..', OneValue('Enum', '%1..', 'Active'));
+        Observer.Observe('..%1', OneValue('Enum', '..%1', 'Active'));
+        Observer.Observe('%1|%2', TwoValues('Enum', '%1|%2', 'Active', '1'));
+        Observer.Observe('%1..%2', TwoValues('Enum', '%1..%2', 'Active', '1'));
+        Observer.Observe('<>%1&<>%2', TwoValues('Enum', '<>%1&<>%2', 'Active', '1'));
+        Observer.Observe('SetRange two', TwoValues('Enum', '', 'Active', '1'));
+#if BC28PLUS // BC 27.5 raises other error texts
+        Observer.Expect('%1', 'E: The value "Active" can''t be evaluated into type Option. | Evaluate:Format');
+        Observer.Expect('<>%1', 'E: The value "Active" can''t be evaluated into type Option. | Evaluate:Format');
+        Observer.Expect('>%1', 'E: The value "Active" can''t be evaluated into type Option. | Evaluate:Format');
+        Observer.Expect('<%1', 'E: The value "Active" can''t be evaluated into type Option. | Evaluate:Format');
+        Observer.Expect('>=%1', 'E: The value "Active" can''t be evaluated into type Option. | Evaluate:Format');
+        Observer.Expect('<=%1', 'E: The value "Active" can''t be evaluated into type Option. | Evaluate:Format');
+        Observer.Expect('%1..', 'E: The value "Active" can''t be evaluated into type Option. | Evaluate:Format');
+        Observer.Expect('..%1', 'E: The value "Active" can''t be evaluated into type Option. | Evaluate:Format');
+        Observer.Expect('%1|%2', 'E: The value "Active" can''t be evaluated into type Option. | Evaluate:Format');
+        Observer.Expect('%1..%2', 'E: The value "Active" can''t be evaluated into type Option. | Evaluate:Format');
+        Observer.Expect('<>%1&<>%2', 'E: The value "Active" can''t be evaluated into type Option. | Evaluate:Format');
+        Observer.Expect('SetRange two', 'E: The value "Active" can''t be evaluated into type Option. | Evaluate:Format');
+#else
+        Observer.Expect('%1', 'E: The type NavOption is unknown. | NotSupportedType');
+        Observer.Expect('<>%1', 'E: The type NavOption is unknown. | NotSupportedType');
+        Observer.Expect('>%1', 'E: The type NavOption is unknown. | NotSupportedType');
+        Observer.Expect('<%1', 'E: The type NavOption is unknown. | NotSupportedType');
+        Observer.Expect('>=%1', 'E: The type NavOption is unknown. | NotSupportedType');
+        Observer.Expect('<=%1', 'E: The type NavOption is unknown. | NotSupportedType');
+        Observer.Expect('%1..', 'E: The type NavOption is unknown. | NotSupportedType');
+        Observer.Expect('..%1', 'E: The type NavOption is unknown. | NotSupportedType');
+        Observer.Expect('%1|%2', 'E: The type NavOption is unknown. | NotSupportedType');
+        Observer.Expect('%1..%2', 'E: The type NavOption is unknown. | NotSupportedType');
+        Observer.Expect('<>%1&<>%2', 'E: The type NavOption is unknown. | NotSupportedType');
+        Observer.Expect('SetRange two', 'E: The type NavOption is unknown. | NotSupportedType');
+#endif
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure FilterTexts_TextDigits_IntoDuration()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        Observer.Observe('%1', OneValue('Duration', '%1', '7'));
+        Observer.Observe('<>%1', OneValue('Duration', '<>%1', '7'));
+        Observer.Observe('>%1', OneValue('Duration', '>%1', '7'));
+        Observer.Observe('<%1', OneValue('Duration', '<%1', '7'));
+        Observer.Observe('>=%1', OneValue('Duration', '>=%1', '7'));
+        Observer.Observe('<=%1', OneValue('Duration', '<=%1', '7'));
+        Observer.Observe('%1..', OneValue('Duration', '%1..', '7'));
+        Observer.Observe('..%1', OneValue('Duration', '..%1', '7'));
+        Observer.Observe('%1|%2', TwoValues('Duration', '%1|%2', '7', '9'));
+        Observer.Observe('%1..%2', TwoValues('Duration', '%1..%2', '7', '9'));
+        Observer.Observe('<>%1&<>%2', TwoValues('Duration', '<>%1&<>%2', '7', '9'));
+        Observer.Observe('SetRange two', TwoValues('Duration', '', '7', '9'));
+        Observer.Expect('%1', 'ok: 7 milliseconds');
+        Observer.Expect('<>%1', 'ok: <>7 milliseconds');
+        Observer.Expect('>%1', 'ok: >7 milliseconds');
+        Observer.Expect('<%1', 'ok: <7 milliseconds');
+        Observer.Expect('>=%1', 'ok: >=7 milliseconds');
+        Observer.Expect('<=%1', 'ok: <=7 milliseconds');
+        Observer.Expect('%1..', 'ok: 7 milliseconds..');
+        Observer.Expect('..%1', 'ok: ..7 milliseconds');
+        Observer.Expect('%1|%2', 'ok: 7 milliseconds|9 milliseconds');
+        Observer.Expect('%1..%2', 'ok: 7 milliseconds..9 milliseconds');
+        Observer.Expect('<>%1&<>%2', 'ok: <>7 milliseconds&<>9 milliseconds');
+        Observer.Expect('SetRange two', 'ok: 7 milliseconds..9 milliseconds');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure FilterTexts_Date_IntoTime()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        Observer.Observe('%1', OneValue('Time', '%1', 20260117D));
+        Observer.Observe('<>%1', OneValue('Time', '<>%1', 20260117D));
+        Observer.Observe('>%1', OneValue('Time', '>%1', 20260117D));
+        Observer.Observe('<%1', OneValue('Time', '<%1', 20260117D));
+        Observer.Observe('>=%1', OneValue('Time', '>=%1', 20260117D));
+        Observer.Observe('<=%1', OneValue('Time', '<=%1', 20260117D));
+        Observer.Observe('%1..', OneValue('Time', '%1..', 20260117D));
+        Observer.Observe('..%1', OneValue('Time', '..%1', 20260117D));
+        Observer.Observe('%1|%2', TwoValues('Time', '%1|%2', 20260117D, 20260117D));
+        Observer.Observe('%1..%2', TwoValues('Time', '%1..%2', 20260117D, 20260117D));
+        Observer.Observe('<>%1&<>%2', TwoValues('Time', '<>%1&<>%2', 20260117D, 20260117D));
+        Observer.Observe('SetRange two', TwoValues('Time', '', 20260117D, 20260117D));
+        Observer.Expect('%1', 'E: The time is not valid. | InvalidTime');
+        Observer.Expect('<>%1', 'E: The time is not valid. | InvalidTime');
+        Observer.Expect('>%1', 'E: The time is not valid. | InvalidTime');
+        Observer.Expect('<%1', 'E: The time is not valid. | InvalidTime');
+        Observer.Expect('>=%1', 'E: The time is not valid. | InvalidTime');
+        Observer.Expect('<=%1', 'E: The time is not valid. | InvalidTime');
+        Observer.Expect('%1..', 'E: The time is not valid. | InvalidTime');
+        Observer.Expect('..%1', 'E: The time is not valid. | InvalidTime');
+        Observer.Expect('%1|%2', 'E: The time is not valid. | InvalidTime');
+        Observer.Expect('%1..%2', 'E: The time is not valid. | InvalidTime');
+        Observer.Expect('<>%1&<>%2', 'E: The time is not valid. | InvalidTime');
+        Observer.Expect('SetRange two', 'E: The time is not valid. | InvalidTime');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure FilterTexts_Date_IntoDateTime()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        Observer.Observe('%1', OneValue('DateTime', '%1', 20260117D));
+        Observer.Observe('<>%1', OneValue('DateTime', '<>%1', 20260117D));
+        Observer.Observe('>%1', OneValue('DateTime', '>%1', 20260117D));
+        Observer.Observe('<%1', OneValue('DateTime', '<%1', 20260117D));
+        Observer.Observe('>=%1', OneValue('DateTime', '>=%1', 20260117D));
+        Observer.Observe('<=%1', OneValue('DateTime', '<=%1', 20260117D));
+        Observer.Observe('%1..', OneValue('DateTime', '%1..', 20260117D));
+        Observer.Observe('..%1', OneValue('DateTime', '..%1', 20260117D));
+        Observer.Observe('%1|%2', TwoValues('DateTime', '%1|%2', 20260117D, 20260118D));
+        Observer.Observe('%1..%2', TwoValues('DateTime', '%1..%2', 20260117D, 20260118D));
+        Observer.Observe('<>%1&<>%2', TwoValues('DateTime', '<>%1&<>%2', 20260117D, 20260118D));
+        Observer.Observe('SetRange two', TwoValues('DateTime', '', 20260117D, 20260118D));
+        Observer.Expect('%1', 'ok: 01/17/26 12:00 AM');
+        Observer.Expect('<>%1', 'ok: <>01/17/26 12:00 AM');
+        Observer.Expect('>%1', 'ok: >01/17/26 12:00 AM');
+        Observer.Expect('<%1', 'ok: <01/17/26 12:00 AM');
+        Observer.Expect('>=%1', 'ok: >=01/17/26 12:00 AM');
+        Observer.Expect('<=%1', 'ok: <=01/17/26 12:00 AM');
+        Observer.Expect('%1..', 'ok: 01/17/26 12:00 AM..');
+        Observer.Expect('..%1', 'ok: ..01/17/26 11:59:59 PM');
+        Observer.Expect('%1|%2', 'ok: 01/17/26 12:00 AM|01/18/26 12:00 AM');
+        Observer.Expect('%1..%2', 'ok: 01/17/26 12:00 AM..01/18/26 11:59:59 PM');
+        Observer.Expect('<>%1&<>%2', 'ok: <>01/17/26 12:00 AM&<>01/18/26 12:00 AM');
+        Observer.Expect('SetRange two', 'ok: 01/17/26 12:00 AM..01/18/26 12:00 AM');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure FilterTexts_TextNoGuid_IntoGuid()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        Observer.Observe('%1', OneValue('Guid', '%1', 'XY'));
+        Observer.Observe('<>%1', OneValue('Guid', '<>%1', 'XY'));
+        Observer.Observe('>%1', OneValue('Guid', '>%1', 'XY'));
+        Observer.Observe('<%1', OneValue('Guid', '<%1', 'XY'));
+        Observer.Observe('>=%1', OneValue('Guid', '>=%1', 'XY'));
+        Observer.Observe('<=%1', OneValue('Guid', '<=%1', 'XY'));
+        Observer.Observe('%1..', OneValue('Guid', '%1..', 'XY'));
+        Observer.Observe('..%1', OneValue('Guid', '..%1', 'XY'));
+        Observer.Observe('%1|%2', TwoValues('Guid', '%1|%2', 'XY', 'XY'));
+        Observer.Observe('%1..%2', TwoValues('Guid', '%1..%2', 'XY', 'XY'));
+        Observer.Observe('<>%1&<>%2', TwoValues('Guid', '<>%1&<>%2', 'XY', 'XY'));
+        Observer.Observe('SetRange two', TwoValues('Guid', '', 'XY', 'XY'));
+#if BC28PLUS // BC 27.5 raises other error texts
+        Observer.Expect('%1', 'E: The value "XY" can''t be evaluated into type GUID. | Evaluate:Argument');
+        Observer.Expect('<>%1', 'E: The value "XY" can''t be evaluated into type GUID. | Evaluate:Argument');
+        Observer.Expect('>%1', 'E: The value "XY" can''t be evaluated into type GUID. | Evaluate:Argument');
+        Observer.Expect('<%1', 'E: The value "XY" can''t be evaluated into type GUID. | Evaluate:Argument');
+        Observer.Expect('>=%1', 'E: The value "XY" can''t be evaluated into type GUID. | Evaluate:Argument');
+        Observer.Expect('<=%1', 'E: The value "XY" can''t be evaluated into type GUID. | Evaluate:Argument');
+        Observer.Expect('%1..', 'E: The value "XY" can''t be evaluated into type GUID. | Evaluate:Argument');
+        Observer.Expect('..%1', 'E: The value "XY" can''t be evaluated into type GUID. | Evaluate:Argument');
+        Observer.Expect('%1|%2', 'E: The value "XY" can''t be evaluated into type GUID. | Evaluate:Argument');
+        Observer.Expect('%1..%2', 'E: The value "XY" can''t be evaluated into type GUID. | Evaluate:Argument');
+        Observer.Expect('<>%1&<>%2', 'E: The value "XY" can''t be evaluated into type GUID. | Evaluate:Argument');
+        Observer.Expect('SetRange two', 'E: The value "XY" can''t be evaluated into type GUID. | Evaluate:Argument');
+#else
+        Observer.Expect('%1', 'E: Invalid Conversion. Source: NavVariant, Destination: NavGuid. | Argument');
+        Observer.Expect('<>%1', 'E: Invalid Conversion. Source: NavVariant, Destination: NavGuid. | Argument');
+        Observer.Expect('>%1', 'E: Invalid Conversion. Source: NavVariant, Destination: NavGuid. | Argument');
+        Observer.Expect('<%1', 'E: Invalid Conversion. Source: NavVariant, Destination: NavGuid. | Argument');
+        Observer.Expect('>=%1', 'E: Invalid Conversion. Source: NavVariant, Destination: NavGuid. | Argument');
+        Observer.Expect('<=%1', 'E: Invalid Conversion. Source: NavVariant, Destination: NavGuid. | Argument');
+        Observer.Expect('%1..', 'E: Invalid Conversion. Source: NavVariant, Destination: NavGuid. | Argument');
+        Observer.Expect('..%1', 'E: Invalid Conversion. Source: NavVariant, Destination: NavGuid. | Argument');
+        Observer.Expect('%1|%2', 'E: Invalid Conversion. Source: NavVariant, Destination: NavGuid. | Argument');
+        Observer.Expect('%1..%2', 'E: Invalid Conversion. Source: NavVariant, Destination: NavGuid. | Argument');
+        Observer.Expect('<>%1&<>%2', 'E: Invalid Conversion. Source: NavVariant, Destination: NavGuid. | Argument');
+        Observer.Expect('SetRange two', 'E: Invalid Conversion. Source: NavVariant, Destination: NavGuid. | Argument');
+#endif
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure State_NewRecord()
+    var
+        Observer: Codeunit "Probe Observer";
+        Rec: RecordRef;
+    begin
+        Initialize();
+        Rec.Open(Database::"ALT Universal");
+        Observer.Observe('samples', Cells.Samples(Rec));
+#if BC28PLUS // BC 27.5 raises other error texts
+        Observer.Expect('samples', 'Integer ok: 5 ; Integer E: The value "XY" can''t be evaluated into type Integer. | Evaluate:Format ; Integer E: Arithmetic operation resulted in an overflow. | AL:Overflow ; Decimal ok: 1,479,997 / ok: 1479997 ; Duration ok: 7 milliseconds / ok: P0DT0H0M0.007S ; Option ok: Active / ok: 2 ; Enum E: The value "Active" can''t be evaluated into type Option. | Evaluate:Format ; Boolean E: Overflow under conversion of Microsoft.Dynamics.Nav.Runtime.Decimal18 value 1.5 to System.Int32. | ConversionCast ; Time E: The time is not valid. | InvalidTime ; DateTime ok: 01/17/26 12:00 AM / ok: 2026-01-17T00:00:00Z ; Guid E: The value "{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}" can''t be evaluated into type GUID. | Evaluate:Argument ; Code ok: ACTIVE ; ');
+#else
+        Observer.Expect('samples', 'Integer ok: 5 ; Integer E: The type NavInteger is unknown. | NotSupportedType ; Integer E: Arithmetic operation resulted in an overflow. | AL:Overflow ; Decimal ok: 1,479,997 / ok: 1479997 ; Duration ok: 7 milliseconds / ok: P0DT0H0M0.007S ; Option ok: Active / ok: 2 ; Enum E: The type NavOption is unknown. | NotSupportedType ; Boolean E: Overflow under conversion of Microsoft.Dynamics.Nav.Runtime.Decimal18 value 1.5 to System.Int32. | ConversionCast ; Time E: The time is not valid. | InvalidTime ; DateTime ok: 01/17/26 12:00 AM / ok: 2026-01-17T00:00:00Z ; Guid E: Invalid Conversion. Source: NavVariant, Destination: NavGuid. | Argument ; Code ok: ACTIVE ; ');
+#endif
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure State_Temporary()
+    var
+        Observer: Codeunit "Probe Observer";
+        Rec: RecordRef;
+    begin
+        Initialize();
+        Rec.Open(Database::"ALT Universal", true);
+        Observer.Observe('samples', Cells.Samples(Rec));
+#if BC28PLUS // BC 27.5 raises other error texts
+        Observer.Expect('samples', 'Integer ok: 5 ; Integer E: The value "XY" can''t be evaluated into type Integer. | Evaluate:Format ; Integer E: Arithmetic operation resulted in an overflow. | AL:Overflow ; Decimal ok: 1,479,997 / ok: 1479997 ; Duration ok: 7 milliseconds / ok: P0DT0H0M0.007S ; Option ok: Active / ok: 2 ; Enum E: The value "Active" can''t be evaluated into type Option. | Evaluate:Format ; Boolean E: Overflow under conversion of Microsoft.Dynamics.Nav.Runtime.Decimal18 value 1.5 to System.Int32. | ConversionCast ; Time E: The time is not valid. | InvalidTime ; DateTime ok: 01/17/26 12:00 AM / ok: 2026-01-17T00:00:00Z ; Guid E: The value "{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}" can''t be evaluated into type GUID. | Evaluate:Argument ; Code ok: ACTIVE ; ');
+#else
+        Observer.Expect('samples', 'Integer ok: 5 ; Integer E: The type NavInteger is unknown. | NotSupportedType ; Integer E: Arithmetic operation resulted in an overflow. | AL:Overflow ; Decimal ok: 1,479,997 / ok: 1479997 ; Duration ok: 7 milliseconds / ok: P0DT0H0M0.007S ; Option ok: Active / ok: 2 ; Enum E: The type NavOption is unknown. | NotSupportedType ; Boolean E: Overflow under conversion of Microsoft.Dynamics.Nav.Runtime.Decimal18 value 1.5 to System.Int32. | ConversionCast ; Time E: The time is not valid. | InvalidTime ; DateTime ok: 01/17/26 12:00 AM / ok: 2026-01-17T00:00:00Z ; Guid E: Invalid Conversion. Source: NavVariant, Destination: NavGuid. | Argument ; Code ok: ACTIVE ; ');
+#endif
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure State_FilterGroup1()
+    var
+        Observer: Codeunit "Probe Observer";
+        Rec: RecordRef;
+    begin
+        Initialize();
+        Rec.Open(Database::"ALT Universal");
+        Rec.FilterGroup(1);
+        Observer.Observe('samples', Cells.Samples(Rec));
+#if BC28PLUS // BC 27.5 raises other error texts
+        Observer.Expect('samples', 'Integer ok: 5 ; Integer E: The value "XY" can''t be evaluated into type Integer. | Evaluate:Format ; Integer E: Arithmetic operation resulted in an overflow. | AL:Overflow ; Decimal ok: 1,479,997 / ok: 1479997 ; Duration ok: 7 milliseconds / ok: P0DT0H0M0.007S ; Option ok: Active / ok: 2 ; Enum E: The value "Active" can''t be evaluated into type Option. | Evaluate:Format ; Boolean E: Overflow under conversion of Microsoft.Dynamics.Nav.Runtime.Decimal18 value 1.5 to System.Int32. | ConversionCast ; Time E: The time is not valid. | InvalidTime ; DateTime ok: 01/17/26 12:00 AM / ok: 2026-01-17T00:00:00Z ; Guid E: The value "{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}" can''t be evaluated into type GUID. | Evaluate:Argument ; Code ok: ACTIVE ; ');
+#else
+        Observer.Expect('samples', 'Integer ok: 5 ; Integer E: The type NavInteger is unknown. | NotSupportedType ; Integer E: Arithmetic operation resulted in an overflow. | AL:Overflow ; Decimal ok: 1,479,997 / ok: 1479997 ; Duration ok: 7 milliseconds / ok: P0DT0H0M0.007S ; Option ok: Active / ok: 2 ; Enum E: The type NavOption is unknown. | NotSupportedType ; Boolean E: Overflow under conversion of Microsoft.Dynamics.Nav.Runtime.Decimal18 value 1.5 to System.Int32. | ConversionCast ; Time E: The time is not valid. | InvalidTime ; DateTime ok: 01/17/26 12:00 AM / ok: 2026-01-17T00:00:00Z ; Guid E: Invalid Conversion. Source: NavVariant, Destination: NavGuid. | Argument ; Code ok: ACTIVE ; ');
+#endif
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure State_FilterGroup2()
+    var
+        Observer: Codeunit "Probe Observer";
+        Rec: RecordRef;
+    begin
+        Initialize();
+        Rec.Open(Database::"ALT Universal");
+        Rec.FilterGroup(2);
+        Observer.Observe('samples', Cells.Samples(Rec));
+#if BC28PLUS // BC 27.5 raises other error texts
+        Observer.Expect('samples', 'Integer ok: 5 ; Integer E: The value "XY" can''t be evaluated into type Integer. | Evaluate:Format ; Integer E: Arithmetic operation resulted in an overflow. | AL:Overflow ; Decimal ok: 1,479,997 / ok: 1479997 ; Duration ok: 7 milliseconds / ok: P0DT0H0M0.007S ; Option ok: Active / ok: 2 ; Enum E: The value "Active" can''t be evaluated into type Option. | Evaluate:Format ; Boolean E: Overflow under conversion of Microsoft.Dynamics.Nav.Runtime.Decimal18 value 1.5 to System.Int32. | ConversionCast ; Time E: The time is not valid. | InvalidTime ; DateTime ok: 01/17/26 12:00 AM / ok: 2026-01-17T00:00:00Z ; Guid E: The value "{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}" can''t be evaluated into type GUID. | Evaluate:Argument ; Code ok: ACTIVE ; ');
+#else
+        Observer.Expect('samples', 'Integer ok: 5 ; Integer E: The type NavInteger is unknown. | NotSupportedType ; Integer E: Arithmetic operation resulted in an overflow. | AL:Overflow ; Decimal ok: 1,479,997 / ok: 1479997 ; Duration ok: 7 milliseconds / ok: P0DT0H0M0.007S ; Option ok: Active / ok: 2 ; Enum E: The type NavOption is unknown. | NotSupportedType ; Boolean E: Overflow under conversion of Microsoft.Dynamics.Nav.Runtime.Decimal18 value 1.5 to System.Int32. | ConversionCast ; Time E: The time is not valid. | InvalidTime ; DateTime ok: 01/17/26 12:00 AM / ok: 2026-01-17T00:00:00Z ; Guid E: Invalid Conversion. Source: NavVariant, Destination: NavGuid. | Argument ; Code ok: ACTIVE ; ');
+#endif
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure State_FilterGroupMinus1()
+    var
+        Observer: Codeunit "Probe Observer";
+        Rec: RecordRef;
+    begin
+        Initialize();
+        Rec.Open(Database::"ALT Universal");
+        Rec.FilterGroup(-1);
+        Observer.Observe('samples', Cells.Samples(Rec));
+#if BC28PLUS // BC 27.5 raises other error texts
+        Observer.Expect('samples', 'Integer ok: 5 ; Integer E: The value "XY" can''t be evaluated into type Integer. | Evaluate:Format ; Integer E: Arithmetic operation resulted in an overflow. | AL:Overflow ; Decimal ok: 1,479,997 / ok: 1479997 ; Duration ok: 7 milliseconds / ok: P0DT0H0M0.007S ; Option ok: Active / ok: 2 ; Enum E: The value "Active" can''t be evaluated into type Option. | Evaluate:Format ; Boolean E: Overflow under conversion of Microsoft.Dynamics.Nav.Runtime.Decimal18 value 1.5 to System.Int32. | ConversionCast ; Time E: The time is not valid. | InvalidTime ; DateTime ok: 01/17/26 12:00 AM / ok: 2026-01-17T00:00:00Z ; Guid E: The value "{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}" can''t be evaluated into type GUID. | Evaluate:Argument ; Code ok: ACTIVE ; ');
+#else
+        Observer.Expect('samples', 'Integer ok: 5 ; Integer E: The type NavInteger is unknown. | NotSupportedType ; Integer E: Arithmetic operation resulted in an overflow. | AL:Overflow ; Decimal ok: 1,479,997 / ok: 1479997 ; Duration ok: 7 milliseconds / ok: P0DT0H0M0.007S ; Option ok: Active / ok: 2 ; Enum E: The type NavOption is unknown. | NotSupportedType ; Boolean E: Overflow under conversion of Microsoft.Dynamics.Nav.Runtime.Decimal18 value 1.5 to System.Int32. | ConversionCast ; Time E: The time is not valid. | InvalidTime ; DateTime ok: 01/17/26 12:00 AM / ok: 2026-01-17T00:00:00Z ; Guid E: Invalid Conversion. Source: NavVariant, Destination: NavGuid. | Argument ; Code ok: ACTIVE ; ');
+#endif
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure State_FilterGroup6()
+    var
+        Observer: Codeunit "Probe Observer";
+        Rec: RecordRef;
+    begin
+        Initialize();
+        Rec.Open(Database::"ALT Universal");
+        Rec.FilterGroup(6);
+        Observer.Observe('samples', Cells.Samples(Rec));
+#if BC28PLUS // BC 27.5 raises other error texts
+        Observer.Expect('samples', 'Integer ok: 5 ; Integer E: The value "XY" can''t be evaluated into type Integer. | Evaluate:Format ; Integer E: Arithmetic operation resulted in an overflow. | AL:Overflow ; Decimal ok: 1,479,997 / ok: 1479997 ; Duration ok: 7 milliseconds / ok: P0DT0H0M0.007S ; Option ok: Active / ok: 2 ; Enum E: The value "Active" can''t be evaluated into type Option. | Evaluate:Format ; Boolean E: Overflow under conversion of Microsoft.Dynamics.Nav.Runtime.Decimal18 value 1.5 to System.Int32. | ConversionCast ; Time E: The time is not valid. | InvalidTime ; DateTime ok: 01/17/26 12:00 AM / ok: 2026-01-17T00:00:00Z ; Guid E: The value "{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}" can''t be evaluated into type GUID. | Evaluate:Argument ; Code ok: ACTIVE ; ');
+#else
+        Observer.Expect('samples', 'Integer ok: 5 ; Integer E: The type NavInteger is unknown. | NotSupportedType ; Integer E: Arithmetic operation resulted in an overflow. | AL:Overflow ; Decimal ok: 1,479,997 / ok: 1479997 ; Duration ok: 7 milliseconds / ok: P0DT0H0M0.007S ; Option ok: Active / ok: 2 ; Enum E: The type NavOption is unknown. | NotSupportedType ; Boolean E: Overflow under conversion of Microsoft.Dynamics.Nav.Runtime.Decimal18 value 1.5 to System.Int32. | ConversionCast ; Time E: The time is not valid. | InvalidTime ; DateTime ok: 01/17/26 12:00 AM / ok: 2026-01-17T00:00:00Z ; Guid E: Invalid Conversion. Source: NavVariant, Destination: NavGuid. | Argument ; Code ok: ACTIVE ; ');
+#endif
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure State_StoredRow()
+    var
+        Observer: Codeunit "Probe Observer";
+        Rec: RecordRef;
+        Row: Record "ALT Universal";
+    begin
+        Initialize();
+        Row."Entry No." := 1;
+        Row."Integer Field" := 3;
+        Row."Date Field" := 20250101D;
+        Row.Insert();
+        Rec.Open(Database::"ALT Universal");
+        Rec.FindFirst();
+        Observer.Observe('samples', Cells.Samples(Rec));
+#if BC28PLUS // BC 27.5 raises other error texts
+        Observer.Expect('samples', 'Integer ok: 5 ; Integer E: The value "XY" can''t be evaluated into type Integer. | Evaluate:Format ; Integer E: Arithmetic operation resulted in an overflow. | AL:Overflow ; Decimal ok: 1,479,997 / ok: 1479997 ; Duration ok: 7 milliseconds / ok: P0DT0H0M0.007S ; Option ok: Active / ok: 2 ; Enum E: The value "Active" can''t be evaluated into type Option. | Evaluate:Format ; Boolean E: Overflow under conversion of Microsoft.Dynamics.Nav.Runtime.Decimal18 value 1.5 to System.Int32. | ConversionCast ; Time E: The time is not valid. | InvalidTime ; DateTime ok: 01/17/26 12:00 AM / ok: 2026-01-17T00:00:00Z ; Guid E: The value "{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}" can''t be evaluated into type GUID. | Evaluate:Argument ; Code ok: ACTIVE ; ');
+#else
+        Observer.Expect('samples', 'Integer ok: 5 ; Integer E: The type NavInteger is unknown. | NotSupportedType ; Integer E: Arithmetic operation resulted in an overflow. | AL:Overflow ; Decimal ok: 1,479,997 / ok: 1479997 ; Duration ok: 7 milliseconds / ok: P0DT0H0M0.007S ; Option ok: Active / ok: 2 ; Enum E: The type NavOption is unknown. | NotSupportedType ; Boolean E: Overflow under conversion of Microsoft.Dynamics.Nav.Runtime.Decimal18 value 1.5 to System.Int32. | ConversionCast ; Time E: The time is not valid. | InvalidTime ; DateTime ok: 01/17/26 12:00 AM / ok: 2026-01-17T00:00:00Z ; Guid E: Invalid Conversion. Source: NavVariant, Destination: NavGuid. | Argument ; Code ok: ACTIVE ; ');
+#endif
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure State_GetTable()
+    var
+        Observer: Codeunit "Probe Observer";
+        Rec: RecordRef;
+        Row: Record "ALT Universal";
+    begin
+        Initialize();
+        Row."Entry No." := 1;
+        Row."Decimal Field" := 3;
+        Rec.GetTable(Row);
+        Observer.Observe('samples', Cells.Samples(Rec));
+#if BC28PLUS // BC 27.5 raises other error texts
+        Observer.Expect('samples', 'Integer ok: 5 ; Integer E: The value "XY" can''t be evaluated into type Integer. | Evaluate:Format ; Integer E: Arithmetic operation resulted in an overflow. | AL:Overflow ; Decimal ok: 1,479,997 / ok: 1479997 ; Duration ok: 7 milliseconds / ok: P0DT0H0M0.007S ; Option ok: Active / ok: 2 ; Enum E: The value "Active" can''t be evaluated into type Option. | Evaluate:Format ; Boolean E: Overflow under conversion of Microsoft.Dynamics.Nav.Runtime.Decimal18 value 1.5 to System.Int32. | ConversionCast ; Time E: The time is not valid. | InvalidTime ; DateTime ok: 01/17/26 12:00 AM / ok: 2026-01-17T00:00:00Z ; Guid E: The value "{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}" can''t be evaluated into type GUID. | Evaluate:Argument ; Code ok: ACTIVE ; ');
+#else
+        Observer.Expect('samples', 'Integer ok: 5 ; Integer E: The type NavInteger is unknown. | NotSupportedType ; Integer E: Arithmetic operation resulted in an overflow. | AL:Overflow ; Decimal ok: 1,479,997 / ok: 1479997 ; Duration ok: 7 milliseconds / ok: P0DT0H0M0.007S ; Option ok: Active / ok: 2 ; Enum E: The type NavOption is unknown. | NotSupportedType ; Boolean E: Overflow under conversion of Microsoft.Dynamics.Nav.Runtime.Decimal18 value 1.5 to System.Int32. | ConversionCast ; Time E: The time is not valid. | InvalidTime ; DateTime ok: 01/17/26 12:00 AM / ok: 2026-01-17T00:00:00Z ; Guid E: Invalid Conversion. Source: NavVariant, Destination: NavGuid. | Argument ; Code ok: ACTIVE ; ');
+#endif
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure State_KeyRefField()
+    var
+        Observer: Codeunit "Probe Observer";
+        Rec: RecordRef;
+        Keys: KeyRef;
+        F: FieldRef;
+    begin
+        Initialize();
+        Rec.Open(Database::"ALT Universal");
+        Keys := Rec.KeyIndex(1);
+        F := Keys.FieldIndex(1);
+        Observer.Observe('text digits', Cells.OnFieldRef(F, '5'));
+        Observer.Observe('text no number', Cells.OnFieldRef(F, 'XY'));
+        Observer.Observe('BigInteger too large', Cells.OnFieldRef(F, 5000000000L));
+        Observer.Observe('Date', Cells.OnFieldRef(F, 20260117D));
+        Observer.Observe('Decimal', Cells.OnFieldRef(F, 1.5));
+        Observer.Observe('DateTime', Cells.OnFieldRef(F, CreateDateTime(20260117D, 120000T)));
+        Observer.Expect('text digits', 'ok: 5');
+#if BC28PLUS // BC 27.5 raises other error texts
+        Observer.Expect('text no number', 'E: The value "XY" can''t be evaluated into type Integer. | Evaluate:Format');
+#else
+        Observer.Expect('text no number', 'E: The type NavInteger is unknown. | NotSupportedType');
+#endif
+        Observer.Expect('BigInteger too large', 'E: Arithmetic operation resulted in an overflow. | AL:Overflow');
+        Observer.Expect('Date', 'ok: 1479997');
+        Observer.Expect('Decimal', 'E: Overflow under conversion of Microsoft.Dynamics.Nav.Runtime.Decimal18 value 1.5 to System.Int32. | ConversionCast');
+#if BC28PLUS // BC 27.5 raises other error texts
+        Observer.Expect('DateTime', 'E: The value "01/17/26 12:00 PM" can''t be evaluated into type Integer. | Evaluate:Conversion');
+#else
+        Observer.Expect('DateTime', 'E: Unable to convert from Microsoft.Dynamics.Nav.Runtime.NavDateTime to System.Int32. | Conversion');
+#endif
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure State_PrimaryKeyField()
+    var
+        Observer: Codeunit "Probe Observer";
+        Rec: RecordRef;
+        F: FieldRef;
+    begin
+        Initialize();
+        Rec.Open(Database::"ALT Universal");
+        F := Rec.Field(1);
+        Observer.Observe('text digits', Cells.OnFieldRef(F, '5'));
+        Observer.Observe('text no number', Cells.OnFieldRef(F, 'XY'));
+        Observer.Observe('BigInteger too large', Cells.OnFieldRef(F, 5000000000L));
+        Observer.Observe('Date', Cells.OnFieldRef(F, 20260117D));
+        Observer.Observe('Decimal', Cells.OnFieldRef(F, 1.5));
+        Observer.Observe('DateTime', Cells.OnFieldRef(F, CreateDateTime(20260117D, 120000T)));
+        Observer.Expect('text digits', 'ok: 5');
+#if BC28PLUS // BC 27.5 raises other error texts
+        Observer.Expect('text no number', 'E: The value "XY" can''t be evaluated into type Integer. | Evaluate:Format');
+#else
+        Observer.Expect('text no number', 'E: The type NavInteger is unknown. | NotSupportedType');
+#endif
+        Observer.Expect('BigInteger too large', 'E: Arithmetic operation resulted in an overflow. | AL:Overflow');
+        Observer.Expect('Date', 'ok: 1479997');
+        Observer.Expect('Decimal', 'E: Overflow under conversion of Microsoft.Dynamics.Nav.Runtime.Decimal18 value 1.5 to System.Int32. | ConversionCast');
+#if BC28PLUS // BC 27.5 raises other error texts
+        Observer.Expect('DateTime', 'E: The value "01/17/26 12:00 PM" can''t be evaluated into type Integer. | Evaluate:Conversion');
+#else
+        Observer.Expect('DateTime', 'E: Unable to convert from Microsoft.Dynamics.Nav.Runtime.NavDateTime to System.Int32. | Conversion');
+#endif
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure State_FlowFieldCount()
+    var
+        Observer: Codeunit "Probe Observer";
+        Rec: RecordRef;
+        F: FieldRef;
+    begin
+        Initialize();
+        Rec.Open(Database::"ALT Parent");
+        F := Rec.Field(3);
+        Observer.Observe('text digits', Cells.OnFieldRef(F, '5'));
+        Observer.Observe('text no number', Cells.OnFieldRef(F, 'XY'));
+        Observer.Observe('BigInteger too large', Cells.OnFieldRef(F, 5000000000L));
+        Observer.Observe('Date', Cells.OnFieldRef(F, 20260117D));
+        Observer.Observe('Decimal', Cells.OnFieldRef(F, 1.5));
+        Observer.Observe('DateTime', Cells.OnFieldRef(F, CreateDateTime(20260117D, 120000T)));
+        Observer.Expect('text digits', 'ok: 5 ~ dt E: The type of the Child Count FlowField in the ALT Parent table must be Decimal. | FlowFieldValidation ~ dv E: The type of the Child Count FlowField in the ALT Parent table must be Decimal. | FlowFieldValidation');
+#if BC28PLUS // BC 27.5 raises other error texts
+        Observer.Expect('text no number', 'E: The value "XY" can''t be evaluated into type Integer. | Evaluate:Format');
+#else
+        Observer.Expect('text no number', 'E: The type NavInteger is unknown. | NotSupportedType');
+#endif
+        Observer.Expect('BigInteger too large', 'E: Arithmetic operation resulted in an overflow. | AL:Overflow');
+        Observer.Expect('Date', 'ok: 1479997 ~ dt E: The type of the Child Count FlowField in the ALT Parent table must be Decimal. | FlowFieldValidation ~ dv E: The type of the Child Count FlowField in the ALT Parent table must be Decimal. | FlowFieldValidation');
+        Observer.Expect('Decimal', 'E: Overflow under conversion of Microsoft.Dynamics.Nav.Runtime.Decimal18 value 1.5 to System.Int32. | ConversionCast');
+#if BC28PLUS // BC 27.5 raises other error texts
+        Observer.Expect('DateTime', 'E: The value "01/17/26 12:00 PM" can''t be evaluated into type Integer. | Evaluate:Conversion');
+#else
+        Observer.Expect('DateTime', 'E: Unable to convert from Microsoft.Dynamics.Nav.Runtime.NavDateTime to System.Int32. | Conversion');
+#endif
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure State_FlowFieldLookup()
+    var
+        Observer: Codeunit "Probe Observer";
+        Rec: RecordRef;
+        F: FieldRef;
+    begin
+        Initialize();
+        Rec.Open(Database::"ALT Parent");
+        F := Rec.Field(5);
+        Observer.Observe('text digits', Cells.OnFieldRef(F, '5'));
+        Observer.Observe('text no number', Cells.OnFieldRef(F, 'XY'));
+        Observer.Observe('BigInteger too large', Cells.OnFieldRef(F, 5000000000L));
+        Observer.Observe('Date', Cells.OnFieldRef(F, 20260117D));
+        Observer.Observe('Decimal', Cells.OnFieldRef(F, 1.5));
+        Observer.Observe('DateTime', Cells.OnFieldRef(F, CreateDateTime(20260117D, 120000T)));
+        Observer.Expect('text digits', 'ok: 5 ~ dt E: The type of the First Child Code FlowField in the ALT Parent table must be Decimal. | FlowFieldValidation ~ dv E: The type of the First Child Code FlowField in the ALT Parent table must be Decimal. | FlowFieldValidation');
+        Observer.Expect('text no number', 'ok: XY ~ dt E: The type of the First Child Code FlowField in the ALT Parent table must be Decimal. | FlowFieldValidation ~ dv E: The type of the First Child Code FlowField in the ALT Parent table must be Decimal. | FlowFieldValidation');
+        Observer.Expect('BigInteger too large', 'ok: 5000000000 ~ dt E: The type of the First Child Code FlowField in the ALT Parent table must be Decimal. | FlowFieldValidation ~ dv E: The type of the First Child Code FlowField in the ALT Parent table must be Decimal. | FlowFieldValidation');
+        Observer.Expect('Date', 'ok: 01/17/26 ~ dt E: The type of the First Child Code FlowField in the ALT Parent table must be Decimal. | FlowFieldValidation ~ dv E: The type of the First Child Code FlowField in the ALT Parent table must be Decimal. | FlowFieldValidation');
+        Observer.Expect('Decimal', 'ok: 1.5 ~ dt E: The type of the First Child Code FlowField in the ALT Parent table must be Decimal. | FlowFieldValidation ~ dv E: The type of the First Child Code FlowField in the ALT Parent table must be Decimal. | FlowFieldValidation');
+        Observer.Expect('DateTime', 'ok: 01/17/26 12:00 PM ~ dt E: The type of the First Child Code FlowField in the ALT Parent table must be Decimal. | FlowFieldValidation ~ dv E: The type of the First Child Code FlowField in the ALT Parent table must be Decimal. | FlowFieldValidation');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure State_FlowFilterField()
+    var
+        Observer: Codeunit "Probe Observer";
+        Rec: RecordRef;
+        F: FieldRef;
+    begin
+        Initialize();
+        Rec.Open(Database::"REC FRef Convert Row");
+        F := Rec.Field(2);
+        Observer.Observe('Integer text digits', Cells.OnFieldRef(F, '5'));
+        Observer.Observe('Integer text no number', Cells.OnFieldRef(F, 'XY'));
+        Observer.Observe('Integer BigInteger too large', Cells.OnFieldRef(F, 5000000000L));
+        Observer.Observe('Integer Date', Cells.OnFieldRef(F, 20260117D));
+        Observer.Observe('Integer Decimal', Cells.OnFieldRef(F, 1.5));
+        Observer.Observe('Integer DateTime', Cells.OnFieldRef(F, CreateDateTime(20260117D, 120000T)));
+        F := Rec.Field(3);
+        Observer.Observe('Date text digits', Cells.OnFieldRef(F, '5'));
+        Observer.Observe('Date text no number', Cells.OnFieldRef(F, 'XY'));
+        Observer.Observe('Date BigInteger too large', Cells.OnFieldRef(F, 5000000000L));
+        Observer.Observe('Date Date', Cells.OnFieldRef(F, 20260117D));
+        Observer.Observe('Date Decimal', Cells.OnFieldRef(F, 1.5));
+        Observer.Observe('Date DateTime', Cells.OnFieldRef(F, CreateDateTime(20260117D, 120000T)));
+        F := Rec.Field(4);
+        Observer.Observe('Code text digits', Cells.OnFieldRef(F, '5'));
+        Observer.Observe('Code text no number', Cells.OnFieldRef(F, 'XY'));
+        Observer.Observe('Code BigInteger too large', Cells.OnFieldRef(F, 5000000000L));
+        Observer.Observe('Code Date', Cells.OnFieldRef(F, 20260117D));
+        Observer.Observe('Code Decimal', Cells.OnFieldRef(F, 1.5));
+        Observer.Observe('Code DateTime', Cells.OnFieldRef(F, CreateDateTime(20260117D, 120000T)));
+        Observer.Expect('Integer text digits', 'ok: 5');
+#if BC28PLUS // BC 27.5 raises other error texts
+        Observer.Expect('Integer text no number', 'E: The value "XY" can''t be evaluated into type Integer. | Evaluate:Format');
+#else
+        Observer.Expect('Integer text no number', 'E: The type NavInteger is unknown. | NotSupportedType');
+#endif
+        Observer.Expect('Integer BigInteger too large', 'E: Arithmetic operation resulted in an overflow. | AL:Overflow');
+        Observer.Expect('Integer Date', 'ok: 1479997');
+        Observer.Expect('Integer Decimal', 'E: Overflow under conversion of Microsoft.Dynamics.Nav.Runtime.Decimal18 value 1.5 to System.Int32. | ConversionCast');
+#if BC28PLUS // BC 27.5 raises other error texts
+        Observer.Expect('Integer DateTime', 'E: The value "01/17/26 12:00 PM" can''t be evaluated into type Integer. | Evaluate:Conversion');
+        Observer.Expect('Date text digits', 'E: The format of the Date ''5'' does not match your device''s date settings.\\Make sure that the day, month, and year are in the correct order and use the correct separator (such as - or /). Alternatively, you can always use the format ''yyyy-mm-dd''. | Evaluate:Conversion');
+        Observer.Expect('Date text no number', 'E: The format of the Date ''XY'' does not match your device''s date settings.\\Make sure that the day, month, and year are in the correct order and use the correct separator (such as - or /). Alternatively, you can always use the format ''yyyy-mm-dd''. | Evaluate:Conversion');
+        Observer.Expect('Date BigInteger too large', 'E: The format of the Date ''5000000000'' does not match your device''s date settings.\\Make sure that the day, month, and year are in the correct order and use the correct separator (such as - or /). Alternatively, you can always use the format ''yyyy-mm-dd''. | Evaluate:Conversion');
+#else
+        Observer.Expect('Integer DateTime', 'E: Unable to convert from Microsoft.Dynamics.Nav.Runtime.NavDateTime to System.Int32. | Conversion');
+        Observer.Expect('Date text digits', 'E: Unable to convert from Microsoft.Dynamics.Nav.Runtime.NavText to System.DateTime. | Conversion');
+        Observer.Expect('Date text no number', 'E: Unable to convert from Microsoft.Dynamics.Nav.Runtime.NavText to System.DateTime. | Conversion');
+        Observer.Expect('Date BigInteger too large', 'E: Unable to convert from Microsoft.Dynamics.Nav.Runtime.NavBigInteger to System.DateTime. | Conversion');
+#endif
+        Observer.Expect('Date Date', 'ok: 01/17/26 / ok: 2026-01-17');
+#if BC28PLUS // BC 27.5 raises other error texts
+        Observer.Expect('Date Decimal', 'E: The format of the Date ''1.5'' does not match your device''s date settings.\\Make sure that the day, month, and year are in the correct order and use the correct separator (such as - or /). Alternatively, you can always use the format ''yyyy-mm-dd''. | Evaluate:Conversion');
+#else
+        Observer.Expect('Date Decimal', 'E: Unable to convert from Microsoft.Dynamics.Nav.Runtime.NavDecimal to System.DateTime. | Conversion');
+#endif
+        Observer.Expect('Date DateTime', 'E: The date is not valid. | DateInvalid');
+        Observer.Expect('Code text digits', 'ok: 5');
+        Observer.Expect('Code text no number', 'ok: XY');
+        Observer.Expect('Code BigInteger too large', 'ok: 5000000000');
+        Observer.Expect('Code Date', 'ok: 01/17/26');
+        Observer.Expect('Code Decimal', 'ok: 1.5');
+        Observer.Expect('Code DateTime', 'ok: 01/17/26 12:00 PM');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure State_ExtensionField()
+    var
+        Observer: Codeunit "Probe Observer";
+        Rec: RecordRef;
+        F: FieldRef;
+    begin
+        Initialize();
+        Rec.Open(Database::"REC FRef Convert Row");
+        F := Rec.Field(96105);
+        Observer.Observe('Integer text digits', Cells.OnFieldRef(F, '5'));
+        Observer.Observe('Integer text no number', Cells.OnFieldRef(F, 'XY'));
+        Observer.Observe('Integer BigInteger too large', Cells.OnFieldRef(F, 5000000000L));
+        Observer.Observe('Integer Date', Cells.OnFieldRef(F, 20260117D));
+        Observer.Observe('Integer Decimal', Cells.OnFieldRef(F, 1.5));
+        Observer.Observe('Integer DateTime', Cells.OnFieldRef(F, CreateDateTime(20260117D, 120000T)));
+        F := Rec.Field(96106);
+        Observer.Observe('Date text digits', Cells.OnFieldRef(F, '5'));
+        Observer.Observe('Date text no number', Cells.OnFieldRef(F, 'XY'));
+        Observer.Observe('Date BigInteger too large', Cells.OnFieldRef(F, 5000000000L));
+        Observer.Observe('Date Date', Cells.OnFieldRef(F, 20260117D));
+        Observer.Observe('Date Decimal', Cells.OnFieldRef(F, 1.5));
+        Observer.Observe('Date DateTime', Cells.OnFieldRef(F, CreateDateTime(20260117D, 120000T)));
+        F := Rec.Field(96107);
+        Observer.Observe('Code text digits', Cells.OnFieldRef(F, '5'));
+        Observer.Observe('Code text no number', Cells.OnFieldRef(F, 'XY'));
+        Observer.Observe('Code BigInteger too large', Cells.OnFieldRef(F, 5000000000L));
+        Observer.Observe('Code Date', Cells.OnFieldRef(F, 20260117D));
+        Observer.Observe('Code Decimal', Cells.OnFieldRef(F, 1.5));
+        Observer.Observe('Code DateTime', Cells.OnFieldRef(F, CreateDateTime(20260117D, 120000T)));
+        Observer.Expect('Integer text digits', 'ok: 5');
+#if BC28PLUS // BC 27.5 raises other error texts
+        Observer.Expect('Integer text no number', 'E: The value "XY" can''t be evaluated into type Integer. | Evaluate:Format');
+#else
+        Observer.Expect('Integer text no number', 'E: The type NavInteger is unknown. | NotSupportedType');
+#endif
+        Observer.Expect('Integer BigInteger too large', 'E: Arithmetic operation resulted in an overflow. | AL:Overflow');
+        Observer.Expect('Integer Date', 'ok: 1479997');
+        Observer.Expect('Integer Decimal', 'E: Overflow under conversion of Microsoft.Dynamics.Nav.Runtime.Decimal18 value 1.5 to System.Int32. | ConversionCast');
+#if BC28PLUS // BC 27.5 raises other error texts
+        Observer.Expect('Integer DateTime', 'E: The value "01/17/26 12:00 PM" can''t be evaluated into type Integer. | Evaluate:Conversion');
+        Observer.Expect('Date text digits', 'E: The format of the Date ''5'' does not match your device''s date settings.\\Make sure that the day, month, and year are in the correct order and use the correct separator (such as - or /). Alternatively, you can always use the format ''yyyy-mm-dd''. | Evaluate:Conversion');
+        Observer.Expect('Date text no number', 'E: The format of the Date ''XY'' does not match your device''s date settings.\\Make sure that the day, month, and year are in the correct order and use the correct separator (such as - or /). Alternatively, you can always use the format ''yyyy-mm-dd''. | Evaluate:Conversion');
+        Observer.Expect('Date BigInteger too large', 'E: The format of the Date ''5000000000'' does not match your device''s date settings.\\Make sure that the day, month, and year are in the correct order and use the correct separator (such as - or /). Alternatively, you can always use the format ''yyyy-mm-dd''. | Evaluate:Conversion');
+#else
+        Observer.Expect('Integer DateTime', 'E: Unable to convert from Microsoft.Dynamics.Nav.Runtime.NavDateTime to System.Int32. | Conversion');
+        Observer.Expect('Date text digits', 'E: Unable to convert from Microsoft.Dynamics.Nav.Runtime.NavText to System.DateTime. | Conversion');
+        Observer.Expect('Date text no number', 'E: Unable to convert from Microsoft.Dynamics.Nav.Runtime.NavText to System.DateTime. | Conversion');
+        Observer.Expect('Date BigInteger too large', 'E: Unable to convert from Microsoft.Dynamics.Nav.Runtime.NavBigInteger to System.DateTime. | Conversion');
+#endif
+        Observer.Expect('Date Date', 'ok: 01/17/26 / ok: 2026-01-17');
+#if BC28PLUS // BC 27.5 raises other error texts
+        Observer.Expect('Date Decimal', 'E: The format of the Date ''1.5'' does not match your device''s date settings.\\Make sure that the day, month, and year are in the correct order and use the correct separator (such as - or /). Alternatively, you can always use the format ''yyyy-mm-dd''. | Evaluate:Conversion');
+#else
+        Observer.Expect('Date Decimal', 'E: Unable to convert from Microsoft.Dynamics.Nav.Runtime.NavDecimal to System.DateTime. | Conversion');
+#endif
+        Observer.Expect('Date DateTime', 'E: The date is not valid. | DateInvalid');
+        Observer.Expect('Code text digits', 'ok: 5');
+        Observer.Expect('Code text no number', 'ok: XY');
+        Observer.Expect('Code BigInteger too large', 'ok: 5000000000');
+        Observer.Expect('Code Date', 'ok: 01/17/26');
+        Observer.Expect('Code Decimal', 'ok: 1.5');
+        Observer.Expect('Code DateTime', 'ok: 01/17/26 12:00 PM');
+        Observer.Verify();
+    end;
+
+    [TryFunction]
+    local procedure TryRecordInteger(var Row: Record "ALT Universal"; M: Text; V: Variant)
+    begin
+        case M of
+            'r':
+                Row.SetRange("Integer Field", V);
+            'f':
+                Row.SetFilter("Integer Field", '%1', V);
+            'n':
+                Row.SetFilter("Integer Field", '<>%1', V);
+            'rr':
+                Row.SetRange("Integer Field", V, V);
+            'ff':
+                Row.SetFilter("Integer Field", '%1|%2', V, V);
+            'd':
+                Row.Validate("Integer Field", V);
+        end;
+    end;
+
+    local procedure RecordInteger(M: Text; V: Variant): Text
+    var
+        Row: Record "ALT Universal";
+        Ok: Boolean;
+    begin
+        ClearLastError();
+        Ok := TryRecordInteger(Row, M, V);
+        if not Ok then
+            exit('E: ' + GetLastErrorText() + ' | ' + GetLastErrorCode());
+        if M = 'd' then
+            exit('ok: ' + Format(Row."Integer Field", 0, 9));
+        exit('ok: ' + Row.GetFilter("Integer Field"));
+    end;
+
+    [TryFunction]
+    local procedure TryRecordDecimal(var Row: Record "ALT Universal"; M: Text; V: Variant)
+    begin
+        case M of
+            'r':
+                Row.SetRange("Decimal Field", V);
+            'f':
+                Row.SetFilter("Decimal Field", '%1', V);
+            'n':
+                Row.SetFilter("Decimal Field", '<>%1', V);
+            'rr':
+                Row.SetRange("Decimal Field", V, V);
+            'ff':
+                Row.SetFilter("Decimal Field", '%1|%2', V, V);
+            'd':
+                Row.Validate("Decimal Field", V);
+        end;
+    end;
+
+    local procedure RecordDecimal(M: Text; V: Variant): Text
+    var
+        Row: Record "ALT Universal";
+        Ok: Boolean;
+    begin
+        ClearLastError();
+        Ok := TryRecordDecimal(Row, M, V);
+        if not Ok then
+            exit('E: ' + GetLastErrorText() + ' | ' + GetLastErrorCode());
+        if M = 'd' then
+            exit('ok: ' + Format(Row."Decimal Field", 0, 9));
+        exit('ok: ' + Row.GetFilter("Decimal Field"));
+    end;
+
+    [TryFunction]
+    local procedure TryRecordBoolean(var Row: Record "ALT Universal"; M: Text; V: Variant)
+    begin
+        case M of
+            'r':
+                Row.SetRange("Boolean Field", V);
+            'f':
+                Row.SetFilter("Boolean Field", '%1', V);
+            'n':
+                Row.SetFilter("Boolean Field", '<>%1', V);
+            'rr':
+                Row.SetRange("Boolean Field", V, V);
+            'ff':
+                Row.SetFilter("Boolean Field", '%1|%2', V, V);
+            'd':
+                Row.Validate("Boolean Field", V);
+        end;
+    end;
+
+    local procedure RecordBoolean(M: Text; V: Variant): Text
+    var
+        Row: Record "ALT Universal";
+        Ok: Boolean;
+    begin
+        ClearLastError();
+        Ok := TryRecordBoolean(Row, M, V);
+        if not Ok then
+            exit('E: ' + GetLastErrorText() + ' | ' + GetLastErrorCode());
+        if M = 'd' then
+            exit('ok: ' + Format(Row."Boolean Field", 0, 9));
+        exit('ok: ' + Row.GetFilter("Boolean Field"));
+    end;
+
+    [TryFunction]
+    local procedure TryRecordDate(var Row: Record "ALT Universal"; M: Text; V: Variant)
+    begin
+        case M of
+            'r':
+                Row.SetRange("Date Field", V);
+            'f':
+                Row.SetFilter("Date Field", '%1', V);
+            'n':
+                Row.SetFilter("Date Field", '<>%1', V);
+            'rr':
+                Row.SetRange("Date Field", V, V);
+            'ff':
+                Row.SetFilter("Date Field", '%1|%2', V, V);
+            'd':
+                Row.Validate("Date Field", V);
+        end;
+    end;
+
+    local procedure RecordDate(M: Text; V: Variant): Text
+    var
+        Row: Record "ALT Universal";
+        Ok: Boolean;
+    begin
+        ClearLastError();
+        Ok := TryRecordDate(Row, M, V);
+        if not Ok then
+            exit('E: ' + GetLastErrorText() + ' | ' + GetLastErrorCode());
+        if M = 'd' then
+            exit('ok: ' + Format(Row."Date Field", 0, 9));
+        exit('ok: ' + Row.GetFilter("Date Field"));
+    end;
+
+    [TryFunction]
+    local procedure TryRecordTime(var Row: Record "ALT Universal"; M: Text; V: Variant)
+    begin
+        case M of
+            'r':
+                Row.SetRange("Time Field", V);
+            'f':
+                Row.SetFilter("Time Field", '%1', V);
+            'n':
+                Row.SetFilter("Time Field", '<>%1', V);
+            'rr':
+                Row.SetRange("Time Field", V, V);
+            'ff':
+                Row.SetFilter("Time Field", '%1|%2', V, V);
+            'd':
+                Row.Validate("Time Field", V);
+        end;
+    end;
+
+    local procedure RecordTime(M: Text; V: Variant): Text
+    var
+        Row: Record "ALT Universal";
+        Ok: Boolean;
+    begin
+        ClearLastError();
+        Ok := TryRecordTime(Row, M, V);
+        if not Ok then
+            exit('E: ' + GetLastErrorText() + ' | ' + GetLastErrorCode());
+        if M = 'd' then
+            exit('ok: ' + Format(Row."Time Field", 0, 9));
+        exit('ok: ' + Row.GetFilter("Time Field"));
+    end;
+
+    [TryFunction]
+    local procedure TryRecordDateTime(var Row: Record "ALT Universal"; M: Text; V: Variant)
+    begin
+        case M of
+            'r':
+                Row.SetRange("DateTime Field", V);
+            'f':
+                Row.SetFilter("DateTime Field", '%1', V);
+            'n':
+                Row.SetFilter("DateTime Field", '<>%1', V);
+            'rr':
+                Row.SetRange("DateTime Field", V, V);
+            'ff':
+                Row.SetFilter("DateTime Field", '%1|%2', V, V);
+            'd':
+                Row.Validate("DateTime Field", V);
+        end;
+    end;
+
+    local procedure RecordDateTime(M: Text; V: Variant): Text
+    var
+        Row: Record "ALT Universal";
+        Ok: Boolean;
+    begin
+        ClearLastError();
+        Ok := TryRecordDateTime(Row, M, V);
+        if not Ok then
+            exit('E: ' + GetLastErrorText() + ' | ' + GetLastErrorCode());
+        if M = 'd' then
+            exit('ok: ' + Format(Row."DateTime Field", 0, 9));
+        exit('ok: ' + Row.GetFilter("DateTime Field"));
+    end;
+
+    [TryFunction]
+    local procedure TryRecordDuration(var Row: Record "ALT Universal"; M: Text; V: Variant)
+    begin
+        case M of
+            'r':
+                Row.SetRange("Duration Field", V);
+            'f':
+                Row.SetFilter("Duration Field", '%1', V);
+            'n':
+                Row.SetFilter("Duration Field", '<>%1', V);
+            'rr':
+                Row.SetRange("Duration Field", V, V);
+            'ff':
+                Row.SetFilter("Duration Field", '%1|%2', V, V);
+            'd':
+                Row.Validate("Duration Field", V);
+        end;
+    end;
+
+    local procedure RecordDuration(M: Text; V: Variant): Text
+    var
+        Row: Record "ALT Universal";
+        Ok: Boolean;
+    begin
+        ClearLastError();
+        Ok := TryRecordDuration(Row, M, V);
+        if not Ok then
+            exit('E: ' + GetLastErrorText() + ' | ' + GetLastErrorCode());
+        if M = 'd' then
+            exit('ok: ' + Format(Row."Duration Field", 0, 9));
+        exit('ok: ' + Row.GetFilter("Duration Field"));
+    end;
+
+    [TryFunction]
+    local procedure TryRecordGuid(var Row: Record "ALT Universal"; M: Text; V: Variant)
+    begin
+        case M of
+            'r':
+                Row.SetRange("Guid Field", V);
+            'f':
+                Row.SetFilter("Guid Field", '%1', V);
+            'n':
+                Row.SetFilter("Guid Field", '<>%1', V);
+            'rr':
+                Row.SetRange("Guid Field", V, V);
+            'ff':
+                Row.SetFilter("Guid Field", '%1|%2', V, V);
+            'd':
+                Row.Validate("Guid Field", V);
+        end;
+    end;
+
+    local procedure RecordGuid(M: Text; V: Variant): Text
+    var
+        Row: Record "ALT Universal";
+        Ok: Boolean;
+    begin
+        ClearLastError();
+        Ok := TryRecordGuid(Row, M, V);
+        if not Ok then
+            exit('E: ' + GetLastErrorText() + ' | ' + GetLastErrorCode());
+        if M = 'd' then
+            exit('ok: ' + Format(Row."Guid Field", 0, 9));
+        exit('ok: ' + Row.GetFilter("Guid Field"));
+    end;
+
+    [TryFunction]
+    local procedure TryRecordOption(var Row: Record "ALT Universal"; M: Text; V: Variant)
+    begin
+        case M of
+            'r':
+                Row.SetRange("Option Field", V);
+            'f':
+                Row.SetFilter("Option Field", '%1', V);
+            'n':
+                Row.SetFilter("Option Field", '<>%1', V);
+            'rr':
+                Row.SetRange("Option Field", V, V);
+            'ff':
+                Row.SetFilter("Option Field", '%1|%2', V, V);
+            'd':
+                Row.Validate("Option Field", V);
+        end;
+    end;
+
+    local procedure RecordOption(M: Text; V: Variant): Text
+    var
+        Row: Record "ALT Universal";
+        Ok: Boolean;
+    begin
+        ClearLastError();
+        Ok := TryRecordOption(Row, M, V);
+        if not Ok then
+            exit('E: ' + GetLastErrorText() + ' | ' + GetLastErrorCode());
+        if M = 'd' then
+            exit('ok: ' + Format(Row."Option Field", 0, 9));
+        exit('ok: ' + Row.GetFilter("Option Field"));
+    end;
+
+    [TryFunction]
+    local procedure TryRecordCode(var Row: Record "ALT Universal"; M: Text; V: Variant)
+    begin
+        case M of
+            'r':
+                Row.SetRange("Code Field", V);
+            'f':
+                Row.SetFilter("Code Field", '%1', V);
+            'n':
+                Row.SetFilter("Code Field", '<>%1', V);
+            'rr':
+                Row.SetRange("Code Field", V, V);
+            'ff':
+                Row.SetFilter("Code Field", '%1|%2', V, V);
+            'd':
+                Row.Validate("Code Field", V);
+        end;
+    end;
+
+    local procedure RecordCode(M: Text; V: Variant): Text
+    var
+        Row: Record "ALT Universal";
+        Ok: Boolean;
+    begin
+        ClearLastError();
+        Ok := TryRecordCode(Row, M, V);
+        if not Ok then
+            exit('E: ' + GetLastErrorText() + ' | ' + GetLastErrorCode());
+        if M = 'd' then
+            exit('ok: ' + Format(Row."Code Field", 0, 9));
+        exit('ok: ' + Row.GetFilter("Code Field"));
+    end;
+
+    [Test]
+    procedure RecordCalls_Variant_IntoInteger()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        Observer.Observe('SetRange 5', RecordInteger('r', '5'));
+        Observer.Observe('SetFilter 5', RecordInteger('f', '5'));
+        Observer.Observe('SetFilter not equal 5', RecordInteger('n', '5'));
+        Observer.Observe('SetRange two 5', RecordInteger('rr', '5'));
+        Observer.Observe('SetFilter two 5', RecordInteger('ff', '5'));
+        Observer.Observe('Validate 5', RecordInteger('d', '5'));
+        Observer.Observe('SetRange XY', RecordInteger('r', 'XY'));
+        Observer.Observe('SetFilter XY', RecordInteger('f', 'XY'));
+        Observer.Observe('SetFilter not equal XY', RecordInteger('n', 'XY'));
+        Observer.Observe('SetRange two XY', RecordInteger('rr', 'XY'));
+        Observer.Observe('SetFilter two XY', RecordInteger('ff', 'XY'));
+        Observer.Observe('Validate XY', RecordInteger('d', 'XY'));
+        Observer.Observe('SetRange 20260117D', RecordInteger('r', 20260117D));
+        Observer.Observe('SetFilter 20260117D', RecordInteger('f', 20260117D));
+        Observer.Observe('SetFilter not equal 20260117D', RecordInteger('n', 20260117D));
+        Observer.Observe('SetRange two 20260117D', RecordInteger('rr', 20260117D));
+        Observer.Observe('SetFilter two 20260117D', RecordInteger('ff', 20260117D));
+        Observer.Observe('Validate 20260117D', RecordInteger('d', 20260117D));
+        Observer.Expect('SetRange 5', 'ok: 5');
+        Observer.Expect('SetFilter 5', 'ok: 5');
+        Observer.Expect('SetFilter not equal 5', 'ok: <>5');
+        Observer.Expect('SetRange two 5', 'ok: 5');
+        Observer.Expect('SetFilter two 5', 'ok: 5|5');
+        Observer.Expect('Validate 5', 'ok: 5');
+#if BC28PLUS // BC 27.5 raises other error texts
+        Observer.Expect('SetRange XY', 'E: The value "XY" can''t be evaluated into type Integer. | Evaluate:Format');
+        Observer.Expect('SetFilter XY', 'E: The value "XY" can''t be evaluated into type Integer. | Evaluate:Format');
+        Observer.Expect('SetFilter not equal XY', 'E: The value "XY" can''t be evaluated into type Integer. | Evaluate:Format');
+        Observer.Expect('SetRange two XY', 'E: The value "XY" can''t be evaluated into type Integer. | Evaluate:Format');
+        Observer.Expect('SetFilter two XY', 'E: The value "XY" can''t be evaluated into type Integer. | Evaluate:Format');
+        Observer.Expect('Validate XY', 'E: The value "XY" can''t be evaluated into type Integer. | Evaluate:Format');
+#else
+        Observer.Expect('SetRange XY', 'E: The type NavInteger is unknown. | NotSupportedType');
+        Observer.Expect('SetFilter XY', 'E: The type NavInteger is unknown. | NotSupportedType');
+        Observer.Expect('SetFilter not equal XY', 'E: The type NavInteger is unknown. | NotSupportedType');
+        Observer.Expect('SetRange two XY', 'E: The type NavInteger is unknown. | NotSupportedType');
+        Observer.Expect('SetFilter two XY', 'E: The type NavInteger is unknown. | NotSupportedType');
+        Observer.Expect('Validate XY', 'E: The type NavInteger is unknown. | NotSupportedType');
+#endif
+        Observer.Expect('SetRange 20260117D', 'ok: 1479997');
+        Observer.Expect('SetFilter 20260117D', 'ok: 1479997');
+        Observer.Expect('SetFilter not equal 20260117D', 'ok: <>1479997');
+        Observer.Expect('SetRange two 20260117D', 'ok: 1479997');
+        Observer.Expect('SetFilter two 20260117D', 'ok: 1479997|1479997');
+        Observer.Expect('Validate 20260117D', 'ok: 1479997');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure RecordCalls_Variant_IntoDecimal()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        Observer.Observe('SetRange 1,000', RecordDecimal('r', '1,000'));
+        Observer.Observe('SetFilter 1,000', RecordDecimal('f', '1,000'));
+        Observer.Observe('SetFilter not equal 1,000', RecordDecimal('n', '1,000'));
+        Observer.Observe('SetRange two 1,000', RecordDecimal('rr', '1,000'));
+        Observer.Observe('SetFilter two 1,000', RecordDecimal('ff', '1,000'));
+        Observer.Observe('Validate 1,000', RecordDecimal('d', '1,000'));
+        Observer.Observe('SetRange true', RecordDecimal('r', true));
+        Observer.Observe('SetFilter true', RecordDecimal('f', true));
+        Observer.Observe('SetFilter not equal true', RecordDecimal('n', true));
+        Observer.Observe('SetRange two true', RecordDecimal('rr', true));
+        Observer.Observe('SetFilter two true', RecordDecimal('ff', true));
+        Observer.Observe('Validate true', RecordDecimal('d', true));
+        Observer.Expect('SetRange 1,000', 'ok: 1,000');
+        Observer.Expect('SetFilter 1,000', 'ok: 1,000');
+        Observer.Expect('SetFilter not equal 1,000', 'ok: <>1,000');
+        Observer.Expect('SetRange two 1,000', 'ok: 1,000');
+        Observer.Expect('SetFilter two 1,000', 'ok: 1,000|1,000');
+        Observer.Expect('Validate 1,000', 'ok: 1000');
+        Observer.Expect('SetRange true', 'ok: 1');
+        Observer.Expect('SetFilter true', 'ok: 1');
+        Observer.Expect('SetFilter not equal true', 'ok: <>1');
+        Observer.Expect('SetRange two true', 'ok: 1');
+        Observer.Expect('SetFilter two true', 'ok: 1|1');
+        Observer.Expect('Validate true', 'ok: 1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure RecordCalls_Variant_IntoBoolean()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        Observer.Observe('SetRange 5', RecordBoolean('r', '5'));
+        Observer.Observe('SetFilter 5', RecordBoolean('f', '5'));
+        Observer.Observe('SetFilter not equal 5', RecordBoolean('n', '5'));
+        Observer.Observe('SetRange two 5', RecordBoolean('rr', '5'));
+        Observer.Observe('SetFilter two 5', RecordBoolean('ff', '5'));
+        Observer.Observe('Validate 5', RecordBoolean('d', '5'));
+        Observer.Observe('SetRange 5', RecordBoolean('r', 5));
+        Observer.Observe('SetFilter 5', RecordBoolean('f', 5));
+        Observer.Observe('SetFilter not equal 5', RecordBoolean('n', 5));
+        Observer.Observe('SetRange two 5', RecordBoolean('rr', 5));
+        Observer.Observe('SetFilter two 5', RecordBoolean('ff', 5));
+        Observer.Observe('Validate 5', RecordBoolean('d', 5));
+        Observer.Expect('SetRange 5', 'ok: Yes');
+        Observer.Expect('SetFilter 5', 'ok: Yes');
+        Observer.Expect('SetFilter not equal 5', 'ok: <>Yes');
+        Observer.Expect('SetRange two 5', 'ok: Yes');
+        Observer.Expect('SetFilter two 5', 'ok: Yes|Yes');
+        Observer.Expect('Validate 5', 'ok: true');
+        Observer.Expect('SetRange 5', 'ok: Yes');
+        Observer.Expect('SetFilter 5', 'ok: Yes');
+        Observer.Expect('SetFilter not equal 5', 'ok: <>Yes');
+        Observer.Expect('SetRange two 5', 'ok: Yes');
+        Observer.Expect('SetFilter two 5', 'ok: Yes|Yes');
+        Observer.Expect('Validate 5', 'ok: true');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure RecordCalls_Variant_IntoDate()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        Observer.Observe('SetRange 5', RecordDate('r', 5));
+        Observer.Observe('SetFilter 5', RecordDate('f', 5));
+        Observer.Observe('SetFilter not equal 5', RecordDate('n', 5));
+        Observer.Observe('SetRange two 5', RecordDate('rr', 5));
+        Observer.Observe('SetFilter two 5', RecordDate('ff', 5));
+        Observer.Observe('Validate 5', RecordDate('d', 5));
+        Observer.Observe('SetRange 2026-01-17', RecordDate('r', '2026-01-17'));
+        Observer.Observe('SetFilter 2026-01-17', RecordDate('f', '2026-01-17'));
+        Observer.Observe('SetFilter not equal 2026-01-17', RecordDate('n', '2026-01-17'));
+        Observer.Observe('SetRange two 2026-01-17', RecordDate('rr', '2026-01-17'));
+        Observer.Observe('SetFilter two 2026-01-17', RecordDate('ff', '2026-01-17'));
+        Observer.Observe('Validate 2026-01-17', RecordDate('d', '2026-01-17'));
+#if BC28PLUS // BC 27.5 raises other error texts
+        Observer.Expect('SetRange 5', 'E: The format of the Date ''5'' does not match your device''s date settings.\\Make sure that the day, month, and year are in the correct order and use the correct separator (such as - or /). Alternatively, you can always use the format ''yyyy-mm-dd''. | Evaluate:Conversion');
+        Observer.Expect('SetFilter 5', 'E: The format of the Date ''5'' does not match your device''s date settings.\\Make sure that the day, month, and year are in the correct order and use the correct separator (such as - or /). Alternatively, you can always use the format ''yyyy-mm-dd''. | Evaluate:Conversion');
+        Observer.Expect('SetFilter not equal 5', 'E: The format of the Date ''5'' does not match your device''s date settings.\\Make sure that the day, month, and year are in the correct order and use the correct separator (such as - or /). Alternatively, you can always use the format ''yyyy-mm-dd''. | Evaluate:Conversion');
+        Observer.Expect('SetRange two 5', 'E: The format of the Date ''5'' does not match your device''s date settings.\\Make sure that the day, month, and year are in the correct order and use the correct separator (such as - or /). Alternatively, you can always use the format ''yyyy-mm-dd''. | Evaluate:Conversion');
+        Observer.Expect('SetFilter two 5', 'E: The format of the Date ''5'' does not match your device''s date settings.\\Make sure that the day, month, and year are in the correct order and use the correct separator (such as - or /). Alternatively, you can always use the format ''yyyy-mm-dd''. | Evaluate:Conversion');
+        Observer.Expect('Validate 5', 'E: The format of the Date ''5'' does not match your device''s date settings.\\Make sure that the day, month, and year are in the correct order and use the correct separator (such as - or /). Alternatively, you can always use the format ''yyyy-mm-dd''. | Evaluate:Conversion');
+        Observer.Expect('SetRange 2026-01-17', 'E: The format of the Date ''2026-01-17'' does not match your device''s date settings.\\Make sure that the day, month, and year are in the correct order and use the correct separator (such as - or /). Alternatively, you can always use the format ''yyyy-mm-dd''. | Evaluate:Conversion');
+        Observer.Expect('SetFilter 2026-01-17', 'E: The format of the Date ''2026-01-17'' does not match your device''s date settings.\\Make sure that the day, month, and year are in the correct order and use the correct separator (such as - or /). Alternatively, you can always use the format ''yyyy-mm-dd''. | Evaluate:Conversion');
+        Observer.Expect('SetFilter not equal 2026-01-17', 'E: The format of the Date ''2026-01-17'' does not match your device''s date settings.\\Make sure that the day, month, and year are in the correct order and use the correct separator (such as - or /). Alternatively, you can always use the format ''yyyy-mm-dd''. | Evaluate:Conversion');
+        Observer.Expect('SetRange two 2026-01-17', 'E: The format of the Date ''2026-01-17'' does not match your device''s date settings.\\Make sure that the day, month, and year are in the correct order and use the correct separator (such as - or /). Alternatively, you can always use the format ''yyyy-mm-dd''. | Evaluate:Conversion');
+        Observer.Expect('SetFilter two 2026-01-17', 'E: The format of the Date ''2026-01-17'' does not match your device''s date settings.\\Make sure that the day, month, and year are in the correct order and use the correct separator (such as - or /). Alternatively, you can always use the format ''yyyy-mm-dd''. | Evaluate:Conversion');
+        Observer.Expect('Validate 2026-01-17', 'E: The format of the Date ''2026-01-17'' does not match your device''s date settings.\\Make sure that the day, month, and year are in the correct order and use the correct separator (such as - or /). Alternatively, you can always use the format ''yyyy-mm-dd''. | Evaluate:Conversion');
+#else
+        Observer.Expect('SetRange 5', 'E: Unable to convert from Microsoft.Dynamics.Nav.Runtime.NavInteger to System.DateTime. | Conversion');
+        Observer.Expect('SetFilter 5', 'E: Unable to convert from Microsoft.Dynamics.Nav.Runtime.NavInteger to System.DateTime. | Conversion');
+        Observer.Expect('SetFilter not equal 5', 'E: Unable to convert from Microsoft.Dynamics.Nav.Runtime.NavInteger to System.DateTime. | Conversion');
+        Observer.Expect('SetRange two 5', 'E: Unable to convert from Microsoft.Dynamics.Nav.Runtime.NavInteger to System.DateTime. | Conversion');
+        Observer.Expect('SetFilter two 5', 'E: Unable to convert from Microsoft.Dynamics.Nav.Runtime.NavInteger to System.DateTime. | Conversion');
+        Observer.Expect('Validate 5', 'E: Unable to convert from Microsoft.Dynamics.Nav.Runtime.NavInteger to System.DateTime. | Conversion');
+        Observer.Expect('SetRange 2026-01-17', 'E: Unable to convert from Microsoft.Dynamics.Nav.Runtime.NavText to System.DateTime. | Conversion');
+        Observer.Expect('SetFilter 2026-01-17', 'E: Unable to convert from Microsoft.Dynamics.Nav.Runtime.NavText to System.DateTime. | Conversion');
+        Observer.Expect('SetFilter not equal 2026-01-17', 'E: Unable to convert from Microsoft.Dynamics.Nav.Runtime.NavText to System.DateTime. | Conversion');
+        Observer.Expect('SetRange two 2026-01-17', 'E: Unable to convert from Microsoft.Dynamics.Nav.Runtime.NavText to System.DateTime. | Conversion');
+        Observer.Expect('SetFilter two 2026-01-17', 'E: Unable to convert from Microsoft.Dynamics.Nav.Runtime.NavText to System.DateTime. | Conversion');
+        Observer.Expect('Validate 2026-01-17', 'E: Unable to convert from Microsoft.Dynamics.Nav.Runtime.NavText to System.DateTime. | Conversion');
+#endif
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure RecordCalls_Variant_IntoTime()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        Observer.Observe('SetRange CreateDateTime(20260117D, 120000T)', RecordTime('r', CreateDateTime(20260117D, 120000T)));
+        Observer.Observe('SetFilter CreateDateTime(20260117D, 120000T)', RecordTime('f', CreateDateTime(20260117D, 120000T)));
+        Observer.Observe('SetFilter not equal CreateDateTime(20260117D, 120000T)', RecordTime('n', CreateDateTime(20260117D, 120000T)));
+        Observer.Observe('SetRange two CreateDateTime(20260117D, 120000T)', RecordTime('rr', CreateDateTime(20260117D, 120000T)));
+        Observer.Observe('SetFilter two CreateDateTime(20260117D, 120000T)', RecordTime('ff', CreateDateTime(20260117D, 120000T)));
+        Observer.Observe('Validate CreateDateTime(20260117D, 120000T)', RecordTime('d', CreateDateTime(20260117D, 120000T)));
+        Observer.Expect('SetRange CreateDateTime(20260117D, 120000T)', 'E: The time is not valid. | InvalidTime');
+        Observer.Expect('SetFilter CreateDateTime(20260117D, 120000T)', 'E: The time is not valid. | InvalidTime');
+        Observer.Expect('SetFilter not equal CreateDateTime(20260117D, 120000T)', 'E: The time is not valid. | InvalidTime');
+        Observer.Expect('SetRange two CreateDateTime(20260117D, 120000T)', 'E: The time is not valid. | InvalidTime');
+        Observer.Expect('SetFilter two CreateDateTime(20260117D, 120000T)', 'E: The time is not valid. | InvalidTime');
+        Observer.Expect('Validate CreateDateTime(20260117D, 120000T)', 'E: The time is not valid. | InvalidTime');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure RecordCalls_Variant_IntoDateTime()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        Observer.Observe('SetRange 20260117D', RecordDateTime('r', 20260117D));
+        Observer.Observe('SetFilter 20260117D', RecordDateTime('f', 20260117D));
+        Observer.Observe('SetFilter not equal 20260117D', RecordDateTime('n', 20260117D));
+        Observer.Observe('SetRange two 20260117D', RecordDateTime('rr', 20260117D));
+        Observer.Observe('SetFilter two 20260117D', RecordDateTime('ff', 20260117D));
+        Observer.Observe('Validate 20260117D', RecordDateTime('d', 20260117D));
+        Observer.Expect('SetRange 20260117D', 'ok: 01/17/26 12:00 AM');
+        Observer.Expect('SetFilter 20260117D', 'ok: 01/17/26 12:00 AM');
+        Observer.Expect('SetFilter not equal 20260117D', 'ok: <>01/17/26 12:00 AM');
+        Observer.Expect('SetRange two 20260117D', 'ok: 01/17/26 12:00 AM');
+        Observer.Expect('SetFilter two 20260117D', 'ok: 01/17/26 12:00 AM|01/17/26 12:00 AM');
+        Observer.Expect('Validate 20260117D', 'ok: 2026-01-17T00:00:00Z');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure RecordCalls_Variant_IntoDuration()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        Observer.Observe('SetRange 7', RecordDuration('r', '7'));
+        Observer.Observe('SetFilter 7', RecordDuration('f', '7'));
+        Observer.Observe('SetFilter not equal 7', RecordDuration('n', '7'));
+        Observer.Observe('SetRange two 7', RecordDuration('rr', '7'));
+        Observer.Observe('SetFilter two 7', RecordDuration('ff', '7'));
+        Observer.Observe('Validate 7', RecordDuration('d', '7'));
+        Observer.Expect('SetRange 7', 'ok: 7 milliseconds');
+        Observer.Expect('SetFilter 7', 'ok: 7 milliseconds');
+        Observer.Expect('SetFilter not equal 7', 'ok: <>7 milliseconds');
+        Observer.Expect('SetRange two 7', 'ok: 7 milliseconds');
+        Observer.Expect('SetFilter two 7', 'ok: 7 milliseconds|7 milliseconds');
+        Observer.Expect('Validate 7', 'ok: P0DT0H0M0.007S');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure RecordCalls_Variant_IntoGuid()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        Observer.Observe('SetRange {1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}', RecordGuid('r', '{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}'));
+        Observer.Observe('SetFilter {1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}', RecordGuid('f', '{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}'));
+        Observer.Observe('SetFilter not equal {1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}', RecordGuid('n', '{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}'));
+        Observer.Observe('SetRange two {1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}', RecordGuid('rr', '{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}'));
+        Observer.Observe('SetFilter two {1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}', RecordGuid('ff', '{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}'));
+        Observer.Observe('Validate {1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}', RecordGuid('d', '{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}'));
+        Observer.Observe('SetRange XY', RecordGuid('r', 'XY'));
+        Observer.Observe('SetFilter XY', RecordGuid('f', 'XY'));
+        Observer.Observe('SetFilter not equal XY', RecordGuid('n', 'XY'));
+        Observer.Observe('SetRange two XY', RecordGuid('rr', 'XY'));
+        Observer.Observe('SetFilter two XY', RecordGuid('ff', 'XY'));
+        Observer.Observe('Validate XY', RecordGuid('d', 'XY'));
+#if BC28PLUS // BC 27.5 raises other error texts
+        Observer.Expect('SetRange {1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}', 'E: The value "{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}" can''t be evaluated into type GUID. | Evaluate:Argument');
+        Observer.Expect('SetFilter {1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}', 'E: The value "{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}" can''t be evaluated into type GUID. | Evaluate:Argument');
+        Observer.Expect('SetFilter not equal {1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}', 'E: The value "{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}" can''t be evaluated into type GUID. | Evaluate:Argument');
+        Observer.Expect('SetRange two {1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}', 'E: The value "{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}" can''t be evaluated into type GUID. | Evaluate:Argument');
+        Observer.Expect('SetFilter two {1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}', 'E: The value "{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}" can''t be evaluated into type GUID. | Evaluate:Argument');
+        Observer.Expect('Validate {1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}', 'E: The value "{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}" can''t be evaluated into type GUID. | Evaluate:Argument');
+        Observer.Expect('SetRange XY', 'E: The value "XY" can''t be evaluated into type GUID. | Evaluate:Argument');
+        Observer.Expect('SetFilter XY', 'E: The value "XY" can''t be evaluated into type GUID. | Evaluate:Argument');
+        Observer.Expect('SetFilter not equal XY', 'E: The value "XY" can''t be evaluated into type GUID. | Evaluate:Argument');
+        Observer.Expect('SetRange two XY', 'E: The value "XY" can''t be evaluated into type GUID. | Evaluate:Argument');
+        Observer.Expect('SetFilter two XY', 'E: The value "XY" can''t be evaluated into type GUID. | Evaluate:Argument');
+        Observer.Expect('Validate XY', 'E: The value "XY" can''t be evaluated into type GUID. | Evaluate:Argument');
+#else
+        Observer.Expect('SetRange {1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}', 'E: Invalid Conversion. Source: NavVariant, Destination: NavGuid. | Argument');
+        Observer.Expect('SetFilter {1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}', 'E: Invalid Conversion. Source: NavVariant, Destination: NavGuid. | Argument');
+        Observer.Expect('SetFilter not equal {1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}', 'E: Invalid Conversion. Source: NavVariant, Destination: NavGuid. | Argument');
+        Observer.Expect('SetRange two {1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}', 'E: Invalid Conversion. Source: NavVariant, Destination: NavGuid. | Argument');
+        Observer.Expect('SetFilter two {1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}', 'E: Invalid Conversion. Source: NavVariant, Destination: NavGuid. | Argument');
+        Observer.Expect('Validate {1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}', 'E: Invalid Conversion. Source: NavVariant, Destination: NavGuid. | Argument');
+        Observer.Expect('SetRange XY', 'E: Invalid Conversion. Source: NavVariant, Destination: NavGuid. | Argument');
+        Observer.Expect('SetFilter XY', 'E: Invalid Conversion. Source: NavVariant, Destination: NavGuid. | Argument');
+        Observer.Expect('SetFilter not equal XY', 'E: Invalid Conversion. Source: NavVariant, Destination: NavGuid. | Argument');
+        Observer.Expect('SetRange two XY', 'E: Invalid Conversion. Source: NavVariant, Destination: NavGuid. | Argument');
+        Observer.Expect('SetFilter two XY', 'E: Invalid Conversion. Source: NavVariant, Destination: NavGuid. | Argument');
+        Observer.Expect('Validate XY', 'E: Invalid Conversion. Source: NavVariant, Destination: NavGuid. | Argument');
+#endif
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure RecordCalls_Variant_IntoOption()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        Observer.Observe('SetRange 2', RecordOption('r', '2'));
+        Observer.Observe('SetFilter 2', RecordOption('f', '2'));
+        Observer.Observe('SetFilter not equal 2', RecordOption('n', '2'));
+        Observer.Observe('SetRange two 2', RecordOption('rr', '2'));
+        Observer.Observe('SetFilter two 2', RecordOption('ff', '2'));
+        Observer.Observe('Validate 2', RecordOption('d', '2'));
+        Observer.Observe('SetRange Active', RecordOption('r', 'Active'));
+        Observer.Observe('SetFilter Active', RecordOption('f', 'Active'));
+        Observer.Observe('SetFilter not equal Active', RecordOption('n', 'Active'));
+        Observer.Observe('SetRange two Active', RecordOption('rr', 'Active'));
+        Observer.Observe('SetFilter two Active', RecordOption('ff', 'Active'));
+        Observer.Observe('Validate Active', RecordOption('d', 'Active'));
+        Observer.Expect('SetRange 2', 'ok: Active');
+        Observer.Expect('SetFilter 2', 'ok: Active');
+        Observer.Expect('SetFilter not equal 2', 'ok: <>Active');
+        Observer.Expect('SetRange two 2', 'ok: Active');
+        Observer.Expect('SetFilter two 2', 'ok: Active|Active');
+        Observer.Expect('Validate 2', 'ok: 2');
+#if BC28PLUS // BC 27.5 raises other error texts
+        Observer.Expect('SetRange Active', 'E: The value "Active" can''t be evaluated into type Option. | Evaluate:Format');
+        Observer.Expect('SetFilter Active', 'E: The value "Active" can''t be evaluated into type Option. | Evaluate:Format');
+        Observer.Expect('SetFilter not equal Active', 'E: The value "Active" can''t be evaluated into type Option. | Evaluate:Format');
+        Observer.Expect('SetRange two Active', 'E: The value "Active" can''t be evaluated into type Option. | Evaluate:Format');
+        Observer.Expect('SetFilter two Active', 'E: The value "Active" can''t be evaluated into type Option. | Evaluate:Format');
+        Observer.Expect('Validate Active', 'E: The value "Active" can''t be evaluated into type Option. | Evaluate:Format');
+#else
+        Observer.Expect('SetRange Active', 'E: The type NavOption is unknown. | NotSupportedType');
+        Observer.Expect('SetFilter Active', 'E: The type NavOption is unknown. | NotSupportedType');
+        Observer.Expect('SetFilter not equal Active', 'E: The type NavOption is unknown. | NotSupportedType');
+        Observer.Expect('SetRange two Active', 'E: The type NavOption is unknown. | NotSupportedType');
+        Observer.Expect('SetFilter two Active', 'E: The type NavOption is unknown. | NotSupportedType');
+        Observer.Expect('Validate Active', 'E: The type NavOption is unknown. | NotSupportedType');
+#endif
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure RecordCalls_Variant_IntoCode()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        Observer.Observe('SetRange 20260117D', RecordCode('r', 20260117D));
+        Observer.Observe('SetFilter 20260117D', RecordCode('f', 20260117D));
+        Observer.Observe('SetFilter not equal 20260117D', RecordCode('n', 20260117D));
+        Observer.Observe('SetRange two 20260117D', RecordCode('rr', 20260117D));
+        Observer.Observe('SetFilter two 20260117D', RecordCode('ff', 20260117D));
+        Observer.Observe('Validate 20260117D', RecordCode('d', 20260117D));
+        Observer.Observe('SetRange 1.5', RecordCode('r', 1.5));
+        Observer.Observe('SetFilter 1.5', RecordCode('f', 1.5));
+        Observer.Observe('SetFilter not equal 1.5', RecordCode('n', 1.5));
+        Observer.Observe('SetRange two 1.5', RecordCode('rr', 1.5));
+        Observer.Observe('SetFilter two 1.5', RecordCode('ff', 1.5));
+        Observer.Observe('Validate 1.5', RecordCode('d', 1.5));
+        Observer.Expect('SetRange 20260117D', 'ok: 01/17/26');
+        Observer.Expect('SetFilter 20260117D', 'ok: 01/17/26');
+        Observer.Expect('SetFilter not equal 20260117D', 'ok: <>01/17/26');
+        Observer.Expect('SetRange two 20260117D', 'ok: 01/17/26');
+        Observer.Expect('SetFilter two 20260117D', 'ok: 01/17/26|01/17/26');
+        Observer.Expect('Validate 20260117D', 'ok: 01/17/26');
+        Observer.Expect('SetRange 1.5', 'ok: 1.5');
+        Observer.Expect('SetFilter 1.5', 'ok: 1.5');
+        Observer.Expect('SetFilter not equal 1.5', 'ok: <>1.5');
+        Observer.Expect('SetRange two 1.5', 'ok: 1.5');
+        Observer.Expect('SetFilter two 1.5', 'ok: 1.5|1.5');
+        Observer.Expect('Validate 1.5', 'ok: 1.5');
+        Observer.Verify();
+    end;
+
+    local procedure Same(T: Text): Text
+    begin
+        exit(T);
+    end;
+
+    [TryFunction]
+    local procedure TryLiteral_Guid(var F: FieldRef; var Source: FieldRef; Row: Record "ALT Universal"; V: Variant; M: Text)
+    begin
+        case M of
+            'SetRange':
+                F.SetRange('{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}');
+            'SetFilter':
+                F.SetFilter('%1', '{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}');
+            'Assign':
+                F.Value := '{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}';
+            'Value':
+                F.Value('{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}');
+            'Validate':
+                F.Validate('{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}');
+        end;
+    end;
+
+    [TryFunction]
+    local procedure TryLabel_Guid(var F: FieldRef; var Source: FieldRef; Row: Record "ALT Universal"; V: Variant; M: Text)
+    var
+        Lbl: Label '{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}', Locked = true;
+    begin
+        case M of
+            'SetRange':
+                F.SetRange(Lbl);
+            'SetFilter':
+                F.SetFilter('%1', Lbl);
+            'Assign':
+                F.Value := Lbl;
+            'Value':
+                F.Value(Lbl);
+            'Validate':
+                F.Validate(Lbl);
+        end;
+    end;
+
+    [TryFunction]
+    local procedure TryFunction_Guid(var F: FieldRef; var Source: FieldRef; Row: Record "ALT Universal"; V: Variant; M: Text)
+    begin
+        case M of
+            'SetRange':
+                F.SetRange(Same('{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}'));
+            'SetFilter':
+                F.SetFilter('%1', Same('{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}'));
+            'Assign':
+                F.Value := Same('{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}');
+            'Value':
+                F.Value(Same('{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}'));
+            'Validate':
+                F.Validate(Same('{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}'));
+        end;
+    end;
+
+    [TryFunction]
+    local procedure TryField_Guid(var F: FieldRef; var Source: FieldRef; Row: Record "ALT Universal"; V: Variant; M: Text)
+    begin
+        case M of
+            'SetRange':
+                F.SetRange(Row."Text Field");
+            'SetFilter':
+                F.SetFilter('%1', Row."Text Field");
+            'Assign':
+                F.Value := Row."Text Field";
+            'Value':
+                F.Value(Row."Text Field");
+            'Validate':
+                F.Validate(Row."Text Field");
+        end;
+    end;
+
+    [TryFunction]
+    local procedure TryFieldRefValue_Guid(var F: FieldRef; var Source: FieldRef; Row: Record "ALT Universal"; V: Variant; M: Text)
+    begin
+        case M of
+            'SetRange':
+                F.SetRange(Source.Value);
+            'SetFilter':
+                F.SetFilter('%1', Source.Value);
+            'Assign':
+                F.Value := Source.Value;
+            'Value':
+                F.Value(Source.Value);
+            'Validate':
+                F.Validate(Source.Value);
+        end;
+    end;
+
+    [TryFunction]
+    local procedure TryVariant_Guid(var F: FieldRef; var Source: FieldRef; Row: Record "ALT Universal"; V: Variant; M: Text)
+    begin
+        case M of
+            'SetRange':
+                F.SetRange(V);
+            'SetFilter':
+                F.SetFilter('%1', V);
+            'Assign':
+                F.Value := V;
+            'Value':
+                F.Value(V);
+            'Validate':
+                F.Validate(V);
+        end;
+    end;
+
+    [Test]
+    procedure TextInto_Guid_Literal_Guid()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "ALT Universal";
+        Rec: RecordRef;
+        F: FieldRef;
+        Source: FieldRef;
+        V: Variant;
+        Null: Guid;
+        Ok: Boolean;
+    begin
+        Initialize();
+        Row."Text Field" := '{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}';
+        V := Row."Text Field";
+        Rec.GetTable(Row);
+        Source := Rec.Field(6);
+        F := Rec.Field(12);
+        F.SetRange();
+        F.Value := Null;
+        ClearLastError();
+        Ok := TryLiteral_Guid(F, Source, Row, V, 'SetRange');
+        Observer.Observe('SetRange', Cells.Outcome(F, 'f', Ok));
+        F.SetRange();
+        F.Value := Null;
+        ClearLastError();
+        Ok := TryLiteral_Guid(F, Source, Row, V, 'SetFilter');
+        Observer.Observe('SetFilter', Cells.Outcome(F, 'f', Ok));
+        F.SetRange();
+        F.Value := Null;
+        ClearLastError();
+        Ok := TryLiteral_Guid(F, Source, Row, V, 'Assign');
+        Observer.Observe('Assign', Cells.Outcome(F, 'v', Ok));
+        F.SetRange();
+        F.Value := Null;
+        ClearLastError();
+        Ok := TryLiteral_Guid(F, Source, Row, V, 'Value');
+        Observer.Observe('Value', Cells.Outcome(F, 'v', Ok));
+        F.SetRange();
+        F.Value := Null;
+        ClearLastError();
+        Ok := TryLiteral_Guid(F, Source, Row, V, 'Validate');
+        Observer.Observe('Validate', Cells.Outcome(F, 'v', Ok));
+        Observer.Expect('SetRange', 'ok: {1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}');
+        Observer.Expect('SetFilter', 'ok: {1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}');
+        Observer.Expect('Assign', 'ok: {1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}');
+        Observer.Expect('Value', 'ok: {1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}');
+        Observer.Expect('Validate', 'ok: {1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure TextInto_Guid_Label_Guid()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "ALT Universal";
+        Rec: RecordRef;
+        F: FieldRef;
+        Source: FieldRef;
+        V: Variant;
+        Null: Guid;
+        Ok: Boolean;
+    begin
+        Initialize();
+        Row."Text Field" := '{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}';
+        V := Row."Text Field";
+        Rec.GetTable(Row);
+        Source := Rec.Field(6);
+        F := Rec.Field(12);
+        F.SetRange();
+        F.Value := Null;
+        ClearLastError();
+        Ok := TryLabel_Guid(F, Source, Row, V, 'SetRange');
+        Observer.Observe('SetRange', Cells.Outcome(F, 'f', Ok));
+        F.SetRange();
+        F.Value := Null;
+        ClearLastError();
+        Ok := TryLabel_Guid(F, Source, Row, V, 'SetFilter');
+        Observer.Observe('SetFilter', Cells.Outcome(F, 'f', Ok));
+        F.SetRange();
+        F.Value := Null;
+        ClearLastError();
+        Ok := TryLabel_Guid(F, Source, Row, V, 'Assign');
+        Observer.Observe('Assign', Cells.Outcome(F, 'v', Ok));
+        F.SetRange();
+        F.Value := Null;
+        ClearLastError();
+        Ok := TryLabel_Guid(F, Source, Row, V, 'Value');
+        Observer.Observe('Value', Cells.Outcome(F, 'v', Ok));
+        F.SetRange();
+        F.Value := Null;
+        ClearLastError();
+        Ok := TryLabel_Guid(F, Source, Row, V, 'Validate');
+        Observer.Observe('Validate', Cells.Outcome(F, 'v', Ok));
+        Observer.Expect('SetRange', 'ok: {1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}');
+        Observer.Expect('SetFilter', 'ok: {1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}');
+        Observer.Expect('Assign', 'ok: {1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}');
+        Observer.Expect('Value', 'ok: {1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}');
+        Observer.Expect('Validate', 'ok: {1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure TextInto_Guid_Function_Guid()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "ALT Universal";
+        Rec: RecordRef;
+        F: FieldRef;
+        Source: FieldRef;
+        V: Variant;
+        Null: Guid;
+        Ok: Boolean;
+    begin
+        Initialize();
+        Row."Text Field" := '{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}';
+        V := Row."Text Field";
+        Rec.GetTable(Row);
+        Source := Rec.Field(6);
+        F := Rec.Field(12);
+        F.SetRange();
+        F.Value := Null;
+        ClearLastError();
+        Ok := TryFunction_Guid(F, Source, Row, V, 'SetRange');
+        Observer.Observe('SetRange', Cells.Outcome(F, 'f', Ok));
+        F.SetRange();
+        F.Value := Null;
+        ClearLastError();
+        Ok := TryFunction_Guid(F, Source, Row, V, 'SetFilter');
+        Observer.Observe('SetFilter', Cells.Outcome(F, 'f', Ok));
+        F.SetRange();
+        F.Value := Null;
+        ClearLastError();
+        Ok := TryFunction_Guid(F, Source, Row, V, 'Assign');
+        Observer.Observe('Assign', Cells.Outcome(F, 'v', Ok));
+        F.SetRange();
+        F.Value := Null;
+        ClearLastError();
+        Ok := TryFunction_Guid(F, Source, Row, V, 'Value');
+        Observer.Observe('Value', Cells.Outcome(F, 'v', Ok));
+        F.SetRange();
+        F.Value := Null;
+        ClearLastError();
+        Ok := TryFunction_Guid(F, Source, Row, V, 'Validate');
+        Observer.Observe('Validate', Cells.Outcome(F, 'v', Ok));
+        Observer.Expect('SetRange', 'ok: {1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}');
+        Observer.Expect('SetFilter', 'ok: {1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}');
+        Observer.Expect('Assign', 'ok: {1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}');
+        Observer.Expect('Value', 'ok: {1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}');
+        Observer.Expect('Validate', 'ok: {1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure TextInto_Guid_Field_Guid()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "ALT Universal";
+        Rec: RecordRef;
+        F: FieldRef;
+        Source: FieldRef;
+        V: Variant;
+        Null: Guid;
+        Ok: Boolean;
+    begin
+        Initialize();
+        Row."Text Field" := '{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}';
+        V := Row."Text Field";
+        Rec.GetTable(Row);
+        Source := Rec.Field(6);
+        F := Rec.Field(12);
+        F.SetRange();
+        F.Value := Null;
+        ClearLastError();
+        Ok := TryField_Guid(F, Source, Row, V, 'SetRange');
+        Observer.Observe('SetRange', Cells.Outcome(F, 'f', Ok));
+        F.SetRange();
+        F.Value := Null;
+        ClearLastError();
+        Ok := TryField_Guid(F, Source, Row, V, 'SetFilter');
+        Observer.Observe('SetFilter', Cells.Outcome(F, 'f', Ok));
+        F.SetRange();
+        F.Value := Null;
+        ClearLastError();
+        Ok := TryField_Guid(F, Source, Row, V, 'Assign');
+        Observer.Observe('Assign', Cells.Outcome(F, 'v', Ok));
+        F.SetRange();
+        F.Value := Null;
+        ClearLastError();
+        Ok := TryField_Guid(F, Source, Row, V, 'Value');
+        Observer.Observe('Value', Cells.Outcome(F, 'v', Ok));
+        F.SetRange();
+        F.Value := Null;
+        ClearLastError();
+        Ok := TryField_Guid(F, Source, Row, V, 'Validate');
+        Observer.Observe('Validate', Cells.Outcome(F, 'v', Ok));
+        Observer.Expect('SetRange', 'ok: {1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}');
+        Observer.Expect('SetFilter', 'ok: {1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}');
+        Observer.Expect('Assign', 'ok: {1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}');
+        Observer.Expect('Value', 'ok: {1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}');
+        Observer.Expect('Validate', 'ok: {1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure TextInto_Guid_FieldRefValue_Guid()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "ALT Universal";
+        Rec: RecordRef;
+        F: FieldRef;
+        Source: FieldRef;
+        V: Variant;
+        Null: Guid;
+        Ok: Boolean;
+    begin
+        Initialize();
+        Row."Text Field" := '{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}';
+        V := Row."Text Field";
+        Rec.GetTable(Row);
+        Source := Rec.Field(6);
+        F := Rec.Field(12);
+        F.SetRange();
+        F.Value := Null;
+        ClearLastError();
+        Ok := TryFieldRefValue_Guid(F, Source, Row, V, 'SetRange');
+        Observer.Observe('SetRange', Cells.Outcome(F, 'f', Ok));
+        F.SetRange();
+        F.Value := Null;
+        ClearLastError();
+        Ok := TryFieldRefValue_Guid(F, Source, Row, V, 'SetFilter');
+        Observer.Observe('SetFilter', Cells.Outcome(F, 'f', Ok));
+        F.SetRange();
+        F.Value := Null;
+        ClearLastError();
+        Ok := TryFieldRefValue_Guid(F, Source, Row, V, 'Assign');
+        Observer.Observe('Assign', Cells.Outcome(F, 'v', Ok));
+        F.SetRange();
+        F.Value := Null;
+        ClearLastError();
+        Ok := TryFieldRefValue_Guid(F, Source, Row, V, 'Value');
+        Observer.Observe('Value', Cells.Outcome(F, 'v', Ok));
+        F.SetRange();
+        F.Value := Null;
+        ClearLastError();
+        Ok := TryFieldRefValue_Guid(F, Source, Row, V, 'Validate');
+        Observer.Observe('Validate', Cells.Outcome(F, 'v', Ok));
+        Observer.Expect('SetRange', 'ok: {1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}');
+        Observer.Expect('SetFilter', 'ok: {1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}');
+        Observer.Expect('Assign', 'ok: {1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}');
+        Observer.Expect('Value', 'ok: {1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}');
+        Observer.Expect('Validate', 'ok: {1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure TextInto_Guid_Variant_Guid()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "ALT Universal";
+        Rec: RecordRef;
+        F: FieldRef;
+        Source: FieldRef;
+        V: Variant;
+        Null: Guid;
+        Ok: Boolean;
+    begin
+        Initialize();
+        Row."Text Field" := '{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}';
+        V := Row."Text Field";
+        Rec.GetTable(Row);
+        Source := Rec.Field(6);
+        F := Rec.Field(12);
+        F.SetRange();
+        F.Value := Null;
+        ClearLastError();
+        Ok := TryVariant_Guid(F, Source, Row, V, 'SetRange');
+        Observer.Observe('SetRange', Cells.Outcome(F, 'f', Ok));
+        F.SetRange();
+        F.Value := Null;
+        ClearLastError();
+        Ok := TryVariant_Guid(F, Source, Row, V, 'SetFilter');
+        Observer.Observe('SetFilter', Cells.Outcome(F, 'f', Ok));
+        F.SetRange();
+        F.Value := Null;
+        ClearLastError();
+        Ok := TryVariant_Guid(F, Source, Row, V, 'Assign');
+        Observer.Observe('Assign', Cells.Outcome(F, 'v', Ok));
+        F.SetRange();
+        F.Value := Null;
+        ClearLastError();
+        Ok := TryVariant_Guid(F, Source, Row, V, 'Value');
+        Observer.Observe('Value', Cells.Outcome(F, 'v', Ok));
+        F.SetRange();
+        F.Value := Null;
+        ClearLastError();
+        Ok := TryVariant_Guid(F, Source, Row, V, 'Validate');
+        Observer.Observe('Validate', Cells.Outcome(F, 'v', Ok));
+#if BC28PLUS // BC 27.5 raises other error texts
+        Observer.Expect('SetRange', 'E: The value "{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}" can''t be evaluated into type GUID. | Evaluate:Argument');
+        Observer.Expect('SetFilter', 'E: The value "{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}" can''t be evaluated into type GUID. | Evaluate:Argument');
+        Observer.Expect('Assign', 'E: The value "{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}" can''t be evaluated into type GUID. | Evaluate:Argument');
+        Observer.Expect('Value', 'E: The value "{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}" can''t be evaluated into type GUID. | Evaluate:Argument');
+        Observer.Expect('Validate', 'E: The value "{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}" can''t be evaluated into type GUID. | Evaluate:Argument');
+#else
+        Observer.Expect('SetRange', 'E: Invalid Conversion. Source: NavVariant, Destination: NavGuid. | Argument');
+        Observer.Expect('SetFilter', 'E: Invalid Conversion. Source: NavVariant, Destination: NavGuid. | Argument');
+        Observer.Expect('Assign', 'E: Invalid Conversion. Source: NavVariant, Destination: NavGuid. | Argument');
+        Observer.Expect('Value', 'E: Invalid Conversion. Source: NavVariant, Destination: NavGuid. | Argument');
+        Observer.Expect('Validate', 'E: Invalid Conversion. Source: NavVariant, Destination: NavGuid. | Argument');
+#endif
+        Observer.Verify();
+    end;
+
+    [TryFunction]
+    local procedure TryLiteral_Guid32(var F: FieldRef; var Source: FieldRef; Row: Record "ALT Universal"; V: Variant; M: Text)
+    begin
+        case M of
+            'SetRange':
+                F.SetRange('1F2E3D4C5B6A49788695A4B3C2D1E0F9');
+            'SetFilter':
+                F.SetFilter('%1', '1F2E3D4C5B6A49788695A4B3C2D1E0F9');
+            'Assign':
+                F.Value := '1F2E3D4C5B6A49788695A4B3C2D1E0F9';
+            'Value':
+                F.Value('1F2E3D4C5B6A49788695A4B3C2D1E0F9');
+            'Validate':
+                F.Validate('1F2E3D4C5B6A49788695A4B3C2D1E0F9');
+        end;
+    end;
+
+    [TryFunction]
+    local procedure TryLabel_Guid32(var F: FieldRef; var Source: FieldRef; Row: Record "ALT Universal"; V: Variant; M: Text)
+    var
+        Lbl: Label '1F2E3D4C5B6A49788695A4B3C2D1E0F9', Locked = true;
+    begin
+        case M of
+            'SetRange':
+                F.SetRange(Lbl);
+            'SetFilter':
+                F.SetFilter('%1', Lbl);
+            'Assign':
+                F.Value := Lbl;
+            'Value':
+                F.Value(Lbl);
+            'Validate':
+                F.Validate(Lbl);
+        end;
+    end;
+
+    [TryFunction]
+    local procedure TryFunction_Guid32(var F: FieldRef; var Source: FieldRef; Row: Record "ALT Universal"; V: Variant; M: Text)
+    begin
+        case M of
+            'SetRange':
+                F.SetRange(Same('1F2E3D4C5B6A49788695A4B3C2D1E0F9'));
+            'SetFilter':
+                F.SetFilter('%1', Same('1F2E3D4C5B6A49788695A4B3C2D1E0F9'));
+            'Assign':
+                F.Value := Same('1F2E3D4C5B6A49788695A4B3C2D1E0F9');
+            'Value':
+                F.Value(Same('1F2E3D4C5B6A49788695A4B3C2D1E0F9'));
+            'Validate':
+                F.Validate(Same('1F2E3D4C5B6A49788695A4B3C2D1E0F9'));
+        end;
+    end;
+
+    [TryFunction]
+    local procedure TryField_Guid32(var F: FieldRef; var Source: FieldRef; Row: Record "ALT Universal"; V: Variant; M: Text)
+    begin
+        case M of
+            'SetRange':
+                F.SetRange(Row."Text Field");
+            'SetFilter':
+                F.SetFilter('%1', Row."Text Field");
+            'Assign':
+                F.Value := Row."Text Field";
+            'Value':
+                F.Value(Row."Text Field");
+            'Validate':
+                F.Validate(Row."Text Field");
+        end;
+    end;
+
+    [TryFunction]
+    local procedure TryFieldRefValue_Guid32(var F: FieldRef; var Source: FieldRef; Row: Record "ALT Universal"; V: Variant; M: Text)
+    begin
+        case M of
+            'SetRange':
+                F.SetRange(Source.Value);
+            'SetFilter':
+                F.SetFilter('%1', Source.Value);
+            'Assign':
+                F.Value := Source.Value;
+            'Value':
+                F.Value(Source.Value);
+            'Validate':
+                F.Validate(Source.Value);
+        end;
+    end;
+
+    [TryFunction]
+    local procedure TryVariant_Guid32(var F: FieldRef; var Source: FieldRef; Row: Record "ALT Universal"; V: Variant; M: Text)
+    begin
+        case M of
+            'SetRange':
+                F.SetRange(V);
+            'SetFilter':
+                F.SetFilter('%1', V);
+            'Assign':
+                F.Value := V;
+            'Value':
+                F.Value(V);
+            'Validate':
+                F.Validate(V);
+        end;
+    end;
+
+    [Test]
+    procedure TextInto_Guid_Literal_Guid32()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "ALT Universal";
+        Rec: RecordRef;
+        F: FieldRef;
+        Source: FieldRef;
+        V: Variant;
+        Null: Guid;
+        Ok: Boolean;
+    begin
+        Initialize();
+        Row."Text Field" := '1F2E3D4C5B6A49788695A4B3C2D1E0F9';
+        V := Row."Text Field";
+        Rec.GetTable(Row);
+        Source := Rec.Field(6);
+        F := Rec.Field(12);
+        F.SetRange();
+        F.Value := Null;
+        ClearLastError();
+        Ok := TryLiteral_Guid32(F, Source, Row, V, 'SetRange');
+        Observer.Observe('SetRange', Cells.Outcome(F, 'f', Ok));
+        F.SetRange();
+        F.Value := Null;
+        ClearLastError();
+        Ok := TryLiteral_Guid32(F, Source, Row, V, 'SetFilter');
+        Observer.Observe('SetFilter', Cells.Outcome(F, 'f', Ok));
+        F.SetRange();
+        F.Value := Null;
+        ClearLastError();
+        Ok := TryLiteral_Guid32(F, Source, Row, V, 'Assign');
+        Observer.Observe('Assign', Cells.Outcome(F, 'v', Ok));
+        F.SetRange();
+        F.Value := Null;
+        ClearLastError();
+        Ok := TryLiteral_Guid32(F, Source, Row, V, 'Value');
+        Observer.Observe('Value', Cells.Outcome(F, 'v', Ok));
+        F.SetRange();
+        F.Value := Null;
+        ClearLastError();
+        Ok := TryLiteral_Guid32(F, Source, Row, V, 'Validate');
+        Observer.Observe('Validate', Cells.Outcome(F, 'v', Ok));
+        Observer.Expect('SetRange', 'ok: {1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}');
+        Observer.Expect('SetFilter', 'ok: {1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}');
+        Observer.Expect('Assign', 'ok: {1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}');
+        Observer.Expect('Value', 'ok: {1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}');
+        Observer.Expect('Validate', 'ok: {1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure TextInto_Guid_Label_Guid32()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "ALT Universal";
+        Rec: RecordRef;
+        F: FieldRef;
+        Source: FieldRef;
+        V: Variant;
+        Null: Guid;
+        Ok: Boolean;
+    begin
+        Initialize();
+        Row."Text Field" := '1F2E3D4C5B6A49788695A4B3C2D1E0F9';
+        V := Row."Text Field";
+        Rec.GetTable(Row);
+        Source := Rec.Field(6);
+        F := Rec.Field(12);
+        F.SetRange();
+        F.Value := Null;
+        ClearLastError();
+        Ok := TryLabel_Guid32(F, Source, Row, V, 'SetRange');
+        Observer.Observe('SetRange', Cells.Outcome(F, 'f', Ok));
+        F.SetRange();
+        F.Value := Null;
+        ClearLastError();
+        Ok := TryLabel_Guid32(F, Source, Row, V, 'SetFilter');
+        Observer.Observe('SetFilter', Cells.Outcome(F, 'f', Ok));
+        F.SetRange();
+        F.Value := Null;
+        ClearLastError();
+        Ok := TryLabel_Guid32(F, Source, Row, V, 'Assign');
+        Observer.Observe('Assign', Cells.Outcome(F, 'v', Ok));
+        F.SetRange();
+        F.Value := Null;
+        ClearLastError();
+        Ok := TryLabel_Guid32(F, Source, Row, V, 'Value');
+        Observer.Observe('Value', Cells.Outcome(F, 'v', Ok));
+        F.SetRange();
+        F.Value := Null;
+        ClearLastError();
+        Ok := TryLabel_Guid32(F, Source, Row, V, 'Validate');
+        Observer.Observe('Validate', Cells.Outcome(F, 'v', Ok));
+        Observer.Expect('SetRange', 'ok: {1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}');
+        Observer.Expect('SetFilter', 'ok: {1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}');
+        Observer.Expect('Assign', 'ok: {1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}');
+        Observer.Expect('Value', 'ok: {1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}');
+        Observer.Expect('Validate', 'ok: {1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure TextInto_Guid_Function_Guid32()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "ALT Universal";
+        Rec: RecordRef;
+        F: FieldRef;
+        Source: FieldRef;
+        V: Variant;
+        Null: Guid;
+        Ok: Boolean;
+    begin
+        Initialize();
+        Row."Text Field" := '1F2E3D4C5B6A49788695A4B3C2D1E0F9';
+        V := Row."Text Field";
+        Rec.GetTable(Row);
+        Source := Rec.Field(6);
+        F := Rec.Field(12);
+        F.SetRange();
+        F.Value := Null;
+        ClearLastError();
+        Ok := TryFunction_Guid32(F, Source, Row, V, 'SetRange');
+        Observer.Observe('SetRange', Cells.Outcome(F, 'f', Ok));
+        F.SetRange();
+        F.Value := Null;
+        ClearLastError();
+        Ok := TryFunction_Guid32(F, Source, Row, V, 'SetFilter');
+        Observer.Observe('SetFilter', Cells.Outcome(F, 'f', Ok));
+        F.SetRange();
+        F.Value := Null;
+        ClearLastError();
+        Ok := TryFunction_Guid32(F, Source, Row, V, 'Assign');
+        Observer.Observe('Assign', Cells.Outcome(F, 'v', Ok));
+        F.SetRange();
+        F.Value := Null;
+        ClearLastError();
+        Ok := TryFunction_Guid32(F, Source, Row, V, 'Value');
+        Observer.Observe('Value', Cells.Outcome(F, 'v', Ok));
+        F.SetRange();
+        F.Value := Null;
+        ClearLastError();
+        Ok := TryFunction_Guid32(F, Source, Row, V, 'Validate');
+        Observer.Observe('Validate', Cells.Outcome(F, 'v', Ok));
+        Observer.Expect('SetRange', 'ok: {1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}');
+        Observer.Expect('SetFilter', 'ok: {1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}');
+        Observer.Expect('Assign', 'ok: {1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}');
+        Observer.Expect('Value', 'ok: {1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}');
+        Observer.Expect('Validate', 'ok: {1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure TextInto_Guid_Field_Guid32()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "ALT Universal";
+        Rec: RecordRef;
+        F: FieldRef;
+        Source: FieldRef;
+        V: Variant;
+        Null: Guid;
+        Ok: Boolean;
+    begin
+        Initialize();
+        Row."Text Field" := '1F2E3D4C5B6A49788695A4B3C2D1E0F9';
+        V := Row."Text Field";
+        Rec.GetTable(Row);
+        Source := Rec.Field(6);
+        F := Rec.Field(12);
+        F.SetRange();
+        F.Value := Null;
+        ClearLastError();
+        Ok := TryField_Guid32(F, Source, Row, V, 'SetRange');
+        Observer.Observe('SetRange', Cells.Outcome(F, 'f', Ok));
+        F.SetRange();
+        F.Value := Null;
+        ClearLastError();
+        Ok := TryField_Guid32(F, Source, Row, V, 'SetFilter');
+        Observer.Observe('SetFilter', Cells.Outcome(F, 'f', Ok));
+        F.SetRange();
+        F.Value := Null;
+        ClearLastError();
+        Ok := TryField_Guid32(F, Source, Row, V, 'Assign');
+        Observer.Observe('Assign', Cells.Outcome(F, 'v', Ok));
+        F.SetRange();
+        F.Value := Null;
+        ClearLastError();
+        Ok := TryField_Guid32(F, Source, Row, V, 'Value');
+        Observer.Observe('Value', Cells.Outcome(F, 'v', Ok));
+        F.SetRange();
+        F.Value := Null;
+        ClearLastError();
+        Ok := TryField_Guid32(F, Source, Row, V, 'Validate');
+        Observer.Observe('Validate', Cells.Outcome(F, 'v', Ok));
+        Observer.Expect('SetRange', 'ok: {1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}');
+        Observer.Expect('SetFilter', 'ok: {1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}');
+        Observer.Expect('Assign', 'ok: {1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}');
+        Observer.Expect('Value', 'ok: {1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}');
+        Observer.Expect('Validate', 'ok: {1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure TextInto_Guid_FieldRefValue_Guid32()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "ALT Universal";
+        Rec: RecordRef;
+        F: FieldRef;
+        Source: FieldRef;
+        V: Variant;
+        Null: Guid;
+        Ok: Boolean;
+    begin
+        Initialize();
+        Row."Text Field" := '1F2E3D4C5B6A49788695A4B3C2D1E0F9';
+        V := Row."Text Field";
+        Rec.GetTable(Row);
+        Source := Rec.Field(6);
+        F := Rec.Field(12);
+        F.SetRange();
+        F.Value := Null;
+        ClearLastError();
+        Ok := TryFieldRefValue_Guid32(F, Source, Row, V, 'SetRange');
+        Observer.Observe('SetRange', Cells.Outcome(F, 'f', Ok));
+        F.SetRange();
+        F.Value := Null;
+        ClearLastError();
+        Ok := TryFieldRefValue_Guid32(F, Source, Row, V, 'SetFilter');
+        Observer.Observe('SetFilter', Cells.Outcome(F, 'f', Ok));
+        F.SetRange();
+        F.Value := Null;
+        ClearLastError();
+        Ok := TryFieldRefValue_Guid32(F, Source, Row, V, 'Assign');
+        Observer.Observe('Assign', Cells.Outcome(F, 'v', Ok));
+        F.SetRange();
+        F.Value := Null;
+        ClearLastError();
+        Ok := TryFieldRefValue_Guid32(F, Source, Row, V, 'Value');
+        Observer.Observe('Value', Cells.Outcome(F, 'v', Ok));
+        F.SetRange();
+        F.Value := Null;
+        ClearLastError();
+        Ok := TryFieldRefValue_Guid32(F, Source, Row, V, 'Validate');
+        Observer.Observe('Validate', Cells.Outcome(F, 'v', Ok));
+        Observer.Expect('SetRange', 'ok: {1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}');
+        Observer.Expect('SetFilter', 'ok: {1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}');
+        Observer.Expect('Assign', 'ok: {1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}');
+        Observer.Expect('Value', 'ok: {1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}');
+        Observer.Expect('Validate', 'ok: {1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure TextInto_Guid_Variant_Guid32()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "ALT Universal";
+        Rec: RecordRef;
+        F: FieldRef;
+        Source: FieldRef;
+        V: Variant;
+        Null: Guid;
+        Ok: Boolean;
+    begin
+        Initialize();
+        Row."Text Field" := '1F2E3D4C5B6A49788695A4B3C2D1E0F9';
+        V := Row."Text Field";
+        Rec.GetTable(Row);
+        Source := Rec.Field(6);
+        F := Rec.Field(12);
+        F.SetRange();
+        F.Value := Null;
+        ClearLastError();
+        Ok := TryVariant_Guid32(F, Source, Row, V, 'SetRange');
+        Observer.Observe('SetRange', Cells.Outcome(F, 'f', Ok));
+        F.SetRange();
+        F.Value := Null;
+        ClearLastError();
+        Ok := TryVariant_Guid32(F, Source, Row, V, 'SetFilter');
+        Observer.Observe('SetFilter', Cells.Outcome(F, 'f', Ok));
+        F.SetRange();
+        F.Value := Null;
+        ClearLastError();
+        Ok := TryVariant_Guid32(F, Source, Row, V, 'Assign');
+        Observer.Observe('Assign', Cells.Outcome(F, 'v', Ok));
+        F.SetRange();
+        F.Value := Null;
+        ClearLastError();
+        Ok := TryVariant_Guid32(F, Source, Row, V, 'Value');
+        Observer.Observe('Value', Cells.Outcome(F, 'v', Ok));
+        F.SetRange();
+        F.Value := Null;
+        ClearLastError();
+        Ok := TryVariant_Guid32(F, Source, Row, V, 'Validate');
+        Observer.Observe('Validate', Cells.Outcome(F, 'v', Ok));
+#if BC28PLUS // BC 27.5 raises other error texts
+        Observer.Expect('SetRange', 'E: The value "1F2E3D4C5B6A49788695A4B3C2D1E0F9" can''t be evaluated into type GUID. | Evaluate:Argument');
+        Observer.Expect('SetFilter', 'E: The value "1F2E3D4C5B6A49788695A4B3C2D1E0F9" can''t be evaluated into type GUID. | Evaluate:Argument');
+        Observer.Expect('Assign', 'E: The value "1F2E3D4C5B6A49788695A4B3C2D1E0F9" can''t be evaluated into type GUID. | Evaluate:Argument');
+        Observer.Expect('Value', 'E: The value "1F2E3D4C5B6A49788695A4B3C2D1E0F9" can''t be evaluated into type GUID. | Evaluate:Argument');
+        Observer.Expect('Validate', 'E: The value "1F2E3D4C5B6A49788695A4B3C2D1E0F9" can''t be evaluated into type GUID. | Evaluate:Argument');
+#else
+        Observer.Expect('SetRange', 'E: Invalid Conversion. Source: NavVariant, Destination: NavGuid. | Argument');
+        Observer.Expect('SetFilter', 'E: Invalid Conversion. Source: NavVariant, Destination: NavGuid. | Argument');
+        Observer.Expect('Assign', 'E: Invalid Conversion. Source: NavVariant, Destination: NavGuid. | Argument');
+        Observer.Expect('Value', 'E: Invalid Conversion. Source: NavVariant, Destination: NavGuid. | Argument');
+        Observer.Expect('Validate', 'E: Invalid Conversion. Source: NavVariant, Destination: NavGuid. | Argument');
+#endif
+        Observer.Verify();
+    end;
+
+    [TryFunction]
+    local procedure TryLiteral_NoGuid(var F: FieldRef; var Source: FieldRef; Row: Record "ALT Universal"; V: Variant; M: Text)
+    begin
+        case M of
+            'SetRange':
+                F.SetRange('XY');
+            'SetFilter':
+                F.SetFilter('%1', 'XY');
+            'Assign':
+                F.Value := 'XY';
+            'Value':
+                F.Value('XY');
+            'Validate':
+                F.Validate('XY');
+        end;
+    end;
+
+    [TryFunction]
+    local procedure TryLabel_NoGuid(var F: FieldRef; var Source: FieldRef; Row: Record "ALT Universal"; V: Variant; M: Text)
+    var
+        Lbl: Label 'XY', Locked = true;
+    begin
+        case M of
+            'SetRange':
+                F.SetRange(Lbl);
+            'SetFilter':
+                F.SetFilter('%1', Lbl);
+            'Assign':
+                F.Value := Lbl;
+            'Value':
+                F.Value(Lbl);
+            'Validate':
+                F.Validate(Lbl);
+        end;
+    end;
+
+    [TryFunction]
+    local procedure TryFunction_NoGuid(var F: FieldRef; var Source: FieldRef; Row: Record "ALT Universal"; V: Variant; M: Text)
+    begin
+        case M of
+            'SetRange':
+                F.SetRange(Same('XY'));
+            'SetFilter':
+                F.SetFilter('%1', Same('XY'));
+            'Assign':
+                F.Value := Same('XY');
+            'Value':
+                F.Value(Same('XY'));
+            'Validate':
+                F.Validate(Same('XY'));
+        end;
+    end;
+
+    [TryFunction]
+    local procedure TryField_NoGuid(var F: FieldRef; var Source: FieldRef; Row: Record "ALT Universal"; V: Variant; M: Text)
+    begin
+        case M of
+            'SetRange':
+                F.SetRange(Row."Text Field");
+            'SetFilter':
+                F.SetFilter('%1', Row."Text Field");
+            'Assign':
+                F.Value := Row."Text Field";
+            'Value':
+                F.Value(Row."Text Field");
+            'Validate':
+                F.Validate(Row."Text Field");
+        end;
+    end;
+
+    [TryFunction]
+    local procedure TryFieldRefValue_NoGuid(var F: FieldRef; var Source: FieldRef; Row: Record "ALT Universal"; V: Variant; M: Text)
+    begin
+        case M of
+            'SetRange':
+                F.SetRange(Source.Value);
+            'SetFilter':
+                F.SetFilter('%1', Source.Value);
+            'Assign':
+                F.Value := Source.Value;
+            'Value':
+                F.Value(Source.Value);
+            'Validate':
+                F.Validate(Source.Value);
+        end;
+    end;
+
+    [TryFunction]
+    local procedure TryVariant_NoGuid(var F: FieldRef; var Source: FieldRef; Row: Record "ALT Universal"; V: Variant; M: Text)
+    begin
+        case M of
+            'SetRange':
+                F.SetRange(V);
+            'SetFilter':
+                F.SetFilter('%1', V);
+            'Assign':
+                F.Value := V;
+            'Value':
+                F.Value(V);
+            'Validate':
+                F.Validate(V);
+        end;
+    end;
+
+    [Test]
+    procedure TextInto_Guid_Literal_NoGuid()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "ALT Universal";
+        Rec: RecordRef;
+        F: FieldRef;
+        Source: FieldRef;
+        V: Variant;
+        Null: Guid;
+        Ok: Boolean;
+    begin
+        Initialize();
+        Row."Text Field" := 'XY';
+        V := Row."Text Field";
+        Rec.GetTable(Row);
+        Source := Rec.Field(6);
+        F := Rec.Field(12);
+        F.SetRange();
+        F.Value := Null;
+        ClearLastError();
+        Ok := TryLiteral_NoGuid(F, Source, Row, V, 'SetRange');
+        Observer.Observe('SetRange', Cells.Outcome(F, 'f', Ok));
+        F.SetRange();
+        F.Value := Null;
+        ClearLastError();
+        Ok := TryLiteral_NoGuid(F, Source, Row, V, 'SetFilter');
+        Observer.Observe('SetFilter', Cells.Outcome(F, 'f', Ok));
+        F.SetRange();
+        F.Value := Null;
+        ClearLastError();
+        Ok := TryLiteral_NoGuid(F, Source, Row, V, 'Assign');
+        Observer.Observe('Assign', Cells.Outcome(F, 'v', Ok));
+        F.SetRange();
+        F.Value := Null;
+        ClearLastError();
+        Ok := TryLiteral_NoGuid(F, Source, Row, V, 'Value');
+        Observer.Observe('Value', Cells.Outcome(F, 'v', Ok));
+        F.SetRange();
+        F.Value := Null;
+        ClearLastError();
+        Ok := TryLiteral_NoGuid(F, Source, Row, V, 'Validate');
+        Observer.Observe('Validate', Cells.Outcome(F, 'v', Ok));
+        Observer.Expect('SetRange', 'E: Invalid format of GUID string. The correct format of the GUID string is: CDEF7890-ABCD-0123-1234-567890ABCDEF where 0-9, A-F symbolizes hexadecimal digits. | InvalidGuidFormat');
+        Observer.Expect('SetFilter', 'E: Invalid format of GUID string. The correct format of the GUID string is: CDEF7890-ABCD-0123-1234-567890ABCDEF where 0-9, A-F symbolizes hexadecimal digits. | InvalidGuidFormat');
+        Observer.Expect('Assign', 'E: Invalid format of GUID string. The correct format of the GUID string is: CDEF7890-ABCD-0123-1234-567890ABCDEF where 0-9, A-F symbolizes hexadecimal digits. | InvalidGuidFormat');
+        Observer.Expect('Value', 'E: Invalid format of GUID string. The correct format of the GUID string is: CDEF7890-ABCD-0123-1234-567890ABCDEF where 0-9, A-F symbolizes hexadecimal digits. | InvalidGuidFormat');
+        Observer.Expect('Validate', 'E: Invalid format of GUID string. The correct format of the GUID string is: CDEF7890-ABCD-0123-1234-567890ABCDEF where 0-9, A-F symbolizes hexadecimal digits. | InvalidGuidFormat');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure TextInto_Guid_Label_NoGuid()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "ALT Universal";
+        Rec: RecordRef;
+        F: FieldRef;
+        Source: FieldRef;
+        V: Variant;
+        Null: Guid;
+        Ok: Boolean;
+    begin
+        Initialize();
+        Row."Text Field" := 'XY';
+        V := Row."Text Field";
+        Rec.GetTable(Row);
+        Source := Rec.Field(6);
+        F := Rec.Field(12);
+        F.SetRange();
+        F.Value := Null;
+        ClearLastError();
+        Ok := TryLabel_NoGuid(F, Source, Row, V, 'SetRange');
+        Observer.Observe('SetRange', Cells.Outcome(F, 'f', Ok));
+        F.SetRange();
+        F.Value := Null;
+        ClearLastError();
+        Ok := TryLabel_NoGuid(F, Source, Row, V, 'SetFilter');
+        Observer.Observe('SetFilter', Cells.Outcome(F, 'f', Ok));
+        F.SetRange();
+        F.Value := Null;
+        ClearLastError();
+        Ok := TryLabel_NoGuid(F, Source, Row, V, 'Assign');
+        Observer.Observe('Assign', Cells.Outcome(F, 'v', Ok));
+        F.SetRange();
+        F.Value := Null;
+        ClearLastError();
+        Ok := TryLabel_NoGuid(F, Source, Row, V, 'Value');
+        Observer.Observe('Value', Cells.Outcome(F, 'v', Ok));
+        F.SetRange();
+        F.Value := Null;
+        ClearLastError();
+        Ok := TryLabel_NoGuid(F, Source, Row, V, 'Validate');
+        Observer.Observe('Validate', Cells.Outcome(F, 'v', Ok));
+        Observer.Expect('SetRange', 'E: Invalid format of GUID string. The correct format of the GUID string is: CDEF7890-ABCD-0123-1234-567890ABCDEF where 0-9, A-F symbolizes hexadecimal digits. | InvalidGuidFormat');
+        Observer.Expect('SetFilter', 'E: Invalid format of GUID string. The correct format of the GUID string is: CDEF7890-ABCD-0123-1234-567890ABCDEF where 0-9, A-F symbolizes hexadecimal digits. | InvalidGuidFormat');
+        Observer.Expect('Assign', 'E: Invalid format of GUID string. The correct format of the GUID string is: CDEF7890-ABCD-0123-1234-567890ABCDEF where 0-9, A-F symbolizes hexadecimal digits. | InvalidGuidFormat');
+        Observer.Expect('Value', 'E: Invalid format of GUID string. The correct format of the GUID string is: CDEF7890-ABCD-0123-1234-567890ABCDEF where 0-9, A-F symbolizes hexadecimal digits. | InvalidGuidFormat');
+        Observer.Expect('Validate', 'E: Invalid format of GUID string. The correct format of the GUID string is: CDEF7890-ABCD-0123-1234-567890ABCDEF where 0-9, A-F symbolizes hexadecimal digits. | InvalidGuidFormat');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure TextInto_Guid_Function_NoGuid()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "ALT Universal";
+        Rec: RecordRef;
+        F: FieldRef;
+        Source: FieldRef;
+        V: Variant;
+        Null: Guid;
+        Ok: Boolean;
+    begin
+        Initialize();
+        Row."Text Field" := 'XY';
+        V := Row."Text Field";
+        Rec.GetTable(Row);
+        Source := Rec.Field(6);
+        F := Rec.Field(12);
+        F.SetRange();
+        F.Value := Null;
+        ClearLastError();
+        Ok := TryFunction_NoGuid(F, Source, Row, V, 'SetRange');
+        Observer.Observe('SetRange', Cells.Outcome(F, 'f', Ok));
+        F.SetRange();
+        F.Value := Null;
+        ClearLastError();
+        Ok := TryFunction_NoGuid(F, Source, Row, V, 'SetFilter');
+        Observer.Observe('SetFilter', Cells.Outcome(F, 'f', Ok));
+        F.SetRange();
+        F.Value := Null;
+        ClearLastError();
+        Ok := TryFunction_NoGuid(F, Source, Row, V, 'Assign');
+        Observer.Observe('Assign', Cells.Outcome(F, 'v', Ok));
+        F.SetRange();
+        F.Value := Null;
+        ClearLastError();
+        Ok := TryFunction_NoGuid(F, Source, Row, V, 'Value');
+        Observer.Observe('Value', Cells.Outcome(F, 'v', Ok));
+        F.SetRange();
+        F.Value := Null;
+        ClearLastError();
+        Ok := TryFunction_NoGuid(F, Source, Row, V, 'Validate');
+        Observer.Observe('Validate', Cells.Outcome(F, 'v', Ok));
+        Observer.Expect('SetRange', 'E: Invalid format of GUID string. The correct format of the GUID string is: CDEF7890-ABCD-0123-1234-567890ABCDEF where 0-9, A-F symbolizes hexadecimal digits. | InvalidGuidFormat');
+        Observer.Expect('SetFilter', 'E: Invalid format of GUID string. The correct format of the GUID string is: CDEF7890-ABCD-0123-1234-567890ABCDEF where 0-9, A-F symbolizes hexadecimal digits. | InvalidGuidFormat');
+        Observer.Expect('Assign', 'E: Invalid format of GUID string. The correct format of the GUID string is: CDEF7890-ABCD-0123-1234-567890ABCDEF where 0-9, A-F symbolizes hexadecimal digits. | InvalidGuidFormat');
+        Observer.Expect('Value', 'E: Invalid format of GUID string. The correct format of the GUID string is: CDEF7890-ABCD-0123-1234-567890ABCDEF where 0-9, A-F symbolizes hexadecimal digits. | InvalidGuidFormat');
+        Observer.Expect('Validate', 'E: Invalid format of GUID string. The correct format of the GUID string is: CDEF7890-ABCD-0123-1234-567890ABCDEF where 0-9, A-F symbolizes hexadecimal digits. | InvalidGuidFormat');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure TextInto_Guid_Field_NoGuid()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "ALT Universal";
+        Rec: RecordRef;
+        F: FieldRef;
+        Source: FieldRef;
+        V: Variant;
+        Null: Guid;
+        Ok: Boolean;
+    begin
+        Initialize();
+        Row."Text Field" := 'XY';
+        V := Row."Text Field";
+        Rec.GetTable(Row);
+        Source := Rec.Field(6);
+        F := Rec.Field(12);
+        F.SetRange();
+        F.Value := Null;
+        ClearLastError();
+        Ok := TryField_NoGuid(F, Source, Row, V, 'SetRange');
+        Observer.Observe('SetRange', Cells.Outcome(F, 'f', Ok));
+        F.SetRange();
+        F.Value := Null;
+        ClearLastError();
+        Ok := TryField_NoGuid(F, Source, Row, V, 'SetFilter');
+        Observer.Observe('SetFilter', Cells.Outcome(F, 'f', Ok));
+        F.SetRange();
+        F.Value := Null;
+        ClearLastError();
+        Ok := TryField_NoGuid(F, Source, Row, V, 'Assign');
+        Observer.Observe('Assign', Cells.Outcome(F, 'v', Ok));
+        F.SetRange();
+        F.Value := Null;
+        ClearLastError();
+        Ok := TryField_NoGuid(F, Source, Row, V, 'Value');
+        Observer.Observe('Value', Cells.Outcome(F, 'v', Ok));
+        F.SetRange();
+        F.Value := Null;
+        ClearLastError();
+        Ok := TryField_NoGuid(F, Source, Row, V, 'Validate');
+        Observer.Observe('Validate', Cells.Outcome(F, 'v', Ok));
+        Observer.Expect('SetRange', 'E: Invalid format of GUID string. The correct format of the GUID string is: CDEF7890-ABCD-0123-1234-567890ABCDEF where 0-9, A-F symbolizes hexadecimal digits. | InvalidGuidFormat');
+        Observer.Expect('SetFilter', 'E: Invalid format of GUID string. The correct format of the GUID string is: CDEF7890-ABCD-0123-1234-567890ABCDEF where 0-9, A-F symbolizes hexadecimal digits. | InvalidGuidFormat');
+        Observer.Expect('Assign', 'E: Invalid format of GUID string. The correct format of the GUID string is: CDEF7890-ABCD-0123-1234-567890ABCDEF where 0-9, A-F symbolizes hexadecimal digits. | InvalidGuidFormat');
+        Observer.Expect('Value', 'E: Invalid format of GUID string. The correct format of the GUID string is: CDEF7890-ABCD-0123-1234-567890ABCDEF where 0-9, A-F symbolizes hexadecimal digits. | InvalidGuidFormat');
+        Observer.Expect('Validate', 'E: Invalid format of GUID string. The correct format of the GUID string is: CDEF7890-ABCD-0123-1234-567890ABCDEF where 0-9, A-F symbolizes hexadecimal digits. | InvalidGuidFormat');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure TextInto_Guid_FieldRefValue_NoGuid()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "ALT Universal";
+        Rec: RecordRef;
+        F: FieldRef;
+        Source: FieldRef;
+        V: Variant;
+        Null: Guid;
+        Ok: Boolean;
+    begin
+        Initialize();
+        Row."Text Field" := 'XY';
+        V := Row."Text Field";
+        Rec.GetTable(Row);
+        Source := Rec.Field(6);
+        F := Rec.Field(12);
+        F.SetRange();
+        F.Value := Null;
+        ClearLastError();
+        Ok := TryFieldRefValue_NoGuid(F, Source, Row, V, 'SetRange');
+        Observer.Observe('SetRange', Cells.Outcome(F, 'f', Ok));
+        F.SetRange();
+        F.Value := Null;
+        ClearLastError();
+        Ok := TryFieldRefValue_NoGuid(F, Source, Row, V, 'SetFilter');
+        Observer.Observe('SetFilter', Cells.Outcome(F, 'f', Ok));
+        F.SetRange();
+        F.Value := Null;
+        ClearLastError();
+        Ok := TryFieldRefValue_NoGuid(F, Source, Row, V, 'Assign');
+        Observer.Observe('Assign', Cells.Outcome(F, 'v', Ok));
+        F.SetRange();
+        F.Value := Null;
+        ClearLastError();
+        Ok := TryFieldRefValue_NoGuid(F, Source, Row, V, 'Value');
+        Observer.Observe('Value', Cells.Outcome(F, 'v', Ok));
+        F.SetRange();
+        F.Value := Null;
+        ClearLastError();
+        Ok := TryFieldRefValue_NoGuid(F, Source, Row, V, 'Validate');
+        Observer.Observe('Validate', Cells.Outcome(F, 'v', Ok));
+        Observer.Expect('SetRange', 'E: Invalid format of GUID string. The correct format of the GUID string is: CDEF7890-ABCD-0123-1234-567890ABCDEF where 0-9, A-F symbolizes hexadecimal digits. | InvalidGuidFormat');
+        Observer.Expect('SetFilter', 'E: Invalid format of GUID string. The correct format of the GUID string is: CDEF7890-ABCD-0123-1234-567890ABCDEF where 0-9, A-F symbolizes hexadecimal digits. | InvalidGuidFormat');
+        Observer.Expect('Assign', 'E: Invalid format of GUID string. The correct format of the GUID string is: CDEF7890-ABCD-0123-1234-567890ABCDEF where 0-9, A-F symbolizes hexadecimal digits. | InvalidGuidFormat');
+        Observer.Expect('Value', 'E: Invalid format of GUID string. The correct format of the GUID string is: CDEF7890-ABCD-0123-1234-567890ABCDEF where 0-9, A-F symbolizes hexadecimal digits. | InvalidGuidFormat');
+        Observer.Expect('Validate', 'E: Invalid format of GUID string. The correct format of the GUID string is: CDEF7890-ABCD-0123-1234-567890ABCDEF where 0-9, A-F symbolizes hexadecimal digits. | InvalidGuidFormat');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure TextInto_Guid_Variant_NoGuid()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "ALT Universal";
+        Rec: RecordRef;
+        F: FieldRef;
+        Source: FieldRef;
+        V: Variant;
+        Null: Guid;
+        Ok: Boolean;
+    begin
+        Initialize();
+        Row."Text Field" := 'XY';
+        V := Row."Text Field";
+        Rec.GetTable(Row);
+        Source := Rec.Field(6);
+        F := Rec.Field(12);
+        F.SetRange();
+        F.Value := Null;
+        ClearLastError();
+        Ok := TryVariant_NoGuid(F, Source, Row, V, 'SetRange');
+        Observer.Observe('SetRange', Cells.Outcome(F, 'f', Ok));
+        F.SetRange();
+        F.Value := Null;
+        ClearLastError();
+        Ok := TryVariant_NoGuid(F, Source, Row, V, 'SetFilter');
+        Observer.Observe('SetFilter', Cells.Outcome(F, 'f', Ok));
+        F.SetRange();
+        F.Value := Null;
+        ClearLastError();
+        Ok := TryVariant_NoGuid(F, Source, Row, V, 'Assign');
+        Observer.Observe('Assign', Cells.Outcome(F, 'v', Ok));
+        F.SetRange();
+        F.Value := Null;
+        ClearLastError();
+        Ok := TryVariant_NoGuid(F, Source, Row, V, 'Value');
+        Observer.Observe('Value', Cells.Outcome(F, 'v', Ok));
+        F.SetRange();
+        F.Value := Null;
+        ClearLastError();
+        Ok := TryVariant_NoGuid(F, Source, Row, V, 'Validate');
+        Observer.Observe('Validate', Cells.Outcome(F, 'v', Ok));
+#if BC28PLUS // BC 27.5 raises other error texts
+        Observer.Expect('SetRange', 'E: The value "XY" can''t be evaluated into type GUID. | Evaluate:Argument');
+        Observer.Expect('SetFilter', 'E: The value "XY" can''t be evaluated into type GUID. | Evaluate:Argument');
+        Observer.Expect('Assign', 'E: The value "XY" can''t be evaluated into type GUID. | Evaluate:Argument');
+        Observer.Expect('Value', 'E: The value "XY" can''t be evaluated into type GUID. | Evaluate:Argument');
+        Observer.Expect('Validate', 'E: The value "XY" can''t be evaluated into type GUID. | Evaluate:Argument');
+#else
+        Observer.Expect('SetRange', 'E: Invalid Conversion. Source: NavVariant, Destination: NavGuid. | Argument');
+        Observer.Expect('SetFilter', 'E: Invalid Conversion. Source: NavVariant, Destination: NavGuid. | Argument');
+        Observer.Expect('Assign', 'E: Invalid Conversion. Source: NavVariant, Destination: NavGuid. | Argument');
+        Observer.Expect('Value', 'E: Invalid Conversion. Source: NavVariant, Destination: NavGuid. | Argument');
+        Observer.Expect('Validate', 'E: Invalid Conversion. Source: NavVariant, Destination: NavGuid. | Argument');
+#endif
+        Observer.Verify();
+    end;
+
+    [TryFunction]
+    local procedure TryLiteral_Empty(var F: FieldRef; var Source: FieldRef; Row: Record "ALT Universal"; V: Variant; M: Text)
+    begin
+        case M of
+            'SetRange':
+                F.SetRange('');
+            'SetFilter':
+                F.SetFilter('%1', '');
+            'Assign':
+                F.Value := '';
+            'Value':
+                F.Value('');
+            'Validate':
+                F.Validate('');
+        end;
+    end;
+
+    [TryFunction]
+    local procedure TryLabel_Empty(var F: FieldRef; var Source: FieldRef; Row: Record "ALT Universal"; V: Variant; M: Text)
+    var
+        Lbl: Label '', Locked = true;
+    begin
+        case M of
+            'SetRange':
+                F.SetRange(Lbl);
+            'SetFilter':
+                F.SetFilter('%1', Lbl);
+            'Assign':
+                F.Value := Lbl;
+            'Value':
+                F.Value(Lbl);
+            'Validate':
+                F.Validate(Lbl);
+        end;
+    end;
+
+    [TryFunction]
+    local procedure TryFunction_Empty(var F: FieldRef; var Source: FieldRef; Row: Record "ALT Universal"; V: Variant; M: Text)
+    begin
+        case M of
+            'SetRange':
+                F.SetRange(Same(''));
+            'SetFilter':
+                F.SetFilter('%1', Same(''));
+            'Assign':
+                F.Value := Same('');
+            'Value':
+                F.Value(Same(''));
+            'Validate':
+                F.Validate(Same(''));
+        end;
+    end;
+
+    [TryFunction]
+    local procedure TryField_Empty(var F: FieldRef; var Source: FieldRef; Row: Record "ALT Universal"; V: Variant; M: Text)
+    begin
+        case M of
+            'SetRange':
+                F.SetRange(Row."Text Field");
+            'SetFilter':
+                F.SetFilter('%1', Row."Text Field");
+            'Assign':
+                F.Value := Row."Text Field";
+            'Value':
+                F.Value(Row."Text Field");
+            'Validate':
+                F.Validate(Row."Text Field");
+        end;
+    end;
+
+    [TryFunction]
+    local procedure TryFieldRefValue_Empty(var F: FieldRef; var Source: FieldRef; Row: Record "ALT Universal"; V: Variant; M: Text)
+    begin
+        case M of
+            'SetRange':
+                F.SetRange(Source.Value);
+            'SetFilter':
+                F.SetFilter('%1', Source.Value);
+            'Assign':
+                F.Value := Source.Value;
+            'Value':
+                F.Value(Source.Value);
+            'Validate':
+                F.Validate(Source.Value);
+        end;
+    end;
+
+    [TryFunction]
+    local procedure TryVariant_Empty(var F: FieldRef; var Source: FieldRef; Row: Record "ALT Universal"; V: Variant; M: Text)
+    begin
+        case M of
+            'SetRange':
+                F.SetRange(V);
+            'SetFilter':
+                F.SetFilter('%1', V);
+            'Assign':
+                F.Value := V;
+            'Value':
+                F.Value(V);
+            'Validate':
+                F.Validate(V);
+        end;
+    end;
+
+    [Test]
+    procedure TextInto_Guid_Literal_Empty()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "ALT Universal";
+        Rec: RecordRef;
+        F: FieldRef;
+        Source: FieldRef;
+        V: Variant;
+        Null: Guid;
+        Ok: Boolean;
+    begin
+        Initialize();
+        Row."Text Field" := '';
+        V := Row."Text Field";
+        Rec.GetTable(Row);
+        Source := Rec.Field(6);
+        F := Rec.Field(12);
+        F.SetRange();
+        F.Value := Null;
+        ClearLastError();
+        Ok := TryLiteral_Empty(F, Source, Row, V, 'SetRange');
+        Observer.Observe('SetRange', Cells.Outcome(F, 'f', Ok));
+        F.SetRange();
+        F.Value := Null;
+        ClearLastError();
+        Ok := TryLiteral_Empty(F, Source, Row, V, 'SetFilter');
+        Observer.Observe('SetFilter', Cells.Outcome(F, 'f', Ok));
+        F.SetRange();
+        F.Value := Null;
+        ClearLastError();
+        Ok := TryLiteral_Empty(F, Source, Row, V, 'Assign');
+        Observer.Observe('Assign', Cells.Outcome(F, 'v', Ok));
+        F.SetRange();
+        F.Value := Null;
+        ClearLastError();
+        Ok := TryLiteral_Empty(F, Source, Row, V, 'Value');
+        Observer.Observe('Value', Cells.Outcome(F, 'v', Ok));
+        F.SetRange();
+        F.Value := Null;
+        ClearLastError();
+        Ok := TryLiteral_Empty(F, Source, Row, V, 'Validate');
+        Observer.Observe('Validate', Cells.Outcome(F, 'v', Ok));
+        Observer.Expect('SetRange', 'E: Invalid format of GUID string. The correct format of the GUID string is: CDEF7890-ABCD-0123-1234-567890ABCDEF where 0-9, A-F symbolizes hexadecimal digits. | InvalidGuidFormat');
+        Observer.Expect('SetFilter', 'E: Invalid format of GUID string. The correct format of the GUID string is: CDEF7890-ABCD-0123-1234-567890ABCDEF where 0-9, A-F symbolizes hexadecimal digits. | InvalidGuidFormat');
+        Observer.Expect('Assign', 'E: Invalid format of GUID string. The correct format of the GUID string is: CDEF7890-ABCD-0123-1234-567890ABCDEF where 0-9, A-F symbolizes hexadecimal digits. | InvalidGuidFormat');
+        Observer.Expect('Value', 'E: Invalid format of GUID string. The correct format of the GUID string is: CDEF7890-ABCD-0123-1234-567890ABCDEF where 0-9, A-F symbolizes hexadecimal digits. | InvalidGuidFormat');
+        Observer.Expect('Validate', 'E: Invalid format of GUID string. The correct format of the GUID string is: CDEF7890-ABCD-0123-1234-567890ABCDEF where 0-9, A-F symbolizes hexadecimal digits. | InvalidGuidFormat');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure TextInto_Guid_Label_Empty()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "ALT Universal";
+        Rec: RecordRef;
+        F: FieldRef;
+        Source: FieldRef;
+        V: Variant;
+        Null: Guid;
+        Ok: Boolean;
+    begin
+        Initialize();
+        Row."Text Field" := '';
+        V := Row."Text Field";
+        Rec.GetTable(Row);
+        Source := Rec.Field(6);
+        F := Rec.Field(12);
+        F.SetRange();
+        F.Value := Null;
+        ClearLastError();
+        Ok := TryLabel_Empty(F, Source, Row, V, 'SetRange');
+        Observer.Observe('SetRange', Cells.Outcome(F, 'f', Ok));
+        F.SetRange();
+        F.Value := Null;
+        ClearLastError();
+        Ok := TryLabel_Empty(F, Source, Row, V, 'SetFilter');
+        Observer.Observe('SetFilter', Cells.Outcome(F, 'f', Ok));
+        F.SetRange();
+        F.Value := Null;
+        ClearLastError();
+        Ok := TryLabel_Empty(F, Source, Row, V, 'Assign');
+        Observer.Observe('Assign', Cells.Outcome(F, 'v', Ok));
+        F.SetRange();
+        F.Value := Null;
+        ClearLastError();
+        Ok := TryLabel_Empty(F, Source, Row, V, 'Value');
+        Observer.Observe('Value', Cells.Outcome(F, 'v', Ok));
+        F.SetRange();
+        F.Value := Null;
+        ClearLastError();
+        Ok := TryLabel_Empty(F, Source, Row, V, 'Validate');
+        Observer.Observe('Validate', Cells.Outcome(F, 'v', Ok));
+        Observer.Expect('SetRange', 'E: Invalid format of GUID string. The correct format of the GUID string is: CDEF7890-ABCD-0123-1234-567890ABCDEF where 0-9, A-F symbolizes hexadecimal digits. | InvalidGuidFormat');
+        Observer.Expect('SetFilter', 'E: Invalid format of GUID string. The correct format of the GUID string is: CDEF7890-ABCD-0123-1234-567890ABCDEF where 0-9, A-F symbolizes hexadecimal digits. | InvalidGuidFormat');
+        Observer.Expect('Assign', 'E: Invalid format of GUID string. The correct format of the GUID string is: CDEF7890-ABCD-0123-1234-567890ABCDEF where 0-9, A-F symbolizes hexadecimal digits. | InvalidGuidFormat');
+        Observer.Expect('Value', 'E: Invalid format of GUID string. The correct format of the GUID string is: CDEF7890-ABCD-0123-1234-567890ABCDEF where 0-9, A-F symbolizes hexadecimal digits. | InvalidGuidFormat');
+        Observer.Expect('Validate', 'E: Invalid format of GUID string. The correct format of the GUID string is: CDEF7890-ABCD-0123-1234-567890ABCDEF where 0-9, A-F symbolizes hexadecimal digits. | InvalidGuidFormat');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure TextInto_Guid_Function_Empty()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "ALT Universal";
+        Rec: RecordRef;
+        F: FieldRef;
+        Source: FieldRef;
+        V: Variant;
+        Null: Guid;
+        Ok: Boolean;
+    begin
+        Initialize();
+        Row."Text Field" := '';
+        V := Row."Text Field";
+        Rec.GetTable(Row);
+        Source := Rec.Field(6);
+        F := Rec.Field(12);
+        F.SetRange();
+        F.Value := Null;
+        ClearLastError();
+        Ok := TryFunction_Empty(F, Source, Row, V, 'SetRange');
+        Observer.Observe('SetRange', Cells.Outcome(F, 'f', Ok));
+        F.SetRange();
+        F.Value := Null;
+        ClearLastError();
+        Ok := TryFunction_Empty(F, Source, Row, V, 'SetFilter');
+        Observer.Observe('SetFilter', Cells.Outcome(F, 'f', Ok));
+        F.SetRange();
+        F.Value := Null;
+        ClearLastError();
+        Ok := TryFunction_Empty(F, Source, Row, V, 'Assign');
+        Observer.Observe('Assign', Cells.Outcome(F, 'v', Ok));
+        F.SetRange();
+        F.Value := Null;
+        ClearLastError();
+        Ok := TryFunction_Empty(F, Source, Row, V, 'Value');
+        Observer.Observe('Value', Cells.Outcome(F, 'v', Ok));
+        F.SetRange();
+        F.Value := Null;
+        ClearLastError();
+        Ok := TryFunction_Empty(F, Source, Row, V, 'Validate');
+        Observer.Observe('Validate', Cells.Outcome(F, 'v', Ok));
+        Observer.Expect('SetRange', 'E: Invalid format of GUID string. The correct format of the GUID string is: CDEF7890-ABCD-0123-1234-567890ABCDEF where 0-9, A-F symbolizes hexadecimal digits. | InvalidGuidFormat');
+        Observer.Expect('SetFilter', 'E: Invalid format of GUID string. The correct format of the GUID string is: CDEF7890-ABCD-0123-1234-567890ABCDEF where 0-9, A-F symbolizes hexadecimal digits. | InvalidGuidFormat');
+        Observer.Expect('Assign', 'E: Invalid format of GUID string. The correct format of the GUID string is: CDEF7890-ABCD-0123-1234-567890ABCDEF where 0-9, A-F symbolizes hexadecimal digits. | InvalidGuidFormat');
+        Observer.Expect('Value', 'E: Invalid format of GUID string. The correct format of the GUID string is: CDEF7890-ABCD-0123-1234-567890ABCDEF where 0-9, A-F symbolizes hexadecimal digits. | InvalidGuidFormat');
+        Observer.Expect('Validate', 'E: Invalid format of GUID string. The correct format of the GUID string is: CDEF7890-ABCD-0123-1234-567890ABCDEF where 0-9, A-F symbolizes hexadecimal digits. | InvalidGuidFormat');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure TextInto_Guid_Field_Empty()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "ALT Universal";
+        Rec: RecordRef;
+        F: FieldRef;
+        Source: FieldRef;
+        V: Variant;
+        Null: Guid;
+        Ok: Boolean;
+    begin
+        Initialize();
+        Row."Text Field" := '';
+        V := Row."Text Field";
+        Rec.GetTable(Row);
+        Source := Rec.Field(6);
+        F := Rec.Field(12);
+        F.SetRange();
+        F.Value := Null;
+        ClearLastError();
+        Ok := TryField_Empty(F, Source, Row, V, 'SetRange');
+        Observer.Observe('SetRange', Cells.Outcome(F, 'f', Ok));
+        F.SetRange();
+        F.Value := Null;
+        ClearLastError();
+        Ok := TryField_Empty(F, Source, Row, V, 'SetFilter');
+        Observer.Observe('SetFilter', Cells.Outcome(F, 'f', Ok));
+        F.SetRange();
+        F.Value := Null;
+        ClearLastError();
+        Ok := TryField_Empty(F, Source, Row, V, 'Assign');
+        Observer.Observe('Assign', Cells.Outcome(F, 'v', Ok));
+        F.SetRange();
+        F.Value := Null;
+        ClearLastError();
+        Ok := TryField_Empty(F, Source, Row, V, 'Value');
+        Observer.Observe('Value', Cells.Outcome(F, 'v', Ok));
+        F.SetRange();
+        F.Value := Null;
+        ClearLastError();
+        Ok := TryField_Empty(F, Source, Row, V, 'Validate');
+        Observer.Observe('Validate', Cells.Outcome(F, 'v', Ok));
+        Observer.Expect('SetRange', 'E: Invalid format of GUID string. The correct format of the GUID string is: CDEF7890-ABCD-0123-1234-567890ABCDEF where 0-9, A-F symbolizes hexadecimal digits. | InvalidGuidFormat');
+        Observer.Expect('SetFilter', 'E: Invalid format of GUID string. The correct format of the GUID string is: CDEF7890-ABCD-0123-1234-567890ABCDEF where 0-9, A-F symbolizes hexadecimal digits. | InvalidGuidFormat');
+        Observer.Expect('Assign', 'E: Invalid format of GUID string. The correct format of the GUID string is: CDEF7890-ABCD-0123-1234-567890ABCDEF where 0-9, A-F symbolizes hexadecimal digits. | InvalidGuidFormat');
+        Observer.Expect('Value', 'E: Invalid format of GUID string. The correct format of the GUID string is: CDEF7890-ABCD-0123-1234-567890ABCDEF where 0-9, A-F symbolizes hexadecimal digits. | InvalidGuidFormat');
+        Observer.Expect('Validate', 'E: Invalid format of GUID string. The correct format of the GUID string is: CDEF7890-ABCD-0123-1234-567890ABCDEF where 0-9, A-F symbolizes hexadecimal digits. | InvalidGuidFormat');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure TextInto_Guid_FieldRefValue_Empty()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "ALT Universal";
+        Rec: RecordRef;
+        F: FieldRef;
+        Source: FieldRef;
+        V: Variant;
+        Null: Guid;
+        Ok: Boolean;
+    begin
+        Initialize();
+        Row."Text Field" := '';
+        V := Row."Text Field";
+        Rec.GetTable(Row);
+        Source := Rec.Field(6);
+        F := Rec.Field(12);
+        F.SetRange();
+        F.Value := Null;
+        ClearLastError();
+        Ok := TryFieldRefValue_Empty(F, Source, Row, V, 'SetRange');
+        Observer.Observe('SetRange', Cells.Outcome(F, 'f', Ok));
+        F.SetRange();
+        F.Value := Null;
+        ClearLastError();
+        Ok := TryFieldRefValue_Empty(F, Source, Row, V, 'SetFilter');
+        Observer.Observe('SetFilter', Cells.Outcome(F, 'f', Ok));
+        F.SetRange();
+        F.Value := Null;
+        ClearLastError();
+        Ok := TryFieldRefValue_Empty(F, Source, Row, V, 'Assign');
+        Observer.Observe('Assign', Cells.Outcome(F, 'v', Ok));
+        F.SetRange();
+        F.Value := Null;
+        ClearLastError();
+        Ok := TryFieldRefValue_Empty(F, Source, Row, V, 'Value');
+        Observer.Observe('Value', Cells.Outcome(F, 'v', Ok));
+        F.SetRange();
+        F.Value := Null;
+        ClearLastError();
+        Ok := TryFieldRefValue_Empty(F, Source, Row, V, 'Validate');
+        Observer.Observe('Validate', Cells.Outcome(F, 'v', Ok));
+        Observer.Expect('SetRange', 'E: Invalid format of GUID string. The correct format of the GUID string is: CDEF7890-ABCD-0123-1234-567890ABCDEF where 0-9, A-F symbolizes hexadecimal digits. | InvalidGuidFormat');
+        Observer.Expect('SetFilter', 'E: Invalid format of GUID string. The correct format of the GUID string is: CDEF7890-ABCD-0123-1234-567890ABCDEF where 0-9, A-F symbolizes hexadecimal digits. | InvalidGuidFormat');
+        Observer.Expect('Assign', 'E: Invalid format of GUID string. The correct format of the GUID string is: CDEF7890-ABCD-0123-1234-567890ABCDEF where 0-9, A-F symbolizes hexadecimal digits. | InvalidGuidFormat');
+        Observer.Expect('Value', 'E: Invalid format of GUID string. The correct format of the GUID string is: CDEF7890-ABCD-0123-1234-567890ABCDEF where 0-9, A-F symbolizes hexadecimal digits. | InvalidGuidFormat');
+        Observer.Expect('Validate', 'E: Invalid format of GUID string. The correct format of the GUID string is: CDEF7890-ABCD-0123-1234-567890ABCDEF where 0-9, A-F symbolizes hexadecimal digits. | InvalidGuidFormat');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure TextInto_Guid_Variant_Empty()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "ALT Universal";
+        Rec: RecordRef;
+        F: FieldRef;
+        Source: FieldRef;
+        V: Variant;
+        Null: Guid;
+        Ok: Boolean;
+    begin
+        Initialize();
+        Row."Text Field" := '';
+        V := Row."Text Field";
+        Rec.GetTable(Row);
+        Source := Rec.Field(6);
+        F := Rec.Field(12);
+        F.SetRange();
+        F.Value := Null;
+        ClearLastError();
+        Ok := TryVariant_Empty(F, Source, Row, V, 'SetRange');
+        Observer.Observe('SetRange', Cells.Outcome(F, 'f', Ok));
+        F.SetRange();
+        F.Value := Null;
+        ClearLastError();
+        Ok := TryVariant_Empty(F, Source, Row, V, 'SetFilter');
+        Observer.Observe('SetFilter', Cells.Outcome(F, 'f', Ok));
+        F.SetRange();
+        F.Value := Null;
+        ClearLastError();
+        Ok := TryVariant_Empty(F, Source, Row, V, 'Assign');
+        Observer.Observe('Assign', Cells.Outcome(F, 'v', Ok));
+        F.SetRange();
+        F.Value := Null;
+        ClearLastError();
+        Ok := TryVariant_Empty(F, Source, Row, V, 'Value');
+        Observer.Observe('Value', Cells.Outcome(F, 'v', Ok));
+        F.SetRange();
+        F.Value := Null;
+        ClearLastError();
+        Ok := TryVariant_Empty(F, Source, Row, V, 'Validate');
+        Observer.Observe('Validate', Cells.Outcome(F, 'v', Ok));
+#if BC28PLUS // BC 27.5 raises other error texts
+        Observer.Expect('SetRange', 'E: The value "" can''t be evaluated into type GUID. | Evaluate:Argument');
+        Observer.Expect('SetFilter', 'E: The value "" can''t be evaluated into type GUID. | Evaluate:Argument');
+        Observer.Expect('Assign', 'E: The value "" can''t be evaluated into type GUID. | Evaluate:Argument');
+        Observer.Expect('Value', 'E: The value "" can''t be evaluated into type GUID. | Evaluate:Argument');
+        Observer.Expect('Validate', 'E: The value "" can''t be evaluated into type GUID. | Evaluate:Argument');
+#else
+        Observer.Expect('SetRange', 'E: Invalid Conversion. Source: NavVariant, Destination: NavGuid. | Argument');
+        Observer.Expect('SetFilter', 'E: Invalid Conversion. Source: NavVariant, Destination: NavGuid. | Argument');
+        Observer.Expect('Assign', 'E: Invalid Conversion. Source: NavVariant, Destination: NavGuid. | Argument');
+        Observer.Expect('Value', 'E: Invalid Conversion. Source: NavVariant, Destination: NavGuid. | Argument');
+        Observer.Expect('Validate', 'E: Invalid Conversion. Source: NavVariant, Destination: NavGuid. | Argument');
+#endif
+        Observer.Verify();
+    end;
+}
