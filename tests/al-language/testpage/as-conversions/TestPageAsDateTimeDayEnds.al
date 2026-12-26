@@ -52,6 +52,9 @@ codeunit 69656 "LT ADS Time Tests"
     procedure TestField_AsDateTime_TimeAtDayEnds_ResultPerValue()
     begin
         P.OpenView();
+        Observer.Observe('TimeMidnight|value', P.TimeMidnight.Value());
+        Observer.Observe('TimeEarly|value', P.TimeEarly.Value());
+        Observer.Observe('TimeLate|value', P.TimeLate.Value());
         Read('TimeMidnight');
         Read('TimeEarly');
         Read('TimeLate');
