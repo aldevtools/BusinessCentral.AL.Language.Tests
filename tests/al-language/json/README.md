@@ -5,7 +5,7 @@ JsonObject, JsonArray, JsonToken and JsonValue.
 ## Topics
 
 - (area folder itself): 33 AL files that are about the area as a whole or were not given a topic yet.
-- `json/`: the JSON types (33 AL files).
+- `json/`: the JSON types (34 AL files).
 
 A new topic gets a line here in the same pull request (standing rule 8 in CONTRIBUTING.md).
 
