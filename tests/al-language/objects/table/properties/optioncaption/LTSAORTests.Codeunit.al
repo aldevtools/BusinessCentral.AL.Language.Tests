@@ -212,7 +212,7 @@ codeunit 88945 "LT SA OR Tests"
             Currency.Delete();
     end;
 
-    // The BC 27.5 test runner commits what a test leaves (autoformat/PWAutoFormatTypes.al RestoreSetup), so every test puts the setup back.
+    // The BC 27.5 test runner commits what a test leaves (datatypes/system/format/PWAutoFormatTypes.al RestoreSetup), so every test puts the setup back.
     local procedure RestoreSetup()
     var
         GLSetup: Record "General Ledger Setup";

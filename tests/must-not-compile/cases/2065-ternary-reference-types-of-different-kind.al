@@ -2,7 +2,7 @@
 // @expect AL0122 | Cannot implicitly convert type 'Interface "MNC QW Tern I"' to 'Codeunit "MNC QW Tern Impl"'. Use an explicit conversion or change the type.
 // @expect AL0122 | Cannot implicitly convert type 'List of [Text]' to 'List of [Integer]'. Use an explicit conversion or change the type.
 // Writer QW (corpus issue 685): branches of two record types, a codeunit and an interface it implements, and two List types do not compile.
-// The same type on both sides compiles (QW_Ternary_ReferenceTypeBranches in tests/al-language/types/TestTernaryContracts.al).
+// The same type on both sides compiles (QW_Ternary_ReferenceTypeBranches in tests/al-language/language/types/TestTernaryContracts.al).
 table 52065 "MNC QW Tern A"
 {
     fields

@@ -2,7 +2,7 @@
 // namespace LT.SN.Alpha of AL Language XApp A (tests/al-language-xapp-a/SnXaShared.al) and 77151 in namespace LT.SN.Beta of AL Language
 // XApp B (tests/al-language-xapp-b/SnXbShared.al). This file has neither a namespace nor a `using`: AL0275, the name is
 // ambiguous.
-// The tests that compile: tests/al-language/events/subscriber-namespace/ (al-runner issue 8171).
+// The tests that compile: tests/al-language/language/namespaces/general/ (al-runner issue 8171).
 // @depends AL Language XApp A,AL Language XApp B,Base Application,System Application
 // @expect AL0275 | '"LT SN Shared"' is an ambiguous reference between
 

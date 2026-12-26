@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/properties/devenv-columnfilter-property
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160); table "LT QAW Line" (75081, queries/read-lifecycle/QueryAggregatedWriteInLoop.al);
+// Fixtures used: Probe Observer (codeunit 69160); table "LT QAW Line" (75081, objects/query/properties/orderby/QueryAggregatedWriteInLoop.al);
 //   ALT Parent (60004), ALT Child (60005); own queries 75098-75101 and 71222-71228, test codeunit 75102
 // local object: the ColumnFilter and DataItemTableFilter properties of the queries are what is under test
 // Probe (observe only): al-runner issue 5199. TestQueryColumnFilter.al pins the rows of a query with a static ColumnFilter. This probe asks what

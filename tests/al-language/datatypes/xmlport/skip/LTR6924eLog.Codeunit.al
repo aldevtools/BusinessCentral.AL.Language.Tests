@@ -12,7 +12,7 @@
 //   empty leaf of the inner TaxScheme is written as <cbc:ID />; the container's own text, set by OnAfterGetRecord, is written after its
 //   last child element, before its end tag (</cac:TaxScheme>own</cac:TaxCategory>).
 // Neighbours: streams/Y72XpEInvoiceShapes.al (TaxCategory of leaves only, containers with triggers),
-//   xmlports/shapes-properties/Y60XpContainerSkip.al (a container two levels below a table element).
+//   datatypes/xmlport/skip/Y60XpContainerSkip.al (a container two levels below a table element).
 // BC versions: all (CI)
 
 xmlport 95341 "LT R6924e Tax Tree"
