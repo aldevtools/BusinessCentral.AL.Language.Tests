@@ -214,6 +214,77 @@ codeunit 61279 "LT File Seek Probe"
         Cleanup('fs-seek-g.bin');
     end;
 
+    // A shorter OutStream write after Seek(0) overwrites the start and keeps the old tail; CreateOutStream with no
+    // write keeps the content and the length.
+    [Test]
+    procedure SeekShorterOutStreamWrites()
+    var
+        F: File;
+        O, O2: OutStream;
+        H: Text;
+        L: Integer;
+    begin
+        F.Create('fs-seek-h.bin');
+        F.CreateOutStream(O);
+        O.Write('ABCDEFGH');
+        F.Seek(0);
+        F.CreateOutStream(O);
+        O.Write('XY');
+        if F.Len() <> 9 then
+            Error('h Len %1', F.Len());
+        F.Close();
+        FileHex('fs-seek-h.bin', H, L);
+        if H <> '585900444546474800' then
+            Error('h bytes %1 len %2', H, L);
+
+        F.Create('fs-seek-i.bin');
+        F.CreateOutStream(O);
+        O.Write('ABCDEFGH');
+        F.Close();
+        F.WriteMode(true);
+        F.Open('fs-seek-i.bin');
+        F.Seek(0);
+        F.CreateOutStream(O2);
+        O2.Write('XY');
+        if F.Len() <> 9 then
+            Error('i Len %1', F.Len());
+        F.Close();
+        F.WriteMode(false);
+        FileHex('fs-seek-i.bin', H, L);
+        if H <> '585900444546474800' then
+            Error('i bytes %1 len %2', H, L);
+
+        F.Create('fs-seek-j.bin');
+        F.Seek(0);
+        F.CreateOutStream(O);
+        O.Write('ABCD');
+        F.CreateOutStream(O2);
+        O2.Write('E');
+        if F.Len() <> 5 then
+            Error('j Len %1', F.Len());
+        F.Close();
+        FileHex('fs-seek-j.bin', H, L);
+        if H <> '4500434400' then
+            Error('j bytes %1 len %2', H, L);
+
+        F.Create('fs-seek-k.bin');
+        F.CreateOutStream(O);
+        O.Write('ABCDEFGH');
+        F.Seek(0);
+        F.CreateOutStream(O2);
+        if F.Len() <> 9 then
+            Error('k Len %1', F.Len());
+        F.Close();
+        FileHex('fs-seek-k.bin', H, L);
+        if H <> '414243444546474800' then
+            Error('k bytes %1 len %2', H, L);
+
+        Cleanup('fs-seek-h.bin');
+        Cleanup('fs-seek-i.bin');
+        Cleanup('fs-seek-j.bin');
+        Cleanup('fs-seek-k.bin');
+    end;
+
     // Seek to or past the end keeps the length, a negative Seek raises StreamIO:IO, and a Seek after Close raises
     // FileNotOpened, for a text-mode Create.
     [Test]
