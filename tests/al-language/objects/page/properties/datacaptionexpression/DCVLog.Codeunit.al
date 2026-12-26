@@ -5,18 +5,30 @@
 //   Page.RunModal(Id, Rec) and a ModalPageHandler. How often does the expression run before the handler, on which row, and does that depend on (1) the
 //   VALUES in the handed record and (2) facts of the page that have nothing to do with the caption? DCGLog.Codeunit.al and DCWLog.Codeunit.al measure
 //   only a handed record without values and pages without control, action or row triggers.
-// Cells: the test name is Page_Rows_Record_Run.
+// Cells: the scenario in the test name is Page, Rows, Record, Run.
 //   Page: Plain (OnOpenPage only), Ctl (OnValidate, OnLookup, an action whose Visible is a page variable), RowTrig (OnAfterGetRecord,
 //     OnAfterGetCurrRecord, OnNewRecord), Props (AutoSplitKey, SaveValues), OpenVars (OnOpenPage assigns the global that the expression assigns, sets a
 //     filter in filter group 2 and calls CurrPage.Update(false)), Ext (a page extension with OnOpenPage, OnAfterGetCurrRecord, a control and an
 //     action), RecProc (the expression is a procedure of the source table), All (Ctl, RowTrig, AutoSplitKey, OpenVars and RecProc together).
 //   Rows of the view: NoRow, OneRow, ThreeRows; two SetRange filters. Record: Fresh (filters only), First or Last (a row of the view, as Insert or
 //     FindLast leaves it), Outside (a row that the filters exclude). Every page but Props has DelayedInsert and no SaveValues.
-//   Close at the end of the name: the handler only calls Close() and reads nothing.
+//   Close at the end of the scenario: the handler only calls Close() and reads nothing. A modal handler never calls Close(): it returns.
+//   End of the name: how often the expression ran before the handler, and on which row (1 to 3, or blank) it ran first.
 // Log: O = OnOpenPage, E:<line>;e = start and end of the expression with the Line No. of Rec, R:<line> = OnAfterGetRecord, C:<line> =
 //   OnAfterGetCurrRecord, W = OnNewRecord, XO and XC = the triggers of the page extension, H = the handler starts, c = after its Caption() call,
 //   r = after its control reads, z = after Close(). 'shown' = what the handler read; 'rec' = the test's record after the open.
-// Results: still measuring (every test ends with Observer.Finish until the values of BC are in).
+// Results on BC 27.5, 28.5 and 29.0, the same values on all three, for the 81 Page.Run cells:
+//   Without row triggers (Plain, Ctl, Props, OpenVars, RecProc) the expression runs once for each row of the view, in the order in which
+//     the page reads the rows. The values in the handed record decide only that order: a record without values or on the first row reads
+//     1, 2, 3. A record on the last row, or outside the filters with a key after the view, reads 3, 2, 1, and the page stands on row 3.
+//   A view without rows: twice, on the blank row.
+//   Control and action triggers, AutoSplitKey, SaveValues, DelayedInsert, an OnOpenPage that assigns, filters and calls
+//     CurrPage.Update(false), and an expression in the table change nothing.
+//   With row triggers (RowTrig, All) it runs after each OnAfterGetRecord (when three rows were read, the page then reads the current row twice
+//     more and the expression runs after the second of these reads), and once more after OnAfterGetCurrRecord.
+//     An OnAfterGetCurrRecord in a page extension (Ext) also adds an evaluation before and after it.
+//   The control reads and Close() of the handler run it no more. Page.Run leaves the record of the caller as it was.
+// The 18 Page.RunModal cells are not measured yet (they end with Observer.Finish).
 // Not measured: a Trap, a run through a page variable, marks, a temporary record, an expression that raises an error, other page types.
 // BC versions: 27.5, 28.5, 29.0
 
@@ -618,21 +630,25 @@ codeunit 84214 "DCV Tests"
 
     [Test]
     [HandlerFunctions('ReadPlain')]
-    procedure Plain_NoRow_Fresh_Run()
-    // CLAIM: how often the caption expression runs and on which row when Page.Run opens a page with OnOpenPage only with a record variable with filters only, over no row.
+    procedure Page_DataCaptionExpression_PlainNoRowFreshRun_Runs2FromBlankRow()
+    // CLAIM: the caption expression runs 2 times before the handler, on the blank row, and not again, when Page.Run opens a page with OnOpenPage only, handed a record variable with filters only, over no row.
     var
         Row: Record "DCV Row";
     begin
         Prepare('B0', 'Fresh', Row);
         Page.Run(Page::"DCV WS Plain", Row);
         Facts(Row);
-        Observer.Finish();
+        Observer.Expect('log', 'O;E:0;e;E:0;e;H;c;r;z;');
+        Observer.Expect('shown', 'cap=DCV Plain - Title B0 g=cap-ran line=0 name=');
+        Observer.Expect('rec', '/0/Template: T, Batch: B0');
+        Observer.Expect('rows', '0');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('MReadPlain')]
-    procedure Plain_NoRow_Fresh_RunModal()
-    // CLAIM: how often the caption expression runs and on which row when Page.RunModal opens a page with OnOpenPage only with a record variable with filters only, over no row.
+    procedure Page_DataCaptionExpression_PlainNoRowFreshRunModal()
+    // CLAIM: the caption expression runs (how often and on which row: not measured yet), when Page.RunModal opens a page with OnOpenPage only, handed a record variable with filters only, over no row; the handler returns without Close().
     var
         Row: Record "DCV Row";
     begin
@@ -644,21 +660,25 @@ codeunit 84214 "DCV Tests"
 
     [Test]
     [HandlerFunctions('ReadPlain')]
-    procedure Plain_NoRow_Outside_Run()
-    // CLAIM: how often the caption expression runs and on which row when Page.Run opens a page with OnOpenPage only with a row that the filters exclude, over no row.
+    procedure Page_DataCaptionExpression_PlainNoRowOutsideRun_Runs2FromBlankRow()
+    // CLAIM: the caption expression runs 2 times before the handler, on the blank row, and not again, when Page.Run opens a page with OnOpenPage only, handed a row that the filters exclude, over no row.
     var
         Row: Record "DCV Row";
     begin
         Prepare('B0', 'Outside', Row);
         Page.Run(Page::"DCV WS Plain", Row);
         Facts(Row);
-        Observer.Finish();
+        Observer.Expect('log', 'O;E:0;e;E:0;e;H;c;r;z;');
+        Observer.Expect('shown', 'cap=DCV Plain - Title B0 g=cap-ran line=0 name=');
+        Observer.Expect('rec', 'B9/90000/Template: T, Batch: B0');
+        Observer.Expect('rows', '0');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('MReadPlain')]
-    procedure Plain_NoRow_Outside_RunModal()
-    // CLAIM: how often the caption expression runs and on which row when Page.RunModal opens a page with OnOpenPage only with a row that the filters exclude, over no row.
+    procedure Page_DataCaptionExpression_PlainNoRowOutsideRunModal()
+    // CLAIM: the caption expression runs (how often and on which row: not measured yet), when Page.RunModal opens a page with OnOpenPage only, handed a row that the filters exclude, over no row; the handler returns without Close().
     var
         Row: Record "DCV Row";
     begin
@@ -670,34 +690,42 @@ codeunit 84214 "DCV Tests"
 
     [Test]
     [HandlerFunctions('ClosePlain')]
-    procedure Plain_NoRow_Outside_Run_Close()
-    // CLAIM: how often the caption expression runs and on which row when Page.Run opens a page with OnOpenPage only with a row that the filters exclude, over no row; the handler only closes the page.
+    procedure Page_DataCaptionExpression_PlainNoRowOutsideRunClose_Runs2FromBlankRow()
+    // CLAIM: the caption expression runs 2 times before the handler, on the blank row, and not again, when Page.Run opens a page with OnOpenPage only, handed a row that the filters exclude, over no row; the handler only closes the page.
     var
         Row: Record "DCV Row";
     begin
         Prepare('B0', 'Outside', Row);
         Page.Run(Page::"DCV WS Plain", Row);
         Facts(Row);
-        Observer.Finish();
+        Observer.Expect('log', 'O;E:0;e;E:0;e;H;z;');
+        Observer.Expect('shown', '');
+        Observer.Expect('rec', 'B9/90000/Template: T, Batch: B0');
+        Observer.Expect('rows', '0');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('ReadPlain')]
-    procedure Plain_OneRow_Fresh_Run()
-    // CLAIM: how often the caption expression runs and on which row when Page.Run opens a page with OnOpenPage only with a record variable with filters only, over one row.
+    procedure Page_DataCaptionExpression_PlainOneRowFreshRun_Runs1FromRow1()
+    // CLAIM: the caption expression runs 1 time before the handler, on row 1, and not again, when Page.Run opens a page with OnOpenPage only, handed a record variable with filters only, over one row.
     var
         Row: Record "DCV Row";
     begin
         Prepare('B1', 'Fresh', Row);
         Page.Run(Page::"DCV WS Plain", Row);
         Facts(Row);
-        Observer.Finish();
+        Observer.Expect('log', 'O;E:10000;e;H;c;r;z;');
+        Observer.Expect('shown', 'cap=DCV Plain - Title B1 g= line=10000 name=Name 1');
+        Observer.Expect('rec', '/0/Template: T, Batch: B1');
+        Observer.Expect('rows', '1');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('MReadPlain')]
-    procedure Plain_OneRow_Fresh_RunModal()
-    // CLAIM: how often the caption expression runs and on which row when Page.RunModal opens a page with OnOpenPage only with a record variable with filters only, over one row.
+    procedure Page_DataCaptionExpression_PlainOneRowFreshRunModal()
+    // CLAIM: the caption expression runs (how often and on which row: not measured yet), when Page.RunModal opens a page with OnOpenPage only, handed a record variable with filters only, over one row; the handler returns without Close().
     var
         Row: Record "DCV Row";
     begin
@@ -709,142 +737,29 @@ codeunit 84214 "DCV Tests"
 
     [Test]
     [HandlerFunctions('ReadPlain')]
-    procedure Plain_OneRow_Last_Run()
-    // CLAIM: how often the caption expression runs and on which row when Page.Run opens a page with OnOpenPage only with the last row of the view, over one row.
+    procedure Page_DataCaptionExpression_PlainOneRowLastRun_Runs1FromRow1()
+    // CLAIM: the caption expression runs 1 time before the handler, on row 1, and not again, when Page.Run opens a page with OnOpenPage only, handed the last row of the view, over one row.
     var
         Row: Record "DCV Row";
     begin
         Prepare('B1', 'Last', Row);
         Page.Run(Page::"DCV WS Plain", Row);
         Facts(Row);
-        Observer.Finish();
+        Observer.Expect('log', 'O;E:10000;e;H;c;r;z;');
+        Observer.Expect('shown', 'cap=DCV Plain - Title B1 g= line=10000 name=Name 1');
+        Observer.Expect('rec', 'B1/10000/Template: T, Batch: B1');
+        Observer.Expect('rows', '1');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('MReadPlain')]
-    procedure Plain_OneRow_Last_RunModal()
-    // CLAIM: how often the caption expression runs and on which row when Page.RunModal opens a page with OnOpenPage only with the last row of the view, over one row.
+    procedure Page_DataCaptionExpression_PlainOneRowLastRunModal()
+    // CLAIM: the caption expression runs (how often and on which row: not measured yet), when Page.RunModal opens a page with OnOpenPage only, handed the last row of the view, over one row; the handler returns without Close().
     var
         Row: Record "DCV Row";
     begin
         Prepare('B1', 'Last', Row);
-        Page.RunModal(Page::"DCV WS Plain", Row);
-        Facts(Row);
-        Observer.Finish();
-    end;
-
-    [Test]
-    [HandlerFunctions('ClosePlain')]
-    procedure Plain_OneRow_Last_Run_Close()
-    // CLAIM: how often the caption expression runs and on which row when Page.Run opens a page with OnOpenPage only with the last row of the view, over one row; the handler only closes the page.
-    var
-        Row: Record "DCV Row";
-    begin
-        Prepare('B1', 'Last', Row);
-        Page.Run(Page::"DCV WS Plain", Row);
-        Facts(Row);
-        Observer.Finish();
-    end;
-
-    [Test]
-    [HandlerFunctions('ReadPlain')]
-    procedure Plain_OneRow_Outside_Run()
-    // CLAIM: how often the caption expression runs and on which row when Page.Run opens a page with OnOpenPage only with a row that the filters exclude, over one row.
-    var
-        Row: Record "DCV Row";
-    begin
-        Prepare('B1', 'Outside', Row);
-        Page.Run(Page::"DCV WS Plain", Row);
-        Facts(Row);
-        Observer.Finish();
-    end;
-
-    [Test]
-    [HandlerFunctions('MReadPlain')]
-    procedure Plain_OneRow_Outside_RunModal()
-    // CLAIM: how often the caption expression runs and on which row when Page.RunModal opens a page with OnOpenPage only with a row that the filters exclude, over one row.
-    var
-        Row: Record "DCV Row";
-    begin
-        Prepare('B1', 'Outside', Row);
-        Page.RunModal(Page::"DCV WS Plain", Row);
-        Facts(Row);
-        Observer.Finish();
-    end;
-
-    [Test]
-    [HandlerFunctions('ReadPlain')]
-    procedure Plain_ThreeRows_Fresh_Run()
-    // CLAIM: how often the caption expression runs and on which row when Page.Run opens a page with OnOpenPage only with a record variable with filters only, over three rows.
-    var
-        Row: Record "DCV Row";
-    begin
-        Prepare('B3', 'Fresh', Row);
-        Page.Run(Page::"DCV WS Plain", Row);
-        Facts(Row);
-        Observer.Finish();
-    end;
-
-    [Test]
-    [HandlerFunctions('MReadPlain')]
-    procedure Plain_ThreeRows_Fresh_RunModal()
-    // CLAIM: how often the caption expression runs and on which row when Page.RunModal opens a page with OnOpenPage only with a record variable with filters only, over three rows.
-    var
-        Row: Record "DCV Row";
-    begin
-        Prepare('B3', 'Fresh', Row);
-        Page.RunModal(Page::"DCV WS Plain", Row);
-        Facts(Row);
-        Observer.Finish();
-    end;
-
-    [Test]
-    [HandlerFunctions('ReadPlain')]
-    procedure Plain_ThreeRows_First_Run()
-    // CLAIM: how often the caption expression runs and on which row when Page.Run opens a page with OnOpenPage only with the first row of the view, over three rows.
-    var
-        Row: Record "DCV Row";
-    begin
-        Prepare('B3', 'First', Row);
-        Page.Run(Page::"DCV WS Plain", Row);
-        Facts(Row);
-        Observer.Finish();
-    end;
-
-    [Test]
-    [HandlerFunctions('MReadPlain')]
-    procedure Plain_ThreeRows_First_RunModal()
-    // CLAIM: how often the caption expression runs and on which row when Page.RunModal opens a page with OnOpenPage only with the first row of the view, over three rows.
-    var
-        Row: Record "DCV Row";
-    begin
-        Prepare('B3', 'First', Row);
-        Page.RunModal(Page::"DCV WS Plain", Row);
-        Facts(Row);
-        Observer.Finish();
-    end;
-
-    [Test]
-    [HandlerFunctions('ReadPlain')]
-    procedure Plain_ThreeRows_Last_Run()
-    // CLAIM: how often the caption expression runs and on which row when Page.Run opens a page with OnOpenPage only with the last row of the view, over three rows.
-    var
-        Row: Record "DCV Row";
-    begin
-        Prepare('B3', 'Last', Row);
-        Page.Run(Page::"DCV WS Plain", Row);
-        Facts(Row);
-        Observer.Finish();
-    end;
-
-    [Test]
-    [HandlerFunctions('MReadPlain')]
-    procedure Plain_ThreeRows_Last_RunModal()
-    // CLAIM: how often the caption expression runs and on which row when Page.RunModal opens a page with OnOpenPage only with the last row of the view, over three rows.
-    var
-        Row: Record "DCV Row";
-    begin
-        Prepare('B3', 'Last', Row);
         Page.RunModal(Page::"DCV WS Plain", Row);
         Facts(Row);
         Observer.Finish();
@@ -852,34 +767,179 @@ codeunit 84214 "DCV Tests"
 
     [Test]
     [HandlerFunctions('ClosePlain')]
-    procedure Plain_ThreeRows_Last_Run_Close()
-    // CLAIM: how often the caption expression runs and on which row when Page.Run opens a page with OnOpenPage only with the last row of the view, over three rows; the handler only closes the page.
+    procedure Page_DataCaptionExpression_PlainOneRowLastRunClose_Runs1FromRow1()
+    // CLAIM: the caption expression runs 1 time before the handler, on row 1, and not again, when Page.Run opens a page with OnOpenPage only, handed the last row of the view, over one row; the handler only closes the page.
     var
         Row: Record "DCV Row";
     begin
-        Prepare('B3', 'Last', Row);
+        Prepare('B1', 'Last', Row);
         Page.Run(Page::"DCV WS Plain", Row);
+        Facts(Row);
+        Observer.Expect('log', 'O;E:10000;e;H;z;');
+        Observer.Expect('shown', '');
+        Observer.Expect('rec', 'B1/10000/Template: T, Batch: B1');
+        Observer.Expect('rows', '1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('ReadPlain')]
+    procedure Page_DataCaptionExpression_PlainOneRowOutsideRun_Runs1FromRow1()
+    // CLAIM: the caption expression runs 1 time before the handler, on row 1, and not again, when Page.Run opens a page with OnOpenPage only, handed a row that the filters exclude, over one row.
+    var
+        Row: Record "DCV Row";
+    begin
+        Prepare('B1', 'Outside', Row);
+        Page.Run(Page::"DCV WS Plain", Row);
+        Facts(Row);
+        Observer.Expect('log', 'O;E:10000;e;H;c;r;z;');
+        Observer.Expect('shown', 'cap=DCV Plain - Title B1 g= line=10000 name=Name 1');
+        Observer.Expect('rec', 'B9/90000/Template: T, Batch: B1');
+        Observer.Expect('rows', '1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('MReadPlain')]
+    procedure Page_DataCaptionExpression_PlainOneRowOutsideRunModal()
+    // CLAIM: the caption expression runs (how often and on which row: not measured yet), when Page.RunModal opens a page with OnOpenPage only, handed a row that the filters exclude, over one row; the handler returns without Close().
+    var
+        Row: Record "DCV Row";
+    begin
+        Prepare('B1', 'Outside', Row);
+        Page.RunModal(Page::"DCV WS Plain", Row);
         Facts(Row);
         Observer.Finish();
     end;
 
     [Test]
     [HandlerFunctions('ReadPlain')]
-    procedure Plain_ThreeRows_Outside_Run()
-    // CLAIM: how often the caption expression runs and on which row when Page.Run opens a page with OnOpenPage only with a row that the filters exclude, over three rows.
+    procedure Page_DataCaptionExpression_PlainThreeRowsFreshRun_Runs3FromRow1()
+    // CLAIM: the caption expression runs 3 times before the handler, on rows 1, 2, 3, and not again, when Page.Run opens a page with OnOpenPage only, handed a record variable with filters only, over three rows.
+    var
+        Row: Record "DCV Row";
+    begin
+        Prepare('B3', 'Fresh', Row);
+        Page.Run(Page::"DCV WS Plain", Row);
+        Facts(Row);
+        Observer.Expect('log', 'O;E:10000;e;E:20000;e;E:30000;e;H;c;r;z;');
+        Observer.Expect('shown', 'cap=DCV Plain - Title B3 g= line=10000 name=Name 1');
+        Observer.Expect('rec', '/0/Template: T, Batch: B3');
+        Observer.Expect('rows', '3');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('MReadPlain')]
+    procedure Page_DataCaptionExpression_PlainThreeRowsFreshRunModal()
+    // CLAIM: the caption expression runs (how often and on which row: not measured yet), when Page.RunModal opens a page with OnOpenPage only, handed a record variable with filters only, over three rows; the handler returns without Close().
+    var
+        Row: Record "DCV Row";
+    begin
+        Prepare('B3', 'Fresh', Row);
+        Page.RunModal(Page::"DCV WS Plain", Row);
+        Facts(Row);
+        Observer.Finish();
+    end;
+
+    [Test]
+    [HandlerFunctions('ReadPlain')]
+    procedure Page_DataCaptionExpression_PlainThreeRowsFirstRun_Runs3FromRow1()
+    // CLAIM: the caption expression runs 3 times before the handler, on rows 1, 2, 3, and not again, when Page.Run opens a page with OnOpenPage only, handed the first row of the view, over three rows.
+    var
+        Row: Record "DCV Row";
+    begin
+        Prepare('B3', 'First', Row);
+        Page.Run(Page::"DCV WS Plain", Row);
+        Facts(Row);
+        Observer.Expect('log', 'O;E:10000;e;E:20000;e;E:30000;e;H;c;r;z;');
+        Observer.Expect('shown', 'cap=DCV Plain - Title B3 g= line=10000 name=Name 1');
+        Observer.Expect('rec', 'B3/10000/Template: T, Batch: B3');
+        Observer.Expect('rows', '3');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('MReadPlain')]
+    procedure Page_DataCaptionExpression_PlainThreeRowsFirstRunModal()
+    // CLAIM: the caption expression runs (how often and on which row: not measured yet), when Page.RunModal opens a page with OnOpenPage only, handed the first row of the view, over three rows; the handler returns without Close().
+    var
+        Row: Record "DCV Row";
+    begin
+        Prepare('B3', 'First', Row);
+        Page.RunModal(Page::"DCV WS Plain", Row);
+        Facts(Row);
+        Observer.Finish();
+    end;
+
+    [Test]
+    [HandlerFunctions('ReadPlain')]
+    procedure Page_DataCaptionExpression_PlainThreeRowsLastRun_Runs3FromRow3()
+    // CLAIM: the caption expression runs 3 times before the handler, on rows 3, 2, 1, and not again, when Page.Run opens a page with OnOpenPage only, handed the last row of the view, over three rows.
+    var
+        Row: Record "DCV Row";
+    begin
+        Prepare('B3', 'Last', Row);
+        Page.Run(Page::"DCV WS Plain", Row);
+        Facts(Row);
+        Observer.Expect('log', 'O;E:30000;e;E:20000;e;E:10000;e;H;c;r;z;');
+        Observer.Expect('shown', 'cap=DCV Plain - Title B3 g= line=30000 name=Name 3');
+        Observer.Expect('rec', 'B3/30000/Template: T, Batch: B3');
+        Observer.Expect('rows', '3');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('MReadPlain')]
+    procedure Page_DataCaptionExpression_PlainThreeRowsLastRunModal()
+    // CLAIM: the caption expression runs (how often and on which row: not measured yet), when Page.RunModal opens a page with OnOpenPage only, handed the last row of the view, over three rows; the handler returns without Close().
+    var
+        Row: Record "DCV Row";
+    begin
+        Prepare('B3', 'Last', Row);
+        Page.RunModal(Page::"DCV WS Plain", Row);
+        Facts(Row);
+        Observer.Finish();
+    end;
+
+    [Test]
+    [HandlerFunctions('ClosePlain')]
+    procedure Page_DataCaptionExpression_PlainThreeRowsLastRunClose_Runs3FromRow3()
+    // CLAIM: the caption expression runs 3 times before the handler, on rows 3, 2, 1, and not again, when Page.Run opens a page with OnOpenPage only, handed the last row of the view, over three rows; the handler only closes the page.
+    var
+        Row: Record "DCV Row";
+    begin
+        Prepare('B3', 'Last', Row);
+        Page.Run(Page::"DCV WS Plain", Row);
+        Facts(Row);
+        Observer.Expect('log', 'O;E:30000;e;E:20000;e;E:10000;e;H;z;');
+        Observer.Expect('shown', '');
+        Observer.Expect('rec', 'B3/30000/Template: T, Batch: B3');
+        Observer.Expect('rows', '3');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('ReadPlain')]
+    procedure Page_DataCaptionExpression_PlainThreeRowsOutsideRun_Runs3FromRow3()
+    // CLAIM: the caption expression runs 3 times before the handler, on rows 3, 2, 1, and not again, when Page.Run opens a page with OnOpenPage only, handed a row that the filters exclude, over three rows.
     var
         Row: Record "DCV Row";
     begin
         Prepare('B3', 'Outside', Row);
         Page.Run(Page::"DCV WS Plain", Row);
         Facts(Row);
-        Observer.Finish();
+        Observer.Expect('log', 'O;E:30000;e;E:20000;e;E:10000;e;H;c;r;z;');
+        Observer.Expect('shown', 'cap=DCV Plain - Title B3 g= line=30000 name=Name 3');
+        Observer.Expect('rec', 'B9/90000/Template: T, Batch: B3');
+        Observer.Expect('rows', '3');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('MReadPlain')]
-    procedure Plain_ThreeRows_Outside_RunModal()
-    // CLAIM: how often the caption expression runs and on which row when Page.RunModal opens a page with OnOpenPage only with a row that the filters exclude, over three rows.
+    procedure Page_DataCaptionExpression_PlainThreeRowsOutsideRunModal()
+    // CLAIM: the caption expression runs (how often and on which row: not measured yet), when Page.RunModal opens a page with OnOpenPage only, handed a row that the filters exclude, over three rows; the handler returns without Close().
     var
         Row: Record "DCV Row";
     begin
@@ -891,762 +951,994 @@ codeunit 84214 "DCV Tests"
 
     [Test]
     [HandlerFunctions('ReadCtl')]
-    procedure Ctl_NoRow_Fresh_Run()
-    // CLAIM: how often the caption expression runs and on which row when Page.Run opens a page with control and action triggers with a record variable with filters only, over no row.
+    procedure Page_DataCaptionExpression_CtlNoRowFreshRun_Runs2FromBlankRow()
+    // CLAIM: the caption expression runs 2 times before the handler, on the blank row, and not again, when Page.Run opens a page with control and action triggers, handed a record variable with filters only, over no row.
     var
         Row: Record "DCV Row";
     begin
         Prepare('B0', 'Fresh', Row);
         Page.Run(Page::"DCV WS Ctl", Row);
         Facts(Row);
-        Observer.Finish();
+        Observer.Expect('log', 'O;E:0;e;E:0;e;H;c;r;z;');
+        Observer.Expect('shown', 'cap=DCV Ctl - Title B0 g=cap-ran line=0 name=');
+        Observer.Expect('rec', '/0/Template: T, Batch: B0');
+        Observer.Expect('rows', '0');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('ReadCtl')]
-    procedure Ctl_NoRow_Outside_Run()
-    // CLAIM: how often the caption expression runs and on which row when Page.Run opens a page with control and action triggers with a row that the filters exclude, over no row.
+    procedure Page_DataCaptionExpression_CtlNoRowOutsideRun_Runs2FromBlankRow()
+    // CLAIM: the caption expression runs 2 times before the handler, on the blank row, and not again, when Page.Run opens a page with control and action triggers, handed a row that the filters exclude, over no row.
     var
         Row: Record "DCV Row";
     begin
         Prepare('B0', 'Outside', Row);
         Page.Run(Page::"DCV WS Ctl", Row);
         Facts(Row);
-        Observer.Finish();
+        Observer.Expect('log', 'O;E:0;e;E:0;e;H;c;r;z;');
+        Observer.Expect('shown', 'cap=DCV Ctl - Title B0 g=cap-ran line=0 name=');
+        Observer.Expect('rec', 'B9/90000/Template: T, Batch: B0');
+        Observer.Expect('rows', '0');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('ReadCtl')]
-    procedure Ctl_OneRow_Fresh_Run()
-    // CLAIM: how often the caption expression runs and on which row when Page.Run opens a page with control and action triggers with a record variable with filters only, over one row.
+    procedure Page_DataCaptionExpression_CtlOneRowFreshRun_Runs1FromRow1()
+    // CLAIM: the caption expression runs 1 time before the handler, on row 1, and not again, when Page.Run opens a page with control and action triggers, handed a record variable with filters only, over one row.
     var
         Row: Record "DCV Row";
     begin
         Prepare('B1', 'Fresh', Row);
         Page.Run(Page::"DCV WS Ctl", Row);
         Facts(Row);
-        Observer.Finish();
+        Observer.Expect('log', 'O;E:10000;e;H;c;r;z;');
+        Observer.Expect('shown', 'cap=DCV Ctl - Title B1 g= line=10000 name=Name 1');
+        Observer.Expect('rec', '/0/Template: T, Batch: B1');
+        Observer.Expect('rows', '1');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('ReadCtl')]
-    procedure Ctl_OneRow_Last_Run()
-    // CLAIM: how often the caption expression runs and on which row when Page.Run opens a page with control and action triggers with the last row of the view, over one row.
+    procedure Page_DataCaptionExpression_CtlOneRowLastRun_Runs1FromRow1()
+    // CLAIM: the caption expression runs 1 time before the handler, on row 1, and not again, when Page.Run opens a page with control and action triggers, handed the last row of the view, over one row.
     var
         Row: Record "DCV Row";
     begin
         Prepare('B1', 'Last', Row);
         Page.Run(Page::"DCV WS Ctl", Row);
         Facts(Row);
-        Observer.Finish();
+        Observer.Expect('log', 'O;E:10000;e;H;c;r;z;');
+        Observer.Expect('shown', 'cap=DCV Ctl - Title B1 g= line=10000 name=Name 1');
+        Observer.Expect('rec', 'B1/10000/Template: T, Batch: B1');
+        Observer.Expect('rows', '1');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('ReadCtl')]
-    procedure Ctl_OneRow_Outside_Run()
-    // CLAIM: how often the caption expression runs and on which row when Page.Run opens a page with control and action triggers with a row that the filters exclude, over one row.
+    procedure Page_DataCaptionExpression_CtlOneRowOutsideRun_Runs1FromRow1()
+    // CLAIM: the caption expression runs 1 time before the handler, on row 1, and not again, when Page.Run opens a page with control and action triggers, handed a row that the filters exclude, over one row.
     var
         Row: Record "DCV Row";
     begin
         Prepare('B1', 'Outside', Row);
         Page.Run(Page::"DCV WS Ctl", Row);
         Facts(Row);
-        Observer.Finish();
+        Observer.Expect('log', 'O;E:10000;e;H;c;r;z;');
+        Observer.Expect('shown', 'cap=DCV Ctl - Title B1 g= line=10000 name=Name 1');
+        Observer.Expect('rec', 'B9/90000/Template: T, Batch: B1');
+        Observer.Expect('rows', '1');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('ReadCtl')]
-    procedure Ctl_ThreeRows_Fresh_Run()
-    // CLAIM: how often the caption expression runs and on which row when Page.Run opens a page with control and action triggers with a record variable with filters only, over three rows.
+    procedure Page_DataCaptionExpression_CtlThreeRowsFreshRun_Runs3FromRow1()
+    // CLAIM: the caption expression runs 3 times before the handler, on rows 1, 2, 3, and not again, when Page.Run opens a page with control and action triggers, handed a record variable with filters only, over three rows.
     var
         Row: Record "DCV Row";
     begin
         Prepare('B3', 'Fresh', Row);
         Page.Run(Page::"DCV WS Ctl", Row);
         Facts(Row);
-        Observer.Finish();
+        Observer.Expect('log', 'O;E:10000;e;E:20000;e;E:30000;e;H;c;r;z;');
+        Observer.Expect('shown', 'cap=DCV Ctl - Title B3 g= line=10000 name=Name 1');
+        Observer.Expect('rec', '/0/Template: T, Batch: B3');
+        Observer.Expect('rows', '3');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('ReadCtl')]
-    procedure Ctl_ThreeRows_First_Run()
-    // CLAIM: how often the caption expression runs and on which row when Page.Run opens a page with control and action triggers with the first row of the view, over three rows.
+    procedure Page_DataCaptionExpression_CtlThreeRowsFirstRun_Runs3FromRow1()
+    // CLAIM: the caption expression runs 3 times before the handler, on rows 1, 2, 3, and not again, when Page.Run opens a page with control and action triggers, handed the first row of the view, over three rows.
     var
         Row: Record "DCV Row";
     begin
         Prepare('B3', 'First', Row);
         Page.Run(Page::"DCV WS Ctl", Row);
         Facts(Row);
-        Observer.Finish();
+        Observer.Expect('log', 'O;E:10000;e;E:20000;e;E:30000;e;H;c;r;z;');
+        Observer.Expect('shown', 'cap=DCV Ctl - Title B3 g= line=10000 name=Name 1');
+        Observer.Expect('rec', 'B3/10000/Template: T, Batch: B3');
+        Observer.Expect('rows', '3');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('ReadCtl')]
-    procedure Ctl_ThreeRows_Last_Run()
-    // CLAIM: how often the caption expression runs and on which row when Page.Run opens a page with control and action triggers with the last row of the view, over three rows.
+    procedure Page_DataCaptionExpression_CtlThreeRowsLastRun_Runs3FromRow3()
+    // CLAIM: the caption expression runs 3 times before the handler, on rows 3, 2, 1, and not again, when Page.Run opens a page with control and action triggers, handed the last row of the view, over three rows.
     var
         Row: Record "DCV Row";
     begin
         Prepare('B3', 'Last', Row);
         Page.Run(Page::"DCV WS Ctl", Row);
         Facts(Row);
-        Observer.Finish();
+        Observer.Expect('log', 'O;E:30000;e;E:20000;e;E:10000;e;H;c;r;z;');
+        Observer.Expect('shown', 'cap=DCV Ctl - Title B3 g= line=30000 name=Name 3');
+        Observer.Expect('rec', 'B3/30000/Template: T, Batch: B3');
+        Observer.Expect('rows', '3');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('ReadCtl')]
-    procedure Ctl_ThreeRows_Outside_Run()
-    // CLAIM: how often the caption expression runs and on which row when Page.Run opens a page with control and action triggers with a row that the filters exclude, over three rows.
+    procedure Page_DataCaptionExpression_CtlThreeRowsOutsideRun_Runs3FromRow3()
+    // CLAIM: the caption expression runs 3 times before the handler, on rows 3, 2, 1, and not again, when Page.Run opens a page with control and action triggers, handed a row that the filters exclude, over three rows.
     var
         Row: Record "DCV Row";
     begin
         Prepare('B3', 'Outside', Row);
         Page.Run(Page::"DCV WS Ctl", Row);
         Facts(Row);
-        Observer.Finish();
+        Observer.Expect('log', 'O;E:30000;e;E:20000;e;E:10000;e;H;c;r;z;');
+        Observer.Expect('shown', 'cap=DCV Ctl - Title B3 g= line=30000 name=Name 3');
+        Observer.Expect('rec', 'B9/90000/Template: T, Batch: B3');
+        Observer.Expect('rows', '3');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('ReadRowTrig')]
-    procedure RowTrig_NoRow_Fresh_Run()
-    // CLAIM: how often the caption expression runs and on which row when Page.Run opens a page with row triggers with a record variable with filters only, over no row.
+    procedure Page_DataCaptionExpression_RowTrigNoRowFreshRun_Runs4FromBlankRow()
+    // CLAIM: the caption expression runs 4 times before the handler, on the blank row, and not again, when Page.Run opens a page with row triggers, handed a record variable with filters only, over no row.
     var
         Row: Record "DCV Row";
     begin
         Prepare('B0', 'Fresh', Row);
         Page.Run(Page::"DCV WS RowTrig", Row);
         Facts(Row);
-        Observer.Finish();
+        Observer.Expect('log', 'O;W;E:0;e;C:0;E:0;e;W;E:0;e;C:0;E:0;e;H;c;r;z;');
+        Observer.Expect('shown', 'cap=DCV RowTrig - Title B0 g=cap-ran line=0 name=');
+        Observer.Expect('rec', '/0/Template: T, Batch: B0');
+        Observer.Expect('rows', '0');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('ReadRowTrig')]
-    procedure RowTrig_NoRow_Outside_Run()
-    // CLAIM: how often the caption expression runs and on which row when Page.Run opens a page with row triggers with a row that the filters exclude, over no row.
+    procedure Page_DataCaptionExpression_RowTrigNoRowOutsideRun_Runs4FromBlankRow()
+    // CLAIM: the caption expression runs 4 times before the handler, on the blank row, and not again, when Page.Run opens a page with row triggers, handed a row that the filters exclude, over no row.
     var
         Row: Record "DCV Row";
     begin
         Prepare('B0', 'Outside', Row);
         Page.Run(Page::"DCV WS RowTrig", Row);
         Facts(Row);
-        Observer.Finish();
+        Observer.Expect('log', 'O;W;E:0;e;C:0;E:0;e;W;E:0;e;C:0;E:0;e;H;c;r;z;');
+        Observer.Expect('shown', 'cap=DCV RowTrig - Title B0 g=cap-ran line=0 name=');
+        Observer.Expect('rec', 'B9/90000/Template: T, Batch: B0');
+        Observer.Expect('rows', '0');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('ReadRowTrig')]
-    procedure RowTrig_OneRow_Fresh_Run()
-    // CLAIM: how often the caption expression runs and on which row when Page.Run opens a page with row triggers with a record variable with filters only, over one row.
+    procedure Page_DataCaptionExpression_RowTrigOneRowFreshRun_Runs3FromRow1()
+    // CLAIM: the caption expression runs 3 times before the handler, on rows 1, 1, 1, and not again, when Page.Run opens a page with row triggers, handed a record variable with filters only, over one row.
     var
         Row: Record "DCV Row";
     begin
         Prepare('B1', 'Fresh', Row);
         Page.Run(Page::"DCV WS RowTrig", Row);
         Facts(Row);
-        Observer.Finish();
+        Observer.Expect('log', 'O;R:10000;E:10000;e;R:10000;E:10000;e;C:10000;E:10000;e;H;c;r;z;');
+        Observer.Expect('shown', 'cap=DCV RowTrig - Title B1 g=cap-ran line=10000 name=Name 1');
+        Observer.Expect('rec', '/0/Template: T, Batch: B1');
+        Observer.Expect('rows', '1');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('ReadRowTrig')]
-    procedure RowTrig_OneRow_Last_Run()
-    // CLAIM: how often the caption expression runs and on which row when Page.Run opens a page with row triggers with the last row of the view, over one row.
+    procedure Page_DataCaptionExpression_RowTrigOneRowLastRun_Runs3FromRow1()
+    // CLAIM: the caption expression runs 3 times before the handler, on rows 1, 1, 1, and not again, when Page.Run opens a page with row triggers, handed the last row of the view, over one row.
     var
         Row: Record "DCV Row";
     begin
         Prepare('B1', 'Last', Row);
         Page.Run(Page::"DCV WS RowTrig", Row);
         Facts(Row);
-        Observer.Finish();
+        Observer.Expect('log', 'O;R:10000;E:10000;e;R:10000;E:10000;e;C:10000;E:10000;e;H;c;r;z;');
+        Observer.Expect('shown', 'cap=DCV RowTrig - Title B1 g=cap-ran line=10000 name=Name 1');
+        Observer.Expect('rec', 'B1/10000/Template: T, Batch: B1');
+        Observer.Expect('rows', '1');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('ReadRowTrig')]
-    procedure RowTrig_OneRow_Outside_Run()
-    // CLAIM: how often the caption expression runs and on which row when Page.Run opens a page with row triggers with a row that the filters exclude, over one row.
+    procedure Page_DataCaptionExpression_RowTrigOneRowOutsideRun_Runs3FromRow1()
+    // CLAIM: the caption expression runs 3 times before the handler, on rows 1, 1, 1, and not again, when Page.Run opens a page with row triggers, handed a row that the filters exclude, over one row.
     var
         Row: Record "DCV Row";
     begin
         Prepare('B1', 'Outside', Row);
         Page.Run(Page::"DCV WS RowTrig", Row);
         Facts(Row);
-        Observer.Finish();
+        Observer.Expect('log', 'O;R:10000;E:10000;e;R:10000;E:10000;e;C:10000;E:10000;e;H;c;r;z;');
+        Observer.Expect('shown', 'cap=DCV RowTrig - Title B1 g=cap-ran line=10000 name=Name 1');
+        Observer.Expect('rec', 'B9/90000/Template: T, Batch: B1');
+        Observer.Expect('rows', '1');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('ReadRowTrig')]
-    procedure RowTrig_ThreeRows_Fresh_Run()
-    // CLAIM: how often the caption expression runs and on which row when Page.Run opens a page with row triggers with a record variable with filters only, over three rows.
+    procedure Page_DataCaptionExpression_RowTrigThreeRowsFreshRun_Runs5FromRow1()
+    // CLAIM: the caption expression runs 5 times before the handler, on rows 1, 2, 3, 1, 1, and not again, when Page.Run opens a page with row triggers, handed a record variable with filters only, over three rows.
     var
         Row: Record "DCV Row";
     begin
         Prepare('B3', 'Fresh', Row);
         Page.Run(Page::"DCV WS RowTrig", Row);
         Facts(Row);
-        Observer.Finish();
+        Observer.Expect('log', 'O;R:10000;E:10000;e;R:20000;E:20000;e;R:30000;E:30000;e;R:10000;R:10000;E:10000;e;C:10000;E:10000;e;H;c;r;z;');
+        Observer.Expect('shown', 'cap=DCV RowTrig - Title B3 g=cap-ran line=10000 name=Name 1');
+        Observer.Expect('rec', '/0/Template: T, Batch: B3');
+        Observer.Expect('rows', '3');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('ReadRowTrig')]
-    procedure RowTrig_ThreeRows_First_Run()
-    // CLAIM: how often the caption expression runs and on which row when Page.Run opens a page with row triggers with the first row of the view, over three rows.
+    procedure Page_DataCaptionExpression_RowTrigThreeRowsFirstRun_Runs5FromRow1()
+    // CLAIM: the caption expression runs 5 times before the handler, on rows 1, 2, 3, 1, 1, and not again, when Page.Run opens a page with row triggers, handed the first row of the view, over three rows.
     var
         Row: Record "DCV Row";
     begin
         Prepare('B3', 'First', Row);
         Page.Run(Page::"DCV WS RowTrig", Row);
         Facts(Row);
-        Observer.Finish();
+        Observer.Expect('log', 'O;R:10000;E:10000;e;R:20000;E:20000;e;R:30000;E:30000;e;R:10000;R:10000;E:10000;e;C:10000;E:10000;e;H;c;r;z;');
+        Observer.Expect('shown', 'cap=DCV RowTrig - Title B3 g=cap-ran line=10000 name=Name 1');
+        Observer.Expect('rec', 'B3/10000/Template: T, Batch: B3');
+        Observer.Expect('rows', '3');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('ReadRowTrig')]
-    procedure RowTrig_ThreeRows_Last_Run()
-    // CLAIM: how often the caption expression runs and on which row when Page.Run opens a page with row triggers with the last row of the view, over three rows.
+    procedure Page_DataCaptionExpression_RowTrigThreeRowsLastRun_Runs5FromRow3()
+    // CLAIM: the caption expression runs 5 times before the handler, on rows 3, 2, 1, 3, 3, and not again, when Page.Run opens a page with row triggers, handed the last row of the view, over three rows.
     var
         Row: Record "DCV Row";
     begin
         Prepare('B3', 'Last', Row);
         Page.Run(Page::"DCV WS RowTrig", Row);
         Facts(Row);
-        Observer.Finish();
+        Observer.Expect('log', 'O;R:30000;E:30000;e;R:20000;E:20000;e;R:10000;E:10000;e;R:30000;R:30000;E:30000;e;C:30000;E:30000;e;H;c;r;z;');
+        Observer.Expect('shown', 'cap=DCV RowTrig - Title B3 g=cap-ran line=30000 name=Name 3');
+        Observer.Expect('rec', 'B3/30000/Template: T, Batch: B3');
+        Observer.Expect('rows', '3');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('ReadRowTrig')]
-    procedure RowTrig_ThreeRows_Outside_Run()
-    // CLAIM: how often the caption expression runs and on which row when Page.Run opens a page with row triggers with a row that the filters exclude, over three rows.
+    procedure Page_DataCaptionExpression_RowTrigThreeRowsOutsideRun_Runs5FromRow3()
+    // CLAIM: the caption expression runs 5 times before the handler, on rows 3, 2, 1, 3, 3, and not again, when Page.Run opens a page with row triggers, handed a row that the filters exclude, over three rows.
     var
         Row: Record "DCV Row";
     begin
         Prepare('B3', 'Outside', Row);
         Page.Run(Page::"DCV WS RowTrig", Row);
         Facts(Row);
-        Observer.Finish();
+        Observer.Expect('log', 'O;R:30000;E:30000;e;R:20000;E:20000;e;R:10000;E:10000;e;R:30000;R:30000;E:30000;e;C:30000;E:30000;e;H;c;r;z;');
+        Observer.Expect('shown', 'cap=DCV RowTrig - Title B3 g=cap-ran line=30000 name=Name 3');
+        Observer.Expect('rec', 'B9/90000/Template: T, Batch: B3');
+        Observer.Expect('rows', '3');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('ReadProps')]
-    procedure Props_NoRow_Fresh_Run()
-    // CLAIM: how often the caption expression runs and on which row when Page.Run opens a page with AutoSplitKey and SaveValues with a record variable with filters only, over no row.
+    procedure Page_DataCaptionExpression_PropsNoRowFreshRun_Runs2FromBlankRow()
+    // CLAIM: the caption expression runs 2 times before the handler, on the blank row, and not again, when Page.Run opens a page with AutoSplitKey and SaveValues, handed a record variable with filters only, over no row.
     var
         Row: Record "DCV Row";
     begin
         Prepare('B0', 'Fresh', Row);
         Page.Run(Page::"DCV WS Props", Row);
         Facts(Row);
-        Observer.Finish();
+        Observer.Expect('log', 'O;E:0;e;E:0;e;H;c;r;z;');
+        Observer.Expect('shown', 'cap=DCV Props - Title B0 g= line=0 name=');
+        Observer.Expect('rec', '/0/Template: T, Batch: B0');
+        Observer.Expect('rows', '0');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('ReadProps')]
-    procedure Props_NoRow_Outside_Run()
-    // CLAIM: how often the caption expression runs and on which row when Page.Run opens a page with AutoSplitKey and SaveValues with a row that the filters exclude, over no row.
+    procedure Page_DataCaptionExpression_PropsNoRowOutsideRun_Runs2FromBlankRow()
+    // CLAIM: the caption expression runs 2 times before the handler, on the blank row, and not again, when Page.Run opens a page with AutoSplitKey and SaveValues, handed a row that the filters exclude, over no row.
     var
         Row: Record "DCV Row";
     begin
         Prepare('B0', 'Outside', Row);
         Page.Run(Page::"DCV WS Props", Row);
         Facts(Row);
-        Observer.Finish();
+        Observer.Expect('log', 'O;E:0;e;E:0;e;H;c;r;z;');
+        Observer.Expect('shown', 'cap=DCV Props - Title B0 g= line=0 name=');
+        Observer.Expect('rec', 'B9/90000/Template: T, Batch: B0');
+        Observer.Expect('rows', '0');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('ReadProps')]
-    procedure Props_OneRow_Fresh_Run()
-    // CLAIM: how often the caption expression runs and on which row when Page.Run opens a page with AutoSplitKey and SaveValues with a record variable with filters only, over one row.
+    procedure Page_DataCaptionExpression_PropsOneRowFreshRun_Runs1FromRow1()
+    // CLAIM: the caption expression runs 1 time before the handler, on row 1, and not again, when Page.Run opens a page with AutoSplitKey and SaveValues, handed a record variable with filters only, over one row.
     var
         Row: Record "DCV Row";
     begin
         Prepare('B1', 'Fresh', Row);
         Page.Run(Page::"DCV WS Props", Row);
         Facts(Row);
-        Observer.Finish();
+        Observer.Expect('log', 'O;E:10000;e;H;c;r;z;');
+        Observer.Expect('shown', 'cap=DCV Props - Title B1 g= line=10000 name=Name 1');
+        Observer.Expect('rec', '/0/Template: T, Batch: B1');
+        Observer.Expect('rows', '1');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('ReadProps')]
-    procedure Props_OneRow_Last_Run()
-    // CLAIM: how often the caption expression runs and on which row when Page.Run opens a page with AutoSplitKey and SaveValues with the last row of the view, over one row.
+    procedure Page_DataCaptionExpression_PropsOneRowLastRun_Runs1FromRow1()
+    // CLAIM: the caption expression runs 1 time before the handler, on row 1, and not again, when Page.Run opens a page with AutoSplitKey and SaveValues, handed the last row of the view, over one row.
     var
         Row: Record "DCV Row";
     begin
         Prepare('B1', 'Last', Row);
         Page.Run(Page::"DCV WS Props", Row);
         Facts(Row);
-        Observer.Finish();
+        Observer.Expect('log', 'O;E:10000;e;H;c;r;z;');
+        Observer.Expect('shown', 'cap=DCV Props - Title B1 g= line=10000 name=Name 1');
+        Observer.Expect('rec', 'B1/10000/Template: T, Batch: B1');
+        Observer.Expect('rows', '1');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('ReadProps')]
-    procedure Props_OneRow_Outside_Run()
-    // CLAIM: how often the caption expression runs and on which row when Page.Run opens a page with AutoSplitKey and SaveValues with a row that the filters exclude, over one row.
+    procedure Page_DataCaptionExpression_PropsOneRowOutsideRun_Runs1FromRow1()
+    // CLAIM: the caption expression runs 1 time before the handler, on row 1, and not again, when Page.Run opens a page with AutoSplitKey and SaveValues, handed a row that the filters exclude, over one row.
     var
         Row: Record "DCV Row";
     begin
         Prepare('B1', 'Outside', Row);
         Page.Run(Page::"DCV WS Props", Row);
         Facts(Row);
-        Observer.Finish();
+        Observer.Expect('log', 'O;E:10000;e;H;c;r;z;');
+        Observer.Expect('shown', 'cap=DCV Props - Title B1 g= line=10000 name=Name 1');
+        Observer.Expect('rec', 'B9/90000/Template: T, Batch: B1');
+        Observer.Expect('rows', '1');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('ReadProps')]
-    procedure Props_ThreeRows_Fresh_Run()
-    // CLAIM: how often the caption expression runs and on which row when Page.Run opens a page with AutoSplitKey and SaveValues with a record variable with filters only, over three rows.
+    procedure Page_DataCaptionExpression_PropsThreeRowsFreshRun_Runs3FromRow1()
+    // CLAIM: the caption expression runs 3 times before the handler, on rows 1, 2, 3, and not again, when Page.Run opens a page with AutoSplitKey and SaveValues, handed a record variable with filters only, over three rows.
     var
         Row: Record "DCV Row";
     begin
         Prepare('B3', 'Fresh', Row);
         Page.Run(Page::"DCV WS Props", Row);
         Facts(Row);
-        Observer.Finish();
+        Observer.Expect('log', 'O;E:10000;e;E:20000;e;E:30000;e;H;c;r;z;');
+        Observer.Expect('shown', 'cap=DCV Props - Title B3 g= line=10000 name=Name 1');
+        Observer.Expect('rec', '/0/Template: T, Batch: B3');
+        Observer.Expect('rows', '3');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('ReadProps')]
-    procedure Props_ThreeRows_First_Run()
-    // CLAIM: how often the caption expression runs and on which row when Page.Run opens a page with AutoSplitKey and SaveValues with the first row of the view, over three rows.
+    procedure Page_DataCaptionExpression_PropsThreeRowsFirstRun_Runs3FromRow1()
+    // CLAIM: the caption expression runs 3 times before the handler, on rows 1, 2, 3, and not again, when Page.Run opens a page with AutoSplitKey and SaveValues, handed the first row of the view, over three rows.
     var
         Row: Record "DCV Row";
     begin
         Prepare('B3', 'First', Row);
         Page.Run(Page::"DCV WS Props", Row);
         Facts(Row);
-        Observer.Finish();
+        Observer.Expect('log', 'O;E:10000;e;E:20000;e;E:30000;e;H;c;r;z;');
+        Observer.Expect('shown', 'cap=DCV Props - Title B3 g= line=10000 name=Name 1');
+        Observer.Expect('rec', 'B3/10000/Template: T, Batch: B3');
+        Observer.Expect('rows', '3');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('ReadProps')]
-    procedure Props_ThreeRows_Last_Run()
-    // CLAIM: how often the caption expression runs and on which row when Page.Run opens a page with AutoSplitKey and SaveValues with the last row of the view, over three rows.
+    procedure Page_DataCaptionExpression_PropsThreeRowsLastRun_Runs3FromRow3()
+    // CLAIM: the caption expression runs 3 times before the handler, on rows 3, 2, 1, and not again, when Page.Run opens a page with AutoSplitKey and SaveValues, handed the last row of the view, over three rows.
     var
         Row: Record "DCV Row";
     begin
         Prepare('B3', 'Last', Row);
         Page.Run(Page::"DCV WS Props", Row);
         Facts(Row);
-        Observer.Finish();
+        Observer.Expect('log', 'O;E:30000;e;E:20000;e;E:10000;e;H;c;r;z;');
+        Observer.Expect('shown', 'cap=DCV Props - Title B3 g= line=30000 name=Name 3');
+        Observer.Expect('rec', 'B3/30000/Template: T, Batch: B3');
+        Observer.Expect('rows', '3');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('ReadProps')]
-    procedure Props_ThreeRows_Outside_Run()
-    // CLAIM: how often the caption expression runs and on which row when Page.Run opens a page with AutoSplitKey and SaveValues with a row that the filters exclude, over three rows.
+    procedure Page_DataCaptionExpression_PropsThreeRowsOutsideRun_Runs3FromRow3()
+    // CLAIM: the caption expression runs 3 times before the handler, on rows 3, 2, 1, and not again, when Page.Run opens a page with AutoSplitKey and SaveValues, handed a row that the filters exclude, over three rows.
     var
         Row: Record "DCV Row";
     begin
         Prepare('B3', 'Outside', Row);
         Page.Run(Page::"DCV WS Props", Row);
         Facts(Row);
-        Observer.Finish();
+        Observer.Expect('log', 'O;E:30000;e;E:20000;e;E:10000;e;H;c;r;z;');
+        Observer.Expect('shown', 'cap=DCV Props - Title B3 g= line=30000 name=Name 3');
+        Observer.Expect('rec', 'B9/90000/Template: T, Batch: B3');
+        Observer.Expect('rows', '3');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('ReadOpenVars')]
-    procedure OpenVars_NoRow_Fresh_Run()
-    // CLAIM: how often the caption expression runs and on which row when Page.Run opens a page whose OnOpenPage assigns the same global, filters and calls CurrPage.Update(false) with a record variable with filters only, over no row.
+    procedure Page_DataCaptionExpression_OpenVarsNoRowFreshRun_Runs2FromBlankRow()
+    // CLAIM: the caption expression runs 2 times before the handler, on the blank row, and not again, when Page.Run opens a page whose OnOpenPage assigns the same global, filters and calls CurrPage.Update(false), handed a record variable with filters only, over no row.
     var
         Row: Record "DCV Row";
     begin
         Prepare('B0', 'Fresh', Row);
         Page.Run(Page::"DCV WS OpenVars", Row);
         Facts(Row);
-        Observer.Finish();
+        Observer.Expect('log', 'O;E:0;e;E:0;e;H;c;r;z;');
+        Observer.Expect('shown', 'cap=DCV OpenVars - Title B0 g=cap-ran line=0 name=');
+        Observer.Expect('rec', '/0/Template: T, Batch: B0');
+        Observer.Expect('rows', '0');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('ReadOpenVars')]
-    procedure OpenVars_NoRow_Outside_Run()
-    // CLAIM: how often the caption expression runs and on which row when Page.Run opens a page whose OnOpenPage assigns the same global, filters and calls CurrPage.Update(false) with a row that the filters exclude, over no row.
+    procedure Page_DataCaptionExpression_OpenVarsNoRowOutsideRun_Runs2FromBlankRow()
+    // CLAIM: the caption expression runs 2 times before the handler, on the blank row, and not again, when Page.Run opens a page whose OnOpenPage assigns the same global, filters and calls CurrPage.Update(false), handed a row that the filters exclude, over no row.
     var
         Row: Record "DCV Row";
     begin
         Prepare('B0', 'Outside', Row);
         Page.Run(Page::"DCV WS OpenVars", Row);
         Facts(Row);
-        Observer.Finish();
+        Observer.Expect('log', 'O;E:0;e;E:0;e;H;c;r;z;');
+        Observer.Expect('shown', 'cap=DCV OpenVars - Title B0 g=cap-ran line=0 name=');
+        Observer.Expect('rec', 'B9/90000/Template: T, Batch: B0');
+        Observer.Expect('rows', '0');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('ReadOpenVars')]
-    procedure OpenVars_OneRow_Fresh_Run()
-    // CLAIM: how often the caption expression runs and on which row when Page.Run opens a page whose OnOpenPage assigns the same global, filters and calls CurrPage.Update(false) with a record variable with filters only, over one row.
+    procedure Page_DataCaptionExpression_OpenVarsOneRowFreshRun_Runs1FromRow1()
+    // CLAIM: the caption expression runs 1 time before the handler, on row 1, and not again, when Page.Run opens a page whose OnOpenPage assigns the same global, filters and calls CurrPage.Update(false), handed a record variable with filters only, over one row.
     var
         Row: Record "DCV Row";
     begin
         Prepare('B1', 'Fresh', Row);
         Page.Run(Page::"DCV WS OpenVars", Row);
         Facts(Row);
-        Observer.Finish();
+        Observer.Expect('log', 'O;E:10000;e;H;c;r;z;');
+        Observer.Expect('shown', 'cap=DCV OpenVars - Title B1 g=cap-ran line=10000 name=Name 1');
+        Observer.Expect('rec', '/0/Template: T, Batch: B1');
+        Observer.Expect('rows', '1');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('ReadOpenVars')]
-    procedure OpenVars_OneRow_Last_Run()
-    // CLAIM: how often the caption expression runs and on which row when Page.Run opens a page whose OnOpenPage assigns the same global, filters and calls CurrPage.Update(false) with the last row of the view, over one row.
+    procedure Page_DataCaptionExpression_OpenVarsOneRowLastRun_Runs1FromRow1()
+    // CLAIM: the caption expression runs 1 time before the handler, on row 1, and not again, when Page.Run opens a page whose OnOpenPage assigns the same global, filters and calls CurrPage.Update(false), handed the last row of the view, over one row.
     var
         Row: Record "DCV Row";
     begin
         Prepare('B1', 'Last', Row);
         Page.Run(Page::"DCV WS OpenVars", Row);
         Facts(Row);
-        Observer.Finish();
+        Observer.Expect('log', 'O;E:10000;e;H;c;r;z;');
+        Observer.Expect('shown', 'cap=DCV OpenVars - Title B1 g=cap-ran line=10000 name=Name 1');
+        Observer.Expect('rec', 'B1/10000/Template: T, Batch: B1');
+        Observer.Expect('rows', '1');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('ReadOpenVars')]
-    procedure OpenVars_OneRow_Outside_Run()
-    // CLAIM: how often the caption expression runs and on which row when Page.Run opens a page whose OnOpenPage assigns the same global, filters and calls CurrPage.Update(false) with a row that the filters exclude, over one row.
+    procedure Page_DataCaptionExpression_OpenVarsOneRowOutsideRun_Runs1FromRow1()
+    // CLAIM: the caption expression runs 1 time before the handler, on row 1, and not again, when Page.Run opens a page whose OnOpenPage assigns the same global, filters and calls CurrPage.Update(false), handed a row that the filters exclude, over one row.
     var
         Row: Record "DCV Row";
     begin
         Prepare('B1', 'Outside', Row);
         Page.Run(Page::"DCV WS OpenVars", Row);
         Facts(Row);
-        Observer.Finish();
+        Observer.Expect('log', 'O;E:10000;e;H;c;r;z;');
+        Observer.Expect('shown', 'cap=DCV OpenVars - Title B1 g=cap-ran line=10000 name=Name 1');
+        Observer.Expect('rec', 'B9/90000/Template: T, Batch: B1');
+        Observer.Expect('rows', '1');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('ReadOpenVars')]
-    procedure OpenVars_ThreeRows_Fresh_Run()
-    // CLAIM: how often the caption expression runs and on which row when Page.Run opens a page whose OnOpenPage assigns the same global, filters and calls CurrPage.Update(false) with a record variable with filters only, over three rows.
+    procedure Page_DataCaptionExpression_OpenVarsThreeRowsFreshRun_Runs3FromRow1()
+    // CLAIM: the caption expression runs 3 times before the handler, on rows 1, 2, 3, and not again, when Page.Run opens a page whose OnOpenPage assigns the same global, filters and calls CurrPage.Update(false), handed a record variable with filters only, over three rows.
     var
         Row: Record "DCV Row";
     begin
         Prepare('B3', 'Fresh', Row);
         Page.Run(Page::"DCV WS OpenVars", Row);
         Facts(Row);
-        Observer.Finish();
+        Observer.Expect('log', 'O;E:10000;e;E:20000;e;E:30000;e;H;c;r;z;');
+        Observer.Expect('shown', 'cap=DCV OpenVars - Title B3 g=cap-ran line=10000 name=Name 1');
+        Observer.Expect('rec', '/0/Template: T, Batch: B3');
+        Observer.Expect('rows', '3');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('ReadOpenVars')]
-    procedure OpenVars_ThreeRows_First_Run()
-    // CLAIM: how often the caption expression runs and on which row when Page.Run opens a page whose OnOpenPage assigns the same global, filters and calls CurrPage.Update(false) with the first row of the view, over three rows.
+    procedure Page_DataCaptionExpression_OpenVarsThreeRowsFirstRun_Runs3FromRow1()
+    // CLAIM: the caption expression runs 3 times before the handler, on rows 1, 2, 3, and not again, when Page.Run opens a page whose OnOpenPage assigns the same global, filters and calls CurrPage.Update(false), handed the first row of the view, over three rows.
     var
         Row: Record "DCV Row";
     begin
         Prepare('B3', 'First', Row);
         Page.Run(Page::"DCV WS OpenVars", Row);
         Facts(Row);
-        Observer.Finish();
+        Observer.Expect('log', 'O;E:10000;e;E:20000;e;E:30000;e;H;c;r;z;');
+        Observer.Expect('shown', 'cap=DCV OpenVars - Title B3 g=cap-ran line=10000 name=Name 1');
+        Observer.Expect('rec', 'B3/10000/Template: T, Batch: B3');
+        Observer.Expect('rows', '3');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('ReadOpenVars')]
-    procedure OpenVars_ThreeRows_Last_Run()
-    // CLAIM: how often the caption expression runs and on which row when Page.Run opens a page whose OnOpenPage assigns the same global, filters and calls CurrPage.Update(false) with the last row of the view, over three rows.
+    procedure Page_DataCaptionExpression_OpenVarsThreeRowsLastRun_Runs3FromRow3()
+    // CLAIM: the caption expression runs 3 times before the handler, on rows 3, 2, 1, and not again, when Page.Run opens a page whose OnOpenPage assigns the same global, filters and calls CurrPage.Update(false), handed the last row of the view, over three rows.
     var
         Row: Record "DCV Row";
     begin
         Prepare('B3', 'Last', Row);
         Page.Run(Page::"DCV WS OpenVars", Row);
         Facts(Row);
-        Observer.Finish();
+        Observer.Expect('log', 'O;E:30000;e;E:20000;e;E:10000;e;H;c;r;z;');
+        Observer.Expect('shown', 'cap=DCV OpenVars - Title B3 g=cap-ran line=30000 name=Name 3');
+        Observer.Expect('rec', 'B3/30000/Template: T, Batch: B3');
+        Observer.Expect('rows', '3');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('ReadOpenVars')]
-    procedure OpenVars_ThreeRows_Outside_Run()
-    // CLAIM: how often the caption expression runs and on which row when Page.Run opens a page whose OnOpenPage assigns the same global, filters and calls CurrPage.Update(false) with a row that the filters exclude, over three rows.
+    procedure Page_DataCaptionExpression_OpenVarsThreeRowsOutsideRun_Runs3FromRow3()
+    // CLAIM: the caption expression runs 3 times before the handler, on rows 3, 2, 1, and not again, when Page.Run opens a page whose OnOpenPage assigns the same global, filters and calls CurrPage.Update(false), handed a row that the filters exclude, over three rows.
     var
         Row: Record "DCV Row";
     begin
         Prepare('B3', 'Outside', Row);
         Page.Run(Page::"DCV WS OpenVars", Row);
         Facts(Row);
-        Observer.Finish();
+        Observer.Expect('log', 'O;E:30000;e;E:20000;e;E:10000;e;H;c;r;z;');
+        Observer.Expect('shown', 'cap=DCV OpenVars - Title B3 g=cap-ran line=30000 name=Name 3');
+        Observer.Expect('rec', 'B9/90000/Template: T, Batch: B3');
+        Observer.Expect('rows', '3');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('ReadExt')]
-    procedure Ext_NoRow_Fresh_Run()
-    // CLAIM: how often the caption expression runs and on which row when Page.Run opens a page with a page extension with a record variable with filters only, over no row.
+    procedure Page_DataCaptionExpression_ExtNoRowFreshRun_Runs4FromBlankRow()
+    // CLAIM: the caption expression runs 4 times before the handler, on the blank row, and not again, when Page.Run opens a page with a page extension, handed a record variable with filters only, over no row.
     var
         Row: Record "DCV Row";
     begin
         Prepare('B0', 'Fresh', Row);
         Page.Run(Page::"DCV WS Ext", Row);
         Facts(Row);
-        Observer.Finish();
+        Observer.Expect('log', 'O;XO;E:0;e;XC;E:0;e;E:0;e;XC;E:0;e;H;c;r;z;');
+        Observer.Expect('shown', 'cap=DCV Ext - Title B0 g=cap-ran line=0 name=');
+        Observer.Expect('rec', '/0/Template: T, Batch: B0');
+        Observer.Expect('rows', '0');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('ReadExt')]
-    procedure Ext_NoRow_Outside_Run()
-    // CLAIM: how often the caption expression runs and on which row when Page.Run opens a page with a page extension with a row that the filters exclude, over no row.
+    procedure Page_DataCaptionExpression_ExtNoRowOutsideRun_Runs4FromBlankRow()
+    // CLAIM: the caption expression runs 4 times before the handler, on the blank row, and not again, when Page.Run opens a page with a page extension, handed a row that the filters exclude, over no row.
     var
         Row: Record "DCV Row";
     begin
         Prepare('B0', 'Outside', Row);
         Page.Run(Page::"DCV WS Ext", Row);
         Facts(Row);
-        Observer.Finish();
+        Observer.Expect('log', 'O;XO;E:0;e;XC;E:0;e;E:0;e;XC;E:0;e;H;c;r;z;');
+        Observer.Expect('shown', 'cap=DCV Ext - Title B0 g=cap-ran line=0 name=');
+        Observer.Expect('rec', 'B9/90000/Template: T, Batch: B0');
+        Observer.Expect('rows', '0');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('ReadExt')]
-    procedure Ext_OneRow_Fresh_Run()
-    // CLAIM: how often the caption expression runs and on which row when Page.Run opens a page with a page extension with a record variable with filters only, over one row.
+    procedure Page_DataCaptionExpression_ExtOneRowFreshRun_Runs3FromRow1()
+    // CLAIM: the caption expression runs 3 times before the handler, on rows 1, 1, 1, and not again, when Page.Run opens a page with a page extension, handed a record variable with filters only, over one row.
     var
         Row: Record "DCV Row";
     begin
         Prepare('B1', 'Fresh', Row);
         Page.Run(Page::"DCV WS Ext", Row);
         Facts(Row);
-        Observer.Finish();
+        Observer.Expect('log', 'O;XO;E:10000;e;E:10000;e;XC;E:10000;e;H;c;r;z;');
+        Observer.Expect('shown', 'cap=DCV Ext - Title B1 g=cap-ran line=10000 name=Name 1');
+        Observer.Expect('rec', '/0/Template: T, Batch: B1');
+        Observer.Expect('rows', '1');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('ReadExt')]
-    procedure Ext_OneRow_Last_Run()
-    // CLAIM: how often the caption expression runs and on which row when Page.Run opens a page with a page extension with the last row of the view, over one row.
+    procedure Page_DataCaptionExpression_ExtOneRowLastRun_Runs3FromRow1()
+    // CLAIM: the caption expression runs 3 times before the handler, on rows 1, 1, 1, and not again, when Page.Run opens a page with a page extension, handed the last row of the view, over one row.
     var
         Row: Record "DCV Row";
     begin
         Prepare('B1', 'Last', Row);
         Page.Run(Page::"DCV WS Ext", Row);
         Facts(Row);
-        Observer.Finish();
+        Observer.Expect('log', 'O;XO;E:10000;e;E:10000;e;XC;E:10000;e;H;c;r;z;');
+        Observer.Expect('shown', 'cap=DCV Ext - Title B1 g=cap-ran line=10000 name=Name 1');
+        Observer.Expect('rec', 'B1/10000/Template: T, Batch: B1');
+        Observer.Expect('rows', '1');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('ReadExt')]
-    procedure Ext_OneRow_Outside_Run()
-    // CLAIM: how often the caption expression runs and on which row when Page.Run opens a page with a page extension with a row that the filters exclude, over one row.
+    procedure Page_DataCaptionExpression_ExtOneRowOutsideRun_Runs3FromRow1()
+    // CLAIM: the caption expression runs 3 times before the handler, on rows 1, 1, 1, and not again, when Page.Run opens a page with a page extension, handed a row that the filters exclude, over one row.
     var
         Row: Record "DCV Row";
     begin
         Prepare('B1', 'Outside', Row);
         Page.Run(Page::"DCV WS Ext", Row);
         Facts(Row);
-        Observer.Finish();
+        Observer.Expect('log', 'O;XO;E:10000;e;E:10000;e;XC;E:10000;e;H;c;r;z;');
+        Observer.Expect('shown', 'cap=DCV Ext - Title B1 g=cap-ran line=10000 name=Name 1');
+        Observer.Expect('rec', 'B9/90000/Template: T, Batch: B1');
+        Observer.Expect('rows', '1');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('ReadExt')]
-    procedure Ext_ThreeRows_Fresh_Run()
-    // CLAIM: how often the caption expression runs and on which row when Page.Run opens a page with a page extension with a record variable with filters only, over three rows.
+    procedure Page_DataCaptionExpression_ExtThreeRowsFreshRun_Runs5FromRow1()
+    // CLAIM: the caption expression runs 5 times before the handler, on rows 1, 2, 3, 1, 1, and not again, when Page.Run opens a page with a page extension, handed a record variable with filters only, over three rows.
     var
         Row: Record "DCV Row";
     begin
         Prepare('B3', 'Fresh', Row);
         Page.Run(Page::"DCV WS Ext", Row);
         Facts(Row);
-        Observer.Finish();
+        Observer.Expect('log', 'O;XO;E:10000;e;E:20000;e;E:30000;e;E:10000;e;XC;E:10000;e;H;c;r;z;');
+        Observer.Expect('shown', 'cap=DCV Ext - Title B3 g=cap-ran line=10000 name=Name 1');
+        Observer.Expect('rec', '/0/Template: T, Batch: B3');
+        Observer.Expect('rows', '3');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('ReadExt')]
-    procedure Ext_ThreeRows_First_Run()
-    // CLAIM: how often the caption expression runs and on which row when Page.Run opens a page with a page extension with the first row of the view, over three rows.
+    procedure Page_DataCaptionExpression_ExtThreeRowsFirstRun_Runs5FromRow1()
+    // CLAIM: the caption expression runs 5 times before the handler, on rows 1, 2, 3, 1, 1, and not again, when Page.Run opens a page with a page extension, handed the first row of the view, over three rows.
     var
         Row: Record "DCV Row";
     begin
         Prepare('B3', 'First', Row);
         Page.Run(Page::"DCV WS Ext", Row);
         Facts(Row);
-        Observer.Finish();
+        Observer.Expect('log', 'O;XO;E:10000;e;E:20000;e;E:30000;e;E:10000;e;XC;E:10000;e;H;c;r;z;');
+        Observer.Expect('shown', 'cap=DCV Ext - Title B3 g=cap-ran line=10000 name=Name 1');
+        Observer.Expect('rec', 'B3/10000/Template: T, Batch: B3');
+        Observer.Expect('rows', '3');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('ReadExt')]
-    procedure Ext_ThreeRows_Last_Run()
-    // CLAIM: how often the caption expression runs and on which row when Page.Run opens a page with a page extension with the last row of the view, over three rows.
+    procedure Page_DataCaptionExpression_ExtThreeRowsLastRun_Runs5FromRow3()
+    // CLAIM: the caption expression runs 5 times before the handler, on rows 3, 2, 1, 3, 3, and not again, when Page.Run opens a page with a page extension, handed the last row of the view, over three rows.
     var
         Row: Record "DCV Row";
     begin
         Prepare('B3', 'Last', Row);
         Page.Run(Page::"DCV WS Ext", Row);
         Facts(Row);
-        Observer.Finish();
+        Observer.Expect('log', 'O;XO;E:30000;e;E:20000;e;E:10000;e;E:30000;e;XC;E:30000;e;H;c;r;z;');
+        Observer.Expect('shown', 'cap=DCV Ext - Title B3 g=cap-ran line=30000 name=Name 3');
+        Observer.Expect('rec', 'B3/30000/Template: T, Batch: B3');
+        Observer.Expect('rows', '3');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('ReadExt')]
-    procedure Ext_ThreeRows_Outside_Run()
-    // CLAIM: how often the caption expression runs and on which row when Page.Run opens a page with a page extension with a row that the filters exclude, over three rows.
+    procedure Page_DataCaptionExpression_ExtThreeRowsOutsideRun_Runs5FromRow3()
+    // CLAIM: the caption expression runs 5 times before the handler, on rows 3, 2, 1, 3, 3, and not again, when Page.Run opens a page with a page extension, handed a row that the filters exclude, over three rows.
     var
         Row: Record "DCV Row";
     begin
         Prepare('B3', 'Outside', Row);
         Page.Run(Page::"DCV WS Ext", Row);
         Facts(Row);
-        Observer.Finish();
+        Observer.Expect('log', 'O;XO;E:30000;e;E:20000;e;E:10000;e;E:30000;e;XC;E:30000;e;H;c;r;z;');
+        Observer.Expect('shown', 'cap=DCV Ext - Title B3 g=cap-ran line=30000 name=Name 3');
+        Observer.Expect('rec', 'B9/90000/Template: T, Batch: B3');
+        Observer.Expect('rows', '3');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('ReadRecProc')]
-    procedure RecProc_NoRow_Fresh_Run()
-    // CLAIM: how often the caption expression runs and on which row when Page.Run opens a page whose expression is a procedure of the source table with a record variable with filters only, over no row.
+    procedure Page_DataCaptionExpression_RecProcNoRowFreshRun_Runs2FromBlankRow()
+    // CLAIM: the caption expression runs 2 times before the handler, on the blank row, and not again, when Page.Run opens a page whose expression is a procedure of the source table, handed a record variable with filters only, over no row.
     var
         Row: Record "DCV Row";
     begin
         Prepare('B0', 'Fresh', Row);
         Page.Run(Page::"DCV WS RecProc", Row);
         Facts(Row);
-        Observer.Finish();
+        Observer.Expect('log', 'O;E:0;e;E:0;e;H;c;r;z;');
+        Observer.Expect('shown', 'cap=DCV RecProc - Title B0 g= line=0 name=');
+        Observer.Expect('rec', '/0/Template: T, Batch: B0');
+        Observer.Expect('rows', '0');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('ReadRecProc')]
-    procedure RecProc_NoRow_Outside_Run()
-    // CLAIM: how often the caption expression runs and on which row when Page.Run opens a page whose expression is a procedure of the source table with a row that the filters exclude, over no row.
+    procedure Page_DataCaptionExpression_RecProcNoRowOutsideRun_Runs2FromBlankRow()
+    // CLAIM: the caption expression runs 2 times before the handler, on the blank row, and not again, when Page.Run opens a page whose expression is a procedure of the source table, handed a row that the filters exclude, over no row.
     var
         Row: Record "DCV Row";
     begin
         Prepare('B0', 'Outside', Row);
         Page.Run(Page::"DCV WS RecProc", Row);
         Facts(Row);
-        Observer.Finish();
+        Observer.Expect('log', 'O;E:0;e;E:0;e;H;c;r;z;');
+        Observer.Expect('shown', 'cap=DCV RecProc - Title B0 g= line=0 name=');
+        Observer.Expect('rec', 'B9/90000/Template: T, Batch: B0');
+        Observer.Expect('rows', '0');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('CloseRecProc')]
-    procedure RecProc_NoRow_Outside_Run_Close()
-    // CLAIM: how often the caption expression runs and on which row when Page.Run opens a page whose expression is a procedure of the source table with a row that the filters exclude, over no row; the handler only closes the page.
+    procedure Page_DataCaptionExpression_RecProcNoRowOutsideRunClose_Runs2FromBlankRow()
+    // CLAIM: the caption expression runs 2 times before the handler, on the blank row, and not again, when Page.Run opens a page whose expression is a procedure of the source table, handed a row that the filters exclude, over no row; the handler only closes the page.
     var
         Row: Record "DCV Row";
     begin
         Prepare('B0', 'Outside', Row);
         Page.Run(Page::"DCV WS RecProc", Row);
         Facts(Row);
-        Observer.Finish();
+        Observer.Expect('log', 'O;E:0;e;E:0;e;H;z;');
+        Observer.Expect('shown', '');
+        Observer.Expect('rec', 'B9/90000/Template: T, Batch: B0');
+        Observer.Expect('rows', '0');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('ReadRecProc')]
-    procedure RecProc_OneRow_Fresh_Run()
-    // CLAIM: how often the caption expression runs and on which row when Page.Run opens a page whose expression is a procedure of the source table with a record variable with filters only, over one row.
+    procedure Page_DataCaptionExpression_RecProcOneRowFreshRun_Runs1FromRow1()
+    // CLAIM: the caption expression runs 1 time before the handler, on row 1, and not again, when Page.Run opens a page whose expression is a procedure of the source table, handed a record variable with filters only, over one row.
     var
         Row: Record "DCV Row";
     begin
         Prepare('B1', 'Fresh', Row);
         Page.Run(Page::"DCV WS RecProc", Row);
         Facts(Row);
-        Observer.Finish();
+        Observer.Expect('log', 'O;E:10000;e;H;c;r;z;');
+        Observer.Expect('shown', 'cap=DCV RecProc - Title B1 g= line=10000 name=Name 1');
+        Observer.Expect('rec', '/0/Template: T, Batch: B1');
+        Observer.Expect('rows', '1');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('ReadRecProc')]
-    procedure RecProc_OneRow_Last_Run()
-    // CLAIM: how often the caption expression runs and on which row when Page.Run opens a page whose expression is a procedure of the source table with the last row of the view, over one row.
+    procedure Page_DataCaptionExpression_RecProcOneRowLastRun_Runs1FromRow1()
+    // CLAIM: the caption expression runs 1 time before the handler, on row 1, and not again, when Page.Run opens a page whose expression is a procedure of the source table, handed the last row of the view, over one row.
     var
         Row: Record "DCV Row";
     begin
         Prepare('B1', 'Last', Row);
         Page.Run(Page::"DCV WS RecProc", Row);
         Facts(Row);
-        Observer.Finish();
+        Observer.Expect('log', 'O;E:10000;e;H;c;r;z;');
+        Observer.Expect('shown', 'cap=DCV RecProc - Title B1 g= line=10000 name=Name 1');
+        Observer.Expect('rec', 'B1/10000/Template: T, Batch: B1');
+        Observer.Expect('rows', '1');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('CloseRecProc')]
-    procedure RecProc_OneRow_Last_Run_Close()
-    // CLAIM: how often the caption expression runs and on which row when Page.Run opens a page whose expression is a procedure of the source table with the last row of the view, over one row; the handler only closes the page.
+    procedure Page_DataCaptionExpression_RecProcOneRowLastRunClose_Runs1FromRow1()
+    // CLAIM: the caption expression runs 1 time before the handler, on row 1, and not again, when Page.Run opens a page whose expression is a procedure of the source table, handed the last row of the view, over one row; the handler only closes the page.
     var
         Row: Record "DCV Row";
     begin
         Prepare('B1', 'Last', Row);
         Page.Run(Page::"DCV WS RecProc", Row);
         Facts(Row);
-        Observer.Finish();
+        Observer.Expect('log', 'O;E:10000;e;H;z;');
+        Observer.Expect('shown', '');
+        Observer.Expect('rec', 'B1/10000/Template: T, Batch: B1');
+        Observer.Expect('rows', '1');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('ReadRecProc')]
-    procedure RecProc_OneRow_Outside_Run()
-    // CLAIM: how often the caption expression runs and on which row when Page.Run opens a page whose expression is a procedure of the source table with a row that the filters exclude, over one row.
+    procedure Page_DataCaptionExpression_RecProcOneRowOutsideRun_Runs1FromRow1()
+    // CLAIM: the caption expression runs 1 time before the handler, on row 1, and not again, when Page.Run opens a page whose expression is a procedure of the source table, handed a row that the filters exclude, over one row.
     var
         Row: Record "DCV Row";
     begin
         Prepare('B1', 'Outside', Row);
         Page.Run(Page::"DCV WS RecProc", Row);
         Facts(Row);
-        Observer.Finish();
+        Observer.Expect('log', 'O;E:10000;e;H;c;r;z;');
+        Observer.Expect('shown', 'cap=DCV RecProc - Title B1 g= line=10000 name=Name 1');
+        Observer.Expect('rec', 'B9/90000/Template: T, Batch: B1');
+        Observer.Expect('rows', '1');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('ReadRecProc')]
-    procedure RecProc_ThreeRows_Fresh_Run()
-    // CLAIM: how often the caption expression runs and on which row when Page.Run opens a page whose expression is a procedure of the source table with a record variable with filters only, over three rows.
+    procedure Page_DataCaptionExpression_RecProcThreeRowsFreshRun_Runs3FromRow1()
+    // CLAIM: the caption expression runs 3 times before the handler, on rows 1, 2, 3, and not again, when Page.Run opens a page whose expression is a procedure of the source table, handed a record variable with filters only, over three rows.
     var
         Row: Record "DCV Row";
     begin
         Prepare('B3', 'Fresh', Row);
         Page.Run(Page::"DCV WS RecProc", Row);
         Facts(Row);
-        Observer.Finish();
+        Observer.Expect('log', 'O;E:10000;e;E:20000;e;E:30000;e;H;c;r;z;');
+        Observer.Expect('shown', 'cap=DCV RecProc - Title B3 g= line=10000 name=Name 1');
+        Observer.Expect('rec', '/0/Template: T, Batch: B3');
+        Observer.Expect('rows', '3');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('ReadRecProc')]
-    procedure RecProc_ThreeRows_First_Run()
-    // CLAIM: how often the caption expression runs and on which row when Page.Run opens a page whose expression is a procedure of the source table with the first row of the view, over three rows.
+    procedure Page_DataCaptionExpression_RecProcThreeRowsFirstRun_Runs3FromRow1()
+    // CLAIM: the caption expression runs 3 times before the handler, on rows 1, 2, 3, and not again, when Page.Run opens a page whose expression is a procedure of the source table, handed the first row of the view, over three rows.
     var
         Row: Record "DCV Row";
     begin
         Prepare('B3', 'First', Row);
         Page.Run(Page::"DCV WS RecProc", Row);
         Facts(Row);
-        Observer.Finish();
+        Observer.Expect('log', 'O;E:10000;e;E:20000;e;E:30000;e;H;c;r;z;');
+        Observer.Expect('shown', 'cap=DCV RecProc - Title B3 g= line=10000 name=Name 1');
+        Observer.Expect('rec', 'B3/10000/Template: T, Batch: B3');
+        Observer.Expect('rows', '3');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('ReadRecProc')]
-    procedure RecProc_ThreeRows_Last_Run()
-    // CLAIM: how often the caption expression runs and on which row when Page.Run opens a page whose expression is a procedure of the source table with the last row of the view, over three rows.
+    procedure Page_DataCaptionExpression_RecProcThreeRowsLastRun_Runs3FromRow3()
+    // CLAIM: the caption expression runs 3 times before the handler, on rows 3, 2, 1, and not again, when Page.Run opens a page whose expression is a procedure of the source table, handed the last row of the view, over three rows.
     var
         Row: Record "DCV Row";
     begin
         Prepare('B3', 'Last', Row);
         Page.Run(Page::"DCV WS RecProc", Row);
         Facts(Row);
-        Observer.Finish();
+        Observer.Expect('log', 'O;E:30000;e;E:20000;e;E:10000;e;H;c;r;z;');
+        Observer.Expect('shown', 'cap=DCV RecProc - Title B3 g= line=30000 name=Name 3');
+        Observer.Expect('rec', 'B3/30000/Template: T, Batch: B3');
+        Observer.Expect('rows', '3');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('CloseRecProc')]
-    procedure RecProc_ThreeRows_Last_Run_Close()
-    // CLAIM: how often the caption expression runs and on which row when Page.Run opens a page whose expression is a procedure of the source table with the last row of the view, over three rows; the handler only closes the page.
+    procedure Page_DataCaptionExpression_RecProcThreeRowsLastRunClose_Runs3FromRow3()
+    // CLAIM: the caption expression runs 3 times before the handler, on rows 3, 2, 1, and not again, when Page.Run opens a page whose expression is a procedure of the source table, handed the last row of the view, over three rows; the handler only closes the page.
     var
         Row: Record "DCV Row";
     begin
         Prepare('B3', 'Last', Row);
         Page.Run(Page::"DCV WS RecProc", Row);
         Facts(Row);
-        Observer.Finish();
+        Observer.Expect('log', 'O;E:30000;e;E:20000;e;E:10000;e;H;z;');
+        Observer.Expect('shown', '');
+        Observer.Expect('rec', 'B3/30000/Template: T, Batch: B3');
+        Observer.Expect('rows', '3');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('ReadRecProc')]
-    procedure RecProc_ThreeRows_Outside_Run()
-    // CLAIM: how often the caption expression runs and on which row when Page.Run opens a page whose expression is a procedure of the source table with a row that the filters exclude, over three rows.
+    procedure Page_DataCaptionExpression_RecProcThreeRowsOutsideRun_Runs3FromRow3()
+    // CLAIM: the caption expression runs 3 times before the handler, on rows 3, 2, 1, and not again, when Page.Run opens a page whose expression is a procedure of the source table, handed a row that the filters exclude, over three rows.
     var
         Row: Record "DCV Row";
     begin
         Prepare('B3', 'Outside', Row);
         Page.Run(Page::"DCV WS RecProc", Row);
         Facts(Row);
-        Observer.Finish();
+        Observer.Expect('log', 'O;E:30000;e;E:20000;e;E:10000;e;H;c;r;z;');
+        Observer.Expect('shown', 'cap=DCV RecProc - Title B3 g= line=30000 name=Name 3');
+        Observer.Expect('rec', 'B9/90000/Template: T, Batch: B3');
+        Observer.Expect('rows', '3');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('ReadAll')]
-    procedure All_NoRow_Fresh_Run()
-    // CLAIM: how often the caption expression runs and on which row when Page.Run opens a page with all these facts together with a record variable with filters only, over no row.
+    procedure Page_DataCaptionExpression_AllNoRowFreshRun_Runs4FromBlankRow()
+    // CLAIM: the caption expression runs 4 times before the handler, on the blank row, and not again, when Page.Run opens a page with all these facts together, handed a record variable with filters only, over no row.
     var
         Row: Record "DCV Row";
     begin
         Prepare('B0', 'Fresh', Row);
         Page.Run(Page::"DCV WS All", Row);
         Facts(Row);
-        Observer.Finish();
+        Observer.Expect('log', 'O;W;E:0;e;C:0;E:0;e;W;E:0;e;C:0;E:0;e;H;c;r;z;');
+        Observer.Expect('shown', 'cap=DCV All - Title B0 g=cap-ran line=0 name=');
+        Observer.Expect('rec', '/0/Template: T, Batch: B0');
+        Observer.Expect('rows', '0');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('MReadAll')]
-    procedure All_NoRow_Fresh_RunModal()
-    // CLAIM: how often the caption expression runs and on which row when Page.RunModal opens a page with all these facts together with a record variable with filters only, over no row.
+    procedure Page_DataCaptionExpression_AllNoRowFreshRunModal()
+    // CLAIM: the caption expression runs (how often and on which row: not measured yet), when Page.RunModal opens a page with all these facts together, handed a record variable with filters only, over no row; the handler returns without Close().
     var
         Row: Record "DCV Row";
     begin
@@ -1658,21 +1950,25 @@ codeunit 84214 "DCV Tests"
 
     [Test]
     [HandlerFunctions('ReadAll')]
-    procedure All_NoRow_Outside_Run()
-    // CLAIM: how often the caption expression runs and on which row when Page.Run opens a page with all these facts together with a row that the filters exclude, over no row.
+    procedure Page_DataCaptionExpression_AllNoRowOutsideRun_Runs4FromBlankRow()
+    // CLAIM: the caption expression runs 4 times before the handler, on the blank row, and not again, when Page.Run opens a page with all these facts together, handed a row that the filters exclude, over no row.
     var
         Row: Record "DCV Row";
     begin
         Prepare('B0', 'Outside', Row);
         Page.Run(Page::"DCV WS All", Row);
         Facts(Row);
-        Observer.Finish();
+        Observer.Expect('log', 'O;W;E:0;e;C:0;E:0;e;W;E:0;e;C:0;E:0;e;H;c;r;z;');
+        Observer.Expect('shown', 'cap=DCV All - Title B0 g=cap-ran line=0 name=');
+        Observer.Expect('rec', 'B9/90000/Template: T, Batch: B0');
+        Observer.Expect('rows', '0');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('MReadAll')]
-    procedure All_NoRow_Outside_RunModal()
-    // CLAIM: how often the caption expression runs and on which row when Page.RunModal opens a page with all these facts together with a row that the filters exclude, over no row.
+    procedure Page_DataCaptionExpression_AllNoRowOutsideRunModal()
+    // CLAIM: the caption expression runs (how often and on which row: not measured yet), when Page.RunModal opens a page with all these facts together, handed a row that the filters exclude, over no row; the handler returns without Close().
     var
         Row: Record "DCV Row";
     begin
@@ -1684,34 +1980,42 @@ codeunit 84214 "DCV Tests"
 
     [Test]
     [HandlerFunctions('CloseAll')]
-    procedure All_NoRow_Outside_Run_Close()
-    // CLAIM: how often the caption expression runs and on which row when Page.Run opens a page with all these facts together with a row that the filters exclude, over no row; the handler only closes the page.
+    procedure Page_DataCaptionExpression_AllNoRowOutsideRunClose_Runs4FromBlankRow()
+    // CLAIM: the caption expression runs 4 times before the handler, on the blank row, and not again, when Page.Run opens a page with all these facts together, handed a row that the filters exclude, over no row; the handler only closes the page.
     var
         Row: Record "DCV Row";
     begin
         Prepare('B0', 'Outside', Row);
         Page.Run(Page::"DCV WS All", Row);
         Facts(Row);
-        Observer.Finish();
+        Observer.Expect('log', 'O;W;E:0;e;C:0;E:0;e;W;E:0;e;C:0;E:0;e;H;z;');
+        Observer.Expect('shown', '');
+        Observer.Expect('rec', 'B9/90000/Template: T, Batch: B0');
+        Observer.Expect('rows', '0');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('ReadAll')]
-    procedure All_OneRow_Fresh_Run()
-    // CLAIM: how often the caption expression runs and on which row when Page.Run opens a page with all these facts together with a record variable with filters only, over one row.
+    procedure Page_DataCaptionExpression_AllOneRowFreshRun_Runs3FromRow1()
+    // CLAIM: the caption expression runs 3 times before the handler, on rows 1, 1, 1, and not again, when Page.Run opens a page with all these facts together, handed a record variable with filters only, over one row.
     var
         Row: Record "DCV Row";
     begin
         Prepare('B1', 'Fresh', Row);
         Page.Run(Page::"DCV WS All", Row);
         Facts(Row);
-        Observer.Finish();
+        Observer.Expect('log', 'O;R:10000;E:10000;e;R:10000;E:10000;e;C:10000;E:10000;e;H;c;r;z;');
+        Observer.Expect('shown', 'cap=DCV All - Title B1 g=cap-ran line=10000 name=Name 1');
+        Observer.Expect('rec', '/0/Template: T, Batch: B1');
+        Observer.Expect('rows', '1');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('MReadAll')]
-    procedure All_OneRow_Fresh_RunModal()
-    // CLAIM: how often the caption expression runs and on which row when Page.RunModal opens a page with all these facts together with a record variable with filters only, over one row.
+    procedure Page_DataCaptionExpression_AllOneRowFreshRunModal()
+    // CLAIM: the caption expression runs (how often and on which row: not measured yet), when Page.RunModal opens a page with all these facts together, handed a record variable with filters only, over one row; the handler returns without Close().
     var
         Row: Record "DCV Row";
     begin
@@ -1723,21 +2027,25 @@ codeunit 84214 "DCV Tests"
 
     [Test]
     [HandlerFunctions('ReadAll')]
-    procedure All_OneRow_Last_Run()
-    // CLAIM: how often the caption expression runs and on which row when Page.Run opens a page with all these facts together with the last row of the view, over one row.
+    procedure Page_DataCaptionExpression_AllOneRowLastRun_Runs3FromRow1()
+    // CLAIM: the caption expression runs 3 times before the handler, on rows 1, 1, 1, and not again, when Page.Run opens a page with all these facts together, handed the last row of the view, over one row.
     var
         Row: Record "DCV Row";
     begin
         Prepare('B1', 'Last', Row);
         Page.Run(Page::"DCV WS All", Row);
         Facts(Row);
-        Observer.Finish();
+        Observer.Expect('log', 'O;R:10000;E:10000;e;R:10000;E:10000;e;C:10000;E:10000;e;H;c;r;z;');
+        Observer.Expect('shown', 'cap=DCV All - Title B1 g=cap-ran line=10000 name=Name 1');
+        Observer.Expect('rec', 'B1/10000/Template: T, Batch: B1');
+        Observer.Expect('rows', '1');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('MReadAll')]
-    procedure All_OneRow_Last_RunModal()
-    // CLAIM: how often the caption expression runs and on which row when Page.RunModal opens a page with all these facts together with the last row of the view, over one row.
+    procedure Page_DataCaptionExpression_AllOneRowLastRunModal()
+    // CLAIM: the caption expression runs (how often and on which row: not measured yet), when Page.RunModal opens a page with all these facts together, handed the last row of the view, over one row; the handler returns without Close().
     var
         Row: Record "DCV Row";
     begin
@@ -1749,34 +2057,42 @@ codeunit 84214 "DCV Tests"
 
     [Test]
     [HandlerFunctions('CloseAll')]
-    procedure All_OneRow_Last_Run_Close()
-    // CLAIM: how often the caption expression runs and on which row when Page.Run opens a page with all these facts together with the last row of the view, over one row; the handler only closes the page.
+    procedure Page_DataCaptionExpression_AllOneRowLastRunClose_Runs3FromRow1()
+    // CLAIM: the caption expression runs 3 times before the handler, on rows 1, 1, 1, and not again, when Page.Run opens a page with all these facts together, handed the last row of the view, over one row; the handler only closes the page.
     var
         Row: Record "DCV Row";
     begin
         Prepare('B1', 'Last', Row);
         Page.Run(Page::"DCV WS All", Row);
         Facts(Row);
-        Observer.Finish();
+        Observer.Expect('log', 'O;R:10000;E:10000;e;R:10000;E:10000;e;C:10000;E:10000;e;H;z;');
+        Observer.Expect('shown', '');
+        Observer.Expect('rec', 'B1/10000/Template: T, Batch: B1');
+        Observer.Expect('rows', '1');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('ReadAll')]
-    procedure All_OneRow_Outside_Run()
-    // CLAIM: how often the caption expression runs and on which row when Page.Run opens a page with all these facts together with a row that the filters exclude, over one row.
+    procedure Page_DataCaptionExpression_AllOneRowOutsideRun_Runs3FromRow1()
+    // CLAIM: the caption expression runs 3 times before the handler, on rows 1, 1, 1, and not again, when Page.Run opens a page with all these facts together, handed a row that the filters exclude, over one row.
     var
         Row: Record "DCV Row";
     begin
         Prepare('B1', 'Outside', Row);
         Page.Run(Page::"DCV WS All", Row);
         Facts(Row);
-        Observer.Finish();
+        Observer.Expect('log', 'O;R:10000;E:10000;e;R:10000;E:10000;e;C:10000;E:10000;e;H;c;r;z;');
+        Observer.Expect('shown', 'cap=DCV All - Title B1 g=cap-ran line=10000 name=Name 1');
+        Observer.Expect('rec', 'B9/90000/Template: T, Batch: B1');
+        Observer.Expect('rows', '1');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('MReadAll')]
-    procedure All_OneRow_Outside_RunModal()
-    // CLAIM: how often the caption expression runs and on which row when Page.RunModal opens a page with all these facts together with a row that the filters exclude, over one row.
+    procedure Page_DataCaptionExpression_AllOneRowOutsideRunModal()
+    // CLAIM: the caption expression runs (how often and on which row: not measured yet), when Page.RunModal opens a page with all these facts together, handed a row that the filters exclude, over one row; the handler returns without Close().
     var
         Row: Record "DCV Row";
     begin
@@ -1788,21 +2104,25 @@ codeunit 84214 "DCV Tests"
 
     [Test]
     [HandlerFunctions('ReadAll')]
-    procedure All_ThreeRows_Fresh_Run()
-    // CLAIM: how often the caption expression runs and on which row when Page.Run opens a page with all these facts together with a record variable with filters only, over three rows.
+    procedure Page_DataCaptionExpression_AllThreeRowsFreshRun_Runs5FromRow1()
+    // CLAIM: the caption expression runs 5 times before the handler, on rows 1, 2, 3, 1, 1, and not again, when Page.Run opens a page with all these facts together, handed a record variable with filters only, over three rows.
     var
         Row: Record "DCV Row";
     begin
         Prepare('B3', 'Fresh', Row);
         Page.Run(Page::"DCV WS All", Row);
         Facts(Row);
-        Observer.Finish();
+        Observer.Expect('log', 'O;R:10000;E:10000;e;R:20000;E:20000;e;R:30000;E:30000;e;R:10000;R:10000;E:10000;e;C:10000;E:10000;e;H;c;r;z;');
+        Observer.Expect('shown', 'cap=DCV All - Title B3 g=cap-ran line=10000 name=Name 1');
+        Observer.Expect('rec', '/0/Template: T, Batch: B3');
+        Observer.Expect('rows', '3');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('MReadAll')]
-    procedure All_ThreeRows_Fresh_RunModal()
-    // CLAIM: how often the caption expression runs and on which row when Page.RunModal opens a page with all these facts together with a record variable with filters only, over three rows.
+    procedure Page_DataCaptionExpression_AllThreeRowsFreshRunModal()
+    // CLAIM: the caption expression runs (how often and on which row: not measured yet), when Page.RunModal opens a page with all these facts together, handed a record variable with filters only, over three rows; the handler returns without Close().
     var
         Row: Record "DCV Row";
     begin
@@ -1814,21 +2134,25 @@ codeunit 84214 "DCV Tests"
 
     [Test]
     [HandlerFunctions('ReadAll')]
-    procedure All_ThreeRows_First_Run()
-    // CLAIM: how often the caption expression runs and on which row when Page.Run opens a page with all these facts together with the first row of the view, over three rows.
+    procedure Page_DataCaptionExpression_AllThreeRowsFirstRun_Runs5FromRow1()
+    // CLAIM: the caption expression runs 5 times before the handler, on rows 1, 2, 3, 1, 1, and not again, when Page.Run opens a page with all these facts together, handed the first row of the view, over three rows.
     var
         Row: Record "DCV Row";
     begin
         Prepare('B3', 'First', Row);
         Page.Run(Page::"DCV WS All", Row);
         Facts(Row);
-        Observer.Finish();
+        Observer.Expect('log', 'O;R:10000;E:10000;e;R:20000;E:20000;e;R:30000;E:30000;e;R:10000;R:10000;E:10000;e;C:10000;E:10000;e;H;c;r;z;');
+        Observer.Expect('shown', 'cap=DCV All - Title B3 g=cap-ran line=10000 name=Name 1');
+        Observer.Expect('rec', 'B3/10000/Template: T, Batch: B3');
+        Observer.Expect('rows', '3');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('MReadAll')]
-    procedure All_ThreeRows_First_RunModal()
-    // CLAIM: how often the caption expression runs and on which row when Page.RunModal opens a page with all these facts together with the first row of the view, over three rows.
+    procedure Page_DataCaptionExpression_AllThreeRowsFirstRunModal()
+    // CLAIM: the caption expression runs (how often and on which row: not measured yet), when Page.RunModal opens a page with all these facts together, handed the first row of the view, over three rows; the handler returns without Close().
     var
         Row: Record "DCV Row";
     begin
@@ -1840,21 +2164,25 @@ codeunit 84214 "DCV Tests"
 
     [Test]
     [HandlerFunctions('ReadAll')]
-    procedure All_ThreeRows_Last_Run()
-    // CLAIM: how often the caption expression runs and on which row when Page.Run opens a page with all these facts together with the last row of the view, over three rows.
+    procedure Page_DataCaptionExpression_AllThreeRowsLastRun_Runs5FromRow3()
+    // CLAIM: the caption expression runs 5 times before the handler, on rows 3, 2, 1, 3, 3, and not again, when Page.Run opens a page with all these facts together, handed the last row of the view, over three rows.
     var
         Row: Record "DCV Row";
     begin
         Prepare('B3', 'Last', Row);
         Page.Run(Page::"DCV WS All", Row);
         Facts(Row);
-        Observer.Finish();
+        Observer.Expect('log', 'O;R:30000;E:30000;e;R:20000;E:20000;e;R:10000;E:10000;e;R:30000;R:30000;E:30000;e;C:30000;E:30000;e;H;c;r;z;');
+        Observer.Expect('shown', 'cap=DCV All - Title B3 g=cap-ran line=30000 name=Name 3');
+        Observer.Expect('rec', 'B3/30000/Template: T, Batch: B3');
+        Observer.Expect('rows', '3');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('MReadAll')]
-    procedure All_ThreeRows_Last_RunModal()
-    // CLAIM: how often the caption expression runs and on which row when Page.RunModal opens a page with all these facts together with the last row of the view, over three rows.
+    procedure Page_DataCaptionExpression_AllThreeRowsLastRunModal()
+    // CLAIM: the caption expression runs (how often and on which row: not measured yet), when Page.RunModal opens a page with all these facts together, handed the last row of the view, over three rows; the handler returns without Close().
     var
         Row: Record "DCV Row";
     begin
@@ -1866,34 +2194,42 @@ codeunit 84214 "DCV Tests"
 
     [Test]
     [HandlerFunctions('CloseAll')]
-    procedure All_ThreeRows_Last_Run_Close()
-    // CLAIM: how often the caption expression runs and on which row when Page.Run opens a page with all these facts together with the last row of the view, over three rows; the handler only closes the page.
+    procedure Page_DataCaptionExpression_AllThreeRowsLastRunClose_Runs5FromRow3()
+    // CLAIM: the caption expression runs 5 times before the handler, on rows 3, 2, 1, 3, 3, and not again, when Page.Run opens a page with all these facts together, handed the last row of the view, over three rows; the handler only closes the page.
     var
         Row: Record "DCV Row";
     begin
         Prepare('B3', 'Last', Row);
         Page.Run(Page::"DCV WS All", Row);
         Facts(Row);
-        Observer.Finish();
+        Observer.Expect('log', 'O;R:30000;E:30000;e;R:20000;E:20000;e;R:10000;E:10000;e;R:30000;R:30000;E:30000;e;C:30000;E:30000;e;H;z;');
+        Observer.Expect('shown', '');
+        Observer.Expect('rec', 'B3/30000/Template: T, Batch: B3');
+        Observer.Expect('rows', '3');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('ReadAll')]
-    procedure All_ThreeRows_Outside_Run()
-    // CLAIM: how often the caption expression runs and on which row when Page.Run opens a page with all these facts together with a row that the filters exclude, over three rows.
+    procedure Page_DataCaptionExpression_AllThreeRowsOutsideRun_Runs5FromRow3()
+    // CLAIM: the caption expression runs 5 times before the handler, on rows 3, 2, 1, 3, 3, and not again, when Page.Run opens a page with all these facts together, handed a row that the filters exclude, over three rows.
     var
         Row: Record "DCV Row";
     begin
         Prepare('B3', 'Outside', Row);
         Page.Run(Page::"DCV WS All", Row);
         Facts(Row);
-        Observer.Finish();
+        Observer.Expect('log', 'O;R:30000;E:30000;e;R:20000;E:20000;e;R:10000;E:10000;e;R:30000;R:30000;E:30000;e;C:30000;E:30000;e;H;c;r;z;');
+        Observer.Expect('shown', 'cap=DCV All - Title B3 g=cap-ran line=30000 name=Name 3');
+        Observer.Expect('rec', 'B9/90000/Template: T, Batch: B3');
+        Observer.Expect('rows', '3');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('MReadAll')]
-    procedure All_ThreeRows_Outside_RunModal()
-    // CLAIM: how often the caption expression runs and on which row when Page.RunModal opens a page with all these facts together with a row that the filters exclude, over three rows.
+    procedure Page_DataCaptionExpression_AllThreeRowsOutsideRunModal()
+    // CLAIM: the caption expression runs (how often and on which row: not measured yet), when Page.RunModal opens a page with all these facts together, handed a row that the filters exclude, over three rows; the handler returns without Close().
     var
         Row: Record "DCV Row";
     begin
@@ -1990,8 +2326,6 @@ codeunit 84214 "DCV Tests"
         Shown += ' g=' + P.GlobalCtl.Value() + ' line=' + P.LineCtl.Value() + ' name=' + P.NameCtl.Value();
         Log.Show(Shown);
         Log.Add('r');
-        P.Close();
-        Log.Add('z');
     end;
 
     [PageHandler]
@@ -2126,8 +2460,6 @@ codeunit 84214 "DCV Tests"
         Shown += ' g=' + P.GlobalCtl.Value() + ' line=' + P.LineCtl.Value() + ' name=' + P.NameCtl.Value();
         Log.Show(Shown);
         Log.Add('r');
-        P.Close();
-        Log.Add('z');
     end;
 
     [PageHandler]
