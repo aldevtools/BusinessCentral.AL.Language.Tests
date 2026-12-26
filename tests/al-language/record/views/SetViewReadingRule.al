@@ -504,10 +504,10 @@ codeunit 92992 "REC SetView Rule Tests"
         Initialize();
         CheckKinds('WHERE(Customer No.=FILTER(C1),Code=FILTER(A|B|C))', 'VERSION(1) SORTING(Code) WHERE(Code=FILTER(A|B|C),Customer No.=FILTER(C1)) | Code: A|B|C, Customer No.: C1 | 2A');
         CheckKinds('WHERE(Customer No.=FILTER(C1),Code=FILTER(A|B|C),Amount=FILTER(>0),Region=FILTER(N),Unit Cost (LCY)=FILTER(0))', 'VERSION(1) SORTING(Code) WHERE(Code=FILTER(A|B|C),Customer No.=FILTER(C1),Amount=FILTER(>0),Area=FILTER(N),Unit Cost (LCY)=FILTER(0)) | Code: A|B|C, Customer No.: C1, Amount: >0, Area: N, Unit Cost (LCY): 0 | 1A');
-        CheckKinds('WHERE(Customer No.=FILTER(C1),Code=FILTER(A|B|C),Amount=FILTER(>0),Region=FILTER(N),Unit Cost (LCY)=FILTER(0),Status=CONST(Open),Open=CONST(No),Name=FILTER(<>X),Row Filter=FILTER(Z),Qty=FILTER(3))', 'VERSION(1) SORTING(Code) WHERE(Code=FILTER(A|B|C),Customer No.=FILTER(C1),Amount=FILTER(>0),Area=FILTER(N),Unit Cost (LCY)=FILTER(0),Status=FILTER(Open),Open=FILTER(false),Name=FILTER(<>X),Row Filter=FILTER(Z),Qty=FILTER(3)) | Code: A|B|C, Customer No.: C1, Amount: >0, Area: N, Unit Cost (LCY): 0, Status: Open, Open: No, Name: <>X, Row Filter: Z, Qty: 3 | 1A');
+        CheckKinds('WHERE(Customer No.=FILTER(C1),Code=FILTER(A|B|C),Amount=FILTER(>0),Region=FILTER(N),Unit Cost (LCY)=FILTER(0),Status=CONST(Open),Open=CONST(No),Posted On=FILTER(),$systemId=FILTER(),Name=FILTER(<>X))', 'VERSION(1) SORTING(Code) WHERE(Code=FILTER(A|B|C),Customer No.=FILTER(C1),Amount=FILTER(>0),Area=FILTER(N),Unit Cost (LCY)=FILTER(0),Status=FILTER(Open),Posted On=FILTER(==),Open=FILTER(false),Name=FILTER(<>X),System ID=FILTER(==)) | Code: A|B|C, Customer No.: C1, Amount: >0, Area: N, Unit Cost (LCY): 0, Status: Open, Posted On: ==, Open: No, Name: <>X, System ID: == | 1A');
         CheckKinds('WHERE(Customer No.=CONST(C1),Code=FILTER(A|B|C))', 'VERSION(1) SORTING(Code) WHERE(Code=FILTER(A|B|C),Customer No.=FILTER(C1)) | Code: A|B|C, Customer No.: C1 | 2A');
         CheckKinds('WHERE(Customer No.=CONST(C1),Code=FILTER(A|B|C),Amount=FILTER(>0),Region=FILTER(N),Unit Cost (LCY)=CONST(0))', 'VERSION(1) SORTING(Code) WHERE(Code=FILTER(A|B|C),Customer No.=FILTER(C1),Amount=FILTER(>0),Area=FILTER(N),Unit Cost (LCY)=FILTER(0)) | Code: A|B|C, Customer No.: C1, Amount: >0, Area: N, Unit Cost (LCY): 0 | 1A');
-        CheckKinds('WHERE(Customer No.=CONST(C1),Code=FILTER(A|B|C),Amount=FILTER(>0),Region=FILTER(N),Unit Cost (LCY)=FILTER(0),Status=CONST(Open),Open=CONST(No),Name=FILTER(<>X),Row Filter=FILTER(Z),Qty=CONST(3))', 'VERSION(1) SORTING(Code) WHERE(Code=FILTER(A|B|C),Customer No.=FILTER(C1),Amount=FILTER(>0),Area=FILTER(N),Unit Cost (LCY)=FILTER(0),Status=FILTER(Open),Open=FILTER(false),Name=FILTER(<>X),Row Filter=FILTER(Z),Qty=FILTER(3)) | Code: A|B|C, Customer No.: C1, Amount: >0, Area: N, Unit Cost (LCY): 0, Status: Open, Open: No, Name: <>X, Row Filter: Z, Qty: 3 | 1A');
+        CheckKinds('WHERE(Customer No.=CONST(C1),Code=FILTER(A|B|C),Amount=FILTER(>0),Region=FILTER(N),Unit Cost (LCY)=FILTER(0),Status=CONST(Open),Open=CONST(No),Posted On=FILTER(),$systemId=FILTER(),Name=CONST(X))', 'VERSION(1) SORTING(Code) WHERE(Code=FILTER(A|B|C),Customer No.=FILTER(C1),Amount=FILTER(>0),Area=FILTER(N),Unit Cost (LCY)=FILTER(0),Status=FILTER(Open),Posted On=FILTER(==),Open=FILTER(false),Name=FILTER(X),System ID=FILTER(==)) | Code: A|B|C, Customer No.: C1, Amount: >0, Area: N, Unit Cost (LCY): 0, Status: Open, Posted On: ==, Open: No, Name: X, System ID: == | 0');
         Observer.Verify();
     end;
 
@@ -524,8 +524,8 @@ codeunit 92992 "REC SetView Rule Tests"
         CheckKinds('WHERE(Customer No.=FILTER(C1),Code=FILTER(A|B|C),Amount=FILTER(>0),NoSuch=FILTER(X),Unit Cost (LCY)=FILTER(0))', 'VERSION(1) SORTING(Code) WHERE(Code=FILTER(A|B|C),Customer No.=FILTER(C1),Amount=FILTER(>0),Unit Cost (LCY)=FILTER(0)) | Code: A|B|C, Customer No.: C1, Amount: >0, Unit Cost (LCY): 0 | 1A');
         CheckKinds('WHERE(Customer No.=FILTER(C1),Code=FILTER(A|B|C),Amount=FILTER(>0),Region=FILTER(N),NoSuch=FILTER(X))', 'VERSION(1) SORTING(Code) WHERE(Code=FILTER(A|B|C),Customer No.=FILTER(C1),Amount=FILTER(>0),Area=FILTER(N)) | Code: A|B|C, Customer No.: C1, Amount: >0, Area: N | 1A');
         CheckKinds('WHERE(NoSuch=CONST(X),Code=FILTER(A|B|C),Amount=FILTER(>0),Region=FILTER(N),Field99=CONST(X))', 'VERSION(1) SORTING(Code) WHERE(Code=FILTER(A|B|C),Amount=FILTER(>0),Area=FILTER(N)) | Code: A|B|C, Amount: >0, Area: N | 1A');
-        CheckKinds('WHERE(NoSuch=FILTER(X),Code=FILTER(A|B|C),Amount=FILTER(>0),Field99=FILTER(),Unit Cost (LCY)=FILTER(0),Status=CONST(Open),Open=CONST(No),Name=FILTER(<>X),Row Filter=FILTER(Z),No Such=CONST(1))', 'VERSION(1) SORTING(Code) WHERE(Code=FILTER(A|B|C),Amount=FILTER(>0),Unit Cost (LCY)=FILTER(0),Status=FILTER(Open),Open=FILTER(false),Name=FILTER(<>X),Row Filter=FILTER(Z)) | Code: A|B|C, Amount: >0, Unit Cost (LCY): 0, Status: Open, Open: No, Name: <>X, Row Filter: Z | 2A');
-        CheckKinds('WHERE(Customer No.=FILTER(C1),Code=FILTER(A|B|C),Amount=FILTER(>0),Region=FILTER(N),NoSuch=FILTER(X),(NoSuch=FILTER(X),NoSuch)x=FILTER(X),Name=FILTER(<>X),Row Filter=FILTER(Z),Qty=FILTER(3))', 'VERSION(1) SORTING(Code) WHERE(Code=FILTER(A|B|C),Customer No.=FILTER(C1),Amount=FILTER(>0),Area=FILTER(N),Name=FILTER(<>X),Row Filter=FILTER(Z),Qty=FILTER(3)) | Code: A|B|C, Customer No.: C1, Amount: >0, Area: N, Name: <>X, Row Filter: Z, Qty: 3 | 1A');
+        CheckKinds('WHERE(NoSuch=FILTER(X),Code=FILTER(A|B|C),Amount=FILTER(>0),Field99=FILTER(),Unit Cost (LCY)=FILTER(0),Status=CONST(Open),Open=CONST(No),Posted On=FILTER(),$systemId=FILTER(),No Such=CONST(1))', 'VERSION(1) SORTING(Code) WHERE(Code=FILTER(A|B|C),Amount=FILTER(>0),Unit Cost (LCY)=FILTER(0),Status=FILTER(Open),Posted On=FILTER(==),Open=FILTER(false),System ID=FILTER(==)) | Code: A|B|C, Amount: >0, Unit Cost (LCY): 0, Status: Open, Posted On: ==, Open: No, System ID: == | 2A');
+        CheckKinds('WHERE(Customer No.=FILTER(C1),Code=FILTER(A|B|C),Amount=FILTER(>0),Region=FILTER(N),NoSuch=FILTER(X),(NoSuch=FILTER(X),NoSuch)x=FILTER(X),Posted On=FILTER(),$systemId=FILTER(),Name=FILTER(<>X))', 'VERSION(1) SORTING(Code) WHERE(Code=FILTER(A|B|C),Customer No.=FILTER(C1),Amount=FILTER(>0),Area=FILTER(N),Posted On=FILTER(==),Name=FILTER(<>X),System ID=FILTER(==)) | Code: A|B|C, Customer No.: C1, Amount: >0, Area: N, Posted On: ==, Name: <>X, System ID: == | 1A');
         CheckKinds('WHERE(NoSuch=FILTER(X),NoSuch=FILTER(X),NoSuch=FILTER(X),NoSuch=FILTER(X),NoSuch=FILTER(X))', 'VERSION(1) SORTING(Code) |  | 4A');
         Observer.Verify();
     end;
@@ -607,13 +607,14 @@ codeunit 92992 "REC SetView Rule Tests"
     end;
 
     [Test]
-    procedure SetView_FlowFieldAndFlowFilter_BesideAnExtensionField_ComesLastInGetView()
-    // CLAIM: GetView writes the conditions on a FlowField and a FlowFilter after the one on a field of an extension.
+    procedure SetView_ExtensionField_BesideOtherFieldClasses_ComesFirstInGetView()
+    // CLAIM: GetView writes the condition on a field of an extension before the ones on a FlowField, a FlowFilter and a system field.
     begin
         Initialize();
         CheckKinds('WHERE(Row Filter=FILTER(Z),Ext Value=FILTER(C1))', 'VERSION(1) SORTING(Code) WHERE(Ext Value=FILTER(C1),Row Filter=FILTER(Z)) | Ext Value: C1, Row Filter: Z | 3A');
         CheckKinds('WHERE(Qty=FILTER(3),Ext Value=FILTER(C1))', 'VERSION(1) SORTING(Code) WHERE(Ext Value=FILTER(C1),Qty=FILTER(3)) | Ext Value: C1, Qty: 3 | 3A');
         CheckKinds('WHERE(Ext Value=FILTER(C1),Row Filter=FILTER(Z),Qty=FILTER(3))', 'VERSION(1) SORTING(Code) WHERE(Ext Value=FILTER(C1),Row Filter=FILTER(Z),Qty=FILTER(3)) | Ext Value: C1, Row Filter: Z, Qty: 3 | 3A');
+        CheckKinds('WHERE($systemId=FILTER(),Ext Value=FILTER(C1))', 'VERSION(1) SORTING(Code) WHERE(Ext Value=FILTER(C1),System ID=FILTER(==)) | Ext Value: C1, System ID: == | 3A');
         Observer.Verify();
     end;
 
