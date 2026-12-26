@@ -1,4 +1,5 @@
-codeunit 89780 "DP Log"
+// singleinstance-shared-on-purpose: "DP Log" is one log of four test codeunits, and each test empties it first (Log.Take in Setup).
+codeunit 91860 "DP Log"
 {
     SingleInstance = true;
 
