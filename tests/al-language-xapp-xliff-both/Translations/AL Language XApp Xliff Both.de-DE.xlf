@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<xliff version="1.2" xmlns="urn:oasis:names:tc:xliff:document:1.2" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="urn:oasis:names:tc:xliff:document:1.2 xliff-core-1.2-transitional.xsd">
+  <file datatype="xml" source-language="en-US" target-language="de-DE" original="AL Language XApp Xliff Both">
+    <body>
+      <group id="body">
+        <trans-unit id="Table 2576943212 - Field 415504711 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Source Field</source>
+          <target>DE Field</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table LT XS Both Row - Field Id - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 2576943212 - Field 2882592404 - Property 62802879" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Source First,Source Second</source>
+          <target>DE First,DE Second</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table LT XS Both Row - Field Kind - Property OptionCaption</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1614738665 - NamedType 3662660952" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Source Label</source>
+          <target>DE Label</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit LT XS Both Labels - NamedType SampleLbl</note>
+        </trans-unit>
+        <trans-unit id="Report 1261109560 - NamedType 1687279216" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Source Report Label</source>
+          <target>DE Report Label</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Report LT XS Both Report - NamedType ReportLbl</note>
+        </trans-unit>
+        <trans-unit id="Report 1261109560 - ReportLabel 2337413465" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Source Section Label</source>
+          <target>DE Section Label</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Report LT XS Both Report - ReportLabel SectionLabel</note>
+        </trans-unit>
+      </group>
+    </body>
+  </file>
+</xliff>

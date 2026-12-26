@@ -48,6 +48,10 @@ CORPUS_DEPENDENCIES = {
     "AL Language XApp R": ("8d5bc3ff-ae9d-4b13-9f2f-ba17e5555a2b", "Romeo Probe Publisher", "1.0.0.0"),
     "AL Language XApp U": ("a208cf1e-1b90-45ac-be85-129a4f96fe00", "Uniform Probe Publisher", "1.0.0.0"),
     "AL Language XApp V": ("5b0e7c3d-91a4-4f6e-b2d8-3c7a1e9f4d26", "Vantage Probe Publisher", "1.0.0.0"),
+    "AL Language XApp Xliff DeAt": ("7c1d4e2a-5b93-4f60-8a17-3e9d0c6b2f41", "Xliff Probe Publisher", "1.0.0.0"),
+    "AL Language XApp Xliff DeDe": ("2b8f6a30-91d4-4c75-b3e8-6a05d7f1c924", "Xliff Probe Publisher", "1.0.0.0"),
+    "AL Language XApp Xliff De": ("e4a09d57-3c26-48b1-9f7a-d15b82c0a63e", "Xliff Probe Publisher", "1.0.0.0"),
+    "AL Language XApp Xliff Both": ("93f5b2c8-7e0a-4d19-a6c4-0b8e1d37f5a2", "Xliff Probe Publisher", "1.0.0.0"),
 }
 
 

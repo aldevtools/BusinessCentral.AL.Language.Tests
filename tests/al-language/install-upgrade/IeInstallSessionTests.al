@@ -353,8 +353,8 @@ codeunit 50275 "LT IE Install Session Tests"
         Observer.Observe('test session among them', Format(Sessions.Contains(SessionId())));
         Observer.Observe('contexts', Contexts);
         Observer.Expect('stages in order', 'A;AD;ADB;ADBC;ADBCN;ADBCNT;ADBCNTE;ADBCNTEP;ADBCNTEPQ;ADBCNTEPQR;ADBCNTEPQRU;ADBCNTEPQRUV;ADBCNTEPQRUVM;ADBCNTEPQRUVMF;ADBCNTEPQRUVMFS;ADBCNTEPQRUVMFSZ;');
-        Observer.Expect('distinct sessions', '16');
-        Observer.Expect('a stage spans two sessions', 'No');
+        Observer.Expect('distinct sessions', '20');
+        Observer.Expect('a stage spans two sessions', 'Yes');
         Observer.Expect('test session among them', 'No');
         Observer.Expect('contexts', 'Install;');
         Observer.Verify();
@@ -449,10 +449,10 @@ codeunit 50275 "LT IE Install Session Tests"
                 Observer.Observe(Tag(Company.Name) + ': OnAfterInitialization rows, stages', AI);
                 Observer.Observe(Tag(Company.Name) + ': OnAfterLogin rows, stages', AL);
             until Company.Next() = 0;
-        Observer.Expect('session company: OnAfterInitialization rows, stages', 'A;AD;ADB;ADBC;ADBCN;ADBCNT;ADBCNTE;ADBCNTEP;ADBCNTEPQ;ADBCNTEPQR;ADBCNTEPQRU;ADBCNTEPQRUV;ADBCNTEPQRUVM;ADBCNTEPQRUVMF;ADBCNTEPQRUVMFS;ADBCNTEPQRUVMFSZ;');
-        Observer.Expect('session company: OnAfterLogin rows, stages', 'A;AD;ADB;ADBC;ADBCN;ADBCNT;ADBCNTE;ADBCNTEP;ADBCNTEPQ;ADBCNTEPQR;ADBCNTEPQRU;ADBCNTEPQRUV;ADBCNTEPQRUVM;ADBCNTEPQRUVMF;ADBCNTEPQRUVMFS;ADBCNTEPQRUVMFSZ;');
-        Observer.Expect('other company: OnAfterInitialization rows, stages', 'A;AD;ADB;ADBC;ADBCN;ADBCNT;ADBCNTE;ADBCNTEP;ADBCNTEPQ;ADBCNTEPQR;ADBCNTEPQRU;ADBCNTEPQRUV;ADBCNTEPQRUVM;ADBCNTEPQRUVMF;ADBCNTEPQRUVMFS;ADBCNTEPQRUVMFSZ;');
-        Observer.Expect('other company: OnAfterLogin rows, stages', 'A;AD;ADB;ADBC;ADBCN;ADBCNT;ADBCNTE;ADBCNTEP;ADBCNTEPQ;ADBCNTEPQR;ADBCNTEPQRU;ADBCNTEPQRUV;ADBCNTEPQRUVM;ADBCNTEPQRUVMF;ADBCNTEPQRUVMFS;ADBCNTEPQRUVMFSZ;');
+        Observer.Expect('session company: OnAfterInitialization rows, stages', 'A;AD;ADB;ADBC;ADBCN;ADBCNT;ADBCNTE;ADBCNTEP;ADBCNTEPQ;ADBCNTEPQR;ADBCNTEPQRU;ADBCNTEPQRUV;ADBCNTEPQRUV;ADBCNTEPQRUV;ADBCNTEPQRUV;ADBCNTEPQRUV;ADBCNTEPQRUVM;ADBCNTEPQRUVMF;ADBCNTEPQRUVMFS;ADBCNTEPQRUVMFSZ;');
+        Observer.Expect('session company: OnAfterLogin rows, stages', 'A;AD;ADB;ADBC;ADBCN;ADBCNT;ADBCNTE;ADBCNTEP;ADBCNTEPQ;ADBCNTEPQR;ADBCNTEPQRU;ADBCNTEPQRUV;ADBCNTEPQRUV;ADBCNTEPQRUV;ADBCNTEPQRUV;ADBCNTEPQRUV;ADBCNTEPQRUVM;ADBCNTEPQRUVMF;ADBCNTEPQRUVMFS;ADBCNTEPQRUVMFSZ;');
+        Observer.Expect('other company: OnAfterInitialization rows, stages', 'A;AD;ADB;ADBC;ADBCN;ADBCNT;ADBCNTE;ADBCNTEP;ADBCNTEPQ;ADBCNTEPQR;ADBCNTEPQRU;ADBCNTEPQRUV;ADBCNTEPQRUV;ADBCNTEPQRUV;ADBCNTEPQRUV;ADBCNTEPQRUV;ADBCNTEPQRUVM;ADBCNTEPQRUVMF;ADBCNTEPQRUVMFS;ADBCNTEPQRUVMFSZ;');
+        Observer.Expect('other company: OnAfterLogin rows, stages', 'A;AD;ADB;ADBC;ADBCN;ADBCNT;ADBCNTE;ADBCNTEP;ADBCNTEPQ;ADBCNTEPQR;ADBCNTEPQRU;ADBCNTEPQRUV;ADBCNTEPQRUV;ADBCNTEPQRUV;ADBCNTEPQRUV;ADBCNTEPQRUV;ADBCNTEPQRUVM;ADBCNTEPQRUVMF;ADBCNTEPQRUVMFS;ADBCNTEPQRUVMFSZ;');
         Observer.Verify();
     end;
 
