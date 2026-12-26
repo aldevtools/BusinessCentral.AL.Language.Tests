@@ -6,7 +6,7 @@
 // Area: Lookup() on a control that is bound to a page variable and has its own TableRelation and no OnLookup (al-runner issue 12008).
 // The values are those BC 27.5, 28.5 and 29.0 produced alike.
 // Not measured: a Text variable that holds a value, a Variant variable, a key that is not Code, GoToKey in the handler,
-//   a user part on the lookup list, a host that is not editable or is a part or a modal page.
+//   a user part on the lookup list, a host page with Editable = false or one that is a part or a modal page.
 // BC versions: 27, 28, 29
 
 table 67702 "VLK Shade"
