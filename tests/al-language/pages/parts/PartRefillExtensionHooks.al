@@ -1,8 +1,8 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/page/page-update-method
 // Scope: in-scope (Cloud-compatible)
-// Fixtures used: Probe Observer (69160); from testpage/PnF06FindListMoves.al the tables "LT SF Day Row" (89310, temporary) and
-//   "LT SF Day Host" (89311) and the enum "TP FL Wide Day Refill Code" (89333); own codeunits 57000 to 57002 and the pages and
-//   page extensions from 57010
+// Fixtures used: Assert (60021); from testpage/PnF06FindListMoves.al the tables "LT SF Day Row" (89310, temporary) and
+//   "LT SF Day Host" (89311) and the enum "TP FL Wide Day Refill Code" (89333); own codeunits 57000 to 57002, page 57009 and
+//   the pages and page extensions from 57010
 // local object: page extensions apply to every user of a page, so each cell's set of extension facts needs its own part or host
 //   page; the triggers, controls and properties of those pages and extensions are what the tests measure. The walker and log are
 //   a copy of codeunit 89316's (a SingleInstance codeunit is not shared between test codeunits).
@@ -15,19 +15,29 @@
 //   host extension: OnAfterGetRecord; OnOpenPage; an added second part (Visible = a Boolean) that OnAfterValidate of the refill
 //   control calls, with and without that part's own CurrPage.Update(false); the host run from a codeunit; the part's or the
 //   host's own OnOpenPage.
-//   Each cell runs a ListPlus host by Page.RunModal(Id, Rec) over days 1 to 60, first read on day 30, sets the refill control,
-//   walks Previous 21 times (past the top row held) and Next three times, and closes with OK. Observed: the log at the open
-//   (open), the day and values shown and the log after the SetValue (set), each move with its answer, the day and values shown and its log (walk), Visible() of
-//   Day, ExtDay and ExtRecDay where the part has them with the log of those reads (visible), and the log of OK and the close (close). Log: U(<code>):<day> the part's procedure, F/N/R<day> the part's OnFindRecord, OnNextRecord
-//   and OnAfterGetRecord, XO/XR the part extension's OnOpenPage and OnAfterGetRecord, XV/XC the host extension's
-//   OnAfterValidate and OnClosePage, HXO/HXR its OnOpenPage and OnAfterGetRecord, S the added part's procedure, BO/HO the own
-//   OnOpenPage of the part and the host. A run of moves over neighbouring days is written once, as N(<steps>)=<moved>:+R+XR{<first>..<last>}.
+//   Each cell runs a ListPlus host by Page.RunModal(Id, Rec) over days 1 to 60, first read on day 30, sets the refill
+//   control, walks Previous 21 times (past the top row held) and Next three times, and closes with OK. Asserted: the log at
+//   the open (open), the day and values shown and the log after the SetValue (set), each move with its answer, the day and
+//   values shown and its log (walk), Visible() of Day, ExtDay and ExtRecDay where the part has them with the log of those
+//   reads (visible), and the log of OK and the close (close). Log: U(<code>):<day> the part's procedure, F/N/R<day> the
+//   part's OnFindRecord, OnNextRecord and OnAfterGetRecord, XO/XR the part extension's OnOpenPage and OnAfterGetRecord,
+//   XV/XC the host extension's OnAfterValidate and OnClosePage, HXO/HXR its OnOpenPage and OnAfterGetRecord, S the added
+//   part's procedure, BO/HO the own OnOpenPage of the part and the host. A run of moves over neighbouring days is written
+//   once, as N(<steps>)=<moved>:+R+XR{<first>..<last>}.
 // Ctl against the measured page (89347 with page extension 89348, host 89349 with 89354): the part has a second field, Day
-//   (Rec.Day), which the modify() cells need; the walker is a copy without the error, effect and row-limit switches, and writes
-//   a run of moves once; the handler also reads Visible() of the part's controls after the walk, just before OK, and the Day value with
-//   each value read; every cell walks the steps of WD_ReadHostPreviousWalkThenNext. Host rows A and B, run on a filter on A,
-//   as WD_SeedHostRows and WD_HostRowA do.
-// Observe round: every test only records; the values are asserted in a later commit.
+//   (Rec.Day), which the modify() cells need; the walker is a copy without the error, effect and row-limit switches, and
+//   writes a run of moves once; the handler also reads Visible() of the part's controls after the walk, just before OK, and
+//   the Day value with each value read; every cell walks the steps of WD_ReadHostPreviousWalkThenNext. Host rows A and B,
+//   run on a filter on A, as WD_SeedHostRows and WD_HostRowA do.
+// Asserted, the same on BC 27.5, 28.5 and 29.0: in every cell the part refills after the SetValue as the measured cell does.
+//   At the open the part asks OnFindRecord('=><') and reads its window once (no second read). The SetValue logs the procedure
+//   (day 10, the day its last read left), XV, the added part's S where it is called, the read of the row it stands on,
+//   OnFindRecord('=>'), the window from that row (on to day 49, day 30 again, back to day 10). 20 Previous move in the rows
+//   read and ask nothing; Previous on day 10 reads on to day 1, answers No and stays; three Next move in the rows read; OK
+//   reads day 13. The extension facts change only what logs and what is shown: the OnOpenPage logs come before the first read
+//   (host, host extension, part, part extension), the host extension's OnAfterGetRecord after the host's own call of the
+//   part; a part extension whose guard is never set logs no XR and leaves its field at 0.00; a control hidden by its Boolean
+//   answers Visible() = No. The values of hidden controls are not read.
 // Not measured: other host page types and open routes, a part without OnFindRecord/OnNextRecord, other added control types,
 //   Visible and Editable bound to other expressions, subscribers of the pages, the other host and part moves after the refill.
 // BC versions: 27.5, 28.5 and 29.0 by CI
@@ -2713,7 +2723,7 @@ pageextension 57050 "PAG XH Host SideHid Ext" extends "PAG XH Host SideHid"
         ShowSide: Boolean;
 }
 
-// Host AllCall: all part and host facts, the added part asks nothing.
+// Host AllCall: all extension facts, the added part asks nothing.
 page 57051 "PAG XH Host AllCall"
 {
     PageType = ListPlus;
@@ -2797,7 +2807,7 @@ pageextension 57051 "PAG XH Host AllCall Ext" extends "PAG XH Host AllCall"
         ShowSide: Boolean;
 }
 
-// Host AllUpd: all part and host facts, the added part asks CurrPage.Update(false).
+// Host AllUpd: all extension facts, the added part asks CurrPage.Update(false).
 page 57052 "PAG XH Host AllUpd"
 {
     PageType = ListPlus;
@@ -2912,7 +2922,11 @@ codeunit 57002 "PAG XH Tests"
 
     var
         Walker: Codeunit "PAG XH Walker";
-        Observer: Codeunit "Probe Observer";
+        Assert: Codeunit Assert;
+        OpenSeen: Text;
+        SetSeen: Text;
+        WalkSeen: Text;
+        VisibleSeen: Text;
 
     local procedure Initialize()
     var
@@ -2924,377 +2938,185 @@ codeunit 57002 "PAG XH Tests"
         HostRow.Code := 'B';
         HostRow.Insert();
         Walker.Take();
-        Observer.Discard();
+        OpenSeen := '';
+        SetSeen := '';
+        WalkSeen := '';
+        VisibleSeen := '';
     end;
 
     [Test]
     [HandlerFunctions('NoExtHandler')]
-    procedure PartRefillExt_NoExt()
-    // CELL: no part page extension.
+    procedure NoPartExtension_PartRefillsAndMoves()
+    // CELL NoExt: no part page extension.
     var
         HostRow: Record "LT SF Day Host";
     begin
         Initialize();
         HostRow.SetRange(Code, 'A');
         Page.RunModal(Page::"PAG XH Host NoExt", HostRow);
-        Observer.Observe('close', Walker.Take());
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure PartRefillExt_NoExt_More1()
-    // The rest of a long observation of PartRefillExt_NoExt.
-    begin
-        Observer.More();
-    end;
-
-    [Test]
-    procedure PartRefillExt_NoExt_More2()
-    // What is left after PartRefillExt_NoExt_More1.
-    begin
-        Observer.More();
+        VerifyCell('', '', '', false, 'ND', 'Yes');
     end;
 
     [Test]
     [HandlerFunctions('CtlHandler')]
-    procedure PartRefillExt_Ctl()
-    // CELL: the measured part extension: an added variable field and OnAfterGetRecord.
+    procedure ExtAddedVariableField_PartRefillsAndMoves()
+    // CELL Ctl: the measured part extension: an added variable field and OnAfterGetRecord.
     var
         HostRow: Record "LT SF Day Host";
     begin
         Initialize();
         HostRow.SetRange(Code, 'A');
         Page.RunModal(Page::"PAG XH Host Ctl", HostRow);
-        Observer.Observe('close', Walker.Take());
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure PartRefillExt_Ctl_More1()
-    // The rest of a long observation of PartRefillExt_Ctl.
-    begin
-        Observer.More();
-    end;
-
-    [Test]
-    procedure PartRefillExt_Ctl_More2()
-    // What is left after PartRefillExt_Ctl_More1.
-    begin
-        Observer.More();
+        VerifyCell('', '', '', true, 'NED', 'Yes#Yes');
     end;
 
     [Test]
     [HandlerFunctions('OpenHandler')]
-    procedure PartRefillExt_Open()
-    // CELL: Ctl + OnOpenPage of the part extension sets the Boolean.
+    procedure ExtOnOpenPage_PartRefillsAndMoves()
+    // CELL Open: Ctl + OnOpenPage of the part extension sets the Boolean.
     var
         HostRow: Record "LT SF Day Host";
     begin
         Initialize();
         HostRow.SetRange(Code, 'A');
         Page.RunModal(Page::"PAG XH Host Open", HostRow);
-        Observer.Observe('close', Walker.Take());
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure PartRefillExt_Open_More1()
-    // The rest of a long observation of PartRefillExt_Open.
-    begin
-        Observer.More();
-    end;
-
-    [Test]
-    procedure PartRefillExt_Open_More2()
-    // What is left after PartRefillExt_Open_More1.
-    begin
-        Observer.More();
+        VerifyCell('XO;', '', '', true, 'NED', 'Yes#Yes');
     end;
 
     [Test]
     [HandlerFunctions('GuardHandler')]
-    procedure PartRefillExt_Guard()
-    // CELL: Ctl + OnOpenPage + OnAfterGetRecord exits unless the Boolean.
+    procedure ExtGuardedRead_PartRefillsAndMoves()
+    // CELL Guard: Ctl + OnOpenPage + OnAfterGetRecord exits unless the Boolean.
     var
         HostRow: Record "LT SF Day Host";
     begin
         Initialize();
         HostRow.SetRange(Code, 'A');
         Page.RunModal(Page::"PAG XH Host Guard", HostRow);
-        Observer.Observe('close', Walker.Take());
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure PartRefillExt_Guard_More1()
-    // The rest of a long observation of PartRefillExt_Guard.
-    begin
-        Observer.More();
-    end;
-
-    [Test]
-    procedure PartRefillExt_Guard_More2()
-    // What is left after PartRefillExt_Guard_More1.
-    begin
-        Observer.More();
+        VerifyCell('XO;', '', '', true, 'NED', 'Yes#Yes');
     end;
 
     [Test]
     [HandlerFunctions('GuardOffHandler')]
-    procedure PartRefillExt_GuardOff()
-    // CELL: Ctl + OnAfterGetRecord exits unless the Boolean, never set.
+    procedure ExtGuardNeverSet_PartRefillsAndFieldStaysZero()
+    // CELL GuardOff: Ctl + OnAfterGetRecord exits unless the Boolean, never set.
     var
         HostRow: Record "LT SF Day Host";
     begin
         Initialize();
         HostRow.SetRange(Code, 'A');
         Page.RunModal(Page::"PAG XH Host GuardOff", HostRow);
-        Observer.Observe('close', Walker.Take());
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure PartRefillExt_GuardOff_More1()
-    // The rest of a long observation of PartRefillExt_GuardOff.
-    begin
-        Observer.More();
-    end;
-
-    [Test]
-    procedure PartRefillExt_GuardOff_More2()
-    // What is left after PartRefillExt_GuardOff_More1.
-    begin
-        Observer.More();
+        VerifyCell('', '', '', false, 'NZD', 'Yes#Yes');
     end;
 
     [Test]
     [HandlerFunctions('ModHideHandler')]
-    procedure PartRefillExt_ModHide()
-    // CELL: Ctl + modify(Day) Visible = Boolean, never set.
+    procedure ExtModifyHidesBaseControl_PartRefillsAndMoves()
+    // CELL ModHide: Ctl + modify(Day) Visible = Boolean, never set.
     var
         HostRow: Record "LT SF Day Host";
     begin
         Initialize();
         HostRow.SetRange(Code, 'A');
         Page.RunModal(Page::"PAG XH Host ModHide", HostRow);
-        Observer.Observe('close', Walker.Take());
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure PartRefillExt_ModHide_More1()
-    // The rest of a long observation of PartRefillExt_ModHide.
-    begin
-        Observer.More();
-    end;
-
-    [Test]
-    procedure PartRefillExt_ModHide_More2()
-    // What is left after PartRefillExt_ModHide_More1.
-    begin
-        Observer.More();
+        VerifyCell('', '', '', true, 'NE', 'No#Yes');
     end;
 
     [Test]
     [HandlerFunctions('ModShowHandler')]
-    procedure PartRefillExt_ModShow()
-    // CELL: Ctl + modify(Day) Visible = Boolean, set by OnOpenPage.
+    procedure ExtModifyShowsBaseControl_PartRefillsAndMoves()
+    // CELL ModShow: Ctl + modify(Day) Visible = Boolean, set by OnOpenPage.
     var
         HostRow: Record "LT SF Day Host";
     begin
         Initialize();
         HostRow.SetRange(Code, 'A');
         Page.RunModal(Page::"PAG XH Host ModShow", HostRow);
-        Observer.Observe('close', Walker.Take());
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure PartRefillExt_ModShow_More1()
-    // The rest of a long observation of PartRefillExt_ModShow.
-    begin
-        Observer.More();
-    end;
-
-    [Test]
-    procedure PartRefillExt_ModShow_More2()
-    // What is left after PartRefillExt_ModShow_More1.
-    begin
-        Observer.More();
+        VerifyCell('XO;', '', '', true, 'NED', 'Yes#Yes');
     end;
 
     [Test]
     [HandlerFunctions('VarHideHandler')]
-    procedure PartRefillExt_VarHide()
-    // CELL: Ctl + added variable field Visible = Boolean, never set.
+    procedure ExtHiddenVariableField_PartRefillsAndMoves()
+    // CELL VarHide: Ctl + added variable field Visible = Boolean, never set.
     var
         HostRow: Record "LT SF Day Host";
     begin
         Initialize();
         HostRow.SetRange(Code, 'A');
         Page.RunModal(Page::"PAG XH Host VarHide", HostRow);
-        Observer.Observe('close', Walker.Take());
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure PartRefillExt_VarHide_More1()
-    // The rest of a long observation of PartRefillExt_VarHide.
-    begin
-        Observer.More();
-    end;
-
-    [Test]
-    procedure PartRefillExt_VarHide_More2()
-    // What is left after PartRefillExt_VarHide_More1.
-    begin
-        Observer.More();
+        VerifyCell('', '', '', true, 'ND', 'Yes#No');
     end;
 
     [Test]
     [HandlerFunctions('VarShowHandler')]
-    procedure PartRefillExt_VarShow()
-    // CELL: Ctl + added variable field Visible = Boolean, set by OnOpenPage.
+    procedure ExtShownVariableField_PartRefillsAndMoves()
+    // CELL VarShow: Ctl + added variable field Visible = Boolean, set by OnOpenPage.
     var
         HostRow: Record "LT SF Day Host";
     begin
         Initialize();
         HostRow.SetRange(Code, 'A');
         Page.RunModal(Page::"PAG XH Host VarShow", HostRow);
-        Observer.Observe('close', Walker.Take());
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure PartRefillExt_VarShow_More1()
-    // The rest of a long observation of PartRefillExt_VarShow.
-    begin
-        Observer.More();
-    end;
-
-    [Test]
-    procedure PartRefillExt_VarShow_More2()
-    // What is left after PartRefillExt_VarShow_More1.
-    begin
-        Observer.More();
+        VerifyCell('XO;', '', '', true, 'NED', 'Yes#Yes');
     end;
 
     [Test]
     [HandlerFunctions('RecFldHandler')]
-    procedure PartRefillExt_RecFld()
-    // CELL: Ctl + an added field bound to a Rec field.
+    procedure ExtRecField_PartRefillsAndMoves()
+    // CELL RecFld: Ctl + an added field bound to a Rec field.
     var
         HostRow: Record "LT SF Day Host";
     begin
         Initialize();
         HostRow.SetRange(Code, 'A');
         Page.RunModal(Page::"PAG XH Host RecFld", HostRow);
-        Observer.Observe('close', Walker.Take());
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure PartRefillExt_RecFld_More1()
-    // The rest of a long observation of PartRefillExt_RecFld.
-    begin
-        Observer.More();
-    end;
-
-    [Test]
-    procedure PartRefillExt_RecFld_More2()
-    // What is left after PartRefillExt_RecFld_More1.
-    begin
-        Observer.More();
+        VerifyCell('', '', '', true, 'NEDD', 'Yes#Yes#Yes');
     end;
 
     [Test]
     [HandlerFunctions('RecShowHandler')]
-    procedure PartRefillExt_RecShow()
-    // CELL: Ctl + an added Rec field Visible = Boolean, set by OnOpenPage.
+    procedure ExtShownRecField_PartRefillsAndMoves()
+    // CELL RecShow: Ctl + an added Rec field Visible = Boolean, set by OnOpenPage.
     var
         HostRow: Record "LT SF Day Host";
     begin
         Initialize();
         HostRow.SetRange(Code, 'A');
         Page.RunModal(Page::"PAG XH Host RecShow", HostRow);
-        Observer.Observe('close', Walker.Take());
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure PartRefillExt_RecShow_More1()
-    // The rest of a long observation of PartRefillExt_RecShow.
-    begin
-        Observer.More();
-    end;
-
-    [Test]
-    procedure PartRefillExt_RecShow_More2()
-    // What is left after PartRefillExt_RecShow_More1.
-    begin
-        Observer.More();
+        VerifyCell('XO;', '', '', true, 'NEDD', 'Yes#Yes#Yes');
     end;
 
     [Test]
     [HandlerFunctions('BaseOpenPartHandler')]
-    procedure PartRefillExt_BaseOpenPart()
-    // CELL: Ctl + the part itself has OnOpenPage.
+    procedure PartOnOpenPage_PartRefillsAndMoves()
+    // CELL BaseOpenPart: Ctl + the part itself has OnOpenPage.
     var
         HostRow: Record "LT SF Day Host";
     begin
         Initialize();
         HostRow.SetRange(Code, 'A');
         Page.RunModal(Page::"PAG XH Host BaseOpenPart", HostRow);
-        Observer.Observe('close', Walker.Take());
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure PartRefillExt_BaseOpenPart_More1()
-    // The rest of a long observation of PartRefillExt_BaseOpenPart.
-    begin
-        Observer.More();
-    end;
-
-    [Test]
-    procedure PartRefillExt_BaseOpenPart_More2()
-    // What is left after PartRefillExt_BaseOpenPart_More1.
-    begin
-        Observer.More();
+        VerifyCell('BO;', '', '', true, 'NED', 'Yes#Yes');
     end;
 
     [Test]
     [HandlerFunctions('AllHandler')]
-    procedure PartRefillExt_All()
-    // CELL: all part extension facts together.
+    procedure AllPartExtensionFacts_PartRefillsAndMoves()
+    // CELL All: all part extension facts together.
     var
         HostRow: Record "LT SF Day Host";
     begin
         Initialize();
         HostRow.SetRange(Code, 'A');
         Page.RunModal(Page::"PAG XH Host All", HostRow);
-        Observer.Observe('close', Walker.Take());
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure PartRefillExt_All_More1()
-    // The rest of a long observation of PartRefillExt_All.
-    begin
-        Observer.More();
-    end;
-
-    [Test]
-    procedure PartRefillExt_All_More2()
-    // What is left after PartRefillExt_All_More1.
-    begin
-        Observer.More();
+        VerifyCell('XO;', '', '', true, 'NEDD', 'Yes#Yes#Yes');
     end;
 
     [Test]
     [HandlerFunctions('RealHandler')]
-    procedure PartRefillExt_Real()
-    // CELL: all facts together and base OnOpenPage on part and host.
+    procedure AllFactsAndOwnOnOpenPage_PartRefillsAndMoves()
+    // CELL Real: all facts together and base OnOpenPage on part and host.
     var
         HostRow: Record "LT SF Day Host";
         Opener: Codeunit "PAG XH Opener";
@@ -3302,224 +3124,104 @@ codeunit 57002 "PAG XH Tests"
         Initialize();
         HostRow.SetRange(Code, 'A');
         Opener.OpenReal(HostRow);
-        Observer.Observe('close', Walker.Take());
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure PartRefillExt_Real_More1()
-    // The rest of a long observation of PartRefillExt_Real.
-    begin
-        Observer.More();
-    end;
-
-    [Test]
-    procedure PartRefillExt_Real_More2()
-    // What is left after PartRefillExt_Real_More1.
-    begin
-        Observer.More();
+        VerifyCell('HO;HXO;BO;XO;', 'HXR;', 'S;', true, 'NEDD', 'Yes#Yes#Yes');
     end;
 
     [Test]
     [HandlerFunctions('BaseOpenHostHandler')]
-    procedure PartRefillExt_BaseOpenHost()
-    // CELL: Ctl + the host itself has OnOpenPage.
+    procedure HostOnOpenPage_PartRefillsAndMoves()
+    // CELL BaseOpenHost: Ctl + the host itself has OnOpenPage.
     var
         HostRow: Record "LT SF Day Host";
     begin
         Initialize();
         HostRow.SetRange(Code, 'A');
         Page.RunModal(Page::"PAG XH Host BaseOpenHost", HostRow);
-        Observer.Observe('close', Walker.Take());
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure PartRefillExt_BaseOpenHost_More1()
-    // The rest of a long observation of PartRefillExt_BaseOpenHost.
-    begin
-        Observer.More();
-    end;
-
-    [Test]
-    procedure PartRefillExt_BaseOpenHost_More2()
-    // What is left after PartRefillExt_BaseOpenHost_More1.
-    begin
-        Observer.More();
+        VerifyCell('HO;', '', '', true, 'NED', 'Yes#Yes');
     end;
 
     [Test]
     [HandlerFunctions('HostReadHandler')]
-    procedure PartRefillExt_HostRead()
-    // CELL: Ctl + host extension OnAfterGetRecord.
+    procedure HostExtOnAfterGetRecord_PartRefillsAndMoves()
+    // CELL HostRead: Ctl + host extension OnAfterGetRecord.
     var
         HostRow: Record "LT SF Day Host";
     begin
         Initialize();
         HostRow.SetRange(Code, 'A');
         Page.RunModal(Page::"PAG XH Host HostRead", HostRow);
-        Observer.Observe('close', Walker.Take());
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure PartRefillExt_HostRead_More1()
-    // The rest of a long observation of PartRefillExt_HostRead.
-    begin
-        Observer.More();
-    end;
-
-    [Test]
-    procedure PartRefillExt_HostRead_More2()
-    // What is left after PartRefillExt_HostRead_More1.
-    begin
-        Observer.More();
+        VerifyCell('', 'HXR;', '', true, 'NED', 'Yes#Yes');
     end;
 
     [Test]
     [HandlerFunctions('HostOpenHandler')]
-    procedure PartRefillExt_HostOpen()
-    // CELL: Ctl + host extension OnOpenPage.
+    procedure HostExtOnOpenPage_PartRefillsAndMoves()
+    // CELL HostOpen: Ctl + host extension OnOpenPage.
     var
         HostRow: Record "LT SF Day Host";
     begin
         Initialize();
         HostRow.SetRange(Code, 'A');
         Page.RunModal(Page::"PAG XH Host HostOpen", HostRow);
-        Observer.Observe('close', Walker.Take());
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure PartRefillExt_HostOpen_More1()
-    // The rest of a long observation of PartRefillExt_HostOpen.
-    begin
-        Observer.More();
-    end;
-
-    [Test]
-    procedure PartRefillExt_HostOpen_More2()
-    // What is left after PartRefillExt_HostOpen_More1.
-    begin
-        Observer.More();
+        VerifyCell('HXO;', '', '', true, 'NED', 'Yes#Yes');
     end;
 
     [Test]
     [HandlerFunctions('SideIdleHandler')]
-    procedure PartRefillExt_SideIdle()
-    // CELL: Ctl + host extension adds a shown second part nothing calls.
+    procedure HostExtAddsUncalledPart_PartRefillsAndMoves()
+    // CELL SideIdle: Ctl + host extension adds a shown second part nothing calls. Its one-fact control is HostOpen: the host extension has OnOpenPage in both.
     var
         HostRow: Record "LT SF Day Host";
     begin
         Initialize();
         HostRow.SetRange(Code, 'A');
         Page.RunModal(Page::"PAG XH Host SideIdle", HostRow);
-        Observer.Observe('close', Walker.Take());
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure PartRefillExt_SideIdle_More1()
-    // The rest of a long observation of PartRefillExt_SideIdle.
-    begin
-        Observer.More();
-    end;
-
-    [Test]
-    procedure PartRefillExt_SideIdle_More2()
-    // What is left after PartRefillExt_SideIdle_More1.
-    begin
-        Observer.More();
+        VerifyCell('HXO;', '', '', true, 'NED', 'Yes#Yes');
     end;
 
     [Test]
     [HandlerFunctions('SideCallHandler')]
-    procedure PartRefillExt_SideCall()
-    // CELL: Ctl + OnAfterValidate calls the shown added part, which asks nothing.
+    procedure ValidateCallsAddedPart_PartRefillsAndMoves()
+    // CELL SideCall: Ctl + OnAfterValidate calls the shown added part, which asks nothing.
     var
         HostRow: Record "LT SF Day Host";
     begin
         Initialize();
         HostRow.SetRange(Code, 'A');
         Page.RunModal(Page::"PAG XH Host SideCall", HostRow);
-        Observer.Observe('close', Walker.Take());
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure PartRefillExt_SideCall_More1()
-    // The rest of a long observation of PartRefillExt_SideCall.
-    begin
-        Observer.More();
-    end;
-
-    [Test]
-    procedure PartRefillExt_SideCall_More2()
-    // What is left after PartRefillExt_SideCall_More1.
-    begin
-        Observer.More();
+        VerifyCell('HXO;', '', 'S;', true, 'NED', 'Yes#Yes');
     end;
 
     [Test]
     [HandlerFunctions('SideUpdHandler')]
-    procedure PartRefillExt_SideUpd()
-    // CELL: Ctl + OnAfterValidate calls the shown added part, which asks CurrPage.Update(false).
+    procedure AddedPartAsksUpdate_PartRefillsAndMoves()
+    // CELL SideUpd: Ctl + OnAfterValidate calls the shown added part, which asks CurrPage.Update(false).
     var
         HostRow: Record "LT SF Day Host";
     begin
         Initialize();
         HostRow.SetRange(Code, 'A');
         Page.RunModal(Page::"PAG XH Host SideUpd", HostRow);
-        Observer.Observe('close', Walker.Take());
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure PartRefillExt_SideUpd_More1()
-    // The rest of a long observation of PartRefillExt_SideUpd.
-    begin
-        Observer.More();
-    end;
-
-    [Test]
-    procedure PartRefillExt_SideUpd_More2()
-    // What is left after PartRefillExt_SideUpd_More1.
-    begin
-        Observer.More();
+        VerifyCell('HXO;', '', 'S;', true, 'NED', 'Yes#Yes');
     end;
 
     [Test]
     [HandlerFunctions('SideHidHandler')]
-    procedure PartRefillExt_SideHid()
-    // CELL: Ctl + OnAfterValidate calls the hidden added part, which asks CurrPage.Update(false).
+    procedure HiddenAddedPartAsksUpdate_PartRefillsAndMoves()
+    // CELL SideHid: Ctl + OnAfterValidate calls the hidden added part, which asks CurrPage.Update(false).
     var
         HostRow: Record "LT SF Day Host";
     begin
         Initialize();
         HostRow.SetRange(Code, 'A');
         Page.RunModal(Page::"PAG XH Host SideHid", HostRow);
-        Observer.Observe('close', Walker.Take());
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure PartRefillExt_SideHid_More1()
-    // The rest of a long observation of PartRefillExt_SideHid.
-    begin
-        Observer.More();
-    end;
-
-    [Test]
-    procedure PartRefillExt_SideHid_More2()
-    // What is left after PartRefillExt_SideHid_More1.
-    begin
-        Observer.More();
+        VerifyCell('HXO;', '', 'S;', true, 'NED', 'Yes#Yes');
     end;
 
     [Test]
     [HandlerFunctions('CuRouteHandler')]
-    procedure PartRefillExt_CuRoute()
-    // CELL: Ctl, the host run by Page.RunModal from a codeunit.
+    procedure HostRunFromCodeunit_PartRefillsAndMoves()
+    // CELL CuRoute: Ctl, the host run by Page.RunModal from a codeunit.
     var
         HostRow: Record "LT SF Day Host";
         Opener: Codeunit "PAG XH Opener";
@@ -3527,28 +3229,13 @@ codeunit 57002 "PAG XH Tests"
         Initialize();
         HostRow.SetRange(Code, 'A');
         Opener.OpenCuRoute(HostRow);
-        Observer.Observe('close', Walker.Take());
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure PartRefillExt_CuRoute_More1()
-    // The rest of a long observation of PartRefillExt_CuRoute.
-    begin
-        Observer.More();
-    end;
-
-    [Test]
-    procedure PartRefillExt_CuRoute_More2()
-    // What is left after PartRefillExt_CuRoute_More1.
-    begin
-        Observer.More();
+        VerifyCell('', '', '', true, 'NED', 'Yes#Yes');
     end;
 
     [Test]
     [HandlerFunctions('AllCallHandler')]
-    procedure PartRefillExt_AllCall()
-    // CELL: all part and host facts, the added part asks nothing.
+    procedure AllExtensionFacts_PartRefillsAndMoves()
+    // CELL AllCall: all extension facts, the added part asks nothing.
     var
         HostRow: Record "LT SF Day Host";
         Opener: Codeunit "PAG XH Opener";
@@ -3556,28 +3243,13 @@ codeunit 57002 "PAG XH Tests"
         Initialize();
         HostRow.SetRange(Code, 'A');
         Opener.OpenAllCall(HostRow);
-        Observer.Observe('close', Walker.Take());
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure PartRefillExt_AllCall_More1()
-    // The rest of a long observation of PartRefillExt_AllCall.
-    begin
-        Observer.More();
-    end;
-
-    [Test]
-    procedure PartRefillExt_AllCall_More2()
-    // What is left after PartRefillExt_AllCall_More1.
-    begin
-        Observer.More();
+        VerifyCell('HXO;XO;', 'HXR;', 'S;', true, 'NEDD', 'Yes#Yes#Yes');
     end;
 
     [Test]
     [HandlerFunctions('AllUpdHandler')]
-    procedure PartRefillExt_AllUpd()
-    // CELL: all part and host facts, the added part asks CurrPage.Update(false).
+    procedure AllExtensionFactsAndSecondUpdate_PartRefillsAndMoves()
+    // CELL AllUpd: all extension facts, the added part asks CurrPage.Update(false).
     var
         HostRow: Record "LT SF Day Host";
         Opener: Codeunit "PAG XH Opener";
@@ -3585,22 +3257,7 @@ codeunit 57002 "PAG XH Tests"
         Initialize();
         HostRow.SetRange(Code, 'A');
         Opener.OpenAllUpd(HostRow);
-        Observer.Observe('close', Walker.Take());
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure PartRefillExt_AllUpd_More1()
-    // The rest of a long observation of PartRefillExt_AllUpd.
-    begin
-        Observer.More();
-    end;
-
-    [Test]
-    procedure PartRefillExt_AllUpd_More2()
-    // What is left after PartRefillExt_AllUpd_More1.
-    begin
-        Observer.More();
+        VerifyCell('HXO;XO;', 'HXR;', 'S;', true, 'NEDD', 'Yes#Yes#Yes');
     end;
 
     [ModalPageHandler]
@@ -3610,9 +3267,9 @@ codeunit 57002 "PAG XH Tests"
         Moved: Boolean;
         i: Integer;
     begin
-        Observer.Observe('open', Walker.Take());
+        OpenSeen := Walker.Take();
         Host.RefillCode.SetValue('R');
-        Observer.Observe('set', Host.Lines."Day No.".Value() + '#' + Host.Lines.Day.Value() + '|' + Walker.Take());
+        SetSeen := Host.Lines."Day No.".Value() + '#' + Host.Lines.Day.Value() + '|' + Walker.Take();
         for i := 1 to 24 do begin
             if i <= 21 then
                 Moved := Host.Lines.Previous()
@@ -3620,8 +3277,8 @@ codeunit 57002 "PAG XH Tests"
                 Moved := Host.Lines.Next();
             Walk += Format(Moved) + ':' + Host.Lines."Day No.".Value() + '#' + Host.Lines.Day.Value() + '[' + Walker.Take() + '],';
         end;
-        Observer.Observe('walk', Walk);
-        Observer.Observe('visible', Format(Host.Lines.Day.Visible()) + '|' + Walker.Take());
+        WalkSeen := Walk;
+        VisibleSeen := Format(Host.Lines.Day.Visible()) + '|' + Walker.Take();
         Host.OK().Invoke();
     end;
 
@@ -3632,9 +3289,9 @@ codeunit 57002 "PAG XH Tests"
         Moved: Boolean;
         i: Integer;
     begin
-        Observer.Observe('open', Walker.Take());
+        OpenSeen := Walker.Take();
         Host.RefillCode.SetValue('R');
-        Observer.Observe('set', Host.Lines."Day No.".Value() + '#' + Host.Lines.ExtDay.Value() + '#' + Host.Lines.Day.Value() + '|' + Walker.Take());
+        SetSeen := Host.Lines."Day No.".Value() + '#' + Host.Lines.ExtDay.Value() + '#' + Host.Lines.Day.Value() + '|' + Walker.Take();
         for i := 1 to 24 do begin
             if i <= 21 then
                 Moved := Host.Lines.Previous()
@@ -3642,8 +3299,8 @@ codeunit 57002 "PAG XH Tests"
                 Moved := Host.Lines.Next();
             Walk += Format(Moved) + ':' + Host.Lines."Day No.".Value() + '#' + Host.Lines.ExtDay.Value() + '#' + Host.Lines.Day.Value() + '[' + Walker.Take() + '],';
         end;
-        Observer.Observe('walk', Walk);
-        Observer.Observe('visible', Format(Host.Lines.Day.Visible()) + '#' + Format(Host.Lines.ExtDay.Visible()) + '|' + Walker.Take());
+        WalkSeen := Walk;
+        VisibleSeen := Format(Host.Lines.Day.Visible()) + '#' + Format(Host.Lines.ExtDay.Visible()) + '|' + Walker.Take();
         Host.OK().Invoke();
     end;
 
@@ -3654,9 +3311,9 @@ codeunit 57002 "PAG XH Tests"
         Moved: Boolean;
         i: Integer;
     begin
-        Observer.Observe('open', Walker.Take());
+        OpenSeen := Walker.Take();
         Host.RefillCode.SetValue('R');
-        Observer.Observe('set', Host.Lines."Day No.".Value() + '#' + Host.Lines.ExtDay.Value() + '#' + Host.Lines.Day.Value() + '|' + Walker.Take());
+        SetSeen := Host.Lines."Day No.".Value() + '#' + Host.Lines.ExtDay.Value() + '#' + Host.Lines.Day.Value() + '|' + Walker.Take();
         for i := 1 to 24 do begin
             if i <= 21 then
                 Moved := Host.Lines.Previous()
@@ -3664,8 +3321,8 @@ codeunit 57002 "PAG XH Tests"
                 Moved := Host.Lines.Next();
             Walk += Format(Moved) + ':' + Host.Lines."Day No.".Value() + '#' + Host.Lines.ExtDay.Value() + '#' + Host.Lines.Day.Value() + '[' + Walker.Take() + '],';
         end;
-        Observer.Observe('walk', Walk);
-        Observer.Observe('visible', Format(Host.Lines.Day.Visible()) + '#' + Format(Host.Lines.ExtDay.Visible()) + '|' + Walker.Take());
+        WalkSeen := Walk;
+        VisibleSeen := Format(Host.Lines.Day.Visible()) + '#' + Format(Host.Lines.ExtDay.Visible()) + '|' + Walker.Take();
         Host.OK().Invoke();
     end;
 
@@ -3676,9 +3333,9 @@ codeunit 57002 "PAG XH Tests"
         Moved: Boolean;
         i: Integer;
     begin
-        Observer.Observe('open', Walker.Take());
+        OpenSeen := Walker.Take();
         Host.RefillCode.SetValue('R');
-        Observer.Observe('set', Host.Lines."Day No.".Value() + '#' + Host.Lines.ExtDay.Value() + '#' + Host.Lines.Day.Value() + '|' + Walker.Take());
+        SetSeen := Host.Lines."Day No.".Value() + '#' + Host.Lines.ExtDay.Value() + '#' + Host.Lines.Day.Value() + '|' + Walker.Take();
         for i := 1 to 24 do begin
             if i <= 21 then
                 Moved := Host.Lines.Previous()
@@ -3686,8 +3343,8 @@ codeunit 57002 "PAG XH Tests"
                 Moved := Host.Lines.Next();
             Walk += Format(Moved) + ':' + Host.Lines."Day No.".Value() + '#' + Host.Lines.ExtDay.Value() + '#' + Host.Lines.Day.Value() + '[' + Walker.Take() + '],';
         end;
-        Observer.Observe('walk', Walk);
-        Observer.Observe('visible', Format(Host.Lines.Day.Visible()) + '#' + Format(Host.Lines.ExtDay.Visible()) + '|' + Walker.Take());
+        WalkSeen := Walk;
+        VisibleSeen := Format(Host.Lines.Day.Visible()) + '#' + Format(Host.Lines.ExtDay.Visible()) + '|' + Walker.Take();
         Host.OK().Invoke();
     end;
 
@@ -3698,9 +3355,9 @@ codeunit 57002 "PAG XH Tests"
         Moved: Boolean;
         i: Integer;
     begin
-        Observer.Observe('open', Walker.Take());
+        OpenSeen := Walker.Take();
         Host.RefillCode.SetValue('R');
-        Observer.Observe('set', Host.Lines."Day No.".Value() + '#' + Host.Lines.ExtDay.Value() + '#' + Host.Lines.Day.Value() + '|' + Walker.Take());
+        SetSeen := Host.Lines."Day No.".Value() + '#' + Host.Lines.ExtDay.Value() + '#' + Host.Lines.Day.Value() + '|' + Walker.Take();
         for i := 1 to 24 do begin
             if i <= 21 then
                 Moved := Host.Lines.Previous()
@@ -3708,8 +3365,8 @@ codeunit 57002 "PAG XH Tests"
                 Moved := Host.Lines.Next();
             Walk += Format(Moved) + ':' + Host.Lines."Day No.".Value() + '#' + Host.Lines.ExtDay.Value() + '#' + Host.Lines.Day.Value() + '[' + Walker.Take() + '],';
         end;
-        Observer.Observe('walk', Walk);
-        Observer.Observe('visible', Format(Host.Lines.Day.Visible()) + '#' + Format(Host.Lines.ExtDay.Visible()) + '|' + Walker.Take());
+        WalkSeen := Walk;
+        VisibleSeen := Format(Host.Lines.Day.Visible()) + '#' + Format(Host.Lines.ExtDay.Visible()) + '|' + Walker.Take();
         Host.OK().Invoke();
     end;
 
@@ -3720,9 +3377,9 @@ codeunit 57002 "PAG XH Tests"
         Moved: Boolean;
         i: Integer;
     begin
-        Observer.Observe('open', Walker.Take());
+        OpenSeen := Walker.Take();
         Host.RefillCode.SetValue('R');
-        Observer.Observe('set', Host.Lines."Day No.".Value() + '#' + Host.Lines.ExtDay.Value() + '|' + Walker.Take());
+        SetSeen := Host.Lines."Day No.".Value() + '#' + Host.Lines.ExtDay.Value() + '|' + Walker.Take();
         for i := 1 to 24 do begin
             if i <= 21 then
                 Moved := Host.Lines.Previous()
@@ -3730,8 +3387,8 @@ codeunit 57002 "PAG XH Tests"
                 Moved := Host.Lines.Next();
             Walk += Format(Moved) + ':' + Host.Lines."Day No.".Value() + '#' + Host.Lines.ExtDay.Value() + '[' + Walker.Take() + '],';
         end;
-        Observer.Observe('walk', Walk);
-        Observer.Observe('visible', Format(Host.Lines.Day.Visible()) + '#' + Format(Host.Lines.ExtDay.Visible()) + '|' + Walker.Take());
+        WalkSeen := Walk;
+        VisibleSeen := Format(Host.Lines.Day.Visible()) + '#' + Format(Host.Lines.ExtDay.Visible()) + '|' + Walker.Take();
         Host.OK().Invoke();
     end;
 
@@ -3742,9 +3399,9 @@ codeunit 57002 "PAG XH Tests"
         Moved: Boolean;
         i: Integer;
     begin
-        Observer.Observe('open', Walker.Take());
+        OpenSeen := Walker.Take();
         Host.RefillCode.SetValue('R');
-        Observer.Observe('set', Host.Lines."Day No.".Value() + '#' + Host.Lines.ExtDay.Value() + '#' + Host.Lines.Day.Value() + '|' + Walker.Take());
+        SetSeen := Host.Lines."Day No.".Value() + '#' + Host.Lines.ExtDay.Value() + '#' + Host.Lines.Day.Value() + '|' + Walker.Take();
         for i := 1 to 24 do begin
             if i <= 21 then
                 Moved := Host.Lines.Previous()
@@ -3752,8 +3409,8 @@ codeunit 57002 "PAG XH Tests"
                 Moved := Host.Lines.Next();
             Walk += Format(Moved) + ':' + Host.Lines."Day No.".Value() + '#' + Host.Lines.ExtDay.Value() + '#' + Host.Lines.Day.Value() + '[' + Walker.Take() + '],';
         end;
-        Observer.Observe('walk', Walk);
-        Observer.Observe('visible', Format(Host.Lines.Day.Visible()) + '#' + Format(Host.Lines.ExtDay.Visible()) + '|' + Walker.Take());
+        WalkSeen := Walk;
+        VisibleSeen := Format(Host.Lines.Day.Visible()) + '#' + Format(Host.Lines.ExtDay.Visible()) + '|' + Walker.Take();
         Host.OK().Invoke();
     end;
 
@@ -3764,9 +3421,9 @@ codeunit 57002 "PAG XH Tests"
         Moved: Boolean;
         i: Integer;
     begin
-        Observer.Observe('open', Walker.Take());
+        OpenSeen := Walker.Take();
         Host.RefillCode.SetValue('R');
-        Observer.Observe('set', Host.Lines."Day No.".Value() + '#' + Host.Lines.Day.Value() + '|' + Walker.Take());
+        SetSeen := Host.Lines."Day No.".Value() + '#' + Host.Lines.Day.Value() + '|' + Walker.Take();
         for i := 1 to 24 do begin
             if i <= 21 then
                 Moved := Host.Lines.Previous()
@@ -3774,8 +3431,8 @@ codeunit 57002 "PAG XH Tests"
                 Moved := Host.Lines.Next();
             Walk += Format(Moved) + ':' + Host.Lines."Day No.".Value() + '#' + Host.Lines.Day.Value() + '[' + Walker.Take() + '],';
         end;
-        Observer.Observe('walk', Walk);
-        Observer.Observe('visible', Format(Host.Lines.Day.Visible()) + '#' + Format(Host.Lines.ExtDay.Visible()) + '|' + Walker.Take());
+        WalkSeen := Walk;
+        VisibleSeen := Format(Host.Lines.Day.Visible()) + '#' + Format(Host.Lines.ExtDay.Visible()) + '|' + Walker.Take();
         Host.OK().Invoke();
     end;
 
@@ -3786,9 +3443,9 @@ codeunit 57002 "PAG XH Tests"
         Moved: Boolean;
         i: Integer;
     begin
-        Observer.Observe('open', Walker.Take());
+        OpenSeen := Walker.Take();
         Host.RefillCode.SetValue('R');
-        Observer.Observe('set', Host.Lines."Day No.".Value() + '#' + Host.Lines.ExtDay.Value() + '#' + Host.Lines.Day.Value() + '|' + Walker.Take());
+        SetSeen := Host.Lines."Day No.".Value() + '#' + Host.Lines.ExtDay.Value() + '#' + Host.Lines.Day.Value() + '|' + Walker.Take();
         for i := 1 to 24 do begin
             if i <= 21 then
                 Moved := Host.Lines.Previous()
@@ -3796,8 +3453,8 @@ codeunit 57002 "PAG XH Tests"
                 Moved := Host.Lines.Next();
             Walk += Format(Moved) + ':' + Host.Lines."Day No.".Value() + '#' + Host.Lines.ExtDay.Value() + '#' + Host.Lines.Day.Value() + '[' + Walker.Take() + '],';
         end;
-        Observer.Observe('walk', Walk);
-        Observer.Observe('visible', Format(Host.Lines.Day.Visible()) + '#' + Format(Host.Lines.ExtDay.Visible()) + '|' + Walker.Take());
+        WalkSeen := Walk;
+        VisibleSeen := Format(Host.Lines.Day.Visible()) + '#' + Format(Host.Lines.ExtDay.Visible()) + '|' + Walker.Take();
         Host.OK().Invoke();
     end;
 
@@ -3808,9 +3465,9 @@ codeunit 57002 "PAG XH Tests"
         Moved: Boolean;
         i: Integer;
     begin
-        Observer.Observe('open', Walker.Take());
+        OpenSeen := Walker.Take();
         Host.RefillCode.SetValue('R');
-        Observer.Observe('set', Host.Lines."Day No.".Value() + '#' + Host.Lines.ExtDay.Value() + '#' + Host.Lines.ExtRecDay.Value() + '#' + Host.Lines.Day.Value() + '|' + Walker.Take());
+        SetSeen := Host.Lines."Day No.".Value() + '#' + Host.Lines.ExtDay.Value() + '#' + Host.Lines.ExtRecDay.Value() + '#' + Host.Lines.Day.Value() + '|' + Walker.Take();
         for i := 1 to 24 do begin
             if i <= 21 then
                 Moved := Host.Lines.Previous()
@@ -3818,8 +3475,8 @@ codeunit 57002 "PAG XH Tests"
                 Moved := Host.Lines.Next();
             Walk += Format(Moved) + ':' + Host.Lines."Day No.".Value() + '#' + Host.Lines.ExtDay.Value() + '#' + Host.Lines.ExtRecDay.Value() + '#' + Host.Lines.Day.Value() + '[' + Walker.Take() + '],';
         end;
-        Observer.Observe('walk', Walk);
-        Observer.Observe('visible', Format(Host.Lines.Day.Visible()) + '#' + Format(Host.Lines.ExtDay.Visible()) + '#' + Format(Host.Lines.ExtRecDay.Visible()) + '|' + Walker.Take());
+        WalkSeen := Walk;
+        VisibleSeen := Format(Host.Lines.Day.Visible()) + '#' + Format(Host.Lines.ExtDay.Visible()) + '#' + Format(Host.Lines.ExtRecDay.Visible()) + '|' + Walker.Take();
         Host.OK().Invoke();
     end;
 
@@ -3830,9 +3487,9 @@ codeunit 57002 "PAG XH Tests"
         Moved: Boolean;
         i: Integer;
     begin
-        Observer.Observe('open', Walker.Take());
+        OpenSeen := Walker.Take();
         Host.RefillCode.SetValue('R');
-        Observer.Observe('set', Host.Lines."Day No.".Value() + '#' + Host.Lines.ExtDay.Value() + '#' + Host.Lines.ExtRecDay.Value() + '#' + Host.Lines.Day.Value() + '|' + Walker.Take());
+        SetSeen := Host.Lines."Day No.".Value() + '#' + Host.Lines.ExtDay.Value() + '#' + Host.Lines.ExtRecDay.Value() + '#' + Host.Lines.Day.Value() + '|' + Walker.Take();
         for i := 1 to 24 do begin
             if i <= 21 then
                 Moved := Host.Lines.Previous()
@@ -3840,8 +3497,8 @@ codeunit 57002 "PAG XH Tests"
                 Moved := Host.Lines.Next();
             Walk += Format(Moved) + ':' + Host.Lines."Day No.".Value() + '#' + Host.Lines.ExtDay.Value() + '#' + Host.Lines.ExtRecDay.Value() + '#' + Host.Lines.Day.Value() + '[' + Walker.Take() + '],';
         end;
-        Observer.Observe('walk', Walk);
-        Observer.Observe('visible', Format(Host.Lines.Day.Visible()) + '#' + Format(Host.Lines.ExtDay.Visible()) + '#' + Format(Host.Lines.ExtRecDay.Visible()) + '|' + Walker.Take());
+        WalkSeen := Walk;
+        VisibleSeen := Format(Host.Lines.Day.Visible()) + '#' + Format(Host.Lines.ExtDay.Visible()) + '#' + Format(Host.Lines.ExtRecDay.Visible()) + '|' + Walker.Take();
         Host.OK().Invoke();
     end;
 
@@ -3852,9 +3509,9 @@ codeunit 57002 "PAG XH Tests"
         Moved: Boolean;
         i: Integer;
     begin
-        Observer.Observe('open', Walker.Take());
+        OpenSeen := Walker.Take();
         Host.RefillCode.SetValue('R');
-        Observer.Observe('set', Host.Lines."Day No.".Value() + '#' + Host.Lines.ExtDay.Value() + '#' + Host.Lines.Day.Value() + '|' + Walker.Take());
+        SetSeen := Host.Lines."Day No.".Value() + '#' + Host.Lines.ExtDay.Value() + '#' + Host.Lines.Day.Value() + '|' + Walker.Take();
         for i := 1 to 24 do begin
             if i <= 21 then
                 Moved := Host.Lines.Previous()
@@ -3862,8 +3519,8 @@ codeunit 57002 "PAG XH Tests"
                 Moved := Host.Lines.Next();
             Walk += Format(Moved) + ':' + Host.Lines."Day No.".Value() + '#' + Host.Lines.ExtDay.Value() + '#' + Host.Lines.Day.Value() + '[' + Walker.Take() + '],';
         end;
-        Observer.Observe('walk', Walk);
-        Observer.Observe('visible', Format(Host.Lines.Day.Visible()) + '#' + Format(Host.Lines.ExtDay.Visible()) + '|' + Walker.Take());
+        WalkSeen := Walk;
+        VisibleSeen := Format(Host.Lines.Day.Visible()) + '#' + Format(Host.Lines.ExtDay.Visible()) + '|' + Walker.Take();
         Host.OK().Invoke();
     end;
 
@@ -3874,9 +3531,9 @@ codeunit 57002 "PAG XH Tests"
         Moved: Boolean;
         i: Integer;
     begin
-        Observer.Observe('open', Walker.Take());
+        OpenSeen := Walker.Take();
         Host.RefillCode.SetValue('R');
-        Observer.Observe('set', Host.Lines."Day No.".Value() + '#' + Host.Lines.ExtDay.Value() + '#' + Host.Lines.ExtRecDay.Value() + '#' + Host.Lines.Day.Value() + '|' + Walker.Take());
+        SetSeen := Host.Lines."Day No.".Value() + '#' + Host.Lines.ExtDay.Value() + '#' + Host.Lines.ExtRecDay.Value() + '#' + Host.Lines.Day.Value() + '|' + Walker.Take();
         for i := 1 to 24 do begin
             if i <= 21 then
                 Moved := Host.Lines.Previous()
@@ -3884,8 +3541,8 @@ codeunit 57002 "PAG XH Tests"
                 Moved := Host.Lines.Next();
             Walk += Format(Moved) + ':' + Host.Lines."Day No.".Value() + '#' + Host.Lines.ExtDay.Value() + '#' + Host.Lines.ExtRecDay.Value() + '#' + Host.Lines.Day.Value() + '[' + Walker.Take() + '],';
         end;
-        Observer.Observe('walk', Walk);
-        Observer.Observe('visible', Format(Host.Lines.Day.Visible()) + '#' + Format(Host.Lines.ExtDay.Visible()) + '#' + Format(Host.Lines.ExtRecDay.Visible()) + '|' + Walker.Take());
+        WalkSeen := Walk;
+        VisibleSeen := Format(Host.Lines.Day.Visible()) + '#' + Format(Host.Lines.ExtDay.Visible()) + '#' + Format(Host.Lines.ExtRecDay.Visible()) + '|' + Walker.Take();
         Host.OK().Invoke();
     end;
 
@@ -3896,9 +3553,9 @@ codeunit 57002 "PAG XH Tests"
         Moved: Boolean;
         i: Integer;
     begin
-        Observer.Observe('open', Walker.Take());
+        OpenSeen := Walker.Take();
         Host.RefillCode.SetValue('R');
-        Observer.Observe('set', Host.Lines."Day No.".Value() + '#' + Host.Lines.ExtDay.Value() + '#' + Host.Lines.ExtRecDay.Value() + '#' + Host.Lines.Day.Value() + '|' + Walker.Take());
+        SetSeen := Host.Lines."Day No.".Value() + '#' + Host.Lines.ExtDay.Value() + '#' + Host.Lines.ExtRecDay.Value() + '#' + Host.Lines.Day.Value() + '|' + Walker.Take();
         for i := 1 to 24 do begin
             if i <= 21 then
                 Moved := Host.Lines.Previous()
@@ -3906,8 +3563,8 @@ codeunit 57002 "PAG XH Tests"
                 Moved := Host.Lines.Next();
             Walk += Format(Moved) + ':' + Host.Lines."Day No.".Value() + '#' + Host.Lines.ExtDay.Value() + '#' + Host.Lines.ExtRecDay.Value() + '#' + Host.Lines.Day.Value() + '[' + Walker.Take() + '],';
         end;
-        Observer.Observe('walk', Walk);
-        Observer.Observe('visible', Format(Host.Lines.Day.Visible()) + '#' + Format(Host.Lines.ExtDay.Visible()) + '#' + Format(Host.Lines.ExtRecDay.Visible()) + '|' + Walker.Take());
+        WalkSeen := Walk;
+        VisibleSeen := Format(Host.Lines.Day.Visible()) + '#' + Format(Host.Lines.ExtDay.Visible()) + '#' + Format(Host.Lines.ExtRecDay.Visible()) + '|' + Walker.Take();
         Host.OK().Invoke();
     end;
 
@@ -3918,9 +3575,9 @@ codeunit 57002 "PAG XH Tests"
         Moved: Boolean;
         i: Integer;
     begin
-        Observer.Observe('open', Walker.Take());
+        OpenSeen := Walker.Take();
         Host.RefillCode.SetValue('R');
-        Observer.Observe('set', Host.Lines."Day No.".Value() + '#' + Host.Lines.ExtDay.Value() + '#' + Host.Lines.Day.Value() + '|' + Walker.Take());
+        SetSeen := Host.Lines."Day No.".Value() + '#' + Host.Lines.ExtDay.Value() + '#' + Host.Lines.Day.Value() + '|' + Walker.Take();
         for i := 1 to 24 do begin
             if i <= 21 then
                 Moved := Host.Lines.Previous()
@@ -3928,8 +3585,8 @@ codeunit 57002 "PAG XH Tests"
                 Moved := Host.Lines.Next();
             Walk += Format(Moved) + ':' + Host.Lines."Day No.".Value() + '#' + Host.Lines.ExtDay.Value() + '#' + Host.Lines.Day.Value() + '[' + Walker.Take() + '],';
         end;
-        Observer.Observe('walk', Walk);
-        Observer.Observe('visible', Format(Host.Lines.Day.Visible()) + '#' + Format(Host.Lines.ExtDay.Visible()) + '|' + Walker.Take());
+        WalkSeen := Walk;
+        VisibleSeen := Format(Host.Lines.Day.Visible()) + '#' + Format(Host.Lines.ExtDay.Visible()) + '|' + Walker.Take();
         Host.OK().Invoke();
     end;
 
@@ -3940,9 +3597,9 @@ codeunit 57002 "PAG XH Tests"
         Moved: Boolean;
         i: Integer;
     begin
-        Observer.Observe('open', Walker.Take());
+        OpenSeen := Walker.Take();
         Host.RefillCode.SetValue('R');
-        Observer.Observe('set', Host.Lines."Day No.".Value() + '#' + Host.Lines.ExtDay.Value() + '#' + Host.Lines.Day.Value() + '|' + Walker.Take());
+        SetSeen := Host.Lines."Day No.".Value() + '#' + Host.Lines.ExtDay.Value() + '#' + Host.Lines.Day.Value() + '|' + Walker.Take();
         for i := 1 to 24 do begin
             if i <= 21 then
                 Moved := Host.Lines.Previous()
@@ -3950,8 +3607,8 @@ codeunit 57002 "PAG XH Tests"
                 Moved := Host.Lines.Next();
             Walk += Format(Moved) + ':' + Host.Lines."Day No.".Value() + '#' + Host.Lines.ExtDay.Value() + '#' + Host.Lines.Day.Value() + '[' + Walker.Take() + '],';
         end;
-        Observer.Observe('walk', Walk);
-        Observer.Observe('visible', Format(Host.Lines.Day.Visible()) + '#' + Format(Host.Lines.ExtDay.Visible()) + '|' + Walker.Take());
+        WalkSeen := Walk;
+        VisibleSeen := Format(Host.Lines.Day.Visible()) + '#' + Format(Host.Lines.ExtDay.Visible()) + '|' + Walker.Take();
         Host.OK().Invoke();
     end;
 
@@ -3962,9 +3619,9 @@ codeunit 57002 "PAG XH Tests"
         Moved: Boolean;
         i: Integer;
     begin
-        Observer.Observe('open', Walker.Take());
+        OpenSeen := Walker.Take();
         Host.RefillCode.SetValue('R');
-        Observer.Observe('set', Host.Lines."Day No.".Value() + '#' + Host.Lines.ExtDay.Value() + '#' + Host.Lines.Day.Value() + '|' + Walker.Take());
+        SetSeen := Host.Lines."Day No.".Value() + '#' + Host.Lines.ExtDay.Value() + '#' + Host.Lines.Day.Value() + '|' + Walker.Take();
         for i := 1 to 24 do begin
             if i <= 21 then
                 Moved := Host.Lines.Previous()
@@ -3972,8 +3629,8 @@ codeunit 57002 "PAG XH Tests"
                 Moved := Host.Lines.Next();
             Walk += Format(Moved) + ':' + Host.Lines."Day No.".Value() + '#' + Host.Lines.ExtDay.Value() + '#' + Host.Lines.Day.Value() + '[' + Walker.Take() + '],';
         end;
-        Observer.Observe('walk', Walk);
-        Observer.Observe('visible', Format(Host.Lines.Day.Visible()) + '#' + Format(Host.Lines.ExtDay.Visible()) + '|' + Walker.Take());
+        WalkSeen := Walk;
+        VisibleSeen := Format(Host.Lines.Day.Visible()) + '#' + Format(Host.Lines.ExtDay.Visible()) + '|' + Walker.Take();
         Host.OK().Invoke();
     end;
 
@@ -3984,9 +3641,9 @@ codeunit 57002 "PAG XH Tests"
         Moved: Boolean;
         i: Integer;
     begin
-        Observer.Observe('open', Walker.Take());
+        OpenSeen := Walker.Take();
         Host.RefillCode.SetValue('R');
-        Observer.Observe('set', Host.Lines."Day No.".Value() + '#' + Host.Lines.ExtDay.Value() + '#' + Host.Lines.Day.Value() + '|' + Walker.Take());
+        SetSeen := Host.Lines."Day No.".Value() + '#' + Host.Lines.ExtDay.Value() + '#' + Host.Lines.Day.Value() + '|' + Walker.Take();
         for i := 1 to 24 do begin
             if i <= 21 then
                 Moved := Host.Lines.Previous()
@@ -3994,8 +3651,8 @@ codeunit 57002 "PAG XH Tests"
                 Moved := Host.Lines.Next();
             Walk += Format(Moved) + ':' + Host.Lines."Day No.".Value() + '#' + Host.Lines.ExtDay.Value() + '#' + Host.Lines.Day.Value() + '[' + Walker.Take() + '],';
         end;
-        Observer.Observe('walk', Walk);
-        Observer.Observe('visible', Format(Host.Lines.Day.Visible()) + '#' + Format(Host.Lines.ExtDay.Visible()) + '|' + Walker.Take());
+        WalkSeen := Walk;
+        VisibleSeen := Format(Host.Lines.Day.Visible()) + '#' + Format(Host.Lines.ExtDay.Visible()) + '|' + Walker.Take();
         Host.OK().Invoke();
     end;
 
@@ -4006,9 +3663,9 @@ codeunit 57002 "PAG XH Tests"
         Moved: Boolean;
         i: Integer;
     begin
-        Observer.Observe('open', Walker.Take());
+        OpenSeen := Walker.Take();
         Host.RefillCode.SetValue('R');
-        Observer.Observe('set', Host.Lines."Day No.".Value() + '#' + Host.Lines.ExtDay.Value() + '#' + Host.Lines.Day.Value() + '|' + Walker.Take());
+        SetSeen := Host.Lines."Day No.".Value() + '#' + Host.Lines.ExtDay.Value() + '#' + Host.Lines.Day.Value() + '|' + Walker.Take();
         for i := 1 to 24 do begin
             if i <= 21 then
                 Moved := Host.Lines.Previous()
@@ -4016,8 +3673,8 @@ codeunit 57002 "PAG XH Tests"
                 Moved := Host.Lines.Next();
             Walk += Format(Moved) + ':' + Host.Lines."Day No.".Value() + '#' + Host.Lines.ExtDay.Value() + '#' + Host.Lines.Day.Value() + '[' + Walker.Take() + '],';
         end;
-        Observer.Observe('walk', Walk);
-        Observer.Observe('visible', Format(Host.Lines.Day.Visible()) + '#' + Format(Host.Lines.ExtDay.Visible()) + '|' + Walker.Take());
+        WalkSeen := Walk;
+        VisibleSeen := Format(Host.Lines.Day.Visible()) + '#' + Format(Host.Lines.ExtDay.Visible()) + '|' + Walker.Take();
         Host.OK().Invoke();
     end;
 
@@ -4028,9 +3685,9 @@ codeunit 57002 "PAG XH Tests"
         Moved: Boolean;
         i: Integer;
     begin
-        Observer.Observe('open', Walker.Take());
+        OpenSeen := Walker.Take();
         Host.RefillCode.SetValue('R');
-        Observer.Observe('set', Host.Lines."Day No.".Value() + '#' + Host.Lines.ExtDay.Value() + '#' + Host.Lines.Day.Value() + '|' + Walker.Take());
+        SetSeen := Host.Lines."Day No.".Value() + '#' + Host.Lines.ExtDay.Value() + '#' + Host.Lines.Day.Value() + '|' + Walker.Take();
         for i := 1 to 24 do begin
             if i <= 21 then
                 Moved := Host.Lines.Previous()
@@ -4038,8 +3695,8 @@ codeunit 57002 "PAG XH Tests"
                 Moved := Host.Lines.Next();
             Walk += Format(Moved) + ':' + Host.Lines."Day No.".Value() + '#' + Host.Lines.ExtDay.Value() + '#' + Host.Lines.Day.Value() + '[' + Walker.Take() + '],';
         end;
-        Observer.Observe('walk', Walk);
-        Observer.Observe('visible', Format(Host.Lines.Day.Visible()) + '#' + Format(Host.Lines.ExtDay.Visible()) + '|' + Walker.Take());
+        WalkSeen := Walk;
+        VisibleSeen := Format(Host.Lines.Day.Visible()) + '#' + Format(Host.Lines.ExtDay.Visible()) + '|' + Walker.Take();
         Host.OK().Invoke();
     end;
 
@@ -4050,9 +3707,9 @@ codeunit 57002 "PAG XH Tests"
         Moved: Boolean;
         i: Integer;
     begin
-        Observer.Observe('open', Walker.Take());
+        OpenSeen := Walker.Take();
         Host.RefillCode.SetValue('R');
-        Observer.Observe('set', Host.Lines."Day No.".Value() + '#' + Host.Lines.ExtDay.Value() + '#' + Host.Lines.Day.Value() + '|' + Walker.Take());
+        SetSeen := Host.Lines."Day No.".Value() + '#' + Host.Lines.ExtDay.Value() + '#' + Host.Lines.Day.Value() + '|' + Walker.Take();
         for i := 1 to 24 do begin
             if i <= 21 then
                 Moved := Host.Lines.Previous()
@@ -4060,8 +3717,8 @@ codeunit 57002 "PAG XH Tests"
                 Moved := Host.Lines.Next();
             Walk += Format(Moved) + ':' + Host.Lines."Day No.".Value() + '#' + Host.Lines.ExtDay.Value() + '#' + Host.Lines.Day.Value() + '[' + Walker.Take() + '],';
         end;
-        Observer.Observe('walk', Walk);
-        Observer.Observe('visible', Format(Host.Lines.Day.Visible()) + '#' + Format(Host.Lines.ExtDay.Visible()) + '|' + Walker.Take());
+        WalkSeen := Walk;
+        VisibleSeen := Format(Host.Lines.Day.Visible()) + '#' + Format(Host.Lines.ExtDay.Visible()) + '|' + Walker.Take();
         Host.OK().Invoke();
     end;
 
@@ -4072,9 +3729,9 @@ codeunit 57002 "PAG XH Tests"
         Moved: Boolean;
         i: Integer;
     begin
-        Observer.Observe('open', Walker.Take());
+        OpenSeen := Walker.Take();
         Host.RefillCode.SetValue('R');
-        Observer.Observe('set', Host.Lines."Day No.".Value() + '#' + Host.Lines.ExtDay.Value() + '#' + Host.Lines.Day.Value() + '|' + Walker.Take());
+        SetSeen := Host.Lines."Day No.".Value() + '#' + Host.Lines.ExtDay.Value() + '#' + Host.Lines.Day.Value() + '|' + Walker.Take();
         for i := 1 to 24 do begin
             if i <= 21 then
                 Moved := Host.Lines.Previous()
@@ -4082,8 +3739,8 @@ codeunit 57002 "PAG XH Tests"
                 Moved := Host.Lines.Next();
             Walk += Format(Moved) + ':' + Host.Lines."Day No.".Value() + '#' + Host.Lines.ExtDay.Value() + '#' + Host.Lines.Day.Value() + '[' + Walker.Take() + '],';
         end;
-        Observer.Observe('walk', Walk);
-        Observer.Observe('visible', Format(Host.Lines.Day.Visible()) + '#' + Format(Host.Lines.ExtDay.Visible()) + '|' + Walker.Take());
+        WalkSeen := Walk;
+        VisibleSeen := Format(Host.Lines.Day.Visible()) + '#' + Format(Host.Lines.ExtDay.Visible()) + '|' + Walker.Take();
         Host.OK().Invoke();
     end;
 
@@ -4094,9 +3751,9 @@ codeunit 57002 "PAG XH Tests"
         Moved: Boolean;
         i: Integer;
     begin
-        Observer.Observe('open', Walker.Take());
+        OpenSeen := Walker.Take();
         Host.RefillCode.SetValue('R');
-        Observer.Observe('set', Host.Lines."Day No.".Value() + '#' + Host.Lines.ExtDay.Value() + '#' + Host.Lines.ExtRecDay.Value() + '#' + Host.Lines.Day.Value() + '|' + Walker.Take());
+        SetSeen := Host.Lines."Day No.".Value() + '#' + Host.Lines.ExtDay.Value() + '#' + Host.Lines.ExtRecDay.Value() + '#' + Host.Lines.Day.Value() + '|' + Walker.Take();
         for i := 1 to 24 do begin
             if i <= 21 then
                 Moved := Host.Lines.Previous()
@@ -4104,8 +3761,8 @@ codeunit 57002 "PAG XH Tests"
                 Moved := Host.Lines.Next();
             Walk += Format(Moved) + ':' + Host.Lines."Day No.".Value() + '#' + Host.Lines.ExtDay.Value() + '#' + Host.Lines.ExtRecDay.Value() + '#' + Host.Lines.Day.Value() + '[' + Walker.Take() + '],';
         end;
-        Observer.Observe('walk', Walk);
-        Observer.Observe('visible', Format(Host.Lines.Day.Visible()) + '#' + Format(Host.Lines.ExtDay.Visible()) + '#' + Format(Host.Lines.ExtRecDay.Visible()) + '|' + Walker.Take());
+        WalkSeen := Walk;
+        VisibleSeen := Format(Host.Lines.Day.Visible()) + '#' + Format(Host.Lines.ExtDay.Visible()) + '#' + Format(Host.Lines.ExtRecDay.Visible()) + '|' + Walker.Take();
         Host.OK().Invoke();
     end;
 
@@ -4116,9 +3773,9 @@ codeunit 57002 "PAG XH Tests"
         Moved: Boolean;
         i: Integer;
     begin
-        Observer.Observe('open', Walker.Take());
+        OpenSeen := Walker.Take();
         Host.RefillCode.SetValue('R');
-        Observer.Observe('set', Host.Lines."Day No.".Value() + '#' + Host.Lines.ExtDay.Value() + '#' + Host.Lines.ExtRecDay.Value() + '#' + Host.Lines.Day.Value() + '|' + Walker.Take());
+        SetSeen := Host.Lines."Day No.".Value() + '#' + Host.Lines.ExtDay.Value() + '#' + Host.Lines.ExtRecDay.Value() + '#' + Host.Lines.Day.Value() + '|' + Walker.Take();
         for i := 1 to 24 do begin
             if i <= 21 then
                 Moved := Host.Lines.Previous()
@@ -4126,8 +3783,76 @@ codeunit 57002 "PAG XH Tests"
                 Moved := Host.Lines.Next();
             Walk += Format(Moved) + ':' + Host.Lines."Day No.".Value() + '#' + Host.Lines.ExtDay.Value() + '#' + Host.Lines.ExtRecDay.Value() + '#' + Host.Lines.Day.Value() + '[' + Walker.Take() + '],';
         end;
-        Observer.Observe('walk', Walk);
-        Observer.Observe('visible', Format(Host.Lines.Day.Visible()) + '#' + Format(Host.Lines.ExtDay.Visible()) + '#' + Format(Host.Lines.ExtRecDay.Visible()) + '|' + Walker.Take());
+        WalkSeen := Walk;
+        VisibleSeen := Format(Host.Lines.Day.Visible()) + '#' + Format(Host.Lines.ExtDay.Visible()) + '#' + Format(Host.Lines.ExtRecDay.Visible()) + '|' + Walker.Take();
         Host.OK().Invoke();
+    end;
+
+    // The five observations of a cell. OpenPrefix: what the OnOpenPage triggers logged; HostRead: what the host extension's
+    // OnAfterGetRecord logged; Side: what the added part's procedure logged; Xr: the part extension's OnAfterGetRecord logs XR
+    // after each read; Columns: the values read of one row (N: Day No., E: the extension's day as a Decimal, Z: that field left
+    // at zero, D: a date); Visibility: Visible() of Day, ExtDay and ExtRecDay where the part has them.
+    local procedure VerifyCell(OpenPrefix: Text; HostRead: Text; Side: Text; Xr: Boolean; Columns: Text; Visibility: Text)
+    var
+        ExtRead: Text;
+    begin
+        if Xr then
+            ExtRead := 'XR;';
+        Assert.AreEqual(OpenPrefix + 'U(A):0;' + HostRead + Window('F(=><)=Y:30;', Xr), OpenSeen, 'open');
+        Assert.AreEqual(
+            Shown(30, Columns) + '|U(R):10;XV;' + Side + 'R30;' + ExtRead + Window('F(=>)=Y:30;', Xr), SetSeen, 'set');
+        Assert.AreEqual(Walked(Xr, Columns), WalkSeen, 'walk');
+        Assert.AreEqual(Visibility + '|', VisibleSeen, 'visible');
+        Assert.AreEqual('R13;' + ExtRead + 'XC;', Walker.Take(), 'close');
+    end;
+
+    // The part's find and read of its window: the row found, 19 rows on, the row found again and 20 rows back.
+    local procedure Window(Find: Text; Xr: Boolean): Text
+    var
+        One: Text;
+        Each: Text;
+    begin
+        Each := '+R';
+        if Xr then begin
+            One := 'XR;';
+            Each := '+R+XR';
+        end;
+        exit(Find + 'R30;' + One + 'N(1)=1:' + Each + '{31..49};R30;' + One + 'N(-1)=-1:' + Each + '{29..10};');
+    end;
+
+    // 20 Previous from day 30 to day 10, the top row held; Previous there reads on to day 1 and answers No; three Next.
+    local procedure Walked(Xr: Boolean; Columns: Text) Result: Text
+    var
+        Each: Text;
+        Day: Integer;
+    begin
+        Each := '+R';
+        if Xr then
+            Each := '+R+XR';
+        for Day := 29 downto 10 do
+            Result += 'Yes:' + Shown(Day, Columns) + '[],';
+        Result += 'No:' + Shown(10, Columns) + '[N(-1)=-1:' + Each + '{9..1};N(-1)=0:{1..1};],';
+        for Day := 11 to 13 do
+            Result += 'Yes:' + Shown(Day, Columns) + '[],';
+    end;
+
+    local procedure Shown(Day: Integer; Columns: Text) Result: Text
+    var
+        i: Integer;
+    begin
+        for i := 1 to StrLen(Columns) do begin
+            if i > 1 then
+                Result += '#';
+            case Columns[i] of
+                'N':
+                    Result += Format(Day);
+                'E':
+                    Result += Format(Day) + '.00';
+                'Z':
+                    Result += '0.00';
+                'D':
+                    Result += '1/' + Format(Day) + '/2030';
+            end;
+        end;
     end;
 }
