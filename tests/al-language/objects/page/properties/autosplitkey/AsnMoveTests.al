@@ -24547,6 +24547,9 @@ codeunit 95408 "ASN R3 Tests H"
             StrSubstNo('at=%1 then %2 log%3', At, GetLastErrorText(), Hook.Log()));
     end;
 
+    var
+        Hook: Codeunit "ASN R3 Hook";
+
     local procedure Same(Expected: Text; Actual: Text)
     begin
         if Expected <> Actual then
