@@ -11,7 +11,8 @@
 //   The view finds the first key that starts with the fields of SORTING; names of no field do not count, and without any field it is the
 //   primary key. ORDER has one direction, or as many as that key has fields, not as many as SORTING names. Where no key starts so, the fields of
 //   SORTING count. Any other number raises.
-//   A wrong number of directions raises after the view has set its key: the record keeps its filters and its direction, with that key.
+//   A wrong number of directions raises after the view has set its key: the record keeps its filters and has that key. One direction for the
+//   whole record stays; directions per field stay only while the key does. A syntax error, and a value the type cannot read, win over it.
 //   One Descending also turns the primary key behind the key around; a Descending for every field of the key does not.
 // Not here: how SetView reads the rest of its text (SetViewReadingRule.al).
 // BC versions: 27.5+
@@ -94,6 +95,7 @@ codeunit 92994 "REC SetView Digits Tests"
         Commit();
         asserterror SetRecordView(Row, View);
         Check('Record', View, Raised(View) + Shown(Row), Expected);
+        Row.Reset();
         Ref.GetTable(Row);
         Ref.SetView(ViewBefore);
         asserterror SetRefView(Ref, View);
@@ -101,6 +103,7 @@ codeunit 92994 "REC SetView Digits Tests"
         asserterror SetRecordView(TempRow, View);
         Check('temporary Record', View, Raised(View) + Shown(TempRow), Expected);
         Clear(Ref);
+        TempRow.Reset();
         Ref.GetTable(TempRow);
         Ref.SetView(ViewBefore);
         asserterror SetRefView(Ref, View);
@@ -119,6 +122,7 @@ codeunit 92994 "REC SetView Digits Tests"
         Commit();
         asserterror SetPairView(Row, View);
         Check('Record', View, Raised(View) + ShownPair(Row), Expected);
+        Row.Reset();
         Ref.GetTable(Row);
         Ref.SetView(ViewBefore);
         asserterror SetRefView(Ref, View);
@@ -126,6 +130,7 @@ codeunit 92994 "REC SetView Digits Tests"
         asserterror SetPairView(TempRow, View);
         Check('temporary Record', View, Raised(View) + ShownPair(TempRow), Expected);
         Clear(Ref);
+        TempRow.Reset();
         Ref.GetTable(TempRow);
         Ref.SetView(ViewBefore);
         asserterror SetRefView(Ref, View);
@@ -569,8 +574,8 @@ codeunit 92994 "REC SetView Digits Tests"
     end;
 
     [Test]
-    procedure SetView_Order_BadCountBesideAnotherError_RaisesTheFirst()
-    // CLAIM: a syntax error comes before a wrong number of directions, and the number before a value the type cannot read or after it.
+    procedure SetView_Order_BadCountBesideAnotherError_RaisesTheOther()
+    // CLAIM: a value the type cannot read wins over a wrong number of directions, with the WHERE behind the ORDER or before it, and so does a syntax error in a WHERE behind it.
     begin
         Initialize();
         CheckView('SORTING(Code) ORDER(Ascending,Descending) WHERE(Region)', 'DB:Ok: Invalid expression of type: table view.\<view> | VERSION(1) SORTING(Code) WHERE(Amount=FILTER(2)) | Amount: 2 | BEF');
