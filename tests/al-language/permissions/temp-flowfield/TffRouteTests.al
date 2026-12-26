@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-permissions-property
 // Scope: in-scope
-// Fixtures used: Probe Observer (69160); "LT Y19 Perm Helper" (91935); TffRouteObjects.al (95508-95509); "LT TFF Parent R" and
+// Fixtures used: Probe Observer (69160); "LT Y19 Perm Helper" (91935); TffRouteObjects.al (95508-95509 and set 95508);
 // "LT TFF Child" from TffObjects.al; Permissions Mock (131006) from the dependency.
 // Probe for al-runner issue 11796: the assigned set gives no read on the CalcFormula table. FieldRef.CalcField, Count and FindFirst
 // over a FlowField filter, run by a table procedure and by a page action on a temporary record; and FlowFields over User held by
@@ -33,6 +33,9 @@ codeunit 95508 "LT TFF Route Tests"
         RunCase('page_fieldref', 5);
         RunCase('page_count', 6);
         RunCase('page_findfirst', 7);
+        RunCase('stored_fieldref', 8);
+        RunCase('stored_count', 9);
+        RunCase('stored_findfirst', 20);
         Y19Helper.RestoreMock(Mock, WasStarted);
         Cleanup();
         Observer.Finish();
@@ -51,6 +54,10 @@ codeunit 95508 "LT TFF Route Tests"
         RunCase('stored_access_control', 12);
         RunCase('temp_personalization', 13);
         RunCase('stored_personalization', 14);
+        // Insert and CalcFields apart, so an error names the statement that raised it.
+        RunCase('temp_access_control_insert_only', 15);
+        RunCase('temp_access_control_no_insert', 16);
+        RunCase('temp_personalization_no_insert', 17);
         Y19Helper.RestoreMock(Mock, WasStarted);
         Cleanup();
         Observer.Finish();
@@ -61,7 +68,7 @@ codeunit 95508 "LT TFF Route Tests"
         Mock.ClearAssignments();
         Seed();
         Got := 'not run';
-        Mock.Set('LT TFF Parent R');
+        Mock.Set('LT TFF Route R');
         if TryOp(Which) then
             Observer.Observe(Name, Got)
         else
@@ -73,6 +80,7 @@ codeunit 95508 "LT TFF Route Tests"
     local procedure Seed()
     var
         Child: Record "LT TFF Child";
+        Route: Record "LT TFF Route";
         User: Record User;
     begin
         MyName := 'no user row';
@@ -86,13 +94,20 @@ codeunit 95508 "LT TFF Route Tests"
         Child.Id := 2;
         Child.Amount := 7;
         Child.Insert();
+        // The stored rows of the controls: the same two ids as the temporary ones.
+        Route.Id := 0;
+        Route.Insert();
+        Route.Id := 1;
+        Route.Insert();
     end;
 
     local procedure Cleanup()
     var
         Child: Record "LT TFF Child";
+        Route: Record "LT TFF Route";
     begin
         Child.DeleteAll();
+        Route.DeleteAll();
     end;
 
     [TryFunction]
@@ -106,6 +121,7 @@ codeunit 95508 "LT TFF Route Tests"
         TempPersonalization: Record "Page Data Personalization" temporary;
         StoredPersonalization: Record "Page Data Personalization";
         Card: TestPage "LT TFF Route Card";
+        Stored: Record "LT TFF Route";
     begin
         Temp.Id := 0;
         Temp.Insert();
@@ -135,6 +151,15 @@ codeunit 95508 "LT TFF Route Tests"
                     Got := Card.ShownCtl.Value();
                     Card.Close();
                 end;
+            8:
+                begin
+                    Stored.Id := 1;
+                    Got := Stored.FieldRefHere();
+                end;
+            9:
+                Got := Stored.CountHere();
+            20:
+                Got := Stored.FindFirstHere();
             10:
                 Got := Format(User.ReadPermission());
             11:
@@ -163,6 +188,25 @@ codeunit 95508 "LT TFF Route Tests"
                     StoredPersonalization."User SID" := UserSecurityId();
                     StoredPersonalization.CalcFields("User ID");
                     Got := Format(StoredPersonalization."User ID" = MyName);
+                end;
+            15:
+                begin
+                    TempAccess."User Security ID" := UserSecurityId();
+                    TempAccess."Role ID" := 'LT TFF';
+                    TempAccess.Insert();
+                    Got := 'inserted';
+                end;
+            16:
+                begin
+                    TempAccess."User Security ID" := UserSecurityId();
+                    TempAccess.CalcFields("User Name");
+                    Got := Format(TempAccess."User Name" = MyName);
+                end;
+            17:
+                begin
+                    TempPersonalization."User SID" := UserSecurityId();
+                    TempPersonalization.CalcFields("User ID");
+                    Got := Format(TempPersonalization."User ID" = MyName);
                 end;
         end;
     end;

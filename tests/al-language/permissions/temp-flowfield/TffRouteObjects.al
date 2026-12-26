@@ -54,6 +54,13 @@ table 95508 "LT TFF Route"
     end;
 }
 
+// Read on the holder table only, so the stored controls get as far as the FlowField.
+permissionset 95508 "LT TFF Route R"
+{
+    Assignable = true;
+    Permissions = tabledata "LT TFF Route" = R;
+}
+
 // The same three reads written in page triggers, on a temporary source record.
 page 95509 "LT TFF Route Card"
 {
