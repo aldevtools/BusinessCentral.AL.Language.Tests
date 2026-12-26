@@ -1,5 +1,5 @@
 // Cross-app fixture of the probe of al-runner issue 10470 (test: AL Language Coverage Tests app,
-// pages/extensions/ModifyVariableControlLoadPartReads.al).
+// tests/al-language/objects/pageextension/general/ModifyVariableControlLoadPartReads.al).
 // - "XA ModVarLP ListPlus": a ListPlus page with a source table, two controls bound to protected page variables of an enum
 //   type, each with its own OnValidate, and a ListPart, as page 99000887 "Work Center Load" of Base Application is; the
 //   dependent app extends it with modify(ViewBy), modify(ViewAs), ListParts and actions of its own.

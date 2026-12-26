@@ -5,26 +5,26 @@ The Record type: insert, modify, delete, get and find; filters; keys and sorting
 ## Topics
 
 - (area folder itself): 293 AL files that are about the area as a whole or were not given a topic yet.
-- `builtin-name-procedures/`: procedures named like built-in methods (2 AL files).
-- `captions/`: captions and CaptionClass of fields and records (2 AL files).
+- `../language/methods/general/`, `../datatypes/record/data-type/`: procedures named like built-in methods (2 AL files).
+- `../objects/table/properties/captionclass/`, `../datatypes/record/fieldcaption/`: captions and CaptionClass of fields and records (12 AL files).
 - `crud/`: Insert, Modify, Delete, Rename, Get, Find*, TransferFields, Copy and Init (49 AL files).
-- `curr-field-no/`: CurrFieldNo passed on (1 AL file).
+- `../datatypes/record/fieldno/`: CurrFieldNo passed on (1 AL file).
 - `events/`: record and table events seen from the record (2 AL files).
 - `filters/`: SetRange, SetFilter, filter syntax and GetFilter(s) (72 AL files).
-- `flowfields/`: FlowFields, CalcFields, CalcSums, CalcFormula and AutoCalcFields (20 AL files).
-- `keys-sorting/`: keys, SetCurrentKey, SetAscending and sort order (11 AL files).
+- `../objects/table/properties/calcformula/`, `../datatypes/record/calcfields/`, `../datatypes/record/data-type/`, `../objects/table/properties/general/`, `../datatypes/record/calcsums/`, `../datatypes/record/validate/`, `../datatypes/blob/length/`, `../datatypes/record/setautocalcfields/`: FlowFields, CalcFields, CalcSums, CalcFormula and AutoCalcFields (20 AL files).
+- `../datatypes/record/setcurrentkey/`, `../datatypes/record/setascending/`, `../datatypes/record/insert/`, `../datatypes/record/setview/`, `../datatypes/record/modify/`, `../objects/table/keys/`, `../datatypes/record/data-type/`: keys, SetCurrentKey, SetAscending and sort order (11 AL files).
 - `load-fields/`: SetLoadFields, AddLoadFields and AreFieldsLoaded (11 AL files).
 - `lt-blob-field-assign/`: Blob fields that are assigned, copied, read by the platform or modified without being loaded (7 AL files).
-- `stale-find/`: Find on stale record buffers (1 AL file).
-- `system-fields/`: SystemId, SystemCreatedAt and the other system fields, timestamps (12 AL files).
-- `table-globals-record-arrays/`: table globals of arrays of records (1 AL file).
+- `../datatypes/record/find/`: Find on stale record buffers (1 AL file).
+- `../datatypes/record/insert/`, `../objects/table/properties/sqldatatype/`, `../datatypes/record/getbysystemid/`, `../objects/general/`, `../datatypes/record/modify/`, `../objects/table/system-fields/`, `../datatypes/record/rename/`, `../datatypes/fieldref/data-type/`: SystemId, SystemCreatedAt and the other system fields, timestamps (12 AL files).
+- `../objects/table/general/`: table globals of arrays of records (1 AL file).
 - `table-properties/`: table and field properties seen through a record (12 AL files).
-- `table-relation/`: TableRelation and its conditions (9 AL files).
-- `temporary/`: temporary records and tables (6 AL files).
+- `../objects/table/properties/tablerelation/`, `../datatypes/record/rename/`, `../objects/table/properties/calcformula/`: TableRelation and its conditions (9 AL files).
+- `../data/temporary-tables/`, `../datatypes/record/data-type/`, `../objects/table/properties/sqltimestamp/`, `../objects/codeunit/properties/singleinstance/`, `../datatypes/recordref/copy/`: temporary records and tables (6 AL files).
 - `testfield/`: TestField and FieldError (29 AL files).
-- `transferfields-cross-app/`: TransferFields between tables of different apps, and between fields of different apps (4 AL files).
-- `validate/`: Validate of a field with values of other types, through a Variant; the xRec a table or table extension procedure reads when the field trigger, a codeunit or an event subscriber calls it, whoever calls the Validate and with two subscribers on the event (15 AL files).
-- `views/`: SetView and GetView (5 AL files).
+- `transferfields-cross-app/`: TransferFields between tables of different apps, between fields of different apps, and from a removed source field into a live field of the same number in every state of the two records, in the OnInsert trigger of the source and in a chain (3 AL files).
+- `../datatypes/record/validate/`, `../datatypes/record/insert/`, `../language/operators/arithmetic/`: Validate of a field with values of other types, through a Variant; the xRec a table or table extension procedure reads when the field trigger, a codeunit or an event subscriber calls it, whoever calls the Validate and with two subscribers on the event (15 AL files).
+- `../datatypes/record/setview/`, `../datatypes/recordref/setview/`, `../datatypes/recordref/find/`, `../datatypes/codeunit/run/`: SetView and GetView (5 AL files).
 - `xrec-whole/`: the xRec a table procedure, a trigger or a subscriber reads, per operation, layout and record state; the xRec of one Insert, Delete or Rename is one buffer that every site sees, writes included; what happens when the own trigger, an extension trigger, a rename subscriber, a table procedure or a callee WRITES xRec (6 AL files).
 
 A new topic gets a line here in the same pull request (standing rule 8 in CONTRIBUTING.md).
@@ -64,4 +64,4 @@ These files assert line numbers or call stacks. Only append at the end of the co
 3. Use the shared fixtures. A local object needs a `// local object: <reason>` line.
 4. Name the folder after the topic, never after a writer, an issue or a batch.
 5. Renaming a test or a codeunit, or renumbering a codeunit, needs a line in `tests/rename-map.tsv`. Read the standing rules in `CONTRIBUTING.md` first.
-`qualified-enum-filters/`: enum-qualified const/filter in CalcFormula and SourceTableView, with a plain-const control.
+`../objects/table/properties/calcformula/`: enum-qualified const/filter in CalcFormula and SourceTableView, with a plain-const control.
