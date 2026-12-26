@@ -20,7 +20,7 @@
 //   - Holder_*: direct writes to an element of a record array, a by-value Record parameter and the table's own record in a
 //     procedure and a trigger; Loop_*: `for` with the field, or a var parameter bound to it, as its variable, also stepping past
 //     the range, with whole numbers; BigInteger_*: the direct writers and a var argument with a BigInteger;
-//   - German_*: the error text with the global language 1031;
+//   - German_*: the error text with the global language 1031; Languages_*: the text under each of 29 languages;
 //   - Text_*: Format and Evaluate of a value between the limit and 1,000,000,000,000,000.
 //   A cell presets the field to 1, runs the write once per value and records for each value `<field>` when nothing raises, or
 //   `raises <value in the text>, <field>` for the range error (text and code compared whole; any other error is written out).
@@ -28,7 +28,8 @@
 //   the result used answer false instead (the cell then writes 7 when the last error is the range error, 8 for another one).
 //   `/=` divides by 1 / value, so its result is the value to 18 digits (1,000,000,000,000,000 for the last three).
 //   Measured on a local BC 28.5.54976.60507 (Linux, W1, en-US session).
-//   Not in this file: `foreach Rec.Field in ..` (does not compile, AL0104); the text in other languages; DotNet by-reference arguments (not in Cloud); page controls and XMLports (another writer than AL code).
+//   Not in this file: `foreach Rec.Field in ..` (does not compile, AL0104); DotNet by-reference arguments (not in
+//   Cloud); page controls and XMLports (another writer than AL code).
 // BC versions: 27, 28, 29 by CI
 table 95938 "DEC FieldWrite Row"
 {
@@ -301,6 +302,22 @@ codeunit 95942 "DEC FieldWrite Probe"
             Result.Append(Outcome(Ok, TempRow.Amount));
         end;
         Observer.Observe('temp ' + Name, Result.ToText());
+    end;
+
+    // The whole error text of a field write under each global language, for -10,000,000,000,000,000.
+    procedure LanguageText(var Observer: Codeunit "Probe Observer"; Language: Integer)
+    var
+        Row: Record "DEC FieldWrite Row";
+        Ok: Boolean;
+    begin
+        Row.Amount := 1;
+        GlobalLanguage(Language);
+        Ok := TryRow('direct assign', -10000000000000000.0, Row);
+        GlobalLanguage(1033);
+        if Ok then
+            Observer.Observe('text ' + Format(Language), 'no error')
+        else
+            Observer.Observe('text ' + Format(Language), GetLastErrorText());
     end;
 
     local procedure Values() L: List of [Decimal]
@@ -1914,6 +1931,76 @@ codeunit 95943 "DEC FieldWrite Tests"
         Observer.Expect('language var', 'raises in German 10,000,000,000,000,000, 1 | raises in German -10,000,000,000,000,000, 1 | raises in German 999,999,999,999,999.991, 1 | raises in German -999,999,999,999,999.995, 1 | 999999999999999.99');
         Observer.Expect('language list get', 'raises in German 10,000,000,000,000,000, 1 | raises in German -10,000,000,000,000,000, 1 | raises in German 999,999,999,999,999.991, 1 | raises in German -999,999,999,999,999.995, 1 | 999999999999999.99');
         Observer.Expect('language format', 'raises in German 10,000,000,000,000,000, 1 | raises in German -10,000,000,000,000,000, 1 | raises in German 999,999,999,999,999.991, 1 | raises in German -999,999,999,999,999.995, 1 | 1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Languages_PastRange_ErrorText()
+    var
+        Probe: Codeunit "DEC FieldWrite Probe";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+
+        Probe.LanguageText(Observer, 1025);
+        Probe.LanguageText(Observer, 1026);
+        Probe.LanguageText(Observer, 1027);
+        Probe.LanguageText(Observer, 1028);
+        Probe.LanguageText(Observer, 1029);
+        Probe.LanguageText(Observer, 1030);
+        Probe.LanguageText(Observer, 1031);
+        Probe.LanguageText(Observer, 1032);
+        Probe.LanguageText(Observer, 1033);
+        Probe.LanguageText(Observer, 1034);
+        Probe.LanguageText(Observer, 1035);
+        Probe.LanguageText(Observer, 1036);
+        Probe.LanguageText(Observer, 1037);
+        Probe.LanguageText(Observer, 1038);
+        Probe.LanguageText(Observer, 1039);
+        Probe.LanguageText(Observer, 1040);
+        Probe.LanguageText(Observer, 1041);
+        Probe.LanguageText(Observer, 1042);
+        Probe.LanguageText(Observer, 1043);
+        Probe.LanguageText(Observer, 1044);
+        Probe.LanguageText(Observer, 1045);
+        Probe.LanguageText(Observer, 1046);
+        Probe.LanguageText(Observer, 1048);
+        Probe.LanguageText(Observer, 1049);
+        Probe.LanguageText(Observer, 1050);
+        Probe.LanguageText(Observer, 1051);
+        Probe.LanguageText(Observer, 1053);
+        Probe.LanguageText(Observer, 1054);
+        Probe.LanguageText(Observer, 1055);
+
+        Observer.Expect('text 1025', 'The value of Decimal parameter  is outside of the permitted range. The current value is: -10,000,000,000,000,000. The permitted range is: from -999,999,999,999,999.99 to 999,999,999,999,999.99.');
+        Observer.Expect('text 1026', 'Стойността на параметъра Decimal  е извън допустимия диапазон. Текущата стойност е: -10,000,000,000,000,000. Допустимият диапазон е: от -999,999,999,999,999.99 до 999,999,999,999,999.99.');
+        Observer.Expect('text 1027', 'The value of Decimal parameter  is outside of the permitted range. The current value is: -10,000,000,000,000,000. The permitted range is: from -999,999,999,999,999.99 to 999,999,999,999,999.99.');
+        Observer.Expect('text 1028', 'Decimal 參數  的值超出允許的範圍。目前值為: -10,000,000,000,000,000。允許的範圍: 從 -999,999,999,999,999.99 到 999,999,999,999,999.99。');
+        Observer.Expect('text 1029', 'Hodnota Decimal parametru  leží mimo definovaný interval. Aktuální hodnota je: -10,000,000,000,000,000. Definovaný interval je: od -999,999,999,999,999.99 do 999,999,999,999,999.99.');
+        Observer.Expect('text 1030', 'Værdien af Decimal-parameteren  er ikke inden for det tilladte interval. Den aktuelle værdi er: -10,000,000,000,000,000. Det tilladte interval er: Fra -999,999,999,999,999.99 til 999,999,999,999,999.99.');
+        Observer.Expect('text 1031', 'Der Wert des Decimal-Parameters  liegt außerhalb des zulässigen Bereichs. Der aktuelle Wert ist: -10,000,000,000,000,000. Der zulässige Bereich ist: -999,999,999,999,999.99 bis 999,999,999,999,999.99.');
+        Observer.Expect('text 1032', 'Η τιμή Decimal παραμέτρου  δεν εμπίπτει στο επιτρεπόμενο εύρος. Η τρέχουσα τιμή είναι: -10,000,000,000,000,000. Το επιτρεπόμενο εύρος είναι: από -999,999,999,999,999.99 έως 999,999,999,999,999.99.');
+        Observer.Expect('text 1033', 'The value of Decimal parameter  is outside of the permitted range. The current value is: -10,000,000,000,000,000. The permitted range is: from -999,999,999,999,999.99 to 999,999,999,999,999.99.');
+        Observer.Expect('text 1034', 'El valor del parámetro  de Decimal está fuera del intervalo permitido. El valor actual es: -10,000,000,000,000,000. El intervalo permitido es: de -999,999,999,999,999.99 a 999,999,999,999,999.99.');
+        Observer.Expect('text 1035', 'Kohteen Decimal parametrin  arvo on sallitun alueen ulkopuolella. Nykyinen arvo on -10,000,000,000,000,000. Sallittu arvoalue on -999,999,999,999,999.99 - 999,999,999,999,999.99.');
+        Observer.Expect('text 1036', 'La valeur du paramètre Decimal  se situe en dehors de l''intervalle autorisé. La valeur actuelle est : -10,000,000,000,000,000. L''intervalle autorisé est : de -999,999,999,999,999.99 à 999,999,999,999,999.99.');
+        Observer.Expect('text 1037', 'The value of Decimal parameter  is outside of the permitted range. The current value is: -10,000,000,000,000,000. The permitted range is: from -999,999,999,999,999.99 to 999,999,999,999,999.99.');
+        Observer.Expect('text 1038', 'A(z) Decimal paraméter  értéke kívül esik a megengedett tartományon. A jelenlegi érték: -10,000,000,000,000,000. A megengedett tartomány: -999,999,999,999,999.99–999,999,999,999,999.99.');
+        Observer.Expect('text 1039', 'Gildi færibreytunnar Decimal, , er utan leyfilegs sviðs. Núverandi gildi er: -10,000,000,000,000,000. Leyfilegt gildi er: frá -999,999,999,999,999.99 til 999,999,999,999,999.99.');
+        Observer.Expect('text 1040', 'Il valore  del parametro Decimal non è compreso nell''intervallo consentito. Valore corrente: -10,000,000,000,000,000. Intervallo consentito: da -999,999,999,999,999.99 a 999,999,999,999,999.99.');
+        Observer.Expect('text 1041', 'Decimal パラメーター  の値が許容範囲外です。現在の値は -10,000,000,000,000,000 です。許容範囲は -999,999,999,999,999.99 から 999,999,999,999,999.99 までです。');
+        Observer.Expect('text 1042', 'Decimal 매개 변수 의 값은 허용된 범위를 벗어났습니다. 현재 값은 -10,000,000,000,000,000입니다. 허용된 범위는 -999,999,999,999,999.99에서 999,999,999,999,999.99까지입니다.');
+        Observer.Expect('text 1043', 'De waarde van Decimal parameter  valt buiten het toegestane bereik. De huidige waarde is: -10,000,000,000,000,000. Het toegestane bereik is: van -999,999,999,999,999.99 tot 999,999,999,999,999.99.');
+        Observer.Expect('text 1044', 'Verdien for Decimal-parameteren  er utenfor det tillatte området. Gjeldende verdi er -10,000,000,000,000,000. Det tillatte området er fra -999,999,999,999,999.99 til 999,999,999,999,999.99.');
+        Observer.Expect('text 1045', 'Wartość Decimal parametru  znajduje się poza dozwolonym zakresem. Bieżąca wartość: -10,000,000,000,000,000. Dozwolony zakres: od -999,999,999,999,999.99 do 999,999,999,999,999.99.');
+        Observer.Expect('text 1046', 'O valor  do parâmetro Decimal está fora do intervalo permitido. O valor atual é -10,000,000,000,000,000. O intervalo permitido é: de -999,999,999,999,999.99 a 999,999,999,999,999.99.');
+        Observer.Expect('text 1048', 'Valoarea  a parametrului Decimal este în afara intervalului permis. Valoarea curentă este: -10,000,000,000,000,000. Intervalul permis este: între -999,999,999,999,999.99 și 999,999,999,999,999.99.');
+        Observer.Expect('text 1049', 'Значение Decimal параметра  вне разрешенного диапазона. Текущее значение: -10,000,000,000,000,000. Разрешенный диапазон: от -999,999,999,999,999.99 до 999,999,999,999,999.99.');
+        Observer.Expect('text 1050', 'Vrijednost Decimal za parametar  nalazi se izvan dopuštenog raspona. Trenutna vrijednost je: -10,000,000,000,000,000. Dopušteni raspon je: od -999,999,999,999,999.99 do 999,999,999,999,999.99.');
+        Observer.Expect('text 1051', 'Hodnota parametra Decimal  je mimo povoleného rozsahu. Aktuálna hodnota je: -10,000,000,000,000,000. Povolený rozsah je od -999,999,999,999,999.99 do 999,999,999,999,999.99.');
+        Observer.Expect('text 1053', 'Värdet för Decimal-parametern  ligger utanför det tillåtna intervallet. Det aktuella värdet är -10,000,000,000,000,000. Det tillåtna intervallet är: från -999,999,999,999,999.99 till 999,999,999,999,999.99.');
+        Observer.Expect('text 1054', 'ค่าของพารามิเตอร์ Decimal จำนวน  รายการอยู่นอกช่วงที่อนุญาต ค่าปัจจุบันคือ: -10,000,000,000,000,000 ช่วงที่อนุญาตคือ: ตั้งแต่ -999,999,999,999,999.99 ถึง 999,999,999,999,999.99');
+        Observer.Expect('text 1055', 'Decimal parametresi  değeri izin verilen aralığın dışında. Geçerli değer: -10,000,000,000,000,000. İzin verilen aralık: -999,999,999,999,999.99 ile 999,999,999,999,999.99 arasında.');
         Observer.Verify();
     end;
 }
