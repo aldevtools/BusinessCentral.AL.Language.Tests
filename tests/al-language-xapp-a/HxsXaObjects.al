@@ -1062,7 +1062,7 @@ page 99180 "XA HXS CurrExt"
     }
 }
 
-page 99181 "XA HXS RowNone"
+page 99185 "XA HXS RowNone"
 {
     PageType = Worksheet;
     SourceTable = "XA HXS Line";

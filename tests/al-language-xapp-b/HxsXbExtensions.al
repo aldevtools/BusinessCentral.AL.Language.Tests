@@ -3,7 +3,7 @@ namespace AlLanguage.XappB;
 
 using AlLanguage.XappA;
 
-pageextension 52426 "XB HXS ExtVal Ext" extends "XA HXS ExtVal"
+pageextension 52436 "XB HXS ExtVal Ext" extends "XA HXS ExtVal"
 {
     layout
     {
@@ -22,7 +22,7 @@ pageextension 52426 "XB HXS ExtVal Ext" extends "XA HXS ExtVal"
     }
 }
 
-pageextension 52427 "XB HXS ExtValOpen Ext" extends "XA HXS ExtValOpen"
+pageextension 52437 "XB HXS ExtValOpen Ext" extends "XA HXS ExtValOpen"
 {
     layout
     {
@@ -41,7 +41,7 @@ pageextension 52427 "XB HXS ExtValOpen Ext" extends "XA HXS ExtValOpen"
     }
 }
 
-pageextension 52428 "XB HXS RowExt Ext" extends "XA HXS RowExt"
+pageextension 52438 "XB HXS RowExt Ext" extends "XA HXS RowExt"
 {
     trigger OnAfterGetRecord()
     var
@@ -51,7 +51,7 @@ pageextension 52428 "XB HXS RowExt Ext" extends "XA HXS RowExt"
     end;
 }
 
-pageextension 52429 "XB HXS CurrExt Ext" extends "XA HXS CurrExt"
+pageextension 52439 "XB HXS CurrExt Ext" extends "XA HXS CurrExt"
 {
     trigger OnAfterGetCurrRecord()
     var
