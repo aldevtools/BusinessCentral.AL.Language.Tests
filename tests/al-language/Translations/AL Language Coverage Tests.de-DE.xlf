@@ -33,6 +33,11 @@
           <target>Drei Erweiterungen</target>
           <note from="Xliff Generator" annotates="general" priority="3">Table TlCap Three Ext - Property Caption</note>
         </trans-unit>
+        <trans-unit id="Table 1616679311 - Field 1936001480 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Supplier</source>
+          <target>Lieferant</target>
+          <note from="Xliff Generator" annotates="general" priority="3">Table REC SetView Names Row - Field Vendor - Property Caption</note>
+        </trans-unit>
       </group>
     </body>
   </file>
