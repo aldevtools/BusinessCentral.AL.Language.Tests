@@ -10,6 +10,7 @@
 // How the subscribers stay silent for all other tests: see CtxXaCompanyOpenTxn.al. The test disarms after each session.
 // Data cache: whether a plain Count, FindFirst, FindLast, CalcFields or foreach reaches SQL depends on the server's data cache, so the Read_ cells
 //   of these calls depend on the order of the tests in this codeunit. They were measured in this order on a freshly started server.
+//   The plain CalcFields and foreach cells are in CtxCompanyOpenTxnFirstReadTests.al (99999); the body of one cell is in CtxCompanyOpenTxnCell.al.
 // BC result: measured on BC 28.5, one Expect per cell.
 // BC 28 and later only: every cell starts a session, which needs TestIsolation = Disabled. BC 27 has no TestRunnerHub, so its legs run every codeunit
 //   under "Test Runner - Isol. Codeunit" (130450), which refuses StartSession (TestStartSessionNotAllowed, pinned by RQ_D03's #else branch in
@@ -26,60 +27,9 @@ codeunit 70244 "LT CTX Tests"
 
     local procedure Cell(Name: Text; AO: Text; BO: Text; AC: Text; BC: Text; Child: Text)
     var
-        Cfg: Record "LT CTX Arm";
-        R: Record "LT CTX Result";
-        Ins: Record "LT CTX Insert";
-        Rd: Record "LT CTX Read";
-        Id: Integer;
-        I: Integer;
-        Val: Text;
+        Cells: Codeunit "LT CTX Cell";
     begin
-        Cfg.DeleteAll();
-        R.DeleteAll();
-        Ins.DeleteAll();
-        if Rd.IsEmpty() then begin
-            Rd.PK := 1;
-            Rd.Insert();
-        end;
-        Cfg.AO := CopyStr(AO, 1, 250);
-        Cfg.BO := CopyStr(BO, 1, 250);
-        Cfg.AC := CopyStr(AC, 1, 250);
-        Cfg.BC := CopyStr(BC, 1, 250);
-        Cfg.Child := CopyStr(Child, 1, 250);
-        Cfg.Insert();
-        Commit();
-        ClearLastError();
-        if not StartSession(Id, Codeunit::"LT CTX XA Ran") then begin
-            if Cfg.Get() then begin
-                Cfg.Delete();
-                Commit();
-            end;
-            Observer.Observe(Name, 'StartSession false ' + GetLastErrorText());
-            exit;
-        end;
-        while Session.IsSessionActive(Id) and (I < 150) do begin
-            Sleep(200);
-            I += 1;
-        end;
-        if Cfg.Get() then begin
-            Cfg.Delete();
-            Commit();
-        end;
-        SelectLatestVersion();
-        I := 0;
-        if Child <> '' then
-            while (not R.Get('CHILD')) and (I < 100) do begin
-                Sleep(200);
-                SelectLatestVersion();
-                I += 1;
-            end;
-        if R.Get('RES') then
-            Val := R.Val
-        else
-            Val := 'no result';
-        if R.Get('CHILD') then
-            Val += ' || ' + R.Val;
-        Observer.Observe(Name, Val + ' || rows=' + Format(Ins.Count()));
+        Observer.Observe(Name, Cells.Measure(AO, BO, AC, BC, Child));
     end;
 
     [Test]
@@ -1491,30 +1441,6 @@ codeunit 70244 "LT CTX Tests"
     end;
 
     [Test]
-    procedure Read_CALC_U()
-    begin
-        Cell('Read_CALC_U', 'CALC,W', 'W,TXU,T', '', '', '');
-        Observer.Expect('Read_CALC_U', 'A.OPEN: CALC=0 W=false; B.OPEN: W=false TXU=E:DB:CannotChangeTransactionType T=UpdateNoLocks; RUN: T=UpdateNoLocks W=false || rows=0');
-        Observer.Verify();
-    end;
-
-    [Test]
-    procedure Read_CALC_B()
-    begin
-        Cell('Read_CALC_B', 'CALC,W', 'W,TXB,T', '', '', '');
-        Observer.Expect('Read_CALC_B', 'A.OPEN: CALC=0 W=false; B.OPEN: W=false TXB=ok T=Browse; RUN: T=UpdateNoLocks W=false || rows=0');
-        Observer.Verify();
-    end;
-
-    [Test]
-    procedure ReadSame_CALC_U()
-    begin
-        Cell('ReadSame_CALC_U', '', 'CALC,W,TXU,T', '', '', '');
-        Observer.Expect('ReadSame_CALC_U', 'B.OPEN: CALC=0 W=false TXU=ok T=Update; RUN: T=UpdateNoLocks W=false || rows=0');
-        Observer.Verify();
-    end;
-
-    [Test]
     procedure Read_FGET_U()
     begin
         Cell('Read_FGET_U', 'F:GET,W', 'W,TXU,T', '', '', '');
@@ -1679,78 +1605,6 @@ codeunit 70244 "LT CTX Tests"
     begin
         Cell('ReadSame_FFINDSET_U', '', 'F:FINDSET,W,TXU,T', '', '', '');
         Observer.Expect('ReadSame_FFINDSET_U', 'B.OPEN: F:FINDSET=true W=false TXU=E:DB:CannotChangeTransactionType T=UpdateNoLocks; RUN: T=UpdateNoLocks W=false || rows=0');
-        Observer.Verify();
-    end;
-
-    [Test]
-    procedure Read_FEFINDSET_U()
-    begin
-        Cell('Read_FEFINDSET_U', 'FE:FINDSET,W', 'W,TXU,T', '', '', '');
-        Observer.Expect('Read_FEFINDSET_U', 'A.OPEN: FE:FINDSET=false W=false; B.OPEN: W=false TXU=E:DB:CannotChangeTransactionType T=UpdateNoLocks; RUN: T=UpdateNoLocks W=false || rows=0');
-        Observer.Verify();
-    end;
-
-    [Test]
-    procedure Read_FEFINDSET_B()
-    begin
-        Cell('Read_FEFINDSET_B', 'FE:FINDSET,W', 'W,TXB,T', '', '', '');
-        Observer.Expect('Read_FEFINDSET_B', 'A.OPEN: FE:FINDSET=false W=false; B.OPEN: W=false TXB=ok T=Browse; RUN: T=UpdateNoLocks W=false || rows=0');
-        Observer.Verify();
-    end;
-
-    [Test]
-    procedure ReadSame_FEFINDSET_U()
-    begin
-        Cell('ReadSame_FEFINDSET_U', '', 'FE:FINDSET,W,TXU,T', '', '', '');
-        Observer.Expect('ReadSame_FEFINDSET_U', 'B.OPEN: FE:FINDSET=false W=false TXU=ok T=Update; RUN: T=UpdateNoLocks W=false || rows=0');
-        Observer.Verify();
-    end;
-
-    [Test]
-    procedure Read_FEISEMPTY_U()
-    begin
-        Cell('Read_FEISEMPTY_U', 'FE:ISEMPTY,W', 'W,TXU,T', '', '', '');
-        Observer.Expect('Read_FEISEMPTY_U', 'A.OPEN: FE:ISEMPTY=true W=false; B.OPEN: W=false TXU=ok T=Update; RUN: T=UpdateNoLocks W=false || rows=0');
-        Observer.Verify();
-    end;
-
-    [Test]
-    procedure Read_FEISEMPTY_B()
-    begin
-        Cell('Read_FEISEMPTY_B', 'FE:ISEMPTY,W', 'W,TXB,T', '', '', '');
-        Observer.Expect('Read_FEISEMPTY_B', 'A.OPEN: FE:ISEMPTY=true W=false; B.OPEN: W=false TXB=ok T=Browse; RUN: T=UpdateNoLocks W=false || rows=0');
-        Observer.Verify();
-    end;
-
-    [Test]
-    procedure ReadSame_FEISEMPTY_U()
-    begin
-        Cell('ReadSame_FEISEMPTY_U', '', 'FE:ISEMPTY,W,TXU,T', '', '', '');
-        Observer.Expect('ReadSame_FEISEMPTY_U', 'B.OPEN: FE:ISEMPTY=true W=false TXU=ok T=Update; RUN: T=UpdateNoLocks W=false || rows=0');
-        Observer.Verify();
-    end;
-
-    [Test]
-    procedure Read_FECOUNT_U()
-    begin
-        Cell('Read_FECOUNT_U', 'FE:COUNT,W', 'W,TXU,T', '', '', '');
-        Observer.Expect('Read_FECOUNT_U', 'A.OPEN: FE:COUNT=0 W=false; B.OPEN: W=false TXU=ok T=Update; RUN: T=UpdateNoLocks W=false || rows=0');
-        Observer.Verify();
-    end;
-
-    [Test]
-    procedure Read_FECOUNT_B()
-    begin
-        Cell('Read_FECOUNT_B', 'FE:COUNT,W', 'W,TXB,T', '', '', '');
-        Observer.Expect('Read_FECOUNT_B', 'A.OPEN: FE:COUNT=0 W=false; B.OPEN: W=false TXB=ok T=Browse; RUN: T=UpdateNoLocks W=false || rows=0');
-        Observer.Verify();
-    end;
-
-    [Test]
-    procedure ReadSame_FECOUNT_U()
-    begin
-        Cell('ReadSame_FECOUNT_U', '', 'FE:COUNT,W,TXU,T', '', '', '');
-        Observer.Expect('ReadSame_FECOUNT_U', 'B.OPEN: FE:COUNT=0 W=false TXU=ok T=Update; RUN: T=UpdateNoLocks W=false || rows=0');
         Observer.Verify();
     end;
 
