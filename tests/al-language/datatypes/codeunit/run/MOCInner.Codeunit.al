@@ -499,4 +499,112 @@ codeunit 68764 "MOC Missing Caller Tests"
     begin
         Report.Run(Id);
     end;
+
+    // ---- the test method itself makes a call that is no run by id, or hands an xmlport a stream ----
+
+    [Test]
+    procedure Direct_RecordRefOpen()
+    var
+        Observer: Codeunit "Probe Observer";
+        Ref: RecordRef;
+    begin
+        Initialize();
+
+        ClearLastError();
+        asserterror Ref.Open(99999999);
+        Observer.ObserveError('direct recordref open');
+        Observer.Expect('direct recordref open|text', 'You tried to invoke the Table object with the ID 99999999 from the object Test Runner - Mgt. An object with that ID does not exist in the current application compiled with emit version n.');
+        Observer.Expect('direct recordref open|code', 'AL:MetadataNotFound');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Direct_RecordRefOpenTemporary()
+    var
+        Observer: Codeunit "Probe Observer";
+        Ref: RecordRef;
+    begin
+        Initialize();
+
+        ClearLastError();
+        asserterror Ref.Open(99999999, true);
+        Observer.ObserveError('direct recordref open temporary');
+        Observer.Expect('direct recordref open temporary|text', 'You tried to invoke the Table object with the ID 99999999 from the object Test Runner - Mgt. An object with that ID does not exist in the current application compiled with emit version n.');
+        Observer.Expect('direct recordref open temporary|code', 'AL:MetadataNotFound');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Direct_FilterPageBuilderAddTable()
+    var
+        Observer: Codeunit "Probe Observer";
+        Builder: FilterPageBuilder;
+    begin
+        Initialize();
+
+        ClearLastError();
+        asserterror Builder.AddTable('T', 99999999);
+        Observer.ObserveError('direct addtable');
+        Observer.Expect('direct addtable|text', 'You tried to invoke the Table object with the ID 99999999 from the object Test Runner - Mgt. An object with that ID does not exist in the current application compiled with emit version n.');
+        Observer.Expect('direct addtable|code', 'AL:MetadataNotFound');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Direct_XmlPortExport()
+    var
+        Observer: Codeunit "Probe Observer";
+        TempBlob: Codeunit "Temp Blob";
+        OutS: OutStream;
+    begin
+        Initialize();
+
+        ClearLastError();
+        TempBlob.CreateOutStream(OutS);
+        asserterror Xmlport.Export(99999999, OutS);
+        Observer.ObserveError('direct xmlport export');
+        Observer.Expect('direct xmlport export|text', 'You tried to invoke the XmlPort object with the ID 99999999 from the object Test Runner - Mgt. An object with that ID does not exist in the current application compiled with emit version n.');
+        Observer.Expect('direct xmlport export|code', 'AL:MetadataNotFound');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Direct_XmlPortImport()
+    var
+        Observer: Codeunit "Probe Observer";
+        TempBlob: Codeunit "Temp Blob";
+        InS: InStream;
+    begin
+        Initialize();
+
+        ClearLastError();
+        TempBlob.CreateInStream(InS);
+        asserterror Xmlport.Import(99999999, InS);
+        Observer.ObserveError('direct xmlport import');
+        Observer.Expect('direct xmlport import|text', 'You tried to invoke the XmlPort object with the ID 99999999 from the object Test Runner - Mgt. An object with that ID does not exist in the current application compiled with emit version n.');
+        Observer.Expect('direct xmlport import|code', 'AL:MetadataNotFound');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Direct_ReportRunModal()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+
+        ClearLastError();
+        asserterror Report.RunModal(99999999);
+        Observer.ObserveError('direct report runmodal');
+        Observer.Expect('direct report runmodal|text', 'You tried to invoke the Report object with the ID 99999999 from the object Test Runner - Mgt. An object with that ID does not exist in the current application compiled with emit version n.');
+        Observer.Expect('direct report runmodal|code', 'AL:MetadataNotFound');
+        Observer.Verify();
+    end;
+
+    local procedure Initialize()
+    var
+        Row: Record "MOC Row";
+    begin
+        Row.DeleteAll();
+    end;
 }
