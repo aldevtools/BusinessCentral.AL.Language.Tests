@@ -1,7 +1,7 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/properties/devenv-tablerelation-property
 //   https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/testfield/testfield-lookup-method
 // Scope: in-scope (Cloud). TestField.Lookup with a ModalPageHandler.
-// Fixtures used: Probe Observer (codeunit 69160), SH Trace (codeunit 53001); own tables 67008, 67009, 67011, 67012, 67013, 67015; pages 67024, 67025, 67026, 67028, 67029, 67030; codeunit 67004
+// Fixtures used: Probe Observer (codeunit 69160), SH Trace (codeunit 53001); own tables 67115, 67117, 67118, 67119, 67120, 67122; pages 67024, 67025, 67026, 67028, 67029, 67030; codeunit 67004
 // local object: the lookup list's editability and the relation are what the cells vary
 // Area: the lookup of a TableRelation with where(field()) onto a list that is editable (al-runner issue 12007), as
 //   LookupRelationWhere.al and LookupRelationWhereLists.al measure it onto lists with Editable = false.
@@ -9,7 +9,7 @@
 //   is an observe round and ends with Finish().
 // BC versions: 27, 28, 29
 
-table 67008 "ELW Unit"
+table 67115 "ELW Unit"
 {
     DataClassification = SystemMetadata;
     LookupPageId = "ELW Units";
@@ -40,7 +40,7 @@ table 67008 "ELW Unit"
     end;
 }
 
-table 67009 "ELW Line"
+table 67117 "ELW Line"
 {
     DataClassification = SystemMetadata;
 
@@ -140,7 +140,7 @@ page 67025 "ELW Card"
     }
 }
 
-table 67011 "ELW Traced Ed"
+table 67118 "ELW Traced Ed"
 {
     DataClassification = SystemMetadata;
     LookupPageId = "ELW Traced Ed";
@@ -224,7 +224,7 @@ page 67026 "ELW Traced Ed"
         Opens: Integer;
 }
 
-table 67012 "ELW Traced RO"
+table 67119 "ELW Traced RO"
 {
     DataClassification = SystemMetadata;
     LookupPageId = "ELW Traced RO";
@@ -309,7 +309,7 @@ page 67028 "ELW Traced RO"
         Opens: Integer;
 }
 
-table 67013 "ELW Traced Fix"
+table 67120 "ELW Traced Fix"
 {
     DataClassification = SystemMetadata;
     LookupPageId = "ELW Traced Fix";
@@ -396,7 +396,7 @@ page 67029 "ELW Traced Fix"
         Opens: Integer;
 }
 
-table 67015 "ELW Traced Line"
+table 67122 "ELW Traced Line"
 {
     DataClassification = SystemMetadata;
 

@@ -1,7 +1,7 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/properties/devenv-tablerelation-property
 //   https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/testfield/testfield-lookup-method
 // Scope: in-scope (Cloud). TestField.Lookup with a ModalPageHandler.
-// Fixtures used: Probe Observer (codeunit 69160), SH Trace (codeunit 53001); own tables 67000, 67001, 67003, 67004, 67005, 67006, 67007, 67014; pages 67000, 67002, 67003, 67006, 67007, 67008, 67009, 67014, 67015, 67018, 67019, 67020, 67021, 67022, 67023, 67031, 67032; codeunit 67002
+// Fixtures used: Probe Observer (codeunit 69160), SH Trace (codeunit 53001); own tables 67000, 67001, 67109, 67110, 67111, 67113, 67114, 67121; pages 67000, 67002, 67003, 67006, 67007, 67008, 67009, 67014, 67015, 67018, 67019, 67020, 67021, 67022, 67023, 67031, 67032; codeunit 67002
 // local object: the host page type, the control's relation and type, and the lookup list are what the cells vary
 // Area: Lookup() on a control that is bound to a page variable and has its own TableRelation and no OnLookup (al-runner issue 12008).
 // The values are those BC 27.5, 28.5 and 29.0 produced alike.
@@ -439,7 +439,7 @@ page 67009 "VLK Held Card"
         OtherList: Code[10];
 }
 
-table 67003 "VLK Traced Ed"
+table 67109 "VLK Traced Ed"
 {
     DataClassification = SystemMetadata;
     LookupPageId = "VLK Traced Ed";
@@ -522,7 +522,7 @@ page 67014 "VLK Traced Ed"
         Opens: Integer;
 }
 
-table 67004 "VLK Traced RO"
+table 67110 "VLK Traced RO"
 {
     DataClassification = SystemMetadata;
     LookupPageId = "VLK Traced RO";
@@ -606,7 +606,7 @@ page 67015 "VLK Traced RO"
         Opens: Integer;
 }
 
-table 67005 "VLK Traced Fix"
+table 67111 "VLK Traced Fix"
 {
     DataClassification = SystemMetadata;
     LookupPageId = "VLK Traced Fix";
@@ -692,7 +692,7 @@ page 67018 "VLK Traced Fix"
         Opens: Integer;
 }
 
-table 67006 "VLK Pair"
+table 67113 "VLK Pair"
 {
     DataClassification = SystemMetadata;
     LookupPageId = "VLK Pairs";
@@ -771,7 +771,7 @@ page 67020 "VLK More Card"
         Gone: Code[10];
 }
 
-table 67007 "VLK Rich"
+table 67114 "VLK Rich"
 {
     DataClassification = SystemMetadata;
     LookupPageId = "VLK Rich List";
@@ -902,7 +902,7 @@ page 67023 "VLK Rich Host"
         RichRel: Code[10];
 }
 
-table 67014 "VLK Mode"
+table 67121 "VLK Mode"
 {
     DataClassification = SystemMetadata;
     LookupPageId = "VLK Mode";
