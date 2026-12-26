@@ -17,6 +17,11 @@
 //   opened one shape there (not asserted here, since a full run opens pages before it): the FindFirst and the Get part on a
 //   Card host and the FindFirst part on a ListPlus host, on BC 27.5, 28.5 and 29.0. Each ran OnOpenPage once and logged at
 //   the open and at Close what the same shape logs after an earlier open.
+// Added for the review of al-runner PR 11907 (own pages 68194 to 68202): the open and Close on more host row counts, one
+//   call after the open on two more routes, the part whose procedure asks what the test set on other hosts and routes, and
+//   OnOpenPage endings that assign the part's Rec a key, change a field, mark the row or ask an Update.
+// Result of those (BC 27.5, 28.5 and 29.0 alike): each asks '=>' and reads a second time; Close reads R30, after the part's
+//   Next R31, after its Previous R29; OK reads R30.
 // BC versions: 27-29
 
 codeunit 67773 "PAG AM Walker"
@@ -2454,5 +2459,784 @@ codeunit 67772 "PAG AM After Moves Tests"
         Observer.Expect('open', '30|O28;U(G);F(=>)=Y:30;W30;R30;F(=>)=Y:30;W30;');
         Observer.Expect('close', 'R30;');
         Observer.Verify();
+    end;
+
+    local procedure AddHostRows(Count: Integer)
+    var
+        i: Integer;
+    begin
+        for i := 2 to Count do
+            AddHostRow(CopyStr('A' + Format(100 + i), 1, 10));
+    end;
+
+    [Test]
+    procedure OpenView_Card_FindFirst_TenHostRows()
+    var
+        Walker: Codeunit "PAG AM Walker";
+        Host: TestPage "PAG AM First Card Host";
+    begin
+        Initialize();
+        AddHostRows(10);
+        // A warm open first, as PartOpenReadsTwiceOpenPage.al's cells.
+        Host.OpenView();
+        Host.Close();
+        Warm();
+        Host.OpenView();
+        Observer.Observe('open', Host.Lines."Day No.".Value() + '|' + MovesSqueeze(Walker.Take()));
+        Host.Close();
+        Observer.Observe('close', MovesSqueeze(Walker.Take()));
+        Cleanup();
+        Observer.Expect('open', '30|O28;U(G);F(=>)=Y:30;W30;R30;F(=>)=Y:30;W30;');
+        Observer.Expect('close', 'R30;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure OpenEdit_Card_FindFirst_TwoHostRows()
+    var
+        Walker: Codeunit "PAG AM Walker";
+        Host: TestPage "PAG AM First Card Host";
+    begin
+        Initialize();
+        AddHostRows(2);
+        // A warm open first, as PartOpenReadsTwiceOpenPage.al's cells.
+        Host.OpenEdit();
+        Host.Close();
+        Warm();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."Day No.".Value() + '|' + MovesSqueeze(Walker.Take()));
+        Host.Close();
+        Observer.Observe('close', MovesSqueeze(Walker.Take()));
+        Cleanup();
+        Observer.Expect('open', '30|O28;U(G);F(=>)=Y:30;W30;R30;F(=>)=Y:30;W30;');
+        Observer.Expect('close', 'R30;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure OpenEdit_Card_FindFirst_TenHostRows()
+    var
+        Walker: Codeunit "PAG AM Walker";
+        Host: TestPage "PAG AM First Card Host";
+    begin
+        Initialize();
+        AddHostRows(10);
+        // A warm open first, as PartOpenReadsTwiceOpenPage.al's cells.
+        Host.OpenEdit();
+        Host.Close();
+        Warm();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."Day No.".Value() + '|' + MovesSqueeze(Walker.Take()));
+        Host.Close();
+        Observer.Observe('close', MovesSqueeze(Walker.Take()));
+        Cleanup();
+        Observer.Expect('open', '30|O28;U(G);F(=>)=Y:30;W30;R30;F(=>)=Y:30;W30;');
+        Observer.Expect('close', 'R30;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure OpenEdit_Plus_FindFirst_TwoHostRows()
+    var
+        Walker: Codeunit "PAG AM Walker";
+        Host: TestPage "PAG AM First Host";
+    begin
+        Initialize();
+        AddHostRows(2);
+        // A warm open first, as PartOpenReadsTwiceOpenPage.al's cells.
+        Host.OpenEdit();
+        Host.Close();
+        Warm();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."Day No.".Value() + '|' + MovesSqueeze(Walker.Take()));
+        Host.Close();
+        Observer.Observe('close', MovesSqueeze(Walker.Take()));
+        Cleanup();
+        Observer.Expect('open', '30|O28;U(G);F(=>)=Y:30;W30;R30;F(=>)=Y:30;W30;');
+        Observer.Expect('close', 'R30;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure OpenEdit_Plus_FindFirst_TenHostRows()
+    var
+        Walker: Codeunit "PAG AM Walker";
+        Host: TestPage "PAG AM First Host";
+    begin
+        Initialize();
+        AddHostRows(10);
+        // A warm open first, as PartOpenReadsTwiceOpenPage.al's cells.
+        Host.OpenEdit();
+        Host.Close();
+        Warm();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."Day No.".Value() + '|' + MovesSqueeze(Walker.Take()));
+        Host.Close();
+        Observer.Observe('close', MovesSqueeze(Walker.Take()));
+        Cleanup();
+        Observer.Expect('open', '30|O28;U(G);F(=>)=Y:30;W30;R30;F(=>)=Y:30;W30;');
+        Observer.Expect('close', 'R30;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure OpenView_Plus_FindFirst_TwoHostRows()
+    var
+        Walker: Codeunit "PAG AM Walker";
+        Host: TestPage "PAG AM First Host";
+    begin
+        Initialize();
+        AddHostRows(2);
+        // A warm open first, as PartOpenReadsTwiceOpenPage.al's cells.
+        Host.OpenView();
+        Host.Close();
+        Warm();
+        Host.OpenView();
+        Observer.Observe('open', Host.Lines."Day No.".Value() + '|' + MovesSqueeze(Walker.Take()));
+        Host.Close();
+        Observer.Observe('close', MovesSqueeze(Walker.Take()));
+        Cleanup();
+        Observer.Expect('open', '30|O28;U(G);F(=>)=Y:30;W30;R30;F(=>)=Y:30;W30;');
+        Observer.Expect('close', 'R30;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure OpenView_Plus_FindFirst_TenHostRows()
+    var
+        Walker: Codeunit "PAG AM Walker";
+        Host: TestPage "PAG AM First Host";
+    begin
+        Initialize();
+        AddHostRows(10);
+        // A warm open first, as PartOpenReadsTwiceOpenPage.al's cells.
+        Host.OpenView();
+        Host.Close();
+        Warm();
+        Host.OpenView();
+        Observer.Observe('open', Host.Lines."Day No.".Value() + '|' + MovesSqueeze(Walker.Take()));
+        Host.Close();
+        Observer.Observe('close', MovesSqueeze(Walker.Take()));
+        Cleanup();
+        Observer.Expect('open', '30|O28;U(G);F(=>)=Y:30;W30;R30;F(=>)=Y:30;W30;');
+        Observer.Expect('close', 'R30;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure OpenEdit_Card_AskPart_Close()
+    var
+        Walker: Codeunit "PAG AM Walker";
+        Host: TestPage "PAG AM Ask Host";
+    begin
+        Initialize();
+        // The part's procedure keeps the rows.
+        Walker.SetAsk(1, false, true);
+        // A warm open first, as PartOpenReadsTwiceOpenPage.al's cells.
+        Host.OpenEdit();
+        Host.Close();
+        Warm();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."Day No.".Value() + '|' + MovesSqueeze(Walker.Take()));
+        Host.Close();
+        Observer.Observe('close', MovesSqueeze(Walker.Take()));
+        Cleanup();
+        Observer.Expect('open', '30|O28;U(G);F(=>)=Y:30;W30;R30;F(=>)=Y:30;W30;');
+        Observer.Expect('close', 'R30;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure OpenView_Plus_AskPart_Close()
+    var
+        Walker: Codeunit "PAG AM Walker";
+        Host: TestPage "PAG AG Ask Plus Host";
+    begin
+        Initialize();
+        // The part's procedure keeps the rows.
+        Walker.SetAsk(1, false, true);
+        // A warm open first, as PartOpenReadsTwiceOpenPage.al's cells.
+        Host.OpenView();
+        Host.Close();
+        Warm();
+        Host.OpenView();
+        Observer.Observe('open', Host.Lines."Day No.".Value() + '|' + MovesSqueeze(Walker.Take()));
+        Host.Close();
+        Observer.Observe('close', MovesSqueeze(Walker.Take()));
+        Cleanup();
+        Observer.Expect('open', '30|O28;U(G);F(=>)=Y:30;W30;R30;F(=>)=Y:30;W30;');
+        Observer.Expect('close', 'R30;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure OpenEdit_Plus_AskPart_Close()
+    var
+        Walker: Codeunit "PAG AM Walker";
+        Host: TestPage "PAG AG Ask Plus Host";
+    begin
+        Initialize();
+        // The part's procedure keeps the rows.
+        Walker.SetAsk(1, false, true);
+        // A warm open first, as PartOpenReadsTwiceOpenPage.al's cells.
+        Host.OpenEdit();
+        Host.Close();
+        Warm();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."Day No.".Value() + '|' + MovesSqueeze(Walker.Take()));
+        Host.Close();
+        Observer.Observe('close', MovesSqueeze(Walker.Take()));
+        Cleanup();
+        Observer.Expect('open', '30|O28;U(G);F(=>)=Y:30;W30;R30;F(=>)=Y:30;W30;');
+        Observer.Expect('close', 'R30;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure OpenView_Card_AssignedRec_Close()
+    var
+        Walker: Codeunit "PAG AM Walker";
+        Host: TestPage "PAG AG Assigned Host";
+    begin
+        Initialize();
+        // A warm open first, as PartOpenReadsTwiceOpenPage.al's cells.
+        Host.OpenView();
+        Host.Close();
+        Warm();
+        Host.OpenView();
+        Observer.Observe('open', Host.Lines."Day No.".Value() + '|' + MovesSqueeze(Walker.Take()));
+        Host.Close();
+        Observer.Observe('close', MovesSqueeze(Walker.Take()));
+        Cleanup();
+        Observer.Expect('open', '30|O30;U(G);F(=>)=Y:30;W30;R30;F(=>)=Y:30;W30;');
+        Observer.Expect('close', 'R30;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure OpenView_Card_ChangedRec_Close()
+    var
+        Walker: Codeunit "PAG AM Walker";
+        Host: TestPage "PAG AG Changed Host";
+    begin
+        Initialize();
+        // A warm open first, as PartOpenReadsTwiceOpenPage.al's cells.
+        Host.OpenView();
+        Host.Close();
+        Warm();
+        Host.OpenView();
+        Observer.Observe('open', Host.Lines."Day No.".Value() + '|' + MovesSqueeze(Walker.Take()));
+        Host.Close();
+        Observer.Observe('close', MovesSqueeze(Walker.Take()));
+        Cleanup();
+        Observer.Expect('open', '30|O28;U(G);F(=>)=Y:30;W30;R30;F(=>)=Y:30;W30;');
+        Observer.Expect('close', 'R30;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure OpenView_Card_MarkedRec_Close()
+    var
+        Walker: Codeunit "PAG AM Walker";
+        Host: TestPage "PAG AG Marked Host";
+    begin
+        Initialize();
+        // A warm open first, as PartOpenReadsTwiceOpenPage.al's cells.
+        Host.OpenView();
+        Host.Close();
+        Warm();
+        Host.OpenView();
+        Observer.Observe('open', Host.Lines."Day No.".Value() + '|' + MovesSqueeze(Walker.Take()));
+        Host.Close();
+        Observer.Observe('close', MovesSqueeze(Walker.Take()));
+        Cleanup();
+        Observer.Expect('open', '30|O28;U(G);F(=>)=Y:30;W30;R30;F(=>)=Y:30;W30;');
+        Observer.Expect('close', 'R30;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure OpenView_Card_UpdateRec_Close()
+    var
+        Walker: Codeunit "PAG AM Walker";
+        Host: TestPage "PAG AG Update Host";
+    begin
+        Initialize();
+        // A warm open first, as PartOpenReadsTwiceOpenPage.al's cells.
+        Host.OpenView();
+        Host.Close();
+        Warm();
+        Host.OpenView();
+        Observer.Observe('open', Host.Lines."Day No.".Value() + '|' + MovesSqueeze(Walker.Take()));
+        Host.Close();
+        Observer.Observe('close', MovesSqueeze(Walker.Take()));
+        Cleanup();
+        Observer.Expect('open', '30|O28;U(G);F(=>)=Y:30;W30;R30;F(=>)=Y:30;W30;');
+        Observer.Expect('close', 'R30;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure OpenEdit_Card_FindFirst_PartNext_Close()
+    var
+        Walker: Codeunit "PAG AM Walker";
+        Host: TestPage "PAG AM First Card Host";
+    begin
+        Initialize();
+        // A warm open first, as PartOpenReadsTwiceOpenPage.al's cells.
+        Host.OpenEdit();
+        Host.Close();
+        Warm();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."Day No.".Value() + '|' + MovesSqueeze(Walker.Take()));
+        Observer.Observe('moved', Format(Host.Lines.Next()) + '|' + Host.Lines."Day No.".Value());
+        Observer.Observe('call', MovesSqueeze(Walker.Take()));
+        Host.Close();
+        Observer.Observe('close', MovesSqueeze(Walker.Take()));
+        Cleanup();
+        Observer.Expect('open', '30|O28;U(G);F(=>)=Y:30;W30;R30;F(=>)=Y:30;W30;');
+        Observer.Expect('moved', 'Yes|31');
+        Observer.Expect('call', '');
+        Observer.Expect('close', 'R31;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure OpenEdit_Card_FindFirst_PartPrevious_Close()
+    var
+        Walker: Codeunit "PAG AM Walker";
+        Host: TestPage "PAG AM First Card Host";
+    begin
+        Initialize();
+        // A warm open first, as PartOpenReadsTwiceOpenPage.al's cells.
+        Host.OpenEdit();
+        Host.Close();
+        Warm();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."Day No.".Value() + '|' + MovesSqueeze(Walker.Take()));
+        Observer.Observe('moved', Format(Host.Lines.Previous()) + '|' + Host.Lines."Day No.".Value());
+        Observer.Observe('call', MovesSqueeze(Walker.Take()));
+        Host.Close();
+        Observer.Observe('close', MovesSqueeze(Walker.Take()));
+        Cleanup();
+        Observer.Expect('open', '30|O28;U(G);F(=>)=Y:30;W30;R30;F(=>)=Y:30;W30;');
+        Observer.Expect('moved', 'Yes|29');
+        Observer.Expect('call', '');
+        Observer.Expect('close', 'R29;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure OpenEdit_Card_FindFirst_HostOK()
+    var
+        Walker: Codeunit "PAG AM Walker";
+        Host: TestPage "PAG AM First Card Host";
+    begin
+        Initialize();
+        // A warm open first, as PartOpenReadsTwiceOpenPage.al's cells.
+        Host.OpenEdit();
+        Host.Close();
+        Warm();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."Day No.".Value() + '|' + MovesSqueeze(Walker.Take()));
+        Host.OK().Invoke();
+        Observer.Observe('call', MovesSqueeze(Walker.Take()));
+        Observer.Observe('close', MovesSqueeze(Walker.Take()));
+        Cleanup();
+        Observer.Expect('open', '30|O28;U(G);F(=>)=Y:30;W30;R30;F(=>)=Y:30;W30;');
+        Observer.Expect('call', 'R30;');
+        Observer.Expect('close', '');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure OpenView_Plus_FindFirst_PartNext_Close()
+    var
+        Walker: Codeunit "PAG AM Walker";
+        Host: TestPage "PAG AM First Host";
+    begin
+        Initialize();
+        // A warm open first, as PartOpenReadsTwiceOpenPage.al's cells.
+        Host.OpenView();
+        Host.Close();
+        Warm();
+        Host.OpenView();
+        Observer.Observe('open', Host.Lines."Day No.".Value() + '|' + MovesSqueeze(Walker.Take()));
+        Observer.Observe('moved', Format(Host.Lines.Next()) + '|' + Host.Lines."Day No.".Value());
+        Observer.Observe('call', MovesSqueeze(Walker.Take()));
+        Host.Close();
+        Observer.Observe('close', MovesSqueeze(Walker.Take()));
+        Cleanup();
+        Observer.Expect('open', '30|O28;U(G);F(=>)=Y:30;W30;R30;F(=>)=Y:30;W30;');
+        Observer.Expect('moved', 'Yes|31');
+        Observer.Expect('call', '');
+        Observer.Expect('close', 'R31;');
+        Observer.Verify();
+    end;
+}
+
+page 68194 "PAG AG Assigned Part"
+{
+    PageType = ListPart;
+    SourceTable = "LT SF Day Row";
+    SourceTableTemporary = true;
+    Editable = false;
+    InsertAllowed = false;
+    DeleteAllowed = false;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Rows)
+            {
+                field("Day No."; Rec."Day No.") { ApplicationArea = All; }
+            }
+        }
+    }
+
+    trigger OnOpenPage()
+    var
+        No: Integer;
+    begin
+        for No := 28 to 32 do begin
+            Rec.Init();
+            Rec.Day := Walker.DayOf(No);
+            Rec."Day No." := No;
+            Rec.Insert();
+        end;
+        Rec.Day := Walker.DayOf(30);
+        Walker.Add('O' + Format(Walker.DayNo(Rec.Day)));
+    end;
+
+    trigger OnFindRecord(Which: Text): Boolean
+    begin
+        exit(Walker.Find(Rec, Pos, Which));
+    end;
+
+    trigger OnNextRecord(Steps: Integer): Integer
+    begin
+        exit(Walker.Next(Rec, Pos, Steps));
+    end;
+
+    trigger OnAfterGetRecord()
+    begin
+        Pos := Rec.Day;
+        Walker.Add('R' + Format(Walker.DayNo(Rec.Day)));
+    end;
+
+    var
+        Walker: Codeunit "PAG AM Walker";
+        Pos: Date;
+
+    procedure Ask(Who: Text)
+    begin
+        Walker.Add('U(' + Who + ')');
+        Rec.DeleteAll();
+        CurrPage.Update(false);
+    end;
+}
+
+page 68198 "PAG AG Assigned Host"
+{
+    PageType = Card;
+    SourceTable = "LT SF Day Host";
+    InsertAllowed = false;
+    DeleteAllowed = false;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            field(Code; Rec.Code) { ApplicationArea = All; }
+            part(Lines; "PAG AG Assigned Part") { ApplicationArea = All; }
+        }
+    }
+
+    trigger OnAfterGetRecord()
+    begin
+        CurrPage.Lines.Page.Ask('G');
+    end;
+}
+
+page 68195 "PAG AG Changed Part"
+{
+    PageType = ListPart;
+    SourceTable = "LT SF Day Row";
+    SourceTableTemporary = true;
+    Editable = false;
+    InsertAllowed = false;
+    DeleteAllowed = false;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Rows)
+            {
+                field("Day No."; Rec."Day No.") { ApplicationArea = All; }
+            }
+        }
+    }
+
+    trigger OnOpenPage()
+    var
+        No: Integer;
+    begin
+        for No := 28 to 32 do begin
+            Rec.Init();
+            Rec.Day := Walker.DayOf(No);
+            Rec."Day No." := No;
+            Rec.Insert();
+        end;
+        Rec.FindFirst();
+        Rec."Day No." := 99;
+        Walker.Add('O' + Format(Walker.DayNo(Rec.Day)));
+    end;
+
+    trigger OnFindRecord(Which: Text): Boolean
+    begin
+        exit(Walker.Find(Rec, Pos, Which));
+    end;
+
+    trigger OnNextRecord(Steps: Integer): Integer
+    begin
+        exit(Walker.Next(Rec, Pos, Steps));
+    end;
+
+    trigger OnAfterGetRecord()
+    begin
+        Pos := Rec.Day;
+        Walker.Add('R' + Format(Walker.DayNo(Rec.Day)));
+    end;
+
+    var
+        Walker: Codeunit "PAG AM Walker";
+        Pos: Date;
+
+    procedure Ask(Who: Text)
+    begin
+        Walker.Add('U(' + Who + ')');
+        Rec.DeleteAll();
+        CurrPage.Update(false);
+    end;
+}
+
+page 68199 "PAG AG Changed Host"
+{
+    PageType = Card;
+    SourceTable = "LT SF Day Host";
+    InsertAllowed = false;
+    DeleteAllowed = false;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            field(Code; Rec.Code) { ApplicationArea = All; }
+            part(Lines; "PAG AG Changed Part") { ApplicationArea = All; }
+        }
+    }
+
+    trigger OnAfterGetRecord()
+    begin
+        CurrPage.Lines.Page.Ask('G');
+    end;
+}
+
+page 68196 "PAG AG Marked Part"
+{
+    PageType = ListPart;
+    SourceTable = "LT SF Day Row";
+    SourceTableTemporary = true;
+    Editable = false;
+    InsertAllowed = false;
+    DeleteAllowed = false;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Rows)
+            {
+                field("Day No."; Rec."Day No.") { ApplicationArea = All; }
+            }
+        }
+    }
+
+    trigger OnOpenPage()
+    var
+        No: Integer;
+    begin
+        for No := 28 to 32 do begin
+            Rec.Init();
+            Rec.Day := Walker.DayOf(No);
+            Rec."Day No." := No;
+            Rec.Insert();
+        end;
+        Rec.FindFirst();
+        Rec.Mark(true);
+        Walker.Add('O' + Format(Walker.DayNo(Rec.Day)));
+    end;
+
+    trigger OnFindRecord(Which: Text): Boolean
+    begin
+        exit(Walker.Find(Rec, Pos, Which));
+    end;
+
+    trigger OnNextRecord(Steps: Integer): Integer
+    begin
+        exit(Walker.Next(Rec, Pos, Steps));
+    end;
+
+    trigger OnAfterGetRecord()
+    begin
+        Pos := Rec.Day;
+        Walker.Add('R' + Format(Walker.DayNo(Rec.Day)));
+    end;
+
+    var
+        Walker: Codeunit "PAG AM Walker";
+        Pos: Date;
+
+    procedure Ask(Who: Text)
+    begin
+        Walker.Add('U(' + Who + ')');
+        Rec.DeleteAll();
+        CurrPage.Update(false);
+    end;
+}
+
+page 68200 "PAG AG Marked Host"
+{
+    PageType = Card;
+    SourceTable = "LT SF Day Host";
+    InsertAllowed = false;
+    DeleteAllowed = false;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            field(Code; Rec.Code) { ApplicationArea = All; }
+            part(Lines; "PAG AG Marked Part") { ApplicationArea = All; }
+        }
+    }
+
+    trigger OnAfterGetRecord()
+    begin
+        CurrPage.Lines.Page.Ask('G');
+    end;
+}
+
+page 68197 "PAG AG Update Part"
+{
+    PageType = ListPart;
+    SourceTable = "LT SF Day Row";
+    SourceTableTemporary = true;
+    Editable = false;
+    InsertAllowed = false;
+    DeleteAllowed = false;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Rows)
+            {
+                field("Day No."; Rec."Day No.") { ApplicationArea = All; }
+            }
+        }
+    }
+
+    trigger OnOpenPage()
+    var
+        No: Integer;
+    begin
+        for No := 28 to 32 do begin
+            Rec.Init();
+            Rec.Day := Walker.DayOf(No);
+            Rec."Day No." := No;
+            Rec.Insert();
+        end;
+        Rec.FindFirst();
+        CurrPage.Update(false);
+        Walker.Add('O' + Format(Walker.DayNo(Rec.Day)));
+    end;
+
+    trigger OnFindRecord(Which: Text): Boolean
+    begin
+        exit(Walker.Find(Rec, Pos, Which));
+    end;
+
+    trigger OnNextRecord(Steps: Integer): Integer
+    begin
+        exit(Walker.Next(Rec, Pos, Steps));
+    end;
+
+    trigger OnAfterGetRecord()
+    begin
+        Pos := Rec.Day;
+        Walker.Add('R' + Format(Walker.DayNo(Rec.Day)));
+    end;
+
+    var
+        Walker: Codeunit "PAG AM Walker";
+        Pos: Date;
+
+    procedure Ask(Who: Text)
+    begin
+        Walker.Add('U(' + Who + ')');
+        Rec.DeleteAll();
+        CurrPage.Update(false);
+    end;
+}
+
+page 68201 "PAG AG Update Host"
+{
+    PageType = Card;
+    SourceTable = "LT SF Day Host";
+    InsertAllowed = false;
+    DeleteAllowed = false;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            field(Code; Rec.Code) { ApplicationArea = All; }
+            part(Lines; "PAG AG Update Part") { ApplicationArea = All; }
+        }
+    }
+
+    trigger OnAfterGetRecord()
+    begin
+        CurrPage.Lines.Page.Ask('G');
+    end;
+}
+
+page 68202 "PAG AG Ask Plus Host"
+{
+    PageType = ListPlus;
+    SourceTable = "LT SF Day Host";
+    InsertAllowed = false;
+    DeleteAllowed = false;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            field(Code; Rec.Code) { ApplicationArea = All; }
+            part(Lines; "PAG AM Ask Part") { ApplicationArea = All; }
+        }
+    }
+
+    trigger OnAfterGetRecord()
+    begin
+        CurrPage.Lines.Page.Ask('G');
     end;
 }

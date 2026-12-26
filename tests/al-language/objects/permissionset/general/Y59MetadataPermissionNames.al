@@ -5,8 +5,8 @@
 //   permission set that names a table (as Table Data and as Table), a table without a Caption, a page, a codeunit, a report, a query and an
 //   XmlPort: after CalcFields, without CalcFields, with SetAutoCalcFields, through a FieldRef, and as a filter. Also the values of column 3
 //   "Role Name", 13 "Assignable" and 15 "AL Object Name" (FlowFields too) and 12 "Type". The System Application reads column 6 in
-//   Permission Impl. GetObjectCaptionAndName. Neighbours: permissions/W6PermissionColumns.al (column metadata of 3, 13, 14, 15; own rows'
-//   types and rights), permissions/TestMetadataExpandedPermission.al.
+//   Permission Impl. GetObjectCaptionAndName. Neighbours: security/permissions-on-database-objects/W6PermissionColumns.al (column metadata of 3, 13, 14, 15; own rows'
+//   types and rights), objects/permissionset/general/TestMetadataExpandedPermission.al.
 // Measured on the CI containers 27.5, 28.5, 29.0 and a BC 29 sandbox (same values): "Object Name" after CalcFields is the object's
 //   caption, or its name when it has no Caption (table without Caption, codeunit, XmlPort); Table Data and Table rows both show the table
 //   caption. Without CalcFields it is blank; SetAutoCalcFields fills it. FieldRef 6: FlowField, Text, length 249. "Role Name" is the

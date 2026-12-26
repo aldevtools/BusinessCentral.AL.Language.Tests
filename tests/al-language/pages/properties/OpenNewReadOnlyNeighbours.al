@@ -5,7 +5,7 @@
 // local object: the pages under test (their page types, properties, triggers and extensions are what the cells measure),
 //   the table they show and the log their triggers write to.
 // Probe (al-runner issue 10768): the neighbourhood of TestPage.OpenNew() of a page over a database table that says
-//   Editable = false, InsertAllowed = false or ModifyAllowed = false. pages/opennew-findrecord/OpenNewReadOnlyCard.al
+//   Editable = false, InsertAllowed = false or ModifyAllowed = false. datatypes/testpage/opennew/OpenNewReadOnlyCard.al
 //   measured a Card, a Document and a List that say Editable = false (OpenNew shows the first row by key), a Card that says
 //   InsertAllowed = false (OpenNew fails) and a Card that says ModifyAllowed = false (a new record whose field reads
 //   Editable() No). This file varies the facts that file keeps fixed, one at a time and in pairs:

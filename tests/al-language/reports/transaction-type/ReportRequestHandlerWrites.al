@@ -411,7 +411,7 @@ codeunit 67764 "LT RHW Tests"
     TestPermissions = Disabled;
 
     // The control of the matrix. The same error is pinned by Plain_RequestPageHandler_Insert_RaisesNoTransaction (ReportSnapshotWritePlaces.al)
-    // and RequestPageHandler_InsertBeforeOk (ui-handlers/AzHandlerTests.al); this cell also checks the order of the triggers.
+    // and RequestPageHandler_InsertBeforeOk (testing/handlers/general/AzHandlerTests.al); this cell also checks the order of the triggers.
     [Test]
     [HandlerFunctions('WriteInHandler')]
     procedure Handler_Insert_None_Ok_RaisesNoTransaction()
