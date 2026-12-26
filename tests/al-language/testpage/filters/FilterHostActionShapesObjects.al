@@ -63,11 +63,13 @@ codeunit 69862 "LT FSR2 Ctl"
     var
         Op: Text;
         LogText: Text;
+        Step: Integer;
 
     procedure Setup(NewOp: Text)
     begin
         Op := NewOp;
         LogText := '';
+        Step := 0;
     end;
 
     procedure Apply(var Rec: Record "LT FSR2 Row")
@@ -75,7 +77,30 @@ codeunit 69862 "LT FSR2 Ctl"
         Other: Record "LT FSR2 Row";
     begin
         LogText += 'before ' + State(Rec);
+        Step += 1;
         case Op of
+            'two_getchain':
+                if Step = 1 then begin
+                    if Rec.Get('CHAIN') then;
+                end else
+                    Rec.Reset();
+            'two_findlast':
+                if Step = 1 then begin
+                    if Rec.FindLast() then;
+                end else
+                    Rec.Reset();
+            'two_reset':
+                Rec.Reset();
+            'buffer':
+                begin
+                    Rec.Reset();
+                    Rec.Qty := 9;
+                end;
+            'init':
+                begin
+                    Rec.Reset();
+                    Rec.Init();
+                end;
             'reset':
                 Rec.Reset();
             'clear':
