@@ -2352,6 +2352,570 @@ codeunit 97733 "LT BACF Neighbors"
     end;
 
     [Test]
+    procedure CalcFields_UnsavedBlob_KeyChangedBefore()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        StoredCells(Observer, 'key changed', '', '', '');
+        Observer.Expect('inserted assign', 'hv:new');
+        Observer.Expect('inserted write', 'hv:new');
+        Observer.Expect('get assign', 'hv:new');
+        Observer.Expect('get write', 'hv:new');
+        Observer.Expect('filled assign', 'hv:old');
+        Observer.Expect('filled write', 'hv:old');
+        Observer.Expect('none assign', 'nohv:');
+        Observer.Expect('none write', 'nohv:');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure CalcFields_UnsavedBlob_KeyChangedBefore_Temporary()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        TemporaryCells(Observer, 'key changed', '', '', '');
+        Observer.Expect('inserted assign', 'nohv:');
+        Observer.Expect('inserted write', 'nohv:');
+        Observer.Expect('filled assign', 'hv:old');
+        Observer.Expect('filled write', 'hv:old');
+        Observer.Expect('none assign', 'nohv:');
+        Observer.Expect('none write', 'nohv:');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure CalcFields_UnsavedBlob_KeyAssignedAgainBefore()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        StoredCells(Observer, 'key same', '', '', '');
+        Observer.Expect('inserted assign', 'hv:new');
+        Observer.Expect('inserted write', 'hv:new');
+        Observer.Expect('get assign', 'hv:new');
+        Observer.Expect('get write', 'hv:new');
+        Observer.Expect('filled assign', 'hv:old');
+        Observer.Expect('filled write', 'hv:old');
+        Observer.Expect('none assign', 'nohv:');
+        Observer.Expect('none write', 'nohv:');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure CalcFields_UnsavedBlob_KeyAssignedAgainBefore_Temporary()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        TemporaryCells(Observer, 'key same', '', '', '');
+        Observer.Expect('inserted assign', 'hv:new');
+        Observer.Expect('inserted write', 'hv:new');
+        Observer.Expect('filled assign', 'hv:old');
+        Observer.Expect('filled write', 'hv:old');
+        Observer.Expect('none assign', 'nohv:');
+        Observer.Expect('none write', 'nohv:');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure CalcFields_UnsavedBlob_KeyValidatedBefore()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        StoredCells(Observer, 'key validated', '', '', '');
+        Observer.Expect('inserted assign', 'hv:new');
+        Observer.Expect('inserted write', 'hv:new');
+        Observer.Expect('get assign', 'hv:new');
+        Observer.Expect('get write', 'hv:new');
+        Observer.Expect('filled assign', 'hv:old');
+        Observer.Expect('filled write', 'hv:old');
+        Observer.Expect('none assign', 'nohv:');
+        Observer.Expect('none write', 'nohv:');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure CalcFields_UnsavedBlob_KeyValidatedBefore_Temporary()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        TemporaryCells(Observer, 'key validated', '', '', '');
+        Observer.Expect('inserted assign', 'nohv:');
+        Observer.Expect('inserted write', 'nohv:');
+        Observer.Expect('filled assign', 'hv:old');
+        Observer.Expect('filled write', 'hv:old');
+        Observer.Expect('none assign', 'nohv:');
+        Observer.Expect('none write', 'nohv:');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure CalcFields_UnsavedBlob_KeyEvaluatedBefore()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        StoredCells(Observer, 'key evaluated', '', '', '');
+        Observer.Expect('inserted assign', 'hv:new');
+        Observer.Expect('inserted write', 'hv:new');
+        Observer.Expect('get assign', 'hv:new');
+        Observer.Expect('get write', 'hv:new');
+        Observer.Expect('filled assign', 'hv:old');
+        Observer.Expect('filled write', 'hv:old');
+        Observer.Expect('none assign', 'nohv:');
+        Observer.Expect('none write', 'nohv:');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure CalcFields_UnsavedBlob_KeyEvaluatedBefore_Temporary()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        TemporaryCells(Observer, 'key evaluated', '', '', '');
+        Observer.Expect('inserted assign', 'nohv:');
+        Observer.Expect('inserted write', 'nohv:');
+        Observer.Expect('filled assign', 'hv:old');
+        Observer.Expect('filled write', 'hv:old');
+        Observer.Expect('none assign', 'nohv:');
+        Observer.Expect('none write', 'nohv:');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure CalcFields_UnsavedBlob_PositionSetBefore()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        StoredCells(Observer, 'position', '', '', '');
+        Observer.Expect('inserted assign', 'hv:new');
+        Observer.Expect('inserted write', 'hv:new');
+        Observer.Expect('get assign', 'hv:new');
+        Observer.Expect('get write', 'hv:new');
+        Observer.Expect('filled assign', 'hv:old');
+        Observer.Expect('filled write', 'hv:old');
+        Observer.Expect('none assign', 'nohv:');
+        Observer.Expect('none write', 'nohv:');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure CalcFields_UnsavedBlob_PositionSetBefore_Temporary()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        TemporaryCells(Observer, 'position', '', '', '');
+        Observer.Expect('inserted assign', 'nohv:');
+        Observer.Expect('inserted write', 'nohv:');
+        Observer.Expect('filled assign', 'hv:old');
+        Observer.Expect('filled write', 'hv:old');
+        Observer.Expect('none assign', 'nohv:');
+        Observer.Expect('none write', 'nohv:');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure CalcFields_UnsavedBlob_InsertedAgainBefore()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        StoredCells(Observer, 'insert again', '', '', '');
+        Observer.Expect('inserted assign', 'hv:new');
+        Observer.Expect('inserted write', 'hv:new');
+        Observer.Expect('get assign', 'hv:new');
+        Observer.Expect('get write', 'hv:new');
+        Observer.Expect('filled assign', 'hv:old');
+        Observer.Expect('filled write', 'hv:old');
+        Observer.Expect('none assign', 'hv:new');
+        Observer.Expect('none write', 'hv:new');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure CalcFields_UnsavedBlob_InsertedAgainBefore_Temporary()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        TemporaryCells(Observer, 'insert again', '', '', '');
+        Observer.Expect('inserted assign', 'nohv:');
+        Observer.Expect('inserted write', 'nohv:');
+        Observer.Expect('filled assign', 'hv:old');
+        Observer.Expect('filled write', 'hv:old');
+        Observer.Expect('none assign', 'hv:new');
+        Observer.Expect('none write', 'hv:new');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure CalcFields_UnsavedBlob_FailedRunBefore()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        StoredCells(Observer, 'failed run', '', '', '');
+        Observer.Expect('inserted assign', 'hv:new');
+        Observer.Expect('inserted write', 'hv:new');
+        Observer.Expect('get assign', 'hv:new');
+        Observer.Expect('get write', 'hv:new');
+        Observer.Expect('filled assign', 'hv:old');
+        Observer.Expect('filled write', 'hv:old');
+        Observer.Expect('none assign', 'nohv:');
+        Observer.Expect('none write', 'nohv:');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure CalcFields_UnsavedBlob_FailedRunBefore_Temporary()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        TemporaryCells(Observer, 'failed run', '', '', '');
+        Observer.Expect('inserted assign', 'nohv:');
+        Observer.Expect('inserted write', 'nohv:');
+        Observer.Expect('filled assign', 'hv:old');
+        Observer.Expect('filled write', 'hv:old');
+        Observer.Expect('none assign', 'nohv:');
+        Observer.Expect('none write', 'nohv:');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure CalcFields_UnsavedBlob_SuccessfulRunBefore()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        StoredCells(Observer, 'successful run', '', '', '');
+        Observer.Expect('inserted assign', 'hv:new');
+        Observer.Expect('inserted write', 'hv:new');
+        Observer.Expect('get assign', 'hv:new');
+        Observer.Expect('get write', 'hv:new');
+        Observer.Expect('filled assign', 'hv:old');
+        Observer.Expect('filled write', 'hv:old');
+        Observer.Expect('none assign', 'nohv:');
+        Observer.Expect('none write', 'nohv:');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure CalcFields_UnsavedBlob_SuccessfulRunBefore_Temporary()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        TemporaryCells(Observer, 'successful run', '', '', '');
+        Observer.Expect('inserted assign', 'hv:new');
+        Observer.Expect('inserted write', 'hv:new');
+        Observer.Expect('filled assign', 'hv:old');
+        Observer.Expect('filled write', 'hv:old');
+        Observer.Expect('none assign', 'nohv:');
+        Observer.Expect('none write', 'nohv:');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure CalcFields_UnsavedBlob_RecordAssignedBefore()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        StoredCells(Observer, 'record copy', '', '', '');
+        Observer.Expect('inserted assign', 'hv:new');
+        Observer.Expect('inserted write', 'hv:new');
+        Observer.Expect('get assign', 'hv:new');
+        Observer.Expect('get write', 'hv:new');
+        Observer.Expect('filled assign', 'hv:old');
+        Observer.Expect('filled write', 'hv:old');
+        Observer.Expect('none assign', 'nohv:');
+        Observer.Expect('none write', 'nohv:');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure CalcFields_UnsavedBlob_RecordAssignedBefore_Temporary()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        TemporaryCells(Observer, 'record copy', '', '', '');
+        Observer.Expect('inserted assign', 'nohv:');
+        Observer.Expect('inserted write', 'nohv:');
+        Observer.Expect('filled assign', 'hv:old');
+        Observer.Expect('filled write', 'hv:old');
+        Observer.Expect('none assign', 'nohv:');
+        Observer.Expect('none write', 'nohv:');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure CalcFields_UnsavedBlob_RecordInRecordRefBefore()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        StoredCells(Observer, 'recordref', '', '', '');
+        Observer.Expect('inserted assign', 'hv:new');
+        Observer.Expect('inserted write', 'hv:new');
+        Observer.Expect('get assign', 'hv:new');
+        Observer.Expect('get write', 'hv:new');
+        Observer.Expect('filled assign', 'hv:old');
+        Observer.Expect('filled write', 'hv:old');
+        Observer.Expect('none assign', 'nohv:');
+        Observer.Expect('none write', 'nohv:');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure CalcFields_UnsavedBlob_RecordInRecordRefBefore_Temporary()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        TemporaryCells(Observer, 'recordref', '', '', '');
+        Observer.Expect('inserted assign', 'nohv:');
+        Observer.Expect('inserted write', 'nohv:');
+        Observer.Expect('filled assign', 'hv:old');
+        Observer.Expect('filled write', 'hv:old');
+        Observer.Expect('none assign', 'nohv:');
+        Observer.Expect('none write', 'nohv:');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure CalcFields_UnsavedBlob_InitBefore()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        StoredCells(Observer, 'init', '', '', '');
+        Observer.Expect('inserted assign', 'hv:new');
+        Observer.Expect('inserted write', 'hv:new');
+        Observer.Expect('get assign', 'hv:new');
+        Observer.Expect('get write', 'hv:new');
+        Observer.Expect('filled assign', 'hv:old');
+        Observer.Expect('filled write', 'hv:old');
+        Observer.Expect('none assign', 'nohv:');
+        Observer.Expect('none write', 'nohv:');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure CalcFields_UnsavedBlob_InitBefore_Temporary()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        TemporaryCells(Observer, 'init', '', '', '');
+        Observer.Expect('inserted assign', 'nohv:');
+        Observer.Expect('inserted write', 'nohv:');
+        Observer.Expect('filled assign', 'hv:old');
+        Observer.Expect('filled write', 'hv:old');
+        Observer.Expect('none assign', 'nohv:');
+        Observer.Expect('none write', 'nohv:');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure CalcFields_UnsavedBlob_SecondRowBefore()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        StoredCells(Observer, 'second row', '', '', '');
+        Observer.Expect('inserted assign', 'hv:new');
+        Observer.Expect('inserted write', 'hv:new');
+        Observer.Expect('get assign', 'hv:new');
+        Observer.Expect('get write', 'hv:new');
+        Observer.Expect('filled assign', 'hv:new');
+        Observer.Expect('filled write', 'hv:new');
+        Observer.Expect('none assign', 'hv:new');
+        Observer.Expect('none write', 'hv:new');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure CalcFields_UnsavedBlob_SecondRowBefore_Temporary()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        TemporaryCells(Observer, 'second row', '', '', '');
+        Observer.Expect('inserted assign', 'hv:new');
+        Observer.Expect('inserted write', 'hv:new');
+        Observer.Expect('filled assign', 'hv:new');
+        Observer.Expect('filled write', 'hv:new');
+        Observer.Expect('none assign', 'hv:new');
+        Observer.Expect('none write', 'hv:new');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure CalcFields_UnsavedBlob_RenamedBefore()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        StoredCells(Observer, 'rename', '', '', '');
+        Observer.Expect('inserted assign', 'hv:new');
+        Observer.Expect('inserted write', 'hv:new');
+        Observer.Expect('get assign', 'hv:new');
+        Observer.Expect('get write', 'hv:new');
+        Observer.Expect('filled assign', 'hv:old');
+        Observer.Expect('filled write', 'hv:old');
+        Observer.Expect('none assign', 'nohv:');
+        Observer.Expect('none write', 'nohv:');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure CalcFields_UnsavedBlob_RenamedBefore_Temporary()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        TemporaryCells(Observer, 'rename', '', '', '');
+        Observer.Expect('inserted assign', 'hv:new');
+        Observer.Expect('inserted write', 'hv:new');
+        Observer.Expect('filled assign', 'hv:new');
+        Observer.Expect('filled write', 'hv:new');
+        Observer.Expect('none assign', 'nohv:');
+        Observer.Expect('none write', 'nohv:');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure CalcFields_UnsavedBlob_DeletedAndInsertedBefore()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        StoredCells(Observer, 'delete and insert', '', '', '');
+        Observer.Expect('inserted assign', 'hv:new');
+        Observer.Expect('inserted write', 'hv:new');
+        Observer.Expect('get assign', 'hv:new');
+        Observer.Expect('get write', 'hv:new');
+        Observer.Expect('filled assign', 'hv:new');
+        Observer.Expect('filled write', 'hv:new');
+        Observer.Expect('none assign', 'nohv:');
+        Observer.Expect('none write', 'nohv:');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure CalcFields_UnsavedBlob_DeletedAndInsertedBefore_Temporary()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        TemporaryCells(Observer, 'delete and insert', '', '', '');
+        Observer.Expect('inserted assign', 'hv:new');
+        Observer.Expect('inserted write', 'hv:new');
+        Observer.Expect('filled assign', 'hv:new');
+        Observer.Expect('filled write', 'hv:new');
+        Observer.Expect('none assign', 'nohv:');
+        Observer.Expect('none write', 'nohv:');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure CalcFields_UnsavedBlob_SecondRowThenFirst()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        StoredCells(Observer, 'second row', '', 'first row', '');
+        Observer.Expect('inserted assign', 'hv:new');
+        Observer.Expect('inserted write', 'hv:new');
+        Observer.Expect('get assign', 'hv:new');
+        Observer.Expect('get write', 'hv:new');
+        Observer.Expect('filled assign', 'hv:old');
+        Observer.Expect('filled write', 'hv:old');
+        Observer.Expect('none assign', 'nohv:');
+        Observer.Expect('none write', 'nohv:');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure CalcFields_UnsavedBlob_SecondRowThenFirst_Temporary()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        TemporaryCells(Observer, 'second row', '', 'first row', '');
+        Observer.Expect('inserted assign', 'nohv:');
+        Observer.Expect('inserted write', 'nohv:');
+        Observer.Expect('filled assign', 'hv:old');
+        Observer.Expect('filled write', 'hv:old');
+        Observer.Expect('none assign', 'nohv:');
+        Observer.Expect('none write', 'nohv:');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure CalcFields_UnsavedBlob_SavedBetweenAssignments()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        StoredCells(Observer, '', 'assign, save, assign stored', '', '');
+        Observer.Expect('inserted', 'hv:new');
+        Observer.Expect('get', 'hv:new');
+        Observer.Expect('filled', 'hv:new');
+        Observer.Expect('none', 'nohv:');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure CalcFields_UnsavedBlob_SavedBetweenAssignments_Temporary()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        TemporaryCells(Observer, '', 'assign, save, assign stored', '', '');
+        Observer.Expect('inserted', 'hv:new');
+        Observer.Expect('filled', 'hv:new');
+        Observer.Expect('none', 'nohv:');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure CalcFields_UnsavedBlob_SavedBetweenAssignmentAndWrite()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        StoredCells(Observer, '', 'assign, save, write', '', '');
+        Observer.Expect('inserted', 'hv:new');
+        Observer.Expect('get', 'hv:new');
+        Observer.Expect('filled', 'hv:new');
+        Observer.Expect('none', 'nohv:');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure CalcFields_UnsavedBlob_SavedBetweenAssignmentAndWrite_Temporary()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        TemporaryCells(Observer, '', 'assign, save, write', '', '');
+        Observer.Expect('inserted', 'hv:new');
+        Observer.Expect('filled', 'hv:new');
+        Observer.Expect('none', 'nohv:');
+        Observer.Verify();
+    end;
+
+    [Test]
     procedure CalcFields_UnsavedBlob_OtherFieldWritten()
     var
         Observer: Codeunit "Probe Observer";
@@ -2552,6 +3116,176 @@ codeunit 97733 "LT BACF Neighbors"
         Observer.Expect('inserted write', 'hv:new');
         Observer.Expect('filled assign', 'hv:old');
         Observer.Expect('filled write', 'hv:old');
+        Observer.Expect('none assign', 'nohv:');
+        Observer.Expect('none write', 'nohv:');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure CalcFields_UnsavedBlob_KeyChangedBetween()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        StoredCells(Observer, '', '', 'key changed', '');
+        Observer.Expect('inserted assign', 'hv:new');
+        Observer.Expect('inserted write', 'hv:new');
+        Observer.Expect('get assign', 'hv:new');
+        Observer.Expect('get write', 'hv:new');
+        Observer.Expect('filled assign', 'hv:old');
+        Observer.Expect('filled write', 'hv:old');
+        Observer.Expect('none assign', 'nohv:');
+        Observer.Expect('none write', 'nohv:');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure CalcFields_UnsavedBlob_KeyChangedBetween_Temporary()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        TemporaryCells(Observer, '', '', 'key changed', '');
+        Observer.Expect('inserted assign', 'hv:new');
+        Observer.Expect('inserted write', 'hv:new');
+        Observer.Expect('filled assign', 'hv:old');
+        Observer.Expect('filled write', 'hv:old');
+        Observer.Expect('none assign', 'nohv:');
+        Observer.Expect('none write', 'nohv:');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure CalcFields_UnsavedBlob_InsertedAgainBetween()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        StoredCells(Observer, '', '', 'insert again', '');
+        Observer.Expect('inserted assign', 'hv:new');
+        Observer.Expect('inserted write', 'hv:new');
+        Observer.Expect('get assign', 'hv:new');
+        Observer.Expect('get write', 'hv:new');
+        Observer.Expect('filled assign', 'hv:old');
+        Observer.Expect('filled write', 'hv:old');
+        Observer.Expect('none assign', 'hv:new');
+        Observer.Expect('none write', 'hv:new');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure CalcFields_UnsavedBlob_InsertedAgainBetween_Temporary()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        TemporaryCells(Observer, '', '', 'insert again', '');
+        Observer.Expect('inserted assign', 'hv:new');
+        Observer.Expect('inserted write', 'hv:new');
+        Observer.Expect('filled assign', 'hv:old');
+        Observer.Expect('filled write', 'hv:old');
+        Observer.Expect('none assign', 'hv:new');
+        Observer.Expect('none write', 'hv:new');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure CalcFields_UnsavedBlob_FailedRunBetween()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        StoredCells(Observer, '', '', 'failed run', '');
+        Observer.Expect('inserted assign', 'hv:new');
+        Observer.Expect('inserted write', 'hv:new');
+        Observer.Expect('get assign', 'hv:new');
+        Observer.Expect('get write', 'hv:new');
+        Observer.Expect('filled assign', 'hv:old');
+        Observer.Expect('filled write', 'hv:old');
+        Observer.Expect('none assign', 'nohv:');
+        Observer.Expect('none write', 'nohv:');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure CalcFields_UnsavedBlob_FailedRunBetween_Temporary()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        TemporaryCells(Observer, '', '', 'failed run', '');
+        Observer.Expect('inserted assign', 'hv:new');
+        Observer.Expect('inserted write', 'hv:new');
+        Observer.Expect('filled assign', 'hv:old');
+        Observer.Expect('filled write', 'hv:old');
+        Observer.Expect('none assign', 'nohv:');
+        Observer.Expect('none write', 'nohv:');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure CalcFields_UnsavedBlob_InitBetween()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        StoredCells(Observer, '', '', 'init', '');
+        Observer.Expect('inserted assign', 'nohv:');
+        Observer.Expect('inserted write', 'nohv:');
+        Observer.Expect('get assign', 'nohv:');
+        Observer.Expect('get write', 'nohv:');
+        Observer.Expect('filled assign', 'hv:old');
+        Observer.Expect('filled write', 'hv:old');
+        Observer.Expect('none assign', 'nohv:');
+        Observer.Expect('none write', 'nohv:');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure CalcFields_UnsavedBlob_InitBetween_Temporary()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        TemporaryCells(Observer, '', '', 'init', '');
+        Observer.Expect('inserted assign', 'hv:new');
+        Observer.Expect('inserted write', 'hv:new');
+        Observer.Expect('filled assign', 'hv:old');
+        Observer.Expect('filled write', 'hv:old');
+        Observer.Expect('none assign', 'nohv:');
+        Observer.Expect('none write', 'nohv:');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure CalcFields_UnsavedBlob_DeletedAndInsertedBetween()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        StoredCells(Observer, '', '', 'delete and insert', '');
+        Observer.Expect('inserted assign', 'hv:new');
+        Observer.Expect('inserted write', 'hv:new');
+        Observer.Expect('get assign', 'hv:new');
+        Observer.Expect('get write', 'hv:new');
+        Observer.Expect('filled assign', 'hv:new');
+        Observer.Expect('filled write', 'hv:new');
+        Observer.Expect('none assign', 'nohv:');
+        Observer.Expect('none write', 'nohv:');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure CalcFields_UnsavedBlob_DeletedAndInsertedBetween_Temporary()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        TemporaryCells(Observer, '', '', 'delete and insert', '');
+        Observer.Expect('inserted assign', 'nohv:');
+        Observer.Expect('inserted write', 'nohv:');
+        Observer.Expect('filled assign', 'hv:new');
+        Observer.Expect('filled write', 'hv:new');
         Observer.Expect('none assign', 'nohv:');
         Observer.Expect('none write', 'nohv:');
         Observer.Verify();
@@ -3761,6 +4495,8 @@ codeunit 97733 "LT BACF Neighbors"
             'try error':
                 if not TryAssignAndFail(Row, Source) then
                     ClearLastError();
+            'save':
+                if Row.Modify() then;
             'two fields', 'three fields':
                 begin
                     Row.Content := Source.Content;
@@ -3797,6 +4533,7 @@ codeunit 97733 "LT BACF Neighbors"
         Holder: Variant;
         SystemIdOfRow: Guid;
         KeyOfRow: Integer;
+        KeyPosition: Text;
     begin
         case Step of
             '':
@@ -3857,6 +4594,60 @@ codeunit 97733 "LT BACF Neighbors"
                 begin
                     RowRef.GetTable(Row);
                     RowRef.SetTable(Row);
+                end;
+            'key changed':
+                begin
+                    KeyOfRow := Row.Key1;
+                    Row.Key1 := 5;
+                    Row.Key1 := KeyOfRow;
+                end;
+            'key same':
+                Row.Key1 := Row.Key1;
+            'key validated':
+                begin
+                    KeyOfRow := Row.Key1;
+                    Row.Validate(Key1, 5);
+                    Row.Validate(Key1, KeyOfRow);
+                end;
+            'key evaluated':
+                begin
+                    KeyOfRow := Row.Key1;
+                    Evaluate(Row.Key1, '5');
+                    Evaluate(Row.Key1, Format(KeyOfRow));
+                end;
+            'position':
+                begin
+                    KeyPosition := Row.GetPosition(false);
+                    CopyOfRow.Key1 := 5;
+                    Row.SetPosition(CopyOfRow.GetPosition(false));
+                    Row.SetPosition(KeyPosition);
+                end;
+            'insert again':
+                if Row.Insert() then;
+            'failed run', 'successful run':
+                begin
+                    Commit();
+                    Row.Info := CopyStr(Step, 1, MaxStrLen(Row.Info));
+                    if not Codeunit.Run(Codeunit::"REC CalcFields Blob Run", Row) then
+                        ClearLastError();
+                    Row.Info := '';
+                end;
+            'init':
+                Row.Init();
+            'second row':
+                begin
+                    Row.Key1 := 2;
+                    Row.Insert();
+                end;
+            'first row':
+                Row.Key1 := 1;
+            'rename':
+                if not Row.IsEmpty() then
+                    Row.Rename(8);
+            'delete and insert':
+                if not Row.IsEmpty() then begin
+                    Row.Delete();
+                    Row.Insert();
                 end;
             'key none', 'key empty', 'key filled':
                 begin
@@ -4157,7 +4948,7 @@ table 97796 "REC CalcFields Blob Temp Table"
     }
 }
 
-// local object: Codeunit.Run needs a codeunit with TableNo. Info says what it does: 'fill' assigns the source, else CalcFields.
+// local object: Codeunit.Run needs a codeunit with TableNo. Info says what it does: 'fill' assigns the source, 'failed run' fails, 'successful run' does nothing, else CalcFields.
 codeunit 97797 "REC CalcFields Blob Run"
 {
     TableNo = "REC CalcFields Blob Row";
@@ -4167,6 +4958,12 @@ codeunit 97797 "REC CalcFields Blob Run"
         Source: Record "REC CalcFields Blob Row" temporary;
         OS: OutStream;
     begin
+        case Rec.Info of
+            'failed run':
+                Error('fails');
+            'successful run':
+                exit;
+        end;
         if Rec.Info <> 'fill' then begin
             Rec.CalcFields(Content);
             exit;
