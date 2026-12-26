@@ -1,5 +1,5 @@
 // Each expected text is BC 28.5's own answer.
-codeunit 95401 "ASN R3 Tests A"
+codeunit 95401 "ASN R3 Tests"
 {
     Subtype = Test;
 
@@ -3114,20 +3114,6 @@ codeunit 95401 "ASN R3 Tests A"
             StrSubstNo('at=%1 then %2 log%3', At, GetLastErrorText(), Hook.Log()));
     end;
 
-    var
-        Hook: Codeunit "ASN R3 Hook";
-
-    local procedure Same(Expected: Text; Actual: Text)
-    begin
-        if Expected <> Actual then
-            Error('BC gives <%1>, got <%2>', Expected, Actual);
-    end;
-}
-
-codeunit 95402 "ASN R3 Tests B"
-{
-    Subtype = Test;
-
     [Test]
     procedure H1_L_End_Get3_Prev()
     var
@@ -6238,20 +6224,6 @@ codeunit 95402 "ASN R3 Tests B"
         Same('at=n 10000/R1 0/N1  then rows R1:10000 N1:20000 R3:30000 R5:50000  log A0to10000',
             StrSubstNo('at=%1 then %2 log%3', At, GetLastErrorText(), Hook.Log()));
     end;
-
-    var
-        Hook: Codeunit "ASN R3 Hook";
-
-    local procedure Same(Expected: Text; Actual: Text)
-    begin
-        if Expected <> Actual then
-            Error('BC gives <%1>, got <%2>', Expected, Actual);
-    end;
-}
-
-codeunit 95403 "ASN R3 Tests C"
-{
-    Subtype = Test;
 
     [Test]
     procedure H1_C_Btw_First_First()
@@ -9364,20 +9336,6 @@ codeunit 95403 "ASN R3 Tests C"
             StrSubstNo('at=%1 then %2 log%3', At, GetLastErrorText(), Hook.Log()));
     end;
 
-    var
-        Hook: Codeunit "ASN R3 Hook";
-
-    local procedure Same(Expected: Text; Actual: Text)
-    begin
-        if Expected <> Actual then
-            Error('BC gives <%1>, got <%2>', Expected, Actual);
-    end;
-}
-
-codeunit 95404 "ASN R3 Tests D"
-{
-    Subtype = Test;
-
     [Test]
     procedure H1_C_End_Last_Last()
     var
@@ -12488,20 +12446,6 @@ codeunit 95404 "ASN R3 Tests D"
         Same('at=y 50000/R5 0/N1  then rows R1:10000 R3:30000 R5:50000 N1:60000  log A0to10000',
             StrSubstNo('at=%1 then %2 log%3', At, GetLastErrorText(), Hook.Log()));
     end;
-
-    var
-        Hook: Codeunit "ASN R3 Hook";
-
-    local procedure Same(Expected: Text; Actual: Text)
-    begin
-        if Expected <> Actual then
-            Error('BC gives <%1>, got <%2>', Expected, Actual);
-    end;
-}
-
-codeunit 95405 "ASN R3 Tests E"
-{
-    Subtype = Test;
 
     [Test]
     procedure H1_D_Btw_Next_Key()
@@ -15614,20 +15558,6 @@ codeunit 95405 "ASN R3 Tests E"
             StrSubstNo('at=%1 then %2 log%3', At, GetLastErrorText(), Hook.Log()));
     end;
 
-    var
-        Hook: Codeunit "ASN R3 Hook";
-
-    local procedure Same(Expected: Text; Actual: Text)
-    begin
-        if Expected <> Actual then
-            Error('BC gives <%1>, got <%2>', Expected, Actual);
-    end;
-}
-
-codeunit 95406 "ASN R3 Tests F"
-{
-    Subtype = Test;
-
     [Test]
     procedure H1_D_End_UNon_Rec()
     var
@@ -18491,20 +18421,6 @@ codeunit 95406 "ASN R3 Tests F"
         Same('at=y 0/ 0/N2 n  then rows N2:13332 N1:20000TYPED  log I20000x0t{,,} I13332x20000f{,N1,TYPED}',
             StrSubstNo('at=%1 then %2 log%3', At, GetLastErrorText(), Hook.Log()));
     end;
-
-    var
-        Hook: Codeunit "ASN R3 Hook";
-
-    local procedure Same(Expected: Text; Actual: Text)
-    begin
-        if Expected <> Actual then
-            Error('BC gives <%1>, got <%2>', Expected, Actual);
-    end;
-}
-
-codeunit 95407 "ASN R3 Tests G"
-{
-    Subtype = Test;
 
     [Test]
     procedure H2_L_Above_None_Next()
@@ -21478,20 +21394,6 @@ codeunit 95407 "ASN R3 Tests G"
         Same('at=0/N1 0/ 0/N2 | 30000/B 20000/A 10000/C 22500/N1 32500/N2 0/  then rows C:10000 A:20000 N1:22500 S:25000 B:30000 N2:32500  log V0 I22500 V0 I32500',
             StrSubstNo('at=%1 then %2 log%3', At, GetLastErrorText(), Hook.Log()));
     end;
-
-    var
-        Hook: Codeunit "ASN R3 Hook";
-
-    local procedure Same(Expected: Text; Actual: Text)
-    begin
-        if Expected <> Actual then
-            Error('BC gives <%1>, got <%2>', Expected, Actual);
-    end;
-}
-
-codeunit 95408 "ASN R3 Tests H"
-{
-    Subtype = Test;
 
     [Test]
     procedure H3_D_L_V_St_Top()

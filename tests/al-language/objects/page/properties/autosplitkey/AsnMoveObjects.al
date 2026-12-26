@@ -1,4 +1,4 @@
-// Objects of the "ASN R3 Tests" codeunits: moves after an action, the xRec of OnInsertRecord, table triggers on another order.
+// Objects of the "ASN R3 Tests" codeunit: moves after an action, the xRec of OnInsertRecord, table triggers on another order.
 table 95400 "ASN R3 Row"
 {
     fields
