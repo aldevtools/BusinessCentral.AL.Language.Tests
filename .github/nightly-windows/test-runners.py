@@ -9,10 +9,10 @@ with the isolation of their RequiredTestIsolation property, then all others unde
 (130450), where that property changes nothing. bc-linux's own classifier decides which codeunit goes where; it is run here from the
 commit the Linux legs use, so there is no second copy of its rules. On BC 27 the platform has no runner of its own: all under 130450.
 
-BcContainerHelper cannot let the platform run them. "LT Nightly Platform Runner" (97934, .github/nightly-windows/test-runners) stands
+BcContainerHelper cannot let the platform run them. "LT Nightly Platform Runner" (97957, .github/nightly-windows/test-runners) stands
 in for it: it reads the property and starts the test runner with that isolation.
 
-JSON is {APP: {"runner": 97934, "codeunits": [ids]}}. A codeunit that is not in it runs under 130450, as on Linux.
+JSON is {APP: {"runner": 97957, "codeunits": [ids]}}. A codeunit that is not in it runs under 130450, as on Linux.
 """
 import argparse
 import json
@@ -20,7 +20,7 @@ import re
 import subprocess
 import sys
 
-PLATFORM_RUNNER = 97934
+PLATFORM_RUNNER = 97957
 BC_LEG = '.github/workflows/bc-leg.yml'
 # The app under test of the Linux legs, which they scan for API pages: a codeunit that opens one as a TestPage runs under 130450.
 APP_UNDER_TEST = 'tests/al-language-support'

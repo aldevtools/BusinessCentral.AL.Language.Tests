@@ -9,7 +9,7 @@ using System.TestTools.TestRunner;
 /// The AL Test Tool runs the "Test Runner Id" of its suite once per test codeunit, all in one session, so the codeunits of one call
 /// keep their order and their session whatever their isolation is.
 /// </summary>
-codeunit 97934 "LT Nightly Platform Runner"
+codeunit 97957 "LT Nightly Platform Runner"
 {
     TableNo = "Test Method Line";
 

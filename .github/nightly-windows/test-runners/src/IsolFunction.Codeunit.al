@@ -3,7 +3,7 @@ namespace ALLanguage.Nightly;
 
 using System.TestTools.TestRunner;
 
-codeunit 97935 "LT Nightly Isol. Function"
+codeunit 97958 "LT Nightly Isol. Function"
 {
     Subtype = TestRunner;
     TableNo = "Test Method Line";
