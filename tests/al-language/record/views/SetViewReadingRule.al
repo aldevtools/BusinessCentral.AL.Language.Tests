@@ -8,7 +8,7 @@
 //   A view is VERSION(..), SORTING(..), ORDER(..) and WHERE(..), each at most once and in any order. Another word raises.
 //   WHERE is a list of any length: a name up to =, FILTER, CONST, 1 or 0 up to (, a value, then a comma or the closing parenthesis. Everything else
 //   raises "Invalid expression of type: table view.", at every place of the list and for every type of field.
-//   A name is, in this order: a field name, a number (alone or after Field), a caption of the session language, the start of a
+//   A name is, in this order: a number (alone or after Field), a field name, a caption of the session language, the start of a
 //   field name, the start of a caption; of several the first declared one. timestamp is the first field, and SystemId is called $systemId.
 //   A condition on a name of no field is dropped, and so is such a name in SORTING.
 //   A caption is the one of the session language, or the English one where the field has none in it. Measured in English, German, French, Danish,
