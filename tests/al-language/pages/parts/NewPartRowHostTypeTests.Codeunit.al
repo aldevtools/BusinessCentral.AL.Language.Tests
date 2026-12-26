@@ -5,7 +5,7 @@
 // Probe: measured on a local Business Central 28.5.
 // BC versions: 27, 28, 29
 
-codeunit 52383 "NPX R2 Host Type Tests"
+codeunit 59455 "NPX R2 Host Type Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;

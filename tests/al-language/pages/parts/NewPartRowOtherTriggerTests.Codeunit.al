@@ -5,7 +5,7 @@
 // Probe: measured on a local Business Central 28.5.
 // BC versions: 27, 28, 29
 
-codeunit 52384 "NPX R2 Other Trigger Tests"
+codeunit 59456 "NPX R2 Other Trigger Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;
