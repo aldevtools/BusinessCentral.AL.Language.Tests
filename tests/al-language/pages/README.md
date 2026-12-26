@@ -6,72 +6,72 @@ The page object: page triggers, parts, controls, actions, CurrPage, Run and RunM
 
 - (area folder itself): 56 AL files that are about the area as a whole or were not given a topic yet.
 - `actions/`: actions and promoted actions (10 AL files).
-- `activate-field-blank-host-rows/`: activating fields of a host page that has blank rows (1 AL file).
-- `application-area/`: ApplicationArea (13 AL files).
-- `array-element-fields/`: page fields that are array elements (2 AL files).
+- `../datatypes/testfield/activate/`: activating fields of a host page that has blank rows (1 AL file).
+- `../objects/page/properties/applicationarea/`, `../datatypes/session/applicationarea/`: ApplicationArea (13 AL files).
+- `../datatypes/testfield/setvalue/`, `../objects/page/properties/editable/`: page fields that are array elements (2 AL files).
 - `assistedit-refresh/`: AssistEdit and the refresh of the page afterwards (1 AL file).
 - `background-tasks/`: page background tasks (3 AL files).
-- `bare-page-methods/`: page methods called without CurrPage (2 AL files).
-- `client-features/`: client-only features seen in a test session (role centers, camera) (1 AL file).
+- `../datatypes/page/data-type/`: page methods called without CurrPage (2 AL files).
+- `../datatypes/page/data-type/`, `../datatypes/testpage/data-type/`: client-only features seen in a test session (role centers, camera) (1 AL file).
 - `close-errors/`: where an error is raised when a page closes (OnQueryClosePage, OnClosePage, OnModifyRecord, table triggers, handlers, an unhandled Confirm) crossed with how the page closes and the page shape.
-- `controls/`: page controls and their properties (28 AL files).
-- `cue-visible/`: visibility of cues (1 AL file).
+- `controls/`: page controls and their properties (7 AL files).
+- `../objects/page/properties/visible/`: visibility of cues (1 AL file).
 - `currpage/`: CurrPage, Update, SetRecord, SetTableView, SetSelectionFilter (104 AL files).
 - `delegated-validation/`: saving a new Document before variable validation delegates a stored-header lookup.
-- `deleted-rows/`: a page that is open when its rows are deleted (1 AL file).
-- `deleted-rows-navigation/`: moving through a page after its rows are deleted (1 AL file).
-- `dialog-close-refused/`: a page handler returns while OnQueryClosePage refuses the close (Run and RunModal, StandardDialog and Card, OK, Cancel and Close in the handler, a second Run) (1 AL file).
-- `empty-error-text/`: errors with an empty text in page actions and validation (2 AL files).
+- `../datatypes/page/update/`: a page that is open when its rows are deleted (1 AL file).
+- `../datatypes/testpage/data-type/`: moving through a page after its rows are deleted (1 AL file).
+- `../objects/page/triggers/onqueryclosepage/`: a page handler returns while OnQueryClosePage refuses the close (Run and RunModal, StandardDialog and Card, OK, Cancel and Close in the handler, a second Run) (1 AL file).
+- `../datatypes/dialog/error/`, `../datatypes/testpage/cancel/`: errors with an empty text in page actions and validation (2 AL files).
 - `enum-setvalue-blank/`: TestPage SetValue of a blank value on enum fields (3 AL files).
-- `expression-refresh/`: refreshing Visible and other expressions after a change (4 AL files).
+- `../datatypes/testpage/visible/`, `../objects/page/properties/visible/`, `../datatypes/testpart/data-type/`: refreshing Visible and other expressions after a change (4 AL files).
 - `extensions/`: extension objects of this object type (85 AL files).
 - `filtered-card-close/`: unavailable-record messages after a trapped temporary Card leaves its view during an action.
-- `filterpagebuilder/`: FilterPageBuilder (3 AL files).
-- `journal-batch-switch/`: switching the batch of a journal worksheet page (1 AL file).
+- `../datatypes/filterpagebuilder/data-type/`: FilterPageBuilder (3 AL files).
+- `../datatypes/page/update/`: switching the batch of a journal worksheet page (1 AL file).
 - `blank-row-page-code/`: First and Next on a Worksheet that shows its blank record after page code filled the view (OnValidate of a page variable field, an action), by row count and the row Rec is left on; and First after page code or the test changed the rows on a page with a part, with filters, run with RunModal or OpenView, with other insert and temporary properties and after failed calls, with the trigger log in a codeunit of its own (5 AL files).
 - `lifecycle/`: opening, closing and page variables, and the TestPage lifecycle matrix per page shape (3 AL files).
-- `link-filter/`: SubPageLink and RunPageLink filter values (2 AL files).
-- `link-quoted-member/`: page links that name a member in quotes (1 AL file).
+- `../objects/page/properties/provider/`, `../objects/page/properties/subpagelink/`, `../objects/page/properties/runpagelink/`: SubPageLink and RunPageLink filter values (2 AL files).
+- `../datatypes/option/data-type/`: page links that name a member in quotes (1 AL file).
 - `list-key-navigation/`: moving through a list page on a key (2 AL files).
 - `list-order/`: row order of list pages (7 AL files).
-- `list-refill-key-order/`: refilling a list on its key and order (1 AL file).
+- `../datatypes/testfilter/setfilter/`: refilling a list on its key and order (1 AL file).
 - `long-list-open/`: opening and moving in long lists (12 AL files).
 - `lookup-close-only/`: the lookup of a TableRelation field from a new row of a List page where the handler only calls Close() on the lookup page: which code of the lookup page, its table and the host runs, and what state is left (2 AL files).
 - `lookups/`: Lookup and DrillDown (1 AL file).
-- `marked-only-modal/`: TestPage.OK on a lookup-mode modal list after an action set MarkedOnly: the rows and current row the caller sees, per trigger shape of the page (1 AL file).
+- `../datatypes/testpage/data-type/`: TestPage.OK on a lookup-mode modal list after an action set MarkedOnly: the rows and current row the caller sees, per trigger shape of the page (1 AL file).
 - `missing-object-fqn/`: running a page or report whose fully qualified name does not exist (1 AL file).
-- `modify-denied/`: pages where modify is not allowed (1 AL file).
-- `new-host-key-entry/`: entering the key of a new host row (1 AL file).
+- `../objects/page/properties/modifyallowed/`: pages where modify is not allowed (1 AL file).
+- `../objects/page/properties/subpagelink/`: entering the key of a new host row (1 AL file).
 - `newrecord-blank-row/`: the blank row a page creates when it opens over an empty view (OnNewRecord, OnFindRecord, Editable, raise modes, subscribers), for Card, Document, List, ListPlus and Worksheet pages (161 AL files).
 - `onopenpage-moves-rec/`: OnOpenPage moving the record (19 AL files).
 - `opennew-findrecord/`: OpenNew and OnFindRecord, OpenNew on a page whose OnOpenPage inserted rows: page properties, source, row counts, page types (8 AL files).
-- `or-filter-groups-on-page-rec/`: OR filter groups on the record of a page (1 AL file).
-- `page-customization/`: page customizations (1 AL file).
+- `../objects/page/triggers/onopenpage/`: OR filter groups on the record of a page (1 AL file).
+- `../objects/pagecustomization/general/`: page customizations (1 AL file).
 - `page-handler-with-record/`: page handlers for Page.Run with a record (1 AL file).
 - `page-property-metadata/`: page properties read as metadata (search terms, captions, prompt modes) (2 AL files).
-- `page-summary/`: page summary (1 AL file).
+- `../objects/page/properties/pagetype/`: page summary (1 AL file).
 - `pages-xmlports-upload-members/`: members of pages, xmlports, reports and Upload (7 AL files).
 - `parts/`: page parts and subpages (48 AL files).
-- `trapped-card-edit/` covers `New()`, relinking and nested validation on a trapped Card with multiple parts.
+- `../datatypes/testpage/new/` covers `New()`, relinking and nested validation on a trapped Card with multiple parts.
 - `properties/`: page properties (80 AL files).
-- `readonly-repeater/`: read-only repeaters (1 AL file).
-- `record-changed-by-other-user/`: the error when another user changed the record (asserterror on save and edit) (3 AL files).
-- `record-save/`: how a page saves its record (3 AL files).
-- `row-page-variable/`: rows bound to a page variable (1 AL file).
+- `../datatypes/testpage/next/`: read-only repeaters (1 AL file).
+- `../datatypes/page/data-type/`: the error when another user changed the record (asserterror on save and edit) (3 AL files).
+- `../datatypes/page/update/`: how a page saves its record (3 AL files).
+- `../objects/page/triggers/onaftergetrecord/`: rows bound to a page variable (1 AL file).
 - `run-modal/`: Page.Run and RunModal and their results (39 AL files).
-- `save-deleted-row/`: saving a page row that is gone (1 AL file).
-- `subpagelink-empty-term/`: SubPageLink with an empty term (1 AL file).
-- `subpageview/`: SubPageView (2 AL files).
-- `table-globals-page/`: table globals seen from a page (1 AL file).
-- `temp-list-deleted-row/`: temporary lists with a deleted row (1 AL file).
-- `temp-list-descending-key/`: temporary lists on a descending key (1 AL file).
-- `tree-expand-leaf/`: Expand on tree pages and leaf rows (2 AL files).
+- `../datatypes/testpage/data-type/`: saving a page row that is gone (1 AL file).
+- `../objects/page/properties/subpagelink/`: SubPageLink with an empty term (1 AL file).
+- `../objects/page/properties/subpageview/`: SubPageView (2 AL files).
+- `../objects/table/general/`: table globals seen from a page (1 AL file).
+- `../objects/page/properties/sourcetabletemporary/`: temporary lists with a deleted row (1 AL file).
+- `../objects/page/triggers/onopenpage/`: temporary lists on a descending key (1 AL file).
+- `../datatypes/testpage/expand/`: Expand on tree pages and leaf rows (2 AL files).
 - `triggers/`: page triggers (34 AL files).
-- `values-allowed-set-value/`: SetValue against ValuesAllowed (1 AL file).
-- `values-allowed-table-field/`: ValuesAllowed on table fields (1 AL file).
-- `view-filters/`: filters in the page view (2 AL files).
+- `../objects/page/properties/valuesallowed/`: SetValue against ValuesAllowed (1 AL file).
+- `../objects/page/properties/valuesallowed/`: ValuesAllowed on table fields (1 AL file).
+- `../datatypes/testfilter/getfilter/`, `../objects/page/properties/runpageview/`, `../objects/page/general/`: filters in the page view (2 AL files).
 - `view-layout/`: views that compile next to the AL0537 and AL0577 cases: a view that changes the layout with SharedLayout = false, a view with Filters only, views on a `PageType = list` page, empty `views` on a Card page and its extension, and views a page extension adds with each add block; compile checks (2 AL files).
-- `xrec-in-table-procedure/`: xRec used from a table procedure (1 AL file).
+- `../datatypes/testpage/data-type/`: xRec used from a table procedure (1 AL file).
 
 A new topic gets a line here in the same pull request (standing rule 8 in CONTRIBUTING.md).
 
@@ -100,13 +100,13 @@ A new topic gets a line here in the same pull request (standing rule 8 in CONTRI
 
 - `extension-layout-containers/`: neutral public-API and page contracts reproduced from AL Runner reports.
 
-- `record-method-controls/`: extension controls bound to zero-argument record methods, with and without parentheses.
-- `statistics-compatibility/`: versioned Statistics extension anchors and non-default marker action results; BC29 legacy-member compile negatives are in must-not-compile cases 2971–2972.
+- `../objects/pageextension/general/`: extension controls bound to zero-argument record methods, with and without parentheses.
+- `../objects/pageextension/general/`: versioned Statistics extension anchors and non-default marker action results; BC29 legacy-member compile negatives are in must-not-compile cases 2971–2972.
 
-`extensions/TableExtCaptionClass.al` also probes cross-app public-base/local-extension procedure collisions in ordinary calls and table-field CaptionClass expressions. The dedicated dependency fixture leaves existing fixture definitions unchanged.
+`../objects/table/properties/captionclass/TableExtCaptionClass.al` also probes cross-app public-base/local-extension procedure collisions in ordinary calls and table-field CaptionClass expressions. The dedicated dependency fixture leaves existing fixture definitions unchanged.
 
 The same lexical-owner probe separately covers unparenthesized zero-argument calls and CaptionClass expressions, with explicit qualified public-base access as a control.
 
 The cross-app lexical-owner fixture also covers a public base returning Text[80] and a local extension returning unbounded Text, matching original dependency signatures. A separate result longer than 80 characters checks that the base return width is not imposed on the selected local method.
 
-`parts/Y37PartAfterClose.al` includes an observe-only bootstrap for trigger Close followed by an in-body part call, with no-close, veto and already-open action controls. Catch-context and external follow-up observations are separate.
+`../datatypes/page/close/Y37PartAfterClose.al` includes an observe-only bootstrap for trigger Close followed by an in-body part call, with no-close, veto and already-open action controls. Catch-context and external follow-up observations are separate.

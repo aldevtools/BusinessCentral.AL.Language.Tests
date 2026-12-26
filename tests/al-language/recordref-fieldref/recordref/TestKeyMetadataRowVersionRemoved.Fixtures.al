@@ -4,7 +4,7 @@
 // a key on SystemRowVersion, a key on SystemModifiedAt, a key on a live field, a key on an
 // ObsoleteState = Pending field (itself Pending), and a key on an ObsoleteState = Removed
 // field (itself Removed). Declaring a Removed field from scratch compiles cleanly; see
-// record/TestFieldObsoleteStateFixture.Table.al.
+// objects/table/properties/obsoletestate/TestFieldObsoleteStateFixture.Table.al.
 //
 // "KRV Modified Row" is the same table with a tableextension that modifies one field's Caption,
 // so each own-key question is asked of two tables whose keys are declared identically.

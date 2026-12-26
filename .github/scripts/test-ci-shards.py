@@ -276,10 +276,16 @@ table 50950 "Fx Open" { fields { field(1; Id; Integer) { } } var X: Integer; fie
           all(cs.norm(cs.spans('|'.join(s['range'] for s in out[v][j['key']]))) == cs.norm(cs.spans(j['range']))
               for v in out for j in real), out)
     ci_text = (HERE.parent / 'workflows' / 'ci.yml').read_text()
+    callers = ci_text.count('uses: ./.github/workflows/bc-leg.yml')
     check('real ci.yml: every test job calls the local leg workflow and passes its shards',
-          ci_text.count('uses: ./.github/workflows/bc-leg.yml') == len(real)
-          and ci_text.count("shards:               ${{ toJson(fromJson(needs.prepare.outputs.shards)[matrix.bc_version]") == len(real),
+          callers == len({j['job'] for j in real})
+          and ci_text.count("shards:               ${{ toJson(fromJson(needs.prepare.outputs.shards)[matrix.bc_version]")
+          + ci_text.count("shards:               ${{ toJson(fromJson(needs.prepare.outputs.shards)[matrix.leg.bc_version][matrix.set.app])") == callers,
           'uses/shards lines')
+    # GitHub copies the called workflows into every calling job and refuses the whole run at a size limit ("Maximum object
+    # size exceeded", no job starts). Measured: 19 callers run (run 51539195841), 26 do not (run 51584119262).
+    check('real ci.yml: at most 19 jobs call bc-leg.yml (a new test app with other settings is a matrix row, see test-geturl)',
+          callers <= 19, callers)
 
     # ---- ranges (the nightly Windows corpus shards) ----
     rconf = {'apps': {'tests/al-language': {'27': [50000, 60000, 70000, 80000], '28': [50000, 69519, 84650]}}}
