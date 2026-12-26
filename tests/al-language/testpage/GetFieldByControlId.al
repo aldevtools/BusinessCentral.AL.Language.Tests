@@ -1,7 +1,7 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/testpage/testpage-getfield-method
 // Scope: in-scope
 // local object: the pages' controls and the ids the compiler gives them are what is under test
-// Fixtures used: shared Assert (60021); own tables 97701, 97711 and 97735, enum 97713, pages 97680-97690, 97695, 97696, 97699, 97700, 97702-97705, 97708, 97709, 97712, 97734-97737 and 97739-97742, page extensions 97706, 97710 and 97738; of the other page kinds: pages 97770-97779, 97782-97784, 97786, 97787, 97789 and 97794-97799, table and enum 97803, page extensions 97786, 97787, 97789, 97794 and 97796, tests 97707, 97691, 97734, 97737 and 97809
+// Fixtures used: shared Assert (60021); own tables 97701, 97711 and 97735, enum 97713, pages 97680-97690, 97695, 97696, 97699, 97700, 97702-97705, 97708, 97709, 97712, 97734-97737 and 97739-97742, page extensions 97706, 97710 and 97738; of the other page kinds: pages 97770-97779, 97782-97784, 97786, 97787, 97789 and 97794-97799, table and enum 97803, page extensions 97796 and 97804-97807, tests 97707, 97691, 97734, 97737 and 97809
 // Probe (al-runner issue 8832): TestPage.GetField and TestPart.GetField take the id the compiler gives a page control. The ids in
 //   this file are FNV-1a (32 bit) over the UTF-16LE text of the declaring object's id followed by the control name as declared,
 //   read as a signed number and made positive; the compiled app's SymbolReference.json lists the same ids. The issue's page (a List
@@ -3514,7 +3514,7 @@ page 97795 "LT GFI Kind Host"
     }
 }
 
-pageextension 97786 "LT GFI Kind List Ext" extends "LT GFI Kind List"
+pageextension 97804 "LT GFI Kind List Ext" extends "LT GFI Kind List"
 {
     layout
     {
@@ -3525,7 +3525,7 @@ pageextension 97786 "LT GFI Kind List Ext" extends "LT GFI Kind List"
     }
 }
 
-pageextension 97787 "LT GFI Kind Doc Ext" extends "LT GFI Kind Doc"
+pageextension 97805 "LT GFI Kind Doc Ext" extends "LT GFI Kind Doc"
 {
     layout
     {
@@ -3536,7 +3536,7 @@ pageextension 97787 "LT GFI Kind Doc Ext" extends "LT GFI Kind Doc"
     }
 }
 
-pageextension 97789 "LT GFI Kind Card Part Ext" extends "LT GFI Kind Card Part"
+pageextension 97806 "LT GFI Kind Card Part Ext" extends "LT GFI Kind Card Part"
 {
     layout
     {
@@ -3547,7 +3547,7 @@ pageextension 97789 "LT GFI Kind Card Part Ext" extends "LT GFI Kind Card Part"
     }
 }
 
-pageextension 97794 "LT GFI Kind List Part Ext" extends "LT GFI Kind List Part"
+pageextension 97807 "LT GFI Kind List Part Ext" extends "LT GFI Kind List Part"
 {
     layout
     {
@@ -4599,7 +4599,7 @@ codeunit 97809 "LT GFI Other Kinds Tests"
         Expect('repeater', 'error TestFieldNotFound: The field with ID = 814239389 is not found on the page.');
     end;
 
-    // Ids that find nothing: no control, an area, an action, an extension field by the id of the page, and a control of the host or of a part.
+    // Ids that find nothing: no control, an area, an action and a field of the extension by the id of the page.
     [Test]
     procedure List_OtherIdsThroughGetField()
     var
@@ -4626,10 +4626,10 @@ codeunit 97809 "LT GFI Other Kinds Tests"
     begin
         Initialize();
         Pg.OpenView();
-        Note('ext', ReadList(Pg, 875082432));
+        Note('ext', ReadList(Pg, 1514050221));
         Pg.Close();
 #if BC28PLUS
-        Expect('ext', 'error TestFieldNotFound: The field with ID = 875082432 is not found on the page.');
+        Expect('ext', 'error TestFieldNotFound: The field with ID = 1514050221 is not found on the page.');
 #else
         Expect('ext', 'Alpha');
 #endif
@@ -4726,7 +4726,7 @@ codeunit 97809 "LT GFI Other Kinds Tests"
         Expect('part', '');
     end;
 
-    // Ids that find nothing: no control, an area, an action, an extension field by the id of the page, and a control of the host or of a part.
+    // Ids that find nothing: no control, an area, an action, a field of the extension by the id of the page, and a control of the host.
     [Test]
     procedure Document_OtherIdsThroughGetField()
     var
@@ -4755,10 +4755,10 @@ codeunit 97809 "LT GFI Other Kinds Tests"
     begin
         Initialize();
         Pg.OpenView();
-        Note('ext', ReadDocument(Pg, 1015870137));
+        Note('ext', ReadDocument(Pg, 1807742772));
         Pg.Close();
 #if BC28PLUS
-        Expect('ext', 'error TestFieldNotFound: The field with ID = 1015870137 is not found on the page.');
+        Expect('ext', 'error TestFieldNotFound: The field with ID = 1807742772 is not found on the page.');
 #else
         Expect('ext', 'Alpha');
 #endif
@@ -4853,7 +4853,7 @@ codeunit 97809 "LT GFI Other Kinds Tests"
         Expect('inner', 'error TestFieldNotFound: The field with ID = 1590624237 is not found on the page.');
     end;
 
-    // Ids that find nothing: no control, an area, an action, an extension field by the id of the page, and a control of the host or of a part.
+    // Ids that find nothing: no control, an area, an action and a field of the extension by the id of the page.
     [Test]
     procedure CardPart_OtherIdsThroughGetField()
     var
@@ -4880,10 +4880,10 @@ codeunit 97809 "LT GFI Other Kinds Tests"
     begin
         Initialize();
         Pg.OpenView();
-        Note('ext', ReadCardPart(Pg, 559794215));
+        Note('ext', ReadCardPart(Pg, 793524351));
         Pg.Close();
 #if BC28PLUS
-        Expect('ext', 'error TestFieldNotFound: The field with ID = 559794215 is not found on the page.');
+        Expect('ext', 'error TestFieldNotFound: The field with ID = 793524351 is not found on the page.');
 #else
         Expect('ext', 'Alpha');
 #endif
@@ -4980,7 +4980,7 @@ codeunit 97809 "LT GFI Other Kinds Tests"
         Expect('repeater', 'error TestFieldNotFound: The field with ID = 2135269392 is not found on the page.');
     end;
 
-    // Ids that find nothing: no control, an area, an action, an extension field by the id of the page, and a control of the host or of a part.
+    // Ids that find nothing: no control, an area, an action and a field of the extension by the id of the page.
     [Test]
     procedure ListPart_OtherIdsThroughGetField()
     var
@@ -5007,10 +5007,10 @@ codeunit 97809 "LT GFI Other Kinds Tests"
     begin
         Initialize();
         Pg.OpenView();
-        Note('ext', ReadListPart(Pg, 1272606253));
+        Note('ext', ReadListPart(Pg, 985785210));
         Pg.Close();
 #if BC28PLUS
-        Expect('ext', 'error TestFieldNotFound: The field with ID = 1272606253 is not found on the page.');
+        Expect('ext', 'error TestFieldNotFound: The field with ID = 985785210 is not found on the page.');
 #else
         Expect('ext', 'Alpha');
 #endif
@@ -5117,7 +5117,7 @@ codeunit 97809 "LT GFI Other Kinds Tests"
         Expect('incues', '0');
     end;
 
-    // Ids that find nothing: no control, an area, an action, an extension field by the id of the page, and a control of the host or of a part.
+    // Ids that find nothing: no control, an area, an action, a field of the extension by the id of the page, and a control of the part.
     [Test]
     procedure ListPartOfCard_OtherIdsThroughGetField()
     var
@@ -5146,10 +5146,10 @@ codeunit 97809 "LT GFI Other Kinds Tests"
     begin
         Initialize();
         Pg.OpenView();
-        Note('ext', ReadListPartOfCard(Pg, 1272606253));
+        Note('ext', ReadListPartOfCard(Pg, 985785210));
         Pg.Close();
 #if BC28PLUS
-        Expect('ext', 'error TestFieldNotFound: The field with ID = 1272606253 is not found on the page.');
+        Expect('ext', 'error TestFieldNotFound: The field with ID = 985785210 is not found on the page.');
 #else
         Expect('ext', 'Alpha');
 #endif
@@ -5256,7 +5256,7 @@ codeunit 97809 "LT GFI Other Kinds Tests"
         Expect('incues', '0');
     end;
 
-    // Ids that find nothing: no control, an area, an action, an extension field by the id of the page, and a control of the host or of a part.
+    // Ids that find nothing: no control, an area, an action, a field of the extension by the id of the page, and a control of the part.
     [Test]
     procedure ListPartOfDocument_OtherIdsThroughGetField()
     var
@@ -5285,10 +5285,10 @@ codeunit 97809 "LT GFI Other Kinds Tests"
     begin
         Initialize();
         Pg.OpenView();
-        Note('ext', ReadListPartOfDocument(Pg, 1272606253));
+        Note('ext', ReadListPartOfDocument(Pg, 985785210));
         Pg.Close();
 #if BC28PLUS
-        Expect('ext', 'error TestFieldNotFound: The field with ID = 1272606253 is not found on the page.');
+        Expect('ext', 'error TestFieldNotFound: The field with ID = 985785210 is not found on the page.');
 #else
         Expect('ext', 'Alpha');
 #endif
