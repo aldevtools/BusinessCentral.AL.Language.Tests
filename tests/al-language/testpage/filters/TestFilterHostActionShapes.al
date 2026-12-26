@@ -14,11 +14,12 @@
 //   - on a host with two or three parts, for the part the test filtered, whether it is the first or the last, and for two
 //     filtered parts changed by one action;
 //   - beside a CardPart.
-// The walk is the same before and after, also when Next, Last or a value read is the first test call. When the action
+// The walk is the same before and after, also when Next, Last or a value read is the first test call, except when the
+// action deletes a row: that row is then gone from the walk. When the action
 // leaves no row that the filter matches (temporary and stored), First answers No and GetFilter still answers the filter.
 // Wherever the action leaves Rec (before, after or inside the test's filter, or blank), the part stays on the row the
-// test was on: Next, Previous and a value read step from that row. When the action deletes the second row, which the test
-// was on, they step from the first row.
+// test was on: Next, Previous and a value read step from that row. When the action deletes the row the test was on (second
+// or third), they step from the row before it.
 // A walk can list a line past the last row: 'SADDLE|SADDLE|' is the SADDLE row and that line.
 // Not measured: an unfiltered part beside the filtered one (only its Rec, and only in
 // the ChangeLast cells), a filtered part the action does not
@@ -2346,6 +2347,7 @@ codeunit 69863 "LT FSR2 Test"
 
     [Test]
     procedure TempPart_OnThird_DeleteCurrent_ThenNext()
+    // CLAIM: after the action (Reset, then Delete of the current row) Lines walks BELL, CHAIN, WHEEL.
     var
         P: TestPage "LT FSR2 Temp Host";
         Seen: Text;
@@ -2374,11 +2376,19 @@ codeunit 69863 "LT FSR2 Test"
             Observer.ObserveError('peek');
         Observer.Observe('rec', Ctl.Log());
         P.Close();
-        Observer.Finish();
+        Observer.Expect('walk0 Lines', 'BELL|CHAIN|SADDLE|WHEEL||');
+        Observer.Expect('row before', 'SADDLE');
+        Observer.Expect('log after change', 'before [Component No.: BELL..WHEEL;n=4] after [;n=3] ');
+        Observer.Expect('first call', 'true WHEEL');
+        Observer.Expect('walk1 Lines', 'BELL|CHAIN|WHEEL||');
+        Observer.Expect('getfilter Lines', 'BELL..WHEEL;;;;;;;');
+        Observer.Expect('rec', 'before [Component No.: BELL..WHEEL;n=4] after [;n=3] peek [Component No.: BELL..WHEEL;n=3] ');
+        Observer.Verify();
     end;
 
     [Test]
     procedure TempPart_OnThird_DeleteCurrent_ThenPrevious()
+    // CLAIM: after the action (Reset, then Delete of the current row) Lines walks BELL, CHAIN, WHEEL.
     var
         P: TestPage "LT FSR2 Temp Host";
         Seen: Text;
@@ -2407,11 +2417,19 @@ codeunit 69863 "LT FSR2 Test"
             Observer.ObserveError('peek');
         Observer.Observe('rec', Ctl.Log());
         P.Close();
-        Observer.Finish();
+        Observer.Expect('walk0 Lines', 'BELL|CHAIN|SADDLE|WHEEL||');
+        Observer.Expect('row before', 'SADDLE');
+        Observer.Expect('log after change', 'before [Component No.: BELL..WHEEL;n=4] after [;n=3] ');
+        Observer.Expect('first call', 'true BELL');
+        Observer.Expect('walk1 Lines', 'BELL|CHAIN|WHEEL||');
+        Observer.Expect('getfilter Lines', 'BELL..WHEEL;;;;;;;');
+        Observer.Expect('rec', 'before [Component No.: BELL..WHEEL;n=4] after [;n=3] peek [Component No.: BELL..WHEEL;n=3] ');
+        Observer.Verify();
     end;
 
     [Test]
     procedure TempPart_OnThird_DeleteCurrent_ThenValue()
+    // CLAIM: after the action (Reset, then Delete of the current row) Lines walks BELL, CHAIN, WHEEL.
     var
         P: TestPage "LT FSR2 Temp Host";
         Seen: Text;
@@ -2440,7 +2458,14 @@ codeunit 69863 "LT FSR2 Test"
             Observer.ObserveError('peek');
         Observer.Observe('rec', Ctl.Log());
         P.Close();
-        Observer.Finish();
+        Observer.Expect('walk0 Lines', 'BELL|CHAIN|SADDLE|WHEEL||');
+        Observer.Expect('row before', 'SADDLE');
+        Observer.Expect('log after change', 'before [Component No.: BELL..WHEEL;n=4] after [;n=3] ');
+        Observer.Expect('first call', 'CHAIN');
+        Observer.Expect('walk1 Lines', 'BELL|CHAIN|WHEEL||');
+        Observer.Expect('getfilter Lines', 'BELL..WHEEL;;;;;;;');
+        Observer.Expect('rec', 'before [Component No.: BELL..WHEEL;n=4] after [;n=3] peek [Component No.: BELL..WHEEL;n=3] ');
+        Observer.Verify();
     end;
 
     [Test]
