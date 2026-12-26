@@ -1,5 +1,5 @@
 // Object of cross-app fixture A for the test codeunit 79454 "LT FKX Other App Key Tests" of the main test app
-// (tests/al-language/recordref-fieldref/fieldref-value-convert/FvcIntegerIntoDateOtherAppKey.al).
+// (tests/al-language/datatypes/fieldref/value/FvcIntegerIntoDateOtherAppKey.al).
 //   54426: a table with a Date field in no key. Cross-app fixture B extends it with a key on that field and with a Date field and a
 //          key of its own (FkxXbDateRowExt.al).
 table 54426 "LT FKX XA Date Row"
