@@ -9,8 +9,9 @@
 //
 // Pins TestRequestPage.SaveAsXml(ParametersFileName, ReportDataFileName) called from a request page
 // handler:
-//  - It runs the report there and then, with the request page's values: OnInitReport, OnPreReport, the data
-//    item (filter set on the request page applied), OnPostReport. Report.Run does not run it a second time.
+//  - The call itself does not run the report. The report runs once, after the handler has returned, with the request page's
+//    values: OnPreReport, the data item (filter set on the request page applied), OnPostReport. The tests here read the log after
+//    Report.Run returns, so they cannot tell when it ran; request-page-save/RequestPageSaveRunOrder.al pins that order.
 //  - It writes two files. The parameters file is UTF-8 with a byte order mark: an ArrayOfReportParameter
 //    element with a ReportParameter for the user id (Values: the user name) and one for the execution time.
 //    The report data file is a .NET DataSet: the schema of the rows (one element per column, in
