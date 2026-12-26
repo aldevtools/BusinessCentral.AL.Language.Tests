@@ -183,15 +183,17 @@ jobs:
             echo "should_run=false" >> "$GITHUB_OUTPUT"
           fi
 
-      # The corpus runs in the shards of ci.yml's al-language leg (.github/ci-shards.json, the same id partition,
-      # .github/scripts/ci-shards.py ranges): one windows-container job per shard, in parallel.
+      # The corpus runs in its own shards (.github/nightly-windows/shards.json: id borders balanced by the times this workflow
+      # measured), not in those of ci.yml: here compile and publish take 60 to 100 min per job, so a job has less room for tests.
       - id: shards
         name: Plan the corpus shards
         env:
           BC_VERSION: ${{ steps.decide.outputs.bc_version }}
         run: |
           set -euo pipefail
-          SHARDS=$(python3 .github/scripts/ci-shards.py ranges --file .github/ci-shards.json --app tests/al-language --major "${BC_VERSION%%.*}")
+          SHARDS=$(python3 .github/scripts/ci-shards.py ranges --file .github/nightly-windows/shards.json --app tests/al-language --major "${BC_VERSION%%.*}")
+          # Red here, before a Windows job starts, when the borders no longer fit the test files.
+          python3 .github/nightly-windows/check-shards.py --app tests/al-language --shards "$SHARDS"
           echo "shards=$SHARDS" >> "$GITHUB_OUTPUT"
           echo "corpus shards: $SHARDS"
 
@@ -209,8 +211,9 @@ jobs:
     name: BC ${{ needs.gate.outputs.bc_version }} on an official MS Windows container (corpus shard ${{ matrix.shard.n }})
     needs: gate
     if: needs.gate.outputs.should_run == 'true'
-    # One job per shard of the corpus. A shard needs about 40 min of setup plus its share of the 262 min the corpus took on
-    # 2026-12-07; the limit leaves room to grow. The first shard also runs al-language-onprem (5 min).
+    # One job per shard of the corpus. Measured in run 51766101411 (3 shards): 60 to 100 min until the first test, and about 187 min
+    # of tests in all shards together. Estimate for six shards of about 32 min each: under 3 hours; the limit leaves room to grow.
+    # The first shard also runs al-language-onprem (5 min).
     strategy:
       fail-fast: false
       matrix:
@@ -445,6 +448,13 @@ jobs:
           $allApps = @(Get-ChildItem -Path $outDir -Filter '*.app' -File)
           $coverage = Join-Path $env:GITHUB_WORKSPACE '.github/scripts/codeunit-coverage.py'
           $chunkSize = 400
+          # The extension the test page loads before it gets the range of a call. The page deletes these lines again when the range
+          # is set (page 130455, OnValidate of TestCodeunitRangeFilter, as read in its source), so the tests of a call are those of
+          # the range. With the id of the corpus app every call first loaded all of its about 7,000 test codeunits: 4 to 10 min per
+          # call (run 51766101411). The support app has no test codeunit. The parameter cannot be left out: without it
+          # BcContainerHelper uses its older test loop.
+          $emptyExtensionId = (Get-Content (Join-Path $env:GITHUB_WORKSPACE 'tests/al-language-support/app.json') -Raw | ConvertFrom-Json).id
+          $problems = @()
 
           # "a..b|c..d" over $ids, split wherever a $blocked id lies between two neighbours.
           function ConvertTo-RangeFilter([int[]]$ids, [int[]]$sortedBlocked) {
@@ -501,7 +511,7 @@ jobs:
             $others = @($allApps | Where-Object { $_.FullName -ne $app.FullName } | ForEach-Object { '--other'; $_.FullName })
             $info = & python $coverage ids --app $app.FullName @others | ConvertFrom-Json
             $expected = @($info.tests | ForEach-Object { [int]$_ })
-            # Shard of the corpus (.github/ci-shards.json): al-language runs the codeunits of this shard's id range, and
+            # Shard of the corpus (.github/nightly-windows/shards.json): al-language runs the codeunits of this shard's id range, and
             # al-language-onprem (5 min) runs in the first shard only. $all keeps every id so the range filter of a chunk
             # still blocks the ids of the other shards.
             $all = $expected
@@ -546,7 +556,7 @@ jobs:
               $filter = ConvertTo-RangeFilter $chunk ([int[]]@($blocked | Sort-Object))
               $part = Join-Path $partsDir ("part-{0:d3}.xml" -f $call)
               Write-Host ("call {0}: {1} codeunit(s) from {2}, filter {3}" -f $call, $chunk.Count, $chunk[0], $filter)
-              $lastError = Invoke-TestRunner $appJson.id $filter $part "$($s.name) (call $call, from $($chunk[0]))"
+              $lastError = Invoke-TestRunner $emptyExtensionId $filter $part "$($s.name) (call $call, from $($chunk[0]))"
               $got = Get-ReportedIds $part
               $outside = @($got | Where-Object { -not $chunkSet.Contains($_) })
               if ($outside.Count) {
@@ -555,6 +565,8 @@ jobs:
               if ($got.Count -gt 0) {
                 [xml]$px = [IO.File]::ReadAllText($part)
                 foreach ($a in $px.SelectNodes('//assembly')) { [void]$merged.DocumentElement.AppendChild($merged.ImportNode($a, $true)) }
+                # After every call: a job that hits its time limit still uploads what is on disk.
+                $merged.Save($out)
               }
               foreach ($i in $got) { [void]$done.Add($i) }
               # For the check of the runner below: a codeunit that reported as the first of its call needs no other one before it.
@@ -597,7 +609,7 @@ jobs:
                   if ($checkId) {
                     Write-Host "$abortedInARow codeunits in a row reported nothing; checking the test runner with codeunit $checkId, which reported before (result not merged)"
                     $checkPart = Join-Path $partsDir ("check-{0:d3}.xml" -f $call)
-                    [void](Invoke-TestRunner $appJson.id "$checkId" $checkPart "$($s.name) (check after call $call, codeunit $checkId)")
+                    [void](Invoke-TestRunner $emptyExtensionId "$checkId" $checkPart "$($s.name) (check after call $call, codeunit $checkId)")
                     $works = (Get-ReportedIds $checkPart).Contains($checkId)
                   }
                   if (-not $works) { $stop = "$($s.name): $abortedInARow codeunits in a row reported nothing ($($aborted[-3..-1] -join ', ')); the test runner is not working. Last error above."; break }
@@ -615,11 +627,13 @@ jobs:
             "ABORTED_$($s.name -replace '-', '_')=$($aborted -join ',')" | Out-File $env:GITHUB_ENV -Append -Encoding utf8
             Write-Host ("$($s.name): {0} of {1} codeunits reported in {2} call(s), {3:n1} min" -f $done.Count, $expected.Count, $call, $sw.Elapsed.TotalMinutes)
             Write-Host "::endgroup::"
-            if ($stop) { throw $stop }
+            # The next app still runs; the step fails at its end.
+            if ($stop) { Write-Host "::error::$stop"; $problems += $stop }
           }
 
           Get-ChildItem (Join-Path $env:GITHUB_WORKSPACE 'xunit-*.xml') |
             ForEach-Object { Write-Host ("{0}: {1:n0} KB" -f $_.Name, ($_.Length/1KB)) }
+          if ($problems) { throw ($problems -join ' | ') }
 
       # Fails the job, loudly, when a test codeunit is silently missing: neither reported nor
       # recorded as a runner stop. It

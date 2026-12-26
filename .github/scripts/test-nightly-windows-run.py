@@ -1,13 +1,20 @@
 #!/usr/bin/env python3
-"""Self-test for the step "Run the corpus" of nightly-windows.yml. No network, no BC, no Windows; needs pwsh.
+"""Self-test for the steps "Run the corpus" and "Plan the corpus shards" of nightly-windows.yml. No network, no BC, no Windows;
+needs pwsh.
 
-The step's own script is read from the workflow file and run with a fake BcContainerHelper module and a fake
+The run step's own script is read from the workflow file and run with a fake BcContainerHelper module and a fake
 codeunit-coverage.py, so the loop that is tested is the loop the nightly runs. What it holds:
   * three codeunits in a row without a result do not end the run while the test runner still works;
   * a test runner that reports nothing any more ends the run;
   * the results so far and the list of runner stops are saved also when an error ends the run;
-  * the extra run of a codeunit that checks the test runner is not merged a second time.
+  * the extra run of a codeunit that checks the test runner is not merged a second time;
+  * the results of every finished call are on disk when the job is cut off during the next call (time limit);
+  * an error in the first app does not keep the second app from running, and the step still ends red;
+  * no call loads the test codeunits of the corpus app before it sets its range.
+The plan step runs with the real scripts over a small app: shard borders that do not fit its test files fail the step. The real
+.github/nightly-windows/shards.json must fit the real test files (.github/nightly-windows/check-shards.py).
 """
+import importlib.util
 import json
 import os
 import re
@@ -23,6 +30,7 @@ sys.dont_write_bytecode = True
 ROOT = Path(__file__).resolve().parent.parent.parent
 WORKFLOW = ROOT / ".github/workflows/nightly-windows.yml"
 STEP = "Run the corpus"
+PLAN_STEP = "Plan the corpus shards"
 FAILURES = 0
 
 # The fake runner runs the codeunits of the range filter in id order. A stopper ends the call; a call whose first codeunit
@@ -38,6 +46,8 @@ function Run-TestsInBcContainer {
         $XUnitResultFileName, $AzureDevOps, $GitHubActions, [switch]$detailed, [switch]$returnTrueIfAllPassed)
   $script:calls++
   "$testCodeunitRange" | Out-File $env:FAKE_CALLS -Append -Encoding utf8
+  "$extensionId" | Out-File "$env:FAKE_CALLS.ext" -Append -Encoding utf8
+  if ($script:calls -eq $plan.kill_call) { [Environment]::Exit(9) }
   if ($plan.dead_after -ge 0 -and $script:calls -gt $plan.dead_after) { throw 'fake: no connection' }
   $reported = @()
   foreach ($id in $plan.tests) {
@@ -65,6 +75,9 @@ print(json.dumps({'tests': plan['tests'], 'foreign': [999], 'no_methods': [], 'n
 """
 
 
+ONPREM = []  # what al-language-onprem reported in the last run()
+
+
 def check(cond, label):
     global FAILURES
     print(f"  {'ok  ' if cond else 'FAIL'} {label}")
@@ -75,7 +88,7 @@ def check(cond, label):
 def step_script(text, name):
     """The `run: |` block of the step, without its indentation."""
     lines = text.splitlines()
-    starts = [i for i, l in enumerate(lines) if l == f"      - name: {name}"]
+    starts = [i for i, l in enumerate(lines) if l in (f"      - name: {name}", f"        name: {name}")]
     if len(starts) != 1:
         sys.exit(f"{WORKFLOW.name}: {len(starts)} steps named {name!r}, expected 1")
     i = lines.index("        run: |", starts[0]) + 1
@@ -86,12 +99,12 @@ def step_script(text, name):
     return "\n".join(body)
 
 
-def run(script, tests, stoppers=(), dead_after=-1, stray_call=0, stray=0):
+def run(script, tests, stoppers=(), dead_after=-1, stray_call=0, stray=0, kill_call=0, shard="2"):
     """Runs the step. Returns (exit code, log, range filter of every call, reported ids, runner stop ids, ABORTED value)."""
     with tempfile.TemporaryDirectory() as tmp:
         tmp = Path(tmp)
         ws = tmp / "ws"
-        for app in ("al-language", "al-language-onprem"):
+        for app in ("al-language", "al-language-onprem", "al-language-support"):
             (ws / "tests" / app).mkdir(parents=True)
             (ws / "tests" / app / "app.json").write_text(
                 json.dumps({"id": app, "publisher": "P", "name": app, "version": "1.0.0.0"}))
@@ -104,7 +117,7 @@ def run(script, tests, stoppers=(), dead_after=-1, stray_call=0, stray=0):
         (tmp / "bin").mkdir()
         (tmp / "bin/python").symlink_to(sys.executable)
         (tmp / "plan.json").write_text(json.dumps({"tests": list(tests), "stoppers": list(stoppers), "dead_after": dead_after,
-                                                   "stray_call": stray_call, "stray": stray}))
+                                                   "stray_call": stray_call, "stray": stray, "kill_call": kill_call}))
         # As GitHub runs a `shell: pwsh` step. The fake module goes first on the module path in the script itself: pwsh puts the
         # user's own modules before the value it inherits, and a real BcContainerHelper may be installed there.
         (tmp / "step.ps1").write_text(f"$env:PSModulePath = '{tmp / 'modules'}{os.pathsep}' + $env:PSModulePath\n"
@@ -113,13 +126,17 @@ def run(script, tests, stoppers=(), dead_after=-1, stray_call=0, stray=0):
         env = dict(os.environ, GITHUB_WORKSPACE=str(ws), RUNNER_TEMP=str(tmp), GITHUB_ENV=str(tmp / "env"),
                    PATH=f"{tmp / 'bin'}{os.pathsep}{os.environ['PATH']}",
                    CONTAINER_NAME="c", BCCH_VERSION="fake", CULTURE="en-US", TIMEZONE="UTC",
-                   SHARD_I="2", SHARD_RANGE="1..100",  # shard 2: al-language only
+                   SHARD_I=shard, SHARD_RANGE="1..100",  # shard 2: al-language only
                    FAKE_PLAN=str(tmp / "plan.json"), FAKE_CALLS=str(tmp / "calls"))
         p = subprocess.run(["pwsh", "-NoProfile", "-NonInteractive", "-Command", f". '{tmp / 'step.ps1'}'"],
                            env=env, cwd=ws, stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=300)
         if not (tmp / "calls").exists():
             sys.exit(f"the step never called the test runner:\n{p.stdout}{p.stderr}")
         calls = (tmp / "calls").read_text(encoding="utf-8-sig").split()
+        extensions = set((tmp / "calls.ext").read_text(encoding="utf-8-sig").split())
+        check(extensions == {"al-language-support"}, f"every call names the app without test codeunits: {extensions}")
+        onprem = ws / "xunit-al-language-onprem.xml"
+        ONPREM[:] = [int(a.get("name").split()[0]) for a in ET.parse(onprem).getroot()] if onprem.exists() else []
         reported, stops = [], []
         out = ws / "xunit-al-language.xml"
         for a in ET.parse(out).getroot() if out.exists() else ():
@@ -130,6 +147,28 @@ def run(script, tests, stoppers=(), dead_after=-1, stray_call=0, stray=0):
         # pwsh breaks an error message over several lines, with colors and a "|" in front.
         log = re.sub(r"(\x1b\[[0-9;]*m|[\s|])+", " ", p.stdout + p.stderr)
         return p.returncode, log, calls, reported, stops, aborted[-1].strip() if aborted else None
+
+
+def plan(script, borders, app="tests/al-language"):
+    """Runs the plan step for BC 28 over an app of three files (test codeunits 50000, 50010 with 50011, 50020). Returns
+    (exit code, log, ranges of the job output)."""
+    test_cu = "codeunit %d \"T%d\"\n{\n    Subtype = Test;\n\n    [Test]\n    procedure P()\n    begin\n    end;\n}\n"
+    with tempfile.TemporaryDirectory() as tmp:
+        tmp = Path(tmp)
+        shutil.copytree(ROOT / ".github/scripts", tmp / ".github/scripts", ignore=shutil.ignore_patterns("__pycache__"))
+        shutil.copytree(ROOT / ".github/nightly-windows", tmp / ".github/nightly-windows")
+        (tmp / ".github/nightly-windows/shards.json").write_text(json.dumps({"apps": {app: {"28": borders}}}))
+        src = tmp / "tests/al-language"
+        src.mkdir(parents=True)
+        (src / "One.al").write_text(test_cu % (50000, 50000))
+        (src / "Two.al").write_text(test_cu % (50010, 50010) + test_cu % (50011, 50011))
+        # 50015 is no test codeunit and 50030 is only named: neither may count.
+        (src / "Three.al").write_text(test_cu % (50020, 50020) + "codeunit 50015 Helper\n{\n    // not codeunit 50030\n}\n")
+        p = subprocess.run(["bash", "-c", script], cwd=tmp, stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=300,
+                           env=dict(os.environ, BC_VERSION="28.4", GITHUB_OUTPUT=str(tmp / "output")))
+        out = (tmp / "output").read_text() if (tmp / "output").exists() else ""
+        shards = re.findall(r"^shards=(.*)$", out, re.M)
+        return p.returncode, p.stdout + p.stderr, [s["range"] for s in json.loads(shards[0])] if shards else None
 
 
 def main():
@@ -177,6 +216,39 @@ def main():
     rc, log, calls, reported, stops, aborted = run(script, range(1, 9), stoppers=(3,), stray_call=3, stray=2)
     check(rc != 0 and "range filter was not applied" in log, "the step is red and says why")
     check((reported, stops, aborted) == ([1, 2], [3], "3"), f"results and runner stops are saved: {reported} {stops} {aborted}")
+
+    print("the job is cut off during a call")
+    rc, log, calls, reported, stops, aborted = run(script, range(1, 9), stoppers=(3,), kill_call=2)
+    check(rc != 0 and reported == [1, 2], f"the results of the call before are on disk: {rc} {reported}")
+
+    print("the first app ends with an error, in the shard that runs both apps")
+    rc, log, calls, reported, stops, aborted = run(script, range(1, 9), stray_call=1, stray=50, shard="1")
+    check(ONPREM == list(range(1, 9)), f"the second app ran: {ONPREM}")
+    check(rc != 0 and "range filter was not applied" in log, f"the step is red and says why: {rc}")
+
+    print("the plan of the shards")
+    script = step_script(WORKFLOW.read_text(encoding="utf-8"), PLAN_STEP)
+    rc, log, ranges = plan(script, [50000, 50010, 50020])
+    check(rc == 0 and ranges == ["0..50009", "50010..50019", "50020..2147483647"], f"borders that fit: green, every id in a shard: {rc} {ranges} {log}")
+    for borders, app, reason in (
+            ([50000, 50011], "tests/al-language", "border 50011 splits tests/al-language/Two.al: its test codeunits 50010 and 50011"),
+            ([50000, 50020, 50010], "tests/al-language", "the borders are not in ascending order"),
+            ([50000, 50012, 50020], "tests/al-language", "shard 2 of 3 (50012..50019) has no test codeunit"),
+            ([50000, 50010, 50030], "tests/al-language", "shard 3 of 3 (50030..2147483647) has no test codeunit"),
+            ([50000, 50010], "tests/other", "names no borders for this app")):
+        rc, log, ranges = plan(script, borders, app)
+        check(rc != 0 and ranges is None and "::error " in log and reason in log, f"{app} {borders}: red, no shards, and it says why: {rc} {log.strip()}")
+
+    print("the real shards of the nightly")
+    spec = importlib.util.spec_from_file_location("check_shards", ROOT / ".github/nightly-windows/check-shards.py")
+    cs = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(cs)
+    files = cs.TestFiles(os.path.relpath(ROOT / "tests/al-language"))
+    conf = json.loads((ROOT / ".github/nightly-windows/shards.json").read_text())
+    for major in ("27", "28", "29"):
+        spans = cs.CS.app_spans(conf, "tests/al-language", major)
+        bad = cs.problems([{"n": i + 1, "range": cs.CS.fmt([s])} for i, s in enumerate(spans)], files)
+        check(not bad, f"BC {major}: {len(spans)} shards fit the test files: {bad}")
 
     if FAILURES:
         sys.exit(f"{FAILURES} check(s) failed")

@@ -288,7 +288,7 @@ table 50950 "Fx Open" { fields { field(1; Id; Integer) { } } var X: Integer; fie
     check('ranges: an unlisted major takes the newest major', len(cs.app_spans(rconf, 'tests/al-language', '29')) == 3)
     check('ranges: an app without entry is one span', cs.app_spans(rconf, 'tests/other', '28') == [(0, cs.TOP)])
     real_sp = cs.app_spans(json.loads((HERE.parent / 'ci-shards.json').read_text()), 'tests/al-language', '28')
-    check('real: the shards of the nightly cover every id once',
+    check('real: the shards of ci-shards.json cover every id once',
           real_sp[0][0] == 0 and real_sp[-1][1] == cs.TOP and all(real_sp[i][1] + 1 == real_sp[i + 1][0] for i in range(len(real_sp) - 1)), real_sp)
 
     # ---- merge-nightly-results.py ----
