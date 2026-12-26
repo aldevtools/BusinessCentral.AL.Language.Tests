@@ -280,6 +280,10 @@ page 89767 "PGC ShowMand Ops"
         area(Content)
         {
             field(NoCtl; Rec."No.") { ApplicationArea = All; }
+            field(NeedsFld; Rec.Needs) { ApplicationArea = All; }
+            field(QtyFld; Rec.Qty) { ApplicationArea = All; }
+            field(AFld; Rec.A) { ApplicationArea = All; }
+            field(CntFld; Rec.Cnt) { ApplicationArea = All; }
             field(OrCtl; VarOr) { ApplicationArea = All; ShowMandatory = VarA or VarB; }
             field(EqCtl; VarEq) { ApplicationArea = All; ShowMandatory = Rec.A = 'x'; }
             field(NeCtl; VarNe) { ApplicationArea = All; ShowMandatory = Rec.Qty <> 1; }
@@ -336,6 +340,10 @@ page 89768 "PGC ShowMand Sheet"
             repeater(Lines)
             {
             field(NoCtl; Rec."No.") { ApplicationArea = All; }
+            field(NeedsFld; Rec.Needs) { ApplicationArea = All; }
+            field(QtyFld; Rec.Qty) { ApplicationArea = All; }
+            field(AFld; Rec.A) { ApplicationArea = All; }
+            field(CntFld; Rec.Cnt) { ApplicationArea = All; }
             field(OrCtl; VarOr) { ApplicationArea = All; ShowMandatory = VarA or VarB; }
             field(EqCtl; VarEq) { ApplicationArea = All; ShowMandatory = Rec.A = 'x'; }
             field(NeCtl; VarNe) { ApplicationArea = All; ShowMandatory = Rec.Qty <> 1; }
@@ -391,6 +399,10 @@ page 89769 "PGC ShowMand Doc"
         area(Content)
         {
             field(NoCtl; Rec."No.") { ApplicationArea = All; }
+            field(NeedsFld; Rec.Needs) { ApplicationArea = All; }
+            field(QtyFld; Rec.Qty) { ApplicationArea = All; }
+            field(AFld; Rec.A) { ApplicationArea = All; }
+            field(CntFld; Rec.Cnt) { ApplicationArea = All; }
             field(OrCtl; VarOr) { ApplicationArea = All; ShowMandatory = VarA or VarB; }
             field(EqCtl; VarEq) { ApplicationArea = All; ShowMandatory = Rec.A = 'x'; }
             field(NeCtl; VarNe) { ApplicationArea = All; ShowMandatory = Rec.Qty <> 1; }
