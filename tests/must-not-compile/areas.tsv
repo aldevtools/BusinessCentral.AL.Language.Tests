@@ -2740,6 +2740,14 @@ stem	area
 5761-tableext-field-added-by-other-ext-moved-db	table-objects
 5762-tableext-field-added-by-dependency-ext-var	table-objects
 5763-tableext-field-added-by-dependency-ext-db	table-objects
+6100-pageext-control-added-by-dependency-ext-var	table-objects
+6101-pageext-control-added-by-dependency-ext-db	table-objects
+6102-pageext-action-added-by-dependency-ext-var	table-objects
+6103-pageext-action-added-by-dependency-ext-db	table-objects
+6104-reportext-requestpage-control-added-by-dependency-ext-var	table-objects
+6105-reportext-requestpage-control-added-by-dependency-ext-db	table-objects
+6106-reportext-dataitem-added-by-dependency-ext-var	table-objects
+6107-reportext-dataitem-added-by-dependency-ext-db	table-objects
 5612-tableext-permissions-tabledata-moved	table-objects
 5613-pageext-permissions-tabledata-moved	table-objects
 5614-reportext-permissions-tabledata-moved	table-objects

@@ -3,7 +3,7 @@
 // @expect AL0133 | Argument 1: cannot convert from 'Integer' to 'array[] of Joker'
 // @expect AL0133 | Argument 1: cannot convert from 'Integer' to 'var array[4] of Integer'
 // @expect AL0133 | Argument 1: cannot convert from 'Text' to 'array[] of Joker'
-// ArrayLen needs an array as its first argument and takes at most one dimension (al-runner issue 10634): an Integer and a Text as the array, three arguments, and an element of an array passed to an array parameter, var and by value. ArrayLen with an array row or an array parameter of another shape compiles: tests/al-language/collections/ArrayLenRowsAndDimTypes.al.
+// ArrayLen needs an array as its first argument and takes at most one dimension (al-runner issue 10634): an Integer and a Text as the array, three arguments, and an element of an array passed to an array parameter, var and by value. ArrayLen with an array row or an array parameter of another shape compiles: tests/al-language/datatypes/system/arraylen/ArrayLenRowsAndDimTypes.al.
 codeunit 50000 "MNC ArrayLen Argument"
 {
     procedure Measure(var M: array[3, 4] of Integer; I: Integer; T: Text)

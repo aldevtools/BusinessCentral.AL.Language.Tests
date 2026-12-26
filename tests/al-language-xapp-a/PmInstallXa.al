@@ -1,5 +1,5 @@
 // Probe of what the virtual table "Page Metadata" (2000000138) shows during the install of an app, next to AllObj and a TableRelation
-// to AllObj (al-runner issue 9977, probe B; test: tests/al-language/install-upgrade/install-triggers/PmInstallTests.al).
+// to AllObj (al-runner issue 9977, probe B; test: tests/al-language/app-lifecycle/install/general/PmInstallTests.al).
 // The install code of A, B and D (per database and per company; codeunit 54508 below, 54519 in xapp-b/PmInstallXb.al, 54522 in
 // xapp-d/PmInstallXd.al) calls Probe of the hub below. A, B and D each have one table and one API page on it (publisher 'ltpmi', group
 // 'pmi'). For each of A, B and D (the installing app itself included) Probe notes whether NavApp.GetModuleInfo finds the app, what

@@ -30,7 +30,7 @@ def findings(body, *others):
     """-> (names of unverified tests, names of tests without any assertion)."""
     test = 'codeunit 2 T\n{\n    Subtype = Test;\n    var Obs: Codeunit "Any Name";\n' + body + '\n}\n'
     files = [(f"{i}.al", "app", text) for i, text in enumerate((OBSERVER, test, *others))]
-    unverified, silent, _, _ = check.check(files)
+    unverified, silent, _, _, _ = check.check(files)
     return sorted(k[2] for k in unverified), sorted(k[2] for k in silent)
 
 
@@ -137,6 +137,17 @@ class Silent(unittest.TestCase):
             local procedure Helper() var R: Record X; begin R.TestField(Y); end;
             [Test] [HandlerFunctions('H')] procedure C() begin end;
             [MessageHandler] procedure H(M: Text[1024]) begin Error(M); end;'''), ([], []))
+
+
+class EmptyTestCodeunit(unittest.TestCase):
+    def test_a_test_codeunit_without_a_test(self):
+        source = '''
+            codeunit 2 "Empty" { Subtype = Test; TestPermissions = Disabled; }
+            codeunit 3 "Has One" { Subtype = Test; [Test] procedure A() begin end; }
+            codeunit 4 "Plain" { procedure B() begin end; }
+            codeunit 5 "Data Driven" { Subtype = Test; [TestDataSource(6, 'Set')] procedure C() begin end; }
+            codeunit 75020 "LT X Iso None" { Subtype = Test; }'''
+        self.assertEqual({name for _, _, name in check.check([("a.al", "app", source)])[4]}, {"Empty"})
 
 
 if __name__ == "__main__":
