@@ -1,7 +1,7 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/codeunit/codeunit-run-method
 // Scope: in-scope
 // Fixtures used: Probe Observer (69160); objects 68761-68769 below (self-contained)
-// local object: the codeunits, the table and the interface below are the call chains under test
+// local object: the codeunits, the table, the interface, the page, the report and the xmlport below are the call chains under test
 // Probe: al-runner issue 9715. Which object the missing-object error names as the caller ("from the object X"), for a
 // codeunit, report, page, xmlport and query id that no app declares, run from the test method itself, from a local
 // procedure of the test codeunit, from a helper codeunit, from a codeunit a helper calls (nested), three codeunits deep,
@@ -11,6 +11,8 @@
 // caller for a call the test method makes itself. Under the classic test runner (codeunit 130450) that caller is
 // "Test Runner - Mgt"; on the TestRunnerHub the test method has no AL caller and BC names the test codeunit (measured
 // on BC 27.5, 28.5 and 29.0; the local, helper, nested and OnRun cells, also run on the hub, gave the same names there).
+// A run in a trigger of a page, a report or an xmlport names that page, report or xmlport itself, although the test method
+// is the frame below it in the call stack (measured on BC 28.5). A table trigger names the calling object.
 // The Expect text "Test Runner - Mgt." routes this codeunit to the classic runner.
 // BC versions: 27, 28, 29
 
@@ -58,6 +60,20 @@ codeunit 68761 "MOC Inner"
     local procedure LocalRunMissingCodeunit(Id: Integer)
     begin
         Codeunit.Run(Id);
+    end;
+
+    procedure OpenMissingTable(Id: Integer)
+    var
+        Ref: RecordRef;
+    begin
+        Ref.Open(Id);
+    end;
+
+    procedure AddMissingTable(Id: Integer)
+    var
+        Builder: FilterPageBuilder;
+    begin
+        Builder.AddTable('T', Id);
     end;
 }
 
@@ -143,6 +159,12 @@ codeunit 68767 "MOC Subscriber"
     begin
         Codeunit.Run(Id);
     end;
+
+    [EventSubscriber(ObjectType::Codeunit, Codeunit::"MOC Missing Caller Tests", 'OnRunMissingFromTest', '', false, false)]
+    local procedure RunMissingFromTest(Id: Integer)
+    begin
+        Codeunit.Run(Id);
+    end;
 }
 
 table 68768 "MOC Row"
@@ -181,6 +203,66 @@ codeunit 68769 "MOC Impl" implements "MOC Missing Runner"
 codeunit 68763 "MOC Run Missing OnRun"
 {
     trigger OnRun()
+    begin
+        Codeunit.Run(99999999);
+    end;
+}
+
+page 68761 "MOC Page"
+{
+    PageType = Card;
+    ApplicationArea = All;
+
+    actions
+    {
+        area(Processing)
+        {
+            action(RunMissing)
+            {
+                trigger OnAction()
+                begin
+                    Codeunit.Run(99999999);
+                end;
+            }
+        }
+    }
+}
+
+page 68762 "MOC Open Page"
+{
+    PageType = Card;
+    ApplicationArea = All;
+
+    trigger OnOpenPage()
+    begin
+        Codeunit.Run(99999999);
+    end;
+}
+
+report 68761 "MOC Report"
+{
+    ProcessingOnly = true;
+    UseRequestPage = false;
+
+    trigger OnPreReport()
+    begin
+        Codeunit.Run(99999999);
+    end;
+}
+
+xmlport 68761 "MOC XmlPort"
+{
+    Direction = Export;
+    Format = Xml;
+
+    schema
+    {
+        textelement(Root)
+        {
+        }
+    }
+
+    trigger OnPreXmlPort()
     begin
         Codeunit.Run(99999999);
     end;
@@ -599,6 +681,170 @@ codeunit 68764 "MOC Missing Caller Tests"
         Observer.Expect('direct report runmodal|text', 'You tried to invoke the Report object with the ID 99999999 from the object Test Runner - Mgt. An object with that ID does not exist in the current application compiled with emit version n.');
         Observer.Expect('direct report runmodal|code', 'AL:MetadataNotFound');
         Observer.Verify();
+    end;
+
+    // ---- one frame between the test method and the call: a table, a trigger of another object, a handler, a subscriber ----
+
+    [Test]
+    procedure Helper_RecordRefOpen()
+    var
+        Observer: Codeunit "Probe Observer";
+        Inner: Codeunit "MOC Inner";
+    begin
+        Initialize();
+
+        ClearLastError();
+        asserterror Inner.OpenMissingTable(99999999);
+        Observer.ObserveError('helper recordref open');
+        Observer.Expect('helper recordref open|text', 'You tried to invoke the Table object with the ID 99999999 from the object MOC Missing Caller Tests. An object with that ID does not exist in the current application compiled with emit version n.');
+        Observer.Expect('helper recordref open|code', 'AL:MetadataNotFound');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Helper_FilterPageBuilderAddTable()
+    var
+        Observer: Codeunit "Probe Observer";
+        Inner: Codeunit "MOC Inner";
+    begin
+        Initialize();
+
+        ClearLastError();
+        asserterror Inner.AddMissingTable(99999999);
+        Observer.ObserveError('helper addtable');
+        Observer.Expect('helper addtable|text', 'You tried to invoke the Table object with the ID 99999999 from the object MOC Missing Caller Tests. An object with that ID does not exist in the current application compiled with emit version n.');
+        Observer.Expect('helper addtable|code', 'AL:MetadataNotFound');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Local_RecordRefOpen()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+
+        ClearLastError();
+        asserterror LocalOpenMissingTable(99999999);
+        Observer.ObserveError('local recordref open');
+        Observer.Expect('local recordref open|text', 'You tried to invoke the Table object with the ID 99999999 from the object MOC Missing Caller Tests. An object with that ID does not exist in the current application compiled with emit version n.');
+        Observer.Expect('local recordref open|code', 'AL:MetadataNotFound');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure PageTrigger_Codeunit()
+    var
+        Observer: Codeunit "Probe Observer";
+        CardPage: TestPage "MOC Open Page";
+    begin
+        Initialize();
+
+        ClearLastError();
+        asserterror CardPage.OpenView();
+        Observer.ObserveError('page trigger codeunit');
+        Observer.Expect('page trigger codeunit|text', 'You tried to invoke the CodeUnit object with the ID 99999999 from the object MOC Open Page. An object with that ID does not exist in the current application compiled with emit version n.');
+        Observer.Expect('page trigger codeunit|code', 'AL:MetadataNotFound');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure PageAction_Codeunit()
+    var
+        Observer: Codeunit "Probe Observer";
+        CardPage: TestPage "MOC Page";
+    begin
+        Initialize();
+
+        ClearLastError();
+        CardPage.OpenView();
+        asserterror CardPage.RunMissing.Invoke();
+        Observer.ObserveError('page action codeunit');
+        Observer.Expect('page action codeunit|text', 'You tried to invoke the CodeUnit object with the ID 99999999 from the object MOC Page. An object with that ID does not exist in the current application compiled with emit version n.');
+        Observer.Expect('page action codeunit|code', 'TestWrapped:AL');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure ReportTrigger_Codeunit()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+
+        ClearLastError();
+        asserterror Report.Run(Report::"MOC Report");
+        Observer.ObserveError('report trigger codeunit');
+        Observer.Expect('report trigger codeunit|text', 'You tried to invoke the CodeUnit object with the ID 99999999 from the object MOC Report. An object with that ID does not exist in the current application compiled with emit version n.');
+        Observer.Expect('report trigger codeunit|code', 'AL:MetadataNotFound');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure XmlPortTrigger_Codeunit()
+    var
+        Observer: Codeunit "Probe Observer";
+        TempBlob: Codeunit "Temp Blob";
+        OutS: OutStream;
+    begin
+        Initialize();
+
+        ClearLastError();
+        TempBlob.CreateOutStream(OutS);
+        asserterror Xmlport.Export(Xmlport::"MOC XmlPort", OutS);
+        Observer.ObserveError('xmlport trigger codeunit');
+        Observer.Expect('xmlport trigger codeunit|text', 'You tried to invoke the CodeUnit object with the ID 99999999 from the object MOC XmlPort. An object with that ID does not exist in the current application compiled with emit version n.');
+        Observer.Expect('xmlport trigger codeunit|code', 'AL:MetadataNotFound');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('RunMissingHandler')]
+    procedure Handler_Codeunit()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+
+        ClearLastError();
+        asserterror Message('MOC');
+        Observer.ObserveError('handler codeunit');
+        Observer.Expect('handler codeunit|text', 'You tried to invoke the CodeUnit object with the ID 99999999 from the object MOC Missing Caller Tests. An object with that ID does not exist in the current application compiled with emit version n.');
+        Observer.Expect('handler codeunit|code', 'AL:MetadataNotFound');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure OwnSubscriber_Codeunit()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+
+        ClearLastError();
+        asserterror OnRunMissingFromTest(99999999);
+        Observer.ObserveError('own subscriber codeunit');
+        Observer.Expect('own subscriber codeunit|text', 'You tried to invoke the CodeUnit object with the ID 99999999 from the object MOC Missing Caller Tests. An object with that ID does not exist in the current application compiled with emit version n.');
+        Observer.Expect('own subscriber codeunit|code', 'AL:MetadataNotFound');
+        Observer.Verify();
+    end;
+
+    [MessageHandler]
+    procedure RunMissingHandler(Msg: Text[1024])
+    begin
+        Codeunit.Run(99999999);
+    end;
+
+    [IntegrationEvent(false, false)]
+    local procedure OnRunMissingFromTest(Id: Integer)
+    begin
+    end;
+
+    local procedure LocalOpenMissingTable(Id: Integer)
+    var
+        Ref: RecordRef;
+    begin
+        Ref.Open(Id);
     end;
 
     local procedure Initialize()
