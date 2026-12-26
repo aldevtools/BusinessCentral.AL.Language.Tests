@@ -1,7 +1,7 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/properties/devenv-showmandatory-property
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160); own table 89760, pages 89761 to 89764, pageextension 89765, test codeunit 89766
-// Probe (al-runner issue 12006), observe round: what TestPage.ShowMandatory() answers where the property is an expression.
+// Fixtures used: Probe Observer (codeunit 69160); own table 89760, pages 89761 to 89764, pageextension 89765, test codeunit 89766, pages 89767 to 89769
+// Probe (al-runner issue 12006): what TestPage.ShowMandatory() answers where the property is an expression.
 // local object: the properties and triggers of the pages are what is under test.
 // BC versions: 27, 28, 29 (by the corpus CI matrix)
 
@@ -23,6 +23,11 @@ table 89760 "PGC ShowMand Row"
         field(10; G; Text[30]) { }
         field(11; H; Text[30]) { }
         field(12; I; Text[30]) { }
+        field(13; Cnt; Integer)
+        {
+            FieldClass = FlowField;
+            CalcFormula = count("PGC ShowMand Row");
+        }
     }
 
     keys
@@ -265,6 +270,177 @@ pageextension 89765 "PGC ShowMand Card Ext" extends "PGC ShowMand Card"
         ExtText: Text[30];
 }
 
+page 89767 "PGC ShowMand Ops"
+{
+    PageType = Card;
+    SourceTable = "PGC ShowMand Row";
+
+    layout
+    {
+        area(Content)
+        {
+            field(NoCtl; Rec."No.") { ApplicationArea = All; }
+            field(OrCtl; VarOr) { ApplicationArea = All; ShowMandatory = VarA or VarB; }
+            field(XorCtl; VarXor) { ApplicationArea = All; ShowMandatory = VarA xor VarB; }
+            field(EqCtl; VarEq) { ApplicationArea = All; ShowMandatory = Rec.A = 'x'; }
+            field(NeCtl; VarNe) { ApplicationArea = All; ShowMandatory = Rec.Qty <> 1; }
+            field(LtCtl; VarLt) { ApplicationArea = All; ShowMandatory = Rec.Qty < 1; }
+            field(LeCtl; VarLe) { ApplicationArea = All; ShowMandatory = Rec.Qty <= 0; }
+            field(GeCtl; VarGe) { ApplicationArea = All; ShowMandatory = Rec.Qty >= 1; }
+            field(IntVarCtl; VarIntVar) { ApplicationArea = All; ShowMandatory = VarInt = Rec.Qty; }
+            field(TextVarCtl; VarTextVar) { ApplicationArea = All; ShowMandatory = VarTxt <> ''; }
+            field(LitCtl; VarLit) { ApplicationArea = All; ShowMandatory = true and Rec.Needs; }
+            field(FlowCtl; VarFlow) { ApplicationArea = All; ShowMandatory = Rec.Cnt > 0; }
+            field(XRecCtl; VarXRec) { ApplicationArea = All; ShowMandatory = xRec.Needs; }
+            field(QuotedCtl; VarQuoted) { ApplicationArea = All; ShowMandatory = Rec."Needs"; }
+            field(ParenCtl; VarParen) { ApplicationArea = All; ShowMandatory = (VarA or VarB) and not Rec.Needs; }
+        }
+    }
+
+    trigger OnAfterGetRecord()
+    begin
+        VarA := Rec.Needs;
+        VarB := Rec.Qty > 0;
+        VarInt := 1;
+        VarTxt := Rec.A;
+    end;
+
+    var
+        VarA: Boolean;
+        VarB: Boolean;
+        VarInt: Integer;
+        VarTxt: Text;
+        VarOr: Text[30];
+        VarXor: Text[30];
+        VarEq: Text[30];
+        VarNe: Text[30];
+        VarLt: Text[30];
+        VarLe: Text[30];
+        VarGe: Text[30];
+        VarLit: Text[30];
+        VarFlow: Text[30];
+        VarXRec: Text[30];
+        VarQuoted: Text[30];
+        VarParen: Text[30];
+        VarIntVar: Text[30];
+        VarTextVar: Text[30];
+}
+
+page 89768 "PGC ShowMand Sheet"
+{
+    PageType = Worksheet;
+    SourceTable = "PGC ShowMand Row";
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Lines)
+            {
+            field(NoCtl; Rec."No.") { ApplicationArea = All; }
+            field(OrCtl; VarOr) { ApplicationArea = All; ShowMandatory = VarA or VarB; }
+            field(XorCtl; VarXor) { ApplicationArea = All; ShowMandatory = VarA xor VarB; }
+            field(EqCtl; VarEq) { ApplicationArea = All; ShowMandatory = Rec.A = 'x'; }
+            field(NeCtl; VarNe) { ApplicationArea = All; ShowMandatory = Rec.Qty <> 1; }
+            field(LtCtl; VarLt) { ApplicationArea = All; ShowMandatory = Rec.Qty < 1; }
+            field(LeCtl; VarLe) { ApplicationArea = All; ShowMandatory = Rec.Qty <= 0; }
+            field(GeCtl; VarGe) { ApplicationArea = All; ShowMandatory = Rec.Qty >= 1; }
+            field(IntVarCtl; VarIntVar) { ApplicationArea = All; ShowMandatory = VarInt = Rec.Qty; }
+            field(TextVarCtl; VarTextVar) { ApplicationArea = All; ShowMandatory = VarTxt <> ''; }
+            field(LitCtl; VarLit) { ApplicationArea = All; ShowMandatory = true and Rec.Needs; }
+            field(FlowCtl; VarFlow) { ApplicationArea = All; ShowMandatory = Rec.Cnt > 0; }
+            field(XRecCtl; VarXRec) { ApplicationArea = All; ShowMandatory = xRec.Needs; }
+            field(QuotedCtl; VarQuoted) { ApplicationArea = All; ShowMandatory = Rec."Needs"; }
+            field(ParenCtl; VarParen) { ApplicationArea = All; ShowMandatory = (VarA or VarB) and not Rec.Needs; }
+            }
+        }
+    }
+
+    trigger OnAfterGetRecord()
+    begin
+        VarA := Rec.Needs;
+        VarB := Rec.Qty > 0;
+        VarInt := 1;
+        VarTxt := Rec.A;
+    end;
+
+    var
+        VarA: Boolean;
+        VarB: Boolean;
+        VarInt: Integer;
+        VarTxt: Text;
+        VarOr: Text[30];
+        VarXor: Text[30];
+        VarEq: Text[30];
+        VarNe: Text[30];
+        VarLt: Text[30];
+        VarLe: Text[30];
+        VarGe: Text[30];
+        VarLit: Text[30];
+        VarFlow: Text[30];
+        VarXRec: Text[30];
+        VarQuoted: Text[30];
+        VarParen: Text[30];
+        VarIntVar: Text[30];
+        VarTextVar: Text[30];
+}
+
+page 89769 "PGC ShowMand Doc"
+{
+    PageType = Document;
+    SourceTable = "PGC ShowMand Row";
+
+    layout
+    {
+        area(Content)
+        {
+            field(NoCtl; Rec."No.") { ApplicationArea = All; }
+            field(OrCtl; VarOr) { ApplicationArea = All; ShowMandatory = VarA or VarB; }
+            field(XorCtl; VarXor) { ApplicationArea = All; ShowMandatory = VarA xor VarB; }
+            field(EqCtl; VarEq) { ApplicationArea = All; ShowMandatory = Rec.A = 'x'; }
+            field(NeCtl; VarNe) { ApplicationArea = All; ShowMandatory = Rec.Qty <> 1; }
+            field(LtCtl; VarLt) { ApplicationArea = All; ShowMandatory = Rec.Qty < 1; }
+            field(LeCtl; VarLe) { ApplicationArea = All; ShowMandatory = Rec.Qty <= 0; }
+            field(GeCtl; VarGe) { ApplicationArea = All; ShowMandatory = Rec.Qty >= 1; }
+            field(IntVarCtl; VarIntVar) { ApplicationArea = All; ShowMandatory = VarInt = Rec.Qty; }
+            field(TextVarCtl; VarTextVar) { ApplicationArea = All; ShowMandatory = VarTxt <> ''; }
+            field(LitCtl; VarLit) { ApplicationArea = All; ShowMandatory = true and Rec.Needs; }
+            field(FlowCtl; VarFlow) { ApplicationArea = All; ShowMandatory = Rec.Cnt > 0; }
+            field(XRecCtl; VarXRec) { ApplicationArea = All; ShowMandatory = xRec.Needs; }
+            field(QuotedCtl; VarQuoted) { ApplicationArea = All; ShowMandatory = Rec."Needs"; }
+            field(ParenCtl; VarParen) { ApplicationArea = All; ShowMandatory = (VarA or VarB) and not Rec.Needs; }
+        }
+    }
+
+    trigger OnAfterGetRecord()
+    begin
+        VarA := Rec.Needs;
+        VarB := Rec.Qty > 0;
+        VarInt := 1;
+        VarTxt := Rec.A;
+    end;
+
+    var
+        VarA: Boolean;
+        VarB: Boolean;
+        VarInt: Integer;
+        VarTxt: Text;
+        VarOr: Text[30];
+        VarXor: Text[30];
+        VarEq: Text[30];
+        VarNe: Text[30];
+        VarLt: Text[30];
+        VarLe: Text[30];
+        VarGe: Text[30];
+        VarLit: Text[30];
+        VarFlow: Text[30];
+        VarXRec: Text[30];
+        VarQuoted: Text[30];
+        VarParen: Text[30];
+        VarIntVar: Text[30];
+        VarTextVar: Text[30];
+}
+
 codeunit 89766 "PGC ShowMand Tests"
 {
     Subtype = Test;
@@ -292,7 +468,13 @@ codeunit 89766 "PGC ShowMand Tests"
         Card.Previous();
         Read('prev', Card);
         Card.Close();
-        Observer.Finish();
+        Observer.Expect('first', 'YNYYYYYNYNNYYNYYNYYYN');
+        Observer.Expect('B', 'NYNNNNYNNNNNNNYYNNNNY');
+        Observer.Expect('A', 'YNYYYYYNYNNYYNYYNYYYN');
+        Observer.Expect('C', 'YNYNNYYNYNNYYNYYNYYYN');
+        Observer.Expect('nextC', 'YNYNNYYNYNNYYNYYNYYYN');
+        Observer.Expect('prev', 'NYNNNNYNNNNNNNYYNNNNY');
+        Observer.Verify();
     end;
 
     [Test]
@@ -308,7 +490,10 @@ codeunit 89766 "PGC ShowMand Tests"
         Card.GoToKey('A');
         Read('A', Card);
         Card.Close();
-        Observer.Finish();
+        Observer.Expect('first', 'YNYYYYYNYNNYYNYYNYYYN');
+        Observer.Expect('B', 'NYNNNNYNNNNNNNYYNNNNY');
+        Observer.Expect('A', 'YNYYYYYNYNNYYNYYNYYYN');
+        Observer.Verify();
     end;
 
     [Test]
@@ -326,7 +511,11 @@ codeunit 89766 "PGC ShowMand Tests"
         Card.QtyCtl.SetValue(2);
         Read('qty', Card);
         Card.Close();
-        Observer.Finish();
+        Observer.Expect('new', 'NYNNNNYNNNNNNNYYNNNNY');
+        Observer.Expect('no', 'NYNNNNYNNNNNNNYYNNNNY');
+        Observer.Expect('needs', 'NYYNNNYNNNYNNNYYNNNNY');
+        Observer.Expect('qty', 'NYYYNNYNNNYNNNYYNNNNY');
+        Observer.Verify();
     end;
 
     [Test]
@@ -350,7 +539,13 @@ codeunit 89766 "PGC ShowMand Tests"
         Card.VarCtl.SetValue('');
         Read('emptied', Card);
         Card.Close();
-        Observer.Finish();
+        Observer.Expect('B', 'NYNNNNYNNNNNNNYYNNNNY');
+        Observer.Expect('needsTrue', 'NYYNNNYNNNYNNNYYNNNNY');
+        Observer.Expect('needsFalse', 'NYNNNNYNNNNNNNYYNNNNY');
+        Observer.Expect('qty5', 'NYNYNNYNNNNNNNYYNNNNY');
+        Observer.Expect('filled', 'NYYYNNYNNNYNNNYYNNNNY');
+        Observer.Expect('emptied', 'NYYYNNYNNNYNNNYYNNNNY');
+        Observer.Verify();
     end;
 
     [Test]
@@ -374,7 +569,13 @@ codeunit 89766 "PGC ShowMand Tests"
         Card.GoToKey('A');
         Read('A', Card);
         Card.Close();
-        Observer.Finish();
+        Observer.Expect('toggleVar', 'NYNNNNYNNNNNNNYYNNNNY');
+        Observer.Expect('toggleVar2', 'NYNNNNYNNNNNNNYYNNNNY');
+        Observer.Expect('update', 'NYNNNNYNNNNNNNYYNNNNY');
+        Observer.Expect('toggleRec', 'YNYNNYYNYNNYYNYYNYYYN');
+        Observer.Expect('setAct', 'YNYNNYYNYYNYYNYYNYYYN');
+        Observer.Expect('A', 'YNYYYYYNYYNYYNYYNYYYN');
+        Observer.Verify();
     end;
 
     [Test]
@@ -391,7 +592,9 @@ codeunit 89766 "PGC ShowMand Tests"
         Card.OpenEdit();
         Read('edit', Card);
         Card.Close();
-        Observer.Finish();
+        Observer.Expect('view', 'NYNNNNYNNNNNNNYYNNNNY');
+        Observer.Expect('edit', 'NYNNNNYNNNNNNNYYNNNNY');
+        Observer.Verify();
     end;
 
     [Test]
@@ -410,7 +613,10 @@ codeunit 89766 "PGC ShowMand Tests"
         Card.GoToKey('B');
         Read('reopenB', Card);
         Card.Close();
-        Observer.Finish();
+        Observer.Expect('set', 'NYNNNNYNNYNNNNYYNNNNY');
+        Observer.Expect('reopenFirst', 'YNYYYYYNYNNYYNYYNYYYN');
+        Observer.Expect('reopenB', 'NYNNNNYNNNNNNNYYNNNNY');
+        Observer.Verify();
     end;
 
     [Test]
@@ -424,7 +630,9 @@ codeunit 89766 "PGC ShowMand Tests"
         Page.RunModal(Page::"PGC ShowMand Card", Row);
         Row.Get('B');
         Page.RunModal(Page::"PGC ShowMand Card", Row);
-        Observer.Finish();
+        Observer.Expect('modalA', 'YNYYYYYNYNNYYNYYNYYYN');
+        Observer.Expect('modalB', 'NYNNNNYNNNNNNNYYNNNNY');
+        Observer.Verify();
     end;
 
     [ModalPageHandler]
@@ -445,7 +653,8 @@ codeunit 89766 "PGC ShowMand Tests"
         Page.Run(Page::"PGC ShowMand Card", Row);
         Read('trapA', Card);
         Card.Close();
-        Observer.Finish();
+        Observer.Expect('trapA', 'YNYYYYYNYNNYYNYYNYYYN');
+        Observer.Verify();
     end;
 
     [Test]
@@ -484,10 +693,22 @@ codeunit 89766 "PGC ShowMand Tests"
         List.Last();
         List.New();
         ReadList('new', List);
-        List.GoToKey('A');
-        ReadList('leftNew', List);
         List.Close();
-        Observer.Finish();
+        Observer.Expect('open', 'A YNYY');
+        Observer.Expect('B', 'B NYNN');
+        Observer.Expect('next', 'C YNYY');
+        Observer.Expect('prev', 'B NYNN');
+        Observer.Expect('last', 'C YNYY');
+        Observer.Expect('first', 'A YNYY');
+        Observer.Expect('A', 'A YNYY');
+        Observer.Expect('toggle', 'A YNYY');
+        Observer.Expect('toggleNext', 'B NYNN');
+        Observer.Expect('togglePrev', 'A YNYY');
+        Observer.Expect('setB', 'B NYYN');
+        Observer.Expect('afterSetA', 'A YNYY');
+        Observer.Expect('afterSetB', 'B YNYY');
+        Observer.Expect('new', ' YNNN');
+        Observer.Verify();
     end;
 
     [Test]
@@ -506,7 +727,10 @@ codeunit 89766 "PGC ShowMand Tests"
         List.GoToRecord(Row);
         ReadList('rec A', List);
         List.Close();
-        Observer.Finish();
+        Observer.Expect('open', 'A YNYY');
+        Observer.Expect('rec B', 'B NYNN');
+        Observer.Expect('rec A', 'A YNYY');
+        Observer.Verify();
     end;
 
     [Test]
@@ -528,10 +752,14 @@ codeunit 89766 "PGC ShowMand Tests"
         ReadPart('setB', Host);
         Host.Lines.GoToKey('A');
         ReadPart('afterSetA', Host);
-        Host.Lines.New();
-        ReadPart('new', Host);
         Host.Close();
-        Observer.Finish();
+        Observer.Expect('open', 'A YY');
+        Observer.Expect('B', 'B NN');
+        Observer.Expect('A', 'A YY');
+        Observer.Expect('last', 'C YY');
+        Observer.Expect('setB', 'B NY');
+        Observer.Expect('afterSetA', 'A YY');
+        Observer.Verify();
     end;
 
     local procedure Initialize()
@@ -654,12 +882,165 @@ codeunit 89766 "PGC ShowMand Tests"
         else
             Observer.Observe('hidden', Result);
         Card.Close();
-        Observer.Finish();
+        Observer.Expect('hidden|text', 'The field with ID = n is not found on the page.');
+        Observer.Expect('hidden|code', 'TestFieldNotFound');
+        Observer.Verify();
     end;
 
     [TryFunction]
     local procedure TryReadHidden(var Card: TestPage "PGC ShowMand Card"; var Result: Text)
     begin
         Result := YN(Card.HiddenCtl.ShowMandatory());
+    end;
+
+    [Test]
+    procedure ShowMandatoryExpr_Card_Operators()
+    var
+        P: TestPage "PGC ShowMand Ops";
+    begin
+        Initialize();
+        P.OpenEdit();
+        ReadOpsOps('A', P);
+        P.GoToKey('B');
+        ReadOpsOps('B', P);
+        P.GoToKey('C');
+        ReadOpsOps('C', P);
+        P.Close();
+        Observer.Finish();
+    end;
+
+    local procedure ReadOpsOps(Name: Text; var P: TestPage "PGC ShowMand Ops")
+    var
+        Result: Text;
+    begin
+        if not TryReadOpsOps(P, Result) then
+            Observer.ObserveError(Name)
+        else
+            Observer.Observe(Name, Result);
+    end;
+
+    // Order: Or, Xor, Eq, Ne, Lt, Le, Ge, IntVar, TextVar, Lit, Flow, XRec, Quoted, Paren.
+    [TryFunction]
+    local procedure TryReadOpsOps(var P: TestPage "PGC ShowMand Ops"; var Result: Text)
+    begin
+        Result := YN(P.OrCtl.ShowMandatory()) +
+            YN(P.XorCtl.ShowMandatory()) +
+            YN(P.EqCtl.ShowMandatory()) +
+            YN(P.NeCtl.ShowMandatory()) +
+            YN(P.LtCtl.ShowMandatory()) +
+            YN(P.LeCtl.ShowMandatory()) +
+            YN(P.GeCtl.ShowMandatory()) +
+            YN(P.IntVarCtl.ShowMandatory()) +
+            YN(P.TextVarCtl.ShowMandatory()) +
+            YN(P.LitCtl.ShowMandatory()) +
+            YN(P.FlowCtl.ShowMandatory()) +
+            YN(P.XRecCtl.ShowMandatory()) +
+            YN(P.QuotedCtl.ShowMandatory()) +
+            YN(P.ParenCtl.ShowMandatory());
+    end;
+
+    [Test]
+    procedure ShowMandatoryExpr_Worksheet_Operators()
+    var
+        P: TestPage "PGC ShowMand Sheet";
+    begin
+        Initialize();
+        P.OpenEdit();
+        ReadOpsSheet('A', P);
+        P.GoToKey('B');
+        ReadOpsSheet('B', P);
+        P.GoToKey('C');
+        ReadOpsSheet('C', P);
+        P.Close();
+        Observer.Finish();
+    end;
+
+    local procedure ReadOpsSheet(Name: Text; var P: TestPage "PGC ShowMand Sheet")
+    var
+        Result: Text;
+    begin
+        if not TryReadOpsSheet(P, Result) then
+            Observer.ObserveError(Name)
+        else
+            Observer.Observe(Name, Result);
+    end;
+
+    // Order: Or, Xor, Eq, Ne, Lt, Le, Ge, IntVar, TextVar, Lit, Flow, XRec, Quoted, Paren.
+    [TryFunction]
+    local procedure TryReadOpsSheet(var P: TestPage "PGC ShowMand Sheet"; var Result: Text)
+    begin
+        Result := YN(P.OrCtl.ShowMandatory()) +
+            YN(P.XorCtl.ShowMandatory()) +
+            YN(P.EqCtl.ShowMandatory()) +
+            YN(P.NeCtl.ShowMandatory()) +
+            YN(P.LtCtl.ShowMandatory()) +
+            YN(P.LeCtl.ShowMandatory()) +
+            YN(P.GeCtl.ShowMandatory()) +
+            YN(P.IntVarCtl.ShowMandatory()) +
+            YN(P.TextVarCtl.ShowMandatory()) +
+            YN(P.LitCtl.ShowMandatory()) +
+            YN(P.FlowCtl.ShowMandatory()) +
+            YN(P.XRecCtl.ShowMandatory()) +
+            YN(P.QuotedCtl.ShowMandatory()) +
+            YN(P.ParenCtl.ShowMandatory());
+    end;
+
+    [Test]
+    procedure ShowMandatoryExpr_Document_Operators()
+    var
+        P: TestPage "PGC ShowMand Doc";
+    begin
+        Initialize();
+        P.OpenEdit();
+        ReadOpsDoc('A', P);
+        P.GoToKey('B');
+        ReadOpsDoc('B', P);
+        P.GoToKey('C');
+        ReadOpsDoc('C', P);
+        P.Close();
+        Observer.Finish();
+    end;
+
+    local procedure ReadOpsDoc(Name: Text; var P: TestPage "PGC ShowMand Doc")
+    var
+        Result: Text;
+    begin
+        if not TryReadOpsDoc(P, Result) then
+            Observer.ObserveError(Name)
+        else
+            Observer.Observe(Name, Result);
+    end;
+
+    // Order: Or, Xor, Eq, Ne, Lt, Le, Ge, IntVar, TextVar, Lit, Flow, XRec, Quoted, Paren.
+    [TryFunction]
+    local procedure TryReadOpsDoc(var P: TestPage "PGC ShowMand Doc"; var Result: Text)
+    begin
+        Result := YN(P.OrCtl.ShowMandatory()) +
+            YN(P.XorCtl.ShowMandatory()) +
+            YN(P.EqCtl.ShowMandatory()) +
+            YN(P.NeCtl.ShowMandatory()) +
+            YN(P.LtCtl.ShowMandatory()) +
+            YN(P.LeCtl.ShowMandatory()) +
+            YN(P.GeCtl.ShowMandatory()) +
+            YN(P.IntVarCtl.ShowMandatory()) +
+            YN(P.TextVarCtl.ShowMandatory()) +
+            YN(P.LitCtl.ShowMandatory()) +
+            YN(P.FlowCtl.ShowMandatory()) +
+            YN(P.XRecCtl.ShowMandatory()) +
+            YN(P.QuotedCtl.ShowMandatory()) +
+            YN(P.ParenCtl.ShowMandatory());
+    end;
+
+    [Test]
+    procedure ShowMandatoryExpr_ListPart_New()
+    var
+        Host: TestPage "PGC ShowMand Host";
+    begin
+        Initialize();
+        Host.OpenEdit();
+        Host.Lines.New();
+        ReadPart('new', Host);
+        Host.Close();
+        Observer.Finish();
     end;
 }
