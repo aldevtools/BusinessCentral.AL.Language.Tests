@@ -895,3 +895,227 @@ pageextension 69244 "TP NSU Lnk ThreeD Ext" extends "TP NSU Lnk ThreeD"
     var
         ExtLog: Codeunit "TP NSU Log";
 }
+
+// local object: the host whose two parts link a Code part field to a Text host field.
+page 69244 "TP NSU Lnk CodeName"
+{
+    PageType = Document;
+    SourceTable = "ALT Universal";
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            group(General)
+            {
+                field(RowNo; Rec."Entry No.") { ApplicationArea = All; }
+            }
+            part(Lines; "TP NSU Link Lines")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Code Field" = field("Name Field");
+            }
+        }
+        area(FactBoxes)
+        {
+            part(Box; "TP NSU Link Box")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Code Field" = field("Name Field");
+            }
+        }
+    }
+
+    trigger OnOpenPage()
+    begin
+        Log.Add('HostOpen');
+    end;
+
+    trigger OnAfterGetRecord()
+    begin
+        Log.Add('HostAGR');
+    end;
+
+    var
+        Log: Codeunit "TP NSU Log";
+}
+
+// local object: a logged OnAfterGetCurrRecord and an action for TP NSU Lnk CodeName.
+pageextension 69245 "TP NSU Lnk CodeName Ext" extends "TP NSU Lnk CodeName"
+{
+    actions
+    {
+        addlast(Processing)
+        {
+            action(LnkAction)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    ExtLog.Add('Action');
+                end;
+            }
+        }
+    }
+
+    trigger OnAfterGetCurrRecord()
+    begin
+        ExtLog.Add('ExtAGCR');
+    end;
+
+    var
+        ExtLog: Codeunit "TP NSU Log";
+}
+
+// local object: the host whose two parts link a Text part field to a Code host field.
+page 69245 "TP NSU Lnk NameCode"
+{
+    PageType = Document;
+    SourceTable = "ALT Universal";
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            group(General)
+            {
+                field(RowNo; Rec."Entry No.") { ApplicationArea = All; }
+            }
+            part(Lines; "TP NSU Link Lines")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Name Field" = field("Code Field");
+            }
+        }
+        area(FactBoxes)
+        {
+            part(Box; "TP NSU Link Box")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Name Field" = field("Code Field");
+            }
+        }
+    }
+
+    trigger OnOpenPage()
+    begin
+        Log.Add('HostOpen');
+    end;
+
+    trigger OnAfterGetRecord()
+    begin
+        Log.Add('HostAGR');
+    end;
+
+    var
+        Log: Codeunit "TP NSU Log";
+}
+
+// local object: a logged OnAfterGetCurrRecord and an action for TP NSU Lnk NameCode.
+pageextension 69246 "TP NSU Lnk NameCode Ext" extends "TP NSU Lnk NameCode"
+{
+    actions
+    {
+        addlast(Processing)
+        {
+            action(LnkAction)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    ExtLog.Add('Action');
+                end;
+            }
+        }
+    }
+
+    trigger OnAfterGetCurrRecord()
+    begin
+        ExtLog.Add('ExtAGCR');
+    end;
+
+    var
+        ExtLog: Codeunit "TP NSU Log";
+}
+
+// local object: the host with editable fields whose two parts link on one Code entry.
+page 69246 "TP NSU Lnk CodeW"
+{
+    PageType = Document;
+    SourceTable = "ALT Universal";
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            group(General)
+            {
+                field(RowNo; Rec."Entry No.") { ApplicationArea = All; }
+                field(HostCode; Rec."Code Field") { ApplicationArea = All; }
+                field(HostName; Rec."Name Field") { ApplicationArea = All; }
+            }
+            part(Lines; "TP NSU Link Lines")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Code Field" = field("Code Field");
+            }
+        }
+        area(FactBoxes)
+        {
+            part(Box; "TP NSU Link Box")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Code Field" = field("Code Field");
+            }
+        }
+    }
+
+    trigger OnOpenPage()
+    begin
+        Log.Add('HostOpen');
+    end;
+
+    trigger OnAfterGetRecord()
+    begin
+        Log.Add('HostAGR');
+    end;
+
+    var
+        Log: Codeunit "TP NSU Log";
+}
+
+// local object: a logged OnAfterGetCurrRecord and an action for TP NSU Lnk CodeW.
+pageextension 69247 "TP NSU Lnk CodeW Ext" extends "TP NSU Lnk CodeW"
+{
+    actions
+    {
+        addlast(Processing)
+        {
+            action(LnkAction)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    ExtLog.Add('Action');
+                end;
+            }
+        }
+    }
+
+    trigger OnAfterGetCurrRecord()
+    begin
+        ExtLog.Add('ExtAGCR');
+    end;
+
+    var
+        ExtLog: Codeunit "TP NSU Log";
+}
