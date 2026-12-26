@@ -823,4 +823,83 @@ codeunit 75643 "RLS Reopen After Switch"
         Observer.Expect('close', '[close]');
         Observer.Verify();
     end;
+
+    // A bound built-in action beside the cells above: View taken on a list open for edit, invoked on the page opened for view.
+    [Test]
+    procedure ViewEdit_Close_OpenView_InvokeView()
+    var
+        P: TestPage "RLS Lines";
+    begin
+        Initialize();
+        OpenSwitchClose(P, true);
+        P.OpenView();
+        P.First();
+        Step('open-2');
+        TryInvoke(P, 'View', 'view-2');
+        TryModes(P, 'after view-2');
+        TryClose(P, 'close-2');
+        Observer.Expect('open-1', '[open agr(10000) agr(20000) agr(30000) agr(10000) agr(10000) agcr(10000)]');
+        Observer.Expect('view-1', '[agr(10000) agcr(10000)]');
+        Observer.Expect('edit-1', '[agr(10000) agcr(10000)]');
+        Observer.Expect('close-1', '[close]');
+        Observer.Expect('open-2', '[open agr(10000) agr(20000) agr(30000) agr(10000) agr(10000) agcr(10000)]');
+        Observer.Expect('view-2', 'Server page is not open. []');
+        Observer.Expect('after view-2', 'No|No|No|Yes');
+        Observer.Expect('after view-2 log', '[]');
+        Observer.Expect('close-2', 'ok [close]');
+        Observer.Verify();
+    end;
+
+    // Both actions bound to a list that closed in edit mode, invoked with the reopened page on its second row.
+    [Test]
+    procedure ViewEdit_Close_OpenEdit_SecondRow_InvokeBoth()
+    var
+        P: TestPage "RLS Lines";
+    begin
+        Initialize();
+        OpenSwitchClose(P, true);
+        P.OpenEdit();
+        P.First();
+        P.Next();
+        Step('open-2');
+        TryInvoke(P, 'View', 'view-2');
+        TryInvoke(P, 'Edit', 'edit-2');
+        TryModes(P, 'after edit-2');
+        Observer.Observe('row', P."Line No.".Value());
+        TryClose(P, 'close-2');
+        Observer.Expect('open-1', '[open agr(10000) agr(20000) agr(30000) agr(10000) agr(10000) agcr(10000)]');
+        Observer.Expect('view-1', '[agr(10000) agcr(10000)]');
+        Observer.Expect('edit-1', '[agr(10000) agcr(10000)]');
+        Observer.Expect('close-1', '[close]');
+        Observer.Expect('open-2', '[open agr(10000) agr(20000) agr(30000) agr(10000) agr(10000) agcr(10000) agr(20000) agr(20000) agcr(20000)]');
+        Observer.Expect('view-2', 'Server page is not open. []');
+        Observer.Expect('edit-2', 'Server page is not open. []');
+        Observer.Expect('after edit-2', 'Yes|Yes|No|Yes');
+        Observer.Expect('after edit-2 log', '[]');
+        Observer.Expect('row', '20000');
+        Observer.Expect('close-2', 'ok [close]');
+        Observer.Verify();
+    end;
+
+    // Edit taken on a list open for view, read on the page opened for view again.
+    [Test]
+    procedure View_ReadModes_Close_OpenView_Modes()
+    var
+        P: TestPage "RLS Lines";
+    begin
+        Initialize();
+        P.OpenView();
+        TryModes(P, 'first');
+        P.Close();
+        P.OpenView();
+        TryModes(P, 'reopened');
+        P.Close();
+        Step('log');
+        Observer.Expect('first', 'No|No|Yes|No');
+        Observer.Expect('first log', '[open agr(10000) agr(20000) agr(30000) agr(10000) agr(10000) agcr(10000)]');
+        Observer.Expect('reopened', 'No|No|Yes|No');
+        Observer.Expect('reopened log', '[close open agr(10000) agr(20000) agr(30000) agr(10000) agr(10000) agcr(10000)]');
+        Observer.Expect('log', '[close]');
+        Observer.Verify();
+    end;
 }
