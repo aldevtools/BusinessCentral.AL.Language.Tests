@@ -1743,6 +1743,33 @@ codeunit 77480 "LT EIP Internal Props"
         Observer.Verify();
     end;
 
+    // Collected as a Client error and then set to Internal: raised or collected again it gets the generic text with a new id.
+    [Test]
+    procedure CollectedAsClient_ThenInternal_NewId()
+    var
+        Observer: Codeunit "Probe Observer";
+        Paths: Codeunit "LT EIP Paths";
+        Before: Text;
+        Message: Text;
+    begin
+        Message := Paths.CollectedChanged('collect', 'client first', Before);
+        Observer.Observe('collect', Shape(Message) + ' | ' + Format(IdOf(Message) = IdOf(Before)));
+        Message := Paths.CollectedChanged('testfield', 'client first', Before);
+        Observer.Observe('testfield', Shape(Message) + ' | ' + Format(IdOf(Message) = IdOf(Before)));
+        asserterror Paths.RaiseChanged('end', 'client first');
+        Observer.Observe('end', Shape(GetLastErrorText()) + ' | ' + GetLastErrorCode() + ' | ' + Shape(GetLastErrorText(true)) + ' | ' + Format(IdOf(GetLastErrorText()) = IdOf(Paths.LastBefore())));
+        asserterror Paths.RaiseChanged('testfield end', 'client first');
+        Observer.Observe('testfield end', Shape(GetLastErrorText()) + ' | ' + GetLastErrorCode() + ' | ' + Shape(GetLastErrorText(true)) + ' | ' + Format(IdOf(GetLastErrorText()) = IdOf(Paths.LastBefore())));
+        asserterror Paths.RaiseChanged('raise', 'client first');
+        Observer.Observe('raise', Shape(GetLastErrorText()) + ' | ' + GetLastErrorCode() + ' | ' + Shape(GetLastErrorText(true)) + ' | ' + Format(IdOf(GetLastErrorText()) = IdOf(Paths.LastBefore())));
+        Observer.Expect('collect', 'An error has occurred. If the error persists, please contact your system administrator.\r\nCorrelation ID=hhhhhhhh-hhhh-hhhh-hhhh-hhhhhhhhhhhh | No');
+        Observer.Expect('testfield', 'An error has occurred. If the error persists, please contact your system administrator.\r\nCorrelation ID=hhhhhhhh-hhhh-hhhh-hhhh-hhhhhhhhhhhh | No');
+        Observer.Expect('end', 'An error has occurred. If the error persists, please contact your system administrator.\Correlation ID=hhhhhhhh-hhhh-hhhh-hhhh-hhhhhhhhhhhh | Dialog | [no id] Message not shown because the NavBaseException constructor was used without privacy classification | No');
+        Observer.Expect('testfield end', 'An error has occurred. If the error persists, please contact your system administrator.\Correlation ID=hhhhhhhh-hhhh-hhhh-hhhh-hhhhhhhhhhhh | Dialog | [no id] Message not shown because the NavBaseException constructor was used without privacy classification | No');
+        Observer.Expect('raise', 'An error has occurred. If the error persists, please contact your system administrator.\Correlation ID=hhhhhhhh-hhhh-hhhh-hhhh-hhhhhhhhhhhh | Dialog | [no id] This message had personal data removed. The original may still be in transient telemetry. Find it using the transientTelemetryId. | No');
+        Observer.Verify();
+    end;
+
     var
         InnerCount: Integer;
         InnerLastMessage: Text;
@@ -1916,13 +1943,23 @@ codeunit 77481 "LT EIP Paths"
         exit(BeforeText);
     end;
 
-    // One collected and then changed; 'testfield' is one that TestField collected, which sets its TableId, FieldNo and RecordId.
+    // One collected and then changed; 'client first' was a Client error when it was collected, 'testfield' is one that TestField collected, which sets its TableId, FieldNo and RecordId.
     local procedure Changed(Change: Text) EI: ErrorInfo
     begin
-        if Change = 'testfield' then
-            EI := CollectByTestField(BuildSet(0, true))
-        else
-            EI := Collect(BuildSet(0, true));
+        case Change of
+            'testfield':
+                EI := CollectByTestField(BuildSet(0, true));
+            'client first':
+                begin
+                    EI := BuildSet(0, true);
+                    EI.ErrorType(ErrorType::Client);
+                    EI.Message('client');
+                    EI := Collect(EI);
+                    EI.ErrorType(ErrorType::Internal);
+                end;
+            else
+                EI := Collect(BuildSet(0, true));
+        end;
         BeforeText := EI.Message;
         case Change of
             'message':
