@@ -7,10 +7,12 @@
 // Area: what TestField.AsInteger, AsDecimal, AsBoolean, AsDate, AsTime and AssertEquals answer for a field control in a cuegroup, where
 // Value shows `0` for most types and `999+` for a long Integer (GetFieldByControlId.al, CueTypes_ValueByNameAndById): a field of each type
 // in a plain cuegroup, a Code and an Integer in a wide one, on a Card, a CardPart, a ListPart, a List, a Document and a CardPart shown by
-// a Card, and each type in a wide cuegroup on a Card; a stored row, a row of blank values and no row.
+// a Card, and each type in a wide cuegroup on a Card; a stored row, a row of blank values and no row; on the Card and
+// the List also a filter without a match, a filter over no row and a new row.
 //
 // Left out, because BC then ends the test with an exception no AL code catches (measured on 28.5): AsDateTime of every control, and
-// AssertEquals of a value that is no Text on a Boolean, Date, BigInteger, Time, DateTime, Guid or Duration control (an Integer on a Date,
+// AssertEquals of a value that is no Text on a Boolean, Date, BigInteger, Time, DateTime, Guid or Duration control, or without a row on an
+// Integer, Decimal, Option or Enum control (with a row an Integer on a Date,
 // a Time, a DateTime or a Guid control raises an Evaluate error, which is in the tests).
 // local object: page 97781 holds every type in a cuegroup with CuegroupLayout = Wide, which no shared page has
 page 97781 "LT CTR Wide Cues"
@@ -115,25 +117,8 @@ codeunit 97782 "LT CTR Cue Typed Reads"
     begin
         Initialize(true);
         Pg.OpenView();
-        Assert.AreEqual('0', ReadCard(Pg, 1), 'TextWord');
-        Assert.AreEqual('0', ReadCard(Pg, 2), 'TextNumber');
-        Assert.AreEqual('0', ReadCard(Pg, 3), 'CodeWord');
-        Assert.AreEqual('0', ReadCard(Pg, 4), 'CodeNumber');
-        Assert.AreEqual('5', ReadCard(Pg, 5), 'IntValue');
-        Assert.AreEqual('0', ReadCard(Pg, 6), 'IntZero');
-        Assert.AreEqual('2', ReadCard(Pg, 7), 'DecValue');
-        Assert.AreEqual('1234', ReadCard(Pg, 8), 'DecBig');
-        Assert.AreEqual('0', ReadCard(Pg, 9), 'BoolValue');
-        Assert.AreEqual('0', ReadCard(Pg, 10), 'DayValue');
-        Assert.AreEqual('0', ReadCard(Pg, 11), 'BigValue');
-        Assert.AreEqual('1', ReadCard(Pg, 12), 'OptValue');
-        Assert.AreEqual('0', ReadCard(Pg, 13), 'AtValue');
-        Assert.AreEqual('0', ReadCard(Pg, 14), 'StampValue');
-        Assert.AreEqual('0', ReadCard(Pg, 15), 'GuidValue');
-        Assert.AreEqual('1', ReadCard(Pg, 16), 'KindValue');
-        Assert.AreEqual('0', ReadCard(Pg, 17), 'SpanValue');
-        Assert.AreEqual('0', ReadCard(Pg, 18), 'WideCodeWord');
-        Assert.AreEqual('5', ReadCard(Pg, 19), 'WideIntValue');
+        CheckCard(Pg, 1, 'TextWord|TextNumber|CodeWord|CodeNumber|IntValue|IntZero|DecValue|DecBig|BoolValue|DayValue|BigValue|OptValue|AtValue|StampValue|GuidValue|KindValue|SpanValue|WideCodeWord|WideIntValue',
+            '0|0|0|0|5|0|2|1234|0|0|0|1|0|0|0|1|0|0|5');
         Pg.Close();
     end;
 
@@ -145,25 +130,8 @@ codeunit 97782 "LT CTR Cue Typed Reads"
     begin
         Initialize(true);
         Pg.OpenView();
-        Assert.AreEqual('0', ReadCard(Pg, 20), 'TextWord');
-        Assert.AreEqual('0', ReadCard(Pg, 21), 'TextNumber');
-        Assert.AreEqual('0', ReadCard(Pg, 22), 'CodeWord');
-        Assert.AreEqual('0', ReadCard(Pg, 23), 'CodeNumber');
-        Assert.AreEqual('5', ReadCard(Pg, 24), 'IntValue');
-        Assert.AreEqual('0', ReadCard(Pg, 25), 'IntZero');
-        Assert.AreEqual('1.5', ReadCard(Pg, 26), 'DecValue');
-        Assert.AreEqual('1234.5', ReadCard(Pg, 27), 'DecBig');
-        Assert.AreEqual('0', ReadCard(Pg, 28), 'BoolValue');
-        Assert.AreEqual('0', ReadCard(Pg, 29), 'DayValue');
-        Assert.AreEqual('0', ReadCard(Pg, 30), 'BigValue');
-        Assert.AreEqual('1', ReadCard(Pg, 31), 'OptValue');
-        Assert.AreEqual('0', ReadCard(Pg, 32), 'AtValue');
-        Assert.AreEqual('0', ReadCard(Pg, 33), 'StampValue');
-        Assert.AreEqual('0', ReadCard(Pg, 34), 'GuidValue');
-        Assert.AreEqual('1', ReadCard(Pg, 35), 'KindValue');
-        Assert.AreEqual('0', ReadCard(Pg, 36), 'SpanValue');
-        Assert.AreEqual('0', ReadCard(Pg, 37), 'WideCodeWord');
-        Assert.AreEqual('5', ReadCard(Pg, 38), 'WideIntValue');
+        CheckCard(Pg, 20, 'TextWord|TextNumber|CodeWord|CodeNumber|IntValue|IntZero|DecValue|DecBig|BoolValue|DayValue|BigValue|OptValue|AtValue|StampValue|GuidValue|KindValue|SpanValue|WideCodeWord|WideIntValue',
+            '0|0|0|0|5|0|1.5|1234.5|0|0|0|1|0|0|0|1|0|0|5');
         Pg.Close();
     end;
 
@@ -175,25 +143,26 @@ codeunit 97782 "LT CTR Cue Typed Reads"
     begin
         Initialize(true);
         Pg.OpenView();
-        Assert.AreEqual('error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.', ReadCard(Pg, 39), 'TextWord');
-        Assert.AreEqual('error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.', ReadCard(Pg, 40), 'TextNumber');
-        Assert.AreEqual('error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.', ReadCard(Pg, 41), 'CodeWord');
-        Assert.AreEqual('error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.', ReadCard(Pg, 42), 'CodeNumber');
-        Assert.AreEqual('error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.', ReadCard(Pg, 43), 'IntValue');
-        Assert.AreEqual('error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.', ReadCard(Pg, 44), 'IntZero');
-        Assert.AreEqual('error Argument: Invalid Conversion. Source: Decimal, Destination: NavBoolean.', ReadCard(Pg, 45), 'DecValue');
-        Assert.AreEqual('error Argument: Invalid Conversion. Source: Decimal, Destination: NavBoolean.', ReadCard(Pg, 46), 'DecBig');
-        Assert.AreEqual('error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.', ReadCard(Pg, 47), 'BoolValue');
-        Assert.AreEqual('error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.', ReadCard(Pg, 48), 'DayValue');
-        Assert.AreEqual('error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.', ReadCard(Pg, 49), 'BigValue');
-        Assert.AreEqual('error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.', ReadCard(Pg, 50), 'OptValue');
-        Assert.AreEqual('error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.', ReadCard(Pg, 51), 'AtValue');
-        Assert.AreEqual('error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.', ReadCard(Pg, 52), 'StampValue');
-        Assert.AreEqual('error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.', ReadCard(Pg, 53), 'GuidValue');
-        Assert.AreEqual('error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.', ReadCard(Pg, 54), 'KindValue');
-        Assert.AreEqual('error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.', ReadCard(Pg, 55), 'SpanValue');
-        Assert.AreEqual('error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.', ReadCard(Pg, 56), 'WideCodeWord');
-        Assert.AreEqual('error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.', ReadCard(Pg, 57), 'WideIntValue');
+        CheckCard(Pg, 39, 'TextWord|TextNumber|CodeWord|CodeNumber|IntValue|IntZero|DecValue|DecBig|BoolValue|DayValue|BigValue|OptValue|AtValue|StampValue|GuidValue|KindValue|SpanValue|WideCodeWord|WideIntValue',
+            'error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.|' +
+            'error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.|' +
+            'error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.|' +
+            'error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.|' +
+            'error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.|' +
+            'error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.|' +
+            'error Argument: Invalid Conversion. Source: Decimal, Destination: NavBoolean.|' +
+            'error Argument: Invalid Conversion. Source: Decimal, Destination: NavBoolean.|' +
+            'error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.|' +
+            'error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.|' +
+            'error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.|' +
+            'error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.|' +
+            'error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.|' +
+            'error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.|' +
+            'error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.|' +
+            'error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.|' +
+            'error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.|' +
+            'error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.|' +
+            'error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.');
         Pg.Close();
     end;
 
@@ -205,18 +174,8 @@ codeunit 97782 "LT CTR Cue Typed Reads"
     begin
         Initialize(true);
         Pg.OpenView();
-        Assert.AreEqual('', ReadCard(Pg, 58), 'TextWord');
-        Assert.AreEqual('', ReadCard(Pg, 59), 'TextNumber');
-        Assert.AreEqual('', ReadCard(Pg, 60), 'CodeWord');
-        Assert.AreEqual('', ReadCard(Pg, 61), 'CodeNumber');
-        Assert.AreEqual('', ReadCard(Pg, 62), 'BoolValue');
-        Assert.AreEqual('', ReadCard(Pg, 63), 'DayValue');
-        Assert.AreEqual('', ReadCard(Pg, 64), 'BigValue');
-        Assert.AreEqual('', ReadCard(Pg, 65), 'AtValue');
-        Assert.AreEqual('', ReadCard(Pg, 66), 'StampValue');
-        Assert.AreEqual('', ReadCard(Pg, 67), 'GuidValue');
-        Assert.AreEqual('', ReadCard(Pg, 68), 'SpanValue');
-        Assert.AreEqual('', ReadCard(Pg, 69), 'WideCodeWord');
+        CheckCard(Pg, 58, 'TextWord|TextNumber|CodeWord|CodeNumber|BoolValue|DayValue|BigValue|AtValue|StampValue|GuidValue|SpanValue|WideCodeWord',
+            '');
         Pg.Close();
     end;
 
@@ -228,13 +187,10 @@ codeunit 97782 "LT CTR Cue Typed Reads"
     begin
         Initialize(true);
         Pg.OpenView();
-        Assert.AreEqual('error DateInvalid: The date is not valid.', ReadCard(Pg, 70), 'IntValue');
-        Assert.AreEqual('', ReadCard(Pg, 71), 'IntZero');
-        Assert.AreEqual('error Argument: Invalid Conversion. Source: Decimal, Destination: NavDate.', ReadCard(Pg, 72), 'DecValue');
-        Assert.AreEqual('error Argument: Invalid Conversion. Source: Decimal, Destination: NavDate.', ReadCard(Pg, 73), 'DecBig');
-        Assert.AreEqual('0001-01-02', ReadCard(Pg, 74), 'OptValue');
-        Assert.AreEqual('0001-01-02', ReadCard(Pg, 75), 'KindValue');
-        Assert.AreEqual('error DateInvalid: The date is not valid.', ReadCard(Pg, 76), 'WideIntValue');
+        CheckCard(Pg, 70, 'IntValue|IntZero|DecValue|DecBig|OptValue|KindValue|WideIntValue',
+            'error DateInvalid: The date is not valid.||error Argument: Invalid Conversion. Source: Decimal, Destination: NavDate.|' +
+            'error Argument: Invalid Conversion. Source: Decimal, Destination: NavDate.|0001-01-02|0001-01-02|' +
+            'error DateInvalid: The date is not valid.');
         Pg.Close();
     end;
 
@@ -246,25 +202,8 @@ codeunit 97782 "LT CTR Cue Typed Reads"
     begin
         Initialize(true);
         Pg.OpenView();
-        Assert.AreEqual('', ReadCard(Pg, 77), 'TextWord');
-        Assert.AreEqual('', ReadCard(Pg, 78), 'TextNumber');
-        Assert.AreEqual('', ReadCard(Pg, 79), 'CodeWord');
-        Assert.AreEqual('', ReadCard(Pg, 80), 'CodeNumber');
-        Assert.AreEqual('00:00:00.004', ReadCard(Pg, 81), 'IntValue');
-        Assert.AreEqual('', ReadCard(Pg, 82), 'IntZero');
-        Assert.AreEqual('00:00:00.001', ReadCard(Pg, 83), 'DecValue');
-        Assert.AreEqual('00:00:01.233', ReadCard(Pg, 84), 'DecBig');
-        Assert.AreEqual('', ReadCard(Pg, 85), 'BoolValue');
-        Assert.AreEqual('', ReadCard(Pg, 86), 'DayValue');
-        Assert.AreEqual('', ReadCard(Pg, 87), 'BigValue');
-        Assert.AreEqual('00:00:00', ReadCard(Pg, 88), 'OptValue');
-        Assert.AreEqual('', ReadCard(Pg, 89), 'AtValue');
-        Assert.AreEqual('', ReadCard(Pg, 90), 'StampValue');
-        Assert.AreEqual('', ReadCard(Pg, 91), 'GuidValue');
-        Assert.AreEqual('00:00:00', ReadCard(Pg, 92), 'KindValue');
-        Assert.AreEqual('', ReadCard(Pg, 93), 'SpanValue');
-        Assert.AreEqual('', ReadCard(Pg, 94), 'WideCodeWord');
-        Assert.AreEqual('00:00:00.004', ReadCard(Pg, 95), 'WideIntValue');
+        CheckCard(Pg, 77, 'TextWord|TextNumber|CodeWord|CodeNumber|IntValue|IntZero|DecValue|DecBig|BoolValue|DayValue|BigValue|OptValue|AtValue|StampValue|GuidValue|KindValue|SpanValue|WideCodeWord|WideIntValue',
+            '||||00:00:00.004||00:00:00.001|00:00:01.233||||00:00:00||||00:00:00|||00:00:00.004');
         Pg.Close();
     end;
 
@@ -276,10 +215,9 @@ codeunit 97782 "LT CTR Cue Typed Reads"
     begin
         Initialize(true);
         Pg.OpenView();
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueTextWord Expected = ''Alpha'', Actual = ''0''', ReadCard(Pg, 96), 'stored');
-        Assert.AreEqual('equal', ReadCard(Pg, 97), 'zero');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueTextWord Expected = '''', Actual = ''0''', ReadCard(Pg, 98), 'blank');
-        Assert.AreEqual('equal', ReadCard(Pg, 99), 'int');
+        CheckCard(Pg, 96, 'stored|zero|blank|int',
+            'error TestAssertEquals: AssertEquals for Field: CueTextWord Expected = ''Alpha'', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueTextWord Expected = '''', Actual = ''0''|equal');
         Pg.Close();
     end;
 
@@ -291,9 +229,9 @@ codeunit 97782 "LT CTR Cue Typed Reads"
     begin
         Initialize(true);
         Pg.OpenView();
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueTextNumber Expected = ''42'', Actual = ''0''', ReadCard(Pg, 100), 'stored');
-        Assert.AreEqual('equal', ReadCard(Pg, 101), 'zero');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueTextNumber Expected = ''42'', Actual = ''0''', ReadCard(Pg, 102), 'int');
+        CheckCard(Pg, 100, 'stored|zero|int',
+            'error TestAssertEquals: AssertEquals for Field: CueTextNumber Expected = ''42'', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueTextNumber Expected = ''42'', Actual = ''0''');
         Pg.Close();
     end;
 
@@ -305,9 +243,8 @@ codeunit 97782 "LT CTR Cue Typed Reads"
     begin
         Initialize(true);
         Pg.OpenView();
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueCodeWord Expected = ''R1'', Actual = ''0''', ReadCard(Pg, 103), 'stored');
-        Assert.AreEqual('equal', ReadCard(Pg, 104), 'zero');
-        Assert.AreEqual('equal', ReadCard(Pg, 105), 'int');
+        CheckCard(Pg, 103, 'stored|zero|int',
+            'error TestAssertEquals: AssertEquals for Field: CueCodeWord Expected = ''R1'', Actual = ''0''|equal|equal');
         Pg.Close();
     end;
 
@@ -319,9 +256,9 @@ codeunit 97782 "LT CTR Cue Typed Reads"
     begin
         Initialize(true);
         Pg.OpenView();
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueCodeNumber Expected = ''7'', Actual = ''0''', ReadCard(Pg, 106), 'stored');
-        Assert.AreEqual('equal', ReadCard(Pg, 107), 'zero');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueCodeNumber Expected = ''7'', Actual = ''0''', ReadCard(Pg, 108), 'int');
+        CheckCard(Pg, 106, 'stored|zero|int',
+            'error TestAssertEquals: AssertEquals for Field: CueCodeNumber Expected = ''7'', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueCodeNumber Expected = ''7'', Actual = ''0''');
         Pg.Close();
     end;
 
@@ -333,11 +270,9 @@ codeunit 97782 "LT CTR Cue Typed Reads"
     begin
         Initialize(true);
         Pg.OpenView();
-        Assert.AreEqual('equal', ReadCard(Pg, 109), 'stored');
-        Assert.AreEqual('equal', ReadCard(Pg, 110), 'text');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueIntValue Expected = ''6'', Actual = ''5''', ReadCard(Pg, 111), 'other');
-        Assert.AreEqual('equal', ReadCard(Pg, 112), 'decimal');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueIntValue Expected = ''6'', Actual = ''5''', ReadCard(Pg, 113), 'textother');
+        CheckCard(Pg, 109, 'stored|text|other|decimal|textother',
+            'equal|equal|error TestAssertEquals: AssertEquals for Field: CueIntValue Expected = ''6'', Actual = ''5''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueIntValue Expected = ''6'', Actual = ''5''');
         Pg.Close();
     end;
 
@@ -349,9 +284,8 @@ codeunit 97782 "LT CTR Cue Typed Reads"
     begin
         Initialize(true);
         Pg.OpenView();
-        Assert.AreEqual('equal', ReadCard(Pg, 114), 'stored');
-        Assert.AreEqual('equal', ReadCard(Pg, 115), 'text');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueIntZero Expected = '''', Actual = ''0''', ReadCard(Pg, 116), 'blank');
+        CheckCard(Pg, 114, 'stored|text|blank',
+            'equal|equal|error TestAssertEquals: AssertEquals for Field: CueIntZero Expected = '''', Actual = ''0''');
         Pg.Close();
     end;
 
@@ -363,11 +297,10 @@ codeunit 97782 "LT CTR Cue Typed Reads"
     begin
         Initialize(true);
         Pg.OpenView();
-        Assert.AreEqual('equal', ReadCard(Pg, 117), 'stored');
-        Assert.AreEqual('equal', ReadCard(Pg, 118), 'text');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueDecValue Expected = ''1.5'', Actual = ''1.50''', ReadCard(Pg, 119), 'short');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueDecValue Expected = ''2.00'', Actual = ''1.50''', ReadCard(Pg, 120), 'other');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueDecValue Expected = ''1.00'', Actual = ''1.50''', ReadCard(Pg, 121), 'int');
+        CheckCard(Pg, 117, 'stored|text|short|other|int',
+            'equal|equal|error TestAssertEquals: AssertEquals for Field: CueDecValue Expected = ''1.5'', Actual = ''1.50''|' +
+            'error TestAssertEquals: AssertEquals for Field: CueDecValue Expected = ''2.00'', Actual = ''1.50''|' +
+            'error TestAssertEquals: AssertEquals for Field: CueDecValue Expected = ''1.00'', Actual = ''1.50''');
         Pg.Close();
     end;
 
@@ -379,9 +312,8 @@ codeunit 97782 "LT CTR Cue Typed Reads"
     begin
         Initialize(true);
         Pg.OpenView();
-        Assert.AreEqual('equal', ReadCard(Pg, 122), 'stored');
-        Assert.AreEqual('equal', ReadCard(Pg, 123), 'text');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueDecBig Expected = ''1234.5'', Actual = ''1,234.50''', ReadCard(Pg, 124), 'plain');
+        CheckCard(Pg, 122, 'stored|text|plain',
+            'equal|equal|error TestAssertEquals: AssertEquals for Field: CueDecBig Expected = ''1234.5'', Actual = ''1,234.50''');
         Pg.Close();
     end;
 
@@ -393,8 +325,8 @@ codeunit 97782 "LT CTR Cue Typed Reads"
     begin
         Initialize(true);
         Pg.OpenView();
-        Assert.AreEqual('equal', ReadCard(Pg, 125), 'zero');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueBoolValue Expected = ''Yes'', Actual = ''0''', ReadCard(Pg, 126), 'text');
+        CheckCard(Pg, 125, 'zero|text',
+            'equal|error TestAssertEquals: AssertEquals for Field: CueBoolValue Expected = ''Yes'', Actual = ''0''');
         Pg.Close();
     end;
 
@@ -406,8 +338,8 @@ codeunit 97782 "LT CTR Cue Typed Reads"
     begin
         Initialize(true);
         Pg.OpenView();
-        Assert.AreEqual('equal', ReadCard(Pg, 127), 'zero');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueDayValue Expected = ''03/03/26'', Actual = ''0''', ReadCard(Pg, 128), 'text');
+        CheckCard(Pg, 127, 'zero|text',
+            'equal|error TestAssertEquals: AssertEquals for Field: CueDayValue Expected = ''03/03/26'', Actual = ''0''');
         Pg.Close();
     end;
 
@@ -419,8 +351,8 @@ codeunit 97782 "LT CTR Cue Typed Reads"
     begin
         Initialize(true);
         Pg.OpenView();
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueBigValue Expected = ''77'', Actual = ''0''', ReadCard(Pg, 129), 'text');
-        Assert.AreEqual('equal', ReadCard(Pg, 130), 'zero');
+        CheckCard(Pg, 129, 'text|zero',
+            'error TestAssertEquals: AssertEquals for Field: CueBigValue Expected = ''77'', Actual = ''0''|equal');
         Pg.Close();
     end;
 
@@ -432,10 +364,9 @@ codeunit 97782 "LT CTR Cue Typed Reads"
     begin
         Initialize(true);
         Pg.OpenView();
-        Assert.AreEqual('equal', ReadCard(Pg, 131), 'stored');
-        Assert.AreEqual('equal', ReadCard(Pg, 132), 'text');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueOptValue Expected = ''Beta'', Actual = ''1''', ReadCard(Pg, 133), 'name');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueOptValue Expected = ''2'', Actual = ''1''', ReadCard(Pg, 134), 'other');
+        CheckCard(Pg, 131, 'stored|text|name|other',
+            'equal|equal|error TestAssertEquals: AssertEquals for Field: CueOptValue Expected = ''Beta'', Actual = ''1''|' +
+            'error TestAssertEquals: AssertEquals for Field: CueOptValue Expected = ''2'', Actual = ''1''');
         Pg.Close();
     end;
 
@@ -447,8 +378,8 @@ codeunit 97782 "LT CTR Cue Typed Reads"
     begin
         Initialize(true);
         Pg.OpenView();
-        Assert.AreEqual('equal', ReadCard(Pg, 135), 'zero');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueAtValue Expected = ''10:30:00 AM'', Actual = ''0''', ReadCard(Pg, 136), 'text');
+        CheckCard(Pg, 135, 'zero|text',
+            'equal|error TestAssertEquals: AssertEquals for Field: CueAtValue Expected = ''10:30:00 AM'', Actual = ''0''');
         Pg.Close();
     end;
 
@@ -460,8 +391,8 @@ codeunit 97782 "LT CTR Cue Typed Reads"
     begin
         Initialize(true);
         Pg.OpenView();
-        Assert.AreEqual('equal', ReadCard(Pg, 137), 'zero');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueStampValue Expected = ''03/03/26 10:30 AM'', Actual = ''0''', ReadCard(Pg, 138), 'text');
+        CheckCard(Pg, 137, 'zero|text',
+            'equal|error TestAssertEquals: AssertEquals for Field: CueStampValue Expected = ''03/03/26 10:30 AM'', Actual = ''0''');
         Pg.Close();
     end;
 
@@ -473,8 +404,9 @@ codeunit 97782 "LT CTR Cue Typed Reads"
     begin
         Initialize(true);
         Pg.OpenView();
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueGuidValue Expected = ''{0F2E7C52-6E0B-4F51-9C3A-1B2C3D4E5F60}'', Actual = ''0''', ReadCard(Pg, 139), 'text');
-        Assert.AreEqual('equal', ReadCard(Pg, 140), 'zero');
+        CheckCard(Pg, 139, 'text|zero',
+            'error TestAssertEquals: AssertEquals for Field: CueGuidValue Expected = ''{0F2E7C52-6E0B-4F51-9C3A-1B2C3D4E5F60}'', Actual = ''0''|' +
+            'equal');
         Pg.Close();
     end;
 
@@ -486,11 +418,9 @@ codeunit 97782 "LT CTR Cue Typed Reads"
     begin
         Initialize(true);
         Pg.OpenView();
-        Assert.AreEqual('equal', ReadCard(Pg, 141), 'stored');
-        Assert.AreEqual('equal', ReadCard(Pg, 142), 'ordinal');
-        Assert.AreEqual('equal', ReadCard(Pg, 143), 'text');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueKindValue Expected = ''Beta'', Actual = ''1''', ReadCard(Pg, 144), 'name');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueKindValue Expected = ''2'', Actual = ''1''', ReadCard(Pg, 145), 'other');
+        CheckCard(Pg, 141, 'stored|ordinal|text|name|other',
+            'equal|equal|equal|error TestAssertEquals: AssertEquals for Field: CueKindValue Expected = ''Beta'', Actual = ''1''|' +
+            'error TestAssertEquals: AssertEquals for Field: CueKindValue Expected = ''2'', Actual = ''1''');
         Pg.Close();
     end;
 
@@ -502,8 +432,8 @@ codeunit 97782 "LT CTR Cue Typed Reads"
     begin
         Initialize(true);
         Pg.OpenView();
-        Assert.AreEqual('equal', ReadCard(Pg, 146), 'zero');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueSpanValue Expected = ''1 minute 30 seconds'', Actual = ''0''', ReadCard(Pg, 147), 'text');
+        CheckCard(Pg, 146, 'zero|text',
+            'equal|error TestAssertEquals: AssertEquals for Field: CueSpanValue Expected = ''1 minute 30 seconds'', Actual = ''0''');
         Pg.Close();
     end;
 
@@ -515,9 +445,8 @@ codeunit 97782 "LT CTR Cue Typed Reads"
     begin
         Initialize(true);
         Pg.OpenView();
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: WideCodeWord Expected = ''R1'', Actual = ''0''', ReadCard(Pg, 148), 'stored');
-        Assert.AreEqual('equal', ReadCard(Pg, 149), 'zero');
-        Assert.AreEqual('equal', ReadCard(Pg, 150), 'int');
+        CheckCard(Pg, 148, 'stored|zero|int',
+            'error TestAssertEquals: AssertEquals for Field: WideCodeWord Expected = ''R1'', Actual = ''0''|equal|equal');
         Pg.Close();
     end;
 
@@ -529,9 +458,8 @@ codeunit 97782 "LT CTR Cue Typed Reads"
     begin
         Initialize(true);
         Pg.OpenView();
-        Assert.AreEqual('equal', ReadCard(Pg, 151), 'stored');
-        Assert.AreEqual('equal', ReadCard(Pg, 152), 'text');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: WideIntValue Expected = ''6'', Actual = ''5''', ReadCard(Pg, 153), 'other');
+        CheckCard(Pg, 151, 'stored|text|other',
+            'equal|equal|error TestAssertEquals: AssertEquals for Field: WideIntValue Expected = ''6'', Actual = ''5''');
         Pg.Close();
     end;
 
@@ -543,14 +471,12 @@ codeunit 97782 "LT CTR Cue Typed Reads"
     begin
         Initialize(true);
         Pg.OpenView();
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueTextWord Expected = ''Yes'', Actual = ''0''', ReadCard(Pg, 154), 'BooleanOnText');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueCodeWord Expected = ''YES'', Actual = ''0''', ReadCard(Pg, 155), 'BooleanOnCode');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueTextWord Expected = ''03/03/26'', Actual = ''0''', ReadCard(Pg, 156), 'DateOnText');
-        Assert.AreEqual('equal', ReadCard(Pg, 157), 'BigIntegerOnInteger');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueTextWord Expected = ''1.5'', Actual = ''0''', ReadCard(Pg, 158), 'DecimalOnText');
-        Assert.AreEqual('equal', ReadCard(Pg, 159), 'ZeroDecimalOnCode');
-        Assert.AreEqual('equal', ReadCard(Pg, 160), 'OptionOnOption');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueOptValue Expected = ''0'', Actual = ''1''', ReadCard(Pg, 161), 'OtherOptionOnOption');
+        CheckCard(Pg, 154, 'BooleanOnText|BooleanOnCode|DateOnText|BigIntegerOnInteger|DecimalOnText|ZeroDecimalOnCode|OptionOnOption|OtherOptionOnOption',
+            'error TestAssertEquals: AssertEquals for Field: CueTextWord Expected = ''Yes'', Actual = ''0''|' +
+            'error TestAssertEquals: AssertEquals for Field: CueCodeWord Expected = ''YES'', Actual = ''0''|' +
+            'error TestAssertEquals: AssertEquals for Field: CueTextWord Expected = ''03/03/26'', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueTextWord Expected = ''1.5'', Actual = ''0''|equal|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueOptValue Expected = ''0'', Actual = ''1''');
         Pg.Close();
     end;
 
@@ -562,7 +488,8 @@ codeunit 97782 "LT CTR Cue Typed Reads"
     begin
         Initialize(true);
         Pg.OpenView();
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueTextWord Expected = ''Alpha'', Actual = ''0''', ReadCard(Pg, 162), 'EnumOnText');
+        CheckCard(Pg, 162, 'EnumOnText',
+            'error TestAssertEquals: AssertEquals for Field: CueTextWord Expected = ''Alpha'', Actual = ''0''');
         Pg.Close();
     end;
 
@@ -574,10 +501,10 @@ codeunit 97782 "LT CTR Cue Typed Reads"
     begin
         Initialize(true);
         Pg.OpenView();
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueIntValue Expected = ''1'', Actual = ''5''', ReadCard(Pg, 163), 'BooleanOnInteger');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueDecValue Expected = ''1.00'', Actual = ''1.50''', ReadCard(Pg, 164), 'BooleanOnDecimal');
-        Assert.AreEqual('equal', ReadCard(Pg, 165), 'BooleanOnOption');
-        Assert.AreEqual('error ConversionCast: Overflow under conversion of Microsoft.Dynamics.Nav.Runtime.Decimal18 value 5.5 to System.Int32.', ReadCard(Pg, 166), 'DecimalOnInteger');
+        CheckCard(Pg, 163, 'BooleanOnInteger|BooleanOnDecimal|BooleanOnOption|DecimalOnInteger',
+            'error TestAssertEquals: AssertEquals for Field: CueIntValue Expected = ''1'', Actual = ''5''|' +
+            'error TestAssertEquals: AssertEquals for Field: CueDecValue Expected = ''1.00'', Actual = ''1.50''|equal|' +
+            'error ConversionCast: Overflow under conversion of Microsoft.Dynamics.Nav.Runtime.Decimal18 value 5.5 to System.Int32.');
         Pg.Close();
     end;
 
@@ -589,10 +516,11 @@ codeunit 97782 "LT CTR Cue Typed Reads"
     begin
         Initialize(true);
         Pg.OpenView();
-        Assert.AreEqual('error Evaluate:Conversion: The format of the Date ''0'' does not match your device''s date settings.\\Make sure that the day, month, and year are in the correct order and use the correct separator (such as - or /). Alternatively, you can always use the format ''yyyy-mm-dd''.', ReadCard(Pg, 167), 'DayValue');
-        Assert.AreEqual('error Evaluate:Conversion: The value "0" can''t be evaluated into type Time.', ReadCard(Pg, 168), 'AtValue');
-        Assert.AreEqual('error Evaluate:Conversion: The value "0" can''t be evaluated into type DateTime.', ReadCard(Pg, 169), 'StampValue');
-        Assert.AreEqual('error Evaluate:Argument: The value "0" can''t be evaluated into type GUID.', ReadCard(Pg, 170), 'GuidValue');
+        CheckCard(Pg, 167, 'DayValue|AtValue|StampValue|GuidValue',
+            'error Evaluate:Conversion: The format of the Date ''0'' does not match your device''s date settings.\\Make sure that the day, month, and year are in the correct order and use the correct separator (such as - or /). Alternatively, you can always use the format ''yyyy-mm-dd''.|' +
+            'error Evaluate:Conversion: The value "0" can''t be evaluated into type Time.|' +
+            'error Evaluate:Conversion: The value "0" can''t be evaluated into type DateTime.|' +
+            'error Evaluate:Argument: The value "0" can''t be evaluated into type GUID.');
         Pg.Close();
     end;
 
@@ -605,15 +533,10 @@ codeunit 97782 "LT CTR Cue Typed Reads"
         Initialize(true);
         StoreLongIntegers();
         Pg.OpenView();
-        Assert.AreEqual('1000', ReadCard(Pg, 171), 'IntValueAsInteger');
-        Assert.AreEqual('1000', ReadCard(Pg, 172), 'IntValueAsDecimal');
-        Assert.AreEqual('error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.', ReadCard(Pg, 173), 'IntValueAsBoolean');
-        Assert.AreEqual('-100', ReadCard(Pg, 174), 'IntZeroAsInteger');
-        Assert.AreEqual('-100', ReadCard(Pg, 175), 'IntZeroAsDecimal');
-        Assert.AreEqual('error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.', ReadCard(Pg, 176), 'IntZeroAsBoolean');
-        Assert.AreEqual('1000', ReadCard(Pg, 177), 'WideIntValueAsInteger');
-        Assert.AreEqual('1000', ReadCard(Pg, 178), 'WideIntValueAsDecimal');
-        Assert.AreEqual('error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.', ReadCard(Pg, 179), 'WideIntValueAsBoolean');
+        CheckCard(Pg, 171, 'IntValueAsInteger|IntValueAsDecimal|IntValueAsBoolean|IntZeroAsInteger|IntZeroAsDecimal|IntZeroAsBoolean|WideIntValueAsInteger|WideIntValueAsDecimal|WideIntValueAsBoolean',
+            '1000|1000|error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.|-100|-100|' +
+            'error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.|1000|1000|' +
+            'error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.');
         Pg.Close();
     end;
 
@@ -626,9 +549,8 @@ codeunit 97782 "LT CTR Cue Typed Reads"
         Initialize(true);
         StoreLongIntegers();
         Pg.OpenView();
-        Assert.AreEqual('0001-05-14', ReadCard(Pg, 180), 'IntValue');
-        Assert.AreEqual('error DateInvalid: The date is not valid.', ReadCard(Pg, 181), 'IntZero');
-        Assert.AreEqual('0001-05-14', ReadCard(Pg, 182), 'WideIntValue');
+        CheckCard(Pg, 180, 'IntValue|IntZero|WideIntValue',
+            '0001-05-14|error DateInvalid: The date is not valid.|0001-05-14');
         Pg.Close();
     end;
 
@@ -641,15 +563,13 @@ codeunit 97782 "LT CTR Cue Typed Reads"
         Initialize(true);
         StoreLongIntegers();
         Pg.OpenView();
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueIntValue Expected = ''1000'', Actual = ''999+''', ReadCard(Pg, 183), 'IntValueStored');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueIntValue Expected = ''1000'', Actual = ''999+''', ReadCard(Pg, 184), 'IntValueStoredText');
-        Assert.AreEqual('equal', ReadCard(Pg, 185), 'IntValueShown');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueIntZero Expected = ''-100'', Actual = ''999+''', ReadCard(Pg, 186), 'IntZeroStored');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueIntZero Expected = ''-100'', Actual = ''999+''', ReadCard(Pg, 187), 'IntZeroStoredText');
-        Assert.AreEqual('equal', ReadCard(Pg, 188), 'IntZeroShown');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: WideIntValue Expected = ''1000'', Actual = ''999+''', ReadCard(Pg, 189), 'WideIntValueStored');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: WideIntValue Expected = ''1000'', Actual = ''999+''', ReadCard(Pg, 190), 'WideIntValueStoredText');
-        Assert.AreEqual('equal', ReadCard(Pg, 191), 'WideIntValueShown');
+        CheckCard(Pg, 183, 'IntValueStored|IntValueStoredText|IntValueShown|IntZeroStored|IntZeroStoredText|IntZeroShown|WideIntValueStored|WideIntValueStoredText|WideIntValueShown',
+            'error TestAssertEquals: AssertEquals for Field: CueIntValue Expected = ''1000'', Actual = ''999+''|' +
+            'error TestAssertEquals: AssertEquals for Field: CueIntValue Expected = ''1000'', Actual = ''999+''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueIntZero Expected = ''-100'', Actual = ''999+''|' +
+            'error TestAssertEquals: AssertEquals for Field: CueIntZero Expected = ''-100'', Actual = ''999+''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: WideIntValue Expected = ''1000'', Actual = ''999+''|' +
+            'error TestAssertEquals: AssertEquals for Field: WideIntValue Expected = ''1000'', Actual = ''999+''|equal');
         Pg.Close();
     end;
 
@@ -661,25 +581,8 @@ codeunit 97782 "LT CTR Cue Typed Reads"
     begin
         Initialize(false);
         Pg.OpenView();
-        Assert.AreEqual('0', ReadCard(Pg, 192), 'TextWordValue');
-        Assert.AreEqual('0', ReadCard(Pg, 193), 'TextNumberValue');
-        Assert.AreEqual('0', ReadCard(Pg, 194), 'CodeWordValue');
-        Assert.AreEqual('0', ReadCard(Pg, 195), 'CodeNumberValue');
-        Assert.AreEqual('0', ReadCard(Pg, 196), 'IntValueValue');
-        Assert.AreEqual('0', ReadCard(Pg, 197), 'IntZeroValue');
-        Assert.AreEqual('0.00', ReadCard(Pg, 198), 'DecValueValue');
-        Assert.AreEqual('0.00', ReadCard(Pg, 199), 'DecBigValue');
-        Assert.AreEqual('0', ReadCard(Pg, 200), 'BoolValueValue');
-        Assert.AreEqual('0', ReadCard(Pg, 201), 'DayValueValue');
-        Assert.AreEqual('0', ReadCard(Pg, 202), 'BigValueValue');
-        Assert.AreEqual('0', ReadCard(Pg, 203), 'OptValueValue');
-        Assert.AreEqual('0', ReadCard(Pg, 204), 'AtValueValue');
-        Assert.AreEqual('0', ReadCard(Pg, 205), 'StampValueValue');
-        Assert.AreEqual('0', ReadCard(Pg, 206), 'GuidValueValue');
-        Assert.AreEqual('0', ReadCard(Pg, 207), 'KindValueValue');
-        Assert.AreEqual('0', ReadCard(Pg, 208), 'SpanValueValue');
-        Assert.AreEqual('0', ReadCard(Pg, 209), 'WideCodeWordValue');
-        Assert.AreEqual('0', ReadCard(Pg, 210), 'WideIntValueValue');
+        CheckCard(Pg, 192, 'TextWordValue|TextNumberValue|CodeWordValue|CodeNumberValue|IntValueValue|IntZeroValue|DecValueValue|DecBigValue|BoolValueValue|DayValueValue|BigValueValue|OptValueValue|AtValueValue|StampValueValue|GuidValueValue|KindValueValue|SpanValueValue|WideCodeWordValue|WideIntValueValue',
+            '0|0|0|0|0|0|0.00|0.00|0|0|0|0|0|0|0|0|0|0|0');
         Pg.Close();
     end;
 
@@ -691,25 +594,8 @@ codeunit 97782 "LT CTR Cue Typed Reads"
     begin
         Initialize(false);
         Pg.OpenView();
-        Assert.AreEqual('0', ReadCard(Pg, 211), 'TextWord');
-        Assert.AreEqual('0', ReadCard(Pg, 212), 'TextNumber');
-        Assert.AreEqual('0', ReadCard(Pg, 213), 'CodeWord');
-        Assert.AreEqual('0', ReadCard(Pg, 214), 'CodeNumber');
-        Assert.AreEqual('0', ReadCard(Pg, 215), 'IntValue');
-        Assert.AreEqual('0', ReadCard(Pg, 216), 'IntZero');
-        Assert.AreEqual('0', ReadCard(Pg, 217), 'DecValue');
-        Assert.AreEqual('0', ReadCard(Pg, 218), 'DecBig');
-        Assert.AreEqual('0', ReadCard(Pg, 219), 'BoolValue');
-        Assert.AreEqual('0', ReadCard(Pg, 220), 'DayValue');
-        Assert.AreEqual('0', ReadCard(Pg, 221), 'BigValue');
-        Assert.AreEqual('0', ReadCard(Pg, 222), 'OptValue');
-        Assert.AreEqual('0', ReadCard(Pg, 223), 'AtValue');
-        Assert.AreEqual('0', ReadCard(Pg, 224), 'StampValue');
-        Assert.AreEqual('0', ReadCard(Pg, 225), 'GuidValue');
-        Assert.AreEqual('0', ReadCard(Pg, 226), 'KindValue');
-        Assert.AreEqual('0', ReadCard(Pg, 227), 'SpanValue');
-        Assert.AreEqual('0', ReadCard(Pg, 228), 'WideCodeWord');
-        Assert.AreEqual('0', ReadCard(Pg, 229), 'WideIntValue');
+        CheckCard(Pg, 211, 'TextWord|TextNumber|CodeWord|CodeNumber|IntValue|IntZero|DecValue|DecBig|BoolValue|DayValue|BigValue|OptValue|AtValue|StampValue|GuidValue|KindValue|SpanValue|WideCodeWord|WideIntValue',
+            '0');
         Pg.Close();
     end;
 
@@ -721,44 +607,28 @@ codeunit 97782 "LT CTR Cue Typed Reads"
     begin
         Initialize(false);
         Pg.OpenView();
-        Assert.AreEqual('equal', ReadCard(Pg, 230), 'TextWordZero');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueTextWord Expected = '''', Actual = ''0''', ReadCard(Pg, 231), 'TextWordBlank');
-        Assert.AreEqual('equal', ReadCard(Pg, 232), 'TextNumberZero');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueTextNumber Expected = '''', Actual = ''0''', ReadCard(Pg, 233), 'TextNumberBlank');
-        Assert.AreEqual('equal', ReadCard(Pg, 234), 'CodeWordZero');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueCodeWord Expected = '''', Actual = ''0''', ReadCard(Pg, 235), 'CodeWordBlank');
-        Assert.AreEqual('equal', ReadCard(Pg, 236), 'CodeNumberZero');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueCodeNumber Expected = '''', Actual = ''0''', ReadCard(Pg, 237), 'CodeNumberBlank');
-        Assert.AreEqual('equal', ReadCard(Pg, 238), 'IntValueZero');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueIntValue Expected = '''', Actual = ''0''', ReadCard(Pg, 239), 'IntValueBlank');
-        Assert.AreEqual('equal', ReadCard(Pg, 240), 'IntZeroZero');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueIntZero Expected = '''', Actual = ''0''', ReadCard(Pg, 241), 'IntZeroBlank');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueDecValue Expected = ''0'', Actual = ''0.00''', ReadCard(Pg, 242), 'DecValueZero');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueDecValue Expected = '''', Actual = ''0.00''', ReadCard(Pg, 243), 'DecValueBlank');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueDecBig Expected = ''0'', Actual = ''0.00''', ReadCard(Pg, 244), 'DecBigZero');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueDecBig Expected = '''', Actual = ''0.00''', ReadCard(Pg, 245), 'DecBigBlank');
-        Assert.AreEqual('equal', ReadCard(Pg, 246), 'BoolValueZero');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueBoolValue Expected = '''', Actual = ''0''', ReadCard(Pg, 247), 'BoolValueBlank');
-        Assert.AreEqual('equal', ReadCard(Pg, 248), 'DayValueZero');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueDayValue Expected = '''', Actual = ''0''', ReadCard(Pg, 249), 'DayValueBlank');
-        Assert.AreEqual('equal', ReadCard(Pg, 250), 'BigValueZero');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueBigValue Expected = '''', Actual = ''0''', ReadCard(Pg, 251), 'BigValueBlank');
-        Assert.AreEqual('equal', ReadCard(Pg, 252), 'OptValueZero');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueOptValue Expected = '''', Actual = ''0''', ReadCard(Pg, 253), 'OptValueBlank');
-        Assert.AreEqual('equal', ReadCard(Pg, 254), 'AtValueZero');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueAtValue Expected = '''', Actual = ''0''', ReadCard(Pg, 255), 'AtValueBlank');
-        Assert.AreEqual('equal', ReadCard(Pg, 256), 'StampValueZero');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueStampValue Expected = '''', Actual = ''0''', ReadCard(Pg, 257), 'StampValueBlank');
-        Assert.AreEqual('equal', ReadCard(Pg, 258), 'GuidValueZero');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueGuidValue Expected = '''', Actual = ''0''', ReadCard(Pg, 259), 'GuidValueBlank');
-        Assert.AreEqual('equal', ReadCard(Pg, 260), 'KindValueZero');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueKindValue Expected = '''', Actual = ''0''', ReadCard(Pg, 261), 'KindValueBlank');
-        Assert.AreEqual('equal', ReadCard(Pg, 262), 'SpanValueZero');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueSpanValue Expected = '''', Actual = ''0''', ReadCard(Pg, 263), 'SpanValueBlank');
-        Assert.AreEqual('equal', ReadCard(Pg, 264), 'WideCodeWordZero');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: WideCodeWord Expected = '''', Actual = ''0''', ReadCard(Pg, 265), 'WideCodeWordBlank');
-        Assert.AreEqual('equal', ReadCard(Pg, 266), 'WideIntValueZero');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: WideIntValue Expected = '''', Actual = ''0''', ReadCard(Pg, 267), 'WideIntValueBlank');
+        CheckCard(Pg, 230, 'TextWordZero|TextWordBlank|TextNumberZero|TextNumberBlank|CodeWordZero|CodeWordBlank|CodeNumberZero|CodeNumberBlank|IntValueZero|IntValueBlank|IntZeroZero|IntZeroBlank|DecValueZero|DecValueBlank|DecBigZero|DecBigBlank|BoolValueZero|BoolValueBlank|DayValueZero|DayValueBlank|BigValueZero|BigValueBlank|OptValueZero|OptValueBlank|AtValueZero|AtValueBlank|StampValueZero|StampValueBlank|GuidValueZero|GuidValueBlank|KindValueZero|KindValueBlank|SpanValueZero|SpanValueBlank|WideCodeWordZero|WideCodeWordBlank|WideIntValueZero|WideIntValueBlank',
+            'equal|error TestAssertEquals: AssertEquals for Field: CueTextWord Expected = '''', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueTextNumber Expected = '''', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueCodeWord Expected = '''', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueCodeNumber Expected = '''', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueIntValue Expected = '''', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueIntZero Expected = '''', Actual = ''0''|' +
+            'error TestAssertEquals: AssertEquals for Field: CueDecValue Expected = ''0'', Actual = ''0.00''|' +
+            'error TestAssertEquals: AssertEquals for Field: CueDecValue Expected = '''', Actual = ''0.00''|' +
+            'error TestAssertEquals: AssertEquals for Field: CueDecBig Expected = ''0'', Actual = ''0.00''|' +
+            'error TestAssertEquals: AssertEquals for Field: CueDecBig Expected = '''', Actual = ''0.00''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueBoolValue Expected = '''', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueDayValue Expected = '''', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueBigValue Expected = '''', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueOptValue Expected = '''', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueAtValue Expected = '''', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueStampValue Expected = '''', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueGuidValue Expected = '''', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueKindValue Expected = '''', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueSpanValue Expected = '''', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: WideCodeWord Expected = '''', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: WideIntValue Expected = '''', Actual = ''0''');
         Pg.Close();
     end;
 
@@ -771,25 +641,8 @@ codeunit 97782 "LT CTR Cue Typed Reads"
         Initialize(true);
         DeleteRow();
         Pg.OpenView();
-        Assert.AreEqual('0', ReadCard(Pg, 268), 'TextWordValue');
-        Assert.AreEqual('0', ReadCard(Pg, 269), 'TextNumberValue');
-        Assert.AreEqual('0', ReadCard(Pg, 270), 'CodeWordValue');
-        Assert.AreEqual('0', ReadCard(Pg, 271), 'CodeNumberValue');
-        Assert.AreEqual('0', ReadCard(Pg, 272), 'IntValueValue');
-        Assert.AreEqual('0', ReadCard(Pg, 273), 'IntZeroValue');
-        Assert.AreEqual('0', ReadCard(Pg, 274), 'DecValueValue');
-        Assert.AreEqual('0', ReadCard(Pg, 275), 'DecBigValue');
-        Assert.AreEqual('0', ReadCard(Pg, 276), 'BoolValueValue');
-        Assert.AreEqual('0', ReadCard(Pg, 277), 'DayValueValue');
-        Assert.AreEqual('0', ReadCard(Pg, 278), 'BigValueValue');
-        Assert.AreEqual('0', ReadCard(Pg, 279), 'OptValueValue');
-        Assert.AreEqual('0', ReadCard(Pg, 280), 'AtValueValue');
-        Assert.AreEqual('0', ReadCard(Pg, 281), 'StampValueValue');
-        Assert.AreEqual('0', ReadCard(Pg, 282), 'GuidValueValue');
-        Assert.AreEqual('0', ReadCard(Pg, 283), 'KindValueValue');
-        Assert.AreEqual('0', ReadCard(Pg, 284), 'SpanValueValue');
-        Assert.AreEqual('0', ReadCard(Pg, 285), 'WideCodeWordValue');
-        Assert.AreEqual('0', ReadCard(Pg, 286), 'WideIntValueValue');
+        CheckCard(Pg, 268, 'TextWordValue|TextNumberValue|CodeWordValue|CodeNumberValue|IntValueValue|IntZeroValue|DecValueValue|DecBigValue|BoolValueValue|DayValueValue|BigValueValue|OptValueValue|AtValueValue|StampValueValue|GuidValueValue|KindValueValue|SpanValueValue|WideCodeWordValue|WideIntValueValue',
+            '0');
         Pg.Close();
     end;
 
@@ -802,25 +655,64 @@ codeunit 97782 "LT CTR Cue Typed Reads"
         Initialize(true);
         DeleteRow();
         Pg.OpenView();
-        Assert.AreEqual('0', ReadCard(Pg, 287), 'TextWord');
-        Assert.AreEqual('0', ReadCard(Pg, 288), 'TextNumber');
-        Assert.AreEqual('0', ReadCard(Pg, 289), 'CodeWord');
-        Assert.AreEqual('0', ReadCard(Pg, 290), 'CodeNumber');
-        Assert.AreEqual('0', ReadCard(Pg, 291), 'IntValue');
-        Assert.AreEqual('0', ReadCard(Pg, 292), 'IntZero');
-        Assert.AreEqual('0', ReadCard(Pg, 293), 'DecValue');
-        Assert.AreEqual('0', ReadCard(Pg, 294), 'DecBig');
-        Assert.AreEqual('0', ReadCard(Pg, 295), 'BoolValue');
-        Assert.AreEqual('0', ReadCard(Pg, 296), 'DayValue');
-        Assert.AreEqual('0', ReadCard(Pg, 297), 'BigValue');
-        Assert.AreEqual('0', ReadCard(Pg, 298), 'OptValue');
-        Assert.AreEqual('0', ReadCard(Pg, 299), 'AtValue');
-        Assert.AreEqual('0', ReadCard(Pg, 300), 'StampValue');
-        Assert.AreEqual('0', ReadCard(Pg, 301), 'GuidValue');
-        Assert.AreEqual('0', ReadCard(Pg, 302), 'KindValue');
-        Assert.AreEqual('0', ReadCard(Pg, 303), 'SpanValue');
-        Assert.AreEqual('0', ReadCard(Pg, 304), 'WideCodeWord');
-        Assert.AreEqual('0', ReadCard(Pg, 305), 'WideIntValue');
+        CheckCard(Pg, 287, 'TextWord|TextNumber|CodeWord|CodeNumber|IntValue|IntZero|DecValue|DecBig|BoolValue|DayValue|BigValue|OptValue|AtValue|StampValue|GuidValue|KindValue|SpanValue|WideCodeWord|WideIntValue',
+            '0');
+        Pg.Close();
+    end;
+
+    // AsDecimal of each type with no row, on a Card (97712).
+    [Test]
+    procedure Card_NoRow_AsDecimal()
+    var
+        Pg: TestPage "LT GFI Cue Types";
+    begin
+        Initialize(true);
+        DeleteRow();
+        Pg.OpenView();
+        CheckCard(Pg, 306, 'TextWord|TextNumber|CodeWord|CodeNumber|IntValue|IntZero|DecValue|DecBig|BoolValue|DayValue|BigValue|OptValue|AtValue|StampValue|GuidValue|KindValue|SpanValue|WideCodeWord|WideIntValue',
+            '0');
+        Pg.Close();
+    end;
+
+    // AsBoolean of each type with no row, on a Card (97712).
+    [Test]
+    procedure Card_NoRow_AsBoolean()
+    var
+        Pg: TestPage "LT GFI Cue Types";
+    begin
+        Initialize(true);
+        DeleteRow();
+        Pg.OpenView();
+        CheckCard(Pg, 325, 'TextWord|TextNumber|CodeWord|CodeNumber|IntValue|IntZero|DecValue|DecBig|BoolValue|DayValue|BigValue|OptValue|AtValue|StampValue|GuidValue|KindValue|SpanValue|WideCodeWord|WideIntValue',
+            'error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.');
+        Pg.Close();
+    end;
+
+    // AsDate of each type with no row, on a Card (97712).
+    [Test]
+    procedure Card_NoRow_AsDate()
+    var
+        Pg: TestPage "LT GFI Cue Types";
+    begin
+        Initialize(true);
+        DeleteRow();
+        Pg.OpenView();
+        CheckCard(Pg, 344, 'TextWord|TextNumber|CodeWord|CodeNumber|IntValue|IntZero|DecValue|DecBig|BoolValue|DayValue|BigValue|OptValue|AtValue|StampValue|GuidValue|KindValue|SpanValue|WideCodeWord|WideIntValue',
+            '');
+        Pg.Close();
+    end;
+
+    // AsTime of each type with no row, on a Card (97712).
+    [Test]
+    procedure Card_NoRow_AsTime()
+    var
+        Pg: TestPage "LT GFI Cue Types";
+    begin
+        Initialize(true);
+        DeleteRow();
+        Pg.OpenView();
+        CheckCard(Pg, 363, 'TextWord|TextNumber|CodeWord|CodeNumber|IntValue|IntZero|DecValue|DecBig|BoolValue|DayValue|BigValue|OptValue|AtValue|StampValue|GuidValue|KindValue|SpanValue|WideCodeWord|WideIntValue',
+            '');
         Pg.Close();
     end;
 
@@ -833,44 +725,494 @@ codeunit 97782 "LT CTR Cue Typed Reads"
         Initialize(true);
         DeleteRow();
         Pg.OpenView();
-        Assert.AreEqual('equal', ReadCard(Pg, 306), 'TextWordZero');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueTextWord Expected = '''', Actual = ''0''', ReadCard(Pg, 307), 'TextWordBlank');
-        Assert.AreEqual('equal', ReadCard(Pg, 308), 'TextNumberZero');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueTextNumber Expected = '''', Actual = ''0''', ReadCard(Pg, 309), 'TextNumberBlank');
-        Assert.AreEqual('equal', ReadCard(Pg, 310), 'CodeWordZero');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueCodeWord Expected = '''', Actual = ''0''', ReadCard(Pg, 311), 'CodeWordBlank');
-        Assert.AreEqual('equal', ReadCard(Pg, 312), 'CodeNumberZero');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueCodeNumber Expected = '''', Actual = ''0''', ReadCard(Pg, 313), 'CodeNumberBlank');
-        Assert.AreEqual('equal', ReadCard(Pg, 314), 'IntValueZero');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueIntValue Expected = '''', Actual = ''0''', ReadCard(Pg, 315), 'IntValueBlank');
-        Assert.AreEqual('equal', ReadCard(Pg, 316), 'IntZeroZero');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueIntZero Expected = '''', Actual = ''0''', ReadCard(Pg, 317), 'IntZeroBlank');
-        Assert.AreEqual('equal', ReadCard(Pg, 318), 'DecValueZero');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueDecValue Expected = '''', Actual = ''0''', ReadCard(Pg, 319), 'DecValueBlank');
-        Assert.AreEqual('equal', ReadCard(Pg, 320), 'DecBigZero');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueDecBig Expected = '''', Actual = ''0''', ReadCard(Pg, 321), 'DecBigBlank');
-        Assert.AreEqual('equal', ReadCard(Pg, 322), 'BoolValueZero');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueBoolValue Expected = '''', Actual = ''0''', ReadCard(Pg, 323), 'BoolValueBlank');
-        Assert.AreEqual('equal', ReadCard(Pg, 324), 'DayValueZero');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueDayValue Expected = '''', Actual = ''0''', ReadCard(Pg, 325), 'DayValueBlank');
-        Assert.AreEqual('equal', ReadCard(Pg, 326), 'BigValueZero');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueBigValue Expected = '''', Actual = ''0''', ReadCard(Pg, 327), 'BigValueBlank');
-        Assert.AreEqual('equal', ReadCard(Pg, 328), 'OptValueZero');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueOptValue Expected = '''', Actual = ''0''', ReadCard(Pg, 329), 'OptValueBlank');
-        Assert.AreEqual('equal', ReadCard(Pg, 330), 'AtValueZero');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueAtValue Expected = '''', Actual = ''0''', ReadCard(Pg, 331), 'AtValueBlank');
-        Assert.AreEqual('equal', ReadCard(Pg, 332), 'StampValueZero');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueStampValue Expected = '''', Actual = ''0''', ReadCard(Pg, 333), 'StampValueBlank');
-        Assert.AreEqual('equal', ReadCard(Pg, 334), 'GuidValueZero');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueGuidValue Expected = '''', Actual = ''0''', ReadCard(Pg, 335), 'GuidValueBlank');
-        Assert.AreEqual('equal', ReadCard(Pg, 336), 'KindValueZero');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueKindValue Expected = '''', Actual = ''0''', ReadCard(Pg, 337), 'KindValueBlank');
-        Assert.AreEqual('equal', ReadCard(Pg, 338), 'SpanValueZero');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueSpanValue Expected = '''', Actual = ''0''', ReadCard(Pg, 339), 'SpanValueBlank');
-        Assert.AreEqual('equal', ReadCard(Pg, 340), 'WideCodeWordZero');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: WideCodeWord Expected = '''', Actual = ''0''', ReadCard(Pg, 341), 'WideCodeWordBlank');
-        Assert.AreEqual('equal', ReadCard(Pg, 342), 'WideIntValueZero');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: WideIntValue Expected = '''', Actual = ''0''', ReadCard(Pg, 343), 'WideIntValueBlank');
+        CheckCard(Pg, 382, 'TextWordZero|TextWordBlank|TextNumberZero|TextNumberBlank|CodeWordZero|CodeWordBlank|CodeNumberZero|CodeNumberBlank|IntValueZero|IntValueBlank|IntZeroZero|IntZeroBlank|DecValueZero|DecValueBlank|DecBigZero|DecBigBlank|BoolValueZero|BoolValueBlank|DayValueZero|DayValueBlank|BigValueZero|BigValueBlank|OptValueZero|OptValueBlank|AtValueZero|AtValueBlank|StampValueZero|StampValueBlank|GuidValueZero|GuidValueBlank|KindValueZero|KindValueBlank|SpanValueZero|SpanValueBlank|WideCodeWordZero|WideCodeWordBlank|WideIntValueZero|WideIntValueBlank',
+            'equal|error TestAssertEquals: AssertEquals for Field: CueTextWord Expected = '''', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueTextNumber Expected = '''', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueCodeWord Expected = '''', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueCodeNumber Expected = '''', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueIntValue Expected = '''', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueIntZero Expected = '''', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueDecValue Expected = '''', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueDecBig Expected = '''', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueBoolValue Expected = '''', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueDayValue Expected = '''', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueBigValue Expected = '''', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueOptValue Expected = '''', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueAtValue Expected = '''', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueStampValue Expected = '''', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueGuidValue Expected = '''', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueKindValue Expected = '''', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueSpanValue Expected = '''', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: WideCodeWord Expected = '''', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: WideIntValue Expected = '''', Actual = ''0''');
+        Pg.Close();
+    end;
+
+    // AssertEquals of the number 0 on a Text and a Code and of '0.00' on a Decimal with no row, on a Card (97712).
+    [Test]
+    procedure Card_NoRow_AssertEquals_Number()
+    var
+        Pg: TestPage "LT GFI Cue Types";
+    begin
+        Initialize(true);
+        DeleteRow();
+        Pg.OpenView();
+        CheckCard(Pg, 420, 'TextWord|CodeWord|DecValueText',
+            'equal|equal|error TestAssertEquals: AssertEquals for Field: CueDecValue Expected = ''0.00'', Actual = ''0''');
+        Pg.Close();
+    end;
+
+    // Value of each type with a stored row that a filter of the TestPage excludes, on a Card (97712).
+    [Test]
+    procedure Card_FilterWithoutMatch_Value()
+    var
+        Pg: TestPage "LT GFI Cue Types";
+    begin
+        Initialize(true);
+        Pg.OpenView();
+        Pg.Filter.SetFilter("No.", 'X');
+        CheckCard(Pg, 423, 'TextWordValue|TextNumberValue|CodeWordValue|CodeNumberValue|IntValueValue|IntZeroValue|DecValueValue|DecBigValue|BoolValueValue|DayValueValue|BigValueValue|OptValueValue|AtValueValue|StampValueValue|GuidValueValue|KindValueValue|SpanValueValue|WideCodeWordValue|WideIntValueValue',
+            '0|0|0|0|||||0|0|0||0|0|0||0|0|');
+        Pg.Close();
+    end;
+
+    // AsInteger of each type with a stored row that a filter of the TestPage excludes, on a Card (97712).
+    [Test]
+    procedure Card_FilterWithoutMatch_AsInteger()
+    var
+        Pg: TestPage "LT GFI Cue Types";
+    begin
+        Initialize(true);
+        Pg.OpenView();
+        Pg.Filter.SetFilter("No.", 'X');
+        CheckCard(Pg, 442, 'TextWord|TextNumber|CodeWord|CodeNumber|IntValue|IntZero|DecValue|DecBig|BoolValue|DayValue|BigValue|OptValue|AtValue|StampValue|GuidValue|KindValue|SpanValue|WideCodeWord|WideIntValue',
+            '0|0|0|0|error Argument: Invalid Conversion. Source: String, Destination: NavInteger.|' +
+            'error Argument: Invalid Conversion. Source: String, Destination: NavInteger.|' +
+            'error Argument: Invalid Conversion. Source: String, Destination: NavInteger.|' +
+            'error Argument: Invalid Conversion. Source: String, Destination: NavInteger.|0|0|0|' +
+            'error Argument: Invalid Conversion. Source: String, Destination: NavInteger.|0|0|0|' +
+            'error Argument: Invalid Conversion. Source: String, Destination: NavInteger.|0|0|' +
+            'error Argument: Invalid Conversion. Source: String, Destination: NavInteger.');
+        Pg.Close();
+    end;
+
+    // AsDecimal of each type with a stored row that a filter of the TestPage excludes, on a Card (97712).
+    [Test]
+    procedure Card_FilterWithoutMatch_AsDecimal()
+    var
+        Pg: TestPage "LT GFI Cue Types";
+    begin
+        Initialize(true);
+        Pg.OpenView();
+        Pg.Filter.SetFilter("No.", 'X');
+        CheckCard(Pg, 461, 'TextWord|TextNumber|CodeWord|CodeNumber|IntValue|IntZero|DecValue|DecBig|BoolValue|DayValue|BigValue|OptValue|AtValue|StampValue|GuidValue|KindValue|SpanValue|WideCodeWord|WideIntValue',
+            '0|0|0|0|error AL:Format: The input string '''' was not in a correct format.|' +
+            'error AL:Format: The input string '''' was not in a correct format.|' +
+            'error AL:Format: The input string '''' was not in a correct format.|' +
+            'error AL:Format: The input string '''' was not in a correct format.|0|0|0|' +
+            'error AL:Format: The input string '''' was not in a correct format.|0|0|0|' +
+            'error AL:Format: The input string '''' was not in a correct format.|0|0|' +
+            'error AL:Format: The input string '''' was not in a correct format.');
+        Pg.Close();
+    end;
+
+    // AsBoolean of each type with a stored row that a filter of the TestPage excludes, on a Card (97712).
+    [Test]
+    procedure Card_FilterWithoutMatch_AsBoolean()
+    var
+        Pg: TestPage "LT GFI Cue Types";
+    begin
+        Initialize(true);
+        Pg.OpenView();
+        Pg.Filter.SetFilter("No.", 'X');
+        CheckCard(Pg, 480, 'TextWord|TextNumber|CodeWord|CodeNumber|IntValue|IntZero|DecValue|DecBig|BoolValue|DayValue|BigValue|OptValue|AtValue|StampValue|GuidValue|KindValue|SpanValue|WideCodeWord|WideIntValue',
+            'error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.|' +
+            'error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.|' +
+            'error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.|' +
+            'error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.|' +
+            'error Argument: Invalid Conversion. Source: String, Destination: NavBoolean.|' +
+            'error Argument: Invalid Conversion. Source: String, Destination: NavBoolean.|' +
+            'error Argument: Invalid Conversion. Source: String, Destination: NavBoolean.|' +
+            'error Argument: Invalid Conversion. Source: String, Destination: NavBoolean.|' +
+            'error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.|' +
+            'error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.|' +
+            'error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.|' +
+            'error Argument: Invalid Conversion. Source: String, Destination: NavBoolean.|' +
+            'error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.|' +
+            'error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.|' +
+            'error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.|' +
+            'error Argument: Invalid Conversion. Source: String, Destination: NavBoolean.|' +
+            'error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.|' +
+            'error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.|' +
+            'error Argument: Invalid Conversion. Source: String, Destination: NavBoolean.');
+        Pg.Close();
+    end;
+
+    // AsDate of each type with a stored row that a filter of the TestPage excludes, on a Card (97712).
+    [Test]
+    procedure Card_FilterWithoutMatch_AsDate()
+    var
+        Pg: TestPage "LT GFI Cue Types";
+    begin
+        Initialize(true);
+        Pg.OpenView();
+        Pg.Filter.SetFilter("No.", 'X');
+        CheckCard(Pg, 499, 'TextWord|TextNumber|CodeWord|CodeNumber|IntValue|IntZero|DecValue|DecBig|BoolValue|DayValue|BigValue|OptValue|AtValue|StampValue|GuidValue|KindValue|SpanValue|WideCodeWord|WideIntValue',
+            '||||error Argument: Invalid Conversion. Source: String, Destination: NavDate.|' +
+            'error Argument: Invalid Conversion. Source: String, Destination: NavDate.|' +
+            'error Argument: Invalid Conversion. Source: String, Destination: NavDate.|' +
+            'error Argument: Invalid Conversion. Source: String, Destination: NavDate.||||' +
+            'error Argument: Invalid Conversion. Source: String, Destination: NavDate.||||' +
+            'error Argument: Invalid Conversion. Source: String, Destination: NavDate.|||' +
+            'error Argument: Invalid Conversion. Source: String, Destination: NavDate.');
+        Pg.Close();
+    end;
+
+    // AsTime of each type with a stored row that a filter of the TestPage excludes, on a Card (97712).
+    [Test]
+    procedure Card_FilterWithoutMatch_AsTime()
+    var
+        Pg: TestPage "LT GFI Cue Types";
+    begin
+        Initialize(true);
+        Pg.OpenView();
+        Pg.Filter.SetFilter("No.", 'X');
+        CheckCard(Pg, 518, 'TextWord|TextNumber|CodeWord|CodeNumber|IntValue|IntZero|DecValue|DecBig|BoolValue|DayValue|BigValue|OptValue|AtValue|StampValue|GuidValue|KindValue|SpanValue|WideCodeWord|WideIntValue',
+            '||||error AL:Format: The input string '''' was not in a correct format.|' +
+            'error AL:Format: The input string '''' was not in a correct format.|' +
+            'error AL:Format: The input string '''' was not in a correct format.|' +
+            'error AL:Format: The input string '''' was not in a correct format.||||' +
+            'error AL:Format: The input string '''' was not in a correct format.||||' +
+            'error AL:Format: The input string '''' was not in a correct format.|||' +
+            'error AL:Format: The input string '''' was not in a correct format.');
+        Pg.Close();
+    end;
+
+    // AssertEquals of '0' and of an empty text with a stored row that a filter of the TestPage excludes, on a Card (97712).
+    [Test]
+    procedure Card_FilterWithoutMatch_AssertEquals()
+    var
+        Pg: TestPage "LT GFI Cue Types";
+    begin
+        Initialize(true);
+        Pg.OpenView();
+        Pg.Filter.SetFilter("No.", 'X');
+        CheckCard(Pg, 537, 'TextWordZero|TextWordBlank|TextNumberZero|TextNumberBlank|CodeWordZero|CodeWordBlank|CodeNumberZero|CodeNumberBlank|IntValueZero|IntValueBlank|IntZeroZero|IntZeroBlank|DecValueZero|DecValueBlank|DecBigZero|DecBigBlank|BoolValueZero|BoolValueBlank|DayValueZero|DayValueBlank|BigValueZero|BigValueBlank|OptValueZero|OptValueBlank|AtValueZero|AtValueBlank|StampValueZero|StampValueBlank|GuidValueZero|GuidValueBlank|KindValueZero|KindValueBlank|SpanValueZero|SpanValueBlank|WideCodeWordZero|WideCodeWordBlank|WideIntValueZero|WideIntValueBlank',
+            'equal|error TestAssertEquals: AssertEquals for Field: CueTextWord Expected = '''', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueTextNumber Expected = '''', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueCodeWord Expected = '''', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueCodeNumber Expected = '''', Actual = ''0''|' +
+            'error TestAssertEquals: AssertEquals for Field: CueIntValue Expected = ''0'', Actual = ''''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueIntZero Expected = ''0'', Actual = ''''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueDecValue Expected = ''0'', Actual = ''''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueDecBig Expected = ''0'', Actual = ''''|equal|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueBoolValue Expected = '''', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueDayValue Expected = '''', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueBigValue Expected = '''', Actual = ''0''|' +
+            'error TestAssertEquals: AssertEquals for Field: CueOptValue Expected = ''0'', Actual = ''''|equal|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueAtValue Expected = '''', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueStampValue Expected = '''', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueGuidValue Expected = '''', Actual = ''0''|' +
+            'error TestAssertEquals: AssertEquals for Field: CueKindValue Expected = ''0'', Actual = ''''|equal|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueSpanValue Expected = '''', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: WideCodeWord Expected = '''', Actual = ''0''|' +
+            'error TestAssertEquals: AssertEquals for Field: WideIntValue Expected = ''0'', Actual = ''''|equal');
+        Pg.Close();
+    end;
+
+    // AssertEquals of the number 0 on a Text and a Code and of '0.00' on a Decimal with a stored row that a filter of the TestPage excludes, on a Card (97712).
+    [Test]
+    procedure Card_FilterWithoutMatch_AssertEquals_Number()
+    var
+        Pg: TestPage "LT GFI Cue Types";
+    begin
+        Initialize(true);
+        Pg.OpenView();
+        Pg.Filter.SetFilter("No.", 'X');
+        CheckCard(Pg, 575, 'TextWord|CodeWord|DecValueText',
+            'equal|equal|error TestAssertEquals: AssertEquals for Field: CueDecValue Expected = ''0.00'', Actual = ''''');
+        Pg.Close();
+    end;
+
+    // Value of each type with no row and then a filter of the TestPage, on a Card (97712).
+    [Test]
+    procedure Card_FilterOnNoRow_Value()
+    var
+        Pg: TestPage "LT GFI Cue Types";
+    begin
+        Initialize(true);
+        DeleteRow();
+        Pg.OpenView();
+        Pg.Filter.SetFilter("No.", 'X');
+        CheckCard(Pg, 578, 'TextWordValue|TextNumberValue|CodeWordValue|CodeNumberValue|IntValueValue|IntZeroValue|DecValueValue|DecBigValue|BoolValueValue|DayValueValue|BigValueValue|OptValueValue|AtValueValue|StampValueValue|GuidValueValue|KindValueValue|SpanValueValue|WideCodeWordValue|WideIntValueValue',
+            '0');
+        Pg.Close();
+    end;
+
+    // AsInteger of each type with no row and then a filter of the TestPage, on a Card (97712).
+    [Test]
+    procedure Card_FilterOnNoRow_AsInteger()
+    var
+        Pg: TestPage "LT GFI Cue Types";
+    begin
+        Initialize(true);
+        DeleteRow();
+        Pg.OpenView();
+        Pg.Filter.SetFilter("No.", 'X');
+        CheckCard(Pg, 597, 'TextWord|TextNumber|CodeWord|CodeNumber|IntValue|IntZero|DecValue|DecBig|BoolValue|DayValue|BigValue|OptValue|AtValue|StampValue|GuidValue|KindValue|SpanValue|WideCodeWord|WideIntValue',
+            '0');
+        Pg.Close();
+    end;
+
+    // AsDecimal of each type with no row and then a filter of the TestPage, on a Card (97712).
+    [Test]
+    procedure Card_FilterOnNoRow_AsDecimal()
+    var
+        Pg: TestPage "LT GFI Cue Types";
+    begin
+        Initialize(true);
+        DeleteRow();
+        Pg.OpenView();
+        Pg.Filter.SetFilter("No.", 'X');
+        CheckCard(Pg, 616, 'TextWord|TextNumber|CodeWord|CodeNumber|IntValue|IntZero|DecValue|DecBig|BoolValue|DayValue|BigValue|OptValue|AtValue|StampValue|GuidValue|KindValue|SpanValue|WideCodeWord|WideIntValue',
+            '0');
+        Pg.Close();
+    end;
+
+    // AsBoolean of each type with no row and then a filter of the TestPage, on a Card (97712).
+    [Test]
+    procedure Card_FilterOnNoRow_AsBoolean()
+    var
+        Pg: TestPage "LT GFI Cue Types";
+    begin
+        Initialize(true);
+        DeleteRow();
+        Pg.OpenView();
+        Pg.Filter.SetFilter("No.", 'X');
+        CheckCard(Pg, 635, 'TextWord|TextNumber|CodeWord|CodeNumber|IntValue|IntZero|DecValue|DecBig|BoolValue|DayValue|BigValue|OptValue|AtValue|StampValue|GuidValue|KindValue|SpanValue|WideCodeWord|WideIntValue',
+            'error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.');
+        Pg.Close();
+    end;
+
+    // AsDate of each type with no row and then a filter of the TestPage, on a Card (97712).
+    [Test]
+    procedure Card_FilterOnNoRow_AsDate()
+    var
+        Pg: TestPage "LT GFI Cue Types";
+    begin
+        Initialize(true);
+        DeleteRow();
+        Pg.OpenView();
+        Pg.Filter.SetFilter("No.", 'X');
+        CheckCard(Pg, 654, 'TextWord|TextNumber|CodeWord|CodeNumber|IntValue|IntZero|DecValue|DecBig|BoolValue|DayValue|BigValue|OptValue|AtValue|StampValue|GuidValue|KindValue|SpanValue|WideCodeWord|WideIntValue',
+            '');
+        Pg.Close();
+    end;
+
+    // AsTime of each type with no row and then a filter of the TestPage, on a Card (97712).
+    [Test]
+    procedure Card_FilterOnNoRow_AsTime()
+    var
+        Pg: TestPage "LT GFI Cue Types";
+    begin
+        Initialize(true);
+        DeleteRow();
+        Pg.OpenView();
+        Pg.Filter.SetFilter("No.", 'X');
+        CheckCard(Pg, 673, 'TextWord|TextNumber|CodeWord|CodeNumber|IntValue|IntZero|DecValue|DecBig|BoolValue|DayValue|BigValue|OptValue|AtValue|StampValue|GuidValue|KindValue|SpanValue|WideCodeWord|WideIntValue',
+            '');
+        Pg.Close();
+    end;
+
+    // AssertEquals of '0' and of an empty text with no row and then a filter of the TestPage, on a Card (97712).
+    [Test]
+    procedure Card_FilterOnNoRow_AssertEquals()
+    var
+        Pg: TestPage "LT GFI Cue Types";
+    begin
+        Initialize(true);
+        DeleteRow();
+        Pg.OpenView();
+        Pg.Filter.SetFilter("No.", 'X');
+        CheckCard(Pg, 692, 'TextWordZero|TextWordBlank|TextNumberZero|TextNumberBlank|CodeWordZero|CodeWordBlank|CodeNumberZero|CodeNumberBlank|IntValueZero|IntValueBlank|IntZeroZero|IntZeroBlank|DecValueZero|DecValueBlank|DecBigZero|DecBigBlank|BoolValueZero|BoolValueBlank|DayValueZero|DayValueBlank|BigValueZero|BigValueBlank|OptValueZero|OptValueBlank|AtValueZero|AtValueBlank|StampValueZero|StampValueBlank|GuidValueZero|GuidValueBlank|KindValueZero|KindValueBlank|SpanValueZero|SpanValueBlank|WideCodeWordZero|WideCodeWordBlank|WideIntValueZero|WideIntValueBlank',
+            'equal|error TestAssertEquals: AssertEquals for Field: CueTextWord Expected = '''', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueTextNumber Expected = '''', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueCodeWord Expected = '''', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueCodeNumber Expected = '''', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueIntValue Expected = '''', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueIntZero Expected = '''', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueDecValue Expected = '''', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueDecBig Expected = '''', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueBoolValue Expected = '''', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueDayValue Expected = '''', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueBigValue Expected = '''', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueOptValue Expected = '''', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueAtValue Expected = '''', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueStampValue Expected = '''', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueGuidValue Expected = '''', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueKindValue Expected = '''', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueSpanValue Expected = '''', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: WideCodeWord Expected = '''', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: WideIntValue Expected = '''', Actual = ''0''');
+        Pg.Close();
+    end;
+
+    // AssertEquals of the number 0 on a Text and a Code and of '0.00' on a Decimal with no row and then a filter of the TestPage, on a Card (97712).
+    [Test]
+    procedure Card_FilterOnNoRow_AssertEquals_Number()
+    var
+        Pg: TestPage "LT GFI Cue Types";
+    begin
+        Initialize(true);
+        DeleteRow();
+        Pg.OpenView();
+        Pg.Filter.SetFilter("No.", 'X');
+        CheckCard(Pg, 730, 'TextWord|CodeWord|DecValueText',
+            'equal|equal|error TestAssertEquals: AssertEquals for Field: CueDecValue Expected = ''0.00'', Actual = ''0''');
+        Pg.Close();
+    end;
+
+    // Value of each type with a new row that OpenNew starts, on a Card (97712).
+    [Test]
+    procedure Card_OpenNew_Value()
+    var
+        Pg: TestPage "LT GFI Cue Types";
+    begin
+        Initialize(true);
+        Pg.OpenNew();
+        CheckCard(Pg, 733, 'TextWordValue|TextNumberValue|CodeWordValue|CodeNumberValue|IntValueValue|IntZeroValue|DecValueValue|DecBigValue|BoolValueValue|DayValueValue|BigValueValue|OptValueValue|AtValueValue|StampValueValue|GuidValueValue|KindValueValue|SpanValueValue|WideCodeWordValue|WideIntValueValue',
+            '0|0|0|0|0|0|0.00|0.00|0|0|0|0|0|0|0|0|0|0|0');
+        Pg.Close();
+    end;
+
+    // AsInteger of each type with a new row that OpenNew starts, on a Card (97712).
+    [Test]
+    procedure Card_OpenNew_AsInteger()
+    var
+        Pg: TestPage "LT GFI Cue Types";
+    begin
+        Initialize(true);
+        Pg.OpenNew();
+        CheckCard(Pg, 752, 'TextWord|TextNumber|CodeWord|CodeNumber|IntValue|IntZero|DecValue|DecBig|BoolValue|DayValue|BigValue|OptValue|AtValue|StampValue|GuidValue|KindValue|SpanValue|WideCodeWord|WideIntValue',
+            '0');
+        Pg.Close();
+    end;
+
+    // AsDecimal of each type with a new row that OpenNew starts, on a Card (97712).
+    [Test]
+    procedure Card_OpenNew_AsDecimal()
+    var
+        Pg: TestPage "LT GFI Cue Types";
+    begin
+        Initialize(true);
+        Pg.OpenNew();
+        CheckCard(Pg, 771, 'TextWord|TextNumber|CodeWord|CodeNumber|IntValue|IntZero|DecValue|DecBig|BoolValue|DayValue|BigValue|OptValue|AtValue|StampValue|GuidValue|KindValue|SpanValue|WideCodeWord|WideIntValue',
+            '0');
+        Pg.Close();
+    end;
+
+    // AsBoolean of each type with a new row that OpenNew starts, on a Card (97712).
+    [Test]
+    procedure Card_OpenNew_AsBoolean()
+    var
+        Pg: TestPage "LT GFI Cue Types";
+    begin
+        Initialize(true);
+        Pg.OpenNew();
+        CheckCard(Pg, 790, 'TextWord|TextNumber|CodeWord|CodeNumber|IntValue|IntZero|DecValue|DecBig|BoolValue|DayValue|BigValue|OptValue|AtValue|StampValue|GuidValue|KindValue|SpanValue|WideCodeWord|WideIntValue',
+            'error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.|' +
+            'error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.|' +
+            'error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.|' +
+            'error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.|' +
+            'error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.|' +
+            'error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.|' +
+            'error Argument: Invalid Conversion. Source: Decimal, Destination: NavBoolean.|' +
+            'error Argument: Invalid Conversion. Source: Decimal, Destination: NavBoolean.|' +
+            'error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.|' +
+            'error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.|' +
+            'error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.|' +
+            'error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.|' +
+            'error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.|' +
+            'error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.|' +
+            'error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.|' +
+            'error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.|' +
+            'error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.|' +
+            'error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.|' +
+            'error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.');
+        Pg.Close();
+    end;
+
+    // AsDate of each type with a new row that OpenNew starts, on a Card (97712).
+    [Test]
+    procedure Card_OpenNew_AsDate()
+    var
+        Pg: TestPage "LT GFI Cue Types";
+    begin
+        Initialize(true);
+        Pg.OpenNew();
+        CheckCard(Pg, 809, 'TextWord|TextNumber|CodeWord|CodeNumber|IntValue|IntZero|DecValue|DecBig|BoolValue|DayValue|BigValue|OptValue|AtValue|StampValue|GuidValue|KindValue|SpanValue|WideCodeWord|WideIntValue',
+            '||||||error Argument: Invalid Conversion. Source: Decimal, Destination: NavDate.|' +
+            'error Argument: Invalid Conversion. Source: Decimal, Destination: NavDate.|||||||||||');
+        Pg.Close();
+    end;
+
+    // AsTime of each type with a new row that OpenNew starts, on a Card (97712).
+    [Test]
+    procedure Card_OpenNew_AsTime()
+    var
+        Pg: TestPage "LT GFI Cue Types";
+    begin
+        Initialize(true);
+        Pg.OpenNew();
+        CheckCard(Pg, 828, 'TextWord|TextNumber|CodeWord|CodeNumber|IntValue|IntZero|DecValue|DecBig|BoolValue|DayValue|BigValue|OptValue|AtValue|StampValue|GuidValue|KindValue|SpanValue|WideCodeWord|WideIntValue',
+            '');
+        Pg.Close();
+    end;
+
+    // AssertEquals of '0' and of an empty text with a new row that OpenNew starts, on a Card (97712).
+    [Test]
+    procedure Card_OpenNew_AssertEquals()
+    var
+        Pg: TestPage "LT GFI Cue Types";
+    begin
+        Initialize(true);
+        Pg.OpenNew();
+        CheckCard(Pg, 847, 'TextWordZero|TextWordBlank|TextNumberZero|TextNumberBlank|CodeWordZero|CodeWordBlank|CodeNumberZero|CodeNumberBlank|IntValueZero|IntValueBlank|IntZeroZero|IntZeroBlank|DecValueZero|DecValueBlank|DecBigZero|DecBigBlank|BoolValueZero|BoolValueBlank|DayValueZero|DayValueBlank|BigValueZero|BigValueBlank|OptValueZero|OptValueBlank|AtValueZero|AtValueBlank|StampValueZero|StampValueBlank|GuidValueZero|GuidValueBlank|KindValueZero|KindValueBlank|SpanValueZero|SpanValueBlank|WideCodeWordZero|WideCodeWordBlank|WideIntValueZero|WideIntValueBlank',
+            'equal|error TestAssertEquals: AssertEquals for Field: CueTextWord Expected = '''', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueTextNumber Expected = '''', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueCodeWord Expected = '''', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueCodeNumber Expected = '''', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueIntValue Expected = '''', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueIntZero Expected = '''', Actual = ''0''|' +
+            'error TestAssertEquals: AssertEquals for Field: CueDecValue Expected = ''0'', Actual = ''0.00''|' +
+            'error TestAssertEquals: AssertEquals for Field: CueDecValue Expected = '''', Actual = ''0.00''|' +
+            'error TestAssertEquals: AssertEquals for Field: CueDecBig Expected = ''0'', Actual = ''0.00''|' +
+            'error TestAssertEquals: AssertEquals for Field: CueDecBig Expected = '''', Actual = ''0.00''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueBoolValue Expected = '''', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueDayValue Expected = '''', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueBigValue Expected = '''', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueOptValue Expected = '''', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueAtValue Expected = '''', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueStampValue Expected = '''', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueGuidValue Expected = '''', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueKindValue Expected = '''', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueSpanValue Expected = '''', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: WideCodeWord Expected = '''', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: WideIntValue Expected = '''', Actual = ''0''');
+        Pg.Close();
+    end;
+
+    // AssertEquals of the number 0 or 1 with a new row that OpenNew starts, on a Card (97712).
+    [Test]
+    procedure Card_OpenNew_AssertEquals_Number()
+    var
+        Pg: TestPage "LT GFI Cue Types";
+    begin
+        Initialize(true);
+        Pg.OpenNew();
+        CheckCard(Pg, 885, 'TextWord|CodeWord|IntValue|DecValue|OptValue|KindValue|DecValueText|IntValueOne|OptValueOne',
+            'equal|equal|equal|equal|equal|equal|equal|error TestAssertEquals: AssertEquals for Field: CueIntValue Expected = ''1'', Actual = ''0''|' +
+            'error TestAssertEquals: AssertEquals for Field: CueOptValue Expected = ''1'', Actual = ''0''');
         Pg.Close();
     end;
 
@@ -882,25 +1224,8 @@ codeunit 97782 "LT CTR Cue Typed Reads"
     begin
         Initialize(true);
         Pg.OpenView();
-        Assert.AreEqual('0', ReadCardPart(Pg, 1), 'TextWord');
-        Assert.AreEqual('0', ReadCardPart(Pg, 2), 'TextNumber');
-        Assert.AreEqual('0', ReadCardPart(Pg, 3), 'CodeWord');
-        Assert.AreEqual('0', ReadCardPart(Pg, 4), 'CodeNumber');
-        Assert.AreEqual('5', ReadCardPart(Pg, 5), 'IntValue');
-        Assert.AreEqual('0', ReadCardPart(Pg, 6), 'IntZero');
-        Assert.AreEqual('2', ReadCardPart(Pg, 7), 'DecValue');
-        Assert.AreEqual('1234', ReadCardPart(Pg, 8), 'DecBig');
-        Assert.AreEqual('0', ReadCardPart(Pg, 9), 'BoolValue');
-        Assert.AreEqual('0', ReadCardPart(Pg, 10), 'DayValue');
-        Assert.AreEqual('0', ReadCardPart(Pg, 11), 'BigValue');
-        Assert.AreEqual('1', ReadCardPart(Pg, 12), 'OptValue');
-        Assert.AreEqual('0', ReadCardPart(Pg, 13), 'AtValue');
-        Assert.AreEqual('0', ReadCardPart(Pg, 14), 'StampValue');
-        Assert.AreEqual('0', ReadCardPart(Pg, 15), 'GuidValue');
-        Assert.AreEqual('1', ReadCardPart(Pg, 16), 'KindValue');
-        Assert.AreEqual('0', ReadCardPart(Pg, 17), 'SpanValue');
-        Assert.AreEqual('0', ReadCardPart(Pg, 18), 'WideCodeWord');
-        Assert.AreEqual('5', ReadCardPart(Pg, 19), 'WideIntValue');
+        CheckCardPart(Pg, 1, 'TextWord|TextNumber|CodeWord|CodeNumber|IntValue|IntZero|DecValue|DecBig|BoolValue|DayValue|BigValue|OptValue|AtValue|StampValue|GuidValue|KindValue|SpanValue|WideCodeWord|WideIntValue',
+            '0|0|0|0|5|0|2|1234|0|0|0|1|0|0|0|1|0|0|5');
         Pg.Close();
     end;
 
@@ -912,25 +1237,8 @@ codeunit 97782 "LT CTR Cue Typed Reads"
     begin
         Initialize(true);
         Pg.OpenView();
-        Assert.AreEqual('0', ReadCardPart(Pg, 20), 'TextWord');
-        Assert.AreEqual('0', ReadCardPart(Pg, 21), 'TextNumber');
-        Assert.AreEqual('0', ReadCardPart(Pg, 22), 'CodeWord');
-        Assert.AreEqual('0', ReadCardPart(Pg, 23), 'CodeNumber');
-        Assert.AreEqual('5', ReadCardPart(Pg, 24), 'IntValue');
-        Assert.AreEqual('0', ReadCardPart(Pg, 25), 'IntZero');
-        Assert.AreEqual('1.5', ReadCardPart(Pg, 26), 'DecValue');
-        Assert.AreEqual('1234.5', ReadCardPart(Pg, 27), 'DecBig');
-        Assert.AreEqual('0', ReadCardPart(Pg, 28), 'BoolValue');
-        Assert.AreEqual('0', ReadCardPart(Pg, 29), 'DayValue');
-        Assert.AreEqual('0', ReadCardPart(Pg, 30), 'BigValue');
-        Assert.AreEqual('1', ReadCardPart(Pg, 31), 'OptValue');
-        Assert.AreEqual('0', ReadCardPart(Pg, 32), 'AtValue');
-        Assert.AreEqual('0', ReadCardPart(Pg, 33), 'StampValue');
-        Assert.AreEqual('0', ReadCardPart(Pg, 34), 'GuidValue');
-        Assert.AreEqual('1', ReadCardPart(Pg, 35), 'KindValue');
-        Assert.AreEqual('0', ReadCardPart(Pg, 36), 'SpanValue');
-        Assert.AreEqual('0', ReadCardPart(Pg, 37), 'WideCodeWord');
-        Assert.AreEqual('5', ReadCardPart(Pg, 38), 'WideIntValue');
+        CheckCardPart(Pg, 20, 'TextWord|TextNumber|CodeWord|CodeNumber|IntValue|IntZero|DecValue|DecBig|BoolValue|DayValue|BigValue|OptValue|AtValue|StampValue|GuidValue|KindValue|SpanValue|WideCodeWord|WideIntValue',
+            '0|0|0|0|5|0|1.5|1234.5|0|0|0|1|0|0|0|1|0|0|5');
         Pg.Close();
     end;
 
@@ -942,25 +1250,26 @@ codeunit 97782 "LT CTR Cue Typed Reads"
     begin
         Initialize(true);
         Pg.OpenView();
-        Assert.AreEqual('error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.', ReadCardPart(Pg, 39), 'TextWord');
-        Assert.AreEqual('error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.', ReadCardPart(Pg, 40), 'TextNumber');
-        Assert.AreEqual('error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.', ReadCardPart(Pg, 41), 'CodeWord');
-        Assert.AreEqual('error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.', ReadCardPart(Pg, 42), 'CodeNumber');
-        Assert.AreEqual('error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.', ReadCardPart(Pg, 43), 'IntValue');
-        Assert.AreEqual('error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.', ReadCardPart(Pg, 44), 'IntZero');
-        Assert.AreEqual('error Argument: Invalid Conversion. Source: Decimal, Destination: NavBoolean.', ReadCardPart(Pg, 45), 'DecValue');
-        Assert.AreEqual('error Argument: Invalid Conversion. Source: Decimal, Destination: NavBoolean.', ReadCardPart(Pg, 46), 'DecBig');
-        Assert.AreEqual('error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.', ReadCardPart(Pg, 47), 'BoolValue');
-        Assert.AreEqual('error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.', ReadCardPart(Pg, 48), 'DayValue');
-        Assert.AreEqual('error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.', ReadCardPart(Pg, 49), 'BigValue');
-        Assert.AreEqual('error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.', ReadCardPart(Pg, 50), 'OptValue');
-        Assert.AreEqual('error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.', ReadCardPart(Pg, 51), 'AtValue');
-        Assert.AreEqual('error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.', ReadCardPart(Pg, 52), 'StampValue');
-        Assert.AreEqual('error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.', ReadCardPart(Pg, 53), 'GuidValue');
-        Assert.AreEqual('error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.', ReadCardPart(Pg, 54), 'KindValue');
-        Assert.AreEqual('error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.', ReadCardPart(Pg, 55), 'SpanValue');
-        Assert.AreEqual('error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.', ReadCardPart(Pg, 56), 'WideCodeWord');
-        Assert.AreEqual('error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.', ReadCardPart(Pg, 57), 'WideIntValue');
+        CheckCardPart(Pg, 39, 'TextWord|TextNumber|CodeWord|CodeNumber|IntValue|IntZero|DecValue|DecBig|BoolValue|DayValue|BigValue|OptValue|AtValue|StampValue|GuidValue|KindValue|SpanValue|WideCodeWord|WideIntValue',
+            'error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.|' +
+            'error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.|' +
+            'error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.|' +
+            'error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.|' +
+            'error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.|' +
+            'error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.|' +
+            'error Argument: Invalid Conversion. Source: Decimal, Destination: NavBoolean.|' +
+            'error Argument: Invalid Conversion. Source: Decimal, Destination: NavBoolean.|' +
+            'error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.|' +
+            'error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.|' +
+            'error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.|' +
+            'error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.|' +
+            'error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.|' +
+            'error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.|' +
+            'error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.|' +
+            'error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.|' +
+            'error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.|' +
+            'error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.|' +
+            'error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.');
         Pg.Close();
     end;
 
@@ -972,18 +1281,8 @@ codeunit 97782 "LT CTR Cue Typed Reads"
     begin
         Initialize(true);
         Pg.OpenView();
-        Assert.AreEqual('', ReadCardPart(Pg, 58), 'TextWord');
-        Assert.AreEqual('', ReadCardPart(Pg, 59), 'TextNumber');
-        Assert.AreEqual('', ReadCardPart(Pg, 60), 'CodeWord');
-        Assert.AreEqual('', ReadCardPart(Pg, 61), 'CodeNumber');
-        Assert.AreEqual('', ReadCardPart(Pg, 62), 'BoolValue');
-        Assert.AreEqual('', ReadCardPart(Pg, 63), 'DayValue');
-        Assert.AreEqual('', ReadCardPart(Pg, 64), 'BigValue');
-        Assert.AreEqual('', ReadCardPart(Pg, 65), 'AtValue');
-        Assert.AreEqual('', ReadCardPart(Pg, 66), 'StampValue');
-        Assert.AreEqual('', ReadCardPart(Pg, 67), 'GuidValue');
-        Assert.AreEqual('', ReadCardPart(Pg, 68), 'SpanValue');
-        Assert.AreEqual('', ReadCardPart(Pg, 69), 'WideCodeWord');
+        CheckCardPart(Pg, 58, 'TextWord|TextNumber|CodeWord|CodeNumber|BoolValue|DayValue|BigValue|AtValue|StampValue|GuidValue|SpanValue|WideCodeWord',
+            '');
         Pg.Close();
     end;
 
@@ -995,13 +1294,10 @@ codeunit 97782 "LT CTR Cue Typed Reads"
     begin
         Initialize(true);
         Pg.OpenView();
-        Assert.AreEqual('error DateInvalid: The date is not valid.', ReadCardPart(Pg, 70), 'IntValue');
-        Assert.AreEqual('', ReadCardPart(Pg, 71), 'IntZero');
-        Assert.AreEqual('error Argument: Invalid Conversion. Source: Decimal, Destination: NavDate.', ReadCardPart(Pg, 72), 'DecValue');
-        Assert.AreEqual('error Argument: Invalid Conversion. Source: Decimal, Destination: NavDate.', ReadCardPart(Pg, 73), 'DecBig');
-        Assert.AreEqual('0001-01-02', ReadCardPart(Pg, 74), 'OptValue');
-        Assert.AreEqual('0001-01-02', ReadCardPart(Pg, 75), 'KindValue');
-        Assert.AreEqual('error DateInvalid: The date is not valid.', ReadCardPart(Pg, 76), 'WideIntValue');
+        CheckCardPart(Pg, 70, 'IntValue|IntZero|DecValue|DecBig|OptValue|KindValue|WideIntValue',
+            'error DateInvalid: The date is not valid.||error Argument: Invalid Conversion. Source: Decimal, Destination: NavDate.|' +
+            'error Argument: Invalid Conversion. Source: Decimal, Destination: NavDate.|0001-01-02|0001-01-02|' +
+            'error DateInvalid: The date is not valid.');
         Pg.Close();
     end;
 
@@ -1013,18 +1309,8 @@ codeunit 97782 "LT CTR Cue Typed Reads"
     begin
         Initialize(true);
         Pg.OpenView();
-        Assert.AreEqual('equal', ReadCardPart(Pg, 77), 'TextWord_zero');
-        Assert.AreEqual('equal', ReadCardPart(Pg, 78), 'TextNumber_zero');
-        Assert.AreEqual('equal', ReadCardPart(Pg, 79), 'CodeWord_zero');
-        Assert.AreEqual('equal', ReadCardPart(Pg, 80), 'CodeNumber_zero');
-        Assert.AreEqual('equal', ReadCardPart(Pg, 81), 'BoolValue_zero');
-        Assert.AreEqual('equal', ReadCardPart(Pg, 82), 'DayValue_zero');
-        Assert.AreEqual('equal', ReadCardPart(Pg, 83), 'BigValue_zero');
-        Assert.AreEqual('equal', ReadCardPart(Pg, 84), 'AtValue_zero');
-        Assert.AreEqual('equal', ReadCardPart(Pg, 85), 'StampValue_zero');
-        Assert.AreEqual('equal', ReadCardPart(Pg, 86), 'GuidValue_zero');
-        Assert.AreEqual('equal', ReadCardPart(Pg, 87), 'SpanValue_zero');
-        Assert.AreEqual('equal', ReadCardPart(Pg, 88), 'WideCodeWord_zero');
+        CheckCardPart(Pg, 77, 'TextWord_zero|TextNumber_zero|CodeWord_zero|CodeNumber_zero|BoolValue_zero|DayValue_zero|BigValue_zero|AtValue_zero|StampValue_zero|GuidValue_zero|SpanValue_zero|WideCodeWord_zero',
+            'equal');
         Pg.Close();
     end;
 
@@ -1036,19 +1322,12 @@ codeunit 97782 "LT CTR Cue Typed Reads"
     begin
         Initialize(true);
         Pg.OpenView();
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueTextWord Expected = ''Alpha'', Actual = ''0''', ReadCardPart(Pg, 89), 'TextWord_stored');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueTextNumber Expected = ''42'', Actual = ''0''', ReadCardPart(Pg, 90), 'TextNumber_stored');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueCodeWord Expected = ''R1'', Actual = ''0''', ReadCardPart(Pg, 91), 'CodeWord_stored');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueCodeNumber Expected = ''7'', Actual = ''0''', ReadCardPart(Pg, 92), 'CodeNumber_stored');
-        Assert.AreEqual('equal', ReadCardPart(Pg, 93), 'IntValue_stored');
-        Assert.AreEqual('equal', ReadCardPart(Pg, 94), 'IntZero_stored');
-        Assert.AreEqual('equal', ReadCardPart(Pg, 95), 'DecValue_stored');
-        Assert.AreEqual('equal', ReadCardPart(Pg, 96), 'DecBig_stored');
-        Assert.AreEqual('equal', ReadCardPart(Pg, 97), 'OptValue_stored');
-        Assert.AreEqual('equal', ReadCardPart(Pg, 98), 'KindValue_stored');
-        Assert.AreEqual('equal', ReadCardPart(Pg, 99), 'KindValue_ordinal');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: WideCodeWord Expected = ''R1'', Actual = ''0''', ReadCardPart(Pg, 100), 'WideCodeWord_stored');
-        Assert.AreEqual('equal', ReadCardPart(Pg, 101), 'WideIntValue_stored');
+        CheckCardPart(Pg, 89, 'TextWord_stored|TextNumber_stored|CodeWord_stored|CodeNumber_stored|IntValue_stored|IntZero_stored|DecValue_stored|DecBig_stored|OptValue_stored|KindValue_stored|KindValue_ordinal|WideCodeWord_stored|WideIntValue_stored',
+            'error TestAssertEquals: AssertEquals for Field: CueTextWord Expected = ''Alpha'', Actual = ''0''|' +
+            'error TestAssertEquals: AssertEquals for Field: CueTextNumber Expected = ''42'', Actual = ''0''|' +
+            'error TestAssertEquals: AssertEquals for Field: CueCodeWord Expected = ''R1'', Actual = ''0''|' +
+            'error TestAssertEquals: AssertEquals for Field: CueCodeNumber Expected = ''7'', Actual = ''0''|equal|equal|equal|equal|equal|equal|' +
+            'equal|error TestAssertEquals: AssertEquals for Field: WideCodeWord Expected = ''R1'', Actual = ''0''|equal');
         Pg.Close();
     end;
 
@@ -1060,39 +1339,29 @@ codeunit 97782 "LT CTR Cue Typed Reads"
     begin
         Initialize(true);
         Pg.OpenView();
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueTextWord Expected = '''', Actual = ''0''', ReadCardPart(Pg, 102), 'TextWord_blank');
-        Assert.AreEqual('equal', ReadCardPart(Pg, 103), 'TextWord_int');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueTextNumber Expected = ''42'', Actual = ''0''', ReadCardPart(Pg, 104), 'TextNumber_int');
-        Assert.AreEqual('equal', ReadCardPart(Pg, 105), 'CodeWord_int');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueCodeNumber Expected = ''7'', Actual = ''0''', ReadCardPart(Pg, 106), 'CodeNumber_int');
-        Assert.AreEqual('equal', ReadCardPart(Pg, 107), 'IntValue_text');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueIntValue Expected = ''6'', Actual = ''5''', ReadCardPart(Pg, 108), 'IntValue_other');
-        Assert.AreEqual('equal', ReadCardPart(Pg, 109), 'IntValue_decimal');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueIntValue Expected = ''6'', Actual = ''5''', ReadCardPart(Pg, 110), 'IntValue_textother');
-        Assert.AreEqual('equal', ReadCardPart(Pg, 111), 'IntZero_text');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueIntZero Expected = '''', Actual = ''0''', ReadCardPart(Pg, 112), 'IntZero_blank');
-        Assert.AreEqual('equal', ReadCardPart(Pg, 113), 'DecValue_text');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueDecValue Expected = ''1.5'', Actual = ''1.50''', ReadCardPart(Pg, 114), 'DecValue_short');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueDecValue Expected = ''2.00'', Actual = ''1.50''', ReadCardPart(Pg, 115), 'DecValue_other');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueDecValue Expected = ''1.00'', Actual = ''1.50''', ReadCardPart(Pg, 116), 'DecValue_int');
-        Assert.AreEqual('equal', ReadCardPart(Pg, 117), 'DecBig_text');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueDecBig Expected = ''1234.5'', Actual = ''1,234.50''', ReadCardPart(Pg, 118), 'DecBig_plain');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueBoolValue Expected = ''Yes'', Actual = ''0''', ReadCardPart(Pg, 119), 'BoolValue_text');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueDayValue Expected = ''03/03/26'', Actual = ''0''', ReadCardPart(Pg, 120), 'DayValue_text');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueBigValue Expected = ''77'', Actual = ''0''', ReadCardPart(Pg, 121), 'BigValue_text');
-        Assert.AreEqual('equal', ReadCardPart(Pg, 122), 'OptValue_text');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueOptValue Expected = ''Beta'', Actual = ''1''', ReadCardPart(Pg, 123), 'OptValue_name');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueOptValue Expected = ''2'', Actual = ''1''', ReadCardPart(Pg, 124), 'OptValue_other');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueAtValue Expected = ''10:30:00 AM'', Actual = ''0''', ReadCardPart(Pg, 125), 'AtValue_text');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueStampValue Expected = ''03/03/26 10:30 AM'', Actual = ''0''', ReadCardPart(Pg, 126), 'StampValue_text');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueGuidValue Expected = ''{0F2E7C52-6E0B-4F51-9C3A-1B2C3D4E5F60}'', Actual = ''0''', ReadCardPart(Pg, 127), 'GuidValue_text');
-        Assert.AreEqual('equal', ReadCardPart(Pg, 128), 'KindValue_text');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueKindValue Expected = ''Beta'', Actual = ''1''', ReadCardPart(Pg, 129), 'KindValue_name');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueKindValue Expected = ''2'', Actual = ''1''', ReadCardPart(Pg, 130), 'KindValue_other');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueSpanValue Expected = ''1 minute 30 seconds'', Actual = ''0''', ReadCardPart(Pg, 131), 'SpanValue_text');
-        Assert.AreEqual('equal', ReadCardPart(Pg, 132), 'WideCodeWord_int');
-        Assert.AreEqual('equal', ReadCardPart(Pg, 133), 'WideIntValue_text');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: WideIntValue Expected = ''6'', Actual = ''5''', ReadCardPart(Pg, 134), 'WideIntValue_other');
+        CheckCardPart(Pg, 102, 'TextWord_blank|TextWord_int|TextNumber_int|CodeWord_int|CodeNumber_int|IntValue_text|IntValue_other|IntValue_decimal|IntValue_textother|IntZero_text|IntZero_blank|DecValue_text|DecValue_short|DecValue_other|DecValue_int|DecBig_text|DecBig_plain|BoolValue_text|DayValue_text|BigValue_text|OptValue_text|OptValue_name|OptValue_other|AtValue_text|StampValue_text|GuidValue_text|KindValue_text|KindValue_name|KindValue_other|SpanValue_text|WideCodeWord_int|WideIntValue_text|WideIntValue_other',
+            'error TestAssertEquals: AssertEquals for Field: CueTextWord Expected = '''', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueTextNumber Expected = ''42'', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueCodeNumber Expected = ''7'', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueIntValue Expected = ''6'', Actual = ''5''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueIntValue Expected = ''6'', Actual = ''5''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueIntZero Expected = '''', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueDecValue Expected = ''1.5'', Actual = ''1.50''|' +
+            'error TestAssertEquals: AssertEquals for Field: CueDecValue Expected = ''2.00'', Actual = ''1.50''|' +
+            'error TestAssertEquals: AssertEquals for Field: CueDecValue Expected = ''1.00'', Actual = ''1.50''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueDecBig Expected = ''1234.5'', Actual = ''1,234.50''|' +
+            'error TestAssertEquals: AssertEquals for Field: CueBoolValue Expected = ''Yes'', Actual = ''0''|' +
+            'error TestAssertEquals: AssertEquals for Field: CueDayValue Expected = ''03/03/26'', Actual = ''0''|' +
+            'error TestAssertEquals: AssertEquals for Field: CueBigValue Expected = ''77'', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueOptValue Expected = ''Beta'', Actual = ''1''|' +
+            'error TestAssertEquals: AssertEquals for Field: CueOptValue Expected = ''2'', Actual = ''1''|' +
+            'error TestAssertEquals: AssertEquals for Field: CueAtValue Expected = ''10:30:00 AM'', Actual = ''0''|' +
+            'error TestAssertEquals: AssertEquals for Field: CueStampValue Expected = ''03/03/26 10:30 AM'', Actual = ''0''|' +
+            'error TestAssertEquals: AssertEquals for Field: CueGuidValue Expected = ''{0F2E7C52-6E0B-4F51-9C3A-1B2C3D4E5F60}'', Actual = ''0''|' +
+            'equal|error TestAssertEquals: AssertEquals for Field: CueKindValue Expected = ''Beta'', Actual = ''1''|' +
+            'error TestAssertEquals: AssertEquals for Field: CueKindValue Expected = ''2'', Actual = ''1''|' +
+            'error TestAssertEquals: AssertEquals for Field: CueSpanValue Expected = ''1 minute 30 seconds'', Actual = ''0''|equal|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: WideIntValue Expected = ''6'', Actual = ''5''');
         Pg.Close();
     end;
 
@@ -1105,15 +1374,10 @@ codeunit 97782 "LT CTR Cue Typed Reads"
         Initialize(true);
         StoreLongIntegers();
         Pg.OpenView();
-        Assert.AreEqual('1000', ReadCardPart(Pg, 135), 'IntValueAsInteger');
-        Assert.AreEqual('1000', ReadCardPart(Pg, 136), 'IntValueAsDecimal');
-        Assert.AreEqual('error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.', ReadCardPart(Pg, 137), 'IntValueAsBoolean');
-        Assert.AreEqual('-100', ReadCardPart(Pg, 138), 'IntZeroAsInteger');
-        Assert.AreEqual('-100', ReadCardPart(Pg, 139), 'IntZeroAsDecimal');
-        Assert.AreEqual('error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.', ReadCardPart(Pg, 140), 'IntZeroAsBoolean');
-        Assert.AreEqual('1000', ReadCardPart(Pg, 141), 'WideIntValueAsInteger');
-        Assert.AreEqual('1000', ReadCardPart(Pg, 142), 'WideIntValueAsDecimal');
-        Assert.AreEqual('error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.', ReadCardPart(Pg, 143), 'WideIntValueAsBoolean');
+        CheckCardPart(Pg, 135, 'IntValueAsInteger|IntValueAsDecimal|IntValueAsBoolean|IntZeroAsInteger|IntZeroAsDecimal|IntZeroAsBoolean|WideIntValueAsInteger|WideIntValueAsDecimal|WideIntValueAsBoolean',
+            '1000|1000|error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.|-100|-100|' +
+            'error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.|1000|1000|' +
+            'error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.');
         Pg.Close();
     end;
 
@@ -1126,9 +1390,8 @@ codeunit 97782 "LT CTR Cue Typed Reads"
         Initialize(true);
         StoreLongIntegers();
         Pg.OpenView();
-        Assert.AreEqual('0001-05-14', ReadCardPart(Pg, 144), 'IntValue');
-        Assert.AreEqual('error DateInvalid: The date is not valid.', ReadCardPart(Pg, 145), 'IntZero');
-        Assert.AreEqual('0001-05-14', ReadCardPart(Pg, 146), 'WideIntValue');
+        CheckCardPart(Pg, 144, 'IntValue|IntZero|WideIntValue',
+            '0001-05-14|error DateInvalid: The date is not valid.|0001-05-14');
         Pg.Close();
     end;
 
@@ -1141,15 +1404,13 @@ codeunit 97782 "LT CTR Cue Typed Reads"
         Initialize(true);
         StoreLongIntegers();
         Pg.OpenView();
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueIntValue Expected = ''1000'', Actual = ''999+''', ReadCardPart(Pg, 147), 'IntValueStored');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueIntValue Expected = ''1000'', Actual = ''999+''', ReadCardPart(Pg, 148), 'IntValueStoredText');
-        Assert.AreEqual('equal', ReadCardPart(Pg, 149), 'IntValueShown');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueIntZero Expected = ''-100'', Actual = ''999+''', ReadCardPart(Pg, 150), 'IntZeroStored');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueIntZero Expected = ''-100'', Actual = ''999+''', ReadCardPart(Pg, 151), 'IntZeroStoredText');
-        Assert.AreEqual('equal', ReadCardPart(Pg, 152), 'IntZeroShown');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: WideIntValue Expected = ''1000'', Actual = ''999+''', ReadCardPart(Pg, 153), 'WideIntValueStored');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: WideIntValue Expected = ''1000'', Actual = ''999+''', ReadCardPart(Pg, 154), 'WideIntValueStoredText');
-        Assert.AreEqual('equal', ReadCardPart(Pg, 155), 'WideIntValueShown');
+        CheckCardPart(Pg, 147, 'IntValueStored|IntValueStoredText|IntValueShown|IntZeroStored|IntZeroStoredText|IntZeroShown|WideIntValueStored|WideIntValueStoredText|WideIntValueShown',
+            'error TestAssertEquals: AssertEquals for Field: CueIntValue Expected = ''1000'', Actual = ''999+''|' +
+            'error TestAssertEquals: AssertEquals for Field: CueIntValue Expected = ''1000'', Actual = ''999+''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueIntZero Expected = ''-100'', Actual = ''999+''|' +
+            'error TestAssertEquals: AssertEquals for Field: CueIntZero Expected = ''-100'', Actual = ''999+''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: WideIntValue Expected = ''1000'', Actual = ''999+''|' +
+            'error TestAssertEquals: AssertEquals for Field: WideIntValue Expected = ''1000'', Actual = ''999+''|equal');
         Pg.Close();
     end;
 
@@ -1161,25 +1422,8 @@ codeunit 97782 "LT CTR Cue Typed Reads"
     begin
         Initialize(false);
         Pg.OpenView();
-        Assert.AreEqual('0', ReadCardPart(Pg, 156), 'TextWordValue');
-        Assert.AreEqual('0', ReadCardPart(Pg, 157), 'TextNumberValue');
-        Assert.AreEqual('0', ReadCardPart(Pg, 158), 'CodeWordValue');
-        Assert.AreEqual('0', ReadCardPart(Pg, 159), 'CodeNumberValue');
-        Assert.AreEqual('0', ReadCardPart(Pg, 160), 'IntValueValue');
-        Assert.AreEqual('0', ReadCardPart(Pg, 161), 'IntZeroValue');
-        Assert.AreEqual('0.00', ReadCardPart(Pg, 162), 'DecValueValue');
-        Assert.AreEqual('0.00', ReadCardPart(Pg, 163), 'DecBigValue');
-        Assert.AreEqual('0', ReadCardPart(Pg, 164), 'BoolValueValue');
-        Assert.AreEqual('0', ReadCardPart(Pg, 165), 'DayValueValue');
-        Assert.AreEqual('0', ReadCardPart(Pg, 166), 'BigValueValue');
-        Assert.AreEqual('0', ReadCardPart(Pg, 167), 'OptValueValue');
-        Assert.AreEqual('0', ReadCardPart(Pg, 168), 'AtValueValue');
-        Assert.AreEqual('0', ReadCardPart(Pg, 169), 'StampValueValue');
-        Assert.AreEqual('0', ReadCardPart(Pg, 170), 'GuidValueValue');
-        Assert.AreEqual('0', ReadCardPart(Pg, 171), 'KindValueValue');
-        Assert.AreEqual('0', ReadCardPart(Pg, 172), 'SpanValueValue');
-        Assert.AreEqual('0', ReadCardPart(Pg, 173), 'WideCodeWordValue');
-        Assert.AreEqual('0', ReadCardPart(Pg, 174), 'WideIntValueValue');
+        CheckCardPart(Pg, 156, 'TextWordValue|TextNumberValue|CodeWordValue|CodeNumberValue|IntValueValue|IntZeroValue|DecValueValue|DecBigValue|BoolValueValue|DayValueValue|BigValueValue|OptValueValue|AtValueValue|StampValueValue|GuidValueValue|KindValueValue|SpanValueValue|WideCodeWordValue|WideIntValueValue',
+            '0|0|0|0|0|0|0.00|0.00|0|0|0|0|0|0|0|0|0|0|0');
         Pg.Close();
     end;
 
@@ -1191,25 +1435,8 @@ codeunit 97782 "LT CTR Cue Typed Reads"
     begin
         Initialize(false);
         Pg.OpenView();
-        Assert.AreEqual('0', ReadCardPart(Pg, 175), 'TextWord');
-        Assert.AreEqual('0', ReadCardPart(Pg, 176), 'TextNumber');
-        Assert.AreEqual('0', ReadCardPart(Pg, 177), 'CodeWord');
-        Assert.AreEqual('0', ReadCardPart(Pg, 178), 'CodeNumber');
-        Assert.AreEqual('0', ReadCardPart(Pg, 179), 'IntValue');
-        Assert.AreEqual('0', ReadCardPart(Pg, 180), 'IntZero');
-        Assert.AreEqual('0', ReadCardPart(Pg, 181), 'DecValue');
-        Assert.AreEqual('0', ReadCardPart(Pg, 182), 'DecBig');
-        Assert.AreEqual('0', ReadCardPart(Pg, 183), 'BoolValue');
-        Assert.AreEqual('0', ReadCardPart(Pg, 184), 'DayValue');
-        Assert.AreEqual('0', ReadCardPart(Pg, 185), 'BigValue');
-        Assert.AreEqual('0', ReadCardPart(Pg, 186), 'OptValue');
-        Assert.AreEqual('0', ReadCardPart(Pg, 187), 'AtValue');
-        Assert.AreEqual('0', ReadCardPart(Pg, 188), 'StampValue');
-        Assert.AreEqual('0', ReadCardPart(Pg, 189), 'GuidValue');
-        Assert.AreEqual('0', ReadCardPart(Pg, 190), 'KindValue');
-        Assert.AreEqual('0', ReadCardPart(Pg, 191), 'SpanValue');
-        Assert.AreEqual('0', ReadCardPart(Pg, 192), 'WideCodeWord');
-        Assert.AreEqual('0', ReadCardPart(Pg, 193), 'WideIntValue');
+        CheckCardPart(Pg, 175, 'TextWord|TextNumber|CodeWord|CodeNumber|IntValue|IntZero|DecValue|DecBig|BoolValue|DayValue|BigValue|OptValue|AtValue|StampValue|GuidValue|KindValue|SpanValue|WideCodeWord|WideIntValue',
+            '0');
         Pg.Close();
     end;
 
@@ -1221,44 +1448,28 @@ codeunit 97782 "LT CTR Cue Typed Reads"
     begin
         Initialize(false);
         Pg.OpenView();
-        Assert.AreEqual('equal', ReadCardPart(Pg, 194), 'TextWordZero');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueTextWord Expected = '''', Actual = ''0''', ReadCardPart(Pg, 195), 'TextWordBlank');
-        Assert.AreEqual('equal', ReadCardPart(Pg, 196), 'TextNumberZero');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueTextNumber Expected = '''', Actual = ''0''', ReadCardPart(Pg, 197), 'TextNumberBlank');
-        Assert.AreEqual('equal', ReadCardPart(Pg, 198), 'CodeWordZero');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueCodeWord Expected = '''', Actual = ''0''', ReadCardPart(Pg, 199), 'CodeWordBlank');
-        Assert.AreEqual('equal', ReadCardPart(Pg, 200), 'CodeNumberZero');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueCodeNumber Expected = '''', Actual = ''0''', ReadCardPart(Pg, 201), 'CodeNumberBlank');
-        Assert.AreEqual('equal', ReadCardPart(Pg, 202), 'IntValueZero');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueIntValue Expected = '''', Actual = ''0''', ReadCardPart(Pg, 203), 'IntValueBlank');
-        Assert.AreEqual('equal', ReadCardPart(Pg, 204), 'IntZeroZero');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueIntZero Expected = '''', Actual = ''0''', ReadCardPart(Pg, 205), 'IntZeroBlank');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueDecValue Expected = ''0'', Actual = ''0.00''', ReadCardPart(Pg, 206), 'DecValueZero');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueDecValue Expected = '''', Actual = ''0.00''', ReadCardPart(Pg, 207), 'DecValueBlank');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueDecBig Expected = ''0'', Actual = ''0.00''', ReadCardPart(Pg, 208), 'DecBigZero');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueDecBig Expected = '''', Actual = ''0.00''', ReadCardPart(Pg, 209), 'DecBigBlank');
-        Assert.AreEqual('equal', ReadCardPart(Pg, 210), 'BoolValueZero');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueBoolValue Expected = '''', Actual = ''0''', ReadCardPart(Pg, 211), 'BoolValueBlank');
-        Assert.AreEqual('equal', ReadCardPart(Pg, 212), 'DayValueZero');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueDayValue Expected = '''', Actual = ''0''', ReadCardPart(Pg, 213), 'DayValueBlank');
-        Assert.AreEqual('equal', ReadCardPart(Pg, 214), 'BigValueZero');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueBigValue Expected = '''', Actual = ''0''', ReadCardPart(Pg, 215), 'BigValueBlank');
-        Assert.AreEqual('equal', ReadCardPart(Pg, 216), 'OptValueZero');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueOptValue Expected = '''', Actual = ''0''', ReadCardPart(Pg, 217), 'OptValueBlank');
-        Assert.AreEqual('equal', ReadCardPart(Pg, 218), 'AtValueZero');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueAtValue Expected = '''', Actual = ''0''', ReadCardPart(Pg, 219), 'AtValueBlank');
-        Assert.AreEqual('equal', ReadCardPart(Pg, 220), 'StampValueZero');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueStampValue Expected = '''', Actual = ''0''', ReadCardPart(Pg, 221), 'StampValueBlank');
-        Assert.AreEqual('equal', ReadCardPart(Pg, 222), 'GuidValueZero');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueGuidValue Expected = '''', Actual = ''0''', ReadCardPart(Pg, 223), 'GuidValueBlank');
-        Assert.AreEqual('equal', ReadCardPart(Pg, 224), 'KindValueZero');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueKindValue Expected = '''', Actual = ''0''', ReadCardPart(Pg, 225), 'KindValueBlank');
-        Assert.AreEqual('equal', ReadCardPart(Pg, 226), 'SpanValueZero');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueSpanValue Expected = '''', Actual = ''0''', ReadCardPart(Pg, 227), 'SpanValueBlank');
-        Assert.AreEqual('equal', ReadCardPart(Pg, 228), 'WideCodeWordZero');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: WideCodeWord Expected = '''', Actual = ''0''', ReadCardPart(Pg, 229), 'WideCodeWordBlank');
-        Assert.AreEqual('equal', ReadCardPart(Pg, 230), 'WideIntValueZero');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: WideIntValue Expected = '''', Actual = ''0''', ReadCardPart(Pg, 231), 'WideIntValueBlank');
+        CheckCardPart(Pg, 194, 'TextWordZero|TextWordBlank|TextNumberZero|TextNumberBlank|CodeWordZero|CodeWordBlank|CodeNumberZero|CodeNumberBlank|IntValueZero|IntValueBlank|IntZeroZero|IntZeroBlank|DecValueZero|DecValueBlank|DecBigZero|DecBigBlank|BoolValueZero|BoolValueBlank|DayValueZero|DayValueBlank|BigValueZero|BigValueBlank|OptValueZero|OptValueBlank|AtValueZero|AtValueBlank|StampValueZero|StampValueBlank|GuidValueZero|GuidValueBlank|KindValueZero|KindValueBlank|SpanValueZero|SpanValueBlank|WideCodeWordZero|WideCodeWordBlank|WideIntValueZero|WideIntValueBlank',
+            'equal|error TestAssertEquals: AssertEquals for Field: CueTextWord Expected = '''', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueTextNumber Expected = '''', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueCodeWord Expected = '''', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueCodeNumber Expected = '''', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueIntValue Expected = '''', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueIntZero Expected = '''', Actual = ''0''|' +
+            'error TestAssertEquals: AssertEquals for Field: CueDecValue Expected = ''0'', Actual = ''0.00''|' +
+            'error TestAssertEquals: AssertEquals for Field: CueDecValue Expected = '''', Actual = ''0.00''|' +
+            'error TestAssertEquals: AssertEquals for Field: CueDecBig Expected = ''0'', Actual = ''0.00''|' +
+            'error TestAssertEquals: AssertEquals for Field: CueDecBig Expected = '''', Actual = ''0.00''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueBoolValue Expected = '''', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueDayValue Expected = '''', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueBigValue Expected = '''', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueOptValue Expected = '''', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueAtValue Expected = '''', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueStampValue Expected = '''', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueGuidValue Expected = '''', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueKindValue Expected = '''', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueSpanValue Expected = '''', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: WideCodeWord Expected = '''', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: WideIntValue Expected = '''', Actual = ''0''');
         Pg.Close();
     end;
 
@@ -1271,25 +1482,8 @@ codeunit 97782 "LT CTR Cue Typed Reads"
         Initialize(true);
         DeleteRow();
         Pg.OpenView();
-        Assert.AreEqual('0', ReadCardPart(Pg, 232), 'TextWordValue');
-        Assert.AreEqual('0', ReadCardPart(Pg, 233), 'TextNumberValue');
-        Assert.AreEqual('0', ReadCardPart(Pg, 234), 'CodeWordValue');
-        Assert.AreEqual('0', ReadCardPart(Pg, 235), 'CodeNumberValue');
-        Assert.AreEqual('0', ReadCardPart(Pg, 236), 'IntValueValue');
-        Assert.AreEqual('0', ReadCardPart(Pg, 237), 'IntZeroValue');
-        Assert.AreEqual('0', ReadCardPart(Pg, 238), 'DecValueValue');
-        Assert.AreEqual('0', ReadCardPart(Pg, 239), 'DecBigValue');
-        Assert.AreEqual('0', ReadCardPart(Pg, 240), 'BoolValueValue');
-        Assert.AreEqual('0', ReadCardPart(Pg, 241), 'DayValueValue');
-        Assert.AreEqual('0', ReadCardPart(Pg, 242), 'BigValueValue');
-        Assert.AreEqual('0', ReadCardPart(Pg, 243), 'OptValueValue');
-        Assert.AreEqual('0', ReadCardPart(Pg, 244), 'AtValueValue');
-        Assert.AreEqual('0', ReadCardPart(Pg, 245), 'StampValueValue');
-        Assert.AreEqual('0', ReadCardPart(Pg, 246), 'GuidValueValue');
-        Assert.AreEqual('0', ReadCardPart(Pg, 247), 'KindValueValue');
-        Assert.AreEqual('0', ReadCardPart(Pg, 248), 'SpanValueValue');
-        Assert.AreEqual('0', ReadCardPart(Pg, 249), 'WideCodeWordValue');
-        Assert.AreEqual('0', ReadCardPart(Pg, 250), 'WideIntValueValue');
+        CheckCardPart(Pg, 232, 'TextWordValue|TextNumberValue|CodeWordValue|CodeNumberValue|IntValueValue|IntZeroValue|DecValueValue|DecBigValue|BoolValueValue|DayValueValue|BigValueValue|OptValueValue|AtValueValue|StampValueValue|GuidValueValue|KindValueValue|SpanValueValue|WideCodeWordValue|WideIntValueValue',
+            '0');
         Pg.Close();
     end;
 
@@ -1302,25 +1496,64 @@ codeunit 97782 "LT CTR Cue Typed Reads"
         Initialize(true);
         DeleteRow();
         Pg.OpenView();
-        Assert.AreEqual('0', ReadCardPart(Pg, 251), 'TextWord');
-        Assert.AreEqual('0', ReadCardPart(Pg, 252), 'TextNumber');
-        Assert.AreEqual('0', ReadCardPart(Pg, 253), 'CodeWord');
-        Assert.AreEqual('0', ReadCardPart(Pg, 254), 'CodeNumber');
-        Assert.AreEqual('0', ReadCardPart(Pg, 255), 'IntValue');
-        Assert.AreEqual('0', ReadCardPart(Pg, 256), 'IntZero');
-        Assert.AreEqual('0', ReadCardPart(Pg, 257), 'DecValue');
-        Assert.AreEqual('0', ReadCardPart(Pg, 258), 'DecBig');
-        Assert.AreEqual('0', ReadCardPart(Pg, 259), 'BoolValue');
-        Assert.AreEqual('0', ReadCardPart(Pg, 260), 'DayValue');
-        Assert.AreEqual('0', ReadCardPart(Pg, 261), 'BigValue');
-        Assert.AreEqual('0', ReadCardPart(Pg, 262), 'OptValue');
-        Assert.AreEqual('0', ReadCardPart(Pg, 263), 'AtValue');
-        Assert.AreEqual('0', ReadCardPart(Pg, 264), 'StampValue');
-        Assert.AreEqual('0', ReadCardPart(Pg, 265), 'GuidValue');
-        Assert.AreEqual('0', ReadCardPart(Pg, 266), 'KindValue');
-        Assert.AreEqual('0', ReadCardPart(Pg, 267), 'SpanValue');
-        Assert.AreEqual('0', ReadCardPart(Pg, 268), 'WideCodeWord');
-        Assert.AreEqual('0', ReadCardPart(Pg, 269), 'WideIntValue');
+        CheckCardPart(Pg, 251, 'TextWord|TextNumber|CodeWord|CodeNumber|IntValue|IntZero|DecValue|DecBig|BoolValue|DayValue|BigValue|OptValue|AtValue|StampValue|GuidValue|KindValue|SpanValue|WideCodeWord|WideIntValue',
+            '0');
+        Pg.Close();
+    end;
+
+    // AsDecimal of each type with no row, on a CardPart (97680).
+    [Test]
+    procedure CardPart_NoRow_AsDecimal()
+    var
+        Pg: TestPage "LT GFI Cue Part";
+    begin
+        Initialize(true);
+        DeleteRow();
+        Pg.OpenView();
+        CheckCardPart(Pg, 270, 'TextWord|TextNumber|CodeWord|CodeNumber|IntValue|IntZero|DecValue|DecBig|BoolValue|DayValue|BigValue|OptValue|AtValue|StampValue|GuidValue|KindValue|SpanValue|WideCodeWord|WideIntValue',
+            '0');
+        Pg.Close();
+    end;
+
+    // AsBoolean of each type with no row, on a CardPart (97680).
+    [Test]
+    procedure CardPart_NoRow_AsBoolean()
+    var
+        Pg: TestPage "LT GFI Cue Part";
+    begin
+        Initialize(true);
+        DeleteRow();
+        Pg.OpenView();
+        CheckCardPart(Pg, 289, 'TextWord|TextNumber|CodeWord|CodeNumber|IntValue|IntZero|DecValue|DecBig|BoolValue|DayValue|BigValue|OptValue|AtValue|StampValue|GuidValue|KindValue|SpanValue|WideCodeWord|WideIntValue',
+            'error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.');
+        Pg.Close();
+    end;
+
+    // AsDate of each type with no row, on a CardPart (97680).
+    [Test]
+    procedure CardPart_NoRow_AsDate()
+    var
+        Pg: TestPage "LT GFI Cue Part";
+    begin
+        Initialize(true);
+        DeleteRow();
+        Pg.OpenView();
+        CheckCardPart(Pg, 308, 'TextWord|TextNumber|CodeWord|CodeNumber|IntValue|IntZero|DecValue|DecBig|BoolValue|DayValue|BigValue|OptValue|AtValue|StampValue|GuidValue|KindValue|SpanValue|WideCodeWord|WideIntValue',
+            '');
+        Pg.Close();
+    end;
+
+    // AsTime of each type with no row, on a CardPart (97680).
+    [Test]
+    procedure CardPart_NoRow_AsTime()
+    var
+        Pg: TestPage "LT GFI Cue Part";
+    begin
+        Initialize(true);
+        DeleteRow();
+        Pg.OpenView();
+        CheckCardPart(Pg, 327, 'TextWord|TextNumber|CodeWord|CodeNumber|IntValue|IntZero|DecValue|DecBig|BoolValue|DayValue|BigValue|OptValue|AtValue|StampValue|GuidValue|KindValue|SpanValue|WideCodeWord|WideIntValue',
+            '');
         Pg.Close();
     end;
 
@@ -1333,44 +1566,40 @@ codeunit 97782 "LT CTR Cue Typed Reads"
         Initialize(true);
         DeleteRow();
         Pg.OpenView();
-        Assert.AreEqual('equal', ReadCardPart(Pg, 270), 'TextWordZero');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueTextWord Expected = '''', Actual = ''0''', ReadCardPart(Pg, 271), 'TextWordBlank');
-        Assert.AreEqual('equal', ReadCardPart(Pg, 272), 'TextNumberZero');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueTextNumber Expected = '''', Actual = ''0''', ReadCardPart(Pg, 273), 'TextNumberBlank');
-        Assert.AreEqual('equal', ReadCardPart(Pg, 274), 'CodeWordZero');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueCodeWord Expected = '''', Actual = ''0''', ReadCardPart(Pg, 275), 'CodeWordBlank');
-        Assert.AreEqual('equal', ReadCardPart(Pg, 276), 'CodeNumberZero');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueCodeNumber Expected = '''', Actual = ''0''', ReadCardPart(Pg, 277), 'CodeNumberBlank');
-        Assert.AreEqual('equal', ReadCardPart(Pg, 278), 'IntValueZero');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueIntValue Expected = '''', Actual = ''0''', ReadCardPart(Pg, 279), 'IntValueBlank');
-        Assert.AreEqual('equal', ReadCardPart(Pg, 280), 'IntZeroZero');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueIntZero Expected = '''', Actual = ''0''', ReadCardPart(Pg, 281), 'IntZeroBlank');
-        Assert.AreEqual('equal', ReadCardPart(Pg, 282), 'DecValueZero');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueDecValue Expected = '''', Actual = ''0''', ReadCardPart(Pg, 283), 'DecValueBlank');
-        Assert.AreEqual('equal', ReadCardPart(Pg, 284), 'DecBigZero');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueDecBig Expected = '''', Actual = ''0''', ReadCardPart(Pg, 285), 'DecBigBlank');
-        Assert.AreEqual('equal', ReadCardPart(Pg, 286), 'BoolValueZero');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueBoolValue Expected = '''', Actual = ''0''', ReadCardPart(Pg, 287), 'BoolValueBlank');
-        Assert.AreEqual('equal', ReadCardPart(Pg, 288), 'DayValueZero');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueDayValue Expected = '''', Actual = ''0''', ReadCardPart(Pg, 289), 'DayValueBlank');
-        Assert.AreEqual('equal', ReadCardPart(Pg, 290), 'BigValueZero');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueBigValue Expected = '''', Actual = ''0''', ReadCardPart(Pg, 291), 'BigValueBlank');
-        Assert.AreEqual('equal', ReadCardPart(Pg, 292), 'OptValueZero');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueOptValue Expected = '''', Actual = ''0''', ReadCardPart(Pg, 293), 'OptValueBlank');
-        Assert.AreEqual('equal', ReadCardPart(Pg, 294), 'AtValueZero');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueAtValue Expected = '''', Actual = ''0''', ReadCardPart(Pg, 295), 'AtValueBlank');
-        Assert.AreEqual('equal', ReadCardPart(Pg, 296), 'StampValueZero');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueStampValue Expected = '''', Actual = ''0''', ReadCardPart(Pg, 297), 'StampValueBlank');
-        Assert.AreEqual('equal', ReadCardPart(Pg, 298), 'GuidValueZero');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueGuidValue Expected = '''', Actual = ''0''', ReadCardPart(Pg, 299), 'GuidValueBlank');
-        Assert.AreEqual('equal', ReadCardPart(Pg, 300), 'KindValueZero');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueKindValue Expected = '''', Actual = ''0''', ReadCardPart(Pg, 301), 'KindValueBlank');
-        Assert.AreEqual('equal', ReadCardPart(Pg, 302), 'SpanValueZero');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueSpanValue Expected = '''', Actual = ''0''', ReadCardPart(Pg, 303), 'SpanValueBlank');
-        Assert.AreEqual('equal', ReadCardPart(Pg, 304), 'WideCodeWordZero');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: WideCodeWord Expected = '''', Actual = ''0''', ReadCardPart(Pg, 305), 'WideCodeWordBlank');
-        Assert.AreEqual('equal', ReadCardPart(Pg, 306), 'WideIntValueZero');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: WideIntValue Expected = '''', Actual = ''0''', ReadCardPart(Pg, 307), 'WideIntValueBlank');
+        CheckCardPart(Pg, 346, 'TextWordZero|TextWordBlank|TextNumberZero|TextNumberBlank|CodeWordZero|CodeWordBlank|CodeNumberZero|CodeNumberBlank|IntValueZero|IntValueBlank|IntZeroZero|IntZeroBlank|DecValueZero|DecValueBlank|DecBigZero|DecBigBlank|BoolValueZero|BoolValueBlank|DayValueZero|DayValueBlank|BigValueZero|BigValueBlank|OptValueZero|OptValueBlank|AtValueZero|AtValueBlank|StampValueZero|StampValueBlank|GuidValueZero|GuidValueBlank|KindValueZero|KindValueBlank|SpanValueZero|SpanValueBlank|WideCodeWordZero|WideCodeWordBlank|WideIntValueZero|WideIntValueBlank',
+            'equal|error TestAssertEquals: AssertEquals for Field: CueTextWord Expected = '''', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueTextNumber Expected = '''', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueCodeWord Expected = '''', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueCodeNumber Expected = '''', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueIntValue Expected = '''', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueIntZero Expected = '''', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueDecValue Expected = '''', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueDecBig Expected = '''', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueBoolValue Expected = '''', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueDayValue Expected = '''', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueBigValue Expected = '''', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueOptValue Expected = '''', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueAtValue Expected = '''', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueStampValue Expected = '''', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueGuidValue Expected = '''', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueKindValue Expected = '''', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueSpanValue Expected = '''', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: WideCodeWord Expected = '''', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: WideIntValue Expected = '''', Actual = ''0''');
+        Pg.Close();
+    end;
+
+    // AssertEquals of the number 0 on a Text and a Code and of '0.00' on a Decimal with no row, on a CardPart (97680).
+    [Test]
+    procedure CardPart_NoRow_AssertEquals_Number()
+    var
+        Pg: TestPage "LT GFI Cue Part";
+    begin
+        Initialize(true);
+        DeleteRow();
+        Pg.OpenView();
+        CheckCardPart(Pg, 384, 'TextWord|CodeWord|DecValueText',
+            'equal|equal|error TestAssertEquals: AssertEquals for Field: CueDecValue Expected = ''0.00'', Actual = ''0''');
         Pg.Close();
     end;
 
@@ -1382,25 +1611,8 @@ codeunit 97782 "LT CTR Cue Typed Reads"
     begin
         Initialize(true);
         Pg.OpenView();
-        Assert.AreEqual('0', ReadListPart(Pg, 1), 'TextWord');
-        Assert.AreEqual('0', ReadListPart(Pg, 2), 'TextNumber');
-        Assert.AreEqual('0', ReadListPart(Pg, 3), 'CodeWord');
-        Assert.AreEqual('0', ReadListPart(Pg, 4), 'CodeNumber');
-        Assert.AreEqual('5', ReadListPart(Pg, 5), 'IntValue');
-        Assert.AreEqual('0', ReadListPart(Pg, 6), 'IntZero');
-        Assert.AreEqual('2', ReadListPart(Pg, 7), 'DecValue');
-        Assert.AreEqual('1234', ReadListPart(Pg, 8), 'DecBig');
-        Assert.AreEqual('0', ReadListPart(Pg, 9), 'BoolValue');
-        Assert.AreEqual('0', ReadListPart(Pg, 10), 'DayValue');
-        Assert.AreEqual('0', ReadListPart(Pg, 11), 'BigValue');
-        Assert.AreEqual('1', ReadListPart(Pg, 12), 'OptValue');
-        Assert.AreEqual('0', ReadListPart(Pg, 13), 'AtValue');
-        Assert.AreEqual('0', ReadListPart(Pg, 14), 'StampValue');
-        Assert.AreEqual('0', ReadListPart(Pg, 15), 'GuidValue');
-        Assert.AreEqual('1', ReadListPart(Pg, 16), 'KindValue');
-        Assert.AreEqual('0', ReadListPart(Pg, 17), 'SpanValue');
-        Assert.AreEqual('0', ReadListPart(Pg, 18), 'WideCodeWord');
-        Assert.AreEqual('5', ReadListPart(Pg, 19), 'WideIntValue');
+        CheckListPart(Pg, 1, 'TextWord|TextNumber|CodeWord|CodeNumber|IntValue|IntZero|DecValue|DecBig|BoolValue|DayValue|BigValue|OptValue|AtValue|StampValue|GuidValue|KindValue|SpanValue|WideCodeWord|WideIntValue',
+            '0|0|0|0|5|0|2|1234|0|0|0|1|0|0|0|1|0|0|5');
         Pg.Close();
     end;
 
@@ -1412,25 +1624,8 @@ codeunit 97782 "LT CTR Cue Typed Reads"
     begin
         Initialize(true);
         Pg.OpenView();
-        Assert.AreEqual('0', ReadListPart(Pg, 20), 'TextWord');
-        Assert.AreEqual('0', ReadListPart(Pg, 21), 'TextNumber');
-        Assert.AreEqual('0', ReadListPart(Pg, 22), 'CodeWord');
-        Assert.AreEqual('0', ReadListPart(Pg, 23), 'CodeNumber');
-        Assert.AreEqual('5', ReadListPart(Pg, 24), 'IntValue');
-        Assert.AreEqual('0', ReadListPart(Pg, 25), 'IntZero');
-        Assert.AreEqual('1.5', ReadListPart(Pg, 26), 'DecValue');
-        Assert.AreEqual('1234.5', ReadListPart(Pg, 27), 'DecBig');
-        Assert.AreEqual('0', ReadListPart(Pg, 28), 'BoolValue');
-        Assert.AreEqual('0', ReadListPart(Pg, 29), 'DayValue');
-        Assert.AreEqual('0', ReadListPart(Pg, 30), 'BigValue');
-        Assert.AreEqual('1', ReadListPart(Pg, 31), 'OptValue');
-        Assert.AreEqual('0', ReadListPart(Pg, 32), 'AtValue');
-        Assert.AreEqual('0', ReadListPart(Pg, 33), 'StampValue');
-        Assert.AreEqual('0', ReadListPart(Pg, 34), 'GuidValue');
-        Assert.AreEqual('1', ReadListPart(Pg, 35), 'KindValue');
-        Assert.AreEqual('0', ReadListPart(Pg, 36), 'SpanValue');
-        Assert.AreEqual('0', ReadListPart(Pg, 37), 'WideCodeWord');
-        Assert.AreEqual('5', ReadListPart(Pg, 38), 'WideIntValue');
+        CheckListPart(Pg, 20, 'TextWord|TextNumber|CodeWord|CodeNumber|IntValue|IntZero|DecValue|DecBig|BoolValue|DayValue|BigValue|OptValue|AtValue|StampValue|GuidValue|KindValue|SpanValue|WideCodeWord|WideIntValue',
+            '0|0|0|0|5|0|1.5|1234.5|0|0|0|1|0|0|0|1|0|0|5');
         Pg.Close();
     end;
 
@@ -1442,25 +1637,26 @@ codeunit 97782 "LT CTR Cue Typed Reads"
     begin
         Initialize(true);
         Pg.OpenView();
-        Assert.AreEqual('error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.', ReadListPart(Pg, 39), 'TextWord');
-        Assert.AreEqual('error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.', ReadListPart(Pg, 40), 'TextNumber');
-        Assert.AreEqual('error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.', ReadListPart(Pg, 41), 'CodeWord');
-        Assert.AreEqual('error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.', ReadListPart(Pg, 42), 'CodeNumber');
-        Assert.AreEqual('error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.', ReadListPart(Pg, 43), 'IntValue');
-        Assert.AreEqual('error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.', ReadListPart(Pg, 44), 'IntZero');
-        Assert.AreEqual('error Argument: Invalid Conversion. Source: Decimal, Destination: NavBoolean.', ReadListPart(Pg, 45), 'DecValue');
-        Assert.AreEqual('error Argument: Invalid Conversion. Source: Decimal, Destination: NavBoolean.', ReadListPart(Pg, 46), 'DecBig');
-        Assert.AreEqual('error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.', ReadListPart(Pg, 47), 'BoolValue');
-        Assert.AreEqual('error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.', ReadListPart(Pg, 48), 'DayValue');
-        Assert.AreEqual('error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.', ReadListPart(Pg, 49), 'BigValue');
-        Assert.AreEqual('error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.', ReadListPart(Pg, 50), 'OptValue');
-        Assert.AreEqual('error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.', ReadListPart(Pg, 51), 'AtValue');
-        Assert.AreEqual('error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.', ReadListPart(Pg, 52), 'StampValue');
-        Assert.AreEqual('error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.', ReadListPart(Pg, 53), 'GuidValue');
-        Assert.AreEqual('error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.', ReadListPart(Pg, 54), 'KindValue');
-        Assert.AreEqual('error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.', ReadListPart(Pg, 55), 'SpanValue');
-        Assert.AreEqual('error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.', ReadListPart(Pg, 56), 'WideCodeWord');
-        Assert.AreEqual('error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.', ReadListPart(Pg, 57), 'WideIntValue');
+        CheckListPart(Pg, 39, 'TextWord|TextNumber|CodeWord|CodeNumber|IntValue|IntZero|DecValue|DecBig|BoolValue|DayValue|BigValue|OptValue|AtValue|StampValue|GuidValue|KindValue|SpanValue|WideCodeWord|WideIntValue',
+            'error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.|' +
+            'error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.|' +
+            'error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.|' +
+            'error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.|' +
+            'error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.|' +
+            'error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.|' +
+            'error Argument: Invalid Conversion. Source: Decimal, Destination: NavBoolean.|' +
+            'error Argument: Invalid Conversion. Source: Decimal, Destination: NavBoolean.|' +
+            'error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.|' +
+            'error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.|' +
+            'error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.|' +
+            'error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.|' +
+            'error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.|' +
+            'error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.|' +
+            'error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.|' +
+            'error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.|' +
+            'error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.|' +
+            'error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.|' +
+            'error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.');
         Pg.Close();
     end;
 
@@ -1472,18 +1668,8 @@ codeunit 97782 "LT CTR Cue Typed Reads"
     begin
         Initialize(true);
         Pg.OpenView();
-        Assert.AreEqual('', ReadListPart(Pg, 58), 'TextWord');
-        Assert.AreEqual('', ReadListPart(Pg, 59), 'TextNumber');
-        Assert.AreEqual('', ReadListPart(Pg, 60), 'CodeWord');
-        Assert.AreEqual('', ReadListPart(Pg, 61), 'CodeNumber');
-        Assert.AreEqual('', ReadListPart(Pg, 62), 'BoolValue');
-        Assert.AreEqual('', ReadListPart(Pg, 63), 'DayValue');
-        Assert.AreEqual('', ReadListPart(Pg, 64), 'BigValue');
-        Assert.AreEqual('', ReadListPart(Pg, 65), 'AtValue');
-        Assert.AreEqual('', ReadListPart(Pg, 66), 'StampValue');
-        Assert.AreEqual('', ReadListPart(Pg, 67), 'GuidValue');
-        Assert.AreEqual('', ReadListPart(Pg, 68), 'SpanValue');
-        Assert.AreEqual('', ReadListPart(Pg, 69), 'WideCodeWord');
+        CheckListPart(Pg, 58, 'TextWord|TextNumber|CodeWord|CodeNumber|BoolValue|DayValue|BigValue|AtValue|StampValue|GuidValue|SpanValue|WideCodeWord',
+            '');
         Pg.Close();
     end;
 
@@ -1495,13 +1681,10 @@ codeunit 97782 "LT CTR Cue Typed Reads"
     begin
         Initialize(true);
         Pg.OpenView();
-        Assert.AreEqual('error DateInvalid: The date is not valid.', ReadListPart(Pg, 70), 'IntValue');
-        Assert.AreEqual('', ReadListPart(Pg, 71), 'IntZero');
-        Assert.AreEqual('error Argument: Invalid Conversion. Source: Decimal, Destination: NavDate.', ReadListPart(Pg, 72), 'DecValue');
-        Assert.AreEqual('error Argument: Invalid Conversion. Source: Decimal, Destination: NavDate.', ReadListPart(Pg, 73), 'DecBig');
-        Assert.AreEqual('0001-01-02', ReadListPart(Pg, 74), 'OptValue');
-        Assert.AreEqual('0001-01-02', ReadListPart(Pg, 75), 'KindValue');
-        Assert.AreEqual('error DateInvalid: The date is not valid.', ReadListPart(Pg, 76), 'WideIntValue');
+        CheckListPart(Pg, 70, 'IntValue|IntZero|DecValue|DecBig|OptValue|KindValue|WideIntValue',
+            'error DateInvalid: The date is not valid.||error Argument: Invalid Conversion. Source: Decimal, Destination: NavDate.|' +
+            'error Argument: Invalid Conversion. Source: Decimal, Destination: NavDate.|0001-01-02|0001-01-02|' +
+            'error DateInvalid: The date is not valid.');
         Pg.Close();
     end;
 
@@ -1513,18 +1696,8 @@ codeunit 97782 "LT CTR Cue Typed Reads"
     begin
         Initialize(true);
         Pg.OpenView();
-        Assert.AreEqual('equal', ReadListPart(Pg, 77), 'TextWord_zero');
-        Assert.AreEqual('equal', ReadListPart(Pg, 78), 'TextNumber_zero');
-        Assert.AreEqual('equal', ReadListPart(Pg, 79), 'CodeWord_zero');
-        Assert.AreEqual('equal', ReadListPart(Pg, 80), 'CodeNumber_zero');
-        Assert.AreEqual('equal', ReadListPart(Pg, 81), 'BoolValue_zero');
-        Assert.AreEqual('equal', ReadListPart(Pg, 82), 'DayValue_zero');
-        Assert.AreEqual('equal', ReadListPart(Pg, 83), 'BigValue_zero');
-        Assert.AreEqual('equal', ReadListPart(Pg, 84), 'AtValue_zero');
-        Assert.AreEqual('equal', ReadListPart(Pg, 85), 'StampValue_zero');
-        Assert.AreEqual('equal', ReadListPart(Pg, 86), 'GuidValue_zero');
-        Assert.AreEqual('equal', ReadListPart(Pg, 87), 'SpanValue_zero');
-        Assert.AreEqual('equal', ReadListPart(Pg, 88), 'WideCodeWord_zero');
+        CheckListPart(Pg, 77, 'TextWord_zero|TextNumber_zero|CodeWord_zero|CodeNumber_zero|BoolValue_zero|DayValue_zero|BigValue_zero|AtValue_zero|StampValue_zero|GuidValue_zero|SpanValue_zero|WideCodeWord_zero',
+            'equal');
         Pg.Close();
     end;
 
@@ -1536,19 +1709,12 @@ codeunit 97782 "LT CTR Cue Typed Reads"
     begin
         Initialize(true);
         Pg.OpenView();
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueTextWord Expected = ''Alpha'', Actual = ''0''', ReadListPart(Pg, 89), 'TextWord_stored');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueTextNumber Expected = ''42'', Actual = ''0''', ReadListPart(Pg, 90), 'TextNumber_stored');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueCodeWord Expected = ''R1'', Actual = ''0''', ReadListPart(Pg, 91), 'CodeWord_stored');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueCodeNumber Expected = ''7'', Actual = ''0''', ReadListPart(Pg, 92), 'CodeNumber_stored');
-        Assert.AreEqual('equal', ReadListPart(Pg, 93), 'IntValue_stored');
-        Assert.AreEqual('equal', ReadListPart(Pg, 94), 'IntZero_stored');
-        Assert.AreEqual('equal', ReadListPart(Pg, 95), 'DecValue_stored');
-        Assert.AreEqual('equal', ReadListPart(Pg, 96), 'DecBig_stored');
-        Assert.AreEqual('equal', ReadListPart(Pg, 97), 'OptValue_stored');
-        Assert.AreEqual('equal', ReadListPart(Pg, 98), 'KindValue_stored');
-        Assert.AreEqual('equal', ReadListPart(Pg, 99), 'KindValue_ordinal');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: WideCodeWord Expected = ''R1'', Actual = ''0''', ReadListPart(Pg, 100), 'WideCodeWord_stored');
-        Assert.AreEqual('equal', ReadListPart(Pg, 101), 'WideIntValue_stored');
+        CheckListPart(Pg, 89, 'TextWord_stored|TextNumber_stored|CodeWord_stored|CodeNumber_stored|IntValue_stored|IntZero_stored|DecValue_stored|DecBig_stored|OptValue_stored|KindValue_stored|KindValue_ordinal|WideCodeWord_stored|WideIntValue_stored',
+            'error TestAssertEquals: AssertEquals for Field: CueTextWord Expected = ''Alpha'', Actual = ''0''|' +
+            'error TestAssertEquals: AssertEquals for Field: CueTextNumber Expected = ''42'', Actual = ''0''|' +
+            'error TestAssertEquals: AssertEquals for Field: CueCodeWord Expected = ''R1'', Actual = ''0''|' +
+            'error TestAssertEquals: AssertEquals for Field: CueCodeNumber Expected = ''7'', Actual = ''0''|equal|equal|equal|equal|equal|equal|' +
+            'equal|error TestAssertEquals: AssertEquals for Field: WideCodeWord Expected = ''R1'', Actual = ''0''|equal');
         Pg.Close();
     end;
 
@@ -1560,39 +1726,29 @@ codeunit 97782 "LT CTR Cue Typed Reads"
     begin
         Initialize(true);
         Pg.OpenView();
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueTextWord Expected = '''', Actual = ''0''', ReadListPart(Pg, 102), 'TextWord_blank');
-        Assert.AreEqual('equal', ReadListPart(Pg, 103), 'TextWord_int');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueTextNumber Expected = ''42'', Actual = ''0''', ReadListPart(Pg, 104), 'TextNumber_int');
-        Assert.AreEqual('equal', ReadListPart(Pg, 105), 'CodeWord_int');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueCodeNumber Expected = ''7'', Actual = ''0''', ReadListPart(Pg, 106), 'CodeNumber_int');
-        Assert.AreEqual('equal', ReadListPart(Pg, 107), 'IntValue_text');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueIntValue Expected = ''6'', Actual = ''5''', ReadListPart(Pg, 108), 'IntValue_other');
-        Assert.AreEqual('equal', ReadListPart(Pg, 109), 'IntValue_decimal');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueIntValue Expected = ''6'', Actual = ''5''', ReadListPart(Pg, 110), 'IntValue_textother');
-        Assert.AreEqual('equal', ReadListPart(Pg, 111), 'IntZero_text');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueIntZero Expected = '''', Actual = ''0''', ReadListPart(Pg, 112), 'IntZero_blank');
-        Assert.AreEqual('equal', ReadListPart(Pg, 113), 'DecValue_text');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueDecValue Expected = ''1.5'', Actual = ''1.50''', ReadListPart(Pg, 114), 'DecValue_short');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueDecValue Expected = ''2.00'', Actual = ''1.50''', ReadListPart(Pg, 115), 'DecValue_other');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueDecValue Expected = ''1.00'', Actual = ''1.50''', ReadListPart(Pg, 116), 'DecValue_int');
-        Assert.AreEqual('equal', ReadListPart(Pg, 117), 'DecBig_text');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueDecBig Expected = ''1234.5'', Actual = ''1,234.50''', ReadListPart(Pg, 118), 'DecBig_plain');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueBoolValue Expected = ''Yes'', Actual = ''0''', ReadListPart(Pg, 119), 'BoolValue_text');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueDayValue Expected = ''03/03/26'', Actual = ''0''', ReadListPart(Pg, 120), 'DayValue_text');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueBigValue Expected = ''77'', Actual = ''0''', ReadListPart(Pg, 121), 'BigValue_text');
-        Assert.AreEqual('equal', ReadListPart(Pg, 122), 'OptValue_text');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueOptValue Expected = ''Beta'', Actual = ''1''', ReadListPart(Pg, 123), 'OptValue_name');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueOptValue Expected = ''2'', Actual = ''1''', ReadListPart(Pg, 124), 'OptValue_other');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueAtValue Expected = ''10:30:00 AM'', Actual = ''0''', ReadListPart(Pg, 125), 'AtValue_text');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueStampValue Expected = ''03/03/26 10:30 AM'', Actual = ''0''', ReadListPart(Pg, 126), 'StampValue_text');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueGuidValue Expected = ''{0F2E7C52-6E0B-4F51-9C3A-1B2C3D4E5F60}'', Actual = ''0''', ReadListPart(Pg, 127), 'GuidValue_text');
-        Assert.AreEqual('equal', ReadListPart(Pg, 128), 'KindValue_text');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueKindValue Expected = ''Beta'', Actual = ''1''', ReadListPart(Pg, 129), 'KindValue_name');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueKindValue Expected = ''2'', Actual = ''1''', ReadListPart(Pg, 130), 'KindValue_other');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueSpanValue Expected = ''1 minute 30 seconds'', Actual = ''0''', ReadListPart(Pg, 131), 'SpanValue_text');
-        Assert.AreEqual('equal', ReadListPart(Pg, 132), 'WideCodeWord_int');
-        Assert.AreEqual('equal', ReadListPart(Pg, 133), 'WideIntValue_text');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: WideIntValue Expected = ''6'', Actual = ''5''', ReadListPart(Pg, 134), 'WideIntValue_other');
+        CheckListPart(Pg, 102, 'TextWord_blank|TextWord_int|TextNumber_int|CodeWord_int|CodeNumber_int|IntValue_text|IntValue_other|IntValue_decimal|IntValue_textother|IntZero_text|IntZero_blank|DecValue_text|DecValue_short|DecValue_other|DecValue_int|DecBig_text|DecBig_plain|BoolValue_text|DayValue_text|BigValue_text|OptValue_text|OptValue_name|OptValue_other|AtValue_text|StampValue_text|GuidValue_text|KindValue_text|KindValue_name|KindValue_other|SpanValue_text|WideCodeWord_int|WideIntValue_text|WideIntValue_other',
+            'error TestAssertEquals: AssertEquals for Field: CueTextWord Expected = '''', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueTextNumber Expected = ''42'', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueCodeNumber Expected = ''7'', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueIntValue Expected = ''6'', Actual = ''5''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueIntValue Expected = ''6'', Actual = ''5''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueIntZero Expected = '''', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueDecValue Expected = ''1.5'', Actual = ''1.50''|' +
+            'error TestAssertEquals: AssertEquals for Field: CueDecValue Expected = ''2.00'', Actual = ''1.50''|' +
+            'error TestAssertEquals: AssertEquals for Field: CueDecValue Expected = ''1.00'', Actual = ''1.50''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueDecBig Expected = ''1234.5'', Actual = ''1,234.50''|' +
+            'error TestAssertEquals: AssertEquals for Field: CueBoolValue Expected = ''Yes'', Actual = ''0''|' +
+            'error TestAssertEquals: AssertEquals for Field: CueDayValue Expected = ''03/03/26'', Actual = ''0''|' +
+            'error TestAssertEquals: AssertEquals for Field: CueBigValue Expected = ''77'', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueOptValue Expected = ''Beta'', Actual = ''1''|' +
+            'error TestAssertEquals: AssertEquals for Field: CueOptValue Expected = ''2'', Actual = ''1''|' +
+            'error TestAssertEquals: AssertEquals for Field: CueAtValue Expected = ''10:30:00 AM'', Actual = ''0''|' +
+            'error TestAssertEquals: AssertEquals for Field: CueStampValue Expected = ''03/03/26 10:30 AM'', Actual = ''0''|' +
+            'error TestAssertEquals: AssertEquals for Field: CueGuidValue Expected = ''{0F2E7C52-6E0B-4F51-9C3A-1B2C3D4E5F60}'', Actual = ''0''|' +
+            'equal|error TestAssertEquals: AssertEquals for Field: CueKindValue Expected = ''Beta'', Actual = ''1''|' +
+            'error TestAssertEquals: AssertEquals for Field: CueKindValue Expected = ''2'', Actual = ''1''|' +
+            'error TestAssertEquals: AssertEquals for Field: CueSpanValue Expected = ''1 minute 30 seconds'', Actual = ''0''|equal|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: WideIntValue Expected = ''6'', Actual = ''5''');
         Pg.Close();
     end;
 
@@ -1605,15 +1761,10 @@ codeunit 97782 "LT CTR Cue Typed Reads"
         Initialize(true);
         StoreLongIntegers();
         Pg.OpenView();
-        Assert.AreEqual('1000', ReadListPart(Pg, 135), 'IntValueAsInteger');
-        Assert.AreEqual('1000', ReadListPart(Pg, 136), 'IntValueAsDecimal');
-        Assert.AreEqual('error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.', ReadListPart(Pg, 137), 'IntValueAsBoolean');
-        Assert.AreEqual('-100', ReadListPart(Pg, 138), 'IntZeroAsInteger');
-        Assert.AreEqual('-100', ReadListPart(Pg, 139), 'IntZeroAsDecimal');
-        Assert.AreEqual('error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.', ReadListPart(Pg, 140), 'IntZeroAsBoolean');
-        Assert.AreEqual('1000', ReadListPart(Pg, 141), 'WideIntValueAsInteger');
-        Assert.AreEqual('1000', ReadListPart(Pg, 142), 'WideIntValueAsDecimal');
-        Assert.AreEqual('error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.', ReadListPart(Pg, 143), 'WideIntValueAsBoolean');
+        CheckListPart(Pg, 135, 'IntValueAsInteger|IntValueAsDecimal|IntValueAsBoolean|IntZeroAsInteger|IntZeroAsDecimal|IntZeroAsBoolean|WideIntValueAsInteger|WideIntValueAsDecimal|WideIntValueAsBoolean',
+            '1000|1000|error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.|-100|-100|' +
+            'error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.|1000|1000|' +
+            'error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.');
         Pg.Close();
     end;
 
@@ -1626,9 +1777,8 @@ codeunit 97782 "LT CTR Cue Typed Reads"
         Initialize(true);
         StoreLongIntegers();
         Pg.OpenView();
-        Assert.AreEqual('0001-05-14', ReadListPart(Pg, 144), 'IntValue');
-        Assert.AreEqual('error DateInvalid: The date is not valid.', ReadListPart(Pg, 145), 'IntZero');
-        Assert.AreEqual('0001-05-14', ReadListPart(Pg, 146), 'WideIntValue');
+        CheckListPart(Pg, 144, 'IntValue|IntZero|WideIntValue',
+            '0001-05-14|error DateInvalid: The date is not valid.|0001-05-14');
         Pg.Close();
     end;
 
@@ -1641,15 +1791,13 @@ codeunit 97782 "LT CTR Cue Typed Reads"
         Initialize(true);
         StoreLongIntegers();
         Pg.OpenView();
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueIntValue Expected = ''1000'', Actual = ''999+''', ReadListPart(Pg, 147), 'IntValueStored');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueIntValue Expected = ''1000'', Actual = ''999+''', ReadListPart(Pg, 148), 'IntValueStoredText');
-        Assert.AreEqual('equal', ReadListPart(Pg, 149), 'IntValueShown');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueIntZero Expected = ''-100'', Actual = ''999+''', ReadListPart(Pg, 150), 'IntZeroStored');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueIntZero Expected = ''-100'', Actual = ''999+''', ReadListPart(Pg, 151), 'IntZeroStoredText');
-        Assert.AreEqual('equal', ReadListPart(Pg, 152), 'IntZeroShown');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: WideIntValue Expected = ''1000'', Actual = ''999+''', ReadListPart(Pg, 153), 'WideIntValueStored');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: WideIntValue Expected = ''1000'', Actual = ''999+''', ReadListPart(Pg, 154), 'WideIntValueStoredText');
-        Assert.AreEqual('equal', ReadListPart(Pg, 155), 'WideIntValueShown');
+        CheckListPart(Pg, 147, 'IntValueStored|IntValueStoredText|IntValueShown|IntZeroStored|IntZeroStoredText|IntZeroShown|WideIntValueStored|WideIntValueStoredText|WideIntValueShown',
+            'error TestAssertEquals: AssertEquals for Field: CueIntValue Expected = ''1000'', Actual = ''999+''|' +
+            'error TestAssertEquals: AssertEquals for Field: CueIntValue Expected = ''1000'', Actual = ''999+''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueIntZero Expected = ''-100'', Actual = ''999+''|' +
+            'error TestAssertEquals: AssertEquals for Field: CueIntZero Expected = ''-100'', Actual = ''999+''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: WideIntValue Expected = ''1000'', Actual = ''999+''|' +
+            'error TestAssertEquals: AssertEquals for Field: WideIntValue Expected = ''1000'', Actual = ''999+''|equal');
         Pg.Close();
     end;
 
@@ -1661,25 +1809,8 @@ codeunit 97782 "LT CTR Cue Typed Reads"
     begin
         Initialize(false);
         Pg.OpenView();
-        Assert.AreEqual('0', ReadListPart(Pg, 156), 'TextWordValue');
-        Assert.AreEqual('0', ReadListPart(Pg, 157), 'TextNumberValue');
-        Assert.AreEqual('0', ReadListPart(Pg, 158), 'CodeWordValue');
-        Assert.AreEqual('0', ReadListPart(Pg, 159), 'CodeNumberValue');
-        Assert.AreEqual('0', ReadListPart(Pg, 160), 'IntValueValue');
-        Assert.AreEqual('0', ReadListPart(Pg, 161), 'IntZeroValue');
-        Assert.AreEqual('0.00', ReadListPart(Pg, 162), 'DecValueValue');
-        Assert.AreEqual('0.00', ReadListPart(Pg, 163), 'DecBigValue');
-        Assert.AreEqual('0', ReadListPart(Pg, 164), 'BoolValueValue');
-        Assert.AreEqual('0', ReadListPart(Pg, 165), 'DayValueValue');
-        Assert.AreEqual('0', ReadListPart(Pg, 166), 'BigValueValue');
-        Assert.AreEqual('0', ReadListPart(Pg, 167), 'OptValueValue');
-        Assert.AreEqual('0', ReadListPart(Pg, 168), 'AtValueValue');
-        Assert.AreEqual('0', ReadListPart(Pg, 169), 'StampValueValue');
-        Assert.AreEqual('0', ReadListPart(Pg, 170), 'GuidValueValue');
-        Assert.AreEqual('0', ReadListPart(Pg, 171), 'KindValueValue');
-        Assert.AreEqual('0', ReadListPart(Pg, 172), 'SpanValueValue');
-        Assert.AreEqual('0', ReadListPart(Pg, 173), 'WideCodeWordValue');
-        Assert.AreEqual('0', ReadListPart(Pg, 174), 'WideIntValueValue');
+        CheckListPart(Pg, 156, 'TextWordValue|TextNumberValue|CodeWordValue|CodeNumberValue|IntValueValue|IntZeroValue|DecValueValue|DecBigValue|BoolValueValue|DayValueValue|BigValueValue|OptValueValue|AtValueValue|StampValueValue|GuidValueValue|KindValueValue|SpanValueValue|WideCodeWordValue|WideIntValueValue',
+            '0|0|0|0|0|0|0.00|0.00|0|0|0|0|0|0|0|0|0|0|0');
         Pg.Close();
     end;
 
@@ -1691,25 +1822,8 @@ codeunit 97782 "LT CTR Cue Typed Reads"
     begin
         Initialize(false);
         Pg.OpenView();
-        Assert.AreEqual('0', ReadListPart(Pg, 175), 'TextWord');
-        Assert.AreEqual('0', ReadListPart(Pg, 176), 'TextNumber');
-        Assert.AreEqual('0', ReadListPart(Pg, 177), 'CodeWord');
-        Assert.AreEqual('0', ReadListPart(Pg, 178), 'CodeNumber');
-        Assert.AreEqual('0', ReadListPart(Pg, 179), 'IntValue');
-        Assert.AreEqual('0', ReadListPart(Pg, 180), 'IntZero');
-        Assert.AreEqual('0', ReadListPart(Pg, 181), 'DecValue');
-        Assert.AreEqual('0', ReadListPart(Pg, 182), 'DecBig');
-        Assert.AreEqual('0', ReadListPart(Pg, 183), 'BoolValue');
-        Assert.AreEqual('0', ReadListPart(Pg, 184), 'DayValue');
-        Assert.AreEqual('0', ReadListPart(Pg, 185), 'BigValue');
-        Assert.AreEqual('0', ReadListPart(Pg, 186), 'OptValue');
-        Assert.AreEqual('0', ReadListPart(Pg, 187), 'AtValue');
-        Assert.AreEqual('0', ReadListPart(Pg, 188), 'StampValue');
-        Assert.AreEqual('0', ReadListPart(Pg, 189), 'GuidValue');
-        Assert.AreEqual('0', ReadListPart(Pg, 190), 'KindValue');
-        Assert.AreEqual('0', ReadListPart(Pg, 191), 'SpanValue');
-        Assert.AreEqual('0', ReadListPart(Pg, 192), 'WideCodeWord');
-        Assert.AreEqual('0', ReadListPart(Pg, 193), 'WideIntValue');
+        CheckListPart(Pg, 175, 'TextWord|TextNumber|CodeWord|CodeNumber|IntValue|IntZero|DecValue|DecBig|BoolValue|DayValue|BigValue|OptValue|AtValue|StampValue|GuidValue|KindValue|SpanValue|WideCodeWord|WideIntValue',
+            '0');
         Pg.Close();
     end;
 
@@ -1721,44 +1835,28 @@ codeunit 97782 "LT CTR Cue Typed Reads"
     begin
         Initialize(false);
         Pg.OpenView();
-        Assert.AreEqual('equal', ReadListPart(Pg, 194), 'TextWordZero');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueTextWord Expected = '''', Actual = ''0''', ReadListPart(Pg, 195), 'TextWordBlank');
-        Assert.AreEqual('equal', ReadListPart(Pg, 196), 'TextNumberZero');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueTextNumber Expected = '''', Actual = ''0''', ReadListPart(Pg, 197), 'TextNumberBlank');
-        Assert.AreEqual('equal', ReadListPart(Pg, 198), 'CodeWordZero');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueCodeWord Expected = '''', Actual = ''0''', ReadListPart(Pg, 199), 'CodeWordBlank');
-        Assert.AreEqual('equal', ReadListPart(Pg, 200), 'CodeNumberZero');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueCodeNumber Expected = '''', Actual = ''0''', ReadListPart(Pg, 201), 'CodeNumberBlank');
-        Assert.AreEqual('equal', ReadListPart(Pg, 202), 'IntValueZero');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueIntValue Expected = '''', Actual = ''0''', ReadListPart(Pg, 203), 'IntValueBlank');
-        Assert.AreEqual('equal', ReadListPart(Pg, 204), 'IntZeroZero');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueIntZero Expected = '''', Actual = ''0''', ReadListPart(Pg, 205), 'IntZeroBlank');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueDecValue Expected = ''0'', Actual = ''0.00''', ReadListPart(Pg, 206), 'DecValueZero');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueDecValue Expected = '''', Actual = ''0.00''', ReadListPart(Pg, 207), 'DecValueBlank');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueDecBig Expected = ''0'', Actual = ''0.00''', ReadListPart(Pg, 208), 'DecBigZero');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueDecBig Expected = '''', Actual = ''0.00''', ReadListPart(Pg, 209), 'DecBigBlank');
-        Assert.AreEqual('equal', ReadListPart(Pg, 210), 'BoolValueZero');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueBoolValue Expected = '''', Actual = ''0''', ReadListPart(Pg, 211), 'BoolValueBlank');
-        Assert.AreEqual('equal', ReadListPart(Pg, 212), 'DayValueZero');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueDayValue Expected = '''', Actual = ''0''', ReadListPart(Pg, 213), 'DayValueBlank');
-        Assert.AreEqual('equal', ReadListPart(Pg, 214), 'BigValueZero');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueBigValue Expected = '''', Actual = ''0''', ReadListPart(Pg, 215), 'BigValueBlank');
-        Assert.AreEqual('equal', ReadListPart(Pg, 216), 'OptValueZero');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueOptValue Expected = '''', Actual = ''0''', ReadListPart(Pg, 217), 'OptValueBlank');
-        Assert.AreEqual('equal', ReadListPart(Pg, 218), 'AtValueZero');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueAtValue Expected = '''', Actual = ''0''', ReadListPart(Pg, 219), 'AtValueBlank');
-        Assert.AreEqual('equal', ReadListPart(Pg, 220), 'StampValueZero');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueStampValue Expected = '''', Actual = ''0''', ReadListPart(Pg, 221), 'StampValueBlank');
-        Assert.AreEqual('equal', ReadListPart(Pg, 222), 'GuidValueZero');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueGuidValue Expected = '''', Actual = ''0''', ReadListPart(Pg, 223), 'GuidValueBlank');
-        Assert.AreEqual('equal', ReadListPart(Pg, 224), 'KindValueZero');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueKindValue Expected = '''', Actual = ''0''', ReadListPart(Pg, 225), 'KindValueBlank');
-        Assert.AreEqual('equal', ReadListPart(Pg, 226), 'SpanValueZero');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueSpanValue Expected = '''', Actual = ''0''', ReadListPart(Pg, 227), 'SpanValueBlank');
-        Assert.AreEqual('equal', ReadListPart(Pg, 228), 'WideCodeWordZero');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: WideCodeWord Expected = '''', Actual = ''0''', ReadListPart(Pg, 229), 'WideCodeWordBlank');
-        Assert.AreEqual('equal', ReadListPart(Pg, 230), 'WideIntValueZero');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: WideIntValue Expected = '''', Actual = ''0''', ReadListPart(Pg, 231), 'WideIntValueBlank');
+        CheckListPart(Pg, 194, 'TextWordZero|TextWordBlank|TextNumberZero|TextNumberBlank|CodeWordZero|CodeWordBlank|CodeNumberZero|CodeNumberBlank|IntValueZero|IntValueBlank|IntZeroZero|IntZeroBlank|DecValueZero|DecValueBlank|DecBigZero|DecBigBlank|BoolValueZero|BoolValueBlank|DayValueZero|DayValueBlank|BigValueZero|BigValueBlank|OptValueZero|OptValueBlank|AtValueZero|AtValueBlank|StampValueZero|StampValueBlank|GuidValueZero|GuidValueBlank|KindValueZero|KindValueBlank|SpanValueZero|SpanValueBlank|WideCodeWordZero|WideCodeWordBlank|WideIntValueZero|WideIntValueBlank',
+            'equal|error TestAssertEquals: AssertEquals for Field: CueTextWord Expected = '''', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueTextNumber Expected = '''', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueCodeWord Expected = '''', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueCodeNumber Expected = '''', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueIntValue Expected = '''', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueIntZero Expected = '''', Actual = ''0''|' +
+            'error TestAssertEquals: AssertEquals for Field: CueDecValue Expected = ''0'', Actual = ''0.00''|' +
+            'error TestAssertEquals: AssertEquals for Field: CueDecValue Expected = '''', Actual = ''0.00''|' +
+            'error TestAssertEquals: AssertEquals for Field: CueDecBig Expected = ''0'', Actual = ''0.00''|' +
+            'error TestAssertEquals: AssertEquals for Field: CueDecBig Expected = '''', Actual = ''0.00''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueBoolValue Expected = '''', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueDayValue Expected = '''', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueBigValue Expected = '''', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueOptValue Expected = '''', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueAtValue Expected = '''', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueStampValue Expected = '''', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueGuidValue Expected = '''', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueKindValue Expected = '''', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueSpanValue Expected = '''', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: WideCodeWord Expected = '''', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: WideIntValue Expected = '''', Actual = ''0''');
         Pg.Close();
     end;
 
@@ -1771,25 +1869,8 @@ codeunit 97782 "LT CTR Cue Typed Reads"
         Initialize(true);
         DeleteRow();
         Pg.OpenView();
-        Assert.AreEqual('0', ReadListPart(Pg, 232), 'TextWordValue');
-        Assert.AreEqual('0', ReadListPart(Pg, 233), 'TextNumberValue');
-        Assert.AreEqual('0', ReadListPart(Pg, 234), 'CodeWordValue');
-        Assert.AreEqual('0', ReadListPart(Pg, 235), 'CodeNumberValue');
-        Assert.AreEqual('0', ReadListPart(Pg, 236), 'IntValueValue');
-        Assert.AreEqual('0', ReadListPart(Pg, 237), 'IntZeroValue');
-        Assert.AreEqual('0', ReadListPart(Pg, 238), 'DecValueValue');
-        Assert.AreEqual('0', ReadListPart(Pg, 239), 'DecBigValue');
-        Assert.AreEqual('0', ReadListPart(Pg, 240), 'BoolValueValue');
-        Assert.AreEqual('0', ReadListPart(Pg, 241), 'DayValueValue');
-        Assert.AreEqual('0', ReadListPart(Pg, 242), 'BigValueValue');
-        Assert.AreEqual('0', ReadListPart(Pg, 243), 'OptValueValue');
-        Assert.AreEqual('0', ReadListPart(Pg, 244), 'AtValueValue');
-        Assert.AreEqual('0', ReadListPart(Pg, 245), 'StampValueValue');
-        Assert.AreEqual('0', ReadListPart(Pg, 246), 'GuidValueValue');
-        Assert.AreEqual('0', ReadListPart(Pg, 247), 'KindValueValue');
-        Assert.AreEqual('0', ReadListPart(Pg, 248), 'SpanValueValue');
-        Assert.AreEqual('0', ReadListPart(Pg, 249), 'WideCodeWordValue');
-        Assert.AreEqual('0', ReadListPart(Pg, 250), 'WideIntValueValue');
+        CheckListPart(Pg, 232, 'TextWordValue|TextNumberValue|CodeWordValue|CodeNumberValue|IntValueValue|IntZeroValue|DecValueValue|DecBigValue|BoolValueValue|DayValueValue|BigValueValue|OptValueValue|AtValueValue|StampValueValue|GuidValueValue|KindValueValue|SpanValueValue|WideCodeWordValue|WideIntValueValue',
+            '0');
         Pg.Close();
     end;
 
@@ -1802,25 +1883,64 @@ codeunit 97782 "LT CTR Cue Typed Reads"
         Initialize(true);
         DeleteRow();
         Pg.OpenView();
-        Assert.AreEqual('0', ReadListPart(Pg, 251), 'TextWord');
-        Assert.AreEqual('0', ReadListPart(Pg, 252), 'TextNumber');
-        Assert.AreEqual('0', ReadListPart(Pg, 253), 'CodeWord');
-        Assert.AreEqual('0', ReadListPart(Pg, 254), 'CodeNumber');
-        Assert.AreEqual('0', ReadListPart(Pg, 255), 'IntValue');
-        Assert.AreEqual('0', ReadListPart(Pg, 256), 'IntZero');
-        Assert.AreEqual('0', ReadListPart(Pg, 257), 'DecValue');
-        Assert.AreEqual('0', ReadListPart(Pg, 258), 'DecBig');
-        Assert.AreEqual('0', ReadListPart(Pg, 259), 'BoolValue');
-        Assert.AreEqual('0', ReadListPart(Pg, 260), 'DayValue');
-        Assert.AreEqual('0', ReadListPart(Pg, 261), 'BigValue');
-        Assert.AreEqual('0', ReadListPart(Pg, 262), 'OptValue');
-        Assert.AreEqual('0', ReadListPart(Pg, 263), 'AtValue');
-        Assert.AreEqual('0', ReadListPart(Pg, 264), 'StampValue');
-        Assert.AreEqual('0', ReadListPart(Pg, 265), 'GuidValue');
-        Assert.AreEqual('0', ReadListPart(Pg, 266), 'KindValue');
-        Assert.AreEqual('0', ReadListPart(Pg, 267), 'SpanValue');
-        Assert.AreEqual('0', ReadListPart(Pg, 268), 'WideCodeWord');
-        Assert.AreEqual('0', ReadListPart(Pg, 269), 'WideIntValue');
+        CheckListPart(Pg, 251, 'TextWord|TextNumber|CodeWord|CodeNumber|IntValue|IntZero|DecValue|DecBig|BoolValue|DayValue|BigValue|OptValue|AtValue|StampValue|GuidValue|KindValue|SpanValue|WideCodeWord|WideIntValue',
+            '0');
+        Pg.Close();
+    end;
+
+    // AsDecimal of each type with no row, on a ListPart (97681).
+    [Test]
+    procedure ListPart_NoRow_AsDecimal()
+    var
+        Pg: TestPage "LT GFI Cue List Part";
+    begin
+        Initialize(true);
+        DeleteRow();
+        Pg.OpenView();
+        CheckListPart(Pg, 270, 'TextWord|TextNumber|CodeWord|CodeNumber|IntValue|IntZero|DecValue|DecBig|BoolValue|DayValue|BigValue|OptValue|AtValue|StampValue|GuidValue|KindValue|SpanValue|WideCodeWord|WideIntValue',
+            '0');
+        Pg.Close();
+    end;
+
+    // AsBoolean of each type with no row, on a ListPart (97681).
+    [Test]
+    procedure ListPart_NoRow_AsBoolean()
+    var
+        Pg: TestPage "LT GFI Cue List Part";
+    begin
+        Initialize(true);
+        DeleteRow();
+        Pg.OpenView();
+        CheckListPart(Pg, 289, 'TextWord|TextNumber|CodeWord|CodeNumber|IntValue|IntZero|DecValue|DecBig|BoolValue|DayValue|BigValue|OptValue|AtValue|StampValue|GuidValue|KindValue|SpanValue|WideCodeWord|WideIntValue',
+            'error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.');
+        Pg.Close();
+    end;
+
+    // AsDate of each type with no row, on a ListPart (97681).
+    [Test]
+    procedure ListPart_NoRow_AsDate()
+    var
+        Pg: TestPage "LT GFI Cue List Part";
+    begin
+        Initialize(true);
+        DeleteRow();
+        Pg.OpenView();
+        CheckListPart(Pg, 308, 'TextWord|TextNumber|CodeWord|CodeNumber|IntValue|IntZero|DecValue|DecBig|BoolValue|DayValue|BigValue|OptValue|AtValue|StampValue|GuidValue|KindValue|SpanValue|WideCodeWord|WideIntValue',
+            '');
+        Pg.Close();
+    end;
+
+    // AsTime of each type with no row, on a ListPart (97681).
+    [Test]
+    procedure ListPart_NoRow_AsTime()
+    var
+        Pg: TestPage "LT GFI Cue List Part";
+    begin
+        Initialize(true);
+        DeleteRow();
+        Pg.OpenView();
+        CheckListPart(Pg, 327, 'TextWord|TextNumber|CodeWord|CodeNumber|IntValue|IntZero|DecValue|DecBig|BoolValue|DayValue|BigValue|OptValue|AtValue|StampValue|GuidValue|KindValue|SpanValue|WideCodeWord|WideIntValue',
+            '');
         Pg.Close();
     end;
 
@@ -1833,44 +1953,40 @@ codeunit 97782 "LT CTR Cue Typed Reads"
         Initialize(true);
         DeleteRow();
         Pg.OpenView();
-        Assert.AreEqual('equal', ReadListPart(Pg, 270), 'TextWordZero');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueTextWord Expected = '''', Actual = ''0''', ReadListPart(Pg, 271), 'TextWordBlank');
-        Assert.AreEqual('equal', ReadListPart(Pg, 272), 'TextNumberZero');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueTextNumber Expected = '''', Actual = ''0''', ReadListPart(Pg, 273), 'TextNumberBlank');
-        Assert.AreEqual('equal', ReadListPart(Pg, 274), 'CodeWordZero');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueCodeWord Expected = '''', Actual = ''0''', ReadListPart(Pg, 275), 'CodeWordBlank');
-        Assert.AreEqual('equal', ReadListPart(Pg, 276), 'CodeNumberZero');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueCodeNumber Expected = '''', Actual = ''0''', ReadListPart(Pg, 277), 'CodeNumberBlank');
-        Assert.AreEqual('equal', ReadListPart(Pg, 278), 'IntValueZero');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueIntValue Expected = '''', Actual = ''0''', ReadListPart(Pg, 279), 'IntValueBlank');
-        Assert.AreEqual('equal', ReadListPart(Pg, 280), 'IntZeroZero');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueIntZero Expected = '''', Actual = ''0''', ReadListPart(Pg, 281), 'IntZeroBlank');
-        Assert.AreEqual('equal', ReadListPart(Pg, 282), 'DecValueZero');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueDecValue Expected = '''', Actual = ''0''', ReadListPart(Pg, 283), 'DecValueBlank');
-        Assert.AreEqual('equal', ReadListPart(Pg, 284), 'DecBigZero');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueDecBig Expected = '''', Actual = ''0''', ReadListPart(Pg, 285), 'DecBigBlank');
-        Assert.AreEqual('equal', ReadListPart(Pg, 286), 'BoolValueZero');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueBoolValue Expected = '''', Actual = ''0''', ReadListPart(Pg, 287), 'BoolValueBlank');
-        Assert.AreEqual('equal', ReadListPart(Pg, 288), 'DayValueZero');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueDayValue Expected = '''', Actual = ''0''', ReadListPart(Pg, 289), 'DayValueBlank');
-        Assert.AreEqual('equal', ReadListPart(Pg, 290), 'BigValueZero');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueBigValue Expected = '''', Actual = ''0''', ReadListPart(Pg, 291), 'BigValueBlank');
-        Assert.AreEqual('equal', ReadListPart(Pg, 292), 'OptValueZero');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueOptValue Expected = '''', Actual = ''0''', ReadListPart(Pg, 293), 'OptValueBlank');
-        Assert.AreEqual('equal', ReadListPart(Pg, 294), 'AtValueZero');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueAtValue Expected = '''', Actual = ''0''', ReadListPart(Pg, 295), 'AtValueBlank');
-        Assert.AreEqual('equal', ReadListPart(Pg, 296), 'StampValueZero');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueStampValue Expected = '''', Actual = ''0''', ReadListPart(Pg, 297), 'StampValueBlank');
-        Assert.AreEqual('equal', ReadListPart(Pg, 298), 'GuidValueZero');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueGuidValue Expected = '''', Actual = ''0''', ReadListPart(Pg, 299), 'GuidValueBlank');
-        Assert.AreEqual('equal', ReadListPart(Pg, 300), 'KindValueZero');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueKindValue Expected = '''', Actual = ''0''', ReadListPart(Pg, 301), 'KindValueBlank');
-        Assert.AreEqual('equal', ReadListPart(Pg, 302), 'SpanValueZero');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueSpanValue Expected = '''', Actual = ''0''', ReadListPart(Pg, 303), 'SpanValueBlank');
-        Assert.AreEqual('equal', ReadListPart(Pg, 304), 'WideCodeWordZero');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: WideCodeWord Expected = '''', Actual = ''0''', ReadListPart(Pg, 305), 'WideCodeWordBlank');
-        Assert.AreEqual('equal', ReadListPart(Pg, 306), 'WideIntValueZero');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: WideIntValue Expected = '''', Actual = ''0''', ReadListPart(Pg, 307), 'WideIntValueBlank');
+        CheckListPart(Pg, 346, 'TextWordZero|TextWordBlank|TextNumberZero|TextNumberBlank|CodeWordZero|CodeWordBlank|CodeNumberZero|CodeNumberBlank|IntValueZero|IntValueBlank|IntZeroZero|IntZeroBlank|DecValueZero|DecValueBlank|DecBigZero|DecBigBlank|BoolValueZero|BoolValueBlank|DayValueZero|DayValueBlank|BigValueZero|BigValueBlank|OptValueZero|OptValueBlank|AtValueZero|AtValueBlank|StampValueZero|StampValueBlank|GuidValueZero|GuidValueBlank|KindValueZero|KindValueBlank|SpanValueZero|SpanValueBlank|WideCodeWordZero|WideCodeWordBlank|WideIntValueZero|WideIntValueBlank',
+            'equal|error TestAssertEquals: AssertEquals for Field: CueTextWord Expected = '''', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueTextNumber Expected = '''', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueCodeWord Expected = '''', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueCodeNumber Expected = '''', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueIntValue Expected = '''', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueIntZero Expected = '''', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueDecValue Expected = '''', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueDecBig Expected = '''', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueBoolValue Expected = '''', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueDayValue Expected = '''', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueBigValue Expected = '''', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueOptValue Expected = '''', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueAtValue Expected = '''', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueStampValue Expected = '''', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueGuidValue Expected = '''', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueKindValue Expected = '''', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueSpanValue Expected = '''', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: WideCodeWord Expected = '''', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: WideIntValue Expected = '''', Actual = ''0''');
+        Pg.Close();
+    end;
+
+    // AssertEquals of the number 0 on a Text and a Code and of '0.00' on a Decimal with no row, on a ListPart (97681).
+    [Test]
+    procedure ListPart_NoRow_AssertEquals_Number()
+    var
+        Pg: TestPage "LT GFI Cue List Part";
+    begin
+        Initialize(true);
+        DeleteRow();
+        Pg.OpenView();
+        CheckListPart(Pg, 384, 'TextWord|CodeWord|DecValueText',
+            'equal|equal|error TestAssertEquals: AssertEquals for Field: CueDecValue Expected = ''0.00'', Actual = ''0''');
         Pg.Close();
     end;
 
@@ -1882,25 +1998,8 @@ codeunit 97782 "LT CTR Cue Typed Reads"
     begin
         Initialize(true);
         Pg.OpenView();
-        Assert.AreEqual('0', ReadList(Pg, 1), 'TextWord');
-        Assert.AreEqual('0', ReadList(Pg, 2), 'TextNumber');
-        Assert.AreEqual('0', ReadList(Pg, 3), 'CodeWord');
-        Assert.AreEqual('0', ReadList(Pg, 4), 'CodeNumber');
-        Assert.AreEqual('5', ReadList(Pg, 5), 'IntValue');
-        Assert.AreEqual('0', ReadList(Pg, 6), 'IntZero');
-        Assert.AreEqual('2', ReadList(Pg, 7), 'DecValue');
-        Assert.AreEqual('1234', ReadList(Pg, 8), 'DecBig');
-        Assert.AreEqual('0', ReadList(Pg, 9), 'BoolValue');
-        Assert.AreEqual('0', ReadList(Pg, 10), 'DayValue');
-        Assert.AreEqual('0', ReadList(Pg, 11), 'BigValue');
-        Assert.AreEqual('1', ReadList(Pg, 12), 'OptValue');
-        Assert.AreEqual('0', ReadList(Pg, 13), 'AtValue');
-        Assert.AreEqual('0', ReadList(Pg, 14), 'StampValue');
-        Assert.AreEqual('0', ReadList(Pg, 15), 'GuidValue');
-        Assert.AreEqual('1', ReadList(Pg, 16), 'KindValue');
-        Assert.AreEqual('0', ReadList(Pg, 17), 'SpanValue');
-        Assert.AreEqual('0', ReadList(Pg, 18), 'WideCodeWord');
-        Assert.AreEqual('5', ReadList(Pg, 19), 'WideIntValue');
+        CheckList(Pg, 1, 'TextWord|TextNumber|CodeWord|CodeNumber|IntValue|IntZero|DecValue|DecBig|BoolValue|DayValue|BigValue|OptValue|AtValue|StampValue|GuidValue|KindValue|SpanValue|WideCodeWord|WideIntValue',
+            '0|0|0|0|5|0|2|1234|0|0|0|1|0|0|0|1|0|0|5');
         Pg.Close();
     end;
 
@@ -1912,25 +2011,8 @@ codeunit 97782 "LT CTR Cue Typed Reads"
     begin
         Initialize(true);
         Pg.OpenView();
-        Assert.AreEqual('0', ReadList(Pg, 20), 'TextWord');
-        Assert.AreEqual('0', ReadList(Pg, 21), 'TextNumber');
-        Assert.AreEqual('0', ReadList(Pg, 22), 'CodeWord');
-        Assert.AreEqual('0', ReadList(Pg, 23), 'CodeNumber');
-        Assert.AreEqual('5', ReadList(Pg, 24), 'IntValue');
-        Assert.AreEqual('0', ReadList(Pg, 25), 'IntZero');
-        Assert.AreEqual('1.5', ReadList(Pg, 26), 'DecValue');
-        Assert.AreEqual('1234.5', ReadList(Pg, 27), 'DecBig');
-        Assert.AreEqual('0', ReadList(Pg, 28), 'BoolValue');
-        Assert.AreEqual('0', ReadList(Pg, 29), 'DayValue');
-        Assert.AreEqual('0', ReadList(Pg, 30), 'BigValue');
-        Assert.AreEqual('1', ReadList(Pg, 31), 'OptValue');
-        Assert.AreEqual('0', ReadList(Pg, 32), 'AtValue');
-        Assert.AreEqual('0', ReadList(Pg, 33), 'StampValue');
-        Assert.AreEqual('0', ReadList(Pg, 34), 'GuidValue');
-        Assert.AreEqual('1', ReadList(Pg, 35), 'KindValue');
-        Assert.AreEqual('0', ReadList(Pg, 36), 'SpanValue');
-        Assert.AreEqual('0', ReadList(Pg, 37), 'WideCodeWord');
-        Assert.AreEqual('5', ReadList(Pg, 38), 'WideIntValue');
+        CheckList(Pg, 20, 'TextWord|TextNumber|CodeWord|CodeNumber|IntValue|IntZero|DecValue|DecBig|BoolValue|DayValue|BigValue|OptValue|AtValue|StampValue|GuidValue|KindValue|SpanValue|WideCodeWord|WideIntValue',
+            '0|0|0|0|5|0|1.5|1234.5|0|0|0|1|0|0|0|1|0|0|5');
         Pg.Close();
     end;
 
@@ -1942,25 +2024,26 @@ codeunit 97782 "LT CTR Cue Typed Reads"
     begin
         Initialize(true);
         Pg.OpenView();
-        Assert.AreEqual('error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.', ReadList(Pg, 39), 'TextWord');
-        Assert.AreEqual('error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.', ReadList(Pg, 40), 'TextNumber');
-        Assert.AreEqual('error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.', ReadList(Pg, 41), 'CodeWord');
-        Assert.AreEqual('error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.', ReadList(Pg, 42), 'CodeNumber');
-        Assert.AreEqual('error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.', ReadList(Pg, 43), 'IntValue');
-        Assert.AreEqual('error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.', ReadList(Pg, 44), 'IntZero');
-        Assert.AreEqual('error Argument: Invalid Conversion. Source: Decimal, Destination: NavBoolean.', ReadList(Pg, 45), 'DecValue');
-        Assert.AreEqual('error Argument: Invalid Conversion. Source: Decimal, Destination: NavBoolean.', ReadList(Pg, 46), 'DecBig');
-        Assert.AreEqual('error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.', ReadList(Pg, 47), 'BoolValue');
-        Assert.AreEqual('error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.', ReadList(Pg, 48), 'DayValue');
-        Assert.AreEqual('error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.', ReadList(Pg, 49), 'BigValue');
-        Assert.AreEqual('error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.', ReadList(Pg, 50), 'OptValue');
-        Assert.AreEqual('error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.', ReadList(Pg, 51), 'AtValue');
-        Assert.AreEqual('error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.', ReadList(Pg, 52), 'StampValue');
-        Assert.AreEqual('error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.', ReadList(Pg, 53), 'GuidValue');
-        Assert.AreEqual('error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.', ReadList(Pg, 54), 'KindValue');
-        Assert.AreEqual('error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.', ReadList(Pg, 55), 'SpanValue');
-        Assert.AreEqual('error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.', ReadList(Pg, 56), 'WideCodeWord');
-        Assert.AreEqual('error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.', ReadList(Pg, 57), 'WideIntValue');
+        CheckList(Pg, 39, 'TextWord|TextNumber|CodeWord|CodeNumber|IntValue|IntZero|DecValue|DecBig|BoolValue|DayValue|BigValue|OptValue|AtValue|StampValue|GuidValue|KindValue|SpanValue|WideCodeWord|WideIntValue',
+            'error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.|' +
+            'error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.|' +
+            'error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.|' +
+            'error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.|' +
+            'error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.|' +
+            'error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.|' +
+            'error Argument: Invalid Conversion. Source: Decimal, Destination: NavBoolean.|' +
+            'error Argument: Invalid Conversion. Source: Decimal, Destination: NavBoolean.|' +
+            'error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.|' +
+            'error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.|' +
+            'error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.|' +
+            'error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.|' +
+            'error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.|' +
+            'error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.|' +
+            'error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.|' +
+            'error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.|' +
+            'error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.|' +
+            'error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.|' +
+            'error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.');
         Pg.Close();
     end;
 
@@ -1972,18 +2055,8 @@ codeunit 97782 "LT CTR Cue Typed Reads"
     begin
         Initialize(true);
         Pg.OpenView();
-        Assert.AreEqual('', ReadList(Pg, 58), 'TextWord');
-        Assert.AreEqual('', ReadList(Pg, 59), 'TextNumber');
-        Assert.AreEqual('', ReadList(Pg, 60), 'CodeWord');
-        Assert.AreEqual('', ReadList(Pg, 61), 'CodeNumber');
-        Assert.AreEqual('', ReadList(Pg, 62), 'BoolValue');
-        Assert.AreEqual('', ReadList(Pg, 63), 'DayValue');
-        Assert.AreEqual('', ReadList(Pg, 64), 'BigValue');
-        Assert.AreEqual('', ReadList(Pg, 65), 'AtValue');
-        Assert.AreEqual('', ReadList(Pg, 66), 'StampValue');
-        Assert.AreEqual('', ReadList(Pg, 67), 'GuidValue');
-        Assert.AreEqual('', ReadList(Pg, 68), 'SpanValue');
-        Assert.AreEqual('', ReadList(Pg, 69), 'WideCodeWord');
+        CheckList(Pg, 58, 'TextWord|TextNumber|CodeWord|CodeNumber|BoolValue|DayValue|BigValue|AtValue|StampValue|GuidValue|SpanValue|WideCodeWord',
+            '');
         Pg.Close();
     end;
 
@@ -1995,13 +2068,10 @@ codeunit 97782 "LT CTR Cue Typed Reads"
     begin
         Initialize(true);
         Pg.OpenView();
-        Assert.AreEqual('error DateInvalid: The date is not valid.', ReadList(Pg, 70), 'IntValue');
-        Assert.AreEqual('', ReadList(Pg, 71), 'IntZero');
-        Assert.AreEqual('error Argument: Invalid Conversion. Source: Decimal, Destination: NavDate.', ReadList(Pg, 72), 'DecValue');
-        Assert.AreEqual('error Argument: Invalid Conversion. Source: Decimal, Destination: NavDate.', ReadList(Pg, 73), 'DecBig');
-        Assert.AreEqual('0001-01-02', ReadList(Pg, 74), 'OptValue');
-        Assert.AreEqual('0001-01-02', ReadList(Pg, 75), 'KindValue');
-        Assert.AreEqual('error DateInvalid: The date is not valid.', ReadList(Pg, 76), 'WideIntValue');
+        CheckList(Pg, 70, 'IntValue|IntZero|DecValue|DecBig|OptValue|KindValue|WideIntValue',
+            'error DateInvalid: The date is not valid.||error Argument: Invalid Conversion. Source: Decimal, Destination: NavDate.|' +
+            'error Argument: Invalid Conversion. Source: Decimal, Destination: NavDate.|0001-01-02|0001-01-02|' +
+            'error DateInvalid: The date is not valid.');
         Pg.Close();
     end;
 
@@ -2013,18 +2083,8 @@ codeunit 97782 "LT CTR Cue Typed Reads"
     begin
         Initialize(true);
         Pg.OpenView();
-        Assert.AreEqual('equal', ReadList(Pg, 77), 'TextWord_zero');
-        Assert.AreEqual('equal', ReadList(Pg, 78), 'TextNumber_zero');
-        Assert.AreEqual('equal', ReadList(Pg, 79), 'CodeWord_zero');
-        Assert.AreEqual('equal', ReadList(Pg, 80), 'CodeNumber_zero');
-        Assert.AreEqual('equal', ReadList(Pg, 81), 'BoolValue_zero');
-        Assert.AreEqual('equal', ReadList(Pg, 82), 'DayValue_zero');
-        Assert.AreEqual('equal', ReadList(Pg, 83), 'BigValue_zero');
-        Assert.AreEqual('equal', ReadList(Pg, 84), 'AtValue_zero');
-        Assert.AreEqual('equal', ReadList(Pg, 85), 'StampValue_zero');
-        Assert.AreEqual('equal', ReadList(Pg, 86), 'GuidValue_zero');
-        Assert.AreEqual('equal', ReadList(Pg, 87), 'SpanValue_zero');
-        Assert.AreEqual('equal', ReadList(Pg, 88), 'WideCodeWord_zero');
+        CheckList(Pg, 77, 'TextWord_zero|TextNumber_zero|CodeWord_zero|CodeNumber_zero|BoolValue_zero|DayValue_zero|BigValue_zero|AtValue_zero|StampValue_zero|GuidValue_zero|SpanValue_zero|WideCodeWord_zero',
+            'equal');
         Pg.Close();
     end;
 
@@ -2036,19 +2096,12 @@ codeunit 97782 "LT CTR Cue Typed Reads"
     begin
         Initialize(true);
         Pg.OpenView();
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueTextWord Expected = ''Alpha'', Actual = ''0''', ReadList(Pg, 89), 'TextWord_stored');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueTextNumber Expected = ''42'', Actual = ''0''', ReadList(Pg, 90), 'TextNumber_stored');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueCodeWord Expected = ''R1'', Actual = ''0''', ReadList(Pg, 91), 'CodeWord_stored');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueCodeNumber Expected = ''7'', Actual = ''0''', ReadList(Pg, 92), 'CodeNumber_stored');
-        Assert.AreEqual('equal', ReadList(Pg, 93), 'IntValue_stored');
-        Assert.AreEqual('equal', ReadList(Pg, 94), 'IntZero_stored');
-        Assert.AreEqual('equal', ReadList(Pg, 95), 'DecValue_stored');
-        Assert.AreEqual('equal', ReadList(Pg, 96), 'DecBig_stored');
-        Assert.AreEqual('equal', ReadList(Pg, 97), 'OptValue_stored');
-        Assert.AreEqual('equal', ReadList(Pg, 98), 'KindValue_stored');
-        Assert.AreEqual('equal', ReadList(Pg, 99), 'KindValue_ordinal');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: WideCodeWord Expected = ''R1'', Actual = ''0''', ReadList(Pg, 100), 'WideCodeWord_stored');
-        Assert.AreEqual('equal', ReadList(Pg, 101), 'WideIntValue_stored');
+        CheckList(Pg, 89, 'TextWord_stored|TextNumber_stored|CodeWord_stored|CodeNumber_stored|IntValue_stored|IntZero_stored|DecValue_stored|DecBig_stored|OptValue_stored|KindValue_stored|KindValue_ordinal|WideCodeWord_stored|WideIntValue_stored',
+            'error TestAssertEquals: AssertEquals for Field: CueTextWord Expected = ''Alpha'', Actual = ''0''|' +
+            'error TestAssertEquals: AssertEquals for Field: CueTextNumber Expected = ''42'', Actual = ''0''|' +
+            'error TestAssertEquals: AssertEquals for Field: CueCodeWord Expected = ''R1'', Actual = ''0''|' +
+            'error TestAssertEquals: AssertEquals for Field: CueCodeNumber Expected = ''7'', Actual = ''0''|equal|equal|equal|equal|equal|equal|' +
+            'equal|error TestAssertEquals: AssertEquals for Field: WideCodeWord Expected = ''R1'', Actual = ''0''|equal');
         Pg.Close();
     end;
 
@@ -2060,39 +2113,29 @@ codeunit 97782 "LT CTR Cue Typed Reads"
     begin
         Initialize(true);
         Pg.OpenView();
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueTextWord Expected = '''', Actual = ''0''', ReadList(Pg, 102), 'TextWord_blank');
-        Assert.AreEqual('equal', ReadList(Pg, 103), 'TextWord_int');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueTextNumber Expected = ''42'', Actual = ''0''', ReadList(Pg, 104), 'TextNumber_int');
-        Assert.AreEqual('equal', ReadList(Pg, 105), 'CodeWord_int');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueCodeNumber Expected = ''7'', Actual = ''0''', ReadList(Pg, 106), 'CodeNumber_int');
-        Assert.AreEqual('equal', ReadList(Pg, 107), 'IntValue_text');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueIntValue Expected = ''6'', Actual = ''5''', ReadList(Pg, 108), 'IntValue_other');
-        Assert.AreEqual('equal', ReadList(Pg, 109), 'IntValue_decimal');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueIntValue Expected = ''6'', Actual = ''5''', ReadList(Pg, 110), 'IntValue_textother');
-        Assert.AreEqual('equal', ReadList(Pg, 111), 'IntZero_text');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueIntZero Expected = '''', Actual = ''0''', ReadList(Pg, 112), 'IntZero_blank');
-        Assert.AreEqual('equal', ReadList(Pg, 113), 'DecValue_text');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueDecValue Expected = ''1.5'', Actual = ''1.50''', ReadList(Pg, 114), 'DecValue_short');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueDecValue Expected = ''2.00'', Actual = ''1.50''', ReadList(Pg, 115), 'DecValue_other');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueDecValue Expected = ''1.00'', Actual = ''1.50''', ReadList(Pg, 116), 'DecValue_int');
-        Assert.AreEqual('equal', ReadList(Pg, 117), 'DecBig_text');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueDecBig Expected = ''1234.5'', Actual = ''1,234.50''', ReadList(Pg, 118), 'DecBig_plain');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueBoolValue Expected = ''Yes'', Actual = ''0''', ReadList(Pg, 119), 'BoolValue_text');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueDayValue Expected = ''03/03/26'', Actual = ''0''', ReadList(Pg, 120), 'DayValue_text');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueBigValue Expected = ''77'', Actual = ''0''', ReadList(Pg, 121), 'BigValue_text');
-        Assert.AreEqual('equal', ReadList(Pg, 122), 'OptValue_text');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueOptValue Expected = ''Beta'', Actual = ''1''', ReadList(Pg, 123), 'OptValue_name');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueOptValue Expected = ''2'', Actual = ''1''', ReadList(Pg, 124), 'OptValue_other');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueAtValue Expected = ''10:30:00 AM'', Actual = ''0''', ReadList(Pg, 125), 'AtValue_text');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueStampValue Expected = ''03/03/26 10:30 AM'', Actual = ''0''', ReadList(Pg, 126), 'StampValue_text');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueGuidValue Expected = ''{0F2E7C52-6E0B-4F51-9C3A-1B2C3D4E5F60}'', Actual = ''0''', ReadList(Pg, 127), 'GuidValue_text');
-        Assert.AreEqual('equal', ReadList(Pg, 128), 'KindValue_text');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueKindValue Expected = ''Beta'', Actual = ''1''', ReadList(Pg, 129), 'KindValue_name');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueKindValue Expected = ''2'', Actual = ''1''', ReadList(Pg, 130), 'KindValue_other');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueSpanValue Expected = ''1 minute 30 seconds'', Actual = ''0''', ReadList(Pg, 131), 'SpanValue_text');
-        Assert.AreEqual('equal', ReadList(Pg, 132), 'WideCodeWord_int');
-        Assert.AreEqual('equal', ReadList(Pg, 133), 'WideIntValue_text');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: WideIntValue Expected = ''6'', Actual = ''5''', ReadList(Pg, 134), 'WideIntValue_other');
+        CheckList(Pg, 102, 'TextWord_blank|TextWord_int|TextNumber_int|CodeWord_int|CodeNumber_int|IntValue_text|IntValue_other|IntValue_decimal|IntValue_textother|IntZero_text|IntZero_blank|DecValue_text|DecValue_short|DecValue_other|DecValue_int|DecBig_text|DecBig_plain|BoolValue_text|DayValue_text|BigValue_text|OptValue_text|OptValue_name|OptValue_other|AtValue_text|StampValue_text|GuidValue_text|KindValue_text|KindValue_name|KindValue_other|SpanValue_text|WideCodeWord_int|WideIntValue_text|WideIntValue_other',
+            'error TestAssertEquals: AssertEquals for Field: CueTextWord Expected = '''', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueTextNumber Expected = ''42'', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueCodeNumber Expected = ''7'', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueIntValue Expected = ''6'', Actual = ''5''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueIntValue Expected = ''6'', Actual = ''5''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueIntZero Expected = '''', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueDecValue Expected = ''1.5'', Actual = ''1.50''|' +
+            'error TestAssertEquals: AssertEquals for Field: CueDecValue Expected = ''2.00'', Actual = ''1.50''|' +
+            'error TestAssertEquals: AssertEquals for Field: CueDecValue Expected = ''1.00'', Actual = ''1.50''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueDecBig Expected = ''1234.5'', Actual = ''1,234.50''|' +
+            'error TestAssertEquals: AssertEquals for Field: CueBoolValue Expected = ''Yes'', Actual = ''0''|' +
+            'error TestAssertEquals: AssertEquals for Field: CueDayValue Expected = ''03/03/26'', Actual = ''0''|' +
+            'error TestAssertEquals: AssertEquals for Field: CueBigValue Expected = ''77'', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueOptValue Expected = ''Beta'', Actual = ''1''|' +
+            'error TestAssertEquals: AssertEquals for Field: CueOptValue Expected = ''2'', Actual = ''1''|' +
+            'error TestAssertEquals: AssertEquals for Field: CueAtValue Expected = ''10:30:00 AM'', Actual = ''0''|' +
+            'error TestAssertEquals: AssertEquals for Field: CueStampValue Expected = ''03/03/26 10:30 AM'', Actual = ''0''|' +
+            'error TestAssertEquals: AssertEquals for Field: CueGuidValue Expected = ''{0F2E7C52-6E0B-4F51-9C3A-1B2C3D4E5F60}'', Actual = ''0''|' +
+            'equal|error TestAssertEquals: AssertEquals for Field: CueKindValue Expected = ''Beta'', Actual = ''1''|' +
+            'error TestAssertEquals: AssertEquals for Field: CueKindValue Expected = ''2'', Actual = ''1''|' +
+            'error TestAssertEquals: AssertEquals for Field: CueSpanValue Expected = ''1 minute 30 seconds'', Actual = ''0''|equal|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: WideIntValue Expected = ''6'', Actual = ''5''');
         Pg.Close();
     end;
 
@@ -2105,15 +2148,10 @@ codeunit 97782 "LT CTR Cue Typed Reads"
         Initialize(true);
         StoreLongIntegers();
         Pg.OpenView();
-        Assert.AreEqual('1000', ReadList(Pg, 135), 'IntValueAsInteger');
-        Assert.AreEqual('1000', ReadList(Pg, 136), 'IntValueAsDecimal');
-        Assert.AreEqual('error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.', ReadList(Pg, 137), 'IntValueAsBoolean');
-        Assert.AreEqual('-100', ReadList(Pg, 138), 'IntZeroAsInteger');
-        Assert.AreEqual('-100', ReadList(Pg, 139), 'IntZeroAsDecimal');
-        Assert.AreEqual('error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.', ReadList(Pg, 140), 'IntZeroAsBoolean');
-        Assert.AreEqual('1000', ReadList(Pg, 141), 'WideIntValueAsInteger');
-        Assert.AreEqual('1000', ReadList(Pg, 142), 'WideIntValueAsDecimal');
-        Assert.AreEqual('error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.', ReadList(Pg, 143), 'WideIntValueAsBoolean');
+        CheckList(Pg, 135, 'IntValueAsInteger|IntValueAsDecimal|IntValueAsBoolean|IntZeroAsInteger|IntZeroAsDecimal|IntZeroAsBoolean|WideIntValueAsInteger|WideIntValueAsDecimal|WideIntValueAsBoolean',
+            '1000|1000|error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.|-100|-100|' +
+            'error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.|1000|1000|' +
+            'error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.');
         Pg.Close();
     end;
 
@@ -2126,9 +2164,8 @@ codeunit 97782 "LT CTR Cue Typed Reads"
         Initialize(true);
         StoreLongIntegers();
         Pg.OpenView();
-        Assert.AreEqual('0001-05-14', ReadList(Pg, 144), 'IntValue');
-        Assert.AreEqual('error DateInvalid: The date is not valid.', ReadList(Pg, 145), 'IntZero');
-        Assert.AreEqual('0001-05-14', ReadList(Pg, 146), 'WideIntValue');
+        CheckList(Pg, 144, 'IntValue|IntZero|WideIntValue',
+            '0001-05-14|error DateInvalid: The date is not valid.|0001-05-14');
         Pg.Close();
     end;
 
@@ -2141,15 +2178,13 @@ codeunit 97782 "LT CTR Cue Typed Reads"
         Initialize(true);
         StoreLongIntegers();
         Pg.OpenView();
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueIntValue Expected = ''1000'', Actual = ''999+''', ReadList(Pg, 147), 'IntValueStored');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueIntValue Expected = ''1000'', Actual = ''999+''', ReadList(Pg, 148), 'IntValueStoredText');
-        Assert.AreEqual('equal', ReadList(Pg, 149), 'IntValueShown');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueIntZero Expected = ''-100'', Actual = ''999+''', ReadList(Pg, 150), 'IntZeroStored');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueIntZero Expected = ''-100'', Actual = ''999+''', ReadList(Pg, 151), 'IntZeroStoredText');
-        Assert.AreEqual('equal', ReadList(Pg, 152), 'IntZeroShown');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: WideIntValue Expected = ''1000'', Actual = ''999+''', ReadList(Pg, 153), 'WideIntValueStored');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: WideIntValue Expected = ''1000'', Actual = ''999+''', ReadList(Pg, 154), 'WideIntValueStoredText');
-        Assert.AreEqual('equal', ReadList(Pg, 155), 'WideIntValueShown');
+        CheckList(Pg, 147, 'IntValueStored|IntValueStoredText|IntValueShown|IntZeroStored|IntZeroStoredText|IntZeroShown|WideIntValueStored|WideIntValueStoredText|WideIntValueShown',
+            'error TestAssertEquals: AssertEquals for Field: CueIntValue Expected = ''1000'', Actual = ''999+''|' +
+            'error TestAssertEquals: AssertEquals for Field: CueIntValue Expected = ''1000'', Actual = ''999+''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueIntZero Expected = ''-100'', Actual = ''999+''|' +
+            'error TestAssertEquals: AssertEquals for Field: CueIntZero Expected = ''-100'', Actual = ''999+''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: WideIntValue Expected = ''1000'', Actual = ''999+''|' +
+            'error TestAssertEquals: AssertEquals for Field: WideIntValue Expected = ''1000'', Actual = ''999+''|equal');
         Pg.Close();
     end;
 
@@ -2161,25 +2196,8 @@ codeunit 97782 "LT CTR Cue Typed Reads"
     begin
         Initialize(false);
         Pg.OpenView();
-        Assert.AreEqual('0', ReadList(Pg, 156), 'TextWordValue');
-        Assert.AreEqual('0', ReadList(Pg, 157), 'TextNumberValue');
-        Assert.AreEqual('0', ReadList(Pg, 158), 'CodeWordValue');
-        Assert.AreEqual('0', ReadList(Pg, 159), 'CodeNumberValue');
-        Assert.AreEqual('0', ReadList(Pg, 160), 'IntValueValue');
-        Assert.AreEqual('0', ReadList(Pg, 161), 'IntZeroValue');
-        Assert.AreEqual('0.00', ReadList(Pg, 162), 'DecValueValue');
-        Assert.AreEqual('0.00', ReadList(Pg, 163), 'DecBigValue');
-        Assert.AreEqual('0', ReadList(Pg, 164), 'BoolValueValue');
-        Assert.AreEqual('0', ReadList(Pg, 165), 'DayValueValue');
-        Assert.AreEqual('0', ReadList(Pg, 166), 'BigValueValue');
-        Assert.AreEqual('0', ReadList(Pg, 167), 'OptValueValue');
-        Assert.AreEqual('0', ReadList(Pg, 168), 'AtValueValue');
-        Assert.AreEqual('0', ReadList(Pg, 169), 'StampValueValue');
-        Assert.AreEqual('0', ReadList(Pg, 170), 'GuidValueValue');
-        Assert.AreEqual('0', ReadList(Pg, 171), 'KindValueValue');
-        Assert.AreEqual('0', ReadList(Pg, 172), 'SpanValueValue');
-        Assert.AreEqual('0', ReadList(Pg, 173), 'WideCodeWordValue');
-        Assert.AreEqual('0', ReadList(Pg, 174), 'WideIntValueValue');
+        CheckList(Pg, 156, 'TextWordValue|TextNumberValue|CodeWordValue|CodeNumberValue|IntValueValue|IntZeroValue|DecValueValue|DecBigValue|BoolValueValue|DayValueValue|BigValueValue|OptValueValue|AtValueValue|StampValueValue|GuidValueValue|KindValueValue|SpanValueValue|WideCodeWordValue|WideIntValueValue',
+            '0|0|0|0|0|0|0.00|0.00|0|0|0|0|0|0|0|0|0|0|0');
         Pg.Close();
     end;
 
@@ -2191,25 +2209,8 @@ codeunit 97782 "LT CTR Cue Typed Reads"
     begin
         Initialize(false);
         Pg.OpenView();
-        Assert.AreEqual('0', ReadList(Pg, 175), 'TextWord');
-        Assert.AreEqual('0', ReadList(Pg, 176), 'TextNumber');
-        Assert.AreEqual('0', ReadList(Pg, 177), 'CodeWord');
-        Assert.AreEqual('0', ReadList(Pg, 178), 'CodeNumber');
-        Assert.AreEqual('0', ReadList(Pg, 179), 'IntValue');
-        Assert.AreEqual('0', ReadList(Pg, 180), 'IntZero');
-        Assert.AreEqual('0', ReadList(Pg, 181), 'DecValue');
-        Assert.AreEqual('0', ReadList(Pg, 182), 'DecBig');
-        Assert.AreEqual('0', ReadList(Pg, 183), 'BoolValue');
-        Assert.AreEqual('0', ReadList(Pg, 184), 'DayValue');
-        Assert.AreEqual('0', ReadList(Pg, 185), 'BigValue');
-        Assert.AreEqual('0', ReadList(Pg, 186), 'OptValue');
-        Assert.AreEqual('0', ReadList(Pg, 187), 'AtValue');
-        Assert.AreEqual('0', ReadList(Pg, 188), 'StampValue');
-        Assert.AreEqual('0', ReadList(Pg, 189), 'GuidValue');
-        Assert.AreEqual('0', ReadList(Pg, 190), 'KindValue');
-        Assert.AreEqual('0', ReadList(Pg, 191), 'SpanValue');
-        Assert.AreEqual('0', ReadList(Pg, 192), 'WideCodeWord');
-        Assert.AreEqual('0', ReadList(Pg, 193), 'WideIntValue');
+        CheckList(Pg, 175, 'TextWord|TextNumber|CodeWord|CodeNumber|IntValue|IntZero|DecValue|DecBig|BoolValue|DayValue|BigValue|OptValue|AtValue|StampValue|GuidValue|KindValue|SpanValue|WideCodeWord|WideIntValue',
+            '0');
         Pg.Close();
     end;
 
@@ -2221,44 +2222,28 @@ codeunit 97782 "LT CTR Cue Typed Reads"
     begin
         Initialize(false);
         Pg.OpenView();
-        Assert.AreEqual('equal', ReadList(Pg, 194), 'TextWordZero');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueTextWord Expected = '''', Actual = ''0''', ReadList(Pg, 195), 'TextWordBlank');
-        Assert.AreEqual('equal', ReadList(Pg, 196), 'TextNumberZero');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueTextNumber Expected = '''', Actual = ''0''', ReadList(Pg, 197), 'TextNumberBlank');
-        Assert.AreEqual('equal', ReadList(Pg, 198), 'CodeWordZero');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueCodeWord Expected = '''', Actual = ''0''', ReadList(Pg, 199), 'CodeWordBlank');
-        Assert.AreEqual('equal', ReadList(Pg, 200), 'CodeNumberZero');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueCodeNumber Expected = '''', Actual = ''0''', ReadList(Pg, 201), 'CodeNumberBlank');
-        Assert.AreEqual('equal', ReadList(Pg, 202), 'IntValueZero');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueIntValue Expected = '''', Actual = ''0''', ReadList(Pg, 203), 'IntValueBlank');
-        Assert.AreEqual('equal', ReadList(Pg, 204), 'IntZeroZero');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueIntZero Expected = '''', Actual = ''0''', ReadList(Pg, 205), 'IntZeroBlank');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueDecValue Expected = ''0'', Actual = ''0.00''', ReadList(Pg, 206), 'DecValueZero');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueDecValue Expected = '''', Actual = ''0.00''', ReadList(Pg, 207), 'DecValueBlank');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueDecBig Expected = ''0'', Actual = ''0.00''', ReadList(Pg, 208), 'DecBigZero');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueDecBig Expected = '''', Actual = ''0.00''', ReadList(Pg, 209), 'DecBigBlank');
-        Assert.AreEqual('equal', ReadList(Pg, 210), 'BoolValueZero');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueBoolValue Expected = '''', Actual = ''0''', ReadList(Pg, 211), 'BoolValueBlank');
-        Assert.AreEqual('equal', ReadList(Pg, 212), 'DayValueZero');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueDayValue Expected = '''', Actual = ''0''', ReadList(Pg, 213), 'DayValueBlank');
-        Assert.AreEqual('equal', ReadList(Pg, 214), 'BigValueZero');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueBigValue Expected = '''', Actual = ''0''', ReadList(Pg, 215), 'BigValueBlank');
-        Assert.AreEqual('equal', ReadList(Pg, 216), 'OptValueZero');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueOptValue Expected = '''', Actual = ''0''', ReadList(Pg, 217), 'OptValueBlank');
-        Assert.AreEqual('equal', ReadList(Pg, 218), 'AtValueZero');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueAtValue Expected = '''', Actual = ''0''', ReadList(Pg, 219), 'AtValueBlank');
-        Assert.AreEqual('equal', ReadList(Pg, 220), 'StampValueZero');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueStampValue Expected = '''', Actual = ''0''', ReadList(Pg, 221), 'StampValueBlank');
-        Assert.AreEqual('equal', ReadList(Pg, 222), 'GuidValueZero');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueGuidValue Expected = '''', Actual = ''0''', ReadList(Pg, 223), 'GuidValueBlank');
-        Assert.AreEqual('equal', ReadList(Pg, 224), 'KindValueZero');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueKindValue Expected = '''', Actual = ''0''', ReadList(Pg, 225), 'KindValueBlank');
-        Assert.AreEqual('equal', ReadList(Pg, 226), 'SpanValueZero');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueSpanValue Expected = '''', Actual = ''0''', ReadList(Pg, 227), 'SpanValueBlank');
-        Assert.AreEqual('equal', ReadList(Pg, 228), 'WideCodeWordZero');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: WideCodeWord Expected = '''', Actual = ''0''', ReadList(Pg, 229), 'WideCodeWordBlank');
-        Assert.AreEqual('equal', ReadList(Pg, 230), 'WideIntValueZero');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: WideIntValue Expected = '''', Actual = ''0''', ReadList(Pg, 231), 'WideIntValueBlank');
+        CheckList(Pg, 194, 'TextWordZero|TextWordBlank|TextNumberZero|TextNumberBlank|CodeWordZero|CodeWordBlank|CodeNumberZero|CodeNumberBlank|IntValueZero|IntValueBlank|IntZeroZero|IntZeroBlank|DecValueZero|DecValueBlank|DecBigZero|DecBigBlank|BoolValueZero|BoolValueBlank|DayValueZero|DayValueBlank|BigValueZero|BigValueBlank|OptValueZero|OptValueBlank|AtValueZero|AtValueBlank|StampValueZero|StampValueBlank|GuidValueZero|GuidValueBlank|KindValueZero|KindValueBlank|SpanValueZero|SpanValueBlank|WideCodeWordZero|WideCodeWordBlank|WideIntValueZero|WideIntValueBlank',
+            'equal|error TestAssertEquals: AssertEquals for Field: CueTextWord Expected = '''', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueTextNumber Expected = '''', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueCodeWord Expected = '''', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueCodeNumber Expected = '''', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueIntValue Expected = '''', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueIntZero Expected = '''', Actual = ''0''|' +
+            'error TestAssertEquals: AssertEquals for Field: CueDecValue Expected = ''0'', Actual = ''0.00''|' +
+            'error TestAssertEquals: AssertEquals for Field: CueDecValue Expected = '''', Actual = ''0.00''|' +
+            'error TestAssertEquals: AssertEquals for Field: CueDecBig Expected = ''0'', Actual = ''0.00''|' +
+            'error TestAssertEquals: AssertEquals for Field: CueDecBig Expected = '''', Actual = ''0.00''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueBoolValue Expected = '''', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueDayValue Expected = '''', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueBigValue Expected = '''', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueOptValue Expected = '''', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueAtValue Expected = '''', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueStampValue Expected = '''', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueGuidValue Expected = '''', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueKindValue Expected = '''', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueSpanValue Expected = '''', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: WideCodeWord Expected = '''', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: WideIntValue Expected = '''', Actual = ''0''');
         Pg.Close();
     end;
 
@@ -2271,25 +2256,8 @@ codeunit 97782 "LT CTR Cue Typed Reads"
         Initialize(true);
         DeleteRow();
         Pg.OpenView();
-        Assert.AreEqual('0', ReadList(Pg, 232), 'TextWordValue');
-        Assert.AreEqual('0', ReadList(Pg, 233), 'TextNumberValue');
-        Assert.AreEqual('0', ReadList(Pg, 234), 'CodeWordValue');
-        Assert.AreEqual('0', ReadList(Pg, 235), 'CodeNumberValue');
-        Assert.AreEqual('0', ReadList(Pg, 236), 'IntValueValue');
-        Assert.AreEqual('0', ReadList(Pg, 237), 'IntZeroValue');
-        Assert.AreEqual('0', ReadList(Pg, 238), 'DecValueValue');
-        Assert.AreEqual('0', ReadList(Pg, 239), 'DecBigValue');
-        Assert.AreEqual('0', ReadList(Pg, 240), 'BoolValueValue');
-        Assert.AreEqual('0', ReadList(Pg, 241), 'DayValueValue');
-        Assert.AreEqual('0', ReadList(Pg, 242), 'BigValueValue');
-        Assert.AreEqual('0', ReadList(Pg, 243), 'OptValueValue');
-        Assert.AreEqual('0', ReadList(Pg, 244), 'AtValueValue');
-        Assert.AreEqual('0', ReadList(Pg, 245), 'StampValueValue');
-        Assert.AreEqual('0', ReadList(Pg, 246), 'GuidValueValue');
-        Assert.AreEqual('0', ReadList(Pg, 247), 'KindValueValue');
-        Assert.AreEqual('0', ReadList(Pg, 248), 'SpanValueValue');
-        Assert.AreEqual('0', ReadList(Pg, 249), 'WideCodeWordValue');
-        Assert.AreEqual('0', ReadList(Pg, 250), 'WideIntValueValue');
+        CheckList(Pg, 232, 'TextWordValue|TextNumberValue|CodeWordValue|CodeNumberValue|IntValueValue|IntZeroValue|DecValueValue|DecBigValue|BoolValueValue|DayValueValue|BigValueValue|OptValueValue|AtValueValue|StampValueValue|GuidValueValue|KindValueValue|SpanValueValue|WideCodeWordValue|WideIntValueValue',
+            '0');
         Pg.Close();
     end;
 
@@ -2302,25 +2270,64 @@ codeunit 97782 "LT CTR Cue Typed Reads"
         Initialize(true);
         DeleteRow();
         Pg.OpenView();
-        Assert.AreEqual('0', ReadList(Pg, 251), 'TextWord');
-        Assert.AreEqual('0', ReadList(Pg, 252), 'TextNumber');
-        Assert.AreEqual('0', ReadList(Pg, 253), 'CodeWord');
-        Assert.AreEqual('0', ReadList(Pg, 254), 'CodeNumber');
-        Assert.AreEqual('0', ReadList(Pg, 255), 'IntValue');
-        Assert.AreEqual('0', ReadList(Pg, 256), 'IntZero');
-        Assert.AreEqual('0', ReadList(Pg, 257), 'DecValue');
-        Assert.AreEqual('0', ReadList(Pg, 258), 'DecBig');
-        Assert.AreEqual('0', ReadList(Pg, 259), 'BoolValue');
-        Assert.AreEqual('0', ReadList(Pg, 260), 'DayValue');
-        Assert.AreEqual('0', ReadList(Pg, 261), 'BigValue');
-        Assert.AreEqual('0', ReadList(Pg, 262), 'OptValue');
-        Assert.AreEqual('0', ReadList(Pg, 263), 'AtValue');
-        Assert.AreEqual('0', ReadList(Pg, 264), 'StampValue');
-        Assert.AreEqual('0', ReadList(Pg, 265), 'GuidValue');
-        Assert.AreEqual('0', ReadList(Pg, 266), 'KindValue');
-        Assert.AreEqual('0', ReadList(Pg, 267), 'SpanValue');
-        Assert.AreEqual('0', ReadList(Pg, 268), 'WideCodeWord');
-        Assert.AreEqual('0', ReadList(Pg, 269), 'WideIntValue');
+        CheckList(Pg, 251, 'TextWord|TextNumber|CodeWord|CodeNumber|IntValue|IntZero|DecValue|DecBig|BoolValue|DayValue|BigValue|OptValue|AtValue|StampValue|GuidValue|KindValue|SpanValue|WideCodeWord|WideIntValue',
+            '0');
+        Pg.Close();
+    end;
+
+    // AsDecimal of each type with no row, on a List (97682).
+    [Test]
+    procedure List_NoRow_AsDecimal()
+    var
+        Pg: TestPage "LT GFI Cue List";
+    begin
+        Initialize(true);
+        DeleteRow();
+        Pg.OpenView();
+        CheckList(Pg, 270, 'TextWord|TextNumber|CodeWord|CodeNumber|IntValue|IntZero|DecValue|DecBig|BoolValue|DayValue|BigValue|OptValue|AtValue|StampValue|GuidValue|KindValue|SpanValue|WideCodeWord|WideIntValue',
+            '0');
+        Pg.Close();
+    end;
+
+    // AsBoolean of each type with no row, on a List (97682).
+    [Test]
+    procedure List_NoRow_AsBoolean()
+    var
+        Pg: TestPage "LT GFI Cue List";
+    begin
+        Initialize(true);
+        DeleteRow();
+        Pg.OpenView();
+        CheckList(Pg, 289, 'TextWord|TextNumber|CodeWord|CodeNumber|IntValue|IntZero|DecValue|DecBig|BoolValue|DayValue|BigValue|OptValue|AtValue|StampValue|GuidValue|KindValue|SpanValue|WideCodeWord|WideIntValue',
+            'error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.');
+        Pg.Close();
+    end;
+
+    // AsDate of each type with no row, on a List (97682).
+    [Test]
+    procedure List_NoRow_AsDate()
+    var
+        Pg: TestPage "LT GFI Cue List";
+    begin
+        Initialize(true);
+        DeleteRow();
+        Pg.OpenView();
+        CheckList(Pg, 308, 'TextWord|TextNumber|CodeWord|CodeNumber|IntValue|IntZero|DecValue|DecBig|BoolValue|DayValue|BigValue|OptValue|AtValue|StampValue|GuidValue|KindValue|SpanValue|WideCodeWord|WideIntValue',
+            '');
+        Pg.Close();
+    end;
+
+    // AsTime of each type with no row, on a List (97682).
+    [Test]
+    procedure List_NoRow_AsTime()
+    var
+        Pg: TestPage "LT GFI Cue List";
+    begin
+        Initialize(true);
+        DeleteRow();
+        Pg.OpenView();
+        CheckList(Pg, 327, 'TextWord|TextNumber|CodeWord|CodeNumber|IntValue|IntZero|DecValue|DecBig|BoolValue|DayValue|BigValue|OptValue|AtValue|StampValue|GuidValue|KindValue|SpanValue|WideCodeWord|WideIntValue',
+            '');
         Pg.Close();
     end;
 
@@ -2333,44 +2340,494 @@ codeunit 97782 "LT CTR Cue Typed Reads"
         Initialize(true);
         DeleteRow();
         Pg.OpenView();
-        Assert.AreEqual('equal', ReadList(Pg, 270), 'TextWordZero');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueTextWord Expected = '''', Actual = ''0''', ReadList(Pg, 271), 'TextWordBlank');
-        Assert.AreEqual('equal', ReadList(Pg, 272), 'TextNumberZero');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueTextNumber Expected = '''', Actual = ''0''', ReadList(Pg, 273), 'TextNumberBlank');
-        Assert.AreEqual('equal', ReadList(Pg, 274), 'CodeWordZero');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueCodeWord Expected = '''', Actual = ''0''', ReadList(Pg, 275), 'CodeWordBlank');
-        Assert.AreEqual('equal', ReadList(Pg, 276), 'CodeNumberZero');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueCodeNumber Expected = '''', Actual = ''0''', ReadList(Pg, 277), 'CodeNumberBlank');
-        Assert.AreEqual('equal', ReadList(Pg, 278), 'IntValueZero');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueIntValue Expected = '''', Actual = ''0''', ReadList(Pg, 279), 'IntValueBlank');
-        Assert.AreEqual('equal', ReadList(Pg, 280), 'IntZeroZero');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueIntZero Expected = '''', Actual = ''0''', ReadList(Pg, 281), 'IntZeroBlank');
-        Assert.AreEqual('equal', ReadList(Pg, 282), 'DecValueZero');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueDecValue Expected = '''', Actual = ''0''', ReadList(Pg, 283), 'DecValueBlank');
-        Assert.AreEqual('equal', ReadList(Pg, 284), 'DecBigZero');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueDecBig Expected = '''', Actual = ''0''', ReadList(Pg, 285), 'DecBigBlank');
-        Assert.AreEqual('equal', ReadList(Pg, 286), 'BoolValueZero');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueBoolValue Expected = '''', Actual = ''0''', ReadList(Pg, 287), 'BoolValueBlank');
-        Assert.AreEqual('equal', ReadList(Pg, 288), 'DayValueZero');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueDayValue Expected = '''', Actual = ''0''', ReadList(Pg, 289), 'DayValueBlank');
-        Assert.AreEqual('equal', ReadList(Pg, 290), 'BigValueZero');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueBigValue Expected = '''', Actual = ''0''', ReadList(Pg, 291), 'BigValueBlank');
-        Assert.AreEqual('equal', ReadList(Pg, 292), 'OptValueZero');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueOptValue Expected = '''', Actual = ''0''', ReadList(Pg, 293), 'OptValueBlank');
-        Assert.AreEqual('equal', ReadList(Pg, 294), 'AtValueZero');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueAtValue Expected = '''', Actual = ''0''', ReadList(Pg, 295), 'AtValueBlank');
-        Assert.AreEqual('equal', ReadList(Pg, 296), 'StampValueZero');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueStampValue Expected = '''', Actual = ''0''', ReadList(Pg, 297), 'StampValueBlank');
-        Assert.AreEqual('equal', ReadList(Pg, 298), 'GuidValueZero');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueGuidValue Expected = '''', Actual = ''0''', ReadList(Pg, 299), 'GuidValueBlank');
-        Assert.AreEqual('equal', ReadList(Pg, 300), 'KindValueZero');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueKindValue Expected = '''', Actual = ''0''', ReadList(Pg, 301), 'KindValueBlank');
-        Assert.AreEqual('equal', ReadList(Pg, 302), 'SpanValueZero');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueSpanValue Expected = '''', Actual = ''0''', ReadList(Pg, 303), 'SpanValueBlank');
-        Assert.AreEqual('equal', ReadList(Pg, 304), 'WideCodeWordZero');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: WideCodeWord Expected = '''', Actual = ''0''', ReadList(Pg, 305), 'WideCodeWordBlank');
-        Assert.AreEqual('equal', ReadList(Pg, 306), 'WideIntValueZero');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: WideIntValue Expected = '''', Actual = ''0''', ReadList(Pg, 307), 'WideIntValueBlank');
+        CheckList(Pg, 346, 'TextWordZero|TextWordBlank|TextNumberZero|TextNumberBlank|CodeWordZero|CodeWordBlank|CodeNumberZero|CodeNumberBlank|IntValueZero|IntValueBlank|IntZeroZero|IntZeroBlank|DecValueZero|DecValueBlank|DecBigZero|DecBigBlank|BoolValueZero|BoolValueBlank|DayValueZero|DayValueBlank|BigValueZero|BigValueBlank|OptValueZero|OptValueBlank|AtValueZero|AtValueBlank|StampValueZero|StampValueBlank|GuidValueZero|GuidValueBlank|KindValueZero|KindValueBlank|SpanValueZero|SpanValueBlank|WideCodeWordZero|WideCodeWordBlank|WideIntValueZero|WideIntValueBlank',
+            'equal|error TestAssertEquals: AssertEquals for Field: CueTextWord Expected = '''', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueTextNumber Expected = '''', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueCodeWord Expected = '''', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueCodeNumber Expected = '''', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueIntValue Expected = '''', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueIntZero Expected = '''', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueDecValue Expected = '''', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueDecBig Expected = '''', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueBoolValue Expected = '''', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueDayValue Expected = '''', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueBigValue Expected = '''', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueOptValue Expected = '''', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueAtValue Expected = '''', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueStampValue Expected = '''', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueGuidValue Expected = '''', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueKindValue Expected = '''', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueSpanValue Expected = '''', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: WideCodeWord Expected = '''', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: WideIntValue Expected = '''', Actual = ''0''');
+        Pg.Close();
+    end;
+
+    // AssertEquals of the number 0 on a Text and a Code and of '0.00' on a Decimal with no row, on a List (97682).
+    [Test]
+    procedure List_NoRow_AssertEquals_Number()
+    var
+        Pg: TestPage "LT GFI Cue List";
+    begin
+        Initialize(true);
+        DeleteRow();
+        Pg.OpenView();
+        CheckList(Pg, 384, 'TextWord|CodeWord|DecValueText',
+            'equal|equal|error TestAssertEquals: AssertEquals for Field: CueDecValue Expected = ''0.00'', Actual = ''0''');
+        Pg.Close();
+    end;
+
+    // Value of each type with a stored row that a filter of the TestPage excludes, on a List (97682).
+    [Test]
+    procedure List_FilterWithoutMatch_Value()
+    var
+        Pg: TestPage "LT GFI Cue List";
+    begin
+        Initialize(true);
+        Pg.OpenView();
+        Pg.Filter.SetFilter("No.", 'X');
+        CheckList(Pg, 387, 'TextWordValue|TextNumberValue|CodeWordValue|CodeNumberValue|IntValueValue|IntZeroValue|DecValueValue|DecBigValue|BoolValueValue|DayValueValue|BigValueValue|OptValueValue|AtValueValue|StampValueValue|GuidValueValue|KindValueValue|SpanValueValue|WideCodeWordValue|WideIntValueValue',
+            '0|0|0|0|||||0|0|0||0|0|0||0|0|');
+        Pg.Close();
+    end;
+
+    // AsInteger of each type with a stored row that a filter of the TestPage excludes, on a List (97682).
+    [Test]
+    procedure List_FilterWithoutMatch_AsInteger()
+    var
+        Pg: TestPage "LT GFI Cue List";
+    begin
+        Initialize(true);
+        Pg.OpenView();
+        Pg.Filter.SetFilter("No.", 'X');
+        CheckList(Pg, 406, 'TextWord|TextNumber|CodeWord|CodeNumber|IntValue|IntZero|DecValue|DecBig|BoolValue|DayValue|BigValue|OptValue|AtValue|StampValue|GuidValue|KindValue|SpanValue|WideCodeWord|WideIntValue',
+            '0|0|0|0|error Argument: Invalid Conversion. Source: String, Destination: NavInteger.|' +
+            'error Argument: Invalid Conversion. Source: String, Destination: NavInteger.|' +
+            'error Argument: Invalid Conversion. Source: String, Destination: NavInteger.|' +
+            'error Argument: Invalid Conversion. Source: String, Destination: NavInteger.|0|0|0|' +
+            'error Argument: Invalid Conversion. Source: String, Destination: NavInteger.|0|0|0|' +
+            'error Argument: Invalid Conversion. Source: String, Destination: NavInteger.|0|0|' +
+            'error Argument: Invalid Conversion. Source: String, Destination: NavInteger.');
+        Pg.Close();
+    end;
+
+    // AsDecimal of each type with a stored row that a filter of the TestPage excludes, on a List (97682).
+    [Test]
+    procedure List_FilterWithoutMatch_AsDecimal()
+    var
+        Pg: TestPage "LT GFI Cue List";
+    begin
+        Initialize(true);
+        Pg.OpenView();
+        Pg.Filter.SetFilter("No.", 'X');
+        CheckList(Pg, 425, 'TextWord|TextNumber|CodeWord|CodeNumber|IntValue|IntZero|DecValue|DecBig|BoolValue|DayValue|BigValue|OptValue|AtValue|StampValue|GuidValue|KindValue|SpanValue|WideCodeWord|WideIntValue',
+            '0|0|0|0|error AL:Format: The input string '''' was not in a correct format.|' +
+            'error AL:Format: The input string '''' was not in a correct format.|' +
+            'error AL:Format: The input string '''' was not in a correct format.|' +
+            'error AL:Format: The input string '''' was not in a correct format.|0|0|0|' +
+            'error AL:Format: The input string '''' was not in a correct format.|0|0|0|' +
+            'error AL:Format: The input string '''' was not in a correct format.|0|0|' +
+            'error AL:Format: The input string '''' was not in a correct format.');
+        Pg.Close();
+    end;
+
+    // AsBoolean of each type with a stored row that a filter of the TestPage excludes, on a List (97682).
+    [Test]
+    procedure List_FilterWithoutMatch_AsBoolean()
+    var
+        Pg: TestPage "LT GFI Cue List";
+    begin
+        Initialize(true);
+        Pg.OpenView();
+        Pg.Filter.SetFilter("No.", 'X');
+        CheckList(Pg, 444, 'TextWord|TextNumber|CodeWord|CodeNumber|IntValue|IntZero|DecValue|DecBig|BoolValue|DayValue|BigValue|OptValue|AtValue|StampValue|GuidValue|KindValue|SpanValue|WideCodeWord|WideIntValue',
+            'error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.|' +
+            'error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.|' +
+            'error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.|' +
+            'error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.|' +
+            'error Argument: Invalid Conversion. Source: String, Destination: NavBoolean.|' +
+            'error Argument: Invalid Conversion. Source: String, Destination: NavBoolean.|' +
+            'error Argument: Invalid Conversion. Source: String, Destination: NavBoolean.|' +
+            'error Argument: Invalid Conversion. Source: String, Destination: NavBoolean.|' +
+            'error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.|' +
+            'error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.|' +
+            'error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.|' +
+            'error Argument: Invalid Conversion. Source: String, Destination: NavBoolean.|' +
+            'error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.|' +
+            'error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.|' +
+            'error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.|' +
+            'error Argument: Invalid Conversion. Source: String, Destination: NavBoolean.|' +
+            'error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.|' +
+            'error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.|' +
+            'error Argument: Invalid Conversion. Source: String, Destination: NavBoolean.');
+        Pg.Close();
+    end;
+
+    // AsDate of each type with a stored row that a filter of the TestPage excludes, on a List (97682).
+    [Test]
+    procedure List_FilterWithoutMatch_AsDate()
+    var
+        Pg: TestPage "LT GFI Cue List";
+    begin
+        Initialize(true);
+        Pg.OpenView();
+        Pg.Filter.SetFilter("No.", 'X');
+        CheckList(Pg, 463, 'TextWord|TextNumber|CodeWord|CodeNumber|IntValue|IntZero|DecValue|DecBig|BoolValue|DayValue|BigValue|OptValue|AtValue|StampValue|GuidValue|KindValue|SpanValue|WideCodeWord|WideIntValue',
+            '||||error Argument: Invalid Conversion. Source: String, Destination: NavDate.|' +
+            'error Argument: Invalid Conversion. Source: String, Destination: NavDate.|' +
+            'error Argument: Invalid Conversion. Source: String, Destination: NavDate.|' +
+            'error Argument: Invalid Conversion. Source: String, Destination: NavDate.||||' +
+            'error Argument: Invalid Conversion. Source: String, Destination: NavDate.||||' +
+            'error Argument: Invalid Conversion. Source: String, Destination: NavDate.|||' +
+            'error Argument: Invalid Conversion. Source: String, Destination: NavDate.');
+        Pg.Close();
+    end;
+
+    // AsTime of each type with a stored row that a filter of the TestPage excludes, on a List (97682).
+    [Test]
+    procedure List_FilterWithoutMatch_AsTime()
+    var
+        Pg: TestPage "LT GFI Cue List";
+    begin
+        Initialize(true);
+        Pg.OpenView();
+        Pg.Filter.SetFilter("No.", 'X');
+        CheckList(Pg, 482, 'TextWord|TextNumber|CodeWord|CodeNumber|IntValue|IntZero|DecValue|DecBig|BoolValue|DayValue|BigValue|OptValue|AtValue|StampValue|GuidValue|KindValue|SpanValue|WideCodeWord|WideIntValue',
+            '||||error AL:Format: The input string '''' was not in a correct format.|' +
+            'error AL:Format: The input string '''' was not in a correct format.|' +
+            'error AL:Format: The input string '''' was not in a correct format.|' +
+            'error AL:Format: The input string '''' was not in a correct format.||||' +
+            'error AL:Format: The input string '''' was not in a correct format.||||' +
+            'error AL:Format: The input string '''' was not in a correct format.|||' +
+            'error AL:Format: The input string '''' was not in a correct format.');
+        Pg.Close();
+    end;
+
+    // AssertEquals of '0' and of an empty text with a stored row that a filter of the TestPage excludes, on a List (97682).
+    [Test]
+    procedure List_FilterWithoutMatch_AssertEquals()
+    var
+        Pg: TestPage "LT GFI Cue List";
+    begin
+        Initialize(true);
+        Pg.OpenView();
+        Pg.Filter.SetFilter("No.", 'X');
+        CheckList(Pg, 501, 'TextWordZero|TextWordBlank|TextNumberZero|TextNumberBlank|CodeWordZero|CodeWordBlank|CodeNumberZero|CodeNumberBlank|IntValueZero|IntValueBlank|IntZeroZero|IntZeroBlank|DecValueZero|DecValueBlank|DecBigZero|DecBigBlank|BoolValueZero|BoolValueBlank|DayValueZero|DayValueBlank|BigValueZero|BigValueBlank|OptValueZero|OptValueBlank|AtValueZero|AtValueBlank|StampValueZero|StampValueBlank|GuidValueZero|GuidValueBlank|KindValueZero|KindValueBlank|SpanValueZero|SpanValueBlank|WideCodeWordZero|WideCodeWordBlank|WideIntValueZero|WideIntValueBlank',
+            'equal|error TestAssertEquals: AssertEquals for Field: CueTextWord Expected = '''', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueTextNumber Expected = '''', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueCodeWord Expected = '''', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueCodeNumber Expected = '''', Actual = ''0''|' +
+            'error TestAssertEquals: AssertEquals for Field: CueIntValue Expected = ''0'', Actual = ''''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueIntZero Expected = ''0'', Actual = ''''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueDecValue Expected = ''0'', Actual = ''''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueDecBig Expected = ''0'', Actual = ''''|equal|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueBoolValue Expected = '''', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueDayValue Expected = '''', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueBigValue Expected = '''', Actual = ''0''|' +
+            'error TestAssertEquals: AssertEquals for Field: CueOptValue Expected = ''0'', Actual = ''''|equal|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueAtValue Expected = '''', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueStampValue Expected = '''', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueGuidValue Expected = '''', Actual = ''0''|' +
+            'error TestAssertEquals: AssertEquals for Field: CueKindValue Expected = ''0'', Actual = ''''|equal|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueSpanValue Expected = '''', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: WideCodeWord Expected = '''', Actual = ''0''|' +
+            'error TestAssertEquals: AssertEquals for Field: WideIntValue Expected = ''0'', Actual = ''''|equal');
+        Pg.Close();
+    end;
+
+    // AssertEquals of the number 0 on a Text and a Code and of '0.00' on a Decimal with a stored row that a filter of the TestPage excludes, on a List (97682).
+    [Test]
+    procedure List_FilterWithoutMatch_AssertEquals_Number()
+    var
+        Pg: TestPage "LT GFI Cue List";
+    begin
+        Initialize(true);
+        Pg.OpenView();
+        Pg.Filter.SetFilter("No.", 'X');
+        CheckList(Pg, 539, 'TextWord|CodeWord|DecValueText',
+            'equal|equal|error TestAssertEquals: AssertEquals for Field: CueDecValue Expected = ''0.00'', Actual = ''''');
+        Pg.Close();
+    end;
+
+    // Value of each type with no row and then a filter of the TestPage, on a List (97682).
+    [Test]
+    procedure List_FilterOnNoRow_Value()
+    var
+        Pg: TestPage "LT GFI Cue List";
+    begin
+        Initialize(true);
+        DeleteRow();
+        Pg.OpenView();
+        Pg.Filter.SetFilter("No.", 'X');
+        CheckList(Pg, 542, 'TextWordValue|TextNumberValue|CodeWordValue|CodeNumberValue|IntValueValue|IntZeroValue|DecValueValue|DecBigValue|BoolValueValue|DayValueValue|BigValueValue|OptValueValue|AtValueValue|StampValueValue|GuidValueValue|KindValueValue|SpanValueValue|WideCodeWordValue|WideIntValueValue',
+            '0');
+        Pg.Close();
+    end;
+
+    // AsInteger of each type with no row and then a filter of the TestPage, on a List (97682).
+    [Test]
+    procedure List_FilterOnNoRow_AsInteger()
+    var
+        Pg: TestPage "LT GFI Cue List";
+    begin
+        Initialize(true);
+        DeleteRow();
+        Pg.OpenView();
+        Pg.Filter.SetFilter("No.", 'X');
+        CheckList(Pg, 561, 'TextWord|TextNumber|CodeWord|CodeNumber|IntValue|IntZero|DecValue|DecBig|BoolValue|DayValue|BigValue|OptValue|AtValue|StampValue|GuidValue|KindValue|SpanValue|WideCodeWord|WideIntValue',
+            '0');
+        Pg.Close();
+    end;
+
+    // AsDecimal of each type with no row and then a filter of the TestPage, on a List (97682).
+    [Test]
+    procedure List_FilterOnNoRow_AsDecimal()
+    var
+        Pg: TestPage "LT GFI Cue List";
+    begin
+        Initialize(true);
+        DeleteRow();
+        Pg.OpenView();
+        Pg.Filter.SetFilter("No.", 'X');
+        CheckList(Pg, 580, 'TextWord|TextNumber|CodeWord|CodeNumber|IntValue|IntZero|DecValue|DecBig|BoolValue|DayValue|BigValue|OptValue|AtValue|StampValue|GuidValue|KindValue|SpanValue|WideCodeWord|WideIntValue',
+            '0');
+        Pg.Close();
+    end;
+
+    // AsBoolean of each type with no row and then a filter of the TestPage, on a List (97682).
+    [Test]
+    procedure List_FilterOnNoRow_AsBoolean()
+    var
+        Pg: TestPage "LT GFI Cue List";
+    begin
+        Initialize(true);
+        DeleteRow();
+        Pg.OpenView();
+        Pg.Filter.SetFilter("No.", 'X');
+        CheckList(Pg, 599, 'TextWord|TextNumber|CodeWord|CodeNumber|IntValue|IntZero|DecValue|DecBig|BoolValue|DayValue|BigValue|OptValue|AtValue|StampValue|GuidValue|KindValue|SpanValue|WideCodeWord|WideIntValue',
+            'error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.');
+        Pg.Close();
+    end;
+
+    // AsDate of each type with no row and then a filter of the TestPage, on a List (97682).
+    [Test]
+    procedure List_FilterOnNoRow_AsDate()
+    var
+        Pg: TestPage "LT GFI Cue List";
+    begin
+        Initialize(true);
+        DeleteRow();
+        Pg.OpenView();
+        Pg.Filter.SetFilter("No.", 'X');
+        CheckList(Pg, 618, 'TextWord|TextNumber|CodeWord|CodeNumber|IntValue|IntZero|DecValue|DecBig|BoolValue|DayValue|BigValue|OptValue|AtValue|StampValue|GuidValue|KindValue|SpanValue|WideCodeWord|WideIntValue',
+            '');
+        Pg.Close();
+    end;
+
+    // AsTime of each type with no row and then a filter of the TestPage, on a List (97682).
+    [Test]
+    procedure List_FilterOnNoRow_AsTime()
+    var
+        Pg: TestPage "LT GFI Cue List";
+    begin
+        Initialize(true);
+        DeleteRow();
+        Pg.OpenView();
+        Pg.Filter.SetFilter("No.", 'X');
+        CheckList(Pg, 637, 'TextWord|TextNumber|CodeWord|CodeNumber|IntValue|IntZero|DecValue|DecBig|BoolValue|DayValue|BigValue|OptValue|AtValue|StampValue|GuidValue|KindValue|SpanValue|WideCodeWord|WideIntValue',
+            '');
+        Pg.Close();
+    end;
+
+    // AssertEquals of '0' and of an empty text with no row and then a filter of the TestPage, on a List (97682).
+    [Test]
+    procedure List_FilterOnNoRow_AssertEquals()
+    var
+        Pg: TestPage "LT GFI Cue List";
+    begin
+        Initialize(true);
+        DeleteRow();
+        Pg.OpenView();
+        Pg.Filter.SetFilter("No.", 'X');
+        CheckList(Pg, 656, 'TextWordZero|TextWordBlank|TextNumberZero|TextNumberBlank|CodeWordZero|CodeWordBlank|CodeNumberZero|CodeNumberBlank|IntValueZero|IntValueBlank|IntZeroZero|IntZeroBlank|DecValueZero|DecValueBlank|DecBigZero|DecBigBlank|BoolValueZero|BoolValueBlank|DayValueZero|DayValueBlank|BigValueZero|BigValueBlank|OptValueZero|OptValueBlank|AtValueZero|AtValueBlank|StampValueZero|StampValueBlank|GuidValueZero|GuidValueBlank|KindValueZero|KindValueBlank|SpanValueZero|SpanValueBlank|WideCodeWordZero|WideCodeWordBlank|WideIntValueZero|WideIntValueBlank',
+            'equal|error TestAssertEquals: AssertEquals for Field: CueTextWord Expected = '''', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueTextNumber Expected = '''', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueCodeWord Expected = '''', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueCodeNumber Expected = '''', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueIntValue Expected = '''', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueIntZero Expected = '''', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueDecValue Expected = '''', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueDecBig Expected = '''', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueBoolValue Expected = '''', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueDayValue Expected = '''', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueBigValue Expected = '''', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueOptValue Expected = '''', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueAtValue Expected = '''', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueStampValue Expected = '''', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueGuidValue Expected = '''', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueKindValue Expected = '''', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueSpanValue Expected = '''', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: WideCodeWord Expected = '''', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: WideIntValue Expected = '''', Actual = ''0''');
+        Pg.Close();
+    end;
+
+    // AssertEquals of the number 0 on a Text and a Code and of '0.00' on a Decimal with no row and then a filter of the TestPage, on a List (97682).
+    [Test]
+    procedure List_FilterOnNoRow_AssertEquals_Number()
+    var
+        Pg: TestPage "LT GFI Cue List";
+    begin
+        Initialize(true);
+        DeleteRow();
+        Pg.OpenView();
+        Pg.Filter.SetFilter("No.", 'X');
+        CheckList(Pg, 694, 'TextWord|CodeWord|DecValueText',
+            'equal|equal|error TestAssertEquals: AssertEquals for Field: CueDecValue Expected = ''0.00'', Actual = ''0''');
+        Pg.Close();
+    end;
+
+    // Value of each type with a new row that OpenNew starts, on a List (97682).
+    [Test]
+    procedure List_OpenNew_Value()
+    var
+        Pg: TestPage "LT GFI Cue List";
+    begin
+        Initialize(true);
+        Pg.OpenNew();
+        CheckList(Pg, 697, 'TextWordValue|TextNumberValue|CodeWordValue|CodeNumberValue|IntValueValue|IntZeroValue|DecValueValue|DecBigValue|BoolValueValue|DayValueValue|BigValueValue|OptValueValue|AtValueValue|StampValueValue|GuidValueValue|KindValueValue|SpanValueValue|WideCodeWordValue|WideIntValueValue',
+            '0|0|0|0|0|0|0.00|0.00|0|0|0|0|0|0|0|0|0|0|0');
+        Pg.Close();
+    end;
+
+    // AsInteger of each type with a new row that OpenNew starts, on a List (97682).
+    [Test]
+    procedure List_OpenNew_AsInteger()
+    var
+        Pg: TestPage "LT GFI Cue List";
+    begin
+        Initialize(true);
+        Pg.OpenNew();
+        CheckList(Pg, 716, 'TextWord|TextNumber|CodeWord|CodeNumber|IntValue|IntZero|DecValue|DecBig|BoolValue|DayValue|BigValue|OptValue|AtValue|StampValue|GuidValue|KindValue|SpanValue|WideCodeWord|WideIntValue',
+            '0');
+        Pg.Close();
+    end;
+
+    // AsDecimal of each type with a new row that OpenNew starts, on a List (97682).
+    [Test]
+    procedure List_OpenNew_AsDecimal()
+    var
+        Pg: TestPage "LT GFI Cue List";
+    begin
+        Initialize(true);
+        Pg.OpenNew();
+        CheckList(Pg, 735, 'TextWord|TextNumber|CodeWord|CodeNumber|IntValue|IntZero|DecValue|DecBig|BoolValue|DayValue|BigValue|OptValue|AtValue|StampValue|GuidValue|KindValue|SpanValue|WideCodeWord|WideIntValue',
+            '0');
+        Pg.Close();
+    end;
+
+    // AsBoolean of each type with a new row that OpenNew starts, on a List (97682).
+    [Test]
+    procedure List_OpenNew_AsBoolean()
+    var
+        Pg: TestPage "LT GFI Cue List";
+    begin
+        Initialize(true);
+        Pg.OpenNew();
+        CheckList(Pg, 754, 'TextWord|TextNumber|CodeWord|CodeNumber|IntValue|IntZero|DecValue|DecBig|BoolValue|DayValue|BigValue|OptValue|AtValue|StampValue|GuidValue|KindValue|SpanValue|WideCodeWord|WideIntValue',
+            'error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.|' +
+            'error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.|' +
+            'error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.|' +
+            'error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.|' +
+            'error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.|' +
+            'error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.|' +
+            'error Argument: Invalid Conversion. Source: Decimal, Destination: NavBoolean.|' +
+            'error Argument: Invalid Conversion. Source: Decimal, Destination: NavBoolean.|' +
+            'error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.|' +
+            'error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.|' +
+            'error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.|' +
+            'error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.|' +
+            'error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.|' +
+            'error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.|' +
+            'error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.|' +
+            'error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.|' +
+            'error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.|' +
+            'error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.|' +
+            'error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.');
+        Pg.Close();
+    end;
+
+    // AsDate of each type with a new row that OpenNew starts, on a List (97682).
+    [Test]
+    procedure List_OpenNew_AsDate()
+    var
+        Pg: TestPage "LT GFI Cue List";
+    begin
+        Initialize(true);
+        Pg.OpenNew();
+        CheckList(Pg, 773, 'TextWord|TextNumber|CodeWord|CodeNumber|IntValue|IntZero|DecValue|DecBig|BoolValue|DayValue|BigValue|OptValue|AtValue|StampValue|GuidValue|KindValue|SpanValue|WideCodeWord|WideIntValue',
+            '||||||error Argument: Invalid Conversion. Source: Decimal, Destination: NavDate.|' +
+            'error Argument: Invalid Conversion. Source: Decimal, Destination: NavDate.|||||||||||');
+        Pg.Close();
+    end;
+
+    // AsTime of each type with a new row that OpenNew starts, on a List (97682).
+    [Test]
+    procedure List_OpenNew_AsTime()
+    var
+        Pg: TestPage "LT GFI Cue List";
+    begin
+        Initialize(true);
+        Pg.OpenNew();
+        CheckList(Pg, 792, 'TextWord|TextNumber|CodeWord|CodeNumber|IntValue|IntZero|DecValue|DecBig|BoolValue|DayValue|BigValue|OptValue|AtValue|StampValue|GuidValue|KindValue|SpanValue|WideCodeWord|WideIntValue',
+            '');
+        Pg.Close();
+    end;
+
+    // AssertEquals of '0' and of an empty text with a new row that OpenNew starts, on a List (97682).
+    [Test]
+    procedure List_OpenNew_AssertEquals()
+    var
+        Pg: TestPage "LT GFI Cue List";
+    begin
+        Initialize(true);
+        Pg.OpenNew();
+        CheckList(Pg, 811, 'TextWordZero|TextWordBlank|TextNumberZero|TextNumberBlank|CodeWordZero|CodeWordBlank|CodeNumberZero|CodeNumberBlank|IntValueZero|IntValueBlank|IntZeroZero|IntZeroBlank|DecValueZero|DecValueBlank|DecBigZero|DecBigBlank|BoolValueZero|BoolValueBlank|DayValueZero|DayValueBlank|BigValueZero|BigValueBlank|OptValueZero|OptValueBlank|AtValueZero|AtValueBlank|StampValueZero|StampValueBlank|GuidValueZero|GuidValueBlank|KindValueZero|KindValueBlank|SpanValueZero|SpanValueBlank|WideCodeWordZero|WideCodeWordBlank|WideIntValueZero|WideIntValueBlank',
+            'equal|error TestAssertEquals: AssertEquals for Field: CueTextWord Expected = '''', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueTextNumber Expected = '''', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueCodeWord Expected = '''', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueCodeNumber Expected = '''', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueIntValue Expected = '''', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueIntZero Expected = '''', Actual = ''0''|' +
+            'error TestAssertEquals: AssertEquals for Field: CueDecValue Expected = ''0'', Actual = ''0.00''|' +
+            'error TestAssertEquals: AssertEquals for Field: CueDecValue Expected = '''', Actual = ''0.00''|' +
+            'error TestAssertEquals: AssertEquals for Field: CueDecBig Expected = ''0'', Actual = ''0.00''|' +
+            'error TestAssertEquals: AssertEquals for Field: CueDecBig Expected = '''', Actual = ''0.00''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueBoolValue Expected = '''', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueDayValue Expected = '''', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueBigValue Expected = '''', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueOptValue Expected = '''', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueAtValue Expected = '''', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueStampValue Expected = '''', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueGuidValue Expected = '''', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueKindValue Expected = '''', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueSpanValue Expected = '''', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: WideCodeWord Expected = '''', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: WideIntValue Expected = '''', Actual = ''0''');
+        Pg.Close();
+    end;
+
+    // AssertEquals of the number 0 or 1 with a new row that OpenNew starts, on a List (97682).
+    [Test]
+    procedure List_OpenNew_AssertEquals_Number()
+    var
+        Pg: TestPage "LT GFI Cue List";
+    begin
+        Initialize(true);
+        Pg.OpenNew();
+        CheckList(Pg, 849, 'TextWord|CodeWord|IntValue|DecValue|OptValue|KindValue|DecValueText|IntValueOne|OptValueOne',
+            'equal|equal|equal|equal|equal|equal|equal|error TestAssertEquals: AssertEquals for Field: CueIntValue Expected = ''1'', Actual = ''0''|' +
+            'error TestAssertEquals: AssertEquals for Field: CueOptValue Expected = ''1'', Actual = ''0''');
         Pg.Close();
     end;
 
@@ -2382,25 +2839,8 @@ codeunit 97782 "LT CTR Cue Typed Reads"
     begin
         Initialize(true);
         Pg.OpenView();
-        Assert.AreEqual('0', ReadDocument(Pg, 1), 'TextWord');
-        Assert.AreEqual('0', ReadDocument(Pg, 2), 'TextNumber');
-        Assert.AreEqual('0', ReadDocument(Pg, 3), 'CodeWord');
-        Assert.AreEqual('0', ReadDocument(Pg, 4), 'CodeNumber');
-        Assert.AreEqual('5', ReadDocument(Pg, 5), 'IntValue');
-        Assert.AreEqual('0', ReadDocument(Pg, 6), 'IntZero');
-        Assert.AreEqual('2', ReadDocument(Pg, 7), 'DecValue');
-        Assert.AreEqual('1234', ReadDocument(Pg, 8), 'DecBig');
-        Assert.AreEqual('0', ReadDocument(Pg, 9), 'BoolValue');
-        Assert.AreEqual('0', ReadDocument(Pg, 10), 'DayValue');
-        Assert.AreEqual('0', ReadDocument(Pg, 11), 'BigValue');
-        Assert.AreEqual('1', ReadDocument(Pg, 12), 'OptValue');
-        Assert.AreEqual('0', ReadDocument(Pg, 13), 'AtValue');
-        Assert.AreEqual('0', ReadDocument(Pg, 14), 'StampValue');
-        Assert.AreEqual('0', ReadDocument(Pg, 15), 'GuidValue');
-        Assert.AreEqual('1', ReadDocument(Pg, 16), 'KindValue');
-        Assert.AreEqual('0', ReadDocument(Pg, 17), 'SpanValue');
-        Assert.AreEqual('0', ReadDocument(Pg, 18), 'WideCodeWord');
-        Assert.AreEqual('5', ReadDocument(Pg, 19), 'WideIntValue');
+        CheckDocument(Pg, 1, 'TextWord|TextNumber|CodeWord|CodeNumber|IntValue|IntZero|DecValue|DecBig|BoolValue|DayValue|BigValue|OptValue|AtValue|StampValue|GuidValue|KindValue|SpanValue|WideCodeWord|WideIntValue',
+            '0|0|0|0|5|0|2|1234|0|0|0|1|0|0|0|1|0|0|5');
         Pg.Close();
     end;
 
@@ -2412,25 +2852,8 @@ codeunit 97782 "LT CTR Cue Typed Reads"
     begin
         Initialize(true);
         Pg.OpenView();
-        Assert.AreEqual('0', ReadDocument(Pg, 20), 'TextWord');
-        Assert.AreEqual('0', ReadDocument(Pg, 21), 'TextNumber');
-        Assert.AreEqual('0', ReadDocument(Pg, 22), 'CodeWord');
-        Assert.AreEqual('0', ReadDocument(Pg, 23), 'CodeNumber');
-        Assert.AreEqual('5', ReadDocument(Pg, 24), 'IntValue');
-        Assert.AreEqual('0', ReadDocument(Pg, 25), 'IntZero');
-        Assert.AreEqual('1.5', ReadDocument(Pg, 26), 'DecValue');
-        Assert.AreEqual('1234.5', ReadDocument(Pg, 27), 'DecBig');
-        Assert.AreEqual('0', ReadDocument(Pg, 28), 'BoolValue');
-        Assert.AreEqual('0', ReadDocument(Pg, 29), 'DayValue');
-        Assert.AreEqual('0', ReadDocument(Pg, 30), 'BigValue');
-        Assert.AreEqual('1', ReadDocument(Pg, 31), 'OptValue');
-        Assert.AreEqual('0', ReadDocument(Pg, 32), 'AtValue');
-        Assert.AreEqual('0', ReadDocument(Pg, 33), 'StampValue');
-        Assert.AreEqual('0', ReadDocument(Pg, 34), 'GuidValue');
-        Assert.AreEqual('1', ReadDocument(Pg, 35), 'KindValue');
-        Assert.AreEqual('0', ReadDocument(Pg, 36), 'SpanValue');
-        Assert.AreEqual('0', ReadDocument(Pg, 37), 'WideCodeWord');
-        Assert.AreEqual('5', ReadDocument(Pg, 38), 'WideIntValue');
+        CheckDocument(Pg, 20, 'TextWord|TextNumber|CodeWord|CodeNumber|IntValue|IntZero|DecValue|DecBig|BoolValue|DayValue|BigValue|OptValue|AtValue|StampValue|GuidValue|KindValue|SpanValue|WideCodeWord|WideIntValue',
+            '0|0|0|0|5|0|1.5|1234.5|0|0|0|1|0|0|0|1|0|0|5');
         Pg.Close();
     end;
 
@@ -2442,25 +2865,26 @@ codeunit 97782 "LT CTR Cue Typed Reads"
     begin
         Initialize(true);
         Pg.OpenView();
-        Assert.AreEqual('error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.', ReadDocument(Pg, 39), 'TextWord');
-        Assert.AreEqual('error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.', ReadDocument(Pg, 40), 'TextNumber');
-        Assert.AreEqual('error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.', ReadDocument(Pg, 41), 'CodeWord');
-        Assert.AreEqual('error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.', ReadDocument(Pg, 42), 'CodeNumber');
-        Assert.AreEqual('error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.', ReadDocument(Pg, 43), 'IntValue');
-        Assert.AreEqual('error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.', ReadDocument(Pg, 44), 'IntZero');
-        Assert.AreEqual('error Argument: Invalid Conversion. Source: Decimal, Destination: NavBoolean.', ReadDocument(Pg, 45), 'DecValue');
-        Assert.AreEqual('error Argument: Invalid Conversion. Source: Decimal, Destination: NavBoolean.', ReadDocument(Pg, 46), 'DecBig');
-        Assert.AreEqual('error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.', ReadDocument(Pg, 47), 'BoolValue');
-        Assert.AreEqual('error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.', ReadDocument(Pg, 48), 'DayValue');
-        Assert.AreEqual('error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.', ReadDocument(Pg, 49), 'BigValue');
-        Assert.AreEqual('error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.', ReadDocument(Pg, 50), 'OptValue');
-        Assert.AreEqual('error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.', ReadDocument(Pg, 51), 'AtValue');
-        Assert.AreEqual('error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.', ReadDocument(Pg, 52), 'StampValue');
-        Assert.AreEqual('error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.', ReadDocument(Pg, 53), 'GuidValue');
-        Assert.AreEqual('error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.', ReadDocument(Pg, 54), 'KindValue');
-        Assert.AreEqual('error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.', ReadDocument(Pg, 55), 'SpanValue');
-        Assert.AreEqual('error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.', ReadDocument(Pg, 56), 'WideCodeWord');
-        Assert.AreEqual('error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.', ReadDocument(Pg, 57), 'WideIntValue');
+        CheckDocument(Pg, 39, 'TextWord|TextNumber|CodeWord|CodeNumber|IntValue|IntZero|DecValue|DecBig|BoolValue|DayValue|BigValue|OptValue|AtValue|StampValue|GuidValue|KindValue|SpanValue|WideCodeWord|WideIntValue',
+            'error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.|' +
+            'error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.|' +
+            'error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.|' +
+            'error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.|' +
+            'error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.|' +
+            'error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.|' +
+            'error Argument: Invalid Conversion. Source: Decimal, Destination: NavBoolean.|' +
+            'error Argument: Invalid Conversion. Source: Decimal, Destination: NavBoolean.|' +
+            'error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.|' +
+            'error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.|' +
+            'error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.|' +
+            'error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.|' +
+            'error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.|' +
+            'error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.|' +
+            'error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.|' +
+            'error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.|' +
+            'error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.|' +
+            'error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.|' +
+            'error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.');
         Pg.Close();
     end;
 
@@ -2472,18 +2896,8 @@ codeunit 97782 "LT CTR Cue Typed Reads"
     begin
         Initialize(true);
         Pg.OpenView();
-        Assert.AreEqual('', ReadDocument(Pg, 58), 'TextWord');
-        Assert.AreEqual('', ReadDocument(Pg, 59), 'TextNumber');
-        Assert.AreEqual('', ReadDocument(Pg, 60), 'CodeWord');
-        Assert.AreEqual('', ReadDocument(Pg, 61), 'CodeNumber');
-        Assert.AreEqual('', ReadDocument(Pg, 62), 'BoolValue');
-        Assert.AreEqual('', ReadDocument(Pg, 63), 'DayValue');
-        Assert.AreEqual('', ReadDocument(Pg, 64), 'BigValue');
-        Assert.AreEqual('', ReadDocument(Pg, 65), 'AtValue');
-        Assert.AreEqual('', ReadDocument(Pg, 66), 'StampValue');
-        Assert.AreEqual('', ReadDocument(Pg, 67), 'GuidValue');
-        Assert.AreEqual('', ReadDocument(Pg, 68), 'SpanValue');
-        Assert.AreEqual('', ReadDocument(Pg, 69), 'WideCodeWord');
+        CheckDocument(Pg, 58, 'TextWord|TextNumber|CodeWord|CodeNumber|BoolValue|DayValue|BigValue|AtValue|StampValue|GuidValue|SpanValue|WideCodeWord',
+            '');
         Pg.Close();
     end;
 
@@ -2495,13 +2909,10 @@ codeunit 97782 "LT CTR Cue Typed Reads"
     begin
         Initialize(true);
         Pg.OpenView();
-        Assert.AreEqual('error DateInvalid: The date is not valid.', ReadDocument(Pg, 70), 'IntValue');
-        Assert.AreEqual('', ReadDocument(Pg, 71), 'IntZero');
-        Assert.AreEqual('error Argument: Invalid Conversion. Source: Decimal, Destination: NavDate.', ReadDocument(Pg, 72), 'DecValue');
-        Assert.AreEqual('error Argument: Invalid Conversion. Source: Decimal, Destination: NavDate.', ReadDocument(Pg, 73), 'DecBig');
-        Assert.AreEqual('0001-01-02', ReadDocument(Pg, 74), 'OptValue');
-        Assert.AreEqual('0001-01-02', ReadDocument(Pg, 75), 'KindValue');
-        Assert.AreEqual('error DateInvalid: The date is not valid.', ReadDocument(Pg, 76), 'WideIntValue');
+        CheckDocument(Pg, 70, 'IntValue|IntZero|DecValue|DecBig|OptValue|KindValue|WideIntValue',
+            'error DateInvalid: The date is not valid.||error Argument: Invalid Conversion. Source: Decimal, Destination: NavDate.|' +
+            'error Argument: Invalid Conversion. Source: Decimal, Destination: NavDate.|0001-01-02|0001-01-02|' +
+            'error DateInvalid: The date is not valid.');
         Pg.Close();
     end;
 
@@ -2513,18 +2924,8 @@ codeunit 97782 "LT CTR Cue Typed Reads"
     begin
         Initialize(true);
         Pg.OpenView();
-        Assert.AreEqual('equal', ReadDocument(Pg, 77), 'TextWord_zero');
-        Assert.AreEqual('equal', ReadDocument(Pg, 78), 'TextNumber_zero');
-        Assert.AreEqual('equal', ReadDocument(Pg, 79), 'CodeWord_zero');
-        Assert.AreEqual('equal', ReadDocument(Pg, 80), 'CodeNumber_zero');
-        Assert.AreEqual('equal', ReadDocument(Pg, 81), 'BoolValue_zero');
-        Assert.AreEqual('equal', ReadDocument(Pg, 82), 'DayValue_zero');
-        Assert.AreEqual('equal', ReadDocument(Pg, 83), 'BigValue_zero');
-        Assert.AreEqual('equal', ReadDocument(Pg, 84), 'AtValue_zero');
-        Assert.AreEqual('equal', ReadDocument(Pg, 85), 'StampValue_zero');
-        Assert.AreEqual('equal', ReadDocument(Pg, 86), 'GuidValue_zero');
-        Assert.AreEqual('equal', ReadDocument(Pg, 87), 'SpanValue_zero');
-        Assert.AreEqual('equal', ReadDocument(Pg, 88), 'WideCodeWord_zero');
+        CheckDocument(Pg, 77, 'TextWord_zero|TextNumber_zero|CodeWord_zero|CodeNumber_zero|BoolValue_zero|DayValue_zero|BigValue_zero|AtValue_zero|StampValue_zero|GuidValue_zero|SpanValue_zero|WideCodeWord_zero',
+            'equal');
         Pg.Close();
     end;
 
@@ -2536,19 +2937,12 @@ codeunit 97782 "LT CTR Cue Typed Reads"
     begin
         Initialize(true);
         Pg.OpenView();
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueTextWord Expected = ''Alpha'', Actual = ''0''', ReadDocument(Pg, 89), 'TextWord_stored');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueTextNumber Expected = ''42'', Actual = ''0''', ReadDocument(Pg, 90), 'TextNumber_stored');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueCodeWord Expected = ''R1'', Actual = ''0''', ReadDocument(Pg, 91), 'CodeWord_stored');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueCodeNumber Expected = ''7'', Actual = ''0''', ReadDocument(Pg, 92), 'CodeNumber_stored');
-        Assert.AreEqual('equal', ReadDocument(Pg, 93), 'IntValue_stored');
-        Assert.AreEqual('equal', ReadDocument(Pg, 94), 'IntZero_stored');
-        Assert.AreEqual('equal', ReadDocument(Pg, 95), 'DecValue_stored');
-        Assert.AreEqual('equal', ReadDocument(Pg, 96), 'DecBig_stored');
-        Assert.AreEqual('equal', ReadDocument(Pg, 97), 'OptValue_stored');
-        Assert.AreEqual('equal', ReadDocument(Pg, 98), 'KindValue_stored');
-        Assert.AreEqual('equal', ReadDocument(Pg, 99), 'KindValue_ordinal');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: WideCodeWord Expected = ''R1'', Actual = ''0''', ReadDocument(Pg, 100), 'WideCodeWord_stored');
-        Assert.AreEqual('equal', ReadDocument(Pg, 101), 'WideIntValue_stored');
+        CheckDocument(Pg, 89, 'TextWord_stored|TextNumber_stored|CodeWord_stored|CodeNumber_stored|IntValue_stored|IntZero_stored|DecValue_stored|DecBig_stored|OptValue_stored|KindValue_stored|KindValue_ordinal|WideCodeWord_stored|WideIntValue_stored',
+            'error TestAssertEquals: AssertEquals for Field: CueTextWord Expected = ''Alpha'', Actual = ''0''|' +
+            'error TestAssertEquals: AssertEquals for Field: CueTextNumber Expected = ''42'', Actual = ''0''|' +
+            'error TestAssertEquals: AssertEquals for Field: CueCodeWord Expected = ''R1'', Actual = ''0''|' +
+            'error TestAssertEquals: AssertEquals for Field: CueCodeNumber Expected = ''7'', Actual = ''0''|equal|equal|equal|equal|equal|equal|' +
+            'equal|error TestAssertEquals: AssertEquals for Field: WideCodeWord Expected = ''R1'', Actual = ''0''|equal');
         Pg.Close();
     end;
 
@@ -2560,39 +2954,29 @@ codeunit 97782 "LT CTR Cue Typed Reads"
     begin
         Initialize(true);
         Pg.OpenView();
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueTextWord Expected = '''', Actual = ''0''', ReadDocument(Pg, 102), 'TextWord_blank');
-        Assert.AreEqual('equal', ReadDocument(Pg, 103), 'TextWord_int');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueTextNumber Expected = ''42'', Actual = ''0''', ReadDocument(Pg, 104), 'TextNumber_int');
-        Assert.AreEqual('equal', ReadDocument(Pg, 105), 'CodeWord_int');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueCodeNumber Expected = ''7'', Actual = ''0''', ReadDocument(Pg, 106), 'CodeNumber_int');
-        Assert.AreEqual('equal', ReadDocument(Pg, 107), 'IntValue_text');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueIntValue Expected = ''6'', Actual = ''5''', ReadDocument(Pg, 108), 'IntValue_other');
-        Assert.AreEqual('equal', ReadDocument(Pg, 109), 'IntValue_decimal');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueIntValue Expected = ''6'', Actual = ''5''', ReadDocument(Pg, 110), 'IntValue_textother');
-        Assert.AreEqual('equal', ReadDocument(Pg, 111), 'IntZero_text');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueIntZero Expected = '''', Actual = ''0''', ReadDocument(Pg, 112), 'IntZero_blank');
-        Assert.AreEqual('equal', ReadDocument(Pg, 113), 'DecValue_text');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueDecValue Expected = ''1.5'', Actual = ''1.50''', ReadDocument(Pg, 114), 'DecValue_short');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueDecValue Expected = ''2.00'', Actual = ''1.50''', ReadDocument(Pg, 115), 'DecValue_other');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueDecValue Expected = ''1.00'', Actual = ''1.50''', ReadDocument(Pg, 116), 'DecValue_int');
-        Assert.AreEqual('equal', ReadDocument(Pg, 117), 'DecBig_text');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueDecBig Expected = ''1234.5'', Actual = ''1,234.50''', ReadDocument(Pg, 118), 'DecBig_plain');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueBoolValue Expected = ''Yes'', Actual = ''0''', ReadDocument(Pg, 119), 'BoolValue_text');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueDayValue Expected = ''03/03/26'', Actual = ''0''', ReadDocument(Pg, 120), 'DayValue_text');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueBigValue Expected = ''77'', Actual = ''0''', ReadDocument(Pg, 121), 'BigValue_text');
-        Assert.AreEqual('equal', ReadDocument(Pg, 122), 'OptValue_text');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueOptValue Expected = ''Beta'', Actual = ''1''', ReadDocument(Pg, 123), 'OptValue_name');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueOptValue Expected = ''2'', Actual = ''1''', ReadDocument(Pg, 124), 'OptValue_other');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueAtValue Expected = ''10:30:00 AM'', Actual = ''0''', ReadDocument(Pg, 125), 'AtValue_text');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueStampValue Expected = ''03/03/26 10:30 AM'', Actual = ''0''', ReadDocument(Pg, 126), 'StampValue_text');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueGuidValue Expected = ''{0F2E7C52-6E0B-4F51-9C3A-1B2C3D4E5F60}'', Actual = ''0''', ReadDocument(Pg, 127), 'GuidValue_text');
-        Assert.AreEqual('equal', ReadDocument(Pg, 128), 'KindValue_text');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueKindValue Expected = ''Beta'', Actual = ''1''', ReadDocument(Pg, 129), 'KindValue_name');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueKindValue Expected = ''2'', Actual = ''1''', ReadDocument(Pg, 130), 'KindValue_other');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueSpanValue Expected = ''1 minute 30 seconds'', Actual = ''0''', ReadDocument(Pg, 131), 'SpanValue_text');
-        Assert.AreEqual('equal', ReadDocument(Pg, 132), 'WideCodeWord_int');
-        Assert.AreEqual('equal', ReadDocument(Pg, 133), 'WideIntValue_text');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: WideIntValue Expected = ''6'', Actual = ''5''', ReadDocument(Pg, 134), 'WideIntValue_other');
+        CheckDocument(Pg, 102, 'TextWord_blank|TextWord_int|TextNumber_int|CodeWord_int|CodeNumber_int|IntValue_text|IntValue_other|IntValue_decimal|IntValue_textother|IntZero_text|IntZero_blank|DecValue_text|DecValue_short|DecValue_other|DecValue_int|DecBig_text|DecBig_plain|BoolValue_text|DayValue_text|BigValue_text|OptValue_text|OptValue_name|OptValue_other|AtValue_text|StampValue_text|GuidValue_text|KindValue_text|KindValue_name|KindValue_other|SpanValue_text|WideCodeWord_int|WideIntValue_text|WideIntValue_other',
+            'error TestAssertEquals: AssertEquals for Field: CueTextWord Expected = '''', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueTextNumber Expected = ''42'', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueCodeNumber Expected = ''7'', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueIntValue Expected = ''6'', Actual = ''5''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueIntValue Expected = ''6'', Actual = ''5''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueIntZero Expected = '''', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueDecValue Expected = ''1.5'', Actual = ''1.50''|' +
+            'error TestAssertEquals: AssertEquals for Field: CueDecValue Expected = ''2.00'', Actual = ''1.50''|' +
+            'error TestAssertEquals: AssertEquals for Field: CueDecValue Expected = ''1.00'', Actual = ''1.50''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueDecBig Expected = ''1234.5'', Actual = ''1,234.50''|' +
+            'error TestAssertEquals: AssertEquals for Field: CueBoolValue Expected = ''Yes'', Actual = ''0''|' +
+            'error TestAssertEquals: AssertEquals for Field: CueDayValue Expected = ''03/03/26'', Actual = ''0''|' +
+            'error TestAssertEquals: AssertEquals for Field: CueBigValue Expected = ''77'', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueOptValue Expected = ''Beta'', Actual = ''1''|' +
+            'error TestAssertEquals: AssertEquals for Field: CueOptValue Expected = ''2'', Actual = ''1''|' +
+            'error TestAssertEquals: AssertEquals for Field: CueAtValue Expected = ''10:30:00 AM'', Actual = ''0''|' +
+            'error TestAssertEquals: AssertEquals for Field: CueStampValue Expected = ''03/03/26 10:30 AM'', Actual = ''0''|' +
+            'error TestAssertEquals: AssertEquals for Field: CueGuidValue Expected = ''{0F2E7C52-6E0B-4F51-9C3A-1B2C3D4E5F60}'', Actual = ''0''|' +
+            'equal|error TestAssertEquals: AssertEquals for Field: CueKindValue Expected = ''Beta'', Actual = ''1''|' +
+            'error TestAssertEquals: AssertEquals for Field: CueKindValue Expected = ''2'', Actual = ''1''|' +
+            'error TestAssertEquals: AssertEquals for Field: CueSpanValue Expected = ''1 minute 30 seconds'', Actual = ''0''|equal|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: WideIntValue Expected = ''6'', Actual = ''5''');
         Pg.Close();
     end;
 
@@ -2605,15 +2989,10 @@ codeunit 97782 "LT CTR Cue Typed Reads"
         Initialize(true);
         StoreLongIntegers();
         Pg.OpenView();
-        Assert.AreEqual('1000', ReadDocument(Pg, 135), 'IntValueAsInteger');
-        Assert.AreEqual('1000', ReadDocument(Pg, 136), 'IntValueAsDecimal');
-        Assert.AreEqual('error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.', ReadDocument(Pg, 137), 'IntValueAsBoolean');
-        Assert.AreEqual('-100', ReadDocument(Pg, 138), 'IntZeroAsInteger');
-        Assert.AreEqual('-100', ReadDocument(Pg, 139), 'IntZeroAsDecimal');
-        Assert.AreEqual('error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.', ReadDocument(Pg, 140), 'IntZeroAsBoolean');
-        Assert.AreEqual('1000', ReadDocument(Pg, 141), 'WideIntValueAsInteger');
-        Assert.AreEqual('1000', ReadDocument(Pg, 142), 'WideIntValueAsDecimal');
-        Assert.AreEqual('error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.', ReadDocument(Pg, 143), 'WideIntValueAsBoolean');
+        CheckDocument(Pg, 135, 'IntValueAsInteger|IntValueAsDecimal|IntValueAsBoolean|IntZeroAsInteger|IntZeroAsDecimal|IntZeroAsBoolean|WideIntValueAsInteger|WideIntValueAsDecimal|WideIntValueAsBoolean',
+            '1000|1000|error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.|-100|-100|' +
+            'error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.|1000|1000|' +
+            'error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.');
         Pg.Close();
     end;
 
@@ -2626,9 +3005,8 @@ codeunit 97782 "LT CTR Cue Typed Reads"
         Initialize(true);
         StoreLongIntegers();
         Pg.OpenView();
-        Assert.AreEqual('0001-05-14', ReadDocument(Pg, 144), 'IntValue');
-        Assert.AreEqual('error DateInvalid: The date is not valid.', ReadDocument(Pg, 145), 'IntZero');
-        Assert.AreEqual('0001-05-14', ReadDocument(Pg, 146), 'WideIntValue');
+        CheckDocument(Pg, 144, 'IntValue|IntZero|WideIntValue',
+            '0001-05-14|error DateInvalid: The date is not valid.|0001-05-14');
         Pg.Close();
     end;
 
@@ -2641,15 +3019,13 @@ codeunit 97782 "LT CTR Cue Typed Reads"
         Initialize(true);
         StoreLongIntegers();
         Pg.OpenView();
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueIntValue Expected = ''1000'', Actual = ''999+''', ReadDocument(Pg, 147), 'IntValueStored');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueIntValue Expected = ''1000'', Actual = ''999+''', ReadDocument(Pg, 148), 'IntValueStoredText');
-        Assert.AreEqual('equal', ReadDocument(Pg, 149), 'IntValueShown');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueIntZero Expected = ''-100'', Actual = ''999+''', ReadDocument(Pg, 150), 'IntZeroStored');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueIntZero Expected = ''-100'', Actual = ''999+''', ReadDocument(Pg, 151), 'IntZeroStoredText');
-        Assert.AreEqual('equal', ReadDocument(Pg, 152), 'IntZeroShown');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: WideIntValue Expected = ''1000'', Actual = ''999+''', ReadDocument(Pg, 153), 'WideIntValueStored');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: WideIntValue Expected = ''1000'', Actual = ''999+''', ReadDocument(Pg, 154), 'WideIntValueStoredText');
-        Assert.AreEqual('equal', ReadDocument(Pg, 155), 'WideIntValueShown');
+        CheckDocument(Pg, 147, 'IntValueStored|IntValueStoredText|IntValueShown|IntZeroStored|IntZeroStoredText|IntZeroShown|WideIntValueStored|WideIntValueStoredText|WideIntValueShown',
+            'error TestAssertEquals: AssertEquals for Field: CueIntValue Expected = ''1000'', Actual = ''999+''|' +
+            'error TestAssertEquals: AssertEquals for Field: CueIntValue Expected = ''1000'', Actual = ''999+''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueIntZero Expected = ''-100'', Actual = ''999+''|' +
+            'error TestAssertEquals: AssertEquals for Field: CueIntZero Expected = ''-100'', Actual = ''999+''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: WideIntValue Expected = ''1000'', Actual = ''999+''|' +
+            'error TestAssertEquals: AssertEquals for Field: WideIntValue Expected = ''1000'', Actual = ''999+''|equal');
         Pg.Close();
     end;
 
@@ -2661,25 +3037,8 @@ codeunit 97782 "LT CTR Cue Typed Reads"
     begin
         Initialize(false);
         Pg.OpenView();
-        Assert.AreEqual('0', ReadDocument(Pg, 156), 'TextWordValue');
-        Assert.AreEqual('0', ReadDocument(Pg, 157), 'TextNumberValue');
-        Assert.AreEqual('0', ReadDocument(Pg, 158), 'CodeWordValue');
-        Assert.AreEqual('0', ReadDocument(Pg, 159), 'CodeNumberValue');
-        Assert.AreEqual('0', ReadDocument(Pg, 160), 'IntValueValue');
-        Assert.AreEqual('0', ReadDocument(Pg, 161), 'IntZeroValue');
-        Assert.AreEqual('0.00', ReadDocument(Pg, 162), 'DecValueValue');
-        Assert.AreEqual('0.00', ReadDocument(Pg, 163), 'DecBigValue');
-        Assert.AreEqual('0', ReadDocument(Pg, 164), 'BoolValueValue');
-        Assert.AreEqual('0', ReadDocument(Pg, 165), 'DayValueValue');
-        Assert.AreEqual('0', ReadDocument(Pg, 166), 'BigValueValue');
-        Assert.AreEqual('0', ReadDocument(Pg, 167), 'OptValueValue');
-        Assert.AreEqual('0', ReadDocument(Pg, 168), 'AtValueValue');
-        Assert.AreEqual('0', ReadDocument(Pg, 169), 'StampValueValue');
-        Assert.AreEqual('0', ReadDocument(Pg, 170), 'GuidValueValue');
-        Assert.AreEqual('0', ReadDocument(Pg, 171), 'KindValueValue');
-        Assert.AreEqual('0', ReadDocument(Pg, 172), 'SpanValueValue');
-        Assert.AreEqual('0', ReadDocument(Pg, 173), 'WideCodeWordValue');
-        Assert.AreEqual('0', ReadDocument(Pg, 174), 'WideIntValueValue');
+        CheckDocument(Pg, 156, 'TextWordValue|TextNumberValue|CodeWordValue|CodeNumberValue|IntValueValue|IntZeroValue|DecValueValue|DecBigValue|BoolValueValue|DayValueValue|BigValueValue|OptValueValue|AtValueValue|StampValueValue|GuidValueValue|KindValueValue|SpanValueValue|WideCodeWordValue|WideIntValueValue',
+            '0|0|0|0|0|0|0.00|0.00|0|0|0|0|0|0|0|0|0|0|0');
         Pg.Close();
     end;
 
@@ -2691,25 +3050,8 @@ codeunit 97782 "LT CTR Cue Typed Reads"
     begin
         Initialize(false);
         Pg.OpenView();
-        Assert.AreEqual('0', ReadDocument(Pg, 175), 'TextWord');
-        Assert.AreEqual('0', ReadDocument(Pg, 176), 'TextNumber');
-        Assert.AreEqual('0', ReadDocument(Pg, 177), 'CodeWord');
-        Assert.AreEqual('0', ReadDocument(Pg, 178), 'CodeNumber');
-        Assert.AreEqual('0', ReadDocument(Pg, 179), 'IntValue');
-        Assert.AreEqual('0', ReadDocument(Pg, 180), 'IntZero');
-        Assert.AreEqual('0', ReadDocument(Pg, 181), 'DecValue');
-        Assert.AreEqual('0', ReadDocument(Pg, 182), 'DecBig');
-        Assert.AreEqual('0', ReadDocument(Pg, 183), 'BoolValue');
-        Assert.AreEqual('0', ReadDocument(Pg, 184), 'DayValue');
-        Assert.AreEqual('0', ReadDocument(Pg, 185), 'BigValue');
-        Assert.AreEqual('0', ReadDocument(Pg, 186), 'OptValue');
-        Assert.AreEqual('0', ReadDocument(Pg, 187), 'AtValue');
-        Assert.AreEqual('0', ReadDocument(Pg, 188), 'StampValue');
-        Assert.AreEqual('0', ReadDocument(Pg, 189), 'GuidValue');
-        Assert.AreEqual('0', ReadDocument(Pg, 190), 'KindValue');
-        Assert.AreEqual('0', ReadDocument(Pg, 191), 'SpanValue');
-        Assert.AreEqual('0', ReadDocument(Pg, 192), 'WideCodeWord');
-        Assert.AreEqual('0', ReadDocument(Pg, 193), 'WideIntValue');
+        CheckDocument(Pg, 175, 'TextWord|TextNumber|CodeWord|CodeNumber|IntValue|IntZero|DecValue|DecBig|BoolValue|DayValue|BigValue|OptValue|AtValue|StampValue|GuidValue|KindValue|SpanValue|WideCodeWord|WideIntValue',
+            '0');
         Pg.Close();
     end;
 
@@ -2721,44 +3063,28 @@ codeunit 97782 "LT CTR Cue Typed Reads"
     begin
         Initialize(false);
         Pg.OpenView();
-        Assert.AreEqual('equal', ReadDocument(Pg, 194), 'TextWordZero');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueTextWord Expected = '''', Actual = ''0''', ReadDocument(Pg, 195), 'TextWordBlank');
-        Assert.AreEqual('equal', ReadDocument(Pg, 196), 'TextNumberZero');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueTextNumber Expected = '''', Actual = ''0''', ReadDocument(Pg, 197), 'TextNumberBlank');
-        Assert.AreEqual('equal', ReadDocument(Pg, 198), 'CodeWordZero');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueCodeWord Expected = '''', Actual = ''0''', ReadDocument(Pg, 199), 'CodeWordBlank');
-        Assert.AreEqual('equal', ReadDocument(Pg, 200), 'CodeNumberZero');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueCodeNumber Expected = '''', Actual = ''0''', ReadDocument(Pg, 201), 'CodeNumberBlank');
-        Assert.AreEqual('equal', ReadDocument(Pg, 202), 'IntValueZero');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueIntValue Expected = '''', Actual = ''0''', ReadDocument(Pg, 203), 'IntValueBlank');
-        Assert.AreEqual('equal', ReadDocument(Pg, 204), 'IntZeroZero');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueIntZero Expected = '''', Actual = ''0''', ReadDocument(Pg, 205), 'IntZeroBlank');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueDecValue Expected = ''0'', Actual = ''0.00''', ReadDocument(Pg, 206), 'DecValueZero');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueDecValue Expected = '''', Actual = ''0.00''', ReadDocument(Pg, 207), 'DecValueBlank');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueDecBig Expected = ''0'', Actual = ''0.00''', ReadDocument(Pg, 208), 'DecBigZero');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueDecBig Expected = '''', Actual = ''0.00''', ReadDocument(Pg, 209), 'DecBigBlank');
-        Assert.AreEqual('equal', ReadDocument(Pg, 210), 'BoolValueZero');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueBoolValue Expected = '''', Actual = ''0''', ReadDocument(Pg, 211), 'BoolValueBlank');
-        Assert.AreEqual('equal', ReadDocument(Pg, 212), 'DayValueZero');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueDayValue Expected = '''', Actual = ''0''', ReadDocument(Pg, 213), 'DayValueBlank');
-        Assert.AreEqual('equal', ReadDocument(Pg, 214), 'BigValueZero');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueBigValue Expected = '''', Actual = ''0''', ReadDocument(Pg, 215), 'BigValueBlank');
-        Assert.AreEqual('equal', ReadDocument(Pg, 216), 'OptValueZero');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueOptValue Expected = '''', Actual = ''0''', ReadDocument(Pg, 217), 'OptValueBlank');
-        Assert.AreEqual('equal', ReadDocument(Pg, 218), 'AtValueZero');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueAtValue Expected = '''', Actual = ''0''', ReadDocument(Pg, 219), 'AtValueBlank');
-        Assert.AreEqual('equal', ReadDocument(Pg, 220), 'StampValueZero');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueStampValue Expected = '''', Actual = ''0''', ReadDocument(Pg, 221), 'StampValueBlank');
-        Assert.AreEqual('equal', ReadDocument(Pg, 222), 'GuidValueZero');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueGuidValue Expected = '''', Actual = ''0''', ReadDocument(Pg, 223), 'GuidValueBlank');
-        Assert.AreEqual('equal', ReadDocument(Pg, 224), 'KindValueZero');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueKindValue Expected = '''', Actual = ''0''', ReadDocument(Pg, 225), 'KindValueBlank');
-        Assert.AreEqual('equal', ReadDocument(Pg, 226), 'SpanValueZero');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueSpanValue Expected = '''', Actual = ''0''', ReadDocument(Pg, 227), 'SpanValueBlank');
-        Assert.AreEqual('equal', ReadDocument(Pg, 228), 'WideCodeWordZero');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: WideCodeWord Expected = '''', Actual = ''0''', ReadDocument(Pg, 229), 'WideCodeWordBlank');
-        Assert.AreEqual('equal', ReadDocument(Pg, 230), 'WideIntValueZero');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: WideIntValue Expected = '''', Actual = ''0''', ReadDocument(Pg, 231), 'WideIntValueBlank');
+        CheckDocument(Pg, 194, 'TextWordZero|TextWordBlank|TextNumberZero|TextNumberBlank|CodeWordZero|CodeWordBlank|CodeNumberZero|CodeNumberBlank|IntValueZero|IntValueBlank|IntZeroZero|IntZeroBlank|DecValueZero|DecValueBlank|DecBigZero|DecBigBlank|BoolValueZero|BoolValueBlank|DayValueZero|DayValueBlank|BigValueZero|BigValueBlank|OptValueZero|OptValueBlank|AtValueZero|AtValueBlank|StampValueZero|StampValueBlank|GuidValueZero|GuidValueBlank|KindValueZero|KindValueBlank|SpanValueZero|SpanValueBlank|WideCodeWordZero|WideCodeWordBlank|WideIntValueZero|WideIntValueBlank',
+            'equal|error TestAssertEquals: AssertEquals for Field: CueTextWord Expected = '''', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueTextNumber Expected = '''', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueCodeWord Expected = '''', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueCodeNumber Expected = '''', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueIntValue Expected = '''', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueIntZero Expected = '''', Actual = ''0''|' +
+            'error TestAssertEquals: AssertEquals for Field: CueDecValue Expected = ''0'', Actual = ''0.00''|' +
+            'error TestAssertEquals: AssertEquals for Field: CueDecValue Expected = '''', Actual = ''0.00''|' +
+            'error TestAssertEquals: AssertEquals for Field: CueDecBig Expected = ''0'', Actual = ''0.00''|' +
+            'error TestAssertEquals: AssertEquals for Field: CueDecBig Expected = '''', Actual = ''0.00''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueBoolValue Expected = '''', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueDayValue Expected = '''', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueBigValue Expected = '''', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueOptValue Expected = '''', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueAtValue Expected = '''', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueStampValue Expected = '''', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueGuidValue Expected = '''', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueKindValue Expected = '''', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueSpanValue Expected = '''', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: WideCodeWord Expected = '''', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: WideIntValue Expected = '''', Actual = ''0''');
         Pg.Close();
     end;
 
@@ -2771,25 +3097,8 @@ codeunit 97782 "LT CTR Cue Typed Reads"
         Initialize(true);
         DeleteRow();
         Pg.OpenView();
-        Assert.AreEqual('0', ReadDocument(Pg, 232), 'TextWordValue');
-        Assert.AreEqual('0', ReadDocument(Pg, 233), 'TextNumberValue');
-        Assert.AreEqual('0', ReadDocument(Pg, 234), 'CodeWordValue');
-        Assert.AreEqual('0', ReadDocument(Pg, 235), 'CodeNumberValue');
-        Assert.AreEqual('0', ReadDocument(Pg, 236), 'IntValueValue');
-        Assert.AreEqual('0', ReadDocument(Pg, 237), 'IntZeroValue');
-        Assert.AreEqual('0', ReadDocument(Pg, 238), 'DecValueValue');
-        Assert.AreEqual('0', ReadDocument(Pg, 239), 'DecBigValue');
-        Assert.AreEqual('0', ReadDocument(Pg, 240), 'BoolValueValue');
-        Assert.AreEqual('0', ReadDocument(Pg, 241), 'DayValueValue');
-        Assert.AreEqual('0', ReadDocument(Pg, 242), 'BigValueValue');
-        Assert.AreEqual('0', ReadDocument(Pg, 243), 'OptValueValue');
-        Assert.AreEqual('0', ReadDocument(Pg, 244), 'AtValueValue');
-        Assert.AreEqual('0', ReadDocument(Pg, 245), 'StampValueValue');
-        Assert.AreEqual('0', ReadDocument(Pg, 246), 'GuidValueValue');
-        Assert.AreEqual('0', ReadDocument(Pg, 247), 'KindValueValue');
-        Assert.AreEqual('0', ReadDocument(Pg, 248), 'SpanValueValue');
-        Assert.AreEqual('0', ReadDocument(Pg, 249), 'WideCodeWordValue');
-        Assert.AreEqual('0', ReadDocument(Pg, 250), 'WideIntValueValue');
+        CheckDocument(Pg, 232, 'TextWordValue|TextNumberValue|CodeWordValue|CodeNumberValue|IntValueValue|IntZeroValue|DecValueValue|DecBigValue|BoolValueValue|DayValueValue|BigValueValue|OptValueValue|AtValueValue|StampValueValue|GuidValueValue|KindValueValue|SpanValueValue|WideCodeWordValue|WideIntValueValue',
+            '0');
         Pg.Close();
     end;
 
@@ -2802,25 +3111,64 @@ codeunit 97782 "LT CTR Cue Typed Reads"
         Initialize(true);
         DeleteRow();
         Pg.OpenView();
-        Assert.AreEqual('0', ReadDocument(Pg, 251), 'TextWord');
-        Assert.AreEqual('0', ReadDocument(Pg, 252), 'TextNumber');
-        Assert.AreEqual('0', ReadDocument(Pg, 253), 'CodeWord');
-        Assert.AreEqual('0', ReadDocument(Pg, 254), 'CodeNumber');
-        Assert.AreEqual('0', ReadDocument(Pg, 255), 'IntValue');
-        Assert.AreEqual('0', ReadDocument(Pg, 256), 'IntZero');
-        Assert.AreEqual('0', ReadDocument(Pg, 257), 'DecValue');
-        Assert.AreEqual('0', ReadDocument(Pg, 258), 'DecBig');
-        Assert.AreEqual('0', ReadDocument(Pg, 259), 'BoolValue');
-        Assert.AreEqual('0', ReadDocument(Pg, 260), 'DayValue');
-        Assert.AreEqual('0', ReadDocument(Pg, 261), 'BigValue');
-        Assert.AreEqual('0', ReadDocument(Pg, 262), 'OptValue');
-        Assert.AreEqual('0', ReadDocument(Pg, 263), 'AtValue');
-        Assert.AreEqual('0', ReadDocument(Pg, 264), 'StampValue');
-        Assert.AreEqual('0', ReadDocument(Pg, 265), 'GuidValue');
-        Assert.AreEqual('0', ReadDocument(Pg, 266), 'KindValue');
-        Assert.AreEqual('0', ReadDocument(Pg, 267), 'SpanValue');
-        Assert.AreEqual('0', ReadDocument(Pg, 268), 'WideCodeWord');
-        Assert.AreEqual('0', ReadDocument(Pg, 269), 'WideIntValue');
+        CheckDocument(Pg, 251, 'TextWord|TextNumber|CodeWord|CodeNumber|IntValue|IntZero|DecValue|DecBig|BoolValue|DayValue|BigValue|OptValue|AtValue|StampValue|GuidValue|KindValue|SpanValue|WideCodeWord|WideIntValue',
+            '0');
+        Pg.Close();
+    end;
+
+    // AsDecimal of each type with no row, on a Document (97734).
+    [Test]
+    procedure Document_NoRow_AsDecimal()
+    var
+        Pg: TestPage "LT GFI Cue Doc";
+    begin
+        Initialize(true);
+        DeleteRow();
+        Pg.OpenView();
+        CheckDocument(Pg, 270, 'TextWord|TextNumber|CodeWord|CodeNumber|IntValue|IntZero|DecValue|DecBig|BoolValue|DayValue|BigValue|OptValue|AtValue|StampValue|GuidValue|KindValue|SpanValue|WideCodeWord|WideIntValue',
+            '0');
+        Pg.Close();
+    end;
+
+    // AsBoolean of each type with no row, on a Document (97734).
+    [Test]
+    procedure Document_NoRow_AsBoolean()
+    var
+        Pg: TestPage "LT GFI Cue Doc";
+    begin
+        Initialize(true);
+        DeleteRow();
+        Pg.OpenView();
+        CheckDocument(Pg, 289, 'TextWord|TextNumber|CodeWord|CodeNumber|IntValue|IntZero|DecValue|DecBig|BoolValue|DayValue|BigValue|OptValue|AtValue|StampValue|GuidValue|KindValue|SpanValue|WideCodeWord|WideIntValue',
+            'error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.');
+        Pg.Close();
+    end;
+
+    // AsDate of each type with no row, on a Document (97734).
+    [Test]
+    procedure Document_NoRow_AsDate()
+    var
+        Pg: TestPage "LT GFI Cue Doc";
+    begin
+        Initialize(true);
+        DeleteRow();
+        Pg.OpenView();
+        CheckDocument(Pg, 308, 'TextWord|TextNumber|CodeWord|CodeNumber|IntValue|IntZero|DecValue|DecBig|BoolValue|DayValue|BigValue|OptValue|AtValue|StampValue|GuidValue|KindValue|SpanValue|WideCodeWord|WideIntValue',
+            '');
+        Pg.Close();
+    end;
+
+    // AsTime of each type with no row, on a Document (97734).
+    [Test]
+    procedure Document_NoRow_AsTime()
+    var
+        Pg: TestPage "LT GFI Cue Doc";
+    begin
+        Initialize(true);
+        DeleteRow();
+        Pg.OpenView();
+        CheckDocument(Pg, 327, 'TextWord|TextNumber|CodeWord|CodeNumber|IntValue|IntZero|DecValue|DecBig|BoolValue|DayValue|BigValue|OptValue|AtValue|StampValue|GuidValue|KindValue|SpanValue|WideCodeWord|WideIntValue',
+            '');
         Pg.Close();
     end;
 
@@ -2833,44 +3181,40 @@ codeunit 97782 "LT CTR Cue Typed Reads"
         Initialize(true);
         DeleteRow();
         Pg.OpenView();
-        Assert.AreEqual('equal', ReadDocument(Pg, 270), 'TextWordZero');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueTextWord Expected = '''', Actual = ''0''', ReadDocument(Pg, 271), 'TextWordBlank');
-        Assert.AreEqual('equal', ReadDocument(Pg, 272), 'TextNumberZero');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueTextNumber Expected = '''', Actual = ''0''', ReadDocument(Pg, 273), 'TextNumberBlank');
-        Assert.AreEqual('equal', ReadDocument(Pg, 274), 'CodeWordZero');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueCodeWord Expected = '''', Actual = ''0''', ReadDocument(Pg, 275), 'CodeWordBlank');
-        Assert.AreEqual('equal', ReadDocument(Pg, 276), 'CodeNumberZero');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueCodeNumber Expected = '''', Actual = ''0''', ReadDocument(Pg, 277), 'CodeNumberBlank');
-        Assert.AreEqual('equal', ReadDocument(Pg, 278), 'IntValueZero');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueIntValue Expected = '''', Actual = ''0''', ReadDocument(Pg, 279), 'IntValueBlank');
-        Assert.AreEqual('equal', ReadDocument(Pg, 280), 'IntZeroZero');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueIntZero Expected = '''', Actual = ''0''', ReadDocument(Pg, 281), 'IntZeroBlank');
-        Assert.AreEqual('equal', ReadDocument(Pg, 282), 'DecValueZero');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueDecValue Expected = '''', Actual = ''0''', ReadDocument(Pg, 283), 'DecValueBlank');
-        Assert.AreEqual('equal', ReadDocument(Pg, 284), 'DecBigZero');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueDecBig Expected = '''', Actual = ''0''', ReadDocument(Pg, 285), 'DecBigBlank');
-        Assert.AreEqual('equal', ReadDocument(Pg, 286), 'BoolValueZero');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueBoolValue Expected = '''', Actual = ''0''', ReadDocument(Pg, 287), 'BoolValueBlank');
-        Assert.AreEqual('equal', ReadDocument(Pg, 288), 'DayValueZero');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueDayValue Expected = '''', Actual = ''0''', ReadDocument(Pg, 289), 'DayValueBlank');
-        Assert.AreEqual('equal', ReadDocument(Pg, 290), 'BigValueZero');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueBigValue Expected = '''', Actual = ''0''', ReadDocument(Pg, 291), 'BigValueBlank');
-        Assert.AreEqual('equal', ReadDocument(Pg, 292), 'OptValueZero');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueOptValue Expected = '''', Actual = ''0''', ReadDocument(Pg, 293), 'OptValueBlank');
-        Assert.AreEqual('equal', ReadDocument(Pg, 294), 'AtValueZero');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueAtValue Expected = '''', Actual = ''0''', ReadDocument(Pg, 295), 'AtValueBlank');
-        Assert.AreEqual('equal', ReadDocument(Pg, 296), 'StampValueZero');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueStampValue Expected = '''', Actual = ''0''', ReadDocument(Pg, 297), 'StampValueBlank');
-        Assert.AreEqual('equal', ReadDocument(Pg, 298), 'GuidValueZero');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueGuidValue Expected = '''', Actual = ''0''', ReadDocument(Pg, 299), 'GuidValueBlank');
-        Assert.AreEqual('equal', ReadDocument(Pg, 300), 'KindValueZero');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueKindValue Expected = '''', Actual = ''0''', ReadDocument(Pg, 301), 'KindValueBlank');
-        Assert.AreEqual('equal', ReadDocument(Pg, 302), 'SpanValueZero');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueSpanValue Expected = '''', Actual = ''0''', ReadDocument(Pg, 303), 'SpanValueBlank');
-        Assert.AreEqual('equal', ReadDocument(Pg, 304), 'WideCodeWordZero');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: WideCodeWord Expected = '''', Actual = ''0''', ReadDocument(Pg, 305), 'WideCodeWordBlank');
-        Assert.AreEqual('equal', ReadDocument(Pg, 306), 'WideIntValueZero');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: WideIntValue Expected = '''', Actual = ''0''', ReadDocument(Pg, 307), 'WideIntValueBlank');
+        CheckDocument(Pg, 346, 'TextWordZero|TextWordBlank|TextNumberZero|TextNumberBlank|CodeWordZero|CodeWordBlank|CodeNumberZero|CodeNumberBlank|IntValueZero|IntValueBlank|IntZeroZero|IntZeroBlank|DecValueZero|DecValueBlank|DecBigZero|DecBigBlank|BoolValueZero|BoolValueBlank|DayValueZero|DayValueBlank|BigValueZero|BigValueBlank|OptValueZero|OptValueBlank|AtValueZero|AtValueBlank|StampValueZero|StampValueBlank|GuidValueZero|GuidValueBlank|KindValueZero|KindValueBlank|SpanValueZero|SpanValueBlank|WideCodeWordZero|WideCodeWordBlank|WideIntValueZero|WideIntValueBlank',
+            'equal|error TestAssertEquals: AssertEquals for Field: CueTextWord Expected = '''', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueTextNumber Expected = '''', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueCodeWord Expected = '''', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueCodeNumber Expected = '''', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueIntValue Expected = '''', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueIntZero Expected = '''', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueDecValue Expected = '''', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueDecBig Expected = '''', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueBoolValue Expected = '''', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueDayValue Expected = '''', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueBigValue Expected = '''', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueOptValue Expected = '''', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueAtValue Expected = '''', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueStampValue Expected = '''', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueGuidValue Expected = '''', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueKindValue Expected = '''', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueSpanValue Expected = '''', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: WideCodeWord Expected = '''', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: WideIntValue Expected = '''', Actual = ''0''');
+        Pg.Close();
+    end;
+
+    // AssertEquals of the number 0 on a Text and a Code and of '0.00' on a Decimal with no row, on a Document (97734).
+    [Test]
+    procedure Document_NoRow_AssertEquals_Number()
+    var
+        Pg: TestPage "LT GFI Cue Doc";
+    begin
+        Initialize(true);
+        DeleteRow();
+        Pg.OpenView();
+        CheckDocument(Pg, 384, 'TextWord|CodeWord|DecValueText',
+            'equal|equal|error TestAssertEquals: AssertEquals for Field: CueDecValue Expected = ''0.00'', Actual = ''0''');
         Pg.Close();
     end;
 
@@ -2882,25 +3226,8 @@ codeunit 97782 "LT CTR Cue Typed Reads"
     begin
         Initialize(true);
         Pg.OpenView();
-        Assert.AreEqual('0', ReadCardPartOfCard(Pg, 1), 'TextWord');
-        Assert.AreEqual('0', ReadCardPartOfCard(Pg, 2), 'TextNumber');
-        Assert.AreEqual('0', ReadCardPartOfCard(Pg, 3), 'CodeWord');
-        Assert.AreEqual('0', ReadCardPartOfCard(Pg, 4), 'CodeNumber');
-        Assert.AreEqual('5', ReadCardPartOfCard(Pg, 5), 'IntValue');
-        Assert.AreEqual('0', ReadCardPartOfCard(Pg, 6), 'IntZero');
-        Assert.AreEqual('2', ReadCardPartOfCard(Pg, 7), 'DecValue');
-        Assert.AreEqual('1234', ReadCardPartOfCard(Pg, 8), 'DecBig');
-        Assert.AreEqual('0', ReadCardPartOfCard(Pg, 9), 'BoolValue');
-        Assert.AreEqual('0', ReadCardPartOfCard(Pg, 10), 'DayValue');
-        Assert.AreEqual('0', ReadCardPartOfCard(Pg, 11), 'BigValue');
-        Assert.AreEqual('1', ReadCardPartOfCard(Pg, 12), 'OptValue');
-        Assert.AreEqual('0', ReadCardPartOfCard(Pg, 13), 'AtValue');
-        Assert.AreEqual('0', ReadCardPartOfCard(Pg, 14), 'StampValue');
-        Assert.AreEqual('0', ReadCardPartOfCard(Pg, 15), 'GuidValue');
-        Assert.AreEqual('1', ReadCardPartOfCard(Pg, 16), 'KindValue');
-        Assert.AreEqual('0', ReadCardPartOfCard(Pg, 17), 'SpanValue');
-        Assert.AreEqual('0', ReadCardPartOfCard(Pg, 18), 'WideCodeWord');
-        Assert.AreEqual('5', ReadCardPartOfCard(Pg, 19), 'WideIntValue');
+        CheckCardPartOfCard(Pg, 1, 'TextWord|TextNumber|CodeWord|CodeNumber|IntValue|IntZero|DecValue|DecBig|BoolValue|DayValue|BigValue|OptValue|AtValue|StampValue|GuidValue|KindValue|SpanValue|WideCodeWord|WideIntValue',
+            '0|0|0|0|5|0|2|1234|0|0|0|1|0|0|0|1|0|0|5');
         Pg.Close();
     end;
 
@@ -2912,25 +3239,8 @@ codeunit 97782 "LT CTR Cue Typed Reads"
     begin
         Initialize(true);
         Pg.OpenView();
-        Assert.AreEqual('0', ReadCardPartOfCard(Pg, 20), 'TextWord');
-        Assert.AreEqual('0', ReadCardPartOfCard(Pg, 21), 'TextNumber');
-        Assert.AreEqual('0', ReadCardPartOfCard(Pg, 22), 'CodeWord');
-        Assert.AreEqual('0', ReadCardPartOfCard(Pg, 23), 'CodeNumber');
-        Assert.AreEqual('5', ReadCardPartOfCard(Pg, 24), 'IntValue');
-        Assert.AreEqual('0', ReadCardPartOfCard(Pg, 25), 'IntZero');
-        Assert.AreEqual('1.5', ReadCardPartOfCard(Pg, 26), 'DecValue');
-        Assert.AreEqual('1234.5', ReadCardPartOfCard(Pg, 27), 'DecBig');
-        Assert.AreEqual('0', ReadCardPartOfCard(Pg, 28), 'BoolValue');
-        Assert.AreEqual('0', ReadCardPartOfCard(Pg, 29), 'DayValue');
-        Assert.AreEqual('0', ReadCardPartOfCard(Pg, 30), 'BigValue');
-        Assert.AreEqual('1', ReadCardPartOfCard(Pg, 31), 'OptValue');
-        Assert.AreEqual('0', ReadCardPartOfCard(Pg, 32), 'AtValue');
-        Assert.AreEqual('0', ReadCardPartOfCard(Pg, 33), 'StampValue');
-        Assert.AreEqual('0', ReadCardPartOfCard(Pg, 34), 'GuidValue');
-        Assert.AreEqual('1', ReadCardPartOfCard(Pg, 35), 'KindValue');
-        Assert.AreEqual('0', ReadCardPartOfCard(Pg, 36), 'SpanValue');
-        Assert.AreEqual('0', ReadCardPartOfCard(Pg, 37), 'WideCodeWord');
-        Assert.AreEqual('5', ReadCardPartOfCard(Pg, 38), 'WideIntValue');
+        CheckCardPartOfCard(Pg, 20, 'TextWord|TextNumber|CodeWord|CodeNumber|IntValue|IntZero|DecValue|DecBig|BoolValue|DayValue|BigValue|OptValue|AtValue|StampValue|GuidValue|KindValue|SpanValue|WideCodeWord|WideIntValue',
+            '0|0|0|0|5|0|1.5|1234.5|0|0|0|1|0|0|0|1|0|0|5');
         Pg.Close();
     end;
 
@@ -2942,25 +3252,26 @@ codeunit 97782 "LT CTR Cue Typed Reads"
     begin
         Initialize(true);
         Pg.OpenView();
-        Assert.AreEqual('error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.', ReadCardPartOfCard(Pg, 39), 'TextWord');
-        Assert.AreEqual('error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.', ReadCardPartOfCard(Pg, 40), 'TextNumber');
-        Assert.AreEqual('error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.', ReadCardPartOfCard(Pg, 41), 'CodeWord');
-        Assert.AreEqual('error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.', ReadCardPartOfCard(Pg, 42), 'CodeNumber');
-        Assert.AreEqual('error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.', ReadCardPartOfCard(Pg, 43), 'IntValue');
-        Assert.AreEqual('error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.', ReadCardPartOfCard(Pg, 44), 'IntZero');
-        Assert.AreEqual('error Argument: Invalid Conversion. Source: Decimal, Destination: NavBoolean.', ReadCardPartOfCard(Pg, 45), 'DecValue');
-        Assert.AreEqual('error Argument: Invalid Conversion. Source: Decimal, Destination: NavBoolean.', ReadCardPartOfCard(Pg, 46), 'DecBig');
-        Assert.AreEqual('error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.', ReadCardPartOfCard(Pg, 47), 'BoolValue');
-        Assert.AreEqual('error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.', ReadCardPartOfCard(Pg, 48), 'DayValue');
-        Assert.AreEqual('error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.', ReadCardPartOfCard(Pg, 49), 'BigValue');
-        Assert.AreEqual('error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.', ReadCardPartOfCard(Pg, 50), 'OptValue');
-        Assert.AreEqual('error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.', ReadCardPartOfCard(Pg, 51), 'AtValue');
-        Assert.AreEqual('error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.', ReadCardPartOfCard(Pg, 52), 'StampValue');
-        Assert.AreEqual('error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.', ReadCardPartOfCard(Pg, 53), 'GuidValue');
-        Assert.AreEqual('error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.', ReadCardPartOfCard(Pg, 54), 'KindValue');
-        Assert.AreEqual('error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.', ReadCardPartOfCard(Pg, 55), 'SpanValue');
-        Assert.AreEqual('error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.', ReadCardPartOfCard(Pg, 56), 'WideCodeWord');
-        Assert.AreEqual('error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.', ReadCardPartOfCard(Pg, 57), 'WideIntValue');
+        CheckCardPartOfCard(Pg, 39, 'TextWord|TextNumber|CodeWord|CodeNumber|IntValue|IntZero|DecValue|DecBig|BoolValue|DayValue|BigValue|OptValue|AtValue|StampValue|GuidValue|KindValue|SpanValue|WideCodeWord|WideIntValue',
+            'error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.|' +
+            'error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.|' +
+            'error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.|' +
+            'error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.|' +
+            'error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.|' +
+            'error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.|' +
+            'error Argument: Invalid Conversion. Source: Decimal, Destination: NavBoolean.|' +
+            'error Argument: Invalid Conversion. Source: Decimal, Destination: NavBoolean.|' +
+            'error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.|' +
+            'error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.|' +
+            'error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.|' +
+            'error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.|' +
+            'error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.|' +
+            'error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.|' +
+            'error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.|' +
+            'error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.|' +
+            'error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.|' +
+            'error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.|' +
+            'error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.');
         Pg.Close();
     end;
 
@@ -2972,18 +3283,8 @@ codeunit 97782 "LT CTR Cue Typed Reads"
     begin
         Initialize(true);
         Pg.OpenView();
-        Assert.AreEqual('', ReadCardPartOfCard(Pg, 58), 'TextWord');
-        Assert.AreEqual('', ReadCardPartOfCard(Pg, 59), 'TextNumber');
-        Assert.AreEqual('', ReadCardPartOfCard(Pg, 60), 'CodeWord');
-        Assert.AreEqual('', ReadCardPartOfCard(Pg, 61), 'CodeNumber');
-        Assert.AreEqual('', ReadCardPartOfCard(Pg, 62), 'BoolValue');
-        Assert.AreEqual('', ReadCardPartOfCard(Pg, 63), 'DayValue');
-        Assert.AreEqual('', ReadCardPartOfCard(Pg, 64), 'BigValue');
-        Assert.AreEqual('', ReadCardPartOfCard(Pg, 65), 'AtValue');
-        Assert.AreEqual('', ReadCardPartOfCard(Pg, 66), 'StampValue');
-        Assert.AreEqual('', ReadCardPartOfCard(Pg, 67), 'GuidValue');
-        Assert.AreEqual('', ReadCardPartOfCard(Pg, 68), 'SpanValue');
-        Assert.AreEqual('', ReadCardPartOfCard(Pg, 69), 'WideCodeWord');
+        CheckCardPartOfCard(Pg, 58, 'TextWord|TextNumber|CodeWord|CodeNumber|BoolValue|DayValue|BigValue|AtValue|StampValue|GuidValue|SpanValue|WideCodeWord',
+            '');
         Pg.Close();
     end;
 
@@ -2995,13 +3296,10 @@ codeunit 97782 "LT CTR Cue Typed Reads"
     begin
         Initialize(true);
         Pg.OpenView();
-        Assert.AreEqual('error DateInvalid: The date is not valid.', ReadCardPartOfCard(Pg, 70), 'IntValue');
-        Assert.AreEqual('', ReadCardPartOfCard(Pg, 71), 'IntZero');
-        Assert.AreEqual('error Argument: Invalid Conversion. Source: Decimal, Destination: NavDate.', ReadCardPartOfCard(Pg, 72), 'DecValue');
-        Assert.AreEqual('error Argument: Invalid Conversion. Source: Decimal, Destination: NavDate.', ReadCardPartOfCard(Pg, 73), 'DecBig');
-        Assert.AreEqual('0001-01-02', ReadCardPartOfCard(Pg, 74), 'OptValue');
-        Assert.AreEqual('0001-01-02', ReadCardPartOfCard(Pg, 75), 'KindValue');
-        Assert.AreEqual('error DateInvalid: The date is not valid.', ReadCardPartOfCard(Pg, 76), 'WideIntValue');
+        CheckCardPartOfCard(Pg, 70, 'IntValue|IntZero|DecValue|DecBig|OptValue|KindValue|WideIntValue',
+            'error DateInvalid: The date is not valid.||error Argument: Invalid Conversion. Source: Decimal, Destination: NavDate.|' +
+            'error Argument: Invalid Conversion. Source: Decimal, Destination: NavDate.|0001-01-02|0001-01-02|' +
+            'error DateInvalid: The date is not valid.');
         Pg.Close();
     end;
 
@@ -3013,18 +3311,8 @@ codeunit 97782 "LT CTR Cue Typed Reads"
     begin
         Initialize(true);
         Pg.OpenView();
-        Assert.AreEqual('equal', ReadCardPartOfCard(Pg, 77), 'TextWord_zero');
-        Assert.AreEqual('equal', ReadCardPartOfCard(Pg, 78), 'TextNumber_zero');
-        Assert.AreEqual('equal', ReadCardPartOfCard(Pg, 79), 'CodeWord_zero');
-        Assert.AreEqual('equal', ReadCardPartOfCard(Pg, 80), 'CodeNumber_zero');
-        Assert.AreEqual('equal', ReadCardPartOfCard(Pg, 81), 'BoolValue_zero');
-        Assert.AreEqual('equal', ReadCardPartOfCard(Pg, 82), 'DayValue_zero');
-        Assert.AreEqual('equal', ReadCardPartOfCard(Pg, 83), 'BigValue_zero');
-        Assert.AreEqual('equal', ReadCardPartOfCard(Pg, 84), 'AtValue_zero');
-        Assert.AreEqual('equal', ReadCardPartOfCard(Pg, 85), 'StampValue_zero');
-        Assert.AreEqual('equal', ReadCardPartOfCard(Pg, 86), 'GuidValue_zero');
-        Assert.AreEqual('equal', ReadCardPartOfCard(Pg, 87), 'SpanValue_zero');
-        Assert.AreEqual('equal', ReadCardPartOfCard(Pg, 88), 'WideCodeWord_zero');
+        CheckCardPartOfCard(Pg, 77, 'TextWord_zero|TextNumber_zero|CodeWord_zero|CodeNumber_zero|BoolValue_zero|DayValue_zero|BigValue_zero|AtValue_zero|StampValue_zero|GuidValue_zero|SpanValue_zero|WideCodeWord_zero',
+            'equal');
         Pg.Close();
     end;
 
@@ -3036,19 +3324,12 @@ codeunit 97782 "LT CTR Cue Typed Reads"
     begin
         Initialize(true);
         Pg.OpenView();
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueTextWord Expected = ''Alpha'', Actual = ''0''', ReadCardPartOfCard(Pg, 89), 'TextWord_stored');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueTextNumber Expected = ''42'', Actual = ''0''', ReadCardPartOfCard(Pg, 90), 'TextNumber_stored');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueCodeWord Expected = ''R1'', Actual = ''0''', ReadCardPartOfCard(Pg, 91), 'CodeWord_stored');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueCodeNumber Expected = ''7'', Actual = ''0''', ReadCardPartOfCard(Pg, 92), 'CodeNumber_stored');
-        Assert.AreEqual('equal', ReadCardPartOfCard(Pg, 93), 'IntValue_stored');
-        Assert.AreEqual('equal', ReadCardPartOfCard(Pg, 94), 'IntZero_stored');
-        Assert.AreEqual('equal', ReadCardPartOfCard(Pg, 95), 'DecValue_stored');
-        Assert.AreEqual('equal', ReadCardPartOfCard(Pg, 96), 'DecBig_stored');
-        Assert.AreEqual('equal', ReadCardPartOfCard(Pg, 97), 'OptValue_stored');
-        Assert.AreEqual('equal', ReadCardPartOfCard(Pg, 98), 'KindValue_stored');
-        Assert.AreEqual('equal', ReadCardPartOfCard(Pg, 99), 'KindValue_ordinal');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: WideCodeWord Expected = ''R1'', Actual = ''0''', ReadCardPartOfCard(Pg, 100), 'WideCodeWord_stored');
-        Assert.AreEqual('equal', ReadCardPartOfCard(Pg, 101), 'WideIntValue_stored');
+        CheckCardPartOfCard(Pg, 89, 'TextWord_stored|TextNumber_stored|CodeWord_stored|CodeNumber_stored|IntValue_stored|IntZero_stored|DecValue_stored|DecBig_stored|OptValue_stored|KindValue_stored|KindValue_ordinal|WideCodeWord_stored|WideIntValue_stored',
+            'error TestAssertEquals: AssertEquals for Field: CueTextWord Expected = ''Alpha'', Actual = ''0''|' +
+            'error TestAssertEquals: AssertEquals for Field: CueTextNumber Expected = ''42'', Actual = ''0''|' +
+            'error TestAssertEquals: AssertEquals for Field: CueCodeWord Expected = ''R1'', Actual = ''0''|' +
+            'error TestAssertEquals: AssertEquals for Field: CueCodeNumber Expected = ''7'', Actual = ''0''|equal|equal|equal|equal|equal|equal|' +
+            'equal|error TestAssertEquals: AssertEquals for Field: WideCodeWord Expected = ''R1'', Actual = ''0''|equal');
         Pg.Close();
     end;
 
@@ -3060,39 +3341,29 @@ codeunit 97782 "LT CTR Cue Typed Reads"
     begin
         Initialize(true);
         Pg.OpenView();
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueTextWord Expected = '''', Actual = ''0''', ReadCardPartOfCard(Pg, 102), 'TextWord_blank');
-        Assert.AreEqual('equal', ReadCardPartOfCard(Pg, 103), 'TextWord_int');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueTextNumber Expected = ''42'', Actual = ''0''', ReadCardPartOfCard(Pg, 104), 'TextNumber_int');
-        Assert.AreEqual('equal', ReadCardPartOfCard(Pg, 105), 'CodeWord_int');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueCodeNumber Expected = ''7'', Actual = ''0''', ReadCardPartOfCard(Pg, 106), 'CodeNumber_int');
-        Assert.AreEqual('equal', ReadCardPartOfCard(Pg, 107), 'IntValue_text');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueIntValue Expected = ''6'', Actual = ''5''', ReadCardPartOfCard(Pg, 108), 'IntValue_other');
-        Assert.AreEqual('equal', ReadCardPartOfCard(Pg, 109), 'IntValue_decimal');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueIntValue Expected = ''6'', Actual = ''5''', ReadCardPartOfCard(Pg, 110), 'IntValue_textother');
-        Assert.AreEqual('equal', ReadCardPartOfCard(Pg, 111), 'IntZero_text');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueIntZero Expected = '''', Actual = ''0''', ReadCardPartOfCard(Pg, 112), 'IntZero_blank');
-        Assert.AreEqual('equal', ReadCardPartOfCard(Pg, 113), 'DecValue_text');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueDecValue Expected = ''1.5'', Actual = ''1.50''', ReadCardPartOfCard(Pg, 114), 'DecValue_short');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueDecValue Expected = ''2.00'', Actual = ''1.50''', ReadCardPartOfCard(Pg, 115), 'DecValue_other');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueDecValue Expected = ''1.00'', Actual = ''1.50''', ReadCardPartOfCard(Pg, 116), 'DecValue_int');
-        Assert.AreEqual('equal', ReadCardPartOfCard(Pg, 117), 'DecBig_text');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueDecBig Expected = ''1234.5'', Actual = ''1,234.50''', ReadCardPartOfCard(Pg, 118), 'DecBig_plain');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueBoolValue Expected = ''Yes'', Actual = ''0''', ReadCardPartOfCard(Pg, 119), 'BoolValue_text');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueDayValue Expected = ''03/03/26'', Actual = ''0''', ReadCardPartOfCard(Pg, 120), 'DayValue_text');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueBigValue Expected = ''77'', Actual = ''0''', ReadCardPartOfCard(Pg, 121), 'BigValue_text');
-        Assert.AreEqual('equal', ReadCardPartOfCard(Pg, 122), 'OptValue_text');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueOptValue Expected = ''Beta'', Actual = ''1''', ReadCardPartOfCard(Pg, 123), 'OptValue_name');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueOptValue Expected = ''2'', Actual = ''1''', ReadCardPartOfCard(Pg, 124), 'OptValue_other');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueAtValue Expected = ''10:30:00 AM'', Actual = ''0''', ReadCardPartOfCard(Pg, 125), 'AtValue_text');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueStampValue Expected = ''03/03/26 10:30 AM'', Actual = ''0''', ReadCardPartOfCard(Pg, 126), 'StampValue_text');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueGuidValue Expected = ''{0F2E7C52-6E0B-4F51-9C3A-1B2C3D4E5F60}'', Actual = ''0''', ReadCardPartOfCard(Pg, 127), 'GuidValue_text');
-        Assert.AreEqual('equal', ReadCardPartOfCard(Pg, 128), 'KindValue_text');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueKindValue Expected = ''Beta'', Actual = ''1''', ReadCardPartOfCard(Pg, 129), 'KindValue_name');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueKindValue Expected = ''2'', Actual = ''1''', ReadCardPartOfCard(Pg, 130), 'KindValue_other');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueSpanValue Expected = ''1 minute 30 seconds'', Actual = ''0''', ReadCardPartOfCard(Pg, 131), 'SpanValue_text');
-        Assert.AreEqual('equal', ReadCardPartOfCard(Pg, 132), 'WideCodeWord_int');
-        Assert.AreEqual('equal', ReadCardPartOfCard(Pg, 133), 'WideIntValue_text');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: WideIntValue Expected = ''6'', Actual = ''5''', ReadCardPartOfCard(Pg, 134), 'WideIntValue_other');
+        CheckCardPartOfCard(Pg, 102, 'TextWord_blank|TextWord_int|TextNumber_int|CodeWord_int|CodeNumber_int|IntValue_text|IntValue_other|IntValue_decimal|IntValue_textother|IntZero_text|IntZero_blank|DecValue_text|DecValue_short|DecValue_other|DecValue_int|DecBig_text|DecBig_plain|BoolValue_text|DayValue_text|BigValue_text|OptValue_text|OptValue_name|OptValue_other|AtValue_text|StampValue_text|GuidValue_text|KindValue_text|KindValue_name|KindValue_other|SpanValue_text|WideCodeWord_int|WideIntValue_text|WideIntValue_other',
+            'error TestAssertEquals: AssertEquals for Field: CueTextWord Expected = '''', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueTextNumber Expected = ''42'', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueCodeNumber Expected = ''7'', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueIntValue Expected = ''6'', Actual = ''5''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueIntValue Expected = ''6'', Actual = ''5''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueIntZero Expected = '''', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueDecValue Expected = ''1.5'', Actual = ''1.50''|' +
+            'error TestAssertEquals: AssertEquals for Field: CueDecValue Expected = ''2.00'', Actual = ''1.50''|' +
+            'error TestAssertEquals: AssertEquals for Field: CueDecValue Expected = ''1.00'', Actual = ''1.50''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueDecBig Expected = ''1234.5'', Actual = ''1,234.50''|' +
+            'error TestAssertEquals: AssertEquals for Field: CueBoolValue Expected = ''Yes'', Actual = ''0''|' +
+            'error TestAssertEquals: AssertEquals for Field: CueDayValue Expected = ''03/03/26'', Actual = ''0''|' +
+            'error TestAssertEquals: AssertEquals for Field: CueBigValue Expected = ''77'', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueOptValue Expected = ''Beta'', Actual = ''1''|' +
+            'error TestAssertEquals: AssertEquals for Field: CueOptValue Expected = ''2'', Actual = ''1''|' +
+            'error TestAssertEquals: AssertEquals for Field: CueAtValue Expected = ''10:30:00 AM'', Actual = ''0''|' +
+            'error TestAssertEquals: AssertEquals for Field: CueStampValue Expected = ''03/03/26 10:30 AM'', Actual = ''0''|' +
+            'error TestAssertEquals: AssertEquals for Field: CueGuidValue Expected = ''{0F2E7C52-6E0B-4F51-9C3A-1B2C3D4E5F60}'', Actual = ''0''|' +
+            'equal|error TestAssertEquals: AssertEquals for Field: CueKindValue Expected = ''Beta'', Actual = ''1''|' +
+            'error TestAssertEquals: AssertEquals for Field: CueKindValue Expected = ''2'', Actual = ''1''|' +
+            'error TestAssertEquals: AssertEquals for Field: CueSpanValue Expected = ''1 minute 30 seconds'', Actual = ''0''|equal|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: WideIntValue Expected = ''6'', Actual = ''5''');
         Pg.Close();
     end;
 
@@ -3105,15 +3376,10 @@ codeunit 97782 "LT CTR Cue Typed Reads"
         Initialize(true);
         StoreLongIntegers();
         Pg.OpenView();
-        Assert.AreEqual('1000', ReadCardPartOfCard(Pg, 135), 'IntValueAsInteger');
-        Assert.AreEqual('1000', ReadCardPartOfCard(Pg, 136), 'IntValueAsDecimal');
-        Assert.AreEqual('error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.', ReadCardPartOfCard(Pg, 137), 'IntValueAsBoolean');
-        Assert.AreEqual('-100', ReadCardPartOfCard(Pg, 138), 'IntZeroAsInteger');
-        Assert.AreEqual('-100', ReadCardPartOfCard(Pg, 139), 'IntZeroAsDecimal');
-        Assert.AreEqual('error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.', ReadCardPartOfCard(Pg, 140), 'IntZeroAsBoolean');
-        Assert.AreEqual('1000', ReadCardPartOfCard(Pg, 141), 'WideIntValueAsInteger');
-        Assert.AreEqual('1000', ReadCardPartOfCard(Pg, 142), 'WideIntValueAsDecimal');
-        Assert.AreEqual('error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.', ReadCardPartOfCard(Pg, 143), 'WideIntValueAsBoolean');
+        CheckCardPartOfCard(Pg, 135, 'IntValueAsInteger|IntValueAsDecimal|IntValueAsBoolean|IntZeroAsInteger|IntZeroAsDecimal|IntZeroAsBoolean|WideIntValueAsInteger|WideIntValueAsDecimal|WideIntValueAsBoolean',
+            '1000|1000|error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.|-100|-100|' +
+            'error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.|1000|1000|' +
+            'error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.');
         Pg.Close();
     end;
 
@@ -3126,9 +3392,8 @@ codeunit 97782 "LT CTR Cue Typed Reads"
         Initialize(true);
         StoreLongIntegers();
         Pg.OpenView();
-        Assert.AreEqual('0001-05-14', ReadCardPartOfCard(Pg, 144), 'IntValue');
-        Assert.AreEqual('error DateInvalid: The date is not valid.', ReadCardPartOfCard(Pg, 145), 'IntZero');
-        Assert.AreEqual('0001-05-14', ReadCardPartOfCard(Pg, 146), 'WideIntValue');
+        CheckCardPartOfCard(Pg, 144, 'IntValue|IntZero|WideIntValue',
+            '0001-05-14|error DateInvalid: The date is not valid.|0001-05-14');
         Pg.Close();
     end;
 
@@ -3141,15 +3406,13 @@ codeunit 97782 "LT CTR Cue Typed Reads"
         Initialize(true);
         StoreLongIntegers();
         Pg.OpenView();
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueIntValue Expected = ''1000'', Actual = ''999+''', ReadCardPartOfCard(Pg, 147), 'IntValueStored');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueIntValue Expected = ''1000'', Actual = ''999+''', ReadCardPartOfCard(Pg, 148), 'IntValueStoredText');
-        Assert.AreEqual('equal', ReadCardPartOfCard(Pg, 149), 'IntValueShown');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueIntZero Expected = ''-100'', Actual = ''999+''', ReadCardPartOfCard(Pg, 150), 'IntZeroStored');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueIntZero Expected = ''-100'', Actual = ''999+''', ReadCardPartOfCard(Pg, 151), 'IntZeroStoredText');
-        Assert.AreEqual('equal', ReadCardPartOfCard(Pg, 152), 'IntZeroShown');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: WideIntValue Expected = ''1000'', Actual = ''999+''', ReadCardPartOfCard(Pg, 153), 'WideIntValueStored');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: WideIntValue Expected = ''1000'', Actual = ''999+''', ReadCardPartOfCard(Pg, 154), 'WideIntValueStoredText');
-        Assert.AreEqual('equal', ReadCardPartOfCard(Pg, 155), 'WideIntValueShown');
+        CheckCardPartOfCard(Pg, 147, 'IntValueStored|IntValueStoredText|IntValueShown|IntZeroStored|IntZeroStoredText|IntZeroShown|WideIntValueStored|WideIntValueStoredText|WideIntValueShown',
+            'error TestAssertEquals: AssertEquals for Field: CueIntValue Expected = ''1000'', Actual = ''999+''|' +
+            'error TestAssertEquals: AssertEquals for Field: CueIntValue Expected = ''1000'', Actual = ''999+''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueIntZero Expected = ''-100'', Actual = ''999+''|' +
+            'error TestAssertEquals: AssertEquals for Field: CueIntZero Expected = ''-100'', Actual = ''999+''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: WideIntValue Expected = ''1000'', Actual = ''999+''|' +
+            'error TestAssertEquals: AssertEquals for Field: WideIntValue Expected = ''1000'', Actual = ''999+''|equal');
         Pg.Close();
     end;
 
@@ -3161,25 +3424,8 @@ codeunit 97782 "LT CTR Cue Typed Reads"
     begin
         Initialize(false);
         Pg.OpenView();
-        Assert.AreEqual('0', ReadCardPartOfCard(Pg, 156), 'TextWordValue');
-        Assert.AreEqual('0', ReadCardPartOfCard(Pg, 157), 'TextNumberValue');
-        Assert.AreEqual('0', ReadCardPartOfCard(Pg, 158), 'CodeWordValue');
-        Assert.AreEqual('0', ReadCardPartOfCard(Pg, 159), 'CodeNumberValue');
-        Assert.AreEqual('0', ReadCardPartOfCard(Pg, 160), 'IntValueValue');
-        Assert.AreEqual('0', ReadCardPartOfCard(Pg, 161), 'IntZeroValue');
-        Assert.AreEqual('0.00', ReadCardPartOfCard(Pg, 162), 'DecValueValue');
-        Assert.AreEqual('0.00', ReadCardPartOfCard(Pg, 163), 'DecBigValue');
-        Assert.AreEqual('0', ReadCardPartOfCard(Pg, 164), 'BoolValueValue');
-        Assert.AreEqual('0', ReadCardPartOfCard(Pg, 165), 'DayValueValue');
-        Assert.AreEqual('0', ReadCardPartOfCard(Pg, 166), 'BigValueValue');
-        Assert.AreEqual('0', ReadCardPartOfCard(Pg, 167), 'OptValueValue');
-        Assert.AreEqual('0', ReadCardPartOfCard(Pg, 168), 'AtValueValue');
-        Assert.AreEqual('0', ReadCardPartOfCard(Pg, 169), 'StampValueValue');
-        Assert.AreEqual('0', ReadCardPartOfCard(Pg, 170), 'GuidValueValue');
-        Assert.AreEqual('0', ReadCardPartOfCard(Pg, 171), 'KindValueValue');
-        Assert.AreEqual('0', ReadCardPartOfCard(Pg, 172), 'SpanValueValue');
-        Assert.AreEqual('0', ReadCardPartOfCard(Pg, 173), 'WideCodeWordValue');
-        Assert.AreEqual('0', ReadCardPartOfCard(Pg, 174), 'WideIntValueValue');
+        CheckCardPartOfCard(Pg, 156, 'TextWordValue|TextNumberValue|CodeWordValue|CodeNumberValue|IntValueValue|IntZeroValue|DecValueValue|DecBigValue|BoolValueValue|DayValueValue|BigValueValue|OptValueValue|AtValueValue|StampValueValue|GuidValueValue|KindValueValue|SpanValueValue|WideCodeWordValue|WideIntValueValue',
+            '0|0|0|0|0|0|0.00|0.00|0|0|0|0|0|0|0|0|0|0|0');
         Pg.Close();
     end;
 
@@ -3191,25 +3437,8 @@ codeunit 97782 "LT CTR Cue Typed Reads"
     begin
         Initialize(false);
         Pg.OpenView();
-        Assert.AreEqual('0', ReadCardPartOfCard(Pg, 175), 'TextWord');
-        Assert.AreEqual('0', ReadCardPartOfCard(Pg, 176), 'TextNumber');
-        Assert.AreEqual('0', ReadCardPartOfCard(Pg, 177), 'CodeWord');
-        Assert.AreEqual('0', ReadCardPartOfCard(Pg, 178), 'CodeNumber');
-        Assert.AreEqual('0', ReadCardPartOfCard(Pg, 179), 'IntValue');
-        Assert.AreEqual('0', ReadCardPartOfCard(Pg, 180), 'IntZero');
-        Assert.AreEqual('0', ReadCardPartOfCard(Pg, 181), 'DecValue');
-        Assert.AreEqual('0', ReadCardPartOfCard(Pg, 182), 'DecBig');
-        Assert.AreEqual('0', ReadCardPartOfCard(Pg, 183), 'BoolValue');
-        Assert.AreEqual('0', ReadCardPartOfCard(Pg, 184), 'DayValue');
-        Assert.AreEqual('0', ReadCardPartOfCard(Pg, 185), 'BigValue');
-        Assert.AreEqual('0', ReadCardPartOfCard(Pg, 186), 'OptValue');
-        Assert.AreEqual('0', ReadCardPartOfCard(Pg, 187), 'AtValue');
-        Assert.AreEqual('0', ReadCardPartOfCard(Pg, 188), 'StampValue');
-        Assert.AreEqual('0', ReadCardPartOfCard(Pg, 189), 'GuidValue');
-        Assert.AreEqual('0', ReadCardPartOfCard(Pg, 190), 'KindValue');
-        Assert.AreEqual('0', ReadCardPartOfCard(Pg, 191), 'SpanValue');
-        Assert.AreEqual('0', ReadCardPartOfCard(Pg, 192), 'WideCodeWord');
-        Assert.AreEqual('0', ReadCardPartOfCard(Pg, 193), 'WideIntValue');
+        CheckCardPartOfCard(Pg, 175, 'TextWord|TextNumber|CodeWord|CodeNumber|IntValue|IntZero|DecValue|DecBig|BoolValue|DayValue|BigValue|OptValue|AtValue|StampValue|GuidValue|KindValue|SpanValue|WideCodeWord|WideIntValue',
+            '0');
         Pg.Close();
     end;
 
@@ -3221,44 +3450,28 @@ codeunit 97782 "LT CTR Cue Typed Reads"
     begin
         Initialize(false);
         Pg.OpenView();
-        Assert.AreEqual('equal', ReadCardPartOfCard(Pg, 194), 'TextWordZero');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueTextWord Expected = '''', Actual = ''0''', ReadCardPartOfCard(Pg, 195), 'TextWordBlank');
-        Assert.AreEqual('equal', ReadCardPartOfCard(Pg, 196), 'TextNumberZero');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueTextNumber Expected = '''', Actual = ''0''', ReadCardPartOfCard(Pg, 197), 'TextNumberBlank');
-        Assert.AreEqual('equal', ReadCardPartOfCard(Pg, 198), 'CodeWordZero');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueCodeWord Expected = '''', Actual = ''0''', ReadCardPartOfCard(Pg, 199), 'CodeWordBlank');
-        Assert.AreEqual('equal', ReadCardPartOfCard(Pg, 200), 'CodeNumberZero');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueCodeNumber Expected = '''', Actual = ''0''', ReadCardPartOfCard(Pg, 201), 'CodeNumberBlank');
-        Assert.AreEqual('equal', ReadCardPartOfCard(Pg, 202), 'IntValueZero');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueIntValue Expected = '''', Actual = ''0''', ReadCardPartOfCard(Pg, 203), 'IntValueBlank');
-        Assert.AreEqual('equal', ReadCardPartOfCard(Pg, 204), 'IntZeroZero');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueIntZero Expected = '''', Actual = ''0''', ReadCardPartOfCard(Pg, 205), 'IntZeroBlank');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueDecValue Expected = ''0'', Actual = ''0.00''', ReadCardPartOfCard(Pg, 206), 'DecValueZero');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueDecValue Expected = '''', Actual = ''0.00''', ReadCardPartOfCard(Pg, 207), 'DecValueBlank');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueDecBig Expected = ''0'', Actual = ''0.00''', ReadCardPartOfCard(Pg, 208), 'DecBigZero');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueDecBig Expected = '''', Actual = ''0.00''', ReadCardPartOfCard(Pg, 209), 'DecBigBlank');
-        Assert.AreEqual('equal', ReadCardPartOfCard(Pg, 210), 'BoolValueZero');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueBoolValue Expected = '''', Actual = ''0''', ReadCardPartOfCard(Pg, 211), 'BoolValueBlank');
-        Assert.AreEqual('equal', ReadCardPartOfCard(Pg, 212), 'DayValueZero');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueDayValue Expected = '''', Actual = ''0''', ReadCardPartOfCard(Pg, 213), 'DayValueBlank');
-        Assert.AreEqual('equal', ReadCardPartOfCard(Pg, 214), 'BigValueZero');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueBigValue Expected = '''', Actual = ''0''', ReadCardPartOfCard(Pg, 215), 'BigValueBlank');
-        Assert.AreEqual('equal', ReadCardPartOfCard(Pg, 216), 'OptValueZero');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueOptValue Expected = '''', Actual = ''0''', ReadCardPartOfCard(Pg, 217), 'OptValueBlank');
-        Assert.AreEqual('equal', ReadCardPartOfCard(Pg, 218), 'AtValueZero');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueAtValue Expected = '''', Actual = ''0''', ReadCardPartOfCard(Pg, 219), 'AtValueBlank');
-        Assert.AreEqual('equal', ReadCardPartOfCard(Pg, 220), 'StampValueZero');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueStampValue Expected = '''', Actual = ''0''', ReadCardPartOfCard(Pg, 221), 'StampValueBlank');
-        Assert.AreEqual('equal', ReadCardPartOfCard(Pg, 222), 'GuidValueZero');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueGuidValue Expected = '''', Actual = ''0''', ReadCardPartOfCard(Pg, 223), 'GuidValueBlank');
-        Assert.AreEqual('equal', ReadCardPartOfCard(Pg, 224), 'KindValueZero');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueKindValue Expected = '''', Actual = ''0''', ReadCardPartOfCard(Pg, 225), 'KindValueBlank');
-        Assert.AreEqual('equal', ReadCardPartOfCard(Pg, 226), 'SpanValueZero');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueSpanValue Expected = '''', Actual = ''0''', ReadCardPartOfCard(Pg, 227), 'SpanValueBlank');
-        Assert.AreEqual('equal', ReadCardPartOfCard(Pg, 228), 'WideCodeWordZero');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: WideCodeWord Expected = '''', Actual = ''0''', ReadCardPartOfCard(Pg, 229), 'WideCodeWordBlank');
-        Assert.AreEqual('equal', ReadCardPartOfCard(Pg, 230), 'WideIntValueZero');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: WideIntValue Expected = '''', Actual = ''0''', ReadCardPartOfCard(Pg, 231), 'WideIntValueBlank');
+        CheckCardPartOfCard(Pg, 194, 'TextWordZero|TextWordBlank|TextNumberZero|TextNumberBlank|CodeWordZero|CodeWordBlank|CodeNumberZero|CodeNumberBlank|IntValueZero|IntValueBlank|IntZeroZero|IntZeroBlank|DecValueZero|DecValueBlank|DecBigZero|DecBigBlank|BoolValueZero|BoolValueBlank|DayValueZero|DayValueBlank|BigValueZero|BigValueBlank|OptValueZero|OptValueBlank|AtValueZero|AtValueBlank|StampValueZero|StampValueBlank|GuidValueZero|GuidValueBlank|KindValueZero|KindValueBlank|SpanValueZero|SpanValueBlank|WideCodeWordZero|WideCodeWordBlank|WideIntValueZero|WideIntValueBlank',
+            'equal|error TestAssertEquals: AssertEquals for Field: CueTextWord Expected = '''', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueTextNumber Expected = '''', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueCodeWord Expected = '''', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueCodeNumber Expected = '''', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueIntValue Expected = '''', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueIntZero Expected = '''', Actual = ''0''|' +
+            'error TestAssertEquals: AssertEquals for Field: CueDecValue Expected = ''0'', Actual = ''0.00''|' +
+            'error TestAssertEquals: AssertEquals for Field: CueDecValue Expected = '''', Actual = ''0.00''|' +
+            'error TestAssertEquals: AssertEquals for Field: CueDecBig Expected = ''0'', Actual = ''0.00''|' +
+            'error TestAssertEquals: AssertEquals for Field: CueDecBig Expected = '''', Actual = ''0.00''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueBoolValue Expected = '''', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueDayValue Expected = '''', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueBigValue Expected = '''', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueOptValue Expected = '''', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueAtValue Expected = '''', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueStampValue Expected = '''', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueGuidValue Expected = '''', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueKindValue Expected = '''', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueSpanValue Expected = '''', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: WideCodeWord Expected = '''', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: WideIntValue Expected = '''', Actual = ''0''');
         Pg.Close();
     end;
 
@@ -3271,25 +3484,8 @@ codeunit 97782 "LT CTR Cue Typed Reads"
         Initialize(true);
         DeleteRow();
         Pg.OpenView();
-        Assert.AreEqual('0', ReadCardPartOfCard(Pg, 232), 'TextWordValue');
-        Assert.AreEqual('0', ReadCardPartOfCard(Pg, 233), 'TextNumberValue');
-        Assert.AreEqual('0', ReadCardPartOfCard(Pg, 234), 'CodeWordValue');
-        Assert.AreEqual('0', ReadCardPartOfCard(Pg, 235), 'CodeNumberValue');
-        Assert.AreEqual('0', ReadCardPartOfCard(Pg, 236), 'IntValueValue');
-        Assert.AreEqual('0', ReadCardPartOfCard(Pg, 237), 'IntZeroValue');
-        Assert.AreEqual('0', ReadCardPartOfCard(Pg, 238), 'DecValueValue');
-        Assert.AreEqual('0', ReadCardPartOfCard(Pg, 239), 'DecBigValue');
-        Assert.AreEqual('0', ReadCardPartOfCard(Pg, 240), 'BoolValueValue');
-        Assert.AreEqual('0', ReadCardPartOfCard(Pg, 241), 'DayValueValue');
-        Assert.AreEqual('0', ReadCardPartOfCard(Pg, 242), 'BigValueValue');
-        Assert.AreEqual('0', ReadCardPartOfCard(Pg, 243), 'OptValueValue');
-        Assert.AreEqual('0', ReadCardPartOfCard(Pg, 244), 'AtValueValue');
-        Assert.AreEqual('0', ReadCardPartOfCard(Pg, 245), 'StampValueValue');
-        Assert.AreEqual('0', ReadCardPartOfCard(Pg, 246), 'GuidValueValue');
-        Assert.AreEqual('0', ReadCardPartOfCard(Pg, 247), 'KindValueValue');
-        Assert.AreEqual('0', ReadCardPartOfCard(Pg, 248), 'SpanValueValue');
-        Assert.AreEqual('0', ReadCardPartOfCard(Pg, 249), 'WideCodeWordValue');
-        Assert.AreEqual('0', ReadCardPartOfCard(Pg, 250), 'WideIntValueValue');
+        CheckCardPartOfCard(Pg, 232, 'TextWordValue|TextNumberValue|CodeWordValue|CodeNumberValue|IntValueValue|IntZeroValue|DecValueValue|DecBigValue|BoolValueValue|DayValueValue|BigValueValue|OptValueValue|AtValueValue|StampValueValue|GuidValueValue|KindValueValue|SpanValueValue|WideCodeWordValue|WideIntValueValue',
+            '0');
         Pg.Close();
     end;
 
@@ -3302,25 +3498,64 @@ codeunit 97782 "LT CTR Cue Typed Reads"
         Initialize(true);
         DeleteRow();
         Pg.OpenView();
-        Assert.AreEqual('0', ReadCardPartOfCard(Pg, 251), 'TextWord');
-        Assert.AreEqual('0', ReadCardPartOfCard(Pg, 252), 'TextNumber');
-        Assert.AreEqual('0', ReadCardPartOfCard(Pg, 253), 'CodeWord');
-        Assert.AreEqual('0', ReadCardPartOfCard(Pg, 254), 'CodeNumber');
-        Assert.AreEqual('0', ReadCardPartOfCard(Pg, 255), 'IntValue');
-        Assert.AreEqual('0', ReadCardPartOfCard(Pg, 256), 'IntZero');
-        Assert.AreEqual('0', ReadCardPartOfCard(Pg, 257), 'DecValue');
-        Assert.AreEqual('0', ReadCardPartOfCard(Pg, 258), 'DecBig');
-        Assert.AreEqual('0', ReadCardPartOfCard(Pg, 259), 'BoolValue');
-        Assert.AreEqual('0', ReadCardPartOfCard(Pg, 260), 'DayValue');
-        Assert.AreEqual('0', ReadCardPartOfCard(Pg, 261), 'BigValue');
-        Assert.AreEqual('0', ReadCardPartOfCard(Pg, 262), 'OptValue');
-        Assert.AreEqual('0', ReadCardPartOfCard(Pg, 263), 'AtValue');
-        Assert.AreEqual('0', ReadCardPartOfCard(Pg, 264), 'StampValue');
-        Assert.AreEqual('0', ReadCardPartOfCard(Pg, 265), 'GuidValue');
-        Assert.AreEqual('0', ReadCardPartOfCard(Pg, 266), 'KindValue');
-        Assert.AreEqual('0', ReadCardPartOfCard(Pg, 267), 'SpanValue');
-        Assert.AreEqual('0', ReadCardPartOfCard(Pg, 268), 'WideCodeWord');
-        Assert.AreEqual('0', ReadCardPartOfCard(Pg, 269), 'WideIntValue');
+        CheckCardPartOfCard(Pg, 251, 'TextWord|TextNumber|CodeWord|CodeNumber|IntValue|IntZero|DecValue|DecBig|BoolValue|DayValue|BigValue|OptValue|AtValue|StampValue|GuidValue|KindValue|SpanValue|WideCodeWord|WideIntValue',
+            '0');
+        Pg.Close();
+    end;
+
+    // AsDecimal of each type with no row, on a CardPart shown by a Card (97735).
+    [Test]
+    procedure CardPartOfCard_NoRow_AsDecimal()
+    var
+        Pg: TestPage "LT GFI Cue Part Host";
+    begin
+        Initialize(true);
+        DeleteRow();
+        Pg.OpenView();
+        CheckCardPartOfCard(Pg, 270, 'TextWord|TextNumber|CodeWord|CodeNumber|IntValue|IntZero|DecValue|DecBig|BoolValue|DayValue|BigValue|OptValue|AtValue|StampValue|GuidValue|KindValue|SpanValue|WideCodeWord|WideIntValue',
+            '0');
+        Pg.Close();
+    end;
+
+    // AsBoolean of each type with no row, on a CardPart shown by a Card (97735).
+    [Test]
+    procedure CardPartOfCard_NoRow_AsBoolean()
+    var
+        Pg: TestPage "LT GFI Cue Part Host";
+    begin
+        Initialize(true);
+        DeleteRow();
+        Pg.OpenView();
+        CheckCardPartOfCard(Pg, 289, 'TextWord|TextNumber|CodeWord|CodeNumber|IntValue|IntZero|DecValue|DecBig|BoolValue|DayValue|BigValue|OptValue|AtValue|StampValue|GuidValue|KindValue|SpanValue|WideCodeWord|WideIntValue',
+            'error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.');
+        Pg.Close();
+    end;
+
+    // AsDate of each type with no row, on a CardPart shown by a Card (97735).
+    [Test]
+    procedure CardPartOfCard_NoRow_AsDate()
+    var
+        Pg: TestPage "LT GFI Cue Part Host";
+    begin
+        Initialize(true);
+        DeleteRow();
+        Pg.OpenView();
+        CheckCardPartOfCard(Pg, 308, 'TextWord|TextNumber|CodeWord|CodeNumber|IntValue|IntZero|DecValue|DecBig|BoolValue|DayValue|BigValue|OptValue|AtValue|StampValue|GuidValue|KindValue|SpanValue|WideCodeWord|WideIntValue',
+            '');
+        Pg.Close();
+    end;
+
+    // AsTime of each type with no row, on a CardPart shown by a Card (97735).
+    [Test]
+    procedure CardPartOfCard_NoRow_AsTime()
+    var
+        Pg: TestPage "LT GFI Cue Part Host";
+    begin
+        Initialize(true);
+        DeleteRow();
+        Pg.OpenView();
+        CheckCardPartOfCard(Pg, 327, 'TextWord|TextNumber|CodeWord|CodeNumber|IntValue|IntZero|DecValue|DecBig|BoolValue|DayValue|BigValue|OptValue|AtValue|StampValue|GuidValue|KindValue|SpanValue|WideCodeWord|WideIntValue',
+            '');
         Pg.Close();
     end;
 
@@ -3333,44 +3568,40 @@ codeunit 97782 "LT CTR Cue Typed Reads"
         Initialize(true);
         DeleteRow();
         Pg.OpenView();
-        Assert.AreEqual('equal', ReadCardPartOfCard(Pg, 270), 'TextWordZero');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueTextWord Expected = '''', Actual = ''0''', ReadCardPartOfCard(Pg, 271), 'TextWordBlank');
-        Assert.AreEqual('equal', ReadCardPartOfCard(Pg, 272), 'TextNumberZero');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueTextNumber Expected = '''', Actual = ''0''', ReadCardPartOfCard(Pg, 273), 'TextNumberBlank');
-        Assert.AreEqual('equal', ReadCardPartOfCard(Pg, 274), 'CodeWordZero');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueCodeWord Expected = '''', Actual = ''0''', ReadCardPartOfCard(Pg, 275), 'CodeWordBlank');
-        Assert.AreEqual('equal', ReadCardPartOfCard(Pg, 276), 'CodeNumberZero');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueCodeNumber Expected = '''', Actual = ''0''', ReadCardPartOfCard(Pg, 277), 'CodeNumberBlank');
-        Assert.AreEqual('equal', ReadCardPartOfCard(Pg, 278), 'IntValueZero');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueIntValue Expected = '''', Actual = ''0''', ReadCardPartOfCard(Pg, 279), 'IntValueBlank');
-        Assert.AreEqual('equal', ReadCardPartOfCard(Pg, 280), 'IntZeroZero');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueIntZero Expected = '''', Actual = ''0''', ReadCardPartOfCard(Pg, 281), 'IntZeroBlank');
-        Assert.AreEqual('equal', ReadCardPartOfCard(Pg, 282), 'DecValueZero');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueDecValue Expected = '''', Actual = ''0''', ReadCardPartOfCard(Pg, 283), 'DecValueBlank');
-        Assert.AreEqual('equal', ReadCardPartOfCard(Pg, 284), 'DecBigZero');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueDecBig Expected = '''', Actual = ''0''', ReadCardPartOfCard(Pg, 285), 'DecBigBlank');
-        Assert.AreEqual('equal', ReadCardPartOfCard(Pg, 286), 'BoolValueZero');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueBoolValue Expected = '''', Actual = ''0''', ReadCardPartOfCard(Pg, 287), 'BoolValueBlank');
-        Assert.AreEqual('equal', ReadCardPartOfCard(Pg, 288), 'DayValueZero');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueDayValue Expected = '''', Actual = ''0''', ReadCardPartOfCard(Pg, 289), 'DayValueBlank');
-        Assert.AreEqual('equal', ReadCardPartOfCard(Pg, 290), 'BigValueZero');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueBigValue Expected = '''', Actual = ''0''', ReadCardPartOfCard(Pg, 291), 'BigValueBlank');
-        Assert.AreEqual('equal', ReadCardPartOfCard(Pg, 292), 'OptValueZero');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueOptValue Expected = '''', Actual = ''0''', ReadCardPartOfCard(Pg, 293), 'OptValueBlank');
-        Assert.AreEqual('equal', ReadCardPartOfCard(Pg, 294), 'AtValueZero');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueAtValue Expected = '''', Actual = ''0''', ReadCardPartOfCard(Pg, 295), 'AtValueBlank');
-        Assert.AreEqual('equal', ReadCardPartOfCard(Pg, 296), 'StampValueZero');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueStampValue Expected = '''', Actual = ''0''', ReadCardPartOfCard(Pg, 297), 'StampValueBlank');
-        Assert.AreEqual('equal', ReadCardPartOfCard(Pg, 298), 'GuidValueZero');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueGuidValue Expected = '''', Actual = ''0''', ReadCardPartOfCard(Pg, 299), 'GuidValueBlank');
-        Assert.AreEqual('equal', ReadCardPartOfCard(Pg, 300), 'KindValueZero');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueKindValue Expected = '''', Actual = ''0''', ReadCardPartOfCard(Pg, 301), 'KindValueBlank');
-        Assert.AreEqual('equal', ReadCardPartOfCard(Pg, 302), 'SpanValueZero');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueSpanValue Expected = '''', Actual = ''0''', ReadCardPartOfCard(Pg, 303), 'SpanValueBlank');
-        Assert.AreEqual('equal', ReadCardPartOfCard(Pg, 304), 'WideCodeWordZero');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: WideCodeWord Expected = '''', Actual = ''0''', ReadCardPartOfCard(Pg, 305), 'WideCodeWordBlank');
-        Assert.AreEqual('equal', ReadCardPartOfCard(Pg, 306), 'WideIntValueZero');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: WideIntValue Expected = '''', Actual = ''0''', ReadCardPartOfCard(Pg, 307), 'WideIntValueBlank');
+        CheckCardPartOfCard(Pg, 346, 'TextWordZero|TextWordBlank|TextNumberZero|TextNumberBlank|CodeWordZero|CodeWordBlank|CodeNumberZero|CodeNumberBlank|IntValueZero|IntValueBlank|IntZeroZero|IntZeroBlank|DecValueZero|DecValueBlank|DecBigZero|DecBigBlank|BoolValueZero|BoolValueBlank|DayValueZero|DayValueBlank|BigValueZero|BigValueBlank|OptValueZero|OptValueBlank|AtValueZero|AtValueBlank|StampValueZero|StampValueBlank|GuidValueZero|GuidValueBlank|KindValueZero|KindValueBlank|SpanValueZero|SpanValueBlank|WideCodeWordZero|WideCodeWordBlank|WideIntValueZero|WideIntValueBlank',
+            'equal|error TestAssertEquals: AssertEquals for Field: CueTextWord Expected = '''', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueTextNumber Expected = '''', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueCodeWord Expected = '''', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueCodeNumber Expected = '''', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueIntValue Expected = '''', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueIntZero Expected = '''', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueDecValue Expected = '''', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueDecBig Expected = '''', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueBoolValue Expected = '''', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueDayValue Expected = '''', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueBigValue Expected = '''', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueOptValue Expected = '''', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueAtValue Expected = '''', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueStampValue Expected = '''', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueGuidValue Expected = '''', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueKindValue Expected = '''', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueSpanValue Expected = '''', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: WideCodeWord Expected = '''', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: WideIntValue Expected = '''', Actual = ''0''');
+        Pg.Close();
+    end;
+
+    // AssertEquals of the number 0 on a Text and a Code and of '0.00' on a Decimal with no row, on a CardPart shown by a Card (97735).
+    [Test]
+    procedure CardPartOfCard_NoRow_AssertEquals_Number()
+    var
+        Pg: TestPage "LT GFI Cue Part Host";
+    begin
+        Initialize(true);
+        DeleteRow();
+        Pg.OpenView();
+        CheckCardPartOfCard(Pg, 384, 'TextWord|CodeWord|DecValueText',
+            'equal|equal|error TestAssertEquals: AssertEquals for Field: CueDecValue Expected = ''0.00'', Actual = ''0''');
         Pg.Close();
     end;
 
@@ -3382,23 +3613,8 @@ codeunit 97782 "LT CTR Cue Typed Reads"
     begin
         Initialize(true);
         Pg.OpenView();
-        Assert.AreEqual('0', ReadWideCard(Pg, 1), 'TextWord');
-        Assert.AreEqual('0', ReadWideCard(Pg, 2), 'TextNumber');
-        Assert.AreEqual('0', ReadWideCard(Pg, 3), 'CodeWord');
-        Assert.AreEqual('0', ReadWideCard(Pg, 4), 'CodeNumber');
-        Assert.AreEqual('5', ReadWideCard(Pg, 5), 'IntValue');
-        Assert.AreEqual('0', ReadWideCard(Pg, 6), 'IntZero');
-        Assert.AreEqual('2', ReadWideCard(Pg, 7), 'DecValue');
-        Assert.AreEqual('1234', ReadWideCard(Pg, 8), 'DecBig');
-        Assert.AreEqual('0', ReadWideCard(Pg, 9), 'BoolValue');
-        Assert.AreEqual('0', ReadWideCard(Pg, 10), 'DayValue');
-        Assert.AreEqual('0', ReadWideCard(Pg, 11), 'BigValue');
-        Assert.AreEqual('1', ReadWideCard(Pg, 12), 'OptValue');
-        Assert.AreEqual('0', ReadWideCard(Pg, 13), 'AtValue');
-        Assert.AreEqual('0', ReadWideCard(Pg, 14), 'StampValue');
-        Assert.AreEqual('0', ReadWideCard(Pg, 15), 'GuidValue');
-        Assert.AreEqual('1', ReadWideCard(Pg, 16), 'KindValue');
-        Assert.AreEqual('0', ReadWideCard(Pg, 17), 'SpanValue');
+        CheckWideCard(Pg, 1, 'TextWord|TextNumber|CodeWord|CodeNumber|IntValue|IntZero|DecValue|DecBig|BoolValue|DayValue|BigValue|OptValue|AtValue|StampValue|GuidValue|KindValue|SpanValue',
+            '0|0|0|0|5|0|2|1234|0|0|0|1|0|0|0|1|0');
         Pg.Close();
     end;
 
@@ -3410,23 +3626,8 @@ codeunit 97782 "LT CTR Cue Typed Reads"
     begin
         Initialize(true);
         Pg.OpenView();
-        Assert.AreEqual('0', ReadWideCard(Pg, 18), 'TextWord');
-        Assert.AreEqual('0', ReadWideCard(Pg, 19), 'TextNumber');
-        Assert.AreEqual('0', ReadWideCard(Pg, 20), 'CodeWord');
-        Assert.AreEqual('0', ReadWideCard(Pg, 21), 'CodeNumber');
-        Assert.AreEqual('5', ReadWideCard(Pg, 22), 'IntValue');
-        Assert.AreEqual('0', ReadWideCard(Pg, 23), 'IntZero');
-        Assert.AreEqual('1.5', ReadWideCard(Pg, 24), 'DecValue');
-        Assert.AreEqual('1234.5', ReadWideCard(Pg, 25), 'DecBig');
-        Assert.AreEqual('0', ReadWideCard(Pg, 26), 'BoolValue');
-        Assert.AreEqual('0', ReadWideCard(Pg, 27), 'DayValue');
-        Assert.AreEqual('0', ReadWideCard(Pg, 28), 'BigValue');
-        Assert.AreEqual('1', ReadWideCard(Pg, 29), 'OptValue');
-        Assert.AreEqual('0', ReadWideCard(Pg, 30), 'AtValue');
-        Assert.AreEqual('0', ReadWideCard(Pg, 31), 'StampValue');
-        Assert.AreEqual('0', ReadWideCard(Pg, 32), 'GuidValue');
-        Assert.AreEqual('1', ReadWideCard(Pg, 33), 'KindValue');
-        Assert.AreEqual('0', ReadWideCard(Pg, 34), 'SpanValue');
+        CheckWideCard(Pg, 18, 'TextWord|TextNumber|CodeWord|CodeNumber|IntValue|IntZero|DecValue|DecBig|BoolValue|DayValue|BigValue|OptValue|AtValue|StampValue|GuidValue|KindValue|SpanValue',
+            '0|0|0|0|5|0|1.5|1234.5|0|0|0|1|0|0|0|1|0');
         Pg.Close();
     end;
 
@@ -3438,23 +3639,24 @@ codeunit 97782 "LT CTR Cue Typed Reads"
     begin
         Initialize(true);
         Pg.OpenView();
-        Assert.AreEqual('error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.', ReadWideCard(Pg, 35), 'TextWord');
-        Assert.AreEqual('error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.', ReadWideCard(Pg, 36), 'TextNumber');
-        Assert.AreEqual('error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.', ReadWideCard(Pg, 37), 'CodeWord');
-        Assert.AreEqual('error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.', ReadWideCard(Pg, 38), 'CodeNumber');
-        Assert.AreEqual('error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.', ReadWideCard(Pg, 39), 'IntValue');
-        Assert.AreEqual('error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.', ReadWideCard(Pg, 40), 'IntZero');
-        Assert.AreEqual('error Argument: Invalid Conversion. Source: Decimal, Destination: NavBoolean.', ReadWideCard(Pg, 41), 'DecValue');
-        Assert.AreEqual('error Argument: Invalid Conversion. Source: Decimal, Destination: NavBoolean.', ReadWideCard(Pg, 42), 'DecBig');
-        Assert.AreEqual('error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.', ReadWideCard(Pg, 43), 'BoolValue');
-        Assert.AreEqual('error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.', ReadWideCard(Pg, 44), 'DayValue');
-        Assert.AreEqual('error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.', ReadWideCard(Pg, 45), 'BigValue');
-        Assert.AreEqual('error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.', ReadWideCard(Pg, 46), 'OptValue');
-        Assert.AreEqual('error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.', ReadWideCard(Pg, 47), 'AtValue');
-        Assert.AreEqual('error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.', ReadWideCard(Pg, 48), 'StampValue');
-        Assert.AreEqual('error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.', ReadWideCard(Pg, 49), 'GuidValue');
-        Assert.AreEqual('error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.', ReadWideCard(Pg, 50), 'KindValue');
-        Assert.AreEqual('error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.', ReadWideCard(Pg, 51), 'SpanValue');
+        CheckWideCard(Pg, 35, 'TextWord|TextNumber|CodeWord|CodeNumber|IntValue|IntZero|DecValue|DecBig|BoolValue|DayValue|BigValue|OptValue|AtValue|StampValue|GuidValue|KindValue|SpanValue',
+            'error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.|' +
+            'error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.|' +
+            'error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.|' +
+            'error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.|' +
+            'error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.|' +
+            'error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.|' +
+            'error Argument: Invalid Conversion. Source: Decimal, Destination: NavBoolean.|' +
+            'error Argument: Invalid Conversion. Source: Decimal, Destination: NavBoolean.|' +
+            'error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.|' +
+            'error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.|' +
+            'error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.|' +
+            'error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.|' +
+            'error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.|' +
+            'error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.|' +
+            'error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.|' +
+            'error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.|' +
+            'error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.');
         Pg.Close();
     end;
 
@@ -3466,17 +3668,8 @@ codeunit 97782 "LT CTR Cue Typed Reads"
     begin
         Initialize(true);
         Pg.OpenView();
-        Assert.AreEqual('', ReadWideCard(Pg, 52), 'TextWord');
-        Assert.AreEqual('', ReadWideCard(Pg, 53), 'TextNumber');
-        Assert.AreEqual('', ReadWideCard(Pg, 54), 'CodeWord');
-        Assert.AreEqual('', ReadWideCard(Pg, 55), 'CodeNumber');
-        Assert.AreEqual('', ReadWideCard(Pg, 56), 'BoolValue');
-        Assert.AreEqual('', ReadWideCard(Pg, 57), 'DayValue');
-        Assert.AreEqual('', ReadWideCard(Pg, 58), 'BigValue');
-        Assert.AreEqual('', ReadWideCard(Pg, 59), 'AtValue');
-        Assert.AreEqual('', ReadWideCard(Pg, 60), 'StampValue');
-        Assert.AreEqual('', ReadWideCard(Pg, 61), 'GuidValue');
-        Assert.AreEqual('', ReadWideCard(Pg, 62), 'SpanValue');
+        CheckWideCard(Pg, 52, 'TextWord|TextNumber|CodeWord|CodeNumber|BoolValue|DayValue|BigValue|AtValue|StampValue|GuidValue|SpanValue',
+            '');
         Pg.Close();
     end;
 
@@ -3488,12 +3681,9 @@ codeunit 97782 "LT CTR Cue Typed Reads"
     begin
         Initialize(true);
         Pg.OpenView();
-        Assert.AreEqual('error DateInvalid: The date is not valid.', ReadWideCard(Pg, 63), 'IntValue');
-        Assert.AreEqual('', ReadWideCard(Pg, 64), 'IntZero');
-        Assert.AreEqual('error Argument: Invalid Conversion. Source: Decimal, Destination: NavDate.', ReadWideCard(Pg, 65), 'DecValue');
-        Assert.AreEqual('error Argument: Invalid Conversion. Source: Decimal, Destination: NavDate.', ReadWideCard(Pg, 66), 'DecBig');
-        Assert.AreEqual('0001-01-02', ReadWideCard(Pg, 67), 'OptValue');
-        Assert.AreEqual('0001-01-02', ReadWideCard(Pg, 68), 'KindValue');
+        CheckWideCard(Pg, 63, 'IntValue|IntZero|DecValue|DecBig|OptValue|KindValue',
+            'error DateInvalid: The date is not valid.||error Argument: Invalid Conversion. Source: Decimal, Destination: NavDate.|' +
+            'error Argument: Invalid Conversion. Source: Decimal, Destination: NavDate.|0001-01-02|0001-01-02');
         Pg.Close();
     end;
 
@@ -3505,23 +3695,8 @@ codeunit 97782 "LT CTR Cue Typed Reads"
     begin
         Initialize(true);
         Pg.OpenView();
-        Assert.AreEqual('0', ReadWideCard(Pg, 69), 'TextWord');
-        Assert.AreEqual('0', ReadWideCard(Pg, 70), 'TextNumber');
-        Assert.AreEqual('0', ReadWideCard(Pg, 71), 'CodeWord');
-        Assert.AreEqual('0', ReadWideCard(Pg, 72), 'CodeNumber');
-        Assert.AreEqual('5', ReadWideCard(Pg, 73), 'IntValue');
-        Assert.AreEqual('0', ReadWideCard(Pg, 74), 'IntZero');
-        Assert.AreEqual('1.50', ReadWideCard(Pg, 75), 'DecValue');
-        Assert.AreEqual('1,234.50', ReadWideCard(Pg, 76), 'DecBig');
-        Assert.AreEqual('0', ReadWideCard(Pg, 77), 'BoolValue');
-        Assert.AreEqual('0', ReadWideCard(Pg, 78), 'DayValue');
-        Assert.AreEqual('0', ReadWideCard(Pg, 79), 'BigValue');
-        Assert.AreEqual('1', ReadWideCard(Pg, 80), 'OptValue');
-        Assert.AreEqual('0', ReadWideCard(Pg, 81), 'AtValue');
-        Assert.AreEqual('0', ReadWideCard(Pg, 82), 'StampValue');
-        Assert.AreEqual('0', ReadWideCard(Pg, 83), 'GuidValue');
-        Assert.AreEqual('1', ReadWideCard(Pg, 84), 'KindValue');
-        Assert.AreEqual('0', ReadWideCard(Pg, 85), 'SpanValue');
+        CheckWideCard(Pg, 69, 'TextWord|TextNumber|CodeWord|CodeNumber|IntValue|IntZero|DecValue|DecBig|BoolValue|DayValue|BigValue|OptValue|AtValue|StampValue|GuidValue|KindValue|SpanValue',
+            '0|0|0|0|5|0|1.50|1,234.50|0|0|0|1|0|0|0|1|0');
         Pg.Close();
     end;
 
@@ -3533,17 +3708,8 @@ codeunit 97782 "LT CTR Cue Typed Reads"
     begin
         Initialize(true);
         Pg.OpenView();
-        Assert.AreEqual('equal', ReadWideCard(Pg, 86), 'TextWord_zero');
-        Assert.AreEqual('equal', ReadWideCard(Pg, 87), 'TextNumber_zero');
-        Assert.AreEqual('equal', ReadWideCard(Pg, 88), 'CodeWord_zero');
-        Assert.AreEqual('equal', ReadWideCard(Pg, 89), 'CodeNumber_zero');
-        Assert.AreEqual('equal', ReadWideCard(Pg, 90), 'BoolValue_zero');
-        Assert.AreEqual('equal', ReadWideCard(Pg, 91), 'DayValue_zero');
-        Assert.AreEqual('equal', ReadWideCard(Pg, 92), 'BigValue_zero');
-        Assert.AreEqual('equal', ReadWideCard(Pg, 93), 'AtValue_zero');
-        Assert.AreEqual('equal', ReadWideCard(Pg, 94), 'StampValue_zero');
-        Assert.AreEqual('equal', ReadWideCard(Pg, 95), 'GuidValue_zero');
-        Assert.AreEqual('equal', ReadWideCard(Pg, 96), 'SpanValue_zero');
+        CheckWideCard(Pg, 86, 'TextWord_zero|TextNumber_zero|CodeWord_zero|CodeNumber_zero|BoolValue_zero|DayValue_zero|BigValue_zero|AtValue_zero|StampValue_zero|GuidValue_zero|SpanValue_zero',
+            'equal');
         Pg.Close();
     end;
 
@@ -3555,17 +3721,12 @@ codeunit 97782 "LT CTR Cue Typed Reads"
     begin
         Initialize(true);
         Pg.OpenView();
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueTextWord Expected = ''Alpha'', Actual = ''0''', ReadWideCard(Pg, 97), 'TextWord_stored');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueTextNumber Expected = ''42'', Actual = ''0''', ReadWideCard(Pg, 98), 'TextNumber_stored');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueCodeWord Expected = ''R1'', Actual = ''0''', ReadWideCard(Pg, 99), 'CodeWord_stored');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueCodeNumber Expected = ''7'', Actual = ''0''', ReadWideCard(Pg, 100), 'CodeNumber_stored');
-        Assert.AreEqual('equal', ReadWideCard(Pg, 101), 'IntValue_stored');
-        Assert.AreEqual('equal', ReadWideCard(Pg, 102), 'IntZero_stored');
-        Assert.AreEqual('equal', ReadWideCard(Pg, 103), 'DecValue_stored');
-        Assert.AreEqual('equal', ReadWideCard(Pg, 104), 'DecBig_stored');
-        Assert.AreEqual('equal', ReadWideCard(Pg, 105), 'OptValue_stored');
-        Assert.AreEqual('equal', ReadWideCard(Pg, 106), 'KindValue_stored');
-        Assert.AreEqual('equal', ReadWideCard(Pg, 107), 'KindValue_ordinal');
+        CheckWideCard(Pg, 97, 'TextWord_stored|TextNumber_stored|CodeWord_stored|CodeNumber_stored|IntValue_stored|IntZero_stored|DecValue_stored|DecBig_stored|OptValue_stored|KindValue_stored|KindValue_ordinal',
+            'error TestAssertEquals: AssertEquals for Field: CueTextWord Expected = ''Alpha'', Actual = ''0''|' +
+            'error TestAssertEquals: AssertEquals for Field: CueTextNumber Expected = ''42'', Actual = ''0''|' +
+            'error TestAssertEquals: AssertEquals for Field: CueCodeWord Expected = ''R1'', Actual = ''0''|' +
+            'error TestAssertEquals: AssertEquals for Field: CueCodeNumber Expected = ''7'', Actual = ''0''|equal|equal|equal|equal|equal|equal|' +
+            'equal');
         Pg.Close();
     end;
 
@@ -3577,36 +3738,28 @@ codeunit 97782 "LT CTR Cue Typed Reads"
     begin
         Initialize(true);
         Pg.OpenView();
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueTextWord Expected = '''', Actual = ''0''', ReadWideCard(Pg, 108), 'TextWord_blank');
-        Assert.AreEqual('equal', ReadWideCard(Pg, 109), 'TextWord_int');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueTextNumber Expected = ''42'', Actual = ''0''', ReadWideCard(Pg, 110), 'TextNumber_int');
-        Assert.AreEqual('equal', ReadWideCard(Pg, 111), 'CodeWord_int');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueCodeNumber Expected = ''7'', Actual = ''0''', ReadWideCard(Pg, 112), 'CodeNumber_int');
-        Assert.AreEqual('equal', ReadWideCard(Pg, 113), 'IntValue_text');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueIntValue Expected = ''6'', Actual = ''5''', ReadWideCard(Pg, 114), 'IntValue_other');
-        Assert.AreEqual('equal', ReadWideCard(Pg, 115), 'IntValue_decimal');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueIntValue Expected = ''6'', Actual = ''5''', ReadWideCard(Pg, 116), 'IntValue_textother');
-        Assert.AreEqual('equal', ReadWideCard(Pg, 117), 'IntZero_text');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueIntZero Expected = '''', Actual = ''0''', ReadWideCard(Pg, 118), 'IntZero_blank');
-        Assert.AreEqual('equal', ReadWideCard(Pg, 119), 'DecValue_text');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueDecValue Expected = ''1.5'', Actual = ''1.50''', ReadWideCard(Pg, 120), 'DecValue_short');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueDecValue Expected = ''2.00'', Actual = ''1.50''', ReadWideCard(Pg, 121), 'DecValue_other');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueDecValue Expected = ''1.00'', Actual = ''1.50''', ReadWideCard(Pg, 122), 'DecValue_int');
-        Assert.AreEqual('equal', ReadWideCard(Pg, 123), 'DecBig_text');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueDecBig Expected = ''1234.5'', Actual = ''1,234.50''', ReadWideCard(Pg, 124), 'DecBig_plain');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueBoolValue Expected = ''Yes'', Actual = ''0''', ReadWideCard(Pg, 125), 'BoolValue_text');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueDayValue Expected = ''03/03/26'', Actual = ''0''', ReadWideCard(Pg, 126), 'DayValue_text');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueBigValue Expected = ''77'', Actual = ''0''', ReadWideCard(Pg, 127), 'BigValue_text');
-        Assert.AreEqual('equal', ReadWideCard(Pg, 128), 'OptValue_text');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueOptValue Expected = ''Beta'', Actual = ''1''', ReadWideCard(Pg, 129), 'OptValue_name');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueOptValue Expected = ''2'', Actual = ''1''', ReadWideCard(Pg, 130), 'OptValue_other');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueAtValue Expected = ''10:30:00 AM'', Actual = ''0''', ReadWideCard(Pg, 131), 'AtValue_text');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueStampValue Expected = ''03/03/26 10:30 AM'', Actual = ''0''', ReadWideCard(Pg, 132), 'StampValue_text');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueGuidValue Expected = ''{0F2E7C52-6E0B-4F51-9C3A-1B2C3D4E5F60}'', Actual = ''0''', ReadWideCard(Pg, 133), 'GuidValue_text');
-        Assert.AreEqual('equal', ReadWideCard(Pg, 134), 'KindValue_text');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueKindValue Expected = ''Beta'', Actual = ''1''', ReadWideCard(Pg, 135), 'KindValue_name');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueKindValue Expected = ''2'', Actual = ''1''', ReadWideCard(Pg, 136), 'KindValue_other');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueSpanValue Expected = ''1 minute 30 seconds'', Actual = ''0''', ReadWideCard(Pg, 137), 'SpanValue_text');
+        CheckWideCard(Pg, 108, 'TextWord_blank|TextWord_int|TextNumber_int|CodeWord_int|CodeNumber_int|IntValue_text|IntValue_other|IntValue_decimal|IntValue_textother|IntZero_text|IntZero_blank|DecValue_text|DecValue_short|DecValue_other|DecValue_int|DecBig_text|DecBig_plain|BoolValue_text|DayValue_text|BigValue_text|OptValue_text|OptValue_name|OptValue_other|AtValue_text|StampValue_text|GuidValue_text|KindValue_text|KindValue_name|KindValue_other|SpanValue_text',
+            'error TestAssertEquals: AssertEquals for Field: CueTextWord Expected = '''', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueTextNumber Expected = ''42'', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueCodeNumber Expected = ''7'', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueIntValue Expected = ''6'', Actual = ''5''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueIntValue Expected = ''6'', Actual = ''5''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueIntZero Expected = '''', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueDecValue Expected = ''1.5'', Actual = ''1.50''|' +
+            'error TestAssertEquals: AssertEquals for Field: CueDecValue Expected = ''2.00'', Actual = ''1.50''|' +
+            'error TestAssertEquals: AssertEquals for Field: CueDecValue Expected = ''1.00'', Actual = ''1.50''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueDecBig Expected = ''1234.5'', Actual = ''1,234.50''|' +
+            'error TestAssertEquals: AssertEquals for Field: CueBoolValue Expected = ''Yes'', Actual = ''0''|' +
+            'error TestAssertEquals: AssertEquals for Field: CueDayValue Expected = ''03/03/26'', Actual = ''0''|' +
+            'error TestAssertEquals: AssertEquals for Field: CueBigValue Expected = ''77'', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueOptValue Expected = ''Beta'', Actual = ''1''|' +
+            'error TestAssertEquals: AssertEquals for Field: CueOptValue Expected = ''2'', Actual = ''1''|' +
+            'error TestAssertEquals: AssertEquals for Field: CueAtValue Expected = ''10:30:00 AM'', Actual = ''0''|' +
+            'error TestAssertEquals: AssertEquals for Field: CueStampValue Expected = ''03/03/26 10:30 AM'', Actual = ''0''|' +
+            'error TestAssertEquals: AssertEquals for Field: CueGuidValue Expected = ''{0F2E7C52-6E0B-4F51-9C3A-1B2C3D4E5F60}'', Actual = ''0''|' +
+            'equal|error TestAssertEquals: AssertEquals for Field: CueKindValue Expected = ''Beta'', Actual = ''1''|' +
+            'error TestAssertEquals: AssertEquals for Field: CueKindValue Expected = ''2'', Actual = ''1''|' +
+            'error TestAssertEquals: AssertEquals for Field: CueSpanValue Expected = ''1 minute 30 seconds'', Actual = ''0''');
         Pg.Close();
     end;
 
@@ -3619,12 +3772,9 @@ codeunit 97782 "LT CTR Cue Typed Reads"
         Initialize(true);
         StoreLongIntegers();
         Pg.OpenView();
-        Assert.AreEqual('1000', ReadWideCard(Pg, 138), 'IntValueAsInteger');
-        Assert.AreEqual('1000', ReadWideCard(Pg, 139), 'IntValueAsDecimal');
-        Assert.AreEqual('error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.', ReadWideCard(Pg, 140), 'IntValueAsBoolean');
-        Assert.AreEqual('-100', ReadWideCard(Pg, 141), 'IntZeroAsInteger');
-        Assert.AreEqual('-100', ReadWideCard(Pg, 142), 'IntZeroAsDecimal');
-        Assert.AreEqual('error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.', ReadWideCard(Pg, 143), 'IntZeroAsBoolean');
+        CheckWideCard(Pg, 138, 'IntValueAsInteger|IntValueAsDecimal|IntValueAsBoolean|IntZeroAsInteger|IntZeroAsDecimal|IntZeroAsBoolean',
+            '1000|1000|error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.|-100|-100|' +
+            'error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.');
         Pg.Close();
     end;
 
@@ -3637,8 +3787,8 @@ codeunit 97782 "LT CTR Cue Typed Reads"
         Initialize(true);
         StoreLongIntegers();
         Pg.OpenView();
-        Assert.AreEqual('0001-05-14', ReadWideCard(Pg, 144), 'IntValue');
-        Assert.AreEqual('error DateInvalid: The date is not valid.', ReadWideCard(Pg, 145), 'IntZero');
+        CheckWideCard(Pg, 144, 'IntValue|IntZero',
+            '0001-05-14|error DateInvalid: The date is not valid.');
         Pg.Close();
     end;
 
@@ -3651,12 +3801,11 @@ codeunit 97782 "LT CTR Cue Typed Reads"
         Initialize(true);
         StoreLongIntegers();
         Pg.OpenView();
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueIntValue Expected = ''1000'', Actual = ''999+''', ReadWideCard(Pg, 146), 'IntValueStored');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueIntValue Expected = ''1000'', Actual = ''999+''', ReadWideCard(Pg, 147), 'IntValueStoredText');
-        Assert.AreEqual('equal', ReadWideCard(Pg, 148), 'IntValueShown');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueIntZero Expected = ''-100'', Actual = ''999+''', ReadWideCard(Pg, 149), 'IntZeroStored');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueIntZero Expected = ''-100'', Actual = ''999+''', ReadWideCard(Pg, 150), 'IntZeroStoredText');
-        Assert.AreEqual('equal', ReadWideCard(Pg, 151), 'IntZeroShown');
+        CheckWideCard(Pg, 146, 'IntValueStored|IntValueStoredText|IntValueShown|IntZeroStored|IntZeroStoredText|IntZeroShown',
+            'error TestAssertEquals: AssertEquals for Field: CueIntValue Expected = ''1000'', Actual = ''999+''|' +
+            'error TestAssertEquals: AssertEquals for Field: CueIntValue Expected = ''1000'', Actual = ''999+''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueIntZero Expected = ''-100'', Actual = ''999+''|' +
+            'error TestAssertEquals: AssertEquals for Field: CueIntZero Expected = ''-100'', Actual = ''999+''|equal');
         Pg.Close();
     end;
 
@@ -3668,23 +3817,8 @@ codeunit 97782 "LT CTR Cue Typed Reads"
     begin
         Initialize(false);
         Pg.OpenView();
-        Assert.AreEqual('0', ReadWideCard(Pg, 152), 'TextWordValue');
-        Assert.AreEqual('0', ReadWideCard(Pg, 153), 'TextNumberValue');
-        Assert.AreEqual('0', ReadWideCard(Pg, 154), 'CodeWordValue');
-        Assert.AreEqual('0', ReadWideCard(Pg, 155), 'CodeNumberValue');
-        Assert.AreEqual('0', ReadWideCard(Pg, 156), 'IntValueValue');
-        Assert.AreEqual('0', ReadWideCard(Pg, 157), 'IntZeroValue');
-        Assert.AreEqual('0.00', ReadWideCard(Pg, 158), 'DecValueValue');
-        Assert.AreEqual('0.00', ReadWideCard(Pg, 159), 'DecBigValue');
-        Assert.AreEqual('0', ReadWideCard(Pg, 160), 'BoolValueValue');
-        Assert.AreEqual('0', ReadWideCard(Pg, 161), 'DayValueValue');
-        Assert.AreEqual('0', ReadWideCard(Pg, 162), 'BigValueValue');
-        Assert.AreEqual('0', ReadWideCard(Pg, 163), 'OptValueValue');
-        Assert.AreEqual('0', ReadWideCard(Pg, 164), 'AtValueValue');
-        Assert.AreEqual('0', ReadWideCard(Pg, 165), 'StampValueValue');
-        Assert.AreEqual('0', ReadWideCard(Pg, 166), 'GuidValueValue');
-        Assert.AreEqual('0', ReadWideCard(Pg, 167), 'KindValueValue');
-        Assert.AreEqual('0', ReadWideCard(Pg, 168), 'SpanValueValue');
+        CheckWideCard(Pg, 152, 'TextWordValue|TextNumberValue|CodeWordValue|CodeNumberValue|IntValueValue|IntZeroValue|DecValueValue|DecBigValue|BoolValueValue|DayValueValue|BigValueValue|OptValueValue|AtValueValue|StampValueValue|GuidValueValue|KindValueValue|SpanValueValue',
+            '0|0|0|0|0|0|0.00|0.00|0|0|0|0|0|0|0|0|0');
         Pg.Close();
     end;
 
@@ -3696,23 +3830,8 @@ codeunit 97782 "LT CTR Cue Typed Reads"
     begin
         Initialize(false);
         Pg.OpenView();
-        Assert.AreEqual('0', ReadWideCard(Pg, 169), 'TextWord');
-        Assert.AreEqual('0', ReadWideCard(Pg, 170), 'TextNumber');
-        Assert.AreEqual('0', ReadWideCard(Pg, 171), 'CodeWord');
-        Assert.AreEqual('0', ReadWideCard(Pg, 172), 'CodeNumber');
-        Assert.AreEqual('0', ReadWideCard(Pg, 173), 'IntValue');
-        Assert.AreEqual('0', ReadWideCard(Pg, 174), 'IntZero');
-        Assert.AreEqual('0', ReadWideCard(Pg, 175), 'DecValue');
-        Assert.AreEqual('0', ReadWideCard(Pg, 176), 'DecBig');
-        Assert.AreEqual('0', ReadWideCard(Pg, 177), 'BoolValue');
-        Assert.AreEqual('0', ReadWideCard(Pg, 178), 'DayValue');
-        Assert.AreEqual('0', ReadWideCard(Pg, 179), 'BigValue');
-        Assert.AreEqual('0', ReadWideCard(Pg, 180), 'OptValue');
-        Assert.AreEqual('0', ReadWideCard(Pg, 181), 'AtValue');
-        Assert.AreEqual('0', ReadWideCard(Pg, 182), 'StampValue');
-        Assert.AreEqual('0', ReadWideCard(Pg, 183), 'GuidValue');
-        Assert.AreEqual('0', ReadWideCard(Pg, 184), 'KindValue');
-        Assert.AreEqual('0', ReadWideCard(Pg, 185), 'SpanValue');
+        CheckWideCard(Pg, 169, 'TextWord|TextNumber|CodeWord|CodeNumber|IntValue|IntZero|DecValue|DecBig|BoolValue|DayValue|BigValue|OptValue|AtValue|StampValue|GuidValue|KindValue|SpanValue',
+            '0');
         Pg.Close();
     end;
 
@@ -3724,40 +3843,26 @@ codeunit 97782 "LT CTR Cue Typed Reads"
     begin
         Initialize(false);
         Pg.OpenView();
-        Assert.AreEqual('equal', ReadWideCard(Pg, 186), 'TextWordZero');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueTextWord Expected = '''', Actual = ''0''', ReadWideCard(Pg, 187), 'TextWordBlank');
-        Assert.AreEqual('equal', ReadWideCard(Pg, 188), 'TextNumberZero');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueTextNumber Expected = '''', Actual = ''0''', ReadWideCard(Pg, 189), 'TextNumberBlank');
-        Assert.AreEqual('equal', ReadWideCard(Pg, 190), 'CodeWordZero');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueCodeWord Expected = '''', Actual = ''0''', ReadWideCard(Pg, 191), 'CodeWordBlank');
-        Assert.AreEqual('equal', ReadWideCard(Pg, 192), 'CodeNumberZero');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueCodeNumber Expected = '''', Actual = ''0''', ReadWideCard(Pg, 193), 'CodeNumberBlank');
-        Assert.AreEqual('equal', ReadWideCard(Pg, 194), 'IntValueZero');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueIntValue Expected = '''', Actual = ''0''', ReadWideCard(Pg, 195), 'IntValueBlank');
-        Assert.AreEqual('equal', ReadWideCard(Pg, 196), 'IntZeroZero');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueIntZero Expected = '''', Actual = ''0''', ReadWideCard(Pg, 197), 'IntZeroBlank');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueDecValue Expected = ''0'', Actual = ''0.00''', ReadWideCard(Pg, 198), 'DecValueZero');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueDecValue Expected = '''', Actual = ''0.00''', ReadWideCard(Pg, 199), 'DecValueBlank');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueDecBig Expected = ''0'', Actual = ''0.00''', ReadWideCard(Pg, 200), 'DecBigZero');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueDecBig Expected = '''', Actual = ''0.00''', ReadWideCard(Pg, 201), 'DecBigBlank');
-        Assert.AreEqual('equal', ReadWideCard(Pg, 202), 'BoolValueZero');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueBoolValue Expected = '''', Actual = ''0''', ReadWideCard(Pg, 203), 'BoolValueBlank');
-        Assert.AreEqual('equal', ReadWideCard(Pg, 204), 'DayValueZero');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueDayValue Expected = '''', Actual = ''0''', ReadWideCard(Pg, 205), 'DayValueBlank');
-        Assert.AreEqual('equal', ReadWideCard(Pg, 206), 'BigValueZero');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueBigValue Expected = '''', Actual = ''0''', ReadWideCard(Pg, 207), 'BigValueBlank');
-        Assert.AreEqual('equal', ReadWideCard(Pg, 208), 'OptValueZero');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueOptValue Expected = '''', Actual = ''0''', ReadWideCard(Pg, 209), 'OptValueBlank');
-        Assert.AreEqual('equal', ReadWideCard(Pg, 210), 'AtValueZero');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueAtValue Expected = '''', Actual = ''0''', ReadWideCard(Pg, 211), 'AtValueBlank');
-        Assert.AreEqual('equal', ReadWideCard(Pg, 212), 'StampValueZero');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueStampValue Expected = '''', Actual = ''0''', ReadWideCard(Pg, 213), 'StampValueBlank');
-        Assert.AreEqual('equal', ReadWideCard(Pg, 214), 'GuidValueZero');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueGuidValue Expected = '''', Actual = ''0''', ReadWideCard(Pg, 215), 'GuidValueBlank');
-        Assert.AreEqual('equal', ReadWideCard(Pg, 216), 'KindValueZero');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueKindValue Expected = '''', Actual = ''0''', ReadWideCard(Pg, 217), 'KindValueBlank');
-        Assert.AreEqual('equal', ReadWideCard(Pg, 218), 'SpanValueZero');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueSpanValue Expected = '''', Actual = ''0''', ReadWideCard(Pg, 219), 'SpanValueBlank');
+        CheckWideCard(Pg, 186, 'TextWordZero|TextWordBlank|TextNumberZero|TextNumberBlank|CodeWordZero|CodeWordBlank|CodeNumberZero|CodeNumberBlank|IntValueZero|IntValueBlank|IntZeroZero|IntZeroBlank|DecValueZero|DecValueBlank|DecBigZero|DecBigBlank|BoolValueZero|BoolValueBlank|DayValueZero|DayValueBlank|BigValueZero|BigValueBlank|OptValueZero|OptValueBlank|AtValueZero|AtValueBlank|StampValueZero|StampValueBlank|GuidValueZero|GuidValueBlank|KindValueZero|KindValueBlank|SpanValueZero|SpanValueBlank',
+            'equal|error TestAssertEquals: AssertEquals for Field: CueTextWord Expected = '''', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueTextNumber Expected = '''', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueCodeWord Expected = '''', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueCodeNumber Expected = '''', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueIntValue Expected = '''', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueIntZero Expected = '''', Actual = ''0''|' +
+            'error TestAssertEquals: AssertEquals for Field: CueDecValue Expected = ''0'', Actual = ''0.00''|' +
+            'error TestAssertEquals: AssertEquals for Field: CueDecValue Expected = '''', Actual = ''0.00''|' +
+            'error TestAssertEquals: AssertEquals for Field: CueDecBig Expected = ''0'', Actual = ''0.00''|' +
+            'error TestAssertEquals: AssertEquals for Field: CueDecBig Expected = '''', Actual = ''0.00''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueBoolValue Expected = '''', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueDayValue Expected = '''', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueBigValue Expected = '''', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueOptValue Expected = '''', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueAtValue Expected = '''', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueStampValue Expected = '''', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueGuidValue Expected = '''', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueKindValue Expected = '''', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueSpanValue Expected = '''', Actual = ''0''');
         Pg.Close();
     end;
 
@@ -3770,23 +3875,8 @@ codeunit 97782 "LT CTR Cue Typed Reads"
         Initialize(true);
         DeleteRow();
         Pg.OpenView();
-        Assert.AreEqual('0', ReadWideCard(Pg, 220), 'TextWordValue');
-        Assert.AreEqual('0', ReadWideCard(Pg, 221), 'TextNumberValue');
-        Assert.AreEqual('0', ReadWideCard(Pg, 222), 'CodeWordValue');
-        Assert.AreEqual('0', ReadWideCard(Pg, 223), 'CodeNumberValue');
-        Assert.AreEqual('0', ReadWideCard(Pg, 224), 'IntValueValue');
-        Assert.AreEqual('0', ReadWideCard(Pg, 225), 'IntZeroValue');
-        Assert.AreEqual('0', ReadWideCard(Pg, 226), 'DecValueValue');
-        Assert.AreEqual('0', ReadWideCard(Pg, 227), 'DecBigValue');
-        Assert.AreEqual('0', ReadWideCard(Pg, 228), 'BoolValueValue');
-        Assert.AreEqual('0', ReadWideCard(Pg, 229), 'DayValueValue');
-        Assert.AreEqual('0', ReadWideCard(Pg, 230), 'BigValueValue');
-        Assert.AreEqual('0', ReadWideCard(Pg, 231), 'OptValueValue');
-        Assert.AreEqual('0', ReadWideCard(Pg, 232), 'AtValueValue');
-        Assert.AreEqual('0', ReadWideCard(Pg, 233), 'StampValueValue');
-        Assert.AreEqual('0', ReadWideCard(Pg, 234), 'GuidValueValue');
-        Assert.AreEqual('0', ReadWideCard(Pg, 235), 'KindValueValue');
-        Assert.AreEqual('0', ReadWideCard(Pg, 236), 'SpanValueValue');
+        CheckWideCard(Pg, 220, 'TextWordValue|TextNumberValue|CodeWordValue|CodeNumberValue|IntValueValue|IntZeroValue|DecValueValue|DecBigValue|BoolValueValue|DayValueValue|BigValueValue|OptValueValue|AtValueValue|StampValueValue|GuidValueValue|KindValueValue|SpanValueValue',
+            '0');
         Pg.Close();
     end;
 
@@ -3799,23 +3889,64 @@ codeunit 97782 "LT CTR Cue Typed Reads"
         Initialize(true);
         DeleteRow();
         Pg.OpenView();
-        Assert.AreEqual('0', ReadWideCard(Pg, 237), 'TextWord');
-        Assert.AreEqual('0', ReadWideCard(Pg, 238), 'TextNumber');
-        Assert.AreEqual('0', ReadWideCard(Pg, 239), 'CodeWord');
-        Assert.AreEqual('0', ReadWideCard(Pg, 240), 'CodeNumber');
-        Assert.AreEqual('0', ReadWideCard(Pg, 241), 'IntValue');
-        Assert.AreEqual('0', ReadWideCard(Pg, 242), 'IntZero');
-        Assert.AreEqual('0', ReadWideCard(Pg, 243), 'DecValue');
-        Assert.AreEqual('0', ReadWideCard(Pg, 244), 'DecBig');
-        Assert.AreEqual('0', ReadWideCard(Pg, 245), 'BoolValue');
-        Assert.AreEqual('0', ReadWideCard(Pg, 246), 'DayValue');
-        Assert.AreEqual('0', ReadWideCard(Pg, 247), 'BigValue');
-        Assert.AreEqual('0', ReadWideCard(Pg, 248), 'OptValue');
-        Assert.AreEqual('0', ReadWideCard(Pg, 249), 'AtValue');
-        Assert.AreEqual('0', ReadWideCard(Pg, 250), 'StampValue');
-        Assert.AreEqual('0', ReadWideCard(Pg, 251), 'GuidValue');
-        Assert.AreEqual('0', ReadWideCard(Pg, 252), 'KindValue');
-        Assert.AreEqual('0', ReadWideCard(Pg, 253), 'SpanValue');
+        CheckWideCard(Pg, 237, 'TextWord|TextNumber|CodeWord|CodeNumber|IntValue|IntZero|DecValue|DecBig|BoolValue|DayValue|BigValue|OptValue|AtValue|StampValue|GuidValue|KindValue|SpanValue',
+            '0');
+        Pg.Close();
+    end;
+
+    // AsDecimal of each type with no row, on a Card with every type in a wide cuegroup (97781).
+    [Test]
+    procedure WideCard_NoRow_AsDecimal()
+    var
+        Pg: TestPage "LT CTR Wide Cues";
+    begin
+        Initialize(true);
+        DeleteRow();
+        Pg.OpenView();
+        CheckWideCard(Pg, 254, 'TextWord|TextNumber|CodeWord|CodeNumber|IntValue|IntZero|DecValue|DecBig|BoolValue|DayValue|BigValue|OptValue|AtValue|StampValue|GuidValue|KindValue|SpanValue',
+            '0');
+        Pg.Close();
+    end;
+
+    // AsBoolean of each type with no row, on a Card with every type in a wide cuegroup (97781).
+    [Test]
+    procedure WideCard_NoRow_AsBoolean()
+    var
+        Pg: TestPage "LT CTR Wide Cues";
+    begin
+        Initialize(true);
+        DeleteRow();
+        Pg.OpenView();
+        CheckWideCard(Pg, 271, 'TextWord|TextNumber|CodeWord|CodeNumber|IntValue|IntZero|DecValue|DecBig|BoolValue|DayValue|BigValue|OptValue|AtValue|StampValue|GuidValue|KindValue|SpanValue',
+            'error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.');
+        Pg.Close();
+    end;
+
+    // AsDate of each type with no row, on a Card with every type in a wide cuegroup (97781).
+    [Test]
+    procedure WideCard_NoRow_AsDate()
+    var
+        Pg: TestPage "LT CTR Wide Cues";
+    begin
+        Initialize(true);
+        DeleteRow();
+        Pg.OpenView();
+        CheckWideCard(Pg, 288, 'TextWord|TextNumber|CodeWord|CodeNumber|IntValue|IntZero|DecValue|DecBig|BoolValue|DayValue|BigValue|OptValue|AtValue|StampValue|GuidValue|KindValue|SpanValue',
+            '');
+        Pg.Close();
+    end;
+
+    // AsTime of each type with no row, on a Card with every type in a wide cuegroup (97781).
+    [Test]
+    procedure WideCard_NoRow_AsTime()
+    var
+        Pg: TestPage "LT CTR Wide Cues";
+    begin
+        Initialize(true);
+        DeleteRow();
+        Pg.OpenView();
+        CheckWideCard(Pg, 305, 'TextWord|TextNumber|CodeWord|CodeNumber|IntValue|IntZero|DecValue|DecBig|BoolValue|DayValue|BigValue|OptValue|AtValue|StampValue|GuidValue|KindValue|SpanValue',
+            '');
         Pg.Close();
     end;
 
@@ -3828,45 +3959,43 @@ codeunit 97782 "LT CTR Cue Typed Reads"
         Initialize(true);
         DeleteRow();
         Pg.OpenView();
-        Assert.AreEqual('equal', ReadWideCard(Pg, 254), 'TextWordZero');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueTextWord Expected = '''', Actual = ''0''', ReadWideCard(Pg, 255), 'TextWordBlank');
-        Assert.AreEqual('equal', ReadWideCard(Pg, 256), 'TextNumberZero');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueTextNumber Expected = '''', Actual = ''0''', ReadWideCard(Pg, 257), 'TextNumberBlank');
-        Assert.AreEqual('equal', ReadWideCard(Pg, 258), 'CodeWordZero');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueCodeWord Expected = '''', Actual = ''0''', ReadWideCard(Pg, 259), 'CodeWordBlank');
-        Assert.AreEqual('equal', ReadWideCard(Pg, 260), 'CodeNumberZero');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueCodeNumber Expected = '''', Actual = ''0''', ReadWideCard(Pg, 261), 'CodeNumberBlank');
-        Assert.AreEqual('equal', ReadWideCard(Pg, 262), 'IntValueZero');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueIntValue Expected = '''', Actual = ''0''', ReadWideCard(Pg, 263), 'IntValueBlank');
-        Assert.AreEqual('equal', ReadWideCard(Pg, 264), 'IntZeroZero');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueIntZero Expected = '''', Actual = ''0''', ReadWideCard(Pg, 265), 'IntZeroBlank');
-        Assert.AreEqual('equal', ReadWideCard(Pg, 266), 'DecValueZero');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueDecValue Expected = '''', Actual = ''0''', ReadWideCard(Pg, 267), 'DecValueBlank');
-        Assert.AreEqual('equal', ReadWideCard(Pg, 268), 'DecBigZero');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueDecBig Expected = '''', Actual = ''0''', ReadWideCard(Pg, 269), 'DecBigBlank');
-        Assert.AreEqual('equal', ReadWideCard(Pg, 270), 'BoolValueZero');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueBoolValue Expected = '''', Actual = ''0''', ReadWideCard(Pg, 271), 'BoolValueBlank');
-        Assert.AreEqual('equal', ReadWideCard(Pg, 272), 'DayValueZero');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueDayValue Expected = '''', Actual = ''0''', ReadWideCard(Pg, 273), 'DayValueBlank');
-        Assert.AreEqual('equal', ReadWideCard(Pg, 274), 'BigValueZero');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueBigValue Expected = '''', Actual = ''0''', ReadWideCard(Pg, 275), 'BigValueBlank');
-        Assert.AreEqual('equal', ReadWideCard(Pg, 276), 'OptValueZero');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueOptValue Expected = '''', Actual = ''0''', ReadWideCard(Pg, 277), 'OptValueBlank');
-        Assert.AreEqual('equal', ReadWideCard(Pg, 278), 'AtValueZero');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueAtValue Expected = '''', Actual = ''0''', ReadWideCard(Pg, 279), 'AtValueBlank');
-        Assert.AreEqual('equal', ReadWideCard(Pg, 280), 'StampValueZero');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueStampValue Expected = '''', Actual = ''0''', ReadWideCard(Pg, 281), 'StampValueBlank');
-        Assert.AreEqual('equal', ReadWideCard(Pg, 282), 'GuidValueZero');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueGuidValue Expected = '''', Actual = ''0''', ReadWideCard(Pg, 283), 'GuidValueBlank');
-        Assert.AreEqual('equal', ReadWideCard(Pg, 284), 'KindValueZero');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueKindValue Expected = '''', Actual = ''0''', ReadWideCard(Pg, 285), 'KindValueBlank');
-        Assert.AreEqual('equal', ReadWideCard(Pg, 286), 'SpanValueZero');
-        Assert.AreEqual('error TestAssertEquals: AssertEquals for Field: CueSpanValue Expected = '''', Actual = ''0''', ReadWideCard(Pg, 287), 'SpanValueBlank');
+        CheckWideCard(Pg, 322, 'TextWordZero|TextWordBlank|TextNumberZero|TextNumberBlank|CodeWordZero|CodeWordBlank|CodeNumberZero|CodeNumberBlank|IntValueZero|IntValueBlank|IntZeroZero|IntZeroBlank|DecValueZero|DecValueBlank|DecBigZero|DecBigBlank|BoolValueZero|BoolValueBlank|DayValueZero|DayValueBlank|BigValueZero|BigValueBlank|OptValueZero|OptValueBlank|AtValueZero|AtValueBlank|StampValueZero|StampValueBlank|GuidValueZero|GuidValueBlank|KindValueZero|KindValueBlank|SpanValueZero|SpanValueBlank',
+            'equal|error TestAssertEquals: AssertEquals for Field: CueTextWord Expected = '''', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueTextNumber Expected = '''', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueCodeWord Expected = '''', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueCodeNumber Expected = '''', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueIntValue Expected = '''', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueIntZero Expected = '''', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueDecValue Expected = '''', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueDecBig Expected = '''', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueBoolValue Expected = '''', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueDayValue Expected = '''', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueBigValue Expected = '''', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueOptValue Expected = '''', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueAtValue Expected = '''', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueStampValue Expected = '''', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueGuidValue Expected = '''', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueKindValue Expected = '''', Actual = ''0''|equal|' +
+            'error TestAssertEquals: AssertEquals for Field: CueSpanValue Expected = '''', Actual = ''0''');
+        Pg.Close();
+    end;
+
+    // AssertEquals of the number 0 on a Text and a Code and of '0.00' on a Decimal with no row, on a Card with every type in a wide cuegroup (97781).
+    [Test]
+    procedure WideCard_NoRow_AssertEquals_Number()
+    var
+        Pg: TestPage "LT CTR Wide Cues";
+    begin
+        Initialize(true);
+        DeleteRow();
+        Pg.OpenView();
+        CheckWideCard(Pg, 356, 'TextWord|CodeWord|DecValueText',
+            'equal|equal|error TestAssertEquals: AssertEquals for Field: CueDecValue Expected = ''0.00'', Actual = ''0''');
         Pg.Close();
     end;
 
     [TryFunction]
-    local procedure TryCard(var Pg: TestPage "LT GFI Cue Types"; Cell: Integer; var Shown: Text)
+    local procedure TryCard1(var Pg: TestPage "LT GFI Cue Types"; Cell: Integer; var Shown: Text)
     var
         OptRow: Record "LT GFI Cue Row";
     begin
@@ -3912,6 +4041,16 @@ codeunit 97782 "LT CTR Cue Typed Reads"
             38: Shown := Format(Pg.WideIntValue.AsDecimal(), 0, 9);
             39: Shown := Format(Pg.CueTextWord.AsBoolean(), 0, 9);
             40: Shown := Format(Pg.CueTextNumber.AsBoolean(), 0, 9);
+        end;
+    end;
+
+    [TryFunction]
+    local procedure TryCard2(var Pg: TestPage "LT GFI Cue Types"; Cell: Integer; var Shown: Text)
+    var
+        OptRow: Record "LT GFI Cue Row";
+    begin
+        Shown := 'equal';
+        case Cell of
             41: Shown := Format(Pg.CueCodeWord.AsBoolean(), 0, 9);
             42: Shown := Format(Pg.CueCodeNumber.AsBoolean(), 0, 9);
             43: Shown := Format(Pg.CueIntValue.AsBoolean(), 0, 9);
@@ -3952,6 +4091,16 @@ codeunit 97782 "LT CTR Cue Typed Reads"
             78: Shown := Format(Pg.CueTextNumber.AsTime(), 0, 9);
             79: Shown := Format(Pg.CueCodeWord.AsTime(), 0, 9);
             80: Shown := Format(Pg.CueCodeNumber.AsTime(), 0, 9);
+        end;
+    end;
+
+    [TryFunction]
+    local procedure TryCard3(var Pg: TestPage "LT GFI Cue Types"; Cell: Integer; var Shown: Text)
+    var
+        OptRow: Record "LT GFI Cue Row";
+    begin
+        Shown := 'equal';
+        case Cell of
             81: Shown := Format(Pg.CueIntValue.AsTime(), 0, 9);
             82: Shown := Format(Pg.CueIntZero.AsTime(), 0, 9);
             83: Shown := Format(Pg.CueDecValue.AsTime(), 0, 9);
@@ -3992,6 +4141,16 @@ codeunit 97782 "LT CTR Cue Typed Reads"
             118: Pg.CueDecValue.AssertEquals('1.50');
             119: Pg.CueDecValue.AssertEquals('1.5');
             120: Pg.CueDecValue.AssertEquals(2);
+        end;
+    end;
+
+    [TryFunction]
+    local procedure TryCard4(var Pg: TestPage "LT GFI Cue Types"; Cell: Integer; var Shown: Text)
+    var
+        OptRow: Record "LT GFI Cue Row";
+    begin
+        Shown := 'equal';
+        case Cell of
             121: Pg.CueDecValue.AssertEquals(1);
             122: Pg.CueDecBig.AssertEquals(1234.5);
             123: Pg.CueDecBig.AssertEquals('1,234.50');
@@ -4032,6 +4191,16 @@ codeunit 97782 "LT CTR Cue Typed Reads"
             158: Pg.CueTextWord.AssertEquals(1.5);
             159: Pg.CueCodeWord.AssertEquals(0.0);
             160: Pg.CueOptValue.AssertEquals(OptRow.OptValue::Beta);
+        end;
+    end;
+
+    [TryFunction]
+    local procedure TryCard5(var Pg: TestPage "LT GFI Cue Types"; Cell: Integer; var Shown: Text)
+    var
+        OptRow: Record "LT GFI Cue Row";
+    begin
+        Shown := 'equal';
+        case Cell of
             161: Pg.CueOptValue.AssertEquals(OptRow.OptValue::Alpha);
             162: Pg.CueTextWord.AssertEquals(Enum::"LT GFI Cue Kind"::Alpha);
             163: Pg.CueIntValue.AssertEquals(true);
@@ -4072,6 +4241,16 @@ codeunit 97782 "LT CTR Cue Typed Reads"
             198: Shown := Pg.CueDecValue.Value();
             199: Shown := Pg.CueDecBig.Value();
             200: Shown := Pg.CueBoolValue.Value();
+        end;
+    end;
+
+    [TryFunction]
+    local procedure TryCard6(var Pg: TestPage "LT GFI Cue Types"; Cell: Integer; var Shown: Text)
+    var
+        OptRow: Record "LT GFI Cue Row";
+    begin
+        Shown := 'equal';
+        case Cell of
             201: Shown := Pg.CueDayValue.Value();
             202: Shown := Pg.CueBigValue.Value();
             203: Shown := Pg.CueOptValue.Value();
@@ -4112,6 +4291,16 @@ codeunit 97782 "LT CTR Cue Typed Reads"
             238: Pg.CueIntValue.AssertEquals('0');
             239: Pg.CueIntValue.AssertEquals('');
             240: Pg.CueIntZero.AssertEquals('0');
+        end;
+    end;
+
+    [TryFunction]
+    local procedure TryCard7(var Pg: TestPage "LT GFI Cue Types"; Cell: Integer; var Shown: Text)
+    var
+        OptRow: Record "LT GFI Cue Row";
+    begin
+        Shown := 'equal';
+        case Cell of
             241: Pg.CueIntZero.AssertEquals('');
             242: Pg.CueDecValue.AssertEquals('0');
             243: Pg.CueDecValue.AssertEquals('');
@@ -4152,6 +4341,16 @@ codeunit 97782 "LT CTR Cue Typed Reads"
             278: Shown := Pg.CueBigValue.Value();
             279: Shown := Pg.CueOptValue.Value();
             280: Shown := Pg.CueAtValue.Value();
+        end;
+    end;
+
+    [TryFunction]
+    local procedure TryCard8(var Pg: TestPage "LT GFI Cue Types"; Cell: Integer; var Shown: Text)
+    var
+        OptRow: Record "LT GFI Cue Row";
+    begin
+        Shown := 'equal';
+        case Cell of
             281: Shown := Pg.CueStampValue.Value();
             282: Shown := Pg.CueGuidValue.Value();
             283: Shown := Pg.CueKindValue.Value();
@@ -4177,59 +4376,802 @@ codeunit 97782 "LT CTR Cue Typed Reads"
             303: Shown := Format(Pg.CueSpanValue.AsInteger(), 0, 9);
             304: Shown := Format(Pg.WideCodeWord.AsInteger(), 0, 9);
             305: Shown := Format(Pg.WideIntValue.AsInteger(), 0, 9);
-            306: Pg.CueTextWord.AssertEquals('0');
-            307: Pg.CueTextWord.AssertEquals('');
-            308: Pg.CueTextNumber.AssertEquals('0');
-            309: Pg.CueTextNumber.AssertEquals('');
-            310: Pg.CueCodeWord.AssertEquals('0');
-            311: Pg.CueCodeWord.AssertEquals('');
-            312: Pg.CueCodeNumber.AssertEquals('0');
-            313: Pg.CueCodeNumber.AssertEquals('');
-            314: Pg.CueIntValue.AssertEquals('0');
-            315: Pg.CueIntValue.AssertEquals('');
-            316: Pg.CueIntZero.AssertEquals('0');
-            317: Pg.CueIntZero.AssertEquals('');
-            318: Pg.CueDecValue.AssertEquals('0');
-            319: Pg.CueDecValue.AssertEquals('');
-            320: Pg.CueDecBig.AssertEquals('0');
-            321: Pg.CueDecBig.AssertEquals('');
-            322: Pg.CueBoolValue.AssertEquals('0');
-            323: Pg.CueBoolValue.AssertEquals('');
-            324: Pg.CueDayValue.AssertEquals('0');
-            325: Pg.CueDayValue.AssertEquals('');
-            326: Pg.CueBigValue.AssertEquals('0');
-            327: Pg.CueBigValue.AssertEquals('');
-            328: Pg.CueOptValue.AssertEquals('0');
-            329: Pg.CueOptValue.AssertEquals('');
-            330: Pg.CueAtValue.AssertEquals('0');
-            331: Pg.CueAtValue.AssertEquals('');
-            332: Pg.CueStampValue.AssertEquals('0');
-            333: Pg.CueStampValue.AssertEquals('');
-            334: Pg.CueGuidValue.AssertEquals('0');
-            335: Pg.CueGuidValue.AssertEquals('');
-            336: Pg.CueKindValue.AssertEquals('0');
-            337: Pg.CueKindValue.AssertEquals('');
-            338: Pg.CueSpanValue.AssertEquals('0');
-            339: Pg.CueSpanValue.AssertEquals('');
-            340: Pg.WideCodeWord.AssertEquals('0');
-            341: Pg.WideCodeWord.AssertEquals('');
-            342: Pg.WideIntValue.AssertEquals('0');
-            343: Pg.WideIntValue.AssertEquals('');
+            306: Shown := Format(Pg.CueTextWord.AsDecimal(), 0, 9);
+            307: Shown := Format(Pg.CueTextNumber.AsDecimal(), 0, 9);
+            308: Shown := Format(Pg.CueCodeWord.AsDecimal(), 0, 9);
+            309: Shown := Format(Pg.CueCodeNumber.AsDecimal(), 0, 9);
+            310: Shown := Format(Pg.CueIntValue.AsDecimal(), 0, 9);
+            311: Shown := Format(Pg.CueIntZero.AsDecimal(), 0, 9);
+            312: Shown := Format(Pg.CueDecValue.AsDecimal(), 0, 9);
+            313: Shown := Format(Pg.CueDecBig.AsDecimal(), 0, 9);
+            314: Shown := Format(Pg.CueBoolValue.AsDecimal(), 0, 9);
+            315: Shown := Format(Pg.CueDayValue.AsDecimal(), 0, 9);
+            316: Shown := Format(Pg.CueBigValue.AsDecimal(), 0, 9);
+            317: Shown := Format(Pg.CueOptValue.AsDecimal(), 0, 9);
+            318: Shown := Format(Pg.CueAtValue.AsDecimal(), 0, 9);
+            319: Shown := Format(Pg.CueStampValue.AsDecimal(), 0, 9);
+            320: Shown := Format(Pg.CueGuidValue.AsDecimal(), 0, 9);
+        end;
+    end;
+
+    [TryFunction]
+    local procedure TryCard9(var Pg: TestPage "LT GFI Cue Types"; Cell: Integer; var Shown: Text)
+    var
+        OptRow: Record "LT GFI Cue Row";
+    begin
+        Shown := 'equal';
+        case Cell of
+            321: Shown := Format(Pg.CueKindValue.AsDecimal(), 0, 9);
+            322: Shown := Format(Pg.CueSpanValue.AsDecimal(), 0, 9);
+            323: Shown := Format(Pg.WideCodeWord.AsDecimal(), 0, 9);
+            324: Shown := Format(Pg.WideIntValue.AsDecimal(), 0, 9);
+            325: Shown := Format(Pg.CueTextWord.AsBoolean(), 0, 9);
+            326: Shown := Format(Pg.CueTextNumber.AsBoolean(), 0, 9);
+            327: Shown := Format(Pg.CueCodeWord.AsBoolean(), 0, 9);
+            328: Shown := Format(Pg.CueCodeNumber.AsBoolean(), 0, 9);
+            329: Shown := Format(Pg.CueIntValue.AsBoolean(), 0, 9);
+            330: Shown := Format(Pg.CueIntZero.AsBoolean(), 0, 9);
+            331: Shown := Format(Pg.CueDecValue.AsBoolean(), 0, 9);
+            332: Shown := Format(Pg.CueDecBig.AsBoolean(), 0, 9);
+            333: Shown := Format(Pg.CueBoolValue.AsBoolean(), 0, 9);
+            334: Shown := Format(Pg.CueDayValue.AsBoolean(), 0, 9);
+            335: Shown := Format(Pg.CueBigValue.AsBoolean(), 0, 9);
+            336: Shown := Format(Pg.CueOptValue.AsBoolean(), 0, 9);
+            337: Shown := Format(Pg.CueAtValue.AsBoolean(), 0, 9);
+            338: Shown := Format(Pg.CueStampValue.AsBoolean(), 0, 9);
+            339: Shown := Format(Pg.CueGuidValue.AsBoolean(), 0, 9);
+            340: Shown := Format(Pg.CueKindValue.AsBoolean(), 0, 9);
+            341: Shown := Format(Pg.CueSpanValue.AsBoolean(), 0, 9);
+            342: Shown := Format(Pg.WideCodeWord.AsBoolean(), 0, 9);
+            343: Shown := Format(Pg.WideIntValue.AsBoolean(), 0, 9);
+            344: Shown := Format(Pg.CueTextWord.AsDate(), 0, 9);
+            345: Shown := Format(Pg.CueTextNumber.AsDate(), 0, 9);
+            346: Shown := Format(Pg.CueCodeWord.AsDate(), 0, 9);
+            347: Shown := Format(Pg.CueCodeNumber.AsDate(), 0, 9);
+            348: Shown := Format(Pg.CueIntValue.AsDate(), 0, 9);
+            349: Shown := Format(Pg.CueIntZero.AsDate(), 0, 9);
+            350: Shown := Format(Pg.CueDecValue.AsDate(), 0, 9);
+            351: Shown := Format(Pg.CueDecBig.AsDate(), 0, 9);
+            352: Shown := Format(Pg.CueBoolValue.AsDate(), 0, 9);
+            353: Shown := Format(Pg.CueDayValue.AsDate(), 0, 9);
+            354: Shown := Format(Pg.CueBigValue.AsDate(), 0, 9);
+            355: Shown := Format(Pg.CueOptValue.AsDate(), 0, 9);
+            356: Shown := Format(Pg.CueAtValue.AsDate(), 0, 9);
+            357: Shown := Format(Pg.CueStampValue.AsDate(), 0, 9);
+            358: Shown := Format(Pg.CueGuidValue.AsDate(), 0, 9);
+            359: Shown := Format(Pg.CueKindValue.AsDate(), 0, 9);
+            360: Shown := Format(Pg.CueSpanValue.AsDate(), 0, 9);
+        end;
+    end;
+
+    [TryFunction]
+    local procedure TryCard10(var Pg: TestPage "LT GFI Cue Types"; Cell: Integer; var Shown: Text)
+    var
+        OptRow: Record "LT GFI Cue Row";
+    begin
+        Shown := 'equal';
+        case Cell of
+            361: Shown := Format(Pg.WideCodeWord.AsDate(), 0, 9);
+            362: Shown := Format(Pg.WideIntValue.AsDate(), 0, 9);
+            363: Shown := Format(Pg.CueTextWord.AsTime(), 0, 9);
+            364: Shown := Format(Pg.CueTextNumber.AsTime(), 0, 9);
+            365: Shown := Format(Pg.CueCodeWord.AsTime(), 0, 9);
+            366: Shown := Format(Pg.CueCodeNumber.AsTime(), 0, 9);
+            367: Shown := Format(Pg.CueIntValue.AsTime(), 0, 9);
+            368: Shown := Format(Pg.CueIntZero.AsTime(), 0, 9);
+            369: Shown := Format(Pg.CueDecValue.AsTime(), 0, 9);
+            370: Shown := Format(Pg.CueDecBig.AsTime(), 0, 9);
+            371: Shown := Format(Pg.CueBoolValue.AsTime(), 0, 9);
+            372: Shown := Format(Pg.CueDayValue.AsTime(), 0, 9);
+            373: Shown := Format(Pg.CueBigValue.AsTime(), 0, 9);
+            374: Shown := Format(Pg.CueOptValue.AsTime(), 0, 9);
+            375: Shown := Format(Pg.CueAtValue.AsTime(), 0, 9);
+            376: Shown := Format(Pg.CueStampValue.AsTime(), 0, 9);
+            377: Shown := Format(Pg.CueGuidValue.AsTime(), 0, 9);
+            378: Shown := Format(Pg.CueKindValue.AsTime(), 0, 9);
+            379: Shown := Format(Pg.CueSpanValue.AsTime(), 0, 9);
+            380: Shown := Format(Pg.WideCodeWord.AsTime(), 0, 9);
+            381: Shown := Format(Pg.WideIntValue.AsTime(), 0, 9);
+            382: Pg.CueTextWord.AssertEquals('0');
+            383: Pg.CueTextWord.AssertEquals('');
+            384: Pg.CueTextNumber.AssertEquals('0');
+            385: Pg.CueTextNumber.AssertEquals('');
+            386: Pg.CueCodeWord.AssertEquals('0');
+            387: Pg.CueCodeWord.AssertEquals('');
+            388: Pg.CueCodeNumber.AssertEquals('0');
+            389: Pg.CueCodeNumber.AssertEquals('');
+            390: Pg.CueIntValue.AssertEquals('0');
+            391: Pg.CueIntValue.AssertEquals('');
+            392: Pg.CueIntZero.AssertEquals('0');
+            393: Pg.CueIntZero.AssertEquals('');
+            394: Pg.CueDecValue.AssertEquals('0');
+            395: Pg.CueDecValue.AssertEquals('');
+            396: Pg.CueDecBig.AssertEquals('0');
+            397: Pg.CueDecBig.AssertEquals('');
+            398: Pg.CueBoolValue.AssertEquals('0');
+            399: Pg.CueBoolValue.AssertEquals('');
+            400: Pg.CueDayValue.AssertEquals('0');
+        end;
+    end;
+
+    [TryFunction]
+    local procedure TryCard11(var Pg: TestPage "LT GFI Cue Types"; Cell: Integer; var Shown: Text)
+    var
+        OptRow: Record "LT GFI Cue Row";
+    begin
+        Shown := 'equal';
+        case Cell of
+            401: Pg.CueDayValue.AssertEquals('');
+            402: Pg.CueBigValue.AssertEquals('0');
+            403: Pg.CueBigValue.AssertEquals('');
+            404: Pg.CueOptValue.AssertEquals('0');
+            405: Pg.CueOptValue.AssertEquals('');
+            406: Pg.CueAtValue.AssertEquals('0');
+            407: Pg.CueAtValue.AssertEquals('');
+            408: Pg.CueStampValue.AssertEquals('0');
+            409: Pg.CueStampValue.AssertEquals('');
+            410: Pg.CueGuidValue.AssertEquals('0');
+            411: Pg.CueGuidValue.AssertEquals('');
+            412: Pg.CueKindValue.AssertEquals('0');
+            413: Pg.CueKindValue.AssertEquals('');
+            414: Pg.CueSpanValue.AssertEquals('0');
+            415: Pg.CueSpanValue.AssertEquals('');
+            416: Pg.WideCodeWord.AssertEquals('0');
+            417: Pg.WideCodeWord.AssertEquals('');
+            418: Pg.WideIntValue.AssertEquals('0');
+            419: Pg.WideIntValue.AssertEquals('');
+            420: Pg.CueTextWord.AssertEquals(0);
+            421: Pg.CueCodeWord.AssertEquals(0);
+            422: Pg.CueDecValue.AssertEquals('0.00');
+            423: Shown := Pg.CueTextWord.Value();
+            424: Shown := Pg.CueTextNumber.Value();
+            425: Shown := Pg.CueCodeWord.Value();
+            426: Shown := Pg.CueCodeNumber.Value();
+            427: Shown := Pg.CueIntValue.Value();
+            428: Shown := Pg.CueIntZero.Value();
+            429: Shown := Pg.CueDecValue.Value();
+            430: Shown := Pg.CueDecBig.Value();
+            431: Shown := Pg.CueBoolValue.Value();
+            432: Shown := Pg.CueDayValue.Value();
+            433: Shown := Pg.CueBigValue.Value();
+            434: Shown := Pg.CueOptValue.Value();
+            435: Shown := Pg.CueAtValue.Value();
+            436: Shown := Pg.CueStampValue.Value();
+            437: Shown := Pg.CueGuidValue.Value();
+            438: Shown := Pg.CueKindValue.Value();
+            439: Shown := Pg.CueSpanValue.Value();
+            440: Shown := Pg.WideCodeWord.Value();
+        end;
+    end;
+
+    [TryFunction]
+    local procedure TryCard12(var Pg: TestPage "LT GFI Cue Types"; Cell: Integer; var Shown: Text)
+    var
+        OptRow: Record "LT GFI Cue Row";
+    begin
+        Shown := 'equal';
+        case Cell of
+            441: Shown := Pg.WideIntValue.Value();
+            442: Shown := Format(Pg.CueTextWord.AsInteger(), 0, 9);
+            443: Shown := Format(Pg.CueTextNumber.AsInteger(), 0, 9);
+            444: Shown := Format(Pg.CueCodeWord.AsInteger(), 0, 9);
+            445: Shown := Format(Pg.CueCodeNumber.AsInteger(), 0, 9);
+            446: Shown := Format(Pg.CueIntValue.AsInteger(), 0, 9);
+            447: Shown := Format(Pg.CueIntZero.AsInteger(), 0, 9);
+            448: Shown := Format(Pg.CueDecValue.AsInteger(), 0, 9);
+            449: Shown := Format(Pg.CueDecBig.AsInteger(), 0, 9);
+            450: Shown := Format(Pg.CueBoolValue.AsInteger(), 0, 9);
+            451: Shown := Format(Pg.CueDayValue.AsInteger(), 0, 9);
+            452: Shown := Format(Pg.CueBigValue.AsInteger(), 0, 9);
+            453: Shown := Format(Pg.CueOptValue.AsInteger(), 0, 9);
+            454: Shown := Format(Pg.CueAtValue.AsInteger(), 0, 9);
+            455: Shown := Format(Pg.CueStampValue.AsInteger(), 0, 9);
+            456: Shown := Format(Pg.CueGuidValue.AsInteger(), 0, 9);
+            457: Shown := Format(Pg.CueKindValue.AsInteger(), 0, 9);
+            458: Shown := Format(Pg.CueSpanValue.AsInteger(), 0, 9);
+            459: Shown := Format(Pg.WideCodeWord.AsInteger(), 0, 9);
+            460: Shown := Format(Pg.WideIntValue.AsInteger(), 0, 9);
+            461: Shown := Format(Pg.CueTextWord.AsDecimal(), 0, 9);
+            462: Shown := Format(Pg.CueTextNumber.AsDecimal(), 0, 9);
+            463: Shown := Format(Pg.CueCodeWord.AsDecimal(), 0, 9);
+            464: Shown := Format(Pg.CueCodeNumber.AsDecimal(), 0, 9);
+            465: Shown := Format(Pg.CueIntValue.AsDecimal(), 0, 9);
+            466: Shown := Format(Pg.CueIntZero.AsDecimal(), 0, 9);
+            467: Shown := Format(Pg.CueDecValue.AsDecimal(), 0, 9);
+            468: Shown := Format(Pg.CueDecBig.AsDecimal(), 0, 9);
+            469: Shown := Format(Pg.CueBoolValue.AsDecimal(), 0, 9);
+            470: Shown := Format(Pg.CueDayValue.AsDecimal(), 0, 9);
+            471: Shown := Format(Pg.CueBigValue.AsDecimal(), 0, 9);
+            472: Shown := Format(Pg.CueOptValue.AsDecimal(), 0, 9);
+            473: Shown := Format(Pg.CueAtValue.AsDecimal(), 0, 9);
+            474: Shown := Format(Pg.CueStampValue.AsDecimal(), 0, 9);
+            475: Shown := Format(Pg.CueGuidValue.AsDecimal(), 0, 9);
+            476: Shown := Format(Pg.CueKindValue.AsDecimal(), 0, 9);
+            477: Shown := Format(Pg.CueSpanValue.AsDecimal(), 0, 9);
+            478: Shown := Format(Pg.WideCodeWord.AsDecimal(), 0, 9);
+            479: Shown := Format(Pg.WideIntValue.AsDecimal(), 0, 9);
+            480: Shown := Format(Pg.CueTextWord.AsBoolean(), 0, 9);
+        end;
+    end;
+
+    [TryFunction]
+    local procedure TryCard13(var Pg: TestPage "LT GFI Cue Types"; Cell: Integer; var Shown: Text)
+    var
+        OptRow: Record "LT GFI Cue Row";
+    begin
+        Shown := 'equal';
+        case Cell of
+            481: Shown := Format(Pg.CueTextNumber.AsBoolean(), 0, 9);
+            482: Shown := Format(Pg.CueCodeWord.AsBoolean(), 0, 9);
+            483: Shown := Format(Pg.CueCodeNumber.AsBoolean(), 0, 9);
+            484: Shown := Format(Pg.CueIntValue.AsBoolean(), 0, 9);
+            485: Shown := Format(Pg.CueIntZero.AsBoolean(), 0, 9);
+            486: Shown := Format(Pg.CueDecValue.AsBoolean(), 0, 9);
+            487: Shown := Format(Pg.CueDecBig.AsBoolean(), 0, 9);
+            488: Shown := Format(Pg.CueBoolValue.AsBoolean(), 0, 9);
+            489: Shown := Format(Pg.CueDayValue.AsBoolean(), 0, 9);
+            490: Shown := Format(Pg.CueBigValue.AsBoolean(), 0, 9);
+            491: Shown := Format(Pg.CueOptValue.AsBoolean(), 0, 9);
+            492: Shown := Format(Pg.CueAtValue.AsBoolean(), 0, 9);
+            493: Shown := Format(Pg.CueStampValue.AsBoolean(), 0, 9);
+            494: Shown := Format(Pg.CueGuidValue.AsBoolean(), 0, 9);
+            495: Shown := Format(Pg.CueKindValue.AsBoolean(), 0, 9);
+            496: Shown := Format(Pg.CueSpanValue.AsBoolean(), 0, 9);
+            497: Shown := Format(Pg.WideCodeWord.AsBoolean(), 0, 9);
+            498: Shown := Format(Pg.WideIntValue.AsBoolean(), 0, 9);
+            499: Shown := Format(Pg.CueTextWord.AsDate(), 0, 9);
+            500: Shown := Format(Pg.CueTextNumber.AsDate(), 0, 9);
+            501: Shown := Format(Pg.CueCodeWord.AsDate(), 0, 9);
+            502: Shown := Format(Pg.CueCodeNumber.AsDate(), 0, 9);
+            503: Shown := Format(Pg.CueIntValue.AsDate(), 0, 9);
+            504: Shown := Format(Pg.CueIntZero.AsDate(), 0, 9);
+            505: Shown := Format(Pg.CueDecValue.AsDate(), 0, 9);
+            506: Shown := Format(Pg.CueDecBig.AsDate(), 0, 9);
+            507: Shown := Format(Pg.CueBoolValue.AsDate(), 0, 9);
+            508: Shown := Format(Pg.CueDayValue.AsDate(), 0, 9);
+            509: Shown := Format(Pg.CueBigValue.AsDate(), 0, 9);
+            510: Shown := Format(Pg.CueOptValue.AsDate(), 0, 9);
+            511: Shown := Format(Pg.CueAtValue.AsDate(), 0, 9);
+            512: Shown := Format(Pg.CueStampValue.AsDate(), 0, 9);
+            513: Shown := Format(Pg.CueGuidValue.AsDate(), 0, 9);
+            514: Shown := Format(Pg.CueKindValue.AsDate(), 0, 9);
+            515: Shown := Format(Pg.CueSpanValue.AsDate(), 0, 9);
+            516: Shown := Format(Pg.WideCodeWord.AsDate(), 0, 9);
+            517: Shown := Format(Pg.WideIntValue.AsDate(), 0, 9);
+            518: Shown := Format(Pg.CueTextWord.AsTime(), 0, 9);
+            519: Shown := Format(Pg.CueTextNumber.AsTime(), 0, 9);
+            520: Shown := Format(Pg.CueCodeWord.AsTime(), 0, 9);
+        end;
+    end;
+
+    [TryFunction]
+    local procedure TryCard14(var Pg: TestPage "LT GFI Cue Types"; Cell: Integer; var Shown: Text)
+    var
+        OptRow: Record "LT GFI Cue Row";
+    begin
+        Shown := 'equal';
+        case Cell of
+            521: Shown := Format(Pg.CueCodeNumber.AsTime(), 0, 9);
+            522: Shown := Format(Pg.CueIntValue.AsTime(), 0, 9);
+            523: Shown := Format(Pg.CueIntZero.AsTime(), 0, 9);
+            524: Shown := Format(Pg.CueDecValue.AsTime(), 0, 9);
+            525: Shown := Format(Pg.CueDecBig.AsTime(), 0, 9);
+            526: Shown := Format(Pg.CueBoolValue.AsTime(), 0, 9);
+            527: Shown := Format(Pg.CueDayValue.AsTime(), 0, 9);
+            528: Shown := Format(Pg.CueBigValue.AsTime(), 0, 9);
+            529: Shown := Format(Pg.CueOptValue.AsTime(), 0, 9);
+            530: Shown := Format(Pg.CueAtValue.AsTime(), 0, 9);
+            531: Shown := Format(Pg.CueStampValue.AsTime(), 0, 9);
+            532: Shown := Format(Pg.CueGuidValue.AsTime(), 0, 9);
+            533: Shown := Format(Pg.CueKindValue.AsTime(), 0, 9);
+            534: Shown := Format(Pg.CueSpanValue.AsTime(), 0, 9);
+            535: Shown := Format(Pg.WideCodeWord.AsTime(), 0, 9);
+            536: Shown := Format(Pg.WideIntValue.AsTime(), 0, 9);
+            537: Pg.CueTextWord.AssertEquals('0');
+            538: Pg.CueTextWord.AssertEquals('');
+            539: Pg.CueTextNumber.AssertEquals('0');
+            540: Pg.CueTextNumber.AssertEquals('');
+            541: Pg.CueCodeWord.AssertEquals('0');
+            542: Pg.CueCodeWord.AssertEquals('');
+            543: Pg.CueCodeNumber.AssertEquals('0');
+            544: Pg.CueCodeNumber.AssertEquals('');
+            545: Pg.CueIntValue.AssertEquals('0');
+            546: Pg.CueIntValue.AssertEquals('');
+            547: Pg.CueIntZero.AssertEquals('0');
+            548: Pg.CueIntZero.AssertEquals('');
+            549: Pg.CueDecValue.AssertEquals('0');
+            550: Pg.CueDecValue.AssertEquals('');
+            551: Pg.CueDecBig.AssertEquals('0');
+            552: Pg.CueDecBig.AssertEquals('');
+            553: Pg.CueBoolValue.AssertEquals('0');
+            554: Pg.CueBoolValue.AssertEquals('');
+            555: Pg.CueDayValue.AssertEquals('0');
+            556: Pg.CueDayValue.AssertEquals('');
+            557: Pg.CueBigValue.AssertEquals('0');
+            558: Pg.CueBigValue.AssertEquals('');
+            559: Pg.CueOptValue.AssertEquals('0');
+            560: Pg.CueOptValue.AssertEquals('');
+        end;
+    end;
+
+    [TryFunction]
+    local procedure TryCard15(var Pg: TestPage "LT GFI Cue Types"; Cell: Integer; var Shown: Text)
+    var
+        OptRow: Record "LT GFI Cue Row";
+    begin
+        Shown := 'equal';
+        case Cell of
+            561: Pg.CueAtValue.AssertEquals('0');
+            562: Pg.CueAtValue.AssertEquals('');
+            563: Pg.CueStampValue.AssertEquals('0');
+            564: Pg.CueStampValue.AssertEquals('');
+            565: Pg.CueGuidValue.AssertEquals('0');
+            566: Pg.CueGuidValue.AssertEquals('');
+            567: Pg.CueKindValue.AssertEquals('0');
+            568: Pg.CueKindValue.AssertEquals('');
+            569: Pg.CueSpanValue.AssertEquals('0');
+            570: Pg.CueSpanValue.AssertEquals('');
+            571: Pg.WideCodeWord.AssertEquals('0');
+            572: Pg.WideCodeWord.AssertEquals('');
+            573: Pg.WideIntValue.AssertEquals('0');
+            574: Pg.WideIntValue.AssertEquals('');
+            575: Pg.CueTextWord.AssertEquals(0);
+            576: Pg.CueCodeWord.AssertEquals(0);
+            577: Pg.CueDecValue.AssertEquals('0.00');
+            578: Shown := Pg.CueTextWord.Value();
+            579: Shown := Pg.CueTextNumber.Value();
+            580: Shown := Pg.CueCodeWord.Value();
+            581: Shown := Pg.CueCodeNumber.Value();
+            582: Shown := Pg.CueIntValue.Value();
+            583: Shown := Pg.CueIntZero.Value();
+            584: Shown := Pg.CueDecValue.Value();
+            585: Shown := Pg.CueDecBig.Value();
+            586: Shown := Pg.CueBoolValue.Value();
+            587: Shown := Pg.CueDayValue.Value();
+            588: Shown := Pg.CueBigValue.Value();
+            589: Shown := Pg.CueOptValue.Value();
+            590: Shown := Pg.CueAtValue.Value();
+            591: Shown := Pg.CueStampValue.Value();
+            592: Shown := Pg.CueGuidValue.Value();
+            593: Shown := Pg.CueKindValue.Value();
+            594: Shown := Pg.CueSpanValue.Value();
+            595: Shown := Pg.WideCodeWord.Value();
+            596: Shown := Pg.WideIntValue.Value();
+            597: Shown := Format(Pg.CueTextWord.AsInteger(), 0, 9);
+            598: Shown := Format(Pg.CueTextNumber.AsInteger(), 0, 9);
+            599: Shown := Format(Pg.CueCodeWord.AsInteger(), 0, 9);
+            600: Shown := Format(Pg.CueCodeNumber.AsInteger(), 0, 9);
+        end;
+    end;
+
+    [TryFunction]
+    local procedure TryCard16(var Pg: TestPage "LT GFI Cue Types"; Cell: Integer; var Shown: Text)
+    var
+        OptRow: Record "LT GFI Cue Row";
+    begin
+        Shown := 'equal';
+        case Cell of
+            601: Shown := Format(Pg.CueIntValue.AsInteger(), 0, 9);
+            602: Shown := Format(Pg.CueIntZero.AsInteger(), 0, 9);
+            603: Shown := Format(Pg.CueDecValue.AsInteger(), 0, 9);
+            604: Shown := Format(Pg.CueDecBig.AsInteger(), 0, 9);
+            605: Shown := Format(Pg.CueBoolValue.AsInteger(), 0, 9);
+            606: Shown := Format(Pg.CueDayValue.AsInteger(), 0, 9);
+            607: Shown := Format(Pg.CueBigValue.AsInteger(), 0, 9);
+            608: Shown := Format(Pg.CueOptValue.AsInteger(), 0, 9);
+            609: Shown := Format(Pg.CueAtValue.AsInteger(), 0, 9);
+            610: Shown := Format(Pg.CueStampValue.AsInteger(), 0, 9);
+            611: Shown := Format(Pg.CueGuidValue.AsInteger(), 0, 9);
+            612: Shown := Format(Pg.CueKindValue.AsInteger(), 0, 9);
+            613: Shown := Format(Pg.CueSpanValue.AsInteger(), 0, 9);
+            614: Shown := Format(Pg.WideCodeWord.AsInteger(), 0, 9);
+            615: Shown := Format(Pg.WideIntValue.AsInteger(), 0, 9);
+            616: Shown := Format(Pg.CueTextWord.AsDecimal(), 0, 9);
+            617: Shown := Format(Pg.CueTextNumber.AsDecimal(), 0, 9);
+            618: Shown := Format(Pg.CueCodeWord.AsDecimal(), 0, 9);
+            619: Shown := Format(Pg.CueCodeNumber.AsDecimal(), 0, 9);
+            620: Shown := Format(Pg.CueIntValue.AsDecimal(), 0, 9);
+            621: Shown := Format(Pg.CueIntZero.AsDecimal(), 0, 9);
+            622: Shown := Format(Pg.CueDecValue.AsDecimal(), 0, 9);
+            623: Shown := Format(Pg.CueDecBig.AsDecimal(), 0, 9);
+            624: Shown := Format(Pg.CueBoolValue.AsDecimal(), 0, 9);
+            625: Shown := Format(Pg.CueDayValue.AsDecimal(), 0, 9);
+            626: Shown := Format(Pg.CueBigValue.AsDecimal(), 0, 9);
+            627: Shown := Format(Pg.CueOptValue.AsDecimal(), 0, 9);
+            628: Shown := Format(Pg.CueAtValue.AsDecimal(), 0, 9);
+            629: Shown := Format(Pg.CueStampValue.AsDecimal(), 0, 9);
+            630: Shown := Format(Pg.CueGuidValue.AsDecimal(), 0, 9);
+            631: Shown := Format(Pg.CueKindValue.AsDecimal(), 0, 9);
+            632: Shown := Format(Pg.CueSpanValue.AsDecimal(), 0, 9);
+            633: Shown := Format(Pg.WideCodeWord.AsDecimal(), 0, 9);
+            634: Shown := Format(Pg.WideIntValue.AsDecimal(), 0, 9);
+            635: Shown := Format(Pg.CueTextWord.AsBoolean(), 0, 9);
+            636: Shown := Format(Pg.CueTextNumber.AsBoolean(), 0, 9);
+            637: Shown := Format(Pg.CueCodeWord.AsBoolean(), 0, 9);
+            638: Shown := Format(Pg.CueCodeNumber.AsBoolean(), 0, 9);
+            639: Shown := Format(Pg.CueIntValue.AsBoolean(), 0, 9);
+            640: Shown := Format(Pg.CueIntZero.AsBoolean(), 0, 9);
+        end;
+    end;
+
+    [TryFunction]
+    local procedure TryCard17(var Pg: TestPage "LT GFI Cue Types"; Cell: Integer; var Shown: Text)
+    var
+        OptRow: Record "LT GFI Cue Row";
+    begin
+        Shown := 'equal';
+        case Cell of
+            641: Shown := Format(Pg.CueDecValue.AsBoolean(), 0, 9);
+            642: Shown := Format(Pg.CueDecBig.AsBoolean(), 0, 9);
+            643: Shown := Format(Pg.CueBoolValue.AsBoolean(), 0, 9);
+            644: Shown := Format(Pg.CueDayValue.AsBoolean(), 0, 9);
+            645: Shown := Format(Pg.CueBigValue.AsBoolean(), 0, 9);
+            646: Shown := Format(Pg.CueOptValue.AsBoolean(), 0, 9);
+            647: Shown := Format(Pg.CueAtValue.AsBoolean(), 0, 9);
+            648: Shown := Format(Pg.CueStampValue.AsBoolean(), 0, 9);
+            649: Shown := Format(Pg.CueGuidValue.AsBoolean(), 0, 9);
+            650: Shown := Format(Pg.CueKindValue.AsBoolean(), 0, 9);
+            651: Shown := Format(Pg.CueSpanValue.AsBoolean(), 0, 9);
+            652: Shown := Format(Pg.WideCodeWord.AsBoolean(), 0, 9);
+            653: Shown := Format(Pg.WideIntValue.AsBoolean(), 0, 9);
+            654: Shown := Format(Pg.CueTextWord.AsDate(), 0, 9);
+            655: Shown := Format(Pg.CueTextNumber.AsDate(), 0, 9);
+            656: Shown := Format(Pg.CueCodeWord.AsDate(), 0, 9);
+            657: Shown := Format(Pg.CueCodeNumber.AsDate(), 0, 9);
+            658: Shown := Format(Pg.CueIntValue.AsDate(), 0, 9);
+            659: Shown := Format(Pg.CueIntZero.AsDate(), 0, 9);
+            660: Shown := Format(Pg.CueDecValue.AsDate(), 0, 9);
+            661: Shown := Format(Pg.CueDecBig.AsDate(), 0, 9);
+            662: Shown := Format(Pg.CueBoolValue.AsDate(), 0, 9);
+            663: Shown := Format(Pg.CueDayValue.AsDate(), 0, 9);
+            664: Shown := Format(Pg.CueBigValue.AsDate(), 0, 9);
+            665: Shown := Format(Pg.CueOptValue.AsDate(), 0, 9);
+            666: Shown := Format(Pg.CueAtValue.AsDate(), 0, 9);
+            667: Shown := Format(Pg.CueStampValue.AsDate(), 0, 9);
+            668: Shown := Format(Pg.CueGuidValue.AsDate(), 0, 9);
+            669: Shown := Format(Pg.CueKindValue.AsDate(), 0, 9);
+            670: Shown := Format(Pg.CueSpanValue.AsDate(), 0, 9);
+            671: Shown := Format(Pg.WideCodeWord.AsDate(), 0, 9);
+            672: Shown := Format(Pg.WideIntValue.AsDate(), 0, 9);
+            673: Shown := Format(Pg.CueTextWord.AsTime(), 0, 9);
+            674: Shown := Format(Pg.CueTextNumber.AsTime(), 0, 9);
+            675: Shown := Format(Pg.CueCodeWord.AsTime(), 0, 9);
+            676: Shown := Format(Pg.CueCodeNumber.AsTime(), 0, 9);
+            677: Shown := Format(Pg.CueIntValue.AsTime(), 0, 9);
+            678: Shown := Format(Pg.CueIntZero.AsTime(), 0, 9);
+            679: Shown := Format(Pg.CueDecValue.AsTime(), 0, 9);
+            680: Shown := Format(Pg.CueDecBig.AsTime(), 0, 9);
+        end;
+    end;
+
+    [TryFunction]
+    local procedure TryCard18(var Pg: TestPage "LT GFI Cue Types"; Cell: Integer; var Shown: Text)
+    var
+        OptRow: Record "LT GFI Cue Row";
+    begin
+        Shown := 'equal';
+        case Cell of
+            681: Shown := Format(Pg.CueBoolValue.AsTime(), 0, 9);
+            682: Shown := Format(Pg.CueDayValue.AsTime(), 0, 9);
+            683: Shown := Format(Pg.CueBigValue.AsTime(), 0, 9);
+            684: Shown := Format(Pg.CueOptValue.AsTime(), 0, 9);
+            685: Shown := Format(Pg.CueAtValue.AsTime(), 0, 9);
+            686: Shown := Format(Pg.CueStampValue.AsTime(), 0, 9);
+            687: Shown := Format(Pg.CueGuidValue.AsTime(), 0, 9);
+            688: Shown := Format(Pg.CueKindValue.AsTime(), 0, 9);
+            689: Shown := Format(Pg.CueSpanValue.AsTime(), 0, 9);
+            690: Shown := Format(Pg.WideCodeWord.AsTime(), 0, 9);
+            691: Shown := Format(Pg.WideIntValue.AsTime(), 0, 9);
+            692: Pg.CueTextWord.AssertEquals('0');
+            693: Pg.CueTextWord.AssertEquals('');
+            694: Pg.CueTextNumber.AssertEquals('0');
+            695: Pg.CueTextNumber.AssertEquals('');
+            696: Pg.CueCodeWord.AssertEquals('0');
+            697: Pg.CueCodeWord.AssertEquals('');
+            698: Pg.CueCodeNumber.AssertEquals('0');
+            699: Pg.CueCodeNumber.AssertEquals('');
+            700: Pg.CueIntValue.AssertEquals('0');
+            701: Pg.CueIntValue.AssertEquals('');
+            702: Pg.CueIntZero.AssertEquals('0');
+            703: Pg.CueIntZero.AssertEquals('');
+            704: Pg.CueDecValue.AssertEquals('0');
+            705: Pg.CueDecValue.AssertEquals('');
+            706: Pg.CueDecBig.AssertEquals('0');
+            707: Pg.CueDecBig.AssertEquals('');
+            708: Pg.CueBoolValue.AssertEquals('0');
+            709: Pg.CueBoolValue.AssertEquals('');
+            710: Pg.CueDayValue.AssertEquals('0');
+            711: Pg.CueDayValue.AssertEquals('');
+            712: Pg.CueBigValue.AssertEquals('0');
+            713: Pg.CueBigValue.AssertEquals('');
+            714: Pg.CueOptValue.AssertEquals('0');
+            715: Pg.CueOptValue.AssertEquals('');
+            716: Pg.CueAtValue.AssertEquals('0');
+            717: Pg.CueAtValue.AssertEquals('');
+            718: Pg.CueStampValue.AssertEquals('0');
+            719: Pg.CueStampValue.AssertEquals('');
+            720: Pg.CueGuidValue.AssertEquals('0');
+        end;
+    end;
+
+    [TryFunction]
+    local procedure TryCard19(var Pg: TestPage "LT GFI Cue Types"; Cell: Integer; var Shown: Text)
+    var
+        OptRow: Record "LT GFI Cue Row";
+    begin
+        Shown := 'equal';
+        case Cell of
+            721: Pg.CueGuidValue.AssertEquals('');
+            722: Pg.CueKindValue.AssertEquals('0');
+            723: Pg.CueKindValue.AssertEquals('');
+            724: Pg.CueSpanValue.AssertEquals('0');
+            725: Pg.CueSpanValue.AssertEquals('');
+            726: Pg.WideCodeWord.AssertEquals('0');
+            727: Pg.WideCodeWord.AssertEquals('');
+            728: Pg.WideIntValue.AssertEquals('0');
+            729: Pg.WideIntValue.AssertEquals('');
+            730: Pg.CueTextWord.AssertEquals(0);
+            731: Pg.CueCodeWord.AssertEquals(0);
+            732: Pg.CueDecValue.AssertEquals('0.00');
+            733: Shown := Pg.CueTextWord.Value();
+            734: Shown := Pg.CueTextNumber.Value();
+            735: Shown := Pg.CueCodeWord.Value();
+            736: Shown := Pg.CueCodeNumber.Value();
+            737: Shown := Pg.CueIntValue.Value();
+            738: Shown := Pg.CueIntZero.Value();
+            739: Shown := Pg.CueDecValue.Value();
+            740: Shown := Pg.CueDecBig.Value();
+            741: Shown := Pg.CueBoolValue.Value();
+            742: Shown := Pg.CueDayValue.Value();
+            743: Shown := Pg.CueBigValue.Value();
+            744: Shown := Pg.CueOptValue.Value();
+            745: Shown := Pg.CueAtValue.Value();
+            746: Shown := Pg.CueStampValue.Value();
+            747: Shown := Pg.CueGuidValue.Value();
+            748: Shown := Pg.CueKindValue.Value();
+            749: Shown := Pg.CueSpanValue.Value();
+            750: Shown := Pg.WideCodeWord.Value();
+            751: Shown := Pg.WideIntValue.Value();
+            752: Shown := Format(Pg.CueTextWord.AsInteger(), 0, 9);
+            753: Shown := Format(Pg.CueTextNumber.AsInteger(), 0, 9);
+            754: Shown := Format(Pg.CueCodeWord.AsInteger(), 0, 9);
+            755: Shown := Format(Pg.CueCodeNumber.AsInteger(), 0, 9);
+            756: Shown := Format(Pg.CueIntValue.AsInteger(), 0, 9);
+            757: Shown := Format(Pg.CueIntZero.AsInteger(), 0, 9);
+            758: Shown := Format(Pg.CueDecValue.AsInteger(), 0, 9);
+            759: Shown := Format(Pg.CueDecBig.AsInteger(), 0, 9);
+            760: Shown := Format(Pg.CueBoolValue.AsInteger(), 0, 9);
+        end;
+    end;
+
+    [TryFunction]
+    local procedure TryCard20(var Pg: TestPage "LT GFI Cue Types"; Cell: Integer; var Shown: Text)
+    var
+        OptRow: Record "LT GFI Cue Row";
+    begin
+        Shown := 'equal';
+        case Cell of
+            761: Shown := Format(Pg.CueDayValue.AsInteger(), 0, 9);
+            762: Shown := Format(Pg.CueBigValue.AsInteger(), 0, 9);
+            763: Shown := Format(Pg.CueOptValue.AsInteger(), 0, 9);
+            764: Shown := Format(Pg.CueAtValue.AsInteger(), 0, 9);
+            765: Shown := Format(Pg.CueStampValue.AsInteger(), 0, 9);
+            766: Shown := Format(Pg.CueGuidValue.AsInteger(), 0, 9);
+            767: Shown := Format(Pg.CueKindValue.AsInteger(), 0, 9);
+            768: Shown := Format(Pg.CueSpanValue.AsInteger(), 0, 9);
+            769: Shown := Format(Pg.WideCodeWord.AsInteger(), 0, 9);
+            770: Shown := Format(Pg.WideIntValue.AsInteger(), 0, 9);
+            771: Shown := Format(Pg.CueTextWord.AsDecimal(), 0, 9);
+            772: Shown := Format(Pg.CueTextNumber.AsDecimal(), 0, 9);
+            773: Shown := Format(Pg.CueCodeWord.AsDecimal(), 0, 9);
+            774: Shown := Format(Pg.CueCodeNumber.AsDecimal(), 0, 9);
+            775: Shown := Format(Pg.CueIntValue.AsDecimal(), 0, 9);
+            776: Shown := Format(Pg.CueIntZero.AsDecimal(), 0, 9);
+            777: Shown := Format(Pg.CueDecValue.AsDecimal(), 0, 9);
+            778: Shown := Format(Pg.CueDecBig.AsDecimal(), 0, 9);
+            779: Shown := Format(Pg.CueBoolValue.AsDecimal(), 0, 9);
+            780: Shown := Format(Pg.CueDayValue.AsDecimal(), 0, 9);
+            781: Shown := Format(Pg.CueBigValue.AsDecimal(), 0, 9);
+            782: Shown := Format(Pg.CueOptValue.AsDecimal(), 0, 9);
+            783: Shown := Format(Pg.CueAtValue.AsDecimal(), 0, 9);
+            784: Shown := Format(Pg.CueStampValue.AsDecimal(), 0, 9);
+            785: Shown := Format(Pg.CueGuidValue.AsDecimal(), 0, 9);
+            786: Shown := Format(Pg.CueKindValue.AsDecimal(), 0, 9);
+            787: Shown := Format(Pg.CueSpanValue.AsDecimal(), 0, 9);
+            788: Shown := Format(Pg.WideCodeWord.AsDecimal(), 0, 9);
+            789: Shown := Format(Pg.WideIntValue.AsDecimal(), 0, 9);
+            790: Shown := Format(Pg.CueTextWord.AsBoolean(), 0, 9);
+            791: Shown := Format(Pg.CueTextNumber.AsBoolean(), 0, 9);
+            792: Shown := Format(Pg.CueCodeWord.AsBoolean(), 0, 9);
+            793: Shown := Format(Pg.CueCodeNumber.AsBoolean(), 0, 9);
+            794: Shown := Format(Pg.CueIntValue.AsBoolean(), 0, 9);
+            795: Shown := Format(Pg.CueIntZero.AsBoolean(), 0, 9);
+            796: Shown := Format(Pg.CueDecValue.AsBoolean(), 0, 9);
+            797: Shown := Format(Pg.CueDecBig.AsBoolean(), 0, 9);
+            798: Shown := Format(Pg.CueBoolValue.AsBoolean(), 0, 9);
+            799: Shown := Format(Pg.CueDayValue.AsBoolean(), 0, 9);
+            800: Shown := Format(Pg.CueBigValue.AsBoolean(), 0, 9);
+        end;
+    end;
+
+    [TryFunction]
+    local procedure TryCard21(var Pg: TestPage "LT GFI Cue Types"; Cell: Integer; var Shown: Text)
+    var
+        OptRow: Record "LT GFI Cue Row";
+    begin
+        Shown := 'equal';
+        case Cell of
+            801: Shown := Format(Pg.CueOptValue.AsBoolean(), 0, 9);
+            802: Shown := Format(Pg.CueAtValue.AsBoolean(), 0, 9);
+            803: Shown := Format(Pg.CueStampValue.AsBoolean(), 0, 9);
+            804: Shown := Format(Pg.CueGuidValue.AsBoolean(), 0, 9);
+            805: Shown := Format(Pg.CueKindValue.AsBoolean(), 0, 9);
+            806: Shown := Format(Pg.CueSpanValue.AsBoolean(), 0, 9);
+            807: Shown := Format(Pg.WideCodeWord.AsBoolean(), 0, 9);
+            808: Shown := Format(Pg.WideIntValue.AsBoolean(), 0, 9);
+            809: Shown := Format(Pg.CueTextWord.AsDate(), 0, 9);
+            810: Shown := Format(Pg.CueTextNumber.AsDate(), 0, 9);
+            811: Shown := Format(Pg.CueCodeWord.AsDate(), 0, 9);
+            812: Shown := Format(Pg.CueCodeNumber.AsDate(), 0, 9);
+            813: Shown := Format(Pg.CueIntValue.AsDate(), 0, 9);
+            814: Shown := Format(Pg.CueIntZero.AsDate(), 0, 9);
+            815: Shown := Format(Pg.CueDecValue.AsDate(), 0, 9);
+            816: Shown := Format(Pg.CueDecBig.AsDate(), 0, 9);
+            817: Shown := Format(Pg.CueBoolValue.AsDate(), 0, 9);
+            818: Shown := Format(Pg.CueDayValue.AsDate(), 0, 9);
+            819: Shown := Format(Pg.CueBigValue.AsDate(), 0, 9);
+            820: Shown := Format(Pg.CueOptValue.AsDate(), 0, 9);
+            821: Shown := Format(Pg.CueAtValue.AsDate(), 0, 9);
+            822: Shown := Format(Pg.CueStampValue.AsDate(), 0, 9);
+            823: Shown := Format(Pg.CueGuidValue.AsDate(), 0, 9);
+            824: Shown := Format(Pg.CueKindValue.AsDate(), 0, 9);
+            825: Shown := Format(Pg.CueSpanValue.AsDate(), 0, 9);
+            826: Shown := Format(Pg.WideCodeWord.AsDate(), 0, 9);
+            827: Shown := Format(Pg.WideIntValue.AsDate(), 0, 9);
+            828: Shown := Format(Pg.CueTextWord.AsTime(), 0, 9);
+            829: Shown := Format(Pg.CueTextNumber.AsTime(), 0, 9);
+            830: Shown := Format(Pg.CueCodeWord.AsTime(), 0, 9);
+            831: Shown := Format(Pg.CueCodeNumber.AsTime(), 0, 9);
+            832: Shown := Format(Pg.CueIntValue.AsTime(), 0, 9);
+            833: Shown := Format(Pg.CueIntZero.AsTime(), 0, 9);
+            834: Shown := Format(Pg.CueDecValue.AsTime(), 0, 9);
+            835: Shown := Format(Pg.CueDecBig.AsTime(), 0, 9);
+            836: Shown := Format(Pg.CueBoolValue.AsTime(), 0, 9);
+            837: Shown := Format(Pg.CueDayValue.AsTime(), 0, 9);
+            838: Shown := Format(Pg.CueBigValue.AsTime(), 0, 9);
+            839: Shown := Format(Pg.CueOptValue.AsTime(), 0, 9);
+            840: Shown := Format(Pg.CueAtValue.AsTime(), 0, 9);
+        end;
+    end;
+
+    [TryFunction]
+    local procedure TryCard22(var Pg: TestPage "LT GFI Cue Types"; Cell: Integer; var Shown: Text)
+    var
+        OptRow: Record "LT GFI Cue Row";
+    begin
+        Shown := 'equal';
+        case Cell of
+            841: Shown := Format(Pg.CueStampValue.AsTime(), 0, 9);
+            842: Shown := Format(Pg.CueGuidValue.AsTime(), 0, 9);
+            843: Shown := Format(Pg.CueKindValue.AsTime(), 0, 9);
+            844: Shown := Format(Pg.CueSpanValue.AsTime(), 0, 9);
+            845: Shown := Format(Pg.WideCodeWord.AsTime(), 0, 9);
+            846: Shown := Format(Pg.WideIntValue.AsTime(), 0, 9);
+            847: Pg.CueTextWord.AssertEquals('0');
+            848: Pg.CueTextWord.AssertEquals('');
+            849: Pg.CueTextNumber.AssertEquals('0');
+            850: Pg.CueTextNumber.AssertEquals('');
+            851: Pg.CueCodeWord.AssertEquals('0');
+            852: Pg.CueCodeWord.AssertEquals('');
+            853: Pg.CueCodeNumber.AssertEquals('0');
+            854: Pg.CueCodeNumber.AssertEquals('');
+            855: Pg.CueIntValue.AssertEquals('0');
+            856: Pg.CueIntValue.AssertEquals('');
+            857: Pg.CueIntZero.AssertEquals('0');
+            858: Pg.CueIntZero.AssertEquals('');
+            859: Pg.CueDecValue.AssertEquals('0');
+            860: Pg.CueDecValue.AssertEquals('');
+            861: Pg.CueDecBig.AssertEquals('0');
+            862: Pg.CueDecBig.AssertEquals('');
+            863: Pg.CueBoolValue.AssertEquals('0');
+            864: Pg.CueBoolValue.AssertEquals('');
+            865: Pg.CueDayValue.AssertEquals('0');
+            866: Pg.CueDayValue.AssertEquals('');
+            867: Pg.CueBigValue.AssertEquals('0');
+            868: Pg.CueBigValue.AssertEquals('');
+            869: Pg.CueOptValue.AssertEquals('0');
+            870: Pg.CueOptValue.AssertEquals('');
+            871: Pg.CueAtValue.AssertEquals('0');
+            872: Pg.CueAtValue.AssertEquals('');
+            873: Pg.CueStampValue.AssertEquals('0');
+            874: Pg.CueStampValue.AssertEquals('');
+            875: Pg.CueGuidValue.AssertEquals('0');
+            876: Pg.CueGuidValue.AssertEquals('');
+            877: Pg.CueKindValue.AssertEquals('0');
+            878: Pg.CueKindValue.AssertEquals('');
+            879: Pg.CueSpanValue.AssertEquals('0');
+            880: Pg.CueSpanValue.AssertEquals('');
+        end;
+    end;
+
+    [TryFunction]
+    local procedure TryCard23(var Pg: TestPage "LT GFI Cue Types"; Cell: Integer; var Shown: Text)
+    var
+        OptRow: Record "LT GFI Cue Row";
+    begin
+        Shown := 'equal';
+        case Cell of
+            881: Pg.WideCodeWord.AssertEquals('0');
+            882: Pg.WideCodeWord.AssertEquals('');
+            883: Pg.WideIntValue.AssertEquals('0');
+            884: Pg.WideIntValue.AssertEquals('');
+            885: Pg.CueTextWord.AssertEquals(0);
+            886: Pg.CueCodeWord.AssertEquals(0);
+            887: Pg.CueIntValue.AssertEquals(0);
+            888: Pg.CueDecValue.AssertEquals(0);
+            889: Pg.CueOptValue.AssertEquals(0);
+            890: Pg.CueKindValue.AssertEquals(0);
+            891: Pg.CueDecValue.AssertEquals('0.00');
+            892: Pg.CueIntValue.AssertEquals(1);
+            893: Pg.CueOptValue.AssertEquals(1);
         end;
     end;
 
     local procedure ReadCard(var Pg: TestPage "LT GFI Cue Types"; Cell: Integer): Text
     var
         Shown: Text;
+        Done: Boolean;
     begin
         ClearLastError();
-        if TryCard(Pg, Cell, Shown) then
+        case (Cell - 1) div 40 of
+            0: Done := TryCard1(Pg, Cell, Shown);
+            1: Done := TryCard2(Pg, Cell, Shown);
+            2: Done := TryCard3(Pg, Cell, Shown);
+            3: Done := TryCard4(Pg, Cell, Shown);
+            4: Done := TryCard5(Pg, Cell, Shown);
+            5: Done := TryCard6(Pg, Cell, Shown);
+            6: Done := TryCard7(Pg, Cell, Shown);
+            7: Done := TryCard8(Pg, Cell, Shown);
+            8: Done := TryCard9(Pg, Cell, Shown);
+            9: Done := TryCard10(Pg, Cell, Shown);
+            10: Done := TryCard11(Pg, Cell, Shown);
+            11: Done := TryCard12(Pg, Cell, Shown);
+            12: Done := TryCard13(Pg, Cell, Shown);
+            13: Done := TryCard14(Pg, Cell, Shown);
+            14: Done := TryCard15(Pg, Cell, Shown);
+            15: Done := TryCard16(Pg, Cell, Shown);
+            16: Done := TryCard17(Pg, Cell, Shown);
+            17: Done := TryCard18(Pg, Cell, Shown);
+            18: Done := TryCard19(Pg, Cell, Shown);
+            19: Done := TryCard20(Pg, Cell, Shown);
+            20: Done := TryCard21(Pg, Cell, Shown);
+            21: Done := TryCard22(Pg, Cell, Shown);
+            22: Done := TryCard23(Pg, Cell, Shown);
+        end;
+        if Done then
             exit(Shown);
         exit(Failure());
     end;
 
+    /// Reads the cells from First on, one for each name in Cells, and compares each with its value in Expected (one value: for all).
+    local procedure CheckCard(var Pg: TestPage "LT GFI Cue Types"; First: Integer; Cells: Text; Expected: Text)
+    var
+        Names: List of [Text];
+        Values: List of [Text];
+        i: Integer;
+    begin
+        Names := Cells.Split('|');
+        Values := Expected.Split('|');
+        Assert.IsTrue(Values.Count() in [1, Names.Count()], 'one value, or one for each cell');
+        for i := 1 to Names.Count() do
+            if Values.Count() = 1 then
+                Assert.AreEqual(Values.Get(1), ReadCard(Pg, First + i - 1), Names.Get(i))
+            else
+                Assert.AreEqual(Values.Get(i), ReadCard(Pg, First + i - 1), Names.Get(i));
+    end;
+
     [TryFunction]
-    local procedure TryCardPart(var Pg: TestPage "LT GFI Cue Part"; Cell: Integer; var Shown: Text)
+    local procedure TryCardPart1(var Pg: TestPage "LT GFI Cue Part"; Cell: Integer; var Shown: Text)
     var
         OptRow: Record "LT GFI Cue Row";
     begin
@@ -4275,6 +5217,16 @@ codeunit 97782 "LT CTR Cue Typed Reads"
             38: Shown := Format(Pg.WideIntValue.AsDecimal(), 0, 9);
             39: Shown := Format(Pg.CueTextWord.AsBoolean(), 0, 9);
             40: Shown := Format(Pg.CueTextNumber.AsBoolean(), 0, 9);
+        end;
+    end;
+
+    [TryFunction]
+    local procedure TryCardPart2(var Pg: TestPage "LT GFI Cue Part"; Cell: Integer; var Shown: Text)
+    var
+        OptRow: Record "LT GFI Cue Row";
+    begin
+        Shown := 'equal';
+        case Cell of
             41: Shown := Format(Pg.CueCodeWord.AsBoolean(), 0, 9);
             42: Shown := Format(Pg.CueCodeNumber.AsBoolean(), 0, 9);
             43: Shown := Format(Pg.CueIntValue.AsBoolean(), 0, 9);
@@ -4315,6 +5267,16 @@ codeunit 97782 "LT CTR Cue Typed Reads"
             78: Pg.CueTextNumber.AssertEquals('0');
             79: Pg.CueCodeWord.AssertEquals('0');
             80: Pg.CueCodeNumber.AssertEquals('0');
+        end;
+    end;
+
+    [TryFunction]
+    local procedure TryCardPart3(var Pg: TestPage "LT GFI Cue Part"; Cell: Integer; var Shown: Text)
+    var
+        OptRow: Record "LT GFI Cue Row";
+    begin
+        Shown := 'equal';
+        case Cell of
             81: Pg.CueBoolValue.AssertEquals('0');
             82: Pg.CueDayValue.AssertEquals('0');
             83: Pg.CueBigValue.AssertEquals('0');
@@ -4355,6 +5317,16 @@ codeunit 97782 "LT CTR Cue Typed Reads"
             118: Pg.CueDecBig.AssertEquals('1234.5');
             119: Pg.CueBoolValue.AssertEquals('Yes');
             120: Pg.CueDayValue.AssertEquals('03/03/26');
+        end;
+    end;
+
+    [TryFunction]
+    local procedure TryCardPart4(var Pg: TestPage "LT GFI Cue Part"; Cell: Integer; var Shown: Text)
+    var
+        OptRow: Record "LT GFI Cue Row";
+    begin
+        Shown := 'equal';
+        case Cell of
             121: Pg.CueBigValue.AssertEquals('77');
             122: Pg.CueOptValue.AssertEquals('1');
             123: Pg.CueOptValue.AssertEquals('Beta');
@@ -4395,6 +5367,16 @@ codeunit 97782 "LT CTR Cue Typed Reads"
             158: Shown := Pg.CueCodeWord.Value();
             159: Shown := Pg.CueCodeNumber.Value();
             160: Shown := Pg.CueIntValue.Value();
+        end;
+    end;
+
+    [TryFunction]
+    local procedure TryCardPart5(var Pg: TestPage "LT GFI Cue Part"; Cell: Integer; var Shown: Text)
+    var
+        OptRow: Record "LT GFI Cue Row";
+    begin
+        Shown := 'equal';
+        case Cell of
             161: Shown := Pg.CueIntZero.Value();
             162: Shown := Pg.CueDecValue.Value();
             163: Shown := Pg.CueDecBig.Value();
@@ -4435,6 +5417,16 @@ codeunit 97782 "LT CTR Cue Typed Reads"
             198: Pg.CueCodeWord.AssertEquals('0');
             199: Pg.CueCodeWord.AssertEquals('');
             200: Pg.CueCodeNumber.AssertEquals('0');
+        end;
+    end;
+
+    [TryFunction]
+    local procedure TryCardPart6(var Pg: TestPage "LT GFI Cue Part"; Cell: Integer; var Shown: Text)
+    var
+        OptRow: Record "LT GFI Cue Row";
+    begin
+        Shown := 'equal';
+        case Cell of
             201: Pg.CueCodeNumber.AssertEquals('');
             202: Pg.CueIntValue.AssertEquals('0');
             203: Pg.CueIntValue.AssertEquals('');
@@ -4475,6 +5467,16 @@ codeunit 97782 "LT CTR Cue Typed Reads"
             238: Shown := Pg.CueDecValue.Value();
             239: Shown := Pg.CueDecBig.Value();
             240: Shown := Pg.CueBoolValue.Value();
+        end;
+    end;
+
+    [TryFunction]
+    local procedure TryCardPart7(var Pg: TestPage "LT GFI Cue Part"; Cell: Integer; var Shown: Text)
+    var
+        OptRow: Record "LT GFI Cue Row";
+    begin
+        Shown := 'equal';
+        case Cell of
             241: Shown := Pg.CueDayValue.Value();
             242: Shown := Pg.CueBigValue.Value();
             243: Shown := Pg.CueOptValue.Value();
@@ -4504,59 +5506,198 @@ codeunit 97782 "LT CTR Cue Typed Reads"
             267: Shown := Format(Pg.CueSpanValue.AsInteger(), 0, 9);
             268: Shown := Format(Pg.WideCodeWord.AsInteger(), 0, 9);
             269: Shown := Format(Pg.WideIntValue.AsInteger(), 0, 9);
-            270: Pg.CueTextWord.AssertEquals('0');
-            271: Pg.CueTextWord.AssertEquals('');
-            272: Pg.CueTextNumber.AssertEquals('0');
-            273: Pg.CueTextNumber.AssertEquals('');
-            274: Pg.CueCodeWord.AssertEquals('0');
-            275: Pg.CueCodeWord.AssertEquals('');
-            276: Pg.CueCodeNumber.AssertEquals('0');
-            277: Pg.CueCodeNumber.AssertEquals('');
-            278: Pg.CueIntValue.AssertEquals('0');
-            279: Pg.CueIntValue.AssertEquals('');
-            280: Pg.CueIntZero.AssertEquals('0');
-            281: Pg.CueIntZero.AssertEquals('');
-            282: Pg.CueDecValue.AssertEquals('0');
-            283: Pg.CueDecValue.AssertEquals('');
-            284: Pg.CueDecBig.AssertEquals('0');
-            285: Pg.CueDecBig.AssertEquals('');
-            286: Pg.CueBoolValue.AssertEquals('0');
-            287: Pg.CueBoolValue.AssertEquals('');
-            288: Pg.CueDayValue.AssertEquals('0');
-            289: Pg.CueDayValue.AssertEquals('');
-            290: Pg.CueBigValue.AssertEquals('0');
-            291: Pg.CueBigValue.AssertEquals('');
-            292: Pg.CueOptValue.AssertEquals('0');
-            293: Pg.CueOptValue.AssertEquals('');
-            294: Pg.CueAtValue.AssertEquals('0');
-            295: Pg.CueAtValue.AssertEquals('');
-            296: Pg.CueStampValue.AssertEquals('0');
-            297: Pg.CueStampValue.AssertEquals('');
-            298: Pg.CueGuidValue.AssertEquals('0');
-            299: Pg.CueGuidValue.AssertEquals('');
-            300: Pg.CueKindValue.AssertEquals('0');
-            301: Pg.CueKindValue.AssertEquals('');
-            302: Pg.CueSpanValue.AssertEquals('0');
-            303: Pg.CueSpanValue.AssertEquals('');
-            304: Pg.WideCodeWord.AssertEquals('0');
-            305: Pg.WideCodeWord.AssertEquals('');
-            306: Pg.WideIntValue.AssertEquals('0');
-            307: Pg.WideIntValue.AssertEquals('');
+            270: Shown := Format(Pg.CueTextWord.AsDecimal(), 0, 9);
+            271: Shown := Format(Pg.CueTextNumber.AsDecimal(), 0, 9);
+            272: Shown := Format(Pg.CueCodeWord.AsDecimal(), 0, 9);
+            273: Shown := Format(Pg.CueCodeNumber.AsDecimal(), 0, 9);
+            274: Shown := Format(Pg.CueIntValue.AsDecimal(), 0, 9);
+            275: Shown := Format(Pg.CueIntZero.AsDecimal(), 0, 9);
+            276: Shown := Format(Pg.CueDecValue.AsDecimal(), 0, 9);
+            277: Shown := Format(Pg.CueDecBig.AsDecimal(), 0, 9);
+            278: Shown := Format(Pg.CueBoolValue.AsDecimal(), 0, 9);
+            279: Shown := Format(Pg.CueDayValue.AsDecimal(), 0, 9);
+            280: Shown := Format(Pg.CueBigValue.AsDecimal(), 0, 9);
+        end;
+    end;
+
+    [TryFunction]
+    local procedure TryCardPart8(var Pg: TestPage "LT GFI Cue Part"; Cell: Integer; var Shown: Text)
+    var
+        OptRow: Record "LT GFI Cue Row";
+    begin
+        Shown := 'equal';
+        case Cell of
+            281: Shown := Format(Pg.CueOptValue.AsDecimal(), 0, 9);
+            282: Shown := Format(Pg.CueAtValue.AsDecimal(), 0, 9);
+            283: Shown := Format(Pg.CueStampValue.AsDecimal(), 0, 9);
+            284: Shown := Format(Pg.CueGuidValue.AsDecimal(), 0, 9);
+            285: Shown := Format(Pg.CueKindValue.AsDecimal(), 0, 9);
+            286: Shown := Format(Pg.CueSpanValue.AsDecimal(), 0, 9);
+            287: Shown := Format(Pg.WideCodeWord.AsDecimal(), 0, 9);
+            288: Shown := Format(Pg.WideIntValue.AsDecimal(), 0, 9);
+            289: Shown := Format(Pg.CueTextWord.AsBoolean(), 0, 9);
+            290: Shown := Format(Pg.CueTextNumber.AsBoolean(), 0, 9);
+            291: Shown := Format(Pg.CueCodeWord.AsBoolean(), 0, 9);
+            292: Shown := Format(Pg.CueCodeNumber.AsBoolean(), 0, 9);
+            293: Shown := Format(Pg.CueIntValue.AsBoolean(), 0, 9);
+            294: Shown := Format(Pg.CueIntZero.AsBoolean(), 0, 9);
+            295: Shown := Format(Pg.CueDecValue.AsBoolean(), 0, 9);
+            296: Shown := Format(Pg.CueDecBig.AsBoolean(), 0, 9);
+            297: Shown := Format(Pg.CueBoolValue.AsBoolean(), 0, 9);
+            298: Shown := Format(Pg.CueDayValue.AsBoolean(), 0, 9);
+            299: Shown := Format(Pg.CueBigValue.AsBoolean(), 0, 9);
+            300: Shown := Format(Pg.CueOptValue.AsBoolean(), 0, 9);
+            301: Shown := Format(Pg.CueAtValue.AsBoolean(), 0, 9);
+            302: Shown := Format(Pg.CueStampValue.AsBoolean(), 0, 9);
+            303: Shown := Format(Pg.CueGuidValue.AsBoolean(), 0, 9);
+            304: Shown := Format(Pg.CueKindValue.AsBoolean(), 0, 9);
+            305: Shown := Format(Pg.CueSpanValue.AsBoolean(), 0, 9);
+            306: Shown := Format(Pg.WideCodeWord.AsBoolean(), 0, 9);
+            307: Shown := Format(Pg.WideIntValue.AsBoolean(), 0, 9);
+            308: Shown := Format(Pg.CueTextWord.AsDate(), 0, 9);
+            309: Shown := Format(Pg.CueTextNumber.AsDate(), 0, 9);
+            310: Shown := Format(Pg.CueCodeWord.AsDate(), 0, 9);
+            311: Shown := Format(Pg.CueCodeNumber.AsDate(), 0, 9);
+            312: Shown := Format(Pg.CueIntValue.AsDate(), 0, 9);
+            313: Shown := Format(Pg.CueIntZero.AsDate(), 0, 9);
+            314: Shown := Format(Pg.CueDecValue.AsDate(), 0, 9);
+            315: Shown := Format(Pg.CueDecBig.AsDate(), 0, 9);
+            316: Shown := Format(Pg.CueBoolValue.AsDate(), 0, 9);
+            317: Shown := Format(Pg.CueDayValue.AsDate(), 0, 9);
+            318: Shown := Format(Pg.CueBigValue.AsDate(), 0, 9);
+            319: Shown := Format(Pg.CueOptValue.AsDate(), 0, 9);
+            320: Shown := Format(Pg.CueAtValue.AsDate(), 0, 9);
+        end;
+    end;
+
+    [TryFunction]
+    local procedure TryCardPart9(var Pg: TestPage "LT GFI Cue Part"; Cell: Integer; var Shown: Text)
+    var
+        OptRow: Record "LT GFI Cue Row";
+    begin
+        Shown := 'equal';
+        case Cell of
+            321: Shown := Format(Pg.CueStampValue.AsDate(), 0, 9);
+            322: Shown := Format(Pg.CueGuidValue.AsDate(), 0, 9);
+            323: Shown := Format(Pg.CueKindValue.AsDate(), 0, 9);
+            324: Shown := Format(Pg.CueSpanValue.AsDate(), 0, 9);
+            325: Shown := Format(Pg.WideCodeWord.AsDate(), 0, 9);
+            326: Shown := Format(Pg.WideIntValue.AsDate(), 0, 9);
+            327: Shown := Format(Pg.CueTextWord.AsTime(), 0, 9);
+            328: Shown := Format(Pg.CueTextNumber.AsTime(), 0, 9);
+            329: Shown := Format(Pg.CueCodeWord.AsTime(), 0, 9);
+            330: Shown := Format(Pg.CueCodeNumber.AsTime(), 0, 9);
+            331: Shown := Format(Pg.CueIntValue.AsTime(), 0, 9);
+            332: Shown := Format(Pg.CueIntZero.AsTime(), 0, 9);
+            333: Shown := Format(Pg.CueDecValue.AsTime(), 0, 9);
+            334: Shown := Format(Pg.CueDecBig.AsTime(), 0, 9);
+            335: Shown := Format(Pg.CueBoolValue.AsTime(), 0, 9);
+            336: Shown := Format(Pg.CueDayValue.AsTime(), 0, 9);
+            337: Shown := Format(Pg.CueBigValue.AsTime(), 0, 9);
+            338: Shown := Format(Pg.CueOptValue.AsTime(), 0, 9);
+            339: Shown := Format(Pg.CueAtValue.AsTime(), 0, 9);
+            340: Shown := Format(Pg.CueStampValue.AsTime(), 0, 9);
+            341: Shown := Format(Pg.CueGuidValue.AsTime(), 0, 9);
+            342: Shown := Format(Pg.CueKindValue.AsTime(), 0, 9);
+            343: Shown := Format(Pg.CueSpanValue.AsTime(), 0, 9);
+            344: Shown := Format(Pg.WideCodeWord.AsTime(), 0, 9);
+            345: Shown := Format(Pg.WideIntValue.AsTime(), 0, 9);
+            346: Pg.CueTextWord.AssertEquals('0');
+            347: Pg.CueTextWord.AssertEquals('');
+            348: Pg.CueTextNumber.AssertEquals('0');
+            349: Pg.CueTextNumber.AssertEquals('');
+            350: Pg.CueCodeWord.AssertEquals('0');
+            351: Pg.CueCodeWord.AssertEquals('');
+            352: Pg.CueCodeNumber.AssertEquals('0');
+            353: Pg.CueCodeNumber.AssertEquals('');
+            354: Pg.CueIntValue.AssertEquals('0');
+            355: Pg.CueIntValue.AssertEquals('');
+            356: Pg.CueIntZero.AssertEquals('0');
+            357: Pg.CueIntZero.AssertEquals('');
+            358: Pg.CueDecValue.AssertEquals('0');
+            359: Pg.CueDecValue.AssertEquals('');
+            360: Pg.CueDecBig.AssertEquals('0');
+        end;
+    end;
+
+    [TryFunction]
+    local procedure TryCardPart10(var Pg: TestPage "LT GFI Cue Part"; Cell: Integer; var Shown: Text)
+    var
+        OptRow: Record "LT GFI Cue Row";
+    begin
+        Shown := 'equal';
+        case Cell of
+            361: Pg.CueDecBig.AssertEquals('');
+            362: Pg.CueBoolValue.AssertEquals('0');
+            363: Pg.CueBoolValue.AssertEquals('');
+            364: Pg.CueDayValue.AssertEquals('0');
+            365: Pg.CueDayValue.AssertEquals('');
+            366: Pg.CueBigValue.AssertEquals('0');
+            367: Pg.CueBigValue.AssertEquals('');
+            368: Pg.CueOptValue.AssertEquals('0');
+            369: Pg.CueOptValue.AssertEquals('');
+            370: Pg.CueAtValue.AssertEquals('0');
+            371: Pg.CueAtValue.AssertEquals('');
+            372: Pg.CueStampValue.AssertEquals('0');
+            373: Pg.CueStampValue.AssertEquals('');
+            374: Pg.CueGuidValue.AssertEquals('0');
+            375: Pg.CueGuidValue.AssertEquals('');
+            376: Pg.CueKindValue.AssertEquals('0');
+            377: Pg.CueKindValue.AssertEquals('');
+            378: Pg.CueSpanValue.AssertEquals('0');
+            379: Pg.CueSpanValue.AssertEquals('');
+            380: Pg.WideCodeWord.AssertEquals('0');
+            381: Pg.WideCodeWord.AssertEquals('');
+            382: Pg.WideIntValue.AssertEquals('0');
+            383: Pg.WideIntValue.AssertEquals('');
+            384: Pg.CueTextWord.AssertEquals(0);
+            385: Pg.CueCodeWord.AssertEquals(0);
+            386: Pg.CueDecValue.AssertEquals('0.00');
         end;
     end;
 
     local procedure ReadCardPart(var Pg: TestPage "LT GFI Cue Part"; Cell: Integer): Text
     var
         Shown: Text;
+        Done: Boolean;
     begin
         ClearLastError();
-        if TryCardPart(Pg, Cell, Shown) then
+        case (Cell - 1) div 40 of
+            0: Done := TryCardPart1(Pg, Cell, Shown);
+            1: Done := TryCardPart2(Pg, Cell, Shown);
+            2: Done := TryCardPart3(Pg, Cell, Shown);
+            3: Done := TryCardPart4(Pg, Cell, Shown);
+            4: Done := TryCardPart5(Pg, Cell, Shown);
+            5: Done := TryCardPart6(Pg, Cell, Shown);
+            6: Done := TryCardPart7(Pg, Cell, Shown);
+            7: Done := TryCardPart8(Pg, Cell, Shown);
+            8: Done := TryCardPart9(Pg, Cell, Shown);
+            9: Done := TryCardPart10(Pg, Cell, Shown);
+        end;
+        if Done then
             exit(Shown);
         exit(Failure());
     end;
 
+    /// Reads the cells from First on, one for each name in Cells, and compares each with its value in Expected (one value: for all).
+    local procedure CheckCardPart(var Pg: TestPage "LT GFI Cue Part"; First: Integer; Cells: Text; Expected: Text)
+    var
+        Names: List of [Text];
+        Values: List of [Text];
+        i: Integer;
+    begin
+        Names := Cells.Split('|');
+        Values := Expected.Split('|');
+        Assert.IsTrue(Values.Count() in [1, Names.Count()], 'one value, or one for each cell');
+        for i := 1 to Names.Count() do
+            if Values.Count() = 1 then
+                Assert.AreEqual(Values.Get(1), ReadCardPart(Pg, First + i - 1), Names.Get(i))
+            else
+                Assert.AreEqual(Values.Get(i), ReadCardPart(Pg, First + i - 1), Names.Get(i));
+    end;
+
     [TryFunction]
-    local procedure TryListPart(var Pg: TestPage "LT GFI Cue List Part"; Cell: Integer; var Shown: Text)
+    local procedure TryListPart1(var Pg: TestPage "LT GFI Cue List Part"; Cell: Integer; var Shown: Text)
     var
         OptRow: Record "LT GFI Cue Row";
     begin
@@ -4602,6 +5743,16 @@ codeunit 97782 "LT CTR Cue Typed Reads"
             38: Shown := Format(Pg.WideIntValue.AsDecimal(), 0, 9);
             39: Shown := Format(Pg.CueTextWord.AsBoolean(), 0, 9);
             40: Shown := Format(Pg.CueTextNumber.AsBoolean(), 0, 9);
+        end;
+    end;
+
+    [TryFunction]
+    local procedure TryListPart2(var Pg: TestPage "LT GFI Cue List Part"; Cell: Integer; var Shown: Text)
+    var
+        OptRow: Record "LT GFI Cue Row";
+    begin
+        Shown := 'equal';
+        case Cell of
             41: Shown := Format(Pg.CueCodeWord.AsBoolean(), 0, 9);
             42: Shown := Format(Pg.CueCodeNumber.AsBoolean(), 0, 9);
             43: Shown := Format(Pg.CueIntValue.AsBoolean(), 0, 9);
@@ -4642,6 +5793,16 @@ codeunit 97782 "LT CTR Cue Typed Reads"
             78: Pg.CueTextNumber.AssertEquals('0');
             79: Pg.CueCodeWord.AssertEquals('0');
             80: Pg.CueCodeNumber.AssertEquals('0');
+        end;
+    end;
+
+    [TryFunction]
+    local procedure TryListPart3(var Pg: TestPage "LT GFI Cue List Part"; Cell: Integer; var Shown: Text)
+    var
+        OptRow: Record "LT GFI Cue Row";
+    begin
+        Shown := 'equal';
+        case Cell of
             81: Pg.CueBoolValue.AssertEquals('0');
             82: Pg.CueDayValue.AssertEquals('0');
             83: Pg.CueBigValue.AssertEquals('0');
@@ -4682,6 +5843,16 @@ codeunit 97782 "LT CTR Cue Typed Reads"
             118: Pg.CueDecBig.AssertEquals('1234.5');
             119: Pg.CueBoolValue.AssertEquals('Yes');
             120: Pg.CueDayValue.AssertEquals('03/03/26');
+        end;
+    end;
+
+    [TryFunction]
+    local procedure TryListPart4(var Pg: TestPage "LT GFI Cue List Part"; Cell: Integer; var Shown: Text)
+    var
+        OptRow: Record "LT GFI Cue Row";
+    begin
+        Shown := 'equal';
+        case Cell of
             121: Pg.CueBigValue.AssertEquals('77');
             122: Pg.CueOptValue.AssertEquals('1');
             123: Pg.CueOptValue.AssertEquals('Beta');
@@ -4722,6 +5893,16 @@ codeunit 97782 "LT CTR Cue Typed Reads"
             158: Shown := Pg.CueCodeWord.Value();
             159: Shown := Pg.CueCodeNumber.Value();
             160: Shown := Pg.CueIntValue.Value();
+        end;
+    end;
+
+    [TryFunction]
+    local procedure TryListPart5(var Pg: TestPage "LT GFI Cue List Part"; Cell: Integer; var Shown: Text)
+    var
+        OptRow: Record "LT GFI Cue Row";
+    begin
+        Shown := 'equal';
+        case Cell of
             161: Shown := Pg.CueIntZero.Value();
             162: Shown := Pg.CueDecValue.Value();
             163: Shown := Pg.CueDecBig.Value();
@@ -4762,6 +5943,16 @@ codeunit 97782 "LT CTR Cue Typed Reads"
             198: Pg.CueCodeWord.AssertEquals('0');
             199: Pg.CueCodeWord.AssertEquals('');
             200: Pg.CueCodeNumber.AssertEquals('0');
+        end;
+    end;
+
+    [TryFunction]
+    local procedure TryListPart6(var Pg: TestPage "LT GFI Cue List Part"; Cell: Integer; var Shown: Text)
+    var
+        OptRow: Record "LT GFI Cue Row";
+    begin
+        Shown := 'equal';
+        case Cell of
             201: Pg.CueCodeNumber.AssertEquals('');
             202: Pg.CueIntValue.AssertEquals('0');
             203: Pg.CueIntValue.AssertEquals('');
@@ -4802,6 +5993,16 @@ codeunit 97782 "LT CTR Cue Typed Reads"
             238: Shown := Pg.CueDecValue.Value();
             239: Shown := Pg.CueDecBig.Value();
             240: Shown := Pg.CueBoolValue.Value();
+        end;
+    end;
+
+    [TryFunction]
+    local procedure TryListPart7(var Pg: TestPage "LT GFI Cue List Part"; Cell: Integer; var Shown: Text)
+    var
+        OptRow: Record "LT GFI Cue Row";
+    begin
+        Shown := 'equal';
+        case Cell of
             241: Shown := Pg.CueDayValue.Value();
             242: Shown := Pg.CueBigValue.Value();
             243: Shown := Pg.CueOptValue.Value();
@@ -4831,59 +6032,198 @@ codeunit 97782 "LT CTR Cue Typed Reads"
             267: Shown := Format(Pg.CueSpanValue.AsInteger(), 0, 9);
             268: Shown := Format(Pg.WideCodeWord.AsInteger(), 0, 9);
             269: Shown := Format(Pg.WideIntValue.AsInteger(), 0, 9);
-            270: Pg.CueTextWord.AssertEquals('0');
-            271: Pg.CueTextWord.AssertEquals('');
-            272: Pg.CueTextNumber.AssertEquals('0');
-            273: Pg.CueTextNumber.AssertEquals('');
-            274: Pg.CueCodeWord.AssertEquals('0');
-            275: Pg.CueCodeWord.AssertEquals('');
-            276: Pg.CueCodeNumber.AssertEquals('0');
-            277: Pg.CueCodeNumber.AssertEquals('');
-            278: Pg.CueIntValue.AssertEquals('0');
-            279: Pg.CueIntValue.AssertEquals('');
-            280: Pg.CueIntZero.AssertEquals('0');
-            281: Pg.CueIntZero.AssertEquals('');
-            282: Pg.CueDecValue.AssertEquals('0');
-            283: Pg.CueDecValue.AssertEquals('');
-            284: Pg.CueDecBig.AssertEquals('0');
-            285: Pg.CueDecBig.AssertEquals('');
-            286: Pg.CueBoolValue.AssertEquals('0');
-            287: Pg.CueBoolValue.AssertEquals('');
-            288: Pg.CueDayValue.AssertEquals('0');
-            289: Pg.CueDayValue.AssertEquals('');
-            290: Pg.CueBigValue.AssertEquals('0');
-            291: Pg.CueBigValue.AssertEquals('');
-            292: Pg.CueOptValue.AssertEquals('0');
-            293: Pg.CueOptValue.AssertEquals('');
-            294: Pg.CueAtValue.AssertEquals('0');
-            295: Pg.CueAtValue.AssertEquals('');
-            296: Pg.CueStampValue.AssertEquals('0');
-            297: Pg.CueStampValue.AssertEquals('');
-            298: Pg.CueGuidValue.AssertEquals('0');
-            299: Pg.CueGuidValue.AssertEquals('');
-            300: Pg.CueKindValue.AssertEquals('0');
-            301: Pg.CueKindValue.AssertEquals('');
-            302: Pg.CueSpanValue.AssertEquals('0');
-            303: Pg.CueSpanValue.AssertEquals('');
-            304: Pg.WideCodeWord.AssertEquals('0');
-            305: Pg.WideCodeWord.AssertEquals('');
-            306: Pg.WideIntValue.AssertEquals('0');
-            307: Pg.WideIntValue.AssertEquals('');
+            270: Shown := Format(Pg.CueTextWord.AsDecimal(), 0, 9);
+            271: Shown := Format(Pg.CueTextNumber.AsDecimal(), 0, 9);
+            272: Shown := Format(Pg.CueCodeWord.AsDecimal(), 0, 9);
+            273: Shown := Format(Pg.CueCodeNumber.AsDecimal(), 0, 9);
+            274: Shown := Format(Pg.CueIntValue.AsDecimal(), 0, 9);
+            275: Shown := Format(Pg.CueIntZero.AsDecimal(), 0, 9);
+            276: Shown := Format(Pg.CueDecValue.AsDecimal(), 0, 9);
+            277: Shown := Format(Pg.CueDecBig.AsDecimal(), 0, 9);
+            278: Shown := Format(Pg.CueBoolValue.AsDecimal(), 0, 9);
+            279: Shown := Format(Pg.CueDayValue.AsDecimal(), 0, 9);
+            280: Shown := Format(Pg.CueBigValue.AsDecimal(), 0, 9);
+        end;
+    end;
+
+    [TryFunction]
+    local procedure TryListPart8(var Pg: TestPage "LT GFI Cue List Part"; Cell: Integer; var Shown: Text)
+    var
+        OptRow: Record "LT GFI Cue Row";
+    begin
+        Shown := 'equal';
+        case Cell of
+            281: Shown := Format(Pg.CueOptValue.AsDecimal(), 0, 9);
+            282: Shown := Format(Pg.CueAtValue.AsDecimal(), 0, 9);
+            283: Shown := Format(Pg.CueStampValue.AsDecimal(), 0, 9);
+            284: Shown := Format(Pg.CueGuidValue.AsDecimal(), 0, 9);
+            285: Shown := Format(Pg.CueKindValue.AsDecimal(), 0, 9);
+            286: Shown := Format(Pg.CueSpanValue.AsDecimal(), 0, 9);
+            287: Shown := Format(Pg.WideCodeWord.AsDecimal(), 0, 9);
+            288: Shown := Format(Pg.WideIntValue.AsDecimal(), 0, 9);
+            289: Shown := Format(Pg.CueTextWord.AsBoolean(), 0, 9);
+            290: Shown := Format(Pg.CueTextNumber.AsBoolean(), 0, 9);
+            291: Shown := Format(Pg.CueCodeWord.AsBoolean(), 0, 9);
+            292: Shown := Format(Pg.CueCodeNumber.AsBoolean(), 0, 9);
+            293: Shown := Format(Pg.CueIntValue.AsBoolean(), 0, 9);
+            294: Shown := Format(Pg.CueIntZero.AsBoolean(), 0, 9);
+            295: Shown := Format(Pg.CueDecValue.AsBoolean(), 0, 9);
+            296: Shown := Format(Pg.CueDecBig.AsBoolean(), 0, 9);
+            297: Shown := Format(Pg.CueBoolValue.AsBoolean(), 0, 9);
+            298: Shown := Format(Pg.CueDayValue.AsBoolean(), 0, 9);
+            299: Shown := Format(Pg.CueBigValue.AsBoolean(), 0, 9);
+            300: Shown := Format(Pg.CueOptValue.AsBoolean(), 0, 9);
+            301: Shown := Format(Pg.CueAtValue.AsBoolean(), 0, 9);
+            302: Shown := Format(Pg.CueStampValue.AsBoolean(), 0, 9);
+            303: Shown := Format(Pg.CueGuidValue.AsBoolean(), 0, 9);
+            304: Shown := Format(Pg.CueKindValue.AsBoolean(), 0, 9);
+            305: Shown := Format(Pg.CueSpanValue.AsBoolean(), 0, 9);
+            306: Shown := Format(Pg.WideCodeWord.AsBoolean(), 0, 9);
+            307: Shown := Format(Pg.WideIntValue.AsBoolean(), 0, 9);
+            308: Shown := Format(Pg.CueTextWord.AsDate(), 0, 9);
+            309: Shown := Format(Pg.CueTextNumber.AsDate(), 0, 9);
+            310: Shown := Format(Pg.CueCodeWord.AsDate(), 0, 9);
+            311: Shown := Format(Pg.CueCodeNumber.AsDate(), 0, 9);
+            312: Shown := Format(Pg.CueIntValue.AsDate(), 0, 9);
+            313: Shown := Format(Pg.CueIntZero.AsDate(), 0, 9);
+            314: Shown := Format(Pg.CueDecValue.AsDate(), 0, 9);
+            315: Shown := Format(Pg.CueDecBig.AsDate(), 0, 9);
+            316: Shown := Format(Pg.CueBoolValue.AsDate(), 0, 9);
+            317: Shown := Format(Pg.CueDayValue.AsDate(), 0, 9);
+            318: Shown := Format(Pg.CueBigValue.AsDate(), 0, 9);
+            319: Shown := Format(Pg.CueOptValue.AsDate(), 0, 9);
+            320: Shown := Format(Pg.CueAtValue.AsDate(), 0, 9);
+        end;
+    end;
+
+    [TryFunction]
+    local procedure TryListPart9(var Pg: TestPage "LT GFI Cue List Part"; Cell: Integer; var Shown: Text)
+    var
+        OptRow: Record "LT GFI Cue Row";
+    begin
+        Shown := 'equal';
+        case Cell of
+            321: Shown := Format(Pg.CueStampValue.AsDate(), 0, 9);
+            322: Shown := Format(Pg.CueGuidValue.AsDate(), 0, 9);
+            323: Shown := Format(Pg.CueKindValue.AsDate(), 0, 9);
+            324: Shown := Format(Pg.CueSpanValue.AsDate(), 0, 9);
+            325: Shown := Format(Pg.WideCodeWord.AsDate(), 0, 9);
+            326: Shown := Format(Pg.WideIntValue.AsDate(), 0, 9);
+            327: Shown := Format(Pg.CueTextWord.AsTime(), 0, 9);
+            328: Shown := Format(Pg.CueTextNumber.AsTime(), 0, 9);
+            329: Shown := Format(Pg.CueCodeWord.AsTime(), 0, 9);
+            330: Shown := Format(Pg.CueCodeNumber.AsTime(), 0, 9);
+            331: Shown := Format(Pg.CueIntValue.AsTime(), 0, 9);
+            332: Shown := Format(Pg.CueIntZero.AsTime(), 0, 9);
+            333: Shown := Format(Pg.CueDecValue.AsTime(), 0, 9);
+            334: Shown := Format(Pg.CueDecBig.AsTime(), 0, 9);
+            335: Shown := Format(Pg.CueBoolValue.AsTime(), 0, 9);
+            336: Shown := Format(Pg.CueDayValue.AsTime(), 0, 9);
+            337: Shown := Format(Pg.CueBigValue.AsTime(), 0, 9);
+            338: Shown := Format(Pg.CueOptValue.AsTime(), 0, 9);
+            339: Shown := Format(Pg.CueAtValue.AsTime(), 0, 9);
+            340: Shown := Format(Pg.CueStampValue.AsTime(), 0, 9);
+            341: Shown := Format(Pg.CueGuidValue.AsTime(), 0, 9);
+            342: Shown := Format(Pg.CueKindValue.AsTime(), 0, 9);
+            343: Shown := Format(Pg.CueSpanValue.AsTime(), 0, 9);
+            344: Shown := Format(Pg.WideCodeWord.AsTime(), 0, 9);
+            345: Shown := Format(Pg.WideIntValue.AsTime(), 0, 9);
+            346: Pg.CueTextWord.AssertEquals('0');
+            347: Pg.CueTextWord.AssertEquals('');
+            348: Pg.CueTextNumber.AssertEquals('0');
+            349: Pg.CueTextNumber.AssertEquals('');
+            350: Pg.CueCodeWord.AssertEquals('0');
+            351: Pg.CueCodeWord.AssertEquals('');
+            352: Pg.CueCodeNumber.AssertEquals('0');
+            353: Pg.CueCodeNumber.AssertEquals('');
+            354: Pg.CueIntValue.AssertEquals('0');
+            355: Pg.CueIntValue.AssertEquals('');
+            356: Pg.CueIntZero.AssertEquals('0');
+            357: Pg.CueIntZero.AssertEquals('');
+            358: Pg.CueDecValue.AssertEquals('0');
+            359: Pg.CueDecValue.AssertEquals('');
+            360: Pg.CueDecBig.AssertEquals('0');
+        end;
+    end;
+
+    [TryFunction]
+    local procedure TryListPart10(var Pg: TestPage "LT GFI Cue List Part"; Cell: Integer; var Shown: Text)
+    var
+        OptRow: Record "LT GFI Cue Row";
+    begin
+        Shown := 'equal';
+        case Cell of
+            361: Pg.CueDecBig.AssertEquals('');
+            362: Pg.CueBoolValue.AssertEquals('0');
+            363: Pg.CueBoolValue.AssertEquals('');
+            364: Pg.CueDayValue.AssertEquals('0');
+            365: Pg.CueDayValue.AssertEquals('');
+            366: Pg.CueBigValue.AssertEquals('0');
+            367: Pg.CueBigValue.AssertEquals('');
+            368: Pg.CueOptValue.AssertEquals('0');
+            369: Pg.CueOptValue.AssertEquals('');
+            370: Pg.CueAtValue.AssertEquals('0');
+            371: Pg.CueAtValue.AssertEquals('');
+            372: Pg.CueStampValue.AssertEquals('0');
+            373: Pg.CueStampValue.AssertEquals('');
+            374: Pg.CueGuidValue.AssertEquals('0');
+            375: Pg.CueGuidValue.AssertEquals('');
+            376: Pg.CueKindValue.AssertEquals('0');
+            377: Pg.CueKindValue.AssertEquals('');
+            378: Pg.CueSpanValue.AssertEquals('0');
+            379: Pg.CueSpanValue.AssertEquals('');
+            380: Pg.WideCodeWord.AssertEquals('0');
+            381: Pg.WideCodeWord.AssertEquals('');
+            382: Pg.WideIntValue.AssertEquals('0');
+            383: Pg.WideIntValue.AssertEquals('');
+            384: Pg.CueTextWord.AssertEquals(0);
+            385: Pg.CueCodeWord.AssertEquals(0);
+            386: Pg.CueDecValue.AssertEquals('0.00');
         end;
     end;
 
     local procedure ReadListPart(var Pg: TestPage "LT GFI Cue List Part"; Cell: Integer): Text
     var
         Shown: Text;
+        Done: Boolean;
     begin
         ClearLastError();
-        if TryListPart(Pg, Cell, Shown) then
+        case (Cell - 1) div 40 of
+            0: Done := TryListPart1(Pg, Cell, Shown);
+            1: Done := TryListPart2(Pg, Cell, Shown);
+            2: Done := TryListPart3(Pg, Cell, Shown);
+            3: Done := TryListPart4(Pg, Cell, Shown);
+            4: Done := TryListPart5(Pg, Cell, Shown);
+            5: Done := TryListPart6(Pg, Cell, Shown);
+            6: Done := TryListPart7(Pg, Cell, Shown);
+            7: Done := TryListPart8(Pg, Cell, Shown);
+            8: Done := TryListPart9(Pg, Cell, Shown);
+            9: Done := TryListPart10(Pg, Cell, Shown);
+        end;
+        if Done then
             exit(Shown);
         exit(Failure());
     end;
 
+    /// Reads the cells from First on, one for each name in Cells, and compares each with its value in Expected (one value: for all).
+    local procedure CheckListPart(var Pg: TestPage "LT GFI Cue List Part"; First: Integer; Cells: Text; Expected: Text)
+    var
+        Names: List of [Text];
+        Values: List of [Text];
+        i: Integer;
+    begin
+        Names := Cells.Split('|');
+        Values := Expected.Split('|');
+        Assert.IsTrue(Values.Count() in [1, Names.Count()], 'one value, or one for each cell');
+        for i := 1 to Names.Count() do
+            if Values.Count() = 1 then
+                Assert.AreEqual(Values.Get(1), ReadListPart(Pg, First + i - 1), Names.Get(i))
+            else
+                Assert.AreEqual(Values.Get(i), ReadListPart(Pg, First + i - 1), Names.Get(i));
+    end;
+
     [TryFunction]
-    local procedure TryList(var Pg: TestPage "LT GFI Cue List"; Cell: Integer; var Shown: Text)
+    local procedure TryList1(var Pg: TestPage "LT GFI Cue List"; Cell: Integer; var Shown: Text)
     var
         OptRow: Record "LT GFI Cue Row";
     begin
@@ -4929,6 +6269,16 @@ codeunit 97782 "LT CTR Cue Typed Reads"
             38: Shown := Format(Pg.WideIntValue.AsDecimal(), 0, 9);
             39: Shown := Format(Pg.CueTextWord.AsBoolean(), 0, 9);
             40: Shown := Format(Pg.CueTextNumber.AsBoolean(), 0, 9);
+        end;
+    end;
+
+    [TryFunction]
+    local procedure TryList2(var Pg: TestPage "LT GFI Cue List"; Cell: Integer; var Shown: Text)
+    var
+        OptRow: Record "LT GFI Cue Row";
+    begin
+        Shown := 'equal';
+        case Cell of
             41: Shown := Format(Pg.CueCodeWord.AsBoolean(), 0, 9);
             42: Shown := Format(Pg.CueCodeNumber.AsBoolean(), 0, 9);
             43: Shown := Format(Pg.CueIntValue.AsBoolean(), 0, 9);
@@ -4969,6 +6319,16 @@ codeunit 97782 "LT CTR Cue Typed Reads"
             78: Pg.CueTextNumber.AssertEquals('0');
             79: Pg.CueCodeWord.AssertEquals('0');
             80: Pg.CueCodeNumber.AssertEquals('0');
+        end;
+    end;
+
+    [TryFunction]
+    local procedure TryList3(var Pg: TestPage "LT GFI Cue List"; Cell: Integer; var Shown: Text)
+    var
+        OptRow: Record "LT GFI Cue Row";
+    begin
+        Shown := 'equal';
+        case Cell of
             81: Pg.CueBoolValue.AssertEquals('0');
             82: Pg.CueDayValue.AssertEquals('0');
             83: Pg.CueBigValue.AssertEquals('0');
@@ -5009,6 +6369,16 @@ codeunit 97782 "LT CTR Cue Typed Reads"
             118: Pg.CueDecBig.AssertEquals('1234.5');
             119: Pg.CueBoolValue.AssertEquals('Yes');
             120: Pg.CueDayValue.AssertEquals('03/03/26');
+        end;
+    end;
+
+    [TryFunction]
+    local procedure TryList4(var Pg: TestPage "LT GFI Cue List"; Cell: Integer; var Shown: Text)
+    var
+        OptRow: Record "LT GFI Cue Row";
+    begin
+        Shown := 'equal';
+        case Cell of
             121: Pg.CueBigValue.AssertEquals('77');
             122: Pg.CueOptValue.AssertEquals('1');
             123: Pg.CueOptValue.AssertEquals('Beta');
@@ -5049,6 +6419,16 @@ codeunit 97782 "LT CTR Cue Typed Reads"
             158: Shown := Pg.CueCodeWord.Value();
             159: Shown := Pg.CueCodeNumber.Value();
             160: Shown := Pg.CueIntValue.Value();
+        end;
+    end;
+
+    [TryFunction]
+    local procedure TryList5(var Pg: TestPage "LT GFI Cue List"; Cell: Integer; var Shown: Text)
+    var
+        OptRow: Record "LT GFI Cue Row";
+    begin
+        Shown := 'equal';
+        case Cell of
             161: Shown := Pg.CueIntZero.Value();
             162: Shown := Pg.CueDecValue.Value();
             163: Shown := Pg.CueDecBig.Value();
@@ -5089,6 +6469,16 @@ codeunit 97782 "LT CTR Cue Typed Reads"
             198: Pg.CueCodeWord.AssertEquals('0');
             199: Pg.CueCodeWord.AssertEquals('');
             200: Pg.CueCodeNumber.AssertEquals('0');
+        end;
+    end;
+
+    [TryFunction]
+    local procedure TryList6(var Pg: TestPage "LT GFI Cue List"; Cell: Integer; var Shown: Text)
+    var
+        OptRow: Record "LT GFI Cue Row";
+    begin
+        Shown := 'equal';
+        case Cell of
             201: Pg.CueCodeNumber.AssertEquals('');
             202: Pg.CueIntValue.AssertEquals('0');
             203: Pg.CueIntValue.AssertEquals('');
@@ -5129,6 +6519,16 @@ codeunit 97782 "LT CTR Cue Typed Reads"
             238: Shown := Pg.CueDecValue.Value();
             239: Shown := Pg.CueDecBig.Value();
             240: Shown := Pg.CueBoolValue.Value();
+        end;
+    end;
+
+    [TryFunction]
+    local procedure TryList7(var Pg: TestPage "LT GFI Cue List"; Cell: Integer; var Shown: Text)
+    var
+        OptRow: Record "LT GFI Cue Row";
+    begin
+        Shown := 'equal';
+        case Cell of
             241: Shown := Pg.CueDayValue.Value();
             242: Shown := Pg.CueBigValue.Value();
             243: Shown := Pg.CueOptValue.Value();
@@ -5158,59 +6558,801 @@ codeunit 97782 "LT CTR Cue Typed Reads"
             267: Shown := Format(Pg.CueSpanValue.AsInteger(), 0, 9);
             268: Shown := Format(Pg.WideCodeWord.AsInteger(), 0, 9);
             269: Shown := Format(Pg.WideIntValue.AsInteger(), 0, 9);
-            270: Pg.CueTextWord.AssertEquals('0');
-            271: Pg.CueTextWord.AssertEquals('');
-            272: Pg.CueTextNumber.AssertEquals('0');
-            273: Pg.CueTextNumber.AssertEquals('');
-            274: Pg.CueCodeWord.AssertEquals('0');
-            275: Pg.CueCodeWord.AssertEquals('');
-            276: Pg.CueCodeNumber.AssertEquals('0');
-            277: Pg.CueCodeNumber.AssertEquals('');
-            278: Pg.CueIntValue.AssertEquals('0');
-            279: Pg.CueIntValue.AssertEquals('');
-            280: Pg.CueIntZero.AssertEquals('0');
-            281: Pg.CueIntZero.AssertEquals('');
-            282: Pg.CueDecValue.AssertEquals('0');
-            283: Pg.CueDecValue.AssertEquals('');
-            284: Pg.CueDecBig.AssertEquals('0');
-            285: Pg.CueDecBig.AssertEquals('');
-            286: Pg.CueBoolValue.AssertEquals('0');
-            287: Pg.CueBoolValue.AssertEquals('');
-            288: Pg.CueDayValue.AssertEquals('0');
-            289: Pg.CueDayValue.AssertEquals('');
-            290: Pg.CueBigValue.AssertEquals('0');
-            291: Pg.CueBigValue.AssertEquals('');
-            292: Pg.CueOptValue.AssertEquals('0');
-            293: Pg.CueOptValue.AssertEquals('');
-            294: Pg.CueAtValue.AssertEquals('0');
-            295: Pg.CueAtValue.AssertEquals('');
-            296: Pg.CueStampValue.AssertEquals('0');
-            297: Pg.CueStampValue.AssertEquals('');
-            298: Pg.CueGuidValue.AssertEquals('0');
-            299: Pg.CueGuidValue.AssertEquals('');
-            300: Pg.CueKindValue.AssertEquals('0');
-            301: Pg.CueKindValue.AssertEquals('');
-            302: Pg.CueSpanValue.AssertEquals('0');
-            303: Pg.CueSpanValue.AssertEquals('');
-            304: Pg.WideCodeWord.AssertEquals('0');
-            305: Pg.WideCodeWord.AssertEquals('');
-            306: Pg.WideIntValue.AssertEquals('0');
-            307: Pg.WideIntValue.AssertEquals('');
+            270: Shown := Format(Pg.CueTextWord.AsDecimal(), 0, 9);
+            271: Shown := Format(Pg.CueTextNumber.AsDecimal(), 0, 9);
+            272: Shown := Format(Pg.CueCodeWord.AsDecimal(), 0, 9);
+            273: Shown := Format(Pg.CueCodeNumber.AsDecimal(), 0, 9);
+            274: Shown := Format(Pg.CueIntValue.AsDecimal(), 0, 9);
+            275: Shown := Format(Pg.CueIntZero.AsDecimal(), 0, 9);
+            276: Shown := Format(Pg.CueDecValue.AsDecimal(), 0, 9);
+            277: Shown := Format(Pg.CueDecBig.AsDecimal(), 0, 9);
+            278: Shown := Format(Pg.CueBoolValue.AsDecimal(), 0, 9);
+            279: Shown := Format(Pg.CueDayValue.AsDecimal(), 0, 9);
+            280: Shown := Format(Pg.CueBigValue.AsDecimal(), 0, 9);
+        end;
+    end;
+
+    [TryFunction]
+    local procedure TryList8(var Pg: TestPage "LT GFI Cue List"; Cell: Integer; var Shown: Text)
+    var
+        OptRow: Record "LT GFI Cue Row";
+    begin
+        Shown := 'equal';
+        case Cell of
+            281: Shown := Format(Pg.CueOptValue.AsDecimal(), 0, 9);
+            282: Shown := Format(Pg.CueAtValue.AsDecimal(), 0, 9);
+            283: Shown := Format(Pg.CueStampValue.AsDecimal(), 0, 9);
+            284: Shown := Format(Pg.CueGuidValue.AsDecimal(), 0, 9);
+            285: Shown := Format(Pg.CueKindValue.AsDecimal(), 0, 9);
+            286: Shown := Format(Pg.CueSpanValue.AsDecimal(), 0, 9);
+            287: Shown := Format(Pg.WideCodeWord.AsDecimal(), 0, 9);
+            288: Shown := Format(Pg.WideIntValue.AsDecimal(), 0, 9);
+            289: Shown := Format(Pg.CueTextWord.AsBoolean(), 0, 9);
+            290: Shown := Format(Pg.CueTextNumber.AsBoolean(), 0, 9);
+            291: Shown := Format(Pg.CueCodeWord.AsBoolean(), 0, 9);
+            292: Shown := Format(Pg.CueCodeNumber.AsBoolean(), 0, 9);
+            293: Shown := Format(Pg.CueIntValue.AsBoolean(), 0, 9);
+            294: Shown := Format(Pg.CueIntZero.AsBoolean(), 0, 9);
+            295: Shown := Format(Pg.CueDecValue.AsBoolean(), 0, 9);
+            296: Shown := Format(Pg.CueDecBig.AsBoolean(), 0, 9);
+            297: Shown := Format(Pg.CueBoolValue.AsBoolean(), 0, 9);
+            298: Shown := Format(Pg.CueDayValue.AsBoolean(), 0, 9);
+            299: Shown := Format(Pg.CueBigValue.AsBoolean(), 0, 9);
+            300: Shown := Format(Pg.CueOptValue.AsBoolean(), 0, 9);
+            301: Shown := Format(Pg.CueAtValue.AsBoolean(), 0, 9);
+            302: Shown := Format(Pg.CueStampValue.AsBoolean(), 0, 9);
+            303: Shown := Format(Pg.CueGuidValue.AsBoolean(), 0, 9);
+            304: Shown := Format(Pg.CueKindValue.AsBoolean(), 0, 9);
+            305: Shown := Format(Pg.CueSpanValue.AsBoolean(), 0, 9);
+            306: Shown := Format(Pg.WideCodeWord.AsBoolean(), 0, 9);
+            307: Shown := Format(Pg.WideIntValue.AsBoolean(), 0, 9);
+            308: Shown := Format(Pg.CueTextWord.AsDate(), 0, 9);
+            309: Shown := Format(Pg.CueTextNumber.AsDate(), 0, 9);
+            310: Shown := Format(Pg.CueCodeWord.AsDate(), 0, 9);
+            311: Shown := Format(Pg.CueCodeNumber.AsDate(), 0, 9);
+            312: Shown := Format(Pg.CueIntValue.AsDate(), 0, 9);
+            313: Shown := Format(Pg.CueIntZero.AsDate(), 0, 9);
+            314: Shown := Format(Pg.CueDecValue.AsDate(), 0, 9);
+            315: Shown := Format(Pg.CueDecBig.AsDate(), 0, 9);
+            316: Shown := Format(Pg.CueBoolValue.AsDate(), 0, 9);
+            317: Shown := Format(Pg.CueDayValue.AsDate(), 0, 9);
+            318: Shown := Format(Pg.CueBigValue.AsDate(), 0, 9);
+            319: Shown := Format(Pg.CueOptValue.AsDate(), 0, 9);
+            320: Shown := Format(Pg.CueAtValue.AsDate(), 0, 9);
+        end;
+    end;
+
+    [TryFunction]
+    local procedure TryList9(var Pg: TestPage "LT GFI Cue List"; Cell: Integer; var Shown: Text)
+    var
+        OptRow: Record "LT GFI Cue Row";
+    begin
+        Shown := 'equal';
+        case Cell of
+            321: Shown := Format(Pg.CueStampValue.AsDate(), 0, 9);
+            322: Shown := Format(Pg.CueGuidValue.AsDate(), 0, 9);
+            323: Shown := Format(Pg.CueKindValue.AsDate(), 0, 9);
+            324: Shown := Format(Pg.CueSpanValue.AsDate(), 0, 9);
+            325: Shown := Format(Pg.WideCodeWord.AsDate(), 0, 9);
+            326: Shown := Format(Pg.WideIntValue.AsDate(), 0, 9);
+            327: Shown := Format(Pg.CueTextWord.AsTime(), 0, 9);
+            328: Shown := Format(Pg.CueTextNumber.AsTime(), 0, 9);
+            329: Shown := Format(Pg.CueCodeWord.AsTime(), 0, 9);
+            330: Shown := Format(Pg.CueCodeNumber.AsTime(), 0, 9);
+            331: Shown := Format(Pg.CueIntValue.AsTime(), 0, 9);
+            332: Shown := Format(Pg.CueIntZero.AsTime(), 0, 9);
+            333: Shown := Format(Pg.CueDecValue.AsTime(), 0, 9);
+            334: Shown := Format(Pg.CueDecBig.AsTime(), 0, 9);
+            335: Shown := Format(Pg.CueBoolValue.AsTime(), 0, 9);
+            336: Shown := Format(Pg.CueDayValue.AsTime(), 0, 9);
+            337: Shown := Format(Pg.CueBigValue.AsTime(), 0, 9);
+            338: Shown := Format(Pg.CueOptValue.AsTime(), 0, 9);
+            339: Shown := Format(Pg.CueAtValue.AsTime(), 0, 9);
+            340: Shown := Format(Pg.CueStampValue.AsTime(), 0, 9);
+            341: Shown := Format(Pg.CueGuidValue.AsTime(), 0, 9);
+            342: Shown := Format(Pg.CueKindValue.AsTime(), 0, 9);
+            343: Shown := Format(Pg.CueSpanValue.AsTime(), 0, 9);
+            344: Shown := Format(Pg.WideCodeWord.AsTime(), 0, 9);
+            345: Shown := Format(Pg.WideIntValue.AsTime(), 0, 9);
+            346: Pg.CueTextWord.AssertEquals('0');
+            347: Pg.CueTextWord.AssertEquals('');
+            348: Pg.CueTextNumber.AssertEquals('0');
+            349: Pg.CueTextNumber.AssertEquals('');
+            350: Pg.CueCodeWord.AssertEquals('0');
+            351: Pg.CueCodeWord.AssertEquals('');
+            352: Pg.CueCodeNumber.AssertEquals('0');
+            353: Pg.CueCodeNumber.AssertEquals('');
+            354: Pg.CueIntValue.AssertEquals('0');
+            355: Pg.CueIntValue.AssertEquals('');
+            356: Pg.CueIntZero.AssertEquals('0');
+            357: Pg.CueIntZero.AssertEquals('');
+            358: Pg.CueDecValue.AssertEquals('0');
+            359: Pg.CueDecValue.AssertEquals('');
+            360: Pg.CueDecBig.AssertEquals('0');
+        end;
+    end;
+
+    [TryFunction]
+    local procedure TryList10(var Pg: TestPage "LT GFI Cue List"; Cell: Integer; var Shown: Text)
+    var
+        OptRow: Record "LT GFI Cue Row";
+    begin
+        Shown := 'equal';
+        case Cell of
+            361: Pg.CueDecBig.AssertEquals('');
+            362: Pg.CueBoolValue.AssertEquals('0');
+            363: Pg.CueBoolValue.AssertEquals('');
+            364: Pg.CueDayValue.AssertEquals('0');
+            365: Pg.CueDayValue.AssertEquals('');
+            366: Pg.CueBigValue.AssertEquals('0');
+            367: Pg.CueBigValue.AssertEquals('');
+            368: Pg.CueOptValue.AssertEquals('0');
+            369: Pg.CueOptValue.AssertEquals('');
+            370: Pg.CueAtValue.AssertEquals('0');
+            371: Pg.CueAtValue.AssertEquals('');
+            372: Pg.CueStampValue.AssertEquals('0');
+            373: Pg.CueStampValue.AssertEquals('');
+            374: Pg.CueGuidValue.AssertEquals('0');
+            375: Pg.CueGuidValue.AssertEquals('');
+            376: Pg.CueKindValue.AssertEquals('0');
+            377: Pg.CueKindValue.AssertEquals('');
+            378: Pg.CueSpanValue.AssertEquals('0');
+            379: Pg.CueSpanValue.AssertEquals('');
+            380: Pg.WideCodeWord.AssertEquals('0');
+            381: Pg.WideCodeWord.AssertEquals('');
+            382: Pg.WideIntValue.AssertEquals('0');
+            383: Pg.WideIntValue.AssertEquals('');
+            384: Pg.CueTextWord.AssertEquals(0);
+            385: Pg.CueCodeWord.AssertEquals(0);
+            386: Pg.CueDecValue.AssertEquals('0.00');
+            387: Shown := Pg.CueTextWord.Value();
+            388: Shown := Pg.CueTextNumber.Value();
+            389: Shown := Pg.CueCodeWord.Value();
+            390: Shown := Pg.CueCodeNumber.Value();
+            391: Shown := Pg.CueIntValue.Value();
+            392: Shown := Pg.CueIntZero.Value();
+            393: Shown := Pg.CueDecValue.Value();
+            394: Shown := Pg.CueDecBig.Value();
+            395: Shown := Pg.CueBoolValue.Value();
+            396: Shown := Pg.CueDayValue.Value();
+            397: Shown := Pg.CueBigValue.Value();
+            398: Shown := Pg.CueOptValue.Value();
+            399: Shown := Pg.CueAtValue.Value();
+            400: Shown := Pg.CueStampValue.Value();
+        end;
+    end;
+
+    [TryFunction]
+    local procedure TryList11(var Pg: TestPage "LT GFI Cue List"; Cell: Integer; var Shown: Text)
+    var
+        OptRow: Record "LT GFI Cue Row";
+    begin
+        Shown := 'equal';
+        case Cell of
+            401: Shown := Pg.CueGuidValue.Value();
+            402: Shown := Pg.CueKindValue.Value();
+            403: Shown := Pg.CueSpanValue.Value();
+            404: Shown := Pg.WideCodeWord.Value();
+            405: Shown := Pg.WideIntValue.Value();
+            406: Shown := Format(Pg.CueTextWord.AsInteger(), 0, 9);
+            407: Shown := Format(Pg.CueTextNumber.AsInteger(), 0, 9);
+            408: Shown := Format(Pg.CueCodeWord.AsInteger(), 0, 9);
+            409: Shown := Format(Pg.CueCodeNumber.AsInteger(), 0, 9);
+            410: Shown := Format(Pg.CueIntValue.AsInteger(), 0, 9);
+            411: Shown := Format(Pg.CueIntZero.AsInteger(), 0, 9);
+            412: Shown := Format(Pg.CueDecValue.AsInteger(), 0, 9);
+            413: Shown := Format(Pg.CueDecBig.AsInteger(), 0, 9);
+            414: Shown := Format(Pg.CueBoolValue.AsInteger(), 0, 9);
+            415: Shown := Format(Pg.CueDayValue.AsInteger(), 0, 9);
+            416: Shown := Format(Pg.CueBigValue.AsInteger(), 0, 9);
+            417: Shown := Format(Pg.CueOptValue.AsInteger(), 0, 9);
+            418: Shown := Format(Pg.CueAtValue.AsInteger(), 0, 9);
+            419: Shown := Format(Pg.CueStampValue.AsInteger(), 0, 9);
+            420: Shown := Format(Pg.CueGuidValue.AsInteger(), 0, 9);
+            421: Shown := Format(Pg.CueKindValue.AsInteger(), 0, 9);
+            422: Shown := Format(Pg.CueSpanValue.AsInteger(), 0, 9);
+            423: Shown := Format(Pg.WideCodeWord.AsInteger(), 0, 9);
+            424: Shown := Format(Pg.WideIntValue.AsInteger(), 0, 9);
+            425: Shown := Format(Pg.CueTextWord.AsDecimal(), 0, 9);
+            426: Shown := Format(Pg.CueTextNumber.AsDecimal(), 0, 9);
+            427: Shown := Format(Pg.CueCodeWord.AsDecimal(), 0, 9);
+            428: Shown := Format(Pg.CueCodeNumber.AsDecimal(), 0, 9);
+            429: Shown := Format(Pg.CueIntValue.AsDecimal(), 0, 9);
+            430: Shown := Format(Pg.CueIntZero.AsDecimal(), 0, 9);
+            431: Shown := Format(Pg.CueDecValue.AsDecimal(), 0, 9);
+            432: Shown := Format(Pg.CueDecBig.AsDecimal(), 0, 9);
+            433: Shown := Format(Pg.CueBoolValue.AsDecimal(), 0, 9);
+            434: Shown := Format(Pg.CueDayValue.AsDecimal(), 0, 9);
+            435: Shown := Format(Pg.CueBigValue.AsDecimal(), 0, 9);
+            436: Shown := Format(Pg.CueOptValue.AsDecimal(), 0, 9);
+            437: Shown := Format(Pg.CueAtValue.AsDecimal(), 0, 9);
+            438: Shown := Format(Pg.CueStampValue.AsDecimal(), 0, 9);
+            439: Shown := Format(Pg.CueGuidValue.AsDecimal(), 0, 9);
+            440: Shown := Format(Pg.CueKindValue.AsDecimal(), 0, 9);
+        end;
+    end;
+
+    [TryFunction]
+    local procedure TryList12(var Pg: TestPage "LT GFI Cue List"; Cell: Integer; var Shown: Text)
+    var
+        OptRow: Record "LT GFI Cue Row";
+    begin
+        Shown := 'equal';
+        case Cell of
+            441: Shown := Format(Pg.CueSpanValue.AsDecimal(), 0, 9);
+            442: Shown := Format(Pg.WideCodeWord.AsDecimal(), 0, 9);
+            443: Shown := Format(Pg.WideIntValue.AsDecimal(), 0, 9);
+            444: Shown := Format(Pg.CueTextWord.AsBoolean(), 0, 9);
+            445: Shown := Format(Pg.CueTextNumber.AsBoolean(), 0, 9);
+            446: Shown := Format(Pg.CueCodeWord.AsBoolean(), 0, 9);
+            447: Shown := Format(Pg.CueCodeNumber.AsBoolean(), 0, 9);
+            448: Shown := Format(Pg.CueIntValue.AsBoolean(), 0, 9);
+            449: Shown := Format(Pg.CueIntZero.AsBoolean(), 0, 9);
+            450: Shown := Format(Pg.CueDecValue.AsBoolean(), 0, 9);
+            451: Shown := Format(Pg.CueDecBig.AsBoolean(), 0, 9);
+            452: Shown := Format(Pg.CueBoolValue.AsBoolean(), 0, 9);
+            453: Shown := Format(Pg.CueDayValue.AsBoolean(), 0, 9);
+            454: Shown := Format(Pg.CueBigValue.AsBoolean(), 0, 9);
+            455: Shown := Format(Pg.CueOptValue.AsBoolean(), 0, 9);
+            456: Shown := Format(Pg.CueAtValue.AsBoolean(), 0, 9);
+            457: Shown := Format(Pg.CueStampValue.AsBoolean(), 0, 9);
+            458: Shown := Format(Pg.CueGuidValue.AsBoolean(), 0, 9);
+            459: Shown := Format(Pg.CueKindValue.AsBoolean(), 0, 9);
+            460: Shown := Format(Pg.CueSpanValue.AsBoolean(), 0, 9);
+            461: Shown := Format(Pg.WideCodeWord.AsBoolean(), 0, 9);
+            462: Shown := Format(Pg.WideIntValue.AsBoolean(), 0, 9);
+            463: Shown := Format(Pg.CueTextWord.AsDate(), 0, 9);
+            464: Shown := Format(Pg.CueTextNumber.AsDate(), 0, 9);
+            465: Shown := Format(Pg.CueCodeWord.AsDate(), 0, 9);
+            466: Shown := Format(Pg.CueCodeNumber.AsDate(), 0, 9);
+            467: Shown := Format(Pg.CueIntValue.AsDate(), 0, 9);
+            468: Shown := Format(Pg.CueIntZero.AsDate(), 0, 9);
+            469: Shown := Format(Pg.CueDecValue.AsDate(), 0, 9);
+            470: Shown := Format(Pg.CueDecBig.AsDate(), 0, 9);
+            471: Shown := Format(Pg.CueBoolValue.AsDate(), 0, 9);
+            472: Shown := Format(Pg.CueDayValue.AsDate(), 0, 9);
+            473: Shown := Format(Pg.CueBigValue.AsDate(), 0, 9);
+            474: Shown := Format(Pg.CueOptValue.AsDate(), 0, 9);
+            475: Shown := Format(Pg.CueAtValue.AsDate(), 0, 9);
+            476: Shown := Format(Pg.CueStampValue.AsDate(), 0, 9);
+            477: Shown := Format(Pg.CueGuidValue.AsDate(), 0, 9);
+            478: Shown := Format(Pg.CueKindValue.AsDate(), 0, 9);
+            479: Shown := Format(Pg.CueSpanValue.AsDate(), 0, 9);
+            480: Shown := Format(Pg.WideCodeWord.AsDate(), 0, 9);
+        end;
+    end;
+
+    [TryFunction]
+    local procedure TryList13(var Pg: TestPage "LT GFI Cue List"; Cell: Integer; var Shown: Text)
+    var
+        OptRow: Record "LT GFI Cue Row";
+    begin
+        Shown := 'equal';
+        case Cell of
+            481: Shown := Format(Pg.WideIntValue.AsDate(), 0, 9);
+            482: Shown := Format(Pg.CueTextWord.AsTime(), 0, 9);
+            483: Shown := Format(Pg.CueTextNumber.AsTime(), 0, 9);
+            484: Shown := Format(Pg.CueCodeWord.AsTime(), 0, 9);
+            485: Shown := Format(Pg.CueCodeNumber.AsTime(), 0, 9);
+            486: Shown := Format(Pg.CueIntValue.AsTime(), 0, 9);
+            487: Shown := Format(Pg.CueIntZero.AsTime(), 0, 9);
+            488: Shown := Format(Pg.CueDecValue.AsTime(), 0, 9);
+            489: Shown := Format(Pg.CueDecBig.AsTime(), 0, 9);
+            490: Shown := Format(Pg.CueBoolValue.AsTime(), 0, 9);
+            491: Shown := Format(Pg.CueDayValue.AsTime(), 0, 9);
+            492: Shown := Format(Pg.CueBigValue.AsTime(), 0, 9);
+            493: Shown := Format(Pg.CueOptValue.AsTime(), 0, 9);
+            494: Shown := Format(Pg.CueAtValue.AsTime(), 0, 9);
+            495: Shown := Format(Pg.CueStampValue.AsTime(), 0, 9);
+            496: Shown := Format(Pg.CueGuidValue.AsTime(), 0, 9);
+            497: Shown := Format(Pg.CueKindValue.AsTime(), 0, 9);
+            498: Shown := Format(Pg.CueSpanValue.AsTime(), 0, 9);
+            499: Shown := Format(Pg.WideCodeWord.AsTime(), 0, 9);
+            500: Shown := Format(Pg.WideIntValue.AsTime(), 0, 9);
+            501: Pg.CueTextWord.AssertEquals('0');
+            502: Pg.CueTextWord.AssertEquals('');
+            503: Pg.CueTextNumber.AssertEquals('0');
+            504: Pg.CueTextNumber.AssertEquals('');
+            505: Pg.CueCodeWord.AssertEquals('0');
+            506: Pg.CueCodeWord.AssertEquals('');
+            507: Pg.CueCodeNumber.AssertEquals('0');
+            508: Pg.CueCodeNumber.AssertEquals('');
+            509: Pg.CueIntValue.AssertEquals('0');
+            510: Pg.CueIntValue.AssertEquals('');
+            511: Pg.CueIntZero.AssertEquals('0');
+            512: Pg.CueIntZero.AssertEquals('');
+            513: Pg.CueDecValue.AssertEquals('0');
+            514: Pg.CueDecValue.AssertEquals('');
+            515: Pg.CueDecBig.AssertEquals('0');
+            516: Pg.CueDecBig.AssertEquals('');
+            517: Pg.CueBoolValue.AssertEquals('0');
+            518: Pg.CueBoolValue.AssertEquals('');
+            519: Pg.CueDayValue.AssertEquals('0');
+            520: Pg.CueDayValue.AssertEquals('');
+        end;
+    end;
+
+    [TryFunction]
+    local procedure TryList14(var Pg: TestPage "LT GFI Cue List"; Cell: Integer; var Shown: Text)
+    var
+        OptRow: Record "LT GFI Cue Row";
+    begin
+        Shown := 'equal';
+        case Cell of
+            521: Pg.CueBigValue.AssertEquals('0');
+            522: Pg.CueBigValue.AssertEquals('');
+            523: Pg.CueOptValue.AssertEquals('0');
+            524: Pg.CueOptValue.AssertEquals('');
+            525: Pg.CueAtValue.AssertEquals('0');
+            526: Pg.CueAtValue.AssertEquals('');
+            527: Pg.CueStampValue.AssertEquals('0');
+            528: Pg.CueStampValue.AssertEquals('');
+            529: Pg.CueGuidValue.AssertEquals('0');
+            530: Pg.CueGuidValue.AssertEquals('');
+            531: Pg.CueKindValue.AssertEquals('0');
+            532: Pg.CueKindValue.AssertEquals('');
+            533: Pg.CueSpanValue.AssertEquals('0');
+            534: Pg.CueSpanValue.AssertEquals('');
+            535: Pg.WideCodeWord.AssertEquals('0');
+            536: Pg.WideCodeWord.AssertEquals('');
+            537: Pg.WideIntValue.AssertEquals('0');
+            538: Pg.WideIntValue.AssertEquals('');
+            539: Pg.CueTextWord.AssertEquals(0);
+            540: Pg.CueCodeWord.AssertEquals(0);
+            541: Pg.CueDecValue.AssertEquals('0.00');
+            542: Shown := Pg.CueTextWord.Value();
+            543: Shown := Pg.CueTextNumber.Value();
+            544: Shown := Pg.CueCodeWord.Value();
+            545: Shown := Pg.CueCodeNumber.Value();
+            546: Shown := Pg.CueIntValue.Value();
+            547: Shown := Pg.CueIntZero.Value();
+            548: Shown := Pg.CueDecValue.Value();
+            549: Shown := Pg.CueDecBig.Value();
+            550: Shown := Pg.CueBoolValue.Value();
+            551: Shown := Pg.CueDayValue.Value();
+            552: Shown := Pg.CueBigValue.Value();
+            553: Shown := Pg.CueOptValue.Value();
+            554: Shown := Pg.CueAtValue.Value();
+            555: Shown := Pg.CueStampValue.Value();
+            556: Shown := Pg.CueGuidValue.Value();
+            557: Shown := Pg.CueKindValue.Value();
+            558: Shown := Pg.CueSpanValue.Value();
+            559: Shown := Pg.WideCodeWord.Value();
+            560: Shown := Pg.WideIntValue.Value();
+        end;
+    end;
+
+    [TryFunction]
+    local procedure TryList15(var Pg: TestPage "LT GFI Cue List"; Cell: Integer; var Shown: Text)
+    var
+        OptRow: Record "LT GFI Cue Row";
+    begin
+        Shown := 'equal';
+        case Cell of
+            561: Shown := Format(Pg.CueTextWord.AsInteger(), 0, 9);
+            562: Shown := Format(Pg.CueTextNumber.AsInteger(), 0, 9);
+            563: Shown := Format(Pg.CueCodeWord.AsInteger(), 0, 9);
+            564: Shown := Format(Pg.CueCodeNumber.AsInteger(), 0, 9);
+            565: Shown := Format(Pg.CueIntValue.AsInteger(), 0, 9);
+            566: Shown := Format(Pg.CueIntZero.AsInteger(), 0, 9);
+            567: Shown := Format(Pg.CueDecValue.AsInteger(), 0, 9);
+            568: Shown := Format(Pg.CueDecBig.AsInteger(), 0, 9);
+            569: Shown := Format(Pg.CueBoolValue.AsInteger(), 0, 9);
+            570: Shown := Format(Pg.CueDayValue.AsInteger(), 0, 9);
+            571: Shown := Format(Pg.CueBigValue.AsInteger(), 0, 9);
+            572: Shown := Format(Pg.CueOptValue.AsInteger(), 0, 9);
+            573: Shown := Format(Pg.CueAtValue.AsInteger(), 0, 9);
+            574: Shown := Format(Pg.CueStampValue.AsInteger(), 0, 9);
+            575: Shown := Format(Pg.CueGuidValue.AsInteger(), 0, 9);
+            576: Shown := Format(Pg.CueKindValue.AsInteger(), 0, 9);
+            577: Shown := Format(Pg.CueSpanValue.AsInteger(), 0, 9);
+            578: Shown := Format(Pg.WideCodeWord.AsInteger(), 0, 9);
+            579: Shown := Format(Pg.WideIntValue.AsInteger(), 0, 9);
+            580: Shown := Format(Pg.CueTextWord.AsDecimal(), 0, 9);
+            581: Shown := Format(Pg.CueTextNumber.AsDecimal(), 0, 9);
+            582: Shown := Format(Pg.CueCodeWord.AsDecimal(), 0, 9);
+            583: Shown := Format(Pg.CueCodeNumber.AsDecimal(), 0, 9);
+            584: Shown := Format(Pg.CueIntValue.AsDecimal(), 0, 9);
+            585: Shown := Format(Pg.CueIntZero.AsDecimal(), 0, 9);
+            586: Shown := Format(Pg.CueDecValue.AsDecimal(), 0, 9);
+            587: Shown := Format(Pg.CueDecBig.AsDecimal(), 0, 9);
+            588: Shown := Format(Pg.CueBoolValue.AsDecimal(), 0, 9);
+            589: Shown := Format(Pg.CueDayValue.AsDecimal(), 0, 9);
+            590: Shown := Format(Pg.CueBigValue.AsDecimal(), 0, 9);
+            591: Shown := Format(Pg.CueOptValue.AsDecimal(), 0, 9);
+            592: Shown := Format(Pg.CueAtValue.AsDecimal(), 0, 9);
+            593: Shown := Format(Pg.CueStampValue.AsDecimal(), 0, 9);
+            594: Shown := Format(Pg.CueGuidValue.AsDecimal(), 0, 9);
+            595: Shown := Format(Pg.CueKindValue.AsDecimal(), 0, 9);
+            596: Shown := Format(Pg.CueSpanValue.AsDecimal(), 0, 9);
+            597: Shown := Format(Pg.WideCodeWord.AsDecimal(), 0, 9);
+            598: Shown := Format(Pg.WideIntValue.AsDecimal(), 0, 9);
+            599: Shown := Format(Pg.CueTextWord.AsBoolean(), 0, 9);
+            600: Shown := Format(Pg.CueTextNumber.AsBoolean(), 0, 9);
+        end;
+    end;
+
+    [TryFunction]
+    local procedure TryList16(var Pg: TestPage "LT GFI Cue List"; Cell: Integer; var Shown: Text)
+    var
+        OptRow: Record "LT GFI Cue Row";
+    begin
+        Shown := 'equal';
+        case Cell of
+            601: Shown := Format(Pg.CueCodeWord.AsBoolean(), 0, 9);
+            602: Shown := Format(Pg.CueCodeNumber.AsBoolean(), 0, 9);
+            603: Shown := Format(Pg.CueIntValue.AsBoolean(), 0, 9);
+            604: Shown := Format(Pg.CueIntZero.AsBoolean(), 0, 9);
+            605: Shown := Format(Pg.CueDecValue.AsBoolean(), 0, 9);
+            606: Shown := Format(Pg.CueDecBig.AsBoolean(), 0, 9);
+            607: Shown := Format(Pg.CueBoolValue.AsBoolean(), 0, 9);
+            608: Shown := Format(Pg.CueDayValue.AsBoolean(), 0, 9);
+            609: Shown := Format(Pg.CueBigValue.AsBoolean(), 0, 9);
+            610: Shown := Format(Pg.CueOptValue.AsBoolean(), 0, 9);
+            611: Shown := Format(Pg.CueAtValue.AsBoolean(), 0, 9);
+            612: Shown := Format(Pg.CueStampValue.AsBoolean(), 0, 9);
+            613: Shown := Format(Pg.CueGuidValue.AsBoolean(), 0, 9);
+            614: Shown := Format(Pg.CueKindValue.AsBoolean(), 0, 9);
+            615: Shown := Format(Pg.CueSpanValue.AsBoolean(), 0, 9);
+            616: Shown := Format(Pg.WideCodeWord.AsBoolean(), 0, 9);
+            617: Shown := Format(Pg.WideIntValue.AsBoolean(), 0, 9);
+            618: Shown := Format(Pg.CueTextWord.AsDate(), 0, 9);
+            619: Shown := Format(Pg.CueTextNumber.AsDate(), 0, 9);
+            620: Shown := Format(Pg.CueCodeWord.AsDate(), 0, 9);
+            621: Shown := Format(Pg.CueCodeNumber.AsDate(), 0, 9);
+            622: Shown := Format(Pg.CueIntValue.AsDate(), 0, 9);
+            623: Shown := Format(Pg.CueIntZero.AsDate(), 0, 9);
+            624: Shown := Format(Pg.CueDecValue.AsDate(), 0, 9);
+            625: Shown := Format(Pg.CueDecBig.AsDate(), 0, 9);
+            626: Shown := Format(Pg.CueBoolValue.AsDate(), 0, 9);
+            627: Shown := Format(Pg.CueDayValue.AsDate(), 0, 9);
+            628: Shown := Format(Pg.CueBigValue.AsDate(), 0, 9);
+            629: Shown := Format(Pg.CueOptValue.AsDate(), 0, 9);
+            630: Shown := Format(Pg.CueAtValue.AsDate(), 0, 9);
+            631: Shown := Format(Pg.CueStampValue.AsDate(), 0, 9);
+            632: Shown := Format(Pg.CueGuidValue.AsDate(), 0, 9);
+            633: Shown := Format(Pg.CueKindValue.AsDate(), 0, 9);
+            634: Shown := Format(Pg.CueSpanValue.AsDate(), 0, 9);
+            635: Shown := Format(Pg.WideCodeWord.AsDate(), 0, 9);
+            636: Shown := Format(Pg.WideIntValue.AsDate(), 0, 9);
+            637: Shown := Format(Pg.CueTextWord.AsTime(), 0, 9);
+            638: Shown := Format(Pg.CueTextNumber.AsTime(), 0, 9);
+            639: Shown := Format(Pg.CueCodeWord.AsTime(), 0, 9);
+            640: Shown := Format(Pg.CueCodeNumber.AsTime(), 0, 9);
+        end;
+    end;
+
+    [TryFunction]
+    local procedure TryList17(var Pg: TestPage "LT GFI Cue List"; Cell: Integer; var Shown: Text)
+    var
+        OptRow: Record "LT GFI Cue Row";
+    begin
+        Shown := 'equal';
+        case Cell of
+            641: Shown := Format(Pg.CueIntValue.AsTime(), 0, 9);
+            642: Shown := Format(Pg.CueIntZero.AsTime(), 0, 9);
+            643: Shown := Format(Pg.CueDecValue.AsTime(), 0, 9);
+            644: Shown := Format(Pg.CueDecBig.AsTime(), 0, 9);
+            645: Shown := Format(Pg.CueBoolValue.AsTime(), 0, 9);
+            646: Shown := Format(Pg.CueDayValue.AsTime(), 0, 9);
+            647: Shown := Format(Pg.CueBigValue.AsTime(), 0, 9);
+            648: Shown := Format(Pg.CueOptValue.AsTime(), 0, 9);
+            649: Shown := Format(Pg.CueAtValue.AsTime(), 0, 9);
+            650: Shown := Format(Pg.CueStampValue.AsTime(), 0, 9);
+            651: Shown := Format(Pg.CueGuidValue.AsTime(), 0, 9);
+            652: Shown := Format(Pg.CueKindValue.AsTime(), 0, 9);
+            653: Shown := Format(Pg.CueSpanValue.AsTime(), 0, 9);
+            654: Shown := Format(Pg.WideCodeWord.AsTime(), 0, 9);
+            655: Shown := Format(Pg.WideIntValue.AsTime(), 0, 9);
+            656: Pg.CueTextWord.AssertEquals('0');
+            657: Pg.CueTextWord.AssertEquals('');
+            658: Pg.CueTextNumber.AssertEquals('0');
+            659: Pg.CueTextNumber.AssertEquals('');
+            660: Pg.CueCodeWord.AssertEquals('0');
+            661: Pg.CueCodeWord.AssertEquals('');
+            662: Pg.CueCodeNumber.AssertEquals('0');
+            663: Pg.CueCodeNumber.AssertEquals('');
+            664: Pg.CueIntValue.AssertEquals('0');
+            665: Pg.CueIntValue.AssertEquals('');
+            666: Pg.CueIntZero.AssertEquals('0');
+            667: Pg.CueIntZero.AssertEquals('');
+            668: Pg.CueDecValue.AssertEquals('0');
+            669: Pg.CueDecValue.AssertEquals('');
+            670: Pg.CueDecBig.AssertEquals('0');
+            671: Pg.CueDecBig.AssertEquals('');
+            672: Pg.CueBoolValue.AssertEquals('0');
+            673: Pg.CueBoolValue.AssertEquals('');
+            674: Pg.CueDayValue.AssertEquals('0');
+            675: Pg.CueDayValue.AssertEquals('');
+            676: Pg.CueBigValue.AssertEquals('0');
+            677: Pg.CueBigValue.AssertEquals('');
+            678: Pg.CueOptValue.AssertEquals('0');
+            679: Pg.CueOptValue.AssertEquals('');
+            680: Pg.CueAtValue.AssertEquals('0');
+        end;
+    end;
+
+    [TryFunction]
+    local procedure TryList18(var Pg: TestPage "LT GFI Cue List"; Cell: Integer; var Shown: Text)
+    var
+        OptRow: Record "LT GFI Cue Row";
+    begin
+        Shown := 'equal';
+        case Cell of
+            681: Pg.CueAtValue.AssertEquals('');
+            682: Pg.CueStampValue.AssertEquals('0');
+            683: Pg.CueStampValue.AssertEquals('');
+            684: Pg.CueGuidValue.AssertEquals('0');
+            685: Pg.CueGuidValue.AssertEquals('');
+            686: Pg.CueKindValue.AssertEquals('0');
+            687: Pg.CueKindValue.AssertEquals('');
+            688: Pg.CueSpanValue.AssertEquals('0');
+            689: Pg.CueSpanValue.AssertEquals('');
+            690: Pg.WideCodeWord.AssertEquals('0');
+            691: Pg.WideCodeWord.AssertEquals('');
+            692: Pg.WideIntValue.AssertEquals('0');
+            693: Pg.WideIntValue.AssertEquals('');
+            694: Pg.CueTextWord.AssertEquals(0);
+            695: Pg.CueCodeWord.AssertEquals(0);
+            696: Pg.CueDecValue.AssertEquals('0.00');
+            697: Shown := Pg.CueTextWord.Value();
+            698: Shown := Pg.CueTextNumber.Value();
+            699: Shown := Pg.CueCodeWord.Value();
+            700: Shown := Pg.CueCodeNumber.Value();
+            701: Shown := Pg.CueIntValue.Value();
+            702: Shown := Pg.CueIntZero.Value();
+            703: Shown := Pg.CueDecValue.Value();
+            704: Shown := Pg.CueDecBig.Value();
+            705: Shown := Pg.CueBoolValue.Value();
+            706: Shown := Pg.CueDayValue.Value();
+            707: Shown := Pg.CueBigValue.Value();
+            708: Shown := Pg.CueOptValue.Value();
+            709: Shown := Pg.CueAtValue.Value();
+            710: Shown := Pg.CueStampValue.Value();
+            711: Shown := Pg.CueGuidValue.Value();
+            712: Shown := Pg.CueKindValue.Value();
+            713: Shown := Pg.CueSpanValue.Value();
+            714: Shown := Pg.WideCodeWord.Value();
+            715: Shown := Pg.WideIntValue.Value();
+            716: Shown := Format(Pg.CueTextWord.AsInteger(), 0, 9);
+            717: Shown := Format(Pg.CueTextNumber.AsInteger(), 0, 9);
+            718: Shown := Format(Pg.CueCodeWord.AsInteger(), 0, 9);
+            719: Shown := Format(Pg.CueCodeNumber.AsInteger(), 0, 9);
+            720: Shown := Format(Pg.CueIntValue.AsInteger(), 0, 9);
+        end;
+    end;
+
+    [TryFunction]
+    local procedure TryList19(var Pg: TestPage "LT GFI Cue List"; Cell: Integer; var Shown: Text)
+    var
+        OptRow: Record "LT GFI Cue Row";
+    begin
+        Shown := 'equal';
+        case Cell of
+            721: Shown := Format(Pg.CueIntZero.AsInteger(), 0, 9);
+            722: Shown := Format(Pg.CueDecValue.AsInteger(), 0, 9);
+            723: Shown := Format(Pg.CueDecBig.AsInteger(), 0, 9);
+            724: Shown := Format(Pg.CueBoolValue.AsInteger(), 0, 9);
+            725: Shown := Format(Pg.CueDayValue.AsInteger(), 0, 9);
+            726: Shown := Format(Pg.CueBigValue.AsInteger(), 0, 9);
+            727: Shown := Format(Pg.CueOptValue.AsInteger(), 0, 9);
+            728: Shown := Format(Pg.CueAtValue.AsInteger(), 0, 9);
+            729: Shown := Format(Pg.CueStampValue.AsInteger(), 0, 9);
+            730: Shown := Format(Pg.CueGuidValue.AsInteger(), 0, 9);
+            731: Shown := Format(Pg.CueKindValue.AsInteger(), 0, 9);
+            732: Shown := Format(Pg.CueSpanValue.AsInteger(), 0, 9);
+            733: Shown := Format(Pg.WideCodeWord.AsInteger(), 0, 9);
+            734: Shown := Format(Pg.WideIntValue.AsInteger(), 0, 9);
+            735: Shown := Format(Pg.CueTextWord.AsDecimal(), 0, 9);
+            736: Shown := Format(Pg.CueTextNumber.AsDecimal(), 0, 9);
+            737: Shown := Format(Pg.CueCodeWord.AsDecimal(), 0, 9);
+            738: Shown := Format(Pg.CueCodeNumber.AsDecimal(), 0, 9);
+            739: Shown := Format(Pg.CueIntValue.AsDecimal(), 0, 9);
+            740: Shown := Format(Pg.CueIntZero.AsDecimal(), 0, 9);
+            741: Shown := Format(Pg.CueDecValue.AsDecimal(), 0, 9);
+            742: Shown := Format(Pg.CueDecBig.AsDecimal(), 0, 9);
+            743: Shown := Format(Pg.CueBoolValue.AsDecimal(), 0, 9);
+            744: Shown := Format(Pg.CueDayValue.AsDecimal(), 0, 9);
+            745: Shown := Format(Pg.CueBigValue.AsDecimal(), 0, 9);
+            746: Shown := Format(Pg.CueOptValue.AsDecimal(), 0, 9);
+            747: Shown := Format(Pg.CueAtValue.AsDecimal(), 0, 9);
+            748: Shown := Format(Pg.CueStampValue.AsDecimal(), 0, 9);
+            749: Shown := Format(Pg.CueGuidValue.AsDecimal(), 0, 9);
+            750: Shown := Format(Pg.CueKindValue.AsDecimal(), 0, 9);
+            751: Shown := Format(Pg.CueSpanValue.AsDecimal(), 0, 9);
+            752: Shown := Format(Pg.WideCodeWord.AsDecimal(), 0, 9);
+            753: Shown := Format(Pg.WideIntValue.AsDecimal(), 0, 9);
+            754: Shown := Format(Pg.CueTextWord.AsBoolean(), 0, 9);
+            755: Shown := Format(Pg.CueTextNumber.AsBoolean(), 0, 9);
+            756: Shown := Format(Pg.CueCodeWord.AsBoolean(), 0, 9);
+            757: Shown := Format(Pg.CueCodeNumber.AsBoolean(), 0, 9);
+            758: Shown := Format(Pg.CueIntValue.AsBoolean(), 0, 9);
+            759: Shown := Format(Pg.CueIntZero.AsBoolean(), 0, 9);
+            760: Shown := Format(Pg.CueDecValue.AsBoolean(), 0, 9);
+        end;
+    end;
+
+    [TryFunction]
+    local procedure TryList20(var Pg: TestPage "LT GFI Cue List"; Cell: Integer; var Shown: Text)
+    var
+        OptRow: Record "LT GFI Cue Row";
+    begin
+        Shown := 'equal';
+        case Cell of
+            761: Shown := Format(Pg.CueDecBig.AsBoolean(), 0, 9);
+            762: Shown := Format(Pg.CueBoolValue.AsBoolean(), 0, 9);
+            763: Shown := Format(Pg.CueDayValue.AsBoolean(), 0, 9);
+            764: Shown := Format(Pg.CueBigValue.AsBoolean(), 0, 9);
+            765: Shown := Format(Pg.CueOptValue.AsBoolean(), 0, 9);
+            766: Shown := Format(Pg.CueAtValue.AsBoolean(), 0, 9);
+            767: Shown := Format(Pg.CueStampValue.AsBoolean(), 0, 9);
+            768: Shown := Format(Pg.CueGuidValue.AsBoolean(), 0, 9);
+            769: Shown := Format(Pg.CueKindValue.AsBoolean(), 0, 9);
+            770: Shown := Format(Pg.CueSpanValue.AsBoolean(), 0, 9);
+            771: Shown := Format(Pg.WideCodeWord.AsBoolean(), 0, 9);
+            772: Shown := Format(Pg.WideIntValue.AsBoolean(), 0, 9);
+            773: Shown := Format(Pg.CueTextWord.AsDate(), 0, 9);
+            774: Shown := Format(Pg.CueTextNumber.AsDate(), 0, 9);
+            775: Shown := Format(Pg.CueCodeWord.AsDate(), 0, 9);
+            776: Shown := Format(Pg.CueCodeNumber.AsDate(), 0, 9);
+            777: Shown := Format(Pg.CueIntValue.AsDate(), 0, 9);
+            778: Shown := Format(Pg.CueIntZero.AsDate(), 0, 9);
+            779: Shown := Format(Pg.CueDecValue.AsDate(), 0, 9);
+            780: Shown := Format(Pg.CueDecBig.AsDate(), 0, 9);
+            781: Shown := Format(Pg.CueBoolValue.AsDate(), 0, 9);
+            782: Shown := Format(Pg.CueDayValue.AsDate(), 0, 9);
+            783: Shown := Format(Pg.CueBigValue.AsDate(), 0, 9);
+            784: Shown := Format(Pg.CueOptValue.AsDate(), 0, 9);
+            785: Shown := Format(Pg.CueAtValue.AsDate(), 0, 9);
+            786: Shown := Format(Pg.CueStampValue.AsDate(), 0, 9);
+            787: Shown := Format(Pg.CueGuidValue.AsDate(), 0, 9);
+            788: Shown := Format(Pg.CueKindValue.AsDate(), 0, 9);
+            789: Shown := Format(Pg.CueSpanValue.AsDate(), 0, 9);
+            790: Shown := Format(Pg.WideCodeWord.AsDate(), 0, 9);
+            791: Shown := Format(Pg.WideIntValue.AsDate(), 0, 9);
+            792: Shown := Format(Pg.CueTextWord.AsTime(), 0, 9);
+            793: Shown := Format(Pg.CueTextNumber.AsTime(), 0, 9);
+            794: Shown := Format(Pg.CueCodeWord.AsTime(), 0, 9);
+            795: Shown := Format(Pg.CueCodeNumber.AsTime(), 0, 9);
+            796: Shown := Format(Pg.CueIntValue.AsTime(), 0, 9);
+            797: Shown := Format(Pg.CueIntZero.AsTime(), 0, 9);
+            798: Shown := Format(Pg.CueDecValue.AsTime(), 0, 9);
+            799: Shown := Format(Pg.CueDecBig.AsTime(), 0, 9);
+            800: Shown := Format(Pg.CueBoolValue.AsTime(), 0, 9);
+        end;
+    end;
+
+    [TryFunction]
+    local procedure TryList21(var Pg: TestPage "LT GFI Cue List"; Cell: Integer; var Shown: Text)
+    var
+        OptRow: Record "LT GFI Cue Row";
+    begin
+        Shown := 'equal';
+        case Cell of
+            801: Shown := Format(Pg.CueDayValue.AsTime(), 0, 9);
+            802: Shown := Format(Pg.CueBigValue.AsTime(), 0, 9);
+            803: Shown := Format(Pg.CueOptValue.AsTime(), 0, 9);
+            804: Shown := Format(Pg.CueAtValue.AsTime(), 0, 9);
+            805: Shown := Format(Pg.CueStampValue.AsTime(), 0, 9);
+            806: Shown := Format(Pg.CueGuidValue.AsTime(), 0, 9);
+            807: Shown := Format(Pg.CueKindValue.AsTime(), 0, 9);
+            808: Shown := Format(Pg.CueSpanValue.AsTime(), 0, 9);
+            809: Shown := Format(Pg.WideCodeWord.AsTime(), 0, 9);
+            810: Shown := Format(Pg.WideIntValue.AsTime(), 0, 9);
+            811: Pg.CueTextWord.AssertEquals('0');
+            812: Pg.CueTextWord.AssertEquals('');
+            813: Pg.CueTextNumber.AssertEquals('0');
+            814: Pg.CueTextNumber.AssertEquals('');
+            815: Pg.CueCodeWord.AssertEquals('0');
+            816: Pg.CueCodeWord.AssertEquals('');
+            817: Pg.CueCodeNumber.AssertEquals('0');
+            818: Pg.CueCodeNumber.AssertEquals('');
+            819: Pg.CueIntValue.AssertEquals('0');
+            820: Pg.CueIntValue.AssertEquals('');
+            821: Pg.CueIntZero.AssertEquals('0');
+            822: Pg.CueIntZero.AssertEquals('');
+            823: Pg.CueDecValue.AssertEquals('0');
+            824: Pg.CueDecValue.AssertEquals('');
+            825: Pg.CueDecBig.AssertEquals('0');
+            826: Pg.CueDecBig.AssertEquals('');
+            827: Pg.CueBoolValue.AssertEquals('0');
+            828: Pg.CueBoolValue.AssertEquals('');
+            829: Pg.CueDayValue.AssertEquals('0');
+            830: Pg.CueDayValue.AssertEquals('');
+            831: Pg.CueBigValue.AssertEquals('0');
+            832: Pg.CueBigValue.AssertEquals('');
+            833: Pg.CueOptValue.AssertEquals('0');
+            834: Pg.CueOptValue.AssertEquals('');
+            835: Pg.CueAtValue.AssertEquals('0');
+            836: Pg.CueAtValue.AssertEquals('');
+            837: Pg.CueStampValue.AssertEquals('0');
+            838: Pg.CueStampValue.AssertEquals('');
+            839: Pg.CueGuidValue.AssertEquals('0');
+            840: Pg.CueGuidValue.AssertEquals('');
+        end;
+    end;
+
+    [TryFunction]
+    local procedure TryList22(var Pg: TestPage "LT GFI Cue List"; Cell: Integer; var Shown: Text)
+    var
+        OptRow: Record "LT GFI Cue Row";
+    begin
+        Shown := 'equal';
+        case Cell of
+            841: Pg.CueKindValue.AssertEquals('0');
+            842: Pg.CueKindValue.AssertEquals('');
+            843: Pg.CueSpanValue.AssertEquals('0');
+            844: Pg.CueSpanValue.AssertEquals('');
+            845: Pg.WideCodeWord.AssertEquals('0');
+            846: Pg.WideCodeWord.AssertEquals('');
+            847: Pg.WideIntValue.AssertEquals('0');
+            848: Pg.WideIntValue.AssertEquals('');
+            849: Pg.CueTextWord.AssertEquals(0);
+            850: Pg.CueCodeWord.AssertEquals(0);
+            851: Pg.CueIntValue.AssertEquals(0);
+            852: Pg.CueDecValue.AssertEquals(0);
+            853: Pg.CueOptValue.AssertEquals(0);
+            854: Pg.CueKindValue.AssertEquals(0);
+            855: Pg.CueDecValue.AssertEquals('0.00');
+            856: Pg.CueIntValue.AssertEquals(1);
+            857: Pg.CueOptValue.AssertEquals(1);
         end;
     end;
 
     local procedure ReadList(var Pg: TestPage "LT GFI Cue List"; Cell: Integer): Text
     var
         Shown: Text;
+        Done: Boolean;
     begin
         ClearLastError();
-        if TryList(Pg, Cell, Shown) then
+        case (Cell - 1) div 40 of
+            0: Done := TryList1(Pg, Cell, Shown);
+            1: Done := TryList2(Pg, Cell, Shown);
+            2: Done := TryList3(Pg, Cell, Shown);
+            3: Done := TryList4(Pg, Cell, Shown);
+            4: Done := TryList5(Pg, Cell, Shown);
+            5: Done := TryList6(Pg, Cell, Shown);
+            6: Done := TryList7(Pg, Cell, Shown);
+            7: Done := TryList8(Pg, Cell, Shown);
+            8: Done := TryList9(Pg, Cell, Shown);
+            9: Done := TryList10(Pg, Cell, Shown);
+            10: Done := TryList11(Pg, Cell, Shown);
+            11: Done := TryList12(Pg, Cell, Shown);
+            12: Done := TryList13(Pg, Cell, Shown);
+            13: Done := TryList14(Pg, Cell, Shown);
+            14: Done := TryList15(Pg, Cell, Shown);
+            15: Done := TryList16(Pg, Cell, Shown);
+            16: Done := TryList17(Pg, Cell, Shown);
+            17: Done := TryList18(Pg, Cell, Shown);
+            18: Done := TryList19(Pg, Cell, Shown);
+            19: Done := TryList20(Pg, Cell, Shown);
+            20: Done := TryList21(Pg, Cell, Shown);
+            21: Done := TryList22(Pg, Cell, Shown);
+        end;
+        if Done then
             exit(Shown);
         exit(Failure());
     end;
 
+    /// Reads the cells from First on, one for each name in Cells, and compares each with its value in Expected (one value: for all).
+    local procedure CheckList(var Pg: TestPage "LT GFI Cue List"; First: Integer; Cells: Text; Expected: Text)
+    var
+        Names: List of [Text];
+        Values: List of [Text];
+        i: Integer;
+    begin
+        Names := Cells.Split('|');
+        Values := Expected.Split('|');
+        Assert.IsTrue(Values.Count() in [1, Names.Count()], 'one value, or one for each cell');
+        for i := 1 to Names.Count() do
+            if Values.Count() = 1 then
+                Assert.AreEqual(Values.Get(1), ReadList(Pg, First + i - 1), Names.Get(i))
+            else
+                Assert.AreEqual(Values.Get(i), ReadList(Pg, First + i - 1), Names.Get(i));
+    end;
+
     [TryFunction]
-    local procedure TryDocument(var Pg: TestPage "LT GFI Cue Doc"; Cell: Integer; var Shown: Text)
+    local procedure TryDocument1(var Pg: TestPage "LT GFI Cue Doc"; Cell: Integer; var Shown: Text)
     var
         OptRow: Record "LT GFI Cue Row";
     begin
@@ -5256,6 +7398,16 @@ codeunit 97782 "LT CTR Cue Typed Reads"
             38: Shown := Format(Pg.WideIntValue.AsDecimal(), 0, 9);
             39: Shown := Format(Pg.CueTextWord.AsBoolean(), 0, 9);
             40: Shown := Format(Pg.CueTextNumber.AsBoolean(), 0, 9);
+        end;
+    end;
+
+    [TryFunction]
+    local procedure TryDocument2(var Pg: TestPage "LT GFI Cue Doc"; Cell: Integer; var Shown: Text)
+    var
+        OptRow: Record "LT GFI Cue Row";
+    begin
+        Shown := 'equal';
+        case Cell of
             41: Shown := Format(Pg.CueCodeWord.AsBoolean(), 0, 9);
             42: Shown := Format(Pg.CueCodeNumber.AsBoolean(), 0, 9);
             43: Shown := Format(Pg.CueIntValue.AsBoolean(), 0, 9);
@@ -5296,6 +7448,16 @@ codeunit 97782 "LT CTR Cue Typed Reads"
             78: Pg.CueTextNumber.AssertEquals('0');
             79: Pg.CueCodeWord.AssertEquals('0');
             80: Pg.CueCodeNumber.AssertEquals('0');
+        end;
+    end;
+
+    [TryFunction]
+    local procedure TryDocument3(var Pg: TestPage "LT GFI Cue Doc"; Cell: Integer; var Shown: Text)
+    var
+        OptRow: Record "LT GFI Cue Row";
+    begin
+        Shown := 'equal';
+        case Cell of
             81: Pg.CueBoolValue.AssertEquals('0');
             82: Pg.CueDayValue.AssertEquals('0');
             83: Pg.CueBigValue.AssertEquals('0');
@@ -5336,6 +7498,16 @@ codeunit 97782 "LT CTR Cue Typed Reads"
             118: Pg.CueDecBig.AssertEquals('1234.5');
             119: Pg.CueBoolValue.AssertEquals('Yes');
             120: Pg.CueDayValue.AssertEquals('03/03/26');
+        end;
+    end;
+
+    [TryFunction]
+    local procedure TryDocument4(var Pg: TestPage "LT GFI Cue Doc"; Cell: Integer; var Shown: Text)
+    var
+        OptRow: Record "LT GFI Cue Row";
+    begin
+        Shown := 'equal';
+        case Cell of
             121: Pg.CueBigValue.AssertEquals('77');
             122: Pg.CueOptValue.AssertEquals('1');
             123: Pg.CueOptValue.AssertEquals('Beta');
@@ -5376,6 +7548,16 @@ codeunit 97782 "LT CTR Cue Typed Reads"
             158: Shown := Pg.CueCodeWord.Value();
             159: Shown := Pg.CueCodeNumber.Value();
             160: Shown := Pg.CueIntValue.Value();
+        end;
+    end;
+
+    [TryFunction]
+    local procedure TryDocument5(var Pg: TestPage "LT GFI Cue Doc"; Cell: Integer; var Shown: Text)
+    var
+        OptRow: Record "LT GFI Cue Row";
+    begin
+        Shown := 'equal';
+        case Cell of
             161: Shown := Pg.CueIntZero.Value();
             162: Shown := Pg.CueDecValue.Value();
             163: Shown := Pg.CueDecBig.Value();
@@ -5416,6 +7598,16 @@ codeunit 97782 "LT CTR Cue Typed Reads"
             198: Pg.CueCodeWord.AssertEquals('0');
             199: Pg.CueCodeWord.AssertEquals('');
             200: Pg.CueCodeNumber.AssertEquals('0');
+        end;
+    end;
+
+    [TryFunction]
+    local procedure TryDocument6(var Pg: TestPage "LT GFI Cue Doc"; Cell: Integer; var Shown: Text)
+    var
+        OptRow: Record "LT GFI Cue Row";
+    begin
+        Shown := 'equal';
+        case Cell of
             201: Pg.CueCodeNumber.AssertEquals('');
             202: Pg.CueIntValue.AssertEquals('0');
             203: Pg.CueIntValue.AssertEquals('');
@@ -5456,6 +7648,16 @@ codeunit 97782 "LT CTR Cue Typed Reads"
             238: Shown := Pg.CueDecValue.Value();
             239: Shown := Pg.CueDecBig.Value();
             240: Shown := Pg.CueBoolValue.Value();
+        end;
+    end;
+
+    [TryFunction]
+    local procedure TryDocument7(var Pg: TestPage "LT GFI Cue Doc"; Cell: Integer; var Shown: Text)
+    var
+        OptRow: Record "LT GFI Cue Row";
+    begin
+        Shown := 'equal';
+        case Cell of
             241: Shown := Pg.CueDayValue.Value();
             242: Shown := Pg.CueBigValue.Value();
             243: Shown := Pg.CueOptValue.Value();
@@ -5485,59 +7687,198 @@ codeunit 97782 "LT CTR Cue Typed Reads"
             267: Shown := Format(Pg.CueSpanValue.AsInteger(), 0, 9);
             268: Shown := Format(Pg.WideCodeWord.AsInteger(), 0, 9);
             269: Shown := Format(Pg.WideIntValue.AsInteger(), 0, 9);
-            270: Pg.CueTextWord.AssertEquals('0');
-            271: Pg.CueTextWord.AssertEquals('');
-            272: Pg.CueTextNumber.AssertEquals('0');
-            273: Pg.CueTextNumber.AssertEquals('');
-            274: Pg.CueCodeWord.AssertEquals('0');
-            275: Pg.CueCodeWord.AssertEquals('');
-            276: Pg.CueCodeNumber.AssertEquals('0');
-            277: Pg.CueCodeNumber.AssertEquals('');
-            278: Pg.CueIntValue.AssertEquals('0');
-            279: Pg.CueIntValue.AssertEquals('');
-            280: Pg.CueIntZero.AssertEquals('0');
-            281: Pg.CueIntZero.AssertEquals('');
-            282: Pg.CueDecValue.AssertEquals('0');
-            283: Pg.CueDecValue.AssertEquals('');
-            284: Pg.CueDecBig.AssertEquals('0');
-            285: Pg.CueDecBig.AssertEquals('');
-            286: Pg.CueBoolValue.AssertEquals('0');
-            287: Pg.CueBoolValue.AssertEquals('');
-            288: Pg.CueDayValue.AssertEquals('0');
-            289: Pg.CueDayValue.AssertEquals('');
-            290: Pg.CueBigValue.AssertEquals('0');
-            291: Pg.CueBigValue.AssertEquals('');
-            292: Pg.CueOptValue.AssertEquals('0');
-            293: Pg.CueOptValue.AssertEquals('');
-            294: Pg.CueAtValue.AssertEquals('0');
-            295: Pg.CueAtValue.AssertEquals('');
-            296: Pg.CueStampValue.AssertEquals('0');
-            297: Pg.CueStampValue.AssertEquals('');
-            298: Pg.CueGuidValue.AssertEquals('0');
-            299: Pg.CueGuidValue.AssertEquals('');
-            300: Pg.CueKindValue.AssertEquals('0');
-            301: Pg.CueKindValue.AssertEquals('');
-            302: Pg.CueSpanValue.AssertEquals('0');
-            303: Pg.CueSpanValue.AssertEquals('');
-            304: Pg.WideCodeWord.AssertEquals('0');
-            305: Pg.WideCodeWord.AssertEquals('');
-            306: Pg.WideIntValue.AssertEquals('0');
-            307: Pg.WideIntValue.AssertEquals('');
+            270: Shown := Format(Pg.CueTextWord.AsDecimal(), 0, 9);
+            271: Shown := Format(Pg.CueTextNumber.AsDecimal(), 0, 9);
+            272: Shown := Format(Pg.CueCodeWord.AsDecimal(), 0, 9);
+            273: Shown := Format(Pg.CueCodeNumber.AsDecimal(), 0, 9);
+            274: Shown := Format(Pg.CueIntValue.AsDecimal(), 0, 9);
+            275: Shown := Format(Pg.CueIntZero.AsDecimal(), 0, 9);
+            276: Shown := Format(Pg.CueDecValue.AsDecimal(), 0, 9);
+            277: Shown := Format(Pg.CueDecBig.AsDecimal(), 0, 9);
+            278: Shown := Format(Pg.CueBoolValue.AsDecimal(), 0, 9);
+            279: Shown := Format(Pg.CueDayValue.AsDecimal(), 0, 9);
+            280: Shown := Format(Pg.CueBigValue.AsDecimal(), 0, 9);
+        end;
+    end;
+
+    [TryFunction]
+    local procedure TryDocument8(var Pg: TestPage "LT GFI Cue Doc"; Cell: Integer; var Shown: Text)
+    var
+        OptRow: Record "LT GFI Cue Row";
+    begin
+        Shown := 'equal';
+        case Cell of
+            281: Shown := Format(Pg.CueOptValue.AsDecimal(), 0, 9);
+            282: Shown := Format(Pg.CueAtValue.AsDecimal(), 0, 9);
+            283: Shown := Format(Pg.CueStampValue.AsDecimal(), 0, 9);
+            284: Shown := Format(Pg.CueGuidValue.AsDecimal(), 0, 9);
+            285: Shown := Format(Pg.CueKindValue.AsDecimal(), 0, 9);
+            286: Shown := Format(Pg.CueSpanValue.AsDecimal(), 0, 9);
+            287: Shown := Format(Pg.WideCodeWord.AsDecimal(), 0, 9);
+            288: Shown := Format(Pg.WideIntValue.AsDecimal(), 0, 9);
+            289: Shown := Format(Pg.CueTextWord.AsBoolean(), 0, 9);
+            290: Shown := Format(Pg.CueTextNumber.AsBoolean(), 0, 9);
+            291: Shown := Format(Pg.CueCodeWord.AsBoolean(), 0, 9);
+            292: Shown := Format(Pg.CueCodeNumber.AsBoolean(), 0, 9);
+            293: Shown := Format(Pg.CueIntValue.AsBoolean(), 0, 9);
+            294: Shown := Format(Pg.CueIntZero.AsBoolean(), 0, 9);
+            295: Shown := Format(Pg.CueDecValue.AsBoolean(), 0, 9);
+            296: Shown := Format(Pg.CueDecBig.AsBoolean(), 0, 9);
+            297: Shown := Format(Pg.CueBoolValue.AsBoolean(), 0, 9);
+            298: Shown := Format(Pg.CueDayValue.AsBoolean(), 0, 9);
+            299: Shown := Format(Pg.CueBigValue.AsBoolean(), 0, 9);
+            300: Shown := Format(Pg.CueOptValue.AsBoolean(), 0, 9);
+            301: Shown := Format(Pg.CueAtValue.AsBoolean(), 0, 9);
+            302: Shown := Format(Pg.CueStampValue.AsBoolean(), 0, 9);
+            303: Shown := Format(Pg.CueGuidValue.AsBoolean(), 0, 9);
+            304: Shown := Format(Pg.CueKindValue.AsBoolean(), 0, 9);
+            305: Shown := Format(Pg.CueSpanValue.AsBoolean(), 0, 9);
+            306: Shown := Format(Pg.WideCodeWord.AsBoolean(), 0, 9);
+            307: Shown := Format(Pg.WideIntValue.AsBoolean(), 0, 9);
+            308: Shown := Format(Pg.CueTextWord.AsDate(), 0, 9);
+            309: Shown := Format(Pg.CueTextNumber.AsDate(), 0, 9);
+            310: Shown := Format(Pg.CueCodeWord.AsDate(), 0, 9);
+            311: Shown := Format(Pg.CueCodeNumber.AsDate(), 0, 9);
+            312: Shown := Format(Pg.CueIntValue.AsDate(), 0, 9);
+            313: Shown := Format(Pg.CueIntZero.AsDate(), 0, 9);
+            314: Shown := Format(Pg.CueDecValue.AsDate(), 0, 9);
+            315: Shown := Format(Pg.CueDecBig.AsDate(), 0, 9);
+            316: Shown := Format(Pg.CueBoolValue.AsDate(), 0, 9);
+            317: Shown := Format(Pg.CueDayValue.AsDate(), 0, 9);
+            318: Shown := Format(Pg.CueBigValue.AsDate(), 0, 9);
+            319: Shown := Format(Pg.CueOptValue.AsDate(), 0, 9);
+            320: Shown := Format(Pg.CueAtValue.AsDate(), 0, 9);
+        end;
+    end;
+
+    [TryFunction]
+    local procedure TryDocument9(var Pg: TestPage "LT GFI Cue Doc"; Cell: Integer; var Shown: Text)
+    var
+        OptRow: Record "LT GFI Cue Row";
+    begin
+        Shown := 'equal';
+        case Cell of
+            321: Shown := Format(Pg.CueStampValue.AsDate(), 0, 9);
+            322: Shown := Format(Pg.CueGuidValue.AsDate(), 0, 9);
+            323: Shown := Format(Pg.CueKindValue.AsDate(), 0, 9);
+            324: Shown := Format(Pg.CueSpanValue.AsDate(), 0, 9);
+            325: Shown := Format(Pg.WideCodeWord.AsDate(), 0, 9);
+            326: Shown := Format(Pg.WideIntValue.AsDate(), 0, 9);
+            327: Shown := Format(Pg.CueTextWord.AsTime(), 0, 9);
+            328: Shown := Format(Pg.CueTextNumber.AsTime(), 0, 9);
+            329: Shown := Format(Pg.CueCodeWord.AsTime(), 0, 9);
+            330: Shown := Format(Pg.CueCodeNumber.AsTime(), 0, 9);
+            331: Shown := Format(Pg.CueIntValue.AsTime(), 0, 9);
+            332: Shown := Format(Pg.CueIntZero.AsTime(), 0, 9);
+            333: Shown := Format(Pg.CueDecValue.AsTime(), 0, 9);
+            334: Shown := Format(Pg.CueDecBig.AsTime(), 0, 9);
+            335: Shown := Format(Pg.CueBoolValue.AsTime(), 0, 9);
+            336: Shown := Format(Pg.CueDayValue.AsTime(), 0, 9);
+            337: Shown := Format(Pg.CueBigValue.AsTime(), 0, 9);
+            338: Shown := Format(Pg.CueOptValue.AsTime(), 0, 9);
+            339: Shown := Format(Pg.CueAtValue.AsTime(), 0, 9);
+            340: Shown := Format(Pg.CueStampValue.AsTime(), 0, 9);
+            341: Shown := Format(Pg.CueGuidValue.AsTime(), 0, 9);
+            342: Shown := Format(Pg.CueKindValue.AsTime(), 0, 9);
+            343: Shown := Format(Pg.CueSpanValue.AsTime(), 0, 9);
+            344: Shown := Format(Pg.WideCodeWord.AsTime(), 0, 9);
+            345: Shown := Format(Pg.WideIntValue.AsTime(), 0, 9);
+            346: Pg.CueTextWord.AssertEquals('0');
+            347: Pg.CueTextWord.AssertEquals('');
+            348: Pg.CueTextNumber.AssertEquals('0');
+            349: Pg.CueTextNumber.AssertEquals('');
+            350: Pg.CueCodeWord.AssertEquals('0');
+            351: Pg.CueCodeWord.AssertEquals('');
+            352: Pg.CueCodeNumber.AssertEquals('0');
+            353: Pg.CueCodeNumber.AssertEquals('');
+            354: Pg.CueIntValue.AssertEquals('0');
+            355: Pg.CueIntValue.AssertEquals('');
+            356: Pg.CueIntZero.AssertEquals('0');
+            357: Pg.CueIntZero.AssertEquals('');
+            358: Pg.CueDecValue.AssertEquals('0');
+            359: Pg.CueDecValue.AssertEquals('');
+            360: Pg.CueDecBig.AssertEquals('0');
+        end;
+    end;
+
+    [TryFunction]
+    local procedure TryDocument10(var Pg: TestPage "LT GFI Cue Doc"; Cell: Integer; var Shown: Text)
+    var
+        OptRow: Record "LT GFI Cue Row";
+    begin
+        Shown := 'equal';
+        case Cell of
+            361: Pg.CueDecBig.AssertEquals('');
+            362: Pg.CueBoolValue.AssertEquals('0');
+            363: Pg.CueBoolValue.AssertEquals('');
+            364: Pg.CueDayValue.AssertEquals('0');
+            365: Pg.CueDayValue.AssertEquals('');
+            366: Pg.CueBigValue.AssertEquals('0');
+            367: Pg.CueBigValue.AssertEquals('');
+            368: Pg.CueOptValue.AssertEquals('0');
+            369: Pg.CueOptValue.AssertEquals('');
+            370: Pg.CueAtValue.AssertEquals('0');
+            371: Pg.CueAtValue.AssertEquals('');
+            372: Pg.CueStampValue.AssertEquals('0');
+            373: Pg.CueStampValue.AssertEquals('');
+            374: Pg.CueGuidValue.AssertEquals('0');
+            375: Pg.CueGuidValue.AssertEquals('');
+            376: Pg.CueKindValue.AssertEquals('0');
+            377: Pg.CueKindValue.AssertEquals('');
+            378: Pg.CueSpanValue.AssertEquals('0');
+            379: Pg.CueSpanValue.AssertEquals('');
+            380: Pg.WideCodeWord.AssertEquals('0');
+            381: Pg.WideCodeWord.AssertEquals('');
+            382: Pg.WideIntValue.AssertEquals('0');
+            383: Pg.WideIntValue.AssertEquals('');
+            384: Pg.CueTextWord.AssertEquals(0);
+            385: Pg.CueCodeWord.AssertEquals(0);
+            386: Pg.CueDecValue.AssertEquals('0.00');
         end;
     end;
 
     local procedure ReadDocument(var Pg: TestPage "LT GFI Cue Doc"; Cell: Integer): Text
     var
         Shown: Text;
+        Done: Boolean;
     begin
         ClearLastError();
-        if TryDocument(Pg, Cell, Shown) then
+        case (Cell - 1) div 40 of
+            0: Done := TryDocument1(Pg, Cell, Shown);
+            1: Done := TryDocument2(Pg, Cell, Shown);
+            2: Done := TryDocument3(Pg, Cell, Shown);
+            3: Done := TryDocument4(Pg, Cell, Shown);
+            4: Done := TryDocument5(Pg, Cell, Shown);
+            5: Done := TryDocument6(Pg, Cell, Shown);
+            6: Done := TryDocument7(Pg, Cell, Shown);
+            7: Done := TryDocument8(Pg, Cell, Shown);
+            8: Done := TryDocument9(Pg, Cell, Shown);
+            9: Done := TryDocument10(Pg, Cell, Shown);
+        end;
+        if Done then
             exit(Shown);
         exit(Failure());
     end;
 
+    /// Reads the cells from First on, one for each name in Cells, and compares each with its value in Expected (one value: for all).
+    local procedure CheckDocument(var Pg: TestPage "LT GFI Cue Doc"; First: Integer; Cells: Text; Expected: Text)
+    var
+        Names: List of [Text];
+        Values: List of [Text];
+        i: Integer;
+    begin
+        Names := Cells.Split('|');
+        Values := Expected.Split('|');
+        Assert.IsTrue(Values.Count() in [1, Names.Count()], 'one value, or one for each cell');
+        for i := 1 to Names.Count() do
+            if Values.Count() = 1 then
+                Assert.AreEqual(Values.Get(1), ReadDocument(Pg, First + i - 1), Names.Get(i))
+            else
+                Assert.AreEqual(Values.Get(i), ReadDocument(Pg, First + i - 1), Names.Get(i));
+    end;
+
     [TryFunction]
-    local procedure TryCardPartOfCard(var Pg: TestPage "LT GFI Cue Part Host"; Cell: Integer; var Shown: Text)
+    local procedure TryCardPartOfCard1(var Pg: TestPage "LT GFI Cue Part Host"; Cell: Integer; var Shown: Text)
     var
         OptRow: Record "LT GFI Cue Row";
     begin
@@ -5583,6 +7924,16 @@ codeunit 97782 "LT CTR Cue Typed Reads"
             38: Shown := Format(Pg.CuePart.WideIntValue.AsDecimal(), 0, 9);
             39: Shown := Format(Pg.CuePart.CueTextWord.AsBoolean(), 0, 9);
             40: Shown := Format(Pg.CuePart.CueTextNumber.AsBoolean(), 0, 9);
+        end;
+    end;
+
+    [TryFunction]
+    local procedure TryCardPartOfCard2(var Pg: TestPage "LT GFI Cue Part Host"; Cell: Integer; var Shown: Text)
+    var
+        OptRow: Record "LT GFI Cue Row";
+    begin
+        Shown := 'equal';
+        case Cell of
             41: Shown := Format(Pg.CuePart.CueCodeWord.AsBoolean(), 0, 9);
             42: Shown := Format(Pg.CuePart.CueCodeNumber.AsBoolean(), 0, 9);
             43: Shown := Format(Pg.CuePart.CueIntValue.AsBoolean(), 0, 9);
@@ -5623,6 +7974,16 @@ codeunit 97782 "LT CTR Cue Typed Reads"
             78: Pg.CuePart.CueTextNumber.AssertEquals('0');
             79: Pg.CuePart.CueCodeWord.AssertEquals('0');
             80: Pg.CuePart.CueCodeNumber.AssertEquals('0');
+        end;
+    end;
+
+    [TryFunction]
+    local procedure TryCardPartOfCard3(var Pg: TestPage "LT GFI Cue Part Host"; Cell: Integer; var Shown: Text)
+    var
+        OptRow: Record "LT GFI Cue Row";
+    begin
+        Shown := 'equal';
+        case Cell of
             81: Pg.CuePart.CueBoolValue.AssertEquals('0');
             82: Pg.CuePart.CueDayValue.AssertEquals('0');
             83: Pg.CuePart.CueBigValue.AssertEquals('0');
@@ -5663,6 +8024,16 @@ codeunit 97782 "LT CTR Cue Typed Reads"
             118: Pg.CuePart.CueDecBig.AssertEquals('1234.5');
             119: Pg.CuePart.CueBoolValue.AssertEquals('Yes');
             120: Pg.CuePart.CueDayValue.AssertEquals('03/03/26');
+        end;
+    end;
+
+    [TryFunction]
+    local procedure TryCardPartOfCard4(var Pg: TestPage "LT GFI Cue Part Host"; Cell: Integer; var Shown: Text)
+    var
+        OptRow: Record "LT GFI Cue Row";
+    begin
+        Shown := 'equal';
+        case Cell of
             121: Pg.CuePart.CueBigValue.AssertEquals('77');
             122: Pg.CuePart.CueOptValue.AssertEquals('1');
             123: Pg.CuePart.CueOptValue.AssertEquals('Beta');
@@ -5703,6 +8074,16 @@ codeunit 97782 "LT CTR Cue Typed Reads"
             158: Shown := Pg.CuePart.CueCodeWord.Value();
             159: Shown := Pg.CuePart.CueCodeNumber.Value();
             160: Shown := Pg.CuePart.CueIntValue.Value();
+        end;
+    end;
+
+    [TryFunction]
+    local procedure TryCardPartOfCard5(var Pg: TestPage "LT GFI Cue Part Host"; Cell: Integer; var Shown: Text)
+    var
+        OptRow: Record "LT GFI Cue Row";
+    begin
+        Shown := 'equal';
+        case Cell of
             161: Shown := Pg.CuePart.CueIntZero.Value();
             162: Shown := Pg.CuePart.CueDecValue.Value();
             163: Shown := Pg.CuePart.CueDecBig.Value();
@@ -5743,6 +8124,16 @@ codeunit 97782 "LT CTR Cue Typed Reads"
             198: Pg.CuePart.CueCodeWord.AssertEquals('0');
             199: Pg.CuePart.CueCodeWord.AssertEquals('');
             200: Pg.CuePart.CueCodeNumber.AssertEquals('0');
+        end;
+    end;
+
+    [TryFunction]
+    local procedure TryCardPartOfCard6(var Pg: TestPage "LT GFI Cue Part Host"; Cell: Integer; var Shown: Text)
+    var
+        OptRow: Record "LT GFI Cue Row";
+    begin
+        Shown := 'equal';
+        case Cell of
             201: Pg.CuePart.CueCodeNumber.AssertEquals('');
             202: Pg.CuePart.CueIntValue.AssertEquals('0');
             203: Pg.CuePart.CueIntValue.AssertEquals('');
@@ -5783,6 +8174,16 @@ codeunit 97782 "LT CTR Cue Typed Reads"
             238: Shown := Pg.CuePart.CueDecValue.Value();
             239: Shown := Pg.CuePart.CueDecBig.Value();
             240: Shown := Pg.CuePart.CueBoolValue.Value();
+        end;
+    end;
+
+    [TryFunction]
+    local procedure TryCardPartOfCard7(var Pg: TestPage "LT GFI Cue Part Host"; Cell: Integer; var Shown: Text)
+    var
+        OptRow: Record "LT GFI Cue Row";
+    begin
+        Shown := 'equal';
+        case Cell of
             241: Shown := Pg.CuePart.CueDayValue.Value();
             242: Shown := Pg.CuePart.CueBigValue.Value();
             243: Shown := Pg.CuePart.CueOptValue.Value();
@@ -5812,59 +8213,198 @@ codeunit 97782 "LT CTR Cue Typed Reads"
             267: Shown := Format(Pg.CuePart.CueSpanValue.AsInteger(), 0, 9);
             268: Shown := Format(Pg.CuePart.WideCodeWord.AsInteger(), 0, 9);
             269: Shown := Format(Pg.CuePart.WideIntValue.AsInteger(), 0, 9);
-            270: Pg.CuePart.CueTextWord.AssertEquals('0');
-            271: Pg.CuePart.CueTextWord.AssertEquals('');
-            272: Pg.CuePart.CueTextNumber.AssertEquals('0');
-            273: Pg.CuePart.CueTextNumber.AssertEquals('');
-            274: Pg.CuePart.CueCodeWord.AssertEquals('0');
-            275: Pg.CuePart.CueCodeWord.AssertEquals('');
-            276: Pg.CuePart.CueCodeNumber.AssertEquals('0');
-            277: Pg.CuePart.CueCodeNumber.AssertEquals('');
-            278: Pg.CuePart.CueIntValue.AssertEquals('0');
-            279: Pg.CuePart.CueIntValue.AssertEquals('');
-            280: Pg.CuePart.CueIntZero.AssertEquals('0');
-            281: Pg.CuePart.CueIntZero.AssertEquals('');
-            282: Pg.CuePart.CueDecValue.AssertEquals('0');
-            283: Pg.CuePart.CueDecValue.AssertEquals('');
-            284: Pg.CuePart.CueDecBig.AssertEquals('0');
-            285: Pg.CuePart.CueDecBig.AssertEquals('');
-            286: Pg.CuePart.CueBoolValue.AssertEquals('0');
-            287: Pg.CuePart.CueBoolValue.AssertEquals('');
-            288: Pg.CuePart.CueDayValue.AssertEquals('0');
-            289: Pg.CuePart.CueDayValue.AssertEquals('');
-            290: Pg.CuePart.CueBigValue.AssertEquals('0');
-            291: Pg.CuePart.CueBigValue.AssertEquals('');
-            292: Pg.CuePart.CueOptValue.AssertEquals('0');
-            293: Pg.CuePart.CueOptValue.AssertEquals('');
-            294: Pg.CuePart.CueAtValue.AssertEquals('0');
-            295: Pg.CuePart.CueAtValue.AssertEquals('');
-            296: Pg.CuePart.CueStampValue.AssertEquals('0');
-            297: Pg.CuePart.CueStampValue.AssertEquals('');
-            298: Pg.CuePart.CueGuidValue.AssertEquals('0');
-            299: Pg.CuePart.CueGuidValue.AssertEquals('');
-            300: Pg.CuePart.CueKindValue.AssertEquals('0');
-            301: Pg.CuePart.CueKindValue.AssertEquals('');
-            302: Pg.CuePart.CueSpanValue.AssertEquals('0');
-            303: Pg.CuePart.CueSpanValue.AssertEquals('');
-            304: Pg.CuePart.WideCodeWord.AssertEquals('0');
-            305: Pg.CuePart.WideCodeWord.AssertEquals('');
-            306: Pg.CuePart.WideIntValue.AssertEquals('0');
-            307: Pg.CuePart.WideIntValue.AssertEquals('');
+            270: Shown := Format(Pg.CuePart.CueTextWord.AsDecimal(), 0, 9);
+            271: Shown := Format(Pg.CuePart.CueTextNumber.AsDecimal(), 0, 9);
+            272: Shown := Format(Pg.CuePart.CueCodeWord.AsDecimal(), 0, 9);
+            273: Shown := Format(Pg.CuePart.CueCodeNumber.AsDecimal(), 0, 9);
+            274: Shown := Format(Pg.CuePart.CueIntValue.AsDecimal(), 0, 9);
+            275: Shown := Format(Pg.CuePart.CueIntZero.AsDecimal(), 0, 9);
+            276: Shown := Format(Pg.CuePart.CueDecValue.AsDecimal(), 0, 9);
+            277: Shown := Format(Pg.CuePart.CueDecBig.AsDecimal(), 0, 9);
+            278: Shown := Format(Pg.CuePart.CueBoolValue.AsDecimal(), 0, 9);
+            279: Shown := Format(Pg.CuePart.CueDayValue.AsDecimal(), 0, 9);
+            280: Shown := Format(Pg.CuePart.CueBigValue.AsDecimal(), 0, 9);
+        end;
+    end;
+
+    [TryFunction]
+    local procedure TryCardPartOfCard8(var Pg: TestPage "LT GFI Cue Part Host"; Cell: Integer; var Shown: Text)
+    var
+        OptRow: Record "LT GFI Cue Row";
+    begin
+        Shown := 'equal';
+        case Cell of
+            281: Shown := Format(Pg.CuePart.CueOptValue.AsDecimal(), 0, 9);
+            282: Shown := Format(Pg.CuePart.CueAtValue.AsDecimal(), 0, 9);
+            283: Shown := Format(Pg.CuePart.CueStampValue.AsDecimal(), 0, 9);
+            284: Shown := Format(Pg.CuePart.CueGuidValue.AsDecimal(), 0, 9);
+            285: Shown := Format(Pg.CuePart.CueKindValue.AsDecimal(), 0, 9);
+            286: Shown := Format(Pg.CuePart.CueSpanValue.AsDecimal(), 0, 9);
+            287: Shown := Format(Pg.CuePart.WideCodeWord.AsDecimal(), 0, 9);
+            288: Shown := Format(Pg.CuePart.WideIntValue.AsDecimal(), 0, 9);
+            289: Shown := Format(Pg.CuePart.CueTextWord.AsBoolean(), 0, 9);
+            290: Shown := Format(Pg.CuePart.CueTextNumber.AsBoolean(), 0, 9);
+            291: Shown := Format(Pg.CuePart.CueCodeWord.AsBoolean(), 0, 9);
+            292: Shown := Format(Pg.CuePart.CueCodeNumber.AsBoolean(), 0, 9);
+            293: Shown := Format(Pg.CuePart.CueIntValue.AsBoolean(), 0, 9);
+            294: Shown := Format(Pg.CuePart.CueIntZero.AsBoolean(), 0, 9);
+            295: Shown := Format(Pg.CuePart.CueDecValue.AsBoolean(), 0, 9);
+            296: Shown := Format(Pg.CuePart.CueDecBig.AsBoolean(), 0, 9);
+            297: Shown := Format(Pg.CuePart.CueBoolValue.AsBoolean(), 0, 9);
+            298: Shown := Format(Pg.CuePart.CueDayValue.AsBoolean(), 0, 9);
+            299: Shown := Format(Pg.CuePart.CueBigValue.AsBoolean(), 0, 9);
+            300: Shown := Format(Pg.CuePart.CueOptValue.AsBoolean(), 0, 9);
+            301: Shown := Format(Pg.CuePart.CueAtValue.AsBoolean(), 0, 9);
+            302: Shown := Format(Pg.CuePart.CueStampValue.AsBoolean(), 0, 9);
+            303: Shown := Format(Pg.CuePart.CueGuidValue.AsBoolean(), 0, 9);
+            304: Shown := Format(Pg.CuePart.CueKindValue.AsBoolean(), 0, 9);
+            305: Shown := Format(Pg.CuePart.CueSpanValue.AsBoolean(), 0, 9);
+            306: Shown := Format(Pg.CuePart.WideCodeWord.AsBoolean(), 0, 9);
+            307: Shown := Format(Pg.CuePart.WideIntValue.AsBoolean(), 0, 9);
+            308: Shown := Format(Pg.CuePart.CueTextWord.AsDate(), 0, 9);
+            309: Shown := Format(Pg.CuePart.CueTextNumber.AsDate(), 0, 9);
+            310: Shown := Format(Pg.CuePart.CueCodeWord.AsDate(), 0, 9);
+            311: Shown := Format(Pg.CuePart.CueCodeNumber.AsDate(), 0, 9);
+            312: Shown := Format(Pg.CuePart.CueIntValue.AsDate(), 0, 9);
+            313: Shown := Format(Pg.CuePart.CueIntZero.AsDate(), 0, 9);
+            314: Shown := Format(Pg.CuePart.CueDecValue.AsDate(), 0, 9);
+            315: Shown := Format(Pg.CuePart.CueDecBig.AsDate(), 0, 9);
+            316: Shown := Format(Pg.CuePart.CueBoolValue.AsDate(), 0, 9);
+            317: Shown := Format(Pg.CuePart.CueDayValue.AsDate(), 0, 9);
+            318: Shown := Format(Pg.CuePart.CueBigValue.AsDate(), 0, 9);
+            319: Shown := Format(Pg.CuePart.CueOptValue.AsDate(), 0, 9);
+            320: Shown := Format(Pg.CuePart.CueAtValue.AsDate(), 0, 9);
+        end;
+    end;
+
+    [TryFunction]
+    local procedure TryCardPartOfCard9(var Pg: TestPage "LT GFI Cue Part Host"; Cell: Integer; var Shown: Text)
+    var
+        OptRow: Record "LT GFI Cue Row";
+    begin
+        Shown := 'equal';
+        case Cell of
+            321: Shown := Format(Pg.CuePart.CueStampValue.AsDate(), 0, 9);
+            322: Shown := Format(Pg.CuePart.CueGuidValue.AsDate(), 0, 9);
+            323: Shown := Format(Pg.CuePart.CueKindValue.AsDate(), 0, 9);
+            324: Shown := Format(Pg.CuePart.CueSpanValue.AsDate(), 0, 9);
+            325: Shown := Format(Pg.CuePart.WideCodeWord.AsDate(), 0, 9);
+            326: Shown := Format(Pg.CuePart.WideIntValue.AsDate(), 0, 9);
+            327: Shown := Format(Pg.CuePart.CueTextWord.AsTime(), 0, 9);
+            328: Shown := Format(Pg.CuePart.CueTextNumber.AsTime(), 0, 9);
+            329: Shown := Format(Pg.CuePart.CueCodeWord.AsTime(), 0, 9);
+            330: Shown := Format(Pg.CuePart.CueCodeNumber.AsTime(), 0, 9);
+            331: Shown := Format(Pg.CuePart.CueIntValue.AsTime(), 0, 9);
+            332: Shown := Format(Pg.CuePart.CueIntZero.AsTime(), 0, 9);
+            333: Shown := Format(Pg.CuePart.CueDecValue.AsTime(), 0, 9);
+            334: Shown := Format(Pg.CuePart.CueDecBig.AsTime(), 0, 9);
+            335: Shown := Format(Pg.CuePart.CueBoolValue.AsTime(), 0, 9);
+            336: Shown := Format(Pg.CuePart.CueDayValue.AsTime(), 0, 9);
+            337: Shown := Format(Pg.CuePart.CueBigValue.AsTime(), 0, 9);
+            338: Shown := Format(Pg.CuePart.CueOptValue.AsTime(), 0, 9);
+            339: Shown := Format(Pg.CuePart.CueAtValue.AsTime(), 0, 9);
+            340: Shown := Format(Pg.CuePart.CueStampValue.AsTime(), 0, 9);
+            341: Shown := Format(Pg.CuePart.CueGuidValue.AsTime(), 0, 9);
+            342: Shown := Format(Pg.CuePart.CueKindValue.AsTime(), 0, 9);
+            343: Shown := Format(Pg.CuePart.CueSpanValue.AsTime(), 0, 9);
+            344: Shown := Format(Pg.CuePart.WideCodeWord.AsTime(), 0, 9);
+            345: Shown := Format(Pg.CuePart.WideIntValue.AsTime(), 0, 9);
+            346: Pg.CuePart.CueTextWord.AssertEquals('0');
+            347: Pg.CuePart.CueTextWord.AssertEquals('');
+            348: Pg.CuePart.CueTextNumber.AssertEquals('0');
+            349: Pg.CuePart.CueTextNumber.AssertEquals('');
+            350: Pg.CuePart.CueCodeWord.AssertEquals('0');
+            351: Pg.CuePart.CueCodeWord.AssertEquals('');
+            352: Pg.CuePart.CueCodeNumber.AssertEquals('0');
+            353: Pg.CuePart.CueCodeNumber.AssertEquals('');
+            354: Pg.CuePart.CueIntValue.AssertEquals('0');
+            355: Pg.CuePart.CueIntValue.AssertEquals('');
+            356: Pg.CuePart.CueIntZero.AssertEquals('0');
+            357: Pg.CuePart.CueIntZero.AssertEquals('');
+            358: Pg.CuePart.CueDecValue.AssertEquals('0');
+            359: Pg.CuePart.CueDecValue.AssertEquals('');
+            360: Pg.CuePart.CueDecBig.AssertEquals('0');
+        end;
+    end;
+
+    [TryFunction]
+    local procedure TryCardPartOfCard10(var Pg: TestPage "LT GFI Cue Part Host"; Cell: Integer; var Shown: Text)
+    var
+        OptRow: Record "LT GFI Cue Row";
+    begin
+        Shown := 'equal';
+        case Cell of
+            361: Pg.CuePart.CueDecBig.AssertEquals('');
+            362: Pg.CuePart.CueBoolValue.AssertEquals('0');
+            363: Pg.CuePart.CueBoolValue.AssertEquals('');
+            364: Pg.CuePart.CueDayValue.AssertEquals('0');
+            365: Pg.CuePart.CueDayValue.AssertEquals('');
+            366: Pg.CuePart.CueBigValue.AssertEquals('0');
+            367: Pg.CuePart.CueBigValue.AssertEquals('');
+            368: Pg.CuePart.CueOptValue.AssertEquals('0');
+            369: Pg.CuePart.CueOptValue.AssertEquals('');
+            370: Pg.CuePart.CueAtValue.AssertEquals('0');
+            371: Pg.CuePart.CueAtValue.AssertEquals('');
+            372: Pg.CuePart.CueStampValue.AssertEquals('0');
+            373: Pg.CuePart.CueStampValue.AssertEquals('');
+            374: Pg.CuePart.CueGuidValue.AssertEquals('0');
+            375: Pg.CuePart.CueGuidValue.AssertEquals('');
+            376: Pg.CuePart.CueKindValue.AssertEquals('0');
+            377: Pg.CuePart.CueKindValue.AssertEquals('');
+            378: Pg.CuePart.CueSpanValue.AssertEquals('0');
+            379: Pg.CuePart.CueSpanValue.AssertEquals('');
+            380: Pg.CuePart.WideCodeWord.AssertEquals('0');
+            381: Pg.CuePart.WideCodeWord.AssertEquals('');
+            382: Pg.CuePart.WideIntValue.AssertEquals('0');
+            383: Pg.CuePart.WideIntValue.AssertEquals('');
+            384: Pg.CuePart.CueTextWord.AssertEquals(0);
+            385: Pg.CuePart.CueCodeWord.AssertEquals(0);
+            386: Pg.CuePart.CueDecValue.AssertEquals('0.00');
         end;
     end;
 
     local procedure ReadCardPartOfCard(var Pg: TestPage "LT GFI Cue Part Host"; Cell: Integer): Text
     var
         Shown: Text;
+        Done: Boolean;
     begin
         ClearLastError();
-        if TryCardPartOfCard(Pg, Cell, Shown) then
+        case (Cell - 1) div 40 of
+            0: Done := TryCardPartOfCard1(Pg, Cell, Shown);
+            1: Done := TryCardPartOfCard2(Pg, Cell, Shown);
+            2: Done := TryCardPartOfCard3(Pg, Cell, Shown);
+            3: Done := TryCardPartOfCard4(Pg, Cell, Shown);
+            4: Done := TryCardPartOfCard5(Pg, Cell, Shown);
+            5: Done := TryCardPartOfCard6(Pg, Cell, Shown);
+            6: Done := TryCardPartOfCard7(Pg, Cell, Shown);
+            7: Done := TryCardPartOfCard8(Pg, Cell, Shown);
+            8: Done := TryCardPartOfCard9(Pg, Cell, Shown);
+            9: Done := TryCardPartOfCard10(Pg, Cell, Shown);
+        end;
+        if Done then
             exit(Shown);
         exit(Failure());
     end;
 
+    /// Reads the cells from First on, one for each name in Cells, and compares each with its value in Expected (one value: for all).
+    local procedure CheckCardPartOfCard(var Pg: TestPage "LT GFI Cue Part Host"; First: Integer; Cells: Text; Expected: Text)
+    var
+        Names: List of [Text];
+        Values: List of [Text];
+        i: Integer;
+    begin
+        Names := Cells.Split('|');
+        Values := Expected.Split('|');
+        Assert.IsTrue(Values.Count() in [1, Names.Count()], 'one value, or one for each cell');
+        for i := 1 to Names.Count() do
+            if Values.Count() = 1 then
+                Assert.AreEqual(Values.Get(1), ReadCardPartOfCard(Pg, First + i - 1), Names.Get(i))
+            else
+                Assert.AreEqual(Values.Get(i), ReadCardPartOfCard(Pg, First + i - 1), Names.Get(i));
+    end;
+
     [TryFunction]
-    local procedure TryWideCard(var Pg: TestPage "LT CTR Wide Cues"; Cell: Integer; var Shown: Text)
+    local procedure TryWideCard1(var Pg: TestPage "LT CTR Wide Cues"; Cell: Integer; var Shown: Text)
     var
         OptRow: Record "LT GFI Cue Row";
     begin
@@ -5910,6 +8450,16 @@ codeunit 97782 "LT CTR Cue Typed Reads"
             38: Shown := Format(Pg.CueCodeNumber.AsBoolean(), 0, 9);
             39: Shown := Format(Pg.CueIntValue.AsBoolean(), 0, 9);
             40: Shown := Format(Pg.CueIntZero.AsBoolean(), 0, 9);
+        end;
+    end;
+
+    [TryFunction]
+    local procedure TryWideCard2(var Pg: TestPage "LT CTR Wide Cues"; Cell: Integer; var Shown: Text)
+    var
+        OptRow: Record "LT GFI Cue Row";
+    begin
+        Shown := 'equal';
+        case Cell of
             41: Shown := Format(Pg.CueDecValue.AsBoolean(), 0, 9);
             42: Shown := Format(Pg.CueDecBig.AsBoolean(), 0, 9);
             43: Shown := Format(Pg.CueBoolValue.AsBoolean(), 0, 9);
@@ -5950,6 +8500,16 @@ codeunit 97782 "LT CTR Cue Typed Reads"
             78: Shown := Pg.CueDayValue.Value();
             79: Shown := Pg.CueBigValue.Value();
             80: Shown := Pg.CueOptValue.Value();
+        end;
+    end;
+
+    [TryFunction]
+    local procedure TryWideCard3(var Pg: TestPage "LT CTR Wide Cues"; Cell: Integer; var Shown: Text)
+    var
+        OptRow: Record "LT GFI Cue Row";
+    begin
+        Shown := 'equal';
+        case Cell of
             81: Shown := Pg.CueAtValue.Value();
             82: Shown := Pg.CueStampValue.Value();
             83: Shown := Pg.CueGuidValue.Value();
@@ -5990,6 +8550,16 @@ codeunit 97782 "LT CTR Cue Typed Reads"
             118: Pg.CueIntZero.AssertEquals('');
             119: Pg.CueDecValue.AssertEquals('1.50');
             120: Pg.CueDecValue.AssertEquals('1.5');
+        end;
+    end;
+
+    [TryFunction]
+    local procedure TryWideCard4(var Pg: TestPage "LT CTR Wide Cues"; Cell: Integer; var Shown: Text)
+    var
+        OptRow: Record "LT GFI Cue Row";
+    begin
+        Shown := 'equal';
+        case Cell of
             121: Pg.CueDecValue.AssertEquals(2);
             122: Pg.CueDecValue.AssertEquals(1);
             123: Pg.CueDecBig.AssertEquals('1,234.50');
@@ -6030,6 +8600,16 @@ codeunit 97782 "LT CTR Cue Typed Reads"
             158: Shown := Pg.CueDecValue.Value();
             159: Shown := Pg.CueDecBig.Value();
             160: Shown := Pg.CueBoolValue.Value();
+        end;
+    end;
+
+    [TryFunction]
+    local procedure TryWideCard5(var Pg: TestPage "LT CTR Wide Cues"; Cell: Integer; var Shown: Text)
+    var
+        OptRow: Record "LT GFI Cue Row";
+    begin
+        Shown := 'equal';
+        case Cell of
             161: Shown := Pg.CueDayValue.Value();
             162: Shown := Pg.CueBigValue.Value();
             163: Shown := Pg.CueOptValue.Value();
@@ -6070,6 +8650,16 @@ codeunit 97782 "LT CTR Cue Typed Reads"
             198: Pg.CueDecValue.AssertEquals('0');
             199: Pg.CueDecValue.AssertEquals('');
             200: Pg.CueDecBig.AssertEquals('0');
+        end;
+    end;
+
+    [TryFunction]
+    local procedure TryWideCard6(var Pg: TestPage "LT CTR Wide Cues"; Cell: Integer; var Shown: Text)
+    var
+        OptRow: Record "LT GFI Cue Row";
+    begin
+        Shown := 'equal';
+        case Cell of
             201: Pg.CueDecBig.AssertEquals('');
             202: Pg.CueBoolValue.AssertEquals('0');
             203: Pg.CueBoolValue.AssertEquals('');
@@ -6110,6 +8700,16 @@ codeunit 97782 "LT CTR Cue Typed Reads"
             238: Shown := Format(Pg.CueTextNumber.AsInteger(), 0, 9);
             239: Shown := Format(Pg.CueCodeWord.AsInteger(), 0, 9);
             240: Shown := Format(Pg.CueCodeNumber.AsInteger(), 0, 9);
+        end;
+    end;
+
+    [TryFunction]
+    local procedure TryWideCard7(var Pg: TestPage "LT CTR Wide Cues"; Cell: Integer; var Shown: Text)
+    var
+        OptRow: Record "LT GFI Cue Row";
+    begin
+        Shown := 'equal';
+        case Cell of
             241: Shown := Format(Pg.CueIntValue.AsInteger(), 0, 9);
             242: Shown := Format(Pg.CueIntZero.AsInteger(), 0, 9);
             243: Shown := Format(Pg.CueDecValue.AsInteger(), 0, 9);
@@ -6123,50 +8723,170 @@ codeunit 97782 "LT CTR Cue Typed Reads"
             251: Shown := Format(Pg.CueGuidValue.AsInteger(), 0, 9);
             252: Shown := Format(Pg.CueKindValue.AsInteger(), 0, 9);
             253: Shown := Format(Pg.CueSpanValue.AsInteger(), 0, 9);
-            254: Pg.CueTextWord.AssertEquals('0');
-            255: Pg.CueTextWord.AssertEquals('');
-            256: Pg.CueTextNumber.AssertEquals('0');
-            257: Pg.CueTextNumber.AssertEquals('');
-            258: Pg.CueCodeWord.AssertEquals('0');
-            259: Pg.CueCodeWord.AssertEquals('');
-            260: Pg.CueCodeNumber.AssertEquals('0');
-            261: Pg.CueCodeNumber.AssertEquals('');
-            262: Pg.CueIntValue.AssertEquals('0');
-            263: Pg.CueIntValue.AssertEquals('');
-            264: Pg.CueIntZero.AssertEquals('0');
-            265: Pg.CueIntZero.AssertEquals('');
-            266: Pg.CueDecValue.AssertEquals('0');
-            267: Pg.CueDecValue.AssertEquals('');
-            268: Pg.CueDecBig.AssertEquals('0');
-            269: Pg.CueDecBig.AssertEquals('');
-            270: Pg.CueBoolValue.AssertEquals('0');
-            271: Pg.CueBoolValue.AssertEquals('');
-            272: Pg.CueDayValue.AssertEquals('0');
-            273: Pg.CueDayValue.AssertEquals('');
-            274: Pg.CueBigValue.AssertEquals('0');
-            275: Pg.CueBigValue.AssertEquals('');
-            276: Pg.CueOptValue.AssertEquals('0');
-            277: Pg.CueOptValue.AssertEquals('');
-            278: Pg.CueAtValue.AssertEquals('0');
-            279: Pg.CueAtValue.AssertEquals('');
-            280: Pg.CueStampValue.AssertEquals('0');
-            281: Pg.CueStampValue.AssertEquals('');
-            282: Pg.CueGuidValue.AssertEquals('0');
-            283: Pg.CueGuidValue.AssertEquals('');
-            284: Pg.CueKindValue.AssertEquals('0');
-            285: Pg.CueKindValue.AssertEquals('');
-            286: Pg.CueSpanValue.AssertEquals('0');
-            287: Pg.CueSpanValue.AssertEquals('');
+            254: Shown := Format(Pg.CueTextWord.AsDecimal(), 0, 9);
+            255: Shown := Format(Pg.CueTextNumber.AsDecimal(), 0, 9);
+            256: Shown := Format(Pg.CueCodeWord.AsDecimal(), 0, 9);
+            257: Shown := Format(Pg.CueCodeNumber.AsDecimal(), 0, 9);
+            258: Shown := Format(Pg.CueIntValue.AsDecimal(), 0, 9);
+            259: Shown := Format(Pg.CueIntZero.AsDecimal(), 0, 9);
+            260: Shown := Format(Pg.CueDecValue.AsDecimal(), 0, 9);
+            261: Shown := Format(Pg.CueDecBig.AsDecimal(), 0, 9);
+            262: Shown := Format(Pg.CueBoolValue.AsDecimal(), 0, 9);
+            263: Shown := Format(Pg.CueDayValue.AsDecimal(), 0, 9);
+            264: Shown := Format(Pg.CueBigValue.AsDecimal(), 0, 9);
+            265: Shown := Format(Pg.CueOptValue.AsDecimal(), 0, 9);
+            266: Shown := Format(Pg.CueAtValue.AsDecimal(), 0, 9);
+            267: Shown := Format(Pg.CueStampValue.AsDecimal(), 0, 9);
+            268: Shown := Format(Pg.CueGuidValue.AsDecimal(), 0, 9);
+            269: Shown := Format(Pg.CueKindValue.AsDecimal(), 0, 9);
+            270: Shown := Format(Pg.CueSpanValue.AsDecimal(), 0, 9);
+            271: Shown := Format(Pg.CueTextWord.AsBoolean(), 0, 9);
+            272: Shown := Format(Pg.CueTextNumber.AsBoolean(), 0, 9);
+            273: Shown := Format(Pg.CueCodeWord.AsBoolean(), 0, 9);
+            274: Shown := Format(Pg.CueCodeNumber.AsBoolean(), 0, 9);
+            275: Shown := Format(Pg.CueIntValue.AsBoolean(), 0, 9);
+            276: Shown := Format(Pg.CueIntZero.AsBoolean(), 0, 9);
+            277: Shown := Format(Pg.CueDecValue.AsBoolean(), 0, 9);
+            278: Shown := Format(Pg.CueDecBig.AsBoolean(), 0, 9);
+            279: Shown := Format(Pg.CueBoolValue.AsBoolean(), 0, 9);
+            280: Shown := Format(Pg.CueDayValue.AsBoolean(), 0, 9);
+        end;
+    end;
+
+    [TryFunction]
+    local procedure TryWideCard8(var Pg: TestPage "LT CTR Wide Cues"; Cell: Integer; var Shown: Text)
+    var
+        OptRow: Record "LT GFI Cue Row";
+    begin
+        Shown := 'equal';
+        case Cell of
+            281: Shown := Format(Pg.CueBigValue.AsBoolean(), 0, 9);
+            282: Shown := Format(Pg.CueOptValue.AsBoolean(), 0, 9);
+            283: Shown := Format(Pg.CueAtValue.AsBoolean(), 0, 9);
+            284: Shown := Format(Pg.CueStampValue.AsBoolean(), 0, 9);
+            285: Shown := Format(Pg.CueGuidValue.AsBoolean(), 0, 9);
+            286: Shown := Format(Pg.CueKindValue.AsBoolean(), 0, 9);
+            287: Shown := Format(Pg.CueSpanValue.AsBoolean(), 0, 9);
+            288: Shown := Format(Pg.CueTextWord.AsDate(), 0, 9);
+            289: Shown := Format(Pg.CueTextNumber.AsDate(), 0, 9);
+            290: Shown := Format(Pg.CueCodeWord.AsDate(), 0, 9);
+            291: Shown := Format(Pg.CueCodeNumber.AsDate(), 0, 9);
+            292: Shown := Format(Pg.CueIntValue.AsDate(), 0, 9);
+            293: Shown := Format(Pg.CueIntZero.AsDate(), 0, 9);
+            294: Shown := Format(Pg.CueDecValue.AsDate(), 0, 9);
+            295: Shown := Format(Pg.CueDecBig.AsDate(), 0, 9);
+            296: Shown := Format(Pg.CueBoolValue.AsDate(), 0, 9);
+            297: Shown := Format(Pg.CueDayValue.AsDate(), 0, 9);
+            298: Shown := Format(Pg.CueBigValue.AsDate(), 0, 9);
+            299: Shown := Format(Pg.CueOptValue.AsDate(), 0, 9);
+            300: Shown := Format(Pg.CueAtValue.AsDate(), 0, 9);
+            301: Shown := Format(Pg.CueStampValue.AsDate(), 0, 9);
+            302: Shown := Format(Pg.CueGuidValue.AsDate(), 0, 9);
+            303: Shown := Format(Pg.CueKindValue.AsDate(), 0, 9);
+            304: Shown := Format(Pg.CueSpanValue.AsDate(), 0, 9);
+            305: Shown := Format(Pg.CueTextWord.AsTime(), 0, 9);
+            306: Shown := Format(Pg.CueTextNumber.AsTime(), 0, 9);
+            307: Shown := Format(Pg.CueCodeWord.AsTime(), 0, 9);
+            308: Shown := Format(Pg.CueCodeNumber.AsTime(), 0, 9);
+            309: Shown := Format(Pg.CueIntValue.AsTime(), 0, 9);
+            310: Shown := Format(Pg.CueIntZero.AsTime(), 0, 9);
+            311: Shown := Format(Pg.CueDecValue.AsTime(), 0, 9);
+            312: Shown := Format(Pg.CueDecBig.AsTime(), 0, 9);
+            313: Shown := Format(Pg.CueBoolValue.AsTime(), 0, 9);
+            314: Shown := Format(Pg.CueDayValue.AsTime(), 0, 9);
+            315: Shown := Format(Pg.CueBigValue.AsTime(), 0, 9);
+            316: Shown := Format(Pg.CueOptValue.AsTime(), 0, 9);
+            317: Shown := Format(Pg.CueAtValue.AsTime(), 0, 9);
+            318: Shown := Format(Pg.CueStampValue.AsTime(), 0, 9);
+            319: Shown := Format(Pg.CueGuidValue.AsTime(), 0, 9);
+            320: Shown := Format(Pg.CueKindValue.AsTime(), 0, 9);
+        end;
+    end;
+
+    [TryFunction]
+    local procedure TryWideCard9(var Pg: TestPage "LT CTR Wide Cues"; Cell: Integer; var Shown: Text)
+    var
+        OptRow: Record "LT GFI Cue Row";
+    begin
+        Shown := 'equal';
+        case Cell of
+            321: Shown := Format(Pg.CueSpanValue.AsTime(), 0, 9);
+            322: Pg.CueTextWord.AssertEquals('0');
+            323: Pg.CueTextWord.AssertEquals('');
+            324: Pg.CueTextNumber.AssertEquals('0');
+            325: Pg.CueTextNumber.AssertEquals('');
+            326: Pg.CueCodeWord.AssertEquals('0');
+            327: Pg.CueCodeWord.AssertEquals('');
+            328: Pg.CueCodeNumber.AssertEquals('0');
+            329: Pg.CueCodeNumber.AssertEquals('');
+            330: Pg.CueIntValue.AssertEquals('0');
+            331: Pg.CueIntValue.AssertEquals('');
+            332: Pg.CueIntZero.AssertEquals('0');
+            333: Pg.CueIntZero.AssertEquals('');
+            334: Pg.CueDecValue.AssertEquals('0');
+            335: Pg.CueDecValue.AssertEquals('');
+            336: Pg.CueDecBig.AssertEquals('0');
+            337: Pg.CueDecBig.AssertEquals('');
+            338: Pg.CueBoolValue.AssertEquals('0');
+            339: Pg.CueBoolValue.AssertEquals('');
+            340: Pg.CueDayValue.AssertEquals('0');
+            341: Pg.CueDayValue.AssertEquals('');
+            342: Pg.CueBigValue.AssertEquals('0');
+            343: Pg.CueBigValue.AssertEquals('');
+            344: Pg.CueOptValue.AssertEquals('0');
+            345: Pg.CueOptValue.AssertEquals('');
+            346: Pg.CueAtValue.AssertEquals('0');
+            347: Pg.CueAtValue.AssertEquals('');
+            348: Pg.CueStampValue.AssertEquals('0');
+            349: Pg.CueStampValue.AssertEquals('');
+            350: Pg.CueGuidValue.AssertEquals('0');
+            351: Pg.CueGuidValue.AssertEquals('');
+            352: Pg.CueKindValue.AssertEquals('0');
+            353: Pg.CueKindValue.AssertEquals('');
+            354: Pg.CueSpanValue.AssertEquals('0');
+            355: Pg.CueSpanValue.AssertEquals('');
+            356: Pg.CueTextWord.AssertEquals(0);
+            357: Pg.CueCodeWord.AssertEquals(0);
+            358: Pg.CueDecValue.AssertEquals('0.00');
         end;
     end;
 
     local procedure ReadWideCard(var Pg: TestPage "LT CTR Wide Cues"; Cell: Integer): Text
     var
         Shown: Text;
+        Done: Boolean;
     begin
         ClearLastError();
-        if TryWideCard(Pg, Cell, Shown) then
+        case (Cell - 1) div 40 of
+            0: Done := TryWideCard1(Pg, Cell, Shown);
+            1: Done := TryWideCard2(Pg, Cell, Shown);
+            2: Done := TryWideCard3(Pg, Cell, Shown);
+            3: Done := TryWideCard4(Pg, Cell, Shown);
+            4: Done := TryWideCard5(Pg, Cell, Shown);
+            5: Done := TryWideCard6(Pg, Cell, Shown);
+            6: Done := TryWideCard7(Pg, Cell, Shown);
+            7: Done := TryWideCard8(Pg, Cell, Shown);
+            8: Done := TryWideCard9(Pg, Cell, Shown);
+        end;
+        if Done then
             exit(Shown);
         exit(Failure());
+    end;
+
+    /// Reads the cells from First on, one for each name in Cells, and compares each with its value in Expected (one value: for all).
+    local procedure CheckWideCard(var Pg: TestPage "LT CTR Wide Cues"; First: Integer; Cells: Text; Expected: Text)
+    var
+        Names: List of [Text];
+        Values: List of [Text];
+        i: Integer;
+    begin
+        Names := Cells.Split('|');
+        Values := Expected.Split('|');
+        Assert.IsTrue(Values.Count() in [1, Names.Count()], 'one value, or one for each cell');
+        for i := 1 to Names.Count() do
+            if Values.Count() = 1 then
+                Assert.AreEqual(Values.Get(1), ReadWideCard(Pg, First + i - 1), Names.Get(i))
+            else
+                Assert.AreEqual(Values.Get(i), ReadWideCard(Pg, First + i - 1), Names.Get(i));
     end;
 }
