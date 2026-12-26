@@ -136,8 +136,6 @@ def why_full(sel, text, **kw):
 
 why_full(selection(mode='full'), 'the selection is a full run')
 why_full(selection(changed_files=['.github/workflows/ci.yml']), 'a CI file changed')
-why_full(selection(changed_files=['.github/scripts/facts.py'], ignored_files=['.github/scripts/facts.py']),
-         'a CI script changed even when the selection ignores it')
 why_full(selection(changed_files=[APP + '/app.json']), 'app.json changed')
 why_full(selection(changed_files=[APP + '/_fixtures/Fix.al']), 'a shared fixture changed')
 why_full(selection(changed_files=[APP + '/g/Install.al']), 'a file with a global effect changed')
@@ -185,12 +183,25 @@ try:
 except SystemExit:
     check('seeds: an unsafe path is refused', True)
 
+# --- the two forms of the walk: per object (pull request) and per file (full master run)
+two = {APP + '/h/Test.al': codeunit(50060, 'Two A', '"Two Helper".Run();'),
+       APP + '/h/Helper.al': codeunit(50061, 'Two Helper') + codeunit(50062, 'Two Sibling', '"Two Far".Run();'),
+       APP + '/h/Far.al': codeunit(50063, 'Two Far', 'AllObj.FindFirst();')}
+t = sa.Tree(two)
+start = t.files[APP + '/h/Test.al']
+check('reached per object: the sibling of a named object does not run', sa.whole_app_reasons(t, sa.reached(t, start), CONFIG) == [])
+r = sa.whole_app_reasons(t, sa.reached(t, start, whole_files=True), CONFIG)
+check('reached per file: every object of a brought file counts, and what it names', len(r) == 1 and 'Two Far' in r[0], r)
+r = sa.whole_app_reasons(t, sa.reached(t, t.files[APP + '/h/Helper.al'][:1], whole_files=True), CONFIG)
+check('reached per file: every object of a start file counts', len(r) == 1 and 'Two Far' in r[0], r)
+
 # --- the real tree and the real config
 # --- whole-app listings (review r1, finding 2)
 check('whole-app read: Record "Event Subscription"', sa.whole_app_reads('var R: Record "Event Subscription";', ['Event Subscription']) == ['Event Subscription'])
 check('whole-app read: Database::Field and Record Field', sa.whole_app_reads('x := Database::Field; var F: Record Field;', ['Field']) == ['Field'])
 check('whole-app read: a field(...) declaration is not a read', sa.whole_app_reads('fields { field(1; Id; Integer) { } }', ['Field']) == [])
-check('whole-app read: a comment is not a read', sa.whole_app_reads('// Record Field\nx := 1;', ['Field']) == [])
+check('whole-app read: a page, a report and an XMLport on the table', all(sa.whole_app_reads(t, ['Field']) == ['Field'] for t in
+      ('SourceTable = Field;', 'dataitem(Row; Field) { }', 'tableelement(Row; "Field") { }')))
 check('whole-app read: Record FieldX is another table', sa.whole_app_reads('var R: Record FieldX;', ['Field']) == [])
 PIDS = sa.platform_ids(CONFIG)
 check('whole-app read: a platform system table number that lists the app', bool(sa.whole_app_reads('RecRef.Open(2000000141);', [], PIDS)))
@@ -211,6 +222,75 @@ texts = paths()
 texts[APP + '/g/PlatformSub.al'] = texts[APP + '/g/PlatformSub.al'].replace('local procedure X() begin end;', 'local procedure X() var R: Record "Event Subscription"; begin end;')
 p = plan(selection(changed_files=[APP + '/a/Test.al']), texts=texts)
 check('slim: an always file nothing reached does not force the full app', p['mode'] == 'slim', p)
+
+# --- a listing counts for the object that reads it, not for its file: the other objects of a compiled file do not run
+LISTING = 'codeunit %d "%s"\n{\n    Subtype = Test;\n    trigger OnRun()\n    var\n        R: Record "Event Subscription";\n    begin\n        R.FindSet();\n    end;\n}\n'
+MIXED = APP + '/m/Mixed.al'
+
+
+def with_files(**kw):
+    out = paths()
+    for name, text in kw.items():
+        out[{'mixed': MIXED, 'lib': APP + '/a/LibA.al', 'test': APP + '/a/Test.al'}[name]] = text
+    return out
+
+
+def reads(sel=None, **kw):
+    return plan(sel or selection(changed_files=[APP + '/a/Test.al']), texts=with_files(**kw))
+
+
+EXT = 'tableextension 50050 "Ext A2" extends "Table A"\n{\n    trigger OnAfterInsert()\n    %s\n    begin\n    end;\n}\n'
+p = reads(mixed=EXT % '' + LISTING % (50051, 'Listing Test'))
+check('slim: an object that is only in a compiled file does not count, and its file is compiled', p['mode'] == 'slim' and MIXED in p['keep'], p)
+p = reads(mixed=EXT % 'var F: Record Field;' + codeunit(50051, 'Other'))
+check('full: an extension of a table the test uses reads a listing', p['mode'] == 'full' and any('Ext A2' in r for r in p['reasons']), p)
+p = reads(mixed=EXT % '' + LISTING % (50051, 'Listing Test'), lib=codeunit(50002, 'Lib A', 'Codeunit.Run(Codeunit::"Listing Test");'))
+check('full: a test codeunit that a reached object names reads a listing', p['mode'] == 'full' and any('Listing Test' in r for r in p['reasons']), p)
+p = reads(mixed=EXT % '' + LISTING % (50051, 'Listing Test'), lib=codeunit(50002, 'Lib A', 'Codeunit.Run(50051);'))
+check('full: the same by its number', p['mode'] == 'full', p)
+p = reads(mixed=codeunit(50050, 'Other') + 'codeunit 50051 "Sub A3"\n{\n    [EventSubscriber(ObjectType::Table, Database::"Table A", \'OnAfterInsertEvent\', \'\', false, false)]\n'
+          '    local procedure X()\n    var\n        F: Record Field;\n    begin\n    end;\n}\n')
+check('full: an automatic subscriber of a table the test uses reads a listing', p['mode'] == 'full' and any('Sub A3' in r for r in p['reasons']), p)
+p = reads(mixed='codeunit 50051 "Sub A3"\n{\n    [EventSubscriber(ObjectType::Table, Database::Customer, \'OnAfterInsertEvent\', \'\', false, false)]\n    local procedure Y() begin end;\n'
+          '    [EventSubscriber(ObjectType::Table, Database::"Table A", \'OnAfterInsertEvent\', \'\', false, false)]\n    local procedure X() var F: Record Field; begin end;\n}\n')
+check('full: also when it subscribes to a table outside the app first', p['mode'] == 'full' and any('Sub A3' in r for r in p['reasons']), p)
+p = reads(selection(changed_files=[APP + '/b/LibB.al']), test=TREE['a/Test.al'] + LISTING % (50051, 'Listing Test'))
+check('slim: a selected codeunit counts, the other test codeunit of its file does not', p['mode'] == 'slim' and APP + '/a/Test.al' in p['keep'], p)
+p = reads(test=TREE['a/Test.al'] + LISTING % (50051, 'Listing Test'))
+check('full: every object of a changed file counts', p['mode'] == 'full', p)
+p = reads(lib=codeunit(50002, 'Lib A', "Message('see http://x'); RecRef.Open(Database::Field);"))
+check('full: a string with // does not hide the read after it', p['mode'] == 'full', p)
+p = reads(lib=codeunit(50002, 'Lib A', '// RecRef.Open(Database::Field);\n/* F: Record Field */'))
+check('slim: a comment is not a read', p['mode'] == 'slim', p)
+
+# --- changed files that the legs of the app do not read
+CI = '''jobs:
+  test:
+    uses: ./.github/workflows/bc-leg.yml
+    with:
+      app_dirs: |
+        tests/dep
+      test_app_dirs: "tests/app"
+      codeunit_range: "50000..59999"
+  test-side:
+    uses: ./.github/workflows/bc-leg.yml
+    with:
+      app_dirs: |
+        tests/app
+        tests/side-dep
+      test_app_dirs: "tests/side"
+      codeunit_range: "70000..79999"
+'''
+A, WITH_CI = APP + '/a/Test.al', dict(paths(), **{'.github/workflows/ci.yml': CI})
+p = plan(selection(changed_files=[A, 'tests/side/T.al', 'tests/side-dep/D.al']), texts=WITH_CI)
+check('slim: a changed file of an app that only the jobs of another test app build', p['mode'] == 'slim' and p['seeds'] == [A], p)
+why_full(selection(changed_files=[A, 'tests/dep/D.al']), 'a changed file of an app that the job of this app builds', texts=WITH_CI)
+why_full(selection(changed_files=[A, 'tests/unknown/D.al']), 'a changed file of an app that no job builds', texts=WITH_CI)
+why_full(selection(changed_files=[A, 'tests/side/T.al']), 'no ci.yml to say which apps the legs build')
+F = '.github/scripts/facts.py'
+p = plan(selection(changed_files=[A, F], ignored_files=[F], check_only_files=[F]))
+check('slim: a changed script that no leg reads (the selection ignores it)', p['mode'] == 'slim' and p['seeds'] == [A], p)
+why_full(selection(changed_files=[A, '.github/scripts/slim-app.py'], ignored_files=[F]), 'a changed script that the selection does not ignore')
 
 # --- extensions of objects outside the app (finding 3)
 t = tree()
@@ -252,6 +332,18 @@ with tempfile.TemporaryDirectory() as d:
     check('side: slim, the seed is the file of the named object', sp['mode'] == 'slim' and sp['seeds'] == [APP + '/x/Used.al'], sp)
     check('side: the closure follows what the seed names, and keeps the fixtures', sp['keep'] == [APP + '/_fixtures/Fix.al', APP + '/x/Helper.al', APP + '/x/Used.al'], sp.get('keep'))
     check('side: an unused object is left out', APP + '/x/Unused.al' not in sp['keep'])
+    put(APP + '/x/Helper.al', codeunit(50102, 'Helper') + LISTING % (50104, 'Listing Test'))
+    so = sa.side_plan(str(root), CONFIG, 'tests/side')
+    check('side: slim when an object that nothing reached, in a compiled file, reads a listing', so['mode'] == 'slim' and APP + '/x/Helper.al' in so['keep'], so)
+    (root / 'c.json').write_text(json.dumps(CONFIG))
+    for event, want in (('pull_request', True), ('schedule', False), ('workflow_dispatch', False)):
+        sa.main(['side', '--repo', str(root), '--config', str(root / 'c.json'), '--apps', 'tests/side', '--event', event, '--json', str(root / 'ev.json')])
+        got = json.loads((root / 'ev.json').read_text())
+        check('side: %s asks %s' % (event, 'per object' if want else 'per file, as a full master run does'), bool(got['tests/side']) == want, got)
+    put(APP + '/x/Helper.al', codeunit(50102, 'Helper', '"Listing Test".Run();') + LISTING % (50104, 'Listing Test'))
+    so = sa.side_plan(str(root), CONFIG, 'tests/side')
+    check('side: full when a reached object reads a listing', so['mode'] == 'full', so)
+    put(APP + '/x/Helper.al', codeunit(50102, 'Helper'))
     sm = sa.side_plan(str(root), CONFIG, 'tests/side-meta')
     check('side: full when a side file names the metadata of the whole app', sm['mode'] == 'full' and any('allobj' in r.lower() for r in sm['reasons']), sm)
     sl = sa.side_plan(str(root), CONFIG, 'tests/side-listing')

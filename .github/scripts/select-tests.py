@@ -15,7 +15,8 @@ fetches the missing history first. Both trees are read from git objects, so no c
 What is selected, per test job of .github/workflows/ci.yml:
   * every test codeunit (Subtype = Test, at least one [Test] procedure) declared in a changed file, and
   * every test codeunit that references a changed object, directly or through other objects: an object that names a
-    changed object by name or id is itself treated as changed, until nothing new is found. An extension object
+    changed object by name or id (any number, see DECLARED_ID for the two exceptions) is itself treated as changed, until
+    nothing new is found. An extension object
     (tableextension, pageextension, enumextension, ...) also counts as a change of the object it extends. A changed
     object is one whose code changed, not every object of a changed file.
   * event subscribers: an object that runs a publisher may run its automatic subscribers, so the tests that use the
@@ -41,7 +42,7 @@ full run: the selection is made as usual, plus every test codeunit the edit brin
 
 A change that only adds, removes or edits the isolation probe lines of the job test-webservice in ci.yml (WS_JOB,
 ISOLATION_LINE), alone or with a CI range edit, is selected as usual too. A change of files that no BC leg reads
-(leg_blind: must-not-compile cases, Markdown, an app no keyed job builds), a check-only script, such a ci.yml edit or an
+(leg_blind: must-not-compile cases, Markdown, the Windows nightly's own files, an app no keyed job builds), a check-only script, such a ci.yml edit or an
 added id range of a dependency app runs the sentinels only. A dependency app that only adds plain objects (DEPENDENCY_NEW_KINDS,
 no subscriber) is selected by reference like the support app.
 
@@ -84,6 +85,14 @@ SUPPORT_APPS = ('tests/al-language-support',)
 # Shared fixtures (CONTRIBUTING.md, standing rule 3). A change to a file under one that the base already has is a full run.
 FIXTURE_FILE = re.compile(r'^tests/[^/]+/_fixtures/')
 
+# Files that only the Windows nightly (nightly-windows.yml) reads: its workflow, its folder (scripts, data, helper apps such as
+# encryption-key), its composite action, and the expected failures of bc-test-results.py. No job of ci.yml that builds or runs
+# tests names one (test-select-tests.py checks that against ci.yml, bc-leg.yml and every script they reach). An app the
+# nightly alone publishes belongs under .github/nightly-windows/, never under tests/.
+NIGHTLY_ONLY = (
+    re.compile(r'^\.github/nightly-windows/'), re.compile(r'^\.github/actions/nightly-windows[^/]*/'),
+    re.compile(r'^\.github/workflows/nightly-windows\.yml$'), re.compile(r'^\.github/expected-failures/'),
+)
 # Paths outside the CI apps that no CI leg reads. A change to anything else outside the CI apps means a full run.
 IGNORED_OUTSIDE_APPS = (
     re.compile(r'^docs/'), re.compile(r'^scripts/'), re.compile(r'^\.claude/'), re.compile(r'^tests/must-not-compile/'),
@@ -91,9 +100,7 @@ IGNORED_OUTSIDE_APPS = (
     re.compile(r'^(tests/)?v2-classification\.json$'), re.compile(r'^\.gitignore$'),
     # The restructure rename map and facts-changes file: read by facts.py (coverage-facts job) and by al-runtime-rs, never by a BC leg.
     re.compile(r'^tests/rename-map\.tsv$'), re.compile(r'^tests/facts-changes\.tsv$'),
-    # The Windows nightly's own files: ci.yml and the scripts it runs never read them.
-    re.compile(r'^\.github/nightly-windows/'), re.compile(r'^\.github/workflows/nightly-windows\.yml$'),
-)
+) + NIGHTLY_ONLY
 # Scripts under .github/scripts/ that only check or report: no BC leg, no job that builds or publishes an app and no
 # script such a job calls reads them (test-select-tests.py checks that against ci.yml and bc-leg.yml). Their checks (the
 # ones a job runs) and self-tests run on every pull request in their own jobs, so a change to one needs no test run beyond the sentinels. The
@@ -111,7 +118,7 @@ CHECK_ONLY_SCRIPTS = (
 )
 # Files no BC leg of a job with a test selection reads or builds, so a change of nothing else runs the sentinels only
 # (every leg still runs and reports; the leg without a shard reports success without starting BC, as for a check-only
-# script): the must-not-compile cases (read by the job coverage-facts and the self-tests only; slim-app.py leaves the folder
+# script): the Windows nightly's own files (NIGHTLY_ONLY), the must-not-compile cases (read by the job coverage-facts and the self-tests only; slim-app.py leaves the folder
 # out), Markdown files, and a file of an app under tests/ that no such job builds (the web-service apps and the isolation
 # probe: the job test-webservice has its own `affected` step and runs for every change to them). One predicate, `leg_blind`.
 MUST_NOT_COMPILE = re.compile(r'^tests/must-not-compile/')
@@ -312,11 +319,69 @@ def words(parts):
     return tokens
 
 
+# Every number in an object is read as an object id: Page.Run(N), RecordRef.Open(N), a property, a filter, a table relation, a case
+# label, a comparison (`if TableId = N` in a subscriber). Two kinds of number cannot be one, and reading them as one links objects
+# that have nothing to do with each other: the id in the declaration of a field or an enum value, and a character code.
+DECLARED_ID = re.compile(r'\b(?:field|value)\s*\(\s*(\d+)\s*;', re.I)
+COMPARED = re.compile(r'(?<![\w.":])([A-Za-z_]\w*)\s*(?:<>|<=|>=|=|<|>)\s*(\d+)(?=\s*(?:\)|(?:then|and|or|do)\b))', re.I)
+PROCEDURE_HEAD = re.compile(r'\b(?:procedure|trigger)\b[^(;]*\(([^)]*)\)', re.I)
+
+
+def is_text(name, code):
+    """True when every declaration of `name` in the code gives it the type Text or Code."""
+    types = re.findall(r'(?<![\w.:])"?%s"?\s*(?:,\s*(?:\w+|"[^"]*")\s*)*:(?![:=])\s*(Text\b|Code\s*\[)?' % name, code, re.I)
+    return bool(types) and all(types)
+
+
+def holds_characters(name, code):
+    """True when the variable `name` can only hold a character of a text, and its value goes nowhere: it is a local or global number
+    or Char, every assignment is `name := T[..];` with T a Text or Code, and every other use compares it or takes its div or mod.
+    Any other use (an argument, a parameter, a loop, the right side of an assignment) answers False: the number then stays an id.
+    `name[` is not the variable: a number has no elements (it is the type Code[20], for a variable called Code)."""
+    word = r'"?\b%s\b"?' % name
+    if any(re.search(word + r'\s*:', m.group(1), re.I) for m in PROCEDURE_HEAD.finditer(code)) or re.search(
+            r'\)\s*%s\s*:(?!=)' % word, code, re.I):  # a parameter or a named return value
+        return False
+    written = False
+    for m in re.finditer(r'(?<![\w.:"])%s\s*(?::\s*(?:Integer|BigInteger|Char|Byte)\s*;|:=\s*(\w+)\s*\[[^\[\];]*\]\s*;|'
+                         r'(?:<>|<=|>=|=|<|>|div\b|mod\b|\[)|(.?))' % word, code, re.I | re.S):
+        if m.group(2) is not None:
+            return False
+        if m.group(1):
+            if not is_text(m.group(1), code):
+                return False
+            written = True
+    return written
+
+
+def without_plain_numbers(body):
+    """The parts of an object's body, with the numbers that are no object id (see DECLARED_ID) replaced by spaces."""
+    code = ''.join("'%s'" % (' ' * (len(p) - 2)) if p[:1] == "'" else p for p in body)  # same length, no text of strings
+    spans = [m.span(1) for m in DECLARED_ID.finditer(code)]
+    characters = {}
+    for m in COMPARED.finditer(code):
+        name = m.group(1).lower()
+        if name not in characters:
+            characters[name] = holds_characters(name, code)
+        if characters[name]:
+            spans.append(m.span(2))
+    if not spans:
+        return body
+    text = ''.join(body)
+    for a, b in spans:
+        text = text[:a] + ' ' * (b - a) + text[b:]
+    out, at = [], 0
+    for p in body:
+        out.append(text[at:at + len(p)])
+        at += len(p)
+    return out
+
+
 def finish(o, body):
     text = ''.join(body)
     # what the object is, comments left out and whitespace outside strings folded: equal text = unchanged object
     o.text = ''.join(t if t[:1] in '\'"' else re.sub(r'\s+', ' ', t) for t in o.tokens + body).strip()
-    head, tokens = words(o.tokens), words(body)
+    head, tokens = words(o.tokens), words(without_plain_numbers(body))
     # The header's own id and name are not a reference: without this, table 60985 would "name" codeunit 60985.
     o.tokens = tokens | (head - {o.id, o.name})
     sm = SUBTYPE.search(text)
@@ -1106,7 +1171,8 @@ def test_app_outside_ci(f, all_files, ci_apps):
 
 def leg_blind(f, all_files, ci_apps):
     """True for an ignored file that no BC leg of a job with a test selection reads or builds (see MUST_NOT_COMPILE)."""
-    return bool(MUST_NOT_COMPILE.search(f)) or f.endswith('.md') or test_app_outside_ci(f, all_files, ci_apps)
+    return bool(MUST_NOT_COMPILE.search(f)) or f.endswith('.md') or any(p.search(f) for p in NIGHTLY_ONLY) \
+        or test_app_outside_ci(f, all_files, ci_apps)
 
 
 def full(result, *reasons):

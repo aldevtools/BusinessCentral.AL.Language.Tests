@@ -394,6 +394,47 @@ table 50950 "Fx Open" { fields { field(1; Id; Integer) { } } var X: Integer; fie
             os.chdir(cwd)
             cs._company_objects.cache_clear()
 
+    # ---- unit shards: the rule that says "this unit needs the whole app" follows from the kind of run ----
+    with tempfile.TemporaryDirectory() as d:
+        cwd = os.getcwd()
+        os.chdir(d)
+        try:
+            def al(folder, name, text):
+                f = Path('tests/al-language') / folder / name
+                f.parent.mkdir(parents=True, exist_ok=True)
+                f.write_text(text)
+
+            def cu(i, name, body='', head='Subtype = Test;'):
+                return 'codeunit %d "%s"\n{\n    %s\n    procedure P()\n    begin\n        %s\n    end;\n}\n' % (i, name, head, body)
+
+            al('plain', 'a.al', cu(50010, 'Plain'))
+            # the listing read is in another object of a file the test brings
+            al('neighbour', 'b.al', cu(50020, 'Caller', '"Helper".Run();'))
+            al('neighbour', 'h.al', cu(70001, 'Helper', '', '') + cu(70002, 'Other', 'AllObj.FindFirst();', ''))
+            al('direct', 'c.al', cu(50030, 'Reader', 'AllObj.FindFirst();'))
+            al('source', 'd.al', cu(50040, 'Opens', '"Field Page".Run();'))
+            al('source', 'p.al', 'page 70003 "Field Page"\n{\n    SourceTable = Field;\n}\n')
+            for i in range(20):
+                al('rest', 'r%d.al' % i, cu(71000 + i, 'Rest %d' % i, '', ''))
+            units = cs.unit_tests('tests/al-language')
+            got = cs.slim_units('tests/al-language', units, whole_files=False)
+            check('slim units, pull request: asked per object', got == {'plain', 'neighbour'}, got)
+            got = cs.slim_units('tests/al-language', units, whole_files=True)
+            check('slim units, full master run: asked per file, a page on a listing counts too', got == {'plain'}, got)
+
+            Path('ci.yml').write_text(CI)
+            Path('c.json').write_text(json.dumps({'apps': {}, 'units': {'tests/main': {'27': [['a']]}}}))
+            real, asked = cs.slim_units, []
+            cs.slim_units = lambda app, units, whole_files: asked.append(whole_files) or set()
+            try:
+                for event in ('pull_request', 'schedule', 'workflow_dispatch'):
+                    cs.main(['plan', '--ci-yml', 'ci.yml', '--versions', json.dumps(VERSIONS), '--file', 'c.json', '--event', event])
+            finally:
+                cs.slim_units = real
+            check('plan: only a pull request run asks per object', asked == [False, True, True], asked)
+        finally:
+            os.chdir(cwd)
+
     if FAILED:
         raise SystemExit('%d check(s) failed: %s' % (len(FAILED), FAILED))
     print('self-test OK')

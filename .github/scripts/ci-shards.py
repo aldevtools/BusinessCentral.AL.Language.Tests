@@ -345,10 +345,11 @@ def pack(costs, n):
     return [sorted(s[1]) for s in shards if s[1]]
 
 
-def slim_units(app, units):
-    """The units of `units` (unit_tests(app)) whose test files reach no listing of the whole app, by the rule slim-app.py applies to
+def slim_units(app, units, whole_files):
+    """The units of `units` (unit_tests(app)) whose test codeunits reach no listing of the whole app, by the rule slim-app.py applies to
     a pull request and to a side app (reads_whole_app, the keep ratio): their shard may publish a slim app. The empty set when
-    slim-app.py or its config is not there or fails: every shard then publishes the full app."""
+    slim-app.py or its config is not there or fails: every shard then publishes the full app.
+    whole_files: ask what reads a listing per file (slim-app.py reached), the wider rule of a full run that is no pull request."""
     try:
         spec = importlib.util.spec_from_file_location('slim_app', os.path.join(HERE, 'slim-app.py'))
         sa = importlib.util.module_from_spec(spec)
@@ -362,8 +363,8 @@ def slim_units(app, units):
         out = set()
         for u, ids in units.items():
             seeds = {f for f in ids.values() if f in tree.files}
-            reached = sa.closure(tree, seeds, always, with_always=False)
-            if seeds and not sa.whole_app_reasons(tree, reached, config) \
+            start = sa.start_objects(tree, [], [{'id': i, 'file': f} for i, f in ids.items() if f in tree.files])
+            if seeds and not sa.whole_app_reasons(tree, sa.reached(tree, start, whole_files), config) \
                     and len(sa.closure(tree, seeds, always)) <= config.get('max_keep_ratio', 0.6) * len(tree.files):
                 out.add(u)
         return out
@@ -608,7 +609,9 @@ def main(argv=None):
         conf = json.load(open(a.file))
         units = {k: unit_tests(k) for k in {j['key'] or j['test_app_dirs'][0] for j in jobs} if k in conf.get('units', {})}
         # Seeds go only to shards of a full run; the closure of every unit is the slow part, so a subset run skips it.
-        slim = {k: slim_units(k, u) for k, u in units.items()} if (sel or {}).get('mode') != 'subset' else {}
+        # A full run that is no pull request checks the slim runs of pull requests, so it takes the wider rule (whole files).
+        whole_files = a.event != 'pull_request'
+        slim = {k: slim_units(k, u, whole_files) for k, u in units.items()} if (sel or {}).get('mode') != 'subset' else {}
         out = plan(sel, jobs, json.loads(a.versions), conf, a.event, company=company, units=units, slim=slim)
         text = summary(out)
         print(text)
