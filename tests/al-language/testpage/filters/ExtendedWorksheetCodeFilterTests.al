@@ -334,7 +334,7 @@ codeunit 80019 "XA HXG Tests"
     end;
 
     [Test]
-    procedure Plain_Edit_EqZero_Boolean_NoFilter()
+    procedure TestFilter_SetFilter_PlainEditEqZeroBoolean_NoFilter()
     // CLAIM: OpenEdit, host Plain (no extension, no subscriber, no part (control)), SetFilter with =0 on the Boolean field: no error, both fields keep no filter, the walk gives rows 1,2,3,4,5,6.
     var
         P: TestPage "XA HXG Host Plain";
@@ -351,7 +351,7 @@ codeunit 80019 "XA HXG Tests"
     end;
 
     [Test]
-    procedure Plain_Edit_EqOne_Boolean_NoFilter()
+    procedure TestFilter_SetFilter_PlainEditEqOneBoolean_NoFilter()
     // CLAIM: OpenEdit, host Plain (no extension, no subscriber, no part (control)), SetFilter with =1 on the Boolean field: no error, both fields keep no filter, the walk gives rows 1,2,3,4,5,6.
     var
         P: TestPage "XA HXG Host Plain";
@@ -368,7 +368,7 @@ codeunit 80019 "XA HXG Tests"
     end;
 
     [Test]
-    procedure Plain_Edit_EqOrder_Enum_NoFilter()
+    procedure TestFilter_SetFilter_PlainEditEqOrderEnum_NoFilter()
     // CLAIM: OpenEdit, host Plain (no extension, no subscriber, no part (control)), SetFilter with =Order on the Enum field: no error, both fields keep no filter, the walk gives rows 1,2,3,4,5,6.
     var
         P: TestPage "XA HXG Host Plain";
@@ -385,7 +385,7 @@ codeunit 80019 "XA HXG Tests"
     end;
 
     [Test]
-    procedure Plain_Edit_NotOrder_Enum_FilterNotOrder()
+    procedure TestFilter_SetFilter_PlainEditNotOrderEnum_FilterNotOrder()
     // CLAIM: OpenEdit, host Plain (no extension, no subscriber, no part (control)), SetFilter with <>Order on the Enum field (a form that applies): no error, the Enum field has the filter <>1, the walk gives rows 1,3,4,6.
     var
         P: TestPage "XA HXG Host Plain";
@@ -402,7 +402,7 @@ codeunit 80019 "XA HXG Tests"
     end;
 
     [Test]
-    procedure Plain_Edit_EqOrder_AfterNotQuote_FilterNotQuote()
+    procedure TestFilter_SetFilter_PlainEditEqOrderAfterNotQuote_FilterNotQuote()
     // CLAIM: OpenEdit, host Plain (no extension, no subscriber, no part (control)), SetFilter with <>Quote and then =Order on the Enum field: no error, the Enum field keeps the filter <>0, the walk gives rows 2,3,5,6.
     var
         P: TestPage "XA HXG Host Plain";
@@ -423,7 +423,7 @@ codeunit 80019 "XA HXG Tests"
     end;
 
     [Test]
-    procedure Plain_Edit_EqZero_EqOrder_NotOrder_FilterNotOrder()
+    procedure TestFilter_SetFilter_PlainEditEqZeroEqOrderNotOrder_FilterNotOrder()
     // CLAIM: OpenEdit, host Plain (no extension, no subscriber, no part (control)), SetFilter with =0 on the Boolean field, then =Order and then <>Order on the Enum field: no error, the Enum field has the filter <>1, the walk gives rows 1,3,4,6.
     var
         P: TestPage "XA HXG Host Plain";
@@ -448,7 +448,7 @@ codeunit 80019 "XA HXG Tests"
     end;
 
     [Test]
-    procedure Plain_View_EqOne_Boolean_NoFilter()
+    procedure TestFilter_SetFilter_PlainViewEqOneBoolean_NoFilter()
     // CLAIM: OpenView, host Plain (no extension, no subscriber, no part (control)), SetFilter with =1 on the Boolean field: no error, both fields keep no filter, the walk gives rows 1,2,3,4,5,6.
     var
         P: TestPage "XA HXG Host Plain";
@@ -465,7 +465,7 @@ codeunit 80019 "XA HXG Tests"
     end;
 
     [Test]
-    procedure Plain_View_EqOrder_Enum_NoFilter()
+    procedure TestFilter_SetFilter_PlainViewEqOrderEnum_NoFilter()
     // CLAIM: OpenView, host Plain (no extension, no subscriber, no part (control)), SetFilter with =Order on the Enum field: no error, both fields keep no filter, the walk gives rows 1,2,3,4,5,6.
     var
         P: TestPage "XA HXG Host Plain";
@@ -482,7 +482,7 @@ codeunit 80019 "XA HXG Tests"
     end;
 
     [Test]
-    procedure VisExt_Edit_EqZero_Boolean_NoFilter()
+    procedure TestFilter_SetFilter_VisExtEditEqZeroBoolean_NoFilter()
     // CLAIM: OpenEdit, host VisExt (a page extension whose OnOpenPage sets the variables its controls have as Visible), SetFilter with =0 on the Boolean field: no error, both fields keep no filter, the walk gives rows 1,2,3,4,5,6.
     var
         P: TestPage "XA HXG Host VisExt";
@@ -499,7 +499,7 @@ codeunit 80019 "XA HXG Tests"
     end;
 
     [Test]
-    procedure VisExt_Edit_EqOne_Boolean_NoFilter()
+    procedure TestFilter_SetFilter_VisExtEditEqOneBoolean_NoFilter()
     // CLAIM: OpenEdit, host VisExt (a page extension whose OnOpenPage sets the variables its controls have as Visible), SetFilter with =1 on the Boolean field: no error, both fields keep no filter, the walk gives rows 1,2,3,4,5,6.
     var
         P: TestPage "XA HXG Host VisExt";
@@ -516,7 +516,7 @@ codeunit 80019 "XA HXG Tests"
     end;
 
     [Test]
-    procedure VisExt_Edit_EqOrder_Enum_NoFilter()
+    procedure TestFilter_SetFilter_VisExtEditEqOrderEnum_NoFilter()
     // CLAIM: OpenEdit, host VisExt (a page extension whose OnOpenPage sets the variables its controls have as Visible), SetFilter with =Order on the Enum field: no error, both fields keep no filter, the walk gives rows 1,2,3,4,5,6.
     var
         P: TestPage "XA HXG Host VisExt";
@@ -533,7 +533,7 @@ codeunit 80019 "XA HXG Tests"
     end;
 
     [Test]
-    procedure VisExt_Edit_NotOrder_Enum_FilterNotOrder()
+    procedure TestFilter_SetFilter_VisExtEditNotOrderEnum_FilterNotOrder()
     // CLAIM: OpenEdit, host VisExt (a page extension whose OnOpenPage sets the variables its controls have as Visible), SetFilter with <>Order on the Enum field (a form that applies): no error, the Enum field has the filter <>1, the walk gives rows 1,3,4,6.
     var
         P: TestPage "XA HXG Host VisExt";
@@ -550,7 +550,7 @@ codeunit 80019 "XA HXG Tests"
     end;
 
     [Test]
-    procedure VisExt_Edit_EqOrder_AfterNotQuote_FilterNotQuote()
+    procedure TestFilter_SetFilter_VisExtEditEqOrderAfterNotQuote_FilterNotQuote()
     // CLAIM: OpenEdit, host VisExt (a page extension whose OnOpenPage sets the variables its controls have as Visible), SetFilter with <>Quote and then =Order on the Enum field: no error, the Enum field keeps the filter <>0, the walk gives rows 2,3,5,6.
     var
         P: TestPage "XA HXG Host VisExt";
@@ -571,7 +571,7 @@ codeunit 80019 "XA HXG Tests"
     end;
 
     [Test]
-    procedure VisExt_Edit_EqZero_EqOrder_NotOrder_FilterNotOrder()
+    procedure TestFilter_SetFilter_VisExtEditEqZeroEqOrderNotOrder_FilterNotOrder()
     // CLAIM: OpenEdit, host VisExt (a page extension whose OnOpenPage sets the variables its controls have as Visible), SetFilter with =0 on the Boolean field, then =Order and then <>Order on the Enum field: no error, the Enum field has the filter <>1, the walk gives rows 1,3,4,6.
     var
         P: TestPage "XA HXG Host VisExt";
@@ -596,7 +596,7 @@ codeunit 80019 "XA HXG Tests"
     end;
 
     [Test]
-    procedure SubEvent_Edit_EqZero_Boolean_NoFilter()
+    procedure TestFilter_SetFilter_SubEventEditEqZeroBoolean_NoFilter()
     // CLAIM: OpenEdit, host SubEvent (the page raises two events of its own, in OnOpenPage and in the action; another app subscribes), SetFilter with =0 on the Boolean field: no error, both fields keep no filter, the walk gives rows 1,2,3,4,5,6.
     var
         P: TestPage "XA HXG Host SubEvent";
@@ -613,7 +613,7 @@ codeunit 80019 "XA HXG Tests"
     end;
 
     [Test]
-    procedure SubEvent_Edit_EqOne_Boolean_NoFilter()
+    procedure TestFilter_SetFilter_SubEventEditEqOneBoolean_NoFilter()
     // CLAIM: OpenEdit, host SubEvent (the page raises two events of its own, in OnOpenPage and in the action; another app subscribes), SetFilter with =1 on the Boolean field: no error, both fields keep no filter, the walk gives rows 1,2,3,4,5,6.
     var
         P: TestPage "XA HXG Host SubEvent";
@@ -630,7 +630,7 @@ codeunit 80019 "XA HXG Tests"
     end;
 
     [Test]
-    procedure SubEvent_Edit_EqOrder_Enum_NoFilter()
+    procedure TestFilter_SetFilter_SubEventEditEqOrderEnum_NoFilter()
     // CLAIM: OpenEdit, host SubEvent (the page raises two events of its own, in OnOpenPage and in the action; another app subscribes), SetFilter with =Order on the Enum field: no error, both fields keep no filter, the walk gives rows 1,2,3,4,5,6.
     var
         P: TestPage "XA HXG Host SubEvent";
@@ -647,7 +647,7 @@ codeunit 80019 "XA HXG Tests"
     end;
 
     [Test]
-    procedure SubEvent_Edit_NotOrder_Enum_FilterNotOrder()
+    procedure TestFilter_SetFilter_SubEventEditNotOrderEnum_FilterNotOrder()
     // CLAIM: OpenEdit, host SubEvent (the page raises two events of its own, in OnOpenPage and in the action; another app subscribes), SetFilter with <>Order on the Enum field (a form that applies): no error, the Enum field has the filter <>1, the walk gives rows 1,3,4,6.
     var
         P: TestPage "XA HXG Host SubEvent";
@@ -664,7 +664,7 @@ codeunit 80019 "XA HXG Tests"
     end;
 
     [Test]
-    procedure SubEvent_Edit_EqOrder_AfterNotQuote_FilterNotQuote()
+    procedure TestFilter_SetFilter_SubEventEditEqOrderAfterNotQuote_FilterNotQuote()
     // CLAIM: OpenEdit, host SubEvent (the page raises two events of its own, in OnOpenPage and in the action; another app subscribes), SetFilter with <>Quote and then =Order on the Enum field: no error, the Enum field keeps the filter <>0, the walk gives rows 2,3,5,6.
     var
         P: TestPage "XA HXG Host SubEvent";
@@ -685,7 +685,7 @@ codeunit 80019 "XA HXG Tests"
     end;
 
     [Test]
-    procedure SubEvent_Edit_EqZero_EqOrder_NotOrder_FilterNotOrder()
+    procedure TestFilter_SetFilter_SubEventEditEqZeroEqOrderNotOrder_FilterNotOrder()
     // CLAIM: OpenEdit, host SubEvent (the page raises two events of its own, in OnOpenPage and in the action; another app subscribes), SetFilter with =0 on the Boolean field, then =Order and then <>Order on the Enum field: no error, the Enum field has the filter <>1, the walk gives rows 1,3,4,6.
     var
         P: TestPage "XA HXG Host SubEvent";
@@ -710,7 +710,7 @@ codeunit 80019 "XA HXG Tests"
     end;
 
     [Test]
-    procedure SubRow_Edit_EqZero_Boolean_NoFilter()
+    procedure TestFilter_SetFilter_SubRowEditEqZeroBoolean_NoFilter()
     // CLAIM: OpenEdit, host SubRow (another app subscribes to OnAfterGetRecordEvent and OnAfterGetCurrRecordEvent of the page), SetFilter with =0 on the Boolean field: no error, both fields keep no filter, the walk gives rows 1,2,3,4,5,6.
     var
         P: TestPage "XA HXG Host SubRow";
@@ -727,7 +727,7 @@ codeunit 80019 "XA HXG Tests"
     end;
 
     [Test]
-    procedure SubRow_Edit_EqOne_Boolean_NoFilter()
+    procedure TestFilter_SetFilter_SubRowEditEqOneBoolean_NoFilter()
     // CLAIM: OpenEdit, host SubRow (another app subscribes to OnAfterGetRecordEvent and OnAfterGetCurrRecordEvent of the page), SetFilter with =1 on the Boolean field: no error, both fields keep no filter, the walk gives rows 1,2,3,4,5,6.
     var
         P: TestPage "XA HXG Host SubRow";
@@ -744,7 +744,7 @@ codeunit 80019 "XA HXG Tests"
     end;
 
     [Test]
-    procedure SubRow_Edit_EqOrder_Enum_NoFilter()
+    procedure TestFilter_SetFilter_SubRowEditEqOrderEnum_NoFilter()
     // CLAIM: OpenEdit, host SubRow (another app subscribes to OnAfterGetRecordEvent and OnAfterGetCurrRecordEvent of the page), SetFilter with =Order on the Enum field: no error, both fields keep no filter, the walk gives rows 1,2,3,4,5,6.
     var
         P: TestPage "XA HXG Host SubRow";
@@ -761,7 +761,7 @@ codeunit 80019 "XA HXG Tests"
     end;
 
     [Test]
-    procedure SubRow_Edit_NotOrder_Enum_FilterNotOrder()
+    procedure TestFilter_SetFilter_SubRowEditNotOrderEnum_FilterNotOrder()
     // CLAIM: OpenEdit, host SubRow (another app subscribes to OnAfterGetRecordEvent and OnAfterGetCurrRecordEvent of the page), SetFilter with <>Order on the Enum field (a form that applies): no error, the Enum field has the filter <>1, the walk gives rows 1,3,4,6.
     var
         P: TestPage "XA HXG Host SubRow";
@@ -778,7 +778,7 @@ codeunit 80019 "XA HXG Tests"
     end;
 
     [Test]
-    procedure SubRow_Edit_EqOrder_AfterNotQuote_FilterNotQuote()
+    procedure TestFilter_SetFilter_SubRowEditEqOrderAfterNotQuote_FilterNotQuote()
     // CLAIM: OpenEdit, host SubRow (another app subscribes to OnAfterGetRecordEvent and OnAfterGetCurrRecordEvent of the page), SetFilter with <>Quote and then =Order on the Enum field: no error, the Enum field keeps the filter <>0, the walk gives rows 2,3,5,6.
     var
         P: TestPage "XA HXG Host SubRow";
@@ -799,7 +799,7 @@ codeunit 80019 "XA HXG Tests"
     end;
 
     [Test]
-    procedure SubRow_Edit_EqZero_EqOrder_NotOrder_FilterNotOrder()
+    procedure TestFilter_SetFilter_SubRowEditEqZeroEqOrderNotOrder_FilterNotOrder()
     // CLAIM: OpenEdit, host SubRow (another app subscribes to OnAfterGetRecordEvent and OnAfterGetCurrRecordEvent of the page), SetFilter with =0 on the Boolean field, then =Order and then <>Order on the Enum field: no error, the Enum field has the filter <>1, the walk gives rows 1,3,4,6.
     var
         P: TestPage "XA HXG Host SubRow";
@@ -824,7 +824,7 @@ codeunit 80019 "XA HXG Tests"
     end;
 
     [Test]
-    procedure PartOpen_Edit_EqZero_Boolean_NoFilter()
+    procedure TestFilter_SetFilter_PartOpenEditEqZeroBoolean_NoFilter()
     // CLAIM: OpenEdit, host PartOpen (a FactBox part whose page extension has OnOpenPage and controls with a variable as Visible), SetFilter with =0 on the Boolean field: no error, both fields keep no filter, the walk gives rows 1,2,3,4,5,6.
     var
         P: TestPage "XA HXG Host PartOpen";
@@ -842,7 +842,7 @@ codeunit 80019 "XA HXG Tests"
     end;
 
     [Test]
-    procedure PartOpen_Edit_EqOne_Boolean_NoFilter()
+    procedure TestFilter_SetFilter_PartOpenEditEqOneBoolean_NoFilter()
     // CLAIM: OpenEdit, host PartOpen (a FactBox part whose page extension has OnOpenPage and controls with a variable as Visible), SetFilter with =1 on the Boolean field: no error, both fields keep no filter, the walk gives rows 1,2,3,4,5,6.
     var
         P: TestPage "XA HXG Host PartOpen";
@@ -860,7 +860,7 @@ codeunit 80019 "XA HXG Tests"
     end;
 
     [Test]
-    procedure PartOpen_Edit_EqOrder_Enum_NoFilter()
+    procedure TestFilter_SetFilter_PartOpenEditEqOrderEnum_NoFilter()
     // CLAIM: OpenEdit, host PartOpen (a FactBox part whose page extension has OnOpenPage and controls with a variable as Visible), SetFilter with =Order on the Enum field: no error, both fields keep no filter, the walk gives rows 1,2,3,4,5,6.
     var
         P: TestPage "XA HXG Host PartOpen";
@@ -878,7 +878,7 @@ codeunit 80019 "XA HXG Tests"
     end;
 
     [Test]
-    procedure PartOpen_Edit_NotOrder_Enum_FilterNotOrder()
+    procedure TestFilter_SetFilter_PartOpenEditNotOrderEnum_FilterNotOrder()
     // CLAIM: OpenEdit, host PartOpen (a FactBox part whose page extension has OnOpenPage and controls with a variable as Visible), SetFilter with <>Order on the Enum field (a form that applies): no error, the Enum field has the filter <>1, the walk gives rows 1,3,4,6.
     var
         P: TestPage "XA HXG Host PartOpen";
@@ -896,7 +896,7 @@ codeunit 80019 "XA HXG Tests"
     end;
 
     [Test]
-    procedure PartOpen_Edit_EqOrder_AfterNotQuote_FilterNotQuote()
+    procedure TestFilter_SetFilter_PartOpenEditEqOrderAfterNotQuote_FilterNotQuote()
     // CLAIM: OpenEdit, host PartOpen (a FactBox part whose page extension has OnOpenPage and controls with a variable as Visible), SetFilter with <>Quote and then =Order on the Enum field: no error, the Enum field keeps the filter <>0, the walk gives rows 2,3,5,6.
     var
         P: TestPage "XA HXG Host PartOpen";
@@ -918,7 +918,7 @@ codeunit 80019 "XA HXG Tests"
     end;
 
     [Test]
-    procedure PartOpen_Edit_EqZero_EqOrder_NotOrder_FilterNotOrder()
+    procedure TestFilter_SetFilter_PartOpenEditEqZeroEqOrderNotOrder_FilterNotOrder()
     // CLAIM: OpenEdit, host PartOpen (a FactBox part whose page extension has OnOpenPage and controls with a variable as Visible), SetFilter with =0 on the Boolean field, then =Order and then <>Order on the Enum field: no error, the Enum field has the filter <>1, the walk gives rows 1,3,4,6.
     var
         P: TestPage "XA HXG Host PartOpen";
@@ -944,7 +944,7 @@ codeunit 80019 "XA HXG Tests"
     end;
 
     [Test]
-    procedure All_Edit_EqZero_Boolean_NoFilter()
+    procedure TestFilter_SetFilter_AllEditEqZeroBoolean_NoFilter()
     // CLAIM: OpenEdit, host All (the shapes of VisExt, SubEvent and PartOpen together), SetFilter with =0 on the Boolean field: no error, both fields keep no filter, the walk gives rows 1,2,3,4,5,6.
     var
         P: TestPage "XA HXG Host All";
@@ -962,7 +962,7 @@ codeunit 80019 "XA HXG Tests"
     end;
 
     [Test]
-    procedure All_Edit_EqOne_Boolean_NoFilter()
+    procedure TestFilter_SetFilter_AllEditEqOneBoolean_NoFilter()
     // CLAIM: OpenEdit, host All (the shapes of VisExt, SubEvent and PartOpen together), SetFilter with =1 on the Boolean field: no error, both fields keep no filter, the walk gives rows 1,2,3,4,5,6.
     var
         P: TestPage "XA HXG Host All";
@@ -980,7 +980,7 @@ codeunit 80019 "XA HXG Tests"
     end;
 
     [Test]
-    procedure All_Edit_EqOrder_Enum_NoFilter()
+    procedure TestFilter_SetFilter_AllEditEqOrderEnum_NoFilter()
     // CLAIM: OpenEdit, host All (the shapes of VisExt, SubEvent and PartOpen together), SetFilter with =Order on the Enum field: no error, both fields keep no filter, the walk gives rows 1,2,3,4,5,6.
     var
         P: TestPage "XA HXG Host All";
@@ -998,7 +998,7 @@ codeunit 80019 "XA HXG Tests"
     end;
 
     [Test]
-    procedure All_Edit_NotOrder_Enum_FilterNotOrder()
+    procedure TestFilter_SetFilter_AllEditNotOrderEnum_FilterNotOrder()
     // CLAIM: OpenEdit, host All (the shapes of VisExt, SubEvent and PartOpen together), SetFilter with <>Order on the Enum field (a form that applies): no error, the Enum field has the filter <>1, the walk gives rows 1,3,4,6.
     var
         P: TestPage "XA HXG Host All";
@@ -1016,7 +1016,7 @@ codeunit 80019 "XA HXG Tests"
     end;
 
     [Test]
-    procedure All_Edit_EqOrder_AfterNotQuote_FilterNotQuote()
+    procedure TestFilter_SetFilter_AllEditEqOrderAfterNotQuote_FilterNotQuote()
     // CLAIM: OpenEdit, host All (the shapes of VisExt, SubEvent and PartOpen together), SetFilter with <>Quote and then =Order on the Enum field: no error, the Enum field keeps the filter <>0, the walk gives rows 2,3,5,6.
     var
         P: TestPage "XA HXG Host All";
@@ -1038,7 +1038,7 @@ codeunit 80019 "XA HXG Tests"
     end;
 
     [Test]
-    procedure All_Edit_EqZero_EqOrder_NotOrder_FilterNotOrder()
+    procedure TestFilter_SetFilter_AllEditEqZeroEqOrderNotOrder_FilterNotOrder()
     // CLAIM: OpenEdit, host All (the shapes of VisExt, SubEvent and PartOpen together), SetFilter with =0 on the Boolean field, then =Order and then <>Order on the Enum field: no error, the Enum field has the filter <>1, the walk gives rows 1,3,4,6.
     var
         P: TestPage "XA HXG Host All";
@@ -1064,7 +1064,7 @@ codeunit 80019 "XA HXG Tests"
     end;
 
     [Test]
-    procedure All_View_EqOne_Boolean_NoFilter()
+    procedure TestFilter_SetFilter_AllViewEqOneBoolean_NoFilter()
     // CLAIM: OpenView, host All (the shapes of VisExt, SubEvent and PartOpen together), SetFilter with =1 on the Boolean field: no error, both fields keep no filter, the walk gives rows 1,2,3,4,5,6.
     var
         P: TestPage "XA HXG Host All";
@@ -1082,7 +1082,7 @@ codeunit 80019 "XA HXG Tests"
     end;
 
     [Test]
-    procedure All_View_EqOrder_Enum_NoFilter()
+    procedure TestFilter_SetFilter_AllViewEqOrderEnum_NoFilter()
     // CLAIM: OpenView, host All (the shapes of VisExt, SubEvent and PartOpen together), SetFilter with =Order on the Enum field: no error, both fields keep no filter, the walk gives rows 1,2,3,4,5,6.
     var
         P: TestPage "XA HXG Host All";
