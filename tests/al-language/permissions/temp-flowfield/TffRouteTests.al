@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-permissions-property
 // Scope: in-scope
-// Fixtures used: Probe Observer (69160); "LT Y19 Perm Helper" (91935); TffRouteObjects.al (table, page and set 69310);
+// Fixtures used: Probe Observer (69160); "LT Y19 Perm Helper" (91935); TffRouteObjects.al (table, page and set 69570);
 // "LT TFF Child" from TffObjects.al; Permissions Mock (131006) from the dependency.
 // Probe for al-runner issue 11796: the assigned set gives no read on the CalcFormula table. FieldRef.CalcField, Count and FindFirst
 // over a FlowField filter, run by a table procedure and by a page action on a temporary record; and FlowFields over User held by
@@ -9,7 +9,7 @@
 // Both tests are in their observe round.
 // BC versions: 27, 28, 29
 
-codeunit 69310 "LT TFF Route Tests"
+codeunit 69570 "LT TFF Route Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;
