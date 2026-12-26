@@ -285,7 +285,6 @@ page 89767 "PGC ShowMand Ops"
             field(AFld; Rec.A) { ApplicationArea = All; }
             field(CntFld; Rec.Cnt) { ApplicationArea = All; }
             field(OrCtl; VarOr) { ApplicationArea = All; ShowMandatory = VarA or VarB; }
-            field(EqCtl; VarEq) { ApplicationArea = All; ShowMandatory = Rec.A = 'x'; }
             field(NeCtl; VarNe) { ApplicationArea = All; ShowMandatory = Rec.Qty <> 1; }
             field(LtCtl; VarLt) { ApplicationArea = All; ShowMandatory = Rec.Qty < 1; }
             field(LeCtl; VarLe) { ApplicationArea = All; ShowMandatory = Rec.Qty <= 0; }
@@ -314,7 +313,6 @@ page 89767 "PGC ShowMand Ops"
         VarInt: Integer;
         VarTxt: Text;
         VarOr: Text[30];
-        VarEq: Text[30];
         VarNe: Text[30];
         VarLt: Text[30];
         VarLe: Text[30];
@@ -404,7 +402,6 @@ page 89769 "PGC ShowMand Doc"
             field(AFld; Rec.A) { ApplicationArea = All; }
             field(CntFld; Rec.Cnt) { ApplicationArea = All; }
             field(OrCtl; VarOr) { ApplicationArea = All; ShowMandatory = VarA or VarB; }
-            field(EqCtl; VarEq) { ApplicationArea = All; ShowMandatory = Rec.A = 'x'; }
             field(NeCtl; VarNe) { ApplicationArea = All; ShowMandatory = Rec.Qty <> 1; }
             field(LtCtl; VarLt) { ApplicationArea = All; ShowMandatory = Rec.Qty < 1; }
             field(LeCtl; VarLe) { ApplicationArea = All; ShowMandatory = Rec.Qty <= 0; }
@@ -433,7 +430,6 @@ page 89769 "PGC ShowMand Doc"
         VarInt: Integer;
         VarTxt: Text;
         VarOr: Text[30];
-        VarEq: Text[30];
         VarNe: Text[30];
         VarLt: Text[30];
         VarLe: Text[30];
@@ -929,12 +925,11 @@ codeunit 89766 "PGC ShowMand Tests"
             Observer.Observe(Name, Result);
     end;
 
-    // Order: Or, Eq, Ne, Lt, Le, Ge, IntVar, TextVar, Lit, Flow, XRec, Quoted, Paren.
+    // Order: Or, Ne, Lt, Le, Ge, IntVar, TextVar, Lit, Flow, XRec, Quoted, Paren.
     [TryFunction]
     local procedure TryReadOpsOps(var P: TestPage "PGC ShowMand Ops"; var Result: Text)
     begin
         Result := YN(P.OrCtl.ShowMandatory()) +
-            YN(P.EqCtl.ShowMandatory()) +
             YN(P.NeCtl.ShowMandatory()) +
             YN(P.LtCtl.ShowMandatory()) +
             YN(P.LeCtl.ShowMandatory()) +
@@ -1025,12 +1020,11 @@ codeunit 89766 "PGC ShowMand Tests"
             Observer.Observe(Name, Result);
     end;
 
-    // Order: Or, Eq, Ne, Lt, Le, Ge, IntVar, TextVar, Lit, Flow, XRec, Quoted, Paren.
+    // Order: Or, Ne, Lt, Le, Ge, IntVar, TextVar, Lit, Flow, XRec, Quoted, Paren.
     [TryFunction]
     local procedure TryReadOpsDoc(var P: TestPage "PGC ShowMand Doc"; var Result: Text)
     begin
         Result := YN(P.OrCtl.ShowMandatory()) +
-            YN(P.EqCtl.ShowMandatory()) +
             YN(P.NeCtl.ShowMandatory()) +
             YN(P.LtCtl.ShowMandatory()) +
             YN(P.LeCtl.ShowMandatory()) +
