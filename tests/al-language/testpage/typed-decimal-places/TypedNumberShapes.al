@@ -4,7 +4,6 @@ codeunit 94340 "TP Typed Number Shapes"
 {
     Subtype = Test;
 
-    Subtype = Test;
 
     var
         Observer: Codeunit "Probe Observer";
