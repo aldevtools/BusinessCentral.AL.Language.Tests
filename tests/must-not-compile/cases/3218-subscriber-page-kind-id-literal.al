@@ -1,6 +1,6 @@
 // @expect AL0104 | Syntax error, ',' expected
 // A page event subscriber names its page as Page::<id> (al-runner issue 8470). The bare id (ObjectType::Page, 50001) compiles and runs:
-// tests/al-language/events/subscriber-by-id/SbiSubscriberByIdTests.al.
+// tests/al-language/events/eventsubscriber/SbiSubscriberByIdTests.al.
 table 50000 "MNC SBI Row"
 {
     fields

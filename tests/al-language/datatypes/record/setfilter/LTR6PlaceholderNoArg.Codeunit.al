@@ -2,7 +2,7 @@
 // Scope: in-scope
 // Fixtures used: Probe Observer (codeunit 69160); own table 95575 and test codeunit 95576
 // Probe: written against BC 29 and checked on the corpus CI matrix (27, 28, 29); every literal asserted below is what BC produced
-//   (al-runner issue 6997: `SetFilter("No.", '<>%1')` with no value argument). record/crud/RcAFilters.al:446 pins the error on an Integer field.
+//   (al-runner issue 6997: `SetFilter("No.", '<>%1')` with no value argument). datatypes/record/setfilter/RcAFilters.al:446 pins the error on an Integer field.
 // Facts: SetFilter with a placeholder (%1, %2) and no value argument for it, on a Code, a Text, a Decimal and a Date field: whether it raises
 //   (text and code of the error) or which filter it sets (GetFilter) and which rows it selects. The rows hold the values blank, A and %1.
 //   On a Date field the placeholder reads back as a date of the session (not asserted here: it depends on the run date).

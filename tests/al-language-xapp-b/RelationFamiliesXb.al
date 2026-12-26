@@ -1,4 +1,4 @@
-// Cross-app fixture B of tests/al-language/metadata/platform-tables/FieldRelationFieldNoFamilies.al (al-runner issue 10396): a related table
+// Cross-app fixture B of tests/al-language/objects/table/properties/tablerelation/FieldRelationFieldNoFamilies.al (al-runner issue 10396): a related table
 // with Access = Internal, and a table extension of fixture A's table 79967 whose fields relate to it. Another app cannot name an Internal
 // table, so the only cross-app shape that compiles is this one: the source table in A, the field and the related table in B. No code uses
 // them; only their Field rows are read.

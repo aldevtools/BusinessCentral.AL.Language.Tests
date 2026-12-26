@@ -4,6 +4,7 @@ lists the base's apps first, in the same order."""
 import importlib.util
 import json
 import os
+import re
 import subprocess
 import sys
 import tempfile
@@ -63,9 +64,41 @@ with tempfile.TemporaryDirectory() as d:
     (Path(d) / 'one' / 'app.json').write_text('﻿' + json.dumps({'id': 'ABC-1'}), encoding='utf-8')
     check('ids: lower case, in order', cb.ids(['one'], d) == ['abc-1'])
 
+# COMPILE ONCE: the job base hands its compiled apps to the jobs that wait for it.
+SAME = ('bc_version', 'bc_country', 'preprocessor_symbols', 'al_tool_version', 'runtime_version', 'bc_artifact_url')
+
+
+def once(name, tests, lines, needs='[prepare, base]', **other):
+    t = job(name, ['a'], tests, base=False).replace('    with:\n', '    with:\n' + ''.join(
+        '      %s: "%s"\n' % (k, other.get(k, k)) for k in SAME) + ''.join('      %s\n' % x for x in lines))
+    return t.replace('    uses:', '    needs: %s\n    uses:' % needs, 1)
+
+
+HAND = ["artifact_name_suffix: ${{ format('base-{0}', matrix.bc_version) }}", 'upload_compiled_apps: true', 'start_bc_after_compile: true']
+TAKE = ['base_database: x', "compiled_apps: ${{ needs.base.result != 'skipped' && format('compiled-apps-base-{0}', matrix.bc_version) || '' }}", 'compile_first: true']
+b1, t1 = once('base', 'main', HAND, needs='prepare'), once('test', 'main', TAKE)
+small = once('small', 'other', [], needs='prepare')
+cc = lambda *j: cb.check_compile(ci(*j))
+check('compile: base hands over, test takes', cc(b1, t1, small) == [], cc(b1, t1, small))
+check('compile: a base without the upload fails', len(cc(once('base', 'main', [HAND[0], HAND[2]], needs='prepare'), t1)) == 1)
+check('compile: a base that compiles next to BC fails', len(cc(once('base', 'main', HAND[:2], needs='prepare'), t1)) == 1)
+check('compile: a job with the database but without the apps fails', len(cc(b1, once('test', 'main', [TAKE[0], TAKE[2]]))) == 1)
+check('compile: another artifact name fails', len(cc(b1, once('test', 'main', [TAKE[0], TAKE[1].replace('apps-base', 'apps'), TAKE[2]]))) == 1)
+check('compile: a job that does not wait for the base fails', len(cc(b1, once('test', 'main', TAKE, needs='prepare'))) == 1)
+check('compile: a job with the main app and no compile_first fails', len(cc(b1, t1, once('op', 'main', [], needs='prepare'))) == 1)
+check('compile: the main app compiled first passes', cc(b1, t1, once('op', 'main', [TAKE[2]], needs='prepare')) == [])
+for k in SAME:
+    check('compile: another %s fails (nothing would be reused)' % k, len(cc(b1, once('test', 'main', TAKE, **{k: 'z'}))) == 1)
+
+
 real = HERE.parent / 'workflows' / 'ci.yml'
 errors = cb.check(real.read_text(encoding='utf-8'))
 check('ci.yml: every job with base_database starts with the base apps', errors == [], errors)
+compile_errors = cb.check_compile(real.read_text(encoding='utf-8'))
+check('ci.yml: compile once', compile_errors == [], compile_errors)
+leg = (HERE.parent / 'workflows' / 'bc-leg.yml').read_text(encoding='utf-8')
+pins = set(re.findall(r'(?:bc-test-from-source\.yml@|bc_linux_ref:\s+"|ref: )([0-9a-f]{40})', leg + real.read_text(encoding='utf-8')))
+check('one bc-linux commit in ci.yml and bc-leg.yml', len(pins) == 1, pins)
 check('ci.yml: the main job uses the base', 'test' in cb.users(cb.jobs(real.read_text(encoding='utf-8'))))
 repo = HERE.parent.parent
 base_dirs = cb.app_dirs(cb.jobs(real.read_text(encoding='utf-8'))['base'])

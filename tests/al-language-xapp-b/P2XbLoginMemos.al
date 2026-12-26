@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-subscribing-to-events
 // Scope: in-scope
-// Probe (al-runner issue 8239, probe P2; tests: tests/al-language/events/platform-triggers/P2LoginMemoTests.al): the "System Initialization".OnAfterLogin
+// Probe (al-runner issue 8239, probe P2; tests: tests/al-language/events/eventsubscriber/P2LoginMemoTests.al): the "System Initialization".OnAfterLogin
 //   subscriber of a second dependency app (XApp B, not the app under test, not Microsoft) fills or changes memos that live in another app (XApp A,
 //   tests/al-language-xapp-a/P2XaLoginMemos.al): "LT P2 XA Bool Memo Other" (two Booleans, filled on first use), "LT P2 XA Mixed Memo" (Text,
 //   Integer, List of [Text]) and "LT P2 XA Two Subs Memo" (also changed by the XApp A subscriber). The subscriber never fails.

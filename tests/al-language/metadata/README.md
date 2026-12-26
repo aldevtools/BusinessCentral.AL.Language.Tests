@@ -5,7 +5,7 @@ Virtual and system tables (AllObj, Field, page metadata) and other platform tabl
 ## Topics
 
 - (area folder itself): 13 AL files that are about the area as a whole or were not given a topic yet.
-- `code-coverage/`: code coverage (1 AL file).
+- `../datatypes/system/codecoveragerefresh/`: code coverage (1 AL file).
 - `platform-tables/`: platform and system tables (70 AL files).
 - `session-system/`: platform objects about the session (REVIEW) (17 AL files).
 
@@ -19,7 +19,7 @@ A new topic gets a line here in the same pull request (standing rule 8 in CONTRI
 
 ## Other apps
 
-- Same area in other apps (only what cannot compile in the Cloud app): `tests/al-language-onprem/metadata/`.
+- Same area in other apps (only what cannot compile in the Cloud app): none.
 
 ## Adding a test
 

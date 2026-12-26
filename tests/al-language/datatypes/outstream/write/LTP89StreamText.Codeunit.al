@@ -9,7 +9,9 @@
 // Measured locally on 28.5.54976.60507; 27.5 and 29.0 by CI.
 // Already pinned elsewhere: Write(Text, Length) on a default stream (Text_WriteWithLength below, P102WriteTextLike.al, StreamLengthOthers.al);
 //   one text on a UTF-8 stream (JsonReadFromZeroBytes.al); WriteText(Text, Length) (P130WriteText.al).
-// Not measured: a stream on a File (File is not available in Cloud), Record and RecordId.
+// The tests from OutStream_WriteChar_Utf8_WithAndWithoutLength on (same issue): a Char on every encoding, with a Length and without one, and in a Variant.
+// A stream on a File: codeunit "LT P110 File Streams" (on-premises app). The streams of two report events: "LT P89 Stream Events".
+// Not measured: Record and RecordId.
 // BC versions: 29 (the tests for #11695: 27, 28, 29)
 
 codeunit 74646 "LT P89 Stream Text"
@@ -1493,5 +1495,230 @@ codeunit 74646 "LT P89 Stream Text"
             12:
                 N := Out.Write(Du, Len);
         end;
+    end;
+
+    [Test]
+    procedure OutStream_WriteChar_Utf8_WithAndWithoutLength()
+    // CLAIM: Write(Char) and Write(Char, 1) on a stream of the encoding UTF8 write two bytes, the UTF-16 unit, and no terminator; any other Length raises InvalidStreamLength, with the result used and as a statement.
+    begin
+        Initialize();
+        EachChar(TextEncoding::UTF8);
+        Checks.Expect('char97_length1', '2/2:6100');
+        Checks.Expect('char97_nolength', '2/2:6100');
+        Checks.Expect('char233_length1', '2/2:E900');
+        Checks.Expect('char233_nolength', '2/2:E900');
+        Checks.Expect('char8364_length1', '2/2:AC20');
+        Checks.Expect('char8364_nolength', '2/2:AC20');
+        Checks.Expect('char1046_length1', '2/2:1604');
+        Checks.Expect('char1046_nolength', '2/2:1604');
+        Checks.Expect('char0_length1', '2/2:0000');
+        Checks.Expect('char0_nolength', '2/2:0000');
+        Checks.Expect('char55357_length1', '2/2:3DD8');
+        Checks.Expect('char55357_nolength', '2/2:3DD8');
+        Checks.Expect('char233_length-1', 'error:An invalid length -1 was specified in stream function. 1 was expected.|InvalidStreamLength/0:');
+        Checks.Expect('char233_statement-1', 'error:An invalid length -1 was specified in stream function. 1 was expected.|InvalidStreamLength/0:');
+        Checks.Expect('char233_length0', 'error:An invalid length 0 was specified in stream function. 1 was expected.|InvalidStreamLength/0:');
+        Checks.Expect('char233_statement0', 'error:An invalid length 0 was specified in stream function. 1 was expected.|InvalidStreamLength/0:');
+        Checks.Expect('char233_length2', 'error:An invalid length 2 was specified in stream function. 1 was expected.|InvalidStreamLength/0:');
+        Checks.Expect('char233_statement2', 'error:An invalid length 2 was specified in stream function. 1 was expected.|InvalidStreamLength/0:');
+        Checks.Expect('char233_length3', 'error:An invalid length 3 was specified in stream function. 1 was expected.|InvalidStreamLength/0:');
+        Checks.Expect('char233_statement3', 'error:An invalid length 3 was specified in stream function. 1 was expected.|InvalidStreamLength/0:');
+        Checks.Verify();
+    end;
+
+    [Test]
+    procedure OutStream_WriteChar_Utf16_WithAndWithoutLength()
+    // CLAIM: Write(Char) and Write(Char, 1) on a stream of the encoding UTF16 write two bytes, the UTF-16 unit, and no terminator; any other Length raises InvalidStreamLength, with the result used and as a statement.
+    begin
+        Initialize();
+        EachChar(TextEncoding::UTF16);
+        Checks.Expect('char97_length1', '2/2:6100');
+        Checks.Expect('char97_nolength', '2/2:6100');
+        Checks.Expect('char233_length1', '2/2:E900');
+        Checks.Expect('char233_nolength', '2/2:E900');
+        Checks.Expect('char8364_length1', '2/2:AC20');
+        Checks.Expect('char8364_nolength', '2/2:AC20');
+        Checks.Expect('char1046_length1', '2/2:1604');
+        Checks.Expect('char1046_nolength', '2/2:1604');
+        Checks.Expect('char0_length1', '2/2:0000');
+        Checks.Expect('char0_nolength', '2/2:0000');
+        Checks.Expect('char55357_length1', '2/2:3DD8');
+        Checks.Expect('char55357_nolength', '2/2:3DD8');
+        Checks.Expect('char233_length-1', 'error:An invalid length -1 was specified in stream function. 1 was expected.|InvalidStreamLength/0:');
+        Checks.Expect('char233_statement-1', 'error:An invalid length -1 was specified in stream function. 1 was expected.|InvalidStreamLength/0:');
+        Checks.Expect('char233_length0', 'error:An invalid length 0 was specified in stream function. 1 was expected.|InvalidStreamLength/0:');
+        Checks.Expect('char233_statement0', 'error:An invalid length 0 was specified in stream function. 1 was expected.|InvalidStreamLength/0:');
+        Checks.Expect('char233_length2', 'error:An invalid length 2 was specified in stream function. 1 was expected.|InvalidStreamLength/0:');
+        Checks.Expect('char233_statement2', 'error:An invalid length 2 was specified in stream function. 1 was expected.|InvalidStreamLength/0:');
+        Checks.Expect('char233_length3', 'error:An invalid length 3 was specified in stream function. 1 was expected.|InvalidStreamLength/0:');
+        Checks.Expect('char233_statement3', 'error:An invalid length 3 was specified in stream function. 1 was expected.|InvalidStreamLength/0:');
+        Checks.Verify();
+    end;
+
+    [Test]
+    procedure OutStream_WriteChar_Windows_WithAndWithoutLength()
+    // CLAIM: Write(Char) and Write(Char, 1) on a stream of the encoding Windows write one byte of the code page and no terminator; any other Length raises InvalidStreamLength, with the result used and as a statement.
+    begin
+        Initialize();
+        EachChar(TextEncoding::Windows);
+        Checks.Expect('char97_length1', '1/1:61');
+        Checks.Expect('char97_nolength', '1/1:61');
+        Checks.Expect('char233_length1', '1/1:E9');
+        Checks.Expect('char233_nolength', '1/1:E9');
+        Checks.Expect('char8364_length1', '1/1:80');
+        Checks.Expect('char8364_nolength', '1/1:80');
+        Checks.Expect('char1046_length1', '1/1:3F');
+        Checks.Expect('char1046_nolength', '1/1:3F');
+        Checks.Expect('char0_length1', '1/1:00');
+        Checks.Expect('char0_nolength', '1/1:00');
+        Checks.Expect('char55357_length1', '1/1:3F');
+        Checks.Expect('char55357_nolength', '1/1:3F');
+        Checks.Expect('char233_length-1', 'error:An invalid length -1 was specified in stream function. 1 was expected.|InvalidStreamLength/0:');
+        Checks.Expect('char233_statement-1', 'error:An invalid length -1 was specified in stream function. 1 was expected.|InvalidStreamLength/0:');
+        Checks.Expect('char233_length0', 'error:An invalid length 0 was specified in stream function. 1 was expected.|InvalidStreamLength/0:');
+        Checks.Expect('char233_statement0', 'error:An invalid length 0 was specified in stream function. 1 was expected.|InvalidStreamLength/0:');
+        Checks.Expect('char233_length2', 'error:An invalid length 2 was specified in stream function. 1 was expected.|InvalidStreamLength/0:');
+        Checks.Expect('char233_statement2', 'error:An invalid length 2 was specified in stream function. 1 was expected.|InvalidStreamLength/0:');
+        Checks.Expect('char233_length3', 'error:An invalid length 3 was specified in stream function. 1 was expected.|InvalidStreamLength/0:');
+        Checks.Expect('char233_statement3', 'error:An invalid length 3 was specified in stream function. 1 was expected.|InvalidStreamLength/0:');
+        Checks.Verify();
+    end;
+
+    [Test]
+    procedure OutStream_WriteChar_MsDos_WithAndWithoutLength()
+    // CLAIM: Write(Char) and Write(Char, 1) on a stream of the encoding MSDos write one byte of the code page and no terminator; any other Length raises InvalidStreamLength, with the result used and as a statement.
+    begin
+        Initialize();
+        EachChar(TextEncoding::MSDos);
+        Checks.Expect('char97_length1', '1/1:61');
+        Checks.Expect('char97_nolength', '1/1:61');
+        Checks.Expect('char233_length1', '1/1:82');
+        Checks.Expect('char233_nolength', '1/1:82');
+        Checks.Expect('char8364_length1', '1/1:B1');
+        Checks.Expect('char8364_nolength', '1/1:B1');
+        Checks.Expect('char1046_length1', '1/1:3F');
+        Checks.Expect('char1046_nolength', '1/1:3F');
+        Checks.Expect('char0_length1', '1/1:00');
+        Checks.Expect('char0_nolength', '1/1:00');
+        Checks.Expect('char55357_length1', '1/1:3F');
+        Checks.Expect('char55357_nolength', '1/1:3F');
+        Checks.Expect('char233_length-1', 'error:An invalid length -1 was specified in stream function. 1 was expected.|InvalidStreamLength/0:');
+        Checks.Expect('char233_statement-1', 'error:An invalid length -1 was specified in stream function. 1 was expected.|InvalidStreamLength/0:');
+        Checks.Expect('char233_length0', 'error:An invalid length 0 was specified in stream function. 1 was expected.|InvalidStreamLength/0:');
+        Checks.Expect('char233_statement0', 'error:An invalid length 0 was specified in stream function. 1 was expected.|InvalidStreamLength/0:');
+        Checks.Expect('char233_length2', 'error:An invalid length 2 was specified in stream function. 1 was expected.|InvalidStreamLength/0:');
+        Checks.Expect('char233_statement2', 'error:An invalid length 2 was specified in stream function. 1 was expected.|InvalidStreamLength/0:');
+        Checks.Expect('char233_length3', 'error:An invalid length 3 was specified in stream function. 1 was expected.|InvalidStreamLength/0:');
+        Checks.Expect('char233_statement3', 'error:An invalid length 3 was specified in stream function. 1 was expected.|InvalidStreamLength/0:');
+        Checks.Verify();
+    end;
+
+    [Test]
+    procedure OutStream_WriteChar_InVariant_Raises()
+    // CLAIM: Write of a Variant that holds a Char raises NotSupportedType on every encoding, with a Length and without one.
+    begin
+        Initialize();
+        CharInVariant('utf8', TextEncoding::UTF8);
+        CharInVariant('utf16', TextEncoding::UTF16);
+        CharInVariant('windows', TextEncoding::Windows);
+        CharInVariant('msdos', TextEncoding::MSDos);
+        Checks.Expect('utf8_length1', 'error:The type Char is not supported.|NotSupportedType/0:');
+        Checks.Expect('utf8_nolength', 'error:The type Char is not supported.|NotSupportedType/0:');
+        Checks.Expect('utf16_length1', 'error:The type Char is not supported.|NotSupportedType/0:');
+        Checks.Expect('utf16_nolength', 'error:The type Char is not supported.|NotSupportedType/0:');
+        Checks.Expect('windows_length1', 'error:The type Char is not supported.|NotSupportedType/0:');
+        Checks.Expect('windows_nolength', 'error:The type Char is not supported.|NotSupportedType/0:');
+        Checks.Expect('msdos_length1', 'error:The type Char is not supported.|NotSupportedType/0:');
+        Checks.Expect('msdos_nolength', 'error:The type Char is not supported.|NotSupportedType/0:');
+        Checks.Verify();
+    end;
+
+    // 'a', e acute, the euro sign, a Cyrillic letter, a zero character and half of a surrogate pair.
+    local procedure EachChar(Encoding: TextEncoding)
+    var
+        Codes: List of [Integer];
+        CharCode: Integer;
+        Len: Integer;
+    begin
+        Codes.Add(97);
+        Codes.Add(233);
+        Codes.Add(8364);
+        Codes.Add(1046);
+        Codes.Add(0);
+        Codes.Add(55357);
+        foreach CharCode in Codes do begin
+            OneChar(CharCode, 1, true, Encoding);
+            OneChar(CharCode, 1, false, Encoding);
+        end;
+        for Len := -1 to 3 do
+            if Len <> 1 then begin
+                OneChar(233, Len, true, Encoding);
+                OneChar(233, Len, false, Encoding);
+            end;
+    end;
+
+    // With WithLength = false the call has no Length.
+    local procedure OneChar(CharCode: Integer; Len: Integer; WithLength: Boolean; Encoding: TextEncoding)
+    var
+        Rec: Record "LT P89 Rec";
+        Out: OutStream;
+        N: Integer;
+        Ch: Char;
+        Ok: Boolean;
+    begin
+        Ch := CharCode;
+        Bytes.Fresh(Rec);
+        Rec.Data.CreateOutStream(Out, Encoding);
+        if WithLength then
+            Written('char' + Format(CharCode, 0, 9) + '_length' + Format(Len, 0, 9), TryWriteChar(Out, Ch, Len, N), N, Rec)
+        else
+            if Len = 1 then begin
+                N := Out.Write(Ch);
+                Written('char' + Format(CharCode, 0, 9) + '_nolength', true, N, Rec);
+            end else begin
+                Ok := TryWriteCharStatement(Out, Ch, Len);
+                Written('char' + Format(CharCode, 0, 9) + '_statement' + Format(Len, 0, 9), Ok, 0, Rec);
+            end;
+    end;
+
+    [TryFunction]
+    local procedure TryWriteChar(var Out: OutStream; Ch: Char; Len: Integer; var N: Integer)
+    begin
+        N := Out.Write(Ch, Len);
+    end;
+
+    [TryFunction]
+    local procedure TryWriteCharStatement(var Out: OutStream; Ch: Char; Len: Integer)
+    begin
+        Out.Write(Ch, Len);
+    end;
+
+    local procedure CharInVariant(Name: Text; Encoding: TextEncoding)
+    var
+        Rec: Record "LT P89 Rec";
+        Out: OutStream;
+        N: Integer;
+        Ch: Char;
+        V: Variant;
+    begin
+        Ch := 233;
+        V := Ch;
+        Bytes.Fresh(Rec);
+        Rec.Data.CreateOutStream(Out, Encoding);
+        Written(Name + '_length1', TryWriteVariant(Out, V, 1, N), N, Rec);
+        N := 0;
+        Bytes.Fresh(Rec);
+        Rec.Data.CreateOutStream(Out, Encoding);
+        Written(Name + '_nolength', TryWriteVariant(Out, V, 0, N), N, Rec);
+    end;
+
+    // Len = 0: the call has no Length.
+    [TryFunction]
+    local procedure TryWriteVariant(var Out: OutStream; V: Variant; Len: Integer; var N: Integer)
+    begin
+        if Len = 0 then
+            N := Out.Write(V)
+        else
+            N := Out.Write(V, Len);
     end;
 }
