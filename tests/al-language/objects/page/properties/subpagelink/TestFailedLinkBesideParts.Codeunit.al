@@ -15,6 +15,12 @@
 //   - Editable of the host's fields, and an action whose code changes Rec and saves;
 //   - two link fields of the key. BC validates them in the order of the key: that order, the field numbers and the order in the
 //     SubPageLink differ here (KindFirstInKey_ and CodeFirstInKey_ tests).
+//   - AutoSplitKey and DelayedInsert: a part that sets neither or one of them, in the FactBoxes area, with a TableRelation that finds no row
+//     and beside a second part with other properties; all parts of the tests above set both;
+//   - Update and SaveRecord of a FactBox part in its own OnNewRecord and OnAfterGetCurrRecord while the host opens;
+//   - Next after the test typed into the last row of a part beside the failed one;
+//   - a line added while the host is open, then another host row with the same link value, then a refresh;
+//   - a link field outside the primary key, with a lower field number than the key field.
 // Observed: each step is a [TryFunction]; per step ok or the error, and the log (V and K = the OnValidate of the link fields, NEW and AGCR = the part's OnNewRecord and
 //   OnAfterGetCurrRecord, Q. = the other part); at the end the stored rows.
 // The parts log only for the test that opened them (AddFrom): BC may run the triggers of a part of an earlier test's page once more.
@@ -36,6 +42,7 @@ codeunit 56000 "PGF Failed Link Beside Tests"
         RelationRow: Record "PGF Relation Row";
         KindFirstRow: Record "PGF Kind First Row";
         CodeFirstRow: Record "PGF Code First Row";
+        LowKindRow: Record "PGF Low Kind Row";
         HostRow: Record "PGF Host Row";
     begin
         Observer.Discard();
@@ -45,6 +52,7 @@ codeunit 56000 "PGF Failed Link Beside Tests"
         RelationRow.DeleteAll();
         KindFirstRow.DeleteAll();
         CodeFirstRow.DeleteAll();
+        LowKindRow.DeleteAll();
         HostRow.DeleteAll();
     end;
 
@@ -10693,6 +10701,1338 @@ codeunit 56000 "PGF Failed Link Beside Tests"
         Observer.Expect('stored', 'H1:note 1:K1;');
         Observer.Verify();
     end;
+
+    local procedure SeedTwoHosts(Refused: Text; QuietRows: Integer)
+    var
+        HostRow: Record "PGF Host Row";
+        QuietRow: Record "PGF Quiet Row";
+        i: Integer;
+    begin
+        for i := 1 to 2 do begin
+            HostRow."Code" := 'H' + Format(i);
+            HostRow.Note := 'n1';
+            HostRow.Kind := 'K1';
+            HostRow.Insert();
+        end;
+        for i := 1 to QuietRows do begin
+            QuietRow."Head Code" := 'H1';
+            QuietRow."Line No." := i * 10000;
+            QuietRow.Descr := 'quiet ' + Format(i);
+            QuietRow.Insert();
+        end;
+        LinkLog.Reset(Refused);
+    end;
+
+    local procedure AddLine(LinkValue: Code[10])
+    var
+        LinkRow: Record "PGF Link Row";
+    begin
+        LinkRow."Head Code" := LinkValue;
+        LinkRow."Line No." := 10000;
+        LinkRow.Descr := 'added';
+        LinkRow.Insert();
+    end;
+
+    local procedure ObserveResult(StepName: Text; Result: Text)
+    begin
+        if Result <> '' then
+            Observer.Observe(StepName, Result);
+        Observer.Observe('log-' + StepName, LinkLog.Take());
+    end;
+
+    local procedure StoredRows() Result: Text
+    var
+        HostRow: Record "PGF Host Row";
+        LinkRow: Record "PGF Link Row";
+    begin
+        if HostRow.FindSet() then
+            repeat
+                Result += HostRow."Code" + ':' + HostRow.Note + ':' + HostRow.Kind + ';';
+            until HostRow.Next() = 0;
+        if LinkRow.FindSet() then
+            repeat
+                Result += LinkRow."Head Code" + ' ' + Format(LinkRow."Line No.") + ':' + LinkRow.Descr + ';';
+            until LinkRow.Next() = 0;
+        Result += QuietStored();
+    end;
+
+    [Test]
+    procedure Card_Factbox_PlainPart_Refused()
+    // CLAIM: a FactBox part without AutoSplitKey and DelayedInsert does not validate its link value.
+    var
+        P: TestPage "PGF Card Plain Box";
+    begin
+        Initialize();
+        SeedTwoHosts('all', 0);
+        P.OpenEdit();
+        ObserveResult('open', '');
+        ObserveResult('last', Format(P.Lines.Last()));
+        P.RefreshPage.Invoke();
+        ObserveResult('refresh', '');
+        P.Close();
+        ObserveResult('close', '');
+        Observer.Observe('stored', StoredRows());
+        Observer.Expect('log-open', 'NEW(H1 0) AGCR(H1 0)');
+        Observer.Expect('last', 'No');
+        Observer.Expect('log-last', '');
+        Observer.Expect('log-refresh', 'NEW(H1 0) AGCR(H1 0)');
+        Observer.Expect('log-close', '');
+        Observer.Expect('stored', 'H1:n1:K1;H2:n1:K1;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Card_Factbox_PlainPart_Accepted()
+    // CLAIM: a FactBox part without AutoSplitKey and DelayedInsert does not validate its link value.
+    var
+        P: TestPage "PGF Card Plain Box";
+    begin
+        Initialize();
+        SeedTwoHosts('', 0);
+        P.OpenEdit();
+        ObserveResult('open', '');
+        ObserveResult('last', Format(P.Lines.Last()));
+        P.RefreshPage.Invoke();
+        ObserveResult('refresh', '');
+        P.Close();
+        ObserveResult('close', '');
+        Observer.Observe('stored', StoredRows());
+        Observer.Expect('log-open', 'NEW(H1 0) AGCR(H1 0)');
+        Observer.Expect('last', 'No');
+        Observer.Expect('log-last', '');
+        Observer.Expect('log-refresh', 'NEW(H1 0) AGCR(H1 0)');
+        Observer.Expect('log-close', '');
+        Observer.Expect('stored', 'H1:n1:K1;H2:n1:K1;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Card_RelationMissing_PlainPart()
+    // CLAIM: a missing related row stops the open, part without AutoSplitKey and DelayedInsert.
+    var
+        P: TestPage "PGF Card Plain Rel";
+    begin
+        Initialize();
+        SeedTwoHosts('', 0);
+        asserterror P.OpenEdit();
+        Observer.ObserveError('open');
+        Observer.Observe('log-open', LinkLog.Take());
+        Observer.Expect('open|text', 'The field Head Code of table PGF Relation Row contains a value (H1) that cannot be found in the related table (PGF Known Code).');
+        Observer.Expect('open|code', 'TestWrapped');
+        Observer.Expect('log-open', 'NEW(H1 0) AGCR(H1 0)');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Card_Factbox_SplitPart_Refused()
+    // CLAIM: a FactBox part with AutoSplitKey only does not validate its link value.
+    var
+        P: TestPage "PGF Card Split Box";
+    begin
+        Initialize();
+        SeedTwoHosts('all', 0);
+        P.OpenEdit();
+        ObserveResult('open', '');
+        ObserveResult('last', Format(P.Lines.Last()));
+        P.RefreshPage.Invoke();
+        ObserveResult('refresh', '');
+        P.Close();
+        ObserveResult('close', '');
+        Observer.Observe('stored', StoredRows());
+        Observer.Expect('log-open', 'NEW(H1 0) AGCR(H1 0)');
+        Observer.Expect('last', 'No');
+        Observer.Expect('log-last', '');
+        Observer.Expect('log-refresh', 'NEW(H1 0) AGCR(H1 0)');
+        Observer.Expect('log-close', '');
+        Observer.Expect('stored', 'H1:n1:K1;H2:n1:K1;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Card_RelationMissing_SplitPart()
+    // CLAIM: a missing related row stops the open, part with AutoSplitKey only.
+    var
+        P: TestPage "PGF Card Split Rel";
+    begin
+        Initialize();
+        SeedTwoHosts('', 0);
+        asserterror P.OpenEdit();
+        Observer.ObserveError('open');
+        Observer.Observe('log-open', LinkLog.Take());
+        Observer.Expect('open|text', 'The field Head Code of table PGF Relation Row contains a value (H1) that cannot be found in the related table (PGF Known Code).');
+        Observer.Expect('open|code', 'TestWrapped');
+        Observer.Expect('log-open', 'NEW(H1 0) AGCR(H1 0)');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Card_Factbox_DelayedPart_Refused()
+    // CLAIM: a FactBox part with DelayedInsert only does not validate its link value.
+    var
+        P: TestPage "PGF Card Delayed Box";
+    begin
+        Initialize();
+        SeedTwoHosts('all', 0);
+        P.OpenEdit();
+        ObserveResult('open', '');
+        ObserveResult('last', Format(P.Lines.Last()));
+        P.RefreshPage.Invoke();
+        ObserveResult('refresh', '');
+        P.Close();
+        ObserveResult('close', '');
+        Observer.Observe('stored', StoredRows());
+        Observer.Expect('log-open', 'NEW(H1 0) AGCR(H1 0)');
+        Observer.Expect('last', 'No');
+        Observer.Expect('log-last', '');
+        Observer.Expect('log-refresh', 'NEW(H1 0) AGCR(H1 0)');
+        Observer.Expect('log-close', '');
+        Observer.Expect('stored', 'H1:n1:K1;H2:n1:K1;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Card_RelationMissing_DelayedPart()
+    // CLAIM: a missing related row stops the open, part with DelayedInsert only.
+    var
+        P: TestPage "PGF Card Delayed Rel";
+    begin
+        Initialize();
+        SeedTwoHosts('', 0);
+        asserterror P.OpenEdit();
+        Observer.ObserveError('open');
+        Observer.Observe('log-open', LinkLog.Take());
+        Observer.Expect('open|text', 'The field Head Code of table PGF Relation Row contains a value (H1) that cannot be found in the related table (PGF Known Code).');
+        Observer.Expect('open|code', 'TestWrapped');
+        Observer.Expect('log-open', 'NEW(H1 0) AGCR(H1 0)');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Card_LinkedPartBefore_TypeNextOnLastRow()
+    // CLAIM: after typing into the last row of another part Next answers No: that part has no new line.
+    var
+        P: TestPage "PGF Card Linked Before";
+    begin
+        Initialize();
+        SeedTwoHosts('all', 2);
+        P.OpenEdit();
+        ObserveResult('last', Format(P.Quiet.Last()));
+        P.Quiet.Descr.SetValue('typed');
+        ObserveResult('type', '');
+        ObserveResult('next', Format(P.Quiet.Next()));
+        ObserveResult('value', P.Quiet.Descr.Value());
+        Observer.Observe('stored-before-close', QuietStored());
+        P.Close();
+        ObserveResult('close', '');
+        Observer.Observe('stored', StoredRows());
+        Observer.Expect('last', 'Yes');
+        Observer.Expect('log-last', 'Q.AGCR(H1 10000) V(H1) NEW(H1 0) AGCR(H1 0) Q.AGCR(H1 20000)');
+        Observer.Expect('log-type', '');
+        Observer.Expect('next', 'No');
+        Observer.Expect('log-next', '');
+        Observer.Expect('value', 'typed');
+        Observer.Expect('log-value', '');
+        Observer.Expect('stored-before-close', 'quiet 1;quiet 2;');
+        Observer.Expect('log-close', '');
+        Observer.Expect('stored', 'H1:n1:K1;H2:n1:K1;quiet 1;typed;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Card_LinkedPartAfter_TypeNextOnLastRow()
+    // CLAIM: after typing into the last row of another part Next answers No: that part has no new line.
+    var
+        P: TestPage "PGF Card Linked After";
+    begin
+        Initialize();
+        SeedTwoHosts('all', 2);
+        P.OpenEdit();
+        ObserveResult('last', Format(P.Quiet.Last()));
+        P.Quiet.Descr.SetValue('typed');
+        ObserveResult('type', '');
+        ObserveResult('next', Format(P.Quiet.Next()));
+        ObserveResult('value', P.Quiet.Descr.Value());
+        Observer.Observe('stored-before-close', QuietStored());
+        P.Close();
+        ObserveResult('close', '');
+        Observer.Observe('stored', StoredRows());
+        Observer.Expect('last', 'Yes');
+        Observer.Expect('log-last', 'V(H1) NEW(H1 0) AGCR(H1 0) Q.AGCR(H1 10000) Q.AGCR(H1 20000)');
+        Observer.Expect('log-type', '');
+        Observer.Expect('next', 'No');
+        Observer.Expect('log-next', '');
+        Observer.Expect('value', 'typed');
+        Observer.Expect('log-value', '');
+        Observer.Expect('stored-before-close', 'quiet 1;quiet 2;');
+        Observer.Expect('log-close', '');
+        Observer.Expect('stored', 'H1:n1:K1;H2:n1:K1;quiet 1;typed;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Card_Factbox_LineInserted_NextSameLinkValue()
+    // CLAIM: a line added meanwhile shows only after a refresh, not as the host moves to a row with the same link value.
+    var
+        P: TestPage "PGF Card Kind Factbox";
+    begin
+        Initialize();
+        SeedTwoHosts('all', 0);
+        P.OpenEdit();
+        ObserveResult('open', '');
+        AddLine('K1');
+        ObserveResult('move', Format(P.Next()));
+        ObserveResult('last', Format(P.Lines.Last()));
+        P.RefreshPage.Invoke();
+        ObserveResult('refresh', '');
+        ObserveResult('last again', Format(P.Lines.Last()));
+        P.Close();
+        ObserveResult('close', '');
+        Observer.Observe('stored', StoredRows());
+        Observer.Expect('log-open', 'NEW(K1 0) AGCR(K1 0)');
+        Observer.Expect('move', 'Yes');
+        Observer.Expect('log-move', '');
+        Observer.Expect('last', 'No');
+        Observer.Expect('log-last', '');
+        Observer.Expect('log-refresh', 'AGCR(K1 10000)');
+        Observer.Expect('last again', 'Yes');
+        Observer.Expect('log-last again', '');
+        Observer.Expect('log-close', '');
+        Observer.Expect('stored', 'H1:n1:K1;H2:n1:K1;K1 10000:added;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Card_Factbox_LineInserted_GoToKeySameLinkValue()
+    // CLAIM: a line added meanwhile shows only after a refresh, not as the host moves to a row with the same link value.
+    var
+        P: TestPage "PGF Card Kind Factbox";
+    begin
+        Initialize();
+        SeedTwoHosts('all', 0);
+        P.OpenEdit();
+        ObserveResult('open', '');
+        AddLine('K1');
+        ObserveResult('move', Format(P.GoToKey('H2')));
+        ObserveResult('last', Format(P.Lines.Last()));
+        P.RefreshPage.Invoke();
+        ObserveResult('refresh', '');
+        ObserveResult('last again', Format(P.Lines.Last()));
+        P.Close();
+        ObserveResult('close', '');
+        Observer.Observe('stored', StoredRows());
+        Observer.Expect('log-open', 'NEW(K1 0) AGCR(K1 0)');
+        Observer.Expect('move', 'Yes');
+        Observer.Expect('log-move', '');
+        Observer.Expect('last', 'No');
+        Observer.Expect('log-last', '');
+        Observer.Expect('log-refresh', 'AGCR(K1 10000)');
+        Observer.Expect('last again', 'Yes');
+        Observer.Expect('log-last again', '');
+        Observer.Expect('log-close', '');
+        Observer.Expect('stored', 'H1:n1:K1;H2:n1:K1;K1 10000:added;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Document_Factbox_PlainPart_Refused()
+    // CLAIM: a FactBox part without AutoSplitKey and DelayedInsert does not validate its link value.
+    var
+        P: TestPage "PGF Document Plain Box";
+    begin
+        Initialize();
+        SeedTwoHosts('all', 0);
+        P.OpenEdit();
+        ObserveResult('open', '');
+        ObserveResult('last', Format(P.Lines.Last()));
+        P.RefreshPage.Invoke();
+        ObserveResult('refresh', '');
+        P.Close();
+        ObserveResult('close', '');
+        Observer.Observe('stored', StoredRows());
+        Observer.Expect('log-open', 'NEW(H1 0) AGCR(H1 0)');
+        Observer.Expect('last', 'No');
+        Observer.Expect('log-last', '');
+        Observer.Expect('log-refresh', 'NEW(H1 0) AGCR(H1 0)');
+        Observer.Expect('log-close', '');
+        Observer.Expect('stored', 'H1:n1:K1;H2:n1:K1;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Document_Factbox_PlainPart_Accepted()
+    // CLAIM: a FactBox part without AutoSplitKey and DelayedInsert does not validate its link value.
+    var
+        P: TestPage "PGF Document Plain Box";
+    begin
+        Initialize();
+        SeedTwoHosts('', 0);
+        P.OpenEdit();
+        ObserveResult('open', '');
+        ObserveResult('last', Format(P.Lines.Last()));
+        P.RefreshPage.Invoke();
+        ObserveResult('refresh', '');
+        P.Close();
+        ObserveResult('close', '');
+        Observer.Observe('stored', StoredRows());
+        Observer.Expect('log-open', 'NEW(H1 0) AGCR(H1 0)');
+        Observer.Expect('last', 'No');
+        Observer.Expect('log-last', '');
+        Observer.Expect('log-refresh', 'NEW(H1 0) AGCR(H1 0)');
+        Observer.Expect('log-close', '');
+        Observer.Expect('stored', 'H1:n1:K1;H2:n1:K1;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Document_RelationMissing_PlainPart()
+    // CLAIM: a missing related row stops the open, part without AutoSplitKey and DelayedInsert.
+    var
+        P: TestPage "PGF Document Plain Rel";
+    begin
+        Initialize();
+        SeedTwoHosts('', 0);
+        asserterror P.OpenEdit();
+        Observer.ObserveError('open');
+        Observer.Observe('log-open', LinkLog.Take());
+        Observer.Expect('open|text', 'The field Head Code of table PGF Relation Row contains a value (H1) that cannot be found in the related table (PGF Known Code).');
+        Observer.Expect('open|code', 'TestWrapped');
+        Observer.Expect('log-open', 'NEW(H1 0) AGCR(H1 0)');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Document_Factbox_SplitPart_Refused()
+    // CLAIM: a FactBox part with AutoSplitKey only does not validate its link value.
+    var
+        P: TestPage "PGF Document Split Box";
+    begin
+        Initialize();
+        SeedTwoHosts('all', 0);
+        P.OpenEdit();
+        ObserveResult('open', '');
+        ObserveResult('last', Format(P.Lines.Last()));
+        P.RefreshPage.Invoke();
+        ObserveResult('refresh', '');
+        P.Close();
+        ObserveResult('close', '');
+        Observer.Observe('stored', StoredRows());
+        Observer.Expect('log-open', 'NEW(H1 0) AGCR(H1 0)');
+        Observer.Expect('last', 'No');
+        Observer.Expect('log-last', '');
+        Observer.Expect('log-refresh', 'NEW(H1 0) AGCR(H1 0)');
+        Observer.Expect('log-close', '');
+        Observer.Expect('stored', 'H1:n1:K1;H2:n1:K1;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Document_RelationMissing_SplitPart()
+    // CLAIM: a missing related row stops the open, part with AutoSplitKey only.
+    var
+        P: TestPage "PGF Document Split Rel";
+    begin
+        Initialize();
+        SeedTwoHosts('', 0);
+        asserterror P.OpenEdit();
+        Observer.ObserveError('open');
+        Observer.Observe('log-open', LinkLog.Take());
+        Observer.Expect('open|text', 'The field Head Code of table PGF Relation Row contains a value (H1) that cannot be found in the related table (PGF Known Code).');
+        Observer.Expect('open|code', 'TestWrapped');
+        Observer.Expect('log-open', 'NEW(H1 0) AGCR(H1 0)');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Document_Factbox_DelayedPart_Refused()
+    // CLAIM: a FactBox part with DelayedInsert only does not validate its link value.
+    var
+        P: TestPage "PGF Document Delayed Box";
+    begin
+        Initialize();
+        SeedTwoHosts('all', 0);
+        P.OpenEdit();
+        ObserveResult('open', '');
+        ObserveResult('last', Format(P.Lines.Last()));
+        P.RefreshPage.Invoke();
+        ObserveResult('refresh', '');
+        P.Close();
+        ObserveResult('close', '');
+        Observer.Observe('stored', StoredRows());
+        Observer.Expect('log-open', 'NEW(H1 0) AGCR(H1 0)');
+        Observer.Expect('last', 'No');
+        Observer.Expect('log-last', '');
+        Observer.Expect('log-refresh', 'NEW(H1 0) AGCR(H1 0)');
+        Observer.Expect('log-close', '');
+        Observer.Expect('stored', 'H1:n1:K1;H2:n1:K1;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Document_RelationMissing_DelayedPart()
+    // CLAIM: a missing related row stops the open, part with DelayedInsert only.
+    var
+        P: TestPage "PGF Document Delayed Rel";
+    begin
+        Initialize();
+        SeedTwoHosts('', 0);
+        asserterror P.OpenEdit();
+        Observer.ObserveError('open');
+        Observer.Observe('log-open', LinkLog.Take());
+        Observer.Expect('open|text', 'The field Head Code of table PGF Relation Row contains a value (H1) that cannot be found in the related table (PGF Known Code).');
+        Observer.Expect('open|code', 'TestWrapped');
+        Observer.Expect('log-open', 'NEW(H1 0) AGCR(H1 0)');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Document_LinkedPartBefore_TypeNextOnLastRow()
+    // CLAIM: after typing into the last row of another part Next answers No: that part has no new line.
+    var
+        P: TestPage "PGF Document Linked Before";
+    begin
+        Initialize();
+        SeedTwoHosts('all', 2);
+        P.OpenEdit();
+        ObserveResult('last', Format(P.Quiet.Last()));
+        P.Quiet.Descr.SetValue('typed');
+        ObserveResult('type', '');
+        ObserveResult('next', Format(P.Quiet.Next()));
+        ObserveResult('value', P.Quiet.Descr.Value());
+        Observer.Observe('stored-before-close', QuietStored());
+        P.Close();
+        ObserveResult('close', '');
+        Observer.Observe('stored', StoredRows());
+        Observer.Expect('last', 'Yes');
+        Observer.Expect('log-last', 'Q.AGCR(H1 10000) V(H1) NEW(H1 0) AGCR(H1 0) Q.AGCR(H1 20000)');
+        Observer.Expect('log-type', '');
+        Observer.Expect('next', 'No');
+        Observer.Expect('log-next', '');
+        Observer.Expect('value', 'typed');
+        Observer.Expect('log-value', '');
+        Observer.Expect('stored-before-close', 'quiet 1;quiet 2;');
+        Observer.Expect('log-close', '');
+        Observer.Expect('stored', 'H1:n1:K1;H2:n1:K1;quiet 1;typed;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Document_LinkedPartAfter_TypeNextOnLastRow()
+    // CLAIM: after typing into the last row of another part Next answers No: that part has no new line.
+    var
+        P: TestPage "PGF Document Linked After";
+    begin
+        Initialize();
+        SeedTwoHosts('all', 2);
+        P.OpenEdit();
+        ObserveResult('last', Format(P.Quiet.Last()));
+        P.Quiet.Descr.SetValue('typed');
+        ObserveResult('type', '');
+        ObserveResult('next', Format(P.Quiet.Next()));
+        ObserveResult('value', P.Quiet.Descr.Value());
+        Observer.Observe('stored-before-close', QuietStored());
+        P.Close();
+        ObserveResult('close', '');
+        Observer.Observe('stored', StoredRows());
+        Observer.Expect('last', 'Yes');
+        Observer.Expect('log-last', 'V(H1) NEW(H1 0) AGCR(H1 0) Q.AGCR(H1 10000) Q.AGCR(H1 20000)');
+        Observer.Expect('log-type', '');
+        Observer.Expect('next', 'No');
+        Observer.Expect('log-next', '');
+        Observer.Expect('value', 'typed');
+        Observer.Expect('log-value', '');
+        Observer.Expect('stored-before-close', 'quiet 1;quiet 2;');
+        Observer.Expect('log-close', '');
+        Observer.Expect('stored', 'H1:n1:K1;H2:n1:K1;quiet 1;typed;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Document_Factbox_LineInserted_NextSameLinkValue()
+    // CLAIM: a line added meanwhile shows only after a refresh, not as the host moves to a row with the same link value.
+    var
+        P: TestPage "PGF Document Kind Factbox";
+    begin
+        Initialize();
+        SeedTwoHosts('all', 0);
+        P.OpenEdit();
+        ObserveResult('open', '');
+        AddLine('K1');
+        ObserveResult('move', Format(P.Next()));
+        ObserveResult('last', Format(P.Lines.Last()));
+        P.RefreshPage.Invoke();
+        ObserveResult('refresh', '');
+        ObserveResult('last again', Format(P.Lines.Last()));
+        P.Close();
+        ObserveResult('close', '');
+        Observer.Observe('stored', StoredRows());
+        Observer.Expect('log-open', 'NEW(K1 0) AGCR(K1 0)');
+        Observer.Expect('move', 'Yes');
+        Observer.Expect('log-move', '');
+        Observer.Expect('last', 'No');
+        Observer.Expect('log-last', '');
+        Observer.Expect('log-refresh', 'AGCR(K1 10000)');
+        Observer.Expect('last again', 'Yes');
+        Observer.Expect('log-last again', '');
+        Observer.Expect('log-close', '');
+        Observer.Expect('stored', 'H1:n1:K1;H2:n1:K1;K1 10000:added;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Document_Factbox_LineInserted_GoToKeySameLinkValue()
+    // CLAIM: a line added meanwhile shows only after a refresh, not as the host moves to a row with the same link value.
+    var
+        P: TestPage "PGF Document Kind Factbox";
+    begin
+        Initialize();
+        SeedTwoHosts('all', 0);
+        P.OpenEdit();
+        ObserveResult('open', '');
+        AddLine('K1');
+        ObserveResult('move', Format(P.GoToKey('H2')));
+        ObserveResult('last', Format(P.Lines.Last()));
+        P.RefreshPage.Invoke();
+        ObserveResult('refresh', '');
+        ObserveResult('last again', Format(P.Lines.Last()));
+        P.Close();
+        ObserveResult('close', '');
+        Observer.Observe('stored', StoredRows());
+        Observer.Expect('log-open', 'NEW(K1 0) AGCR(K1 0)');
+        Observer.Expect('move', 'Yes');
+        Observer.Expect('log-move', '');
+        Observer.Expect('last', 'No');
+        Observer.Expect('log-last', '');
+        Observer.Expect('log-refresh', 'AGCR(K1 10000)');
+        Observer.Expect('last again', 'Yes');
+        Observer.Expect('log-last again', '');
+        Observer.Expect('log-close', '');
+        Observer.Expect('stored', 'H1:n1:K1;H2:n1:K1;K1 10000:added;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Card_PlainPart_PlainPartAfter_Empty()
+    // CLAIM: the failed part sets neither AutoSplitKey nor DelayedInsert, the other part neither: its blank line runs twice.
+    var
+        P: TestPage "PGF Card Plain Plain Pair";
+    begin
+        Initialize();
+        SeedTwoHosts('all', 0);
+        P.OpenEdit();
+        ObserveResult('open', '');
+        ObserveResult('last', Format(P.Quiet.Last()));
+        ObserveResult('last failed', Format(P.Lines.Last()));
+        P.RefreshPage.Invoke();
+        ObserveResult('refresh', '');
+        P.Close();
+        ObserveResult('close', '');
+        Observer.Observe('stored', StoredRows());
+        Observer.Expect('log-open', 'V(H1) NEW(H1 0) AGCR(H1 0) Q.NEW(H1 0) Q.AGCR(H1 0) Q.NEW(H1 0) Q.AGCR(H1 0)');
+        Observer.Expect('last', 'No');
+        Observer.Expect('log-last', '');
+        Observer.Expect('last failed', 'No');
+        Observer.Expect('log-last failed', '');
+        Observer.Expect('log-refresh', '');
+        Observer.Expect('log-close', '');
+        Observer.Expect('stored', 'H1:n1:K1;H2:n1:K1;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Card_PlainPart_PlainPartAfter_Rows_TypeNextOnLastRow()
+    // CLAIM: the failed part sets neither AutoSplitKey nor DelayedInsert, the other part neither: that part has no new line.
+    var
+        P: TestPage "PGF Card Plain Plain Pair";
+    begin
+        Initialize();
+        SeedTwoHosts('all', 2);
+        P.OpenEdit();
+        ObserveResult('last', Format(P.Quiet.Last()));
+        P.Quiet.Descr.SetValue('typed');
+        ObserveResult('type', '');
+        ObserveResult('next', Format(P.Quiet.Next()));
+        Observer.Observe('stored-before-close', QuietStored());
+        P.Close();
+        ObserveResult('close', '');
+        Observer.Observe('stored', StoredRows());
+        Observer.Expect('last', 'Yes');
+        Observer.Expect('log-last', 'V(H1) NEW(H1 0) AGCR(H1 0) Q.AGCR(H1 10000) Q.AGCR(H1 20000)');
+        Observer.Expect('log-type', '');
+        Observer.Expect('next', 'No');
+        Observer.Expect('log-next', '');
+        Observer.Expect('stored-before-close', 'quiet 1;quiet 2;');
+        Observer.Expect('log-close', '');
+        Observer.Expect('stored', 'H1:n1:K1;H2:n1:K1;quiet 1;typed;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Card_SplitPart_DelayedPartAfter_Empty()
+    // CLAIM: the failed part sets AutoSplitKey only, the other part DelayedInsert only: its blank line runs twice.
+    var
+        P: TestPage "PGF Card Split Delayed Pair";
+    begin
+        Initialize();
+        SeedTwoHosts('all', 0);
+        P.OpenEdit();
+        ObserveResult('open', '');
+        ObserveResult('last', Format(P.Quiet.Last()));
+        ObserveResult('last failed', Format(P.Lines.Last()));
+        P.RefreshPage.Invoke();
+        ObserveResult('refresh', '');
+        P.Close();
+        ObserveResult('close', '');
+        Observer.Observe('stored', StoredRows());
+        Observer.Expect('log-open', 'V(H1) NEW(H1 0) AGCR(H1 0) Q.NEW(H1 0) Q.AGCR(H1 0) Q.NEW(H1 0) Q.AGCR(H1 0)');
+        Observer.Expect('last', 'No');
+        Observer.Expect('log-last', '');
+        Observer.Expect('last failed', 'No');
+        Observer.Expect('log-last failed', '');
+        Observer.Expect('log-refresh', '');
+        Observer.Expect('log-close', '');
+        Observer.Expect('stored', 'H1:n1:K1;H2:n1:K1;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Card_SplitPart_DelayedPartAfter_Rows_TypeNextOnLastRow()
+    // CLAIM: the failed part sets AutoSplitKey only, the other part DelayedInsert only: that part has no new line.
+    var
+        P: TestPage "PGF Card Split Delayed Pair";
+    begin
+        Initialize();
+        SeedTwoHosts('all', 2);
+        P.OpenEdit();
+        ObserveResult('last', Format(P.Quiet.Last()));
+        P.Quiet.Descr.SetValue('typed');
+        ObserveResult('type', '');
+        ObserveResult('next', Format(P.Quiet.Next()));
+        Observer.Observe('stored-before-close', QuietStored());
+        P.Close();
+        ObserveResult('close', '');
+        Observer.Observe('stored', StoredRows());
+        Observer.Expect('last', 'Yes');
+        Observer.Expect('log-last', 'V(H1) NEW(H1 0) AGCR(H1 0) Q.AGCR(H1 10000) Q.AGCR(H1 20000)');
+        Observer.Expect('log-type', '');
+        Observer.Expect('next', 'No');
+        Observer.Expect('log-next', '');
+        Observer.Expect('stored-before-close', 'quiet 1;quiet 2;');
+        Observer.Expect('log-close', '');
+        Observer.Expect('stored', 'H1:n1:K1;H2:n1:K1;quiet 1;typed;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Card_BothPart_PlainPartAfter_Empty()
+    // CLAIM: the failed part sets AutoSplitKey and DelayedInsert, the other part neither: its blank line runs twice.
+    var
+        P: TestPage "PGF Card Both Plain Pair";
+    begin
+        Initialize();
+        SeedTwoHosts('all', 0);
+        P.OpenEdit();
+        ObserveResult('open', '');
+        ObserveResult('last', Format(P.Quiet.Last()));
+        ObserveResult('last failed', Format(P.Lines.Last()));
+        P.RefreshPage.Invoke();
+        ObserveResult('refresh', '');
+        P.Close();
+        ObserveResult('close', '');
+        Observer.Observe('stored', StoredRows());
+        Observer.Expect('log-open', 'V(H1) NEW(H1 0) AGCR(H1 0) Q.NEW(H1 0) Q.AGCR(H1 0) Q.NEW(H1 0) Q.AGCR(H1 0)');
+        Observer.Expect('last', 'No');
+        Observer.Expect('log-last', '');
+        Observer.Expect('last failed', 'No');
+        Observer.Expect('log-last failed', '');
+        Observer.Expect('log-refresh', '');
+        Observer.Expect('log-close', '');
+        Observer.Expect('stored', 'H1:n1:K1;H2:n1:K1;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Card_BothPart_PlainPartAfter_Rows_TypeNextOnLastRow()
+    // CLAIM: the failed part sets AutoSplitKey and DelayedInsert, the other part neither: that part has no new line.
+    var
+        P: TestPage "PGF Card Both Plain Pair";
+    begin
+        Initialize();
+        SeedTwoHosts('all', 2);
+        P.OpenEdit();
+        ObserveResult('last', Format(P.Quiet.Last()));
+        P.Quiet.Descr.SetValue('typed');
+        ObserveResult('type', '');
+        ObserveResult('next', Format(P.Quiet.Next()));
+        Observer.Observe('stored-before-close', QuietStored());
+        P.Close();
+        ObserveResult('close', '');
+        Observer.Observe('stored', StoredRows());
+        Observer.Expect('last', 'Yes');
+        Observer.Expect('log-last', 'V(H1) NEW(H1 0) AGCR(H1 0) Q.AGCR(H1 10000) Q.AGCR(H1 20000)');
+        Observer.Expect('log-type', '');
+        Observer.Expect('next', 'No');
+        Observer.Expect('log-next', '');
+        Observer.Expect('stored-before-close', 'quiet 1;quiet 2;');
+        Observer.Expect('log-close', '');
+        Observer.Expect('stored', 'H1:n1:K1;H2:n1:K1;quiet 1;typed;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Document_PlainPart_PlainPartAfter_Empty()
+    // CLAIM: the failed part sets neither AutoSplitKey nor DelayedInsert, the other part neither: its blank line runs twice.
+    var
+        P: TestPage "PGF Docu Plain Plain Pair";
+    begin
+        Initialize();
+        SeedTwoHosts('all', 0);
+        P.OpenEdit();
+        ObserveResult('open', '');
+        ObserveResult('last', Format(P.Quiet.Last()));
+        ObserveResult('last failed', Format(P.Lines.Last()));
+        P.RefreshPage.Invoke();
+        ObserveResult('refresh', '');
+        P.Close();
+        ObserveResult('close', '');
+        Observer.Observe('stored', StoredRows());
+        Observer.Expect('log-open', 'V(H1) NEW(H1 0) AGCR(H1 0) Q.NEW(H1 0) Q.AGCR(H1 0) Q.NEW(H1 0) Q.AGCR(H1 0)');
+        Observer.Expect('last', 'No');
+        Observer.Expect('log-last', '');
+        Observer.Expect('last failed', 'No');
+        Observer.Expect('log-last failed', '');
+        Observer.Expect('log-refresh', '');
+        Observer.Expect('log-close', '');
+        Observer.Expect('stored', 'H1:n1:K1;H2:n1:K1;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Document_PlainPart_PlainPartAfter_Rows_TypeNextOnLastRow()
+    // CLAIM: the failed part sets neither AutoSplitKey nor DelayedInsert, the other part neither: that part has no new line.
+    var
+        P: TestPage "PGF Docu Plain Plain Pair";
+    begin
+        Initialize();
+        SeedTwoHosts('all', 2);
+        P.OpenEdit();
+        ObserveResult('last', Format(P.Quiet.Last()));
+        P.Quiet.Descr.SetValue('typed');
+        ObserveResult('type', '');
+        ObserveResult('next', Format(P.Quiet.Next()));
+        Observer.Observe('stored-before-close', QuietStored());
+        P.Close();
+        ObserveResult('close', '');
+        Observer.Observe('stored', StoredRows());
+        Observer.Expect('last', 'Yes');
+        Observer.Expect('log-last', 'V(H1) NEW(H1 0) AGCR(H1 0) Q.AGCR(H1 10000) Q.AGCR(H1 20000)');
+        Observer.Expect('log-type', '');
+        Observer.Expect('next', 'No');
+        Observer.Expect('log-next', '');
+        Observer.Expect('stored-before-close', 'quiet 1;quiet 2;');
+        Observer.Expect('log-close', '');
+        Observer.Expect('stored', 'H1:n1:K1;H2:n1:K1;quiet 1;typed;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Document_SplitPart_DelayedPartAfter_Empty()
+    // CLAIM: the failed part sets AutoSplitKey only, the other part DelayedInsert only: its blank line runs twice.
+    var
+        P: TestPage "PGF Docu Split Delayed Pair";
+    begin
+        Initialize();
+        SeedTwoHosts('all', 0);
+        P.OpenEdit();
+        ObserveResult('open', '');
+        ObserveResult('last', Format(P.Quiet.Last()));
+        ObserveResult('last failed', Format(P.Lines.Last()));
+        P.RefreshPage.Invoke();
+        ObserveResult('refresh', '');
+        P.Close();
+        ObserveResult('close', '');
+        Observer.Observe('stored', StoredRows());
+        Observer.Expect('log-open', 'V(H1) NEW(H1 0) AGCR(H1 0) Q.NEW(H1 0) Q.AGCR(H1 0) Q.NEW(H1 0) Q.AGCR(H1 0)');
+        Observer.Expect('last', 'No');
+        Observer.Expect('log-last', '');
+        Observer.Expect('last failed', 'No');
+        Observer.Expect('log-last failed', '');
+        Observer.Expect('log-refresh', '');
+        Observer.Expect('log-close', '');
+        Observer.Expect('stored', 'H1:n1:K1;H2:n1:K1;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Document_SplitPart_DelayedPartAfter_Rows_TypeNextOnLastRow()
+    // CLAIM: the failed part sets AutoSplitKey only, the other part DelayedInsert only: that part has no new line.
+    var
+        P: TestPage "PGF Docu Split Delayed Pair";
+    begin
+        Initialize();
+        SeedTwoHosts('all', 2);
+        P.OpenEdit();
+        ObserveResult('last', Format(P.Quiet.Last()));
+        P.Quiet.Descr.SetValue('typed');
+        ObserveResult('type', '');
+        ObserveResult('next', Format(P.Quiet.Next()));
+        Observer.Observe('stored-before-close', QuietStored());
+        P.Close();
+        ObserveResult('close', '');
+        Observer.Observe('stored', StoredRows());
+        Observer.Expect('last', 'Yes');
+        Observer.Expect('log-last', 'V(H1) NEW(H1 0) AGCR(H1 0) Q.AGCR(H1 10000) Q.AGCR(H1 20000)');
+        Observer.Expect('log-type', '');
+        Observer.Expect('next', 'No');
+        Observer.Expect('log-next', '');
+        Observer.Expect('stored-before-close', 'quiet 1;quiet 2;');
+        Observer.Expect('log-close', '');
+        Observer.Expect('stored', 'H1:n1:K1;H2:n1:K1;quiet 1;typed;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Document_BothPart_PlainPartAfter_Empty()
+    // CLAIM: the failed part sets AutoSplitKey and DelayedInsert, the other part neither: its blank line runs twice.
+    var
+        P: TestPage "PGF Docu Both Plain Pair";
+    begin
+        Initialize();
+        SeedTwoHosts('all', 0);
+        P.OpenEdit();
+        ObserveResult('open', '');
+        ObserveResult('last', Format(P.Quiet.Last()));
+        ObserveResult('last failed', Format(P.Lines.Last()));
+        P.RefreshPage.Invoke();
+        ObserveResult('refresh', '');
+        P.Close();
+        ObserveResult('close', '');
+        Observer.Observe('stored', StoredRows());
+        Observer.Expect('log-open', 'V(H1) NEW(H1 0) AGCR(H1 0) Q.NEW(H1 0) Q.AGCR(H1 0) Q.NEW(H1 0) Q.AGCR(H1 0)');
+        Observer.Expect('last', 'No');
+        Observer.Expect('log-last', '');
+        Observer.Expect('last failed', 'No');
+        Observer.Expect('log-last failed', '');
+        Observer.Expect('log-refresh', '');
+        Observer.Expect('log-close', '');
+        Observer.Expect('stored', 'H1:n1:K1;H2:n1:K1;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Document_BothPart_PlainPartAfter_Rows_TypeNextOnLastRow()
+    // CLAIM: the failed part sets AutoSplitKey and DelayedInsert, the other part neither: that part has no new line.
+    var
+        P: TestPage "PGF Docu Both Plain Pair";
+    begin
+        Initialize();
+        SeedTwoHosts('all', 2);
+        P.OpenEdit();
+        ObserveResult('last', Format(P.Quiet.Last()));
+        P.Quiet.Descr.SetValue('typed');
+        ObserveResult('type', '');
+        ObserveResult('next', Format(P.Quiet.Next()));
+        Observer.Observe('stored-before-close', QuietStored());
+        P.Close();
+        ObserveResult('close', '');
+        Observer.Observe('stored', StoredRows());
+        Observer.Expect('last', 'Yes');
+        Observer.Expect('log-last', 'V(H1) NEW(H1 0) AGCR(H1 0) Q.AGCR(H1 10000) Q.AGCR(H1 20000)');
+        Observer.Expect('log-type', '');
+        Observer.Expect('next', 'No');
+        Observer.Expect('log-next', '');
+        Observer.Expect('stored-before-close', 'quiet 1;quiet 2;');
+        Observer.Expect('log-close', '');
+        Observer.Expect('stored', 'H1:n1:K1;H2:n1:K1;quiet 1;typed;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Card_Factbox_OnAfterGetCurrRecord_Update()
+    // CLAIM: CurrPage.Update(false) of a FactBox part in its own OnAfterGetCurrRecord as the host opens.
+    var
+        P: TestPage "PGF Card AGCR Update Box";
+    begin
+        Initialize();
+        SeedTwoHosts('all', 0);
+        P.OpenEdit();
+        ObserveResult('open', '');
+        ObserveResult('last', Format(P.Lines.Last()));
+        P.RefreshPage.Invoke();
+        ObserveResult('refresh', '');
+        P.Close();
+        ObserveResult('close', '');
+        Observer.Observe('stored', StoredRows());
+        Observer.Expect('log-open', 'NEW(H1 0) AGCR(H1 0)');
+        Observer.Expect('last', 'No');
+        Observer.Expect('log-last', '');
+        Observer.Expect('log-refresh', 'NEW(H1 0) AGCR(H1 0)');
+        Observer.Expect('log-close', '');
+        Observer.Expect('stored', 'H1:n1:K1;H2:n1:K1;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Card_Factbox_OnAfterGetCurrRecord_UpdateSave()
+    // CLAIM: CurrPage.Update(true) of a FactBox part in its own OnAfterGetCurrRecord as the host opens.
+    var
+        P: TestPage "PGF Card AGCR UpdateSave Box";
+    begin
+        Initialize();
+        SeedTwoHosts('all', 0);
+        P.OpenEdit();
+        ObserveResult('open', '');
+        ObserveResult('last', Format(P.Lines.Last()));
+        P.RefreshPage.Invoke();
+        ObserveResult('refresh', '');
+        P.Close();
+        ObserveResult('close', '');
+        Observer.Observe('stored', StoredRows());
+        Observer.Expect('log-open', 'NEW(H1 0) AGCR(H1 0)');
+        Observer.Expect('last', 'No');
+        Observer.Expect('log-last', '');
+        Observer.Expect('log-refresh', 'NEW(H1 0) AGCR(H1 0)');
+        Observer.Expect('log-close', '');
+        Observer.Expect('stored', 'H1:n1:K1;H2:n1:K1;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Card_Factbox_OnAfterGetCurrRecord_SaveRecord()
+    // CLAIM: CurrPage.SaveRecord() of a FactBox part in its own OnAfterGetCurrRecord as the host opens.
+    var
+        P: TestPage "PGF Card AGCR SaveRecord Box";
+    begin
+        Initialize();
+        SeedTwoHosts('all', 0);
+        P.OpenEdit();
+        ObserveResult('open', '');
+        ObserveResult('last', Format(P.Lines.Last()));
+        P.RefreshPage.Invoke();
+        ObserveResult('refresh', '');
+        P.Close();
+        ObserveResult('close', '');
+        Observer.Observe('stored', StoredRows());
+        Observer.Expect('log-open', 'NEW(H1 0) AGCR(H1 0)');
+        Observer.Expect('last', 'No');
+        Observer.Expect('log-last', '');
+        Observer.Expect('log-refresh', 'NEW(H1 0) AGCR(H1 0)');
+        Observer.Expect('log-close', '');
+        Observer.Expect('stored', 'H1:n1:K1;H2:n1:K1;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Card_Factbox_OnNewRecord_Update()
+    // CLAIM: CurrPage.Update(false) of a FactBox part in its own OnNewRecord as the host opens.
+    var
+        P: TestPage "PGF Card NEW Update Box";
+    begin
+        Initialize();
+        SeedTwoHosts('all', 0);
+        P.OpenEdit();
+        ObserveResult('open', '');
+        ObserveResult('last', Format(P.Lines.Last()));
+        P.RefreshPage.Invoke();
+        ObserveResult('refresh', '');
+        P.Close();
+        ObserveResult('close', '');
+        Observer.Observe('stored', StoredRows());
+        Observer.Expect('log-open', 'NEW(H1 0) AGCR(H1 0)');
+        Observer.Expect('last', 'No');
+        Observer.Expect('log-last', '');
+        Observer.Expect('log-refresh', 'NEW(H1 0) AGCR(H1 0)');
+        Observer.Expect('log-close', '');
+        Observer.Expect('stored', 'H1:n1:K1;H2:n1:K1;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Card_Factbox_OnNewRecord_UpdateSave()
+    // CLAIM: CurrPage.Update(true) of a FactBox part in its own OnNewRecord as the host opens.
+    var
+        P: TestPage "PGF Card NEW UpdateSave Box";
+    begin
+        Initialize();
+        SeedTwoHosts('all', 0);
+        P.OpenEdit();
+        ObserveResult('open', '');
+        ObserveResult('last', Format(P.Lines.Last()));
+        P.RefreshPage.Invoke();
+        ObserveResult('refresh', '');
+        P.Close();
+        ObserveResult('close', '');
+        Observer.Observe('stored', StoredRows());
+        Observer.Expect('log-open', 'NEW(H1 0) AGCR(H1 10000)');
+        Observer.Expect('last', 'No');
+        Observer.Expect('log-last', '');
+        Observer.Expect('log-refresh', 'AGCR(H1 10000)');
+        Observer.Expect('log-close', '');
+        Observer.Expect('stored', 'H1:n1:K1;H2:n1:K1;H1 10000:;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Card_Factbox_OnNewRecord_SaveRecord()
+    // CLAIM: CurrPage.SaveRecord() of a FactBox part in its own OnNewRecord as the host opens.
+    var
+        P: TestPage "PGF Card NEW SaveRecord Box";
+    begin
+        Initialize();
+        SeedTwoHosts('all', 0);
+        P.OpenEdit();
+        ObserveResult('open', '');
+        ObserveResult('last', Format(P.Lines.Last()));
+        P.RefreshPage.Invoke();
+        ObserveResult('refresh', '');
+        P.Close();
+        ObserveResult('close', '');
+        Observer.Observe('stored', StoredRows());
+        Observer.Expect('log-open', 'NEW(H1 0) AGCR(H1 10000)');
+        Observer.Expect('last', 'No');
+        Observer.Expect('log-last', '');
+        Observer.Expect('log-refresh', 'AGCR(H1 10000)');
+        Observer.Expect('log-close', '');
+        Observer.Expect('stored', 'H1:n1:K1;H2:n1:K1;H1 10000:;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Document_Factbox_OnAfterGetCurrRecord_Update()
+    // CLAIM: CurrPage.Update(false) of a FactBox part in its own OnAfterGetCurrRecord as the host opens.
+    var
+        P: TestPage "PGF Docu AGCR Update Box";
+    begin
+        Initialize();
+        SeedTwoHosts('all', 0);
+        P.OpenEdit();
+        ObserveResult('open', '');
+        ObserveResult('last', Format(P.Lines.Last()));
+        P.RefreshPage.Invoke();
+        ObserveResult('refresh', '');
+        P.Close();
+        ObserveResult('close', '');
+        Observer.Observe('stored', StoredRows());
+        Observer.Expect('log-open', 'NEW(H1 0) AGCR(H1 0)');
+        Observer.Expect('last', 'No');
+        Observer.Expect('log-last', '');
+        Observer.Expect('log-refresh', 'NEW(H1 0) AGCR(H1 0)');
+        Observer.Expect('log-close', '');
+        Observer.Expect('stored', 'H1:n1:K1;H2:n1:K1;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Document_Factbox_OnAfterGetCurrRecord_UpdateSave()
+    // CLAIM: CurrPage.Update(true) of a FactBox part in its own OnAfterGetCurrRecord as the host opens.
+    var
+        P: TestPage "PGF Docu AGCR UpdateSave Box";
+    begin
+        Initialize();
+        SeedTwoHosts('all', 0);
+        P.OpenEdit();
+        ObserveResult('open', '');
+        ObserveResult('last', Format(P.Lines.Last()));
+        P.RefreshPage.Invoke();
+        ObserveResult('refresh', '');
+        P.Close();
+        ObserveResult('close', '');
+        Observer.Observe('stored', StoredRows());
+        Observer.Expect('log-open', 'NEW(H1 0) AGCR(H1 0)');
+        Observer.Expect('last', 'No');
+        Observer.Expect('log-last', '');
+        Observer.Expect('log-refresh', 'NEW(H1 0) AGCR(H1 0)');
+        Observer.Expect('log-close', '');
+        Observer.Expect('stored', 'H1:n1:K1;H2:n1:K1;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Document_Factbox_OnAfterGetCurrRecord_SaveRecord()
+    // CLAIM: CurrPage.SaveRecord() of a FactBox part in its own OnAfterGetCurrRecord as the host opens.
+    var
+        P: TestPage "PGF Docu AGCR SaveRecord Box";
+    begin
+        Initialize();
+        SeedTwoHosts('all', 0);
+        P.OpenEdit();
+        ObserveResult('open', '');
+        ObserveResult('last', Format(P.Lines.Last()));
+        P.RefreshPage.Invoke();
+        ObserveResult('refresh', '');
+        P.Close();
+        ObserveResult('close', '');
+        Observer.Observe('stored', StoredRows());
+        Observer.Expect('log-open', 'NEW(H1 0) AGCR(H1 0)');
+        Observer.Expect('last', 'No');
+        Observer.Expect('log-last', '');
+        Observer.Expect('log-refresh', 'NEW(H1 0) AGCR(H1 0)');
+        Observer.Expect('log-close', '');
+        Observer.Expect('stored', 'H1:n1:K1;H2:n1:K1;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Document_Factbox_OnNewRecord_Update()
+    // CLAIM: CurrPage.Update(false) of a FactBox part in its own OnNewRecord as the host opens.
+    var
+        P: TestPage "PGF Docu NEW Update Box";
+    begin
+        Initialize();
+        SeedTwoHosts('all', 0);
+        P.OpenEdit();
+        ObserveResult('open', '');
+        ObserveResult('last', Format(P.Lines.Last()));
+        P.RefreshPage.Invoke();
+        ObserveResult('refresh', '');
+        P.Close();
+        ObserveResult('close', '');
+        Observer.Observe('stored', StoredRows());
+        Observer.Expect('log-open', 'NEW(H1 0) AGCR(H1 0)');
+        Observer.Expect('last', 'No');
+        Observer.Expect('log-last', '');
+        Observer.Expect('log-refresh', 'NEW(H1 0) AGCR(H1 0)');
+        Observer.Expect('log-close', '');
+        Observer.Expect('stored', 'H1:n1:K1;H2:n1:K1;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Document_Factbox_OnNewRecord_UpdateSave()
+    // CLAIM: CurrPage.Update(true) of a FactBox part in its own OnNewRecord as the host opens.
+    var
+        P: TestPage "PGF Docu NEW UpdateSave Box";
+    begin
+        Initialize();
+        SeedTwoHosts('all', 0);
+        P.OpenEdit();
+        ObserveResult('open', '');
+        ObserveResult('last', Format(P.Lines.Last()));
+        P.RefreshPage.Invoke();
+        ObserveResult('refresh', '');
+        P.Close();
+        ObserveResult('close', '');
+        Observer.Observe('stored', StoredRows());
+        Observer.Expect('log-open', 'NEW(H1 0) AGCR(H1 10000)');
+        Observer.Expect('last', 'No');
+        Observer.Expect('log-last', '');
+        Observer.Expect('log-refresh', 'AGCR(H1 10000)');
+        Observer.Expect('log-close', '');
+        Observer.Expect('stored', 'H1:n1:K1;H2:n1:K1;H1 10000:;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Document_Factbox_OnNewRecord_SaveRecord()
+    // CLAIM: CurrPage.SaveRecord() of a FactBox part in its own OnNewRecord as the host opens.
+    var
+        P: TestPage "PGF Docu NEW SaveRecord Box";
+    begin
+        Initialize();
+        SeedTwoHosts('all', 0);
+        P.OpenEdit();
+        ObserveResult('open', '');
+        ObserveResult('last', Format(P.Lines.Last()));
+        P.RefreshPage.Invoke();
+        ObserveResult('refresh', '');
+        P.Close();
+        ObserveResult('close', '');
+        Observer.Observe('stored', StoredRows());
+        Observer.Expect('log-open', 'NEW(H1 0) AGCR(H1 10000)');
+        Observer.Expect('last', 'No');
+        Observer.Expect('log-last', '');
+        Observer.Expect('log-refresh', 'AGCR(H1 10000)');
+        Observer.Expect('log-close', '');
+        Observer.Expect('stored', 'H1:n1:K1;H2:n1:K1;H1 10000:;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Card_LinkFieldOutsideKey_KeyValueRefused()
+    // CLAIM: a link field outside the primary key puts no value on the blank line and validates none, whatever its field number.
+    var
+        P: TestPage "PGF Card Low Kind";
+    begin
+        Initialize();
+        SeedTwoHosts('H1', 0);
+        P.OpenEdit();
+        ObserveResult('open', '');
+        ObserveResult('last', Format(P.Lines.Last()));
+        P.Close();
+        ObserveResult('close', '');
+        Observer.Observe('stored', StoredRows());
+        Observer.Expect('log-open', 'V( H1) NEW(H1 0) AGCR(H1 0)');
+        Observer.Expect('last', 'No');
+        Observer.Expect('log-last', '');
+        Observer.Expect('log-close', '');
+        Observer.Expect('stored', 'H1:n1:K1;H2:n1:K1;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Card_LinkFieldOutsideKey_OtherValueRefused()
+    // CLAIM: a link field outside the primary key puts no value on the blank line and validates none, whatever its field number.
+    var
+        P: TestPage "PGF Card Low Kind";
+    begin
+        Initialize();
+        SeedTwoHosts('K1', 0);
+        P.OpenEdit();
+        ObserveResult('open', '');
+        ObserveResult('last', Format(P.Lines.Last()));
+        P.Close();
+        ObserveResult('close', '');
+        Observer.Observe('stored', StoredRows());
+        Observer.Expect('log-open', 'V( H1) NEW(H1 0) AGCR(H1 0) NEW(H1 0) AGCR(H1 0) V( H1) NEW(H1 0) AGCR(H1 0)');
+        Observer.Expect('last', 'No');
+        Observer.Expect('log-last', 'V( H1) NEW(H1 0) AGCR(H1 0) V( H1) NEW(H1 0) AGCR(H1 0)');
+        Observer.Expect('log-close', '');
+        Observer.Expect('stored', 'H1:n1:K1;H2:n1:K1;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Document_LinkFieldOutsideKey_KeyValueRefused()
+    // CLAIM: a link field outside the primary key puts no value on the blank line and validates none, whatever its field number.
+    var
+        P: TestPage "PGF Document Low Kind";
+    begin
+        Initialize();
+        SeedTwoHosts('H1', 0);
+        P.OpenEdit();
+        ObserveResult('open', '');
+        ObserveResult('last', Format(P.Lines.Last()));
+        P.Close();
+        ObserveResult('close', '');
+        Observer.Observe('stored', StoredRows());
+        Observer.Expect('log-open', 'V( H1) NEW(H1 0) AGCR(H1 0)');
+        Observer.Expect('last', 'No');
+        Observer.Expect('log-last', '');
+        Observer.Expect('log-close', '');
+        Observer.Expect('stored', 'H1:n1:K1;H2:n1:K1;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Document_LinkFieldOutsideKey_OtherValueRefused()
+    // CLAIM: a link field outside the primary key puts no value on the blank line and validates none, whatever its field number.
+    var
+        P: TestPage "PGF Document Low Kind";
+    begin
+        Initialize();
+        SeedTwoHosts('K1', 0);
+        P.OpenEdit();
+        ObserveResult('open', '');
+        ObserveResult('last', Format(P.Lines.Last()));
+        P.Close();
+        ObserveResult('close', '');
+        Observer.Observe('stored', StoredRows());
+        Observer.Expect('log-open', 'V( H1) NEW(H1 0) AGCR(H1 0) NEW(H1 0) AGCR(H1 0) V( H1) NEW(H1 0) AGCR(H1 0)');
+        Observer.Expect('last', 'No');
+        Observer.Expect('log-last', 'V( H1) NEW(H1 0) AGCR(H1 0) V( H1) NEW(H1 0) AGCR(H1 0)');
+        Observer.Expect('log-close', '');
+        Observer.Expect('stored', 'H1:n1:K1;H2:n1:K1;');
+        Observer.Verify();
+    end;
 }
 
 table 56701 "PGF Host Row"
@@ -15256,6 +16596,2011 @@ page 56766 "PGF Document Kind Factbox"
                 begin
                     Rec.Note := 'code';
                     CurrPage.SaveRecord();
+                end;
+            }
+        }
+    }
+}
+
+page 56230 "PGF Link Plain Part"
+{
+    PageType = ListPart;
+    SourceTable = "PGF Link Row";
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Rows)
+            {
+                field(Descr; Rec.Descr) { ApplicationArea = All; }
+            }
+        }
+    }
+
+    trigger OnOpenPage()
+    begin
+        OpenedInTest := Log.CurrentTest();
+    end;
+
+    trigger OnNewRecord(BelowxRec: Boolean)
+    begin
+        Log.AddFrom(OpenedInTest, 'NEW(' + Rec."Head Code" + ' ' + Format(Rec."Line No.") + ')');
+    end;
+
+    trigger OnAfterGetCurrRecord()
+    begin
+        Log.AddFrom(OpenedInTest, 'AGCR(' + Rec."Head Code" + ' ' + Format(Rec."Line No.") + ')');
+    end;
+
+    var
+        Log: Codeunit "PGF Link Log";
+        OpenedInTest: Integer;
+}
+
+page 56231 "PGF Relation Plain Part"
+{
+    PageType = ListPart;
+    SourceTable = "PGF Relation Row";
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Rows)
+            {
+                field(Descr; Rec.Descr) { ApplicationArea = All; }
+            }
+        }
+    }
+
+    trigger OnOpenPage()
+    begin
+        OpenedInTest := Log.CurrentTest();
+    end;
+
+    trigger OnNewRecord(BelowxRec: Boolean)
+    begin
+        Log.AddFrom(OpenedInTest, 'NEW(' + Rec."Head Code" + ' ' + Format(Rec."Line No.") + ')');
+    end;
+
+    trigger OnAfterGetCurrRecord()
+    begin
+        Log.AddFrom(OpenedInTest, 'AGCR(' + Rec."Head Code" + ' ' + Format(Rec."Line No.") + ')');
+    end;
+
+    var
+        Log: Codeunit "PGF Link Log";
+        OpenedInTest: Integer;
+}
+
+page 56232 "PGF Link Split Part"
+{
+    PageType = ListPart;
+    SourceTable = "PGF Link Row";
+    AutoSplitKey = true;
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Rows)
+            {
+                field(Descr; Rec.Descr) { ApplicationArea = All; }
+            }
+        }
+    }
+
+    trigger OnOpenPage()
+    begin
+        OpenedInTest := Log.CurrentTest();
+    end;
+
+    trigger OnNewRecord(BelowxRec: Boolean)
+    begin
+        Log.AddFrom(OpenedInTest, 'NEW(' + Rec."Head Code" + ' ' + Format(Rec."Line No.") + ')');
+    end;
+
+    trigger OnAfterGetCurrRecord()
+    begin
+        Log.AddFrom(OpenedInTest, 'AGCR(' + Rec."Head Code" + ' ' + Format(Rec."Line No.") + ')');
+    end;
+
+    var
+        Log: Codeunit "PGF Link Log";
+        OpenedInTest: Integer;
+}
+
+page 56233 "PGF Relation Split Part"
+{
+    PageType = ListPart;
+    SourceTable = "PGF Relation Row";
+    AutoSplitKey = true;
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Rows)
+            {
+                field(Descr; Rec.Descr) { ApplicationArea = All; }
+            }
+        }
+    }
+
+    trigger OnOpenPage()
+    begin
+        OpenedInTest := Log.CurrentTest();
+    end;
+
+    trigger OnNewRecord(BelowxRec: Boolean)
+    begin
+        Log.AddFrom(OpenedInTest, 'NEW(' + Rec."Head Code" + ' ' + Format(Rec."Line No.") + ')');
+    end;
+
+    trigger OnAfterGetCurrRecord()
+    begin
+        Log.AddFrom(OpenedInTest, 'AGCR(' + Rec."Head Code" + ' ' + Format(Rec."Line No.") + ')');
+    end;
+
+    var
+        Log: Codeunit "PGF Link Log";
+        OpenedInTest: Integer;
+}
+
+page 56234 "PGF Link Delayed Part"
+{
+    PageType = ListPart;
+    SourceTable = "PGF Link Row";
+    DelayedInsert = true;
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Rows)
+            {
+                field(Descr; Rec.Descr) { ApplicationArea = All; }
+            }
+        }
+    }
+
+    trigger OnOpenPage()
+    begin
+        OpenedInTest := Log.CurrentTest();
+    end;
+
+    trigger OnNewRecord(BelowxRec: Boolean)
+    begin
+        Log.AddFrom(OpenedInTest, 'NEW(' + Rec."Head Code" + ' ' + Format(Rec."Line No.") + ')');
+    end;
+
+    trigger OnAfterGetCurrRecord()
+    begin
+        Log.AddFrom(OpenedInTest, 'AGCR(' + Rec."Head Code" + ' ' + Format(Rec."Line No.") + ')');
+    end;
+
+    var
+        Log: Codeunit "PGF Link Log";
+        OpenedInTest: Integer;
+}
+
+page 56235 "PGF Relation Delayed Part"
+{
+    PageType = ListPart;
+    SourceTable = "PGF Relation Row";
+    DelayedInsert = true;
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Rows)
+            {
+                field(Descr; Rec.Descr) { ApplicationArea = All; }
+            }
+        }
+    }
+
+    trigger OnOpenPage()
+    begin
+        OpenedInTest := Log.CurrentTest();
+    end;
+
+    trigger OnNewRecord(BelowxRec: Boolean)
+    begin
+        Log.AddFrom(OpenedInTest, 'NEW(' + Rec."Head Code" + ' ' + Format(Rec."Line No.") + ')');
+    end;
+
+    trigger OnAfterGetCurrRecord()
+    begin
+        Log.AddFrom(OpenedInTest, 'AGCR(' + Rec."Head Code" + ' ' + Format(Rec."Line No.") + ')');
+    end;
+
+    var
+        Log: Codeunit "PGF Link Log";
+        OpenedInTest: Integer;
+}
+
+page 56236 "PGF Card Plain Box"
+{
+    PageType = Card;
+    SourceTable = "PGF Host Row";
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            field("Code"; Rec."Code") { ApplicationArea = All; }
+            field(Note; Rec.Note) { ApplicationArea = All; }
+            field(Kind; Rec.Kind) { ApplicationArea = All; }
+        }
+        area(FactBoxes)
+        {
+            part(Lines; "PGF Link Plain Part")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Head Code" = field("Code");
+                UpdatePropagation = Both;
+            }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(RefreshPage)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    CurrPage.Update(false);
+                end;
+            }
+        }
+    }
+}
+
+page 56237 "PGF Card Plain Rel"
+{
+    PageType = Card;
+    SourceTable = "PGF Host Row";
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            field("Code"; Rec."Code") { ApplicationArea = All; }
+            field(Note; Rec.Note) { ApplicationArea = All; }
+            field(Kind; Rec.Kind) { ApplicationArea = All; }
+            part(Lines; "PGF Relation Plain Part")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Head Code" = field("Code");
+                UpdatePropagation = Both;
+            }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(RefreshPage)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    CurrPage.Update(false);
+                end;
+            }
+        }
+    }
+}
+
+page 56238 "PGF Card Split Box"
+{
+    PageType = Card;
+    SourceTable = "PGF Host Row";
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            field("Code"; Rec."Code") { ApplicationArea = All; }
+            field(Note; Rec.Note) { ApplicationArea = All; }
+            field(Kind; Rec.Kind) { ApplicationArea = All; }
+        }
+        area(FactBoxes)
+        {
+            part(Lines; "PGF Link Split Part")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Head Code" = field("Code");
+                UpdatePropagation = Both;
+            }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(RefreshPage)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    CurrPage.Update(false);
+                end;
+            }
+        }
+    }
+}
+
+page 56239 "PGF Card Split Rel"
+{
+    PageType = Card;
+    SourceTable = "PGF Host Row";
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            field("Code"; Rec."Code") { ApplicationArea = All; }
+            field(Note; Rec.Note) { ApplicationArea = All; }
+            field(Kind; Rec.Kind) { ApplicationArea = All; }
+            part(Lines; "PGF Relation Split Part")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Head Code" = field("Code");
+                UpdatePropagation = Both;
+            }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(RefreshPage)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    CurrPage.Update(false);
+                end;
+            }
+        }
+    }
+}
+
+page 56240 "PGF Card Delayed Box"
+{
+    PageType = Card;
+    SourceTable = "PGF Host Row";
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            field("Code"; Rec."Code") { ApplicationArea = All; }
+            field(Note; Rec.Note) { ApplicationArea = All; }
+            field(Kind; Rec.Kind) { ApplicationArea = All; }
+        }
+        area(FactBoxes)
+        {
+            part(Lines; "PGF Link Delayed Part")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Head Code" = field("Code");
+                UpdatePropagation = Both;
+            }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(RefreshPage)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    CurrPage.Update(false);
+                end;
+            }
+        }
+    }
+}
+
+page 56241 "PGF Card Delayed Rel"
+{
+    PageType = Card;
+    SourceTable = "PGF Host Row";
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            field("Code"; Rec."Code") { ApplicationArea = All; }
+            field(Note; Rec.Note) { ApplicationArea = All; }
+            field(Kind; Rec.Kind) { ApplicationArea = All; }
+            part(Lines; "PGF Relation Delayed Part")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Head Code" = field("Code");
+                UpdatePropagation = Both;
+            }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(RefreshPage)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    CurrPage.Update(false);
+                end;
+            }
+        }
+    }
+}
+
+page 56242 "PGF Document Plain Box"
+{
+    PageType = Document;
+    SourceTable = "PGF Host Row";
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            field("Code"; Rec."Code") { ApplicationArea = All; }
+            field(Note; Rec.Note) { ApplicationArea = All; }
+            field(Kind; Rec.Kind) { ApplicationArea = All; }
+        }
+        area(FactBoxes)
+        {
+            part(Lines; "PGF Link Plain Part")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Head Code" = field("Code");
+                UpdatePropagation = Both;
+            }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(RefreshPage)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    CurrPage.Update(false);
+                end;
+            }
+        }
+    }
+}
+
+page 56243 "PGF Document Plain Rel"
+{
+    PageType = Document;
+    SourceTable = "PGF Host Row";
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            field("Code"; Rec."Code") { ApplicationArea = All; }
+            field(Note; Rec.Note) { ApplicationArea = All; }
+            field(Kind; Rec.Kind) { ApplicationArea = All; }
+            part(Lines; "PGF Relation Plain Part")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Head Code" = field("Code");
+                UpdatePropagation = Both;
+            }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(RefreshPage)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    CurrPage.Update(false);
+                end;
+            }
+        }
+    }
+}
+
+page 56244 "PGF Document Split Box"
+{
+    PageType = Document;
+    SourceTable = "PGF Host Row";
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            field("Code"; Rec."Code") { ApplicationArea = All; }
+            field(Note; Rec.Note) { ApplicationArea = All; }
+            field(Kind; Rec.Kind) { ApplicationArea = All; }
+        }
+        area(FactBoxes)
+        {
+            part(Lines; "PGF Link Split Part")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Head Code" = field("Code");
+                UpdatePropagation = Both;
+            }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(RefreshPage)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    CurrPage.Update(false);
+                end;
+            }
+        }
+    }
+}
+
+page 56245 "PGF Document Split Rel"
+{
+    PageType = Document;
+    SourceTable = "PGF Host Row";
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            field("Code"; Rec."Code") { ApplicationArea = All; }
+            field(Note; Rec.Note) { ApplicationArea = All; }
+            field(Kind; Rec.Kind) { ApplicationArea = All; }
+            part(Lines; "PGF Relation Split Part")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Head Code" = field("Code");
+                UpdatePropagation = Both;
+            }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(RefreshPage)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    CurrPage.Update(false);
+                end;
+            }
+        }
+    }
+}
+
+page 56246 "PGF Document Delayed Box"
+{
+    PageType = Document;
+    SourceTable = "PGF Host Row";
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            field("Code"; Rec."Code") { ApplicationArea = All; }
+            field(Note; Rec.Note) { ApplicationArea = All; }
+            field(Kind; Rec.Kind) { ApplicationArea = All; }
+        }
+        area(FactBoxes)
+        {
+            part(Lines; "PGF Link Delayed Part")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Head Code" = field("Code");
+                UpdatePropagation = Both;
+            }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(RefreshPage)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    CurrPage.Update(false);
+                end;
+            }
+        }
+    }
+}
+
+page 56247 "PGF Document Delayed Rel"
+{
+    PageType = Document;
+    SourceTable = "PGF Host Row";
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            field("Code"; Rec."Code") { ApplicationArea = All; }
+            field(Note; Rec.Note) { ApplicationArea = All; }
+            field(Kind; Rec.Kind) { ApplicationArea = All; }
+            part(Lines; "PGF Relation Delayed Part")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Head Code" = field("Code");
+                UpdatePropagation = Both;
+            }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(RefreshPage)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    CurrPage.Update(false);
+                end;
+            }
+        }
+    }
+}
+
+page 56248 "PGF Quiet Plain Part"
+{
+    PageType = ListPart;
+    SourceTable = "PGF Quiet Row";
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Rows)
+            {
+                field(Descr; Rec.Descr) { ApplicationArea = All; }
+            }
+        }
+    }
+
+    trigger OnOpenPage()
+    begin
+        OpenedInTest := Log.CurrentTest();
+    end;
+
+    trigger OnNewRecord(BelowxRec: Boolean)
+    begin
+        Log.AddFrom(OpenedInTest, 'Q.NEW(' + Rec."Head Code" + ' ' + Format(Rec."Line No.") + ')');
+    end;
+
+    trigger OnAfterGetCurrRecord()
+    begin
+        Log.AddFrom(OpenedInTest, 'Q.AGCR(' + Rec."Head Code" + ' ' + Format(Rec."Line No.") + ')');
+    end;
+
+    var
+        Log: Codeunit "PGF Link Log";
+        OpenedInTest: Integer;
+}
+
+page 56249 "PGF Quiet Delayed Part"
+{
+    PageType = ListPart;
+    SourceTable = "PGF Quiet Row";
+    DelayedInsert = true;
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Rows)
+            {
+                field(Descr; Rec.Descr) { ApplicationArea = All; }
+            }
+        }
+    }
+
+    trigger OnOpenPage()
+    begin
+        OpenedInTest := Log.CurrentTest();
+    end;
+
+    trigger OnNewRecord(BelowxRec: Boolean)
+    begin
+        Log.AddFrom(OpenedInTest, 'Q.NEW(' + Rec."Head Code" + ' ' + Format(Rec."Line No.") + ')');
+    end;
+
+    trigger OnAfterGetCurrRecord()
+    begin
+        Log.AddFrom(OpenedInTest, 'Q.AGCR(' + Rec."Head Code" + ' ' + Format(Rec."Line No.") + ')');
+    end;
+
+    var
+        Log: Codeunit "PGF Link Log";
+        OpenedInTest: Integer;
+}
+
+page 56250 "PGF Card Plain Plain Pair"
+{
+    PageType = Card;
+    SourceTable = "PGF Host Row";
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            field("Code"; Rec."Code") { ApplicationArea = All; }
+            field(Note; Rec.Note) { ApplicationArea = All; }
+            field(Kind; Rec.Kind) { ApplicationArea = All; }
+            part(Lines; "PGF Link Plain Part")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Head Code" = field("Code");
+                UpdatePropagation = Both;
+            }
+            part(Quiet; "PGF Quiet Plain Part")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Head Code" = field("Code");
+                UpdatePropagation = Both;
+            }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(RefreshPage)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    CurrPage.Update(false);
+                end;
+            }
+        }
+    }
+}
+
+page 56251 "PGF Card Split Delayed Pair"
+{
+    PageType = Card;
+    SourceTable = "PGF Host Row";
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            field("Code"; Rec."Code") { ApplicationArea = All; }
+            field(Note; Rec.Note) { ApplicationArea = All; }
+            field(Kind; Rec.Kind) { ApplicationArea = All; }
+            part(Lines; "PGF Link Split Part")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Head Code" = field("Code");
+                UpdatePropagation = Both;
+            }
+            part(Quiet; "PGF Quiet Delayed Part")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Head Code" = field("Code");
+                UpdatePropagation = Both;
+            }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(RefreshPage)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    CurrPage.Update(false);
+                end;
+            }
+        }
+    }
+}
+
+page 56252 "PGF Card Both Plain Pair"
+{
+    PageType = Card;
+    SourceTable = "PGF Host Row";
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            field("Code"; Rec."Code") { ApplicationArea = All; }
+            field(Note; Rec.Note) { ApplicationArea = All; }
+            field(Kind; Rec.Kind) { ApplicationArea = All; }
+            part(Lines; "PGF Link Part")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Head Code" = field("Code");
+                UpdatePropagation = Both;
+            }
+            part(Quiet; "PGF Quiet Plain Part")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Head Code" = field("Code");
+                UpdatePropagation = Both;
+            }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(RefreshPage)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    CurrPage.Update(false);
+                end;
+            }
+        }
+    }
+}
+
+page 56253 "PGF Docu Plain Plain Pair"
+{
+    PageType = Document;
+    SourceTable = "PGF Host Row";
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            field("Code"; Rec."Code") { ApplicationArea = All; }
+            field(Note; Rec.Note) { ApplicationArea = All; }
+            field(Kind; Rec.Kind) { ApplicationArea = All; }
+            part(Lines; "PGF Link Plain Part")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Head Code" = field("Code");
+                UpdatePropagation = Both;
+            }
+            part(Quiet; "PGF Quiet Plain Part")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Head Code" = field("Code");
+                UpdatePropagation = Both;
+            }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(RefreshPage)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    CurrPage.Update(false);
+                end;
+            }
+        }
+    }
+}
+
+page 56254 "PGF Docu Split Delayed Pair"
+{
+    PageType = Document;
+    SourceTable = "PGF Host Row";
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            field("Code"; Rec."Code") { ApplicationArea = All; }
+            field(Note; Rec.Note) { ApplicationArea = All; }
+            field(Kind; Rec.Kind) { ApplicationArea = All; }
+            part(Lines; "PGF Link Split Part")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Head Code" = field("Code");
+                UpdatePropagation = Both;
+            }
+            part(Quiet; "PGF Quiet Delayed Part")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Head Code" = field("Code");
+                UpdatePropagation = Both;
+            }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(RefreshPage)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    CurrPage.Update(false);
+                end;
+            }
+        }
+    }
+}
+
+page 56255 "PGF Docu Both Plain Pair"
+{
+    PageType = Document;
+    SourceTable = "PGF Host Row";
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            field("Code"; Rec."Code") { ApplicationArea = All; }
+            field(Note; Rec.Note) { ApplicationArea = All; }
+            field(Kind; Rec.Kind) { ApplicationArea = All; }
+            part(Lines; "PGF Link Part")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Head Code" = field("Code");
+                UpdatePropagation = Both;
+            }
+            part(Quiet; "PGF Quiet Plain Part")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Head Code" = field("Code");
+                UpdatePropagation = Both;
+            }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(RefreshPage)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    CurrPage.Update(false);
+                end;
+            }
+        }
+    }
+}
+
+page 56256 "PGF AGCR Update Part"
+{
+    PageType = ListPart;
+    SourceTable = "PGF Link Row";
+    AutoSplitKey = true;
+    DelayedInsert = true;
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Rows)
+            {
+                field(Descr; Rec.Descr) { ApplicationArea = All; }
+            }
+        }
+    }
+
+    trigger OnOpenPage()
+    begin
+        OpenedInTest := Log.CurrentTest();
+    end;
+
+    trigger OnNewRecord(BelowxRec: Boolean)
+    begin
+        Log.AddFrom(OpenedInTest, 'NEW(' + Rec."Head Code" + ' ' + Format(Rec."Line No.") + ')');
+    end;
+
+    trigger OnAfterGetCurrRecord()
+    begin
+        Log.AddFrom(OpenedInTest, 'AGCR(' + Rec."Head Code" + ' ' + Format(Rec."Line No.") + ')');
+        CurrPage.Update(false);
+    end;
+
+    var
+        Log: Codeunit "PGF Link Log";
+        OpenedInTest: Integer;
+}
+
+page 56257 "PGF AGCR UpdateSave Part"
+{
+    PageType = ListPart;
+    SourceTable = "PGF Link Row";
+    AutoSplitKey = true;
+    DelayedInsert = true;
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Rows)
+            {
+                field(Descr; Rec.Descr) { ApplicationArea = All; }
+            }
+        }
+    }
+
+    trigger OnOpenPage()
+    begin
+        OpenedInTest := Log.CurrentTest();
+    end;
+
+    trigger OnNewRecord(BelowxRec: Boolean)
+    begin
+        Log.AddFrom(OpenedInTest, 'NEW(' + Rec."Head Code" + ' ' + Format(Rec."Line No.") + ')');
+    end;
+
+    trigger OnAfterGetCurrRecord()
+    begin
+        Log.AddFrom(OpenedInTest, 'AGCR(' + Rec."Head Code" + ' ' + Format(Rec."Line No.") + ')');
+        CurrPage.Update(true);
+    end;
+
+    var
+        Log: Codeunit "PGF Link Log";
+        OpenedInTest: Integer;
+}
+
+page 56258 "PGF AGCR SaveRecord Part"
+{
+    PageType = ListPart;
+    SourceTable = "PGF Link Row";
+    AutoSplitKey = true;
+    DelayedInsert = true;
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Rows)
+            {
+                field(Descr; Rec.Descr) { ApplicationArea = All; }
+            }
+        }
+    }
+
+    trigger OnOpenPage()
+    begin
+        OpenedInTest := Log.CurrentTest();
+    end;
+
+    trigger OnNewRecord(BelowxRec: Boolean)
+    begin
+        Log.AddFrom(OpenedInTest, 'NEW(' + Rec."Head Code" + ' ' + Format(Rec."Line No.") + ')');
+    end;
+
+    trigger OnAfterGetCurrRecord()
+    begin
+        Log.AddFrom(OpenedInTest, 'AGCR(' + Rec."Head Code" + ' ' + Format(Rec."Line No.") + ')');
+        CurrPage.SaveRecord();
+    end;
+
+    var
+        Log: Codeunit "PGF Link Log";
+        OpenedInTest: Integer;
+}
+
+page 56259 "PGF NEW Update Part"
+{
+    PageType = ListPart;
+    SourceTable = "PGF Link Row";
+    AutoSplitKey = true;
+    DelayedInsert = true;
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Rows)
+            {
+                field(Descr; Rec.Descr) { ApplicationArea = All; }
+            }
+        }
+    }
+
+    trigger OnOpenPage()
+    begin
+        OpenedInTest := Log.CurrentTest();
+    end;
+
+    trigger OnNewRecord(BelowxRec: Boolean)
+    begin
+        Log.AddFrom(OpenedInTest, 'NEW(' + Rec."Head Code" + ' ' + Format(Rec."Line No.") + ')');
+        CurrPage.Update(false);
+    end;
+
+    trigger OnAfterGetCurrRecord()
+    begin
+        Log.AddFrom(OpenedInTest, 'AGCR(' + Rec."Head Code" + ' ' + Format(Rec."Line No.") + ')');
+    end;
+
+    var
+        Log: Codeunit "PGF Link Log";
+        OpenedInTest: Integer;
+}
+
+page 56260 "PGF NEW UpdateSave Part"
+{
+    PageType = ListPart;
+    SourceTable = "PGF Link Row";
+    AutoSplitKey = true;
+    DelayedInsert = true;
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Rows)
+            {
+                field(Descr; Rec.Descr) { ApplicationArea = All; }
+            }
+        }
+    }
+
+    trigger OnOpenPage()
+    begin
+        OpenedInTest := Log.CurrentTest();
+    end;
+
+    trigger OnNewRecord(BelowxRec: Boolean)
+    begin
+        Log.AddFrom(OpenedInTest, 'NEW(' + Rec."Head Code" + ' ' + Format(Rec."Line No.") + ')');
+        CurrPage.Update(true);
+    end;
+
+    trigger OnAfterGetCurrRecord()
+    begin
+        Log.AddFrom(OpenedInTest, 'AGCR(' + Rec."Head Code" + ' ' + Format(Rec."Line No.") + ')');
+    end;
+
+    var
+        Log: Codeunit "PGF Link Log";
+        OpenedInTest: Integer;
+}
+
+page 56261 "PGF NEW SaveRecord Part"
+{
+    PageType = ListPart;
+    SourceTable = "PGF Link Row";
+    AutoSplitKey = true;
+    DelayedInsert = true;
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Rows)
+            {
+                field(Descr; Rec.Descr) { ApplicationArea = All; }
+            }
+        }
+    }
+
+    trigger OnOpenPage()
+    begin
+        OpenedInTest := Log.CurrentTest();
+    end;
+
+    trigger OnNewRecord(BelowxRec: Boolean)
+    begin
+        Log.AddFrom(OpenedInTest, 'NEW(' + Rec."Head Code" + ' ' + Format(Rec."Line No.") + ')');
+        CurrPage.SaveRecord();
+    end;
+
+    trigger OnAfterGetCurrRecord()
+    begin
+        Log.AddFrom(OpenedInTest, 'AGCR(' + Rec."Head Code" + ' ' + Format(Rec."Line No.") + ')');
+    end;
+
+    var
+        Log: Codeunit "PGF Link Log";
+        OpenedInTest: Integer;
+}
+
+page 56262 "PGF Card AGCR Update Box"
+{
+    PageType = Card;
+    SourceTable = "PGF Host Row";
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            field("Code"; Rec."Code") { ApplicationArea = All; }
+            field(Note; Rec.Note) { ApplicationArea = All; }
+            field(Kind; Rec.Kind) { ApplicationArea = All; }
+        }
+        area(FactBoxes)
+        {
+            part(Lines; "PGF AGCR Update Part")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Head Code" = field("Code");
+                UpdatePropagation = Both;
+            }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(RefreshPage)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    CurrPage.Update(false);
+                end;
+            }
+        }
+    }
+}
+
+page 56263 "PGF Card AGCR UpdateSave Box"
+{
+    PageType = Card;
+    SourceTable = "PGF Host Row";
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            field("Code"; Rec."Code") { ApplicationArea = All; }
+            field(Note; Rec.Note) { ApplicationArea = All; }
+            field(Kind; Rec.Kind) { ApplicationArea = All; }
+        }
+        area(FactBoxes)
+        {
+            part(Lines; "PGF AGCR UpdateSave Part")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Head Code" = field("Code");
+                UpdatePropagation = Both;
+            }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(RefreshPage)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    CurrPage.Update(false);
+                end;
+            }
+        }
+    }
+}
+
+page 56264 "PGF Card AGCR SaveRecord Box"
+{
+    PageType = Card;
+    SourceTable = "PGF Host Row";
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            field("Code"; Rec."Code") { ApplicationArea = All; }
+            field(Note; Rec.Note) { ApplicationArea = All; }
+            field(Kind; Rec.Kind) { ApplicationArea = All; }
+        }
+        area(FactBoxes)
+        {
+            part(Lines; "PGF AGCR SaveRecord Part")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Head Code" = field("Code");
+                UpdatePropagation = Both;
+            }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(RefreshPage)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    CurrPage.Update(false);
+                end;
+            }
+        }
+    }
+}
+
+page 56265 "PGF Card NEW Update Box"
+{
+    PageType = Card;
+    SourceTable = "PGF Host Row";
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            field("Code"; Rec."Code") { ApplicationArea = All; }
+            field(Note; Rec.Note) { ApplicationArea = All; }
+            field(Kind; Rec.Kind) { ApplicationArea = All; }
+        }
+        area(FactBoxes)
+        {
+            part(Lines; "PGF NEW Update Part")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Head Code" = field("Code");
+                UpdatePropagation = Both;
+            }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(RefreshPage)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    CurrPage.Update(false);
+                end;
+            }
+        }
+    }
+}
+
+page 56266 "PGF Card NEW UpdateSave Box"
+{
+    PageType = Card;
+    SourceTable = "PGF Host Row";
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            field("Code"; Rec."Code") { ApplicationArea = All; }
+            field(Note; Rec.Note) { ApplicationArea = All; }
+            field(Kind; Rec.Kind) { ApplicationArea = All; }
+        }
+        area(FactBoxes)
+        {
+            part(Lines; "PGF NEW UpdateSave Part")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Head Code" = field("Code");
+                UpdatePropagation = Both;
+            }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(RefreshPage)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    CurrPage.Update(false);
+                end;
+            }
+        }
+    }
+}
+
+page 56267 "PGF Card NEW SaveRecord Box"
+{
+    PageType = Card;
+    SourceTable = "PGF Host Row";
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            field("Code"; Rec."Code") { ApplicationArea = All; }
+            field(Note; Rec.Note) { ApplicationArea = All; }
+            field(Kind; Rec.Kind) { ApplicationArea = All; }
+        }
+        area(FactBoxes)
+        {
+            part(Lines; "PGF NEW SaveRecord Part")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Head Code" = field("Code");
+                UpdatePropagation = Both;
+            }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(RefreshPage)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    CurrPage.Update(false);
+                end;
+            }
+        }
+    }
+}
+
+page 56268 "PGF Docu AGCR Update Box"
+{
+    PageType = Document;
+    SourceTable = "PGF Host Row";
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            field("Code"; Rec."Code") { ApplicationArea = All; }
+            field(Note; Rec.Note) { ApplicationArea = All; }
+            field(Kind; Rec.Kind) { ApplicationArea = All; }
+        }
+        area(FactBoxes)
+        {
+            part(Lines; "PGF AGCR Update Part")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Head Code" = field("Code");
+                UpdatePropagation = Both;
+            }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(RefreshPage)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    CurrPage.Update(false);
+                end;
+            }
+        }
+    }
+}
+
+page 56269 "PGF Docu AGCR UpdateSave Box"
+{
+    PageType = Document;
+    SourceTable = "PGF Host Row";
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            field("Code"; Rec."Code") { ApplicationArea = All; }
+            field(Note; Rec.Note) { ApplicationArea = All; }
+            field(Kind; Rec.Kind) { ApplicationArea = All; }
+        }
+        area(FactBoxes)
+        {
+            part(Lines; "PGF AGCR UpdateSave Part")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Head Code" = field("Code");
+                UpdatePropagation = Both;
+            }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(RefreshPage)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    CurrPage.Update(false);
+                end;
+            }
+        }
+    }
+}
+
+page 56270 "PGF Docu AGCR SaveRecord Box"
+{
+    PageType = Document;
+    SourceTable = "PGF Host Row";
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            field("Code"; Rec."Code") { ApplicationArea = All; }
+            field(Note; Rec.Note) { ApplicationArea = All; }
+            field(Kind; Rec.Kind) { ApplicationArea = All; }
+        }
+        area(FactBoxes)
+        {
+            part(Lines; "PGF AGCR SaveRecord Part")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Head Code" = field("Code");
+                UpdatePropagation = Both;
+            }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(RefreshPage)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    CurrPage.Update(false);
+                end;
+            }
+        }
+    }
+}
+
+page 56271 "PGF Docu NEW Update Box"
+{
+    PageType = Document;
+    SourceTable = "PGF Host Row";
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            field("Code"; Rec."Code") { ApplicationArea = All; }
+            field(Note; Rec.Note) { ApplicationArea = All; }
+            field(Kind; Rec.Kind) { ApplicationArea = All; }
+        }
+        area(FactBoxes)
+        {
+            part(Lines; "PGF NEW Update Part")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Head Code" = field("Code");
+                UpdatePropagation = Both;
+            }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(RefreshPage)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    CurrPage.Update(false);
+                end;
+            }
+        }
+    }
+}
+
+page 56272 "PGF Docu NEW UpdateSave Box"
+{
+    PageType = Document;
+    SourceTable = "PGF Host Row";
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            field("Code"; Rec."Code") { ApplicationArea = All; }
+            field(Note; Rec.Note) { ApplicationArea = All; }
+            field(Kind; Rec.Kind) { ApplicationArea = All; }
+        }
+        area(FactBoxes)
+        {
+            part(Lines; "PGF NEW UpdateSave Part")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Head Code" = field("Code");
+                UpdatePropagation = Both;
+            }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(RefreshPage)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    CurrPage.Update(false);
+                end;
+            }
+        }
+    }
+}
+
+page 56273 "PGF Docu NEW SaveRecord Box"
+{
+    PageType = Document;
+    SourceTable = "PGF Host Row";
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            field("Code"; Rec."Code") { ApplicationArea = All; }
+            field(Note; Rec.Note) { ApplicationArea = All; }
+            field(Kind; Rec.Kind) { ApplicationArea = All; }
+        }
+        area(FactBoxes)
+        {
+            part(Lines; "PGF NEW SaveRecord Part")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Head Code" = field("Code");
+                UpdatePropagation = Both;
+            }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(RefreshPage)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    CurrPage.Update(false);
+                end;
+            }
+        }
+    }
+}
+
+table 56274 "PGF Low Kind Row"
+{
+    DataClassification = SystemMetadata;
+
+    fields
+    {
+        field(1; Kind; Code[10])
+        {
+            DataClassification = SystemMetadata;
+
+            trigger OnValidate()
+            var
+                Log: Codeunit "PGF Link Log";
+            begin
+                Log.Add('K(' + Kind + ')');
+                Log.RaiseFor(Kind);
+            end;
+        }
+        field(2; "Head Code"; Code[10])
+        {
+            DataClassification = SystemMetadata;
+
+            trigger OnValidate()
+            var
+                Log: Codeunit "PGF Link Log";
+            begin
+                Log.Add('V(' + Kind + ' ' + "Head Code" + ')');
+                Log.RaiseFor("Head Code");
+            end;
+        }
+        field(3; "Line No."; Integer) { DataClassification = SystemMetadata; }
+        field(4; Descr; Text[30]) { DataClassification = SystemMetadata; }
+    }
+
+    keys
+    {
+        key(PK; "Head Code", "Line No.") { Clustered = true; }
+    }
+}
+
+page 56275 "PGF Low Kind Part"
+{
+    PageType = ListPart;
+    SourceTable = "PGF Low Kind Row";
+    AutoSplitKey = true;
+    DelayedInsert = true;
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Rows)
+            {
+                field(Descr; Rec.Descr) { ApplicationArea = All; }
+            }
+        }
+    }
+
+    trigger OnOpenPage()
+    begin
+        OpenedInTest := Log.CurrentTest();
+    end;
+
+    trigger OnNewRecord(BelowxRec: Boolean)
+    begin
+        Log.AddFrom(OpenedInTest, 'NEW(' + Rec."Head Code" + ' ' + Format(Rec."Line No.") + ')');
+    end;
+
+    trigger OnAfterGetCurrRecord()
+    begin
+        Log.AddFrom(OpenedInTest, 'AGCR(' + Rec."Head Code" + ' ' + Format(Rec."Line No.") + ')');
+    end;
+
+    var
+        Log: Codeunit "PGF Link Log";
+        OpenedInTest: Integer;
+}
+
+page 56276 "PGF Card Low Kind"
+{
+    PageType = Card;
+    SourceTable = "PGF Host Row";
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            field("Code"; Rec."Code") { ApplicationArea = All; }
+            field(Note; Rec.Note) { ApplicationArea = All; }
+            field(Kind; Rec.Kind) { ApplicationArea = All; }
+            part(Lines; "PGF Low Kind Part")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Head Code" = field("Code"), Kind = field(Kind);
+                UpdatePropagation = Both;
+            }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(RefreshPage)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    CurrPage.Update(false);
+                end;
+            }
+        }
+    }
+}
+
+page 56277 "PGF Document Low Kind"
+{
+    PageType = Document;
+    SourceTable = "PGF Host Row";
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            field("Code"; Rec."Code") { ApplicationArea = All; }
+            field(Note; Rec.Note) { ApplicationArea = All; }
+            field(Kind; Rec.Kind) { ApplicationArea = All; }
+            part(Lines; "PGF Low Kind Part")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Head Code" = field("Code"), Kind = field(Kind);
+                UpdatePropagation = Both;
+            }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(RefreshPage)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    CurrPage.Update(false);
                 end;
             }
         }
