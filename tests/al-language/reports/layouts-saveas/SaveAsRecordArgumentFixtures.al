@@ -1,7 +1,7 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/report/report-saveas-method
 // Scope: in-scope
-// Fixtures used: table 80041 "RXD Row" and the layout files of RxdDeclFixtures.al; table 77380 "SAE Blob" of
-//   SaveAsTriggerErrors.al; the layout file _fixtures/layouts/SrlPlain.xlsx; codeunit 88054 "SXT Mode" of SaveAsOtherTableRecord.al. Used by test codeunit 88057.
+// Fixtures used: table 80041 "RXD Row" of RxdDeclFixtures.al; own copies (Sxt*) of its layout files and of _fixtures/layouts/SrlPlain.xlsx; table 77380 "SAE Blob" of
+//   SaveAsTriggerErrors.al; codeunit 88054 "SXT Mode" of SaveAsOtherTableRecord.al. Used by test codeunit 88057.
 // Facts: reports whose data items are over "RXD Row" (and Integer) but not over "SAE Blob". Each notes OnInitReport and OnPreReport in
 //   "SXT Mode". They differ in the layout they declare: Word and RDLC, RDLC only, Excel only, none (and processing-only), and one has a
 //   reportextension with a column, a data item over Integer and an OnPreReport.
@@ -11,8 +11,8 @@
 report 88100 "SXT Word Rpt"
 {
     UsageCategory = None;
-    WordLayout = './reports/html-email-body/RxdDeclWord.docx';
-    RDLCLayout = './reports/html-email-body/RxdDeclRdlc.rdl';
+    WordLayout = './reports/layouts-saveas/SxtWord.docx';
+    RDLCLayout = './reports/layouts-saveas/SxtWord.rdl';
     DefaultLayout = Word;
 
     dataset
@@ -54,7 +54,7 @@ report 88100 "SXT Word Rpt"
 report 88101 "SXT Rdlc Rpt"
 {
     UsageCategory = None;
-    RDLCLayout = './reports/html-email-body/RxdDeclRdlc.rdl';
+    RDLCLayout = './reports/layouts-saveas/SxtRdlc.rdl';
     DefaultLayout = RDLC;
 
     dataset
@@ -98,7 +98,7 @@ report 88102 "SXT Excel Rpt"
         layout(ExcelOnly)
         {
             Type = Excel;
-            LayoutFile = './_fixtures/layouts/SrlPlain.xlsx';
+            LayoutFile = './reports/layouts-saveas/SxtExcel.xlsx';
         }
     }
 
@@ -174,8 +174,8 @@ report 88104 "SXT Processing Rpt"
 report 88105 "SXT Extended Rpt"
 {
     UsageCategory = None;
-    WordLayout = './reports/html-email-body/RxdDeclWord.docx';
-    RDLCLayout = './reports/html-email-body/RxdDeclRdlc.rdl';
+    WordLayout = './reports/layouts-saveas/SxtExtended.docx';
+    RDLCLayout = './reports/layouts-saveas/SxtExtended.rdl';
     DefaultLayout = Word;
 
     dataset
