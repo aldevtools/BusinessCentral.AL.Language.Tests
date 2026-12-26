@@ -1187,6 +1187,7 @@ codeunit 97277 "LT NB Evaluate"
     [Test]
     procedure NB_BlankInto_LocalVariable_SpaceFirst()
     // CLAIM: Evaluate of a blank text into a local variable gives the member None when the first member None has the Caption ' ', with the result used or not.
+    // Control for the other targets, so the full row is repeated here: NB_Space_ENU_1033 pins the empty text, one blank and two blanks with the result used.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -1367,6 +1368,7 @@ codeunit 97277 "LT NB Evaluate"
     [Test]
     procedure NB_BlankInto_LocalVariable_EmptyFirst()
     // CLAIM: Evaluate of a blank text into a local variable gives the member None when the first member None has the Caption '', with the result used or not.
+    // Control for the other targets, so the full row is repeated here: NB_Empty_ENU_1033 pins the empty text, one blank and two blanks with the result used.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -1547,6 +1549,7 @@ codeunit 97277 "LT NB Evaluate"
     [Test]
     procedure NB_BlankInto_LocalVariable_SpaceMid()
     // CLAIM: Evaluate of a blank text into a local variable gives the member None when the middle member None has the Caption ' ', with the result used or not.
+    // Control for the other targets, so the full row is repeated here: "LT OBC Evaluate".OBC_Enum_SpaceMid pins the four texts with the result used, and the empty text with the result unused.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -1655,6 +1658,7 @@ codeunit 97277 "LT NB Evaluate"
     [Test]
     procedure NB_BlankInto_LocalRecordField_SpaceMid()
     // CLAIM: Evaluate of a blank text into a field of a local record gives the member None when the middle member None has the Caption ' ', with the result used or not.
+    // Control for the other targets, so the full row is repeated here: "LT OBC Evaluate More".OBC_More_EnumFieldSpaceMid pins the four texts with the result used, and the empty text with the result unused.
     var
         Observer: Codeunit "Probe Observer";
     begin
