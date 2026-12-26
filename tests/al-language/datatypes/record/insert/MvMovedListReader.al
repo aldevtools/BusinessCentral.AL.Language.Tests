@@ -191,10 +191,10 @@ codeunit 56908 "LT MVR List Reader"
         NavApp.GetModuleInfo(AppId, Info);
         AllObj.SetRange("App Package ID", Info.PackageId());
         AllObj.SetFilter("Object Type", '%1|%2', AllObj."Object Type"::TableData, AllObj."Object Type"::Table);
-        AllObj.SetFilter("Object ID", '56933..56939');
+        AllObj.SetFilter("Object ID", '56933|56934|56935|56936|56937|56938|56939');
         AllObjCap.SetRange("App Package ID", Info.PackageId());
         AllObjCap.SetFilter("Object Type", '%1|%2', AllObjCap."Object Type"::TableData, AllObjCap."Object Type"::Table);
-        AllObjCap.SetFilter("Object ID", '56933..56939');
+        AllObjCap.SetFilter("Object ID", '56933|56934|56935|56936|56937|56938|56939');
         Result := StrSubstNo('AllObj %1:', AllObj.Count());
         if AllObj.FindSet() then
             repeat
