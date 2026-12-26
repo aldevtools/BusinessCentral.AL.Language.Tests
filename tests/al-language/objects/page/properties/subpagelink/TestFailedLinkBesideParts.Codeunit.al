@@ -10971,7 +10971,7 @@ codeunit 56000 "PGF Failed Link Beside Tests"
 
     [Test]
     procedure Card_Factbox_LineInserted_NextSameLinkValue()
-    // CLAIM: a line added meanwhile shows only after a refresh, not as the host moves to a row with the same link value.
+    // CLAIM: a line added meanwhile shows after a refresh, not as the host moves to a row with the same link value (on BC 29.0 then too).
     var
         P: TestPage "PGF Card Kind Factbox";
     begin
@@ -10990,8 +10990,13 @@ codeunit 56000 "PGF Failed Link Beside Tests"
         Observer.Observe('stored', StoredRows());
         Observer.Expect('log-open', 'NEW(K1 0) AGCR(K1 0)');
         Observer.Expect('move', 'Yes');
+#if BC29PLUS // BC 29.0 (build 54011.55816) reads the part again when the host moves to a row with the same link value, and shows the new line.
+        Observer.Expect('log-move', 'AGCR(K1 10000) AGCR(K1 10000)');
+        Observer.Expect('last', 'Yes');
+#else
         Observer.Expect('log-move', '');
         Observer.Expect('last', 'No');
+#endif
         Observer.Expect('log-last', '');
         Observer.Expect('log-refresh', 'AGCR(K1 10000)');
         Observer.Expect('last again', 'Yes');
@@ -11003,7 +11008,7 @@ codeunit 56000 "PGF Failed Link Beside Tests"
 
     [Test]
     procedure Card_Factbox_LineInserted_GoToKeySameLinkValue()
-    // CLAIM: a line added meanwhile shows only after a refresh, not as the host moves to a row with the same link value.
+    // CLAIM: a line added meanwhile shows after a refresh, not as the host moves to a row with the same link value (on BC 29.0 then too).
     var
         P: TestPage "PGF Card Kind Factbox";
     begin
@@ -11022,8 +11027,13 @@ codeunit 56000 "PGF Failed Link Beside Tests"
         Observer.Observe('stored', StoredRows());
         Observer.Expect('log-open', 'NEW(K1 0) AGCR(K1 0)');
         Observer.Expect('move', 'Yes');
+#if BC29PLUS // BC 29.0 (build 54011.55816) reads the part again when the host moves to a row with the same link value, and shows the new line.
+        Observer.Expect('log-move', 'AGCR(K1 10000) AGCR(K1 10000)');
+        Observer.Expect('last', 'Yes');
+#else
         Observer.Expect('log-move', '');
         Observer.Expect('last', 'No');
+#endif
         Observer.Expect('log-last', '');
         Observer.Expect('log-refresh', 'AGCR(K1 10000)');
         Observer.Expect('last again', 'Yes');
@@ -11248,7 +11258,7 @@ codeunit 56000 "PGF Failed Link Beside Tests"
 
     [Test]
     procedure Document_Factbox_LineInserted_NextSameLinkValue()
-    // CLAIM: a line added meanwhile shows only after a refresh, not as the host moves to a row with the same link value.
+    // CLAIM: a line added meanwhile shows after a refresh, not as the host moves to a row with the same link value (on BC 29.0 then too).
     var
         P: TestPage "PGF Document Kind Factbox";
     begin
@@ -11267,8 +11277,13 @@ codeunit 56000 "PGF Failed Link Beside Tests"
         Observer.Observe('stored', StoredRows());
         Observer.Expect('log-open', 'NEW(K1 0) AGCR(K1 0)');
         Observer.Expect('move', 'Yes');
+#if BC29PLUS // BC 29.0 (build 54011.55816) reads the part again when the host moves to a row with the same link value, and shows the new line.
+        Observer.Expect('log-move', 'AGCR(K1 10000) AGCR(K1 10000)');
+        Observer.Expect('last', 'Yes');
+#else
         Observer.Expect('log-move', '');
         Observer.Expect('last', 'No');
+#endif
         Observer.Expect('log-last', '');
         Observer.Expect('log-refresh', 'AGCR(K1 10000)');
         Observer.Expect('last again', 'Yes');
@@ -11280,7 +11295,7 @@ codeunit 56000 "PGF Failed Link Beside Tests"
 
     [Test]
     procedure Document_Factbox_LineInserted_GoToKeySameLinkValue()
-    // CLAIM: a line added meanwhile shows only after a refresh, not as the host moves to a row with the same link value.
+    // CLAIM: a line added meanwhile shows after a refresh, not as the host moves to a row with the same link value (on BC 29.0 then too).
     var
         P: TestPage "PGF Document Kind Factbox";
     begin
@@ -11299,8 +11314,13 @@ codeunit 56000 "PGF Failed Link Beside Tests"
         Observer.Observe('stored', StoredRows());
         Observer.Expect('log-open', 'NEW(K1 0) AGCR(K1 0)');
         Observer.Expect('move', 'Yes');
+#if BC29PLUS // BC 29.0 (build 54011.55816) reads the part again when the host moves to a row with the same link value, and shows the new line.
+        Observer.Expect('log-move', 'AGCR(K1 10000) AGCR(K1 10000)');
+        Observer.Expect('last', 'Yes');
+#else
         Observer.Expect('log-move', '');
         Observer.Expect('last', 'No');
+#endif
         Observer.Expect('log-last', '');
         Observer.Expect('log-refresh', 'AGCR(K1 10000)');
         Observer.Expect('last again', 'Yes');
