@@ -10,103 +10,6 @@ table 95555 "RSU Row"
     keys { key(PK; "No.") { } }
 }
 
-codeunit 95555 "RSU Log X"
-{
-    SingleInstance = true;
-
-    var
-        Seen: Text;
-        Fail: Text;
-        Store: Boolean;
-
-    procedure Start(NewFail: Text; NewStore: Boolean)
-    begin
-        Seen := '';
-        Fail := NewFail;
-        Store := NewStore;
-    end;
-
-    procedure Stores(): Boolean
-    begin
-        exit(Store);
-    end;
-
-    procedure Add(Entry: Text)
-    begin
-        if not Store then
-            Seen += Entry;
-    end;
-
-    procedure Take(): Text
-    begin
-        exit(Seen);
-    end;
-
-    procedure FailInPre()
-    begin
-        if Fail <> 'E' then
-            exit;
-        Fail := '';
-        Error('pre');
-    end;
-
-    procedure FailInHandler()
-    begin
-        if Fail <> 'H' then
-            exit;
-        Fail := '';
-        Error('handler');
-    end;
-}
-
-codeunit 95564 "RSU Log S"
-{
-    SingleInstance = true;
-
-    var
-        Seen: Text;
-        Fail: Text;
-        Store: Boolean;
-
-    procedure Start(NewFail: Text; NewStore: Boolean)
-    begin
-        Seen := '';
-        Fail := NewFail;
-        Store := NewStore;
-    end;
-
-    procedure Stores(): Boolean
-    begin
-        exit(Store);
-    end;
-
-    procedure Add(Entry: Text)
-    begin
-        if not Store then
-            Seen += Entry;
-    end;
-
-    procedure Take(): Text
-    begin
-        exit(Seen);
-    end;
-
-    procedure FailInPre()
-    begin
-        if Fail <> 'E' then
-            exit;
-        Fail := '';
-        Error('pre');
-    end;
-
-    procedure FailInHandler()
-    begin
-        if Fail <> 'H' then
-            exit;
-        Fail := '';
-        Error('handler');
-    end;
-}
 
 report 95556 "RSU Ext Report"
 {
@@ -223,6 +126,104 @@ report 95557 "RSU Own Report"
     procedure Values(): Text
     begin
         exit('[' + Format(Base) + ';' + Note + ';' + Format(N) + ']');
+    end;
+}
+
+codeunit 95555 "RSU Log X"
+{
+    SingleInstance = true;
+
+    var
+        Seen: Text;
+        Fail: Text;
+        Store: Boolean;
+
+    procedure Start(NewFail: Text; NewStore: Boolean)
+    begin
+        Seen := '';
+        Fail := NewFail;
+        Store := NewStore;
+    end;
+
+    procedure Stores(): Boolean
+    begin
+        exit(Store);
+    end;
+
+    procedure Add(Entry: Text)
+    begin
+        if not Store then
+            Seen += Entry;
+    end;
+
+    procedure Take(): Text
+    begin
+        exit(Seen);
+    end;
+
+    procedure FailInPre()
+    begin
+        if Fail <> 'E' then
+            exit;
+        Fail := '';
+        Error('pre');
+    end;
+
+    procedure FailInHandler()
+    begin
+        if Fail <> 'H' then
+            exit;
+        Fail := '';
+        Error('handler');
+    end;
+}
+
+codeunit 95564 "RSU Log S"
+{
+    SingleInstance = true;
+
+    var
+        Seen: Text;
+        Fail: Text;
+        Store: Boolean;
+
+    procedure Start(NewFail: Text; NewStore: Boolean)
+    begin
+        Seen := '';
+        Fail := NewFail;
+        Store := NewStore;
+    end;
+
+    procedure Stores(): Boolean
+    begin
+        exit(Store);
+    end;
+
+    procedure Add(Entry: Text)
+    begin
+        if not Store then
+            Seen += Entry;
+    end;
+
+    procedure Take(): Text
+    begin
+        exit(Seen);
+    end;
+
+    procedure FailInPre()
+    begin
+        if Fail <> 'E' then
+            exit;
+        Fail := '';
+        Error('pre');
+    end;
+
+    procedure FailInHandler()
+    begin
+        if Fail <> 'H' then
+            exit;
+        Fail := '';
+        Error('handler');
     end;
 }
 

@@ -18,6 +18,223 @@ table 95545 "RKE Row"
     }
 }
 
+
+report 95546 "RKE Own Report"
+{
+    ProcessingOnly = true;
+    UsageCategory = None;
+
+    dataset
+    {
+        dataitem(Row; "RKE Row")
+        {
+            trigger OnPreDataItem()
+            begin
+                Log.FailAt('D');
+            end;
+
+            trigger OnAfterGetRecord()
+            begin
+                Log.FailAt('A');
+            end;
+
+            trigger OnPostDataItem()
+            begin
+                Log.FailAt('T');
+            end;
+        }
+    }
+    requestpage
+    {
+        SaveValues = true;
+        layout
+        {
+            area(Content)
+            {
+                field(Base; Base) { ApplicationArea = All; }
+                field(Note; Note) { ApplicationArea = All; }
+            }
+        }
+    }
+
+    trigger OnInitReport()
+    begin
+        Log.FailAt('I');
+    end;
+
+    trigger OnPreReport()
+    begin
+        Log.Add('r' + BaseValues());
+        Log.FailAt('E');
+    end;
+
+    trigger OnPostReport()
+    begin
+        Log.FailAt('P');
+    end;
+
+    var
+        Base: Integer;
+        Note: Text[30];
+        Log: Codeunit "RKE Log S";
+
+    procedure BaseValues(): Text
+    begin
+        exit('[' + Format(Base) + ';' + Note + ']');
+    end;
+}
+
+report 95547 "RKE Ext Report"
+{
+    ProcessingOnly = true;
+    UsageCategory = None;
+
+    dataset
+    {
+        dataitem(Row; "RKE Row")
+        {
+            trigger OnPreDataItem()
+            begin
+                Log.FailAt('D');
+            end;
+
+            trigger OnAfterGetRecord()
+            begin
+                Log.FailAt('A');
+            end;
+
+            trigger OnPostDataItem()
+            begin
+                Log.FailAt('T');
+            end;
+        }
+    }
+    requestpage
+    {
+        SaveValues = true;
+        layout
+        {
+            area(Content)
+            {
+                field(Base; Base) { ApplicationArea = All; }
+            }
+        }
+    }
+
+    trigger OnInitReport()
+    begin
+        Log.FailAt('I');
+    end;
+
+    trigger OnPreReport()
+    begin
+        Log.Add('r' + BaseValues());
+        Log.FailAt('E');
+    end;
+
+    trigger OnPostReport()
+    begin
+        Log.FailAt('P');
+    end;
+
+    var
+        Base: Integer;
+        Log: Codeunit "RKE Log X";
+
+    procedure BaseValues(): Text
+    begin
+        exit('[' + Format(Base) + ']');
+    end;
+}
+
+reportextension 95547 "RKE Ext Report Ext" extends "RKE Ext Report"
+{
+    requestpage
+    {
+        layout
+        {
+            addlast(Content)
+            {
+                field(Note; Note) { ApplicationArea = All; }
+            }
+        }
+    }
+
+    trigger OnPreReport()
+    begin
+        Log.Add('[' + Note + ']');
+    end;
+
+    var
+        Note: Text[30];
+        Log: Codeunit "RKE Log X";
+}
+
+report 95548 "RKE Print Report"
+{
+    UsageCategory = None;
+
+    dataset
+    {
+        dataitem(Row; "RKE Row")
+        {
+            column(Id; Id) { }
+            trigger OnPreDataItem()
+            begin
+                Log.FailAt('D');
+            end;
+
+            trigger OnAfterGetRecord()
+            begin
+                Log.FailAt('A');
+            end;
+
+            trigger OnPostDataItem()
+            begin
+                Log.FailAt('T');
+            end;
+        }
+    }
+    requestpage
+    {
+        SaveValues = true;
+        layout
+        {
+            area(Content)
+            {
+                field(Base; Base) { ApplicationArea = All; }
+                field(Note; Note) { ApplicationArea = All; }
+            }
+        }
+    }
+
+    trigger OnInitReport()
+    begin
+        Log.FailAt('I');
+    end;
+
+    trigger OnPreReport()
+    begin
+        Log.Add('r' + BaseValues());
+        Log.FailAt('E');
+    end;
+
+    trigger OnPostReport()
+    begin
+        Log.FailAt('P');
+    end;
+
+    var
+        Base: Integer;
+        Note: Text[30];
+        Log: Codeunit "RKE Log L";
+
+    procedure BaseValues(): Text
+    begin
+        exit('[' + Format(Base) + ';' + Note + ']');
+    end;
+}
+
 codeunit 95545 "RKE Log S"
 {
     SingleInstance = true;
@@ -299,222 +516,6 @@ codeunit 95554 "RKE Log P"
             exit;
         Fail := '';
         Error('at %1', Place);
-    end;
-}
-
-report 95546 "RKE Own Report"
-{
-    ProcessingOnly = true;
-    UsageCategory = None;
-
-    dataset
-    {
-        dataitem(Row; "RKE Row")
-        {
-            trigger OnPreDataItem()
-            begin
-                Log.FailAt('D');
-            end;
-
-            trigger OnAfterGetRecord()
-            begin
-                Log.FailAt('A');
-            end;
-
-            trigger OnPostDataItem()
-            begin
-                Log.FailAt('T');
-            end;
-        }
-    }
-    requestpage
-    {
-        SaveValues = true;
-        layout
-        {
-            area(Content)
-            {
-                field(Base; Base) { ApplicationArea = All; }
-                field(Note; Note) { ApplicationArea = All; }
-            }
-        }
-    }
-
-    trigger OnInitReport()
-    begin
-        Log.FailAt('I');
-    end;
-
-    trigger OnPreReport()
-    begin
-        Log.Add('r' + BaseValues());
-        Log.FailAt('E');
-    end;
-
-    trigger OnPostReport()
-    begin
-        Log.FailAt('P');
-    end;
-
-    var
-        Base: Integer;
-        Note: Text[30];
-        Log: Codeunit "RKE Log S";
-
-    procedure BaseValues(): Text
-    begin
-        exit('[' + Format(Base) + ';' + Note + ']');
-    end;
-}
-
-report 95547 "RKE Ext Report"
-{
-    ProcessingOnly = true;
-    UsageCategory = None;
-
-    dataset
-    {
-        dataitem(Row; "RKE Row")
-        {
-            trigger OnPreDataItem()
-            begin
-                Log.FailAt('D');
-            end;
-
-            trigger OnAfterGetRecord()
-            begin
-                Log.FailAt('A');
-            end;
-
-            trigger OnPostDataItem()
-            begin
-                Log.FailAt('T');
-            end;
-        }
-    }
-    requestpage
-    {
-        SaveValues = true;
-        layout
-        {
-            area(Content)
-            {
-                field(Base; Base) { ApplicationArea = All; }
-            }
-        }
-    }
-
-    trigger OnInitReport()
-    begin
-        Log.FailAt('I');
-    end;
-
-    trigger OnPreReport()
-    begin
-        Log.Add('r' + BaseValues());
-        Log.FailAt('E');
-    end;
-
-    trigger OnPostReport()
-    begin
-        Log.FailAt('P');
-    end;
-
-    var
-        Base: Integer;
-        Log: Codeunit "RKE Log X";
-
-    procedure BaseValues(): Text
-    begin
-        exit('[' + Format(Base) + ']');
-    end;
-}
-
-reportextension 95547 "RKE Ext Report Ext" extends "RKE Ext Report"
-{
-    requestpage
-    {
-        layout
-        {
-            addlast(Content)
-            {
-                field(Note; Note) { ApplicationArea = All; }
-            }
-        }
-    }
-
-    trigger OnPreReport()
-    begin
-        Log.Add('[' + Note + ']');
-    end;
-
-    var
-        Note: Text[30];
-        Log: Codeunit "RKE Log X";
-}
-
-report 95548 "RKE Print Report"
-{
-    UsageCategory = None;
-
-    dataset
-    {
-        dataitem(Row; "RKE Row")
-        {
-            column(Id; Id) { }
-            trigger OnPreDataItem()
-            begin
-                Log.FailAt('D');
-            end;
-
-            trigger OnAfterGetRecord()
-            begin
-                Log.FailAt('A');
-            end;
-
-            trigger OnPostDataItem()
-            begin
-                Log.FailAt('T');
-            end;
-        }
-    }
-    requestpage
-    {
-        SaveValues = true;
-        layout
-        {
-            area(Content)
-            {
-                field(Base; Base) { ApplicationArea = All; }
-                field(Note; Note) { ApplicationArea = All; }
-            }
-        }
-    }
-
-    trigger OnInitReport()
-    begin
-        Log.FailAt('I');
-    end;
-
-    trigger OnPreReport()
-    begin
-        Log.Add('r' + BaseValues());
-        Log.FailAt('E');
-    end;
-
-    trigger OnPostReport()
-    begin
-        Log.FailAt('P');
-    end;
-
-    var
-        Base: Integer;
-        Note: Text[30];
-        Log: Codeunit "RKE Log L";
-
-    procedure BaseValues(): Text
-    begin
-        exit('[' + Format(Base) + ';' + Note + ']');
     end;
 }
 
