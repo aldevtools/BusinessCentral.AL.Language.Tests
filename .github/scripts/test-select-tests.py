@@ -461,7 +461,46 @@ def check_only_cases():
     for where, text in scanned.items():
         hit = [m for m in listed if script_refers(code_of(text), m)]
         check('%s does not name a check-only script, with or without the suffix' % where, not hit, hit)
+    # the Windows nightly's own files (st.NIGHTLY_ONLY) stay its own: nothing a leg reads names one
+    named = [w for w, t in list(scanned.items()) + [(n, names_of[n]) for n in sorted(reached - {'select-tests.py'})]
+             if 'nightly-windows' in code_of(t) or 'expected-failures' in code_of(t)]
+    check('no workflow job or script of a BC leg names a file of the Windows nightly', not named, named)
+    for d, sub in ((gh / 'actions', 'actions'), (gh / 'workflows', 'workflows')):
+        for f in sorted(p for p in d.rglob('*') if p.is_file()):
+            rel = '.github/' + f.relative_to(gh).as_posix()
+            if rel != st.CI_YML and not any(p.search(rel) for p in st.NIGHTLY_ONLY):
+                check('%s does not use a file of the Windows nightly' % rel, 'nightly-windows' not in code_of(f.read_text()))
     script_refers_cases()
+
+
+def nightly_cases():
+    """Files that only the Windows nightly reads (st.NIGHTLY_ONLY): the BC legs run the sentinels only."""
+    nightly = {'.github/actions/nightly-windows-container/action.yml': 'x', '.github/nightly-windows/check-shards.py': 'x',
+               '.github/nightly-windows/shards.json': '{}', '.github/nightly-windows/runner/app.json': '{}',
+               '.github/nightly-windows/runner/src/Runner.al': 'codeunit 50099 "R"\n{\n    Subtype = TestRunner;\n}\n',
+               '.github/workflows/nightly-windows.yml': 'on: push', '.github/expected-failures/a.json': '{}'}
+    sentinels = lambda r: r['mode'] == 'subset' and r['reasons'] == [] and r['apps'] and all(
+        e['sentinel'] and all(c.get('sentinel') for c in e['codeunits']) for e in r['apps'].values())
+    for name, changes in [(f, {f: t}) for f, t in nightly.items()] + [
+            ('all of them', nightly),
+            ('with their self-tests', dict(nightly, **{'.github/scripts/test-nightly-windows-run.py': 'x', '.github/scripts/test-ci-shards.py': 'x'})),
+            ('with documentation', dict(nightly, **{'README.md': '# changed\n', 'docs/a.md': 'x'}))]:
+        r = make(changes)
+        check('nightly only, %s: sentinels only' % name, sentinels(r), r.get('reasons') or r['apps'])
+    r = make({'.github/nightly-windows/run.ps1': None}, dict(BASE_FILES, **{'.github/nightly-windows/run.ps1': 'x'}))
+    check('nightly only, a deleted file: sentinels only', sentinels(r), r.get('reasons') or r['apps'])
+    r = make(dict(touch('tests/main/T1.al'), **nightly))
+    check('nightly files with a test change: the usual selection', r['mode'] == 'subset' and ids(r, 'tests/main') == [50010], r.get('reasons') or r)
+    for name, extra in (('another action', {'.github/actions/setup-bc/action.yml': 'x'}),
+                        ('a file next to the actions', {'.github/actions/nightly-windows.yml': 'x'}),
+                        ('a workflow with a longer name', {'.github/workflows/nightly-windows-legs.yml': 'x'}),
+                        ('bc-leg.yml', {'.github/workflows/bc-leg.yml': 'x'}),
+                        ('ci.yml', {'.github/workflows/ci.yml': 'x'}),
+                        ('the shard script of both workflows', {'.github/scripts/ci-shards.py': 'x'}),
+                        ('the shards of the Linux legs', {'.github/ci-shards.json': '{}'}),
+                        ('an app manifest', {'tests/main/app.json': '{"x": 1}'})):
+        r = make(dict(nightly, **extra))
+        check('nightly files with %s: still a full run' % name, r['mode'] == 'full', r.get('apps'))
 
 
 def script_refers(code, name):
@@ -959,6 +998,7 @@ def main():
         'more than MAX_FILES': ({'tests/main/gen/T%d.al' % i: 'codeunit %d "G%d"\n{\n}\n' % (50100 + i, i)
                                  for i in range(st.MAX_FILES + 1)}, 'more than'),
     }
+    nightly_cases()
     r = make(dict(touch('tests/main/T1.al'), **{'.github/nightly-windows/run.ps1': 'x',
                                                 '.github/workflows/nightly-windows.yml': 'on: push'}))
     check('nightly-windows files are ignored', r['mode'] == 'subset' and ids(r, 'tests/main') == [50010]
