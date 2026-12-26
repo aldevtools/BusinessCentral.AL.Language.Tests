@@ -8,8 +8,8 @@
 //   area 3 field; a second read of the same field; an expression with only one comma. Results (BC 27.5, 28.5, 29.0, all equal): the first read of an expression raises OnAfterCaptionClassResolve once with the
 //   expression and the caption as given (area 3 and a one-comma expression too), the subscriber's caption is the result, a second read raises
 //   nothing. Opening a TestPage raises the event once for every caption-class field of its table, shown or not (BC 28.5; the page-open test), and the later reads
-//   of those fields raise nothing. Other shapes: no comma and an empty area are passed to the event unchanged (the subscriber leaves them), '3,' alone has no
-//   event and gives the Caption, a page control's own area 3 CaptionClass raises the event at page open with the text after the comma. The log shows which OnAfterCaptionClassResolve calls
+//   of those fields raise nothing. Other shapes: no comma and an empty area are passed to the event unchanged (the subscriber leaves them), '3,' alone raises the
+//   event once with an empty caption and gives the Caption (BC 28.5, standalone app: first read in the session logs it, later reads do not), a page control's own area 3 CaptionClass raises the event at page open with the text after the comma. The log shows which OnAfterCaptionClassResolve calls
 //   the read raised (the expression and the caption the subscriber got).
 // BC versions: 27, 28, 29
 
@@ -454,13 +454,23 @@ codeunit 96205 "LT WC Ext Caption Resolve"
         Observer: Codeunit "Probe Observer";
         Log: Codeunit "LT WC Cap Log";
         T: Record "LT WC Cap Three";
+        First: Text;
+        FirstExpected: Text;
     begin
+        // The first read of '3,' in a session raises the event, a later one does not. Earlier tests may have read it.
         Log.Start();
         Observer.Observe('fieldcaption', T.FieldCaption("WC Three Alone"));
-        Observer.Observe('log', Log.Take());
+        First := Log.Take();
+        Observer.Observe('log-first', First);
+        Observer.Observe('second', T.FieldCaption("WC Three Alone"));
+        Observer.Observe('log-second', Log.Take());
         Log.Stop();
+        if First <> '' then
+            FirstExpected := 'after expr=3, in= lang_is_session=Yes';
         Observer.Expect('fieldcaption', 'WC Three Alone Cap');
-        Observer.Expect('log', '');
+        Observer.Expect('log-first', FirstExpected);
+        Observer.Expect('second', 'WC Three Alone Cap');
+        Observer.Expect('log-second', '');
         Observer.Verify();
     end;
 
