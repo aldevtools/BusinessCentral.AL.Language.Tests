@@ -8,7 +8,7 @@
 //   SetRange and SetFilter on the FlowField (the rows found and Count), SetCurrentKey with the FlowField (the row order).
 //   CalcSums on a FlowField does not compile (tests/must-not-compile/cases, AL0827).
 //   Loops that change the looked up rows while they read in the order of a lookup and a -lookup of a Decimal: the row Next reads, with and without
-//   CalcFields. Not covered: Commit inside the loop, a temporary header table, RecordRef, other FlowField kinds.
+//   CalcFields. Not covered: a Commit in the loop without an asserterror after it, a temporary header table, RecordRef, other FlowField kinds.
 // Nearby: TestCalcFormulaValidationTests.Codeunit.al, TestSetAutoCalcFieldsOnGet.Codeunit.al, record/keys-sorting/PwFlowFieldKeyRule.al
 // Probe: values recorded on BC; the corpus CI matrix checks the other versions.
 
@@ -1732,7 +1732,7 @@ codeunit 64503 "FFM Ops Tests"
 
     [Test]
     procedure FlowFieldSort_NextAfterLookupRead_SecondRow_RollbackAlone()
-    // CLAIM: in the order of a lookup and of a -lookup FlowField, the rows Next reads after FindSet and Next when the current row (H2) moves and an asserterror takes back nothing, without and with CalcFields of the FlowField before that.
+    // CLAIM: in the order of a lookup and of a -lookup FlowField, the rows Next reads after FindSet and Next when the current row (H2) moves and an asserterror after a Commit takes back nothing, without and with CalcFields of the FlowField before that.
     // DOCS: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/record/record-next-method
     begin
         Initialize();
@@ -1750,7 +1750,7 @@ codeunit 64503 "FFM Ops Tests"
 
     [Test]
     procedure FlowFieldSort_NextAfterLookupRead_DirectionTurned()
-    // CLAIM: in the order of a lookup and of a -lookup FlowField, the rows read after FindSet, Next and Next when the current row (H3) moves to the front and Next(-1) turns the direction.
+    // CLAIM: in the order of a lookup and of a -lookup FlowField, the rows read after FindSet, Next and Next when the current row (H3) moves between H1 and H2 and Next(-1) turns the direction.
     // DOCS: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/record/record-next-method
     begin
         Initialize();
