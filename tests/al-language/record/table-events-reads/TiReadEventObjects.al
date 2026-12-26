@@ -1,7 +1,7 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-events-in-al
 // Scope: in-scope
 // Fixtures used: none (objects of this folder only)
-// Probe (al-runner issue 8238): objects for tests/al-language/record/table-events-reads/TiReadEventTests.al and TiCompanyReadEventTests.al.
+// Probe (al-runner issue 8238): objects for tests/al-language/datatypes/record/data-type/TiReadEventTests.al and TiCompanyReadEventTests.al.
 //   A table with subscribers to all ten table events (Before and After of Insert, Modify, Delete, Rename and Validate of field Description),
 //   and subscribers to the same ten events of the platform table Company (Validate of field "Display Name"). Every subscriber adds its event name
 //   to an in-memory SingleInstance log (73601 for the row table, 73607 for Company) and never fails. A first version wrote a log table; its
