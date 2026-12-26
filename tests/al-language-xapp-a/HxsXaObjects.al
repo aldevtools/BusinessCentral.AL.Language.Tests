@@ -573,7 +573,7 @@ page 99173 "XA HXS ProcVal"
     end;
 }
 
-page 99174 "XA HXS ProcValOpen"
+page 99189 "XA HXS ProcValOpen"
 {
     PageType = Worksheet;
     SourceTable = "XA HXS Line";
@@ -657,7 +657,7 @@ page 99174 "XA HXS ProcValOpen"
     end;
 }
 
-page 99175 "XA HXS ExtVal"
+page 99190 "XA HXS ExtVal"
 {
     PageType = Worksheet;
     SourceTable = "XA HXS Line";
