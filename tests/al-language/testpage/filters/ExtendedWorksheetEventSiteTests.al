@@ -1,6 +1,7 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/testfilter/testfilter-setfilter-method
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160); cross-app fixture A (HxsXaObjects.al), cross-app fixture B (HxsXbExtensions.al)
+// Fixtures used: Probe Observer (codeunit 69160); cross-app fixture A (HxsXaObjects.al), cross-app fixture B (HxsXbExtensions.al, HxsSndXbExtensions.al),
+//   HxsSndXaObjects.al
 // Probe: TestPage.Filter.SetFilter with =0, =Order and <>Order on a Worksheet over a temporary table with a linked CardPart whose
 //   OnAfterGetCurrRecord logs (al-runner issue 8230). Block A: an event of the page with a subscriber, raised in the OnValidate of a control
 //   (with and without SetValue), OnAfterGetRecord, OnAfterGetCurrRecord, OnNewRecord, OnOpenPage, an action, a procedure called from
@@ -13,6 +14,7 @@
 // Results on BC 28.5 (standalone app): a second filter that leaves the row does not run the part's trigger, with or without row triggers,
 //   and the part keeps its old value when its table row changed. SetFilter runs no OnValidate, OnNewRecord, OnOpenPage or action event.
 //   Row triggers run again at SetFilter.
+// ExtSnd_*: a page extension declares events with IncludeSender; as without it, SetFilter runs none of their subscribers (BC 28.5, standalone).
 // BC versions: 27 - 29
 
 namespace AlLanguage.TestPage;
@@ -7556,6 +7558,161 @@ codeunit 80031 "XA HXS Tests"
         Observer.Expect('id1', '1:');
         Observer.Expect('part', '1,Quote:');
         Observer.Expect('ids', '1,3,4,6,:SC:3;P:3;SC:4;P:4;SC:6;P:6;');
+        Observer.Verify();
+    end;
+
+    [TryFunction]
+    local procedure TrySetExtSnd(var P: TestPage "XA HXS ExtSnd"; FieldName: Text; FilterText: Text)
+    begin
+        if FieldName = 'IsHist' then
+            P.Filter.SetFilter(IsHist, FilterText)
+        else
+            P.Filter.SetFilter(DocType, FilterText);
+    end;
+
+    [Test]
+    procedure ExtSnd_EqZero()
+    // CLAIM: OpenEdit, host ExtSnd (a page extension declares events with IncludeSender, raises them in its OnOpenPage and in the OnValidate of its control; a subscriber calls a procedure of the extension on the sender, which raises a third one), SetFilter with =0 on the Boolean field.
+    var
+        P: TestPage "XA HXS ExtSnd";
+        Ids: Text;
+        Guard: Integer;
+        Ok: Boolean;
+    begin
+        Initialize();
+        P.OpenEdit();
+        P.Fill.Invoke();
+        P.GoToKey(3);
+        Observer.Observe('open', P.IdCtl.Value() + ':' + Log.Take());
+        Ok := TrySetExtSnd(P, 'IsHist', '=0');
+        Observer.Observe('set1', YN(Ok) + ':' + Log.Take());
+        if not Ok then
+            Observer.ObserveError('err1');
+        Observer.Observe('get1', P.Filter.GetFilter(DocType) + '&' + P.Filter.GetFilter(IsHist));
+        Observer.Observe('id1', P.IdCtl.Value() + ':' + Log.Take());
+        if P.First() then
+            repeat
+                Ids += P.IdCtl.Value() + ',';
+                Guard += 1;
+            until (Guard > 9) or not P.Next();
+        Observer.Observe('ids', Ids + ':' + Log.Take());
+        P.Close();
+        Observer.Expect('open', '3:XOpen;XClear;P:0;P:1;P:1;P:2;P:3;');
+        Observer.Expect('set1', 'Y:P:1;');
+        Observer.Expect('get1', '&');
+        Observer.Expect('id1', '1:');
+        Observer.Expect('ids', '1,2,3,4,5,6,:P:2;P:3;P:4;P:5;P:6;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure ExtSnd_EqOrder()
+    // CLAIM: OpenEdit, host ExtSnd (a page extension declares events with IncludeSender, raises them in its OnOpenPage and in the OnValidate of its control; a subscriber calls a procedure of the extension on the sender, which raises a third one), SetFilter with =Order on the Enum field.
+    var
+        P: TestPage "XA HXS ExtSnd";
+        Ids: Text;
+        Guard: Integer;
+        Ok: Boolean;
+    begin
+        Initialize();
+        P.OpenEdit();
+        P.Fill.Invoke();
+        P.GoToKey(3);
+        Observer.Observe('open', P.IdCtl.Value() + ':' + Log.Take());
+        Ok := TrySetExtSnd(P, 'DocType', '=Order');
+        Observer.Observe('set1', YN(Ok) + ':' + Log.Take());
+        if not Ok then
+            Observer.ObserveError('err1');
+        Observer.Observe('get1', P.Filter.GetFilter(DocType) + '&' + P.Filter.GetFilter(IsHist));
+        Observer.Observe('id1', P.IdCtl.Value() + ':' + Log.Take());
+        if P.First() then
+            repeat
+                Ids += P.IdCtl.Value() + ',';
+                Guard += 1;
+            until (Guard > 9) or not P.Next();
+        Observer.Observe('ids', Ids + ':' + Log.Take());
+        P.Close();
+        Observer.Expect('open', '3:XOpen;XClear;P:0;P:1;P:1;P:2;P:3;');
+        Observer.Expect('set1', 'Y:P:1;');
+        Observer.Expect('get1', '&');
+        Observer.Expect('id1', '1:');
+        Observer.Expect('ids', '1,2,3,4,5,6,:P:2;P:3;P:4;P:5;P:6;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure ExtSnd_Validate_EqZero()
+    // CLAIM: OpenEdit, host ExtSnd (a page extension declares events with IncludeSender, raises them in its OnOpenPage and in the OnValidate of its control; a subscriber calls a procedure of the extension on the sender, which raises a third one), SetValue on the extension control, then SetFilter with =0 on the Boolean field.
+    var
+        P: TestPage "XA HXS ExtSnd";
+        Ids: Text;
+        Guard: Integer;
+        Ok: Boolean;
+    begin
+        Initialize();
+        P.OpenEdit();
+        P.Fill.Invoke();
+        P.GoToKey(3);
+        Observer.Observe('open', P.IdCtl.Value() + ':' + Log.Take());
+        P."XB HXS ExtCtl".SetValue('abc');
+        Observer.Observe('val', P.IdCtl.Value() + ':' + Log.Take());
+        Ok := TrySetExtSnd(P, 'IsHist', '=0');
+        Observer.Observe('set1', YN(Ok) + ':' + Log.Take());
+        if not Ok then
+            Observer.ObserveError('err1');
+        Observer.Observe('get1', P.Filter.GetFilter(DocType) + '&' + P.Filter.GetFilter(IsHist));
+        Observer.Observe('id1', P.IdCtl.Value() + ':' + Log.Take());
+        if P.First() then
+            repeat
+                Ids += P.IdCtl.Value() + ',';
+                Guard += 1;
+            until (Guard > 9) or not P.Next();
+        Observer.Observe('ids', Ids + ':' + Log.Take());
+        P.Close();
+        Observer.Expect('open', '3:XOpen;XClear;P:0;P:1;P:1;P:2;P:3;');
+        Observer.Expect('val', '3:XVal;XClear;');
+        Observer.Expect('set1', 'Y:P:1;');
+        Observer.Expect('get1', '&');
+        Observer.Expect('id1', '1:');
+        Observer.Expect('ids', '1,2,3,4,5,6,:P:2;P:3;P:4;P:5;P:6;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure ExtSnd_Validate_EqOrder()
+    // CLAIM: OpenEdit, host ExtSnd (a page extension declares events with IncludeSender, raises them in its OnOpenPage and in the OnValidate of its control; a subscriber calls a procedure of the extension on the sender, which raises a third one), SetValue on the extension control, then SetFilter with =Order on the Enum field.
+    var
+        P: TestPage "XA HXS ExtSnd";
+        Ids: Text;
+        Guard: Integer;
+        Ok: Boolean;
+    begin
+        Initialize();
+        P.OpenEdit();
+        P.Fill.Invoke();
+        P.GoToKey(3);
+        Observer.Observe('open', P.IdCtl.Value() + ':' + Log.Take());
+        P."XB HXS ExtCtl".SetValue('abc');
+        Observer.Observe('val', P.IdCtl.Value() + ':' + Log.Take());
+        Ok := TrySetExtSnd(P, 'DocType', '=Order');
+        Observer.Observe('set1', YN(Ok) + ':' + Log.Take());
+        if not Ok then
+            Observer.ObserveError('err1');
+        Observer.Observe('get1', P.Filter.GetFilter(DocType) + '&' + P.Filter.GetFilter(IsHist));
+        Observer.Observe('id1', P.IdCtl.Value() + ':' + Log.Take());
+        if P.First() then
+            repeat
+                Ids += P.IdCtl.Value() + ',';
+                Guard += 1;
+            until (Guard > 9) or not P.Next();
+        Observer.Observe('ids', Ids + ':' + Log.Take());
+        P.Close();
+        Observer.Expect('open', '3:XOpen;XClear;P:0;P:1;P:1;P:2;P:3;');
+        Observer.Expect('val', '3:XVal;XClear;');
+        Observer.Expect('set1', 'Y:P:1;');
+        Observer.Expect('get1', '&');
+        Observer.Expect('id1', '1:');
+        Observer.Expect('ids', '1,2,3,4,5,6,:P:2;P:3;P:4;P:5;P:6;');
         Observer.Verify();
     end;
 }

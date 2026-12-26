@@ -1,4 +1,4 @@
-// Page of tests/al-language/testpage/filters/ExtendedWorksheetSenderTests.al (al-runner issue 8230). The table, part and log are in HxsXaObjects.al.
+// Page of tests/al-language/testpage/filters/ExtendedWorksheetEventSiteTests.al (al-runner issue 8230). The table, part and log are in HxsXaObjects.al.
 namespace AlLanguage.XappA;
 
 page 99159 "XA HXS ExtSnd"

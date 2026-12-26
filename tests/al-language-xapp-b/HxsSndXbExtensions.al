@@ -1,4 +1,4 @@
-// Page extension and subscribers of tests/al-language/testpage/filters/ExtendedWorksheetSenderTests.al (al-runner issue 8230).
+// Page extension and subscribers of tests/al-language/testpage/filters/ExtendedWorksheetEventSiteTests.al (al-runner issue 8230).
 namespace AlLanguage.XappB;
 
 using AlLanguage.XappA;
