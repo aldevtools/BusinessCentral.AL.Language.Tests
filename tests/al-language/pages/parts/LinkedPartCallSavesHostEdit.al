@@ -27,7 +27,7 @@
 //   read (`shown_log`).
 // Result: asserted; the values of four observe runs, each the same on 27.5, 28.5 and 29.0; no call raised.
 //   Empty part table (run 49207483073, head 3e861f50b); rows in the part table (observe rounds of corpus PR 2508, head 07f33f4ee,
-//   and of corpus PR 2723, head 962a2f9d5); *_RowsBefore_* and *_RowsAround_* (observe run 51862785429, head aa25e064d).
+//   and of corpus PR 2723, head 962a2f9d5); *_RowsBefore_* and *_RowsAround_* (observe round of corpus PR 2858, head aa25e064d).
 //   - A part linked by SubPageLink in the content area: its first call saves the host's edit at the call: `read_log` =
 //     `[H.OnModify:/N1;]` after OpenNew and after OpenNew + New(), `[H.OnModify:H1/N1;]` after OpenEdit on the stored host, and
 //     Close saves nothing more (`close_log` = `[]`). The same on ListPlus, Card and Document hosts.
