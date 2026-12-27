@@ -203,7 +203,7 @@ def short(sha):
 
 def bc_jobs_green(jobs, required):
     """True when every required check and every job of the run that starts with `BC ` ended in success. The jobs a
-    reusable workflow has inside a leg (`BC 29.0 / slim_check`, `/ drop_slim_results`, `/ slim shard ...`; a name with
+    reusable workflow has inside a leg (`BC 29.0 / slim_check`, `/ list_slim_results`, `/ slim shard ...`; a name with
     ' / ' that does not end in ' / test') are skipped in every green run, so there `skipped` counts as green. A red, cancelled,
     unfinished or missing job, and a skipped leg (a name without ' / ' or ending in ' / test'), does not."""
     if not all(jobs.get(name) == 'success' for name in required):
