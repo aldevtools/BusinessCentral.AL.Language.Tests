@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-passing-parameters
 // Scope: in-scope (Cloud)
-// Fixtures used: Library Assert; own table 84050 "RTN Row", codeunits 84051..84054 (RTN Support, RTN Reads, RTN Views, RTN Routes)
+// Fixtures used: Library Assert; own table 84990 "RTN Row", codeunits 84991..84994 (RTN Support, RTN Reads, RTN Views, RTN Routes)
 // local object: the table's triggers and its own procedure that takes a record of the same table by value are what is under test.
 // Area: what a by-value Record parameter holds after the caller read a row AND moved with Next, with and without a step count.
 //   A record is read, moved with Next, and then handed by value from a trigger or a procedure of its own table to another procedure
@@ -18,7 +18,7 @@
 //   group 0 and the caller's row after the move; the caller keeps its filters and its key.
 // Not measured: a temporary record, marks, another filter group than 0, a descending key.
 // BC versions: 28.5
-table 84050 "RTN Row"
+table 84990 "RTN Row"
 {
     DataClassification = SystemMetadata;
 
@@ -60,7 +60,7 @@ table 84050 "RTN Row"
     end;
 }
 
-codeunit 84051 "RTN Support"
+codeunit 84991 "RTN Support"
 {
     procedure Seed()
     var
@@ -92,7 +92,7 @@ codeunit 84051 "RTN Support"
 }
 
 // One filter, the primary key: each read with each form of Next, then Validate.
-codeunit 84052 "RTN Reads"
+codeunit 84992 "RTN Reads"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -395,7 +395,7 @@ codeunit 84052 "RTN Reads"
 }
 
 // The number of filters, the key, a read or a Next that finds nothing, and a variable filled from another one.
-codeunit 84053 "RTN Views"
+codeunit 84993 "RTN Views"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -581,7 +581,7 @@ codeunit 84053 "RTN Views"
 }
 
 // The hand-on from OnModify and from a global procedure of the table.
-codeunit 84054 "RTN Routes"
+codeunit 84994 "RTN Routes"
 {
     Subtype = Test;
     TestPermissions = Disabled;
