@@ -2208,3 +2208,467 @@ codeunit 87614 "SVO After"
     Observer.Verify();
   end;
 }
+
+table 87614 "SVO Up Src" { DataClassification = SystemMetadata; fields { field(1; "Entry No."; Integer) { } field(2; "Parent No."; Integer) { } field(3; Amount; Decimal) { } field(4; Kind; Code[10]) { } field(5; "Posting Date"; Date) { } } keys { key(PK; "Entry No.") { } } }
+
+table 87615 "SVO Up Parent"
+{
+  DataClassification = SystemMetadata;
+  fields
+  {
+    field(1; "No."; Integer) { }
+    field(2; "Kind Text"; Code[10]) { }
+    field(3; "Kind Text 2"; Code[10]) { }
+    field(4; "Date Filter"; Date) { FieldClass = FlowFilter; }
+    field(5; "Kind Filter"; Code[10]) { FieldClass = FlowFilter; }
+    field(6; "Kind Expr"; Code[20]) { }
+    field(10; Upper; Decimal) { FieldClass = FlowField; CalcFormula = sum("SVO Up Src".Amount where("Parent No." = field("No."), "Posting Date" = field(upperlimit("Date Filter")))); }
+    field(11; ConstField; Decimal) { FieldClass = FlowField; CalcFormula = sum("SVO Up Src".Amount where("Parent No." = field("No."), Kind = const('X'), Kind = field("Kind Text"))); }
+    field(12; FieldField; Decimal) { FieldClass = FlowField; CalcFormula = sum("SVO Up Src".Amount where("Parent No." = field("No."), Kind = field("Kind Text"), Kind = field("Kind Text 2"))); }
+    field(13; FilterField; Decimal) { FieldClass = FlowField; CalcFormula = sum("SVO Up Src".Amount where("Parent No." = field("No."), Kind = filter('X' .. 'Y'), Kind = field("Kind Text"))); }
+    field(14; ConstFilter; Decimal) { FieldClass = FlowField; CalcFormula = sum("SVO Up Src".Amount where("Parent No." = field("No."), Kind = const('X'), Kind = filter('X' .. 'Y'))); }
+    field(15; ConstConst; Decimal) { FieldClass = FlowField; CalcFormula = sum("SVO Up Src".Amount where("Parent No." = field("No."), Kind = const('X'), Kind = const('Y'))); }
+    field(16; FlowConst; Decimal) { FieldClass = FlowField; CalcFormula = sum("SVO Up Src".Amount where("Parent No." = field("No."), Kind = field("Kind Filter"), Kind = const('X'))); }
+    field(17; FilterFilter; Decimal) { FieldClass = FlowField; CalcFormula = sum("SVO Up Src".Amount where("Parent No." = field("No."), Kind = filter('A' .. 'X'), Kind = filter('X' .. 'Z'))); }
+    field(18; LinkThenExpr; Decimal) { FieldClass = FlowField; CalcFormula = sum("SVO Up Src".Amount where("Parent No." = field("No."), Kind = field("Kind Text"), Kind = field(filter("Kind Expr")))); }
+    field(19; ExprThenLink; Decimal) { FieldClass = FlowField; CalcFormula = sum("SVO Up Src".Amount where("Parent No." = field("No."), Kind = field(filter("Kind Expr")), Kind = field("Kind Text"))); }
+  }
+  keys { key(PK; "No.") { } }
+}
+
+// Every test runs four cases: without and with source rows, each with the value equal to the sum (d0) and the sum plus 100 (d100).
+// c= gives what CalcFields returned (or its error code), then the value after Validate and the rows it wrote, or the error.
+codeunit 87615 "SVO Upper"
+{
+  Subtype = Test;
+  TestPermissions = Disabled;
+
+  var
+    Observer: Codeunit "Probe Observer";
+
+  // CLAIM: an upperlimit() condition with a filter that has no upper bound raises CalcFields' error from Validate, at any value.
+  [Test]
+  procedure UpperLimitAfterDate()
+  begin
+    Check(Upper(1), ' r0d0:c=!DB:NotIntervalFilter,!DB:NotIntervalFilter r0d100:c=!DB:NotIntervalFilter,!DB:NotIntervalFilter r1d0:c=!DB:NotIntervalFilter,!DB:NotIntervalFilter r1d100:c=!DB:NotIntervalFilter,!DB:NotIntervalFilter');
+  end;
+
+  [Test]
+  procedure UpperLimitNotEqualDate()
+  begin
+    Check(Upper(2), ' r0d0:c=!DB:NotIntervalFilter,!DB:NotIntervalFilter r0d100:c=!DB:NotIntervalFilter,!DB:NotIntervalFilter r1d0:c=!DB:NotIntervalFilter,!DB:NotIntervalFilter r1d100:c=!DB:NotIntervalFilter,!DB:NotIntervalFilter');
+  end;
+
+  [Test]
+  procedure UpperLimitOneOfTwoDates()
+  begin
+    Check(Upper(3), ' r0d0:c=!DB:NotIntervalFilter,!DB:NotIntervalFilter r0d100:c=!DB:NotIntervalFilter,!DB:NotIntervalFilter r1d0:c=!DB:NotIntervalFilter,!DB:NotIntervalFilter r1d100:c=!DB:NotIntervalFilter,!DB:NotIntervalFilter');
+  end;
+
+  [Test]
+  procedure UpperLimitOpenRange()
+  begin
+    Check(Upper(4), ' r0d0:c=!DB:NotIntervalFilter,!DB:NotIntervalFilter r0d100:c=!DB:NotIntervalFilter,!DB:NotIntervalFilter r1d0:c=!DB:NotIntervalFilter,!DB:NotIntervalFilter r1d100:c=!DB:NotIntervalFilter,!DB:NotIntervalFilter');
+  end;
+
+  // CLAIM: ..D and <=D write a row dated D.
+  [Test]
+  procedure UpperLimitRangeUpToDate()
+  begin
+    Check(Upper(5), ' r0d0:c=0,v0 r0d100:c=0,v100(1,1,100,,2501) r1d0:c=3,v3 r1d100:c=3,v103(4,1,100,,2501)');
+  end;
+
+  [Test]
+  procedure UpperLimitBeforeDate()
+  begin
+    Check(Upper(6), ' r0d0:c=!DB:NotIntervalFilter,!DB:NotIntervalFilter r0d100:c=!DB:NotIntervalFilter,!DB:NotIntervalFilter r1d0:c=!DB:NotIntervalFilter,!DB:NotIntervalFilter r1d100:c=!DB:NotIntervalFilter,!DB:NotIntervalFilter');
+  end;
+
+  [Test]
+  procedure UpperLimitFromOrEqualDate()
+  begin
+    Check(Upper(7), ' r0d0:c=!DB:NotIntervalFilter,!DB:NotIntervalFilter r0d100:c=!DB:NotIntervalFilter,!DB:NotIntervalFilter r1d0:c=!DB:NotIntervalFilter,!DB:NotIntervalFilter r1d100:c=!DB:NotIntervalFilter,!DB:NotIntervalFilter');
+  end;
+
+  [Test]
+  procedure UpperLimitUpToOrEqualDate()
+  begin
+    Check(Upper(8), ' r0d0:c=0,v0 r0d100:c=0,v100(1,1,100,,2501) r1d0:c=3,v3 r1d100:c=3,v103(4,1,100,,2501)');
+  end;
+
+  [Test]
+  procedure UpperLimitTwoDatesLaterFirst()
+  begin
+    Check(Upper(9), ' r0d0:c=!DB:NotIntervalFilter,!DB:NotIntervalFilter r0d100:c=!DB:NotIntervalFilter,!DB:NotIntervalFilter r1d0:c=!DB:NotIntervalFilter,!DB:NotIntervalFilter r1d100:c=!DB:NotIntervalFilter,!DB:NotIntervalFilter');
+  end;
+
+  [Test]
+  procedure UpperLimitAndExpression()
+  begin
+    Check(Upper(10), ' r0d0:c=!DB:NotIntervalFilter,!DB:NotIntervalFilter r0d100:c=!DB:NotIntervalFilter,!DB:NotIntervalFilter r1d0:c=!DB:NotIntervalFilter,!DB:NotIntervalFilter r1d100:c=!DB:NotIntervalFilter,!DB:NotIntervalFilter');
+  end;
+
+  [Test]
+  procedure UpperLimitRangeOrDate()
+  begin
+    Check(Upper(11), ' r0d0:c=!DB:NotIntervalFilter,!DB:NotIntervalFilter r0d100:c=!DB:NotIntervalFilter,!DB:NotIntervalFilter r1d0:c=!DB:NotIntervalFilter,!DB:NotIntervalFilter r1d100:c=!DB:NotIntervalFilter,!DB:NotIntervalFilter');
+  end;
+
+  // CLAIM: D2..D1 writes a row dated D1.
+  [Test]
+  procedure UpperLimitReversedRange()
+  begin
+    Check(Upper(12), ' r0d0:c=0,v0 r0d100:c=0,v100(1,1,100,,1501) r1d0:c=1,v1 r1d100:c=1,v101(4,1,100,,1501)');
+  end;
+
+  // CLAIM: with two conditions on one field, the value equal to the sum writes no row.
+  [Test]
+  procedure ConstThenFieldSameValue()
+  begin
+    Check(Two(11, 'X', 'X'), ' r0d0:c=0,v0 r0d100:c=0,v100(1,1,100,X,) r1d0:c=5,v5 r1d100:c=5,v105(4,1,100,X,)');
+  end;
+
+  [Test]
+  procedure ConstThenFieldOtherValue()
+  begin
+    Check(Two(11, 'Y', 'Y'), ' r0d0:c=0,v0 r0d100:c=0,!DB:Ok r1d0:c=0,v0 r1d100:c=0,!DB:Ok');
+  end;
+
+  [Test]
+  procedure ConstThenFieldSecondTextOther()
+  begin
+    Check(Two(11, 'X', 'Y'), ' r0d0:c=0,v0 r0d100:c=0,v100(1,1,100,X,) r1d0:c=5,v5 r1d100:c=5,v105(4,1,100,X,)');
+  end;
+
+  [Test]
+  procedure ConstThenFieldBlank()
+  begin
+    Check(Two(11, '', ''), ' r0d0:c=0,v0 r0d100:c=0,!DB:Ok r1d0:c=0,v0 r1d100:c=0,!DB:Ok');
+  end;
+
+  [Test]
+  procedure FieldThenFieldBothX()
+  begin
+    Check(Two(12, 'X', 'X'), ' r0d0:c=0,v0 r0d100:c=0,v100(1,1,100,X,) r1d0:c=5,v5 r1d100:c=5,v105(4,1,100,X,)');
+  end;
+
+  [Test]
+  procedure FieldThenFieldBothY()
+  begin
+    Check(Two(12, 'Y', 'Y'), ' r0d0:c=0,v0 r0d100:c=0,v100(1,1,100,Y,) r1d0:c=2,v2 r1d100:c=2,v102(4,1,100,Y,)');
+  end;
+
+  [Test]
+  procedure FieldThenFieldDifferent()
+  begin
+    Check(Two(12, 'X', 'Y'), ' r0d0:c=0,v0 r0d100:c=0,!DB:Ok r1d0:c=0,v0 r1d100:c=0,!DB:Ok');
+  end;
+
+  [Test]
+  procedure FieldThenFieldBlank()
+  begin
+    Check(Two(12, '', ''), ' r0d0:c=0,v0 r0d100:c=0,v100(1,1,100,,) r1d0:c=0,v0 r1d100:c=0,v100(4,1,100,,)');
+  end;
+
+  [Test]
+  procedure FilterThenFieldX()
+  begin
+    Check(Two(13, 'X', 'X'), ' r0d0:c=0,v0 r0d100:c=0,v100(1,1,100,X,) r1d0:c=5,v5 r1d100:c=5,v105(4,1,100,X,)');
+  end;
+
+  [Test]
+  procedure FilterThenFieldY()
+  begin
+    Check(Two(13, 'Y', 'Y'), ' r0d0:c=0,v0 r0d100:c=0,v100(1,1,100,Y,) r1d0:c=2,v2 r1d100:c=2,v102(4,1,100,Y,)');
+  end;
+
+  [Test]
+  procedure FilterThenFieldOutside()
+  begin
+    Check(Two(13, 'Q', 'Q'), ' r0d0:c=0,v0 r0d100:c=0,!DB:Ok r1d0:c=0,v0 r1d100:c=0,!DB:Ok');
+  end;
+
+  [Test]
+  procedure FilterThenFieldBlank()
+  begin
+    Check(Two(13, '', ''), ' r0d0:c=0,v0 r0d100:c=0,!DB:Ok r1d0:c=0,v0 r1d100:c=0,!DB:Ok');
+  end;
+
+  [Test]
+  procedure ConstThenFilter()
+  begin
+    Check(Two(14, '', ''), ' r0d0:c=0,v0 r0d100:c=0,v100(1,1,100,X,) r1d0:c=7,v7 r1d100:c=7,v107(4,1,100,X,)');
+  end;
+
+  [Test]
+  procedure ConstThenConst()
+  begin
+    Check(Two(15, '', ''), ' r0d0:c=0,v0 r0d100:c=0,v100(1,1,100,Y,) r1d0:c=2,v2 r1d100:c=2,v102(4,1,100,Y,)');
+  end;
+
+  [Test]
+  procedure FlowFilterThenConstX()
+  begin
+    Check(Two(16, 'X', 'X'), ' r0d0:c=0,v0 r0d100:c=0,v100(1,1,100,X,) r1d0:c=5,v5 r1d100:c=5,v105(4,1,100,X,)');
+  end;
+
+  [Test]
+  procedure FlowFilterThenConstY()
+  begin
+    Check(Two(16, 'Y', 'Y'), ' r0d0:c=0,v0 r0d100:c=0,v100(1,1,100,X,) r1d0:c=5,v5 r1d100:c=5,v105(4,1,100,X,)');
+  end;
+
+  [Test]
+  procedure FlowFilterThenConstNoFilter()
+  begin
+    Check(Two(16, '', ''), ' r0d0:c=0,v0 r0d100:c=0,v100(1,1,100,X,) r1d0:c=5,v5 r1d100:c=5,v105(4,1,100,X,)');
+  end;
+
+  [Test]
+  procedure FilterThenFilter()
+  begin
+    Check(Two(17, '', ''), ' r0d0:c=0,v0 r0d100:c=0,v100(1,1,100,X,) r1d0:c=7,v7 r1d100:c=7,v107(4,1,100,X,)');
+  end;
+
+  // CLAIM: field() and field(filter()) on one field: the order of the two conditions changes the result of another value.
+  [Test]
+  procedure LinkThenExprOtherValue()
+  begin
+    Check(Two(18, 'X', 'Y'), ' r0d0:c=0,v0 r0d100:c=0,v100(1,1,100,Y) r1d0:c=2,v2 r1d100:c=2,v102(4,1,100,Y)');
+  end;
+
+  [Test]
+  procedure LinkThenExprOtherValueSwapped()
+  begin
+    Check(Two(18, 'Y', 'X'), ' r0d0:c=0,v0 r0d100:c=0,v100(1,1,100,X) r1d0:c=5,v5 r1d100:c=5,v105(4,1,100,X)');
+  end;
+
+  [Test]
+  procedure LinkThenExprBlankExpr()
+  begin
+    Check(Two(18, 'X', ''), ' r0d0:c=0,v0 r0d100:c=0,v100(1,1,100,X) r1d0:c=5,v5 r1d100:c=5,v105(4,1,100,X)');
+  end;
+
+  [Test]
+  procedure LinkThenExprBothBlank()
+  begin
+    Check(Two(18, '', ''), ' r0d0:c=0,v0 r0d100:c=0,v100(1,1,100,) r1d0:c=0,v0 r1d100:c=0,v100(4,1,100,)');
+  end;
+
+  [Test]
+  procedure LinkThenExprOrFirst()
+  begin
+    Check(Two(18, 'X', 'X|Y'), ' r0d0:c=0,v0 r0d100:c=0,v100(1,1,100,X) r1d0:c=7,v7 r1d100:c=7,v107(4,1,100,X)');
+  end;
+
+  [Test]
+  procedure LinkThenExprOrSecond()
+  begin
+    Check(Two(18, 'Y', 'X|Y'), ' r0d0:c=0,v0 r0d100:c=0,v100(1,1,100,X) r1d0:c=7,v7 r1d100:c=7,v107(4,1,100,X)');
+  end;
+
+  [Test]
+  procedure LinkThenExprNotEqual()
+  begin
+    Check(Two(18, 'X', '<>X'), ' r0d0:c=0,v0 r0d100:c=0,!DB:Ok Cannot validate FlowField. The expression ''<>X'' must be a si r1d0:c=2,v2 r1d100:c=2,!DB:Ok Cannot validate FlowField. The expression ''<>X'' must be a si');
+  end;
+
+  [Test]
+  procedure ExprThenLinkOtherValue()
+  begin
+    Check(Two(19, 'X', 'Y'), ' r0d0:c=0,v0 r0d100:c=0,!DB:Ok Cannot validate FlowField. The expression ''X&Y'' must be a si r1d0:c=0,v0 r1d100:c=0,!DB:Ok Cannot validate FlowField. The expression ''X&Y'' must be a si');
+  end;
+
+  [Test]
+  procedure ExprThenLinkOtherValueSwapped()
+  begin
+    Check(Two(19, 'Y', 'X'), ' r0d0:c=0,v0 r0d100:c=0,!DB:Ok Cannot validate FlowField. The expression ''Y&X'' must be a si r1d0:c=0,v0 r1d100:c=0,!DB:Ok Cannot validate FlowField. The expression ''Y&X'' must be a si');
+  end;
+
+  [Test]
+  procedure ExprThenLinkBlankExpr()
+  begin
+    Check(Two(19, 'X', ''), ' r0d0:c=0,v0 r0d100:c=0,v100(1,1,100,X) r1d0:c=5,v5 r1d100:c=5,v105(4,1,100,X)');
+  end;
+
+  [Test]
+  procedure ExprThenLinkBothBlank()
+  begin
+    Check(Two(19, '', ''), ' r0d0:c=0,v0 r0d100:c=0,v100(1,1,100,) r1d0:c=0,v0 r1d100:c=0,v100(4,1,100,)');
+  end;
+
+  [Test]
+  procedure ExprThenLinkOrFirst()
+  begin
+    Check(Two(19, 'X', 'X|Y'), ' r0d0:c=0,v0 r0d100:c=0,v100(1,1,100,X) r1d0:c=5,v5 r1d100:c=5,v105(4,1,100,X)');
+  end;
+
+  [Test]
+  procedure ExprThenLinkOrSecond()
+  begin
+    Check(Two(19, 'Y', 'X|Y'), ' r0d0:c=0,v0 r0d100:c=0,v100(1,1,100,Y) r1d0:c=2,v2 r1d100:c=2,v102(4,1,100,Y)');
+  end;
+
+  local procedure Check(Log: Text; Expected: Text)
+  begin
+    Observer.Observe('r', Log);
+    Observer.Expect('r', Expected);
+    Observer.Verify();
+  end;
+
+  local procedure DateText(I: Integer): Text
+  var D1: Text; D2: Text;
+  begin
+    D1 := Format(DMY2Date(15, 1, 2026));
+    D2 := Format(DMY2Date(25, 1, 2026));
+    case I of
+      1: exit('>' + D1);
+      2: exit('<>' + D1);
+      3: exit(D1 + '|' + D2);
+      4: exit(D1 + '..');
+      5: exit('..' + D2);
+      6: exit('<' + D1);
+      7: exit('>=' + D1);
+      8: exit('<=' + D2);
+      9: exit(D2 + '|' + D1);
+      10: exit('>' + D1 + '&<' + D2);
+      11: exit(D1 + '..' + D2 + '|' + Format(DMY2Date(5, 2, 2026)));
+      12: exit(D2 + '..' + D1);
+    end;
+  end;
+
+  local procedure Upper(I: Integer): Text
+  begin
+    exit(Cell(10, DateText(I), '', '', false, 0) + Cell(10, DateText(I), '', '', false, 100) +
+      Cell(10, DateText(I), '', '', true, 0) + Cell(10, DateText(I), '', '', true, 100));
+  end;
+
+  local procedure Two(FieldNo: Integer; A: Text; B: Text): Text
+  begin
+    exit(Cell(FieldNo, '', A, B, false, 0) + Cell(FieldNo, '', A, B, false, 100) +
+      Cell(FieldNo, '', A, B, true, 0) + Cell(FieldNo, '', A, B, true, 100));
+  end;
+
+  // Delta 0 is the value equal to the current sum (0 where CalcFields raises).
+  local procedure Cell(FieldNo: Integer; DateFilter: Text; T1: Text; T2: Text; Rows: Boolean; Delta: Decimal): Text
+  var P: Record "SVO Up Parent"; S: Record "SVO Up Src"; Sum: Decimal; CalcText: Text; After: Text;
+  begin
+    asserterror begin
+      Setup(P, FieldNo, DateFilter, T1, T2, Rows);
+      Sum := Calc(P, FieldNo);
+      Error('OK');
+    end;
+    if GetLastErrorText() = 'OK' then
+      CalcText := Format(Sum, 0, 9)
+    else begin
+      CalcText := '!' + GetLastErrorCode();
+      Sum := 0;
+    end;
+    ClearLastError();
+    asserterror begin
+      Setup(P, FieldNo, DateFilter, T1, T2, Rows);
+      Val(P, FieldNo, Sum + Delta);
+      After := 'v' + Format(Value(P, FieldNo), 0, 9);
+      if Rows then
+        S.SetFilter("Entry No.", '>3');
+      if S.FindSet() then
+        repeat
+          if FieldNo >= 18 then
+            After += StrSubstNo('(%1,%2,%3,%4)', S."Entry No.", S."Parent No.", Format(S.Amount, 0, 9), S.Kind)
+          else
+            After += StrSubstNo('(%1,%2,%3,%4,%5)', S."Entry No.", S."Parent No.", Format(S.Amount, 0, 9), S.Kind, Format(S."Posting Date", 0, '<Day,2><Month,2>'));
+        until S.Next() = 0;
+      Error('OK');
+    end;
+    if GetLastErrorText() <> 'OK' then begin
+      After := '!' + GetLastErrorCode();
+      if FieldNo >= 18 then
+        After += ' ' + CopyStr(GetLastErrorText(), 1, 60);
+    end;
+    exit(StrSubstNo(' r%1d%2:c=%3,%4', Format(Rows, 0, 2), Delta, CalcText, After));
+  end;
+
+  local procedure Setup(var P: Record "SVO Up Parent"; FieldNo: Integer; DateFilter: Text; T1: Text; T2: Text; Rows: Boolean)
+  var S: Record "SVO Up Src";
+  begin
+    S.DeleteAll();
+    P.DeleteAll();
+    Clear(P);
+    P."No." := 1;
+    P."Kind Text" := T1;
+    if FieldNo >= 18 then
+      P."Kind Expr" := T2
+    else
+      P."Kind Text 2" := T2;
+    P.Insert();
+    if DateFilter <> '' then
+      P.SetFilter("Date Filter", DateFilter);
+    if (T1 <> '') and (FieldNo < 18) then
+      P.SetFilter("Kind Filter", T1);
+    if Rows then begin
+      Add(1, 1, 'X', DMY2Date(10, 1, 2026));
+      Add(2, 2, 'Y', DMY2Date(20, 1, 2026));
+      Add(3, 4, 'X', DMY2Date(30, 1, 2026));
+    end;
+  end;
+
+  local procedure Add(N: Integer; A: Decimal; K: Code[10]; D: Date)
+  var S: Record "SVO Up Src";
+  begin
+    S."Entry No." := N;
+    S."Parent No." := 1;
+    S.Amount := A;
+    S.Kind := K;
+    S."Posting Date" := D;
+    S.Insert();
+  end;
+
+  local procedure Calc(var P: Record "SVO Up Parent"; FieldNo: Integer): Decimal
+  begin
+    case FieldNo of
+      10: P.CalcFields(Upper);
+      11: P.CalcFields(ConstField);
+      12: P.CalcFields(FieldField);
+      13: P.CalcFields(FilterField);
+      14: P.CalcFields(ConstFilter);
+      15: P.CalcFields(ConstConst);
+      16: P.CalcFields(FlowConst);
+      17: P.CalcFields(FilterFilter);
+      18: P.CalcFields(LinkThenExpr);
+      19: P.CalcFields(ExprThenLink);
+    end;
+    exit(Value(P, FieldNo));
+  end;
+
+  local procedure Value(var P: Record "SVO Up Parent"; FieldNo: Integer): Decimal
+  begin
+    case FieldNo of
+      10: exit(P.Upper);
+      11: exit(P.ConstField);
+      12: exit(P.FieldField);
+      13: exit(P.FilterField);
+      14: exit(P.ConstFilter);
+      15: exit(P.ConstConst);
+      16: exit(P.FlowConst);
+      17: exit(P.FilterFilter);
+      18: exit(P.LinkThenExpr);
+      19: exit(P.ExprThenLink);
+    end;
+  end;
+
+  local procedure Val(var P: Record "SVO Up Parent"; FieldNo: Integer; V: Decimal)
+  begin
+    case FieldNo of
+      10: P.Validate(Upper, V);
+      11: P.Validate(ConstField, V);
+      12: P.Validate(FieldField, V);
+      13: P.Validate(FilterField, V);
+      14: P.Validate(ConstFilter, V);
+      15: P.Validate(ConstConst, V);
+      16: P.Validate(FlowConst, V);
+      17: P.Validate(FilterFilter, V);
+      18: P.Validate(LinkThenExpr, V);
+      19: P.Validate(ExprThenLink, V);
+    end;
+  end;
+}
