@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-subscribing-to-events
 // Scope: in-scope
-// Probe (al-runner issue 9977, probe A; tests: tests/al-language/events/platform-triggers/DlnLoginNestedTests.al): a "System
+// Probe (al-runner issue 9977, probe A; tests: tests/al-language/events/eventsubscriber/DlnLoginNestedTests.al): a "System
 //   Initialization".OnAfterLogin subscriber of a dependency app (XApp A, the lowest app) raises an integration event of its own
 //   codeunit, and a subscriber of a higher app (XApp B, which depends on A) changes SingleInstance codeunits in that event
 //   (tests/al-language-xapp-b/DlnXbLoginMemos.al). The shape of a partner app's login code that refreshes the state of the apps
