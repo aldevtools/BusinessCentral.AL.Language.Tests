@@ -8,7 +8,7 @@
 //   - A permission set is listed in AllObj with its name in upper case, trailing space kept.
 //   - "Role ID" drops the trailing space. The "Name" of a set without a caption keeps it.
 //   - Format of a RecordId puts such a table name in quotes.
-codeunit 71420 "LT Trailing Space Names"
+codeunit 71564 "LT Trailing Space Names"
 {
     Subtype = Test;
 
@@ -47,7 +47,7 @@ codeunit 71420 "LT Trailing Space Names"
         Obj('report', AllObj."Object Type"::Report, Report::"PkB Rep ");
         Obj('query', AllObj."Object Type"::Query, Query::"PkB Query ");
         Obj('xmlport', AllObj."Object Type"::XMLport, XmlPort::"PkB Xml ");
-        Obj('enum', AllObj."Object Type"::Enum, 71412);
+        Obj('enum', AllObj."Object Type"::Enum, 71558);
         Observer.Expect('table', '<PkB Tab >8');
         Observer.Expect('page', '<PkB Page >9');
         Observer.Expect('codeunit', '<PkB Cu >7');
@@ -69,7 +69,7 @@ codeunit 71420 "LT Trailing Space Names"
         Cap('report', AllObj."Object Type"::Report, Report::"PkB Rep ");
         Cap('query', AllObj."Object Type"::Query, Query::"PkB Query ");
         Cap('xmlport', AllObj."Object Type"::XMLport, XmlPort::"PkB Xml ");
-        Cap('enum', AllObj."Object Type"::Enum, 71412);
+        Cap('enum', AllObj."Object Type"::Enum, 71558);
         Observer.Expect('table', '<PkB Tab >8 <PkB Tab >8');
         Observer.Expect('page', '<PkB Page >9 <PkB Page >9');
         Observer.Expect('codeunit', '<PkB Cu >7 <PkB Cu >7');
@@ -105,8 +105,8 @@ codeunit 71420 "LT Trailing Space Names"
     var
         AllObj: Record AllObj;
     begin
-        Obj('name', AllObj."Object Type"::PermissionSet, 71412);
-        Cap('name and caption', AllObj."Object Type"::PermissionSet, 71412);
+        Obj('name', AllObj."Object Type"::PermissionSet, 71558);
+        Cap('name and caption', AllObj."Object Type"::PermissionSet, 71558);
         Observer.Expect('name', '<PKB SET >8');
         Observer.Expect('name and caption', '<PKB SET >8 <PKB SET >8');
         Observer.Verify();
@@ -153,16 +153,16 @@ codeunit 71420 "LT Trailing Space Names"
     local procedure ExpectedRows(RoleShown: Text): Text
     begin
         exit(
-            '[Table Data;71412;r=Yes;x= ;' + RoleShown + ']' +
-            '[Table;71412;r= ;x=Yes;' + RoleShown + ']' +
-            '[Report;71412;r= ;x=Yes;' + RoleShown + ']' +
-            '[Codeunit;71412;r= ;x=Yes;' + RoleShown + ']' +
-            '[Codeunit;71413;r= ;x=Yes;' + RoleShown + ']' +
-            '[Codeunit;71414;r= ;x=Yes;' + RoleShown + ']' +
-            '[Codeunit;71415;r= ;x=Yes;' + RoleShown + ']' +
-            '[XMLport;71412;r= ;x=Yes;' + RoleShown + ']' +
-            '[Page;71412;r= ;x=Yes;' + RoleShown + ']' +
-            '[Query;71412;r= ;x=Yes;' + RoleShown + ']');
+            '[Table Data;71558;r=Yes;x= ;' + RoleShown + ']' +
+            '[Table;71558;r= ;x=Yes;' + RoleShown + ']' +
+            '[Report;71558;r= ;x=Yes;' + RoleShown + ']' +
+            '[Codeunit;71558;r= ;x=Yes;' + RoleShown + ']' +
+            '[Codeunit;71559;r= ;x=Yes;' + RoleShown + ']' +
+            '[Codeunit;71560;r= ;x=Yes;' + RoleShown + ']' +
+            '[Codeunit;71561;r= ;x=Yes;' + RoleShown + ']' +
+            '[XMLport;71558;r= ;x=Yes;' + RoleShown + ']' +
+            '[Page;71558;r= ;x=Yes;' + RoleShown + ']' +
+            '[Query;71558;r= ;x=Yes;' + RoleShown + ']');
     end;
 
     [Test]

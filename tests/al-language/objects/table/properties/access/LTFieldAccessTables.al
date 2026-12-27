@@ -1,6 +1,6 @@
 // Fixtures for "LT Field Access Tests": fields with every Access and AllowInCustomizations
 // value, a table extension, and a table with Access = Internal.
-table 71413 "PkC Tab"
+table 71559 "PkC Tab"
 {
     DataClassification = SystemMetadata;
 
@@ -30,7 +30,7 @@ table 71413 "PkC Tab"
     keys { key(PK; "No.") { } }
 }
 
-tableextension 71412 "PkC Tab Ext" extends "PkC Tab"
+tableextension 71558 "PkC Tab Ext" extends "PkC Tab"
 {
     fields
     {
@@ -42,7 +42,7 @@ tableextension 71412 "PkC Tab Ext" extends "PkC Tab"
     }
 }
 
-table 71414 "PkC Internal Tab"
+table 71560 "PkC Internal Tab"
 {
     Access = Internal;
     DataClassification = SystemMetadata;

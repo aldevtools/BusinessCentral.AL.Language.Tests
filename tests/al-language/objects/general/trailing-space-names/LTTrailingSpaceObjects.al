@@ -1,7 +1,7 @@
 // Fixtures for "LT Trailing Space Names": objects whose names end with a space (one with two),
 // begin with a space, or hold two inner spaces. The odd names are the subject of the tests,
 // so do not tidy them.
-table 71412 "PkB Tab "
+table 71558 "PkB Tab "
 {
     DataClassification = SystemMetadata;
 
@@ -13,14 +13,14 @@ table 71412 "PkB Tab "
     keys { key(PK; "No.") { } }
 }
 
-enum 71412 "PkB Enum "
+enum 71558 "PkB Enum "
 {
     Extensible = false;
     value(0; A) { }
     value(1; "B ") { }
 }
 
-page 71412 "PkB Page "
+page 71558 "PkB Page "
 {
     PageType = List;
     SourceTable = "PkB Tab ";
@@ -37,7 +37,7 @@ page 71412 "PkB Page "
     }
 }
 
-codeunit 71412 "PkB Cu "
+codeunit 71558 "PkB Cu "
 {
     trigger OnRun()
     var
@@ -57,19 +57,19 @@ codeunit 71412 "PkB Cu "
     end;
 }
 
-codeunit 71413 "PkB Two  "
+codeunit 71559 "PkB Two  "
 {
 }
 
-codeunit 71414 " PkB Lead"
+codeunit 71560 " PkB Lead"
 {
 }
 
-codeunit 71415 "PkB  Inner"
+codeunit 71561 "PkB  Inner"
 {
 }
 
-codeunit 71416 "PkB State"
+codeunit 71562 "PkB State"
 {
     SingleInstance = true;
 
@@ -92,7 +92,7 @@ codeunit 71416 "PkB State"
     end;
 }
 
-codeunit 71417 "PkB Sub"
+codeunit 71563 "PkB Sub"
 {
     [EventSubscriber(ObjectType::Codeunit, Codeunit::"PkB Cu ", 'OnFire', '', false, false)]
     local procedure OnFire()
@@ -111,13 +111,13 @@ codeunit 71417 "PkB Sub"
     end;
 }
 
-report 71412 "PkB Rep "
+report 71558 "PkB Rep "
 {
     ProcessingOnly = true;
     dataset { dataitem(T; "PkB Tab ") { } }
 }
 
-query 71412 "PkB Query "
+query 71558 "PkB Query "
 {
     elements
     {
@@ -128,7 +128,7 @@ query 71412 "PkB Query "
     }
 }
 
-xmlport 71412 "PkB Xml "
+xmlport 71558 "PkB Xml "
 {
     schema
     {
@@ -142,7 +142,7 @@ xmlport 71412 "PkB Xml "
     }
 }
 
-permissionset 71412 "PkB Set "
+permissionset 71558 "PkB Set "
 {
     Assignable = true;
     Permissions = table "PkB Tab " = X,
@@ -157,7 +157,7 @@ permissionset 71412 "PkB Set "
         xmlport "PkB Xml " = X;
 }
 
-permissionset 71413 "PkB Incl"
+permissionset 71559 "PkB Incl"
 {
     Assignable = true;
     IncludedPermissionSets = "PkB Set ";

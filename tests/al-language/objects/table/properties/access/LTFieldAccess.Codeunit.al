@@ -7,7 +7,7 @@
 //     Local 3. A field without the property and a system field are Public, also in a table
 //     with Access = Internal.
 //   - IsAllowedInCustomizations is false only for AllowInCustomizations = Never.
-codeunit 71421 "LT Field Access Tests"
+codeunit 71565 "LT Field Access Tests"
 {
     Subtype = Test;
 
