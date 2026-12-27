@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/properties/devenv-savevalues-property
 // Scope: in-scope
-// Fixtures used: self-contained table 64310, enum 64310, reports 64310..64315, report extensions 64310 and 64311; the platform
+// Fixtures used: self-contained table 64310, enum 64310, reports 64500..64505, report extensions 64310 and 64311; the platform
 //                table "Object Options" (rows of these reports only; every test deletes them first and commits)
 // local object: the reports and extensions are under test (the text their request page saves), the table is their data item,
 //               the tests commit, so no shared fixture fits
@@ -39,7 +39,7 @@ enum 64310 "SRD Choice"
     value(5; "Five Five") { Caption = 'Five Cap'; }
 }
 
-report 64310 "SRD Types"
+report 64500 "SRD Types"
 {
     ProcessingOnly = true;
     UsageCategory = None;
@@ -132,7 +132,7 @@ reportextension 64310 "SRD Types Ext" extends "SRD Types"
         ExtInt: Integer;
 }
 
-report 64311 "SRD Items Only"
+report 64501 "SRD Items Only"
 {
     ProcessingOnly = true;
     UsageCategory = None;
@@ -154,7 +154,7 @@ report 64311 "SRD Items Only"
     }
 }
 
-report 64312 "SRD Fields Only"
+report 64502 "SRD Fields Only"
 {
     ProcessingOnly = true;
     UsageCategory = None;
@@ -176,7 +176,7 @@ report 64312 "SRD Fields Only"
         TextV: Text;
 }
 
-report 64313 "SRD Dataset"
+report 64503 "SRD Dataset"
 {
     DefaultLayout = RDLC;
     RDLCLayout = './objects/report/properties/savevalues/SRRLayout.rdlc';
@@ -209,7 +209,7 @@ report 64313 "SRD Dataset"
         TextV: Text;
 }
 
-report 64314 "SRD Ext Base"
+report 64504 "SRD Ext Base"
 {
     ProcessingOnly = true;
     UsageCategory = None;
@@ -268,7 +268,7 @@ reportextension 64311 "SRD Ext Base Ext" extends "SRD Ext Base"
         ExtFirst: Text;
 }
 
-report 64315 "SRD Sources"
+report 64505 "SRD Sources"
 {
     ProcessingOnly = true;
     UsageCategory = None;
@@ -313,7 +313,7 @@ codeunit 64310 "SRD Option Data Tests"
     procedure Types_Blank_OptionDataText()
     begin
         SaveTypesAndVerify(0, 877,
-            '<?xml version="1.0" standalone="yes"?><ReportParameters name="SRD Types" id="64310"><Options>' +
+            '<?xml version="1.0" standalone="yes"?><ReportParameters name="SRD Types" id="64500"><Options>' +
             '<Field name="TextV" /><Field name="CodeV" /><Field name="IntV">0</Field><Field name="DecV">0</Field>' +
             '<Field name="DateV" /><Field name="TimeV" /><Field name="DtV" /><Field name="BoolV">false</Field>' +
             '<Field name="OptV">0</Field><Field name="EnumV">0</Field>' +
@@ -330,7 +330,7 @@ codeunit 64310 "SRD Option Data Tests"
     procedure Types_Filled_OptionDataText()
     begin
         SaveTypesAndVerify(1, 1066,
-            '<?xml version="1.0" standalone="yes"?><ReportParameters name="SRD Types" id="64310"><Options>' +
+            '<?xml version="1.0" standalone="yes"?><ReportParameters name="SRD Types" id="64500"><Options>' +
             '<Field name="TextV">hello</Field><Field name="CodeV">ABC</Field><Field name="IntV">1234567</Field>' +
             '<Field name="DecV">1234567.25</Field><Field name="DateV">2026-03-05</Field><Field name="TimeV">13:45:07</Field>' +
             '<Field name="DtV">2026-03-05T13:45:00Z</Field><Field name="BoolV">true</Field><Field name="OptV">1</Field>' +
@@ -348,7 +348,7 @@ codeunit 64310 "SRD Option Data Tests"
     procedure Types_ByteFilled_OptionDataText()
     begin
         SaveTypesAndVerify(6, 873,
-            '<?xml version="1.0" standalone="yes"?><ReportParameters name="SRD Types" id="64310"><Options>' +
+            '<?xml version="1.0" standalone="yes"?><ReportParameters name="SRD Types" id="64500"><Options>' +
             '<Field name="TextV" /><Field name="CodeV" /><Field name="IntV">0</Field><Field name="DecV">0</Field>' +
             '<Field name="DateV" /><Field name="TimeV" /><Field name="DtV" /><Field name="BoolV">false</Field>' +
             '<Field name="OptV">0</Field><Field name="EnumV">0</Field>' +
@@ -365,7 +365,7 @@ codeunit 64310 "SRD Option Data Tests"
     procedure Types_Escaped_OptionDataText()
     begin
         SaveTypesAndVerify(2, 987,
-            '<?xml version="1.0" standalone="yes"?><ReportParameters name="SRD Types" id="64310"><Options>' +
+            '<?xml version="1.0" standalone="yes"?><ReportParameters name="SRD Types" id="64500"><Options>' +
             '<Field name="TextV">  a&lt;b&gt;&amp;"c''d]]&gt; é€ 中  </Field><Field name="CodeV">A&amp;&lt;B&gt;</Field>' +
             '<Field name="IntV">0</Field><Field name="DecV">0</Field><Field name="DateV" /><Field name="TimeV" />' +
             '<Field name="DtV" /><Field name="BoolV">false</Field><Field name="OptV">0</Field><Field name="EnumV">0</Field>' +
@@ -383,7 +383,7 @@ codeunit 64310 "SRD Option Data Tests"
     procedure Types_Extremes_OptionDataText()
     begin
         SaveTypesAndVerify(3, 945,
-            '<?xml version="1.0" standalone="yes"?><ReportParameters name="SRD Types" id="64310"><Options>' +
+            '<?xml version="1.0" standalone="yes"?><ReportParameters name="SRD Types" id="64500"><Options>' +
             '<Field name="TextV" /><Field name="CodeV" /><Field name="IntV">-42</Field><Field name="DecV">0</Field>' +
             '<Field name="DateV">2026-12-31</Field><Field name="TimeV">00:00:01</Field>' +
             '<Field name="DtV">1999-12-31T23:59:00Z</Field><Field name="BoolV">false</Field><Field name="OptV">2</Field>' +
@@ -412,7 +412,7 @@ codeunit 64310 "SRD Option Data Tests"
         Parameters := Rep2.RunRequestPage();
         Rep3.RunModal();
         VerifySaved(Report::"SRD Types", Parameters, 967,
-            '<?xml version="1.0" standalone="yes"?><ReportParameters name="SRD Types" id="64310"><Options>' +
+            '<?xml version="1.0" standalone="yes"?><ReportParameters name="SRD Types" id="64500"><Options>' +
             '<Field name="TextV" /><Field name="CodeV" /><Field name="IntV">1</Field><Field name="DecV">1234567.25</Field>' +
             '<Field name="DateV">2026-03-05</Field><Field name="TimeV">13:45:07</Field>' +
             '<Field name="DtV">2026-03-05T13:45:00Z</Field><Field name="BoolV">false</Field><Field name="OptV">1</Field>' +
@@ -446,7 +446,7 @@ codeunit 64310 "SRD Option Data Tests"
         Rep2.SetTableView(Row);
         Rep2.RunModal();
         VerifySaved(Report::"SRD Types", Parameters, 928,
-            '<?xml version="1.0" standalone="yes"?><ReportParameters name="SRD Types" id="64310"><Options>' +
+            '<?xml version="1.0" standalone="yes"?><ReportParameters name="SRD Types" id="64500"><Options>' +
             '<Field name="TextV" /><Field name="CodeV" /><Field name="IntV">0</Field><Field name="DecV">0</Field>' +
             '<Field name="DateV" /><Field name="TimeV" /><Field name="DtV" /><Field name="BoolV">false</Field>' +
             '<Field name="OptV">0</Field><Field name="EnumV">0</Field>' +
@@ -471,7 +471,7 @@ codeunit 64310 "SRD Option Data Tests"
         ClearRows(Report::"SRD Types");
         Report.RunModal(Report::"SRD Types");
         VerifySaved(Report::"SRD Types", Parameters, 1066,
-            '<?xml version="1.0" standalone="yes"?><ReportParameters name="SRD Types" id="64310"><Options>' +
+            '<?xml version="1.0" standalone="yes"?><ReportParameters name="SRD Types" id="64500"><Options>' +
             '<Field name="TextV">hello</Field><Field name="CodeV">ABC</Field><Field name="IntV">1234567</Field>' +
             '<Field name="DecV">1234567.25</Field><Field name="DateV">2026-03-05</Field><Field name="TimeV">13:45:07</Field>' +
             '<Field name="DtV">2026-03-05T13:45:00Z</Field><Field name="BoolV">true</Field><Field name="OptV">1</Field>' +
@@ -499,7 +499,7 @@ codeunit 64310 "SRD Option Data Tests"
         Rep2.UseRequestPage(true);
         Rep2.Run();
         VerifySaved(Report::"SRD Types", Parameters, 1066,
-            '<?xml version="1.0" standalone="yes"?><ReportParameters name="SRD Types" id="64310"><Options>' +
+            '<?xml version="1.0" standalone="yes"?><ReportParameters name="SRD Types" id="64500"><Options>' +
             '<Field name="TextV">hello</Field><Field name="CodeV">ABC</Field><Field name="IntV">1234567</Field>' +
             '<Field name="DecV">1234567.25</Field><Field name="DateV">2026-03-05</Field><Field name="TimeV">13:45:07</Field>' +
             '<Field name="DtV">2026-03-05T13:45:00Z</Field><Field name="BoolV">true</Field><Field name="OptV">1</Field>' +
@@ -526,7 +526,7 @@ codeunit 64310 "SRD Option Data Tests"
         ClearRows(Report::"SRD Items Only");
         Rep2.RunModal();
         VerifySaved(Report::"SRD Items Only", Parameters, 296,
-            '<?xml version="1.0" standalone="yes"?><ReportParameters name="SRD Items Only" id="64311"><DataItems>' +
+            '<?xml version="1.0" standalone="yes"?><ReportParameters name="SRD Items Only" id="64501"><DataItems>' +
             '<DataItem name="RowA">VERSION(1) SORTING(Field1) WHERE(Field1=1(AB*))</DataItem>' +
             '<DataItem name="RowPlain">VERSION(1) SORTING(Field1) WHERE(Field2=1(1..5))</DataItem></DataItems></ReportParameters>');
     end;
@@ -545,7 +545,7 @@ codeunit 64310 "SRD Option Data Tests"
         ClearRows(Report::"SRD Items Only");
         Rep2.RunModal();
         VerifySaved(Report::"SRD Items Only", Parameters, 253,
-            '<?xml version="1.0" standalone="yes"?><ReportParameters name="SRD Items Only" id="64311"><DataItems>' +
+            '<?xml version="1.0" standalone="yes"?><ReportParameters name="SRD Items Only" id="64501"><DataItems>' +
             '<DataItem name="RowA">VERSION(1) SORTING(Field1)</DataItem>' +
             '<DataItem name="RowPlain">VERSION(1) SORTING(Field1)</DataItem></DataItems></ReportParameters>');
     end;
@@ -564,7 +564,7 @@ codeunit 64310 "SRD Option Data Tests"
         ClearRows(Report::"SRD Fields Only");
         Rep2.RunModal();
         VerifySaved(Report::"SRD Fields Only", Parameters, 160,
-            '<?xml version="1.0" standalone="yes"?><ReportParameters name="SRD Fields Only" id="64312"><Options>' +
+            '<?xml version="1.0" standalone="yes"?><ReportParameters name="SRD Fields Only" id="64502"><Options>' +
             '<Field name="TextV">only</Field></Options></ReportParameters>');
     end;
 
@@ -582,7 +582,7 @@ codeunit 64310 "SRD Option Data Tests"
         ClearRows(Report::"SRD Fields Only");
         Rep2.RunModal();
         VerifySaved(Report::"SRD Fields Only", Parameters, 150,
-            '<?xml version="1.0" standalone="yes"?><ReportParameters name="SRD Fields Only" id="64312"><Options>' +
+            '<?xml version="1.0" standalone="yes"?><ReportParameters name="SRD Fields Only" id="64502"><Options>' +
             '<Field name="TextV" /></Options></ReportParameters>');
     end;
 
@@ -591,7 +591,7 @@ codeunit 64310 "SRD Option Data Tests"
     procedure Dataset_SaveAsXml_OptionDataText()
     begin
         SaveDatasetAndVerify(1, 239,
-            '<?xml version="1.0" standalone="yes"?><ReportParameters name="SRD Dataset" id="64313"><Options>' +
+            '<?xml version="1.0" standalone="yes"?><ReportParameters name="SRD Dataset" id="64503"><Options>' +
             '<Field name="TextV">saveas</Field></Options><DataItems>' +
             '<DataItem name="Row">VERSION(1) SORTING(Field1)</DataItem></DataItems></ReportParameters>');
     end;
@@ -601,7 +601,7 @@ codeunit 64310 "SRD Option Data Tests"
     procedure Dataset_SaveAsPdf_OptionDataText()
     begin
         SaveDatasetAndVerify(2, 239,
-            '<?xml version="1.0" standalone="yes"?><ReportParameters name="SRD Dataset" id="64313"><Options>' +
+            '<?xml version="1.0" standalone="yes"?><ReportParameters name="SRD Dataset" id="64503"><Options>' +
             '<Field name="TextV">saveas</Field></Options><DataItems>' +
             '<DataItem name="Row">VERSION(1) SORTING(Field1)</DataItem></DataItems></ReportParameters>');
     end;
@@ -611,7 +611,7 @@ codeunit 64310 "SRD Option Data Tests"
     procedure Dataset_SaveAsExcel_OptionDataText()
     begin
         SaveDatasetAndVerify(3, 239,
-            '<?xml version="1.0" standalone="yes"?><ReportParameters name="SRD Dataset" id="64313"><Options>' +
+            '<?xml version="1.0" standalone="yes"?><ReportParameters name="SRD Dataset" id="64503"><Options>' +
             '<Field name="TextV">saveas</Field></Options><DataItems>' +
             '<DataItem name="Row">VERSION(1) SORTING(Field1)</DataItem></DataItems></ReportParameters>');
     end;
@@ -621,7 +621,7 @@ codeunit 64310 "SRD Option Data Tests"
     procedure Dataset_SaveAsWord_OptionDataText()
     begin
         SaveDatasetAndVerify(4, 239,
-            '<?xml version="1.0" standalone="yes"?><ReportParameters name="SRD Dataset" id="64313"><Options>' +
+            '<?xml version="1.0" standalone="yes"?><ReportParameters name="SRD Dataset" id="64503"><Options>' +
             '<Field name="TextV">saveas</Field></Options><DataItems>' +
             '<DataItem name="Row">VERSION(1) SORTING(Field1)</DataItem></DataItems></ReportParameters>');
     end;
@@ -640,7 +640,7 @@ codeunit 64310 "SRD Option Data Tests"
         ClearRows(Report::"SRD Ext Base");
         Rep2.RunModal();
         VerifySaved(Report::"SRD Ext Base", Parameters, 359,
-            '<?xml version="1.0" standalone="yes"?><ReportParameters name="SRD Ext Base" id="64314"><Options>' +
+            '<?xml version="1.0" standalone="yes"?><ReportParameters name="SRD Ext Base" id="64504"><Options>' +
             '<Field name="TextV">base</Field><Field name="ExtFirst">first</Field></Options><DataItems>' +
             '<DataItem name="RowA">VERSION(1) SORTING(Field1) WHERE(Field1=1(AB*))</DataItem>' +
             '<DataItem name="RowAdded">VERSION(1) SORTING(Field1)</DataItem></DataItems></ReportParameters>');
@@ -660,7 +660,7 @@ codeunit 64310 "SRD Option Data Tests"
         ClearRows(Report::"SRD Sources");
         Rep2.RunModal();
         VerifySaved(Report::"SRD Sources", Parameters, 268,
-            '<?xml version="1.0" standalone="yes"?><ReportParameters name="SRD Sources" id="64315"><Options>' +
+            '<?xml version="1.0" standalone="yes"?><ReportParameters name="SRD Sources" id="64505"><Options>' +
             '<Field name="ArrV[2]">second</Field><Field name="RowV.Note">note</Field>' +
             '<Field name="RowV.Amount">12.5</Field><Field name="ShortV">abcde</Field></Options></ReportParameters>');
     end;
@@ -673,7 +673,7 @@ codeunit 64310 "SRD Option Data Tests"
         EditRow(Report::"SRD Types", '>hello<', '>edited by AL<');
         VerifyNextRun(
             'CtlText=edited by AL;CtlInt=1234567;CtlBool=Yes;Code filter=AB*',
-            '<?xml version="1.0" standalone="yes"?><ReportParameters name="SRD Types" id="64310"><Options>' +
+            '<?xml version="1.0" standalone="yes"?><ReportParameters name="SRD Types" id="64500"><Options>' +
             '<Field name="TextV">edited by AL</Field><Field name="CodeV">ABC</Field><Field name="IntV">1234567</Field>' +
             '<Field name="DecV">1234567.25</Field><Field name="DateV">2026-03-05</Field><Field name="TimeV">13:45:07</Field>' +
             '<Field name="DtV">2026-03-05T13:45:00Z</Field><Field name="BoolV">true</Field><Field name="OptV">1</Field>' +
@@ -696,7 +696,7 @@ codeunit 64310 "SRD Option Data Tests"
         EditRow(Report::"SRD Types", '"BoolV">true<', '"BoolV">false<');
         VerifyNextRun(
             'CtlText=hello;CtlInt=77;CtlBool=No;Code filter=CD*',
-            '<?xml version="1.0" standalone="yes"?><ReportParameters name="SRD Types" id="64310"><Options>' +
+            '<?xml version="1.0" standalone="yes"?><ReportParameters name="SRD Types" id="64500"><Options>' +
             '<Field name="TextV">hello</Field><Field name="CodeV">ABC</Field><Field name="IntV">77</Field>' +
             '<Field name="DecV">1234567.25</Field><Field name="DateV">2026-03-05</Field><Field name="TimeV">13:45:07</Field>' +
             '<Field name="DtV">2026-03-05T13:45:00Z</Field><Field name="BoolV">false</Field><Field name="OptV">1</Field>' +
