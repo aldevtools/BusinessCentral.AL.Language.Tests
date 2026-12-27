@@ -292,3 +292,50 @@ page 97337 "XA HXG Host Temp"
     }
     actions { area(Processing) { action(Fill) { trigger OnAction() begin Rec.AddRows(); CurrPage.Update(false); end; } } }
 }
+
+// The two hosts below store their rows in their own OnOpenPage, so they open with rows.
+page 97338 "XA HXG Host Rows"
+{
+    ApplicationArea = All;
+    PageType = Worksheet;
+    SourceTable = "XA HXB Host";
+    SourceTableTemporary = true;
+    InsertAllowed = false;
+
+    layout
+    {
+        area(Content) { repeater(R) { field(IdF; Rec.Id) { } } }
+        area(FactBoxes) { part(Info; "XA HXG Part") { SubPageLink = "Group No." = field(Id); } }
+    }
+
+    trigger OnOpenPage()
+    begin
+        Rec.AddRows();
+        Rec.FindFirst();
+    end;
+}
+
+page 97339 "XA HXG Host Rows Prov"
+{
+    ApplicationArea = All;
+    PageType = Worksheet;
+    SourceTable = "XA HXB Host";
+    SourceTableTemporary = true;
+    InsertAllowed = false;
+
+    layout
+    {
+        area(Content) { repeater(R) { field(IdF; Rec.Id) { } } }
+        area(FactBoxes)
+        {
+            part(Prov; "XA HXG Prov Part") { SubPageLink = Id = field(Id); }
+            part(Info; "XA HXG Part") { Provider = Prov; SubPageLink = "Group No." = field(Id); }
+        }
+    }
+
+    trigger OnOpenPage()
+    begin
+        Rec.AddRows();
+        Rec.FindFirst();
+    end;
+}

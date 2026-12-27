@@ -4,14 +4,15 @@
 //   ExtendedWorksheetBlankCellFixtures.al
 // Probe: what happens to a filter group 0 filter that a card part of a Worksheet over a temporary host table sets on its own
 //   record (al-runner issue 8230).
-// Rule measured, first half (all cells of this file open a host that has no rows): a filter that the part's OnOpenPage sets is
+// Rule measured, first half (every cell except H_, HP_ and V_ opens a host that has no rows): a filter that the part's OnOpenPage sets is
 //   visible in OnOpenPage and is gone at the part's first OnAfterGetCurrRecord of the open. This holds for a filter that no row
 //   passes, that another row passes or that the linked row passes, for SubPageLink field and const, a Provider and a temporary
 //   part table. Every later moment equals the same part without a filter. A filter that an action of the part sets after the
 //   open stays, with one measured exception: SetRange("Entry No.", 3) (the primary key, a row that the link does not select)
 //   set after the host has rows is removed.
-// Second half, measured on BC 28.5 and not tested in this file: when the host opens with rows (stored in its OnOpenPage), the
-//   filter that the part's OnOpenPage sets stays. So the first half holds only for a host that opens empty.
+// Second half (H_, HP_, V_ cells): when the host opens with rows (stored in its OnOpenPage), the filter that the part's
+//   OnOpenPage sets stays. So the first half holds only for a host that opens empty. H = OpenEdit, HP = through a Provider,
+//   V = OpenView. These cells were measured on BC 28.5 only.
 // Log: moment[trigger:Entry No.,Group No.,FInt,first letter of Note{filters};]. O = OnOpenPage, R = OnAfterGetRecord,
 //   C = OnAfterGetCurrRecord, D = the part's Dump action. Moments: o = open, f = the host action that adds three rows,
 //   2 / 3 = GoToKey(2) / GoToKey(3), t = First, n = Next, d = Dump, a / b / x / y = a part action that sets "Entry No." = 99 /
@@ -543,6 +544,170 @@ codeunit 93986 "XA HXG Tests"
             case S of
                 'f':
                     P.Fill.Invoke();
+                '2':
+                    P.GoToKey(2);
+                '3':
+                    P.GoToKey(3);
+                't':
+                    P.First();
+                'n':
+                    P.Next();
+                'd':
+                    P.Info.Dump.Invoke();
+            end;
+            Log.Mark(S);
+        end;
+        Check(Expected);
+    end;
+
+    // The host opens with rows
+
+    [Test]
+    procedure H_NONE()
+    begin
+        Rows('', '2tn3d', 'o[O:0,0,0,i{};R:1,1,10,r{};C:1,1,10,r{};]2[C:0,0,0,i{};]t[R:1,1,10,r{};C:1,1,10,r{};]n[C:0,0,0,i{};]3[R:1,1,10,r{};C:1,1,10,r{};C:0,0,0,i{};R:3,3,30,r{};C:3,3,30,r{};]d[R:3,3,30,r{};D:3,3,30,r{};R:3,3,30,r{};R:3,3,30,r{};C:3,3,30,r{};]');
+    end;
+
+    [Test]
+    procedure H_NOKEY()
+    begin
+        Rows('NOKEY', '2tn3d', 'o[O:0,0,0,i{Entry No.: 99};C:99,0,0,i{Entry No.: 99};]2[C:99,0,0,i{Entry No.: 99};]t[C:99,0,0,i{Entry No.: 99};]n[C:99,0,0,i{Entry No.: 99};]3[C:99,0,0,i{Entry No.: 99};C:99,0,0,i{Entry No.: 99};C:99,0,0,i{Entry No.: 99};]d[D:99,0,0,i{Entry No.: 99};C:99,0,0,i{Entry No.: 99};]');
+    end;
+
+    [Test]
+    procedure H_NOINT()
+    begin
+        Rows('NOINT', '2tn3d', 'o[O:0,0,0,i{FInt: 5};C:0,0,0,i{FInt: 5};]2[C:0,0,0,i{FInt: 5};]t[C:0,0,0,i{FInt: 5};]n[C:0,0,0,i{FInt: 5};]3[C:0,0,0,i{FInt: 5};C:0,0,0,i{FInt: 5};C:0,0,0,i{FInt: 5};]d[D:0,0,0,i{FInt: 5};C:0,0,0,i{FInt: 5};]');
+    end;
+
+    [Test]
+    procedure H_OTHKEY()
+    begin
+        Rows('OTHKEY', '2tn3d', 'o[O:0,0,0,i{Entry No.: 3};C:3,0,0,i{Entry No.: 3};]2[C:3,0,0,i{Entry No.: 3};]t[C:3,0,0,i{Entry No.: 3};]n[C:3,0,0,i{Entry No.: 3};]3[C:3,0,0,i{Entry No.: 3};C:3,0,0,i{Entry No.: 3};R:3,3,30,r{Entry No.: 3};C:3,3,30,r{Entry No.: 3};]d[R:3,3,30,r{Entry No.: 3};D:3,3,30,r{Entry No.: 3};R:3,3,30,r{Entry No.: 3};R:3,3,30,r{Entry No.: 3};C:3,3,30,r{Entry No.: 3};]');
+    end;
+
+    [Test]
+    procedure H_OTHINT()
+    begin
+        Rows('OTHINT', '2tn3d', 'o[O:0,0,0,i{FInt: 30};C:0,0,0,i{FInt: 30};]2[C:0,0,0,i{FInt: 30};]t[C:0,0,0,i{FInt: 30};]n[C:0,0,0,i{FInt: 30};]3[C:0,0,0,i{FInt: 30};C:0,0,0,i{FInt: 30};R:3,3,30,r{FInt: 30};C:3,3,30,r{FInt: 30};]d[R:3,3,30,r{FInt: 30};D:3,3,30,r{FInt: 30};R:3,3,30,r{FInt: 30};R:3,3,30,r{FInt: 30};C:3,3,30,r{FInt: 30};]');
+    end;
+
+    [Test]
+    procedure H_MATKEY()
+    begin
+        Rows('MATKEY', '2tn3d', 'o[O:0,0,0,i{Entry No.: 1};R:1,1,10,r{Entry No.: 1};C:1,1,10,r{Entry No.: 1};]2[C:1,0,0,i{Entry No.: 1};]t[R:1,1,10,r{Entry No.: 1};C:1,1,10,r{Entry No.: 1};]n[C:1,0,0,i{Entry No.: 1};]3[R:1,1,10,r{Entry No.: 1};C:1,1,10,r{Entry No.: 1};C:1,0,0,i{Entry No.: 1};C:1,0,0,i{Entry No.: 1};]d[D:1,0,0,i{Entry No.: 1};C:1,0,0,i{Entry No.: 1};]');
+    end;
+
+    [Test]
+    procedure H_NONE_G3()
+    begin
+        Rows('', '32tnd', 'o[O:0,0,0,i{};R:1,1,10,r{};C:1,1,10,r{};]3[C:0,0,0,i{};R:3,3,30,r{};C:3,3,30,r{};]2[R:1,1,10,r{};C:1,1,10,r{};C:0,0,0,i{};]t[R:1,1,10,r{};C:1,1,10,r{};]n[C:0,0,0,i{};]d[D:0,0,0,i{};C:0,0,0,i{};]');
+    end;
+
+    [Test]
+    procedure H_NOKEY_G3()
+    begin
+        Rows('NOKEY', '32tnd', 'o[O:0,0,0,i{Entry No.: 99};C:99,0,0,i{Entry No.: 99};]3[C:99,0,0,i{Entry No.: 99};C:99,0,0,i{Entry No.: 99};]2[C:99,0,0,i{Entry No.: 99};C:99,0,0,i{Entry No.: 99};]t[C:99,0,0,i{Entry No.: 99};]n[C:99,0,0,i{Entry No.: 99};]d[D:99,0,0,i{Entry No.: 99};C:99,0,0,i{Entry No.: 99};]');
+    end;
+
+    [Test]
+    procedure H_OTHKEY_G3()
+    begin
+        Rows('OTHKEY', '32tnd', 'o[O:0,0,0,i{Entry No.: 3};C:3,0,0,i{Entry No.: 3};]3[C:3,0,0,i{Entry No.: 3};R:3,3,30,r{Entry No.: 3};C:3,3,30,r{Entry No.: 3};]2[C:3,0,0,i{Entry No.: 3};C:3,0,0,i{Entry No.: 3};]t[C:3,0,0,i{Entry No.: 3};]n[C:3,0,0,i{Entry No.: 3};]d[D:3,0,0,i{Entry No.: 3};C:3,0,0,i{Entry No.: 3};]');
+    end;
+
+    [Test]
+    procedure HP_NONE()
+    begin
+        RowsProv('', '2tn3d', 'o[O:0,0,0,i{};R:1,1,10,r{};C:1,1,10,r{};]2[C:0,0,0,i{};]t[R:1,1,10,r{};C:1,1,10,r{};]n[C:0,0,0,i{};]3[R:1,1,10,r{};C:1,1,10,r{};C:0,0,0,i{};R:3,3,30,r{};C:3,3,30,r{};]d[R:3,3,30,r{};D:3,3,30,r{};R:3,3,30,r{};R:3,3,30,r{};C:3,3,30,r{};]');
+    end;
+
+    [Test]
+    procedure HP_NOKEY()
+    begin
+        RowsProv('NOKEY', '2tn3d', 'o[O:0,0,0,i{Entry No.: 99};C:99,0,0,i{Entry No.: 99};]2[C:99,0,0,i{Entry No.: 99};]t[C:99,0,0,i{Entry No.: 99};]n[C:99,0,0,i{Entry No.: 99};]3[C:99,0,0,i{Entry No.: 99};C:99,0,0,i{Entry No.: 99};C:99,0,0,i{Entry No.: 99};]d[D:99,0,0,i{Entry No.: 99};C:99,0,0,i{Entry No.: 99};]');
+    end;
+
+    [Test]
+    procedure HP_OTHKEY()
+    begin
+        RowsProv('OTHKEY', '2tn3d', 'o[O:0,0,0,i{Entry No.: 3};C:3,0,0,i{Entry No.: 3};]2[C:3,0,0,i{Entry No.: 3};]t[C:3,0,0,i{Entry No.: 3};]n[C:3,0,0,i{Entry No.: 3};]3[C:3,0,0,i{Entry No.: 3};C:3,0,0,i{Entry No.: 3};R:3,3,30,r{Entry No.: 3};C:3,3,30,r{Entry No.: 3};]d[R:3,3,30,r{Entry No.: 3};D:3,3,30,r{Entry No.: 3};R:3,3,30,r{Entry No.: 3};R:3,3,30,r{Entry No.: 3};C:3,3,30,r{Entry No.: 3};]');
+    end;
+
+    [Test]
+    procedure V_NONE()
+    begin
+        View('', '2tn3d', 'o[O:0,0,0,i{};R:1,1,10,r{};C:1,1,10,r{};]2[C:0,0,0,i{};]t[R:1,1,10,r{};C:1,1,10,r{};]n[C:0,0,0,i{};]3[R:1,1,10,r{};C:1,1,10,r{};C:0,0,0,i{};R:3,3,30,r{};C:3,3,30,r{};]d[R:3,3,30,r{};D:3,3,30,r{};R:3,3,30,r{};R:3,3,30,r{};C:3,3,30,r{};]');
+    end;
+
+    [Test]
+    procedure V_NOKEY()
+    begin
+        View('NOKEY', '2tn3d', 'o[O:0,0,0,i{Entry No.: 99};C:99,0,0,i{Entry No.: 99};]2[C:99,0,0,i{Entry No.: 99};]t[C:99,0,0,i{Entry No.: 99};]n[C:99,0,0,i{Entry No.: 99};]3[C:99,0,0,i{Entry No.: 99};C:99,0,0,i{Entry No.: 99};C:99,0,0,i{Entry No.: 99};]d[D:99,0,0,i{Entry No.: 99};C:99,0,0,i{Entry No.: 99};]');
+    end;
+
+    [Test]
+    procedure V_OTHKEY()
+    begin
+        View('OTHKEY', '2tn3d', 'o[O:0,0,0,i{Entry No.: 3};C:3,0,0,i{Entry No.: 3};]2[C:3,0,0,i{Entry No.: 3};]t[C:3,0,0,i{Entry No.: 3};]n[C:3,0,0,i{Entry No.: 3};]3[C:3,0,0,i{Entry No.: 3};C:3,0,0,i{Entry No.: 3};R:3,3,30,r{Entry No.: 3};C:3,3,30,r{Entry No.: 3};]d[R:3,3,30,r{Entry No.: 3};D:3,3,30,r{Entry No.: 3};R:3,3,30,r{Entry No.: 3};R:3,3,30,r{Entry No.: 3};C:3,3,30,r{Entry No.: 3};]');
+    end;
+
+    local procedure Rows(Op: Text; Steps: Text; Expected: Text)
+    var
+        P: TestPage "XA HXG Host Rows";
+    begin
+        Log.Initialize(Op, 'std');
+        P.OpenEdit();
+        Walk(P, Steps);
+        Check(Expected);
+    end;
+
+    local procedure View(Op: Text; Steps: Text; Expected: Text)
+    var
+        P: TestPage "XA HXG Host Rows";
+    begin
+        Log.Initialize(Op, 'std');
+        P.OpenView();
+        Walk(P, Steps);
+        Check(Expected);
+    end;
+
+    local procedure Walk(var P: TestPage "XA HXG Host Rows"; Steps: Text)
+    var
+        I: Integer;
+        S: Text;
+    begin
+        Log.Mark('o');
+        for I := 1 to StrLen(Steps) do begin
+            S := CopyStr(Steps, I, 1);
+            case S of
+                '2':
+                    P.GoToKey(2);
+                '3':
+                    P.GoToKey(3);
+                't':
+                    P.First();
+                'n':
+                    P.Next();
+                'd':
+                    P.Info.Dump.Invoke();
+            end;
+            Log.Mark(S);
+        end;
+    end;
+
+    local procedure RowsProv(Op: Text; Steps: Text; Expected: Text)
+    var
+        P: TestPage "XA HXG Host Rows Prov";
+        I: Integer;
+        S: Text;
+    begin
+        Log.Initialize(Op, 'std');
+        P.OpenEdit();
+        Log.Mark('o');
+        for I := 1 to StrLen(Steps) do begin
+            S := CopyStr(Steps, I, 1);
+            case S of
                 '2':
                     P.GoToKey(2);
                 '3':
