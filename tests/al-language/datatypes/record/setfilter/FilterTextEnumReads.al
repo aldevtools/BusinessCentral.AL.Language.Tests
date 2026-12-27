@@ -26,7 +26,7 @@ page 96439 "PKF Rows"
     }
 }
 
-codeunit 96486 "PKF GetFilter Reads"
+codeunit 96493 "PKF GetFilter Reads"
 {
     Subtype = Test;
     TestPermissions = Disabled;
