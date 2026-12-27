@@ -255,3 +255,54 @@ reportextension 74155 "TF8 InList Ext" extends "TF8 InList Rpt"
     var
         Trace: Codeunit "TF8 Log";
 }
+
+// Base of the extension that reads through a procedure of the report. No trigger of its own.
+report 74159 "TF8 BaseProc Rpt"
+{
+    UseRequestPage = false;
+    DefaultRenderingLayout = Tf8BaseProc;
+
+    dataset
+    {
+        dataitem(Numbers; Integer)
+        {
+            DataItemTableView = where(Number = const(1));
+            column(Number; Number) { }
+        }
+    }
+
+    rendering
+    {
+        layout(Tf8BaseProc)
+        {
+            Type = RDLC;
+            LayoutFile = './reports/LtCiRdlcOnly.rdl';
+        }
+    }
+
+    procedure FromBase(): Text
+    begin
+        exit(Format(CurrReport.TargetFormat()));
+    end;
+}
+
+reportextension 74156 "TF8 BaseProc Ext" extends "TF8 BaseProc Rpt"
+{
+    trigger OnPreReport()
+    begin
+        Trace.Add('ext.pre=' + FromBase());
+    end;
+
+    trigger OnPreRendering(var RenderingPayload: JsonObject)
+    begin
+        Trace.Add('ext.render=' + FromBase());
+    end;
+
+    trigger OnPostReport()
+    begin
+        Trace.Add('ext.post=' + FromBase());
+    end;
+
+    var
+        Trace: Codeunit "TF8 Log";
+}

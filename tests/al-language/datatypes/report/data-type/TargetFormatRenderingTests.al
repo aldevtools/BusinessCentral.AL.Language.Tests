@@ -1,7 +1,8 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/report/reportinstance-targetformat-method
 // Scope: in-scope
-// Fixtures used: TargetFormatRendering.al (log 74154, reports 74154-74158, report extensions 74154-74155), Assert
+// Fixtures used: TargetFormatRendering.al (log 74154, reports 74154-74159, report extensions 74154-74156), Assert
 // Probe: written against local BC 27.5, 28.5 and 29.0 service tiers (standalone app); the three gave the same values.
+//  The ExtBaseProc_* cases (a report extension reads through a procedure of the report) were measured on 28.5 only.
 // BC versions: 27, 28, 29
 // Facts:
 //  - CurrReport.TargetFormat() is the SaveAs format in OnPreReport, OnAfterGetRecord, OnPreRendering and OnPostReport, in a report and in a
@@ -347,5 +348,23 @@ codeunit 74155 "TF8 TargetFormat Tests"
     procedure ExtInList_Execute()
     begin
         ExecuteIt(Report::"TF8 InList Rpt", 'ext.render=None;ext.passed;', 'ext.render=None;ext.passed;');
+    end;
+
+    [Test]
+    procedure ExtBaseProc_SaveAsPdf()
+    begin
+        SaveAsOk(Report::"TF8 BaseProc Rpt", ReportFormat::Pdf, 'ext.pre=Pdf;ext.render=Pdf;ext.post=Pdf;');
+    end;
+
+    [Test]
+    procedure ExtBaseProc_SaveAsXml()
+    begin
+        SaveAsOk(Report::"TF8 BaseProc Rpt", ReportFormat::Xml, 'ext.pre=Xml;ext.render=Xml;ext.post=Xml;');
+    end;
+
+    [Test]
+    procedure ExtBaseProc_Run()
+    begin
+        RunIt(Report::"TF8 BaseProc Rpt", 'ext.pre=None;ext.render=None;', 'ext.pre=None;ext.render=None;ext.post=None;');
     end;
 }
