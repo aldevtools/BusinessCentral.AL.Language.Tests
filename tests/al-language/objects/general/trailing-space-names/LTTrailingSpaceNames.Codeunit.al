@@ -273,6 +273,7 @@ codeunit 71564 "LT Trailing Space Names"
     var
         Tab: Record "PkB Tab ";
     begin
+        Tab.DeleteAll();
         Tab."No." := 'A';
         Tab.Insert();
         Observer.Observe('record id', Q(Format(Tab.RecordId())));
