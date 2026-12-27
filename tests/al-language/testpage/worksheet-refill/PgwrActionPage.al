@@ -36,8 +36,10 @@ page 94496 "PGWR Actions"
 
                 trigger OnValidate()
                 begin
+                    Log.Add('T');
                     Refill();
                     CurrPage.Update(false);
+                    Log.Add('E');
                 end;
             }
             repeater(Lines)
