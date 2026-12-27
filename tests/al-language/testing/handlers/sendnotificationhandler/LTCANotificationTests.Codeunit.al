@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/attributes/devenv-sendnotificationhandler-attribute
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160); log codeunit 84102 (CaObjects.al, used by this codeunit only)
+// Fixtures used: Probe Observer (codeunit 69160); log codeunit 53001 (CaObjects.al, used by this codeunit only); SH Trace 2 (codeunit 53002)
 // Settles corpus issue 667 (odd AL behavior leads, part B), item 14: a SendNotificationHandler or RecallNotificationHandler declared with
 // HandlerIsOptional = true lets the test pass when no notification is sent or recalled. The other half of the lead (a handler that is not
 // optional and never runs fails the test with "The following UI handlers were not executed") is a failure of the test itself and cannot be
@@ -16,8 +16,9 @@ codeunit 84111 "LT CA Notification Tests"
     procedure Ca14_OptionalSendHandler_NothingSent()
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "LT CA Notif Log";
+        Log: Codeunit "SH Trace 2";
     begin
+        Log.Reset(0);
         Log.Take();
         Observer.Observe('log', Log.Take());
         Observer.Expect('log', '');
@@ -29,8 +30,9 @@ codeunit 84111 "LT CA Notification Tests"
     procedure Ca14_OptionalRecallHandler_NothingRecalled()
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "LT CA Notif Log";
+        Log: Codeunit "SH Trace 2";
     begin
+        Log.Reset(0);
         Log.Take();
         Observer.Observe('log', Log.Take());
         Observer.Expect('log', '');
@@ -42,9 +44,10 @@ codeunit 84111 "LT CA Notification Tests"
     procedure Ca14_OptionalHandlers_SentAndRecalled()
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "LT CA Notif Log";
+        Log: Codeunit "SH Trace 2";
         N: Notification;
     begin
+        Log.Reset(0);
         Log.Take();
         N.Id := '{8E0B1E64-1D5B-4C8B-9E55-5F1D0C0A6671}';
         N.Message('LT CA message');
@@ -61,7 +64,7 @@ codeunit 84111 "LT CA Notification Tests"
     [SendNotificationHandler(true)]
     procedure OptionalSend(var N: Notification): Boolean
     var
-        Log: Codeunit "LT CA Notif Log";
+        Log: Codeunit "SH Trace 2";
     begin
         Log.Add('send:' + N.Message());
         exit(true);
@@ -70,7 +73,7 @@ codeunit 84111 "LT CA Notification Tests"
     [RecallNotificationHandler(true)]
     procedure OptionalRecall(var N: Notification): Boolean
     var
-        Log: Codeunit "LT CA Notif Log";
+        Log: Codeunit "SH Trace 2";
     begin
         Log.Add('recall:' + N.Message());
         exit(true);

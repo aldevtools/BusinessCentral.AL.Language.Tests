@@ -19,35 +19,13 @@ table 69235 "W1 Hdr"
     }
 }
 
-codeunit 69246 "W1 RO Log"
-{
-    SingleInstance = true;
-
-    var
-        Entries: Text;
-
-    procedure Add(Entry: Text)
-    begin
-        Entries += Entry + ';';
-    end;
-
-    procedure Take(): Text
-    var
-        Result: Text;
-    begin
-        Result := Entries;
-        Entries := '';
-        exit(Result);
-    end;
-}
-
 codeunit 69282 "W1 RO Plain Cu"
 {
     TableNo = "W1 Row";
 
     trigger OnRun()
     var
-        Log: Codeunit "W1 RO Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('plain cu ran, rec.id=' + Format(Rec.Id));
     end;
@@ -60,7 +38,7 @@ codeunit 69283 "W1 RO Single Cu"
 
     trigger OnRun()
     var
-        Log: Codeunit "W1 RO Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('single cu ran, rec.id=' + Format(Rec.Id));
     end;
@@ -72,7 +50,7 @@ codeunit 69284 "W1 RO Hdr Cu"
 
     trigger OnRun()
     var
-        Log: Codeunit "W1 RO Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('hdr cu ran, rec.id=' + Format(Rec.Id));
     end;
@@ -96,7 +74,7 @@ page 69321 "W1 RO Target"
     }
 
     var
-        Log: Codeunit "W1 RO Log";
+        Log: Codeunit "SH Trace";
 
     trigger OnOpenPage()
     begin
@@ -123,7 +101,7 @@ page 69322 "W1 RO View Target"
     }
 
     var
-        Log: Codeunit "W1 RO Log";
+        Log: Codeunit "SH Trace";
 
     trigger OnOpenPage()
     begin
@@ -147,7 +125,7 @@ page 69323 "W1 RO No Source"
 
     var
         Text1: Text[30];
-        Log: Codeunit "W1 RO Log";
+        Log: Codeunit "SH Trace";
 
     trigger OnOpenPage()
     begin
@@ -313,7 +291,7 @@ codeunit 69305 "W1 RunObject Tests"
     TestPermissions = Disabled;
 
     var
-        Log: Codeunit "W1 RO Log";
+        Log: Codeunit "SH Trace";
 
     local procedure Seed()
     var
@@ -390,6 +368,7 @@ codeunit 69305 "W1 RunObject Tests"
         Host: TestPage "W1 RO Host";
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         Seed();
         Host.OpenView();
         Host.GoToKey(3);
@@ -412,6 +391,7 @@ codeunit 69305 "W1 RunObject Tests"
         Host: TestPage "W1 RO Host";
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         Seed();
         Host.OpenView();
         Host.GoToKey(3);
@@ -434,6 +414,7 @@ codeunit 69305 "W1 RunObject Tests"
         Host: TestPage "W1 RO Host";
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         Seed();
         Host.OpenView();
         Host.GoToKey(3);
@@ -468,6 +449,7 @@ codeunit 69305 "W1 RunObject Tests"
         Host: TestPage "W1 RO Host";
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         Seed();
         Host.OpenNew();
         Host.Id.SetValue(77);
@@ -484,6 +466,7 @@ codeunit 69305 "W1 RunObject Tests"
         Host: TestPage "W1 RO Host";
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         Seed();
         Host.OpenView();
         Host.GoToKey(3);
@@ -502,6 +485,7 @@ codeunit 69305 "W1 RunObject Tests"
         Host: TestPage "W1 RO Host Hdr";
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         Seed();
         Host.OpenView();
         Log.Take();
@@ -536,6 +520,7 @@ codeunit 69305 "W1 RunObject Tests"
         Filtered: Record "W1 Row";
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         Seed();
         Filtered.SetFilter(Grp, '2|3');
         Page.RunModal(Page::"W1 SrcView List", Filtered);
@@ -551,6 +536,7 @@ codeunit 69305 "W1 RunObject Tests"
         Filtered: Record "W1 Row";
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         Seed();
         Filtered.SetRange(Id, 2, 5);
         Page.RunModal(Page::"W1 SrcView List", Filtered);
@@ -566,6 +552,7 @@ codeunit 69305 "W1 RunObject Tests"
         Filtered: Record "W1 Row";
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         Seed();
         Page.RunModal(Page::"W1 SrcView List", Filtered);
         Observer.Observe('view_grp_1_or_2__rec_no_filter', Log.Take());

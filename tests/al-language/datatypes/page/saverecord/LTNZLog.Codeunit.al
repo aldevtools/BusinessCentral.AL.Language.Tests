@@ -3,7 +3,7 @@
 // local object: a List page with page code and three CardPart FactBoxes (one enqueues a page background task) whose table
 //   field's OnValidate inserts the page's new line, and the code around CurrPage.SaveRecord() and CurrPage.Update in the
 //   control's OnValidate, are what is under test
-// Fixtures used: own tables 96843, 96844 and 96845, pages 96850 to 96859 and 96861, codeunits 96846 to 96849, test codeunit
+// Fixtures used: own tables 96843, 96844 and 96845, pages 96850 to 96859 and 96861, codeunits 96847 to 96849, 53002, test codeunit; SH Trace 2 (codeunit 53002)
 //   96860
 // Probe (al-runner issue 8826): a List page with AutoSplitKey, OnOpenPage, OnAfterGetRecord (it sets a variable a column
 //   shows), OnDeleteRecord and two actions, with three CardPart FactBoxes linked to the line's key (one sets a variable in
@@ -107,46 +107,16 @@ table 96845 "LT NZ Trig Line"
 
     trigger OnInsert()
     var
-        Log: Codeunit "LT NZ Log";
+        Log: Codeunit "SH Trace 2";
     begin
         Log.Add('T.INS(' + Name + ')');
     end;
 
     trigger OnModify()
     var
-        Log: Codeunit "LT NZ Log";
+        Log: Codeunit "SH Trace 2";
     begin
         Log.Add('T.MOD(' + Name + '/' + Note + '/' + Mark + ')');
-    end;
-}
-
-codeunit 96846 "LT NZ Log"
-{
-    SingleInstance = true;
-
-    var
-        Entries: Text;
-        Mode: Integer;
-
-    procedure Add(Entry: Text)
-    begin
-        Entries += Entry + ';';
-    end;
-
-    procedure Get(): Text
-    begin
-        exit(Entries);
-    end;
-
-    procedure Reset(NewMode: Integer)
-    begin
-        Entries := '';
-        Mode := NewMode;
-    end;
-
-    procedure GetMode(): Integer
-    begin
-        exit(Mode);
     end;
 }
 
@@ -425,7 +395,7 @@ page 96854 "LT NZ Var Info"
 
     trigger OnAfterGetRecord()
     var
-        Log: Codeunit "LT NZ Log";
+        Log: Codeunit "SH Trace 2";
     begin
         Info := Rec.Name;
         Log.Add('I.AGR(' + Rec.Name + '/' + Rec.Note + '/' + Rec.Mark + ')');
@@ -451,7 +421,7 @@ page 96855 "LT NZ Var Usage"
 
     trigger OnAfterGetCurrRecord()
     var
-        Log: Codeunit "LT NZ Log";
+        Log: Codeunit "SH Trace 2";
         Parameters: Dictionary of [Text, Text];
     begin
         Log.Add('U.AGCR(' + Rec.Name + ')');
@@ -464,7 +434,7 @@ page 96855 "LT NZ Var Usage"
 
     trigger OnPageBackgroundTaskCompleted(CompletedTaskId: Integer; Results: Dictionary of [Text, Text])
     var
-        Log: Codeunit "LT NZ Log";
+        Log: Codeunit "SH Trace 2";
     begin
         if CompletedTaskId = TaskId then begin
             Usage := Results.Get('Count');
@@ -498,7 +468,7 @@ page 96856 "LT NZ Var Lines"
 
                     trigger OnValidate()
                     var
-                        Log: Codeunit "LT NZ Log";
+                        Log: Codeunit "SH Trace 2";
                         Stamp: Codeunit "LT NZ Stamp";
                     begin
                         case Log.GetMode() of
@@ -576,7 +546,7 @@ page 96856 "LT NZ Var Lines"
 
     trigger OnOpenPage()
     var
-        Log: Codeunit "LT NZ Log";
+        Log: Codeunit "SH Trace 2";
     begin
         Opened := true;
         Log.Add('OPEN');
@@ -584,7 +554,7 @@ page 96856 "LT NZ Var Lines"
 
     trigger OnAfterGetRecord()
     var
-        Log: Codeunit "LT NZ Log";
+        Log: Codeunit "SH Trace 2";
     begin
         Kind := '';
         if Opened and (Rec.Note <> '') then
@@ -861,7 +831,7 @@ codeunit 96860 "LT NZ Tests"
     [ModalPageHandler]
     procedure VarHandler(var Lines: TestPage "LT NZ Var Lines")
     var
-        LogCu: Codeunit "LT NZ Log";
+        LogCu: Codeunit "SH Trace 2";
     begin
         LogCu.Add('|open');
         Lines.New();
@@ -883,7 +853,7 @@ codeunit 96860 "LT NZ Tests"
     [ModalPageHandler]
     procedure TrigHandler(var Lines: TestPage "LT NZ Trig Lines")
     var
-        LogCu: Codeunit "LT NZ Log";
+        LogCu: Codeunit "SH Trace 2";
     begin
         LogCu.Add('|open');
         Lines.New();
@@ -905,7 +875,7 @@ codeunit 96860 "LT NZ Tests"
         Line: Record "LT NZ Line";
         TrigLine: Record "LT NZ Trig Line";
         Detail: Record "LT NZ Detail";
-        LogCu: Codeunit "LT NZ Log";
+        LogCu: Codeunit "SH Trace 2";
     begin
         Line.DeleteAll();
         TrigLine.DeleteAll();
@@ -917,7 +887,7 @@ codeunit 96860 "LT NZ Tests"
 
     local procedure Open(M: Integer; PageId: Integer)
     var
-        LogCu: Codeunit "LT NZ Log";
+        LogCu: Codeunit "SH Trace 2";
         Opener: Codeunit "LT NZ Opener";
     begin
         LogCu.Reset(M);
@@ -926,7 +896,7 @@ codeunit 96860 "LT NZ Tests"
 
     local procedure Log(): Text
     var
-        LogCu: Codeunit "LT NZ Log";
+        LogCu: Codeunit "SH Trace 2";
     begin
         exit(LogCu.Get());
     end;

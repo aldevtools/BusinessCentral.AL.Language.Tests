@@ -2,28 +2,6 @@
 // Report.SaveAs and Report.Execute runs (md:209, md:201 Execute forms, md:376 second Execute). Parameters text applied after the data item views,
 // RecordRef as a view, a second SaveAs on one variable, the globals of the variable, and whether the run commits.
 
-codeunit 67723 "W3 SaveRun Log"
-{
-    SingleInstance = true;
-
-    var
-        Entries: Text;
-
-    procedure Add(Entry: Text)
-    begin
-        Entries += Entry + ';';
-    end;
-
-    procedure Take(): Text
-    var
-        Result: Text;
-    begin
-        Result := Entries;
-        Entries := '';
-        exit(Result);
-    end;
-}
-
 report 67724 "W3 SaveRun Rpt"
 {
     ProcessingOnly = false;
@@ -52,7 +30,7 @@ report 67724 "W3 SaveRun Rpt"
     var
         Counter: Integer;
         WriteMarker: Boolean;
-        L: Codeunit "W3 SaveRun Log";
+        L: Codeunit "SH Trace";
 
     procedure SetWriteMarker(NewValue: Boolean)
     begin
@@ -124,7 +102,7 @@ report 67725 "W3 Exec Rpt"
 
     var
         OptVal: Integer;
-        L: Codeunit "W3 SaveRun Log";
+        L: Codeunit "SH Trace";
 
     trigger OnPreReport()
     begin
@@ -149,7 +127,7 @@ codeunit 67726 "W3 SaveRun Probe"
     TestPermissions = Disabled;
 
     var
-        L: Codeunit "W3 SaveRun Log";
+        L: Codeunit "SH Trace";
         Dataset: Codeunit "W3 Dataset";
         Runner: Codeunit "W3 Runner";
 
@@ -197,6 +175,7 @@ codeunit 67726 "W3 SaveRun Probe"
         Xml: Text;
         Ok: Boolean;
     begin
+        L.Reset();
         Seed();
         Parameters := Report.RunRequestPage(Report::"W3 SaveRun Rpt");
         Observer.Observe('handler', L.Take());
@@ -231,6 +210,7 @@ codeunit 67726 "W3 SaveRun Probe"
         Xml: Text;
         Ok: Boolean;
     begin
+        L.Reset();
         Seed();
         Parameters := '<?xml version="1.0" standalone="yes"?><ReportParameters name="W3 SaveRun Rpt" id="' + Format(Report::"W3 SaveRun Rpt") +
             '"><Options></Options><DataItems><DataItem name="Row">WHERE(Field1=1(2..3))</DataItem></DataItems></ReportParameters>';
@@ -252,6 +232,7 @@ codeunit 67726 "W3 SaveRun Probe"
         Xml: Text;
         Ok: Boolean;
     begin
+        L.Reset();
         Seed();
         Parameters := '<?xml version="1.0" standalone="yes"?><ReportParameters name="W3 SaveRun Rpt" id="' + Format(Report::"W3 SaveRun Rpt") +
             '"><Options></Options><DataItems></DataItems></ReportParameters>';
@@ -272,6 +253,7 @@ codeunit 67726 "W3 SaveRun Probe"
         Result: Text;
         Ok: Boolean;
     begin
+        L.Reset();
         Seed();
         Ok := Runner.Exec(Report::"W3 SaveRun Rpt", 4, 'this is not xml', Result);
         Observer.Observe('ok', Format(Ok));
@@ -291,6 +273,7 @@ codeunit 67726 "W3 SaveRun Probe"
         Result: Text;
         Ok: Boolean;
     begin
+        L.Reset();
         Seed();
         Ok := Runner.Exec(Report::"W3 SaveRun Rpt", 4, '<?xml version="1.0" standalone="yes"?><ReportParameters name="W3 Exec Rpt" id="' + Format(Report::"W3 Exec Rpt") +
             '"><Options></Options><DataItems><DataItem name="Row">WHERE(Field1=1(5))</DataItem></DataItems></ReportParameters>', Result);
@@ -318,6 +301,7 @@ codeunit 67726 "W3 SaveRun Probe"
         Xml: Text;
         Ok: Boolean;
     begin
+        L.Reset();
         Seed();
         Row.SetFilter(Id, '3..6');
         RecRef.GetTable(Row);
@@ -344,6 +328,7 @@ codeunit 67726 "W3 SaveRun Probe"
         Xml: Text;
         Ok: Boolean;
     begin
+        L.Reset();
         Seed();
         TempBlob.CreateOutStream(OutS);
         Rpt.SaveAs('', ReportFormat::Xml, OutS);
@@ -376,6 +361,7 @@ codeunit 67726 "W3 SaveRun Probe"
         TempBlob: Codeunit "Temp Blob";
         OutS: OutStream;
     begin
+        L.Reset();
         Seed();
         Rpt.SetWriteMarker(true);
         TempBlob.CreateOutStream(OutS);
@@ -397,6 +383,7 @@ codeunit 67726 "W3 SaveRun Probe"
         Result: Text;
         Ok: Boolean;
     begin
+        L.Reset();
         Seed();
         Ok := Runner.Exec(Report::"W3 Exec Rpt", 5, '', Result);
         Observer.Observe('ok', Format(Ok));
@@ -418,6 +405,7 @@ codeunit 67726 "W3 SaveRun Probe"
         Result: Text;
         Ok: Boolean;
     begin
+        L.Reset();
         Seed();
         Parameters := Report.RunRequestPage(Report::"W3 Exec Rpt");
         Observer.Observe('page log', L.Take());
@@ -450,6 +438,7 @@ codeunit 67726 "W3 SaveRun Probe"
         Row: Record "W3 Row";
         RecRef: RecordRef;
     begin
+        L.Reset();
         Seed();
         Row.SetFilter(Id, '5..6');
         RecRef.GetTable(Row);
@@ -465,6 +454,7 @@ codeunit 67726 "W3 SaveRun Probe"
         Observer: Codeunit "Probe Observer";
         Rpt: Report "W3 Exec Rpt";
     begin
+        L.Reset();
         Seed();
         Rpt.Execute('');
         Observer.Observe('first log', L.Take());
@@ -484,6 +474,7 @@ codeunit 67726 "W3 SaveRun Probe"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        L.Reset();
         Seed();
         Report.Execute(Report::"W3 Exec Rpt", '');
         Observer.Observe('markers after Execute', MarkerIds());

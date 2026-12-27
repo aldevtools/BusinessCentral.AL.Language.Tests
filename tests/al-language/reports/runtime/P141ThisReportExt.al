@@ -1,41 +1,10 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-this-keyword
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160), shared table 50000 "ALT Shape 00", log 71545, publisher 71546, report 71547, reportextension 71548, subscriber 71549, test 71550
+// Fixtures used: Probe Observer (codeunit 69160), shared table 50000 "ALT Shape 00", log 71545, publisher 71546, report 71547, reportextension 71548, subscriber 71549, test 71550; SH Trace (codeunit 53001)
 // Probe: written against a local BC 29.0.54011.55816 service tier; every literal asserted below is what that tier produced. Other BC versions are checked by the corpus CI matrix.
 // Facts: a reportextension adds global variables and public procedures to the report; the subscriber calls the extension's procedures on the received base report parameter and reads the added global; `this` passed from OnPreReport, OnAfterGetRecord, OnPostReport. RISKY: calling extension procedures on a base report variable may not compile
 // Known compile facts (not written): `this` to a var parameter gives AL0130; a Page parameter receiving `this` from a page gives AL0133.
 // BC versions: 29 (27 and 28 by CI)
-
-codeunit 71545 "LT P141 X Log"
-{
-    SingleInstance = true;
-
-    var
-        Items: List of [Text];
-
-    procedure Add(Value: Text)
-    begin
-        Items.Add(Value);
-    end;
-
-    procedure Reset()
-    begin
-        Clear(Items);
-    end;
-
-    procedure Joined(): Text
-    var
-        Result: Text;
-        Item: Text;
-    begin
-        foreach Item in Items do begin
-            if Result <> '' then
-                Result += ' | ';
-            Result += Item;
-        end;
-        exit(Result);
-    end;
-}
 
 codeunit 71546 "LT P141 X Pub"
 {
@@ -67,7 +36,7 @@ report 71547 "LT P141 X Rpt"
     var
         Marker: Text;
         Pub: Codeunit "LT P141 X Pub";
-        Log: Codeunit "LT P141 X Log";
+        Log: Codeunit "SH Trace";
 
     procedure GetMarker(): Text
     begin
@@ -127,13 +96,13 @@ reportextension 71548 "LT P141 X Ext" extends "LT P141 X Rpt"
     end;
 
     var
-        Log: Codeunit "LT P141 X Log";
+        Log: Codeunit "SH Trace";
 }
 
 codeunit 71549 "LT P141 X Sub"
 {
     var
-        Log: Codeunit "LT P141 X Log";
+        Log: Codeunit "SH Trace";
 
     [EventSubscriber(ObjectType::Codeunit, Codeunit::"LT P141 X Pub", 'OnX', '', false, false)]
     local procedure OnPubX(Rpt: Report "LT P141 X Rpt"; Where: Text)
@@ -153,11 +122,12 @@ codeunit 71550 "LT P141 X Tests"
     local procedure Seed(Count: Integer)
     var
         Row: Record "ALT Shape 00";
-        Log: Codeunit "LT P141 X Log";
+        Log: Codeunit "SH Trace";
         i: Integer;
     begin
         Row.DeleteAll();
         Log.Reset();
+        Log.SetSeparator(' | ', true);
         for i := 1 to Count do begin
             Row.Id := i;
             Row.Insert();
@@ -168,9 +138,11 @@ codeunit 71550 "LT P141 X Tests"
     procedure P141_ExtensionMembers_ThroughEventParameter()
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "LT P141 X Log";
+        Log: Codeunit "SH Trace";
         Rpt: Report "LT P141 X Rpt";
     begin
+        Log.Reset();
+        Log.SetSeparator(' | ', true);
         Seed(2);
         Rpt.UseRequestPage(false);
         Rpt.Run();
@@ -189,8 +161,10 @@ codeunit 71550 "LT P141 X Tests"
     procedure P141_ExtensionMembers_StaticRun()
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "LT P141 X Log";
+        Log: Codeunit "SH Trace";
     begin
+        Log.Reset();
+        Log.SetSeparator(' | ', true);
         Seed(1);
         Report.Run(Report::"LT P141 X Rpt", false);
         Observer.Observe('log', Log.Joined());

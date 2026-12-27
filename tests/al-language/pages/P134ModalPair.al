@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-modalpagehandler-attribute
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160); shared table 50006 "ALT Shape 06", pages 74112 74113 74114, log codeunit 74115, tests 74116 (P134)
+// Fixtures used: Probe Observer (codeunit 69160); shared table 50006 "ALT Shape 06", pages 74112 74113 74114, log codeunit 74115, tests 74116 (P134); SH Trace (codeunit 53001)
 // Probe: written against a local BC 29.0.54011.55816 service tier; every literal asserted below is what that tier produced. Other BC versions are checked by the corpus CI matrix.
 // Facts: two [ModalPageHandler] functions in one [HandlerFunctions] list, each for another page (both typed as Page, both typed as TestPage, one of each): which handler runs for which page, in what order, and what happens when one modal page opens the other
 // BC versions: 29 (27 and 28 by CI)
@@ -80,35 +80,13 @@ page 74114 "LT P134 CardC"
     }
 }
 
-codeunit 74115 "LT P134 Log"
-{
-    SingleInstance = true;
-
-    var
-        Entries: Text;
-
-    procedure Add(Entry: Text)
-    begin
-        Entries += Entry + ';';
-    end;
-
-    procedure Take(): Text
-    var
-        Result: Text;
-    begin
-        Result := Entries;
-        Entries := '';
-        exit(Result);
-    end;
-}
-
 codeunit 74116 "LT P134 Modal Pair"
 {
     Subtype = Test;
     TestPermissions = Disabled;
 
     var
-        Log: Codeunit "LT P134 Log";
+        Log: Codeunit "SH Trace";
 
     local procedure Seed()
     var
@@ -175,6 +153,7 @@ codeunit 74116 "LT P134 Modal Pair"
         RA: Action;
         RB: Action;
     begin
+        Log.Reset();
         Seed();
         RA := Page.RunModal(Page::"LT P134 ListA");
         Observer.Observe('resultA', Format(RA));
@@ -195,6 +174,7 @@ codeunit 74116 "LT P134 Modal Pair"
         RA: Action;
         RB: Action;
     begin
+        Log.Reset();
         Seed();
         RB := Page.RunModal(Page::"LT P134 ListB");
         Observer.Observe('resultB', Format(RB));
@@ -215,6 +195,7 @@ codeunit 74116 "LT P134 Modal Pair"
         RA: Action;
         RB: Action;
     begin
+        Log.Reset();
         Seed();
         RA := Page.RunModal(Page::"LT P134 ListA");
         Observer.Observe('resultA', Format(RA));
@@ -236,6 +217,7 @@ codeunit 74116 "LT P134 Modal Pair"
         RA: Action;
         RB: Action;
     begin
+        Log.Reset();
         Seed();
         Row.Get(2);
         RA := Page.RunModal(Page::"LT P134 ListA", Row);
@@ -258,6 +240,7 @@ codeunit 74116 "LT P134 Modal Pair"
         RA: Action;
         RB: Action;
     begin
+        Log.Reset();
         Seed();
         RA := Page.RunModal(Page::"LT P134 ListA");
         Observer.Observe('resultA', Format(RA));
@@ -278,6 +261,7 @@ codeunit 74116 "LT P134 Modal Pair"
         RA: Action;
         RB: Action;
     begin
+        Log.Reset();
         Seed();
         RB := Page.RunModal(Page::"LT P134 ListB");
         Observer.Observe('resultB', Format(RB));
@@ -298,6 +282,7 @@ codeunit 74116 "LT P134 Modal Pair"
         RA: Action;
         RB: Action;
     begin
+        Log.Reset();
         Seed();
         RA := Page.RunModal(Page::"LT P134 ListA");
         Observer.Observe('resultA', Format(RA));
@@ -318,6 +303,7 @@ codeunit 74116 "LT P134 Modal Pair"
         RA: Action;
         RB: Action;
     begin
+        Log.Reset();
         Seed();
         RB := Page.RunModal(Page::"LT P134 ListB");
         Observer.Observe('resultB', Format(RB));
@@ -338,6 +324,7 @@ codeunit 74116 "LT P134 Modal Pair"
         Row: Record "ALT Shape 06";
         RC: Action;
     begin
+        Log.Reset();
         Seed();
         Row.Get(1);
         RC := Page.RunModal(Page::"LT P134 CardC", Row);

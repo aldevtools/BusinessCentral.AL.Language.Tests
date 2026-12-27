@@ -35,7 +35,7 @@ reportextension 92771 "RXO Files A" extends "RXO Files Base"
     }
 
     var
-        Log: Codeunit "RXO Log";
+        Log: Codeunit "SH Trace";
 
     trigger OnPreReport()
     begin

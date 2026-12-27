@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/page/page-setselectionfilter-method
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160); self-contained table 74262, codeunit 74263 (log), page 74264, codeunit 74265
+// Fixtures used: Probe Observer (codeunit 69160); self-contained table 74262, codeunit 74263 (log), page 74264, codeunit 74265; SH Trace (codeunit 53001)
 // Probe: written against a local BC 29.0.54011.55816 service tier; every literal asserted below is what that tier produced. Other BC versions are checked by the corpus CI matrix.
 // Settles (issue 135, reasons 24-27): "Page.SetSelectionFilter into a record that has filters (not pinned)".
 // Facts: CurrPage.SetSelectionFilter(Sel) from an action of a list page positioned on a row, where Sel already carries a filter: on another field (compatible and conflicting), on the same field (containing and excluding the row), a text filter, a filter in filter group 2, a marked-only record, a record with field content but no filter, a second call on the same record, and a record with a secondary key; the count, GetFilters and per field filters afterwards.
@@ -22,28 +22,6 @@ table 74262 "LT P135 Sel Row"
         key(PK; Id) { Clustered = true; }
         key(K2; Grp, Name) { }
     }
-}
-
-codeunit 74263 "LT P135 Sel Log"
-{
-    SingleInstance = true;
-
-    var
-        Buffer: Text;
-
-    procedure Add(Entry: Text)
-    begin
-        Buffer += Entry + ';';
-    end;
-
-    procedure Take(): Text
-    var
-        Result: Text;
-    begin
-        Result := Buffer;
-        Buffer := '';
-        exit(Result);
-    end;
 }
 
 page 74264 "LT P135 Sel List"
@@ -196,7 +174,7 @@ page 74264 "LT P135 Sel List"
     local procedure Probe(Which: Integer)
     var
         Sel: Record "LT P135 Sel Row";
-        Log: Codeunit "LT P135 Sel Log";
+        Log: Codeunit "SH Trace";
     begin
         case Which of
             1:
@@ -285,7 +263,7 @@ codeunit 74265 "LT P135 Sel Filter Tests"
 
     local procedure Run(var P: TestPage "LT P135 Sel List"; Which: Integer): Text
     var
-        Log: Codeunit "LT P135 Sel Log";
+        Log: Codeunit "SH Trace";
     begin
         ClearLastError();
         Log.Take();
@@ -299,7 +277,9 @@ codeunit 74265 "LT P135 Sel Filter Tests"
     var
         Observer: Codeunit "Probe Observer";
         P: TestPage "LT P135 Sel List";
+        Log: Codeunit "SH Trace";
     begin
+        Log.Reset();
         Seed();
         P.OpenView();
         P.GoToKey(2);
@@ -322,7 +302,9 @@ codeunit 74265 "LT P135 Sel Filter Tests"
     var
         Observer: Codeunit "Probe Observer";
         P: TestPage "LT P135 Sel List";
+        Log: Codeunit "SH Trace";
     begin
+        Log.Reset();
         Seed();
         P.OpenView();
         P.GoToKey(2);
@@ -344,7 +326,9 @@ codeunit 74265 "LT P135 Sel Filter Tests"
     var
         Observer: Codeunit "Probe Observer";
         P: TestPage "LT P135 Sel List";
+        Log: Codeunit "SH Trace";
     begin
+        Log.Reset();
         Seed();
         P.OpenView();
         P.GoToKey(2);

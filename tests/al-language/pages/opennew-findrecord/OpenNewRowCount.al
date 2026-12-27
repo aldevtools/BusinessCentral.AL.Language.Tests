@@ -1,7 +1,7 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/testpage/testpage-opennew-method
 //   https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/properties/devenv-sourcetabletemporary-property
 // Scope: in-scope (Cloud). TestPage.
-// Fixtures used: Probe Observer (codeunit 69160); table 57200 (OpenNewRowTables.al), pages 57220 to 57239, log codeunit 57209,
+// Fixtures used: Probe Observer (codeunit 69160); table 57200 (OpenNewRowTables.al), pages 57220 to 57239, log codeunit 57209,; SH Trace (codeunit 53001)
 //   test codeunit 57291
 // Probe: written as a standalone extension and run on a local BC on Linux (27.5, 28.5, 29.0, the CI setup of each leg); every
 //   literal asserted below is what those tiers produced, the same on all three. The corpus CI matrix checks them again.
@@ -96,7 +96,7 @@ page 57221 "PGOR Nav Temp One Logged"
     end;
 
     var
-        Log: Codeunit "PGOR Log M";
+        Log: Codeunit "SH Trace";
 }
 
 page 57222 "PGOR Nav Temp Two"
@@ -178,7 +178,7 @@ page 57223 "PGOR Nav Temp Two Logged"
     end;
 
     var
-        Log: Codeunit "PGOR Log M";
+        Log: Codeunit "SH Trace";
 }
 
 page 57224 "PGOR Nav Temp Three"
@@ -266,7 +266,7 @@ page 57225 "PGOR Nav Temp Three Logged"
     end;
 
     var
-        Log: Codeunit "PGOR Log M";
+        Log: Codeunit "SH Trace";
 }
 
 page 57226 "PGOR Nav Temp Five"
@@ -366,7 +366,7 @@ page 57227 "PGOR Nav Temp Five Logged"
     end;
 
     var
-        Log: Codeunit "PGOR Log M";
+        Log: Codeunit "SH Trace";
 }
 
 page 57228 "PGOR Nav Temp Desc"
@@ -448,7 +448,7 @@ page 57229 "PGOR Nav Temp Desc Logged"
     end;
 
     var
-        Log: Codeunit "PGOR Log M";
+        Log: Codeunit "SH Trace";
 }
 
 page 57230 "PGOR Nav Temp Mid"
@@ -536,7 +536,7 @@ page 57231 "PGOR Nav Temp Mid Logged"
     end;
 
     var
-        Log: Codeunit "PGOR Log M";
+        Log: Codeunit "SH Trace";
 }
 
 page 57232 "PGOR Nav Temp First"
@@ -626,7 +626,7 @@ page 57233 "PGOR Nav Temp First Logged"
     end;
 
     var
-        Log: Codeunit "PGOR Log M";
+        Log: Codeunit "SH Trace";
 }
 
 page 57234 "PGOR Nav Temp Get"
@@ -716,7 +716,7 @@ page 57235 "PGOR Nav Temp Get Logged"
     end;
 
     var
-        Log: Codeunit "PGOR Log M";
+        Log: Codeunit "SH Trace";
 }
 
 page 57236 "PGOR Nav Temp SortDesc"
@@ -826,7 +826,7 @@ page 57238 "PGOR StdDialog Temp Logged"
     end;
 
     var
-        Log: Codeunit "PGOR Log M";
+        Log: Codeunit "SH Trace";
 }
 
 page 57239 "PGOR Document Temp Logged"
@@ -882,26 +882,7 @@ page 57239 "PGOR Document Temp Logged"
     end;
 
     var
-        Log: Codeunit "PGOR Log M";
-}
-
-codeunit 57209 "PGOR Log M"
-{
-    SingleInstance = true;
-
-    var
-        Entries: Text;
-
-    procedure Add(Entry: Text)
-    begin
-        Entries += Entry + ' ';
-    end;
-
-    procedure Take() Result: Text
-    begin
-        Result := Entries;
-        Entries := '';
-    end;
+        Log: Codeunit "SH Trace";
 }
 
 codeunit 57291 "PGOR Row Count Test"
@@ -910,7 +891,7 @@ codeunit 57291 "PGOR Row Count Test"
 
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "PGOR Log M";
+        Log: Codeunit "SH Trace";
 
     local procedure Initialize()
     var
@@ -959,6 +940,8 @@ codeunit 57291 "PGOR Row Count Test"
     var
         P: TestPage "PGOR Nav Temp One";
     begin
+        Log.Reset();
+        Log.SetSeparator(' ', false);
         Initialize();
         P.OpenNew();
         Observer.Observe('editable', Format(P.Editable()));
@@ -1001,6 +984,8 @@ codeunit 57291 "PGOR Row Count Test"
     var
         P: TestPage "PGOR Nav Temp One Logged";
     begin
+        Log.Reset();
+        Log.SetSeparator(' ', false);
         Initialize();
         P.OpenNew();
         Observer.Observe('log of the open', Log.Take());
@@ -1049,6 +1034,8 @@ codeunit 57291 "PGOR Row Count Test"
     var
         P: TestPage "PGOR Nav Temp Two";
     begin
+        Log.Reset();
+        Log.SetSeparator(' ', false);
         Initialize();
         P.OpenNew();
         Observer.Observe('editable', Format(P.Editable()));
@@ -1091,6 +1078,8 @@ codeunit 57291 "PGOR Row Count Test"
     var
         P: TestPage "PGOR Nav Temp Two Logged";
     begin
+        Log.Reset();
+        Log.SetSeparator(' ', false);
         Initialize();
         P.OpenNew();
         Observer.Observe('log of the open', Log.Take());
@@ -1139,6 +1128,8 @@ codeunit 57291 "PGOR Row Count Test"
     var
         P: TestPage "PGOR Nav Temp Three";
     begin
+        Log.Reset();
+        Log.SetSeparator(' ', false);
         Initialize();
         P.OpenNew();
         Observer.Observe('editable', Format(P.Editable()));
@@ -1181,6 +1172,8 @@ codeunit 57291 "PGOR Row Count Test"
     var
         P: TestPage "PGOR Nav Temp Three Logged";
     begin
+        Log.Reset();
+        Log.SetSeparator(' ', false);
         Initialize();
         P.OpenNew();
         Observer.Observe('log of the open', Log.Take());
@@ -1229,6 +1222,8 @@ codeunit 57291 "PGOR Row Count Test"
     var
         P: TestPage "PGOR Nav Temp Five";
     begin
+        Log.Reset();
+        Log.SetSeparator(' ', false);
         Initialize();
         P.OpenNew();
         Observer.Observe('editable', Format(P.Editable()));
@@ -1271,6 +1266,8 @@ codeunit 57291 "PGOR Row Count Test"
     var
         P: TestPage "PGOR Nav Temp Five Logged";
     begin
+        Log.Reset();
+        Log.SetSeparator(' ', false);
         Initialize();
         P.OpenNew();
         Observer.Observe('log of the open', Log.Take());
@@ -1319,6 +1316,8 @@ codeunit 57291 "PGOR Row Count Test"
     var
         P: TestPage "PGOR Nav Temp Desc";
     begin
+        Log.Reset();
+        Log.SetSeparator(' ', false);
         Initialize();
         P.OpenNew();
         Observer.Observe('editable', Format(P.Editable()));
@@ -1361,6 +1360,8 @@ codeunit 57291 "PGOR Row Count Test"
     var
         P: TestPage "PGOR Nav Temp Desc Logged";
     begin
+        Log.Reset();
+        Log.SetSeparator(' ', false);
         Initialize();
         P.OpenNew();
         Observer.Observe('log of the open', Log.Take());
@@ -1409,6 +1410,8 @@ codeunit 57291 "PGOR Row Count Test"
     var
         P: TestPage "PGOR Nav Temp Mid";
     begin
+        Log.Reset();
+        Log.SetSeparator(' ', false);
         Initialize();
         P.OpenNew();
         Observer.Observe('editable', Format(P.Editable()));
@@ -1451,6 +1454,8 @@ codeunit 57291 "PGOR Row Count Test"
     var
         P: TestPage "PGOR Nav Temp Mid Logged";
     begin
+        Log.Reset();
+        Log.SetSeparator(' ', false);
         Initialize();
         P.OpenNew();
         Observer.Observe('log of the open', Log.Take());
@@ -1499,6 +1504,8 @@ codeunit 57291 "PGOR Row Count Test"
     var
         P: TestPage "PGOR Nav Temp First";
     begin
+        Log.Reset();
+        Log.SetSeparator(' ', false);
         Initialize();
         P.OpenNew();
         Observer.Observe('editable', Format(P.Editable()));
@@ -1541,6 +1548,8 @@ codeunit 57291 "PGOR Row Count Test"
     var
         P: TestPage "PGOR Nav Temp First Logged";
     begin
+        Log.Reset();
+        Log.SetSeparator(' ', false);
         Initialize();
         P.OpenNew();
         Observer.Observe('log of the open', Log.Take());
@@ -1589,6 +1598,8 @@ codeunit 57291 "PGOR Row Count Test"
     var
         P: TestPage "PGOR Nav Temp Get";
     begin
+        Log.Reset();
+        Log.SetSeparator(' ', false);
         Initialize();
         P.OpenNew();
         Observer.Observe('editable', Format(P.Editable()));
@@ -1631,6 +1642,8 @@ codeunit 57291 "PGOR Row Count Test"
     var
         P: TestPage "PGOR Nav Temp Get Logged";
     begin
+        Log.Reset();
+        Log.SetSeparator(' ', false);
         Initialize();
         P.OpenNew();
         Observer.Observe('log of the open', Log.Take());
@@ -1679,6 +1692,8 @@ codeunit 57291 "PGOR Row Count Test"
     var
         P: TestPage "PGOR Nav Temp SortDesc";
     begin
+        Log.Reset();
+        Log.SetSeparator(' ', false);
         Initialize();
         P.OpenNew();
         Observer.Observe('editable', Format(P.Editable()));
@@ -1721,6 +1736,8 @@ codeunit 57291 "PGOR Row Count Test"
     var
         P: TestPage "PGOR Nav Temp SortDesc Rev";
     begin
+        Log.Reset();
+        Log.SetSeparator(' ', false);
         Initialize();
         P.OpenNew();
         Observer.Observe('editable', Format(P.Editable()));
@@ -1763,6 +1780,8 @@ codeunit 57291 "PGOR Row Count Test"
     var
         P: TestPage "PGOR StdDialog Temp Logged";
     begin
+        Log.Reset();
+        Log.SetSeparator(' ', false);
         Initialize();
         P.OpenNew();
         Observer.Observe('log of the open', Log.Take());
@@ -1811,6 +1830,8 @@ codeunit 57291 "PGOR Row Count Test"
     var
         P: TestPage "PGOR Document Temp Logged";
     begin
+        Log.Reset();
+        Log.SetSeparator(' ', false);
         Initialize();
         P.OpenNew();
         Observer.Observe('log of the open', Log.Take());

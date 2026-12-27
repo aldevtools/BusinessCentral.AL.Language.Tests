@@ -1,32 +1,10 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-report-triggers
 // Scope: in-scope
-// Fixtures used: tables and helper of RptFixtures.al; SingleInstance log 73810 is used only by test codeunit 73813
+// Fixtures used: tables and helper of RptFixtures.al; SingleInstance log 73810 is used only by test codeunit 73813; SH Trace (codeunit 53001)
 // Probe: written against a local BC 29.0.54011.55816 service tier; every literal asserted below is what that tier produced. Other BC versions are checked by the corpus CI matrix.
 // Order of the report and data item triggers (OnInitReport, OnPreReport, OnPreDataItem, OnAfterGetRecord, OnPostDataItem, OnPostReport),
 // nested and sibling data items, empty tables, and Report.Execute / Report.SaveAs / Report.Run with UseRequestPage = false.
 // BC versions: 29 (27 and 28 by CI)
-
-codeunit 73810 "LT RpT Order Log"
-{
-    SingleInstance = true;
-
-    var
-        Entries: Text;
-
-    procedure Add(Entry: Text)
-    begin
-        Entries += Entry + ';';
-    end;
-
-    procedure Take(): Text
-    var
-        Result: Text;
-    begin
-        Result := Entries;
-        Entries := '';
-        exit(Result);
-    end;
-}
 
 report 73811 "LT RpT Order"
 {
@@ -91,7 +69,7 @@ report 73811 "LT RpT Order"
     end;
 
     var
-        L: Codeunit "LT RpT Order Log";
+        L: Codeunit "SH Trace";
 }
 
 report 73812 "LT RpT Siblings"
@@ -157,7 +135,7 @@ report 73812 "LT RpT Siblings"
     end;
 
     var
-        L: Codeunit "LT RpT Order Log";
+        L: Codeunit "SH Trace";
 }
 
 report 73814 "LT RpT NoItems"
@@ -181,7 +159,7 @@ report 73814 "LT RpT NoItems"
     end;
 
     var
-        L: Codeunit "LT RpT Order Log";
+        L: Codeunit "SH Trace";
 }
 
 codeunit 73813 "LT RpT Trigger Order"
@@ -190,7 +168,7 @@ codeunit 73813 "LT RpT Trigger Order"
     TestPermissions = Disabled;
 
     var
-        L: Codeunit "LT RpT Order Log";
+        L: Codeunit "SH Trace";
         Helper: Codeunit "LT RpT Helper";
 
     local procedure Seed()
@@ -238,6 +216,7 @@ codeunit 73813 "LT RpT Trigger Order"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        L.Reset();
         Seed();
         Report.Run(Report::"LT RpT Order");
         Observer.Observe('log', L.Take());
@@ -250,6 +229,7 @@ codeunit 73813 "LT RpT Trigger Order"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        L.Reset();
         ClearAll();
         Report.Run(Report::"LT RpT Order");
         Observer.Observe('log', L.Take());
@@ -262,6 +242,7 @@ codeunit 73813 "LT RpT Trigger Order"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        L.Reset();
         Seed();
         Report.Run(Report::"LT RpT Siblings");
         Observer.Observe('log', L.Take());
@@ -274,6 +255,7 @@ codeunit 73813 "LT RpT Trigger Order"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        L.Reset();
         Seed();
         Report.Run(Report::"LT RpT NoItems");
         Observer.Observe('log', L.Take());
@@ -286,6 +268,7 @@ codeunit 73813 "LT RpT Trigger Order"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        L.Reset();
         Seed();
         Report.Execute(Report::"LT RpT Order", '');
         Observer.Observe('log', L.Take());
@@ -300,6 +283,7 @@ codeunit 73813 "LT RpT Trigger Order"
         Xml: Text;
         Ok: Boolean;
     begin
+        L.Reset();
         Seed();
         Ok := Helper.Save(Report::"LT RpT Order", '', Xml);
         Observer.Observe('saved', Format(Ok));
@@ -316,6 +300,7 @@ codeunit 73813 "LT RpT Trigger Order"
         Xml: Text;
         Ok: Boolean;
     begin
+        L.Reset();
         Seed();
         Ok := Helper.Save(Report::"LT RpT Siblings", '', Xml);
         Observer.Observe('saved', Format(Ok));
@@ -331,6 +316,7 @@ codeunit 73813 "LT RpT Trigger Order"
         Observer: Codeunit "Probe Observer";
         Rpt: Report "LT RpT Order";
     begin
+        L.Reset();
         Seed();
         Rpt.Run();
         Observer.Observe('log', L.Take());
@@ -344,6 +330,7 @@ codeunit 73813 "LT RpT Trigger Order"
         Observer: Codeunit "Probe Observer";
         Rpt: Report "LT RpT Siblings";
     begin
+        L.Reset();
         Seed();
         Rpt.Run();
         Observer.Observe('first', L.Take());
@@ -360,6 +347,7 @@ codeunit 73813 "LT RpT Trigger Order"
         Observer: Codeunit "Probe Observer";
         Rpt: Report "LT RpT Siblings";
     begin
+        L.Reset();
         Seed();
         Rpt.RunModal();
         Observer.Observe('log', L.Take());
@@ -373,6 +361,7 @@ codeunit 73813 "LT RpT Trigger Order"
         Observer: Codeunit "Probe Observer";
         Rpt: Report "LT RpT Siblings";
     begin
+        L.Reset();
         Seed();
         Rpt.Execute('');
         Observer.Observe('log', L.Take());
@@ -387,6 +376,7 @@ codeunit 73813 "LT RpT Trigger Order"
         Rpt: Report "LT RpT Order";
         Params: Text;
     begin
+        L.Reset();
         Seed();
         asserterror Params := Rpt.RunRequestPage();
         Observer.ObserveError('af377');
@@ -410,6 +400,7 @@ codeunit 73813 "LT RpT Trigger Order"
         Rpt: Report "LT RpT Order";
         Row: Record "LT RpT Row";
     begin
+        L.Reset();
         Seed();
         Row.SetRange(Grp, 1);
         Rpt.SetTableView(Row);
@@ -426,6 +417,7 @@ codeunit 73813 "LT RpT Trigger Order"
         Rpt: Report "LT RpT Order";
         Row: Record "LT RpT Row";
     begin
+        L.Reset();
         Seed();
         Row.SetRange(Grp, 99);
         Rpt.SetTableView(Row);

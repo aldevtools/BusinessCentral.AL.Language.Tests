@@ -2,30 +2,8 @@
 // Scope: in-scope
 // Probe: written against a local BC 29.0.54011.55816 service tier; every literal asserted below is what that tier produced. Other BC versions are checked by the corpus CI matrix.
 // BC versions: 29 (27 and 28 by CI)
-// Fixtures used: tables and helper of P105Fix.al; SingleInstance log 72245 is used only by test codeunit 72247; RISKY: SaveRecord on a request page without a source table
+// Fixtures used: tables and helper of P105Fix.al; SingleInstance log 72245 is used only by test codeunit 72247; RISKY: SaveRecord on a request page without a source table; SH Trace (codeunit 53001)
 // Facts: RequestPage.SaveRecord called from a field OnValidate that the handler triggers with SetValue
-
-codeunit 72245 "LT P105 RpSaveLog"
-{
-    SingleInstance = true;
-
-    var
-        Entries: Text;
-
-    procedure Add(Entry: Text)
-    begin
-        Entries += Entry + ';';
-    end;
-
-    procedure Take(): Text
-    var
-        Result: Text;
-    begin
-        Result := Entries;
-        Entries := '';
-        exit(Result);
-    end;
-}
 
 report 72246 "LT P105 RpSave"
 {
@@ -67,7 +45,7 @@ report 72246 "LT P105 RpSave"
 
     var
         IntVal: Integer;
-        L: Codeunit "LT P105 RpSaveLog";
+        L: Codeunit "SH Trace";
 }
 
 codeunit 72247 "LT P105 RpSave Tests"
@@ -76,7 +54,7 @@ codeunit 72247 "LT P105 RpSave Tests"
     TestPermissions = Disabled;
 
     var
-        L: Codeunit "LT P105 RpSaveLog";
+        L: Codeunit "SH Trace";
         Helper: Codeunit "LT P105 Helper";
 
     [Test]
@@ -85,6 +63,7 @@ codeunit 72247 "LT P105 RpSave Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        L.Reset();
         Helper.Seed();
         L.Take();
         Report.Run(Report::"LT P105 RpSave");

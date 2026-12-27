@@ -1,7 +1,7 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/testpage/testpage-opennew-method
 //   https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/properties/devenv-sourcetabletemporary-property
 // Scope: in-scope (Cloud). TestPage.
-// Fixtures used: Probe Observer (codeunit 69160); own tables 64860 and 64861, log codeunit 64862, pages 64863 to 64868,
+// Fixtures used: Probe Observer (codeunit 69160); own tables 64860 and 64861, log codeunit 64862, pages 64863 to 64868,; SH Trace (codeunit 53001)
 //   test codeunit 64869
 // Probe (values from the CI runs on BC 27.5, 28.5 and 29.0, the same on all three). Area: TestPage.OpenNew() on a page whose OnOpenPage inserted a blank row into Rec (al-runner issue 7811;
 //   the shape of Microsoft's SMTP Account Wizard, a NavigatePage over a temporary source whose OnOpenPage runs
@@ -44,25 +44,6 @@ table 64861 "PGON Numbered"
     }
 
     keys { key(PK; No) { Clustered = true; } }
-}
-
-codeunit 64862 "PGON Log"
-{
-    SingleInstance = true;
-
-    var
-        Entries: Text;
-
-    procedure Add(Entry: Text)
-    begin
-        Entries += Entry + ' ';
-    end;
-
-    procedure Take() Result: Text
-    begin
-        Result := Entries;
-        Entries := '';
-    end;
 }
 
 page 64863 "PGON Nav Temp"
@@ -134,7 +115,7 @@ page 64864 "PGON Nav Temp Logged"
     end;
 
     var
-        Log: Codeunit "PGON Log";
+        Log: Codeunit "SH Trace";
 }
 
 page 64865 "PGON Card Temp"
@@ -211,7 +192,7 @@ page 64867 "PGON Nav Temp Two"
     end;
 
     var
-        Log: Codeunit "PGON Log";
+        Log: Codeunit "SH Trace";
 }
 
 page 64868 "PGON Card Temp Logged"
@@ -262,7 +243,7 @@ page 64868 "PGON Card Temp Logged"
     end;
 
     var
-        Log: Codeunit "PGON Log";
+        Log: Codeunit "SH Trace";
 }
 
 codeunit 64869 "PGON OpenNew Temp Test"
@@ -271,7 +252,7 @@ codeunit 64869 "PGON OpenNew Temp Test"
 
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "PGON Log";
+        Log: Codeunit "SH Trace";
 
     local procedure Initialize()
     var
@@ -307,6 +288,8 @@ codeunit 64869 "PGON OpenNew Temp Test"
     var
         P: TestPage "PGON Nav Temp";
     begin
+        Log.Reset();
+        Log.SetSeparator(' ', false);
         Initialize();
         P.OpenNew();
         Observer.Observe('editable', Format(P.Editable()));
@@ -335,6 +318,8 @@ codeunit 64869 "PGON OpenNew Temp Test"
     var
         P: TestPage "PGON Nav Temp";
     begin
+        Log.Reset();
+        Log.SetSeparator(' ', false);
         Initialize();
         P.OpenNew();
         P.Close();
@@ -364,6 +349,8 @@ codeunit 64869 "PGON OpenNew Temp Test"
     var
         P: TestPage "PGON Nav Temp Logged";
     begin
+        Log.Reset();
+        Log.SetSeparator(' ', false);
         Initialize();
         P.OpenNew();
         Observer.Observe('log of the open', Log.Take());
@@ -408,6 +395,8 @@ codeunit 64869 "PGON OpenNew Temp Test"
     var
         P: TestPage "PGON Card Temp";
     begin
+        Log.Reset();
+        Log.SetSeparator(' ', false);
         Initialize();
         P.OpenNew();
         Observer.Observe('shown after open', P.Label.Value());
@@ -447,6 +436,8 @@ codeunit 64869 "PGON OpenNew Temp Test"
     var
         P: TestPage "PGON Card Temp Logged";
     begin
+        Log.Reset();
+        Log.SetSeparator(' ', false);
         Initialize();
         P.OpenNew();
         Observer.Observe('log of the open', Log.Take());
@@ -487,6 +478,8 @@ codeunit 64869 "PGON OpenNew Temp Test"
         P: TestPage "PGON Nav Db";
         Setting: Record "PGON Setting";
     begin
+        Log.Reset();
+        Log.SetSeparator(' ', false);
         Initialize();
         P.OpenNew();
         Observer.Observe('stored rows after open', StoredRows());
@@ -526,6 +519,8 @@ codeunit 64869 "PGON OpenNew Temp Test"
     var
         P: TestPage "PGON Nav Temp Two";
     begin
+        Log.Reset();
+        Log.SetSeparator(' ', false);
         Initialize();
         P.OpenNew();
         Observer.Observe('No shown after open', P.No.Value());

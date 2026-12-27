@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-report-object
 // Scope: in-scope
-// Fixtures used: Probe Observer (69160); tables and helper of P105Fix.al; own report 89243, test codeunit 89244 and its log 89260 (SingleInstance, text only: it survives asserterror and is used by codeunit 89244 alone)
+// Fixtures used: Probe Observer (69160); tables and helper of P105Fix.al; own report 89243, test codeunit 89244 and its log 89260 (SingleInstance, text only: it survives asserterror and is used by codeunit 89244 alone); SH Trace (codeunit 53001)
 // Facts: whether the layout members (RdlcLayout, WordLayout, ExcelLayout, DefaultLayout, instance and static) run OnInitReport / OnPreReport of a report without a layout,
 // and the error text and code of the layout members and DefaultLayout for a missing report id called from the test method itself (not from a try function).
 // BC answers: the first instance layout member (RdlcLayout here) runs OnInitReport once, then fails with ReportNoLayout; later layout members,
@@ -23,14 +23,14 @@ report 89243 "LT SM LytInit Rep"
 
     trigger OnInitReport()
     var
-        Log: Codeunit "LT SM LytInit Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('OnInitReport');
     end;
 
     trigger OnPreReport()
     var
-        Log: Codeunit "LT SM LytInit Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('OnPreReport');
     end;
@@ -43,7 +43,7 @@ codeunit 89244 "LT SM LytInit Tests"
 
     var
         Helper: Codeunit "LT P105 Helper";
-        Log: Codeunit "LT SM LytInit Log";
+        Log: Codeunit "SH Trace";
 
     [TryFunction]
     local procedure TryStaticRdlc()
@@ -74,6 +74,7 @@ codeunit 89244 "LT SM LytInit Tests"
         Observer.Observe(Name, Format(Ok) + ' ' + GetLastErrorCode());
         Observer.Observe(Name + '-log', Log.Dump());
         Log.Reset();
+        Log.SetSeparator(';', true);
         ClearLastError();
     end;
 
@@ -84,23 +85,30 @@ codeunit 89244 "LT SM LytInit Tests"
         Rpt: Report "LT SM LytInit Rep";
         InStr: InStream;
     begin
+        Log.Reset();
+        Log.SetSeparator(';', true);
         Helper.Seed();
         Log.Reset();
+        Log.SetSeparator(';', true);
         asserterror Rpt.RdlcLayout(InStr);
         Observer.Observe('rdlc', GetLastErrorCode());
         Observer.Observe('rdlc-log', Log.Dump());
         Log.Reset();
+        Log.SetSeparator(';', true);
         asserterror Rpt.WordLayout(InStr);
         Observer.Observe('word', GetLastErrorCode());
         Observer.Observe('word-log', Log.Dump());
         Log.Reset();
+        Log.SetSeparator(';', true);
         asserterror Rpt.ExcelLayout(InStr);
         Observer.Observe('excel', GetLastErrorCode());
         Observer.Observe('excel-log', Log.Dump());
         Log.Reset();
+        Log.SetSeparator(';', true);
         Observer.Observe('default', Format(Rpt.DefaultLayout()));
         Observer.Observe('default-log', Log.Dump());
         Log.Reset();
+        Log.SetSeparator(';', true);
         Rpt.UseRequestPage(false);
         Rpt.Execute('');
         Observer.Observe('execute-log', Log.Dump());
@@ -122,11 +130,15 @@ codeunit 89244 "LT SM LytInit Tests"
         Observer: Codeunit "Probe Observer";
         Rpt: Report "LT SM LytInit Rep";
     begin
+        Log.Reset();
+        Log.SetSeparator(';', true);
         Helper.Seed();
         Log.Reset();
+        Log.SetSeparator(';', true);
         Observer.Observe('default', Format(Rpt.DefaultLayout()));
         Observer.Observe('default-log', Log.Dump());
         Log.Reset();
+        Log.SetSeparator(';', true);
         Rpt.UseRequestPage(false);
         Rpt.Execute('');
         Observer.Observe('execute-log', Log.Dump());
@@ -141,8 +153,11 @@ codeunit 89244 "LT SM LytInit Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
+        Log.SetSeparator(';', true);
         Helper.Seed();
         Log.Reset();
+        Log.SetSeparator(';', true);
         Step(Observer, 'rdlc', TryStaticRdlc());
         Step(Observer, 'word', TryStaticWord());
         Step(Observer, 'excel', TryStaticExcel());
@@ -165,6 +180,8 @@ codeunit 89244 "LT SM LytInit Tests"
         Observer: Codeunit "Probe Observer";
         InStr: InStream;
     begin
+        Log.Reset();
+        Log.SetSeparator(';', true);
         asserterror Report.RdlcLayout(89269, InStr);
         Observer.ObserveError('rdlc');
 #if BC28PLUS
@@ -182,6 +199,8 @@ codeunit 89244 "LT SM LytInit Tests"
         Observer: Codeunit "Probe Observer";
         InStr: InStream;
     begin
+        Log.Reset();
+        Log.SetSeparator(';', true);
         asserterror Report.WordLayout(89269, InStr);
         Observer.ObserveError('word');
 #if BC28PLUS
@@ -199,6 +218,8 @@ codeunit 89244 "LT SM LytInit Tests"
         Observer: Codeunit "Probe Observer";
         InStr: InStream;
     begin
+        Log.Reset();
+        Log.SetSeparator(';', true);
         asserterror Report.ExcelLayout(89269, InStr);
         Observer.ObserveError('excel');
 #if BC28PLUS
@@ -216,6 +237,8 @@ codeunit 89244 "LT SM LytInit Tests"
         Observer: Codeunit "Probe Observer";
         Lay: DefaultLayout;
     begin
+        Log.Reset();
+        Log.SetSeparator(';', true);
         asserterror Lay := Report.DefaultLayout(89269);
         Observer.ObserveError('default');
 #if BC28PLUS
@@ -225,30 +248,5 @@ codeunit 89244 "LT SM LytInit Tests"
 #endif
         Observer.Expect('default|code', 'AL:MetadataNotFound');
         Observer.Verify();
-    end;
-}
-
-codeunit 89260 "LT SM LytInit Log"
-{
-    SingleInstance = true;
-
-    var
-        Entries: Text;
-
-    procedure Reset()
-    begin
-        Entries := '';
-    end;
-
-    procedure Add(Entry: Text)
-    begin
-        if Entries <> '' then
-            Entries += ';';
-        Entries += Entry;
-    end;
-
-    procedure Dump(): Text
-    begin
-        exit(Entries);
     end;
 }

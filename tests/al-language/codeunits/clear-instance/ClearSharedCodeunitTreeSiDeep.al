@@ -294,29 +294,13 @@ codeunit 83245 "CSB S1 Tests"
     end;
 }
 
-codeunit 83250 "CSB S2 Leaf"
-{
-    var
-        N: Integer;
-
-    procedure SetN(V: Integer)
-    begin
-        N := V;
-    end;
-
-    procedure GetN(): Integer
-    begin
-        exit(N);
-    end;
-}
-
 codeunit 83251 "CSB S2 Node"
 {
     SingleInstance = true;
 
     var
         N: Integer;
-        Leaf: Codeunit "CSB S2 Leaf";
+        Leaf: Codeunit "CSB D Shared";
 
     procedure Hook(StoreIn: Codeunit "CSB S2 Store")
     begin

@@ -7,8 +7,8 @@
 //   OnNewRecordEvent, OnInsertRecordEvent, OnModifyRecordEvent, OnDeleteRecordEvent) on pages WITHOUT a SourceTable, for every page type: which
 //   fire, in which order against the page's own triggers, on OpenView, OpenEdit, OpenNew, Trap plus Page.Run and Page.RunModal (OK and Cancel);
 //   a subscriber that raises; CurrPage.Update and CurrPage.Close in triggers and actions; manual binding; a page extension; parts of a host
-//   page; a Role Center with a cue part that has a SourceTable. Existing pins: testpage/P146PageExprSetValue.al QG_NoSource_* (a card without
-//   a source table), events/platform-triggers/PageTriggerEventRows.al (with a source table).
+//   page; a Role Center with a cue part that has a SourceTable. Existing pins: datatypes/jsonvalue/setvalue/P146PageExprSetValue.al QG_NoSource_* (a card without
+//   a source table), events/general/PageTriggerEventRows.al (with a source table).
 // Result (BC 29, Windows service tier, then the corpus CI legs):
 //   - Every page type without SourceTable opens with OpenView, OpenEdit, Trap plus Page.Run and RunModal. Only these events fire, in this order:
 //     page trigger, then its event: OnOpenPage, OnOpenPageEvent, OnAfterGetCurrRecord, OnAfterGetCurrRecordEvent on open; on close OnQueryClosePage,
@@ -33,7 +33,7 @@ codeunit 97690 "LT PNS Events"
 
     local procedure Initialize()
     var
-        Row: Record "LT PNS Row";
+        Row: Record "LT UJ Bg Row";
     begin
         Row.DeleteAll();
         Log.ClearAll();
@@ -3110,7 +3110,7 @@ codeunit 97690 "LT PNS Events"
     var
         Observer: Codeunit "Probe Observer";
         Pg: TestPage "LT PNS RoleCenter";
-        Row: Record "LT PNS Row";
+        Row: Record "LT UJ Bg Row";
     begin
         Initialize();
         Row.Id := 7;
@@ -3151,7 +3151,7 @@ codeunit 97690 "LT PNS Events"
     var
         Observer: Codeunit "Probe Observer";
         Pg: TestPage "LT PNS RoleCenter";
-        Row: Record "LT PNS Row";
+        Row: Record "LT UJ Bg Row";
     begin
         Initialize();
         Row.Id := 7;

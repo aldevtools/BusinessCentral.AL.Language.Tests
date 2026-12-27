@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/testfield/testfield-setvalue-method
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160); enums 81150-81152, table 81150, page 81150, codeunit 81150, test codeunit 81160
+// Fixtures used: Probe Observer (codeunit 69160); enums 81150, 81152, 94589, table 81150, page 81150, codeunit 81150, test codeunit 81160; SH Trace (codeunit 53001)
 // Probe: written against BC on the corpus CI matrix; every literal asserted below is what that tier produced.
 // Facts: TestPage field SetValue on an Enum control whose value 0 is " " with Caption = ' ' (a space), as on page 113 "Budget"
 //   (control GLAccCategory shows a page variable of Enum "G/L Account Category"; Microsoft's ERM Budget tests 134922/134927 call SetValue(0)).
@@ -28,15 +28,6 @@ enum 81150 "LT BE Blank Enum Compat"
     value(2; Beta) { Caption = 'Beta'; }
 }
 
-enum 81151 "LT BE Blank Enum Strict"
-{
-    Extensible = false;
-
-    value(0; " ") { Caption = ' '; }
-    value(1; Alpha) { Caption = 'Alpha'; }
-    value(2; Beta) { Caption = 'Beta'; }
-}
-
 enum 81152 "LT BE Plain Enum"
 {
     Extensible = false;
@@ -54,33 +45,12 @@ table 81150 "LT BE Enum Row"
     {
         field(1; Id; Integer) { }
         field(2; ECompat; Enum "LT BE Blank Enum Compat") { }
-        field(3; EStrict; Enum "LT BE Blank Enum Strict") { }
+        field(3; EStrict; Enum "LT Y86 Blank Enum") { }
         field(4; EPlain; Enum "LT BE Plain Enum") { }
         field(5; Opt; Option) { OptionMembers = " ",Alpha,Beta; OptionCaption = ' ,Alpha,Beta'; }
     }
 
     keys { key(PK; Id) { Clustered = true; } }
-}
-
-codeunit 81150 "LT BE Log"
-{
-    SingleInstance = true;
-
-    var
-        Entries: Text;
-
-    procedure Add(Entry: Text)
-    begin
-        if Entries <> '' then
-            Entries += ',';
-        Entries += Entry;
-    end;
-
-    procedure Take() Result: Text
-    begin
-        Result := Entries;
-        Entries := '';
-    end;
 }
 
 page 81150 "LT BE Enum Card"
@@ -174,9 +144,9 @@ page 81150 "LT BE Enum Card"
     }
 
     var
-        Log: Codeunit "LT BE Log";
+        Log: Codeunit "SH Trace";
         VarCompat: Enum "LT BE Blank Enum Compat";
-        VarStrict: Enum "LT BE Blank Enum Strict";
+        VarStrict: Enum "LT Y86 Blank Enum";
         VarPlain: Enum "LT BE Plain Enum";
         VarOpt: Option " ",Alpha,Beta;
 }
@@ -187,7 +157,7 @@ codeunit 81160 "LT BE Enum SetValue Tests"
     TestPermissions = Disabled;
 
     var
-        Log: Codeunit "LT BE Log";
+        Log: Codeunit "SH Trace";
 
     local procedure Seed()
     var
@@ -503,6 +473,8 @@ codeunit 81160 "LT BE Enum SetValue Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
+        Log.SetSeparator(',', true);
         RunCase(Observer, 'FCompat', false, 'int0', 'V', 0, '', 0, '');
         RunCase(Observer, 'FCompat', false, 'int1', 'V', 1, '', 0, '');
         RunCase(Observer, 'FCompat', false, 'int2', 'V', 2, '', 0, '');
@@ -533,6 +505,8 @@ codeunit 81160 "LT BE Enum SetValue Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
+        Log.SetSeparator(',', true);
         RunCase(Observer, 'FCompat', false, 'space', 'V', ' ', '', 0, '');
         RunCase(Observer, 'FCompat', false, 'empty', 'V', '', '', 0, '');
         RunCase(Observer, 'FCompat', false, 'digit1', 'V', '1', '', 0, '');
@@ -604,6 +578,8 @@ codeunit 81160 "LT BE Enum SetValue Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
+        Log.SetSeparator(',', true);
         RunCase(Observer, 'FCompat', false, 'space', 'T', 0, ' ', 0, '');
         RunCase(Observer, 'FCompat', false, 'empty', 'T', 0, '', 0, '');
         RunCase(Observer, 'FCompat', false, 'digit1', 'T', 0, '1', 0, '');
@@ -636,6 +612,8 @@ codeunit 81160 "LT BE Enum SetValue Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
+        Log.SetSeparator(',', true);
         RunCase(Observer, 'FCompat', false, 'int0', 'I', 0, '', 0, '');
         RunCase(Observer, 'FCompat', false, 'int1', 'I', 0, '', 1, '');
         RunCase(Observer, 'FCompat', false, 'int5', 'I', 0, '', 5, '');
@@ -661,6 +639,8 @@ codeunit 81160 "LT BE Enum SetValue Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
+        Log.SetSeparator(',', true);
         RunCase(Observer, 'FCompat', false, 'lit0', 'L', 0, '', 0, 'lit0');
         RunCase(Observer, 'FCompat', false, 'lit1', 'L', 0, '', 0, 'lit1');
         RunCase(Observer, 'FCompat', false, 'lit5', 'L', 0, '', 0, 'lit5');
@@ -686,6 +666,8 @@ codeunit 81160 "LT BE Enum SetValue Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
+        Log.SetSeparator(',', true);
         RunCase(Observer, 'FCompat', false, 'litSpace', 'L', 0, '', 0, 'litSpace');
         RunCase(Observer, 'FCompat', false, 'litEmpty', 'L', 0, '', 0, 'litEmpty');
         RunCase(Observer, 'FCompat', false, 'litAlpha', 'L', 0, '', 0, 'litAlpha');
@@ -718,6 +700,8 @@ codeunit 81160 "LT BE Enum SetValue Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
+        Log.SetSeparator(',', true);
         RunCase(Observer, 'FCompat', true, 'int0', 'V', 0, '', 0, '');
         RunCase(Observer, 'FCompat', true, 'int1', 'V', 1, '', 0, '');
         RunCase(Observer, 'FCompat', true, 'int2', 'V', 2, '', 0, '');
@@ -752,6 +736,8 @@ codeunit 81160 "LT BE Enum SetValue Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
+        Log.SetSeparator(',', true);
         RunCase(Observer, 'FCompat', true, 'space', 'V', ' ', '', 0, '');
         RunCase(Observer, 'FCompat', true, 'empty', 'V', '', '', 0, '');
         RunCase(Observer, 'FCompat', true, 'digit1', 'V', '1', '', 0, '');
@@ -833,6 +819,8 @@ codeunit 81160 "LT BE Enum SetValue Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
+        Log.SetSeparator(',', true);
         RunCase(Observer, 'FCompat', true, 'space', 'T', 0, ' ', 0, '');
         RunCase(Observer, 'FCompat', true, 'empty', 'T', 0, '', 0, '');
         RunCase(Observer, 'FCompat', true, 'digit1', 'T', 0, '1', 0, '');
@@ -869,6 +857,8 @@ codeunit 81160 "LT BE Enum SetValue Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
+        Log.SetSeparator(',', true);
         RunCase(Observer, 'FCompat', true, 'int0', 'I', 0, '', 0, '');
         RunCase(Observer, 'FCompat', true, 'int1', 'I', 0, '', 1, '');
         RunCase(Observer, 'FCompat', true, 'int5', 'I', 0, '', 5, '');
@@ -897,6 +887,8 @@ codeunit 81160 "LT BE Enum SetValue Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
+        Log.SetSeparator(',', true);
         RunCase(Observer, 'FCompat', true, 'lit0', 'L', 0, '', 0, 'lit0');
         RunCase(Observer, 'FCompat', true, 'lit1', 'L', 0, '', 0, 'lit1');
         RunCase(Observer, 'FCompat', true, 'lit5', 'L', 0, '', 0, 'lit5');
@@ -925,6 +917,8 @@ codeunit 81160 "LT BE Enum SetValue Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
+        Log.SetSeparator(',', true);
         RunCase(Observer, 'FCompat', true, 'litSpace', 'L', 0, '', 0, 'litSpace');
         RunCase(Observer, 'FCompat', true, 'litEmpty', 'L', 0, '', 0, 'litEmpty');
         RunCase(Observer, 'FCompat', true, 'litAlpha', 'L', 0, '', 0, 'litAlpha');
@@ -961,6 +955,8 @@ codeunit 81160 "LT BE Enum SetValue Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
+        Log.SetSeparator(',', true);
         RunCase(Observer, 'FStrict', false, 'int0', 'V', 0, '', 0, '');
         RunCase(Observer, 'FStrict', false, 'int1', 'V', 1, '', 0, '');
         RunCase(Observer, 'FStrict', false, 'int2', 'V', 2, '', 0, '');
@@ -991,11 +987,13 @@ codeunit 81160 "LT BE Enum SetValue Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
+        Log.SetSeparator(',', true);
         RunCase(Observer, 'FStrict', false, 'space', 'V', ' ', '', 0, '');
         RunCase(Observer, 'FStrict', false, 'empty', 'V', '', '', 0, '');
         RunCase(Observer, 'FStrict', false, 'digit1', 'V', '1', '', 0, '');
         RunCase(Observer, 'FStrict', false, 'capAlpha', 'V', 'Alpha', '', 0, '');
-        RunCase(Observer, 'FStrict', false, 'member0', 'V', "LT BE Blank Enum Strict"::" ", '', 0, '');
+        RunCase(Observer, 'FStrict', false, 'member0', 'V', "LT Y86 Blank Enum"::" ", '', 0, '');
 #if BC28PLUS
         Observer.Expect('space', 'No');
         Observer.Expect('space-err|text', 'The value " " can''t be evaluated into type Option.');
@@ -1062,6 +1060,8 @@ codeunit 81160 "LT BE Enum SetValue Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
+        Log.SetSeparator(',', true);
         RunCase(Observer, 'FStrict', false, 'space', 'T', 0, ' ', 0, '');
         RunCase(Observer, 'FStrict', false, 'empty', 'T', 0, '', 0, '');
         RunCase(Observer, 'FStrict', false, 'digit1', 'T', 0, '1', 0, '');
@@ -1094,6 +1094,8 @@ codeunit 81160 "LT BE Enum SetValue Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
+        Log.SetSeparator(',', true);
         RunCase(Observer, 'FStrict', false, 'int0', 'I', 0, '', 0, '');
         RunCase(Observer, 'FStrict', false, 'int1', 'I', 0, '', 1, '');
         RunCase(Observer, 'FStrict', false, 'int5', 'I', 0, '', 5, '');
@@ -1119,6 +1121,8 @@ codeunit 81160 "LT BE Enum SetValue Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
+        Log.SetSeparator(',', true);
         RunCase(Observer, 'FStrict', false, 'lit0', 'L', 0, '', 0, 'lit0');
         RunCase(Observer, 'FStrict', false, 'lit1', 'L', 0, '', 0, 'lit1');
         RunCase(Observer, 'FStrict', false, 'lit5', 'L', 0, '', 0, 'lit5');
@@ -1144,6 +1148,8 @@ codeunit 81160 "LT BE Enum SetValue Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
+        Log.SetSeparator(',', true);
         RunCase(Observer, 'FStrict', false, 'litSpace', 'L', 0, '', 0, 'litSpace');
         RunCase(Observer, 'FStrict', false, 'litEmpty', 'L', 0, '', 0, 'litEmpty');
         RunCase(Observer, 'FStrict', false, 'litAlpha', 'L', 0, '', 0, 'litAlpha');
@@ -1176,6 +1182,8 @@ codeunit 81160 "LT BE Enum SetValue Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
+        Log.SetSeparator(',', true);
         RunCase(Observer, 'FStrict', true, 'int0', 'V', 0, '', 0, '');
         RunCase(Observer, 'FStrict', true, 'int1', 'V', 1, '', 0, '');
         RunCase(Observer, 'FStrict', true, 'int2', 'V', 2, '', 0, '');
@@ -1210,11 +1218,13 @@ codeunit 81160 "LT BE Enum SetValue Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
+        Log.SetSeparator(',', true);
         RunCase(Observer, 'FStrict', true, 'space', 'V', ' ', '', 0, '');
         RunCase(Observer, 'FStrict', true, 'empty', 'V', '', '', 0, '');
         RunCase(Observer, 'FStrict', true, 'digit1', 'V', '1', '', 0, '');
         RunCase(Observer, 'FStrict', true, 'capAlpha', 'V', 'Alpha', '', 0, '');
-        RunCase(Observer, 'FStrict', true, 'member0', 'V', "LT BE Blank Enum Strict"::" ", '', 0, '');
+        RunCase(Observer, 'FStrict', true, 'member0', 'V', "LT Y86 Blank Enum"::" ", '', 0, '');
 #if BC28PLUS
         Observer.Expect('space-start', '[Beta]');
         Observer.Expect('space', 'No');
@@ -1291,6 +1301,8 @@ codeunit 81160 "LT BE Enum SetValue Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
+        Log.SetSeparator(',', true);
         RunCase(Observer, 'FStrict', true, 'space', 'T', 0, ' ', 0, '');
         RunCase(Observer, 'FStrict', true, 'empty', 'T', 0, '', 0, '');
         RunCase(Observer, 'FStrict', true, 'digit1', 'T', 0, '1', 0, '');
@@ -1327,6 +1339,8 @@ codeunit 81160 "LT BE Enum SetValue Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
+        Log.SetSeparator(',', true);
         RunCase(Observer, 'FStrict', true, 'int0', 'I', 0, '', 0, '');
         RunCase(Observer, 'FStrict', true, 'int1', 'I', 0, '', 1, '');
         RunCase(Observer, 'FStrict', true, 'int5', 'I', 0, '', 5, '');
@@ -1355,6 +1369,8 @@ codeunit 81160 "LT BE Enum SetValue Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
+        Log.SetSeparator(',', true);
         RunCase(Observer, 'FStrict', true, 'lit0', 'L', 0, '', 0, 'lit0');
         RunCase(Observer, 'FStrict', true, 'lit1', 'L', 0, '', 0, 'lit1');
         RunCase(Observer, 'FStrict', true, 'lit5', 'L', 0, '', 0, 'lit5');
@@ -1383,6 +1399,8 @@ codeunit 81160 "LT BE Enum SetValue Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
+        Log.SetSeparator(',', true);
         RunCase(Observer, 'FStrict', true, 'litSpace', 'L', 0, '', 0, 'litSpace');
         RunCase(Observer, 'FStrict', true, 'litEmpty', 'L', 0, '', 0, 'litEmpty');
         RunCase(Observer, 'FStrict', true, 'litAlpha', 'L', 0, '', 0, 'litAlpha');
@@ -1419,6 +1437,8 @@ codeunit 81160 "LT BE Enum SetValue Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
+        Log.SetSeparator(',', true);
         RunCase(Observer, 'FPlain', false, 'int0', 'V', 0, '', 0, '');
         RunCase(Observer, 'FPlain', false, 'int1', 'V', 1, '', 0, '');
         RunCase(Observer, 'FPlain', false, 'int2', 'V', 2, '', 0, '');
@@ -1449,6 +1469,8 @@ codeunit 81160 "LT BE Enum SetValue Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
+        Log.SetSeparator(',', true);
         RunCase(Observer, 'FPlain', false, 'space', 'V', ' ', '', 0, '');
         RunCase(Observer, 'FPlain', false, 'empty', 'V', '', '', 0, '');
         RunCase(Observer, 'FPlain', false, 'digit1', 'V', '1', '', 0, '');
@@ -1520,6 +1542,8 @@ codeunit 81160 "LT BE Enum SetValue Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
+        Log.SetSeparator(',', true);
         RunCase(Observer, 'FPlain', false, 'space', 'T', 0, ' ', 0, '');
         RunCase(Observer, 'FPlain', false, 'empty', 'T', 0, '', 0, '');
         RunCase(Observer, 'FPlain', false, 'digit1', 'T', 0, '1', 0, '');
@@ -1554,6 +1578,8 @@ codeunit 81160 "LT BE Enum SetValue Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
+        Log.SetSeparator(',', true);
         RunCase(Observer, 'FPlain', false, 'int0', 'I', 0, '', 0, '');
         RunCase(Observer, 'FPlain', false, 'int1', 'I', 0, '', 1, '');
         RunCase(Observer, 'FPlain', false, 'int5', 'I', 0, '', 5, '');
@@ -1579,6 +1605,8 @@ codeunit 81160 "LT BE Enum SetValue Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
+        Log.SetSeparator(',', true);
         RunCase(Observer, 'FPlain', false, 'lit0', 'L', 0, '', 0, 'lit0');
         RunCase(Observer, 'FPlain', false, 'lit1', 'L', 0, '', 0, 'lit1');
         RunCase(Observer, 'FPlain', false, 'lit5', 'L', 0, '', 0, 'lit5');
@@ -1604,6 +1632,8 @@ codeunit 81160 "LT BE Enum SetValue Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
+        Log.SetSeparator(',', true);
         RunCase(Observer, 'FPlain', false, 'litSpace', 'L', 0, '', 0, 'litSpace');
         RunCase(Observer, 'FPlain', false, 'litEmpty', 'L', 0, '', 0, 'litEmpty');
         RunCase(Observer, 'FPlain', false, 'litAlpha', 'L', 0, '', 0, 'litAlpha');
@@ -1638,6 +1668,8 @@ codeunit 81160 "LT BE Enum SetValue Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
+        Log.SetSeparator(',', true);
         RunCase(Observer, 'FPlain', true, 'int0', 'V', 0, '', 0, '');
         RunCase(Observer, 'FPlain', true, 'int1', 'V', 1, '', 0, '');
         RunCase(Observer, 'FPlain', true, 'int2', 'V', 2, '', 0, '');
@@ -1672,6 +1704,8 @@ codeunit 81160 "LT BE Enum SetValue Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
+        Log.SetSeparator(',', true);
         RunCase(Observer, 'FPlain', true, 'space', 'V', ' ', '', 0, '');
         RunCase(Observer, 'FPlain', true, 'empty', 'V', '', '', 0, '');
         RunCase(Observer, 'FPlain', true, 'digit1', 'V', '1', '', 0, '');
@@ -1753,6 +1787,8 @@ codeunit 81160 "LT BE Enum SetValue Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
+        Log.SetSeparator(',', true);
         RunCase(Observer, 'FPlain', true, 'space', 'T', 0, ' ', 0, '');
         RunCase(Observer, 'FPlain', true, 'empty', 'T', 0, '', 0, '');
         RunCase(Observer, 'FPlain', true, 'digit1', 'T', 0, '1', 0, '');
@@ -1791,6 +1827,8 @@ codeunit 81160 "LT BE Enum SetValue Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
+        Log.SetSeparator(',', true);
         RunCase(Observer, 'FPlain', true, 'int0', 'I', 0, '', 0, '');
         RunCase(Observer, 'FPlain', true, 'int1', 'I', 0, '', 1, '');
         RunCase(Observer, 'FPlain', true, 'int5', 'I', 0, '', 5, '');
@@ -1819,6 +1857,8 @@ codeunit 81160 "LT BE Enum SetValue Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
+        Log.SetSeparator(',', true);
         RunCase(Observer, 'FPlain', true, 'lit0', 'L', 0, '', 0, 'lit0');
         RunCase(Observer, 'FPlain', true, 'lit1', 'L', 0, '', 0, 'lit1');
         RunCase(Observer, 'FPlain', true, 'lit5', 'L', 0, '', 0, 'lit5');
@@ -1847,6 +1887,8 @@ codeunit 81160 "LT BE Enum SetValue Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
+        Log.SetSeparator(',', true);
         RunCase(Observer, 'FPlain', true, 'litSpace', 'L', 0, '', 0, 'litSpace');
         RunCase(Observer, 'FPlain', true, 'litEmpty', 'L', 0, '', 0, 'litEmpty');
         RunCase(Observer, 'FPlain', true, 'litAlpha', 'L', 0, '', 0, 'litAlpha');
@@ -1886,6 +1928,8 @@ codeunit 81160 "LT BE Enum SetValue Tests"
         Observer: Codeunit "Probe Observer";
         OptZero: Option " ",Alpha,Beta;
     begin
+        Log.Reset();
+        Log.SetSeparator(',', true);
         OptZero := OptZero::" ";
         RunCase(Observer, 'FOpt', false, 'int0', 'V', 0, '', 0, '');
         RunCase(Observer, 'FOpt', false, 'int1', 'V', 1, '', 0, '');
@@ -1918,6 +1962,8 @@ codeunit 81160 "LT BE Enum SetValue Tests"
         Observer: Codeunit "Probe Observer";
         OptZero: Option " ",Alpha,Beta;
     begin
+        Log.Reset();
+        Log.SetSeparator(',', true);
         OptZero := OptZero::" ";
         RunCase(Observer, 'FOpt', false, 'space', 'V', ' ', '', 0, '');
         RunCase(Observer, 'FOpt', false, 'empty', 'V', '', '', 0, '');
@@ -1991,6 +2037,8 @@ codeunit 81160 "LT BE Enum SetValue Tests"
         Observer: Codeunit "Probe Observer";
         OptZero: Option " ",Alpha,Beta;
     begin
+        Log.Reset();
+        Log.SetSeparator(',', true);
         OptZero := OptZero::" ";
         RunCase(Observer, 'FOpt', false, 'space', 'T', 0, ' ', 0, '');
         RunCase(Observer, 'FOpt', false, 'empty', 'T', 0, '', 0, '');
@@ -2025,6 +2073,8 @@ codeunit 81160 "LT BE Enum SetValue Tests"
         Observer: Codeunit "Probe Observer";
         OptZero: Option " ",Alpha,Beta;
     begin
+        Log.Reset();
+        Log.SetSeparator(',', true);
         OptZero := OptZero::" ";
         RunCase(Observer, 'FOpt', false, 'int0', 'I', 0, '', 0, '');
         RunCase(Observer, 'FOpt', false, 'int1', 'I', 0, '', 1, '');
@@ -2052,6 +2102,8 @@ codeunit 81160 "LT BE Enum SetValue Tests"
         Observer: Codeunit "Probe Observer";
         OptZero: Option " ",Alpha,Beta;
     begin
+        Log.Reset();
+        Log.SetSeparator(',', true);
         OptZero := OptZero::" ";
         RunCase(Observer, 'FOpt', false, 'lit0', 'L', 0, '', 0, 'lit0');
         RunCase(Observer, 'FOpt', false, 'lit1', 'L', 0, '', 0, 'lit1');
@@ -2079,6 +2131,8 @@ codeunit 81160 "LT BE Enum SetValue Tests"
         Observer: Codeunit "Probe Observer";
         OptZero: Option " ",Alpha,Beta;
     begin
+        Log.Reset();
+        Log.SetSeparator(',', true);
         OptZero := OptZero::" ";
         RunCase(Observer, 'FOpt', false, 'litSpace', 'L', 0, '', 0, 'litSpace');
         RunCase(Observer, 'FOpt', false, 'litEmpty', 'L', 0, '', 0, 'litEmpty');
@@ -2113,6 +2167,8 @@ codeunit 81160 "LT BE Enum SetValue Tests"
         Observer: Codeunit "Probe Observer";
         OptZero: Option " ",Alpha,Beta;
     begin
+        Log.Reset();
+        Log.SetSeparator(',', true);
         OptZero := OptZero::" ";
         RunCase(Observer, 'FOpt', true, 'int0', 'V', 0, '', 0, '');
         RunCase(Observer, 'FOpt', true, 'int1', 'V', 1, '', 0, '');
@@ -2149,6 +2205,8 @@ codeunit 81160 "LT BE Enum SetValue Tests"
         Observer: Codeunit "Probe Observer";
         OptZero: Option " ",Alpha,Beta;
     begin
+        Log.Reset();
+        Log.SetSeparator(',', true);
         OptZero := OptZero::" ";
         RunCase(Observer, 'FOpt', true, 'space', 'V', ' ', '', 0, '');
         RunCase(Observer, 'FOpt', true, 'empty', 'V', '', '', 0, '');
@@ -2232,6 +2290,8 @@ codeunit 81160 "LT BE Enum SetValue Tests"
         Observer: Codeunit "Probe Observer";
         OptZero: Option " ",Alpha,Beta;
     begin
+        Log.Reset();
+        Log.SetSeparator(',', true);
         OptZero := OptZero::" ";
         RunCase(Observer, 'FOpt', true, 'space', 'T', 0, ' ', 0, '');
         RunCase(Observer, 'FOpt', true, 'empty', 'T', 0, '', 0, '');
@@ -2270,6 +2330,8 @@ codeunit 81160 "LT BE Enum SetValue Tests"
         Observer: Codeunit "Probe Observer";
         OptZero: Option " ",Alpha,Beta;
     begin
+        Log.Reset();
+        Log.SetSeparator(',', true);
         OptZero := OptZero::" ";
         RunCase(Observer, 'FOpt', true, 'int0', 'I', 0, '', 0, '');
         RunCase(Observer, 'FOpt', true, 'int1', 'I', 0, '', 1, '');
@@ -2300,6 +2362,8 @@ codeunit 81160 "LT BE Enum SetValue Tests"
         Observer: Codeunit "Probe Observer";
         OptZero: Option " ",Alpha,Beta;
     begin
+        Log.Reset();
+        Log.SetSeparator(',', true);
         OptZero := OptZero::" ";
         RunCase(Observer, 'FOpt', true, 'lit0', 'L', 0, '', 0, 'lit0');
         RunCase(Observer, 'FOpt', true, 'lit1', 'L', 0, '', 0, 'lit1');
@@ -2330,6 +2394,8 @@ codeunit 81160 "LT BE Enum SetValue Tests"
         Observer: Codeunit "Probe Observer";
         OptZero: Option " ",Alpha,Beta;
     begin
+        Log.Reset();
+        Log.SetSeparator(',', true);
         OptZero := OptZero::" ";
         RunCase(Observer, 'FOpt', true, 'litSpace', 'L', 0, '', 0, 'litSpace');
         RunCase(Observer, 'FOpt', true, 'litEmpty', 'L', 0, '', 0, 'litEmpty');
@@ -2367,6 +2433,8 @@ codeunit 81160 "LT BE Enum SetValue Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
+        Log.SetSeparator(',', true);
         RunCase(Observer, 'VCompat', false, 'int0', 'V', 0, '', 0, '');
         RunCase(Observer, 'VCompat', false, 'int1', 'V', 1, '', 0, '');
         RunCase(Observer, 'VCompat', false, 'int2', 'V', 2, '', 0, '');
@@ -2393,6 +2461,8 @@ codeunit 81160 "LT BE Enum SetValue Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
+        Log.SetSeparator(',', true);
         RunCase(Observer, 'VCompat', false, 'space', 'V', ' ', '', 0, '');
         RunCase(Observer, 'VCompat', false, 'empty', 'V', '', '', 0, '');
         RunCase(Observer, 'VCompat', false, 'digit1', 'V', '1', '', 0, '');
@@ -2454,6 +2524,8 @@ codeunit 81160 "LT BE Enum SetValue Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
+        Log.SetSeparator(',', true);
         RunCase(Observer, 'VCompat', false, 'space', 'T', 0, ' ', 0, '');
         RunCase(Observer, 'VCompat', false, 'empty', 'T', 0, '', 0, '');
         RunCase(Observer, 'VCompat', false, 'digit1', 'T', 0, '1', 0, '');
@@ -2482,6 +2554,8 @@ codeunit 81160 "LT BE Enum SetValue Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
+        Log.SetSeparator(',', true);
         RunCase(Observer, 'VCompat', false, 'int0', 'I', 0, '', 0, '');
         RunCase(Observer, 'VCompat', false, 'int1', 'I', 0, '', 1, '');
         RunCase(Observer, 'VCompat', false, 'int5', 'I', 0, '', 5, '');
@@ -2504,6 +2578,8 @@ codeunit 81160 "LT BE Enum SetValue Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
+        Log.SetSeparator(',', true);
         RunCase(Observer, 'VCompat', false, 'lit0', 'L', 0, '', 0, 'lit0');
         RunCase(Observer, 'VCompat', false, 'lit1', 'L', 0, '', 0, 'lit1');
         RunCase(Observer, 'VCompat', false, 'lit5', 'L', 0, '', 0, 'lit5');
@@ -2526,6 +2602,8 @@ codeunit 81160 "LT BE Enum SetValue Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
+        Log.SetSeparator(',', true);
         RunCase(Observer, 'VCompat', false, 'litSpace', 'L', 0, '', 0, 'litSpace');
         RunCase(Observer, 'VCompat', false, 'litEmpty', 'L', 0, '', 0, 'litEmpty');
         RunCase(Observer, 'VCompat', false, 'litAlpha', 'L', 0, '', 0, 'litAlpha');
@@ -2554,6 +2632,8 @@ codeunit 81160 "LT BE Enum SetValue Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
+        Log.SetSeparator(',', true);
         RunCase(Observer, 'VCompat', true, 'int0', 'V', 0, '', 0, '');
         RunCase(Observer, 'VCompat', true, 'int1', 'V', 1, '', 0, '');
         RunCase(Observer, 'VCompat', true, 'int2', 'V', 2, '', 0, '');
@@ -2584,6 +2664,8 @@ codeunit 81160 "LT BE Enum SetValue Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
+        Log.SetSeparator(',', true);
         RunCase(Observer, 'VCompat', true, 'space', 'V', ' ', '', 0, '');
         RunCase(Observer, 'VCompat', true, 'empty', 'V', '', '', 0, '');
         RunCase(Observer, 'VCompat', true, 'digit1', 'V', '1', '', 0, '');
@@ -2655,6 +2737,8 @@ codeunit 81160 "LT BE Enum SetValue Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
+        Log.SetSeparator(',', true);
         RunCase(Observer, 'VCompat', true, 'space', 'T', 0, ' ', 0, '');
         RunCase(Observer, 'VCompat', true, 'empty', 'T', 0, '', 0, '');
         RunCase(Observer, 'VCompat', true, 'digit1', 'T', 0, '1', 0, '');
@@ -2687,6 +2771,8 @@ codeunit 81160 "LT BE Enum SetValue Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
+        Log.SetSeparator(',', true);
         RunCase(Observer, 'VCompat', true, 'int0', 'I', 0, '', 0, '');
         RunCase(Observer, 'VCompat', true, 'int1', 'I', 0, '', 1, '');
         RunCase(Observer, 'VCompat', true, 'int5', 'I', 0, '', 5, '');
@@ -2712,6 +2798,8 @@ codeunit 81160 "LT BE Enum SetValue Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
+        Log.SetSeparator(',', true);
         RunCase(Observer, 'VCompat', true, 'lit0', 'L', 0, '', 0, 'lit0');
         RunCase(Observer, 'VCompat', true, 'lit1', 'L', 0, '', 0, 'lit1');
         RunCase(Observer, 'VCompat', true, 'lit5', 'L', 0, '', 0, 'lit5');
@@ -2737,6 +2825,8 @@ codeunit 81160 "LT BE Enum SetValue Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
+        Log.SetSeparator(',', true);
         RunCase(Observer, 'VCompat', true, 'litSpace', 'L', 0, '', 0, 'litSpace');
         RunCase(Observer, 'VCompat', true, 'litEmpty', 'L', 0, '', 0, 'litEmpty');
         RunCase(Observer, 'VCompat', true, 'litAlpha', 'L', 0, '', 0, 'litAlpha');
@@ -2769,6 +2859,8 @@ codeunit 81160 "LT BE Enum SetValue Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
+        Log.SetSeparator(',', true);
         RunCase(Observer, 'VStrict', false, 'int0', 'V', 0, '', 0, '');
         RunCase(Observer, 'VStrict', false, 'int1', 'V', 1, '', 0, '');
         RunCase(Observer, 'VStrict', false, 'int2', 'V', 2, '', 0, '');
@@ -2795,11 +2887,13 @@ codeunit 81160 "LT BE Enum SetValue Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
+        Log.SetSeparator(',', true);
         RunCase(Observer, 'VStrict', false, 'space', 'V', ' ', '', 0, '');
         RunCase(Observer, 'VStrict', false, 'empty', 'V', '', '', 0, '');
         RunCase(Observer, 'VStrict', false, 'digit1', 'V', '1', '', 0, '');
         RunCase(Observer, 'VStrict', false, 'capAlpha', 'V', 'Alpha', '', 0, '');
-        RunCase(Observer, 'VStrict', false, 'member0', 'V', "LT BE Blank Enum Strict"::" ", '', 0, '');
+        RunCase(Observer, 'VStrict', false, 'member0', 'V', "LT Y86 Blank Enum"::" ", '', 0, '');
 #if BC28PLUS
         Observer.Expect('space', 'No');
         Observer.Expect('space-err|text', 'The value " " can''t be evaluated into type Option.');
@@ -2856,6 +2950,8 @@ codeunit 81160 "LT BE Enum SetValue Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
+        Log.SetSeparator(',', true);
         RunCase(Observer, 'VStrict', false, 'space', 'T', 0, ' ', 0, '');
         RunCase(Observer, 'VStrict', false, 'empty', 'T', 0, '', 0, '');
         RunCase(Observer, 'VStrict', false, 'digit1', 'T', 0, '1', 0, '');
@@ -2884,6 +2980,8 @@ codeunit 81160 "LT BE Enum SetValue Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
+        Log.SetSeparator(',', true);
         RunCase(Observer, 'VStrict', false, 'int0', 'I', 0, '', 0, '');
         RunCase(Observer, 'VStrict', false, 'int1', 'I', 0, '', 1, '');
         RunCase(Observer, 'VStrict', false, 'int5', 'I', 0, '', 5, '');
@@ -2906,6 +3004,8 @@ codeunit 81160 "LT BE Enum SetValue Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
+        Log.SetSeparator(',', true);
         RunCase(Observer, 'VStrict', false, 'lit0', 'L', 0, '', 0, 'lit0');
         RunCase(Observer, 'VStrict', false, 'lit1', 'L', 0, '', 0, 'lit1');
         RunCase(Observer, 'VStrict', false, 'lit5', 'L', 0, '', 0, 'lit5');
@@ -2928,6 +3028,8 @@ codeunit 81160 "LT BE Enum SetValue Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
+        Log.SetSeparator(',', true);
         RunCase(Observer, 'VStrict', false, 'litSpace', 'L', 0, '', 0, 'litSpace');
         RunCase(Observer, 'VStrict', false, 'litEmpty', 'L', 0, '', 0, 'litEmpty');
         RunCase(Observer, 'VStrict', false, 'litAlpha', 'L', 0, '', 0, 'litAlpha');
@@ -2956,6 +3058,8 @@ codeunit 81160 "LT BE Enum SetValue Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
+        Log.SetSeparator(',', true);
         RunCase(Observer, 'VStrict', true, 'int0', 'V', 0, '', 0, '');
         RunCase(Observer, 'VStrict', true, 'int1', 'V', 1, '', 0, '');
         RunCase(Observer, 'VStrict', true, 'int2', 'V', 2, '', 0, '');
@@ -2986,11 +3090,13 @@ codeunit 81160 "LT BE Enum SetValue Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
+        Log.SetSeparator(',', true);
         RunCase(Observer, 'VStrict', true, 'space', 'V', ' ', '', 0, '');
         RunCase(Observer, 'VStrict', true, 'empty', 'V', '', '', 0, '');
         RunCase(Observer, 'VStrict', true, 'digit1', 'V', '1', '', 0, '');
         RunCase(Observer, 'VStrict', true, 'capAlpha', 'V', 'Alpha', '', 0, '');
-        RunCase(Observer, 'VStrict', true, 'member0', 'V', "LT BE Blank Enum Strict"::" ", '', 0, '');
+        RunCase(Observer, 'VStrict', true, 'member0', 'V', "LT Y86 Blank Enum"::" ", '', 0, '');
 #if BC28PLUS
         Observer.Expect('space-start', '[Beta]');
         Observer.Expect('space', 'No');
@@ -3057,6 +3163,8 @@ codeunit 81160 "LT BE Enum SetValue Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
+        Log.SetSeparator(',', true);
         RunCase(Observer, 'VStrict', true, 'space', 'T', 0, ' ', 0, '');
         RunCase(Observer, 'VStrict', true, 'empty', 'T', 0, '', 0, '');
         RunCase(Observer, 'VStrict', true, 'digit1', 'T', 0, '1', 0, '');
@@ -3089,6 +3197,8 @@ codeunit 81160 "LT BE Enum SetValue Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
+        Log.SetSeparator(',', true);
         RunCase(Observer, 'VStrict', true, 'int0', 'I', 0, '', 0, '');
         RunCase(Observer, 'VStrict', true, 'int1', 'I', 0, '', 1, '');
         RunCase(Observer, 'VStrict', true, 'int5', 'I', 0, '', 5, '');
@@ -3114,6 +3224,8 @@ codeunit 81160 "LT BE Enum SetValue Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
+        Log.SetSeparator(',', true);
         RunCase(Observer, 'VStrict', true, 'lit0', 'L', 0, '', 0, 'lit0');
         RunCase(Observer, 'VStrict', true, 'lit1', 'L', 0, '', 0, 'lit1');
         RunCase(Observer, 'VStrict', true, 'lit5', 'L', 0, '', 0, 'lit5');
@@ -3139,6 +3251,8 @@ codeunit 81160 "LT BE Enum SetValue Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
+        Log.SetSeparator(',', true);
         RunCase(Observer, 'VStrict', true, 'litSpace', 'L', 0, '', 0, 'litSpace');
         RunCase(Observer, 'VStrict', true, 'litEmpty', 'L', 0, '', 0, 'litEmpty');
         RunCase(Observer, 'VStrict', true, 'litAlpha', 'L', 0, '', 0, 'litAlpha');
@@ -3171,6 +3285,8 @@ codeunit 81160 "LT BE Enum SetValue Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
+        Log.SetSeparator(',', true);
         RunCase(Observer, 'VPlain', false, 'int0', 'V', 0, '', 0, '');
         RunCase(Observer, 'VPlain', false, 'int1', 'V', 1, '', 0, '');
         RunCase(Observer, 'VPlain', false, 'int2', 'V', 2, '', 0, '');
@@ -3197,6 +3313,8 @@ codeunit 81160 "LT BE Enum SetValue Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
+        Log.SetSeparator(',', true);
         RunCase(Observer, 'VPlain', false, 'space', 'V', ' ', '', 0, '');
         RunCase(Observer, 'VPlain', false, 'empty', 'V', '', '', 0, '');
         RunCase(Observer, 'VPlain', false, 'digit1', 'V', '1', '', 0, '');
@@ -3258,6 +3376,8 @@ codeunit 81160 "LT BE Enum SetValue Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
+        Log.SetSeparator(',', true);
         RunCase(Observer, 'VPlain', false, 'space', 'T', 0, ' ', 0, '');
         RunCase(Observer, 'VPlain', false, 'empty', 'T', 0, '', 0, '');
         RunCase(Observer, 'VPlain', false, 'digit1', 'T', 0, '1', 0, '');
@@ -3288,6 +3408,8 @@ codeunit 81160 "LT BE Enum SetValue Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
+        Log.SetSeparator(',', true);
         RunCase(Observer, 'VPlain', false, 'int0', 'I', 0, '', 0, '');
         RunCase(Observer, 'VPlain', false, 'int1', 'I', 0, '', 1, '');
         RunCase(Observer, 'VPlain', false, 'int5', 'I', 0, '', 5, '');
@@ -3310,6 +3432,8 @@ codeunit 81160 "LT BE Enum SetValue Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
+        Log.SetSeparator(',', true);
         RunCase(Observer, 'VPlain', false, 'lit0', 'L', 0, '', 0, 'lit0');
         RunCase(Observer, 'VPlain', false, 'lit1', 'L', 0, '', 0, 'lit1');
         RunCase(Observer, 'VPlain', false, 'lit5', 'L', 0, '', 0, 'lit5');
@@ -3332,6 +3456,8 @@ codeunit 81160 "LT BE Enum SetValue Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
+        Log.SetSeparator(',', true);
         RunCase(Observer, 'VPlain', false, 'litSpace', 'L', 0, '', 0, 'litSpace');
         RunCase(Observer, 'VPlain', false, 'litEmpty', 'L', 0, '', 0, 'litEmpty');
         RunCase(Observer, 'VPlain', false, 'litAlpha', 'L', 0, '', 0, 'litAlpha');
@@ -3362,6 +3488,8 @@ codeunit 81160 "LT BE Enum SetValue Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
+        Log.SetSeparator(',', true);
         RunCase(Observer, 'VPlain', true, 'int0', 'V', 0, '', 0, '');
         RunCase(Observer, 'VPlain', true, 'int1', 'V', 1, '', 0, '');
         RunCase(Observer, 'VPlain', true, 'int2', 'V', 2, '', 0, '');
@@ -3392,6 +3520,8 @@ codeunit 81160 "LT BE Enum SetValue Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
+        Log.SetSeparator(',', true);
         RunCase(Observer, 'VPlain', true, 'space', 'V', ' ', '', 0, '');
         RunCase(Observer, 'VPlain', true, 'empty', 'V', '', '', 0, '');
         RunCase(Observer, 'VPlain', true, 'digit1', 'V', '1', '', 0, '');
@@ -3463,6 +3593,8 @@ codeunit 81160 "LT BE Enum SetValue Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
+        Log.SetSeparator(',', true);
         RunCase(Observer, 'VPlain', true, 'space', 'T', 0, ' ', 0, '');
         RunCase(Observer, 'VPlain', true, 'empty', 'T', 0, '', 0, '');
         RunCase(Observer, 'VPlain', true, 'digit1', 'T', 0, '1', 0, '');
@@ -3497,6 +3629,8 @@ codeunit 81160 "LT BE Enum SetValue Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
+        Log.SetSeparator(',', true);
         RunCase(Observer, 'VPlain', true, 'int0', 'I', 0, '', 0, '');
         RunCase(Observer, 'VPlain', true, 'int1', 'I', 0, '', 1, '');
         RunCase(Observer, 'VPlain', true, 'int5', 'I', 0, '', 5, '');
@@ -3522,6 +3656,8 @@ codeunit 81160 "LT BE Enum SetValue Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
+        Log.SetSeparator(',', true);
         RunCase(Observer, 'VPlain', true, 'lit0', 'L', 0, '', 0, 'lit0');
         RunCase(Observer, 'VPlain', true, 'lit1', 'L', 0, '', 0, 'lit1');
         RunCase(Observer, 'VPlain', true, 'lit5', 'L', 0, '', 0, 'lit5');
@@ -3547,6 +3683,8 @@ codeunit 81160 "LT BE Enum SetValue Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
+        Log.SetSeparator(',', true);
         RunCase(Observer, 'VPlain', true, 'litSpace', 'L', 0, '', 0, 'litSpace');
         RunCase(Observer, 'VPlain', true, 'litEmpty', 'L', 0, '', 0, 'litEmpty');
         RunCase(Observer, 'VPlain', true, 'litAlpha', 'L', 0, '', 0, 'litAlpha');
@@ -3582,6 +3720,8 @@ codeunit 81160 "LT BE Enum SetValue Tests"
         Observer: Codeunit "Probe Observer";
         OptZero: Option " ",Alpha,Beta;
     begin
+        Log.Reset();
+        Log.SetSeparator(',', true);
         OptZero := OptZero::" ";
         RunCase(Observer, 'VOpt', false, 'int0', 'V', 0, '', 0, '');
         RunCase(Observer, 'VOpt', false, 'int1', 'V', 1, '', 0, '');
@@ -3610,6 +3750,8 @@ codeunit 81160 "LT BE Enum SetValue Tests"
         Observer: Codeunit "Probe Observer";
         OptZero: Option " ",Alpha,Beta;
     begin
+        Log.Reset();
+        Log.SetSeparator(',', true);
         OptZero := OptZero::" ";
         RunCase(Observer, 'VOpt', false, 'space', 'V', ' ', '', 0, '');
         RunCase(Observer, 'VOpt', false, 'empty', 'V', '', '', 0, '');
@@ -3673,6 +3815,8 @@ codeunit 81160 "LT BE Enum SetValue Tests"
         Observer: Codeunit "Probe Observer";
         OptZero: Option " ",Alpha,Beta;
     begin
+        Log.Reset();
+        Log.SetSeparator(',', true);
         OptZero := OptZero::" ";
         RunCase(Observer, 'VOpt', false, 'space', 'T', 0, ' ', 0, '');
         RunCase(Observer, 'VOpt', false, 'empty', 'T', 0, '', 0, '');
@@ -3703,6 +3847,8 @@ codeunit 81160 "LT BE Enum SetValue Tests"
         Observer: Codeunit "Probe Observer";
         OptZero: Option " ",Alpha,Beta;
     begin
+        Log.Reset();
+        Log.SetSeparator(',', true);
         OptZero := OptZero::" ";
         RunCase(Observer, 'VOpt', false, 'int0', 'I', 0, '', 0, '');
         RunCase(Observer, 'VOpt', false, 'int1', 'I', 0, '', 1, '');
@@ -3727,6 +3873,8 @@ codeunit 81160 "LT BE Enum SetValue Tests"
         Observer: Codeunit "Probe Observer";
         OptZero: Option " ",Alpha,Beta;
     begin
+        Log.Reset();
+        Log.SetSeparator(',', true);
         OptZero := OptZero::" ";
         RunCase(Observer, 'VOpt', false, 'lit0', 'L', 0, '', 0, 'lit0');
         RunCase(Observer, 'VOpt', false, 'lit1', 'L', 0, '', 0, 'lit1');
@@ -3751,6 +3899,8 @@ codeunit 81160 "LT BE Enum SetValue Tests"
         Observer: Codeunit "Probe Observer";
         OptZero: Option " ",Alpha,Beta;
     begin
+        Log.Reset();
+        Log.SetSeparator(',', true);
         OptZero := OptZero::" ";
         RunCase(Observer, 'VOpt', false, 'litSpace', 'L', 0, '', 0, 'litSpace');
         RunCase(Observer, 'VOpt', false, 'litEmpty', 'L', 0, '', 0, 'litEmpty');
@@ -3781,6 +3931,8 @@ codeunit 81160 "LT BE Enum SetValue Tests"
         Observer: Codeunit "Probe Observer";
         OptZero: Option " ",Alpha,Beta;
     begin
+        Log.Reset();
+        Log.SetSeparator(',', true);
         OptZero := OptZero::" ";
         RunCase(Observer, 'VOpt', true, 'int0', 'V', 0, '', 0, '');
         RunCase(Observer, 'VOpt', true, 'int1', 'V', 1, '', 0, '');
@@ -3813,6 +3965,8 @@ codeunit 81160 "LT BE Enum SetValue Tests"
         Observer: Codeunit "Probe Observer";
         OptZero: Option " ",Alpha,Beta;
     begin
+        Log.Reset();
+        Log.SetSeparator(',', true);
         OptZero := OptZero::" ";
         RunCase(Observer, 'VOpt', true, 'space', 'V', ' ', '', 0, '');
         RunCase(Observer, 'VOpt', true, 'empty', 'V', '', '', 0, '');
@@ -3886,6 +4040,8 @@ codeunit 81160 "LT BE Enum SetValue Tests"
         Observer: Codeunit "Probe Observer";
         OptZero: Option " ",Alpha,Beta;
     begin
+        Log.Reset();
+        Log.SetSeparator(',', true);
         OptZero := OptZero::" ";
         RunCase(Observer, 'VOpt', true, 'space', 'T', 0, ' ', 0, '');
         RunCase(Observer, 'VOpt', true, 'empty', 'T', 0, '', 0, '');
@@ -3920,6 +4076,8 @@ codeunit 81160 "LT BE Enum SetValue Tests"
         Observer: Codeunit "Probe Observer";
         OptZero: Option " ",Alpha,Beta;
     begin
+        Log.Reset();
+        Log.SetSeparator(',', true);
         OptZero := OptZero::" ";
         RunCase(Observer, 'VOpt', true, 'int0', 'I', 0, '', 0, '');
         RunCase(Observer, 'VOpt', true, 'int1', 'I', 0, '', 1, '');
@@ -3947,6 +4105,8 @@ codeunit 81160 "LT BE Enum SetValue Tests"
         Observer: Codeunit "Probe Observer";
         OptZero: Option " ",Alpha,Beta;
     begin
+        Log.Reset();
+        Log.SetSeparator(',', true);
         OptZero := OptZero::" ";
         RunCase(Observer, 'VOpt', true, 'lit0', 'L', 0, '', 0, 'lit0');
         RunCase(Observer, 'VOpt', true, 'lit1', 'L', 0, '', 0, 'lit1');
@@ -3974,6 +4134,8 @@ codeunit 81160 "LT BE Enum SetValue Tests"
         Observer: Codeunit "Probe Observer";
         OptZero: Option " ",Alpha,Beta;
     begin
+        Log.Reset();
+        Log.SetSeparator(',', true);
         OptZero := OptZero::" ";
         RunCase(Observer, 'VOpt', true, 'litSpace', 'L', 0, '', 0, 'litSpace');
         RunCase(Observer, 'VOpt', true, 'litEmpty', 'L', 0, '', 0, 'litEmpty');
@@ -4024,6 +4186,8 @@ codeunit 81160 "LT BE Enum SetValue Tests"
         Row: Record "LT QZ NB Row";
         List: TestPage "LT QZ NB List";
     begin
+        Log.Reset();
+        Log.SetSeparator(',', true);
         Row := QzSeed();
         List.OpenEdit();
         List.GoToRecord(Row);

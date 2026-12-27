@@ -1,51 +1,10 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-testrunner-codeunits
 // Scope: in-scope
-// Fixtures used: Probe Observer (69160); self-contained codeunits 67284-67288 and 67294, table 67295
+// Fixtures used: Probe Observer (69160); SH Trace (codeunit 53001); own codeunits 67285-67288 and 67294, table 67295
 // RISKY (runtime): a test that runs a codeunit of Subtype = TestRunner while the corpus runs under Microsoft's top-level runner; what a test sees is observed.
 //
 // The triggers OnBeforeTestRun (its Boolean result decides whether the test method runs) and OnAfterTestRun (it receives the success flag) of a test runner codeunit, and a runner without them.
 // BC versions: 27, 28, 29
-codeunit 67284 "LT P Runner Log"
-{
-    SingleInstance = true;
-
-    var
-        Entries: List of [Text];
-
-    procedure Reset()
-    var
-        Flag: Record "LT P Runner Flag";
-    begin
-        Clear(Entries);
-        Flag.DeleteAll();
-    end;
-
-    procedure Add(Entry: Text)
-    begin
-        Entries.Add(Entry);
-    end;
-
-    procedure Joined(): Text
-    var
-        E: Text;
-        R: Text;
-    begin
-        foreach E in Entries do
-            R += E + ';';
-        exit(R);
-    end;
-
-    procedure SetFlag(FlagName: Text; FlagValue: Text)
-    var
-        Flag: Record "LT P Runner Flag";
-    begin
-        Flag.Init();
-        Flag.Name := CopyStr(FlagName, 1, MaxStrLen(Flag.Name));
-        Flag.Value := CopyStr(FlagValue, 1, MaxStrLen(Flag.Value));
-        Flag.Insert();
-    end;
-}
-
 table 67295 "LT P Runner Flag"
 {
     fields
@@ -61,6 +20,23 @@ table 67295 "LT P Runner Flag"
 
 codeunit 67294 "LT P Runner Subject Hook"
 {
+    procedure ResetFlags()
+    var
+        Flag: Record "LT P Runner Flag";
+    begin
+        Flag.DeleteAll();
+    end;
+
+    procedure SetFlag(FlagName: Text; FlagValue: Text)
+    var
+        Flag: Record "LT P Runner Flag";
+    begin
+        Flag.Init();
+        Flag.Name := CopyStr(FlagName, 1, MaxStrLen(Flag.Name));
+        Flag.Value := CopyStr(FlagValue, 1, MaxStrLen(Flag.Value));
+        Flag.Insert();
+    end;
+
     procedure Body(Name: Text)
     var
         Flag: Record "LT P Runner Flag";
@@ -98,7 +74,7 @@ codeunit 67286 "LT P Runner With Triggers"
 
     trigger OnRun()
     var
-        Log: Codeunit "LT P Runner Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('runner OnRun');
         Codeunit.Run(Codeunit::"LT P Runner Subject");
@@ -106,7 +82,7 @@ codeunit 67286 "LT P Runner With Triggers"
 
     trigger OnBeforeTestRun(CodeunitId: Integer; CodeunitName: Text; FunctionName: Text; FunctionTestPermissions: TestPermissions): Boolean
     var
-        Log: Codeunit "LT P Runner Log";
+        Log: Codeunit "SH Trace";
         Flag: Record "LT P Runner Flag";
     begin
         Log.Add(StrSubstNo('before %1 %2 %3 %4', CodeunitId, CodeunitName, FunctionName, Format(FunctionTestPermissions)));
@@ -115,7 +91,7 @@ codeunit 67286 "LT P Runner With Triggers"
 
     trigger OnAfterTestRun(CodeunitId: Integer; CodeunitName: Text; FunctionName: Text; FunctionTestPermissions: TestPermissions; IsSuccess: Boolean)
     var
-        Log: Codeunit "LT P Runner Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add(StrSubstNo('after %1 %2 %3 %4', CodeunitId, CodeunitName, FunctionName, Format(IsSuccess)));
     end;
@@ -127,7 +103,7 @@ codeunit 67287 "LT P Runner Without Triggers"
 
     trigger OnRun()
     var
-        Log: Codeunit "LT P Runner Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('plain runner OnRun');
         Codeunit.Run(Codeunit::"LT P Runner Subject");
@@ -139,6 +115,15 @@ codeunit 67288 "LT P Runner Triggers Test"
     Subtype = Test;
     TestPermissions = Disabled;
 
+    local procedure ResetAll()
+    var
+        Log: Codeunit "SH Trace";
+        Hook: Codeunit "LT P Runner Subject Hook";
+    begin
+        Log.Reset();
+        Hook.ResetFlags();
+    end;
+
     [TryFunction]
     local procedure TryRun(RunnerId: Integer)
     begin
@@ -147,7 +132,7 @@ codeunit 67288 "LT P Runner Triggers Test"
 
     local procedure RunRunner(var Observer: Codeunit "Probe Observer"; RunnerId: Integer)
     var
-        Log: Codeunit "LT P Runner Log";
+        Log: Codeunit "SH Trace";
         Ok: Boolean;
     begin
         ClearLastError();
@@ -162,9 +147,8 @@ codeunit 67288 "LT P Runner Triggers Test"
     procedure PRunner_Triggers()
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "LT P Runner Log";
     begin
-        Log.Reset();
+        ResetAll();
         RunRunner(Observer, Codeunit::"LT P Runner With Triggers");
         Observer.Expect('run_ok', 'No');
         Observer.Expect('run_error|text', 'You cannot nest the execution of test codeunits. Test codeunit 67285 LT P Runner Subject was called from another test codeunit.');
@@ -177,13 +161,13 @@ codeunit 67288 "LT P Runner Triggers Test"
     procedure PRunner_BeforeTestRunSkipsAndAfterReportsFailure()
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "LT P Runner Log";
+        Hook: Codeunit "LT P Runner Subject Hook";
     begin
-        Log.Reset();
-        Log.SetFlag('SKIP', 'PSubjectOne');
-        Log.SetFlag('FAIL', 'Two');
+        ResetAll();
+        Hook.SetFlag('SKIP', 'PSubjectOne');
+        Hook.SetFlag('FAIL', 'Two');
         RunRunner(Observer, Codeunit::"LT P Runner With Triggers");
-        Log.Reset();
+        ResetAll();
         Observer.Expect('run_ok', 'No');
         Observer.Expect('run_error|text', 'You cannot nest the execution of test codeunits. Test codeunit 67285 LT P Runner Subject was called from another test codeunit.');
         Observer.Expect('run_error|code', 'TestCodeUnitNestedInvocation');
@@ -195,9 +179,8 @@ codeunit 67288 "LT P Runner Triggers Test"
     procedure PRunner_WithoutTriggers()
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "LT P Runner Log";
     begin
-        Log.Reset();
+        ResetAll();
         RunRunner(Observer, Codeunit::"LT P Runner Without Triggers");
         Observer.Expect('run_ok', 'No');
         Observer.Expect('run_error|text', 'You cannot nest the execution of test codeunits. Test codeunit 67285 LT P Runner Subject was called from another test codeunit.');

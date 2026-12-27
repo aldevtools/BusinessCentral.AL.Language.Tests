@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/report/report-runmodal-method
 // Scope: in-scope
-// Fixtures used: Probe Observer (69160); own table 92854, reports 92855-92856 and SingleInstance log 92853 (used only by test codeunit 92857)
+// Fixtures used: Probe Observer (69160); own table 92854, reports 92855-92856 and SingleInstance log 92853 (used only by test codeunit 92857); SH Trace (codeunit 53001)
 // Probe (writer Y43, gap cycle 4, G4-11): Report.Run / Report.RunModal(Id, RequestWindow, SystemPrinter = true, Rec) with a request page
 //   shown (a processing-only report: OK, Cancel; a report with an RDLC layout: OK) and without one (a layout report with a ReportHandler and
 //   with no handler). Each call runs after Commit() inside a TryFunction; observed: the outcome (ok, or the error text and code), which
@@ -8,28 +8,6 @@
 //   Neighbours: ReportRunSystemPrinter.al (processing-only, no request page), misc/lt-y13-triage/Y13ReportSystemPrinter.al (UseSystemPrinter).
 //   The SaveAsXml shape (needs files) is in tests/al-language-onprem/report/lt-y43-sp-saveasxml/.
 // Probe: the SaaS route runs no UI handlers, so the values come from the corpus CI containers; other BC versions by the CI matrix.
-
-codeunit 92853 "LT Y43 SP Log"
-{
-    SingleInstance = true;
-
-    var
-        Entries: Text;
-
-    procedure Add(Entry: Text)
-    begin
-        Entries += Entry + ';';
-    end;
-
-    procedure Take(): Text
-    var
-        Result: Text;
-    begin
-        Result := Entries;
-        Entries := '';
-        exit(Result);
-    end;
-}
 
 report 92855 "LT Y43 SP Proc"
 {
@@ -77,7 +55,7 @@ report 92855 "LT Y43 SP Proc"
     end;
 
     var
-        Log: Codeunit "LT Y43 SP Log";
+        Log: Codeunit "SH Trace";
         Flag: Boolean;
 }
 
@@ -139,7 +117,7 @@ report 92856 "LT Y43 SP Layout"
     end;
 
     var
-        Log: Codeunit "LT Y43 SP Log";
+        Log: Codeunit "SH Trace";
         Flag: Boolean;
 }
 
@@ -149,7 +127,7 @@ codeunit 92857 "LT Y43 SP Request Page Tests"
     TestPermissions = Disabled;
 
     var
-        Log: Codeunit "LT Y43 SP Log";
+        Log: Codeunit "SH Trace";
 
     local procedure Seed()
     var
@@ -242,6 +220,7 @@ codeunit 92857 "LT Y43 SP Request Page Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         Seed();
         Observer.Observe('systemPrinterTrue', Outcome(Report::"LT Y43 SP Proc", true, true, true));
         Observer.Observe('systemPrinterFalse', Outcome(Report::"LT Y43 SP Proc", true, true, false));
@@ -256,6 +235,7 @@ codeunit 92857 "LT Y43 SP Request Page Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         Seed();
         Observer.Observe('systemPrinterTrue', Outcome(Report::"LT Y43 SP Proc", false, true, true));
         Observer.Observe('systemPrinterFalse', Outcome(Report::"LT Y43 SP Proc", false, true, false));
@@ -270,6 +250,7 @@ codeunit 92857 "LT Y43 SP Request Page Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         Seed();
         Observer.Observe('systemPrinterTrue', Outcome(Report::"LT Y43 SP Proc", true, true, true));
         Observer.Observe('systemPrinterFalse', Outcome(Report::"LT Y43 SP Proc", true, true, false));
@@ -284,6 +265,7 @@ codeunit 92857 "LT Y43 SP Request Page Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         Seed();
         Observer.Observe('systemPrinterTrue', Outcome(Report::"LT Y43 SP Layout", false, true, true));
         Observer.Observe('systemPrinterFalse', Outcome(Report::"LT Y43 SP Layout", false, true, false));
@@ -298,6 +280,7 @@ codeunit 92857 "LT Y43 SP Request Page Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         Seed();
         Observer.Observe('systemPrinterTrue', Outcome(Report::"LT Y43 SP Layout", false, false, true));
         Observer.Observe('systemPrinterFalse', Outcome(Report::"LT Y43 SP Layout", false, false, false));

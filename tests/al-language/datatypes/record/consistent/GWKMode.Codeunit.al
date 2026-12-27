@@ -3,7 +3,7 @@
 //   https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/recordref/recordref-settable-method
 //   https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/system/system-evaluate-method
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160); own objects 78314-78327 (GWK Kind, GWK X, GWK D, GWK V, GWK U, GWK Invoice Card,
+// Fixtures used: Probe Observer (codeunit 69160); own objects 78314-78327 (GRA Kind, GWK X, GWK D, GWK V, GWK U, GWK Invoice Card,
 //   GWK Mode, GWK Preview, GWK YesNo, GWK GL Post, GWK Inner Post, GWK Writes V, GWK Writes U, GWK Tests) and 78370-78372
 //   (GWK Order Card, GWK Held V, GWK Held U)
 // Probe: from al-runner issue 8970 (runner pull request 9789). A guarded Codeunit.Run whose run sets Consistent(false) on a table
@@ -107,16 +107,8 @@
 // local object: the tests must commit (a guarded Codeunit.Run commits), and the preview flow is the code under test.
 // BC versions: 27.5, 28.5, 29.0
 
-enum 78314 "GWK Kind"
-{
-    Extensible = false;
-
-    value(0; Quote) { }
-    value(1; Order) { }
-    value(2; Invoice) { }
-}
-
 // The preview state table: startx marks it from a local; the preview codeunit lifts it after the run.
+
 table 78315 "GWK X"
 {
     DataClassification = SystemMetadata;
@@ -139,7 +131,7 @@ table 78316 "GWK D"
 
     fields
     {
-        field(1; "Doc Kind"; Enum "GWK Kind") { }
+        field(1; "Doc Kind"; Enum "GRA Kind") { }
         field(2; "No."; Code[20]) { }
         field(3; Name; Text[30]) { }
         field(4; "Date Filter"; Date) { FieldClass = FlowFilter; }
@@ -1614,7 +1606,7 @@ codeunit 78327 "GWK Tests"
         Mode.Set(Steps);
     end;
 
-    local procedure InsertD(DocKind: Enum "GWK Kind"; No: Code[20]; NewName: Text[30])
+    local procedure InsertD(DocKind: Enum "GRA Kind"; No: Code[20]; NewName: Text[30])
     var
         D: Record "GWK D";
     begin

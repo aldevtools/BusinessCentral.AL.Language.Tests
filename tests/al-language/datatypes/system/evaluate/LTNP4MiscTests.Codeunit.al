@@ -350,7 +350,7 @@ codeunit 93431 "LT NP4 Misc Tests"
         Observer.Observe(Prefix + ' ' + Op, 'before=' + Before + '|' + Shown + '|after=' + Format(IsInWriteTransaction()));
         ClearLastError();
         asserterror begin
-            RunOk := Codeunit.Run(Codeunit::"LT Y9 RI Noop");
+            RunOk := Codeunit.Run(Codeunit::"NTC Plain Codeunit");
             Error('ran=%1 tx=%2', RunOk, IsInWriteTransaction());
         end;
         Observer.Observe(Prefix + ' ' + Op + ' run', GetLastErrorText() + '|' + GetLastErrorCode());
@@ -542,12 +542,4 @@ table 91461 "LT Y9 RI Row"
     {
         key(PK; Id) { Clustered = true; }
     }
-}
-
-// The codeunit a guarded Codeunit.Run runs: it does nothing.
-codeunit 91460 "LT Y9 RI Noop"
-{
-    trigger OnRun()
-    begin
-    end;
 }

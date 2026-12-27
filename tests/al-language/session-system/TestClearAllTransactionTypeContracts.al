@@ -1,7 +1,7 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/system/system-clearall-function
 //   https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/database/database-currenttransactiontype-method
 // Scope: in-scope
-// Fixtures used: shared Assert (60021); self-contained table 68430, codeunits 68431..68434 and 68436,
+// Fixtures used: shared Assert (60021); self-contained table 68430, codeunits 68431..68434 and 68436,; SH Trace (codeunit 53001)
 //                page 68435
 // Probe: written against a real BC 27.5 service tier; every literal below is what that tier
 // produced. Other BC versions were not measured.
@@ -43,28 +43,6 @@ table 68430 "Probe ClearAll Table"
     end;
 }
 
-codeunit 68431 "Probe ClearAll Log"
-{
-    SingleInstance = true;
-
-    var
-        Log: Text;
-
-    procedure Add(Entry: Text)
-    begin
-        Log += Entry + ';';
-    end;
-
-    procedure Take(): Text
-    var
-        Result: Text;
-    begin
-        Result := Log;
-        Log := '';
-        exit(Result);
-    end;
-}
-
 codeunit 68432 "Probe ClearAll Table No"
 {
     TableNo = "Probe ClearAll Table";
@@ -75,7 +53,7 @@ codeunit 68432 "Probe ClearAll Table No"
 
     trigger OnRun()
     var
-        ClearLog: Codeunit "Probe ClearAll Log";
+        ClearLog: Codeunit "SH Trace";
     begin
         Glob := 5;
         Glob2 := 'g';
@@ -134,7 +112,7 @@ page 68435 "Probe ClearAll Page"
 
                 trigger OnAction()
                 var
-                    ClearLog: Codeunit "Probe ClearAll Log";
+                    ClearLog: Codeunit "SH Trace";
                 begin
                     PageGlobal := 9;
                     ClearAll();
@@ -188,7 +166,7 @@ codeunit 68436 "Probe ClearAll TxType"
 
     var
         Assert: Codeunit Assert;
-        ClearLog: Codeunit "Probe ClearAll Log";
+        ClearLog: Codeunit "SH Trace";
 
     [Test]
     procedure ClearAll_InACodeunitWithTableNo_ResetsGlobalsAndKeepsRec()
@@ -196,6 +174,7 @@ codeunit 68436 "Probe ClearAll TxType"
         ClearRec: Record "Probe ClearAll Table";
         TableNoCodeunit: Codeunit "Probe ClearAll Table No";
     begin
+        ClearLog.Reset();
         ClearRec.DeleteAll();
         ClearRec.Id := 1;
         ClearRec.Txt := 'a';
@@ -215,6 +194,7 @@ codeunit 68436 "Probe ClearAll TxType"
     var
         Single: Codeunit "Probe ClearAll Single";
     begin
+        ClearLog.Reset();
         Single.Reset();
         Single.Bump();
         Single.Bump();
@@ -230,6 +210,7 @@ codeunit 68436 "Probe ClearAll TxType"
     var
         ClearRec: Record "Probe ClearAll Table";
     begin
+        ClearLog.Reset();
         Assert.AreEqual('global=0 Id=3 Txt=[tbl]', ClearRec.ClearInTable(), 'table');
     end;
 
@@ -239,6 +220,7 @@ codeunit 68436 "Probe ClearAll TxType"
         ClearRec: Record "Probe ClearAll Table";
         ClearPage: TestPage "Probe ClearAll Page";
     begin
+        ClearLog.Reset();
         ClearRec.DeleteAll();
         ClearRec.Id := 1;
         ClearRec.Txt := 'a';
@@ -258,6 +240,7 @@ codeunit 68436 "Probe ClearAll TxType"
     var
         Members: Text;
     begin
+        ClearLog.Reset();
         Assert.AreEqual('UpdateNoLocks', Format(CurrentTransactionType()), 'default name');
         Assert.AreEqual('0', Format(CurrentTransactionType(), 0, 2), 'default ordinal');
 
@@ -275,6 +258,7 @@ codeunit 68436 "Probe ClearAll TxType"
     var
         ClearRec: Record "Probe ClearAll Table";
     begin
+        ClearLog.Reset();
         Commit();
         ClearRec.DeleteAll();
 
@@ -296,6 +280,7 @@ codeunit 68436 "Probe ClearAll TxType"
         Single: Codeunit "Probe ClearAll Single";
         Second: Codeunit "Probe ClearAll Single";
     begin
+        ClearLog.Reset();
         Single.Reset();
         Holder.BumpSingle();
         Holder.BumpSingle();

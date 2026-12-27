@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/page/page-update-method
 // Scope: in-scope
-// Fixtures used: Probe Observer (69160); own objects 91700 - 91709 (writer Y15)
+// Fixtures used: Probe Observer (69160); own objects 91700 - 91709 (writer Y15); SH Trace (codeunit 53001)
 // Probe: written against SaaS BC 29 and the corpus CI matrix; every literal asserted below is what the BC service tier produced.
 // Facts: al-runner issue 6465. A Worksheet page without a source table has a global Choice (an enum) and an unlinked ListPart whose
 //   source table is temporary. OnOpenPage passes the choice to the part and fills the part's temporary table (row 1, 'A').
@@ -97,7 +97,7 @@ page 91702 "LT Y15 Part Rows"
     end;
 
     var
-        Log: Codeunit "LT Y15 Part Log";
+        Log: Codeunit "SH Trace";
         CurrentChoice: Enum "LT Y15 Choice";
         Summary: Text[100];
 }
@@ -187,30 +187,6 @@ page 91704 "LT Y15 Part Worksheet NoUpd"
         CurrentChoice: Enum "LT Y15 Choice";
 }
 
-codeunit 91708 "LT Y15 Part Log"
-{
-    SingleInstance = true;
-
-    procedure Add(Entry: Text)
-    begin
-        if Entries <> '' then
-            Entries += ';';
-        Entries += Entry;
-    end;
-
-    procedure Take(): Text
-    var
-        Result: Text;
-    begin
-        Result := Entries;
-        Entries := '';
-        exit(Result);
-    end;
-
-    var
-        Entries: Text;
-}
-
 codeunit 91709 "LT Y15 Part Refresh Tests"
 {
     Subtype = Test;
@@ -218,7 +194,7 @@ codeunit 91709 "LT Y15 Part Refresh Tests"
 
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "LT Y15 Part Log";
+        Log: Codeunit "SH Trace";
 
     // The reporter's shape: RunModal and a ModalPageHandler; First on the part before and after Choice.SetValue.
     [Test]
@@ -227,6 +203,8 @@ codeunit 91709 "LT Y15 Part Refresh Tests"
     var
         Worksheet: Page "LT Y15 Part Worksheet";
     begin
+        Log.Reset();
+        Log.SetSeparator(';', true);
         Log.Take();
         Worksheet.RunModal();
         Observer.Expect('open log', 'AGR1;AGR1;AGCR1');
@@ -261,6 +239,8 @@ codeunit 91709 "LT Y15 Part Refresh Tests"
     var
         Worksheet: TestPage "LT Y15 Part Worksheet";
     begin
+        Log.Reset();
+        Log.SetSeparator(';', true);
         Log.Take();
         Worksheet.OpenEdit();
         Observer.Observe('open log', Log.Take());
@@ -289,6 +269,8 @@ codeunit 91709 "LT Y15 Part Refresh Tests"
         Worksheet: TestPage "LT Y15 Part Worksheet";
         WorksheetPage: Page "LT Y15 Part Worksheet";
     begin
+        Log.Reset();
+        Log.SetSeparator(';', true);
         Log.Take();
         Worksheet.Trap();
         WorksheetPage.SetWithSecondRow(true);
@@ -321,6 +303,8 @@ codeunit 91709 "LT Y15 Part Refresh Tests"
     var
         Worksheet: TestPage "LT Y15 Part Worksheet NoUpd";
     begin
+        Log.Reset();
+        Log.SetSeparator(';', true);
         Log.Take();
         Worksheet.OpenEdit();
         Observer.Observe('open log', Log.Take());

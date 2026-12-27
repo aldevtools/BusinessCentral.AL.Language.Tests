@@ -12,7 +12,7 @@ table 69233 "W1 Ctl Buf"
         {
             trigger OnValidate()
             var
-                Log: Codeunit "W1 Ctl Log";
+                Log: Codeunit "SH Trace";
             begin
                 Log.Add('table:Value=' + Value);
             end;
@@ -23,28 +23,6 @@ table 69233 "W1 Ctl Buf"
     {
         key(PK; Id) { Clustered = true; }
     }
-}
-
-codeunit 69240 "W1 Ctl Log"
-{
-    SingleInstance = true;
-
-    var
-        Entries: Text;
-
-    procedure Add(Entry: Text)
-    begin
-        Entries += Entry + ';';
-    end;
-
-    procedure Take(): Text
-    var
-        Result: Text;
-    begin
-        Result := Entries;
-        Entries := '';
-        exit(Result);
-    end;
 }
 
 page 69250 "W1 MinMax Card"
@@ -256,7 +234,7 @@ page 69256 "W1 Temp Bind Card"
 
     var
         TempBuf: Record "W1 Ctl Buf" temporary;
-        Log: Codeunit "W1 Ctl Log";
+        Log: Codeunit "SH Trace";
 
     trigger OnOpenPage()
     begin
@@ -278,7 +256,7 @@ codeunit 69260 "W1 Controls Tests"
     TestPermissions = Disabled;
 
     var
-        Log: Codeunit "W1 Ctl Log";
+        Log: Codeunit "SH Trace";
 
     [TryFunction]
     local procedure TrySetDec(var Pg: TestPage "W1 MinMax Card"; Value: Decimal)
@@ -344,6 +322,7 @@ codeunit 69260 "W1 Controls Tests"
         Pg: TestPage "W1 MinMax Card";
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         SeedRows();
         Pg.OpenEdit();
         TryDec(Observer, Pg, 'max_2.501', 2.501);
@@ -379,6 +358,7 @@ codeunit 69260 "W1 Controls Tests"
         Pg: TestPage "W1 MinMax Card";
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         SeedRows();
         Pg.OpenEdit();
         TryDec3(Observer, Pg, 'b3_max_2.505', 2.505);
@@ -426,6 +406,7 @@ codeunit 69260 "W1 Controls Tests"
         Pg: TestPage "W1 Temp Bind Card";
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         Log.Take();
         Pg.OpenEdit();
         Observer.Observe('open_log', Log.Take());
@@ -530,6 +511,7 @@ codeunit 69260 "W1 Controls Tests"
         HostB: TestPage "W1 Hidden Host B";
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         SeedRows();
         HostA.OpenEdit();
         ProbeA(Observer, HostA, 'HidA');
@@ -572,6 +554,7 @@ codeunit 69260 "W1 Controls Tests"
         PreviousAreas: Text;
         Flag: Boolean;
     begin
+        Log.Reset();
         SeedRows();
         PreviousAreas := ApplicationArea();
         ApplicationArea('#Basic');
@@ -615,6 +598,7 @@ codeunit 69260 "W1 Controls Tests"
         IdText: Text;
         PreviousAreas: Text;
     begin
+        Log.Reset();
         SeedRows();
         PreviousAreas := ApplicationArea();
         ApplicationArea('#Basic');

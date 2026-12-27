@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-event-types
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160), table 73036, page 73050, log codeunit 73051 (used only by test codeunit 73053), manual subscriber 73052
+// Fixtures used: Probe Observer (codeunit 69160), table 73036, page 73050, log codeunit 73051 (used only by test codeunit 73053), manual subscriber 73052; SH Trace (codeunit 53001)
 // Probe: written against BC 29 ...; observed values are added by the lead after measuring (tag P84, GitHub issue #84)
 // Facts: IncludeSender = true on an event published by a page (procedure, OnOpenPage, OnNewRecord, OnAfterGetRecord, OnQueryClosePage, OnClosePage): what Sender is and whether the subscriber can call the page procedures
 // BC versions: 29
@@ -94,34 +94,12 @@ page 73050 "LT P84 Sender Card"
     end;
 }
 
-codeunit 73051 "LT P84 PgSnd Log"
-{
-    SingleInstance = true;
-
-    var
-        Entries: Text;
-
-    procedure Add(Entry: Text)
-    begin
-        Entries += Entry + ';';
-    end;
-
-    procedure Take(): Text
-    var
-        Result: Text;
-    begin
-        Result := Entries;
-        Entries := '';
-        exit(Result);
-    end;
-}
-
 codeunit 73052 "LT P84 PgSnd Sub"
 {
     EventSubscriberInstance = Manual;
 
     var
-        SenderLog: Codeunit "LT P84 PgSnd Log";
+        SenderLog: Codeunit "SH Trace";
         Nest: Boolean;
         ChangeMarker: Boolean;
 
@@ -152,7 +130,7 @@ codeunit 73053 "LT P84 PgSnd Tests"
     TestPermissions = Disabled;
 
     var
-        SenderLog: Codeunit "LT P84 PgSnd Log";
+        SenderLog: Codeunit "SH Trace";
 
     local procedure Seed()
     var
@@ -174,6 +152,7 @@ codeunit 73053 "LT P84 PgSnd Tests"
         Sub: Codeunit "LT P84 PgSnd Sub";
         Pg: Page "LT P84 Sender Card";
     begin
+        SenderLog.Reset();
         SenderLog.Take();
         Sub.SetChangeMarker(true);
         BindSubscription(Sub);
@@ -204,6 +183,7 @@ codeunit 73053 "LT P84 PgSnd Tests"
         Pg1: Page "LT P84 Sender Card";
         Pg2: Page "LT P84 Sender Card";
     begin
+        SenderLog.Reset();
         SenderLog.Take();
         Sub.SetChangeMarker(true);
         BindSubscription(Sub);
@@ -231,6 +211,7 @@ codeunit 73053 "LT P84 PgSnd Tests"
         Sub: Codeunit "LT P84 PgSnd Sub";
         Pg: Page "LT P84 Sender Card";
     begin
+        SenderLog.Reset();
         SenderLog.Take();
         Sub.SetNest(true);
         BindSubscription(Sub);
@@ -252,6 +233,7 @@ codeunit 73053 "LT P84 PgSnd Tests"
         Observer: Codeunit "Probe Observer";
         Pg: Page "LT P84 Sender Card";
     begin
+        SenderLog.Reset();
         SenderLog.Take();
         Pg.RaiseFromProc('p');
         Observer.Observe('log', SenderLog.Take());
@@ -268,6 +250,7 @@ codeunit 73053 "LT P84 PgSnd Tests"
         Sub: Codeunit "LT P84 PgSnd Sub";
         Page: TestPage "LT P84 Sender Card";
     begin
+        SenderLog.Reset();
         Seed();
         SenderLog.Take();
         Sub.SetChangeMarker(true);
@@ -289,6 +272,7 @@ codeunit 73053 "LT P84 PgSnd Tests"
         Sub: Codeunit "LT P84 PgSnd Sub";
         Page: TestPage "LT P84 Sender Card";
     begin
+        SenderLog.Reset();
         Seed();
         SenderLog.Take();
         BindSubscription(Sub);
@@ -313,6 +297,7 @@ codeunit 73053 "LT P84 PgSnd Tests"
         Sub: Codeunit "LT P84 PgSnd Sub";
         Row: Record "LT P84 Row";
     begin
+        SenderLog.Reset();
         Seed();
         Row.FindFirst();
         SenderLog.Take();

@@ -49,9 +49,11 @@ def xunit(rows):
     return "\n".join(out)
 
 
-def run(tmp, runs):
+def run(tmp, runs, fixtures=(FIXTURE,), extra=()):
     argv = sys.argv
-    sys.argv = ["isolation-probe-results.py", "--fixture", str(FIXTURE), "--outdir", str(Path(tmp) / "out")]
+    sys.argv = ["isolation-probe-results.py", "--outdir", str(Path(tmp) / "out"), *extra]
+    for fixture in fixtures:
+        sys.argv += ["--fixture", str(fixture)]
     for label, path in runs:
         sys.argv += ["--run", f"{label}={path}"]
     saved = os.environ.pop("GITHUB_STEP_SUMMARY", None)
@@ -104,6 +106,35 @@ def main():
         rc, md = run(tmp, [("Function (61300)", partial)])
         check(rc == 3, f"missing row exits 3 (got {rc})")
         check(f"| {names[-1]} | **NOT RUN** |" in md, "the missing test is named as NOT RUN")
+
+        print("== codeunits that repeat a test name get one row each with --by-codeunit ==")
+        fx = Path(tmp) / "two.al"
+        fx.write_text("codeunit 100 \"A\"\n{\n    [Test]\n    procedure R1_Same()\n    begin\n    end;\n}\n\n"
+                      "codeunit 101 \"B\"\n{\n    [Test]\n    [HandlerFunctions('H')]\n    procedure R1_Same()\n    begin\n    end;\n}\n", encoding="utf-8")
+        assert ipr.fixture_codeunit_tests(fx) == [(100, "R1_Same"), (101, "R1_Same")]
+
+        def two(rows):
+            out = ['<?xml version="1.0"?>', "<assemblies>"]
+            for cu, result, message in rows:
+                out += [f'  <assembly name="{cu} X"><collection>',
+                        f'    <test name="{cu} X:R1_Same" method="R1_Same" result="{result}" time="0.01">']
+                if message:
+                    out.append(f"      <failure><message>{message}</message></failure>")
+                out += ["    </test>", "  </collection></assembly>"]
+            return "\n".join(out + ["</assemblies>"])
+
+        both = Path(tmp) / "both.xml"
+        both.write_text(two([(100, "Pass", ""), (101, "Fail", OBSERVED)]), encoding="utf-8")
+        rc, md = run(tmp, [("Function (61300)", both)], (fx,), ("--by-codeunit",))
+        check(rc == 0, f"both codeunits have a row, exit 0 (got {rc})")
+        check("| 100 R1_Same | Pass |" in md and "| 101 R1_Same | Fail |" in md, "each codeunit has its own row")
+        one = Path(tmp) / "one.xml"
+        one.write_text(two([(100, "Pass", "")]), encoding="utf-8")
+        rc, md = run(tmp, [("Function (61300)", one)], (fx,), ("--by-codeunit",))
+        check(rc == 3 and "| 101 R1_Same | **NOT RUN** |" in md, "a codeunit without a row is NOT RUN, exit 3")
+        rc, md = run(tmp, [("Function (61300)", one)], (fx,), ("--by-codeunit", "--ids", "100..100"))
+        check(rc == 0 and "| 101 R1_Same |" not in md.split("#### ")[0] and "NOT RUN" not in md,
+              "--ids keeps only the codeunits of the range")
 
     if FAILURES:
         print(f"\n{FAILURES} check(s) FAILED")

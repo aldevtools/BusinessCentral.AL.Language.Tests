@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/currpage/currpage-update-method
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160), self-contained table 73899, page 73900, codeunits 73901 (log) and 73902
+// Fixtures used: Probe Observer (codeunit 69160), self-contained table 73899, page 73900, codeunits 73901 (log) and 73902; SH Trace (codeunit 53001)
 // Probe: written against a local BC 29.0.54011.55816 service tier; every literal asserted below is what that tier produced. Other BC versions are checked by the corpus CI matrix.
 // Settles probes-needed row: "A page method call with a control or action of the same name" (Must-not-compile checks)
 // Facts: a page with an action named Update and a field named Close: CurrPage.Update(false), CurrPage.Close() inside actions, and the action Update invoked from a TestPage
@@ -17,28 +17,6 @@ table 73899 "LT PnF PM Row"
     }
 
     keys { key(PK; Id) { Clustered = true; } }
-}
-
-codeunit 73901 "LT PnF PM Log"
-{
-    SingleInstance = true;
-
-    var
-        Entries: Text;
-
-    procedure Add(Entry: Text)
-    begin
-        Entries += Entry + ';';
-    end;
-
-    procedure Take(): Text
-    var
-        Result: Text;
-    begin
-        Result := Entries;
-        Entries := '';
-        exit(Result);
-    end;
 }
 
 page 73900 "LT PnF PM Card"
@@ -66,7 +44,7 @@ page 73900 "LT PnF PM Card"
                 ApplicationArea = All;
                 trigger OnAction()
                 var
-                    Log: Codeunit "LT PnF PM Log";
+                    Log: Codeunit "SH Trace";
                 begin
                     Log.Add('action Update');
                 end;
@@ -76,7 +54,7 @@ page 73900 "LT PnF PM Card"
                 ApplicationArea = All;
                 trigger OnAction()
                 var
-                    Log: Codeunit "LT PnF PM Log";
+                    Log: Codeunit "SH Trace";
                 begin
                     Log.Add('before CurrPage.Update');
                     CurrPage.Update(false);
@@ -88,7 +66,7 @@ page 73900 "LT PnF PM Card"
                 ApplicationArea = All;
                 trigger OnAction()
                 var
-                    Log: Codeunit "LT PnF PM Log";
+                    Log: Codeunit "SH Trace";
                 begin
                     Log.Add('before CurrPage.Close');
                     CurrPage.Close();
@@ -100,7 +78,7 @@ page 73900 "LT PnF PM Card"
 
     trigger OnClosePage()
     var
-        Log: Codeunit "LT PnF PM Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('OnClosePage');
     end;
@@ -125,9 +103,10 @@ codeunit 73902 "LT PnF Page Method Control"
     procedure PageMethod_UpdateAction()
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "LT PnF PM Log";
+        Log: Codeunit "SH Trace";
         P: TestPage "LT PnF PM Card";
     begin
+        Log.Reset();
         Seed();
         Log.Take();
         P.OpenView();
@@ -144,9 +123,10 @@ codeunit 73902 "LT PnF Page Method Control"
     procedure PageMethod_CloseCall()
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "LT PnF PM Log";
+        Log: Codeunit "SH Trace";
         P: TestPage "LT PnF PM Card";
     begin
+        Log.Reset();
         Seed();
         Log.Take();
         P.OpenView();

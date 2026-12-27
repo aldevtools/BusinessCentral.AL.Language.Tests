@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/properties/devenv-obsoletestate-property
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160); own objects 93315-93320 (SingleInstance log 93320 is used only by test codeunit 93319)
+// Fixtures used: Probe Observer (codeunit 69160); own objects 93315-93320 (SingleInstance log 93320 is used only by test codeunit 93319); SH Trace (codeunit 53001)
 // Probe (writer Y64, al-runner issue 6652): ObsoleteState = Pending with ObsoleteReason and ObsoleteTag on the sub-elements of a report, a report
 //   extension, a query and an XmlPort request page that take them: report data item (also a nested one, with RequestFilterFields), report column,
 //   request page, request page group, field and action, report extension column, data item and request page field, query column and filter,
@@ -23,28 +23,6 @@ table 93315 "LT Y64 Obs Row"
     }
 
     keys { key(PK; "No.") { Clustered = true; } }
-}
-
-codeunit 93320 "LT Y64 Obs Log"
-{
-    SingleInstance = true;
-
-    var
-        Entries: Text;
-
-    procedure Add(Entry: Text)
-    begin
-        Entries += Entry + ';';
-    end;
-
-    procedure Take(): Text
-    var
-        Result: Text;
-    begin
-        Result := Entries;
-        Entries := '';
-        exit(Result);
-    end;
 }
 
 report 93316 "LT Y64 Obs Report"
@@ -144,7 +122,7 @@ report 93316 "LT Y64 Obs Report"
     end;
 
     var
-        Log: Codeunit "LT Y64 Obs Log";
+        Log: Codeunit "SH Trace";
         FlagValue: Boolean;
         ExtFlagValue: Boolean;
 
@@ -213,7 +191,7 @@ reportextension 93317 "LT Y64 Obs Report Ext" extends "LT Y64 Obs Report"
     }
 
     var
-        ExtLog: Codeunit "LT Y64 Obs Log";
+        ExtLog: Codeunit "SH Trace";
         ExtFlagField: Boolean;
 }
 
@@ -287,7 +265,7 @@ codeunit 93319 "LT Y64 Obsolete Sub Tests"
     TestPermissions = Disabled;
 
     var
-        Log: Codeunit "LT Y64 Obs Log";
+        Log: Codeunit "SH Trace";
 
     local procedure Seed()
     var
@@ -314,6 +292,7 @@ codeunit 93319 "LT Y64 Obsolete Sub Tests"
         MyRec: Record "LT Y64 Obs Row";
         MyReport: Report "LT Y64 Obs Report";
     begin
+        Log.Reset();
         Seed();
         MyRec.SetFilter("No.", 'A|C');
         MyReport.SetTableView(MyRec);
@@ -348,6 +327,7 @@ codeunit 93319 "LT Y64 Obsolete Sub Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         Seed();
         Report.RunModal(Report::"LT Y64 Obs Report", true);
         Observer.Observe('log', Log.Take());
@@ -362,6 +342,7 @@ codeunit 93319 "LT Y64 Obsolete Sub Tests"
         Q: Query "LT Y64 Obs Query";
         Result: Text;
     begin
+        Log.Reset();
         Seed();
         Q.SetFilter(NameFilter, '*a*');
         Q.Open();
@@ -385,6 +366,7 @@ codeunit 93319 "LT Y64 Obsolete Sub Tests"
         Txt: Text;
         Line: Text;
     begin
+        Log.Reset();
         Seed();
         Blob.CreateOutStream(OutS);
         Xmlport.Export(Xmlport::"LT Y64 Obs XmlPort", OutS);

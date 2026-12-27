@@ -7,7 +7,7 @@
 page 51755 "PAG Refresh 1 Worksheet"
 {
     PageType = Worksheet;
-    SourceTable = "PAG Refresh 1 Row";
+    SourceTable = "Refresh Probe Row";
     SourceTableView = where(VisibleKind = const(true));
     DelayedInsert = true;
     SaveValues = true;
@@ -34,7 +34,7 @@ page 51755 "PAG Refresh 1 Worksheet"
                 ApplicationArea = All;
                 trigger OnAction()
                 var
-                    Row: Record "PAG Refresh 1 Row";
+                    Row: Record "Refresh Probe Row";
                 begin
                     Row.Id := 'SEVEN';
                     Row.Batch := 'SELECTED';
@@ -48,7 +48,7 @@ page 51755 "PAG Refresh 1 Worksheet"
                 ApplicationArea = All;
                 trigger OnAction()
                 var
-                    Selected: Record "PAG Refresh 1 Row";
+                    Selected: Record "Refresh Probe Row";
                 begin
                     CurrPage.SetSelectionFilter(Selected);
                     if (Selected.Count() <> 1) or (Selected.GetRangeMin(Id) <> 'SEVEN') then
@@ -60,7 +60,7 @@ page 51755 "PAG Refresh 1 Worksheet"
                 ApplicationArea = All;
                 trigger OnAction()
                 var
-                    Selected: Record "PAG Refresh 1 Row";
+                    Selected: Record "Refresh Probe Row";
                 begin
                     CurrPage.SetSelectionFilter(Selected);
                     if (Selected.Count() <> 0) or (Selected.GetRangeMin(Id) <> '') then

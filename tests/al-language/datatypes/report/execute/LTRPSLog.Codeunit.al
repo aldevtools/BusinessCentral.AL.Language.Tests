@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/report/report-execute-method
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160); Temp Blob (System Application); own table 96600, codeunit 96601, reports 96602-96603,
+// Fixtures used: Probe Observer (codeunit 69160); Temp Blob (System Application); own table 90397, codeunit 96601, reports 96602-96603,; SH Trace (codeunit 53001)
 //   reportextension 96604, codeunit 96605.
 // Probe: follow-ups of al-runner issue 7590 (reports/request-page/ReportParametersBareRoot.al) and the code-sweep issue about the parameters
 //   text reader (al-runner 7633). The expected values are what the corpus CI legs (BC 27.5, 28.5, 29.0) returned.
@@ -18,50 +18,13 @@
 //   DataItems view under SaveAs, unknown Fields under SaveAs and Execute, the strings without declaration under SaveAs).
 // BC versions: 27.5, 28.5, 29.0 (to be measured by the corpus CI)
 
-table 96600 "LT RPS Row"
-{
-    DataClassification = SystemMetadata;
-
-    fields
-    {
-        field(1; Id; Integer) { }
-    }
-
-    keys
-    {
-        key(PK; Id) { Clustered = true; }
-    }
-}
-
-codeunit 96601 "LT RPS Log"
-{
-    SingleInstance = true;
-
-    var
-        Entries: Text;
-
-    procedure Add(Entry: Text)
-    begin
-        Entries += Entry + ';';
-    end;
-
-    procedure Take(): Text
-    var
-        Result: Text;
-    begin
-        Result := Entries;
-        Entries := '';
-        exit(Result);
-    end;
-}
-
 report 96602 "LT RPS Rpt"
 {
     UsageCategory = None;
 
     dataset
     {
-        dataitem(Row; "LT RPS Row")
+        dataitem(Row; "LT UJ Bg Row")
         {
             column(RowId; Id) { }
 
@@ -75,7 +38,7 @@ report 96602 "LT RPS Rpt"
                 Log.Add('rows=' + Format(Rows));
             end;
         }
-        dataitem(Second; "LT RPS Row")
+        dataitem(Second; "LT UJ Bg Row")
         {
             column(SecondId; Id) { }
 
@@ -119,7 +82,7 @@ report 96602 "LT RPS Rpt"
         Hidden: Text[30];
         Rows: Integer;
         SecondRows: Integer;
-        Log: Codeunit "LT RPS Log";
+        Log: Codeunit "SH Trace";
 }
 
 report 96603 "LT RPS Ext Rpt"
@@ -129,7 +92,7 @@ report 96603 "LT RPS Ext Rpt"
 
     dataset
     {
-        dataitem(Row; "LT RPS Row")
+        dataitem(Row; "LT UJ Bg Row")
         {
         }
     }
@@ -152,7 +115,7 @@ report 96603 "LT RPS Ext Rpt"
 
     var
         NoteText: Text[30];
-        Log: Codeunit "LT RPS Log";
+        Log: Codeunit "SH Trace";
 }
 
 reportextension 96604 "LT RPS Ext" extends "LT RPS Ext Rpt"
@@ -175,7 +138,7 @@ reportextension 96604 "LT RPS Ext" extends "LT RPS Ext Rpt"
 
     var
         ExtNote: Text[30];
-        Log: Codeunit "LT RPS Log";
+        Log: Codeunit "SH Trace";
 }
 
 codeunit 96605 "LT RPS Tests"
@@ -184,13 +147,13 @@ codeunit 96605 "LT RPS Tests"
     TestPermissions = Disabled;
 
     var
-        Log: Codeunit "LT RPS Log";
+        Log: Codeunit "SH Trace";
         DeclTxt: Label '<?xml version="1.0" standalone="yes"?>', Locked = true;
         HandlerLog: Text;
 
     local procedure SeedRows()
     var
-        R: Record "LT RPS Row";
+        R: Record "LT UJ Bg Row";
         I: Integer;
     begin
         R.DeleteAll();
@@ -204,7 +167,7 @@ codeunit 96605 "LT RPS Tests"
     // test starts as it did in the first measurement (where every test failed and its rows were rolled back).
     local procedure ClearRows()
     var
-        R: Record "LT RPS Row";
+        R: Record "LT UJ Bg Row";
     begin
         R.DeleteAll();
     end;
@@ -290,6 +253,7 @@ codeunit 96605 "LT RPS Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         SeedRows();
         RunCase(Observer, 'execute bare view', Report::"LT RPS Rpt", DeclTxt + Bare(Opts(SetStart()) + RowView()), 'execute');
         RunCase(Observer, 'execute named view', Report::"LT RPS Rpt", DeclTxt + Named(Opts(SetStart()) + RowView()), 'execute');
@@ -313,6 +277,7 @@ codeunit 96605 "LT RPS Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         SeedRows();
         RunCase(Observer, 'rrp bare view', Report::"LT RPS Rpt", DeclTxt + Bare(Opts(SetStart()) + RowView()), 'runrequestpage');
         RunCase(Observer, 'rrp named view', Report::"LT RPS Rpt", DeclTxt + Named(Opts(SetStart()) + RowView()), 'runrequestpage');
@@ -338,6 +303,7 @@ codeunit 96605 "LT RPS Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         RunCase(Observer, 'rrp named unknown', Report::"LT RPS Rpt", DeclTxt + Named(Opts(SetStart() + '<Field name="NoSuchOption">x</Field>')), 'runrequestpage');
         RunCase(Observer, 'rrp bare hidden', Report::"LT RPS Rpt", DeclTxt + Bare(Opts('<Field name="Hidden">h</Field>' + SetStart())), 'runrequestpage');
         RunCase(Observer, 'rrp bare letter case', Report::"LT RPS Rpt", DeclTxt + Bare(Opts('<Field name="startdate">2026-02-16</Field>')), 'runrequestpage');
@@ -362,6 +328,7 @@ codeunit 96605 "LT RPS Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         RunCase(Observer, 'rrp bare control name', Report::"LT RPS Rpt", DeclTxt + Bare(Opts('<Field name="StartCtl">2026-03-17</Field>')), 'runrequestpage');
         Observer.Expect('rrp bare control name ok', 'Yes');
         Observer.Expect('rrp bare control name log', '');
@@ -375,6 +342,7 @@ codeunit 96605 "LT RPS Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         RunCase(Observer, 'execute no decl named', Report::"LT RPS Rpt", Named(Opts(SetStart())), 'execute');
         RunCase(Observer, 'rrp no decl named', Report::"LT RPS Rpt", Named(Opts(SetStart())), 'runrequestpage');
         RunCase(Observer, 'execute no decl options', Report::"LT RPS Rpt", Opts(SetStart()), 'execute');
@@ -400,6 +368,7 @@ codeunit 96605 "LT RPS Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         RunCase(Observer, 'saveas no decl options', Report::"LT RPS Rpt", Opts(SetStart()), 'saveas');
         Observer.Expect('saveas no decl options ok', 'No');
         Observer.Expect('saveas no decl options error', 'The filter "<Options><Field name="StartDate">2026-01-15</Field></Options>" is not valid for the Parameter Name field on the Object Options table. An error occurred while interpreting the filter: Did not expect ''>''.\\For more information, see https://go.microsoft.com/fwlink/?linkid=2158058.');
@@ -415,6 +384,7 @@ codeunit 96605 "LT RPS Tests"
         Observer: Codeunit "Probe Observer";
         Inner: Text;
     begin
+        Log.Reset();
         Inner := Opts(SetStart() + '<Unexpected>x</Unexpected><Field name="NoteText">after</Field>');
         RunCase(Observer, 'saveas', Report::"LT RPS Rpt", DeclTxt + Named(Inner), 'saveas');
         RunCase(Observer, 'execute', Report::"LT RPS Rpt", DeclTxt + Named(Inner), 'execute');
@@ -438,6 +408,7 @@ codeunit 96605 "LT RPS Tests"
         Observer: Codeunit "Probe Observer";
         Inner: Text;
     begin
+        Log.Reset();
         SeedRows();
         Inner := Opts(SetStart()) + '<DataItems><DataItem name="Row" /><DataItem name="Second">VERSION(1) SORTING(Field1) WHERE(Field1=1(3))</DataItem></DataItems>';
         RunCase(Observer, 'saveas', Report::"LT RPS Rpt", DeclTxt + Named(Inner), 'saveas');
@@ -461,6 +432,7 @@ codeunit 96605 "LT RPS Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         RunCase(Observer, 'apos', Report::"LT RPS Rpt", DeclTxt + Named(Opts('<Field name="NoteText">a&apos;b</Field>')), 'saveas');
         RunCase(Observer, 'decimal ref', Report::"LT RPS Rpt", DeclTxt + Named(Opts('<Field name="NoteText">a&#39;b</Field>')), 'saveas');
         RunCase(Observer, 'hex ref', Report::"LT RPS Rpt", DeclTxt + Named(Opts('<Field name="NoteText">a&#x41;b</Field>')), 'saveas');
@@ -488,6 +460,7 @@ codeunit 96605 "LT RPS Tests"
         Observer: Codeunit "Probe Observer";
         Inner: Text;
     begin
+        Log.Reset();
         Inner := Opts('<Field name="NoteText">base</Field><Field name="ExtNote">ext</Field>');
         RunCase(Observer, 'saveas bare', Report::"LT RPS Ext Rpt", DeclTxt + Bare(Inner), 'saveas');
         RunCase(Observer, 'execute bare', Report::"LT RPS Ext Rpt", DeclTxt + Bare(Inner), 'execute');

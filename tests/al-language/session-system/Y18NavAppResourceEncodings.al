@@ -16,22 +16,6 @@
 // 'default' is GetResource(Name, InStream) without an encoding (lines only). A read that raises shows as error:<text>|<code>.
 // A character outside 32..126 is shown as <code> (its integer value), so the observed text is plain ASCII.
 
-table 92000 "LT Y18 Res Blob"
-{
-    DataClassification = SystemMetadata;
-
-    fields
-    {
-        field(1; Id; Integer) { }
-        field(2; Data; Blob) { }
-    }
-
-    keys
-    {
-        key(PK; Id) { Clustered = true; }
-    }
-}
-
 codeunit 92001 "LT Y18 Res Encodings"
 {
     Subtype = Test;
@@ -200,7 +184,7 @@ codeunit 92001 "LT Y18 Res Encodings"
     [TryFunction]
     local procedure TryRead(Name: Text; Kind: Text; Encoding: TextEncoding; NoEncoding: Boolean; var Result: Text)
     var
-        TempRes: Record "LT Y18 Res Blob" temporary;
+        TempRes: Record "LT Y71 Blob Row" temporary;
         S: InStream;
         Back: InStream;
         O: OutStream;

@@ -1,41 +1,10 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-this-keyword
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160), shared table 50000 "ALT Shape 00", log 71552, keeper (SingleInstance) 71553, publisher 71554, report 71555, subscriber 71556, test 71557
+// Fixtures used: Probe Observer (codeunit 69160), shared table 50000 "ALT Shape 00", log 71552, keeper (SingleInstance) 71553, publisher 71554, report 71555, subscriber 71556, test 71557; SH Trace (codeunit 53001)
 // Probe: written against a local BC 29.0.54011.55816 service tier; every literal asserted below is what that tier produced. Other BC versions are checked by the corpus CI matrix.
 // Facts: the report parameter stored in a global of a SingleInstance codeunit (by a static subscriber, in OnPreReport) and used after the report finished: values read through the stored variable, errors caught with a TryFunction, cleared variable, second run replaces the stored one
 // Known compile facts (not written): `this` to a var parameter gives AL0130; a Page parameter receiving `this` from a page gives AL0133.
 // BC versions: 29 (27 and 28 by CI)
-
-codeunit 71552 "LT P141 S Log"
-{
-    SingleInstance = true;
-
-    var
-        Items: List of [Text];
-
-    procedure Add(Value: Text)
-    begin
-        Items.Add(Value);
-    end;
-
-    procedure Reset()
-    begin
-        Clear(Items);
-    end;
-
-    procedure Joined(): Text
-    var
-        Result: Text;
-        Item: Text;
-    begin
-        foreach Item in Items do begin
-            if Result <> '' then
-                Result += ' | ';
-            Result += Item;
-        end;
-        exit(Result);
-    end;
-}
 
 codeunit 71553 "LT P141 S Keeper"
 {
@@ -142,7 +111,7 @@ report 71555 "LT P141 S Rpt"
     var
         Marker: Text;
         Pub: Codeunit "LT P141 S Pub";
-        Log: Codeunit "LT P141 S Log";
+        Log: Codeunit "SH Trace";
         Keeper: Codeunit "LT P141 S Keeper";
 
     procedure GetMarker(): Text
@@ -188,11 +157,12 @@ codeunit 71557 "LT P141 S Tests"
     local procedure Seed(Count: Integer)
     var
         Row: Record "ALT Shape 00";
-        Log: Codeunit "LT P141 S Log";
+        Log: Codeunit "SH Trace";
         i: Integer;
     begin
         Row.DeleteAll();
         Log.Reset();
+        Log.SetSeparator(' | ', true);
         for i := 1 to Count do begin
             Row.Id := i;
             Row.Insert();
@@ -211,9 +181,11 @@ codeunit 71557 "LT P141 S Tests"
     procedure P141_StoredAfterRun_ReadAndChange()
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "LT P141 S Log";
+        Log: Codeunit "SH Trace";
         Keeper: Codeunit "LT P141 S Keeper";
     begin
+        Log.Reset();
+        Log.SetSeparator(' | ', true);
         Seed(2);
         Keeper.ClearStored();
         RunInScope();
@@ -234,10 +206,12 @@ codeunit 71557 "LT P141 S Tests"
     procedure P141_StoredAfterRun_SameVariableInScope()
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "LT P141 S Log";
+        Log: Codeunit "SH Trace";
         Keeper: Codeunit "LT P141 S Keeper";
         Rpt: Report "LT P141 S Rpt";
     begin
+        Log.Reset();
+        Log.SetSeparator(' | ', true);
         Seed(1);
         Rpt.UseRequestPage(false);
         Rpt.Run();

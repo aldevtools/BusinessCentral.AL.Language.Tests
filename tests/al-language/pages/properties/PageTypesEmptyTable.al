@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/testpage/testpage-openedit-method
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160); table 74865, log 74896, pages 74865-74867 and 84249 (List, added by writer CC), test codeunit 74895
+// Fixtures used: Probe Observer (codeunit 69160); table 74865, log 74896, pages 74865-74867 and 84249 (List, added by writer CC), test codeunit 74895; SH Trace (codeunit 53001)
 // Probe: written against BC on the corpus CI matrix; every literal asserted below is what that tier produced.
 // Facts: a Card, a Document and a ListPlus page over a table without rows, opened with TestPage.OpenEdit and OpenView: the order of OnOpenPage, OnNewRecord,
 //   OnAfterGetRecord and OnAfterGetCurrRecord (each logs the Rec fields it sees) and the control values the TestPage shows afterwards. The same pages over a
@@ -22,28 +22,6 @@ table 74865 "LT PTE Row"
     keys { key(PK; "Code") { Clustered = true; } }
 }
 
-codeunit 74896 "LT PTE Log"
-{
-    SingleInstance = true;
-
-    var
-        Buffer: Text;
-
-    procedure Add(Entry: Text)
-    begin
-        Buffer += Entry + ';';
-    end;
-
-    procedure Take(): Text
-    var
-        Result: Text;
-    begin
-        Result := Buffer;
-        Buffer := '';
-        exit(Result);
-    end;
-}
-
 page 74865 "LT PTE Card"
 {
     PageType = Card;
@@ -62,28 +40,28 @@ page 74865 "LT PTE Card"
 
     trigger OnOpenPage()
     var
-        Log: Codeunit "LT PTE Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('OnOpenPage code=[' + Rec."Code" + '] name=[' + Rec.Name + ']');
     end;
 
     trigger OnNewRecord(BelowxRec: Boolean)
     var
-        Log: Codeunit "LT PTE Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('OnNewRecord code=[' + Rec."Code" + '] name=[' + Rec.Name + ']');
     end;
 
     trigger OnAfterGetRecord()
     var
-        Log: Codeunit "LT PTE Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('OnAfterGetRecord code=[' + Rec."Code" + '] name=[' + Rec.Name + ']');
     end;
 
     trigger OnAfterGetCurrRecord()
     var
-        Log: Codeunit "LT PTE Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('OnAfterGetCurrRecord code=[' + Rec."Code" + '] name=[' + Rec.Name + ']');
     end;
@@ -107,28 +85,28 @@ page 74866 "LT PTE Document"
 
     trigger OnOpenPage()
     var
-        Log: Codeunit "LT PTE Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('OnOpenPage code=[' + Rec."Code" + '] name=[' + Rec.Name + ']');
     end;
 
     trigger OnNewRecord(BelowxRec: Boolean)
     var
-        Log: Codeunit "LT PTE Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('OnNewRecord code=[' + Rec."Code" + '] name=[' + Rec.Name + ']');
     end;
 
     trigger OnAfterGetRecord()
     var
-        Log: Codeunit "LT PTE Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('OnAfterGetRecord code=[' + Rec."Code" + '] name=[' + Rec.Name + ']');
     end;
 
     trigger OnAfterGetCurrRecord()
     var
-        Log: Codeunit "LT PTE Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('OnAfterGetCurrRecord code=[' + Rec."Code" + '] name=[' + Rec.Name + ']');
     end;
@@ -152,28 +130,28 @@ page 74867 "LT PTE ListPlus"
 
     trigger OnOpenPage()
     var
-        Log: Codeunit "LT PTE Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('OnOpenPage code=[' + Rec."Code" + '] name=[' + Rec.Name + ']');
     end;
 
     trigger OnNewRecord(BelowxRec: Boolean)
     var
-        Log: Codeunit "LT PTE Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('OnNewRecord code=[' + Rec."Code" + '] name=[' + Rec.Name + ']');
     end;
 
     trigger OnAfterGetRecord()
     var
-        Log: Codeunit "LT PTE Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('OnAfterGetRecord code=[' + Rec."Code" + '] name=[' + Rec.Name + ']');
     end;
 
     trigger OnAfterGetCurrRecord()
     var
-        Log: Codeunit "LT PTE Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('OnAfterGetCurrRecord code=[' + Rec."Code" + '] name=[' + Rec.Name + ']');
     end;
@@ -200,35 +178,35 @@ page 84249 "LT CC PTE List"
 
     trigger OnInit()
     var
-        Log: Codeunit "LT PTE Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('OnInit');
     end;
 
     trigger OnOpenPage()
     var
-        Log: Codeunit "LT PTE Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('OnOpenPage code=[' + Rec."Code" + '] name=[' + Rec.Name + ']');
     end;
 
     trigger OnNewRecord(BelowxRec: Boolean)
     var
-        Log: Codeunit "LT PTE Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('OnNewRecord code=[' + Rec."Code" + '] name=[' + Rec.Name + ']');
     end;
 
     trigger OnAfterGetRecord()
     var
-        Log: Codeunit "LT PTE Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('OnAfterGetRecord code=[' + Rec."Code" + '] name=[' + Rec.Name + ']');
     end;
 
     trigger OnAfterGetCurrRecord()
     var
-        Log: Codeunit "LT PTE Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('OnAfterGetCurrRecord code=[' + Rec."Code" + '] name=[' + Rec.Name + ']');
     end;
@@ -240,7 +218,7 @@ codeunit 74895 "LT PTE Tests"
     TestPermissions = Disabled;
 
     var
-        Log: Codeunit "LT PTE Log";
+        Log: Codeunit "SH Trace";
 
     local procedure Prepare(WithRow: Boolean)
     var
@@ -262,6 +240,7 @@ codeunit 74895 "LT PTE Tests"
         Observer: Codeunit "Probe Observer";
         TP: TestPage "LT PTE Card";
     begin
+        Log.Reset();
         Prepare(false);
         TP.OpenEdit();
         Observer.Observe('log', Log.Take());
@@ -284,6 +263,7 @@ codeunit 74895 "LT PTE Tests"
         Observer: Codeunit "Probe Observer";
         TP: TestPage "LT PTE Card";
     begin
+        Log.Reset();
         Prepare(false);
         TP.OpenView();
         Observer.Observe('log', Log.Take());
@@ -306,6 +286,7 @@ codeunit 74895 "LT PTE Tests"
         Observer: Codeunit "Probe Observer";
         TP: TestPage "LT PTE Document";
     begin
+        Log.Reset();
         Prepare(false);
         TP.OpenEdit();
         Observer.Observe('log', Log.Take());
@@ -328,6 +309,7 @@ codeunit 74895 "LT PTE Tests"
         Observer: Codeunit "Probe Observer";
         TP: TestPage "LT PTE Document";
     begin
+        Log.Reset();
         Prepare(false);
         TP.OpenView();
         Observer.Observe('log', Log.Take());
@@ -350,6 +332,7 @@ codeunit 74895 "LT PTE Tests"
         Observer: Codeunit "Probe Observer";
         TP: TestPage "LT PTE ListPlus";
     begin
+        Log.Reset();
         Prepare(false);
         TP.OpenEdit();
         Observer.Observe('log', Log.Take());
@@ -372,6 +355,7 @@ codeunit 74895 "LT PTE Tests"
         Observer: Codeunit "Probe Observer";
         TP: TestPage "LT PTE ListPlus";
     begin
+        Log.Reset();
         Prepare(false);
         TP.OpenView();
         Observer.Observe('log', Log.Take());
@@ -394,6 +378,7 @@ codeunit 74895 "LT PTE Tests"
         Observer: Codeunit "Probe Observer";
         TP: TestPage "LT PTE Card";
     begin
+        Log.Reset();
         Prepare(true);
         TP.OpenEdit();
         Observer.Observe('log', Log.Take());
@@ -412,6 +397,7 @@ codeunit 74895 "LT PTE Tests"
         Observer: Codeunit "Probe Observer";
         TP: TestPage "LT PTE Document";
     begin
+        Log.Reset();
         Prepare(true);
         TP.OpenView();
         Observer.Observe('log', Log.Take());
@@ -430,6 +416,7 @@ codeunit 74895 "LT PTE Tests"
         Observer: Codeunit "Probe Observer";
         TP: TestPage "LT PTE ListPlus";
     begin
+        Log.Reset();
         Prepare(true);
         TP.OpenView();
         Observer.Observe('log', Log.Take());
@@ -449,6 +436,7 @@ codeunit 74895 "LT PTE Tests"
         Observer: Codeunit "Probe Observer";
         TP: TestPage "LT CC PTE List";
     begin
+        Log.Reset();
         Prepare(false);
         TP.OpenEdit();
         Observer.Observe('log', Log.Take());
@@ -467,6 +455,7 @@ codeunit 74895 "LT PTE Tests"
         Observer: Codeunit "Probe Observer";
         TP: TestPage "LT CC PTE List";
     begin
+        Log.Reset();
         Prepare(false);
         TP.OpenView();
         Observer.Observe('log', Log.Take());

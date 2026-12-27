@@ -1,0 +1,82 @@
+{
+  "id": "af5e77f0-a3e4-52ca-bcae-c86835299126",
+  "name": "AL Language Coverage Tests (GetUrl Shapes A)",
+  "publisher": "AL Language",
+  "version": "1.0.0.0",
+  "brief": "Probe of GetUrl with public base addresses: ports 1 to 79, company names, objects, records.",
+  "description": "Probe of GetUrl with public base addresses: ports 1 to 79, company names, objects, records.",
+  "privacyStatement": "",
+  "EULA": "",
+  "help": "",
+  "url": "",
+  "logo": "",
+  "platform": "27.0.0.0",
+  "application": "27.0.0.0",
+  "dependencies": [
+    {
+      "id": "3f6a9c52-8d1e-4b7a-9c40-5e2b7d1a6f38",
+      "name": "AL Language Coverage Tests Support",
+      "publisher": "AL Language Support",
+      "version": "1.0.0.0"
+    },
+    {
+      "id": "63ca2fa4-4f03-4f2b-a480-172fef340d3f",
+      "name": "System Application",
+      "publisher": "Microsoft",
+      "version": "27.0.0.0"
+    },
+    {
+      "id": "437dbf0e-84ff-417a-965d-ed2bb9650972",
+      "name": "Base Application",
+      "publisher": "Microsoft",
+      "version": "27.0.0.0"
+    }
+  ],
+  "screenshots": [],
+  "idRanges": [
+    {
+      "from": 200100,
+      "to": 200119
+    },
+    {
+      "from": 196856,
+      "to": 196856
+    },
+    {
+      "from": 196860,
+      "to": 196860
+    },
+    {
+      "from": 253955,
+      "to": 253955
+    },
+    {
+      "from": 258051,
+      "to": 258051
+    },
+    {
+      "from": 8392452,
+      "to": 8392452
+    },
+    {
+      "from": 12586756,
+      "to": 12586756
+    },
+    {
+      "from": 4063236,
+      "to": 4063236
+    },
+    {
+      "from": 4128772,
+      "to": 4128772
+    }
+  ],
+  "features": [],
+  "runtime": "18.0",
+  "target": "Cloud",
+  "resourceExposurePolicy": {
+    "allowDebugging": true,
+    "allowDownloadingSource": true,
+    "includeSourceInSymbolFile": true
+  }
+}

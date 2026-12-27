@@ -3,8 +3,8 @@
 // Scope: in-scope
 // Fixtures used: Probe Observer (codeunit 69160), own objects 76280-76294 (LOC LabelGen ...), Translations/AL Language Coverage
 //   Tests.da-DK.xlf (its units for this file's labels); codeunit 61123 "LOC LabelGen Lang" of AL Language XApp C with its da-DK,
-//   de-DE and nl-NL units, so this app ships no de-DE file and its tests under 1031 keep reading a language without a translation
-//   file.
+//   de-DE and nl-NL units; this app's de-DE file has no unit for these Labels, so its tests under 1031 keep reading the base
+//   text.
 // Probe (al-runner issue 10099; the general rule asked for in the review of AL Runner pull request 10174): LabelMaxLengthShapesDa.al
 //   measures a translated Label with MaxLength in seven shapes; under 1030 BC cuts the target to MaxLength in every one, counting
 //   UTF-16 units. This file measures the rest of the area, each cell read under GlobalLanguage 1030 (Danish), 1031 (German) and 1033
@@ -27,7 +27,8 @@
 //     unit as the text \uXXXX, so those values are asserted in that form.
 //   - Under 1031 (no unit for these Labels) and 1033 every Label returns its source text.
 //   - The language cell (LabelGen_SecondTranslationFile): its Label lives in AL Language XApp C, with that app's da-DK, de-DE and
-//     nl-NL units, so this app ships no de-DE file. It reads 'Abc|3', 'Ghi|3' and 'Lg|2' under 1030, 1031 and 1033, and
+//     nl-NL units; this app's de-DE file has no unit for that Label. It reads 'Abc|3', 'Ghi|3' and 'Lg|2' under 1030, 1031
+//     and 1033, and
 //     LabelGen_ThirdTranslationFile reads 'Mno|3' and 'Lg|2' under 1043 and 1033: the de-DE and nl-NL targets are cut to
 //     MaxLength too.
 //   - Under 1031 and 1033 the two counting cells read the source texts and their UTF-16 units ('67,97' and '67,108').

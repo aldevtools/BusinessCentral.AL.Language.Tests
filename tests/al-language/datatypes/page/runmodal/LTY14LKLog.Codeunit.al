@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/page/page-runmodal-method
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160); self-contained tables 91668, pages 91669, codeunits 91671 and 91698
+// Fixtures used: Probe Observer (codeunit 69160); self-contained tables 91668, pages 91669, codeunits 91671 and 91698; SH Trace (codeunit 53001)
 // Probe: observe probe (writer Y14, 2026-10-31, runtime asks from partner-app triage); every literal asserted below is what the BC service tier produced.
 // Facts: Page.RunModal(0, Rec) on a table with a LookupPageId (read-only list) when Rec has a filter group 2 filter and a view on the primary key that
 //   matches no row, on an empty table and on a table with rows: whether OK is found in the ModalPageHandler, the Action returned, and whether the table
@@ -22,33 +22,11 @@ table 91668 "LT Y14 LK Hdr"
 
     trigger OnInsert()
     var
-        Log: Codeunit "LT Y14 LK Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('insert(' + "No." + ')');
         if "No." = '' then
             Error('Number series required');
-    end;
-}
-
-codeunit 91698 "LT Y14 LK Log"
-{
-    SingleInstance = true;
-
-    var
-        Text: Text;
-
-    procedure Add(Entry: Text)
-    begin
-        Text += Entry + ';';
-    end;
-
-    procedure Take(): Text
-    var
-        Result: Text;
-    begin
-        Result := Text;
-        Text := '';
-        exit(Result);
     end;
 }
 
@@ -80,7 +58,7 @@ codeunit 91671 "LT Y14 LK Tests"
     TestPermissions = Disabled;
 
     var
-        Log: Codeunit "LT Y14 LK Log";
+        Log: Codeunit "SH Trace";
 
     [ModalPageHandler]
     procedure OkHandler(var P: TestPage "LT Y14 LK Lookup")
@@ -134,6 +112,7 @@ codeunit 91671 "LT Y14 LK Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         RunLookup(Observer, 'empty', false);
         Observer.Expect('empty|text', 'The built-in action = OK is not found on the page.');
         Observer.Expect('empty|code', 'TestActionNotFound');
@@ -149,6 +128,7 @@ codeunit 91671 "LT Y14 LK Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         RunLookup(Observer, 'rows', true);
         Observer.Expect('rows|text', 'The built-in action = OK is not found on the page.');
         Observer.Expect('rows|code', 'TestActionNotFound');

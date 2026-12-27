@@ -1,7 +1,8 @@
 // Scope: in-scope
 // Corpus issue (al-runner 5772, writer TA): the app ships Translations/AL Language Coverage Tests.nl-NL.xlf (feature TranslationFile).
 // Each test sets GlobalLanguage and observes how the app's own translation applies to an enum caption (Format / Evaluate), a Label,
-// a field caption, a table caption and an option caption; a language without a file (de-DE, 1031) shows the base text.
+// a field caption, a table caption and an option caption; under de-DE (1031) an object with no unit in the app's de-DE
+// translation file shows the base text.
 
 enum 89730 "LT TA Status"
 {

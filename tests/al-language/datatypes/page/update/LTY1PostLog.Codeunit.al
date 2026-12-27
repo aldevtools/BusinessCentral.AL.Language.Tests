@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/page/page-update-method
 // Scope: in-scope
-// Fixtures used: Probe Observer (69160); own objects 90940 - 90943 (writer Y1)
+// Fixtures used: Probe Observer (69160); own objects 90940 - 90943 (writer Y1); SH Trace (codeunit 53001)
 // Probe: written against SaaS BC 29 and the corpus CI matrix; every literal asserted below is what the BC service tier produced.
 // Facts: al-runner issue 6292 (follow-up to 6027). The reporter's page exactly: a Worksheet without the new-row line (InsertAllowed = false,
 //   no DelayedInsert) filtered in FilterGroup 2 on the first key field. The action Post deletes every line with Rec.DeleteAll(), sets
@@ -91,26 +91,7 @@ page 90941 "LT Y1 Post Worksheet"
     end;
 
     var
-        PostLog: Codeunit "LT Y1 Post Log";
-}
-
-codeunit 90942 "LT Y1 Post Log"
-{
-    SingleInstance = true;
-
-    var
-        Entries: Text;
-
-    procedure Add(Entry: Text)
-    begin
-        Entries += Entry + ';';
-    end;
-
-    procedure Take() Result: Text
-    begin
-        Result := Entries;
-        Entries := '';
-    end;
+        PostLog: Codeunit "SH Trace";
 }
 
 codeunit 90943 "LT Y1 Post Worksheet Tests"
@@ -120,7 +101,7 @@ codeunit 90943 "LT Y1 Post Worksheet Tests"
 
     var
         Observer: Codeunit "Probe Observer";
-        PostLog: Codeunit "LT Y1 Post Log";
+        PostLog: Codeunit "SH Trace";
 
     local procedure RunPost(LineCount: Integer)
     var
@@ -148,6 +129,7 @@ codeunit 90943 "LT Y1 Post Worksheet Tests"
     [Test]
     procedure Y1_Post_OneLine()
     begin
+        PostLog.Reset();
         RunPost(1);
         Observer.Expect('open log', 'R:10000;R:10000;C:10000:B1;');
         Observer.Expect('post log', 'R:10000;N:B1;C:0:B1;');
@@ -160,6 +142,7 @@ codeunit 90943 "LT Y1 Post Worksheet Tests"
     [Test]
     procedure Y1_Post_TwoLines()
     begin
+        PostLog.Reset();
         RunPost(2);
         Observer.Expect('open log', 'R:10000;R:20000;R:10000;R:10000;C:10000:B1;');
 #if BC28PLUS and not BC29PLUS
@@ -176,6 +159,7 @@ codeunit 90943 "LT Y1 Post Worksheet Tests"
     [Test]
     procedure Y1_Post_ThreeLines()
     begin
+        PostLog.Reset();
         RunPost(3);
         Observer.Expect('open log', 'R:10000;R:20000;R:30000;R:10000;R:10000;C:10000:B1;');
 #if BC28PLUS and not BC29PLUS

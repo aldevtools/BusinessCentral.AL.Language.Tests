@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/properties/devenv-dataitemtableview-property
 // Scope: in-scope
-// Fixtures used: Probe Observer (69160)
+// Fixtures used: Probe Observer (69160); SH Trace (codeunit 53001)
 // local object: the filter text in the properties of these objects is under test (enums 62310 and 62311, table 62312,
 //   report 62314, page 62315, query 62316, log 62317).
 // Area: an enum or option value in a table view filter that is qualified with the FIELD name (`Type::Item`, the shape of Sales Line
@@ -75,28 +75,6 @@ table 62312 "RPT TvQ Line"
     {
         key(PK; "Line No.") { Clustered = true; }
     }
-}
-
-codeunit 62317 "RPT TvQ Log"
-{
-    SingleInstance = true;
-
-    var
-        Entries: Text;
-
-    procedure Add(Entry: Text)
-    begin
-        Entries += Entry + ';';
-    end;
-
-    procedure Take(): Text
-    var
-        Result: Text;
-    begin
-        Result := Entries;
-        Entries := '';
-        exit(Result);
-    end;
 }
 
 report 62314 "RPT TvQ Views"
@@ -238,7 +216,7 @@ report 62314 "RPT TvQ Views"
     }
 
     var
-        L: Codeunit "RPT TvQ Log";
+        L: Codeunit "SH Trace";
 }
 
 page 62315 "RPT TvQ List"
@@ -263,7 +241,7 @@ page 62315 "RPT TvQ List"
 
     trigger OnOpenPage()
     var
-        L: Codeunit "RPT TvQ Log";
+        L: Codeunit "SH Trace";
     begin
         L.Add('page view=' + Rec.GetView() + ' count=' + Format(Rec.Count()));
     end;
@@ -290,7 +268,7 @@ codeunit 62318 "RPT TvQ Tests"
     TestPermissions = Disabled;
 
     var
-        L: Codeunit "RPT TvQ Log";
+        L: Codeunit "SH Trace";
 
     // Line 1 blank/Quote/None, 2 Item/Quote/Small, 3 Item/Order/Large, 4 Resource/Order/None, 5 Charge/Invoice/Small, 6 Item/Invoice/Large.
     local procedure Seed()
@@ -336,6 +314,7 @@ codeunit 62318 "RPT TvQ Tests"
         Observer: Codeunit "Probe Observer";
         Log: Text;
     begin
+        L.Reset();
         Seed();
         Report.Run(Report::"RPT TvQ Views", false);
         Log := L.Take();
@@ -358,6 +337,7 @@ codeunit 62318 "RPT TvQ Tests"
         Observer: Codeunit "Probe Observer";
         Log: Text;
     begin
+        L.Reset();
         Seed();
         Report.Run(Report::"RPT TvQ Views", false);
         Log := L.Take();
@@ -379,6 +359,7 @@ codeunit 62318 "RPT TvQ Tests"
         Pg: TestPage "RPT TvQ List";
         Rows: Text;
     begin
+        L.Reset();
         Seed();
         Pg.OpenView();
         Observer.Observe('open', L.Take());
@@ -399,6 +380,7 @@ codeunit 62318 "RPT TvQ Tests"
         Observer: Codeunit "Probe Observer";
         Head: Record "RPT TvQ Line";
     begin
+        L.Reset();
         Seed();
         Head.Get(1);
         Head.CalcFields("Item Lines", "Not Item Lines", "Item Or Res Lines", "Const Item Lines", "Quote Order Item Lines");
@@ -422,6 +404,7 @@ codeunit 62318 "RPT TvQ Tests"
         Q: Query "RPT TvQ Query";
         Rows: Text;
     begin
+        L.Reset();
         Seed();
         Q.Open();
         while Q.Read() do

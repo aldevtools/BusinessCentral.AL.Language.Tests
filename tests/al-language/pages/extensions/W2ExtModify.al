@@ -13,7 +13,7 @@ table 68676 "W2 Ext Row"
         {
             trigger OnValidate()
             var
-                Log: Codeunit "W2 Ext Log";
+                Log: Codeunit "SH Trace";
             begin
                 Log.Add('table.Name(' + Name + ')');
             end;
@@ -24,28 +24,6 @@ table 68676 "W2 Ext Row"
     {
         key(PK; Id) { Clustered = true; }
     }
-}
-
-codeunit 68677 "W2 Ext Log"
-{
-    SingleInstance = true;
-
-    var
-        Entries: Text;
-
-    procedure Add(Entry: Text)
-    begin
-        Entries += Entry + ';';
-    end;
-
-    procedure Take(): Text
-    var
-        Result: Text;
-    begin
-        Result := Entries;
-        Entries := '';
-        exit(Result);
-    end;
 }
 
 page 68679 "W2 Ext Card"
@@ -67,7 +45,7 @@ page 68679 "W2 Ext Card"
 
                 trigger OnValidate()
                 var
-                    Log: Codeunit "W2 Ext Log";
+                    Log: Codeunit "SH Trace";
                 begin
                     Log.Add('page.RecName(' + Rec.Name + ')');
                 end;
@@ -78,7 +56,7 @@ page 68679 "W2 Ext Card"
 
                 trigger OnValidate()
                 var
-                    Log: Codeunit "W2 Ext Log";
+                    Log: Codeunit "SH Trace";
                 begin
                     Log.Add('page.VarName(' + VarNameText + ')');
                 end;
@@ -143,14 +121,14 @@ pageextension 68680 "W2 Ext Card Low" extends "W2 Ext Card"
         {
             trigger OnBeforeValidate()
             var
-                Log: Codeunit "W2 Ext Log";
+                Log: Codeunit "SH Trace";
             begin
                 Log.Add('low.before.RecName(' + Rec.Name + ')');
             end;
 
             trigger OnAfterValidate()
             var
-                Log: Codeunit "W2 Ext Log";
+                Log: Codeunit "SH Trace";
             begin
                 Log.Add('low.after.RecName(' + Rec.Name + ')');
             end;
@@ -159,14 +137,14 @@ pageextension 68680 "W2 Ext Card Low" extends "W2 Ext Card"
         {
             trigger OnBeforeValidate()
             var
-                Log: Codeunit "W2 Ext Log";
+                Log: Codeunit "SH Trace";
             begin
                 Log.Add('low.before.VarName(' + VarNameText + ')');
             end;
 
             trigger OnAfterValidate()
             var
-                Log: Codeunit "W2 Ext Log";
+                Log: Codeunit "SH Trace";
             begin
                 Log.Add('low.after.VarName(' + VarNameText + ')');
             end;
@@ -175,14 +153,14 @@ pageextension 68680 "W2 Ext Card Low" extends "W2 Ext Card"
         {
             trigger OnBeforeValidate()
             var
-                Log: Codeunit "W2 Ext Log";
+                Log: Codeunit "SH Trace";
             begin
                 Log.Add('low.before.PlainName(' + PlainNameText + ')');
             end;
 
             trigger OnAfterValidate()
             var
-                Log: Codeunit "W2 Ext Log";
+                Log: Codeunit "SH Trace";
             begin
                 Log.Add('low.after.PlainName(' + PlainNameText + ')');
             end;
@@ -205,14 +183,14 @@ pageextension 68681 "W2 Ext Card High" extends "W2 Ext Card"
         {
             trigger OnBeforeValidate()
             var
-                Log: Codeunit "W2 Ext Log";
+                Log: Codeunit "SH Trace";
             begin
                 Log.Add('high.before.RecName(' + Rec.Name + ')');
             end;
 
             trigger OnAfterValidate()
             var
-                Log: Codeunit "W2 Ext Log";
+                Log: Codeunit "SH Trace";
             begin
                 Log.Add('high.after.RecName(' + Rec.Name + ')');
             end;
@@ -221,14 +199,14 @@ pageextension 68681 "W2 Ext Card High" extends "W2 Ext Card"
         {
             trigger OnBeforeValidate()
             var
-                Log: Codeunit "W2 Ext Log";
+                Log: Codeunit "SH Trace";
             begin
                 Log.Add('high.before.VarName(' + VarNameText + ')');
             end;
 
             trigger OnAfterValidate()
             var
-                Log: Codeunit "W2 Ext Log";
+                Log: Codeunit "SH Trace";
             begin
                 Log.Add('high.after.VarName(' + VarNameText + ')');
             end;
@@ -237,14 +215,14 @@ pageextension 68681 "W2 Ext Card High" extends "W2 Ext Card"
         {
             trigger OnBeforeValidate()
             var
-                Log: Codeunit "W2 Ext Log";
+                Log: Codeunit "SH Trace";
             begin
                 Log.Add('high.before.PlainName(' + PlainNameText + ')');
             end;
 
             trigger OnAfterValidate()
             var
-                Log: Codeunit "W2 Ext Log";
+                Log: Codeunit "SH Trace";
             begin
                 Log.Add('high.after.PlainName(' + PlainNameText + ')');
             end;
@@ -264,7 +242,9 @@ codeunit 68678 "W2 Ext Tests"
     var
         Observer: Codeunit "Probe Observer";
         Pg: TestPage "W2 Ext Card";
+        Log: Codeunit "SH Trace";
     begin
+        Log.Reset();
         Pg.OpenEdit();
         Observer.Observe('editable_A_low_false_high_true', Format(Pg.EditA.Editable()));
         Observer.Observe('editable_B_low_true_high_false', Format(Pg.EditB.Editable()));
@@ -289,7 +269,9 @@ codeunit 68678 "W2 Ext Tests"
         Pg: TestPage "W2 Ext Card";
         Seen: Boolean;
         Ok: Boolean;
+        Log: Codeunit "SH Trace";
     begin
+        Log.Reset();
         Pg.OpenEdit();
         Ok := VisibleOfA(Pg, Seen);
         Observer.Observe('visible_A_low_false_high_true|ok', Format(Ok));
@@ -327,7 +309,9 @@ codeunit 68678 "W2 Ext Tests"
         Observer: Codeunit "Probe Observer";
         Pg: TestPage "W2 Ext Card";
         Ok: Boolean;
+        Log: Codeunit "SH Trace";
     begin
+        Log.Reset();
         Pg.OpenEdit();
         Observer.Observe('A_both_extensions|initial', Pg.OptionA.Value());
         Observer.Observe('C_low_only|initial', Pg.OptionC.Value());
@@ -368,9 +352,10 @@ codeunit 68678 "W2 Ext Tests"
     procedure Validate_VariableControl()
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "W2 Ext Log";
+        Log: Codeunit "SH Trace";
         Pg: TestPage "W2 Ext Card";
     begin
+        Log.Reset();
         Pg.OpenEdit();
         Log.Take();
         Pg.VarName.SetValue('first');
@@ -388,9 +373,10 @@ codeunit 68678 "W2 Ext Tests"
     procedure Validate_VariableControlWithoutOwnTrigger()
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "W2 Ext Log";
+        Log: Codeunit "SH Trace";
         Pg: TestPage "W2 Ext Card";
     begin
+        Log.Reset();
         Pg.OpenEdit();
         Log.Take();
         Pg.PlainName.SetValue('first');
@@ -442,7 +428,9 @@ codeunit 68678 "W2 Ext Tests"
         Observer: Codeunit "Probe Observer";
         Base: Record "LT BS Base";
         Card: TestPage "LT BS Card";
+        Log: Codeunit "SH Trace";
     begin
+        Log.Reset();
         Base.DeleteAll();
         Base.Id := 1;
         Base.Insert();
@@ -463,7 +451,9 @@ codeunit 68678 "W2 Ext Tests"
     var
         Observer: Codeunit "Probe Observer";
         Card: Page "LT BS Card";
+        Log: Codeunit "SH Trace";
     begin
+        Log.Reset();
         Observer.Observe('protected_label', Card.BsGetProtectedLabel());
         Observer.Expect('protected_label', 'LT BS protected label');
         Observer.Verify();

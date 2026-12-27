@@ -1,0 +1,54 @@
+// @expect AL0797 | Table 'MNC Moved 5532' is moved. Reason: Moved to another app.. Tag: 1.0.
+// A field of a page extension has a TableRelation onto a Moved table.
+// Found for al-runner issue 10956 (the compiler checks every site that names a Moved table, not only TableRelation).
+table 56150 "MNC Moved 5532"
+{
+    ObsoleteState = Moved;
+    ObsoleteReason = 'Moved to another app.';
+    ObsoleteTag = '1.0';
+    MovedTo = '5c6d7e8f-1a2b-4c3d-9e0f-a1b2c3d4e5f8';
+
+    fields
+    {
+        field(1; "Code"; Code[20]) { }
+        field(2; Amt; Decimal) { }
+    }
+
+    keys
+    {
+        key(PK; "Code") { Clustered = true; }
+    }
+}
+
+table 56151 "MNC Host 5532"
+{
+    fields
+    {
+        field(1; Id; Integer) { }
+        field(2; Rel; Code[20]) {  }
+    }
+
+    keys
+    {
+        key(PK; Id) { Clustered = true; }
+    }
+}
+
+page 56152 "MNC Page 5532"
+{
+    PageType = Card;
+    SourceTable = "MNC Host 5532";
+
+    layout
+    {
+        area(Content) { field(Id; Rec.Id) { } }
+    }
+}
+
+pageextension 56153 "MNC PageExt 5532" extends "MNC Page 5532"
+{
+    layout
+    {
+        addlast(Content) { field(Rel; Rec.Rel) { TableRelation = "MNC Moved 5532"; } }
+    }
+}

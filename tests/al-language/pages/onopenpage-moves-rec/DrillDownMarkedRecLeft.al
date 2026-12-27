@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/record/record-markedonly-method
 // Scope: in-scope
-// Fixtures used: Probe Observer (69160); own objects table 95433, codeunit 95434 (log), pages 95435 - 95437, test codeunit 95438 (writer r6945)
+// Fixtures used: Probe Observer (69160); own objects table 95433, codeunit 95434 (log), pages 95435 - 95437, test codeunit 95438 (writer r6945); SH Trace (codeunit 53001)
 // local object: the pages' own OnDrillDown, row triggers, SourceTableView and part are under test; the log must be a SingleInstance codeunit of its own
 // Probe: al-runner issue 6946; written against BC on the corpus CI matrix (27.5, 28.5, 29.0); every literal asserted below is what that tier produced.
 // Facts: a List page (Editable = false, OnAfterGetRecord and OnAfterGetCurrRecord logged, a ListPart linked on Id) whose header fields'
@@ -183,7 +183,7 @@ page 95436 "PAG DdMark List Name"
     end;
 
     var
-        Log: Codeunit "PAG DdMark Log";
+        Log: Codeunit "SH Trace";
         LateTxt: Text;
         Shown: Integer;
 }
@@ -312,30 +312,9 @@ page 95437 "PAG DdMark List Pk"
     end;
 
     var
-        Log: Codeunit "PAG DdMark Log";
+        Log: Codeunit "SH Trace";
         LateTxt: Text;
         Shown: Integer;
-}
-
-codeunit 95434 "PAG DdMark Log"
-{
-    SingleInstance = true;
-
-    var
-        Entries: Text;
-
-    procedure Add(Entry: Text)
-    begin
-        if Entries <> '' then
-            Entries += ';';
-        Entries += Entry;
-    end;
-
-    procedure Take() Result: Text
-    begin
-        Result := Entries;
-        Entries := '';
-    end;
 }
 
 codeunit 95438 "PAG DdMark Rec Left Tests"
@@ -345,7 +324,7 @@ codeunit 95438 "PAG DdMark Rec Left Tests"
 
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "PAG DdMark Log";
+        Log: Codeunit "SH Trace";
 
     local procedure Seed()
     var
@@ -409,6 +388,8 @@ codeunit 95438 "PAG DdMark Rec Left Tests"
     var
         P: TestPage "PAG DdMark List Name";
     begin
+        Log.Reset();
+        Log.SetSeparator(';', true);
         Seed();
         P.OpenView();
         Observer.Observe('open', Shows(P));
@@ -432,6 +413,8 @@ codeunit 95438 "PAG DdMark Rec Left Tests"
     var
         P: TestPage "PAG DdMark List Name";
     begin
+        Log.Reset();
+        Log.SetSeparator(';', true);
         Seed();
         P.OpenView();
         Observer.Observe('open', Shows(P));
@@ -453,6 +436,8 @@ codeunit 95438 "PAG DdMark Rec Left Tests"
     var
         P: TestPage "PAG DdMark List Name";
     begin
+        Log.Reset();
+        Log.SetSeparator(';', true);
         Seed();
         P.OpenView();
         Observer.Observe('open', Shows(P));
@@ -474,6 +459,8 @@ codeunit 95438 "PAG DdMark Rec Left Tests"
     var
         P: TestPage "PAG DdMark List Name";
     begin
+        Log.Reset();
+        Log.SetSeparator(';', true);
         Seed();
         P.OpenView();
         Observer.Observe('open', Shows(P));
@@ -495,6 +482,8 @@ codeunit 95438 "PAG DdMark Rec Left Tests"
     var
         P: TestPage "PAG DdMark List Name";
     begin
+        Log.Reset();
+        Log.SetSeparator(';', true);
         Seed();
         P.OpenView();
         Observer.Observe('open', Shows(P));
@@ -516,6 +505,8 @@ codeunit 95438 "PAG DdMark Rec Left Tests"
     var
         P: TestPage "PAG DdMark List Name";
     begin
+        Log.Reset();
+        Log.SetSeparator(';', true);
         Seed();
         P.OpenView();
         Observer.Observe('open', Shows(P));
@@ -537,6 +528,8 @@ codeunit 95438 "PAG DdMark Rec Left Tests"
     var
         P: TestPage "PAG DdMark List Name";
     begin
+        Log.Reset();
+        Log.SetSeparator(';', true);
         Seed();
         P.OpenView();
         Observer.Observe('open', Shows(P));
@@ -560,6 +553,8 @@ codeunit 95438 "PAG DdMark Rec Left Tests"
     var
         P: TestPage "PAG DdMark List Name";
     begin
+        Log.Reset();
+        Log.SetSeparator(';', true);
         Seed();
         P.OpenView();
         Observer.Observe('open', Shows(P));
@@ -581,6 +576,8 @@ codeunit 95438 "PAG DdMark Rec Left Tests"
     var
         P: TestPage "PAG DdMark List Name";
     begin
+        Log.Reset();
+        Log.SetSeparator(';', true);
         Seed();
         P.OpenView();
         Observer.Observe('open', Shows(P));
@@ -602,6 +599,8 @@ codeunit 95438 "PAG DdMark Rec Left Tests"
     var
         P: TestPage "PAG DdMark List Name";
     begin
+        Log.Reset();
+        Log.SetSeparator(';', true);
         Seed();
         P.OpenView();
         Observer.Observe('open', Shows(P));
@@ -623,6 +622,8 @@ codeunit 95438 "PAG DdMark Rec Left Tests"
     var
         P: TestPage "PAG DdMark List Name";
     begin
+        Log.Reset();
+        Log.SetSeparator(';', true);
         Seed();
         P.OpenView();
         Observer.Observe('open', Shows(P));
@@ -647,6 +648,8 @@ codeunit 95438 "PAG DdMark Rec Left Tests"
     var
         P: TestPage "PAG DdMark List Pk";
     begin
+        Log.Reset();
+        Log.SetSeparator(';', true);
         Seed();
         P.OpenView();
         Observer.Observe('open', Shows(P));
@@ -670,6 +673,8 @@ codeunit 95438 "PAG DdMark Rec Left Tests"
     var
         P: TestPage "PAG DdMark List Pk";
     begin
+        Log.Reset();
+        Log.SetSeparator(';', true);
         Seed();
         P.OpenView();
         Observer.Observe('open', Shows(P));
@@ -691,6 +696,8 @@ codeunit 95438 "PAG DdMark Rec Left Tests"
     var
         P: TestPage "PAG DdMark List Pk";
     begin
+        Log.Reset();
+        Log.SetSeparator(';', true);
         Seed();
         P.OpenView();
         Observer.Observe('open', Shows(P));
@@ -712,6 +719,8 @@ codeunit 95438 "PAG DdMark Rec Left Tests"
     var
         P: TestPage "PAG DdMark List Pk";
     begin
+        Log.Reset();
+        Log.SetSeparator(';', true);
         Seed();
         P.OpenView();
         Observer.Observe('open', Shows(P));
@@ -733,6 +742,8 @@ codeunit 95438 "PAG DdMark Rec Left Tests"
     var
         P: TestPage "PAG DdMark List Pk";
     begin
+        Log.Reset();
+        Log.SetSeparator(';', true);
         Seed();
         P.OpenView();
         Observer.Observe('open', Shows(P));
@@ -754,6 +765,8 @@ codeunit 95438 "PAG DdMark Rec Left Tests"
     var
         P: TestPage "PAG DdMark List Pk";
     begin
+        Log.Reset();
+        Log.SetSeparator(';', true);
         Seed();
         P.OpenView();
         Observer.Observe('open', Shows(P));
@@ -775,6 +788,8 @@ codeunit 95438 "PAG DdMark Rec Left Tests"
     var
         P: TestPage "PAG DdMark List Pk";
     begin
+        Log.Reset();
+        Log.SetSeparator(';', true);
         Seed();
         P.OpenView();
         Observer.Observe('open', Shows(P));
@@ -798,6 +813,8 @@ codeunit 95438 "PAG DdMark Rec Left Tests"
     var
         P: TestPage "PAG DdMark List Pk";
     begin
+        Log.Reset();
+        Log.SetSeparator(';', true);
         Seed();
         P.OpenView();
         Observer.Observe('open', Shows(P));
@@ -819,6 +836,8 @@ codeunit 95438 "PAG DdMark Rec Left Tests"
     var
         P: TestPage "PAG DdMark List Pk";
     begin
+        Log.Reset();
+        Log.SetSeparator(';', true);
         Seed();
         P.OpenView();
         Observer.Observe('open', Shows(P));
@@ -840,6 +859,8 @@ codeunit 95438 "PAG DdMark Rec Left Tests"
     var
         P: TestPage "PAG DdMark List Pk";
     begin
+        Log.Reset();
+        Log.SetSeparator(';', true);
         Seed();
         P.OpenView();
         Observer.Observe('open', Shows(P));
@@ -861,6 +882,8 @@ codeunit 95438 "PAG DdMark Rec Left Tests"
     var
         P: TestPage "PAG DdMark List Pk";
     begin
+        Log.Reset();
+        Log.SetSeparator(';', true);
         Seed();
         P.OpenView();
         Observer.Observe('open', Shows(P));

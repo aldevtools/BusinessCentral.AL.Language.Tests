@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/testfield/testfield-lookup-method
 // Scope: in-scope
-// Fixtures used: Probe Observer (69160); tables and pages of LT Y15 Lookup (91710 - 91712, 91713); own objects 94560 - 94579 (writer R6806)
+// Fixtures used: Probe Observer (69160); tables and pages of LT Y15 Lookup (91710 - 91712, 91713); own objects 94560 - 94579 (writer R6806); SH Trace (codeunit 53001)
 // Probe: al-runner issue 6806, follow-up to 6639 (Y63, pages/lt-y15/Y15LookupThreeFieldLink.al). The Y63 hosts have a List page over
 //   resources with a header field ResourceNo (OnLookup runs the resource list, OnValidate modifies the setting and calls
 //   CurrPage.Update(false)), row triggers and function controls, and a ListPart linked on No., Group Code and Region Code with
@@ -18,30 +18,6 @@
 //   A FactBox CardPart runs in the open's reads after the ListParts and is not in the tail. Four parts: host four times, then three,
 //   two, one. The reporter's shape (host OnAfterGetCurrRecord only, parts without triggers): ResourceNo R2, CurrentNo and every
 //   part R1, stored R2. A move of a part after the lookup adds reads of the host and the parts that follow (the *NextFirst tests).
-
-codeunit 94560 "LT R6806 Log"
-{
-    SingleInstance = true;
-
-    procedure Add(Entry: Text)
-    begin
-        if Entries <> '' then
-            Entries += ';';
-        Entries += Entry;
-    end;
-
-    procedure Take(): Text
-    var
-        Result: Text;
-    begin
-        Result := Entries;
-        Entries := '';
-        exit(Result);
-    end;
-
-    var
-        Entries: Text;
-}
 
 page 94561 "LT R6806 Linked Part"
 {
@@ -92,7 +68,7 @@ page 94561 "LT R6806 Linked Part"
 
     var
         Current: Code[20];
-        Log: Codeunit "LT R6806 Log";
+        Log: Codeunit "SH Trace";
 }
 
 page 94562 "LT R6806 Other Part A"
@@ -144,7 +120,7 @@ page 94562 "LT R6806 Other Part A"
 
     var
         Current: Code[20];
-        Log: Codeunit "LT R6806 Log";
+        Log: Codeunit "SH Trace";
 }
 
 page 94563 "LT R6806 Other Part B"
@@ -196,7 +172,7 @@ page 94563 "LT R6806 Other Part B"
 
     var
         Current: Code[20];
-        Log: Codeunit "LT R6806 Log";
+        Log: Codeunit "SH Trace";
 }
 
 page 94564 "LT R6806 Other Part C"
@@ -248,7 +224,7 @@ page 94564 "LT R6806 Other Part C"
 
     var
         Current: Code[20];
-        Log: Codeunit "LT R6806 Log";
+        Log: Codeunit "SH Trace";
 }
 
 page 94565 "LT R6806 Card Part"
@@ -296,7 +272,7 @@ page 94565 "LT R6806 Card Part"
 
     var
         Current: Code[20];
-        Log: Codeunit "LT R6806 Log";
+        Log: Codeunit "SH Trace";
 }
 
 page 94566 "LT R6806 AB L Sched"
@@ -387,7 +363,7 @@ page 94566 "LT R6806 AB L Sched"
     var
         CurrentNo: Code[20];
         Setting: Record "LT Y15 Lookup Setting";
-        Log: Codeunit "LT R6806 Log";
+        Log: Codeunit "SH Trace";
 }
 
 page 94567 "LT R6806 L AB Sched"
@@ -478,7 +454,7 @@ page 94567 "LT R6806 L AB Sched"
     var
         CurrentNo: Code[20];
         Setting: Record "LT Y15 Lookup Setting";
-        Log: Codeunit "LT R6806 Log";
+        Log: Codeunit "SH Trace";
 }
 
 page 94568 "LT R6806 A L B Sched"
@@ -569,7 +545,7 @@ page 94568 "LT R6806 A L B Sched"
     var
         CurrentNo: Code[20];
         Setting: Record "LT Y15 Lookup Setting";
-        Log: Codeunit "LT R6806 Log";
+        Log: Codeunit "SH Trace";
 }
 
 page 94569 "LT R6806 AB L Card Sched"
@@ -668,7 +644,7 @@ page 94569 "LT R6806 AB L Card Sched"
     var
         CurrentNo: Code[20];
         Setting: Record "LT Y15 Lookup Setting";
-        Log: Codeunit "LT R6806 Log";
+        Log: Codeunit "SH Trace";
 }
 
 page 94570 "LT R6806 ABC L Sched"
@@ -763,7 +739,7 @@ page 94570 "LT R6806 ABC L Sched"
     var
         CurrentNo: Code[20];
         Setting: Record "LT Y15 Lookup Setting";
-        Log: Codeunit "LT R6806 Log";
+        Log: Codeunit "SH Trace";
 }
 
 page 94571 "LT R6806 Plain Part"
@@ -968,7 +944,7 @@ codeunit 94575 "LT R6806 Lookup Part Tests"
 
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "LT R6806 Log";
+        Log: Codeunit "SH Trace";
 
 
     [Test]
@@ -978,6 +954,8 @@ codeunit 94575 "LT R6806 Lookup Part Tests"
         Setting: Record "LT Y15 Lookup Setting";
         Schedule: TestPage "LT R6806 AB L Sched";
     begin
+        Log.Reset();
+        Log.SetSeparator(';', true);
         Setup();
         Schedule.OpenEdit();
         Observer.Observe('open log', Log.Take());
@@ -1031,6 +1009,8 @@ codeunit 94575 "LT R6806 Lookup Part Tests"
         Setting: Record "LT Y15 Lookup Setting";
         Schedule: TestPage "LT R6806 L AB Sched";
     begin
+        Log.Reset();
+        Log.SetSeparator(';', true);
         Setup();
         Schedule.OpenEdit();
         Observer.Observe('open log', Log.Take());
@@ -1084,6 +1064,8 @@ codeunit 94575 "LT R6806 Lookup Part Tests"
         Setting: Record "LT Y15 Lookup Setting";
         Schedule: TestPage "LT R6806 A L B Sched";
     begin
+        Log.Reset();
+        Log.SetSeparator(';', true);
         Setup();
         Schedule.OpenEdit();
         Observer.Observe('open log', Log.Take());
@@ -1137,6 +1119,8 @@ codeunit 94575 "LT R6806 Lookup Part Tests"
         Setting: Record "LT Y15 Lookup Setting";
         Schedule: TestPage "LT R6806 AB L Card Sched";
     begin
+        Log.Reset();
+        Log.SetSeparator(';', true);
         Setup();
         Schedule.OpenEdit();
         Observer.Observe('open log', Log.Take());
@@ -1194,6 +1178,8 @@ codeunit 94575 "LT R6806 Lookup Part Tests"
         Setting: Record "LT Y15 Lookup Setting";
         Schedule: TestPage "LT R6806 ABC L Sched";
     begin
+        Log.Reset();
+        Log.SetSeparator(';', true);
         Setup();
         Schedule.OpenEdit();
         Observer.Observe('open log', Log.Take());
@@ -1250,6 +1236,8 @@ codeunit 94575 "LT R6806 Lookup Part Tests"
     var
         Schedule: TestPage "LT R6806 AB L Sched";
     begin
+        Log.Reset();
+        Log.SetSeparator(';', true);
         Setup();
         Schedule.OpenEdit();
         Log.Take();
@@ -1282,6 +1270,8 @@ codeunit 94575 "LT R6806 Lookup Part Tests"
     var
         Schedule: TestPage "LT R6806 AB L Sched";
     begin
+        Log.Reset();
+        Log.SetSeparator(';', true);
         Setup();
         Schedule.OpenEdit();
         Log.Take();
@@ -1314,6 +1304,8 @@ codeunit 94575 "LT R6806 Lookup Part Tests"
     var
         Schedule: TestPage "LT R6806 AB L Sched";
     begin
+        Log.Reset();
+        Log.SetSeparator(';', true);
         Setup();
         Schedule.OpenEdit();
         Log.Take();
@@ -1348,6 +1340,8 @@ codeunit 94575 "LT R6806 Lookup Part Tests"
     var
         Schedule: TestPage "LT R6806 AB L Sched";
     begin
+        Log.Reset();
+        Log.SetSeparator(';', true);
         Setup();
         Schedule.OpenEdit();
         Log.Take();
@@ -1382,6 +1376,8 @@ codeunit 94575 "LT R6806 Lookup Part Tests"
     var
         Schedule: TestPage "LT R6806 AB L Sched";
     begin
+        Log.Reset();
+        Log.SetSeparator(';', true);
         Setup();
         Schedule.OpenEdit();
         Log.Take();
@@ -1416,6 +1412,8 @@ codeunit 94575 "LT R6806 Lookup Part Tests"
     var
         Schedule: TestPage "LT R6806 L AB Sched";
     begin
+        Log.Reset();
+        Log.SetSeparator(';', true);
         Setup();
         Schedule.OpenEdit();
         Log.Take();
@@ -1448,6 +1446,8 @@ codeunit 94575 "LT R6806 Lookup Part Tests"
     var
         Schedule: TestPage "LT R6806 AB L Card Sched";
     begin
+        Log.Reset();
+        Log.SetSeparator(';', true);
         Setup();
         Schedule.OpenEdit();
         Log.Take();
@@ -1484,6 +1484,8 @@ codeunit 94575 "LT R6806 Lookup Part Tests"
     var
         Schedule: TestPage "LT R6806 A L B Sched";
     begin
+        Log.Reset();
+        Log.SetSeparator(';', true);
         Setup();
         Schedule.OpenEdit();
         Log.Take();
@@ -1516,6 +1518,8 @@ codeunit 94575 "LT R6806 Lookup Part Tests"
     var
         Schedule: TestPage "LT R6806 ABC L Sched";
     begin
+        Log.Reset();
+        Log.SetSeparator(';', true);
         Setup();
         Schedule.OpenEdit();
         Log.Take();
@@ -1553,6 +1557,8 @@ codeunit 94575 "LT R6806 Lookup Part Tests"
         Setting: Record "LT Y15 Lookup Setting";
         Schedule: TestPage "LT R6806 Rep AB L Sched";
     begin
+        Log.Reset();
+        Log.SetSeparator(';', true);
         Setup();
         Schedule.OpenEdit();
         Schedule.ResourceNo.Lookup();
@@ -1582,6 +1588,8 @@ codeunit 94575 "LT R6806 Lookup Part Tests"
         Setting: Record "LT Y15 Lookup Setting";
         Schedule: TestPage "LT R6806 Rep AB L Card Sched";
     begin
+        Log.Reset();
+        Log.SetSeparator(';', true);
         Setup();
         Schedule.OpenEdit();
         Schedule.ResourceNo.Lookup();

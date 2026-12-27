@@ -5,21 +5,6 @@
 // Fixtures used: tables and helper of P105Fix.al; self-contained report 72265 and test codeunit 72266
 // Facts: Report.WordXmlPart on a variable (default, false, true) and with the report id; unknown id; only lengths and contains are observed
 
-report 72265 "LT P105 LytWxp Rep"
-{
-    ProcessingOnly = true;
-    UseRequestPage = false;
-
-    dataset
-    {
-        dataitem(Row; "LT P105 Row")
-        {
-            column(Id; Id) { }
-            column(Name; Name) { }
-        }
-    }
-}
-
 codeunit 72266 "LT P105 LytWxp Tests"
 {
     Subtype = Test;
@@ -32,7 +17,7 @@ codeunit 72266 "LT P105 LytWxp Tests"
     procedure P105_WordXmlPart_Instance_Extended()
     var
         Observer: Codeunit "Probe Observer";
-        Rpt: Report "LT P105 LytWxp Rep";
+        Rpt: Report "LT P105 LytDef Rep";
         Plain: Text;
         Ext: Text;
     begin
@@ -56,7 +41,7 @@ codeunit 72266 "LT P105 LytWxp Tests"
     procedure P105_WordXmlPart_Instance_Default_EqualsFalse()
     var
         Observer: Codeunit "Probe Observer";
-        Rpt: Report "LT P105 LytWxp Rep";
+        Rpt: Report "LT P105 LytDef Rep";
     begin
         Helper.Seed();
         Observer.Observe('default equals false', Format(Rpt.WordXmlPart() = Rpt.WordXmlPart(false)));
@@ -72,8 +57,8 @@ codeunit 72266 "LT P105 LytWxp Tests"
         Ext: Text;
     begin
         Helper.Seed();
-        Plain := Report.WordXmlPart(Report::"LT P105 LytWxp Rep");
-        Ext := Report.WordXmlPart(Report::"LT P105 LytWxp Rep", true);
+        Plain := Report.WordXmlPart(Report::"LT P105 LytDef Rep");
+        Ext := Report.WordXmlPart(Report::"LT P105 LytDef Rep", true);
         Observer.Observe('plain has text', Format(StrLen(Plain) > 0));
         Observer.Observe('ext has text', Format(StrLen(Ext) > 0));
         Observer.Observe('ext longer or equal', Format(StrLen(Ext) >= StrLen(Plain)));
@@ -87,7 +72,7 @@ codeunit 72266 "LT P105 LytWxp Tests"
     procedure P105_WordXmlPart_EmptyTable()
     var
         Observer: Codeunit "Probe Observer";
-        Rpt: Report "LT P105 LytWxp Rep";
+        Rpt: Report "LT P105 LytDef Rep";
         Xml: Text;
     begin
         Helper.SeedEmpty();

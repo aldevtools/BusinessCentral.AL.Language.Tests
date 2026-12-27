@@ -7,7 +7,7 @@
 //   false changes the shown value (source 5, derived 50) and ALSO runs the field's OnValidate; another field whose OnLookup sets Text := '7', Update(false), answers true runs
 //   its OnValidate with 7 and the shown values follow (picked 7, derived 70); the run then sees source 5, derived 70, picked 7;
 // - SetValue(21) on Source runs OnValidate, which sets Derived := 42 and calls Update(true): the handler reads derived 42 and the report runs with 21 / 42.
-// Fixtures used: self-contained table 69542, codeunit 69544 (log), report 69544, codeunit 69545 (tests)
+// Fixtures used: self-contained table 69542, codeunit 69544 (log), report 69544, codeunit 69545 (tests); SH Trace (codeunit 53001)
 // BC versions: 27.5
 
 table 69542 "PR Rp Row"
@@ -23,28 +23,6 @@ table 69542 "PR Rp Row"
     {
         key(PK; Id) { Clustered = true; }
     }
-}
-
-codeunit 69544 "PR Rp Log"
-{
-    SingleInstance = true;
-
-    var
-        Entries: Text;
-
-    procedure Add(Entry: Text)
-    begin
-        Entries += Entry + ';';
-    end;
-
-    procedure Take(): Text
-    var
-        Result: Text;
-    begin
-        Result := Entries;
-        Entries := '';
-        exit(Result);
-    end;
 }
 
 report 69544 "PR Rp Report"
@@ -71,7 +49,7 @@ report 69544 "PR Rp Report"
 
                     trigger OnValidate()
                     var
-                        Log: Codeunit "PR Rp Log";
+                        Log: Codeunit "SH Trace";
                     begin
                         Log.Add('Source.OnValidate=' + Format(SourceValue));
                         DerivedValue := SourceValue * 2;
@@ -80,7 +58,7 @@ report 69544 "PR Rp Report"
 
                     trigger OnLookup(var Text: Text): Boolean
                     var
-                        Log: Codeunit "PR Rp Log";
+                        Log: Codeunit "SH Trace";
                     begin
                         Log.Add('Source.OnLookup text=[' + Text + ']');
                         SourceValue := 5;
@@ -99,7 +77,7 @@ report 69544 "PR Rp Report"
 
                     trigger OnLookup(var Text: Text): Boolean
                     var
-                        Log: Codeunit "PR Rp Log";
+                        Log: Codeunit "SH Trace";
                     begin
                         Log.Add('Picked.OnLookup');
                         Text := '7';
@@ -110,7 +88,7 @@ report 69544 "PR Rp Report"
 
                     trigger OnValidate()
                     var
-                        Log: Codeunit "PR Rp Log";
+                        Log: Codeunit "SH Trace";
                     begin
                         Log.Add('Picked.OnValidate=' + Format(PickedValue));
                     end;
@@ -120,7 +98,7 @@ report 69544 "PR Rp Report"
 
         trigger OnOpenPage()
         var
-            Log: Codeunit "PR Rp Log";
+            Log: Codeunit "SH Trace";
         begin
             Log.Add('OnOpenPage');
         end;
@@ -133,7 +111,7 @@ report 69544 "PR Rp Report"
 
     trigger OnPreReport()
     var
-        Log: Codeunit "PR Rp Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('OnPreReport source=' + Format(SourceValue) + ' derived=' + Format(DerivedValue) + ' picked=' + Format(PickedValue));
     end;
@@ -148,10 +126,11 @@ codeunit 69545 "PR Rp Probe"
     [HandlerFunctions('LookupHandler')]
     procedure RequestPage_OnLookup_UpdateFalse_ReturnsFalseAndTrue()
     var
-        Log: Codeunit "PR Rp Log";
+        Log: Codeunit "SH Trace";
         Rpt: Report "PR Rp Report";
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         Log.Take();
         Commit();
         Rpt.Run();
@@ -163,7 +142,7 @@ codeunit 69545 "PR Rp Probe"
     [RequestPageHandler]
     procedure LookupHandler(var RP: TestRequestPage "PR Rp Report")
     var
-        Log: Codeunit "PR Rp Log";
+        Log: Codeunit "SH Trace";
     begin
         RP.Source.Lookup();
         Log.Add('after source lookup source=' + RP.Source.Value() + ' derived=' + RP.Derived.Value());
@@ -176,10 +155,11 @@ codeunit 69545 "PR Rp Probe"
     [HandlerFunctions('ValidateHandler')]
     procedure RequestPage_OnValidate_UpdateTrue()
     var
-        Log: Codeunit "PR Rp Log";
+        Log: Codeunit "SH Trace";
         Rpt: Report "PR Rp Report";
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         Log.Take();
         Commit();
         Rpt.Run();
@@ -191,7 +171,7 @@ codeunit 69545 "PR Rp Probe"
     [RequestPageHandler]
     procedure ValidateHandler(var RP: TestRequestPage "PR Rp Report")
     var
-        Log: Codeunit "PR Rp Log";
+        Log: Codeunit "SH Trace";
     begin
         RP.Source.SetValue(21);
         Log.Add('after setvalue source=' + RP.Source.Value() + ' derived=' + RP.Derived.Value());

@@ -1,22 +1,10 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/sessioninformation/sessioninformation-callstack-method
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160); table 73288, SingleInstance log 73289 (used only by test codeunit 73291), xmlport 73290
+// Fixtures used: Probe Observer (codeunit 69160); table 90397, SingleInstance log 73289 (used only by test codeunit 73291), xmlport 73290
 // Probe: written against a local BC 29.0.54011.55816 service tier; every literal asserted below is what that tier produced. Other BC versions are checked by the corpus CI matrix.
 // Facts: SessionInformation.Callstack read from an xmlport that is exported to an OutStream: OnPreXmlPort, OnPostXmlPort, the OnPreXmlItem and OnAfterGetRecord triggers of a table element,
 // the OnBeforePassVariable trigger of a text element, and a local and a global procedure of the xmlport. The entries are the frames above the test runner, innermost first.
 // BC versions: 29 (27 and 28 by CI)
-
-table 73288 "LT P129 CS XRow"
-{
-    DataClassification = SystemMetadata;
-
-    fields
-    {
-        field(1; Id; Integer) { }
-    }
-
-    keys { key(PK; Id) { Clustered = true; } }
-}
 
 codeunit 73289 "LT P129 CS Log4"
 {
@@ -62,7 +50,7 @@ xmlport 73290 "LT P129 CS Xml"
     {
         textelement(Root)
         {
-            tableelement(XRow; "LT P129 CS XRow")
+            tableelement(XRow; "LT UJ Bg Row")
             {
                 fieldelement(Id; XRow.Id) { }
 
@@ -125,7 +113,7 @@ codeunit 73291 "LT P129 CS XmlPort"
     procedure P129_Callstack_XmlPortTriggersAndProcedures()
     var
         Observer: Codeunit "Probe Observer";
-        Row: Record "LT P129 CS XRow";
+        Row: Record "LT UJ Bg Row";
         TempBlob: Codeunit "Temp Blob";
         Out: OutStream;
         Entries: List of [Text];

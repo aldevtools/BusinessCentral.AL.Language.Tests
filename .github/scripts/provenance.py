@@ -210,6 +210,9 @@ def leg_files(version_dir):
 def manifest(versions, jobs, run, attempt, commit, event, root):
     errors = []
     expected = {junit_name(j['test_app_dirs'][0]): j['test_app_dirs'][0] for j in jobs}
+    # A side app runs against a slim al-language in every run, a full master run too (CONTRIBUTING.md, "Side apps"), so its
+    # stamp is `partial`, or `full` when its slim run failed and the full app ran. A leg of any other job must be `full`.
+    side = {junit_name(j['test_app_dirs'][0]) for j in jobs if j.get('slim_side')}
     out = {'schema': SCHEMA, 'run_id': int(run), 'run_attempt': int(attempt), 'commit': commit, 'event': event,
            'base_run': None, 'base_commit': None,
            'created': datetime.datetime.now(datetime.timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ'), 'versions': {}}
@@ -224,9 +227,10 @@ def manifest(versions, jobs, run, attempt, commit, event, root):
             for s in ET.parse(path).getroot().findall('testsuite'):
                 p = provenance(s)
                 if (p.get('source_run') != str(run) or p.get('source_commit') != commit or p.get('bc_build') != build
-                        or p.get('app') != 'full'):
+                        or p.get('app') not in (('full', 'partial') if name in side else ('full',))):
                     errors.append('BC %s, %s, %s: provenance %s, expected source_run %s, source_commit %s, bc_build %s, '
-                                  'app full' % (v, name, s.get('name'), p or 'missing', run, commit, build))
+                                  'app %s' % (v, name, s.get('name'), p or 'missing', run, commit, build,
+                                              'full or partial (side app)' if name in side else 'full'))
                     continue
                 fresh += 1
             if not fresh:

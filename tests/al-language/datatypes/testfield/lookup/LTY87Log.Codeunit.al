@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/testfield/testfield-lookup-method
 // Scope: in-scope
-// Fixtures used: Probe Observer (69160); tables and pages of LT Y15 Lookup (91710 - 91712, 91713); own objects 94630 - 94645 (writer Y87)
+// Fixtures used: Probe Observer (69160); tables and pages of LT Y15 Lookup (91710 - 91712, 91713); own objects 94630 - 94645 (writer Y87); SH Trace (codeunit 53001)
 // Probe (writer Y87, from the runtime lane rt-6806): TestField.Lookup on a host with MORE parts than pages/lt-y15/Y15LookupThreeFieldLink.al
 //   (two parts) pins. The host is a List over resources with a header field ResourceNo (OnLookup runs the resource list, OnValidate modifies
 //   the setting and calls CurrPage.Update(false)), row triggers and function controls, one ListPart linked on No., Group Code and Region Code
@@ -11,30 +11,6 @@
 //   control) and the resource number, for example hrR1. Per host: every control read after the lookup (in layout order and in reverse order),
 //   a move of a part (Next) as the first access after the lookup, a Next of the host and then a Previous.
 // BC versions: 27, 28, 29
-
-codeunit 94630 "LT Y87 Log"
-{
-    SingleInstance = true;
-
-    procedure Add(Entry: Text)
-    begin
-        if Entries <> '' then
-            Entries += ';';
-        Entries += Entry;
-    end;
-
-    procedure Take(): Text
-    var
-        Result: Text;
-    begin
-        Result := Entries;
-        Entries := '';
-        exit(Result);
-    end;
-
-    var
-        Entries: Text;
-}
 
 page 94631 "LT Y87 Part L"
 {
@@ -85,7 +61,7 @@ page 94631 "LT Y87 Part L"
 
     var
         Current: Code[20];
-        Log: Codeunit "LT Y87 Log";
+        Log: Codeunit "SH Trace";
 }
 
 page 94632 "LT Y87 Part A"
@@ -137,7 +113,7 @@ page 94632 "LT Y87 Part A"
 
     var
         Current: Code[20];
-        Log: Codeunit "LT Y87 Log";
+        Log: Codeunit "SH Trace";
 }
 
 page 94633 "LT Y87 Part B"
@@ -189,7 +165,7 @@ page 94633 "LT Y87 Part B"
 
     var
         Current: Code[20];
-        Log: Codeunit "LT Y87 Log";
+        Log: Codeunit "SH Trace";
 }
 
 page 94634 "LT Y87 Part C"
@@ -241,7 +217,7 @@ page 94634 "LT Y87 Part C"
 
     var
         Current: Code[20];
-        Log: Codeunit "LT Y87 Log";
+        Log: Codeunit "SH Trace";
 }
 
 page 94635 "LT Y87 Part D"
@@ -293,7 +269,7 @@ page 94635 "LT Y87 Part D"
 
     var
         Current: Code[20];
-        Log: Codeunit "LT Y87 Log";
+        Log: Codeunit "SH Trace";
 }
 
 page 94636 "LT Y87 Part E"
@@ -345,7 +321,7 @@ page 94636 "LT Y87 Part E"
 
     var
         Current: Code[20];
-        Log: Codeunit "LT Y87 Log";
+        Log: Codeunit "SH Trace";
 }
 
 page 94637 "LT Y87 Part K"
@@ -393,7 +369,7 @@ page 94637 "LT Y87 Part K"
 
     var
         Current: Code[20];
-        Log: Codeunit "LT Y87 Log";
+        Log: Codeunit "SH Trace";
 }
 
 page 94638 "LT Y87 Part M"
@@ -441,7 +417,7 @@ page 94638 "LT Y87 Part M"
 
     var
         Current: Code[20];
-        Log: Codeunit "LT Y87 Log";
+        Log: Codeunit "SH Trace";
 }
 
 page 94639 "LT Y87 Host ABCDL"
@@ -540,7 +516,7 @@ page 94639 "LT Y87 Host ABCDL"
     var
         CurrentNo: Code[20];
         Setting: Record "LT Y15 Lookup Setting";
-        Log: Codeunit "LT Y87 Log";
+        Log: Codeunit "SH Trace";
 }
 
 page 94640 "LT Y87 Host ABCDEL"
@@ -643,7 +619,7 @@ page 94640 "LT Y87 Host ABCDEL"
     var
         CurrentNo: Code[20];
         Setting: Record "LT Y15 Lookup Setting";
-        Log: Codeunit "LT Y87 Log";
+        Log: Codeunit "SH Trace";
 }
 
 page 94641 "LT Y87 Host ALBC"
@@ -738,7 +714,7 @@ page 94641 "LT Y87 Host ALBC"
     var
         CurrentNo: Code[20];
         Setting: Record "LT Y15 Lookup Setting";
-        Log: Codeunit "LT Y87 Log";
+        Log: Codeunit "SH Trace";
 }
 
 page 94642 "LT Y87 Host ABLC"
@@ -833,7 +809,7 @@ page 94642 "LT Y87 Host ABLC"
     var
         CurrentNo: Code[20];
         Setting: Record "LT Y15 Lookup Setting";
-        Log: Codeunit "LT Y87 Log";
+        Log: Codeunit "SH Trace";
 }
 
 page 94643 "LT Y87 Host ABLKM"
@@ -937,7 +913,7 @@ page 94643 "LT Y87 Host ABLKM"
     var
         CurrentNo: Code[20];
         Setting: Record "LT Y15 Lookup Setting";
-        Log: Codeunit "LT Y87 Log";
+        Log: Codeunit "SH Trace";
 }
 
 page 94644 "LT Y87 Host LKM"
@@ -1033,7 +1009,7 @@ page 94644 "LT Y87 Host LKM"
     var
         CurrentNo: Code[20];
         Setting: Record "LT Y15 Lookup Setting";
-        Log: Codeunit "LT Y87 Log";
+        Log: Codeunit "SH Trace";
 }
 
 codeunit 94645 "LT Y87 Lookup Part Tests"
@@ -1043,7 +1019,7 @@ codeunit 94645 "LT Y87 Lookup Part Tests"
 
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "LT Y87 Log";
+        Log: Codeunit "SH Trace";
 
 
     [Test]
@@ -1053,6 +1029,8 @@ codeunit 94645 "LT Y87 Lookup Part Tests"
         Setting: Record "LT Y15 Lookup Setting";
         Schedule: TestPage "LT Y87 Host ABCDL";
     begin
+        Log.Reset();
+        Log.SetSeparator(';', true);
         Setup();
         Schedule.OpenEdit();
         Observer.Observe('open log', Log.Take());
@@ -1116,6 +1094,8 @@ codeunit 94645 "LT Y87 Lookup Part Tests"
         Setting: Record "LT Y15 Lookup Setting";
         Schedule: TestPage "LT Y87 Host ABCDL";
     begin
+        Log.Reset();
+        Log.SetSeparator(';', true);
         Setup();
         Schedule.OpenEdit();
         Observer.Observe('open log', Log.Take());
@@ -1169,6 +1149,8 @@ codeunit 94645 "LT Y87 Lookup Part Tests"
         Setting: Record "LT Y15 Lookup Setting";
         Schedule: TestPage "LT Y87 Host ABCDL";
     begin
+        Log.Reset();
+        Log.SetSeparator(';', true);
         Setup();
         Schedule.OpenEdit();
         Observer.Observe('open log', Log.Take());
@@ -1222,6 +1204,8 @@ codeunit 94645 "LT Y87 Lookup Part Tests"
         Setting: Record "LT Y15 Lookup Setting";
         Schedule: TestPage "LT Y87 Host ABCDL";
     begin
+        Log.Reset();
+        Log.SetSeparator(';', true);
         Setup();
         Schedule.OpenEdit();
         Observer.Observe('open log', Log.Take());
@@ -1275,6 +1259,8 @@ codeunit 94645 "LT Y87 Lookup Part Tests"
         Setting: Record "LT Y15 Lookup Setting";
         Schedule: TestPage "LT Y87 Host ABCDL";
     begin
+        Log.Reset();
+        Log.SetSeparator(';', true);
         Setup();
         Schedule.OpenEdit();
         Observer.Observe('open log', Log.Take());
@@ -1320,6 +1306,8 @@ codeunit 94645 "LT Y87 Lookup Part Tests"
         Setting: Record "LT Y15 Lookup Setting";
         Schedule: TestPage "LT Y87 Host ABCDEL";
     begin
+        Log.Reset();
+        Log.SetSeparator(';', true);
         Setup();
         Schedule.OpenEdit();
         Observer.Observe('open log', Log.Take());
@@ -1387,6 +1375,8 @@ codeunit 94645 "LT Y87 Lookup Part Tests"
         Setting: Record "LT Y15 Lookup Setting";
         Schedule: TestPage "LT Y87 Host ABCDEL";
     begin
+        Log.Reset();
+        Log.SetSeparator(';', true);
         Setup();
         Schedule.OpenEdit();
         Observer.Observe('open log', Log.Take());
@@ -1444,6 +1434,8 @@ codeunit 94645 "LT Y87 Lookup Part Tests"
         Setting: Record "LT Y15 Lookup Setting";
         Schedule: TestPage "LT Y87 Host ABCDEL";
     begin
+        Log.Reset();
+        Log.SetSeparator(';', true);
         Setup();
         Schedule.OpenEdit();
         Observer.Observe('open log', Log.Take());
@@ -1501,6 +1493,8 @@ codeunit 94645 "LT Y87 Lookup Part Tests"
         Setting: Record "LT Y15 Lookup Setting";
         Schedule: TestPage "LT Y87 Host ABCDEL";
     begin
+        Log.Reset();
+        Log.SetSeparator(';', true);
         Setup();
         Schedule.OpenEdit();
         Observer.Observe('open log', Log.Take());
@@ -1558,6 +1552,8 @@ codeunit 94645 "LT Y87 Lookup Part Tests"
         Setting: Record "LT Y15 Lookup Setting";
         Schedule: TestPage "LT Y87 Host ABCDEL";
     begin
+        Log.Reset();
+        Log.SetSeparator(';', true);
         Setup();
         Schedule.OpenEdit();
         Observer.Observe('open log', Log.Take());
@@ -1605,6 +1601,8 @@ codeunit 94645 "LT Y87 Lookup Part Tests"
         Setting: Record "LT Y15 Lookup Setting";
         Schedule: TestPage "LT Y87 Host ALBC";
     begin
+        Log.Reset();
+        Log.SetSeparator(';', true);
         Setup();
         Schedule.OpenEdit();
         Observer.Observe('open log', Log.Take());
@@ -1664,6 +1662,8 @@ codeunit 94645 "LT Y87 Lookup Part Tests"
         Setting: Record "LT Y15 Lookup Setting";
         Schedule: TestPage "LT Y87 Host ALBC";
     begin
+        Log.Reset();
+        Log.SetSeparator(';', true);
         Setup();
         Schedule.OpenEdit();
         Observer.Observe('open log', Log.Take());
@@ -1713,6 +1713,8 @@ codeunit 94645 "LT Y87 Lookup Part Tests"
         Setting: Record "LT Y15 Lookup Setting";
         Schedule: TestPage "LT Y87 Host ALBC";
     begin
+        Log.Reset();
+        Log.SetSeparator(';', true);
         Setup();
         Schedule.OpenEdit();
         Observer.Observe('open log', Log.Take());
@@ -1762,6 +1764,8 @@ codeunit 94645 "LT Y87 Lookup Part Tests"
         Setting: Record "LT Y15 Lookup Setting";
         Schedule: TestPage "LT Y87 Host ALBC";
     begin
+        Log.Reset();
+        Log.SetSeparator(';', true);
         Setup();
         Schedule.OpenEdit();
         Observer.Observe('open log', Log.Take());
@@ -1811,6 +1815,8 @@ codeunit 94645 "LT Y87 Lookup Part Tests"
         Setting: Record "LT Y15 Lookup Setting";
         Schedule: TestPage "LT Y87 Host ALBC";
     begin
+        Log.Reset();
+        Log.SetSeparator(';', true);
         Setup();
         Schedule.OpenEdit();
         Observer.Observe('open log', Log.Take());
@@ -1860,6 +1866,8 @@ codeunit 94645 "LT Y87 Lookup Part Tests"
         Setting: Record "LT Y15 Lookup Setting";
         Schedule: TestPage "LT Y87 Host ALBC";
     begin
+        Log.Reset();
+        Log.SetSeparator(';', true);
         Setup();
         Schedule.OpenEdit();
         Observer.Observe('open log', Log.Take());
@@ -1905,6 +1913,8 @@ codeunit 94645 "LT Y87 Lookup Part Tests"
         Setting: Record "LT Y15 Lookup Setting";
         Schedule: TestPage "LT Y87 Host ABLC";
     begin
+        Log.Reset();
+        Log.SetSeparator(';', true);
         Setup();
         Schedule.OpenEdit();
         Observer.Observe('open log', Log.Take());
@@ -1964,6 +1974,8 @@ codeunit 94645 "LT Y87 Lookup Part Tests"
         Setting: Record "LT Y15 Lookup Setting";
         Schedule: TestPage "LT Y87 Host ABLC";
     begin
+        Log.Reset();
+        Log.SetSeparator(';', true);
         Setup();
         Schedule.OpenEdit();
         Observer.Observe('open log', Log.Take());
@@ -2013,6 +2025,8 @@ codeunit 94645 "LT Y87 Lookup Part Tests"
         Setting: Record "LT Y15 Lookup Setting";
         Schedule: TestPage "LT Y87 Host ABLC";
     begin
+        Log.Reset();
+        Log.SetSeparator(';', true);
         Setup();
         Schedule.OpenEdit();
         Observer.Observe('open log', Log.Take());
@@ -2062,6 +2076,8 @@ codeunit 94645 "LT Y87 Lookup Part Tests"
         Setting: Record "LT Y15 Lookup Setting";
         Schedule: TestPage "LT Y87 Host ABLC";
     begin
+        Log.Reset();
+        Log.SetSeparator(';', true);
         Setup();
         Schedule.OpenEdit();
         Observer.Observe('open log', Log.Take());
@@ -2111,6 +2127,8 @@ codeunit 94645 "LT Y87 Lookup Part Tests"
         Setting: Record "LT Y15 Lookup Setting";
         Schedule: TestPage "LT Y87 Host ABLC";
     begin
+        Log.Reset();
+        Log.SetSeparator(';', true);
         Setup();
         Schedule.OpenEdit();
         Observer.Observe('open log', Log.Take());
@@ -2160,6 +2178,8 @@ codeunit 94645 "LT Y87 Lookup Part Tests"
         Setting: Record "LT Y15 Lookup Setting";
         Schedule: TestPage "LT Y87 Host ABLC";
     begin
+        Log.Reset();
+        Log.SetSeparator(';', true);
         Setup();
         Schedule.OpenEdit();
         Observer.Observe('open log', Log.Take());
@@ -2205,6 +2225,8 @@ codeunit 94645 "LT Y87 Lookup Part Tests"
         Setting: Record "LT Y15 Lookup Setting";
         Schedule: TestPage "LT Y87 Host ABLKM";
     begin
+        Log.Reset();
+        Log.SetSeparator(';', true);
         Setup();
         Schedule.OpenEdit();
         Observer.Observe('open log', Log.Take());
@@ -2268,6 +2290,8 @@ codeunit 94645 "LT Y87 Lookup Part Tests"
         Setting: Record "LT Y15 Lookup Setting";
         Schedule: TestPage "LT Y87 Host ABLKM";
     begin
+        Log.Reset();
+        Log.SetSeparator(';', true);
         Setup();
         Schedule.OpenEdit();
         Observer.Observe('open log', Log.Take());
@@ -2321,6 +2345,8 @@ codeunit 94645 "LT Y87 Lookup Part Tests"
         Setting: Record "LT Y15 Lookup Setting";
         Schedule: TestPage "LT Y87 Host ABLKM";
     begin
+        Log.Reset();
+        Log.SetSeparator(';', true);
         Setup();
         Schedule.OpenEdit();
         Observer.Observe('open log', Log.Take());
@@ -2374,6 +2400,8 @@ codeunit 94645 "LT Y87 Lookup Part Tests"
         Setting: Record "LT Y15 Lookup Setting";
         Schedule: TestPage "LT Y87 Host ABLKM";
     begin
+        Log.Reset();
+        Log.SetSeparator(';', true);
         Setup();
         Schedule.OpenEdit();
         Observer.Observe('open log', Log.Take());
@@ -2427,6 +2455,8 @@ codeunit 94645 "LT Y87 Lookup Part Tests"
         Setting: Record "LT Y15 Lookup Setting";
         Schedule: TestPage "LT Y87 Host ABLKM";
     begin
+        Log.Reset();
+        Log.SetSeparator(';', true);
         Setup();
         Schedule.OpenEdit();
         Observer.Observe('open log', Log.Take());
@@ -2480,6 +2510,8 @@ codeunit 94645 "LT Y87 Lookup Part Tests"
         Setting: Record "LT Y15 Lookup Setting";
         Schedule: TestPage "LT Y87 Host ABLKM";
     begin
+        Log.Reset();
+        Log.SetSeparator(';', true);
         Setup();
         Schedule.OpenEdit();
         Observer.Observe('open log', Log.Take());
@@ -2525,6 +2557,8 @@ codeunit 94645 "LT Y87 Lookup Part Tests"
         Setting: Record "LT Y15 Lookup Setting";
         Schedule: TestPage "LT Y87 Host LKM";
     begin
+        Log.Reset();
+        Log.SetSeparator(';', true);
         Setup();
         Schedule.OpenEdit();
         Observer.Observe('open log', Log.Take());
@@ -2580,6 +2614,8 @@ codeunit 94645 "LT Y87 Lookup Part Tests"
         Setting: Record "LT Y15 Lookup Setting";
         Schedule: TestPage "LT Y87 Host LKM";
     begin
+        Log.Reset();
+        Log.SetSeparator(';', true);
         Setup();
         Schedule.OpenEdit();
         Observer.Observe('open log', Log.Take());
@@ -2625,6 +2661,8 @@ codeunit 94645 "LT Y87 Lookup Part Tests"
         Setting: Record "LT Y15 Lookup Setting";
         Schedule: TestPage "LT Y87 Host LKM";
     begin
+        Log.Reset();
+        Log.SetSeparator(';', true);
         Setup();
         Schedule.OpenEdit();
         Observer.Observe('open log', Log.Take());
@@ -2670,6 +2708,8 @@ codeunit 94645 "LT Y87 Lookup Part Tests"
         Setting: Record "LT Y15 Lookup Setting";
         Schedule: TestPage "LT Y87 Host LKM";
     begin
+        Log.Reset();
+        Log.SetSeparator(';', true);
         Setup();
         Schedule.OpenEdit();
         Observer.Observe('open log', Log.Take());
@@ -2715,6 +2755,8 @@ codeunit 94645 "LT Y87 Lookup Part Tests"
         Setting: Record "LT Y15 Lookup Setting";
         Schedule: TestPage "LT Y87 Host LKM";
     begin
+        Log.Reset();
+        Log.SetSeparator(';', true);
         Setup();
         Schedule.OpenEdit();
         Observer.Observe('open log', Log.Take());

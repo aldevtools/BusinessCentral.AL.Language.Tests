@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/report/report-saveas-method
 // Scope: in-scope
-// Fixtures used: shared Assert (60021); self-contained enum 68370, table 68371, reports 68372..68374,
+// Fixtures used: shared Assert (60021); self-contained enum 74857, table 68371, reports 68372..68374,; SH Trace (codeunit 53001)
 //                codeunits 68375 (log) and 68376 (tests); Base Application table "Company Information"
 // Probe: written against a real BC 27.5 service tier on Linux (en-US); every literal below is what that
 // tier produced. Other BC versions were not measured.
@@ -21,14 +21,6 @@
 //    "Dialog", the data item stops at the first error, no bytes.
 // BC versions: 27.5
 
-enum 68370 "Probe Col Enum"
-{
-    Extensible = true;
-
-    value(0; Zero) { Caption = 'Zero cap'; }
-    value(1; One) { Caption = 'One cap'; }
-}
-
 table 68371 "Probe Col Table"
 {
     DataClassification = SystemMetadata;
@@ -48,7 +40,7 @@ table 68371 "Probe Col Table"
             OptionMembers = Alpha,Beta,Gamma;
             OptionCaption = 'Alpha cap,Beta cap,Gamma cap';
         }
-        field(10; En; Enum "Probe Col Enum") { }
+        field(10; En; Enum "LT TFE Named") { }
         field(11; Big; BigInteger) { }
         field(12; Dur; Duration) { }
         field(13; Gd; Guid) { }
@@ -125,7 +117,7 @@ report 68373 "Probe Col Processing Only"
     }
 
     var
-        ColLog: Codeunit "Probe Col Log";
+        ColLog: Codeunit "SH Trace";
 
     trigger OnPostReport()
     begin
@@ -163,29 +155,7 @@ report 68374 "Probe Col Error Report"
     }
 
     var
-        ColLog: Codeunit "Probe Col Log";
-}
-
-codeunit 68375 "Probe Col Log"
-{
-    SingleInstance = true;
-
-    var
-        Log: Text;
-
-    procedure Add(Entry: Text)
-    begin
-        Log += Entry + ';';
-    end;
-
-    procedure Take(): Text
-    var
-        Result: Text;
-    begin
-        Result := Log;
-        Log := '';
-        exit(Result);
-    end;
+        ColLog: Codeunit "SH Trace";
 }
 
 codeunit 68376 "Probe Col SaveAs"
@@ -195,7 +165,7 @@ codeunit 68376 "Probe Col SaveAs"
 
     var
         Assert: Codeunit Assert;
-        ColLog: Codeunit "Probe Col Log";
+        ColLog: Codeunit "SH Trace";
 
     local procedure Seed()
     var
@@ -281,6 +251,7 @@ codeunit 68376 "Probe Col SaveAs"
         Block: Text;
         Nnbsp: Text[1];
     begin
+        ColLog.Reset();
         Seed();
         // The en-US time format of this tier puts a narrow no-break space (U+202F) before AM/PM.
         Nnbsp[1] := 32; // a plain space: the Windows tier writes no narrow no-break space before AM/PM
@@ -321,6 +292,7 @@ codeunit 68376 "Probe Col SaveAs"
         Saved: Boolean;
         Text: Text;
     begin
+        ColLog.Reset();
         Seed();
 
         Text := DatasetText(Report::"Probe Col Types Report", Saved);
@@ -339,6 +311,7 @@ codeunit 68376 "Probe Col SaveAs"
         Existed: Boolean;
         Text: Text;
     begin
+        ColLog.Reset();
         Seed();
         Existed := CompanyInfo.Get();
         if Existed then
@@ -371,6 +344,7 @@ codeunit 68376 "Probe Col SaveAs"
         Saved: Boolean;
         Text: Text;
     begin
+        ColLog.Reset();
         Seed();
 
         Text := DatasetText(Report::"Probe Col Processing Only", Saved);
@@ -388,6 +362,7 @@ codeunit 68376 "Probe Col SaveAs"
         Saved: Boolean;
         Text: Text;
     begin
+        ColLog.Reset();
         Seed();
 
         Text := DatasetText(Report::"Probe Col Error Report", Saved);

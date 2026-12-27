@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-report-object
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160), Temp Blob (System Application); objects of AqFixtures.al; test codeunits 79750-79753
+// Fixtures used: Probe Observer (codeunit 69160), Temp Blob (System Application); objects of AqFixtures.al; test codeunits 79750-79753; SH Trace 2 (codeunit 53002); SH Trace 3 (codeunit 53003)
 // Probe: observed values; every literal asserted below is what the BC tiers of the corpus matrix produced (corpus issue 646).
 // Facts: CurrReport.Language out of range (item 11), the data item systemId of two SaveAs runs (12), RequestOptionsPage.Caption set in
 // OnOpenPage (13), SaveValues on a report extension request page (14), stored filter against SetTableView and a record passed to
@@ -303,7 +303,7 @@ codeunit 79751 "LT AQ Req Page Tests"
     TestPermissions = Disabled;
 
     var
-        Log: Codeunit "LT AQ Log Req Page";
+        Log: Codeunit "SH Trace 3";
         SeenCaption: Text;
         SeenValues: Text;
         ActionResults: Text;
@@ -315,6 +315,7 @@ codeunit 79751 "LT AQ Req Page Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset(0);
         SeenCaption := '';
         Report.Run(Report::"LT AQ Caption");
         Observer.Observe('caption', SeenCaption);
@@ -336,6 +337,7 @@ codeunit 79751 "LT AQ Req Page Tests"
         Observer: Codeunit "Probe Observer";
         Params: Text;
     begin
+        Log.Reset(0);
         Log.SetMode(0);
         Log.Take();
         ActionResults := '';
@@ -364,6 +366,7 @@ codeunit 79751 "LT AQ Req Page Tests"
         Observer: Codeunit "Probe Observer";
         Params: Text;
     begin
+        Log.Reset(0);
         Log.SetMode(1);
         Log.Take();
         Params := Report.RunRequestPage(Report::"LT AQ Req Page");
@@ -387,6 +390,7 @@ codeunit 79751 "LT AQ Req Page Tests"
         Observer: Codeunit "Probe Observer";
         Params: Text;
     begin
+        Log.Reset(0);
         Log.SetMode(0);
         Log.Take();
         Params := Report.RunRequestPage(Report::"LT AQ Req Page");
@@ -430,6 +434,7 @@ codeunit 79751 "LT AQ Req Page Tests"
         Params: Text;
         Row: Record "LT AQ Row";
     begin
+        Log.Reset(0);
         Row.DeleteAll();
         Commit();
         Row.Code := 'P1';
@@ -449,6 +454,7 @@ codeunit 79751 "LT AQ Req Page Tests"
         Observer: Codeunit "Probe Observer";
         Row: Record "LT AQ Row";
     begin
+        Log.Reset(0);
         Observer.Observe('count', Format(Row.Count()));
         Observer.Expect('count', '0');
         Observer.Verify();
@@ -516,7 +522,7 @@ codeunit 79753 "LT AQ Filter Tests"
     TestPermissions = Disabled;
 
     var
-        Log: Codeunit "LT AQ Log Filter";
+        Log: Codeunit "SH Trace 2";
         SeenFilter: Text;
 
     local procedure Seed()
@@ -542,6 +548,7 @@ codeunit 79753 "LT AQ Filter Tests"
         WithView: Report "LT AQ Saved Filter";
         Plain: Report "LT AQ Saved Filter";
     begin
+        Log.Reset(0);
         Seed();
         Log.SetMode(1);
         Stored.RunModal();
@@ -583,6 +590,7 @@ codeunit 79753 "LT AQ Filter Tests"
         Observer: Codeunit "Probe Observer";
         Rep: Report "LT AQ Proc Filter";
     begin
+        Log.Reset(0);
         Seed();
         SeenFilter := '';
         Rep.SetCallerFilter('B*');

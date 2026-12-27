@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/record/record-deleteall-method
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160); own tables 90660 to 90663, table extension 90664, SingleInstance log codeunit 90665
+// Fixtures used: Probe Observer (codeunit 69160); own tables 90660 to 90663, table extension 90664, SingleInstance log codeunit 90665; SH Trace (codeunit 53001)
 //   (used only by test codeunit 90667), static subscriber codeunit 90666 (table events and "Global Triggers" events of the own tables only).
 // local object: the OnDelete triggers, the table extension delete triggers and the subscribers log the order of the row code of DeleteAll;
 //   that order is what is under test.
@@ -21,6 +21,7 @@
 //   - DeleteAll(false) runs no table or table extension trigger (DeleteAll() neither, measured on the OnDelete-only table), but runs OnBeforeDeleteEvent,
 //     OnDatabaseDelete and OnAfterDeleteEvent per row (RunTrigger = No), in the same sort order.
 //   - OnGlobalDelete (trigger mask 4) is not raised by DeleteAll, nor by a single Delete.
+// The tests RowCodeReads_* at the end (row code that reads tables): their objects, area and facts are in DeleteAllRowCodeReads.al.
 // Every test records what BC produced with Observer.Expect and ends in Verify().
 // BC versions: 27, 28, 29
 
@@ -43,7 +44,7 @@ table 90660 "DRO Row"
 
     trigger OnDelete()
     var
-        Log: Codeunit "DRO Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('T' + Format(Id));
     end;
@@ -104,7 +105,7 @@ table 90663 "DRO All Row"
 
     trigger OnDelete()
     var
-        Log: Codeunit "DRO Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('T' + Format(Id));
     end;
@@ -114,51 +115,30 @@ tableextension 90664 "DRO All Row Ext" extends "DRO All Row"
 {
     trigger OnBeforeDelete()
     var
-        Log: Codeunit "DRO Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('xB' + Format(Id));
     end;
 
     trigger OnDelete()
     var
-        Log: Codeunit "DRO Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('xT' + Format(Id));
     end;
 
     trigger OnAfterDelete()
     var
-        Log: Codeunit "DRO Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('xA' + Format(Id));
-    end;
-}
-
-codeunit 90665 "DRO Log"
-{
-    SingleInstance = true;
-
-    var
-        Seen: Text;
-
-    procedure Add(Entry: Text)
-    begin
-        if Seen <> '' then
-            Seen += ',';
-        Seen += Entry;
-    end;
-
-    procedure Take() Result: Text
-    begin
-        Result := Seen;
-        Seen := '';
     end;
 }
 
 codeunit 90666 "DRO Subs"
 {
     var
-        Log: Codeunit "DRO Log";
+        Log: Codeunit "SH Trace";
 
     [EventSubscriber(ObjectType::Table, Database::"DRO Ev Row", 'OnBeforeDeleteEvent', '', false, false)]
     local procedure EvBefore(var Rec: Record "DRO Ev Row"; RunTrigger: Boolean)
@@ -219,7 +199,7 @@ codeunit 90667 "DRO Probe"
     TestPermissions = Disabled;
 
     var
-        Log: Codeunit "DRO Log";
+        Log: Codeunit "SH Trace";
 
     // Rows 1..Rows; with five rows Grp is 2,1,2,1,3 (ties on Grp, so the primary key decides inside a Grp value).
     local procedure Seed(TableNo: Integer; Rows: Integer)
@@ -272,6 +252,8 @@ codeunit 90667 "DRO Probe"
         Row: Record "DRO Row";
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
+        Log.SetSeparator(',', true);
         Seed(Database::"DRO Row", 3);
         Row.Ascending(false);
         Row.DeleteAll(true);
@@ -315,6 +297,8 @@ codeunit 90667 "DRO Probe"
         Row: Record "DRO Row";
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
+        Log.SetSeparator(',', true);
         Seed(Database::"DRO Row", 5);
         Row.SetCurrentKey(Grp);
         Row.DeleteAll(true);
@@ -360,6 +344,8 @@ codeunit 90667 "DRO Probe"
         i: Integer;
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
+        Log.SetSeparator(',', true);
         Seed(Database::"DRO Row", 5);
         Row.Get(1);
         Row.Mark(true);
@@ -407,6 +393,8 @@ codeunit 90667 "DRO Probe"
         Row: Record "DRO Row";
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
+        Log.SetSeparator(',', true);
         Seed(Database::"DRO Row", 3);
         Row.Ascending(false);
         Row.DeleteAll(false);
@@ -433,6 +421,8 @@ codeunit 90667 "DRO Probe"
         Row: Record "DRO Ev Row";
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
+        Log.SetSeparator(',', true);
         Seed(Database::"DRO Ev Row", 3);
         Row.Ascending(false);
         Row.DeleteAll(true);
@@ -479,6 +469,8 @@ codeunit 90667 "DRO Probe"
         Row: Record "DRO Db Row";
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
+        Log.SetSeparator(',', true);
         Seed(Database::"DRO Db Row", 3);
         Row.Ascending(false);
         Row.DeleteAll(true);
@@ -517,6 +509,8 @@ codeunit 90667 "DRO Probe"
         Row: Record "DRO All Row";
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
+        Log.SetSeparator(',', true);
         Seed(Database::"DRO All Row", 3);
         Row.Ascending(false);
         Row.DeleteAll(true);
@@ -556,6 +550,8 @@ codeunit 90667 "DRO Probe"
         Row: Record "DRO All Row";
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
+        Log.SetSeparator(',', true);
         Seed(Database::"DRO All Row", 2);
         Row.Get(1);
         Row.Delete(true);
@@ -578,6 +574,8 @@ codeunit 90667 "DRO Probe"
         i: Integer;
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
+        Log.SetSeparator(',', true);
         Seed(Database::"DRO All Row", 5);
         Row.SetCurrentKey(Grp);
         Row.Ascending(false);
@@ -612,6 +610,272 @@ codeunit 90667 "DRO Probe"
         Observer.Expect('temporary_true_descending', 'B3/Yes,xB3,T3,xT3,xA3,A3/Yes,B2/Yes,xB2,T2,xT2,xA2,A2/Yes,B1/Yes,xB1,T1,xT1,xA1,A1/Yes');
         Observer.Expect('recordref_true_descending', 'B3/Yes,xB3,T3,xT3,d3,xA3,A3/Yes,B2/Yes,xB2,T2,xT2,d2,xA2,A2/Yes,B1/Yes,xB1,T1,xT1,d1,xA1,A1/Yes');
         Observer.Expect('left', '<none>');
+        Observer.Verify();
+    end;
+
+    // Three rows whose row code makes the read Kind at Place (B OnBeforeDeleteEvent, T OnDelete, d OnDatabaseDelete, A OnAfterDeleteEvent).
+    local procedure SeedReads(Place: Text; Kind: Text)
+    var
+        Row: Record "DRO Read Row";
+        Other: Record "DRO Read Other";
+        i: Integer;
+    begin
+        Row.DeleteAll(false);
+        for i := 1 to 3 do begin
+            Row.Init();
+            Row.Id := i;
+            Row.Place := CopyStr(Place, 1, MaxStrLen(Row.Place));
+            Row.Kind := CopyStr(Kind, 1, MaxStrLen(Row.Kind));
+            Row.Insert(false);
+        end;
+        Other.DeleteAll();
+        for i := 1 to 2 do begin
+            Other.Id := i;
+            Other.Insert();
+        end;
+        Log.Reset();
+        Log.SetSeparator(',', true);
+    end;
+
+    // DeleteAll(true) descending and ascending with the read at each place, and DeleteAll(false) descending with it in OnDatabaseDelete.
+    local procedure ObserveReads(Kind: Text; var Observer: Codeunit "Probe Observer")
+    var
+        Row: Record "DRO Read Row";
+        Place: Text;
+        Places: List of [Text];
+        Left: Integer;
+    begin
+        Places := 'B,T,d,A'.Split(',');
+        foreach Place in Places do begin
+            SeedReads(Place, Kind);
+            Clear(Row);
+            Row.Ascending(false);
+            Row.DeleteAll(true);
+            Observer.Observe(Place + '_descending', Log.Take());
+            Left += Row.Count();
+
+            SeedReads(Place, Kind);
+            Clear(Row);
+            Row.DeleteAll(true);
+            Observer.Observe(Place + '_ascending', Log.Take());
+            Left += Row.Count();
+        end;
+
+        SeedReads('d', Kind);
+        Clear(Row);
+        Row.Ascending(false);
+        Row.DeleteAll(false);
+        Observer.Observe('d_false_descending', Log.Take());
+        Left += Row.Count();
+        Observer.Observe('left', Format(Left));
+    end;
+
+    [Test]
+    procedure RowCodeReads_OtherTableIsEmpty_Order()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        ObserveReads('other isempty', Observer);
+        Observer.Expect('B_descending', 'B3=false,T3,d3,A3,B2=false,T2,d2,A2,B1=false,T1,d1,A1');
+        Observer.Expect('B_ascending', 'B1=false,T1,d1,A1,B2=false,T2,d2,A2,B3=false,T3,d3,A3');
+        Observer.Expect('T_descending', 'B3,T3=false,d3,A3,B2,T2=false,d2,A2,B1,T1=false,d1,A1');
+        Observer.Expect('T_ascending', 'B1,T1=false,d1,A1,B2,T2=false,d2,A2,B3,T3=false,d3,A3');
+        Observer.Expect('d_descending', 'B3,T3,d3=false,A3,B2,T2,d2=false,A2,B1,T1,d1=false,A1');
+        Observer.Expect('d_ascending', 'B1,T1,d1=false,A1,B2,T2,d2=false,A2,B3,T3,d3=false,A3');
+        Observer.Expect('A_descending', 'B3,T3,d3,A3=false,B2,T2,d2,A2=false,B1,T1,d1,A1=false');
+        Observer.Expect('A_ascending', 'B1,T1,d1,A1=false,B2,T2,d2,A2=false,B3,T3,d3,A3=false');
+        Observer.Expect('d_false_descending', 'B3,d3=false,A3,B2,d2=false,A2,B1,d1=false,A1');
+        Observer.Expect('left', '0');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure RowCodeReads_OtherTableFilteredIsEmpty_Order()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        ObserveReads('other filtered isempty', Observer);
+        Observer.Expect('B_descending', 'B3=true,T3,d3,A3,B2=true,T2,d2,A2,B1=true,T1,d1,A1');
+        Observer.Expect('B_ascending', 'B1=true,T1,d1,A1,B2=true,T2,d2,A2,B3=true,T3,d3,A3');
+        Observer.Expect('T_descending', 'B3,T3=true,d3,A3,B2,T2=true,d2,A2,B1,T1=true,d1,A1');
+        Observer.Expect('T_ascending', 'B1,T1=true,d1,A1,B2,T2=true,d2,A2,B3,T3=true,d3,A3');
+        Observer.Expect('d_descending', 'B3,T3,d3=true,A3,B2,T2,d2=true,A2,B1,T1,d1=true,A1');
+        Observer.Expect('d_ascending', 'B1,T1,d1=true,A1,B2,T2,d2=true,A2,B3,T3,d3=true,A3');
+        Observer.Expect('A_descending', 'B3,T3,d3,A3=true,B2,T2,d2,A2=true,B1,T1,d1,A1=true');
+        Observer.Expect('A_ascending', 'B1,T1,d1,A1=true,B2,T2,d2,A2=true,B3,T3,d3,A3=true');
+        Observer.Expect('d_false_descending', 'B3,d3=true,A3,B2,d2=true,A2,B1,d1=true,A1');
+        Observer.Expect('left', '0');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure RowCodeReads_OtherTableCount_Order()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        ObserveReads('other count', Observer);
+        Observer.Expect('B_descending', 'B3=2,T3,d3,A3,B2=2,T2,d2,A2,B1=2,T1,d1,A1');
+        Observer.Expect('B_ascending', 'B1=2,T1,d1,A1,B2=2,T2,d2,A2,B3=2,T3,d3,A3');
+        Observer.Expect('T_descending', 'B3,T3=2,d3,A3,B2,T2=2,d2,A2,B1,T1=2,d1,A1');
+        Observer.Expect('T_ascending', 'B1,T1=2,d1,A1,B2,T2=2,d2,A2,B3,T3=2,d3,A3');
+        Observer.Expect('d_descending', 'B3,T3,d3=2,A3,B2,T2,d2=2,A2,B1,T1,d1=2,A1');
+        Observer.Expect('d_ascending', 'B1,T1,d1=2,A1,B2,T2,d2=2,A2,B3,T3,d3=2,A3');
+        Observer.Expect('A_descending', 'B3,T3,d3,A3=2,B2,T2,d2,A2=2,B1,T1,d1,A1=2');
+        Observer.Expect('A_ascending', 'B1,T1,d1,A1=2,B2,T2,d2,A2=2,B3,T3,d3,A3=2');
+        Observer.Expect('d_false_descending', 'B3,d3=2,A3,B2,d2=2,A2,B1,d1=2,A1');
+        Observer.Expect('left', '0');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure RowCodeReads_OtherTableGet_Order()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        ObserveReads('other get', Observer);
+        Observer.Expect('B_descending', 'B3=2,T3,d3,A3,B2=2,T2,d2,A2,B1=2,T1,d1,A1');
+        Observer.Expect('B_ascending', 'B1=2,T1,d1,A1,B2=2,T2,d2,A2,B3=2,T3,d3,A3');
+        Observer.Expect('T_descending', 'B3,T3=2,d3,A3,B2,T2=2,d2,A2,B1,T1=2,d1,A1');
+        Observer.Expect('T_ascending', 'B1,T1=2,d1,A1,B2,T2=2,d2,A2,B3,T3=2,d3,A3');
+        Observer.Expect('d_descending', 'B3,T3,d3=2,A3,B2,T2,d2=2,A2,B1,T1,d1=2,A1');
+        Observer.Expect('d_ascending', 'B1,T1,d1=2,A1,B2,T2,d2=2,A2,B3,T3,d3=2,A3');
+        Observer.Expect('A_descending', 'B3,T3,d3,A3=2,B2,T2,d2,A2=2,B1,T1,d1,A1=2');
+        Observer.Expect('A_ascending', 'B1,T1,d1,A1=2,B2,T2,d2,A2=2,B3,T3,d3,A3=2');
+        Observer.Expect('d_false_descending', 'B3,d3=2,A3,B2,d2=2,A2,B1,d1=2,A1');
+        Observer.Expect('left', '0');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure RowCodeReads_OtherTableFindFirst_Order()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        ObserveReads('other findfirst', Observer);
+        Observer.Expect('B_descending', 'B3=1,T3,d3,A3,B2=1,T2,d2,A2,B1=1,T1,d1,A1');
+        Observer.Expect('B_ascending', 'B1=1,T1,d1,A1,B2=1,T2,d2,A2,B3=1,T3,d3,A3');
+        Observer.Expect('T_descending', 'B3,T3=1,d3,A3,B2,T2=1,d2,A2,B1,T1=1,d1,A1');
+        Observer.Expect('T_ascending', 'B1,T1=1,d1,A1,B2,T2=1,d2,A2,B3,T3=1,d3,A3');
+        Observer.Expect('d_descending', 'B3,T3,d3=1,A3,B2,T2,d2=1,A2,B1,T1,d1=1,A1');
+        Observer.Expect('d_ascending', 'B1,T1,d1=1,A1,B2,T2,d2=1,A2,B3,T3,d3=1,A3');
+        Observer.Expect('A_descending', 'B3,T3,d3,A3=1,B2,T2,d2,A2=1,B1,T1,d1,A1=1');
+        Observer.Expect('A_ascending', 'B1,T1,d1,A1=1,B2,T2,d2,A2=1,B3,T3,d3,A3=1');
+        Observer.Expect('d_false_descending', 'B3,d3=1,A3,B2,d2=1,A2,B1,d1=1,A1');
+        Observer.Expect('left', '0');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure RowCodeReads_OtherTableFindSet_Order()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        ObserveReads('other findset', Observer);
+        Observer.Expect('B_descending', 'B3=12,T3,d3,A3,B2=12,T2,d2,A2,B1=12,T1,d1,A1');
+        Observer.Expect('B_ascending', 'B1=12,T1,d1,A1,B2=12,T2,d2,A2,B3=12,T3,d3,A3');
+        Observer.Expect('T_descending', 'B3,T3=12,d3,A3,B2,T2=12,d2,A2,B1,T1=12,d1,A1');
+        Observer.Expect('T_ascending', 'B1,T1=12,d1,A1,B2,T2=12,d2,A2,B3,T3=12,d3,A3');
+        Observer.Expect('d_descending', 'B3,T3,d3=12,A3,B2,T2,d2=12,A2,B1,T1,d1=12,A1');
+        Observer.Expect('d_ascending', 'B1,T1,d1=12,A1,B2,T2,d2=12,A2,B3,T3,d3=12,A3');
+        Observer.Expect('A_descending', 'B3,T3,d3,A3=12,B2,T2,d2,A2=12,B1,T1,d1,A1=12');
+        Observer.Expect('A_ascending', 'B1,T1,d1,A1=12,B2,T2,d2,A2=12,B3,T3,d3,A3=12');
+        Observer.Expect('d_false_descending', 'B3,d3=12,A3,B2,d2=12,A2,B1,d1=12,A1');
+        Observer.Expect('left', '0');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure RowCodeReads_OtherTableRecordRefCount_Order()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        ObserveReads('other recordref count', Observer);
+        Observer.Expect('B_descending', 'B3=2,T3,d3,A3,B2=2,T2,d2,A2,B1=2,T1,d1,A1');
+        Observer.Expect('B_ascending', 'B1=2,T1,d1,A1,B2=2,T2,d2,A2,B3=2,T3,d3,A3');
+        Observer.Expect('T_descending', 'B3,T3=2,d3,A3,B2,T2=2,d2,A2,B1,T1=2,d1,A1');
+        Observer.Expect('T_ascending', 'B1,T1=2,d1,A1,B2,T2=2,d2,A2,B3,T3=2,d3,A3');
+        Observer.Expect('d_descending', 'B3,T3,d3=2,A3,B2,T2,d2=2,A2,B1,T1,d1=2,A1');
+        Observer.Expect('d_ascending', 'B1,T1,d1=2,A1,B2,T2,d2=2,A2,B3,T3,d3=2,A3');
+        Observer.Expect('A_descending', 'B3,T3,d3,A3=2,B2,T2,d2,A2=2,B1,T1,d1,A1=2');
+        Observer.Expect('A_ascending', 'B1,T1,d1,A1=2,B2,T2,d2,A2=2,B3,T3,d3,A3=2');
+        Observer.Expect('d_false_descending', 'B3,d3=2,A3,B2,d2=2,A2,B1,d1=2,A1');
+        Observer.Expect('left', '0');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure RowCodeReads_FlowField_Order()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        ObserveReads('flowfield', Observer);
+        Observer.Expect('B_descending', 'B3=2,T3,d3,A3,B2=2,T2,d2,A2,B1=2,T1,d1,A1');
+        Observer.Expect('B_ascending', 'B1=2,T1,d1,A1,B2=2,T2,d2,A2,B3=2,T3,d3,A3');
+        Observer.Expect('T_descending', 'B3,T3=2,d3,A3,B2,T2=2,d2,A2,B1,T1=2,d1,A1');
+        Observer.Expect('T_ascending', 'B1,T1=2,d1,A1,B2,T2=2,d2,A2,B3,T3=2,d3,A3');
+        Observer.Expect('d_descending', 'B3,T3,d3=2,A3,B2,T2,d2=2,A2,B1,T1,d1=2,A1');
+        Observer.Expect('d_ascending', 'B1,T1,d1=2,A1,B2,T2,d2=2,A2,B3,T3,d3=2,A3');
+        Observer.Expect('A_descending', 'B3,T3,d3,A3=2,B2,T2,d2,A2=2,B1,T1,d1,A1=2');
+        Observer.Expect('A_ascending', 'B1,T1,d1,A1=2,B2,T2,d2,A2=2,B3,T3,d3,A3=2');
+        Observer.Expect('d_false_descending', 'B3,d3=2,A3,B2,d2=2,A2,B1,d1=2,A1');
+        Observer.Expect('left', '0');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure RowCodeReads_OwnTableIsEmpty_Order()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        ObserveReads('own isempty', Observer);
+        Observer.Expect('B_descending', 'B3=false,T3,d3,A3,B2=false,T2,d2,A2,B1=false,T1,d1,A1');
+        Observer.Expect('B_ascending', 'B1=false,T1,d1,A1,B2=false,T2,d2,A2,B3=false,T3,d3,A3');
+        Observer.Expect('T_descending', 'B3,T3=false,d3,A3,B2,T2=false,d2,A2,B1,T1=false,d1,A1');
+        Observer.Expect('T_ascending', 'B1,T1=false,d1,A1,B2,T2=false,d2,A2,B3,T3=false,d3,A3');
+        Observer.Expect('d_descending', 'B3,T3,d3=false,A3,B2,T2,d2=false,A2,B1,T1,d1=false,A1');
+        Observer.Expect('d_ascending', 'B1,T1,d1=false,A1,B2,T2,d2=false,A2,B3,T3,d3=false,A3');
+        Observer.Expect('A_descending', 'B3,T3,d3,A3=false,B2,T2,d2,A2=false,B1,T1,d1,A1=true');
+        Observer.Expect('A_ascending', 'B1,T1,d1,A1=false,B2,T2,d2,A2=false,B3,T3,d3,A3=true');
+        Observer.Expect('d_false_descending', 'B3,d3=false,A3,B2,d2=false,A2,B1,d1=false,A1');
+        Observer.Expect('left', '0');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure RowCodeReads_OwnTableCount_Order()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        ObserveReads('own count', Observer);
+        Observer.Expect('B_descending', 'B3=3,T3,d3,A3,B2=2,T2,d2,A2,B1=1,T1,d1,A1');
+        Observer.Expect('B_ascending', 'B1=3,T1,d1,A1,B2=2,T2,d2,A2,B3=1,T3,d3,A3');
+        Observer.Expect('T_descending', 'B3,T3=3,d3,A3,B2,T2=2,d2,A2,B1,T1=1,d1,A1');
+        Observer.Expect('T_ascending', 'B1,T1=3,d1,A1,B2,T2=2,d2,A2,B3,T3=1,d3,A3');
+        Observer.Expect('d_descending', 'B3,T3,d3=3,A3,B2,T2,d2=2,A2,B1,T1,d1=1,A1');
+        Observer.Expect('d_ascending', 'B1,T1,d1=3,A1,B2,T2,d2=2,A2,B3,T3,d3=1,A3');
+        Observer.Expect('A_descending', 'B3,T3,d3,A3=2,B2,T2,d2,A2=1,B1,T1,d1,A1=0');
+        Observer.Expect('A_ascending', 'B1,T1,d1,A1=2,B2,T2,d2,A2=1,B3,T3,d3,A3=0');
+        Observer.Expect('d_false_descending', 'B3,d3=3,A3,B2,d2=2,A2,B1,d1=1,A1');
+        Observer.Expect('left', '0');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure RowCodeReads_OwnTableFindSet_Order()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        ObserveReads('own findset', Observer);
+        Observer.Expect('B_descending', 'B3=123,T3,d3,A3,B2=12,T2,d2,A2,B1=1,T1,d1,A1');
+        Observer.Expect('B_ascending', 'B1=123,T1,d1,A1,B2=23,T2,d2,A2,B3=3,T3,d3,A3');
+        Observer.Expect('T_descending', 'B3,T3=123,d3,A3,B2,T2=12,d2,A2,B1,T1=1,d1,A1');
+        Observer.Expect('T_ascending', 'B1,T1=123,d1,A1,B2,T2=23,d2,A2,B3,T3=3,d3,A3');
+        Observer.Expect('d_descending', 'B3,T3,d3=123,A3,B2,T2,d2=12,A2,B1,T1,d1=1,A1');
+        Observer.Expect('d_ascending', 'B1,T1,d1=123,A1,B2,T2,d2=23,A2,B3,T3,d3=3,A3');
+        Observer.Expect('A_descending', 'B3,T3,d3,A3=12,B2,T2,d2,A2=1,B1,T1,d1,A1=');
+        Observer.Expect('A_ascending', 'B1,T1,d1,A1=23,B2,T2,d2,A2=3,B3,T3,d3,A3=');
+        Observer.Expect('d_false_descending', 'B3,d3=123,A3,B2,d2=12,A2,B1,d1=1,A1');
+        Observer.Expect('left', '0');
         Observer.Verify();
     end;
 }

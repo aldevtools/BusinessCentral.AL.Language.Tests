@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/report/report-saveas-method
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160), PnBObjects.al (report 70530, tables 70527/70528, log 70531), self-contained codeunit 70535; LT QK Setup Rows (86940) for the PW_Dump company block
+// Fixtures used: Probe Observer (codeunit 69160), PnBObjects.al (report 70530, tables 70527/70528, log 70531), self-contained codeunit 70535; LT QK Setup Rows (86940) for the PW_Dump company block; SH Trace (codeunit 53001)
 // Probe: written against a local BC 29.0.54011.55816 service tier; every literal asserted below is what that tier produced. Other BC versions are checked by the corpus CI matrix.
 //   "Report.SaveAs dataset | Only `ReportFormat::Xml` is produced..." (line 120),
 //   "Report.SaveAs dataset | The header: ..." (121), "Rows: a row is written after OnAfterGetRecord..." (122),
@@ -14,7 +14,7 @@ codeunit 70535 "LT PnB SaveAs Xml"
     TestPermissions = Disabled;
 
     var
-        LogCu: Codeunit "LT PnB Log 1";
+        LogCu: Codeunit "SH Trace";
         Lines: List of [Text];
         RawText: Text;
 
@@ -111,6 +111,8 @@ codeunit 70535 "LT PnB SaveAs Xml"
         Cr: Integer;
         Code: Integer;
     begin
+        LogCu.Reset();
+        LogCu.SetSeparator(',', true);
         Seed();
         Obs.Observe('ok', Format(Render(Rep, '', ReportFormat::Xml)));
         Obs.Observe('totalLen>0', Format(StrLen(RawText) > 0));
@@ -148,6 +150,8 @@ codeunit 70535 "LT PnB SaveAs Xml"
         Rep: Report "LT PnB Rep";
         i: Integer;
     begin
+        LogCu.Reset();
+        LogCu.SetSeparator(',', true);
         Seed();
         Render(Rep, '', ReportFormat::Xml);
         for i := 1 to 22 do begin
@@ -192,6 +196,8 @@ codeunit 70535 "LT PnB SaveAs Xml"
         Start: Integer;
         Seen: Integer;
     begin
+        LogCu.Reset();
+        LogCu.SetSeparator(',', true);
         Seed();
         Render(Rep, '', ReportFormat::Xml);
         for i := 1 to Lines.Count() do begin
@@ -243,6 +249,7 @@ codeunit 70535 "LT PnB SaveAs Xml"
     begin
         Seed();
         LogCu.Reset();
+        LogCu.SetSeparator(',', true);
         Rep.SetSkip(2);
         Render(Rep, '', ReportFormat::Xml);
         Obs.Observe('skip.rowIdLines', Format(CountContaining('<RowId>')));
@@ -250,6 +257,7 @@ codeunit 70535 "LT PnB SaveAs Xml"
         Obs.Observe('skip.kidLines', Format(CountContaining('KidId')));
         Obs.Observe('skip.log', LogCu.Joined());
         LogCu.Reset();
+        LogCu.SetSeparator(',', true);
         Rep2.SetBreak(2);
         Render(Rep2, '', ReportFormat::Xml);
         Obs.Observe('break.rowIdLines', Format(CountContaining('<RowId>')));
@@ -273,6 +281,8 @@ codeunit 70535 "LT PnB SaveAs Xml"
         Obs: Codeunit "Probe Observer";
         Rep: Report "LT PnB Rep";
     begin
+        LogCu.Reset();
+        LogCu.SetSeparator(',', true);
         Seed();
         Render(Rep, '', ReportFormat::Xml);
         Obs.Observe('tag1', Format(CountContaining('<RowTag>T1</RowTag>')));
@@ -297,6 +307,8 @@ codeunit 70535 "LT PnB SaveAs Xml"
         L: Text;
         N: Integer;
     begin
+        LogCu.Reset();
+        LogCu.SetSeparator(',', true);
         Seed();
         Render(Rep, '', ReportFormat::Xml);
         foreach L in Lines do begin
@@ -321,6 +333,8 @@ codeunit 70535 "LT PnB SaveAs Xml"
         Obs: Codeunit "Probe Observer";
         Rep: Report "LT PnB Rep";
     begin
+        LogCu.Reset();
+        LogCu.SetSeparator(',', true);
         Seed();
         Render(Rep, '', ReportFormat::Xml);
         Obs.Observe('tempInfo', Rep.GetTempInfo());
@@ -340,6 +354,7 @@ codeunit 70535 "LT PnB SaveAs Xml"
     begin
         Seed();
         LogCu.Reset();
+        LogCu.SetSeparator(',', true);
         Rep.SetPrefix('pf');
         Obs.Observe('ok', Format(Render(Rep, '', ReportFormat::Xml)));
         Obs.Observe('log', LogCu.Joined());
@@ -357,6 +372,8 @@ codeunit 70535 "LT PnB SaveAs Xml"
         Rep: Report "LT PnB Rep";
         Ok: Boolean;
     begin
+        LogCu.Reset();
+        LogCu.SetSeparator(',', true);
         Seed();
         Ok := Render(Rep, '', ReportFormat::Html);
         Obs.Observe('html.ok', Format(Ok));
@@ -404,6 +421,8 @@ codeunit 70535 "LT PnB SaveAs Xml"
         Rep: Report "LT PnB Rep";
         Ok: Boolean;
     begin
+        LogCu.Reset();
+        LogCu.SetSeparator(',', true);
         Seed();
         Rep.SetFailPre();
         Ok := Render(Rep, '', ReportFormat::Xml);
@@ -423,6 +442,8 @@ codeunit 70535 "LT PnB SaveAs Xml"
         First: Boolean;
         Second: Boolean;
     begin
+        LogCu.Reset();
+        LogCu.SetSeparator(',', true);
         Seed();
         First := Render(Rep, '', ReportFormat::Xml);
         Obs.Observe('first', Format(First));
@@ -449,6 +470,8 @@ codeunit 70535 "LT PnB SaveAs Xml"
         Line: Text;
         Rows: Integer;
     begin
+        LogCu.Reset();
+        LogCu.SetSeparator(',', true);
         Seed();
         Blob.DeleteAll();
         Blob.Id := 1;
@@ -506,6 +529,8 @@ codeunit 70535 "LT PnB SaveAs Xml"
     var
         Obs: Codeunit "Probe Observer";
     begin
+        LogCu.Reset();
+        LogCu.SetSeparator(',', true);
         PwDump(1, 16, Obs);
         Obs.Expect('lines', '113');
         Obs.Expect('l1', '<?xml version="1.0" standalone="yes"?>');
@@ -532,6 +557,8 @@ codeunit 70535 "LT PnB SaveAs Xml"
     var
         Obs: Codeunit "Probe Observer";
     begin
+        LogCu.Reset();
+        LogCu.SetSeparator(',', true);
         PwDump(17, 32, Obs);
         Obs.Expect('lines', '113');
         Obs.Expect('l17', '      <TenantEntraId>x</TenantEntraId>');
@@ -558,6 +585,8 @@ codeunit 70535 "LT PnB SaveAs Xml"
     var
         Obs: Codeunit "Probe Observer";
     begin
+        LogCu.Reset();
+        LogCu.SetSeparator(',', true);
         PwDump(33, 48, Obs);
         Obs.Expect('lines', '113');
         Obs.Expect('l33', '      </DateTimeValues>');
@@ -584,6 +613,8 @@ codeunit 70535 "LT PnB SaveAs Xml"
     var
         Obs: Codeunit "Probe Observer";
     begin
+        LogCu.Reset();
+        LogCu.SetSeparator(',', true);
         PwDump(49, 64, Obs);
         Obs.Expect('lines', '113');
         Obs.Expect('l49', '      <CompanyPhoneCaption>Phone No.</CompanyPhoneCaption>');
@@ -610,6 +641,8 @@ codeunit 70535 "LT PnB SaveAs Xml"
     var
         Obs: Codeunit "Probe Observer";
     begin
+        LogCu.Reset();
+        LogCu.SetSeparator(',', true);
         PwDump(65, 80, Obs);
         Obs.Expect('lines', '113');
         Obs.Expect('l65', '      <CompanyBankBranchNo>QKB777</CompanyBankBranchNo>');
@@ -636,6 +669,8 @@ codeunit 70535 "LT PnB SaveAs Xml"
     var
         Obs: Codeunit "Probe Observer";
     begin
+        LogCu.Reset();
+        LogCu.SetSeparator(',', true);
         PwDump(81, 96, Obs);
         Obs.Expect('lines', '113');
         Obs.Expect('l81', '        <Column name="RowTag">T1</Column>');
@@ -662,6 +697,8 @@ codeunit 70535 "LT PnB SaveAs Xml"
     var
         Obs: Codeunit "Probe Observer";
     begin
+        LogCu.Reset();
+        LogCu.SetSeparator(',', true);
         PwDump(97, 112, Obs);
         Obs.Expect('lines', '113');
         Obs.Expect('l97', '        <Column name="RowTag">T2</Column>');
@@ -688,6 +725,8 @@ codeunit 70535 "LT PnB SaveAs Xml"
     var
         Obs: Codeunit "Probe Observer";
     begin
+        LogCu.Reset();
+        LogCu.SetSeparator(',', true);
         PwDump(113, 128, Obs);
         Obs.Expect('lines', '113');
         Obs.Expect('l113', '</ReportDataSet>');
@@ -703,6 +742,8 @@ codeunit 70535 "LT PnB SaveAs Xml"
         Obs: Codeunit "Probe Observer";
         Rep: Report "LT PnB Rep";
     begin
+        LogCu.Reset();
+        LogCu.SetSeparator(',', true);
         Seed();
         ClearLastError();
         Rep.SetFailPre();
@@ -726,6 +767,8 @@ codeunit 70535 "LT PnB SaveAs Xml"
         Rep: Report "LT PnB Rep";
         Rep2: Report "LT PnB Rep";
     begin
+        LogCu.Reset();
+        LogCu.SetSeparator(',', true);
         Seed();
         ClearLastError();
         Obs.Observe('xml1', Format(Render(Rep, '', ReportFormat::Xml)));

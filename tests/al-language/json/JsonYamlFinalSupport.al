@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/jsonobject/jsonobject-readfromyaml-method
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160), own table 79893 "YFN Yaml Blob"
+// Fixtures used: Probe Observer (codeunit 69160), own table 79893 "LT Y71 Blob Row"
 // Probe: AL Runner issue 8580 (AI eval datasets in .yaml app resources), the last probe of the topic. Helpers of the
 //   JsonYamlFinal*.al test codeunits: reads one YAML document through JsonObject.ReadFromYaml(Text) and
 //   JsonObject.ReadFromYaml(InStream) and returns a short result text.
@@ -11,22 +11,6 @@
 //   Source tokens: '~' line feed, '^' carriage return + line feed, '{T}' tab, '{S}' space, '{~}' tilde, '{\}' backslash,
 //   '{uXXXX}' the UTF-16 code unit XXXX (hex).
 // BC versions: 27, 28, 29
-
-table 79893 "YFN Yaml Blob"
-{
-    DataClassification = SystemMetadata;
-
-    fields
-    {
-        field(1; Id; Integer) { }
-        field(2; Data; Blob) { }
-    }
-
-    keys
-    {
-        key(PK; Id) { Clustered = true; }
-    }
-}
 
 codeunit 79894 "YFN Yaml Support"
 {
@@ -132,7 +116,7 @@ codeunit 79894 "YFN Yaml Support"
     // The result of one read of Src (a real document) into JO as it is; the stream form writes Src as UTF-8 bytes.
     local procedure One(Src: Text; ViaStream: Boolean; Expected: Text; OutEnc: TextEncoding; InEnc: TextEncoding): Text
     var
-        Blob: Record "YFN Yaml Blob";
+        Blob: Record "LT Y71 Blob Row";
         OutS: OutStream;
         InS: InStream;
         Out: Text;

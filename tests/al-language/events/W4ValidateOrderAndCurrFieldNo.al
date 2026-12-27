@@ -22,7 +22,7 @@ table 68063 "W4 TE Base"
     keys { key(PK; Id) { Clustered = true; } }
 
     var
-        Log: Codeunit "W4 TE Log";
+        Log: Codeunit "SH Trace 2";
 }
 
 
@@ -57,7 +57,7 @@ table 68059 "W4 CFN Row"
     keys { key(PK; Id) { Clustered = true; } }
 
     var
-        Log: Codeunit "W4 CFN Log";
+        Log: Codeunit "SH Trace";
 
     trigger OnInsert()
     begin
@@ -72,25 +72,6 @@ table 68059 "W4 CFN Row"
     procedure Helper()
     begin
         Log.Add('helper cur=' + Format(CurrFieldNo));
-    end;
-}
-
-codeunit 68060 "W4 CFN Log"
-{
-    SingleInstance = true;
-
-    var
-        Text: Text;
-
-    procedure Add(Line: Text)
-    begin
-        Text += Line + ';';
-    end;
-
-    procedure Take() Result: Text
-    begin
-        Result := Text;
-        Text := '';
     end;
 }
 
@@ -119,7 +100,7 @@ codeunit 68062 "W4 CFN Tests"
     TestPermissions = Disabled;
 
     var
-        Log: Codeunit "W4 CFN Log";
+        Log: Codeunit "SH Trace";
 
     local procedure MakeRow(Id: Code[10])
     var
@@ -138,6 +119,7 @@ codeunit 68062 "W4 CFN Tests"
         Card: TestPage "W4 CFN Card";
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         MakeRow('R1');
         Row.Get('R1');
         Card.OpenEdit();
@@ -164,6 +146,7 @@ codeunit 68062 "W4 CFN Tests"
         Row: Record "W4 CFN Row";
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         MakeRow('R2');
         Row.Get('R2');
         Row.Validate(A, 5);
@@ -186,6 +169,7 @@ codeunit 68062 "W4 CFN Tests"
         Card: TestPage "W4 CFN Card";
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         Row.DeleteAll();
         Log.Take();
         Card.OpenNew();
@@ -205,25 +189,6 @@ codeunit 68062 "W4 CFN Tests"
     end;
 }
 
-codeunit 68064 "W4 TE Log"
-{
-    SingleInstance = true;
-
-    var
-        Text: Text;
-
-    procedure Add(Line: Text)
-    begin
-        Text += Line + ';';
-    end;
-
-    procedure Take() Result: Text
-    begin
-        Result := Text;
-        Text := '';
-    end;
-}
-
 tableextension 68065 "W4 TE Ext One" extends "W4 TE Base"
 {
     fields
@@ -232,14 +197,14 @@ tableextension 68065 "W4 TE Ext One" extends "W4 TE Base"
         {
             trigger OnBeforeValidate()
             var
-                Log: Codeunit "W4 TE Log";
+                Log: Codeunit "SH Trace 2";
             begin
                 Log.Add('ext1.before');
             end;
 
             trigger OnAfterValidate()
             var
-                Log: Codeunit "W4 TE Log";
+                Log: Codeunit "SH Trace 2";
             begin
                 Log.Add('ext1.after');
             end;
@@ -255,14 +220,14 @@ tableextension 68066 "W4 TE Ext Two" extends "W4 TE Base"
         {
             trigger OnBeforeValidate()
             var
-                Log: Codeunit "W4 TE Log";
+                Log: Codeunit "SH Trace 2";
             begin
                 Log.Add('ext2.before');
             end;
 
             trigger OnAfterValidate()
             var
-                Log: Codeunit "W4 TE Log";
+                Log: Codeunit "SH Trace 2";
             begin
                 Log.Add('ext2.after');
             end;
@@ -295,7 +260,7 @@ codeunit 68068 "W4 TE Subs"
     [EventSubscriber(ObjectType::Table, Database::"W4 TE Base", 'OnBeforeValidateEvent', 'Val', false, false)]
     local procedure OnBeforeValidateVal(var Rec: Record "W4 TE Base"; var xRec: Record "W4 TE Base"; CurrFieldNo: Integer)
     var
-        Log: Codeunit "W4 TE Log";
+        Log: Codeunit "SH Trace 2";
     begin
         Log.Add('event.before');
     end;
@@ -303,7 +268,7 @@ codeunit 68068 "W4 TE Subs"
     [EventSubscriber(ObjectType::Table, Database::"W4 TE Base", 'OnAfterValidateEvent', 'Val', false, false)]
     local procedure OnAfterValidateVal(var Rec: Record "W4 TE Base"; var xRec: Record "W4 TE Base"; CurrFieldNo: Integer)
     var
-        Log: Codeunit "W4 TE Log";
+        Log: Codeunit "SH Trace 2";
     begin
         Log.Add('event.after');
     end;
@@ -315,7 +280,7 @@ codeunit 68069 "W4 TE Tests"
     TestPermissions = Disabled;
 
     var
-        Log: Codeunit "W4 TE Log";
+        Log: Codeunit "SH Trace 2";
 
     [Test]
     procedure TwoExtensions_ValidateFromCode()
@@ -323,6 +288,7 @@ codeunit 68069 "W4 TE Tests"
         Row: Record "W4 TE Base";
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset(0);
         Log.Take();
         Row.Validate(Val, 3);
         Observer.Observe('validate_from_code', Log.Take());
@@ -340,6 +306,7 @@ codeunit 68069 "W4 TE Tests"
         Subs: Codeunit "W4 TE Subs";
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset(0);
         Log.Take();
         BindSubscription(Subs);
         Row.Validate(Val, 3);
@@ -356,6 +323,7 @@ codeunit 68069 "W4 TE Tests"
         Card: TestPage "W4 TE Card";
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset(0);
         Row.DeleteAll();
         Row.Id := 1;
         Row.Insert();
@@ -378,6 +346,7 @@ codeunit 68069 "W4 TE Tests"
         Subs: Codeunit "W4 TE Subs";
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset(0);
         Row.DeleteAll();
         Row.Id := 1;
         Row.Insert();

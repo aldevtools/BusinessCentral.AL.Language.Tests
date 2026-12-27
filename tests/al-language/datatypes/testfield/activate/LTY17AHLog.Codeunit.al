@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/testfield/testfield-activate-method
 // Scope: in-scope
-// Fixtures used: Probe Observer (69160); own objects 91767 - 91773 (writer Y17a)
+// Fixtures used: Probe Observer (69160); own objects 91767 - 91773 (writer Y17a); SH Trace (codeunit 53001)
 // Probe: written against SaaS BC 29 and the corpus CI matrix; every literal asserted below is what the BC service tier produced.
 // Facts: gap cycle 1, gap G11 (the LibraryService.CreateServiceOrderHeaderUsingPage shape: OpenNew, Activate a non-key host field,
 //   read "No.", OK). The header table assigns "No." := 'AUTO1' in OnInsert when it is blank (the No. Series pattern). Lines with a blank
@@ -48,7 +48,7 @@ table 91767 "LT Y17 AH Header"
     end;
 
     var
-        Log: Codeunit "LT Y17 AH Log";
+        Log: Codeunit "SH Trace";
 }
 
 table 91768 "LT Y17 AH Line"
@@ -77,7 +77,7 @@ table 91768 "LT Y17 AH Line"
     end;
 
     var
-        Log: Codeunit "LT Y17 AH Log";
+        Log: Codeunit "SH Trace";
 }
 
 page 91770 "LT Y17 AH Lines"
@@ -113,7 +113,7 @@ page 91770 "LT Y17 AH Lines"
     end;
 
     var
-        Log: Codeunit "LT Y17 AH Log";
+        Log: Codeunit "SH Trace";
 }
 
 page 91769 "LT Y17 AH Document"
@@ -174,7 +174,7 @@ page 91769 "LT Y17 AH Document"
     end;
 
     var
-        Log: Codeunit "LT Y17 AH Log";
+        Log: Codeunit "SH Trace";
 }
 
 page 91771 "LT Y17 AH Card"
@@ -235,26 +235,7 @@ page 91771 "LT Y17 AH Card"
     end;
 
     var
-        Log: Codeunit "LT Y17 AH Log";
-}
-
-codeunit 91772 "LT Y17 AH Log"
-{
-    SingleInstance = true;
-
-    var
-        Entries: Text;
-
-    procedure Add(Entry: Text)
-    begin
-        Entries += Entry + ';';
-    end;
-
-    procedure Take() Result: Text
-    begin
-        Result := Entries;
-        Entries := '';
-    end;
+        Log: Codeunit "SH Trace";
 }
 
 codeunit 91773 "LT Y17 AH Tests"
@@ -264,7 +245,7 @@ codeunit 91773 "LT Y17 AH Tests"
 
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "LT Y17 AH Log";
+        Log: Codeunit "SH Trace";
 
     local procedure Seed(WithBlankLines: Boolean)
     var
@@ -383,6 +364,7 @@ codeunit 91773 "LT Y17 AH Tests"
     var
         Host: TestPage "LT Y17 AH Document";
     begin
+        Log.Reset();
         Seed(true);
         Host.OpenNew();
         Observer.Observe('open_new', Log.Take());
@@ -410,6 +392,7 @@ codeunit 91773 "LT Y17 AH Tests"
         Host: TestPage "LT Y17 AH Document";
         Found: Boolean;
     begin
+        Log.Reset();
         Seed(true);
         Host.OpenNew();
         Observer.Observe('open_new', Log.Take());
@@ -443,6 +426,7 @@ codeunit 91773 "LT Y17 AH Tests"
     var
         Host: TestPage "LT Y17 AH Document";
     begin
+        Log.Reset();
         Seed(true);
         Host.OpenNew();
         Observer.Observe('open_new', Log.Take());
@@ -474,6 +458,7 @@ codeunit 91773 "LT Y17 AH Tests"
     var
         Host: TestPage "LT Y17 AH Document";
     begin
+        Log.Reset();
         Seed(true);
         Host.OpenNew();
         Observer.Observe('open_new', Log.Take());
@@ -500,6 +485,7 @@ codeunit 91773 "LT Y17 AH Tests"
     var
         Host: TestPage "LT Y17 AH Document";
     begin
+        Log.Reset();
         Seed(true);
         Host.OpenNew();
         Observer.Observe('open_new', Log.Take());
@@ -522,6 +508,7 @@ codeunit 91773 "LT Y17 AH Tests"
     var
         Host: TestPage "LT Y17 AH Card";
     begin
+        Log.Reset();
         Seed(true);
         Host.OpenNew();
         Observer.Observe('open_new', Log.Take());
@@ -548,6 +535,7 @@ codeunit 91773 "LT Y17 AH Tests"
     var
         Host: TestPage "LT Y17 AH Document";
     begin
+        Log.Reset();
         Seed(false);
         Host.OpenNew();
         Observer.Observe('open_new', Log.Take());
@@ -575,6 +563,7 @@ codeunit 91773 "LT Y17 AH Tests"
         Host: TestPage "LT Y17 AH Document";
         Found: Boolean;
     begin
+        Log.Reset();
         Seed(true);
         Host.OpenNew();
         Observer.Observe('open_new', Log.Take());
@@ -604,6 +593,7 @@ codeunit 91773 "LT Y17 AH Tests"
         Host: TestPage "LT Y17 AH Document";
         Found: Boolean;
     begin
+        Log.Reset();
         Seed(true);
         Host.OpenNew();
         Observer.Observe('open_new', Log.Take());

@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-testpage-class
 // Scope: in-scope
-// Fixtures used: own objects 89690 - 89694 (writer SY); Probe Observer (69160); tests in this file (codeunit 89694)
+// Fixtures used: own objects 89690 - 89694 (writer SY); Probe Observer (69160); tests in this file (codeunit 89694); SH Trace (codeunit 53001)
 // Probe: al-runner issue 5871 (reporter's measurements on real BC 29.0, repeated here with own objects). A Worksheet over a table with the key
 //   ByName (Name) next to its primary key (Id); "LT SY Name List" calls Rec.SetCurrentKey(Name) in OnOpenPage, "LT SY Id List" is the same page in
 //   the primary key (control). Log: R<Id> = OnAfterGetRecord, C<Id> = OnAfterGetCurrRecord. Rows are seeded with Name = 'N' + (1000 - Id), so the
@@ -25,25 +25,6 @@ table 89690 "LT SY Row"
         key(PK; Id) { Clustered = true; }
         key(ByName; Name) { }
     }
-}
-
-codeunit 89691 "LT SY Log"
-{
-    SingleInstance = true;
-
-    var
-        Entries: Text;
-
-    procedure Add(Entry: Text)
-    begin
-        Entries += Entry + ';';
-    end;
-
-    procedure Take() Result: Text
-    begin
-        Result := Entries;
-        Entries := '';
-    end;
 }
 
 page 89692 "LT SY Name List"
@@ -99,7 +80,7 @@ page 89692 "LT SY Name List"
     end;
 
     var
-        Log: Codeunit "LT SY Log";
+        Log: Codeunit "SH Trace";
 }
 
 page 89693 "LT SY Id List"
@@ -150,7 +131,7 @@ page 89693 "LT SY Id List"
     end;
 
     var
-        Log: Codeunit "LT SY Log";
+        Log: Codeunit "SH Trace";
 }
 
 codeunit 89694 "LT SY Key Moves Tests"
@@ -160,7 +141,7 @@ codeunit 89694 "LT SY Key Moves Tests"
 
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "LT SY Log";
+        Log: Codeunit "SH Trace";
 
     local procedure Seed(Count: Integer)
     var
@@ -183,6 +164,7 @@ codeunit 89694 "LT SY Key Moves Tests"
         Row: Record "LT SY Row";
         P: TestPage "LT SY Name List";
     begin
+        Log.Reset();
         Seed(1);
         P.OpenView();
         Observer.Observe('open', P.Id.Value() + ':' + Log.Take());
@@ -197,6 +179,7 @@ codeunit 89694 "LT SY Key Moves Tests"
         Row: Record "LT SY Row";
         P: TestPage "LT SY Id List";
     begin
+        Log.Reset();
         Seed(1);
         P.OpenView();
         Observer.Observe('open', P.Id.Value() + ':' + Log.Take());
@@ -211,6 +194,7 @@ codeunit 89694 "LT SY Key Moves Tests"
         Row: Record "LT SY Row";
         P: TestPage "LT SY Name List";
     begin
+        Log.Reset();
         Seed(4);
         P.OpenView();
         Observer.Observe('open', P.Id.Value() + ':' + Log.Take());
@@ -247,6 +231,7 @@ codeunit 89694 "LT SY Key Moves Tests"
         Row: Record "LT SY Row";
         P: TestPage "LT SY Id List";
     begin
+        Log.Reset();
         Seed(4);
         P.OpenView();
         Observer.Observe('open', P.Id.Value() + ':' + Log.Take());
@@ -283,6 +268,7 @@ codeunit 89694 "LT SY Key Moves Tests"
         Row: Record "LT SY Row";
         P: TestPage "LT SY Name List";
     begin
+        Log.Reset();
         Seed(30);
         P.OpenView();
         Observer.Observe('open', P.Id.Value() + ':' + Log.Take());
@@ -310,6 +296,7 @@ codeunit 89694 "LT SY Key Moves Tests"
         Row: Record "LT SY Row";
         P: TestPage "LT SY Id List";
     begin
+        Log.Reset();
         Seed(30);
         P.OpenView();
         Observer.Observe('open', P.Id.Value() + ':' + Log.Take());
@@ -337,6 +324,7 @@ codeunit 89694 "LT SY Key Moves Tests"
         Row: Record "LT SY Row";
         P: TestPage "LT SY Name List";
     begin
+        Log.Reset();
         Seed(3);
         P.OpenView();
         P.Next();
@@ -355,6 +343,7 @@ codeunit 89694 "LT SY Key Moves Tests"
         Row: Record "LT SY Row";
         P: TestPage "LT SY Id List";
     begin
+        Log.Reset();
         Seed(3);
         P.OpenView();
         P.Next();

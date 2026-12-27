@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/record/record-insert-method
 // Scope: in-scope
-// Fixtures used: self-contained tables 72000, 72001, SingleInstance log codeunit 72000 (used only by test codeunit 72001)
+// Fixtures used: self-contained tables 72000, 72001, SingleInstance log codeunit 72000 (used only by test codeunit 72001); SH Trace (codeunit 53001)
 // Probe: written against a local BC 29.0.54011.55816 service tier; every literal asserted below is what that tier produced. Other BC versions are checked by the corpus CI matrix.
 // Facts: which triggers (OnInsert/OnModify/OnDelete/OnRename/OnValidate) run for Insert/Modify/Delete/Rename/ModifyAll/DeleteAll/Validate with and without RunTrigger, and the errors of
 // duplicate key, record not found and rename onto an existing key.
@@ -16,7 +16,7 @@ table 72000 "LT RcB Trg"
         {
             trigger OnValidate()
             var
-                Log: Codeunit "LT RcB Log";
+                Log: Codeunit "SH Trace";
             begin
                 Log.Add('VId');
             end;
@@ -25,7 +25,7 @@ table 72000 "LT RcB Trg"
         {
             trigger OnValidate()
             var
-                Log: Codeunit "LT RcB Log";
+                Log: Codeunit "SH Trace";
             begin
                 Log.Add('VName');
             end;
@@ -34,7 +34,7 @@ table 72000 "LT RcB Trg"
         {
             trigger OnValidate()
             var
-                Log: Codeunit "LT RcB Log";
+                Log: Codeunit "SH Trace";
             begin
                 Log.Add('VAmount');
             end;
@@ -43,7 +43,7 @@ table 72000 "LT RcB Trg"
         {
             trigger OnValidate()
             var
-                Log: Codeunit "LT RcB Log";
+                Log: Codeunit "SH Trace";
             begin
                 Log.Add('VQty');
                 if Qty < 0 then
@@ -59,28 +59,28 @@ table 72000 "LT RcB Trg"
 
     trigger OnInsert()
     var
-        Log: Codeunit "LT RcB Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('I' + Format(Id));
     end;
 
     trigger OnModify()
     var
-        Log: Codeunit "LT RcB Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('M' + Format(Id));
     end;
 
     trigger OnDelete()
     var
-        Log: Codeunit "LT RcB Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('D' + Format(Id));
     end;
 
     trigger OnRename()
     var
-        Log: Codeunit "LT RcB Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('R' + Format(xRec.Id) + '>' + Format(Id));
     end;
@@ -125,30 +125,6 @@ table 72001 "LT RcB Trg Fail"
     end;
 }
 
-codeunit 72000 "LT RcB Log"
-{
-    SingleInstance = true;
-
-    var
-        Entries: Text;
-
-    procedure Add(Entry: Text)
-    begin
-        if Entries <> '' then
-            Entries += ',';
-        Entries += Entry;
-    end;
-
-    procedure Take(): Text
-    var
-        Result: Text;
-    begin
-        Result := Entries;
-        Entries := '';
-        exit(Result);
-    end;
-}
-
 codeunit 72001 "LT RcB Triggers"
 {
     Subtype = Test;
@@ -156,7 +132,7 @@ codeunit 72001 "LT RcB Triggers"
 
     local procedure Prep(var Rec: Record "LT RcB Trg")
     var
-        Log: Codeunit "LT RcB Log";
+        Log: Codeunit "SH Trace";
     begin
         Rec.DeleteAll(false);
         Log.Take();
@@ -165,7 +141,7 @@ codeunit 72001 "LT RcB Triggers"
     local procedure Seed(Count: Integer)
     var
         Rec: Record "LT RcB Trg";
-        Log: Codeunit "LT RcB Log";
+        Log: Codeunit "SH Trace";
         i: Integer;
     begin
         for i := 1 to Count do begin
@@ -182,10 +158,12 @@ codeunit 72001 "LT RcB Triggers"
     procedure Insert_Trigger()
     var
         Rec: Record "LT RcB Trg";
-        Log: Codeunit "LT RcB Log";
+        Log: Codeunit "SH Trace";
         Observer: Codeunit "Probe Observer";
         Ok: Boolean;
     begin
+        Log.Reset();
+        Log.SetSeparator(',', true);
         Prep(Rec);
         Rec.Id := 1;
         Rec.Insert(true);
@@ -255,9 +233,11 @@ codeunit 72001 "LT RcB Triggers"
     procedure Modify_Trigger()
     var
         Rec: Record "LT RcB Trg";
-        Log: Codeunit "LT RcB Log";
+        Log: Codeunit "SH Trace";
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
+        Log.SetSeparator(',', true);
         Prep(Rec);
         Seed(3);
         Rec.Get(1);
@@ -289,9 +269,11 @@ codeunit 72001 "LT RcB Triggers"
     procedure Modify_NotFound()
     var
         Rec: Record "LT RcB Trg";
-        Log: Codeunit "LT RcB Log";
+        Log: Codeunit "SH Trace";
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
+        Log.SetSeparator(',', true);
         Prep(Rec);
         Seed(1);
         Rec.Id := 99;
@@ -321,9 +303,11 @@ codeunit 72001 "LT RcB Triggers"
     procedure Delete_Trigger()
     var
         Rec: Record "LT RcB Trg";
-        Log: Codeunit "LT RcB Log";
+        Log: Codeunit "SH Trace";
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
+        Log.SetSeparator(',', true);
         Prep(Rec);
         Seed(5);
         Rec.Get(1);
@@ -352,9 +336,11 @@ codeunit 72001 "LT RcB Triggers"
     procedure Delete_NotFound()
     var
         Rec: Record "LT RcB Trg";
-        Log: Codeunit "LT RcB Log";
+        Log: Codeunit "SH Trace";
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
+        Log.SetSeparator(',', true);
         Prep(Rec);
         Seed(1);
         Rec.Id := 50;
@@ -381,9 +367,11 @@ codeunit 72001 "LT RcB Triggers"
     procedure Rename_Trigger()
     var
         Rec: Record "LT RcB Trg";
-        Log: Codeunit "LT RcB Log";
+        Log: Codeunit "SH Trace";
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
+        Log.SetSeparator(',', true);
         Prep(Rec);
         Seed(3);
         Rec.Get(1);
@@ -410,9 +398,11 @@ codeunit 72001 "LT RcB Triggers"
     procedure Rename_Errors()
     var
         Rec: Record "LT RcB Trg";
-        Log: Codeunit "LT RcB Log";
+        Log: Codeunit "SH Trace";
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
+        Log.SetSeparator(',', true);
         Prep(Rec);
         Seed(3);
         Rec.Get(1);
@@ -450,9 +440,11 @@ codeunit 72001 "LT RcB Triggers"
     procedure ModifyAll_Triggers()
     var
         Rec: Record "LT RcB Trg";
-        Log: Codeunit "LT RcB Log";
+        Log: Codeunit "SH Trace";
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
+        Log.SetSeparator(',', true);
         Prep(Rec);
         Seed(3);
         Rec.ModifyAll(Name, 'all');
@@ -479,9 +471,11 @@ codeunit 72001 "LT RcB Triggers"
     procedure ModifyAll_Filtered_Empty()
     var
         Rec: Record "LT RcB Trg";
-        Log: Codeunit "LT RcB Log";
+        Log: Codeunit "SH Trace";
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
+        Log.SetSeparator(',', true);
         Prep(Rec);
         Seed(4);
         Rec.SetFilter(Id, '2..3');
@@ -504,9 +498,11 @@ codeunit 72001 "LT RcB Triggers"
     procedure ModifyAll_ValidateFailure()
     var
         Rec: Record "LT RcB Trg";
-        Log: Codeunit "LT RcB Log";
+        Log: Codeunit "SH Trace";
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
+        Log.SetSeparator(',', true);
         Prep(Rec);
         Seed(3);
         Rec.ModifyAll(Qty, -1, true);
@@ -525,9 +521,11 @@ codeunit 72001 "LT RcB Triggers"
     procedure DeleteAll_Triggers()
     var
         Rec: Record "LT RcB Trg";
-        Log: Codeunit "LT RcB Log";
+        Log: Codeunit "SH Trace";
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
+        Log.SetSeparator(',', true);
         Prep(Rec);
         Seed(3);
         Rec.DeleteAll();
@@ -562,9 +560,11 @@ codeunit 72001 "LT RcB Triggers"
     procedure Validate_Triggers()
     var
         Rec: Record "LT RcB Trg";
-        Log: Codeunit "LT RcB Log";
+        Log: Codeunit "SH Trace";
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
+        Log.SetSeparator(',', true);
         Prep(Rec);
         Rec.Validate(Name, 'v');
         Observer.Observe('validate name', Log.Take());
@@ -599,9 +599,11 @@ codeunit 72001 "LT RcB Triggers"
     procedure Validate_SameValue_Truncation()
     var
         Rec: Record "LT RcB Trg";
-        Log: Codeunit "LT RcB Log";
+        Log: Codeunit "SH Trace";
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
+        Log.SetSeparator(',', true);
         Prep(Rec);
         Rec.Name := 'same';
         Rec.Validate(Name, 'same');
@@ -622,9 +624,11 @@ codeunit 72001 "LT RcB Triggers"
     procedure Validate_Chain_RecordVariable()
     var
         Rec: Record "LT RcB Trg";
-        Log: Codeunit "LT RcB Log";
+        Log: Codeunit "SH Trace";
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
+        Log.SetSeparator(',', true);
         Prep(Rec);
         Rec.Validate(Id, 1);
         Rec.Validate(Name, 'a');
@@ -682,11 +686,13 @@ codeunit 72001 "LT RcB Triggers"
     procedure ModifyAll_Equal_Value_Rows_BQ()
     var
         Rec: Record "LT RcB Trg";
-        Log: Codeunit "LT RcB Log";
+        Log: Codeunit "SH Trace";
         Observer: Codeunit "Probe Observer";
         Before1: DateTime;
         Before2: DateTime;
     begin
+        Log.Reset();
+        Log.SetSeparator(',', true);
         Prep(Rec);
         Seed(2);
         Rec.Get(1);

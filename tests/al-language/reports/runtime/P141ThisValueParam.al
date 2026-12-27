@@ -1,62 +1,16 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-this-keyword
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160), self-contained table 71539, log 71540, helper 71541, report 71542, test 71543
+// Fixtures used: Probe Observer (codeunit 69160), self-contained table 90397, log 71540, helper 71541, report 71542, test 71543; SH Trace (codeunit 53001)
 // Probe: written against a local BC 29.0.54011.55816 service tier; every literal asserted below is what that tier produced. Other BC versions are checked by the corpus CI matrix.
 // Facts: `this` as a value parameter of the report type of a codeunit procedure, from OnPreReport, OnAfterGetRecord, OnPostReport and a local procedure of the report; the callee reads and changes a global through public procedures; the callee passes it on again and keeps it in its own global
 // Known compile facts (not written): `this` to a var parameter gives AL0130; a Page parameter receiving `this` from a page gives AL0133.
 // BC versions: 29 (27 and 28 by CI)
 
-table 71539 "LT P141 V Row"
-{
-    DataClassification = SystemMetadata;
-
-    fields
-    {
-        field(1; Id; Integer) { }
-    }
-
-    keys
-    {
-        key(PK; Id) { Clustered = true; }
-    }
-}
-
-codeunit 71540 "LT P141 V Log"
-{
-    SingleInstance = true;
-
-    var
-        Items: List of [Text];
-
-    procedure Add(Value: Text)
-    begin
-        Items.Add(Value);
-    end;
-
-    procedure Reset()
-    begin
-        Clear(Items);
-    end;
-
-    procedure Joined(): Text
-    var
-        Result: Text;
-        Item: Text;
-    begin
-        foreach Item in Items do begin
-            if Result <> '' then
-                Result += ' | ';
-            Result += Item;
-        end;
-        exit(Result);
-    end;
-}
-
 codeunit 71541 "LT P141 V Helper"
 {
     var
         Kept: Report "LT P141 V Rpt";
-        Log: Codeunit "LT P141 V Log";
+        Log: Codeunit "SH Trace";
 
     procedure Read(Rpt: Report "LT P141 V Rpt"): Text
     begin
@@ -105,7 +59,7 @@ report 71542 "LT P141 V Rpt"
 
     dataset
     {
-        dataitem(Row; "LT P141 V Row")
+        dataitem(Row; "LT UJ Bg Row")
         {
             DataItemTableView = sorting(Id);
 
@@ -121,7 +75,7 @@ report 71542 "LT P141 V Rpt"
     var
         Marker: Text;
         Helper: Codeunit "LT P141 V Helper";
-        Log: Codeunit "LT P141 V Log";
+        Log: Codeunit "SH Trace";
 
     procedure GetMarker(): Text
     begin
@@ -169,12 +123,13 @@ codeunit 71543 "LT P141 V Tests"
 
     local procedure Seed(Count: Integer)
     var
-        Row: Record "LT P141 V Row";
-        Log: Codeunit "LT P141 V Log";
+        Row: Record "LT UJ Bg Row";
+        Log: Codeunit "SH Trace";
         i: Integer;
     begin
         Row.DeleteAll();
         Log.Reset();
+        Log.SetSeparator(' | ', true);
         for i := 1 to Count do begin
             Row.Id := i;
             Row.Insert();
@@ -185,9 +140,11 @@ codeunit 71543 "LT P141 V Tests"
     procedure P141_ValueParameter_AllPoints()
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "LT P141 V Log";
+        Log: Codeunit "SH Trace";
         Rpt: Report "LT P141 V Rpt";
     begin
+        Log.Reset();
+        Log.SetSeparator(' | ', true);
         Seed(2);
         Rpt.UseRequestPage(false);
         Rpt.Run();
@@ -202,10 +159,12 @@ codeunit 71543 "LT P141 V Tests"
     procedure P141_ValueParameter_KeptByHelperAfterRun()
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "LT P141 V Log";
+        Log: Codeunit "SH Trace";
         Helper: Codeunit "LT P141 V Helper";
         Rpt: Report "LT P141 V Rpt";
     begin
+        Log.Reset();
+        Log.SetSeparator(' | ', true);
         Seed(0);
         Rpt.UseRequestPage(false);
         Rpt.Run();
@@ -222,10 +181,12 @@ codeunit 71543 "LT P141 V Tests"
     procedure P141_ValueParameter_OutsideARun_TestVariable()
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "LT P141 V Log";
+        Log: Codeunit "SH Trace";
         Helper: Codeunit "LT P141 V Helper";
         Rpt: Report "LT P141 V Rpt";
     begin
+        Log.Reset();
+        Log.SetSeparator(' | ', true);
         Seed(0);
         Rpt.SetMarker('outside');
         Observer.Observe('helper read', Helper.Read(Rpt));

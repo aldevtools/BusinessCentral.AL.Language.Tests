@@ -1,54 +1,8 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-testpage-overview
 // Scope: in-scope
-// Fixtures used: this file declares the shared fixtures of the PnG probes (tables 70130-70132 and 70300, log codeunit 70133, pages 70134-70149)
+// Fixtures used: this file declares the shared fixtures of the PnG probes (tables 70130, 70132, 60570 and 70300, log codeunit 70133, pages 70134-70149)
 // Probe: written against a local BC 29.0.54011.55816 service tier; every literal asserted below is what that tier produced. Other BC versions are checked by the corpus CI matrix.
 // BC versions: 29 (27 and 28 by CI)
-
-table 70130 "LT PnG Item"
-{
-    DataClassification = CustomerContent;
-
-    fields
-    {
-        field(1; "No."; Code[20]) { }
-        field(2; Name; Text[50])
-        {
-            trigger OnValidate()
-            var
-                Log: Codeunit "LT PnG Log";
-            begin
-                Log.Add('TblVal(' + "No." + ',' + Name + ')');
-            end;
-        }
-        field(3; Qty; Integer) { }
-        field(4; Amount; Decimal) { }
-        field(5; Flag; Boolean) { }
-        field(6; Grp; Code[10]) { }
-    }
-
-    keys
-    {
-        key(PK; "No.") { Clustered = true; }
-        key(ByQty; Qty) { }
-        key(ByNameQty; Name, Qty) { }
-    }
-}
-
-table 70131 "LT PnG Head"
-{
-    DataClassification = CustomerContent;
-
-    fields
-    {
-        field(1; "Code"; Code[20]) { }
-        field(2; Descr; Text[50]) { }
-    }
-
-    keys
-    {
-        key(PK; "Code") { Clustered = true; }
-    }
-}
 
 table 70132 "LT PnG Line"
 {
@@ -66,108 +20,6 @@ table 70132 "LT PnG Line"
     {
         key(PK; "Head Code", "Line No.") { Clustered = true; }
     }
-}
-
-table 70300 "LT PnG Log Row"
-{
-    DataClassification = CustomerContent;
-
-    fields
-    {
-        field(1; "Entry No."; Integer) { }
-        field(2; Kind; Integer) { }
-        field(3; Name; Text[100]) { }
-        field(4; Value; Text[2000]) { }
-        field(5; Flag; Boolean) { }
-    }
-
-    keys
-    {
-        key(PK; "Entry No.") { Clustered = true; }
-    }
-}
-
-// Table backed so that several test codeunits can share it: Kind 0 = log entry, Kind 1 = flag.
-codeunit 70133 "LT PnG Log"
-{
-    procedure Reset()
-    var
-        Row: Record "LT PnG Log Row";
-    begin
-        Row.DeleteAll();
-    end;
-
-    local procedure NextNo(): Integer
-    var
-        Row: Record "LT PnG Log Row";
-    begin
-        if Row.FindLast() then
-            exit(Row."Entry No." + 1);
-        exit(1);
-    end;
-
-    procedure Add(Entry: Text)
-    var
-        Row: Record "LT PnG Log Row";
-    begin
-        Row."Entry No." := NextNo();
-        Row.Kind := 0;
-        Row.Value := CopyStr(Entry, 1, MaxStrLen(Row.Value));
-        Row.Insert();
-    end;
-
-    procedure Count(): Integer
-    var
-        Row: Record "LT PnG Log Row";
-    begin
-        Row.SetRange(Kind, 0);
-        exit(Row.Count());
-    end;
-
-    procedure Dump(): Text
-    var
-        Row: Record "LT PnG Log Row";
-        Result: Text;
-    begin
-        Row.SetRange(Kind, 0);
-        if Row.FindSet() then
-            repeat
-                if Result <> '' then
-                    Result += ';';
-                Result += Row.Value;
-            until Row.Next() = 0;
-        exit(Result);
-    end;
-
-    procedure SetFlag(FlagName: Text; FlagValue: Boolean)
-    var
-        Row: Record "LT PnG Log Row";
-    begin
-        Row.SetRange(Kind, 1);
-        Row.SetRange(Name, CopyStr(FlagName, 1, MaxStrLen(Row.Name)));
-        if Row.FindFirst() then begin
-            Row.Flag := FlagValue;
-            Row.Modify();
-            exit;
-        end;
-        Row.Reset();
-        Row."Entry No." := NextNo();
-        Row.Kind := 1;
-        Row.Name := CopyStr(FlagName, 1, MaxStrLen(Row.Name));
-        Row.Flag := FlagValue;
-        Row.Insert();
-    end;
-
-    procedure GetFlag(FlagName: Text): Boolean
-    var
-        Row: Record "LT PnG Log Row";
-    begin
-        Row.SetRange(Kind, 1);
-        Row.SetRange(Name, CopyStr(FlagName, 1, MaxStrLen(Row.Name)));
-        if Row.FindFirst() then
-            exit(Row.Flag);
-        exit(false);
-    end;
 }
 
 page 70134 "LT PnG Card"
@@ -585,7 +437,7 @@ page 70136 "LT PnG Part"
 page 70137 "LT PnG Doc"
 {
     PageType = Document;
-    SourceTable = "LT PnG Head";
+    SourceTable = "TRL Pageless";
     ApplicationArea = All;
     UsageCategory = None;
 
@@ -628,7 +480,7 @@ page 70137 "LT PnG Doc"
 page 70138 "LT PnG Doc Parts"
 {
     PageType = Document;
-    SourceTable = "LT PnG Head";
+    SourceTable = "TRL Pageless";
     ApplicationArea = All;
     UsageCategory = None;
 
@@ -731,7 +583,7 @@ page 70139 "LT PnG Part Close"
 page 70140 "LT PnG Doc Close"
 {
     PageType = Document;
-    SourceTable = "LT PnG Head";
+    SourceTable = "TRL Pageless";
     ApplicationArea = All;
     UsageCategory = None;
 

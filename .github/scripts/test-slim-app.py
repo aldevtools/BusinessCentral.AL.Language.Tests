@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Self-test for slim-app.py: the closure (forward references, extensions, subscribers), the always-kept files, every
 reason for the full path, `apply` on a temporary tree, and the real tree against .github/slim-app.json."""
+import pathlib
 import importlib.util
 import json
 import os
@@ -26,6 +27,7 @@ CONFIG = {'app': APP, 'max_seeds': 5, 'max_keep_ratio': 0.9,
           'always_prefixes': {APP + '/_fixtures/': 'shared fixtures'},
           'full_tokens': ['allobj'],
           'full_tables': ['Event Subscription', 'Field']}
+CONFIG['platform_ids'] = sa.load_config(str(HERE.parent / 'slim-app.json'))['platform_ids']
 
 
 def codeunit(id_, name, body='', attrs=''):
@@ -190,8 +192,16 @@ check('whole-app read: Database::Field and Record Field', sa.whole_app_reads('x 
 check('whole-app read: a field(...) declaration is not a read', sa.whole_app_reads('fields { field(1; Id; Integer) { } }', ['Field']) == [])
 check('whole-app read: a comment is not a read', sa.whole_app_reads('// Record Field\nx := 1;', ['Field']) == [])
 check('whole-app read: Record FieldX is another table', sa.whole_app_reads('var R: Record FieldX;', ['Field']) == [])
-check('whole-app read: a platform system table number', bool(sa.whole_app_reads('RecRef.Open(2000000141);', [])))
-check('whole-app read: an ordinary number is not one', sa.whole_app_reads('RecRef.Open(18); x := 12000000141;', []) == [])
+PIDS = sa.platform_ids(CONFIG)
+check('whole-app read: a platform system table number that lists the app', bool(sa.whole_app_reads('RecRef.Open(2000000141);', [], PIDS)))
+check('whole-app read: a platform table that cannot be read counts as listing', bool(sa.whole_app_reads('RecRef.Open(2000000043);', [], PIDS)))
+check('whole-app read: a platform table that does not list the app is not one', sa.whole_app_reads('RecRef.Open(2000000071);', [], PIDS) == [])
+check('whole-app read: an ordinary number is not one', sa.whole_app_reads('RecRef.Open(18); x := 12000000141;', [], PIDS) == [])
+PCFG = CONFIG['platform_ids']
+check('config: the platform ids are pinned, kept unpinned and unknown, no overlap', len(PIDS) == 28 + 7 + 17 and 2000000300 in PIDS and 2000000235 not in PIDS
+      and len(PCFG['pinned']) + len(PCFG['kept_unpinned']) + len(PCFG['unknown']) == len(PIDS))
+check('config: every table a corpus test cannot pin stays on the full app (73 169 178 181 208 231 234)',
+      sorted(PCFG['kept_unpinned']) == [2000000000 + i for i in (73, 169, 178, 181, 208, 231, 234)] and all(i in PIDS for i in PCFG['kept_unpinned']))
 texts = paths()
 texts[APP + '/a/LibA.al'] = codeunit(50002, 'Lib A', '"Table A".Init(); EventSubscr.FindSet();').replace('{\n', '{\n    var EventSubscr: Record "Event Subscription";\n', 1)
 p = plan(selection(changed_files=[APP + '/a/Test.al']), texts=texts)
@@ -208,19 +218,100 @@ check('always: an extension of a Base Application object', APP + '/g/BaseExt.al'
 check('always: an extension of an object of this app is not always', APP + '/a/ExtA.al' not in t.always)
 check('kept in every slim app: the extension of a Base Application object', 'g/BaseExt.al' in rel(kept(['b/TestB.al'])))
 
-# --- the slim run must have run tests (finding 5)
+# --- the slim run must have run tests (finding 5); a re-run lists the earlier attempt's files too, oldest first
 with tempfile.TemporaryDirectory() as d:
-    def junit(name, tests):
+    def junit(name, *suites):
+        """suites: (codeunit id, tests, failures, errors)."""
         f = Path(d) / name
-        f.write_text('<testsuites><testsuite name="x" tests="%d"/></testsuites>' % tests, encoding='utf-8')
+        f.write_text('<testsuites>%s</testsuites>' % ''.join(
+            '<testsuite name="Codeunit %d" tests="%d" failures="%d" errors="%d"/>' % x for x in suites), encoding='utf-8')
         return str(f)
-    check('check: one shard with tests', sa.check_results([junit('a.xml', 3)], 1)[0])
-    check('check: a shard with zero tests fails', not sa.check_results([junit('b.xml', 0)], 1)[0])
-    check('check: a missing shard file fails', not sa.check_results([junit('c.xml', 3)], 2)[0])
-    check('check: an unreadable file fails', not sa.check_results([str(Path(d) / 'none.xml')], 1)[0])
-    check('check: command line, exit code', sa.main(['check', '--expected', '1', junit('d.xml', 2)]) == 0
-          and sa.main(['check', '--expected', '1', junit('e.xml', 0)]) == 1)
+    one, two = ['100..199'], ['100..199', '200|205..299']
+    ok = lambda files, ranges: sa.check_results(files, ranges)[0]
+    a = junit('a.xml', (100, 3, 0, 0))
+    b = junit('b.xml', (200, 2, 0, 0))
+    red_a = junit('red_a.xml', (100, 3, 1, 0))
+    err_a = junit('err_a.xml', (100, 3, 0, 1))
+    none = junit('none.xml', (100, 0, 0, 0))
+    check('check: one attempt, one shard with tests', ok([a], one))
+    check('check: one attempt, two shards', ok([a, b], two))
+    check('check: one attempt, a shard with zero tests', not ok([none], one))
+    check('check: one attempt, a shard without a file', not ok([a], two))
+    check('check: no file at all', not ok([], one))
+    check('check: one attempt, a failure', not ok([red_a], one))
+    check('check: one attempt, an error', not ok([err_a], one))
+    check('check: two attempts both green', ok([a, a], one))
+    check('check: two attempts, attempt 1 red, attempt 2 green', ok([red_a, a], one))
+    check('check: two attempts, attempt 1 green, attempt 2 red', not ok([a, red_a], one))
+    check('check: attempt 2 without a result file, attempt 1 red stays red', not ok([red_a], one))
+    check('check: attempt 2 without a result file, attempt 1 green stays', ok([a], one))
+    check('check: two shards, only the red one ran again', ok([red_a, b, a], two))
+    check('check: two shards, only the green one ran again, the red one stays', not ok([red_a, b, b], two))
+    check('check: two shards, one never left a result, the other one twice', not ok([a, a], two))
+    check('check: an old red result of another codeunit of the range stays', not ok([junit('r.xml', (150, 1, 1, 0)), a], one))
+    check('check: ranges with commas, single ids and |', ok([a, b], ['100,101', '200|205..299']))
+    check('check: no range given, any codeunit', ok([a], ['']))
+    check('check: an unreadable file fails', not ok([str(Path(d) / 'missing.xml')], one))
+    shards = json.dumps([{'n': '1 of 2', 'range': two[0]}, {'n': '2 of 2', 'range': two[1]}])
+    check('check: command line, shards as JSON', sa.main(['check', '--shards', shards, a, b]) == 0
+          and sa.main(['check', '--shards', shards, a]) == 1)
+    check('check: command line, no shard list: the leg range', sa.main(['check', '--shards', 'null', '--range', '100', a]) == 0
+          and sa.main(['check', '--shards', 'null', '--range', '101', a]) == 1)
 
+
+# --- side apps (OnPrem, OnPrem DotNet, Test Libraries): the seeds are what the side app names
+with tempfile.TemporaryDirectory() as d:
+    root = Path(d)
+    def put(rel_path, text):
+        f = root / rel_path
+        f.parent.mkdir(parents=True, exist_ok=True)
+        f.write_text(text, encoding='utf-8')
+    put(APP + '/x/Used.al', codeunit(50101, 'Used', 'Helper.Run();'))
+    put(APP + '/x/Helper.al', codeunit(50102, 'Helper'))
+    put(APP + '/x/Unused.al', codeunit(50103, 'Unused'))
+    put(APP + '/_fixtures/Fix.al', codeunit(60001, 'Fix'))
+    put('tests/side/T.al', codeunit(70001, 'Side Test', 'Used.Run();'))
+    put('tests/side-meta/T.al', codeunit(70002, 'Side Meta', 'Used.Run(); AllObj.FindSet();').replace('{\n', '{\n    var AllObj: Record AllObj;\n', 1))
+    put('tests/side-listing/T.al', codeunit(70003, 'Side Listing', 'RecRef.Open(2000000141); Used.Run();'))
+    put('tests/side-other/T.al', codeunit(70005, 'Side Other', 'RecRef.Open(2000000071); Used.Run();'))
+    put('tests/side-none/T.al', codeunit(70004, 'Side None', 'Message(\'x\');'))
+    sp = sa.side_plan(str(root), CONFIG, 'tests/side')
+    check('side: slim, the seed is the file of the named object', sp['mode'] == 'slim' and sp['seeds'] == [APP + '/x/Used.al'], sp)
+    check('side: the closure follows what the seed names, and keeps the fixtures', sp['keep'] == [APP + '/_fixtures/Fix.al', APP + '/x/Helper.al', APP + '/x/Used.al'], sp.get('keep'))
+    check('side: an unused object is left out', APP + '/x/Unused.al' not in sp['keep'])
+    sm = sa.side_plan(str(root), CONFIG, 'tests/side-meta')
+    check('side: full when a side file names the metadata of the whole app', sm['mode'] == 'full' and any('allobj' in r.lower() for r in sm['reasons']), sm)
+    sl = sa.side_plan(str(root), CONFIG, 'tests/side-listing')
+    check('side: full when a side file opens a platform system table', sl['mode'] == 'full' and any('platform system table' in r for r in sl['reasons']), sl)
+    so = sa.side_plan(str(root), CONFIG, 'tests/side-other')
+    check('side: slim when a side file opens a platform table that does not list the app', so['mode'] == 'slim', so)
+    sn = sa.side_plan(str(root), CONFIG, 'tests/side-none')
+    check('side: a side app that names nothing gets the always files only', sn['mode'] == 'slim' and sn['seeds'] == []
+          and sn['keep'] == [APP + '/_fixtures/Fix.al'], sn)
+    out = root / 'out.json'
+    check('side: command line writes one entry per app', sa.main(['side', '--repo', str(root), '--config', str(root / 'c.json'), '--apps', 'tests/side,tests/side-meta', '--json', str(out)]) == 0 if (root / 'c.json').write_text(json.dumps(CONFIG)) is not None else False)
+    got = json.loads(out.read_text())
+    check('side: command line: slim seeds decode, the full app is ""', sa.decode_seeds(got['tests/side']) == [APP + '/x/Used.al'] and got['tests/side-meta'] == '', got)
+
+src = ('codeunit 50001 "A"\n{\n    [Test]\n    procedure One()\n    begin\n    end;\n#if BC29PLUS\n    [Test]\n'
+       '    [HandlerFunctions(\'H\')]\n    procedure Two()\n    begin\n    end;\n#else\n    [Test]\n    procedure Old()\n    begin\n    end;\n#endif\n'
+       '    // [Test]\n}\ncodeunit 50009 "B"\n{\n    [Test]\n    procedure "Out Of Range"()\n    begin\n    end;\n}\n')
+check('tests: #if, comments and attributes between', sa.app_tests({'a.al': src}, ['BC29PLUS']) == {(50001, 'One'), (50001, 'Two'), (50009, 'Out Of Range')})
+with tempfile.TemporaryDirectory() as d:
+    junit = os.path.join(d, 'j.xml')
+    pathlib.Path(junit).write_text('<testsuites><testsuite name="Codeunit 50001 A"><testcase name="One"/></testsuite></testsuites>')
+    got = sa.missing_tests({'a.al': src}, [], '50000..50005', junit)
+    check('tests: a test without a result is named', got == (2, [(50001, 'Old')]), got)
+    pathlib.Path(junit).write_text('<testsuites><testsuite name="Codeunit 50001 A"><testcase name="One"/><testcase name="Old"/></testsuite></testsuites>')
+    got = sa.missing_tests({'a.al': src}, [], '50001', junit)
+    check('tests: every test has a result', got == (2, []), got)
+    got = sa.missing_tests({'a.al': src}, [], '61400,99447 | 50001, 50009', junit)
+    check('tests: ranges separated by commas, as select-tests.py gives them for the side apps',
+          got == (3, [(50009, 'Out Of Range')]), got)
+
+entry = {'reviewed_reads': {'x.al': {'sha256': sa.text_hash('abc'), 'why': 'w'}}}
+check('reviewed read: the reviewed text passes', sa.reads_same_rows('x.al', 'abc', entry))
+check('reviewed read: an edited file takes the full app again', not sa.reads_same_rows('x.al', 'abcd', entry))
 
 ROOT = HERE.parent.parent
 cfg = sa.load_config(str(ROOT / '.github' / 'slim-app.json'))
@@ -229,6 +320,13 @@ check('config: the app has an app.json', (app_dir / 'app.json').is_file())
 for prefix in cfg['always_prefixes']:
     check('config: always prefix %s exists' % prefix, any(True for _ in (ROOT / prefix).glob('*.al')) or (ROOT / prefix).is_dir())
 if app_dir.is_dir():
+    for path, entry in cfg.get('reviewed_reads', {}).items():
+        text = (ROOT / path).read_text(encoding='utf-8-sig')
+        check('config: %s is unchanged since its reads were reviewed (check it again, then update sha256)' % path,
+              sa.reads_same_rows(path, text, cfg))
+    for side in ('tests/al-language-onprem-dotnet', 'tests/al-language-testlibraries'):
+        got = sa.side_plan(str(ROOT), cfg, side)
+        check('real tree: %s publishes a slim al-language' % side, got['mode'] == 'slim', got['reasons'][:3])
     real = sa.Tree(sa.read_app(str(ROOT), cfg['app']))
     check('real tree: every file is read', len(real.files) > 1000, len(real.files))
     check('real tree: global-effect files are found', 50 < len(real.always) < 600, len(real.always))

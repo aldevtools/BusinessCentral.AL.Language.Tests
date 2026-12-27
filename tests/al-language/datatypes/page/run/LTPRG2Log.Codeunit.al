@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/page/page-run-method
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160); own objects: table 72910, log codeunit 72911 (SingleInstance, used by test codeunit 72914 only), pages 72912-72913, test codeunit 72914
+// Fixtures used: Probe Observer (codeunit 69160); own objects: table 72910, log codeunit 72911 (SingleInstance, used by test codeunit 72914 only), pages 72912-72913, test codeunit 72914; SH Trace (codeunit 53001)
 // Probe: written against a local BC 29.0.54011.55816 service tier; every literal asserted below is what that tier produced. Other BC versions are checked by the corpus CI matrix.
 // Facts: Page.Run(Page, Rec) / Page.RunModal where Rec has filters in filter group 2 (and 0) and the page's SourceTableView filters the same field or another field: which filters apply (rows), and Rec.GetFilter / GetFilters in each filter group 0 to 3 seen from OnOpenPage
 // BC versions: 29 (27 and 28 by CI)
@@ -20,33 +20,6 @@ table 72910 "LT PRG2 Row"
     {
         key(PK; Id) { Clustered = true; }
     }
-}
-
-codeunit 72911 "LT PRG2 Log"
-{
-    SingleInstance = true;
-
-    var
-        Entries: Text;
-
-    procedure Clear()
-    begin
-        Entries := '';
-    end;
-
-    procedure Add(What: Text)
-    begin
-        Entries += What + ' | ';
-    end;
-
-    procedure Take(): Text
-    var
-        R: Text;
-    begin
-        R := Entries;
-        Entries := '';
-        exit(R);
-    end;
 }
 
 page 72912 "LT PRG2 List Grp"
@@ -72,7 +45,7 @@ page 72912 "LT PRG2 List Grp"
 
     trigger OnOpenPage()
     var
-        Log: Codeunit "LT PRG2 Log";
+        Log: Codeunit "SH Trace";
         Line: Text;
         g: Integer;
     begin
@@ -110,7 +83,7 @@ page 72913 "LT PRG2 List Qty"
 
     trigger OnOpenPage()
     var
-        Log: Codeunit "LT PRG2 Log";
+        Log: Codeunit "SH Trace";
         Line: Text;
         g: Integer;
     begin
@@ -133,7 +106,7 @@ codeunit 72914 "LT PRG2 Page Run Filters"
     local procedure Seed()
     var
         R: Record "LT PRG2 Row";
-        Log: Codeunit "LT PRG2 Log";
+        Log: Codeunit "SH Trace";
     begin
         R.DeleteAll();
         Log.Clear();
@@ -163,9 +136,11 @@ codeunit 72914 "LT PRG2 Page Run Filters"
     procedure P197_RunGrpView_Group2SameField_Overlapping()
     var
         R: Record "LT PRG2 Row";
-        Log: Codeunit "LT PRG2 Log";
+        Log: Codeunit "SH Trace";
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
+        Log.SetSeparator(' | ', false);
         Seed();
         R.FilterGroup(2);
         R.SetRange(Grp, 'B');
@@ -187,9 +162,11 @@ codeunit 72914 "LT PRG2 Page Run Filters"
     procedure P197_RunGrpView_Group2SameField_Disjoint()
     var
         R: Record "LT PRG2 Row";
-        Log: Codeunit "LT PRG2 Log";
+        Log: Codeunit "SH Trace";
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
+        Log.SetSeparator(' | ', false);
         Seed();
         R.FilterGroup(2);
         R.SetRange(Grp, 'C');
@@ -205,9 +182,11 @@ codeunit 72914 "LT PRG2 Page Run Filters"
     procedure P197_RunGrpView_Group2SameField_Wider()
     var
         R: Record "LT PRG2 Row";
-        Log: Codeunit "LT PRG2 Log";
+        Log: Codeunit "SH Trace";
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
+        Log.SetSeparator(' | ', false);
         Seed();
         R.FilterGroup(2);
         R.SetFilter(Grp, 'A|B|C');
@@ -223,9 +202,11 @@ codeunit 72914 "LT PRG2 Page Run Filters"
     procedure P197_RunGrpView_Group2OtherField()
     var
         R: Record "LT PRG2 Row";
-        Log: Codeunit "LT PRG2 Log";
+        Log: Codeunit "SH Trace";
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
+        Log.SetSeparator(' | ', false);
         Seed();
         R.FilterGroup(2);
         R.SetFilter(Qty, '>=3');
@@ -241,9 +222,11 @@ codeunit 72914 "LT PRG2 Page Run Filters"
     procedure P197_RunGrpView_Group0SameField_Group2SameField()
     var
         R: Record "LT PRG2 Row";
-        Log: Codeunit "LT PRG2 Log";
+        Log: Codeunit "SH Trace";
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
+        Log.SetSeparator(' | ', false);
         Seed();
         R.FilterGroup(2);
         R.SetRange(Grp, 'B');
@@ -260,9 +243,11 @@ codeunit 72914 "LT PRG2 Page Run Filters"
     procedure P197_RunGrpView_Group0OtherField_Group2SameField()
     var
         R: Record "LT PRG2 Row";
-        Log: Codeunit "LT PRG2 Log";
+        Log: Codeunit "SH Trace";
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
+        Log.SetSeparator(' | ', false);
         Seed();
         R.FilterGroup(2);
         R.SetRange(Grp, 'B');
@@ -279,9 +264,11 @@ codeunit 72914 "LT PRG2 Page Run Filters"
     procedure P197_RunGrpView_Group0SameField_Group2OtherField()
     var
         R: Record "LT PRG2 Row";
-        Log: Codeunit "LT PRG2 Log";
+        Log: Codeunit "SH Trace";
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
+        Log.SetSeparator(' | ', false);
         Seed();
         R.FilterGroup(2);
         R.SetFilter(Qty, '>=3');
@@ -298,9 +285,11 @@ codeunit 72914 "LT PRG2 Page Run Filters"
     procedure P197_RunGrpView_Group2And3SameField()
     var
         R: Record "LT PRG2 Row";
-        Log: Codeunit "LT PRG2 Log";
+        Log: Codeunit "SH Trace";
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
+        Log.SetSeparator(' | ', false);
         Seed();
         R.FilterGroup(2);
         R.SetRange(Grp, 'B');
@@ -320,9 +309,11 @@ codeunit 72914 "LT PRG2 Page Run Filters"
     procedure P197_RunQtyView_Group2SameField()
     var
         R: Record "LT PRG2 Row";
-        Log: Codeunit "LT PRG2 Log";
+        Log: Codeunit "SH Trace";
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
+        Log.SetSeparator(' | ', false);
         Seed();
         R.FilterGroup(2);
         R.SetFilter(Qty, '<=5');
@@ -338,9 +329,11 @@ codeunit 72914 "LT PRG2 Page Run Filters"
     procedure P197_RunQtyView_Group2OtherField()
     var
         R: Record "LT PRG2 Row";
-        Log: Codeunit "LT PRG2 Log";
+        Log: Codeunit "SH Trace";
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
+        Log.SetSeparator(' | ', false);
         Seed();
         R.FilterGroup(2);
         R.SetRange(Grp, 'B');
@@ -356,9 +349,11 @@ codeunit 72914 "LT PRG2 Page Run Filters"
     procedure P197_RunQtyView_Group2SameField_Group0OtherField()
     var
         R: Record "LT PRG2 Row";
-        Log: Codeunit "LT PRG2 Log";
+        Log: Codeunit "SH Trace";
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
+        Log.SetSeparator(' | ', false);
         Seed();
         R.FilterGroup(2);
         R.SetRange(Qty, 1, 4);
@@ -375,9 +370,11 @@ codeunit 72914 "LT PRG2 Page Run Filters"
     procedure P197_RunQtyView_NoRecordFilter()
     var
         R: Record "LT PRG2 Row";
-        Log: Codeunit "LT PRG2 Log";
+        Log: Codeunit "SH Trace";
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
+        Log.SetSeparator(' | ', false);
         Seed();
         Page.Run(Page::"LT PRG2 List Qty", R);
         Observer.Observe('log', Log.Take());
@@ -392,9 +389,11 @@ codeunit 72914 "LT PRG2 Page Run Filters"
     procedure P197_RunModalGrpView_Group2SameField()
     var
         R: Record "LT PRG2 Row";
-        Log: Codeunit "LT PRG2 Log";
+        Log: Codeunit "SH Trace";
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
+        Log.SetSeparator(' | ', false);
         Seed();
         R.FilterGroup(2);
         R.SetRange(Grp, 'B');
@@ -410,9 +409,11 @@ codeunit 72914 "LT PRG2 Page Run Filters"
     procedure P197_RunModalGrpView_Group2OtherField()
     var
         R: Record "LT PRG2 Row";
-        Log: Codeunit "LT PRG2 Log";
+        Log: Codeunit "SH Trace";
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
+        Log.SetSeparator(' | ', false);
         Seed();
         R.FilterGroup(2);
         R.SetFilter(Qty, '>=3');
@@ -425,7 +426,7 @@ codeunit 72914 "LT PRG2 Page Run Filters"
 
     local procedure WalkGrp(var P: TestPage "LT PRG2 List Grp")
     var
-        Log: Codeunit "LT PRG2 Log";
+        Log: Codeunit "SH Trace";
         Seq: Text;
     begin
         if P.First() then
@@ -450,7 +451,7 @@ codeunit 72914 "LT PRG2 Page Run Filters"
     [PageHandler]
     procedure QtyHandler(var P: TestPage "LT PRG2 List Qty")
     var
-        Log: Codeunit "LT PRG2 Log";
+        Log: Codeunit "SH Trace";
         Seq: Text;
     begin
         if P.First() then

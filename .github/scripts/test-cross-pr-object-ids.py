@@ -101,15 +101,39 @@ def build(root: Path):
     git("add", "-A", cwd=root)
     git("commit", "-qm", "E", cwd=root)
     git("checkout", "-q", "master", cwd=root)
-    # "T" is a train: it merges A (head contained) and adds its own object.
+    # "T" is a train: it contains A's head commit and adds one more of its own.
     git("checkout", "-q", "-B", "T", "A", cwd=root)
     (root / "T1.al").write_text(obj("codeunit", 61900, "Train Own"))
     git("add", "-A", cwd=root)
     git("commit", "-qm", "T", cwd=root)
+    # "P" is a second PR stacked on A, next to the train T: both hold A's
+    # commits, neither holds the other's head.
+    git("checkout", "-q", "-B", "P", "A", cwd=root)
+    (root / "P1.al").write_text(obj("codeunit", 61901, "Stacked Own"))
+    git("add", "-A", cwd=root)
+    git("commit", "-qm", "P", cwd=root)
+    # "Q" is stacked on A too, and takes T's own id: a real clash with T.
+    git("checkout", "-q", "-B", "Q", "A", cwd=root)
+    (root / "Q1.al").write_text(obj("codeunit", 61900, "Stacked Dup"))
+    git("add", "-A", cwd=root)
+    git("commit", "-qm", "Q", cwd=root)
+    # "V" and "W" each merged A and the newer master in a different order, so
+    # they have two best common ancestors: A's head and master.
+    git("checkout", "-q", "-B", "V", "A", cwd=root)
+    git("merge", "-q", "--no-edit", "master", cwd=root)
+    (root / "V1.al").write_text(obj("codeunit", 61902, "V Own"))
+    git("add", "-A", cwd=root)
+    git("commit", "-qm", "V", cwd=root)
+    git("checkout", "-q", "-B", "W", "master", cwd=root)
+    git("merge", "-q", "--no-edit", "A", cwd=root)
+    (root / "W1.al").write_text(obj("codeunit", 61903, "W Own"))
+    git("add", "-A", cwd=root)
+    git("commit", "-qm", "W", cwd=root)
     git("checkout", "-q", "master", cwd=root)
 
 
-def run_check(root: Path, refs: dict, pr_number: str) -> tuple[int, str]:
+def run_check(root: Path, refs: dict, pr_number: str,
+              advisory: bool = False) -> tuple[int, str]:
     """Invoke the real main() with the GitHub API and fetch stubbed out.
 
     Returns (exit code, captured stdout). See the capture note below.
@@ -125,6 +149,7 @@ def run_check(root: Path, refs: dict, pr_number: str) -> tuple[int, str]:
         os.environ["GITHUB_REPOSITORY"] = "o/r"
         os.environ["BASE_REF"] = "master"
         os.environ["PR_NUMBER"] = pr_number
+        os.environ["ADVISORY"] = "1" if advisory else ""
         # Capture rather than pass through. The detector reports a collision with
         # `::error::`, which is a GitHub workflow COMMAND, not just text: every fixture
         # collision this self-test deliberately provokes was being hoisted into the run
@@ -182,10 +207,27 @@ def main() -> int:
              {1: "D", 2: "E"}, "2", 1),
             ("same-new-id clash is reported by the pairwise sweep",
              {1: "D", 2: "E", 3: "S"}, "", 1),
+            ("a train PR holding another PR's head does NOT collide with it",
+             {1: "A", 2: "T"}, "2", 0),
+            ("the train still collides with a PR it does not contain",
+             {1: "B", 2: "T"}, "2", 1),
+            ("train and contained PR are clean in the sweep",
+             {1: "A", 2: "T"}, "", 0),
+            ("two PRs that share a third PR's commits do NOT collide",
+             {1: "T", 2: "P"}, "1", 0),
+            ("two PRs that both merged a third PR and master do NOT collide",
+             {1: "V", 2: "W"}, "1", 0),
+            ("shared commits do not hide a real clash",
+             {1: "T", 2: "Q"}, "1", 1),
+            # label, refs, PR_NUMBER, expected, advisory
+            ("advisory sweep reports a real collision but exits 0",
+             {1: "A", 2: "B"}, "", 0, True),
         ]
-        for label, refs, pr, expected in cases:
+        for label, refs, pr, expected, *adv in cases:
             print(f"\n--- {label} (expect exit {expected}) ---")
-            got, out = run_check(root, refs, pr)
+            got, out = run_check(root, refs, pr, bool(adv and adv[0]))
+            if adv and adv[0] and "::warning::" not in out:
+                failures.append(f"{label}: no ::warning:: annotation in output")
             if got != expected:
                 defanged = out.replace("::", "__")
                 failures.append(f"{label}: expected exit {expected}, got {got}\n{defanged}")

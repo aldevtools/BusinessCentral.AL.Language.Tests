@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/record/record-rename-method
 // Scope: in-scope (Cloud)
-// Fixtures used: Probe Observer (codeunit 69160); tables 79100-79158, table extension 79100, codeunits 79100-79106, page 79100 (all self-contained);
+// Fixtures used: Probe Observer (codeunit 69160); tables 79100-79158, table extension 79100, codeunits 79100-79106, page 79100 (all self-contained);; SH Trace (codeunit 53001)
 //   Base Application GlobalTriggerManagement (codeunit 49) events
 // Probe (al-runner issue 7937): Record.Rename of a row whose primary key changes to or from its blank or zero value, when another
 //   table relates to the table. Each test commits its setup, runs the Rename inside Codeunit.Run (so an error rolls back only the
@@ -309,7 +309,7 @@ table 79125 "RBK Trg Master"
 
     trigger OnRename()
     var
-        Log: Codeunit "RBK Rename Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('OnRename xRec=[' + xRec."Code" + '] Rec=[' + Rec."Code" + ']');
     end;
@@ -671,38 +671,12 @@ page 79100 "RBK Master Card"
     }
 }
 
-// The log of what ran around a Rename of "RBK Trg Master". Used only by the test codeunit "RBK Rename Blank Trg".
-codeunit 79102 "RBK Rename Log"
-{
-    SingleInstance = true;
-
-    var
-        Entries: Text;
-
-    procedure Add(Entry: Text)
-    begin
-        if Entries <> '' then
-            Entries += ' | ';
-        Entries += Entry;
-    end;
-
-    procedure Get(): Text
-    begin
-        exit(Entries);
-    end;
-
-    procedure Reset()
-    begin
-        Entries := '';
-    end;
-}
-
 codeunit 79103 "RBK Rename Subscriber"
 {
     [EventSubscriber(ObjectType::Table, Database::"RBK Trg Master", OnBeforeRenameEvent, '', false, false)]
     local procedure OnBeforeRename(var Rec: Record "RBK Trg Master"; var xRec: Record "RBK Trg Master"; RunTrigger: Boolean)
     var
-        Log: Codeunit "RBK Rename Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('OnBeforeRenameEvent xRec=[' + xRec."Code" + '] Rec=[' + Rec."Code" + ']');
     end;
@@ -710,7 +684,7 @@ codeunit 79103 "RBK Rename Subscriber"
     [EventSubscriber(ObjectType::Table, Database::"RBK Trg Master", OnAfterRenameEvent, '', false, false)]
     local procedure OnAfterRename(var Rec: Record "RBK Trg Master"; var xRec: Record "RBK Trg Master"; RunTrigger: Boolean)
     var
-        Log: Codeunit "RBK Rename Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('OnAfterRenameEvent xRec=[' + xRec."Code" + '] Rec=[' + Rec."Code" + ']');
     end;
@@ -729,7 +703,7 @@ codeunit 79106 "RBK Db Rename Subscriber"
     [EventSubscriber(ObjectType::Codeunit, Codeunit::GlobalTriggerManagement, 'OnAfterOnDatabaseRename', '', false, false)]
     local procedure AfterDbRename(RecRef: RecordRef; xRecRef: RecordRef)
     var
-        Log: Codeunit "RBK Rename Log";
+        Log: Codeunit "SH Trace";
     begin
         if RecRef.Number() <> Database::"RBK DbTrg Master" then
             exit;
@@ -739,7 +713,7 @@ codeunit 79106 "RBK Db Rename Subscriber"
     [EventSubscriber(ObjectType::Table, Database::"RBK DbTrg Master", OnBeforeRenameEvent, '', false, false)]
     local procedure OnBeforeRename(var Rec: Record "RBK DbTrg Master"; var xRec: Record "RBK DbTrg Master"; RunTrigger: Boolean)
     var
-        Log: Codeunit "RBK Rename Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('OnBeforeRenameEvent xRec=[' + xRec."Code" + '] Rec=[' + Rec."Code" + ']');
     end;
@@ -1632,10 +1606,11 @@ codeunit 79104 "RBK Rename Blank Relations"
 
     local procedure Start(var Runner: Codeunit "RBK Rename Runner")
     var
-        Log: Codeunit "RBK Rename Log";
+        Log: Codeunit "SH Trace";
     begin
         Runner.DeleteAllRows();
         Log.Reset();
+        Log.SetSeparator(' | ', true);
         Commit();
     end;
 
@@ -1960,7 +1935,7 @@ codeunit 79104 "RBK Rename Blank Relations"
     local procedure TriggerRelation(FromCode: Code[20]; ToCode: Code[20])
     var
         Runner: Codeunit "RBK Rename Runner";
-        Log: Codeunit "RBK Rename Log";
+        Log: Codeunit "SH Trace";
         Master: Record "RBK Trg Master";
         Child: Record "RBK Trg Child";
     begin
@@ -2059,7 +2034,7 @@ codeunit 79104 "RBK Rename Blank Relations"
     local procedure DbTriggerRelation(FromCode: Code[20]; ToCode: Code[20])
     var
         Runner: Codeunit "RBK Rename Runner";
-        Log: Codeunit "RBK Rename Log";
+        Log: Codeunit "SH Trace";
         Master: Record "RBK DbTrg Master";
         Child: Record "RBK DbTrg Child";
     begin

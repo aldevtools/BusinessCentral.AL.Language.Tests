@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/dynamics365/business-central/dev-itpro/developer/methods-auto/testpage/testpage-opennew-method
 // Scope: in-scope
-// Fixtures used: Probe Observer (69160); own table 91430, pages 91430-91434, log 91431 (used only by test codeunit 91432)
+// Fixtures used: Probe Observer (69160); own table 91430, pages 91430-91434, log 91431 (used only by test codeunit 91432); SH Trace (codeunit 53001)
 // Probe: TestPage.OpenNew on page types other than Card and List (al-runtime-rs docs/probes-needed.md row "Whether OnInit/OnOpenPage run before the
 // NotSupportedPageViewMode error of a Worksheet OpenNew; other page types in Create mode"; the Worksheet error itself is pinned in
 // ImplicitCreation.al:308). A Worksheet with OnInit, OnOpenPage and OnNewRecord that log, and a ListPart, CardPart, Document and ListPlus with the
@@ -46,21 +46,21 @@ page 91430 "LT Y8 OpenNew Worksheet"
 
     trigger OnInit()
     var
-        Log: Codeunit "LT Y8 OpenNew Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('Init');
     end;
 
     trigger OnOpenPage()
     var
-        Log: Codeunit "LT Y8 OpenNew Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('Open');
     end;
 
     trigger OnNewRecord(BelowxRec: Boolean)
     var
-        Log: Codeunit "LT Y8 OpenNew Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('New');
     end;
@@ -85,21 +85,21 @@ page 91431 "LT Y8 OpenNew ListPart"
 
     trigger OnInit()
     var
-        Log: Codeunit "LT Y8 OpenNew Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('Init');
     end;
 
     trigger OnOpenPage()
     var
-        Log: Codeunit "LT Y8 OpenNew Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('Open');
     end;
 
     trigger OnNewRecord(BelowxRec: Boolean)
     var
-        Log: Codeunit "LT Y8 OpenNew Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('New');
     end;
@@ -121,21 +121,21 @@ page 91432 "LT Y8 OpenNew CardPart"
 
     trigger OnInit()
     var
-        Log: Codeunit "LT Y8 OpenNew Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('Init');
     end;
 
     trigger OnOpenPage()
     var
-        Log: Codeunit "LT Y8 OpenNew Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('Open');
     end;
 
     trigger OnNewRecord(BelowxRec: Boolean)
     var
-        Log: Codeunit "LT Y8 OpenNew Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('New');
     end;
@@ -161,21 +161,21 @@ page 91433 "LT Y8 OpenNew Document"
 
     trigger OnInit()
     var
-        Log: Codeunit "LT Y8 OpenNew Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('Init');
     end;
 
     trigger OnOpenPage()
     var
-        Log: Codeunit "LT Y8 OpenNew Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('Open');
     end;
 
     trigger OnNewRecord(BelowxRec: Boolean)
     var
-        Log: Codeunit "LT Y8 OpenNew Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('New');
     end;
@@ -201,42 +201,23 @@ page 91434 "LT Y8 OpenNew ListPlus"
 
     trigger OnInit()
     var
-        Log: Codeunit "LT Y8 OpenNew Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('Init');
     end;
 
     trigger OnOpenPage()
     var
-        Log: Codeunit "LT Y8 OpenNew Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('Open');
     end;
 
     trigger OnNewRecord(BelowxRec: Boolean)
     var
-        Log: Codeunit "LT Y8 OpenNew Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('New');
-    end;
-}
-
-codeunit 91431 "LT Y8 OpenNew Log"
-{
-    SingleInstance = true;
-
-    var
-        Entries: Text;
-
-    procedure Add(Entry: Text)
-    begin
-        Entries += Entry + ';';
-    end;
-
-    procedure Take() Result: Text
-    begin
-        Result := Entries;
-        Entries := '';
     end;
 }
 
@@ -295,7 +276,7 @@ codeunit 91432 "LT Y8 OpenNew Page Types"
 
     local procedure Outcome(Ok: Boolean; Editable: Text): Text
     var
-        Log: Codeunit "LT Y8 OpenNew Log";
+        Log: Codeunit "SH Trace";
     begin
         if Ok then
             exit('ok editable=' + Editable + ' log=' + Log.Take());
@@ -306,10 +287,11 @@ codeunit 91432 "LT Y8 OpenNew Page Types"
     procedure Y8_OpenNew_Worksheet_Triggers()
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "LT Y8 OpenNew Log";
+        Log: Codeunit "SH Trace";
         Pg: TestPage "LT Y8 OpenNew Worksheet";
         Ok: Boolean;
     begin
+        Log.Reset();
         Log.Take();
         Ok := TryWorksheet(Pg);
         Observer.Observe('worksheet', Outcome(Ok, ''));
@@ -321,11 +303,12 @@ codeunit 91432 "LT Y8 OpenNew Page Types"
     procedure Y8_OpenNew_ListPart()
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "LT Y8 OpenNew Log";
+        Log: Codeunit "SH Trace";
         Pg: TestPage "LT Y8 OpenNew ListPart";
         Ok: Boolean;
         Editable: Text;
     begin
+        Log.Reset();
         Log.Take();
         Ok := TryListPart(Pg);
         if Ok then
@@ -339,11 +322,12 @@ codeunit 91432 "LT Y8 OpenNew Page Types"
     procedure Y8_OpenNew_CardPart()
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "LT Y8 OpenNew Log";
+        Log: Codeunit "SH Trace";
         Pg: TestPage "LT Y8 OpenNew CardPart";
         Ok: Boolean;
         Editable: Text;
     begin
+        Log.Reset();
         Log.Take();
         Ok := TryCardPart(Pg);
         if Ok then
@@ -357,11 +341,12 @@ codeunit 91432 "LT Y8 OpenNew Page Types"
     procedure Y8_OpenNew_Document()
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "LT Y8 OpenNew Log";
+        Log: Codeunit "SH Trace";
         Pg: TestPage "LT Y8 OpenNew Document";
         Ok: Boolean;
         Editable: Text;
     begin
+        Log.Reset();
         Log.Take();
         Ok := TryDocument(Pg);
         if Ok then
@@ -375,11 +360,12 @@ codeunit 91432 "LT Y8 OpenNew Page Types"
     procedure Y8_OpenNew_ListPlus()
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "LT Y8 OpenNew Log";
+        Log: Codeunit "SH Trace";
         Pg: TestPage "LT Y8 OpenNew ListPlus";
         Ok: Boolean;
         Editable: Text;
     begin
+        Log.Reset();
         Log.Take();
         Ok := TryListPlus(Pg);
         if Ok then

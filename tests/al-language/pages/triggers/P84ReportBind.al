@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/system/system-bindsubscription-method
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160), table 73036, report 73045, codeunits 73046-73048 (log 73047 used only by test codeunit 73049)
+// Fixtures used: Probe Observer (codeunit 69160), table 73036, report 73045, codeunits 73046-73048 (log 73047 used only by test codeunit 73049); SH Trace (codeunit 53001)
 // Probe: written against BC 29 ...; observed values are added by the lead after measuring (tag P84, GitHub issue #84)
 // Facts: BindSubscription / UnbindSubscription called inside report triggers (OnInitReport, OnPreReport, OnAfterGetRecord, OnPostReport) with a manual subscriber codeunit. BindSubscription(this) with the report itself is not possible (this is a report, BindSubscription takes a codeunit): skipped
 // BC versions: 29
@@ -112,34 +112,12 @@ codeunit 73046 "LT P84 Bind Pub"
     end;
 }
 
-codeunit 73047 "LT P84 Bind Log"
-{
-    SingleInstance = true;
-
-    var
-        Entries: Text;
-
-    procedure Add(Entry: Text)
-    begin
-        Entries += Entry + ';';
-    end;
-
-    procedure Take(): Text
-    var
-        Result: Text;
-    begin
-        Result := Entries;
-        Entries := '';
-        exit(Result);
-    end;
-}
-
 codeunit 73048 "LT P84 Bind Sub"
 {
     EventSubscriberInstance = Manual;
 
     var
-        BindLog: Codeunit "LT P84 Bind Log";
+        BindLog: Codeunit "SH Trace";
 
     [EventSubscriber(ObjectType::Codeunit, Codeunit::"LT P84 Bind Pub", 'OnPing', '', false, false)]
     local procedure HandlePing(Where: Text)
@@ -154,7 +132,7 @@ codeunit 73049 "LT P84 Bind Tests"
     TestPermissions = Disabled;
 
     var
-        BindLog: Codeunit "LT P84 Bind Log";
+        BindLog: Codeunit "SH Trace";
 
     local procedure Seed()
     var
@@ -196,6 +174,7 @@ codeunit 73049 "LT P84 Bind Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        BindLog.Reset();
         RunWith(Observer, 'bind', 'bindinit', false);
         Observer.Observe('af185', 'no error');
         RunWith(Observer, 'both', 'bindinit,unbindinit', false);
@@ -228,6 +207,7 @@ codeunit 73049 "LT P84 Bind Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        BindLog.Reset();
         RunWith(Observer, 'bind', 'bindpre', false);
         Observer.Observe('af198', 'no error');
         RunWith(Observer, 'both', 'bindpre,unbindpre', false);
@@ -260,6 +240,7 @@ codeunit 73049 "LT P84 Bind Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        BindLog.Reset();
         RunWith(Observer, 'bind', 'bindget', false);
         Observer.Observe('af211', 'no error');
         RunWith(Observer, 'both', 'bindget,unbindget', false);
@@ -292,6 +273,7 @@ codeunit 73049 "LT P84 Bind Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        BindLog.Reset();
         RunWith(Observer, 'bind', 'bindpost', false);
         Observer.Observe('af224', 'no error');
         RunWith(Observer, 'both', 'bindpost,unbindpost', false);
@@ -324,6 +306,7 @@ codeunit 73049 "LT P84 Bind Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        BindLog.Reset();
         RunWith(Observer, 'init_pre', 'bindinit,bindpre', false);
         Observer.Observe('af237', 'no error');
         RunWith(Observer, 'init_pre_unbind_pre', 'bindinit,bindpre,unbindpre', false);
@@ -363,6 +346,7 @@ codeunit 73049 "LT P84 Bind Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        BindLog.Reset();
         RunWith(Observer, 'outside_plain', '', true);
         Observer.Observe('af251', 'no error');
         RunWith(Observer, 'none', '', false);

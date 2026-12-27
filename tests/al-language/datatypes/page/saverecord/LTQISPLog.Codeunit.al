@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/page/page-saverecord-method
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160); own fixtures declared in this file (LT QI SP *)
+// Fixtures used: Probe Observer (codeunit 69160); own fixtures declared in this file (LT QI SP *); SH Trace (codeunit 53001)
 // Probe: written against a local BC 29.0 service tier; every literal asserted below is what that tier produced. Other BC versions are checked by the corpus CI matrix.
 // Facts: a host card with a linked ListPart (SubPageLink, AutoSplitKey, DelayedInsert, as a document subform) and an unlinked ListPart:
 //   (1) SetValue on a host control whose OnValidate calls CurrPage.SaveRecord() (the value changes, and the same value again), then the
@@ -31,7 +31,7 @@ table 86830 "LT QI SP Head"
 
     trigger OnModify()
     var
-        Log: Codeunit "LT QI SP Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('T.HeadModify(' + Rec."No." + ')');
     end;
@@ -55,43 +55,16 @@ table 86831 "LT QI SP Line"
 
     trigger OnInsert()
     var
-        Log: Codeunit "LT QI SP Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('T.LineInsert(' + Rec."Doc No." + '/' + Format(Rec."Line No.") + '|' + Rec.Descr + ')');
     end;
 
     trigger OnModify()
     var
-        Log: Codeunit "LT QI SP Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('T.LineModify(' + Rec."Doc No." + '/' + Format(Rec."Line No.") + '|' + Rec.Descr + ')');
-    end;
-}
-
-codeunit 86832 "LT QI SP Log"
-{
-    SingleInstance = true;
-
-    var
-        Entries: Text;
-
-    procedure Reset()
-    begin
-        Entries := '';
-    end;
-
-    procedure Add(Entry: Text)
-    begin
-        Entries += Entry + ';';
-    end;
-
-    procedure Take(): Text
-    var
-        Result: Text;
-    begin
-        Result := Entries;
-        Entries := '';
-        exit(Result);
     end;
 }
 
@@ -142,7 +115,7 @@ page 86833 "LT QI SP Linked Part"
     end;
 
     var
-        Log: Codeunit "LT QI SP Log";
+        Log: Codeunit "SH Trace";
 }
 
 page 86834 "LT QI SP Free Part"
@@ -175,7 +148,7 @@ page 86834 "LT QI SP Free Part"
     end;
 
     var
-        Log: Codeunit "LT QI SP Log";
+        Log: Codeunit "SH Trace";
 }
 
 page 86835 "LT QI SP Doc"
@@ -275,7 +248,7 @@ page 86835 "LT QI SP Doc"
     end;
 
     var
-        Log: Codeunit "LT QI SP Log";
+        Log: Codeunit "SH Trace";
 }
 
 codeunit 86836 "LT QI SP Tests"
@@ -287,7 +260,7 @@ codeunit 86836 "LT QI SP Tests"
     var
         Head: Record "LT QI SP Head";
         Line: Record "LT QI SP Line";
-        Log: Codeunit "LT QI SP Log";
+        Log: Codeunit "SH Trace";
     begin
         Line.DeleteAll();
         Head.DeleteAll();
@@ -344,9 +317,10 @@ codeunit 86836 "LT QI SP Tests"
     procedure QI_HostSaveRecord_ChangedValue()
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "LT QI SP Log";
+        Log: Codeunit "SH Trace";
         Doc: TestPage "LT QI SP Doc";
     begin
+        Log.Reset();
         Seed();
         Doc.OpenEdit();
         Observer.Observe('open', Log.Take());
@@ -372,9 +346,10 @@ codeunit 86836 "LT QI SP Tests"
     procedure QI_HostSaveRecord_SameValue()
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "LT QI SP Log";
+        Log: Codeunit "SH Trace";
         Doc: TestPage "LT QI SP Doc";
     begin
+        Log.Reset();
         Seed();
         Doc.OpenEdit();
         Observer.Observe('open', Log.Take());
@@ -392,9 +367,10 @@ codeunit 86836 "LT QI SP Tests"
     procedure QI_HostSaveRecord_PartMovedToSecondRow()
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "LT QI SP Log";
+        Log: Codeunit "SH Trace";
         Doc: TestPage "LT QI SP Doc";
     begin
+        Log.Reset();
         Seed();
         Doc.OpenEdit();
         Observer.Observe('part-next', Format(Doc.Lines.Next()));
@@ -420,9 +396,10 @@ codeunit 86836 "LT QI SP Tests"
     procedure QI_HostModify_ChangedValue()
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "LT QI SP Log";
+        Log: Codeunit "SH Trace";
         Doc: TestPage "LT QI SP Doc";
     begin
+        Log.Reset();
         Seed();
         Doc.OpenEdit();
         Observer.Observe('open', Log.Take());
@@ -448,9 +425,10 @@ codeunit 86836 "LT QI SP Tests"
     procedure QI_HostPlain_ChangedValue()
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "LT QI SP Log";
+        Log: Codeunit "SH Trace";
         Doc: TestPage "LT QI SP Doc";
     begin
+        Log.Reset();
         Seed();
         Doc.OpenEdit();
         Observer.Observe('open', Log.Take());
@@ -478,9 +456,10 @@ codeunit 86836 "LT QI SP Tests"
     procedure QI_PartNewRow_ThenHostSetValue()
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "LT QI SP Log";
+        Log: Codeunit "SH Trace";
         Doc: TestPage "LT QI SP Doc";
     begin
+        Log.Reset();
         Seed();
         Doc.OpenEdit();
         Doc.Lines.Last();
@@ -510,9 +489,10 @@ codeunit 86836 "LT QI SP Tests"
     procedure QI_PartNewRowUntouched_ThenHostSetValue()
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "LT QI SP Log";
+        Log: Codeunit "SH Trace";
         Doc: TestPage "LT QI SP Doc";
     begin
+        Log.Reset();
         Seed();
         Doc.OpenEdit();
         Doc.Lines.Last();
@@ -535,9 +515,10 @@ codeunit 86836 "LT QI SP Tests"
     procedure QI_PartEditedRow_ThenHostSetValue()
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "LT QI SP Log";
+        Log: Codeunit "SH Trace";
         Doc: TestPage "LT QI SP Doc";
     begin
+        Log.Reset();
         Seed();
         Doc.OpenEdit();
         Doc.Lines.First();
@@ -562,9 +543,10 @@ codeunit 86836 "LT QI SP Tests"
     procedure QI_PartNewRow_ThenHostSaveRecord()
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "LT QI SP Log";
+        Log: Codeunit "SH Trace";
         Doc: TestPage "LT QI SP Doc";
     begin
+        Log.Reset();
         Seed();
         Doc.OpenEdit();
         Doc.Lines.Last();

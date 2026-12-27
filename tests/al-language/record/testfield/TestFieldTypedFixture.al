@@ -2,17 +2,8 @@
 // Scope: in-scope
 // Fixtures used: self-contained
 // Probe: written against a local BC 29.0.54011.55816 service tier; every literal asserted below is what that tier produced. Other BC versions are checked by the corpus CI matrix.
-// Facts: fixture only: table 70955 and enum 70954 for the typed TestField tests
+// Facts: fixture only: table 70955 and enum 72002 for the typed TestField tests
 // BC versions: 29 (27 and 28 by CI)
-
-enum 70954 "LT TFT Kind"
-{
-    Extensible = true;
-
-    value(0; None) { }
-    value(1; One) { }
-    value(2; Two) { }
-}
 
 table 70955 "LT TFT Rec"
 {
@@ -30,7 +21,7 @@ table 70955 "LT TFT Rec"
         field(8; Dt; Date) { }
         field(9; DtTm; DateTime) { }
         field(10; Gd; Guid) { }
-        field(11; Knd; Enum "LT TFT Kind") { }
+        field(11; Knd; Enum "LT RcB TF Kind") { }
     }
 
     keys

@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/properties/devenv-sourcetableview-property
 // Scope: in-scope
-// Fixtures used: Probe Observer (69160); own table 89094, pages 89095 and 89096, log codeunit 89097 (SingleInstance, used only by test
+// Fixtures used: Probe Observer (69160); own table 89094, pages 89095 and 89096, log codeunit 89097 (SingleInstance, used only by test; SH Trace (codeunit 53001)
 //   codeunit 89098)
 // Probe: writer SG, al-runtime-rs assumption list-other-key-other-moves. Observed on a BC service tier; every literal asserted below is what it produced.
 // Facts: a plain list (OnAfterGetRecord and OnAfterGetCurrRecord, no OnFindRecord or OnNextRecord) whose SourceTableView is sorting(Name)
@@ -77,7 +77,7 @@ page 89095 "LT SG Key List"
     end;
 
     var
-        Log: Codeunit "LT SG Key Log";
+        Log: Codeunit "SH Trace";
 }
 
 page 89096 "LT SG Pk List"
@@ -126,24 +126,6 @@ page 89096 "LT SG Pk List"
     end;
 
     var
-        Log: Codeunit "LT SG Key Log";
+        Log: Codeunit "SH Trace";
 }
 
-codeunit 89097 "LT SG Key Log"
-{
-    SingleInstance = true;
-
-    var
-        Entries: Text;
-
-    procedure Add(Entry: Text)
-    begin
-        Entries += Entry + ';';
-    end;
-
-    procedure Take() Result: Text
-    begin
-        Result := Entries;
-        Entries := '';
-    end;
-}

@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/page/page-runmodal-integer-table-fieldref-method
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160); codeunit 81151, tables 81153-81156, pages 81154-81160, test codeunit 81162
+// Fixtures used: Probe Observer (codeunit 69160); codeunit 81151, tables 81153-81156, pages 81154-81160, test codeunit 81162; SH Trace (codeunit 53001)
 // Probe: written against BC on the corpus CI matrix; every literal asserted below is what that tier produced.
 // Facts: Page.RunModal(PageId, Rec) on a plain list page (no Editable property) called from
 //   (a) a table field's OnLookup trigger, reached through TestPage <field>.Lookup() on a list page opened with OpenEdit,
@@ -55,7 +55,7 @@ table 81154 "LT BE Lk Doc"
             trigger OnLookup()
             var
                 Row: Record "LT BE Lk Row";
-                Log: Codeunit "LT BE Lk Log";
+                Log: Codeunit "SH Trace";
                 Act: Action;
             begin
                 Row.SetRange(Grp, Rec.Grp);
@@ -93,7 +93,7 @@ page 81154 "LT BE Lk List"
 
     trigger OnOpenPage()
     var
-        Log: Codeunit "LT BE Lk Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('lookupMode=' + Format(CurrPage.LookupMode));
     end;
@@ -160,28 +160,7 @@ page 81155 "LT BE Lk Doc List"
     }
 
     var
-        Log: Codeunit "LT BE Lk Log";
-}
-
-codeunit 81151 "LT BE Lk Log"
-{
-    SingleInstance = true;
-
-    var
-        Entries: Text;
-
-    procedure Add(Entry: Text)
-    begin
-        if Entries <> '' then
-            Entries += ',';
-        Entries += Entry;
-    end;
-
-    procedure Take() Result: Text
-    begin
-        Result := Entries;
-        Entries := '';
-    end;
+        Log: Codeunit "SH Trace";
 }
 
 table 81155 "LT BE Lk Row Self"
@@ -233,7 +212,7 @@ page 81156 "LT BE Lk List Self"
 
     trigger OnOpenPage()
     var
-        Log: Codeunit "LT BE Lk Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('lookupMode=' + Format(CurrPage.LookupMode));
     end;
@@ -260,7 +239,7 @@ page 81157 "LT BE Lk List Other"
 
     trigger OnOpenPage()
     var
-        Log: Codeunit "LT BE Lk Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('lookupMode=' + Format(CurrPage.LookupMode));
     end;
@@ -418,7 +397,7 @@ codeunit 81162 "LT BE RunModal OnLookup Tests"
     TestPermissions = Disabled;
 
     var
-        Log: Codeunit "LT BE Lk Log";
+        Log: Codeunit "SH Trace";
 
     // Group G1 has one row (U1), group G2 two rows (U2, U3). Doc 1 is in G1, doc 2 in G2.
     local procedure Seed()
@@ -511,6 +490,8 @@ codeunit 81162 "LT BE RunModal OnLookup Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
+        Log.SetSeparator(',', true);
         TableLookupCase(Observer, 1);
         Observer.Expect('log', 'lookupMode=Yes,editable=No,firstValue=U1,rows=[U1],last=Yes,atLast=U1,nextAfterLast=No,afterNext=U1,backAtFirst=U1,action=LookupOK');
         Observer.Expect('value', 'U1');
@@ -524,6 +505,8 @@ codeunit 81162 "LT BE RunModal OnLookup Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
+        Log.SetSeparator(',', true);
         TableLookupCase(Observer, 2);
         Observer.Expect('log', 'lookupMode=Yes,editable=No,firstValue=U2,rows=[U2][U3],last=Yes,atLast=U3,nextAfterLast=No,afterNext=U3,backAtFirst=U2,action=LookupOK');
         Observer.Expect('value', 'U2');
@@ -540,6 +523,8 @@ codeunit 81162 "LT BE RunModal OnLookup Tests"
         Doc: Record "LT BE Lk Doc";
         TP: TestPage "LT BE Lk Doc List";
     begin
+        Log.Reset();
+        Log.SetSeparator(',', true);
         Seed();
         Doc.Get(1);
         TP.Trap();
@@ -565,6 +550,8 @@ codeunit 81162 "LT BE RunModal OnLookup Tests"
         Observer: Codeunit "Probe Observer";
         TP: TestPage "LT BE Lk Doc List";
     begin
+        Log.Reset();
+        Log.SetSeparator(',', true);
         Seed();
         OpenAt(TP, 1);
         TP.PageLk.Lookup();
@@ -584,6 +571,8 @@ codeunit 81162 "LT BE RunModal OnLookup Tests"
         Observer: Codeunit "Probe Observer";
         TP: TestPage "LT BE Lk Doc List";
     begin
+        Log.Reset();
+        Log.SetSeparator(',', true);
         Seed();
         OpenAt(TP, 1);
         TP.PickRow.Invoke();
@@ -602,6 +591,8 @@ codeunit 81162 "LT BE RunModal OnLookup Tests"
         Row: Record "LT BE Lk Row";
         Act: Action;
     begin
+        Log.Reset();
+        Log.SetSeparator(',', true);
         Seed();
         Row.SetRange(Grp, 'G1');
         Act := Page.RunModal(Page::"LT BE Lk List", Row);
@@ -620,6 +611,8 @@ codeunit 81162 "LT BE RunModal OnLookup Tests"
         Observer: Codeunit "Probe Observer";
         Row: Record "LT BE Lk Row";
     begin
+        Log.Reset();
+        Log.SetSeparator(',', true);
         Seed();
         Row.SetRange(Grp, 'G2');
         Log.Add('action=' + Format(Page.RunModal(Page::"LT BE Lk List", Row)));
@@ -635,6 +628,8 @@ codeunit 81162 "LT BE RunModal OnLookup Tests"
         Observer: Codeunit "Probe Observer";
         Row: Record "LT BE Lk Row";
     begin
+        Log.Reset();
+        Log.SetSeparator(',', true);
         Seed();
         Row.SetFilter(Qty, '2|3');
         Log.Add('action=' + Format(Page.RunModal(Page::"LT BE Lk List", Row)));
@@ -650,6 +645,8 @@ codeunit 81162 "LT BE RunModal OnLookup Tests"
         Observer: Codeunit "Probe Observer";
         Row: Record "LT BE Lk Row";
     begin
+        Log.Reset();
+        Log.SetSeparator(',', true);
         Seed();
         Log.Add('action=' + Format(Page.RunModal(Page::"LT BE Lk List", Row)));
         Observer.Observe('log', Log.Take());
@@ -665,6 +662,8 @@ codeunit 81162 "LT BE RunModal OnLookup Tests"
         Row: Record "LT BE Lk Row";
         LkList: Page "LT BE Lk List";
     begin
+        Log.Reset();
+        Log.SetSeparator(',', true);
         Seed();
         Row.SetRange(Grp, 'G2');
         LkList.SetTableView(Row);
@@ -682,6 +681,8 @@ codeunit 81162 "LT BE RunModal OnLookup Tests"
         Observer: Codeunit "Probe Observer";
         Row: Record "LT BE Lk Row Self";
     begin
+        Log.Reset();
+        Log.SetSeparator(',', true);
         Seed();
         Log.Add('action=' + Format(Page.RunModal(Page::"LT BE Lk List Self", Row)));
         Observer.Observe('log', Log.Take());
@@ -696,6 +697,8 @@ codeunit 81162 "LT BE RunModal OnLookup Tests"
         Observer: Codeunit "Probe Observer";
         Row: Record "LT BE Lk Row Self";
     begin
+        Log.Reset();
+        Log.SetSeparator(',', true);
         Seed();
         Log.Add('action=' + Format(Page.RunModal(Page::"LT BE Lk List Self", Row)));
         Observer.Observe('log', Log.Take());
@@ -710,6 +713,8 @@ codeunit 81162 "LT BE RunModal OnLookup Tests"
         Observer: Codeunit "Probe Observer";
         Row: Record "LT BE Lk Row Other";
     begin
+        Log.Reset();
+        Log.SetSeparator(',', true);
         Seed();
         Log.Add('action=' + Format(Page.RunModal(Page::"LT BE Lk List Other", Row)));
         Observer.Observe('log', Log.Take());
@@ -724,6 +729,8 @@ codeunit 81162 "LT BE RunModal OnLookup Tests"
         Observer: Codeunit "Probe Observer";
         Row: Record "LT BE Lk Row Other";
     begin
+        Log.Reset();
+        Log.SetSeparator(',', true);
         Seed();
         Log.Add('action=' + Format(Page.RunModal(Page::"LT BE Lk List Other", Row)));
         Observer.Observe('log', Log.Take());
@@ -738,6 +745,8 @@ codeunit 81162 "LT BE RunModal OnLookup Tests"
         Observer: Codeunit "Probe Observer";
         Row: Record "LT BE Lk Row";
     begin
+        Log.Reset();
+        Log.SetSeparator(',', true);
         Seed();
         Row.SetRange(Grp, 'G2');
         Log.Add('action=' + Format(Page.RunModal(Page::"LT BE Lk List NoOpen", Row)));
@@ -753,6 +762,8 @@ codeunit 81162 "LT BE RunModal OnLookup Tests"
         Observer: Codeunit "Probe Observer";
         Row: Record "LT BE Lk Row";
     begin
+        Log.Reset();
+        Log.SetSeparator(',', true);
         Seed();
         Row.SetRange(Grp, 'G2');
         Log.Add('action=' + Format(Page.RunModal(Page::"LT BE Lk List OneField", Row)));
@@ -920,6 +931,8 @@ codeunit 81162 "LT BE RunModal OnLookup Tests"
         Observer: Codeunit "Probe Observer";
         Row: Record "LT BE Lk Row";
     begin
+        Log.Reset();
+        Log.SetSeparator(',', true);
         Seed();
         Row.SetRange(Grp, 'G2');
         Page.RunModal(Page::"LT BE Lk List OneField", Row);
@@ -936,6 +949,8 @@ codeunit 81162 "LT BE RunModal OnLookup Tests"
         Row: Record "LT BE Lk Row";
         Act: Action;
     begin
+        Log.Reset();
+        Log.SetSeparator(',', true);
         Seed();
         Row.SetRange(Grp, 'G2');
         Act := Page.RunModal(Page::"LT BE Lk List OneField", Row);
@@ -953,6 +968,8 @@ codeunit 81162 "LT BE RunModal OnLookup Tests"
         Observer: Codeunit "Probe Observer";
         Row: Record "LT BE Lk Row";
     begin
+        Log.Reset();
+        Log.SetSeparator(',', true);
         Seed();
         Row.SetRange(Grp, 'G2');
         if Page.RunModal(Page::"LT BE Lk List OneField", Row) = Action::LookupOK then
@@ -972,6 +989,8 @@ codeunit 81162 "LT BE RunModal OnLookup Tests"
         Observer: Codeunit "Probe Observer";
         Row: Record "LT BE Lk Row CC";
     begin
+        Log.Reset();
+        Log.SetSeparator(',', true);
         SeedShapes();
         Log.Add('action=' + Format(Page.RunModal(Page::"LT BE Lk List CC", Row)));
         Observer.Observe('log', Log.Take());
@@ -986,6 +1005,8 @@ codeunit 81162 "LT BE RunModal OnLookup Tests"
         Observer: Codeunit "Probe Observer";
         Row: Record "LT BE Lk Row CC";
     begin
+        Log.Reset();
+        Log.SetSeparator(',', true);
         SeedShapes();
         Page.RunModal(Page::"LT BE Lk List CC", Row);
         Observer.Observe('log', Log.Take());
@@ -1000,6 +1021,8 @@ codeunit 81162 "LT BE RunModal OnLookup Tests"
         Observer: Codeunit "Probe Observer";
         Row: Record "LT BE Lk Row NE";
     begin
+        Log.Reset();
+        Log.SetSeparator(',', true);
         SeedShapes();
         Log.Add('action=' + Format(Page.RunModal(Page::"LT BE Lk List NE", Row)));
         Observer.Observe('log', Log.Take());
@@ -1014,6 +1037,8 @@ codeunit 81162 "LT BE RunModal OnLookup Tests"
         Observer: Codeunit "Probe Observer";
         Row: Record "LT BE Lk Row NE";
     begin
+        Log.Reset();
+        Log.SetSeparator(',', true);
         SeedShapes();
         Page.RunModal(Page::"LT BE Lk List NE", Row);
         Observer.Observe('log', Log.Take());
@@ -1029,6 +1054,8 @@ codeunit 81162 "LT BE RunModal OnLookup Tests"
         Observer: Codeunit "Probe Observer";
         Row: Record "Test Modal NRL Row";
     begin
+        Log.Reset();
+        Log.SetSeparator(',', true);
         Row.DeleteAll();
         Row."No." := 'A';
         Row.Insert();
@@ -1049,6 +1076,8 @@ codeunit 81162 "LT BE RunModal OnLookup Tests"
         Observer: Codeunit "Probe Observer";
         Row: Record "Test Modal NRL Row";
     begin
+        Log.Reset();
+        Log.SetSeparator(',', true);
         Row.DeleteAll();
         Row."No." := 'A';
         Row.Insert();
@@ -1071,6 +1100,8 @@ codeunit 81162 "LT BE RunModal OnLookup Tests"
         Row: Record "LT BE Lk Row";
         LkList: Page "LT BE Lk List OneField";
     begin
+        Log.Reset();
+        Log.SetSeparator(',', true);
         Seed();
         Row.SetRange(Grp, 'G2');
         LkList.SetTableView(Row);
@@ -1088,6 +1119,8 @@ codeunit 81162 "LT BE RunModal OnLookup Tests"
         Row: Record "LT BE Lk Row";
         LkList: Page "LT BE Lk List OneField";
     begin
+        Log.Reset();
+        Log.SetSeparator(',', true);
         Seed();
         Row.SetRange(Grp, 'G2');
         LkList.SetTableView(Row);
@@ -1104,6 +1137,8 @@ codeunit 81162 "LT BE RunModal OnLookup Tests"
         Observer: Codeunit "Probe Observer";
         Row: Record "LT BE Lk Row Self";
     begin
+        Log.Reset();
+        Log.SetSeparator(',', true);
         Seed();
         Log.Add('action=' + Format(Page.RunModal(0, Row)));
         Observer.Observe('log', Log.Take());
@@ -1118,6 +1153,8 @@ codeunit 81162 "LT BE RunModal OnLookup Tests"
         Observer: Codeunit "Probe Observer";
         Row: Record "LT BE Lk Row Self";
     begin
+        Log.Reset();
+        Log.SetSeparator(',', true);
         Seed();
         Page.RunModal(0, Row);
         Observer.Observe('log', Log.Take());

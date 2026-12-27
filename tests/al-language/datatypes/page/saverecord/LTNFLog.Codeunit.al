@@ -2,7 +2,7 @@
 // Scope: in-scope
 // local object: the table field's OnValidate that inserts the page's new line, the page's own triggers, its FactBoxes and the
 //   procedure its controls call are what is under test
-// Fixtures used: shared Assert (60021); own tables 97480 to 97484, log codeunit 97485, subscriber codeunit 97486, calculation
+// Fixtures used: shared Assert (60021); own tables 97480 to 97484, log codeunit 97485, subscriber codeunit 97486, calculation; SH Trace (codeunit 53001)
 //   codeunit 97487, background task codeunit 97488, part pages 97489 to 97491, pages 97492 and 97493, opener codeunit 97494, test
 //   codeunit 97495
 // Probe (al-runner issue 8434, the follow-up of 8285 measured in ListNewLineSaveRecordUpdate.al): a List page opened with
@@ -52,7 +52,7 @@ table 97480 "LT NF Line"
 
             trigger OnValidate()
             var
-                Log: Codeunit "LT NF Log";
+                Log: Codeunit "SH Trace";
             begin
                 Log.Add('T.VN(' + Name + ')');
                 if "Entry No." = 0 then
@@ -65,7 +65,7 @@ table 97480 "LT NF Line"
             trigger OnValidate()
             var
                 Change: Record "LT NF Change";
-                Log: Codeunit "LT NF Log";
+                Log: Codeunit "SH Trace";
             begin
                 Log.Add('T.VV(' + xRec.Value + '>' + Value + ')');
                 if Value <> xRec.Value then begin
@@ -112,7 +112,7 @@ table 97480 "LT NF Line"
     trigger OnInsert()
     var
         Last: Record "LT NF Line";
-        Log: Codeunit "LT NF Log";
+        Log: Codeunit "SH Trace";
     begin
         Last.SetCurrentKey("Sorting");
         Last.SetRange("Group Code", "Group Code");
@@ -124,7 +124,7 @@ table 97480 "LT NF Line"
 
     trigger OnModify()
     var
-        Log: Codeunit "LT NF Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('T.M(' + Name + '/' + Value + ')');
     end;
@@ -224,33 +224,6 @@ table 97484 "LT NF Value"
     }
 }
 
-codeunit 97485 "LT NF Log"
-{
-    SingleInstance = true;
-
-    var
-        Buffer: Text;
-
-    procedure Reset()
-    begin
-        Buffer := '';
-    end;
-
-    procedure Add(Entry: Text)
-    begin
-        Buffer += Entry + ';';
-    end;
-
-    procedure Take(): Text
-    var
-        Result: Text;
-    begin
-        Result := Buffer;
-        Buffer := '';
-        exit(Result);
-    end;
-}
-
 // Manual subscribers to the table and to page 97492: they run only while a test binds them (the SubscriberBound test).
 codeunit 97486 "LT NF Spy"
 {
@@ -259,7 +232,7 @@ codeunit 97486 "LT NF Spy"
     [EventSubscriber(ObjectType::Table, Database::"LT NF Line", 'OnAfterModifyEvent', '', false, false)]
     local procedure LineOnAfterModify(var Rec: Record "LT NF Line"; var xRec: Record "LT NF Line"; RunTrigger: Boolean)
     var
-        Log: Codeunit "LT NF Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('E.M(' + Rec.Name + '/' + Rec.Value + ')');
     end;
@@ -267,7 +240,7 @@ codeunit 97486 "LT NF Spy"
     [EventSubscriber(ObjectType::Page, Page::"LT NF Lines", 'OnModifyRecordEvent', '', false, false)]
     local procedure LinesOnModifyRecord(var Rec: Record "LT NF Line"; var xRec: Record "LT NF Line"; var AllowModify: Boolean)
     var
-        Log: Codeunit "LT NF Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('E.PM(' + Rec.Name + '/' + Rec.Value + ')');
     end;
@@ -278,7 +251,7 @@ codeunit 97487 "LT NF Calc"
     procedure CalculateAfterChange(var Line: Record "LT NF Line")
     var
         Setup: Record "LT NF Setup";
-        Log: Codeunit "LT NF Log";
+        Log: Codeunit "SH Trace";
     begin
         if Line.GetBySystemId(Line.SystemId) then;
         Log.Add('S.CALC(' + Line.Name + '/' + Line.Value + '/' + Format(Line."Calc State", 0, 2) + ')');
@@ -333,7 +306,7 @@ page 97489 "LT NF Rules"
     trigger OnAfterGetRecord()
     var
         Change: Record "LT NF Change";
-        Log: Codeunit "LT NF Log";
+        Log: Codeunit "SH Trace";
     begin
         Change.SetRange("Group Code", Rec."Group Code");
         Change.SetRange("Line Entry No.", Rec."Entry No.");
@@ -442,7 +415,7 @@ page 97491 "LT NF Usage"
 
     trigger OnAfterGetCurrRecord()
     var
-        Log: Codeunit "LT NF Log";
+        Log: Codeunit "SH Trace";
         Parameters: Dictionary of [Text, Text];
     begin
         if Stale then
@@ -462,7 +435,7 @@ page 97491 "LT NF Usage"
 
     trigger OnPageBackgroundTaskCompleted(CompletedTaskId: Integer; Results: Dictionary of [Text, Text])
     var
-        Log: Codeunit "LT NF Log";
+        Log: Codeunit "SH Trace";
     begin
         if CompletedTaskId <> TaskId then
             exit;
@@ -473,7 +446,7 @@ page 97491 "LT NF Usage"
 
     trigger OnPageBackgroundTaskError(ErroredTaskId: Integer; ErrorCode: Text; ErrorText: Text; ErrorCallStack: Text; var IsHandled: Boolean)
     var
-        Log: Codeunit "LT NF Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('W.ERR(' + ErrorCode + ')');
         IsHandled := true;
@@ -803,7 +776,7 @@ page 97492 "LT NF Lines"
 
     var
         Setup: Record "LT NF Setup";
-        Log: Codeunit "LT NF Log";
+        Log: Codeunit "SH Trace";
         IsOption: Boolean;
         IsGroupKind: Boolean;
         IsSaaS: Boolean;
@@ -1123,7 +1096,7 @@ page 97493 "LT NF Lines Pk"
 
     var
         Setup: Record "LT NF Setup";
-        Log: Codeunit "LT NF Log";
+        Log: Codeunit "SH Trace";
         IsOption: Boolean;
         IsGroupKind: Boolean;
         IsSaaS: Boolean;
@@ -1153,7 +1126,7 @@ codeunit 97495 "LT NF Tests"
 
     var
         Assert: Codeunit Assert;
-        Log: Codeunit "LT NF Log";
+        Log: Codeunit "SH Trace";
         Expected: List of [Text];
         StepNo: Integer;
         Mode: Option Parts,NoPartReads,UnknownName,BlockedName,SameValue,ValueFirst,SecondValue;
@@ -1403,6 +1376,7 @@ codeunit 97495 "LT NF Tests"
         Opener: Codeunit "LT NF Opener";
         Spy: Codeunit "LT NF Spy";
     begin
+        Log.Reset();
         Initialize(false, Mode::Parts);
         Expect('open=P.OPEN;W.AGCR(); | new=' +
             ' | setname=W.AGCR();T.VN(Station);T.I(Station/0);P.VN(Station);T.M(Station/);P.SR;S.CALC(Station//0);P.UPD;P.UPD.end;P.VN.end;P.AGR(Station/);P.AGR(Station/);R.AGR(Station/0);W.AGCR(Station/s);W.DONE(K2);' +
@@ -1423,6 +1397,7 @@ codeunit 97495 "LT NF Tests"
         Opener: Codeunit "LT NF Opener";
         Spy: Codeunit "LT NF Spy";
     begin
+        Log.Reset();
         Initialize(false, Mode::NoPartReads);
         Expect('open=P.OPEN;W.AGCR(); | new=' +
             ' | setname=W.AGCR();T.VN(Station);T.I(Station/0);P.VN(Station);T.M(Station/);P.SR;S.CALC(Station//0);P.UPD;P.UPD.end;P.VN.end;P.AGR(Station/);P.AGR(Station/);R.AGR(Station/0);W.AGCR(Station/s);W.DONE(K2);' +
@@ -1441,6 +1416,7 @@ codeunit 97495 "LT NF Tests"
         Opener: Codeunit "LT NF Opener";
         Spy: Codeunit "LT NF Spy";
     begin
+        Log.Reset();
         Initialize(false, Mode::Parts);
         Expect('open=P.OPEN;W.AGCR(); | new=' +
             ' | setname=W.AGCR();T.VN(Station);T.I(Station/0);P.VN(Station);T.M(Station/);P.SR;S.CALC(Station//0);P.UPD;P.UPD.end;P.VN.end;P.AGR(Station/);R.AGR(Station/0);W.AGCR(Station/s);W.DONE(K2);' +
@@ -1461,6 +1437,7 @@ codeunit 97495 "LT NF Tests"
         Opener: Codeunit "LT NF Opener";
         Spy: Codeunit "LT NF Spy";
     begin
+        Log.Reset();
         Initialize(false, Mode::NoPartReads);
         Expect('open=P.OPEN;W.AGCR(); | new=' +
             ' | setname=W.AGCR();T.VN(Station);T.I(Station/0);P.VN(Station);T.M(Station/);P.SR;S.CALC(Station//0);P.UPD;P.UPD.end;P.VN.end;P.AGR(Station/);R.AGR(Station/0);W.AGCR(Station/s);W.DONE(K2);' +
@@ -1479,6 +1456,7 @@ codeunit 97495 "LT NF Tests"
         Opener: Codeunit "LT NF Opener";
         Spy: Codeunit "LT NF Spy";
     begin
+        Log.Reset();
         Initialize(true, Mode::Parts);
         Expect('open=P.OPEN;P.AGR(Before/);R.AGR(Before/0);W.AGCR(Before);W.DONE(K2); | new=' +
             ' | setname=W.AGCR();W.DONE(K2);T.VN(Station);T.I(Station/10);P.VN(Station);T.M(Station/);P.SR;S.CALC(Station//0);P.UPD;P.UPD.end;P.VN.end;P.AGR(Station/);P.AGR(Station/);P.AGR(Before/);R.AGR(Station/0);W.AGCR(Station/s);W.DONE(K2);' +
@@ -1501,6 +1479,7 @@ codeunit 97495 "LT NF Tests"
         Opener: Codeunit "LT NF Opener";
         Spy: Codeunit "LT NF Spy";
     begin
+        Log.Reset();
         Initialize(false, Mode::UnknownName);
         Expect('open=P.OPEN;W.AGCR(); | new=' +
             ' | setname=Validation error for Field: Name,  Message = ''Unknown kind.'' @W.AGCR();T.VN(Ghost);T.I(Ghost/0);' +
@@ -1518,6 +1497,7 @@ codeunit 97495 "LT NF Tests"
         Opener: Codeunit "LT NF Opener";
         Spy: Codeunit "LT NF Spy";
     begin
+        Log.Reset();
         Initialize(false, Mode::BlockedName);
         Expect('open=P.OPEN;W.AGCR(); | new=' +
             ' | setname=W.AGCR();T.VN(Old);T.I(Old/0);P.VN(Old);T.M(Old/);P.SR;S.CALC(Old//0);P.UPD;P.UPD.end;P.VN.end;P.AGR(Old/);P.AGR(Old/);R.AGR(Old/0);W.AGCR(Old/s);W.DONE(K2);' +
@@ -1535,6 +1515,7 @@ codeunit 97495 "LT NF Tests"
         Opener: Codeunit "LT NF Opener";
         Spy: Codeunit "LT NF Spy";
     begin
+        Log.Reset();
         Initialize(false, Mode::SameValue);
         Expect('open=P.OPEN;W.AGCR(); | new=' +
             ' | setname=W.AGCR();T.VN(Station);T.I(Station/0);P.VN(Station);T.M(Station/);P.SR;S.CALC(Station//0);P.UPD;P.UPD.end;P.VN.end;P.AGR(Station/);P.AGR(Station/);R.AGR(Station/0);W.AGCR(Station/s);W.DONE(K2);' +
@@ -1555,6 +1536,7 @@ codeunit 97495 "LT NF Tests"
         Opener: Codeunit "LT NF Opener";
         Spy: Codeunit "LT NF Spy";
     begin
+        Log.Reset();
         Initialize(false, Mode::ValueFirst);
         Expect('open=P.OPEN;W.AGCR(); | new=' +
             ' | setvalue=W.AGCR();T.VV(>ST-07);P.VV(ST-07);T.I(/0);P.SR;S.CALC(/ST-07/1);P.UPD;P.UPD.end;P.VV.end;P.AGR(/ST-07);P.AGR(/ST-07);R.AGR(/0);W.AGCR(/s);W.DONE(K2);' +
@@ -1572,6 +1554,7 @@ codeunit 97495 "LT NF Tests"
         Opener: Codeunit "LT NF Opener";
         Spy: Codeunit "LT NF Spy";
     begin
+        Log.Reset();
         Initialize(false, Mode::SecondValue);
         Expect('open=P.OPEN;W.AGCR(); | new=' +
             ' | setname=W.AGCR();T.VN(Station);T.I(Station/0);P.VN(Station);T.M(Station/);P.SR;S.CALC(Station//0);P.UPD;P.UPD.end;P.VN.end;P.AGR(Station/);P.AGR(Station/);R.AGR(Station/0);W.AGCR(Station/s);W.DONE(K2);' +
@@ -1594,6 +1577,7 @@ codeunit 97495 "LT NF Tests"
         Opener: Codeunit "LT NF Opener";
         Spy: Codeunit "LT NF Spy";
     begin
+        Log.Reset();
         Initialize(false, Mode::Parts);
         Expect('open=P.OPEN;W.AGCR(); | new=' +
             ' | setname=W.AGCR();T.VN(Station);T.I(Station/0);P.VN(Station);E.PM(Station/);T.M(Station/);E.M(Station/);P.SR;S.CALC(Station//0);P.UPD;P.UPD.end;P.VN.end;P.AGR(Station/);P.AGR(Station/);R.AGR(Station/0);W.AGCR(Station/s);W.DONE(K2);' +

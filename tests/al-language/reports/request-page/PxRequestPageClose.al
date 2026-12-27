@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-report-request-page
 // Scope: in-scope
-// Fixtures used: tables of RptFixtures.al; the SingleInstance log 73840 of RptRequestPage.al (its tests are in codeunit 73850 only)
+// Fixtures used: tables of RptFixtures.al; the SingleInstance log 73840 of RptRequestPage.al (its tests are in codeunit 73850 only); SH Trace (codeunit 53001)
 // Probe (writer PX, al-runtime-rs probes-needed "Request page" after PR 333): a request page handler that raises an error it does not
 //   catch, on request pages with a source table, with a part, with close triggers in a report extension, with an OnQueryClosePage that
 //   answers false or raises, with an OnClosePage that raises, and on a SaveValues request page. The tests are in RptRequestPage.al
@@ -47,7 +47,7 @@ page 86215 "LT PX Rp Part"
     end;
 
     var
-        L: Codeunit "LT RpT Request Log";
+        L: Codeunit "SH Trace";
 }
 
 report 86216 "LT PX Rp Source"
@@ -117,7 +117,7 @@ report 86216 "LT PX Rp Source"
     end;
 
     var
-        L: Codeunit "LT RpT Request Log";
+        L: Codeunit "SH Trace";
 }
 
 report 86217 "LT PX Rp Parts"
@@ -165,7 +165,7 @@ report 86217 "LT PX Rp Parts"
 
     var
         TextVal: Text[30];
-        L: Codeunit "LT RpT Request Log";
+        L: Codeunit "SH Trace";
 }
 
 report 86218 "LT PX Rp ExtBase"
@@ -212,7 +212,7 @@ report 86218 "LT PX Rp ExtBase"
 
     var
         TextVal: Text[30];
-        L: Codeunit "LT RpT Request Log";
+        L: Codeunit "SH Trace";
 }
 
 reportextension 86219 "LT PX Rp Ext" extends "LT PX Rp ExtBase"
@@ -237,7 +237,7 @@ reportextension 86219 "LT PX Rp Ext" extends "LT PX Rp ExtBase"
     }
 
     var
-        XL: Codeunit "LT RpT Request Log";
+        XL: Codeunit "SH Trace";
 }
 
 // Mode: 1 = OnQueryClosePage answers false, 2 = OnQueryClosePage raises, 3 = OnClosePage raises.
@@ -297,7 +297,7 @@ report 86220 "LT PX Rp CloseMode"
     var
         TextVal: Text[30];
         Mode: Integer;
-        L: Codeunit "LT RpT Request Log";
+        L: Codeunit "SH Trace";
 }
 
 report 86221 "LT PX Rp SaveValues"
@@ -336,5 +336,5 @@ report 86221 "LT PX Rp SaveValues"
 
     var
         TextVal: Text[30];
-        L: Codeunit "LT RpT Request Log";
+        L: Codeunit "SH Trace";
 }

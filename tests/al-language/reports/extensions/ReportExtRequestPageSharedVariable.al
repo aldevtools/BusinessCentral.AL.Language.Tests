@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-report-ext-object
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160); own objects 92741 - 92758 and 92780 - 92783
+// Fixtures used: Probe Observer (codeunit 69160); own objects 92741 - 92758 and 92780 - 92783; SH Trace (codeunit 53001)
 // Probe (runner PR 10269 review round 1, H3; al-runner issue 6924): request page controls of report extensions that change the run
 //   (they have OnPreReport) on a protected variable of the base report that no base control shows. W3RpExtRequestPage.al (W9 part)
 //   pins one extension control per variable, Integer and Text[30], no SaveValues. Here:
@@ -24,28 +24,6 @@
 //   - SaveValues = true, OK close: the next run opens with the saved base and extension values; Cancel then OK keeps them. RunRequestPage
 //     with no parameters text opens with the defaults (0, empty) and returns them, not the saved values.
 // BC versions: 27, 28, 29
-
-codeunit 92741 "RXM Log"
-{
-    SingleInstance = true;
-
-    var
-        Entries: Text;
-
-    procedure Add(Entry: Text)
-    begin
-        Entries += Entry + ';';
-    end;
-
-    procedure Take(): Text
-    var
-        Result: Text;
-    begin
-        Result := Entries;
-        Entries := '';
-        exit(Result);
-    end;
-}
 
 enum 92742 "RXM Kind"
 {
@@ -94,7 +72,7 @@ report 92743 "RXM Two Ext Base"
         SharedInt: Integer;
 
     var
-        Log: Codeunit "RXM Log";
+        Log: Codeunit "SH Trace";
 
     trigger OnPreReport()
     begin
@@ -125,7 +103,7 @@ reportextension 92744 "RXM Two Ext E1" extends "RXM Two Ext Base"
     }
 
     var
-        Log: Codeunit "RXM Log";
+        Log: Codeunit "SH Trace";
 
     trigger OnPreReport()
     begin
@@ -156,7 +134,7 @@ reportextension 92745 "RXM Two Ext E2" extends "RXM Two Ext Base"
     }
 
     var
-        Log: Codeunit "RXM Log";
+        Log: Codeunit "SH Trace";
 
     trigger OnPreReport()
     begin
@@ -202,7 +180,7 @@ report 92746 "RXM One Ext Base"
         SharedInt: Integer;
 
     var
-        Log: Codeunit "RXM Log";
+        Log: Codeunit "SH Trace";
 
     trigger OnPreReport()
     begin
@@ -243,7 +221,7 @@ reportextension 92747 "RXM One Ext E" extends "RXM One Ext Base"
     }
 
     var
-        Log: Codeunit "RXM Log";
+        Log: Codeunit "SH Trace";
 
     trigger OnPreReport()
     begin
@@ -293,7 +271,7 @@ report 92748 "RXM Types Base"
         NoCode: Code[10];
 
     var
-        Log: Codeunit "RXM Log";
+        Log: Codeunit "SH Trace";
 
     trigger OnPreReport()
     begin
@@ -345,7 +323,7 @@ reportextension 92750 "RXM Types E" extends "RXM Types Base"
     }
 
     var
-        Log: Codeunit "RXM Log";
+        Log: Codeunit "SH Trace";
 
     trigger OnPreReport()
     begin
@@ -394,7 +372,7 @@ report 92751 "RXM Saved Base"
         SavedInt: Integer;
 
     var
-        Log: Codeunit "RXM Log";
+        Log: Codeunit "SH Trace";
 
     trigger OnPreReport()
     begin
@@ -425,7 +403,7 @@ reportextension 92752 "RXM Saved E" extends "RXM Saved Base"
     }
 
     var
-        Log: Codeunit "RXM Log";
+        Log: Codeunit "SH Trace";
 
     trigger OnPreReport()
     begin
@@ -470,7 +448,7 @@ report 92753 "RXM TwoRev Base"
         SharedText: Text[30];
 
     var
-        Log: Codeunit "RXM Log";
+        Log: Codeunit "SH Trace";
 
     trigger OnPreReport()
     begin
@@ -496,7 +474,7 @@ reportextension 92755 "RXM TwoRev Hi" extends "RXM TwoRev Base"
     }
 
     var
-        Log: Codeunit "RXM Log";
+        Log: Codeunit "SH Trace";
 
     trigger OnPreReport()
     begin
@@ -522,7 +500,7 @@ reportextension 92754 "RXM TwoRev Lo" extends "RXM TwoRev Base"
     }
 
     var
-        Log: Codeunit "RXM Log";
+        Log: Codeunit "SH Trace";
 
     trigger OnPreReport()
     begin
@@ -567,7 +545,7 @@ report 92756 "RXM TwoPos Base"
         SharedText: Text[30];
 
     var
-        Log: Codeunit "RXM Log";
+        Log: Codeunit "SH Trace";
 
     trigger OnPreReport()
     begin
@@ -593,7 +571,7 @@ reportextension 92757 "RXM TwoPos Lo" extends "RXM TwoPos Base"
     }
 
     var
-        Log: Codeunit "RXM Log";
+        Log: Codeunit "SH Trace";
 
     trigger OnPreReport()
     begin
@@ -619,7 +597,7 @@ reportextension 92758 "RXM TwoPos Hi" extends "RXM TwoPos Base"
     }
 
     var
-        Log: Codeunit "RXM Log";
+        Log: Codeunit "SH Trace";
 
     trigger OnPreReport()
     begin
@@ -664,7 +642,7 @@ report 92780 "RXM Three Base"
         SharedText: Text[30];
 
     var
-        Log: Codeunit "RXM Log";
+        Log: Codeunit "SH Trace";
 
     trigger OnPreReport()
     begin
@@ -690,7 +668,7 @@ reportextension 92781 "RXM Three E1" extends "RXM Three Base"
     }
 
     var
-        Log: Codeunit "RXM Log";
+        Log: Codeunit "SH Trace";
 
     trigger OnPreReport()
     begin
@@ -716,7 +694,7 @@ reportextension 92782 "RXM Three E2" extends "RXM Three Base"
     }
 
     var
-        Log: Codeunit "RXM Log";
+        Log: Codeunit "SH Trace";
 
     trigger OnPreReport()
     begin
@@ -742,7 +720,7 @@ reportextension 92783 "RXM Three E3" extends "RXM Three Base"
     }
 
     var
-        Log: Codeunit "RXM Log";
+        Log: Codeunit "SH Trace";
 
     trigger OnPreReport()
     begin
@@ -757,7 +735,7 @@ codeunit 92749 "RXM Mirror Probe"
     TestPermissions = Disabled;
 
     var
-        Log: Codeunit "RXM Log";
+        Log: Codeunit "SH Trace";
         Step: Integer;
 
     local procedure Start()
@@ -826,6 +804,7 @@ codeunit 92749 "RXM Mirror Probe"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         Start();
         Step := 1;
         Report.Run(Report::"RXM Two Ext Base");
@@ -840,6 +819,7 @@ codeunit 92749 "RXM Mirror Probe"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         Start();
         Step := 3;
         Report.Run(Report::"RXM Two Ext Base");
@@ -854,6 +834,7 @@ codeunit 92749 "RXM Mirror Probe"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         Start();
         Step := 2;
         Report.Run(Report::"RXM Two Ext Base");
@@ -868,6 +849,7 @@ codeunit 92749 "RXM Mirror Probe"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         Start();
         Step := 1;
         Observer.Observe('options', Options(Report.RunRequestPage(Report::"RXM Two Ext Base")));
@@ -883,6 +865,7 @@ codeunit 92749 "RXM Mirror Probe"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         Start();
         Step := 3;
         Observer.Observe('options', Options(Report.RunRequestPage(Report::"RXM Two Ext Base")));
@@ -898,6 +881,7 @@ codeunit 92749 "RXM Mirror Probe"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         Start();
         Step := 2;
         Observer.Observe('options', Options(Report.RunRequestPage(Report::"RXM Two Ext Base")));
@@ -914,6 +898,7 @@ codeunit 92749 "RXM Mirror Probe"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         Start();
         Step := 0;
         Observer.Observe('options', Options(Report.RunRequestPage(Report::"RXM Two Ext Base",
@@ -931,6 +916,7 @@ codeunit 92749 "RXM Mirror Probe"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         Start();
         Step := 0;
         Observer.Observe('options', Options(Report.RunRequestPage(Report::"RXM Two Ext Base",
@@ -984,6 +970,7 @@ codeunit 92749 "RXM Mirror Probe"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         Start();
         Step := 3;
         Report.Run(Report::"RXM One Ext Base");
@@ -998,6 +985,7 @@ codeunit 92749 "RXM Mirror Probe"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         Start();
         Step := 1;
         Report.Run(Report::"RXM One Ext Base");
@@ -1012,6 +1000,7 @@ codeunit 92749 "RXM Mirror Probe"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         Start();
         Step := 2;
         Report.Run(Report::"RXM One Ext Base");
@@ -1026,6 +1015,7 @@ codeunit 92749 "RXM Mirror Probe"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         Start();
         Step := 3;
         Observer.Observe('options', Options(Report.RunRequestPage(Report::"RXM One Ext Base")));
@@ -1041,6 +1031,7 @@ codeunit 92749 "RXM Mirror Probe"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         Start();
         Step := 1;
         Observer.Observe('options', Options(Report.RunRequestPage(Report::"RXM One Ext Base")));
@@ -1056,6 +1047,7 @@ codeunit 92749 "RXM Mirror Probe"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         Start();
         Step := 2;
         Observer.Observe('options', Options(Report.RunRequestPage(Report::"RXM One Ext Base")));
@@ -1095,6 +1087,7 @@ codeunit 92749 "RXM Mirror Probe"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         Start();
         Step := 1;
         Report.Run(Report::"RXM Types Base");
@@ -1109,6 +1102,7 @@ codeunit 92749 "RXM Mirror Probe"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         Start();
         Step := 0;
         Report.Run(Report::"RXM Types Base");
@@ -1123,6 +1117,7 @@ codeunit 92749 "RXM Mirror Probe"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         Start();
         Step := 1;
         Observer.Observe('options', Options(Report.RunRequestPage(Report::"RXM Types Base")));
@@ -1138,6 +1133,7 @@ codeunit 92749 "RXM Mirror Probe"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         Start();
         Step := 0;
         Observer.Observe('options', Options(Report.RunRequestPage(Report::"RXM Types Base")));
@@ -1179,6 +1175,7 @@ codeunit 92749 "RXM Mirror Probe"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         Start();
         Step := 1;
         Report.Run(Report::"RXM Saved Base");
@@ -1231,6 +1228,7 @@ codeunit 92749 "RXM Mirror Probe"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         Start();
         Step := 1;
         Report.Run(Report::"RXM TwoRev Base");
@@ -1245,6 +1243,7 @@ codeunit 92749 "RXM Mirror Probe"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         Start();
         Step := 1;
         Observer.Observe('options', Options(Report.RunRequestPage(Report::"RXM TwoRev Base")));
@@ -1260,6 +1259,7 @@ codeunit 92749 "RXM Mirror Probe"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         Start();
         Step := 2;
         Report.Run(Report::"RXM TwoRev Base");
@@ -1274,6 +1274,7 @@ codeunit 92749 "RXM Mirror Probe"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         Start();
         Step := 2;
         Observer.Observe('options', Options(Report.RunRequestPage(Report::"RXM TwoRev Base")));
@@ -1313,6 +1314,7 @@ codeunit 92749 "RXM Mirror Probe"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         Start();
         Step := 1;
         Report.Run(Report::"RXM TwoPos Base");
@@ -1327,6 +1329,7 @@ codeunit 92749 "RXM Mirror Probe"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         Start();
         Step := 1;
         Observer.Observe('options', Options(Report.RunRequestPage(Report::"RXM TwoPos Base")));
@@ -1342,6 +1345,7 @@ codeunit 92749 "RXM Mirror Probe"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         Start();
         Step := 2;
         Report.Run(Report::"RXM TwoPos Base");
@@ -1356,6 +1360,7 @@ codeunit 92749 "RXM Mirror Probe"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         Start();
         Step := 2;
         Observer.Observe('options', Options(Report.RunRequestPage(Report::"RXM TwoPos Base")));
@@ -1400,6 +1405,7 @@ codeunit 92749 "RXM Mirror Probe"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         Start();
         Step := 1;
         Report.Run(Report::"RXM Three Base");
@@ -1414,6 +1420,7 @@ codeunit 92749 "RXM Mirror Probe"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         Start();
         Step := 1;
         Observer.Observe('options', Options(Report.RunRequestPage(Report::"RXM Three Base")));
@@ -1429,6 +1436,7 @@ codeunit 92749 "RXM Mirror Probe"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         Start();
         Step := 2;
         Report.Run(Report::"RXM Three Base");
@@ -1443,6 +1451,7 @@ codeunit 92749 "RXM Mirror Probe"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         Start();
         Step := 2;
         Observer.Observe('options', Options(Report.RunRequestPage(Report::"RXM Three Base")));
@@ -1458,6 +1467,7 @@ codeunit 92749 "RXM Mirror Probe"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         Start();
         Step := 3;
         Report.Run(Report::"RXM Three Base");
@@ -1472,6 +1482,7 @@ codeunit 92749 "RXM Mirror Probe"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         Start();
         Step := 3;
         Observer.Observe('options', Options(Report.RunRequestPage(Report::"RXM Three Base")));

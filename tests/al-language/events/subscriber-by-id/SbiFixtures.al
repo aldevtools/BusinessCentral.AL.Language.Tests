@@ -29,6 +29,8 @@ table 76250 "LT SBI Row"
     keys { key(PK; Id) { Clustered = true; } }
 }
 
+// Must stay private (never replace by a shared table): BC asks the Global Triggers setup subscribers once per table and session, so a table that
+//   an earlier test of the same session already used gives no setup event here and the setup order below cannot be observed.
 // local object: the Global Triggers setup for this table is answered by the subscriber written by id.
 table 76251 "LT SBI GT Row A"
 {

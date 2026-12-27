@@ -19,29 +19,6 @@ table 69710 "PW PE Table"
     }
 }
 
-codeunit 69713 "PW PE Capture"
-{
-    SingleInstance = true;
-
-    var
-        Captured: Text;
-
-    procedure Add(T: Text)
-    begin
-        Captured += T + ' | ';
-    end;
-
-    procedure Get(): Text
-    begin
-        exit(Captured);
-    end;
-
-    procedure Reset()
-    begin
-        Captured := '';
-    end;
-}
-
 page 69711 "PW PE Editable Card"
 {
     PageType = Card;
@@ -62,21 +39,21 @@ page 69711 "PW PE Editable Card"
 
     trigger OnInit()
     var
-        Cap: Codeunit "PW PE Capture";
+        Cap: Codeunit "SH Trace";
     begin
         Cap.Add('OnInit CurrPage.Editable=' + Format(CurrPage.Editable));
     end;
 
     trigger OnOpenPage()
     var
-        Cap: Codeunit "PW PE Capture";
+        Cap: Codeunit "SH Trace";
     begin
         Cap.Add('OnOpenPage CurrPage.Editable=' + Format(CurrPage.Editable));
     end;
 
     trigger OnAfterGetRecord()
     var
-        Cap: Codeunit "PW PE Capture";
+        Cap: Codeunit "SH Trace";
     begin
         Cap.Add('OnAfterGetRecord CurrPage.Editable=' + Format(CurrPage.Editable));
     end;
@@ -103,14 +80,14 @@ page 69712 "PW PE View Card"
 
     trigger OnInit()
     var
-        Cap: Codeunit "PW PE Capture";
+        Cap: Codeunit "SH Trace";
     begin
         Cap.Add('OnInit CurrPage.Editable=' + Format(CurrPage.Editable));
     end;
 
     trigger OnOpenPage()
     var
-        Cap: Codeunit "PW PE Capture";
+        Cap: Codeunit "SH Trace";
     begin
         Cap.Add('OnOpenPage CurrPage.Editable=' + Format(CurrPage.Editable));
     end;
@@ -123,7 +100,7 @@ codeunit 69714 "PW Page Editable Probe"
 
     var
         Observer: Codeunit "Probe Observer";
-        Cap: Codeunit "PW PE Capture";
+        Cap: Codeunit "SH Trace";
         SeenEditable: Text;
 
     local procedure Seed()
@@ -135,6 +112,7 @@ codeunit 69714 "PW Page Editable Probe"
         Row.Txt := 'one';
         Row.Insert();
         Cap.Reset();
+        Cap.SetSeparator(' | ', false);
     end;
 
     [ModalPageHandler]
@@ -158,6 +136,8 @@ codeunit 69714 "PW Page Editable Probe"
         Row: Record "PW PE Table";
         P: Page "PW PE View Card";
     begin
+        Cap.Reset();
+        Cap.SetSeparator(' | ', false);
         Seed();
         Row.FindFirst();
         P.SetRecord(Row);
@@ -176,6 +156,8 @@ codeunit 69714 "PW Page Editable Probe"
         Row: Record "PW PE Table";
         P: Page "PW PE View Card";
     begin
+        Cap.Reset();
+        Cap.SetSeparator(' | ', false);
         Seed();
         Row.FindFirst();
         P.SetRecord(Row);
@@ -199,6 +181,8 @@ codeunit 69714 "PW Page Editable Probe"
         Row: Record "PW PE Table";
         P: Page "PW PE Editable Card";
     begin
+        Cap.Reset();
+        Cap.SetSeparator(' | ', false);
         Seed();
         Row.FindFirst();
         P.SetRecord(Row);
@@ -217,6 +201,8 @@ codeunit 69714 "PW Page Editable Probe"
         Row: Record "PW PE Table";
         P: Page "PW PE Editable Card";
     begin
+        Cap.Reset();
+        Cap.SetSeparator(' | ', false);
         Seed();
         Row.FindFirst();
         P.SetRecord(Row);

@@ -191,3 +191,96 @@ permissionset 94696 "PERM XA Inc Two"
     Assignable = true;
     IncludedPermissionSets = "PERM XA Narrow2", "PERM XA Same B";
 }
+
+// 8066, the letters m and d and the chain of two codeunits in another app than the test (ids 85400-85404): the entry has no property,
+// the implementation has Permissions = rimd and the attribute on the local procedure that modifies or deletes; and the public writer
+// with Permissions = ri (the attribute i on the public procedure that inserts).
+// local object: the row the chain codeunits of this block read and write; it lives in this app because the writer is in another app than the test.
+table 85400 "PERM XA Chain Row"
+{
+    DataClassification = SystemMetadata;
+
+    fields
+    {
+        field(1; Id; Integer) { }
+        field(2; Value; Integer) { }
+    }
+    keys { key(PK; Id) { Clustered = true; } }
+}
+
+// local object: the set that grants R on the row (the set of cells c601 and c603).
+permissionset 85401 "PERM XA Chain R"
+{
+    Assignable = true;
+    Permissions = tabledata "PERM XA Chain Row" = R;
+}
+
+// local object: the entry of the chain, with no Permissions property.
+codeunit 85402 "PERM XA Chain Entry"
+{
+    procedure ModifyViaImpl()
+    var
+        Impl: Codeunit "PERM XA Chain Impl";
+    begin
+        Impl.GetNextModify();
+    end;
+
+    procedure DeleteViaImpl()
+    var
+        Impl: Codeunit "PERM XA Chain Impl";
+    begin
+        Impl.GetNextDelete();
+    end;
+}
+
+// local object: the implementation of the chain, with Permissions = rimd and the attribute on the local procedure that modifies or deletes.
+codeunit 85403 "PERM XA Chain Impl"
+{
+    Permissions = tabledata "PERM XA Chain Row" = rimd;
+
+    procedure GetNextModify()
+    var
+        Row: Record "PERM XA Chain Row";
+    begin
+        Row.Id := 1;
+        Row.Find();
+        ModifyM(Row);
+    end;
+
+    [InherentPermissions(PermissionObjectType::TableData, Database::"PERM XA Chain Row", 'm')]
+    local procedure ModifyM(var Row: Record "PERM XA Chain Row")
+    begin
+        Row.Value := 7;
+        Row.Modify();
+    end;
+
+    procedure GetNextDelete()
+    var
+        Row: Record "PERM XA Chain Row";
+    begin
+        Row.Id := 1;
+        Row.Find();
+        DeleteD(Row);
+    end;
+
+    [InherentPermissions(PermissionObjectType::TableData, Database::"PERM XA Chain Row", 'd')]
+    local procedure DeleteD(var Row: Record "PERM XA Chain Row")
+    begin
+        Row.Delete();
+    end;
+}
+
+// local object: a public writer with Permissions = ri and the attribute i on the public procedure that inserts.
+codeunit 85404 "PERM XA Writer RI"
+{
+    Permissions = tabledata "PERM XA Chain Row" = ri;
+
+    [InherentPermissions(PermissionObjectType::TableData, Database::"PERM XA Chain Row", 'i')]
+    procedure SelfInsert()
+    var
+        Row: Record "PERM XA Chain Row";
+    begin
+        Row.Id := 5;
+        Row.Insert();
+    end;
+}
