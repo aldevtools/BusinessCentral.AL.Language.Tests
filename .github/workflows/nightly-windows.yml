@@ -354,7 +354,7 @@ jobs:
                     'tests/al-language-xapp-w', 'tests/al-language-xapp-y', 'tests/al-language-xapp-a', 'tests/al-language-xapp-d',
                     'tests/al-language-xapp-b', 'tests/al-language-xapp-c', 'tests/al-language-xapp-n', 'tests/al-language-xapp-t',
                     'tests/al-language-xapp-e', 'tests/al-language-xapp-p', 'tests/al-language-xapp-q', 'tests/al-language-xapp-r',
-                    'tests/al-language-xapp-u', 'tests/al-language-xapp-v', 'tests/al-language-xapp-m', 'tests/al-language-xapp-f',
+                    'tests/al-language-xapp-u', 'tests/al-language-xapp-v', 'tests/al-language-xapp-xliff-deat', 'tests/al-language-xapp-xliff-dede', 'tests/al-language-xapp-xliff-de', 'tests/al-language-xapp-xliff-both', 'tests/al-language-xapp-m', 'tests/al-language-xapp-f',
                     'tests/al-language-support', 'tests/al-language',
                     'tests/al-language-onprem')
           $outDir = Join-Path $env:GITHUB_WORKSPACE '.output'
