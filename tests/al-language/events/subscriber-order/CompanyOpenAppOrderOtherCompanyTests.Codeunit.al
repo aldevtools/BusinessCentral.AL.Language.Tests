@@ -5,7 +5,7 @@
 // and few codeunits run after it.
 // BC versions: 27 - 29
 
-codeunit 99990 "LT CO App Order Other Co Tests"
+codeunit 99982 "LT CO App Order Other Co Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;
