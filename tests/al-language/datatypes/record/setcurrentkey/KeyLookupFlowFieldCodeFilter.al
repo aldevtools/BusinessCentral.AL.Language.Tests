@@ -12,7 +12,7 @@
 //   the value order. As Code text 10 comes before 9 and G10 before G2.
 // Existing pins: KeyLookupFlowFieldFirst.al has a filter on a Boolean lookup in the key; KeyLookupFlowFieldMixed.al has Integer and DateTime lookups with filters on other fields.
 // Not measured: a loop that changes the looked up value of a row (it then moves or leaves the filter), a temporary record, a lookup of a Code field in a table extension.
-// BC versions: predicted from the Text, Integer and Boolean lookups of the files named above; the corpus CI on 27.5, 28.5 and 29.0 measures them
+// BC versions: measured by the corpus CI on 27.5, 28.5 and 29.0 (same values on all three)
 
 table 71582 "REC CKF Source"
 {
@@ -305,7 +305,7 @@ codeunit 71584 "REC CKF Tests"
         Observer.Expect('two values', 'n=3 empty=false first=6:9 last=9:G10 fwd=6:9 5:G10 9:G10 back=9 5 6');
         Observer.Expect('not a value', 'n=7 empty=false first=4: last=9:G10 fwd=4: 8: 2:10 10:10 6:9 5:G10 9:G10 back=9 5 6 10 2 8 4');
         Observer.Expect('a wildcard', 'n=5 empty=false first=5:G10 last=7:G2 fwd=5:G10 9:G10 1:G2 3:G2 7:G2 back=7 3 1 9 5');
-        Observer.Expect('no match', 'n=0 empty=true first=none last=none fwd= back=');
+        Observer.Expect('no match', 'n=0 empty=true first=none last=none fwd=back=');
         Observer.Verify();
     end;
 
@@ -326,7 +326,7 @@ codeunit 71584 "REC CKF Tests"
         Observer.Expect('two values', 'n=3 empty=false first=6:9 last=9:G10 fwd=6:9 5:G10 9:G10 back=9 5 6');
         Observer.Expect('not a value', 'n=7 empty=false first=4: last=9:G10 fwd=4: 8: 2:10 10:10 6:9 5:G10 9:G10 back=9 5 6 10 2 8 4');
         Observer.Expect('a wildcard', 'n=5 empty=false first=5:G10 last=7:G2 fwd=5:G10 9:G10 1:G2 3:G2 7:G2 back=7 3 1 9 5');
-        Observer.Expect('no match', 'n=0 empty=true first=none last=none fwd= back=');
+        Observer.Expect('no match', 'n=0 empty=true first=none last=none fwd=back=');
         Observer.Verify();
     end;
 
@@ -347,7 +347,7 @@ codeunit 71584 "REC CKF Tests"
         Observer.Expect('two values', 'n=3 empty=false first=9:G10 last=6:9 fwd=9:G10 5:G10 6:9 back=6 5 9');
         Observer.Expect('not a value', 'n=7 empty=false first=9:G10 last=4: fwd=9:G10 5:G10 6:9 10:10 2:10 8: 4: back=4 8 2 10 6 5 9');
         Observer.Expect('a wildcard', 'n=5 empty=false first=7:G2 last=5:G10 fwd=7:G2 3:G2 1:G2 9:G10 5:G10 back=5 9 1 3 7');
-        Observer.Expect('no match', 'n=0 empty=true first=none last=none fwd= back=');
+        Observer.Expect('no match', 'n=0 empty=true first=none last=none fwd=back=');
         Observer.Verify();
     end;
 
@@ -368,7 +368,7 @@ codeunit 71584 "REC CKF Tests"
         Observer.Expect('two values', 'n=3 empty=false first=9:G10 last=6:9 fwd=9:G10 5:G10 6:9 back=6 5 9');
         Observer.Expect('not a value', 'n=7 empty=false first=9:G10 last=4: fwd=9:G10 5:G10 6:9 10:10 2:10 8: 4: back=4 8 2 10 6 5 9');
         Observer.Expect('a wildcard', 'n=5 empty=false first=7:G2 last=5:G10 fwd=7:G2 3:G2 1:G2 9:G10 5:G10 back=5 9 1 3 7');
-        Observer.Expect('no match', 'n=0 empty=true first=none last=none fwd= back=');
+        Observer.Expect('no match', 'n=0 empty=true first=none last=none fwd=back=');
         Observer.Verify();
     end;
 
@@ -389,7 +389,7 @@ codeunit 71584 "REC CKF Tests"
         Observer.Expect('two values', 'n=3 empty=false first=6:9 last=9:G10 fwd=6:9 5:G10 9:G10 back=9 5 6');
         Observer.Expect('not a value', 'n=7 empty=false first=4: last=9:G10 fwd=4: 8: 2:10 10:10 6:9 5:G10 9:G10 back=9 5 6 10 2 8 4');
         Observer.Expect('a wildcard', 'n=5 empty=false first=5:G10 last=7:G2 fwd=5:G10 9:G10 1:G2 3:G2 7:G2 back=7 3 1 9 5');
-        Observer.Expect('no match', 'n=0 empty=true first=none last=none fwd= back=');
+        Observer.Expect('no match', 'n=0 empty=true first=none last=none fwd=back=');
         Observer.Verify();
     end;
 
@@ -410,7 +410,7 @@ codeunit 71584 "REC CKF Tests"
         Observer.Expect('two values', 'n=3 empty=false first=6:9 last=9:G10 fwd=6:9 5:G10 9:G10 back=9 5 6');
         Observer.Expect('not a value', 'n=7 empty=false first=4: last=9:G10 fwd=4: 8: 2:10 10:10 6:9 5:G10 9:G10 back=9 5 6 10 2 8 4');
         Observer.Expect('a wildcard', 'n=5 empty=false first=5:G10 last=7:G2 fwd=5:G10 9:G10 1:G2 3:G2 7:G2 back=7 3 1 9 5');
-        Observer.Expect('no match', 'n=0 empty=true first=none last=none fwd= back=');
+        Observer.Expect('no match', 'n=0 empty=true first=none last=none fwd=back=');
         Observer.Verify();
     end;
 
@@ -431,7 +431,7 @@ codeunit 71584 "REC CKF Tests"
         Observer.Expect('two values', 'n=3 empty=false first=9:G10 last=6:9 fwd=9:G10 5:G10 6:9 back=6 5 9');
         Observer.Expect('not a value', 'n=7 empty=false first=9:G10 last=4: fwd=9:G10 5:G10 6:9 10:10 2:10 8: 4: back=4 8 2 10 6 5 9');
         Observer.Expect('a wildcard', 'n=5 empty=false first=7:G2 last=5:G10 fwd=7:G2 3:G2 1:G2 9:G10 5:G10 back=5 9 1 3 7');
-        Observer.Expect('no match', 'n=0 empty=true first=none last=none fwd= back=');
+        Observer.Expect('no match', 'n=0 empty=true first=none last=none fwd=back=');
         Observer.Verify();
     end;
 
@@ -452,7 +452,7 @@ codeunit 71584 "REC CKF Tests"
         Observer.Expect('two values', 'n=3 empty=false first=9:G10 last=6:9 fwd=9:G10 5:G10 6:9 back=6 5 9');
         Observer.Expect('not a value', 'n=7 empty=false first=9:G10 last=4: fwd=9:G10 5:G10 6:9 10:10 2:10 8: 4: back=4 8 2 10 6 5 9');
         Observer.Expect('a wildcard', 'n=5 empty=false first=7:G2 last=5:G10 fwd=7:G2 3:G2 1:G2 9:G10 5:G10 back=5 9 1 3 7');
-        Observer.Expect('no match', 'n=0 empty=true first=none last=none fwd= back=');
+        Observer.Expect('no match', 'n=0 empty=true first=none last=none fwd=back=');
         Observer.Verify();
     end;
 
@@ -473,7 +473,7 @@ codeunit 71584 "REC CKF Tests"
         Observer.Expect('two values', 'n=3 empty=false first=6:9 last=5:G10 fwd=6:9 9:G10 5:G10 back=5 9 6');
         Observer.Expect('not a value', 'n=7 empty=false first=8: last=5:G10 fwd=8: 4: 10:10 2:10 6:9 9:G10 5:G10 back=5 9 6 2 10 4 8');
         Observer.Expect('a wildcard', 'n=5 empty=false first=9:G10 last=1:G2 fwd=9:G10 5:G10 3:G2 7:G2 1:G2 back=1 7 3 5 9');
-        Observer.Expect('no match', 'n=0 empty=true first=none last=none fwd= back=');
+        Observer.Expect('no match', 'n=0 empty=true first=none last=none fwd=back=');
         Observer.Verify();
     end;
 
@@ -494,7 +494,7 @@ codeunit 71584 "REC CKF Tests"
         Observer.Expect('two values', 'n=3 empty=false first=6:9 last=5:G10 fwd=6:9 9:G10 5:G10 back=5 9 6');
         Observer.Expect('not a value', 'n=7 empty=false first=8: last=5:G10 fwd=8: 4: 10:10 2:10 6:9 9:G10 5:G10 back=5 9 6 2 10 4 8');
         Observer.Expect('a wildcard', 'n=5 empty=false first=9:G10 last=1:G2 fwd=9:G10 5:G10 3:G2 7:G2 1:G2 back=1 7 3 5 9');
-        Observer.Expect('no match', 'n=0 empty=true first=none last=none fwd= back=');
+        Observer.Expect('no match', 'n=0 empty=true first=none last=none fwd=back=');
         Observer.Verify();
     end;
 
@@ -515,7 +515,7 @@ codeunit 71584 "REC CKF Tests"
         Observer.Expect('two values', 'n=3 empty=false first=5:G10 last=6:9 fwd=5:G10 9:G10 6:9 back=6 9 5');
         Observer.Expect('not a value', 'n=7 empty=false first=5:G10 last=8: fwd=5:G10 9:G10 6:9 2:10 10:10 4: 8: back=8 4 10 2 6 9 5');
         Observer.Expect('a wildcard', 'n=5 empty=false first=1:G2 last=9:G10 fwd=1:G2 7:G2 3:G2 5:G10 9:G10 back=9 5 3 7 1');
-        Observer.Expect('no match', 'n=0 empty=true first=none last=none fwd= back=');
+        Observer.Expect('no match', 'n=0 empty=true first=none last=none fwd=back=');
         Observer.Verify();
     end;
 
@@ -536,7 +536,7 @@ codeunit 71584 "REC CKF Tests"
         Observer.Expect('two values', 'n=3 empty=false first=5:G10 last=6:9 fwd=5:G10 9:G10 6:9 back=6 9 5');
         Observer.Expect('not a value', 'n=7 empty=false first=5:G10 last=8: fwd=5:G10 9:G10 6:9 2:10 10:10 4: 8: back=8 4 10 2 6 9 5');
         Observer.Expect('a wildcard', 'n=5 empty=false first=1:G2 last=9:G10 fwd=1:G2 7:G2 3:G2 5:G10 9:G10 back=9 5 3 7 1');
-        Observer.Expect('no match', 'n=0 empty=true first=none last=none fwd= back=');
+        Observer.Expect('no match', 'n=0 empty=true first=none last=none fwd=back=');
         Observer.Verify();
     end;
 
