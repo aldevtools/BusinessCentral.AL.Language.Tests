@@ -15,7 +15,7 @@
 //   skips a record; C, T, S: one of the three) are run under a set that grants Execute on the body reports and on the log codeunit and nothing else (a
 //   SingleInstance codeunit is the log, because an asserterror rolls a table log back), then unrestricted.
 // Facts: measured on BC 29.0, see the Expect lines (the 27.5 and 28.5 legs come from the CI run of this pull request).
-// BC versions: 29.0 measured locally; 27.5 and 28.5 by the CI of this pull request
+// BC versions: 27, 28, 29
 
 // local object: the log of the reports below; a SingleInstance codeunit survives the rollback of an asserterror
 codeunit 64104 "LT RIT Log"
@@ -11100,6 +11100,26 @@ codeunit 64105 "LT RIT Twin Tests"
         Result := Verdict + ' | log=' + Log.Take() + ' | ' + OpResult;
     end;
 
+    // S1 under the exact permission sets: the sets grant no tabledata Integer. BC 27.5 and 28.5 still read table Integer,
+    // BC 29.0 denies the read.
+    local procedure S1DroppedExpected(): Text
+    begin
+#if BC29PLUS
+        exit('error DB:ClientReadDenied | log= | ');
+#else
+        exit('ok | log= | ret=No xml=( D:Row C:Num=2 ) ');
+#endif
+    end;
+
+    local procedure S1UsedExpected(): Text
+    begin
+#if BC29PLUS
+        exit('ok | log= | ret=No xml=');
+#else
+        exit('ok | log= | ret=Yes xml=( D:Row C:Num=2 ) ');
+#endif
+    end;
+
     local procedure Twin8(OpName: Text; A: Text; B: Text)
     var
         OutcomeA: Text;
@@ -12637,8 +12657,8 @@ codeunit 64105 "LT RIT Twin Tests"
     procedure S1_Exec_ResultDropped_X_vs_N()
     begin
         Twin8('S1DropExec', 'N', 'X');
-        Observer.Expect('twin N', 'error DB:ClientReadDenied | log= | ');
-        Observer.Expect('declaring X', 'error DB:ClientReadDenied | log= | ');
+        Observer.Expect('twin N', S1DroppedExpected());
+        Observer.Expect('declaring X', S1DroppedExpected());
         Observer.Expect('equal', 'Yes');
         Observer.Verify();
     end;
@@ -12647,8 +12667,8 @@ codeunit 64105 "LT RIT Twin Tests"
     procedure S1_Exec_ResultDropped_E_vs_N()
     begin
         Twin8('S1DropExec', 'N', 'E');
-        Observer.Expect('twin N', 'error DB:ClientReadDenied | log= | ');
-        Observer.Expect('declaring E', 'error DB:ClientReadDenied | log= | ');
+        Observer.Expect('twin N', S1DroppedExpected());
+        Observer.Expect('declaring E', S1DroppedExpected());
         Observer.Expect('equal', 'Yes');
         Observer.Verify();
     end;
@@ -12657,8 +12677,8 @@ codeunit 64105 "LT RIT Twin Tests"
     procedure S1_Exec_ResultDropped_B_vs_N()
     begin
         Twin8('S1DropExec', 'N', 'B');
-        Observer.Expect('twin N', 'error DB:ClientReadDenied | log= | ');
-        Observer.Expect('declaring B', 'error DB:ClientReadDenied | log= | ');
+        Observer.Expect('twin N', S1DroppedExpected());
+        Observer.Expect('declaring B', S1DroppedExpected());
         Observer.Expect('equal', 'Yes');
         Observer.Verify();
     end;
@@ -12667,8 +12687,8 @@ codeunit 64105 "LT RIT Twin Tests"
     procedure S1_NoExec_ResultDropped_X_vs_N()
     begin
         Twin8('S1DropNoExec', 'N', 'X');
-        Observer.Expect('twin N', 'error DB:ClientReadDenied | log= | ');
-        Observer.Expect('declaring X', 'error DB:ClientReadDenied | log= | ');
+        Observer.Expect('twin N', S1DroppedExpected());
+        Observer.Expect('declaring X', S1DroppedExpected());
         Observer.Expect('equal', 'Yes');
         Observer.Verify();
     end;
@@ -12677,8 +12697,8 @@ codeunit 64105 "LT RIT Twin Tests"
     procedure S1_NoExec_ResultDropped_E_vs_N()
     begin
         Twin8('S1DropNoExec', 'N', 'E');
-        Observer.Expect('twin N', 'error DB:ClientReadDenied | log= | ');
-        Observer.Expect('declaring E', 'error DB:ClientReadDenied | log= | ');
+        Observer.Expect('twin N', S1DroppedExpected());
+        Observer.Expect('declaring E', S1DroppedExpected());
         Observer.Expect('equal', 'Yes');
         Observer.Verify();
     end;
@@ -12687,8 +12707,8 @@ codeunit 64105 "LT RIT Twin Tests"
     procedure S1_NoExec_ResultDropped_B_vs_N()
     begin
         Twin8('S1DropNoExec', 'N', 'B');
-        Observer.Expect('twin N', 'error DB:ClientReadDenied | log= | ');
-        Observer.Expect('declaring B', 'error DB:ClientReadDenied | log= | ');
+        Observer.Expect('twin N', S1DroppedExpected());
+        Observer.Expect('declaring B', S1DroppedExpected());
         Observer.Expect('equal', 'Yes');
         Observer.Verify();
     end;
@@ -12697,8 +12717,8 @@ codeunit 64105 "LT RIT Twin Tests"
     procedure S1_Exec_ResultUsed_X_vs_N()
     begin
         Twin8('S1UsedExec', 'N', 'X');
-        Observer.Expect('twin N', 'ok | log= | ret=No xml=');
-        Observer.Expect('declaring X', 'ok | log= | ret=No xml=');
+        Observer.Expect('twin N', S1UsedExpected());
+        Observer.Expect('declaring X', S1UsedExpected());
         Observer.Expect('equal', 'Yes');
         Observer.Verify();
     end;
@@ -12707,8 +12727,8 @@ codeunit 64105 "LT RIT Twin Tests"
     procedure S1_Exec_ResultUsed_E_vs_N()
     begin
         Twin8('S1UsedExec', 'N', 'E');
-        Observer.Expect('twin N', 'ok | log= | ret=No xml=');
-        Observer.Expect('declaring E', 'ok | log= | ret=No xml=');
+        Observer.Expect('twin N', S1UsedExpected());
+        Observer.Expect('declaring E', S1UsedExpected());
         Observer.Expect('equal', 'Yes');
         Observer.Verify();
     end;
@@ -12717,8 +12737,8 @@ codeunit 64105 "LT RIT Twin Tests"
     procedure S1_Exec_ResultUsed_B_vs_N()
     begin
         Twin8('S1UsedExec', 'N', 'B');
-        Observer.Expect('twin N', 'ok | log= | ret=No xml=');
-        Observer.Expect('declaring B', 'ok | log= | ret=No xml=');
+        Observer.Expect('twin N', S1UsedExpected());
+        Observer.Expect('declaring B', S1UsedExpected());
         Observer.Expect('equal', 'Yes');
         Observer.Verify();
     end;
@@ -12727,8 +12747,8 @@ codeunit 64105 "LT RIT Twin Tests"
     procedure S1_NoExec_ResultUsed_X_vs_N()
     begin
         Twin8('S1UsedNoExec', 'N', 'X');
-        Observer.Expect('twin N', 'ok | log= | ret=No xml=');
-        Observer.Expect('declaring X', 'ok | log= | ret=No xml=');
+        Observer.Expect('twin N', S1UsedExpected());
+        Observer.Expect('declaring X', S1UsedExpected());
         Observer.Expect('equal', 'Yes');
         Observer.Verify();
     end;
@@ -12737,8 +12757,8 @@ codeunit 64105 "LT RIT Twin Tests"
     procedure S1_NoExec_ResultUsed_E_vs_N()
     begin
         Twin8('S1UsedNoExec', 'N', 'E');
-        Observer.Expect('twin N', 'ok | log= | ret=No xml=');
-        Observer.Expect('declaring E', 'ok | log= | ret=No xml=');
+        Observer.Expect('twin N', S1UsedExpected());
+        Observer.Expect('declaring E', S1UsedExpected());
         Observer.Expect('equal', 'Yes');
         Observer.Verify();
     end;
@@ -12747,8 +12767,8 @@ codeunit 64105 "LT RIT Twin Tests"
     procedure S1_NoExec_ResultUsed_B_vs_N()
     begin
         Twin8('S1UsedNoExec', 'N', 'B');
-        Observer.Expect('twin N', 'ok | log= | ret=No xml=');
-        Observer.Expect('declaring B', 'ok | log= | ret=No xml=');
+        Observer.Expect('twin N', S1UsedExpected());
+        Observer.Expect('declaring B', S1UsedExpected());
         Observer.Expect('equal', 'Yes');
         Observer.Verify();
     end;
@@ -22764,7 +22784,8 @@ report 64425 "LT RIT C1 N"
         PTerms.Code := 'T1';
         PTerms.Insert();
         foreach Ord in DocType.Ordinals() do
-            OrdSum += Ord;
+            if Ord < 100 then // another object of this app extends the enum with the value 96160
+                OrdSum += Ord;
         RC.DeleteAll(false);
         RC.Code := 'LTRIT';
         RC.Description := 'x';
@@ -22877,7 +22898,8 @@ report 64426 "LT RIT C1 X"
         PTerms.Code := 'T1';
         PTerms.Insert();
         foreach Ord in DocType.Ordinals() do
-            OrdSum += Ord;
+            if Ord < 100 then // another object of this app extends the enum with the value 96160
+                OrdSum += Ord;
         RC.DeleteAll(false);
         RC.Code := 'LTRIT';
         RC.Description := 'x';
@@ -22990,7 +23012,8 @@ report 64427 "LT RIT C1 E"
         PTerms.Code := 'T1';
         PTerms.Insert();
         foreach Ord in DocType.Ordinals() do
-            OrdSum += Ord;
+            if Ord < 100 then // another object of this app extends the enum with the value 96160
+                OrdSum += Ord;
         RC.DeleteAll(false);
         RC.Code := 'LTRIT';
         RC.Description := 'x';
@@ -23104,7 +23127,8 @@ report 64428 "LT RIT C1 B"
         PTerms.Code := 'T1';
         PTerms.Insert();
         foreach Ord in DocType.Ordinals() do
-            OrdSum += Ord;
+            if Ord < 100 then // another object of this app extends the enum with the value 96160
+                OrdSum += Ord;
         RC.DeleteAll(false);
         RC.Code := 'LTRIT';
         RC.Description := 'x';
