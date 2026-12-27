@@ -118,7 +118,7 @@ codeunit 71564 "LT Trailing Space Names"
         AllObj: Record AllObj;
     begin
         AllObj.SetRange("Object Type", AllObj."Object Type"::Codeunit);
-        AllObj.SetRange("Object ID", Codeunit::"PkB Cu ", Codeunit::"PkB  Inner");
+        AllObj.SetFilter("Object ID", '%1|%2|%3|%4', Codeunit::"PkB Cu ", Codeunit::"PkB Two  ", Codeunit::" PkB Lead", Codeunit::"PkB  Inner");
         AllObj.SetRange("Object Name", 'PkB Cu ');
         Observer.Observe('range with space', Format(AllObj.Count()));
         AllObj.SetRange("Object Name", 'PkB Cu');
