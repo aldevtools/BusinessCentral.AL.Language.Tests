@@ -5,8 +5,11 @@
 #
 # Each artifact goes to DIR/<created_at>-<id>/, so the folders sort oldest first, and the script prints one folder name
 # per line. With MEMBER, only the artifacts that hold that file are kept, and only that file is unzipped (the name
-# junit-test-results-<bc version> is shared by every test app of the version). Expired artifacts are left out, and so are
-# the artifact ids in SKIP_IDS (space separated; bc-leg.yml: a slim run that does not count).
+# junit-test-results-<bc version> of a merged file is shared by every test app of the version). Expired artifacts are
+# left out, and so are the artifact ids in SKIP_IDS (space separated; bc-leg.yml: a slim run that does not count).
+#
+# EARLIER_NAME (bc-leg.yml): a second name, listed only in a later attempt of the run (GITHUB_RUN_ATTEMPT above 1). A
+# leg's shards upload under a name of the leg; the file an earlier attempt merged from them has the shared name.
 #
 # A download that answers HTTP 404 is skipped only when the artifact itself is gone: the metadata of the artifact
 # (.../actions/artifacts/<id>) also answers 404. Then the merge job of another leg deleted it after the listing
@@ -14,7 +17,7 @@
 # of 200 or of anything else than 404, and every other download failure exit non-zero. A 5xx, a network error and a 404 of
 # an existing artifact are tried five times first, with RUN_ARTIFACTS_WAITS (seconds, default "5 10 20 40") between.
 #
-# The listing asks the API for NAME and follows its pages. A call (listing, download, metadata) that is answered with a rate
+# The listing asks the API for each name and follows its pages. A call (listing, download, metadata) that is answered with a rate
 # limit (403 or 429 with retry-after, x-ratelimit-remaining: 0 or a rate limit text; any 429) waits and is made again: for
 # retry-after or until x-ratelimit-reset, else 60 s doubled each time, plus up to 60 s of chance, because many jobs start
 # again at the same moment. At most five such waits per call and max_wait seconds per run of the script. Any other 403
@@ -61,16 +64,20 @@ api_get() {  # URL FILE: the answer's body goes to FILE, its HTTP status to $cod
   done
 }
 
-url="$api/repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/artifacts?name=$(jq -rn --arg n "$name" '$n|@uri')&per_page=100"
+names=("$name")
+if [ -n "${EARLIER_NAME:-}" ] && [ "${GITHUB_RUN_ATTEMPT:-1}" -gt 1 ]; then names+=("$EARLIER_NAME"); fi
 : > "$tmp/list"
-while [ -n "$url" ]; do
-  api_get "$url" "$tmp/page"
-  if [ "$code" != 200 ]; then
-    echo "::error title=Artifacts::listing the artifacts named $name answered HTTP $code: $(head -c 300 "$tmp/page")" >&2; exit 1
-  fi
-  jq -r --arg n "$name" '.artifacts[] | select(.name == $n and (.expired | not)) | "\(.created_at)-\(.id) \(.id)"' \
-    "$tmp/page" >> "$tmp/list"
-  url=$(header link | sed -n 's/.*<\([^>]*\)>; rel="next".*/\1/p')
+for wanted in "${names[@]}"; do
+  url="$api/repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/artifacts?name=$(jq -rn --arg n "$wanted" '$n|@uri')&per_page=100"
+  while [ -n "$url" ]; do
+    api_get "$url" "$tmp/page"
+    if [ "$code" != 200 ]; then
+      echo "::error title=Artifacts::listing the artifacts named $wanted answered HTTP $code: $(head -c 300 "$tmp/page")" >&2; exit 1
+    fi
+    jq -r --arg n "$wanted" '.artifacts[] | select(.name == $n and (.expired | not)) | "\(.created_at)-\(.id) \(.id)"' \
+      "$tmp/page" >> "$tmp/list"
+    url=$(header link | sed -n 's/.*<\([^>]*\)>; rel="next".*/\1/p')
+  done
 done
 list=$(sort "$tmp/list")
 while read -r folder id; do

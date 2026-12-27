@@ -143,12 +143,17 @@ def run(artifacts, answers, args, meta=None, extra=None, script=None):
                'GITHUB_REPOSITORY': 'o/r', 'GITHUB_RUN_ID': '7', 'GITHUB_API_URL': 'https://api.example',
                'RUN_ARTIFACTS_WAITS': '0 0 0 0'}
         env.update(extra or {})
+        def record():
+            for into, fname in ((CALLS, 'calls.txt'), (URLS, 'urls.txt'), (SLEEPS, 'sleeps.txt')):
+                f = fake / fname
+                into[:] = f.read_text().split() if f.is_file() else []
         if script:
             shutil.copytree(HERE, w / 'repo' / '.github' / 'scripts')
             env.update(GITHUB_STEP_SUMMARY=str(w / 'summary'), GITHUB_OUTPUT=str(w / 'output'))
             p = subprocess.run(['bash', '-c', script], cwd=w / 'repo', env=env, capture_output=True, text=True)
             merged = {f.name: [s.get('name') for s in ET.parse(f).getroot().findall('testsuite')]
                       for f in (w / 'repo' / 'merged').glob('*.xml')}
+            record()
             return p.returncode, p.stdout.split(), merged, p.stderr
         p = subprocess.run(['bash', str(SCRIPT), args[0], str(w / 'out')] + args[1:],
                            env=env, capture_output=True, text=True)
@@ -156,9 +161,7 @@ def run(artifacts, answers, args, meta=None, extra=None, script=None):
         if (w / 'out').is_dir():
             for d in sorted((w / 'out').iterdir()):
                 tree[d.name] = sorted(f.name for f in d.iterdir())
-        for into, fname in ((CALLS, 'calls.txt'), (URLS, 'urls.txt'), (SLEEPS, 'sleeps.txt')):
-            f = fake / fname
-            into[:] = f.read_text().split() if f.is_file() else []
+        record()
         return p.returncode, p.stdout.split(), tree, p.stderr
     finally:
         shutil.rmtree(w)
@@ -187,15 +190,28 @@ def suite(codeunit):
     return '<testsuites><testsuite name="%s" tests="1"/></testsuites>' % codeunit
 
 
+def merge_names(version, leg):
+    """NAME and EARLIER_NAME of bc-leg.yml's step `merge`, for one leg."""
+    step = (HERE.parent / 'workflows' / 'bc-leg.yml').read_text().split('      - id: merge\n', 1)[1].split('        run: |\n', 1)[0]
+    return {k: v.replace('${{ inputs.bc_version }}', version).replace('${{ inputs.leg }}', leg)
+            for k, v in re.findall(r'^          (NAME|EARLIER_NAME): (.*)$', step, re.M)}
+
+
 def merge_checks():
     """A slim run that did not count leaves its artifact in the run (a fork's token cannot delete it)."""
-    slim = (201, N, '2026-11-18T05:00:00Z', False, {OWN: suite('50001 slim')})
-    full = (202, N, '2026-11-18T06:00:00Z', False, {OWN: suite('50002 full')})
+    # A shard uploads under the name of its leg; the merged file of a leg has the name every leg of the version shares.
+    mine = 'junit-test-results-28.5-test-onprem-28.5'
+    other = 'junit-test-results-28.5-test-onprem-dotnet-28.5'
+    slim = (201, mine, '2026-11-18T05:00:00Z', False, {OWN: suite('50001 slim')})
+    full = (202, mine, '2026-11-18T06:00:00Z', False, {OWN: suite('50002 full')})
+    theirs = (203, other, '2026-11-18T05:30:00Z', False, {OTHER: suite('60001')})
+    their_merged = (204, N, '2026-11-18T05:40:00Z', False, {OTHER: suite('60001')})
+    earlier = (205, N, '2026-11-18T05:50:00Z', False, {OWN: suite('50001 attempt 1')})
 
-    def merged(arts, ok, ids, ids_result):
-        env = {'NAME': N, 'TEST_APP_DIRS': 'tests/al-language-onprem', 'SHARDS': '[{"n":"1 of 1"}]',
+    def merged(arts, ok, ids, ids_result, attempt='1'):
+        env = {**merge_names('28.5', 'test-onprem'), 'TEST_APP_DIRS': 'tests/al-language-onprem', 'SHARDS': '[{"n":"1 of 1"}]',
                'BC_ARTIFACT_URL': 'https://bcartifacts.example/sandbox/28.5.1.2/w1', 'SLIM_OK': ok, 'SLIM_IDS': ids,
-               'SLIM_IDS_RESULT': ids_result, 'GITHUB_RUN_ATTEMPT': '1', 'GITHUB_SHA': 'abc'}
+               'SLIM_IDS_RESULT': ids_result, 'GITHUB_RUN_ATTEMPT': attempt, 'GITHUB_SHA': 'abc'}
         code, _, files, err = run(arts, {}, [N], extra=env, script=merge_step())
         return code, files, err
 
@@ -212,6 +228,16 @@ def merge_checks():
     code, files, err = merged([full], '', '', 'skipped')
     check('merge: no slim planned: the full run is merged', code == 0 and files == {OWN: ['50002 full']},
           (code, files, err))
+    code, files, err = merged([full, theirs, their_merged], '', '', 'skipped')
+    check('merge, first attempt: downloads only the files of its own leg', code == 0 and CALLS == ['202']
+          and files == {OWN: ['50002 full']} and len(listed()) == 1, (code, files, CALLS, listed(), err))
+    code, files, err = merged([earlier, their_merged], '', '', 'skipped', attempt='2')
+    check('merge, second attempt: the merged file of attempt 1 is there',
+          code == 0 and files == {OWN: ['50001 attempt 1']}, (code, files, err))
+    code, files, err = merged([full, earlier], '', '', 'skipped', attempt='2')
+    check('merge, second attempt: the earlier merged file and the re-run shard are merged',
+          code == 0 and files == {OWN: ['50001 attempt 1', '50002 full']} and len(listed()) == 2,
+          (code, files, listed(), err))
 
 
 LIST = 'https://api.example/repos/o/r/actions/runs/7/artifacts?name=%s&per_page=100'

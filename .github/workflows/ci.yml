@@ -659,6 +659,7 @@ jobs:
       contents: read
       actions: write
     with:
+      leg: test
       # Publish once: the database of the job base (every app of its list, al-language last, is in it), or '' to publish them here.
       # bc-linux skips al-language.app in the test run too (skip_publish_app_ids, PR 288): a restored al-language.app is not
       # byte-equal to this shard's own build, and publishing it again took 581 s and ended in HTTP 100.
@@ -807,6 +808,7 @@ jobs:
       contents: read
       actions: write
     with:
+      leg: test-onprem
       # Starts next to the job base, so it compiles al-language itself, before SQL Server and BC start (4.6 GB).
       compile_first:        true
       shards:               ${{ toJson(fromJson(needs.prepare.outputs.shards)[matrix.bc_version]['tests/al-language-onprem']) }}
@@ -923,6 +925,7 @@ jobs:
       contents: read
       actions: write
     with:
+      leg: test-onprem-dotnet
       # Starts next to the job base, so it compiles al-language itself, before SQL Server and BC start (4.6 GB).
       compile_first:        true
       shards:               ${{ toJson(fromJson(needs.prepare.outputs.shards)[matrix.bc_version]['tests/al-language-onprem-dotnet']) }}
@@ -1020,6 +1023,7 @@ jobs:
       contents: read
       actions: write
     with:
+      leg: test-testlibraries
       # Starts next to the job base, so it compiles al-language itself, before SQL Server and BC start (4.6 GB).
       compile_first:        true
       shards:               ${{ toJson(fromJson(needs.prepare.outputs.shards)[matrix.bc_version]['tests/al-language-testlibraries']) }}
@@ -1112,6 +1116,7 @@ jobs:
       contents: read
       actions: write
     with:
+      leg: test-trywrite-allowed
       shards:               ${{ toJson(fromJson(needs.prepare.outputs.shards)[matrix.bc_version]['tests/al-language-trywrite-allowed']) }}
       runner_image:         "ghcr.io/aldevtools/msdyn365bc.on.linux/bc-runner:rdlc-64466f88c8b906301c238e2452dfbf5f8e710cd3"
       bc_version:           ${{ matrix.bc_version }}
@@ -1258,6 +1263,7 @@ jobs:
       contents: read
       actions: write
     with:
+      leg: test-geturl ${{ matrix.set.name }}
       shards:               ${{ toJson(fromJson(needs.prepare.outputs.shards)[matrix.leg.bc_version][matrix.set.app]) }}
       runner_image:         "ghcr.io/aldevtools/msdyn365bc.on.linux/bc-runner:rdlc-64466f88c8b906301c238e2452dfbf5f8e710cd3"
       bc_version:           ${{ matrix.leg.bc_version }}
@@ -1450,6 +1456,7 @@ jobs:
       contents: read
       actions: write
     with:
+      leg: test-install-session
       # Publish once: the database of the job base (every app of its list is in it), or '' to publish them here.
       base_database:        ${{ needs.base.result == 'success' && format('database-base-{0}', matrix.bc_version) || '' }}
       compiled_apps:        ${{ needs.base.result != 'skipped' && format('compiled-apps-base-{0}', matrix.bc_version) || '' }}
@@ -1532,6 +1539,7 @@ jobs:
       contents: read
       actions: write
     with:
+      leg: test-login-session
       # Publish once: the database of the job base (every app of its list is in it), or '' to publish them here.
       base_database:        ${{ needs.base.result == 'success' && format('database-base-{0}', matrix.bc_version) || '' }}
       compiled_apps:        ${{ needs.base.result != 'skipped' && format('compiled-apps-base-{0}', matrix.bc_version) || '' }}
@@ -1615,6 +1623,7 @@ jobs:
       contents: read
       actions: write
     with:
+      leg: test-login-upgrade-tags
       shards:               ${{ toJson(fromJson(needs.prepare.outputs.shards)[matrix.bc_version]['tests/al-language-login-upgrade-tags']) }}
       runner_image:         "ghcr.io/aldevtools/msdyn365bc.on.linux/bc-runner:rdlc-64466f88c8b906301c238e2452dfbf5f8e710cd3"
       bc_version:           ${{ matrix.bc_version }}
@@ -1667,6 +1676,7 @@ jobs:
       contents: read
       actions: write
     with:
+      leg: test-implied-app
       # Publish once: the database of the job base (every app of its list is in it), or '' to publish them here.
       base_database:        ${{ needs.base.result == 'success' && format('database-base-{0}', matrix.bc_version) || '' }}
       compiled_apps:        ${{ needs.base.result != 'skipped' && format('compiled-apps-base-{0}', matrix.bc_version) || '' }}
@@ -1768,6 +1778,7 @@ jobs:
       contents: read
       actions: write
     with:
+      leg: test-login-narrowed
       # Publish once: the database of the job base (every app of its list is in it), or '' to publish them here.
       base_database:        ${{ needs.base.result == 'success' && format('database-base-{0}', matrix.bc_version) || '' }}
       compiled_apps:        ${{ needs.base.result != 'skipped' && format('compiled-apps-base-{0}', matrix.bc_version) || '' }}
@@ -1850,6 +1861,7 @@ jobs:
       contents: read
       actions: write
     with:
+      leg: test-subscriber-order
       # Publish once: the database of the job base (every app of its list is in it), or '' to publish them here.
       base_database:        ${{ needs.base.result == 'success' && format('database-base-{0}', matrix.bc_version) || '' }}
       compiled_apps:        ${{ needs.base.result != 'skipped' && format('compiled-apps-base-{0}', matrix.bc_version) || '' }}
@@ -1950,6 +1962,7 @@ jobs:
       contents: read
       actions: write
     with:
+      leg: test-subscriber-cells
       shards:               ${{ toJson(fromJson(needs.prepare.outputs.shards)[matrix.bc_version]['tests/al-language-subcell-test']) }}
       runner_image:         "ghcr.io/aldevtools/msdyn365bc.on.linux/bc-runner:rdlc-64466f88c8b906301c238e2452dfbf5f8e710cd3"
       bc_version:           ${{ matrix.bc_version }}
@@ -2015,6 +2028,7 @@ jobs:
       contents: read
       actions: write
     with:
+      leg: test-de-de
       # Publish once: the database of the job base (every app of its list is in it), or '' to publish them here.
       base_database:        ${{ needs.base.result == 'success' && format('database-base-{0}', matrix.bc_version) || '' }}
       compiled_apps:        ${{ needs.base.result != 'skipped' && format('compiled-apps-base-{0}', matrix.bc_version) || '' }}
