@@ -142,7 +142,7 @@ codeunit 96494 "PKF GetFilter Errors"
         Row.DeleteAll();
         Row.SetRange(Kind, Row.Kind::Plain);
         asserterror Row.FindFirst();
-        AssertError('There is no The Cap Rows within the filter.\\Filters: The Kind: Plain');
+        VerifyError('There is no The Cap Rows within the filter.\\Filters: The Kind: Plain');
     end;
 
     [Test]
@@ -153,7 +153,7 @@ codeunit 96494 "PKF GetFilter Errors"
         Row.DeleteAll();
         Row.SetRange(Kind, Row.Kind::Paren);
         asserterror Row.FindFirst();
-        AssertError('There is no The Cap Rows within the filter.\\Filters: The Kind: ''Paren (x)''');
+        VerifyError('There is no The Cap Rows within the filter.\\Filters: The Kind: ''Paren (x)''');
     end;
 
     [Test]
@@ -164,7 +164,7 @@ codeunit 96494 "PKF GetFilter Errors"
         Row.DeleteAll();
         Row.SetRange(Kind, Row.Kind::Apos);
         asserterror Row.FindFirst();
-        AssertError('There is no The Cap Rows within the filter.\\Filters: The Kind: It''s');
+        VerifyError('There is no The Cap Rows within the filter.\\Filters: The Kind: It''s');
     end;
 
     [Test]
@@ -175,7 +175,7 @@ codeunit 96494 "PKF GetFilter Errors"
         Row.DeleteAll();
         Row.SetRange(Kind, Row.Kind::Star);
         asserterror Row.FindFirst();
-        AssertError('There is no The Cap Rows within the filter.\\Filters: The Kind: A*B');
+        VerifyError('There is no The Cap Rows within the filter.\\Filters: The Kind: A*B');
     end;
 
     [Test]
@@ -186,7 +186,7 @@ codeunit 96494 "PKF GetFilter Errors"
         Row.DeleteAll();
         Row.SetRange(OptC, Row.OptC::M0);
         asserterror Row.FindFirst();
-        AssertError('There is no The Cap Rows within the filter.\\Filters: The Opt: Plain');
+        VerifyError('There is no The Cap Rows within the filter.\\Filters: The Opt: Plain');
     end;
 
     [Test]
@@ -197,7 +197,7 @@ codeunit 96494 "PKF GetFilter Errors"
         Row.DeleteAll();
         Row.SetRange(OptC, Row.OptC::M1);
         asserterror Row.FindFirst();
-        AssertError('There is no The Cap Rows within the filter.\\Filters: The Opt: ''Paren (x)''');
+        VerifyError('There is no The Cap Rows within the filter.\\Filters: The Opt: ''Paren (x)''');
     end;
 
     [Test]
@@ -208,7 +208,7 @@ codeunit 96494 "PKF GetFilter Errors"
         Row.DeleteAll();
         Row.SetRange(OptC, Row.OptC::M2);
         asserterror Row.FindFirst();
-        AssertError('There is no The Cap Rows within the filter.\\Filters: The Opt: It''s');
+        VerifyError('There is no The Cap Rows within the filter.\\Filters: The Opt: It''s');
     end;
 
     [Test]
@@ -219,7 +219,7 @@ codeunit 96494 "PKF GetFilter Errors"
         Row.DeleteAll();
         Row.SetRange(OptC, Row.OptC::M3);
         asserterror Row.FindFirst();
-        AssertError('There is no The Cap Rows within the filter.\\Filters: The Opt: A*B');
+        VerifyError('There is no The Cap Rows within the filter.\\Filters: The Opt: A*B');
     end;
 
     [Test]
@@ -231,7 +231,7 @@ codeunit 96494 "PKF GetFilter Errors"
         Row.SetRange(Kind, Row.Kind::Paren);
         Row.SetRange(OptC, Row.OptC::M1);
         asserterror Row.FindFirst();
-        AssertError('There is no The Cap Rows within the filter.\\Filters: The Kind: ''Paren (x)'', The Opt: ''Paren (x)''');
+        VerifyError('There is no The Cap Rows within the filter.\\Filters: The Kind: ''Paren (x)'', The Opt: ''Paren (x)''');
     end;
 
     [Test]
@@ -242,7 +242,7 @@ codeunit 96494 "PKF GetFilter Errors"
         Row.DeleteAll();
         Row.SetRange(Kind, Row.Kind::Paren);
         asserterror Row.FindLast();
-        AssertError('There is no The Cap Rows within the filter.\\Filters: The Kind: ''Paren (x)''');
+        VerifyError('There is no The Cap Rows within the filter.\\Filters: The Kind: ''Paren (x)''');
     end;
 
     [Test]
@@ -253,7 +253,7 @@ codeunit 96494 "PKF GetFilter Errors"
         Row.DeleteAll();
         Row.SetRange(Kind, Row.Kind::Paren);
         asserterror Row.FindSet();
-        AssertError('There is no The Cap Rows within the filter.\\Filters: The Kind: ''Paren (x)''');
+        VerifyError('There is no The Cap Rows within the filter.\\Filters: The Kind: ''Paren (x)''');
     end;
 
     [Test]
@@ -264,7 +264,7 @@ codeunit 96494 "PKF GetFilter Errors"
         Row.DeleteAll();
         Row.SetRange(Kind, Row.Kind::Paren);
         asserterror Row.Find('-');
-        AssertError('There is no The Cap Rows within the filter.\\Filters: The Kind: ''Paren (x)''');
+        VerifyError('There is no The Cap Rows within the filter.\\Filters: The Kind: ''Paren (x)''');
     end;
 
     [Test]
@@ -275,7 +275,7 @@ codeunit 96494 "PKF GetFilter Errors"
         Row.DeleteAll();
         Row.SetRange(Kind, Row.Kind::Paren);
         asserterror Row.Find('=');
-        AssertError('The The Cap Rows does not exist. Identification fields and values: The No.=''0''');
+        VerifyError('The The Cap Rows does not exist. Identification fields and values: The No.=''0''');
     end;
 
     [Test]
@@ -289,7 +289,7 @@ codeunit 96494 "PKF GetFilter Errors"
         Row.SetRange(OptC, Row.OptC::M1);
         RecRef.GetTable(Row);
         asserterror RecRef.FindFirst();
-        AssertError('There is no The Cap Rows within the filter.\\Filters: The Kind: ''Paren (x)'', The Opt: ''Paren (x)''');
+        VerifyError('There is no The Cap Rows within the filter.\\Filters: The Kind: ''Paren (x)'', The Opt: ''Paren (x)''');
     end;
 
     [Test]
@@ -300,7 +300,7 @@ codeunit 96494 "PKF GetFilter Errors"
     begin
         Row.SetFilter(Kind, '>%1', Row.Kind::Plain);
         asserterror K := Row.GetRangeMax(Kind);
-        AssertError('The filter ">Plain" on the The Kind field in the The Cap Rows table has no upper bound.');
+        VerifyError('The filter ">Plain" on the The Kind field in the The Cap Rows table has no upper bound.');
     end;
 
     [Test]
@@ -311,7 +311,7 @@ codeunit 96494 "PKF GetFilter Errors"
     begin
         Row.SetFilter(Kind, '>%1', Row.Kind::Paren);
         asserterror K := Row.GetRangeMax(Kind);
-        AssertError('The filter ">''Paren (x)''" on the The Kind field in the The Cap Rows table has no upper bound.');
+        VerifyError('The filter ">''Paren (x)''" on the The Kind field in the The Cap Rows table has no upper bound.');
     end;
 
     [Test]
@@ -322,7 +322,7 @@ codeunit 96494 "PKF GetFilter Errors"
     begin
         Row.SetFilter(Kind, '>%1', Row.Kind::Apos);
         asserterror K := Row.GetRangeMax(Kind);
-        AssertError('The filter ">It''s" on the The Kind field in the The Cap Rows table has no upper bound.');
+        VerifyError('The filter ">It''s" on the The Kind field in the The Cap Rows table has no upper bound.');
     end;
 
     [Test]
@@ -333,7 +333,7 @@ codeunit 96494 "PKF GetFilter Errors"
     begin
         Row.SetFilter(Kind, '>%1', Row.Kind::Star);
         asserterror K := Row.GetRangeMax(Kind);
-        AssertError('The filter ">A*B" on the The Kind field in the The Cap Rows table has no upper bound.');
+        VerifyError('The filter ">A*B" on the The Kind field in the The Cap Rows table has no upper bound.');
     end;
 
     [Test]
@@ -344,7 +344,7 @@ codeunit 96494 "PKF GetFilter Errors"
     begin
         Row.SetFilter(OptC, '>%1', Row.OptC::M0);
         asserterror Result := Row.GetRangeMax(OptC);
-        AssertError('The filter ">Plain" on the The Opt field in the The Cap Rows table has no upper bound.');
+        VerifyError('The filter ">Plain" on the The Opt field in the The Cap Rows table has no upper bound.');
     end;
 
     [Test]
@@ -355,7 +355,7 @@ codeunit 96494 "PKF GetFilter Errors"
     begin
         Row.SetFilter(OptC, '>%1', Row.OptC::M1);
         asserterror Result := Row.GetRangeMax(OptC);
-        AssertError('The filter ">''Paren (x)''" on the The Opt field in the The Cap Rows table has no upper bound.');
+        VerifyError('The filter ">''Paren (x)''" on the The Opt field in the The Cap Rows table has no upper bound.');
     end;
 
     [Test]
@@ -366,7 +366,7 @@ codeunit 96494 "PKF GetFilter Errors"
     begin
         Row.SetFilter(OptC, '>%1', Row.OptC::M2);
         asserterror Result := Row.GetRangeMax(OptC);
-        AssertError('The filter ">It''s" on the The Opt field in the The Cap Rows table has no upper bound.');
+        VerifyError('The filter ">It''s" on the The Opt field in the The Cap Rows table has no upper bound.');
     end;
 
     [Test]
@@ -377,7 +377,7 @@ codeunit 96494 "PKF GetFilter Errors"
     begin
         Row.SetFilter(OptC, '>%1', Row.OptC::M3);
         asserterror Result := Row.GetRangeMax(OptC);
-        AssertError('The filter ">A*B" on the The Opt field in the The Cap Rows table has no upper bound.');
+        VerifyError('The filter ">A*B" on the The Opt field in the The Cap Rows table has no upper bound.');
     end;
 
     [Test]
@@ -388,7 +388,7 @@ codeunit 96494 "PKF GetFilter Errors"
     begin
         Row.SetFilter(Kind, '<%1', Row.Kind::Plain);
         asserterror K := Row.GetRangeMin(Kind);
-        AssertError('The filter "<Plain" on the The Kind field in the The Cap Rows table has no lower bound.');
+        VerifyError('The filter "<Plain" on the The Kind field in the The Cap Rows table has no lower bound.');
     end;
 
     [Test]
@@ -399,7 +399,7 @@ codeunit 96494 "PKF GetFilter Errors"
     begin
         Row.SetFilter(Kind, '<%1', Row.Kind::Paren);
         asserterror K := Row.GetRangeMin(Kind);
-        AssertError('The filter "<''Paren (x)''" on the The Kind field in the The Cap Rows table has no lower bound.');
+        VerifyError('The filter "<''Paren (x)''" on the The Kind field in the The Cap Rows table has no lower bound.');
     end;
 
     [Test]
@@ -410,7 +410,7 @@ codeunit 96494 "PKF GetFilter Errors"
     begin
         Row.SetFilter(Kind, '<%1', Row.Kind::Apos);
         asserterror K := Row.GetRangeMin(Kind);
-        AssertError('The filter "<It''s" on the The Kind field in the The Cap Rows table has no lower bound.');
+        VerifyError('The filter "<It''s" on the The Kind field in the The Cap Rows table has no lower bound.');
     end;
 
     [Test]
@@ -421,7 +421,7 @@ codeunit 96494 "PKF GetFilter Errors"
     begin
         Row.SetFilter(Kind, '<%1', Row.Kind::Star);
         asserterror K := Row.GetRangeMin(Kind);
-        AssertError('The filter "<A*B" on the The Kind field in the The Cap Rows table has no lower bound.');
+        VerifyError('The filter "<A*B" on the The Kind field in the The Cap Rows table has no lower bound.');
     end;
 
     [Test]
@@ -432,7 +432,7 @@ codeunit 96494 "PKF GetFilter Errors"
     begin
         Row.SetFilter(OptC, '<%1', Row.OptC::M0);
         asserterror Result := Row.GetRangeMin(OptC);
-        AssertError('The filter "<Plain" on the The Opt field in the The Cap Rows table has no lower bound.');
+        VerifyError('The filter "<Plain" on the The Opt field in the The Cap Rows table has no lower bound.');
     end;
 
     [Test]
@@ -443,7 +443,7 @@ codeunit 96494 "PKF GetFilter Errors"
     begin
         Row.SetFilter(OptC, '<%1', Row.OptC::M1);
         asserterror Result := Row.GetRangeMin(OptC);
-        AssertError('The filter "<''Paren (x)''" on the The Opt field in the The Cap Rows table has no lower bound.');
+        VerifyError('The filter "<''Paren (x)''" on the The Opt field in the The Cap Rows table has no lower bound.');
     end;
 
     [Test]
@@ -454,7 +454,7 @@ codeunit 96494 "PKF GetFilter Errors"
     begin
         Row.SetFilter(OptC, '<%1', Row.OptC::M2);
         asserterror Result := Row.GetRangeMin(OptC);
-        AssertError('The filter "<It''s" on the The Opt field in the The Cap Rows table has no lower bound.');
+        VerifyError('The filter "<It''s" on the The Opt field in the The Cap Rows table has no lower bound.');
     end;
 
     [Test]
@@ -465,7 +465,7 @@ codeunit 96494 "PKF GetFilter Errors"
     begin
         Row.SetFilter(OptC, '<%1', Row.OptC::M3);
         asserterror Result := Row.GetRangeMin(OptC);
-        AssertError('The filter "<A*B" on the The Opt field in the The Cap Rows table has no lower bound.');
+        VerifyError('The filter "<A*B" on the The Opt field in the The Cap Rows table has no lower bound.');
     end;
 
     [Test]
@@ -476,7 +476,7 @@ codeunit 96494 "PKF GetFilter Errors"
     begin
         Row.SetFilter(Kind, '%1|%2', Row.Kind::Paren, Row.Kind::Apos);
         asserterror K := Row.GetRangeMax(Kind);
-        AssertError('The filter expression "''Paren (x)''|It''s" applied to the field The Kind in the The Cap Rows table results in more than one range.');
+        VerifyError('The filter expression "''Paren (x)''|It''s" applied to the field The Kind in the The Cap Rows table results in more than one range.');
     end;
 
     [Test]
@@ -491,7 +491,7 @@ codeunit 96494 "PKF GetFilter Errors"
         RecRef.GetTable(Row);
         FldRef := RecRef.Field(2);
         asserterror Result := FldRef.GetRangeMax();
-        AssertError('The filter ">''Paren (x)''" on the The Kind field in the The Cap Rows table has no upper bound.');
+        VerifyError('The filter ">''Paren (x)''" on the The Kind field in the The Cap Rows table has no upper bound.');
     end;
 
     [Test]
@@ -506,7 +506,7 @@ codeunit 96494 "PKF GetFilter Errors"
         RecRef.GetTable(Row);
         FldRef := RecRef.Field(3);
         asserterror Result := FldRef.GetRangeMin();
-        AssertError('The filter "<''Paren (x)''" on the The Opt field in the The Cap Rows table has no lower bound.');
+        VerifyError('The filter "<''Paren (x)''" on the The Opt field in the The Cap Rows table has no lower bound.');
     end;
 
     [Test]
@@ -570,14 +570,14 @@ codeunit 96494 "PKF GetFilter Errors"
             'VERSION(1) SORTING(Field1) WHERE(Field' + Format(FieldNumber) + '=1(' + Format(Ordinal) + '))', RecRef.GetView(false), 'GetView(false)');
     end;
 
-    local procedure AssertError(Expected: Text)
+    local procedure VerifyError(Expected: Text)
     begin
         Assert.AreEqual(Expected, GetLastErrorText(), 'error text');
     end;
 
     local procedure AssertTextFieldRefused(SourceFieldName: Text)
     begin
-        AssertError(
+        VerifyError(
             'The type of the constant must be compatible with that of the Txt field, and the length of the constant must not exceed the length of the field.\\Type: Text <-- Option\Field: Txt <-- '
             + SourceFieldName + '\Table: PKF Cap Row');
     end;
