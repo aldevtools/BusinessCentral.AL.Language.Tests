@@ -5,6 +5,14 @@ codeunit 70243 "LT CTX Subs"
     InherentPermissions = X;
     InherentEntitlements = X;
 
+    [EventSubscriber(ObjectType::Codeunit, Codeunit::"System Initialization", 'OnAfterInitialization', '', false, false)]
+    local procedure OnInit()
+    var
+        St: Codeunit "LT CTX XA State";
+    begin
+        St.Run('B', 'INIT');
+    end;
+
     [EventSubscriber(ObjectType::Codeunit, Codeunit::"Company Triggers", 'OnCompanyOpen', '', false, false)]
     local procedure OnOpen()
     var

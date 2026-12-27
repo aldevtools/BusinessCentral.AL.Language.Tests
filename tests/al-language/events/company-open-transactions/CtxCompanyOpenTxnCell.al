@@ -5,6 +5,31 @@ codeunit 70246 "LT CTX Cell"
     var
         LoginA: Text;
         LoginB: Text;
+        InitA: Text;
+        InitB: Text;
+        Statement: Boolean;
+
+    // The next cell starts its session with the statement form of StartSession inside a try function.
+    procedure StatementForm()
+    begin
+        Statement := true;
+    end;
+
+    // Programs for the OnAfterInitialization subscribers of XApp A (AI) and of this app (BI), and for this app's OnCompanyOpen (BO).
+    procedure MeasureInit(AI: Text; BI: Text; BO: Text): Text
+    begin
+        InitA := AI;
+        InitB := BI;
+        exit(Measure('', BO, '', '', ''));
+    end;
+
+    [TryFunction]
+    local procedure TryStatement()
+    var
+        Id: Integer;
+    begin
+        StartSession(Id, Codeunit::"LT CTX XA Ran");
+    end;
 
     procedure MeasureLogin(AL: Text; BL: Text): Text
     begin
@@ -39,9 +64,26 @@ codeunit 70246 "LT CTX Cell"
         Cfg.BL := CopyStr(LoginB, 1, 250);
         LoginA := '';
         LoginB := '';
+        Cfg.AI := CopyStr(InitA, 1, 250);
+        Cfg.BI := CopyStr(InitB, 1, 250);
+        InitA := '';
+        InitB := '';
         Cfg.Insert();
         Commit();
         ClearLastError();
+        if Statement then begin
+            Statement := false;
+            if TryStatement() then
+                Val := 'statement ok'
+            else
+                Val := 'statement raised ' + GetLastErrorCode() + ' ' + GetLastErrorText();
+            Sleep(3000);
+            if Cfg.Get() then begin
+                Cfg.Delete();
+                Commit();
+            end;
+            exit(Val);
+        end;
         if not StartSession(Id, Codeunit::"LT CTX XA Ran") then begin
             if Cfg.Get() then begin
                 Cfg.Delete();

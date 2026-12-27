@@ -17,6 +17,8 @@ table 86690 "LT CTX Arm"
         field(6; Child; Text[250]) { }
         field(7; AL; Text[250]) { }
         field(8; BL; Text[250]) { }
+        field(9; AI; Text[250]) { }
+        field(10; BI; Text[250]) { }
     }
     keys { key(K; PK) { } }
 }
@@ -184,6 +186,8 @@ codeunit 86690 "LT CTX XA State"
         Prg.Add('B.COMPL', Cfg.BC);
         Prg.Add('A.LOGIN', Cfg.AL);
         Prg.Add('B.LOGIN', Cfg.BL);
+        Prg.Add('A.INIT', Cfg.AI);
+        Prg.Add('B.INIT', Cfg.BI);
         Cfg.Delete();
         R.PK := 'CHILDPRG';
         R.Val := Cfg.Child;
@@ -260,6 +264,11 @@ codeunit 86690 "LT CTX XA State"
                         Ins.PK := SessionId();
                         Ins.Insert();
                         Res := 'done';
+                    end;
+                'TXUX':
+                    begin
+                        CurrentTransactionType(TransactionType::Update);
+                        Res := 'ok';
                     end;
                 'SLEEP':
                     Sleep(3000);
@@ -523,6 +532,14 @@ codeunit 86691 "LT CTX XA Subs"
 {
     InherentPermissions = X;
     InherentEntitlements = X;
+
+    [EventSubscriber(ObjectType::Codeunit, Codeunit::"System Initialization", 'OnAfterInitialization', '', false, false)]
+    local procedure OnInit()
+    var
+        St: Codeunit "LT CTX XA State";
+    begin
+        St.Run('A', 'INIT');
+    end;
 
     [EventSubscriber(ObjectType::Codeunit, Codeunit::"Company Triggers", 'OnCompanyOpen', '', false, false)]
     local procedure OnOpen()

@@ -6663,7 +6663,13 @@ codeunit 101399 "LT CTX XA Cache Ops"
     end;
 
     procedure Later(N: Integer; var Res: Text)
+    var
+        KindOps: Codeunit "LT CTX XA Kind Ops";
     begin
+        if N > 308 then begin
+            KindOps.Later(N, Res);
+            exit;
+        end;
         case N of
             1:
                 L001(Res);
