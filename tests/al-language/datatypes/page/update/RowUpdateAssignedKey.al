@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/currpage/currpage-update-method
 // Scope: in-scope
-// Fixtures used: Probe Observer (69160), PGU Row (91001, RowUpdateObjects.al); own table 95265, codeunits 95266 and 95275, pages 95267 to 95274
+// Fixtures used: Probe Observer (69160), PGU Row (91001, RowUpdateObjects.al); own table 95265, codeunits 95283 and 95284, pages 95267 to 95274
 // local object: the pages' own triggers, table triggers and row behavior are under test
 // Probe: written against BC on the corpus CI matrix (27.5, 28.5, 29.0); every literal asserted below is what that tier produced.
 // Facts: a page action assigns a key to Rec (sometimes also Name) and then calls CurrPage.Update(true) or CurrPage.SaveRecord(). The sister files
@@ -42,7 +42,7 @@ table 95265 "PGU Key Row"
     end;
 }
 
-codeunit 95266 "PGU Key Log"
+codeunit 95283 "PGU Key Log"
 {
     SingleInstance = true;
 
@@ -536,7 +536,7 @@ page 95274 "PGU Key Trg Card"
     end;
 }
 
-codeunit 95275 "PGU AssignKey Tests"
+codeunit 95284 "PGU AssignKey Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;

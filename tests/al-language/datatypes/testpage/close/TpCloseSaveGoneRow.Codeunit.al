@@ -10,7 +10,7 @@
 //   action, cp = OnClosePage), row = every row of the table, open / shown = whether the page is still open and what it shows, the "2" entries = a
 //   second TestPage.Close. The last four tests roll the SetValue back with asserterror and have no Commit between it and the Close.
 
-codeunit 95276 "TP CloseSave Gone Tests"
+codeunit 95285 "TP CloseSave Gone Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;
