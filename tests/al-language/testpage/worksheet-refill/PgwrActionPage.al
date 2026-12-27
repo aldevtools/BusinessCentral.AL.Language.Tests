@@ -1,10 +1,10 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/properties/devenv-sourcetabletemporary-property
 // Scope: in-scope
-// Fixtures used: Probe Observer (69160), PGWR Row (94480) and PGWR Log (94486); own objects 94496 - 94497
+// Fixtures used: Probe Observer (69160), PGWR Row (94480) and PGWR Log (94486); own objects 94496 - 94498
 // local object: the page's triggers and actions are what the tests check
 // BC versions: 27.5, 28.5, 29.0
 // Probe: observed on the corpus CI matrix; every literal asserted is what the BC service tier produced.
-// Facts: a Worksheet over a temporary table with only OnAfterGetRecord (Insert/Modify/DeleteAllowed false) holds 0 to 31 rows and the
+// Facts: a Worksheet over a temporary table with only OnAfterGetRecord (Insert/Modify/DeleteAllowed false) holds 0 to 100 rows and the
 //   test client stands on one of them. An action does nothing, does nothing but CurrPage.Update, moves Rec to the first row,
 //   rewrites the same rows, replaces them with two or with 4 to 31 new rows, or fills an empty page from a header field.
 //   H<h> = rows held, S<s> = the client's row, N<n> = new rows.
@@ -19,7 +19,7 @@
 // ZoneFill, ZoneFillMid, ZoneFillLast: the header field leaves Rec on the first, the middle or the last new row; a Cur suffix is
 //   the same page with OnAfterGetCurrRecord.
 // Names: W_<action>_<open mode>_H<rows held>_S<row the client stands on>_<read before the action>[_N<new rows>].
-// Not measured: other row triggers, other page shapes, more than 31 rows.
+// Not measured: other row triggers, other page shapes, more than 100 rows.
 
 page 94496 "PGWR Actions"
 {
