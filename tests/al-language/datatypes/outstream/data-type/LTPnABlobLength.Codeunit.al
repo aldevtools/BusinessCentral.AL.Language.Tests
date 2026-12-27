@@ -100,8 +100,9 @@ codeunit 70093 "LT PnA Blob Length"
 
     // The stored size of a compressed Blob, by content. Blob.Length before CalcFields gives it.
     // Results: the stored size is 4 bytes plus the length of the content as a raw deflate stream at level 6. BC 27.5, 28.5 and 29.0 on Linux (CI)
-    // gave the size that zlib-ng writes for all 46 contents. BC 27.5 and 28.5 on Windows store the size of classic zlib, which differs for 14 of
-    // them (9 and not 11 for five times the same letter), so those 14 tests run on BC 29 only. For the other 32 both libraries write the same size.
+    // gave the size that zlib-ng writes for all 46 contents. BC 27.5 and 28.5 on Windows stored the size of classic zlib for the
+    // four contents that were measured there. By that library the size differs for 14 of the 46 (9 and not 11 for five times the same letter), so
+    // those 14 tests run on BC 29 only. For the other 32 both libraries write the same size.
     // Observation: <Length before CalcFields>/<Length after CalcFields>/<HasValue before CalcFields>.
 
     [Test]
