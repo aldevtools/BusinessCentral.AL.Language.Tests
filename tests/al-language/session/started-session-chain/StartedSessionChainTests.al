@@ -29,6 +29,8 @@ codeunit 96079 "LT SCH Tests"
         Observer: Codeunit "Probe Observer";
         // how a test makes its own StartSession call: empty (the answer is read), TRY or ASSERT (statement form)
         TestCall: Code[10];
+        // the test observes its own SessionId variable, which holds -5 before its call
+        ReadId: Boolean;
 
     [Test]
     procedure StartSession_ChainOfTwelve_AllAnswerTrue()
@@ -369,6 +371,128 @@ codeunit 96079 "LT SCH Tests"
         Observer.Verify();
     end;
 
+    // The SessionId variable (measured on a standalone app, BC 28.5 and 29.0, with 0 and with -5 before the call): a call of
+    // the test whose session did not open leaves that session's id, a call refused at the limit leaves the value.
+    [Test]
+    procedure StartSession_SessionIdOwnFunctionNotOpened_IsTheFirstSession()
+    begin
+        ReadId := true;
+        Chain('', 13, 'OPEN', 'STMT', 0, 13, true);
+        Observer.Expect('started', 'No |');
+        Observer.Expect('open', '13');
+        Observer.Expect('answered', '0');
+        Observer.Expect('ran', '0');
+        Observer.Expect('refused', '0');
+        Observer.Expect('id', 'old No, first session Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure StartSession_SessionIdOwnStatementInTryFunction_IsTheFirstSession()
+    begin
+        TestCall := 'TRY';
+        ReadId := true;
+        Chain('', 13, 'OPEN', 'STMT', 0, 13, true);
+        Observer.Expect('started', 'No DB:Ok');
+        Observer.Expect('wrapped', 'Yes 13 Yes, original is the test: Yes, current is a new one: Yes');
+        Observer.Expect('open', '13');
+        Observer.Expect('answered', '0');
+        Observer.Expect('ran', '0');
+        Observer.Expect('refused', '0');
+        Observer.Expect('id', 'old No, first session Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure StartSession_SessionIdOwnStatementAssertError_IsTheFirstSession()
+    begin
+        TestCall := 'ASSERT';
+        ReadId := true;
+        Chain('', 13, 'OPEN', 'STMT', 0, 13, true);
+        Observer.Expect('started', '|');
+        Observer.Expect('open', '13');
+        Observer.Expect('answered', '0');
+        Observer.Expect('ran', '0');
+        Observer.Expect('refused', '0');
+        Observer.Expect('id', 'old No, first session Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure StartSession_SessionIdOwnFunctionPlainError_IsTheFirstSession()
+    begin
+        ReadId := true;
+        Chain('', 1, 'OPEN', 'ERR', 0, 1, true);
+        Observer.Expect('started', 'No |');
+        Observer.Expect('open', '1');
+        Observer.Expect('answered', '0');
+        Observer.Expect('ran', '0');
+        Observer.Expect('refused', '0');
+        Observer.Expect('id', 'old No, first session Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure StartSession_SessionIdInSubscriberPlainError_IsTheNextSession()
+    begin
+        Chain('', 2, 'OPEN', 'ERR', 0, 5, true);
+        Observer.Expect('started', 'Yes |');
+        Observer.Expect('open', '2');
+        Observer.Expect('answered', '1');
+        Observer.Expect('ran', '1');
+        Observer.Expect('refused', '1');
+        Observer.Expect('refusedAt', '1');
+        Observer.Expect('error', '|');
+        Observer.Expect('ids', 'original is the test: No, current is a new one: No');
+        Observer.Expect('sid', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure StartSession_SessionIdAtTheLimitFunction_KeepsItsValue()
+    begin
+        Chain('', 13, 'OPEN', 'SIDF', 0, 40, true);
+        Observer.Expect('started', 'Yes |');
+        Observer.Expect('open', '13');
+        Observer.Expect('answered', '13');
+        Observer.Expect('ran', '13');
+        Observer.Expect('refused', '1');
+        Observer.Expect('refusedAt', '13');
+        Observer.Expect('error', '19@1439|Excessive recursive session creation detected, original session ID: , current session ID: .\r\n\r\nThis can occur, for example, if a session creates a new session inside the ''OnBeforeCompanyOpen'' trigger.');
+        Observer.Expect('ids', 'original is the test: Yes, current is a new one: Yes');
+        Observer.Expect('sid', '-5');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure StartSession_SessionIdAtTheLimitInTryFunction_KeepsItsValue()
+    begin
+        Chain('', 13, 'OPEN', 'SIDT', 0, 40, true);
+        Observer.Expect('started', 'Yes |');
+        Observer.Expect('open', '13');
+        Observer.Expect('answered', '13');
+        Observer.Expect('ran', '13');
+        Observer.Expect('refused', '1');
+        Observer.Expect('refusedAt', '13');
+        Observer.Expect('error', '19@1439|Excessive recursive session creation detected, original session ID: , current session ID: .\r\n\r\nThis can occur, for example, if a session creates a new session inside the ''OnBeforeCompanyOpen'' trigger.');
+        Observer.Expect('ids', 'original is the test: Yes, current is a new one: Yes');
+        Observer.Expect('sid', '-5');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure StartSession_SessionIdAtTheLimitAssertError_KeepsItsValue()
+    begin
+        Chain('', 13, 'OPEN', 'SIDA', 0, 39, true);
+        Observer.Expect('started', 'Yes |');
+        Observer.Expect('open', '13');
+        Observer.Expect('answered', '12');
+        Observer.Expect('ran', '13');
+        Observer.Expect('refused', '0');
+        Observer.Expect('sid', '-5');
+        Observer.Verify();
+    end;
+
     local procedure Chain(Part: Text; N: Integer; Ev: Code[10]; Mode: Code[10]; Kids: Integer; LastRows: Integer; MoreCouldFollow: Boolean)
     var
         Setup: Record "LT SCH Setup";
@@ -392,9 +516,10 @@ codeunit 96079 "LT SCH Tests"
         Setup.Insert();
         Commit();
         ClearLastError();
+        Id := -5;
         case TestCall of
             'TRY':
-                Ok := TryStartOwn();
+                Ok := TryStartOwn(Id);
             'ASSERT':
                 asserterror StartSession(Id, Codeunit::"LT SCH Ran");
             else
@@ -437,6 +562,17 @@ codeunit 96079 "LT SCH Tests"
             Observer.Observe(Part + 'ids', Ids(R.OriginalId, R.CurrentId));
         end;
         R.Reset();
+        if ReadId then begin
+            R.SetRange(Kind, 'OPEN');
+            R.SetRange(Pos, 1);
+            if R.FindFirst() then;
+            Observer.Observe(Part + 'id', 'old ' + Format(Id = -5) + ', first session ' + Format(Id = R.Sid));
+            R.Reset();
+        end;
+        R.SetRange(Kind, 'SID');
+        if R.FindFirst() then
+            Observer.Observe(Part + 'sid', R.Txt);
+        R.Reset();
         if Mode = 'TREE' then
             Observer.Observe(Part + 'perDepth', PerDepth());
         if Mode = 'RUNWAIT' then begin
@@ -458,6 +594,7 @@ codeunit 96079 "LT SCH Tests"
         R.DeleteAll();
         Commit();
         TestCall := '';
+        ReadId := false;
     end;
 
     // The longest time between two rows of a chain measured on BC 28.5 is 114 ms.
@@ -497,9 +634,7 @@ codeunit 96079 "LT SCH Tests"
     end;
 
     [TryFunction]
-    local procedure TryStartOwn()
-    var
-        Id: Integer;
+    local procedure TryStartOwn(var Id: Integer)
     begin
         StartSession(Id, Codeunit::"LT SCH Ran");
     end;

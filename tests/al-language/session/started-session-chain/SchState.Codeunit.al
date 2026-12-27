@@ -72,6 +72,45 @@ codeunit 96091 "LT SCH State"
         StartSession(Id, Codeunit::"LT SCH Ran");
     end;
 
+    [TryFunction]
+    local procedure TryStartId(var Id: Integer)
+    begin
+        StartSession(Id, Codeunit::"LT SCH Ran");
+    end;
+
+    // The modes that read the SessionId variable, which holds -5 before each call. SIDF, SIDT and SIDA read it in the session
+    // whose call is refused at the limit (function form, statement form in a TryFunction, statement form in asserterror). ERR
+    // raises a plain Error in the company open of session N; the session before it reads whether the variable names that session.
+    local procedure OpenedReadingId(var Setup: Record "LT SCH Setup")
+    var
+        R: Record "LT SCH Row";
+        Id: Integer;
+        Ok: Boolean;
+    begin
+        if (Setup.Mode = 'ERR') and (Pos = Setup.N) then
+            Error('plain subscriber error');
+        Id := -5;
+        if (Setup.Mode = 'SIDA') and (Pos = 13) then begin
+            asserterror StartSession(Id, Codeunit::"LT SCH Ran");
+            Note('SID', Pos, true, Format(Id, 0, 9));
+            exit;
+        end;
+        if Setup.Mode = 'SIDT' then
+            Ok := TryStartId(Id)
+        else
+            Ok := StartSession(Id, Codeunit::"LT SCH Ran");
+        Note('RET', Pos, Ok, ErrText());
+        if Setup.Mode = 'ERR' then begin
+            SelectLatestVersion();
+            R.SetRange(Kind, 'OPEN');
+            R.SetRange(Pos, Pos + 1);
+            if R.FindFirst() then
+                Note('SID', Pos, true, Format(Id = R.Sid));
+        end else
+            if not Ok then
+                Note('SID', Pos, true, Format(Id, 0, 9));
+    end;
+
     // Called by each company-open subscriber with the name of its own event. One event of a session starts the next session.
     procedure Opened(Ev: Code[10])
     var
@@ -115,6 +154,8 @@ codeunit 96091 "LT SCH State"
         Note('OPEN', Pos, true, '');
         ClearLastError();
         case Setup.Mode of
+            'SIDF', 'SIDT', 'SIDA', 'ERR':
+                OpenedReadingId(Setup);
             'STMT':
                 begin
                     StartSession(Id, Codeunit::"LT SCH Ran");
