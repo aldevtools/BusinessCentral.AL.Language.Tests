@@ -1,7 +1,7 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-table-ext-object
 // Scope: in-scope
 // Extensions of XApp A's "XA XWO Wide" / "XA XWO Pair" in XApp A for the cross-app trigger order cells
-// (tests/al-language/table-objects/extensions/xrec-insert-delete/XRecXwoOrderTests.al). See XApp A's XwoXaObjects.al.
+// (tests/al-language/datatypes/record/data-type/XRecXwoOrderTests.al). See XApp A's XwoXaObjects.al.
 
 tableextension 56303 "XA XWO Wide Ext" extends "XA XWO Wide"
 {

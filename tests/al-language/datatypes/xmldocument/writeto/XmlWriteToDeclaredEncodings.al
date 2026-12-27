@@ -10,7 +10,7 @@
 //   order mark and encoding="utf-8" although WriteTo(Text) shows utf-16. A name BC does not know is written as UTF-16 and kept in the declaration. WriteTo did not
 //   raise in any cell. Names are written as spelled in the document.
 //   Not repeated: utf-8 and iso-8859-1 documents of datatypes/xmldocument/writeto/XMLStreamStateWriters.Codeunit.al, XmlDeclaration.Create with utf-8, UTF-8, utf-16,
-//   ISO-8859-1, iso-8859-1 and Windows-1252 in xml/DeXmlWriteLeads.al, and the parsed utf-8 document in xml/TestXmlDocumentWriteToOutStreamContracts.al.
+//   ISO-8859-1, iso-8859-1 and Windows-1252 in datatypes/xmldocument/writeto/DeXmlWriteLeads.al, and the parsed utf-8 document in datatypes/xmldocument/writeto/TestXmlDocumentWriteToOutStreamContracts.al.
 //   Text_Encoding_Stream_Utf16 in LTXmTEntitiesMisc.Codeunit.al writes a parsed utf-16 document to a default stream and reads its first characters; the cells here
 //   pin every byte, and for utf-16 and utf-32 documents the other OutStreams.
 // BC versions: 27, 28, 29

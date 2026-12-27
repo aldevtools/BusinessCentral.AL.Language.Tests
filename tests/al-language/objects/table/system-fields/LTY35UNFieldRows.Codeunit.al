@@ -4,7 +4,7 @@
 // Probe (gap cycle 3, C3-05): every column of the Field rows of the user-name system fields SystemCreatedByUserName,
 //   SystemCreatedByFullName, SystemModifiedByUserName and SystemModifiedByFullName (No. 2000000005-2000000008 on BC 29), for an own table
 //   and a Base Application table, and how filtered scans of Field (Class, Enabled, Type, ObsoleteState) see them. Already pinned:
-//   No., FieldName, Type, Len, Class (system-fields/W6SystemFieldStamps.al:239-246), the field names (metadata/W6FieldKeyRows.al:268),
+//   No., FieldName, Type, Len, Class (datatypes/record/rename/W6SystemFieldStamps.al:239-246), the field names (datatypes/recordref/field/W6FieldKeyRows.al:268),
 //   Copy of the rows (platform/lt-wc/WcFieldRowCopy.al:53). App Package ID and App Runtime Package ID change with every publish: they are
 //   compared with the ones of field 1 of the same table, not shown.
 // BC versions: 27.5, 28.5, 29.0 (the four rows exist on BC 29)
