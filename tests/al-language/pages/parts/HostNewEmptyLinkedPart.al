@@ -20,13 +20,24 @@
 //     a list page with CardPageId, the host caught by Trap, New(); EditActEmpty / EditActRow = the same with the Edit action;
 //     RunEmpty / RunRow = Page.Run, the host caught by Trap, New(); ModalEmpty / ModalRow = Page.RunModal, New() in the handler.
 //     Empty = no host is stored; Row = host H1 is stored without lines; Lines = host H1 is stored with two lines.
-//   Key: the key of the new host is typed after New().
+//   Key: the key of the new host is typed after New(). Key2: after that New() again, and a key typed again.
 // Observed: open, new, key and close = the triggers since the step before, and the number of stored hosts and lines.
 // Log: N / C = OnNewRecord / OnAfterGetCurrRecord of the host page with Rec."No."; I = OnInsert of the host table; p.O = OnOpenPage of the part;
 //   p.F = its OnFindRecord (DocFindRec); p.N = its OnNewRecord with the link value of Rec and of xRec; p.R / p.C = its OnAfterGetRecord /
 //   OnAfterGetCurrRecord with the link value and Line No. of Rec. s.N / s.R / s.C = the subscribers of the part page, with the same values;
 //   s.I / s.M / s.D = the subscribers of the part's table; h.N / h.C = the subscribers of the host page.
-// Results: still measuring; every test ends with Observer.Finish, so it fails and prints what BC answers.
+// Results (27.5, 28.5 and 29.0 alike):
+//   New() runs OnNewRecord and OnAfterGetCurrRecord of the host and no trigger of the part, for every host, route, link, area, page
+//   extension and subscriber here. A host whose key was typed before it is stored first (I:N1).
+//   A key typed after New() runs OnNewRecord and OnAfterGetCurrRecord of the empty part, both with a blank link value: 6 times each on a
+//   Document or Card opened for edit (OpenNew, OpenEdit, Page.Run), 2 times each on a Document opened for view (OpenView, or the View action).
+//   The new host is stored at Close.
+//   The open: an empty part runs OnNewRecord and OnAfterGetCurrRecord 3 times on a host opened for edit and once on a host opened for view
+//   (a Worksheet: 3 times with OpenView too) or in the FactBoxes. A key typed after OpenNew adds the same number again, but none for a
+//   const or filter link. A part with lines runs OnAfterGetRecord and OnAfterGetCurrRecord, and no OnNewRecord.
+//   Static subscribers run right after the trigger they subscribe to, as often as it runs, and also when the page has no such trigger.
+//   The View and the Edit action of a list page without a row open no page: New() on the trapped page raises "The TestPage is not open."
+//   Predicted from these cells, not measured yet: the Key2 tests (a second New() and key).
 // Not measured: a host with more than one part, a part with a SourceTableView, a temporary source table, a CardPart, a manually
 //   bound subscriber, a subscriber in another app, a page extension from another app, RunModal on another type than Document, a NavigatePage or StandardDialog host.
 // BC versions: 27.5, 28.5, 29.0
@@ -1035,8 +1046,8 @@ codeunit 85299 "HNE Tests"
     end;
 
     [Test]
-    procedure HostNew_Card_OpenNew()
-    // CLAIM: a Card with a linked part, opened with OpenNew, without New(), no host stored: measuring: the triggers of host and part, and the stored hosts.
+    procedure HostNew_Card_OpenNew_OpenRunsPart3Times()
+    // CLAIM: a Card with a linked part, opened with OpenNew, without New(), no host stored: the open runs OnNewRecord and OnAfterGetCurrRecord of the empty part 3 times each, and Close runs nothing.
     var
         P: TestPage "HNE Card";
     begin
@@ -1045,12 +1056,14 @@ codeunit 85299 "HNE Tests"
         Observer.Observe('open', State());
         P.Close();
         Observer.Observe('close', State());
-        Observer.Finish();
+        Observer.Expect('open', '[p.O;N:;C:;p.N:/x=;p.C:/0;p.N:/x=;p.C:/0;p.N:/x=;p.C:/0;] hosts=0 lines=0');
+        Observer.Expect('close', '[] hosts=0 lines=0');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure HostNew_Card_OpenNewNew()
-    // CLAIM: a Card with a linked part, opened with OpenNew, then New(), no host stored: measuring: the triggers of host and part, and the stored hosts.
+    procedure HostNew_Card_OpenNewNew_NewRunsNoPartTrigger()
+    // CLAIM: a Card with a linked part, opened with OpenNew, then New(), no host stored: New() runs OnNewRecord and OnAfterGetCurrRecord of the host and no trigger of the part.
     var
         P: TestPage "HNE Card";
     begin
@@ -1061,12 +1074,15 @@ codeunit 85299 "HNE Tests"
         Observer.Observe('new', State());
         P.Close();
         Observer.Observe('close', State());
-        Observer.Finish();
+        Observer.Expect('open', '[p.O;N:;C:;p.N:/x=;p.C:/0;p.N:/x=;p.C:/0;p.N:/x=;p.C:/0;] hosts=0 lines=0');
+        Observer.Expect('new', '[N:;C:;] hosts=0 lines=0');
+        Observer.Expect('close', '[] hosts=0 lines=0');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure HostNew_Card_TypedNew()
-    // CLAIM: a Card with a linked part, opened with OpenNew, a key typed, then New(), no host stored: measuring: the triggers of host and part, and the stored hosts.
+    procedure HostNew_Card_TypedNew_NewRunsNoPartTrigger()
+    // CLAIM: a Card with a linked part, opened with OpenNew, a key typed, then New(), no host stored: New() runs OnNewRecord and OnAfterGetCurrRecord of the host and no trigger of the part, and stores the host typed before it.
     var
         P: TestPage "HNE Card";
     begin
@@ -1078,12 +1094,15 @@ codeunit 85299 "HNE Tests"
         Observer.Observe('new', State());
         P.Close();
         Observer.Observe('close', State());
-        Observer.Finish();
+        Observer.Expect('open', '[p.O;N:;C:;p.N:/x=;p.C:/0;p.N:/x=;p.C:/0;p.N:/x=;p.C:/0;p.N:/x=;p.C:/0;p.N:/x=;p.C:/0;p.N:/x=;p.C:/0;] hosts=0 lines=0');
+        Observer.Expect('new', '[I:N1;N:;C:;] hosts=1 lines=0');
+        Observer.Expect('close', '[] hosts=1 lines=0');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure HostNew_Card_EditEmpty()
-    // CLAIM: a Card with a linked part, opened with OpenEdit, then New(), no host stored: measuring: the triggers of host and part, and the stored hosts.
+    procedure HostNew_Card_EditEmpty_NewRunsNoPartTrigger()
+    // CLAIM: a Card with a linked part, opened with OpenEdit, then New(), no host stored: New() runs OnNewRecord and OnAfterGetCurrRecord of the host and no trigger of the part.
     var
         P: TestPage "HNE Card";
     begin
@@ -1094,12 +1113,15 @@ codeunit 85299 "HNE Tests"
         Observer.Observe('new', State());
         P.Close();
         Observer.Observe('close', State());
-        Observer.Finish();
+        Observer.Expect('open', '[p.O;N:;C:;p.N:/x=;p.C:/0;p.N:/x=;p.C:/0;p.N:/x=;p.C:/0;] hosts=0 lines=0');
+        Observer.Expect('new', '[N:;C:;] hosts=0 lines=0');
+        Observer.Expect('close', '[] hosts=0 lines=0');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure HostNew_Card_EditRow()
-    // CLAIM: a Card with a linked part, opened with OpenEdit, then New(), a stored host without lines: measuring: the triggers of host and part, and the stored hosts.
+    procedure HostNew_Card_EditRow_NewRunsNoPartTrigger()
+    // CLAIM: a Card with a linked part, opened with OpenEdit, then New(), a stored host without lines: New() runs OnNewRecord and OnAfterGetCurrRecord of the host and no trigger of the part.
     var
         P: TestPage "HNE Card";
     begin
@@ -1110,12 +1132,15 @@ codeunit 85299 "HNE Tests"
         Observer.Observe('new', State());
         P.Close();
         Observer.Observe('close', State());
-        Observer.Finish();
+        Observer.Expect('open', '[p.O;C:H1;p.N:H1/x=;p.C:H1/0;p.N:H1/x=;p.C:H1/0;p.N:H1/x=;p.C:H1/0;] hosts=1 lines=0');
+        Observer.Expect('new', '[N:;C:;] hosts=1 lines=0');
+        Observer.Expect('close', '[] hosts=1 lines=0');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure HostNew_Card_ViewEmpty()
-    // CLAIM: a Card with a linked part, opened with OpenView, then New(), no host stored: measuring: the triggers of host and part, and the stored hosts.
+    procedure HostNew_Card_ViewEmpty_NewRunsNoPartTrigger()
+    // CLAIM: a Card with a linked part, opened with OpenView, then New(), no host stored: New() runs OnNewRecord and OnAfterGetCurrRecord of the host and no trigger of the part.
     var
         P: TestPage "HNE Card";
     begin
@@ -1126,12 +1151,15 @@ codeunit 85299 "HNE Tests"
         Observer.Observe('new', State());
         P.Close();
         Observer.Observe('close', State());
-        Observer.Finish();
+        Observer.Expect('open', '[p.O;p.N:/x=;p.C:/0;] hosts=0 lines=0');
+        Observer.Expect('new', '[N:;C:;] hosts=0 lines=0');
+        Observer.Expect('close', '[] hosts=0 lines=0');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure HostNew_Card_ViewRow()
-    // CLAIM: a Card with a linked part, opened with OpenView, then New(), a stored host without lines: measuring: the triggers of host and part, and the stored hosts.
+    procedure HostNew_Card_ViewRow_NewRunsNoPartTrigger()
+    // CLAIM: a Card with a linked part, opened with OpenView, then New(), a stored host without lines: New() runs OnNewRecord and OnAfterGetCurrRecord of the host and no trigger of the part.
     var
         P: TestPage "HNE Card";
     begin
@@ -1142,12 +1170,15 @@ codeunit 85299 "HNE Tests"
         Observer.Observe('new', State());
         P.Close();
         Observer.Observe('close', State());
-        Observer.Finish();
+        Observer.Expect('open', '[p.O;C:H1;p.N:H1/x=;p.C:H1/0;] hosts=1 lines=0');
+        Observer.Expect('new', '[N:;C:;] hosts=1 lines=0');
+        Observer.Expect('close', '[] hosts=1 lines=0');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure HostNew_Card_RunEmpty()
-    // CLAIM: a Card with a linked part, opened by Page.Run, then New(), no host stored: measuring: the triggers of host and part, and the stored hosts.
+    procedure HostNew_Card_RunEmpty_NewRunsNoPartTrigger()
+    // CLAIM: a Card with a linked part, opened by Page.Run, then New(), no host stored: New() runs OnNewRecord and OnAfterGetCurrRecord of the host and no trigger of the part.
     var
         P: TestPage "HNE Card";
     begin
@@ -1159,12 +1190,15 @@ codeunit 85299 "HNE Tests"
         Observer.Observe('new', State());
         P.Close();
         Observer.Observe('close', State());
-        Observer.Finish();
+        Observer.Expect('open', '[p.O;N:;C:;p.N:/x=;p.C:/0;p.N:/x=;p.C:/0;p.N:/x=;p.C:/0;] hosts=0 lines=0');
+        Observer.Expect('new', '[N:;C:;] hosts=0 lines=0');
+        Observer.Expect('close', '[] hosts=0 lines=0');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure HostNew_Card_RunRow()
-    // CLAIM: a Card with a linked part, opened by Page.Run, then New(), a stored host without lines: measuring: the triggers of host and part, and the stored hosts.
+    procedure HostNew_Card_RunRow_NewRunsNoPartTrigger()
+    // CLAIM: a Card with a linked part, opened by Page.Run, then New(), a stored host without lines: New() runs OnNewRecord and OnAfterGetCurrRecord of the host and no trigger of the part.
     var
         P: TestPage "HNE Card";
     begin
@@ -1176,12 +1210,15 @@ codeunit 85299 "HNE Tests"
         Observer.Observe('new', State());
         P.Close();
         Observer.Observe('close', State());
-        Observer.Finish();
+        Observer.Expect('open', '[p.O;C:H1;p.N:H1/x=;p.C:H1/0;p.N:H1/x=;p.C:H1/0;p.N:H1/x=;p.C:H1/0;] hosts=1 lines=0');
+        Observer.Expect('new', '[N:;C:;] hosts=1 lines=0');
+        Observer.Expect('close', '[] hosts=1 lines=0');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure HostNew_Card_ViewActEmpty()
-    // CLAIM: a Card with a linked part, opened by the View action of a list, then New(), no host stored: measuring: the triggers of host and part, and the stored hosts.
+    procedure HostNew_Card_ViewActEmpty_NoPageOpens()
+    // CLAIM: a Card with a linked part, opened by the View action of a list, then New(), no host stored: the action opens no page, so New() on the trapped page raises "The TestPage is not open."
     var
         Choice: TestPage "HNE Card Choice";
         P: TestPage "HNE Card";
@@ -1191,16 +1228,16 @@ codeunit 85299 "HNE Tests"
         P.Trap();
         Choice.View().Invoke();
         Observer.Observe('open', State());
-        P.New();
-        Observer.Observe('new', State());
-        P.Close();
-        Observer.Observe('close', State());
-        Observer.Finish();
+        asserterror P.New();
+        Observer.Observe('error', GetLastErrorText());
+        Observer.Expect('open', '[] hosts=0 lines=0');
+        Observer.Expect('error', 'The TestPage is not open.');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure HostNew_Card_ViewActRow()
-    // CLAIM: a Card with a linked part, opened by the View action of a list, then New(), a stored host without lines: measuring: the triggers of host and part, and the stored hosts.
+    procedure HostNew_Card_ViewActRow_NewRunsNoPartTrigger()
+    // CLAIM: a Card with a linked part, opened by the View action of a list, then New(), a stored host without lines: New() runs OnNewRecord and OnAfterGetCurrRecord of the host and no trigger of the part.
     var
         Choice: TestPage "HNE Card Choice";
         P: TestPage "HNE Card";
@@ -1214,12 +1251,15 @@ codeunit 85299 "HNE Tests"
         Observer.Observe('new', State());
         P.Close();
         Observer.Observe('close', State());
-        Observer.Finish();
+        Observer.Expect('open', '[p.O;C:H1;p.N:H1/x=;p.C:H1/0;] hosts=1 lines=0');
+        Observer.Expect('new', '[N:;C:;] hosts=1 lines=0');
+        Observer.Expect('close', '[] hosts=1 lines=0');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure HostNew_Card_EditActEmpty()
-    // CLAIM: a Card with a linked part, opened by the Edit action of a list, then New(), no host stored: measuring: the triggers of host and part, and the stored hosts.
+    procedure HostNew_Card_EditActEmpty_NoPageOpens()
+    // CLAIM: a Card with a linked part, opened by the Edit action of a list, then New(), no host stored: the action opens no page, so New() on the trapped page raises "The TestPage is not open."
     var
         Choice: TestPage "HNE Card Choice";
         P: TestPage "HNE Card";
@@ -1229,16 +1269,16 @@ codeunit 85299 "HNE Tests"
         P.Trap();
         Choice.Edit().Invoke();
         Observer.Observe('open', State());
-        P.New();
-        Observer.Observe('new', State());
-        P.Close();
-        Observer.Observe('close', State());
-        Observer.Finish();
+        asserterror P.New();
+        Observer.Observe('error', GetLastErrorText());
+        Observer.Expect('open', '[] hosts=0 lines=0');
+        Observer.Expect('error', 'The TestPage is not open.');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure HostNew_Card_EditActRow()
-    // CLAIM: a Card with a linked part, opened by the Edit action of a list, then New(), a stored host without lines: measuring: the triggers of host and part, and the stored hosts.
+    procedure HostNew_Card_EditActRow_NewRunsNoPartTrigger()
+    // CLAIM: a Card with a linked part, opened by the Edit action of a list, then New(), a stored host without lines: New() runs OnNewRecord and OnAfterGetCurrRecord of the host and no trigger of the part.
     var
         Choice: TestPage "HNE Card Choice";
         P: TestPage "HNE Card";
@@ -1252,12 +1292,15 @@ codeunit 85299 "HNE Tests"
         Observer.Observe('new', State());
         P.Close();
         Observer.Observe('close', State());
-        Observer.Finish();
+        Observer.Expect('open', '[p.O;C:H1;p.N:H1/x=;p.C:H1/0;p.N:H1/x=;p.C:H1/0;p.N:H1/x=;p.C:H1/0;] hosts=1 lines=0');
+        Observer.Expect('new', '[N:;C:;] hosts=1 lines=0');
+        Observer.Expect('close', '[] hosts=1 lines=0');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure HostNew_Document_OpenNew()
-    // CLAIM: a Document with a linked part, opened with OpenNew, without New(), no host stored: measuring: the triggers of host and part, and the stored hosts.
+    procedure HostNew_Document_OpenNew_OpenRunsPart3Times()
+    // CLAIM: a Document with a linked part, opened with OpenNew, without New(), no host stored: the open runs OnNewRecord and OnAfterGetCurrRecord of the empty part 3 times each, and Close runs nothing.
     var
         P: TestPage "HNE Document";
     begin
@@ -1266,12 +1309,14 @@ codeunit 85299 "HNE Tests"
         Observer.Observe('open', State());
         P.Close();
         Observer.Observe('close', State());
-        Observer.Finish();
+        Observer.Expect('open', '[p.O;N:;C:;p.N:/x=;p.C:/0;p.N:/x=;p.C:/0;p.N:/x=;p.C:/0;] hosts=0 lines=0');
+        Observer.Expect('close', '[] hosts=0 lines=0');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure HostNew_Document_OpenNewNew()
-    // CLAIM: a Document with a linked part, opened with OpenNew, then New(), no host stored: measuring: the triggers of host and part, and the stored hosts.
+    procedure HostNew_Document_OpenNewNew_NewRunsNoPartTrigger()
+    // CLAIM: a Document with a linked part, opened with OpenNew, then New(), no host stored: New() runs OnNewRecord and OnAfterGetCurrRecord of the host and no trigger of the part.
     var
         P: TestPage "HNE Document";
     begin
@@ -1282,12 +1327,15 @@ codeunit 85299 "HNE Tests"
         Observer.Observe('new', State());
         P.Close();
         Observer.Observe('close', State());
-        Observer.Finish();
+        Observer.Expect('open', '[p.O;N:;C:;p.N:/x=;p.C:/0;p.N:/x=;p.C:/0;p.N:/x=;p.C:/0;] hosts=0 lines=0');
+        Observer.Expect('new', '[N:;C:;] hosts=0 lines=0');
+        Observer.Expect('close', '[] hosts=0 lines=0');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure HostNew_Document_TypedNew()
-    // CLAIM: a Document with a linked part, opened with OpenNew, a key typed, then New(), no host stored: measuring: the triggers of host and part, and the stored hosts.
+    procedure HostNew_Document_TypedNew_NewRunsNoPartTrigger()
+    // CLAIM: a Document with a linked part, opened with OpenNew, a key typed, then New(), no host stored: New() runs OnNewRecord and OnAfterGetCurrRecord of the host and no trigger of the part, and stores the host typed before it.
     var
         P: TestPage "HNE Document";
     begin
@@ -1299,12 +1347,15 @@ codeunit 85299 "HNE Tests"
         Observer.Observe('new', State());
         P.Close();
         Observer.Observe('close', State());
-        Observer.Finish();
+        Observer.Expect('open', '[p.O;N:;C:;p.N:/x=;p.C:/0;p.N:/x=;p.C:/0;p.N:/x=;p.C:/0;p.N:/x=;p.C:/0;p.N:/x=;p.C:/0;p.N:/x=;p.C:/0;] hosts=0 lines=0');
+        Observer.Expect('new', '[I:N1;N:;C:;] hosts=1 lines=0');
+        Observer.Expect('close', '[] hosts=1 lines=0');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure HostNew_Document_EditEmpty()
-    // CLAIM: a Document with a linked part, opened with OpenEdit, then New(), no host stored: measuring: the triggers of host and part, and the stored hosts.
+    procedure HostNew_Document_EditEmpty_NewRunsNoPartTrigger()
+    // CLAIM: a Document with a linked part, opened with OpenEdit, then New(), no host stored: New() runs OnNewRecord and OnAfterGetCurrRecord of the host and no trigger of the part.
     var
         P: TestPage "HNE Document";
     begin
@@ -1315,12 +1366,15 @@ codeunit 85299 "HNE Tests"
         Observer.Observe('new', State());
         P.Close();
         Observer.Observe('close', State());
-        Observer.Finish();
+        Observer.Expect('open', '[p.O;N:;C:;p.N:/x=;p.C:/0;p.N:/x=;p.C:/0;p.N:/x=;p.C:/0;] hosts=0 lines=0');
+        Observer.Expect('new', '[N:;C:;] hosts=0 lines=0');
+        Observer.Expect('close', '[] hosts=0 lines=0');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure HostNew_Document_EditRow()
-    // CLAIM: a Document with a linked part, opened with OpenEdit, then New(), a stored host without lines: measuring: the triggers of host and part, and the stored hosts.
+    procedure HostNew_Document_EditRow_NewRunsNoPartTrigger()
+    // CLAIM: a Document with a linked part, opened with OpenEdit, then New(), a stored host without lines: New() runs OnNewRecord and OnAfterGetCurrRecord of the host and no trigger of the part.
     var
         P: TestPage "HNE Document";
     begin
@@ -1331,12 +1385,15 @@ codeunit 85299 "HNE Tests"
         Observer.Observe('new', State());
         P.Close();
         Observer.Observe('close', State());
-        Observer.Finish();
+        Observer.Expect('open', '[p.O;C:H1;p.N:H1/x=;p.C:H1/0;p.N:H1/x=;p.C:H1/0;p.N:H1/x=;p.C:H1/0;] hosts=1 lines=0');
+        Observer.Expect('new', '[N:;C:;] hosts=1 lines=0');
+        Observer.Expect('close', '[] hosts=1 lines=0');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure HostNew_Document_ViewEmpty()
-    // CLAIM: a Document with a linked part, opened with OpenView, then New(), no host stored: measuring: the triggers of host and part, and the stored hosts.
+    procedure HostNew_Document_ViewEmpty_NewRunsNoPartTrigger()
+    // CLAIM: a Document with a linked part, opened with OpenView, then New(), no host stored: New() runs OnNewRecord and OnAfterGetCurrRecord of the host and no trigger of the part.
     var
         P: TestPage "HNE Document";
     begin
@@ -1347,12 +1404,15 @@ codeunit 85299 "HNE Tests"
         Observer.Observe('new', State());
         P.Close();
         Observer.Observe('close', State());
-        Observer.Finish();
+        Observer.Expect('open', '[p.O;p.N:/x=;p.C:/0;] hosts=0 lines=0');
+        Observer.Expect('new', '[N:;C:;] hosts=0 lines=0');
+        Observer.Expect('close', '[] hosts=0 lines=0');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure HostNew_Document_ViewRow()
-    // CLAIM: a Document with a linked part, opened with OpenView, then New(), a stored host without lines: measuring: the triggers of host and part, and the stored hosts.
+    procedure HostNew_Document_ViewRow_NewRunsNoPartTrigger()
+    // CLAIM: a Document with a linked part, opened with OpenView, then New(), a stored host without lines: New() runs OnNewRecord and OnAfterGetCurrRecord of the host and no trigger of the part.
     var
         P: TestPage "HNE Document";
     begin
@@ -1363,12 +1423,15 @@ codeunit 85299 "HNE Tests"
         Observer.Observe('new', State());
         P.Close();
         Observer.Observe('close', State());
-        Observer.Finish();
+        Observer.Expect('open', '[p.O;C:H1;p.N:H1/x=;p.C:H1/0;] hosts=1 lines=0');
+        Observer.Expect('new', '[N:;C:;] hosts=1 lines=0');
+        Observer.Expect('close', '[] hosts=1 lines=0');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure HostNew_Document_RunEmpty()
-    // CLAIM: a Document with a linked part, opened by Page.Run, then New(), no host stored: measuring: the triggers of host and part, and the stored hosts.
+    procedure HostNew_Document_RunEmpty_NewRunsNoPartTrigger()
+    // CLAIM: a Document with a linked part, opened by Page.Run, then New(), no host stored: New() runs OnNewRecord and OnAfterGetCurrRecord of the host and no trigger of the part.
     var
         P: TestPage "HNE Document";
     begin
@@ -1380,12 +1443,15 @@ codeunit 85299 "HNE Tests"
         Observer.Observe('new', State());
         P.Close();
         Observer.Observe('close', State());
-        Observer.Finish();
+        Observer.Expect('open', '[p.O;N:;C:;p.N:/x=;p.C:/0;p.N:/x=;p.C:/0;p.N:/x=;p.C:/0;] hosts=0 lines=0');
+        Observer.Expect('new', '[N:;C:;] hosts=0 lines=0');
+        Observer.Expect('close', '[] hosts=0 lines=0');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure HostNew_Document_RunRow()
-    // CLAIM: a Document with a linked part, opened by Page.Run, then New(), a stored host without lines: measuring: the triggers of host and part, and the stored hosts.
+    procedure HostNew_Document_RunRow_NewRunsNoPartTrigger()
+    // CLAIM: a Document with a linked part, opened by Page.Run, then New(), a stored host without lines: New() runs OnNewRecord and OnAfterGetCurrRecord of the host and no trigger of the part.
     var
         P: TestPage "HNE Document";
     begin
@@ -1397,12 +1463,15 @@ codeunit 85299 "HNE Tests"
         Observer.Observe('new', State());
         P.Close();
         Observer.Observe('close', State());
-        Observer.Finish();
+        Observer.Expect('open', '[p.O;C:H1;p.N:H1/x=;p.C:H1/0;p.N:H1/x=;p.C:H1/0;p.N:H1/x=;p.C:H1/0;] hosts=1 lines=0');
+        Observer.Expect('new', '[N:;C:;] hosts=1 lines=0');
+        Observer.Expect('close', '[] hosts=1 lines=0');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure HostNew_Document_ViewActEmpty()
-    // CLAIM: a Document with a linked part, opened by the View action of a list, then New(), no host stored: measuring: the triggers of host and part, and the stored hosts.
+    procedure HostNew_Document_ViewActEmpty_NoPageOpens()
+    // CLAIM: a Document with a linked part, opened by the View action of a list, then New(), no host stored: the action opens no page, so New() on the trapped page raises "The TestPage is not open."
     var
         Choice: TestPage "HNE Document Choice";
         P: TestPage "HNE Document";
@@ -1412,16 +1481,16 @@ codeunit 85299 "HNE Tests"
         P.Trap();
         Choice.View().Invoke();
         Observer.Observe('open', State());
-        P.New();
-        Observer.Observe('new', State());
-        P.Close();
-        Observer.Observe('close', State());
-        Observer.Finish();
+        asserterror P.New();
+        Observer.Observe('error', GetLastErrorText());
+        Observer.Expect('open', '[] hosts=0 lines=0');
+        Observer.Expect('error', 'The TestPage is not open.');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure HostNew_Document_ViewActRow()
-    // CLAIM: a Document with a linked part, opened by the View action of a list, then New(), a stored host without lines: measuring: the triggers of host and part, and the stored hosts.
+    procedure HostNew_Document_ViewActRow_NewRunsNoPartTrigger()
+    // CLAIM: a Document with a linked part, opened by the View action of a list, then New(), a stored host without lines: New() runs OnNewRecord and OnAfterGetCurrRecord of the host and no trigger of the part.
     var
         Choice: TestPage "HNE Document Choice";
         P: TestPage "HNE Document";
@@ -1435,12 +1504,15 @@ codeunit 85299 "HNE Tests"
         Observer.Observe('new', State());
         P.Close();
         Observer.Observe('close', State());
-        Observer.Finish();
+        Observer.Expect('open', '[p.O;C:H1;p.N:H1/x=;p.C:H1/0;] hosts=1 lines=0');
+        Observer.Expect('new', '[N:;C:;] hosts=1 lines=0');
+        Observer.Expect('close', '[] hosts=1 lines=0');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure HostNew_Document_EditActEmpty()
-    // CLAIM: a Document with a linked part, opened by the Edit action of a list, then New(), no host stored: measuring: the triggers of host and part, and the stored hosts.
+    procedure HostNew_Document_EditActEmpty_NoPageOpens()
+    // CLAIM: a Document with a linked part, opened by the Edit action of a list, then New(), no host stored: the action opens no page, so New() on the trapped page raises "The TestPage is not open."
     var
         Choice: TestPage "HNE Document Choice";
         P: TestPage "HNE Document";
@@ -1450,16 +1522,16 @@ codeunit 85299 "HNE Tests"
         P.Trap();
         Choice.Edit().Invoke();
         Observer.Observe('open', State());
-        P.New();
-        Observer.Observe('new', State());
-        P.Close();
-        Observer.Observe('close', State());
-        Observer.Finish();
+        asserterror P.New();
+        Observer.Observe('error', GetLastErrorText());
+        Observer.Expect('open', '[] hosts=0 lines=0');
+        Observer.Expect('error', 'The TestPage is not open.');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure HostNew_Document_EditActRow()
-    // CLAIM: a Document with a linked part, opened by the Edit action of a list, then New(), a stored host without lines: measuring: the triggers of host and part, and the stored hosts.
+    procedure HostNew_Document_EditActRow_NewRunsNoPartTrigger()
+    // CLAIM: a Document with a linked part, opened by the Edit action of a list, then New(), a stored host without lines: New() runs OnNewRecord and OnAfterGetCurrRecord of the host and no trigger of the part.
     var
         Choice: TestPage "HNE Document Choice";
         P: TestPage "HNE Document";
@@ -1473,12 +1545,15 @@ codeunit 85299 "HNE Tests"
         Observer.Observe('new', State());
         P.Close();
         Observer.Observe('close', State());
-        Observer.Finish();
+        Observer.Expect('open', '[p.O;C:H1;p.N:H1/x=;p.C:H1/0;p.N:H1/x=;p.C:H1/0;p.N:H1/x=;p.C:H1/0;] hosts=1 lines=0');
+        Observer.Expect('new', '[N:;C:;] hosts=1 lines=0');
+        Observer.Expect('close', '[] hosts=1 lines=0');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure HostNew_ListPlus_OpenNew()
-    // CLAIM: a ListPlus with a linked part, opened with OpenNew, without New(), no host stored: measuring: the triggers of host and part, and the stored hosts.
+    procedure HostNew_ListPlus_OpenNew_OpenRunsPart3Times()
+    // CLAIM: a ListPlus with a linked part, opened with OpenNew, without New(), no host stored: the open runs OnNewRecord and OnAfterGetCurrRecord of the empty part 3 times each, and Close runs nothing.
     var
         P: TestPage "HNE ListPlus";
     begin
@@ -1487,12 +1562,14 @@ codeunit 85299 "HNE Tests"
         Observer.Observe('open', State());
         P.Close();
         Observer.Observe('close', State());
-        Observer.Finish();
+        Observer.Expect('open', '[p.O;N:;C:;p.N:/x=;p.C:/0;p.N:/x=;p.C:/0;p.N:/x=;p.C:/0;] hosts=0 lines=0');
+        Observer.Expect('close', '[] hosts=0 lines=0');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure HostNew_ListPlus_OpenNewNew()
-    // CLAIM: a ListPlus with a linked part, opened with OpenNew, then New(), no host stored: measuring: the triggers of host and part, and the stored hosts.
+    procedure HostNew_ListPlus_OpenNewNew_NewRunsNoPartTrigger()
+    // CLAIM: a ListPlus with a linked part, opened with OpenNew, then New(), no host stored: New() runs OnNewRecord and OnAfterGetCurrRecord of the host and no trigger of the part.
     var
         P: TestPage "HNE ListPlus";
     begin
@@ -1503,12 +1580,15 @@ codeunit 85299 "HNE Tests"
         Observer.Observe('new', State());
         P.Close();
         Observer.Observe('close', State());
-        Observer.Finish();
+        Observer.Expect('open', '[p.O;N:;C:;p.N:/x=;p.C:/0;p.N:/x=;p.C:/0;p.N:/x=;p.C:/0;] hosts=0 lines=0');
+        Observer.Expect('new', '[N:;C:;] hosts=0 lines=0');
+        Observer.Expect('close', '[] hosts=0 lines=0');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure HostNew_ListPlus_TypedNew()
-    // CLAIM: a ListPlus with a linked part, opened with OpenNew, a key typed, then New(), no host stored: measuring: the triggers of host and part, and the stored hosts.
+    procedure HostNew_ListPlus_TypedNew_NewRunsNoPartTrigger()
+    // CLAIM: a ListPlus with a linked part, opened with OpenNew, a key typed, then New(), no host stored: New() runs OnNewRecord and OnAfterGetCurrRecord of the host and no trigger of the part, and stores the host typed before it.
     var
         P: TestPage "HNE ListPlus";
     begin
@@ -1520,12 +1600,15 @@ codeunit 85299 "HNE Tests"
         Observer.Observe('new', State());
         P.Close();
         Observer.Observe('close', State());
-        Observer.Finish();
+        Observer.Expect('open', '[p.O;N:;C:;p.N:/x=;p.C:/0;p.N:/x=;p.C:/0;p.N:/x=;p.C:/0;p.N:/x=;p.C:/0;p.N:/x=;p.C:/0;p.N:/x=;p.C:/0;] hosts=0 lines=0');
+        Observer.Expect('new', '[I:N1;N:;C:;] hosts=1 lines=0');
+        Observer.Expect('close', '[] hosts=1 lines=0');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure HostNew_ListPlus_EditEmpty()
-    // CLAIM: a ListPlus with a linked part, opened with OpenEdit, then New(), no host stored: measuring: the triggers of host and part, and the stored hosts.
+    procedure HostNew_ListPlus_EditEmpty_NewRunsNoPartTrigger()
+    // CLAIM: a ListPlus with a linked part, opened with OpenEdit, then New(), no host stored: New() runs OnNewRecord and OnAfterGetCurrRecord of the host and no trigger of the part.
     var
         P: TestPage "HNE ListPlus";
     begin
@@ -1536,12 +1619,15 @@ codeunit 85299 "HNE Tests"
         Observer.Observe('new', State());
         P.Close();
         Observer.Observe('close', State());
-        Observer.Finish();
+        Observer.Expect('open', '[p.O;N:;C:;p.N:/x=;p.C:/0;p.N:/x=;p.C:/0;p.N:/x=;p.C:/0;] hosts=0 lines=0');
+        Observer.Expect('new', '[N:;C:;] hosts=0 lines=0');
+        Observer.Expect('close', '[] hosts=0 lines=0');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure HostNew_ListPlus_EditRow()
-    // CLAIM: a ListPlus with a linked part, opened with OpenEdit, then New(), a stored host without lines: measuring: the triggers of host and part, and the stored hosts.
+    procedure HostNew_ListPlus_EditRow_NewRunsNoPartTrigger()
+    // CLAIM: a ListPlus with a linked part, opened with OpenEdit, then New(), a stored host without lines: New() runs OnNewRecord and OnAfterGetCurrRecord of the host and no trigger of the part.
     var
         P: TestPage "HNE ListPlus";
     begin
@@ -1552,12 +1638,15 @@ codeunit 85299 "HNE Tests"
         Observer.Observe('new', State());
         P.Close();
         Observer.Observe('close', State());
-        Observer.Finish();
+        Observer.Expect('open', '[p.O;C:H1;p.N:H1/x=;p.C:H1/0;p.N:H1/x=;p.C:H1/0;p.N:H1/x=;p.C:H1/0;] hosts=1 lines=0');
+        Observer.Expect('new', '[N:;C:;] hosts=1 lines=0');
+        Observer.Expect('close', '[] hosts=1 lines=0');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure HostNew_ListPlus_ViewEmpty()
-    // CLAIM: a ListPlus with a linked part, opened with OpenView, then New(), no host stored: measuring: the triggers of host and part, and the stored hosts.
+    procedure HostNew_ListPlus_ViewEmpty_NewRunsNoPartTrigger()
+    // CLAIM: a ListPlus with a linked part, opened with OpenView, then New(), no host stored: New() runs OnNewRecord and OnAfterGetCurrRecord of the host and no trigger of the part.
     var
         P: TestPage "HNE ListPlus";
     begin
@@ -1568,12 +1657,15 @@ codeunit 85299 "HNE Tests"
         Observer.Observe('new', State());
         P.Close();
         Observer.Observe('close', State());
-        Observer.Finish();
+        Observer.Expect('open', '[p.O;p.N:/x=;p.C:/0;] hosts=0 lines=0');
+        Observer.Expect('new', '[N:;C:;] hosts=0 lines=0');
+        Observer.Expect('close', '[] hosts=0 lines=0');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure HostNew_ListPlus_ViewRow()
-    // CLAIM: a ListPlus with a linked part, opened with OpenView, then New(), a stored host without lines: measuring: the triggers of host and part, and the stored hosts.
+    procedure HostNew_ListPlus_ViewRow_NewRunsNoPartTrigger()
+    // CLAIM: a ListPlus with a linked part, opened with OpenView, then New(), a stored host without lines: New() runs OnNewRecord and OnAfterGetCurrRecord of the host and no trigger of the part.
     var
         P: TestPage "HNE ListPlus";
     begin
@@ -1584,12 +1676,15 @@ codeunit 85299 "HNE Tests"
         Observer.Observe('new', State());
         P.Close();
         Observer.Observe('close', State());
-        Observer.Finish();
+        Observer.Expect('open', '[p.O;C:H1;p.N:H1/x=;p.C:H1/0;] hosts=1 lines=0');
+        Observer.Expect('new', '[N:;C:;] hosts=1 lines=0');
+        Observer.Expect('close', '[] hosts=1 lines=0');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure HostNew_ListPlus_RunEmpty()
-    // CLAIM: a ListPlus with a linked part, opened by Page.Run, then New(), no host stored: measuring: the triggers of host and part, and the stored hosts.
+    procedure HostNew_ListPlus_RunEmpty_NewRunsNoPartTrigger()
+    // CLAIM: a ListPlus with a linked part, opened by Page.Run, then New(), no host stored: New() runs OnNewRecord and OnAfterGetCurrRecord of the host and no trigger of the part.
     var
         P: TestPage "HNE ListPlus";
     begin
@@ -1601,12 +1696,15 @@ codeunit 85299 "HNE Tests"
         Observer.Observe('new', State());
         P.Close();
         Observer.Observe('close', State());
-        Observer.Finish();
+        Observer.Expect('open', '[p.O;N:;C:;p.N:/x=;p.C:/0;p.N:/x=;p.C:/0;p.N:/x=;p.C:/0;] hosts=0 lines=0');
+        Observer.Expect('new', '[N:;C:;] hosts=0 lines=0');
+        Observer.Expect('close', '[] hosts=0 lines=0');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure HostNew_ListPlus_RunRow()
-    // CLAIM: a ListPlus with a linked part, opened by Page.Run, then New(), a stored host without lines: measuring: the triggers of host and part, and the stored hosts.
+    procedure HostNew_ListPlus_RunRow_NewRunsNoPartTrigger()
+    // CLAIM: a ListPlus with a linked part, opened by Page.Run, then New(), a stored host without lines: New() runs OnNewRecord and OnAfterGetCurrRecord of the host and no trigger of the part.
     var
         P: TestPage "HNE ListPlus";
     begin
@@ -1618,12 +1716,15 @@ codeunit 85299 "HNE Tests"
         Observer.Observe('new', State());
         P.Close();
         Observer.Observe('close', State());
-        Observer.Finish();
+        Observer.Expect('open', '[p.O;C:H1;p.N:H1/x=;p.C:H1/0;p.N:H1/x=;p.C:H1/0;p.N:H1/x=;p.C:H1/0;] hosts=1 lines=0');
+        Observer.Expect('new', '[N:;C:;] hosts=1 lines=0');
+        Observer.Expect('close', '[] hosts=1 lines=0');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure HostNew_List_OpenNew()
-    // CLAIM: a List with a linked part, opened with OpenNew, without New(), no host stored: measuring: the triggers of host and part, and the stored hosts.
+    procedure HostNew_List_OpenNew_OpenRunsPart3Times()
+    // CLAIM: a List with a linked part, opened with OpenNew, without New(), no host stored: the open runs OnNewRecord and OnAfterGetCurrRecord of the empty part 3 times each, and Close runs nothing.
     var
         P: TestPage "HNE List";
     begin
@@ -1632,12 +1733,14 @@ codeunit 85299 "HNE Tests"
         Observer.Observe('open', State());
         P.Close();
         Observer.Observe('close', State());
-        Observer.Finish();
+        Observer.Expect('open', '[p.O;N:;C:;p.N:/x=;p.C:/0;p.N:/x=;p.C:/0;p.N:/x=;p.C:/0;] hosts=0 lines=0');
+        Observer.Expect('close', '[] hosts=0 lines=0');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure HostNew_List_OpenNewNew()
-    // CLAIM: a List with a linked part, opened with OpenNew, then New(), no host stored: measuring: the triggers of host and part, and the stored hosts.
+    procedure HostNew_List_OpenNewNew_NewRunsNoPartTrigger()
+    // CLAIM: a List with a linked part, opened with OpenNew, then New(), no host stored: New() runs OnNewRecord and OnAfterGetCurrRecord of the host and no trigger of the part.
     var
         P: TestPage "HNE List";
     begin
@@ -1648,12 +1751,15 @@ codeunit 85299 "HNE Tests"
         Observer.Observe('new', State());
         P.Close();
         Observer.Observe('close', State());
-        Observer.Finish();
+        Observer.Expect('open', '[p.O;N:;C:;p.N:/x=;p.C:/0;p.N:/x=;p.C:/0;p.N:/x=;p.C:/0;] hosts=0 lines=0');
+        Observer.Expect('new', '[N:;C:;] hosts=0 lines=0');
+        Observer.Expect('close', '[] hosts=0 lines=0');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure HostNew_List_TypedNew()
-    // CLAIM: a List with a linked part, opened with OpenNew, a key typed, then New(), no host stored: measuring: the triggers of host and part, and the stored hosts.
+    procedure HostNew_List_TypedNew_NewRunsNoPartTrigger()
+    // CLAIM: a List with a linked part, opened with OpenNew, a key typed, then New(), no host stored: New() runs OnNewRecord and OnAfterGetCurrRecord of the host and no trigger of the part, and stores the host typed before it.
     var
         P: TestPage "HNE List";
     begin
@@ -1665,12 +1771,15 @@ codeunit 85299 "HNE Tests"
         Observer.Observe('new', State());
         P.Close();
         Observer.Observe('close', State());
-        Observer.Finish();
+        Observer.Expect('open', '[p.O;N:;C:;p.N:/x=;p.C:/0;p.N:/x=;p.C:/0;p.N:/x=;p.C:/0;p.N:/x=;p.C:/0;p.N:/x=;p.C:/0;p.N:/x=;p.C:/0;] hosts=0 lines=0');
+        Observer.Expect('new', '[I:N1;N:;C:;] hosts=1 lines=0');
+        Observer.Expect('close', '[] hosts=1 lines=0');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure HostNew_List_EditEmpty()
-    // CLAIM: a List with a linked part, opened with OpenEdit, then New(), no host stored: measuring: the triggers of host and part, and the stored hosts.
+    procedure HostNew_List_EditEmpty_NewRunsNoPartTrigger()
+    // CLAIM: a List with a linked part, opened with OpenEdit, then New(), no host stored: New() runs OnNewRecord and OnAfterGetCurrRecord of the host and no trigger of the part.
     var
         P: TestPage "HNE List";
     begin
@@ -1681,12 +1790,15 @@ codeunit 85299 "HNE Tests"
         Observer.Observe('new', State());
         P.Close();
         Observer.Observe('close', State());
-        Observer.Finish();
+        Observer.Expect('open', '[p.O;N:;C:;N:;C:;p.N:/x=;p.C:/0;p.N:/x=;p.C:/0;p.N:/x=;p.C:/0;] hosts=0 lines=0');
+        Observer.Expect('new', '[N:;C:;] hosts=0 lines=0');
+        Observer.Expect('close', '[] hosts=0 lines=0');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure HostNew_List_EditRow()
-    // CLAIM: a List with a linked part, opened with OpenEdit, then New(), a stored host without lines: measuring: the triggers of host and part, and the stored hosts.
+    procedure HostNew_List_EditRow_NewRunsNoPartTrigger()
+    // CLAIM: a List with a linked part, opened with OpenEdit, then New(), a stored host without lines: New() runs OnNewRecord and OnAfterGetCurrRecord of the host and no trigger of the part.
     var
         P: TestPage "HNE List";
     begin
@@ -1697,12 +1809,15 @@ codeunit 85299 "HNE Tests"
         Observer.Observe('new', State());
         P.Close();
         Observer.Observe('close', State());
-        Observer.Finish();
+        Observer.Expect('open', '[p.O;C:H1;p.N:H1/x=;p.C:H1/0;p.N:H1/x=;p.C:H1/0;p.N:H1/x=;p.C:H1/0;] hosts=1 lines=0');
+        Observer.Expect('new', '[N:;C:;] hosts=1 lines=0');
+        Observer.Expect('close', '[] hosts=1 lines=0');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure HostNew_List_ViewEmpty()
-    // CLAIM: a List with a linked part, opened with OpenView, then New(), no host stored: measuring: the triggers of host and part, and the stored hosts.
+    procedure HostNew_List_ViewEmpty_NewRunsNoPartTrigger()
+    // CLAIM: a List with a linked part, opened with OpenView, then New(), no host stored: New() runs OnNewRecord and OnAfterGetCurrRecord of the host and no trigger of the part.
     var
         P: TestPage "HNE List";
     begin
@@ -1713,12 +1828,15 @@ codeunit 85299 "HNE Tests"
         Observer.Observe('new', State());
         P.Close();
         Observer.Observe('close', State());
-        Observer.Finish();
+        Observer.Expect('open', '[p.O;p.N:/x=;p.C:/0;] hosts=0 lines=0');
+        Observer.Expect('new', '[N:;C:;] hosts=0 lines=0');
+        Observer.Expect('close', '[] hosts=0 lines=0');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure HostNew_List_ViewRow()
-    // CLAIM: a List with a linked part, opened with OpenView, then New(), a stored host without lines: measuring: the triggers of host and part, and the stored hosts.
+    procedure HostNew_List_ViewRow_NewRunsNoPartTrigger()
+    // CLAIM: a List with a linked part, opened with OpenView, then New(), a stored host without lines: New() runs OnNewRecord and OnAfterGetCurrRecord of the host and no trigger of the part.
     var
         P: TestPage "HNE List";
     begin
@@ -1729,12 +1847,15 @@ codeunit 85299 "HNE Tests"
         Observer.Observe('new', State());
         P.Close();
         Observer.Observe('close', State());
-        Observer.Finish();
+        Observer.Expect('open', '[p.O;C:H1;p.N:H1/x=;p.C:H1/0;] hosts=1 lines=0');
+        Observer.Expect('new', '[N:;C:;] hosts=1 lines=0');
+        Observer.Expect('close', '[] hosts=1 lines=0');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure HostNew_List_RunEmpty()
-    // CLAIM: a List with a linked part, opened by Page.Run, then New(), no host stored: measuring: the triggers of host and part, and the stored hosts.
+    procedure HostNew_List_RunEmpty_NewRunsNoPartTrigger()
+    // CLAIM: a List with a linked part, opened by Page.Run, then New(), no host stored: New() runs OnNewRecord and OnAfterGetCurrRecord of the host and no trigger of the part.
     var
         P: TestPage "HNE List";
     begin
@@ -1746,12 +1867,15 @@ codeunit 85299 "HNE Tests"
         Observer.Observe('new', State());
         P.Close();
         Observer.Observe('close', State());
-        Observer.Finish();
+        Observer.Expect('open', '[p.O;N:;C:;N:;C:;p.N:/x=;p.C:/0;p.N:/x=;p.C:/0;p.N:/x=;p.C:/0;] hosts=0 lines=0');
+        Observer.Expect('new', '[N:;C:;] hosts=0 lines=0');
+        Observer.Expect('close', '[] hosts=0 lines=0');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure HostNew_List_RunRow()
-    // CLAIM: a List with a linked part, opened by Page.Run, then New(), a stored host without lines: measuring: the triggers of host and part, and the stored hosts.
+    procedure HostNew_List_RunRow_NewRunsNoPartTrigger()
+    // CLAIM: a List with a linked part, opened by Page.Run, then New(), a stored host without lines: New() runs OnNewRecord and OnAfterGetCurrRecord of the host and no trigger of the part.
     var
         P: TestPage "HNE List";
     begin
@@ -1763,12 +1887,15 @@ codeunit 85299 "HNE Tests"
         Observer.Observe('new', State());
         P.Close();
         Observer.Observe('close', State());
-        Observer.Finish();
+        Observer.Expect('open', '[p.O;C:H1;p.N:H1/x=;p.C:H1/0;p.N:H1/x=;p.C:H1/0;p.N:H1/x=;p.C:H1/0;] hosts=1 lines=0');
+        Observer.Expect('new', '[N:;C:;] hosts=1 lines=0');
+        Observer.Expect('close', '[] hosts=1 lines=0');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure HostNew_Worksheet_EditEmpty()
-    // CLAIM: a Worksheet with a linked part, opened with OpenEdit, then New(), no host stored: measuring: the triggers of host and part, and the stored hosts.
+    procedure HostNew_Worksheet_EditEmpty_NewRunsNoPartTrigger()
+    // CLAIM: a Worksheet with a linked part, opened with OpenEdit, then New(), no host stored: New() runs OnNewRecord and OnAfterGetCurrRecord of the host and no trigger of the part.
     var
         P: TestPage "HNE Worksheet";
     begin
@@ -1779,12 +1906,15 @@ codeunit 85299 "HNE Tests"
         Observer.Observe('new', State());
         P.Close();
         Observer.Observe('close', State());
-        Observer.Finish();
+        Observer.Expect('open', '[p.O;N:;C:;N:;C:;p.N:/x=;p.C:/0;p.N:/x=;p.C:/0;p.N:/x=;p.C:/0;] hosts=0 lines=0');
+        Observer.Expect('new', '[N:;C:;] hosts=0 lines=0');
+        Observer.Expect('close', '[] hosts=0 lines=0');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure HostNew_Worksheet_EditRow()
-    // CLAIM: a Worksheet with a linked part, opened with OpenEdit, then New(), a stored host without lines: measuring: the triggers of host and part, and the stored hosts.
+    procedure HostNew_Worksheet_EditRow_NewRunsNoPartTrigger()
+    // CLAIM: a Worksheet with a linked part, opened with OpenEdit, then New(), a stored host without lines: New() runs OnNewRecord and OnAfterGetCurrRecord of the host and no trigger of the part.
     var
         P: TestPage "HNE Worksheet";
     begin
@@ -1795,12 +1925,15 @@ codeunit 85299 "HNE Tests"
         Observer.Observe('new', State());
         P.Close();
         Observer.Observe('close', State());
-        Observer.Finish();
+        Observer.Expect('open', '[p.O;C:H1;p.N:H1/x=;p.C:H1/0;p.N:H1/x=;p.C:H1/0;p.N:H1/x=;p.C:H1/0;] hosts=1 lines=0');
+        Observer.Expect('new', '[N:;C:;] hosts=1 lines=0');
+        Observer.Expect('close', '[] hosts=1 lines=0');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure HostNew_Worksheet_ViewEmpty()
-    // CLAIM: a Worksheet with a linked part, opened with OpenView, then New(), no host stored: measuring: the triggers of host and part, and the stored hosts.
+    procedure HostNew_Worksheet_ViewEmpty_NewRunsNoPartTrigger()
+    // CLAIM: a Worksheet with a linked part, opened with OpenView, then New(), no host stored: New() runs OnNewRecord and OnAfterGetCurrRecord of the host and no trigger of the part.
     var
         P: TestPage "HNE Worksheet";
     begin
@@ -1811,12 +1944,15 @@ codeunit 85299 "HNE Tests"
         Observer.Observe('new', State());
         P.Close();
         Observer.Observe('close', State());
-        Observer.Finish();
+        Observer.Expect('open', '[p.O;N:;C:;N:;C:;p.N:/x=;p.C:/0;p.N:/x=;p.C:/0;p.N:/x=;p.C:/0;] hosts=0 lines=0');
+        Observer.Expect('new', '[N:;C:;] hosts=0 lines=0');
+        Observer.Expect('close', '[] hosts=0 lines=0');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure HostNew_Worksheet_ViewRow()
-    // CLAIM: a Worksheet with a linked part, opened with OpenView, then New(), a stored host without lines: measuring: the triggers of host and part, and the stored hosts.
+    procedure HostNew_Worksheet_ViewRow_NewRunsNoPartTrigger()
+    // CLAIM: a Worksheet with a linked part, opened with OpenView, then New(), a stored host without lines: New() runs OnNewRecord and OnAfterGetCurrRecord of the host and no trigger of the part.
     var
         P: TestPage "HNE Worksheet";
     begin
@@ -1827,12 +1963,15 @@ codeunit 85299 "HNE Tests"
         Observer.Observe('new', State());
         P.Close();
         Observer.Observe('close', State());
-        Observer.Finish();
+        Observer.Expect('open', '[p.O;C:H1;p.N:H1/x=;p.C:H1/0;p.N:H1/x=;p.C:H1/0;p.N:H1/x=;p.C:H1/0;] hosts=1 lines=0');
+        Observer.Expect('new', '[N:;C:;] hosts=1 lines=0');
+        Observer.Expect('close', '[] hosts=1 lines=0');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure HostNew_Worksheet_RunEmpty()
-    // CLAIM: a Worksheet with a linked part, opened by Page.Run, then New(), no host stored: measuring: the triggers of host and part, and the stored hosts.
+    procedure HostNew_Worksheet_RunEmpty_NewRunsNoPartTrigger()
+    // CLAIM: a Worksheet with a linked part, opened by Page.Run, then New(), no host stored: New() runs OnNewRecord and OnAfterGetCurrRecord of the host and no trigger of the part.
     var
         P: TestPage "HNE Worksheet";
     begin
@@ -1844,12 +1983,15 @@ codeunit 85299 "HNE Tests"
         Observer.Observe('new', State());
         P.Close();
         Observer.Observe('close', State());
-        Observer.Finish();
+        Observer.Expect('open', '[p.O;N:;C:;N:;C:;p.N:/x=;p.C:/0;p.N:/x=;p.C:/0;p.N:/x=;p.C:/0;] hosts=0 lines=0');
+        Observer.Expect('new', '[N:;C:;] hosts=0 lines=0');
+        Observer.Expect('close', '[] hosts=0 lines=0');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure HostNew_Worksheet_RunRow()
-    // CLAIM: a Worksheet with a linked part, opened by Page.Run, then New(), a stored host without lines: measuring: the triggers of host and part, and the stored hosts.
+    procedure HostNew_Worksheet_RunRow_NewRunsNoPartTrigger()
+    // CLAIM: a Worksheet with a linked part, opened by Page.Run, then New(), a stored host without lines: New() runs OnNewRecord and OnAfterGetCurrRecord of the host and no trigger of the part.
     var
         P: TestPage "HNE Worksheet";
     begin
@@ -1861,12 +2003,15 @@ codeunit 85299 "HNE Tests"
         Observer.Observe('new', State());
         P.Close();
         Observer.Observe('close', State());
-        Observer.Finish();
+        Observer.Expect('open', '[p.O;C:H1;p.N:H1/x=;p.C:H1/0;p.N:H1/x=;p.C:H1/0;p.N:H1/x=;p.C:H1/0;] hosts=1 lines=0');
+        Observer.Expect('new', '[N:;C:;] hosts=1 lines=0');
+        Observer.Expect('close', '[] hosts=1 lines=0');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure HostNew_DocConst_TypedNew()
-    // CLAIM: a Document whose part has a const link, opened with OpenNew, a key typed, then New(), no host stored: measuring: the triggers of host and part, and the stored hosts.
+    procedure HostNew_DocConst_TypedNew_NewRunsNoPartTrigger()
+    // CLAIM: a Document whose part has a const link, opened with OpenNew, a key typed, then New(), no host stored: New() runs OnNewRecord and OnAfterGetCurrRecord of the host and no trigger of the part, and stores the host typed before it.
     var
         P: TestPage "HNE DocConst";
     begin
@@ -1878,12 +2023,15 @@ codeunit 85299 "HNE Tests"
         Observer.Observe('new', State());
         P.Close();
         Observer.Observe('close', State());
-        Observer.Finish();
+        Observer.Expect('open', '[p.O;N:;C:;p.N:K1/x=;p.C:K1/0;p.N:K1/x=;p.C:K1/0;p.N:K1/x=;p.C:K1/0;] hosts=0 lines=0');
+        Observer.Expect('new', '[I:N1;N:;C:;] hosts=1 lines=0');
+        Observer.Expect('close', '[] hosts=1 lines=0');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure HostNew_DocConst_EditRow()
-    // CLAIM: a Document whose part has a const link, opened with OpenEdit, then New(), a stored host without lines: measuring: the triggers of host and part, and the stored hosts.
+    procedure HostNew_DocConst_EditRow_NewRunsNoPartTrigger()
+    // CLAIM: a Document whose part has a const link, opened with OpenEdit, then New(), a stored host without lines: New() runs OnNewRecord and OnAfterGetCurrRecord of the host and no trigger of the part.
     var
         P: TestPage "HNE DocConst";
     begin
@@ -1894,12 +2042,15 @@ codeunit 85299 "HNE Tests"
         Observer.Observe('new', State());
         P.Close();
         Observer.Observe('close', State());
-        Observer.Finish();
+        Observer.Expect('open', '[p.O;C:H1;p.N:K1/x=;p.C:K1/0;p.N:K1/x=;p.C:K1/0;p.N:K1/x=;p.C:K1/0;] hosts=1 lines=0');
+        Observer.Expect('new', '[N:;C:;] hosts=1 lines=0');
+        Observer.Expect('close', '[] hosts=1 lines=0');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure HostNew_DocConst_ViewEmpty()
-    // CLAIM: a Document whose part has a const link, opened with OpenView, then New(), no host stored: measuring: the triggers of host and part, and the stored hosts.
+    procedure HostNew_DocConst_ViewEmpty_NewRunsNoPartTrigger()
+    // CLAIM: a Document whose part has a const link, opened with OpenView, then New(), no host stored: New() runs OnNewRecord and OnAfterGetCurrRecord of the host and no trigger of the part.
     var
         P: TestPage "HNE DocConst";
     begin
@@ -1910,12 +2061,15 @@ codeunit 85299 "HNE Tests"
         Observer.Observe('new', State());
         P.Close();
         Observer.Observe('close', State());
-        Observer.Finish();
+        Observer.Expect('open', '[p.O;p.N:/x=;p.C:/0;] hosts=0 lines=0');
+        Observer.Expect('new', '[N:;C:;] hosts=0 lines=0');
+        Observer.Expect('close', '[] hosts=0 lines=0');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure HostNew_DocFilter_TypedNew()
-    // CLAIM: a Document whose part has a filter link, opened with OpenNew, a key typed, then New(), no host stored: measuring: the triggers of host and part, and the stored hosts.
+    procedure HostNew_DocFilter_TypedNew_NewRunsNoPartTrigger()
+    // CLAIM: a Document whose part has a filter link, opened with OpenNew, a key typed, then New(), no host stored: New() runs OnNewRecord and OnAfterGetCurrRecord of the host and no trigger of the part, and stores the host typed before it.
     var
         P: TestPage "HNE DocFilter";
     begin
@@ -1927,12 +2081,15 @@ codeunit 85299 "HNE Tests"
         Observer.Observe('new', State());
         P.Close();
         Observer.Observe('close', State());
-        Observer.Finish();
+        Observer.Expect('open', '[p.O;N:;C:;p.N:/x=;p.C:/0;p.N:/x=;p.C:/0;p.N:/x=;p.C:/0;] hosts=0 lines=0');
+        Observer.Expect('new', '[I:N1;N:;C:;] hosts=1 lines=0');
+        Observer.Expect('close', '[] hosts=1 lines=0');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure HostNew_DocFilter_EditRow()
-    // CLAIM: a Document whose part has a filter link, opened with OpenEdit, then New(), a stored host without lines: measuring: the triggers of host and part, and the stored hosts.
+    procedure HostNew_DocFilter_EditRow_NewRunsNoPartTrigger()
+    // CLAIM: a Document whose part has a filter link, opened with OpenEdit, then New(), a stored host without lines: New() runs OnNewRecord and OnAfterGetCurrRecord of the host and no trigger of the part.
     var
         P: TestPage "HNE DocFilter";
     begin
@@ -1943,12 +2100,15 @@ codeunit 85299 "HNE Tests"
         Observer.Observe('new', State());
         P.Close();
         Observer.Observe('close', State());
-        Observer.Finish();
+        Observer.Expect('open', '[p.O;C:H1;p.N:/x=;p.C:/0;p.N:/x=;p.C:/0;p.N:/x=;p.C:/0;] hosts=1 lines=0');
+        Observer.Expect('new', '[N:;C:;] hosts=1 lines=0');
+        Observer.Expect('close', '[] hosts=1 lines=0');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure HostNew_DocFilter_ViewEmpty()
-    // CLAIM: a Document whose part has a filter link, opened with OpenView, then New(), no host stored: measuring: the triggers of host and part, and the stored hosts.
+    procedure HostNew_DocFilter_ViewEmpty_NewRunsNoPartTrigger()
+    // CLAIM: a Document whose part has a filter link, opened with OpenView, then New(), no host stored: New() runs OnNewRecord and OnAfterGetCurrRecord of the host and no trigger of the part.
     var
         P: TestPage "HNE DocFilter";
     begin
@@ -1959,12 +2119,15 @@ codeunit 85299 "HNE Tests"
         Observer.Observe('new', State());
         P.Close();
         Observer.Observe('close', State());
-        Observer.Finish();
+        Observer.Expect('open', '[p.O;p.N:/x=;p.C:/0;] hosts=0 lines=0');
+        Observer.Expect('new', '[N:;C:;] hosts=0 lines=0');
+        Observer.Expect('close', '[] hosts=0 lines=0');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure HostNew_DocNoLink_TypedNew()
-    // CLAIM: a Document whose part has no link, opened with OpenNew, a key typed, then New(), no host stored: measuring: the triggers of host and part, and the stored hosts.
+    procedure HostNew_DocNoLink_TypedNew_NewRunsNoPartTrigger()
+    // CLAIM: a Document whose part has no link, opened with OpenNew, a key typed, then New(), no host stored: New() runs OnNewRecord and OnAfterGetCurrRecord of the host and no trigger of the part, and stores the host typed before it.
     var
         P: TestPage "HNE DocNoLink";
     begin
@@ -1976,12 +2139,15 @@ codeunit 85299 "HNE Tests"
         Observer.Observe('new', State());
         P.Close();
         Observer.Observe('close', State());
-        Observer.Finish();
+        Observer.Expect('open', '[p.O;N:;C:;p.N:/x=;p.C:/0;p.N:/x=;p.C:/0;p.N:/x=;p.C:/0;p.N:/x=;p.C:/0;p.N:/x=;p.C:/0;p.N:/x=;p.C:/0;] hosts=0 lines=0');
+        Observer.Expect('new', '[I:N1;N:;C:;] hosts=1 lines=0');
+        Observer.Expect('close', '[] hosts=1 lines=0');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure HostNew_DocNoLink_EditRow()
-    // CLAIM: a Document whose part has no link, opened with OpenEdit, then New(), a stored host without lines: measuring: the triggers of host and part, and the stored hosts.
+    procedure HostNew_DocNoLink_EditRow_NewRunsNoPartTrigger()
+    // CLAIM: a Document whose part has no link, opened with OpenEdit, then New(), a stored host without lines: New() runs OnNewRecord and OnAfterGetCurrRecord of the host and no trigger of the part.
     var
         P: TestPage "HNE DocNoLink";
     begin
@@ -1992,12 +2158,15 @@ codeunit 85299 "HNE Tests"
         Observer.Observe('new', State());
         P.Close();
         Observer.Observe('close', State());
-        Observer.Finish();
+        Observer.Expect('open', '[p.O;C:H1;p.N:/x=;p.C:/0;p.N:/x=;p.C:/0;p.N:/x=;p.C:/0;] hosts=1 lines=0');
+        Observer.Expect('new', '[N:;C:;] hosts=1 lines=0');
+        Observer.Expect('close', '[] hosts=1 lines=0');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure HostNew_DocNoLink_ViewEmpty()
-    // CLAIM: a Document whose part has no link, opened with OpenView, then New(), no host stored: measuring: the triggers of host and part, and the stored hosts.
+    procedure HostNew_DocNoLink_ViewEmpty_NewRunsNoPartTrigger()
+    // CLAIM: a Document whose part has no link, opened with OpenView, then New(), no host stored: New() runs OnNewRecord and OnAfterGetCurrRecord of the host and no trigger of the part.
     var
         P: TestPage "HNE DocNoLink";
     begin
@@ -2008,12 +2177,15 @@ codeunit 85299 "HNE Tests"
         Observer.Observe('new', State());
         P.Close();
         Observer.Observe('close', State());
-        Observer.Finish();
+        Observer.Expect('open', '[p.O;p.N:/x=;p.C:/0;] hosts=0 lines=0');
+        Observer.Expect('new', '[N:;C:;] hosts=0 lines=0');
+        Observer.Expect('close', '[] hosts=0 lines=0');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure HostNew_DocFactBox_TypedNew()
-    // CLAIM: a Document whose part is in the FactBoxes, opened with OpenNew, a key typed, then New(), no host stored: measuring: the triggers of host and part, and the stored hosts.
+    procedure HostNew_DocFactBox_TypedNew_NewRunsNoPartTrigger()
+    // CLAIM: a Document whose part is in the FactBoxes, opened with OpenNew, a key typed, then New(), no host stored: New() runs OnNewRecord and OnAfterGetCurrRecord of the host and no trigger of the part, and stores the host typed before it.
     var
         P: TestPage "HNE DocFactBox";
     begin
@@ -2025,12 +2197,15 @@ codeunit 85299 "HNE Tests"
         Observer.Observe('new', State());
         P.Close();
         Observer.Observe('close', State());
-        Observer.Finish();
+        Observer.Expect('open', '[p.O;N:;C:;p.N:/x=;p.C:/0;p.N:/x=;p.C:/0;] hosts=0 lines=0');
+        Observer.Expect('new', '[I:N1;N:;C:;] hosts=1 lines=0');
+        Observer.Expect('close', '[] hosts=1 lines=0');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure HostNew_DocFactBox_EditRow()
-    // CLAIM: a Document whose part is in the FactBoxes, opened with OpenEdit, then New(), a stored host without lines: measuring: the triggers of host and part, and the stored hosts.
+    procedure HostNew_DocFactBox_EditRow_NewRunsNoPartTrigger()
+    // CLAIM: a Document whose part is in the FactBoxes, opened with OpenEdit, then New(), a stored host without lines: New() runs OnNewRecord and OnAfterGetCurrRecord of the host and no trigger of the part.
     var
         P: TestPage "HNE DocFactBox";
     begin
@@ -2041,12 +2216,15 @@ codeunit 85299 "HNE Tests"
         Observer.Observe('new', State());
         P.Close();
         Observer.Observe('close', State());
-        Observer.Finish();
+        Observer.Expect('open', '[p.O;C:H1;p.N:H1/x=;p.C:H1/0;] hosts=1 lines=0');
+        Observer.Expect('new', '[N:;C:;] hosts=1 lines=0');
+        Observer.Expect('close', '[] hosts=1 lines=0');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure HostNew_DocFactBox_ViewEmpty()
-    // CLAIM: a Document whose part is in the FactBoxes, opened with OpenView, then New(), no host stored: measuring: the triggers of host and part, and the stored hosts.
+    procedure HostNew_DocFactBox_ViewEmpty_NewRunsNoPartTrigger()
+    // CLAIM: a Document whose part is in the FactBoxes, opened with OpenView, then New(), no host stored: New() runs OnNewRecord and OnAfterGetCurrRecord of the host and no trigger of the part.
     var
         P: TestPage "HNE DocFactBox";
     begin
@@ -2057,12 +2235,15 @@ codeunit 85299 "HNE Tests"
         Observer.Observe('new', State());
         P.Close();
         Observer.Observe('close', State());
-        Observer.Finish();
+        Observer.Expect('open', '[p.O;p.N:/x=;p.C:/0;] hosts=0 lines=0');
+        Observer.Expect('new', '[N:;C:;] hosts=0 lines=0');
+        Observer.Expect('close', '[] hosts=0 lines=0');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure HostNew_DocFindRec_TypedNew()
-    // CLAIM: a Document whose part page has OnFindRecord, opened with OpenNew, a key typed, then New(), no host stored: measuring: the triggers of host and part, and the stored hosts.
+    procedure HostNew_DocFindRec_TypedNew_NewRunsNoPartTrigger()
+    // CLAIM: a Document whose part page has OnFindRecord, opened with OpenNew, a key typed, then New(), no host stored: New() runs OnNewRecord and OnAfterGetCurrRecord of the host and no trigger of the part, and stores the host typed before it.
     var
         P: TestPage "HNE DocFindRec";
     begin
@@ -2074,12 +2255,15 @@ codeunit 85299 "HNE Tests"
         Observer.Observe('new', State());
         P.Close();
         Observer.Observe('close', State());
-        Observer.Finish();
+        Observer.Expect('open', '[p.O;N:;C:;p.F:=><=false;p.N:/x=;p.C:/0;p.N:/x=;p.C:/0;p.N:/x=;p.C:/0;p.F:=><=false;p.N:/x=;p.C:/0;p.N:/x=;p.C:/0;p.N:/x=;p.C:/0;] hosts=0 lines=0');
+        Observer.Expect('new', '[I:N1;N:;C:;] hosts=1 lines=0');
+        Observer.Expect('close', '[] hosts=1 lines=0');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure HostNew_DocFindRec_EditRow()
-    // CLAIM: a Document whose part page has OnFindRecord, opened with OpenEdit, then New(), a stored host without lines: measuring: the triggers of host and part, and the stored hosts.
+    procedure HostNew_DocFindRec_EditRow_NewRunsNoPartTrigger()
+    // CLAIM: a Document whose part page has OnFindRecord, opened with OpenEdit, then New(), a stored host without lines: New() runs OnNewRecord and OnAfterGetCurrRecord of the host and no trigger of the part.
     var
         P: TestPage "HNE DocFindRec";
     begin
@@ -2090,12 +2274,15 @@ codeunit 85299 "HNE Tests"
         Observer.Observe('new', State());
         P.Close();
         Observer.Observe('close', State());
-        Observer.Finish();
+        Observer.Expect('open', '[p.O;C:H1;p.F:=><=false;p.N:H1/x=;p.C:H1/0;p.N:H1/x=;p.C:H1/0;p.N:H1/x=;p.C:H1/0;] hosts=1 lines=0');
+        Observer.Expect('new', '[N:;C:;] hosts=1 lines=0');
+        Observer.Expect('close', '[] hosts=1 lines=0');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure HostNew_DocFindRec_ViewEmpty()
-    // CLAIM: a Document whose part page has OnFindRecord, opened with OpenView, then New(), no host stored: measuring: the triggers of host and part, and the stored hosts.
+    procedure HostNew_DocFindRec_ViewEmpty_NewRunsNoPartTrigger()
+    // CLAIM: a Document whose part page has OnFindRecord, opened with OpenView, then New(), no host stored: New() runs OnNewRecord and OnAfterGetCurrRecord of the host and no trigger of the part.
     var
         P: TestPage "HNE DocFindRec";
     begin
@@ -2106,12 +2293,15 @@ codeunit 85299 "HNE Tests"
         Observer.Observe('new', State());
         P.Close();
         Observer.Observe('close', State());
-        Observer.Finish();
+        Observer.Expect('open', '[p.O;p.N:/x=;p.C:/0;] hosts=0 lines=0');
+        Observer.Expect('new', '[N:;C:;] hosts=0 lines=0');
+        Observer.Expect('close', '[] hosts=0 lines=0');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure HostNew_DocPartExt_TypedNew()
-    // CLAIM: a Document whose part page has OnAfterGetCurrRecord in a page extension only, opened with OpenNew, a key typed, then New(), no host stored: measuring: the triggers of host and part, and the stored hosts.
+    procedure HostNew_DocPartExt_TypedNew_NewRunsNoPartTrigger()
+    // CLAIM: a Document whose part page has OnAfterGetCurrRecord in a page extension only, opened with OpenNew, a key typed, then New(), no host stored: New() runs OnNewRecord and OnAfterGetCurrRecord of the host and no trigger of the part, and stores the host typed before it.
     var
         P: TestPage "HNE DocPartExt";
     begin
@@ -2123,12 +2313,15 @@ codeunit 85299 "HNE Tests"
         Observer.Observe('new', State());
         P.Close();
         Observer.Observe('close', State());
-        Observer.Finish();
+        Observer.Expect('open', '[p.O;N:;C:;p.N:/x=;p.C:/0;p.N:/x=;p.C:/0;p.N:/x=;p.C:/0;p.N:/x=;p.C:/0;p.N:/x=;p.C:/0;p.N:/x=;p.C:/0;] hosts=0 lines=0');
+        Observer.Expect('new', '[I:N1;N:;C:;] hosts=1 lines=0');
+        Observer.Expect('close', '[] hosts=1 lines=0');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure HostNew_DocPartExt_EditRow()
-    // CLAIM: a Document whose part page has OnAfterGetCurrRecord in a page extension only, opened with OpenEdit, then New(), a stored host without lines: measuring: the triggers of host and part, and the stored hosts.
+    procedure HostNew_DocPartExt_EditRow_NewRunsNoPartTrigger()
+    // CLAIM: a Document whose part page has OnAfterGetCurrRecord in a page extension only, opened with OpenEdit, then New(), a stored host without lines: New() runs OnNewRecord and OnAfterGetCurrRecord of the host and no trigger of the part.
     var
         P: TestPage "HNE DocPartExt";
     begin
@@ -2139,12 +2332,15 @@ codeunit 85299 "HNE Tests"
         Observer.Observe('new', State());
         P.Close();
         Observer.Observe('close', State());
-        Observer.Finish();
+        Observer.Expect('open', '[p.O;C:H1;p.N:H1/x=;p.C:H1/0;p.N:H1/x=;p.C:H1/0;p.N:H1/x=;p.C:H1/0;] hosts=1 lines=0');
+        Observer.Expect('new', '[N:;C:;] hosts=1 lines=0');
+        Observer.Expect('close', '[] hosts=1 lines=0');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure HostNew_DocPartExt_ViewEmpty()
-    // CLAIM: a Document whose part page has OnAfterGetCurrRecord in a page extension only, opened with OpenView, then New(), no host stored: measuring: the triggers of host and part, and the stored hosts.
+    procedure HostNew_DocPartExt_ViewEmpty_NewRunsNoPartTrigger()
+    // CLAIM: a Document whose part page has OnAfterGetCurrRecord in a page extension only, opened with OpenView, then New(), no host stored: New() runs OnNewRecord and OnAfterGetCurrRecord of the host and no trigger of the part.
     var
         P: TestPage "HNE DocPartExt";
     begin
@@ -2155,12 +2351,15 @@ codeunit 85299 "HNE Tests"
         Observer.Observe('new', State());
         P.Close();
         Observer.Observe('close', State());
-        Observer.Finish();
+        Observer.Expect('open', '[p.O;p.N:/x=;p.C:/0;] hosts=0 lines=0');
+        Observer.Expect('new', '[N:;C:;] hosts=0 lines=0');
+        Observer.Expect('close', '[] hosts=0 lines=0');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure HostNew_DocPartSub_TypedNew()
-    // CLAIM: a Document whose part page has subscribers beside its triggers, opened with OpenNew, a key typed, then New(), no host stored: measuring: the triggers of host and part, and the stored hosts.
+    procedure HostNew_DocPartSub_TypedNew_NewRunsNoPartTrigger()
+    // CLAIM: a Document whose part page has subscribers beside its triggers, opened with OpenNew, a key typed, then New(), no host stored: New() runs OnNewRecord and OnAfterGetCurrRecord of the host and no trigger of the part, and stores the host typed before it.
     var
         P: TestPage "HNE DocPartSub";
     begin
@@ -2172,12 +2371,15 @@ codeunit 85299 "HNE Tests"
         Observer.Observe('new', State());
         P.Close();
         Observer.Observe('close', State());
-        Observer.Finish();
+        Observer.Expect('open', '[p.O;N:;C:;p.N:/x=;s.N:/x=;p.C:/0;s.C:/0;p.N:/x=;s.N:/x=;p.C:/0;s.C:/0;p.N:/x=;s.N:/x=;p.C:/0;s.C:/0;p.N:/x=;s.N:/x=;p.C:/0;s.C:/0;p.N:/x=;s.N:/x=;p.C:/0;s.C:/0;p.N:/x=;s.N:/x=;p.C:/0;s.C:/0;] hosts=0 lines=0');
+        Observer.Expect('new', '[I:N1;N:;C:;] hosts=1 lines=0');
+        Observer.Expect('close', '[] hosts=1 lines=0');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure HostNew_DocPartSub_EditRow()
-    // CLAIM: a Document whose part page has subscribers beside its triggers, opened with OpenEdit, then New(), a stored host without lines: measuring: the triggers of host and part, and the stored hosts.
+    procedure HostNew_DocPartSub_EditRow_NewRunsNoPartTrigger()
+    // CLAIM: a Document whose part page has subscribers beside its triggers, opened with OpenEdit, then New(), a stored host without lines: New() runs OnNewRecord and OnAfterGetCurrRecord of the host and no trigger of the part.
     var
         P: TestPage "HNE DocPartSub";
     begin
@@ -2188,12 +2390,15 @@ codeunit 85299 "HNE Tests"
         Observer.Observe('new', State());
         P.Close();
         Observer.Observe('close', State());
-        Observer.Finish();
+        Observer.Expect('open', '[p.O;C:H1;p.N:H1/x=;s.N:H1/x=;p.C:H1/0;s.C:H1/0;p.N:H1/x=;s.N:H1/x=;p.C:H1/0;s.C:H1/0;p.N:H1/x=;s.N:H1/x=;p.C:H1/0;s.C:H1/0;] hosts=1 lines=0');
+        Observer.Expect('new', '[N:;C:;] hosts=1 lines=0');
+        Observer.Expect('close', '[] hosts=1 lines=0');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure HostNew_DocPartSub_ViewEmpty()
-    // CLAIM: a Document whose part page has subscribers beside its triggers, opened with OpenView, then New(), no host stored: measuring: the triggers of host and part, and the stored hosts.
+    procedure HostNew_DocPartSub_ViewEmpty_NewRunsNoPartTrigger()
+    // CLAIM: a Document whose part page has subscribers beside its triggers, opened with OpenView, then New(), no host stored: New() runs OnNewRecord and OnAfterGetCurrRecord of the host and no trigger of the part.
     var
         P: TestPage "HNE DocPartSub";
     begin
@@ -2204,12 +2409,15 @@ codeunit 85299 "HNE Tests"
         Observer.Observe('new', State());
         P.Close();
         Observer.Observe('close', State());
-        Observer.Finish();
+        Observer.Expect('open', '[p.O;p.N:/x=;s.N:/x=;p.C:/0;s.C:/0;] hosts=0 lines=0');
+        Observer.Expect('new', '[N:;C:;] hosts=0 lines=0');
+        Observer.Expect('close', '[] hosts=0 lines=0');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure HostNew_DocPartSub_ViewRow()
-    // CLAIM: a Document whose part page has subscribers beside its triggers, opened with OpenView, then New(), a stored host without lines: measuring: the triggers of host and part, and the stored hosts.
+    procedure HostNew_DocPartSub_ViewRow_NewRunsNoPartTrigger()
+    // CLAIM: a Document whose part page has subscribers beside its triggers, opened with OpenView, then New(), a stored host without lines: New() runs OnNewRecord and OnAfterGetCurrRecord of the host and no trigger of the part.
     var
         P: TestPage "HNE DocPartSub";
     begin
@@ -2220,12 +2428,15 @@ codeunit 85299 "HNE Tests"
         Observer.Observe('new', State());
         P.Close();
         Observer.Observe('close', State());
-        Observer.Finish();
+        Observer.Expect('open', '[p.O;C:H1;p.N:H1/x=;s.N:H1/x=;p.C:H1/0;s.C:H1/0;] hosts=1 lines=0');
+        Observer.Expect('new', '[N:;C:;] hosts=1 lines=0');
+        Observer.Expect('close', '[] hosts=1 lines=0');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure HostNew_DocPartSub_RunRow()
-    // CLAIM: a Document whose part page has subscribers beside its triggers, opened by Page.Run, then New(), a stored host without lines: measuring: the triggers of host and part, and the stored hosts.
+    procedure HostNew_DocPartSub_RunRow_NewRunsNoPartTrigger()
+    // CLAIM: a Document whose part page has subscribers beside its triggers, opened by Page.Run, then New(), a stored host without lines: New() runs OnNewRecord and OnAfterGetCurrRecord of the host and no trigger of the part.
     var
         P: TestPage "HNE DocPartSub";
     begin
@@ -2237,12 +2448,15 @@ codeunit 85299 "HNE Tests"
         Observer.Observe('new', State());
         P.Close();
         Observer.Observe('close', State());
-        Observer.Finish();
+        Observer.Expect('open', '[p.O;C:H1;p.N:H1/x=;s.N:H1/x=;p.C:H1/0;s.C:H1/0;p.N:H1/x=;s.N:H1/x=;p.C:H1/0;s.C:H1/0;p.N:H1/x=;s.N:H1/x=;p.C:H1/0;s.C:H1/0;] hosts=1 lines=0');
+        Observer.Expect('new', '[N:;C:;] hosts=1 lines=0');
+        Observer.Expect('close', '[] hosts=1 lines=0');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure HostNew_DocPartSubOnly_TypedNew()
-    // CLAIM: a Document whose part page has a subscriber to OnAfterGetCurrRecord and no such trigger, opened with OpenNew, a key typed, then New(), no host stored: measuring: the triggers of host and part, and the stored hosts.
+    procedure HostNew_DocPartSubOnly_TypedNew_NewRunsNoPartTrigger()
+    // CLAIM: a Document whose part page has a subscriber to OnAfterGetCurrRecord and no such trigger, opened with OpenNew, a key typed, then New(), no host stored: New() runs OnNewRecord and OnAfterGetCurrRecord of the host and no trigger of the part, and stores the host typed before it.
     var
         P: TestPage "HNE DocPartSubOnly";
     begin
@@ -2254,12 +2468,15 @@ codeunit 85299 "HNE Tests"
         Observer.Observe('new', State());
         P.Close();
         Observer.Observe('close', State());
-        Observer.Finish();
+        Observer.Expect('open', '[p.O;N:;C:;p.N:/x=;s.N:/x=;s.C:/0;p.N:/x=;s.N:/x=;s.C:/0;p.N:/x=;s.N:/x=;s.C:/0;p.N:/x=;s.N:/x=;s.C:/0;p.N:/x=;s.N:/x=;s.C:/0;p.N:/x=;s.N:/x=;s.C:/0;] hosts=0 lines=0');
+        Observer.Expect('new', '[I:N1;N:;C:;] hosts=1 lines=0');
+        Observer.Expect('close', '[] hosts=1 lines=0');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure HostNew_DocPartSubOnly_EditRow()
-    // CLAIM: a Document whose part page has a subscriber to OnAfterGetCurrRecord and no such trigger, opened with OpenEdit, then New(), a stored host without lines: measuring: the triggers of host and part, and the stored hosts.
+    procedure HostNew_DocPartSubOnly_EditRow_NewRunsNoPartTrigger()
+    // CLAIM: a Document whose part page has a subscriber to OnAfterGetCurrRecord and no such trigger, opened with OpenEdit, then New(), a stored host without lines: New() runs OnNewRecord and OnAfterGetCurrRecord of the host and no trigger of the part.
     var
         P: TestPage "HNE DocPartSubOnly";
     begin
@@ -2270,12 +2487,15 @@ codeunit 85299 "HNE Tests"
         Observer.Observe('new', State());
         P.Close();
         Observer.Observe('close', State());
-        Observer.Finish();
+        Observer.Expect('open', '[p.O;C:H1;p.N:H1/x=;s.N:H1/x=;s.C:H1/0;p.N:H1/x=;s.N:H1/x=;s.C:H1/0;p.N:H1/x=;s.N:H1/x=;s.C:H1/0;] hosts=1 lines=0');
+        Observer.Expect('new', '[N:;C:;] hosts=1 lines=0');
+        Observer.Expect('close', '[] hosts=1 lines=0');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure HostNew_DocPartSubOnly_ViewEmpty()
-    // CLAIM: a Document whose part page has a subscriber to OnAfterGetCurrRecord and no such trigger, opened with OpenView, then New(), no host stored: measuring: the triggers of host and part, and the stored hosts.
+    procedure HostNew_DocPartSubOnly_ViewEmpty_NewRunsNoPartTrigger()
+    // CLAIM: a Document whose part page has a subscriber to OnAfterGetCurrRecord and no such trigger, opened with OpenView, then New(), no host stored: New() runs OnNewRecord and OnAfterGetCurrRecord of the host and no trigger of the part.
     var
         P: TestPage "HNE DocPartSubOnly";
     begin
@@ -2286,12 +2506,15 @@ codeunit 85299 "HNE Tests"
         Observer.Observe('new', State());
         P.Close();
         Observer.Observe('close', State());
-        Observer.Finish();
+        Observer.Expect('open', '[p.O;p.N:/x=;s.N:/x=;s.C:/0;] hosts=0 lines=0');
+        Observer.Expect('new', '[N:;C:;] hosts=0 lines=0');
+        Observer.Expect('close', '[] hosts=0 lines=0');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure HostNew_DocPartSubOnly_ViewRow()
-    // CLAIM: a Document whose part page has a subscriber to OnAfterGetCurrRecord and no such trigger, opened with OpenView, then New(), a stored host without lines: measuring: the triggers of host and part, and the stored hosts.
+    procedure HostNew_DocPartSubOnly_ViewRow_NewRunsNoPartTrigger()
+    // CLAIM: a Document whose part page has a subscriber to OnAfterGetCurrRecord and no such trigger, opened with OpenView, then New(), a stored host without lines: New() runs OnNewRecord and OnAfterGetCurrRecord of the host and no trigger of the part.
     var
         P: TestPage "HNE DocPartSubOnly";
     begin
@@ -2302,12 +2525,15 @@ codeunit 85299 "HNE Tests"
         Observer.Observe('new', State());
         P.Close();
         Observer.Observe('close', State());
-        Observer.Finish();
+        Observer.Expect('open', '[p.O;C:H1;p.N:H1/x=;s.N:H1/x=;s.C:H1/0;] hosts=1 lines=0');
+        Observer.Expect('new', '[N:;C:;] hosts=1 lines=0');
+        Observer.Expect('close', '[] hosts=1 lines=0');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure HostNew_DocPartSubOnly_RunRow()
-    // CLAIM: a Document whose part page has a subscriber to OnAfterGetCurrRecord and no such trigger, opened by Page.Run, then New(), a stored host without lines: measuring: the triggers of host and part, and the stored hosts.
+    procedure HostNew_DocPartSubOnly_RunRow_NewRunsNoPartTrigger()
+    // CLAIM: a Document whose part page has a subscriber to OnAfterGetCurrRecord and no such trigger, opened by Page.Run, then New(), a stored host without lines: New() runs OnNewRecord and OnAfterGetCurrRecord of the host and no trigger of the part.
     var
         P: TestPage "HNE DocPartSubOnly";
     begin
@@ -2319,12 +2545,15 @@ codeunit 85299 "HNE Tests"
         Observer.Observe('new', State());
         P.Close();
         Observer.Observe('close', State());
-        Observer.Finish();
+        Observer.Expect('open', '[p.O;C:H1;p.N:H1/x=;s.N:H1/x=;s.C:H1/0;p.N:H1/x=;s.N:H1/x=;s.C:H1/0;p.N:H1/x=;s.N:H1/x=;s.C:H1/0;] hosts=1 lines=0');
+        Observer.Expect('new', '[N:;C:;] hosts=1 lines=0');
+        Observer.Expect('close', '[] hosts=1 lines=0');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure HostNew_DocTabSub_TypedNew()
-    // CLAIM: a Document whose part has a source table with subscribers, opened with OpenNew, a key typed, then New(), no host stored: measuring: the triggers of host and part, and the stored hosts.
+    procedure HostNew_DocTabSub_TypedNew_NewRunsNoPartTrigger()
+    // CLAIM: a Document whose part has a source table with subscribers, opened with OpenNew, a key typed, then New(), no host stored: New() runs OnNewRecord and OnAfterGetCurrRecord of the host and no trigger of the part, and stores the host typed before it.
     var
         P: TestPage "HNE DocTabSub";
     begin
@@ -2336,12 +2565,15 @@ codeunit 85299 "HNE Tests"
         Observer.Observe('new', State());
         P.Close();
         Observer.Observe('close', State());
-        Observer.Finish();
+        Observer.Expect('open', '[p.O;N:;C:;p.N:/x=;p.C:/0;p.N:/x=;p.C:/0;p.N:/x=;p.C:/0;p.N:/x=;p.C:/0;p.N:/x=;p.C:/0;p.N:/x=;p.C:/0;] hosts=0 lines=0');
+        Observer.Expect('new', '[I:N1;N:;C:;] hosts=1 lines=0');
+        Observer.Expect('close', '[] hosts=1 lines=0');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure HostNew_DocTabSub_EditRow()
-    // CLAIM: a Document whose part has a source table with subscribers, opened with OpenEdit, then New(), a stored host without lines: measuring: the triggers of host and part, and the stored hosts.
+    procedure HostNew_DocTabSub_EditRow_NewRunsNoPartTrigger()
+    // CLAIM: a Document whose part has a source table with subscribers, opened with OpenEdit, then New(), a stored host without lines: New() runs OnNewRecord and OnAfterGetCurrRecord of the host and no trigger of the part.
     var
         P: TestPage "HNE DocTabSub";
     begin
@@ -2352,12 +2584,15 @@ codeunit 85299 "HNE Tests"
         Observer.Observe('new', State());
         P.Close();
         Observer.Observe('close', State());
-        Observer.Finish();
+        Observer.Expect('open', '[p.O;C:H1;p.N:H1/x=;p.C:H1/0;p.N:H1/x=;p.C:H1/0;p.N:H1/x=;p.C:H1/0;] hosts=1 lines=0');
+        Observer.Expect('new', '[N:;C:;] hosts=1 lines=0');
+        Observer.Expect('close', '[] hosts=1 lines=0');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure HostNew_DocTabSub_ViewEmpty()
-    // CLAIM: a Document whose part has a source table with subscribers, opened with OpenView, then New(), no host stored: measuring: the triggers of host and part, and the stored hosts.
+    procedure HostNew_DocTabSub_ViewEmpty_NewRunsNoPartTrigger()
+    // CLAIM: a Document whose part has a source table with subscribers, opened with OpenView, then New(), no host stored: New() runs OnNewRecord and OnAfterGetCurrRecord of the host and no trigger of the part.
     var
         P: TestPage "HNE DocTabSub";
     begin
@@ -2368,12 +2603,15 @@ codeunit 85299 "HNE Tests"
         Observer.Observe('new', State());
         P.Close();
         Observer.Observe('close', State());
-        Observer.Finish();
+        Observer.Expect('open', '[p.O;p.N:/x=;p.C:/0;] hosts=0 lines=0');
+        Observer.Expect('new', '[N:;C:;] hosts=0 lines=0');
+        Observer.Expect('close', '[] hosts=0 lines=0');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure HostNew_DocTabSub_ViewRow()
-    // CLAIM: a Document whose part has a source table with subscribers, opened with OpenView, then New(), a stored host without lines: measuring: the triggers of host and part, and the stored hosts.
+    procedure HostNew_DocTabSub_ViewRow_NewRunsNoPartTrigger()
+    // CLAIM: a Document whose part has a source table with subscribers, opened with OpenView, then New(), a stored host without lines: New() runs OnNewRecord and OnAfterGetCurrRecord of the host and no trigger of the part.
     var
         P: TestPage "HNE DocTabSub";
     begin
@@ -2384,12 +2622,15 @@ codeunit 85299 "HNE Tests"
         Observer.Observe('new', State());
         P.Close();
         Observer.Observe('close', State());
-        Observer.Finish();
+        Observer.Expect('open', '[p.O;C:H1;p.N:H1/x=;p.C:H1/0;] hosts=1 lines=0');
+        Observer.Expect('new', '[N:;C:;] hosts=1 lines=0');
+        Observer.Expect('close', '[] hosts=1 lines=0');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure HostNew_DocTabSub_RunRow()
-    // CLAIM: a Document whose part has a source table with subscribers, opened by Page.Run, then New(), a stored host without lines: measuring: the triggers of host and part, and the stored hosts.
+    procedure HostNew_DocTabSub_RunRow_NewRunsNoPartTrigger()
+    // CLAIM: a Document whose part has a source table with subscribers, opened by Page.Run, then New(), a stored host without lines: New() runs OnNewRecord and OnAfterGetCurrRecord of the host and no trigger of the part.
     var
         P: TestPage "HNE DocTabSub";
     begin
@@ -2401,12 +2642,15 @@ codeunit 85299 "HNE Tests"
         Observer.Observe('new', State());
         P.Close();
         Observer.Observe('close', State());
-        Observer.Finish();
+        Observer.Expect('open', '[p.O;C:H1;p.N:H1/x=;p.C:H1/0;p.N:H1/x=;p.C:H1/0;p.N:H1/x=;p.C:H1/0;] hosts=1 lines=0');
+        Observer.Expect('new', '[N:;C:;] hosts=1 lines=0');
+        Observer.Expect('close', '[] hosts=1 lines=0');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure HostNew_DocHostSub_TypedNew()
-    // CLAIM: a Document whose own page events have subscribers, opened with OpenNew, a key typed, then New(), no host stored: measuring: the triggers of host and part, and the stored hosts.
+    procedure HostNew_DocHostSub_TypedNew_NewRunsNoPartTrigger()
+    // CLAIM: a Document whose own page events have subscribers, opened with OpenNew, a key typed, then New(), no host stored: New() runs OnNewRecord and OnAfterGetCurrRecord of the host and no trigger of the part, and stores the host typed before it.
     var
         P: TestPage "HNE DocHostSub";
     begin
@@ -2418,12 +2662,15 @@ codeunit 85299 "HNE Tests"
         Observer.Observe('new', State());
         P.Close();
         Observer.Observe('close', State());
-        Observer.Finish();
+        Observer.Expect('open', '[p.O;N:;h.N:;C:;h.C:;p.N:/x=;p.C:/0;p.N:/x=;p.C:/0;p.N:/x=;p.C:/0;p.N:/x=;p.C:/0;p.N:/x=;p.C:/0;p.N:/x=;p.C:/0;] hosts=0 lines=0');
+        Observer.Expect('new', '[I:N1;N:;h.N:;C:;h.C:;] hosts=1 lines=0');
+        Observer.Expect('close', '[] hosts=1 lines=0');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure HostNew_DocHostSub_EditRow()
-    // CLAIM: a Document whose own page events have subscribers, opened with OpenEdit, then New(), a stored host without lines: measuring: the triggers of host and part, and the stored hosts.
+    procedure HostNew_DocHostSub_EditRow_NewRunsNoPartTrigger()
+    // CLAIM: a Document whose own page events have subscribers, opened with OpenEdit, then New(), a stored host without lines: New() runs OnNewRecord and OnAfterGetCurrRecord of the host and no trigger of the part.
     var
         P: TestPage "HNE DocHostSub";
     begin
@@ -2434,12 +2681,15 @@ codeunit 85299 "HNE Tests"
         Observer.Observe('new', State());
         P.Close();
         Observer.Observe('close', State());
-        Observer.Finish();
+        Observer.Expect('open', '[p.O;C:H1;h.C:H1;p.N:H1/x=;p.C:H1/0;p.N:H1/x=;p.C:H1/0;p.N:H1/x=;p.C:H1/0;] hosts=1 lines=0');
+        Observer.Expect('new', '[N:;h.N:;C:;h.C:;] hosts=1 lines=0');
+        Observer.Expect('close', '[] hosts=1 lines=0');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure HostNew_DocHostSub_ViewEmpty()
-    // CLAIM: a Document whose own page events have subscribers, opened with OpenView, then New(), no host stored: measuring: the triggers of host and part, and the stored hosts.
+    procedure HostNew_DocHostSub_ViewEmpty_NewRunsNoPartTrigger()
+    // CLAIM: a Document whose own page events have subscribers, opened with OpenView, then New(), no host stored: New() runs OnNewRecord and OnAfterGetCurrRecord of the host and no trigger of the part.
     var
         P: TestPage "HNE DocHostSub";
     begin
@@ -2450,12 +2700,15 @@ codeunit 85299 "HNE Tests"
         Observer.Observe('new', State());
         P.Close();
         Observer.Observe('close', State());
-        Observer.Finish();
+        Observer.Expect('open', '[p.O;p.N:/x=;p.C:/0;] hosts=0 lines=0');
+        Observer.Expect('new', '[N:;h.N:;C:;h.C:;] hosts=0 lines=0');
+        Observer.Expect('close', '[] hosts=0 lines=0');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure HostNew_DocHostSub_ViewRow()
-    // CLAIM: a Document whose own page events have subscribers, opened with OpenView, then New(), a stored host without lines: measuring: the triggers of host and part, and the stored hosts.
+    procedure HostNew_DocHostSub_ViewRow_NewRunsNoPartTrigger()
+    // CLAIM: a Document whose own page events have subscribers, opened with OpenView, then New(), a stored host without lines: New() runs OnNewRecord and OnAfterGetCurrRecord of the host and no trigger of the part.
     var
         P: TestPage "HNE DocHostSub";
     begin
@@ -2466,12 +2719,15 @@ codeunit 85299 "HNE Tests"
         Observer.Observe('new', State());
         P.Close();
         Observer.Observe('close', State());
-        Observer.Finish();
+        Observer.Expect('open', '[p.O;C:H1;h.C:H1;p.N:H1/x=;p.C:H1/0;] hosts=1 lines=0');
+        Observer.Expect('new', '[N:;h.N:;C:;h.C:;] hosts=1 lines=0');
+        Observer.Expect('close', '[] hosts=1 lines=0');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure HostNew_DocHostSub_RunRow()
-    // CLAIM: a Document whose own page events have subscribers, opened by Page.Run, then New(), a stored host without lines: measuring: the triggers of host and part, and the stored hosts.
+    procedure HostNew_DocHostSub_RunRow_NewRunsNoPartTrigger()
+    // CLAIM: a Document whose own page events have subscribers, opened by Page.Run, then New(), a stored host without lines: New() runs OnNewRecord and OnAfterGetCurrRecord of the host and no trigger of the part.
     var
         P: TestPage "HNE DocHostSub";
     begin
@@ -2483,34 +2739,43 @@ codeunit 85299 "HNE Tests"
         Observer.Observe('new', State());
         P.Close();
         Observer.Observe('close', State());
-        Observer.Finish();
+        Observer.Expect('open', '[p.O;C:H1;h.C:H1;p.N:H1/x=;p.C:H1/0;p.N:H1/x=;p.C:H1/0;p.N:H1/x=;p.C:H1/0;] hosts=1 lines=0');
+        Observer.Expect('new', '[N:;h.N:;C:;h.C:;] hosts=1 lines=0');
+        Observer.Expect('close', '[] hosts=1 lines=0');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('DocumentHandler')]
-    procedure HostNew_Document_ModalEmpty()
-    // CLAIM: a Document with a linked part, opened by Page.RunModal, New() in the handler, no host stored: measuring: the triggers of host and part, and the stored hosts.
+    procedure HostNew_Document_ModalEmpty_NewRunsNoPartTrigger()
+    // CLAIM: a Document with a linked part, opened by Page.RunModal, New() in the handler, no host stored: New() runs OnNewRecord and OnAfterGetCurrRecord of the host and no trigger of the part.
     begin
         Initialize(false, 0);
         Page.RunModal(Page::"HNE Document");
         Observer.Observe('close', State());
-        Observer.Finish();
+        Observer.Expect('open', '[p.O;N:;C:;p.N:/x=;p.C:/0;p.N:/x=;p.C:/0;p.N:/x=;p.C:/0;] hosts=0 lines=0');
+        Observer.Expect('new', '[N:;C:;] hosts=0 lines=0');
+        Observer.Expect('close', '[] hosts=0 lines=0');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('DocumentHandler')]
-    procedure HostNew_Document_ModalRow()
-    // CLAIM: a Document with a linked part, opened by Page.RunModal, New() in the handler, a stored host without lines: measuring: the triggers of host and part, and the stored hosts.
+    procedure HostNew_Document_ModalRow_NewRunsNoPartTrigger()
+    // CLAIM: a Document with a linked part, opened by Page.RunModal, New() in the handler, a stored host without lines: New() runs OnNewRecord and OnAfterGetCurrRecord of the host and no trigger of the part.
     begin
         Initialize(true, 0);
         Page.RunModal(Page::"HNE Document");
         Observer.Observe('close', State());
-        Observer.Finish();
+        Observer.Expect('open', '[p.O;C:H1;p.N:H1/x=;p.C:H1/0;p.N:H1/x=;p.C:H1/0;p.N:H1/x=;p.C:H1/0;] hosts=1 lines=0');
+        Observer.Expect('new', '[N:;C:;] hosts=1 lines=0');
+        Observer.Expect('close', '[] hosts=1 lines=0');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure HostNew_Document_EditLines()
-    // CLAIM: a Document with a linked part, opened with OpenEdit, then New(), a stored host with two lines: measuring: the triggers of host and part, and the stored hosts.
+    procedure HostNew_Document_EditLines_NewRunsNoPartTrigger()
+    // CLAIM: a Document with a linked part, opened with OpenEdit, then New(), a stored host with two lines: New() runs OnNewRecord and OnAfterGetCurrRecord of the host and no trigger of the part.
     var
         P: TestPage "HNE Document";
     begin
@@ -2521,12 +2786,15 @@ codeunit 85299 "HNE Tests"
         Observer.Observe('new', State());
         P.Close();
         Observer.Observe('close', State());
-        Observer.Finish();
+        Observer.Expect('open', '[p.O;C:H1;p.R:H1/10000;p.R:H1/20000;p.R:H1/10000;p.R:H1/10000;p.C:H1/10000;] hosts=1 lines=2');
+        Observer.Expect('new', '[N:;C:;] hosts=1 lines=2');
+        Observer.Expect('close', '[] hosts=1 lines=2');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure HostNew_Document_ViewLines()
-    // CLAIM: a Document with a linked part, opened with OpenView, then New(), a stored host with two lines: measuring: the triggers of host and part, and the stored hosts.
+    procedure HostNew_Document_ViewLines_NewRunsNoPartTrigger()
+    // CLAIM: a Document with a linked part, opened with OpenView, then New(), a stored host with two lines: New() runs OnNewRecord and OnAfterGetCurrRecord of the host and no trigger of the part.
     var
         P: TestPage "HNE Document";
     begin
@@ -2537,12 +2805,15 @@ codeunit 85299 "HNE Tests"
         Observer.Observe('new', State());
         P.Close();
         Observer.Observe('close', State());
-        Observer.Finish();
+        Observer.Expect('open', '[p.O;C:H1;p.R:H1/10000;p.R:H1/20000;p.R:H1/10000;p.R:H1/10000;p.C:H1/10000;] hosts=1 lines=2');
+        Observer.Expect('new', '[N:;C:;] hosts=1 lines=2');
+        Observer.Expect('close', '[] hosts=1 lines=2');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure HostNew_Document_RunLines()
-    // CLAIM: a Document with a linked part, opened by Page.Run, then New(), a stored host with two lines: measuring: the triggers of host and part, and the stored hosts.
+    procedure HostNew_Document_RunLines_NewRunsNoPartTrigger()
+    // CLAIM: a Document with a linked part, opened by Page.Run, then New(), a stored host with two lines: New() runs OnNewRecord and OnAfterGetCurrRecord of the host and no trigger of the part.
     var
         P: TestPage "HNE Document";
     begin
@@ -2554,12 +2825,15 @@ codeunit 85299 "HNE Tests"
         Observer.Observe('new', State());
         P.Close();
         Observer.Observe('close', State());
-        Observer.Finish();
+        Observer.Expect('open', '[p.O;C:H1;p.R:H1/10000;p.R:H1/20000;p.R:H1/10000;p.R:H1/10000;p.C:H1/10000;] hosts=1 lines=2');
+        Observer.Expect('new', '[N:;C:;] hosts=1 lines=2');
+        Observer.Expect('close', '[] hosts=1 lines=2');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure HostNew_Document_OpenNewNew_Key()
-    // CLAIM: a Document with a linked part, opened with OpenNew, then New(), no host stored, a key typed after New(): measuring: the triggers of host and part, and the stored hosts.
+    procedure HostNew_Document_OpenNewNew_Key_KeyRunsPart6Times()
+    // CLAIM: a Document with a linked part, opened with OpenNew, then New(), no host stored, a key typed after New(): New() runs no trigger of the part; the typed key runs OnNewRecord and OnAfterGetCurrRecord of the part 6 times each.
     var
         P: TestPage "HNE Document";
     begin
@@ -2572,12 +2846,16 @@ codeunit 85299 "HNE Tests"
         Observer.Observe('key', State());
         P.Close();
         Observer.Observe('close', State());
-        Observer.Finish();
+        Observer.Expect('open', '[p.O;N:;C:;p.N:/x=;p.C:/0;p.N:/x=;p.C:/0;p.N:/x=;p.C:/0;] hosts=0 lines=0');
+        Observer.Expect('new', '[N:;C:;] hosts=0 lines=0');
+        Observer.Expect('key', '[p.N:/x=;p.C:/0;p.N:/x=;p.C:/0;p.N:/x=;p.C:/0;p.N:/x=;p.C:/0;p.N:/x=;p.C:/0;p.N:/x=;p.C:/0;] hosts=0 lines=0');
+        Observer.Expect('close', '[I:N2;] hosts=1 lines=0');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure HostNew_Document_TypedNew_Key()
-    // CLAIM: a Document with a linked part, opened with OpenNew, a key typed, then New(), no host stored, a key typed after New(): measuring: the triggers of host and part, and the stored hosts.
+    procedure HostNew_Document_TypedNew_Key_KeyRunsPart6Times()
+    // CLAIM: a Document with a linked part, opened with OpenNew, a key typed, then New(), no host stored, a key typed after New(): New() runs no trigger of the part; the typed key runs OnNewRecord and OnAfterGetCurrRecord of the part 6 times each.
     var
         P: TestPage "HNE Document";
     begin
@@ -2591,12 +2869,16 @@ codeunit 85299 "HNE Tests"
         Observer.Observe('key', State());
         P.Close();
         Observer.Observe('close', State());
-        Observer.Finish();
+        Observer.Expect('open', '[p.O;N:;C:;p.N:/x=;p.C:/0;p.N:/x=;p.C:/0;p.N:/x=;p.C:/0;p.N:/x=;p.C:/0;p.N:/x=;p.C:/0;p.N:/x=;p.C:/0;] hosts=0 lines=0');
+        Observer.Expect('new', '[I:N1;N:;C:;] hosts=1 lines=0');
+        Observer.Expect('key', '[p.N:/x=;p.C:/0;p.N:/x=;p.C:/0;p.N:/x=;p.C:/0;p.N:/x=;p.C:/0;p.N:/x=;p.C:/0;p.N:/x=;p.C:/0;] hosts=1 lines=0');
+        Observer.Expect('close', '[I:N2;] hosts=2 lines=0');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure HostNew_Document_EditRow_Key()
-    // CLAIM: a Document with a linked part, opened with OpenEdit, then New(), a stored host without lines, a key typed after New(): measuring: the triggers of host and part, and the stored hosts.
+    procedure HostNew_Document_EditRow_Key_KeyRunsPart6Times()
+    // CLAIM: a Document with a linked part, opened with OpenEdit, then New(), a stored host without lines, a key typed after New(): New() runs no trigger of the part; the typed key runs OnNewRecord and OnAfterGetCurrRecord of the part 6 times each.
     var
         P: TestPage "HNE Document";
     begin
@@ -2609,12 +2891,16 @@ codeunit 85299 "HNE Tests"
         Observer.Observe('key', State());
         P.Close();
         Observer.Observe('close', State());
-        Observer.Finish();
+        Observer.Expect('open', '[p.O;C:H1;p.N:H1/x=;p.C:H1/0;p.N:H1/x=;p.C:H1/0;p.N:H1/x=;p.C:H1/0;] hosts=1 lines=0');
+        Observer.Expect('new', '[N:;C:;] hosts=1 lines=0');
+        Observer.Expect('key', '[p.N:/x=;p.C:/0;p.N:/x=;p.C:/0;p.N:/x=;p.C:/0;p.N:/x=;p.C:/0;p.N:/x=;p.C:/0;p.N:/x=;p.C:/0;] hosts=1 lines=0');
+        Observer.Expect('close', '[I:N2;] hosts=2 lines=0');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure HostNew_Document_ViewEmpty_Key()
-    // CLAIM: a Document with a linked part, opened with OpenView, then New(), no host stored, a key typed after New(): measuring: the triggers of host and part, and the stored hosts.
+    procedure HostNew_Document_ViewEmpty_Key_KeyRunsPart2Times()
+    // CLAIM: a Document with a linked part, opened with OpenView, then New(), no host stored, a key typed after New(): New() runs no trigger of the part; the typed key runs OnNewRecord and OnAfterGetCurrRecord of the part 2 times each.
     var
         P: TestPage "HNE Document";
     begin
@@ -2627,33 +2913,16 @@ codeunit 85299 "HNE Tests"
         Observer.Observe('key', State());
         P.Close();
         Observer.Observe('close', State());
-        Observer.Finish();
+        Observer.Expect('open', '[p.O;p.N:/x=;p.C:/0;] hosts=0 lines=0');
+        Observer.Expect('new', '[N:;C:;] hosts=0 lines=0');
+        Observer.Expect('key', '[p.N:/x=;p.C:/0;p.N:/x=;p.C:/0;] hosts=0 lines=0');
+        Observer.Expect('close', '[I:N2;] hosts=1 lines=0');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure HostNew_Document_ViewActEmpty_Key()
-    // CLAIM: a Document with a linked part, opened by the View action of a list, then New(), no host stored, a key typed after New(): measuring: the triggers of host and part, and the stored hosts.
-    var
-        Choice: TestPage "HNE Document Choice";
-        P: TestPage "HNE Document";
-    begin
-        Initialize(false, 0);
-        Choice.OpenView();
-        P.Trap();
-        Choice.View().Invoke();
-        Observer.Observe('open', State());
-        P.New();
-        Observer.Observe('new', State());
-        P.NoCtl.SetValue('N2');
-        Observer.Observe('key', State());
-        P.Close();
-        Observer.Observe('close', State());
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure HostNew_Document_ViewActRow_Key()
-    // CLAIM: a Document with a linked part, opened by the View action of a list, then New(), a stored host without lines, a key typed after New(): measuring: the triggers of host and part, and the stored hosts.
+    procedure HostNew_Document_ViewActRow_Key_KeyRunsPart2Times()
+    // CLAIM: a Document with a linked part, opened by the View action of a list, then New(), a stored host without lines, a key typed after New(): New() runs no trigger of the part; the typed key runs OnNewRecord and OnAfterGetCurrRecord of the part 2 times each.
     var
         Choice: TestPage "HNE Document Choice";
         P: TestPage "HNE Document";
@@ -2669,12 +2938,16 @@ codeunit 85299 "HNE Tests"
         Observer.Observe('key', State());
         P.Close();
         Observer.Observe('close', State());
-        Observer.Finish();
+        Observer.Expect('open', '[p.O;C:H1;p.N:H1/x=;p.C:H1/0;] hosts=1 lines=0');
+        Observer.Expect('new', '[N:;C:;] hosts=1 lines=0');
+        Observer.Expect('key', '[p.N:/x=;p.C:/0;p.N:/x=;p.C:/0;] hosts=1 lines=0');
+        Observer.Expect('close', '[I:N2;] hosts=2 lines=0');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure HostNew_Document_RunEmpty_Key()
-    // CLAIM: a Document with a linked part, opened by Page.Run, then New(), no host stored, a key typed after New(): measuring: the triggers of host and part, and the stored hosts.
+    procedure HostNew_Document_RunEmpty_Key_KeyRunsPart6Times()
+    // CLAIM: a Document with a linked part, opened by Page.Run, then New(), no host stored, a key typed after New(): New() runs no trigger of the part; the typed key runs OnNewRecord and OnAfterGetCurrRecord of the part 6 times each.
     var
         P: TestPage "HNE Document";
     begin
@@ -2688,12 +2961,16 @@ codeunit 85299 "HNE Tests"
         Observer.Observe('key', State());
         P.Close();
         Observer.Observe('close', State());
-        Observer.Finish();
+        Observer.Expect('open', '[p.O;N:;C:;p.N:/x=;p.C:/0;p.N:/x=;p.C:/0;p.N:/x=;p.C:/0;] hosts=0 lines=0');
+        Observer.Expect('new', '[N:;C:;] hosts=0 lines=0');
+        Observer.Expect('key', '[p.N:/x=;p.C:/0;p.N:/x=;p.C:/0;p.N:/x=;p.C:/0;p.N:/x=;p.C:/0;p.N:/x=;p.C:/0;p.N:/x=;p.C:/0;] hosts=0 lines=0');
+        Observer.Expect('close', '[I:N2;] hosts=1 lines=0');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure HostNew_Card_TypedNew_Key()
-    // CLAIM: a Card with a linked part, opened with OpenNew, a key typed, then New(), no host stored, a key typed after New(): measuring: the triggers of host and part, and the stored hosts.
+    procedure HostNew_Card_TypedNew_Key_KeyRunsPart6Times()
+    // CLAIM: a Card with a linked part, opened with OpenNew, a key typed, then New(), no host stored, a key typed after New(): New() runs no trigger of the part; the typed key runs OnNewRecord and OnAfterGetCurrRecord of the part 6 times each.
     var
         P: TestPage "HNE Card";
     begin
@@ -2707,17 +2984,136 @@ codeunit 85299 "HNE Tests"
         Observer.Observe('key', State());
         P.Close();
         Observer.Observe('close', State());
-        Observer.Finish();
+        Observer.Expect('open', '[p.O;N:;C:;p.N:/x=;p.C:/0;p.N:/x=;p.C:/0;p.N:/x=;p.C:/0;p.N:/x=;p.C:/0;p.N:/x=;p.C:/0;p.N:/x=;p.C:/0;] hosts=0 lines=0');
+        Observer.Expect('new', '[I:N1;N:;C:;] hosts=1 lines=0');
+        Observer.Expect('key', '[p.N:/x=;p.C:/0;p.N:/x=;p.C:/0;p.N:/x=;p.C:/0;p.N:/x=;p.C:/0;p.N:/x=;p.C:/0;p.N:/x=;p.C:/0;] hosts=1 lines=0');
+        Observer.Expect('close', '[I:N2;] hosts=2 lines=0');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure HostNew_Card_ViewActEmpty_Key()
-    // CLAIM: a Card with a linked part, opened by the View action of a list, then New(), no host stored, a key typed after New(): measuring: the triggers of host and part, and the stored hosts.
+    procedure HostNew_Document_EditRow_Key2_KeyRunsPart6Times()
+    // CLAIM: a Document with a linked part, opened with OpenEdit, then New(), a stored host without lines, a key typed after New(), then New() and a key again: New() runs no trigger of the part; the typed key runs OnNewRecord and OnAfterGetCurrRecord of the part 6 times each, both times.
+    var
+        P: TestPage "HNE Document";
+    begin
+        Initialize(true, 0);
+        P.OpenEdit();
+        Observer.Observe('open', State());
+        P.New();
+        Observer.Observe('new', State());
+        P.NoCtl.SetValue('N2');
+        Observer.Observe('key', State());
+        P.New();
+        Observer.Observe('new 2', State());
+        P.NoCtl.SetValue('N3');
+        Observer.Observe('key 2', State());
+        P.Close();
+        Observer.Observe('close', State());
+        Observer.Expect('open', '[p.O;C:H1;p.N:H1/x=;p.C:H1/0;p.N:H1/x=;p.C:H1/0;p.N:H1/x=;p.C:H1/0;] hosts=1 lines=0');
+        Observer.Expect('new', '[N:;C:;] hosts=1 lines=0');
+        Observer.Expect('key', '[p.N:/x=;p.C:/0;p.N:/x=;p.C:/0;p.N:/x=;p.C:/0;p.N:/x=;p.C:/0;p.N:/x=;p.C:/0;p.N:/x=;p.C:/0;] hosts=1 lines=0');
+        Observer.Expect('new 2', '[I:N2;N:;C:;] hosts=2 lines=0');
+        Observer.Expect('key 2', '[p.N:/x=;p.C:/0;p.N:/x=;p.C:/0;p.N:/x=;p.C:/0;p.N:/x=;p.C:/0;p.N:/x=;p.C:/0;p.N:/x=;p.C:/0;] hosts=2 lines=0');
+        Observer.Expect('close', '[I:N3;] hosts=3 lines=0');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure HostNew_Document_ViewRow_Key2_KeyRunsPart2Times()
+    // CLAIM: a Document with a linked part, opened with OpenView, then New(), a stored host without lines, a key typed after New(), then New() and a key again: New() runs no trigger of the part; the typed key runs OnNewRecord and OnAfterGetCurrRecord of the part 2 times each, both times.
+    var
+        P: TestPage "HNE Document";
+    begin
+        Initialize(true, 0);
+        P.OpenView();
+        Observer.Observe('open', State());
+        P.New();
+        Observer.Observe('new', State());
+        P.NoCtl.SetValue('N2');
+        Observer.Observe('key', State());
+        P.New();
+        Observer.Observe('new 2', State());
+        P.NoCtl.SetValue('N3');
+        Observer.Observe('key 2', State());
+        P.Close();
+        Observer.Observe('close', State());
+        Observer.Expect('open', '[p.O;C:H1;p.N:H1/x=;p.C:H1/0;] hosts=1 lines=0');
+        Observer.Expect('new', '[N:;C:;] hosts=1 lines=0');
+        Observer.Expect('key', '[p.N:/x=;p.C:/0;p.N:/x=;p.C:/0;] hosts=1 lines=0');
+        Observer.Expect('new 2', '[I:N2;N:;C:;] hosts=2 lines=0');
+        Observer.Expect('key 2', '[p.N:/x=;p.C:/0;p.N:/x=;p.C:/0;] hosts=2 lines=0');
+        Observer.Expect('close', '[I:N3;] hosts=3 lines=0');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure HostNew_Document_ViewEmpty_Key2_KeyRunsPart2Times()
+    // CLAIM: a Document with a linked part, opened with OpenView, then New(), no host stored, a key typed after New(), then New() and a key again: New() runs no trigger of the part; the typed key runs OnNewRecord and OnAfterGetCurrRecord of the part 2 times each, both times.
+    var
+        P: TestPage "HNE Document";
+    begin
+        Initialize(false, 0);
+        P.OpenView();
+        Observer.Observe('open', State());
+        P.New();
+        Observer.Observe('new', State());
+        P.NoCtl.SetValue('N2');
+        Observer.Observe('key', State());
+        P.New();
+        Observer.Observe('new 2', State());
+        P.NoCtl.SetValue('N3');
+        Observer.Observe('key 2', State());
+        P.Close();
+        Observer.Observe('close', State());
+        Observer.Expect('open', '[p.O;p.N:/x=;p.C:/0;] hosts=0 lines=0');
+        Observer.Expect('new', '[N:;C:;] hosts=0 lines=0');
+        Observer.Expect('key', '[p.N:/x=;p.C:/0;p.N:/x=;p.C:/0;] hosts=0 lines=0');
+        Observer.Expect('new 2', '[I:N2;N:;C:;] hosts=1 lines=0');
+        Observer.Expect('key 2', '[p.N:/x=;p.C:/0;p.N:/x=;p.C:/0;] hosts=1 lines=0');
+        Observer.Expect('close', '[I:N3;] hosts=2 lines=0');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure HostNew_Document_ViewActRow_Key2_KeyRunsPart2Times()
+    // CLAIM: a Document with a linked part, opened by the View action of a list, then New(), a stored host without lines, a key typed after New(), then New() and a key again: New() runs no trigger of the part; the typed key runs OnNewRecord and OnAfterGetCurrRecord of the part 2 times each, both times.
+    var
+        Choice: TestPage "HNE Document Choice";
+        P: TestPage "HNE Document";
+    begin
+        Initialize(true, 0);
+        Choice.OpenView();
+        P.Trap();
+        Choice.View().Invoke();
+        Observer.Observe('open', State());
+        P.New();
+        Observer.Observe('new', State());
+        P.NoCtl.SetValue('N2');
+        Observer.Observe('key', State());
+        P.New();
+        Observer.Observe('new 2', State());
+        P.NoCtl.SetValue('N3');
+        Observer.Observe('key 2', State());
+        P.Close();
+        Observer.Observe('close', State());
+        Observer.Expect('open', '[p.O;C:H1;p.N:H1/x=;p.C:H1/0;] hosts=1 lines=0');
+        Observer.Expect('new', '[N:;C:;] hosts=1 lines=0');
+        Observer.Expect('key', '[p.N:/x=;p.C:/0;p.N:/x=;p.C:/0;] hosts=1 lines=0');
+        Observer.Expect('new 2', '[I:N2;N:;C:;] hosts=2 lines=0');
+        Observer.Expect('key 2', '[p.N:/x=;p.C:/0;p.N:/x=;p.C:/0;] hosts=2 lines=0');
+        Observer.Expect('close', '[I:N3;] hosts=3 lines=0');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure HostNew_Card_ViewActRow_Key2_KeyRunsPart2Times()
+    // CLAIM: a Card with a linked part, opened by the View action of a list, then New(), a stored host without lines, a key typed after New(), then New() and a key again: New() runs no trigger of the part; the typed key runs OnNewRecord and OnAfterGetCurrRecord of the part 2 times each, both times.
     var
         Choice: TestPage "HNE Card Choice";
         P: TestPage "HNE Card";
     begin
-        Initialize(false, 0);
+        Initialize(true, 0);
         Choice.OpenView();
         P.Trap();
         Choice.View().Invoke();
@@ -2726,8 +3122,18 @@ codeunit 85299 "HNE Tests"
         Observer.Observe('new', State());
         P.NoCtl.SetValue('N2');
         Observer.Observe('key', State());
+        P.New();
+        Observer.Observe('new 2', State());
+        P.NoCtl.SetValue('N3');
+        Observer.Observe('key 2', State());
         P.Close();
         Observer.Observe('close', State());
-        Observer.Finish();
+        Observer.Expect('open', '[p.O;C:H1;p.N:H1/x=;p.C:H1/0;] hosts=1 lines=0');
+        Observer.Expect('new', '[N:;C:;] hosts=1 lines=0');
+        Observer.Expect('key', '[p.N:/x=;p.C:/0;p.N:/x=;p.C:/0;] hosts=1 lines=0');
+        Observer.Expect('new 2', '[I:N2;N:;C:;] hosts=2 lines=0');
+        Observer.Expect('key 2', '[p.N:/x=;p.C:/0;p.N:/x=;p.C:/0;] hosts=2 lines=0');
+        Observer.Expect('close', '[I:N3;] hosts=3 lines=0');
+        Observer.Verify();
     end;
 }
