@@ -229,6 +229,7 @@ table 93983 "XA HXB N"
 page 97200 "XA HXB K S00"
 {
     PageType = CardPart;
+    ApplicationArea = All;
     SourceTable = "XA HXB K";
 
     layout { area(Content) { field(EntryF; Rec."Entry No.") { } } }
@@ -283,6 +284,7 @@ page 97200 "XA HXB K S00"
 page 97201 "XA HXB K VC"
 {
     PageType = CardPart;
+    ApplicationArea = All;
     SourceTable = "XA HXB K";
     SourceTableView = where(FInt = const(7), FCode = const('K'), FOpt = const(B), FBool = const(true));
 
@@ -312,6 +314,7 @@ page 97201 "XA HXB K VC"
 page 97202 "XA HXB K VR"
 {
     PageType = CardPart;
+    ApplicationArea = All;
     SourceTable = "XA HXB K";
     SourceTableView = where(FInt = filter(1 .. 9), FCode = filter('K' | 'L'), FOpt = filter(A | B), FBool = filter(true | false));
 
@@ -329,6 +332,7 @@ page 97202 "XA HXB K VR"
 page 97203 "XA HXB K LF"
 {
     PageType = CardPart;
+    ApplicationArea = All;
     SourceTable = "XA HXB K";
 
     layout { area(Content) { field(EntryF; Rec."Entry No.") { } } }
@@ -357,6 +361,7 @@ page 97203 "XA HXB K LF"
 page 97204 "XA HXB K LC"
 {
     PageType = CardPart;
+    ApplicationArea = All;
     SourceTable = "XA HXB K";
 
     layout { area(Content) { field(EntryF; Rec."Entry No.") { } } }
@@ -385,6 +390,7 @@ page 97204 "XA HXB K LC"
 page 97205 "XA HXB K LR"
 {
     PageType = CardPart;
+    ApplicationArea = All;
     SourceTable = "XA HXB K";
 
     layout { area(Content) { field(EntryF; Rec."Entry No.") { } } }
@@ -401,6 +407,7 @@ page 97205 "XA HXB K LR"
 page 97206 "XA HXB K PC"
 {
     PageType = CardPart;
+    ApplicationArea = All;
     SourceTable = "XA HXB K";
 
     layout { area(Content) { field(EntryF; Rec."Entry No.") { } } }
@@ -417,6 +424,7 @@ page 97206 "XA HXB K PC"
 page 97207 "XA HXB K VPS"
 {
     PageType = CardPart;
+    ApplicationArea = All;
     SourceTable = "XA HXB K";
     SourceTableView = where(FInt = const(7), FCode = const('K'), FOpt = const(B), FBool = const(true));
 
@@ -434,6 +442,7 @@ page 97207 "XA HXB K VPS"
 page 97208 "XA HXB K VPO"
 {
     PageType = CardPart;
+    ApplicationArea = All;
     SourceTable = "XA HXB K";
     SourceTableView = where(FInt = const(7), FCode = const('K'), FOpt = const(B), FBool = const(true));
 
@@ -451,6 +460,7 @@ page 97208 "XA HXB K VPO"
 page 97209 "XA HXB K CPO"
 {
     PageType = CardPart;
+    ApplicationArea = All;
     SourceTable = "XA HXB K";
 
     layout { area(Content) { field(EntryF; Rec."Entry No.") { } } }
@@ -467,6 +477,7 @@ page 97209 "XA HXB K CPO"
 page 97210 "XA HXB K FP"
 {
     PageType = CardPart;
+    ApplicationArea = All;
     SourceTable = "XA HXB K";
 
     layout { area(Content) { field(EntryF; Rec."Entry No.") { } } }
@@ -483,6 +494,7 @@ page 97210 "XA HXB K FP"
 page 97211 "XA HXB K VCO"
 {
     PageType = CardPart;
+    ApplicationArea = All;
     SourceTable = "XA HXB K";
     SourceTableView = where(FInt = const(7), FCode = const('K'), FOpt = const(B), FBool = const(true));
 
@@ -500,6 +512,7 @@ page 97211 "XA HXB K VCO"
 page 97212 "XA HXB K VLF"
 {
     PageType = CardPart;
+    ApplicationArea = All;
     SourceTable = "XA HXB K";
     SourceTableView = where(FInt = const(2), FCode = const('H2'), FOpt = const(B), FBool = const(true));
 
@@ -517,6 +530,7 @@ page 97212 "XA HXB K VLF"
 page 97213 "XA HXB K VPX"
 {
     PageType = CardPart;
+    ApplicationArea = All;
     SourceTable = "XA HXB K";
     SourceTableView = where(FInt = const(7), FCode = const('K'));
 
@@ -534,6 +548,7 @@ page 97213 "XA HXB K VPX"
 page 97214 "XA HXB N S00"
 {
     PageType = CardPart;
+    ApplicationArea = All;
     SourceTable = "XA HXB N";
 
     layout { area(Content) { field(EntryF; Rec."Entry No.") { } } }
@@ -550,6 +565,7 @@ page 97214 "XA HXB N S00"
 page 97215 "XA HXB N VC"
 {
     PageType = CardPart;
+    ApplicationArea = All;
     SourceTable = "XA HXB N";
     SourceTableView = where(FInt = const(7), FCode = const('K'), FOpt = const(B), FBool = const(true));
 
@@ -567,6 +583,7 @@ page 97215 "XA HXB N VC"
 page 97216 "XA HXB N VR"
 {
     PageType = CardPart;
+    ApplicationArea = All;
     SourceTable = "XA HXB N";
     SourceTableView = where(FInt = filter(1 .. 9), FCode = filter('K' | 'L'), FOpt = filter(A | B), FBool = filter(true | false));
 
@@ -584,6 +601,7 @@ page 97216 "XA HXB N VR"
 page 97217 "XA HXB N LF"
 {
     PageType = CardPart;
+    ApplicationArea = All;
     SourceTable = "XA HXB N";
 
     layout { area(Content) { field(EntryF; Rec."Entry No.") { } } }
@@ -600,6 +618,7 @@ page 97217 "XA HXB N LF"
 page 97218 "XA HXB N LC"
 {
     PageType = CardPart;
+    ApplicationArea = All;
     SourceTable = "XA HXB N";
 
     layout { area(Content) { field(EntryF; Rec."Entry No.") { } } }
@@ -616,6 +635,7 @@ page 97218 "XA HXB N LC"
 page 97219 "XA HXB N LR"
 {
     PageType = CardPart;
+    ApplicationArea = All;
     SourceTable = "XA HXB N";
 
     layout { area(Content) { field(EntryF; Rec."Entry No.") { } } }
@@ -632,6 +652,7 @@ page 97219 "XA HXB N LR"
 page 97220 "XA HXB N PC"
 {
     PageType = CardPart;
+    ApplicationArea = All;
     SourceTable = "XA HXB N";
 
     layout { area(Content) { field(EntryF; Rec."Entry No.") { } } }
@@ -648,6 +669,7 @@ page 97220 "XA HXB N PC"
 page 97221 "XA HXB N VPS"
 {
     PageType = CardPart;
+    ApplicationArea = All;
     SourceTable = "XA HXB N";
     SourceTableView = where(FInt = const(7), FCode = const('K'), FOpt = const(B), FBool = const(true));
 
@@ -665,6 +687,7 @@ page 97221 "XA HXB N VPS"
 page 97222 "XA HXB N VPO"
 {
     PageType = CardPart;
+    ApplicationArea = All;
     SourceTable = "XA HXB N";
     SourceTableView = where(FInt = const(7), FCode = const('K'), FOpt = const(B), FBool = const(true));
 
@@ -682,6 +705,7 @@ page 97222 "XA HXB N VPO"
 page 97223 "XA HXB N CPO"
 {
     PageType = CardPart;
+    ApplicationArea = All;
     SourceTable = "XA HXB N";
 
     layout { area(Content) { field(EntryF; Rec."Entry No.") { } } }
@@ -698,6 +722,7 @@ page 97223 "XA HXB N CPO"
 page 97224 "XA HXB N FP"
 {
     PageType = CardPart;
+    ApplicationArea = All;
     SourceTable = "XA HXB N";
 
     layout { area(Content) { field(EntryF; Rec."Entry No.") { } } }
@@ -714,6 +739,7 @@ page 97224 "XA HXB N FP"
 page 97225 "XA HXB N VCO"
 {
     PageType = CardPart;
+    ApplicationArea = All;
     SourceTable = "XA HXB N";
     SourceTableView = where(FInt = const(7), FCode = const('K'), FOpt = const(B), FBool = const(true));
 
@@ -731,6 +757,7 @@ page 97225 "XA HXB N VCO"
 page 97226 "XA HXB N VLF"
 {
     PageType = CardPart;
+    ApplicationArea = All;
     SourceTable = "XA HXB N";
     SourceTableView = where(FInt = const(2), FCode = const('H2'), FOpt = const(B), FBool = const(true));
 
@@ -748,6 +775,7 @@ page 97226 "XA HXB N VLF"
 page 97227 "XA HXB N VPX"
 {
     PageType = CardPart;
+    ApplicationArea = All;
     SourceTable = "XA HXB N";
     SourceTableView = where(FInt = const(7), FCode = const('K'));
 
@@ -765,6 +793,7 @@ page 97227 "XA HXB N VPX"
 page 97228 "XA HXB A S00"
 {
     PageType = CardPart;
+    ApplicationArea = All;
     SourceTable = "XA HXB N";
     PopulateAllFields = true;
 
@@ -794,6 +823,7 @@ page 97228 "XA HXB A S00"
 page 97229 "XA HXB A VC"
 {
     PageType = CardPart;
+    ApplicationArea = All;
     SourceTable = "XA HXB N";
     PopulateAllFields = true;
     SourceTableView = where(FInt = const(7), FCode = const('K'), FOpt = const(B), FBool = const(true));
@@ -824,6 +854,7 @@ page 97229 "XA HXB A VC"
 page 97230 "XA HXB A VR"
 {
     PageType = CardPart;
+    ApplicationArea = All;
     SourceTable = "XA HXB N";
     PopulateAllFields = true;
     SourceTableView = where(FInt = filter(1 .. 9), FCode = filter('K' | 'L'), FOpt = filter(A | B), FBool = filter(true | false));
@@ -842,6 +873,7 @@ page 97230 "XA HXB A VR"
 page 97231 "XA HXB A LF"
 {
     PageType = CardPart;
+    ApplicationArea = All;
     SourceTable = "XA HXB N";
     PopulateAllFields = true;
 
@@ -871,6 +903,7 @@ page 97231 "XA HXB A LF"
 page 97232 "XA HXB A LC"
 {
     PageType = CardPart;
+    ApplicationArea = All;
     SourceTable = "XA HXB N";
     PopulateAllFields = true;
 
@@ -900,6 +933,7 @@ page 97232 "XA HXB A LC"
 page 97233 "XA HXB A LR"
 {
     PageType = CardPart;
+    ApplicationArea = All;
     SourceTable = "XA HXB N";
     PopulateAllFields = true;
 
@@ -917,6 +951,7 @@ page 97233 "XA HXB A LR"
 page 97234 "XA HXB A PC"
 {
     PageType = CardPart;
+    ApplicationArea = All;
     SourceTable = "XA HXB N";
     PopulateAllFields = true;
 
@@ -934,6 +969,7 @@ page 97234 "XA HXB A PC"
 page 97235 "XA HXB A VPS"
 {
     PageType = CardPart;
+    ApplicationArea = All;
     SourceTable = "XA HXB N";
     PopulateAllFields = true;
     SourceTableView = where(FInt = const(7), FCode = const('K'), FOpt = const(B), FBool = const(true));
@@ -952,6 +988,7 @@ page 97235 "XA HXB A VPS"
 page 97236 "XA HXB A VPO"
 {
     PageType = CardPart;
+    ApplicationArea = All;
     SourceTable = "XA HXB N";
     PopulateAllFields = true;
     SourceTableView = where(FInt = const(7), FCode = const('K'), FOpt = const(B), FBool = const(true));
@@ -970,6 +1007,7 @@ page 97236 "XA HXB A VPO"
 page 97237 "XA HXB A CPO"
 {
     PageType = CardPart;
+    ApplicationArea = All;
     SourceTable = "XA HXB N";
     PopulateAllFields = true;
 
@@ -987,6 +1025,7 @@ page 97237 "XA HXB A CPO"
 page 97238 "XA HXB A FP"
 {
     PageType = CardPart;
+    ApplicationArea = All;
     SourceTable = "XA HXB N";
     PopulateAllFields = true;
 
@@ -1004,6 +1043,7 @@ page 97238 "XA HXB A FP"
 page 97239 "XA HXB A VCO"
 {
     PageType = CardPart;
+    ApplicationArea = All;
     SourceTable = "XA HXB N";
     PopulateAllFields = true;
     SourceTableView = where(FInt = const(7), FCode = const('K'), FOpt = const(B), FBool = const(true));
@@ -1022,6 +1062,7 @@ page 97239 "XA HXB A VCO"
 page 97240 "XA HXB A VLF"
 {
     PageType = CardPart;
+    ApplicationArea = All;
     SourceTable = "XA HXB N";
     PopulateAllFields = true;
     SourceTableView = where(FInt = const(2), FCode = const('H2'), FOpt = const(B), FBool = const(true));
@@ -1040,6 +1081,7 @@ page 97240 "XA HXB A VLF"
 page 97241 "XA HXB A VPX"
 {
     PageType = CardPart;
+    ApplicationArea = All;
     SourceTable = "XA HXB N";
     PopulateAllFields = true;
     SourceTableView = where(FInt = const(7), FCode = const('K'));
@@ -1058,6 +1100,7 @@ page 97241 "XA HXB A VPX"
 page 97242 "XA HXB Prov Part"
 {
     PageType = CardPart;
+    ApplicationArea = All;
     SourceTable = "XA HXB Prov";
 
     layout { area(Content) { field(IdF; Rec.Id) { } } }
@@ -1066,6 +1109,7 @@ page 97242 "XA HXB Prov Part"
 page 97243 "XA HXB T K S00"
 {
     PageType = CardPart;
+    ApplicationArea = All;
     SourceTable = "XA HXB K";
     SourceTableTemporary = true;
 
@@ -1102,6 +1146,7 @@ page 97243 "XA HXB T K S00"
 page 97244 "XA HXB T K VC"
 {
     PageType = CardPart;
+    ApplicationArea = All;
     SourceTable = "XA HXB K";
     SourceTableTemporary = true;
     SourceTableView = where(FInt = const(7), FCode = const('K'), FOpt = const(B), FBool = const(true));
@@ -1139,6 +1184,7 @@ page 97244 "XA HXB T K VC"
 page 97245 "XA HXB T K LF"
 {
     PageType = CardPart;
+    ApplicationArea = All;
     SourceTable = "XA HXB K";
     SourceTableTemporary = true;
 
@@ -1175,6 +1221,7 @@ page 97245 "XA HXB T K LF"
 page 97246 "XA HXB T K LC"
 {
     PageType = CardPart;
+    ApplicationArea = All;
     SourceTable = "XA HXB K";
     SourceTableTemporary = true;
 
@@ -1211,6 +1258,7 @@ page 97246 "XA HXB T K LC"
 page 97247 "XA HXB T K PC"
 {
     PageType = CardPart;
+    ApplicationArea = All;
     SourceTable = "XA HXB K";
     SourceTableTemporary = true;
 
@@ -1247,6 +1295,7 @@ page 97247 "XA HXB T K PC"
 page 97248 "XA HXB H FB K S00"
 {
     PageType = Worksheet;
+    ApplicationArea = All;
     SourceTable = "XA HXB Host";
     SourceTableTemporary = true;
     InsertAllowed = false;
@@ -1262,6 +1311,7 @@ page 97248 "XA HXB H FB K S00"
 page 97249 "XA HXB H FB K VC"
 {
     PageType = Worksheet;
+    ApplicationArea = All;
     SourceTable = "XA HXB Host";
     SourceTableTemporary = true;
     InsertAllowed = false;
@@ -1277,6 +1327,7 @@ page 97249 "XA HXB H FB K VC"
 page 97250 "XA HXB H FB K VR"
 {
     PageType = Worksheet;
+    ApplicationArea = All;
     SourceTable = "XA HXB Host";
     SourceTableTemporary = true;
     InsertAllowed = false;
@@ -1292,6 +1343,7 @@ page 97250 "XA HXB H FB K VR"
 page 97251 "XA HXB H FB K LF"
 {
     PageType = Worksheet;
+    ApplicationArea = All;
     SourceTable = "XA HXB Host";
     SourceTableTemporary = true;
     InsertAllowed = false;
@@ -1307,6 +1359,7 @@ page 97251 "XA HXB H FB K LF"
 page 97252 "XA HXB H FB K LC"
 {
     PageType = Worksheet;
+    ApplicationArea = All;
     SourceTable = "XA HXB Host";
     SourceTableTemporary = true;
     InsertAllowed = false;
@@ -1322,6 +1375,7 @@ page 97252 "XA HXB H FB K LC"
 page 97253 "XA HXB H FB K LR"
 {
     PageType = Worksheet;
+    ApplicationArea = All;
     SourceTable = "XA HXB Host";
     SourceTableTemporary = true;
     InsertAllowed = false;
@@ -1337,6 +1391,7 @@ page 97253 "XA HXB H FB K LR"
 page 97254 "XA HXB H FB K PC"
 {
     PageType = Worksheet;
+    ApplicationArea = All;
     SourceTable = "XA HXB Host";
     SourceTableTemporary = true;
     InsertAllowed = false;
@@ -1352,6 +1407,7 @@ page 97254 "XA HXB H FB K PC"
 page 97255 "XA HXB H FB K VPS"
 {
     PageType = Worksheet;
+    ApplicationArea = All;
     SourceTable = "XA HXB Host";
     SourceTableTemporary = true;
     InsertAllowed = false;
@@ -1367,6 +1423,7 @@ page 97255 "XA HXB H FB K VPS"
 page 97256 "XA HXB H FB K VPO"
 {
     PageType = Worksheet;
+    ApplicationArea = All;
     SourceTable = "XA HXB Host";
     SourceTableTemporary = true;
     InsertAllowed = false;
@@ -1382,6 +1439,7 @@ page 97256 "XA HXB H FB K VPO"
 page 97257 "XA HXB H FB K CPO"
 {
     PageType = Worksheet;
+    ApplicationArea = All;
     SourceTable = "XA HXB Host";
     SourceTableTemporary = true;
     InsertAllowed = false;
@@ -1397,6 +1455,7 @@ page 97257 "XA HXB H FB K CPO"
 page 97258 "XA HXB H FB K FP"
 {
     PageType = Worksheet;
+    ApplicationArea = All;
     SourceTable = "XA HXB Host";
     SourceTableTemporary = true;
     InsertAllowed = false;
@@ -1412,6 +1471,7 @@ page 97258 "XA HXB H FB K FP"
 page 97259 "XA HXB H FB K VCO"
 {
     PageType = Worksheet;
+    ApplicationArea = All;
     SourceTable = "XA HXB Host";
     SourceTableTemporary = true;
     InsertAllowed = false;
@@ -1427,6 +1487,7 @@ page 97259 "XA HXB H FB K VCO"
 page 97260 "XA HXB H FB K VLF"
 {
     PageType = Worksheet;
+    ApplicationArea = All;
     SourceTable = "XA HXB Host";
     SourceTableTemporary = true;
     InsertAllowed = false;
@@ -1442,6 +1503,7 @@ page 97260 "XA HXB H FB K VLF"
 page 97261 "XA HXB H FB K VPX"
 {
     PageType = Worksheet;
+    ApplicationArea = All;
     SourceTable = "XA HXB Host";
     SourceTableTemporary = true;
     InsertAllowed = false;
@@ -1457,6 +1519,7 @@ page 97261 "XA HXB H FB K VPX"
 page 97262 "XA HXB H FB N S00"
 {
     PageType = Worksheet;
+    ApplicationArea = All;
     SourceTable = "XA HXB Host";
     SourceTableTemporary = true;
     InsertAllowed = false;
@@ -1472,6 +1535,7 @@ page 97262 "XA HXB H FB N S00"
 page 97263 "XA HXB H FB N VC"
 {
     PageType = Worksheet;
+    ApplicationArea = All;
     SourceTable = "XA HXB Host";
     SourceTableTemporary = true;
     InsertAllowed = false;
@@ -1487,6 +1551,7 @@ page 97263 "XA HXB H FB N VC"
 page 97264 "XA HXB H FB N VR"
 {
     PageType = Worksheet;
+    ApplicationArea = All;
     SourceTable = "XA HXB Host";
     SourceTableTemporary = true;
     InsertAllowed = false;
@@ -1502,6 +1567,7 @@ page 97264 "XA HXB H FB N VR"
 page 97265 "XA HXB H FB N LF"
 {
     PageType = Worksheet;
+    ApplicationArea = All;
     SourceTable = "XA HXB Host";
     SourceTableTemporary = true;
     InsertAllowed = false;
@@ -1517,6 +1583,7 @@ page 97265 "XA HXB H FB N LF"
 page 97266 "XA HXB H FB N LC"
 {
     PageType = Worksheet;
+    ApplicationArea = All;
     SourceTable = "XA HXB Host";
     SourceTableTemporary = true;
     InsertAllowed = false;
@@ -1532,6 +1599,7 @@ page 97266 "XA HXB H FB N LC"
 page 97267 "XA HXB H FB N LR"
 {
     PageType = Worksheet;
+    ApplicationArea = All;
     SourceTable = "XA HXB Host";
     SourceTableTemporary = true;
     InsertAllowed = false;
@@ -1547,6 +1615,7 @@ page 97267 "XA HXB H FB N LR"
 page 97268 "XA HXB H FB N PC"
 {
     PageType = Worksheet;
+    ApplicationArea = All;
     SourceTable = "XA HXB Host";
     SourceTableTemporary = true;
     InsertAllowed = false;
@@ -1562,6 +1631,7 @@ page 97268 "XA HXB H FB N PC"
 page 97269 "XA HXB H FB N VPS"
 {
     PageType = Worksheet;
+    ApplicationArea = All;
     SourceTable = "XA HXB Host";
     SourceTableTemporary = true;
     InsertAllowed = false;
@@ -1577,6 +1647,7 @@ page 97269 "XA HXB H FB N VPS"
 page 97270 "XA HXB H FB N VPO"
 {
     PageType = Worksheet;
+    ApplicationArea = All;
     SourceTable = "XA HXB Host";
     SourceTableTemporary = true;
     InsertAllowed = false;
@@ -1592,6 +1663,7 @@ page 97270 "XA HXB H FB N VPO"
 page 97271 "XA HXB H FB N CPO"
 {
     PageType = Worksheet;
+    ApplicationArea = All;
     SourceTable = "XA HXB Host";
     SourceTableTemporary = true;
     InsertAllowed = false;
@@ -1607,6 +1679,7 @@ page 97271 "XA HXB H FB N CPO"
 page 97272 "XA HXB H FB N FP"
 {
     PageType = Worksheet;
+    ApplicationArea = All;
     SourceTable = "XA HXB Host";
     SourceTableTemporary = true;
     InsertAllowed = false;
@@ -1622,6 +1695,7 @@ page 97272 "XA HXB H FB N FP"
 page 97273 "XA HXB H FB N VCO"
 {
     PageType = Worksheet;
+    ApplicationArea = All;
     SourceTable = "XA HXB Host";
     SourceTableTemporary = true;
     InsertAllowed = false;
@@ -1637,6 +1711,7 @@ page 97273 "XA HXB H FB N VCO"
 page 97274 "XA HXB H FB N VLF"
 {
     PageType = Worksheet;
+    ApplicationArea = All;
     SourceTable = "XA HXB Host";
     SourceTableTemporary = true;
     InsertAllowed = false;
@@ -1652,6 +1727,7 @@ page 97274 "XA HXB H FB N VLF"
 page 97275 "XA HXB H FB N VPX"
 {
     PageType = Worksheet;
+    ApplicationArea = All;
     SourceTable = "XA HXB Host";
     SourceTableTemporary = true;
     InsertAllowed = false;
@@ -1667,6 +1743,7 @@ page 97275 "XA HXB H FB N VPX"
 page 97276 "XA HXB H FB A S00"
 {
     PageType = Worksheet;
+    ApplicationArea = All;
     SourceTable = "XA HXB Host";
     SourceTableTemporary = true;
     InsertAllowed = false;
@@ -1682,6 +1759,7 @@ page 97276 "XA HXB H FB A S00"
 page 97277 "XA HXB H FB A VC"
 {
     PageType = Worksheet;
+    ApplicationArea = All;
     SourceTable = "XA HXB Host";
     SourceTableTemporary = true;
     InsertAllowed = false;
@@ -1697,6 +1775,7 @@ page 97277 "XA HXB H FB A VC"
 page 97278 "XA HXB H FB A VR"
 {
     PageType = Worksheet;
+    ApplicationArea = All;
     SourceTable = "XA HXB Host";
     SourceTableTemporary = true;
     InsertAllowed = false;
@@ -1712,6 +1791,7 @@ page 97278 "XA HXB H FB A VR"
 page 97279 "XA HXB H FB A LF"
 {
     PageType = Worksheet;
+    ApplicationArea = All;
     SourceTable = "XA HXB Host";
     SourceTableTemporary = true;
     InsertAllowed = false;
@@ -1727,6 +1807,7 @@ page 97279 "XA HXB H FB A LF"
 page 97280 "XA HXB H FB A LC"
 {
     PageType = Worksheet;
+    ApplicationArea = All;
     SourceTable = "XA HXB Host";
     SourceTableTemporary = true;
     InsertAllowed = false;
@@ -1742,6 +1823,7 @@ page 97280 "XA HXB H FB A LC"
 page 97281 "XA HXB H FB A LR"
 {
     PageType = Worksheet;
+    ApplicationArea = All;
     SourceTable = "XA HXB Host";
     SourceTableTemporary = true;
     InsertAllowed = false;
@@ -1757,6 +1839,7 @@ page 97281 "XA HXB H FB A LR"
 page 97282 "XA HXB H FB A PC"
 {
     PageType = Worksheet;
+    ApplicationArea = All;
     SourceTable = "XA HXB Host";
     SourceTableTemporary = true;
     InsertAllowed = false;
@@ -1772,6 +1855,7 @@ page 97282 "XA HXB H FB A PC"
 page 97283 "XA HXB H FB A VPS"
 {
     PageType = Worksheet;
+    ApplicationArea = All;
     SourceTable = "XA HXB Host";
     SourceTableTemporary = true;
     InsertAllowed = false;
@@ -1787,6 +1871,7 @@ page 97283 "XA HXB H FB A VPS"
 page 97284 "XA HXB H FB A VPO"
 {
     PageType = Worksheet;
+    ApplicationArea = All;
     SourceTable = "XA HXB Host";
     SourceTableTemporary = true;
     InsertAllowed = false;
@@ -1802,6 +1887,7 @@ page 97284 "XA HXB H FB A VPO"
 page 97285 "XA HXB H FB A CPO"
 {
     PageType = Worksheet;
+    ApplicationArea = All;
     SourceTable = "XA HXB Host";
     SourceTableTemporary = true;
     InsertAllowed = false;
@@ -1817,6 +1903,7 @@ page 97285 "XA HXB H FB A CPO"
 page 97286 "XA HXB H FB A FP"
 {
     PageType = Worksheet;
+    ApplicationArea = All;
     SourceTable = "XA HXB Host";
     SourceTableTemporary = true;
     InsertAllowed = false;
@@ -1832,6 +1919,7 @@ page 97286 "XA HXB H FB A FP"
 page 97287 "XA HXB H FB A VCO"
 {
     PageType = Worksheet;
+    ApplicationArea = All;
     SourceTable = "XA HXB Host";
     SourceTableTemporary = true;
     InsertAllowed = false;
@@ -1847,6 +1935,7 @@ page 97287 "XA HXB H FB A VCO"
 page 97288 "XA HXB H FB A VLF"
 {
     PageType = Worksheet;
+    ApplicationArea = All;
     SourceTable = "XA HXB Host";
     SourceTableTemporary = true;
     InsertAllowed = false;
@@ -1862,6 +1951,7 @@ page 97288 "XA HXB H FB A VLF"
 page 97289 "XA HXB H FB A VPX"
 {
     PageType = Worksheet;
+    ApplicationArea = All;
     SourceTable = "XA HXB Host";
     SourceTableTemporary = true;
     InsertAllowed = false;
@@ -1877,6 +1967,7 @@ page 97289 "XA HXB H FB A VPX"
 page 97290 "XA HXB H PROV K S00"
 {
     PageType = Worksheet;
+    ApplicationArea = All;
     SourceTable = "XA HXB Host";
     SourceTableTemporary = true;
     InsertAllowed = false;
@@ -1896,6 +1987,7 @@ page 97290 "XA HXB H PROV K S00"
 page 97291 "XA HXB H PROV K VC"
 {
     PageType = Worksheet;
+    ApplicationArea = All;
     SourceTable = "XA HXB Host";
     SourceTableTemporary = true;
     InsertAllowed = false;
@@ -1915,6 +2007,7 @@ page 97291 "XA HXB H PROV K VC"
 page 97292 "XA HXB H PROV K LF"
 {
     PageType = Worksheet;
+    ApplicationArea = All;
     SourceTable = "XA HXB Host";
     SourceTableTemporary = true;
     InsertAllowed = false;
@@ -1934,6 +2027,7 @@ page 97292 "XA HXB H PROV K LF"
 page 97293 "XA HXB H PROV K LC"
 {
     PageType = Worksheet;
+    ApplicationArea = All;
     SourceTable = "XA HXB Host";
     SourceTableTemporary = true;
     InsertAllowed = false;
@@ -1953,6 +2047,7 @@ page 97293 "XA HXB H PROV K LC"
 page 97294 "XA HXB H PROV K PC"
 {
     PageType = Worksheet;
+    ApplicationArea = All;
     SourceTable = "XA HXB Host";
     SourceTableTemporary = true;
     InsertAllowed = false;
@@ -1972,6 +2067,7 @@ page 97294 "XA HXB H PROV K PC"
 page 97295 "XA HXB H TEMP K S00"
 {
     PageType = Worksheet;
+    ApplicationArea = All;
     SourceTable = "XA HXB Host";
     SourceTableTemporary = true;
     InsertAllowed = false;
@@ -1987,6 +2083,7 @@ page 97295 "XA HXB H TEMP K S00"
 page 97296 "XA HXB H TEMP K VC"
 {
     PageType = Worksheet;
+    ApplicationArea = All;
     SourceTable = "XA HXB Host";
     SourceTableTemporary = true;
     InsertAllowed = false;
@@ -2002,6 +2099,7 @@ page 97296 "XA HXB H TEMP K VC"
 page 97297 "XA HXB H TEMP K LF"
 {
     PageType = Worksheet;
+    ApplicationArea = All;
     SourceTable = "XA HXB Host";
     SourceTableTemporary = true;
     InsertAllowed = false;
@@ -2017,6 +2115,7 @@ page 97297 "XA HXB H TEMP K LF"
 page 97298 "XA HXB H TEMP K LC"
 {
     PageType = Worksheet;
+    ApplicationArea = All;
     SourceTable = "XA HXB Host";
     SourceTableTemporary = true;
     InsertAllowed = false;
@@ -2032,6 +2131,7 @@ page 97298 "XA HXB H TEMP K LC"
 page 97299 "XA HXB H TEMP K PC"
 {
     PageType = Worksheet;
+    ApplicationArea = All;
     SourceTable = "XA HXB Host";
     SourceTableTemporary = true;
     InsertAllowed = false;
@@ -2047,6 +2147,7 @@ page 97299 "XA HXB H TEMP K PC"
 page 97300 "XA HXB H CONT K VC"
 {
     PageType = Worksheet;
+    ApplicationArea = All;
     SourceTable = "XA HXB Host";
     SourceTableTemporary = true;
     InsertAllowed = false;
@@ -2123,6 +2224,7 @@ codeunit 93997 "XA HXB Log A"
 page 97301 "XA HXB A S00 SR1"
 {
     PageType = CardPart;
+    ApplicationArea = All;
     SourceTable = "XA HXB N";
     PopulateAllFields = true;
 
@@ -2150,6 +2252,7 @@ page 97301 "XA HXB A S00 SR1"
 page 97302 "XA HXB H FB A S00 SR1"
 {
     PageType = Worksheet;
+    ApplicationArea = All;
     SourceTable = "XA HXB Host";
     SourceTableTemporary = true;
     InsertAllowed = false;
