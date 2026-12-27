@@ -1,18 +1,18 @@
 // BC Documentation: https://learn.microsoft.com/dynamics365/business-central/dev-itpro/developer/devenv-testing-pages
 // Scope: in-scope (Cloud-compatible)
-// Fixtures used: Assert (60021), Probe Observer (69160), table 69910 "PAG Doc Action Header" with its extension FlowFields,
+// Fixtures used: Assert (60021), table 69910 "PAG Doc Action Header" with its extension FlowFields,
 //   table 69912 "PAG Doc Action Detail"; local objects in PAGActionSavePageTypes.al
 // Probe: from al-runner issue 10566. Sibling of "PAG DocumentFlowField Tests" (Document with parts, OpenView).
 // Question: after a page action that calculates a FlowField of Rec, how often is the row modified?
-// Area: Card, List, Worksheet, ListPlus, ListPart and Document; OpenView and OpenEdit with nothing typed; calculate only,
-//   Modify then calculate, change a stored field and calculate, write through another record with and without Commit,
-//   assign the FlowField; after GoToKey, Next, a first action; modal and trapped pages.
-//   Each test logs the table's OnModify (T) after the action and after Close.
+// Area: Card, List, Worksheet, ListPlus, ListPart (alone and in a host page) and Document; OpenView and OpenEdit with nothing
+//   typed; calculate only, Modify then calculate, change a stored field with and without a calculation, write through another
+//   record with and without Commit, assign the FlowField; after GoToKey, Next, a first action; modal and trapped pages;
+//   OnModifyRecord of the page. Each test logs the table's OnModify (T) and the page's OnModifyRecord (P.MODR) after the
+//   action and after Close. A typed value before the action is in "APH Host Trigger Save Tests".
 // Found: an action that only calculates or assigns a FlowField modifies nothing. The action's own write stays, and there is
-//   no second Modify. A stored field changed without Modify, then CalcFields: saved in OpenEdit, not saved in OpenView.
-//   An action of a ListPart opened on its own is not found on the page.
-// Not measured: an action of a ListPart shown in a host page; OnModifyRecord of the page; a stored field changed
-//   without a CalcFields; a changed stored field on List, Worksheet and ListPlus; OpenEdit after a typed value.
+//   no second Modify. A changed stored field that is not written: saved in OpenEdit, not saved in OpenView. The page's
+//   OnModifyRecord runs exactly when the page saves. An action of a ListPart opened on its own is not found on the page.
+// Not measured: a changed stored field on List, Worksheet and ListPlus; an action of a ListPart that changes a stored field.
 // BC versions: 27.5+
 
 codeunit 92680 "APS Page Type Save Tests"
@@ -23,7 +23,6 @@ codeunit 92680 "APS Page Type Save Tests"
     var
         Assert: Codeunit Assert;
         Log: Codeunit "APS Log";
-        Observer: Codeunit "Probe Observer";
         ModalPageValue: Text;
 
     local procedure Seed(var Header: Record "PAG Doc Action Header")
@@ -142,6 +141,22 @@ codeunit 92680 "APS Page Type Save Tests"
         Host.GoToRecord(Header);
         asserterror Host.CalcOnly.Invoke();
         Assert.ExpectedError('is not found on the page');
+    end;
+
+    // The same action on the ListPart shown in a host page: no save.
+    [Test]
+    procedure CalcOnly_ListPartInHost_OpenEdit()
+    var
+        Header: Record "PAG Doc Action Header";
+        Host: TestPage "APS Part Host";
+    begin
+        Seed(Header);
+        Host.OpenEdit();
+        Host.GoToRecord(Header);
+        Host.Lines.CalcOnly.Invoke();
+        Check(1, '', 'Original', 0, Host.Lines.Description.Value());
+        Host.Close();
+        CheckClosed(1, '', 'Original', 0);
     end;
 
     [Test]
@@ -549,5 +564,128 @@ codeunit 92680 "APS Page Type Save Tests"
         Check(1, 'T(Stored by action);', 'Stored by action', 1, Host.Description.Value());
         Host.Close();
         CheckClosed(1, 'T(Stored by action);', 'Stored by action', 1);
+    end;
+
+    // The page has OnModifyRecord: it does not run when the action only calculates.
+    [Test]
+    procedure ModifyTrigger_Document_CalcOnly_NoSave()
+    var
+        Header: Record "PAG Doc Action Header";
+        Host: TestPage "APS Document ModifyTrg";
+    begin
+        Seed(Header);
+        Host.OpenEdit();
+        Host.GoToRecord(Header);
+        Host.CalcOnly.Invoke();
+        Check(1, '', 'Original', 0, Host.Description.Value());
+        Host.Close();
+        CheckClosed(1, '', 'Original', 0);
+    end;
+
+    [Test]
+    procedure ModifyTrigger_Card_CalcOnly_NoSave()
+    var
+        Header: Record "PAG Doc Action Header";
+        Host: TestPage "APS Card ModifyTrg";
+    begin
+        Seed(Header);
+        Host.OpenEdit();
+        Host.GoToRecord(Header);
+        Host.CalcOnly.Invoke();
+        Check(1, '', 'Original', 0, Host.Description.Value());
+        Host.Close();
+        CheckClosed(1, '', 'Original', 0);
+    end;
+
+    // Control for the two tests above: a changed stored field reaches the page's OnModifyRecord.
+    [Test]
+    procedure ModifyTrigger_Document_ChangeAndCalc_OpenEdit()
+    var
+        Header: Record "PAG Doc Action Header";
+        Host: TestPage "APS Document ModifyTrg";
+    begin
+        Seed(Header);
+        Host.OpenEdit();
+        Host.GoToRecord(Header);
+        Host.ChangeAndCalc.Invoke();
+        Check(1, 'P.MODR(Changed by action);T(Changed by action);', 'Changed by action', 1, Host.Description.Value());
+        Host.Close();
+        CheckClosed(1, 'P.MODR(Changed by action);T(Changed by action);', 'Changed by action', 1);
+    end;
+
+    [Test]
+    procedure ModifyTrigger_Card_ChangeAndCalc_OpenEdit()
+    var
+        Header: Record "PAG Doc Action Header";
+        Host: TestPage "APS Card ModifyTrg";
+    begin
+        Seed(Header);
+        Host.OpenEdit();
+        Host.GoToRecord(Header);
+        Host.ChangeAndCalc.Invoke();
+        Check(1, 'P.MODR(Changed by action);T(Changed by action);', 'Changed by action', 1, Host.Description.Value());
+        Host.Close();
+        CheckClosed(1, 'P.MODR(Changed by action);T(Changed by action);', 'Changed by action', 1);
+    end;
+
+    [Test]
+    procedure ModifyTrigger_Document_WriteCommit_OpenView_NotRun()
+    var
+        Header: Record "PAG Doc Action Header";
+        Host: TestPage "APS Document ModifyTrg";
+    begin
+        Seed(Header);
+        Host.OpenView();
+        Host.GoToRecord(Header);
+        Host.WriteCommit.Invoke();
+        Check(1, 'T(Stored by action);', 'Stored by action', 1, Host.Description.Value());
+        Host.Close();
+        CheckClosed(1, 'T(Stored by action);', 'Stored by action', 1);
+    end;
+
+    [Test]
+    procedure ModifyTrigger_Card_WriteCommit_OpenView_NotRun()
+    var
+        Header: Record "PAG Doc Action Header";
+        Host: TestPage "APS Card ModifyTrg";
+    begin
+        Seed(Header);
+        Host.OpenView();
+        Host.GoToRecord(Header);
+        Host.WriteCommit.Invoke();
+        Check(1, 'T(Stored by action);', 'Stored by action', 1, Host.Description.Value());
+        Host.Close();
+        CheckClosed(1, 'T(Stored by action);', 'Stored by action', 1);
+    end;
+
+    // The same change without a CalcFields, in OpenView.
+    [Test]
+    procedure ChangeOnly_Document_OpenView()
+    var
+        Header: Record "PAG Doc Action Header";
+        Host: TestPage "APS Document";
+    begin
+        Seed(Header);
+        Host.OpenView();
+        Host.GoToRecord(Header);
+        Host.ChangeOnly.Invoke();
+        Check(1, '', 'Original', 0, Host.Description.Value());
+        Host.Close();
+        CheckClosed(1, '', 'Original', 0);
+    end;
+
+    [Test]
+    procedure ChangeOnly_Card_OpenView()
+    var
+        Header: Record "PAG Doc Action Header";
+        Host: TestPage "APS Card";
+    begin
+        Seed(Header);
+        Host.OpenView();
+        Host.GoToRecord(Header);
+        Host.ChangeOnly.Invoke();
+        Check(1, '', 'Original', 0, Host.Description.Value());
+        Host.Close();
+        CheckClosed(1, '', 'Original', 0);
     end;
 }
