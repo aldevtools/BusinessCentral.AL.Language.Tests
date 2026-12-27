@@ -9,12 +9,12 @@
 //   rewrites the same rows, or (after a field read by AssertEquals, Caption or Visible) replaces them with two new rows.
 // Result (BC 27.5, 28.5, 29.0 alike): on a row reached by Next the row is read twice before the trigger, whatever the action does;
 //   the first row, with no Next, once. After the trigger, with Rec on the first row, the client reads it, each row and it again.
-//   With Rec left on a later row it reads that row, the rows from it on, that row again when rows follow it, then the rows before.
-//   AssertEquals, Caption and Visible between the move and the action change nothing.
+//   With Rec left on a later row it reads that row, the rows from it on, that row again when rows follow it, then the rows before, nearest first.
+//   A read by AssertEquals, Caption or Visible before the Fill action reads the same way (AssertEquals also from the third row).
 // Names: W_<action>_<open mode>_H<rows held>_S<row the client stands on>_<read before the action>.
 // Not measured: other row triggers, other page shapes, more than three rows.
 
-// CLAIM: what an action reads before and after its trigger on a row the client reached by Next; each test adds the order of OnAfterGetRecord.
+// CLAIM: what an action reads before and after its trigger on the first row and on rows the client reached by Next; each test adds the order of OnAfterGetRecord.
 codeunit 94497 "PGWR Action Reads Tests"
 {
     Subtype = Test;
