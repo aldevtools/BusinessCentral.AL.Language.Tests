@@ -30,6 +30,7 @@ table 78241 "PXS Head"
     keys { key(PK; "No.") { Clustered = true; } }
 }
 
+// singleinstance-shared-on-purpose: both test codeunits of this pair of files use this log; every test starts with "PXS Helper".Seed, which empties it
 codeunit 78102 "PXS Log"
 {
     SingleInstance = true;
