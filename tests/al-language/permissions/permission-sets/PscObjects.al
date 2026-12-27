@@ -11,7 +11,7 @@ table 72659 "PSC T4" { fields { field(1; "Code"; Code[10]) { } } keys { key(PK; 
 table 72660 "PSC T5" { fields { field(1; "Code"; Code[10]) { } } keys { key(PK; "Code") { Clustered = true; } } }
 table 72661 "PSC T6" { fields { field(1; "Code"; Code[10]) { } } keys { key(PK; "Code") { Clustered = true; } } }
 
-codeunit 72656 "PSC Elevator"
+codeunit 72781 "PSC Elevator"
 {
     Permissions = tabledata "PSC T1" = rimd, tabledata "PSC T2" = rimd, tabledata "PSC T3" = rimd,
         tabledata "PSC T4" = rimd, tabledata "PSC T5" = rimd, tabledata "PSC T6" = rimd,
@@ -205,8 +205,8 @@ codeunit 72664 "PSC K1E" { trigger OnRun() begin end; }
 codeunit 72665 "PSC K1O" { trigger OnRun() begin end; }
 codeunit 72666 "PSC K2E" { trigger OnRun() begin end; }
 codeunit 72667 "PSC K2O" { trigger OnRun() begin end; }
-codeunit 72668 "PSC K3E" { trigger OnRun() begin end; }
-codeunit 72669 "PSC K3O" { trigger OnRun() begin end; }
+codeunit 72782 "PSC K3E" { trigger OnRun() begin end; }
+codeunit 72784 "PSC K3O" { trigger OnRun() begin end; }
 codeunit 72670 "PSC K4E" { trigger OnRun() begin end; }
 codeunit 72671 "PSC K4O" { trigger OnRun() begin end; }
 codeunit 72672 "PSC K5E" { trigger OnRun() begin end; }
@@ -221,12 +221,14 @@ report 72772 "PSC R K5E" { ProcessingOnly = true; UseRequestPage = false; }
 report 72773 "PSC R K5O" { ProcessingOnly = true; UseRequestPage = false; }
 report 72774 "PSC R K6E" { ProcessingOnly = true; UseRequestPage = false; }
 report 72775 "PSC R K6O" { ProcessingOnly = true; UseRequestPage = false; }
-page 72656 "PSC P K1E" { PageType = Card; ApplicationArea = All; layout { area(Content) { } } }
-page 72657 "PSC P K1O" { PageType = Card; ApplicationArea = All; layout { area(Content) { } } }
-page 72658 "PSC P K5E" { PageType = Card; ApplicationArea = All; layout { area(Content) { } } }
-page 72659 "PSC P K5O" { PageType = Card; ApplicationArea = All; layout { area(Content) { } } }
-page 72660 "PSC P K6E" { PageType = Card; ApplicationArea = All; layout { area(Content) { } } }
-page 72661 "PSC P K6O" { PageType = Card; ApplicationArea = All; layout { area(Content) { } } }
+page 72780 "PSC P K1E" { PageType = Card; ApplicationArea = All; layout { area(Content) { } } }
+page 72781 "PSC P K1O" { PageType = Card; ApplicationArea = All; layout { area(Content) { } } }
+page 72782 "PSC P K5E" { PageType = Card; ApplicationArea = All; layout { area(Content) { } } }
+page 72783 "PSC P K5O" { PageType = Card; ApplicationArea = All; layout { area(Content) { } } }
+page 72784 "PSC P K6E" { PageType = Card; ApplicationArea = All; layout { area(Content) { } } }
+page 72785 "PSC P K6O" { PageType = Card; ApplicationArea = All; layout { area(Content) { } } }
+// run before the permissions are narrowed: it loads codeunit 44 ReportManagement, which Report.Run needs
+report 72789 "PSC R WARM" { ProcessingOnly = true; UseRequestPage = false; }
 
 // reports alone
 report 72776 "PSC R N1A" { ProcessingOnly = true; UseRequestPage = false; }
@@ -237,11 +239,11 @@ report 72780 "PSC R N3A" { ProcessingOnly = true; UseRequestPage = false; }
 report 72781 "PSC R N3B" { ProcessingOnly = true; UseRequestPage = false; }
 
 // indirect execute: D is run by the test, V is run through "PSC Caller"
-codeunit 72680 "PSC XO D" { trigger OnRun() begin end; }
-codeunit 72681 "PSC XO V" { trigger OnRun() begin end; }
-codeunit 72682 "PSC MX D" { trigger OnRun() begin end; }
-codeunit 72683 "PSC MX V" { trigger OnRun() begin end; }
-codeunit 72684 "PSC XM D" { trigger OnRun() begin end; }
+codeunit 72785 "PSC XO D" { trigger OnRun() begin end; }
+codeunit 72787 "PSC XO V" { trigger OnRun() begin end; }
+codeunit 72793 "PSC MX D" { trigger OnRun() begin end; }
+codeunit 72796 "PSC MX V" { trigger OnRun() begin end; }
+codeunit 72797 "PSC XM D" { trigger OnRun() begin end; }
 codeunit 72685 "PSC XM V" { trigger OnRun() begin end; }
 codeunit 72686 "PSC XX D" { trigger OnRun() begin end; }
 codeunit 72687 "PSC XX V" { trigger OnRun() begin end; }
@@ -252,9 +254,9 @@ codeunit 72688 "PSC Caller"
         Codeunit.Run(Id);
     end;
 }
-codeunit 72689 "PSC GX V" { trigger OnRun() begin end; }
+codeunit 72798 "PSC GX V" { trigger OnRun() begin end; }
 codeunit 72690 "PSC NG V" { trigger OnRun() begin end; }
 report 72782 "PSC R XO" { ProcessingOnly = true; UseRequestPage = false; }
 report 72783 "PSC R MX" { ProcessingOnly = true; UseRequestPage = false; }
-page 72662 "PSC P XO" { PageType = Card; ApplicationArea = All; layout { area(Content) { } } }
-page 72663 "PSC P MX" { PageType = Card; ApplicationArea = All; layout { area(Content) { } } }
+page 72786 "PSC P XO" { PageType = Card; ApplicationArea = All; layout { area(Content) { } } }
+page 72787 "PSC P MX" { PageType = Card; ApplicationArea = All; layout { area(Content) { } } }

@@ -18,6 +18,33 @@ codeunit 72662 "PSC Object Tests"
         PermissionsMock: Codeunit "Permissions Mock";
         Caller: Codeunit "PSC Caller";
 
+    // codeunit, report and page, in this order: one set includes both objects of each type and excludes one of them
+    [Test]
+    procedure Exact_Objects_Excluded()
+    var
+        ExcludedPage: TestPage "PSC P K1E";
+        OtherPage: TestPage "PSC P K1O";
+        Excluded: Text;
+        Other: Text;
+    begin
+        Start('PSC H1');
+        Excluded := Cu(Codeunit::"PSC K1E") + Rep(Report::"PSC R K1E");
+        asserterror begin
+            ExcludedPage.OpenView();
+            ExcludedPage.Close();
+            Error('ALLOWED');
+        end;
+        Excluded += Result();
+        Other := Cu(Codeunit::"PSC K1O") + Rep(Report::"PSC R K1O");
+        asserterror begin
+            OtherPage.OpenView();
+            OtherPage.Close();
+            Error('ALLOWED');
+        end;
+        Other += Result();
+        Check('excluded=--- other=YYY', 'excluded=' + Excluded + ' other=' + Other);
+    end;
+
     [Test]
     procedure Exact_Objects_SiblingGrantsBack()
     var
@@ -227,8 +254,16 @@ codeunit 72662 "PSC Object Tests"
 
     local procedure Start(SetName: Code[20])
     begin
+        LoadReportManagement();
         PermissionsMock.Start();
         PermissionsMock.SetExactPermissionSet(SetName);
+    end;
+
+    // Report.Run also needs execute on codeunit 44 ReportManagement the first time a session loads it. No set here
+    // grants that, so a report runs before the permissions are narrowed; otherwise the order of the tests decides.
+    local procedure LoadReportManagement()
+    begin
+        Report.Run(Report::"PSC R WARM", false);
     end;
 
     local procedure Check(Expected: Text; Actual: Text)
