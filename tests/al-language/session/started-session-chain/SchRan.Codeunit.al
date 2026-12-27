@@ -10,6 +10,7 @@ codeunit 96093 "LT SCH Ran"
         Active: Record "Active Session";
         State: Codeunit "LT SCH State";
         Id: Integer;
+        I: Integer;
         Ok: Boolean;
         C: Integer;
         Starter: Text;
@@ -22,10 +23,14 @@ codeunit 96093 "LT SCH Ran"
             C := R.Count() + 1;
             if (Setup.Mode = 'RUNWAIT') and (C > 1) then begin
                 // let the session that started this one end first
-                Sleep(1500);
                 R.SetRange(Pos, C - 1);
                 if R.FindFirst() then begin
                     Active.SetRange("Session ID", R.Sid);
+                    for I := 1 to 100 do
+                        if not Active.IsEmpty() then begin
+                            Sleep(100);
+                            SelectLatestVersion();
+                        end;
                     Starter := Format(not Active.IsEmpty(), 0, 9);
                 end;
             end;

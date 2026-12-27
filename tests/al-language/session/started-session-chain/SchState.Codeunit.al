@@ -23,8 +23,27 @@ codeunit 96091 "LT SCH State"
         R.Ok := Ok;
         R.Sid := SessionId();
         R.Txt := CopyStr(Txt, 1, MaxStrLen(R.Txt));
+        if not Ok then begin
+            R.OriginalId := IdAfter(GetLastErrorText(), 'original session ID: ');
+            R.CurrentId := IdAfter(GetLastErrorText(), 'current session ID: ');
+        end;
         R.Insert();
         Commit();
+    end;
+
+    // The number that follows Marker in ErrorText, 0 when there is none.
+    procedure IdAfter(ErrorText: Text; Marker: Text) Id: Integer
+    var
+        P: Integer;
+    begin
+        P := StrPos(ErrorText, Marker);
+        if P = 0 then
+            exit(0);
+        P += StrLen(Marker);
+        while (P <= StrLen(ErrorText)) and (StrPos('0123456789', CopyStr(ErrorText, P, 1)) > 0) do begin
+            Id := Id * 10 + StrPos('0123456789', CopyStr(ErrorText, P, 1)) - 1;
+            P += 1;
+        end;
     end;
 
     // The error without the digits of its text: the two session ids in it change from run to run.

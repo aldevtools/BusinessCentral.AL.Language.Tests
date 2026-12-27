@@ -13,6 +13,9 @@ table 96024 "LT SCH Row"
         field(4; Ok; Boolean) { }
         field(5; Sid; Integer) { }
         field(6; Txt; Text[250]) { }
+        // the two ids of the recursion error, 0 when the last error is another one
+        field(7; OriginalId; Integer) { }
+        field(8; CurrentId; Integer) { }
     }
     keys { key(PK; EntryNo) { Clustered = true; } key(K; Kind, Pos) { } }
 }
