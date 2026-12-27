@@ -1,8 +1,9 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-subscribing-to-events
 // Scope: in-scope
 // Probe (al-runner issue 10624; tests: tests/al-language-login-session/language/types/LoginSingleTypes.al): a dependency app's
-//   "System Initialization".OnAfterLogin subscriber sets one global of every value type in a SingleInstance codeunit. What do the
+//   "System Initialization".OnAfterLogin subscriber sets globals of further value types in a SingleInstance codeunit. What do the
 //   first test codeunit, a later one, and a GetDatabaseTableTriggerSetup ask made in a test read?
+//   The types ML A Hold already carries (LoginA.al) are not repeated here.
 //   The login writes no database row, so it raises no trigger setup ask and leaves the other login fixtures as they were.
 // BC versions: 27 - 29
 
@@ -27,15 +28,6 @@ table 81431 "ML G Fresh"
     fields { field(1; "No."; Integer) { } }
 
     keys { key(PK; "No.") { Clustered = true; } }
-}
-
-enum 81432 "ML G Enum"
-{
-    Extensible = true;
-
-    value(0; Zero) { }
-    value(1; One) { }
-    value(2; Two) { }
 }
 
 interface "ML G Face"
@@ -63,22 +55,6 @@ codeunit 81433 "ML G Face Single" implements "ML G Face"
 }
 
 codeunit 81434 "ML G Face Normal" implements "ML G Face"
-{
-    var
-        N: Integer;
-
-    procedure Touch()
-    begin
-        N += 1;
-    end;
-
-    procedure Count(): Integer
-    begin
-        exit(N);
-    end;
-}
-
-codeunit 81435 "ML G Help"
 {
     var
         N: Integer;
@@ -125,10 +101,8 @@ codeunit 81437 "ML G Hold"
         By: Byte;
         ArrT: array[3] of Text;
         ArrI: array[3] of Integer;
-        LstI: List of [Integer];
         LstC: List of [Code[10]];
         LstG: List of [Guid];
-        DictT: Dictionary of [Text, Text];
         DictL: Dictionary of [Integer, List of [Text]];
         Tb: TextBuilder;
         Bt: BigText;
@@ -145,7 +119,6 @@ codeunit 81437 "ML G Hold"
         Row: Record AllObj;
         Tmp: Record "ML G Row" temporary;
         TmpB: Record "ML G Row" temporary;
-        Help: Codeunit "ML G Help";
         Single: Codeunit "ML G Single";
         FaceS: Interface "ML G Face";
         FaceN: Interface "ML G Face";
@@ -153,16 +126,6 @@ codeunit 81437 "ML G Hold"
         VarR: Variant;
         Secret: SecretText;
         Ins: InStream;
-        Dec: Decimal;
-        Big: BigInteger;
-        Cod: Code[10];
-        Dat: Date;
-        Tim: Time;
-        Dtm: DateTime;
-        Dur: Duration;
-        Gd: Guid;
-        Opt: Option A,B,C;
-        En: Enum "ML G Enum";
         AskDump: Text;
 
     procedure IsFilled(): Boolean
@@ -187,11 +150,8 @@ codeunit 81437 "ML G Hold"
         ArrT[3] := 'a3';
         ArrI[1] := 11;
         ArrI[3] := 33;
-        LstI.Add(7);
-        LstI.Add(8);
         LstC.Add('C1');
         LstG.Add('{00000000-0000-0000-0000-000000000007}');
-        DictT.Add('k', 'v');
         Sub.Add('s1');
         DictL.Add(1, Sub);
         Tb.Append('tb');
@@ -228,7 +188,6 @@ codeunit 81437 "ML G Hold"
         TmpB.B.CreateOutStream(Os);
         Os.WriteText('blobtext');
         TmpB.Insert();
-        Help.Touch();
         Single.Touch();
         FaceS := FS;
         FaceS.Touch();
@@ -238,16 +197,6 @@ codeunit 81437 "ML G Hold"
         VarR := Tmp;
         Secret := SecretStrSubstNo('sx');
         TmpB.B.CreateInStream(Ins);
-        Dec := 1.5;
-        Big := 12;
-        Cod := 'CODE1';
-        Dat := DMY2Date(2, 1, 2020);
-        Tim := 120000T;
-        Dtm := CreateDateTime(Dat, Tim);
-        Dur := 5000;
-        Evaluate(Gd, '{00000000-0000-0000-0000-000000000007}');
-        Opt := Opt::B;
-        En := "ML G Enum"::Two;
         Filled := true;
     end;
 
@@ -262,10 +211,8 @@ codeunit 81437 "ML G Hold"
         By := 201;
         ArrT[2] := 'a2';
         ArrI[2] := 22;
-        LstI.Add(9);
         LstC.Add('C2');
         LstG.Add('{00000000-0000-0000-0000-000000000008}');
-        DictT.Add('k2', 'v2');
         Sub := DictL.Get(1);
         Sub.Add('s2');
         Tb.Append('+');
@@ -286,22 +233,11 @@ codeunit 81437 "ML G Hold"
         TmpB.B.CreateOutStream(Os);
         Os.WriteText('blob2');
         TmpB.Modify();
-        Help.Touch();
         Single.Touch();
         FaceS.Touch();
         FaceN.Touch();
         VarT := 'vtext2';
         Clear(Secret);
-        Dec += 1;
-        Big += 1;
-        Cod := 'CODE2';
-        Dat := Dat + 1;
-        Tim := 130000T;
-        Dtm := Dtm + 1000;
-        Dur += 1;
-        Evaluate(Gd, '{00000000-0000-0000-0000-000000000009}');
-        Opt := Opt::C;
-        En := "ML G Enum"::One;
     end;
 
     procedure ReadStream(): Text
@@ -355,10 +291,6 @@ codeunit 81437 "ML G Hold"
         Add(R, 'byte', Format(I));
         Add(R, 'arrText', ArrT[1] + ',' + ArrT[2] + ',' + ArrT[3]);
         Add(R, 'arrInt', Format(ArrI[1]) + ',' + Format(ArrI[2]) + ',' + Format(ArrI[3]));
-        foreach I in LstI do
-            K += Format(I) + ',';
-        Add(R, 'listInt', K);
-        K := '';
         foreach C in LstC do
             K += C + ',';
         Add(R, 'listCode', K);
@@ -366,10 +298,6 @@ codeunit 81437 "ML G Hold"
         foreach G in LstG do
             K += Format(G) + ',';
         Add(R, 'listGuid', K);
-        K := '';
-        foreach T in DictT.Keys() do
-            K += T + ':' + DictT.Get(T) + ',';
-        Add(R, 'dictText', K);
         K := Format(DictL.Count()) + ':';
         if DictL.ContainsKey(1) then begin
             Sub := DictL.Get(1);
@@ -382,8 +310,6 @@ codeunit 81437 "ML G Hold"
         if Bt.Length() > 0 then
             Bt.GetSubText(K, 1);
         Add(R, 'bigtext', K);
-        J.WriteTo(T);
-        Add(R, 'jsonobject', T);
         Ja.WriteTo(T);
         Add(R, 'jsonarray', T);
         K := 'none';
@@ -400,7 +326,6 @@ codeunit 81437 "ML G Hold"
         Add(R, 'xml', K);
         Add(R, 'http', Http.GetBaseAddress());
         Add(R, 'recordid', Format(Rid.TableNo()) + '/' + Format(Rid = Row.RecordId()));
-        Add(R, 'record', Row."Object Name" + '/filtered:' + Format(Row.GetFilters() <> ''));
         K := 'shut';
         if Rr.Number() <> 0 then
             K := Format(Rr.Number()) + '/' + Format(Rr.Field(Row.FieldNo("Object Name")).Value()) + '/filtered:' + Format(Rr.GetFilters() <> '');
@@ -417,7 +342,6 @@ codeunit 81437 "ML G Hold"
             BIns.ReadText(K);
         end;
         Add(R, 'blob', K);
-        Add(R, 'cuvar', Format(Help.Count()));
         Add(R, 'cuvarSingle', Format(Single.Count()));
         K := 'unset';
         if Filled then
@@ -438,16 +362,6 @@ codeunit 81437 "ML G Hold"
         end;
         Add(R, 'variantRec', K);
         Add(R, 'secretEmpty', Format(Secret.IsEmpty()));
-        Add(R, 'decimal', Format(Dec, 0, 9));
-        Add(R, 'biginteger', Format(Big));
-        Add(R, 'code', Cod);
-        Add(R, 'date', Format(Dat, 0, 9));
-        Add(R, 'time', Format(Tim, 0, 9));
-        Add(R, 'datetime', Format(Dtm, 0, 9));
-        Add(R, 'duration', Format(Dur, 0, 9));
-        Add(R, 'guid', Format(Gd));
-        Add(R, 'option', Format(Opt));
-        Add(R, 'enum', Format(En));
         exit(R);
     end;
 
