@@ -13,7 +13,122 @@
 // Test ChangeBeforeFirstRead: the change is made in OnPreXmlItem; cells Back (removed) and Repl (Flag = false).
 // BC versions: 28.5 (two equal runs with a standalone app); checked in this form on 27.5, 28.5 and 29.0
 
-xmlport 63312 "REC FG1 R7 np Xml Text Once"
+codeunit 63332 "REC FG1 R7 RA Set"
+{
+    SingleInstance = true;
+
+    var
+        Seen: Text;
+        Calls: Integer;
+        Skips: Integer;
+
+    procedure Reset()
+    begin
+        ResetRows(5);
+    end;
+
+    procedure ResetRows(RowCount: Integer)
+    var
+        R: Record "REC FG1 G1 Row";
+        P: Record "REC FG1 R7 Par";
+        I: Integer;
+    begin
+        Act('clear');
+        R.Reset();
+        R.DeleteAll();
+        for I := 1 to RowCount do begin
+            R.Init();
+            R.Id := I;
+            R.Flag := I mod 2 = 0;
+            R.Tag := 6 - I;
+            R.Dec := I;
+            R.Name := 'N' + Format(I);
+            R.Insert();
+        end;
+        P.DeleteAll();
+        for I := 1 to 2 do begin
+            P.Init();
+            P.Id := I;
+            P.Insert();
+        end;
+        Seen := '';
+        Calls := 0;
+        Skips := 0;
+        Commit();
+    end;
+
+    procedure Add(T: Text)
+    begin
+        Seen += T + ' ';
+    end;
+
+    procedure First(): Boolean
+    begin
+        Calls += 1;
+        exit(Calls = 1);
+    end;
+
+    procedure FirstRow(): Boolean
+    begin
+        Skips += 1;
+        exit(Skips = 1);
+    end;
+
+    procedure Result(): Text
+    begin
+        exit(Seen);
+    end;
+
+    procedure Act(What: Text)
+    var
+        R: Record "REC FG1 G1 Row";
+    begin
+        R.FilterGroup(1);
+        case What of
+            'clear':
+                begin
+                    R.SetRange(Flag);
+                    R.SetRange(Tag);
+                    R.SetRange(Dec);
+                    R.SetRange(Name);
+                end;
+            'flag':
+                R.SetRange(Flag, true);
+            'unflag':
+                R.SetRange(Flag);
+            'dec3':
+                R.SetRange(Dec, 3);
+            'dec13':
+                R.SetRange(Dec, 1, 3);
+            'dec35':
+                R.SetRange(Dec, 3, 5);
+            'undec':
+                R.SetRange(Dec);
+            'name3':
+                R.SetRange(Name, 'N3');
+            'noflag':
+                R.SetRange(Flag, false);
+            'tag1':
+                R.SetRange(Tag, 1);
+            'tag3':
+                R.SetRange(Tag, 3);
+            'tag5':
+                R.SetRange(Tag, 5);
+        end;
+        R.FilterGroup(0);
+    end;
+
+    procedure Acts(List: Text)
+    var
+        Part: Text;
+    begin
+        foreach Part in List.Split(',') do
+            if Part <> '' then
+                Act(Part);
+    end;
+}
+
+xmlport 63325 "REC FG1 R7 np Xml Text Once"
 {
     Direction = Export;
     UseRequestPage = false;
@@ -28,7 +143,7 @@ xmlport 63312 "REC FG1 R7 np Xml Text Once"
 
                 trigger OnAfterGetRecord()
                 var
-                    S: Codeunit "REC FG1 R7 Set";
+                    S: Codeunit "REC FG1 R7 RA Set";
                 begin
                     S.Add('row' + Format(Rows.Id));
                     if S.First() then
@@ -41,7 +156,7 @@ xmlport 63312 "REC FG1 R7 np Xml Text Once"
             {
                 trigger OnBeforePassVariable()
                 var
-                    S: Codeunit "REC FG1 R7 Set";
+                    S: Codeunit "REC FG1 R7 RA Set";
                 begin
                     S.Add('after' + Format(Rows.Id));
                 end;
@@ -51,7 +166,7 @@ xmlport 63312 "REC FG1 R7 np Xml Text Once"
 
     trigger OnPostXmlPort()
     var
-        S: Codeunit "REC FG1 R7 Set";
+        S: Codeunit "REC FG1 R7 RA Set";
     begin
         S.Add('post' + Format(Rows.Id));
     end;
@@ -67,7 +182,7 @@ xmlport 63312 "REC FG1 R7 np Xml Text Once"
     end;
 }
 
-xmlport 63313 "REC FG1 R7 np Xml TOnce Many"
+xmlport 63326 "REC FG1 R7 np Xml TOnce Many"
 {
     Direction = Export;
     UseRequestPage = false;
@@ -86,7 +201,7 @@ xmlport 63313 "REC FG1 R7 np Xml TOnce Many"
 
                 trigger OnAfterGetRecord()
                 var
-                    S: Codeunit "REC FG1 R7 Set";
+                    S: Codeunit "REC FG1 R7 RA Set";
                 begin
                     S.Add('row' + Format(Rows.Id));
                     if S.First() then
@@ -99,7 +214,7 @@ xmlport 63313 "REC FG1 R7 np Xml TOnce Many"
             {
                 trigger OnBeforePassVariable()
                 var
-                    S: Codeunit "REC FG1 R7 Set";
+                    S: Codeunit "REC FG1 R7 RA Set";
                 begin
                     S.Add('after' + Format(Rows.Id));
                 end;
@@ -107,7 +222,7 @@ xmlport 63313 "REC FG1 R7 np Xml TOnce Many"
 
                 trigger OnAfterGetRecord()
                 var
-                    S: Codeunit "REC FG1 R7 Set";
+                    S: Codeunit "REC FG1 R7 RA Set";
                 begin
                     S.Add('par' + Format(Par.Id) + '/' + Format(Rows.Id));
                 end;
@@ -117,7 +232,7 @@ xmlport 63313 "REC FG1 R7 np Xml TOnce Many"
 
     trigger OnPostXmlPort()
     var
-        S: Codeunit "REC FG1 R7 Set";
+        S: Codeunit "REC FG1 R7 RA Set";
     begin
         S.Add('post' + Format(Rows.Id));
     end;
@@ -133,7 +248,7 @@ xmlport 63313 "REC FG1 R7 np Xml TOnce Many"
     end;
 }
 
-xmlport 63314 "REC FG1 R7 na Xml Text Once"
+xmlport 63327 "REC FG1 R7 na Xml Text Once"
 {
     Direction = Export;
     UseRequestPage = false;
@@ -148,14 +263,14 @@ xmlport 63314 "REC FG1 R7 na Xml Text Once"
 
                 trigger OnPreXmlItem()
                 var
-                    S: Codeunit "REC FG1 R7 Set";
+                    S: Codeunit "REC FG1 R7 RA Set";
                 begin
                     S.Add('pre' + Format(Rows.Id));
                 end;
 
                 trigger OnAfterGetRecord()
                 var
-                    S: Codeunit "REC FG1 R7 Set";
+                    S: Codeunit "REC FG1 R7 RA Set";
                 begin
                     S.Add('row' + Format(Rows.Id));
                     if S.First() then
@@ -169,7 +284,7 @@ xmlport 63314 "REC FG1 R7 na Xml Text Once"
 
     trigger OnPostXmlPort()
     var
-        S: Codeunit "REC FG1 R7 Set";
+        S: Codeunit "REC FG1 R7 RA Set";
     begin
         S.Add('post' + Format(Rows.Id));
     end;
@@ -185,7 +300,7 @@ xmlport 63314 "REC FG1 R7 na Xml Text Once"
     end;
 }
 
-xmlport 63315 "REC FG1 R7 na Xml Root Once"
+xmlport 63328 "REC FG1 R7 na Xml Root Once"
 {
     Direction = Export;
     UseRequestPage = false;
@@ -198,14 +313,14 @@ xmlport 63315 "REC FG1 R7 na Xml Root Once"
 
                 trigger OnPreXmlItem()
                 var
-                    S: Codeunit "REC FG1 R7 Set";
+                    S: Codeunit "REC FG1 R7 RA Set";
                 begin
                     S.Add('pre' + Format(Rows.Id));
                 end;
 
                 trigger OnAfterGetRecord()
                 var
-                    S: Codeunit "REC FG1 R7 Set";
+                    S: Codeunit "REC FG1 R7 RA Set";
                 begin
                     S.Add('row' + Format(Rows.Id));
                     if S.First() then
@@ -218,7 +333,7 @@ xmlport 63315 "REC FG1 R7 na Xml Root Once"
 
     trigger OnPostXmlPort()
     var
-        S: Codeunit "REC FG1 R7 Set";
+        S: Codeunit "REC FG1 R7 RA Set";
     begin
         S.Add('post' + Format(Rows.Id));
     end;
@@ -234,7 +349,7 @@ xmlport 63315 "REC FG1 R7 na Xml Root Once"
     end;
 }
 
-xmlport 63316 "REC FG1 R7 no Xml Text Once"
+xmlport 63329 "REC FG1 R7 no Xml Text Once"
 {
     Direction = Export;
     UseRequestPage = false;
@@ -249,7 +364,7 @@ xmlport 63316 "REC FG1 R7 no Xml Text Once"
 
                 trigger OnAfterGetRecord()
                 var
-                    S: Codeunit "REC FG1 R7 Set";
+                    S: Codeunit "REC FG1 R7 RA Set";
                 begin
                     S.Add('row' + Format(Rows.Id));
                     if S.First() then
@@ -263,7 +378,7 @@ xmlport 63316 "REC FG1 R7 no Xml Text Once"
 
     trigger OnPostXmlPort()
     var
-        S: Codeunit "REC FG1 R7 Set";
+        S: Codeunit "REC FG1 R7 RA Set";
     begin
         S.Add('post' + Format(Rows.Id));
     end;
@@ -279,7 +394,7 @@ xmlport 63316 "REC FG1 R7 no Xml Text Once"
     end;
 }
 
-xmlport 63317 "REC FG1 R7 no Xml Text Many"
+xmlport 63330 "REC FG1 R7 no Xml Text Many"
 {
     Direction = Export;
     UseRequestPage = false;
@@ -294,7 +409,7 @@ xmlport 63317 "REC FG1 R7 no Xml Text Many"
 
                 trigger OnAfterGetRecord()
                 var
-                    S: Codeunit "REC FG1 R7 Set";
+                    S: Codeunit "REC FG1 R7 RA Set";
                 begin
                     S.Add('row' + Format(Rows.Id));
                     if S.First() then
@@ -308,7 +423,7 @@ xmlport 63317 "REC FG1 R7 no Xml Text Many"
 
     trigger OnPostXmlPort()
     var
-        S: Codeunit "REC FG1 R7 Set";
+        S: Codeunit "REC FG1 R7 RA Set";
     begin
         S.Add('post' + Format(Rows.Id));
     end;
@@ -324,7 +439,7 @@ xmlport 63317 "REC FG1 R7 no Xml Text Many"
     end;
 }
 
-xmlport 63318 "REC FG1 R7 no Xml TMany Once"
+xmlport 63331 "REC FG1 R7 no Xml TMany Once"
 {
     Direction = Export;
     UseRequestPage = false;
@@ -343,7 +458,7 @@ xmlport 63318 "REC FG1 R7 no Xml TMany Once"
 
                 trigger OnAfterGetRecord()
                 var
-                    S: Codeunit "REC FG1 R7 Set";
+                    S: Codeunit "REC FG1 R7 RA Set";
                 begin
                     S.Add('row' + Format(Rows.Id));
                     if S.First() then
@@ -355,7 +470,7 @@ xmlport 63318 "REC FG1 R7 no Xml TMany Once"
 
                 trigger OnAfterGetRecord()
                 var
-                    S: Codeunit "REC FG1 R7 Set";
+                    S: Codeunit "REC FG1 R7 RA Set";
                 begin
                     S.Add('par' + Format(Par.Id) + '/' + Format(Rows.Id));
                 end;
@@ -365,7 +480,7 @@ xmlport 63318 "REC FG1 R7 no Xml TMany Once"
 
     trigger OnPostXmlPort()
     var
-        S: Codeunit "REC FG1 R7 Set";
+        S: Codeunit "REC FG1 R7 RA Set";
     begin
         S.Add('post' + Format(Rows.Id));
     end;
@@ -381,7 +496,7 @@ xmlport 63318 "REC FG1 R7 no Xml TMany Once"
     end;
 }
 
-xmlport 63319 "REC FG1 R7 no Text Text Once"
+xmlport 63332 "REC FG1 R7 no Text Text Once"
 {
     Direction = Export;
     UseRequestPage = false;
@@ -397,7 +512,7 @@ xmlport 63319 "REC FG1 R7 no Text Text Once"
 
                 trigger OnAfterGetRecord()
                 var
-                    S: Codeunit "REC FG1 R7 Set";
+                    S: Codeunit "REC FG1 R7 RA Set";
                 begin
                     S.Add('row' + Format(Rows.Id));
                     if S.First() then
@@ -411,7 +526,7 @@ xmlport 63319 "REC FG1 R7 no Text Text Once"
 
     trigger OnPostXmlPort()
     var
-        S: Codeunit "REC FG1 R7 Set";
+        S: Codeunit "REC FG1 R7 RA Set";
     begin
         S.Add('post' + Format(Rows.Id));
     end;
@@ -427,7 +542,7 @@ xmlport 63319 "REC FG1 R7 no Text Text Once"
     end;
 }
 
-xmlport 63320 "REC FG1 R7 Xml Text Once"
+xmlport 63333 "REC FG1 R7 Xml Text Once"
 {
     Direction = Export;
     UseRequestPage = false;
@@ -441,7 +556,7 @@ xmlport 63320 "REC FG1 R7 Xml Text Once"
                 fieldelement(Id; Rows.Id) { }
                 trigger OnPreXmlItem()
                 var
-                    S: Codeunit "REC FG1 R7 Set";
+                    S: Codeunit "REC FG1 R7 RA Set";
                 begin
                     S.Add('pre' + Format(Rows.Id));
                     if AtPre then
@@ -451,7 +566,7 @@ xmlport 63320 "REC FG1 R7 Xml Text Once"
 
                 trigger OnAfterGetRecord()
                 var
-                    S: Codeunit "REC FG1 R7 Set";
+                    S: Codeunit "REC FG1 R7 RA Set";
                 begin
                     S.Add('row' + Format(Rows.Id));
                     if not AtPre then
@@ -465,7 +580,7 @@ xmlport 63320 "REC FG1 R7 Xml Text Once"
             {
                 trigger OnBeforePassVariable()
                 var
-                    S: Codeunit "REC FG1 R7 Set";
+                    S: Codeunit "REC FG1 R7 RA Set";
                 begin
                     S.Add('after' + Format(Rows.Id));
                 end;
@@ -475,7 +590,7 @@ xmlport 63320 "REC FG1 R7 Xml Text Once"
 
     trigger OnPostXmlPort()
     var
-        S: Codeunit "REC FG1 R7 Set";
+        S: Codeunit "REC FG1 R7 RA Set";
     begin
         S.Add('post' + Format(Rows.Id));
     end;
@@ -493,7 +608,7 @@ xmlport 63320 "REC FG1 R7 Xml Text Once"
     end;
 }
 
-codeunit 63328 "REC FG1 R7 Read Ahead Tests"
+codeunit 63333 "REC FG1 R7 Read Ahead Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -602,7 +717,7 @@ codeunit 63328 "REC FG1 R7 Read Ahead Tests"
 
     local procedure noXmlTextOnce(Rows: Integer; Start: Text; Change: Text; Skip: Boolean): Text
     var
-        S: Codeunit "REC FG1 R7 Set";
+        S: Codeunit "REC FG1 R7 RA Set";
         V: XmlPort "REC FG1 R7 no Xml Text Once";
         Blob: Record "REC FG1 SL Blob" temporary;
         Os: OutStream;
@@ -618,7 +733,7 @@ codeunit 63328 "REC FG1 R7 Read Ahead Tests"
 
     local procedure noXmlTextMany(Rows: Integer; Start: Text; Change: Text; Skip: Boolean): Text
     var
-        S: Codeunit "REC FG1 R7 Set";
+        S: Codeunit "REC FG1 R7 RA Set";
         V: XmlPort "REC FG1 R7 no Xml Text Many";
         Blob: Record "REC FG1 SL Blob" temporary;
         Os: OutStream;
@@ -634,7 +749,7 @@ codeunit 63328 "REC FG1 R7 Read Ahead Tests"
 
     local procedure naXmlTextOnce(Rows: Integer; Start: Text; Change: Text; Skip: Boolean): Text
     var
-        S: Codeunit "REC FG1 R7 Set";
+        S: Codeunit "REC FG1 R7 RA Set";
         V: XmlPort "REC FG1 R7 na Xml Text Once";
         Blob: Record "REC FG1 SL Blob" temporary;
         Os: OutStream;
@@ -650,7 +765,7 @@ codeunit 63328 "REC FG1 R7 Read Ahead Tests"
 
     local procedure npXmlTextOnce(Rows: Integer; Start: Text; Change: Text; Skip: Boolean): Text
     var
-        S: Codeunit "REC FG1 R7 Set";
+        S: Codeunit "REC FG1 R7 RA Set";
         V: XmlPort "REC FG1 R7 np Xml Text Once";
         Blob: Record "REC FG1 SL Blob" temporary;
         Os: OutStream;
@@ -666,7 +781,7 @@ codeunit 63328 "REC FG1 R7 Read Ahead Tests"
 
     local procedure npXmlTOnceMany(Rows: Integer; Start: Text; Change: Text; Skip: Boolean): Text
     var
-        S: Codeunit "REC FG1 R7 Set";
+        S: Codeunit "REC FG1 R7 RA Set";
         V: XmlPort "REC FG1 R7 np Xml TOnce Many";
         Blob: Record "REC FG1 SL Blob" temporary;
         Os: OutStream;
@@ -682,7 +797,7 @@ codeunit 63328 "REC FG1 R7 Read Ahead Tests"
 
     local procedure noXmlTManyOnce(Rows: Integer; Start: Text; Change: Text; Skip: Boolean): Text
     var
-        S: Codeunit "REC FG1 R7 Set";
+        S: Codeunit "REC FG1 R7 RA Set";
         V: XmlPort "REC FG1 R7 no Xml TMany Once";
         Blob: Record "REC FG1 SL Blob" temporary;
         Os: OutStream;
@@ -698,7 +813,7 @@ codeunit 63328 "REC FG1 R7 Read Ahead Tests"
 
     local procedure noTextTextOnce(Rows: Integer; Start: Text; Change: Text; Skip: Boolean): Text
     var
-        S: Codeunit "REC FG1 R7 Set";
+        S: Codeunit "REC FG1 R7 RA Set";
         V: XmlPort "REC FG1 R7 no Text Text Once";
         Blob: Record "REC FG1 SL Blob" temporary;
         Os: OutStream;
@@ -714,7 +829,7 @@ codeunit 63328 "REC FG1 R7 Read Ahead Tests"
 
     local procedure naXmlRootOnce(Rows: Integer; Start: Text; Change: Text; Skip: Boolean): Text
     var
-        S: Codeunit "REC FG1 R7 Set";
+        S: Codeunit "REC FG1 R7 RA Set";
         V: XmlPort "REC FG1 R7 na Xml Root Once";
         Blob: Record "REC FG1 SL Blob" temporary;
         Os: OutStream;
@@ -730,7 +845,7 @@ codeunit 63328 "REC FG1 R7 Read Ahead Tests"
 
     local procedure PreChange(Change: Text): Text
     var
-        S: Codeunit "REC FG1 R7 Set";
+        S: Codeunit "REC FG1 R7 RA Set";
         V: XmlPort "REC FG1 R7 Xml Text Once";
         Blob: Record "REC FG1 SL Blob" temporary;
         Os: OutStream;

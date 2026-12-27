@@ -638,7 +638,7 @@ codeunit 63325 "REC FG1 BV Tests"
 
     local procedure RecText(Filter: Text): Text
     var
-        S: Codeunit "REC FG1 R7 Set";
+        S: Codeunit "REC FG1 BV Set";
         R: Record "REC FG1 G1 Row";
         R2: Record "REC FG1 G1 Row";
         Rr: RecordRef;
@@ -659,7 +659,7 @@ codeunit 63325 "REC FG1 BV Tests"
 
     local procedure RefText(Filter: Text): Text
     var
-        S: Codeunit "REC FG1 R7 Set";
+        S: Codeunit "REC FG1 BV Set";
         R: Record "REC FG1 G1 Row";
         R2: Record "REC FG1 G1 Row";
         Rr: RecordRef;

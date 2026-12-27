@@ -13,14 +13,14 @@
 //   _ view _ set _ moment (Never: no set).
 // BC versions: 28.5 (two equal runs with a standalone app); checked in this form on 27.5, 28.5 and 29.0
 
-table 63308 "REC FG1 R7 Par"
+table 63309 "REC FG1 R7 Par"
 {
     DataClassification = SystemMetadata;
     fields { field(1; Id; Integer) { } }
     keys { key(PK; Id) { Clustered = true; } }
 }
 
-codeunit 63326 "REC FG1 R7 Set"
+codeunit 63330 "REC FG1 R7 Set"
 {
     SingleInstance = true;
 
@@ -175,7 +175,7 @@ codeunit 63326 "REC FG1 R7 Set"
     end;
 }
 
-report 63304 "REC FG1 R7 Rep"
+report 63308 "REC FG1 R7 Rep"
 {
     ProcessingOnly = true;
     UseRequestPage = false;
@@ -209,7 +209,7 @@ report 63304 "REC FG1 R7 Rep"
     end;
 }
 
-xmlport 63308 "REC FG1 R7 Port"
+xmlport 63321 "REC FG1 R7 Port"
 {
     Direction = Export;
     UseRequestPage = false;
@@ -247,7 +247,7 @@ xmlport 63308 "REC FG1 R7 Port"
     end;
 }
 
-xmlport 63309 "REC FG1 R7 Port Sort"
+xmlport 63322 "REC FG1 R7 Port Sort"
 {
     Direction = Export;
     UseRequestPage = false;
@@ -286,7 +286,7 @@ xmlport 63309 "REC FG1 R7 Port Sort"
     end;
 }
 
-report 63305 "REC FG1 R7 Rep Oth"
+report 63309 "REC FG1 R7 Rep Oth"
 {
     ProcessingOnly = true;
     UseRequestPage = false;
@@ -321,7 +321,7 @@ report 63305 "REC FG1 R7 Rep Oth"
     end;
 }
 
-xmlport 63310 "REC FG1 R7 Port Oth"
+xmlport 63323 "REC FG1 R7 Port Oth"
 {
     Direction = Export;
     UseRequestPage = false;
@@ -360,7 +360,7 @@ xmlport 63310 "REC FG1 R7 Port Oth"
     end;
 }
 
-report 63306 "REC FG1 R7 Rep FlagT"
+report 63310 "REC FG1 R7 Rep FlagT"
 {
     ProcessingOnly = true;
     UseRequestPage = false;
@@ -395,7 +395,7 @@ report 63306 "REC FG1 R7 Rep FlagT"
     end;
 }
 
-report 63307 "REC FG1 R7 Rep FlagF"
+report 63311 "REC FG1 R7 Rep FlagF"
 {
     ProcessingOnly = true;
     UseRequestPage = false;
@@ -430,7 +430,7 @@ report 63307 "REC FG1 R7 Rep FlagF"
     end;
 }
 
-xmlport 63311 "REC FG1 R7 Port FlagF"
+xmlport 63324 "REC FG1 R7 Port FlagF"
 {
     Direction = Export;
     UseRequestPage = false;
@@ -469,7 +469,7 @@ xmlport 63311 "REC FG1 R7 Port FlagF"
     end;
 }
 
-codeunit 63327 "REC FG1 R7 Reader Tests"
+codeunit 63331 "REC FG1 R7 Reader Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;

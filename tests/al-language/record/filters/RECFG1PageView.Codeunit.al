@@ -11,7 +11,122 @@
 //   Dec 1..3); Never (no set).
 // BC versions: 28.5 (two equal runs with a standalone app); checked in this form on 27.5, 28.5 and 29.0
 
-page 63316 "REC FG1 R7 L Oth"
+codeunit 63334 "REC FG1 R7 PV Set"
+{
+    SingleInstance = true;
+
+    var
+        Seen: Text;
+        Calls: Integer;
+        Skips: Integer;
+
+    procedure Reset()
+    begin
+        ResetRows(5);
+    end;
+
+    procedure ResetRows(RowCount: Integer)
+    var
+        R: Record "REC FG1 G1 Row";
+        P: Record "REC FG1 R7 Par";
+        I: Integer;
+    begin
+        Act('clear');
+        R.Reset();
+        R.DeleteAll();
+        for I := 1 to RowCount do begin
+            R.Init();
+            R.Id := I;
+            R.Flag := I mod 2 = 0;
+            R.Tag := 6 - I;
+            R.Dec := I;
+            R.Name := 'N' + Format(I);
+            R.Insert();
+        end;
+        P.DeleteAll();
+        for I := 1 to 2 do begin
+            P.Init();
+            P.Id := I;
+            P.Insert();
+        end;
+        Seen := '';
+        Calls := 0;
+        Skips := 0;
+        Commit();
+    end;
+
+    procedure Add(T: Text)
+    begin
+        Seen += T + ' ';
+    end;
+
+    procedure First(): Boolean
+    begin
+        Calls += 1;
+        exit(Calls = 1);
+    end;
+
+    procedure FirstRow(): Boolean
+    begin
+        Skips += 1;
+        exit(Skips = 1);
+    end;
+
+    procedure Result(): Text
+    begin
+        exit(Seen);
+    end;
+
+    procedure Act(What: Text)
+    var
+        R: Record "REC FG1 G1 Row";
+    begin
+        R.FilterGroup(1);
+        case What of
+            'clear':
+                begin
+                    R.SetRange(Flag);
+                    R.SetRange(Tag);
+                    R.SetRange(Dec);
+                    R.SetRange(Name);
+                end;
+            'flag':
+                R.SetRange(Flag, true);
+            'unflag':
+                R.SetRange(Flag);
+            'dec3':
+                R.SetRange(Dec, 3);
+            'dec13':
+                R.SetRange(Dec, 1, 3);
+            'dec35':
+                R.SetRange(Dec, 3, 5);
+            'undec':
+                R.SetRange(Dec);
+            'name3':
+                R.SetRange(Name, 'N3');
+            'noflag':
+                R.SetRange(Flag, false);
+            'tag1':
+                R.SetRange(Tag, 1);
+            'tag3':
+                R.SetRange(Tag, 3);
+            'tag5':
+                R.SetRange(Tag, 5);
+        end;
+        R.FilterGroup(0);
+    end;
+
+    procedure Acts(List: Text)
+    var
+        Part: Text;
+    begin
+        foreach Part in List.Split(',') do
+            if Part <> '' then
+                Act(Part);
+    end;
+}
+
+page 63332 "REC FG1 R7 L Oth"
 {
     PageType = List;
     SourceTable = "REC FG1 G1 Row";
@@ -20,13 +135,13 @@ page 63316 "REC FG1 R7 L Oth"
 
     trigger OnOpenPage()
     var
-        S: Codeunit "REC FG1 R7 Set";
+        S: Codeunit "REC FG1 R7 PV Set";
     begin
         S.Add('open:' + Format(Rec.Id));
     end;
 }
 
-page 63320 "REC FG1 R7 L FlagF"
+page 63336 "REC FG1 R7 L FlagF"
 {
     PageType = List;
     SourceTable = "REC FG1 G1 Row";
@@ -35,13 +150,13 @@ page 63320 "REC FG1 R7 L FlagF"
 
     trigger OnOpenPage()
     var
-        S: Codeunit "REC FG1 R7 Set";
+        S: Codeunit "REC FG1 R7 PV Set";
     begin
         S.Add('open:' + Format(Rec.Id));
     end;
 }
 
-page 63324 "REC FG1 R7 C Oth"
+page 63340 "REC FG1 R7 C Oth"
 {
     PageType = Card;
     SourceTable = "REC FG1 G1 Row";
@@ -50,13 +165,13 @@ page 63324 "REC FG1 R7 C Oth"
 
     trigger OnOpenPage()
     var
-        S: Codeunit "REC FG1 R7 Set";
+        S: Codeunit "REC FG1 R7 PV Set";
     begin
         S.Add('open:' + Format(Rec.Id));
     end;
 }
 
-page 63328 "REC FG1 R7 C FlagF"
+page 63342 "REC FG1 R7 C FlagF"
 {
     PageType = Card;
     SourceTable = "REC FG1 G1 Row";
@@ -65,13 +180,13 @@ page 63328 "REC FG1 R7 C FlagF"
 
     trigger OnOpenPage()
     var
-        S: Codeunit "REC FG1 R7 Set";
+        S: Codeunit "REC FG1 R7 PV Set";
     begin
         S.Add('open:' + Format(Rec.Id));
     end;
 }
 
-codeunit 63329 "REC FG1 R7 Page View Tests"
+codeunit 63335 "REC FG1 R7 Page View Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -125,7 +240,7 @@ codeunit 63329 "REC FG1 R7 Page View Tests"
 
     local procedure LOth(Before: Text; Route: Text; After: Text): Text
     var
-        S: Codeunit "REC FG1 R7 Set";
+        S: Codeunit "REC FG1 R7 PV Set";
         Row: Record "REC FG1 G1 Row";
         V: Page "REC FG1 R7 L Oth";
     begin
@@ -165,7 +280,7 @@ codeunit 63329 "REC FG1 R7 Page View Tests"
 
     local procedure LFlagF(Before: Text; Route: Text; After: Text): Text
     var
-        S: Codeunit "REC FG1 R7 Set";
+        S: Codeunit "REC FG1 R7 PV Set";
         Row: Record "REC FG1 G1 Row";
         V: Page "REC FG1 R7 L FlagF";
     begin
@@ -205,7 +320,7 @@ codeunit 63329 "REC FG1 R7 Page View Tests"
 
     local procedure COth(Before: Text; Route: Text; After: Text): Text
     var
-        S: Codeunit "REC FG1 R7 Set";
+        S: Codeunit "REC FG1 R7 PV Set";
         Row: Record "REC FG1 G1 Row";
         V: Page "REC FG1 R7 C Oth";
     begin
@@ -245,7 +360,7 @@ codeunit 63329 "REC FG1 R7 Page View Tests"
 
     local procedure CFlagF(Before: Text; Route: Text; After: Text): Text
     var
-        S: Codeunit "REC FG1 R7 Set";
+        S: Codeunit "REC FG1 R7 PV Set";
         Row: Record "REC FG1 G1 Row";
         V: Page "REC FG1 R7 C FlagF";
     begin
@@ -292,7 +407,7 @@ codeunit 63329 "REC FG1 R7 Page View Tests"
     [ModalPageHandler]
     procedure HLOth(var P: TestPage "REC FG1 R7 L Oth")
     var
-        S: Codeunit "REC FG1 R7 Set";
+        S: Codeunit "REC FG1 R7 PV Set";
     begin
         S.Add('shows:' + P.Id.Value);
     end;
@@ -300,7 +415,7 @@ codeunit 63329 "REC FG1 R7 Page View Tests"
     [PageHandler]
     procedure NLOth(var P: TestPage "REC FG1 R7 L Oth")
     var
-        S: Codeunit "REC FG1 R7 Set";
+        S: Codeunit "REC FG1 R7 PV Set";
     begin
         S.Add('shows:' + P.Id.Value);
     end;
@@ -308,7 +423,7 @@ codeunit 63329 "REC FG1 R7 Page View Tests"
     [ModalPageHandler]
     procedure HLFlagF(var P: TestPage "REC FG1 R7 L FlagF")
     var
-        S: Codeunit "REC FG1 R7 Set";
+        S: Codeunit "REC FG1 R7 PV Set";
     begin
         S.Add('shows:' + P.Id.Value);
     end;
@@ -316,7 +431,7 @@ codeunit 63329 "REC FG1 R7 Page View Tests"
     [ModalPageHandler]
     procedure HCOth(var P: TestPage "REC FG1 R7 C Oth")
     var
-        S: Codeunit "REC FG1 R7 Set";
+        S: Codeunit "REC FG1 R7 PV Set";
     begin
         S.Add('shows:' + P.Id.Value);
     end;
@@ -324,7 +439,7 @@ codeunit 63329 "REC FG1 R7 Page View Tests"
     [ModalPageHandler]
     procedure HCFlagF(var P: TestPage "REC FG1 R7 C FlagF")
     var
-        S: Codeunit "REC FG1 R7 Set";
+        S: Codeunit "REC FG1 R7 PV Set";
     begin
         S.Add('shows:' + P.Id.Value);
     end;
