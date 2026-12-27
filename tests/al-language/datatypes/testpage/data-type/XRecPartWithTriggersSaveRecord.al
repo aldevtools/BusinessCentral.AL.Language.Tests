@@ -21,7 +21,10 @@
 //   NewDoc: OpenNew. NewLine: a new line below two stored lines. StoredLine: the first stored line. Ref is set first, or "No." whose
 //   OnValidate calls CurrPage.SaveRecord() (NoFirst). The quantity control calls SaveRecord, Update(true) or nothing.
 //   Not measured: OnValidate, OnInsert or OnModify triggers of the table, a part on another host type.
-//   Results: still measuring.
+//   Results (BC 27.5, 28.5 and 29.0, the same on all three): the page triggers of the part and of the host do not change the xRec. In
+//   all cells OnAfterValidate of the page extension reads the xRec that OnValidate of the control read, also after
+//   CurrPage.SaveRecord() or CurrPage.Update(true) stored the row in between: on a new line that was not stored before, xRec still has
+//   Line No. 0 while Rec already has its new Line No. Only the next change of the quantity reads the stored row as xRec.
 // BC versions: 27, 28, 29
 
 table 76731 "PXT Line"
@@ -1626,560 +1629,932 @@ codeunit 76737 "PXT Part Triggers Save Tests"
     end;
 
     [Test]
-    procedure Eight_QuietHost_NewDoc_SaveRecord()
+    procedure Eight_QuietHost_NewDoc_SaveRecord_ExtSeesBaseXRec()
+    // CLAIM: OnAfterValidate of the page extension reads the same xRec as OnValidate of the control. First quantity: xRec has 0 and Line No. 0, Rec has Line No. 10000.
     var
         Observer: Codeunit "Probe Observer";
     begin
         WalkEightQuietHost(Observer, 'NewDoc', false, 1);
-        Observer.Finish();
+        Observer.Expect('first field', 'find =><; new xline=0; agcr line=0 xline=0; new xline=0; agcr line=0 xline=0; new xline=0; agcr line=0 xline=0; ');
+        Observer.Expect('quantity to 5', 'before Qty rec=5 xrec=0 xline=0 line=0; base Qty rec=5 xrec=0 xline=0 line=0; after Qty rec=5 xrec=0 xline=0 line=10000; ');
+        Observer.Expect('lines after the quantity', 'H1/10000:   1 1 1; H1/20000:   2 2 2; N1/10000:  REF1 5 0 0; ');
+        Observer.Expect('quantity 5 to 6', 'before Qty rec=6 xrec=5 xline=10000 line=10000; base Qty rec=6 xrec=5 xline=10000 line=10000; modify qty=6/0/0 xqty=5/0/0 xline=10000; after Qty rec=6 xrec=5 xline=10000 line=10000; ');
+        Observer.Expect('lines after close', 'H1/10000:   1 1 1; H1/20000:   2 2 2; N1/10000:  REF1 6 0 0; ');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure Eight_QuietHost_NewDoc_UpdateTrue()
+    procedure Eight_QuietHost_NewDoc_UpdateTrue_ExtSeesBaseXRec()
+    // CLAIM: OnAfterValidate of the page extension reads the same xRec as OnValidate of the control. First quantity: xRec has 0 and Line No. 0, Rec has Line No. 10000.
     var
         Observer: Codeunit "Probe Observer";
     begin
         WalkEightQuietHost(Observer, 'NewDoc', false, 2);
-        Observer.Finish();
+        Observer.Expect('first field', 'find =><; new xline=0; agcr line=0 xline=0; new xline=0; agcr line=0 xline=0; new xline=0; agcr line=0 xline=0; ');
+        Observer.Expect('quantity to 5', 'before Qty2 rec=5 xrec=0 xline=0 line=0; base Qty2 rec=5 xrec=0 xline=0 line=0; after Qty2 rec=5 xrec=0 xline=0 line=10000; find =>; agr line=10000; find =; agr line=10000; agcr line=10000 xline=10000; ');
+        Observer.Expect('lines after the quantity', 'H1/10000:   1 1 1; H1/20000:   2 2 2; N1/10000:  REF1 0 5 0; ');
+        Observer.Expect('quantity 5 to 6', 'before Qty2 rec=6 xrec=5 xline=10000 line=10000; base Qty2 rec=6 xrec=5 xline=10000 line=10000; modify qty=0/6/0 xqty=0/5/0 xline=10000; after Qty2 rec=6 xrec=5 xline=10000 line=10000; find =>; agr line=10000; find =; agr line=10000; agcr line=10000 xline=10000; ');
+        Observer.Expect('lines after close', 'H1/10000:   1 1 1; H1/20000:   2 2 2; N1/10000:  REF1 0 6 0; ');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure Eight_QuietHost_NewDoc_NoCall()
+    procedure Eight_QuietHost_NewDoc_NoCall_ExtSeesBaseXRec()
+    // CLAIM: OnAfterValidate of the page extension reads the same xRec as OnValidate of the control. First quantity: xRec has 0 and Line No. 0, Rec has Line No. 0.
     var
         Observer: Codeunit "Probe Observer";
     begin
         WalkEightQuietHost(Observer, 'NewDoc', false, 3);
-        Observer.Finish();
+        Observer.Expect('first field', 'find =><; new xline=0; agcr line=0 xline=0; new xline=0; agcr line=0 xline=0; new xline=0; agcr line=0 xline=0; ');
+        Observer.Expect('quantity to 5', 'before Qty3 rec=5 xrec=0 xline=0 line=0; base Qty3 rec=5 xrec=0 xline=0 line=0; after Qty3 rec=5 xrec=0 xline=0 line=0; ');
+        Observer.Expect('lines after the quantity', 'H1/10000:   1 1 1; H1/20000:   2 2 2; ');
+        Observer.Expect('quantity 5 to 6', 'before Qty3 rec=6 xrec=5 xline=0 line=0; base Qty3 rec=6 xrec=5 xline=0 line=0; after Qty3 rec=6 xrec=5 xline=0 line=0; ');
+        Observer.Expect('lines after close', 'H1/10000:   1 1 1; H1/20000:   2 2 2; N1/10000:  REF1 0 0 6; ');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure Eight_QuietHost_NewLine_SaveRecord()
+    procedure Eight_QuietHost_NewLine_SaveRecord_ExtSeesBaseXRec()
+    // CLAIM: OnAfterValidate of the page extension reads the same xRec as OnValidate of the control. First quantity: xRec has 0 and Line No. 0, Rec has Line No. 30000.
     var
         Observer: Codeunit "Probe Observer";
     begin
         WalkEightQuietHost(Observer, 'NewLine', false, 1);
-        Observer.Finish();
+        Observer.Expect('first field', '');
+        Observer.Expect('quantity to 5', 'before Qty rec=5 xrec=0 xline=0 line=0; base Qty rec=5 xrec=0 xline=0 line=0; after Qty rec=5 xrec=0 xline=0 line=30000; ');
+        Observer.Expect('lines after the quantity', 'H1/10000:   1 1 1; H1/20000:   2 2 2; H1/30000:  REF1 5 0 0; ');
+        Observer.Expect('quantity 5 to 6', 'before Qty rec=6 xrec=5 xline=30000 line=30000; base Qty rec=6 xrec=5 xline=30000 line=30000; modify qty=6/0/0 xqty=5/0/0 xline=30000; after Qty rec=6 xrec=5 xline=30000 line=30000; ');
+        Observer.Expect('lines after close', 'H1/10000:   1 1 1; H1/20000:   2 2 2; H1/30000:  REF1 6 0 0; ');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure Eight_QuietHost_NewLine_UpdateTrue()
+    procedure Eight_QuietHost_NewLine_UpdateTrue_ExtSeesBaseXRec()
+    // CLAIM: OnAfterValidate of the page extension reads the same xRec as OnValidate of the control. First quantity: xRec has 0 and Line No. 0, Rec has Line No. 30000.
     var
         Observer: Codeunit "Probe Observer";
     begin
         WalkEightQuietHost(Observer, 'NewLine', false, 2);
-        Observer.Finish();
+        Observer.Expect('first field', '');
+        Observer.Expect('quantity to 5', 'before Qty2 rec=5 xrec=0 xline=0 line=0; base Qty2 rec=5 xrec=0 xline=0 line=0; after Qty2 rec=5 xrec=0 xline=0 line=30000; find =>; agr line=30000; agr line=20000; agr line=10000; agr line=30000; find =; agr line=30000; agcr line=30000 xline=30000; ');
+        Observer.Expect('lines after the quantity', 'H1/10000:   1 1 1; H1/20000:   2 2 2; H1/30000:  REF1 0 5 0; ');
+        Observer.Expect('quantity 5 to 6', 'before Qty2 rec=6 xrec=5 xline=30000 line=30000; base Qty2 rec=6 xrec=5 xline=30000 line=30000; modify qty=0/6/0 xqty=0/5/0 xline=30000; after Qty2 rec=6 xrec=5 xline=30000 line=30000; find =>; agr line=30000; agr line=20000; agr line=10000; agr line=30000; find =; agr line=30000; agcr line=30000 xline=30000; ');
+        Observer.Expect('lines after close', 'H1/10000:   1 1 1; H1/20000:   2 2 2; H1/30000:  REF1 0 6 0; ');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure Eight_QuietHost_NewLine_NoCall()
+    procedure Eight_QuietHost_NewLine_NoCall_ExtSeesBaseXRec()
+    // CLAIM: OnAfterValidate of the page extension reads the same xRec as OnValidate of the control. First quantity: xRec has 0 and Line No. 0, Rec has Line No. 0.
     var
         Observer: Codeunit "Probe Observer";
     begin
         WalkEightQuietHost(Observer, 'NewLine', false, 3);
-        Observer.Finish();
+        Observer.Expect('first field', '');
+        Observer.Expect('quantity to 5', 'before Qty3 rec=5 xrec=0 xline=0 line=0; base Qty3 rec=5 xrec=0 xline=0 line=0; after Qty3 rec=5 xrec=0 xline=0 line=0; ');
+        Observer.Expect('lines after the quantity', 'H1/10000:   1 1 1; H1/20000:   2 2 2; ');
+        Observer.Expect('quantity 5 to 6', 'before Qty3 rec=6 xrec=5 xline=0 line=0; base Qty3 rec=6 xrec=5 xline=0 line=0; after Qty3 rec=6 xrec=5 xline=0 line=0; ');
+        Observer.Expect('lines after close', 'H1/10000:   1 1 1; H1/20000:   2 2 2; H1/30000:  REF1 0 0 6; ');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure Eight_QuietHost_StoredLine_SaveRecord()
+    procedure Eight_QuietHost_StoredLine_SaveRecord_ExtSeesBaseXRec()
+    // CLAIM: OnAfterValidate of the page extension reads the same xRec as OnValidate of the control. First quantity: xRec has 1 and Line No. 10000, Rec has Line No. 10000.
     var
         Observer: Codeunit "Probe Observer";
     begin
         WalkEightQuietHost(Observer, 'StoredLine', false, 1);
-        Observer.Finish();
+        Observer.Expect('first field', '');
+        Observer.Expect('quantity to 5', 'before Qty rec=5 xrec=1 xline=10000 line=10000; base Qty rec=5 xrec=1 xline=10000 line=10000; modify qty=5/1/1 xqty=1/1/1 xline=10000; after Qty rec=5 xrec=1 xline=10000 line=10000; ');
+        Observer.Expect('lines after the quantity', 'H1/10000:  REF1 5 1 1; H1/20000:   2 2 2; ');
+        Observer.Expect('quantity 5 to 6', 'before Qty rec=6 xrec=5 xline=10000 line=10000; base Qty rec=6 xrec=5 xline=10000 line=10000; modify qty=6/1/1 xqty=5/1/1 xline=10000; after Qty rec=6 xrec=5 xline=10000 line=10000; ');
+        Observer.Expect('lines after close', 'H1/10000:  REF1 6 1 1; H1/20000:   2 2 2; ');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure Eight_QuietHost_StoredLine_UpdateTrue()
+    procedure Eight_QuietHost_StoredLine_UpdateTrue_ExtSeesBaseXRec()
+    // CLAIM: OnAfterValidate of the page extension reads the same xRec as OnValidate of the control. First quantity: xRec has 1 and Line No. 10000, Rec has Line No. 10000.
     var
         Observer: Codeunit "Probe Observer";
     begin
         WalkEightQuietHost(Observer, 'StoredLine', false, 2);
-        Observer.Finish();
+        Observer.Expect('first field', '');
+        Observer.Expect('quantity to 5', 'before Qty2 rec=5 xrec=1 xline=10000 line=10000; base Qty2 rec=5 xrec=1 xline=10000 line=10000; modify qty=1/5/1 xqty=1/1/1 xline=10000; after Qty2 rec=5 xrec=1 xline=10000 line=10000; find =>; agr line=10000; agr line=20000; agr line=10000; find =; agr line=10000; agcr line=10000 xline=10000; ');
+        Observer.Expect('lines after the quantity', 'H1/10000:  REF1 1 5 1; H1/20000:   2 2 2; ');
+        Observer.Expect('quantity 5 to 6', 'before Qty2 rec=6 xrec=5 xline=10000 line=10000; base Qty2 rec=6 xrec=5 xline=10000 line=10000; modify qty=1/6/1 xqty=1/5/1 xline=10000; after Qty2 rec=6 xrec=5 xline=10000 line=10000; find =>; agr line=10000; agr line=20000; agr line=10000; find =; agr line=10000; agcr line=10000 xline=10000; ');
+        Observer.Expect('lines after close', 'H1/10000:  REF1 1 6 1; H1/20000:   2 2 2; ');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure Eight_QuietHost_StoredLine_NoCall()
+    procedure Eight_QuietHost_StoredLine_NoCall_ExtSeesBaseXRec()
+    // CLAIM: OnAfterValidate of the page extension reads the same xRec as OnValidate of the control. First quantity: xRec has 1 and Line No. 10000, Rec has Line No. 10000.
     var
         Observer: Codeunit "Probe Observer";
     begin
         WalkEightQuietHost(Observer, 'StoredLine', false, 3);
-        Observer.Finish();
+        Observer.Expect('first field', '');
+        Observer.Expect('quantity to 5', 'before Qty3 rec=5 xrec=1 xline=10000 line=10000; base Qty3 rec=5 xrec=1 xline=10000 line=10000; after Qty3 rec=5 xrec=1 xline=10000 line=10000; ');
+        Observer.Expect('lines after the quantity', 'H1/10000:   1 1 1; H1/20000:   2 2 2; ');
+        Observer.Expect('quantity 5 to 6', 'before Qty3 rec=6 xrec=5 xline=10000 line=10000; base Qty3 rec=6 xrec=5 xline=10000 line=10000; after Qty3 rec=6 xrec=5 xline=10000 line=10000; ');
+        Observer.Expect('lines after close', 'H1/10000:  REF1 1 1 6; H1/20000:   2 2 2; ');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure Eight_QuietHost_NewDoc_NoFirst_SaveRecord()
+    procedure Eight_QuietHost_NewDoc_NoFirst_SaveRecord_ExtSeesBaseXRec()
+    // CLAIM: OnAfterValidate of the page extension reads the same xRec as OnValidate of the control. First quantity: xRec has 0 and Line No. 10000, Rec has Line No. 10000.
     var
         Observer: Codeunit "Probe Observer";
     begin
         WalkEightQuietHost(Observer, 'NewDoc', true, 1);
-        Observer.Finish();
+        Observer.Expect('first field', 'find =><; new xline=0; agcr line=0 xline=0; new xline=0; agcr line=0 xline=0; new xline=0; agcr line=0 xline=0; base No. line=0 save; ');
+        Observer.Expect('quantity to 5', 'before Qty rec=5 xrec=0 xline=10000 line=10000; base Qty rec=5 xrec=0 xline=10000 line=10000; modify qty=5/0/0 xqty=0/0/0 xline=10000; after Qty rec=5 xrec=0 xline=10000 line=10000; ');
+        Observer.Expect('lines after the quantity', 'H1/10000:   1 1 1; H1/20000:   2 2 2; N1/10000: ITEM1  5 0 0; ');
+        Observer.Expect('quantity 5 to 6', 'before Qty rec=6 xrec=5 xline=10000 line=10000; base Qty rec=6 xrec=5 xline=10000 line=10000; modify qty=6/0/0 xqty=5/0/0 xline=10000; after Qty rec=6 xrec=5 xline=10000 line=10000; ');
+        Observer.Expect('lines after close', 'H1/10000:   1 1 1; H1/20000:   2 2 2; N1/10000: ITEM1  6 0 0; ');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure Eight_QuietHost_NewLine_NoFirst_SaveRecord()
+    procedure Eight_QuietHost_NewLine_NoFirst_SaveRecord_ExtSeesBaseXRec()
+    // CLAIM: OnAfterValidate of the page extension reads the same xRec as OnValidate of the control. First quantity: xRec has 0 and Line No. 30000, Rec has Line No. 30000.
     var
         Observer: Codeunit "Probe Observer";
     begin
         WalkEightQuietHost(Observer, 'NewLine', true, 1);
-        Observer.Finish();
+        Observer.Expect('first field', 'base No. line=0 save; ');
+        Observer.Expect('quantity to 5', 'before Qty rec=5 xrec=0 xline=30000 line=30000; base Qty rec=5 xrec=0 xline=30000 line=30000; modify qty=5/0/0 xqty=0/0/0 xline=30000; after Qty rec=5 xrec=0 xline=30000 line=30000; ');
+        Observer.Expect('lines after the quantity', 'H1/10000:   1 1 1; H1/20000:   2 2 2; H1/30000: ITEM1  5 0 0; ');
+        Observer.Expect('quantity 5 to 6', 'before Qty rec=6 xrec=5 xline=30000 line=30000; base Qty rec=6 xrec=5 xline=30000 line=30000; modify qty=6/0/0 xqty=5/0/0 xline=30000; after Qty rec=6 xrec=5 xline=30000 line=30000; ');
+        Observer.Expect('lines after close', 'H1/10000:   1 1 1; H1/20000:   2 2 2; H1/30000: ITEM1  6 0 0; ');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure Eight_TriggerHost_NewDoc_SaveRecord()
+    procedure Eight_TriggerHost_NewDoc_SaveRecord_ExtSeesBaseXRec()
+    // CLAIM: OnAfterValidate of the page extension reads the same xRec as OnValidate of the control. First quantity: xRec has 0 and Line No. 0, Rec has Line No. 10000.
     var
         Observer: Codeunit "Probe Observer";
     begin
         WalkEightTriggerHost(Observer, 'NewDoc', false, 1);
-        Observer.Finish();
+        Observer.Expect('first field', 'host insert N1; find =><; new xline=0; agcr line=0 xline=0; new xline=0; agcr line=0 xline=0; new xline=0; agcr line=0 xline=0; ');
+        Observer.Expect('quantity to 5', 'before Qty rec=5 xrec=0 xline=0 line=0; base Qty rec=5 xrec=0 xline=0 line=0; after Qty rec=5 xrec=0 xline=0 line=10000; ');
+        Observer.Expect('lines after the quantity', 'H1/10000:   1 1 1; H1/20000:   2 2 2; N1/10000:  REF1 5 0 0; ');
+        Observer.Expect('quantity 5 to 6', 'before Qty rec=6 xrec=5 xline=10000 line=10000; base Qty rec=6 xrec=5 xline=10000 line=10000; modify qty=6/0/0 xqty=5/0/0 xline=10000; after Qty rec=6 xrec=5 xline=10000 line=10000; ');
+        Observer.Expect('lines after close', 'H1/10000:   1 1 1; H1/20000:   2 2 2; N1/10000:  REF1 6 0 0; ');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure Eight_TriggerHost_NewDoc_UpdateTrue()
+    procedure Eight_TriggerHost_NewDoc_UpdateTrue_ExtSeesBaseXRec()
+    // CLAIM: OnAfterValidate of the page extension reads the same xRec as OnValidate of the control. First quantity: xRec has 0 and Line No. 0, Rec has Line No. 10000.
     var
         Observer: Codeunit "Probe Observer";
     begin
         WalkEightTriggerHost(Observer, 'NewDoc', false, 2);
-        Observer.Finish();
+        Observer.Expect('first field', 'host insert N1; find =><; new xline=0; agcr line=0 xline=0; new xline=0; agcr line=0 xline=0; new xline=0; agcr line=0 xline=0; ');
+        Observer.Expect('quantity to 5', 'before Qty2 rec=5 xrec=0 xline=0 line=0; base Qty2 rec=5 xrec=0 xline=0 line=0; after Qty2 rec=5 xrec=0 xline=0 line=10000; find =>; agr line=10000; find =; agr line=10000; agcr line=10000 xline=10000; ');
+        Observer.Expect('lines after the quantity', 'H1/10000:   1 1 1; H1/20000:   2 2 2; N1/10000:  REF1 0 5 0; ');
+        Observer.Expect('quantity 5 to 6', 'before Qty2 rec=6 xrec=5 xline=10000 line=10000; base Qty2 rec=6 xrec=5 xline=10000 line=10000; modify qty=0/6/0 xqty=0/5/0 xline=10000; after Qty2 rec=6 xrec=5 xline=10000 line=10000; find =>; agr line=10000; find =; agr line=10000; agcr line=10000 xline=10000; ');
+        Observer.Expect('lines after close', 'H1/10000:   1 1 1; H1/20000:   2 2 2; N1/10000:  REF1 0 6 0; ');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure Eight_TriggerHost_NewDoc_NoCall()
+    procedure Eight_TriggerHost_NewDoc_NoCall_ExtSeesBaseXRec()
+    // CLAIM: OnAfterValidate of the page extension reads the same xRec as OnValidate of the control. First quantity: xRec has 0 and Line No. 0, Rec has Line No. 0.
     var
         Observer: Codeunit "Probe Observer";
     begin
         WalkEightTriggerHost(Observer, 'NewDoc', false, 3);
-        Observer.Finish();
+        Observer.Expect('first field', 'host insert N1; find =><; new xline=0; agcr line=0 xline=0; new xline=0; agcr line=0 xline=0; new xline=0; agcr line=0 xline=0; ');
+        Observer.Expect('quantity to 5', 'before Qty3 rec=5 xrec=0 xline=0 line=0; base Qty3 rec=5 xrec=0 xline=0 line=0; after Qty3 rec=5 xrec=0 xline=0 line=0; ');
+        Observer.Expect('lines after the quantity', 'H1/10000:   1 1 1; H1/20000:   2 2 2; ');
+        Observer.Expect('quantity 5 to 6', 'before Qty3 rec=6 xrec=5 xline=0 line=0; base Qty3 rec=6 xrec=5 xline=0 line=0; after Qty3 rec=6 xrec=5 xline=0 line=0; ');
+        Observer.Expect('lines after close', 'H1/10000:   1 1 1; H1/20000:   2 2 2; N1/10000:  REF1 0 0 6; ');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure Eight_TriggerHost_NewLine_SaveRecord()
+    procedure Eight_TriggerHost_NewLine_SaveRecord_ExtSeesBaseXRec()
+    // CLAIM: OnAfterValidate of the page extension reads the same xRec as OnValidate of the control. First quantity: xRec has 0 and Line No. 0, Rec has Line No. 30000.
     var
         Observer: Codeunit "Probe Observer";
     begin
         WalkEightTriggerHost(Observer, 'NewLine', false, 1);
-        Observer.Finish();
+        Observer.Expect('first field', '');
+        Observer.Expect('quantity to 5', 'before Qty rec=5 xrec=0 xline=0 line=0; base Qty rec=5 xrec=0 xline=0 line=0; after Qty rec=5 xrec=0 xline=0 line=30000; ');
+        Observer.Expect('lines after the quantity', 'H1/10000:   1 1 1; H1/20000:   2 2 2; H1/30000:  REF1 5 0 0; ');
+        Observer.Expect('quantity 5 to 6', 'before Qty rec=6 xrec=5 xline=30000 line=30000; base Qty rec=6 xrec=5 xline=30000 line=30000; modify qty=6/0/0 xqty=5/0/0 xline=30000; after Qty rec=6 xrec=5 xline=30000 line=30000; ');
+        Observer.Expect('lines after close', 'H1/10000:   1 1 1; H1/20000:   2 2 2; H1/30000:  REF1 6 0 0; ');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure Eight_TriggerHost_NewLine_UpdateTrue()
+    procedure Eight_TriggerHost_NewLine_UpdateTrue_ExtSeesBaseXRec()
+    // CLAIM: OnAfterValidate of the page extension reads the same xRec as OnValidate of the control. First quantity: xRec has 0 and Line No. 0, Rec has Line No. 30000.
     var
         Observer: Codeunit "Probe Observer";
     begin
         WalkEightTriggerHost(Observer, 'NewLine', false, 2);
-        Observer.Finish();
+        Observer.Expect('first field', '');
+        Observer.Expect('quantity to 5', 'before Qty2 rec=5 xrec=0 xline=0 line=0; base Qty2 rec=5 xrec=0 xline=0 line=0; after Qty2 rec=5 xrec=0 xline=0 line=30000; find =>; agr line=30000; agr line=20000; agr line=10000; agr line=30000; find =; agr line=30000; agcr line=30000 xline=30000; ');
+        Observer.Expect('lines after the quantity', 'H1/10000:   1 1 1; H1/20000:   2 2 2; H1/30000:  REF1 0 5 0; ');
+        Observer.Expect('quantity 5 to 6', 'before Qty2 rec=6 xrec=5 xline=30000 line=30000; base Qty2 rec=6 xrec=5 xline=30000 line=30000; modify qty=0/6/0 xqty=0/5/0 xline=30000; after Qty2 rec=6 xrec=5 xline=30000 line=30000; find =>; agr line=30000; agr line=20000; agr line=10000; agr line=30000; find =; agr line=30000; agcr line=30000 xline=30000; ');
+        Observer.Expect('lines after close', 'H1/10000:   1 1 1; H1/20000:   2 2 2; H1/30000:  REF1 0 6 0; ');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure Eight_TriggerHost_NewLine_NoCall()
+    procedure Eight_TriggerHost_NewLine_NoCall_ExtSeesBaseXRec()
+    // CLAIM: OnAfterValidate of the page extension reads the same xRec as OnValidate of the control. First quantity: xRec has 0 and Line No. 0, Rec has Line No. 0.
     var
         Observer: Codeunit "Probe Observer";
     begin
         WalkEightTriggerHost(Observer, 'NewLine', false, 3);
-        Observer.Finish();
+        Observer.Expect('first field', '');
+        Observer.Expect('quantity to 5', 'before Qty3 rec=5 xrec=0 xline=0 line=0; base Qty3 rec=5 xrec=0 xline=0 line=0; after Qty3 rec=5 xrec=0 xline=0 line=0; ');
+        Observer.Expect('lines after the quantity', 'H1/10000:   1 1 1; H1/20000:   2 2 2; ');
+        Observer.Expect('quantity 5 to 6', 'before Qty3 rec=6 xrec=5 xline=0 line=0; base Qty3 rec=6 xrec=5 xline=0 line=0; after Qty3 rec=6 xrec=5 xline=0 line=0; ');
+        Observer.Expect('lines after close', 'H1/10000:   1 1 1; H1/20000:   2 2 2; H1/30000:  REF1 0 0 6; ');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure Eight_TriggerHost_StoredLine_SaveRecord()
+    procedure Eight_TriggerHost_StoredLine_SaveRecord_ExtSeesBaseXRec()
+    // CLAIM: OnAfterValidate of the page extension reads the same xRec as OnValidate of the control. First quantity: xRec has 1 and Line No. 10000, Rec has Line No. 10000.
     var
         Observer: Codeunit "Probe Observer";
     begin
         WalkEightTriggerHost(Observer, 'StoredLine', false, 1);
-        Observer.Finish();
+        Observer.Expect('first field', '');
+        Observer.Expect('quantity to 5', 'before Qty rec=5 xrec=1 xline=10000 line=10000; base Qty rec=5 xrec=1 xline=10000 line=10000; modify qty=5/1/1 xqty=1/1/1 xline=10000; after Qty rec=5 xrec=1 xline=10000 line=10000; ');
+        Observer.Expect('lines after the quantity', 'H1/10000:  REF1 5 1 1; H1/20000:   2 2 2; ');
+        Observer.Expect('quantity 5 to 6', 'before Qty rec=6 xrec=5 xline=10000 line=10000; base Qty rec=6 xrec=5 xline=10000 line=10000; modify qty=6/1/1 xqty=5/1/1 xline=10000; after Qty rec=6 xrec=5 xline=10000 line=10000; ');
+        Observer.Expect('lines after close', 'H1/10000:  REF1 6 1 1; H1/20000:   2 2 2; ');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure Eight_TriggerHost_StoredLine_UpdateTrue()
+    procedure Eight_TriggerHost_StoredLine_UpdateTrue_ExtSeesBaseXRec()
+    // CLAIM: OnAfterValidate of the page extension reads the same xRec as OnValidate of the control. First quantity: xRec has 1 and Line No. 10000, Rec has Line No. 10000.
     var
         Observer: Codeunit "Probe Observer";
     begin
         WalkEightTriggerHost(Observer, 'StoredLine', false, 2);
-        Observer.Finish();
+        Observer.Expect('first field', '');
+        Observer.Expect('quantity to 5', 'before Qty2 rec=5 xrec=1 xline=10000 line=10000; base Qty2 rec=5 xrec=1 xline=10000 line=10000; modify qty=1/5/1 xqty=1/1/1 xline=10000; after Qty2 rec=5 xrec=1 xline=10000 line=10000; find =>; agr line=10000; agr line=20000; agr line=10000; find =; agr line=10000; agcr line=10000 xline=10000; ');
+        Observer.Expect('lines after the quantity', 'H1/10000:  REF1 1 5 1; H1/20000:   2 2 2; ');
+        Observer.Expect('quantity 5 to 6', 'before Qty2 rec=6 xrec=5 xline=10000 line=10000; base Qty2 rec=6 xrec=5 xline=10000 line=10000; modify qty=1/6/1 xqty=1/5/1 xline=10000; after Qty2 rec=6 xrec=5 xline=10000 line=10000; find =>; agr line=10000; agr line=20000; agr line=10000; find =; agr line=10000; agcr line=10000 xline=10000; ');
+        Observer.Expect('lines after close', 'H1/10000:  REF1 1 6 1; H1/20000:   2 2 2; ');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure Eight_TriggerHost_StoredLine_NoCall()
+    procedure Eight_TriggerHost_StoredLine_NoCall_ExtSeesBaseXRec()
+    // CLAIM: OnAfterValidate of the page extension reads the same xRec as OnValidate of the control. First quantity: xRec has 1 and Line No. 10000, Rec has Line No. 10000.
     var
         Observer: Codeunit "Probe Observer";
     begin
         WalkEightTriggerHost(Observer, 'StoredLine', false, 3);
-        Observer.Finish();
+        Observer.Expect('first field', '');
+        Observer.Expect('quantity to 5', 'before Qty3 rec=5 xrec=1 xline=10000 line=10000; base Qty3 rec=5 xrec=1 xline=10000 line=10000; after Qty3 rec=5 xrec=1 xline=10000 line=10000; ');
+        Observer.Expect('lines after the quantity', 'H1/10000:   1 1 1; H1/20000:   2 2 2; ');
+        Observer.Expect('quantity 5 to 6', 'before Qty3 rec=6 xrec=5 xline=10000 line=10000; base Qty3 rec=6 xrec=5 xline=10000 line=10000; after Qty3 rec=6 xrec=5 xline=10000 line=10000; ');
+        Observer.Expect('lines after close', 'H1/10000:  REF1 1 1 6; H1/20000:   2 2 2; ');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure Eight_TriggerHost_NewDoc_NoFirst_SaveRecord()
+    procedure Eight_TriggerHost_NewDoc_NoFirst_SaveRecord_ExtSeesBaseXRec()
+    // CLAIM: OnAfterValidate of the page extension reads the same xRec as OnValidate of the control. First quantity: xRec has 0 and Line No. 10000, Rec has Line No. 10000.
     var
         Observer: Codeunit "Probe Observer";
     begin
         WalkEightTriggerHost(Observer, 'NewDoc', true, 1);
-        Observer.Finish();
+        Observer.Expect('first field', 'host insert N1; find =><; new xline=0; agcr line=0 xline=0; new xline=0; agcr line=0 xline=0; new xline=0; agcr line=0 xline=0; base No. line=0 save; ');
+        Observer.Expect('quantity to 5', 'before Qty rec=5 xrec=0 xline=10000 line=10000; base Qty rec=5 xrec=0 xline=10000 line=10000; modify qty=5/0/0 xqty=0/0/0 xline=10000; after Qty rec=5 xrec=0 xline=10000 line=10000; ');
+        Observer.Expect('lines after the quantity', 'H1/10000:   1 1 1; H1/20000:   2 2 2; N1/10000: ITEM1  5 0 0; ');
+        Observer.Expect('quantity 5 to 6', 'before Qty rec=6 xrec=5 xline=10000 line=10000; base Qty rec=6 xrec=5 xline=10000 line=10000; modify qty=6/0/0 xqty=5/0/0 xline=10000; after Qty rec=6 xrec=5 xline=10000 line=10000; ');
+        Observer.Expect('lines after close', 'H1/10000:   1 1 1; H1/20000:   2 2 2; N1/10000: ITEM1  6 0 0; ');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure Eight_TriggerHost_NewLine_NoFirst_SaveRecord()
+    procedure Eight_TriggerHost_NewLine_NoFirst_SaveRecord_ExtSeesBaseXRec()
+    // CLAIM: OnAfterValidate of the page extension reads the same xRec as OnValidate of the control. First quantity: xRec has 0 and Line No. 30000, Rec has Line No. 30000.
     var
         Observer: Codeunit "Probe Observer";
     begin
         WalkEightTriggerHost(Observer, 'NewLine', true, 1);
-        Observer.Finish();
+        Observer.Expect('first field', 'base No. line=0 save; ');
+        Observer.Expect('quantity to 5', 'before Qty rec=5 xrec=0 xline=30000 line=30000; base Qty rec=5 xrec=0 xline=30000 line=30000; modify qty=5/0/0 xqty=0/0/0 xline=30000; after Qty rec=5 xrec=0 xline=30000 line=30000; ');
+        Observer.Expect('lines after the quantity', 'H1/10000:   1 1 1; H1/20000:   2 2 2; H1/30000: ITEM1  5 0 0; ');
+        Observer.Expect('quantity 5 to 6', 'before Qty rec=6 xrec=5 xline=30000 line=30000; base Qty rec=6 xrec=5 xline=30000 line=30000; modify qty=6/0/0 xqty=5/0/0 xline=30000; after Qty rec=6 xrec=5 xline=30000 line=30000; ');
+        Observer.Expect('lines after close', 'H1/10000:   1 1 1; H1/20000:   2 2 2; H1/30000: ITEM1  6 0 0; ');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure EightExt_QuietHost_NewDoc_SaveRecord()
+    procedure EightExt_QuietHost_NewDoc_SaveRecord_ExtSeesBaseXRec()
+    // CLAIM: OnAfterValidate of the page extension reads the same xRec as OnValidate of the control. First quantity: xRec has 0 and Line No. 0, Rec has Line No. 10000.
     var
         Observer: Codeunit "Probe Observer";
     begin
         WalkEightExtQuietHost(Observer, 'NewDoc', false, 1);
-        Observer.Finish();
+        Observer.Expect('first field', 'find =><; new xline=0; agcr line=0 xline=0; ext agcr line=0; new xline=0; agcr line=0 xline=0; ext agcr line=0; new xline=0; agcr line=0 xline=0; ext agcr line=0; ');
+        Observer.Expect('quantity to 5', 'before Qty rec=5 xrec=0 xline=0 line=0; base Qty rec=5 xrec=0 xline=0 line=0; totals Qty rec=5 xrec=0 xline=0 line=10000; ');
+        Observer.Expect('lines after the quantity', 'H1/10000:   1 1 1; H1/20000:   2 2 2; N1/10000:  REF1 5 0 0; ');
+        Observer.Expect('quantity 5 to 6', 'before Qty rec=6 xrec=5 xline=10000 line=10000; base Qty rec=6 xrec=5 xline=10000 line=10000; modify qty=6/0/0 xqty=5/0/0 xline=10000; totals Qty rec=6 xrec=5 xline=10000 line=10000; ');
+        Observer.Expect('lines after close', 'H1/10000:   1 1 1; H1/20000:   2 2 2; N1/10000:  REF1 6 0 0; ');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure EightExt_QuietHost_NewDoc_UpdateTrue()
+    procedure EightExt_QuietHost_NewDoc_UpdateTrue_ExtSeesBaseXRec()
+    // CLAIM: OnAfterValidate of the page extension reads the same xRec as OnValidate of the control. First quantity: xRec has 0 and Line No. 0, Rec has Line No. 10000.
     var
         Observer: Codeunit "Probe Observer";
     begin
         WalkEightExtQuietHost(Observer, 'NewDoc', false, 2);
-        Observer.Finish();
+        Observer.Expect('first field', 'find =><; new xline=0; agcr line=0 xline=0; ext agcr line=0; new xline=0; agcr line=0 xline=0; ext agcr line=0; new xline=0; agcr line=0 xline=0; ext agcr line=0; ');
+        Observer.Expect('quantity to 5', 'before Qty2 rec=5 xrec=0 xline=0 line=0; base Qty2 rec=5 xrec=0 xline=0 line=0; totals Qty2 rec=5 xrec=0 xline=0 line=10000; find =>; agr line=10000; ext agr line=10000; find =; agr line=10000; ext agr line=10000; agcr line=10000 xline=10000; ext agcr line=10000; ');
+        Observer.Expect('lines after the quantity', 'H1/10000:   1 1 1; H1/20000:   2 2 2; N1/10000:  REF1 0 5 0; ');
+        Observer.Expect('quantity 5 to 6', 'before Qty2 rec=6 xrec=5 xline=10000 line=10000; base Qty2 rec=6 xrec=5 xline=10000 line=10000; modify qty=0/6/0 xqty=0/5/0 xline=10000; totals Qty2 rec=6 xrec=5 xline=10000 line=10000; find =>; agr line=10000; ext agr line=10000; find =; agr line=10000; ext agr line=10000; agcr line=10000 xline=10000; ext agcr line=10000; ');
+        Observer.Expect('lines after close', 'H1/10000:   1 1 1; H1/20000:   2 2 2; N1/10000:  REF1 0 6 0; ');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure EightExt_QuietHost_NewDoc_NoCall()
+    procedure EightExt_QuietHost_NewDoc_NoCall_ExtSeesBaseXRec()
+    // CLAIM: OnAfterValidate of the page extension reads the same xRec as OnValidate of the control. First quantity: xRec has 0 and Line No. 0, Rec has Line No. 0.
     var
         Observer: Codeunit "Probe Observer";
     begin
         WalkEightExtQuietHost(Observer, 'NewDoc', false, 3);
-        Observer.Finish();
+        Observer.Expect('first field', 'find =><; new xline=0; agcr line=0 xline=0; ext agcr line=0; new xline=0; agcr line=0 xline=0; ext agcr line=0; new xline=0; agcr line=0 xline=0; ext agcr line=0; ');
+        Observer.Expect('quantity to 5', 'before Qty3 rec=5 xrec=0 xline=0 line=0; base Qty3 rec=5 xrec=0 xline=0 line=0; totals Qty3 rec=5 xrec=0 xline=0 line=0; ');
+        Observer.Expect('lines after the quantity', 'H1/10000:   1 1 1; H1/20000:   2 2 2; ');
+        Observer.Expect('quantity 5 to 6', 'before Qty3 rec=6 xrec=5 xline=0 line=0; base Qty3 rec=6 xrec=5 xline=0 line=0; totals Qty3 rec=6 xrec=5 xline=0 line=0; ');
+        Observer.Expect('lines after close', 'H1/10000:   1 1 1; H1/20000:   2 2 2; N1/10000:  REF1 0 0 6; ');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure EightExt_QuietHost_NewLine_SaveRecord()
+    procedure EightExt_QuietHost_NewLine_SaveRecord_ExtSeesBaseXRec()
+    // CLAIM: OnAfterValidate of the page extension reads the same xRec as OnValidate of the control. First quantity: xRec has 0 and Line No. 0, Rec has Line No. 30000.
     var
         Observer: Codeunit "Probe Observer";
     begin
         WalkEightExtQuietHost(Observer, 'NewLine', false, 1);
-        Observer.Finish();
+        Observer.Expect('first field', '');
+        Observer.Expect('quantity to 5', 'before Qty rec=5 xrec=0 xline=0 line=0; base Qty rec=5 xrec=0 xline=0 line=0; totals Qty rec=5 xrec=0 xline=0 line=30000; ');
+        Observer.Expect('lines after the quantity', 'H1/10000:   1 1 1; H1/20000:   2 2 2; H1/30000:  REF1 5 0 0; ');
+        Observer.Expect('quantity 5 to 6', 'before Qty rec=6 xrec=5 xline=30000 line=30000; base Qty rec=6 xrec=5 xline=30000 line=30000; modify qty=6/0/0 xqty=5/0/0 xline=30000; totals Qty rec=6 xrec=5 xline=30000 line=30000; ');
+        Observer.Expect('lines after close', 'H1/10000:   1 1 1; H1/20000:   2 2 2; H1/30000:  REF1 6 0 0; ');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure EightExt_QuietHost_NewLine_UpdateTrue()
+    procedure EightExt_QuietHost_NewLine_UpdateTrue_ExtSeesBaseXRec()
+    // CLAIM: OnAfterValidate of the page extension reads the same xRec as OnValidate of the control. First quantity: xRec has 0 and Line No. 0, Rec has Line No. 30000.
     var
         Observer: Codeunit "Probe Observer";
     begin
         WalkEightExtQuietHost(Observer, 'NewLine', false, 2);
-        Observer.Finish();
+        Observer.Expect('first field', '');
+        Observer.Expect('quantity to 5', 'before Qty2 rec=5 xrec=0 xline=0 line=0; base Qty2 rec=5 xrec=0 xline=0 line=0; totals Qty2 rec=5 xrec=0 xline=0 line=30000; find =>; agr line=30000; ext agr line=30000; agr line=20000; ext agr line=20000; agr line=10000; ext agr line=10000; agr line=30000; ext agr line=30000; find =; agr line=30000; ext agr line=30000; agcr line=30000 xline=30000; ext agcr line=30000; ');
+        Observer.Expect('lines after the quantity', 'H1/10000:   1 1 1; H1/20000:   2 2 2; H1/30000:  REF1 0 5 0; ');
+        Observer.Expect('quantity 5 to 6', 'before Qty2 rec=6 xrec=5 xline=30000 line=30000; base Qty2 rec=6 xrec=5 xline=30000 line=30000; modify qty=0/6/0 xqty=0/5/0 xline=30000; totals Qty2 rec=6 xrec=5 xline=30000 line=30000; find =>; agr line=30000; ext agr line=30000; agr line=20000; ext agr line=20000; agr line=10000; ext agr line=10000; agr line=30000; ext agr line=30000; find =; agr line=30000; ext agr line=30000; agcr line=30000 xline=30000; ext agcr line=30000; ');
+        Observer.Expect('lines after close', 'H1/10000:   1 1 1; H1/20000:   2 2 2; H1/30000:  REF1 0 6 0; ');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure EightExt_QuietHost_NewLine_NoCall()
+    procedure EightExt_QuietHost_NewLine_NoCall_ExtSeesBaseXRec()
+    // CLAIM: OnAfterValidate of the page extension reads the same xRec as OnValidate of the control. First quantity: xRec has 0 and Line No. 0, Rec has Line No. 0.
     var
         Observer: Codeunit "Probe Observer";
     begin
         WalkEightExtQuietHost(Observer, 'NewLine', false, 3);
-        Observer.Finish();
+        Observer.Expect('first field', '');
+        Observer.Expect('quantity to 5', 'before Qty3 rec=5 xrec=0 xline=0 line=0; base Qty3 rec=5 xrec=0 xline=0 line=0; totals Qty3 rec=5 xrec=0 xline=0 line=0; ');
+        Observer.Expect('lines after the quantity', 'H1/10000:   1 1 1; H1/20000:   2 2 2; ');
+        Observer.Expect('quantity 5 to 6', 'before Qty3 rec=6 xrec=5 xline=0 line=0; base Qty3 rec=6 xrec=5 xline=0 line=0; totals Qty3 rec=6 xrec=5 xline=0 line=0; ');
+        Observer.Expect('lines after close', 'H1/10000:   1 1 1; H1/20000:   2 2 2; H1/30000:  REF1 0 0 6; ');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure EightExt_QuietHost_StoredLine_SaveRecord()
+    procedure EightExt_QuietHost_StoredLine_SaveRecord_ExtSeesBaseXRec()
+    // CLAIM: OnAfterValidate of the page extension reads the same xRec as OnValidate of the control. First quantity: xRec has 1 (the page procedure logs the sum with the two other quantities: 3) and Line No. 10000, Rec has Line No. 10000.
     var
         Observer: Codeunit "Probe Observer";
     begin
         WalkEightExtQuietHost(Observer, 'StoredLine', false, 1);
-        Observer.Finish();
+        Observer.Expect('first field', '');
+        Observer.Expect('quantity to 5', 'before Qty rec=5 xrec=1 xline=10000 line=10000; base Qty rec=5 xrec=1 xline=10000 line=10000; modify qty=5/1/1 xqty=1/1/1 xline=10000; totals Qty rec=7 xrec=3 xline=10000 line=10000; ');
+        Observer.Expect('lines after the quantity', 'H1/10000:  REF1 5 1 1; H1/20000:   2 2 2; ');
+        Observer.Expect('quantity 5 to 6', 'before Qty rec=6 xrec=5 xline=10000 line=10000; base Qty rec=6 xrec=5 xline=10000 line=10000; modify qty=6/1/1 xqty=5/1/1 xline=10000; totals Qty rec=8 xrec=7 xline=10000 line=10000; ');
+        Observer.Expect('lines after close', 'H1/10000:  REF1 6 1 1; H1/20000:   2 2 2; ');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure EightExt_QuietHost_StoredLine_UpdateTrue()
+    procedure EightExt_QuietHost_StoredLine_UpdateTrue_ExtSeesBaseXRec()
+    // CLAIM: OnAfterValidate of the page extension reads the same xRec as OnValidate of the control. First quantity: xRec has 1 (the page procedure logs the sum with the two other quantities: 3) and Line No. 10000, Rec has Line No. 10000.
     var
         Observer: Codeunit "Probe Observer";
     begin
         WalkEightExtQuietHost(Observer, 'StoredLine', false, 2);
-        Observer.Finish();
+        Observer.Expect('first field', '');
+        Observer.Expect('quantity to 5', 'before Qty2 rec=5 xrec=1 xline=10000 line=10000; base Qty2 rec=5 xrec=1 xline=10000 line=10000; modify qty=1/5/1 xqty=1/1/1 xline=10000; totals Qty2 rec=7 xrec=3 xline=10000 line=10000; find =>; agr line=10000; ext agr line=10000; agr line=20000; ext agr line=20000; agr line=10000; ext agr line=10000; find =; agr line=10000; ext agr line=10000; agcr line=10000 xline=10000; ext agcr line=10000; ');
+        Observer.Expect('lines after the quantity', 'H1/10000:  REF1 1 5 1; H1/20000:   2 2 2; ');
+        Observer.Expect('quantity 5 to 6', 'before Qty2 rec=6 xrec=5 xline=10000 line=10000; base Qty2 rec=6 xrec=5 xline=10000 line=10000; modify qty=1/6/1 xqty=1/5/1 xline=10000; totals Qty2 rec=8 xrec=7 xline=10000 line=10000; find =>; agr line=10000; ext agr line=10000; agr line=20000; ext agr line=20000; agr line=10000; ext agr line=10000; find =; agr line=10000; ext agr line=10000; agcr line=10000 xline=10000; ext agcr line=10000; ');
+        Observer.Expect('lines after close', 'H1/10000:  REF1 1 6 1; H1/20000:   2 2 2; ');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure EightExt_QuietHost_StoredLine_NoCall()
+    procedure EightExt_QuietHost_StoredLine_NoCall_ExtSeesBaseXRec()
+    // CLAIM: OnAfterValidate of the page extension reads the same xRec as OnValidate of the control. First quantity: xRec has 1 (the page procedure logs the sum with the two other quantities: 3) and Line No. 10000, Rec has Line No. 10000.
     var
         Observer: Codeunit "Probe Observer";
     begin
         WalkEightExtQuietHost(Observer, 'StoredLine', false, 3);
-        Observer.Finish();
+        Observer.Expect('first field', '');
+        Observer.Expect('quantity to 5', 'before Qty3 rec=5 xrec=1 xline=10000 line=10000; base Qty3 rec=5 xrec=1 xline=10000 line=10000; totals Qty3 rec=7 xrec=3 xline=10000 line=10000; ');
+        Observer.Expect('lines after the quantity', 'H1/10000:   1 1 1; H1/20000:   2 2 2; ');
+        Observer.Expect('quantity 5 to 6', 'before Qty3 rec=6 xrec=5 xline=10000 line=10000; base Qty3 rec=6 xrec=5 xline=10000 line=10000; totals Qty3 rec=8 xrec=7 xline=10000 line=10000; ');
+        Observer.Expect('lines after close', 'H1/10000:  REF1 1 1 6; H1/20000:   2 2 2; ');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure EightExt_QuietHost_NewDoc_NoFirst_SaveRecord()
+    procedure EightExt_QuietHost_NewDoc_NoFirst_SaveRecord_ExtSeesBaseXRec()
+    // CLAIM: OnAfterValidate of the page extension reads the same xRec as OnValidate of the control. First quantity: xRec has 0 and Line No. 10000, Rec has Line No. 10000.
     var
         Observer: Codeunit "Probe Observer";
     begin
         WalkEightExtQuietHost(Observer, 'NewDoc', true, 1);
-        Observer.Finish();
+        Observer.Expect('first field', 'find =><; new xline=0; agcr line=0 xline=0; ext agcr line=0; new xline=0; agcr line=0 xline=0; ext agcr line=0; new xline=0; agcr line=0 xline=0; ext agcr line=0; base No. line=0 save; ');
+        Observer.Expect('quantity to 5', 'before Qty rec=5 xrec=0 xline=10000 line=10000; base Qty rec=5 xrec=0 xline=10000 line=10000; modify qty=5/0/0 xqty=0/0/0 xline=10000; totals Qty rec=5 xrec=0 xline=10000 line=10000; ');
+        Observer.Expect('lines after the quantity', 'H1/10000:   1 1 1; H1/20000:   2 2 2; N1/10000: ITEM1  5 0 0; ');
+        Observer.Expect('quantity 5 to 6', 'before Qty rec=6 xrec=5 xline=10000 line=10000; base Qty rec=6 xrec=5 xline=10000 line=10000; modify qty=6/0/0 xqty=5/0/0 xline=10000; totals Qty rec=6 xrec=5 xline=10000 line=10000; ');
+        Observer.Expect('lines after close', 'H1/10000:   1 1 1; H1/20000:   2 2 2; N1/10000: ITEM1  6 0 0; ');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure EightExt_QuietHost_NewLine_NoFirst_SaveRecord()
+    procedure EightExt_QuietHost_NewLine_NoFirst_SaveRecord_ExtSeesBaseXRec()
+    // CLAIM: OnAfterValidate of the page extension reads the same xRec as OnValidate of the control. First quantity: xRec has 0 and Line No. 30000, Rec has Line No. 30000.
     var
         Observer: Codeunit "Probe Observer";
     begin
         WalkEightExtQuietHost(Observer, 'NewLine', true, 1);
-        Observer.Finish();
+        Observer.Expect('first field', 'base No. line=0 save; ');
+        Observer.Expect('quantity to 5', 'before Qty rec=5 xrec=0 xline=30000 line=30000; base Qty rec=5 xrec=0 xline=30000 line=30000; modify qty=5/0/0 xqty=0/0/0 xline=30000; totals Qty rec=5 xrec=0 xline=30000 line=30000; ');
+        Observer.Expect('lines after the quantity', 'H1/10000:   1 1 1; H1/20000:   2 2 2; H1/30000: ITEM1  5 0 0; ');
+        Observer.Expect('quantity 5 to 6', 'before Qty rec=6 xrec=5 xline=30000 line=30000; base Qty rec=6 xrec=5 xline=30000 line=30000; modify qty=6/0/0 xqty=5/0/0 xline=30000; totals Qty rec=6 xrec=5 xline=30000 line=30000; ');
+        Observer.Expect('lines after close', 'H1/10000:   1 1 1; H1/20000:   2 2 2; H1/30000: ITEM1  6 0 0; ');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure EightExt_TriggerHost_NewDoc_SaveRecord()
+    procedure EightExt_TriggerHost_NewDoc_SaveRecord_ExtSeesBaseXRec()
+    // CLAIM: OnAfterValidate of the page extension reads the same xRec as OnValidate of the control. First quantity: xRec has 0 and Line No. 0, Rec has Line No. 10000.
     var
         Observer: Codeunit "Probe Observer";
     begin
         WalkEightExtTriggerHost(Observer, 'NewDoc', false, 1);
-        Observer.Finish();
+        Observer.Expect('first field', 'host insert N1; find =><; new xline=0; agcr line=0 xline=0; ext agcr line=0; new xline=0; agcr line=0 xline=0; ext agcr line=0; new xline=0; agcr line=0 xline=0; ext agcr line=0; ');
+        Observer.Expect('quantity to 5', 'before Qty rec=5 xrec=0 xline=0 line=0; base Qty rec=5 xrec=0 xline=0 line=0; totals Qty rec=5 xrec=0 xline=0 line=10000; ');
+        Observer.Expect('lines after the quantity', 'H1/10000:   1 1 1; H1/20000:   2 2 2; N1/10000:  REF1 5 0 0; ');
+        Observer.Expect('quantity 5 to 6', 'before Qty rec=6 xrec=5 xline=10000 line=10000; base Qty rec=6 xrec=5 xline=10000 line=10000; modify qty=6/0/0 xqty=5/0/0 xline=10000; totals Qty rec=6 xrec=5 xline=10000 line=10000; ');
+        Observer.Expect('lines after close', 'H1/10000:   1 1 1; H1/20000:   2 2 2; N1/10000:  REF1 6 0 0; ');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure EightExt_TriggerHost_NewDoc_UpdateTrue()
+    procedure EightExt_TriggerHost_NewDoc_UpdateTrue_ExtSeesBaseXRec()
+    // CLAIM: OnAfterValidate of the page extension reads the same xRec as OnValidate of the control. First quantity: xRec has 0 and Line No. 0, Rec has Line No. 10000.
     var
         Observer: Codeunit "Probe Observer";
     begin
         WalkEightExtTriggerHost(Observer, 'NewDoc', false, 2);
-        Observer.Finish();
+        Observer.Expect('first field', 'host insert N1; find =><; new xline=0; agcr line=0 xline=0; ext agcr line=0; new xline=0; agcr line=0 xline=0; ext agcr line=0; new xline=0; agcr line=0 xline=0; ext agcr line=0; ');
+        Observer.Expect('quantity to 5', 'before Qty2 rec=5 xrec=0 xline=0 line=0; base Qty2 rec=5 xrec=0 xline=0 line=0; totals Qty2 rec=5 xrec=0 xline=0 line=10000; find =>; agr line=10000; ext agr line=10000; find =; agr line=10000; ext agr line=10000; agcr line=10000 xline=10000; ext agcr line=10000; ');
+        Observer.Expect('lines after the quantity', 'H1/10000:   1 1 1; H1/20000:   2 2 2; N1/10000:  REF1 0 5 0; ');
+        Observer.Expect('quantity 5 to 6', 'before Qty2 rec=6 xrec=5 xline=10000 line=10000; base Qty2 rec=6 xrec=5 xline=10000 line=10000; modify qty=0/6/0 xqty=0/5/0 xline=10000; totals Qty2 rec=6 xrec=5 xline=10000 line=10000; find =>; agr line=10000; ext agr line=10000; find =; agr line=10000; ext agr line=10000; agcr line=10000 xline=10000; ext agcr line=10000; ');
+        Observer.Expect('lines after close', 'H1/10000:   1 1 1; H1/20000:   2 2 2; N1/10000:  REF1 0 6 0; ');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure EightExt_TriggerHost_NewDoc_NoCall()
+    procedure EightExt_TriggerHost_NewDoc_NoCall_ExtSeesBaseXRec()
+    // CLAIM: OnAfterValidate of the page extension reads the same xRec as OnValidate of the control. First quantity: xRec has 0 and Line No. 0, Rec has Line No. 0.
     var
         Observer: Codeunit "Probe Observer";
     begin
         WalkEightExtTriggerHost(Observer, 'NewDoc', false, 3);
-        Observer.Finish();
+        Observer.Expect('first field', 'host insert N1; find =><; new xline=0; agcr line=0 xline=0; ext agcr line=0; new xline=0; agcr line=0 xline=0; ext agcr line=0; new xline=0; agcr line=0 xline=0; ext agcr line=0; ');
+        Observer.Expect('quantity to 5', 'before Qty3 rec=5 xrec=0 xline=0 line=0; base Qty3 rec=5 xrec=0 xline=0 line=0; totals Qty3 rec=5 xrec=0 xline=0 line=0; ');
+        Observer.Expect('lines after the quantity', 'H1/10000:   1 1 1; H1/20000:   2 2 2; ');
+        Observer.Expect('quantity 5 to 6', 'before Qty3 rec=6 xrec=5 xline=0 line=0; base Qty3 rec=6 xrec=5 xline=0 line=0; totals Qty3 rec=6 xrec=5 xline=0 line=0; ');
+        Observer.Expect('lines after close', 'H1/10000:   1 1 1; H1/20000:   2 2 2; N1/10000:  REF1 0 0 6; ');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure EightExt_TriggerHost_NewLine_SaveRecord()
+    procedure EightExt_TriggerHost_NewLine_SaveRecord_ExtSeesBaseXRec()
+    // CLAIM: OnAfterValidate of the page extension reads the same xRec as OnValidate of the control. First quantity: xRec has 0 and Line No. 0, Rec has Line No. 30000.
     var
         Observer: Codeunit "Probe Observer";
     begin
         WalkEightExtTriggerHost(Observer, 'NewLine', false, 1);
-        Observer.Finish();
+        Observer.Expect('first field', '');
+        Observer.Expect('quantity to 5', 'before Qty rec=5 xrec=0 xline=0 line=0; base Qty rec=5 xrec=0 xline=0 line=0; totals Qty rec=5 xrec=0 xline=0 line=30000; ');
+        Observer.Expect('lines after the quantity', 'H1/10000:   1 1 1; H1/20000:   2 2 2; H1/30000:  REF1 5 0 0; ');
+        Observer.Expect('quantity 5 to 6', 'before Qty rec=6 xrec=5 xline=30000 line=30000; base Qty rec=6 xrec=5 xline=30000 line=30000; modify qty=6/0/0 xqty=5/0/0 xline=30000; totals Qty rec=6 xrec=5 xline=30000 line=30000; ');
+        Observer.Expect('lines after close', 'H1/10000:   1 1 1; H1/20000:   2 2 2; H1/30000:  REF1 6 0 0; ');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure EightExt_TriggerHost_NewLine_UpdateTrue()
+    procedure EightExt_TriggerHost_NewLine_UpdateTrue_ExtSeesBaseXRec()
+    // CLAIM: OnAfterValidate of the page extension reads the same xRec as OnValidate of the control. First quantity: xRec has 0 and Line No. 0, Rec has Line No. 30000.
     var
         Observer: Codeunit "Probe Observer";
     begin
         WalkEightExtTriggerHost(Observer, 'NewLine', false, 2);
-        Observer.Finish();
+        Observer.Expect('first field', '');
+        Observer.Expect('quantity to 5', 'before Qty2 rec=5 xrec=0 xline=0 line=0; base Qty2 rec=5 xrec=0 xline=0 line=0; totals Qty2 rec=5 xrec=0 xline=0 line=30000; find =>; agr line=30000; ext agr line=30000; agr line=20000; ext agr line=20000; agr line=10000; ext agr line=10000; agr line=30000; ext agr line=30000; find =; agr line=30000; ext agr line=30000; agcr line=30000 xline=30000; ext agcr line=30000; ');
+        Observer.Expect('lines after the quantity', 'H1/10000:   1 1 1; H1/20000:   2 2 2; H1/30000:  REF1 0 5 0; ');
+        Observer.Expect('quantity 5 to 6', 'before Qty2 rec=6 xrec=5 xline=30000 line=30000; base Qty2 rec=6 xrec=5 xline=30000 line=30000; modify qty=0/6/0 xqty=0/5/0 xline=30000; totals Qty2 rec=6 xrec=5 xline=30000 line=30000; find =>; agr line=30000; ext agr line=30000; agr line=20000; ext agr line=20000; agr line=10000; ext agr line=10000; agr line=30000; ext agr line=30000; find =; agr line=30000; ext agr line=30000; agcr line=30000 xline=30000; ext agcr line=30000; ');
+        Observer.Expect('lines after close', 'H1/10000:   1 1 1; H1/20000:   2 2 2; H1/30000:  REF1 0 6 0; ');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure EightExt_TriggerHost_NewLine_NoCall()
+    procedure EightExt_TriggerHost_NewLine_NoCall_ExtSeesBaseXRec()
+    // CLAIM: OnAfterValidate of the page extension reads the same xRec as OnValidate of the control. First quantity: xRec has 0 and Line No. 0, Rec has Line No. 0.
     var
         Observer: Codeunit "Probe Observer";
     begin
         WalkEightExtTriggerHost(Observer, 'NewLine', false, 3);
-        Observer.Finish();
+        Observer.Expect('first field', '');
+        Observer.Expect('quantity to 5', 'before Qty3 rec=5 xrec=0 xline=0 line=0; base Qty3 rec=5 xrec=0 xline=0 line=0; totals Qty3 rec=5 xrec=0 xline=0 line=0; ');
+        Observer.Expect('lines after the quantity', 'H1/10000:   1 1 1; H1/20000:   2 2 2; ');
+        Observer.Expect('quantity 5 to 6', 'before Qty3 rec=6 xrec=5 xline=0 line=0; base Qty3 rec=6 xrec=5 xline=0 line=0; totals Qty3 rec=6 xrec=5 xline=0 line=0; ');
+        Observer.Expect('lines after close', 'H1/10000:   1 1 1; H1/20000:   2 2 2; H1/30000:  REF1 0 0 6; ');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure EightExt_TriggerHost_StoredLine_SaveRecord()
+    procedure EightExt_TriggerHost_StoredLine_SaveRecord_ExtSeesBaseXRec()
+    // CLAIM: OnAfterValidate of the page extension reads the same xRec as OnValidate of the control. First quantity: xRec has 1 (the page procedure logs the sum with the two other quantities: 3) and Line No. 10000, Rec has Line No. 10000.
     var
         Observer: Codeunit "Probe Observer";
     begin
         WalkEightExtTriggerHost(Observer, 'StoredLine', false, 1);
-        Observer.Finish();
+        Observer.Expect('first field', '');
+        Observer.Expect('quantity to 5', 'before Qty rec=5 xrec=1 xline=10000 line=10000; base Qty rec=5 xrec=1 xline=10000 line=10000; modify qty=5/1/1 xqty=1/1/1 xline=10000; totals Qty rec=7 xrec=3 xline=10000 line=10000; ');
+        Observer.Expect('lines after the quantity', 'H1/10000:  REF1 5 1 1; H1/20000:   2 2 2; ');
+        Observer.Expect('quantity 5 to 6', 'before Qty rec=6 xrec=5 xline=10000 line=10000; base Qty rec=6 xrec=5 xline=10000 line=10000; modify qty=6/1/1 xqty=5/1/1 xline=10000; totals Qty rec=8 xrec=7 xline=10000 line=10000; ');
+        Observer.Expect('lines after close', 'H1/10000:  REF1 6 1 1; H1/20000:   2 2 2; ');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure EightExt_TriggerHost_StoredLine_UpdateTrue()
+    procedure EightExt_TriggerHost_StoredLine_UpdateTrue_ExtSeesBaseXRec()
+    // CLAIM: OnAfterValidate of the page extension reads the same xRec as OnValidate of the control. First quantity: xRec has 1 (the page procedure logs the sum with the two other quantities: 3) and Line No. 10000, Rec has Line No. 10000.
     var
         Observer: Codeunit "Probe Observer";
     begin
         WalkEightExtTriggerHost(Observer, 'StoredLine', false, 2);
-        Observer.Finish();
+        Observer.Expect('first field', '');
+        Observer.Expect('quantity to 5', 'before Qty2 rec=5 xrec=1 xline=10000 line=10000; base Qty2 rec=5 xrec=1 xline=10000 line=10000; modify qty=1/5/1 xqty=1/1/1 xline=10000; totals Qty2 rec=7 xrec=3 xline=10000 line=10000; find =>; agr line=10000; ext agr line=10000; agr line=20000; ext agr line=20000; agr line=10000; ext agr line=10000; find =; agr line=10000; ext agr line=10000; agcr line=10000 xline=10000; ext agcr line=10000; ');
+        Observer.Expect('lines after the quantity', 'H1/10000:  REF1 1 5 1; H1/20000:   2 2 2; ');
+        Observer.Expect('quantity 5 to 6', 'before Qty2 rec=6 xrec=5 xline=10000 line=10000; base Qty2 rec=6 xrec=5 xline=10000 line=10000; modify qty=1/6/1 xqty=1/5/1 xline=10000; totals Qty2 rec=8 xrec=7 xline=10000 line=10000; find =>; agr line=10000; ext agr line=10000; agr line=20000; ext agr line=20000; agr line=10000; ext agr line=10000; find =; agr line=10000; ext agr line=10000; agcr line=10000 xline=10000; ext agcr line=10000; ');
+        Observer.Expect('lines after close', 'H1/10000:  REF1 1 6 1; H1/20000:   2 2 2; ');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure EightExt_TriggerHost_StoredLine_NoCall()
+    procedure EightExt_TriggerHost_StoredLine_NoCall_ExtSeesBaseXRec()
+    // CLAIM: OnAfterValidate of the page extension reads the same xRec as OnValidate of the control. First quantity: xRec has 1 (the page procedure logs the sum with the two other quantities: 3) and Line No. 10000, Rec has Line No. 10000.
     var
         Observer: Codeunit "Probe Observer";
     begin
         WalkEightExtTriggerHost(Observer, 'StoredLine', false, 3);
-        Observer.Finish();
+        Observer.Expect('first field', '');
+        Observer.Expect('quantity to 5', 'before Qty3 rec=5 xrec=1 xline=10000 line=10000; base Qty3 rec=5 xrec=1 xline=10000 line=10000; totals Qty3 rec=7 xrec=3 xline=10000 line=10000; ');
+        Observer.Expect('lines after the quantity', 'H1/10000:   1 1 1; H1/20000:   2 2 2; ');
+        Observer.Expect('quantity 5 to 6', 'before Qty3 rec=6 xrec=5 xline=10000 line=10000; base Qty3 rec=6 xrec=5 xline=10000 line=10000; totals Qty3 rec=8 xrec=7 xline=10000 line=10000; ');
+        Observer.Expect('lines after close', 'H1/10000:  REF1 1 1 6; H1/20000:   2 2 2; ');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure EightExt_TriggerHost_NewDoc_NoFirst_SaveRecord()
+    procedure EightExt_TriggerHost_NewDoc_NoFirst_SaveRecord_ExtSeesBaseXRec()
+    // CLAIM: OnAfterValidate of the page extension reads the same xRec as OnValidate of the control. First quantity: xRec has 0 and Line No. 10000, Rec has Line No. 10000.
     var
         Observer: Codeunit "Probe Observer";
     begin
         WalkEightExtTriggerHost(Observer, 'NewDoc', true, 1);
-        Observer.Finish();
+        Observer.Expect('first field', 'host insert N1; find =><; new xline=0; agcr line=0 xline=0; ext agcr line=0; new xline=0; agcr line=0 xline=0; ext agcr line=0; new xline=0; agcr line=0 xline=0; ext agcr line=0; base No. line=0 save; ');
+        Observer.Expect('quantity to 5', 'before Qty rec=5 xrec=0 xline=10000 line=10000; base Qty rec=5 xrec=0 xline=10000 line=10000; modify qty=5/0/0 xqty=0/0/0 xline=10000; totals Qty rec=5 xrec=0 xline=10000 line=10000; ');
+        Observer.Expect('lines after the quantity', 'H1/10000:   1 1 1; H1/20000:   2 2 2; N1/10000: ITEM1  5 0 0; ');
+        Observer.Expect('quantity 5 to 6', 'before Qty rec=6 xrec=5 xline=10000 line=10000; base Qty rec=6 xrec=5 xline=10000 line=10000; modify qty=6/0/0 xqty=5/0/0 xline=10000; totals Qty rec=6 xrec=5 xline=10000 line=10000; ');
+        Observer.Expect('lines after close', 'H1/10000:   1 1 1; H1/20000:   2 2 2; N1/10000: ITEM1  6 0 0; ');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure EightExt_TriggerHost_NewLine_NoFirst_SaveRecord()
+    procedure EightExt_TriggerHost_NewLine_NoFirst_SaveRecord_ExtSeesBaseXRec()
+    // CLAIM: OnAfterValidate of the page extension reads the same xRec as OnValidate of the control. First quantity: xRec has 0 and Line No. 30000, Rec has Line No. 30000.
     var
         Observer: Codeunit "Probe Observer";
     begin
         WalkEightExtTriggerHost(Observer, 'NewLine', true, 1);
-        Observer.Finish();
+        Observer.Expect('first field', 'base No. line=0 save; ');
+        Observer.Expect('quantity to 5', 'before Qty rec=5 xrec=0 xline=30000 line=30000; base Qty rec=5 xrec=0 xline=30000 line=30000; modify qty=5/0/0 xqty=0/0/0 xline=30000; totals Qty rec=5 xrec=0 xline=30000 line=30000; ');
+        Observer.Expect('lines after the quantity', 'H1/10000:   1 1 1; H1/20000:   2 2 2; H1/30000: ITEM1  5 0 0; ');
+        Observer.Expect('quantity 5 to 6', 'before Qty rec=6 xrec=5 xline=30000 line=30000; base Qty rec=6 xrec=5 xline=30000 line=30000; modify qty=6/0/0 xqty=5/0/0 xline=30000; totals Qty rec=6 xrec=5 xline=30000 line=30000; ');
+        Observer.Expect('lines after close', 'H1/10000:   1 1 1; H1/20000:   2 2 2; H1/30000: ITEM1  6 0 0; ');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure OpenFind_QuietHost_NewDoc_SaveRecord()
+    procedure OpenFind_QuietHost_NewDoc_SaveRecord_ExtSeesBaseXRec()
+    // CLAIM: OnAfterValidate of the page extension reads the same xRec as OnValidate of the control. First quantity: xRec has 0 and Line No. 0, Rec has Line No. 10000.
     var
         Observer: Codeunit "Probe Observer";
     begin
         WalkOpenFindQuietHost(Observer, 'NewDoc', false, 1);
-        Observer.Finish();
+        Observer.Expect('first field', 'find =><; ');
+        Observer.Expect('quantity to 5', 'before Qty rec=5 xrec=0 xline=0 line=0; base Qty rec=5 xrec=0 xline=0 line=0; after Qty rec=5 xrec=0 xline=0 line=10000; ');
+        Observer.Expect('lines after the quantity', 'H1/10000:   1 1 1; H1/20000:   2 2 2; N1/10000:  REF1 5 0 0; ');
+        Observer.Expect('quantity 5 to 6', 'before Qty rec=6 xrec=5 xline=10000 line=10000; base Qty rec=6 xrec=5 xline=10000 line=10000; after Qty rec=6 xrec=5 xline=10000 line=10000; ');
+        Observer.Expect('lines after close', 'H1/10000:   1 1 1; H1/20000:   2 2 2; N1/10000:  REF1 6 0 0; ');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure OpenFind_QuietHost_NewDoc_UpdateTrue()
+    procedure OpenFind_QuietHost_NewDoc_UpdateTrue_ExtSeesBaseXRec()
+    // CLAIM: OnAfterValidate of the page extension reads the same xRec as OnValidate of the control. First quantity: xRec has 0 and Line No. 0, Rec has Line No. 10000.
     var
         Observer: Codeunit "Probe Observer";
     begin
         WalkOpenFindQuietHost(Observer, 'NewDoc', false, 2);
-        Observer.Finish();
+        Observer.Expect('first field', 'find =><; ');
+        Observer.Expect('quantity to 5', 'before Qty2 rec=5 xrec=0 xline=0 line=0; base Qty2 rec=5 xrec=0 xline=0 line=0; after Qty2 rec=5 xrec=0 xline=0 line=10000; find =>; ');
+        Observer.Expect('lines after the quantity', 'H1/10000:   1 1 1; H1/20000:   2 2 2; N1/10000:  REF1 0 5 0; ');
+        Observer.Expect('quantity 5 to 6', 'before Qty2 rec=6 xrec=5 xline=10000 line=10000; base Qty2 rec=6 xrec=5 xline=10000 line=10000; after Qty2 rec=6 xrec=5 xline=10000 line=10000; find =>; ');
+        Observer.Expect('lines after close', 'H1/10000:   1 1 1; H1/20000:   2 2 2; N1/10000:  REF1 0 6 0; ');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure OpenFind_QuietHost_NewDoc_NoCall()
+    procedure OpenFind_QuietHost_NewDoc_NoCall_ExtSeesBaseXRec()
+    // CLAIM: OnAfterValidate of the page extension reads the same xRec as OnValidate of the control. First quantity: xRec has 0 and Line No. 0, Rec has Line No. 0.
     var
         Observer: Codeunit "Probe Observer";
     begin
         WalkOpenFindQuietHost(Observer, 'NewDoc', false, 3);
-        Observer.Finish();
+        Observer.Expect('first field', 'find =><; ');
+        Observer.Expect('quantity to 5', 'before Qty3 rec=5 xrec=0 xline=0 line=0; base Qty3 rec=5 xrec=0 xline=0 line=0; after Qty3 rec=5 xrec=0 xline=0 line=0; ');
+        Observer.Expect('lines after the quantity', 'H1/10000:   1 1 1; H1/20000:   2 2 2; ');
+        Observer.Expect('quantity 5 to 6', 'before Qty3 rec=6 xrec=5 xline=0 line=0; base Qty3 rec=6 xrec=5 xline=0 line=0; after Qty3 rec=6 xrec=5 xline=0 line=0; ');
+        Observer.Expect('lines after close', 'H1/10000:   1 1 1; H1/20000:   2 2 2; N1/10000:  REF1 0 0 6; ');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure OpenFind_QuietHost_NewLine_SaveRecord()
+    procedure OpenFind_QuietHost_NewLine_SaveRecord_ExtSeesBaseXRec()
+    // CLAIM: OnAfterValidate of the page extension reads the same xRec as OnValidate of the control. First quantity: xRec has 0 and Line No. 0, Rec has Line No. 30000.
     var
         Observer: Codeunit "Probe Observer";
     begin
         WalkOpenFindQuietHost(Observer, 'NewLine', false, 1);
-        Observer.Finish();
+        Observer.Expect('first field', '');
+        Observer.Expect('quantity to 5', 'before Qty rec=5 xrec=0 xline=0 line=0; base Qty rec=5 xrec=0 xline=0 line=0; after Qty rec=5 xrec=0 xline=0 line=30000; ');
+        Observer.Expect('lines after the quantity', 'H1/10000:   1 1 1; H1/20000:   2 2 2; H1/30000:  REF1 5 0 0; ');
+        Observer.Expect('quantity 5 to 6', 'before Qty rec=6 xrec=5 xline=30000 line=30000; base Qty rec=6 xrec=5 xline=30000 line=30000; after Qty rec=6 xrec=5 xline=30000 line=30000; ');
+        Observer.Expect('lines after close', 'H1/10000:   1 1 1; H1/20000:   2 2 2; H1/30000:  REF1 6 0 0; ');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure OpenFind_QuietHost_NewLine_UpdateTrue()
+    procedure OpenFind_QuietHost_NewLine_UpdateTrue_ExtSeesBaseXRec()
+    // CLAIM: OnAfterValidate of the page extension reads the same xRec as OnValidate of the control. First quantity: xRec has 0 and Line No. 0, Rec has Line No. 30000.
     var
         Observer: Codeunit "Probe Observer";
     begin
         WalkOpenFindQuietHost(Observer, 'NewLine', false, 2);
-        Observer.Finish();
+        Observer.Expect('first field', '');
+        Observer.Expect('quantity to 5', 'before Qty2 rec=5 xrec=0 xline=0 line=0; base Qty2 rec=5 xrec=0 xline=0 line=0; after Qty2 rec=5 xrec=0 xline=0 line=30000; find =>; ');
+        Observer.Expect('lines after the quantity', 'H1/10000:   1 1 1; H1/20000:   2 2 2; H1/30000:  REF1 0 5 0; ');
+        Observer.Expect('quantity 5 to 6', 'before Qty2 rec=6 xrec=5 xline=30000 line=30000; base Qty2 rec=6 xrec=5 xline=30000 line=30000; after Qty2 rec=6 xrec=5 xline=30000 line=30000; find =>; ');
+        Observer.Expect('lines after close', 'H1/10000:   1 1 1; H1/20000:   2 2 2; H1/30000:  REF1 0 6 0; ');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure OpenFind_QuietHost_NewLine_NoCall()
+    procedure OpenFind_QuietHost_NewLine_NoCall_ExtSeesBaseXRec()
+    // CLAIM: OnAfterValidate of the page extension reads the same xRec as OnValidate of the control. First quantity: xRec has 0 and Line No. 0, Rec has Line No. 0.
     var
         Observer: Codeunit "Probe Observer";
     begin
         WalkOpenFindQuietHost(Observer, 'NewLine', false, 3);
-        Observer.Finish();
+        Observer.Expect('first field', '');
+        Observer.Expect('quantity to 5', 'before Qty3 rec=5 xrec=0 xline=0 line=0; base Qty3 rec=5 xrec=0 xline=0 line=0; after Qty3 rec=5 xrec=0 xline=0 line=0; ');
+        Observer.Expect('lines after the quantity', 'H1/10000:   1 1 1; H1/20000:   2 2 2; ');
+        Observer.Expect('quantity 5 to 6', 'before Qty3 rec=6 xrec=5 xline=0 line=0; base Qty3 rec=6 xrec=5 xline=0 line=0; after Qty3 rec=6 xrec=5 xline=0 line=0; ');
+        Observer.Expect('lines after close', 'H1/10000:   1 1 1; H1/20000:   2 2 2; H1/30000:  REF1 0 0 6; ');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure OpenFind_QuietHost_StoredLine_SaveRecord()
+    procedure OpenFind_QuietHost_StoredLine_SaveRecord_ExtSeesBaseXRec()
+    // CLAIM: OnAfterValidate of the page extension reads the same xRec as OnValidate of the control. First quantity: xRec has 1 and Line No. 10000, Rec has Line No. 10000.
     var
         Observer: Codeunit "Probe Observer";
     begin
         WalkOpenFindQuietHost(Observer, 'StoredLine', false, 1);
-        Observer.Finish();
+        Observer.Expect('first field', '');
+        Observer.Expect('quantity to 5', 'before Qty rec=5 xrec=1 xline=10000 line=10000; base Qty rec=5 xrec=1 xline=10000 line=10000; after Qty rec=5 xrec=1 xline=10000 line=10000; ');
+        Observer.Expect('lines after the quantity', 'H1/10000:  REF1 5 1 1; H1/20000:   2 2 2; ');
+        Observer.Expect('quantity 5 to 6', 'before Qty rec=6 xrec=5 xline=10000 line=10000; base Qty rec=6 xrec=5 xline=10000 line=10000; after Qty rec=6 xrec=5 xline=10000 line=10000; ');
+        Observer.Expect('lines after close', 'H1/10000:  REF1 6 1 1; H1/20000:   2 2 2; ');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure OpenFind_QuietHost_StoredLine_UpdateTrue()
+    procedure OpenFind_QuietHost_StoredLine_UpdateTrue_ExtSeesBaseXRec()
+    // CLAIM: OnAfterValidate of the page extension reads the same xRec as OnValidate of the control. First quantity: xRec has 1 and Line No. 10000, Rec has Line No. 10000.
     var
         Observer: Codeunit "Probe Observer";
     begin
         WalkOpenFindQuietHost(Observer, 'StoredLine', false, 2);
-        Observer.Finish();
+        Observer.Expect('first field', '');
+        Observer.Expect('quantity to 5', 'before Qty2 rec=5 xrec=1 xline=10000 line=10000; base Qty2 rec=5 xrec=1 xline=10000 line=10000; after Qty2 rec=5 xrec=1 xline=10000 line=10000; find =>; ');
+        Observer.Expect('lines after the quantity', 'H1/10000:  REF1 1 5 1; H1/20000:   2 2 2; ');
+        Observer.Expect('quantity 5 to 6', 'before Qty2 rec=6 xrec=5 xline=10000 line=10000; base Qty2 rec=6 xrec=5 xline=10000 line=10000; after Qty2 rec=6 xrec=5 xline=10000 line=10000; find =>; ');
+        Observer.Expect('lines after close', 'H1/10000:  REF1 1 6 1; H1/20000:   2 2 2; ');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure OpenFind_QuietHost_StoredLine_NoCall()
+    procedure OpenFind_QuietHost_StoredLine_NoCall_ExtSeesBaseXRec()
+    // CLAIM: OnAfterValidate of the page extension reads the same xRec as OnValidate of the control. First quantity: xRec has 1 and Line No. 10000, Rec has Line No. 10000.
     var
         Observer: Codeunit "Probe Observer";
     begin
         WalkOpenFindQuietHost(Observer, 'StoredLine', false, 3);
-        Observer.Finish();
+        Observer.Expect('first field', '');
+        Observer.Expect('quantity to 5', 'before Qty3 rec=5 xrec=1 xline=10000 line=10000; base Qty3 rec=5 xrec=1 xline=10000 line=10000; after Qty3 rec=5 xrec=1 xline=10000 line=10000; ');
+        Observer.Expect('lines after the quantity', 'H1/10000:   1 1 1; H1/20000:   2 2 2; ');
+        Observer.Expect('quantity 5 to 6', 'before Qty3 rec=6 xrec=5 xline=10000 line=10000; base Qty3 rec=6 xrec=5 xline=10000 line=10000; after Qty3 rec=6 xrec=5 xline=10000 line=10000; ');
+        Observer.Expect('lines after close', 'H1/10000:  REF1 1 1 6; H1/20000:   2 2 2; ');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure NewModify_QuietHost_NewDoc_SaveRecord()
+    procedure NewModify_QuietHost_NewDoc_SaveRecord_ExtSeesBaseXRec()
+    // CLAIM: OnAfterValidate of the page extension reads the same xRec as OnValidate of the control. First quantity: xRec has 0 and Line No. 0, Rec has Line No. 10000.
     var
         Observer: Codeunit "Probe Observer";
     begin
         WalkNewModifyQuietHost(Observer, 'NewDoc', false, 1);
-        Observer.Finish();
+        Observer.Expect('first field', 'new xline=0; new xline=0; new xline=0; ');
+        Observer.Expect('quantity to 5', 'before Qty rec=5 xrec=0 xline=0 line=0; base Qty rec=5 xrec=0 xline=0 line=0; after Qty rec=5 xrec=0 xline=0 line=10000; ');
+        Observer.Expect('lines after the quantity', 'H1/10000:   1 1 1; H1/20000:   2 2 2; N1/10000:  REF1 5 0 0; ');
+        Observer.Expect('quantity 5 to 6', 'before Qty rec=6 xrec=5 xline=10000 line=10000; base Qty rec=6 xrec=5 xline=10000 line=10000; modify qty=6/0/0 xqty=5/0/0 xline=10000; after Qty rec=6 xrec=5 xline=10000 line=10000; ');
+        Observer.Expect('lines after close', 'H1/10000:   1 1 1; H1/20000:   2 2 2; N1/10000:  REF1 6 0 0; ');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure NewModify_QuietHost_NewDoc_UpdateTrue()
+    procedure NewModify_QuietHost_NewDoc_UpdateTrue_ExtSeesBaseXRec()
+    // CLAIM: OnAfterValidate of the page extension reads the same xRec as OnValidate of the control. First quantity: xRec has 0 and Line No. 0, Rec has Line No. 10000.
     var
         Observer: Codeunit "Probe Observer";
     begin
         WalkNewModifyQuietHost(Observer, 'NewDoc', false, 2);
-        Observer.Finish();
+        Observer.Expect('first field', 'new xline=0; new xline=0; new xline=0; ');
+        Observer.Expect('quantity to 5', 'before Qty2 rec=5 xrec=0 xline=0 line=0; base Qty2 rec=5 xrec=0 xline=0 line=0; after Qty2 rec=5 xrec=0 xline=0 line=10000; ');
+        Observer.Expect('lines after the quantity', 'H1/10000:   1 1 1; H1/20000:   2 2 2; N1/10000:  REF1 0 5 0; ');
+        Observer.Expect('quantity 5 to 6', 'before Qty2 rec=6 xrec=5 xline=10000 line=10000; base Qty2 rec=6 xrec=5 xline=10000 line=10000; modify qty=0/6/0 xqty=0/5/0 xline=10000; after Qty2 rec=6 xrec=5 xline=10000 line=10000; ');
+        Observer.Expect('lines after close', 'H1/10000:   1 1 1; H1/20000:   2 2 2; N1/10000:  REF1 0 6 0; ');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure NewModify_QuietHost_NewDoc_NoCall()
+    procedure NewModify_QuietHost_NewDoc_NoCall_ExtSeesBaseXRec()
+    // CLAIM: OnAfterValidate of the page extension reads the same xRec as OnValidate of the control. First quantity: xRec has 0 and Line No. 0, Rec has Line No. 0.
     var
         Observer: Codeunit "Probe Observer";
     begin
         WalkNewModifyQuietHost(Observer, 'NewDoc', false, 3);
-        Observer.Finish();
+        Observer.Expect('first field', 'new xline=0; new xline=0; new xline=0; ');
+        Observer.Expect('quantity to 5', 'before Qty3 rec=5 xrec=0 xline=0 line=0; base Qty3 rec=5 xrec=0 xline=0 line=0; after Qty3 rec=5 xrec=0 xline=0 line=0; ');
+        Observer.Expect('lines after the quantity', 'H1/10000:   1 1 1; H1/20000:   2 2 2; ');
+        Observer.Expect('quantity 5 to 6', 'before Qty3 rec=6 xrec=5 xline=0 line=0; base Qty3 rec=6 xrec=5 xline=0 line=0; after Qty3 rec=6 xrec=5 xline=0 line=0; ');
+        Observer.Expect('lines after close', 'H1/10000:   1 1 1; H1/20000:   2 2 2; N1/10000:  REF1 0 0 6; ');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure NewModify_QuietHost_NewLine_SaveRecord()
+    procedure NewModify_QuietHost_NewLine_SaveRecord_ExtSeesBaseXRec()
+    // CLAIM: OnAfterValidate of the page extension reads the same xRec as OnValidate of the control. First quantity: xRec has 0 and Line No. 0, Rec has Line No. 30000.
     var
         Observer: Codeunit "Probe Observer";
     begin
         WalkNewModifyQuietHost(Observer, 'NewLine', false, 1);
-        Observer.Finish();
+        Observer.Expect('first field', '');
+        Observer.Expect('quantity to 5', 'before Qty rec=5 xrec=0 xline=0 line=0; base Qty rec=5 xrec=0 xline=0 line=0; after Qty rec=5 xrec=0 xline=0 line=30000; ');
+        Observer.Expect('lines after the quantity', 'H1/10000:   1 1 1; H1/20000:   2 2 2; H1/30000:  REF1 5 0 0; ');
+        Observer.Expect('quantity 5 to 6', 'before Qty rec=6 xrec=5 xline=30000 line=30000; base Qty rec=6 xrec=5 xline=30000 line=30000; modify qty=6/0/0 xqty=5/0/0 xline=30000; after Qty rec=6 xrec=5 xline=30000 line=30000; ');
+        Observer.Expect('lines after close', 'H1/10000:   1 1 1; H1/20000:   2 2 2; H1/30000:  REF1 6 0 0; ');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure NewModify_QuietHost_NewLine_UpdateTrue()
+    procedure NewModify_QuietHost_NewLine_UpdateTrue_ExtSeesBaseXRec()
+    // CLAIM: OnAfterValidate of the page extension reads the same xRec as OnValidate of the control. First quantity: xRec has 0 and Line No. 0, Rec has Line No. 30000.
     var
         Observer: Codeunit "Probe Observer";
     begin
         WalkNewModifyQuietHost(Observer, 'NewLine', false, 2);
-        Observer.Finish();
+        Observer.Expect('first field', '');
+        Observer.Expect('quantity to 5', 'before Qty2 rec=5 xrec=0 xline=0 line=0; base Qty2 rec=5 xrec=0 xline=0 line=0; after Qty2 rec=5 xrec=0 xline=0 line=30000; ');
+        Observer.Expect('lines after the quantity', 'H1/10000:   1 1 1; H1/20000:   2 2 2; H1/30000:  REF1 0 5 0; ');
+        Observer.Expect('quantity 5 to 6', 'before Qty2 rec=6 xrec=5 xline=30000 line=30000; base Qty2 rec=6 xrec=5 xline=30000 line=30000; modify qty=0/6/0 xqty=0/5/0 xline=30000; after Qty2 rec=6 xrec=5 xline=30000 line=30000; ');
+        Observer.Expect('lines after close', 'H1/10000:   1 1 1; H1/20000:   2 2 2; H1/30000:  REF1 0 6 0; ');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure NewModify_QuietHost_NewLine_NoCall()
+    procedure NewModify_QuietHost_NewLine_NoCall_ExtSeesBaseXRec()
+    // CLAIM: OnAfterValidate of the page extension reads the same xRec as OnValidate of the control. First quantity: xRec has 0 and Line No. 0, Rec has Line No. 0.
     var
         Observer: Codeunit "Probe Observer";
     begin
         WalkNewModifyQuietHost(Observer, 'NewLine', false, 3);
-        Observer.Finish();
+        Observer.Expect('first field', '');
+        Observer.Expect('quantity to 5', 'before Qty3 rec=5 xrec=0 xline=0 line=0; base Qty3 rec=5 xrec=0 xline=0 line=0; after Qty3 rec=5 xrec=0 xline=0 line=0; ');
+        Observer.Expect('lines after the quantity', 'H1/10000:   1 1 1; H1/20000:   2 2 2; ');
+        Observer.Expect('quantity 5 to 6', 'before Qty3 rec=6 xrec=5 xline=0 line=0; base Qty3 rec=6 xrec=5 xline=0 line=0; after Qty3 rec=6 xrec=5 xline=0 line=0; ');
+        Observer.Expect('lines after close', 'H1/10000:   1 1 1; H1/20000:   2 2 2; H1/30000:  REF1 0 0 6; ');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure NewModify_QuietHost_StoredLine_SaveRecord()
+    procedure NewModify_QuietHost_StoredLine_SaveRecord_ExtSeesBaseXRec()
+    // CLAIM: OnAfterValidate of the page extension reads the same xRec as OnValidate of the control. First quantity: xRec has 1 and Line No. 10000, Rec has Line No. 10000.
     var
         Observer: Codeunit "Probe Observer";
     begin
         WalkNewModifyQuietHost(Observer, 'StoredLine', false, 1);
-        Observer.Finish();
+        Observer.Expect('first field', '');
+        Observer.Expect('quantity to 5', 'before Qty rec=5 xrec=1 xline=10000 line=10000; base Qty rec=5 xrec=1 xline=10000 line=10000; modify qty=5/1/1 xqty=1/1/1 xline=10000; after Qty rec=5 xrec=1 xline=10000 line=10000; ');
+        Observer.Expect('lines after the quantity', 'H1/10000:  REF1 5 1 1; H1/20000:   2 2 2; ');
+        Observer.Expect('quantity 5 to 6', 'before Qty rec=6 xrec=5 xline=10000 line=10000; base Qty rec=6 xrec=5 xline=10000 line=10000; modify qty=6/1/1 xqty=5/1/1 xline=10000; after Qty rec=6 xrec=5 xline=10000 line=10000; ');
+        Observer.Expect('lines after close', 'H1/10000:  REF1 6 1 1; H1/20000:   2 2 2; ');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure NewModify_QuietHost_StoredLine_UpdateTrue()
+    procedure NewModify_QuietHost_StoredLine_UpdateTrue_ExtSeesBaseXRec()
+    // CLAIM: OnAfterValidate of the page extension reads the same xRec as OnValidate of the control. First quantity: xRec has 1 and Line No. 10000, Rec has Line No. 10000.
     var
         Observer: Codeunit "Probe Observer";
     begin
         WalkNewModifyQuietHost(Observer, 'StoredLine', false, 2);
-        Observer.Finish();
+        Observer.Expect('first field', '');
+        Observer.Expect('quantity to 5', 'before Qty2 rec=5 xrec=1 xline=10000 line=10000; base Qty2 rec=5 xrec=1 xline=10000 line=10000; modify qty=1/5/1 xqty=1/1/1 xline=10000; after Qty2 rec=5 xrec=1 xline=10000 line=10000; ');
+        Observer.Expect('lines after the quantity', 'H1/10000:  REF1 1 5 1; H1/20000:   2 2 2; ');
+        Observer.Expect('quantity 5 to 6', 'before Qty2 rec=6 xrec=5 xline=10000 line=10000; base Qty2 rec=6 xrec=5 xline=10000 line=10000; modify qty=1/6/1 xqty=1/5/1 xline=10000; after Qty2 rec=6 xrec=5 xline=10000 line=10000; ');
+        Observer.Expect('lines after close', 'H1/10000:  REF1 1 6 1; H1/20000:   2 2 2; ');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure NewModify_QuietHost_StoredLine_NoCall()
+    procedure NewModify_QuietHost_StoredLine_NoCall_ExtSeesBaseXRec()
+    // CLAIM: OnAfterValidate of the page extension reads the same xRec as OnValidate of the control. First quantity: xRec has 1 and Line No. 10000, Rec has Line No. 10000.
     var
         Observer: Codeunit "Probe Observer";
     begin
         WalkNewModifyQuietHost(Observer, 'StoredLine', false, 3);
-        Observer.Finish();
+        Observer.Expect('first field', '');
+        Observer.Expect('quantity to 5', 'before Qty3 rec=5 xrec=1 xline=10000 line=10000; base Qty3 rec=5 xrec=1 xline=10000 line=10000; after Qty3 rec=5 xrec=1 xline=10000 line=10000; ');
+        Observer.Expect('lines after the quantity', 'H1/10000:   1 1 1; H1/20000:   2 2 2; ');
+        Observer.Expect('quantity 5 to 6', 'before Qty3 rec=6 xrec=5 xline=10000 line=10000; base Qty3 rec=6 xrec=5 xline=10000 line=10000; after Qty3 rec=6 xrec=5 xline=10000 line=10000; ');
+        Observer.Expect('lines after close', 'H1/10000:  REF1 1 1 6; H1/20000:   2 2 2; ');
+        Observer.Verify();
     end;
 }
