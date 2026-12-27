@@ -2,7 +2,7 @@
 // Scope: in-scope
 // local object: which triggers the ListPart and its host Document declare is what is under test
 // Fixtures used: Assert; tables "PXS Line" and "PXS Head", codeunits "PXS Log" and "PXS Helper" (XRecPartRereadCells.al); own
-//   pages, page extensions and codeunit 78103 in the id range 78103 to 78196
+//   pages, page extensions and codeunit 78103 in the id ranges 78103 to 78195 and 78240 to 78258
 // Pins (al-runner PR 12290) the xRec a page extension's OnAfterValidate reads, and the page triggers that run, for 27 pairs
 //   of a part trigger set and a host trigger set: a new line, the first line and the next line are each given a value.
 // BC versions: 27, 28, 29. Measured on 28.5 only.
@@ -148,7 +148,7 @@ page 78123 "PXS L13"
     trigger OnNewRecord(BelowxRec: Boolean) begin Log.T('n', Rec, xRec); end;
 }
 
-page 78124 "PXS L14"
+page 78240 "PXS L14"
 {
     PageType = ListPart; SourceTable = "PXS Line"; AutoSplitKey = true; DelayedInsert = true; ApplicationArea = All; UsageCategory = None;
     layout { area(Content) { repeater(R) { field("Line No."; Rec."Line No.") { Editable = false; } field(Qty; Rec.Qty) { trigger OnValidate() begin CurrPage.SaveRecord(); end; } field(Qty2; Rec.Qty2) { trigger OnValidate() begin CurrPage.Update(true); end; } field(Qty3; Rec.Qty3) { } } } }
@@ -280,20 +280,20 @@ page 78173 "PXS D03" { PageType = Document; SourceTable = "PXS Head"; Applicatio
     var Log: Codeunit "PXS Log";
     trigger OnOpenPage() begin Log.Add('O'); end; }
 
-page 78174 "PXS D04" { PageType = Document; SourceTable = "PXS Head"; ApplicationArea = All; UsageCategory = None;
+page 78241 "PXS D04" { PageType = Document; SourceTable = "PXS Head"; ApplicationArea = All; UsageCategory = None;
     layout { area(Content) { field("No."; Rec."No.") { } part(Lines; "PXS L04") { SubPageLink = "Doc No." = field("No."); } } }
     var Log: Codeunit "PXS Log";
     trigger OnOpenPage() begin Log.Add('O'); end;
     trigger OnAfterGetRecord() begin Log.Add('G'); end;
     trigger OnDeleteRecord(): Boolean begin Log.Add('D'); exit(true); end; }
 
-page 78175 "PXS D05" { PageType = Document; SourceTable = "PXS Head"; ApplicationArea = All; UsageCategory = None;
+page 78242 "PXS D05" { PageType = Document; SourceTable = "PXS Head"; ApplicationArea = All; UsageCategory = None;
     layout { area(Content) { field("No."; Rec."No.") { } part(Lines; "PXS L05") { SubPageLink = "Doc No." = field("No."); } } }
     var Log: Codeunit "PXS Log";
     trigger OnOpenPage() begin Log.Add('O'); end;
     trigger OnAfterGetRecord() begin Log.Add('G'); end; }
 
-page 78176 "PXS D06" { PageType = Document; SourceTable = "PXS Head"; ApplicationArea = All; UsageCategory = None;
+page 78243 "PXS D06" { PageType = Document; SourceTable = "PXS Head"; ApplicationArea = All; UsageCategory = None;
     layout { area(Content) { field("No."; Rec."No.") { } part(Lines; "PXS L06") { SubPageLink = "Doc No." = field("No."); } } }
     var Log: Codeunit "PXS Log";
     trigger OnInit() begin Log.Add('I'); end;
@@ -304,7 +304,7 @@ page 78176 "PXS D06" { PageType = Document; SourceTable = "PXS Head"; Applicatio
     trigger OnInsertRecord(BelowxRec: Boolean): Boolean begin Log.Add('S'); exit(true); end;
     trigger OnDeleteRecord(): Boolean begin Log.Add('D'); exit(true); end; }
 
-page 78177 "PXS D07" { PageType = Document; SourceTable = "PXS Head"; ApplicationArea = All; UsageCategory = None;
+page 78244 "PXS D07" { PageType = Document; SourceTable = "PXS Head"; ApplicationArea = All; UsageCategory = None;
     layout { area(Content) { field("No."; Rec."No.") { } part(Lines; "PXS L07") { SubPageLink = "Doc No." = field("No."); } } }
     var Log: Codeunit "PXS Log";
     trigger OnInit() begin Log.Add('I'); end;
@@ -313,7 +313,7 @@ page 78177 "PXS D07" { PageType = Document; SourceTable = "PXS Head"; Applicatio
     trigger OnAfterGetCurrRecord() begin Log.Add('C'); end;
     trigger OnNewRecord(BelowxRec: Boolean) begin Log.Add('N'); end; }
 
-page 78178 "PXS D08" { PageType = Document; SourceTable = "PXS Head"; ApplicationArea = All; UsageCategory = None;
+page 78245 "PXS D08" { PageType = Document; SourceTable = "PXS Head"; ApplicationArea = All; UsageCategory = None;
     layout { area(Content) { field("No."; Rec."No.") { } part(Lines; "PXS L08") { SubPageLink = "Doc No." = field("No."); } } }
     var Log: Codeunit "PXS Log";
     trigger OnOpenPage() begin Log.Add('O'); end;
@@ -321,21 +321,21 @@ page 78178 "PXS D08" { PageType = Document; SourceTable = "PXS Head"; Applicatio
     trigger OnAfterGetCurrRecord() begin Log.Add('C'); end;
     trigger OnDeleteRecord(): Boolean begin Log.Add('D'); exit(true); end; }
 
-page 78179 "PXS D09" { PageType = Document; SourceTable = "PXS Head"; ApplicationArea = All; UsageCategory = None;
+page 78246 "PXS D09" { PageType = Document; SourceTable = "PXS Head"; ApplicationArea = All; UsageCategory = None;
     layout { area(Content) { field("No."; Rec."No.") { } part(Lines; "PXS L09") { SubPageLink = "Doc No." = field("No."); } } }
     var Log: Codeunit "PXS Log";
     trigger OnInit() begin Log.Add('I'); end;
     trigger OnAfterGetRecord() begin Log.Add('G'); end;
     trigger OnAfterGetCurrRecord() begin Log.Add('C'); end; }
 
-page 78180 "PXS D10" { PageType = Document; SourceTable = "PXS Head"; ApplicationArea = All; UsageCategory = None;
+page 78247 "PXS D10" { PageType = Document; SourceTable = "PXS Head"; ApplicationArea = All; UsageCategory = None;
     layout { area(Content) { field("No."; Rec."No.") { } part(Lines; "PXS L10") { SubPageLink = "Doc No." = field("No."); } } }
     var Log: Codeunit "PXS Log";
     trigger OnInit() begin Log.Add('I'); end;
     trigger OnOpenPage() begin Log.Add('O'); end;
     trigger OnAfterGetRecord() begin Log.Add('G'); end; }
 
-page 78181 "PXS D11" { PageType = Document; SourceTable = "PXS Head"; ApplicationArea = All; UsageCategory = None;
+page 78248 "PXS D11" { PageType = Document; SourceTable = "PXS Head"; ApplicationArea = All; UsageCategory = None;
     layout { area(Content) { field("No."; Rec."No.") { } part(Lines; "PXS L11") { SubPageLink = "Doc No." = field("No."); } } }
     var Log: Codeunit "PXS Log";
     trigger OnOpenPage() begin Log.Add('O'); end;
@@ -365,7 +365,7 @@ page 78183 "PXS D13" { PageType = Document; SourceTable = "PXS Head"; Applicatio
     trigger OnInsertRecord(BelowxRec: Boolean): Boolean begin Log.Add('S'); exit(true); end;
     trigger OnDeleteRecord(): Boolean begin Log.Add('D'); exit(true); end; }
 
-page 78184 "PXS D14" { PageType = Document; SourceTable = "PXS Head"; ApplicationArea = All; UsageCategory = None;
+page 78249 "PXS D14" { PageType = Document; SourceTable = "PXS Head"; ApplicationArea = All; UsageCategory = None;
     layout { area(Content) { field("No."; Rec."No.") { } part(Lines; "PXS L14") { SubPageLink = "Doc No." = field("No."); } } }
     var Log: Codeunit "PXS Log";
     trigger OnOpenPage() begin Log.Add('O'); end;
@@ -375,7 +375,7 @@ page 78184 "PXS D14" { PageType = Document; SourceTable = "PXS Head"; Applicatio
     trigger OnDeleteRecord(): Boolean begin Log.Add('D'); exit(true); end;
     trigger OnQueryClosePage(CloseAction: Action): Boolean begin Log.Add('Q'); exit(true); end; }
 
-page 78185 "PXS D15" { PageType = Document; SourceTable = "PXS Head"; ApplicationArea = All; UsageCategory = None;
+page 78250 "PXS D15" { PageType = Document; SourceTable = "PXS Head"; ApplicationArea = All; UsageCategory = None;
     layout { area(Content) { field("No."; Rec."No.") { } part(Lines; "PXS L15") { SubPageLink = "Doc No." = field("No."); } } }
     var Log: Codeunit "PXS Log";
     trigger OnOpenPage() begin Log.Add('O'); end;
@@ -384,7 +384,7 @@ page 78185 "PXS D15" { PageType = Document; SourceTable = "PXS Head"; Applicatio
     trigger OnInsertRecord(BelowxRec: Boolean): Boolean begin Log.Add('S'); exit(true); end;
     trigger OnDeleteRecord(): Boolean begin Log.Add('D'); exit(true); end; }
 
-page 78186 "PXS D16" { PageType = Document; SourceTable = "PXS Head"; ApplicationArea = All; UsageCategory = None;
+page 78251 "PXS D16" { PageType = Document; SourceTable = "PXS Head"; ApplicationArea = All; UsageCategory = None;
     layout { area(Content) { field("No."; Rec."No.") { } part(Lines; "PXS L16") { SubPageLink = "Doc No." = field("No."); } } }
     var Log: Codeunit "PXS Log";
     trigger OnOpenPage() begin Log.Add('O'); end;
@@ -392,20 +392,20 @@ page 78186 "PXS D16" { PageType = Document; SourceTable = "PXS Head"; Applicatio
     trigger OnNewRecord(BelowxRec: Boolean) begin Log.Add('N'); end;
     trigger OnDeleteRecord(): Boolean begin Log.Add('D'); exit(true); end; }
 
-page 78187 "PXS D17" { PageType = Document; SourceTable = "PXS Head"; ApplicationArea = All; UsageCategory = None;
+page 78252 "PXS D17" { PageType = Document; SourceTable = "PXS Head"; ApplicationArea = All; UsageCategory = None;
     layout { area(Content) { field("No."; Rec."No.") { } part(Lines; "PXS L17") { SubPageLink = "Doc No." = field("No."); } } } }
-page 78188 "PXS D18" { PageType = Document; SourceTable = "PXS Head"; ApplicationArea = All; UsageCategory = None;
+page 78253 "PXS D18" { PageType = Document; SourceTable = "PXS Head"; ApplicationArea = All; UsageCategory = None;
     layout { area(Content) { field("No."; Rec."No.") { } part(Lines; "PXS L18") { SubPageLink = "Doc No." = field("No."); } } } }
-page 78189 "PXS D19" { PageType = Document; SourceTable = "PXS Head"; ApplicationArea = All; UsageCategory = None;
+page 78254 "PXS D19" { PageType = Document; SourceTable = "PXS Head"; ApplicationArea = All; UsageCategory = None;
     layout { area(Content) { field("No."; Rec."No.") { } part(Lines; "PXS L19") { SubPageLink = "Doc No." = field("No."); } } }
     var Log: Codeunit "PXS Log";
     trigger OnOpenPage() begin Log.Add('O'); end;
     trigger OnAfterGetCurrRecord() begin Log.Add('C'); end; }
-page 78190 "PXS D20" { PageType = Document; SourceTable = "PXS Head"; ApplicationArea = All; UsageCategory = None;
+page 78255 "PXS D20" { PageType = Document; SourceTable = "PXS Head"; ApplicationArea = All; UsageCategory = None;
     layout { area(Content) { field("No."; Rec."No.") { } part(Lines; "PXS L20") { SubPageLink = "Doc No." = field("No."); } } } }
-page 78191 "PXS D21" { PageType = Document; SourceTable = "PXS Head"; ApplicationArea = All; UsageCategory = None;
+page 78256 "PXS D21" { PageType = Document; SourceTable = "PXS Head"; ApplicationArea = All; UsageCategory = None;
     layout { area(Content) { field("No."; Rec."No.") { } part(Lines; "PXS L21") { SubPageLink = "Doc No." = field("No."); } } } }
-page 78192 "PXS D22" { PageType = Document; SourceTable = "PXS Head"; ApplicationArea = All; UsageCategory = None;
+page 78257 "PXS D22" { PageType = Document; SourceTable = "PXS Head"; ApplicationArea = All; UsageCategory = None;
     layout { area(Content) { field("No."; Rec."No.") { } part(Lines; "PXS L22") { SubPageLink = "Doc No." = field("No."); } } } }
 page 78193 "PXS D23" { PageType = Document; SourceTable = "PXS Head"; ApplicationArea = All; UsageCategory = None;
     layout { area(Content) { field("No."; Rec."No.") { } part(Lines; "PXS L23") { SubPageLink = "Doc No." = field("No."); } } } }
@@ -413,7 +413,7 @@ page 78194 "PXS D24" { PageType = Document; SourceTable = "PXS Head"; Applicatio
     layout { area(Content) { field("No."; Rec."No.") { } part(Lines; "PXS L10") { SubPageLink = "Doc No." = field("No."); } } } }
 page 78195 "PXS D25" { PageType = Document; SourceTable = "PXS Head"; ApplicationArea = All; UsageCategory = None;
     layout { area(Content) { field("No."; Rec."No.") { } part(Lines; "PXS L12") { SubPageLink = "Doc No." = field("No."); } } } }
-page 78196 "PXS D26" { PageType = Document; SourceTable = "PXS Head"; ApplicationArea = All; UsageCategory = None;
+page 78258 "PXS D26" { PageType = Document; SourceTable = "PXS Head"; ApplicationArea = All; UsageCategory = None;
     layout { area(Content) { field("No."; Rec."No.") { } part(Lines; "PXS L17") { SubPageLink = "Doc No." = field("No."); } } }
     var Log: Codeunit "PXS Log";
     trigger OnOpenPage() begin Log.Add('O'); end;

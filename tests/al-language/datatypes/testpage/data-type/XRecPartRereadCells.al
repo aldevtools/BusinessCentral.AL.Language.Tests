@@ -1,7 +1,7 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/currpage/currpage-update-method
 // Scope: in-scope
 // local object: the triggers and properties of a ListPart and of its host Document are what is under test
-// Fixtures used: Assert; own tables, pages, page extensions and codeunits 78100 to 78230 (the file XRecPartTriggerPairs.al uses the tables, the log and the helper)
+// Fixtures used: Assert; own tables, pages, page extensions and codeunits 78100 to 78266 (the file XRecPartTriggerPairs.al uses the tables, the log and the helper)
 // Pins (al-runner PR 12290) which page triggers run, with which xRec, when a test page moves to a row of a part and then
 //   sets a field whose OnValidate calls CurrPage.Update(true).
 // BC versions: 27, 28, 29. Measured on 28.5 only.
@@ -23,7 +23,7 @@ table 78100 "PXS Line"
     keys { key(PK; "Doc No.", "Line No.") { Clustered = true; } }
 }
 
-table 78101 "PXS Head"
+table 78241 "PXS Head"
 {
     DataClassification = SystemMetadata;
     fields { field(1; "No."; Code[20]) { } }
@@ -147,7 +147,7 @@ page 78201 "PXS RB"
     trigger OnAfterGetRecord() begin Log.T('g', Rec, xRec); end;
 }
 
-page 78202 "PXS RC"
+page 78259 "PXS RC"
 {
     PageType = ListPart;
     SourceTable = "PXS Line";
@@ -187,7 +187,7 @@ page 78203 "PXS RD"
     trigger OnAfterGetCurrRecord() begin Log.T('c', Rec, xRec); end;
 }
 
-page 78204 "PXS RE"
+page 78260 "PXS RE"
 {
     PageType = ListPart;
     SourceTable = "PXS Line";
@@ -225,7 +225,7 @@ pageextension 78212 "PXS RC E" extends "PXS RC" { layout { modify(Qty2) { trigge
 pageextension 78213 "PXS RD E" extends "PXS RD" { layout { modify(Qty2) { trigger OnAfterValidate() begin Log.T('a', Rec, xRec); end; } } var Log: Codeunit "PXS Log"; }
 pageextension 78214 "PXS RE E" extends "PXS RE" { layout { modify(Qty2) { trigger OnAfterValidate() begin Log.T('a', Rec, xRec); end; } } var Log: Codeunit "PXS Log"; }
 
-page 78220 "PXS V0"
+page 78261 "PXS V0"
 {
     PageType = Document;
     SourceTable = "PXS Head";
@@ -234,7 +234,7 @@ page 78220 "PXS V0"
     layout { area(Content) { field("No."; Rec."No.") { } part(Lines; "PXS RA") { SubPageLink = "Doc No." = field("No."); } } }
 }
 
-page 78221 "PXS VB"
+page 78262 "PXS VB"
 {
     PageType = Document;
     SourceTable = "PXS Head";
@@ -243,7 +243,7 @@ page 78221 "PXS VB"
     layout { area(Content) { field("No."; Rec."No.") { } part(Lines; "PXS RB") { SubPageLink = "Doc No." = field("No."); } } }
 }
 
-page 78222 "PXS VC"
+page 78263 "PXS VC"
 {
     PageType = Document;
     SourceTable = "PXS Head";
@@ -252,7 +252,7 @@ page 78222 "PXS VC"
     layout { area(Content) { field("No."; Rec."No.") { } part(Lines; "PXS RC") { SubPageLink = "Doc No." = field("No."); } } }
 }
 
-page 78223 "PXS VD"
+page 78264 "PXS VD"
 {
     PageType = Document;
     SourceTable = "PXS Head";
@@ -261,7 +261,7 @@ page 78223 "PXS VD"
     layout { area(Content) { field("No."; Rec."No.") { } part(Lines; "PXS RD") { SubPageLink = "Doc No." = field("No."); } } }
 }
 
-page 78224 "PXS VE"
+page 78265 "PXS VE"
 {
     PageType = Document;
     SourceTable = "PXS Head";
@@ -270,7 +270,7 @@ page 78224 "PXS VE"
     layout { area(Content) { field("No."; Rec."No.") { } part(Lines; "PXS RE") { SubPageLink = "Doc No." = field("No."); } } }
 }
 
-page 78225 "PXS VF"
+page 78266 "PXS VF"
 {
     PageType = Document;
     SourceTable = "PXS Head";
@@ -339,7 +339,7 @@ page 78230 "PXS VS"
 // RefreshOnActivate on the host. VS: SubPageView filter.
 // First2, Last2, Last3, Last5: the first or the last of 2, 3 or 5 stored lines. New2, New3, New5: a new line below them.
 // _Move asserts the calls of opening and moving to the row. _SetValue asserts the calls of Qty2.SetValue and of Close.
-codeunit 78104 "PXS Reread Tests"
+codeunit 78240 "PXS Reread Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;
