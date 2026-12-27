@@ -1,10 +1,15 @@
+// SubPageLink field(F) where F is a FlowFilter of the host table: what the part gets.
+// Measured on real BC 27.5, 28.5 and 29.0. All three answer the same, with one exception: a Date filter on the blank
+// date reaches the part on 27.5 and 28.5, not on 29.0 (Date_BlankValue).
+// Each observed line is "<Id> <Amount>" for the host and "<Id> <Amount> g4=[<filters of group 4>] g0=[<filters of group 0>]"
+// for a part. The data and the objects are described in SubPageLinkFlowFilterObjects.al.
 codeunit 70146 "XA FFL Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;
 
     var
-        Observer: Codeunit "Probe Observer";
+        Assert: Codeunit Assert;
 
     // Code: field(F) on a CardPart, beside the Date part.
 
@@ -13,9 +18,9 @@ codeunit 70146 "XA FFL Tests"
     var
         L: Record "XA FFL Line";
     begin
+        // [SCENARIO] A host without a filter on the Code FlowFilter gives the part no filter.
         Seed();
-        Show(L);
-        Observer.Finish();
+        VerifyCard(L, '1 1,111.00', P('1,111.00', 'Id: 1'), P('1,111.00', 'Id: 1'));
     end;
 
     [Test]
@@ -23,10 +28,10 @@ codeunit 70146 "XA FFL Tests"
     var
         L: Record "XA FFL Line";
     begin
+        // [SCENARIO] One Code value in the host's filter reaches the part.
         Seed();
         L.SetRange("Code Filter", 'D1');
-        Show(L);
-        Observer.Finish();
+        VerifyCard(L, '1 1.00', P('1.00', 'Id: 1, Code Filter: D1'), P('1,111.00', 'Id: 1'));
     end;
 
     [Test]
@@ -34,10 +39,10 @@ codeunit 70146 "XA FFL Tests"
     var
         L: Record "XA FFL Line";
     begin
+        // [SCENARIO] An "or" expression reaches the part unchanged.
         Seed();
         L.SetFilter("Code Filter", 'D1|D2');
-        Show(L);
-        Observer.Finish();
+        VerifyCard(L, '1 11.00', P('11.00', 'Id: 1, Code Filter: D1|D2'), P('1,111.00', 'Id: 1'));
     end;
 
     [Test]
@@ -45,10 +50,10 @@ codeunit 70146 "XA FFL Tests"
     var
         L: Record "XA FFL Line";
     begin
+        // [SCENARIO] A "not equal" expression reaches the part unchanged.
         Seed();
         L.SetFilter("Code Filter", '<>D1');
-        Show(L);
-        Observer.Finish();
+        VerifyCard(L, '1 1,110.00', P('1,110.00', 'Id: 1, Code Filter: <>D1'), P('1,111.00', 'Id: 1'));
     end;
 
     [Test]
@@ -56,10 +61,10 @@ codeunit 70146 "XA FFL Tests"
     var
         L: Record "XA FFL Line";
     begin
+        // [SCENARIO] A filter on the blank Code value reaches the part.
         Seed();
         L.SetRange("Code Filter", '');
-        Show(L);
-        Observer.Finish();
+        VerifyCard(L, '1 1,100.00', P('1,100.00', 'Id: 1, Code Filter: '''''), P('1,111.00', 'Id: 1'));
     end;
 
     // Date.
@@ -69,10 +74,10 @@ codeunit 70146 "XA FFL Tests"
     var
         L: Record "XA FFL Line";
     begin
+        // [SCENARIO] A date range reaches the part.
         Seed();
         L.SetRange("Date Filter", DMY2Date(1, 2, 2024), DMY2Date(31, 3, 2024));
-        Show(L);
-        Observer.Finish();
+        VerifyCard(L, '1 110.00', P('1,111.00', 'Id: 1'), P('110.00', 'Id: 1, Date Filter: 02/01/24..03/31/24'));
     end;
 
     [Test]
@@ -80,10 +85,10 @@ codeunit 70146 "XA FFL Tests"
     var
         L: Record "XA FFL Line";
     begin
+        // [SCENARIO] One date reaches the part.
         Seed();
         L.SetRange("Date Filter", DMY2Date(10, 2, 2024));
-        Show(L);
-        Observer.Finish();
+        VerifyCard(L, '1 10.00', P('1,111.00', 'Id: 1'), P('10.00', 'Id: 1, Date Filter: 02/10/24'));
     end;
 
     [Test]
@@ -91,10 +96,14 @@ codeunit 70146 "XA FFL Tests"
     var
         L: Record "XA FFL Line";
     begin
+        // [SCENARIO] A filter on the blank date reaches the part before BC 29, and not on BC 29.
         Seed();
         L.SetRange("Date Filter", 0D);
-        Show(L);
-        Observer.Finish();
+#if BC29PLUS
+        VerifyCard(L, '1 1,000.00', P('1,111.00', 'Id: 1'), P('1,111.00', 'Id: 1'));
+#else
+        VerifyCard(L, '1 1,000.00', P('1,111.00', 'Id: 1'), P('1,000.00', 'Id: 1, Date Filter: '''''));
+#endif
     end;
 
     [Test]
@@ -102,11 +111,11 @@ codeunit 70146 "XA FFL Tests"
     var
         L: Record "XA FFL Line";
     begin
+        // [SCENARIO] With two host filters, each part gets only the FlowFilter it links.
         Seed();
         L.SetRange("Code Filter", 'D2');
         L.SetRange("Date Filter", DMY2Date(1, 2, 2024), DMY2Date(31, 3, 2024));
-        Show(L);
-        Observer.Finish();
+        VerifyCard(L, '1 10.00', P('10.00', 'Id: 1, Code Filter: D2'), P('110.00', 'Id: 1, Date Filter: 02/01/24..03/31/24'));
     end;
 
     // Integer and Enum.
@@ -116,9 +125,9 @@ codeunit 70146 "XA FFL Tests"
     var
         L: Record "XA FFL Line";
     begin
+        // [SCENARIO] A host without an Integer or Enum filter gives the parts no filter.
         Seed();
-        ShowIntKind(L);
-        Observer.Finish();
+        VerifyIntKind(L, '1 1,111.00', P('1,111.00', 'Id: 1'), P('1,111.00', 'Id: 1'));
     end;
 
     [Test]
@@ -126,10 +135,10 @@ codeunit 70146 "XA FFL Tests"
     var
         L: Record "XA FFL Line";
     begin
+        // [SCENARIO] One Integer value reaches the part.
         Seed();
         L.SetRange("Int Filter", 1);
-        ShowIntKind(L);
-        Observer.Finish();
+        VerifyIntKind(L, '1 1.00', P('1.00', 'Id: 1, Int Filter: 1'), P('1,111.00', 'Id: 1'));
     end;
 
     [Test]
@@ -137,10 +146,10 @@ codeunit 70146 "XA FFL Tests"
     var
         L: Record "XA FFL Line";
     begin
+        // [SCENARIO] An Integer range reaches the part.
         Seed();
         L.SetFilter("Int Filter", '1..2');
-        ShowIntKind(L);
-        Observer.Finish();
+        VerifyIntKind(L, '1 11.00', P('11.00', 'Id: 1, Int Filter: 1..2'), P('1,111.00', 'Id: 1'));
     end;
 
     [Test]
@@ -148,10 +157,10 @@ codeunit 70146 "XA FFL Tests"
     var
         L: Record "XA FFL Line";
     begin
+        // [SCENARIO] A filter on the Integer value 0 reaches the part.
         Seed();
         L.SetRange("Int Filter", 0);
-        ShowIntKind(L);
-        Observer.Finish();
+        VerifyIntKind(L, '1 1,100.00', P('1,100.00', 'Id: 1, Int Filter: 0'), P('1,111.00', 'Id: 1'));
     end;
 
     [Test]
@@ -159,10 +168,10 @@ codeunit 70146 "XA FFL Tests"
     var
         L: Record "XA FFL Line";
     begin
+        // [SCENARIO] One Enum value reaches the part.
         Seed();
         L.SetRange("Kind Filter", "XA FFL Kind"::A);
-        ShowIntKind(L);
-        Observer.Finish();
+        VerifyIntKind(L, '1 1.00', P('1,111.00', 'Id: 1'), P('1.00', 'Id: 1, Kind Filter: A'));
     end;
 
     [Test]
@@ -170,10 +179,10 @@ codeunit 70146 "XA FFL Tests"
     var
         L: Record "XA FFL Line";
     begin
+        // [SCENARIO] A "not equal" Enum filter reaches the part.
         Seed();
         L.SetFilter("Kind Filter", '<>%1', "XA FFL Kind"::A);
-        ShowIntKind(L);
-        Observer.Finish();
+        VerifyIntKind(L, '1 1,110.00', P('1,111.00', 'Id: 1'), P('1,110.00', 'Id: 1, Kind Filter: <>A'));
     end;
 
     [Test]
@@ -181,10 +190,10 @@ codeunit 70146 "XA FFL Tests"
     var
         L: Record "XA FFL Line";
     begin
+        // [SCENARIO] A filter on the blank Enum value reaches the part.
         Seed();
         L.SetRange("Kind Filter", "XA FFL Kind"::" ");
-        ShowIntKind(L);
-        Observer.Finish();
+        VerifyIntKind(L, '1 1,100.00', P('1,111.00', 'Id: 1'), P('1,100.00', 'Id: 1, Kind Filter: '' '''));
     end;
 
     // The filter is set on the open TestPage and cleared again.
@@ -194,15 +203,15 @@ codeunit 70146 "XA FFL Tests"
     var
         C: TestPage "XA FFL Card";
     begin
+        // [SCENARIO] A Code filter set on the open page reaches the part; SetFilter with '' leaves it on both.
         Seed();
         C.OpenView();
-        ObserveCard('open ', C);
+        AssertCard(C, 'open', '1 1,111.00', P('1,111.00', 'Id: 1'), P('1,111.00', 'Id: 1'));
         C.Filter.SetFilter("Code Filter", 'D1');
-        ObserveCard('set ', C);
+        AssertCard(C, 'set', '1 1.00', P('1.00', 'Id: 1, Code Filter: D1'), P('1,111.00', 'Id: 1'));
         C.Filter.SetFilter("Code Filter", '');
-        ObserveCard('cleared ', C);
+        AssertCard(C, 'cleared', '1 1.00', P('1.00', 'Id: 1, Code Filter: D1'), P('1,111.00', 'Id: 1'));
         C.Close();
-        Observer.Finish();
     end;
 
     [Test]
@@ -210,14 +219,14 @@ codeunit 70146 "XA FFL Tests"
     var
         C: TestPage "XA FFL Card";
     begin
+        // [SCENARIO] A date filter set on the open page reaches the part; SetFilter with '' leaves it on both.
         Seed();
         C.OpenView();
         C.Filter.SetFilter("Date Filter", '02/01/24..03/31/24');
-        ObserveCard('set ', C);
+        AssertCard(C, 'set', '1 110.00', P('1,111.00', 'Id: 1'), P('110.00', 'Id: 1, Date Filter: 02/01/24..03/31/24'));
         C.Filter.SetFilter("Date Filter", '');
-        ObserveCard('cleared ', C);
+        AssertCard(C, 'cleared', '1 110.00', P('1,111.00', 'Id: 1'), P('110.00', 'Id: 1, Date Filter: 02/01/24..03/31/24'));
         C.Close();
-        Observer.Finish();
     end;
 
     [Test]
@@ -225,16 +234,16 @@ codeunit 70146 "XA FFL Tests"
     var
         C: TestPage "XA FFL Card IntKind";
     begin
+        // [SCENARIO] Integer and Enum filters set on the open page reach the parts and stay after SetFilter with ''.
         Seed();
         C.OpenView();
         C.Filter.SetFilter("Int Filter", '1');
         C.Filter.SetFilter("Kind Filter", 'A');
-        ObserveIntKind('set ', C);
+        AssertIntKind(C, 'set', '1 1.00', P('1.00', 'Id: 1, Int Filter: 1'), P('1.00', 'Id: 1, Kind Filter: A'));
         C.Filter.SetFilter("Int Filter", '');
         C.Filter.SetFilter("Kind Filter", '');
-        ObserveIntKind('cleared ', C);
+        AssertIntKind(C, 'cleared', '1 1.00', P('1.00', 'Id: 1, Int Filter: 1'), P('1.00', 'Id: 1, Kind Filter: A'));
         C.Close();
-        Observer.Finish();
     end;
 
     // Two filter groups on the FlowFilter.
@@ -244,10 +253,10 @@ codeunit 70146 "XA FFL Tests"
     var
         L: Record "XA FFL Line";
     begin
+        // [SCENARIO] Group 0 has D1|D2 and group 2 has D1: the part gets the two joined with "&".
         Seed();
         SetCodeGroups(L, 'D1|D2', 'D1');
-        Show(L);
-        Observer.Finish();
+        VerifyCard(L, '1 1.00', P('1.00', 'Id: 1, Code Filter: D1|D2&D1'), P('1,111.00', 'Id: 1'));
     end;
 
     [Test]
@@ -255,10 +264,10 @@ codeunit 70146 "XA FFL Tests"
     var
         L: Record "XA FFL Line";
     begin
+        // [SCENARIO] Group 0 has D1 and group 2 has D1|D2: the part gets "D1&D1|D2" and sums 11, the host sums 1.
         Seed();
         SetCodeGroups(L, 'D1', 'D1|D2');
-        Show(L);
-        Observer.Finish();
+        VerifyCard(L, '1 1.00', P('11.00', 'Id: 1, Code Filter: D1&D1|D2'), P('1,111.00', 'Id: 1'));
     end;
 
     [Test]
@@ -266,10 +275,10 @@ codeunit 70146 "XA FFL Tests"
     var
         L: Record "XA FFL Line";
     begin
+        // [SCENARIO] Group 0 has D1 and group 2 has D2: the part gets "D1&D2".
         Seed();
         SetCodeGroups(L, 'D1', 'D2');
-        Show(L);
-        Observer.Finish();
+        VerifyCard(L, '1 0.00', P('0.00', 'Id: 1, Code Filter: D1&D2'), P('1,111.00', 'Id: 1'));
     end;
 
     [Test]
@@ -277,10 +286,10 @@ codeunit 70146 "XA FFL Tests"
     var
         L: Record "XA FFL Line";
     begin
+        // [SCENARIO] A filter in group 2 alone reaches the part.
         Seed();
         SetCodeGroups(L, '', 'D1');
-        Show(L);
-        Observer.Finish();
+        VerifyCard(L, '1 1.00', P('1.00', 'Id: 1, Code Filter: D1'), P('1,111.00', 'Id: 1'));
     end;
 
     [Test]
@@ -289,14 +298,14 @@ codeunit 70146 "XA FFL Tests"
         L: Record "XA FFL Line";
         C: TestPage "XA FFL Card";
     begin
+        // [SCENARIO] The record has D1|D2 in group 2 and the TestPage then filters D2: the part gets both.
         Seed();
         SetCodeGroups(L, '', 'D1|D2');
         C.Trap();
         Page.Run(Page::"XA FFL Card", L);
         C.Filter.SetFilter("Code Filter", 'D2');
-        ObserveCard('', C);
+        AssertCard(C, 'filtered', '1 10.00', P('11.00', 'Id: 1, Code Filter: D1|D2&D2'), P('1,111.00', 'Id: 1'));
         C.Close();
-        Observer.Finish();
     end;
 
     // A host without a row.
@@ -306,10 +315,10 @@ codeunit 70146 "XA FFL Tests"
     var
         L: Record "XA FFL Line";
     begin
+        // [SCENARIO] A host without a row and without filters: the parts show no row.
         Seed();
         L.SetRange(Id, 99);
-        ShowFree(L);
-        Observer.Finish();
+        VerifyFree(L, ' ', '  ', '  ', '  ', '  ');
     end;
 
     [Test]
@@ -317,11 +326,11 @@ codeunit 70146 "XA FFL Tests"
     var
         L: Record "XA FFL Line";
     begin
+        // [SCENARIO] A host without a row but with FlowFilters: parts linked on the FlowFilter only show no row.
         Seed();
         L.SetRange(Id, 99);
         SetAll(L);
-        ShowFree(L);
-        Observer.Finish();
+        VerifyFree(L, ' ', '  ', '  ', '  ', '  ');
     end;
 
     [Test]
@@ -329,11 +338,11 @@ codeunit 70146 "XA FFL Tests"
     var
         L: Record "XA FFL Line";
     begin
+        // [SCENARIO] A host without a row and with a Code filter: parts that also link Id show no row.
         Seed();
         L.SetRange(Id, 99);
         L.SetRange("Code Filter", 'D1');
-        Show(L);
-        Observer.Finish();
+        VerifyCard(L, ' ', '  ', '  ');
     end;
 
     [Test]
@@ -341,9 +350,9 @@ codeunit 70146 "XA FFL Tests"
     var
         L: Record "XA FFL Line";
     begin
+        // [SCENARIO] Parts that link the FlowFilter only have no filter when the host has none.
         Seed();
-        ShowFree(L);
-        Observer.Finish();
+        VerifyFree(L, '1 1,111.00', P('1,111.00', ''), P('1,111.00', ''), P('1,111.00', ''), P('1,111.00', ''));
     end;
 
     [Test]
@@ -351,10 +360,10 @@ codeunit 70146 "XA FFL Tests"
     var
         L: Record "XA FFL Line";
     begin
+        // [SCENARIO] Parts that link the FlowFilter only get the host's filter.
         Seed();
         SetAll(L);
-        ShowFree(L);
-        Observer.Finish();
+        VerifyFree(L, '1 0.00', P('1.00', 'Code Filter: D1'), P('110.00', 'Date Filter: 02/01/24..03/31/24'), P('1.00', 'Int Filter: 1'), P('1.00', 'Kind Filter: A'));
     end;
 
     // A new row whose key is not stored.
@@ -364,11 +373,11 @@ codeunit 70146 "XA FFL Tests"
     var
         C: TestPage "XA FFL Card Free";
     begin
+        // [SCENARIO] OpenNew without filters: the parts show no row.
         Seed();
         C.OpenNew();
-        ObserveFree('new ', C);
+        AssertFree(C, 'new', '0 0.00', '  ', '  ', '  ', '  ');
         C.Close();
-        Observer.Finish();
     end;
 
     [Test]
@@ -376,15 +385,15 @@ codeunit 70146 "XA FFL Tests"
     var
         C: TestPage "XA FFL Card Free";
     begin
+        // [SCENARIO] Filters set after OpenNew reach the parts.
         Seed();
         C.OpenNew();
         C.Filter.SetFilter("Code Filter", 'D1');
         C.Filter.SetFilter("Date Filter", '02/01/24..03/31/24');
         C.Filter.SetFilter("Int Filter", '1');
         C.Filter.SetFilter("Kind Filter", 'A');
-        ObserveFree('set ', C);
+        AssertFree(C, 'set', '1 0.00', P('1.00', 'Code Filter: D1'), P('110.00', 'Date Filter: 02/01/24..03/31/24'), P('1.00', 'Int Filter: 1'), P('1.00', 'Kind Filter: A'));
         C.Close();
-        Observer.Finish();
     end;
 
     [Test]
@@ -393,14 +402,14 @@ codeunit 70146 "XA FFL Tests"
         L: Record "XA FFL Line";
         C: TestPage "XA FFL Card Free";
     begin
+        // [SCENARIO] New() on a filtered page: the parts show no row and keep the filter.
         Seed();
         SetAll(L);
         C.Trap();
         Page.Run(Page::"XA FFL Card Free", L);
         C.New();
-        ObserveFree('new ', C);
+        AssertFree(C, 'new', '0 0.00', NoRowPart('Code Filter: D1'), NoRowPart('Date Filter: 02/01/24..03/31/24'), NoRowPart('Int Filter: 1'), NoRowPart('Kind Filter: A'));
         C.Close();
-        Observer.Finish();
     end;
 
     [Test]
@@ -409,16 +418,16 @@ codeunit 70146 "XA FFL Tests"
         L: Record "XA FFL Line";
         C: TestPage "XA FFL Card Free";
     begin
+        // [SCENARIO] A key typed into the new row, before it is stored, leaves the parts without a row.
         Seed();
         SetAll(L);
         C.Trap();
         Page.Run(Page::"XA FFL Card Free", L);
         C.New();
         C.IdCtl.SetValue(7);
-        ObserveFree('key ', C);
-        Observer.Observe('stored', Format(L.Get(7)));
+        AssertFree(C, 'key', '7 0.00', NoRowPart('Code Filter: D1'), NoRowPart('Date Filter: 02/01/24..03/31/24'), NoRowPart('Int Filter: 1'), NoRowPart('Kind Filter: A'));
+        Assert.IsFalse(L.Get(7), 'the new row is not stored yet');
         C.Close();
-        Observer.Finish();
     end;
 
     [Test]
@@ -427,14 +436,14 @@ codeunit 70146 "XA FFL Tests"
         L: Record "XA FFL Line";
         C: TestPage "XA FFL Card";
     begin
+        // [SCENARIO] New() on a filtered page with parts that link Id: no row, the filters are on the parts.
         Seed();
         L.SetRange("Code Filter", 'D1');
         C.Trap();
         Page.Run(Page::"XA FFL Card", L);
         C.New();
-        ObserveCard('new ', C);
+        AssertCard(C, 'new', '0 0.00', NoRowPart('Id: 1, Code Filter: D1'), NoRowPart('Id: 1'));
         C.Close();
-        Observer.Finish();
     end;
 
     // Through a Provider part.
@@ -444,9 +453,9 @@ codeunit 70146 "XA FFL Tests"
     var
         L: Record "XA FFL Line";
     begin
+        // [SCENARIO] No filter on the host: neither the provider part nor the provided part has one.
         Seed();
-        ShowProv(L);
-        Observer.Finish();
+        VerifyProv(L, P('1,111.00', 'Id: 1'), P('1,111.00', 'Id: 1'));
     end;
 
     [Test]
@@ -454,10 +463,10 @@ codeunit 70146 "XA FFL Tests"
     var
         L: Record "XA FFL Line";
     begin
+        // [SCENARIO] The host's filter reaches the provider part and, through it, the provided part.
         Seed();
         L.SetRange("Code Filter", 'D1');
-        ShowProv(L);
-        Observer.Finish();
+        VerifyProv(L, P('1.00', 'Id: 1, Code Filter: D1'), P('1.00', 'Id: 1, Code Filter: D1'));
     end;
 
     [Test]
@@ -465,10 +474,10 @@ codeunit 70146 "XA FFL Tests"
     var
         L: Record "XA FFL Line";
     begin
+        // [SCENARIO] An "or" expression passes both steps unchanged.
         Seed();
         L.SetFilter("Code Filter", 'D1|D2');
-        ShowProv(L);
-        Observer.Finish();
+        VerifyProv(L, P('11.00', 'Id: 1, Code Filter: D1|D2'), P('11.00', 'Id: 1, Code Filter: D1|D2'));
     end;
 
     [Test]
@@ -476,9 +485,9 @@ codeunit 70146 "XA FFL Tests"
     var
         L: Record "XA FFL Line";
     begin
+        // [SCENARIO] The provider part filters D2 with filter(): the provided part gets D2 from it.
         Seed();
-        ShowProvOwn(L);
-        Observer.Finish();
+        VerifyProvOwn(L, P('10.00', 'Id: 1, Code Filter: D2'), P('10.00', 'Id: 1, Code Filter: D2'));
     end;
 
     [Test]
@@ -486,10 +495,10 @@ codeunit 70146 "XA FFL Tests"
     var
         L: Record "XA FFL Line";
     begin
+        // [SCENARIO] The provided part takes the provider part's filter, not the host's.
         Seed();
         L.SetRange("Code Filter", 'D1');
-        ShowProvOwn(L);
-        Observer.Finish();
+        VerifyProvOwn(L, P('10.00', 'Id: 1, Code Filter: D2'), P('10.00', 'Id: 1, Code Filter: D2'));
     end;
 
     [Test]
@@ -498,14 +507,14 @@ codeunit 70146 "XA FFL Tests"
         L: Record "XA FFL Line";
         C: TestPage "XA FFL Card ProvBare";
     begin
+        // [SCENARIO] A provider part without a filter on the FlowFilter gives none, whatever the host filters.
         Seed();
         L.SetRange("Code Filter", 'D1');
         C.Trap();
         Page.Run(Page::"XA FFL Card ProvBare", L);
-        Observer.Observe('a', C.APart.IdCtl.Value() + ' ' + C.APart.AmountCtl.Value() + ' ' + C.APart.FiltersCtl.Value());
-        Observer.Observe('b', C.BPart.IdCtl.Value() + ' ' + C.BPart.AmountCtl.Value() + ' ' + C.BPart.FiltersCtl.Value());
+        Assert.AreEqual(P('1,111.00', 'Id: 1'), C.APart.IdCtl.Value() + ' ' + C.APart.AmountCtl.Value() + ' ' + C.APart.FiltersCtl.Value(), 'provider part');
+        Assert.AreEqual(P('1,111.00', 'Id: 1'), C.BPart.IdCtl.Value() + ' ' + C.BPart.AmountCtl.Value() + ' ' + C.BPart.FiltersCtl.Value(), 'provided part');
         C.Close();
-        Observer.Finish();
     end;
 
     // Part field of another length.
@@ -515,9 +524,9 @@ codeunit 70146 "XA FFL Tests"
     var
         L: Record "XA FFL Line";
     begin
+        // [SCENARIO] No host filter: the parts with a longer and a shorter Code FlowFilter have none.
         Seed();
-        ShowLength(L);
-        Observer.Finish();
+        VerifyLength(L, P('1,111.00', 'Id: 1'), P('1,111.00', 'Id: 1'));
     end;
 
     [Test]
@@ -525,10 +534,10 @@ codeunit 70146 "XA FFL Tests"
     var
         L: Record "XA FFL Line";
     begin
+        // [SCENARIO] One value reaches a longer and a shorter Code FlowFilter.
         Seed();
         L.SetRange("Code Filter", 'D1');
-        ShowLength(L);
-        Observer.Finish();
+        VerifyLength(L, P('1.00', 'Id: 1, Code Filter: D1'), P('1.00', 'Id: 1, Code Filter: D1'));
     end;
 
     [Test]
@@ -536,10 +545,10 @@ codeunit 70146 "XA FFL Tests"
     var
         L: Record "XA FFL Line";
     begin
+        // [SCENARIO] An "or" expression reaches a longer and a shorter Code FlowFilter.
         Seed();
         L.SetFilter("Code Filter", 'D1|D2');
-        ShowLength(L);
-        Observer.Finish();
+        VerifyLength(L, P('11.00', 'Id: 1, Code Filter: D1|D2'), P('11.00', 'Id: 1, Code Filter: D1|D2'));
     end;
 
     [Test]
@@ -547,10 +556,10 @@ codeunit 70146 "XA FFL Tests"
     var
         L: Record "XA FFL Line";
     begin
+        // [SCENARIO] A value longer than the part's Code[5] FlowFilter: that part shows no row, the longer one works.
         Seed();
         L.SetFilter("Code Filter", 'D1|ABCDEFGH');
-        ShowLength(L);
-        Observer.Finish();
+        VerifyLength(L, P('1.00', 'Id: 1, Code Filter: D1|ABCDEFGH'), '  ');
     end;
 
     // ListPart, in the content area and in the FactBox area.
@@ -560,9 +569,9 @@ codeunit 70146 "XA FFL Tests"
     var
         L: Record "XA FFL Line";
     begin
+        // [SCENARIO] ListParts without a host filter have no filter on the FlowFilter.
         SeedTwoLines();
-        ShowLists(L);
-        Observer.Finish();
+        VerifyLists(L, '1 1,111.00 g4=[] g0=[];2 30,000.00 g4=[] g0=[];0 0.00 g4=[] g0=[];', '1 1,111.00 g4=[Id: 1] g0=[];');
     end;
 
     [Test]
@@ -570,10 +579,10 @@ codeunit 70146 "XA FFL Tests"
     var
         L: Record "XA FFL Line";
     begin
+        // [SCENARIO] One value reaches a ListPart in the content area and one in the FactBox area.
         SeedTwoLines();
         L.SetRange("Code Filter", 'D1');
-        ShowLists(L);
-        Observer.Finish();
+        VerifyLists(L, '1 1.00 g4=[Code Filter: D1] g0=[];2 10,000.00 g4=[Code Filter: D1] g0=[];0 0.00 g4=[Code Filter: D1] g0=[];', '1 1.00 g4=[Id: 1, Code Filter: D1] g0=[];');
     end;
 
     [Test]
@@ -581,10 +590,10 @@ codeunit 70146 "XA FFL Tests"
     var
         L: Record "XA FFL Line";
     begin
+        // [SCENARIO] An "or" expression reaches both ListParts.
         SeedTwoLines();
         L.SetFilter("Code Filter", 'D1|D2');
-        ShowLists(L);
-        Observer.Finish();
+        VerifyLists(L, '1 11.00 g4=[Code Filter: D1|D2] g0=[];2 10,000.00 g4=[Code Filter: D1|D2] g0=[];0 0.00 g4=[Code Filter: D1|D2] g0=[];', '1 11.00 g4=[Id: 1, Code Filter: D1|D2] g0=[];');
     end;
 
     // Controls.
@@ -594,9 +603,9 @@ codeunit 70146 "XA FFL Tests"
     var
         L: Record "XA FFL Line";
     begin
+        // [SCENARIO] Control: a part linking Id only and a part with field(filter(F)), host without a filter.
         Seed();
-        ShowControl(L);
-        Observer.Finish();
+        VerifyControl(L, '1 1,111.00', P('1,111.00', 'Id: 1'), P('1,111.00', 'Id: 1'));
     end;
 
     [Test]
@@ -604,10 +613,10 @@ codeunit 70146 "XA FFL Tests"
     var
         L: Record "XA FFL Line";
     begin
+        // [SCENARIO] Control: the part linking Id only gets no FlowFilter, field(filter(F)) passes it.
         Seed();
         L.SetRange("Code Filter", 'D1');
-        ShowControl(L);
-        Observer.Finish();
+        VerifyControl(L, '1 1.00', P('1,111.00', 'Id: 1'), P('1.00', 'Id: 1, Code Filter: D1'));
     end;
 
     local procedure Seed()
@@ -675,93 +684,105 @@ codeunit 70146 "XA FFL Tests"
         L.FilterGroup(0);
     end;
 
-    local procedure Show(var L: Record "XA FFL Line")
+    // What a part with row 1 shows: its Amount and the filters of filter group 4.
+    local procedure P(Amount: Text; Group4: Text): Text
+    begin
+        exit('1 ' + Amount + ' g4=[' + Group4 + '] g0=[]');
+    end;
+
+    // What a part without a row shows when its trigger text from before is still there.
+    local procedure NoRowPart(Group4: Text): Text
+    begin
+        exit('  g4=[' + Group4 + '] g0=[]');
+    end;
+
+    local procedure VerifyCard(var L: Record "XA FFL Line"; Host: Text; CodeExp: Text; DateExp: Text)
     var
         C: TestPage "XA FFL Card";
     begin
         C.Trap();
         Page.Run(Page::"XA FFL Card", L);
-        ObserveCard('', C);
+        AssertCard(C, 'run', Host, CodeExp, DateExp);
         C.Close();
     end;
 
-    local procedure ObserveCard(Step: Text; var C: TestPage "XA FFL Card")
+    local procedure AssertCard(var C: TestPage "XA FFL Card"; Step: Text; Host: Text; CodeExp: Text; DateExp: Text)
     begin
-        Observer.Observe(Step + 'host', C.IdCtl.Value() + ' ' + C.AmountCtl.Value());
-        Observer.Observe(Step + 'code', C.CodePart.IdCtl.Value() + ' ' + C.CodePart.AmountCtl.Value() + ' ' + C.CodePart.FiltersCtl.Value());
-        Observer.Observe(Step + 'date', C.DatePart.IdCtl.Value() + ' ' + C.DatePart.AmountCtl.Value() + ' ' + C.DatePart.FiltersCtl.Value());
+        Assert.AreEqual(Host, C.IdCtl.Value() + ' ' + C.AmountCtl.Value(), Step + ' host');
+        Assert.AreEqual(CodeExp, C.CodePart.IdCtl.Value() + ' ' + C.CodePart.AmountCtl.Value() + ' ' + C.CodePart.FiltersCtl.Value(), Step + ' code part');
+        Assert.AreEqual(DateExp, C.DatePart.IdCtl.Value() + ' ' + C.DatePart.AmountCtl.Value() + ' ' + C.DatePart.FiltersCtl.Value(), Step + ' date part');
     end;
 
-    local procedure ShowIntKind(var L: Record "XA FFL Line")
+    local procedure VerifyIntKind(var L: Record "XA FFL Line"; Host: Text; IntExp: Text; KindExp: Text)
     var
         C: TestPage "XA FFL Card IntKind";
     begin
         C.Trap();
         Page.Run(Page::"XA FFL Card IntKind", L);
-        ObserveIntKind('', C);
+        AssertIntKind(C, 'run', Host, IntExp, KindExp);
         C.Close();
     end;
 
-    local procedure ObserveIntKind(Step: Text; var C: TestPage "XA FFL Card IntKind")
+    local procedure AssertIntKind(var C: TestPage "XA FFL Card IntKind"; Step: Text; Host: Text; IntExp: Text; KindExp: Text)
     begin
-        Observer.Observe(Step + 'host', C.IdCtl.Value() + ' ' + C.AmountCtl.Value());
-        Observer.Observe(Step + 'int', C.IntPart.IdCtl.Value() + ' ' + C.IntPart.AmountCtl.Value() + ' ' + C.IntPart.FiltersCtl.Value());
-        Observer.Observe(Step + 'kind', C.KindPart.IdCtl.Value() + ' ' + C.KindPart.AmountCtl.Value() + ' ' + C.KindPart.FiltersCtl.Value());
+        Assert.AreEqual(Host, C.IdCtl.Value() + ' ' + C.AmountCtl.Value(), Step + ' host');
+        Assert.AreEqual(IntExp, C.IntPart.IdCtl.Value() + ' ' + C.IntPart.AmountCtl.Value() + ' ' + C.IntPart.FiltersCtl.Value(), Step + ' int part');
+        Assert.AreEqual(KindExp, C.KindPart.IdCtl.Value() + ' ' + C.KindPart.AmountCtl.Value() + ' ' + C.KindPart.FiltersCtl.Value(), Step + ' kind part');
     end;
 
-    local procedure ShowFree(var L: Record "XA FFL Line")
+    local procedure VerifyFree(var L: Record "XA FFL Line"; Host: Text; CodeExp: Text; DateExp: Text; IntExp: Text; KindExp: Text)
     var
         C: TestPage "XA FFL Card Free";
     begin
         C.Trap();
         Page.Run(Page::"XA FFL Card Free", L);
-        ObserveFree('', C);
+        AssertFree(C, 'run', Host, CodeExp, DateExp, IntExp, KindExp);
         C.Close();
     end;
 
-    local procedure ObserveFree(Step: Text; var C: TestPage "XA FFL Card Free")
+    local procedure AssertFree(var C: TestPage "XA FFL Card Free"; Step: Text; Host: Text; CodeExp: Text; DateExp: Text; IntExp: Text; KindExp: Text)
     begin
-        Observer.Observe(Step + 'host', C.IdCtl.Value() + ' ' + C.AmountCtl.Value());
-        Observer.Observe(Step + 'code', C.CodePart.IdCtl.Value() + ' ' + C.CodePart.AmountCtl.Value() + ' ' + C.CodePart.FiltersCtl.Value());
-        Observer.Observe(Step + 'date', C.DatePart.IdCtl.Value() + ' ' + C.DatePart.AmountCtl.Value() + ' ' + C.DatePart.FiltersCtl.Value());
-        Observer.Observe(Step + 'int', C.IntPart.IdCtl.Value() + ' ' + C.IntPart.AmountCtl.Value() + ' ' + C.IntPart.FiltersCtl.Value());
-        Observer.Observe(Step + 'kind', C.KindPart.IdCtl.Value() + ' ' + C.KindPart.AmountCtl.Value() + ' ' + C.KindPart.FiltersCtl.Value());
+        Assert.AreEqual(Host, C.IdCtl.Value() + ' ' + C.AmountCtl.Value(), Step + ' host');
+        Assert.AreEqual(CodeExp, C.CodePart.IdCtl.Value() + ' ' + C.CodePart.AmountCtl.Value() + ' ' + C.CodePart.FiltersCtl.Value(), Step + ' code part');
+        Assert.AreEqual(DateExp, C.DatePart.IdCtl.Value() + ' ' + C.DatePart.AmountCtl.Value() + ' ' + C.DatePart.FiltersCtl.Value(), Step + ' date part');
+        Assert.AreEqual(IntExp, C.IntPart.IdCtl.Value() + ' ' + C.IntPart.AmountCtl.Value() + ' ' + C.IntPart.FiltersCtl.Value(), Step + ' int part');
+        Assert.AreEqual(KindExp, C.KindPart.IdCtl.Value() + ' ' + C.KindPart.AmountCtl.Value() + ' ' + C.KindPart.FiltersCtl.Value(), Step + ' kind part');
     end;
 
-    local procedure ShowProv(var L: Record "XA FFL Line")
+    local procedure VerifyProv(var L: Record "XA FFL Line"; AExp: Text; BExp: Text)
     var
         C: TestPage "XA FFL Card Prov";
     begin
         C.Trap();
         Page.Run(Page::"XA FFL Card Prov", L);
-        Observer.Observe('a', C.APart.IdCtl.Value() + ' ' + C.APart.AmountCtl.Value() + ' ' + C.APart.FiltersCtl.Value());
-        Observer.Observe('b', C.BPart.IdCtl.Value() + ' ' + C.BPart.AmountCtl.Value() + ' ' + C.BPart.FiltersCtl.Value());
+        Assert.AreEqual(AExp, C.APart.IdCtl.Value() + ' ' + C.APart.AmountCtl.Value() + ' ' + C.APart.FiltersCtl.Value(), 'provider part');
+        Assert.AreEqual(BExp, C.BPart.IdCtl.Value() + ' ' + C.BPart.AmountCtl.Value() + ' ' + C.BPart.FiltersCtl.Value(), 'provided part');
         C.Close();
     end;
 
-    local procedure ShowProvOwn(var L: Record "XA FFL Line")
+    local procedure VerifyProvOwn(var L: Record "XA FFL Line"; AExp: Text; BExp: Text)
     var
         C: TestPage "XA FFL Card ProvOwn";
     begin
         C.Trap();
         Page.Run(Page::"XA FFL Card ProvOwn", L);
-        Observer.Observe('a', C.APart.IdCtl.Value() + ' ' + C.APart.AmountCtl.Value() + ' ' + C.APart.FiltersCtl.Value());
-        Observer.Observe('b', C.BPart.IdCtl.Value() + ' ' + C.BPart.AmountCtl.Value() + ' ' + C.BPart.FiltersCtl.Value());
+        Assert.AreEqual(AExp, C.APart.IdCtl.Value() + ' ' + C.APart.AmountCtl.Value() + ' ' + C.APart.FiltersCtl.Value(), 'provider part');
+        Assert.AreEqual(BExp, C.BPart.IdCtl.Value() + ' ' + C.BPart.AmountCtl.Value() + ' ' + C.BPart.FiltersCtl.Value(), 'provided part');
         C.Close();
     end;
 
-    local procedure ShowLength(var L: Record "XA FFL Line")
+    local procedure VerifyLength(var L: Record "XA FFL Line"; WideExp: Text; NarrowExp: Text)
     var
         C: TestPage "XA FFL Card Length";
     begin
         C.Trap();
         Page.Run(Page::"XA FFL Card Length", L);
-        Observer.Observe('wide', C.WidePart.IdCtl.Value() + ' ' + C.WidePart.AmountCtl.Value() + ' ' + C.WidePart.FiltersCtl.Value());
-        Observer.Observe('narrow', C.NarrowPart.IdCtl.Value() + ' ' + C.NarrowPart.AmountCtl.Value() + ' ' + C.NarrowPart.FiltersCtl.Value());
+        Assert.AreEqual(WideExp, C.WidePart.IdCtl.Value() + ' ' + C.WidePart.AmountCtl.Value() + ' ' + C.WidePart.FiltersCtl.Value(), 'longer field');
+        Assert.AreEqual(NarrowExp, C.NarrowPart.IdCtl.Value() + ' ' + C.NarrowPart.AmountCtl.Value() + ' ' + C.NarrowPart.FiltersCtl.Value(), 'shorter field');
         C.Close();
     end;
 
-    local procedure ShowLists(var L: Record "XA FFL Line")
+    local procedure VerifyLists(var L: Record "XA FFL Line"; ContentExp: Text; BoxExp: Text)
     var
         C: TestPage "XA FFL Card Lists";
         Rows: Text;
@@ -772,25 +793,25 @@ codeunit 70146 "XA FFL Tests"
             repeat
                 Rows += C.ContentList.IdCtl.Value() + ' ' + C.ContentList.AmountCtl.Value() + ' ' + C.ContentList.FiltersCtl.Value() + ';';
             until not C.ContentList.Next();
-        Observer.Observe('content', Rows);
+        Assert.AreEqual(ContentExp, Rows, 'content area rows');
         Rows := '';
         if C.BoxList.First() then
             repeat
                 Rows += C.BoxList.IdCtl.Value() + ' ' + C.BoxList.AmountCtl.Value() + ' ' + C.BoxList.FiltersCtl.Value() + ';';
             until not C.BoxList.Next();
-        Observer.Observe('box', Rows);
+        Assert.AreEqual(BoxExp, Rows, 'FactBox area rows');
         C.Close();
     end;
 
-    local procedure ShowControl(var L: Record "XA FFL Line")
+    local procedure VerifyControl(var L: Record "XA FFL Line"; Host: Text; IdExp: Text; TextExp: Text)
     var
         C: TestPage "XA FFL Card Control";
     begin
         C.Trap();
         Page.Run(Page::"XA FFL Card Control", L);
-        Observer.Observe('host', C.IdCtl.Value() + ' ' + C.AmountCtl.Value());
-        Observer.Observe('id', C.IdPart.IdCtl.Value() + ' ' + C.IdPart.AmountCtl.Value() + ' ' + C.IdPart.FiltersCtl.Value());
-        Observer.Observe('text', C.TextPart.IdCtl.Value() + ' ' + C.TextPart.AmountCtl.Value() + ' ' + C.TextPart.FiltersCtl.Value());
+        Assert.AreEqual(Host, C.IdCtl.Value() + ' ' + C.AmountCtl.Value(), 'host');
+        Assert.AreEqual(IdExp, C.IdPart.IdCtl.Value() + ' ' + C.IdPart.AmountCtl.Value() + ' ' + C.IdPart.FiltersCtl.Value(), 'Id link part');
+        Assert.AreEqual(TextExp, C.TextPart.IdCtl.Value() + ' ' + C.TextPart.AmountCtl.Value() + ' ' + C.TextPart.FiltersCtl.Value(), 'filter() part');
         C.Close();
     end;
 }
