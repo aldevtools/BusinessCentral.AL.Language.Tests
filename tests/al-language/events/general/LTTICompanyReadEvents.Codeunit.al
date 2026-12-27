@@ -282,8 +282,10 @@ codeunit 73605 "LT TI Company Read Events"
         Mark('FieldRef.SetRange 0');
         FldRef.SetFilter('*');
         Mark('FieldRef.SetFilter 1');
+        FldRef.SetFilter('%1', CompanyName());
+        Mark('FieldRef.SetFilter one value');
         FldRef.SetFilter('%1|%2', CompanyName(), 'Z');
-        Mark('FieldRef.SetFilter 2');
+        Mark('FieldRef.SetFilter two values');
         T := FldRef.GetFilter();
         Mark('FieldRef.GetFilter');
         Keep(Format(FldRef.Relation()));
@@ -354,7 +356,7 @@ codeunit 73605 "LT TI Company Read Events"
         ReadCalls(RecRef);
         ExpectReads(Observer);
         Observer.Expect('raised', '<>');
-        Observer.Expect('calls', '52');
+        Observer.Expect('calls', '53');
         Observer.Expect('results', 'No Yes Yes Yes Yes Yes Yes Yes Yes Yes Yes Yes 0 Yes Yes ');
         Observer.Verify();
     end;
@@ -373,7 +375,7 @@ codeunit 73605 "LT TI Company Read Events"
         ReadCalls(RecRef);
         ExpectReads(Observer);
         Observer.Expect('raised', '<>');
-        Observer.Expect('calls', '52');
+        Observer.Expect('calls', '53');
         Observer.Expect('results', 'No Yes Yes Yes Yes Yes Yes Yes Yes Yes Yes Yes 0 Yes Yes ');
         Observer.Verify();
     end;
@@ -390,7 +392,7 @@ codeunit 73605 "LT TI Company Read Events"
         ReadCalls(RecRef);
         ExpectReads(Observer);
         Observer.Expect('raised', '<>');
-        Observer.Expect('calls', '52');
+        Observer.Expect('calls', '53');
         Observer.Expect('results', 'No Yes Yes Yes Yes Yes Yes Yes Yes Yes Yes Yes 0 Yes Yes ');
         Observer.Verify();
     end;
@@ -409,7 +411,7 @@ codeunit 73605 "LT TI Company Read Events"
         ReadCalls(RecRef);
         ExpectReads(Observer);
         Observer.Expect('raised', '<>');
-        Observer.Expect('calls', '53');
+        Observer.Expect('calls', '54');
         Observer.Expect('results', 'Yes No Yes Yes Yes Yes Yes Yes Yes Yes Yes Yes Yes 0 Yes Yes ');
         Observer.Verify();
     end;
@@ -429,7 +431,7 @@ codeunit 73605 "LT TI Company Read Events"
         ReadCalls(RecRef);
         ExpectReads(Observer);
         Observer.Expect('raised', '<>');
-        Observer.Expect('calls', '52');
+        Observer.Expect('calls', '53');
         Observer.Expect('results', 'No Yes Yes Yes Yes Yes Yes Yes Yes Yes Yes Yes 0 Yes Yes ');
         Observer.Verify();
     end;

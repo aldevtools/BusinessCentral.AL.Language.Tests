@@ -11,7 +11,7 @@
 //   raises none; ModifyAll and DeleteAll raise the pair once per row, for RunTrigger false as well as true (the table has subscribers).
 // Added later (reads through a RecordRef, TiReadEventRowExt.al: table extension 73608 with a FlowField and a related field):
 //   one test per way of opening (constant number, number from a variable, company name, ChangeCompany, GetTable, temporary),
-//   with one stored row and with none. Each test runs about 55 calls, empties the log after every call and collects the calls
+//   with one stored row and with none. Each test runs about 56 calls, empties the log after every call and collects the calls
 //   that raised an event ('<>' = none). 'calls' is the number of calls counted, 'results' their return values in call order.
 // BC result (measured on BC 27.5, 28.5 and 29.0, the same on each): no call raises a table event, including FieldRef.Value
 //   assignment without Modify. The control: Insert, Modify, Delete, Rename and DeleteAll through a RecordRef (with and without
@@ -377,8 +377,10 @@ codeunit 73604 "LT TI Read Events"
         Mark('FieldRef.SetRange 0');
         FldRef.SetFilter('Beta');
         Mark('FieldRef.SetFilter 1');
+        FldRef.SetFilter('%1', 'Beta');
+        Mark('FieldRef.SetFilter one value');
         FldRef.SetFilter('%1|%2', 'Beta', 'Gamma');
-        Mark('FieldRef.SetFilter 2');
+        Mark('FieldRef.SetFilter two values');
         T := FldRef.GetFilter();
         Mark('FieldRef.GetFilter');
         FldRef := RecRef.Field(73608);
@@ -540,7 +542,7 @@ codeunit 73604 "LT TI Read Events"
     begin
         RunConstant(true, Observer);
         Observer.Expect('raised', '<>');
-        Observer.Expect('calls', '55');
+        Observer.Expect('calls', '56');
         Observer.Expect('results', 'No 1 Yes Yes Yes Yes Yes Yes Yes 0 0 Yes Yes Yes Yes Code: A..C 1 73600 Yes Yes 73600LT TI Read RowNo ');
         Observer.Verify();
     end;
@@ -552,7 +554,7 @@ codeunit 73604 "LT TI Read Events"
     begin
         RunConstant(false, Observer);
         Observer.Expect('raised', '<>');
-        Observer.Expect('calls', '55');
+        Observer.Expect('calls', '56');
         Observer.Expect('results', 'Yes 0 No No No No No No No 0 0 No No No Yes Code: A..C 0 73600 No No 73600LT TI Read RowNo ');
         Observer.Verify();
     end;
@@ -564,7 +566,7 @@ codeunit 73604 "LT TI Read Events"
     begin
         RunVariable(true, Observer);
         Observer.Expect('raised', '<>');
-        Observer.Expect('calls', '55');
+        Observer.Expect('calls', '56');
         Observer.Expect('results', 'No 1 Yes Yes Yes Yes Yes Yes Yes 0 0 Yes Yes Yes Yes Code: A..C 1 73600 Yes Yes 73600LT TI Read RowNo ');
         Observer.Verify();
     end;
@@ -576,7 +578,7 @@ codeunit 73604 "LT TI Read Events"
     begin
         RunVariable(false, Observer);
         Observer.Expect('raised', '<>');
-        Observer.Expect('calls', '55');
+        Observer.Expect('calls', '56');
         Observer.Expect('results', 'Yes 0 No No No No No No No 0 0 No No No Yes Code: A..C 0 73600 No No 73600LT TI Read RowNo ');
         Observer.Verify();
     end;
@@ -588,7 +590,7 @@ codeunit 73604 "LT TI Read Events"
     begin
         RunCompanyName(true, Observer);
         Observer.Expect('raised', '<>');
-        Observer.Expect('calls', '55');
+        Observer.Expect('calls', '56');
         Observer.Expect('results', 'No 1 Yes Yes Yes Yes Yes Yes Yes 0 0 Yes Yes Yes Yes Code: A..C 1 73600 Yes Yes 73600LT TI Read RowNo ');
         Observer.Verify();
     end;
@@ -600,7 +602,7 @@ codeunit 73604 "LT TI Read Events"
     begin
         RunCompanyName(false, Observer);
         Observer.Expect('raised', '<>');
-        Observer.Expect('calls', '55');
+        Observer.Expect('calls', '56');
         Observer.Expect('results', 'Yes 0 No No No No No No No 0 0 No No No Yes Code: A..C 0 73600 No No 73600LT TI Read RowNo ');
         Observer.Verify();
     end;
@@ -612,7 +614,7 @@ codeunit 73604 "LT TI Read Events"
     begin
         RunChangeCompany(true, Observer);
         Observer.Expect('raised', '<>');
-        Observer.Expect('calls', '56');
+        Observer.Expect('calls', '57');
         Observer.Expect('results', 'Yes No 1 Yes Yes Yes Yes Yes Yes Yes 0 0 Yes Yes Yes Yes Code: A..C 1 73600 Yes Yes 73600LT TI Read RowNo ');
         Observer.Verify();
     end;
@@ -624,7 +626,7 @@ codeunit 73604 "LT TI Read Events"
     begin
         RunChangeCompany(false, Observer);
         Observer.Expect('raised', '<>');
-        Observer.Expect('calls', '56');
+        Observer.Expect('calls', '57');
         Observer.Expect('results', 'Yes Yes 0 No No No No No No No 0 0 No No No Yes Code: A..C 0 73600 No No 73600LT TI Read RowNo ');
         Observer.Verify();
     end;
@@ -636,7 +638,7 @@ codeunit 73604 "LT TI Read Events"
     begin
         RunGetTable(true, Observer);
         Observer.Expect('raised', '<>');
-        Observer.Expect('calls', '55');
+        Observer.Expect('calls', '56');
         Observer.Expect('results', 'No 1 Yes Yes Yes Yes Yes Yes Yes 0 0 Yes Yes Yes Yes Code: A..C 1 73600 Yes Yes 73600LT TI Read RowNo ');
         Observer.Verify();
     end;
@@ -648,7 +650,7 @@ codeunit 73604 "LT TI Read Events"
     begin
         RunGetTable(false, Observer);
         Observer.Expect('raised', '<>');
-        Observer.Expect('calls', '55');
+        Observer.Expect('calls', '56');
         Observer.Expect('results', 'Yes 0 No No No No No No No 0 0 No No No Yes Code: A..C 0 73600 No No 73600LT TI Read RowNo ');
         Observer.Verify();
     end;
@@ -660,7 +662,7 @@ codeunit 73604 "LT TI Read Events"
     begin
         RunTemporary(true, Observer);
         Observer.Expect('raised', '<>');
-        Observer.Expect('calls', '56');
+        Observer.Expect('calls', '57');
         Observer.Expect('results', 'inserted[Row.OnBeforeInsert,Row.OnAfterInsert] No 1 Yes Yes Yes Yes Yes Yes Yes 0 0 Yes No Yes Yes Code: A..C 0 73600 Yes Yes 73600LT TI Read RowYes ');
         Observer.Verify();
     end;
@@ -672,7 +674,7 @@ codeunit 73604 "LT TI Read Events"
     begin
         RunTemporary(false, Observer);
         Observer.Expect('raised', '<>');
-        Observer.Expect('calls', '55');
+        Observer.Expect('calls', '56');
         Observer.Expect('results', 'Yes 0 No No No No No No No 0 0 No No No Yes Code: A..C 0 73600 No No 73600LT TI Read RowYes ');
         Observer.Verify();
     end;
