@@ -166,7 +166,7 @@ xmlport 96403 "XTW Ns Prefixed PWS"
 }
 
 // Reporter's port NsLineEndPreserve.
-xmlport 96404 "XTW Ns LineEnd PWS"
+xmlport 96442 "XTW Ns LineEnd PWS"
 {
     Direction = Export;
     Encoding = UTF8;
@@ -222,7 +222,7 @@ xmlport 96404 "XTW Ns LineEnd PWS"
     }
 }
 
-codeunit 96430 "XTW Root Tests"
+codeunit 96441 "XTW Root Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -251,6 +251,6 @@ codeunit 96430 "XTW Root Tests"
     [Test]
     procedure XTW_NsLineEndPreserve_Export()
     begin
-        Helper.Check(Helper.Export(96404), 'PD94bWwgdmVyc2lvbj0iMS4wIiBlbmNvZGluZz0iVVRGLTgiIHN0YW5kYWxvbmU9Im5vIj8+DQo8SW52b2ljZSB4bWxuczpjYmM9InVybjpyZXBybzpiYXNpYyIgeG1sbnM9InVybjpyZXBybzppbnZvaWNlIj4NCiAgPGNiYzpMZWFkPiAgbGVhZDwvY2JjOkxlYWQ+DQogIDxjYmM6VHJhaWw+dHJhaWwgIDwvY2JjOlRyYWlsPg0KICA8Y2JjOkJsYW5rPiAgIDwvY2JjOkJsYW5rPg0KICA8Y2JjOkVtcHR5IC8+DQogIDxjYmM6R3JwIGtpbmQ9IiB4ICI+DQogICAgPGNiYzpJbm5lcj5hDQpiDQpjCWQ8L2NiYzpJbm5lcj4NCiAgPC9jYmM6R3JwPg0KPC9JbnZvaWNlPg==');
+        Helper.Check(Helper.Export(96442), 'PD94bWwgdmVyc2lvbj0iMS4wIiBlbmNvZGluZz0iVVRGLTgiIHN0YW5kYWxvbmU9Im5vIj8+DQo8SW52b2ljZSB4bWxuczpjYmM9InVybjpyZXBybzpiYXNpYyIgeG1sbnM9InVybjpyZXBybzppbnZvaWNlIj4NCiAgPGNiYzpMZWFkPiAgbGVhZDwvY2JjOkxlYWQ+DQogIDxjYmM6VHJhaWw+dHJhaWwgIDwvY2JjOlRyYWlsPg0KICA8Y2JjOkJsYW5rPiAgIDwvY2JjOkJsYW5rPg0KICA8Y2JjOkVtcHR5IC8+DQogIDxjYmM6R3JwIGtpbmQ9IiB4ICI+DQogICAgPGNiYzpJbm5lcj5hDQpiDQpjCWQ8L2NiYzpJbm5lcj4NCiAgPC9jYmM6R3JwPg0KPC9JbnZvaWNlPg==');
     end;
 }

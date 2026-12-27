@@ -1,7 +1,7 @@
 // Shared helper of XpTableRootWhiteSpace.al and XpTextFormatExport.al.
 // The observed text of an export: the Base64 of the exported bytes; after a failed export
 // 'FAILED <error text> | ' stands before it.
-codeunit 96400 "XTW Helper"
+codeunit 96440 "XTW Helper"
 {
     procedure Result(Ok: Boolean; var TempBlob: Codeunit "Temp Blob"): Text
     var
