@@ -1,7 +1,7 @@
 // A write on a table whose filter group 1 (the global group) a record set, with the table's global database triggers on
 // (GetDatabaseTableTriggerSetup). Each OnDatabase* event's RecordRef is logged: filter group, filters of groups 0 and 1, and
 // Count. Measured first as a standalone extension on a local BC 28.5 and 29.0, with the same values on both.
-table 75009 "LT G1T Item"
+table 76006 "LT G1T Item"
 {
     fields
     {
@@ -12,7 +12,7 @@ table 75009 "LT G1T Item"
     keys { key(PK; "No.") { Clustered = true; } }
 }
 
-codeunit 75003 "LT G1T Log"
+codeunit 76029 "LT G1T Log"
 {
     SingleInstance = true;
 
@@ -34,7 +34,7 @@ codeunit 75003 "LT G1T Log"
     end;
 }
 
-codeunit 75005 "LT G1T Subscribers"
+codeunit 76030 "LT G1T Subscribers"
 {
     var
         L: Codeunit "LT G1T Log";
@@ -92,7 +92,7 @@ codeunit 75005 "LT G1T Subscribers"
     end;
 }
 
-codeunit 75006 "LT G1T Writes Tests"
+codeunit 76034 "LT G1T Writes Tests"
 {
     Subtype = Test;
 
