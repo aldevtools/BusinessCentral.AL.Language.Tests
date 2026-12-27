@@ -1,8 +1,9 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/session/session-startsession-integer-integer-string-table-method
 // Scope: in-scope
 // The company-open subscriber order of several apps (CompanyOpenAppOrderTests.Codeunit.al) in a session that a test starts with
-// StartSession, in the company of the test and in another one. Measured with standalone apps on BC 28.5: the same order as in the
-// test session, both events. StartSession needs TestIsolation = Disabled; on BC 27 "Test Runner - Isol. Codeunit" (130450)
+// StartSession, in the company of the test (another one: CompanyOpenAppOrderOtherCompanyTests.Codeunit.al). Measured with
+// standalone apps on BC 28.5: the same order as in the test session, both events. StartSession needs
+// TestIsolation = Disabled; on BC 27 "Test Runner - Isol. Codeunit" (130450)
 // refuses it, as BgSessionRollback.al asserts (BC28PLUS marks that difference of the test harness).
 // BC versions: 27 - 29
 
@@ -19,16 +20,6 @@ codeunit 68903 "LT CO App Order Ses Tests"
     procedure StartedSessionRunsTheSameOrder()
     begin
         Verify(CompanyName());
-    end;
-
-    [Test]
-    procedure StartedSessionOfAnotherCompanyRunsTheSameOrder()
-    var
-        Company: Record Company;
-    begin
-        Company.SetFilter(Name, '<>%1', CompanyName());
-        Company.FindFirst();
-        Verify(Company.Name);
     end;
 
     local procedure Verify(InCompany: Text)
