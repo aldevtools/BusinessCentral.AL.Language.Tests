@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Self-test for run-artifacts.sh, the download of a run's artifacts that bc-leg.yml (merge step) and ci.yml (job
 manifest) share. Also the merge step of
-bc-leg.yml, run as it stands in the workflow. It runs the real script with a fake gh (the real jq applies the script's filter to a fake artifact
-list) and a fake curl (answers per artifact id)."""
+bc-leg.yml, run as it stands in the workflow. It runs the real script with a fake curl (answers the listing, the
+metadata and the download) and a fake sleep (records, never sleeps)."""
 import re
 import io
 import json
@@ -19,6 +19,8 @@ HERE = Path(__file__).resolve().parent
 SCRIPT = HERE / 'run-artifacts.sh'
 FAILED = []
 CALLS = []  # the artifact id of every download try of the last run()
+URLS = []  # every URL the last run() asked curl for
+SLEEPS = []  # the seconds of every sleep of the last run()
 
 
 def check(name, cond, detail=''):
@@ -27,41 +29,86 @@ def check(name, cond, detail=''):
         FAILED.append(name)
 
 
-FAKE_GH = r'''#!/usr/bin/env python3
-import json, os, subprocess, sys
-a = sys.argv[1:]
-fake = os.environ['FAKE_DIR']
-if '-i' in a:  # the metadata of one artifact: gh api -i repos/o/r/actions/artifacts/<id>; headers first, like gh
-    id_ = a[-1].rstrip('/').split('/')[-1]
-    meta = dict(l.split() for l in open(os.path.join(fake, 'meta.txt')) if l.strip())
-    code = meta.get(id_, '200')
-    sys.stdout.write('HTTP/2.0 %s X\r\nContent-Type: application/json\r\n\r\n{}' % code)
-    sys.exit(0 if code == '200' else 1)
-jq = a[a.index('--jq') + 1]
-data = open(os.path.join(fake, 'artifacts.json')).read()
-sys.stdout.write(subprocess.run(['jq', '-r', jq], input=data, capture_output=True, text=True, check=True).stdout)
+FAKE_GH = r'''#!/bin/sh
+echo "run-artifacts.sh calls the API with curl, not gh: $*" >&2
+exit 1
 '''
 
 FAKE_CURL = r'''#!/usr/bin/env python3
-import os, shutil, sys
+import json, os, shutil, sys, time, urllib.parse
 a = sys.argv[1:]
 out, url = a[a.index('-o') + 1], a[-1]
+heads = a[a.index('-D') + 1] if '-D' in a else None
 assert '-L' in a and 'Authorization: Bearer tok' in a, a
-id_ = url.rstrip('/').split('/')[-2]
 fake = os.environ['FAKE_DIR']
-answer = dict(l.split() for l in open(os.path.join(fake, 'answers.txt')) if l.strip())
-seq = answer.get(id_, '200').split(',')  # one answer per try, the last one repeats
-with open(os.path.join(fake, 'calls.txt'), 'a') as f:
-    f.write(id_ + '\n')
-n = open(os.path.join(fake, 'calls.txt')).read().split().count(id_)
-code = seq[min(n, len(seq)) - 1]
-if code == 'neterr':
-    sys.stderr.write('curl: (6) Could not resolve host\n'); sys.exit(6)
-if code == '200':
-    shutil.copy(os.path.join(fake, id_ + '.zip'), out)
+with open(os.path.join(fake, 'urls.txt'), 'a') as f:
+    f.write(url + '\n')
+u = urllib.parse.urlsplit(url)
+query = dict(urllib.parse.parse_qsl(u.query))
+last = u.path.split('/')[-1]
+if last == 'zip':
+    key = u.path.split('/')[-2]
+elif last == 'artifacts':
+    key = 'list'
 else:
-    open(out, 'w').write('{"message": "x"}')
-sys.stdout.write(code)
+    key = 'meta:' + last
+answer = dict(l.split() for l in open(os.path.join(fake, 'answers.txt')) if l.strip())
+seq = answer.get(key, '200').split(',')  # one answer per try, the last one repeats
+with open(os.path.join(fake, 'keys.txt'), 'a') as f:
+    f.write(key + '\n')
+n = open(os.path.join(fake, 'keys.txt')).read().split().count(key)
+kind = seq[min(n, len(seq)) - 1]
+if key.isdigit():
+    with open(os.path.join(fake, 'calls.txt'), 'a') as f:
+        f.write(key + '\n')
+if kind == 'neterr':
+    sys.stderr.write('curl: (6) Could not resolve host\n'); sys.exit(6)
+now = int(time.time())
+# kind: (status, extra headers, message)
+LIMITS = {
+    'primary': (403, {'x-ratelimit-remaining': '0', 'x-ratelimit-reset': str(now + 120)}, 'x'),
+    'far': (403, {'x-ratelimit-remaining': '0', 'x-ratelimit-reset': str(now + 3000)}, 'x'),
+    'past': (403, {'x-ratelimit-remaining': '0', 'x-ratelimit-reset': str(now - 100)}, 'x'),
+    'text': (403, {}, 'API rate limit exceeded for installation.'),
+    '429': (429, {}, 'Too Many Requests'),
+    'secondary': (403, {'retry-after': '7', 'x-ratelimit-remaining': '4000'}, 'You have exceeded a secondary rate limit.'),
+    'forbidden': (403, {'x-ratelimit-remaining': '4000', 'x-ratelimit-reset': str(now + 120)},
+                  'Resource not accessible by integration'),
+}
+code, extra, message = LIMITS.get(kind) or (int(kind), {}, 'x')
+link = None
+if code != 200:
+    body = json.dumps({'message': message}).encode()
+elif key == 'list':
+    data = json.load(open(os.path.join(fake, 'artifacts.json')))['artifacts']
+    if 'name' in query:
+        data = [x for x in data if x['name'] == query['name']]
+    size = int(os.environ.get('FAKE_PAGE') or query.get('per_page', 30))
+    page = int(query.get('page', 1))
+    if page * size < len(data):
+        q = dict(query, page=page + 1)
+        link = '<%s://%s%s?%s>; rel="next"' % (u.scheme, u.netloc, u.path, urllib.parse.urlencode(q))
+    body = json.dumps({'total_count': len(data), 'artifacts': data[(page - 1) * size:page * size]}).encode()
+elif key.startswith('meta:'):
+    body = b'{}'
+else:
+    body = open(os.path.join(fake, key + '.zip'), 'rb').read()
+if heads:
+    with open(heads, 'w', newline='') as f:
+        # -L writes one header block per response; a redirect's block must not count.
+        f.write('HTTP/2 302 \r\nx-ratelimit-remaining: 0\r\n\r\n')
+        f.write('HTTP/2 %d \r\n' % code)
+        for k, v in extra.items():
+            f.write('%s: %s\r\n' % (k, v))
+        if link:
+            f.write('link: %s\r\n' % link)
+        f.write('\r\n')
+open(out, 'wb').write(body)
+sys.stdout.write(str(code))
+'''
+
+FAKE_SLEEP = r'''#!/bin/sh
+echo "$1" >> "$FAKE_DIR/sleeps.txt"
 '''
 
 
@@ -82,13 +129,14 @@ def run(artifacts, answers, args, meta=None, extra=None, script=None):
     try:
         fake, bin_ = w / 'fake', w / 'bin'
         fake.mkdir(); bin_.mkdir()
-        for n, t in (('gh', FAKE_GH), ('curl', FAKE_CURL)):
+        for n, t in (('gh', FAKE_GH), ('curl', FAKE_CURL), ('sleep', FAKE_SLEEP)):
             (bin_ / n).write_text(t); (bin_ / n).chmod(0o755)
         lst = []
         for id_, name, at, expired, content in artifacts:
             lst.append({'id': id_, 'name': name, 'created_at': at, 'expired': expired})
             (fake / ('%d.zip' % id_)).write_bytes(content if isinstance(content, bytes) else zipped(content))
         (fake / 'artifacts.json').write_text(json.dumps({'total_count': len(lst), 'artifacts': lst}))
+        answers = dict({'meta:%s' % k: v for k, v in (meta or {}).items()}, **{str(k): v for k, v in answers.items()})
         (fake / 'answers.txt').write_text(''.join('%s %s\n' % kv for kv in answers.items()))
         (fake / 'meta.txt').write_text(''.join('%s %s\n' % kv for kv in (meta or {}).items()))
         env = {'PATH': '%s:%s' % (bin_, os.environ['PATH']), 'FAKE_DIR': str(fake), 'GH_TOKEN': 'tok',
@@ -108,8 +156,9 @@ def run(artifacts, answers, args, meta=None, extra=None, script=None):
         if (w / 'out').is_dir():
             for d in sorted((w / 'out').iterdir()):
                 tree[d.name] = sorted(f.name for f in d.iterdir())
-        calls = fake / 'calls.txt'
-        CALLS[:] = calls.read_text().split() if calls.is_file() else []
+        for into, fname in ((CALLS, 'calls.txt'), (URLS, 'urls.txt'), (SLEEPS, 'sleeps.txt')):
+            f = fake / fname
+            into[:] = f.read_text().split() if f.is_file() else []
         return p.returncode, p.stdout.split(), tree, p.stderr
     finally:
         shutil.rmtree(w)
@@ -165,8 +214,58 @@ def merge_checks():
           (code, files, err))
 
 
+LIST = 'https://api.example/repos/o/r/actions/runs/7/artifacts?name=%s&per_page=100'
+FIRST = ['2026-11-18T04:40:00Z-101', '2026-11-18T04:41:00Z-105']
+
+
+def listed():
+    return [u for u in URLS if '/runs/7/artifacts?' in u]
+
+
+def listing_checks():
+    code, out, _, err = run(ARTS, {}, [N, OWN])
+    check('listing: asks the API by name, one call', code == 0 and listed() == [LIST % N], (code, listed(), err))
+    code, out, _, err = run(ARTS, {}, [N, OWN], extra={'FAKE_PAGE': '2'})
+    check('listing: reads the next page too', code == 0 and out == FIRST and len(listed()) == 2
+          and 'page=2' in listed()[1], (code, out, listed(), err))
+    code, out, _, err = run(ARTS, {}, ['a b&c=d#e+f'])
+    check('listing: a name is encoded for the query',
+          code == 0 and listed() == [LIST % 'a%20b%26c%3Dd%23e%2Bf'], (code, listed(), err))
+    code, out, _, err = run(ARTS, {'list': '500'}, [N, OWN])
+    check('listing 500: the script fails', code != 0 and len(listed()) == 1, (code, listed(), err))
+
+
+def rate_limit_checks():
+    # kind of answer: the range of the seconds waited (retry-after or reset, plus up to 60)
+    waits = {'primary': (110, 180), 'text': (60, 120), '429': (60, 120), 'secondary': (7, 67), 'past': (1, 61)}
+    for what, key, extra_answers in (('listing', 'list', {}), ('download', '101', {}),
+                                     ('metadata', 'meta:101', {'101': '404,200'})):
+        for kind, (low, high) in waits.items():
+            code, out, _, err = run(ARTS, dict(extra_answers, **{key: kind + ',200' if what != 'metadata' else kind + ',404'}),
+                                    [N, OWN])
+            # A metadata answer of 404 after the wait means the artifact is gone: 101 is then skipped.
+            expected = FIRST[1:] if what == 'metadata' else FIRST
+            check('%s %s: waits, then goes on' % (what, kind),
+                  code == 0 and out == expected and len(SLEEPS) == 1 and low <= int(SLEEPS[0]) <= high
+                  and 'rate limit' in err, (code, out, SLEEPS, err))
+        code, out, _, err = run(ARTS, dict(extra_answers, **{key: 'forbidden'}), [N, OWN])
+        check('%s 403 without a sign of a rate limit: fails at once' % what,
+              code != 0 and SLEEPS == [], (code, out, SLEEPS, err))
+        code, out, _, err = run(ARTS, dict(extra_answers, **{key: 'far'}), [N, OWN])
+        check('%s reset too far away: fails, names the reset time' % what,
+              code != 0 and SLEEPS == [] and re.search(r'resets? at 20\d\d-\d\d-\d\dT\d\d:\d\d:\d\dZ', err),
+              (code, out, SLEEPS, err))
+    code, out, _, err = run(ARTS, {'list': 'primary'}, [N, OWN])
+    check('limited every time: the waits of one run have one upper limit',
+          code != 0 and 1 <= len(SLEEPS) and sum(map(int, SLEEPS)) <= 660 and 'reset' in err, (code, SLEEPS, err))
+    code, out, _, err = run(ARTS, {'list': 'past'}, [N, OWN])
+    check('limited every time with a reset in the past: ends', code != 0 and len(SLEEPS) <= 8, (code, SLEEPS, err))
+
+
 def main():
     merge_checks()
+    listing_checks()
+    rate_limit_checks()
     code, out, tree, err = run(ARTS, {}, [N, OWN])
     check('member: only this name, not expired, only artifacts holding the file, oldest first',
           code == 0 and out == ['2026-11-18T04:40:00Z-101', '2026-11-18T04:41:00Z-105'], (code, out, err))
