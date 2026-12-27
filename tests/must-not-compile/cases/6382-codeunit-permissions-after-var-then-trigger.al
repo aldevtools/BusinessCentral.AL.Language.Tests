@@ -8,7 +8,7 @@
 // @expect AL0162 | 'OnInsert' is not a valid trigger
 // A Permissions property right after the var section is read as variable declarations. The compiler reads on, so the
 // trigger after it is judged.
-table 55718 "MNC TN Table 6382"
+table 57737 "MNC TN Table 6382"
 {
     fields
     {
