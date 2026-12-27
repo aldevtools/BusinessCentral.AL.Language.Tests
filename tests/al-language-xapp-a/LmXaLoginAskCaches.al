@@ -1,9 +1,9 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-subscribing-to-events
 //   and https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-global-triggers
 // Scope: in-scope
-// Probe (al-runner 9028, partner login caches; tests: tests/al-language/events/platform-triggers/LmLoginAskCacheTests.al,
-//   tests/al-language-onprem/events/platform-triggers/LmLoginAskCacheInstallTests.al and
-//   tests/al-language-testlibraries/test-framework/login-caches/LmLoginAskCacheTlTests.al): SingleInstance codeunits of a dependency
+// Probe (al-runner 9028, partner login caches; tests: tests/al-language/events/eventsubscriber/LmLoginAskCacheTests.al,
+//   tests/al-language-onprem/app-lifecycle/install/general/LmLoginAskCacheInstallTests.al and
+//   tests/al-language-testlibraries/app-lifecycle/install/general/LmLoginAskCacheTlTests.al): SingleInstance codeunits of a dependency
 //   app (XApp A) that are changed only inside the trigger setup ask ("Global Triggers".GetDatabaseTableTriggerSetup) that the login
 //   subscribers' writes cause, and the neighbors of that shape.
 //   - Two login subscribers: L1 (98556) writes "LT LA XA T1", L2 (98557) writes "LT LA XA T2". Each inserts row 1 and deletes it

@@ -11,7 +11,7 @@
 //   - Writing raises the same error for those characters: XmlElement.WriteTo (Text and OutStream), XmlNode.WriteTo, XmlText.WriteTo and
 //     XmlDocument.WriteTo (Text and OutStream), for text, attribute values, CDATA, comments and processing instructions alike:
 //     'Exception of type ''Microsoft.Dynamics.Nav.Types.Exceptions.NavNCLArgumentException'' was thrown.' with error code Argument.
-//     xml/XmlDocReadWrite.al:878 pins the document form for U+0001, U+000B and a lone high surrogate; this file adds the other call forms
+//     datatypes/xmldocument/data-type/XmlDocReadWrite.al:878 pins the document form for U+0001, U+000B and a lone high surrogate; this file adds the other call forms
 //     and the other characters. The lengths show that tab, LF and CR in an attribute value are written as character references.
 //   - Valid and written without error: tab, LF, CR, U+007F, U+0080, U+009F, U+00A0, U+D7FF, U+E000, U+FFFD and a valid surrogate pair.
 //   - A Text cannot hold U+0000: assigning code 0 to a Text character gives a text without it (see Nul_Is_Not_Held_By_Text), so the
@@ -22,7 +22,7 @@
 //   - The lone surrogate halves (U+D800, U+DBFF, U+DC00, U+DFFF) and the reversed pair behave like the other invalid characters in every
 //     operation above; they are observed in the tests named *_LoneHalves, apart from the other code points, because a runner may refuse them
 //     (al-runner issue 10071) and must still run the rest.
-//   - xml/XmlReadFromErrors.al has the full ReadFrom error texts, xml/XmlWriteToErrors.al the other places a character can sit and the state after
+//   - datatypes/text/data-type/XmlReadFromErrors.al has the full ReadFrom error texts, datatypes/xmlelement/writeto/XmlWriteToErrors.al the other places a character can sit and the state after
 //     the error.
 // BC versions: 27, 28, 29
 
