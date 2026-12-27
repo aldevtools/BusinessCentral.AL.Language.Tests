@@ -17,7 +17,7 @@ table 95552 "LT MXR Hdr"
     keys { key(PK; Id) { Clustered = true; } }
 }
 
-codeunit 95551 "LT MXR Trace"
+codeunit 88301 "LT MXR Trace"
 {
     SingleInstance = true;
 
@@ -186,7 +186,7 @@ page 95556 "LT MXR PK"
     end;
 }
 
-codeunit 95552 "LT MXR Subs"
+codeunit 88302 "LT MXR Subs"
 {
     [EventSubscriber(ObjectType::Page, Page::"LT MXR V1", 'OnQueryClosePageEvent', '', false, false)]
     local procedure Q1V(var AllowClose: Boolean)
