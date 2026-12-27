@@ -810,6 +810,7 @@ page 99932 "PXF Doc Init"
     end;
 }
 
+// No walk deletes a record: these tests show only that declaring OnDeleteRecord changes nothing, not what its SaveRecord() does.
 page 99933 "PXF Doc Delete"
 {
     PageType = Document;
@@ -1073,6 +1074,13 @@ codeunit 99921 "PXF Order Shape Tests"
         Assert: Codeunit Assert;
         Log: Codeunit "PXF Log";
 
+    // Seed clears the tables a walk reads.
+    local procedure Initialize()
+    begin
+        Log.TakeX();
+        Log.TakeC();
+    end;
+
     local procedure Seed(TableNo: Integer; LineCount: Integer)
     var
         Head: Record "LT Y41 GK Row";
@@ -1108,10 +1116,9 @@ codeunit 99921 "PXF Order Shape Tests"
 
     local procedure Start(TableNo: Integer; Mode: Integer)
     begin
+        Initialize();
         Seed(TableNo, 2);
         Log.SetMode(Mode);
-        Log.TakeX();
-        Log.TakeC();
     end;
 
     local procedure Check(TableNo: Integer; Mode: Integer)
@@ -1182,25 +1189,29 @@ codeunit 99921 "PXF Order Shape Tests"
     end;
 
     [Test]
-    procedure Host_RefreshOnActivate_Nothing()
+    procedure Host_RefreshOnActivate_Nothing_LineNoStaysZero()
+    // CLAIM: a host with RefreshOnActivate, after OnValidate that does not save: OnAfterValidate reads the xRec of OnValidate, and on a new line Rec and xRec keep Line No. 0.
     begin
         Host_RefreshOnActivate(1);
     end;
 
     [Test]
-    procedure Host_RefreshOnActivate_SaveRecord()
+    procedure Host_RefreshOnActivate_SaveRecord_OnlyRecGetsLineNo()
+    // CLAIM: a host with RefreshOnActivate, after CurrPage.SaveRecord(): OnAfterValidate reads the xRec of OnValidate, and on a new line only Rec has the new Line No.
     begin
         Host_RefreshOnActivate(2);
     end;
 
     [Test]
-    procedure Host_RefreshOnActivate_UpdateTrue()
+    procedure Host_RefreshOnActivate_UpdateTrue_OnlyRecGetsLineNo()
+    // CLAIM: a host with RefreshOnActivate, after CurrPage.Update(true): OnAfterValidate reads the xRec of OnValidate, and on a new line only Rec has the new Line No.
     begin
         Host_RefreshOnActivate(3);
     end;
 
     [Test]
-    procedure Host_RefreshOnActivate_SaveThenUpdateFalse()
+    procedure Host_RefreshOnActivate_SaveThenUpdateFalse_OnlyRecGetsLineNo()
+    // CLAIM: a host with RefreshOnActivate, after CurrPage.SaveRecord() and Update(false): OnAfterValidate reads the xRec of OnValidate, and on a new line only Rec has the new Line No.
     begin
         Host_RefreshOnActivate(4);
     end;
@@ -1238,25 +1249,29 @@ codeunit 99921 "PXF Order Shape Tests"
     end;
 
     [Test]
-    procedure Host_UpdatePropagationBoth_Nothing()
+    procedure Host_UpdatePropagationBoth_Nothing_LineNoStaysZero()
+    // CLAIM: a part with UpdatePropagation = Both, after OnValidate that does not save: OnAfterValidate reads the xRec of OnValidate, and on a new line Rec and xRec keep Line No. 0.
     begin
         Host_UpdatePropagationBoth(1);
     end;
 
     [Test]
-    procedure Host_UpdatePropagationBoth_SaveRecord()
+    procedure Host_UpdatePropagationBoth_SaveRecord_OnlyRecGetsLineNo()
+    // CLAIM: a part with UpdatePropagation = Both, after CurrPage.SaveRecord(): OnAfterValidate reads the xRec of OnValidate, and on a new line only Rec has the new Line No.
     begin
         Host_UpdatePropagationBoth(2);
     end;
 
     [Test]
-    procedure Host_UpdatePropagationBoth_UpdateTrue()
+    procedure Host_UpdatePropagationBoth_UpdateTrue_OnlyRecGetsLineNo()
+    // CLAIM: a part with UpdatePropagation = Both, after CurrPage.Update(true): OnAfterValidate reads the xRec of OnValidate, and on a new line only Rec has the new Line No.
     begin
         Host_UpdatePropagationBoth(3);
     end;
 
     [Test]
-    procedure Host_UpdatePropagationBoth_SaveThenUpdateFalse()
+    procedure Host_UpdatePropagationBoth_SaveThenUpdateFalse_OnlyRecGetsLineNo()
+    // CLAIM: a part with UpdatePropagation = Both, after CurrPage.SaveRecord() and Update(false): OnAfterValidate reads the xRec of OnValidate, and on a new line only Rec has the new Line No.
     begin
         Host_UpdatePropagationBoth(4);
     end;
@@ -1294,25 +1309,29 @@ codeunit 99921 "PXF Order Shape Tests"
     end;
 
     [Test]
-    procedure Host_OnInit_Nothing()
+    procedure Host_OnInit_Nothing_LineNoStaysZero()
+    // CLAIM: a host with OnInit, after OnValidate that does not save: OnAfterValidate reads the xRec of OnValidate, and on a new line Rec and xRec keep Line No. 0.
     begin
         Host_OnInit(1);
     end;
 
     [Test]
-    procedure Host_OnInit_SaveRecord()
+    procedure Host_OnInit_SaveRecord_OnlyRecGetsLineNo()
+    // CLAIM: a host with OnInit, after CurrPage.SaveRecord(): OnAfterValidate reads the xRec of OnValidate, and on a new line only Rec has the new Line No.
     begin
         Host_OnInit(2);
     end;
 
     [Test]
-    procedure Host_OnInit_UpdateTrue()
+    procedure Host_OnInit_UpdateTrue_OnlyRecGetsLineNo()
+    // CLAIM: a host with OnInit, after CurrPage.Update(true): OnAfterValidate reads the xRec of OnValidate, and on a new line only Rec has the new Line No.
     begin
         Host_OnInit(3);
     end;
 
     [Test]
-    procedure Host_OnInit_SaveThenUpdateFalse()
+    procedure Host_OnInit_SaveThenUpdateFalse_OnlyRecGetsLineNo()
+    // CLAIM: a host with OnInit, after CurrPage.SaveRecord() and Update(false): OnAfterValidate reads the xRec of OnValidate, and on a new line only Rec has the new Line No.
     begin
         Host_OnInit(4);
     end;
@@ -1350,25 +1369,29 @@ codeunit 99921 "PXF Order Shape Tests"
     end;
 
     [Test]
-    procedure Host_OnDeleteRecord_Nothing()
+    procedure Host_OnDeleteRecord_Nothing_LineNoStaysZero()
+    // CLAIM: a host that declares OnDeleteRecord (no line is deleted here, so the trigger does not run), after OnValidate that does not save: OnAfterValidate reads the xRec of OnValidate, and on a new line Rec and xRec keep Line No. 0.
     begin
         Host_OnDeleteRecord(1);
     end;
 
     [Test]
-    procedure Host_OnDeleteRecord_SaveRecord()
+    procedure Host_OnDeleteRecord_SaveRecord_OnlyRecGetsLineNo()
+    // CLAIM: a host that declares OnDeleteRecord (no line is deleted here, so the trigger does not run), after CurrPage.SaveRecord(): OnAfterValidate reads the xRec of OnValidate, and on a new line only Rec has the new Line No.
     begin
         Host_OnDeleteRecord(2);
     end;
 
     [Test]
-    procedure Host_OnDeleteRecord_UpdateTrue()
+    procedure Host_OnDeleteRecord_UpdateTrue_OnlyRecGetsLineNo()
+    // CLAIM: a host that declares OnDeleteRecord (no line is deleted here, so the trigger does not run), after CurrPage.Update(true): OnAfterValidate reads the xRec of OnValidate, and on a new line only Rec has the new Line No.
     begin
         Host_OnDeleteRecord(3);
     end;
 
     [Test]
-    procedure Host_OnDeleteRecord_SaveThenUpdateFalse()
+    procedure Host_OnDeleteRecord_SaveThenUpdateFalse_OnlyRecGetsLineNo()
+    // CLAIM: a host that declares OnDeleteRecord (no line is deleted here, so the trigger does not run), after CurrPage.SaveRecord() and Update(false): OnAfterValidate reads the xRec of OnValidate, and on a new line only Rec has the new Line No.
     begin
         Host_OnDeleteRecord(4);
     end;
@@ -1406,25 +1429,29 @@ codeunit 99921 "PXF Order Shape Tests"
     end;
 
     [Test]
-    procedure Host_PartEditableVariable_Nothing()
+    procedure Host_PartEditableVariable_Nothing_LineNoStaysZero()
+    // CLAIM: a part whose Editable and Enabled are a variable, after OnValidate that does not save: OnAfterValidate reads the xRec of OnValidate, and on a new line Rec and xRec keep Line No. 0.
     begin
         Host_PartEditableVariable(1);
     end;
 
     [Test]
-    procedure Host_PartEditableVariable_SaveRecord()
+    procedure Host_PartEditableVariable_SaveRecord_OnlyRecGetsLineNo()
+    // CLAIM: a part whose Editable and Enabled are a variable, after CurrPage.SaveRecord(): OnAfterValidate reads the xRec of OnValidate, and on a new line only Rec has the new Line No.
     begin
         Host_PartEditableVariable(2);
     end;
 
     [Test]
-    procedure Host_PartEditableVariable_UpdateTrue()
+    procedure Host_PartEditableVariable_UpdateTrue_OnlyRecGetsLineNo()
+    // CLAIM: a part whose Editable and Enabled are a variable, after CurrPage.Update(true): OnAfterValidate reads the xRec of OnValidate, and on a new line only Rec has the new Line No.
     begin
         Host_PartEditableVariable(3);
     end;
 
     [Test]
-    procedure Host_PartEditableVariable_SaveThenUpdateFalse()
+    procedure Host_PartEditableVariable_SaveThenUpdateFalse_OnlyRecGetsLineNo()
+    // CLAIM: a part whose Editable and Enabled are a variable, after CurrPage.SaveRecord() and Update(false): OnAfterValidate reads the xRec of OnValidate, and on a new line only Rec has the new Line No.
     begin
         Host_PartEditableVariable(4);
     end;
@@ -1462,25 +1489,29 @@ codeunit 99921 "PXF Order Shape Tests"
     end;
 
     [Test]
-    procedure Host_AllOfTheOrderPage_Nothing()
+    procedure Host_AllOfTheOrderPage_Nothing_LineNoStaysZero()
+    // CLAIM: a host with all properties and triggers of the order page, after OnValidate that does not save: OnAfterValidate reads the xRec of OnValidate, and on a new line Rec and xRec keep Line No. 0.
     begin
         Host_AllOfTheOrderPage(1);
     end;
 
     [Test]
-    procedure Host_AllOfTheOrderPage_SaveRecord()
+    procedure Host_AllOfTheOrderPage_SaveRecord_OnlyRecGetsLineNo()
+    // CLAIM: a host with all properties and triggers of the order page, after CurrPage.SaveRecord(): OnAfterValidate reads the xRec of OnValidate, and on a new line only Rec has the new Line No.
     begin
         Host_AllOfTheOrderPage(2);
     end;
 
     [Test]
-    procedure Host_AllOfTheOrderPage_UpdateTrue()
+    procedure Host_AllOfTheOrderPage_UpdateTrue_OnlyRecGetsLineNo()
+    // CLAIM: a host with all properties and triggers of the order page, after CurrPage.Update(true): OnAfterValidate reads the xRec of OnValidate, and on a new line only Rec has the new Line No.
     begin
         Host_AllOfTheOrderPage(3);
     end;
 
     [Test]
-    procedure Host_AllOfTheOrderPage_SaveThenUpdateFalse()
+    procedure Host_AllOfTheOrderPage_SaveThenUpdateFalse_OnlyRecGetsLineNo()
+    // CLAIM: a host with all properties and triggers of the order page, after CurrPage.SaveRecord() and Update(false): OnAfterValidate reads the xRec of OnValidate, and on a new line only Rec has the new Line No.
     begin
         Host_AllOfTheOrderPage(4);
     end;
@@ -1518,25 +1549,29 @@ codeunit 99921 "PXF Order Shape Tests"
     end;
 
     [Test]
-    procedure Table_OnValidate_Nothing()
+    procedure Table_OnValidate_Nothing_LineNoStaysZero()
+    // CLAIM: a table with OnValidate, after OnValidate that does not save: OnAfterValidate reads the xRec of OnValidate, and on a new line Rec and xRec keep Line No. 0.
     begin
         Table_OnValidate(1);
     end;
 
     [Test]
-    procedure Table_OnValidate_SaveRecord()
+    procedure Table_OnValidate_SaveRecord_OnlyRecGetsLineNo()
+    // CLAIM: a table with OnValidate, after CurrPage.SaveRecord(): OnAfterValidate reads the xRec of OnValidate, and on a new line only Rec has the new Line No.
     begin
         Table_OnValidate(2);
     end;
 
     [Test]
-    procedure Table_OnValidate_UpdateTrue()
+    procedure Table_OnValidate_UpdateTrue_OnlyRecGetsLineNo()
+    // CLAIM: a table with OnValidate, after CurrPage.Update(true): OnAfterValidate reads the xRec of OnValidate, and on a new line only Rec has the new Line No.
     begin
         Table_OnValidate(3);
     end;
 
     [Test]
-    procedure Table_OnValidate_SaveThenUpdateFalse()
+    procedure Table_OnValidate_SaveThenUpdateFalse_OnlyRecGetsLineNo()
+    // CLAIM: a table with OnValidate, after CurrPage.SaveRecord() and Update(false): OnAfterValidate reads the xRec of OnValidate, and on a new line only Rec has the new Line No.
     begin
         Table_OnValidate(4);
     end;
@@ -1574,25 +1609,29 @@ codeunit 99921 "PXF Order Shape Tests"
     end;
 
     [Test]
-    procedure Table_OnInsert_Nothing()
+    procedure Table_OnInsert_Nothing_LineNoStaysZero()
+    // CLAIM: a table with OnInsert, after OnValidate that does not save: OnAfterValidate reads the xRec of OnValidate, and on a new line Rec and xRec keep Line No. 0.
     begin
         Table_OnInsert(1);
     end;
 
     [Test]
-    procedure Table_OnInsert_SaveRecord()
+    procedure Table_OnInsert_SaveRecord_OnlyRecGetsLineNo()
+    // CLAIM: a table with OnInsert, after CurrPage.SaveRecord(): OnAfterValidate reads the xRec of OnValidate, and on a new line only Rec has the new Line No.
     begin
         Table_OnInsert(2);
     end;
 
     [Test]
-    procedure Table_OnInsert_UpdateTrue()
+    procedure Table_OnInsert_UpdateTrue_OnlyRecGetsLineNo()
+    // CLAIM: a table with OnInsert, after CurrPage.Update(true): OnAfterValidate reads the xRec of OnValidate, and on a new line only Rec has the new Line No.
     begin
         Table_OnInsert(3);
     end;
 
     [Test]
-    procedure Table_OnInsert_SaveThenUpdateFalse()
+    procedure Table_OnInsert_SaveThenUpdateFalse_OnlyRecGetsLineNo()
+    // CLAIM: a table with OnInsert, after CurrPage.SaveRecord() and Update(false): OnAfterValidate reads the xRec of OnValidate, and on a new line only Rec has the new Line No.
     begin
         Table_OnInsert(4);
     end;
@@ -1630,25 +1669,29 @@ codeunit 99921 "PXF Order Shape Tests"
     end;
 
     [Test]
-    procedure Table_OnModify_Nothing()
+    procedure Table_OnModify_Nothing_LineNoStaysZero()
+    // CLAIM: a table with OnModify, after OnValidate that does not save: OnAfterValidate reads the xRec of OnValidate, and on a new line Rec and xRec keep Line No. 0.
     begin
         Table_OnModify(1);
     end;
 
     [Test]
-    procedure Table_OnModify_SaveRecord()
+    procedure Table_OnModify_SaveRecord_OnlyRecGetsLineNo()
+    // CLAIM: a table with OnModify, after CurrPage.SaveRecord(): OnAfterValidate reads the xRec of OnValidate, and on a new line only Rec has the new Line No.
     begin
         Table_OnModify(2);
     end;
 
     [Test]
-    procedure Table_OnModify_UpdateTrue()
+    procedure Table_OnModify_UpdateTrue_OnlyRecGetsLineNo()
+    // CLAIM: a table with OnModify, after CurrPage.Update(true): OnAfterValidate reads the xRec of OnValidate, and on a new line only Rec has the new Line No.
     begin
         Table_OnModify(3);
     end;
 
     [Test]
-    procedure Table_OnModify_SaveThenUpdateFalse()
+    procedure Table_OnModify_SaveThenUpdateFalse_OnlyRecGetsLineNo()
+    // CLAIM: a table with OnModify, after CurrPage.SaveRecord() and Update(false): OnAfterValidate reads the xRec of OnValidate, and on a new line only Rec has the new Line No.
     begin
         Table_OnModify(4);
     end;
@@ -1686,25 +1729,29 @@ codeunit 99921 "PXF Order Shape Tests"
     end;
 
     [Test]
-    procedure Table_AllThree_AllOfTheOrderPage_Nothing()
+    procedure Table_AllThree_AllOfTheOrderPage_Nothing_LineNoStaysZero()
+    // CLAIM: a table with all three triggers under a host with everything of the order page, after OnValidate that does not save: OnAfterValidate reads the xRec of OnValidate, and on a new line Rec and xRec keep Line No. 0.
     begin
         Table_AllThree_AllOfTheOrderPage(1);
     end;
 
     [Test]
-    procedure Table_AllThree_AllOfTheOrderPage_SaveRecord()
+    procedure Table_AllThree_AllOfTheOrderPage_SaveRecord_OnlyRecGetsLineNo()
+    // CLAIM: a table with all three triggers under a host with everything of the order page, after CurrPage.SaveRecord(): OnAfterValidate reads the xRec of OnValidate, and on a new line only Rec has the new Line No.
     begin
         Table_AllThree_AllOfTheOrderPage(2);
     end;
 
     [Test]
-    procedure Table_AllThree_AllOfTheOrderPage_UpdateTrue()
+    procedure Table_AllThree_AllOfTheOrderPage_UpdateTrue_OnlyRecGetsLineNo()
+    // CLAIM: a table with all three triggers under a host with everything of the order page, after CurrPage.Update(true): OnAfterValidate reads the xRec of OnValidate, and on a new line only Rec has the new Line No.
     begin
         Table_AllThree_AllOfTheOrderPage(3);
     end;
 
     [Test]
-    procedure Table_AllThree_AllOfTheOrderPage_SaveThenUpdateFalse()
+    procedure Table_AllThree_AllOfTheOrderPage_SaveThenUpdateFalse_OnlyRecGetsLineNo()
+    // CLAIM: a table with all three triggers under a host with everything of the order page, after CurrPage.SaveRecord() and Update(false): OnAfterValidate reads the xRec of OnValidate, and on a new line only Rec has the new Line No.
     begin
         Table_AllThree_AllOfTheOrderPage(4);
     end;
@@ -1747,6 +1794,7 @@ codeunit 99921 "PXF Order Shape Tests"
     var
         Doc: TestPage "PXF Doc Next";
     begin
+        Initialize();
         Seed(Database::"PXF Line", LineCount);
         Doc.OpenEdit();
         Doc.GoToKey('H1');
@@ -1770,34 +1818,39 @@ codeunit 99921 "PXF Order Shape Tests"
     end;
 
     [Test]
-    procedure Refresh_UpdateTrue_OneLine()
+    procedure Refresh_UpdateTrue_OneLine_FindsThenSteps()
+    // CLAIM: CurrPage.Update(true) on the only line, changed: OnFindRecord('=>') runs once, then OnNextRecord forward and back.
     begin
         UpdateOnStored(1, 1, 'base 7,1,10000,10000; totals 7,1,10000,10000; ', 'find =>; agr 10000; next 1; next -1; ', 'H1/10000  7; ');
     end;
 
     [Test]
-    procedure Refresh_UpdateTrue_FirstOfTwo()
+    procedure Refresh_UpdateTrue_FirstOfTwo_FindsThenSteps()
+    // CLAIM: CurrPage.Update(true) on the first of two lines, changed: OnFindRecord('=>') runs once, then OnNextRecord forward and back.
     begin
         UpdateOnStored(2, 1, 'base 7,1,10000,10000; totals 7,1,10000,10000; ',
             'find =>; agr 10000; next 1; agr 20000; next 1; agr 10000; next -1; ', 'H1/10000  7; H1/20000  2; ');
     end;
 
     [Test]
-    procedure Refresh_UpdateTrue_SecondOfTwo()
+    procedure Refresh_UpdateTrue_SecondOfTwo_ReadsLineThenFinds()
+    // CLAIM: CurrPage.Update(true) on the second of two lines, changed: OnAfterGetRecord of that line runs, then OnFindRecord('=>') runs once, then OnNextRecord forward and back.
     begin
         UpdateOnStored(2, 2, 'base 7,2,20000,20000; totals 7,2,20000,20000; ',
             'agr 20000; find =>; agr 20000; next 1; next -1; agr 10000; next -1; ', 'H1/10000  1; H1/20000  7; ');
     end;
 
     [Test]
-    procedure Refresh_UpdateTrue_NewLineBelowTwo()
+    procedure Refresh_UpdateTrue_NewLineBelowTwo_FindsThenSteps()
+    // CLAIM: CurrPage.Update(true) on a new line below two lines: OnFindRecord('=>') runs once, then OnNextRecord forward and back.
     begin
         UpdateOnStored(2, 0, 'base 7,0,0,0; totals 7,0,0,30000; ',
             'find =>; agr 30000; next 1; next -1; agr 20000; next -1; agr 10000; next -1; ', 'H1/10000  1; H1/20000  2; H1/30000  7; ');
     end;
 
     [Test]
-    procedure Refresh_UpdateTrue_NewLineInEmptyPart()
+    procedure Refresh_UpdateTrue_NewLineInEmptyPart_FindsThenSteps()
+    // CLAIM: CurrPage.Update(true) on the first line of an empty part: OnFindRecord('=>') runs once, then OnNextRecord forward and back.
     begin
         UpdateOnStored(0, 0, 'base 7,0,0,0; totals 7,0,0,10000; ', 'find =>; agr 10000; next 1; next -1; ', 'H1/10000  7; ');
     end;
