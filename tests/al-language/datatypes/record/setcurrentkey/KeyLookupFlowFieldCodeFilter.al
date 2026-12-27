@@ -12,6 +12,7 @@
 //   the value order. As Code text 10 comes before 9 and G10 before G2.
 //   Record methods on the looping record (SetCurrentKey_CodeLookup_RecordMethods_*), al-runner issue 6924: the OnValidate of a standard table calls FieldCaption and TestField
 //   on such a record. The corpus CI measured these six tests on 27.5, 28.5 and 29.0 too (same values).
+//   The captions of the line table and of three of its fields differ from the names, so a caption that BC answers is not mistaken for a name.
 // Existing pins: KeyLookupFlowFieldFirst.al has a filter on a Boolean lookup in the key; KeyLookupFlowFieldMixed.al has Integer and DateTime lookups with filters on other fields.
 // Not measured: a loop that changes the looked up value of a row (it then moves or leaves the filter), a temporary record, a lookup of a Code field in a table extension.
 // BC versions: measured by the corpus CI on 27.5, 28.5 and 29.0 (same values on all three)
@@ -33,6 +34,7 @@ table 71582 "REC CKF Source"
 
 table 71583 "REC CKF Line"
 {
+    Caption = 'CKF Line Cap';
     DataClassification = SystemMetadata;
 
     fields
@@ -41,10 +43,12 @@ table 71583 "REC CKF Line"
         field(2; "Source Type"; Option) { OptionMembers = Quote,"Order"; }
         field(3; "Source No."; Code[20]) { }
         field(4; "Source Line No."; Integer) { }
-        field(5; Seq; Integer) { }
+        field(5; Seq; Integer) { Caption = 'Sequence Cap'; }
         field(6; Written; Integer) { }
         field(7; Qty; Integer)
         {
+            Caption = 'Quantity Cap';
+
             trigger OnValidate()
             begin
                 Note := FieldCaption(Qty) + '/' + Rec.FieldCaption("Group Code") + '/' + TableCaption();
@@ -56,6 +60,7 @@ table 71583 "REC CKF Line"
         field(8; Note; Text[100]) { }
         field(10; "Group Code"; Code[20])
         {
+            Caption = 'Group Cap';
             FieldClass = FlowField;
             CalcFormula = lookup("REC CKF Source"."Group Code" where("Doc. Type" = field("Source Type"), "Doc. No." = field("Source No."), "Line No." = field("Source Line No.")));
             Editable = false;
@@ -755,7 +760,7 @@ codeunit 71584 "REC CKF Tests"
         Observer.Observe('read', Read);
         Observer.Observe('names', Names);
         Observer.Expect('read', '1:G2 3:G2 7:G2 ');
-        Observer.Expect('names', 'Seq|Seq|5|Group Code|Group Code|10|REC CKF Line|REC CKF Line');
+        Observer.Expect('names', 'Sequence Cap|Seq|5|Group Cap|Group Code|10|CKF Line Cap|REC CKF Line');
         Observer.Verify();
     end;
 
@@ -780,12 +785,12 @@ codeunit 71584 "REC CKF Tests"
         L.SetRange("Group Code", '');
         L.FindFirst();
         Observer.Observe('lookup without a value', TestFieldAnswer(L, 3));
-        Observer.Expect('stored field without a value', 'Written must have a value in REC CKF Line: Id=1. It cannot be zero or empty.');
-        Observer.Expect('stored field, other value', 'Seq must be equal to ''99''  in REC CKF Line: Id=1. Current value is ''5''.');
+        Observer.Expect('stored field without a value', 'Written must have a value in CKF Line Cap: Id=1. It cannot be zero or empty.');
+        Observer.Expect('stored field, other value', 'Sequence Cap must be equal to ''99''  in CKF Line Cap: Id=1. Current value is ''5''.');
         Observer.Expect('lookup with a value', 'passes');
-        Observer.Expect('lookup, other value', 'Group Code must be equal to ''10''  in REC CKF Line: Id=1. Current value is ''G2''.');
+        Observer.Expect('lookup, other value', 'Group Cap must be equal to ''10''  in CKF Line Cap: Id=1. Current value is ''G2''.');
         Observer.Expect('read', '1:G2 3:G2 7:G2 ');
-        Observer.Expect('lookup without a value', 'Group Code must have a value in REC CKF Line: Id=4. It cannot be zero or empty.');
+        Observer.Expect('lookup without a value', 'Group Cap must have a value in CKF Line Cap: Id=4. It cannot be zero or empty.');
         Observer.Verify();
     end;
 
@@ -810,7 +815,7 @@ codeunit 71584 "REC CKF Tests"
         Observer.Observe('again', RowText(L));
         Observer.Observe('table', AllRows());
         Observer.Expect('read', '1:G2 3:G2 7:G2 ');
-        Observer.Expect('note', 'Qty/Group Code/REC CKF Line');
+        Observer.Expect('note', 'Quantity Cap/Group Cap/CKF Line Cap');
         Observer.Expect('again', '1:G2');
         Observer.Expect('table', '1:G2/4 2:10/0 3:G2/4 4:/0 5:G10/0 6:9/0 7:G2/4 8:/0 9:G10/0 10:10/0 ');
         Observer.Verify();
@@ -855,7 +860,7 @@ codeunit 71584 "REC CKF Tests"
         L.Get(3);
         Observer.Observe('Find >', Format(L.Find('>'), 0, 9) + ' ' + RowText(L));
         Observer.Observe('Find <', Format(L.Find('<'), 0, 9) + ' ' + RowText(L));
-        L.SetPosition('Id=CONST(3)');
+        L.SetPosition('Id=CONST(1)'); // another row than the one Find('<') left
         Observer.Observe('SetPosition and Find =', Format(L.Find('='), 0, 9) + ' ' + IdsFrom(L));
         Observer.Expect('Get inside the filter', 'true 3:G2 7:G2 ');
         Observer.Expect('Get outside the filter', 'true 5:G10 1:G2 3:G2 7:G2 ');
@@ -864,7 +869,7 @@ codeunit 71584 "REC CKF Tests"
         Observer.Expect('Find => from a row before the filter', 'true 1:G2');
         Observer.Expect('Find >', 'true 7:G2');
         Observer.Expect('Find <', 'true 3:G2');
-        Observer.Expect('SetPosition and Find =', 'true 3:G2 7:G2 ');
+        Observer.Expect('SetPosition and Find =', 'true 1:G2 3:G2 7:G2 ');
         Observer.Verify();
     end;
 
