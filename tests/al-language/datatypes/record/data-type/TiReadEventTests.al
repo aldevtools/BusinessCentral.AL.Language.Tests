@@ -500,6 +500,62 @@ codeunit 73604 "LT TI Read Events"
         ExpectReads(Observer);
     end;
 
+    // The first company that is not the current one.
+    local procedure OtherCompany(): Text[30]
+    var
+        Company: Record Company;
+    begin
+        Company.SetFilter(Name, '<>%1', CompanyName());
+        Company.FindFirst();
+        exit(Company.Name);
+    end;
+
+    // One row (Code B) or none in the other company; empties the log and the counters.
+    local procedure OtherSetup(OneRow: Boolean; Other: Text[30])
+    var
+        Row: Record "LT TI Read Row";
+    begin
+        RefSetup(false);
+        Row.ChangeCompany(Other);
+        Row.DeleteAll();
+        if OneRow then begin
+            Row.Init();
+            Row.Code := 'B';
+            Row.Description := 'Beta';
+            Row.Amount := 2;
+            Row.Insert();
+        end;
+        Take();
+    end;
+
+    local procedure RunOpenOtherCompany(OneRow: Boolean; var Observer: Codeunit "Probe Observer")
+    var
+        RecRef: RecordRef;
+        Other: Text[30];
+    begin
+        Other := OtherCompany();
+        OtherSetup(OneRow, Other);
+        RecRef.Open(Database::"LT TI Read Row", false, Other);
+        Mark('Open other company');
+        ReadCalls(RecRef);
+        ExpectReads(Observer);
+    end;
+
+    local procedure RunChangeToOtherCompany(OneRow: Boolean; var Observer: Codeunit "Probe Observer")
+    var
+        RecRef: RecordRef;
+        Other: Text[30];
+    begin
+        Other := OtherCompany();
+        OtherSetup(OneRow, Other);
+        RecRef.Open(Database::"LT TI Read Row");
+        Mark('Open');
+        Keep(Format(RecRef.ChangeCompany(Other)));
+        Mark('ChangeCompany other');
+        ReadCalls(RecRef);
+        ExpectReads(Observer);
+    end;
+
     local procedure RunGetTable(OneRow: Boolean; var Observer: Codeunit "Probe Observer")
     var
         Row: Record "LT TI Read Row";
@@ -628,6 +684,54 @@ codeunit 73604 "LT TI Read Events"
         Observer.Expect('raised', '<>');
         Observer.Expect('calls', '57');
         Observer.Expect('results', 'Yes Yes 0 No No No No No No No 0 0 No No No Yes Code: A..C 0 73600 No No 73600LT TI Read RowNo ');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure RecordRefOpenOtherCompany_OneRow_ReadsRaiseNoTableEvent()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        RunOpenOtherCompany(true, Observer);
+        Observer.Expect('raised', '<>');
+        Observer.Expect('calls', '56');
+        Observer.Ignore('results');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure RecordRefOpenOtherCompany_NoRow_ReadsRaiseNoTableEvent()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        RunOpenOtherCompany(false, Observer);
+        Observer.Expect('raised', '<>');
+        Observer.Expect('calls', '56');
+        Observer.Ignore('results');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure RecordRefChangeToOtherCompany_OneRow_ReadsRaiseNoTableEvent()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        RunChangeToOtherCompany(true, Observer);
+        Observer.Expect('raised', '<>');
+        Observer.Expect('calls', '57');
+        Observer.Ignore('results');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure RecordRefChangeToOtherCompany_NoRow_ReadsRaiseNoTableEvent()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        RunChangeToOtherCompany(false, Observer);
+        Observer.Expect('raised', '<>');
+        Observer.Expect('calls', '57');
+        Observer.Ignore('results');
         Observer.Verify();
     end;
 
