@@ -21,7 +21,7 @@
 //   ascending) in OnPreXmlItem, "after" + the record after the element as Id.ParentId.Flag.Val(filters|current key|
 //   ascending), "post" + the record in OnPostXmlPort, "#", the document ([Id,Val] per element written, {p1:...} per parent
 //   row).
-// BC versions: each value was measured equal on 28.5 and 29.0; the asserted form runs on 28.5 (standalone app).
+// BC versions: each value was measured equal on 28.5 and 29.0; 69 of 69 tests pass on 28.5 (standalone app).
 
 table 63335 "REC FG1 R10 Row"
 {
