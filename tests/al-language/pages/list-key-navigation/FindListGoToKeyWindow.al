@@ -8,7 +8,7 @@
 //   subform, al-runner issues 7377 and 7398). Cells: a plain list of 60 rows walked with Next() to the end, GoToRecord onto row 45 then
 //   Previous(); the find list of 60 rows opened on its own, GoToRecord onto row 50, and onto row 5 then row 50; the find list as a part
 //   standing on its second row, an action that inserts a row after it, GoToRecord onto the inserted row and onto the first row.
-//   Pinned nearby: pages/long-list-open/LastOnLongList.al (Last() on long lists), Y7344ListFirstWindow.al, pages/extensions/
+//   Pinned nearby: datatypes/testpage/last/LastOnLongList.al (Last() on long lists), Y7344ListFirstWindow.al, pages/extensions/
 //   PCCurrRecordReads.al (a find list of 3 rows). Not pinned: the cells above.
 // Observed: the result of each move, the row shown after it and the log (F:<which> OnFindRecord, R:<n> OnAfterGetRecord,
 //   C:<n> OnAfterGetCurrRecord); for the plain list the number of steps and the last row. The two GoToRecord(row 50) tests pin the first

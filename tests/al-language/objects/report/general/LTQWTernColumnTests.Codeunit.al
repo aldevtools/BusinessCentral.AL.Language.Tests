@@ -35,7 +35,7 @@ report 87501 "LT QW Tern EmptyOrLbl"
 // run of the report fails in the service tier's C# compile with an uncatchable exception (corpus CI run 39748741686, BC 29.0):
 // "C# compilation has failed for the application object Report_87510 ... error CS0029: Cannot implicitly convert type 'string' to
 // 'Microsoft.Dynamics.Nav.Runtime.NavValue'". `Row.Flag ? '' : LblA` (report 87501) and the same ternary in code
-// (QW_Ternary_LabelBranches in tests/al-language/types/TestTernaryContracts.al) work. Queued for a Windows check; compiled only with
+// (QW_Ternary_LabelBranches in tests/al-language/language/types/TestTernaryContracts.al) work. Queued for a Windows check; compiled only with
 // LTQW_LABEL_EMPTY_COLUMN_PROBE.
 
 report 87510 "LT QW Tern LblOrEmpty"

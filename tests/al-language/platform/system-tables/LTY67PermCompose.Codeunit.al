@@ -5,7 +5,7 @@
 //   includes another tenant set (Tenant Permission Set Rel., Type Include), a set that EXCLUDES another tenant set (Type Exclude), a set whose
 //   own Tenant Permission has Type Exclude, two included sets that overlap, an included set that is included twice (diamond), and the Scope
 //   and App ID columns of the rows. Each test uses its own role ids and reads only after all inserts (a grant inserted after a set's first
-//   read is not seen by the next read: permissions/TestMetadataExpandedPermission.al:196-207). Metadata sets with an excluded set are pinned by
+//   read is not seen by the next read: objects/permissionset/general/TestMetadataExpandedPermission.al:196-207). Metadata sets with an excluded set are pinned by
 //   codeunit/lt-x-object-props/XObjectProps.al PermissionSet_ExcludedPermissionSets_RemovedFromEffectiveSet; Security Filter by
 //   permissions/lt-y48-security-filter/Y48ExpandedSecurityFilter.al.
 // BC versions: 27, 28, 29

@@ -14,8 +14,8 @@
 //   - the same strings without the XML declaration (the error text and code).
 //   Observed in OnPreReport (SaveAs, Execute) or in the request page handler (RunRequestPage): the two options, or the error.
 // Already pinned elsewhere, not repeated: the bare root under SaveAs as Word and Excel (layouts-saveas/AMRdlcOutput.al:153,
-//   AMReportOutputTests.al:24), Execute with a bare root (extensions/Y64XappRunOrder.al:156, triggers only), self-closing Fields under a
-//   named root (runtime/Y68SelfClosingParams.al), an unknown Field under Execute with a named root (WdReportExecuteParams.al).
+//   AMReportOutputTests.al:24), Execute with a bare root (datatypes/testrequestpage/data-type/Y64XappRunOrder.al:156, triggers only), self-closing Fields under a
+//   named root (datatypes/report/execute/Y68SelfClosingParams.al), an unknown Field under Execute with a named root (WdReportExecuteParams.al).
 // Values: what BC produced in corpus CI runs 42852007063, 42852095520, 42852195813 (BC 27.5, 28.5, 29.0; the same on all three).
 // BC versions: 27.5, 28.5, 29.0 (measured by the corpus CI)
 
