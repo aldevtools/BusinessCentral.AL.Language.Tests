@@ -1,7 +1,7 @@
 // Probe: Clear of a CRM record that was never used, without a table connection. The shape was reported in AL Runner issue 12208.
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/system/system-clear-joker-method
 // Scope: in-scope
-// Fixtures used: Probe Observer (69160); shared table "ALT CRM Entity" (60291); own codeunits 59337 (holds a global record) and 59338
+// Fixtures used: Probe Observer (69160); shared table "ALT CRM Entity" (60291); own codeunits 59337 (holds a global record) and 59339
 // Each cell runs its statement with fresh local variables in four states of the CRM table connection: N none registered, R the test
 //   connection '@@test@@' registered but not the default, U registered as default and unregistered again, C registered and default.
 //   The reading per state is "ran", or the statement that raised: "<step>:noconn" for the connection error (code Argument).
@@ -30,7 +30,7 @@ codeunit 59337 "REC CrmClear Holder"
     end;
 }
 
-codeunit 59338 "REC CrmClear Unused Tests"
+codeunit 59339 "REC CrmClear Unused Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;
