@@ -4,12 +4,13 @@
 // BC versions: 27.5+ (values observed on BC 27.5, 28.5 and 29.0, identical on the three)
 // Area: what a list with OnAfterGetRecord reads when a TestPage closes after GoToKey went away and back to the row read last
 // (al-runner 11547).
-// Every cell goes to C and back to A. Between or after that: nothing, an action (logs, fails, writes, assigns, updates the page),
+// Every cell goes to C (to B with two rows) and back to A. Between or after that: nothing, an action (logs, fails, writes, assigns, updates the page),
 // two actions, a write or a value set by the test, a filter, another sort key, a descending order, a field read, a second GoToKey.
-// Result: Close after going back reads no row in the 20 cells without a filter or sort of the test. After a filter, a sort on
+// Result: Close after going back reads no row in the three-row cells without a filter or sort of the test. After a filter, a sort on
 // another key or a descending order it reads the first row of the new view once (after the filter that row is also the current one).
-// Three rows, OpenEdit, a single-field primary key, OnAfterGetRecord without OnAfterGetCurrRecord.
-// The Rows* cells and the UpdateTrue, SaveRecord and Assign* cells are observed by the corpus CI and not asserted yet.
+// OpenEdit, a single-field primary key, OnAfterGetRecord without OnAfterGetCurrRecord.
+// With 2, 4, 19 and 25 rows, and after Update(true), SaveRecord or an assignment followed by one of them or by Update(false),
+// Close reads no row either.
 // Not measured: other row counts, other page types, OpenView, Next, Previous, Last.
 
 codeunit 62859 "TPG LGK Tests"
@@ -852,8 +853,8 @@ codeunit 62859 "TPG LGK Tests"
     end;
 
     [Test]
-    procedure TestPageCloseAfterGoToKey_Rows2()
-    // CLAIM: the rows read at each step: a list of two rows: open, GoToKey('B'), GoToKey('A'), an action that only logs, Close
+    procedure TestPageCloseAfterGoToKey_Rows2_CloseReadsNoRow()
+    // CLAIM: the rows read at each step: a list of two rows: open, GoToKey('B'), GoToKey('A'), an action that only logs, Close; Close reads no row
     var
         Observer: Codeunit "Probe Observer";
         Log: Codeunit "SH Trace";
@@ -871,12 +872,18 @@ codeunit 62859 "TPG LGK Tests"
         Observer.Observe('close', Log.Take());
         Row.Get('A');
         Observer.Observe('stored-a', Row.Name);
-        Observer.Finish();
+        Observer.Expect('open', 'R(A.c);R(B.a);R(A.c);');
+        Observer.Expect('goto-away', 'true');
+        Observer.Expect('goto-a', 'true');
+        Observer.Expect('action', 'R(A.c);E(A.c);R(A.c);R(A.c);R(B.a);R(A.c);');
+        Observer.Expect('close', 'closed;');
+        Observer.Expect('stored-a', 'c');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure TestPageCloseAfterGoToKey_Rows4()
-    // CLAIM: the rows read at each step: a list of four rows: open, GoToKey('C'), GoToKey('A'), an action that only logs, Close
+    procedure TestPageCloseAfterGoToKey_Rows4_CloseReadsNoRow()
+    // CLAIM: the rows read at each step: a list of four rows: open, GoToKey('C'), GoToKey('A'), an action that only logs, Close; Close reads no row
     var
         Observer: Codeunit "Probe Observer";
         Log: Codeunit "SH Trace";
@@ -894,12 +901,18 @@ codeunit 62859 "TPG LGK Tests"
         Observer.Observe('close', Log.Take());
         Row.Get('A');
         Observer.Observe('stored-a', Row.Name);
-        Observer.Finish();
+        Observer.Expect('open', 'R(A.c);R(B.a);R(C.b);R(D104.d);R(A.c);');
+        Observer.Expect('goto-away', 'true');
+        Observer.Expect('goto-a', 'true');
+        Observer.Expect('action', 'R(A.c);E(A.c);R(A.c);R(A.c);R(B.a);R(C.b);R(D104.d);R(A.c);');
+        Observer.Expect('close', 'closed;');
+        Observer.Expect('stored-a', 'c');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure TestPageCloseAfterGoToKey_Rows19()
-    // CLAIM: the rows read at each step: a list of nineteen rows: open, GoToKey('C'), GoToKey('A'), an action that only logs, Close
+    procedure TestPageCloseAfterGoToKey_Rows19_CloseReadsNoRow()
+    // CLAIM: the rows read at each step: a list of nineteen rows: open, GoToKey('C'), GoToKey('A'), an action that only logs, Close; Close reads no row
     var
         Observer: Codeunit "Probe Observer";
         Log: Codeunit "SH Trace";
@@ -917,12 +930,18 @@ codeunit 62859 "TPG LGK Tests"
         Observer.Observe('close', Log.Take());
         Row.Get('A');
         Observer.Observe('stored-a', Row.Name);
-        Observer.Finish();
+        Observer.Expect('open', 'R(A.c);R(B.a);R(C.b);R(D104.d);R(D105.d);R(D106.d);R(D107.d);R(D108.d);R(D109.d);R(D110.d);R(D111.d);R(D112.d);R(D113.d);R(D114.d);R(D115.d);R(D116.d);R(D117.d);R(D118.d);R(D119.d);R(A.c);');
+        Observer.Expect('goto-away', 'true');
+        Observer.Expect('goto-a', 'true');
+        Observer.Expect('action', 'R(A.c);E(A.c);R(A.c);R(A.c);R(B.a);R(C.b);R(D104.d);R(D105.d);R(D106.d);R(D107.d);R(D108.d);R(D109.d);R(D110.d);R(D111.d);R(D112.d);R(D113.d);R(D114.d);R(D115.d);R(D116.d);R(D117.d);R(D118.d);R(D119.d);R(A.c);');
+        Observer.Expect('close', 'closed;');
+        Observer.Expect('stored-a', 'c');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure TestPageCloseAfterGoToKey_Rows25()
-    // CLAIM: the rows read at each step: a list of twenty-five rows: open, GoToKey('C'), GoToKey('A'), an action that only logs, Close
+    procedure TestPageCloseAfterGoToKey_Rows25_CloseReadsNoRow()
+    // CLAIM: the rows read at each step: a list of twenty-five rows: open, GoToKey('C'), GoToKey('A'), an action that only logs, Close; Close reads no row
     var
         Observer: Codeunit "Probe Observer";
         Log: Codeunit "SH Trace";
@@ -940,12 +959,18 @@ codeunit 62859 "TPG LGK Tests"
         Observer.Observe('close', Log.Take());
         Row.Get('A');
         Observer.Observe('stored-a', Row.Name);
-        Observer.Finish();
+        Observer.Expect('open', 'R(A.c);R(B.a);R(C.b);R(D104.d);R(D105.d);R(D106.d);R(D107.d);R(D108.d);R(D109.d);R(D110.d);R(D111.d);R(D112.d);R(D113.d);R(D114.d);R(D115.d);R(D116.d);R(D117.d);R(D118.d);R(D119.d);R(D120.d);R(A.c);');
+        Observer.Expect('goto-away', 'true');
+        Observer.Expect('goto-a', 'true');
+        Observer.Expect('action', 'R(A.c);E(A.c);R(A.c);R(A.c);R(B.a);R(C.b);R(D104.d);R(D105.d);R(D106.d);R(D107.d);R(D108.d);R(D109.d);R(D110.d);R(D111.d);R(D112.d);R(D113.d);R(D114.d);R(D115.d);R(D116.d);R(D117.d);R(D118.d);R(D119.d);R(D120.d);R(A.c);');
+        Observer.Expect('close', 'closed;');
+        Observer.Expect('stored-a', 'c');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure TestPageCloseAfterGoToKey_UpdateTrue()
-    // CLAIM: the rows read at each step: open, GoToKey('C'), GoToKey('A'), an action that runs CurrPage.Update(true), Close
+    procedure TestPageCloseAfterGoToKey_UpdateTrue_CloseReadsNoRow()
+    // CLAIM: the rows read at each step: open, GoToKey('C'), GoToKey('A'), an action that runs CurrPage.Update(true), Close; Close reads no row
     var
         Observer: Codeunit "Probe Observer";
         Log: Codeunit "SH Trace";
@@ -963,12 +988,18 @@ codeunit 62859 "TPG LGK Tests"
         Observer.Observe('close', Log.Take());
         Row.Get('A');
         Observer.Observe('stored-a', Row.Name);
-        Observer.Finish();
+        Observer.Expect('open', 'R(A.c);R(B.a);R(C.b);R(A.c);');
+        Observer.Expect('goto-away', 'true');
+        Observer.Expect('goto-a', 'true');
+        Observer.Expect('action', 'R(A.c);E(A.c);done;R(A.c);R(A.c);R(B.a);R(C.b);R(A.c);');
+        Observer.Expect('close', 'closed;');
+        Observer.Expect('stored-a', 'c');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure TestPageCloseAfterGoToKey_SaveRecord()
-    // CLAIM: the rows read at each step: open, GoToKey('C'), GoToKey('A'), an action that runs CurrPage.SaveRecord, Close
+    procedure TestPageCloseAfterGoToKey_SaveRecord_CloseReadsNoRow()
+    // CLAIM: the rows read at each step: open, GoToKey('C'), GoToKey('A'), an action that runs CurrPage.SaveRecord, Close; Close reads no row
     var
         Observer: Codeunit "Probe Observer";
         Log: Codeunit "SH Trace";
@@ -986,12 +1017,18 @@ codeunit 62859 "TPG LGK Tests"
         Observer.Observe('close', Log.Take());
         Row.Get('A');
         Observer.Observe('stored-a', Row.Name);
-        Observer.Finish();
+        Observer.Expect('open', 'R(A.c);R(B.a);R(C.b);R(A.c);');
+        Observer.Expect('goto-away', 'true');
+        Observer.Expect('goto-a', 'true');
+        Observer.Expect('action', 'R(A.c);E(A.c);done;R(A.c);');
+        Observer.Expect('close', 'closed;');
+        Observer.Expect('stored-a', 'c');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure TestPageCloseAfterGoToKey_AssignUpdateTrue()
-    // CLAIM: the rows read at each step: open, GoToKey('C'), GoToKey('A'), an action that assigns a field and runs CurrPage.Update(true), Close
+    procedure TestPageCloseAfterGoToKey_AssignUpdateTrue_CloseReadsNoRow()
+    // CLAIM: the rows read at each step: open, GoToKey('C'), GoToKey('A'), an action that assigns a field and runs CurrPage.Update(true), Close; Close reads no row
     var
         Observer: Codeunit "Probe Observer";
         Log: Codeunit "SH Trace";
@@ -1009,12 +1046,18 @@ codeunit 62859 "TPG LGK Tests"
         Observer.Observe('close', Log.Take());
         Row.Get('A');
         Observer.Observe('stored-a', Row.Name);
-        Observer.Finish();
+        Observer.Expect('open', 'R(A.c);R(B.a);R(C.b);R(A.c);');
+        Observer.Expect('goto-away', 'true');
+        Observer.Expect('goto-a', 'true');
+        Observer.Expect('action', 'R(A.c);E(A.c);done;R(A.u);R(A.u);R(B.a);R(C.b);R(A.u);');
+        Observer.Expect('close', 'closed;');
+        Observer.Expect('stored-a', 'u');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure TestPageCloseAfterGoToKey_AssignSaveRecord()
-    // CLAIM: the rows read at each step: open, GoToKey('C'), GoToKey('A'), an action that assigns a field and runs CurrPage.SaveRecord, Close
+    procedure TestPageCloseAfterGoToKey_AssignSaveRecord_CloseReadsNoRow()
+    // CLAIM: the rows read at each step: open, GoToKey('C'), GoToKey('A'), an action that assigns a field and runs CurrPage.SaveRecord, Close; Close reads no row
     var
         Observer: Codeunit "Probe Observer";
         Log: Codeunit "SH Trace";
@@ -1032,12 +1075,18 @@ codeunit 62859 "TPG LGK Tests"
         Observer.Observe('close', Log.Take());
         Row.Get('A');
         Observer.Observe('stored-a', Row.Name);
-        Observer.Finish();
+        Observer.Expect('open', 'R(A.c);R(B.a);R(C.b);R(A.c);');
+        Observer.Expect('goto-away', 'true');
+        Observer.Expect('goto-a', 'true');
+        Observer.Expect('action', 'R(A.c);E(A.c);done;R(A.u);');
+        Observer.Expect('close', 'closed;');
+        Observer.Expect('stored-a', 'u');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure TestPageCloseAfterGoToKey_AssignUpdateFalse()
-    // CLAIM: the rows read at each step: open, GoToKey('C'), GoToKey('A'), an action that assigns a field and runs CurrPage.Update(false), Close
+    procedure TestPageCloseAfterGoToKey_AssignUpdateFalse_CloseReadsNoRow()
+    // CLAIM: the rows read at each step: open, GoToKey('C'), GoToKey('A'), an action that assigns a field and runs CurrPage.Update(false), Close; Close reads no row
     var
         Observer: Codeunit "Probe Observer";
         Log: Codeunit "SH Trace";
@@ -1055,6 +1104,12 @@ codeunit 62859 "TPG LGK Tests"
         Observer.Observe('close', Log.Take());
         Row.Get('A');
         Observer.Observe('stored-a', Row.Name);
-        Observer.Finish();
+        Observer.Expect('open', 'R(A.c);R(B.a);R(C.b);R(A.c);');
+        Observer.Expect('goto-away', 'true');
+        Observer.Expect('goto-a', 'true');
+        Observer.Expect('action', 'R(A.c);E(A.c);done;R(A.u);R(A.c);R(B.a);R(C.b);R(A.c);');
+        Observer.Expect('close', 'closed;');
+        Observer.Expect('stored-a', 'c');
+        Observer.Verify();
     end;
 }
