@@ -214,8 +214,19 @@ codeunit 83990 "TBL AWS Tests"
         Observer: Codeunit "Probe Observer";
 
     local procedure Initialize()
+    var
+        TenantWebService: Record "Tenant Web Service";
     begin
         Clear(Observer);
+        // the four rows that the TenantWebService tests insert
+        if TenantWebService.Get(TenantWebService."Object Type"::Page, 'awsTenantCard') then
+            TenantWebService.Delete();
+        if TenantWebService.Get(TenantWebService."Object Type"::Page, 'awsTenantPage') then
+            TenantWebService.Delete();
+        if TenantWebService.Get(TenantWebService."Object Type"::Query, 'awsTenantQuery') then
+            TenantWebService.Delete();
+        if TenantWebService.Get(TenantWebService."Object Type"::Codeunit, 'awsTenantCodeunit') then
+            TenantWebService.Delete();
     end;
 
     local procedure ShortId(ObjectId: Integer): Text
@@ -272,6 +283,14 @@ codeunit 83990 "TBL AWS Tests"
                 Result += Format(ApiWebService."Object Type") + ':' + ShortId(ApiWebService."Object ID") + ':' + ApiWebService."Service Name" + ':' + ApiWebService.Version + ';';
             until ApiWebService.Next() = 0;
         Result += ']';
+    end;
+
+    local procedure RowsOfOneVersionPage(): Text
+    var
+        ApiWebService: Record "Api Web Service";
+    begin
+        ApiWebService.SetRange("Object ID", Page::"TBL AWS One Version");
+        exit(Keys(ApiWebService));
     end;
 
     local procedure EmptyAndCount(var ApiWebService: Record "Api Web Service"): Text
@@ -339,7 +358,7 @@ codeunit 83990 "TBL AWS Tests"
 
     [Test]
     procedure ApiWebService_PublishedIsEmpty_ThreeVersionsPage_AllPublished()
-    // CLAIM: an API page has one row per value of APIVersion, sorted by version and Published is true on every row.
+    // CLAIM: an API page has one row per value of APIVersion and Published is true on every row.
     var
         ApiWebService: Record "Api Web Service";
     begin
@@ -426,9 +445,11 @@ codeunit 83990 "TBL AWS Tests"
         ApiWebService: Record "Api Web Service";
     begin
         Initialize();
+        Observer.Observe('control: rows of the API page', RowsOfOneVersionPage());
         ApiWebService.SetRange("Object Type", ApiWebService."Object Type"::Page);
         ApiWebService.SetRange("Object ID", Page::"TBL AWS Card");
         Observer.Observe('rows', AllRows(ApiWebService));
+        Observer.Expect('control: rows of the API page', '[Page:1:awsOnes:v1.0;]');
         Observer.Expect('rows', '0 rows');
         Observer.Verify();
     end;
@@ -440,12 +461,14 @@ codeunit 83990 "TBL AWS Tests"
         ApiWebService: Record "Api Web Service";
     begin
         Initialize();
+        Observer.Observe('control: rows of the API page', RowsOfOneVersionPage());
         ApiWebService.SetRange("Object Type", ApiWebService."Object Type"::Page);
         ApiWebService.SetRange("Object ID", Page::"TBL AWS Card");
         ApiWebService.SetRange(Published, true);
         Observer.Observe('published', EmptyAndCount(ApiWebService));
         ApiWebService.SetRange(Published, false);
         Observer.Observe('not published', EmptyAndCount(ApiWebService));
+        Observer.Expect('control: rows of the API page', '[Page:1:awsOnes:v1.0;]');
         Observer.Expect('published', 'empty=Yes count=0');
         Observer.Expect('not published', 'empty=Yes count=0');
         Observer.Verify();
@@ -531,7 +554,7 @@ codeunit 83990 "TBL AWS Tests"
 
     [Test]
     procedure ApiWebService_PublishedIsEmpty_TwoVersionsQuery_AllPublished()
-    // CLAIM: an API query has one row per value of APIVersion, sorted by version and Published is true on every row.
+    // CLAIM: an API query has one row per value of APIVersion and Published is true on every row.
     var
         ApiWebService: Record "Api Web Service";
     begin
@@ -554,9 +577,11 @@ codeunit 83990 "TBL AWS Tests"
         ApiWebService: Record "Api Web Service";
     begin
         Initialize();
+        Observer.Observe('control: rows of the API page', RowsOfOneVersionPage());
         ApiWebService.SetRange("Object Type", ApiWebService."Object Type"::Query);
         ApiWebService.SetRange("Object ID", Query::"TBL AWS Query Normal");
         Observer.Observe('rows', AllRows(ApiWebService));
+        Observer.Expect('control: rows of the API page', '[Page:1:awsOnes:v1.0;]');
         Observer.Expect('rows', '0 rows');
         Observer.Verify();
     end;
@@ -568,12 +593,14 @@ codeunit 83990 "TBL AWS Tests"
         ApiWebService: Record "Api Web Service";
     begin
         Initialize();
+        Observer.Observe('control: rows of the API page', RowsOfOneVersionPage());
         ApiWebService.SetRange("Object Type", ApiWebService."Object Type"::Query);
         ApiWebService.SetRange("Object ID", Query::"TBL AWS Query Normal");
         ApiWebService.SetRange(Published, true);
         Observer.Observe('published', EmptyAndCount(ApiWebService));
         ApiWebService.SetRange(Published, false);
         Observer.Observe('not published', EmptyAndCount(ApiWebService));
+        Observer.Expect('control: rows of the API page', '[Page:1:awsOnes:v1.0;]');
         Observer.Expect('published', 'empty=Yes count=0');
         Observer.Expect('not published', 'empty=Yes count=0');
         Observer.Verify();
@@ -586,9 +613,11 @@ codeunit 83990 "TBL AWS Tests"
         ApiWebService: Record "Api Web Service";
     begin
         Initialize();
+        Observer.Observe('control: rows of the API page', RowsOfOneVersionPage());
         ApiWebService.SetRange("Object Type", ApiWebService."Object Type"::Codeunit);
         ApiWebService.SetRange("Object ID", Codeunit::"TBL AWS Tests");
         Observer.Observe('rows', AllRows(ApiWebService));
+        Observer.Expect('control: rows of the API page', '[Page:1:awsOnes:v1.0;]');
         Observer.Expect('rows', '0 rows');
         Observer.Verify();
     end;
@@ -600,12 +629,14 @@ codeunit 83990 "TBL AWS Tests"
         ApiWebService: Record "Api Web Service";
     begin
         Initialize();
+        Observer.Observe('control: rows of the API page', RowsOfOneVersionPage());
         ApiWebService.SetRange("Object Type", ApiWebService."Object Type"::Codeunit);
         ApiWebService.SetRange("Object ID", Codeunit::"TBL AWS Tests");
         ApiWebService.SetRange(Published, true);
         Observer.Observe('published', EmptyAndCount(ApiWebService));
         ApiWebService.SetRange(Published, false);
         Observer.Observe('not published', EmptyAndCount(ApiWebService));
+        Observer.Expect('control: rows of the API page', '[Page:1:awsOnes:v1.0;]');
         Observer.Expect('published', 'empty=Yes count=0');
         Observer.Expect('not published', 'empty=Yes count=0');
         Observer.Verify();
@@ -637,11 +668,13 @@ codeunit 83990 "TBL AWS Tests"
         ApiWebService: Record "Api Web Service";
     begin
         Initialize();
+        Observer.Observe('control: rows of the API page', RowsOfOneVersionPage());
         ApiWebService.SetRange("Object ID", Page::"TBL AWS One Version");
         ApiWebService.SetRange("Object Type", ApiWebService."Object Type"::Query);
         Observer.Observe('query', EmptyAndCount(ApiWebService));
         ApiWebService.SetRange("Object Type", ApiWebService."Object Type"::Codeunit);
         Observer.Observe('codeunit', EmptyAndCount(ApiWebService));
+        Observer.Expect('control: rows of the API page', '[Page:1:awsOnes:v1.0;]');
         Observer.Expect('query', 'empty=Yes count=0');
         Observer.Expect('codeunit', 'empty=Yes count=0');
         Observer.Verify();
@@ -655,6 +688,7 @@ codeunit 83990 "TBL AWS Tests"
     begin
         Initialize();
         ApiWebService.SetRange("Object ID", Page::"TBL AWS One Version", Query::"TBL AWS Query Normal");
+        ApiWebService.SetRange(Publisher, 'awsprobe');
         Observer.Observe('rows', Keys(ApiWebService));
         Observer.Expect('rows', '[Page:1:awsOnes:v1.0;Page:2:awsThrees:beta;Page:2:awsThrees:v1.0;Page:2:awsThrees:v2.0;Page:3:awsBetas:beta;Page:5:awsReadOnlys:v1.0;Query:6:awsQueryOnes:v1.0;Query:7:awsQueryTwos:v1.0;Query:7:awsQueryTwos:v2.0;]');
         Observer.Verify();
@@ -668,6 +702,7 @@ codeunit 83990 "TBL AWS Tests"
     begin
         Initialize();
         ApiWebService.SetRange("Object ID", Page::"TBL AWS One Version", Query::"TBL AWS Query Normal");
+        ApiWebService.SetRange(Publisher, 'awsprobe');
         ApiWebService.Ascending(false);
         Observer.Observe('rows', Keys(ApiWebService));
         Observer.Expect('rows', '[Query:7:awsQueryTwos:v2.0;Query:7:awsQueryTwos:v1.0;Query:6:awsQueryOnes:v1.0;Page:5:awsReadOnlys:v1.0;Page:3:awsBetas:beta;Page:2:awsThrees:v2.0;Page:2:awsThrees:v1.0;Page:2:awsThrees:beta;Page:1:awsOnes:v1.0;]');
@@ -682,6 +717,7 @@ codeunit 83990 "TBL AWS Tests"
     begin
         Initialize();
         ApiWebService.SetRange("Object ID", Page::"TBL AWS One Version", Query::"TBL AWS Query Normal");
+        ApiWebService.SetRange(Publisher, 'awsprobe');
         ApiWebService.SetCurrentKey(Version);
         Observer.Observe('rows', Keys(ApiWebService));
         Observer.Expect('rows', '[Page:2:awsThrees:beta;Page:3:awsBetas:beta;Page:1:awsOnes:v1.0;Page:2:awsThrees:v1.0;Page:5:awsReadOnlys:v1.0;Query:6:awsQueryOnes:v1.0;Query:7:awsQueryTwos:v1.0;Page:2:awsThrees:v2.0;Query:7:awsQueryTwos:v2.0;]');
@@ -696,6 +732,7 @@ codeunit 83990 "TBL AWS Tests"
     begin
         Initialize();
         ApiWebService.SetRange("Object ID", Page::"TBL AWS One Version", Query::"TBL AWS Query Normal");
+        ApiWebService.SetRange(Publisher, 'awsprobe');
         ApiWebService.SetRange("Service Name", 'awsOnes');
         Observer.Observe('awsOnes', Keys(ApiWebService));
         ApiWebService.SetRange("Service Name", 'awsOne');
@@ -716,6 +753,7 @@ codeunit 83990 "TBL AWS Tests"
     begin
         Initialize();
         ApiWebService.SetRange("Object ID", Page::"TBL AWS One Version", Query::"TBL AWS Query Normal");
+        ApiWebService.SetRange(Publisher, 'awsprobe');
         ApiWebService.SetRange(Version, 'v1.0');
         Observer.Observe('v1.0', Keys(ApiWebService));
         ApiWebService.SetRange(Version, 'beta');
@@ -753,6 +791,7 @@ codeunit 83990 "TBL AWS Tests"
     begin
         Initialize();
         ApiWebService.SetRange("Object ID", Page::"TBL AWS One Version", Query::"TBL AWS Query Normal");
+        ApiWebService.SetRange(Publisher, 'awsprobe');
         ApiWebService.SetRange(Group, 'awsGroup');
         Observer.Observe('awsGroup', Keys(ApiWebService));
         ApiWebService.SetRange(Group, 'awsgroup');
@@ -770,6 +809,7 @@ codeunit 83990 "TBL AWS Tests"
     begin
         Initialize();
         ApiWebService.SetRange("Object ID", Page::"TBL AWS One Version", Query::"TBL AWS Query Normal");
+        ApiWebService.SetRange(Publisher, 'awsprobe');
         ApiWebService.SetFilter("Service Name", 'awsT*');
         Observer.Observe('wildcard', Keys(ApiWebService));
         ApiWebService.SetFilter("Service Name", '@AWSTHREE*');
@@ -1000,6 +1040,7 @@ codeunit 83990 "TBL AWS Tests"
         TenantWebService: Record "Tenant Web Service";
     begin
         Initialize();
+        Observer.Observe('control: rows of the API page', RowsOfOneVersionPage());
         ApiWebService.SetRange("Object ID", Page::"TBL AWS Card");
         Observer.Observe('before', Keys(ApiWebService));
         TenantWebService."Object Type" := TenantWebService."Object Type"::Page;
@@ -1008,6 +1049,7 @@ codeunit 83990 "TBL AWS Tests"
         TenantWebService.Published := true;
         TenantWebService.Insert();
         Observer.Observe('after', Keys(ApiWebService));
+        Observer.Expect('control: rows of the API page', '[Page:1:awsOnes:v1.0;]');
         Observer.Expect('before', '[]');
         Observer.Expect('after', '[]');
         Observer.Verify();
@@ -1042,6 +1084,7 @@ codeunit 83990 "TBL AWS Tests"
         TenantWebService: Record "Tenant Web Service";
     begin
         Initialize();
+        Observer.Observe('control: rows of the API page', RowsOfOneVersionPage());
         ApiWebService.SetRange("Object ID", Query::"TBL AWS Query Normal");
         Observer.Observe('before', Keys(ApiWebService));
         TenantWebService."Object Type" := TenantWebService."Object Type"::Query;
@@ -1050,6 +1093,7 @@ codeunit 83990 "TBL AWS Tests"
         TenantWebService.Published := true;
         TenantWebService.Insert();
         Observer.Observe('after', Keys(ApiWebService));
+        Observer.Expect('control: rows of the API page', '[Page:1:awsOnes:v1.0;]');
         Observer.Expect('before', '[]');
         Observer.Expect('after', '[]');
         Observer.Verify();
@@ -1063,6 +1107,7 @@ codeunit 83990 "TBL AWS Tests"
         TenantWebService: Record "Tenant Web Service";
     begin
         Initialize();
+        Observer.Observe('control: rows of the API page', RowsOfOneVersionPage());
         ApiWebService.SetRange("Object ID", Codeunit::"TBL AWS Tests");
         Observer.Observe('before', Keys(ApiWebService));
         TenantWebService."Object Type" := TenantWebService."Object Type"::Codeunit;
@@ -1071,6 +1116,7 @@ codeunit 83990 "TBL AWS Tests"
         TenantWebService.Published := true;
         TenantWebService.Insert();
         Observer.Observe('after', Keys(ApiWebService));
+        Observer.Expect('control: rows of the API page', '[Page:1:awsOnes:v1.0;]');
         Observer.Expect('before', '[]');
         Observer.Expect('after', '[]');
         Observer.Verify();
