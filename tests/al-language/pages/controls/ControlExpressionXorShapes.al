@@ -688,10 +688,24 @@ codeunit 89940 "PGC XorShape Tests"
         if not TryOpenNoArea(P) then
             Observer.ObserveError('open')
         else begin
-            Observer.Observe('open', Format(P.Ctl.Editable()));
+            if not TryReadNoArea(P) then
+                Observer.ObserveError('read');
             P.Close();
         end;
-        Observer.Finish();
+#if BC28PLUS // from BC 28 a field with no ApplicationArea is not on the page, so its expression is not compiled
+        Observer.Expect('read|text', 'The field with ID = n is not found on the page.');
+        Observer.Expect('read|code', 'TestFieldNotFound');
+#else
+        Observer.Expect('open|text', 'Error compiling dynamic control expression: ''p89920p89920VarA xor p89920p89920VarB'' at index ''17''. The error is: End of expression expected..');
+        Observer.Expect('open|code', 'Expression:Parse');
+#endif
+        Observer.Verify();
+    end;
+
+    [TryFunction]
+    local procedure TryReadNoArea(var P: TestPage "PGC XorShape NoArea")
+    begin
+        Observer.Observe('open', Format(P.Ctl.Editable()));
     end;
 
     [TryFunction]
@@ -713,7 +727,9 @@ codeunit 89940 "PGC XorShape Tests"
             Observer.Observe('open', Format(P.Ctl.Editable()));
             P.Close();
         end;
-        Observer.Finish();
+        Observer.Expect('open|text', 'Error compiling dynamic control expression: ''p89921p89921VarA xor p89921p89921VarB'' at index ''17''. The error is: End of expression expected..');
+        Observer.Expect('open|code', 'Expression:Parse');
+        Observer.Verify();
     end;
 
     [TryFunction]
@@ -735,7 +751,9 @@ codeunit 89940 "PGC XorShape Tests"
             Observer.Observe('open', Format(P.Ctl.Editable()));
             P.Close();
         end;
-        Observer.Finish();
+        Observer.Expect('open|text', 'Error compiling dynamic control expression: ''p89922p89922VarA xor p89922p89922VarB'' at index ''17''. The error is: End of expression expected..');
+        Observer.Expect('open|code', 'Expression:Parse');
+        Observer.Verify();
     end;
 
     [TryFunction]
@@ -757,7 +775,9 @@ codeunit 89940 "PGC XorShape Tests"
             Observer.Observe('open', Format(P.Ctl.Editable()));
             P.Close();
         end;
-        Observer.Finish();
+        Observer.Expect('open|text', 'Error compiling dynamic control expression: ''p89923p89923VarA xor p89923p89923VarB'' at index ''17''. The error is: End of expression expected..');
+        Observer.Expect('open|code', 'Expression:Parse');
+        Observer.Verify();
     end;
 
     [TryFunction]
@@ -779,7 +799,9 @@ codeunit 89940 "PGC XorShape Tests"
             Observer.Observe('open', Format(P.Ctl.Editable()));
             P.Close();
         end;
-        Observer.Finish();
+        Observer.Expect('open|text', 'Error compiling dynamic control expression: ''p89924p89924VarA xor p89924p89924VarB'' at index ''17''. The error is: End of expression expected..');
+        Observer.Expect('open|code', 'Expression:Parse');
+        Observer.Verify();
     end;
 
     [TryFunction]
@@ -801,7 +823,9 @@ codeunit 89940 "PGC XorShape Tests"
             Observer.Observe('open', Format(P.Ctl.Editable()));
             P.Close();
         end;
-        Observer.Finish();
+        Observer.Expect('open|text', 'Error compiling dynamic control expression: ''p89925p89925VarA xor p89925p89925VarB'' at index ''17''. The error is: End of expression expected..');
+        Observer.Expect('open|code', 'Expression:Parse');
+        Observer.Verify();
     end;
 
     [TryFunction]
@@ -823,7 +847,9 @@ codeunit 89940 "PGC XorShape Tests"
             Observer.Observe('open', Format(P.Ctl.Editable()));
             P.Close();
         end;
-        Observer.Finish();
+        Observer.Expect('open|text', 'Error compiling dynamic control expression: ''p89926p89926VarA xor p89926p89926VarB'' at index ''17''. The error is: End of expression expected..');
+        Observer.Expect('open|code', 'Expression:Parse');
+        Observer.Verify();
     end;
 
     [TryFunction]
@@ -845,7 +871,9 @@ codeunit 89940 "PGC XorShape Tests"
             Observer.Observe('open', Format(P.Ctl.Editable()));
             P.Close();
         end;
-        Observer.Finish();
+        Observer.Expect('open|text', 'Error compiling dynamic control expression: ''p89927p89927VarA xor p89927p89927VarB'' at index ''17''. The error is: End of expression expected..');
+        Observer.Expect('open|code', 'Expression:Parse');
+        Observer.Verify();
     end;
 
     [TryFunction]
@@ -867,7 +895,9 @@ codeunit 89940 "PGC XorShape Tests"
             Observer.Observe('open', Format(P.Ctl.Editable()));
             P.Close();
         end;
-        Observer.Finish();
+        Observer.Expect('open|text', 'Error compiling dynamic control expression: ''p89928p89928VarA xor p89928p89928VarB'' at index ''17''. The error is: End of expression expected..');
+        Observer.Expect('open|code', 'Expression:Parse');
+        Observer.Verify();
     end;
 
     [TryFunction]
@@ -889,7 +919,9 @@ codeunit 89940 "PGC XorShape Tests"
             Observer.Observe('open', Format(P.Ctl.Editable()));
             P.Close();
         end;
-        Observer.Finish();
+        Observer.Expect('open|text', 'Error compiling dynamic control expression: ''p89929p89929VarA xor p89929p89929VarB'' at index ''17''. The error is: End of expression expected..');
+        Observer.Expect('open|code', 'Expression:Parse');
+        Observer.Verify();
     end;
 
     [TryFunction]
@@ -911,7 +943,9 @@ codeunit 89940 "PGC XorShape Tests"
             Observer.Observe('open', Format(P.Ctl.Editable()));
             P.Close();
         end;
-        Observer.Finish();
+        Observer.Expect('open|text', 'Error compiling dynamic control expression: ''p89930p89930VarA xor true'' at index ''17''. The error is: End of expression expected..');
+        Observer.Expect('open|code', 'Expression:Parse');
+        Observer.Verify();
     end;
 
     [TryFunction]
@@ -933,7 +967,9 @@ codeunit 89940 "PGC XorShape Tests"
             Observer.Observe('open', Format(P.Ctl.Editable()));
             P.Close();
         end;
-        Observer.Finish();
+        Observer.Expect('open|text', 'Error compiling dynamic control expression: ''( p89931p89931VarA xor p89931p89931VarB ) and p89931p89931VarA'' at index ''19''. The error is: Expected the following character: ).');
+        Observer.Expect('open|code', 'Expression:Parse');
+        Observer.Verify();
     end;
 
     [TryFunction]
@@ -955,7 +991,9 @@ codeunit 89940 "PGC XorShape Tests"
             Observer.Observe('open', Format(P.Ctl.Editable()));
             P.Close();
         end;
-        Observer.Finish();
+        Observer.Expect('open|text', 'Error compiling dynamic control expression: ''p89932p89932VarB xor p89932p89932VarA'' at index ''17''. The error is: End of expression expected..');
+        Observer.Expect('open|code', 'Expression:Parse');
+        Observer.Verify();
     end;
 
     [TryFunction]
@@ -977,7 +1015,9 @@ codeunit 89940 "PGC XorShape Tests"
             Observer.Observe('open', Format(P.Ctl.Editable()));
             P.Close();
         end;
-        Observer.Finish();
+        Observer.Expect('open|text', 'Error compiling dynamic control expression: ''p89933p89933VarA xor p89933p89933VarB'' at index ''17''. The error is: End of expression expected..');
+        Observer.Expect('open|code', 'Expression:Parse');
+        Observer.Verify();
     end;
 
     [TryFunction]
@@ -999,7 +1039,9 @@ codeunit 89940 "PGC XorShape Tests"
             Observer.Observe('open', Format(P.Ctl.Editable()));
             P.Close();
         end;
-        Observer.Finish();
+        Observer.Expect('open|text', 'Error compiling dynamic control expression: ''p89934p89934VarA xor p89934p89934VarB'' at index ''17''. The error is: End of expression expected..');
+        Observer.Expect('open|code', 'Expression:Parse');
+        Observer.Verify();
     end;
 
     [TryFunction]
@@ -1021,7 +1063,9 @@ codeunit 89940 "PGC XorShape Tests"
             Observer.Observe('open', Format(P.Ctl.Editable()));
             P.Close();
         end;
-        Observer.Finish();
+        Observer.Expect('open|text', 'Error compiling dynamic control expression: ''p89935p89935VarA xor p89935p89935VarB'' at index ''17''. The error is: End of expression expected..');
+        Observer.Expect('open|code', 'Expression:Parse');
+        Observer.Verify();
     end;
 
     [TryFunction]
@@ -1040,10 +1084,19 @@ codeunit 89940 "PGC XorShape Tests"
         if not TryOpenActionEnabled(P) then
             Observer.ObserveError('open')
         else begin
-            Observer.Observe('open', Format(P.Both.Enabled()));
+            if not TryReadActionEnabled(P) then
+                Observer.ObserveError('read');
             P.Close();
         end;
-        Observer.Finish();
+        Observer.Expect('read|text', 'The action with ID = n is not found on the page.');
+        Observer.Expect('read|code', 'TestActionNotFound');
+        Observer.Verify();
+    end;
+
+    [TryFunction]
+    local procedure TryReadActionEnabled(var P: TestPage "PGC XorShape ActionEnabled")
+    begin
+        Observer.Observe('open', Format(P.Both.Enabled()));
     end;
 
     [TryFunction]
