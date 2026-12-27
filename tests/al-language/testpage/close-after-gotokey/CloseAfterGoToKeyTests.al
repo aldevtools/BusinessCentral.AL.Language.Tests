@@ -4,11 +4,13 @@
 // BC versions: 27.5+ (values observed on BC 27.5, 28.5 and 29.0, identical on the three)
 // Area: what a list with OnAfterGetRecord reads when a TestPage closes after GoToKey went away and back to the row read last
 // (al-runner 11547).
-// Every cell goes to C and back to A. Between or after that: nothing, an action (logs, fails, writes, assigns, updates the page),
+// Every cell goes to C (to B with two rows) and back to A. Between or after that: nothing, an action (logs, fails, writes, assigns, updates the page),
 // two actions, a write or a value set by the test, a filter, another sort key, a descending order, a field read, a second GoToKey.
-// Result: Close after going back reads no row in the 20 cells without a filter or sort of the test. After a filter, a sort on
+// Result: Close after going back reads no row in the three-row cells without a filter or sort of the test. After a filter, a sort on
 // another key or a descending order it reads the first row of the new view once (after the filter that row is also the current one).
-// Three rows, OpenEdit, a single-field primary key, OnAfterGetRecord without OnAfterGetCurrRecord.
+// OpenEdit, a single-field primary key, OnAfterGetRecord without OnAfterGetCurrRecord.
+// With 2, 4, 19 and 25 rows, and after Update(true), SaveRecord or an assignment followed by one of them or by Update(false),
+// Close reads no row either.
 // Not measured: other row counts, other page types, OpenView, Next, Previous, Last.
 
 codeunit 62859 "TPG LGK Tests"
@@ -25,6 +27,24 @@ codeunit 62859 "TPG LGK Tests"
         Insert('A', 'c');
         Insert('B', 'a');
         Insert('C', 'b');
+        Commit();
+        Log.Reset();
+        ClearLastError();
+    end;
+
+    local procedure InitializeRows(Total: Integer)
+    var
+        Row: Record "TPG CAM Row";
+        Log: Codeunit "SH Trace";
+        Index: Integer;
+    begin
+        Row.DeleteAll();
+        Insert('A', 'c');
+        Insert('B', 'a');
+        if Total > 2 then
+            Insert('C', 'b');
+        for Index := 4 to Total do
+            Insert('D' + Format(100 + Index, 0, 9), 'd');
         Commit();
         Log.Reset();
         ClearLastError();
@@ -829,6 +849,267 @@ codeunit 62859 "TPG LGK Tests"
         Observer.Expect('close', 'closed;');
         Observer.Expect('stored-a', 's');
         Observer.Expect('stored-c', 'b');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure TestPageCloseAfterGoToKey_Rows2_CloseReadsNoRow()
+    // CLAIM: the rows read at each step: a list of two rows: open, GoToKey('B'), GoToKey('A'), an action that only logs, Close; Close reads no row
+    var
+        Observer: Codeunit "Probe Observer";
+        Log: Codeunit "SH Trace";
+        Row: Record "TPG CAM Row";
+        List: TestPage "TPG LGK List";
+    begin
+        InitializeRows(2);
+        List.OpenEdit();
+        Observer.Observe('open', Log.Take());
+        Observer.Observe('goto-away', Format(List.GoToKey('B'), 0, 9) + Log.Take());
+        Observer.Observe('goto-a', Format(List.GoToKey('A'), 0, 9) + Log.Take());
+        List.Peek.Invoke();
+        Observer.Observe('action', Log.Take());
+        List.Close();
+        Observer.Observe('close', Log.Take());
+        Row.Get('A');
+        Observer.Observe('stored-a', Row.Name);
+        Observer.Expect('open', 'R(A.c);R(B.a);R(A.c);');
+        Observer.Expect('goto-away', 'true');
+        Observer.Expect('goto-a', 'true');
+        Observer.Expect('action', 'R(A.c);E(A.c);R(A.c);R(A.c);R(B.a);R(A.c);');
+        Observer.Expect('close', 'closed;');
+        Observer.Expect('stored-a', 'c');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure TestPageCloseAfterGoToKey_Rows4_CloseReadsNoRow()
+    // CLAIM: the rows read at each step: a list of four rows: open, GoToKey('C'), GoToKey('A'), an action that only logs, Close; Close reads no row
+    var
+        Observer: Codeunit "Probe Observer";
+        Log: Codeunit "SH Trace";
+        Row: Record "TPG CAM Row";
+        List: TestPage "TPG LGK List";
+    begin
+        InitializeRows(4);
+        List.OpenEdit();
+        Observer.Observe('open', Log.Take());
+        Observer.Observe('goto-away', Format(List.GoToKey('C'), 0, 9) + Log.Take());
+        Observer.Observe('goto-a', Format(List.GoToKey('A'), 0, 9) + Log.Take());
+        List.Peek.Invoke();
+        Observer.Observe('action', Log.Take());
+        List.Close();
+        Observer.Observe('close', Log.Take());
+        Row.Get('A');
+        Observer.Observe('stored-a', Row.Name);
+        Observer.Expect('open', 'R(A.c);R(B.a);R(C.b);R(D104.d);R(A.c);');
+        Observer.Expect('goto-away', 'true');
+        Observer.Expect('goto-a', 'true');
+        Observer.Expect('action', 'R(A.c);E(A.c);R(A.c);R(A.c);R(B.a);R(C.b);R(D104.d);R(A.c);');
+        Observer.Expect('close', 'closed;');
+        Observer.Expect('stored-a', 'c');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure TestPageCloseAfterGoToKey_Rows19_CloseReadsNoRow()
+    // CLAIM: the rows read at each step: a list of nineteen rows: open, GoToKey('C'), GoToKey('A'), an action that only logs, Close; Close reads no row
+    var
+        Observer: Codeunit "Probe Observer";
+        Log: Codeunit "SH Trace";
+        Row: Record "TPG CAM Row";
+        List: TestPage "TPG LGK List";
+    begin
+        InitializeRows(19);
+        List.OpenEdit();
+        Observer.Observe('open', Log.Take());
+        Observer.Observe('goto-away', Format(List.GoToKey('C'), 0, 9) + Log.Take());
+        Observer.Observe('goto-a', Format(List.GoToKey('A'), 0, 9) + Log.Take());
+        List.Peek.Invoke();
+        Observer.Observe('action', Log.Take());
+        List.Close();
+        Observer.Observe('close', Log.Take());
+        Row.Get('A');
+        Observer.Observe('stored-a', Row.Name);
+        Observer.Expect('open', 'R(A.c);R(B.a);R(C.b);R(D104.d);R(D105.d);R(D106.d);R(D107.d);R(D108.d);R(D109.d);R(D110.d);R(D111.d);R(D112.d);R(D113.d);R(D114.d);R(D115.d);R(D116.d);R(D117.d);R(D118.d);R(D119.d);R(A.c);');
+        Observer.Expect('goto-away', 'true');
+        Observer.Expect('goto-a', 'true');
+        Observer.Expect('action', 'R(A.c);E(A.c);R(A.c);R(A.c);R(B.a);R(C.b);R(D104.d);R(D105.d);R(D106.d);R(D107.d);R(D108.d);R(D109.d);R(D110.d);R(D111.d);R(D112.d);R(D113.d);R(D114.d);R(D115.d);R(D116.d);R(D117.d);R(D118.d);R(D119.d);R(A.c);');
+        Observer.Expect('close', 'closed;');
+        Observer.Expect('stored-a', 'c');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure TestPageCloseAfterGoToKey_Rows25_CloseReadsNoRow()
+    // CLAIM: the rows read at each step: a list of twenty-five rows: open, GoToKey('C'), GoToKey('A'), an action that only logs, Close; Close reads no row
+    var
+        Observer: Codeunit "Probe Observer";
+        Log: Codeunit "SH Trace";
+        Row: Record "TPG CAM Row";
+        List: TestPage "TPG LGK List";
+    begin
+        InitializeRows(25);
+        List.OpenEdit();
+        Observer.Observe('open', Log.Take());
+        Observer.Observe('goto-away', Format(List.GoToKey('C'), 0, 9) + Log.Take());
+        Observer.Observe('goto-a', Format(List.GoToKey('A'), 0, 9) + Log.Take());
+        List.Peek.Invoke();
+        Observer.Observe('action', Log.Take());
+        List.Close();
+        Observer.Observe('close', Log.Take());
+        Row.Get('A');
+        Observer.Observe('stored-a', Row.Name);
+        Observer.Expect('open', 'R(A.c);R(B.a);R(C.b);R(D104.d);R(D105.d);R(D106.d);R(D107.d);R(D108.d);R(D109.d);R(D110.d);R(D111.d);R(D112.d);R(D113.d);R(D114.d);R(D115.d);R(D116.d);R(D117.d);R(D118.d);R(D119.d);R(D120.d);R(A.c);');
+        Observer.Expect('goto-away', 'true');
+        Observer.Expect('goto-a', 'true');
+        Observer.Expect('action', 'R(A.c);E(A.c);R(A.c);R(A.c);R(B.a);R(C.b);R(D104.d);R(D105.d);R(D106.d);R(D107.d);R(D108.d);R(D109.d);R(D110.d);R(D111.d);R(D112.d);R(D113.d);R(D114.d);R(D115.d);R(D116.d);R(D117.d);R(D118.d);R(D119.d);R(D120.d);R(A.c);');
+        Observer.Expect('close', 'closed;');
+        Observer.Expect('stored-a', 'c');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure TestPageCloseAfterGoToKey_UpdateTrue_CloseReadsNoRow()
+    // CLAIM: the rows read at each step: open, GoToKey('C'), GoToKey('A'), an action that runs CurrPage.Update(true), Close; Close reads no row
+    var
+        Observer: Codeunit "Probe Observer";
+        Log: Codeunit "SH Trace";
+        Row: Record "TPG CAM Row";
+        List: TestPage "TPG LGK List";
+    begin
+        Initialize();
+        List.OpenEdit();
+        Observer.Observe('open', Log.Take());
+        Observer.Observe('goto-away', Format(List.GoToKey('C'), 0, 9) + Log.Take());
+        Observer.Observe('goto-a', Format(List.GoToKey('A'), 0, 9) + Log.Take());
+        List.UpdateTrue.Invoke();
+        Observer.Observe('action', Log.Take());
+        List.Close();
+        Observer.Observe('close', Log.Take());
+        Row.Get('A');
+        Observer.Observe('stored-a', Row.Name);
+        Observer.Expect('open', 'R(A.c);R(B.a);R(C.b);R(A.c);');
+        Observer.Expect('goto-away', 'true');
+        Observer.Expect('goto-a', 'true');
+        Observer.Expect('action', 'R(A.c);E(A.c);done;R(A.c);R(A.c);R(B.a);R(C.b);R(A.c);');
+        Observer.Expect('close', 'closed;');
+        Observer.Expect('stored-a', 'c');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure TestPageCloseAfterGoToKey_SaveRecord_CloseReadsNoRow()
+    // CLAIM: the rows read at each step: open, GoToKey('C'), GoToKey('A'), an action that runs CurrPage.SaveRecord, Close; Close reads no row
+    var
+        Observer: Codeunit "Probe Observer";
+        Log: Codeunit "SH Trace";
+        Row: Record "TPG CAM Row";
+        List: TestPage "TPG LGK List";
+    begin
+        Initialize();
+        List.OpenEdit();
+        Observer.Observe('open', Log.Take());
+        Observer.Observe('goto-away', Format(List.GoToKey('C'), 0, 9) + Log.Take());
+        Observer.Observe('goto-a', Format(List.GoToKey('A'), 0, 9) + Log.Take());
+        List.SaveRecord.Invoke();
+        Observer.Observe('action', Log.Take());
+        List.Close();
+        Observer.Observe('close', Log.Take());
+        Row.Get('A');
+        Observer.Observe('stored-a', Row.Name);
+        Observer.Expect('open', 'R(A.c);R(B.a);R(C.b);R(A.c);');
+        Observer.Expect('goto-away', 'true');
+        Observer.Expect('goto-a', 'true');
+        Observer.Expect('action', 'R(A.c);E(A.c);done;R(A.c);');
+        Observer.Expect('close', 'closed;');
+        Observer.Expect('stored-a', 'c');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure TestPageCloseAfterGoToKey_AssignUpdateTrue_CloseReadsNoRow()
+    // CLAIM: the rows read at each step: open, GoToKey('C'), GoToKey('A'), an action that assigns a field and runs CurrPage.Update(true), Close; Close reads no row
+    var
+        Observer: Codeunit "Probe Observer";
+        Log: Codeunit "SH Trace";
+        Row: Record "TPG CAM Row";
+        List: TestPage "TPG LGK List";
+    begin
+        Initialize();
+        List.OpenEdit();
+        Observer.Observe('open', Log.Take());
+        Observer.Observe('goto-away', Format(List.GoToKey('C'), 0, 9) + Log.Take());
+        Observer.Observe('goto-a', Format(List.GoToKey('A'), 0, 9) + Log.Take());
+        List.AssignUpdateTrue.Invoke();
+        Observer.Observe('action', Log.Take());
+        List.Close();
+        Observer.Observe('close', Log.Take());
+        Row.Get('A');
+        Observer.Observe('stored-a', Row.Name);
+        Observer.Expect('open', 'R(A.c);R(B.a);R(C.b);R(A.c);');
+        Observer.Expect('goto-away', 'true');
+        Observer.Expect('goto-a', 'true');
+        Observer.Expect('action', 'R(A.c);E(A.c);done;R(A.u);R(A.u);R(B.a);R(C.b);R(A.u);');
+        Observer.Expect('close', 'closed;');
+        Observer.Expect('stored-a', 'u');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure TestPageCloseAfterGoToKey_AssignSaveRecord_CloseReadsNoRow()
+    // CLAIM: the rows read at each step: open, GoToKey('C'), GoToKey('A'), an action that assigns a field and runs CurrPage.SaveRecord, Close; Close reads no row
+    var
+        Observer: Codeunit "Probe Observer";
+        Log: Codeunit "SH Trace";
+        Row: Record "TPG CAM Row";
+        List: TestPage "TPG LGK List";
+    begin
+        Initialize();
+        List.OpenEdit();
+        Observer.Observe('open', Log.Take());
+        Observer.Observe('goto-away', Format(List.GoToKey('C'), 0, 9) + Log.Take());
+        Observer.Observe('goto-a', Format(List.GoToKey('A'), 0, 9) + Log.Take());
+        List.AssignSaveRecord.Invoke();
+        Observer.Observe('action', Log.Take());
+        List.Close();
+        Observer.Observe('close', Log.Take());
+        Row.Get('A');
+        Observer.Observe('stored-a', Row.Name);
+        Observer.Expect('open', 'R(A.c);R(B.a);R(C.b);R(A.c);');
+        Observer.Expect('goto-away', 'true');
+        Observer.Expect('goto-a', 'true');
+        Observer.Expect('action', 'R(A.c);E(A.c);done;R(A.u);');
+        Observer.Expect('close', 'closed;');
+        Observer.Expect('stored-a', 'u');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure TestPageCloseAfterGoToKey_AssignUpdateFalse_CloseReadsNoRow()
+    // CLAIM: the rows read at each step: open, GoToKey('C'), GoToKey('A'), an action that assigns a field and runs CurrPage.Update(false), Close; Close reads no row
+    var
+        Observer: Codeunit "Probe Observer";
+        Log: Codeunit "SH Trace";
+        Row: Record "TPG CAM Row";
+        List: TestPage "TPG LGK List";
+    begin
+        Initialize();
+        List.OpenEdit();
+        Observer.Observe('open', Log.Take());
+        Observer.Observe('goto-away', Format(List.GoToKey('C'), 0, 9) + Log.Take());
+        Observer.Observe('goto-a', Format(List.GoToKey('A'), 0, 9) + Log.Take());
+        List.AssignUpdateFalse.Invoke();
+        Observer.Observe('action', Log.Take());
+        List.Close();
+        Observer.Observe('close', Log.Take());
+        Row.Get('A');
+        Observer.Observe('stored-a', Row.Name);
+        Observer.Expect('open', 'R(A.c);R(B.a);R(C.b);R(A.c);');
+        Observer.Expect('goto-away', 'true');
+        Observer.Expect('goto-a', 'true');
+        Observer.Expect('action', 'R(A.c);E(A.c);done;R(A.u);R(A.c);R(B.a);R(C.b);R(A.c);');
+        Observer.Expect('close', 'closed;');
+        Observer.Expect('stored-a', 'c');
         Observer.Verify();
     end;
 }
