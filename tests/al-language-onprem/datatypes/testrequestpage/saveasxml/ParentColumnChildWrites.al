@@ -538,7 +538,7 @@ codeunit 98578 "LT PCV Tests"
         Line: Text;
     begin
         SaveFile.Open(DataFile, TextEncoding::UTF8);
-        SaveFile.CreateInStream(InStr, TextEncoding::UTF8);
+        SaveFile.CreateInStream(InStr);
         while not InStr.EOS() do begin
             InStr.ReadText(Line);
             Result += Line.Trim();

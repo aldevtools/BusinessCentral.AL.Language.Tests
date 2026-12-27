@@ -1,7 +1,7 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/page/page-update-method
 // Scope: in-scope. A TestPage host whose field's validation writes the rows of the table its linked ListPart shows and then calls a
 //   procedure of the part that runs the part's CurrPage.Update: what the part shows at the next read, and which row triggers run.
-// Fixtures used: Probe Observer (codeunit 69160); own objects 83164 to 83171 (LT HVU *)
+// Fixtures used: Probe Observer (codeunit 69160); own objects 83164 to 83172 (LT HVU *)
 // Probe: al-runner, Microsoft's Transfer Order tests of codeunit 137038. Pinned nearby: the same write with no CurrPage.Update
 //   (HostValidateWritesPartRows.al); a host control's validation that writes the part's rows and runs the part's Update on a
 //   ListPlus host (pages/parts/PartReadsAgainHostValidateCells.al, H5_*_mU and H5_*_aU of corpus pull request 2705).
@@ -340,7 +340,7 @@ page 83170 "LT HVU Doc SubPart"
         Log: Codeunit "LT HVU Log";
 }
 
-codeunit 83171 "LT HVU Tests"
+codeunit 83172 "LT HVU Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;
