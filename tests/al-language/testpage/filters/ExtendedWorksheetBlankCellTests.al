@@ -9,7 +9,7 @@
 //   N = Next. One log entry: Entry No., Group No., FInt, FCode, FOpt, FBool (T or F), first letter of Other.
 //   A test name is <place>_<table>_<source>[_<filter by code>_<filter group>]; the fixtures file explains the letters.
 //   The tests of filter group 1, the global group, run last.
-// Results on BC 28.5 (standalone app).
+// Results on BC 27.5, 28.5 and 29.0 (standalone app).
 // BC versions: 27 - 29
 
 namespace AlLanguage.TestPage;

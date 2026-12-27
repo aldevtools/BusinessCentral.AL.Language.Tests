@@ -12,7 +12,7 @@
 //   set after the host has rows is removed.
 // Second half (H_, HP_, V_ cells): when the host opens with rows (stored in its OnOpenPage), the filter that the part's
 //   OnOpenPage sets stays. So the first half holds only for a host that opens empty. H = OpenEdit, HP = through a Provider,
-//   V = OpenView. These cells were measured on BC 28.5 only.
+//   V = OpenView.
 // Log: moment[trigger:Entry No.,Group No.,FInt,first letter of Note{filters};]. O = OnOpenPage, R = OnAfterGetRecord,
 //   C = OnAfterGetCurrRecord, D = the part's Dump action. Moments: o = open, f = the host action that adds three rows,
 //   2 / 3 = GoToKey(2) / GoToKey(3), t = First, n = Next, d = Dump, a / b / x / y = a part action that sets "Entry No." = 99 /
@@ -20,7 +20,7 @@
 // Test names: F = link by field, C / C2 = link by const(1) / const(2), P = through a Provider, T = temporary part table, X = a
 //   filter set after the open. _G3 = GoToKey(3) before GoToKey(2); _ALL / _ONLY3 / _EMPTY = part rows 1,2,3 / 3 / none
 //   (otherwise rows 1 and 3); _BEFORE / _AFTER = the action runs before / after the host has rows.
-// Results on BC 28.5 and 29.0 (standalone app).
+// Results on BC 27.5, 28.5 and 29.0 (standalone app).
 // BC versions: 27 - 29
 
 namespace AlLanguage.TestPage;
