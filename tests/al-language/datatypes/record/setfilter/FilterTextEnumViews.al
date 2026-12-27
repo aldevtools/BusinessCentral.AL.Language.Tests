@@ -59,7 +59,7 @@ table 96506 "PKF Dup Row"
     }
 }
 
-page 96507 "PKF Page Rows"
+page 96543 "PKF Page Rows"
 {
     PageType = List;
     SourceTable = "PKF Page Row";
