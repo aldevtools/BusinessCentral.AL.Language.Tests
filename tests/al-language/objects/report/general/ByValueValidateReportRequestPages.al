@@ -116,11 +116,14 @@ report 74424 "BVX Source"
         }
 
         trigger OnOpenPage()
-        var
-            Caller: Codeunit "BVS Caller";
         begin
-            if (Way = 3) or (Way = 4) then
-                Caller.Shape(Rec);
+            if (Way = 3) or (Way = 4) then begin
+                Rec.FilterGroup(2);
+                Rec.SetFilter(Id, '>%1', 1);
+                Rec.FilterGroup(0);
+                Rec.SetRange(Status, Rec.Status::Open);
+                Rec.Get(3);
+            end;
             if (Way = 1) or (Way = 3) then
                 ValidateRec();
         end;
@@ -155,14 +158,12 @@ report 74424 "BVX Source"
         Way := NewWay;
     end;
 
-    // Shape has already recorded 'caller before' when Way is 3 or 4.
     local procedure ValidateRec()
     var
         Reader: Codeunit "BVR Reader";
         Caller: Codeunit "BVS Caller";
     begin
-        if (Way <> 3) and (Way <> 4) then
-            Reader.Record('caller before', Rec);
+        Reader.Record('caller before', Rec);
         Rec.Amount := 999;
         Rec.Validate(Code, 'X');
         Caller.Done(Rec);
