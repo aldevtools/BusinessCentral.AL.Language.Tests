@@ -3,21 +3,21 @@
 // Fixtures of ModalCloseRoutes.al. The page shapes copy those of codeunits 75625 and 75626 (ModalCloseEventsFixtures.al): every part
 // and host logs "<label>.q(<close action>)" from OnQueryClosePage and "<label>.c" from OnClosePage. The log is a separate
 // SingleInstance codeunit because a SingleInstance log belongs to one test codeunit.
-table 98171 "LT MXR Row"
+table 95551 "LT MXR Row"
 {
     DataClassification = SystemMetadata;
     fields { field(1; "No."; Code[20]) { } }
     keys { key(PK; "No.") { Clustered = true; } }
 }
 
-table 98172 "LT MXR Hdr"
+table 95552 "LT MXR Hdr"
 {
     DataClassification = SystemMetadata;
     fields { field(1; Id; Code[20]) { } }
     keys { key(PK; Id) { Clustered = true; } }
 }
 
-codeunit 98171 "LT MXR Trace"
+codeunit 95551 "LT MXR Trace"
 {
     SingleInstance = true;
 
@@ -59,7 +59,7 @@ codeunit 98171 "LT MXR Trace"
         Veto: Text;
 }
 
-page 98171 "LT MXR P1"
+page 95551 "LT MXR P1"
 {
     PageType = ListPart;
     SourceTable = "LT MXR Row";
@@ -80,7 +80,7 @@ page 98171 "LT MXR P1"
     end;
 }
 
-page 98172 "LT MXR P2"
+page 95552 "LT MXR P2"
 {
     PageType = ListPart;
     SourceTable = "LT MXR Row";
@@ -101,7 +101,7 @@ page 98172 "LT MXR P2"
     end;
 }
 
-page 98173 "LT MXR P3"
+page 95553 "LT MXR P3"
 {
     PageType = ListPart;
     SourceTable = "LT MXR Row";
@@ -122,7 +122,7 @@ page 98173 "LT MXR P3"
     end;
 }
 
-page 98174 "LT MXR V1"
+page 95554 "LT MXR V1"
 {
     PageType = ListPart;
     SourceTable = "LT MXR Row";
@@ -143,7 +143,7 @@ page 98174 "LT MXR V1"
     end;
 }
 
-page 98175 "LT MXR V2"
+page 95555 "LT MXR V2"
 {
     PageType = ListPart;
     SourceTable = "LT MXR Row";
@@ -165,7 +165,7 @@ page 98175 "LT MXR V2"
 }
 
 // One page object used by two part controls: the log names the row of the instance.
-page 98176 "LT MXR PK"
+page 95556 "LT MXR PK"
 {
     PageType = ListPart;
     SourceTable = "LT MXR Row";
@@ -186,7 +186,7 @@ page 98176 "LT MXR PK"
     end;
 }
 
-codeunit 98172 "LT MXR Subs"
+codeunit 95552 "LT MXR Subs"
 {
     [EventSubscriber(ObjectType::Page, Page::"LT MXR V1", 'OnQueryClosePageEvent', '', false, false)]
     local procedure Q1V(var AllowClose: Boolean)
@@ -221,7 +221,7 @@ codeunit 98172 "LT MXR Subs"
     end;
 }
 
-page 98177 "LT MXR HC"
+page 95557 "LT MXR HC"
 {
     PageType = Card;
     SourceTable = "LT MXR Hdr";
@@ -242,7 +242,7 @@ page 98177 "LT MXR HC"
     end;
 }
 
-page 98178 "LT MXR HD"
+page 95558 "LT MXR HD"
 {
     PageType = Document;
     SourceTable = "LT MXR Hdr";
@@ -263,7 +263,7 @@ page 98178 "LT MXR HD"
     end;
 }
 
-page 98179 "LT MXR HL"
+page 95559 "LT MXR HL"
 {
     PageType = List;
     SourceTable = "LT MXR Hdr";
@@ -284,7 +284,7 @@ page 98179 "LT MXR HL"
     end;
 }
 
-page 98180 "LT MXR HP"
+page 95560 "LT MXR HP"
 {
     PageType = ListPlus;
     SourceTable = "LT MXR Hdr";
@@ -305,7 +305,7 @@ page 98180 "LT MXR HP"
     end;
 }
 
-page 98181 "LT MXR HW"
+page 95561 "LT MXR HW"
 {
     PageType = Worksheet;
     SourceTable = "LT MXR Hdr";
@@ -326,7 +326,7 @@ page 98181 "LT MXR HW"
     end;
 }
 
-page 98182 "LT MXR H3"
+page 95562 "LT MXR H3"
 {
     PageType = Card;
     SourceTable = "LT MXR Hdr";
@@ -348,7 +348,7 @@ page 98182 "LT MXR H3"
 }
 
 // Content part declared first, FactBox part second.
-page 98183 "LT MXR HF"
+page 95563 "LT MXR HF"
 {
     PageType = Card;
     SourceTable = "LT MXR Hdr";
@@ -374,7 +374,7 @@ page 98183 "LT MXR HF"
 }
 
 // FactBox part declared first, content part second.
-page 98184 "LT MXR HG"
+page 95564 "LT MXR HG"
 {
     PageType = Card;
     SourceTable = "LT MXR Hdr";
@@ -399,7 +399,7 @@ page 98184 "LT MXR HG"
     end;
 }
 
-page 98185 "LT MXR HK"
+page 95565 "LT MXR HK"
 {
     PageType = Card;
     SourceTable = "LT MXR Hdr";
@@ -427,7 +427,7 @@ page 98185 "LT MXR HK"
     end;
 }
 
-page 98186 "LT MXR HV"
+page 95566 "LT MXR HV"
 {
     PageType = Card;
     SourceTable = "LT MXR Hdr";
