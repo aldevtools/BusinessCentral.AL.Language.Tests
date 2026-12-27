@@ -50,6 +50,7 @@ table 76005 "LT R4N Line"
     {
         key(PK; Doc, "Line No.") { Clustered = true; }
         key(BySrt; Srt) { }
+        key(ByCust; Cust) { }
     }
 }
 
