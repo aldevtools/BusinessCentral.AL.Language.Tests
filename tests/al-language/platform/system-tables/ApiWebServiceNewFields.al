@@ -500,6 +500,7 @@ codeunit 85352 "TBL AWF Tests"
     begin
         Initialize();
         ApiWebService.SetRange("Object ID", 85338, 85352);
+        ApiWebService.SetRange(Publisher, 'awfprobe');
         ApiWebService.SetRange("AL Namespace", 'AwfProbe.Names');
         Observer.Observe('same', Ids(ApiWebService));
         ApiWebService.SetRange("AL Namespace", 'AWFPROBE.NAMES');
@@ -521,6 +522,7 @@ codeunit 85352 "TBL AWF Tests"
     begin
         Initialize();
         ApiWebService.SetRange("Object ID", 85338, 85352);
+        ApiWebService.SetRange(Publisher, 'awfprobe');
         ApiWebService.SetRange("Insert Allowed", false);
         Observer.Observe('insert false', Ids(ApiWebService));
         ApiWebService.SetRange("Insert Allowed");
