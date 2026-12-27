@@ -37,144 +37,6 @@ codeunit 64304 "TPG LGK Tests"
         Row.Insert();
     end;
 
-    [TryFunction]
-    local procedure TryClose(var List: TestPage "TPG LGK Peek")
-    begin
-        List.Close();
-    end;
-
-    [TryFunction]
-    local procedure TryClose(var List: TestPage "TPG LGK Fail")
-    begin
-        List.Close();
-    end;
-
-    [TryFunction]
-    local procedure TryClose(var List: TestPage "TPG LGK PeekFail")
-    begin
-        List.Close();
-    end;
-
-    [TryFunction]
-    local procedure TryClose(var List: TestPage "TPG LGK FailPeek")
-    begin
-        List.Close();
-    end;
-
-    [TryFunction]
-    local procedure TryClose(var List: TestPage "TPG LGK ModifyOwn")
-    begin
-        List.Close();
-    end;
-
-    [TryFunction]
-    local procedure TryClose(var List: TestPage "TPG LGK ModifyOther")
-    begin
-        List.Close();
-    end;
-
-    [TryFunction]
-    local procedure TryClose(var List: TestPage "TPG LGK AssignOnly")
-    begin
-        List.Close();
-    end;
-
-    [TryFunction]
-    local procedure TryClose(var List: TestPage "TPG LGK UpdateFalse")
-    begin
-        List.Close();
-    end;
-
-    [TryFunction]
-    local procedure TryClose(var List: TestPage "TPG LGK PeekWriteOwn")
-    begin
-        List.Close();
-    end;
-
-    [TryFunction]
-    local procedure TryClose(var List: TestPage "TPG LGK PeekWriteOther")
-    begin
-        List.Close();
-    end;
-
-    [TryFunction]
-    local procedure TryClose(var List: TestPage "TPG LGK WriteOwn")
-    begin
-        List.Close();
-    end;
-
-    [TryFunction]
-    local procedure TryClose(var List: TestPage "TPG LGK WritePeek")
-    begin
-        List.Close();
-    end;
-
-    [TryFunction]
-    local procedure TryClose(var List: TestPage "TPG LGK PeekFilter")
-    begin
-        List.Close();
-    end;
-
-    [TryFunction]
-    local procedure TryClose(var List: TestPage "TPG LGK PeekSort")
-    begin
-        List.Close();
-    end;
-
-    [TryFunction]
-    local procedure TryClose(var List: TestPage "TPG LGK PeekDesc")
-    begin
-        List.Close();
-    end;
-
-    [TryFunction]
-    local procedure TryClose(var List: TestPage "TPG LGK PeekValue")
-    begin
-        List.Close();
-    end;
-
-    [TryFunction]
-    local procedure TryClose(var List: TestPage "TPG LGK PeekTwice")
-    begin
-        List.Close();
-    end;
-
-    [TryFunction]
-    local procedure TryClose(var List: TestPage "TPG LGK PeekGoToAway")
-    begin
-        List.Close();
-    end;
-
-    [TryFunction]
-    local procedure TryClose(var List: TestPage "TPG LGK NoAction")
-    begin
-        List.Close();
-    end;
-
-    [TryFunction]
-    local procedure TryClose(var List: TestPage "TPG LGK PeekOnC")
-    begin
-        List.Close();
-    end;
-
-    [TryFunction]
-    local procedure TryClose(var List: TestPage "TPG LGK WriteOther")
-    begin
-        List.Close();
-    end;
-
-    [TryFunction]
-    local procedure TryClose(var List: TestPage "TPG LGK ModifyThenPeek")
-    begin
-        List.Close();
-    end;
-
-    [TryFunction]
-    local procedure TryClose(var List: TestPage "TPG LGK PeekSetValue")
-    begin
-        List.Close();
-    end;
-
     [Test]
     procedure TestPageCloseAfterGoToKey_Peek()
     // CLAIM: the rows read at each step: open, GoToKey('C'), GoToKey('A'), an action that only logs, Close
@@ -191,8 +53,7 @@ codeunit 64304 "TPG LGK Tests"
         Observer.Observe('goto-a', Format(List.GoToKey('A'), 0, 9) + Log.Take());
         List.Peek.Invoke();
         Observer.Observe('action', Log.Take());
-        if not TryClose(List) then
-            Observer.ObserveError('close-error');
+        List.Close();
         Observer.Observe('close', Log.Take());
         Row.Get('A');
         Observer.Observe('stored-a', Row.Name);
@@ -218,8 +79,7 @@ codeunit 64304 "TPG LGK Tests"
         asserterror List.Fail.Invoke();
         Observer.Observe('action', Log.Take());
         Observer.ObserveError('action-error');
-        if not TryClose(List) then
-            Observer.ObserveError('close-error');
+        List.Close();
         Observer.Observe('close', Log.Take());
         Row.Get('A');
         Observer.Observe('stored-a', Row.Name);
@@ -247,8 +107,7 @@ codeunit 64304 "TPG LGK Tests"
         asserterror List.Fail.Invoke();
         Observer.Observe('action2', Log.Take());
         Observer.ObserveError('action2-error');
-        if not TryClose(List) then
-            Observer.ObserveError('close-error');
+        List.Close();
         Observer.Observe('close', Log.Take());
         Row.Get('A');
         Observer.Observe('stored-a', Row.Name);
@@ -276,8 +135,7 @@ codeunit 64304 "TPG LGK Tests"
         Observer.ObserveError('action-error');
         List.Peek.Invoke();
         Observer.Observe('action2', Log.Take());
-        if not TryClose(List) then
-            Observer.ObserveError('close-error');
+        List.Close();
         Observer.Observe('close', Log.Take());
         Row.Get('A');
         Observer.Observe('stored-a', Row.Name);
@@ -302,8 +160,7 @@ codeunit 64304 "TPG LGK Tests"
         Observer.Observe('goto-a', Format(List.GoToKey('A'), 0, 9) + Log.Take());
         List.ModifyOwn.Invoke();
         Observer.Observe('action', Log.Take());
-        if not TryClose(List) then
-            Observer.ObserveError('close-error');
+        List.Close();
         Observer.Observe('close', Log.Take());
         Row.Get('A');
         Observer.Observe('stored-a', Row.Name);
@@ -328,8 +185,7 @@ codeunit 64304 "TPG LGK Tests"
         Observer.Observe('goto-a', Format(List.GoToKey('A'), 0, 9) + Log.Take());
         List.ModifyOther.Invoke();
         Observer.Observe('action', Log.Take());
-        if not TryClose(List) then
-            Observer.ObserveError('close-error');
+        List.Close();
         Observer.Observe('close', Log.Take());
         Row.Get('A');
         Observer.Observe('stored-a', Row.Name);
@@ -354,8 +210,7 @@ codeunit 64304 "TPG LGK Tests"
         Observer.Observe('goto-a', Format(List.GoToKey('A'), 0, 9) + Log.Take());
         List.AssignOnly.Invoke();
         Observer.Observe('action', Log.Take());
-        if not TryClose(List) then
-            Observer.ObserveError('close-error');
+        List.Close();
         Observer.Observe('close', Log.Take());
         Row.Get('A');
         Observer.Observe('stored-a', Row.Name);
@@ -380,8 +235,7 @@ codeunit 64304 "TPG LGK Tests"
         Observer.Observe('goto-a', Format(List.GoToKey('A'), 0, 9) + Log.Take());
         List.UpdateFalse.Invoke();
         Observer.Observe('action', Log.Take());
-        if not TryClose(List) then
-            Observer.ObserveError('close-error');
+        List.Close();
         Observer.Observe('close', Log.Take());
         Row.Get('A');
         Observer.Observe('stored-a', Row.Name);
@@ -410,8 +264,7 @@ codeunit 64304 "TPG LGK Tests"
         Row.Name := 'q';
         Row.Modify();
         Observer.Observe('write', Log.Take());
-        if not TryClose(List) then
-            Observer.ObserveError('close-error');
+        List.Close();
         Observer.Observe('close', Log.Take());
         Row.Get('A');
         Observer.Observe('stored-a', Row.Name);
@@ -440,8 +293,7 @@ codeunit 64304 "TPG LGK Tests"
         Row.Name := 'q';
         Row.Modify();
         Observer.Observe('write', Log.Take());
-        if not TryClose(List) then
-            Observer.ObserveError('close-error');
+        List.Close();
         Observer.Observe('close', Log.Take());
         Row.Get('A');
         Observer.Observe('stored-a', Row.Name);
@@ -468,8 +320,7 @@ codeunit 64304 "TPG LGK Tests"
         Row.Name := 'q';
         Row.Modify();
         Observer.Observe('write', Log.Take());
-        if not TryClose(List) then
-            Observer.ObserveError('close-error');
+        List.Close();
         Observer.Observe('close', Log.Take());
         Row.Get('A');
         Observer.Observe('stored-a', Row.Name);
@@ -498,8 +349,7 @@ codeunit 64304 "TPG LGK Tests"
         Observer.Observe('write', Log.Take());
         List.Peek.Invoke();
         Observer.Observe('action', Log.Take());
-        if not TryClose(List) then
-            Observer.ObserveError('close-error');
+        List.Close();
         Observer.Observe('close', Log.Take());
         Row.Get('A');
         Observer.Observe('stored-a', Row.Name);
@@ -526,8 +376,7 @@ codeunit 64304 "TPG LGK Tests"
         Observer.Observe('action', Log.Take());
         List.Filter.SetFilter("No.", '<>B');
         Observer.Observe('after', Log.Take());
-        if not TryClose(List) then
-            Observer.ObserveError('close-error');
+        List.Close();
         Observer.Observe('close', Log.Take());
         Row.Get('A');
         Observer.Observe('stored-a', Row.Name);
@@ -554,8 +403,7 @@ codeunit 64304 "TPG LGK Tests"
         Observer.Observe('action', Log.Take());
         List.Filter.SetCurrentKey(Name);
         Observer.Observe('after', Log.Take());
-        if not TryClose(List) then
-            Observer.ObserveError('close-error');
+        List.Close();
         Observer.Observe('close', Log.Take());
         Row.Get('A');
         Observer.Observe('stored-a', Row.Name);
@@ -582,8 +430,7 @@ codeunit 64304 "TPG LGK Tests"
         Observer.Observe('action', Log.Take());
         List.Filter.Ascending(false);
         Observer.Observe('after', Log.Take());
-        if not TryClose(List) then
-            Observer.ObserveError('close-error');
+        List.Close();
         Observer.Observe('close', Log.Take());
         Row.Get('A');
         Observer.Observe('stored-a', Row.Name);
@@ -610,8 +457,7 @@ codeunit 64304 "TPG LGK Tests"
         Observer.Observe('action', Log.Take());
         Observer.Observe('value', List.NameF.Value());
         Observer.Observe('after', Log.Take());
-        if not TryClose(List) then
-            Observer.ObserveError('close-error');
+        List.Close();
         Observer.Observe('close', Log.Take());
         Row.Get('A');
         Observer.Observe('stored-a', Row.Name);
@@ -638,8 +484,7 @@ codeunit 64304 "TPG LGK Tests"
         Observer.Observe('action', Log.Take());
         List.Peek.Invoke();
         Observer.Observe('action2', Log.Take());
-        if not TryClose(List) then
-            Observer.ObserveError('close-error');
+        List.Close();
         Observer.Observe('close', Log.Take());
         Row.Get('A');
         Observer.Observe('stored-a', Row.Name);
@@ -666,8 +511,7 @@ codeunit 64304 "TPG LGK Tests"
         Observer.Observe('action', Log.Take());
         Observer.Observe('away', Format(List.GoToKey('C'), 0, 9) + Log.Take());
         Observer.Observe('back', Format(List.GoToKey('A'), 0, 9) + Log.Take());
-        if not TryClose(List) then
-            Observer.ObserveError('close-error');
+        List.Close();
         Observer.Observe('close', Log.Take());
         Row.Get('A');
         Observer.Observe('stored-a', Row.Name);
@@ -690,8 +534,7 @@ codeunit 64304 "TPG LGK Tests"
         Observer.Observe('open', Log.Take());
         Observer.Observe('goto-c', Format(List.GoToKey('C'), 0, 9) + Log.Take());
         Observer.Observe('goto-a', Format(List.GoToKey('A'), 0, 9) + Log.Take());
-        if not TryClose(List) then
-            Observer.ObserveError('close-error');
+        List.Close();
         Observer.Observe('close', Log.Take());
         Row.Get('A');
         Observer.Observe('stored-a', Row.Name);
@@ -716,8 +559,7 @@ codeunit 64304 "TPG LGK Tests"
         List.Peek.Invoke();
         Observer.Observe('action-on-c', Log.Take());
         Observer.Observe('goto-a', Format(List.GoToKey('A'), 0, 9) + Log.Take());
-        if not TryClose(List) then
-            Observer.ObserveError('close-error');
+        List.Close();
         Observer.Observe('close', Log.Take());
         Row.Get('A');
         Observer.Observe('stored-a', Row.Name);
@@ -744,8 +586,7 @@ codeunit 64304 "TPG LGK Tests"
         Row.Name := 'q';
         Row.Modify();
         Observer.Observe('write', Log.Take());
-        if not TryClose(List) then
-            Observer.ObserveError('close-error');
+        List.Close();
         Observer.Observe('close', Log.Take());
         Row.Get('A');
         Observer.Observe('stored-a', Row.Name);
@@ -772,8 +613,7 @@ codeunit 64304 "TPG LGK Tests"
         Observer.Observe('action', Log.Take());
         List.Peek.Invoke();
         Observer.Observe('action2', Log.Take());
-        if not TryClose(List) then
-            Observer.ObserveError('close-error');
+        List.Close();
         Observer.Observe('close', Log.Take());
         Row.Get('A');
         Observer.Observe('stored-a', Row.Name);
@@ -800,8 +640,7 @@ codeunit 64304 "TPG LGK Tests"
         Observer.Observe('action', Log.Take());
         List.NameF.SetValue('s');
         Observer.Observe('after', Log.Take());
-        if not TryClose(List) then
-            Observer.ObserveError('close-error');
+        List.Close();
         Observer.Observe('close', Log.Take());
         Row.Get('A');
         Observer.Observe('stored-a', Row.Name);
