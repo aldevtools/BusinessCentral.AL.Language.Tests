@@ -1,10 +1,12 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/page/page-update-method
 // Scope: in-scope. A TestPage host whose field's validation writes the rows of the table its linked ListPart shows and then calls a
 //   procedure of the part that runs the part's CurrPage.Update: what the part shows at the next read, and which row triggers run.
-// Fixtures used: Probe Observer (codeunit 69160); own objects 83164 to 83172 (LT HVU *)
-// Probe: al-runner, Microsoft's Transfer Order tests of codeunit 137038. Pinned nearby: the same write with no CurrPage.Update
-//   (HostValidateWritesPartRows.al); a host control's validation that writes the part's rows and runs the part's Update on a
-//   ListPlus host (pages/parts/PartReadsAgainHostValidateCells.al, H5_*_mU and H5_*_aU of corpus pull request 2705).
+// Own objects 83164 to 83172 (LT HVU *)
+// Observed: the part shows the value the validation wrote in every cell, with and without Update. With Update the part's
+//   OnAfterGetRecord runs twice and then its OnAfterGetCurrRecord; without Update each runs once. No host trigger runs, and reading
+//   the part afterwards runs no trigger.
+// Pinned nearby: the same write with no CurrPage.Update (HostValidateWritesPartRows.al); a host control's validation that writes
+//   the part's rows and runs the part's Update on a ListPlus host (pages/parts/PartReadsAgainHostValidateCells.al).
 // Cells (one test each). Head H1 has one stored line with Total 0 unless the cell says otherwise. The table's OnValidate of
 //   "Days" sets Total := 100 + Days on every line of the head with Modify().
 //   C1 Document host, part on UpdatePropagation = Both, no Update (the control).
@@ -19,7 +21,7 @@
 // Log: hR / hC the host's OnAfterGetRecord / OnAfterGetCurrRecord; R / C the part's OnAfterGetRecord / OnAfterGetCurrRecord
 //   with line number and Total; N OnNewRecord, I OnInsertRecord, M OnModifyRecord of the part; tv the table's OnValidate;
 //   v the host control's OnValidate; upd[ ]upd around the part's CurrPage.Update; qv the part field's OnValidate.
-// Not measured: a part with OnFindRecord or OnNextRecord, two parts, a ListPlus host (corpus pull request 2705 has it for C4).
+// Not measured: a part with OnFindRecord or OnNextRecord, two parts.
 // BC versions: 27, 28, 29 by CI
 
 table 83164 "LT HVU Head"
@@ -346,6 +348,7 @@ codeunit 83172 "LT HVU Tests"
     TestPermissions = Disabled;
 
     var
+        Assert: Codeunit Assert;
         Log: Codeunit "LT HVU Log";
 
     local procedure Seed(Lines: Integer)
@@ -378,174 +381,156 @@ codeunit 83172 "LT HVU Tests"
     [Test]
     procedure C1_Doc_NoUpdate_Control()
     var
-        Observer: Codeunit "Probe Observer";
         Doc: TestPage "LT HVU Doc";
     begin
         Seed(1);
         Log.Start('', false);
         Doc.OpenEdit();
-        Observer.Observe('open log', Log.Take());
+        Assert.AreEqual('hR;hC;R10000/0;R10000/0;C10000/0;', Log.Take(), 'open log');
         Doc.Days.SetValue(3);
-        Observer.Observe('setvalue log', Log.Take());
-        Observer.Observe('part', Doc.Lines.LineNo.Value() + '/' + Doc.Lines.Total.Value());
-        Observer.Observe('read log', Log.Take());
-        Observer.Observe('stored', Stored());
-        Observer.Finish();
+        Assert.AreEqual('tv;v;R10000/103;C10000/103;', Log.Take(), 'setvalue log');
+        Assert.AreEqual('10000/103', Doc.Lines.LineNo.Value() + '/' + Doc.Lines.Total.Value(), 'part');
+        Assert.AreEqual('', Log.Take(), 'read log');
+        Assert.AreEqual('10000/0/103;', Stored(), 'stored');
     end;
 
     [Test]
     procedure C2_Doc_UpdateFalse()
     var
-        Observer: Codeunit "Probe Observer";
         Doc: TestPage "LT HVU Doc";
     begin
         Seed(1);
         Log.Start('F', false);
         Doc.OpenEdit();
-        Observer.Observe('open log', Log.Take());
+        Assert.AreEqual('hR;hC;R10000/0;R10000/0;C10000/0;', Log.Take(), 'open log');
         Doc.Days.SetValue(3);
-        Observer.Observe('setvalue log', Log.Take());
-        Observer.Observe('part', Doc.Lines.LineNo.Value() + '/' + Doc.Lines.Total.Value());
-        Observer.Observe('read log', Log.Take());
-        Observer.Observe('stored', Stored());
-        Observer.Finish();
+        Assert.AreEqual('tv;v;upd[;]upd;R10000/103;R10000/103;C10000/103;', Log.Take(), 'setvalue log');
+        Assert.AreEqual('10000/103', Doc.Lines.LineNo.Value() + '/' + Doc.Lines.Total.Value(), 'part');
+        Assert.AreEqual('', Log.Take(), 'read log');
+        Assert.AreEqual('10000/0/103;', Stored(), 'stored');
     end;
 
     [Test]
     procedure C3_Doc_UpdateTrue()
     var
-        Observer: Codeunit "Probe Observer";
         Doc: TestPage "LT HVU Doc";
     begin
         Seed(1);
         Log.Start('T', false);
         Doc.OpenEdit();
-        Observer.Observe('open log', Log.Take());
+        Assert.AreEqual('hR;hC;R10000/0;R10000/0;C10000/0;', Log.Take(), 'open log');
         Doc.Days.SetValue(3);
-        Observer.Observe('setvalue log', Log.Take());
-        Observer.Observe('part', Doc.Lines.LineNo.Value() + '/' + Doc.Lines.Total.Value());
-        Observer.Observe('read log', Log.Take());
-        Observer.Observe('stored', Stored());
-        Observer.Finish();
+        Assert.AreEqual('tv;v;upd[;]upd;R10000/103;R10000/103;C10000/103;', Log.Take(), 'setvalue log');
+        Assert.AreEqual('10000/103', Doc.Lines.LineNo.Value() + '/' + Doc.Lines.Total.Value(), 'part');
+        Assert.AreEqual('', Log.Take(), 'read log');
+        Assert.AreEqual('10000/0/103;', Stored(), 'stored');
     end;
 
     [Test]
     procedure C4_Doc_ControlWrites_UpdateFalse()
     var
-        Observer: Codeunit "Probe Observer";
         Doc: TestPage "LT HVU Doc";
     begin
         Seed(1);
         Log.Start('', false);
         Doc.OpenEdit();
-        Observer.Observe('open log', Log.Take());
+        Assert.AreEqual('hR;hC;R10000/0;R10000/0;C10000/0;', Log.Take(), 'open log');
         Doc.AltDays.SetValue(3);
-        Observer.Observe('setvalue log', Log.Take());
-        Observer.Observe('part', Doc.Lines.LineNo.Value() + '/' + Doc.Lines.Total.Value());
-        Observer.Observe('read log', Log.Take());
-        Observer.Observe('stored', Stored());
-        Observer.Finish();
+        Assert.AreEqual('v;upd[;]upd;R10000/103;R10000/103;C10000/103;', Log.Take(), 'setvalue log');
+        Assert.AreEqual('10000/103', Doc.Lines.LineNo.Value() + '/' + Doc.Lines.Total.Value(), 'part');
+        Assert.AreEqual('', Log.Take(), 'read log');
+        Assert.AreEqual('10000/0/103;', Stored(), 'stored');
     end;
 
     [Test]
     procedure C5_Doc_TypedNewLine_UpdateFalse()
     var
-        Observer: Codeunit "Probe Observer";
         Doc: TestPage "LT HVU Doc";
     begin
         Seed(0);
         Log.Start('F', true);
         Doc.OpenEdit();
-        Observer.Observe('open log', Log.Take());
+        Assert.AreEqual('hR;hC;N;C0/0;N;C0/0;N;C0/0;', Log.Take(), 'open log');
         Doc.Lines.New();
         Doc.Lines.Qty.SetValue(7);
-        Observer.Observe('typed log', Log.Take());
-        Observer.Observe('stored typed', Stored());
+        Assert.AreEqual('N;C0/0;qv;I20000;hR;hC;R20000/0;R20000/0;C20000/0;', Log.Take(), 'typed log');
+        Assert.AreEqual('20000/7/0;', Stored(), 'stored typed');
         Doc.Days.SetValue(3);
-        Observer.Observe('setvalue log', Log.Take());
-        Observer.Observe('part', Doc.Lines.LineNo.Value() + '/' + Doc.Lines.Qty.Value() + '/' + Doc.Lines.Total.Value());
-        Observer.Observe('read log', Log.Take());
-        Observer.Observe('stored', Stored());
-        Observer.Finish();
+        Assert.AreEqual('tv;v;upd[;]upd;R20000/103;R20000/103;C20000/103;', Log.Take(), 'setvalue log');
+        Assert.AreEqual('20000/7/103', Doc.Lines.LineNo.Value() + '/' + Doc.Lines.Qty.Value() + '/' + Doc.Lines.Total.Value(), 'part');
+        Assert.AreEqual('', Log.Take(), 'read log');
+        Assert.AreEqual('20000/7/103;', Stored(), 'stored');
     end;
 
     [Test]
     procedure C6_Card_UpdateFalse()
     var
-        Observer: Codeunit "Probe Observer";
         Card: TestPage "LT HVU Card";
     begin
         Seed(1);
         Log.Start('', false);
         Card.OpenEdit();
-        Observer.Observe('open log', Log.Take());
+        Assert.AreEqual('hR;hC;R10000/0;R10000/0;C10000/0;', Log.Take(), 'open log');
         Card.Days.SetValue(3);
-        Observer.Observe('setvalue log', Log.Take());
-        Observer.Observe('part', Card.Lines.LineNo.Value() + '/' + Card.Lines.Total.Value());
-        Observer.Observe('read log', Log.Take());
-        Observer.Observe('stored', Stored());
-        Observer.Finish();
+        Assert.AreEqual('tv;v;upd[;]upd;R10000/103;R10000/103;C10000/103;', Log.Take(), 'setvalue log');
+        Assert.AreEqual('10000/103', Card.Lines.LineNo.Value() + '/' + Card.Lines.Total.Value(), 'part');
+        Assert.AreEqual('', Log.Take(), 'read log');
+        Assert.AreEqual('10000/0/103;', Stored(), 'stored');
     end;
 
     [Test]
     procedure C7_Doc_ReadBefore_UpdateFalse()
     var
-        Observer: Codeunit "Probe Observer";
         Doc: TestPage "LT HVU Doc";
     begin
         Seed(1);
         Log.Start('F', false);
         Doc.OpenEdit();
-        Observer.Observe('open log', Log.Take());
-        Observer.Observe('part before', Doc.Lines.LineNo.Value() + '/' + Doc.Lines.Total.Value());
-        Observer.Observe('before log', Log.Take());
+        Assert.AreEqual('hR;hC;R10000/0;R10000/0;C10000/0;', Log.Take(), 'open log');
+        Assert.AreEqual('10000/0', Doc.Lines.LineNo.Value() + '/' + Doc.Lines.Total.Value(), 'part before');
+        Assert.AreEqual('', Log.Take(), 'before log');
         Doc.Days.SetValue(3);
-        Observer.Observe('setvalue log', Log.Take());
-        Observer.Observe('part', Doc.Lines.LineNo.Value() + '/' + Doc.Lines.Total.Value());
-        Observer.Observe('read log', Log.Take());
-        Observer.Observe('stored', Stored());
-        Observer.Finish();
+        Assert.AreEqual('tv;v;upd[;]upd;R10000/103;R10000/103;C10000/103;', Log.Take(), 'setvalue log');
+        Assert.AreEqual('10000/103', Doc.Lines.LineNo.Value() + '/' + Doc.Lines.Total.Value(), 'part');
+        Assert.AreEqual('', Log.Take(), 'read log');
+        Assert.AreEqual('10000/0/103;', Stored(), 'stored');
     end;
 
     [Test]
     procedure C8_Doc_SecondOfTwo_UpdateFalse()
     var
-        Observer: Codeunit "Probe Observer";
         Doc: TestPage "LT HVU Doc";
     begin
         Seed(2);
         Log.Start('F', false);
         Doc.OpenEdit();
-        Observer.Observe('open log', Log.Take());
-        Observer.Observe('last', Format(Doc.Lines.Last()));
-        Observer.Observe('part before', Doc.Lines.LineNo.Value() + '/' + Doc.Lines.Total.Value());
-        Observer.Observe('before log', Log.Take());
+        Assert.AreEqual('hR;hC;R10000/0;R20000/0;R10000/0;R10000/0;C10000/0;', Log.Take(), 'open log');
+        Assert.IsTrue(Doc.Lines.Last(), 'last');
+        Assert.AreEqual('20000/0', Doc.Lines.LineNo.Value() + '/' + Doc.Lines.Total.Value(), 'part before');
+        Assert.AreEqual('N;C0/0;R20000/0;R20000/0;C20000/0;', Log.Take(), 'before log');
         Doc.Days.SetValue(3);
-        Observer.Observe('setvalue log', Log.Take());
-        Observer.Observe('part', Doc.Lines.LineNo.Value() + '/' + Doc.Lines.Total.Value());
-        Observer.Observe('read log', Log.Take());
-        Observer.Observe('previous', Format(Doc.Lines.Previous()));
-        Observer.Observe('part previous', Doc.Lines.LineNo.Value() + '/' + Doc.Lines.Total.Value());
-        Observer.Observe('previous log', Log.Take());
-        Observer.Observe('stored', Stored());
-        Observer.Finish();
+        Assert.AreEqual('tv;v;upd[;]upd;R20000/103;R10000/103;R20000/103;R20000/103;C20000/103;', Log.Take(), 'setvalue log');
+        Assert.AreEqual('20000/103', Doc.Lines.LineNo.Value() + '/' + Doc.Lines.Total.Value(), 'part');
+        Assert.AreEqual('', Log.Take(), 'read log');
+        Assert.IsTrue(Doc.Lines.Previous(), 'previous');
+        Assert.AreEqual('10000/103', Doc.Lines.LineNo.Value() + '/' + Doc.Lines.Total.Value(), 'part previous');
+        Assert.AreEqual('R10000/103;R10000/103;C10000/103;', Log.Take(), 'previous log');
+        Assert.AreEqual('10000/0/103;20000/0/103;', Stored(), 'stored');
     end;
 
     [Test]
     procedure C9_DocSubPart_UpdateFalse()
     var
-        Observer: Codeunit "Probe Observer";
         Doc: TestPage "LT HVU Doc SubPart";
     begin
         Seed(1);
         Log.Start('', false);
         Doc.OpenEdit();
-        Observer.Observe('open log', Log.Take());
+        Assert.AreEqual('hR;hC;R10000/0;R10000/0;C10000/0;', Log.Take(), 'open log');
         Doc.Days.SetValue(3);
-        Observer.Observe('setvalue log', Log.Take());
-        Observer.Observe('part', Doc.Lines.LineNo.Value() + '/' + Doc.Lines.Total.Value());
-        Observer.Observe('read log', Log.Take());
-        Observer.Observe('stored', Stored());
-        Observer.Finish();
+        Assert.AreEqual('tv;v;upd[;]upd;R10000/103;R10000/103;C10000/103;', Log.Take(), 'setvalue log');
+        Assert.AreEqual('10000/103', Doc.Lines.LineNo.Value() + '/' + Doc.Lines.Total.Value(), 'part');
+        Assert.AreEqual('', Log.Take(), 'read log');
+        Assert.AreEqual('10000/0/103;', Stored(), 'stored');
     end;
 }

@@ -1,9 +1,11 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-testpage-overview
 // Scope: in-scope. A page opened on an empty table, an action that inserts a row through another record variable: whether the page
 //   shows the row and when OnAfterGetCurrRecord runs.
-// Fixtures used: Probe Observer (codeunit 69160); own objects 86542 to 86550 (LT ERI *)
-// Probe: al-runner, Microsoft's "Item Charge Assignment (Purch)" test of codeunit 137156. Pinned nearby: the same insert on a List
-//   that allows inserts (PnGShowRow.al, codeunit "LT PnG Show Row").
+// Own objects 86542 to 86549 (LT ERI *)
+// Observed: the page shows the inserted row in every cell (Worksheet and List with InsertAllowed = false, OpenView,
+//   RefreshOnActivate = true, a modal page as the source of the row, two inserted rows). After the action OnAfterGetRecord runs
+//   twice for the row and then OnAfterGetCurrRecord.
+// Pinned nearby: the same insert on a List that allows inserts (PnGShowRow.al, codeunit "LT PnG Show Row").
 // Cells (one test each):
 //   W18 Worksheet, InsertAllowed = false, OpenEdit.
 //   W19 as W18, PageType = List.
@@ -427,6 +429,7 @@ codeunit 86549 "LT ERI Tests"
     TestPermissions = Disabled;
 
     var
+        Assert: Codeunit Assert;
         Log: Codeunit "LT ERI Log";
 
     local procedure Start()
@@ -450,222 +453,199 @@ codeunit 86549 "LT ERI Tests"
     [Test]
     procedure W18_Worksheet_NoInsert()
     var
-        Observer: Codeunit "Probe Observer";
         P: TestPage "LT ERI Wks";
     begin
         Start();
         P.OpenEdit();
-        Observer.Observe('open log', Log.Take());
+        Assert.AreEqual('O;N;C0/100;', Log.Take(), 'open log');
         P.GetRows.Invoke();
-        Observer.Observe('action log', Log.Take());
-        Observer.Observe('k', P.K.Value());
-        Observer.Observe('first', Format(P.First()));
-        Observer.Observe('k first', P.K.Value());
-        Observer.Observe('next', Format(P.Next()));
-        Observer.Observe('read log', Log.Take());
+        Assert.AreEqual('a:get;R1;R1;C1/100;', Log.Take(), 'action log');
+        Assert.AreEqual('1', P.K.Value(), 'k');
+        Assert.IsTrue(P.First(), 'first');
+        Assert.AreEqual('1', P.K.Value(), 'k first');
+        Assert.IsFalse(P.Next(), 'next');
+        Assert.AreEqual('', Log.Take(), 'read log');
         P.Close();
-        Observer.Observe('close log', Log.Take());
-        Observer.Finish();
+        Assert.AreEqual('Q100;', Log.Take(), 'close log');
     end;
 
     [Test]
     procedure W19_List_NoInsert()
     var
-        Observer: Codeunit "Probe Observer";
         P: TestPage "LT ERI List";
     begin
         Start();
         P.OpenEdit();
-        Observer.Observe('open log', Log.Take());
+        Assert.AreEqual('O;N;C0/100;', Log.Take(), 'open log');
         P.GetRows.Invoke();
-        Observer.Observe('action log', Log.Take());
-        Observer.Observe('k', P.K.Value());
-        Observer.Observe('first', Format(P.First()));
-        Observer.Observe('k first', P.K.Value());
-        Observer.Observe('next', Format(P.Next()));
-        Observer.Observe('read log', Log.Take());
+        Assert.AreEqual('a:get;R1;R1;C1/100;', Log.Take(), 'action log');
+        Assert.AreEqual('1', P.K.Value(), 'k');
+        Assert.IsTrue(P.First(), 'first');
+        Assert.AreEqual('1', P.K.Value(), 'k first');
+        Assert.IsFalse(P.Next(), 'next');
+        Assert.AreEqual('', Log.Take(), 'read log');
         P.Close();
-        Observer.Observe('close log', Log.Take());
-        Observer.Finish();
+        Assert.AreEqual('Q100;', Log.Take(), 'close log');
     end;
 
     [Test]
     procedure W18B_Worksheet_InsertAllowed_Control()
     var
-        Observer: Codeunit "Probe Observer";
         P: TestPage "LT ERI Wks Ins";
     begin
         Start();
         P.OpenEdit();
-        Observer.Observe('open log', Log.Take());
+        Assert.AreEqual('O;N;C0/100;N;C0/100;', Log.Take(), 'open log');
         P.GetRows.Invoke();
-        Observer.Observe('action log', Log.Take());
-        Observer.Observe('k', P.K.Value());
-        Observer.Observe('first', Format(P.First()));
-        Observer.Observe('k first', P.K.Value());
-        Observer.Observe('next', Format(P.Next()));
-        Observer.Observe('read log', Log.Take());
+        Assert.AreEqual('a:get;R1;R1;C1/100;N;C0/100;', Log.Take(), 'action log');
+        Assert.AreEqual('0', P.K.Value(), 'k');
+        Assert.IsTrue(P.First(), 'first');
+        Assert.AreEqual('1', P.K.Value(), 'k first');
+        Assert.IsTrue(P.Next(), 'next');
+        Assert.AreEqual('R1;R1;C1/100;N;C0/100;', Log.Take(), 'read log');
         P.Close();
-        Observer.Observe('close log', Log.Take());
-        Observer.Finish();
+        Assert.AreEqual('Q100;', Log.Take(), 'close log');
     end;
 
     [Test]
     procedure W20_Worksheet_ThenModify()
     var
-        Observer: Codeunit "Probe Observer";
         P: TestPage "LT ERI Wks";
     begin
         Start();
         P.OpenEdit();
-        Observer.Observe('open log', Log.Take());
+        Assert.AreEqual('O;N;C0/100;', Log.Take(), 'open log');
         P.GetRows.Invoke();
-        Observer.Observe('action log', Log.Take());
+        Assert.AreEqual('a:get;R1;R1;C1/100;', Log.Take(), 'action log');
         P.Suggest.Invoke();
-        Observer.Observe('second log', Log.Take());
-        Observer.Observe('k', P.K.Value());
-        Observer.Observe('amount', P.Amount.Value());
+        Assert.AreEqual('R1;a:suggest;R1;R1;R1;C1/0;', Log.Take(), 'second log');
+        Assert.AreEqual('1', P.K.Value(), 'k');
+        Assert.AreEqual('100.00', P.Amount.Value(), 'amount');
         P.Close();
-        Observer.Observe('close log', Log.Take());
-        Observer.Observe('stored', Stored());
-        Observer.Finish();
+        Assert.AreEqual('Q0;', Log.Take(), 'close log');
+        Assert.AreEqual('1/100;', Stored(), 'stored');
     end;
 
     [Test]
     procedure W20L_List_ThenModify()
     var
-        Observer: Codeunit "Probe Observer";
         P: TestPage "LT ERI List";
     begin
         Start();
         P.OpenEdit();
-        Observer.Observe('open log', Log.Take());
+        Assert.AreEqual('O;N;C0/100;', Log.Take(), 'open log');
         P.GetRows.Invoke();
-        Observer.Observe('action log', Log.Take());
+        Assert.AreEqual('a:get;R1;R1;C1/100;', Log.Take(), 'action log');
         P.Suggest.Invoke();
-        Observer.Observe('second log', Log.Take());
-        Observer.Observe('k', P.K.Value());
-        Observer.Observe('amount', P.Amount.Value());
+        Assert.AreEqual('R1;a:suggest;R1;R1;R1;C1/0;', Log.Take(), 'second log');
+        Assert.AreEqual('1', P.K.Value(), 'k');
+        Assert.AreEqual('100.00', P.Amount.Value(), 'amount');
         P.Close();
-        Observer.Observe('close log', Log.Take());
-        Observer.Observe('stored', Stored());
-        Observer.Finish();
+        Assert.AreEqual('Q0;', Log.Take(), 'close log');
+        Assert.AreEqual('1/100;', Stored(), 'stored');
     end;
 
     [Test]
     procedure W21_Worksheet_OpenView()
     var
-        Observer: Codeunit "Probe Observer";
         P: TestPage "LT ERI Wks";
     begin
         Start();
         P.OpenView();
-        Observer.Observe('open log', Log.Take());
+        Assert.AreEqual('O;N;C0/100;', Log.Take(), 'open log');
         P.GetRows.Invoke();
-        Observer.Observe('action log', Log.Take());
-        Observer.Observe('k', P.K.Value());
-        Observer.Observe('first', Format(P.First()));
-        Observer.Observe('k first', P.K.Value());
-        Observer.Observe('read log', Log.Take());
+        Assert.AreEqual('a:get;R1;R1;C1/100;', Log.Take(), 'action log');
+        Assert.AreEqual('1', P.K.Value(), 'k');
+        Assert.IsTrue(P.First(), 'first');
+        Assert.AreEqual('1', P.K.Value(), 'k first');
+        Assert.AreEqual('', Log.Take(), 'read log');
         P.Close();
-        Observer.Observe('close log', Log.Take());
-        Observer.Finish();
+        Assert.AreEqual('Q100;', Log.Take(), 'close log');
     end;
 
     [Test]
     [HandlerFunctions('WksModalHandler')]
     procedure W22_Modal_QueryCloseValue()
-    var
-        Observer: Codeunit "Probe Observer";
     begin
         Start();
         Page.RunModal(Page::"LT ERI Wks");
-        Observer.Observe('log', Log.Take());
-        Observer.Observe('stored', Stored());
-        Observer.Finish();
+        Assert.AreEqual('O;N;C0/100;a:get;R1;R1;C1/100;R1;a:suggest;R1;R1;R1;C1/0;Q0;', Log.Take(), 'log');
+        Assert.AreEqual('1/100;', Stored(), 'stored');
     end;
 
     [Test]
     [HandlerFunctions('SourceHandler')]
     procedure W23_Worksheet_RowFromModalPage()
     var
-        Observer: Codeunit "Probe Observer";
         P: TestPage "LT ERI Wks";
     begin
         Start();
         P.OpenEdit();
-        Observer.Observe('open log', Log.Take());
+        Assert.AreEqual('O;N;C0/100;', Log.Take(), 'open log');
         P.FromModal.Invoke();
-        Observer.Observe('action log', Log.Take());
-        Observer.Observe('stored', Stored());
-        Observer.Observe('k', P.K.Value());
-        Observer.Observe('first', Format(P.First()));
-        Observer.Observe('k first', P.K.Value());
-        Observer.Observe('read log', Log.Take());
+        Assert.AreEqual('a:modal[;]modal;R1;R1;C1/100;', Log.Take(), 'action log');
+        Assert.AreEqual('1/0;', Stored(), 'stored');
+        Assert.AreEqual('1', P.K.Value(), 'k');
+        Assert.IsTrue(P.First(), 'first');
+        Assert.AreEqual('1', P.K.Value(), 'k first');
+        Assert.AreEqual('', Log.Take(), 'read log');
         P.Close();
-        Observer.Observe('close log', Log.Take());
-        Observer.Finish();
+        Assert.AreEqual('Q100;', Log.Take(), 'close log');
     end;
 
     [Test]
     procedure W24_Worksheet_RefreshOnActivate()
     var
-        Observer: Codeunit "Probe Observer";
         P: TestPage "LT ERI Wks Refresh";
     begin
         Start();
         P.OpenEdit();
-        Observer.Observe('open log', Log.Take());
+        Assert.AreEqual('O;N;C0/100;', Log.Take(), 'open log');
         P.GetRows.Invoke();
-        Observer.Observe('action log', Log.Take());
-        Observer.Observe('k', P.K.Value());
-        Observer.Observe('first', Format(P.First()));
-        Observer.Observe('k first', P.K.Value());
-        Observer.Observe('read log', Log.Take());
+        Assert.AreEqual('a:get;R1;R1;C1/100;', Log.Take(), 'action log');
+        Assert.AreEqual('1', P.K.Value(), 'k');
+        Assert.IsTrue(P.First(), 'first');
+        Assert.AreEqual('1', P.K.Value(), 'k first');
+        Assert.AreEqual('', Log.Take(), 'read log');
         P.Close();
-        Observer.Observe('close log', Log.Take());
-        Observer.Finish();
+        Assert.AreEqual('Q100;', Log.Take(), 'close log');
     end;
 
     [Test]
     procedure W25_Worksheet_TwoRows()
     var
-        Observer: Codeunit "Probe Observer";
         P: TestPage "LT ERI Wks";
     begin
         Start();
         P.OpenEdit();
-        Observer.Observe('open log', Log.Take());
+        Assert.AreEqual('O;N;C0/100;', Log.Take(), 'open log');
         P.GetTwo.Invoke();
-        Observer.Observe('action log', Log.Take());
-        Observer.Observe('k', P.K.Value());
-        Observer.Observe('next', Format(P.Next()));
-        Observer.Observe('k next', P.K.Value());
-        Observer.Observe('first', Format(P.First()));
-        Observer.Observe('k first', P.K.Value());
-        Observer.Observe('read log', Log.Take());
+        Assert.AreEqual('a:two;R1;R2;R1;R1;C1/100;', Log.Take(), 'action log');
+        Assert.AreEqual('1', P.K.Value(), 'k');
+        Assert.IsTrue(P.Next(), 'next');
+        Assert.AreEqual('2', P.K.Value(), 'k next');
+        Assert.IsTrue(P.First(), 'first');
+        Assert.AreEqual('1', P.K.Value(), 'k first');
+        Assert.AreEqual('R2;R2;C2/100;R1;R1;C1/100;', Log.Take(), 'read log');
         P.Close();
-        Observer.Observe('close log', Log.Take());
-        Observer.Finish();
+        Assert.AreEqual('Q100;', Log.Take(), 'close log');
     end;
 
     [Test]
     procedure W26_Worksheet_StoredRow_Control()
     var
-        Observer: Codeunit "Probe Observer";
         P: TestPage "LT ERI Wks";
     begin
         Start();
         Log.InsertRow(1);
         P.OpenEdit();
-        Observer.Observe('open log', Log.Take());
+        Assert.AreEqual('O;R1;R1;C1/100;', Log.Take(), 'open log');
         P.Suggest.Invoke();
-        Observer.Observe('action log', Log.Take());
-        Observer.Observe('k', P.K.Value());
-        Observer.Observe('amount', P.Amount.Value());
+        Assert.AreEqual('R1;a:suggest;R1;R1;R1;C1/0;', Log.Take(), 'action log');
+        Assert.AreEqual('1', P.K.Value(), 'k');
+        Assert.AreEqual('100.00', P.Amount.Value(), 'amount');
         P.Close();
-        Observer.Observe('close log', Log.Take());
-        Observer.Finish();
+        Assert.AreEqual('Q0;', Log.Take(), 'close log');
     end;
 
     [ModalPageHandler]

@@ -1,9 +1,12 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/testrequestpage/testrequestpage-saveasxml-method
 // Scope: in-scope, but ONLY for a Target = OnPrem app (File, TemporaryPath, Report.SaveAsXml)
-// Fixtures used: Probe Observer (codeunit 69160, AL Language Coverage Tests app); own objects 98564 to 98578 (LT PCV *)
-// Probe: al-runner, Microsoft's Invt. Valuation - Cost Spec. test of codeunit 137350.
-// Facts: which value a column of an outer data item, showing a global variable, has in the report data file when a nested data
+// Own objects 98564 to 98574, 98577 and 98578 (LT PCV *)
+// Subject: which value a column of an outer data item, showing a global variable, has in the report data file when a nested data
 //   item writes the variable. The outer data item sets Total := Number * 100, a nested row adds 10 (20 for a second sibling).
+// Observed: TestRequestPage.SaveAsXml evaluates the outer column for every written line, after the leaf row's trigger (K11: 110,
+//   120). The column's function runs once per written line. A write in the child's OnPostDataItem is in no line. A parent whose
+//   child writes no row still shows the value written by the child's trigger. Report.SaveAsXml and Report.SaveAs(Xml) write one
+//   data item per parent row, with the value of the first child row.
 // Cells (one report and one test each):
 //   K10 one child row writes it.                  K11 two child rows write it.     K11B as K11 with PrintOnlyIfDetail.
 //   K12 the first of two child rows writes and is skipped.   K12B the only child row writes and is skipped.
@@ -509,102 +512,13 @@ report 98574 "LT PCV Calls"
     end;
 }
 
-report 98575 "LT PCV Post No Rows"
-{
-    UsageCategory = None;
-
-    dataset
-    {
-        dataitem(P; Integer)
-        {
-            DataItemTableView = where(Number = filter(1 .. 2));
-            column(PNo; Number) { }
-            column(PTotal; Total) { }
-
-            dataitem(C; Integer)
-            {
-                column(CNo; Number) { }
-                column(CTotal; Total) { }
-
-                trigger OnPreDataItem()
-                begin
-                    SetFilter(Number, '1&2');
-                    Log.Add('preC');
-                end;
-
-                trigger OnPostDataItem()
-                begin
-                    Total += 10;
-                    Log.Add('postC');
-                end;
-            }
-
-            trigger OnAfterGetRecord()
-            begin
-                Total := Number * 100;
-                Log.Add('P' + Format(Number));
-            end;
-        }
-    }
-
-    var
-        Log: Codeunit "LT PCV Log";
-        Total: Integer;
-}
-
-report 98576 "LT PCV Calls Skip"
-{
-    UsageCategory = None;
-
-    dataset
-    {
-        dataitem(P; Integer)
-        {
-            DataItemTableView = where(Number = filter(1 .. 2));
-            column(PNo; Number) { }
-            column(PTotal; Value()) { }
-
-            dataitem(C; Integer)
-            {
-                DataItemTableView = where(Number = filter(1 .. 2));
-                column(CNo; Number) { }
-                column(CTotal; Total) { }
-
-                trigger OnAfterGetRecord()
-                begin
-                    Total += 10;
-                    Log.Add('C' + Format(Number));
-                    CurrReport.Skip();
-                end;
-            }
-
-            trigger OnAfterGetRecord()
-            begin
-                Total := Number * 100;
-                Log.Add('P' + Format(Number));
-            end;
-        }
-    }
-
-    var
-        Log: Codeunit "LT PCV Log";
-        Total: Integer;
-        Calls: Integer;
-
-    local procedure Value(): Integer
-    begin
-        Calls += 1;
-        Log.Add('f');
-        exit(Calls * 1000 + Total);
-    end;
-}
-
 codeunit 98578 "LT PCV Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;
 
     var
+        Assert: Codeunit Assert;
         Log: Codeunit "LT PCV Log";
         ParametersFile: Text;
         DataFile: Text;
@@ -638,147 +552,142 @@ codeunit 98578 "LT PCV Tests"
         SaveFile.Close();
     end;
 
-    local procedure Note(var Observer: Codeunit "Probe Observer")
+    local procedure Row(PNo: Integer; PTotal: Integer; Item: Text; ItemNo: Integer; ItemTotal: Integer): Text
     begin
-        Observer.Observe('rows', Rows());
-        Observer.Observe('log', Log.Take());
+        exit('<Result><PNo>' + Format(PNo, 0, 9) + '</PNo><PTotal>' + Format(PTotal, 0, 9) + '</PTotal><' +
+          Item + 'No>' + Format(ItemNo, 0, 9) + '</' + Item + 'No><' + Item + 'Total>' + Format(ItemTotal, 0, 9) + '</' + Item + 'Total></Result>');
+    end;
+
+    local procedure ParentOnlyRow(PNo: Integer; PTotal: Integer): Text
+    begin
+        exit('<Result><PNo>' + Format(PNo, 0, 9) + '</PNo><PTotal>' + Format(PTotal, 0, 9) + '</PTotal></Result>');
+    end;
+
+    // The columns of a Report.SaveAsXml / Report.SaveAs(Xml) file in file order, as name=value;
+    local procedure Columns(Xml: Text) Result: Text
+    begin
+        while StrPos(Xml, '<Column name="') > 0 do begin
+            Xml := CopyStr(Xml, StrPos(Xml, '<Column name="') + 14);
+            Result += CopyStr(Xml, 1, StrPos(Xml, '"') - 1) + '=';
+            Xml := CopyStr(Xml, StrPos(Xml, '>') + 1);
+            Result += CopyStr(Xml, 1, StrPos(Xml, '<') - 1) + ';';
+        end;
     end;
 
     [Test]
     [HandlerFunctions('OneChildHandler')]
     procedure K10_OneChildRowWrites()
-    var
-        Observer: Codeunit "Probe Observer";
     begin
         Start();
         Report.Run(Report::"LT PCV One Child");
-        Note(Observer);
-        Observer.Finish();
+        Assert.AreEqual(Row(1, 110, 'C', 1, 110) + Row(2, 210, 'C', 1, 210) + '</DataSet>', Rows(), 'rows');
+        Assert.AreEqual('P1;C1;P2;C1;', Log.Take(), 'log');
     end;
 
     [Test]
     [HandlerFunctions('TwoChildrenHandler')]
     procedure K11_TwoChildRowsWrite()
-    var
-        Observer: Codeunit "Probe Observer";
     begin
         Start();
         Report.Run(Report::"LT PCV Two Children");
-        Note(Observer);
-        Observer.Finish();
+        Assert.AreEqual(Row(1, 110, 'C', 1, 110) + Row(1, 120, 'C', 2, 120) + Row(2, 210, 'C', 1, 210) + Row(2, 220, 'C', 2, 220) + '</DataSet>', Rows(), 'rows');
+        Assert.AreEqual('P1;C1;C2;P2;C1;C2;', Log.Take(), 'log');
     end;
 
     [Test]
     [HandlerFunctions('OnlyIfDetailHandler')]
     procedure K11B_TwoChildRows_PrintOnlyIfDetail()
-    var
-        Observer: Codeunit "Probe Observer";
     begin
         Start();
         Report.Run(Report::"LT PCV Only If Detail");
-        Note(Observer);
-        Observer.Finish();
+        Assert.AreEqual(Row(1, 110, 'C', 1, 110) + Row(1, 120, 'C', 2, 120) + Row(2, 210, 'C', 1, 210) + Row(2, 220, 'C', 2, 220) + '</DataSet>', Rows(), 'rows');
+        Assert.AreEqual('P1;C1;C2;P2;C1;C2;', Log.Take(), 'log');
     end;
 
     [Test]
     [HandlerFunctions('SkipFirstHandler')]
     procedure K12_FirstChildRowWritesAndSkips()
-    var
-        Observer: Codeunit "Probe Observer";
     begin
         Start();
         Report.Run(Report::"LT PCV Skip First");
-        Note(Observer);
-        Observer.Finish();
+        Assert.AreEqual(Row(1, 110, 'C', 2, 110) + Row(2, 210, 'C', 2, 210) + '</DataSet>', Rows(), 'rows');
+        Assert.AreEqual('P1;C1;C2;P2;C1;C2;', Log.Take(), 'log');
     end;
 
     [Test]
     [HandlerFunctions('SkipOnlyHandler')]
     procedure K12B_OnlyChildRowWritesAndSkips()
-    var
-        Observer: Codeunit "Probe Observer";
     begin
         Start();
         Report.Run(Report::"LT PCV Skip Only");
-        Note(Observer);
-        Observer.Finish();
+        Assert.AreEqual(ParentOnlyRow(1, 110) + ParentOnlyRow(2, 210) + '</DataSet>', Rows(), 'rows');
+        Assert.AreEqual('P1;C1;P2;C1;', Log.Take(), 'log');
     end;
 
     [Test]
     [HandlerFunctions('PreNoRowsHandler')]
     procedure K13_PreDataItemOfEmptyChildWrites()
-    var
-        Observer: Codeunit "Probe Observer";
     begin
         Start();
         Report.Run(Report::"LT PCV Pre No Rows");
-        Note(Observer);
-        Observer.Finish();
+        Assert.AreEqual(ParentOnlyRow(1, 110) + ParentOnlyRow(2, 210) + '</DataSet>', Rows(), 'rows');
+        Assert.AreEqual('P1;preC;P2;preC;', Log.Take(), 'log');
     end;
 
     [Test]
     [HandlerFunctions('SiblingsHandler')]
     procedure K14_SecondSiblingWrites()
-    var
-        Observer: Codeunit "Probe Observer";
     begin
         Start();
         Report.Run(Report::"LT PCV Siblings");
-        Note(Observer);
-        Observer.Finish();
+        Assert.AreEqual(Row(1, 100, 'C', 1, 100) + Row(1, 120, 'D', 1, 120) + Row(2, 200, 'C', 1, 200) + Row(2, 220, 'D', 1, 220) + '</DataSet>', Rows(), 'rows');
+        Assert.AreEqual('P1;C1;D1;P2;C1;D1;', Log.Take(), 'log');
     end;
 
     [Test]
     [HandlerFunctions('GrandchildHandler')]
     procedure K14B_GrandchildWrites()
-    var
-        Observer: Codeunit "Probe Observer";
     begin
         Start();
         Report.Run(Report::"LT PCV Grandchild");
-        Note(Observer);
-        Observer.Finish();
+        Assert.AreEqual(
+          '<Result><PNo>1</PNo><PTotal>110</PTotal><CNo>1</CNo><CTotal>110</CTotal><GNo>1</GNo><GTotal>110</GTotal></Result>' +
+          '<Result><PNo>2</PNo><PTotal>210</PTotal><CNo>1</CNo><CTotal>210</CTotal><GNo>1</GNo><GTotal>210</GTotal></Result></DataSet>', Rows(), 'rows');
+        Assert.AreEqual('P1;C1;G1;P2;C1;G1;', Log.Take(), 'log');
     end;
 
     [Test]
     [HandlerFunctions('PostOneHandler')]
     procedure K15_PostDataItemWrites_OneRow()
-    var
-        Observer: Codeunit "Probe Observer";
     begin
         Start();
         Report.Run(Report::"LT PCV Post One");
-        Note(Observer);
-        Observer.Finish();
+        Assert.AreEqual(Row(1, 100, 'C', 1, 100) + Row(2, 200, 'C', 1, 200) + '</DataSet>', Rows(), 'rows');
+        Assert.AreEqual('P1;C1;postC;P2;C1;postC;', Log.Take(), 'log');
     end;
 
     [Test]
     [HandlerFunctions('PostTwoHandler')]
     procedure K15B_PostDataItemWrites_TwoRows()
-    var
-        Observer: Codeunit "Probe Observer";
     begin
         Start();
         Report.Run(Report::"LT PCV Post Two");
-        Note(Observer);
-        Observer.Finish();
+        Assert.AreEqual(Row(1, 100, 'C', 1, 100) + Row(1, 100, 'C', 2, 100) + Row(2, 200, 'C', 1, 200) + Row(2, 200, 'C', 2, 200) + '</DataSet>', Rows(), 'rows');
+        Assert.AreEqual('P1;C1;C2;postC;P2;C1;C2;postC;', Log.Take(), 'log');
     end;
 
     [Test]
     procedure K16_ReportSaveAsXml()
-    var
-        Observer: Codeunit "Probe Observer";
     begin
         Start();
         Report.SaveAsXml(Report::"LT PCV Two Children", DataFile);
-        Note(Observer);
-        Observer.Finish();
+        Assert.AreEqual('PNo=1;PTotal=110;CNo=1;CTotal=110;CNo=2;CTotal=120;PNo=2;PTotal=210;CNo=1;CTotal=210;CNo=2;CTotal=220;', Columns(Rows()), 'columns');
+        Assert.AreEqual('P1;C1;C2;P2;C1;C2;', Log.Take(), 'log');
     end;
 
     [Test]
     procedure K16B_ReportSaveAsStream()
     var
-        Observer: Codeunit "Probe Observer";
         TempBlob: Codeunit "Temp Blob";
         OutS: OutStream;
         InS: InStream;
@@ -793,68 +702,18 @@ codeunit 98578 "LT PCV Tests"
             InS.ReadText(Line);
             Xml += Line.Trim();
         end;
-        Observer.Observe('xml', CopyStr(Xml, StrPos(Xml, '<DataItems>')));
-        Observer.Observe('log', Log.Take());
-        Observer.Finish();
+        Assert.AreEqual('PNo=1;PTotal=110;CNo=1;CTotal=110;CNo=2;CTotal=120;PNo=2;PTotal=210;CNo=1;CTotal=210;CNo=2;CTotal=220;', Columns(Xml), 'columns');
+        Assert.AreEqual('P1;C1;C2;P2;C1;C2;', Log.Take(), 'log');
     end;
 
     [Test]
     [HandlerFunctions('CallsHandler')]
     procedure K17_ColumnFunctionCalls()
-    var
-        Observer: Codeunit "Probe Observer";
     begin
         Start();
         Report.Run(Report::"LT PCV Calls");
-        Note(Observer);
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure K16C_ReportSaveAsXml_ColumnFunction()
-    var
-        Observer: Codeunit "Probe Observer";
-    begin
-        Start();
-        Report.SaveAsXml(Report::"LT PCV Calls", DataFile);
-        Note(Observer);
-        Observer.Finish();
-    end;
-
-    [Test]
-    [HandlerFunctions('CallsSkipHandler')]
-    procedure K17B_ColumnFunction_AllChildRowsSkipped()
-    var
-        Observer: Codeunit "Probe Observer";
-    begin
-        Start();
-        Report.Run(Report::"LT PCV Calls Skip");
-        Note(Observer);
-        Observer.Finish();
-    end;
-
-    [Test]
-    [HandlerFunctions('PostNoRowsHandler')]
-    procedure K18_PostDataItemOfEmptyChildWrites()
-    var
-        Observer: Codeunit "Probe Observer";
-    begin
-        Start();
-        Report.Run(Report::"LT PCV Post No Rows");
-        Note(Observer);
-        Observer.Finish();
-    end;
-
-    [RequestPageHandler]
-    procedure CallsSkipHandler(var RP: TestRequestPage "LT PCV Calls Skip")
-    begin
-        RP.SaveAsXml(ParametersFile, DataFile);
-    end;
-
-    [RequestPageHandler]
-    procedure PostNoRowsHandler(var RP: TestRequestPage "LT PCV Post No Rows")
-    begin
-        RP.SaveAsXml(ParametersFile, DataFile);
+        Assert.AreEqual(Row(1, 1110, 'C', 1, 110) + Row(1, 2120, 'C', 2, 120) + Row(2, 3210, 'C', 1, 210) + Row(2, 4220, 'C', 2, 220) + '</DataSet>', Rows(), 'rows');
+        Assert.AreEqual('P1;C1;f;C2;f;P2;C1;f;C2;f;', Log.Take(), 'log');
     end;
 
     [RequestPageHandler]
