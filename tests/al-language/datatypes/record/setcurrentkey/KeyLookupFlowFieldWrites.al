@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/record/record-setcurrentkey-method
 // Scope: in-scope
-// Fixtures used: Assert (codeunit 60021); own tables 73840 and 73841, codeunit 73842 and test codeunits 73843 to 73846
+// Fixtures used: Assert (codeunit 60021); own tables 71460 and 71461, codeunit 71462 and test codeunits 71463 to 71466
 // local object: the CalcFormula definitions, the field types and the two table triggers are what the tests measure.
 // Probe (al-runner issue 10555): what does a record with a Lookup FlowField in its current key do while the test writes to
 //   it, sorts it or hands it to another variable?
@@ -17,7 +17,7 @@
 //   (4) only the named field is reversed. (5) key, direction, filters and row order are kept.
 // BC versions: 27.5, 28.5 and 29.0 by CI
 
-table 73840 "REC KLW Setup"
+table 71460 "REC KLW Setup"
 {
     DataClassification = SystemMetadata;
 
@@ -36,7 +36,7 @@ table 73840 "REC KLW Setup"
     keys { key(PK; "Code") { Clustered = true; } }
 }
 
-table 73841 "REC KLW Line"
+table 71461 "REC KLW Line"
 {
     DataClassification = SystemMetadata;
 
@@ -126,7 +126,7 @@ table 73841 "REC KLW Line"
     end;
 }
 
-codeunit 73842 "REC KLW Seed"
+codeunit 71462 "REC KLW Seed"
 {
     procedure Setups()
     var
@@ -222,7 +222,7 @@ codeunit 73842 "REC KLW Seed"
     end;
 }
 
-codeunit 73843 "REC KLW Order Tests"
+codeunit 71463 "REC KLW Order Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -321,7 +321,7 @@ codeunit 73843 "REC KLW Order Tests"
 
 // Each loop test runs the same loop after FindSet, FindSet(true) and FindFirst. The log holds, per read, the Id of the row
 // and the value Next returned; "at" is the Id the variable holds after the loop.
-codeunit 73844 "REC KLW Cursor Tests"
+codeunit 71464 "REC KLW Cursor Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -684,7 +684,7 @@ codeunit 73844 "REC KLW Cursor Tests"
     end;
 }
 
-codeunit 73845 "REC KLW SetAscending Tests"
+codeunit 71465 "REC KLW SetAscending Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -806,7 +806,7 @@ codeunit 73845 "REC KLW SetAscending Tests"
 
 // The source has a lookup FlowField as current key, Ascending(false) and SetFilter(Seq, '>1'). Each test reads the target.
 // Code Copy and GetTable are in KeyLookupFlowFieldCodeFilter.al.
-codeunit 73846 "REC KLW Transfer Tests"
+codeunit 71466 "REC KLW Transfer Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;
