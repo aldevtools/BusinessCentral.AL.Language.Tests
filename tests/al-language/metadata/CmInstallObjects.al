@@ -190,7 +190,7 @@ codeunit 90434 "LT UM Ay Install"
 // table 93331; no TryFunction, Commit or `if Codeunit.Run` (on the SaaS sandbox a Commit in this
 // install raised 'An error occurred and the transaction is stopped.'): the reads use `if Get`, the Validate runs only when the row it reads exists,
 // and LoadPackageData is called directly (it raises no error outside install either: platform/lt-xmlport-session-navapp-cookie/P94NavApp.al:160).
-// Tests: Y64InstallLeads.al (codeunit 93333).
+// Tests: Y64InstallLeads.al (codeunit 93333). SeeDescribe (al-runner issue 9953) only reads AllObj and AllObjWithCaption rows and ModuleInfo.
 table 93330 "LT Y64 Install Seen"
 {
     DataClassification = SystemMetadata;
@@ -267,6 +267,7 @@ codeunit 93329 "LT Y64 Install"
         See('<db>', 'CONTEXT', Format(GetExecutionContext()));
         See('<db>', 'ALLOBJCAP TABLEDATA 5050', AllObjCaption(5050));
         See('<db>', 'ALLOBJ TABLEDATA 5050', AllObjRow(5050));
+        SeeDescribe('<db>');
         NavApp.LoadPackageData(Database::"LT Y64 Install Pkg Db Row");
         See('<db>', 'LOAD DB TABLE', 'ok|rows=' + Format(Row.Count()));
     end;
@@ -285,6 +286,7 @@ codeunit 93329 "LT Y64 Install"
         See(Co, 'ALLOBJCAP TABLE 5050', AllObjCaptionTable(5050));
         See(Co, 'ALLOBJCAP TABLEDATA OWN', AllObjCaption(Database::"LT Y64 Install Setup"));
         See(Co, 'ALLOBJCAP TABLEDATA 18', AllObjCaption(18));
+        SeeDescribe(Co);
         MySetup.Init();
         if CaptionRow.Get(CaptionRow."Object Type"::TableData, Database::Contact) then begin
             MySetup.Validate("Table ID", Database::Contact);
@@ -296,6 +298,30 @@ codeunit 93329 "LT Y64 Install"
             NavApp.LoadPackageData(Database::"LT Y64 Install Pkg Row");
             See(Co, 'LOAD OWN TABLE', 'ok|rows=' + Format(Row.Count()));
         end;
+    end;
+
+    // al-runner issue 9953: the AllObjWithCaption TableData row of tables that are not Normal tables of the app or Base Application, in the text of
+    // cross-app fixture A's Render.Describe (tests/al-language-xapp-a/Y79XaObjects.al). Codes and tables as in DescribeTargets of Y64InstallLeads.al.
+    local procedure SeeDescribe(Co: Text[30])
+    var
+        Render: Codeunit "LT Y79 XA Render";
+        Own: ModuleInfo;
+        XappA: ModuleInfo;
+        SystemApp: ModuleInfo;
+    begin
+        NavApp.GetCurrentModuleInfo(Own);
+        if NavApp.GetModuleInfo('cd6a4292-f27b-4af9-89bc-15a5956f5c71', XappA) then;
+        if NavApp.GetModuleInfo('63ca2fa4-4f03-4f2b-a480-172fef340d3f', SystemApp) then;
+        See(Co, 'DESCRIBE TEMPORARY', Render.Describe(Database::"ALT Temp Only", Own));
+        See(Co, 'DESCRIBE CRM', Render.Describe(Database::"ALT CRM Entity", Own));
+        See(Co, 'DESCRIBE CDS', Render.Describe(Database::"LT U Cds Option", Own));
+        See(Co, 'DESCRIBE BASE CDS', Render.Describe(5341, Own));
+        See(Co, 'DESCRIBE INTEGER', Render.Describe(Database::Integer, Own));
+        See(Co, 'DESCRIBE ALLOBJ', Render.Describe(Database::AllObj, Own));
+        See(Co, 'DESCRIBE DATE', Render.Describe(Database::Date, Own));
+        See(Co, 'DESCRIBE FIELD', Render.Describe(Database::Field, Own));
+        See(Co, 'DESCRIBE XAPP A', Render.Describe(61370, XappA));
+        See(Co, 'DESCRIBE SYSTEM APP', Render.Describe(3901, SystemApp));
     end;
 
     local procedure AllObjCaption(Id: Integer): Text

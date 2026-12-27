@@ -10,7 +10,7 @@
 //   DataPerCompany). Companies are tagged "session company" (the company of the test session), "other company" or "blank"; no
 //   names or ids. A Record variable of "User Login" does not compile outside the System Application (Access = Internal; must-not-
 //   compile case 4043-record-var-internal-table-user-login.al), so the RecordRef is the only way to read it.
-// Related, already pinned: install-upgrade/UlInstallUserLoginTests.al (main app's install session, ChangeCompany reads).
+// Related, already pinned: tests/al-language/app-lifecycle/install/general/UlInstallUserLoginTests.al (main app's install session, ChangeCompany reads).
 // Measured on BC 27.5, 28.5 and 29.0 (W1 sandbox artifacts on the corpus-pinned bc-linux stack, CI setup of each version): first as a
 //   standalone app with the same reads (all three versions, same values), then this case as a local leg of this app's CI job on 29.0
 //   (fresh stack, same publish order as CI); the corpus CI run confirms all three. Results:
