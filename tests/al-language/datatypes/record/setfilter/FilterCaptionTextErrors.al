@@ -5,7 +5,7 @@
 // Facts: Record.SetFilter refuses unquoted Word (..) texts and @'..' texts with three different errors.
 // BC versions: 27, 28, 29
 
-codeunit 98769 "PKL Filter Text Errors"
+codeunit 96608 "PKL Filter Text Errors"
 {
     Subtype = Test;
     TestPermissions = Disabled;

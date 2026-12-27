@@ -6,7 +6,7 @@
 // filter too, in any filter group and into the same record. The destination filter stays.
 // BC versions: 27, 28, 29
 
-codeunit 98766 "PKL CopyFilter To Text"
+codeunit 96604 "PKL CopyFilter To Text"
 {
     Subtype = Test;
     TestPermissions = Disabled;

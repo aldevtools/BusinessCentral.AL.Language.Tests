@@ -7,7 +7,7 @@
 // Output form: F[GetFilter] cur[current "No." (card only)] R[the "No." values from First() and Next()].
 // BC versions: 27, 28, 29
 
-codeunit 98761 "PKL TestFilter Captions"
+codeunit 96600 "PKL TestFilter Captions"
 {
     Subtype = Test;
     TestPermissions = Disabled;

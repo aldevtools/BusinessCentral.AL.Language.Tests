@@ -7,7 +7,7 @@
 // Output form: F[GetFilter] C[count] T[GetView(true)] back[after SetView] N[GetView(false)] back[after SetView].
 // BC versions: 27, 28, 29
 
-codeunit 98765 "PKL View Operators"
+codeunit 96603 "PKL View Operators"
 {
     Subtype = Test;
     TestPermissions = Disabled;

@@ -7,7 +7,7 @@
 // Output form: T[the source filter text] V[view] C[count] M[matching "No."] F[GetFilter].
 // BC versions: 27, 28, 29
 
-codeunit 98763 "PKL Leading Blank Captions"
+codeunit 96602 "PKL Leading Blank Captions"
 {
     Subtype = Test;
     TestPermissions = Disabled;

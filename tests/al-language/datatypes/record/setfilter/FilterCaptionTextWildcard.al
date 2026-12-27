@@ -6,7 +6,7 @@
 // Record.SetFilter takes an exact caption before wildcard, @ and ordinal reading, quoted or not.
 // BC versions: 27, 28, 29
 
-codeunit 98762 "PKL Wildcard Captions"
+codeunit 96601 "PKL Wildcard Captions"
 {
     Subtype = Test;
     TestPermissions = Disabled;

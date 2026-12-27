@@ -2,7 +2,7 @@
 // Scope: in-scope
 // Objects shared by the FilterCaptionText*.al files: enums, an enum extension, tables with Enum and Option captions, pages.
 
-enum 98760 "PKL Kind"
+enum 96600 "PKL Kind"
 {
     Extensible = true;
     value(0; Plain) { Caption = 'Plain'; }
@@ -44,26 +44,26 @@ enum 98760 "PKL Kind"
     value(37; CommaNum) { Caption = '1,2'; }
 }
 
-enumextension 98760 "PKL Kind Ext" extends "PKL Kind"
+enumextension 96600 "PKL Kind Ext" extends "PKL Kind"
 {
     value(100; ExtParen) { Caption = 'Ext (x)'; }
     value(101; ExtPipe) { Caption = 'Ext|B'; }
 }
 
-enum 98761 "PKL Lead Only"
+enum 96601 "PKL Lead Only"
 {
     value(0; Plain) { Caption = 'Plain'; }
     value(1; Lead) { Caption = ' Lead'; }
 }
 
-enum 98762 "PKL Lead Both"
+enum 96602 "PKL Lead Both"
 {
     value(0; Plain) { Caption = 'Plain'; }
     value(1; NoLead) { Caption = 'Lead'; }
     value(2; Lead) { Caption = ' Lead'; }
 }
 
-table 98760 "PKL Row"
+table 96603 "PKL Row"
 {
     fields
     {
@@ -86,7 +86,7 @@ table 98760 "PKL Row"
     }
 }
 
-table 98761 "PKL Lead Row"
+table 96604 "PKL Lead Row"
 {
     fields
     {
@@ -110,7 +110,7 @@ table 98761 "PKL Lead Row"
     }
 }
 
-page 98760 "PKL List"
+page 96612 "PKL List"
 {
     PageType = List;
     SourceTable = "PKL Row";
@@ -131,7 +131,7 @@ page 98760 "PKL List"
     }
 }
 
-page 98761 "PKL Card"
+page 96613 "PKL Card"
 {
     PageType = Card;
     SourceTable = "PKL Row";
@@ -149,7 +149,7 @@ page 98761 "PKL Card"
     }
 }
 
-page 98762 "PKL Part"
+page 96614 "PKL Part"
 {
     PageType = ListPart;
     SourceTable = "PKL Row";
@@ -170,7 +170,7 @@ page 98762 "PKL Part"
     }
 }
 
-page 98763 "PKL Host"
+page 96615 "PKL Host"
 {
     PageType = Card;
     ApplicationArea = All;
@@ -184,7 +184,7 @@ page 98763 "PKL Host"
     }
 }
 
-page 98764 "PKL Modal"
+page 96616 "PKL Modal"
 {
     PageType = List;
     SourceTable = "PKL Row";
@@ -205,7 +205,7 @@ page 98764 "PKL Modal"
     }
 }
 
-page 98765 "PKL Find List"
+page 96617 "PKL Find List"
 {
     PageType = List;
     SourceTable = "PKL Row";
@@ -231,7 +231,7 @@ page 98765 "PKL Find List"
     end;
 }
 
-page 98766 "PKL NoCtl List"
+page 96618 "PKL NoCtl List"
 {
     PageType = List;
     SourceTable = "PKL Row";
@@ -249,7 +249,7 @@ page 98766 "PKL NoCtl List"
     }
 }
 
-codeunit 98767 "PKL Fill"
+codeunit 96607 "PKL Fill"
 {
     procedure Fill()
     var
