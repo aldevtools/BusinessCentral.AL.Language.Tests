@@ -4,6 +4,7 @@
 // Probe: measured on local BC 28.5 and 29.0 service tiers; every literal is what both produced. Other versions by the corpus CI matrix.
 // Facts: <Comma,x> takes one character x, not < or >. It replaces the decimal point of the <Decimals> (or <Standard Format>) output
 // directly before it; the last of two wins. Before the decimals, or after a literal, it writes and changes nothing.
+// On a Time and a DateTime it also replaces the point of <Second dec.>, spelt in any case, also before a literal.
 // Each string shows the values 0, 5, 1234.5, -1234.5, 1234567.891 and 0.005, joined by ~.
 // BC versions: 27, 28, 29
 
@@ -161,6 +162,34 @@ codeunit 96488 "PKF Format Comma Element"
         Assert.AreEqual('0~5~1.234.5~-1.234.5~1.234.567.891~0.005', Dec('<Sign><Integer Thousand><1000Character,.><Comma,,><Decimals>'), 'DotThousandsCommaMid');
         Assert.AreEqual('0~5~1.234.5~-1.234.5~1.234.567.891~0.005', Dec('<Comma,,><Sign><Integer Thousand><1000Character,.><Decimals>'), 'DotThousandsCommaFirst');
         Assert.AreEqual('0~5~1.234.5~-1.234.5~1.234.567.891~0.005', Dec('<Sign><Integer Thousand><1000Character,.><Decimals>'), 'DotThousandsNoComma');
+        Assert.AreEqual('0~5~1.234.5~-1.234.5~1.234.567.891~0.005', Dec('<Sign><Comma,,><Integer Thousand><1000Character,.><Decimals>'), 'DotThousandsCommaAfterSign');
+        Assert.AreEqual('0~5~1.234.5~1.234.5~1.234.567.891~0.005', Dec('<Comma,,><Integer><1000Character,.><Decimals>'), 'NoGroupCommaFirst');
+        Assert.AreEqual('0~5~1.234.5~-1.234.5~1.234.567.891~0.005', Dec('<Sign><Comma,,><Integer><1000Character,.><Decimals>'), 'NoGroupCommaAfterSign');
+    end;
+
+    [Test]
+    procedure SecondDec_AnyCase_TakesTheElement()
+    begin
+        Assert.AreEqual('12:34:56,789~12:05:00', Times('<second dec.><Comma,,>'), 'TimeLower');
+        Assert.AreEqual('12:34:56,789~12:05:00', Times('<SECOND DEC.><Comma,,>'), 'TimeUpper');
+        Assert.AreEqual('12:34:56,789~12:05:00', Times('<Second dec.><Comma,,>'), 'TimeSpelt');
+        Assert.AreEqual('12:34:56,789~12:05:00', Times('<second dec><Comma,,>'), 'TimeLowerNoDot');
+        Assert.AreEqual(',789Z~Z', Fmt(123456.789T, '<second dec.><Comma,,>Z') + '~' + Fmt(120500T, '<second dec.><Comma,,>Z'), 'TimeBeforeLiteral');
+        Assert.AreEqual('12:34:56,789~12:05:00', Stamps('<second dec.><Comma,,>'), 'DateTimeLower');
+        Assert.AreEqual('12:34:56,789~12:05:00', Stamps('<SECOND DEC.><Comma,,>'), 'DateTimeUpper');
+        Assert.AreEqual('12:34:56,789~12:05:00', Stamps('<Second dec.><Comma,,>'), 'DateTimeSpelt');
+    end;
+
+    local procedure Times(Last: Text): Text
+    begin
+        exit(Fmt(123456.789T, '<Hours24,2>:<Minutes,2>:<Seconds,2>' + Last) + '~' + Fmt(120500T, '<Hours24,2>:<Minutes,2>:<Seconds,2>' + Last));
+    end;
+
+    local procedure Stamps(Last: Text): Text
+    begin
+        exit(
+          Fmt(CreateDateTime(20260315D, 123456.789T), '<Hours24,2>:<Minutes,2>:<Seconds,2>' + Last) + '~' +
+          Fmt(CreateDateTime(20260315D, 120500T), '<Hours24,2>:<Minutes,2>:<Seconds,2>' + Last));
     end;
 
     [Test]
