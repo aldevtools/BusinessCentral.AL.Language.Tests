@@ -1,0 +1,33 @@
+{
+  "id": "b7a3c1d2-1062-4a81-9e5f-10624000000a",
+  "name": "AL Language Login G",
+  "publisher": "AL Language",
+  "version": "1.0.0.0",
+  "brief": "Login probe fixture G (al-runner issue 10624): a login subscriber that leaves one global of every value type in a SingleInstance codeunit.",
+  "privacyStatement": "",
+  "EULA": "",
+  "help": "",
+  "url": "",
+  "logo": "",
+  "platform": "27.0.0.0",
+  "dependencies": [
+    {
+      "id": "63ca2fa4-4f03-4f2b-a480-172fef340d3f",
+      "name": "System Application",
+      "publisher": "Microsoft",
+      "version": "27.0.0.0"
+    }
+  ],
+  "screenshots": [],
+  "idRanges": [
+    {
+      "from": 81430,
+      "to": 81439
+    }
+  ],
+  "features": [
+    "NoImplicitWith"
+  ],
+  "runtime": "18.0",
+  "target": "Cloud"
+}
