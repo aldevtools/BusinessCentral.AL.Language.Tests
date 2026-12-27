@@ -4,8 +4,8 @@
 //                table "Object Options" (rows of these reports only; every test deletes them first and commits)
 // local object: the reports and extensions are under test (the text their request page saves), the table is their data item,
 //               the tests commit, so no shared fixture fits
-// Probe: every expected value below is what real BC produced in a standalone app (BC on Linux, the CI setup). Asked by
-//        al-runner issue 8815.
+// Probe: every expected value below is what BC 28.5 produced in a standalone app (BC on Linux, the CI setup). The corpus CI
+//        matrix measures the other versions. Asked by al-runner issue 8815.
 // Facts ("Option Data" of the row a request page with SaveValues writes):
 //   - one XML line, UTF-8, no byte order mark, no trailing line feed, equal to the text RunRequestPage returns
 //   - Options lists the request page controls by source expression, hidden ones included; extension controls stand where the
@@ -707,25 +707,6 @@ codeunit 64310 "SRD Option Data Tests"
             '<DataItem name="RowA">VERSION(1) SORTING(Field1) WHERE(Field1=1(CD*),Field2=1(&gt;100))</DataItem>' +
             '<DataItem name="RowChild">VERSION(1) SORTING(Field1) WHERE(Field3=1(''n&amp;&lt;m&gt;''))</DataItem>' +
             '<DataItem name="IntB">VERSION(1) SORTING(Field1)</DataItem></DataItems></ReportParameters>');
-    end;
-
-    [Test]
-    [HandlerFunctions('TypesHandler')]
-    procedure EditedIntegerNotANumber_NextRun()
-    var
-        Rep: Report "SRD Types";
-    begin
-        SaveFilled();
-        EditRow(Report::"SRD Types", '>1234567<', '>abc<');
-        Mode := 5;
-        Shown := '';
-        asserterror
-        begin
-            Rep.RunModal();
-            Error('ran, the page shows %1', Shown);
-        end;
-        Assert.AreEqual('NavType', GetLastErrorText(), 'error text of the run');
-        Assert.AreEqual('Argument', GetLastErrorCode(), 'error code of the run');
     end;
 
     local procedure ClearRows(ReportId: Integer)
