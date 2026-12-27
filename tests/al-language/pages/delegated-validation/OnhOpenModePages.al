@@ -1,4 +1,4 @@
-// Pages for OnhOpenModeTests.al. Table, store and trace codeunit are in OnhFocusCells.al.
+// More pages of the codeunit in OnhFocusCells.al (open modes and control positions). Table, store and trace are there.
 
 page 78496 "ONH Log Doc TwoVars"
 {
