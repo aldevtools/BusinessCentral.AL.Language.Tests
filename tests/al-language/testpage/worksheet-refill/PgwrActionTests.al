@@ -16,7 +16,7 @@
 //   on a later row, at most 20 from that row on and at most 20 before it. An empty page a header field fills
 //   reads the rows and then the first once. From 21 held rows or more, a Fill to two rows is read twice over.
 //   Rewriting the same rows or moving to the first reads the same with and without CurrPage.Update (measured at S2: the move to the first row at 2 and 3 rows, the rewrite at 3).
-//   The rows and walk values of the 100-row tests stop after 61 rows.
+//   In the Nothing and Keep 100-row tests the walk stops after 61 rows.
 // ZoneFill, ZoneFillMid, ZoneFillLast: the header field leaves Rec on the first, the middle or the last new row; a Cur suffix is
 //   the same page with OnAfterGetCurrRecord.
 //   A field-filled page reads from Rec's row to the end, that row again when rows lie on both sides of it, the rows before it nearest first,
