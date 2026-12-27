@@ -25,13 +25,13 @@
 
 namespace AlLanguage.TestPage;
 
-codeunit 93986 "XA HXG Tests"
+codeunit 93986 "XA HXO Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;
 
     var
-        Log: Codeunit "XA HXG Log";
+        Log: Codeunit "XA HXO Log";
         Observer: Codeunit "Probe Observer";
 
     // Link by field, filter set in OnOpenPage
@@ -400,7 +400,7 @@ codeunit 93986 "XA HXG Tests"
 
     local procedure Field(Op: Text; Data: Text; Steps: Text; Expected: Text)
     var
-        P: TestPage "XA HXG Host Field";
+        P: TestPage "XA HXO Host Field";
         I: Integer;
         S: Text;
     begin
@@ -442,7 +442,7 @@ codeunit 93986 "XA HXG Tests"
 
     local procedure ConstOne(Op: Text; Steps: Text; Expected: Text)
     var
-        P: TestPage "XA HXG Host Const";
+        P: TestPage "XA HXO Host Const";
         I: Integer;
         S: Text;
     begin
@@ -472,7 +472,7 @@ codeunit 93986 "XA HXG Tests"
 
     local procedure ConstTwo(Op: Text; Steps: Text; Expected: Text)
     var
-        P: TestPage "XA HXG Host Const Two";
+        P: TestPage "XA HXO Host Const Two";
         I: Integer;
         S: Text;
     begin
@@ -502,7 +502,7 @@ codeunit 93986 "XA HXG Tests"
 
     local procedure Provided(Op: Text; Data: Text; Steps: Text; Expected: Text)
     var
-        P: TestPage "XA HXG Host Provider";
+        P: TestPage "XA HXO Host Provider";
         I: Integer;
         S: Text;
     begin
@@ -532,7 +532,7 @@ codeunit 93986 "XA HXG Tests"
 
     local procedure Temporary(Op: Text; Data: Text; Steps: Text; Expected: Text)
     var
-        P: TestPage "XA HXG Host Temp";
+        P: TestPage "XA HXO Host Temp";
         I: Integer;
         S: Text;
     begin
@@ -654,7 +654,7 @@ codeunit 93986 "XA HXG Tests"
 
     local procedure Rows(Op: Text; Steps: Text; Expected: Text)
     var
-        P: TestPage "XA HXG Host Rows";
+        P: TestPage "XA HXO Host Rows";
     begin
         Log.Initialize(Op, 'std');
         P.OpenEdit();
@@ -664,7 +664,7 @@ codeunit 93986 "XA HXG Tests"
 
     local procedure View(Op: Text; Steps: Text; Expected: Text)
     var
-        P: TestPage "XA HXG Host Rows";
+        P: TestPage "XA HXO Host Rows";
     begin
         Log.Initialize(Op, 'std');
         P.OpenView();
@@ -672,7 +672,7 @@ codeunit 93986 "XA HXG Tests"
         Check(Expected);
     end;
 
-    local procedure Walk(var P: TestPage "XA HXG Host Rows"; Steps: Text)
+    local procedure Walk(var P: TestPage "XA HXO Host Rows"; Steps: Text)
     var
         I: Integer;
         S: Text;
@@ -698,7 +698,7 @@ codeunit 93986 "XA HXG Tests"
 
     local procedure RowsProv(Op: Text; Steps: Text; Expected: Text)
     var
-        P: TestPage "XA HXG Host Rows Prov";
+        P: TestPage "XA HXO Host Rows Prov";
         I: Integer;
         S: Text;
     begin

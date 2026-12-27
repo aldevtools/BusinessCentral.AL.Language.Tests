@@ -4,7 +4,7 @@
 
 namespace AlLanguage.TestPage;
 
-codeunit 93985 "XA HXG Log"
+codeunit 93985 "XA HXO Log"
 {
     SingleInstance = true;
 
@@ -16,7 +16,7 @@ codeunit 93985 "XA HXG Log"
 
     procedure Initialize(NewOp: Text; Data: Text)
     var
-        Row: Record "XA HXG Row";
+        Row: Record "XA HXO Row";
         Prov: Record "XA HXB Prov";
     begin
         Prov.DeleteAll();
@@ -56,7 +56,7 @@ codeunit 93985 "XA HXG Log"
     end;
 }
 
-table 93984 "XA HXG Row"
+table 93984 "XA HXO Row"
 {
     DataClassification = SystemMetadata;
 
@@ -125,11 +125,11 @@ table 93984 "XA HXG Row"
     end;
 }
 
-page 97330 "XA HXG Part"
+page 97330 "XA HXO Part"
 {
     ApplicationArea = All;
     PageType = CardPart;
-    SourceTable = "XA HXG Row";
+    SourceTable = "XA HXO Row";
 
     layout { area(Content) { field(EntryF; Rec."Entry No.") { } } }
 
@@ -148,7 +148,7 @@ page 97330 "XA HXG Part"
     }
 
     var
-        Log: Codeunit "XA HXG Log";
+        Log: Codeunit "XA HXO Log";
 
     trigger OnOpenPage()
     begin
@@ -167,11 +167,11 @@ page 97330 "XA HXG Part"
     end;
 }
 
-page 97331 "XA HXG Temp Part"
+page 97331 "XA HXO Temp Part"
 {
     ApplicationArea = All;
     PageType = CardPart;
-    SourceTable = "XA HXG Row";
+    SourceTable = "XA HXO Row";
     SourceTableTemporary = true;
 
     layout { area(Content) { field(EntryF; Rec."Entry No.") { } } }
@@ -179,7 +179,7 @@ page 97331 "XA HXG Temp Part"
     actions { area(Processing) { action(Dump) { trigger OnAction() begin Log.Add('D:' + Rec.Describe()); end; } } }
 
     var
-        Log: Codeunit "XA HXG Log";
+        Log: Codeunit "XA HXO Log";
 
     trigger OnOpenPage()
     begin
@@ -200,7 +200,7 @@ page 97331 "XA HXG Temp Part"
     end;
 }
 
-page 97332 "XA HXG Prov Part"
+page 97332 "XA HXO Prov Part"
 {
     ApplicationArea = All;
     PageType = CardPart;
@@ -209,7 +209,7 @@ page 97332 "XA HXG Prov Part"
     layout { area(Content) { field(IdF; Rec.Id) { } } }
 }
 
-page 97333 "XA HXG Host Field"
+page 97333 "XA HXO Host Field"
 {
     ApplicationArea = All;
     PageType = Worksheet;
@@ -220,12 +220,12 @@ page 97333 "XA HXG Host Field"
     layout
     {
         area(Content) { repeater(R) { field(IdF; Rec.Id) { } } }
-        area(FactBoxes) { part(Info; "XA HXG Part") { SubPageLink = "Group No." = field(Id); } }
+        area(FactBoxes) { part(Info; "XA HXO Part") { SubPageLink = "Group No." = field(Id); } }
     }
     actions { area(Processing) { action(Fill) { trigger OnAction() begin Rec.AddRows(); CurrPage.Update(false); end; } } }
 }
 
-page 97334 "XA HXG Host Const"
+page 97334 "XA HXO Host Const"
 {
     ApplicationArea = All;
     PageType = Worksheet;
@@ -236,12 +236,12 @@ page 97334 "XA HXG Host Const"
     layout
     {
         area(Content) { repeater(R) { field(IdF; Rec.Id) { } } }
-        area(FactBoxes) { part(Info; "XA HXG Part") { SubPageLink = "Group No." = const(1); } }
+        area(FactBoxes) { part(Info; "XA HXO Part") { SubPageLink = "Group No." = const(1); } }
     }
     actions { area(Processing) { action(Fill) { trigger OnAction() begin Rec.AddRows(); CurrPage.Update(false); end; } } }
 }
 
-page 97335 "XA HXG Host Const Two"
+page 97335 "XA HXO Host Const Two"
 {
     ApplicationArea = All;
     PageType = Worksheet;
@@ -252,12 +252,12 @@ page 97335 "XA HXG Host Const Two"
     layout
     {
         area(Content) { repeater(R) { field(IdF; Rec.Id) { } } }
-        area(FactBoxes) { part(Info; "XA HXG Part") { SubPageLink = "Group No." = const(2); } }
+        area(FactBoxes) { part(Info; "XA HXO Part") { SubPageLink = "Group No." = const(2); } }
     }
     actions { area(Processing) { action(Fill) { trigger OnAction() begin Rec.AddRows(); CurrPage.Update(false); end; } } }
 }
 
-page 97336 "XA HXG Host Provider"
+page 97336 "XA HXO Host Provider"
 {
     ApplicationArea = All;
     PageType = Worksheet;
@@ -270,14 +270,14 @@ page 97336 "XA HXG Host Provider"
         area(Content) { repeater(R) { field(IdF; Rec.Id) { } } }
         area(FactBoxes)
         {
-            part(Prov; "XA HXG Prov Part") { SubPageLink = Id = field(Id); }
-            part(Info; "XA HXG Part") { Provider = Prov; SubPageLink = "Group No." = field(Id); }
+            part(Prov; "XA HXO Prov Part") { SubPageLink = Id = field(Id); }
+            part(Info; "XA HXO Part") { Provider = Prov; SubPageLink = "Group No." = field(Id); }
         }
     }
     actions { area(Processing) { action(Fill) { trigger OnAction() begin Rec.AddRows(); CurrPage.Update(false); end; } } }
 }
 
-page 97337 "XA HXG Host Temp"
+page 97337 "XA HXO Host Temp"
 {
     ApplicationArea = All;
     PageType = Worksheet;
@@ -288,13 +288,13 @@ page 97337 "XA HXG Host Temp"
     layout
     {
         area(Content) { repeater(R) { field(IdF; Rec.Id) { } } }
-        area(FactBoxes) { part(Info; "XA HXG Temp Part") { SubPageLink = "Group No." = field(Id); } }
+        area(FactBoxes) { part(Info; "XA HXO Temp Part") { SubPageLink = "Group No." = field(Id); } }
     }
     actions { area(Processing) { action(Fill) { trigger OnAction() begin Rec.AddRows(); CurrPage.Update(false); end; } } }
 }
 
 // The two hosts below store their rows in their own OnOpenPage, so they open with rows.
-page 97338 "XA HXG Host Rows"
+page 97338 "XA HXO Host Rows"
 {
     ApplicationArea = All;
     PageType = Worksheet;
@@ -305,7 +305,7 @@ page 97338 "XA HXG Host Rows"
     layout
     {
         area(Content) { repeater(R) { field(IdF; Rec.Id) { } } }
-        area(FactBoxes) { part(Info; "XA HXG Part") { SubPageLink = "Group No." = field(Id); } }
+        area(FactBoxes) { part(Info; "XA HXO Part") { SubPageLink = "Group No." = field(Id); } }
     }
 
     trigger OnOpenPage()
@@ -315,7 +315,7 @@ page 97338 "XA HXG Host Rows"
     end;
 }
 
-page 97339 "XA HXG Host Rows Prov"
+page 97339 "XA HXO Host Rows Prov"
 {
     ApplicationArea = All;
     PageType = Worksheet;
@@ -328,8 +328,8 @@ page 97339 "XA HXG Host Rows Prov"
         area(Content) { repeater(R) { field(IdF; Rec.Id) { } } }
         area(FactBoxes)
         {
-            part(Prov; "XA HXG Prov Part") { SubPageLink = Id = field(Id); }
-            part(Info; "XA HXG Part") { Provider = Prov; SubPageLink = "Group No." = field(Id); }
+            part(Prov; "XA HXO Prov Part") { SubPageLink = Id = field(Id); }
+            part(Info; "XA HXO Part") { Provider = Prov; SubPageLink = "Group No." = field(Id); }
         }
     }
 
