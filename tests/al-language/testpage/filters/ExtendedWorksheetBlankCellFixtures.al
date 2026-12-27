@@ -105,106 +105,6 @@ codeunit 93983 "XA HXB Log"
     end;
 }
 
-// Log of "XA HXB Group One Tests". Its setup touches table "XA HXB N" only.
-codeunit 93997 "XA HXB Log A"
-{
-    SingleInstance = true;
-
-    var
-        Buffer: Text;
-        Moments: Text;
-        FilterNo: Integer;
-
-    procedure Initialize(NewGroup: Integer)
-    var
-        N: Record "XA HXB N";
-    begin
-        N.DeleteAll();
-        Store(1);
-        Store(3);
-        Buffer := '';
-        Moments := '';
-        FilterNo := NewGroup;
-    end;
-
-    local procedure Store(No: Integer)
-    var
-        N: Record "XA HXB N";
-    begin
-        N."Entry No." := No;
-        N."Group No." := No;
-        N.FInt := 5;
-        N.FCode := 'V';
-        N.FOpt := N.FOpt::A;
-        N.FBool := true;
-        N.Other := 'row';
-        N.Insert();
-    end;
-
-    procedure Add(Entry: Text)
-    begin
-        Buffer += Entry;
-    end;
-
-    procedure Mark(Moment: Text)
-    begin
-        Moments += Moment + '[' + Buffer + ']';
-        Buffer := '';
-    end;
-
-    procedure Taken(): Text
-    begin
-        exit(Moments);
-    end;
-
-    procedure Group(): Integer
-    begin
-        exit(FilterNo);
-    end;
-}
-
-page 97301 "XA HXB A S00 SR1"
-{
-    PageType = CardPart;
-    SourceTable = "XA HXB N";
-    PopulateAllFields = true;
-
-    layout { area(Content) { field(EntryF; Rec."Entry No.") { } } }
-
-    var
-        Log: Codeunit "XA HXB Log A";
-
-    trigger OnOpenPage()
-    begin
-        Rec.FilterGroup(Log.Group());
-        Rec.SetRange(FInt, 5);
-        Rec.SetRange(FCode, 'V');
-        Rec.SetRange(FOpt, Rec.FOpt::A);
-        Rec.SetRange(FBool, true);
-        Rec.FilterGroup(0);
-    end;
-
-    trigger OnAfterGetCurrRecord()
-    begin
-        Log.Add(Rec.Describe());
-    end;
-}
-
-page 97302 "XA HXB H FB A S00 SR1"
-{
-    PageType = Worksheet;
-    SourceTable = "XA HXB Host";
-    SourceTableTemporary = true;
-    InsertAllowed = false;
-
-    layout
-    {
-        area(Content) { repeater(R) { field(IdF; Rec.Id) { } } }
-        area(FactBoxes) { part(Info; "XA HXB A S00 SR1") { SubPageLink = "Group No." = field(Id); } }
-    }
-    actions { area(Processing) { action(Fill) { trigger OnAction() begin Rec.AddRows(); CurrPage.Update(false); end; } } }
-}
-
 table 93980 "XA HXB Host"
 {
     DataClassification = SystemMetadata;
@@ -2158,6 +2058,106 @@ page 97300 "XA HXB H CONT K VC"
             repeater(R) { field(IdF; Rec.Id) { } }
             part(Info; "XA HXB K VC") { SubPageLink = "Group No." = field(Id); }
         }
+    }
+    actions { area(Processing) { action(Fill) { trigger OnAction() begin Rec.AddRows(); CurrPage.Update(false); end; } } }
+}
+
+// Log of "XA HXB Group One Tests". Its setup touches table "XA HXB N" only.
+codeunit 93997 "XA HXB Log A"
+{
+    SingleInstance = true;
+
+    var
+        Buffer: Text;
+        Moments: Text;
+        FilterNo: Integer;
+
+    procedure Initialize(NewGroup: Integer)
+    var
+        N: Record "XA HXB N";
+    begin
+        N.DeleteAll();
+        Store(1);
+        Store(3);
+        Buffer := '';
+        Moments := '';
+        FilterNo := NewGroup;
+    end;
+
+    local procedure Store(No: Integer)
+    var
+        N: Record "XA HXB N";
+    begin
+        N."Entry No." := No;
+        N."Group No." := No;
+        N.FInt := 5;
+        N.FCode := 'V';
+        N.FOpt := N.FOpt::A;
+        N.FBool := true;
+        N.Other := 'row';
+        N.Insert();
+    end;
+
+    procedure Add(Entry: Text)
+    begin
+        Buffer += Entry;
+    end;
+
+    procedure Mark(Moment: Text)
+    begin
+        Moments += Moment + '[' + Buffer + ']';
+        Buffer := '';
+    end;
+
+    procedure Taken(): Text
+    begin
+        exit(Moments);
+    end;
+
+    procedure Group(): Integer
+    begin
+        exit(FilterNo);
+    end;
+}
+
+page 97301 "XA HXB A S00 SR1"
+{
+    PageType = CardPart;
+    SourceTable = "XA HXB N";
+    PopulateAllFields = true;
+
+    layout { area(Content) { field(EntryF; Rec."Entry No.") { } } }
+
+    var
+        Log: Codeunit "XA HXB Log A";
+
+    trigger OnOpenPage()
+    begin
+        Rec.FilterGroup(Log.Group());
+        Rec.SetRange(FInt, 5);
+        Rec.SetRange(FCode, 'V');
+        Rec.SetRange(FOpt, Rec.FOpt::A);
+        Rec.SetRange(FBool, true);
+        Rec.FilterGroup(0);
+    end;
+
+    trigger OnAfterGetCurrRecord()
+    begin
+        Log.Add(Rec.Describe());
+    end;
+}
+
+page 97302 "XA HXB H FB A S00 SR1"
+{
+    PageType = Worksheet;
+    SourceTable = "XA HXB Host";
+    SourceTableTemporary = true;
+    InsertAllowed = false;
+
+    layout
+    {
+        area(Content) { repeater(R) { field(IdF; Rec.Id) { } } }
+        area(FactBoxes) { part(Info; "XA HXB A S00 SR1") { SubPageLink = "Group No." = field(Id); } }
     }
     actions { area(Processing) { action(Fill) { trigger OnAction() begin Rec.AddRows(); CurrPage.Update(false); end; } } }
 }
