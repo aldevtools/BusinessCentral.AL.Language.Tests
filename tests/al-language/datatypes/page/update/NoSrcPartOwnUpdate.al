@@ -183,6 +183,7 @@ codeunit 62470 "TP NSU Own Update Tests"
 
     var
         Log: Codeunit "TP NSU Log";
+        LnkObserver: Codeunit "Probe Observer";
         ModalPartText: Text;
         ModalHostRow: Text;
         ModalLog: Text;
@@ -7785,6 +7786,323 @@ codeunit 62470 "TP NSU Own Update Tests"
     end;
 
     [TryFunction]
+    local procedure TryOpenEnumS(var Host: TestPage "TP NSU Lnk EnumS")
+    begin
+        Host.OpenEdit();
+    end;
+
+    [TryFunction]
+    local procedure TryGoToEnumS(var Host: TestPage "TP NSU Lnk EnumS"; Row: Record "ALT Universal"; var Found: Boolean)
+    begin
+        Found := false;
+        Found := Host.GoToRecord(Row);
+    end;
+
+    [TryFunction]
+    local procedure TryInvokeEnumS(var Host: TestPage "TP NSU Lnk EnumS")
+    begin
+        Host.LnkAction.Invoke();
+    end;
+
+    [TryFunction]
+    local procedure TryReadLinesEnumS(var Host: TestPage "TP NSU Lnk EnumS"; var Value: Text)
+    begin
+        Value := '';
+        Value := Host.Lines.LinkMessage.Value();
+    end;
+
+    [TryFunction]
+    local procedure TryReadBoxEnumS(var Host: TestPage "TP NSU Lnk EnumS"; var Value: Text)
+    begin
+        Value := '';
+        Value := Host.Box.LinkMessage.Value();
+    end;
+
+    [TryFunction]
+    local procedure TryCloseEnumS(var Host: TestPage "TP NSU Lnk EnumS")
+    begin
+        Host.Close();
+    end;
+
+    [TryFunction]
+    local procedure TryOpenDateS(var Host: TestPage "TP NSU Lnk DateS")
+    begin
+        Host.OpenEdit();
+    end;
+
+    [TryFunction]
+    local procedure TryGoToDateS(var Host: TestPage "TP NSU Lnk DateS"; Row: Record "ALT Universal"; var Found: Boolean)
+    begin
+        Found := false;
+        Found := Host.GoToRecord(Row);
+    end;
+
+    [TryFunction]
+    local procedure TryInvokeDateS(var Host: TestPage "TP NSU Lnk DateS")
+    begin
+        Host.LnkAction.Invoke();
+    end;
+
+    [TryFunction]
+    local procedure TryReadLinesDateS(var Host: TestPage "TP NSU Lnk DateS"; var Value: Text)
+    begin
+        Value := '';
+        Value := Host.Lines.LinkMessage.Value();
+    end;
+
+    [TryFunction]
+    local procedure TryReadBoxDateS(var Host: TestPage "TP NSU Lnk DateS"; var Value: Text)
+    begin
+        Value := '';
+        Value := Host.Box.LinkMessage.Value();
+    end;
+
+    [TryFunction]
+    local procedure TryCloseDateS(var Host: TestPage "TP NSU Lnk DateS")
+    begin
+        Host.Close();
+    end;
+
+    [TryFunction]
+    local procedure TryOpenGuidS(var Host: TestPage "TP NSU Lnk GuidS")
+    begin
+        Host.OpenEdit();
+    end;
+
+    [TryFunction]
+    local procedure TryGoToGuidS(var Host: TestPage "TP NSU Lnk GuidS"; Row: Record "ALT Universal"; var Found: Boolean)
+    begin
+        Found := false;
+        Found := Host.GoToRecord(Row);
+    end;
+
+    [TryFunction]
+    local procedure TryInvokeGuidS(var Host: TestPage "TP NSU Lnk GuidS")
+    begin
+        Host.LnkAction.Invoke();
+    end;
+
+    [TryFunction]
+    local procedure TryReadLinesGuidS(var Host: TestPage "TP NSU Lnk GuidS"; var Value: Text)
+    begin
+        Value := '';
+        Value := Host.Lines.LinkMessage.Value();
+    end;
+
+    [TryFunction]
+    local procedure TryReadBoxGuidS(var Host: TestPage "TP NSU Lnk GuidS"; var Value: Text)
+    begin
+        Value := '';
+        Value := Host.Box.LinkMessage.Value();
+    end;
+
+    [TryFunction]
+    local procedure TryCloseGuidS(var Host: TestPage "TP NSU Lnk GuidS")
+    begin
+        Host.Close();
+    end;
+
+    [TryFunction]
+    local procedure TryOpenDecS(var Host: TestPage "TP NSU Lnk DecS")
+    begin
+        Host.OpenEdit();
+    end;
+
+    [TryFunction]
+    local procedure TryGoToDecS(var Host: TestPage "TP NSU Lnk DecS"; Row: Record "ALT Universal"; var Found: Boolean)
+    begin
+        Found := false;
+        Found := Host.GoToRecord(Row);
+    end;
+
+    [TryFunction]
+    local procedure TryInvokeDecS(var Host: TestPage "TP NSU Lnk DecS")
+    begin
+        Host.LnkAction.Invoke();
+    end;
+
+    [TryFunction]
+    local procedure TryReadLinesDecS(var Host: TestPage "TP NSU Lnk DecS"; var Value: Text)
+    begin
+        Value := '';
+        Value := Host.Lines.LinkMessage.Value();
+    end;
+
+    [TryFunction]
+    local procedure TryReadBoxDecS(var Host: TestPage "TP NSU Lnk DecS"; var Value: Text)
+    begin
+        Value := '';
+        Value := Host.Box.LinkMessage.Value();
+    end;
+
+    [TryFunction]
+    local procedure TryCloseDecS(var Host: TestPage "TP NSU Lnk DecS")
+    begin
+        Host.Close();
+    end;
+
+    [TryFunction]
+    local procedure TryOpenBigS(var Host: TestPage "TP NSU Lnk BigS")
+    begin
+        Host.OpenEdit();
+    end;
+
+    [TryFunction]
+    local procedure TryGoToBigS(var Host: TestPage "TP NSU Lnk BigS"; Row: Record "ALT Universal"; var Found: Boolean)
+    begin
+        Found := false;
+        Found := Host.GoToRecord(Row);
+    end;
+
+    [TryFunction]
+    local procedure TryInvokeBigS(var Host: TestPage "TP NSU Lnk BigS")
+    begin
+        Host.LnkAction.Invoke();
+    end;
+
+    [TryFunction]
+    local procedure TryReadLinesBigS(var Host: TestPage "TP NSU Lnk BigS"; var Value: Text)
+    begin
+        Value := '';
+        Value := Host.Lines.LinkMessage.Value();
+    end;
+
+    [TryFunction]
+    local procedure TryReadBoxBigS(var Host: TestPage "TP NSU Lnk BigS"; var Value: Text)
+    begin
+        Value := '';
+        Value := Host.Box.LinkMessage.Value();
+    end;
+
+    [TryFunction]
+    local procedure TryCloseBigS(var Host: TestPage "TP NSU Lnk BigS")
+    begin
+        Host.Close();
+    end;
+
+    [TryFunction]
+    local procedure TryOpenGroup(var Host: TestPage "TP NSU Lnk Group")
+    begin
+        Host.OpenEdit();
+    end;
+
+    [TryFunction]
+    local procedure TryGoToGroup(var Host: TestPage "TP NSU Lnk Group"; Row: Record "ALT Universal"; var Found: Boolean)
+    begin
+        Found := false;
+        Found := Host.GoToRecord(Row);
+    end;
+
+    [TryFunction]
+    local procedure TryInvokeGroup(var Host: TestPage "TP NSU Lnk Group")
+    begin
+        Host.LnkAction.Invoke();
+    end;
+
+    [TryFunction]
+    local procedure TryReadLinesGroup(var Host: TestPage "TP NSU Lnk Group"; var Value: Text)
+    begin
+        Value := '';
+        Value := Host.Lines.LinkMessage.Value();
+    end;
+
+    [TryFunction]
+    local procedure TryReadBoxGroup(var Host: TestPage "TP NSU Lnk Group"; var Value: Text)
+    begin
+        Value := '';
+        Value := Host.Box.LinkMessage.Value();
+    end;
+
+    [TryFunction]
+    local procedure TryCloseGroup(var Host: TestPage "TP NSU Lnk Group")
+    begin
+        Host.Close();
+    end;
+
+    [TryFunction]
+    local procedure TryOpenCapt(var Host: TestPage "TP NSU Lnk Capt")
+    begin
+        Host.OpenEdit();
+    end;
+
+    [TryFunction]
+    local procedure TryGoToCapt(var Host: TestPage "TP NSU Lnk Capt"; Row: Record "ALT Universal"; var Found: Boolean)
+    begin
+        Found := false;
+        Found := Host.GoToRecord(Row);
+    end;
+
+    [TryFunction]
+    local procedure TryInvokeCapt(var Host: TestPage "TP NSU Lnk Capt")
+    begin
+        Host.LnkAction.Invoke();
+    end;
+
+    [TryFunction]
+    local procedure TryReadLinesCapt(var Host: TestPage "TP NSU Lnk Capt"; var Value: Text)
+    begin
+        Value := '';
+        Value := Host.Lines.LinkMessage.Value();
+    end;
+
+    [TryFunction]
+    local procedure TryReadBoxCapt(var Host: TestPage "TP NSU Lnk Capt"; var Value: Text)
+    begin
+        Value := '';
+        Value := Host.Box.LinkMessage.Value();
+    end;
+
+    [TryFunction]
+    local procedure TryCloseCapt(var Host: TestPage "TP NSU Lnk Capt")
+    begin
+        Host.Close();
+    end;
+
+    [TryFunction]
+    local procedure TryNextRowCodeS(var Host: TestPage "TP NSU Lnk CodeS")
+    begin
+        Host.Next();
+    end;
+
+    [TryFunction]
+    local procedure TryGoToKeyCodeS(var Host: TestPage "TP NSU Lnk CodeS"; EntryNo: Integer)
+    begin
+        Host.GoToKey(EntryNo);
+    end;
+
+    [TryFunction]
+    local procedure TryFilterCodeS(var Host: TestPage "TP NSU Lnk CodeS")
+    begin
+        Host.Filter.SetFilter("Entry No.", '1..2');
+    end;
+
+    [TryFunction]
+    local procedure TryNextLineCodeS(var Host: TestPage "TP NSU Lnk CodeS")
+    begin
+        Host.Lines.Next();
+        Host.Box.Next();
+    end;
+
+    local procedure SeedHostRows(HostRows: Integer)
+    var
+        Row: Record "ALT Universal";
+        i: Integer;
+    begin
+        for i := 3 to HostRows do begin
+            Row.Init();
+            Row."Entry No." := i;
+            Row.Insert();
+        end;
+    end;
+
+    local procedure AddLinkRow(LineNo: Integer; var Link: Record "TP NSU Link Row")
+    begin
+        Link."Line No." := LineNo;
+        Link.Message := 'Child ' + Format(LineNo);
+        Link.Insert();
+    end;
+
+    [TryFunction]
     local procedure TryOpenTextS(var Host: TestPage "TP NSU Lnk TextS")
     begin
         Host.OpenEdit();
@@ -9322,5 +9640,1251 @@ codeunit 62470 "TP NSU Own Update Tests"
         Observer.Expect('box invoke', 'Child 2 []');
         Observer.Expect('close', '');
         Observer.Verify();
+    end;
+
+    // Lnk_Walk1To3_Quiet: three host rows with the same Code value; GoToRecord(row 3).
+    // CLAIM: observe, not measured yet.
+    [Test]
+    procedure Lnk_Walk1To3_Quiet()
+    var
+        Row: Record "ALT Universal";
+        Link: Record "TP NSU Link Row";
+        Host: TestPage "TP NSU Lnk CodeS";
+        PartText: Text;
+        Found: Boolean;
+        Ok: Boolean;
+    begin
+        LnkObserver.Discard();
+        Initialize();
+        SeedRows();
+        SeedHostRows(3);
+        Row.FindSet();
+        repeat
+            Row."Code Field" := 'A';
+            Row.Modify();
+        until Row.Next() = 0;
+        Link.DeleteAll();
+        Link.Init();
+        Link."Code Field" := 'A';
+        AddLinkRow(1, Link);
+        Ok := TryOpenCodeS(Host);
+        SibSee(LnkObserver, 'open', Ok, Log.Take());
+        Ok := TryReadLinesCodeS(Host, PartText);
+        SibSee(LnkObserver, 'lines', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadBoxCodeS(Host, PartText);
+        SibSee(LnkObserver, 'box', Ok, PartText + ' [' + Log.Take() + ']');
+        Row.Get(3);
+        Ok := TryGoToCodeS(Host, Row, Found);
+        SibSee(LnkObserver, 'goto1', Ok, Format(Found) + ' [' + Log.Take() + ']');
+        Ok := TryReadLinesCodeS(Host, PartText);
+        SibSee(LnkObserver, 'lines1', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadBoxCodeS(Host, PartText);
+        SibSee(LnkObserver, 'box1', Ok, PartText + ' [' + Log.Take() + ']');
+        LnkObserver.Finish();
+    end;
+
+    [Test]
+    procedure Lnk_Walk1To3_Quiet_More1()
+    begin
+        LnkObserver.More();
+    end;
+
+    [Test]
+    procedure Lnk_Walk1To3_Quiet_More2()
+    begin
+        LnkObserver.More();
+    end;
+
+    [Test]
+    procedure Lnk_Walk1To3_Quiet_More3()
+    begin
+        LnkObserver.More();
+    end;
+
+    // Lnk_Walk2To3_Quiet: three such rows; GoToRecord(row 2), then row 3.
+    // CLAIM: observe, not measured yet.
+    [Test]
+    procedure Lnk_Walk2To3_Quiet()
+    var
+        Row: Record "ALT Universal";
+        Link: Record "TP NSU Link Row";
+        Host: TestPage "TP NSU Lnk CodeS";
+        PartText: Text;
+        Found: Boolean;
+        Ok: Boolean;
+    begin
+        LnkObserver.Discard();
+        Initialize();
+        SeedRows();
+        SeedHostRows(3);
+        Row.FindSet();
+        repeat
+            Row."Code Field" := 'A';
+            Row.Modify();
+        until Row.Next() = 0;
+        Link.DeleteAll();
+        Link.Init();
+        Link."Code Field" := 'A';
+        AddLinkRow(1, Link);
+        Ok := TryOpenCodeS(Host);
+        SibSee(LnkObserver, 'open', Ok, Log.Take());
+        Ok := TryReadLinesCodeS(Host, PartText);
+        SibSee(LnkObserver, 'lines', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadBoxCodeS(Host, PartText);
+        SibSee(LnkObserver, 'box', Ok, PartText + ' [' + Log.Take() + ']');
+        Row.Get(2);
+        Ok := TryGoToCodeS(Host, Row, Found);
+        SibSee(LnkObserver, 'goto1', Ok, Format(Found) + ' [' + Log.Take() + ']');
+        Ok := TryReadLinesCodeS(Host, PartText);
+        SibSee(LnkObserver, 'lines1', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadBoxCodeS(Host, PartText);
+        SibSee(LnkObserver, 'box1', Ok, PartText + ' [' + Log.Take() + ']');
+        Row.Get(3);
+        Ok := TryGoToCodeS(Host, Row, Found);
+        SibSee(LnkObserver, 'goto2', Ok, Format(Found) + ' [' + Log.Take() + ']');
+        Ok := TryReadLinesCodeS(Host, PartText);
+        SibSee(LnkObserver, 'lines2', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadBoxCodeS(Host, PartText);
+        SibSee(LnkObserver, 'box2', Ok, PartText + ' [' + Log.Take() + ']');
+        LnkObserver.Finish();
+    end;
+
+    [Test]
+    procedure Lnk_Walk2To3_Quiet_More1()
+    begin
+        LnkObserver.More();
+    end;
+
+    [Test]
+    procedure Lnk_Walk2To3_Quiet_More2()
+    begin
+        LnkObserver.More();
+    end;
+
+    [Test]
+    procedure Lnk_Walk2To3_Quiet_More3()
+    begin
+        LnkObserver.More();
+    end;
+
+    // Lnk_Walk3To2_Quiet: three such rows; GoToRecord(row 3), then row 2.
+    // CLAIM: observe, not measured yet.
+    [Test]
+    procedure Lnk_Walk3To2_Quiet()
+    var
+        Row: Record "ALT Universal";
+        Link: Record "TP NSU Link Row";
+        Host: TestPage "TP NSU Lnk CodeS";
+        PartText: Text;
+        Found: Boolean;
+        Ok: Boolean;
+    begin
+        LnkObserver.Discard();
+        Initialize();
+        SeedRows();
+        SeedHostRows(3);
+        Row.FindSet();
+        repeat
+            Row."Code Field" := 'A';
+            Row.Modify();
+        until Row.Next() = 0;
+        Link.DeleteAll();
+        Link.Init();
+        Link."Code Field" := 'A';
+        AddLinkRow(1, Link);
+        Ok := TryOpenCodeS(Host);
+        SibSee(LnkObserver, 'open', Ok, Log.Take());
+        Ok := TryReadLinesCodeS(Host, PartText);
+        SibSee(LnkObserver, 'lines', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadBoxCodeS(Host, PartText);
+        SibSee(LnkObserver, 'box', Ok, PartText + ' [' + Log.Take() + ']');
+        Row.Get(3);
+        Ok := TryGoToCodeS(Host, Row, Found);
+        SibSee(LnkObserver, 'goto1', Ok, Format(Found) + ' [' + Log.Take() + ']');
+        Ok := TryReadLinesCodeS(Host, PartText);
+        SibSee(LnkObserver, 'lines1', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadBoxCodeS(Host, PartText);
+        SibSee(LnkObserver, 'box1', Ok, PartText + ' [' + Log.Take() + ']');
+        Row.Get(2);
+        Ok := TryGoToCodeS(Host, Row, Found);
+        SibSee(LnkObserver, 'goto2', Ok, Format(Found) + ' [' + Log.Take() + ']');
+        Ok := TryReadLinesCodeS(Host, PartText);
+        SibSee(LnkObserver, 'lines2', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadBoxCodeS(Host, PartText);
+        SibSee(LnkObserver, 'box2', Ok, PartText + ' [' + Log.Take() + ']');
+        LnkObserver.Finish();
+    end;
+
+    [Test]
+    procedure Lnk_Walk3To2_Quiet_More1()
+    begin
+        LnkObserver.More();
+    end;
+
+    [Test]
+    procedure Lnk_Walk3To2_Quiet_More2()
+    begin
+        LnkObserver.More();
+    end;
+
+    [Test]
+    procedure Lnk_Walk3To2_Quiet_More3()
+    begin
+        LnkObserver.More();
+    end;
+
+    // Lnk_Walk1To10_Quiet: ten host rows with the same Code value; GoToRecord(row 10).
+    // CLAIM: observe, not measured yet.
+    [Test]
+    procedure Lnk_Walk1To10_Quiet()
+    var
+        Row: Record "ALT Universal";
+        Link: Record "TP NSU Link Row";
+        Host: TestPage "TP NSU Lnk CodeS";
+        PartText: Text;
+        Found: Boolean;
+        Ok: Boolean;
+    begin
+        LnkObserver.Discard();
+        Initialize();
+        SeedRows();
+        SeedHostRows(10);
+        Row.FindSet();
+        repeat
+            Row."Code Field" := 'A';
+            Row.Modify();
+        until Row.Next() = 0;
+        Link.DeleteAll();
+        Link.Init();
+        Link."Code Field" := 'A';
+        AddLinkRow(1, Link);
+        Ok := TryOpenCodeS(Host);
+        SibSee(LnkObserver, 'open', Ok, Log.Take());
+        Ok := TryReadLinesCodeS(Host, PartText);
+        SibSee(LnkObserver, 'lines', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadBoxCodeS(Host, PartText);
+        SibSee(LnkObserver, 'box', Ok, PartText + ' [' + Log.Take() + ']');
+        Row.Get(10);
+        Ok := TryGoToCodeS(Host, Row, Found);
+        SibSee(LnkObserver, 'goto1', Ok, Format(Found) + ' [' + Log.Take() + ']');
+        Ok := TryReadLinesCodeS(Host, PartText);
+        SibSee(LnkObserver, 'lines1', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadBoxCodeS(Host, PartText);
+        SibSee(LnkObserver, 'box1', Ok, PartText + ' [' + Log.Take() + ']');
+        LnkObserver.Finish();
+    end;
+
+    [Test]
+    procedure Lnk_Walk1To10_Quiet_More1()
+    begin
+        LnkObserver.More();
+    end;
+
+    [Test]
+    procedure Lnk_Walk1To10_Quiet_More2()
+    begin
+        LnkObserver.More();
+    end;
+
+    [Test]
+    procedure Lnk_Walk1To10_Quiet_More3()
+    begin
+        LnkObserver.More();
+    end;
+
+    // Lnk_WalkOtherBetween_Quiet: host rows 'A', 'B', 'A'; GoToRecord(row 3).
+    // CLAIM: observe, not measured yet.
+    [Test]
+    procedure Lnk_WalkOtherBetween_Quiet()
+    var
+        Row: Record "ALT Universal";
+        Link: Record "TP NSU Link Row";
+        Host: TestPage "TP NSU Lnk CodeS";
+        PartText: Text;
+        Found: Boolean;
+        Ok: Boolean;
+    begin
+        LnkObserver.Discard();
+        Initialize();
+        SeedRows();
+        SeedHostRows(3);
+        Row.Get(1);
+        Row."Code Field" := 'A';
+        Row.Modify();
+        Row.Get(2);
+        Row."Code Field" := 'B';
+        Row.Modify();
+        Row.Get(3);
+        Row."Code Field" := 'A';
+        Row.Modify();
+        Link.DeleteAll();
+        Link.Init();
+        Link."Code Field" := 'A';
+        AddLinkRow(1, Link);
+        Link.Init();
+        Link."Code Field" := 'B';
+        AddLinkRow(2, Link);
+        Ok := TryOpenCodeS(Host);
+        SibSee(LnkObserver, 'open', Ok, Log.Take());
+        Ok := TryReadLinesCodeS(Host, PartText);
+        SibSee(LnkObserver, 'lines', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadBoxCodeS(Host, PartText);
+        SibSee(LnkObserver, 'box', Ok, PartText + ' [' + Log.Take() + ']');
+        Row.Get(3);
+        Ok := TryGoToCodeS(Host, Row, Found);
+        SibSee(LnkObserver, 'goto1', Ok, Format(Found) + ' [' + Log.Take() + ']');
+        Ok := TryReadLinesCodeS(Host, PartText);
+        SibSee(LnkObserver, 'lines1', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadBoxCodeS(Host, PartText);
+        SibSee(LnkObserver, 'box1', Ok, PartText + ' [' + Log.Take() + ']');
+        LnkObserver.Finish();
+    end;
+
+    [Test]
+    procedure Lnk_WalkOtherBetween_Quiet_More1()
+    begin
+        LnkObserver.More();
+    end;
+
+    [Test]
+    procedure Lnk_WalkOtherBetween_Quiet_More2()
+    begin
+        LnkObserver.More();
+    end;
+
+    [Test]
+    procedure Lnk_WalkOtherBetween_Quiet_More3()
+    begin
+        LnkObserver.More();
+    end;
+
+    // Lnk_TwoLines_Quiet: each linked part has two rows; GoToRecord(row 2).
+    // CLAIM: observe, not measured yet.
+    [Test]
+    procedure Lnk_TwoLines_Quiet()
+    var
+        Row: Record "ALT Universal";
+        Link: Record "TP NSU Link Row";
+        Host: TestPage "TP NSU Lnk CodeS";
+        PartText: Text;
+        Found: Boolean;
+        Ok: Boolean;
+    begin
+        LnkObserver.Discard();
+        Initialize();
+        SeedRows();
+        Row.FindSet();
+        repeat
+            Row."Code Field" := 'A';
+            Row.Modify();
+        until Row.Next() = 0;
+        Link.DeleteAll();
+        Link.Init();
+        Link."Code Field" := 'A';
+        AddLinkRow(1, Link);
+        Link.Init();
+        Link."Code Field" := 'A';
+        AddLinkRow(2, Link);
+        Ok := TryOpenCodeS(Host);
+        SibSee(LnkObserver, 'open', Ok, Log.Take());
+        Ok := TryReadLinesCodeS(Host, PartText);
+        SibSee(LnkObserver, 'lines', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadBoxCodeS(Host, PartText);
+        SibSee(LnkObserver, 'box', Ok, PartText + ' [' + Log.Take() + ']');
+        Row.Get(2);
+        Ok := TryGoToCodeS(Host, Row, Found);
+        SibSee(LnkObserver, 'goto1', Ok, Format(Found) + ' [' + Log.Take() + ']');
+        Ok := TryReadLinesCodeS(Host, PartText);
+        SibSee(LnkObserver, 'lines1', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadBoxCodeS(Host, PartText);
+        SibSee(LnkObserver, 'box1', Ok, PartText + ' [' + Log.Take() + ']');
+        LnkObserver.Finish();
+    end;
+
+    [Test]
+    procedure Lnk_TwoLines_Quiet_More1()
+    begin
+        LnkObserver.More();
+    end;
+
+    [Test]
+    procedure Lnk_TwoLines_Quiet_More2()
+    begin
+        LnkObserver.More();
+    end;
+
+    [Test]
+    procedure Lnk_TwoLines_Quiet_More3()
+    begin
+        LnkObserver.More();
+    end;
+
+    // Lnk_TenLines_Quiet: each linked part has ten rows; GoToRecord(row 2).
+    // CLAIM: observe, not measured yet.
+    [Test]
+    procedure Lnk_TenLines_Quiet()
+    var
+        Row: Record "ALT Universal";
+        Link: Record "TP NSU Link Row";
+        Host: TestPage "TP NSU Lnk CodeS";
+        PartText: Text;
+        Found: Boolean;
+        Ok: Boolean;
+    begin
+        LnkObserver.Discard();
+        Initialize();
+        SeedRows();
+        Row.FindSet();
+        repeat
+            Row."Code Field" := 'A';
+            Row.Modify();
+        until Row.Next() = 0;
+        Link.DeleteAll();
+        Link.Init();
+        Link."Code Field" := 'A';
+        AddLinkRow(1, Link);
+        Link.Init();
+        Link."Code Field" := 'A';
+        AddLinkRow(2, Link);
+        Link.Init();
+        Link."Code Field" := 'A';
+        AddLinkRow(3, Link);
+        Link.Init();
+        Link."Code Field" := 'A';
+        AddLinkRow(4, Link);
+        Link.Init();
+        Link."Code Field" := 'A';
+        AddLinkRow(5, Link);
+        Link.Init();
+        Link."Code Field" := 'A';
+        AddLinkRow(6, Link);
+        Link.Init();
+        Link."Code Field" := 'A';
+        AddLinkRow(7, Link);
+        Link.Init();
+        Link."Code Field" := 'A';
+        AddLinkRow(8, Link);
+        Link.Init();
+        Link."Code Field" := 'A';
+        AddLinkRow(9, Link);
+        Link.Init();
+        Link."Code Field" := 'A';
+        AddLinkRow(10, Link);
+        Ok := TryOpenCodeS(Host);
+        SibSee(LnkObserver, 'open', Ok, Log.Take());
+        Ok := TryReadLinesCodeS(Host, PartText);
+        SibSee(LnkObserver, 'lines', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadBoxCodeS(Host, PartText);
+        SibSee(LnkObserver, 'box', Ok, PartText + ' [' + Log.Take() + ']');
+        Row.Get(2);
+        Ok := TryGoToCodeS(Host, Row, Found);
+        SibSee(LnkObserver, 'goto1', Ok, Format(Found) + ' [' + Log.Take() + ']');
+        Ok := TryReadLinesCodeS(Host, PartText);
+        SibSee(LnkObserver, 'lines1', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadBoxCodeS(Host, PartText);
+        SibSee(LnkObserver, 'box1', Ok, PartText + ' [' + Log.Take() + ']');
+        LnkObserver.Finish();
+    end;
+
+    [Test]
+    procedure Lnk_TenLines_Quiet_More1()
+    begin
+        LnkObserver.More();
+    end;
+
+    [Test]
+    procedure Lnk_TenLines_Quiet_More2()
+    begin
+        LnkObserver.More();
+    end;
+
+    [Test]
+    procedure Lnk_TenLines_Quiet_More3()
+    begin
+        LnkObserver.More();
+    end;
+
+    // Lnk_SecondLine_Quiet: two part rows, both parts moved to their second row; GoToRecord(row 2).
+    // CLAIM: observe, not measured yet.
+    [Test]
+    procedure Lnk_SecondLine_Quiet()
+    var
+        Row: Record "ALT Universal";
+        Link: Record "TP NSU Link Row";
+        Host: TestPage "TP NSU Lnk CodeS";
+        PartText: Text;
+        Found: Boolean;
+        Ok: Boolean;
+    begin
+        LnkObserver.Discard();
+        Initialize();
+        SeedRows();
+        Row.FindSet();
+        repeat
+            Row."Code Field" := 'A';
+            Row.Modify();
+        until Row.Next() = 0;
+        Link.DeleteAll();
+        Link.Init();
+        Link."Code Field" := 'A';
+        AddLinkRow(1, Link);
+        Link.Init();
+        Link."Code Field" := 'A';
+        AddLinkRow(2, Link);
+        Ok := TryOpenCodeS(Host);
+        SibSee(LnkObserver, 'open', Ok, Log.Take());
+        Ok := TryReadLinesCodeS(Host, PartText);
+        SibSee(LnkObserver, 'lines', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadBoxCodeS(Host, PartText);
+        SibSee(LnkObserver, 'box', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryNextLineCodeS(Host);
+        SibSee(LnkObserver, 'part next', Ok, Log.Take());
+        Ok := TryReadLinesCodeS(Host, PartText);
+        SibSee(LnkObserver, 'lines part next', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadBoxCodeS(Host, PartText);
+        SibSee(LnkObserver, 'box part next', Ok, PartText + ' [' + Log.Take() + ']');
+        Row.Get(2);
+        Ok := TryGoToCodeS(Host, Row, Found);
+        SibSee(LnkObserver, 'goto1', Ok, Format(Found) + ' [' + Log.Take() + ']');
+        Ok := TryReadLinesCodeS(Host, PartText);
+        SibSee(LnkObserver, 'lines1', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadBoxCodeS(Host, PartText);
+        SibSee(LnkObserver, 'box1', Ok, PartText + ' [' + Log.Take() + ']');
+        LnkObserver.Finish();
+    end;
+
+    [Test]
+    procedure Lnk_SecondLine_Quiet_More1()
+    begin
+        LnkObserver.More();
+    end;
+
+    [Test]
+    procedure Lnk_SecondLine_Quiet_More2()
+    begin
+        LnkObserver.More();
+    end;
+
+    [Test]
+    procedure Lnk_SecondLine_Quiet_More3()
+    begin
+        LnkObserver.More();
+    end;
+
+    // Lnk_NextThenGoTo_Quiet: three host rows; Next, then GoToRecord(row 1).
+    // CLAIM: observe, not measured yet.
+    [Test]
+    procedure Lnk_NextThenGoTo_Quiet()
+    var
+        Row: Record "ALT Universal";
+        Link: Record "TP NSU Link Row";
+        Host: TestPage "TP NSU Lnk CodeS";
+        PartText: Text;
+        Found: Boolean;
+        Ok: Boolean;
+    begin
+        LnkObserver.Discard();
+        Initialize();
+        SeedRows();
+        SeedHostRows(3);
+        Row.FindSet();
+        repeat
+            Row."Code Field" := 'A';
+            Row.Modify();
+        until Row.Next() = 0;
+        Link.DeleteAll();
+        Link.Init();
+        Link."Code Field" := 'A';
+        AddLinkRow(1, Link);
+        Ok := TryOpenCodeS(Host);
+        SibSee(LnkObserver, 'open', Ok, Log.Take());
+        Ok := TryReadLinesCodeS(Host, PartText);
+        SibSee(LnkObserver, 'lines', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadBoxCodeS(Host, PartText);
+        SibSee(LnkObserver, 'box', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryNextRowCodeS(Host);
+        SibSee(LnkObserver, 'next', Ok, Log.Take());
+        Ok := TryReadLinesCodeS(Host, PartText);
+        SibSee(LnkObserver, 'lines next', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadBoxCodeS(Host, PartText);
+        SibSee(LnkObserver, 'box next', Ok, PartText + ' [' + Log.Take() + ']');
+        Row.Get(1);
+        Ok := TryGoToCodeS(Host, Row, Found);
+        SibSee(LnkObserver, 'goto1', Ok, Format(Found) + ' [' + Log.Take() + ']');
+        Ok := TryReadLinesCodeS(Host, PartText);
+        SibSee(LnkObserver, 'lines1', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadBoxCodeS(Host, PartText);
+        SibSee(LnkObserver, 'box1', Ok, PartText + ' [' + Log.Take() + ']');
+        LnkObserver.Finish();
+    end;
+
+    [Test]
+    procedure Lnk_NextThenGoTo_Quiet_More1()
+    begin
+        LnkObserver.More();
+    end;
+
+    [Test]
+    procedure Lnk_NextThenGoTo_Quiet_More2()
+    begin
+        LnkObserver.More();
+    end;
+
+    [Test]
+    procedure Lnk_NextThenGoTo_Quiet_More3()
+    begin
+        LnkObserver.More();
+    end;
+
+    // Lnk_GoToKeyThenGoTo_Quiet: three host rows; GoToKey(2), then GoToRecord(row 1).
+    // CLAIM: observe, not measured yet.
+    [Test]
+    procedure Lnk_GoToKeyThenGoTo_Quiet()
+    var
+        Row: Record "ALT Universal";
+        Link: Record "TP NSU Link Row";
+        Host: TestPage "TP NSU Lnk CodeS";
+        PartText: Text;
+        Found: Boolean;
+        Ok: Boolean;
+    begin
+        LnkObserver.Discard();
+        Initialize();
+        SeedRows();
+        SeedHostRows(3);
+        Row.FindSet();
+        repeat
+            Row."Code Field" := 'A';
+            Row.Modify();
+        until Row.Next() = 0;
+        Link.DeleteAll();
+        Link.Init();
+        Link."Code Field" := 'A';
+        AddLinkRow(1, Link);
+        Ok := TryOpenCodeS(Host);
+        SibSee(LnkObserver, 'open', Ok, Log.Take());
+        Ok := TryReadLinesCodeS(Host, PartText);
+        SibSee(LnkObserver, 'lines', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadBoxCodeS(Host, PartText);
+        SibSee(LnkObserver, 'box', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryGoToKeyCodeS(Host, 2);
+        SibSee(LnkObserver, 'gotokey', Ok, Log.Take());
+        Ok := TryReadLinesCodeS(Host, PartText);
+        SibSee(LnkObserver, 'lines gotokey', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadBoxCodeS(Host, PartText);
+        SibSee(LnkObserver, 'box gotokey', Ok, PartText + ' [' + Log.Take() + ']');
+        Row.Get(1);
+        Ok := TryGoToCodeS(Host, Row, Found);
+        SibSee(LnkObserver, 'goto1', Ok, Format(Found) + ' [' + Log.Take() + ']');
+        Ok := TryReadLinesCodeS(Host, PartText);
+        SibSee(LnkObserver, 'lines1', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadBoxCodeS(Host, PartText);
+        SibSee(LnkObserver, 'box1', Ok, PartText + ' [' + Log.Take() + ']');
+        LnkObserver.Finish();
+    end;
+
+    [Test]
+    procedure Lnk_GoToKeyThenGoTo_Quiet_More1()
+    begin
+        LnkObserver.More();
+    end;
+
+    [Test]
+    procedure Lnk_GoToKeyThenGoTo_Quiet_More2()
+    begin
+        LnkObserver.More();
+    end;
+
+    [Test]
+    procedure Lnk_GoToKeyThenGoTo_Quiet_More3()
+    begin
+        LnkObserver.More();
+    end;
+
+    // Lnk_Filtered_Quiet: three host rows, the test filters the host to rows 1 and 2; GoToRecord(row 2).
+    // CLAIM: observe, not measured yet.
+    [Test]
+    procedure Lnk_Filtered_Quiet()
+    var
+        Row: Record "ALT Universal";
+        Link: Record "TP NSU Link Row";
+        Host: TestPage "TP NSU Lnk CodeS";
+        PartText: Text;
+        Found: Boolean;
+        Ok: Boolean;
+    begin
+        LnkObserver.Discard();
+        Initialize();
+        SeedRows();
+        SeedHostRows(3);
+        Row.FindSet();
+        repeat
+            Row."Code Field" := 'A';
+            Row.Modify();
+        until Row.Next() = 0;
+        Link.DeleteAll();
+        Link.Init();
+        Link."Code Field" := 'A';
+        AddLinkRow(1, Link);
+        Ok := TryOpenCodeS(Host);
+        SibSee(LnkObserver, 'open', Ok, Log.Take());
+        Ok := TryReadLinesCodeS(Host, PartText);
+        SibSee(LnkObserver, 'lines', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadBoxCodeS(Host, PartText);
+        SibSee(LnkObserver, 'box', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryFilterCodeS(Host);
+        SibSee(LnkObserver, 'filter', Ok, Log.Take());
+        Ok := TryReadLinesCodeS(Host, PartText);
+        SibSee(LnkObserver, 'lines filter', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadBoxCodeS(Host, PartText);
+        SibSee(LnkObserver, 'box filter', Ok, PartText + ' [' + Log.Take() + ']');
+        Row.Get(2);
+        Ok := TryGoToCodeS(Host, Row, Found);
+        SibSee(LnkObserver, 'goto1', Ok, Format(Found) + ' [' + Log.Take() + ']');
+        Ok := TryReadLinesCodeS(Host, PartText);
+        SibSee(LnkObserver, 'lines1', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadBoxCodeS(Host, PartText);
+        SibSee(LnkObserver, 'box1', Ok, PartText + ' [' + Log.Take() + ']');
+        LnkObserver.Finish();
+    end;
+
+    [Test]
+    procedure Lnk_Filtered_Quiet_More1()
+    begin
+        LnkObserver.More();
+    end;
+
+    [Test]
+    procedure Lnk_Filtered_Quiet_More2()
+    begin
+        LnkObserver.More();
+    end;
+
+    [Test]
+    procedure Lnk_Filtered_Quiet_More3()
+    begin
+        LnkObserver.More();
+    end;
+
+    // Lnk_IntZero_Quiet: one entry holding the Integer value 0 on both rows; GoToRecord(row 2).
+    // CLAIM: observe, not measured yet.
+    [Test]
+    procedure Lnk_IntZero_Quiet()
+    var
+        Row: Record "ALT Universal";
+        Link: Record "TP NSU Link Row";
+        Host: TestPage "TP NSU Lnk IntS";
+        PartText: Text;
+        Found: Boolean;
+        Ok: Boolean;
+    begin
+        LnkObserver.Discard();
+        Initialize();
+        SeedRows();
+        Row.FindSet();
+        repeat
+            Row."Integer Field" := 0;
+            Row.Modify();
+        until Row.Next() = 0;
+        Link.DeleteAll();
+        Link.Init();
+        Link."Integer Field" := 0;
+        AddLinkRow(1, Link);
+        Ok := TryOpenIntS(Host);
+        SibSee(LnkObserver, 'open', Ok, Log.Take());
+        Ok := TryReadLinesIntS(Host, PartText);
+        SibSee(LnkObserver, 'lines', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadBoxIntS(Host, PartText);
+        SibSee(LnkObserver, 'box', Ok, PartText + ' [' + Log.Take() + ']');
+        Row.Get(2);
+        Ok := TryGoToIntS(Host, Row, Found);
+        SibSee(LnkObserver, 'goto1', Ok, Format(Found) + ' [' + Log.Take() + ']');
+        Ok := TryReadLinesIntS(Host, PartText);
+        SibSee(LnkObserver, 'lines1', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadBoxIntS(Host, PartText);
+        SibSee(LnkObserver, 'box1', Ok, PartText + ' [' + Log.Take() + ']');
+        LnkObserver.Finish();
+    end;
+
+    [Test]
+    procedure Lnk_IntZero_Quiet_More1()
+    begin
+        LnkObserver.More();
+    end;
+
+    [Test]
+    procedure Lnk_IntZero_Quiet_More2()
+    begin
+        LnkObserver.More();
+    end;
+
+    [Test]
+    procedure Lnk_IntZero_Quiet_More3()
+    begin
+        LnkObserver.More();
+    end;
+
+    // Lnk_OptZero_Quiet: one entry holding the Option ordinal 0 on both rows; GoToRecord(row 2).
+    // CLAIM: observe, not measured yet.
+    [Test]
+    procedure Lnk_OptZero_Quiet()
+    var
+        Row: Record "ALT Universal";
+        Link: Record "TP NSU Link Row";
+        Host: TestPage "TP NSU Lnk OptS";
+        PartText: Text;
+        Found: Boolean;
+        Ok: Boolean;
+    begin
+        LnkObserver.Discard();
+        Initialize();
+        SeedRows();
+        Row.FindSet();
+        repeat
+            Row."Option Field" := 0;
+            Row.Modify();
+        until Row.Next() = 0;
+        Link.DeleteAll();
+        Link.Init();
+        Link."Option Field" := 0;
+        AddLinkRow(1, Link);
+        Ok := TryOpenOptS(Host);
+        SibSee(LnkObserver, 'open', Ok, Log.Take());
+        Ok := TryReadLinesOptS(Host, PartText);
+        SibSee(LnkObserver, 'lines', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadBoxOptS(Host, PartText);
+        SibSee(LnkObserver, 'box', Ok, PartText + ' [' + Log.Take() + ']');
+        Row.Get(2);
+        Ok := TryGoToOptS(Host, Row, Found);
+        SibSee(LnkObserver, 'goto1', Ok, Format(Found) + ' [' + Log.Take() + ']');
+        Ok := TryReadLinesOptS(Host, PartText);
+        SibSee(LnkObserver, 'lines1', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadBoxOptS(Host, PartText);
+        SibSee(LnkObserver, 'box1', Ok, PartText + ' [' + Log.Take() + ']');
+        LnkObserver.Finish();
+    end;
+
+    [Test]
+    procedure Lnk_OptZero_Quiet_More1()
+    begin
+        LnkObserver.More();
+    end;
+
+    [Test]
+    procedure Lnk_OptZero_Quiet_More2()
+    begin
+        LnkObserver.More();
+    end;
+
+    [Test]
+    procedure Lnk_OptZero_Quiet_More3()
+    begin
+        LnkObserver.More();
+    end;
+
+    // Lnk_EnumS_Quiet: one entry holding an Enum value on both rows; GoToRecord(row 2).
+    // CLAIM: observe, not measured yet.
+    [Test]
+    procedure Lnk_EnumS_Quiet()
+    var
+        Row: Record "ALT Universal";
+        Link: Record "TP NSU Link Row";
+        Host: TestPage "TP NSU Lnk EnumS";
+        PartText: Text;
+        Found: Boolean;
+        Ok: Boolean;
+    begin
+        LnkObserver.Discard();
+        Initialize();
+        SeedRows();
+        Row.FindSet();
+        repeat
+            Row."Status Field" := Enum::"ALT Status"::Active;
+            Row.Modify();
+        until Row.Next() = 0;
+        Link.DeleteAll();
+        Link.Init();
+        Link."Status Field" := Enum::"ALT Status"::Active;
+        AddLinkRow(1, Link);
+        Ok := TryOpenEnumS(Host);
+        SibSee(LnkObserver, 'open', Ok, Log.Take());
+        Ok := TryReadLinesEnumS(Host, PartText);
+        SibSee(LnkObserver, 'lines', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadBoxEnumS(Host, PartText);
+        SibSee(LnkObserver, 'box', Ok, PartText + ' [' + Log.Take() + ']');
+        Row.Get(2);
+        Ok := TryGoToEnumS(Host, Row, Found);
+        SibSee(LnkObserver, 'goto1', Ok, Format(Found) + ' [' + Log.Take() + ']');
+        Ok := TryReadLinesEnumS(Host, PartText);
+        SibSee(LnkObserver, 'lines1', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadBoxEnumS(Host, PartText);
+        SibSee(LnkObserver, 'box1', Ok, PartText + ' [' + Log.Take() + ']');
+        LnkObserver.Finish();
+    end;
+
+    [Test]
+    procedure Lnk_EnumS_Quiet_More1()
+    begin
+        LnkObserver.More();
+    end;
+
+    [Test]
+    procedure Lnk_EnumS_Quiet_More2()
+    begin
+        LnkObserver.More();
+    end;
+
+    [Test]
+    procedure Lnk_EnumS_Quiet_More3()
+    begin
+        LnkObserver.More();
+    end;
+
+    // Lnk_DateS_Quiet: one entry holding a Date on both rows; GoToRecord(row 2).
+    // CLAIM: observe, not measured yet.
+    [Test]
+    procedure Lnk_DateS_Quiet()
+    var
+        Row: Record "ALT Universal";
+        Link: Record "TP NSU Link Row";
+        Host: TestPage "TP NSU Lnk DateS";
+        PartText: Text;
+        Found: Boolean;
+        Ok: Boolean;
+    begin
+        LnkObserver.Discard();
+        Initialize();
+        SeedRows();
+        Row.FindSet();
+        repeat
+            Row."Date Field" := DMY2Date(1, 2, 2026);
+            Row.Modify();
+        until Row.Next() = 0;
+        Link.DeleteAll();
+        Link.Init();
+        Link."Date Field" := DMY2Date(1, 2, 2026);
+        AddLinkRow(1, Link);
+        Ok := TryOpenDateS(Host);
+        SibSee(LnkObserver, 'open', Ok, Log.Take());
+        Ok := TryReadLinesDateS(Host, PartText);
+        SibSee(LnkObserver, 'lines', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadBoxDateS(Host, PartText);
+        SibSee(LnkObserver, 'box', Ok, PartText + ' [' + Log.Take() + ']');
+        Row.Get(2);
+        Ok := TryGoToDateS(Host, Row, Found);
+        SibSee(LnkObserver, 'goto1', Ok, Format(Found) + ' [' + Log.Take() + ']');
+        Ok := TryReadLinesDateS(Host, PartText);
+        SibSee(LnkObserver, 'lines1', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadBoxDateS(Host, PartText);
+        SibSee(LnkObserver, 'box1', Ok, PartText + ' [' + Log.Take() + ']');
+        LnkObserver.Finish();
+    end;
+
+    [Test]
+    procedure Lnk_DateS_Quiet_More1()
+    begin
+        LnkObserver.More();
+    end;
+
+    [Test]
+    procedure Lnk_DateS_Quiet_More2()
+    begin
+        LnkObserver.More();
+    end;
+
+    [Test]
+    procedure Lnk_DateS_Quiet_More3()
+    begin
+        LnkObserver.More();
+    end;
+
+    // Lnk_GuidS_Quiet: one entry holding a Guid on both rows; GoToRecord(row 2).
+    // CLAIM: observe, not measured yet.
+    [Test]
+    procedure Lnk_GuidS_Quiet()
+    var
+        Row: Record "ALT Universal";
+        Link: Record "TP NSU Link Row";
+        Host: TestPage "TP NSU Lnk GuidS";
+        PartText: Text;
+        Found: Boolean;
+        Ok: Boolean;
+    begin
+        LnkObserver.Discard();
+        Initialize();
+        SeedRows();
+        Row.FindSet();
+        repeat
+            Row."Guid Field" := '{11111111-2222-3333-4444-555555555555}';
+            Row.Modify();
+        until Row.Next() = 0;
+        Link.DeleteAll();
+        Link.Init();
+        Link."Guid Field" := '{11111111-2222-3333-4444-555555555555}';
+        AddLinkRow(1, Link);
+        Ok := TryOpenGuidS(Host);
+        SibSee(LnkObserver, 'open', Ok, Log.Take());
+        Ok := TryReadLinesGuidS(Host, PartText);
+        SibSee(LnkObserver, 'lines', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadBoxGuidS(Host, PartText);
+        SibSee(LnkObserver, 'box', Ok, PartText + ' [' + Log.Take() + ']');
+        Row.Get(2);
+        Ok := TryGoToGuidS(Host, Row, Found);
+        SibSee(LnkObserver, 'goto1', Ok, Format(Found) + ' [' + Log.Take() + ']');
+        Ok := TryReadLinesGuidS(Host, PartText);
+        SibSee(LnkObserver, 'lines1', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadBoxGuidS(Host, PartText);
+        SibSee(LnkObserver, 'box1', Ok, PartText + ' [' + Log.Take() + ']');
+        LnkObserver.Finish();
+    end;
+
+    [Test]
+    procedure Lnk_GuidS_Quiet_More1()
+    begin
+        LnkObserver.More();
+    end;
+
+    [Test]
+    procedure Lnk_GuidS_Quiet_More2()
+    begin
+        LnkObserver.More();
+    end;
+
+    [Test]
+    procedure Lnk_GuidS_Quiet_More3()
+    begin
+        LnkObserver.More();
+    end;
+
+    // Lnk_DecS_Quiet: one entry holding a Decimal on both rows; GoToRecord(row 2).
+    // CLAIM: observe, not measured yet.
+    [Test]
+    procedure Lnk_DecS_Quiet()
+    var
+        Row: Record "ALT Universal";
+        Link: Record "TP NSU Link Row";
+        Host: TestPage "TP NSU Lnk DecS";
+        PartText: Text;
+        Found: Boolean;
+        Ok: Boolean;
+    begin
+        LnkObserver.Discard();
+        Initialize();
+        SeedRows();
+        Row.FindSet();
+        repeat
+            Row."Decimal Field" := 1.5;
+            Row.Modify();
+        until Row.Next() = 0;
+        Link.DeleteAll();
+        Link.Init();
+        Link."Decimal Field" := 1.5;
+        AddLinkRow(1, Link);
+        Ok := TryOpenDecS(Host);
+        SibSee(LnkObserver, 'open', Ok, Log.Take());
+        Ok := TryReadLinesDecS(Host, PartText);
+        SibSee(LnkObserver, 'lines', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadBoxDecS(Host, PartText);
+        SibSee(LnkObserver, 'box', Ok, PartText + ' [' + Log.Take() + ']');
+        Row.Get(2);
+        Ok := TryGoToDecS(Host, Row, Found);
+        SibSee(LnkObserver, 'goto1', Ok, Format(Found) + ' [' + Log.Take() + ']');
+        Ok := TryReadLinesDecS(Host, PartText);
+        SibSee(LnkObserver, 'lines1', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadBoxDecS(Host, PartText);
+        SibSee(LnkObserver, 'box1', Ok, PartText + ' [' + Log.Take() + ']');
+        LnkObserver.Finish();
+    end;
+
+    [Test]
+    procedure Lnk_DecS_Quiet_More1()
+    begin
+        LnkObserver.More();
+    end;
+
+    [Test]
+    procedure Lnk_DecS_Quiet_More2()
+    begin
+        LnkObserver.More();
+    end;
+
+    [Test]
+    procedure Lnk_DecS_Quiet_More3()
+    begin
+        LnkObserver.More();
+    end;
+
+    // Lnk_BigS_Quiet: one entry holding a BigInteger on both rows; GoToRecord(row 2).
+    // CLAIM: observe, not measured yet.
+    [Test]
+    procedure Lnk_BigS_Quiet()
+    var
+        Row: Record "ALT Universal";
+        Link: Record "TP NSU Link Row";
+        Host: TestPage "TP NSU Lnk BigS";
+        PartText: Text;
+        Found: Boolean;
+        Ok: Boolean;
+    begin
+        LnkObserver.Discard();
+        Initialize();
+        SeedRows();
+        Row.FindSet();
+        repeat
+            Row."BigInteger Field" := 7;
+            Row.Modify();
+        until Row.Next() = 0;
+        Link.DeleteAll();
+        Link.Init();
+        Link."BigInteger Field" := 7;
+        AddLinkRow(1, Link);
+        Ok := TryOpenBigS(Host);
+        SibSee(LnkObserver, 'open', Ok, Log.Take());
+        Ok := TryReadLinesBigS(Host, PartText);
+        SibSee(LnkObserver, 'lines', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadBoxBigS(Host, PartText);
+        SibSee(LnkObserver, 'box', Ok, PartText + ' [' + Log.Take() + ']');
+        Row.Get(2);
+        Ok := TryGoToBigS(Host, Row, Found);
+        SibSee(LnkObserver, 'goto1', Ok, Format(Found) + ' [' + Log.Take() + ']');
+        Ok := TryReadLinesBigS(Host, PartText);
+        SibSee(LnkObserver, 'lines1', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadBoxBigS(Host, PartText);
+        SibSee(LnkObserver, 'box1', Ok, PartText + ' [' + Log.Take() + ']');
+        LnkObserver.Finish();
+    end;
+
+    [Test]
+    procedure Lnk_BigS_Quiet_More1()
+    begin
+        LnkObserver.More();
+    end;
+
+    [Test]
+    procedure Lnk_BigS_Quiet_More2()
+    begin
+        LnkObserver.More();
+    end;
+
+    [Test]
+    procedure Lnk_BigS_Quiet_More3()
+    begin
+        LnkObserver.More();
+    end;
+
+    // Lnk_Group_Quiet: the subform stands in a group; GoToRecord(row 2).
+    // CLAIM: observe, not measured yet.
+    [Test]
+    procedure Lnk_Group_Quiet()
+    var
+        Row: Record "ALT Universal";
+        Link: Record "TP NSU Link Row";
+        Host: TestPage "TP NSU Lnk Group";
+        PartText: Text;
+        Found: Boolean;
+        Ok: Boolean;
+    begin
+        LnkObserver.Discard();
+        Initialize();
+        SeedRows();
+        Row.FindSet();
+        repeat
+            Row."Code Field" := 'A';
+            Row.Modify();
+        until Row.Next() = 0;
+        Link.DeleteAll();
+        Link.Init();
+        Link."Code Field" := 'A';
+        AddLinkRow(1, Link);
+        Ok := TryOpenGroup(Host);
+        SibSee(LnkObserver, 'open', Ok, Log.Take());
+        Ok := TryReadLinesGroup(Host, PartText);
+        SibSee(LnkObserver, 'lines', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadBoxGroup(Host, PartText);
+        SibSee(LnkObserver, 'box', Ok, PartText + ' [' + Log.Take() + ']');
+        Row.Get(2);
+        Ok := TryGoToGroup(Host, Row, Found);
+        SibSee(LnkObserver, 'goto1', Ok, Format(Found) + ' [' + Log.Take() + ']');
+        Ok := TryReadLinesGroup(Host, PartText);
+        SibSee(LnkObserver, 'lines1', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadBoxGroup(Host, PartText);
+        SibSee(LnkObserver, 'box1', Ok, PartText + ' [' + Log.Take() + ']');
+        LnkObserver.Finish();
+    end;
+
+    [Test]
+    procedure Lnk_Group_Quiet_More1()
+    begin
+        LnkObserver.More();
+    end;
+
+    [Test]
+    procedure Lnk_Group_Quiet_More2()
+    begin
+        LnkObserver.More();
+    end;
+
+    [Test]
+    procedure Lnk_Group_Quiet_More3()
+    begin
+        LnkObserver.More();
+    end;
+
+    // Lnk_Capt_Quiet: the subform control has a Caption; GoToRecord(row 2).
+    // CLAIM: observe, not measured yet.
+    [Test]
+    procedure Lnk_Capt_Quiet()
+    var
+        Row: Record "ALT Universal";
+        Link: Record "TP NSU Link Row";
+        Host: TestPage "TP NSU Lnk Capt";
+        PartText: Text;
+        Found: Boolean;
+        Ok: Boolean;
+    begin
+        LnkObserver.Discard();
+        Initialize();
+        SeedRows();
+        Row.FindSet();
+        repeat
+            Row."Code Field" := 'A';
+            Row.Modify();
+        until Row.Next() = 0;
+        Link.DeleteAll();
+        Link.Init();
+        Link."Code Field" := 'A';
+        AddLinkRow(1, Link);
+        Ok := TryOpenCapt(Host);
+        SibSee(LnkObserver, 'open', Ok, Log.Take());
+        Ok := TryReadLinesCapt(Host, PartText);
+        SibSee(LnkObserver, 'lines', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadBoxCapt(Host, PartText);
+        SibSee(LnkObserver, 'box', Ok, PartText + ' [' + Log.Take() + ']');
+        Row.Get(2);
+        Ok := TryGoToCapt(Host, Row, Found);
+        SibSee(LnkObserver, 'goto1', Ok, Format(Found) + ' [' + Log.Take() + ']');
+        Ok := TryReadLinesCapt(Host, PartText);
+        SibSee(LnkObserver, 'lines1', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadBoxCapt(Host, PartText);
+        SibSee(LnkObserver, 'box1', Ok, PartText + ' [' + Log.Take() + ']');
+        LnkObserver.Finish();
+    end;
+
+    [Test]
+    procedure Lnk_Capt_Quiet_More1()
+    begin
+        LnkObserver.More();
+    end;
+
+    [Test]
+    procedure Lnk_Capt_Quiet_More2()
+    begin
+        LnkObserver.More();
+    end;
+
+    [Test]
+    procedure Lnk_Capt_Quiet_More3()
+    begin
+        LnkObserver.More();
     end;
 }
