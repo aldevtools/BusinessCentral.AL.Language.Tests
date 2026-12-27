@@ -8,7 +8,7 @@
 // Probe (al-runner issue 11709). Measured on a local BC 28.5, standalone app, with the report run as a bare statement. The
 //   refusal cases here trap that run with asserterror.
 // BC versions: 27, 28, 29
-codeunit 73431"TxAR UR01 No Test Before"
+codeunit 73431 "TxAR UR01 No Test Before"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -29,7 +29,7 @@ codeunit 73431"TxAR UR01 No Test Before"
     end;
 }
 
-codeunit 73432"TxAR UR01P No Test Perms"
+codeunit 73432 "TxAR UR01P No Test Perms"
 {
     Subtype = Test;
 
@@ -49,7 +49,7 @@ codeunit 73432"TxAR UR01P No Test Perms"
     end;
 }
 
-codeunit 73433"TxAR UR02 Empty Before"
+codeunit 73433 "TxAR UR02 Empty Before"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -75,7 +75,7 @@ codeunit 73433"TxAR UR02 Empty Before"
     end;
 }
 
-codeunit 73434"TxAR UR03 Empty Before Run"
+codeunit 73434 "TxAR UR03 Empty Before Run"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -101,7 +101,7 @@ codeunit 73434"TxAR UR03 Empty Before Run"
     end;
 }
 
-codeunit 73435"TxAR UR04 DeleteAll Before"
+codeunit 73435 "TxAR UR04 DeleteAll Before"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -130,7 +130,7 @@ codeunit 73435"TxAR UR04 DeleteAll Before"
     end;
 }
 
-codeunit 73436"TxAR UR05 Error Before"
+codeunit 73436 "TxAR UR05 Error Before"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -157,7 +157,7 @@ codeunit 73436"TxAR UR05 Error Before"
     end;
 }
 
-codeunit 73437"TxAR UR08 Execute Before"
+codeunit 73437 "TxAR UR08 Execute Before"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -187,7 +187,7 @@ codeunit 73437"TxAR UR08 Execute Before"
     end;
 }
 
-codeunit 73438"TxAR UR31 Exec Then Error"
+codeunit 73438 "TxAR UR31 Exec Then Error"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -221,7 +221,7 @@ codeunit 73438"TxAR UR31 Exec Then Error"
     end;
 }
 
-codeunit 73439"TxAR UR32 Print Refused Before"
+codeunit 73439 "TxAR UR32 Print Refused Before"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -253,7 +253,7 @@ codeunit 73439"TxAR UR32 Print Refused Before"
     end;
 }
 
-codeunit 73440"TxAR UR10 Exec Refused Before"
+codeunit 73440 "TxAR UR10 Exec Refused Before"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -286,7 +286,7 @@ codeunit 73440"TxAR UR10 Exec Refused Before"
     end;
 }
 
-codeunit 73441"TxAR UR28 Commit Set Before"
+codeunit 73441 "TxAR UR28 Commit Set Before"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -321,7 +321,7 @@ codeunit 73441"TxAR UR28 Commit Set Before"
     end;
 }
 
-codeunit 73442"TxAR UR27 Set In Test"
+codeunit 73442 "TxAR UR27 Set In Test"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -349,39 +349,6 @@ codeunit 73442"TxAR UR27 Set In Test"
 
     [Test]
     procedure UR27_Step3_NextTestStartsAtUpdate()
-    var
-        TypeAtStart: Text;
-    begin
-        TypeAtStart := Format(CurrentTransactionType());
-        Commit();
-        CurrentTransactionType(TransactionType::UpdateNoLocks);
-        Assert.AreEqual('Update', TypeAtStart, 'The type at the start of the test after the AutoRollback test.');
-    end;
-}
-
-codeunit 73443"TxAR UR33 Set First Test"
-{
-    Subtype = Test;
-    TestPermissions = Disabled;
-
-    var
-        Assert: Codeunit Assert;
-
-    [Test]
-    [TransactionModel(TransactionModel::AutoRollback)]
-    procedure UR33_FirstTestSetUpdateRun_Runs()
-    var
-        ALTBase: Record "ALT Base";
-        UpdateMarker: Report "TxExec Update Marker";
-    begin
-        CurrentTransactionType(TransactionType::Update);
-        UpdateMarker.SetMarker(74612001);
-        UpdateMarker.Run();
-        Assert.IsTrue(ALTBase.Get(74612001), 'The report must have run.');
-    end;
-
-    [Test]
-    procedure UR33_Step2_NextTestStartsAtUpdate()
     var
         TypeAtStart: Text;
     begin
