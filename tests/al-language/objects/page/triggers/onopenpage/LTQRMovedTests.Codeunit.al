@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/triggers-auto/page/devenv-onopenpage-page-trigger
 // Scope: in-scope
-// Fixtures used: Probe Observer (69160); objects in QrMovedObjects.al (87261 - 87265, 89094); writer QS: QsViewObjects.al (87365 - 87375, tests QS_*)
+// Fixtures used: Probe Observer (69160); objects in QrMovedObjects.al (87261 - 87265, 87281, 89094); writer QS: QsViewObjects.al (87365 - 87375, tests QS_*)
 // Probe: observed on the corpus CI matrix; every literal asserted below is what the BC service tier produced.
 // Facts: a page opened WITHOUT a record (TestPage OpenView / OpenEdit, Page.Run, Page.RunModal) whose OnOpenPage moves Rec (Get, FindLast,
 //   FindFirst + Next, SetRange + FindLast, SetCurrentKey + Get, a key assigned without a read, Get then a filter that excludes the row):
@@ -19,6 +19,10 @@
 //   Next), B for C outside the range A..B, B in Name order after SetCurrentKey(Name) + Get(B) (Next goes to A). The same with OpenEdit,
 //   Page.Run, RunModal, lookup mode and with an OnNextRecord trigger. Measured: SaaS sandbox BC 29 and the Linux CI containers 27.5, 28.5,
 //   29.0, all the same.
+// Question (writer QR, QR_TempList_LookupMode_* and QR_TempLookup_* tests): the temporary List whose OnOpenPage fills Rec and moves it, opened
+//   through a page variable in lookup mode: the row it opens on, Next and Previous, and the row that GetRecord returns after OK and after
+//   Cancel, with and without a GoToKey in the handler. "LT QR Moved Temp Lookup" is the same page with Editable = false and hidden Links and
+//   Notes system parts, as lookup pages of the base application have them.
 // BC versions: 27, 28, 29
 
 codeunit 87266 "LT QR Moved Tests"
@@ -3101,6 +3105,368 @@ codeunit 87266 "LT QR Moved Tests"
         Observer.Expect('next log', 'R:A;R:A;R:A;C:A;');
         Observer.Expect('previous', 'Yes|B');
         Observer.Expect('previous log', 'R:B;R:B;R:B;C:B;');
+        Observer.Verify();
+    end;
+
+    [ModalPageHandler]
+    procedure TempLookupModalHandler(var P: TestPage "LT QR Moved Temp Lookup")
+    begin
+        Observer.Observe('open', P.NoCtl.Value() + '|' + P.NameCtl.Value());
+        Observer.Observe('open log', Log.Take());
+        Observer.Observe('next', Format(P.Next()) + '|' + P.NoCtl.Value());
+        Observer.Observe('next log', Log.Take());
+        Observer.Observe('previous', Format(P.Previous()) + '|' + P.NoCtl.Value());
+        Observer.Observe('previous log', Log.Take());
+    end;
+
+    [ModalPageHandler]
+    procedure ChooseListGoToKeyOk(var P: TestPage "LT QR Moved Temp List")
+    begin
+        Observer.Observe('open', P.NoCtl.Value());
+        Observer.Observe('open log', Log.Take());
+        Observer.Observe('go to key', Format(P.GoToKey('B')) + '|' + P.NoCtl.Value());
+        Observer.Observe('go to key log', Log.Take());
+        P.OK().Invoke();
+    end;
+
+    [ModalPageHandler]
+    procedure ChooseListOk(var P: TestPage "LT QR Moved Temp List")
+    begin
+        Observer.Observe('open', P.NoCtl.Value());
+        Observer.Observe('open log', Log.Take());
+        P.OK().Invoke();
+    end;
+
+    [ModalPageHandler]
+    procedure ChooseListGoToKeyCancel(var P: TestPage "LT QR Moved Temp List")
+    begin
+        Observer.Observe('open', P.NoCtl.Value());
+        Observer.Observe('open log', Log.Take());
+        Observer.Observe('go to key', Format(P.GoToKey('B')) + '|' + P.NoCtl.Value());
+        Observer.Observe('go to key log', Log.Take());
+        P.Cancel().Invoke();
+    end;
+
+    [ModalPageHandler]
+    procedure ChooseLookupGoToKeyOk(var P: TestPage "LT QR Moved Temp Lookup")
+    begin
+        Observer.Observe('open', P.NoCtl.Value());
+        Observer.Observe('open log', Log.Take());
+        Observer.Observe('go to key', Format(P.GoToKey('B')) + '|' + P.NoCtl.Value());
+        Observer.Observe('go to key log', Log.Take());
+        P.OK().Invoke();
+    end;
+
+    [ModalPageHandler]
+    procedure ChooseLookupOk(var P: TestPage "LT QR Moved Temp Lookup")
+    begin
+        Observer.Observe('open', P.NoCtl.Value());
+        Observer.Observe('open log', Log.Take());
+        P.OK().Invoke();
+    end;
+
+    [ModalPageHandler]
+    procedure ChooseLookupGoToKeyCancel(var P: TestPage "LT QR Moved Temp Lookup")
+    begin
+        Observer.Observe('open', P.NoCtl.Value());
+        Observer.Observe('open log', Log.Take());
+        Observer.Observe('go to key', Format(P.GoToKey('B')) + '|' + P.NoCtl.Value());
+        Observer.Observe('go to key log', Log.Take());
+        P.Cancel().Invoke();
+    end;
+
+    [Test]
+    [HandlerFunctions('TempListModalHandler')]
+    procedure QR_TempList_LookupMode_NoMove()
+    var
+        LookupPage: Page "LT QR Moved Temp List";
+    begin
+        Seed(0);
+        LookupPage.LookupMode(true);
+        LookupPage.RunModal();
+        Observer.Expect('open', 'D|alpha');
+        Observer.Expect('open log', 'O:D;R:D;R:C;R:B;R:A;R:D;R:D;C:D;');
+        Observer.Expect('next', 'No|D');
+        Observer.Expect('next log', '');
+        Observer.Expect('previous', 'Yes|C');
+        Observer.Expect('previous log', 'R:C;R:C;C:C;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('TempListModalHandler')]
+    procedure QR_TempList_LookupMode_Get()
+    var
+        LookupPage: Page "LT QR Moved Temp List";
+    begin
+        Seed(1);
+        LookupPage.LookupMode(true);
+        LookupPage.RunModal();
+        Observer.Expect('open', 'C|bravo');
+        Observer.Expect('open log', 'O:C;R:C;R:D;R:C;R:B;R:A;R:C;R:C;C:C;');
+        Observer.Expect('next', 'Yes|D');
+        Observer.Expect('next log', 'R:D;R:D;C:D;');
+        Observer.Expect('previous', 'Yes|C');
+        Observer.Expect('previous log', 'R:C;R:C;C:C;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('TempListModalHandler')]
+    procedure QR_TempList_LookupMode_FindLast()
+    var
+        LookupPage: Page "LT QR Moved Temp List";
+    begin
+        Seed(2);
+        LookupPage.LookupMode(true);
+        LookupPage.RunModal();
+        Observer.Expect('open', 'D|alpha');
+        Observer.Expect('open log', 'O:D;R:D;R:C;R:B;R:A;R:D;R:D;C:D;');
+        Observer.Expect('next', 'No|D');
+        Observer.Expect('next log', '');
+        Observer.Expect('previous', 'Yes|C');
+        Observer.Expect('previous log', 'R:C;R:C;C:C;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('TempListModalHandler')]
+    procedure QR_TempList_LookupMode_FindFirstNext()
+    var
+        LookupPage: Page "LT QR Moved Temp List";
+    begin
+        Seed(3);
+        LookupPage.LookupMode(true);
+        LookupPage.RunModal();
+        Observer.Expect('open', 'B|charlie');
+        Observer.Expect('open log', 'O:B;R:B;R:C;R:D;R:B;R:A;R:B;R:B;C:B;');
+        Observer.Expect('next', 'Yes|C');
+        Observer.Expect('next log', 'R:C;R:C;C:C;');
+        Observer.Expect('previous', 'Yes|B');
+        Observer.Expect('previous log', 'R:B;R:B;C:B;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('TempListModalHandler')]
+    procedure QR_TempList_LookupMode_SetRangeFindLast()
+    var
+        LookupPage: Page "LT QR Moved Temp List";
+    begin
+        Seed(4);
+        LookupPage.LookupMode(true);
+        LookupPage.RunModal();
+        Observer.Expect('open', 'D|alpha');
+        Observer.Expect('open log', 'O:D;R:D;R:C;R:B;R:D;R:D;C:D;');
+        Observer.Expect('next', 'No|D');
+        Observer.Expect('next log', '');
+        Observer.Expect('previous', 'Yes|C');
+        Observer.Expect('previous log', 'R:C;R:C;C:C;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('TempListModalHandler')]
+    procedure QR_TempList_LookupMode_KeyGet()
+    var
+        LookupPage: Page "LT QR Moved Temp List";
+    begin
+        Seed(5);
+        LookupPage.LookupMode(true);
+        LookupPage.RunModal();
+        Observer.Expect('open', 'B|charlie');
+        Observer.Expect('open log', 'O:B;R:B;R:B;R:A;R:B;R:C;R:D;R:B;R:B;R:B;C:B;');
+        Observer.Expect('next', 'Yes|A');
+        Observer.Expect('next log', 'R:A;R:A;R:A;C:A;');
+        Observer.Expect('previous', 'Yes|B');
+        Observer.Expect('previous log', 'R:B;R:B;R:B;C:B;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('TempLookupModalHandler')]
+    procedure QR_TempLookup_LookupMode_NoMove()
+    var
+        LookupPage: Page "LT QR Moved Temp Lookup";
+    begin
+        Seed(0);
+        LookupPage.LookupMode(true);
+        LookupPage.RunModal();
+        Observer.Expect('open', 'D|alpha');
+        Observer.Expect('open log', 'O:D;R:D;R:C;R:B;R:A;R:D;R:D;C:D;');
+        Observer.Expect('next', 'No|D');
+        Observer.Expect('next log', '');
+        Observer.Expect('previous', 'Yes|C');
+        Observer.Expect('previous log', 'R:C;R:C;C:C;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('TempLookupModalHandler')]
+    procedure QR_TempLookup_LookupMode_Get()
+    var
+        LookupPage: Page "LT QR Moved Temp Lookup";
+    begin
+        Seed(1);
+        LookupPage.LookupMode(true);
+        LookupPage.RunModal();
+        Observer.Expect('open', 'C|bravo');
+        Observer.Expect('open log', 'O:C;R:C;R:D;R:C;R:B;R:A;R:C;R:C;C:C;');
+        Observer.Expect('next', 'Yes|D');
+        Observer.Expect('next log', 'R:D;R:D;C:D;');
+        Observer.Expect('previous', 'Yes|C');
+        Observer.Expect('previous log', 'R:C;R:C;C:C;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('TempLookupModalHandler')]
+    procedure QR_TempLookup_RunModal_NoMove()
+    var
+        LookupPage: Page "LT QR Moved Temp Lookup";
+    begin
+        Seed(0);
+        LookupPage.RunModal();
+        Observer.Expect('open', 'D|alpha');
+        Observer.Expect('open log', 'O:D;R:D;R:C;R:B;R:A;R:D;R:D;C:D;');
+        Observer.Expect('next', 'No|D');
+        Observer.Expect('next log', '');
+        Observer.Expect('previous', 'Yes|C');
+        Observer.Expect('previous log', 'R:C;R:C;C:C;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('ChooseListGoToKeyOk')]
+    procedure QR_TempList_LookupMode_GoToKeyOk_GetRecord()
+    var
+        LookupPage: Page "LT QR Moved Temp List";
+        Row: Record "LT SG Key Row" temporary;
+    begin
+        Seed(0);
+        LookupPage.LookupMode(true);
+        Observer.Observe('action', Format(LookupPage.RunModal()));
+        Observer.Observe('close log', Log.Take());
+        LookupPage.GetRecord(Row);
+        Observer.Observe('record', Row."No." + '|' + Row.Name);
+        Observer.Expect('open', 'D');
+        Observer.Expect('open log', 'O:D;R:D;R:C;R:B;R:A;R:D;R:D;C:D;');
+        Observer.Expect('go to key', 'Yes|B');
+        Observer.Expect('go to key log', 'R:A;R:A;C:A;R:B;R:B;C:B;');
+        Observer.Expect('action', 'LookupOK');
+        Observer.Expect('close log', '');
+        Observer.Expect('record', 'B|charlie');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('ChooseListOk')]
+    procedure QR_TempList_LookupMode_Ok_GetRecord()
+    var
+        LookupPage: Page "LT QR Moved Temp List";
+        Row: Record "LT SG Key Row" temporary;
+    begin
+        Seed(0);
+        LookupPage.LookupMode(true);
+        Observer.Observe('action', Format(LookupPage.RunModal()));
+        Observer.Observe('close log', Log.Take());
+        LookupPage.GetRecord(Row);
+        Observer.Observe('record', Row."No." + '|' + Row.Name);
+        Observer.Expect('open', 'D');
+        Observer.Expect('open log', 'O:D;R:D;R:C;R:B;R:A;R:D;R:D;C:D;');
+        Observer.Expect('action', 'LookupOK');
+        Observer.Expect('close log', '');
+        Observer.Expect('record', 'D|alpha');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('ChooseListGoToKeyCancel')]
+    procedure QR_TempList_LookupMode_GoToKeyCancel_GetRecord()
+    var
+        LookupPage: Page "LT QR Moved Temp List";
+        Row: Record "LT SG Key Row" temporary;
+    begin
+        Seed(0);
+        LookupPage.LookupMode(true);
+        Observer.Observe('action', Format(LookupPage.RunModal()));
+        Observer.Observe('close log', Log.Take());
+        LookupPage.GetRecord(Row);
+        Observer.Observe('record', Row."No." + '|' + Row.Name);
+        Observer.Expect('open', 'D');
+        Observer.Expect('open log', 'O:D;R:D;R:C;R:B;R:A;R:D;R:D;C:D;');
+        Observer.Expect('go to key', 'Yes|B');
+        Observer.Expect('go to key log', 'R:A;R:A;C:A;R:B;R:B;C:B;');
+        Observer.Expect('action', 'LookupCancel');
+        Observer.Expect('close log', '');
+        Observer.Expect('record', 'B|charlie');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('ChooseLookupGoToKeyOk')]
+    procedure QR_TempLookup_LookupMode_GoToKeyOk_GetRecord()
+    var
+        LookupPage: Page "LT QR Moved Temp Lookup";
+        Row: Record "LT SG Key Row" temporary;
+    begin
+        Seed(0);
+        LookupPage.LookupMode(true);
+        Observer.Observe('action', Format(LookupPage.RunModal()));
+        Observer.Observe('close log', Log.Take());
+        LookupPage.GetRecord(Row);
+        Observer.Observe('record', Row."No." + '|' + Row.Name);
+        Observer.Expect('open', 'D');
+        Observer.Expect('open log', 'O:D;R:D;R:C;R:B;R:A;R:D;R:D;C:D;');
+        Observer.Expect('go to key', 'Yes|B');
+        Observer.Expect('go to key log', 'R:A;R:A;C:A;R:B;R:B;C:B;');
+        Observer.Expect('action', 'LookupOK');
+        Observer.Expect('close log', '');
+        Observer.Expect('record', 'B|charlie');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('ChooseLookupOk')]
+    procedure QR_TempLookup_LookupMode_Ok_GetRecord()
+    var
+        LookupPage: Page "LT QR Moved Temp Lookup";
+        Row: Record "LT SG Key Row" temporary;
+    begin
+        Seed(0);
+        LookupPage.LookupMode(true);
+        Observer.Observe('action', Format(LookupPage.RunModal()));
+        Observer.Observe('close log', Log.Take());
+        LookupPage.GetRecord(Row);
+        Observer.Observe('record', Row."No." + '|' + Row.Name);
+        Observer.Expect('open', 'D');
+        Observer.Expect('open log', 'O:D;R:D;R:C;R:B;R:A;R:D;R:D;C:D;');
+        Observer.Expect('action', 'LookupOK');
+        Observer.Expect('close log', '');
+        Observer.Expect('record', 'D|alpha');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('ChooseLookupGoToKeyCancel')]
+    procedure QR_TempLookup_LookupMode_GoToKeyCancel_GetRecord()
+    var
+        LookupPage: Page "LT QR Moved Temp Lookup";
+        Row: Record "LT SG Key Row" temporary;
+    begin
+        Seed(0);
+        LookupPage.LookupMode(true);
+        Observer.Observe('action', Format(LookupPage.RunModal()));
+        Observer.Observe('close log', Log.Take());
+        LookupPage.GetRecord(Row);
+        Observer.Observe('record', Row."No." + '|' + Row.Name);
+        Observer.Expect('open', 'D');
+        Observer.Expect('open log', 'O:D;R:D;R:C;R:B;R:A;R:D;R:D;C:D;');
+        Observer.Expect('go to key', 'Yes|B');
+        Observer.Expect('go to key log', 'R:A;R:A;C:A;R:B;R:B;C:B;');
+        Observer.Expect('action', 'LookupCancel');
+        Observer.Expect('close log', '');
+        Observer.Expect('record', 'B|charlie');
         Observer.Verify();
     end;
 }
