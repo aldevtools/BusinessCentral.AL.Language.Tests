@@ -11,7 +11,7 @@
 //   Seed: ten lines with the values 10, 9, G10, G2 and blank. Two lines are blank: one source row has a blank value, one line has no source row. The ids run against
 //   the value order. As Code text 10 comes before 9 and G10 before G2.
 //   Record methods on the looping record (SetCurrentKey_CodeLookup_RecordMethods_*), al-runner issue 6924: the OnValidate of a standard table calls FieldCaption and TestField
-//   on such a record. Names, TestField, the filter range, FilterGroup and the position are expected values, not measured yet; the row reads and the writes only observe.
+//   on such a record. The corpus CI measured these six tests on 27.5, 28.5 and 29.0 too (same values).
 // Existing pins: KeyLookupFlowFieldFirst.al has a filter on a Boolean lookup in the key; KeyLookupFlowFieldMixed.al has Integer and DateTime lookups with filters on other fields.
 // Not measured: a loop that changes the looked up value of a row (it then moves or leaves the filter), a temporary record, a lookup of a Code field in a table extension.
 // BC versions: measured by the corpus CI on 27.5, 28.5 and 29.0 (same values on all three)
@@ -836,7 +836,7 @@ codeunit 71584 "REC CKF Tests"
 
     [Test]
     procedure SetCurrentKey_CodeLookup_RecordMethods_RowReads()
-    // CLAIM: what Get, GetBySystemId, Find('=>') and SetPosition with Find('=') read under a key with a Code lookup, and which row Next reads after each of them.
+    // CLAIM: under a key with a Code lookup Get, GetBySystemId and Find('=') read the row and Next goes on from it in the order of the key; Get reads a row outside the filter too, and Find with '=>', '>' and '<' answers inside the filter.
     var
         L: Record "REC CKF Line";
         Other: Record "REC CKF Line";
@@ -857,12 +857,20 @@ codeunit 71584 "REC CKF Tests"
         Observer.Observe('Find <', Format(L.Find('<'), 0, 9) + ' ' + RowText(L));
         L.SetPosition('Id=CONST(3)');
         Observer.Observe('SetPosition and Find =', Format(L.Find('='), 0, 9) + ' ' + IdsFrom(L));
-        Observer.Finish();
+        Observer.Expect('Get inside the filter', 'true 3:G2 7:G2 ');
+        Observer.Expect('Get outside the filter', 'true 5:G10 1:G2 3:G2 7:G2 ');
+        Observer.Expect('GetBySystemId', 'true 3:G2 7:G2 ');
+        Observer.Expect('Find =', 'true 3:G2 7:G2 ');
+        Observer.Expect('Find => from a row before the filter', 'true 1:G2');
+        Observer.Expect('Find >', 'true 7:G2');
+        Observer.Expect('Find <', 'true 3:G2');
+        Observer.Expect('SetPosition and Find =', 'true 3:G2 7:G2 ');
+        Observer.Verify();
     end;
 
     [Test]
     procedure SetCurrentKey_CodeLookup_RecordMethods_Writes()
-    // CLAIM: what CalcSums, Mark, TransferFields, Rename, ModifyAll, Delete in the loop and DeleteAll do under a key with a Code lookup and a filter on it.
+    // CLAIM: under a key with a Code lookup and a filter on it CalcSums, MarkedOnly, ModifyAll and DeleteAll use the rows inside the filter, TransferFields blanks the lookup, a renamed row takes its new place in the key, and Next goes on after Delete.
     var
         L: Record "REC CKF Line";
         Source: Record "REC CKF Line";
@@ -891,6 +899,13 @@ codeunit 71584 "REC CKF Tests"
         Observer.Observe('Delete in the loop', IdsFrom(L) + '| ' + AllRows());
         L.DeleteAll();
         Observer.Observe('DeleteAll', Format(L.Count()) + ' | ' + AllRows());
-        Observer.Finish();
+        Observer.Expect('CalcSums', '9');
+        Observer.Expect('MarkedOnly', '1 true 7:G2');
+        Observer.Expect('TransferFields', '1: 4');
+        Observer.Expect('Rename', '11:G2 ');
+        Observer.Expect('ModifyAll', '2:10/0 3:G2/2 4:/0 5:G10/0 6:9/0 7:G2/2 8:/0 9:G10/0 10:10/0 11:G2/2 ');
+        Observer.Expect('Delete in the loop', '3:G2 7:G2 11:G2 | 2:10/0 4:/0 5:G10/0 6:9/0 7:G2/2 8:/0 9:G10/0 10:10/0 11:G2/2 ');
+        Observer.Expect('DeleteAll', '0 | 2:10/0 4:/0 5:G10/0 6:9/0 8:/0 9:G10/0 10:10/0 ');
+        Observer.Verify();
     end;
 }
