@@ -285,6 +285,7 @@ codeunit 86690 "LT CTX XA State"
     begin
         Evaluate(N, Op.Substring(4));
         CacheOps.LockLate(N);
+        CacheOps.WriteLate(N);
     end;
 
     [TryFunction]

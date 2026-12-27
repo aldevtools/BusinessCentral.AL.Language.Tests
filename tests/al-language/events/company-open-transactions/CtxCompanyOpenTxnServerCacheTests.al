@@ -122,6 +122,28 @@ codeunit 99504 "LT CTX Server Cache Tests"
         exit('?' + Val);
     end;
 
+    // A new session reads in the OnCompanyOpen subscriber and the same subscriber sets Update; then a second new session does the same.
+    // Adds label=ok or label=R for each of the two sessions.
+    local procedure TwoSessions(N: Integer; Label: Text; var First: Text; var Second: Text)
+    begin
+        Prepare(N, false);
+        Add(First, Label + '=' + OneSession(N));
+        Add(Second, Label + '=' + OneSession(N));
+    end;
+
+    local procedure OneSession(N: Integer): Text
+    var
+        Cells: Codeunit "LT CTX Cell";
+        Op: Text;
+        Val: Text;
+    begin
+        Op := 'PL:' + Format(N);
+        Val := Cells.Measure(Op + ',TXU', '', '', '', '');
+        if Val.Contains(Op + '=E:') then
+            exit('?' + Val);
+        exit(After(Answer(Val, Op)));
+    end;
+
     // The parent takes an UpdLock FindSet at company open, a second subscriber starts a child session (and sleeps),
     // the child takes the same lock and sets Update. Returns what both sessions logged.
     local procedure Wait(N: Integer; Sleep3000: Boolean): Text
@@ -646,6 +668,99 @@ codeunit 99504 "LT CTX Server Cache Tests"
         Add(Answers, Wait(261, true));
         Observer.Observe('Wait_ChildSession_Sleep3000', Answers);
         Observer.Expect('Wait_ChildSession_Sleep3000', 'A.OPEN: PG:261=true W=true; B.OPEN: SESSION=true SLEEP= CHILDDONE=false W=true; RUN: T=UpdateNoLocks W=false || CHILD: PG:261=true W=true TXU=E:DB:CannotChangeTransactionType;  || rows=0');
+        Observer.Verify();
+    end;
+    // A table that saw an insert and a delete, then the first Count, IsEmpty or FindSet of a new session: it raises.
+    // In the second session the same read sets where the subscriber writes nothing, except FindSet that finds a row.
+    // BC result: measured on BC 28.5 and 29.0 as a standalone app.
+    // The starting session inserts, deletes, commits, inserts and commits.
+    [Test]
+    procedure InsDel_StarterTwoCommits()
+    var
+        First: Text;
+        Second: Text;
+    begin
+        TwoSessions(290, 'CN', First, Second);
+        TwoSessions(291, 'IE', First, Second);
+        TwoSessions(292, 'FS', First, Second);
+        Observer.Observe('InsDel_StarterTwoCommits', 'first: ' + First + ' | second: ' + Second);
+        Observer.Expect('InsDel_StarterTwoCommits', 'first: CN=R IE=R FS=R | second: CN=ok IE=ok FS=R');
+        Observer.Verify();
+    end;
+
+    // The starting session inserts, deletes, inserts and commits.
+    [Test]
+    procedure InsDel_StarterOneCommit()
+    var
+        First: Text;
+        Second: Text;
+    begin
+        TwoSessions(293, 'CN', First, Second);
+        TwoSessions(294, 'IE', First, Second);
+        TwoSessions(295, 'FS', First, Second);
+        Observer.Observe('InsDel_StarterOneCommit', 'first: ' + First + ' | second: ' + Second);
+        Observer.Expect('InsDel_StarterOneCommit', 'first: CN=R IE=R FS=R | second: CN=ok IE=ok FS=R');
+        Observer.Verify();
+    end;
+
+    // The starting session inserts, deletes and commits, so the table is empty.
+    [Test]
+    procedure InsDel_StarterLeftEmpty()
+    var
+        First: Text;
+        Second: Text;
+    begin
+        TwoSessions(296, 'CN', First, Second);
+        TwoSessions(297, 'IE', First, Second);
+        TwoSessions(298, 'FS', First, Second);
+        Observer.Observe('InsDel_StarterLeftEmpty', 'first: ' + First + ' | second: ' + Second);
+        Observer.Expect('InsDel_StarterLeftEmpty', 'first: CN=R IE=R FS=R | second: CN=ok IE=ok FS=ok');
+        Observer.Verify();
+    end;
+
+    // The subscriber itself inserts, deletes and commits before its read.
+    [Test]
+    procedure InsDel_SubscriberCommit()
+    var
+        First: Text;
+        Second: Text;
+    begin
+        TwoSessions(299, 'CN', First, Second);
+        TwoSessions(300, 'IE', First, Second);
+        TwoSessions(301, 'FS', First, Second);
+        Observer.Observe('InsDel_SubscriberCommit', 'first: ' + First + ' | second: ' + Second);
+        Observer.Expect('InsDel_SubscriberCommit', 'first: CN=R IE=R FS=R | second: CN=R IE=R FS=R');
+        Observer.Verify();
+    end;
+
+    // The subscriber itself inserts and deletes before its read, without a Commit.
+    [Test]
+    procedure InsDel_SubscriberNoCommit()
+    var
+        First: Text;
+        Second: Text;
+    begin
+        TwoSessions(302, 'CN', First, Second);
+        TwoSessions(303, 'IE', First, Second);
+        TwoSessions(304, 'FS', First, Second);
+        Observer.Observe('InsDel_SubscriberNoCommit', 'first: ' + First + ' | second: ' + Second);
+        Observer.Expect('InsDel_SubscriberNoCommit', 'first: CN=R IE=R FS=R | second: CN=R IE=R FS=R');
+        Observer.Verify();
+    end;
+
+    // Control: the starting session inserts one row and commits; NONE is the same subscriber without a read.
+    [Test]
+    procedure InsDel_Control()
+    var
+        First: Text;
+        Second: Text;
+    begin
+        TwoSessions(305, 'CN', First, Second);
+        TwoSessions(306, 'IE', First, Second);
+        TwoSessions(307, 'FS', First, Second);
+        TwoSessions(308, 'NONE', First, Second);
+        Observer.Observe('InsDel_Control', 'first: ' + First + ' | second: ' + Second);
+        Observer.Expect('InsDel_Control', 'first: CN=R IE=R FS=R NONE=ok | second: CN=ok IE=ok FS=R NONE=ok');
         Observer.Verify();
     end;
 }

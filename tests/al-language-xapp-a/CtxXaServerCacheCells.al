@@ -5197,6 +5197,348 @@ table 101288 "LT CTX SC 289"
     }
 }
 
+// InsDel_StarterTwoCommits_CN
+table 101289 "LT CTX SC 290"
+{
+    DataPerCompany = false;
+    InherentPermissions = RIMDX;
+    InherentEntitlements = RIMDX;
+    fields
+    {
+        field(1; PK; Integer) { }
+        field(2; V; Integer) { }
+    }
+    keys
+    {
+        key(K; PK) { }
+        key(K2; V) { }
+    }
+}
+
+// InsDel_StarterTwoCommits_IE
+table 101290 "LT CTX SC 291"
+{
+    DataPerCompany = false;
+    InherentPermissions = RIMDX;
+    InherentEntitlements = RIMDX;
+    fields
+    {
+        field(1; PK; Integer) { }
+        field(2; V; Integer) { }
+    }
+    keys
+    {
+        key(K; PK) { }
+        key(K2; V) { }
+    }
+}
+
+// InsDel_StarterTwoCommits_FS
+table 101291 "LT CTX SC 292"
+{
+    DataPerCompany = false;
+    InherentPermissions = RIMDX;
+    InherentEntitlements = RIMDX;
+    fields
+    {
+        field(1; PK; Integer) { }
+        field(2; V; Integer) { }
+    }
+    keys
+    {
+        key(K; PK) { }
+        key(K2; V) { }
+    }
+}
+
+// InsDel_StarterOneCommit_CN
+table 101292 "LT CTX SC 293"
+{
+    DataPerCompany = false;
+    InherentPermissions = RIMDX;
+    InherentEntitlements = RIMDX;
+    fields
+    {
+        field(1; PK; Integer) { }
+        field(2; V; Integer) { }
+    }
+    keys
+    {
+        key(K; PK) { }
+        key(K2; V) { }
+    }
+}
+
+// InsDel_StarterOneCommit_IE
+table 101293 "LT CTX SC 294"
+{
+    DataPerCompany = false;
+    InherentPermissions = RIMDX;
+    InherentEntitlements = RIMDX;
+    fields
+    {
+        field(1; PK; Integer) { }
+        field(2; V; Integer) { }
+    }
+    keys
+    {
+        key(K; PK) { }
+        key(K2; V) { }
+    }
+}
+
+// InsDel_StarterOneCommit_FS
+table 101294 "LT CTX SC 295"
+{
+    DataPerCompany = false;
+    InherentPermissions = RIMDX;
+    InherentEntitlements = RIMDX;
+    fields
+    {
+        field(1; PK; Integer) { }
+        field(2; V; Integer) { }
+    }
+    keys
+    {
+        key(K; PK) { }
+        key(K2; V) { }
+    }
+}
+
+// InsDel_StarterLeftEmpty_CN
+table 101295 "LT CTX SC 296"
+{
+    DataPerCompany = false;
+    InherentPermissions = RIMDX;
+    InherentEntitlements = RIMDX;
+    fields
+    {
+        field(1; PK; Integer) { }
+        field(2; V; Integer) { }
+    }
+    keys
+    {
+        key(K; PK) { }
+        key(K2; V) { }
+    }
+}
+
+// InsDel_StarterLeftEmpty_IE
+table 101296 "LT CTX SC 297"
+{
+    DataPerCompany = false;
+    InherentPermissions = RIMDX;
+    InherentEntitlements = RIMDX;
+    fields
+    {
+        field(1; PK; Integer) { }
+        field(2; V; Integer) { }
+    }
+    keys
+    {
+        key(K; PK) { }
+        key(K2; V) { }
+    }
+}
+
+// InsDel_StarterLeftEmpty_FS
+table 101297 "LT CTX SC 298"
+{
+    DataPerCompany = false;
+    InherentPermissions = RIMDX;
+    InherentEntitlements = RIMDX;
+    fields
+    {
+        field(1; PK; Integer) { }
+        field(2; V; Integer) { }
+    }
+    keys
+    {
+        key(K; PK) { }
+        key(K2; V) { }
+    }
+}
+
+// InsDel_SubscriberCommit_CN
+table 101298 "LT CTX SC 299"
+{
+    DataPerCompany = false;
+    InherentPermissions = RIMDX;
+    InherentEntitlements = RIMDX;
+    fields
+    {
+        field(1; PK; Integer) { }
+        field(2; V; Integer) { }
+    }
+    keys
+    {
+        key(K; PK) { }
+        key(K2; V) { }
+    }
+}
+
+// InsDel_SubscriberCommit_IE
+table 101299 "LT CTX SC 300"
+{
+    DataPerCompany = false;
+    InherentPermissions = RIMDX;
+    InherentEntitlements = RIMDX;
+    fields
+    {
+        field(1; PK; Integer) { }
+        field(2; V; Integer) { }
+    }
+    keys
+    {
+        key(K; PK) { }
+        key(K2; V) { }
+    }
+}
+
+// InsDel_SubscriberCommit_FS
+table 101300 "LT CTX SC 301"
+{
+    DataPerCompany = false;
+    InherentPermissions = RIMDX;
+    InherentEntitlements = RIMDX;
+    fields
+    {
+        field(1; PK; Integer) { }
+        field(2; V; Integer) { }
+    }
+    keys
+    {
+        key(K; PK) { }
+        key(K2; V) { }
+    }
+}
+
+// InsDel_SubscriberNoCommit_CN
+table 101301 "LT CTX SC 302"
+{
+    DataPerCompany = false;
+    InherentPermissions = RIMDX;
+    InherentEntitlements = RIMDX;
+    fields
+    {
+        field(1; PK; Integer) { }
+        field(2; V; Integer) { }
+    }
+    keys
+    {
+        key(K; PK) { }
+        key(K2; V) { }
+    }
+}
+
+// InsDel_SubscriberNoCommit_IE
+table 101302 "LT CTX SC 303"
+{
+    DataPerCompany = false;
+    InherentPermissions = RIMDX;
+    InherentEntitlements = RIMDX;
+    fields
+    {
+        field(1; PK; Integer) { }
+        field(2; V; Integer) { }
+    }
+    keys
+    {
+        key(K; PK) { }
+        key(K2; V) { }
+    }
+}
+
+// InsDel_SubscriberNoCommit_FS
+table 101303 "LT CTX SC 304"
+{
+    DataPerCompany = false;
+    InherentPermissions = RIMDX;
+    InherentEntitlements = RIMDX;
+    fields
+    {
+        field(1; PK; Integer) { }
+        field(2; V; Integer) { }
+    }
+    keys
+    {
+        key(K; PK) { }
+        key(K2; V) { }
+    }
+}
+
+// InsDel_Control_CN
+table 101304 "LT CTX SC 305"
+{
+    DataPerCompany = false;
+    InherentPermissions = RIMDX;
+    InherentEntitlements = RIMDX;
+    fields
+    {
+        field(1; PK; Integer) { }
+        field(2; V; Integer) { }
+    }
+    keys
+    {
+        key(K; PK) { }
+        key(K2; V) { }
+    }
+}
+
+// InsDel_Control_IE
+table 101305 "LT CTX SC 306"
+{
+    DataPerCompany = false;
+    InherentPermissions = RIMDX;
+    InherentEntitlements = RIMDX;
+    fields
+    {
+        field(1; PK; Integer) { }
+        field(2; V; Integer) { }
+    }
+    keys
+    {
+        key(K; PK) { }
+        key(K2; V) { }
+    }
+}
+
+// InsDel_Control_FS
+table 101306 "LT CTX SC 307"
+{
+    DataPerCompany = false;
+    InherentPermissions = RIMDX;
+    InherentEntitlements = RIMDX;
+    fields
+    {
+        field(1; PK; Integer) { }
+        field(2; V; Integer) { }
+    }
+    keys
+    {
+        key(K; PK) { }
+        key(K2; V) { }
+    }
+}
+
+// InsDel_Control_NONE
+table 101307 "LT CTX SC 308"
+{
+    DataPerCompany = false;
+    InherentPermissions = RIMDX;
+    InherentEntitlements = RIMDX;
+    fields
+    {
+        field(1; PK; Integer) { }
+        field(2; V; Integer) { }
+    }
+    keys
+    {
+        key(K; PK) { }
+        key(K2; V) { }
+    }
+}
+
 codeunit 101399 "LT CTX XA Cache Ops"
 {
     InherentPermissions = X;
@@ -5783,6 +6125,44 @@ codeunit 101399 "LT CTX XA Cache Ops"
                 S288();
             289:
                 S289();
+            290:
+                S290();
+            291:
+                S291();
+            292:
+                S292();
+            293:
+                S293();
+            294:
+                S294();
+            295:
+                S295();
+            296:
+                S296();
+            297:
+                S297();
+            298:
+                S298();
+            299:
+                S299();
+            300:
+                S300();
+            301:
+                S301();
+            302:
+                S302();
+            303:
+                S303();
+            304:
+                S304();
+            305:
+                S305();
+            306:
+                S306();
+            307:
+                S307();
+            308:
+                S308();
         end;
     end;
 
@@ -6863,6 +7243,44 @@ codeunit 101399 "LT CTX XA Cache Ops"
                 L288(Res);
             289:
                 L289(Res);
+            290:
+                L290(Res);
+            291:
+                L291(Res);
+            292:
+                L292(Res);
+            293:
+                L293(Res);
+            294:
+                L294(Res);
+            295:
+                L295(Res);
+            296:
+                L296(Res);
+            297:
+                L297(Res);
+            298:
+                L298(Res);
+            299:
+                L299(Res);
+            300:
+                L300(Res);
+            301:
+                L301(Res);
+            302:
+                L302(Res);
+            303:
+                L303(Res);
+            304:
+                L304(Res);
+            305:
+                L305(Res);
+            306:
+                L306(Res);
+            307:
+                L307(Res);
+            308:
+                L308(Res);
         end;
     end;
 
@@ -6925,6 +7343,25 @@ codeunit 101399 "LT CTX XA Cache Ops"
                 K110();
             111:
                 K111();
+        end;
+    end;
+
+    // What the subscriber writes itself before the later read. Outside the TryFunction that runs the read.
+    procedure WriteLate(N: Integer)
+    begin
+        case N of
+            299:
+                U299();
+            300:
+                U300();
+            301:
+                U301();
+            302:
+                U302();
+            303:
+                U303();
+            304:
+                U304();
         end;
     end;
 
@@ -13943,5 +14380,371 @@ codeunit 101399 "LT CTX XA Cache Ops"
             T.V := K;
             T.Insert();
         end;
+    end;
+
+    local procedure S290()
+    var
+        T: Record "LT CTX SC 290";
+    begin
+        T.DeleteAll();
+        T.PK := 1;
+        T.Insert();
+        T.Delete();
+        Commit();
+        T.PK := 1;
+        T.Insert();
+        Commit();
+    end;
+
+    local procedure L290(var Res: Text)
+    var
+        T: Record "LT CTX SC 290";
+    begin
+        Res := Format(T.Count());
+    end;
+
+    local procedure S291()
+    var
+        T: Record "LT CTX SC 291";
+    begin
+        T.DeleteAll();
+        T.PK := 1;
+        T.Insert();
+        T.Delete();
+        Commit();
+        T.PK := 1;
+        T.Insert();
+        Commit();
+    end;
+
+    local procedure L291(var Res: Text)
+    var
+        T: Record "LT CTX SC 291";
+    begin
+        Res := Format(T.IsEmpty(), 0, 9);
+    end;
+
+    local procedure S292()
+    var
+        T: Record "LT CTX SC 292";
+    begin
+        T.DeleteAll();
+        T.PK := 1;
+        T.Insert();
+        T.Delete();
+        Commit();
+        T.PK := 1;
+        T.Insert();
+        Commit();
+    end;
+
+    local procedure L292(var Res: Text)
+    var
+        T: Record "LT CTX SC 292";
+    begin
+        Res := Format(T.FindSet(), 0, 9);
+    end;
+
+    local procedure S293()
+    var
+        T: Record "LT CTX SC 293";
+    begin
+        T.DeleteAll();
+        T.PK := 1;
+        T.Insert();
+        T.Delete();
+        T.PK := 1;
+        T.Insert();
+        Commit();
+    end;
+
+    local procedure L293(var Res: Text)
+    var
+        T: Record "LT CTX SC 293";
+    begin
+        Res := Format(T.Count());
+    end;
+
+    local procedure S294()
+    var
+        T: Record "LT CTX SC 294";
+    begin
+        T.DeleteAll();
+        T.PK := 1;
+        T.Insert();
+        T.Delete();
+        T.PK := 1;
+        T.Insert();
+        Commit();
+    end;
+
+    local procedure L294(var Res: Text)
+    var
+        T: Record "LT CTX SC 294";
+    begin
+        Res := Format(T.IsEmpty(), 0, 9);
+    end;
+
+    local procedure S295()
+    var
+        T: Record "LT CTX SC 295";
+    begin
+        T.DeleteAll();
+        T.PK := 1;
+        T.Insert();
+        T.Delete();
+        T.PK := 1;
+        T.Insert();
+        Commit();
+    end;
+
+    local procedure L295(var Res: Text)
+    var
+        T: Record "LT CTX SC 295";
+    begin
+        Res := Format(T.FindSet(), 0, 9);
+    end;
+
+    local procedure S296()
+    var
+        T: Record "LT CTX SC 296";
+    begin
+        T.DeleteAll();
+        T.PK := 1;
+        T.Insert();
+        T.Delete();
+        Commit();
+    end;
+
+    local procedure L296(var Res: Text)
+    var
+        T: Record "LT CTX SC 296";
+    begin
+        Res := Format(T.Count());
+    end;
+
+    local procedure S297()
+    var
+        T: Record "LT CTX SC 297";
+    begin
+        T.DeleteAll();
+        T.PK := 1;
+        T.Insert();
+        T.Delete();
+        Commit();
+    end;
+
+    local procedure L297(var Res: Text)
+    var
+        T: Record "LT CTX SC 297";
+    begin
+        Res := Format(T.IsEmpty(), 0, 9);
+    end;
+
+    local procedure S298()
+    var
+        T: Record "LT CTX SC 298";
+    begin
+        T.DeleteAll();
+        T.PK := 1;
+        T.Insert();
+        T.Delete();
+        Commit();
+    end;
+
+    local procedure L298(var Res: Text)
+    var
+        T: Record "LT CTX SC 298";
+    begin
+        Res := Format(T.FindSet(), 0, 9);
+    end;
+
+    local procedure U299()
+    var
+        T: Record "LT CTX SC 299";
+    begin
+        T.PK := 1;
+        T.Insert();
+        T.Delete();
+        Commit();
+    end;
+
+    local procedure S299()
+    begin
+    end;
+
+    local procedure L299(var Res: Text)
+    var
+        T: Record "LT CTX SC 299";
+    begin
+        Res := Format(T.Count());
+    end;
+
+    local procedure U300()
+    var
+        T: Record "LT CTX SC 300";
+    begin
+        T.PK := 1;
+        T.Insert();
+        T.Delete();
+        Commit();
+    end;
+
+    local procedure S300()
+    begin
+    end;
+
+    local procedure L300(var Res: Text)
+    var
+        T: Record "LT CTX SC 300";
+    begin
+        Res := Format(T.IsEmpty(), 0, 9);
+    end;
+
+    local procedure U301()
+    var
+        T: Record "LT CTX SC 301";
+    begin
+        T.PK := 1;
+        T.Insert();
+        T.Delete();
+        Commit();
+    end;
+
+    local procedure S301()
+    begin
+    end;
+
+    local procedure L301(var Res: Text)
+    var
+        T: Record "LT CTX SC 301";
+    begin
+        Res := Format(T.FindSet(), 0, 9);
+    end;
+
+    local procedure U302()
+    var
+        T: Record "LT CTX SC 302";
+    begin
+        T.PK := 1;
+        T.Insert();
+        T.Delete();
+    end;
+
+    local procedure S302()
+    begin
+    end;
+
+    local procedure L302(var Res: Text)
+    var
+        T: Record "LT CTX SC 302";
+    begin
+        Res := Format(T.Count());
+    end;
+
+    local procedure U303()
+    var
+        T: Record "LT CTX SC 303";
+    begin
+        T.PK := 1;
+        T.Insert();
+        T.Delete();
+    end;
+
+    local procedure S303()
+    begin
+    end;
+
+    local procedure L303(var Res: Text)
+    var
+        T: Record "LT CTX SC 303";
+    begin
+        Res := Format(T.IsEmpty(), 0, 9);
+    end;
+
+    local procedure U304()
+    var
+        T: Record "LT CTX SC 304";
+    begin
+        T.PK := 1;
+        T.Insert();
+        T.Delete();
+    end;
+
+    local procedure S304()
+    begin
+    end;
+
+    local procedure L304(var Res: Text)
+    var
+        T: Record "LT CTX SC 304";
+    begin
+        Res := Format(T.FindSet(), 0, 9);
+    end;
+
+    local procedure S305()
+    var
+        T: Record "LT CTX SC 305";
+    begin
+        T.DeleteAll();
+        T.PK := 1;
+        T.Insert();
+        Commit();
+    end;
+
+    local procedure L305(var Res: Text)
+    var
+        T: Record "LT CTX SC 305";
+    begin
+        Res := Format(T.Count());
+    end;
+
+    local procedure S306()
+    var
+        T: Record "LT CTX SC 306";
+    begin
+        T.DeleteAll();
+        T.PK := 1;
+        T.Insert();
+        Commit();
+    end;
+
+    local procedure L306(var Res: Text)
+    var
+        T: Record "LT CTX SC 306";
+    begin
+        Res := Format(T.IsEmpty(), 0, 9);
+    end;
+
+    local procedure S307()
+    var
+        T: Record "LT CTX SC 307";
+    begin
+        T.DeleteAll();
+        T.PK := 1;
+        T.Insert();
+        Commit();
+    end;
+
+    local procedure L307(var Res: Text)
+    var
+        T: Record "LT CTX SC 307";
+    begin
+        Res := Format(T.FindSet(), 0, 9);
+    end;
+
+    local procedure S308()
+    var
+        T: Record "LT CTX SC 308";
+    begin
+        T.DeleteAll();
+        T.PK := 1;
+        T.Insert();
+        Commit();
+    end;
+
+    local procedure L308(var Res: Text)
+    begin
+        Res := 'set';
     end;
 }
