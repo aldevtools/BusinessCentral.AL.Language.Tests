@@ -8,7 +8,12 @@
 // Cells: ReportExtension_SaveValues_<App>_<OnOpenPage>_<Close>. App: Dep = the report is in another app, Own = in the app of the extension.
 //   Each test runs the report three times: "seed" types and stores 11, 12 and true; "shape" is the cell; "next" shows what is stored and cancels.
 //   Values are written as <variable>/<record amount>/<record flag>.
-// Results: still measuring; every test ends with Observer.Finish, so it fails and prints what BC answers.
+// Results: measured on 27.5, 28.5 and 29.0, the same on all three and the same for a report of another app and of the same app.
+//   The stored values are in the variables of the extension before its OnOpenPage runs. Values that the caller set on the report variable win over them.
+//   What OnOpenPage writes is what the page shows. OK stores the values that the page holds at the end, also those that only OnOpenPage wrote.
+//   Cancel and a handler without an action store nothing, but OnClosePage still reads the typed values. OnPreReport runs after OnClosePage, and only after OK.
+//   UseRequestPage(false) runs no request page trigger; OnPreReport reads the stored values.
+//   A field value that OnValidate refuses goes back to the value before it, and OK is still possible.
 // Not measured: SaveAs on the report variable, a handler error, more than one extension, a source table on the request page.
 // BC versions: 27.5, 28.5, 29.0
 
@@ -347,241 +352,341 @@ codeunit 80247 "RPT SVT Tests"
 
     [Test]
     [HandlerFunctions('DepHandler')]
-    procedure ReportExtension_SaveValues_Dep_OpenReads_TypedOK()
-    // CLAIM: an extension with triggers on a report of another app; OnOpenPage of the extension reads the values; the handler types values and invokes OK.
+    procedure ReportExtension_SaveValues_Dep_OpenReads_TypedOK_StoresTypedValues()
+    // CLAIM: an extension with triggers on a report of another app; OnOpenPage of the extension reads the stored values; the handler types values and invokes OK: OnClosePage and OnPreReport read the typed values, and the next opening shows them.
     begin
         Initialize();
         WalkDep(false, 'TypedOK');
-        Observer.Finish();
+        Observer.Expect('shape shown', 'seed|11|12|Yes');
+        Observer.Expect('shape log', 'open 11/12/true;validate 21/22/false;close 21/22/false;pre 21/22/false;');
+        Observer.Expect('next shown', 'typed|21|22|No');
+        Observer.Expect('next log', 'open 21/22/false;close 21/22/false;');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('DepHandler')]
-    procedure ReportExtension_SaveValues_Dep_OpenReads_TypedCancel()
-    // CLAIM: an extension with triggers on a report of another app; OnOpenPage of the extension reads the values; the handler types values and invokes Cancel.
+    procedure ReportExtension_SaveValues_Dep_OpenReads_TypedCancel_KeepsStoredValues()
+    // CLAIM: an extension with triggers on a report of another app; OnOpenPage of the extension reads the stored values; the handler types values and invokes Cancel: OnClosePage reads the typed values, OnPreReport does not run, and the next opening shows the values stored before.
     begin
         Initialize();
         WalkDep(false, 'TypedCancel');
-        Observer.Finish();
+        Observer.Expect('shape shown', 'seed|11|12|Yes');
+        Observer.Expect('shape log', 'open 11/12/true;validate 21/22/false;close 21/22/false;');
+        Observer.Expect('next shown', 'seed|11|12|Yes');
+        Observer.Expect('next log', 'open 11/12/true;close 11/12/true;');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('DepHandler')]
-    procedure ReportExtension_SaveValues_Dep_OpenReads_TypedNoAction()
-    // CLAIM: an extension with triggers on a report of another app; OnOpenPage of the extension reads the values; the handler types values and ends without an action.
+    procedure ReportExtension_SaveValues_Dep_OpenReads_TypedNoAction_KeepsStoredValues()
+    // CLAIM: an extension with triggers on a report of another app; OnOpenPage of the extension reads the stored values; the handler types values and ends without an action: the same as Cancel.
     begin
         Initialize();
         WalkDep(false, 'TypedNoAction');
-        Observer.Finish();
+        Observer.Expect('shape shown', 'seed|11|12|Yes');
+        Observer.Expect('shape log', 'open 11/12/true;validate 21/22/false;close 21/22/false;');
+        Observer.Expect('next shown', 'seed|11|12|Yes');
+        Observer.Expect('next log', 'open 11/12/true;close 11/12/true;');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('DepHandler')]
-    procedure ReportExtension_SaveValues_Dep_OpenReads_UntouchedOK()
-    // CLAIM: an extension with triggers on a report of another app; OnOpenPage of the extension reads the values; the handler types nothing and invokes OK.
+    procedure ReportExtension_SaveValues_Dep_OpenReads_UntouchedOK_KeepsStoredValues()
+    // CLAIM: an extension with triggers on a report of another app; OnOpenPage of the extension reads the stored values; the handler invokes OK: every trigger reads the stored values, and the next opening shows them.
     begin
         Initialize();
         WalkDep(false, 'UntouchedOK');
-        Observer.Finish();
+        Observer.Expect('shape shown', 'seed|11|12|Yes');
+        Observer.Expect('shape log', 'open 11/12/true;close 11/12/true;pre 11/12/true;');
+        Observer.Expect('next shown', 'seed|11|12|Yes');
+        Observer.Expect('next log', 'open 11/12/true;close 11/12/true;');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('DepHandler')]
-    procedure ReportExtension_SaveValues_Dep_OpenReads_CallerUntouchedOK()
-    // CLAIM: an extension with triggers on a report of another app; OnOpenPage of the extension reads the values; the caller sets the values on the report variable, the handler types nothing and invokes OK.
+    procedure ReportExtension_SaveValues_Dep_OpenReads_CallerUntouchedOK_StoresCallerValues()
+    // CLAIM: an extension with triggers on a report of another app; the caller set values on the report variable: every trigger reads those instead of the stored values, and OK stores them.
     begin
         Initialize();
         WalkDep(false, 'CallerUntouchedOK');
-        Observer.Finish();
+        Observer.Expect('shape shown', 'seed|70|71|Yes');
+        Observer.Expect('shape log', 'open 70/71/true;close 70/71/true;pre 70/71/true;');
+        Observer.Expect('next shown', 'seed|70|71|Yes');
+        Observer.Expect('next log', 'open 70/71/true;close 70/71/true;');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('DepHandler')]
-    procedure ReportExtension_SaveValues_Dep_OpenReads_NoRequestPage()
-    // CLAIM: an extension with triggers on a report of another app; OnOpenPage of the extension reads the values; the report runs with UseRequestPage(false).
+    procedure ReportExtension_SaveValues_Dep_OpenReads_NoRequestPage_OnPreReportReadsStoredValues()
+    // CLAIM: an extension with triggers on a report of another app; UseRequestPage(false): only OnPreReport runs, and it reads the stored values.
     begin
         Initialize();
         WalkDep(false, 'NoRequestPage');
-        Observer.Finish();
+        Observer.Expect('shape log', 'pre 11/12/true;');
+        Observer.Expect('next shown', 'seed|11|12|Yes');
+        Observer.Expect('next log', 'open 11/12/true;close 11/12/true;');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('DepHandler')]
-    procedure ReportExtension_SaveValues_Dep_OpenReads_RefusedOK()
-    // CLAIM: an extension with triggers on a report of another app; OnOpenPage of the extension reads the values; OnValidate of the flag raises an error, then the handler invokes OK.
+    procedure ReportExtension_SaveValues_Dep_OpenReads_RefusedOK_StoresValueBeforeError()
+    // CLAIM: an extension with triggers on a report of another app; OnOpenPage of the extension reads the stored values; OnValidate of the flag raises an error on true after the flag went to false: the flag stays false, and OK stores false.
     begin
         Initialize();
         WalkDep(false, 'RefusedOK');
-        Observer.Finish();
+        Observer.Expect('shape shown', 'seed|11|12|Yes');
+        Observer.Expect('shape error|text', 'Validation error for Field: RowFlagD,  Message = ''flag refused''');
+        Observer.Expect('shape error|code', 'TestValidation');
+        Observer.Expect('shape shown after the error', 'No');
+        Observer.Expect('shape log', 'open 11/12/true;validate 11/12/false;validate 11/12/true;close 11/12/false;pre 11/12/false;');
+        Observer.Expect('next shown', 'seed|11|12|No');
+        Observer.Expect('next log', 'open 11/12/false;close 11/12/false;');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('DepHandler')]
-    procedure ReportExtension_SaveValues_Dep_OpenWrites_TypedOK()
-    // CLAIM: an extension with triggers on a report of another app; OnOpenPage of the extension writes the values; the handler types values and invokes OK.
+    procedure ReportExtension_SaveValues_Dep_OpenWrites_TypedOK_StoresTypedValues()
+    // CLAIM: an extension with triggers on a report of another app; OnOpenPage of the extension reads the stored values and writes others, which the page shows; the handler types values and invokes OK: OnClosePage and OnPreReport read the typed values, and the next opening shows them.
     begin
         Initialize();
         WalkDep(true, 'TypedOK');
-        Observer.Finish();
+        Observer.Expect('shape shown', 'seed|50|51|Yes');
+        Observer.Expect('shape log', 'open 11/12/true;validate 21/22/false;close 21/22/false;pre 21/22/false;');
+        Observer.Expect('next shown', 'typed|21|22|No');
+        Observer.Expect('next log', 'open 21/22/false;close 21/22/false;');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('DepHandler')]
-    procedure ReportExtension_SaveValues_Dep_OpenWrites_TypedCancel()
-    // CLAIM: an extension with triggers on a report of another app; OnOpenPage of the extension writes the values; the handler types values and invokes Cancel.
+    procedure ReportExtension_SaveValues_Dep_OpenWrites_TypedCancel_KeepsStoredValues()
+    // CLAIM: an extension with triggers on a report of another app; OnOpenPage of the extension reads the stored values and writes others, which the page shows; the handler types values and invokes Cancel: OnClosePage reads the typed values, OnPreReport does not run, and the next opening shows the values stored before.
     begin
         Initialize();
         WalkDep(true, 'TypedCancel');
-        Observer.Finish();
+        Observer.Expect('shape shown', 'seed|50|51|Yes');
+        Observer.Expect('shape log', 'open 11/12/true;validate 21/22/false;close 21/22/false;');
+        Observer.Expect('next shown', 'seed|11|12|Yes');
+        Observer.Expect('next log', 'open 11/12/true;close 11/12/true;');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('DepHandler')]
-    procedure ReportExtension_SaveValues_Dep_OpenWrites_TypedNoAction()
-    // CLAIM: an extension with triggers on a report of another app; OnOpenPage of the extension writes the values; the handler types values and ends without an action.
+    procedure ReportExtension_SaveValues_Dep_OpenWrites_TypedNoAction_KeepsStoredValues()
+    // CLAIM: an extension with triggers on a report of another app; OnOpenPage of the extension reads the stored values and writes others, which the page shows; the handler types values and ends without an action: the same as Cancel.
     begin
         Initialize();
         WalkDep(true, 'TypedNoAction');
-        Observer.Finish();
+        Observer.Expect('shape shown', 'seed|50|51|Yes');
+        Observer.Expect('shape log', 'open 11/12/true;validate 21/22/false;close 21/22/false;');
+        Observer.Expect('next shown', 'seed|11|12|Yes');
+        Observer.Expect('next log', 'open 11/12/true;close 11/12/true;');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('DepHandler')]
-    procedure ReportExtension_SaveValues_Dep_OpenWrites_UntouchedOK()
-    // CLAIM: an extension with triggers on a report of another app; OnOpenPage of the extension writes the values; the handler types nothing and invokes OK.
+    procedure ReportExtension_SaveValues_Dep_OpenWrites_UntouchedOK_StoresOnOpenPageValues()
+    // CLAIM: an extension with triggers on a report of another app; OnOpenPage of the extension reads the stored values and writes others, which the page shows; the handler invokes OK: OnClosePage and OnPreReport read the values of OnOpenPage, and the next opening shows them.
     begin
         Initialize();
         WalkDep(true, 'UntouchedOK');
-        Observer.Finish();
+        Observer.Expect('shape shown', 'seed|50|51|Yes');
+        Observer.Expect('shape log', 'open 11/12/true;close 50/51/true;pre 50/51/true;');
+        Observer.Expect('next shown', 'seed|50|51|Yes');
+        Observer.Expect('next log', 'open 50/51/true;close 50/51/true;');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('DepHandler')]
-    procedure ReportExtension_SaveValues_Dep_OpenWrites_CallerUntouchedOK()
-    // CLAIM: an extension with triggers on a report of another app; OnOpenPage of the extension writes the values; the caller sets the values on the report variable, the handler types nothing and invokes OK.
+    procedure ReportExtension_SaveValues_Dep_OpenWrites_CallerUntouchedOK_StoresOnOpenPageValues()
+    // CLAIM: an extension with triggers on a report of another app; the caller set values on the report variable: OnOpenPage reads those of the caller, and OK stores those of OnOpenPage.
     begin
         Initialize();
         WalkDep(true, 'CallerUntouchedOK');
-        Observer.Finish();
+        Observer.Expect('shape shown', 'seed|50|51|Yes');
+        Observer.Expect('shape log', 'open 70/71/true;close 50/51/true;pre 50/51/true;');
+        Observer.Expect('next shown', 'seed|50|51|Yes');
+        Observer.Expect('next log', 'open 50/51/true;close 50/51/true;');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('OwnHandler')]
-    procedure ReportExtension_SaveValues_Own_OpenReads_TypedOK()
-    // CLAIM: an extension with triggers on a report of the same app; OnOpenPage of the extension reads the values; the handler types values and invokes OK.
+    procedure ReportExtension_SaveValues_Own_OpenReads_TypedOK_StoresTypedValues()
+    // CLAIM: an extension with triggers on a report of the same app; OnOpenPage of the extension reads the stored values; the handler types values and invokes OK: OnClosePage and OnPreReport read the typed values, and the next opening shows them.
     begin
         Initialize();
         WalkOwn(false, 'TypedOK');
-        Observer.Finish();
+        Observer.Expect('shape shown', 'seed|11|12|Yes');
+        Observer.Expect('shape log', 'open 11/12/true;validate 21/22/false;close 21/22/false;pre 21/22/false;');
+        Observer.Expect('next shown', 'typed|21|22|No');
+        Observer.Expect('next log', 'open 21/22/false;close 21/22/false;');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('OwnHandler')]
-    procedure ReportExtension_SaveValues_Own_OpenReads_TypedCancel()
-    // CLAIM: an extension with triggers on a report of the same app; OnOpenPage of the extension reads the values; the handler types values and invokes Cancel.
+    procedure ReportExtension_SaveValues_Own_OpenReads_TypedCancel_KeepsStoredValues()
+    // CLAIM: an extension with triggers on a report of the same app; OnOpenPage of the extension reads the stored values; the handler types values and invokes Cancel: OnClosePage reads the typed values, OnPreReport does not run, and the next opening shows the values stored before.
     begin
         Initialize();
         WalkOwn(false, 'TypedCancel');
-        Observer.Finish();
+        Observer.Expect('shape shown', 'seed|11|12|Yes');
+        Observer.Expect('shape log', 'open 11/12/true;validate 21/22/false;close 21/22/false;');
+        Observer.Expect('next shown', 'seed|11|12|Yes');
+        Observer.Expect('next log', 'open 11/12/true;close 11/12/true;');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('OwnHandler')]
-    procedure ReportExtension_SaveValues_Own_OpenReads_TypedNoAction()
-    // CLAIM: an extension with triggers on a report of the same app; OnOpenPage of the extension reads the values; the handler types values and ends without an action.
+    procedure ReportExtension_SaveValues_Own_OpenReads_TypedNoAction_KeepsStoredValues()
+    // CLAIM: an extension with triggers on a report of the same app; OnOpenPage of the extension reads the stored values; the handler types values and ends without an action: the same as Cancel.
     begin
         Initialize();
         WalkOwn(false, 'TypedNoAction');
-        Observer.Finish();
+        Observer.Expect('shape shown', 'seed|11|12|Yes');
+        Observer.Expect('shape log', 'open 11/12/true;validate 21/22/false;close 21/22/false;');
+        Observer.Expect('next shown', 'seed|11|12|Yes');
+        Observer.Expect('next log', 'open 11/12/true;close 11/12/true;');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('OwnHandler')]
-    procedure ReportExtension_SaveValues_Own_OpenReads_UntouchedOK()
-    // CLAIM: an extension with triggers on a report of the same app; OnOpenPage of the extension reads the values; the handler types nothing and invokes OK.
+    procedure ReportExtension_SaveValues_Own_OpenReads_UntouchedOK_KeepsStoredValues()
+    // CLAIM: an extension with triggers on a report of the same app; OnOpenPage of the extension reads the stored values; the handler invokes OK: every trigger reads the stored values, and the next opening shows them.
     begin
         Initialize();
         WalkOwn(false, 'UntouchedOK');
-        Observer.Finish();
+        Observer.Expect('shape shown', 'seed|11|12|Yes');
+        Observer.Expect('shape log', 'open 11/12/true;close 11/12/true;pre 11/12/true;');
+        Observer.Expect('next shown', 'seed|11|12|Yes');
+        Observer.Expect('next log', 'open 11/12/true;close 11/12/true;');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('OwnHandler')]
-    procedure ReportExtension_SaveValues_Own_OpenReads_CallerUntouchedOK()
-    // CLAIM: an extension with triggers on a report of the same app; OnOpenPage of the extension reads the values; the caller sets the values on the report variable, the handler types nothing and invokes OK.
+    procedure ReportExtension_SaveValues_Own_OpenReads_CallerUntouchedOK_StoresCallerValues()
+    // CLAIM: an extension with triggers on a report of the same app; the caller set values on the report variable: every trigger reads those instead of the stored values, and OK stores them.
     begin
         Initialize();
         WalkOwn(false, 'CallerUntouchedOK');
-        Observer.Finish();
+        Observer.Expect('shape shown', 'seed|70|71|Yes');
+        Observer.Expect('shape log', 'open 70/71/true;close 70/71/true;pre 70/71/true;');
+        Observer.Expect('next shown', 'seed|70|71|Yes');
+        Observer.Expect('next log', 'open 70/71/true;close 70/71/true;');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('OwnHandler')]
-    procedure ReportExtension_SaveValues_Own_OpenReads_NoRequestPage()
-    // CLAIM: an extension with triggers on a report of the same app; OnOpenPage of the extension reads the values; the report runs with UseRequestPage(false).
+    procedure ReportExtension_SaveValues_Own_OpenReads_NoRequestPage_OnPreReportReadsStoredValues()
+    // CLAIM: an extension with triggers on a report of the same app; UseRequestPage(false): only OnPreReport runs, and it reads the stored values.
     begin
         Initialize();
         WalkOwn(false, 'NoRequestPage');
-        Observer.Finish();
+        Observer.Expect('shape log', 'pre 11/12/true;');
+        Observer.Expect('next shown', 'seed|11|12|Yes');
+        Observer.Expect('next log', 'open 11/12/true;close 11/12/true;');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('OwnHandler')]
-    procedure ReportExtension_SaveValues_Own_OpenReads_RefusedOK()
-    // CLAIM: an extension with triggers on a report of the same app; OnOpenPage of the extension reads the values; OnValidate of the flag raises an error, then the handler invokes OK.
+    procedure ReportExtension_SaveValues_Own_OpenReads_RefusedOK_StoresValueBeforeError()
+    // CLAIM: an extension with triggers on a report of the same app; OnOpenPage of the extension reads the stored values; OnValidate of the flag raises an error on true after the flag went to false: the flag stays false, and OK stores false.
     begin
         Initialize();
         WalkOwn(false, 'RefusedOK');
-        Observer.Finish();
+        Observer.Expect('shape shown', 'seed|11|12|Yes');
+        Observer.Expect('shape error|text', 'Validation error for Field: RowFlagO,  Message = ''flag refused''');
+        Observer.Expect('shape error|code', 'TestValidation');
+        Observer.Expect('shape shown after the error', 'No');
+        Observer.Expect('shape log', 'open 11/12/true;validate 11/12/false;validate 11/12/true;close 11/12/false;pre 11/12/false;');
+        Observer.Expect('next shown', 'seed|11|12|No');
+        Observer.Expect('next log', 'open 11/12/false;close 11/12/false;');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('OwnHandler')]
-    procedure ReportExtension_SaveValues_Own_OpenWrites_TypedOK()
-    // CLAIM: an extension with triggers on a report of the same app; OnOpenPage of the extension writes the values; the handler types values and invokes OK.
+    procedure ReportExtension_SaveValues_Own_OpenWrites_TypedOK_StoresTypedValues()
+    // CLAIM: an extension with triggers on a report of the same app; OnOpenPage of the extension reads the stored values and writes others, which the page shows; the handler types values and invokes OK: OnClosePage and OnPreReport read the typed values, and the next opening shows them.
     begin
         Initialize();
         WalkOwn(true, 'TypedOK');
-        Observer.Finish();
+        Observer.Expect('shape shown', 'seed|50|51|Yes');
+        Observer.Expect('shape log', 'open 11/12/true;validate 21/22/false;close 21/22/false;pre 21/22/false;');
+        Observer.Expect('next shown', 'typed|21|22|No');
+        Observer.Expect('next log', 'open 21/22/false;close 21/22/false;');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('OwnHandler')]
-    procedure ReportExtension_SaveValues_Own_OpenWrites_TypedCancel()
-    // CLAIM: an extension with triggers on a report of the same app; OnOpenPage of the extension writes the values; the handler types values and invokes Cancel.
+    procedure ReportExtension_SaveValues_Own_OpenWrites_TypedCancel_KeepsStoredValues()
+    // CLAIM: an extension with triggers on a report of the same app; OnOpenPage of the extension reads the stored values and writes others, which the page shows; the handler types values and invokes Cancel: OnClosePage reads the typed values, OnPreReport does not run, and the next opening shows the values stored before.
     begin
         Initialize();
         WalkOwn(true, 'TypedCancel');
-        Observer.Finish();
+        Observer.Expect('shape shown', 'seed|50|51|Yes');
+        Observer.Expect('shape log', 'open 11/12/true;validate 21/22/false;close 21/22/false;');
+        Observer.Expect('next shown', 'seed|11|12|Yes');
+        Observer.Expect('next log', 'open 11/12/true;close 11/12/true;');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('OwnHandler')]
-    procedure ReportExtension_SaveValues_Own_OpenWrites_TypedNoAction()
-    // CLAIM: an extension with triggers on a report of the same app; OnOpenPage of the extension writes the values; the handler types values and ends without an action.
+    procedure ReportExtension_SaveValues_Own_OpenWrites_TypedNoAction_KeepsStoredValues()
+    // CLAIM: an extension with triggers on a report of the same app; OnOpenPage of the extension reads the stored values and writes others, which the page shows; the handler types values and ends without an action: the same as Cancel.
     begin
         Initialize();
         WalkOwn(true, 'TypedNoAction');
-        Observer.Finish();
+        Observer.Expect('shape shown', 'seed|50|51|Yes');
+        Observer.Expect('shape log', 'open 11/12/true;validate 21/22/false;close 21/22/false;');
+        Observer.Expect('next shown', 'seed|11|12|Yes');
+        Observer.Expect('next log', 'open 11/12/true;close 11/12/true;');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('OwnHandler')]
-    procedure ReportExtension_SaveValues_Own_OpenWrites_UntouchedOK()
-    // CLAIM: an extension with triggers on a report of the same app; OnOpenPage of the extension writes the values; the handler types nothing and invokes OK.
+    procedure ReportExtension_SaveValues_Own_OpenWrites_UntouchedOK_StoresOnOpenPageValues()
+    // CLAIM: an extension with triggers on a report of the same app; OnOpenPage of the extension reads the stored values and writes others, which the page shows; the handler invokes OK: OnClosePage and OnPreReport read the values of OnOpenPage, and the next opening shows them.
     begin
         Initialize();
         WalkOwn(true, 'UntouchedOK');
-        Observer.Finish();
+        Observer.Expect('shape shown', 'seed|50|51|Yes');
+        Observer.Expect('shape log', 'open 11/12/true;close 50/51/true;pre 50/51/true;');
+        Observer.Expect('next shown', 'seed|50|51|Yes');
+        Observer.Expect('next log', 'open 50/51/true;close 50/51/true;');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('OwnHandler')]
-    procedure ReportExtension_SaveValues_Own_OpenWrites_CallerUntouchedOK()
-    // CLAIM: an extension with triggers on a report of the same app; OnOpenPage of the extension writes the values; the caller sets the values on the report variable, the handler types nothing and invokes OK.
+    procedure ReportExtension_SaveValues_Own_OpenWrites_CallerUntouchedOK_StoresOnOpenPageValues()
+    // CLAIM: an extension with triggers on a report of the same app; the caller set values on the report variable: OnOpenPage reads those of the caller, and OK stores those of OnOpenPage.
     begin
         Initialize();
         WalkOwn(true, 'CallerUntouchedOK');
-        Observer.Finish();
+        Observer.Expect('shape shown', 'seed|50|51|Yes');
+        Observer.Expect('shape log', 'open 70/71/true;close 50/51/true;pre 50/51/true;');
+        Observer.Expect('next shown', 'seed|50|51|Yes');
+        Observer.Expect('next log', 'open 50/51/true;close 50/51/true;');
+        Observer.Verify();
     end;
 }
