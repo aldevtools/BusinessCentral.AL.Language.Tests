@@ -271,6 +271,44 @@ codeunit 74910 "DKV Page Report Tests"
             Observer.Observe(V.FilterName(F), RunXmlPort(Column, F));
     end;
 
+    local procedure ExpectRows(EqL: Text; EqE: Text; EqD: Text; GeL: Text; LtL: Text)
+    begin
+        Observer.Expect('eqL', EqL);
+        Observer.Expect('eqE', EqE);
+        Observer.Expect('eqD', EqD);
+        Observer.Expect('geL', GeL);
+        Observer.Expect('ltL', LtL);
+    end;
+
+    // SetTableView: only an equality filter on the whole primary key tells the three long equality filters apart.
+    local procedure ExpectViews(Column: Text)
+    begin
+        if Column = 'PK' then
+            ExpectRows('', '2', '', '23', '1')
+        else
+            ExpectRows('2', '2', '2', '23', '1');
+    end;
+
+    // The request page adds the filter text the dataitem got, after the rows.
+    local procedure ExpectRequestPages(Column: Text)
+    var
+        Name: Text;
+        Equal: Text;
+        AtLeast: Text;
+        Less: Text;
+    begin
+        Name := 'Dc';
+        if Column = 'NK' then
+            Name := 'Nk';
+        Equal := ' [' + Name + ': 0.000000000012345679]';
+        AtLeast := ' [' + Name + ': >=0.000000000012345679]';
+        Less := ' [' + Name + ': <0.000000000012345679]';
+        if Column = 'PK' then
+            ExpectRows(Equal, '2' + Equal, Equal, '23' + AtLeast, '1' + Less)
+        else
+            ExpectRows('2' + Equal, '2' + Equal, '2' + Equal, '23' + AtLeast, '1' + Less);
+    end;
+
     local procedure RequestPages(Column: Text)
     var
         F: Integer;
@@ -296,28 +334,33 @@ codeunit 74910 "DKV Page Report Tests"
         V.Seed();
         for F := 1 to 5 do
             Observer.Observe(V.FilterName(F), RunPage(F));
-        Observer.Finish();
+        // The list is editable: a 0 in the rows is its new row.
+        ExpectRows('', '', '', '30', '120');
+        Observer.Verify();
     end;
 
     [Test]
     procedure Report_SetTableView_WholePrimaryKey()
     begin
         ReportViews('PK');
-        Observer.Finish();
+        ExpectViews('PK');
+        Observer.Verify();
     end;
 
     [Test]
     procedure Report_SetTableView_FieldInNoKey()
     begin
         ReportViews('NK');
-        Observer.Finish();
+        ExpectViews('NK');
+        Observer.Verify();
     end;
 
     [Test]
     procedure Report_SetTableView_FirstOfTwoKeyFields()
     begin
         ReportViews('PART');
-        Observer.Finish();
+        ExpectViews('PART');
+        Observer.Verify();
     end;
 
     [Test]
@@ -325,7 +368,8 @@ codeunit 74910 "DKV Page Report Tests"
     procedure Report_RequestPageFilter_WholePrimaryKey()
     begin
         RequestPages('PK');
-        Observer.Finish();
+        ExpectRequestPages('PK');
+        Observer.Verify();
     end;
 
     [Test]
@@ -333,7 +377,8 @@ codeunit 74910 "DKV Page Report Tests"
     procedure Report_RequestPageFilter_FieldInNoKey()
     begin
         RequestPages('NK');
-        Observer.Finish();
+        ExpectRequestPages('NK');
+        Observer.Verify();
     end;
 
     [Test]
@@ -341,28 +386,32 @@ codeunit 74910 "DKV Page Report Tests"
     procedure Report_RequestPageFilter_FirstOfTwoKeyFields()
     begin
         RequestPages('PART');
-        Observer.Finish();
+        ExpectRequestPages('PART');
+        Observer.Verify();
     end;
 
     [Test]
     procedure XmlPort_SetTableView_WholePrimaryKey()
     begin
         XmlPortViews('PK');
-        Observer.Finish();
+        ExpectViews('PK');
+        Observer.Verify();
     end;
 
     [Test]
     procedure XmlPort_SetTableView_FieldInNoKey()
     begin
         XmlPortViews('NK');
-        Observer.Finish();
+        ExpectViews('NK');
+        Observer.Verify();
     end;
 
     [Test]
     procedure XmlPort_SetTableView_FirstOfTwoKeyFields()
     begin
         XmlPortViews('PART');
-        Observer.Finish();
+        ExpectViews('PART');
+        Observer.Verify();
     end;
 
     [ModalPageHandler]

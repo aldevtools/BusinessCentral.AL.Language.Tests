@@ -125,7 +125,12 @@ codeunit 74931 "DKV Writer Tests"
         Observer.Observe('L=D', Format(V.L() = V.D(), 0, 9));
         Observer.Observe('Evaluate=L', Format(V.Parse(V.LongText()) = V.L(), 0, 9));
         Observer.Observe('Format L', Format(V.L(), 0, 9));
-        Observer.Finish();
+        Observer.Expect('L=E', 'false');
+        Observer.Expect('E=D', 'false');
+        Observer.Expect('L=D', 'false');
+        Observer.Expect('Evaluate=L', 'true');
+        Observer.Expect('Format L', '0.000000000012345679');
+        Observer.Verify();
     end;
 
     [Test]
@@ -138,7 +143,8 @@ codeunit 74931 "DKV Writer Tests"
         R.Nk := V.L();
         R.Modify();
         Observer.Observe('stored', Stored());
-        Observer.Finish();
+        Observer.Expect('stored', '(Id 1 Dc 0.1 Nk cut)');
+        Observer.Verify();
     end;
 
     [Test]
@@ -149,7 +155,8 @@ codeunit 74931 "DKV Writer Tests"
         Fresh();
         R.ModifyAll(Nk, V.L());
         Observer.Observe('stored', Stored());
-        Observer.Finish();
+        Observer.Expect('stored', '(Id 1 Dc 0.1 Nk cut)');
+        Observer.Verify();
     end;
 
     [Test]
@@ -161,7 +168,8 @@ codeunit 74931 "DKV Writer Tests"
         R.FindFirst();
         R.Rename(V.L());
         Observer.Observe('stored', Stored());
-        Observer.Finish();
+        Observer.Expect('stored', '(Id 1 Dc cut Nk 0.1)');
+        Observer.Verify();
     end;
 
     [Test]
@@ -180,7 +188,9 @@ codeunit 74931 "DKV Writer Tests"
         R.Insert();
         Observer.Observe('stored', Stored());
         Observer.Observe('temporary', V.Kind(Temp.Dc));
-        Observer.Finish();
+        Observer.Expect('stored', '(Id 2 Dc cut Nk cut)');
+        Observer.Expect('temporary', 'long');
+        Observer.Verify();
     end;
 
     [Test]
@@ -196,7 +206,8 @@ codeunit 74931 "DKV Writer Tests"
         Ref.Field(2).Value := 3;
         Ref.Insert();
         Observer.Observe('stored', Stored());
-        Observer.Finish();
+        Observer.Expect('stored', '(Id 3 Dc cut Nk cut)');
+        Observer.Verify();
     end;
 
     [Test]
@@ -210,7 +221,8 @@ codeunit 74931 "DKV Writer Tests"
         Ref.Field(4).Value := V.L();
         Ref.Modify();
         Observer.Observe('stored', Stored());
-        Observer.Finish();
+        Observer.Expect('stored', '(Id 1 Dc 0.1 Nk cut)');
+        Observer.Verify();
     end;
 
     [Test]
@@ -229,7 +241,8 @@ codeunit 74931 "DKV Writer Tests"
         Import.SetSource(In);
         Import.Import();
         Observer.Observe('stored', Stored());
-        Observer.Finish();
+        Observer.Expect('stored', '(Id 4 Dc cut Nk cut)');
+        Observer.Verify();
     end;
 
     // Holds 1: the variable keeps L after Insert. 2: it keeps D. 3: it was read back from the database.
@@ -275,35 +288,49 @@ codeunit 74931 "DKV Writer Tests"
     procedure RenameCascade_VariableLong_NewShort()
     begin
         Cascade(1, V.Parse('0.9'));
-        Observer.Finish();
+        ExpectCascade('long', '0.9');
+        Observer.Verify();
     end;
 
     [Test]
     procedure RenameCascade_VariableDiff_NewShort()
     begin
         Cascade(2, V.Parse('0.9'));
-        Observer.Finish();
+        ExpectCascade('diff', '0.9');
+        Observer.Verify();
     end;
 
     [Test]
     procedure RenameCascade_VariableReadBack_NewShort()
     begin
         Cascade(3, V.Parse('0.9'));
-        Observer.Finish();
+        ExpectCascade('cut', '0.9');
+        Observer.Verify();
     end;
 
     [Test]
     procedure RenameCascade_VariableLong_NewLong()
     begin
         Cascade(1, V.L2());
-        Observer.Finish();
+        ExpectCascade('long', 'cut2');
+        Observer.Verify();
     end;
 
     [Test]
     procedure RenameCascade_VariableReadBack_NewLong()
     begin
         Cascade(3, V.L2());
-        Observer.Finish();
+        ExpectCascade('cut', 'cut2');
+        Observer.Verify();
+    end;
+
+    local procedure ExpectCascade(Held: Text; NewStored: Text)
+    begin
+        Observer.Expect('held', Held);
+        Observer.Expect('rename', 'true');
+        Observer.Expect('parent', NewStored);
+        Observer.Expect('child in key', NewStored);
+        Observer.Expect('child not in key', NewStored);
     end;
 
     [Test]
@@ -329,6 +356,10 @@ codeunit 74931 "DKV Writer Tests"
         Child.FindFirst();
         Observer.Observe('parent', V.Kind(Stored.Dc));
         Observer.Observe('child', V.Kind(Child.Ref));
-        Observer.Finish();
+        Observer.Expect('held', 'long');
+        Observer.Expect('rename', 'true');
+        Observer.Expect('parent', 'cut2');
+        Observer.Expect('child', 'cut2');
+        Observer.Verify();
     end;
 }

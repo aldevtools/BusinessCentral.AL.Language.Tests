@@ -136,6 +136,9 @@ codeunit 74923 "DKV Set Tests"
             else
                 Observer.Observe(V.FilterName(I), GetLastErrorText());
         end;
+        Observer.Expect('eqL', 'ok:long');
+        Observer.Expect('eqE', 'ok:cut');
+        Observer.Expect('eqD', 'ok:diff');
     end;
 
     // What one reader gives for filter F: CalcSum, CountApprox, a FlowField filter or MarkedOnly.
@@ -198,6 +201,27 @@ codeunit 74923 "DKV Set Tests"
         V.Seed();
         for F := 1 to 5 do
             Observer.Observe(V.FilterName(F), One(Reader, Column, F));
+        case Reader of
+            'calcsum':
+                ExpectRows('10', '10', '10', '110', '1');
+            'countapprox':
+                ExpectRows('1', '1', '1', '2', '1');
+            'flowfilter', 'marked':
+                // Count / IsEmpty / rows that FindSet reads.
+                if Column = 'PK' then
+                    ExpectRows('1/false/', '1/false/2', '1/false/', '2/false/23', '1/false/1')
+                else
+                    ExpectRows('1/false/2', '1/false/2', '1/false/2', '2/false/23', '1/false/1');
+        end;
+    end;
+
+    local procedure ExpectRows(EqL: Text; EqE: Text; EqD: Text; GeL: Text; LtL: Text)
+    begin
+        Observer.Expect('eqL', EqL);
+        Observer.Expect('eqE', EqE);
+        Observer.Expect('eqD', EqD);
+        Observer.Expect('geL', GeL);
+        Observer.Expect('ltL', LtL);
     end;
 
     local procedure Truncates(Column: Text)
@@ -222,6 +246,7 @@ codeunit 74923 "DKV Set Tests"
                     Observer.Observe(V.FilterName(F), 'left ' + V.IdsSingle(Single));
             end;
         end;
+        ExpectRows('left 13', 'left 13', 'left 13', 'left 1', 'left 23');
     end;
 
     local procedure Formulas(E1: Integer; E2: Integer; E3: Integer; E4: Integer; E5: Integer)
@@ -231,27 +256,28 @@ codeunit 74923 "DKV Set Tests"
         Observer.Observe('eqD', Format(E3));
         Observer.Observe('geL', Format(E4));
         Observer.Observe('ltL', Format(E5));
+        ExpectRows('1', '1', '1', '2', '1');
     end;
 
     [Test]
     procedure TableRelation_ToWholePrimaryKey()
     begin
         Relations('PK');
-        Observer.Finish();
+        Observer.Verify();
     end;
 
     [Test]
     procedure TableRelation_ToFieldInNoKey()
     begin
         Relations('NK');
-        Observer.Finish();
+        Observer.Verify();
     end;
 
     [Test]
     procedure TableRelation_ToFirstOfTwoKeyFields()
     begin
         Relations('PART');
-        Observer.Finish();
+        Observer.Verify();
     end;
 
     [Test]
@@ -262,7 +288,7 @@ codeunit 74923 "DKV Set Tests"
         V.Seed();
         R.CalcFields(PkEqL, PkEqE, PkEqD, PkGeL, PkLtL);
         Formulas(R.PkEqL, R.PkEqE, R.PkEqD, R.PkGeL, R.PkLtL);
-        Observer.Finish();
+        Observer.Verify();
     end;
 
     [Test]
@@ -273,7 +299,7 @@ codeunit 74923 "DKV Set Tests"
         V.Seed();
         R.CalcFields(NkEqL, NkEqE, NkEqD, NkGeL, NkLtL);
         Formulas(R.NkEqL, R.NkEqE, R.NkEqD, R.NkGeL, R.NkLtL);
-        Observer.Finish();
+        Observer.Verify();
     end;
 
     [Test]
@@ -284,111 +310,111 @@ codeunit 74923 "DKV Set Tests"
         V.Seed();
         R.CalcFields(PartEqL, PartEqE, PartEqD, PartGeL, PartLtL);
         Formulas(R.PartEqL, R.PartEqE, R.PartEqD, R.PartGeL, R.PartLtL);
-        Observer.Finish();
+        Observer.Verify();
     end;
 
     [Test]
     procedure FieldRefCalcSum_WholePrimaryKey()
     begin
         All('calcsum', 'PK');
-        Observer.Finish();
+        Observer.Verify();
     end;
 
     [Test]
     procedure FieldRefCalcSum_FieldInNoKey()
     begin
         All('calcsum', 'NK');
-        Observer.Finish();
+        Observer.Verify();
     end;
 
     [Test]
     procedure FieldRefCalcSum_FirstOfTwoKeyFields()
     begin
         All('calcsum', 'PART');
-        Observer.Finish();
+        Observer.Verify();
     end;
 
     [Test]
     procedure CountApprox_WholePrimaryKey()
     begin
         All('countapprox', 'PK');
-        Observer.Finish();
+        Observer.Verify();
     end;
 
     [Test]
     procedure CountApprox_FieldInNoKey()
     begin
         All('countapprox', 'NK');
-        Observer.Finish();
+        Observer.Verify();
     end;
 
     [Test]
     procedure CountApprox_FirstOfTwoKeyFields()
     begin
         All('countapprox', 'PART');
-        Observer.Finish();
+        Observer.Verify();
     end;
 
     [Test]
     procedure Truncate_WholePrimaryKey()
     begin
         Truncates('PK');
-        Observer.Finish();
+        Observer.Verify();
     end;
 
     [Test]
     procedure Truncate_FieldInNoKey()
     begin
         Truncates('NK');
-        Observer.Finish();
+        Observer.Verify();
     end;
 
     [Test]
     procedure Truncate_FirstOfTwoKeyFields()
     begin
         Truncates('PART');
-        Observer.Finish();
+        Observer.Verify();
     end;
 
     [Test]
     procedure FlowFieldFilter_WholePrimaryKey()
     begin
         All('flowfilter', 'PK');
-        Observer.Finish();
+        Observer.Verify();
     end;
 
     [Test]
     procedure FlowFieldFilter_FieldInNoKey()
     begin
         All('flowfilter', 'NK');
-        Observer.Finish();
+        Observer.Verify();
     end;
 
     [Test]
     procedure FlowFieldFilter_FirstOfTwoKeyFields()
     begin
         All('flowfilter', 'PART');
-        Observer.Finish();
+        Observer.Verify();
     end;
 
     [Test]
     procedure MarkedOnly_WholePrimaryKey()
     begin
         All('marked', 'PK');
-        Observer.Finish();
+        Observer.Verify();
     end;
 
     [Test]
     procedure MarkedOnly_FieldInNoKey()
     begin
         All('marked', 'NK');
-        Observer.Finish();
+        Observer.Verify();
     end;
 
     [Test]
     procedure MarkedOnly_FirstOfTwoKeyFields()
     begin
         All('marked', 'PART');
-        Observer.Finish();
+        Observer.Verify();
     end;
 }

@@ -196,27 +196,33 @@ codeunit 74919 "DKV Query Tests"
                 Observer.Observe(V.FilterName(F), PairRows(F))
             else
                 Observer.Observe(V.FilterName(F), SingleRows(Column, F));
+        // The same rows for every column.
+        Observer.Expect('eqL', '2');
+        Observer.Expect('eqE', '2');
+        Observer.Expect('eqD', '2');
+        Observer.Expect('geL', '23');
+        Observer.Expect('ltL', '1');
     end;
 
     [Test]
     procedure Filter_WholePrimaryKey()
     begin
         RunFilters('PK');
-        Observer.Finish();
+        Observer.Verify();
     end;
 
     [Test]
     procedure Filter_FieldInNoKey()
     begin
         RunFilters('NK');
-        Observer.Finish();
+        Observer.Verify();
     end;
 
     [Test]
     procedure Filter_FirstOfTwoKeyFields()
     begin
         RunFilters('PART');
-        Observer.Finish();
+        Observer.Verify();
     end;
 
     [Test]
@@ -236,7 +242,9 @@ codeunit 74919 "DKV Query Tests"
         while AtLeast.Read() do
             S += Format(AtLeast.Id);
         Observer.Observe('geL', S);
-        Observer.Finish();
+        Observer.Expect('eqL', '2');
+        Observer.Expect('geL', '23');
+        Observer.Verify();
     end;
 
     [Test]
@@ -256,7 +264,9 @@ codeunit 74919 "DKV Query Tests"
         while AtLeast.Read() do
             S += Format(AtLeast.Id);
         Observer.Observe('geL', S);
-        Observer.Finish();
+        Observer.Expect('eqL', '2');
+        Observer.Expect('geL', '23');
+        Observer.Verify();
     end;
 
     [Test]
@@ -276,6 +286,8 @@ codeunit 74919 "DKV Query Tests"
         while AtLeast.Read() do
             S += Format(AtLeast.Id);
         Observer.Observe('geL', S);
-        Observer.Finish();
+        Observer.Expect('eqL', '2');
+        Observer.Expect('geL', '23');
+        Observer.Verify();
     end;
 }
