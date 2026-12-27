@@ -22,6 +22,9 @@
 //   OnOpenPage endings that assign the part's Rec a key, change a field, mark the row or ask an Update.
 // Result of those (BC 27.5, 28.5 and 29.0 alike): each asks '=>' and reads a second time; Close reads R30, after the part's
 //   Next R31, after its Previous R29; OK reads R30.
+// Added for the review of al-runner PR 12183 (own page 68203): the no-Update, rows-kept open and Close with two and ten
+//   host rows, on the Card by OpenEdit and the ListPlus by both routes, with a host row inserted between the open and Close,
+//   and on a host page no test opened before.
 // BC versions: 27-29
 
 codeunit 67773 "PAG AM Walker"
@@ -2873,6 +2876,173 @@ codeunit 67772 "PAG AM After Moves Tests"
         Observer.Expect('close', 'R31;');
         Observer.Verify();
     end;
+
+    [Test]
+    procedure OpenView_Card_KeepRows_NoUpdate_TwoHostRows_Close()
+    var
+        Walker: Codeunit "PAG AM Walker";
+        Host: TestPage "PAG AM Ask Host";
+        HostRow: Record "LT SF Day Host";
+        i: Integer;
+    begin
+        Initialize();
+        HostRow.Code := 'A';
+        for i := 2 to 2 do begin
+            HostRow.Code := 'B' + Format(i);
+            HostRow.Insert();
+        end;
+        Walker.SetAsk(0, false, true);
+        // A warm open first, as PartOpenReadsTwiceOpenPage.al's cells.
+        Host.OpenView();
+        Host.Close();
+        Warm();
+        Host.OpenView();
+        Observer.Observe('open', Host.Lines."Day No.".Value() + '|' + MovesSqueeze(Walker.Take()));
+        Host.Close();
+        Observer.Observe('close', MovesSqueeze(Walker.Take()));
+        Cleanup();
+        Observer.Expect('open', '30|O28;U(G);F(=>)=Y:30;W30;');
+        Observer.Expect('close', 'R30;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure OpenView_Card_KeepRows_NoUpdate_TenHostRows_Close()
+    var
+        Walker: Codeunit "PAG AM Walker";
+        Host: TestPage "PAG AM Ask Host";
+        HostRow: Record "LT SF Day Host";
+        i: Integer;
+    begin
+        Initialize();
+        HostRow.Code := 'A';
+        for i := 2 to 10 do begin
+            HostRow.Code := 'B' + Format(i);
+            HostRow.Insert();
+        end;
+        Walker.SetAsk(0, false, true);
+        // A warm open first, as PartOpenReadsTwiceOpenPage.al's cells.
+        Host.OpenView();
+        Host.Close();
+        Warm();
+        Host.OpenView();
+        Observer.Observe('open', Host.Lines."Day No.".Value() + '|' + MovesSqueeze(Walker.Take()));
+        Host.Close();
+        Observer.Observe('close', MovesSqueeze(Walker.Take()));
+        Cleanup();
+        Observer.Expect('open', '30|O28;U(G);F(=>)=Y:30;W30;');
+        Observer.Expect('close', 'R30;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure OpenEdit_Card_KeepRows_NoUpdate_Close()
+    var
+        Walker: Codeunit "PAG AM Walker";
+        Host: TestPage "PAG AM Ask Host";
+    begin
+        Initialize();
+        Walker.SetAsk(0, false, true);
+        // A warm open first, as PartOpenReadsTwiceOpenPage.al's cells.
+        Host.OpenEdit();
+        Host.Close();
+        Warm();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."Day No.".Value() + '|' + MovesSqueeze(Walker.Take()));
+        Host.Close();
+        Observer.Observe('close', MovesSqueeze(Walker.Take()));
+        Cleanup();
+        Observer.Expect('open', '30|O28;U(G);F(=>)=Y:30;W30;');
+        Observer.Expect('close', 'R30;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure OpenView_Plus_KeepRows_NoUpdate_Close()
+    var
+        Walker: Codeunit "PAG AM Walker";
+        Host: TestPage "PAG AG Ask Plus Host";
+    begin
+        Initialize();
+        Walker.SetAsk(0, false, true);
+        // A warm open first, as PartOpenReadsTwiceOpenPage.al's cells.
+        Host.OpenView();
+        Host.Close();
+        Warm();
+        Host.OpenView();
+        Observer.Observe('open', Host.Lines."Day No.".Value() + '|' + MovesSqueeze(Walker.Take()));
+        Host.Close();
+        Observer.Observe('close', MovesSqueeze(Walker.Take()));
+        Cleanup();
+        Observer.Expect('open', '30|O28;U(G);F(=>)=Y:30;W30;');
+        Observer.Expect('close', 'R30;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure OpenEdit_Plus_KeepRows_NoUpdate_Close()
+    var
+        Walker: Codeunit "PAG AM Walker";
+        Host: TestPage "PAG AG Ask Plus Host";
+    begin
+        Initialize();
+        Walker.SetAsk(0, false, true);
+        // A warm open first, as PartOpenReadsTwiceOpenPage.al's cells.
+        Host.OpenEdit();
+        Host.Close();
+        Warm();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."Day No.".Value() + '|' + MovesSqueeze(Walker.Take()));
+        Host.Close();
+        Observer.Observe('close', MovesSqueeze(Walker.Take()));
+        Cleanup();
+        Observer.Expect('open', '30|O28;U(G);F(=>)=Y:30;W30;');
+        Observer.Expect('close', 'R30;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure OpenView_Card_KeepRows_NoUpdate_HostInsert_Close()
+    var
+        Walker: Codeunit "PAG AM Walker";
+        Host: TestPage "PAG AM Ask Host";
+        HostRow: Record "LT SF Day Host";
+    begin
+        Initialize();
+        Walker.SetAsk(0, false, true);
+        // A warm open first, as PartOpenReadsTwiceOpenPage.al's cells.
+        Host.OpenView();
+        Host.Close();
+        Warm();
+        Host.OpenView();
+        Observer.Observe('open', Host.Lines."Day No.".Value() + '|' + MovesSqueeze(Walker.Take()));
+        HostRow.Code := 'B';
+        HostRow.Insert();
+        Host.Close();
+        Observer.Observe('close', MovesSqueeze(Walker.Take()));
+        Cleanup();
+        Observer.Expect('open', '30|O28;U(G);F(=>)=Y:30;W30;');
+        Observer.Expect('close', 'R30;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure OpenView_ColdCard_KeepRows_NoUpdate_Close()
+    var
+        Walker: Codeunit "PAG AM Walker";
+        Host: TestPage "PAG AM Ask Cold Host";
+    begin
+        Initialize();
+        Walker.SetAsk(0, false, true);
+        Host.OpenView();
+        Observer.Observe('open', Host.Lines."Day No.".Value() + '|' + MovesSqueeze(Walker.Take()));
+        Host.Close();
+        Observer.Observe('close', MovesSqueeze(Walker.Take()));
+        Cleanup();
+        Observer.Expect('open', '30|O28;U(G);F(=>)=Y:30;W30;');
+        Observer.Expect('close', 'R30;');
+        Observer.Verify();
+    end;
 }
 
 page 68194 "PAG AG Assigned Part"
@@ -3221,6 +3391,30 @@ page 68201 "PAG AG Update Host"
 page 68202 "PAG AG Ask Plus Host"
 {
     PageType = ListPlus;
+    SourceTable = "LT SF Day Host";
+    InsertAllowed = false;
+    DeleteAllowed = false;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            field(Code; Rec.Code) { ApplicationArea = All; }
+            part(Lines; "PAG AM Ask Part") { ApplicationArea = All; }
+        }
+    }
+
+    trigger OnAfterGetRecord()
+    begin
+        CurrPage.Lines.Page.Ask('G');
+    end;
+}
+
+// PAG AM Ask Host's text, opened by one test only, so that test's open is the page's first of the session.
+page 68203 "PAG AM Ask Cold Host"
+{
+    PageType = Card;
     SourceTable = "LT SF Day Host";
     InsertAllowed = false;
     DeleteAllowed = false;
