@@ -39,19 +39,6 @@ codeunit 94492 "PGWR Gone AGR Tests"
     end;
 
     [TryFunction]
-    local procedure TryOpen(var Ws: TestPage "PGWR Row Trigger"; Mode: Integer)
-    begin
-        case Mode of
-            0:
-                Ws.OpenView();
-            1:
-                Ws.OpenEdit();
-            2:
-                Ws.OpenNew();
-        end;
-    end;
-
-    [TryFunction]
     local procedure TrySetZone(var Ws: TestPage "PGWR Row Trigger")
     begin
         Ws.Zone.SetValue('X');
@@ -1738,19 +1725,6 @@ codeunit 94493 "PGWR Gone AGCR Tests"
     end;
 
     [TryFunction]
-    local procedure TryOpen(var Ws: TestPage "PGWR Curr Trigger"; Mode: Integer)
-    begin
-        case Mode of
-            0:
-                Ws.OpenView();
-            1:
-                Ws.OpenEdit();
-            2:
-                Ws.OpenNew();
-        end;
-    end;
-
-    [TryFunction]
     local procedure TrySetZone(var Ws: TestPage "PGWR Curr Trigger")
     begin
         Ws.Zone.SetValue('X');
@@ -2966,19 +2940,6 @@ codeunit 94494 "PGWR Gone BOTH Tests"
     begin
         for I := 0 to Count - 1 do
             Log.AddKey(First + I);
-    end;
-
-    [TryFunction]
-    local procedure TryOpen(var Ws: TestPage "PGWR Both Triggers"; Mode: Integer)
-    begin
-        case Mode of
-            0:
-                Ws.OpenView();
-            1:
-                Ws.OpenEdit();
-            2:
-                Ws.OpenNew();
-        end;
     end;
 
     [TryFunction]
@@ -4665,19 +4626,6 @@ codeunit 94495 "PGWR Gone NONE Tests"
     begin
         for I := 0 to Count - 1 do
             Log.AddKey(First + I);
-    end;
-
-    [TryFunction]
-    local procedure TryOpen(var Ws: TestPage "PGWR No Triggers"; Mode: Integer)
-    begin
-        case Mode of
-            0:
-                Ws.OpenView();
-            1:
-                Ws.OpenEdit();
-            2:
-                Ws.OpenNew();
-        end;
     end;
 
     [TryFunction]

@@ -39,19 +39,6 @@ codeunit 94487 "PGWR Empty AGR Tests"
     end;
 
     [TryFunction]
-    local procedure TryOpen(var Ws: TestPage "PGWR Row Trigger"; Mode: Integer)
-    begin
-        case Mode of
-            0:
-                Ws.OpenView();
-            1:
-                Ws.OpenEdit();
-            2:
-                Ws.OpenNew();
-        end;
-    end;
-
-    [TryFunction]
     local procedure TrySetZone(var Ws: TestPage "PGWR Row Trigger")
     begin
         Ws.Zone.SetValue('X');
@@ -1504,19 +1491,6 @@ codeunit 94488 "PGWR Empty AGCR Tests"
     end;
 
     [TryFunction]
-    local procedure TryOpen(var Ws: TestPage "PGWR Curr Trigger"; Mode: Integer)
-    begin
-        case Mode of
-            0:
-                Ws.OpenView();
-            1:
-                Ws.OpenEdit();
-            2:
-                Ws.OpenNew();
-        end;
-    end;
-
-    [TryFunction]
     local procedure TrySetZone(var Ws: TestPage "PGWR Curr Trigger")
     begin
         Ws.Zone.SetValue('X');
@@ -2064,19 +2038,6 @@ codeunit 94489 "PGWR Empty BOTH Tests"
     begin
         for I := 0 to Count - 1 do
             Log.AddKey(First + I);
-    end;
-
-    [TryFunction]
-    local procedure TryOpen(var Ws: TestPage "PGWR Both Triggers"; Mode: Integer)
-    begin
-        case Mode of
-            0:
-                Ws.OpenView();
-            1:
-                Ws.OpenEdit();
-            2:
-                Ws.OpenNew();
-        end;
     end;
 
     [TryFunction]
@@ -3992,19 +3953,6 @@ codeunit 94490 "PGWR Empty NONE Tests"
     end;
 
     [TryFunction]
-    local procedure TryOpen(var Ws: TestPage "PGWR No Triggers"; Mode: Integer)
-    begin
-        case Mode of
-            0:
-                Ws.OpenView();
-            1:
-                Ws.OpenEdit();
-            2:
-                Ws.OpenNew();
-        end;
-    end;
-
-    [TryFunction]
     local procedure TrySetZone(var Ws: TestPage "PGWR No Triggers")
     begin
         Ws.Zone.SetValue('X');
@@ -4552,19 +4500,6 @@ codeunit 94491 "PGWR Empty BARE Tests"
     begin
         for I := 0 to Count - 1 do
             Log.AddKey(First + I);
-    end;
-
-    [TryFunction]
-    local procedure TryOpen(var Ws: TestPage "PGWR No Open Trigger"; Mode: Integer)
-    begin
-        case Mode of
-            0:
-                Ws.OpenView();
-            1:
-                Ws.OpenEdit();
-            2:
-                Ws.OpenNew();
-        end;
     end;
 
     [TryFunction]
