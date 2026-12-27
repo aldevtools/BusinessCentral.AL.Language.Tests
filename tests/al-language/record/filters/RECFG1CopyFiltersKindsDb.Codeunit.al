@@ -1,0 +1,547 @@
+// BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/record/record-filtergroup-method
+// Scope: in-scope
+// Fixtures used: Probe Observer (codeunit 69160)
+// local object: each cell has its own table, because a filter in group 1 can stay on a table for the session
+// Probe: al-runner issue 10646 (runner pull request 11262).
+// Area: CopyFilters from source groups -1, 1, 2 and 10 into target groups 0, 1, 2, 10 and -1: two database variables
+// BC versions: 27.5, 28.5, 29.0 (measured by the corpus CI)
+
+table 63110 "REC FG1 CF Db S1"
+{
+    DataClassification = SystemMetadata;
+
+    fields
+    {
+        field(1; Id; Integer) { }
+        field(2; Tag; Integer) { }
+        field(3; Flag; Boolean) { }
+    }
+
+    keys { key(PK; Id) { Clustered = true; } }
+}
+
+codeunit 63103 "REC FG1 CF Db S1"
+{
+    Subtype = Test;
+
+    [Test]
+    procedure CopyFilters_Db_SourceGroup1()
+    var
+        Src: Record "REC FG1 CF Db S1";
+        Dst: Record "REC FG1 CF Db S1";
+        N: Record "REC FG1 CF Db S1";
+        Observer: Codeunit "Probe Observer";
+        O: Text;
+    begin
+        Seed();
+
+        Clear(Src); Clear(Dst);
+        Dst.FilterGroup(0); Dst.SetRange(Flag, true);
+        Src.FilterGroup(1); Src.SetRange(Tag, 1, 2);
+        Dst.CopyFilters(Src);
+        O += ' t0: fg=' + Format(Dst.FilterGroup()) + ' dst=' + Dump(Dst) + ' src=' + Dump(Src);
+        Clear(N); O += ' n=' + Dump(N) + ';';
+        Wipe();
+        Clear(Src); Clear(Dst);
+        Dst.FilterGroup(1); Dst.SetRange(Flag, true);
+        Src.FilterGroup(1); Src.SetRange(Tag, 1, 2);
+        Dst.CopyFilters(Src);
+        O += ' t1: fg=' + Format(Dst.FilterGroup()) + ' dst=' + Dump(Dst) + ' src=' + Dump(Src);
+        Clear(N); O += ' n=' + Dump(N) + ';';
+        Wipe();
+        Clear(Src); Clear(Dst);
+        Dst.FilterGroup(2); Dst.SetRange(Flag, true);
+        Src.FilterGroup(1); Src.SetRange(Tag, 1, 2);
+        Dst.CopyFilters(Src);
+        O += ' t2: fg=' + Format(Dst.FilterGroup()) + ' dst=' + Dump(Dst) + ' src=' + Dump(Src);
+        Clear(N); O += ' n=' + Dump(N) + ';';
+        Wipe();
+        Clear(Src); Clear(Dst);
+        Dst.FilterGroup(10); Dst.SetRange(Flag, true);
+        Src.FilterGroup(1); Src.SetRange(Tag, 1, 2);
+        Dst.CopyFilters(Src);
+        O += ' t10: fg=' + Format(Dst.FilterGroup()) + ' dst=' + Dump(Dst) + ' src=' + Dump(Src);
+        Clear(N); O += ' n=' + Dump(N) + ';';
+        Wipe();
+        Clear(Src); Clear(Dst);
+        Dst.FilterGroup(-1); Dst.SetRange(Flag, true);
+        Src.FilterGroup(1); Src.SetRange(Tag, 1, 2);
+        Dst.CopyFilters(Src);
+        O += ' t-1: fg=' + Format(Dst.FilterGroup()) + ' dst=' + Dump(Dst) + ' src=' + Dump(Src);
+        Clear(N); O += ' n=' + Dump(N) + ';';
+        Wipe();
+        Observer.Observe('TCP_Db_S1', O);
+        Observer.Expect('TCP_Db_S1', ' t0: fg=1 dst=1[Tag: 1..2] src=1[Tag: 1..2] n=1[Tag: 1..2]; t1: fg=1 dst=1[Tag: 1..2, Flag: Yes] src=1[Tag: 1..2, Flag: Yes] n=1[Tag: 1..2, Flag: Yes]; t2: fg=1 dst=1[Tag: 1..2] src=1[Tag: 1..2] n=1[Tag: 1..2]; t10: fg=1 dst=1[Tag: 1..2] src=1[Tag: 1..2] n=1[Tag: 1..2]; t-1: fg=1 dst=1[Tag: 1..2] src=1[Tag: 1..2] n=1[Tag: 1..2];');
+        Observer.Verify();
+    end;
+
+    local procedure Wipe()
+    var
+        Z: Record "REC FG1 CF Db S1";
+    begin
+        Z.FilterGroup(1);
+        Z.SetRange(Tag); Z.SetRange(Flag); Z.SetRange(Id);
+    end;
+
+    local procedure Dump(var R: Record "REC FG1 CF Db S1") Out: Text
+    var
+        Group: Integer;
+        G: Integer;
+        I: Integer;
+    begin
+        Group := R.FilterGroup();
+        for I := 1 to 5 do begin
+            case I of
+                1:
+                    G := -1;
+                2:
+                    G := 0;
+                3:
+                    G := 1;
+                4:
+                    G := 2;
+                5:
+                    G := 10;
+            end;
+            R.FilterGroup(G);
+            if R.GetFilters() <> '' then
+                Out += Format(G) + '[' + R.GetFilters() + ']';
+        end;
+        R.FilterGroup(Group);
+    end;
+
+    local procedure Seed()
+    var
+        Row: Record "REC FG1 CF Db S1";
+        I: Integer;
+    begin
+        for I := 1 to 6 do begin
+            Row.Init();
+            Row.Id := 0 + I;
+            Row.Tag := TagOf(I);
+            Row.Flag := FlagOf(I);
+            if Row.Insert() then;
+        end;
+    end;
+
+    local procedure TagOf(I: Integer): Integer
+    begin
+        case I of
+            1, 3, 5:
+                exit(1);
+            2, 4:
+                exit(2);
+        end;
+        exit(3);
+    end;
+
+    local procedure FlagOf(I: Integer): Boolean
+    begin
+        exit(I in [3, 4, 6]);
+    end;
+}
+
+table 63111 "REC FG1 CF Db S10"
+{
+    DataClassification = SystemMetadata;
+
+    fields
+    {
+        field(1; Id; Integer) { }
+        field(2; Tag; Integer) { }
+        field(3; Flag; Boolean) { }
+    }
+
+    keys { key(PK; Id) { Clustered = true; } }
+}
+
+codeunit 63104 "REC FG1 CF Db S10"
+{
+    Subtype = Test;
+
+    [Test]
+    procedure CopyFilters_Db_SourceGroup10()
+    var
+        Src: Record "REC FG1 CF Db S10";
+        Dst: Record "REC FG1 CF Db S10";
+        N: Record "REC FG1 CF Db S10";
+        Observer: Codeunit "Probe Observer";
+        O: Text;
+    begin
+        Seed();
+
+        Clear(Src); Clear(Dst);
+        Dst.FilterGroup(0); Dst.SetRange(Flag, true);
+        Src.FilterGroup(10); Src.SetRange(Tag, 1, 2);
+        Dst.CopyFilters(Src);
+        O += ' t0: fg=' + Format(Dst.FilterGroup()) + ' dst=' + Dump(Dst) + ' src=' + Dump(Src);
+        Clear(N); O += ' n=' + Dump(N) + ';';
+        Wipe();
+        Clear(Src); Clear(Dst);
+        Dst.FilterGroup(1); Dst.SetRange(Flag, true);
+        Src.FilterGroup(10); Src.SetRange(Tag, 1, 2);
+        Dst.CopyFilters(Src);
+        O += ' t1: fg=' + Format(Dst.FilterGroup()) + ' dst=' + Dump(Dst) + ' src=' + Dump(Src);
+        Clear(N); O += ' n=' + Dump(N) + ';';
+        Wipe();
+        Clear(Src); Clear(Dst);
+        Dst.FilterGroup(2); Dst.SetRange(Flag, true);
+        Src.FilterGroup(10); Src.SetRange(Tag, 1, 2);
+        Dst.CopyFilters(Src);
+        O += ' t2: fg=' + Format(Dst.FilterGroup()) + ' dst=' + Dump(Dst) + ' src=' + Dump(Src);
+        Clear(N); O += ' n=' + Dump(N) + ';';
+        Wipe();
+        Clear(Src); Clear(Dst);
+        Dst.FilterGroup(10); Dst.SetRange(Flag, true);
+        Src.FilterGroup(10); Src.SetRange(Tag, 1, 2);
+        Dst.CopyFilters(Src);
+        O += ' t10: fg=' + Format(Dst.FilterGroup()) + ' dst=' + Dump(Dst) + ' src=' + Dump(Src);
+        Clear(N); O += ' n=' + Dump(N) + ';';
+        Wipe();
+        Clear(Src); Clear(Dst);
+        Dst.FilterGroup(-1); Dst.SetRange(Flag, true);
+        Src.FilterGroup(10); Src.SetRange(Tag, 1, 2);
+        Dst.CopyFilters(Src);
+        O += ' t-1: fg=' + Format(Dst.FilterGroup()) + ' dst=' + Dump(Dst) + ' src=' + Dump(Src);
+        Clear(N); O += ' n=' + Dump(N) + ';';
+        Wipe();
+        Observer.Observe('TCP_Db_S10', O);
+        Observer.Expect('TCP_Db_S10', ' t0: fg=10 dst=10[Tag: 1..2] src=10[Tag: 1..2] n=; t1: fg=10 dst=1[Flag: Yes]10[Tag: 1..2] src=1[Flag: Yes]10[Tag: 1..2] n=1[Flag: Yes]; t2: fg=10 dst=10[Tag: 1..2] src=10[Tag: 1..2] n=; t10: fg=10 dst=10[Tag: 1..2] src=10[Tag: 1..2] n=; t-1: fg=10 dst=10[Tag: 1..2] src=10[Tag: 1..2] n=;');
+        Observer.Verify();
+    end;
+
+    local procedure Wipe()
+    var
+        Z: Record "REC FG1 CF Db S10";
+    begin
+        Z.FilterGroup(1);
+        Z.SetRange(Tag); Z.SetRange(Flag); Z.SetRange(Id);
+    end;
+
+    local procedure Dump(var R: Record "REC FG1 CF Db S10") Out: Text
+    var
+        Group: Integer;
+        G: Integer;
+        I: Integer;
+    begin
+        Group := R.FilterGroup();
+        for I := 1 to 5 do begin
+            case I of
+                1:
+                    G := -1;
+                2:
+                    G := 0;
+                3:
+                    G := 1;
+                4:
+                    G := 2;
+                5:
+                    G := 10;
+            end;
+            R.FilterGroup(G);
+            if R.GetFilters() <> '' then
+                Out += Format(G) + '[' + R.GetFilters() + ']';
+        end;
+        R.FilterGroup(Group);
+    end;
+
+    local procedure Seed()
+    var
+        Row: Record "REC FG1 CF Db S10";
+        I: Integer;
+    begin
+        for I := 1 to 6 do begin
+            Row.Init();
+            Row.Id := 0 + I;
+            Row.Tag := TagOf(I);
+            Row.Flag := FlagOf(I);
+            if Row.Insert() then;
+        end;
+    end;
+
+    local procedure TagOf(I: Integer): Integer
+    begin
+        case I of
+            1, 3, 5:
+                exit(1);
+            2, 4:
+                exit(2);
+        end;
+        exit(3);
+    end;
+
+    local procedure FlagOf(I: Integer): Boolean
+    begin
+        exit(I in [3, 4, 6]);
+    end;
+}
+
+table 63112 "REC FG1 CF Db S2"
+{
+    DataClassification = SystemMetadata;
+
+    fields
+    {
+        field(1; Id; Integer) { }
+        field(2; Tag; Integer) { }
+        field(3; Flag; Boolean) { }
+    }
+
+    keys { key(PK; Id) { Clustered = true; } }
+}
+
+codeunit 63105 "REC FG1 CF Db S2"
+{
+    Subtype = Test;
+
+    [Test]
+    procedure CopyFilters_Db_SourceGroup2()
+    var
+        Src: Record "REC FG1 CF Db S2";
+        Dst: Record "REC FG1 CF Db S2";
+        N: Record "REC FG1 CF Db S2";
+        Observer: Codeunit "Probe Observer";
+        O: Text;
+    begin
+        Seed();
+
+        Clear(Src); Clear(Dst);
+        Dst.FilterGroup(0); Dst.SetRange(Flag, true);
+        Src.FilterGroup(2); Src.SetRange(Tag, 1, 2);
+        Dst.CopyFilters(Src);
+        O += ' t0: fg=' + Format(Dst.FilterGroup()) + ' dst=' + Dump(Dst) + ' src=' + Dump(Src);
+        Clear(N); O += ' n=' + Dump(N) + ';';
+        Wipe();
+        Clear(Src); Clear(Dst);
+        Dst.FilterGroup(1); Dst.SetRange(Flag, true);
+        Src.FilterGroup(2); Src.SetRange(Tag, 1, 2);
+        Dst.CopyFilters(Src);
+        O += ' t1: fg=' + Format(Dst.FilterGroup()) + ' dst=' + Dump(Dst) + ' src=' + Dump(Src);
+        Clear(N); O += ' n=' + Dump(N) + ';';
+        Wipe();
+        Clear(Src); Clear(Dst);
+        Dst.FilterGroup(2); Dst.SetRange(Flag, true);
+        Src.FilterGroup(2); Src.SetRange(Tag, 1, 2);
+        Dst.CopyFilters(Src);
+        O += ' t2: fg=' + Format(Dst.FilterGroup()) + ' dst=' + Dump(Dst) + ' src=' + Dump(Src);
+        Clear(N); O += ' n=' + Dump(N) + ';';
+        Wipe();
+        Clear(Src); Clear(Dst);
+        Dst.FilterGroup(10); Dst.SetRange(Flag, true);
+        Src.FilterGroup(2); Src.SetRange(Tag, 1, 2);
+        Dst.CopyFilters(Src);
+        O += ' t10: fg=' + Format(Dst.FilterGroup()) + ' dst=' + Dump(Dst) + ' src=' + Dump(Src);
+        Clear(N); O += ' n=' + Dump(N) + ';';
+        Wipe();
+        Clear(Src); Clear(Dst);
+        Dst.FilterGroup(-1); Dst.SetRange(Flag, true);
+        Src.FilterGroup(2); Src.SetRange(Tag, 1, 2);
+        Dst.CopyFilters(Src);
+        O += ' t-1: fg=' + Format(Dst.FilterGroup()) + ' dst=' + Dump(Dst) + ' src=' + Dump(Src);
+        Clear(N); O += ' n=' + Dump(N) + ';';
+        Wipe();
+        Observer.Observe('TCP_Db_S2', O);
+        Observer.Expect('TCP_Db_S2', ' t0: fg=2 dst=2[Tag: 1..2] src=2[Tag: 1..2] n=; t1: fg=2 dst=1[Flag: Yes]2[Tag: 1..2] src=1[Flag: Yes]2[Tag: 1..2] n=1[Flag: Yes]; t2: fg=2 dst=2[Tag: 1..2] src=2[Tag: 1..2] n=; t10: fg=2 dst=2[Tag: 1..2] src=2[Tag: 1..2] n=; t-1: fg=2 dst=2[Tag: 1..2] src=2[Tag: 1..2] n=;');
+        Observer.Verify();
+    end;
+
+    local procedure Wipe()
+    var
+        Z: Record "REC FG1 CF Db S2";
+    begin
+        Z.FilterGroup(1);
+        Z.SetRange(Tag); Z.SetRange(Flag); Z.SetRange(Id);
+    end;
+
+    local procedure Dump(var R: Record "REC FG1 CF Db S2") Out: Text
+    var
+        Group: Integer;
+        G: Integer;
+        I: Integer;
+    begin
+        Group := R.FilterGroup();
+        for I := 1 to 5 do begin
+            case I of
+                1:
+                    G := -1;
+                2:
+                    G := 0;
+                3:
+                    G := 1;
+                4:
+                    G := 2;
+                5:
+                    G := 10;
+            end;
+            R.FilterGroup(G);
+            if R.GetFilters() <> '' then
+                Out += Format(G) + '[' + R.GetFilters() + ']';
+        end;
+        R.FilterGroup(Group);
+    end;
+
+    local procedure Seed()
+    var
+        Row: Record "REC FG1 CF Db S2";
+        I: Integer;
+    begin
+        for I := 1 to 6 do begin
+            Row.Init();
+            Row.Id := 0 + I;
+            Row.Tag := TagOf(I);
+            Row.Flag := FlagOf(I);
+            if Row.Insert() then;
+        end;
+    end;
+
+    local procedure TagOf(I: Integer): Integer
+    begin
+        case I of
+            1, 3, 5:
+                exit(1);
+            2, 4:
+                exit(2);
+        end;
+        exit(3);
+    end;
+
+    local procedure FlagOf(I: Integer): Boolean
+    begin
+        exit(I in [3, 4, 6]);
+    end;
+}
+
+table 63113 "REC FG1 CF Db Sm1"
+{
+    DataClassification = SystemMetadata;
+
+    fields
+    {
+        field(1; Id; Integer) { }
+        field(2; Tag; Integer) { }
+        field(3; Flag; Boolean) { }
+    }
+
+    keys { key(PK; Id) { Clustered = true; } }
+}
+
+codeunit 63106 "REC FG1 CF Db Sm1"
+{
+    Subtype = Test;
+
+    [Test]
+    procedure CopyFilters_Db_SourceGroupMinus1()
+    var
+        Src: Record "REC FG1 CF Db Sm1";
+        Dst: Record "REC FG1 CF Db Sm1";
+        N: Record "REC FG1 CF Db Sm1";
+        Observer: Codeunit "Probe Observer";
+        O: Text;
+    begin
+        Seed();
+
+        Clear(Src); Clear(Dst);
+        Dst.FilterGroup(0); Dst.SetRange(Flag, true);
+        Src.FilterGroup(-1); Src.SetRange(Tag, 1, 2);
+        Dst.CopyFilters(Src);
+        O += ' t0: fg=' + Format(Dst.FilterGroup()) + ' dst=' + Dump(Dst) + ' src=' + Dump(Src);
+        Clear(N); O += ' n=' + Dump(N) + ';';
+        Wipe();
+        Clear(Src); Clear(Dst);
+        Dst.FilterGroup(1); Dst.SetRange(Flag, true);
+        Src.FilterGroup(-1); Src.SetRange(Tag, 1, 2);
+        Dst.CopyFilters(Src);
+        O += ' t1: fg=' + Format(Dst.FilterGroup()) + ' dst=' + Dump(Dst) + ' src=' + Dump(Src);
+        Clear(N); O += ' n=' + Dump(N) + ';';
+        Wipe();
+        Clear(Src); Clear(Dst);
+        Dst.FilterGroup(2); Dst.SetRange(Flag, true);
+        Src.FilterGroup(-1); Src.SetRange(Tag, 1, 2);
+        Dst.CopyFilters(Src);
+        O += ' t2: fg=' + Format(Dst.FilterGroup()) + ' dst=' + Dump(Dst) + ' src=' + Dump(Src);
+        Clear(N); O += ' n=' + Dump(N) + ';';
+        Wipe();
+        Clear(Src); Clear(Dst);
+        Dst.FilterGroup(10); Dst.SetRange(Flag, true);
+        Src.FilterGroup(-1); Src.SetRange(Tag, 1, 2);
+        Dst.CopyFilters(Src);
+        O += ' t10: fg=' + Format(Dst.FilterGroup()) + ' dst=' + Dump(Dst) + ' src=' + Dump(Src);
+        Clear(N); O += ' n=' + Dump(N) + ';';
+        Wipe();
+        Clear(Src); Clear(Dst);
+        Dst.FilterGroup(-1); Dst.SetRange(Flag, true);
+        Src.FilterGroup(-1); Src.SetRange(Tag, 1, 2);
+        Dst.CopyFilters(Src);
+        O += ' t-1: fg=' + Format(Dst.FilterGroup()) + ' dst=' + Dump(Dst) + ' src=' + Dump(Src);
+        Clear(N); O += ' n=' + Dump(N) + ';';
+        Wipe();
+        Observer.Observe('TCP_Db_Sm1', O);
+        Observer.Expect('TCP_Db_Sm1', ' t0: fg=-1 dst=-1[Tag: 1..2] src=-1[Tag: 1..2] n=; t1: fg=-1 dst=-1[Tag: 1..2]1[Flag: Yes] src=-1[Tag: 1..2]1[Flag: Yes] n=1[Flag: Yes]; t2: fg=-1 dst=-1[Tag: 1..2] src=-1[Tag: 1..2] n=; t10: fg=-1 dst=-1[Tag: 1..2] src=-1[Tag: 1..2] n=; t-1: fg=-1 dst=-1[Tag: 1..2] src=-1[Tag: 1..2] n=;');
+        Observer.Verify();
+    end;
+
+    local procedure Wipe()
+    var
+        Z: Record "REC FG1 CF Db Sm1";
+    begin
+        Z.FilterGroup(1);
+        Z.SetRange(Tag); Z.SetRange(Flag); Z.SetRange(Id);
+    end;
+
+    local procedure Dump(var R: Record "REC FG1 CF Db Sm1") Out: Text
+    var
+        Group: Integer;
+        G: Integer;
+        I: Integer;
+    begin
+        Group := R.FilterGroup();
+        for I := 1 to 5 do begin
+            case I of
+                1:
+                    G := -1;
+                2:
+                    G := 0;
+                3:
+                    G := 1;
+                4:
+                    G := 2;
+                5:
+                    G := 10;
+            end;
+            R.FilterGroup(G);
+            if R.GetFilters() <> '' then
+                Out += Format(G) + '[' + R.GetFilters() + ']';
+        end;
+        R.FilterGroup(Group);
+    end;
+
+    local procedure Seed()
+    var
+        Row: Record "REC FG1 CF Db Sm1";
+        I: Integer;
+    begin
+        for I := 1 to 6 do begin
+            Row.Init();
+            Row.Id := 0 + I;
+            Row.Tag := TagOf(I);
+            Row.Flag := FlagOf(I);
+            if Row.Insert() then;
+        end;
+    end;
+
+    local procedure TagOf(I: Integer): Integer
+    begin
+        case I of
+            1, 3, 5:
+                exit(1);
+            2, 4:
+                exit(2);
+        end;
+        exit(3);
+    end;
+
+    local procedure FlagOf(I: Integer): Boolean
+    begin
+        exit(I in [3, 4, 6]);
+    end;
+}
