@@ -3,6 +3,7 @@
 // Fixtures used: Probe Observer (69160), SH Trace (53001); the LT R4N tables, data codeunit and pages of the SelectionFilterNoRowRound4*.al files
 // Probe (al-runner 12054, 12055): the second linked part sorts by Cust, the field its SubPageLink binds, ascending (KA) or
 // descending (KD). G = the test filters the second part first. P1 = OnAfterGetRecord, P2 = find triggers, P3 = both.
+// The last number of a test name is the row count: 1, 2, 3 or 20.
 
 // local object: the linked part with the PartSel action; its Editable and triggers are what is measured
 page 76749 "LT R4N KAPP3E P"
@@ -3378,6 +3379,391 @@ codeunit 76024 "SFR4 Link Key Part Tests"
     begin
         Observer.Observe('cell', RunKAPP3E(20, 'LAST2,SEL2,OK'));
         Observer.Expect('cell', 'open[F=><:11 R1 N1=1:2 R2 N1=1:3 R3 N1=1:4 R4 N1=1:5 R5 N1=1:6 R6 N1=1:7 R7 N1=1:8 R8 N1=1:9 R9 N1=1:10 R10 N1=1:11 R11 N1=1:12 R12 N1=1:13 R13 N1=1:14 R14 N1=1:15 R15 N1=1:16 R16 N1=1:17 R17 N1=1:18 R18 N1=1:19 R19 N1=1:20 R20 R1 N-1=0:1 2F=><:11 2R1 2N1=1:2 2R2 2N1=1:3 2R3 2N1=1:4 2R4 2N1=1:5 2R5 2N1=1:6 2R6 2N1=1:7 2R7 2N1=1:8 2R8 2N1=1:9 2R9 2N1=1:10 2R10 2N1=1:11 2R11 2N1=1:12 2R12 2N1=1:13 2R13 2N1=1:14 2R14 2N1=1:15 2R15 2N1=1:16 2R16 2N1=1:17 2R17 2N1=1:18 2R18 2N1=1:19 2R19 2N1=1:20 2R20 2R1 2N-1=0:1] LAST2=1[2R20 2N1=0:20] SEL2[2R20 2R20 2sel 2=1~Doc: S1, Line No.: 20 2R20 2R20 2F=>:120 2R20 2N1=0:20 2N-1=-1:19 2R19 2N-1=-1:18 2R18 2N-1=-1:17 2R17 2N-1=-1:16 2R16 2N-1=-1:15 2R15 2N-1=-1:14 2R14 2N-1=-1:13 2R13 2N-1=-1:12 2R12 2N-1=-1:11 2R11 2N-1=-1:10 2R10 2N-1=-1:9 2R9 2N-1=-1:8 2R8 2N-1=-1:7 2R7 2N-1=-1:6 2R6 2N-1=-1:5 2R5 2N-1=-1:4 2R4 2N-1=-1:3 2R3 2N-1=-1:2 2R2 2N-1=-1:1 2R1 2N-1=0:1] OK[2R20] result=LookupOK after[] sel{1~Doc: S1, Line No.: 1} get{1/S1/1} sellog[] saved=1/0/0');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('ModalHandlerKAPP1E')]
+    procedure R4_KAPP1E_NEXT2_SEL2_OK_1()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('cell', RunKAPP1E(1, 'NEXT2,SEL2,OK'));
+        Observer.Expect('cell', 'open[R1 2R1] NEXT2=1[] SEL2[2R0 2sel 2=0~Doc: '''', Line No.: 0 2R1 2R1] OK[] result=LookupOK after[] sel{1~Doc: S1, Line No.: 1} get{1/S1/1} sellog[] saved=1/0/0');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('ModalHandlerKAPP1E')]
+    procedure R4_KAPP1E_G_NEXT2_SEL2_OK_1()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('cell', RunKAPP1E(1, 'G,NEXT2,SEL2,OK'));
+        Observer.Expect('cell', 'open[R1 2R1] G[2R1] NEXT2=1[] SEL2[2R0 2sel 2=0~Doc: S1, Line No.: 0 2R1 2R1] OK[] result=LookupOK after[] sel{1~Doc: S1, Line No.: 1} get{1/S1/1} sellog[] saved=1/0/0');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('ModalHandlerKDPP1E')]
+    procedure R4_KDPP1E_NEXT2_SEL2_OK_1()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('cell', RunKDPP1E(1, 'NEXT2,SEL2,OK'));
+        Observer.Expect('cell', 'open[R1 2R1] NEXT2=1[] SEL2[2R0 2sel 2=0~Doc: '''', Line No.: 0 2R1 2R1] OK[] result=LookupOK after[] sel{1~Doc: S1, Line No.: 1} get{1/S1/1} sellog[] saved=1/0/0');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('ModalHandlerKDPP1E')]
+    procedure R4_KDPP1E_G_NEXT2_SEL2_OK_1()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('cell', RunKDPP1E(1, 'G,NEXT2,SEL2,OK'));
+        Observer.Expect('cell', 'open[R1 2R1] G[2R1] NEXT2=1[] SEL2[2R0 2sel 2=0~Doc: S1, Line No.: 0 2R1 2R1] OK[] result=LookupOK after[] sel{1~Doc: S1, Line No.: 1} get{1/S1/1} sellog[] saved=1/0/0');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('ModalHandlerKAPP3E')]
+    procedure R4_KAPP3E_PSET2_OK_20()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('cell', RunKAPP3E(20, 'PSET2,OK'));
+        Observer.Expect('cell', 'open[F=><:11 R1 N1=1:2 R2 N1=1:3 R3 N1=1:4 R4 N1=1:5 R5 N1=1:6 R6 N1=1:7 R7 N1=1:8 R8 N1=1:9 R9 N1=1:10 R10 N1=1:11 R11 N1=1:12 R12 N1=1:13 R13 N1=1:14 R14 N1=1:15 R15 N1=1:16 R16 N1=1:17 R17 N1=1:18 R18 N1=1:19 R19 N1=1:20 R20 R1 N-1=0:1 2F=><:11 2R1 2N1=1:2 2R2 2N1=1:3 2R3 2N1=1:4 2R4 2N1=1:5 2R5 2N1=1:6 2R6 2N1=1:7 2R7 2N1=1:8 2R8 2N1=1:9 2R9 2N1=1:10 2R10 2N1=1:11 2R11 2N1=1:12 2R12 2N1=1:13 2R13 2N1=1:14 2R14 2N1=1:15 2R15 2N1=1:16 2R16 2N1=1:17 2R17 2N1=1:18 2R18 2N1=1:19 2R19 2N1=1:20 2R20 2R1 2N-1=0:1] PSET2[] OK[F=:11 R1] result=LookupOK after[] sel{1~Doc: S1, Line No.: 1} get{1/S1/1} sellog[] saved=1/0/1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('ModalHandlerKAPP3E')]
+    procedure R4_KAPP3E_PSET2_CA_20()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('cell', RunKAPP3E(20, 'PSET2,CA'));
+        Observer.Expect('cell', 'open[F=><:11 R1 N1=1:2 R2 N1=1:3 R3 N1=1:4 R4 N1=1:5 R5 N1=1:6 R6 N1=1:7 R7 N1=1:8 R8 N1=1:9 R9 N1=1:10 R10 N1=1:11 R11 N1=1:12 R12 N1=1:13 R13 N1=1:14 R14 N1=1:15 R15 N1=1:16 R16 N1=1:17 R17 N1=1:18 R18 N1=1:19 R19 N1=1:20 R20 R1 N-1=0:1 2F=><:11 2R1 2N1=1:2 2R2 2N1=1:3 2R3 2N1=1:4 2R4 2N1=1:5 2R5 2N1=1:6 2R6 2N1=1:7 2R7 2N1=1:8 2R8 2N1=1:9 2R9 2N1=1:10 2R10 2N1=1:11 2R11 2N1=1:12 2R12 2N1=1:13 2R13 2N1=1:14 2R14 2N1=1:15 2R15 2N1=1:16 2R16 2N1=1:17 2R17 2N1=1:18 2R18 2N1=1:19 2R19 2N1=1:20 2R20 2R1 2N-1=0:1] PSET2[] CA[F=:11 R1 F=:11 R1 2R1 2F=:11 2R1] result=LookupCancel after[] sel{1~Doc: S1, Line No.: 1} get{1/S1/1} sellog[] saved=1/0/1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('ModalHandlerKAPP3E')]
+    procedure R4_KAPP3E_G_PSET2_OK_20()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('cell', RunKAPP3E(20, 'G,PSET2,OK'));
+        Observer.Expect('cell', 'open[F=><:11 R1 N1=1:2 R2 N1=1:3 R3 N1=1:4 R4 N1=1:5 R5 N1=1:6 R6 N1=1:7 R7 N1=1:8 R8 N1=1:9 R9 N1=1:10 R10 N1=1:11 R11 N1=1:12 R12 N1=1:13 R13 N1=1:14 R14 N1=1:15 R15 N1=1:16 R16 N1=1:17 R17 N1=1:18 R18 N1=1:19 R19 N1=1:20 R20 R1 N-1=0:1 2F=><:11 2R1 2N1=1:2 2R2 2N1=1:3 2R3 2N1=1:4 2R4 2N1=1:5 2R5 2N1=1:6 2R6 2N1=1:7 2R7 2N1=1:8 2R8 2N1=1:9 2R9 2N1=1:10 2R10 2N1=1:11 2R11 2N1=1:12 2R12 2N1=1:13 2R13 2N1=1:14 2R14 2N1=1:15 2R15 2N1=1:16 2R16 2N1=1:17 2R17 2N1=1:18 2R18 2N1=1:19 2R19 2N1=1:20 2R20 2R1 2N-1=0:1] G[2F-:11 2R1 2N1=1:2 2R2 2N1=1:3 2R3 2N1=1:4 2R4 2N1=1:5 2R5 2N1=1:6 2R6 2N1=1:7 2R7 2N1=1:8 2R8 2N1=1:9 2R9 2N1=1:10 2R10 2N1=1:11 2R11 2N1=1:12 2R12 2N1=1:13 2R13 2N1=1:14 2R14 2N1=1:15 2R15 2N1=1:16 2R16 2N1=1:17 2R17 2N1=1:18 2R18 2N1=1:19 2R19 2N1=1:20 2R20] PSET2[] OK[2R1 F=:11 R1] result=LookupOK after[] sel{1~Doc: S1, Line No.: 1} get{1/S1/1} sellog[] saved=1/0/1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('ModalHandlerKAPP3E')]
+    procedure R4_KAPP3E_G_PSET2_CA_20()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('cell', RunKAPP3E(20, 'G,PSET2,CA'));
+        Observer.Expect('cell', 'open[F=><:11 R1 N1=1:2 R2 N1=1:3 R3 N1=1:4 R4 N1=1:5 R5 N1=1:6 R6 N1=1:7 R7 N1=1:8 R8 N1=1:9 R9 N1=1:10 R10 N1=1:11 R11 N1=1:12 R12 N1=1:13 R13 N1=1:14 R14 N1=1:15 R15 N1=1:16 R16 N1=1:17 R17 N1=1:18 R18 N1=1:19 R19 N1=1:20 R20 R1 N-1=0:1 2F=><:11 2R1 2N1=1:2 2R2 2N1=1:3 2R3 2N1=1:4 2R4 2N1=1:5 2R5 2N1=1:6 2R6 2N1=1:7 2R7 2N1=1:8 2R8 2N1=1:9 2R9 2N1=1:10 2R10 2N1=1:11 2R11 2N1=1:12 2R12 2N1=1:13 2R13 2N1=1:14 2R14 2N1=1:15 2R15 2N1=1:16 2R16 2N1=1:17 2R17 2N1=1:18 2R18 2N1=1:19 2R19 2N1=1:20 2R20 2R1 2N-1=0:1] G[2F-:11 2R1 2N1=1:2 2R2 2N1=1:3 2R3 2N1=1:4 2R4 2N1=1:5 2R5 2N1=1:6 2R6 2N1=1:7 2R7 2N1=1:8 2R8 2N1=1:9 2R9 2N1=1:10 2R10 2N1=1:11 2R11 2N1=1:12 2R12 2N1=1:13 2R13 2N1=1:14 2R14 2N1=1:15 2R15 2N1=1:16 2R16 2N1=1:17 2R17 2N1=1:18 2R18 2N1=1:19 2R19 2N1=1:20 2R20] PSET2[] CA[2R1 F=:11 R1 F=:11 R1 2R1 2F=:11 2R1] result=LookupCancel after[] sel{1~Doc: S1, Line No.: 1} get{1/S1/1} sellog[] saved=1/0/1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('ModalHandlerKDPP2E')]
+    procedure R4_KDPP2E_G_PACT2_OK_20()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('cell', RunKDPP2E(20, 'G,PACT2,OK'));
+        Observer.Expect('cell', 'open[F=><:11 N1=1:2 N1=1:3 N1=1:4 N1=1:5 N1=1:6 N1=1:7 N1=1:8 N1=1:9 N1=1:10 N1=1:11 N1=1:12 N1=1:13 N1=1:14 N1=1:15 N1=1:16 N1=1:17 N1=1:18 N1=1:19 N1=1:20 N-1=0:1 2F=><:11 2N1=0:1 2N-1=-1:2 2N-1=-1:3 2N-1=-1:4 2N-1=-1:5 2N-1=-1:6 2N-1=-1:7 2N-1=-1:8 2N-1=-1:9 2N-1=-1:10 2N-1=-1:11 2N-1=-1:12 2N-1=-1:13 2N-1=-1:14 2N-1=-1:15 2N-1=-1:16 2N-1=-1:17 2N-1=-1:18 2N-1=-1:19 2N-1=-1:20 2N-1=0:20] G[2F-:120 2N1=1:19 2N1=1:18 2N1=1:17 2N1=1:16 2N1=1:15 2N1=1:14 2N1=1:13 2N1=1:12 2N1=1:11 2N1=1:10 2N1=1:9 2N1=1:8 2N1=1:7 2N1=1:6 2N1=1:5 2N1=1:4 2N1=1:3 2N1=1:2 2N1=1:1 2N1=0:1] PACT2[2pAct 2F=<:120 2N1=1:19 2N1=1:18 2N1=1:17 2N1=1:16 2N1=1:15 2N1=1:14 2N1=1:13 2N1=1:12 2N1=1:11 2N1=1:10 2N1=1:9 2N1=1:8 2N1=1:7 2N1=1:6 2N1=1:5 2N1=1:4 2N1=1:3 2N1=1:2 2N1=1:1 2N-1=0:20 2N1=0:1] OK[] result=LookupOK after[] sel{1~Doc: S1, Line No.: 1} get{1/S1/1} sellog[] saved=1/0/0');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('ModalHandlerKDPP2E')]
+    procedure R4_KDPP2E_G_SEL2_OK_20()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('cell', RunKDPP2E(20, 'G,SEL2,OK'));
+        Observer.Expect('cell', 'open[F=><:11 N1=1:2 N1=1:3 N1=1:4 N1=1:5 N1=1:6 N1=1:7 N1=1:8 N1=1:9 N1=1:10 N1=1:11 N1=1:12 N1=1:13 N1=1:14 N1=1:15 N1=1:16 N1=1:17 N1=1:18 N1=1:19 N1=1:20 N-1=0:1 2F=><:11 2N1=0:1 2N-1=-1:2 2N-1=-1:3 2N-1=-1:4 2N-1=-1:5 2N-1=-1:6 2N-1=-1:7 2N-1=-1:8 2N-1=-1:9 2N-1=-1:10 2N-1=-1:11 2N-1=-1:12 2N-1=-1:13 2N-1=-1:14 2N-1=-1:15 2N-1=-1:16 2N-1=-1:17 2N-1=-1:18 2N-1=-1:19 2N-1=-1:20 2N-1=0:20] G[2F-:120 2N1=1:19 2N1=1:18 2N1=1:17 2N1=1:16 2N1=1:15 2N1=1:14 2N1=1:13 2N1=1:12 2N1=1:11 2N1=1:10 2N1=1:9 2N1=1:8 2N1=1:7 2N1=1:6 2N1=1:5 2N1=1:4 2N1=1:3 2N1=1:2 2N1=1:1 2N1=0:1] SEL2[2sel 2=1~Doc: S1, Line No.: 20 2F=<:120 2N1=1:19 2N1=1:18 2N1=1:17 2N1=1:16 2N1=1:15 2N1=1:14 2N1=1:13 2N1=1:12 2N1=1:11 2N1=1:10 2N1=1:9 2N1=1:8 2N1=1:7 2N1=1:6 2N1=1:5 2N1=1:4 2N1=1:3 2N1=1:2 2N1=1:1 2N-1=0:20 2N1=0:1] OK[] result=LookupOK after[] sel{1~Doc: S1, Line No.: 1} get{1/S1/1} sellog[] saved=1/0/0');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('ModalHandlerKAPP3E')]
+    procedure R4_KAPP3E_PACT2_OK_1()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('cell', RunKAPP3E(1, 'PACT2,OK'));
+        Observer.Expect('cell', 'open[F=><:11 R1 N1=0:1 N-1=0:1 2F=><:11 2R1 2N1=0:1 2N-1=0:1] PACT2[2R1 2pAct 2R1 2R1 2F=>:11 2R1 2N1=0:1 2N-1=0:1] OK[] result=LookupOK after[] sel{1~Doc: S1, Line No.: 1} get{1/S1/1} sellog[] saved=1/0/0');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('ModalHandlerKAPP3E')]
+    procedure R4_KAPP3E_FIRST2_SEL2_OK_1()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('cell', RunKAPP3E(1, 'FIRST2,SEL2,OK'));
+        Observer.Expect('cell', 'open[F=><:11 R1 N1=0:1 N-1=0:1 2F=><:11 2R1 2N1=0:1 2N-1=0:1] FIRST2=1[] SEL2[2R1 2sel 2=1~Doc: S1, Line No.: 1 2R1 2R1 2F=>:11 2R1 2N1=0:1 2N-1=0:1] OK[] result=LookupOK after[] sel{1~Doc: S1, Line No.: 1} get{1/S1/1} sellog[] saved=1/0/0');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('ModalHandlerKAPP3E')]
+    procedure R4_KAPP3E_PSET2_OK_1()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('cell', RunKAPP3E(1, 'PSET2,OK'));
+        Observer.Expect('cell', 'open[F=><:11 R1 N1=0:1 N-1=0:1 2F=><:11 2R1 2N1=0:1 2N-1=0:1] PSET2[] OK[F=:11 R1] result=LookupOK after[] sel{1~Doc: S1, Line No.: 1} get{1/S1/1} sellog[] saved=1/0/1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('ModalHandlerKDPP3E')]
+    procedure R4_KDPP3E_SEL2_OK_1()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('cell', RunKDPP3E(1, 'SEL2,OK'));
+        Observer.Expect('cell', 'open[F=><:11 R1 N1=0:1 N-1=0:1 2F=><:11 2R1 2N1=0:1 2N-1=0:1] SEL2[2R1 2sel 2=1~Doc: S1, Line No.: 1 2R1 2R1 2F=<:11 2R1 2N1=0:1 2N-1=0:1] OK[] result=LookupOK after[] sel{1~Doc: S1, Line No.: 1} get{1/S1/1} sellog[] saved=1/0/0');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('ModalHandlerKDPP3E')]
+    procedure R4_KDPP3E_NEXT2_SEL2_OK_1()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('cell', RunKDPP3E(1, 'NEXT2,SEL2,OK'));
+        Observer.Expect('cell', 'open[F=><:11 R1 N1=0:1 N-1=0:1 2F=><:11 2R1 2N1=0:1 2N-1=0:1] NEXT2=1[] SEL2[2R0 2sel 2=0~Doc: '''', Line No.: 0 2R1 2F=<:11 2R1 2N1=0:1 2N-1=0:1] OK[] result=LookupOK after[] sel{1~Doc: S1, Line No.: 1} get{1/S1/1} sellog[] saved=1/0/0');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('ModalHandlerKDPP3E')]
+    procedure R4_KDPP3E_SLNK_OK_1()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('cell', RunKDPP3E(1, 'SLNK,OK'));
+        Observer.Expect('cell', 'open[F=><:11 R1 N1=0:1 N-1=0:1 2F=><:11 2R1 2N1=0:1 2N-1=0:1] SLNK[F=><:151 R51 N1=1:52 R52 N1=1:100 R100 N1=0:100 R51 N-1=0:51 2F=><:151 2R51 2N1=0:51 2N-1=-1:52 2R52 2N-1=-1:100 2R100 2N-1=0:100] OK[2R51] result=LookupOK after[] sel{1~Doc: S1, Line No.: 51} get{2/S1/51} sellog[] saved=2/0/0');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('ModalHandlerKAPP3E')]
+    procedure R4_KAPP3E_SEL2_OK_2()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('cell', RunKAPP3E(2, 'SEL2,OK'));
+        Observer.Expect('cell', 'open[F=><:11 R1 N1=1:2 R2 N1=0:2 R1 N-1=0:1 2F=><:11 2R1 2N1=1:2 2R2 2N1=0:2 2R1 2N-1=0:1] SEL2[2R1 2sel 2=1~Doc: S1, Line No.: 1 2R1 2R1 2F=>:11 2R1 2N1=1:2 2R2 2N1=0:2 2R1 2N-1=0:1] OK[] result=LookupOK after[] sel{1~Doc: S1, Line No.: 1} get{1/S1/1} sellog[] saved=1/0/0');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('ModalHandlerKAPP3E')]
+    procedure R4_KAPP3E_NEXT2_SEL2_OK_2()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('cell', RunKAPP3E(2, 'NEXT2,SEL2,OK'));
+        Observer.Expect('cell', 'open[F=><:11 R1 N1=1:2 R2 N1=0:2 R1 N-1=0:1 2F=><:11 2R1 2N1=1:2 2R2 2N1=0:2 2R1 2N-1=0:1] NEXT2=1[] SEL2[2R2 2R2 2sel 2=1~Doc: S1, Line No.: 2 2R2 2R2 2F=>:12 2R2 2N1=0:2 2N-1=-1:1 2R1 2N-1=0:1] OK[2R2] result=LookupOK after[] sel{1~Doc: S1, Line No.: 1} get{1/S1/1} sellog[] saved=1/0/0');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('ModalHandlerKDPP3E')]
+    procedure R4_KDPP3E_SEL2_OK_2()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('cell', RunKDPP3E(2, 'SEL2,OK'));
+        Observer.Expect('cell', 'open[F=><:11 R1 N1=1:2 R2 N1=0:2 R1 N-1=0:1 2F=><:11 2R1 2N1=0:1 2N-1=-1:2 2R2 2N-1=0:2] SEL2[2R1 2R1 2sel 2=1~Doc: S1, Line No.: 1 2R1 2R1 2F=<:11 2R1 2N1=0:1 2N-1=-1:2 2R2 2N-1=0:2] OK[2R1] result=LookupOK after[] sel{1~Doc: S1, Line No.: 1} get{1/S1/1} sellog[] saved=1/0/0');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('ModalHandlerKDPP3E')]
+    procedure R4_KDPP3E_NEXT2_SEL2_OK_2()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('cell', RunKDPP3E(2, 'NEXT2,SEL2,OK'));
+        Observer.Expect('cell', 'open[F=><:11 R1 N1=1:2 R2 N1=0:2 R1 N-1=0:1 2F=><:11 2R1 2N1=0:1 2N-1=-1:2 2R2 2N-1=0:2] NEXT2=1[] SEL2[2R0 2sel 2=0~Doc: '''', Line No.: 0 2R1 2F=<:11 2R1 2N1=0:1 2N-1=-1:2 2R2 2N-1=0:2] OK[] result=LookupOK after[] sel{1~Doc: S1, Line No.: 1} get{1/S1/1} sellog[] saved=1/0/0');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('ModalHandlerKDPP2E')]
+    procedure R4_KDPP2E_PACT2_OK_2()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('cell', RunKDPP2E(2, 'PACT2,OK'));
+        Observer.Expect('cell', 'open[F=><:11 N1=1:2 N1=0:2 N-1=0:1 2F=><:11 2N1=0:1 2N-1=-1:2 2N-1=0:2] PACT2[2pAct 2F=<:11 2N1=0:1 2N-1=-1:2 2N-1=0:2] OK[] result=LookupOK after[] sel{1~Doc: S1, Line No.: 1} get{1/S1/1} sellog[] saved=1/0/0');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('ModalHandlerKDPP1E')]
+    procedure R4_KDPP1E_PACT2_OK_2()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('cell', RunKDPP1E(2, 'PACT2,OK'));
+        Observer.Expect('cell', 'open[R1 R2 R1 2R2 2R1 2R2] PACT2[2R2 2pAct 2R2 2R2 2R2 2R1 2R2] OK[] result=LookupOK after[] sel{1~Doc: S1, Line No.: 1} get{1/S1/1} sellog[] saved=1/0/0');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('ModalHandlerKAPP3E')]
+    procedure R4_KAPP3E_PACT2_OK_20()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('cell', RunKAPP3E(20, 'PACT2,OK'));
+        Observer.Expect('cell', 'open[F=><:11 R1 N1=1:2 R2 N1=1:3 R3 N1=1:4 R4 N1=1:5 R5 N1=1:6 R6 N1=1:7 R7 N1=1:8 R8 N1=1:9 R9 N1=1:10 R10 N1=1:11 R11 N1=1:12 R12 N1=1:13 R13 N1=1:14 R14 N1=1:15 R15 N1=1:16 R16 N1=1:17 R17 N1=1:18 R18 N1=1:19 R19 N1=1:20 R20 R1 N-1=0:1 2F=><:11 2R1 2N1=1:2 2R2 2N1=1:3 2R3 2N1=1:4 2R4 2N1=1:5 2R5 2N1=1:6 2R6 2N1=1:7 2R7 2N1=1:8 2R8 2N1=1:9 2R9 2N1=1:10 2R10 2N1=1:11 2R11 2N1=1:12 2R12 2N1=1:13 2R13 2N1=1:14 2R14 2N1=1:15 2R15 2N1=1:16 2R16 2N1=1:17 2R17 2N1=1:18 2R18 2N1=1:19 2R19 2N1=1:20 2R20 2R1 2N-1=0:1] PACT2[2R1 2pAct 2R1 2R1 2F=>:11 2R1 2N1=1:2 2R2 2N1=1:3 2R3 2N1=1:4 2R4 2N1=1:5 2R5 2N1=1:6 2R6 2N1=1:7 2R7 2N1=1:8 2R8 2N1=1:9 2R9 2N1=1:10 2R10 2N1=1:11 2R11 2N1=1:12 2R12 2N1=1:13 2R13 2N1=1:14 2R14 2N1=1:15 2R15 2N1=1:16 2R16 2N1=1:17 2R17 2N1=1:18 2R18 2N1=1:19 2R19 2N1=1:20 2R20 2R1 2N-1=0:1] OK[] result=LookupOK after[] sel{1~Doc: S1, Line No.: 1} get{1/S1/1} sellog[] saved=1/0/0');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('ModalHandlerKAPP3E')]
+    procedure R4_KAPP3E_SEL2_OK_20()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('cell', RunKAPP3E(20, 'SEL2,OK'));
+        Observer.Expect('cell', 'open[F=><:11 R1 N1=1:2 R2 N1=1:3 R3 N1=1:4 R4 N1=1:5 R5 N1=1:6 R6 N1=1:7 R7 N1=1:8 R8 N1=1:9 R9 N1=1:10 R10 N1=1:11 R11 N1=1:12 R12 N1=1:13 R13 N1=1:14 R14 N1=1:15 R15 N1=1:16 R16 N1=1:17 R17 N1=1:18 R18 N1=1:19 R19 N1=1:20 R20 R1 N-1=0:1 2F=><:11 2R1 2N1=1:2 2R2 2N1=1:3 2R3 2N1=1:4 2R4 2N1=1:5 2R5 2N1=1:6 2R6 2N1=1:7 2R7 2N1=1:8 2R8 2N1=1:9 2R9 2N1=1:10 2R10 2N1=1:11 2R11 2N1=1:12 2R12 2N1=1:13 2R13 2N1=1:14 2R14 2N1=1:15 2R15 2N1=1:16 2R16 2N1=1:17 2R17 2N1=1:18 2R18 2N1=1:19 2R19 2N1=1:20 2R20 2R1 2N-1=0:1] SEL2[2R1 2sel 2=1~Doc: S1, Line No.: 1 2R1 2R1 2F=>:11 2R1 2N1=1:2 2R2 2N1=1:3 2R3 2N1=1:4 2R4 2N1=1:5 2R5 2N1=1:6 2R6 2N1=1:7 2R7 2N1=1:8 2R8 2N1=1:9 2R9 2N1=1:10 2R10 2N1=1:11 2R11 2N1=1:12 2R12 2N1=1:13 2R13 2N1=1:14 2R14 2N1=1:15 2R15 2N1=1:16 2R16 2N1=1:17 2R17 2N1=1:18 2R18 2N1=1:19 2R19 2N1=1:20 2R20 2R1 2N-1=0:1] OK[] result=LookupOK after[] sel{1~Doc: S1, Line No.: 1} get{1/S1/1} sellog[] saved=1/0/0');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('ModalHandlerKAPP3E')]
+    procedure R4_KAPP3E_FIRST2_SEL2_OK_20()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('cell', RunKAPP3E(20, 'FIRST2,SEL2,OK'));
+        Observer.Expect('cell', 'open[F=><:11 R1 N1=1:2 R2 N1=1:3 R3 N1=1:4 R4 N1=1:5 R5 N1=1:6 R6 N1=1:7 R7 N1=1:8 R8 N1=1:9 R9 N1=1:10 R10 N1=1:11 R11 N1=1:12 R12 N1=1:13 R13 N1=1:14 R14 N1=1:15 R15 N1=1:16 R16 N1=1:17 R17 N1=1:18 R18 N1=1:19 R19 N1=1:20 R20 R1 N-1=0:1 2F=><:11 2R1 2N1=1:2 2R2 2N1=1:3 2R3 2N1=1:4 2R4 2N1=1:5 2R5 2N1=1:6 2R6 2N1=1:7 2R7 2N1=1:8 2R8 2N1=1:9 2R9 2N1=1:10 2R10 2N1=1:11 2R11 2N1=1:12 2R12 2N1=1:13 2R13 2N1=1:14 2R14 2N1=1:15 2R15 2N1=1:16 2R16 2N1=1:17 2R17 2N1=1:18 2R18 2N1=1:19 2R19 2N1=1:20 2R20 2R1 2N-1=0:1] FIRST2=1[] SEL2[2R1 2sel 2=1~Doc: S1, Line No.: 1 2R1 2R1 2F=>:11 2R1 2N1=1:2 2R2 2N1=1:3 2R3 2N1=1:4 2R4 2N1=1:5 2R5 2N1=1:6 2R6 2N1=1:7 2R7 2N1=1:8 2R8 2N1=1:9 2R9 2N1=1:10 2R10 2N1=1:11 2R11 2N1=1:12 2R12 2N1=1:13 2R13 2N1=1:14 2R14 2N1=1:15 2R15 2N1=1:16 2R16 2N1=1:17 2R17 2N1=1:18 2R18 2N1=1:19 2R19 2N1=1:20 2R20 2R1 2N-1=0:1] OK[] result=LookupOK after[] sel{1~Doc: S1, Line No.: 1} get{1/S1/1} sellog[] saved=1/0/0');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('ModalHandlerKAPP3E')]
+    procedure R4_KAPP3E_PREV2_SEL2_OK_20()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('cell', RunKAPP3E(20, 'PREV2,SEL2,OK'));
+        Observer.Expect('cell', 'open[F=><:11 R1 N1=1:2 R2 N1=1:3 R3 N1=1:4 R4 N1=1:5 R5 N1=1:6 R6 N1=1:7 R7 N1=1:8 R8 N1=1:9 R9 N1=1:10 R10 N1=1:11 R11 N1=1:12 R12 N1=1:13 R13 N1=1:14 R14 N1=1:15 R15 N1=1:16 R16 N1=1:17 R17 N1=1:18 R18 N1=1:19 R19 N1=1:20 R20 R1 N-1=0:1 2F=><:11 2R1 2N1=1:2 2R2 2N1=1:3 2R3 2N1=1:4 2R4 2N1=1:5 2R5 2N1=1:6 2R6 2N1=1:7 2R7 2N1=1:8 2R8 2N1=1:9 2R9 2N1=1:10 2R10 2N1=1:11 2R11 2N1=1:12 2R12 2N1=1:13 2R13 2N1=1:14 2R14 2N1=1:15 2R15 2N1=1:16 2R16 2N1=1:17 2R17 2N1=1:18 2R18 2N1=1:19 2R19 2N1=1:20 2R20 2R1 2N-1=0:1] PREV2=0[] SEL2[2R1 2sel 2=1~Doc: S1, Line No.: 1 2R1 2R1 2F=>:11 2R1 2N1=1:2 2R2 2N1=1:3 2R3 2N1=1:4 2R4 2N1=1:5 2R5 2N1=1:6 2R6 2N1=1:7 2R7 2N1=1:8 2R8 2N1=1:9 2R9 2N1=1:10 2R10 2N1=1:11 2R11 2N1=1:12 2R12 2N1=1:13 2R13 2N1=1:14 2R14 2N1=1:15 2R15 2N1=1:16 2R16 2N1=1:17 2R17 2N1=1:18 2R18 2N1=1:19 2R19 2N1=1:20 2R20 2R1 2N-1=0:1] OK[] result=LookupOK after[] sel{1~Doc: S1, Line No.: 1} get{1/S1/1} sellog[] saved=1/0/0');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('ModalHandlerKDPP3E')]
+    procedure R4_KDPP3E_SEL2_OK_20()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('cell', RunKDPP3E(20, 'SEL2,OK'));
+        Observer.Expect('cell', 'open[F=><:11 R1 N1=1:2 R2 N1=1:3 R3 N1=1:4 R4 N1=1:5 R5 N1=1:6 R6 N1=1:7 R7 N1=1:8 R8 N1=1:9 R9 N1=1:10 R10 N1=1:11 R11 N1=1:12 R12 N1=1:13 R13 N1=1:14 R14 N1=1:15 R15 N1=1:16 R16 N1=1:17 R17 N1=1:18 R18 N1=1:19 R19 N1=1:20 R20 R1 N-1=0:1 2F=><:11 2R1 2N1=0:1 2N-1=-1:2 2R2 2N-1=-1:3 2R3 2N-1=-1:4 2R4 2N-1=-1:5 2R5 2N-1=-1:6 2R6 2N-1=-1:7 2R7 2N-1=-1:8 2R8 2N-1=-1:9 2R9 2N-1=-1:10 2R10 2N-1=-1:11 2R11 2N-1=-1:12 2R12 2N-1=-1:13 2R13 2N-1=-1:14 2R14 2N-1=-1:15 2R15 2N-1=-1:16 2R16 2N-1=-1:17 2R17 2N-1=-1:18 2R18 2N-1=-1:19 2R19 2N-1=-1:20 2R20 2N-1=0:20] SEL2[2R1 2R1 2sel 2=1~Doc: S1, Line No.: 1 2R1 2R1 2F=<:11 2R1 2N1=0:1 2N-1=-1:2 2R2 2N-1=-1:3 2R3 2N-1=-1:4 2R4 2N-1=-1:5 2R5 2N-1=-1:6 2R6 2N-1=-1:7 2R7 2N-1=-1:8 2R8 2N-1=-1:9 2R9 2N-1=-1:10 2R10 2N-1=-1:11 2R11 2N-1=-1:12 2R12 2N-1=-1:13 2R13 2N-1=-1:14 2R14 2N-1=-1:15 2R15 2N-1=-1:16 2R16 2N-1=-1:17 2R17 2N-1=-1:18 2R18 2N-1=-1:19 2R19 2N-1=-1:20 2R20 2N-1=0:20] OK[2R1] result=LookupOK after[] sel{1~Doc: S1, Line No.: 1} get{1/S1/1} sellog[] saved=1/0/0');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('ModalHandlerKDPP3E')]
+    procedure R4_KDPP3E_FIRST2_SEL2_OK_20()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('cell', RunKDPP3E(20, 'FIRST2,SEL2,OK'));
+        Observer.Expect('cell', 'open[F=><:11 R1 N1=1:2 R2 N1=1:3 R3 N1=1:4 R4 N1=1:5 R5 N1=1:6 R6 N1=1:7 R7 N1=1:8 R8 N1=1:9 R9 N1=1:10 R10 N1=1:11 R11 N1=1:12 R12 N1=1:13 R13 N1=1:14 R14 N1=1:15 R15 N1=1:16 R16 N1=1:17 R17 N1=1:18 R18 N1=1:19 R19 N1=1:20 R20 R1 N-1=0:1 2F=><:11 2R1 2N1=0:1 2N-1=-1:2 2R2 2N-1=-1:3 2R3 2N-1=-1:4 2R4 2N-1=-1:5 2R5 2N-1=-1:6 2R6 2N-1=-1:7 2R7 2N-1=-1:8 2R8 2N-1=-1:9 2R9 2N-1=-1:10 2R10 2N-1=-1:11 2R11 2N-1=-1:12 2R12 2N-1=-1:13 2R13 2N-1=-1:14 2R14 2N-1=-1:15 2R15 2N-1=-1:16 2R16 2N-1=-1:17 2R17 2N-1=-1:18 2R18 2N-1=-1:19 2R19 2N-1=-1:20 2R20 2N-1=0:20] FIRST2=1[] SEL2[2R20 2sel 2=1~Doc: S1, Line No.: 20 2R20 2R20 2F=<:120 2R20 2N1=1:19 2R19 2N1=1:18 2R18 2N1=1:17 2R17 2N1=1:16 2R16 2N1=1:15 2R15 2N1=1:14 2R14 2N1=1:13 2R13 2N1=1:12 2R12 2N1=1:11 2R11 2N1=1:10 2R10 2N1=1:9 2R9 2N1=1:8 2R8 2N1=1:7 2R7 2N1=1:6 2R6 2N1=1:5 2R5 2N1=1:4 2R4 2N1=1:3 2R3 2N1=1:2 2R2 2N1=1:1 2R1 2R20 2N-1=0:20 2R1 2N1=0:1] OK[] result=LookupOK after[] sel{1~Doc: S1, Line No.: 1} get{1/S1/1} sellog[] saved=1/0/0');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('ModalHandlerKDPP3E')]
+    procedure R4_KDPP3E_PSET2_OK_20()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('cell', RunKDPP3E(20, 'PSET2,OK'));
+        Observer.Expect('cell', 'open[F=><:11 R1 N1=1:2 R2 N1=1:3 R3 N1=1:4 R4 N1=1:5 R5 N1=1:6 R6 N1=1:7 R7 N1=1:8 R8 N1=1:9 R9 N1=1:10 R10 N1=1:11 R11 N1=1:12 R12 N1=1:13 R13 N1=1:14 R14 N1=1:15 R15 N1=1:16 R16 N1=1:17 R17 N1=1:18 R18 N1=1:19 R19 N1=1:20 R20 R1 N-1=0:1 2F=><:11 2R1 2N1=0:1 2N-1=-1:2 2R2 2N-1=-1:3 2R3 2N-1=-1:4 2R4 2N-1=-1:5 2R5 2N-1=-1:6 2R6 2N-1=-1:7 2R7 2N-1=-1:8 2R8 2N-1=-1:9 2R9 2N-1=-1:10 2R10 2N-1=-1:11 2R11 2N-1=-1:12 2R12 2N-1=-1:13 2R13 2N-1=-1:14 2R14 2N-1=-1:15 2R15 2N-1=-1:16 2R16 2N-1=-1:17 2R17 2N-1=-1:18 2R18 2N-1=-1:19 2R19 2N-1=-1:20 2R20 2N-1=0:20] PSET2[] OK[2R1 F=:11 R1] result=LookupOK after[] sel{1~Doc: S1, Line No.: 1} get{1/S1/1} sellog[] saved=1/0/1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('ModalHandlerKDPP3E')]
+    procedure R4_KDPP3E_SLNK_OK_20()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('cell', RunKDPP3E(20, 'SLNK,OK'));
+        Observer.Expect('cell', 'open[F=><:11 R1 N1=1:2 R2 N1=1:3 R3 N1=1:4 R4 N1=1:5 R5 N1=1:6 R6 N1=1:7 R7 N1=1:8 R8 N1=1:9 R9 N1=1:10 R10 N1=1:11 R11 N1=1:12 R12 N1=1:13 R13 N1=1:14 R14 N1=1:15 R15 N1=1:16 R16 N1=1:17 R17 N1=1:18 R18 N1=1:19 R19 N1=1:20 R20 R1 N-1=0:1 2F=><:11 2R1 2N1=0:1 2N-1=-1:2 2R2 2N-1=-1:3 2R3 2N-1=-1:4 2R4 2N-1=-1:5 2R5 2N-1=-1:6 2R6 2N-1=-1:7 2R7 2N-1=-1:8 2R8 2N-1=-1:9 2R9 2N-1=-1:10 2R10 2N-1=-1:11 2R11 2N-1=-1:12 2R12 2N-1=-1:13 2R13 2N-1=-1:14 2R14 2N-1=-1:15 2R15 2N-1=-1:16 2R16 2N-1=-1:17 2R17 2N-1=-1:18 2R18 2N-1=-1:19 2R19 2N-1=-1:20 2R20 2N-1=0:20] SLNK[F=><:151 R51 N1=1:52 R52 N1=1:100 R100 N1=0:100 R51 N-1=0:51 2F=><:151 2R51 2N1=0:51 2N-1=-1:52 2R52 2N-1=-1:100 2R100 2N-1=0:100] OK[2R51] result=LookupOK after[] sel{1~Doc: S1, Line No.: 51} get{2/S1/51} sellog[] saved=2/0/0');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('ModalHandlerKDPP3E')]
+    procedure R4_KDPP3E_GTKM_SEL2_OK_20()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('cell', RunKDPP3E(20, 'GTKM,SEL2,OK'));
+        Observer.Expect('cell', 'open[F=><:11 R1 N1=1:2 R2 N1=1:3 R3 N1=1:4 R4 N1=1:5 R5 N1=1:6 R6 N1=1:7 R7 N1=1:8 R8 N1=1:9 R9 N1=1:10 R10 N1=1:11 R11 N1=1:12 R12 N1=1:13 R13 N1=1:14 R14 N1=1:15 R15 N1=1:16 R16 N1=1:17 R17 N1=1:18 R18 N1=1:19 R19 N1=1:20 R20 R1 N-1=0:1 2F=><:11 2R1 2N1=0:1 2N-1=-1:2 2R2 2N-1=-1:3 2R3 2N-1=-1:4 2R4 2N-1=-1:5 2R5 2N-1=-1:6 2R6 2N-1=-1:7 2R7 2N-1=-1:8 2R8 2N-1=-1:9 2R9 2N-1=-1:10 2R10 2N-1=-1:11 2R11 2N-1=-1:12 2R12 2N-1=-1:13 2R13 2N-1=-1:14 2R14 2N-1=-1:15 2R15 2N-1=-1:16 2R16 2N-1=-1:17 2R17 2N-1=-1:18 2R18 2N-1=-1:19 2R19 2N-1=-1:20 2R20 2N-1=0:20] GTKM=1[] SEL2[2R10 2R10 2sel 2=1~Doc: S1, Line No.: 10 2R10 2R10 2F=<:110 2R10 2N1=1:9 2R9 2N1=1:8 2R8 2N1=1:7 2R7 2N1=1:6 2R6 2N1=1:5 2R5 2N1=1:4 2R4 2N1=1:3 2R3 2N1=1:2 2R2 2N1=1:1 2R1 2N1=0:1 2R10 2N-1=-1:11 2R11 2N-1=-1:12 2R12 2N-1=-1:13 2R13 2N-1=-1:14 2R14 2N-1=-1:15 2R15 2N-1=-1:16 2R16 2N-1=-1:17 2R17 2N-1=-1:18 2R18 2N-1=-1:19 2R19 2N-1=-1:20 2R20 2N-1=0:20] OK[2R10] result=LookupOK after[] sel{1~Doc: S1, Line No.: 1} get{1/S1/1} sellog[] saved=1/0/0');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('ModalHandlerKDPP2E')]
+    procedure R4_KDPP2E_FIRST2_SEL2_OK_20()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('cell', RunKDPP2E(20, 'FIRST2,SEL2,OK'));
+        Observer.Expect('cell', 'open[F=><:11 N1=1:2 N1=1:3 N1=1:4 N1=1:5 N1=1:6 N1=1:7 N1=1:8 N1=1:9 N1=1:10 N1=1:11 N1=1:12 N1=1:13 N1=1:14 N1=1:15 N1=1:16 N1=1:17 N1=1:18 N1=1:19 N1=1:20 N-1=0:1 2F=><:11 2N1=0:1 2N-1=-1:2 2N-1=-1:3 2N-1=-1:4 2N-1=-1:5 2N-1=-1:6 2N-1=-1:7 2N-1=-1:8 2N-1=-1:9 2N-1=-1:10 2N-1=-1:11 2N-1=-1:12 2N-1=-1:13 2N-1=-1:14 2N-1=-1:15 2N-1=-1:16 2N-1=-1:17 2N-1=-1:18 2N-1=-1:19 2N-1=-1:20 2N-1=0:20] FIRST2=1[] SEL2[2sel 2=1~Doc: S1, Line No.: 20 2F=<:120 2N1=1:19 2N1=1:18 2N1=1:17 2N1=1:16 2N1=1:15 2N1=1:14 2N1=1:13 2N1=1:12 2N1=1:11 2N1=1:10 2N1=1:9 2N1=1:8 2N1=1:7 2N1=1:6 2N1=1:5 2N1=1:4 2N1=1:3 2N1=1:2 2N1=1:1 2N-1=0:20 2N1=0:1] OK[] result=LookupOK after[] sel{1~Doc: S1, Line No.: 1} get{1/S1/1} sellog[] saved=1/0/0');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('ModalHandlerKDPP2E')]
+    procedure R4_KDPP2E_SEL2_OK_20()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('cell', RunKDPP2E(20, 'SEL2,OK'));
+        Observer.Expect('cell', 'open[F=><:11 N1=1:2 N1=1:3 N1=1:4 N1=1:5 N1=1:6 N1=1:7 N1=1:8 N1=1:9 N1=1:10 N1=1:11 N1=1:12 N1=1:13 N1=1:14 N1=1:15 N1=1:16 N1=1:17 N1=1:18 N1=1:19 N1=1:20 N-1=0:1 2F=><:11 2N1=0:1 2N-1=-1:2 2N-1=-1:3 2N-1=-1:4 2N-1=-1:5 2N-1=-1:6 2N-1=-1:7 2N-1=-1:8 2N-1=-1:9 2N-1=-1:10 2N-1=-1:11 2N-1=-1:12 2N-1=-1:13 2N-1=-1:14 2N-1=-1:15 2N-1=-1:16 2N-1=-1:17 2N-1=-1:18 2N-1=-1:19 2N-1=-1:20 2N-1=0:20] SEL2[2sel 2=1~Doc: S1, Line No.: 1 2F=<:11 2N1=0:1 2N-1=-1:2 2N-1=-1:3 2N-1=-1:4 2N-1=-1:5 2N-1=-1:6 2N-1=-1:7 2N-1=-1:8 2N-1=-1:9 2N-1=-1:10 2N-1=-1:11 2N-1=-1:12 2N-1=-1:13 2N-1=-1:14 2N-1=-1:15 2N-1=-1:16 2N-1=-1:17 2N-1=-1:18 2N-1=-1:19 2N-1=-1:20 2N-1=0:20] OK[] result=LookupOK after[] sel{1~Doc: S1, Line No.: 1} get{1/S1/1} sellog[] saved=1/0/0');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('ModalHandlerKDPP1E')]
+    procedure R4_KDPP1E_LAST2_SEL2_OK_20()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('cell', RunKDPP1E(20, 'LAST2,SEL2,OK'));
+        Observer.Expect('cell', 'open[R1 R2 R3 R4 R5 R6 R7 R8 R9 R10 R11 R12 R13 R14 R15 R16 R17 R18 R19 R20 R1 2R20 2R19 2R18 2R17 2R16 2R15 2R14 2R13 2R12 2R11 2R10 2R9 2R8 2R7 2R6 2R5 2R4 2R3 2R2 2R1 2R20] LAST2=1[] SEL2[2R1 2R1 2sel 2=1~Doc: S1, Line No.: 1 2R1 2R1 2R1 2R2 2R3 2R4 2R5 2R6 2R7 2R8 2R9 2R10 2R11 2R12 2R13 2R14 2R15 2R16 2R17 2R18 2R19 2R20] OK[2R1] result=LookupOK after[] sel{1~Doc: S1, Line No.: 1} get{1/S1/1} sellog[] saved=1/0/0');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('ModalHandlerKDPP1E')]
+    procedure R4_KDPP1E_PACT2_OK_20()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('cell', RunKDPP1E(20, 'PACT2,OK'));
+        Observer.Expect('cell', 'open[R1 R2 R3 R4 R5 R6 R7 R8 R9 R10 R11 R12 R13 R14 R15 R16 R17 R18 R19 R20 R1 2R20 2R19 2R18 2R17 2R16 2R15 2R14 2R13 2R12 2R11 2R10 2R9 2R8 2R7 2R6 2R5 2R4 2R3 2R2 2R1 2R20] PACT2[2R20 2pAct 2R20 2R20 2R20 2R19 2R18 2R17 2R16 2R15 2R14 2R13 2R12 2R11 2R10 2R9 2R8 2R7 2R6 2R5 2R4 2R3 2R2 2R1 2R20] OK[] result=LookupOK after[] sel{1~Doc: S1, Line No.: 1} get{1/S1/1} sellog[] saved=1/0/0');
         Observer.Verify();
     end;
 }
