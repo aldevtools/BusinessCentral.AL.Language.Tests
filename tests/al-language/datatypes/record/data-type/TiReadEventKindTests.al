@@ -12,7 +12,7 @@
 //   BC 27.5 and No on BC 28.5 and 29.0.
 // BC versions: 27 - 29
 
-codeunit 74755 "LT TI Kind Read Events"
+codeunit 74798 "LT TI Kind Read Events"
 {
     Subtype = Test;
     TestPermissions = Disabled;

@@ -423,8 +423,8 @@ table 74747 "LT TI Crm Row"
 }
 
 // local object: the in-memory log of the subscribers and triggers of the table-kind cells
-// singleinstance-shared-on-purpose: written by codeunit 74754 and the triggers, read by the one test codeunit 74755
-codeunit 74753 "LT TI Kind Log"
+// singleinstance-shared-on-purpose: written by codeunit 74797 and the triggers, read by the one test codeunit 74798
+codeunit 74794 "LT TI Kind Log"
 {
     SingleInstance = true;
 
@@ -453,7 +453,7 @@ codeunit 74753 "LT TI Kind Log"
 }
 
 // local object: subscribers to all ten table events of each table kind
-codeunit 74754 "LT TI Kind Event Subs"
+codeunit 74797 "LT TI Kind Event Subs"
 {
     [EventSubscriber(ObjectType::Table, Database::"LT TI Trig Row", 'OnBeforeInsertEvent', '', false, false)]
     local procedure TrigBeforeInsert()
