@@ -557,7 +557,7 @@ codeunit 85352 "TBL AWF Tests"
         ApiWebService: Record "Api Web Service";
     begin
         Initialize();
-        ApiWebService.SetRange("Object ID", 85338, 85352);
+        ApiWebService.SetFilter("Object Name", 'TBL AWF Plain|TBL AWF No Insert|TBL AWF No Modify|TBL AWF No Delete|TBL AWF Not Editable|TBL AWF All False|TBL AWF Query|TBL AWF Ns Page|TBL AWF Ns Query|TBL AWF V1 Page|TBL AWF V1 Query');
         ApiWebService.SetRange(Publisher, 'awfprobe');
         ApiWebService.SetRange("AL Namespace", 'AwfProbe.Names');
         Observer.Observe('same', Ids(ApiWebService));
@@ -583,7 +583,7 @@ codeunit 85352 "TBL AWF Tests"
         ApiWebService: Record "Api Web Service";
     begin
         Initialize();
-        ApiWebService.SetRange("Object ID", 85338, 85352);
+        ApiWebService.SetFilter("Object Name", 'TBL AWF Plain|TBL AWF No Insert|TBL AWF No Modify|TBL AWF No Delete|TBL AWF Not Editable|TBL AWF All False|TBL AWF Query|TBL AWF Ns Page|TBL AWF Ns Query|TBL AWF V1 Page|TBL AWF V1 Query');
         ApiWebService.SetRange(Publisher, 'awfprobe');
         ApiWebService.SetRange("Insert Allowed", false);
         Observer.Observe('insert false', Ids(ApiWebService));
