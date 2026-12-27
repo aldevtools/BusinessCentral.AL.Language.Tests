@@ -5,7 +5,9 @@
 // local object: the lookup list's OnOpenPage and tree properties, and the host's shape, are what the cells vary
 // Area: Lookup() on a page variable control with its own TableRelation (al-runner issue 12008): the shapes
 //   LookupRelationVariable.al does not reach.
-// Observe round: every cell ends in Finish().
+// The values are those BC 27.5, 28.5 and 29.0 produced alike.
+// Not measured: a blank variable on a list whose OnOpenPage filters, a tree with TreeInitialState = ExpandAll, a Text
+//   variable that holds a value.
 // BC versions: 27, 28, 29
 
 table 67716 "VLS Shade"
@@ -571,10 +573,10 @@ codeunit 67254 "VLS Lookup Shapes"
         Host.DeleteAll();
     end;
 
-    // CLAIM: Which row the lookup list opens on when its OnOpenPage filters and the held value is a shown row.
+    // CLAIM: The lookup list whose OnOpenPage filters rows opens on the row holding the variable value when that row is shown.
     [Test]
     [HandlerFunctions('StayFiltered')]
-    procedure TestField_Lookup_FilteredListHeldShown_OpensOnRow()
+    procedure TestField_Lookup_FilteredListHeldShown_OpensOnHeldRow()
     var
         P: TestPage "VLS Card";
         Outcome: Text;
@@ -585,26 +587,27 @@ codeunit 67254 "VLS Lookup Shapes"
         P.FilterRel.SetValue('RED');
         ClearLastError();
         Commit();
-        if Try_FilteredListHeldShown_OpensOnRow(P) then
+        if Try_FilteredListHeldShown_OpensOnHeldRow(P) then
             Outcome := 'ok'
         else
             Outcome := GetLastErrorText();
         Value := P.FilterRel.Value();
         P.Close();
-        Observer.Observe('TestField_Lookup_FilteredListHeldShown_OpensOnRow', 'outcome=' + Outcome + ' value=' + Value + ' ' + Seen);
-        Observer.Finish();
+        Observer.Observe('TestField_Lookup_FilteredListHeldShown_OpensOnHeldRow', 'outcome=' + Outcome + ' value=' + Value + ' ' + Seen);
+        Observer.Expect('TestField_Lookup_FilteredListHeldShown_OpensOnHeldRow', 'outcome=ok value=RED at=RED');
+        Observer.Verify();
     end;
 
     [TryFunction]
-    local procedure Try_FilteredListHeldShown_OpensOnRow(var P: TestPage "VLS Card")
+    local procedure Try_FilteredListHeldShown_OpensOnHeldRow(var P: TestPage "VLS Card")
     begin
         P.FilterRel.Lookup();
     end;
 
-    // CLAIM: Which row the lookup list opens on when its OnOpenPage filters out the held value, with shown rows on both sides.
+    // CLAIM: The lookup list whose OnOpenPage filters out the held value opens on its first shown row.
     [Test]
     [HandlerFunctions('StayFiltered')]
-    procedure TestField_Lookup_FilteredListHeldHidden_OpensOnRow()
+    procedure TestField_Lookup_FilteredListHeldHidden_OpensOnFirstShownRow()
     var
         P: TestPage "VLS Card";
         Outcome: Text;
@@ -615,26 +618,27 @@ codeunit 67254 "VLS Lookup Shapes"
         P.FilterRel.SetValue('GREEN');
         ClearLastError();
         Commit();
-        if Try_FilteredListHeldHidden_OpensOnRow(P) then
+        if Try_FilteredListHeldHidden_OpensOnFirstShownRow(P) then
             Outcome := 'ok'
         else
             Outcome := GetLastErrorText();
         Value := P.FilterRel.Value();
         P.Close();
-        Observer.Observe('TestField_Lookup_FilteredListHeldHidden_OpensOnRow', 'outcome=' + Outcome + ' value=' + Value + ' ' + Seen);
-        Observer.Finish();
+        Observer.Observe('TestField_Lookup_FilteredListHeldHidden_OpensOnFirstShownRow', 'outcome=' + Outcome + ' value=' + Value + ' ' + Seen);
+        Observer.Expect('TestField_Lookup_FilteredListHeldHidden_OpensOnFirstShownRow', 'outcome=ok value=AQUA at=AQUA');
+        Observer.Verify();
     end;
 
     [TryFunction]
-    local procedure Try_FilteredListHeldHidden_OpensOnRow(var P: TestPage "VLS Card")
+    local procedure Try_FilteredListHeldHidden_OpensOnFirstShownRow(var P: TestPage "VLS Card")
     begin
         P.FilterRel.Lookup();
     end;
 
-    // CLAIM: Which row the lookup list opens on when its OnOpenPage filters out the held value, which sorts after every shown row.
+    // CLAIM: The lookup list whose OnOpenPage filters out a held value sorting after every shown row opens on its first shown row.
     [Test]
     [HandlerFunctions('StayFiltered')]
-    procedure TestField_Lookup_FilteredListHeldAfterLast_OpensOnRow()
+    procedure TestField_Lookup_FilteredListHeldAfterLast_OpensOnFirstShownRow()
     var
         P: TestPage "VLS Card";
         Outcome: Text;
@@ -646,26 +650,27 @@ codeunit 67254 "VLS Lookup Shapes"
         P.FilterRel.SetValue('TAN');
         ClearLastError();
         Commit();
-        if Try_FilteredListHeldAfterLast_OpensOnRow(P) then
+        if Try_FilteredListHeldAfterLast_OpensOnFirstShownRow(P) then
             Outcome := 'ok'
         else
             Outcome := GetLastErrorText();
         Value := P.FilterRel.Value();
         P.Close();
-        Observer.Observe('TestField_Lookup_FilteredListHeldAfterLast_OpensOnRow', 'outcome=' + Outcome + ' value=' + Value + ' ' + Seen);
-        Observer.Finish();
+        Observer.Observe('TestField_Lookup_FilteredListHeldAfterLast_OpensOnFirstShownRow', 'outcome=' + Outcome + ' value=' + Value + ' ' + Seen);
+        Observer.Expect('TestField_Lookup_FilteredListHeldAfterLast_OpensOnFirstShownRow', 'outcome=ok value=AQUA at=AQUA');
+        Observer.Verify();
     end;
 
     [TryFunction]
-    local procedure Try_FilteredListHeldAfterLast_OpensOnRow(var P: TestPage "VLS Card")
+    local procedure Try_FilteredListHeldAfterLast_OpensOnFirstShownRow(var P: TestPage "VLS Card")
     begin
         P.FilterRel.Lookup();
     end;
 
-    // CLAIM: Which row the lookup list opens on when its OnOpenPage sets another key and the variable is blank.
+    // CLAIM: The lookup list whose OnOpenPage sets another key opens on the first row by that key for a blank variable.
     [Test]
     [HandlerFunctions('StayKeyed')]
-    procedure TestField_Lookup_KeyedListBlank_OpensOnRow()
+    procedure TestField_Lookup_KeyedListBlank_OpensOnFirstRowByNewKey()
     var
         P: TestPage "VLS Card";
         Outcome: Text;
@@ -675,26 +680,27 @@ codeunit 67254 "VLS Lookup Shapes"
         P.OpenEdit();
         ClearLastError();
         Commit();
-        if Try_KeyedListBlank_OpensOnRow(P) then
+        if Try_KeyedListBlank_OpensOnFirstRowByNewKey(P) then
             Outcome := 'ok'
         else
             Outcome := GetLastErrorText();
         Value := P.KeyRel.Value();
         P.Close();
-        Observer.Observe('TestField_Lookup_KeyedListBlank_OpensOnRow', 'outcome=' + Outcome + ' value=' + Value + ' ' + Seen);
-        Observer.Finish();
+        Observer.Observe('TestField_Lookup_KeyedListBlank_OpensOnFirstRowByNewKey', 'outcome=' + Outcome + ' value=' + Value + ' ' + Seen);
+        Observer.Expect('TestField_Lookup_KeyedListBlank_OpensOnFirstRowByNewKey', 'outcome=ok value=RED at=RED');
+        Observer.Verify();
     end;
 
     [TryFunction]
-    local procedure Try_KeyedListBlank_OpensOnRow(var P: TestPage "VLS Card")
+    local procedure Try_KeyedListBlank_OpensOnFirstRowByNewKey(var P: TestPage "VLS Card")
     begin
         P.KeyRel.Lookup();
     end;
 
-    // CLAIM: Which row the lookup list opens on when its OnOpenPage sets another key and the variable holds a value.
+    // CLAIM: The lookup list whose OnOpenPage sets another key opens on the row holding the variable value.
     [Test]
     [HandlerFunctions('StayKeyed')]
-    procedure TestField_Lookup_KeyedListHeld_OpensOnRow()
+    procedure TestField_Lookup_KeyedListHeld_OpensOnHeldRow()
     var
         P: TestPage "VLS Card";
         Outcome: Text;
@@ -705,26 +711,27 @@ codeunit 67254 "VLS Lookup Shapes"
         P.KeyRel.SetValue('GREEN');
         ClearLastError();
         Commit();
-        if Try_KeyedListHeld_OpensOnRow(P) then
+        if Try_KeyedListHeld_OpensOnHeldRow(P) then
             Outcome := 'ok'
         else
             Outcome := GetLastErrorText();
         Value := P.KeyRel.Value();
         P.Close();
-        Observer.Observe('TestField_Lookup_KeyedListHeld_OpensOnRow', 'outcome=' + Outcome + ' value=' + Value + ' ' + Seen);
-        Observer.Finish();
+        Observer.Observe('TestField_Lookup_KeyedListHeld_OpensOnHeldRow', 'outcome=' + Outcome + ' value=' + Value + ' ' + Seen);
+        Observer.Expect('TestField_Lookup_KeyedListHeld_OpensOnHeldRow', 'outcome=ok value=GREEN at=GREEN');
+        Observer.Verify();
     end;
 
     [TryFunction]
-    local procedure Try_KeyedListHeld_OpensOnRow(var P: TestPage "VLS Card")
+    local procedure Try_KeyedListHeld_OpensOnHeldRow(var P: TestPage "VLS Card")
     begin
         P.KeyRel.Lookup();
     end;
 
-    // CLAIM: Which row the lookup list opens on when its OnOpenPage finds the last row and the variable is blank.
+    // CLAIM: The lookup list whose OnOpenPage finds the last row opens on that row for a blank variable.
     [Test]
     [HandlerFunctions('StayLasted')]
-    procedure TestField_Lookup_LastedListBlank_OpensOnRow()
+    procedure TestField_Lookup_LastedListBlank_OpensOnLastRow()
     var
         P: TestPage "VLS Card";
         Outcome: Text;
@@ -734,26 +741,27 @@ codeunit 67254 "VLS Lookup Shapes"
         P.OpenEdit();
         ClearLastError();
         Commit();
-        if Try_LastedListBlank_OpensOnRow(P) then
+        if Try_LastedListBlank_OpensOnLastRow(P) then
             Outcome := 'ok'
         else
             Outcome := GetLastErrorText();
         Value := P.LastRel.Value();
         P.Close();
-        Observer.Observe('TestField_Lookup_LastedListBlank_OpensOnRow', 'outcome=' + Outcome + ' value=' + Value + ' ' + Seen);
-        Observer.Finish();
+        Observer.Observe('TestField_Lookup_LastedListBlank_OpensOnLastRow', 'outcome=' + Outcome + ' value=' + Value + ' ' + Seen);
+        Observer.Expect('TestField_Lookup_LastedListBlank_OpensOnLastRow', 'outcome=ok value=TAN at=TAN');
+        Observer.Verify();
     end;
 
     [TryFunction]
-    local procedure Try_LastedListBlank_OpensOnRow(var P: TestPage "VLS Card")
+    local procedure Try_LastedListBlank_OpensOnLastRow(var P: TestPage "VLS Card")
     begin
         P.LastRel.Lookup();
     end;
 
-    // CLAIM: Which row the lookup list opens on when its OnOpenPage finds the last row and the variable holds a value.
+    // CLAIM: The lookup list whose OnOpenPage finds the last row opens on that row although the variable holds another.
     [Test]
     [HandlerFunctions('StayLasted')]
-    procedure TestField_Lookup_LastedListHeld_OpensOnRow()
+    procedure TestField_Lookup_LastedListHeld_OpensOnLastRow()
     var
         P: TestPage "VLS Card";
         Outcome: Text;
@@ -764,18 +772,19 @@ codeunit 67254 "VLS Lookup Shapes"
         P.LastRel.SetValue('GREEN');
         ClearLastError();
         Commit();
-        if Try_LastedListHeld_OpensOnRow(P) then
+        if Try_LastedListHeld_OpensOnLastRow(P) then
             Outcome := 'ok'
         else
             Outcome := GetLastErrorText();
         Value := P.LastRel.Value();
         P.Close();
-        Observer.Observe('TestField_Lookup_LastedListHeld_OpensOnRow', 'outcome=' + Outcome + ' value=' + Value + ' ' + Seen);
-        Observer.Finish();
+        Observer.Observe('TestField_Lookup_LastedListHeld_OpensOnLastRow', 'outcome=' + Outcome + ' value=' + Value + ' ' + Seen);
+        Observer.Expect('TestField_Lookup_LastedListHeld_OpensOnLastRow', 'outcome=ok value=TAN at=TAN');
+        Observer.Verify();
     end;
 
     [TryFunction]
-    local procedure Try_LastedListHeld_OpensOnRow(var P: TestPage "VLS Card")
+    local procedure Try_LastedListHeld_OpensOnLastRow(var P: TestPage "VLS Card")
     begin
         P.LastRel.Lookup();
     end;
@@ -800,7 +809,8 @@ codeunit 67254 "VLS Lookup Shapes"
         Value := P.Plain.Value();
         P.Close();
         Observer.Observe('TestField_Lookup_CardEditableOffInOpen_WritesRow', 'outcome=' + Outcome + ' value=' + Value + ' ' + Seen);
-        Observer.Finish();
+        Observer.Expect('TestField_Lookup_CardEditableOffInOpen_WritesRow', 'outcome=ok value=AQUA at=AQUA');
+        Observer.Verify();
     end;
 
     [TryFunction]
@@ -829,7 +839,8 @@ codeunit 67254 "VLS Lookup Shapes"
         Value := P.Plain.Value();
         P.Close();
         Observer.Observe('TestField_Lookup_DialogEditableOffInOpen_WritesRow', 'outcome=' + Outcome + ' value=' + Value + ' ' + Seen);
-        Observer.Finish();
+        Observer.Expect('TestField_Lookup_DialogEditableOffInOpen_WritesRow', 'outcome=ok value=AQUA at=AQUA');
+        Observer.Verify();
     end;
 
     [TryFunction]
@@ -858,7 +869,8 @@ codeunit 67254 "VLS Lookup Shapes"
         Value := P.Plain.Value();
         P.Close();
         Observer.Observe('TestField_Lookup_SheetEditableOffInOpen_WritesRow', 'outcome=' + Outcome + ' value=' + Value + ' ' + Seen);
-        Observer.Finish();
+        Observer.Expect('TestField_Lookup_SheetEditableOffInOpen_WritesRow', 'outcome=ok value=AQUA at=AQUA');
+        Observer.Verify();
     end;
 
     [TryFunction]
@@ -888,7 +900,8 @@ codeunit 67254 "VLS Lookup Shapes"
         Value := P.Plain.Value();
         P.Close();
         Observer.Observe('TestField_Lookup_SourceCardNoRow_WritesRow', 'outcome=' + Outcome + ' value=' + Value + ' ' + Seen);
-        Observer.Finish();
+        Observer.Expect('TestField_Lookup_SourceCardNoRow_WritesRow', 'outcome=ok value=AQUA at=AQUA');
+        Observer.Verify();
     end;
 
     [TryFunction]
@@ -917,7 +930,8 @@ codeunit 67254 "VLS Lookup Shapes"
         Value := P.Plain.Value();
         P.Close();
         Observer.Observe('TestField_Lookup_CardWithListPart_WritesRow', 'outcome=' + Outcome + ' value=' + Value + ' ' + Seen);
-        Observer.Finish();
+        Observer.Expect('TestField_Lookup_CardWithListPart_WritesRow', 'outcome=ok value=AQUA at=AQUA');
+        Observer.Verify();
     end;
 
     [TryFunction]
@@ -946,7 +960,8 @@ codeunit 67254 "VLS Lookup Shapes"
         Value := P.GroupRel.Value();
         P.Close();
         Observer.Observe('TestField_Lookup_FirstKeyFieldRelation_WritesThatField', 'outcome=' + Outcome + ' value=' + Value + ' ' + Seen);
-        Observer.Finish();
+        Observer.Expect('TestField_Lookup_FirstKeyFieldRelation_WritesThatField', 'outcome=ok value=G2 at=G1');
+        Observer.Verify();
     end;
 
     [TryFunction]
@@ -955,10 +970,10 @@ codeunit 67254 "VLS Lookup Shapes"
         P.GroupRel.Lookup();
     end;
 
-    // CLAIM: The rows First and Next reach on a collapsed tree list.
+    // CLAIM: First and Next on a tree list with TreeInitialState = CollapseAll do not reach child rows.
     [Test]
     [HandlerFunctions('WalkTree')]
-    procedure TestField_Lookup_TreeBlankWalk_ReachesRows()
+    procedure TestField_Lookup_TreeBlankWalk_ReachesTopRowsOnly()
     var
         P: TestPage "VLS Card";
         Outcome: Text;
@@ -968,26 +983,27 @@ codeunit 67254 "VLS Lookup Shapes"
         P.OpenEdit();
         ClearLastError();
         Commit();
-        if Try_TreeBlankWalk_ReachesRows(P) then
+        if Try_TreeBlankWalk_ReachesTopRowsOnly(P) then
             Outcome := 'ok'
         else
             Outcome := GetLastErrorText();
         Value := P.TreeRel.Value();
         P.Close();
-        Observer.Observe('TestField_Lookup_TreeBlankWalk_ReachesRows', 'outcome=' + Outcome + ' value=' + Value + ' ' + Seen);
-        Observer.Finish();
+        Observer.Observe('TestField_Lookup_TreeBlankWalk_ReachesTopRowsOnly', 'outcome=' + Outcome + ' value=' + Value + ' ' + Seen);
+        Observer.Expect('TestField_Lookup_TreeBlankWalk_ReachesTopRowsOnly', 'outcome=ok value=C at=A rows=A,B,C,');
+        Observer.Verify();
     end;
 
     [TryFunction]
-    local procedure Try_TreeBlankWalk_ReachesRows(var P: TestPage "VLS Card")
+    local procedure Try_TreeBlankWalk_ReachesTopRowsOnly(var P: TestPage "VLS Card")
     begin
         P.TreeRel.Lookup();
     end;
 
-    // CLAIM: Which row a collapsed tree list opens on when the variable holds a top row.
+    // CLAIM: A collapsed tree lookup list opens on its first row although the variable holds a later top row.
     [Test]
     [HandlerFunctions('StayTree')]
-    procedure TestField_Lookup_TreeHeldTop_OpensOnRow()
+    procedure TestField_Lookup_TreeHeldTop_OpensOnFirstRow()
     var
         P: TestPage "VLS Card";
         Outcome: Text;
@@ -998,26 +1014,27 @@ codeunit 67254 "VLS Lookup Shapes"
         P.TreeRel.SetValue('B');
         ClearLastError();
         Commit();
-        if Try_TreeHeldTop_OpensOnRow(P) then
+        if Try_TreeHeldTop_OpensOnFirstRow(P) then
             Outcome := 'ok'
         else
             Outcome := GetLastErrorText();
         Value := P.TreeRel.Value();
         P.Close();
-        Observer.Observe('TestField_Lookup_TreeHeldTop_OpensOnRow', 'outcome=' + Outcome + ' value=' + Value + ' ' + Seen);
-        Observer.Finish();
+        Observer.Observe('TestField_Lookup_TreeHeldTop_OpensOnFirstRow', 'outcome=' + Outcome + ' value=' + Value + ' ' + Seen);
+        Observer.Expect('TestField_Lookup_TreeHeldTop_OpensOnFirstRow', 'outcome=ok value=A at=A');
+        Observer.Verify();
     end;
 
     [TryFunction]
-    local procedure Try_TreeHeldTop_OpensOnRow(var P: TestPage "VLS Card")
+    local procedure Try_TreeHeldTop_OpensOnFirstRow(var P: TestPage "VLS Card")
     begin
         P.TreeRel.Lookup();
     end;
 
-    // CLAIM: Which row a collapsed tree list opens on when the variable holds a child row.
+    // CLAIM: A collapsed tree lookup list opens on its first row when the variable holds a child row.
     [Test]
     [HandlerFunctions('StayTree')]
-    procedure TestField_Lookup_TreeHeldChild_OpensOnRow()
+    procedure TestField_Lookup_TreeHeldChild_OpensOnFirstRow()
     var
         P: TestPage "VLS Card";
         Outcome: Text;
@@ -1028,18 +1045,19 @@ codeunit 67254 "VLS Lookup Shapes"
         P.TreeRel.SetValue('B1');
         ClearLastError();
         Commit();
-        if Try_TreeHeldChild_OpensOnRow(P) then
+        if Try_TreeHeldChild_OpensOnFirstRow(P) then
             Outcome := 'ok'
         else
             Outcome := GetLastErrorText();
         Value := P.TreeRel.Value();
         P.Close();
-        Observer.Observe('TestField_Lookup_TreeHeldChild_OpensOnRow', 'outcome=' + Outcome + ' value=' + Value + ' ' + Seen);
-        Observer.Finish();
+        Observer.Observe('TestField_Lookup_TreeHeldChild_OpensOnFirstRow', 'outcome=' + Outcome + ' value=' + Value + ' ' + Seen);
+        Observer.Expect('TestField_Lookup_TreeHeldChild_OpensOnFirstRow', 'outcome=ok value=A at=A');
+        Observer.Verify();
     end;
 
     [TryFunction]
-    local procedure Try_TreeHeldChild_OpensOnRow(var P: TestPage "VLS Card")
+    local procedure Try_TreeHeldChild_OpensOnFirstRow(var P: TestPage "VLS Card")
     begin
         P.TreeRel.Lookup();
     end;
@@ -1064,7 +1082,8 @@ codeunit 67254 "VLS Lookup Shapes"
         Value := P.TextRel.Value();
         P.Close();
         Observer.Observe('TestField_Lookup_TextOnSourceCard_WritesRow', 'outcome=' + Outcome + ' value=' + Value + ' ' + Seen);
-        Observer.Finish();
+        Observer.Expect('TestField_Lookup_TextOnSourceCard_WritesRow', 'outcome=ok value=AQUA at=AQUA');
+        Observer.Verify();
     end;
 
     [TryFunction]
@@ -1093,7 +1112,8 @@ codeunit 67254 "VLS Lookup Shapes"
         Value := P.TextRel.Value();
         P.Close();
         Observer.Observe('TestField_Lookup_TextOnWorksheet_WritesRow', 'outcome=' + Outcome + ' value=' + Value + ' ' + Seen);
-        Observer.Finish();
+        Observer.Expect('TestField_Lookup_TextOnWorksheet_WritesRow', 'outcome=ok value=AQUA at=AQUA');
+        Observer.Verify();
     end;
 
     [TryFunction]
@@ -1111,7 +1131,8 @@ codeunit 67254 "VLS Lookup Shapes"
         Commit();
         Page.Run(Page::"VLS Dialog");
         Observer.Observe('TestField_Lookup_DialogRunByCode_WritesRow', Handled + ' ' + Seen);
-        Observer.Finish();
+        Observer.Expect('TestField_Lookup_DialogRunByCode_WritesRow', 'outcome=ok value=AQUA at=AQUA');
+        Observer.Verify();
     end;
 
     [PageHandler]
@@ -1140,7 +1161,8 @@ codeunit 67254 "VLS Lookup Shapes"
         Commit();
         Page.Run(Page::"VLS Sheet");
         Observer.Observe('TestField_Lookup_SheetRunByCode_WritesRow', Handled + ' ' + Seen);
-        Observer.Finish();
+        Observer.Expect('TestField_Lookup_SheetRunByCode_WritesRow', 'outcome=ok value=AQUA at=AQUA');
+        Observer.Verify();
     end;
 
     [PageHandler]
