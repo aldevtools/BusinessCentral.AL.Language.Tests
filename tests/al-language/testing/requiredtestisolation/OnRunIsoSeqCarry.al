@@ -5,7 +5,7 @@
 // Fixtures used: Probe Observer (69160)
 // Probe (al-runner issue 12170): what a LATER codeunit finds of the isolated storage and the number sequences that OnRun of a test
 //   codeunit with RequiredTestIsolation = Disabled left. Per route three codeunits in id order: the setup (its OnRun sets the keys
-//   "PREG" and "PREH" and creates the sequence "OLD", seed 100), the writer (OnRun only, through "LT ODC Probe") and the reader.
+//   "PREG" and "PREH" and creates the sequence "OLD", seed 100), the writer (OnRun only, through "LT ISC Probe") and the reader.
 // Harness (see CarryClock.al in this folder): a codeunit without handlers and with TestPermissions = Disabled runs through the
 //   TestRunnerHub on BC 28 and later (89566-89568); the others run under "Test Runner - Isol. Codeunit" (130450, 89563-89565).
 //   The two routes use their own keys and sequences.
@@ -23,7 +23,7 @@
 // Object ids 89561-89568.
 // BC versions: 27.5, 28.5, 29.0
 
-table 89561 "LT ODC Run"
+table 89561 "LT ISC Run"
 {
     DataClassification = SystemMetadata;
 
@@ -39,7 +39,7 @@ table 89561 "LT ODC Run"
 }
 
 // local object: the writes under test, shared by both routes; P is the route's prefix.
-codeunit 89562 "LT ODC Probe"
+codeunit 89562 "LT ISC Probe"
 {
     procedure Setup(P: Code[10])
     begin
@@ -51,7 +51,7 @@ codeunit 89562 "LT ODC Probe"
 
     procedure Write(P: Code[10])
     var
-        Run: Record "LT ODC Run";
+        Run: Record "LT ISC Run";
         Taken: BigInteger;
         SecondRun: Boolean;
     begin
@@ -113,16 +113,16 @@ codeunit 89562 "LT ODC Probe"
     end;
 }
 
-codeunit 89563 "LT ODC Run Setup"
+codeunit 89563 "LT ISC Run Setup"
 {
     Subtype = Test;
     RequiredTestIsolation = Disabled;
 
     trigger OnRun()
     var
-        Probe: Codeunit "LT ODC Probe";
+        Probe: Codeunit "LT ISC Probe";
     begin
-        Probe.Setup('ODCR-');
+        Probe.Setup('ISCR-');
     end;
 
     [Test]
@@ -131,37 +131,37 @@ codeunit 89563 "LT ODC Run Setup"
     end;
 }
 
-codeunit 89564 "LT ODC Run Writer"
+codeunit 89564 "LT ISC Run Writer"
 {
     Subtype = Test;
     RequiredTestIsolation = Disabled;
 
     trigger OnRun()
     var
-        Probe: Codeunit "LT ODC Probe";
+        Probe: Codeunit "LT ISC Probe";
     begin
-        Probe.Write('ODCR-');
+        Probe.Write('ISCR-');
     end;
 
     [Test]
     procedure IsoSeqCarry_Run_TestWrites()
     begin
-        IsolatedStorage.Set('ODCR-BODY', 'test', DataScope::Module);
+        IsolatedStorage.Set('ISCR-BODY', 'test', DataScope::Module);
     end;
 }
 
-codeunit 89565 "LT ODC Run Reader"
+codeunit 89565 "LT ISC Run Reader"
 {
     Subtype = Test;
 
     [Test]
     procedure IsoSeqCarry_Run_LaterCodeunitReads()
     var
-        Probe: Codeunit "LT ODC Probe";
+        Probe: Codeunit "LT ISC Probe";
         Observer: Codeunit "Probe Observer";
     begin
-        Probe.Read('ODCR-', Observer);
-        Probe.Remove('ODCR-');
+        Probe.Read('ISCR-', Observer);
+        Probe.Remove('ISCR-');
         Observer.Expect('NEW', 'Yes');
         Observer.Expect('PREG', 'No');
         Observer.Expect('PREH', 'Yes');
@@ -175,7 +175,7 @@ codeunit 89565 "LT ODC Run Reader"
 }
 
 #if BC28PLUS // BC 27 legs have no TestRunnerHub
-codeunit 89566 "LT ODC Hub Setup"
+codeunit 89566 "LT ISC Hub Setup"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -183,9 +183,9 @@ codeunit 89566 "LT ODC Hub Setup"
 
     trigger OnRun()
     var
-        Probe: Codeunit "LT ODC Probe";
+        Probe: Codeunit "LT ISC Probe";
     begin
-        Probe.Setup('ODCH-');
+        Probe.Setup('ISCH-');
     end;
 
     [Test]
@@ -194,7 +194,7 @@ codeunit 89566 "LT ODC Hub Setup"
     end;
 }
 
-codeunit 89567 "LT ODC Hub Writer"
+codeunit 89567 "LT ISC Hub Writer"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -202,19 +202,19 @@ codeunit 89567 "LT ODC Hub Writer"
 
     trigger OnRun()
     var
-        Probe: Codeunit "LT ODC Probe";
+        Probe: Codeunit "LT ISC Probe";
     begin
-        Probe.Write('ODCH-');
+        Probe.Write('ISCH-');
     end;
 
     [Test]
     procedure IsoSeqCarry_Hub_TestWrites()
     begin
-        IsolatedStorage.Set('ODCH-BODY', 'test', DataScope::Module);
+        IsolatedStorage.Set('ISCH-BODY', 'test', DataScope::Module);
     end;
 }
 
-codeunit 89568 "LT ODC Hub Reader"
+codeunit 89568 "LT ISC Hub Reader"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -223,11 +223,11 @@ codeunit 89568 "LT ODC Hub Reader"
     [Test]
     procedure IsoSeqCarry_Hub_LaterCodeunitReads()
     var
-        Probe: Codeunit "LT ODC Probe";
+        Probe: Codeunit "LT ISC Probe";
         Observer: Codeunit "Probe Observer";
     begin
-        Probe.Read('ODCH-', Observer);
-        Probe.Remove('ODCH-');
+        Probe.Read('ISCH-', Observer);
+        Probe.Remove('ISCH-');
         Observer.Expect('NEW', 'Yes');
         Observer.Expect('PREG', 'No');
         Observer.Expect('PREH', 'Yes');
