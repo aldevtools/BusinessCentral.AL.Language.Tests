@@ -31,7 +31,7 @@ codeunit 93876 "PGWR Log"
         FindMode: Integer;
         UpdateMode: Integer;
 
-    // Find: 0 no Find, 1 FindFirst, 2 FindLast. Update: 0 no call, 1 CurrPage.Update(false), 2 CurrPage.Update(true).
+    // Find: 0 no Find, 1 FindFirst, 2 FindLast, 3 Get(102). Update: 0 no call, 1 CurrPage.Update(false), 2 CurrPage.Update(true).
     procedure Setup(RowsAtOpen: Integer; NewFind: Integer; NewUpdate: Integer)
     begin
         Entries := '';
@@ -163,6 +163,8 @@ page 93871 "PGWR Row Trigger"
                 if Rec.FindFirst() then;
             2:
                 if Rec.FindLast() then;
+            3:
+                if Rec.Get(102) then;
         end;
         case Log.Update() of
             1:
@@ -259,6 +261,8 @@ page 93872 "PGWR Curr Trigger"
                 if Rec.FindFirst() then;
             2:
                 if Rec.FindLast() then;
+            3:
+                if Rec.Get(102) then;
         end;
         case Log.Update() of
             1:
@@ -360,6 +364,8 @@ page 93873 "PGWR Both Triggers"
                 if Rec.FindFirst() then;
             2:
                 if Rec.FindLast() then;
+            3:
+                if Rec.Get(102) then;
         end;
         case Log.Update() of
             1:
@@ -451,6 +457,8 @@ page 93874 "PGWR No Triggers"
                 if Rec.FindFirst() then;
             2:
                 if Rec.FindLast() then;
+            3:
+                if Rec.Get(102) then;
         end;
         case Log.Update() of
             1:
@@ -540,6 +548,8 @@ page 93875 "PGWR No Open Trigger"
                 if Rec.FindFirst() then;
             2:
                 if Rec.FindLast() then;
+            3:
+                if Rec.Get(102) then;
         end;
         case Log.Update() of
             1:

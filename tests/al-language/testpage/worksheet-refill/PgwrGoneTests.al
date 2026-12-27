@@ -1391,6 +1391,212 @@ codeunit 93882 "PGWR Gone AGR Tests"
         Ws.Close();
         Observer.Finish();
     end;
+
+    [Test]
+    procedure G_Act_Edit_AGR_H2_S1_All3_Get102_UpdF()
+    var
+        Ws: TestPage "PGWR Row Trigger";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Log.Setup(2, 3, 1);
+        Log.AddKey(101);
+        Log.AddKey(102);
+        Log.AddKey(103);
+        ClearLastError();
+        if not TryOpen(Ws, 1) then begin
+            Observer.ObserveError('open');
+            Observer.Finish();
+            exit;
+        end;
+        Observer.Observe('open log', Log.Take());
+        if not TryFill(Ws) then
+            Observer.ObserveError('drive');
+        Observer.Observe('drive log', Log.Take());
+        Observer.Observe('shown', Shown(Ws));
+        Observer.Observe('next', Step(Ws, 0));
+        Observer.Observe('next log', Log.Take());
+        Observer.Observe('rows', Walk(Ws));
+        Observer.Observe('walk log', Log.Take());
+        Ws.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure G_Act_Edit_AGR_H2_S2_All3_Get102_UpdF()
+    var
+        Ws: TestPage "PGWR Row Trigger";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Log.Setup(2, 3, 1);
+        Log.AddKey(101);
+        Log.AddKey(102);
+        Log.AddKey(103);
+        ClearLastError();
+        if not TryOpen(Ws, 1) then begin
+            Observer.ObserveError('open');
+            Observer.Finish();
+            exit;
+        end;
+        Ws.Next();
+        Observer.Observe('open log', Log.Take());
+        if not TryFill(Ws) then
+            Observer.ObserveError('drive');
+        Observer.Observe('drive log', Log.Take());
+        Observer.Observe('shown', Shown(Ws));
+        Observer.Observe('next', Step(Ws, 0));
+        Observer.Observe('next log', Log.Take());
+        Observer.Observe('rows', Walk(Ws));
+        Observer.Observe('walk log', Log.Take());
+        Ws.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure G_Act_Edit_AGR_H2_S1_All45_Get102_UpdF()
+    var
+        Ws: TestPage "PGWR Row Trigger";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Log.Setup(2, 3, 1);
+        AddKeys(101, 45);
+        ClearLastError();
+        if not TryOpen(Ws, 1) then begin
+            Observer.ObserveError('open');
+            Observer.Finish();
+            exit;
+        end;
+        Observer.Observe('open log', Log.Take());
+        if not TryFill(Ws) then
+            Observer.ObserveError('drive');
+        Observer.Observe('drive log', Log.Take());
+        Observer.Observe('shown', Shown(Ws));
+        Observer.Observe('next', Step(Ws, 0));
+        Observer.Observe('next log', Log.Take());
+        Observer.Observe('rows', Walk(Ws));
+        Observer.Observe('walk log', Log.Take());
+        Ws.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure G_Act_Edit_AGR_H3_S2_ShownGone_First_NoUpd()
+    var
+        Ws: TestPage "PGWR Row Trigger";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Log.Setup(3, 1, 0);
+        Log.AddKey(10);
+        Log.AddKey(30);
+        Log.AddKey(101);
+        Log.AddKey(102);
+        ClearLastError();
+        if not TryOpen(Ws, 1) then begin
+            Observer.ObserveError('open');
+            Observer.Finish();
+            exit;
+        end;
+        Ws.Next();
+        Observer.Observe('open log', Log.Take());
+        if not TryFill(Ws) then
+            Observer.ObserveError('drive');
+        Observer.Observe('drive log', Log.Take());
+        Observer.Observe('shown', Shown(Ws));
+        Observer.Observe('next', Step(Ws, 0));
+        Observer.Observe('next log', Log.Take());
+        Observer.Observe('rows', Walk(Ws));
+        Observer.Observe('walk log', Log.Take());
+        Ws.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure G_Fld_Edit_AGR_H2_S2_All2_First_NoUpd()
+    var
+        Ws: TestPage "PGWR Row Trigger";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Log.Setup(2, 1, 0);
+        Log.AddKey(101);
+        Log.AddKey(102);
+        ClearLastError();
+        if not TryOpen(Ws, 1) then begin
+            Observer.ObserveError('open');
+            Observer.Finish();
+            exit;
+        end;
+        Ws.Next();
+        Observer.Observe('open log', Log.Take());
+        if not TrySetZone(Ws) then
+            Observer.ObserveError('drive');
+        Observer.Observe('drive log', Log.Take());
+        Observer.Observe('shown', Shown(Ws));
+        Observer.Observe('next', Step(Ws, 0));
+        Observer.Observe('next log', Log.Take());
+        Observer.Observe('rows', Walk(Ws));
+        Observer.Observe('walk log', Log.Take());
+        Ws.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure G_Act_Edit_AGR_H3_S2_ShownGone_First_UpdT()
+    var
+        Ws: TestPage "PGWR Row Trigger";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Log.Setup(3, 1, 2);
+        Log.AddKey(10);
+        Log.AddKey(30);
+        Log.AddKey(101);
+        Log.AddKey(102);
+        ClearLastError();
+        if not TryOpen(Ws, 1) then begin
+            Observer.ObserveError('open');
+            Observer.Finish();
+            exit;
+        end;
+        Ws.Next();
+        Observer.Observe('open log', Log.Take());
+        if not TryFill(Ws) then
+            Observer.ObserveError('drive');
+        Observer.Observe('drive log', Log.Take());
+        Observer.Observe('shown', Shown(Ws));
+        Observer.Observe('next', Step(Ws, 0));
+        Observer.Observe('next log', Log.Take());
+        Observer.Observe('rows', Walk(Ws));
+        Observer.Observe('walk log', Log.Take());
+        Ws.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure G_Fld_Edit_AGR_H2_S2_All2_First_UpdT()
+    var
+        Ws: TestPage "PGWR Row Trigger";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Log.Setup(2, 1, 2);
+        Log.AddKey(101);
+        Log.AddKey(102);
+        ClearLastError();
+        if not TryOpen(Ws, 1) then begin
+            Observer.ObserveError('open');
+            Observer.Finish();
+            exit;
+        end;
+        Ws.Next();
+        Observer.Observe('open log', Log.Take());
+        if not TrySetZone(Ws) then
+            Observer.ObserveError('drive');
+        Observer.Observe('drive log', Log.Take());
+        Observer.Observe('shown', Shown(Ws));
+        Observer.Observe('next', Step(Ws, 0));
+        Observer.Observe('next log', Log.Take());
+        Observer.Observe('rows', Walk(Ws));
+        Observer.Observe('walk log', Log.Take());
+        Ws.Close();
+        Observer.Finish();
+    end;
 }
 
 codeunit 93883 "PGWR Gone AGCR Tests"
@@ -3819,6 +4025,328 @@ codeunit 93884 "PGWR Gone BOTH Tests"
         Ws.Close();
         Observer.Finish();
     end;
+
+    [Test]
+    procedure G_Fld_Edit_BOTH_H2_S1_All2_First_UpdF()
+    var
+        Ws: TestPage "PGWR Both Triggers";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Log.Setup(2, 1, 1);
+        Log.AddKey(101);
+        Log.AddKey(102);
+        ClearLastError();
+        if not TryOpen(Ws, 1) then begin
+            Observer.ObserveError('open');
+            Observer.Finish();
+            exit;
+        end;
+        Observer.Observe('open log', Log.Take());
+        if not TrySetZone(Ws) then
+            Observer.ObserveError('drive');
+        Observer.Observe('drive log', Log.Take());
+        Observer.Observe('shown', Shown(Ws));
+        Observer.Observe('next', Step(Ws, 0));
+        Observer.Observe('next log', Log.Take());
+        Observer.Observe('rows', Walk(Ws));
+        Observer.Observe('walk log', Log.Take());
+        Ws.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure G_Fld_Edit_BOTH_H2_S1_All3_First_UpdF()
+    var
+        Ws: TestPage "PGWR Both Triggers";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Log.Setup(2, 1, 1);
+        Log.AddKey(101);
+        Log.AddKey(102);
+        Log.AddKey(103);
+        ClearLastError();
+        if not TryOpen(Ws, 1) then begin
+            Observer.ObserveError('open');
+            Observer.Finish();
+            exit;
+        end;
+        Observer.Observe('open log', Log.Take());
+        if not TrySetZone(Ws) then
+            Observer.ObserveError('drive');
+        Observer.Observe('drive log', Log.Take());
+        Observer.Observe('shown', Shown(Ws));
+        Observer.Observe('next', Step(Ws, 0));
+        Observer.Observe('next log', Log.Take());
+        Observer.Observe('rows', Walk(Ws));
+        Observer.Observe('walk log', Log.Take());
+        Ws.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure G_Fld_Edit_BOTH_H2_S2_All2_First_UpdF()
+    var
+        Ws: TestPage "PGWR Both Triggers";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Log.Setup(2, 1, 1);
+        Log.AddKey(101);
+        Log.AddKey(102);
+        ClearLastError();
+        if not TryOpen(Ws, 1) then begin
+            Observer.ObserveError('open');
+            Observer.Finish();
+            exit;
+        end;
+        Ws.Next();
+        Observer.Observe('open log', Log.Take());
+        if not TrySetZone(Ws) then
+            Observer.ObserveError('drive');
+        Observer.Observe('drive log', Log.Take());
+        Observer.Observe('shown', Shown(Ws));
+        Observer.Observe('next', Step(Ws, 0));
+        Observer.Observe('next log', Log.Take());
+        Observer.Observe('rows', Walk(Ws));
+        Observer.Observe('walk log', Log.Take());
+        Ws.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure G_Fld_Edit_BOTH_H2_S2_All3_First_UpdF()
+    var
+        Ws: TestPage "PGWR Both Triggers";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Log.Setup(2, 1, 1);
+        Log.AddKey(101);
+        Log.AddKey(102);
+        Log.AddKey(103);
+        ClearLastError();
+        if not TryOpen(Ws, 1) then begin
+            Observer.ObserveError('open');
+            Observer.Finish();
+            exit;
+        end;
+        Ws.Next();
+        Observer.Observe('open log', Log.Take());
+        if not TrySetZone(Ws) then
+            Observer.ObserveError('drive');
+        Observer.Observe('drive log', Log.Take());
+        Observer.Observe('shown', Shown(Ws));
+        Observer.Observe('next', Step(Ws, 0));
+        Observer.Observe('next log', Log.Take());
+        Observer.Observe('rows', Walk(Ws));
+        Observer.Observe('walk log', Log.Take());
+        Ws.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure G_Act_Edit_BOTH_H2_S1_All3_Get102_UpdF()
+    var
+        Ws: TestPage "PGWR Both Triggers";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Log.Setup(2, 3, 1);
+        Log.AddKey(101);
+        Log.AddKey(102);
+        Log.AddKey(103);
+        ClearLastError();
+        if not TryOpen(Ws, 1) then begin
+            Observer.ObserveError('open');
+            Observer.Finish();
+            exit;
+        end;
+        Observer.Observe('open log', Log.Take());
+        if not TryFill(Ws) then
+            Observer.ObserveError('drive');
+        Observer.Observe('drive log', Log.Take());
+        Observer.Observe('shown', Shown(Ws));
+        Observer.Observe('next', Step(Ws, 0));
+        Observer.Observe('next log', Log.Take());
+        Observer.Observe('rows', Walk(Ws));
+        Observer.Observe('walk log', Log.Take());
+        Ws.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure G_Act_Edit_BOTH_H2_S2_All3_Get102_UpdF()
+    var
+        Ws: TestPage "PGWR Both Triggers";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Log.Setup(2, 3, 1);
+        Log.AddKey(101);
+        Log.AddKey(102);
+        Log.AddKey(103);
+        ClearLastError();
+        if not TryOpen(Ws, 1) then begin
+            Observer.ObserveError('open');
+            Observer.Finish();
+            exit;
+        end;
+        Ws.Next();
+        Observer.Observe('open log', Log.Take());
+        if not TryFill(Ws) then
+            Observer.ObserveError('drive');
+        Observer.Observe('drive log', Log.Take());
+        Observer.Observe('shown', Shown(Ws));
+        Observer.Observe('next', Step(Ws, 0));
+        Observer.Observe('next log', Log.Take());
+        Observer.Observe('rows', Walk(Ws));
+        Observer.Observe('walk log', Log.Take());
+        Ws.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure G_Act_Edit_BOTH_H2_S1_All45_Get102_UpdF()
+    var
+        Ws: TestPage "PGWR Both Triggers";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Log.Setup(2, 3, 1);
+        AddKeys(101, 45);
+        ClearLastError();
+        if not TryOpen(Ws, 1) then begin
+            Observer.ObserveError('open');
+            Observer.Finish();
+            exit;
+        end;
+        Observer.Observe('open log', Log.Take());
+        if not TryFill(Ws) then
+            Observer.ObserveError('drive');
+        Observer.Observe('drive log', Log.Take());
+        Observer.Observe('shown', Shown(Ws));
+        Observer.Observe('next', Step(Ws, 0));
+        Observer.Observe('next log', Log.Take());
+        Observer.Observe('rows', Walk(Ws));
+        Observer.Observe('walk log', Log.Take());
+        Ws.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure G_Act_Edit_BOTH_H3_S2_ShownGone_First_NoUpd()
+    var
+        Ws: TestPage "PGWR Both Triggers";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Log.Setup(3, 1, 0);
+        Log.AddKey(10);
+        Log.AddKey(30);
+        Log.AddKey(101);
+        Log.AddKey(102);
+        ClearLastError();
+        if not TryOpen(Ws, 1) then begin
+            Observer.ObserveError('open');
+            Observer.Finish();
+            exit;
+        end;
+        Ws.Next();
+        Observer.Observe('open log', Log.Take());
+        if not TryFill(Ws) then
+            Observer.ObserveError('drive');
+        Observer.Observe('drive log', Log.Take());
+        Observer.Observe('shown', Shown(Ws));
+        Observer.Observe('next', Step(Ws, 0));
+        Observer.Observe('next log', Log.Take());
+        Observer.Observe('rows', Walk(Ws));
+        Observer.Observe('walk log', Log.Take());
+        Ws.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure G_Fld_Edit_BOTH_H2_S2_All2_First_NoUpd()
+    var
+        Ws: TestPage "PGWR Both Triggers";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Log.Setup(2, 1, 0);
+        Log.AddKey(101);
+        Log.AddKey(102);
+        ClearLastError();
+        if not TryOpen(Ws, 1) then begin
+            Observer.ObserveError('open');
+            Observer.Finish();
+            exit;
+        end;
+        Ws.Next();
+        Observer.Observe('open log', Log.Take());
+        if not TrySetZone(Ws) then
+            Observer.ObserveError('drive');
+        Observer.Observe('drive log', Log.Take());
+        Observer.Observe('shown', Shown(Ws));
+        Observer.Observe('next', Step(Ws, 0));
+        Observer.Observe('next log', Log.Take());
+        Observer.Observe('rows', Walk(Ws));
+        Observer.Observe('walk log', Log.Take());
+        Ws.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure G_Act_Edit_BOTH_H3_S2_ShownGone_First_UpdT()
+    var
+        Ws: TestPage "PGWR Both Triggers";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Log.Setup(3, 1, 2);
+        Log.AddKey(10);
+        Log.AddKey(30);
+        Log.AddKey(101);
+        Log.AddKey(102);
+        ClearLastError();
+        if not TryOpen(Ws, 1) then begin
+            Observer.ObserveError('open');
+            Observer.Finish();
+            exit;
+        end;
+        Ws.Next();
+        Observer.Observe('open log', Log.Take());
+        if not TryFill(Ws) then
+            Observer.ObserveError('drive');
+        Observer.Observe('drive log', Log.Take());
+        Observer.Observe('shown', Shown(Ws));
+        Observer.Observe('next', Step(Ws, 0));
+        Observer.Observe('next log', Log.Take());
+        Observer.Observe('rows', Walk(Ws));
+        Observer.Observe('walk log', Log.Take());
+        Ws.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure G_Fld_Edit_BOTH_H2_S2_All2_First_UpdT()
+    var
+        Ws: TestPage "PGWR Both Triggers";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Log.Setup(2, 1, 2);
+        Log.AddKey(101);
+        Log.AddKey(102);
+        ClearLastError();
+        if not TryOpen(Ws, 1) then begin
+            Observer.ObserveError('open');
+            Observer.Finish();
+            exit;
+        end;
+        Ws.Next();
+        Observer.Observe('open log', Log.Take());
+        if not TrySetZone(Ws) then
+            Observer.ObserveError('drive');
+        Observer.Observe('drive log', Log.Take());
+        Observer.Observe('shown', Shown(Ws));
+        Observer.Observe('next', Step(Ws, 0));
+        Observer.Observe('next log', Log.Take());
+        Observer.Observe('rows', Walk(Ws));
+        Observer.Observe('walk log', Log.Take());
+        Ws.Close();
+        Observer.Finish();
+    end;
 }
 
 codeunit 93885 "PGWR Gone NONE Tests"
@@ -4011,6 +4539,63 @@ codeunit 93885 "PGWR Gone NONE Tests"
         Ws.Next();
         Observer.Observe('open log', Log.Take());
         if not TryFill(Ws) then
+            Observer.ObserveError('drive');
+        Observer.Observe('drive log', Log.Take());
+        Observer.Observe('shown', Shown(Ws));
+        Observer.Observe('next', Step(Ws, 0));
+        Observer.Observe('next log', Log.Take());
+        Observer.Observe('rows', Walk(Ws));
+        Observer.Observe('walk log', Log.Take());
+        Ws.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure G_Fld_Edit_NONE_H2_S1_All2_First_UpdF()
+    var
+        Ws: TestPage "PGWR No Triggers";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Log.Setup(2, 1, 1);
+        Log.AddKey(101);
+        Log.AddKey(102);
+        ClearLastError();
+        if not TryOpen(Ws, 1) then begin
+            Observer.ObserveError('open');
+            Observer.Finish();
+            exit;
+        end;
+        Observer.Observe('open log', Log.Take());
+        if not TrySetZone(Ws) then
+            Observer.ObserveError('drive');
+        Observer.Observe('drive log', Log.Take());
+        Observer.Observe('shown', Shown(Ws));
+        Observer.Observe('next', Step(Ws, 0));
+        Observer.Observe('next log', Log.Take());
+        Observer.Observe('rows', Walk(Ws));
+        Observer.Observe('walk log', Log.Take());
+        Ws.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure G_Fld_Edit_NONE_H2_S2_All2_First_UpdF()
+    var
+        Ws: TestPage "PGWR No Triggers";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Log.Setup(2, 1, 1);
+        Log.AddKey(101);
+        Log.AddKey(102);
+        ClearLastError();
+        if not TryOpen(Ws, 1) then begin
+            Observer.ObserveError('open');
+            Observer.Finish();
+            exit;
+        end;
+        Ws.Next();
+        Observer.Observe('open log', Log.Take());
+        if not TrySetZone(Ws) then
             Observer.ObserveError('drive');
         Observer.Observe('drive log', Log.Take());
         Observer.Observe('shown', Shown(Ws));

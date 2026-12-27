@@ -1481,6 +1481,64 @@ codeunit 93877 "PGWR Empty AGR Tests"
         Ws.Close();
         Observer.Finish();
     end;
+
+    [Test]
+    procedure E_Fld_Edit_AGR_N3_Get102_UpdF()
+    var
+        Ws: TestPage "PGWR Row Trigger";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Log.Setup(0, 3, 1);
+        Log.AddKey(101);
+        Log.AddKey(102);
+        Log.AddKey(103);
+        ClearLastError();
+        if not TryOpen(Ws, 1) then begin
+            Observer.ObserveError('open');
+            Observer.Finish();
+            exit;
+        end;
+        Observer.Observe('open log', Log.Take());
+        if not TrySetZone(Ws) then
+            Observer.ObserveError('drive');
+        Observer.Observe('drive log', Log.Take());
+        Observer.Observe('shown', Shown(Ws));
+        Observer.Observe('next', Step(Ws, 0));
+        Observer.Observe('next log', Log.Take());
+        Observer.Observe('rows', Walk(Ws));
+        Observer.Observe('walk log', Log.Take());
+        Ws.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure E_Act_Edit_AGR_N3_Get102_UpdF()
+    var
+        Ws: TestPage "PGWR Row Trigger";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Log.Setup(0, 3, 1);
+        Log.AddKey(101);
+        Log.AddKey(102);
+        Log.AddKey(103);
+        ClearLastError();
+        if not TryOpen(Ws, 1) then begin
+            Observer.ObserveError('open');
+            Observer.Finish();
+            exit;
+        end;
+        Observer.Observe('open log', Log.Take());
+        if not TryFill(Ws) then
+            Observer.ObserveError('drive');
+        Observer.Observe('drive log', Log.Take());
+        Observer.Observe('shown', Shown(Ws));
+        Observer.Observe('next', Step(Ws, 0));
+        Observer.Observe('next log', Log.Take());
+        Observer.Observe('rows', Walk(Ws));
+        Observer.Observe('walk log', Log.Take());
+        Ws.Close();
+        Observer.Finish();
+    end;
 }
 
 codeunit 93878 "PGWR Empty AGCR Tests"
@@ -4063,6 +4121,64 @@ codeunit 93879 "PGWR Empty BOTH Tests"
     begin
         Log.Setup(0, 1, 2);
         Log.AddKey(101);
+        ClearLastError();
+        if not TryOpen(Ws, 1) then begin
+            Observer.ObserveError('open');
+            Observer.Finish();
+            exit;
+        end;
+        Observer.Observe('open log', Log.Take());
+        if not TryFill(Ws) then
+            Observer.ObserveError('drive');
+        Observer.Observe('drive log', Log.Take());
+        Observer.Observe('shown', Shown(Ws));
+        Observer.Observe('next', Step(Ws, 0));
+        Observer.Observe('next log', Log.Take());
+        Observer.Observe('rows', Walk(Ws));
+        Observer.Observe('walk log', Log.Take());
+        Ws.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure E_Fld_Edit_BOTH_N3_Get102_UpdF()
+    var
+        Ws: TestPage "PGWR Both Triggers";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Log.Setup(0, 3, 1);
+        Log.AddKey(101);
+        Log.AddKey(102);
+        Log.AddKey(103);
+        ClearLastError();
+        if not TryOpen(Ws, 1) then begin
+            Observer.ObserveError('open');
+            Observer.Finish();
+            exit;
+        end;
+        Observer.Observe('open log', Log.Take());
+        if not TrySetZone(Ws) then
+            Observer.ObserveError('drive');
+        Observer.Observe('drive log', Log.Take());
+        Observer.Observe('shown', Shown(Ws));
+        Observer.Observe('next', Step(Ws, 0));
+        Observer.Observe('next log', Log.Take());
+        Observer.Observe('rows', Walk(Ws));
+        Observer.Observe('walk log', Log.Take());
+        Ws.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure E_Act_Edit_BOTH_N3_Get102_UpdF()
+    var
+        Ws: TestPage "PGWR Both Triggers";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Log.Setup(0, 3, 1);
+        Log.AddKey(101);
+        Log.AddKey(102);
+        Log.AddKey(103);
         ClearLastError();
         if not TryOpen(Ws, 1) then begin
             Observer.ObserveError('open');
