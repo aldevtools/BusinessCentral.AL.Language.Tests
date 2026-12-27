@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/record/record-modify-method
 // Scope: in-scope
-// Fixtures used: Probe Observer (69160); own tables 97290 and 97291, codeunits 97290 and 97291
+// Fixtures used: Probe Observer (69160); own tables 97290 to 97293, codeunits 97290 and 97291
 // local object: the tests must commit and call Codeunit.Run with a used return value, and the row table needs an OnModify trigger that counts.
 // Probe: al-runner issue 6924, the matrix behind one rule for the stale record buffer. Every value is the one BC 27.5, 28.5 and 29.0
 // produced (the same on all three), pinned with Observer.Expect and Observer.Verify.
@@ -238,6 +238,15 @@ codeunit 97290 "REC StaleMx Ops"
                     Row.ReadIsolation := IsolationLevel::UpdLock;
                     Row.Get(6);
                 end;
+            'rp':
+                begin
+                    Row.ReadIsolation := IsolationLevel::RepeatableRead;
+                    Row.Get(6);
+                end;
+            'ri':
+                GetById(6, IsolationLevel::UpdLock);
+            'rj':
+                GetById(6, IsolationLevel::RepeatableRead);
             'rb':
                 begin
                     asserterror Error('REC_STALEMX_ROLLBACK');
@@ -246,6 +255,17 @@ codeunit 97290 "REC StaleMx Ops"
             else
                 Error('REC StaleMx: unknown step %1', Token);
         end;
+    end;
+
+    // A locking Get by the RecordId of a row, built without a read.
+    local procedure GetById(EntryNo: Integer; Level: IsolationLevel)
+    var
+        Key: Record "REC StaleMx Row";
+        Row: Record "REC StaleMx Row";
+    begin
+        Key."Entry No." := EntryNo;
+        Row.ReadIsolation := Level;
+        Row.Get(Key.RecordId);
     end;
 }
 
@@ -381,6 +401,8 @@ codeunit 97291 "REC StaleMx Probe"
                 end;
             'delete_false':
                 Row.Delete(false);
+            'delete_true':
+                Row.Delete(true);
             else
                 Error('REC StaleMx: unknown final write %1', Final);
         end;
@@ -1794,4 +1816,263 @@ codeunit 97291 "REC StaleMx Probe"
         Observer.Expect('without_locktable|stored', 'o1|0|1|1 buf=2');
         Observer.Verify();
     end;
+
+    // The buffer's own row read by Get under UpdLock (rs, ri by RecordId) and RepeatableRead (rp, rj by RecordId), 1, 2 and 4 Commits.
+    local procedure OwnRowCells(var Observer: Codeunit "Probe Observer"; Final: Text)
+    var
+        Specs: List of [Text];
+        Reads: List of [Text];
+        Spec: Text;
+        Read: Text;
+        Name: Text;
+        Stored: Text;
+    begin
+        Specs.AddRange('rm C', 'C rm C', 'C rm C C C');
+        Reads.AddRange('rs', 'rp', 'ri', 'rj');
+        foreach Spec in Specs do
+            foreach Read in Reads do begin
+                Name := Spec + ' ' + Read;
+                if RunOnce('insert_modify', Name, Final, false, Stored) then
+                    Observer.Observe(Name, 'ok')
+                else
+                    Observer.Observe(Name, LastCode);
+                Observer.Expect(Name, 'DB:RecordChanged');
+            end;
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure StaleMx_LockingRead_OwnRow_ModifyTrue_Refused()
+    // CLAIM: a locking Get of the buffer's own row, by key or RecordId, does not let the stale Modify(true) through.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OwnRowCells(Observer, 'modify_true');
+    end;
+
+    [Test]
+    procedure StaleMx_LockingRead_OwnRow_ModifyFalse_Refused()
+    // CLAIM: the same for Modify(false).
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OwnRowCells(Observer, 'modify_false');
+    end;
+
+    [Test]
+    procedure StaleMx_LockingRead_OwnRow_DeleteFalse_Refused()
+    // CLAIM: the same for Delete(false).
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OwnRowCells(Observer, 'delete_false');
+    end;
+
+    [Test]
+    procedure StaleMx_LockingRead_OwnRow_DeleteTrue_Refused()
+    // CLAIM: the same for Delete(true).
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OwnRowCells(Observer, 'delete_true');
+    end;
+
+    [Test]
+    procedure StaleMx_LockingRead_OwnRow_OtherRowWritten_Written()
+    // CLAIM: with a write of another row beside the locking Get of the buffer's own row, the stale Modify is written.
+    var
+        Observer: Codeunit "Probe Observer";
+        Specs: List of [Text];
+        Reads: List of [Text];
+        Spec: Text;
+        Read: Text;
+        Name: Text;
+        Stored: Text;
+    begin
+        Specs.AddRange('rm C om', 'C rm C om', 'C rm C C C om');
+        Reads.AddRange('rs', 'rp');
+        foreach Spec in Specs do
+            foreach Read in Reads do begin
+                Name := Spec + ' ' + Read;
+                if RunOnce('insert_modify', Name, 'modify_true', false, Stored) then
+                    Observer.Observe(Name, 'ok')
+                else
+                    Observer.Observe(Name, LastCode);
+                Observer.Expect(Name, 'ok');
+            end;
+        Observer.Verify();
+    end;
+
+    // A Get of the buffer's own row written in another case (table "REC StaleMx Code") or with the second key value left out
+    // (table "REC StaleMx Two").
+    [Test]
+    procedure StaleMx_LockingRead_OwnRow_KeyForms_Refused()
+    // CLAIM: a Get in another case or with a key value left out finds the buffer's own row and does not let the stale write through.
+    var
+        Observer: Codeunit "Probe Observer";
+        Levels: List of [Text];
+        Level: Text;
+        Commits: Integer;
+        Final: Integer;
+    begin
+        Levels.AddRange('RepeatableRead', 'UpdLock');
+        foreach Level in Levels do
+            for Commits := 1 to 4 do
+                if Commits <> 3 then
+                    for Final := 1 to 4 do begin
+                        Observer.Observe(StrSubstNo('lower %1 %2 %3', Level, Commits, Final), LowerCaseCell(Level, Commits, Final));
+                        Observer.Expect(StrSubstNo('lower %1 %2 %3', Level, Commits, Final), 'DB:RecordChanged');
+                        Observer.Observe(StrSubstNo('short %1 %2 %3', Level, Commits, Final), ShortKeyCell(Level, Commits, Final));
+                        Observer.Expect(StrSubstNo('short %1 %2 %3', Level, Commits, Final), 'DB:RecordChanged');
+                    end;
+        Observer.Verify();
+    end;
+
+    local procedure Isolation(Level: Text): IsolationLevel
+    begin
+        if Level = 'RepeatableRead' then
+            exit(IsolationLevel::RepeatableRead);
+        exit(IsolationLevel::UpdLock);
+    end;
+
+    // The same Commit steps as the row-table cells: 1 Commit 'rm C', 2 'C rm C', 4 'C rm C C C'. Returns 'ok' or the error code.
+    local procedure LowerCaseCell(Level: Text; Commits: Integer; Final: Integer): Text
+    var
+        Old: Record "REC StaleMx Code";
+        Row: Record "REC StaleMx Code";
+        Other: Record "REC StaleMx Code";
+        R: Record "REC StaleMx Code";
+        I: Integer;
+    begin
+        Old.DeleteAll();
+        Commit();
+        Row."No." := 'A';
+        Row.Insert(true);
+        Row.Qty := 1;
+        Row.Modify(true);
+        if Commits > 1 then
+            Commit();
+        Other.Get('A');
+        Other.Note := 'o';
+        Other.Modify(false);
+        Commit();
+        for I := 3 to Commits do
+            Commit();
+        R.ReadIsolation := Isolation(Level);
+        R.Get('a');
+        ClearLastError();
+        asserterror
+        begin
+            case Final of
+                1:
+                    begin
+                        Row.Note := 'mine';
+                        Row.Modify(false);
+                    end;
+                2:
+                    begin
+                        Row.Note := 'mine';
+                        Row.Modify(true);
+                    end;
+                3:
+                    Row.Delete(false);
+                4:
+                    Row.Delete(true);
+            end;
+            Error('REC_STALEMX_WRITE_DONE');
+        end;
+        exit(Outcome());
+    end;
+
+    local procedure ShortKeyCell(Level: Text; Commits: Integer; Final: Integer): Text
+    var
+        Old: Record "REC StaleMx Two";
+        Row: Record "REC StaleMx Two";
+        Other: Record "REC StaleMx Two";
+        R: Record "REC StaleMx Two";
+        I: Integer;
+    begin
+        Old.DeleteAll();
+        Commit();
+        Row."No." := 'A';
+        Row.Insert(true);
+        Row.Qty := 1;
+        Row.Modify(true);
+        if Commits > 1 then
+            Commit();
+        Other.Get('A', 0);
+        Other.Note := 'o';
+        Other.Modify(false);
+        Commit();
+        for I := 3 to Commits do
+            Commit();
+        R.ReadIsolation := Isolation(Level);
+        R.Get('A');
+        ClearLastError();
+        asserterror
+        begin
+            case Final of
+                1:
+                    begin
+                        Row.Note := 'mine';
+                        Row.Modify(false);
+                    end;
+                2:
+                    begin
+                        Row.Note := 'mine';
+                        Row.Modify(true);
+                    end;
+                3:
+                    Row.Delete(false);
+                4:
+                    Row.Delete(true);
+            end;
+            Error('REC_STALEMX_WRITE_DONE');
+        end;
+        exit(Outcome());
+    end;
+
+    local procedure Outcome() Result: Text
+    begin
+        if GetLastErrorText() = 'REC_STALEMX_WRITE_DONE' then
+            Result := 'ok'
+        else
+            Result := GetLastErrorCode();
+        ClearLastError();
+    end;
+}
+
+table 97292 "REC StaleMx Code"
+{
+    DataClassification = SystemMetadata;
+
+    fields
+    {
+        field(1; "No."; Code[20]) { }
+        field(2; Qty; Integer) { }
+        field(3; Note; Text[30]) { }
+    }
+
+    keys
+    {
+        key(PK; "No.") { Clustered = true; }
+    }
+}
+
+table 97293 "REC StaleMx Two"
+{
+    DataClassification = SystemMetadata;
+
+    fields
+    {
+        field(1; "No."; Code[20]) { }
+        field(2; "Line No."; Integer) { }
+        field(3; Qty; Integer) { }
+        field(4; Note; Text[30]) { }
+    }
+
+    keys
+    {
+        key(PK; "No.", "Line No.") { Clustered = true; }
+    }
 }
