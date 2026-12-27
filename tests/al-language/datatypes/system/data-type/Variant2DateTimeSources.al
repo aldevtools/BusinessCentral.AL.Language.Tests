@@ -192,7 +192,7 @@ codeunit 96491 "PKF Variant2Date DateTime"
 
 }
 
-codeunit 96492 "PKF Variant2Date Refused"
+codeunit 96504 "PKF Variant2Date Refused"
 {
     Subtype = Test;
     TestPermissions = Disabled;
