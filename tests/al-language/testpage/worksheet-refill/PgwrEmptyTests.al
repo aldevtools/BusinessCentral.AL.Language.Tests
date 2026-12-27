@@ -9,8 +9,8 @@
 //   holds 2 or 3 rows (some or all gone afterwards, or all kept), 0 to 45 rows afterwards, OpenView/OpenEdit, and pages with
 //   OnAfterGetRecord, OnAfterGetCurrRecord, both, neither, and both without OnOpenPage. Log: O = OnOpenPage, R<key> =
 //   OnAfterGetRecord, C<key> = OnAfterGetCurrRecord, T / E = start / end of the trigger that refills.
-// Result (BC 27.5, 28.5, 29.0 alike): in every cell the page shows the row Rec is on when the trigger ends and lists exactly the new rows. Cells that differ only in the
-//   CurrPage.Update call (false, true, none) or in OpenView against OpenEdit record the same values; no Find records what FindLast does.
+// Result (BC 27.5, 28.5, 29.0 alike): in every cell the page shows the row Rec is on when the trigger ends and lists exactly
+//   the new rows. Cells that differ only in the CurrPage.Update call (false, true, none) or in OpenView against OpenEdit record the same values; no Find records what FindLast does.
 //   With both row triggers or only OnAfterGetCurrRecord the reads end in OnAfterGetCurrRecord of the shown row; with only
 //   OnAfterGetRecord they end with the rows read. The order of the reads is in each test.
 // Names: E_ = empty at the open, G_ = the page held rows. Fld / Act = the header field or the action refills. View / Edit = OpenView /
@@ -3935,7 +3935,7 @@ codeunit 94489 "PGWR Empty BOTH Tests"
     end;
 }
 
-// CLAIM: a page empty at the open shows the row Rec is on after the refill and lists exactly the new rows; each test adds the order of the row triggers (NONE page).
+// CLAIM: a page empty at the open shows the row Rec is on after the refill and lists exactly the new rows; the page has no row triggers (NONE page).
 codeunit 94490 "PGWR Empty NONE Tests"
 {
     Subtype = Test;
