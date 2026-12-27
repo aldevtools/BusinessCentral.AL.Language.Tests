@@ -2,7 +2,7 @@
 // Scope: in-scope
 // Fixtures used: Probe Observer (69160), PGU Row (91001, RowUpdateObjects.al); own table 95265, codeunits 95299 and 95306, pages 95267 to 95274
 // local object: the pages' own triggers, table triggers and row behavior are under test
-// Probe: written against BC on the corpus CI matrix (27.5, 28.5, 29.0); every literal asserted below is what that tier produced.
+// Probe: measured on BC 28.5; the corpus CI matrix (27.5, 28.5, 29.0) runs the same literals.
 // Facts: a page action assigns a key to Rec (sometimes also Name) and then calls CurrPage.Update(true) or CurrPage.SaveRecord(). The sister files
 //   RowUpdate*.al cover the key alone with Update on List and NavigatePage without any trigger; this file covers the neighbors of that shape.
 //   Rows 1, 2, 3 (Grp 1, in the page filter) and row 4 (Grp 2) are committed first; the page shows row 1.
@@ -763,13 +763,26 @@ codeunit 95306 "PGU AssignKey Tests"
         Result += ' close=' + Log.Take() + ' end=' + Rows(false);
     end;
 
+    // The action left row 1 on the page and no row changed; only what Rec holds after the call differs between cells.
+    local procedure Unchanged(RecAfter: Text): Text
+    begin
+        exit('err=none shown=1/N1 rec=' + RecAfter + ' next=Yes:2/N2 prev=Yes:1/N1 rows=1=N1,2=N2,3=N3,4=N4, trg=gc(1) gc(2) gc(1) close= end=1=N1,2=N2,3=N3,4=N4,');
+    end;
+
+    // The value typed on row 1 before the action is saved on row 1; SaveTriggers are the save triggers that ran during the action.
+    local procedure TypedSaved(SaveTriggers: Text): Text
+    begin
+        exit('err=none shown=1/typed rec=1/typed next=Yes:2/N2 prev=Yes:1/typed rows=1=typed,2=N2,3=N3,4=N4, trg=' + SaveTriggers + 'gc(1) gc(2) gc(1) close= end=1=typed,2=N2,3=N3,4=N4,');
+    end;
+
     [Test]
     procedure KeyOnly_List_OtherKey_Control()
     var
         Observer: Codeunit "Probe Observer";
     begin
         Observer.Observe('k1p', List(3, false, false, false));
-        Observer.Finish();
+        Observer.Expect('k1p', Unchanged('1/N1'));
+        Observer.Verify();
     end;
 
     [Test]
@@ -779,7 +792,9 @@ codeunit 95306 "PGU AssignKey Tests"
     begin
         Observer.Observe('k1p', List(3, true, false, false));
         Observer.Observe('k1t', TrgList(3, true, false, false));
-        Observer.Finish();
+        Observer.Expect('k1p', Unchanged('1/X'));
+        Observer.Expect('k1t', Unchanged('1/X'));
+        Observer.Verify();
     end;
 
     [Test]
@@ -789,7 +804,9 @@ codeunit 95306 "PGU AssignKey Tests"
     begin
         Observer.Observe('k2p', List(99, true, false, false));
         Observer.Observe('k2t', TrgList(99, true, false, false));
-        Observer.Finish();
+        Observer.Expect('k2p', Unchanged('1/X'));
+        Observer.Expect('k2t', Unchanged('1/X'));
+        Observer.Verify();
     end;
 
     [Test]
@@ -799,7 +816,9 @@ codeunit 95306 "PGU AssignKey Tests"
     begin
         Observer.Observe('k1p', Card(3, true, false));
         Observer.Observe('k1t', TrgCard(3, true, false));
-        Observer.Finish();
+        Observer.Expect('k1p', Unchanged('1/X'));
+        Observer.Expect('k1t', Unchanged('1/X'));
+        Observer.Verify();
     end;
 
     [Test]
@@ -809,7 +828,9 @@ codeunit 95306 "PGU AssignKey Tests"
     begin
         Observer.Observe('k2p', Card(99, true, false));
         Observer.Observe('k2t', TrgCard(99, true, false));
-        Observer.Finish();
+        Observer.Expect('k2p', Unchanged('1/X'));
+        Observer.Expect('k2t', Unchanged('1/X'));
+        Observer.Verify();
     end;
 
     [Test]
@@ -818,7 +839,8 @@ codeunit 95306 "PGU AssignKey Tests"
         Observer: Codeunit "Probe Observer";
     begin
         Observer.Observe('k1t', TrgList(3, false, false, false));
-        Observer.Finish();
+        Observer.Expect('k1t', Unchanged('1/N1'));
+        Observer.Verify();
     end;
 
     [Test]
@@ -827,7 +849,8 @@ codeunit 95306 "PGU AssignKey Tests"
         Observer: Codeunit "Probe Observer";
     begin
         Observer.Observe('k2t', TrgList(99, false, false, false));
-        Observer.Finish();
+        Observer.Expect('k2t', Unchanged('1/N1'));
+        Observer.Verify();
     end;
 
     [Test]
@@ -836,7 +859,8 @@ codeunit 95306 "PGU AssignKey Tests"
         Observer: Codeunit "Probe Observer";
     begin
         Observer.Observe('k1t', TrgCard(3, false, false));
-        Observer.Finish();
+        Observer.Expect('k1t', Unchanged('1/N1'));
+        Observer.Verify();
     end;
 
     [Test]
@@ -845,7 +869,8 @@ codeunit 95306 "PGU AssignKey Tests"
         Observer: Codeunit "Probe Observer";
     begin
         Observer.Observe('k2t', TrgCard(99, false, false));
-        Observer.Finish();
+        Observer.Expect('k2t', Unchanged('1/N1'));
+        Observer.Verify();
     end;
 
     [Test]
@@ -855,7 +880,9 @@ codeunit 95306 "PGU AssignKey Tests"
     begin
         Observer.Observe('k1p', Card(3, false, false));
         Observer.Observe('k2p', Card(99, false, false));
-        Observer.Finish();
+        Observer.Expect('k1p', Unchanged('1/N1'));
+        Observer.Expect('k2p', Unchanged('1/N1'));
+        Observer.Verify();
     end;
 
     [Test]
@@ -865,7 +892,9 @@ codeunit 95306 "PGU AssignKey Tests"
     begin
         Observer.Observe('k1p', Document(3));
         Observer.Observe('k2p', Document(99));
-        Observer.Finish();
+        Observer.Expect('k1p', Unchanged('1/N1'));
+        Observer.Expect('k2p', Unchanged('1/N1'));
+        Observer.Verify();
     end;
 
     [Test]
@@ -875,7 +904,9 @@ codeunit 95306 "PGU AssignKey Tests"
     begin
         Observer.Observe('k1p', Worksheet(3));
         Observer.Observe('k2p', Worksheet(99));
-        Observer.Finish();
+        Observer.Expect('k1p', Unchanged('1/N1'));
+        Observer.Expect('k2p', Unchanged('1/N1'));
+        Observer.Verify();
     end;
 
     [Test]
@@ -885,7 +916,9 @@ codeunit 95306 "PGU AssignKey Tests"
     begin
         Observer.Observe('k1p', Part(3));
         Observer.Observe('k2p', Part(99));
-        Observer.Finish();
+        Observer.Expect('k1p', Unchanged('1/N1'));
+        Observer.Expect('k2p', Unchanged('1/N1'));
+        Observer.Verify();
     end;
 
     [Test]
@@ -895,7 +928,9 @@ codeunit 95306 "PGU AssignKey Tests"
     begin
         Observer.Observe('k1p', List(3, false, true, false));
         Observer.Observe('k1t', TrgList(3, false, true, false));
-        Observer.Finish();
+        Observer.Expect('k1p', Unchanged('1/N1'));
+        Observer.Expect('k1t', Unchanged('1/N1'));
+        Observer.Verify();
     end;
 
     [Test]
@@ -905,7 +940,9 @@ codeunit 95306 "PGU AssignKey Tests"
     begin
         Observer.Observe('k2p', List(99, false, true, false));
         Observer.Observe('k2t', TrgList(99, false, true, false));
-        Observer.Finish();
+        Observer.Expect('k2p', Unchanged('1/N1'));
+        Observer.Expect('k2t', Unchanged('1/N1'));
+        Observer.Verify();
     end;
 
     [Test]
@@ -915,7 +952,9 @@ codeunit 95306 "PGU AssignKey Tests"
     begin
         Observer.Observe('k1p', List(3, false, false, true));
         Observer.Observe('k1t', TrgList(3, false, false, true));
-        Observer.Finish();
+        Observer.Expect('k1p', TypedSaved(''));
+        Observer.Expect('k1t', TypedSaved('pm(1>1/typed) tm(1>1/typed) '));
+        Observer.Verify();
     end;
 
     [Test]
@@ -925,6 +964,8 @@ codeunit 95306 "PGU AssignKey Tests"
     begin
         Observer.Observe('k2p', List(99, false, false, true));
         Observer.Observe('k2t', TrgList(99, false, false, true));
-        Observer.Finish();
+        Observer.Expect('k2p', TypedSaved(''));
+        Observer.Expect('k2t', TypedSaved('pm(1>1/typed) tm(1>1/typed) '));
+        Observer.Verify();
     end;
 }

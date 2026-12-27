@@ -3,7 +3,7 @@
 // Fixtures used: Probe Observer (69160), "TP CloseSave Row" / "TP CloseSave Log" and pages "TP CloseSave Card N" / "TP CloseSave List N" (sister files); own pages 95277 to 95282
 // local object: the tests assert trigger order, commit, and need pages with their own triggers.
 // singleinstance-shared-on-purpose: the trigger log of the TpCloseSave tests; every test resets it first (Setup), so none reads another's state.
-// Probe: written against BC on the corpus CI matrix (27.5, 28.5, 29.0); every literal asserted below is what that tier produced.
+// Probe: measured on BC 28.5; the corpus CI matrix (27.5, 28.5, 29.0) runs the same literals.
 // Facts: a page holds a typed, unsaved value and its row is gone when the page saves it. The sister files cover Card and List / StandardDialog with
 //   TestPage.Close; this file covers the other routes and page types. Reading (entries separated by "|"): msg = the full text the MessageHandler got,
 //   err = what the route raised (none = no error), trg = triggers that ran (pm = OnModifyRecord, tm = table OnModify, qc = OnQueryClosePage with the
@@ -297,7 +297,8 @@ codeunit 95307 "TP CloseSave Gone Tests"
     begin
         CardRoute('TC', 1, 'R1');
         Observer.Observe('r', Log.AllNotes());
-        Observer.Finish();
+        Observer.Expect('r', 'msg=The record that you tried to open is not available. The page will close or show the next record.|err=none|trg=pm tm|row=|open=N|');
+        Observer.Verify();
     end;
 
     [Test]
@@ -308,7 +309,8 @@ codeunit 95307 "TP CloseSave Gone Tests"
     begin
         CardRoute('TC', 3, 'R2');
         Observer.Observe('r', Log.AllNotes());
-        Observer.Finish();
+        Observer.Expect('r', 'msg=The record that you tried to open is not available. The page will close or show the next record.|err=none|trg=pm tm|row=R1=start1;R3=start3;|open=N|');
+        Observer.Verify();
     end;
 
     [Test]
@@ -319,7 +321,8 @@ codeunit 95307 "TP CloseSave Gone Tests"
     begin
         CardRoute('OK', 1, 'R1');
         Observer.Observe('r', Log.AllNotes());
-        Observer.Finish();
+        Observer.Expect('r', 'msg=The record that you tried to open is not available. The page will close or show the next record.|err=none|trg=pm tm qc:OK cp|row=|open=N|');
+        Observer.Verify();
     end;
 
     [Test]
@@ -330,7 +333,8 @@ codeunit 95307 "TP CloseSave Gone Tests"
     begin
         CardRoute('OK', 3, 'R2');
         Observer.Observe('r', Log.AllNotes());
-        Observer.Finish();
+        Observer.Expect('r', 'msg=The record that you tried to open is not available. The page will close or show the next record.|err=none|trg=pm tm qc:OK cp|row=R1=start1;R3=start3;|open=N|');
+        Observer.Verify();
     end;
 
     [Test]
@@ -368,7 +372,8 @@ codeunit 95307 "TP CloseSave Gone Tests"
             NoteShown(IsOpen, '2', C, N);
         end;
         Observer.Observe('r', Log.AllNotes());
-        Observer.Finish();
+        Observer.Expect('r', 'err=MissingUIHandler:Unhandled UI: Message The record that you tried to open is not available. The page will close or show the next|trg=pm tm|row=|open=N|');
+        Observer.Verify();
     end;
 
     [Test]
@@ -406,7 +411,8 @@ codeunit 95307 "TP CloseSave Gone Tests"
             NoteShown(IsOpen, '2', C, N);
         end;
         Observer.Observe('r', Log.AllNotes());
-        Observer.Finish();
+        Observer.Expect('r', 'err=MissingUIHandler:Unhandled UI: Message The record that you tried to open is not available. The page will close or show the next|trg=pm tm|row=|open=N|');
+        Observer.Verify();
     end;
 
     [Test]
@@ -444,7 +450,8 @@ codeunit 95307 "TP CloseSave Gone Tests"
             NoteShown(IsOpen, '2', C, N);
         end;
         Observer.Observe('r', Log.AllNotes());
-        Observer.Finish();
+        Observer.Expect('r', 'err=TestWrapped:The TP CloseSave Row does not exist. Identification fields and values: Code=''R1''|trg=pm tm|row=|open=Y|shown=R1/new|err2=none|trg2=|row2=|open2=N|');
+        Observer.Verify();
     end;
 
     [Test]
@@ -482,7 +489,8 @@ codeunit 95307 "TP CloseSave Gone Tests"
             NoteShown(IsOpen, '2', C, N);
         end;
         Observer.Observe('r', Log.AllNotes());
-        Observer.Finish();
+        Observer.Expect('r', 'err=TestWrapped:The TP CloseSave Row does not exist. Identification fields and values: Code=''R1''|trg=pm tm|row=|open=Y|shown=R1/new|err2=none|trg2=|row2=|open2=N|');
+        Observer.Verify();
     end;
 
     [Test]
@@ -520,7 +528,8 @@ codeunit 95307 "TP CloseSave Gone Tests"
             NoteShown(IsOpen, '2', C, N);
         end;
         Observer.Observe('r', Log.AllNotes());
-        Observer.Finish();
+        Observer.Expect('r', 'err=TestWrapped:The TP CloseSave Row does not exist. Identification fields and values: Code=''R1''|trg=pm tm|row=|open=Y|shown=R1/new|err2=none|trg2=|row2=|open2=N|');
+        Observer.Verify();
     end;
 
     [Test]
@@ -530,7 +539,8 @@ codeunit 95307 "TP CloseSave Gone Tests"
     begin
         ListRoute('OK', 1, 'R1');
         Observer.Observe('r', Log.AllNotes());
-        Observer.Finish();
+        Observer.Expect('r', 'err=none|trg=pm tm|row=|open=Y|shown=R1/new|err2=none|trg2=|row2=|open2=N|');
+        Observer.Verify();
     end;
 
     [Test]
@@ -540,7 +550,8 @@ codeunit 95307 "TP CloseSave Gone Tests"
     begin
         ListRoute('NEXT', 3, 'R2');
         Observer.Observe('r', Log.AllNotes());
-        Observer.Finish();
+        Observer.Expect('r', 'moved=No|err=none|trg=pm tm|row=R1=start1;R3=start3;|open=Y|shown=R2/new|err2=none|trg2=|row2=R1=start1;R3=start3;|open2=N|');
+        Observer.Verify();
     end;
 
     [Test]
@@ -550,7 +561,8 @@ codeunit 95307 "TP CloseSave Gone Tests"
     begin
         ListRoute('ACT', 1, 'R1');
         Observer.Observe('r', Log.AllNotes());
-        Observer.Finish();
+        Observer.Expect('r', 'err=none|trg=pm tm|row=|open=Y|shown=R1/new|err2=none|trg2=|row2=|open2=N|');
+        Observer.Verify();
     end;
 
     [Test]
@@ -560,7 +572,8 @@ codeunit 95307 "TP CloseSave Gone Tests"
     begin
         ListRolledBack(false);
         Observer.Observe('r', Log.AllNotes());
-        Observer.Finish();
+        Observer.Expect('r', 'set=none|row0=|open0=Y|shown0=R1/new|err=TestWrapped:The TP CloseSave Row does not exist. Identification fields and values: Code=''R1''|trg=pm tm|row=|open=Y|shown=R1/new|');
+        Observer.Verify();
     end;
 
     [Test]
@@ -570,7 +583,8 @@ codeunit 95307 "TP CloseSave Gone Tests"
     begin
         CardRolledBack(false);
         Observer.Observe('r', Log.AllNotes());
-        Observer.Finish();
+        Observer.Expect('r', 'set=none|row0=|open0=Y|shown0=R1/new|err=MissingUIHandler:Unhandled UI: Message The record that you tried to open is not available. The page will close or show the next|trg=pm tm|row=|open=N|');
+        Observer.Verify();
     end;
 
     [Test]
@@ -580,7 +594,8 @@ codeunit 95307 "TP CloseSave Gone Tests"
     begin
         ListRolledBack(true);
         Observer.Observe('r', Log.AllNotes());
-        Observer.Finish();
+        Observer.Expect('r', 'set=none|row0=R1=start1;|open0=Y|shown0=R1/new|err=TestWrapped:The TP CloseSave Row does not exist. Identification fields and values: Code=''R1''|trg=pm tm|row=R1=start1;|open=Y|shown=R1/new|');
+        Observer.Verify();
     end;
 
     [Test]
@@ -590,7 +605,8 @@ codeunit 95307 "TP CloseSave Gone Tests"
     begin
         CardRolledBack(true);
         Observer.Observe('r', Log.AllNotes());
-        Observer.Finish();
+        Observer.Expect('r', 'set=none|row0=R1=start1;|open0=Y|shown0=R1/new|err=MissingUIHandler:Unhandled UI: Message The record that you tried to open is not available. The page will close or show the next|trg=pm tm|row=R1=start1;|open=N|');
+        Observer.Verify();
     end;
 }
 
