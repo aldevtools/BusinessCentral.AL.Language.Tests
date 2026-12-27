@@ -126,3 +126,33 @@ permissionsetextension 72657 "PSC ECUT2 EXT" extends "PSC ECUT2"
 {
     Permissions = tabledata "PSC T2" = RIMD;
 }
+
+// "* = R" minus an indirect read on one table
+permissionset 72753 "PSC XR I" { Assignable = false; Permissions = tabledata "PSC T1" = r; }
+permissionset 72754 "PSC W8" { Assignable = true; IncludedPermissionSets = "PSC W R"; ExcludedPermissionSets = "PSC XR I"; }
+
+// reports alone
+permissionset 72755 "PSC RN1" { Assignable = true; Permissions = report "PSC R N1A" = X, report "PSC R N1B" = X; }
+permissionset 72756 "PSC RG2" { Assignable = false; Permissions = report "PSC R N2A" = X, report "PSC R N2B" = X; }
+permissionset 72757 "PSC RX2" { Assignable = false; Permissions = report "PSC R N2A" = X; }
+permissionset 72758 "PSC RH2" { Assignable = true; IncludedPermissionSets = "PSC RG2"; ExcludedPermissionSets = "PSC RX2"; }
+permissionset 72759 "PSC RG3" { Assignable = false; Permissions = report "PSC R N3A" = X, report "PSC R N3B" = X; }
+permissionset 72760 "PSC RX3" { Assignable = false; Permissions = report "PSC R N3A" = X; }
+permissionset 72761 "PSC RH3" { Assignable = true; IncludedPermissionSets = "PSC RG3"; ExcludedPermissionSets = "PSC RX3"; }
+
+// indirect execute only
+permissionset 72762 "PSC EI XO" { Assignable = true; Permissions = codeunit "PSC XO D" = x, codeunit "PSC XO V" = x, report "PSC R XO" = x, page "PSC P XO" = x, codeunit "PSC Caller" = X; }
+// direct minus indirect
+permissionset 72763 "PSC EI GMX" { Assignable = false; Permissions = codeunit "PSC MX D" = X, codeunit "PSC MX V" = X, report "PSC R MX" = X, page "PSC P MX" = X; }
+permissionset 72764 "PSC EI XMX" { Assignable = false; Permissions = codeunit "PSC MX D" = x, codeunit "PSC MX V" = x, report "PSC R MX" = x, page "PSC P MX" = x; }
+permissionset 72765 "PSC EI MX" { Assignable = true; IncludedPermissionSets = "PSC EI GMX"; ExcludedPermissionSets = "PSC EI XMX"; Permissions = codeunit "PSC Caller" = X; }
+// indirect minus direct
+permissionset 72766 "PSC EI GXM" { Assignable = false; Permissions = codeunit "PSC XM D" = x, codeunit "PSC XM V" = x; }
+permissionset 72767 "PSC EI XXM" { Assignable = false; Permissions = codeunit "PSC XM D" = X, codeunit "PSC XM V" = X; }
+permissionset 72768 "PSC EI XM" { Assignable = true; IncludedPermissionSets = "PSC EI GXM"; ExcludedPermissionSets = "PSC EI XXM"; Permissions = codeunit "PSC Caller" = X; }
+// indirect minus indirect
+permissionset 72769 "PSC EI GXX" { Assignable = false; Permissions = codeunit "PSC XX D" = x, codeunit "PSC XX V" = x; }
+permissionset 72770 "PSC EI XXX" { Assignable = false; Permissions = codeunit "PSC XX D" = x, codeunit "PSC XX V" = x; }
+permissionset 72771 "PSC EI XX" { Assignable = true; IncludedPermissionSets = "PSC EI GXX"; ExcludedPermissionSets = "PSC EI XXX"; Permissions = codeunit "PSC Caller" = X; }
+// the caller with a direct grant, and with no grant on the target
+permissionset 72772 "PSC EI CTL" { Assignable = true; Permissions = codeunit "PSC Caller" = X, codeunit "PSC GX V" = X; }

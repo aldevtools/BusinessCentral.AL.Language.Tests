@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-permissions-on-database-objects
 // Scope: in-scope
-// Probe: written against a local BC 28.5 service tier; every literal asserted below is what that tier produced.
+// Probe: written against local BC 27.5, 28.5 and 29.0 service tiers; every literal asserted below is what all three produced.
 // Fixtures used: PscObjects.al, PscSets.al.
 // BC facts: a set grants its own permissions plus those of its included sets (each composed the same way), minus those
 // of its excluded sets (also composed the same way). This takes away own grants too. Assigned sets are added up, so
@@ -49,6 +49,9 @@ codeunit 72660 "PSC Compose"
     [Test] procedure Set_BasicX() begin Check(false, 'PSC BASICX', '', 'US,AE,NS', 'US=D--- AE=D--- NS=i---'); end;
     [Test] procedure Set_BasicX_EngD() begin Check(false, 'PSC BASICX', 'PSC ENGD', 'US,AE,NS', 'US=DDDD AE=DDDD NS=i---'); end;
     [Test] procedure Exact_MsExcluded() begin Check(true, 'PSC MSEX', '', 'US,NS,T1', 'US=DDDD NS=-DDD T1=DDDD'); end;
+    // control: a set that grants nothing on the three Microsoft tables
+    [Test] procedure Exact_NoGrant() begin Check(true, 'PSC DIR', '', 'US,AE,NS', 'US=D--- AE=D--- NS=----'); end;
+    [Test] procedure Set_NoGrant() begin Check(false, 'PSC DIR', '', 'US,AE,NS', 'US=D--- AE=D--- NS=i---'); end;
 
     // excluded sets that include or exclude sets
     [Test] procedure Exact_Excl_TwoLevels() begin Check(true, 'PSC X2', '', 'T1,T2,T3,T4,T5', 'T1=---- T2=---- T3=DDDD T4=DDDD T5=DDDD'); end;

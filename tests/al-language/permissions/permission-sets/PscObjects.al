@@ -227,3 +227,34 @@ page 72658 "PSC P K5E" { PageType = Card; ApplicationArea = All; layout { area(C
 page 72659 "PSC P K5O" { PageType = Card; ApplicationArea = All; layout { area(Content) { } } }
 page 72660 "PSC P K6E" { PageType = Card; ApplicationArea = All; layout { area(Content) { } } }
 page 72661 "PSC P K6O" { PageType = Card; ApplicationArea = All; layout { area(Content) { } } }
+
+// reports alone
+report 72776 "PSC R N1A" { ProcessingOnly = true; UseRequestPage = false; }
+report 72777 "PSC R N1B" { ProcessingOnly = true; UseRequestPage = false; }
+report 72778 "PSC R N2A" { ProcessingOnly = true; UseRequestPage = false; }
+report 72779 "PSC R N2B" { ProcessingOnly = true; UseRequestPage = false; }
+report 72780 "PSC R N3A" { ProcessingOnly = true; UseRequestPage = false; }
+report 72781 "PSC R N3B" { ProcessingOnly = true; UseRequestPage = false; }
+
+// indirect execute: D is run by the test, V is run through "PSC Caller"
+codeunit 72680 "PSC XO D" { trigger OnRun() begin end; }
+codeunit 72681 "PSC XO V" { trigger OnRun() begin end; }
+codeunit 72682 "PSC MX D" { trigger OnRun() begin end; }
+codeunit 72683 "PSC MX V" { trigger OnRun() begin end; }
+codeunit 72684 "PSC XM D" { trigger OnRun() begin end; }
+codeunit 72685 "PSC XM V" { trigger OnRun() begin end; }
+codeunit 72686 "PSC XX D" { trigger OnRun() begin end; }
+codeunit 72687 "PSC XX V" { trigger OnRun() begin end; }
+codeunit 72688 "PSC Caller"
+{
+    procedure Go(Id: Integer)
+    begin
+        Codeunit.Run(Id);
+    end;
+}
+codeunit 72689 "PSC GX V" { trigger OnRun() begin end; }
+codeunit 72690 "PSC NG V" { trigger OnRun() begin end; }
+report 72782 "PSC R XO" { ProcessingOnly = true; UseRequestPage = false; }
+report 72783 "PSC R MX" { ProcessingOnly = true; UseRequestPage = false; }
+page 72662 "PSC P XO" { PageType = Card; ApplicationArea = All; layout { area(Content) { } } }
+page 72663 "PSC P MX" { PageType = Card; ApplicationArea = All; layout { area(Content) { } } }

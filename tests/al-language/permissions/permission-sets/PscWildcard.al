@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-permissions-on-database-objects
 // Scope: in-scope
-// Probe: written against a local BC 28.5 service tier; every literal asserted below is what that tier produced.
+// Probe: written against local BC 27.5, 28.5 and 29.0 service tiers; every literal asserted below is what all three produced.
 // Fixtures used: PscObjects.al, PscSets.al.
 // BC facts: an exclusion takes permission by permission, also out of "tabledata * =" grants. Excluding a direct
 // permission removes it, direct or indirect. Excluding an indirect permission removes an indirect one and turns a
@@ -33,7 +33,11 @@ codeunit 72661 "PSC Wild"
     [Test] procedure Set_W1_GrantsBack() begin Check(false, 'PSC W1', 'PSC M1 R', 'T1,T2', 'T1=D--- T2=DDDD'); end;
     [Test] procedure Set_GrantsBack_W1() begin Check(false, 'PSC M1 R', 'PSC W1', 'T1,T2', 'T1=D--- T2=DDDD'); end;
 
-    [Test] procedure Set_Ind() begin Check(false, 'PSC IND', '', 'T1,T2,T3', 'T1=iiii T2=iiii T3=----'); end;
+    // excluding an indirect read from "* = R" turns it into an indirect one on that table
+    [Test] procedure Set_W8() begin Check(false, 'PSC W8', '', 'T1,T2', 'T1=i--- T2=D---'); end;
+    [Test] procedure Exact_W8() begin Check(true, 'PSC W8', '', 'T1,T2', 'T1=---- T2=D---'); end;
+
+    [Test] procedure Set_Ind()begin Check(false, 'PSC IND', '', 'T1,T2,T3', 'T1=iiii T2=iiii T3=----'); end;
     [Test] procedure Set_Dir() begin Check(false, 'PSC DIR', '', 'T1,T2,T3', 'T1=DDDD T2=DDDD T3=----'); end;
     [Test] procedure Set_I1_IndMinusDirect() begin Check(false, 'PSC I1', '', 'T1,T2', 'T1=---- T2=iiii'); end;
     [Test] procedure Set_I2_DirectMinusInd() begin Check(false, 'PSC I2', '', 'T1,T2', 'T1=iiii T2=DDDD'); end;
