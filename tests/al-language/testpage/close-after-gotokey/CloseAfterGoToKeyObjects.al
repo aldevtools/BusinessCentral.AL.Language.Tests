@@ -3,7 +3,7 @@
 // Fixtures of "TPG LGK Tests" (al-runner 11547). The table is "TPG CAM Row" (testpage/close-after-move).
 // local object: each test's page is its own, so no test reads what another one left.
 
-page 64304 "TPG LGK Peek"
+page 62859 "TPG LGK Peek"
 {
     PageType = List;
     SourceTable = "TPG CAM Row";
@@ -111,7 +111,7 @@ page 64304 "TPG LGK Peek"
     end;
 }
 
-page 64305 "TPG LGK Fail"
+page 62860 "TPG LGK Fail"
 {
     PageType = List;
     SourceTable = "TPG CAM Row";
@@ -219,7 +219,7 @@ page 64305 "TPG LGK Fail"
     end;
 }
 
-page 64306 "TPG LGK PeekFail"
+page 62861 "TPG LGK PeekFail"
 {
     PageType = List;
     SourceTable = "TPG CAM Row";
@@ -327,7 +327,7 @@ page 64306 "TPG LGK PeekFail"
     end;
 }
 
-page 64307 "TPG LGK FailPeek"
+page 62862 "TPG LGK FailPeek"
 {
     PageType = List;
     SourceTable = "TPG CAM Row";
@@ -435,7 +435,7 @@ page 64307 "TPG LGK FailPeek"
     end;
 }
 
-page 64308 "TPG LGK ModifyOwn"
+page 62863 "TPG LGK ModifyOwn"
 {
     PageType = List;
     SourceTable = "TPG CAM Row";
@@ -543,7 +543,7 @@ page 64308 "TPG LGK ModifyOwn"
     end;
 }
 
-page 64309 "TPG LGK ModifyOther"
+page 62864 "TPG LGK ModifyOther"
 {
     PageType = List;
     SourceTable = "TPG CAM Row";
@@ -651,7 +651,7 @@ page 64309 "TPG LGK ModifyOther"
     end;
 }
 
-page 64310 "TPG LGK AssignOnly"
+page 62865 "TPG LGK AssignOnly"
 {
     PageType = List;
     SourceTable = "TPG CAM Row";
@@ -759,7 +759,7 @@ page 64310 "TPG LGK AssignOnly"
     end;
 }
 
-page 64311 "TPG LGK UpdateFalse"
+page 62866 "TPG LGK UpdateFalse"
 {
     PageType = List;
     SourceTable = "TPG CAM Row";
@@ -867,7 +867,7 @@ page 64311 "TPG LGK UpdateFalse"
     end;
 }
 
-page 64312 "TPG LGK PeekWriteOwn"
+page 62867 "TPG LGK PeekWriteOwn"
 {
     PageType = List;
     SourceTable = "TPG CAM Row";
@@ -975,7 +975,7 @@ page 64312 "TPG LGK PeekWriteOwn"
     end;
 }
 
-page 64313 "TPG LGK PeekWriteOther"
+page 62868 "TPG LGK PeekWriteOther"
 {
     PageType = List;
     SourceTable = "TPG CAM Row";
@@ -1083,7 +1083,7 @@ page 64313 "TPG LGK PeekWriteOther"
     end;
 }
 
-page 64314 "TPG LGK WriteOwn"
+page 62869 "TPG LGK WriteOwn"
 {
     PageType = List;
     SourceTable = "TPG CAM Row";
@@ -1191,7 +1191,7 @@ page 64314 "TPG LGK WriteOwn"
     end;
 }
 
-page 64315 "TPG LGK WritePeek"
+page 62870 "TPG LGK WritePeek"
 {
     PageType = List;
     SourceTable = "TPG CAM Row";
@@ -1299,7 +1299,7 @@ page 64315 "TPG LGK WritePeek"
     end;
 }
 
-page 64316 "TPG LGK PeekFilter"
+page 62871 "TPG LGK PeekFilter"
 {
     PageType = List;
     SourceTable = "TPG CAM Row";
@@ -1407,7 +1407,7 @@ page 64316 "TPG LGK PeekFilter"
     end;
 }
 
-page 64317 "TPG LGK PeekSort"
+page 62872 "TPG LGK PeekSort"
 {
     PageType = List;
     SourceTable = "TPG CAM Row";
@@ -1515,7 +1515,7 @@ page 64317 "TPG LGK PeekSort"
     end;
 }
 
-page 64318 "TPG LGK PeekDesc"
+page 62873 "TPG LGK PeekDesc"
 {
     PageType = List;
     SourceTable = "TPG CAM Row";
@@ -1623,7 +1623,7 @@ page 64318 "TPG LGK PeekDesc"
     end;
 }
 
-page 64319 "TPG LGK PeekValue"
+page 62874 "TPG LGK PeekValue"
 {
     PageType = List;
     SourceTable = "TPG CAM Row";
@@ -1731,7 +1731,7 @@ page 64319 "TPG LGK PeekValue"
     end;
 }
 
-page 64320 "TPG LGK PeekTwice"
+page 62875 "TPG LGK PeekTwice"
 {
     PageType = List;
     SourceTable = "TPG CAM Row";
@@ -1839,7 +1839,7 @@ page 64320 "TPG LGK PeekTwice"
     end;
 }
 
-page 64321 "TPG LGK PeekGoToAway"
+page 62876 "TPG LGK PeekGoToAway"
 {
     PageType = List;
     SourceTable = "TPG CAM Row";
@@ -1947,7 +1947,7 @@ page 64321 "TPG LGK PeekGoToAway"
     end;
 }
 
-page 64322 "TPG LGK NoAction"
+page 62877 "TPG LGK NoAction"
 {
     PageType = List;
     SourceTable = "TPG CAM Row";
@@ -2055,7 +2055,7 @@ page 64322 "TPG LGK NoAction"
     end;
 }
 
-page 64323 "TPG LGK PeekOnC"
+page 62878 "TPG LGK PeekOnC"
 {
     PageType = List;
     SourceTable = "TPG CAM Row";
@@ -2163,7 +2163,7 @@ page 64323 "TPG LGK PeekOnC"
     end;
 }
 
-page 64324 "TPG LGK WriteOther"
+page 62879 "TPG LGK WriteOther"
 {
     PageType = List;
     SourceTable = "TPG CAM Row";
@@ -2271,7 +2271,7 @@ page 64324 "TPG LGK WriteOther"
     end;
 }
 
-page 64325 "TPG LGK ModifyThenPeek"
+page 62880 "TPG LGK ModifyThenPeek"
 {
     PageType = List;
     SourceTable = "TPG CAM Row";
@@ -2379,7 +2379,7 @@ page 64325 "TPG LGK ModifyThenPeek"
     end;
 }
 
-page 64326 "TPG LGK PeekSetValue"
+page 62881 "TPG LGK PeekSetValue"
 {
     PageType = List;
     SourceTable = "TPG CAM Row";

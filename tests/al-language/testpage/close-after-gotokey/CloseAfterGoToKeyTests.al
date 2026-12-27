@@ -11,7 +11,7 @@
 // Three rows, OpenEdit, a single-field primary key, OnAfterGetRecord without OnAfterGetCurrRecord.
 // Not measured: other row counts, other page types, OpenView, Next, Previous, Last.
 
-codeunit 64304 "TPG LGK Tests"
+codeunit 62859 "TPG LGK Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;
