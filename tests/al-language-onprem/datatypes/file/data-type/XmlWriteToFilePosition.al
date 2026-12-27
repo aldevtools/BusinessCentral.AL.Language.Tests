@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/xmldocument/xmldocument-writeto-outstream-method
 // Scope: in-scope
-// Fixtures used: codeunit 96750 "XWP Cells" (al-language, XmlWriteToPositionObjects.al).
+// Fixtures used: codeunit 96754 "XWP Cells" (al-language, XmlWriteToPositionObjects.al).
 // Probe (al-runner issue 10603): XmlDocument.WriteTo to the OutStream of a File, on an empty file and over 200 bytes. Measured on
 //   BC 28.5. The position rule is the one of a Temp Blob stream. The notation of the bytes is described in
 //   XmlWriteToPositionObjects.al; first is File.Len after the WriteTo and filepos is File.Pos at that moment.

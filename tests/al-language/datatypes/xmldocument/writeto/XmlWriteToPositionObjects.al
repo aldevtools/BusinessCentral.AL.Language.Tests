@@ -85,7 +85,7 @@ xmlport 96751 "XWP Port Text"
     }
 }
 
-codeunit 96750 "XWP Cells"
+codeunit 96754 "XWP Cells"
 {
     var
         TempBlob: Codeunit "Temp Blob";
