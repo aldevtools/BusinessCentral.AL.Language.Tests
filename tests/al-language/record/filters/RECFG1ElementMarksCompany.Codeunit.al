@@ -9,7 +9,7 @@
 //   MarkAhead, OnlyNone (MarkedOnly with no mark), CompOth (other company), CompBack (other and back), CompOthGet (other,
 //   then Get(25) there). Rows of the other company: Id 15, 25, 35, 45; Val 6, 8, 5, 7; Flag is false in row 25.
 // The value: as in RECFG1ElementRows.Codeunit.al.
-// BC versions: each value was measured equal on 28.5 and 29.0; the asserted form runs on 28.5 (standalone app).
+// BC versions: each value was measured equal on 28.5 and 29.0; 10 of 10 tests pass on 28.5 (standalone app).
 
 table 63349 "REC FG1 R10M Row"
 {
