@@ -1,7 +1,8 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-report-object
 //   https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-passing-parameters
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160); objects of ByValueReportCallerObjects.al (74385..74391)
+// Fixtures used: Probe Observer (codeunit 69160); objects of ByValueReportCallerObjects.al (74385..74391) and, for the BVS_ tests,
+//   of ByValueValidateReportShapes.al
 // local object: the cells of the by-value view when a report starts the Validate (al-runner issue 10586, item 2, outside report by
 //   pri-kise; runner pull request 10505). Codeunit "BVR Tests", ids 74390.
 // Probe: Row.Validate(Code) on a record that a report's code holds; the OnValidate of BVR Row calls Take(Rec, 'copy'), a table procedure
@@ -6293,5 +6294,133 @@ codeunit 74390 "BVR Tests"
         Observer.Expect('trigger rec', 'loaded=true/true temporary filters={} group=0 count=3 key=Id id=3 code=X');
         Observer.Expect('caller after', 'loaded=true/true temporary filters={} group=0 count=3 key=Id id=3 code=X');
         Observer.Verify();
+    end;
+
+    // The report shapes of ByValueValidateReportShapes.al: each one validates the same record and reads the same five slots.
+    local procedure ExpectShape(var Observer: Codeunit "Probe Observer"; var Log: Codeunit "BVR Log")
+    begin
+        Observe(Observer, Log);
+        Observer.Expect('caller before', 'loaded=true/true filters={0:Status: Open;2:Id: >1;} group=0 count=2 key=Id id=3 code=');
+        Observer.Expect('copy', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Expect('copy find', 'first=1 last=5 set=5');
+        Observer.Expect('trigger rec', 'loaded=true/true filters={0:Status: Open;2:Id: >1;} group=0 count=2 key=Id id=3 code=X');
+        Observer.Expect('caller after', 'loaded=true/true filters={0:Status: Open;2:Id: >1;} group=0 count=2 key=Id id=3 code=X');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure BVS_NoItem_PreReport_Codeunit()
+    var
+        Observer: Codeunit "Probe Observer";
+        Log: Codeunit "BVR Log";
+        Rep: Report "BVS No Item";
+    begin
+        Seed();
+        Rep.Use(1);
+        Rep.Run();
+        ExpectShape(Observer, Log);
+    end;
+
+    [Test]
+    procedure BVS_NoItem_PreReport_Procedure()
+    var
+        Observer: Codeunit "Probe Observer";
+        Log: Codeunit "BVR Log";
+        Rep: Report "BVS No Item";
+    begin
+        Seed();
+        Rep.Use(2);
+        Rep.Run();
+        ExpectShape(Observer, Log);
+    end;
+
+    [Test]
+    procedure BVS_NoItem_PostReport()
+    var
+        Observer: Codeunit "Probe Observer";
+        Log: Codeunit "BVR Log";
+        Rep: Report "BVS No Item";
+    begin
+        Seed();
+        Rep.Use(3);
+        Rep.Run();
+        ExpectShape(Observer, Log);
+    end;
+
+    [Test]
+    procedure BVS_NoItem_InitReport()
+    var
+        Observer: Codeunit "Probe Observer";
+        Log: Codeunit "BVR Log";
+    begin
+        Seed();
+        Report.Run(Report::"BVS Init");
+        ExpectShape(Observer, Log);
+    end;
+
+    [Test]
+    procedure BVS_TwoItems_First()
+    var
+        Observer: Codeunit "Probe Observer";
+        Log: Codeunit "BVR Log";
+        Rep: Report "BVS Two Items";
+    begin
+        Seed();
+        Rep.Use(1);
+        Rep.Run();
+        ExpectShape(Observer, Log);
+    end;
+
+    [Test]
+    procedure BVS_TwoItems_Second()
+    var
+        Observer: Codeunit "Probe Observer";
+        Log: Codeunit "BVR Log";
+        Rep: Report "BVS Two Items";
+    begin
+        Seed();
+        Rep.Use(2);
+        Rep.Run();
+        ExpectShape(Observer, Log);
+    end;
+
+    [Test]
+    procedure BVS_NestedItem()
+    var
+        Observer: Codeunit "Probe Observer";
+        Log: Codeunit "BVR Log";
+    begin
+        Seed();
+        Report.Run(Report::"BVS Nested");
+        ExpectShape(Observer, Log);
+    end;
+
+    [Test]
+    procedure BVS_EmptyExtension()
+    var
+        Observer: Codeunit "Probe Observer";
+        Log: Codeunit "BVR Log";
+    begin
+        Seed();
+        Report.Run(Report::"BVS Extended");
+        ExpectShape(Observer, Log);
+    end;
+
+    [RequestPageHandler]
+    procedure BVSRequestHandler(var RP: TestRequestPage "BVS Request")
+    begin
+        RP.Cancel().Invoke();
+    end;
+
+    [Test]
+    [HandlerFunctions('BVSRequestHandler')]
+    procedure BVS_RequestPageOnOpenPage()
+    var
+        Observer: Codeunit "Probe Observer";
+        Log: Codeunit "BVR Log";
+    begin
+        Seed();
+        Report.Run(Report::"BVS Request");
+        ExpectShape(Observer, Log);
     end;
 }
