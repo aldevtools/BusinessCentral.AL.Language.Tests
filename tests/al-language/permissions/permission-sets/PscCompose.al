@@ -14,7 +14,7 @@ codeunit 72660 "PSC Compose"
     TestPermissions = Disabled;
 
     var
-        Assert: Codeunit "Library Assert";
+        Assert: Codeunit Assert;
         Levels: Codeunit "PSC Levels";
 
     local procedure Check(Exact: Boolean; First: Code[20]; Second: Code[20]; Tables: Text; Expected: Text)

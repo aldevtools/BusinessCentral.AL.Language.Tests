@@ -14,7 +14,7 @@ codeunit 72662 "PSC Object Tests"
     TestPermissions = Disabled;
 
     var
-        Assert: Codeunit "Library Assert";
+        Assert: Codeunit Assert;
         PermissionsMock: Codeunit "Permissions Mock";
         Caller: Codeunit "PSC Caller";
 
