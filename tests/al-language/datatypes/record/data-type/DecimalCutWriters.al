@@ -232,13 +232,13 @@ codeunit 74914 "DKV Writer Tests"
         Blob: Record "DKV Blob";
         Import: XmlPort "DKV Single Import";
         Out: OutStream;
-        In: InStream;
+        Source: InStream;
     begin
         R.DeleteAll();
         Blob.Data.CreateOutStream(Out);
         Out.WriteText('<root><row><Dc>' + V.LongText() + '</Dc><Id>4</Id><Nk>' + V.LongText() + '</Nk></row></root>');
-        Blob.Data.CreateInStream(In);
-        Import.SetSource(In);
+        Blob.Data.CreateInStream(Source);
+        Import.SetSource(Source);
         Import.Import();
         Observer.Observe('stored', Stored());
         Observer.Expect('stored', '(Id 4 Dc cut Nk cut)');
