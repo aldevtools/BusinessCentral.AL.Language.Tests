@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/currpage/currpage-update-method
 // Scope: in-scope
-// Fixtures used: Probe Observer (69160), PGU Row (91001, RowUpdateObjects.al); own table 79800, codeunits 79801 and 79810, pages 79802 to 79809
+// Fixtures used: Probe Observer (69160), PGU Row (91001, RowUpdateObjects.al); own table 95265, codeunits 95266 and 95275, pages 95267 to 95274
 // local object: the pages' own triggers, table triggers and row behavior are under test
 // Probe: written against BC on the corpus CI matrix (27.5, 28.5, 29.0); every literal asserted below is what that tier produced.
 // Facts: a page action assigns a key to Rec (sometimes also Name) and then calls CurrPage.Update(true) or CurrPage.SaveRecord(). The sister files
@@ -12,7 +12,7 @@
 //   OnRename), close = triggers that ran at Close, end = every row after Close. A variant name ending in "p" is the page over PGU Row (no table
 //   trigger, no OnModifyRecord), "t" the page over PGU Key Row (OnModify, OnRename and OnModifyRecord); k1 = key of row 3, k2 = no such key (99).
 
-table 79800 "PGU Key Row"
+table 95265 "PGU Key Row"
 {
     DataClassification = SystemMetadata;
 
@@ -42,7 +42,7 @@ table 79800 "PGU Key Row"
     end;
 }
 
-codeunit 79801 "PGU Key Log"
+codeunit 95266 "PGU Key Log"
 {
     SingleInstance = true;
 
@@ -103,7 +103,7 @@ codeunit 79801 "PGU Key Log"
     end;
 }
 
-page 79802 "PGU Key List"
+page 95267 "PGU Key List"
 {
     PageType = List;
     SourceTable = "PGU Row";
@@ -160,7 +160,7 @@ page 79802 "PGU Key List"
     end;
 }
 
-page 79803 "PGU Key Card"
+page 95268 "PGU Key Card"
 {
     PageType = Card;
     SourceTable = "PGU Row";
@@ -217,7 +217,7 @@ page 79803 "PGU Key Card"
     end;
 }
 
-page 79804 "PGU Key Document"
+page 95269 "PGU Key Document"
 {
     PageType = Document;
     SourceTable = "PGU Row";
@@ -271,7 +271,7 @@ page 79804 "PGU Key Document"
     end;
 }
 
-page 79805 "PGU Key Worksheet"
+page 95270 "PGU Key Worksheet"
 {
     PageType = Worksheet;
     SourceTable = "PGU Row";
@@ -325,7 +325,7 @@ page 79805 "PGU Key Worksheet"
     end;
 }
 
-page 79806 "PGU Key Part"
+page 95271 "PGU Key Part"
 {
     PageType = ListPart;
     SourceTable = "PGU Row";
@@ -378,7 +378,7 @@ page 79806 "PGU Key Part"
     end;
 }
 
-page 79807 "PGU Key Host"
+page 95272 "PGU Key Host"
 {
     PageType = Card;
     ApplicationArea = All;
@@ -393,7 +393,7 @@ page 79807 "PGU Key Host"
     }
 }
 
-page 79808 "PGU Key Trg List"
+page 95273 "PGU Key Trg List"
 {
     PageType = List;
     SourceTable = "PGU Key Row";
@@ -466,7 +466,7 @@ page 79808 "PGU Key Trg List"
     end;
 }
 
-page 79809 "PGU Key Trg Card"
+page 95274 "PGU Key Trg Card"
 {
     PageType = Card;
     SourceTable = "PGU Key Row";
@@ -536,7 +536,7 @@ page 79809 "PGU Key Trg Card"
     end;
 }
 
-codeunit 79810 "PGU AssignKey Tests"
+codeunit 95275 "PGU AssignKey Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;

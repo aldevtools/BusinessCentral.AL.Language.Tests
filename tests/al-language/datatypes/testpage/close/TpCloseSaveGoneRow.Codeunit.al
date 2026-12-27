@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/testpage/testpage-close-method
 // Scope: in-scope
-// Fixtures used: Probe Observer (69160), "TP CloseSave Row" / "TP CloseSave Log" and pages "TP CloseSave Card N" / "TP CloseSave List N" (sister files); own pages 79821 to 79826
+// Fixtures used: Probe Observer (69160), "TP CloseSave Row" / "TP CloseSave Log" and pages "TP CloseSave Card N" / "TP CloseSave List N" (sister files); own pages 95277 to 95282
 // local object: the tests assert trigger order, commit, and need pages with their own triggers.
 // singleinstance-shared-on-purpose: the trigger log of the TpCloseSave tests; every test resets it first (Setup), so none reads another's state.
 // Probe: written against BC on the corpus CI matrix (27.5, 28.5, 29.0); every literal asserted below is what that tier produced.
@@ -10,7 +10,7 @@
 //   action, cp = OnClosePage), row = every row of the table, open / shown = whether the page is still open and what it shows, the "2" entries = a
 //   second TestPage.Close. The last four tests roll the SetValue back with asserterror and have no Commit between it and the Close.
 
-codeunit 79820 "TP CloseSave Gone Tests"
+codeunit 95276 "TP CloseSave Gone Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -594,7 +594,7 @@ codeunit 79820 "TP CloseSave Gone Tests"
     end;
 }
 
-page 79821 "TP CloseSave Gone Doc"
+page 95277 "TP CloseSave Gone Doc"
 {
     PageType = Document;
     SourceTable = "TP CloseSave Row";
@@ -637,7 +637,7 @@ page 79821 "TP CloseSave Gone Doc"
     end;
 }
 
-page 79822 "TP CloseSave Gone ListPlus"
+page 95278 "TP CloseSave Gone ListPlus"
 {
     PageType = ListPlus;
     SourceTable = "TP CloseSave Row";
@@ -680,7 +680,7 @@ page 79822 "TP CloseSave Gone ListPlus"
     end;
 }
 
-page 79823 "TP CloseSave Gone Wksh"
+page 95279 "TP CloseSave Gone Wksh"
 {
     PageType = Worksheet;
     SourceTable = "TP CloseSave Row";
@@ -723,7 +723,7 @@ page 79823 "TP CloseSave Gone Wksh"
     end;
 }
 
-page 79824 "TP CloseSave Gone Nav"
+page 95280 "TP CloseSave Gone Nav"
 {
     PageType = NavigatePage;
     SourceTable = "TP CloseSave Row";
@@ -766,7 +766,7 @@ page 79824 "TP CloseSave Gone Nav"
     end;
 }
 
-page 79825 "TP CloseSave Gone Part"
+page 95281 "TP CloseSave Gone Part"
 {
     PageType = ListPart;
     SourceTable = "TP CloseSave Row";
@@ -793,7 +793,7 @@ page 79825 "TP CloseSave Gone Part"
     end;
 }
 
-page 79826 "TP CloseSave Gone Host"
+page 95282 "TP CloseSave Gone Host"
 {
     PageType = Card;
     ApplicationArea = All;
