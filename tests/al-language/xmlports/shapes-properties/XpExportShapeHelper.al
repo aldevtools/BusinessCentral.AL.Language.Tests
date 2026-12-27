@@ -1,7 +1,7 @@
 // Shared helper of XpTableRootWhiteSpace.al and XpTextFormatExport.al.
 // The observed text of an export: the Base64 of the exported bytes; after a failed export
 // 'FAILED <error text> | ' stands before it.
-codeunit 96440 "XTW Helper"
+codeunit 77600 "XTW Helper"
 {
     procedure Result(Ok: Boolean; var TempBlob: Codeunit "Temp Blob"): Text
     var
@@ -28,6 +28,14 @@ codeunit 96440 "XTW Helper"
         TempBlob.CreateOutStream(OutStr);
         Ok := Xmlport.Export(Id, OutStr);
         exit(Result(Ok, TempBlob));
+    end;
+
+    // Two exports: 'SAME <text>' when both wrote the same, else 'A <text> B <text>'.
+    procedure Pair(First: Text; Second: Text): Text
+    begin
+        if First = Second then
+            exit('SAME ' + First);
+        exit('A ' + First + ' B ' + Second);
     end;
 
     procedure Check(Actual: Text; Expected: Text)

@@ -222,7 +222,7 @@ xmlport 96442 "XTW Ns LineEnd PWS"
     }
 }
 
-codeunit 96441 "XTW Root Tests"
+codeunit 77603 "XTW Root Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;
