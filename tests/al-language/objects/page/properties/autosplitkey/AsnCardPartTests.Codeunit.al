@@ -2353,13 +2353,13 @@ codeunit 94397 "ASN Numbering Card Part"
         Commit();
         P.OpenEdit();
         P.Lines.Name.SetValue('n1');
-        AssertShown('10000', '', P.Lines."Line No.".Value(), P.Lines.Name.Value());
+        AssertShown('10000', 'n1', P.Lines."Line No.".Value(), P.Lines.Name.Value());
         Assert.AreEqual(1, Rows.Count(), 'stored rows after this step');
         P.Lines.Tag.SetValue('X');
-        AssertShown('10000', '', P.Lines."Line No.".Value(), P.Lines.Name.Value());
+        AssertShown('10000', 'n1', P.Lines."Line No.".Value(), P.Lines.Name.Value());
         Assert.AreEqual(1, Rows.Count(), 'stored rows after this step');
         P.Close();
-        AssertStored('10000:n1');
+        AssertStored('H1/10000:n1');
     end;
 
     [Test]
@@ -2375,10 +2375,10 @@ codeunit 94397 "ASN Numbering Card Part"
         AssertShown('10000', '', P.Lines."Line No.".Value(), P.Lines.Name.Value());
         Assert.AreEqual(1, Rows.Count(), 'stored rows after this step');
         P.Lines.Name.SetValue('n1');
-        AssertShown('10000', '', P.Lines."Line No.".Value(), P.Lines.Name.Value());
+        AssertShown('10000', 'n1', P.Lines."Line No.".Value(), P.Lines.Name.Value());
         Assert.AreEqual(1, Rows.Count(), 'stored rows after this step');
         P.Close();
-        AssertStored('10000:n1');
+        AssertStored('H1/10000:n1');
     end;
 
     [Test]
@@ -2396,13 +2396,13 @@ codeunit 94397 "ASN Numbering Card Part"
         end;
         Assert.ExpectedError('fine');
         P.Lines.Name.SetValue('n1');
-        AssertShown('0', '', P.Lines."Line No.".Value(), P.Lines.Name.Value());
+        AssertShown('0', 'n1', P.Lines."Line No.".Value(), P.Lines.Name.Value());
         Assert.AreEqual(0, Rows.Count(), 'stored rows after this step');
         P.Lines.Tag.SetValue('X');
-        AssertShown('20000', '', P.Lines."Line No.".Value(), P.Lines.Name.Value());
+        AssertShown('20000', 'n1', P.Lines."Line No.".Value(), P.Lines.Name.Value());
         Assert.AreEqual(1, Rows.Count(), 'stored rows after this step');
         P.Close();
-        AssertStored('20000:n1');
+        AssertStored('H1/20000:n1');
     end;
 
     [Test]
@@ -2425,13 +2425,13 @@ codeunit 94397 "ASN Numbering Card Part"
         end;
         Assert.ExpectedError('fine');
         P.Lines.Name.SetValue('n1');
-        AssertShown('0', '', P.Lines."Line No.".Value(), P.Lines.Name.Value());
+        AssertShown('0', 'n1', P.Lines."Line No.".Value(), P.Lines.Name.Value());
         Assert.AreEqual(0, Rows.Count(), 'stored rows after this step');
         P.Lines.Tag.SetValue('X');
-        AssertShown('30000', '', P.Lines."Line No.".Value(), P.Lines.Name.Value());
+        AssertShown('30000', 'n1', P.Lines."Line No.".Value(), P.Lines.Name.Value());
         Assert.AreEqual(1, Rows.Count(), 'stored rows after this step');
         P.Close();
-        AssertStored('30000:n1');
+        AssertStored('H1/30000:n1');
     end;
 
     [Test]
@@ -2447,13 +2447,13 @@ codeunit 94397 "ASN Numbering Card Part"
         P.Lines.Last();
         P.Lines.Next();
         P.Lines.Name.SetValue('n1');
-        AssertShown('0', '', P.Lines."Line No.".Value(), P.Lines.Name.Value());
+        AssertShown('0', 'n1', P.Lines."Line No.".Value(), P.Lines.Name.Value());
         Assert.AreEqual(1, Rows.Count(), 'stored rows after this step');
         P.Lines.Tag.SetValue('X');
-        AssertShown('20000', '', P.Lines."Line No.".Value(), P.Lines.Name.Value());
+        AssertShown('20000', 'n1', P.Lines."Line No.".Value(), P.Lines.Name.Value());
         Assert.AreEqual(2, Rows.Count(), 'stored rows after this step');
         P.Close();
-        AssertStored('10000:a 20000:n1');
+        AssertStored('H1/10000:a H1/20000:n1');
     end;
 
     [Test]
@@ -2473,13 +2473,13 @@ codeunit 94397 "ASN Numbering Card Part"
         end;
         Assert.ExpectedError('fine');
         P.Lines.Name.SetValue('n1');
-        AssertShown('0', '', P.Lines."Line No.".Value(), P.Lines.Name.Value());
+        AssertShown('0', 'n1', P.Lines."Line No.".Value(), P.Lines.Name.Value());
         Assert.AreEqual(1, Rows.Count(), 'stored rows after this step');
         P.Lines.Tag.SetValue('X');
-        AssertShown('20000', '', P.Lines."Line No.".Value(), P.Lines.Name.Value());
+        AssertShown('20000', 'n1', P.Lines."Line No.".Value(), P.Lines.Name.Value());
         Assert.AreEqual(2, Rows.Count(), 'stored rows after this step');
         P.Close();
-        AssertStored('10000:a 20000:n1');
+        AssertStored('H1/10000:a H1/20000:n1');
     end;
 
     [Test]
@@ -2519,10 +2519,10 @@ codeunit 94397 "ASN Numbering Card Part"
         AssertShown('7', '', P.Lines."Line No.".Value(), P.Lines.Name.Value());
         Assert.AreEqual(0, Rows.Count(), 'stored rows after this step');
         P.Lines.Name.SetValue('n1');
-        AssertShown('7', '', P.Lines."Line No.".Value(), P.Lines.Name.Value());
+        AssertShown('7', 'n1', P.Lines."Line No.".Value(), P.Lines.Name.Value());
         Assert.AreEqual(1, Rows.Count(), 'stored rows after this step');
         P.Close();
-        AssertStored('7:n1');
+        AssertStored('H1/7:n1');
     end;
 
     [Test]
