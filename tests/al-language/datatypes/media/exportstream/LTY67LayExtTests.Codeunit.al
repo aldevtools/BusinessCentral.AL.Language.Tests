@@ -73,7 +73,7 @@ reportextension 93542 "LT Y67 Lay Base Ext" extends "LT Y67 Lay Base"
         layout("Y67Dotted.docx")
         {
             Type = Word;
-            LayoutFile = './reports/layouts-saveas/Y67ExtDoc.docx';
+            LayoutFile = './reports/layouts-saveas/Y67ExtDoc_LTY67LayBaseExt_Y67Dotteddocx.docx';
         }
     }
 }

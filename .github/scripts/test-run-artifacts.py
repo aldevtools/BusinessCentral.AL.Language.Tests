@@ -1,14 +1,18 @@
 #!/usr/bin/env python3
 """Self-test for run-artifacts.sh, the download of a run's artifacts that bc-leg.yml (merge step) and ci.yml (job
-manifest) share. It runs the real script with a fake gh (the real jq applies the script's filter to a fake artifact
+manifest) share. Also the merge step of
+bc-leg.yml, run as it stands in the workflow. It runs the real script with a fake gh (the real jq applies the script's filter to a fake artifact
 list) and a fake curl (answers per artifact id)."""
+import re
 import io
 import json
 import os
 import shutil
 import subprocess
 import tempfile
+import textwrap
 import zipfile
+import xml.etree.ElementTree as ET
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -69,9 +73,11 @@ def zipped(files):
     return b.getvalue()
 
 
-def run(artifacts, answers, args, meta=None):
+def run(artifacts, answers, args, meta=None, extra=None, script=None):
     """artifacts: [(id, name, created_at, expired, {file: text} or bytes)]; answers: {id: '404' | '500' | 'neterr'}
-    (the zip download); meta: {id: '404' | '500'} (the artifact's metadata; default 200, the artifact exists)"""
+    (the zip download); meta: {id: '404' | '500'} (the artifact's metadata; default 200, the artifact exists).
+    extra: more environment. script: run this bash text instead, in a copy of the repo's scripts, as a job step would;
+    the third value is then the merged files {name: [codeunit names]}."""
     w = Path(tempfile.mkdtemp())
     try:
         fake, bin_ = w / 'fake', w / 'bin'
@@ -88,6 +94,14 @@ def run(artifacts, answers, args, meta=None):
         env = {'PATH': '%s:%s' % (bin_, os.environ['PATH']), 'FAKE_DIR': str(fake), 'GH_TOKEN': 'tok',
                'GITHUB_REPOSITORY': 'o/r', 'GITHUB_RUN_ID': '7', 'GITHUB_API_URL': 'https://api.example',
                'RUN_ARTIFACTS_WAITS': '0 0 0 0'}
+        env.update(extra or {})
+        if script:
+            shutil.copytree(HERE, w / 'repo' / '.github' / 'scripts')
+            env.update(GITHUB_STEP_SUMMARY=str(w / 'summary'), GITHUB_OUTPUT=str(w / 'output'))
+            p = subprocess.run(['bash', '-c', script], cwd=w / 'repo', env=env, capture_output=True, text=True)
+            merged = {f.name: [s.get('name') for s in ET.parse(f).getroot().findall('testsuite')]
+                      for f in (w / 'repo' / 'merged').glob('*.xml')}
+            return p.returncode, p.stdout.split(), merged, p.stderr
         p = subprocess.run(['bash', str(SCRIPT), args[0], str(w / 'out')] + args[1:],
                            env=env, capture_output=True, text=True)
         tree = {}
@@ -112,7 +126,47 @@ ARTS = [
 ]
 
 
+def merge_step():
+    """The `run` block of bc-leg.yml's step `merge` (job `test`)."""
+    text = (HERE.parent / 'workflows' / 'bc-leg.yml').read_text()
+    block = text.split('      - id: merge\n', 1)[1].split('        run: |\n', 1)[1]
+    # The block ends at the first line that is indented less than its own lines.
+    return textwrap.dedent(re.split(r'\n {0,9}(?=\S)', block, maxsplit=1)[0])
+
+
+def suite(codeunit):
+    return '<testsuites><testsuite name="%s" tests="1"/></testsuites>' % codeunit
+
+
+def merge_checks():
+    """A slim run that did not count leaves its artifact in the run (a fork's token cannot delete it)."""
+    slim = (201, N, '2026-11-18T05:00:00Z', False, {OWN: suite('50001 slim')})
+    full = (202, N, '2026-11-18T06:00:00Z', False, {OWN: suite('50002 full')})
+
+    def merged(arts, ok, ids, ids_result):
+        env = {'NAME': N, 'TEST_APP_DIRS': 'tests/al-language-onprem', 'SHARDS': '[{"n":"1 of 1"}]',
+               'BC_ARTIFACT_URL': 'https://bcartifacts.example/sandbox/28.5.1.2/w1', 'SLIM_OK': ok, 'SLIM_IDS': ids,
+               'SLIM_IDS_RESULT': ids_result, 'GITHUB_RUN_ATTEMPT': '1', 'GITHUB_SHA': 'abc'}
+        code, _, files, err = run(arts, {}, [N], extra=env, script=merge_step())
+        return code, files, err
+
+    code, files, err = merged([slim], 'false', '201', 'success')
+    check('merge: slim result, full run died before its tests: nothing merged', code == 0 and files == {},
+          (code, files, err))
+    code, files, err = merged([slim, full], 'false', '201', 'success')
+    check('merge: slim did not count: only the full run is merged', code == 0 and files == {OWN: ['50002 full']},
+          (code, files, err))
+    code, files, err = merged([slim], 'true', '', 'skipped')
+    check('merge: slim counted: its result is merged', code == 0 and files == {OWN: ['50001 slim']}, (code, files, err))
+    code, files, err = merged([slim], 'false', '', 'failure')
+    check('merge: the slim artifacts could not be listed: nothing merged', code == 0 and files == {}, (code, files, err))
+    code, files, err = merged([full], '', '', 'skipped')
+    check('merge: no slim planned: the full run is merged', code == 0 and files == {OWN: ['50002 full']},
+          (code, files, err))
+
+
 def main():
+    merge_checks()
     code, out, tree, err = run(ARTS, {}, [N, OWN])
     check('member: only this name, not expired, only artifacts holding the file, oldest first',
           code == 0 and out == ['2026-11-18T04:40:00Z-101', '2026-11-18T04:41:00Z-105'], (code, out, err))

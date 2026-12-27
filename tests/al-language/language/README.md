@@ -5,9 +5,9 @@ Statements, operators, preprocessor directives, identifiers, scope, `with`, proc
 ## Topics
 
 - (area folder itself): 10 AL files that are about the area as a whole or were not given a topic yet.
-- `member-names/`: member names that are words of the AL language (1 AL file).
+- `../datatypes/record/insert/`: member names that are words of the AL language (1 AL file).
 - `namespaces/`: namespaces and using directives (4 AL files).
-- `obsolete-pending/`: objects and members with ObsoleteState Pending (3 AL files).
+- `properties/obsoletestate/`: objects and members with ObsoleteState Pending (3 AL files).
 
 A new topic gets a line here in the same pull request (standing rule 8 in CONTRIBUTING.md).
 

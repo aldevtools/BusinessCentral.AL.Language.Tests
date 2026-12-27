@@ -5,7 +5,8 @@
 #
 # Each artifact goes to DIR/<created_at>-<id>/, so the folders sort oldest first, and the script prints one folder name
 # per line. With MEMBER, only the artifacts that hold that file are kept, and only that file is unzipped (the name
-# junit-test-results-<bc version> is shared by every test app of the version). Expired artifacts are left out.
+# junit-test-results-<bc version> is shared by every test app of the version). Expired artifacts are left out, and so are
+# the artifact ids in SKIP_IDS (space separated; bc-leg.yml: a slim run that does not count).
 #
 # A download that answers HTTP 404 is skipped only when the artifact itself is gone: the metadata of the artifact
 # (gh api .../actions/artifacts/<id>) also answers 404. Then the merge job of another leg deleted it after the listing
@@ -23,6 +24,7 @@ list=$(gh api --paginate "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/a
   --jq ".artifacts[] | select(.name == \"$name\" and (.expired | not)) | \"\(.created_at)-\(.id) \(.id)\"" | sort)
 while read -r folder id; do
   [ -n "$folder" ] || continue
+  case " ${SKIP_IDS:-} " in *" $id "*) continue ;; esac
   d="$dir/$folder"; mkdir -p "$d"
   # curl, not gh api: the HTTP status is needed. -L follows the redirect to the storage; curl does not send the token there.
   # Up to five tries, for a 5xx, a network error (status 000) and a 404 of an artifact that still exists.

@@ -149,8 +149,8 @@ codeunit 68310 "Probe Environment Contracts"
         Assert.IsTrue(EnvironmentInformation.IsSandbox(), 'IsSandbox');
         Assert.IsFalse(EnvironmentInformation.IsProduction(), 'IsProduction');
         Assert.IsTrue(EnvironmentInformation.IsSaaS(), 'IsSaaS');
-        Assert.IsTrue(EnvironmentInformation.IsOnPrem(), 'IsOnPrem is true at the same time as IsSaaS');
-        Assert.IsFalse(EnvironmentInformation.IsFinancials(), 'IsFinancials');
+        Assert.IsFalse(EnvironmentInformation.IsOnPrem(), 'IsOnPrem is false: the application identifier of a sandbox tier is FIN, not NAV');
+        Assert.IsTrue(EnvironmentInformation.IsFinancials(), 'IsFinancials is true: the application identifier is FIN');
     end;
 
     [Test]
@@ -232,7 +232,7 @@ codeunit 68310 "Probe Environment Contracts"
         Assert.AreEqual('Microsoft Dynamics 365 Business Central', ProductName.Marketing(), 'ProductName.Marketing');
         Assert.AreEqual(1033, GlobalLanguage(), 'GlobalLanguage');
         Assert.IsFalse(TaskScheduler.CanCreateTask(), 'TaskScheduler.CanCreateTask');
-        Assert.AreEqual('NAV', Session.ApplicationIdentifier(), 'ApplicationIdentifier');
+        Assert.AreEqual('FIN', Session.ApplicationIdentifier(), 'ApplicationIdentifier');
         Assert.AreEqual('Normal', Format(Session.GetCurrentModuleExecutionContext()), 'GetCurrentModuleExecutionContext');
         Assert.AreEqual('Normal', Format(Session.GetExecutionContext()), 'GetExecutionContext');
         Assert.AreEqual('Standard', Format(CurrentExecutionMode()), 'CurrentExecutionMode');

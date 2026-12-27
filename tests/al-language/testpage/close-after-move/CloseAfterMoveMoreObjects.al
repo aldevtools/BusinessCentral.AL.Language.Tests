@@ -215,6 +215,42 @@ page 65284 "TPG CAM MoreAgr"
                     Error('after close');
                 end;
             }
+            action(ClearedClose)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    CurrPage.Close();
+                    Log.Add('E(' + Rec."No." + '.' + Rec.Name + ' x=' + xRec."No." + '.' + xRec.Name + ' f=' + Rec.GetFilters() + ' k=' + Rec.CurrentKey() + ' ' + Format(Rec.Ascending()) + ')');
+                    Clear(Rec);
+                    Log.Add('F(' + Rec."No." + '.' + Rec.Name + ' x=' + xRec."No." + '.' + xRec.Name + ' f=' + Rec.GetFilters() + ' k=' + Rec.CurrentKey() + ' ' + Format(Rec.Ascending()) + ')');
+                end;
+            }
+            action(NewKeyClose)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    CurrPage.Close();
+                    Log.Add('E(' + Rec."No." + '.' + Rec.Name + ' x=' + xRec."No." + '.' + xRec.Name + ' f=' + Rec.GetFilters() + ' k=' + Rec.CurrentKey() + ' ' + Format(Rec.Ascending()) + ')');
+                    Rec."No." := 'Z';
+                    Log.Add('F(' + Rec."No." + '.' + Rec.Name + ' x=' + xRec."No." + '.' + xRec.Name + ' f=' + Rec.GetFilters() + ' k=' + Rec.CurrentKey() + ' ' + Format(Rec.Ascending()) + ')');
+                end;
+            }
+            action(DeleteShownClose)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    CurrPage.Close();
+                    Log.Add('E(' + Rec."No." + '.' + Rec.Name + ' x=' + xRec."No." + '.' + xRec.Name + ' f=' + Rec.GetFilters() + ' k=' + Rec.CurrentKey() + ' ' + Format(Rec.Ascending()) + ')');
+                    Rec.Delete();
+                    Log.Add('F(' + Rec."No." + '.' + Rec.Name + ' x=' + xRec."No." + '.' + xRec.Name + ' f=' + Rec.GetFilters() + ' k=' + Rec.CurrentKey() + ' ' + Format(Rec.Ascending()) + ')');
+                end;
+            }
         }
     }
 
@@ -973,5 +1009,762 @@ page 65290 "TPG CAM MoreFlow"
         Line."Parent No." := ParentNo;
         Line."Line No." := Line.Count() + 1;
         Line.Insert();
+    end;
+}
+
+page 65291 "TPG CAM EdErr"
+{
+    PageType = List;
+    SourceTable = "TPG CAM Row";
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Rows)
+            {
+                field(NoF; Rec."No.") { ApplicationArea = All; }
+                field(NameF; Rec.Name) { ApplicationArea = All; }
+            }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(WalkClose)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                var
+                    Walked: Integer;
+                begin
+                    Log.SetAnswer('Close', false);
+                    if Rec.FindSet() then
+                        repeat
+                            Walked += 1;
+                        until Rec.Next() = 0;
+                    CurrPage.Close();
+                    Log.Add('E(' + Rec."No." + '.' + Rec.Name + ' x=' + xRec."No." + '.' + xRec.Name + ' f=' + Rec.GetFilters() + ' k=' + Rec.CurrentKey() + ' ' + Format(Rec.Ascending()) + ')');
+                end;
+            }
+            action(CloseOnlyClose)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Log.SetAnswer('Close', false);
+                    CurrPage.Close();
+                    Log.Add('E(' + Rec."No." + '.' + Rec.Name + ' x=' + xRec."No." + '.' + xRec.Name + ' f=' + Rec.GetFilters() + ' k=' + Rec.CurrentKey() + ' ' + Format(Rec.Ascending()) + ')');
+                end;
+            }
+        }
+    }
+
+    var
+        Log: Codeunit "SH Trace";
+
+    trigger OnAfterGetRecord()
+    begin
+        Log.Add('R(' + Rec."No." + '.' + Rec.Name + ')');
+    end;
+
+    trigger OnQueryClosePage(CloseAction: Action): Boolean
+    begin
+        Log.Add('Q(' + Rec."No." + '.' + Rec.Name + ' x=' + xRec."No." + '.' + xRec.Name + ' a=' + Format(CloseAction) + ')');
+        if not Log.Answer('Close') then
+            Error('query close');
+        exit(true);
+    end;
+}
+
+page 65292 "TPG CAM WsErr"
+{
+    PageType = Worksheet;
+    SourceTable = "TPG CAM Row";
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Rows)
+            {
+                field(NoF; Rec."No.") { ApplicationArea = All; }
+                field(NameF; Rec.Name) { ApplicationArea = All; }
+            }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(WalkClose)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                var
+                    Walked: Integer;
+                begin
+                    Log.SetAnswer('Close', false);
+                    if Rec.FindSet() then
+                        repeat
+                            Walked += 1;
+                        until Rec.Next() = 0;
+                    CurrPage.Close();
+                    Log.Add('E(' + Rec."No." + '.' + Rec.Name + ' x=' + xRec."No." + '.' + xRec.Name + ' f=' + Rec.GetFilters() + ' k=' + Rec.CurrentKey() + ' ' + Format(Rec.Ascending()) + ')');
+                end;
+            }
+            action(CloseOnlyClose)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Log.SetAnswer('Close', false);
+                    CurrPage.Close();
+                    Log.Add('E(' + Rec."No." + '.' + Rec.Name + ' x=' + xRec."No." + '.' + xRec.Name + ' f=' + Rec.GetFilters() + ' k=' + Rec.CurrentKey() + ' ' + Format(Rec.Ascending()) + ')');
+                end;
+            }
+        }
+    }
+
+    var
+        Log: Codeunit "SH Trace";
+
+    trigger OnAfterGetRecord()
+    begin
+        Log.Add('R(' + Rec."No." + '.' + Rec.Name + ')');
+    end;
+
+    trigger OnQueryClosePage(CloseAction: Action): Boolean
+    begin
+        Log.Add('Q(' + Rec."No." + '.' + Rec.Name + ' x=' + xRec."No." + '.' + xRec.Name + ' a=' + Format(CloseAction) + ')');
+        if not Log.Answer('Close') then
+            Error('query close');
+        exit(true);
+    end;
+}
+
+page 65293 "TPG CAM TmpErr"
+{
+    PageType = List;
+    SourceTable = "TPG CAM Row";
+    SourceTableTemporary = true;
+    Editable = false;
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Rows)
+            {
+                field(NoF; Rec."No.") { ApplicationArea = All; }
+                field(NameF; Rec.Name) { ApplicationArea = All; }
+            }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(WalkClose)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                var
+                    Walked: Integer;
+                begin
+                    Log.SetAnswer('Close', false);
+                    if Rec.FindSet() then
+                        repeat
+                            Walked += 1;
+                        until Rec.Next() = 0;
+                    CurrPage.Close();
+                    Log.Add('E(' + Rec."No." + '.' + Rec.Name + ' x=' + xRec."No." + '.' + xRec.Name + ' f=' + Rec.GetFilters() + ' k=' + Rec.CurrentKey() + ' ' + Format(Rec.Ascending()) + ')');
+                end;
+            }
+            action(CloseOnlyClose)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Log.SetAnswer('Close', false);
+                    CurrPage.Close();
+                    Log.Add('E(' + Rec."No." + '.' + Rec.Name + ' x=' + xRec."No." + '.' + xRec.Name + ' f=' + Rec.GetFilters() + ' k=' + Rec.CurrentKey() + ' ' + Format(Rec.Ascending()) + ')');
+                end;
+            }
+        }
+    }
+
+    var
+        Log: Codeunit "SH Trace";
+
+    trigger OnOpenPage()
+    var
+        Row: Record "TPG CAM Row";
+    begin
+        if Row.FindSet() then
+            repeat
+                Rec := Row;
+                Rec.Insert();
+            until Row.Next() = 0;
+        Rec.FindFirst();
+    end;
+
+    trigger OnAfterGetRecord()
+    begin
+        Log.Add('R(' + Rec."No." + '.' + Rec.Name + ')');
+    end;
+
+    trigger OnQueryClosePage(CloseAction: Action): Boolean
+    begin
+        Log.Add('Q(' + Rec."No." + '.' + Rec.Name + ' x=' + xRec."No." + '.' + xRec.Name + ' a=' + Format(CloseAction) + ')');
+        if not Log.Answer('Close') then
+            Error('query close');
+        exit(true);
+    end;
+}
+
+page 65294 "TPG CAM CurrErr"
+{
+    PageType = List;
+    SourceTable = "TPG CAM Row";
+    Editable = false;
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Rows)
+            {
+                field(NoF; Rec."No.") { ApplicationArea = All; }
+                field(NameF; Rec.Name) { ApplicationArea = All; }
+            }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(WalkClose)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                var
+                    Walked: Integer;
+                begin
+                    Log.SetAnswer('Close', false);
+                    if Rec.FindSet() then
+                        repeat
+                            Walked += 1;
+                        until Rec.Next() = 0;
+                    CurrPage.Close();
+                    Log.Add('E(' + Rec."No." + '.' + Rec.Name + ' x=' + xRec."No." + '.' + xRec.Name + ' f=' + Rec.GetFilters() + ' k=' + Rec.CurrentKey() + ' ' + Format(Rec.Ascending()) + ')');
+                end;
+            }
+            action(CloseOnlyClose)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Log.SetAnswer('Close', false);
+                    CurrPage.Close();
+                    Log.Add('E(' + Rec."No." + '.' + Rec.Name + ' x=' + xRec."No." + '.' + xRec.Name + ' f=' + Rec.GetFilters() + ' k=' + Rec.CurrentKey() + ' ' + Format(Rec.Ascending()) + ')');
+                end;
+            }
+        }
+    }
+
+    var
+        Log: Codeunit "SH Trace";
+
+    trigger OnAfterGetRecord()
+    begin
+        Log.Add('R(' + Rec."No." + '.' + Rec.Name + ')');
+    end;
+
+    trigger OnAfterGetCurrRecord()
+    begin
+        Log.Add('C(' + Rec."No." + '.' + Rec.Name + ' x=' + xRec."No." + '.' + xRec.Name + ')');
+    end;
+
+    trigger OnQueryClosePage(CloseAction: Action): Boolean
+    begin
+        Log.Add('Q(' + Rec."No." + '.' + Rec.Name + ' x=' + xRec."No." + '.' + xRec.Name + ' a=' + Format(CloseAction) + ')');
+        if not Log.Answer('Close') then
+            Error('query close');
+        exit(true);
+    end;
+}
+
+page 65295 "TPG CAM CloseErr"
+{
+    PageType = List;
+    SourceTable = "TPG CAM Row";
+    Editable = false;
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Rows)
+            {
+                field(NoF; Rec."No.") { ApplicationArea = All; }
+                field(NameF; Rec.Name) { ApplicationArea = All; }
+            }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(WalkClose)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                var
+                    Walked: Integer;
+                begin
+                    Log.SetAnswer('Close', false);
+                    if Rec.FindSet() then
+                        repeat
+                            Walked += 1;
+                        until Rec.Next() = 0;
+                    CurrPage.Close();
+                    Log.Add('E(' + Rec."No." + '.' + Rec.Name + ' x=' + xRec."No." + '.' + xRec.Name + ' f=' + Rec.GetFilters() + ' k=' + Rec.CurrentKey() + ' ' + Format(Rec.Ascending()) + ')');
+                end;
+            }
+            action(CloseOnlyClose)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Log.SetAnswer('Close', false);
+                    CurrPage.Close();
+                    Log.Add('E(' + Rec."No." + '.' + Rec.Name + ' x=' + xRec."No." + '.' + xRec.Name + ' f=' + Rec.GetFilters() + ' k=' + Rec.CurrentKey() + ' ' + Format(Rec.Ascending()) + ')');
+                end;
+            }
+        }
+    }
+
+    var
+        Log: Codeunit "SH Trace";
+
+    trigger OnAfterGetRecord()
+    begin
+        Log.Add('R(' + Rec."No." + '.' + Rec.Name + ')');
+    end;
+
+    trigger OnQueryClosePage(CloseAction: Action): Boolean
+    begin
+        Log.Add('Q(' + Rec."No." + '.' + Rec.Name + ' x=' + xRec."No." + '.' + xRec.Name + ' a=' + Format(CloseAction) + ')');
+        if not Log.Answer('Close') then
+            Error('query close');
+        exit(true);
+    end;
+
+    trigger OnClosePage()
+    begin
+        Log.Add('X(' + Rec."No." + '.' + Rec.Name + ' x=' + xRec."No." + '.' + xRec.Name + ')');
+    end;
+}
+
+page 65296 "TPG CAM OnceTrue"
+{
+    PageType = List;
+    SourceTable = "TPG CAM Row";
+    Editable = false;
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Rows)
+            {
+                field(NoF; Rec."No.") { ApplicationArea = All; }
+                field(NameF; Rec.Name) { ApplicationArea = All; }
+            }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(WalkClose)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                var
+                    Walked: Integer;
+                begin
+                    if Rec.FindSet() then
+                        repeat
+                            Walked += 1;
+                        until Rec.Next() = 0;
+                    CurrPage.Close();
+                    Log.Add('E(' + Rec."No." + '.' + Rec.Name + ' x=' + xRec."No." + '.' + xRec.Name + ' f=' + Rec.GetFilters() + ' k=' + Rec.CurrentKey() + ' ' + Format(Rec.Ascending()) + ')');
+                end;
+            }
+            action(CloseOnlyClose)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    CurrPage.Close();
+                    Log.Add('E(' + Rec."No." + '.' + Rec.Name + ' x=' + xRec."No." + '.' + xRec.Name + ' f=' + Rec.GetFilters() + ' k=' + Rec.CurrentKey() + ' ' + Format(Rec.Ascending()) + ')');
+                end;
+            }
+        }
+    }
+
+    var
+        Log: Codeunit "SH Trace";
+        Raised: Boolean;
+
+    trigger OnAfterGetRecord()
+    begin
+        Log.Add('R(' + Rec."No." + '.' + Rec.Name + ')');
+    end;
+
+    trigger OnQueryClosePage(CloseAction: Action): Boolean
+    begin
+        Log.Add('Q(' + Rec."No." + '.' + Rec.Name + ' x=' + xRec."No." + '.' + xRec.Name + ' a=' + Format(CloseAction) + ')');
+        if not Raised then begin
+            Raised := true;
+            Error('query close');
+        end;
+        exit(true);
+    end;
+}
+
+page 65297 "TPG CAM OnceFalse"
+{
+    PageType = List;
+    SourceTable = "TPG CAM Row";
+    Editable = false;
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Rows)
+            {
+                field(NoF; Rec."No.") { ApplicationArea = All; }
+                field(NameF; Rec.Name) { ApplicationArea = All; }
+            }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(WalkClose)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                var
+                    Walked: Integer;
+                begin
+                    if Rec.FindSet() then
+                        repeat
+                            Walked += 1;
+                        until Rec.Next() = 0;
+                    CurrPage.Close();
+                    Log.Add('E(' + Rec."No." + '.' + Rec.Name + ' x=' + xRec."No." + '.' + xRec.Name + ' f=' + Rec.GetFilters() + ' k=' + Rec.CurrentKey() + ' ' + Format(Rec.Ascending()) + ')');
+                end;
+            }
+            action(CloseOnlyClose)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    CurrPage.Close();
+                    Log.Add('E(' + Rec."No." + '.' + Rec.Name + ' x=' + xRec."No." + '.' + xRec.Name + ' f=' + Rec.GetFilters() + ' k=' + Rec.CurrentKey() + ' ' + Format(Rec.Ascending()) + ')');
+                end;
+            }
+        }
+    }
+
+    var
+        Log: Codeunit "SH Trace";
+        Raised: Boolean;
+
+    trigger OnAfterGetRecord()
+    begin
+        Log.Add('R(' + Rec."No." + '.' + Rec.Name + ')');
+    end;
+
+    trigger OnQueryClosePage(CloseAction: Action): Boolean
+    begin
+        Log.Add('Q(' + Rec."No." + '.' + Rec.Name + ' x=' + xRec."No." + '.' + xRec.Name + ' a=' + Format(CloseAction) + ')');
+        if not Raised then begin
+            Raised := true;
+            Error('query close');
+        end;
+        exit(false);
+    end;
+}
+
+page 65298 "TPG CAM EdAfter"
+{
+    PageType = List;
+    SourceTable = "TPG CAM Row";
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Rows)
+            {
+                field(NoF; Rec."No.") { ApplicationArea = All; }
+                field(NameF; Rec.Name) { ApplicationArea = All; }
+            }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(AfterDeleteClose)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Get('C');
+                    CurrPage.Close();
+                    Log.Add('E(' + Rec."No." + '.' + Rec.Name + ' x=' + xRec."No." + '.' + xRec.Name + ' f=' + Rec.GetFilters() + ' k=' + Rec.CurrentKey() + ' ' + Format(Rec.Ascending()) + ')');
+                    Rec.Delete();
+                    Log.Add('F(' + Rec."No." + '.' + Rec.Name + ' x=' + xRec."No." + '.' + xRec.Name + ' f=' + Rec.GetFilters() + ' k=' + Rec.CurrentKey() + ' ' + Format(Rec.Ascending()) + ')');
+                end;
+            }
+            action(ClearedClose)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    CurrPage.Close();
+                    Log.Add('E(' + Rec."No." + '.' + Rec.Name + ' x=' + xRec."No." + '.' + xRec.Name + ' f=' + Rec.GetFilters() + ' k=' + Rec.CurrentKey() + ' ' + Format(Rec.Ascending()) + ')');
+                    Clear(Rec);
+                    Log.Add('F(' + Rec."No." + '.' + Rec.Name + ' x=' + xRec."No." + '.' + xRec.Name + ' f=' + Rec.GetFilters() + ' k=' + Rec.CurrentKey() + ' ' + Format(Rec.Ascending()) + ')');
+                end;
+            }
+            action(NewKeyClose)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    CurrPage.Close();
+                    Log.Add('E(' + Rec."No." + '.' + Rec.Name + ' x=' + xRec."No." + '.' + xRec.Name + ' f=' + Rec.GetFilters() + ' k=' + Rec.CurrentKey() + ' ' + Format(Rec.Ascending()) + ')');
+                    Rec."No." := 'Z';
+                    Log.Add('F(' + Rec."No." + '.' + Rec.Name + ' x=' + xRec."No." + '.' + xRec.Name + ' f=' + Rec.GetFilters() + ' k=' + Rec.CurrentKey() + ' ' + Format(Rec.Ascending()) + ')');
+                end;
+            }
+        }
+    }
+
+    var
+        Log: Codeunit "SH Trace";
+
+    trigger OnAfterGetRecord()
+    begin
+        Log.Add('R(' + Rec."No." + '.' + Rec.Name + ')');
+    end;
+}
+
+page 65299 "TPG CAM WsAfter"
+{
+    PageType = Worksheet;
+    SourceTable = "TPG CAM Row";
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Rows)
+            {
+                field(NoF; Rec."No.") { ApplicationArea = All; }
+                field(NameF; Rec.Name) { ApplicationArea = All; }
+            }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(AfterDeleteClose)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Get('C');
+                    CurrPage.Close();
+                    Log.Add('E(' + Rec."No." + '.' + Rec.Name + ' x=' + xRec."No." + '.' + xRec.Name + ' f=' + Rec.GetFilters() + ' k=' + Rec.CurrentKey() + ' ' + Format(Rec.Ascending()) + ')');
+                    Rec.Delete();
+                    Log.Add('F(' + Rec."No." + '.' + Rec.Name + ' x=' + xRec."No." + '.' + xRec.Name + ' f=' + Rec.GetFilters() + ' k=' + Rec.CurrentKey() + ' ' + Format(Rec.Ascending()) + ')');
+                end;
+            }
+            action(ClearedClose)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    CurrPage.Close();
+                    Log.Add('E(' + Rec."No." + '.' + Rec.Name + ' x=' + xRec."No." + '.' + xRec.Name + ' f=' + Rec.GetFilters() + ' k=' + Rec.CurrentKey() + ' ' + Format(Rec.Ascending()) + ')');
+                    Clear(Rec);
+                    Log.Add('F(' + Rec."No." + '.' + Rec.Name + ' x=' + xRec."No." + '.' + xRec.Name + ' f=' + Rec.GetFilters() + ' k=' + Rec.CurrentKey() + ' ' + Format(Rec.Ascending()) + ')');
+                end;
+            }
+            action(NewKeyClose)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    CurrPage.Close();
+                    Log.Add('E(' + Rec."No." + '.' + Rec.Name + ' x=' + xRec."No." + '.' + xRec.Name + ' f=' + Rec.GetFilters() + ' k=' + Rec.CurrentKey() + ' ' + Format(Rec.Ascending()) + ')');
+                    Rec."No." := 'Z';
+                    Log.Add('F(' + Rec."No." + '.' + Rec.Name + ' x=' + xRec."No." + '.' + xRec.Name + ' f=' + Rec.GetFilters() + ' k=' + Rec.CurrentKey() + ' ' + Format(Rec.Ascending()) + ')');
+                end;
+            }
+        }
+    }
+
+    var
+        Log: Codeunit "SH Trace";
+
+    trigger OnAfterGetRecord()
+    begin
+        Log.Add('R(' + Rec."No." + '.' + Rec.Name + ')');
+    end;
+}
+
+page 65300 "TPG CAM TmpAfter"
+{
+    PageType = List;
+    SourceTable = "TPG CAM Row";
+    SourceTableTemporary = true;
+    Editable = false;
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Rows)
+            {
+                field(NoF; Rec."No.") { ApplicationArea = All; }
+                field(NameF; Rec.Name) { ApplicationArea = All; }
+            }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(AfterDeleteClose)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Get('C');
+                    CurrPage.Close();
+                    Log.Add('E(' + Rec."No." + '.' + Rec.Name + ' x=' + xRec."No." + '.' + xRec.Name + ' f=' + Rec.GetFilters() + ' k=' + Rec.CurrentKey() + ' ' + Format(Rec.Ascending()) + ')');
+                    Rec.Delete();
+                    Log.Add('F(' + Rec."No." + '.' + Rec.Name + ' x=' + xRec."No." + '.' + xRec.Name + ' f=' + Rec.GetFilters() + ' k=' + Rec.CurrentKey() + ' ' + Format(Rec.Ascending()) + ')');
+                end;
+            }
+            action(ClearedClose)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    CurrPage.Close();
+                    Log.Add('E(' + Rec."No." + '.' + Rec.Name + ' x=' + xRec."No." + '.' + xRec.Name + ' f=' + Rec.GetFilters() + ' k=' + Rec.CurrentKey() + ' ' + Format(Rec.Ascending()) + ')');
+                    Clear(Rec);
+                    Log.Add('F(' + Rec."No." + '.' + Rec.Name + ' x=' + xRec."No." + '.' + xRec.Name + ' f=' + Rec.GetFilters() + ' k=' + Rec.CurrentKey() + ' ' + Format(Rec.Ascending()) + ')');
+                end;
+            }
+            action(NewKeyClose)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    CurrPage.Close();
+                    Log.Add('E(' + Rec."No." + '.' + Rec.Name + ' x=' + xRec."No." + '.' + xRec.Name + ' f=' + Rec.GetFilters() + ' k=' + Rec.CurrentKey() + ' ' + Format(Rec.Ascending()) + ')');
+                    Rec."No." := 'Z';
+                    Log.Add('F(' + Rec."No." + '.' + Rec.Name + ' x=' + xRec."No." + '.' + xRec.Name + ' f=' + Rec.GetFilters() + ' k=' + Rec.CurrentKey() + ' ' + Format(Rec.Ascending()) + ')');
+                end;
+            }
+        }
+    }
+
+    var
+        Log: Codeunit "SH Trace";
+
+    trigger OnOpenPage()
+    var
+        Row: Record "TPG CAM Row";
+    begin
+        if Row.FindSet() then
+            repeat
+                Rec := Row;
+                Rec.Insert();
+            until Row.Next() = 0;
+        Rec.FindFirst();
+    end;
+
+    trigger OnAfterGetRecord()
+    begin
+        Log.Add('R(' + Rec."No." + '.' + Rec.Name + ')');
     end;
 }

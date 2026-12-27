@@ -1017,9 +1017,3 @@ codeunit 96038 "PVJ P8B"
     begin
     end;
 }
-
-codeunit 96039 "PVJ P8C"
-{
-    Subtype = Test;
-    TestPermissions = Disabled;
-}

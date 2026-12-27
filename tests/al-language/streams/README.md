@@ -5,9 +5,9 @@ InStream and OutStream, Blob fields, TempBlob, Media and MediaSet, files in memo
 ## Topics
 
 - (area folder itself): 74 AL files that are about the area as a whole or were not given a topic yet.
-- `blob-tempblob/`: Blob fields and TempBlob (3 AL files).
-- `instream-outstream/`: InStream and OutStream (17 AL files).
-- `media/`: Media and MediaSet (17 AL files).
+- `../platform/system-application/`, `../datatypes/blob/data-type/`, `../datatypes/instream/data-type/`, `../../al-language-support/platform/system-application/`, `../datatypes/blob/length/`, `../../al-language-support/streams/blob-tempblob/`, `../datatypes/file/downloadfromstream/`: Blob fields and TempBlob (3 AL files).
+- `../datatypes/instream/data-type/`, `../datatypes/outstream/write/`, `../datatypes/instream/read/`, `../datatypes/instream/length/`, `../datatypes/outstream/writetext/`, `../datatypes/instream/readtext/`, `../datatypes/media/data-type/`, `../datatypes/bigtext/write/`, `../datatypes/system/data-type/`: InStream and OutStream (17 AL files).
+- `../datatypes/media/importstream/`, `../datatypes/outstream/write/`, `../datatypes/media/data-type/`, `../platform/system-tables/`, `../datatypes/media/mediaid/`, `../datatypes/record/data-type/`, `../datatypes/variant/data-type/`, `../datatypes/record/deleteall/`, `../datatypes/mediaset/data-type/`, `../datatypes/record/setfilter/`, `../datatypes/media/exportstream/`, `../datatypes/media/findorphans/`, `../datatypes/char/data-type/`, `../datatypes/instream/read/`, `../datatypes/outstream/data-type/`: Media and MediaSet (17 AL files).
 
 A new topic gets a line here in the same pull request (standing rule 8 in CONTRIBUTING.md).
 
@@ -36,6 +36,6 @@ These files assert line numbers or call stacks. Only append at the end of the co
 4. Name the folder after the topic, never after a writer, an issue or a batch.
 5. Renaming a test or a codeunit, or renumbering a codeunit, needs a line in `tests/rename-map.tsv`. Read the standing rules in `CONTRIBUTING.md` first.
 
-- `excel-buffer-roundtrip/`: neutral public-API and page contracts reproduced from AL Runner reports.
+- `../data/excel-buffer/`: neutral public-API and page contracts reproduced from AL Runner reports.
 
-- `excel-buffer-roundtrip/`: worksheet selection followed by reading the same or a fresh stream, with a persisted Blob control.
+- `../data/excel-buffer/`: worksheet selection followed by reading the same or a fresh stream, with a persisted Blob control.
