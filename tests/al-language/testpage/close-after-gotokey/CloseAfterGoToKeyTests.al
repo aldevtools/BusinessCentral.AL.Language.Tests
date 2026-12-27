@@ -7,7 +7,7 @@
 // Every cell goes to C and back to A. Between or after that: nothing, an action (logs, fails, writes, assigns, updates the page),
 // two actions, a write or a value set by the test, a filter, another sort key, a descending order, a field read, a second GoToKey.
 // Result: Close after going back reads no row in the 20 cells without a filter or sort of the test. After a filter, a sort on
-// another key or a descending order it reads the first row of the new view once.
+// another key or a descending order it reads the first row of the new view once (after the filter that row is also the current one).
 // Three rows, OpenEdit, a single-field primary key, OnAfterGetRecord without OnAfterGetCurrRecord.
 // Not measured: other row counts, other page types, OpenView, Next, Previous, Last.
 
