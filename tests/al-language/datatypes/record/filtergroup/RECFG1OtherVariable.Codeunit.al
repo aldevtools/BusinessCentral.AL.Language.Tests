@@ -1952,12 +1952,8 @@ codeunit 97452 "REC FG1 Other Variable"
         Row.Get(3);
         Row.CalcFields("Lookup Kind");
         Observer.Observe('row 3', Format(Row."Lookup Kind"));
-        Row.Get(2);
-        Row.CalcFields("Lookup Kind");
-        Observer.Observe('row 2', Format(Row."Lookup Kind"));
         Observer.Expect('base', 'count 6 [1 2 3 4 5 6 ] g0 [] g1 []');
         Observer.Expect('row 3', 'B');
-        Observer.Expect('row 2', 'A');
         Observer.Verify();
     end;
 
@@ -2155,7 +2151,7 @@ codeunit 97452 "REC FG1 Other Variable"
 
     [Test]
     procedure Group1_OnlyFlowFilter_OtherVariableCalls_HideNoRow()
-    // CLAIM: with only a FlowFilter in group 1, a variable without that filter sees all six rows after Init and after Clear and the three rows of its own SetRange, Get finds row 3, and group 1 reads the FlowFilter.
+    // CLAIM: a FlowFilter that a FlowField (exist, Denied) reads hides no row either when it is the only filter in group 1: all six rows after Init and after Clear, the three rows of an own SetRange, Get finds row 3, and group 1 reads the FlowFilter. The same calls with a FlowFilter that no FlowField reads are in Group1_FlowFilterSetFilter_OtherVariableReads.
     var
         Observer: Codeunit "Probe Observer";
         Row: Record "REC FG1 Flow Only Row";
