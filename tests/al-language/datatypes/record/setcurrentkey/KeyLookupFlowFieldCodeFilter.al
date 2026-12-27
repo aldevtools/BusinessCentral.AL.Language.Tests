@@ -13,6 +13,7 @@
 //   Record methods on the looping record (SetCurrentKey_CodeLookup_RecordMethods_*), al-runner issue 6924: the OnValidate of a standard table calls FieldCaption and TestField
 //   on such a record. The corpus CI measured these six tests on 27.5, 28.5 and 29.0 too (same values).
 //   The captions of the line table and of three of its fields differ from the names, so a caption that BC answers is not mistaken for a name.
+//   CurrentKey answers with those captions, not with the field names, for the lookup field and for a stored field.
 // Existing pins: KeyLookupFlowFieldFirst.al has a filter on a Boolean lookup in the key; KeyLookupFlowFieldMixed.al has Integer and DateTime lookups with filters on other fields.
 // Not measured: a loop that changes the looked up value of a row (it then moves or leaves the filter), a temporary record, a lookup of a Code field in a table extension.
 // BC versions: measured by the corpus CI on 27.5, 28.5 and 29.0 (same values on all three)
@@ -315,7 +316,7 @@ codeunit 71584 "REC CKF Tests"
         Initialize();
         FilterCells(Observer, 1, false, false);
         Observer.Expect('SetCurrentKey', 'true');
-        Observer.Expect('CurrentKey', 'Group Code');
+        Observer.Expect('CurrentKey', 'Group Cap');
         Observer.Expect('no filter', 'n=10 empty=false first=4: last=7:G2 fwd=4: 8: 2:10 10:10 6:9 5:G10 9:G10 1:G2 3:G2 7:G2 back=7 3 1 9 5 6 10 2 8 4');
         Observer.Expect('one value', 'n=3 empty=false first=1:G2 last=7:G2 fwd=1:G2 3:G2 7:G2 back=7 3 1');
         Observer.Expect('blank', 'n=2 empty=false first=4: last=8: fwd=4: 8: back=8 4');
@@ -336,7 +337,7 @@ codeunit 71584 "REC CKF Tests"
         Initialize();
         FilterCells(Observer, 1, false, true);
         Observer.Expect('SetCurrentKey', 'true');
-        Observer.Expect('CurrentKey', 'Group Code');
+        Observer.Expect('CurrentKey', 'Group Cap');
         Observer.Expect('no filter', 'n=10 empty=false first=4: last=7:G2 fwd=4: 8: 2:10 10:10 6:9 5:G10 9:G10 1:G2 3:G2 7:G2 back=7 3 1 9 5 6 10 2 8 4');
         Observer.Expect('one value', 'n=3 empty=false first=1:G2 last=7:G2 fwd=1:G2 3:G2 7:G2 back=7 3 1');
         Observer.Expect('blank', 'n=2 empty=false first=4: last=8: fwd=4: 8: back=8 4');
@@ -357,7 +358,7 @@ codeunit 71584 "REC CKF Tests"
         Initialize();
         FilterCells(Observer, 1, true, false);
         Observer.Expect('SetCurrentKey', 'true');
-        Observer.Expect('CurrentKey', 'Group Code');
+        Observer.Expect('CurrentKey', 'Group Cap');
         Observer.Expect('no filter', 'n=10 empty=false first=7:G2 last=4: fwd=7:G2 3:G2 1:G2 9:G10 5:G10 6:9 10:10 2:10 8: 4: back=4 8 2 10 6 5 9 1 3 7');
         Observer.Expect('one value', 'n=3 empty=false first=7:G2 last=1:G2 fwd=7:G2 3:G2 1:G2 back=1 3 7');
         Observer.Expect('blank', 'n=2 empty=false first=8: last=4: fwd=8: 4: back=4 8');
@@ -378,7 +379,7 @@ codeunit 71584 "REC CKF Tests"
         Initialize();
         FilterCells(Observer, 1, true, true);
         Observer.Expect('SetCurrentKey', 'true');
-        Observer.Expect('CurrentKey', 'Group Code');
+        Observer.Expect('CurrentKey', 'Group Cap');
         Observer.Expect('no filter', 'n=10 empty=false first=7:G2 last=4: fwd=7:G2 3:G2 1:G2 9:G10 5:G10 6:9 10:10 2:10 8: 4: back=4 8 2 10 6 5 9 1 3 7');
         Observer.Expect('one value', 'n=3 empty=false first=7:G2 last=1:G2 fwd=7:G2 3:G2 1:G2 back=1 3 7');
         Observer.Expect('blank', 'n=2 empty=false first=8: last=4: fwd=8: 4: back=4 8');
@@ -399,7 +400,7 @@ codeunit 71584 "REC CKF Tests"
         Initialize();
         FilterCells(Observer, 2, false, false);
         Observer.Expect('SetCurrentKey', 'true');
-        Observer.Expect('CurrentKey', 'Group Code,Id');
+        Observer.Expect('CurrentKey', 'Group Cap,Id');
         Observer.Expect('no filter', 'n=10 empty=false first=4: last=7:G2 fwd=4: 8: 2:10 10:10 6:9 5:G10 9:G10 1:G2 3:G2 7:G2 back=7 3 1 9 5 6 10 2 8 4');
         Observer.Expect('one value', 'n=3 empty=false first=1:G2 last=7:G2 fwd=1:G2 3:G2 7:G2 back=7 3 1');
         Observer.Expect('blank', 'n=2 empty=false first=4: last=8: fwd=4: 8: back=8 4');
@@ -420,7 +421,7 @@ codeunit 71584 "REC CKF Tests"
         Initialize();
         FilterCells(Observer, 2, false, true);
         Observer.Expect('SetCurrentKey', 'true');
-        Observer.Expect('CurrentKey', 'Group Code,Id');
+        Observer.Expect('CurrentKey', 'Group Cap,Id');
         Observer.Expect('no filter', 'n=10 empty=false first=4: last=7:G2 fwd=4: 8: 2:10 10:10 6:9 5:G10 9:G10 1:G2 3:G2 7:G2 back=7 3 1 9 5 6 10 2 8 4');
         Observer.Expect('one value', 'n=3 empty=false first=1:G2 last=7:G2 fwd=1:G2 3:G2 7:G2 back=7 3 1');
         Observer.Expect('blank', 'n=2 empty=false first=4: last=8: fwd=4: 8: back=8 4');
@@ -441,7 +442,7 @@ codeunit 71584 "REC CKF Tests"
         Initialize();
         FilterCells(Observer, 2, true, false);
         Observer.Expect('SetCurrentKey', 'true');
-        Observer.Expect('CurrentKey', 'Group Code,Id');
+        Observer.Expect('CurrentKey', 'Group Cap,Id');
         Observer.Expect('no filter', 'n=10 empty=false first=7:G2 last=4: fwd=7:G2 3:G2 1:G2 9:G10 5:G10 6:9 10:10 2:10 8: 4: back=4 8 2 10 6 5 9 1 3 7');
         Observer.Expect('one value', 'n=3 empty=false first=7:G2 last=1:G2 fwd=7:G2 3:G2 1:G2 back=1 3 7');
         Observer.Expect('blank', 'n=2 empty=false first=8: last=4: fwd=8: 4: back=4 8');
@@ -462,7 +463,7 @@ codeunit 71584 "REC CKF Tests"
         Initialize();
         FilterCells(Observer, 2, true, true);
         Observer.Expect('SetCurrentKey', 'true');
-        Observer.Expect('CurrentKey', 'Group Code,Id');
+        Observer.Expect('CurrentKey', 'Group Cap,Id');
         Observer.Expect('no filter', 'n=10 empty=false first=7:G2 last=4: fwd=7:G2 3:G2 1:G2 9:G10 5:G10 6:9 10:10 2:10 8: 4: back=4 8 2 10 6 5 9 1 3 7');
         Observer.Expect('one value', 'n=3 empty=false first=7:G2 last=1:G2 fwd=7:G2 3:G2 1:G2 back=1 3 7');
         Observer.Expect('blank', 'n=2 empty=false first=8: last=4: fwd=8: 4: back=4 8');
@@ -483,7 +484,7 @@ codeunit 71584 "REC CKF Tests"
         Initialize();
         FilterCells(Observer, 3, false, false);
         Observer.Expect('SetCurrentKey', 'true');
-        Observer.Expect('CurrentKey', 'Group Code,Seq');
+        Observer.Expect('CurrentKey', 'Group Cap,Sequence Cap');
         Observer.Expect('no filter', 'n=10 empty=false first=8: last=1:G2 fwd=8: 4: 10:10 2:10 6:9 9:G10 5:G10 3:G2 7:G2 1:G2 back=1 7 3 5 9 6 2 10 4 8');
         Observer.Expect('one value', 'n=3 empty=false first=3:G2 last=1:G2 fwd=3:G2 7:G2 1:G2 back=1 7 3');
         Observer.Expect('blank', 'n=2 empty=false first=8: last=4: fwd=8: 4: back=4 8');
@@ -504,7 +505,7 @@ codeunit 71584 "REC CKF Tests"
         Initialize();
         FilterCells(Observer, 3, false, true);
         Observer.Expect('SetCurrentKey', 'true');
-        Observer.Expect('CurrentKey', 'Group Code,Seq');
+        Observer.Expect('CurrentKey', 'Group Cap,Sequence Cap');
         Observer.Expect('no filter', 'n=10 empty=false first=8: last=1:G2 fwd=8: 4: 10:10 2:10 6:9 9:G10 5:G10 3:G2 7:G2 1:G2 back=1 7 3 5 9 6 2 10 4 8');
         Observer.Expect('one value', 'n=3 empty=false first=3:G2 last=1:G2 fwd=3:G2 7:G2 1:G2 back=1 7 3');
         Observer.Expect('blank', 'n=2 empty=false first=8: last=4: fwd=8: 4: back=4 8');
@@ -525,7 +526,7 @@ codeunit 71584 "REC CKF Tests"
         Initialize();
         FilterCells(Observer, 3, true, false);
         Observer.Expect('SetCurrentKey', 'true');
-        Observer.Expect('CurrentKey', 'Group Code,Seq');
+        Observer.Expect('CurrentKey', 'Group Cap,Sequence Cap');
         Observer.Expect('no filter', 'n=10 empty=false first=1:G2 last=8: fwd=1:G2 7:G2 3:G2 5:G10 9:G10 6:9 2:10 10:10 4: 8: back=8 4 10 2 6 9 5 3 7 1');
         Observer.Expect('one value', 'n=3 empty=false first=1:G2 last=3:G2 fwd=1:G2 7:G2 3:G2 back=3 7 1');
         Observer.Expect('blank', 'n=2 empty=false first=4: last=8: fwd=4: 8: back=8 4');
@@ -546,7 +547,7 @@ codeunit 71584 "REC CKF Tests"
         Initialize();
         FilterCells(Observer, 3, true, true);
         Observer.Expect('SetCurrentKey', 'true');
-        Observer.Expect('CurrentKey', 'Group Code,Seq');
+        Observer.Expect('CurrentKey', 'Group Cap,Sequence Cap');
         Observer.Expect('no filter', 'n=10 empty=false first=1:G2 last=8: fwd=1:G2 7:G2 3:G2 5:G10 9:G10 6:9 2:10 10:10 4: 8: back=8 4 10 2 6 9 5 3 7 1');
         Observer.Expect('one value', 'n=3 empty=false first=1:G2 last=3:G2 fwd=1:G2 7:G2 3:G2 back=3 7 1');
         Observer.Expect('blank', 'n=2 empty=false first=4: last=8: fwd=4: 8: back=8 4');
