@@ -1,6 +1,6 @@
 // @expect AL0162 | 'OnAfterAssignVariable' is not a valid trigger
 // A text node trigger on an XMLport fieldelement.
-table 59637 "MNC TN Table 6350"
+table 55686"MNC TN Table 6350"
 {
     fields
     {
@@ -9,7 +9,7 @@ table 59637 "MNC TN Table 6350"
     keys { key(PK; Id) { Clustered = true; } }
 }
 
-xmlport 59638 "MNC TN XmlPort 6350"
+xmlport 55687"MNC TN XmlPort 6350"
 {
     schema
     {

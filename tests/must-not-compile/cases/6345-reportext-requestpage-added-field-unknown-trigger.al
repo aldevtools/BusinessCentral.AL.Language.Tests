@@ -1,6 +1,6 @@
 // @expect AL0162 | 'OnBeforeValidate' is not a valid trigger
 // OnBeforeValidate belongs to a modify; a request page control that a report extension adds does not take it.
-report 59628 "MNC TN Report 6345"
+report 55677"MNC TN Report 6345"
 {
     requestpage
     {
@@ -11,7 +11,7 @@ report 59628 "MNC TN Report 6345"
         Choice: Integer;
 }
 
-reportextension 59629 "MNC TN Report Ext 6345" extends "MNC TN Report 6345"
+reportextension 55678"MNC TN Report Ext 6345" extends "MNC TN Report 6345"
 {
     requestpage
     {

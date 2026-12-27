@@ -1,6 +1,6 @@
 // @expect AL0162 | 'OnInsert' is not a valid trigger
 // A table trigger on a table field.
-table 59601 "MNC TN Table 6331"
+table 55650"MNC TN Table 6331"
 {
     fields
     {

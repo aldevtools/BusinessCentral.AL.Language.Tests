@@ -1,6 +1,6 @@
 // @expect AL0162 | 'OnValidate' is not a valid trigger
 // OnValidate is a field trigger; a modify of a field in a table extension does not take it.
-table 59604 "MNC TN Table 6333"
+table 55653"MNC TN Table 6333"
 {
     fields
     {
@@ -10,7 +10,7 @@ table 59604 "MNC TN Table 6333"
     keys { key(PK; Id) { Clustered = true; } }
 }
 
-tableextension 59605 "MNC TN Table Ext 6333" extends "MNC TN Table 6333"
+tableextension 55654"MNC TN Table Ext 6333" extends "MNC TN Table 6333"
 {
     fields
     {

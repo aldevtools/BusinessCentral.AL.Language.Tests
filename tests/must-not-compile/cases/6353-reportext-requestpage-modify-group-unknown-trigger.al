@@ -1,6 +1,6 @@
 // @expect AL0162 | 'OnBeforeValidate' is not a valid trigger
 // OnBeforeValidate is a trigger of a modify of a field control; a modify of a request page group does not take it.
-report 59642 "MNC TN Report 6353"
+report 55691"MNC TN Report 6353"
 {
     requestpage
     {
@@ -11,7 +11,7 @@ report 59642 "MNC TN Report 6353"
         Choice: Integer;
 }
 
-reportextension 59643 "MNC TN Report Ext 6353" extends "MNC TN Report 6353"
+reportextension 55692"MNC TN Report Ext 6353" extends "MNC TN Report 6353"
 {
     requestpage
     {

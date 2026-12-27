@@ -1,6 +1,6 @@
 // @expect AL0162 | 'OnAction' is not a valid trigger
 // A modify of a request page action in a report extension does not take OnAction.
-report 59632 "MNC TN Report 6347"
+report 55681"MNC TN Report 6347"
 {
     requestpage
     {
@@ -8,7 +8,7 @@ report 59632 "MNC TN Report 6347"
     }
 }
 
-reportextension 59633 "MNC TN Report Ext 6347" extends "MNC TN Report 6347"
+reportextension 55682"MNC TN Report Ext 6347" extends "MNC TN Report 6347"
 {
     requestpage
     {

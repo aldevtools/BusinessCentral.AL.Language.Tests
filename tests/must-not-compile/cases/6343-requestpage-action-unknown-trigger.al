@@ -1,6 +1,6 @@
 // @expect AL0162 | 'OnValidate' is not a valid trigger
 // A field trigger on an action of a request page.
-report 59624 "MNC TN Report 6343"
+report 55673"MNC TN Report 6343"
 {
     requestpage
     {

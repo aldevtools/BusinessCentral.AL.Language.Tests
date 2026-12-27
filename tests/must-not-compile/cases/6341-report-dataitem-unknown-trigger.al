@@ -1,6 +1,6 @@
 // @expect AL0162 | 'OnPreReport' is not a valid trigger
 // A report trigger on a report data item.
-table 59621 "MNC TN Table 6341"
+table 55670"MNC TN Table 6341"
 {
     fields
     {
@@ -9,7 +9,7 @@ table 59621 "MNC TN Table 6341"
     keys { key(PK; Id) { Clustered = true; } }
 }
 
-report 59622 "MNC TN Report 6341"
+report 55671"MNC TN Report 6341"
 {
     dataset
     {
