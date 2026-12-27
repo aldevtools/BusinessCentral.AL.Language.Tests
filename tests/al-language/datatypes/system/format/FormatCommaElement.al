@@ -2,9 +2,11 @@
 // Scope: in-scope
 // Fixtures used: Assert (60021); own objects below
 // Probe: measured on local BC 28.5 and 29.0 service tiers; every literal is what both produced. Other versions by the corpus CI matrix.
+// The SecondDec_* tests other than SecondDec_AnyCase_TakesTheElement were measured on local BC 28.5 only.
 // Facts: <Comma,x> takes one character x, not < or >. It replaces the decimal point of the <Decimals> (or <Standard Format>) output
 // directly before it; the last of two wins. Before the decimals, or after a literal, it writes and changes nothing.
-// On a Time and a DateTime it also replaces the point of <Second dec.>, spelt in any case, also before a literal.
+// On a Time and a DateTime it also replaces the point of <Second dec.> and <Second dec>, spelt in any case, when it stands directly
+// behind that code, whatever follows. Each such code takes its own element, and of several directly behind one code the last wins.
 // Each string shows the values 0, 5, 1234.5, -1234.5, 1234567.891 and 0.005, joined by ~.
 // BC versions: 27, 28, 29
 
@@ -197,6 +199,81 @@ codeunit 96488 "PKF Format Comma Element"
     begin
         Assert.AreEqual('0~5~1.234.5~-1.234.5~1.234.567.891~0.005', Dec('<Sign><Integer Thousand><1000Character,.><Decimals><Comma,.>'), 'DotThousandsDotEnd');
         Assert.AreEqual('0~5~1''234.5~-1''234.5~1''234''567.891~0.005', Dec('<Sign><Integer Thousand><1000Character,''><Decimals><Comma,.>'), 'QuoteThousandsDotEnd');
+    end;
+
+    [Test]
+    procedure SecondDec_ElementDirectlyBehind_CodeFollows()
+    begin
+        Assert.AreEqual(',789:56~:00~,789:56~:00', Four('<Second dec.><Comma,,>:<Seconds,2>'), 'SpeltThenSeconds');
+        Assert.AreEqual(',789:56~:00~,789:56~:00', Four('<second dec.><Comma,,>:<Seconds,2>'), 'LowerThenSeconds');
+        Assert.AreEqual(',789:56~:00~,789:56~:00', Four('<SECOND DEC.><Comma,,>:<Seconds,2>'), 'UpperThenSeconds');
+        Assert.AreEqual(',78912~12~,78912~12', Four('<Second dec.><Comma,,><Hours24>'), 'SpeltThenHours24');
+        Assert.AreEqual(',78912~12~,78912~12', Four('<second dec.><Comma,,><Hours24>'), 'LowerThenHours24');
+        Assert.AreEqual(',78912~12~,78912~12', Four('<SECOND DEC.><Comma,,><Hours24>'), 'UpperThenHours24');
+        Assert.AreEqual(',789:56~:00~,789:56~:00', Four('<Second dec.><comma,,>:<Seconds,2>'), 'LowerElement');
+        Assert.AreEqual(',78912~12~,78912~12', Four('<Second dec><Comma,,><Hours24>'), 'NoDotThenHours24');
+        Assert.AreEqual(',78912~12~,78912~12', Four('<second dec><Comma,,><Hours24>'), 'LowerNoDotThenHours24');
+        Assert.AreEqual(',789789~0~,789789~0', Four('<Second dec.><Comma,,><Thousands>'), 'ThenThousands');
+        Assert.AreEqual(',789789~0~,789789~0', Four('<second dec.><Comma,,><Thousands>'), 'LowerThenThousands');
+        Assert.AreEqual(',78912~12~,78912~12', Four('<Second dec.><Comma,,><Filler Character,0><Hours24,2>'), 'ThenFiller');
+        Assert.AreEqual(',789:56~:00~,789:56~:00', Four('<second dec.><Comma,,>:<seconds,2>'), 'BothLower');
+        Assert.AreEqual(';789:56~:00~;789:56~:00', Four('<Second dec.><Comma,;>:<Seconds,2>'), 'Semicolon');
+        Assert.AreEqual(',789:56.789~:00~,789:56.789~:00', Four('<Second dec.><Comma,,>:<Seconds,2><Second dec.>'), 'SecondCodeNoElement');
+    end;
+
+    [Test]
+    procedure SecondDec_CommaDotOrNoElement_CodeFollows()
+    begin
+        Assert.AreEqual('.789:56~:00~.789:56~:00', Four('<Second dec.><Comma,.>:<Seconds,2>'), 'DotElement');
+        Assert.AreEqual('.789:56~:00~.789:56~:00', Four('<second dec.><Comma,.>:<Seconds,2>'), 'LowerDotElement');
+        Assert.AreEqual('.789:56~:00~.789:56~:00', Four('<Second dec.>:<Seconds,2>'), 'NoElement');
+        Assert.AreEqual('.789:56~:00~.789:56~:00', Four('<second dec.>:<Seconds,2>'), 'LowerNoElement');
+    end;
+
+    [Test]
+    procedure SecondDec_TwoCodes_EachTakesItsOwnElement()
+    begin
+        Assert.AreEqual(',78912,789~12~,78912,789~12', Four('<second dec.><Comma,,><Hours><second dec.><Comma,,>'), 'LowerTwice');
+        Assert.AreEqual(',78912,789~12~,78912,789~12', Four('<Second dec.><Comma,,><Hours><Second dec.><Comma,,>'), 'SpeltTwice');
+        Assert.AreEqual(';78912,789~12~;78912,789~12', Four('<Second dec.><Comma,;><Hours><Second dec.><Comma,,>'), 'SemiThenComma');
+        Assert.AreEqual(';78912,789~12~;78912,789~12', Four('<second dec.><Comma,;><Hours><second dec.><Comma,,>'), 'LowerSemiThenComma');
+        Assert.AreEqual(',78912.789~12~,78912.789~12', Four('<Second dec.><Comma,,><Hours><Second dec.>'), 'FirstOnly');
+        Assert.AreEqual('.78912,789~12~.78912,789~12', Four('<Second dec.><Hours><Second dec.><Comma,,>'), 'LastOnly');
+        Assert.AreEqual(',789.789~~,789.789~', Four('<Second dec.><Comma,,><Second dec.>'), 'AdjacentFirstOnly');
+        Assert.AreEqual('.789,789~~.789,789~', Four('<Second dec.><Second dec.><Comma,,>'), 'AdjacentLastOnly');
+        Assert.AreEqual('12,78934;78912.789~120512~12,78934;78912.789~120512', Four('<Hours24><Second dec.><Comma,,><Minutes,2><second dec.><Comma,;><Hours24><Second dec.>'), 'ThreeCodes');
+        Assert.AreEqual(',78912;789~12~,78912;789~12', Four('<second dec><Comma,,><Hours><second dec><Comma,;>'), 'NoDotTwice');
+    end;
+
+    [Test]
+    procedure SecondDec_ElementNotDirectlyBehind_ChangesNothing()
+    begin
+        Assert.AreEqual('56.789:56~00:00~56.789:56~00:00', Four('<Seconds,2><Comma,,><Second dec.>:<Seconds,2>'), 'InFront');
+        Assert.AreEqual(';78912~12~;78912~12', Four('<Second dec.><Comma,;><Hours><Comma,,>'), 'SecondAfterCode');
+        Assert.AreEqual('.78912~12~.78912~12', Four('<Second dec.><Hours><Comma,,>'), 'AfterCode');
+        Assert.AreEqual('.789:12~:12~.789:12~:12', Four('<Second dec.>:<Comma,,><Hours24>'), 'AfterLiteral');
+        Assert.AreEqual(',789:12~:12~,789:12~:12', Four('<second dec.><Comma,,>:<Comma,;><Hours24>'), 'SecondAfterLiteral');
+    end;
+
+    [Test]
+    procedure SecondDec_TwoElementsDirectlyBehind_LastWins()
+    begin
+        Assert.AreEqual(',78912~12~,78912~12', Four('<Second dec.><Comma,;><Comma,,><Hours24>'), 'SemiThenComma');
+        Assert.AreEqual(';78912~12~;78912~12', Four('<second dec.><Comma,,><Comma,;><Hours24>'), 'CommaThenSemi');
+        Assert.AreEqual('.78912~12~.78912~12', Four('<second dec.><Comma,,><Comma,.><Hours24>'), 'CommaThenDot');
+    end;
+
+    [Test]
+    procedure SecondDec_DateCodeFollows_TimeRefusesDateTimeTakesElement()
+    begin
+        Assert.AreEqual('err:InvalidFormatString~err:InvalidFormatString~,78915~15', Four('<Second dec.><Comma,,><Day,2>'), 'ThenDay');
+    end;
+
+    local procedure Four(F: Text): Text
+    begin
+        exit(
+          Fmt(123456.789T, F) + '~' + Fmt(120500T, F) + '~' +
+          Fmt(CreateDateTime(20260315D, 123456.789T), F) + '~' + Fmt(CreateDateTime(20260315D, 120500T), F));
     end;
 
     [Test]
