@@ -405,7 +405,7 @@ codeunit 96751 "XWP Next Write Tests"
 
     local procedure PortXml(): Text
     begin
-        exit(Cells.W16('<?xml version="1.0" encoding="UTF-16" standalone="no"?>|<port>|   <v>q</v>|</port>'));
+        exit(Cells.W16('<?xml version="1.0" encoding="UTF-16" standalone="no"?>|<port>|  <v>q</v>|</port>'));
     end;
 
     local procedure Os(Length: Integer): Text
