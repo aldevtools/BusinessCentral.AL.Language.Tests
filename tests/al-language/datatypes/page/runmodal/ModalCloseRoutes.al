@@ -17,7 +17,7 @@
 //     modal OK runs the walk twice and the action is None.
 //   - TestPage.Cancel is not found on a Card opened with OpenEdit (not asserted here).
 // BC versions: 27, 28, 29
-codeunit 88303 "LT MXR Close Routes"
+codeunit 84059 "LT MXR Close Routes"
 {
     Subtype = Test;
     TestPermissions = Disabled;
