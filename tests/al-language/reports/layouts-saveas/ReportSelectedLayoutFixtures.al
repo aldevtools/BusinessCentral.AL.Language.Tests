@@ -2,6 +2,8 @@
 // (al-runner 12252). A layout named broken holds the text box =Fields!DoesNotExist.Value, so it cannot render: a save that fails shows
 // that Business Central rendered that layout.
 
+// singleinstance-shared-on-purpose: the five test codeunits log through it, and every save clears the log before it runs, so
+// nothing is carried from one test to the next.
 codeunit 79500 "RSL Log"
 {
     SingleInstance = true;
