@@ -1,8 +1,9 @@
 // BC Documentation: https://learn.microsoft.com/dynamics365/business-central/dev-itpro/developer/triggers-auto/pagefield/devenv-onvalidate-pagefield-trigger
 // Scope: which TestPage SetValue runs the OnValidate chain a second time, when a trigger writes the value the control
 // held before SetValue.
-// Fixtures used: see OvrFixtures.al, OvrPages.al, OvrExtensions.al.
-// Probe: written against BC 28.5 and 29.0 (same result), standalone app, 881 cells; these are a selection.
+// Fixtures used: see OvrFixtures.al, OvrPages.al, OvrExtensions.al, OvrOpenForms.al.
+// Probe: written against BC 28.5 and 29.0 (same result), standalone app, 881 cells; these are a selection. The later
+// block of tests near the end names its own two runs.
 // What BC does:
 // - A page repeats when it is a request page, a List, a ListPart, a Worksheet, or any page opened with Page.Run.
 // - A Card, StandardDialog, Document, NavigatePage, ListPlus or CardPart opened on the TestPage does not.
@@ -2330,5 +2331,722 @@ codeunit 60805 "OVR Second Run Tests"
         Ctl.Log('val=' + TP.EInt.Value());
         TP.Close();
         Check('c:E=0;ret;val=7;');
+    end;
+
+    // Modal pages, pages opened by AL code or an action, .Value assignment, page extension and expression controls
+    // and a TableRelation. Each shape has two tests: a trigger that writes the value the control held before the
+    // write, and a control that writes another value and runs once.
+    // Expected values are transcribed from two standalone runs, not from a run of this codeunit:
+    // - modal tests (names with _RunModal_): run pvt-onvalidate-probe-11532-e18db406d2a0, BC 28.5 and 29.0 (same
+    //   result);
+    // - the other tests below: run pvt-onvalidate-extra-11532-195e1cfd81a1, BC 28.5.
+
+    local procedure SetupOpen(Mode: Text; Insert: Boolean)
+    var
+        Row: Record "OVR Row";
+        Rel: Record "OVR Rel";
+        I: Integer;
+    begin
+        ClearLastError();
+        Ctl.Reset(Mode, 'c', 0);
+        Row.DeleteAll();
+        Rel.DeleteAll();
+        for I := 1 to 2 do begin
+            Rel."No." := 'R' + Format(I);
+            Rel.Insert();
+        end;
+        if Insert then begin
+            Row.ID := 1;
+            Row.Insert();
+        end;
+        Commit();
+    end;
+
+    local procedure Twice(): Text
+    begin
+        exit('t:Int=5(x0);c:Int=5(x0);t:Int=0(x0);c:Int=0(x0);ret;val=0;modify;');
+    end;
+
+    local procedure Once(): Text
+    begin
+        exit('t:Int=5(x0);c:Int=5(x0);ret;val=7;modify;');
+    end;
+
+    // Page.RunModal with a ModalPageHandler.
+
+    [Test]
+    [HandlerFunctions('MH_Card')]
+    procedure Card_FieldInt_WritesBlank_RunModal_Twice()
+    begin
+        SetupOpen('init', true);
+        Page.RunModal(Page::"OVR Card");
+        Check(Twice());
+    end;
+
+    [Test]
+    [HandlerFunctions('MH_Card')]
+    procedure Card_FieldInt_WritesValue2_RunModal_Once()
+    begin
+        SetupOpen('other', true);
+        Page.RunModal(Page::"OVR Card");
+        Check(Once());
+    end;
+
+    [ModalPageHandler]
+    procedure MH_Card(var TP: TestPage "OVR Card")
+    begin
+        TP.FInt.SetValue(5);
+        Ctl.Log('ret');
+        Ctl.Log('val=' + TP.FInt.Value());
+        TP.OK().Invoke();
+    end;
+
+    [Test]
+    [HandlerFunctions('MH_TempCard')]
+    procedure TempCard_FieldInt_WritesBlank_RunModal_Twice()
+    begin
+        SetupOpen('init', false);
+        Page.RunModal(Page::"OVR Temp Card");
+        Check(Twice());
+    end;
+
+    [Test]
+    [HandlerFunctions('MH_TempCard')]
+    procedure TempCard_FieldInt_WritesValue2_RunModal_Once()
+    begin
+        SetupOpen('other', false);
+        Page.RunModal(Page::"OVR Temp Card");
+        Check(Once());
+    end;
+
+    [ModalPageHandler]
+    procedure MH_TempCard(var TP: TestPage "OVR Temp Card")
+    begin
+        TP.FInt.SetValue(5);
+        Ctl.Log('ret');
+        Ctl.Log('val=' + TP.FInt.Value());
+        TP.OK().Invoke();
+    end;
+
+    [Test]
+    [HandlerFunctions('MH_StdDialog')]
+    procedure StdDialog_FieldInt_WritesBlank_RunModal_Twice()
+    begin
+        SetupOpen('init', true);
+        Page.RunModal(Page::"OVR Std Dialog");
+        Check(Twice());
+    end;
+
+    [Test]
+    [HandlerFunctions('MH_StdDialog')]
+    procedure StdDialog_FieldInt_WritesValue2_RunModal_Once()
+    begin
+        SetupOpen('other', true);
+        Page.RunModal(Page::"OVR Std Dialog");
+        Check(Once());
+    end;
+
+    [ModalPageHandler]
+    procedure MH_StdDialog(var TP: TestPage "OVR Std Dialog")
+    begin
+        TP.FInt.SetValue(5);
+        Ctl.Log('ret');
+        Ctl.Log('val=' + TP.FInt.Value());
+        TP.OK().Invoke();
+    end;
+
+    [Test]
+    [HandlerFunctions('MH_Doc')]
+    procedure Document_FieldInt_WritesBlank_RunModal_Twice()
+    begin
+        SetupOpen('init', true);
+        Page.RunModal(Page::"OVR Doc");
+        Check(Twice());
+    end;
+
+    [Test]
+    [HandlerFunctions('MH_Doc')]
+    procedure Document_FieldInt_WritesValue2_RunModal_Once()
+    begin
+        SetupOpen('other', true);
+        Page.RunModal(Page::"OVR Doc");
+        Check(Once());
+    end;
+
+    [ModalPageHandler]
+    procedure MH_Doc(var TP: TestPage "OVR Doc")
+    begin
+        TP.FInt.SetValue(5);
+        Ctl.Log('ret');
+        Ctl.Log('val=' + TP.FInt.Value());
+        TP.OK().Invoke();
+    end;
+
+    [Test]
+    [HandlerFunctions('MH_List')]
+    procedure List_FieldInt_WritesBlank_RunModal_Twice()
+    begin
+        SetupOpen('init', true);
+        Page.RunModal(Page::"OVR List");
+        Check(Twice());
+    end;
+
+    [Test]
+    [HandlerFunctions('MH_List')]
+    procedure List_FieldInt_WritesValue2_RunModal_Once()
+    begin
+        SetupOpen('other', true);
+        Page.RunModal(Page::"OVR List");
+        Check(Once());
+    end;
+
+    [ModalPageHandler]
+    procedure MH_List(var TP: TestPage "OVR List")
+    begin
+        TP.FInt.SetValue(5);
+        Ctl.Log('ret');
+        Ctl.Log('val=' + TP.FInt.Value());
+        TP.OK().Invoke();
+    end;
+
+    [Test]
+    [HandlerFunctions('MH_Work')]
+    procedure Worksheet_FieldInt_WritesBlank_RunModal_Twice()
+    begin
+        SetupOpen('init', true);
+        Page.RunModal(Page::"OVR Work");
+        Check(Twice());
+    end;
+
+    [Test]
+    [HandlerFunctions('MH_Work')]
+    procedure Worksheet_FieldInt_WritesValue2_RunModal_Once()
+    begin
+        SetupOpen('other', true);
+        Page.RunModal(Page::"OVR Work");
+        Check(Once());
+    end;
+
+    [ModalPageHandler]
+    procedure MH_Work(var TP: TestPage "OVR Work")
+    begin
+        TP.FInt.SetValue(5);
+        Ctl.Log('ret');
+        Ctl.Log('val=' + TP.FInt.Value());
+        TP.OK().Invoke();
+    end;
+
+    // Page.Run with a record, and a page variable.
+
+    [Test]
+    [HandlerFunctions('PH_Card')]
+    procedure Card_FieldInt_WritesBlank_RunWithRecord_Twice()
+    var
+        Row: Record "OVR Row";
+    begin
+        SetupOpen('init', true);
+        Row.Get(1);
+        Page.Run(Page::"OVR Card", Row);
+        Check(Twice());
+    end;
+
+    [Test]
+    [HandlerFunctions('PH_Card')]
+    procedure Card_FieldInt_WritesValue2_RunWithRecord_Once()
+    var
+        Row: Record "OVR Row";
+    begin
+        SetupOpen('other', true);
+        Row.Get(1);
+        Page.Run(Page::"OVR Card", Row);
+        Check(Once());
+    end;
+
+    [Test]
+    [HandlerFunctions('PH_Card')]
+    procedure Card_FieldInt_WritesBlank_VarSetTableView_Twice()
+    var
+        Row: Record "OVR Row";
+        P: Page "OVR Card";
+    begin
+        SetupOpen('init', true);
+        Row.Get(1);
+        P.SetTableView(Row);
+        P.Run();
+        Check(Twice());
+    end;
+
+    [Test]
+    [HandlerFunctions('PH_Card')]
+    procedure Card_FieldInt_WritesValue2_VarSetTableView_Once()
+    var
+        Row: Record "OVR Row";
+        P: Page "OVR Card";
+    begin
+        SetupOpen('other', true);
+        Row.Get(1);
+        P.SetTableView(Row);
+        P.Run();
+        Check(Once());
+    end;
+
+    [Test]
+    [HandlerFunctions('PH_Card')]
+    procedure Card_FieldInt_WritesBlank_VarSetRecord_Twice()
+    var
+        Row: Record "OVR Row";
+        P: Page "OVR Card";
+    begin
+        SetupOpen('init', true);
+        Row.Get(1);
+        P.SetRecord(Row);
+        P.Run();
+        Check(Twice());
+    end;
+
+    [Test]
+    [HandlerFunctions('PH_Card')]
+    procedure Card_FieldInt_WritesValue2_VarSetRecord_Once()
+    var
+        Row: Record "OVR Row";
+        P: Page "OVR Card";
+    begin
+        SetupOpen('other', true);
+        Row.Get(1);
+        P.SetRecord(Row);
+        P.Run();
+        Check(Once());
+    end;
+
+    [PageHandler]
+    procedure PH_Card(var TP: TestPage "OVR Card")
+    begin
+        TP.FInt.SetValue(5);
+        Ctl.Log('ret');
+        Ctl.Log('val=' + TP.FInt.Value());
+        TP.Close();
+    end;
+
+    // TestPage.Trap with Page.Run, a RunObject action and action code.
+
+    [Test]
+    procedure Card_FieldInt_WritesBlank_TrapRun_Twice()
+    var
+        TP: TestPage "OVR Card";
+    begin
+        SetupOpen('init', true);
+        TP.Trap();
+        Page.Run(Page::"OVR Card");
+        TP.FInt.SetValue(5);
+        Ctl.Log('ret');
+        Ctl.Log('val=' + TP.FInt.Value());
+        TP.Close();
+        Check(Twice());
+    end;
+
+    [Test]
+    procedure Card_FieldInt_WritesValue2_TrapRun_Once()
+    var
+        TP: TestPage "OVR Card";
+    begin
+        SetupOpen('other', true);
+        TP.Trap();
+        Page.Run(Page::"OVR Card");
+        TP.FInt.SetValue(5);
+        Ctl.Log('ret');
+        Ctl.Log('val=' + TP.FInt.Value());
+        TP.Close();
+        Check(Once());
+    end;
+
+    [Test]
+    procedure Card_FieldInt_WritesBlank_TrapRunObject_Twice()
+    var
+        Launch: TestPage "OVR Launch";
+        TP: TestPage "OVR Card";
+    begin
+        SetupOpen('init', true);
+        Launch.OpenView();
+        TP.Trap();
+        Launch.ObjCard.Invoke();
+        TP.FInt.SetValue(5);
+        Ctl.Log('ret');
+        Ctl.Log('val=' + TP.FInt.Value());
+        TP.Close();
+        Check(Twice());
+    end;
+
+    [Test]
+    procedure Card_FieldInt_WritesValue2_TrapRunObject_Once()
+    var
+        Launch: TestPage "OVR Launch";
+        TP: TestPage "OVR Card";
+    begin
+        SetupOpen('other', true);
+        Launch.OpenView();
+        TP.Trap();
+        Launch.ObjCard.Invoke();
+        TP.FInt.SetValue(5);
+        Ctl.Log('ret');
+        Ctl.Log('val=' + TP.FInt.Value());
+        TP.Close();
+        Check(Once());
+    end;
+
+    [Test]
+    procedure List_FieldInt_WritesBlank_TrapActionCode_Twice()
+    var
+        Launch: TestPage "OVR Launch";
+        TP: TestPage "OVR List";
+    begin
+        SetupOpen('init', true);
+        Launch.OpenView();
+        TP.Trap();
+        Launch.CodeList.Invoke();
+        TP.FInt.SetValue(5);
+        Ctl.Log('ret');
+        Ctl.Log('val=' + TP.FInt.Value());
+        TP.Close();
+        Check(Twice());
+    end;
+
+    [Test]
+    procedure List_FieldInt_WritesValue2_TrapActionCode_Once()
+    var
+        Launch: TestPage "OVR Launch";
+        TP: TestPage "OVR List";
+    begin
+        SetupOpen('other', true);
+        Launch.OpenView();
+        TP.Trap();
+        Launch.CodeList.Invoke();
+        TP.FInt.SetValue(5);
+        Ctl.Log('ret');
+        Ctl.Log('val=' + TP.FInt.Value());
+        TP.Close();
+        Check(Once());
+    end;
+
+    // Assigning Value. On a card opened with OpenEdit the chain runs once in both tests.
+
+    [Test]
+    procedure List_FieldInt_WritesBlank_AssignValue_Twice()
+    var
+        TP: TestPage "OVR List";
+    begin
+        SetupOpen('init', true);
+        TP.OpenEdit();
+        TP.FInt.Value := '5';
+        Ctl.Log('ret');
+        Ctl.Log('val=' + TP.FInt.Value());
+        TP.Close();
+        Check(Twice());
+    end;
+
+    [Test]
+    procedure List_FieldInt_WritesValue2_AssignValue_Once()
+    var
+        TP: TestPage "OVR List";
+    begin
+        SetupOpen('other', true);
+        TP.OpenEdit();
+        TP.FInt.Value := '5';
+        Ctl.Log('ret');
+        Ctl.Log('val=' + TP.FInt.Value());
+        TP.Close();
+        Check(Once());
+    end;
+
+    [Test]
+    procedure Card_FieldInt_WritesBlank_AssignValue_Once()
+    var
+        TP: TestPage "OVR Card";
+    begin
+        SetupOpen('init', true);
+        TP.OpenEdit();
+        TP.FInt.Value := '5';
+        Ctl.Log('ret');
+        Ctl.Log('val=' + TP.FInt.Value());
+        TP.Close();
+        Check('t:Int=5(x0);c:Int=5(x0);ret;val=0;modify;');
+    end;
+
+    [Test]
+    procedure Card_FieldInt_WritesValue2_AssignValue_Once()
+    var
+        TP: TestPage "OVR Card";
+    begin
+        SetupOpen('other', true);
+        TP.OpenEdit();
+        TP.FInt.Value := '5';
+        Ctl.Log('ret');
+        Ctl.Log('val=' + TP.FInt.Value());
+        TP.Close();
+        Check(Once());
+    end;
+
+    [Test]
+    [HandlerFunctions('RH_AssignValue')]
+    procedure RequestPage_VarInt_WritesBlank_AssignValue_Twice()
+    begin
+        SetupOpen('init', true);
+        Report.RunModal(Report::"OVR Rep", true);
+        Check('c:Int=5;c:Int=0;ret;val=0;');
+    end;
+
+    [Test]
+    [HandlerFunctions('RH_AssignValue')]
+    procedure RequestPage_VarInt_WritesValue2_AssignValue_Once()
+    begin
+        SetupOpen('other', true);
+        Report.RunModal(Report::"OVR Rep", true);
+        Check('c:Int=5;ret;val=7;');
+    end;
+
+    [RequestPageHandler]
+    procedure RH_AssignValue(var RP: TestRequestPage "OVR Rep")
+    begin
+        RP.VInt.Value := '5';
+        Ctl.Log('ret');
+        Ctl.Log('val=' + RP.VInt.Value());
+        RP.Cancel().Invoke();
+    end;
+
+    // Controls that a page extension adds to a list.
+
+    [Test]
+    procedure ListExt_AddedVar_WritesBlank_Twice()
+    var
+        TP: TestPage "OVR List";
+    begin
+        SetupOpen('init', true);
+        TP.OpenEdit();
+        TP.XVar.SetValue(5);
+        Ctl.Log('ret');
+        Ctl.Log('val=' + TP.XVar.Value());
+        TP.Close();
+        Check('c:XVar=5;c:XVar=0;ret;val=0;');
+    end;
+
+    [Test]
+    procedure ListExt_AddedVar_WritesValue2_Once()
+    var
+        TP: TestPage "OVR List";
+    begin
+        SetupOpen('other', true);
+        TP.OpenEdit();
+        TP.XVar.SetValue(5);
+        Ctl.Log('ret');
+        Ctl.Log('val=' + TP.XVar.Value());
+        TP.Close();
+        Check('c:XVar=5;ret;val=7;');
+    end;
+
+    [Test]
+    procedure ListExt_AddedField_WritesBlank_Twice()
+    var
+        TP: TestPage "OVR List";
+    begin
+        SetupOpen('init', true);
+        TP.OpenEdit();
+        TP.XFld.SetValue(5);
+        Ctl.Log('ret');
+        Ctl.Log('val=' + TP.XFld.Value());
+        TP.Close();
+        Check('c:XFld=5;c:XFld=0;ret;val=0;modify;');
+    end;
+
+    [Test]
+    procedure ListExt_AddedField_WritesValue2_Once()
+    var
+        TP: TestPage "OVR List";
+    begin
+        SetupOpen('other', true);
+        TP.OpenEdit();
+        TP.XFld.SetValue(5);
+        Ctl.Log('ret');
+        Ctl.Log('val=' + TP.XFld.Value());
+        TP.Close();
+        Check('c:XFld=5;ret;val=7;modify;');
+    end;
+
+    // A control with an expression source. The trigger sees the variable behind the expression.
+
+    [Test]
+    procedure XList_Expr_WritesBlank_Twice()
+    var
+        TP: TestPage "OVR XList";
+    begin
+        SetupOpen('init', true);
+        TP.OpenEdit();
+        TP.EX.SetValue(5);
+        Ctl.Log('ret');
+        Ctl.Log('val=' + TP.EX.Value());
+        TP.Close();
+        Check('c:E=0;c:E=0;ret;val=0;');
+    end;
+
+    [Test]
+    procedure XList_Expr_WritesValue2_Once()
+    var
+        TP: TestPage "OVR XList";
+    begin
+        SetupOpen('other', true);
+        TP.OpenEdit();
+        TP.EX.SetValue(5);
+        Ctl.Log('ret');
+        Ctl.Log('val=' + TP.EX.Value());
+        TP.Close();
+        Check('c:E=0;ret;val=7;');
+    end;
+
+    // A field with a TableRelation: SetValue, and Lookup without an OnLookup trigger.
+
+    [Test]
+    procedure XList_Relation_SetValue_WritesBlank_Twice()
+    var
+        TP: TestPage "OVR XList";
+    begin
+        SetupOpen('init', true);
+        TP.OpenEdit();
+        TP.FR.SetValue('R1');
+        Ctl.Log('ret');
+        Ctl.Log('val=' + TP.FR.Value());
+        TP.Close();
+        Check('c:Rel=R1;c:Rel=;ret;val=;modify;');
+    end;
+
+    [Test]
+    procedure XList_Relation_SetValue_WritesValue2_Once()
+    var
+        TP: TestPage "OVR XList";
+    begin
+        SetupOpen('other', true);
+        TP.OpenEdit();
+        TP.FR.SetValue('R1');
+        Ctl.Log('ret');
+        Ctl.Log('val=' + TP.FR.Value());
+        TP.Close();
+        Check('c:Rel=R1;ret;val=R2;modify;');
+    end;
+
+    [Test]
+    [HandlerFunctions('MH_Rel')]
+    procedure XList_Relation_Lookup_WritesBlank_Twice()
+    var
+        TP: TestPage "OVR XList";
+    begin
+        SetupOpen('init', true);
+        TP.OpenEdit();
+        TP.FR.Lookup();
+        Ctl.Log('ret');
+        Ctl.Log('val=' + TP.FR.Value());
+        TP.Close();
+        Check('c:Rel=R1;c:Rel=;ret;val=;modify;');
+    end;
+
+    [Test]
+    [HandlerFunctions('MH_Rel')]
+    procedure XList_Relation_Lookup_WritesValue2_Once()
+    var
+        TP: TestPage "OVR XList";
+    begin
+        SetupOpen('other', true);
+        TP.OpenEdit();
+        TP.FR.Lookup();
+        Ctl.Log('ret');
+        Ctl.Log('val=' + TP.FR.Value());
+        TP.Close();
+        Check('c:Rel=R1;ret;val=R2;modify;');
+    end;
+
+    [ModalPageHandler]
+    procedure MH_Rel(var RelList: TestPage "OVR Rel List")
+    begin
+        RelList.First();
+        RelList.OK().Invoke();
+    end;
+
+    // Page.Run of a NavigatePage, a ListPlus and a card with a part.
+
+    [Test]
+    [HandlerFunctions('PH_Nav')]
+    procedure NavigatePage_FieldInt_WritesBlank_PageRunNoRec_Twice()
+    begin
+        SetupOpen('init', true);
+        Page.Run(Page::"OVR Nav");
+        Check(Twice());
+    end;
+
+    [Test]
+    [HandlerFunctions('PH_Nav')]
+    procedure NavigatePage_FieldInt_WritesValue2_PageRunNoRec_Once()
+    begin
+        SetupOpen('other', true);
+        Page.Run(Page::"OVR Nav");
+        Check(Once());
+    end;
+
+    [PageHandler]
+    procedure PH_Nav(var TP: TestPage "OVR Nav")
+    begin
+        TP.FInt.SetValue(5);
+        Ctl.Log('ret');
+        Ctl.Log('val=' + TP.FInt.Value());
+        TP.Close();
+    end;
+
+    [Test]
+    [HandlerFunctions('PH_Plus')]
+    procedure ListPlus_FieldInt_WritesBlank_PageRunNoRec_Twice()
+    begin
+        SetupOpen('init', true);
+        Page.Run(Page::"OVR Plus");
+        Check(Twice());
+    end;
+
+    [Test]
+    [HandlerFunctions('PH_Plus')]
+    procedure ListPlus_FieldInt_WritesValue2_PageRunNoRec_Once()
+    begin
+        SetupOpen('other', true);
+        Page.Run(Page::"OVR Plus");
+        Check(Once());
+    end;
+
+    [PageHandler]
+    procedure PH_Plus(var TP: TestPage "OVR Plus")
+    begin
+        TP.FInt.SetValue(5);
+        Ctl.Log('ret');
+        Ctl.Log('val=' + TP.FInt.Value());
+        TP.Close();
+    end;
+
+    [Test]
+    [HandlerFunctions('PH_Host')]
+    procedure HostPart_FieldInt_WritesBlank_PageRunNoRec_Twice()
+    begin
+        SetupOpen('init', true);
+        Page.Run(Page::"OVR Host");
+        Check(Twice());
+    end;
+
+    [Test]
+    [HandlerFunctions('PH_Host')]
+    procedure HostPart_FieldInt_WritesValue2_PageRunNoRec_Once()
+    begin
+        SetupOpen('other', true);
+        Page.Run(Page::"OVR Host");
+        Check(Once());
+    end;
+
+    [PageHandler]
+    procedure PH_Host(var TP: TestPage "OVR Host")
+    begin
+        TP.P.FInt.SetValue(5);
+        Ctl.Log('ret');
+        Ctl.Log('val=' + TP.P.FInt.Value());
+        TP.Close();
     end;
 }
