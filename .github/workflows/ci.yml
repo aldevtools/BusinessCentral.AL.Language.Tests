@@ -787,8 +787,8 @@ jobs:
       # 41193457271, against 2757 s on 29.0 and 2332 s on 28.5, which run most codeunits on the hub), and the same step
       # varies from 1885 s to 3465 s between runs for about the same number of codeunits. Setup before the tests now takes
       # 24 to 41 minutes per shard (master run 49085348360, PR run 49042860087; publish alone 21 to 23). Do not raise this
-      # limit when a shard nears it: measure the shards again with ci-shards.py measure --max-minutes 30 (CONTRIBUTING.md,
-      # "Shards in CI"), which adds shards until each one fits.
+      # limit when a shard nears it: measure the shards again with ci-shards.py measure-units and measure (CONTRIBUTING.md,
+      # "Shards in CI") and add shards.
       timeout_minutes:      100
       # Each test phase (hub, websocket) has its own limit, the runner's --timeout (bc-linux input
       # test_timeout_minutes, default 30). The BC 28.5 hub phase reached the 30-minute limit in run 39322214364
