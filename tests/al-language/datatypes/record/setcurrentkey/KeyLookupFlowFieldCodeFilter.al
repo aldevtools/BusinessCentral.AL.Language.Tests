@@ -3,7 +3,7 @@
 // Fixtures used: Probe Observer (codeunit 69160); own tables 71582 and 71583, test codeunit 71584
 // local object: the CalcFormula definition is what the tests measure (a lookup of a Code[20] field, linked by three fields).
 // Probe (al-runner issues 10555 and 6924): SetCurrentKey on a Lookup FlowField of type Code[20] together with a filter on the SAME field. The
-//   shape of a partner suite: SetCurrentKey("Group Code"), SetRange("Group Code", x), then Count(), or a FindSet() loop that modifies each row, then FindFirst().
+//   shape of a partner suite: SetCurrentKey("Group Code"), SetRange("Group Code", x), then Count(), or a FindSet() loop that validates a field and modifies each row, then FindFirst().
 // Area: the key ("Group Code") alone, before the primary key field and before a stored field; ascending and descending; without a calculation and with
 //   SetAutoCalcFields; eight filters on the lookup field (none, one value, blank, a range, two values, not a value, a wildcard, no match). Per cell: Count, IsEmpty,
 //   FindFirst, FindLast, the FindSet order with the value that the row read holds, and Next(-1) from the last row.
@@ -229,6 +229,7 @@ codeunit 71584 "REC CKF Tests"
         Observer.Observe(Prefix + 'no write', Loop(ReadNo, FilterNo, Descending, 0));
         Observer.Observe(Prefix + 'Modify(false)', Loop(ReadNo, FilterNo, Descending, 1));
         Observer.Observe(Prefix + 'Modify(true)', Loop(ReadNo, FilterNo, Descending, 2));
+        Observer.Observe(Prefix + 'Validate and Modify(true)', Loop(ReadNo, FilterNo, Descending, 3));
     end;
 
     local procedure Loop(ReadNo: Integer; FilterNo: Integer; Descending: Boolean; WriteNo: Integer) Result: Text
@@ -247,8 +248,11 @@ codeunit 71584 "REC CKF Tests"
                 Reads += 1;
                 Result += RowText(L) + ' ';
                 if WriteNo > 0 then begin
-                    L.Written := 1;
-                    L.Modify(WriteNo = 2);
+                    if WriteNo = 3 then
+                        L.Validate(Written, 1)
+                    else
+                        L.Written := 1;
+                    L.Modify(WriteNo >= 2);
                 end;
             until (L.Next() = 0) or (Reads > 20);
         L.FindFirst();
@@ -547,15 +551,19 @@ codeunit 71584 "REC CKF Tests"
         Observer.Expect('one value, asc, no write', 'read=1:G2 3:G2 7:G2 again=1 written=0');
         Observer.Expect('one value, asc, Modify(false)', 'read=1:G2 3:G2 7:G2 again=1 written=3');
         Observer.Expect('one value, asc, Modify(true)', 'read=1:G2 3:G2 7:G2 again=1 written=3');
+        Observer.Expect('one value, asc, Validate and Modify(true)', 'read=1:G2 3:G2 7:G2 again=1 written=3');
         Observer.Expect('two values, asc, no write', 'read=6:9 5:G10 9:G10 again=6 written=0');
         Observer.Expect('two values, asc, Modify(false)', 'read=6:9 5:G10 9:G10 again=6 written=3');
         Observer.Expect('two values, asc, Modify(true)', 'read=6:9 5:G10 9:G10 again=6 written=3');
+        Observer.Expect('two values, asc, Validate and Modify(true)', 'read=6:9 5:G10 9:G10 again=6 written=3');
         Observer.Expect('one value, desc, no write', 'read=7:G2 3:G2 1:G2 again=7 written=0');
         Observer.Expect('one value, desc, Modify(false)', 'read=7:G2 3:G2 1:G2 again=7 written=3');
         Observer.Expect('one value, desc, Modify(true)', 'read=7:G2 3:G2 1:G2 again=7 written=3');
+        Observer.Expect('one value, desc, Validate and Modify(true)', 'read=7:G2 3:G2 1:G2 again=7 written=3');
         Observer.Expect('two values, desc, no write', 'read=9:G10 5:G10 6:9 again=9 written=0');
         Observer.Expect('two values, desc, Modify(false)', 'read=9:G10 5:G10 6:9 again=9 written=3');
         Observer.Expect('two values, desc, Modify(true)', 'read=9:G10 5:G10 6:9 again=9 written=3');
+        Observer.Expect('two values, desc, Validate and Modify(true)', 'read=9:G10 5:G10 6:9 again=9 written=3');
         Observer.Verify();
     end;
 
@@ -570,15 +578,19 @@ codeunit 71584 "REC CKF Tests"
         Observer.Expect('one value, asc, no write', 'read=1:G2 3:G2 7:G2 again=1 written=0');
         Observer.Expect('one value, asc, Modify(false)', 'read=1:G2 3:G2 7:G2 again=1 written=3');
         Observer.Expect('one value, asc, Modify(true)', 'read=1:G2 3:G2 7:G2 again=1 written=3');
+        Observer.Expect('one value, asc, Validate and Modify(true)', 'read=1:G2 3:G2 7:G2 again=1 written=3');
         Observer.Expect('two values, asc, no write', 'read=6:9 5:G10 9:G10 again=6 written=0');
         Observer.Expect('two values, asc, Modify(false)', 'read=6:9 5:G10 9:G10 again=6 written=3');
         Observer.Expect('two values, asc, Modify(true)', 'read=6:9 5:G10 9:G10 again=6 written=3');
+        Observer.Expect('two values, asc, Validate and Modify(true)', 'read=6:9 5:G10 9:G10 again=6 written=3');
         Observer.Expect('one value, desc, no write', 'read=7:G2 3:G2 1:G2 again=7 written=0');
         Observer.Expect('one value, desc, Modify(false)', 'read=7:G2 3:G2 1:G2 again=7 written=3');
         Observer.Expect('one value, desc, Modify(true)', 'read=7:G2 3:G2 1:G2 again=7 written=3');
+        Observer.Expect('one value, desc, Validate and Modify(true)', 'read=7:G2 3:G2 1:G2 again=7 written=3');
         Observer.Expect('two values, desc, no write', 'read=9:G10 5:G10 6:9 again=9 written=0');
         Observer.Expect('two values, desc, Modify(false)', 'read=9:G10 5:G10 6:9 again=9 written=3');
         Observer.Expect('two values, desc, Modify(true)', 'read=9:G10 5:G10 6:9 again=9 written=3');
+        Observer.Expect('two values, desc, Validate and Modify(true)', 'read=9:G10 5:G10 6:9 again=9 written=3');
         Observer.Verify();
     end;
 
@@ -593,15 +605,19 @@ codeunit 71584 "REC CKF Tests"
         Observer.Expect('one value, asc, no write', 'read=1:G2 3:G2 7:G2 again=1 written=0');
         Observer.Expect('one value, asc, Modify(false)', 'read=1:G2 3:G2 7:G2 again=1 written=3');
         Observer.Expect('one value, asc, Modify(true)', 'read=1:G2 3:G2 7:G2 again=1 written=3');
+        Observer.Expect('one value, asc, Validate and Modify(true)', 'read=1:G2 3:G2 7:G2 again=1 written=3');
         Observer.Expect('two values, asc, no write', 'read=6:9 5:G10 9:G10 again=6 written=0');
         Observer.Expect('two values, asc, Modify(false)', 'read=6:9 5:G10 9:G10 again=6 written=3');
         Observer.Expect('two values, asc, Modify(true)', 'read=6:9 5:G10 9:G10 again=6 written=3');
+        Observer.Expect('two values, asc, Validate and Modify(true)', 'read=6:9 5:G10 9:G10 again=6 written=3');
         Observer.Expect('one value, desc, no write', 'read=7:G2 3:G2 1:G2 again=7 written=0');
         Observer.Expect('one value, desc, Modify(false)', 'read=7:G2 3:G2 1:G2 again=7 written=3');
         Observer.Expect('one value, desc, Modify(true)', 'read=7:G2 3:G2 1:G2 again=7 written=3');
+        Observer.Expect('one value, desc, Validate and Modify(true)', 'read=7:G2 3:G2 1:G2 again=7 written=3');
         Observer.Expect('two values, desc, no write', 'read=9:G10 5:G10 6:9 again=9 written=0');
         Observer.Expect('two values, desc, Modify(false)', 'read=9:G10 5:G10 6:9 again=9 written=3');
         Observer.Expect('two values, desc, Modify(true)', 'read=9:G10 5:G10 6:9 again=9 written=3');
+        Observer.Expect('two values, desc, Validate and Modify(true)', 'read=9:G10 5:G10 6:9 again=9 written=3');
         Observer.Verify();
     end;
 
@@ -616,15 +632,19 @@ codeunit 71584 "REC CKF Tests"
         Observer.Expect('one value, asc, no write', 'read=1:G2 3:G2 7:G2 again=1 written=0');
         Observer.Expect('one value, asc, Modify(false)', 'read=1:G2 3:G2 7:G2 again=1 written=3');
         Observer.Expect('one value, asc, Modify(true)', 'read=1:G2 3:G2 7:G2 again=1 written=3');
+        Observer.Expect('one value, asc, Validate and Modify(true)', 'read=1:G2 3:G2 7:G2 again=1 written=3');
         Observer.Expect('two values, asc, no write', 'read=6:9 5:G10 9:G10 again=6 written=0');
         Observer.Expect('two values, asc, Modify(false)', 'read=6:9 5:G10 9:G10 again=6 written=3');
         Observer.Expect('two values, asc, Modify(true)', 'read=6:9 5:G10 9:G10 again=6 written=3');
+        Observer.Expect('two values, asc, Validate and Modify(true)', 'read=6:9 5:G10 9:G10 again=6 written=3');
         Observer.Expect('one value, desc, no write', 'read=7:G2 3:G2 1:G2 again=7 written=0');
         Observer.Expect('one value, desc, Modify(false)', 'read=7:G2 3:G2 1:G2 again=7 written=3');
         Observer.Expect('one value, desc, Modify(true)', 'read=7:G2 3:G2 1:G2 again=7 written=3');
+        Observer.Expect('one value, desc, Validate and Modify(true)', 'read=7:G2 3:G2 1:G2 again=7 written=3');
         Observer.Expect('two values, desc, no write', 'read=9:G10 5:G10 6:9 again=9 written=0');
         Observer.Expect('two values, desc, Modify(false)', 'read=9:G10 5:G10 6:9 again=9 written=3');
         Observer.Expect('two values, desc, Modify(true)', 'read=9:G10 5:G10 6:9 again=9 written=3');
+        Observer.Expect('two values, desc, Validate and Modify(true)', 'read=9:G10 5:G10 6:9 again=9 written=3');
         Observer.Verify();
     end;
 
