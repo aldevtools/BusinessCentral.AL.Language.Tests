@@ -8,10 +8,10 @@
 //   for a field in no key; this file adds the first field of a two-field key. The list is editable, so a 0 is its new row.
 // - A report and an XmlPort that get SetTableView compare the cut value. On the whole primary key an equality filter with more than 20
 //   decimals finds no row; in no key or in part of a key it finds the row.
-// - A request page filter text reaches the dataitem rounded to 18 decimals, and finds the same rows as SetTableView.
+// - With a request page filter, GetFilters in the dataitem shows the value with 18 decimals; the rows are the same as with SetTableView.
 // BC versions: 27+
 
-codeunit 74909 "DKV State"
+codeunit 74911 "DKV State"
 {
     SingleInstance = true;
 
@@ -182,7 +182,7 @@ xmlport 74908 "DKV Pair Export"
     }
 }
 
-codeunit 74910 "DKV Page Report Tests"
+codeunit 74912 "DKV Page Report Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;

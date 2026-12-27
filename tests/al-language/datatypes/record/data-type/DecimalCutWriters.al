@@ -53,7 +53,7 @@ table 74927 "DKV Pair Parent"
     keys { key(PK; Dc, Id) { Clustered = true; } }
 }
 
-table 74928 "DKV Pair Child"
+table 74911 "DKV Pair Child"
 {
     DataClassification = SystemMetadata;
 
@@ -85,7 +85,7 @@ xmlport 74930 "DKV Single Import"
     }
 }
 
-codeunit 74931 "DKV Writer Tests"
+codeunit 74914 "DKV Writer Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;

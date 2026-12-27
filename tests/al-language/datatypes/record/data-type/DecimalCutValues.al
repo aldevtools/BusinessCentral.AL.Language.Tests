@@ -54,7 +54,7 @@ table 74903 "DKV Other"
     keys { key(PK; Id) { Clustered = true; } }
 }
 
-table 74932 "DKV Blob"
+table 74912 "DKV Blob"
 {
     DataClassification = SystemMetadata;
 

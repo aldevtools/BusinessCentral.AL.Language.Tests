@@ -63,7 +63,7 @@ codeunit 74921 "DKV Truncate State"
     end;
 }
 
-codeunit 74922 "DKV Truncate Run"
+codeunit 74913 "DKV Truncate Run"
 {
     trigger OnRun()
     var
