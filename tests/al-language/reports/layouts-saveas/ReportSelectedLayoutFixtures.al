@@ -83,6 +83,11 @@ codeunit 79502 "RSL Saves"
         Log: Codeunit "RSL Log";
         Selection: Codeunit "Design-time Report Selection";
 
+    procedure AppId(): Guid
+    begin
+        exit(Log.AppId());
+    end;
+
     // Save, read the selection back, save again. Each save is a statement, so a failing one raises its error.
     procedure TwoSaves(var Observer: Codeunit "Probe Observer"; ReportId: Integer; Fmt: ReportFormat)
     begin

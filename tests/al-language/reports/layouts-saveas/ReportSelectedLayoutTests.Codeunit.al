@@ -13,7 +13,6 @@ codeunit 79503 "RSL Pdf Tests"
     var
         Observer: Codeunit "Probe Observer";
         Saves: Codeunit "RSL Saves";
-        Log: Codeunit "RSL Log";
         Selection: Codeunit "Design-time Report Selection";
 
     local procedure Save(ReportId: Integer)
@@ -23,7 +22,7 @@ codeunit 79503 "RSL Pdf Tests"
 
     local procedure Select(LayoutName: Text[250])
     begin
-        Selection.SetSelectedLayout(LayoutName, Log.AppId());
+        Selection.SetSelectedLayout(LayoutName, Saves.AppId());
     end;
 
     [Test]
@@ -457,14 +456,13 @@ codeunit 79504 "RSL Word Tests"
     var
         Observer: Codeunit "Probe Observer";
         Saves: Codeunit "RSL Saves";
-        Log: Codeunit "RSL Log";
         Selection: Codeunit "Design-time Report Selection";
 
     local procedure Save(LayoutName: Text[250]; ReportId: Integer)
     begin
         Selection.ClearLayoutSelection();
         if LayoutName <> '' then
-            Selection.SetSelectedLayout(LayoutName, Log.AppId());
+            Selection.SetSelectedLayout(LayoutName, Saves.AppId());
         Saves.TwoSaves(Observer, ReportId, ReportFormat::Word);
     end;
 
@@ -537,14 +535,13 @@ codeunit 79505 "RSL Excel Tests"
     var
         Observer: Codeunit "Probe Observer";
         Saves: Codeunit "RSL Saves";
-        Log: Codeunit "RSL Log";
         Selection: Codeunit "Design-time Report Selection";
 
     local procedure Save(LayoutName: Text[250]; ReportId: Integer)
     begin
         Selection.ClearLayoutSelection();
         if LayoutName <> '' then
-            Selection.SetSelectedLayout(LayoutName, Log.AppId());
+            Selection.SetSelectedLayout(LayoutName, Saves.AppId());
         Saves.TwoSaves(Observer, ReportId, ReportFormat::Excel);
     end;
 
@@ -617,14 +614,13 @@ codeunit 79506 "RSL Xml Tests"
     var
         Observer: Codeunit "Probe Observer";
         Saves: Codeunit "RSL Saves";
-        Log: Codeunit "RSL Log";
         Selection: Codeunit "Design-time Report Selection";
 
     local procedure Save(LayoutName: Text[250]; ReportId: Integer)
     begin
         Selection.ClearLayoutSelection();
         if LayoutName <> '' then
-            Selection.SetSelectedLayout(LayoutName, Log.AppId());
+            Selection.SetSelectedLayout(LayoutName, Saves.AppId());
         Saves.TwoSaves(Observer, ReportId, ReportFormat::Xml);
     end;
 
@@ -697,14 +693,13 @@ codeunit 79507 "RSL Html Tests"
     var
         Observer: Codeunit "Probe Observer";
         Saves: Codeunit "RSL Saves";
-        Log: Codeunit "RSL Log";
         Selection: Codeunit "Design-time Report Selection";
 
     local procedure Save(LayoutName: Text[250]; ReportId: Integer)
     begin
         Selection.ClearLayoutSelection();
         if LayoutName <> '' then
-            Selection.SetSelectedLayout(LayoutName, Log.AppId());
+            Selection.SetSelectedLayout(LayoutName, Saves.AppId());
         Saves.TwoSaves(Observer, ReportId, ReportFormat::Html);
     end;
 
