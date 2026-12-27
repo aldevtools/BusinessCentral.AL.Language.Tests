@@ -1,11 +1,13 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-testing-pages
 // Scope: in-scope
 // Fixtures used: Probe Observer (codeunit 69160), SH Trace, "TPG CAM Row"; CloseAfterGoToKeyObjects.al
-// BC versions: 27.5+ (observed by the corpus CI)
+// BC versions: 27.5+ (values observed on BC 27.5, 28.5 and 29.0, identical on the three)
 // Area: what a list with OnAfterGetRecord reads when a TestPage closes after GoToKey went away and back to the row read last
 // (al-runner 11547).
 // Every cell goes to C and back to A. Between or after that: nothing, an action (logs, fails, writes, assigns, updates the page),
 // two actions, a write or a value set by the test, a filter, another sort key, a descending order, a field read, a second GoToKey.
+// Result: Close after going back reads no row in the 20 cells without a filter or sort of the test. After a filter, a sort on
+// another key or a descending order it reads the first row of the new view once.
 // Three rows, OpenEdit, a single-field primary key, OnAfterGetRecord without OnAfterGetCurrRecord.
 // Not measured: other row counts, other page types, OpenView, Next, Previous, Last.
 
@@ -59,7 +61,14 @@ codeunit 64304 "TPG LGK Tests"
         Observer.Observe('stored-a', Row.Name);
         Row.Get('C');
         Observer.Observe('stored-c', Row.Name);
-        Observer.Finish();
+        Observer.Expect('open', 'R(A.c);R(B.a);R(C.b);R(A.c);');
+        Observer.Expect('goto-c', 'true');
+        Observer.Expect('goto-a', 'true');
+        Observer.Expect('action', 'R(A.c);E(A.c);R(A.c);R(A.c);R(B.a);R(C.b);R(A.c);');
+        Observer.Expect('close', 'closed;');
+        Observer.Expect('stored-a', 'c');
+        Observer.Expect('stored-c', 'b');
+        Observer.Verify();
     end;
 
     [Test]
@@ -85,7 +94,16 @@ codeunit 64304 "TPG LGK Tests"
         Observer.Observe('stored-a', Row.Name);
         Row.Get('C');
         Observer.Observe('stored-c', Row.Name);
-        Observer.Finish();
+        Observer.Expect('open', 'R(A.c);R(B.a);R(C.b);R(A.c);');
+        Observer.Expect('goto-c', 'true');
+        Observer.Expect('goto-a', 'true');
+        Observer.Expect('action', 'R(A.c);E(A.c);');
+        Observer.Expect('action-error|text', 'TPG LGK stop');
+        Observer.Expect('action-error|code', 'TestWrapped:Dialog');
+        Observer.Expect('close', 'closed;');
+        Observer.Expect('stored-a', 'c');
+        Observer.Expect('stored-c', 'b');
+        Observer.Verify();
     end;
 
     [Test]
@@ -113,7 +131,17 @@ codeunit 64304 "TPG LGK Tests"
         Observer.Observe('stored-a', Row.Name);
         Row.Get('C');
         Observer.Observe('stored-c', Row.Name);
-        Observer.Finish();
+        Observer.Expect('open', 'R(A.c);R(B.a);R(C.b);R(A.c);');
+        Observer.Expect('goto-c', 'true');
+        Observer.Expect('goto-a', 'true');
+        Observer.Expect('action', 'R(A.c);E(A.c);R(A.c);R(A.c);R(B.a);R(C.b);R(A.c);');
+        Observer.Expect('action2', 'R(A.c);E(A.c);');
+        Observer.Expect('action2-error|text', 'TPG LGK stop');
+        Observer.Expect('action2-error|code', 'TestWrapped:Dialog');
+        Observer.Expect('close', 'closed;');
+        Observer.Expect('stored-a', 'c');
+        Observer.Expect('stored-c', 'b');
+        Observer.Verify();
     end;
 
     [Test]
@@ -141,7 +169,17 @@ codeunit 64304 "TPG LGK Tests"
         Observer.Observe('stored-a', Row.Name);
         Row.Get('C');
         Observer.Observe('stored-c', Row.Name);
-        Observer.Finish();
+        Observer.Expect('open', 'R(A.c);R(B.a);R(C.b);R(A.c);');
+        Observer.Expect('goto-c', 'true');
+        Observer.Expect('goto-a', 'true');
+        Observer.Expect('action', 'R(A.c);E(A.c);');
+        Observer.Expect('action-error|text', 'TPG LGK stop');
+        Observer.Expect('action-error|code', 'TestWrapped:Dialog');
+        Observer.Expect('action2', 'R(A.c);R(B.a);R(C.b);R(A.c);R(A.c);E(A.c);R(A.c);R(A.c);R(B.a);R(C.b);R(A.c);');
+        Observer.Expect('close', 'closed;');
+        Observer.Expect('stored-a', 'c');
+        Observer.Expect('stored-c', 'b');
+        Observer.Verify();
     end;
 
     [Test]
@@ -166,7 +204,14 @@ codeunit 64304 "TPG LGK Tests"
         Observer.Observe('stored-a', Row.Name);
         Row.Get('C');
         Observer.Observe('stored-c', Row.Name);
-        Observer.Finish();
+        Observer.Expect('open', 'R(A.c);R(B.a);R(C.b);R(A.c);');
+        Observer.Expect('goto-c', 'true');
+        Observer.Expect('goto-a', 'true');
+        Observer.Expect('action', 'R(A.c);E(A.c);done;R(A.m);R(A.m);R(B.a);R(C.b);R(A.m);');
+        Observer.Expect('close', 'closed;');
+        Observer.Expect('stored-a', 'm');
+        Observer.Expect('stored-c', 'b');
+        Observer.Verify();
     end;
 
     [Test]
@@ -191,7 +236,14 @@ codeunit 64304 "TPG LGK Tests"
         Observer.Observe('stored-a', Row.Name);
         Row.Get('C');
         Observer.Observe('stored-c', Row.Name);
-        Observer.Finish();
+        Observer.Expect('open', 'R(A.c);R(B.a);R(C.b);R(A.c);');
+        Observer.Expect('goto-c', 'true');
+        Observer.Expect('goto-a', 'true');
+        Observer.Expect('action', 'R(A.c);E(A.c);done;R(A.c);R(A.c);R(B.a);R(C.m);R(A.c);');
+        Observer.Expect('close', 'closed;');
+        Observer.Expect('stored-a', 'c');
+        Observer.Expect('stored-c', 'm');
+        Observer.Verify();
     end;
 
     [Test]
@@ -216,7 +268,14 @@ codeunit 64304 "TPG LGK Tests"
         Observer.Observe('stored-a', Row.Name);
         Row.Get('C');
         Observer.Observe('stored-c', Row.Name);
-        Observer.Finish();
+        Observer.Expect('open', 'R(A.c);R(B.a);R(C.b);R(A.c);');
+        Observer.Expect('goto-c', 'true');
+        Observer.Expect('goto-a', 'true');
+        Observer.Expect('action', 'R(A.c);E(A.c);done;R(A.u);R(A.u);R(B.a);R(C.b);R(A.u);');
+        Observer.Expect('close', 'closed;');
+        Observer.Expect('stored-a', 'u');
+        Observer.Expect('stored-c', 'b');
+        Observer.Verify();
     end;
 
     [Test]
@@ -241,7 +300,14 @@ codeunit 64304 "TPG LGK Tests"
         Observer.Observe('stored-a', Row.Name);
         Row.Get('C');
         Observer.Observe('stored-c', Row.Name);
-        Observer.Finish();
+        Observer.Expect('open', 'R(A.c);R(B.a);R(C.b);R(A.c);');
+        Observer.Expect('goto-c', 'true');
+        Observer.Expect('goto-a', 'true');
+        Observer.Expect('action', 'R(A.c);E(A.c);done;R(A.c);R(A.c);R(B.a);R(C.b);R(A.c);');
+        Observer.Expect('close', 'closed;');
+        Observer.Expect('stored-a', 'c');
+        Observer.Expect('stored-c', 'b');
+        Observer.Verify();
     end;
 
     [Test]
@@ -270,7 +336,15 @@ codeunit 64304 "TPG LGK Tests"
         Observer.Observe('stored-a', Row.Name);
         Row.Get('C');
         Observer.Observe('stored-c', Row.Name);
-        Observer.Finish();
+        Observer.Expect('open', 'R(A.c);R(B.a);R(C.b);R(A.c);');
+        Observer.Expect('goto-c', 'true');
+        Observer.Expect('goto-a', 'true');
+        Observer.Expect('action', 'R(A.c);E(A.c);R(A.c);R(A.c);R(B.a);R(C.b);R(A.c);');
+        Observer.Expect('write', '');
+        Observer.Expect('close', 'closed;');
+        Observer.Expect('stored-a', 'q');
+        Observer.Expect('stored-c', 'b');
+        Observer.Verify();
     end;
 
     [Test]
@@ -299,7 +373,15 @@ codeunit 64304 "TPG LGK Tests"
         Observer.Observe('stored-a', Row.Name);
         Row.Get('C');
         Observer.Observe('stored-c', Row.Name);
-        Observer.Finish();
+        Observer.Expect('open', 'R(A.c);R(B.a);R(C.b);R(A.c);');
+        Observer.Expect('goto-c', 'true');
+        Observer.Expect('goto-a', 'true');
+        Observer.Expect('action', 'R(A.c);E(A.c);R(A.c);R(A.c);R(B.a);R(C.b);R(A.c);');
+        Observer.Expect('write', '');
+        Observer.Expect('close', 'closed;');
+        Observer.Expect('stored-a', 'c');
+        Observer.Expect('stored-c', 'q');
+        Observer.Verify();
     end;
 
     [Test]
@@ -326,7 +408,14 @@ codeunit 64304 "TPG LGK Tests"
         Observer.Observe('stored-a', Row.Name);
         Row.Get('C');
         Observer.Observe('stored-c', Row.Name);
-        Observer.Finish();
+        Observer.Expect('open', 'R(A.c);R(B.a);R(C.b);R(A.c);');
+        Observer.Expect('goto-c', 'true');
+        Observer.Expect('goto-a', 'true');
+        Observer.Expect('write', '');
+        Observer.Expect('close', 'closed;');
+        Observer.Expect('stored-a', 'q');
+        Observer.Expect('stored-c', 'b');
+        Observer.Verify();
     end;
 
     [Test]
@@ -355,7 +444,15 @@ codeunit 64304 "TPG LGK Tests"
         Observer.Observe('stored-a', Row.Name);
         Row.Get('C');
         Observer.Observe('stored-c', Row.Name);
-        Observer.Finish();
+        Observer.Expect('open', 'R(A.c);R(B.a);R(C.b);R(A.c);');
+        Observer.Expect('goto-c', 'true');
+        Observer.Expect('goto-a', 'true');
+        Observer.Expect('write', '');
+        Observer.Expect('action', 'R(A.c);E(A.c);R(A.q);R(A.q);R(B.a);R(C.b);R(A.q);');
+        Observer.Expect('close', 'closed;');
+        Observer.Expect('stored-a', 'q');
+        Observer.Expect('stored-c', 'b');
+        Observer.Verify();
     end;
 
     [Test]
@@ -382,7 +479,15 @@ codeunit 64304 "TPG LGK Tests"
         Observer.Observe('stored-a', Row.Name);
         Row.Get('C');
         Observer.Observe('stored-c', Row.Name);
-        Observer.Finish();
+        Observer.Expect('open', 'R(A.c);R(B.a);R(C.b);R(A.c);');
+        Observer.Expect('goto-c', 'true');
+        Observer.Expect('goto-a', 'true');
+        Observer.Expect('action', 'R(A.c);E(A.c);R(A.c);R(A.c);R(B.a);R(C.b);R(A.c);');
+        Observer.Expect('after', 'R(A.c);R(C.b);');
+        Observer.Expect('close', 'R(A.c);closed;');
+        Observer.Expect('stored-a', 'c');
+        Observer.Expect('stored-c', 'b');
+        Observer.Verify();
     end;
 
     [Test]
@@ -409,7 +514,15 @@ codeunit 64304 "TPG LGK Tests"
         Observer.Observe('stored-a', Row.Name);
         Row.Get('C');
         Observer.Observe('stored-c', Row.Name);
-        Observer.Finish();
+        Observer.Expect('open', 'R(A.c);R(B.a);R(C.b);R(A.c);');
+        Observer.Expect('goto-c', 'true');
+        Observer.Expect('goto-a', 'true');
+        Observer.Expect('action', 'R(A.c);E(A.c);R(A.c);R(A.c);R(B.a);R(C.b);R(A.c);');
+        Observer.Expect('after', 'R(B.a);R(C.b);R(A.c);');
+        Observer.Expect('close', 'R(B.a);closed;');
+        Observer.Expect('stored-a', 'c');
+        Observer.Expect('stored-c', 'b');
+        Observer.Verify();
     end;
 
     [Test]
@@ -436,7 +549,15 @@ codeunit 64304 "TPG LGK Tests"
         Observer.Observe('stored-a', Row.Name);
         Row.Get('C');
         Observer.Observe('stored-c', Row.Name);
-        Observer.Finish();
+        Observer.Expect('open', 'R(A.c);R(B.a);R(C.b);R(A.c);');
+        Observer.Expect('goto-c', 'true');
+        Observer.Expect('goto-a', 'true');
+        Observer.Expect('action', 'R(A.c);E(A.c);R(A.c);R(A.c);R(B.a);R(C.b);R(A.c);');
+        Observer.Expect('after', 'R(C.b);R(B.a);R(A.c);');
+        Observer.Expect('close', 'R(C.b);closed;');
+        Observer.Expect('stored-a', 'c');
+        Observer.Expect('stored-c', 'b');
+        Observer.Verify();
     end;
 
     [Test]
@@ -463,7 +584,16 @@ codeunit 64304 "TPG LGK Tests"
         Observer.Observe('stored-a', Row.Name);
         Row.Get('C');
         Observer.Observe('stored-c', Row.Name);
-        Observer.Finish();
+        Observer.Expect('open', 'R(A.c);R(B.a);R(C.b);R(A.c);');
+        Observer.Expect('goto-c', 'true');
+        Observer.Expect('goto-a', 'true');
+        Observer.Expect('action', 'R(A.c);E(A.c);R(A.c);R(A.c);R(B.a);R(C.b);R(A.c);');
+        Observer.Expect('value', 'c');
+        Observer.Expect('after', '');
+        Observer.Expect('close', 'closed;');
+        Observer.Expect('stored-a', 'c');
+        Observer.Expect('stored-c', 'b');
+        Observer.Verify();
     end;
 
     [Test]
@@ -490,7 +620,15 @@ codeunit 64304 "TPG LGK Tests"
         Observer.Observe('stored-a', Row.Name);
         Row.Get('C');
         Observer.Observe('stored-c', Row.Name);
-        Observer.Finish();
+        Observer.Expect('open', 'R(A.c);R(B.a);R(C.b);R(A.c);');
+        Observer.Expect('goto-c', 'true');
+        Observer.Expect('goto-a', 'true');
+        Observer.Expect('action', 'R(A.c);E(A.c);R(A.c);R(A.c);R(B.a);R(C.b);R(A.c);');
+        Observer.Expect('action2', 'R(A.c);E(A.c);R(A.c);R(A.c);R(B.a);R(C.b);R(A.c);');
+        Observer.Expect('close', 'closed;');
+        Observer.Expect('stored-a', 'c');
+        Observer.Expect('stored-c', 'b');
+        Observer.Verify();
     end;
 
     [Test]
@@ -517,7 +655,16 @@ codeunit 64304 "TPG LGK Tests"
         Observer.Observe('stored-a', Row.Name);
         Row.Get('C');
         Observer.Observe('stored-c', Row.Name);
-        Observer.Finish();
+        Observer.Expect('open', 'R(A.c);R(B.a);R(C.b);R(A.c);');
+        Observer.Expect('goto-c', 'true');
+        Observer.Expect('goto-a', 'true');
+        Observer.Expect('action', 'R(A.c);E(A.c);R(A.c);R(A.c);R(B.a);R(C.b);R(A.c);');
+        Observer.Expect('away', 'true');
+        Observer.Expect('back', 'true');
+        Observer.Expect('close', 'closed;');
+        Observer.Expect('stored-a', 'c');
+        Observer.Expect('stored-c', 'b');
+        Observer.Verify();
     end;
 
     [Test]
@@ -540,7 +687,13 @@ codeunit 64304 "TPG LGK Tests"
         Observer.Observe('stored-a', Row.Name);
         Row.Get('C');
         Observer.Observe('stored-c', Row.Name);
-        Observer.Finish();
+        Observer.Expect('open', 'R(A.c);R(B.a);R(C.b);R(A.c);');
+        Observer.Expect('goto-c', 'true');
+        Observer.Expect('goto-a', 'true');
+        Observer.Expect('close', 'closed;');
+        Observer.Expect('stored-a', 'c');
+        Observer.Expect('stored-c', 'b');
+        Observer.Verify();
     end;
 
     [Test]
@@ -565,7 +718,14 @@ codeunit 64304 "TPG LGK Tests"
         Observer.Observe('stored-a', Row.Name);
         Row.Get('C');
         Observer.Observe('stored-c', Row.Name);
-        Observer.Finish();
+        Observer.Expect('open', 'R(A.c);R(B.a);R(C.b);R(A.c);');
+        Observer.Expect('goto-c', 'true');
+        Observer.Expect('action-on-c', 'R(C.b);R(C.b);E(C.b);R(C.b);R(C.b);R(B.a);R(A.c);');
+        Observer.Expect('goto-a', 'true');
+        Observer.Expect('close', 'closed;');
+        Observer.Expect('stored-a', 'c');
+        Observer.Expect('stored-c', 'b');
+        Observer.Verify();
     end;
 
     [Test]
@@ -592,7 +752,14 @@ codeunit 64304 "TPG LGK Tests"
         Observer.Observe('stored-a', Row.Name);
         Row.Get('C');
         Observer.Observe('stored-c', Row.Name);
-        Observer.Finish();
+        Observer.Expect('open', 'R(A.c);R(B.a);R(C.b);R(A.c);');
+        Observer.Expect('goto-c', 'true');
+        Observer.Expect('goto-a', 'true');
+        Observer.Expect('write', '');
+        Observer.Expect('close', 'closed;');
+        Observer.Expect('stored-a', 'c');
+        Observer.Expect('stored-c', 'q');
+        Observer.Verify();
     end;
 
     [Test]
@@ -619,7 +786,15 @@ codeunit 64304 "TPG LGK Tests"
         Observer.Observe('stored-a', Row.Name);
         Row.Get('C');
         Observer.Observe('stored-c', Row.Name);
-        Observer.Finish();
+        Observer.Expect('open', 'R(A.c);R(B.a);R(C.b);R(A.c);');
+        Observer.Expect('goto-c', 'true');
+        Observer.Expect('goto-a', 'true');
+        Observer.Expect('action', 'R(A.c);E(A.c);done;R(A.m);R(A.m);R(B.a);R(C.b);R(A.m);');
+        Observer.Expect('action2', 'R(A.m);E(A.m);R(A.m);R(A.m);R(B.a);R(C.b);R(A.m);');
+        Observer.Expect('close', 'closed;');
+        Observer.Expect('stored-a', 'm');
+        Observer.Expect('stored-c', 'b');
+        Observer.Verify();
     end;
 
     [Test]
@@ -646,6 +821,14 @@ codeunit 64304 "TPG LGK Tests"
         Observer.Observe('stored-a', Row.Name);
         Row.Get('C');
         Observer.Observe('stored-c', Row.Name);
-        Observer.Finish();
+        Observer.Expect('open', 'R(A.c);R(B.a);R(C.b);R(A.c);');
+        Observer.Expect('goto-c', 'true');
+        Observer.Expect('goto-a', 'true');
+        Observer.Expect('action', 'R(A.c);E(A.c);R(A.c);R(A.c);R(B.a);R(C.b);R(A.c);');
+        Observer.Expect('after', '');
+        Observer.Expect('close', 'closed;');
+        Observer.Expect('stored-a', 's');
+        Observer.Expect('stored-c', 'b');
+        Observer.Verify();
     end;
 }
