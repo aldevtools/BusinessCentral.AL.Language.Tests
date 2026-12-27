@@ -233,3 +233,5 @@ codeunit 54105 "XA XSM Events"
         OnXsmRaised(Kind);
     end;
 }
+
+// singleinstance-shared-on-purpose: the log and the mode of the xRec trigger probes, written and read by more than one test codeunit; every test resets them before it uses them.

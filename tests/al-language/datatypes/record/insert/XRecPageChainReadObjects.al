@@ -413,3 +413,5 @@ tableextension 54236 "LT XPR Location Ext" extends Location
             XsmLog.Add('M2.LO.' + Tag + ' r=' + Show() + ' x=' + ShowX());
     end;
 }
+
+// singleinstance-shared-on-purpose: "LT XPR Log" is also armed by "LT XTW Tests" (XRecTwoExtOneAppTests.al); every test there and in "LT XPR Tests" resets it first.
