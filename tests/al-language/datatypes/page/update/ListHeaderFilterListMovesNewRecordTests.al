@@ -10,7 +10,7 @@
 // Measured on BC 28.5 and 29.0.
 // BC versions: 27-29
 
-codeunit 79305 "NLM New Record Run"
+codeunit 53065 "NLM New Record Run"
 {
     var
         Log: Codeunit "NLM Log";
@@ -114,7 +114,7 @@ codeunit 79305 "NLM New Record Run"
     end;
 }
 
-codeunit 79333 "NLM New Record Filter Tests"
+codeunit 53093 "NLM New Record Filter Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -190,7 +190,7 @@ codeunit 79333 "NLM New Record Filter Tests"
     [Test] procedure q_NRC_3_R23B_LP() begin Run('R23', 'B', 'LP', '2 4 6 120 12 1 68'); end;
 }
 
-codeunit 79334 "NLM New Record Range Tests"
+codeunit 53094 "NLM New Record Range Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;

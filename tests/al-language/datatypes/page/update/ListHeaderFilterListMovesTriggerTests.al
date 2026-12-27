@@ -10,7 +10,7 @@
 // Measured on BC 28.5 and 29.0.
 // BC versions: 27-29
 
-codeunit 79331 "NLM Row Trigger Tests"
+codeunit 53091 "NLM Row Trigger Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;

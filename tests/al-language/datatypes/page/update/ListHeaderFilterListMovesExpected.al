@@ -5,7 +5,7 @@
 // move it starts with the result of the move. The last text of a test is the database: row count;rows that were not
 // seeded as No/Batch/Note/Kind.
 
-codeunit 79304 "NLM Expected"
+codeunit 53064 "NLM Expected"
 {
     procedure Verify(var Observer: Codeunit "Probe Observer"; Seen: List of [Text]; Ids: Text)
     var

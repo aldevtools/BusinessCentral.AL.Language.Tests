@@ -5,7 +5,7 @@
 // sorts before the rows (ABef), between two of them (ABet, AM30, AMid) or after them (AAft). The actions of the Q and T
 // pages also set SetRange(Rank) after the save. Q pages are over "NLM Row", T pages over "NLM Trg Row".
 
-page 79310 "NLM PRC"
+page 53070 "NLM PRC"
 {
     PageType = List;
     SourceTable = "NLM Row";
@@ -53,7 +53,7 @@ page 79310 "NLM PRC"
     local procedure FilterRows() begin Rec.FilterGroup(2); Rec.SetRange(Batch, BatchFilter); Rec.FilterGroup(0); end;
 }
 
-page 79311 "NLM PNRC"
+page 53071 "NLM PNRC"
 {
     PageType = List;
     SourceTable = "NLM Row";
@@ -102,7 +102,7 @@ page 79311 "NLM PNRC"
     local procedure FilterRows() begin Rec.FilterGroup(2); Rec.SetRange(Batch, BatchFilter); Rec.FilterGroup(0); end;
 }
 
-page 79312 "NLM PT0"
+page 53072 "NLM PT0"
 {
     PageType = List;
     SourceTable = "NLM Row";
@@ -146,7 +146,7 @@ page 79312 "NLM PT0"
     local procedure FilterRows() begin Rec.FilterGroup(2); Rec.SetRange(Batch, BatchFilter); Rec.FilterGroup(0); end;
 }
 
-page 79313 "NLM PR"
+page 53073 "NLM PR"
 {
     PageType = List;
     SourceTable = "NLM Row";
@@ -191,7 +191,7 @@ page 79313 "NLM PR"
     local procedure FilterRows() begin Rec.FilterGroup(2); Rec.SetRange(Batch, BatchFilter); Rec.FilterGroup(0); end;
 }
 
-page 79314 "NLM PC"
+page 53074 "NLM PC"
 {
     PageType = List;
     SourceTable = "NLM Row";
@@ -236,7 +236,7 @@ page 79314 "NLM PC"
     local procedure FilterRows() begin Rec.FilterGroup(2); Rec.SetRange(Batch, BatchFilter); Rec.FilterGroup(0); end;
 }
 
-page 79315 "NLM PN"
+page 53075 "NLM PN"
 {
     PageType = List;
     SourceTable = "NLM Row";
@@ -281,7 +281,7 @@ page 79315 "NLM PN"
     local procedure FilterRows() begin Rec.FilterGroup(2); Rec.SetRange(Batch, BatchFilter); Rec.FilterGroup(0); end;
 }
 
-page 79316 "NLM PNR"
+page 53076 "NLM PNR"
 {
     PageType = List;
     SourceTable = "NLM Row";
@@ -327,7 +327,7 @@ page 79316 "NLM PNR"
     local procedure FilterRows() begin Rec.FilterGroup(2); Rec.SetRange(Batch, BatchFilter); Rec.FilterGroup(0); end;
 }
 
-page 79317 "NLM QRC"
+page 53077 "NLM QRC"
 {
     PageType = List;
     SourceTable = "NLM Row";
@@ -376,7 +376,7 @@ page 79317 "NLM QRC"
     local procedure FilterRows() begin Rec.FilterGroup(2); Rec.SetRange(Batch, BatchFilter); Rec.FilterGroup(0); end;
 }
 
-page 79318 "NLM QNRC"
+page 53078 "NLM QNRC"
 {
     PageType = List;
     SourceTable = "NLM Row";
@@ -426,7 +426,7 @@ page 79318 "NLM QNRC"
     local procedure FilterRows() begin Rec.FilterGroup(2); Rec.SetRange(Batch, BatchFilter); Rec.FilterGroup(0); end;
 }
 
-page 79319 "NLM TRC"
+page 53079 "NLM TRC"
 {
     PageType = List;
     SourceTable = "NLM Trg Row";
@@ -471,7 +471,7 @@ page 79319 "NLM TRC"
     local procedure FilterRows() begin Rec.FilterGroup(2); Rec.SetRange(Batch, BatchFilter); Rec.FilterGroup(0); end;
 }
 
-page 79320 "NLM TNRC"
+page 53080 "NLM TNRC"
 {
     PageType = List;
     SourceTable = "NLM Trg Row";

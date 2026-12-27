@@ -9,7 +9,7 @@
 // Measured on BC 28.5 and 29.0.
 // BC versions: 27-29
 
-codeunit 79330 "NLM Long List Tests"
+codeunit 53090 "NLM Long List Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;

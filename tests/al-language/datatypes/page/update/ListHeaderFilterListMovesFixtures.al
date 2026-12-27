@@ -2,7 +2,7 @@
 // "NLM Trg Row" is "NLM Row" with an OnInsert trigger that changes the row named in "NLM Cfg".
 // "NLM Expected" (in ListHeaderFilterListMovesExpected.al) holds the observed texts that the tests refer to by number.
 
-table 79300 "NLM Row"
+table 53060 "NLM Row"
 {
     DataClassification = SystemMetadata;
 
@@ -21,7 +21,7 @@ table 79300 "NLM Row"
     }
 }
 
-table 79301 "NLM Trg Row"
+table 53061 "NLM Trg Row"
 {
     DataClassification = SystemMetadata;
 
@@ -53,7 +53,7 @@ table 79301 "NLM Trg Row"
     end;
 }
 
-table 79302 "NLM Cfg"
+table 53062 "NLM Cfg"
 {
     DataClassification = SystemMetadata;
 
@@ -71,7 +71,7 @@ table 79302 "NLM Cfg"
 
 // singleinstance-shared-on-purpose: pages and tests share this log; each test empties it with Start() first.
 // Consecutive reads of rows with rising or falling numbers are written as one run: R1-20.
-codeunit 79303 "NLM Log"
+codeunit 53063 "NLM Log"
 {
     SingleInstance = true;
 
