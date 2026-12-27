@@ -19,7 +19,7 @@
 //     sees the same values as a later codeunit.
 // Not measured: Company scope with these shapes; a TestRunner with another TestIsolation.
 // The disabled reader removes the keys; the table rows stay.
-// Object ids 90961-90975.
+// Object ids 90961-90976.
 // BC versions: 27.5, 28.5, 29.0
 
 table 90961 "LT IRR Row"
@@ -37,37 +37,44 @@ table 90961 "LT IRR Row"
     }
 }
 
-// local object: the count of the OnRun runs of one session, per route.
-codeunit 90962 "LT IRR Count"
+// local objects: the count of the OnRun runs of one session. One per route, each used by that route's writer A alone.
+codeunit 90962 "LT IRR Run Count"
 {
     SingleInstance = true;
 
     var
-        Counts: Dictionary of [Text, Integer];
+        Runs: Integer;
 
-    procedure Raise(P: Text): Integer
-    var
-        N: Integer;
+    procedure Raise(): Integer
     begin
-        if Counts.ContainsKey(P) then
-            N := Counts.Get(P);
-        N += 1;
-        Counts.Set(P, N);
-        exit(N);
+        Runs += 1;
+        exit(Runs);
+    end;
+}
+
+codeunit 90976 "LT IRR Hub Count"
+{
+    SingleInstance = true;
+
+    var
+        Runs: Integer;
+
+    procedure Raise(): Integer
+    begin
+        Runs += 1;
+        exit(Runs);
     end;
 }
 
 // local object: the writes under test and the read, shared by both routes; P is the route's prefix.
 codeunit 90963 "LT IRR Probe"
 {
-    procedure WriteA(P: Code[5])
-    var
-        Counter: Codeunit "LT IRR Count";
+    procedure WriteA(P: Code[5]; Runs: Integer)
     begin
         Toggle(P + 'T');
         Toggle(P + 'PS');
         SecondValue(P + 'S');
-        IsolatedStorage.Set(P + 'C', Format(Counter.Raise(P)), DataScope::Module);
+        IsolatedStorage.Set(P + 'C', Format(Runs), DataScope::Module);
         FromRow(P + 'R', false);
     end;
 
@@ -163,8 +170,9 @@ codeunit 90965 "LT IRR Run Writer A"
     trigger OnRun()
     var
         Probe: Codeunit "LT IRR Probe";
+        Counter: Codeunit "LT IRR Run Count";
     begin
-        Probe.WriteA('ISRR-');
+        Probe.WriteA('ISRR-', Counter.Raise());
     end;
 
     [Test]
@@ -287,8 +295,9 @@ codeunit 90971 "LT IRR Hub Writer A"
     trigger OnRun()
     var
         Probe: Codeunit "LT IRR Probe";
+        Counter: Codeunit "LT IRR Hub Count";
     begin
-        Probe.WriteA('ISRH-');
+        Probe.WriteA('ISRH-', Counter.Raise());
     end;
 
     [Test]
