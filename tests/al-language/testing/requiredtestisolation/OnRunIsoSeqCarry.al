@@ -17,6 +17,7 @@
 //     number sequence takes of both runs stay, so a sequence of seed 100 that OnRun takes from once reads Current = 101. The hub
 //     runs OnRun once: Current = 100.
 //   - A key that a test of the writer sets is not there on 130450 and is there on the hub.
+//   - A key of OnRun that a passing test of the writer deletes is still there for the later codeunit on 130450.
 // Not measured: which run's VALUE stays is not asserted (both runs of 130450 store the same text); database-scoped keys; a
 //   TestRunner with another TestIsolation.
 // The reader removes the keys and sequences; on 130450 that removal is rolled back with its test, so they stay under their own names.
@@ -147,6 +148,14 @@ codeunit 90844 "LT ISC Run Writer"
     procedure IsoSeqCarry_Run_TestWrites()
     begin
         IsolatedStorage.Set('ISCR-BODY', 'test', DataScope::Module);
+    end;
+
+    // The later codeunit still finds the key: 130450 rolls back what a test changes.
+    [Test]
+    procedure IsoSeqCarry_Run_TestDeletesKeyOfOnRun()
+    begin
+        if not IsolatedStorage.Delete('ISCR-NEW', DataScope::Module) then
+            Error('the key that OnRun set is not there');
     end;
 }
 
