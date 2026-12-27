@@ -460,7 +460,7 @@ codeunit 64304 "TPG LGK Tests"
         Observer.Observe('goto-a', Log.Take());
         List.Peek.Invoke();
         Observer.Observe('action', Log.Take());
-        List.Filter.SetFilter(NoF, '<>B');
+        List.Filter.SetFilter("No.", '<>B');
         Observer.Observe('after', Log.Take());
         if not TryClose(List) then
             Observer.ObserveError('close-error');
