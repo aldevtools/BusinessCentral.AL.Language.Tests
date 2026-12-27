@@ -4,15 +4,16 @@
 // local object: the page's triggers and actions are what the tests check
 // BC versions: 27.5, 28.5, 29.0
 // Probe: observed on the corpus CI matrix; every literal asserted is what the BC service tier produced.
-// Facts: a Worksheet over a temporary table with only OnAfterGetRecord (Insert/Modify/DeleteAllowed false) holds 2 or 3 rows and the
+// Facts: a Worksheet over a temporary table with only OnAfterGetRecord (Insert/Modify/DeleteAllowed false) holds 0 to 31 rows and the
 //   test client stands on one of them. An action does nothing, does nothing but CurrPage.Update, moves Rec to the first row,
-//   rewrites the same rows, or (after a field read by AssertEquals, Caption or Visible) replaces them with two new rows.
+//   rewrites the same rows, replaces them with two or with 4 to 31 new rows, or fills an empty page from a header field.
+//   H<h> = rows held, S<s> = the client's row, N<n> = new rows.
 // Result (BC 27.5, 28.5, 29.0 alike): on a row reached by Next the row is read twice before the trigger, whatever the action does;
 //   the first row, with no Next, once. After the trigger, with Rec on the first row, the client reads it, each row and it again.
 //   With Rec left on a later row it reads that row, the rows from it on, that row again when rows follow it, then the rows before, nearest first.
 //   A read by AssertEquals, Caption or Visible before the Fill action reads the same way (AssertEquals also from the third row).
 // Names: W_<action>_<open mode>_H<rows held>_S<row the client stands on>_<read before the action>.
-// Not measured: other row triggers, other page shapes, more than three rows.
+// Not measured: other row triggers, other page shapes, more than 31 rows.
 
 page 94496 "PGWR Actions"
 {
@@ -29,6 +30,16 @@ page 94496 "PGWR Actions"
     {
         area(Content)
         {
+            field(Zone; Zone)
+            {
+                Caption = 'Zone';
+
+                trigger OnValidate()
+                begin
+                    Refill();
+                    CurrPage.Update(false);
+                end;
+            }
             repeater(Lines)
             {
                 Editable = false;
@@ -84,6 +95,42 @@ page 94496 "PGWR Actions"
                     Log.Add('E');
                 end;
             }
+            action(FillMany)
+            {
+                trigger OnAction()
+                begin
+                    Log.Add('T');
+                    Refill();
+                    CurrPage.Update(false);
+                    Log.Add('E');
+                end;
+            }
+            action(MoveFirstUpd)
+            {
+                trigger OnAction()
+                begin
+                    Log.Add('T');
+                    if Rec.FindFirst() then;
+                    CurrPage.Update(false);
+                    Log.Add('E');
+                end;
+            }
+            action(KeepNoUpd)
+            {
+                trigger OnAction()
+                var
+                    I: Integer;
+                begin
+                    Log.Add('T');
+                    Rec.DeleteAll();
+                    for I := 1 to Log.RowsAtOpen() do begin
+                        Rec."Key" := I * 10;
+                        Rec.Insert();
+                    end;
+                    if Rec.FindFirst() then;
+                    Log.Add('E');
+                end;
+            }
             action(Fill)
             {
                 trigger OnAction()
@@ -121,4 +168,17 @@ page 94496 "PGWR Actions"
 
     var
         Log: Codeunit "PGWR Log";
+        Zone: Code[10];
+
+    local procedure Refill()
+    var
+        NewKey: Integer;
+    begin
+        Rec.DeleteAll();
+        foreach NewKey in Log.Keys() do begin
+            Rec."Key" := NewKey;
+            Rec.Insert();
+        end;
+        if Rec.FindFirst() then;
+    end;
 }
