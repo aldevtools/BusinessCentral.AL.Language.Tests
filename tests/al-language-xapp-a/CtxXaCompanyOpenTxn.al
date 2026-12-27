@@ -72,6 +72,86 @@ table 86695 "LT CTX Result"
     keys { key(K; PK) { } }
 }
 
+// Company-open first-read table 1 of "LT CTX First Find Tests" (99998): only that codeunit reads it.
+table 93960 "LT CTX First 1"
+{
+    DataPerCompany = false;
+    InherentPermissions = RIMDX;
+    InherentEntitlements = RIMDX;
+    fields { field(1; PK; Integer) { } }
+    keys { key(K; PK) { } }
+}
+
+// Company-open first-read table 2 of "LT CTX First Find Tests" (99998): only that codeunit reads it.
+table 93961 "LT CTX First 2"
+{
+    DataPerCompany = false;
+    InherentPermissions = RIMDX;
+    InherentEntitlements = RIMDX;
+    fields { field(1; PK; Integer) { } }
+    keys { key(K; PK) { } }
+}
+
+// Company-open first-read table 3 of "LT CTX First Find Tests" (99998): only that codeunit reads it.
+table 93962 "LT CTX First 3"
+{
+    DataPerCompany = false;
+    InherentPermissions = RIMDX;
+    InherentEntitlements = RIMDX;
+    fields { field(1; PK; Integer) { } }
+    keys { key(K; PK) { } }
+}
+
+// Company-open first-read table 4 of "LT CTX First Find Tests" (99998): only that codeunit reads it.
+table 93963 "LT CTX First 4"
+{
+    DataPerCompany = false;
+    InherentPermissions = RIMDX;
+    InherentEntitlements = RIMDX;
+    fields { field(1; PK; Integer) { } }
+    keys { key(K; PK) { } }
+}
+
+// Company-open first-read table 5 of "LT CTX First Find Tests" (99998): only that codeunit reads it.
+table 93964 "LT CTX First 5"
+{
+    DataPerCompany = false;
+    InherentPermissions = RIMDX;
+    InherentEntitlements = RIMDX;
+    fields { field(1; PK; Integer) { } }
+    keys { key(K; PK) { } }
+}
+
+// Company-open first-read table 6 of "LT CTX First Find Tests" (99998): only that codeunit reads it.
+table 93965 "LT CTX First 6"
+{
+    DataPerCompany = false;
+    InherentPermissions = RIMDX;
+    InherentEntitlements = RIMDX;
+    fields { field(1; PK; Integer) { } }
+    keys { key(K; PK) { } }
+}
+
+// Company-open first-read table 7 of "LT CTX First Find Tests" (99998): only that codeunit reads it.
+table 93966 "LT CTX First 7"
+{
+    DataPerCompany = false;
+    InherentPermissions = RIMDX;
+    InherentEntitlements = RIMDX;
+    fields { field(1; PK; Integer) { } }
+    keys { key(K; PK) { } }
+}
+
+// Company-open first-read table 8 of "LT CTX First Find Tests" (99998): only that codeunit reads it.
+table 93967 "LT CTX First 8"
+{
+    DataPerCompany = false;
+    InherentPermissions = RIMDX;
+    InherentEntitlements = RIMDX;
+    fields { field(1; PK; Integer) { } }
+    keys { key(K; PK) { } }
+}
+
 codeunit 86690 "LT CTX XA State"
 {
     InherentPermissions = X;
@@ -247,8 +327,88 @@ codeunit 86690 "LT CTX XA State"
                 RefOp(Database::"LT CTX Read", Op.Substring(3), Res);
             Op.StartsWith('M:'):
                 RecOp(Tmp, Op.Substring(3), Res);
+            Op.StartsWith('X1:'):
+                FirstOp1(Op.Substring(4), Res);
+            Op.StartsWith('X2:'):
+                FirstOp2(Op.Substring(4), Res);
+            Op.StartsWith('X6:'):
+                FirstOp6(Op.Substring(4), Res);
+            Op.StartsWith('X7:'):
+                FirstOp7(Op.Substring(4), Res);
+            Op.StartsWith('X8:'):
+                FirstOp8(Op.Substring(4), Res);
+            Op.StartsWith('Q3:'):
+                RefOp(Database::"LT CTX First 3", Op.Substring(4), Res);
+            Op.StartsWith('Q4:'):
+                RefOp(Database::"LT CTX First 4", Op.Substring(4), Res);
+            Op.StartsWith('Q5:'):
+                RefOp(Database::"LT CTX First 5", Op.Substring(4), Res);
             else
                 RecOp(Rd, Op, Res);
+        end;
+    end;
+
+    local procedure FirstOp1(Op: Text; var Res: Text)
+    var
+        Rd: Record "LT CTX First 1";
+    begin
+        case Op of
+            'FINDFIRST':
+                Res := Format(Rd.FindFirst(), 0, 9);
+            'FINDLAST':
+                Res := Format(Rd.FindLast(), 0, 9);
+            else
+                Error('unknown op %1', Op);
+        end;
+    end;
+
+    local procedure FirstOp2(Op: Text; var Res: Text)
+    var
+        Rd: Record "LT CTX First 2";
+    begin
+        case Op of
+            'FINDFIRST':
+                Res := Format(Rd.FindFirst(), 0, 9);
+            'FINDLAST':
+                Res := Format(Rd.FindLast(), 0, 9);
+            else
+                Error('unknown op %1', Op);
+        end;
+    end;
+
+    local procedure FirstOp6(Op: Text; var Res: Text)
+    var
+        Rd: Record "LT CTX First 6";
+    begin
+        case Op of
+            'COUNT':
+                Res := Format(Rd.Count());
+            else
+                Error('unknown op %1', Op);
+        end;
+    end;
+
+    local procedure FirstOp7(Op: Text; var Res: Text)
+    var
+        Rd: Record "LT CTX First 7";
+    begin
+        case Op of
+            'ISEMPTY':
+                Res := Format(Rd.IsEmpty(), 0, 9);
+            else
+                Error('unknown op %1', Op);
+        end;
+    end;
+
+    local procedure FirstOp8(Op: Text; var Res: Text)
+    var
+        Rd: Record "LT CTX First 8";
+    begin
+        case Op of
+            'GET':
+                Res := Format(Rd.Get(1), 0, 9);
+            else
+                Error('unknown op %1', Op);
         end;
     end;
 
