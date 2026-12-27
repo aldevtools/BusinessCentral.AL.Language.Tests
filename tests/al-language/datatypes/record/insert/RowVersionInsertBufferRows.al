@@ -18,7 +18,9 @@
 // - Another table's queue is not touched. Committed rows keep their version.
 // - KeyAssigned_* (narrow table, two or five rows): assigning the key field of a variable whose row waits sends nothing. After a later send by
 //   another variable's read, a Get or a full buffer, that variable reads 9223372036854775807 (BigInteger maximum). Assigned after the send,
-//   it keeps the batch's last version. The other variable and Get read the same as without the assignment.
+//   it keeps the batch's last version. A version read of the assigned
+//   variable itself, while the rows still wait, sends them and reads the maximum as well. The other
+//   variable and Get read the same as without the assignment.
 // Left out: four waiting rows behind a Modify of a committed row of the same table, then a read of the inserting variable. The four rows
 //   took five versions and the place of the extra one differed between the two runs.
 // Version differences: none measured (27 and 29 are proven by the CI of the pull request).
@@ -4699,6 +4701,128 @@ codeunit 55417 "RowVer Buffer Waiting Rows"
         Observer.Expect('get11', 'false');
         Observer.Expect('v1_again', '5');
         Observer.Expect('lur_end', '5');
+        S.Clean();
+    end;
+
+    [Test]
+    procedure KeyAssigned_Waiting_AssignedReadSends_ReadsMaxBigInteger()
+    // CLAIM: The key field of the first variable is assigned while its row waits; its own version read, the first after that, sends both rows and reads 9223372036854775807.
+    var
+        Observer: Codeunit "Probe Observer";
+        Attempt: Integer;
+    begin
+        // Another session or a background task of the BC service can write while the test runs; a run that saw such a write is
+        // repeated, a difference that is the same on every attempt still fails.
+        for Attempt := 1 to 4 do begin
+            Clear(Observer);
+            KeyAssigned_Waiting_AssignedReadSends_ReadsMaxBigInteger_Body(Observer);
+            if TryVerify(Observer) then
+                exit;
+        end;
+        Clear(Observer);
+        KeyAssigned_Waiting_AssignedReadSends_ReadsMaxBigInteger_Body(Observer);
+        Observer.Verify();
+    end;
+
+    local procedure KeyAssigned_Waiting_AssignedReadSends_ReadsMaxBigInteger_Body(var Observer: Codeunit "Probe Observer")
+    var
+        N1: Record "RowVer Buffer Row";
+        N2: Record "RowVer Buffer Row";
+        G: Record "RowVer Buffer Row";
+        S: Codeunit "RowVer Buffer Steps";
+    begin
+        S.Clean();
+        S.Start();
+        N1.Init();
+        N1.Id := 1;
+        N1.Insert();
+        N2.Init();
+        N2.Id := 2;
+        N2.Insert();
+        Observer.Observe('lur_ins', S.Lur());
+        N1.Id := 11;
+        Observer.Observe('lur_key', S.Lur());
+        Observer.Observe('v1', Format(N1.SystemRowVersion, 0, 9));
+        Observer.Observe('lur_v1', S.Lur());
+        Observer.Observe('v2', S.Off(N2.SystemRowVersion));
+        Observer.Observe('lur_v2', S.Lur());
+        G.Get(1);
+        Observer.Observe('g1', S.Off(G.SystemRowVersion));
+        G.Get(2);
+        Observer.Observe('g2', S.Off(G.SystemRowVersion));
+        Observer.Observe('v1_again', Format(N1.SystemRowVersion, 0, 9));
+        Observer.Observe('lur_end', S.Lur());
+        Observer.Expect('lur_ins', '0');
+        Observer.Expect('lur_key', '0');
+        Observer.Expect('v1', '9223372036854775807');
+        Observer.Expect('lur_v1', '2');
+        Observer.Expect('v2', '2');
+        Observer.Expect('lur_v2', '2');
+        Observer.Expect('g1', '1');
+        Observer.Expect('g2', '2');
+        Observer.Expect('v1_again', '9223372036854775807');
+        Observer.Expect('lur_end', '2');
+        S.Clean();
+    end;
+
+    [Test]
+    procedure KeyAssigned_SentByOwnRead_AssignedKeepsBatchLast()
+    // CLAIM: The key field of the first variable is assigned after its own version read sent both rows; it still reads the batch's last version.
+    var
+        Observer: Codeunit "Probe Observer";
+        Attempt: Integer;
+    begin
+        // Another session or a background task of the BC service can write while the test runs; a run that saw such a write is
+        // repeated, a difference that is the same on every attempt still fails.
+        for Attempt := 1 to 4 do begin
+            Clear(Observer);
+            KeyAssigned_SentByOwnRead_AssignedKeepsBatchLast_Body(Observer);
+            if TryVerify(Observer) then
+                exit;
+        end;
+        Clear(Observer);
+        KeyAssigned_SentByOwnRead_AssignedKeepsBatchLast_Body(Observer);
+        Observer.Verify();
+    end;
+
+    local procedure KeyAssigned_SentByOwnRead_AssignedKeepsBatchLast_Body(var Observer: Codeunit "Probe Observer")
+    var
+        N1: Record "RowVer Buffer Row";
+        N2: Record "RowVer Buffer Row";
+        G: Record "RowVer Buffer Row";
+        S: Codeunit "RowVer Buffer Steps";
+    begin
+        S.Clean();
+        S.Start();
+        N1.Init();
+        N1.Id := 1;
+        N1.Insert();
+        N2.Init();
+        N2.Id := 2;
+        N2.Insert();
+        Observer.Observe('lur_ins', S.Lur());
+        Observer.Observe('send_own1', S.Off(N1.SystemRowVersion));
+        Observer.Observe('lur_send', S.Lur());
+        N1.Id := 11;
+        Observer.Observe('lur_key', S.Lur());
+        Observer.Observe('v1', S.Off(N1.SystemRowVersion));
+        Observer.Observe('v2', S.Off(N2.SystemRowVersion));
+        G.Get(1);
+        Observer.Observe('g1', S.Off(G.SystemRowVersion));
+        G.Get(2);
+        Observer.Observe('g2', S.Off(G.SystemRowVersion));
+        Observer.Observe('v1_again', S.Off(N1.SystemRowVersion));
+        Observer.Observe('lur_end', S.Lur());
+        Observer.Expect('lur_ins', '0');
+        Observer.Expect('send_own1', '2');
+        Observer.Expect('lur_send', '2');
+        Observer.Expect('lur_key', '2');
+        Observer.Expect('v1', '2');
+        Observer.Expect('v2', '2');
+        Observer.Expect('g1', '1');
+        Observer.Expect('g2', '2');
+        Observer.Expect('v1_again', '2');
+        Observer.Expect('lur_end', '2');
         S.Clean();
     end;
 }
