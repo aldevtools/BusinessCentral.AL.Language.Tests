@@ -15,7 +15,7 @@
 //   With both row triggers or only OnAfterGetCurrRecord the reads end in OnAfterGetCurrRecord of the shown row; with only
 //   OnAfterGetRecord they end with the rows read. The order of the reads is in each test.
 // Not measured: a table with another key or a filter, a part or a modal page, a page with OnFindRecord or OnNextRecord,
-//   more than 45 rows, a second refill.
+//   more than 45 rows, a page that held rows and ends with none, a second refill.
 
 table 94480 "PGWR Row"
 {

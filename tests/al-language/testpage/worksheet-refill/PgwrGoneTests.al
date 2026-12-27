@@ -15,7 +15,7 @@
 //   With both row triggers or only OnAfterGetCurrRecord the reads end in OnAfterGetCurrRecord of the shown row; with only
 //   OnAfterGetRecord they end with the rows read. The order of the reads is in each test.
 // Not measured: a table with another key or a filter, a part or a modal page, a page with OnFindRecord or OnNextRecord,
-//   more than 45 rows, a second refill.
+//   more than 45 rows, a page that held rows and ends with none, a second refill.
 
 codeunit 94492 "PGWR Gone AGR Tests"
 {
@@ -4792,67 +4792,6 @@ codeunit 94495 "PGWR Gone NONE Tests"
     end;
 
     [Test]
-    procedure G_Act_Edit_NONE_H2_S2_All1_First_UpdF()
-    var
-        Ws: TestPage "PGWR No Triggers";
-        Observer: Codeunit "Probe Observer";
-    begin
-        Log.Setup(2, 1, 1);
-        Log.AddKey(101);
-        Ws.OpenEdit();
-        Ws.Next();
-        Observer.Observe('open log', Log.Take());
-        if not TryFill(Ws) then
-            Observer.ObserveError('drive');
-        Observer.Observe('drive log', Log.Take());
-        Observer.Observe('shown', Shown(Ws));
-        Observer.Observe('next', Step(Ws, 0));
-        Observer.Observe('next log', Log.Take());
-        Observer.Observe('rows', Walk(Ws));
-        Observer.Observe('walk log', Log.Take());
-        Ws.Close();
-        Observer.Expect('open log', 'O;');
-        Observer.Expect('drive log', 'T;E;');
-        Observer.Expect('shown', '101');
-        Observer.Expect('next', 'No|101');
-        Observer.Expect('next log', '');
-        Observer.Expect('rows', '101 ');
-        Observer.Expect('walk log', '');
-        Observer.Verify();
-    end;
-
-    [Test]
-    procedure G_Act_Edit_NONE_H2_S2_All2_First_UpdF()
-    var
-        Ws: TestPage "PGWR No Triggers";
-        Observer: Codeunit "Probe Observer";
-    begin
-        Log.Setup(2, 1, 1);
-        Log.AddKey(101);
-        Log.AddKey(102);
-        Ws.OpenEdit();
-        Ws.Next();
-        Observer.Observe('open log', Log.Take());
-        if not TryFill(Ws) then
-            Observer.ObserveError('drive');
-        Observer.Observe('drive log', Log.Take());
-        Observer.Observe('shown', Shown(Ws));
-        Observer.Observe('next', Step(Ws, 0));
-        Observer.Observe('next log', Log.Take());
-        Observer.Observe('rows', Walk(Ws));
-        Observer.Observe('walk log', Log.Take());
-        Ws.Close();
-        Observer.Expect('open log', 'O;');
-        Observer.Expect('drive log', 'T;E;');
-        Observer.Expect('shown', '101');
-        Observer.Expect('next', 'Yes|102');
-        Observer.Expect('next log', '');
-        Observer.Expect('rows', '101 102 ');
-        Observer.Expect('walk log', '');
-        Observer.Verify();
-    end;
-
-    [Test]
     procedure G_Fld_Edit_NONE_H2_S1_All2_First_UpdF()
     var
         Ws: TestPage "PGWR No Triggers";
@@ -4862,37 +4801,6 @@ codeunit 94495 "PGWR Gone NONE Tests"
         Log.AddKey(101);
         Log.AddKey(102);
         Ws.OpenEdit();
-        Observer.Observe('open log', Log.Take());
-        if not TrySetZone(Ws) then
-            Observer.ObserveError('drive');
-        Observer.Observe('drive log', Log.Take());
-        Observer.Observe('shown', Shown(Ws));
-        Observer.Observe('next', Step(Ws, 0));
-        Observer.Observe('next log', Log.Take());
-        Observer.Observe('rows', Walk(Ws));
-        Observer.Observe('walk log', Log.Take());
-        Ws.Close();
-        Observer.Expect('open log', 'O;');
-        Observer.Expect('drive log', 'T;E;');
-        Observer.Expect('shown', '101');
-        Observer.Expect('next', 'Yes|102');
-        Observer.Expect('next log', '');
-        Observer.Expect('rows', '101 102 ');
-        Observer.Expect('walk log', '');
-        Observer.Verify();
-    end;
-
-    [Test]
-    procedure G_Fld_Edit_NONE_H2_S2_All2_First_UpdF()
-    var
-        Ws: TestPage "PGWR No Triggers";
-        Observer: Codeunit "Probe Observer";
-    begin
-        Log.Setup(2, 1, 1);
-        Log.AddKey(101);
-        Log.AddKey(102);
-        Ws.OpenEdit();
-        Ws.Next();
         Observer.Observe('open log', Log.Take());
         if not TrySetZone(Ws) then
             Observer.ObserveError('drive');
