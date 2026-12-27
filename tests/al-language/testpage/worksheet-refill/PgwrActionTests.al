@@ -18,8 +18,8 @@
 //   Rewriting the same rows or moving to the first reads the same with and without CurrPage.Update (measured: 2 and 3 rows, S2).
 // ZoneFill, ZoneFillMid, ZoneFillLast: the header field leaves Rec on the first, the middle or the last new row; a Cur suffix is
 //   the same page with OnAfterGetCurrRecord.
-//   A field-filled page reads from Rec's row to the end, that row again when rows follow it, the rows before it nearest first,
-//   and with OnAfterGetCurrRecord the row twice more and that trigger (rows 4, 19 and 20; Rec on the first, middle or last).
+//   A field-filled page reads from Rec's row to the end, that row again when rows lie on both sides of it, the rows before it nearest first,
+//   and with OnAfterGetCurrRecord the row twice and that trigger (rows 4, 19 and 20; Rec on the first, middle or last).
 // Names: W_<action>_<open mode>_H<rows held>_S<row the client stands on>_<read before the action>[_N<new rows>].
 // Not measured: other row triggers, other page shapes, more than 100 rows.
 
