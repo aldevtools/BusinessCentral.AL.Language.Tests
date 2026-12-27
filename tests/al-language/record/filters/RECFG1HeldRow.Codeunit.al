@@ -15,7 +15,8 @@
 //   without and with a held set; a trailing S: and Skip) _ R (the triggers read the record) or D (document only).
 // The value: "row" + id per OnAfterGetRecord, "par" + parent id / held id in the parent trigger, "post" + held id in
 //   OnPostXmlPort, "#", the lines of the document.
-// BC versions: 28.5 (two equal runs of the full matrix with a standalone app)
+// BC versions: 28.5 (two equal runs of the full 1576-cell matrix with a standalone app); these 153 cells pass in this form on 27.5,
+//   28.5 and 29.0 (standalone app)
 
 table 63308 "REC FG1 R8 Row"
 {
