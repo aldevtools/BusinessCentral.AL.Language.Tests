@@ -3180,6 +3180,7 @@ codeunit 87266 "LT QR Moved Tests"
     procedure QR_TempList_LookupMode_NoMove()
     var
         LookupPage: Page "LT QR Moved Temp List";
+    // CLAIM: a temporary List whose OnOpenPage fills Rec and does not move it opens in lookup mode on row D; Next finds no row, then Previous goes to C.
     begin
         Seed(0);
         LookupPage.LookupMode(true);
@@ -3198,6 +3199,7 @@ codeunit 87266 "LT QR Moved Tests"
     procedure QR_TempList_LookupMode_Get()
     var
         LookupPage: Page "LT QR Moved Temp List";
+    // CLAIM: a temporary List whose OnOpenPage moves Rec with Get opens in lookup mode on row C; Next goes to D, then Previous goes to C.
     begin
         Seed(1);
         LookupPage.LookupMode(true);
@@ -3216,6 +3218,7 @@ codeunit 87266 "LT QR Moved Tests"
     procedure QR_TempList_LookupMode_FindLast()
     var
         LookupPage: Page "LT QR Moved Temp List";
+    // CLAIM: a temporary List whose OnOpenPage moves Rec with FindLast opens in lookup mode on row D; Next finds no row, then Previous goes to C.
     begin
         Seed(2);
         LookupPage.LookupMode(true);
@@ -3234,6 +3237,7 @@ codeunit 87266 "LT QR Moved Tests"
     procedure QR_TempList_LookupMode_FindFirstNext()
     var
         LookupPage: Page "LT QR Moved Temp List";
+    // CLAIM: a temporary List whose OnOpenPage moves Rec with FindFirst and Next opens in lookup mode on row B; Next goes to C, then Previous goes to B.
     begin
         Seed(3);
         LookupPage.LookupMode(true);
@@ -3252,6 +3256,7 @@ codeunit 87266 "LT QR Moved Tests"
     procedure QR_TempList_LookupMode_SetRangeFindLast()
     var
         LookupPage: Page "LT QR Moved Temp List";
+    // CLAIM: a temporary List whose OnOpenPage sets a range and calls FindLast opens in lookup mode on row D; Next finds no row, then Previous goes to C.
     begin
         Seed(4);
         LookupPage.LookupMode(true);
@@ -3270,6 +3275,7 @@ codeunit 87266 "LT QR Moved Tests"
     procedure QR_TempList_LookupMode_KeyGet()
     var
         LookupPage: Page "LT QR Moved Temp List";
+    // CLAIM: a temporary List whose OnOpenPage sets the Name key and calls Get opens in lookup mode on row B; Next goes to A, then Previous goes to B.
     begin
         Seed(5);
         LookupPage.LookupMode(true);
@@ -3288,6 +3294,7 @@ codeunit 87266 "LT QR Moved Tests"
     procedure QR_TempLookup_LookupMode_NoMove()
     var
         LookupPage: Page "LT QR Moved Temp Lookup";
+    // CLAIM: a temporary List with Editable = false and hidden Links and Notes parts whose OnOpenPage fills Rec and does not move it opens in lookup mode on row D; Next finds no row, then Previous goes to C.
     begin
         Seed(0);
         LookupPage.LookupMode(true);
@@ -3306,6 +3313,7 @@ codeunit 87266 "LT QR Moved Tests"
     procedure QR_TempLookup_LookupMode_Get()
     var
         LookupPage: Page "LT QR Moved Temp Lookup";
+    // CLAIM: a temporary List with Editable = false and hidden Links and Notes parts whose OnOpenPage moves Rec with Get opens in lookup mode on row C; Next goes to D, then Previous goes to C.
     begin
         Seed(1);
         LookupPage.LookupMode(true);
@@ -3324,6 +3332,7 @@ codeunit 87266 "LT QR Moved Tests"
     procedure QR_TempLookup_RunModal_NoMove()
     var
         LookupPage: Page "LT QR Moved Temp Lookup";
+    // CLAIM: a temporary List with Editable = false and hidden Links and Notes parts whose OnOpenPage fills Rec and does not move it opens with RunModal without lookup mode on row D; Next finds no row, then Previous goes to C.
     begin
         Seed(0);
         LookupPage.RunModal();
@@ -3342,6 +3351,7 @@ codeunit 87266 "LT QR Moved Tests"
     var
         LookupPage: Page "LT QR Moved Temp List";
         Row: Record "LT SG Key Row" temporary;
+    // CLAIM: after GoToKey(B) and OK in lookup mode on the temporary List, RunModal returns LookupOK and GetRecord returns row B.
     begin
         Seed(0);
         LookupPage.LookupMode(true);
@@ -3365,6 +3375,7 @@ codeunit 87266 "LT QR Moved Tests"
     var
         LookupPage: Page "LT QR Moved Temp List";
         Row: Record "LT SG Key Row" temporary;
+    // CLAIM: after OK in lookup mode on the temporary List, RunModal returns LookupOK and GetRecord returns row D.
     begin
         Seed(0);
         LookupPage.LookupMode(true);
@@ -3386,6 +3397,7 @@ codeunit 87266 "LT QR Moved Tests"
     var
         LookupPage: Page "LT QR Moved Temp List";
         Row: Record "LT SG Key Row" temporary;
+    // CLAIM: after GoToKey(B) and Cancel in lookup mode on the temporary List, RunModal returns LookupCancel and GetRecord returns row B.
     begin
         Seed(0);
         LookupPage.LookupMode(true);
@@ -3409,6 +3421,7 @@ codeunit 87266 "LT QR Moved Tests"
     var
         LookupPage: Page "LT QR Moved Temp Lookup";
         Row: Record "LT SG Key Row" temporary;
+    // CLAIM: after GoToKey(B) and OK in lookup mode on the temporary List with Editable = false and hidden Links and Notes parts, RunModal returns LookupOK and GetRecord returns row B.
     begin
         Seed(0);
         LookupPage.LookupMode(true);
@@ -3432,6 +3445,7 @@ codeunit 87266 "LT QR Moved Tests"
     var
         LookupPage: Page "LT QR Moved Temp Lookup";
         Row: Record "LT SG Key Row" temporary;
+    // CLAIM: after OK in lookup mode on the temporary List with Editable = false and hidden Links and Notes parts, RunModal returns LookupOK and GetRecord returns row D.
     begin
         Seed(0);
         LookupPage.LookupMode(true);
@@ -3453,6 +3467,7 @@ codeunit 87266 "LT QR Moved Tests"
     var
         LookupPage: Page "LT QR Moved Temp Lookup";
         Row: Record "LT SG Key Row" temporary;
+    // CLAIM: after GoToKey(B) and Cancel in lookup mode on the temporary List with Editable = false and hidden Links and Notes parts, RunModal returns LookupCancel and GetRecord returns row B.
     begin
         Seed(0);
         LookupPage.LookupMode(true);

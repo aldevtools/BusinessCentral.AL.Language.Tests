@@ -7,6 +7,7 @@
 //   OnNextRecord. OnOpenPage moves Rec as the log codeunit's mode says (see Move). Log: O:<no> = Rec when OnOpenPage ends,
 //   R:<no> = OnAfterGetRecord, C:<no> = OnAfterGetCurrRecord.
 //   "LT QR Moved Temp Lookup" is the temporary List with Editable = false and hidden Links and Notes system parts.
+// local object: page 87281 needs its own OnOpenPage trigger on a temporary List that has Editable = false and hidden system parts
 // BC versions: 27, 28, 29
 
 page 87261 "LT QR Moved Card"
