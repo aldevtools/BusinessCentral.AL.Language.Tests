@@ -3,7 +3,19 @@
 // Fixtures used: Probe Observer (69160); own objects 94480 - 94495
 // local object: the page's triggers and properties are what the tests check
 // BC versions: 27.5, 28.5, 29.0
-// Observe round: no value is asserted yet.
+// Probe: observed on the corpus CI matrix; every literal asserted is what the BC service tier produced.
+// Facts: a Worksheet over a temporary table (Insert/Modify/DeleteAllowed false). A header field's OnValidate or an action runs Reset,
+//   DeleteAll, inserts keys, optionally FindFirst/FindLast/Get and CurrPage.Update. Cells vary: a page that is empty at the open or
+//   holds 2 or 3 rows (some or all gone afterwards, or all kept), 0 to 45 rows afterwards, OpenView/OpenEdit/OpenNew, and pages with
+//   OnAfterGetRecord, OnAfterGetCurrRecord, both, neither, and both without OnOpenPage. Log: O = OnOpenPage, R<key> =
+//   OnAfterGetRecord, C<key> = OnAfterGetCurrRecord, T / E = start / end of the trigger that refills.
+// Result (BC 27.5, 28.5, 29.0 alike): OpenNew raises "The view mode 'Create' is not supported by the page ID ...". In every other
+//   cell the page shows the row Rec is on when the trigger ends and lists exactly the new rows. Cells that differ only in the
+//   CurrPage.Update call (false, true, none) or in OpenView against OpenEdit record the same values; no Find records what FindLast does.
+//   With both row triggers or only OnAfterGetCurrRecord the reads end in OnAfterGetCurrRecord of the shown row; with only
+//   OnAfterGetRecord they end with the rows read. The order of the reads is in each test.
+// Not measured: a table with another key or a filter, a part or a modal page, a page with OnFindRecord or OnNextRecord,
+//   more than 45 rows, a second refill.
 
 codeunit 94487 "PGWR Empty AGR Tests"
 {
@@ -102,12 +114,7 @@ codeunit 94487 "PGWR Empty AGR Tests"
     begin
         Log.Setup(0, 1, 1);
         Log.AddKey(101);
-        ClearLastError();
-        if not TryOpen(Ws, 0) then begin
-            Observer.ObserveError('open');
-            Observer.Finish();
-            exit;
-        end;
+        Ws.OpenView();
         Observer.Observe('open log', Log.Take());
         if not TrySetZone(Ws) then
             Observer.ObserveError('drive');
@@ -118,7 +125,14 @@ codeunit 94487 "PGWR Empty AGR Tests"
         Observer.Observe('rows', Walk(Ws));
         Observer.Observe('walk log', Log.Take());
         Ws.Close();
-        Observer.Finish();
+        Observer.Expect('open log', 'O;');
+        Observer.Expect('drive log', 'T;E;R101;');
+        Observer.Expect('shown', '101');
+        Observer.Expect('next', 'No|101');
+        Observer.Expect('next log', '');
+        Observer.Expect('rows', '101 ');
+        Observer.Expect('walk log', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -130,12 +144,7 @@ codeunit 94487 "PGWR Empty AGR Tests"
         Log.Setup(0, 1, 1);
         Log.AddKey(101);
         Log.AddKey(102);
-        ClearLastError();
-        if not TryOpen(Ws, 0) then begin
-            Observer.ObserveError('open');
-            Observer.Finish();
-            exit;
-        end;
+        Ws.OpenView();
         Observer.Observe('open log', Log.Take());
         if not TrySetZone(Ws) then
             Observer.ObserveError('drive');
@@ -146,7 +155,14 @@ codeunit 94487 "PGWR Empty AGR Tests"
         Observer.Observe('rows', Walk(Ws));
         Observer.Observe('walk log', Log.Take());
         Ws.Close();
-        Observer.Finish();
+        Observer.Expect('open log', 'O;');
+        Observer.Expect('drive log', 'T;E;R101;R102;R101;');
+        Observer.Expect('shown', '101');
+        Observer.Expect('next', 'Yes|102');
+        Observer.Expect('next log', '');
+        Observer.Expect('rows', '101 102 ');
+        Observer.Expect('walk log', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -157,12 +173,7 @@ codeunit 94487 "PGWR Empty AGR Tests"
     begin
         Log.Setup(0, 1, 1);
         AddKeys(101, 45);
-        ClearLastError();
-        if not TryOpen(Ws, 0) then begin
-            Observer.ObserveError('open');
-            Observer.Finish();
-            exit;
-        end;
+        Ws.OpenView();
         Observer.Observe('open log', Log.Take());
         if not TrySetZone(Ws) then
             Observer.ObserveError('drive');
@@ -173,7 +184,14 @@ codeunit 94487 "PGWR Empty AGR Tests"
         Observer.Observe('rows', Walk(Ws));
         Observer.Observe('walk log', Log.Take());
         Ws.Close();
-        Observer.Finish();
+        Observer.Expect('open log', 'O;');
+        Observer.Expect('drive log', 'T;E;R101;R102;R103;R104;R105;R106;R107;R108;R109;R110;R111;R112;R113;R114;R115;R116;R117;R118;R119;R120;R101;');
+        Observer.Expect('shown', '101');
+        Observer.Expect('next', 'Yes|102');
+        Observer.Expect('next log', '');
+        Observer.Expect('rows', '101 102 103 104 105 106 107 108 109 110 111 112 113 114 115 116 117 118 119 120 121 122 123 124 125 126 127 128 129 130 131 132 133 134 135 136 137 138 139 140 141 142 143 144 145 ');
+        Observer.Expect('walk log', 'R119;R120;R121;R122;R123;R124;R125;R126;R127;R128;R129;R130;R131;R132;R133;R134;R135;R136;R137;R138;R139;R140;R139;R140;R141;R142;R1');
+        Observer.Verify();
     end;
 
     [Test]
@@ -184,12 +202,7 @@ codeunit 94487 "PGWR Empty AGR Tests"
     begin
         Log.Setup(0, 1, 1);
         Log.AddKey(101);
-        ClearLastError();
-        if not TryOpen(Ws, 1) then begin
-            Observer.ObserveError('open');
-            Observer.Finish();
-            exit;
-        end;
+        Ws.OpenEdit();
         Observer.Observe('open log', Log.Take());
         if not TrySetZone(Ws) then
             Observer.ObserveError('drive');
@@ -200,7 +213,14 @@ codeunit 94487 "PGWR Empty AGR Tests"
         Observer.Observe('rows', Walk(Ws));
         Observer.Observe('walk log', Log.Take());
         Ws.Close();
-        Observer.Finish();
+        Observer.Expect('open log', 'O;');
+        Observer.Expect('drive log', 'T;E;R101;');
+        Observer.Expect('shown', '101');
+        Observer.Expect('next', 'No|101');
+        Observer.Expect('next log', '');
+        Observer.Expect('rows', '101 ');
+        Observer.Expect('walk log', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -212,12 +232,7 @@ codeunit 94487 "PGWR Empty AGR Tests"
         Log.Setup(0, 1, 1);
         Log.AddKey(101);
         Log.AddKey(102);
-        ClearLastError();
-        if not TryOpen(Ws, 1) then begin
-            Observer.ObserveError('open');
-            Observer.Finish();
-            exit;
-        end;
+        Ws.OpenEdit();
         Observer.Observe('open log', Log.Take());
         if not TrySetZone(Ws) then
             Observer.ObserveError('drive');
@@ -228,7 +243,14 @@ codeunit 94487 "PGWR Empty AGR Tests"
         Observer.Observe('rows', Walk(Ws));
         Observer.Observe('walk log', Log.Take());
         Ws.Close();
-        Observer.Finish();
+        Observer.Expect('open log', 'O;');
+        Observer.Expect('drive log', 'T;E;R101;R102;R101;');
+        Observer.Expect('shown', '101');
+        Observer.Expect('next', 'Yes|102');
+        Observer.Expect('next log', '');
+        Observer.Expect('rows', '101 102 ');
+        Observer.Expect('walk log', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -239,12 +261,7 @@ codeunit 94487 "PGWR Empty AGR Tests"
     begin
         Log.Setup(0, 1, 1);
         AddKeys(101, 45);
-        ClearLastError();
-        if not TryOpen(Ws, 1) then begin
-            Observer.ObserveError('open');
-            Observer.Finish();
-            exit;
-        end;
+        Ws.OpenEdit();
         Observer.Observe('open log', Log.Take());
         if not TrySetZone(Ws) then
             Observer.ObserveError('drive');
@@ -255,7 +272,14 @@ codeunit 94487 "PGWR Empty AGR Tests"
         Observer.Observe('rows', Walk(Ws));
         Observer.Observe('walk log', Log.Take());
         Ws.Close();
-        Observer.Finish();
+        Observer.Expect('open log', 'O;');
+        Observer.Expect('drive log', 'T;E;R101;R102;R103;R104;R105;R106;R107;R108;R109;R110;R111;R112;R113;R114;R115;R116;R117;R118;R119;R120;R101;');
+        Observer.Expect('shown', '101');
+        Observer.Expect('next', 'Yes|102');
+        Observer.Expect('next log', '');
+        Observer.Expect('rows', '101 102 103 104 105 106 107 108 109 110 111 112 113 114 115 116 117 118 119 120 121 122 123 124 125 126 127 128 129 130 131 132 133 134 135 136 137 138 139 140 141 142 143 144 145 ');
+        Observer.Expect('walk log', 'R119;R120;R121;R122;R123;R124;R125;R126;R127;R128;R129;R130;R131;R132;R133;R134;R135;R136;R137;R138;R139;R140;R139;R140;R141;R142;R1');
+        Observer.Verify();
     end;
 
     [Test]
@@ -267,22 +291,11 @@ codeunit 94487 "PGWR Empty AGR Tests"
         Log.Setup(0, 1, 1);
         Log.AddKey(101);
         ClearLastError();
-        if not TryOpen(Ws, 2) then begin
-            Observer.ObserveError('open');
-            Observer.Finish();
-            exit;
-        end;
-        Observer.Observe('open log', Log.Take());
-        if not TrySetZone(Ws) then
-            Observer.ObserveError('drive');
-        Observer.Observe('drive log', Log.Take());
-        Observer.Observe('shown', Shown(Ws));
-        Observer.Observe('next', Step(Ws, 0));
-        Observer.Observe('next log', Log.Take());
-        Observer.Observe('rows', Walk(Ws));
-        Observer.Observe('walk log', Log.Take());
-        Ws.Close();
-        Observer.Finish();
+        if TryOpen(Ws, 2) then;
+        Observer.ObserveError('open');
+        Observer.Expect('open|text', 'The view mode ''Create'' is not supported by the page ID ''94481''.');
+        Observer.Expect('open|code', 'NotSupportedPageViewMode');
+        Observer.Verify();
     end;
 
     [Test]
@@ -295,22 +308,11 @@ codeunit 94487 "PGWR Empty AGR Tests"
         Log.AddKey(101);
         Log.AddKey(102);
         ClearLastError();
-        if not TryOpen(Ws, 2) then begin
-            Observer.ObserveError('open');
-            Observer.Finish();
-            exit;
-        end;
-        Observer.Observe('open log', Log.Take());
-        if not TrySetZone(Ws) then
-            Observer.ObserveError('drive');
-        Observer.Observe('drive log', Log.Take());
-        Observer.Observe('shown', Shown(Ws));
-        Observer.Observe('next', Step(Ws, 0));
-        Observer.Observe('next log', Log.Take());
-        Observer.Observe('rows', Walk(Ws));
-        Observer.Observe('walk log', Log.Take());
-        Ws.Close();
-        Observer.Finish();
+        if TryOpen(Ws, 2) then;
+        Observer.ObserveError('open');
+        Observer.Expect('open|text', 'The view mode ''Create'' is not supported by the page ID ''94481''.');
+        Observer.Expect('open|code', 'NotSupportedPageViewMode');
+        Observer.Verify();
     end;
 
     [Test]
@@ -322,22 +324,11 @@ codeunit 94487 "PGWR Empty AGR Tests"
         Log.Setup(0, 1, 1);
         AddKeys(101, 45);
         ClearLastError();
-        if not TryOpen(Ws, 2) then begin
-            Observer.ObserveError('open');
-            Observer.Finish();
-            exit;
-        end;
-        Observer.Observe('open log', Log.Take());
-        if not TrySetZone(Ws) then
-            Observer.ObserveError('drive');
-        Observer.Observe('drive log', Log.Take());
-        Observer.Observe('shown', Shown(Ws));
-        Observer.Observe('next', Step(Ws, 0));
-        Observer.Observe('next log', Log.Take());
-        Observer.Observe('rows', Walk(Ws));
-        Observer.Observe('walk log', Log.Take());
-        Ws.Close();
-        Observer.Finish();
+        if TryOpen(Ws, 2) then;
+        Observer.ObserveError('open');
+        Observer.Expect('open|text', 'The view mode ''Create'' is not supported by the page ID ''94481''.');
+        Observer.Expect('open|code', 'NotSupportedPageViewMode');
+        Observer.Verify();
     end;
 
     [Test]
@@ -349,12 +340,7 @@ codeunit 94487 "PGWR Empty AGR Tests"
         Log.Setup(0, 0, 0);
         Log.AddKey(101);
         Log.AddKey(102);
-        ClearLastError();
-        if not TryOpen(Ws, 1) then begin
-            Observer.ObserveError('open');
-            Observer.Finish();
-            exit;
-        end;
+        Ws.OpenEdit();
         Observer.Observe('open log', Log.Take());
         if not TrySetZone(Ws) then
             Observer.ObserveError('drive');
@@ -365,7 +351,14 @@ codeunit 94487 "PGWR Empty AGR Tests"
         Observer.Observe('rows', Walk(Ws));
         Observer.Observe('walk log', Log.Take());
         Ws.Close();
-        Observer.Finish();
+        Observer.Expect('open log', 'O;');
+        Observer.Expect('drive log', 'T;E;R102;R101;');
+        Observer.Expect('shown', '102');
+        Observer.Expect('next', 'No|102');
+        Observer.Expect('next log', '');
+        Observer.Expect('rows', '101 102 ');
+        Observer.Expect('walk log', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -377,12 +370,7 @@ codeunit 94487 "PGWR Empty AGR Tests"
         Log.Setup(0, 1, 0);
         Log.AddKey(101);
         Log.AddKey(102);
-        ClearLastError();
-        if not TryOpen(Ws, 1) then begin
-            Observer.ObserveError('open');
-            Observer.Finish();
-            exit;
-        end;
+        Ws.OpenEdit();
         Observer.Observe('open log', Log.Take());
         if not TrySetZone(Ws) then
             Observer.ObserveError('drive');
@@ -393,7 +381,14 @@ codeunit 94487 "PGWR Empty AGR Tests"
         Observer.Observe('rows', Walk(Ws));
         Observer.Observe('walk log', Log.Take());
         Ws.Close();
-        Observer.Finish();
+        Observer.Expect('open log', 'O;');
+        Observer.Expect('drive log', 'T;E;R101;R102;R101;');
+        Observer.Expect('shown', '101');
+        Observer.Expect('next', 'Yes|102');
+        Observer.Expect('next log', '');
+        Observer.Expect('rows', '101 102 ');
+        Observer.Expect('walk log', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -405,12 +400,7 @@ codeunit 94487 "PGWR Empty AGR Tests"
         Log.Setup(0, 2, 0);
         Log.AddKey(101);
         Log.AddKey(102);
-        ClearLastError();
-        if not TryOpen(Ws, 1) then begin
-            Observer.ObserveError('open');
-            Observer.Finish();
-            exit;
-        end;
+        Ws.OpenEdit();
         Observer.Observe('open log', Log.Take());
         if not TrySetZone(Ws) then
             Observer.ObserveError('drive');
@@ -421,7 +411,14 @@ codeunit 94487 "PGWR Empty AGR Tests"
         Observer.Observe('rows', Walk(Ws));
         Observer.Observe('walk log', Log.Take());
         Ws.Close();
-        Observer.Finish();
+        Observer.Expect('open log', 'O;');
+        Observer.Expect('drive log', 'T;E;R102;R101;');
+        Observer.Expect('shown', '102');
+        Observer.Expect('next', 'No|102');
+        Observer.Expect('next log', '');
+        Observer.Expect('rows', '101 102 ');
+        Observer.Expect('walk log', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -433,12 +430,7 @@ codeunit 94487 "PGWR Empty AGR Tests"
         Log.Setup(0, 0, 1);
         Log.AddKey(101);
         Log.AddKey(102);
-        ClearLastError();
-        if not TryOpen(Ws, 1) then begin
-            Observer.ObserveError('open');
-            Observer.Finish();
-            exit;
-        end;
+        Ws.OpenEdit();
         Observer.Observe('open log', Log.Take());
         if not TrySetZone(Ws) then
             Observer.ObserveError('drive');
@@ -449,7 +441,14 @@ codeunit 94487 "PGWR Empty AGR Tests"
         Observer.Observe('rows', Walk(Ws));
         Observer.Observe('walk log', Log.Take());
         Ws.Close();
-        Observer.Finish();
+        Observer.Expect('open log', 'O;');
+        Observer.Expect('drive log', 'T;E;R102;R101;');
+        Observer.Expect('shown', '102');
+        Observer.Expect('next', 'No|102');
+        Observer.Expect('next log', '');
+        Observer.Expect('rows', '101 102 ');
+        Observer.Expect('walk log', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -461,12 +460,7 @@ codeunit 94487 "PGWR Empty AGR Tests"
         Log.Setup(0, 2, 1);
         Log.AddKey(101);
         Log.AddKey(102);
-        ClearLastError();
-        if not TryOpen(Ws, 1) then begin
-            Observer.ObserveError('open');
-            Observer.Finish();
-            exit;
-        end;
+        Ws.OpenEdit();
         Observer.Observe('open log', Log.Take());
         if not TrySetZone(Ws) then
             Observer.ObserveError('drive');
@@ -477,7 +471,14 @@ codeunit 94487 "PGWR Empty AGR Tests"
         Observer.Observe('rows', Walk(Ws));
         Observer.Observe('walk log', Log.Take());
         Ws.Close();
-        Observer.Finish();
+        Observer.Expect('open log', 'O;');
+        Observer.Expect('drive log', 'T;E;R102;R101;');
+        Observer.Expect('shown', '102');
+        Observer.Expect('next', 'No|102');
+        Observer.Expect('next log', '');
+        Observer.Expect('rows', '101 102 ');
+        Observer.Expect('walk log', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -489,12 +490,7 @@ codeunit 94487 "PGWR Empty AGR Tests"
         Log.Setup(0, 0, 2);
         Log.AddKey(101);
         Log.AddKey(102);
-        ClearLastError();
-        if not TryOpen(Ws, 1) then begin
-            Observer.ObserveError('open');
-            Observer.Finish();
-            exit;
-        end;
+        Ws.OpenEdit();
         Observer.Observe('open log', Log.Take());
         if not TrySetZone(Ws) then
             Observer.ObserveError('drive');
@@ -505,7 +501,14 @@ codeunit 94487 "PGWR Empty AGR Tests"
         Observer.Observe('rows', Walk(Ws));
         Observer.Observe('walk log', Log.Take());
         Ws.Close();
-        Observer.Finish();
+        Observer.Expect('open log', 'O;');
+        Observer.Expect('drive log', 'T;E;R102;R101;');
+        Observer.Expect('shown', '102');
+        Observer.Expect('next', 'No|102');
+        Observer.Expect('next log', '');
+        Observer.Expect('rows', '101 102 ');
+        Observer.Expect('walk log', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -517,12 +520,7 @@ codeunit 94487 "PGWR Empty AGR Tests"
         Log.Setup(0, 1, 2);
         Log.AddKey(101);
         Log.AddKey(102);
-        ClearLastError();
-        if not TryOpen(Ws, 1) then begin
-            Observer.ObserveError('open');
-            Observer.Finish();
-            exit;
-        end;
+        Ws.OpenEdit();
         Observer.Observe('open log', Log.Take());
         if not TrySetZone(Ws) then
             Observer.ObserveError('drive');
@@ -533,7 +531,14 @@ codeunit 94487 "PGWR Empty AGR Tests"
         Observer.Observe('rows', Walk(Ws));
         Observer.Observe('walk log', Log.Take());
         Ws.Close();
-        Observer.Finish();
+        Observer.Expect('open log', 'O;');
+        Observer.Expect('drive log', 'T;E;R101;R102;R101;');
+        Observer.Expect('shown', '101');
+        Observer.Expect('next', 'Yes|102');
+        Observer.Expect('next log', '');
+        Observer.Expect('rows', '101 102 ');
+        Observer.Expect('walk log', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -545,12 +550,7 @@ codeunit 94487 "PGWR Empty AGR Tests"
         Log.Setup(0, 2, 2);
         Log.AddKey(101);
         Log.AddKey(102);
-        ClearLastError();
-        if not TryOpen(Ws, 1) then begin
-            Observer.ObserveError('open');
-            Observer.Finish();
-            exit;
-        end;
+        Ws.OpenEdit();
         Observer.Observe('open log', Log.Take());
         if not TrySetZone(Ws) then
             Observer.ObserveError('drive');
@@ -561,7 +561,14 @@ codeunit 94487 "PGWR Empty AGR Tests"
         Observer.Observe('rows', Walk(Ws));
         Observer.Observe('walk log', Log.Take());
         Ws.Close();
-        Observer.Finish();
+        Observer.Expect('open log', 'O;');
+        Observer.Expect('drive log', 'T;E;R102;R101;');
+        Observer.Expect('shown', '102');
+        Observer.Expect('next', 'No|102');
+        Observer.Expect('next log', '');
+        Observer.Expect('rows', '101 102 ');
+        Observer.Expect('walk log', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -573,12 +580,7 @@ codeunit 94487 "PGWR Empty AGR Tests"
         Log.Setup(0, 0, 0);
         Log.AddKey(101);
         Log.AddKey(102);
-        ClearLastError();
-        if not TryOpen(Ws, 0) then begin
-            Observer.ObserveError('open');
-            Observer.Finish();
-            exit;
-        end;
+        Ws.OpenView();
         Observer.Observe('open log', Log.Take());
         if not TrySetZone(Ws) then
             Observer.ObserveError('drive');
@@ -589,7 +591,14 @@ codeunit 94487 "PGWR Empty AGR Tests"
         Observer.Observe('rows', Walk(Ws));
         Observer.Observe('walk log', Log.Take());
         Ws.Close();
-        Observer.Finish();
+        Observer.Expect('open log', 'O;');
+        Observer.Expect('drive log', 'T;E;R102;R101;');
+        Observer.Expect('shown', '102');
+        Observer.Expect('next', 'No|102');
+        Observer.Expect('next log', '');
+        Observer.Expect('rows', '101 102 ');
+        Observer.Expect('walk log', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -601,12 +610,7 @@ codeunit 94487 "PGWR Empty AGR Tests"
         Log.Setup(0, 1, 0);
         Log.AddKey(101);
         Log.AddKey(102);
-        ClearLastError();
-        if not TryOpen(Ws, 0) then begin
-            Observer.ObserveError('open');
-            Observer.Finish();
-            exit;
-        end;
+        Ws.OpenView();
         Observer.Observe('open log', Log.Take());
         if not TrySetZone(Ws) then
             Observer.ObserveError('drive');
@@ -617,7 +621,14 @@ codeunit 94487 "PGWR Empty AGR Tests"
         Observer.Observe('rows', Walk(Ws));
         Observer.Observe('walk log', Log.Take());
         Ws.Close();
-        Observer.Finish();
+        Observer.Expect('open log', 'O;');
+        Observer.Expect('drive log', 'T;E;R101;R102;R101;');
+        Observer.Expect('shown', '101');
+        Observer.Expect('next', 'Yes|102');
+        Observer.Expect('next log', '');
+        Observer.Expect('rows', '101 102 ');
+        Observer.Expect('walk log', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -629,12 +640,7 @@ codeunit 94487 "PGWR Empty AGR Tests"
         Log.Setup(0, 2, 0);
         Log.AddKey(101);
         Log.AddKey(102);
-        ClearLastError();
-        if not TryOpen(Ws, 0) then begin
-            Observer.ObserveError('open');
-            Observer.Finish();
-            exit;
-        end;
+        Ws.OpenView();
         Observer.Observe('open log', Log.Take());
         if not TrySetZone(Ws) then
             Observer.ObserveError('drive');
@@ -645,7 +651,14 @@ codeunit 94487 "PGWR Empty AGR Tests"
         Observer.Observe('rows', Walk(Ws));
         Observer.Observe('walk log', Log.Take());
         Ws.Close();
-        Observer.Finish();
+        Observer.Expect('open log', 'O;');
+        Observer.Expect('drive log', 'T;E;R102;R101;');
+        Observer.Expect('shown', '102');
+        Observer.Expect('next', 'No|102');
+        Observer.Expect('next log', '');
+        Observer.Expect('rows', '101 102 ');
+        Observer.Expect('walk log', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -657,12 +670,7 @@ codeunit 94487 "PGWR Empty AGR Tests"
         Log.Setup(0, 0, 1);
         Log.AddKey(101);
         Log.AddKey(102);
-        ClearLastError();
-        if not TryOpen(Ws, 0) then begin
-            Observer.ObserveError('open');
-            Observer.Finish();
-            exit;
-        end;
+        Ws.OpenView();
         Observer.Observe('open log', Log.Take());
         if not TrySetZone(Ws) then
             Observer.ObserveError('drive');
@@ -673,7 +681,14 @@ codeunit 94487 "PGWR Empty AGR Tests"
         Observer.Observe('rows', Walk(Ws));
         Observer.Observe('walk log', Log.Take());
         Ws.Close();
-        Observer.Finish();
+        Observer.Expect('open log', 'O;');
+        Observer.Expect('drive log', 'T;E;R102;R101;');
+        Observer.Expect('shown', '102');
+        Observer.Expect('next', 'No|102');
+        Observer.Expect('next log', '');
+        Observer.Expect('rows', '101 102 ');
+        Observer.Expect('walk log', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -685,12 +700,7 @@ codeunit 94487 "PGWR Empty AGR Tests"
         Log.Setup(0, 2, 1);
         Log.AddKey(101);
         Log.AddKey(102);
-        ClearLastError();
-        if not TryOpen(Ws, 0) then begin
-            Observer.ObserveError('open');
-            Observer.Finish();
-            exit;
-        end;
+        Ws.OpenView();
         Observer.Observe('open log', Log.Take());
         if not TrySetZone(Ws) then
             Observer.ObserveError('drive');
@@ -701,7 +711,14 @@ codeunit 94487 "PGWR Empty AGR Tests"
         Observer.Observe('rows', Walk(Ws));
         Observer.Observe('walk log', Log.Take());
         Ws.Close();
-        Observer.Finish();
+        Observer.Expect('open log', 'O;');
+        Observer.Expect('drive log', 'T;E;R102;R101;');
+        Observer.Expect('shown', '102');
+        Observer.Expect('next', 'No|102');
+        Observer.Expect('next log', '');
+        Observer.Expect('rows', '101 102 ');
+        Observer.Expect('walk log', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -713,12 +730,7 @@ codeunit 94487 "PGWR Empty AGR Tests"
         Log.Setup(0, 0, 2);
         Log.AddKey(101);
         Log.AddKey(102);
-        ClearLastError();
-        if not TryOpen(Ws, 0) then begin
-            Observer.ObserveError('open');
-            Observer.Finish();
-            exit;
-        end;
+        Ws.OpenView();
         Observer.Observe('open log', Log.Take());
         if not TrySetZone(Ws) then
             Observer.ObserveError('drive');
@@ -729,7 +741,14 @@ codeunit 94487 "PGWR Empty AGR Tests"
         Observer.Observe('rows', Walk(Ws));
         Observer.Observe('walk log', Log.Take());
         Ws.Close();
-        Observer.Finish();
+        Observer.Expect('open log', 'O;');
+        Observer.Expect('drive log', 'T;E;R102;R101;');
+        Observer.Expect('shown', '102');
+        Observer.Expect('next', 'No|102');
+        Observer.Expect('next log', '');
+        Observer.Expect('rows', '101 102 ');
+        Observer.Expect('walk log', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -741,12 +760,7 @@ codeunit 94487 "PGWR Empty AGR Tests"
         Log.Setup(0, 1, 2);
         Log.AddKey(101);
         Log.AddKey(102);
-        ClearLastError();
-        if not TryOpen(Ws, 0) then begin
-            Observer.ObserveError('open');
-            Observer.Finish();
-            exit;
-        end;
+        Ws.OpenView();
         Observer.Observe('open log', Log.Take());
         if not TrySetZone(Ws) then
             Observer.ObserveError('drive');
@@ -757,7 +771,14 @@ codeunit 94487 "PGWR Empty AGR Tests"
         Observer.Observe('rows', Walk(Ws));
         Observer.Observe('walk log', Log.Take());
         Ws.Close();
-        Observer.Finish();
+        Observer.Expect('open log', 'O;');
+        Observer.Expect('drive log', 'T;E;R101;R102;R101;');
+        Observer.Expect('shown', '101');
+        Observer.Expect('next', 'Yes|102');
+        Observer.Expect('next log', '');
+        Observer.Expect('rows', '101 102 ');
+        Observer.Expect('walk log', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -769,12 +790,7 @@ codeunit 94487 "PGWR Empty AGR Tests"
         Log.Setup(0, 2, 2);
         Log.AddKey(101);
         Log.AddKey(102);
-        ClearLastError();
-        if not TryOpen(Ws, 0) then begin
-            Observer.ObserveError('open');
-            Observer.Finish();
-            exit;
-        end;
+        Ws.OpenView();
         Observer.Observe('open log', Log.Take());
         if not TrySetZone(Ws) then
             Observer.ObserveError('drive');
@@ -785,7 +801,14 @@ codeunit 94487 "PGWR Empty AGR Tests"
         Observer.Observe('rows', Walk(Ws));
         Observer.Observe('walk log', Log.Take());
         Ws.Close();
-        Observer.Finish();
+        Observer.Expect('open log', 'O;');
+        Observer.Expect('drive log', 'T;E;R102;R101;');
+        Observer.Expect('shown', '102');
+        Observer.Expect('next', 'No|102');
+        Observer.Expect('next log', '');
+        Observer.Expect('rows', '101 102 ');
+        Observer.Expect('walk log', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -796,12 +819,7 @@ codeunit 94487 "PGWR Empty AGR Tests"
     begin
         Log.Setup(0, 1, 1);
         Log.AddKey(101);
-        ClearLastError();
-        if not TryOpen(Ws, 0) then begin
-            Observer.ObserveError('open');
-            Observer.Finish();
-            exit;
-        end;
+        Ws.OpenView();
         Observer.Observe('open log', Log.Take());
         if not TryFill(Ws) then
             Observer.ObserveError('drive');
@@ -812,7 +830,14 @@ codeunit 94487 "PGWR Empty AGR Tests"
         Observer.Observe('rows', Walk(Ws));
         Observer.Observe('walk log', Log.Take());
         Ws.Close();
-        Observer.Finish();
+        Observer.Expect('open log', 'O;');
+        Observer.Expect('drive log', 'T;E;R101;R101;');
+        Observer.Expect('shown', '101');
+        Observer.Expect('next', 'No|101');
+        Observer.Expect('next log', '');
+        Observer.Expect('rows', '101 ');
+        Observer.Expect('walk log', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -824,12 +849,7 @@ codeunit 94487 "PGWR Empty AGR Tests"
         Log.Setup(0, 1, 1);
         Log.AddKey(101);
         Log.AddKey(102);
-        ClearLastError();
-        if not TryOpen(Ws, 0) then begin
-            Observer.ObserveError('open');
-            Observer.Finish();
-            exit;
-        end;
+        Ws.OpenView();
         Observer.Observe('open log', Log.Take());
         if not TryFill(Ws) then
             Observer.ObserveError('drive');
@@ -840,7 +860,14 @@ codeunit 94487 "PGWR Empty AGR Tests"
         Observer.Observe('rows', Walk(Ws));
         Observer.Observe('walk log', Log.Take());
         Ws.Close();
-        Observer.Finish();
+        Observer.Expect('open log', 'O;');
+        Observer.Expect('drive log', 'T;E;R101;R101;R102;R101;');
+        Observer.Expect('shown', '101');
+        Observer.Expect('next', 'Yes|102');
+        Observer.Expect('next log', '');
+        Observer.Expect('rows', '101 102 ');
+        Observer.Expect('walk log', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -851,12 +878,7 @@ codeunit 94487 "PGWR Empty AGR Tests"
     begin
         Log.Setup(0, 1, 1);
         AddKeys(101, 45);
-        ClearLastError();
-        if not TryOpen(Ws, 0) then begin
-            Observer.ObserveError('open');
-            Observer.Finish();
-            exit;
-        end;
+        Ws.OpenView();
         Observer.Observe('open log', Log.Take());
         if not TryFill(Ws) then
             Observer.ObserveError('drive');
@@ -867,7 +889,14 @@ codeunit 94487 "PGWR Empty AGR Tests"
         Observer.Observe('rows', Walk(Ws));
         Observer.Observe('walk log', Log.Take());
         Ws.Close();
-        Observer.Finish();
+        Observer.Expect('open log', 'O;');
+        Observer.Expect('drive log', 'T;E;R101;R101;R102;R103;R104;R105;R106;R107;R108;R109;R110;R111;R112;R113;R114;R115;R116;R117;R118;R119;R120;R101;');
+        Observer.Expect('shown', '101');
+        Observer.Expect('next', 'Yes|102');
+        Observer.Expect('next log', '');
+        Observer.Expect('rows', '101 102 103 104 105 106 107 108 109 110 111 112 113 114 115 116 117 118 119 120 121 122 123 124 125 126 127 128 129 130 131 132 133 134 135 136 137 138 139 140 141 142 143 144 145 ');
+        Observer.Expect('walk log', 'R119;R120;R121;R122;R123;R124;R125;R126;R127;R128;R129;R130;R131;R132;R133;R134;R135;R136;R137;R138;R139;R140;R139;R140;R141;R1');
+        Observer.Verify();
     end;
 
     [Test]
@@ -878,12 +907,7 @@ codeunit 94487 "PGWR Empty AGR Tests"
     begin
         Log.Setup(0, 1, 1);
         Log.AddKey(101);
-        ClearLastError();
-        if not TryOpen(Ws, 1) then begin
-            Observer.ObserveError('open');
-            Observer.Finish();
-            exit;
-        end;
+        Ws.OpenEdit();
         Observer.Observe('open log', Log.Take());
         if not TryFill(Ws) then
             Observer.ObserveError('drive');
@@ -894,7 +918,14 @@ codeunit 94487 "PGWR Empty AGR Tests"
         Observer.Observe('rows', Walk(Ws));
         Observer.Observe('walk log', Log.Take());
         Ws.Close();
-        Observer.Finish();
+        Observer.Expect('open log', 'O;');
+        Observer.Expect('drive log', 'T;E;R101;R101;');
+        Observer.Expect('shown', '101');
+        Observer.Expect('next', 'No|101');
+        Observer.Expect('next log', '');
+        Observer.Expect('rows', '101 ');
+        Observer.Expect('walk log', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -906,12 +937,7 @@ codeunit 94487 "PGWR Empty AGR Tests"
         Log.Setup(0, 1, 1);
         Log.AddKey(101);
         Log.AddKey(102);
-        ClearLastError();
-        if not TryOpen(Ws, 1) then begin
-            Observer.ObserveError('open');
-            Observer.Finish();
-            exit;
-        end;
+        Ws.OpenEdit();
         Observer.Observe('open log', Log.Take());
         if not TryFill(Ws) then
             Observer.ObserveError('drive');
@@ -922,7 +948,14 @@ codeunit 94487 "PGWR Empty AGR Tests"
         Observer.Observe('rows', Walk(Ws));
         Observer.Observe('walk log', Log.Take());
         Ws.Close();
-        Observer.Finish();
+        Observer.Expect('open log', 'O;');
+        Observer.Expect('drive log', 'T;E;R101;R101;R102;R101;');
+        Observer.Expect('shown', '101');
+        Observer.Expect('next', 'Yes|102');
+        Observer.Expect('next log', '');
+        Observer.Expect('rows', '101 102 ');
+        Observer.Expect('walk log', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -933,12 +966,7 @@ codeunit 94487 "PGWR Empty AGR Tests"
     begin
         Log.Setup(0, 1, 1);
         AddKeys(101, 45);
-        ClearLastError();
-        if not TryOpen(Ws, 1) then begin
-            Observer.ObserveError('open');
-            Observer.Finish();
-            exit;
-        end;
+        Ws.OpenEdit();
         Observer.Observe('open log', Log.Take());
         if not TryFill(Ws) then
             Observer.ObserveError('drive');
@@ -949,7 +977,14 @@ codeunit 94487 "PGWR Empty AGR Tests"
         Observer.Observe('rows', Walk(Ws));
         Observer.Observe('walk log', Log.Take());
         Ws.Close();
-        Observer.Finish();
+        Observer.Expect('open log', 'O;');
+        Observer.Expect('drive log', 'T;E;R101;R101;R102;R103;R104;R105;R106;R107;R108;R109;R110;R111;R112;R113;R114;R115;R116;R117;R118;R119;R120;R101;');
+        Observer.Expect('shown', '101');
+        Observer.Expect('next', 'Yes|102');
+        Observer.Expect('next log', '');
+        Observer.Expect('rows', '101 102 103 104 105 106 107 108 109 110 111 112 113 114 115 116 117 118 119 120 121 122 123 124 125 126 127 128 129 130 131 132 133 134 135 136 137 138 139 140 141 142 143 144 145 ');
+        Observer.Expect('walk log', 'R119;R120;R121;R122;R123;R124;R125;R126;R127;R128;R129;R130;R131;R132;R133;R134;R135;R136;R137;R138;R139;R140;R139;R140;R141;R1');
+        Observer.Verify();
     end;
 
     [Test]
@@ -961,22 +996,11 @@ codeunit 94487 "PGWR Empty AGR Tests"
         Log.Setup(0, 1, 1);
         Log.AddKey(101);
         ClearLastError();
-        if not TryOpen(Ws, 2) then begin
-            Observer.ObserveError('open');
-            Observer.Finish();
-            exit;
-        end;
-        Observer.Observe('open log', Log.Take());
-        if not TryFill(Ws) then
-            Observer.ObserveError('drive');
-        Observer.Observe('drive log', Log.Take());
-        Observer.Observe('shown', Shown(Ws));
-        Observer.Observe('next', Step(Ws, 0));
-        Observer.Observe('next log', Log.Take());
-        Observer.Observe('rows', Walk(Ws));
-        Observer.Observe('walk log', Log.Take());
-        Ws.Close();
-        Observer.Finish();
+        if TryOpen(Ws, 2) then;
+        Observer.ObserveError('open');
+        Observer.Expect('open|text', 'The view mode ''Create'' is not supported by the page ID ''94481''.');
+        Observer.Expect('open|code', 'NotSupportedPageViewMode');
+        Observer.Verify();
     end;
 
     [Test]
@@ -989,22 +1013,11 @@ codeunit 94487 "PGWR Empty AGR Tests"
         Log.AddKey(101);
         Log.AddKey(102);
         ClearLastError();
-        if not TryOpen(Ws, 2) then begin
-            Observer.ObserveError('open');
-            Observer.Finish();
-            exit;
-        end;
-        Observer.Observe('open log', Log.Take());
-        if not TryFill(Ws) then
-            Observer.ObserveError('drive');
-        Observer.Observe('drive log', Log.Take());
-        Observer.Observe('shown', Shown(Ws));
-        Observer.Observe('next', Step(Ws, 0));
-        Observer.Observe('next log', Log.Take());
-        Observer.Observe('rows', Walk(Ws));
-        Observer.Observe('walk log', Log.Take());
-        Ws.Close();
-        Observer.Finish();
+        if TryOpen(Ws, 2) then;
+        Observer.ObserveError('open');
+        Observer.Expect('open|text', 'The view mode ''Create'' is not supported by the page ID ''94481''.');
+        Observer.Expect('open|code', 'NotSupportedPageViewMode');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1016,22 +1029,11 @@ codeunit 94487 "PGWR Empty AGR Tests"
         Log.Setup(0, 1, 1);
         AddKeys(101, 45);
         ClearLastError();
-        if not TryOpen(Ws, 2) then begin
-            Observer.ObserveError('open');
-            Observer.Finish();
-            exit;
-        end;
-        Observer.Observe('open log', Log.Take());
-        if not TryFill(Ws) then
-            Observer.ObserveError('drive');
-        Observer.Observe('drive log', Log.Take());
-        Observer.Observe('shown', Shown(Ws));
-        Observer.Observe('next', Step(Ws, 0));
-        Observer.Observe('next log', Log.Take());
-        Observer.Observe('rows', Walk(Ws));
-        Observer.Observe('walk log', Log.Take());
-        Ws.Close();
-        Observer.Finish();
+        if TryOpen(Ws, 2) then;
+        Observer.ObserveError('open');
+        Observer.Expect('open|text', 'The view mode ''Create'' is not supported by the page ID ''94481''.');
+        Observer.Expect('open|code', 'NotSupportedPageViewMode');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1043,12 +1045,7 @@ codeunit 94487 "PGWR Empty AGR Tests"
         Log.Setup(0, 0, 0);
         Log.AddKey(101);
         Log.AddKey(102);
-        ClearLastError();
-        if not TryOpen(Ws, 1) then begin
-            Observer.ObserveError('open');
-            Observer.Finish();
-            exit;
-        end;
+        Ws.OpenEdit();
         Observer.Observe('open log', Log.Take());
         if not TryFill(Ws) then
             Observer.ObserveError('drive');
@@ -1059,7 +1056,14 @@ codeunit 94487 "PGWR Empty AGR Tests"
         Observer.Observe('rows', Walk(Ws));
         Observer.Observe('walk log', Log.Take());
         Ws.Close();
-        Observer.Finish();
+        Observer.Expect('open log', 'O;');
+        Observer.Expect('drive log', 'T;E;R102;R102;R101;');
+        Observer.Expect('shown', '102');
+        Observer.Expect('next', 'No|102');
+        Observer.Expect('next log', '');
+        Observer.Expect('rows', '101 102 ');
+        Observer.Expect('walk log', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1071,12 +1075,7 @@ codeunit 94487 "PGWR Empty AGR Tests"
         Log.Setup(0, 1, 0);
         Log.AddKey(101);
         Log.AddKey(102);
-        ClearLastError();
-        if not TryOpen(Ws, 1) then begin
-            Observer.ObserveError('open');
-            Observer.Finish();
-            exit;
-        end;
+        Ws.OpenEdit();
         Observer.Observe('open log', Log.Take());
         if not TryFill(Ws) then
             Observer.ObserveError('drive');
@@ -1087,7 +1086,14 @@ codeunit 94487 "PGWR Empty AGR Tests"
         Observer.Observe('rows', Walk(Ws));
         Observer.Observe('walk log', Log.Take());
         Ws.Close();
-        Observer.Finish();
+        Observer.Expect('open log', 'O;');
+        Observer.Expect('drive log', 'T;E;R101;R101;R102;R101;');
+        Observer.Expect('shown', '101');
+        Observer.Expect('next', 'Yes|102');
+        Observer.Expect('next log', '');
+        Observer.Expect('rows', '101 102 ');
+        Observer.Expect('walk log', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1099,12 +1105,7 @@ codeunit 94487 "PGWR Empty AGR Tests"
         Log.Setup(0, 2, 0);
         Log.AddKey(101);
         Log.AddKey(102);
-        ClearLastError();
-        if not TryOpen(Ws, 1) then begin
-            Observer.ObserveError('open');
-            Observer.Finish();
-            exit;
-        end;
+        Ws.OpenEdit();
         Observer.Observe('open log', Log.Take());
         if not TryFill(Ws) then
             Observer.ObserveError('drive');
@@ -1115,7 +1116,14 @@ codeunit 94487 "PGWR Empty AGR Tests"
         Observer.Observe('rows', Walk(Ws));
         Observer.Observe('walk log', Log.Take());
         Ws.Close();
-        Observer.Finish();
+        Observer.Expect('open log', 'O;');
+        Observer.Expect('drive log', 'T;E;R102;R102;R101;');
+        Observer.Expect('shown', '102');
+        Observer.Expect('next', 'No|102');
+        Observer.Expect('next log', '');
+        Observer.Expect('rows', '101 102 ');
+        Observer.Expect('walk log', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1127,12 +1135,7 @@ codeunit 94487 "PGWR Empty AGR Tests"
         Log.Setup(0, 0, 1);
         Log.AddKey(101);
         Log.AddKey(102);
-        ClearLastError();
-        if not TryOpen(Ws, 1) then begin
-            Observer.ObserveError('open');
-            Observer.Finish();
-            exit;
-        end;
+        Ws.OpenEdit();
         Observer.Observe('open log', Log.Take());
         if not TryFill(Ws) then
             Observer.ObserveError('drive');
@@ -1143,7 +1146,14 @@ codeunit 94487 "PGWR Empty AGR Tests"
         Observer.Observe('rows', Walk(Ws));
         Observer.Observe('walk log', Log.Take());
         Ws.Close();
-        Observer.Finish();
+        Observer.Expect('open log', 'O;');
+        Observer.Expect('drive log', 'T;E;R102;R102;R101;');
+        Observer.Expect('shown', '102');
+        Observer.Expect('next', 'No|102');
+        Observer.Expect('next log', '');
+        Observer.Expect('rows', '101 102 ');
+        Observer.Expect('walk log', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1155,12 +1165,7 @@ codeunit 94487 "PGWR Empty AGR Tests"
         Log.Setup(0, 2, 1);
         Log.AddKey(101);
         Log.AddKey(102);
-        ClearLastError();
-        if not TryOpen(Ws, 1) then begin
-            Observer.ObserveError('open');
-            Observer.Finish();
-            exit;
-        end;
+        Ws.OpenEdit();
         Observer.Observe('open log', Log.Take());
         if not TryFill(Ws) then
             Observer.ObserveError('drive');
@@ -1171,7 +1176,14 @@ codeunit 94487 "PGWR Empty AGR Tests"
         Observer.Observe('rows', Walk(Ws));
         Observer.Observe('walk log', Log.Take());
         Ws.Close();
-        Observer.Finish();
+        Observer.Expect('open log', 'O;');
+        Observer.Expect('drive log', 'T;E;R102;R102;R101;');
+        Observer.Expect('shown', '102');
+        Observer.Expect('next', 'No|102');
+        Observer.Expect('next log', '');
+        Observer.Expect('rows', '101 102 ');
+        Observer.Expect('walk log', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1183,12 +1195,7 @@ codeunit 94487 "PGWR Empty AGR Tests"
         Log.Setup(0, 0, 2);
         Log.AddKey(101);
         Log.AddKey(102);
-        ClearLastError();
-        if not TryOpen(Ws, 1) then begin
-            Observer.ObserveError('open');
-            Observer.Finish();
-            exit;
-        end;
+        Ws.OpenEdit();
         Observer.Observe('open log', Log.Take());
         if not TryFill(Ws) then
             Observer.ObserveError('drive');
@@ -1199,7 +1206,14 @@ codeunit 94487 "PGWR Empty AGR Tests"
         Observer.Observe('rows', Walk(Ws));
         Observer.Observe('walk log', Log.Take());
         Ws.Close();
-        Observer.Finish();
+        Observer.Expect('open log', 'O;');
+        Observer.Expect('drive log', 'T;E;R102;R102;R101;');
+        Observer.Expect('shown', '102');
+        Observer.Expect('next', 'No|102');
+        Observer.Expect('next log', '');
+        Observer.Expect('rows', '101 102 ');
+        Observer.Expect('walk log', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1211,12 +1225,7 @@ codeunit 94487 "PGWR Empty AGR Tests"
         Log.Setup(0, 1, 2);
         Log.AddKey(101);
         Log.AddKey(102);
-        ClearLastError();
-        if not TryOpen(Ws, 1) then begin
-            Observer.ObserveError('open');
-            Observer.Finish();
-            exit;
-        end;
+        Ws.OpenEdit();
         Observer.Observe('open log', Log.Take());
         if not TryFill(Ws) then
             Observer.ObserveError('drive');
@@ -1227,7 +1236,14 @@ codeunit 94487 "PGWR Empty AGR Tests"
         Observer.Observe('rows', Walk(Ws));
         Observer.Observe('walk log', Log.Take());
         Ws.Close();
-        Observer.Finish();
+        Observer.Expect('open log', 'O;');
+        Observer.Expect('drive log', 'T;E;R101;R101;R102;R101;');
+        Observer.Expect('shown', '101');
+        Observer.Expect('next', 'Yes|102');
+        Observer.Expect('next log', '');
+        Observer.Expect('rows', '101 102 ');
+        Observer.Expect('walk log', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1239,12 +1255,7 @@ codeunit 94487 "PGWR Empty AGR Tests"
         Log.Setup(0, 2, 2);
         Log.AddKey(101);
         Log.AddKey(102);
-        ClearLastError();
-        if not TryOpen(Ws, 1) then begin
-            Observer.ObserveError('open');
-            Observer.Finish();
-            exit;
-        end;
+        Ws.OpenEdit();
         Observer.Observe('open log', Log.Take());
         if not TryFill(Ws) then
             Observer.ObserveError('drive');
@@ -1255,7 +1266,14 @@ codeunit 94487 "PGWR Empty AGR Tests"
         Observer.Observe('rows', Walk(Ws));
         Observer.Observe('walk log', Log.Take());
         Ws.Close();
-        Observer.Finish();
+        Observer.Expect('open log', 'O;');
+        Observer.Expect('drive log', 'T;E;R102;R102;R101;');
+        Observer.Expect('shown', '102');
+        Observer.Expect('next', 'No|102');
+        Observer.Expect('next log', '');
+        Observer.Expect('rows', '101 102 ');
+        Observer.Expect('walk log', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1267,12 +1285,7 @@ codeunit 94487 "PGWR Empty AGR Tests"
         Log.Setup(0, 0, 0);
         Log.AddKey(101);
         Log.AddKey(102);
-        ClearLastError();
-        if not TryOpen(Ws, 0) then begin
-            Observer.ObserveError('open');
-            Observer.Finish();
-            exit;
-        end;
+        Ws.OpenView();
         Observer.Observe('open log', Log.Take());
         if not TryFill(Ws) then
             Observer.ObserveError('drive');
@@ -1283,7 +1296,14 @@ codeunit 94487 "PGWR Empty AGR Tests"
         Observer.Observe('rows', Walk(Ws));
         Observer.Observe('walk log', Log.Take());
         Ws.Close();
-        Observer.Finish();
+        Observer.Expect('open log', 'O;');
+        Observer.Expect('drive log', 'T;E;R102;R102;R101;');
+        Observer.Expect('shown', '102');
+        Observer.Expect('next', 'No|102');
+        Observer.Expect('next log', '');
+        Observer.Expect('rows', '101 102 ');
+        Observer.Expect('walk log', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1295,12 +1315,7 @@ codeunit 94487 "PGWR Empty AGR Tests"
         Log.Setup(0, 1, 0);
         Log.AddKey(101);
         Log.AddKey(102);
-        ClearLastError();
-        if not TryOpen(Ws, 0) then begin
-            Observer.ObserveError('open');
-            Observer.Finish();
-            exit;
-        end;
+        Ws.OpenView();
         Observer.Observe('open log', Log.Take());
         if not TryFill(Ws) then
             Observer.ObserveError('drive');
@@ -1311,7 +1326,14 @@ codeunit 94487 "PGWR Empty AGR Tests"
         Observer.Observe('rows', Walk(Ws));
         Observer.Observe('walk log', Log.Take());
         Ws.Close();
-        Observer.Finish();
+        Observer.Expect('open log', 'O;');
+        Observer.Expect('drive log', 'T;E;R101;R101;R102;R101;');
+        Observer.Expect('shown', '101');
+        Observer.Expect('next', 'Yes|102');
+        Observer.Expect('next log', '');
+        Observer.Expect('rows', '101 102 ');
+        Observer.Expect('walk log', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1323,12 +1345,7 @@ codeunit 94487 "PGWR Empty AGR Tests"
         Log.Setup(0, 2, 0);
         Log.AddKey(101);
         Log.AddKey(102);
-        ClearLastError();
-        if not TryOpen(Ws, 0) then begin
-            Observer.ObserveError('open');
-            Observer.Finish();
-            exit;
-        end;
+        Ws.OpenView();
         Observer.Observe('open log', Log.Take());
         if not TryFill(Ws) then
             Observer.ObserveError('drive');
@@ -1339,7 +1356,14 @@ codeunit 94487 "PGWR Empty AGR Tests"
         Observer.Observe('rows', Walk(Ws));
         Observer.Observe('walk log', Log.Take());
         Ws.Close();
-        Observer.Finish();
+        Observer.Expect('open log', 'O;');
+        Observer.Expect('drive log', 'T;E;R102;R102;R101;');
+        Observer.Expect('shown', '102');
+        Observer.Expect('next', 'No|102');
+        Observer.Expect('next log', '');
+        Observer.Expect('rows', '101 102 ');
+        Observer.Expect('walk log', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1351,12 +1375,7 @@ codeunit 94487 "PGWR Empty AGR Tests"
         Log.Setup(0, 0, 1);
         Log.AddKey(101);
         Log.AddKey(102);
-        ClearLastError();
-        if not TryOpen(Ws, 0) then begin
-            Observer.ObserveError('open');
-            Observer.Finish();
-            exit;
-        end;
+        Ws.OpenView();
         Observer.Observe('open log', Log.Take());
         if not TryFill(Ws) then
             Observer.ObserveError('drive');
@@ -1367,7 +1386,14 @@ codeunit 94487 "PGWR Empty AGR Tests"
         Observer.Observe('rows', Walk(Ws));
         Observer.Observe('walk log', Log.Take());
         Ws.Close();
-        Observer.Finish();
+        Observer.Expect('open log', 'O;');
+        Observer.Expect('drive log', 'T;E;R102;R102;R101;');
+        Observer.Expect('shown', '102');
+        Observer.Expect('next', 'No|102');
+        Observer.Expect('next log', '');
+        Observer.Expect('rows', '101 102 ');
+        Observer.Expect('walk log', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1379,12 +1405,7 @@ codeunit 94487 "PGWR Empty AGR Tests"
         Log.Setup(0, 2, 1);
         Log.AddKey(101);
         Log.AddKey(102);
-        ClearLastError();
-        if not TryOpen(Ws, 0) then begin
-            Observer.ObserveError('open');
-            Observer.Finish();
-            exit;
-        end;
+        Ws.OpenView();
         Observer.Observe('open log', Log.Take());
         if not TryFill(Ws) then
             Observer.ObserveError('drive');
@@ -1395,7 +1416,14 @@ codeunit 94487 "PGWR Empty AGR Tests"
         Observer.Observe('rows', Walk(Ws));
         Observer.Observe('walk log', Log.Take());
         Ws.Close();
-        Observer.Finish();
+        Observer.Expect('open log', 'O;');
+        Observer.Expect('drive log', 'T;E;R102;R102;R101;');
+        Observer.Expect('shown', '102');
+        Observer.Expect('next', 'No|102');
+        Observer.Expect('next log', '');
+        Observer.Expect('rows', '101 102 ');
+        Observer.Expect('walk log', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1407,12 +1435,7 @@ codeunit 94487 "PGWR Empty AGR Tests"
         Log.Setup(0, 0, 2);
         Log.AddKey(101);
         Log.AddKey(102);
-        ClearLastError();
-        if not TryOpen(Ws, 0) then begin
-            Observer.ObserveError('open');
-            Observer.Finish();
-            exit;
-        end;
+        Ws.OpenView();
         Observer.Observe('open log', Log.Take());
         if not TryFill(Ws) then
             Observer.ObserveError('drive');
@@ -1423,7 +1446,14 @@ codeunit 94487 "PGWR Empty AGR Tests"
         Observer.Observe('rows', Walk(Ws));
         Observer.Observe('walk log', Log.Take());
         Ws.Close();
-        Observer.Finish();
+        Observer.Expect('open log', 'O;');
+        Observer.Expect('drive log', 'T;E;R102;R102;R101;');
+        Observer.Expect('shown', '102');
+        Observer.Expect('next', 'No|102');
+        Observer.Expect('next log', '');
+        Observer.Expect('rows', '101 102 ');
+        Observer.Expect('walk log', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1435,12 +1465,7 @@ codeunit 94487 "PGWR Empty AGR Tests"
         Log.Setup(0, 1, 2);
         Log.AddKey(101);
         Log.AddKey(102);
-        ClearLastError();
-        if not TryOpen(Ws, 0) then begin
-            Observer.ObserveError('open');
-            Observer.Finish();
-            exit;
-        end;
+        Ws.OpenView();
         Observer.Observe('open log', Log.Take());
         if not TryFill(Ws) then
             Observer.ObserveError('drive');
@@ -1451,7 +1476,14 @@ codeunit 94487 "PGWR Empty AGR Tests"
         Observer.Observe('rows', Walk(Ws));
         Observer.Observe('walk log', Log.Take());
         Ws.Close();
-        Observer.Finish();
+        Observer.Expect('open log', 'O;');
+        Observer.Expect('drive log', 'T;E;R101;R101;R102;R101;');
+        Observer.Expect('shown', '101');
+        Observer.Expect('next', 'Yes|102');
+        Observer.Expect('next log', '');
+        Observer.Expect('rows', '101 102 ');
+        Observer.Expect('walk log', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1463,12 +1495,7 @@ codeunit 94487 "PGWR Empty AGR Tests"
         Log.Setup(0, 2, 2);
         Log.AddKey(101);
         Log.AddKey(102);
-        ClearLastError();
-        if not TryOpen(Ws, 0) then begin
-            Observer.ObserveError('open');
-            Observer.Finish();
-            exit;
-        end;
+        Ws.OpenView();
         Observer.Observe('open log', Log.Take());
         if not TryFill(Ws) then
             Observer.ObserveError('drive');
@@ -1479,7 +1506,14 @@ codeunit 94487 "PGWR Empty AGR Tests"
         Observer.Observe('rows', Walk(Ws));
         Observer.Observe('walk log', Log.Take());
         Ws.Close();
-        Observer.Finish();
+        Observer.Expect('open log', 'O;');
+        Observer.Expect('drive log', 'T;E;R102;R102;R101;');
+        Observer.Expect('shown', '102');
+        Observer.Expect('next', 'No|102');
+        Observer.Expect('next log', '');
+        Observer.Expect('rows', '101 102 ');
+        Observer.Expect('walk log', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1492,12 +1526,7 @@ codeunit 94487 "PGWR Empty AGR Tests"
         Log.AddKey(101);
         Log.AddKey(102);
         Log.AddKey(103);
-        ClearLastError();
-        if not TryOpen(Ws, 1) then begin
-            Observer.ObserveError('open');
-            Observer.Finish();
-            exit;
-        end;
+        Ws.OpenEdit();
         Observer.Observe('open log', Log.Take());
         if not TrySetZone(Ws) then
             Observer.ObserveError('drive');
@@ -1508,7 +1537,14 @@ codeunit 94487 "PGWR Empty AGR Tests"
         Observer.Observe('rows', Walk(Ws));
         Observer.Observe('walk log', Log.Take());
         Ws.Close();
-        Observer.Finish();
+        Observer.Expect('open log', 'O;');
+        Observer.Expect('drive log', 'T;E;R102;R103;R102;R101;');
+        Observer.Expect('shown', '102');
+        Observer.Expect('next', 'Yes|103');
+        Observer.Expect('next log', '');
+        Observer.Expect('rows', '101 102 103 ');
+        Observer.Expect('walk log', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1521,12 +1557,7 @@ codeunit 94487 "PGWR Empty AGR Tests"
         Log.AddKey(101);
         Log.AddKey(102);
         Log.AddKey(103);
-        ClearLastError();
-        if not TryOpen(Ws, 1) then begin
-            Observer.ObserveError('open');
-            Observer.Finish();
-            exit;
-        end;
+        Ws.OpenEdit();
         Observer.Observe('open log', Log.Take());
         if not TryFill(Ws) then
             Observer.ObserveError('drive');
@@ -1537,7 +1568,14 @@ codeunit 94487 "PGWR Empty AGR Tests"
         Observer.Observe('rows', Walk(Ws));
         Observer.Observe('walk log', Log.Take());
         Ws.Close();
-        Observer.Finish();
+        Observer.Expect('open log', 'O;');
+        Observer.Expect('drive log', 'T;E;R102;R102;R103;R102;R101;');
+        Observer.Expect('shown', '102');
+        Observer.Expect('next', 'Yes|103');
+        Observer.Expect('next log', '');
+        Observer.Expect('rows', '101 102 103 ');
+        Observer.Expect('walk log', '');
+        Observer.Verify();
     end;
 }
 
@@ -1638,12 +1676,7 @@ codeunit 94488 "PGWR Empty AGCR Tests"
     begin
         Log.Setup(0, 1, 1);
         Log.AddKey(101);
-        ClearLastError();
-        if not TryOpen(Ws, 0) then begin
-            Observer.ObserveError('open');
-            Observer.Finish();
-            exit;
-        end;
+        Ws.OpenView();
         Observer.Observe('open log', Log.Take());
         if not TrySetZone(Ws) then
             Observer.ObserveError('drive');
@@ -1654,7 +1687,14 @@ codeunit 94488 "PGWR Empty AGCR Tests"
         Observer.Observe('rows', Walk(Ws));
         Observer.Observe('walk log', Log.Take());
         Ws.Close();
-        Observer.Finish();
+        Observer.Expect('open log', 'O;C0;');
+        Observer.Expect('drive log', 'T;E;C101;');
+        Observer.Expect('shown', '101');
+        Observer.Expect('next', 'No|101');
+        Observer.Expect('next log', '');
+        Observer.Expect('rows', '101 ');
+        Observer.Expect('walk log', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1666,12 +1706,7 @@ codeunit 94488 "PGWR Empty AGCR Tests"
         Log.Setup(0, 1, 1);
         Log.AddKey(101);
         Log.AddKey(102);
-        ClearLastError();
-        if not TryOpen(Ws, 0) then begin
-            Observer.ObserveError('open');
-            Observer.Finish();
-            exit;
-        end;
+        Ws.OpenView();
         Observer.Observe('open log', Log.Take());
         if not TrySetZone(Ws) then
             Observer.ObserveError('drive');
@@ -1682,7 +1717,14 @@ codeunit 94488 "PGWR Empty AGCR Tests"
         Observer.Observe('rows', Walk(Ws));
         Observer.Observe('walk log', Log.Take());
         Ws.Close();
-        Observer.Finish();
+        Observer.Expect('open log', 'O;C0;');
+        Observer.Expect('drive log', 'T;E;C101;');
+        Observer.Expect('shown', '101');
+        Observer.Expect('next', 'Yes|102');
+        Observer.Expect('next log', 'C102;');
+        Observer.Expect('rows', '101 102 ');
+        Observer.Expect('walk log', 'C101;C102;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1693,12 +1735,7 @@ codeunit 94488 "PGWR Empty AGCR Tests"
     begin
         Log.Setup(0, 1, 1);
         AddKeys(101, 45);
-        ClearLastError();
-        if not TryOpen(Ws, 0) then begin
-            Observer.ObserveError('open');
-            Observer.Finish();
-            exit;
-        end;
+        Ws.OpenView();
         Observer.Observe('open log', Log.Take());
         if not TrySetZone(Ws) then
             Observer.ObserveError('drive');
@@ -1709,7 +1746,14 @@ codeunit 94488 "PGWR Empty AGCR Tests"
         Observer.Observe('rows', Walk(Ws));
         Observer.Observe('walk log', Log.Take());
         Ws.Close();
-        Observer.Finish();
+        Observer.Expect('open log', 'O;C0;');
+        Observer.Expect('drive log', 'T;E;C101;');
+        Observer.Expect('shown', '101');
+        Observer.Expect('next', 'Yes|102');
+        Observer.Expect('next log', 'C102;');
+        Observer.Expect('rows', '101 102 103 104 105 106 107 108 109 110 111 112 113 114 115 116 117 118 119 120 121 122 123 124 125 126 127 128 129 130 131 132 133 134 135 136 137 138 139 140 141 142 143 144 145 ');
+        Observer.Expect('walk log', 'C101;C102;C103;C104;C105;C106;C107;C108;C109;C110;C111;C112;C113;C114;C115;C116;C117;C118;C119;C120;C121;C122;C123;C124;C125;C126;C127;C128;C129;C130;C131;C132;C133;C134;C135;C136;C137;C138;C139;C140;C141;C142;C143;C144;C145');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1720,12 +1764,7 @@ codeunit 94488 "PGWR Empty AGCR Tests"
     begin
         Log.Setup(0, 1, 1);
         Log.AddKey(101);
-        ClearLastError();
-        if not TryOpen(Ws, 1) then begin
-            Observer.ObserveError('open');
-            Observer.Finish();
-            exit;
-        end;
+        Ws.OpenEdit();
         Observer.Observe('open log', Log.Take());
         if not TrySetZone(Ws) then
             Observer.ObserveError('drive');
@@ -1736,7 +1775,14 @@ codeunit 94488 "PGWR Empty AGCR Tests"
         Observer.Observe('rows', Walk(Ws));
         Observer.Observe('walk log', Log.Take());
         Ws.Close();
-        Observer.Finish();
+        Observer.Expect('open log', 'O;C0;');
+        Observer.Expect('drive log', 'T;E;C101;');
+        Observer.Expect('shown', '101');
+        Observer.Expect('next', 'No|101');
+        Observer.Expect('next log', '');
+        Observer.Expect('rows', '101 ');
+        Observer.Expect('walk log', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1748,12 +1794,7 @@ codeunit 94488 "PGWR Empty AGCR Tests"
         Log.Setup(0, 1, 1);
         Log.AddKey(101);
         Log.AddKey(102);
-        ClearLastError();
-        if not TryOpen(Ws, 1) then begin
-            Observer.ObserveError('open');
-            Observer.Finish();
-            exit;
-        end;
+        Ws.OpenEdit();
         Observer.Observe('open log', Log.Take());
         if not TrySetZone(Ws) then
             Observer.ObserveError('drive');
@@ -1764,7 +1805,14 @@ codeunit 94488 "PGWR Empty AGCR Tests"
         Observer.Observe('rows', Walk(Ws));
         Observer.Observe('walk log', Log.Take());
         Ws.Close();
-        Observer.Finish();
+        Observer.Expect('open log', 'O;C0;');
+        Observer.Expect('drive log', 'T;E;C101;');
+        Observer.Expect('shown', '101');
+        Observer.Expect('next', 'Yes|102');
+        Observer.Expect('next log', 'C102;');
+        Observer.Expect('rows', '101 102 ');
+        Observer.Expect('walk log', 'C101;C102;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1775,12 +1823,7 @@ codeunit 94488 "PGWR Empty AGCR Tests"
     begin
         Log.Setup(0, 1, 1);
         AddKeys(101, 45);
-        ClearLastError();
-        if not TryOpen(Ws, 1) then begin
-            Observer.ObserveError('open');
-            Observer.Finish();
-            exit;
-        end;
+        Ws.OpenEdit();
         Observer.Observe('open log', Log.Take());
         if not TrySetZone(Ws) then
             Observer.ObserveError('drive');
@@ -1791,7 +1834,14 @@ codeunit 94488 "PGWR Empty AGCR Tests"
         Observer.Observe('rows', Walk(Ws));
         Observer.Observe('walk log', Log.Take());
         Ws.Close();
-        Observer.Finish();
+        Observer.Expect('open log', 'O;C0;');
+        Observer.Expect('drive log', 'T;E;C101;');
+        Observer.Expect('shown', '101');
+        Observer.Expect('next', 'Yes|102');
+        Observer.Expect('next log', 'C102;');
+        Observer.Expect('rows', '101 102 103 104 105 106 107 108 109 110 111 112 113 114 115 116 117 118 119 120 121 122 123 124 125 126 127 128 129 130 131 132 133 134 135 136 137 138 139 140 141 142 143 144 145 ');
+        Observer.Expect('walk log', 'C101;C102;C103;C104;C105;C106;C107;C108;C109;C110;C111;C112;C113;C114;C115;C116;C117;C118;C119;C120;C121;C122;C123;C124;C125;C126;C127;C128;C129;C130;C131;C132;C133;C134;C135;C136;C137;C138;C139;C140;C141;C142;C143;C144;C145');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1803,22 +1853,11 @@ codeunit 94488 "PGWR Empty AGCR Tests"
         Log.Setup(0, 1, 1);
         Log.AddKey(101);
         ClearLastError();
-        if not TryOpen(Ws, 2) then begin
-            Observer.ObserveError('open');
-            Observer.Finish();
-            exit;
-        end;
-        Observer.Observe('open log', Log.Take());
-        if not TrySetZone(Ws) then
-            Observer.ObserveError('drive');
-        Observer.Observe('drive log', Log.Take());
-        Observer.Observe('shown', Shown(Ws));
-        Observer.Observe('next', Step(Ws, 0));
-        Observer.Observe('next log', Log.Take());
-        Observer.Observe('rows', Walk(Ws));
-        Observer.Observe('walk log', Log.Take());
-        Ws.Close();
-        Observer.Finish();
+        if TryOpen(Ws, 2) then;
+        Observer.ObserveError('open');
+        Observer.Expect('open|text', 'The view mode ''Create'' is not supported by the page ID ''94482''.');
+        Observer.Expect('open|code', 'NotSupportedPageViewMode');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1831,22 +1870,11 @@ codeunit 94488 "PGWR Empty AGCR Tests"
         Log.AddKey(101);
         Log.AddKey(102);
         ClearLastError();
-        if not TryOpen(Ws, 2) then begin
-            Observer.ObserveError('open');
-            Observer.Finish();
-            exit;
-        end;
-        Observer.Observe('open log', Log.Take());
-        if not TrySetZone(Ws) then
-            Observer.ObserveError('drive');
-        Observer.Observe('drive log', Log.Take());
-        Observer.Observe('shown', Shown(Ws));
-        Observer.Observe('next', Step(Ws, 0));
-        Observer.Observe('next log', Log.Take());
-        Observer.Observe('rows', Walk(Ws));
-        Observer.Observe('walk log', Log.Take());
-        Ws.Close();
-        Observer.Finish();
+        if TryOpen(Ws, 2) then;
+        Observer.ObserveError('open');
+        Observer.Expect('open|text', 'The view mode ''Create'' is not supported by the page ID ''94482''.');
+        Observer.Expect('open|code', 'NotSupportedPageViewMode');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1858,22 +1886,11 @@ codeunit 94488 "PGWR Empty AGCR Tests"
         Log.Setup(0, 1, 1);
         AddKeys(101, 45);
         ClearLastError();
-        if not TryOpen(Ws, 2) then begin
-            Observer.ObserveError('open');
-            Observer.Finish();
-            exit;
-        end;
-        Observer.Observe('open log', Log.Take());
-        if not TrySetZone(Ws) then
-            Observer.ObserveError('drive');
-        Observer.Observe('drive log', Log.Take());
-        Observer.Observe('shown', Shown(Ws));
-        Observer.Observe('next', Step(Ws, 0));
-        Observer.Observe('next log', Log.Take());
-        Observer.Observe('rows', Walk(Ws));
-        Observer.Observe('walk log', Log.Take());
-        Ws.Close();
-        Observer.Finish();
+        if TryOpen(Ws, 2) then;
+        Observer.ObserveError('open');
+        Observer.Expect('open|text', 'The view mode ''Create'' is not supported by the page ID ''94482''.');
+        Observer.Expect('open|code', 'NotSupportedPageViewMode');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1885,12 +1902,7 @@ codeunit 94488 "PGWR Empty AGCR Tests"
         Log.Setup(0, 1, 0);
         Log.AddKey(101);
         Log.AddKey(102);
-        ClearLastError();
-        if not TryOpen(Ws, 1) then begin
-            Observer.ObserveError('open');
-            Observer.Finish();
-            exit;
-        end;
+        Ws.OpenEdit();
         Observer.Observe('open log', Log.Take());
         if not TrySetZone(Ws) then
             Observer.ObserveError('drive');
@@ -1901,7 +1913,14 @@ codeunit 94488 "PGWR Empty AGCR Tests"
         Observer.Observe('rows', Walk(Ws));
         Observer.Observe('walk log', Log.Take());
         Ws.Close();
-        Observer.Finish();
+        Observer.Expect('open log', 'O;C0;');
+        Observer.Expect('drive log', 'T;E;C101;');
+        Observer.Expect('shown', '101');
+        Observer.Expect('next', 'Yes|102');
+        Observer.Expect('next log', 'C102;');
+        Observer.Expect('rows', '101 102 ');
+        Observer.Expect('walk log', 'C101;C102;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1913,12 +1932,7 @@ codeunit 94488 "PGWR Empty AGCR Tests"
         Log.Setup(0, 1, 2);
         Log.AddKey(101);
         Log.AddKey(102);
-        ClearLastError();
-        if not TryOpen(Ws, 1) then begin
-            Observer.ObserveError('open');
-            Observer.Finish();
-            exit;
-        end;
+        Ws.OpenEdit();
         Observer.Observe('open log', Log.Take());
         if not TrySetZone(Ws) then
             Observer.ObserveError('drive');
@@ -1929,7 +1943,14 @@ codeunit 94488 "PGWR Empty AGCR Tests"
         Observer.Observe('rows', Walk(Ws));
         Observer.Observe('walk log', Log.Take());
         Ws.Close();
-        Observer.Finish();
+        Observer.Expect('open log', 'O;C0;');
+        Observer.Expect('drive log', 'T;E;C101;');
+        Observer.Expect('shown', '101');
+        Observer.Expect('next', 'Yes|102');
+        Observer.Expect('next log', 'C102;');
+        Observer.Expect('rows', '101 102 ');
+        Observer.Expect('walk log', 'C101;C102;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1940,12 +1961,7 @@ codeunit 94488 "PGWR Empty AGCR Tests"
     begin
         Log.Setup(0, 1, 1);
         Log.AddKey(101);
-        ClearLastError();
-        if not TryOpen(Ws, 0) then begin
-            Observer.ObserveError('open');
-            Observer.Finish();
-            exit;
-        end;
+        Ws.OpenView();
         Observer.Observe('open log', Log.Take());
         if not TryFill(Ws) then
             Observer.ObserveError('drive');
@@ -1956,7 +1972,14 @@ codeunit 94488 "PGWR Empty AGCR Tests"
         Observer.Observe('rows', Walk(Ws));
         Observer.Observe('walk log', Log.Take());
         Ws.Close();
-        Observer.Finish();
+        Observer.Expect('open log', 'O;C0;');
+        Observer.Expect('drive log', 'T;E;C101;');
+        Observer.Expect('shown', '101');
+        Observer.Expect('next', 'No|101');
+        Observer.Expect('next log', '');
+        Observer.Expect('rows', '101 ');
+        Observer.Expect('walk log', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1968,12 +1991,7 @@ codeunit 94488 "PGWR Empty AGCR Tests"
         Log.Setup(0, 1, 1);
         Log.AddKey(101);
         Log.AddKey(102);
-        ClearLastError();
-        if not TryOpen(Ws, 0) then begin
-            Observer.ObserveError('open');
-            Observer.Finish();
-            exit;
-        end;
+        Ws.OpenView();
         Observer.Observe('open log', Log.Take());
         if not TryFill(Ws) then
             Observer.ObserveError('drive');
@@ -1984,7 +2002,14 @@ codeunit 94488 "PGWR Empty AGCR Tests"
         Observer.Observe('rows', Walk(Ws));
         Observer.Observe('walk log', Log.Take());
         Ws.Close();
-        Observer.Finish();
+        Observer.Expect('open log', 'O;C0;');
+        Observer.Expect('drive log', 'T;E;C101;');
+        Observer.Expect('shown', '101');
+        Observer.Expect('next', 'Yes|102');
+        Observer.Expect('next log', 'C102;');
+        Observer.Expect('rows', '101 102 ');
+        Observer.Expect('walk log', 'C101;C102;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1995,12 +2020,7 @@ codeunit 94488 "PGWR Empty AGCR Tests"
     begin
         Log.Setup(0, 1, 1);
         AddKeys(101, 45);
-        ClearLastError();
-        if not TryOpen(Ws, 0) then begin
-            Observer.ObserveError('open');
-            Observer.Finish();
-            exit;
-        end;
+        Ws.OpenView();
         Observer.Observe('open log', Log.Take());
         if not TryFill(Ws) then
             Observer.ObserveError('drive');
@@ -2011,7 +2031,14 @@ codeunit 94488 "PGWR Empty AGCR Tests"
         Observer.Observe('rows', Walk(Ws));
         Observer.Observe('walk log', Log.Take());
         Ws.Close();
-        Observer.Finish();
+        Observer.Expect('open log', 'O;C0;');
+        Observer.Expect('drive log', 'T;E;C101;');
+        Observer.Expect('shown', '101');
+        Observer.Expect('next', 'Yes|102');
+        Observer.Expect('next log', 'C102;');
+        Observer.Expect('rows', '101 102 103 104 105 106 107 108 109 110 111 112 113 114 115 116 117 118 119 120 121 122 123 124 125 126 127 128 129 130 131 132 133 134 135 136 137 138 139 140 141 142 143 144 145 ');
+        Observer.Expect('walk log', 'C101;C102;C103;C104;C105;C106;C107;C108;C109;C110;C111;C112;C113;C114;C115;C116;C117;C118;C119;C120;C121;C122;C123;C124;C125;C126;C127;C128;C129;C130;C131;C132;C133;C134;C135;C136;C137;C138;C139;C140;C141;C142;C143;C144;C145');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2022,12 +2049,7 @@ codeunit 94488 "PGWR Empty AGCR Tests"
     begin
         Log.Setup(0, 1, 1);
         Log.AddKey(101);
-        ClearLastError();
-        if not TryOpen(Ws, 1) then begin
-            Observer.ObserveError('open');
-            Observer.Finish();
-            exit;
-        end;
+        Ws.OpenEdit();
         Observer.Observe('open log', Log.Take());
         if not TryFill(Ws) then
             Observer.ObserveError('drive');
@@ -2038,7 +2060,14 @@ codeunit 94488 "PGWR Empty AGCR Tests"
         Observer.Observe('rows', Walk(Ws));
         Observer.Observe('walk log', Log.Take());
         Ws.Close();
-        Observer.Finish();
+        Observer.Expect('open log', 'O;C0;');
+        Observer.Expect('drive log', 'T;E;C101;');
+        Observer.Expect('shown', '101');
+        Observer.Expect('next', 'No|101');
+        Observer.Expect('next log', '');
+        Observer.Expect('rows', '101 ');
+        Observer.Expect('walk log', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2050,12 +2079,7 @@ codeunit 94488 "PGWR Empty AGCR Tests"
         Log.Setup(0, 1, 1);
         Log.AddKey(101);
         Log.AddKey(102);
-        ClearLastError();
-        if not TryOpen(Ws, 1) then begin
-            Observer.ObserveError('open');
-            Observer.Finish();
-            exit;
-        end;
+        Ws.OpenEdit();
         Observer.Observe('open log', Log.Take());
         if not TryFill(Ws) then
             Observer.ObserveError('drive');
@@ -2066,7 +2090,14 @@ codeunit 94488 "PGWR Empty AGCR Tests"
         Observer.Observe('rows', Walk(Ws));
         Observer.Observe('walk log', Log.Take());
         Ws.Close();
-        Observer.Finish();
+        Observer.Expect('open log', 'O;C0;');
+        Observer.Expect('drive log', 'T;E;C101;');
+        Observer.Expect('shown', '101');
+        Observer.Expect('next', 'Yes|102');
+        Observer.Expect('next log', 'C102;');
+        Observer.Expect('rows', '101 102 ');
+        Observer.Expect('walk log', 'C101;C102;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2077,12 +2108,7 @@ codeunit 94488 "PGWR Empty AGCR Tests"
     begin
         Log.Setup(0, 1, 1);
         AddKeys(101, 45);
-        ClearLastError();
-        if not TryOpen(Ws, 1) then begin
-            Observer.ObserveError('open');
-            Observer.Finish();
-            exit;
-        end;
+        Ws.OpenEdit();
         Observer.Observe('open log', Log.Take());
         if not TryFill(Ws) then
             Observer.ObserveError('drive');
@@ -2093,7 +2119,14 @@ codeunit 94488 "PGWR Empty AGCR Tests"
         Observer.Observe('rows', Walk(Ws));
         Observer.Observe('walk log', Log.Take());
         Ws.Close();
-        Observer.Finish();
+        Observer.Expect('open log', 'O;C0;');
+        Observer.Expect('drive log', 'T;E;C101;');
+        Observer.Expect('shown', '101');
+        Observer.Expect('next', 'Yes|102');
+        Observer.Expect('next log', 'C102;');
+        Observer.Expect('rows', '101 102 103 104 105 106 107 108 109 110 111 112 113 114 115 116 117 118 119 120 121 122 123 124 125 126 127 128 129 130 131 132 133 134 135 136 137 138 139 140 141 142 143 144 145 ');
+        Observer.Expect('walk log', 'C101;C102;C103;C104;C105;C106;C107;C108;C109;C110;C111;C112;C113;C114;C115;C116;C117;C118;C119;C120;C121;C122;C123;C124;C125;C126;C127;C128;C129;C130;C131;C132;C133;C134;C135;C136;C137;C138;C139;C140;C141;C142;C143;C144;C145');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2105,22 +2138,11 @@ codeunit 94488 "PGWR Empty AGCR Tests"
         Log.Setup(0, 1, 1);
         Log.AddKey(101);
         ClearLastError();
-        if not TryOpen(Ws, 2) then begin
-            Observer.ObserveError('open');
-            Observer.Finish();
-            exit;
-        end;
-        Observer.Observe('open log', Log.Take());
-        if not TryFill(Ws) then
-            Observer.ObserveError('drive');
-        Observer.Observe('drive log', Log.Take());
-        Observer.Observe('shown', Shown(Ws));
-        Observer.Observe('next', Step(Ws, 0));
-        Observer.Observe('next log', Log.Take());
-        Observer.Observe('rows', Walk(Ws));
-        Observer.Observe('walk log', Log.Take());
-        Ws.Close();
-        Observer.Finish();
+        if TryOpen(Ws, 2) then;
+        Observer.ObserveError('open');
+        Observer.Expect('open|text', 'The view mode ''Create'' is not supported by the page ID ''94482''.');
+        Observer.Expect('open|code', 'NotSupportedPageViewMode');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2133,22 +2155,11 @@ codeunit 94488 "PGWR Empty AGCR Tests"
         Log.AddKey(101);
         Log.AddKey(102);
         ClearLastError();
-        if not TryOpen(Ws, 2) then begin
-            Observer.ObserveError('open');
-            Observer.Finish();
-            exit;
-        end;
-        Observer.Observe('open log', Log.Take());
-        if not TryFill(Ws) then
-            Observer.ObserveError('drive');
-        Observer.Observe('drive log', Log.Take());
-        Observer.Observe('shown', Shown(Ws));
-        Observer.Observe('next', Step(Ws, 0));
-        Observer.Observe('next log', Log.Take());
-        Observer.Observe('rows', Walk(Ws));
-        Observer.Observe('walk log', Log.Take());
-        Ws.Close();
-        Observer.Finish();
+        if TryOpen(Ws, 2) then;
+        Observer.ObserveError('open');
+        Observer.Expect('open|text', 'The view mode ''Create'' is not supported by the page ID ''94482''.');
+        Observer.Expect('open|code', 'NotSupportedPageViewMode');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2160,22 +2171,11 @@ codeunit 94488 "PGWR Empty AGCR Tests"
         Log.Setup(0, 1, 1);
         AddKeys(101, 45);
         ClearLastError();
-        if not TryOpen(Ws, 2) then begin
-            Observer.ObserveError('open');
-            Observer.Finish();
-            exit;
-        end;
-        Observer.Observe('open log', Log.Take());
-        if not TryFill(Ws) then
-            Observer.ObserveError('drive');
-        Observer.Observe('drive log', Log.Take());
-        Observer.Observe('shown', Shown(Ws));
-        Observer.Observe('next', Step(Ws, 0));
-        Observer.Observe('next log', Log.Take());
-        Observer.Observe('rows', Walk(Ws));
-        Observer.Observe('walk log', Log.Take());
-        Ws.Close();
-        Observer.Finish();
+        if TryOpen(Ws, 2) then;
+        Observer.ObserveError('open');
+        Observer.Expect('open|text', 'The view mode ''Create'' is not supported by the page ID ''94482''.');
+        Observer.Expect('open|code', 'NotSupportedPageViewMode');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2187,12 +2187,7 @@ codeunit 94488 "PGWR Empty AGCR Tests"
         Log.Setup(0, 1, 0);
         Log.AddKey(101);
         Log.AddKey(102);
-        ClearLastError();
-        if not TryOpen(Ws, 1) then begin
-            Observer.ObserveError('open');
-            Observer.Finish();
-            exit;
-        end;
+        Ws.OpenEdit();
         Observer.Observe('open log', Log.Take());
         if not TryFill(Ws) then
             Observer.ObserveError('drive');
@@ -2203,7 +2198,14 @@ codeunit 94488 "PGWR Empty AGCR Tests"
         Observer.Observe('rows', Walk(Ws));
         Observer.Observe('walk log', Log.Take());
         Ws.Close();
-        Observer.Finish();
+        Observer.Expect('open log', 'O;C0;');
+        Observer.Expect('drive log', 'T;E;C101;');
+        Observer.Expect('shown', '101');
+        Observer.Expect('next', 'Yes|102');
+        Observer.Expect('next log', 'C102;');
+        Observer.Expect('rows', '101 102 ');
+        Observer.Expect('walk log', 'C101;C102;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2215,12 +2217,7 @@ codeunit 94488 "PGWR Empty AGCR Tests"
         Log.Setup(0, 1, 2);
         Log.AddKey(101);
         Log.AddKey(102);
-        ClearLastError();
-        if not TryOpen(Ws, 1) then begin
-            Observer.ObserveError('open');
-            Observer.Finish();
-            exit;
-        end;
+        Ws.OpenEdit();
         Observer.Observe('open log', Log.Take());
         if not TryFill(Ws) then
             Observer.ObserveError('drive');
@@ -2231,7 +2228,14 @@ codeunit 94488 "PGWR Empty AGCR Tests"
         Observer.Observe('rows', Walk(Ws));
         Observer.Observe('walk log', Log.Take());
         Ws.Close();
-        Observer.Finish();
+        Observer.Expect('open log', 'O;C0;');
+        Observer.Expect('drive log', 'T;E;C101;');
+        Observer.Expect('shown', '101');
+        Observer.Expect('next', 'Yes|102');
+        Observer.Expect('next log', 'C102;');
+        Observer.Expect('rows', '101 102 ');
+        Observer.Expect('walk log', 'C101;C102;');
+        Observer.Verify();
     end;
 }
 
@@ -2332,12 +2336,7 @@ codeunit 94489 "PGWR Empty BOTH Tests"
     begin
         Log.Setup(0, 1, 1);
         Log.AddKey(101);
-        ClearLastError();
-        if not TryOpen(Ws, 0) then begin
-            Observer.ObserveError('open');
-            Observer.Finish();
-            exit;
-        end;
+        Ws.OpenView();
         Observer.Observe('open log', Log.Take());
         if not TrySetZone(Ws) then
             Observer.ObserveError('drive');
@@ -2348,7 +2347,14 @@ codeunit 94489 "PGWR Empty BOTH Tests"
         Observer.Observe('rows', Walk(Ws));
         Observer.Observe('walk log', Log.Take());
         Ws.Close();
-        Observer.Finish();
+        Observer.Expect('open log', 'O;C0;');
+        Observer.Expect('drive log', 'T;E;R101;R101;C101;');
+        Observer.Expect('shown', '101');
+        Observer.Expect('next', 'No|101');
+        Observer.Expect('next log', '');
+        Observer.Expect('rows', '101 ');
+        Observer.Expect('walk log', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2360,12 +2366,7 @@ codeunit 94489 "PGWR Empty BOTH Tests"
         Log.Setup(0, 1, 1);
         Log.AddKey(101);
         Log.AddKey(102);
-        ClearLastError();
-        if not TryOpen(Ws, 0) then begin
-            Observer.ObserveError('open');
-            Observer.Finish();
-            exit;
-        end;
+        Ws.OpenView();
         Observer.Observe('open log', Log.Take());
         if not TrySetZone(Ws) then
             Observer.ObserveError('drive');
@@ -2376,7 +2377,14 @@ codeunit 94489 "PGWR Empty BOTH Tests"
         Observer.Observe('rows', Walk(Ws));
         Observer.Observe('walk log', Log.Take());
         Ws.Close();
-        Observer.Finish();
+        Observer.Expect('open log', 'O;C0;');
+        Observer.Expect('drive log', 'T;E;R101;R102;R101;R101;C101;');
+        Observer.Expect('shown', '101');
+        Observer.Expect('next', 'Yes|102');
+        Observer.Expect('next log', 'R102;R102;C102;');
+        Observer.Expect('rows', '101 102 ');
+        Observer.Expect('walk log', 'R101;R101;C101;R102;R102;C102;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2387,12 +2395,7 @@ codeunit 94489 "PGWR Empty BOTH Tests"
     begin
         Log.Setup(0, 1, 1);
         AddKeys(101, 45);
-        ClearLastError();
-        if not TryOpen(Ws, 0) then begin
-            Observer.ObserveError('open');
-            Observer.Finish();
-            exit;
-        end;
+        Ws.OpenView();
         Observer.Observe('open log', Log.Take());
         if not TrySetZone(Ws) then
             Observer.ObserveError('drive');
@@ -2403,7 +2406,14 @@ codeunit 94489 "PGWR Empty BOTH Tests"
         Observer.Observe('rows', Walk(Ws));
         Observer.Observe('walk log', Log.Take());
         Ws.Close();
-        Observer.Finish();
+        Observer.Expect('open log', 'O;C0;');
+        Observer.Expect('drive log', 'T;E;R101;R102;R103;R104;R105;R106;R107;R108;R109;R110;R111;R112;R113;R114;R115;R116;R117;R118;R119;R120;R101;R101;C101;');
+        Observer.Expect('shown', '101');
+        Observer.Expect('next', 'Yes|102');
+        Observer.Expect('next log', 'R102;R102;C102;');
+        Observer.Expect('rows', '101 102 103 104 105 106 107 108 109 110 111 112 113 114 115 116 117 118 119 120 121 122 123 124 125 126 127 128 129 130 131 132 133 134 135 136 137 138 139 140 141 142 143 144 145 ');
+        Observer.Expect('walk log', 'R101;R101;C101;R102;R102;C102;R103;R103;C103;R104;R104;C104;R105;R105;C105;R106;R106;C106;R107;R107;C107');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2414,12 +2424,7 @@ codeunit 94489 "PGWR Empty BOTH Tests"
     begin
         Log.Setup(0, 1, 1);
         Log.AddKey(101);
-        ClearLastError();
-        if not TryOpen(Ws, 1) then begin
-            Observer.ObserveError('open');
-            Observer.Finish();
-            exit;
-        end;
+        Ws.OpenEdit();
         Observer.Observe('open log', Log.Take());
         if not TrySetZone(Ws) then
             Observer.ObserveError('drive');
@@ -2430,7 +2435,14 @@ codeunit 94489 "PGWR Empty BOTH Tests"
         Observer.Observe('rows', Walk(Ws));
         Observer.Observe('walk log', Log.Take());
         Ws.Close();
-        Observer.Finish();
+        Observer.Expect('open log', 'O;C0;');
+        Observer.Expect('drive log', 'T;E;R101;R101;C101;');
+        Observer.Expect('shown', '101');
+        Observer.Expect('next', 'No|101');
+        Observer.Expect('next log', '');
+        Observer.Expect('rows', '101 ');
+        Observer.Expect('walk log', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2442,12 +2454,7 @@ codeunit 94489 "PGWR Empty BOTH Tests"
         Log.Setup(0, 1, 1);
         Log.AddKey(101);
         Log.AddKey(102);
-        ClearLastError();
-        if not TryOpen(Ws, 1) then begin
-            Observer.ObserveError('open');
-            Observer.Finish();
-            exit;
-        end;
+        Ws.OpenEdit();
         Observer.Observe('open log', Log.Take());
         if not TrySetZone(Ws) then
             Observer.ObserveError('drive');
@@ -2458,7 +2465,14 @@ codeunit 94489 "PGWR Empty BOTH Tests"
         Observer.Observe('rows', Walk(Ws));
         Observer.Observe('walk log', Log.Take());
         Ws.Close();
-        Observer.Finish();
+        Observer.Expect('open log', 'O;C0;');
+        Observer.Expect('drive log', 'T;E;R101;R102;R101;R101;C101;');
+        Observer.Expect('shown', '101');
+        Observer.Expect('next', 'Yes|102');
+        Observer.Expect('next log', 'R102;R102;C102;');
+        Observer.Expect('rows', '101 102 ');
+        Observer.Expect('walk log', 'R101;R101;C101;R102;R102;C102;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2469,12 +2483,7 @@ codeunit 94489 "PGWR Empty BOTH Tests"
     begin
         Log.Setup(0, 1, 1);
         AddKeys(101, 45);
-        ClearLastError();
-        if not TryOpen(Ws, 1) then begin
-            Observer.ObserveError('open');
-            Observer.Finish();
-            exit;
-        end;
+        Ws.OpenEdit();
         Observer.Observe('open log', Log.Take());
         if not TrySetZone(Ws) then
             Observer.ObserveError('drive');
@@ -2485,7 +2494,14 @@ codeunit 94489 "PGWR Empty BOTH Tests"
         Observer.Observe('rows', Walk(Ws));
         Observer.Observe('walk log', Log.Take());
         Ws.Close();
-        Observer.Finish();
+        Observer.Expect('open log', 'O;C0;');
+        Observer.Expect('drive log', 'T;E;R101;R102;R103;R104;R105;R106;R107;R108;R109;R110;R111;R112;R113;R114;R115;R116;R117;R118;R119;R120;R101;R101;C101;');
+        Observer.Expect('shown', '101');
+        Observer.Expect('next', 'Yes|102');
+        Observer.Expect('next log', 'R102;R102;C102;');
+        Observer.Expect('rows', '101 102 103 104 105 106 107 108 109 110 111 112 113 114 115 116 117 118 119 120 121 122 123 124 125 126 127 128 129 130 131 132 133 134 135 136 137 138 139 140 141 142 143 144 145 ');
+        Observer.Expect('walk log', 'R101;R101;C101;R102;R102;C102;R103;R103;C103;R104;R104;C104;R105;R105;C105;R106;R106;C106;R107;R107;C107');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2497,22 +2513,11 @@ codeunit 94489 "PGWR Empty BOTH Tests"
         Log.Setup(0, 1, 1);
         Log.AddKey(101);
         ClearLastError();
-        if not TryOpen(Ws, 2) then begin
-            Observer.ObserveError('open');
-            Observer.Finish();
-            exit;
-        end;
-        Observer.Observe('open log', Log.Take());
-        if not TrySetZone(Ws) then
-            Observer.ObserveError('drive');
-        Observer.Observe('drive log', Log.Take());
-        Observer.Observe('shown', Shown(Ws));
-        Observer.Observe('next', Step(Ws, 0));
-        Observer.Observe('next log', Log.Take());
-        Observer.Observe('rows', Walk(Ws));
-        Observer.Observe('walk log', Log.Take());
-        Ws.Close();
-        Observer.Finish();
+        if TryOpen(Ws, 2) then;
+        Observer.ObserveError('open');
+        Observer.Expect('open|text', 'The view mode ''Create'' is not supported by the page ID ''94483''.');
+        Observer.Expect('open|code', 'NotSupportedPageViewMode');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2525,22 +2530,11 @@ codeunit 94489 "PGWR Empty BOTH Tests"
         Log.AddKey(101);
         Log.AddKey(102);
         ClearLastError();
-        if not TryOpen(Ws, 2) then begin
-            Observer.ObserveError('open');
-            Observer.Finish();
-            exit;
-        end;
-        Observer.Observe('open log', Log.Take());
-        if not TrySetZone(Ws) then
-            Observer.ObserveError('drive');
-        Observer.Observe('drive log', Log.Take());
-        Observer.Observe('shown', Shown(Ws));
-        Observer.Observe('next', Step(Ws, 0));
-        Observer.Observe('next log', Log.Take());
-        Observer.Observe('rows', Walk(Ws));
-        Observer.Observe('walk log', Log.Take());
-        Ws.Close();
-        Observer.Finish();
+        if TryOpen(Ws, 2) then;
+        Observer.ObserveError('open');
+        Observer.Expect('open|text', 'The view mode ''Create'' is not supported by the page ID ''94483''.');
+        Observer.Expect('open|code', 'NotSupportedPageViewMode');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2552,22 +2546,11 @@ codeunit 94489 "PGWR Empty BOTH Tests"
         Log.Setup(0, 1, 1);
         AddKeys(101, 45);
         ClearLastError();
-        if not TryOpen(Ws, 2) then begin
-            Observer.ObserveError('open');
-            Observer.Finish();
-            exit;
-        end;
-        Observer.Observe('open log', Log.Take());
-        if not TrySetZone(Ws) then
-            Observer.ObserveError('drive');
-        Observer.Observe('drive log', Log.Take());
-        Observer.Observe('shown', Shown(Ws));
-        Observer.Observe('next', Step(Ws, 0));
-        Observer.Observe('next log', Log.Take());
-        Observer.Observe('rows', Walk(Ws));
-        Observer.Observe('walk log', Log.Take());
-        Ws.Close();
-        Observer.Finish();
+        if TryOpen(Ws, 2) then;
+        Observer.ObserveError('open');
+        Observer.Expect('open|text', 'The view mode ''Create'' is not supported by the page ID ''94483''.');
+        Observer.Expect('open|code', 'NotSupportedPageViewMode');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2579,12 +2562,7 @@ codeunit 94489 "PGWR Empty BOTH Tests"
         Log.Setup(0, 0, 0);
         Log.AddKey(101);
         Log.AddKey(102);
-        ClearLastError();
-        if not TryOpen(Ws, 1) then begin
-            Observer.ObserveError('open');
-            Observer.Finish();
-            exit;
-        end;
+        Ws.OpenEdit();
         Observer.Observe('open log', Log.Take());
         if not TrySetZone(Ws) then
             Observer.ObserveError('drive');
@@ -2595,7 +2573,14 @@ codeunit 94489 "PGWR Empty BOTH Tests"
         Observer.Observe('rows', Walk(Ws));
         Observer.Observe('walk log', Log.Take());
         Ws.Close();
-        Observer.Finish();
+        Observer.Expect('open log', 'O;C0;');
+        Observer.Expect('drive log', 'T;E;R102;R101;R102;R102;C102;');
+        Observer.Expect('shown', '102');
+        Observer.Expect('next', 'No|102');
+        Observer.Expect('next log', '');
+        Observer.Expect('rows', '101 102 ');
+        Observer.Expect('walk log', 'R101;R101;C101;R102;R102;C102;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2607,12 +2592,7 @@ codeunit 94489 "PGWR Empty BOTH Tests"
         Log.Setup(0, 1, 0);
         Log.AddKey(101);
         Log.AddKey(102);
-        ClearLastError();
-        if not TryOpen(Ws, 1) then begin
-            Observer.ObserveError('open');
-            Observer.Finish();
-            exit;
-        end;
+        Ws.OpenEdit();
         Observer.Observe('open log', Log.Take());
         if not TrySetZone(Ws) then
             Observer.ObserveError('drive');
@@ -2623,7 +2603,14 @@ codeunit 94489 "PGWR Empty BOTH Tests"
         Observer.Observe('rows', Walk(Ws));
         Observer.Observe('walk log', Log.Take());
         Ws.Close();
-        Observer.Finish();
+        Observer.Expect('open log', 'O;C0;');
+        Observer.Expect('drive log', 'T;E;R101;R102;R101;R101;C101;');
+        Observer.Expect('shown', '101');
+        Observer.Expect('next', 'Yes|102');
+        Observer.Expect('next log', 'R102;R102;C102;');
+        Observer.Expect('rows', '101 102 ');
+        Observer.Expect('walk log', 'R101;R101;C101;R102;R102;C102;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2635,12 +2622,7 @@ codeunit 94489 "PGWR Empty BOTH Tests"
         Log.Setup(0, 2, 0);
         Log.AddKey(101);
         Log.AddKey(102);
-        ClearLastError();
-        if not TryOpen(Ws, 1) then begin
-            Observer.ObserveError('open');
-            Observer.Finish();
-            exit;
-        end;
+        Ws.OpenEdit();
         Observer.Observe('open log', Log.Take());
         if not TrySetZone(Ws) then
             Observer.ObserveError('drive');
@@ -2651,7 +2633,14 @@ codeunit 94489 "PGWR Empty BOTH Tests"
         Observer.Observe('rows', Walk(Ws));
         Observer.Observe('walk log', Log.Take());
         Ws.Close();
-        Observer.Finish();
+        Observer.Expect('open log', 'O;C0;');
+        Observer.Expect('drive log', 'T;E;R102;R101;R102;R102;C102;');
+        Observer.Expect('shown', '102');
+        Observer.Expect('next', 'No|102');
+        Observer.Expect('next log', '');
+        Observer.Expect('rows', '101 102 ');
+        Observer.Expect('walk log', 'R101;R101;C101;R102;R102;C102;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2663,12 +2652,7 @@ codeunit 94489 "PGWR Empty BOTH Tests"
         Log.Setup(0, 0, 1);
         Log.AddKey(101);
         Log.AddKey(102);
-        ClearLastError();
-        if not TryOpen(Ws, 1) then begin
-            Observer.ObserveError('open');
-            Observer.Finish();
-            exit;
-        end;
+        Ws.OpenEdit();
         Observer.Observe('open log', Log.Take());
         if not TrySetZone(Ws) then
             Observer.ObserveError('drive');
@@ -2679,7 +2663,14 @@ codeunit 94489 "PGWR Empty BOTH Tests"
         Observer.Observe('rows', Walk(Ws));
         Observer.Observe('walk log', Log.Take());
         Ws.Close();
-        Observer.Finish();
+        Observer.Expect('open log', 'O;C0;');
+        Observer.Expect('drive log', 'T;E;R102;R101;R102;R102;C102;');
+        Observer.Expect('shown', '102');
+        Observer.Expect('next', 'No|102');
+        Observer.Expect('next log', '');
+        Observer.Expect('rows', '101 102 ');
+        Observer.Expect('walk log', 'R101;R101;C101;R102;R102;C102;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2691,12 +2682,7 @@ codeunit 94489 "PGWR Empty BOTH Tests"
         Log.Setup(0, 2, 1);
         Log.AddKey(101);
         Log.AddKey(102);
-        ClearLastError();
-        if not TryOpen(Ws, 1) then begin
-            Observer.ObserveError('open');
-            Observer.Finish();
-            exit;
-        end;
+        Ws.OpenEdit();
         Observer.Observe('open log', Log.Take());
         if not TrySetZone(Ws) then
             Observer.ObserveError('drive');
@@ -2707,7 +2693,14 @@ codeunit 94489 "PGWR Empty BOTH Tests"
         Observer.Observe('rows', Walk(Ws));
         Observer.Observe('walk log', Log.Take());
         Ws.Close();
-        Observer.Finish();
+        Observer.Expect('open log', 'O;C0;');
+        Observer.Expect('drive log', 'T;E;R102;R101;R102;R102;C102;');
+        Observer.Expect('shown', '102');
+        Observer.Expect('next', 'No|102');
+        Observer.Expect('next log', '');
+        Observer.Expect('rows', '101 102 ');
+        Observer.Expect('walk log', 'R101;R101;C101;R102;R102;C102;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2719,12 +2712,7 @@ codeunit 94489 "PGWR Empty BOTH Tests"
         Log.Setup(0, 0, 2);
         Log.AddKey(101);
         Log.AddKey(102);
-        ClearLastError();
-        if not TryOpen(Ws, 1) then begin
-            Observer.ObserveError('open');
-            Observer.Finish();
-            exit;
-        end;
+        Ws.OpenEdit();
         Observer.Observe('open log', Log.Take());
         if not TrySetZone(Ws) then
             Observer.ObserveError('drive');
@@ -2735,7 +2723,14 @@ codeunit 94489 "PGWR Empty BOTH Tests"
         Observer.Observe('rows', Walk(Ws));
         Observer.Observe('walk log', Log.Take());
         Ws.Close();
-        Observer.Finish();
+        Observer.Expect('open log', 'O;C0;');
+        Observer.Expect('drive log', 'T;E;R102;R101;R102;R102;C102;');
+        Observer.Expect('shown', '102');
+        Observer.Expect('next', 'No|102');
+        Observer.Expect('next log', '');
+        Observer.Expect('rows', '101 102 ');
+        Observer.Expect('walk log', 'R101;R101;C101;R102;R102;C102;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2747,12 +2742,7 @@ codeunit 94489 "PGWR Empty BOTH Tests"
         Log.Setup(0, 1, 2);
         Log.AddKey(101);
         Log.AddKey(102);
-        ClearLastError();
-        if not TryOpen(Ws, 1) then begin
-            Observer.ObserveError('open');
-            Observer.Finish();
-            exit;
-        end;
+        Ws.OpenEdit();
         Observer.Observe('open log', Log.Take());
         if not TrySetZone(Ws) then
             Observer.ObserveError('drive');
@@ -2763,7 +2753,14 @@ codeunit 94489 "PGWR Empty BOTH Tests"
         Observer.Observe('rows', Walk(Ws));
         Observer.Observe('walk log', Log.Take());
         Ws.Close();
-        Observer.Finish();
+        Observer.Expect('open log', 'O;C0;');
+        Observer.Expect('drive log', 'T;E;R101;R102;R101;R101;C101;');
+        Observer.Expect('shown', '101');
+        Observer.Expect('next', 'Yes|102');
+        Observer.Expect('next log', 'R102;R102;C102;');
+        Observer.Expect('rows', '101 102 ');
+        Observer.Expect('walk log', 'R101;R101;C101;R102;R102;C102;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2775,12 +2772,7 @@ codeunit 94489 "PGWR Empty BOTH Tests"
         Log.Setup(0, 2, 2);
         Log.AddKey(101);
         Log.AddKey(102);
-        ClearLastError();
-        if not TryOpen(Ws, 1) then begin
-            Observer.ObserveError('open');
-            Observer.Finish();
-            exit;
-        end;
+        Ws.OpenEdit();
         Observer.Observe('open log', Log.Take());
         if not TrySetZone(Ws) then
             Observer.ObserveError('drive');
@@ -2791,7 +2783,14 @@ codeunit 94489 "PGWR Empty BOTH Tests"
         Observer.Observe('rows', Walk(Ws));
         Observer.Observe('walk log', Log.Take());
         Ws.Close();
-        Observer.Finish();
+        Observer.Expect('open log', 'O;C0;');
+        Observer.Expect('drive log', 'T;E;R102;R101;R102;R102;C102;');
+        Observer.Expect('shown', '102');
+        Observer.Expect('next', 'No|102');
+        Observer.Expect('next log', '');
+        Observer.Expect('rows', '101 102 ');
+        Observer.Expect('walk log', 'R101;R101;C101;R102;R102;C102;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2801,12 +2800,7 @@ codeunit 94489 "PGWR Empty BOTH Tests"
         Observer: Codeunit "Probe Observer";
     begin
         Log.Setup(0, 1, 1);
-        ClearLastError();
-        if not TryOpen(Ws, 1) then begin
-            Observer.ObserveError('open');
-            Observer.Finish();
-            exit;
-        end;
+        Ws.OpenEdit();
         Observer.Observe('open log', Log.Take());
         if not TrySetZone(Ws) then
             Observer.ObserveError('drive');
@@ -2817,7 +2811,14 @@ codeunit 94489 "PGWR Empty BOTH Tests"
         Observer.Observe('rows', Walk(Ws));
         Observer.Observe('walk log', Log.Take());
         Ws.Close();
-        Observer.Finish();
+        Observer.Expect('open log', 'O;C0;');
+        Observer.Expect('drive log', 'T;E;C0;');
+        Observer.Expect('shown', '');
+        Observer.Expect('next', 'No|');
+        Observer.Expect('next log', '');
+        Observer.Expect('rows', '');
+        Observer.Expect('walk log', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2829,12 +2830,7 @@ codeunit 94489 "PGWR Empty BOTH Tests"
         Log.Setup(0, 0, 0);
         Log.AddKey(101);
         Log.AddKey(102);
-        ClearLastError();
-        if not TryOpen(Ws, 0) then begin
-            Observer.ObserveError('open');
-            Observer.Finish();
-            exit;
-        end;
+        Ws.OpenView();
         Observer.Observe('open log', Log.Take());
         if not TrySetZone(Ws) then
             Observer.ObserveError('drive');
@@ -2845,7 +2841,14 @@ codeunit 94489 "PGWR Empty BOTH Tests"
         Observer.Observe('rows', Walk(Ws));
         Observer.Observe('walk log', Log.Take());
         Ws.Close();
-        Observer.Finish();
+        Observer.Expect('open log', 'O;C0;');
+        Observer.Expect('drive log', 'T;E;R102;R101;R102;R102;C102;');
+        Observer.Expect('shown', '102');
+        Observer.Expect('next', 'No|102');
+        Observer.Expect('next log', '');
+        Observer.Expect('rows', '101 102 ');
+        Observer.Expect('walk log', 'R101;R101;C101;R102;R102;C102;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2857,12 +2860,7 @@ codeunit 94489 "PGWR Empty BOTH Tests"
         Log.Setup(0, 1, 0);
         Log.AddKey(101);
         Log.AddKey(102);
-        ClearLastError();
-        if not TryOpen(Ws, 0) then begin
-            Observer.ObserveError('open');
-            Observer.Finish();
-            exit;
-        end;
+        Ws.OpenView();
         Observer.Observe('open log', Log.Take());
         if not TrySetZone(Ws) then
             Observer.ObserveError('drive');
@@ -2873,7 +2871,14 @@ codeunit 94489 "PGWR Empty BOTH Tests"
         Observer.Observe('rows', Walk(Ws));
         Observer.Observe('walk log', Log.Take());
         Ws.Close();
-        Observer.Finish();
+        Observer.Expect('open log', 'O;C0;');
+        Observer.Expect('drive log', 'T;E;R101;R102;R101;R101;C101;');
+        Observer.Expect('shown', '101');
+        Observer.Expect('next', 'Yes|102');
+        Observer.Expect('next log', 'R102;R102;C102;');
+        Observer.Expect('rows', '101 102 ');
+        Observer.Expect('walk log', 'R101;R101;C101;R102;R102;C102;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2885,12 +2890,7 @@ codeunit 94489 "PGWR Empty BOTH Tests"
         Log.Setup(0, 2, 0);
         Log.AddKey(101);
         Log.AddKey(102);
-        ClearLastError();
-        if not TryOpen(Ws, 0) then begin
-            Observer.ObserveError('open');
-            Observer.Finish();
-            exit;
-        end;
+        Ws.OpenView();
         Observer.Observe('open log', Log.Take());
         if not TrySetZone(Ws) then
             Observer.ObserveError('drive');
@@ -2901,7 +2901,14 @@ codeunit 94489 "PGWR Empty BOTH Tests"
         Observer.Observe('rows', Walk(Ws));
         Observer.Observe('walk log', Log.Take());
         Ws.Close();
-        Observer.Finish();
+        Observer.Expect('open log', 'O;C0;');
+        Observer.Expect('drive log', 'T;E;R102;R101;R102;R102;C102;');
+        Observer.Expect('shown', '102');
+        Observer.Expect('next', 'No|102');
+        Observer.Expect('next log', '');
+        Observer.Expect('rows', '101 102 ');
+        Observer.Expect('walk log', 'R101;R101;C101;R102;R102;C102;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2913,12 +2920,7 @@ codeunit 94489 "PGWR Empty BOTH Tests"
         Log.Setup(0, 0, 1);
         Log.AddKey(101);
         Log.AddKey(102);
-        ClearLastError();
-        if not TryOpen(Ws, 0) then begin
-            Observer.ObserveError('open');
-            Observer.Finish();
-            exit;
-        end;
+        Ws.OpenView();
         Observer.Observe('open log', Log.Take());
         if not TrySetZone(Ws) then
             Observer.ObserveError('drive');
@@ -2929,7 +2931,14 @@ codeunit 94489 "PGWR Empty BOTH Tests"
         Observer.Observe('rows', Walk(Ws));
         Observer.Observe('walk log', Log.Take());
         Ws.Close();
-        Observer.Finish();
+        Observer.Expect('open log', 'O;C0;');
+        Observer.Expect('drive log', 'T;E;R102;R101;R102;R102;C102;');
+        Observer.Expect('shown', '102');
+        Observer.Expect('next', 'No|102');
+        Observer.Expect('next log', '');
+        Observer.Expect('rows', '101 102 ');
+        Observer.Expect('walk log', 'R101;R101;C101;R102;R102;C102;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2941,12 +2950,7 @@ codeunit 94489 "PGWR Empty BOTH Tests"
         Log.Setup(0, 2, 1);
         Log.AddKey(101);
         Log.AddKey(102);
-        ClearLastError();
-        if not TryOpen(Ws, 0) then begin
-            Observer.ObserveError('open');
-            Observer.Finish();
-            exit;
-        end;
+        Ws.OpenView();
         Observer.Observe('open log', Log.Take());
         if not TrySetZone(Ws) then
             Observer.ObserveError('drive');
@@ -2957,7 +2961,14 @@ codeunit 94489 "PGWR Empty BOTH Tests"
         Observer.Observe('rows', Walk(Ws));
         Observer.Observe('walk log', Log.Take());
         Ws.Close();
-        Observer.Finish();
+        Observer.Expect('open log', 'O;C0;');
+        Observer.Expect('drive log', 'T;E;R102;R101;R102;R102;C102;');
+        Observer.Expect('shown', '102');
+        Observer.Expect('next', 'No|102');
+        Observer.Expect('next log', '');
+        Observer.Expect('rows', '101 102 ');
+        Observer.Expect('walk log', 'R101;R101;C101;R102;R102;C102;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2969,12 +2980,7 @@ codeunit 94489 "PGWR Empty BOTH Tests"
         Log.Setup(0, 0, 2);
         Log.AddKey(101);
         Log.AddKey(102);
-        ClearLastError();
-        if not TryOpen(Ws, 0) then begin
-            Observer.ObserveError('open');
-            Observer.Finish();
-            exit;
-        end;
+        Ws.OpenView();
         Observer.Observe('open log', Log.Take());
         if not TrySetZone(Ws) then
             Observer.ObserveError('drive');
@@ -2985,7 +2991,14 @@ codeunit 94489 "PGWR Empty BOTH Tests"
         Observer.Observe('rows', Walk(Ws));
         Observer.Observe('walk log', Log.Take());
         Ws.Close();
-        Observer.Finish();
+        Observer.Expect('open log', 'O;C0;');
+        Observer.Expect('drive log', 'T;E;R102;R101;R102;R102;C102;');
+        Observer.Expect('shown', '102');
+        Observer.Expect('next', 'No|102');
+        Observer.Expect('next log', '');
+        Observer.Expect('rows', '101 102 ');
+        Observer.Expect('walk log', 'R101;R101;C101;R102;R102;C102;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2997,12 +3010,7 @@ codeunit 94489 "PGWR Empty BOTH Tests"
         Log.Setup(0, 1, 2);
         Log.AddKey(101);
         Log.AddKey(102);
-        ClearLastError();
-        if not TryOpen(Ws, 0) then begin
-            Observer.ObserveError('open');
-            Observer.Finish();
-            exit;
-        end;
+        Ws.OpenView();
         Observer.Observe('open log', Log.Take());
         if not TrySetZone(Ws) then
             Observer.ObserveError('drive');
@@ -3013,7 +3021,14 @@ codeunit 94489 "PGWR Empty BOTH Tests"
         Observer.Observe('rows', Walk(Ws));
         Observer.Observe('walk log', Log.Take());
         Ws.Close();
-        Observer.Finish();
+        Observer.Expect('open log', 'O;C0;');
+        Observer.Expect('drive log', 'T;E;R101;R102;R101;R101;C101;');
+        Observer.Expect('shown', '101');
+        Observer.Expect('next', 'Yes|102');
+        Observer.Expect('next log', 'R102;R102;C102;');
+        Observer.Expect('rows', '101 102 ');
+        Observer.Expect('walk log', 'R101;R101;C101;R102;R102;C102;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3025,12 +3040,7 @@ codeunit 94489 "PGWR Empty BOTH Tests"
         Log.Setup(0, 2, 2);
         Log.AddKey(101);
         Log.AddKey(102);
-        ClearLastError();
-        if not TryOpen(Ws, 0) then begin
-            Observer.ObserveError('open');
-            Observer.Finish();
-            exit;
-        end;
+        Ws.OpenView();
         Observer.Observe('open log', Log.Take());
         if not TrySetZone(Ws) then
             Observer.ObserveError('drive');
@@ -3041,7 +3051,14 @@ codeunit 94489 "PGWR Empty BOTH Tests"
         Observer.Observe('rows', Walk(Ws));
         Observer.Observe('walk log', Log.Take());
         Ws.Close();
-        Observer.Finish();
+        Observer.Expect('open log', 'O;C0;');
+        Observer.Expect('drive log', 'T;E;R102;R101;R102;R102;C102;');
+        Observer.Expect('shown', '102');
+        Observer.Expect('next', 'No|102');
+        Observer.Expect('next log', '');
+        Observer.Expect('rows', '101 102 ');
+        Observer.Expect('walk log', 'R101;R101;C101;R102;R102;C102;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3051,12 +3068,7 @@ codeunit 94489 "PGWR Empty BOTH Tests"
         Observer: Codeunit "Probe Observer";
     begin
         Log.Setup(0, 1, 1);
-        ClearLastError();
-        if not TryOpen(Ws, 0) then begin
-            Observer.ObserveError('open');
-            Observer.Finish();
-            exit;
-        end;
+        Ws.OpenView();
         Observer.Observe('open log', Log.Take());
         if not TrySetZone(Ws) then
             Observer.ObserveError('drive');
@@ -3067,7 +3079,14 @@ codeunit 94489 "PGWR Empty BOTH Tests"
         Observer.Observe('rows', Walk(Ws));
         Observer.Observe('walk log', Log.Take());
         Ws.Close();
-        Observer.Finish();
+        Observer.Expect('open log', 'O;C0;');
+        Observer.Expect('drive log', 'T;E;C0;');
+        Observer.Expect('shown', '');
+        Observer.Expect('next', 'No|');
+        Observer.Expect('next log', '');
+        Observer.Expect('rows', '');
+        Observer.Expect('walk log', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3078,12 +3097,7 @@ codeunit 94489 "PGWR Empty BOTH Tests"
     begin
         Log.Setup(0, 1, 0);
         AddKeys(101, 45);
-        ClearLastError();
-        if not TryOpen(Ws, 1) then begin
-            Observer.ObserveError('open');
-            Observer.Finish();
-            exit;
-        end;
+        Ws.OpenEdit();
         Observer.Observe('open log', Log.Take());
         if not TrySetZone(Ws) then
             Observer.ObserveError('drive');
@@ -3094,7 +3108,14 @@ codeunit 94489 "PGWR Empty BOTH Tests"
         Observer.Observe('rows', Walk(Ws));
         Observer.Observe('walk log', Log.Take());
         Ws.Close();
-        Observer.Finish();
+        Observer.Expect('open log', 'O;C0;');
+        Observer.Expect('drive log', 'T;E;R101;R102;R103;R104;R105;R106;R107;R108;R109;R110;R111;R112;R113;R114;R115;R116;R117;R118;R119;R120;R101;R101;C101;');
+        Observer.Expect('shown', '101');
+        Observer.Expect('next', 'Yes|102');
+        Observer.Expect('next log', 'R102;R102;C102;');
+        Observer.Expect('rows', '101 102 103 104 105 106 107 108 109 110 111 112 113 114 115 116 117 118 119 120 121 122 123 124 125 126 127 128 129 130 131 132 133 134 135 136 137 138 139 140 141 142 143 144 145 ');
+        Observer.Expect('walk log', 'R101;R101;C101;R102;R102;C102;R103;R103;C103;R104;R104;C104;R105;R105;C105;R106;R106;C106;R107;R107;C107');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3105,12 +3126,7 @@ codeunit 94489 "PGWR Empty BOTH Tests"
     begin
         Log.Setup(0, 2, 0);
         AddKeys(101, 45);
-        ClearLastError();
-        if not TryOpen(Ws, 1) then begin
-            Observer.ObserveError('open');
-            Observer.Finish();
-            exit;
-        end;
+        Ws.OpenEdit();
         Observer.Observe('open log', Log.Take());
         if not TrySetZone(Ws) then
             Observer.ObserveError('drive');
@@ -3121,7 +3137,14 @@ codeunit 94489 "PGWR Empty BOTH Tests"
         Observer.Observe('rows', Walk(Ws));
         Observer.Observe('walk log', Log.Take());
         Ws.Close();
-        Observer.Finish();
+        Observer.Expect('open log', 'O;C0;');
+        Observer.Expect('drive log', 'T;E;R145;R144;R143;R142;R141;R140;R139;R138;R137;R136;R135;R134;R133;R132;R131;R130;R129;R128;R127;R126;R125;R145;R145;C145;');
+        Observer.Expect('shown', '145');
+        Observer.Expect('next', 'No|145');
+        Observer.Expect('next log', '');
+        Observer.Expect('rows', '101 102 103 104 105 106 107 108 109 110 111 112 113 114 115 116 117 118 119 120 121 122 123 124 125 126 127 128 129 130 131 132 133 134 135 136 137 138 139 140 141 142 143 144 145 ');
+        Observer.Expect('walk log', 'R125;R124;R123;R122;R121;R120;R119;R118;R117;R116;R115;R114;R113;R112;R111;R110;R109;R108;R107;R106;R105;R104;R103;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3132,12 +3155,7 @@ codeunit 94489 "PGWR Empty BOTH Tests"
     begin
         Log.Setup(0, 1, 0);
         Log.AddKey(101);
-        ClearLastError();
-        if not TryOpen(Ws, 1) then begin
-            Observer.ObserveError('open');
-            Observer.Finish();
-            exit;
-        end;
+        Ws.OpenEdit();
         Observer.Observe('open log', Log.Take());
         if not TrySetZone(Ws) then
             Observer.ObserveError('drive');
@@ -3148,7 +3166,14 @@ codeunit 94489 "PGWR Empty BOTH Tests"
         Observer.Observe('rows', Walk(Ws));
         Observer.Observe('walk log', Log.Take());
         Ws.Close();
-        Observer.Finish();
+        Observer.Expect('open log', 'O;C0;');
+        Observer.Expect('drive log', 'T;E;R101;R101;C101;');
+        Observer.Expect('shown', '101');
+        Observer.Expect('next', 'No|101');
+        Observer.Expect('next log', '');
+        Observer.Expect('rows', '101 ');
+        Observer.Expect('walk log', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3159,12 +3184,7 @@ codeunit 94489 "PGWR Empty BOTH Tests"
     begin
         Log.Setup(0, 1, 2);
         AddKeys(101, 45);
-        ClearLastError();
-        if not TryOpen(Ws, 1) then begin
-            Observer.ObserveError('open');
-            Observer.Finish();
-            exit;
-        end;
+        Ws.OpenEdit();
         Observer.Observe('open log', Log.Take());
         if not TrySetZone(Ws) then
             Observer.ObserveError('drive');
@@ -3175,7 +3195,14 @@ codeunit 94489 "PGWR Empty BOTH Tests"
         Observer.Observe('rows', Walk(Ws));
         Observer.Observe('walk log', Log.Take());
         Ws.Close();
-        Observer.Finish();
+        Observer.Expect('open log', 'O;C0;');
+        Observer.Expect('drive log', 'T;E;R101;R102;R103;R104;R105;R106;R107;R108;R109;R110;R111;R112;R113;R114;R115;R116;R117;R118;R119;R120;R101;R101;C101;');
+        Observer.Expect('shown', '101');
+        Observer.Expect('next', 'Yes|102');
+        Observer.Expect('next log', 'R102;R102;C102;');
+        Observer.Expect('rows', '101 102 103 104 105 106 107 108 109 110 111 112 113 114 115 116 117 118 119 120 121 122 123 124 125 126 127 128 129 130 131 132 133 134 135 136 137 138 139 140 141 142 143 144 145 ');
+        Observer.Expect('walk log', 'R101;R101;C101;R102;R102;C102;R103;R103;C103;R104;R104;C104;R105;R105;C105;R106;R106;C106;R107;R107;C107');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3186,12 +3213,7 @@ codeunit 94489 "PGWR Empty BOTH Tests"
     begin
         Log.Setup(0, 2, 2);
         AddKeys(101, 45);
-        ClearLastError();
-        if not TryOpen(Ws, 1) then begin
-            Observer.ObserveError('open');
-            Observer.Finish();
-            exit;
-        end;
+        Ws.OpenEdit();
         Observer.Observe('open log', Log.Take());
         if not TrySetZone(Ws) then
             Observer.ObserveError('drive');
@@ -3202,7 +3224,14 @@ codeunit 94489 "PGWR Empty BOTH Tests"
         Observer.Observe('rows', Walk(Ws));
         Observer.Observe('walk log', Log.Take());
         Ws.Close();
-        Observer.Finish();
+        Observer.Expect('open log', 'O;C0;');
+        Observer.Expect('drive log', 'T;E;R145;R144;R143;R142;R141;R140;R139;R138;R137;R136;R135;R134;R133;R132;R131;R130;R129;R128;R127;R126;R125;R145;R145;C145;');
+        Observer.Expect('shown', '145');
+        Observer.Expect('next', 'No|145');
+        Observer.Expect('next log', '');
+        Observer.Expect('rows', '101 102 103 104 105 106 107 108 109 110 111 112 113 114 115 116 117 118 119 120 121 122 123 124 125 126 127 128 129 130 131 132 133 134 135 136 137 138 139 140 141 142 143 144 145 ');
+        Observer.Expect('walk log', 'R125;R124;R123;R122;R121;R120;R119;R118;R117;R116;R115;R114;R113;R112;R111;R110;R109;R108;R107;R106;R105;R104;R103;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3213,12 +3242,7 @@ codeunit 94489 "PGWR Empty BOTH Tests"
     begin
         Log.Setup(0, 1, 2);
         Log.AddKey(101);
-        ClearLastError();
-        if not TryOpen(Ws, 1) then begin
-            Observer.ObserveError('open');
-            Observer.Finish();
-            exit;
-        end;
+        Ws.OpenEdit();
         Observer.Observe('open log', Log.Take());
         if not TrySetZone(Ws) then
             Observer.ObserveError('drive');
@@ -3229,7 +3253,14 @@ codeunit 94489 "PGWR Empty BOTH Tests"
         Observer.Observe('rows', Walk(Ws));
         Observer.Observe('walk log', Log.Take());
         Ws.Close();
-        Observer.Finish();
+        Observer.Expect('open log', 'O;C0;');
+        Observer.Expect('drive log', 'T;E;R101;R101;C101;');
+        Observer.Expect('shown', '101');
+        Observer.Expect('next', 'No|101');
+        Observer.Expect('next log', '');
+        Observer.Expect('rows', '101 ');
+        Observer.Expect('walk log', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3240,12 +3271,7 @@ codeunit 94489 "PGWR Empty BOTH Tests"
     begin
         Log.Setup(0, 1, 1);
         Log.AddKey(101);
-        ClearLastError();
-        if not TryOpen(Ws, 0) then begin
-            Observer.ObserveError('open');
-            Observer.Finish();
-            exit;
-        end;
+        Ws.OpenView();
         Observer.Observe('open log', Log.Take());
         if not TryFill(Ws) then
             Observer.ObserveError('drive');
@@ -3256,7 +3282,14 @@ codeunit 94489 "PGWR Empty BOTH Tests"
         Observer.Observe('rows', Walk(Ws));
         Observer.Observe('walk log', Log.Take());
         Ws.Close();
-        Observer.Finish();
+        Observer.Expect('open log', 'O;C0;');
+        Observer.Expect('drive log', 'T;E;R101;R101;R101;C101;');
+        Observer.Expect('shown', '101');
+        Observer.Expect('next', 'No|101');
+        Observer.Expect('next log', '');
+        Observer.Expect('rows', '101 ');
+        Observer.Expect('walk log', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3268,12 +3301,7 @@ codeunit 94489 "PGWR Empty BOTH Tests"
         Log.Setup(0, 1, 1);
         Log.AddKey(101);
         Log.AddKey(102);
-        ClearLastError();
-        if not TryOpen(Ws, 0) then begin
-            Observer.ObserveError('open');
-            Observer.Finish();
-            exit;
-        end;
+        Ws.OpenView();
         Observer.Observe('open log', Log.Take());
         if not TryFill(Ws) then
             Observer.ObserveError('drive');
@@ -3284,7 +3312,14 @@ codeunit 94489 "PGWR Empty BOTH Tests"
         Observer.Observe('rows', Walk(Ws));
         Observer.Observe('walk log', Log.Take());
         Ws.Close();
-        Observer.Finish();
+        Observer.Expect('open log', 'O;C0;');
+        Observer.Expect('drive log', 'T;E;R101;R101;R102;R101;R101;C101;');
+        Observer.Expect('shown', '101');
+        Observer.Expect('next', 'Yes|102');
+        Observer.Expect('next log', 'R102;R102;C102;');
+        Observer.Expect('rows', '101 102 ');
+        Observer.Expect('walk log', 'R101;R101;C101;R102;R102;C102;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3295,12 +3330,7 @@ codeunit 94489 "PGWR Empty BOTH Tests"
     begin
         Log.Setup(0, 1, 1);
         AddKeys(101, 45);
-        ClearLastError();
-        if not TryOpen(Ws, 0) then begin
-            Observer.ObserveError('open');
-            Observer.Finish();
-            exit;
-        end;
+        Ws.OpenView();
         Observer.Observe('open log', Log.Take());
         if not TryFill(Ws) then
             Observer.ObserveError('drive');
@@ -3311,7 +3341,14 @@ codeunit 94489 "PGWR Empty BOTH Tests"
         Observer.Observe('rows', Walk(Ws));
         Observer.Observe('walk log', Log.Take());
         Ws.Close();
-        Observer.Finish();
+        Observer.Expect('open log', 'O;C0;');
+        Observer.Expect('drive log', 'T;E;R101;R101;R102;R103;R104;R105;R106;R107;R108;R109;R110;R111;R112;R113;R114;R115;R116;R117;R118;R119;R120;R101;R101;C101;');
+        Observer.Expect('shown', '101');
+        Observer.Expect('next', 'Yes|102');
+        Observer.Expect('next log', 'R102;R102;C102;');
+        Observer.Expect('rows', '101 102 103 104 105 106 107 108 109 110 111 112 113 114 115 116 117 118 119 120 121 122 123 124 125 126 127 128 129 130 131 132 133 134 135 136 137 138 139 140 141 142 143 144 145 ');
+        Observer.Expect('walk log', 'R101;R101;C101;R102;R102;C102;R103;R103;C103;R104;R104;C104;R105;R105;C105;R106;R106;C106;R107;R107');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3322,12 +3359,7 @@ codeunit 94489 "PGWR Empty BOTH Tests"
     begin
         Log.Setup(0, 1, 1);
         Log.AddKey(101);
-        ClearLastError();
-        if not TryOpen(Ws, 1) then begin
-            Observer.ObserveError('open');
-            Observer.Finish();
-            exit;
-        end;
+        Ws.OpenEdit();
         Observer.Observe('open log', Log.Take());
         if not TryFill(Ws) then
             Observer.ObserveError('drive');
@@ -3338,7 +3370,14 @@ codeunit 94489 "PGWR Empty BOTH Tests"
         Observer.Observe('rows', Walk(Ws));
         Observer.Observe('walk log', Log.Take());
         Ws.Close();
-        Observer.Finish();
+        Observer.Expect('open log', 'O;C0;');
+        Observer.Expect('drive log', 'T;E;R101;R101;R101;C101;');
+        Observer.Expect('shown', '101');
+        Observer.Expect('next', 'No|101');
+        Observer.Expect('next log', '');
+        Observer.Expect('rows', '101 ');
+        Observer.Expect('walk log', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3350,12 +3389,7 @@ codeunit 94489 "PGWR Empty BOTH Tests"
         Log.Setup(0, 1, 1);
         Log.AddKey(101);
         Log.AddKey(102);
-        ClearLastError();
-        if not TryOpen(Ws, 1) then begin
-            Observer.ObserveError('open');
-            Observer.Finish();
-            exit;
-        end;
+        Ws.OpenEdit();
         Observer.Observe('open log', Log.Take());
         if not TryFill(Ws) then
             Observer.ObserveError('drive');
@@ -3366,7 +3400,14 @@ codeunit 94489 "PGWR Empty BOTH Tests"
         Observer.Observe('rows', Walk(Ws));
         Observer.Observe('walk log', Log.Take());
         Ws.Close();
-        Observer.Finish();
+        Observer.Expect('open log', 'O;C0;');
+        Observer.Expect('drive log', 'T;E;R101;R101;R102;R101;R101;C101;');
+        Observer.Expect('shown', '101');
+        Observer.Expect('next', 'Yes|102');
+        Observer.Expect('next log', 'R102;R102;C102;');
+        Observer.Expect('rows', '101 102 ');
+        Observer.Expect('walk log', 'R101;R101;C101;R102;R102;C102;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3377,12 +3418,7 @@ codeunit 94489 "PGWR Empty BOTH Tests"
     begin
         Log.Setup(0, 1, 1);
         AddKeys(101, 45);
-        ClearLastError();
-        if not TryOpen(Ws, 1) then begin
-            Observer.ObserveError('open');
-            Observer.Finish();
-            exit;
-        end;
+        Ws.OpenEdit();
         Observer.Observe('open log', Log.Take());
         if not TryFill(Ws) then
             Observer.ObserveError('drive');
@@ -3393,7 +3429,14 @@ codeunit 94489 "PGWR Empty BOTH Tests"
         Observer.Observe('rows', Walk(Ws));
         Observer.Observe('walk log', Log.Take());
         Ws.Close();
-        Observer.Finish();
+        Observer.Expect('open log', 'O;C0;');
+        Observer.Expect('drive log', 'T;E;R101;R101;R102;R103;R104;R105;R106;R107;R108;R109;R110;R111;R112;R113;R114;R115;R116;R117;R118;R119;R120;R101;R101;C101;');
+        Observer.Expect('shown', '101');
+        Observer.Expect('next', 'Yes|102');
+        Observer.Expect('next log', 'R102;R102;C102;');
+        Observer.Expect('rows', '101 102 103 104 105 106 107 108 109 110 111 112 113 114 115 116 117 118 119 120 121 122 123 124 125 126 127 128 129 130 131 132 133 134 135 136 137 138 139 140 141 142 143 144 145 ');
+        Observer.Expect('walk log', 'R101;R101;C101;R102;R102;C102;R103;R103;C103;R104;R104;C104;R105;R105;C105;R106;R106;C106;R107;R107');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3405,22 +3448,11 @@ codeunit 94489 "PGWR Empty BOTH Tests"
         Log.Setup(0, 1, 1);
         Log.AddKey(101);
         ClearLastError();
-        if not TryOpen(Ws, 2) then begin
-            Observer.ObserveError('open');
-            Observer.Finish();
-            exit;
-        end;
-        Observer.Observe('open log', Log.Take());
-        if not TryFill(Ws) then
-            Observer.ObserveError('drive');
-        Observer.Observe('drive log', Log.Take());
-        Observer.Observe('shown', Shown(Ws));
-        Observer.Observe('next', Step(Ws, 0));
-        Observer.Observe('next log', Log.Take());
-        Observer.Observe('rows', Walk(Ws));
-        Observer.Observe('walk log', Log.Take());
-        Ws.Close();
-        Observer.Finish();
+        if TryOpen(Ws, 2) then;
+        Observer.ObserveError('open');
+        Observer.Expect('open|text', 'The view mode ''Create'' is not supported by the page ID ''94483''.');
+        Observer.Expect('open|code', 'NotSupportedPageViewMode');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3433,22 +3465,11 @@ codeunit 94489 "PGWR Empty BOTH Tests"
         Log.AddKey(101);
         Log.AddKey(102);
         ClearLastError();
-        if not TryOpen(Ws, 2) then begin
-            Observer.ObserveError('open');
-            Observer.Finish();
-            exit;
-        end;
-        Observer.Observe('open log', Log.Take());
-        if not TryFill(Ws) then
-            Observer.ObserveError('drive');
-        Observer.Observe('drive log', Log.Take());
-        Observer.Observe('shown', Shown(Ws));
-        Observer.Observe('next', Step(Ws, 0));
-        Observer.Observe('next log', Log.Take());
-        Observer.Observe('rows', Walk(Ws));
-        Observer.Observe('walk log', Log.Take());
-        Ws.Close();
-        Observer.Finish();
+        if TryOpen(Ws, 2) then;
+        Observer.ObserveError('open');
+        Observer.Expect('open|text', 'The view mode ''Create'' is not supported by the page ID ''94483''.');
+        Observer.Expect('open|code', 'NotSupportedPageViewMode');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3460,22 +3481,11 @@ codeunit 94489 "PGWR Empty BOTH Tests"
         Log.Setup(0, 1, 1);
         AddKeys(101, 45);
         ClearLastError();
-        if not TryOpen(Ws, 2) then begin
-            Observer.ObserveError('open');
-            Observer.Finish();
-            exit;
-        end;
-        Observer.Observe('open log', Log.Take());
-        if not TryFill(Ws) then
-            Observer.ObserveError('drive');
-        Observer.Observe('drive log', Log.Take());
-        Observer.Observe('shown', Shown(Ws));
-        Observer.Observe('next', Step(Ws, 0));
-        Observer.Observe('next log', Log.Take());
-        Observer.Observe('rows', Walk(Ws));
-        Observer.Observe('walk log', Log.Take());
-        Ws.Close();
-        Observer.Finish();
+        if TryOpen(Ws, 2) then;
+        Observer.ObserveError('open');
+        Observer.Expect('open|text', 'The view mode ''Create'' is not supported by the page ID ''94483''.');
+        Observer.Expect('open|code', 'NotSupportedPageViewMode');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3487,12 +3497,7 @@ codeunit 94489 "PGWR Empty BOTH Tests"
         Log.Setup(0, 0, 0);
         Log.AddKey(101);
         Log.AddKey(102);
-        ClearLastError();
-        if not TryOpen(Ws, 1) then begin
-            Observer.ObserveError('open');
-            Observer.Finish();
-            exit;
-        end;
+        Ws.OpenEdit();
         Observer.Observe('open log', Log.Take());
         if not TryFill(Ws) then
             Observer.ObserveError('drive');
@@ -3503,7 +3508,14 @@ codeunit 94489 "PGWR Empty BOTH Tests"
         Observer.Observe('rows', Walk(Ws));
         Observer.Observe('walk log', Log.Take());
         Ws.Close();
-        Observer.Finish();
+        Observer.Expect('open log', 'O;C0;');
+        Observer.Expect('drive log', 'T;E;R102;R102;R101;R102;R102;C102;');
+        Observer.Expect('shown', '102');
+        Observer.Expect('next', 'No|102');
+        Observer.Expect('next log', '');
+        Observer.Expect('rows', '101 102 ');
+        Observer.Expect('walk log', 'R101;R101;C101;R102;R102;C102;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3515,12 +3527,7 @@ codeunit 94489 "PGWR Empty BOTH Tests"
         Log.Setup(0, 1, 0);
         Log.AddKey(101);
         Log.AddKey(102);
-        ClearLastError();
-        if not TryOpen(Ws, 1) then begin
-            Observer.ObserveError('open');
-            Observer.Finish();
-            exit;
-        end;
+        Ws.OpenEdit();
         Observer.Observe('open log', Log.Take());
         if not TryFill(Ws) then
             Observer.ObserveError('drive');
@@ -3531,7 +3538,14 @@ codeunit 94489 "PGWR Empty BOTH Tests"
         Observer.Observe('rows', Walk(Ws));
         Observer.Observe('walk log', Log.Take());
         Ws.Close();
-        Observer.Finish();
+        Observer.Expect('open log', 'O;C0;');
+        Observer.Expect('drive log', 'T;E;R101;R101;R102;R101;R101;C101;');
+        Observer.Expect('shown', '101');
+        Observer.Expect('next', 'Yes|102');
+        Observer.Expect('next log', 'R102;R102;C102;');
+        Observer.Expect('rows', '101 102 ');
+        Observer.Expect('walk log', 'R101;R101;C101;R102;R102;C102;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3543,12 +3557,7 @@ codeunit 94489 "PGWR Empty BOTH Tests"
         Log.Setup(0, 2, 0);
         Log.AddKey(101);
         Log.AddKey(102);
-        ClearLastError();
-        if not TryOpen(Ws, 1) then begin
-            Observer.ObserveError('open');
-            Observer.Finish();
-            exit;
-        end;
+        Ws.OpenEdit();
         Observer.Observe('open log', Log.Take());
         if not TryFill(Ws) then
             Observer.ObserveError('drive');
@@ -3559,7 +3568,14 @@ codeunit 94489 "PGWR Empty BOTH Tests"
         Observer.Observe('rows', Walk(Ws));
         Observer.Observe('walk log', Log.Take());
         Ws.Close();
-        Observer.Finish();
+        Observer.Expect('open log', 'O;C0;');
+        Observer.Expect('drive log', 'T;E;R102;R102;R101;R102;R102;C102;');
+        Observer.Expect('shown', '102');
+        Observer.Expect('next', 'No|102');
+        Observer.Expect('next log', '');
+        Observer.Expect('rows', '101 102 ');
+        Observer.Expect('walk log', 'R101;R101;C101;R102;R102;C102;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3571,12 +3587,7 @@ codeunit 94489 "PGWR Empty BOTH Tests"
         Log.Setup(0, 0, 1);
         Log.AddKey(101);
         Log.AddKey(102);
-        ClearLastError();
-        if not TryOpen(Ws, 1) then begin
-            Observer.ObserveError('open');
-            Observer.Finish();
-            exit;
-        end;
+        Ws.OpenEdit();
         Observer.Observe('open log', Log.Take());
         if not TryFill(Ws) then
             Observer.ObserveError('drive');
@@ -3587,7 +3598,14 @@ codeunit 94489 "PGWR Empty BOTH Tests"
         Observer.Observe('rows', Walk(Ws));
         Observer.Observe('walk log', Log.Take());
         Ws.Close();
-        Observer.Finish();
+        Observer.Expect('open log', 'O;C0;');
+        Observer.Expect('drive log', 'T;E;R102;R102;R101;R102;R102;C102;');
+        Observer.Expect('shown', '102');
+        Observer.Expect('next', 'No|102');
+        Observer.Expect('next log', '');
+        Observer.Expect('rows', '101 102 ');
+        Observer.Expect('walk log', 'R101;R101;C101;R102;R102;C102;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3599,12 +3617,7 @@ codeunit 94489 "PGWR Empty BOTH Tests"
         Log.Setup(0, 2, 1);
         Log.AddKey(101);
         Log.AddKey(102);
-        ClearLastError();
-        if not TryOpen(Ws, 1) then begin
-            Observer.ObserveError('open');
-            Observer.Finish();
-            exit;
-        end;
+        Ws.OpenEdit();
         Observer.Observe('open log', Log.Take());
         if not TryFill(Ws) then
             Observer.ObserveError('drive');
@@ -3615,7 +3628,14 @@ codeunit 94489 "PGWR Empty BOTH Tests"
         Observer.Observe('rows', Walk(Ws));
         Observer.Observe('walk log', Log.Take());
         Ws.Close();
-        Observer.Finish();
+        Observer.Expect('open log', 'O;C0;');
+        Observer.Expect('drive log', 'T;E;R102;R102;R101;R102;R102;C102;');
+        Observer.Expect('shown', '102');
+        Observer.Expect('next', 'No|102');
+        Observer.Expect('next log', '');
+        Observer.Expect('rows', '101 102 ');
+        Observer.Expect('walk log', 'R101;R101;C101;R102;R102;C102;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3627,12 +3647,7 @@ codeunit 94489 "PGWR Empty BOTH Tests"
         Log.Setup(0, 0, 2);
         Log.AddKey(101);
         Log.AddKey(102);
-        ClearLastError();
-        if not TryOpen(Ws, 1) then begin
-            Observer.ObserveError('open');
-            Observer.Finish();
-            exit;
-        end;
+        Ws.OpenEdit();
         Observer.Observe('open log', Log.Take());
         if not TryFill(Ws) then
             Observer.ObserveError('drive');
@@ -3643,7 +3658,14 @@ codeunit 94489 "PGWR Empty BOTH Tests"
         Observer.Observe('rows', Walk(Ws));
         Observer.Observe('walk log', Log.Take());
         Ws.Close();
-        Observer.Finish();
+        Observer.Expect('open log', 'O;C0;');
+        Observer.Expect('drive log', 'T;E;R102;R102;R101;R102;R102;C102;');
+        Observer.Expect('shown', '102');
+        Observer.Expect('next', 'No|102');
+        Observer.Expect('next log', '');
+        Observer.Expect('rows', '101 102 ');
+        Observer.Expect('walk log', 'R101;R101;C101;R102;R102;C102;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3655,12 +3677,7 @@ codeunit 94489 "PGWR Empty BOTH Tests"
         Log.Setup(0, 1, 2);
         Log.AddKey(101);
         Log.AddKey(102);
-        ClearLastError();
-        if not TryOpen(Ws, 1) then begin
-            Observer.ObserveError('open');
-            Observer.Finish();
-            exit;
-        end;
+        Ws.OpenEdit();
         Observer.Observe('open log', Log.Take());
         if not TryFill(Ws) then
             Observer.ObserveError('drive');
@@ -3671,7 +3688,14 @@ codeunit 94489 "PGWR Empty BOTH Tests"
         Observer.Observe('rows', Walk(Ws));
         Observer.Observe('walk log', Log.Take());
         Ws.Close();
-        Observer.Finish();
+        Observer.Expect('open log', 'O;C0;');
+        Observer.Expect('drive log', 'T;E;R101;R101;R102;R101;R101;C101;');
+        Observer.Expect('shown', '101');
+        Observer.Expect('next', 'Yes|102');
+        Observer.Expect('next log', 'R102;R102;C102;');
+        Observer.Expect('rows', '101 102 ');
+        Observer.Expect('walk log', 'R101;R101;C101;R102;R102;C102;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3683,12 +3707,7 @@ codeunit 94489 "PGWR Empty BOTH Tests"
         Log.Setup(0, 2, 2);
         Log.AddKey(101);
         Log.AddKey(102);
-        ClearLastError();
-        if not TryOpen(Ws, 1) then begin
-            Observer.ObserveError('open');
-            Observer.Finish();
-            exit;
-        end;
+        Ws.OpenEdit();
         Observer.Observe('open log', Log.Take());
         if not TryFill(Ws) then
             Observer.ObserveError('drive');
@@ -3699,7 +3718,14 @@ codeunit 94489 "PGWR Empty BOTH Tests"
         Observer.Observe('rows', Walk(Ws));
         Observer.Observe('walk log', Log.Take());
         Ws.Close();
-        Observer.Finish();
+        Observer.Expect('open log', 'O;C0;');
+        Observer.Expect('drive log', 'T;E;R102;R102;R101;R102;R102;C102;');
+        Observer.Expect('shown', '102');
+        Observer.Expect('next', 'No|102');
+        Observer.Expect('next log', '');
+        Observer.Expect('rows', '101 102 ');
+        Observer.Expect('walk log', 'R101;R101;C101;R102;R102;C102;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3709,12 +3735,7 @@ codeunit 94489 "PGWR Empty BOTH Tests"
         Observer: Codeunit "Probe Observer";
     begin
         Log.Setup(0, 1, 1);
-        ClearLastError();
-        if not TryOpen(Ws, 1) then begin
-            Observer.ObserveError('open');
-            Observer.Finish();
-            exit;
-        end;
+        Ws.OpenEdit();
         Observer.Observe('open log', Log.Take());
         if not TryFill(Ws) then
             Observer.ObserveError('drive');
@@ -3725,7 +3746,14 @@ codeunit 94489 "PGWR Empty BOTH Tests"
         Observer.Observe('rows', Walk(Ws));
         Observer.Observe('walk log', Log.Take());
         Ws.Close();
-        Observer.Finish();
+        Observer.Expect('open log', 'O;C0;');
+        Observer.Expect('drive log', 'T;E;C0;');
+        Observer.Expect('shown', '');
+        Observer.Expect('next', 'No|');
+        Observer.Expect('next log', '');
+        Observer.Expect('rows', '');
+        Observer.Expect('walk log', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3737,12 +3765,7 @@ codeunit 94489 "PGWR Empty BOTH Tests"
         Log.Setup(0, 0, 0);
         Log.AddKey(101);
         Log.AddKey(102);
-        ClearLastError();
-        if not TryOpen(Ws, 0) then begin
-            Observer.ObserveError('open');
-            Observer.Finish();
-            exit;
-        end;
+        Ws.OpenView();
         Observer.Observe('open log', Log.Take());
         if not TryFill(Ws) then
             Observer.ObserveError('drive');
@@ -3753,7 +3776,14 @@ codeunit 94489 "PGWR Empty BOTH Tests"
         Observer.Observe('rows', Walk(Ws));
         Observer.Observe('walk log', Log.Take());
         Ws.Close();
-        Observer.Finish();
+        Observer.Expect('open log', 'O;C0;');
+        Observer.Expect('drive log', 'T;E;R102;R102;R101;R102;R102;C102;');
+        Observer.Expect('shown', '102');
+        Observer.Expect('next', 'No|102');
+        Observer.Expect('next log', '');
+        Observer.Expect('rows', '101 102 ');
+        Observer.Expect('walk log', 'R101;R101;C101;R102;R102;C102;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3765,12 +3795,7 @@ codeunit 94489 "PGWR Empty BOTH Tests"
         Log.Setup(0, 1, 0);
         Log.AddKey(101);
         Log.AddKey(102);
-        ClearLastError();
-        if not TryOpen(Ws, 0) then begin
-            Observer.ObserveError('open');
-            Observer.Finish();
-            exit;
-        end;
+        Ws.OpenView();
         Observer.Observe('open log', Log.Take());
         if not TryFill(Ws) then
             Observer.ObserveError('drive');
@@ -3781,7 +3806,14 @@ codeunit 94489 "PGWR Empty BOTH Tests"
         Observer.Observe('rows', Walk(Ws));
         Observer.Observe('walk log', Log.Take());
         Ws.Close();
-        Observer.Finish();
+        Observer.Expect('open log', 'O;C0;');
+        Observer.Expect('drive log', 'T;E;R101;R101;R102;R101;R101;C101;');
+        Observer.Expect('shown', '101');
+        Observer.Expect('next', 'Yes|102');
+        Observer.Expect('next log', 'R102;R102;C102;');
+        Observer.Expect('rows', '101 102 ');
+        Observer.Expect('walk log', 'R101;R101;C101;R102;R102;C102;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3793,12 +3825,7 @@ codeunit 94489 "PGWR Empty BOTH Tests"
         Log.Setup(0, 2, 0);
         Log.AddKey(101);
         Log.AddKey(102);
-        ClearLastError();
-        if not TryOpen(Ws, 0) then begin
-            Observer.ObserveError('open');
-            Observer.Finish();
-            exit;
-        end;
+        Ws.OpenView();
         Observer.Observe('open log', Log.Take());
         if not TryFill(Ws) then
             Observer.ObserveError('drive');
@@ -3809,7 +3836,14 @@ codeunit 94489 "PGWR Empty BOTH Tests"
         Observer.Observe('rows', Walk(Ws));
         Observer.Observe('walk log', Log.Take());
         Ws.Close();
-        Observer.Finish();
+        Observer.Expect('open log', 'O;C0;');
+        Observer.Expect('drive log', 'T;E;R102;R102;R101;R102;R102;C102;');
+        Observer.Expect('shown', '102');
+        Observer.Expect('next', 'No|102');
+        Observer.Expect('next log', '');
+        Observer.Expect('rows', '101 102 ');
+        Observer.Expect('walk log', 'R101;R101;C101;R102;R102;C102;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3821,12 +3855,7 @@ codeunit 94489 "PGWR Empty BOTH Tests"
         Log.Setup(0, 0, 1);
         Log.AddKey(101);
         Log.AddKey(102);
-        ClearLastError();
-        if not TryOpen(Ws, 0) then begin
-            Observer.ObserveError('open');
-            Observer.Finish();
-            exit;
-        end;
+        Ws.OpenView();
         Observer.Observe('open log', Log.Take());
         if not TryFill(Ws) then
             Observer.ObserveError('drive');
@@ -3837,7 +3866,14 @@ codeunit 94489 "PGWR Empty BOTH Tests"
         Observer.Observe('rows', Walk(Ws));
         Observer.Observe('walk log', Log.Take());
         Ws.Close();
-        Observer.Finish();
+        Observer.Expect('open log', 'O;C0;');
+        Observer.Expect('drive log', 'T;E;R102;R102;R101;R102;R102;C102;');
+        Observer.Expect('shown', '102');
+        Observer.Expect('next', 'No|102');
+        Observer.Expect('next log', '');
+        Observer.Expect('rows', '101 102 ');
+        Observer.Expect('walk log', 'R101;R101;C101;R102;R102;C102;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3849,12 +3885,7 @@ codeunit 94489 "PGWR Empty BOTH Tests"
         Log.Setup(0, 2, 1);
         Log.AddKey(101);
         Log.AddKey(102);
-        ClearLastError();
-        if not TryOpen(Ws, 0) then begin
-            Observer.ObserveError('open');
-            Observer.Finish();
-            exit;
-        end;
+        Ws.OpenView();
         Observer.Observe('open log', Log.Take());
         if not TryFill(Ws) then
             Observer.ObserveError('drive');
@@ -3865,7 +3896,14 @@ codeunit 94489 "PGWR Empty BOTH Tests"
         Observer.Observe('rows', Walk(Ws));
         Observer.Observe('walk log', Log.Take());
         Ws.Close();
-        Observer.Finish();
+        Observer.Expect('open log', 'O;C0;');
+        Observer.Expect('drive log', 'T;E;R102;R102;R101;R102;R102;C102;');
+        Observer.Expect('shown', '102');
+        Observer.Expect('next', 'No|102');
+        Observer.Expect('next log', '');
+        Observer.Expect('rows', '101 102 ');
+        Observer.Expect('walk log', 'R101;R101;C101;R102;R102;C102;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3877,12 +3915,7 @@ codeunit 94489 "PGWR Empty BOTH Tests"
         Log.Setup(0, 0, 2);
         Log.AddKey(101);
         Log.AddKey(102);
-        ClearLastError();
-        if not TryOpen(Ws, 0) then begin
-            Observer.ObserveError('open');
-            Observer.Finish();
-            exit;
-        end;
+        Ws.OpenView();
         Observer.Observe('open log', Log.Take());
         if not TryFill(Ws) then
             Observer.ObserveError('drive');
@@ -3893,7 +3926,14 @@ codeunit 94489 "PGWR Empty BOTH Tests"
         Observer.Observe('rows', Walk(Ws));
         Observer.Observe('walk log', Log.Take());
         Ws.Close();
-        Observer.Finish();
+        Observer.Expect('open log', 'O;C0;');
+        Observer.Expect('drive log', 'T;E;R102;R102;R101;R102;R102;C102;');
+        Observer.Expect('shown', '102');
+        Observer.Expect('next', 'No|102');
+        Observer.Expect('next log', '');
+        Observer.Expect('rows', '101 102 ');
+        Observer.Expect('walk log', 'R101;R101;C101;R102;R102;C102;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3905,12 +3945,7 @@ codeunit 94489 "PGWR Empty BOTH Tests"
         Log.Setup(0, 1, 2);
         Log.AddKey(101);
         Log.AddKey(102);
-        ClearLastError();
-        if not TryOpen(Ws, 0) then begin
-            Observer.ObserveError('open');
-            Observer.Finish();
-            exit;
-        end;
+        Ws.OpenView();
         Observer.Observe('open log', Log.Take());
         if not TryFill(Ws) then
             Observer.ObserveError('drive');
@@ -3921,7 +3956,14 @@ codeunit 94489 "PGWR Empty BOTH Tests"
         Observer.Observe('rows', Walk(Ws));
         Observer.Observe('walk log', Log.Take());
         Ws.Close();
-        Observer.Finish();
+        Observer.Expect('open log', 'O;C0;');
+        Observer.Expect('drive log', 'T;E;R101;R101;R102;R101;R101;C101;');
+        Observer.Expect('shown', '101');
+        Observer.Expect('next', 'Yes|102');
+        Observer.Expect('next log', 'R102;R102;C102;');
+        Observer.Expect('rows', '101 102 ');
+        Observer.Expect('walk log', 'R101;R101;C101;R102;R102;C102;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3933,12 +3975,7 @@ codeunit 94489 "PGWR Empty BOTH Tests"
         Log.Setup(0, 2, 2);
         Log.AddKey(101);
         Log.AddKey(102);
-        ClearLastError();
-        if not TryOpen(Ws, 0) then begin
-            Observer.ObserveError('open');
-            Observer.Finish();
-            exit;
-        end;
+        Ws.OpenView();
         Observer.Observe('open log', Log.Take());
         if not TryFill(Ws) then
             Observer.ObserveError('drive');
@@ -3949,7 +3986,14 @@ codeunit 94489 "PGWR Empty BOTH Tests"
         Observer.Observe('rows', Walk(Ws));
         Observer.Observe('walk log', Log.Take());
         Ws.Close();
-        Observer.Finish();
+        Observer.Expect('open log', 'O;C0;');
+        Observer.Expect('drive log', 'T;E;R102;R102;R101;R102;R102;C102;');
+        Observer.Expect('shown', '102');
+        Observer.Expect('next', 'No|102');
+        Observer.Expect('next log', '');
+        Observer.Expect('rows', '101 102 ');
+        Observer.Expect('walk log', 'R101;R101;C101;R102;R102;C102;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3959,12 +4003,7 @@ codeunit 94489 "PGWR Empty BOTH Tests"
         Observer: Codeunit "Probe Observer";
     begin
         Log.Setup(0, 1, 1);
-        ClearLastError();
-        if not TryOpen(Ws, 0) then begin
-            Observer.ObserveError('open');
-            Observer.Finish();
-            exit;
-        end;
+        Ws.OpenView();
         Observer.Observe('open log', Log.Take());
         if not TryFill(Ws) then
             Observer.ObserveError('drive');
@@ -3975,7 +4014,14 @@ codeunit 94489 "PGWR Empty BOTH Tests"
         Observer.Observe('rows', Walk(Ws));
         Observer.Observe('walk log', Log.Take());
         Ws.Close();
-        Observer.Finish();
+        Observer.Expect('open log', 'O;C0;');
+        Observer.Expect('drive log', 'T;E;C0;');
+        Observer.Expect('shown', '');
+        Observer.Expect('next', 'No|');
+        Observer.Expect('next log', '');
+        Observer.Expect('rows', '');
+        Observer.Expect('walk log', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3986,12 +4032,7 @@ codeunit 94489 "PGWR Empty BOTH Tests"
     begin
         Log.Setup(0, 1, 0);
         AddKeys(101, 45);
-        ClearLastError();
-        if not TryOpen(Ws, 1) then begin
-            Observer.ObserveError('open');
-            Observer.Finish();
-            exit;
-        end;
+        Ws.OpenEdit();
         Observer.Observe('open log', Log.Take());
         if not TryFill(Ws) then
             Observer.ObserveError('drive');
@@ -4002,7 +4043,14 @@ codeunit 94489 "PGWR Empty BOTH Tests"
         Observer.Observe('rows', Walk(Ws));
         Observer.Observe('walk log', Log.Take());
         Ws.Close();
-        Observer.Finish();
+        Observer.Expect('open log', 'O;C0;');
+        Observer.Expect('drive log', 'T;E;R101;R101;R102;R103;R104;R105;R106;R107;R108;R109;R110;R111;R112;R113;R114;R115;R116;R117;R118;R119;R120;R101;R101;C101;');
+        Observer.Expect('shown', '101');
+        Observer.Expect('next', 'Yes|102');
+        Observer.Expect('next log', 'R102;R102;C102;');
+        Observer.Expect('rows', '101 102 103 104 105 106 107 108 109 110 111 112 113 114 115 116 117 118 119 120 121 122 123 124 125 126 127 128 129 130 131 132 133 134 135 136 137 138 139 140 141 142 143 144 145 ');
+        Observer.Expect('walk log', 'R101;R101;C101;R102;R102;C102;R103;R103;C103;R104;R104;C104;R105;R105;C105;R106;R106;C106;R107;R107');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4013,12 +4061,7 @@ codeunit 94489 "PGWR Empty BOTH Tests"
     begin
         Log.Setup(0, 2, 0);
         AddKeys(101, 45);
-        ClearLastError();
-        if not TryOpen(Ws, 1) then begin
-            Observer.ObserveError('open');
-            Observer.Finish();
-            exit;
-        end;
+        Ws.OpenEdit();
         Observer.Observe('open log', Log.Take());
         if not TryFill(Ws) then
             Observer.ObserveError('drive');
@@ -4029,7 +4072,14 @@ codeunit 94489 "PGWR Empty BOTH Tests"
         Observer.Observe('rows', Walk(Ws));
         Observer.Observe('walk log', Log.Take());
         Ws.Close();
-        Observer.Finish();
+        Observer.Expect('open log', 'O;C0;');
+        Observer.Expect('drive log', 'T;E;R145;R145;R144;R143;R142;R141;R140;R139;R138;R137;R136;R135;R134;R133;R132;R131;R130;R129;R128;R127;R126;R125;R145;R145;C145;');
+        Observer.Expect('shown', '145');
+        Observer.Expect('next', 'No|145');
+        Observer.Expect('next log', '');
+        Observer.Expect('rows', '101 102 103 104 105 106 107 108 109 110 111 112 113 114 115 116 117 118 119 120 121 122 123 124 125 126 127 128 129 130 131 132 133 134 135 136 137 138 139 140 141 142 143 144 145 ');
+        Observer.Expect('walk log', 'R125;R124;R123;R122;R121;R120;R119;R118;R117;R116;R115;R114;R113;R112;R111;R110;R109;R108;R107;R106;R105;R104;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4040,12 +4090,7 @@ codeunit 94489 "PGWR Empty BOTH Tests"
     begin
         Log.Setup(0, 1, 0);
         Log.AddKey(101);
-        ClearLastError();
-        if not TryOpen(Ws, 1) then begin
-            Observer.ObserveError('open');
-            Observer.Finish();
-            exit;
-        end;
+        Ws.OpenEdit();
         Observer.Observe('open log', Log.Take());
         if not TryFill(Ws) then
             Observer.ObserveError('drive');
@@ -4056,7 +4101,14 @@ codeunit 94489 "PGWR Empty BOTH Tests"
         Observer.Observe('rows', Walk(Ws));
         Observer.Observe('walk log', Log.Take());
         Ws.Close();
-        Observer.Finish();
+        Observer.Expect('open log', 'O;C0;');
+        Observer.Expect('drive log', 'T;E;R101;R101;R101;C101;');
+        Observer.Expect('shown', '101');
+        Observer.Expect('next', 'No|101');
+        Observer.Expect('next log', '');
+        Observer.Expect('rows', '101 ');
+        Observer.Expect('walk log', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4067,12 +4119,7 @@ codeunit 94489 "PGWR Empty BOTH Tests"
     begin
         Log.Setup(0, 1, 2);
         AddKeys(101, 45);
-        ClearLastError();
-        if not TryOpen(Ws, 1) then begin
-            Observer.ObserveError('open');
-            Observer.Finish();
-            exit;
-        end;
+        Ws.OpenEdit();
         Observer.Observe('open log', Log.Take());
         if not TryFill(Ws) then
             Observer.ObserveError('drive');
@@ -4083,7 +4130,14 @@ codeunit 94489 "PGWR Empty BOTH Tests"
         Observer.Observe('rows', Walk(Ws));
         Observer.Observe('walk log', Log.Take());
         Ws.Close();
-        Observer.Finish();
+        Observer.Expect('open log', 'O;C0;');
+        Observer.Expect('drive log', 'T;E;R101;R101;R102;R103;R104;R105;R106;R107;R108;R109;R110;R111;R112;R113;R114;R115;R116;R117;R118;R119;R120;R101;R101;C101;');
+        Observer.Expect('shown', '101');
+        Observer.Expect('next', 'Yes|102');
+        Observer.Expect('next log', 'R102;R102;C102;');
+        Observer.Expect('rows', '101 102 103 104 105 106 107 108 109 110 111 112 113 114 115 116 117 118 119 120 121 122 123 124 125 126 127 128 129 130 131 132 133 134 135 136 137 138 139 140 141 142 143 144 145 ');
+        Observer.Expect('walk log', 'R101;R101;C101;R102;R102;C102;R103;R103;C103;R104;R104;C104;R105;R105;C105;R106;R106;C106;R107;R107');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4094,12 +4148,7 @@ codeunit 94489 "PGWR Empty BOTH Tests"
     begin
         Log.Setup(0, 2, 2);
         AddKeys(101, 45);
-        ClearLastError();
-        if not TryOpen(Ws, 1) then begin
-            Observer.ObserveError('open');
-            Observer.Finish();
-            exit;
-        end;
+        Ws.OpenEdit();
         Observer.Observe('open log', Log.Take());
         if not TryFill(Ws) then
             Observer.ObserveError('drive');
@@ -4110,7 +4159,14 @@ codeunit 94489 "PGWR Empty BOTH Tests"
         Observer.Observe('rows', Walk(Ws));
         Observer.Observe('walk log', Log.Take());
         Ws.Close();
-        Observer.Finish();
+        Observer.Expect('open log', 'O;C0;');
+        Observer.Expect('drive log', 'T;E;R145;R145;R144;R143;R142;R141;R140;R139;R138;R137;R136;R135;R134;R133;R132;R131;R130;R129;R128;R127;R126;R125;R145;R145;C145;');
+        Observer.Expect('shown', '145');
+        Observer.Expect('next', 'No|145');
+        Observer.Expect('next log', '');
+        Observer.Expect('rows', '101 102 103 104 105 106 107 108 109 110 111 112 113 114 115 116 117 118 119 120 121 122 123 124 125 126 127 128 129 130 131 132 133 134 135 136 137 138 139 140 141 142 143 144 145 ');
+        Observer.Expect('walk log', 'R125;R124;R123;R122;R121;R120;R119;R118;R117;R116;R115;R114;R113;R112;R111;R110;R109;R108;R107;R106;R105;R104;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4121,12 +4177,7 @@ codeunit 94489 "PGWR Empty BOTH Tests"
     begin
         Log.Setup(0, 1, 2);
         Log.AddKey(101);
-        ClearLastError();
-        if not TryOpen(Ws, 1) then begin
-            Observer.ObserveError('open');
-            Observer.Finish();
-            exit;
-        end;
+        Ws.OpenEdit();
         Observer.Observe('open log', Log.Take());
         if not TryFill(Ws) then
             Observer.ObserveError('drive');
@@ -4137,7 +4188,14 @@ codeunit 94489 "PGWR Empty BOTH Tests"
         Observer.Observe('rows', Walk(Ws));
         Observer.Observe('walk log', Log.Take());
         Ws.Close();
-        Observer.Finish();
+        Observer.Expect('open log', 'O;C0;');
+        Observer.Expect('drive log', 'T;E;R101;R101;R101;C101;');
+        Observer.Expect('shown', '101');
+        Observer.Expect('next', 'No|101');
+        Observer.Expect('next log', '');
+        Observer.Expect('rows', '101 ');
+        Observer.Expect('walk log', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4150,12 +4208,7 @@ codeunit 94489 "PGWR Empty BOTH Tests"
         Log.AddKey(101);
         Log.AddKey(102);
         Log.AddKey(103);
-        ClearLastError();
-        if not TryOpen(Ws, 1) then begin
-            Observer.ObserveError('open');
-            Observer.Finish();
-            exit;
-        end;
+        Ws.OpenEdit();
         Observer.Observe('open log', Log.Take());
         if not TrySetZone(Ws) then
             Observer.ObserveError('drive');
@@ -4166,7 +4219,14 @@ codeunit 94489 "PGWR Empty BOTH Tests"
         Observer.Observe('rows', Walk(Ws));
         Observer.Observe('walk log', Log.Take());
         Ws.Close();
-        Observer.Finish();
+        Observer.Expect('open log', 'O;C0;');
+        Observer.Expect('drive log', 'T;E;R102;R103;R102;R101;R102;R102;C102;');
+        Observer.Expect('shown', '102');
+        Observer.Expect('next', 'Yes|103');
+        Observer.Expect('next log', 'R103;R103;C103;');
+        Observer.Expect('rows', '101 102 103 ');
+        Observer.Expect('walk log', 'R101;R101;C101;R102;R102;C102;R103;R103;C103;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4179,12 +4239,7 @@ codeunit 94489 "PGWR Empty BOTH Tests"
         Log.AddKey(101);
         Log.AddKey(102);
         Log.AddKey(103);
-        ClearLastError();
-        if not TryOpen(Ws, 1) then begin
-            Observer.ObserveError('open');
-            Observer.Finish();
-            exit;
-        end;
+        Ws.OpenEdit();
         Observer.Observe('open log', Log.Take());
         if not TryFill(Ws) then
             Observer.ObserveError('drive');
@@ -4195,7 +4250,14 @@ codeunit 94489 "PGWR Empty BOTH Tests"
         Observer.Observe('rows', Walk(Ws));
         Observer.Observe('walk log', Log.Take());
         Ws.Close();
-        Observer.Finish();
+        Observer.Expect('open log', 'O;C0;');
+        Observer.Expect('drive log', 'T;E;R102;R102;R103;R102;R101;R102;R102;C102;');
+        Observer.Expect('shown', '102');
+        Observer.Expect('next', 'Yes|103');
+        Observer.Expect('next log', 'R103;R103;C103;');
+        Observer.Expect('rows', '101 102 103 ');
+        Observer.Expect('walk log', 'R101;R101;C101;R102;R102;C102;R103;R103;C103;');
+        Observer.Verify();
     end;
 }
 
@@ -4296,12 +4358,7 @@ codeunit 94490 "PGWR Empty NONE Tests"
     begin
         Log.Setup(0, 1, 1);
         Log.AddKey(101);
-        ClearLastError();
-        if not TryOpen(Ws, 0) then begin
-            Observer.ObserveError('open');
-            Observer.Finish();
-            exit;
-        end;
+        Ws.OpenView();
         Observer.Observe('open log', Log.Take());
         if not TrySetZone(Ws) then
             Observer.ObserveError('drive');
@@ -4312,7 +4369,14 @@ codeunit 94490 "PGWR Empty NONE Tests"
         Observer.Observe('rows', Walk(Ws));
         Observer.Observe('walk log', Log.Take());
         Ws.Close();
-        Observer.Finish();
+        Observer.Expect('open log', 'O;');
+        Observer.Expect('drive log', 'T;E;');
+        Observer.Expect('shown', '101');
+        Observer.Expect('next', 'No|101');
+        Observer.Expect('next log', '');
+        Observer.Expect('rows', '101 ');
+        Observer.Expect('walk log', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4324,12 +4388,7 @@ codeunit 94490 "PGWR Empty NONE Tests"
         Log.Setup(0, 1, 1);
         Log.AddKey(101);
         Log.AddKey(102);
-        ClearLastError();
-        if not TryOpen(Ws, 0) then begin
-            Observer.ObserveError('open');
-            Observer.Finish();
-            exit;
-        end;
+        Ws.OpenView();
         Observer.Observe('open log', Log.Take());
         if not TrySetZone(Ws) then
             Observer.ObserveError('drive');
@@ -4340,7 +4399,14 @@ codeunit 94490 "PGWR Empty NONE Tests"
         Observer.Observe('rows', Walk(Ws));
         Observer.Observe('walk log', Log.Take());
         Ws.Close();
-        Observer.Finish();
+        Observer.Expect('open log', 'O;');
+        Observer.Expect('drive log', 'T;E;');
+        Observer.Expect('shown', '101');
+        Observer.Expect('next', 'Yes|102');
+        Observer.Expect('next log', '');
+        Observer.Expect('rows', '101 102 ');
+        Observer.Expect('walk log', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4351,12 +4417,7 @@ codeunit 94490 "PGWR Empty NONE Tests"
     begin
         Log.Setup(0, 1, 1);
         AddKeys(101, 45);
-        ClearLastError();
-        if not TryOpen(Ws, 0) then begin
-            Observer.ObserveError('open');
-            Observer.Finish();
-            exit;
-        end;
+        Ws.OpenView();
         Observer.Observe('open log', Log.Take());
         if not TrySetZone(Ws) then
             Observer.ObserveError('drive');
@@ -4367,7 +4428,14 @@ codeunit 94490 "PGWR Empty NONE Tests"
         Observer.Observe('rows', Walk(Ws));
         Observer.Observe('walk log', Log.Take());
         Ws.Close();
-        Observer.Finish();
+        Observer.Expect('open log', 'O;');
+        Observer.Expect('drive log', 'T;E;');
+        Observer.Expect('shown', '101');
+        Observer.Expect('next', 'Yes|102');
+        Observer.Expect('next log', '');
+        Observer.Expect('rows', '101 102 103 104 105 106 107 108 109 110 111 112 113 114 115 116 117 118 119 120 121 122 123 124 125 126 127 128 129 130 131 132 133 134 135 136 137 138 139 140 141 142 143 144 145 ');
+        Observer.Expect('walk log', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4378,12 +4446,7 @@ codeunit 94490 "PGWR Empty NONE Tests"
     begin
         Log.Setup(0, 1, 1);
         Log.AddKey(101);
-        ClearLastError();
-        if not TryOpen(Ws, 1) then begin
-            Observer.ObserveError('open');
-            Observer.Finish();
-            exit;
-        end;
+        Ws.OpenEdit();
         Observer.Observe('open log', Log.Take());
         if not TrySetZone(Ws) then
             Observer.ObserveError('drive');
@@ -4394,7 +4457,14 @@ codeunit 94490 "PGWR Empty NONE Tests"
         Observer.Observe('rows', Walk(Ws));
         Observer.Observe('walk log', Log.Take());
         Ws.Close();
-        Observer.Finish();
+        Observer.Expect('open log', 'O;');
+        Observer.Expect('drive log', 'T;E;');
+        Observer.Expect('shown', '101');
+        Observer.Expect('next', 'No|101');
+        Observer.Expect('next log', '');
+        Observer.Expect('rows', '101 ');
+        Observer.Expect('walk log', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4406,12 +4476,7 @@ codeunit 94490 "PGWR Empty NONE Tests"
         Log.Setup(0, 1, 1);
         Log.AddKey(101);
         Log.AddKey(102);
-        ClearLastError();
-        if not TryOpen(Ws, 1) then begin
-            Observer.ObserveError('open');
-            Observer.Finish();
-            exit;
-        end;
+        Ws.OpenEdit();
         Observer.Observe('open log', Log.Take());
         if not TrySetZone(Ws) then
             Observer.ObserveError('drive');
@@ -4422,7 +4487,14 @@ codeunit 94490 "PGWR Empty NONE Tests"
         Observer.Observe('rows', Walk(Ws));
         Observer.Observe('walk log', Log.Take());
         Ws.Close();
-        Observer.Finish();
+        Observer.Expect('open log', 'O;');
+        Observer.Expect('drive log', 'T;E;');
+        Observer.Expect('shown', '101');
+        Observer.Expect('next', 'Yes|102');
+        Observer.Expect('next log', '');
+        Observer.Expect('rows', '101 102 ');
+        Observer.Expect('walk log', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4433,12 +4505,7 @@ codeunit 94490 "PGWR Empty NONE Tests"
     begin
         Log.Setup(0, 1, 1);
         AddKeys(101, 45);
-        ClearLastError();
-        if not TryOpen(Ws, 1) then begin
-            Observer.ObserveError('open');
-            Observer.Finish();
-            exit;
-        end;
+        Ws.OpenEdit();
         Observer.Observe('open log', Log.Take());
         if not TrySetZone(Ws) then
             Observer.ObserveError('drive');
@@ -4449,7 +4516,14 @@ codeunit 94490 "PGWR Empty NONE Tests"
         Observer.Observe('rows', Walk(Ws));
         Observer.Observe('walk log', Log.Take());
         Ws.Close();
-        Observer.Finish();
+        Observer.Expect('open log', 'O;');
+        Observer.Expect('drive log', 'T;E;');
+        Observer.Expect('shown', '101');
+        Observer.Expect('next', 'Yes|102');
+        Observer.Expect('next log', '');
+        Observer.Expect('rows', '101 102 103 104 105 106 107 108 109 110 111 112 113 114 115 116 117 118 119 120 121 122 123 124 125 126 127 128 129 130 131 132 133 134 135 136 137 138 139 140 141 142 143 144 145 ');
+        Observer.Expect('walk log', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4461,22 +4535,11 @@ codeunit 94490 "PGWR Empty NONE Tests"
         Log.Setup(0, 1, 1);
         Log.AddKey(101);
         ClearLastError();
-        if not TryOpen(Ws, 2) then begin
-            Observer.ObserveError('open');
-            Observer.Finish();
-            exit;
-        end;
-        Observer.Observe('open log', Log.Take());
-        if not TrySetZone(Ws) then
-            Observer.ObserveError('drive');
-        Observer.Observe('drive log', Log.Take());
-        Observer.Observe('shown', Shown(Ws));
-        Observer.Observe('next', Step(Ws, 0));
-        Observer.Observe('next log', Log.Take());
-        Observer.Observe('rows', Walk(Ws));
-        Observer.Observe('walk log', Log.Take());
-        Ws.Close();
-        Observer.Finish();
+        if TryOpen(Ws, 2) then;
+        Observer.ObserveError('open');
+        Observer.Expect('open|text', 'The view mode ''Create'' is not supported by the page ID ''94484''.');
+        Observer.Expect('open|code', 'NotSupportedPageViewMode');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4489,22 +4552,11 @@ codeunit 94490 "PGWR Empty NONE Tests"
         Log.AddKey(101);
         Log.AddKey(102);
         ClearLastError();
-        if not TryOpen(Ws, 2) then begin
-            Observer.ObserveError('open');
-            Observer.Finish();
-            exit;
-        end;
-        Observer.Observe('open log', Log.Take());
-        if not TrySetZone(Ws) then
-            Observer.ObserveError('drive');
-        Observer.Observe('drive log', Log.Take());
-        Observer.Observe('shown', Shown(Ws));
-        Observer.Observe('next', Step(Ws, 0));
-        Observer.Observe('next log', Log.Take());
-        Observer.Observe('rows', Walk(Ws));
-        Observer.Observe('walk log', Log.Take());
-        Ws.Close();
-        Observer.Finish();
+        if TryOpen(Ws, 2) then;
+        Observer.ObserveError('open');
+        Observer.Expect('open|text', 'The view mode ''Create'' is not supported by the page ID ''94484''.');
+        Observer.Expect('open|code', 'NotSupportedPageViewMode');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4516,22 +4568,11 @@ codeunit 94490 "PGWR Empty NONE Tests"
         Log.Setup(0, 1, 1);
         AddKeys(101, 45);
         ClearLastError();
-        if not TryOpen(Ws, 2) then begin
-            Observer.ObserveError('open');
-            Observer.Finish();
-            exit;
-        end;
-        Observer.Observe('open log', Log.Take());
-        if not TrySetZone(Ws) then
-            Observer.ObserveError('drive');
-        Observer.Observe('drive log', Log.Take());
-        Observer.Observe('shown', Shown(Ws));
-        Observer.Observe('next', Step(Ws, 0));
-        Observer.Observe('next log', Log.Take());
-        Observer.Observe('rows', Walk(Ws));
-        Observer.Observe('walk log', Log.Take());
-        Ws.Close();
-        Observer.Finish();
+        if TryOpen(Ws, 2) then;
+        Observer.ObserveError('open');
+        Observer.Expect('open|text', 'The view mode ''Create'' is not supported by the page ID ''94484''.');
+        Observer.Expect('open|code', 'NotSupportedPageViewMode');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4543,12 +4584,7 @@ codeunit 94490 "PGWR Empty NONE Tests"
         Log.Setup(0, 1, 0);
         Log.AddKey(101);
         Log.AddKey(102);
-        ClearLastError();
-        if not TryOpen(Ws, 1) then begin
-            Observer.ObserveError('open');
-            Observer.Finish();
-            exit;
-        end;
+        Ws.OpenEdit();
         Observer.Observe('open log', Log.Take());
         if not TrySetZone(Ws) then
             Observer.ObserveError('drive');
@@ -4559,7 +4595,14 @@ codeunit 94490 "PGWR Empty NONE Tests"
         Observer.Observe('rows', Walk(Ws));
         Observer.Observe('walk log', Log.Take());
         Ws.Close();
-        Observer.Finish();
+        Observer.Expect('open log', 'O;');
+        Observer.Expect('drive log', 'T;E;');
+        Observer.Expect('shown', '101');
+        Observer.Expect('next', 'Yes|102');
+        Observer.Expect('next log', '');
+        Observer.Expect('rows', '101 102 ');
+        Observer.Expect('walk log', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4571,12 +4614,7 @@ codeunit 94490 "PGWR Empty NONE Tests"
         Log.Setup(0, 1, 2);
         Log.AddKey(101);
         Log.AddKey(102);
-        ClearLastError();
-        if not TryOpen(Ws, 1) then begin
-            Observer.ObserveError('open');
-            Observer.Finish();
-            exit;
-        end;
+        Ws.OpenEdit();
         Observer.Observe('open log', Log.Take());
         if not TrySetZone(Ws) then
             Observer.ObserveError('drive');
@@ -4587,7 +4625,14 @@ codeunit 94490 "PGWR Empty NONE Tests"
         Observer.Observe('rows', Walk(Ws));
         Observer.Observe('walk log', Log.Take());
         Ws.Close();
-        Observer.Finish();
+        Observer.Expect('open log', 'O;');
+        Observer.Expect('drive log', 'T;E;');
+        Observer.Expect('shown', '101');
+        Observer.Expect('next', 'Yes|102');
+        Observer.Expect('next log', '');
+        Observer.Expect('rows', '101 102 ');
+        Observer.Expect('walk log', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4598,12 +4643,7 @@ codeunit 94490 "PGWR Empty NONE Tests"
     begin
         Log.Setup(0, 1, 1);
         Log.AddKey(101);
-        ClearLastError();
-        if not TryOpen(Ws, 0) then begin
-            Observer.ObserveError('open');
-            Observer.Finish();
-            exit;
-        end;
+        Ws.OpenView();
         Observer.Observe('open log', Log.Take());
         if not TryFill(Ws) then
             Observer.ObserveError('drive');
@@ -4614,7 +4654,14 @@ codeunit 94490 "PGWR Empty NONE Tests"
         Observer.Observe('rows', Walk(Ws));
         Observer.Observe('walk log', Log.Take());
         Ws.Close();
-        Observer.Finish();
+        Observer.Expect('open log', 'O;');
+        Observer.Expect('drive log', 'T;E;');
+        Observer.Expect('shown', '101');
+        Observer.Expect('next', 'No|101');
+        Observer.Expect('next log', '');
+        Observer.Expect('rows', '101 ');
+        Observer.Expect('walk log', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4626,12 +4673,7 @@ codeunit 94490 "PGWR Empty NONE Tests"
         Log.Setup(0, 1, 1);
         Log.AddKey(101);
         Log.AddKey(102);
-        ClearLastError();
-        if not TryOpen(Ws, 0) then begin
-            Observer.ObserveError('open');
-            Observer.Finish();
-            exit;
-        end;
+        Ws.OpenView();
         Observer.Observe('open log', Log.Take());
         if not TryFill(Ws) then
             Observer.ObserveError('drive');
@@ -4642,7 +4684,14 @@ codeunit 94490 "PGWR Empty NONE Tests"
         Observer.Observe('rows', Walk(Ws));
         Observer.Observe('walk log', Log.Take());
         Ws.Close();
-        Observer.Finish();
+        Observer.Expect('open log', 'O;');
+        Observer.Expect('drive log', 'T;E;');
+        Observer.Expect('shown', '101');
+        Observer.Expect('next', 'Yes|102');
+        Observer.Expect('next log', '');
+        Observer.Expect('rows', '101 102 ');
+        Observer.Expect('walk log', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4653,12 +4702,7 @@ codeunit 94490 "PGWR Empty NONE Tests"
     begin
         Log.Setup(0, 1, 1);
         AddKeys(101, 45);
-        ClearLastError();
-        if not TryOpen(Ws, 0) then begin
-            Observer.ObserveError('open');
-            Observer.Finish();
-            exit;
-        end;
+        Ws.OpenView();
         Observer.Observe('open log', Log.Take());
         if not TryFill(Ws) then
             Observer.ObserveError('drive');
@@ -4669,7 +4713,14 @@ codeunit 94490 "PGWR Empty NONE Tests"
         Observer.Observe('rows', Walk(Ws));
         Observer.Observe('walk log', Log.Take());
         Ws.Close();
-        Observer.Finish();
+        Observer.Expect('open log', 'O;');
+        Observer.Expect('drive log', 'T;E;');
+        Observer.Expect('shown', '101');
+        Observer.Expect('next', 'Yes|102');
+        Observer.Expect('next log', '');
+        Observer.Expect('rows', '101 102 103 104 105 106 107 108 109 110 111 112 113 114 115 116 117 118 119 120 121 122 123 124 125 126 127 128 129 130 131 132 133 134 135 136 137 138 139 140 141 142 143 144 145 ');
+        Observer.Expect('walk log', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4680,12 +4731,7 @@ codeunit 94490 "PGWR Empty NONE Tests"
     begin
         Log.Setup(0, 1, 1);
         Log.AddKey(101);
-        ClearLastError();
-        if not TryOpen(Ws, 1) then begin
-            Observer.ObserveError('open');
-            Observer.Finish();
-            exit;
-        end;
+        Ws.OpenEdit();
         Observer.Observe('open log', Log.Take());
         if not TryFill(Ws) then
             Observer.ObserveError('drive');
@@ -4696,7 +4742,14 @@ codeunit 94490 "PGWR Empty NONE Tests"
         Observer.Observe('rows', Walk(Ws));
         Observer.Observe('walk log', Log.Take());
         Ws.Close();
-        Observer.Finish();
+        Observer.Expect('open log', 'O;');
+        Observer.Expect('drive log', 'T;E;');
+        Observer.Expect('shown', '101');
+        Observer.Expect('next', 'No|101');
+        Observer.Expect('next log', '');
+        Observer.Expect('rows', '101 ');
+        Observer.Expect('walk log', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4708,12 +4761,7 @@ codeunit 94490 "PGWR Empty NONE Tests"
         Log.Setup(0, 1, 1);
         Log.AddKey(101);
         Log.AddKey(102);
-        ClearLastError();
-        if not TryOpen(Ws, 1) then begin
-            Observer.ObserveError('open');
-            Observer.Finish();
-            exit;
-        end;
+        Ws.OpenEdit();
         Observer.Observe('open log', Log.Take());
         if not TryFill(Ws) then
             Observer.ObserveError('drive');
@@ -4724,7 +4772,14 @@ codeunit 94490 "PGWR Empty NONE Tests"
         Observer.Observe('rows', Walk(Ws));
         Observer.Observe('walk log', Log.Take());
         Ws.Close();
-        Observer.Finish();
+        Observer.Expect('open log', 'O;');
+        Observer.Expect('drive log', 'T;E;');
+        Observer.Expect('shown', '101');
+        Observer.Expect('next', 'Yes|102');
+        Observer.Expect('next log', '');
+        Observer.Expect('rows', '101 102 ');
+        Observer.Expect('walk log', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4735,12 +4790,7 @@ codeunit 94490 "PGWR Empty NONE Tests"
     begin
         Log.Setup(0, 1, 1);
         AddKeys(101, 45);
-        ClearLastError();
-        if not TryOpen(Ws, 1) then begin
-            Observer.ObserveError('open');
-            Observer.Finish();
-            exit;
-        end;
+        Ws.OpenEdit();
         Observer.Observe('open log', Log.Take());
         if not TryFill(Ws) then
             Observer.ObserveError('drive');
@@ -4751,7 +4801,14 @@ codeunit 94490 "PGWR Empty NONE Tests"
         Observer.Observe('rows', Walk(Ws));
         Observer.Observe('walk log', Log.Take());
         Ws.Close();
-        Observer.Finish();
+        Observer.Expect('open log', 'O;');
+        Observer.Expect('drive log', 'T;E;');
+        Observer.Expect('shown', '101');
+        Observer.Expect('next', 'Yes|102');
+        Observer.Expect('next log', '');
+        Observer.Expect('rows', '101 102 103 104 105 106 107 108 109 110 111 112 113 114 115 116 117 118 119 120 121 122 123 124 125 126 127 128 129 130 131 132 133 134 135 136 137 138 139 140 141 142 143 144 145 ');
+        Observer.Expect('walk log', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4763,22 +4820,11 @@ codeunit 94490 "PGWR Empty NONE Tests"
         Log.Setup(0, 1, 1);
         Log.AddKey(101);
         ClearLastError();
-        if not TryOpen(Ws, 2) then begin
-            Observer.ObserveError('open');
-            Observer.Finish();
-            exit;
-        end;
-        Observer.Observe('open log', Log.Take());
-        if not TryFill(Ws) then
-            Observer.ObserveError('drive');
-        Observer.Observe('drive log', Log.Take());
-        Observer.Observe('shown', Shown(Ws));
-        Observer.Observe('next', Step(Ws, 0));
-        Observer.Observe('next log', Log.Take());
-        Observer.Observe('rows', Walk(Ws));
-        Observer.Observe('walk log', Log.Take());
-        Ws.Close();
-        Observer.Finish();
+        if TryOpen(Ws, 2) then;
+        Observer.ObserveError('open');
+        Observer.Expect('open|text', 'The view mode ''Create'' is not supported by the page ID ''94484''.');
+        Observer.Expect('open|code', 'NotSupportedPageViewMode');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4791,22 +4837,11 @@ codeunit 94490 "PGWR Empty NONE Tests"
         Log.AddKey(101);
         Log.AddKey(102);
         ClearLastError();
-        if not TryOpen(Ws, 2) then begin
-            Observer.ObserveError('open');
-            Observer.Finish();
-            exit;
-        end;
-        Observer.Observe('open log', Log.Take());
-        if not TryFill(Ws) then
-            Observer.ObserveError('drive');
-        Observer.Observe('drive log', Log.Take());
-        Observer.Observe('shown', Shown(Ws));
-        Observer.Observe('next', Step(Ws, 0));
-        Observer.Observe('next log', Log.Take());
-        Observer.Observe('rows', Walk(Ws));
-        Observer.Observe('walk log', Log.Take());
-        Ws.Close();
-        Observer.Finish();
+        if TryOpen(Ws, 2) then;
+        Observer.ObserveError('open');
+        Observer.Expect('open|text', 'The view mode ''Create'' is not supported by the page ID ''94484''.');
+        Observer.Expect('open|code', 'NotSupportedPageViewMode');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4818,22 +4853,11 @@ codeunit 94490 "PGWR Empty NONE Tests"
         Log.Setup(0, 1, 1);
         AddKeys(101, 45);
         ClearLastError();
-        if not TryOpen(Ws, 2) then begin
-            Observer.ObserveError('open');
-            Observer.Finish();
-            exit;
-        end;
-        Observer.Observe('open log', Log.Take());
-        if not TryFill(Ws) then
-            Observer.ObserveError('drive');
-        Observer.Observe('drive log', Log.Take());
-        Observer.Observe('shown', Shown(Ws));
-        Observer.Observe('next', Step(Ws, 0));
-        Observer.Observe('next log', Log.Take());
-        Observer.Observe('rows', Walk(Ws));
-        Observer.Observe('walk log', Log.Take());
-        Ws.Close();
-        Observer.Finish();
+        if TryOpen(Ws, 2) then;
+        Observer.ObserveError('open');
+        Observer.Expect('open|text', 'The view mode ''Create'' is not supported by the page ID ''94484''.');
+        Observer.Expect('open|code', 'NotSupportedPageViewMode');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4845,12 +4869,7 @@ codeunit 94490 "PGWR Empty NONE Tests"
         Log.Setup(0, 1, 0);
         Log.AddKey(101);
         Log.AddKey(102);
-        ClearLastError();
-        if not TryOpen(Ws, 1) then begin
-            Observer.ObserveError('open');
-            Observer.Finish();
-            exit;
-        end;
+        Ws.OpenEdit();
         Observer.Observe('open log', Log.Take());
         if not TryFill(Ws) then
             Observer.ObserveError('drive');
@@ -4861,7 +4880,14 @@ codeunit 94490 "PGWR Empty NONE Tests"
         Observer.Observe('rows', Walk(Ws));
         Observer.Observe('walk log', Log.Take());
         Ws.Close();
-        Observer.Finish();
+        Observer.Expect('open log', 'O;');
+        Observer.Expect('drive log', 'T;E;');
+        Observer.Expect('shown', '101');
+        Observer.Expect('next', 'Yes|102');
+        Observer.Expect('next log', '');
+        Observer.Expect('rows', '101 102 ');
+        Observer.Expect('walk log', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4873,12 +4899,7 @@ codeunit 94490 "PGWR Empty NONE Tests"
         Log.Setup(0, 1, 2);
         Log.AddKey(101);
         Log.AddKey(102);
-        ClearLastError();
-        if not TryOpen(Ws, 1) then begin
-            Observer.ObserveError('open');
-            Observer.Finish();
-            exit;
-        end;
+        Ws.OpenEdit();
         Observer.Observe('open log', Log.Take());
         if not TryFill(Ws) then
             Observer.ObserveError('drive');
@@ -4889,7 +4910,14 @@ codeunit 94490 "PGWR Empty NONE Tests"
         Observer.Observe('rows', Walk(Ws));
         Observer.Observe('walk log', Log.Take());
         Ws.Close();
-        Observer.Finish();
+        Observer.Expect('open log', 'O;');
+        Observer.Expect('drive log', 'T;E;');
+        Observer.Expect('shown', '101');
+        Observer.Expect('next', 'Yes|102');
+        Observer.Expect('next log', '');
+        Observer.Expect('rows', '101 102 ');
+        Observer.Expect('walk log', '');
+        Observer.Verify();
     end;
 }
 
@@ -4991,12 +5019,7 @@ codeunit 94491 "PGWR Empty BARE Tests"
         Log.Setup(0, 1, 1);
         Log.AddKey(101);
         Log.AddKey(102);
-        ClearLastError();
-        if not TryOpen(Ws, 1) then begin
-            Observer.ObserveError('open');
-            Observer.Finish();
-            exit;
-        end;
+        Ws.OpenEdit();
         Observer.Observe('open log', Log.Take());
         if not TrySetZone(Ws) then
             Observer.ObserveError('drive');
@@ -5007,7 +5030,14 @@ codeunit 94491 "PGWR Empty BARE Tests"
         Observer.Observe('rows', Walk(Ws));
         Observer.Observe('walk log', Log.Take());
         Ws.Close();
-        Observer.Finish();
+        Observer.Expect('open log', 'C0;');
+        Observer.Expect('drive log', 'T;E;R101;R102;R101;R101;C101;');
+        Observer.Expect('shown', '101');
+        Observer.Expect('next', 'Yes|102');
+        Observer.Expect('next log', 'R102;R102;C102;');
+        Observer.Expect('rows', '101 102 ');
+        Observer.Expect('walk log', 'R101;R101;C101;R102;R102;C102;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -5019,12 +5049,7 @@ codeunit 94491 "PGWR Empty BARE Tests"
         Log.Setup(0, 1, 1);
         Log.AddKey(101);
         Log.AddKey(102);
-        ClearLastError();
-        if not TryOpen(Ws, 0) then begin
-            Observer.ObserveError('open');
-            Observer.Finish();
-            exit;
-        end;
+        Ws.OpenView();
         Observer.Observe('open log', Log.Take());
         if not TrySetZone(Ws) then
             Observer.ObserveError('drive');
@@ -5035,7 +5060,14 @@ codeunit 94491 "PGWR Empty BARE Tests"
         Observer.Observe('rows', Walk(Ws));
         Observer.Observe('walk log', Log.Take());
         Ws.Close();
-        Observer.Finish();
+        Observer.Expect('open log', 'C0;');
+        Observer.Expect('drive log', 'T;E;R101;R102;R101;R101;C101;');
+        Observer.Expect('shown', '101');
+        Observer.Expect('next', 'Yes|102');
+        Observer.Expect('next log', 'R102;R102;C102;');
+        Observer.Expect('rows', '101 102 ');
+        Observer.Expect('walk log', 'R101;R101;C101;R102;R102;C102;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -5047,12 +5079,7 @@ codeunit 94491 "PGWR Empty BARE Tests"
         Log.Setup(0, 1, 1);
         Log.AddKey(101);
         Log.AddKey(102);
-        ClearLastError();
-        if not TryOpen(Ws, 1) then begin
-            Observer.ObserveError('open');
-            Observer.Finish();
-            exit;
-        end;
+        Ws.OpenEdit();
         Observer.Observe('open log', Log.Take());
         if not TryFill(Ws) then
             Observer.ObserveError('drive');
@@ -5063,7 +5090,14 @@ codeunit 94491 "PGWR Empty BARE Tests"
         Observer.Observe('rows', Walk(Ws));
         Observer.Observe('walk log', Log.Take());
         Ws.Close();
-        Observer.Finish();
+        Observer.Expect('open log', 'C0;');
+        Observer.Expect('drive log', 'T;E;R101;R101;R102;R101;R101;C101;');
+        Observer.Expect('shown', '101');
+        Observer.Expect('next', 'Yes|102');
+        Observer.Expect('next log', 'R102;R102;C102;');
+        Observer.Expect('rows', '101 102 ');
+        Observer.Expect('walk log', 'R101;R101;C101;R102;R102;C102;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -5075,12 +5109,7 @@ codeunit 94491 "PGWR Empty BARE Tests"
         Log.Setup(0, 1, 1);
         Log.AddKey(101);
         Log.AddKey(102);
-        ClearLastError();
-        if not TryOpen(Ws, 0) then begin
-            Observer.ObserveError('open');
-            Observer.Finish();
-            exit;
-        end;
+        Ws.OpenView();
         Observer.Observe('open log', Log.Take());
         if not TryFill(Ws) then
             Observer.ObserveError('drive');
@@ -5091,6 +5120,13 @@ codeunit 94491 "PGWR Empty BARE Tests"
         Observer.Observe('rows', Walk(Ws));
         Observer.Observe('walk log', Log.Take());
         Ws.Close();
-        Observer.Finish();
+        Observer.Expect('open log', 'C0;');
+        Observer.Expect('drive log', 'T;E;R101;R101;R102;R101;R101;C101;');
+        Observer.Expect('shown', '101');
+        Observer.Expect('next', 'Yes|102');
+        Observer.Expect('next log', 'R102;R102;C102;');
+        Observer.Expect('rows', '101 102 ');
+        Observer.Expect('walk log', 'R101;R101;C101;R102;R102;C102;');
+        Observer.Verify();
     end;
 }

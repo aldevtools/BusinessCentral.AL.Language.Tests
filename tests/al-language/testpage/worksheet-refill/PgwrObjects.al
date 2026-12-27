@@ -3,7 +3,19 @@
 // Fixtures used: Probe Observer (69160); own objects 94480 - 94495
 // local object: the page's triggers and properties are what the tests check
 // BC versions: 27.5, 28.5, 29.0
-// Observe round: no value is asserted yet.
+// Probe: observed on the corpus CI matrix; every literal asserted is what the BC service tier produced.
+// Facts: a Worksheet over a temporary table (Insert/Modify/DeleteAllowed false). A header field's OnValidate or an action runs Reset,
+//   DeleteAll, inserts keys, optionally FindFirst/FindLast/Get and CurrPage.Update. Cells vary: a page that is empty at the open or
+//   holds 2 or 3 rows (some or all gone afterwards, or all kept), 0 to 45 rows afterwards, OpenView/OpenEdit/OpenNew, and pages with
+//   OnAfterGetRecord, OnAfterGetCurrRecord, both, neither, and both without OnOpenPage. Log: O = OnOpenPage, R<key> =
+//   OnAfterGetRecord, C<key> = OnAfterGetCurrRecord, T / E = start / end of the trigger that refills.
+// Result (BC 27.5, 28.5, 29.0 alike): OpenNew raises "The view mode 'Create' is not supported by the page ID ...". In every other
+//   cell the page shows the row Rec is on when the trigger ends and lists exactly the new rows. Cells that differ only in the
+//   CurrPage.Update call (false, true, none) or in OpenView against OpenEdit record the same values; no Find records what FindLast does.
+//   With both row triggers or only OnAfterGetCurrRecord the reads end in OnAfterGetCurrRecord of the shown row; with only
+//   OnAfterGetRecord they end with the rows read. The order of the reads is in each test.
+// Not measured: a table with another key or a filter, a part or a modal page, a page with OnFindRecord or OnNextRecord,
+//   more than 45 rows, a second refill.
 
 table 94480 "PGWR Row"
 {
