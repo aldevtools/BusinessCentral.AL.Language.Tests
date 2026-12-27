@@ -19,10 +19,13 @@
 //   Next), B for C outside the range A..B, B in Name order after SetCurrentKey(Name) + Get(B) (Next goes to A). The same with OpenEdit,
 //   Page.Run, RunModal, lookup mode and with an OnNextRecord trigger. Measured: SaaS sandbox BC 29 and the Linux CI containers 27.5, 28.5,
 //   29.0, all the same.
-// Question (writer QR, QR_TempList_LookupMode_* and QR_TempLookup_* tests): the temporary List whose OnOpenPage fills Rec and moves it, opened
-//   through a page variable in lookup mode: the row it opens on, Next and Previous, and the row that GetRecord returns after OK and after
-//   Cancel, with and without a GoToKey in the handler. "LT QR Moved Temp Lookup" is the same page with Editable = false and hidden Links and
-//   Notes system parts, as lookup pages of the base application have them.
+// Facts (writer QR, QR_TempList_LookupMode_* and QR_TempLookup_* tests): the temporary List whose OnOpenPage fills Rec and moves it, opened
+//   through a page variable in lookup mode, opens on the row Rec was left on, as without lookup mode: D (no move, FindLast, SetRange +
+//   FindLast), C (Get), B (FindFirst + Next; B in Name order after SetCurrentKey(Name) + Get(B)). Next past the last row finds no row.
+//   After OK no row trigger runs and GetRecord returns the row the page stands on: D, or B after GoToKey(B) in the handler. After
+//   GoToKey(B) and Cancel, OnAfterGetRecord and OnAfterGetCurrRecord run once more for B, and GetRecord returns B too.
+//   "LT QR Moved Temp Lookup" is the same page with Editable = false and hidden Links and Notes system parts, as lookup pages of the base
+//   application have them; it answers the same. Measured on 27.5, 28.5 and 29.0, all alike.
 // BC versions: 27, 28, 29
 
 codeunit 87266 "LT QR Moved Tests"
@@ -3397,7 +3400,7 @@ codeunit 87266 "LT QR Moved Tests"
     var
         LookupPage: Page "LT QR Moved Temp List";
         Row: Record "LT SG Key Row" temporary;
-    // CLAIM: after GoToKey(B) and Cancel in lookup mode on the temporary List, RunModal returns LookupCancel and GetRecord returns row B.
+    // CLAIM: after GoToKey(B) and Cancel in lookup mode on the temporary List, RunModal returns LookupCancel, OnAfterGetRecord and OnAfterGetCurrRecord run once more for row B, and GetRecord returns row B.
     begin
         Seed(0);
         LookupPage.LookupMode(true);
@@ -3410,7 +3413,7 @@ codeunit 87266 "LT QR Moved Tests"
         Observer.Expect('go to key', 'Yes|B');
         Observer.Expect('go to key log', 'R:A;R:A;C:A;R:B;R:B;C:B;');
         Observer.Expect('action', 'LookupCancel');
-        Observer.Expect('close log', '');
+        Observer.Expect('close log', 'R:B;C:B;');
         Observer.Expect('record', 'B|charlie');
         Observer.Verify();
     end;
@@ -3467,7 +3470,7 @@ codeunit 87266 "LT QR Moved Tests"
     var
         LookupPage: Page "LT QR Moved Temp Lookup";
         Row: Record "LT SG Key Row" temporary;
-    // CLAIM: after GoToKey(B) and Cancel in lookup mode on the temporary List with Editable = false and hidden Links and Notes parts, RunModal returns LookupCancel and GetRecord returns row B.
+    // CLAIM: after GoToKey(B) and Cancel in lookup mode on the temporary List with Editable = false and hidden Links and Notes parts, RunModal returns LookupCancel, OnAfterGetRecord and OnAfterGetCurrRecord run once more for row B, and GetRecord returns row B.
     begin
         Seed(0);
         LookupPage.LookupMode(true);
@@ -3480,7 +3483,7 @@ codeunit 87266 "LT QR Moved Tests"
         Observer.Expect('go to key', 'Yes|B');
         Observer.Expect('go to key log', 'R:A;R:A;C:A;R:B;R:B;C:B;');
         Observer.Expect('action', 'LookupCancel');
-        Observer.Expect('close log', '');
+        Observer.Expect('close log', 'R:B;C:B;');
         Observer.Expect('record', 'B|charlie');
         Observer.Verify();
     end;
