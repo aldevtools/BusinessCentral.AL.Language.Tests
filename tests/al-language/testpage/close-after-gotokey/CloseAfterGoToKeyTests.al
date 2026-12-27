@@ -2,9 +2,12 @@
 // Scope: in-scope
 // Fixtures used: Probe Observer (codeunit 69160), SH Trace, "TPG CAM Row"; CloseAfterGoToKeyObjects.al
 // BC versions: 27.5+ (observed by the corpus CI)
-// Area: what a list with OnAfterGetRecord reads when a TestPage closes after GoToKey went away and back to the row read last,
-// with an action or a write of the test in between (al-runner 11547).
-// Three rows, OpenEdit, a single-field primary key. Not measured: other row counts, other page types.
+// Area: what a list with OnAfterGetRecord reads when a TestPage closes after GoToKey went away and back to the row read last
+// (al-runner 11547).
+// Every cell goes to C and back to A. Between or after that: nothing, an action (logs, fails, writes, assigns, updates the page),
+// two actions, a write or a value set by the test, a filter, another sort key, a descending order, a field read, a second GoToKey.
+// Three rows, OpenEdit, a single-field primary key, OnAfterGetRecord without OnAfterGetCurrRecord.
+// Not measured: other row counts, other page types, OpenView, Next, Previous, Last.
 
 codeunit 64304 "TPG LGK Tests"
 {
@@ -17,9 +20,9 @@ codeunit 64304 "TPG LGK Tests"
         Log: Codeunit "SH Trace";
     begin
         Row.DeleteAll();
-        Insert('A', 'a');
-        Insert('B', 'b');
-        Insert('C', 'c');
+        Insert('A', 'c');
+        Insert('B', 'a');
+        Insert('C', 'b');
         Commit();
         Log.Reset();
         ClearLastError();
@@ -142,26 +145,59 @@ codeunit 64304 "TPG LGK Tests"
         List.Close();
     end;
 
+    [TryFunction]
+    local procedure TryClose(var List: TestPage "TPG LGK NoAction")
+    begin
+        List.Close();
+    end;
+
+    [TryFunction]
+    local procedure TryClose(var List: TestPage "TPG LGK PeekOnC")
+    begin
+        List.Close();
+    end;
+
+    [TryFunction]
+    local procedure TryClose(var List: TestPage "TPG LGK WriteOther")
+    begin
+        List.Close();
+    end;
+
+    [TryFunction]
+    local procedure TryClose(var List: TestPage "TPG LGK ModifyThenPeek")
+    begin
+        List.Close();
+    end;
+
+    [TryFunction]
+    local procedure TryClose(var List: TestPage "TPG LGK PeekSetValue")
+    begin
+        List.Close();
+    end;
+
     [Test]
     procedure TestPageCloseAfterGoToKey_Peek()
     // CLAIM: the rows read at each step: open, GoToKey('C'), GoToKey('A'), an action that only logs, Close
     var
         Observer: Codeunit "Probe Observer";
         Log: Codeunit "SH Trace";
+        Row: Record "TPG CAM Row";
         List: TestPage "TPG LGK Peek";
     begin
         Initialize();
         List.OpenEdit();
         Observer.Observe('open', Log.Take());
-        List.GoToKey('C');
-        Observer.Observe('goto-c', Log.Take());
-        List.GoToKey('A');
-        Observer.Observe('goto-a', Log.Take());
+        Observer.Observe('goto-c', Format(List.GoToKey('C'), 0, 9) + Log.Take());
+        Observer.Observe('goto-a', Format(List.GoToKey('A'), 0, 9) + Log.Take());
         List.Peek.Invoke();
         Observer.Observe('action', Log.Take());
         if not TryClose(List) then
             Observer.ObserveError('close-error');
         Observer.Observe('close', Log.Take());
+        Row.Get('A');
+        Observer.Observe('stored-a', Row.Name);
+        Row.Get('C');
+        Observer.Observe('stored-c', Row.Name);
         Observer.Finish();
     end;
 
@@ -171,21 +207,24 @@ codeunit 64304 "TPG LGK Tests"
     var
         Observer: Codeunit "Probe Observer";
         Log: Codeunit "SH Trace";
+        Row: Record "TPG CAM Row";
         List: TestPage "TPG LGK Fail";
     begin
         Initialize();
         List.OpenEdit();
         Observer.Observe('open', Log.Take());
-        List.GoToKey('C');
-        Observer.Observe('goto-c', Log.Take());
-        List.GoToKey('A');
-        Observer.Observe('goto-a', Log.Take());
+        Observer.Observe('goto-c', Format(List.GoToKey('C'), 0, 9) + Log.Take());
+        Observer.Observe('goto-a', Format(List.GoToKey('A'), 0, 9) + Log.Take());
         asserterror List.Fail.Invoke();
         Observer.Observe('action', Log.Take());
         Observer.ObserveError('action-error');
         if not TryClose(List) then
             Observer.ObserveError('close-error');
         Observer.Observe('close', Log.Take());
+        Row.Get('A');
+        Observer.Observe('stored-a', Row.Name);
+        Row.Get('C');
+        Observer.Observe('stored-c', Row.Name);
         Observer.Finish();
     end;
 
@@ -195,15 +234,14 @@ codeunit 64304 "TPG LGK Tests"
     var
         Observer: Codeunit "Probe Observer";
         Log: Codeunit "SH Trace";
+        Row: Record "TPG CAM Row";
         List: TestPage "TPG LGK PeekFail";
     begin
         Initialize();
         List.OpenEdit();
         Observer.Observe('open', Log.Take());
-        List.GoToKey('C');
-        Observer.Observe('goto-c', Log.Take());
-        List.GoToKey('A');
-        Observer.Observe('goto-a', Log.Take());
+        Observer.Observe('goto-c', Format(List.GoToKey('C'), 0, 9) + Log.Take());
+        Observer.Observe('goto-a', Format(List.GoToKey('A'), 0, 9) + Log.Take());
         List.Peek.Invoke();
         Observer.Observe('action', Log.Take());
         asserterror List.Fail.Invoke();
@@ -212,6 +250,10 @@ codeunit 64304 "TPG LGK Tests"
         if not TryClose(List) then
             Observer.ObserveError('close-error');
         Observer.Observe('close', Log.Take());
+        Row.Get('A');
+        Observer.Observe('stored-a', Row.Name);
+        Row.Get('C');
+        Observer.Observe('stored-c', Row.Name);
         Observer.Finish();
     end;
 
@@ -221,15 +263,14 @@ codeunit 64304 "TPG LGK Tests"
     var
         Observer: Codeunit "Probe Observer";
         Log: Codeunit "SH Trace";
+        Row: Record "TPG CAM Row";
         List: TestPage "TPG LGK FailPeek";
     begin
         Initialize();
         List.OpenEdit();
         Observer.Observe('open', Log.Take());
-        List.GoToKey('C');
-        Observer.Observe('goto-c', Log.Take());
-        List.GoToKey('A');
-        Observer.Observe('goto-a', Log.Take());
+        Observer.Observe('goto-c', Format(List.GoToKey('C'), 0, 9) + Log.Take());
+        Observer.Observe('goto-a', Format(List.GoToKey('A'), 0, 9) + Log.Take());
         asserterror List.Fail.Invoke();
         Observer.Observe('action', Log.Take());
         Observer.ObserveError('action-error');
@@ -238,6 +279,10 @@ codeunit 64304 "TPG LGK Tests"
         if not TryClose(List) then
             Observer.ObserveError('close-error');
         Observer.Observe('close', Log.Take());
+        Row.Get('A');
+        Observer.Observe('stored-a', Row.Name);
+        Row.Get('C');
+        Observer.Observe('stored-c', Row.Name);
         Observer.Finish();
     end;
 
@@ -247,20 +292,23 @@ codeunit 64304 "TPG LGK Tests"
     var
         Observer: Codeunit "Probe Observer";
         Log: Codeunit "SH Trace";
+        Row: Record "TPG CAM Row";
         List: TestPage "TPG LGK ModifyOwn";
     begin
         Initialize();
         List.OpenEdit();
         Observer.Observe('open', Log.Take());
-        List.GoToKey('C');
-        Observer.Observe('goto-c', Log.Take());
-        List.GoToKey('A');
-        Observer.Observe('goto-a', Log.Take());
+        Observer.Observe('goto-c', Format(List.GoToKey('C'), 0, 9) + Log.Take());
+        Observer.Observe('goto-a', Format(List.GoToKey('A'), 0, 9) + Log.Take());
         List.ModifyOwn.Invoke();
         Observer.Observe('action', Log.Take());
         if not TryClose(List) then
             Observer.ObserveError('close-error');
         Observer.Observe('close', Log.Take());
+        Row.Get('A');
+        Observer.Observe('stored-a', Row.Name);
+        Row.Get('C');
+        Observer.Observe('stored-c', Row.Name);
         Observer.Finish();
     end;
 
@@ -270,20 +318,23 @@ codeunit 64304 "TPG LGK Tests"
     var
         Observer: Codeunit "Probe Observer";
         Log: Codeunit "SH Trace";
+        Row: Record "TPG CAM Row";
         List: TestPage "TPG LGK ModifyOther";
     begin
         Initialize();
         List.OpenEdit();
         Observer.Observe('open', Log.Take());
-        List.GoToKey('C');
-        Observer.Observe('goto-c', Log.Take());
-        List.GoToKey('A');
-        Observer.Observe('goto-a', Log.Take());
+        Observer.Observe('goto-c', Format(List.GoToKey('C'), 0, 9) + Log.Take());
+        Observer.Observe('goto-a', Format(List.GoToKey('A'), 0, 9) + Log.Take());
         List.ModifyOther.Invoke();
         Observer.Observe('action', Log.Take());
         if not TryClose(List) then
             Observer.ObserveError('close-error');
         Observer.Observe('close', Log.Take());
+        Row.Get('A');
+        Observer.Observe('stored-a', Row.Name);
+        Row.Get('C');
+        Observer.Observe('stored-c', Row.Name);
         Observer.Finish();
     end;
 
@@ -293,20 +344,23 @@ codeunit 64304 "TPG LGK Tests"
     var
         Observer: Codeunit "Probe Observer";
         Log: Codeunit "SH Trace";
+        Row: Record "TPG CAM Row";
         List: TestPage "TPG LGK AssignOnly";
     begin
         Initialize();
         List.OpenEdit();
         Observer.Observe('open', Log.Take());
-        List.GoToKey('C');
-        Observer.Observe('goto-c', Log.Take());
-        List.GoToKey('A');
-        Observer.Observe('goto-a', Log.Take());
+        Observer.Observe('goto-c', Format(List.GoToKey('C'), 0, 9) + Log.Take());
+        Observer.Observe('goto-a', Format(List.GoToKey('A'), 0, 9) + Log.Take());
         List.AssignOnly.Invoke();
         Observer.Observe('action', Log.Take());
         if not TryClose(List) then
             Observer.ObserveError('close-error');
         Observer.Observe('close', Log.Take());
+        Row.Get('A');
+        Observer.Observe('stored-a', Row.Name);
+        Row.Get('C');
+        Observer.Observe('stored-c', Row.Name);
         Observer.Finish();
     end;
 
@@ -316,20 +370,23 @@ codeunit 64304 "TPG LGK Tests"
     var
         Observer: Codeunit "Probe Observer";
         Log: Codeunit "SH Trace";
+        Row: Record "TPG CAM Row";
         List: TestPage "TPG LGK UpdateFalse";
     begin
         Initialize();
         List.OpenEdit();
         Observer.Observe('open', Log.Take());
-        List.GoToKey('C');
-        Observer.Observe('goto-c', Log.Take());
-        List.GoToKey('A');
-        Observer.Observe('goto-a', Log.Take());
+        Observer.Observe('goto-c', Format(List.GoToKey('C'), 0, 9) + Log.Take());
+        Observer.Observe('goto-a', Format(List.GoToKey('A'), 0, 9) + Log.Take());
         List.UpdateFalse.Invoke();
         Observer.Observe('action', Log.Take());
         if not TryClose(List) then
             Observer.ObserveError('close-error');
         Observer.Observe('close', Log.Take());
+        Row.Get('A');
+        Observer.Observe('stored-a', Row.Name);
+        Row.Get('C');
+        Observer.Observe('stored-c', Row.Name);
         Observer.Finish();
     end;
 
@@ -345,10 +402,8 @@ codeunit 64304 "TPG LGK Tests"
         Initialize();
         List.OpenEdit();
         Observer.Observe('open', Log.Take());
-        List.GoToKey('C');
-        Observer.Observe('goto-c', Log.Take());
-        List.GoToKey('A');
-        Observer.Observe('goto-a', Log.Take());
+        Observer.Observe('goto-c', Format(List.GoToKey('C'), 0, 9) + Log.Take());
+        Observer.Observe('goto-a', Format(List.GoToKey('A'), 0, 9) + Log.Take());
         List.Peek.Invoke();
         Observer.Observe('action', Log.Take());
         Row.Get('A');
@@ -358,6 +413,10 @@ codeunit 64304 "TPG LGK Tests"
         if not TryClose(List) then
             Observer.ObserveError('close-error');
         Observer.Observe('close', Log.Take());
+        Row.Get('A');
+        Observer.Observe('stored-a', Row.Name);
+        Row.Get('C');
+        Observer.Observe('stored-c', Row.Name);
         Observer.Finish();
     end;
 
@@ -373,10 +432,8 @@ codeunit 64304 "TPG LGK Tests"
         Initialize();
         List.OpenEdit();
         Observer.Observe('open', Log.Take());
-        List.GoToKey('C');
-        Observer.Observe('goto-c', Log.Take());
-        List.GoToKey('A');
-        Observer.Observe('goto-a', Log.Take());
+        Observer.Observe('goto-c', Format(List.GoToKey('C'), 0, 9) + Log.Take());
+        Observer.Observe('goto-a', Format(List.GoToKey('A'), 0, 9) + Log.Take());
         List.Peek.Invoke();
         Observer.Observe('action', Log.Take());
         Row.Get('C');
@@ -386,6 +443,10 @@ codeunit 64304 "TPG LGK Tests"
         if not TryClose(List) then
             Observer.ObserveError('close-error');
         Observer.Observe('close', Log.Take());
+        Row.Get('A');
+        Observer.Observe('stored-a', Row.Name);
+        Row.Get('C');
+        Observer.Observe('stored-c', Row.Name);
         Observer.Finish();
     end;
 
@@ -401,10 +462,8 @@ codeunit 64304 "TPG LGK Tests"
         Initialize();
         List.OpenEdit();
         Observer.Observe('open', Log.Take());
-        List.GoToKey('C');
-        Observer.Observe('goto-c', Log.Take());
-        List.GoToKey('A');
-        Observer.Observe('goto-a', Log.Take());
+        Observer.Observe('goto-c', Format(List.GoToKey('C'), 0, 9) + Log.Take());
+        Observer.Observe('goto-a', Format(List.GoToKey('A'), 0, 9) + Log.Take());
         Row.Get('A');
         Row.Name := 'q';
         Row.Modify();
@@ -412,6 +471,10 @@ codeunit 64304 "TPG LGK Tests"
         if not TryClose(List) then
             Observer.ObserveError('close-error');
         Observer.Observe('close', Log.Take());
+        Row.Get('A');
+        Observer.Observe('stored-a', Row.Name);
+        Row.Get('C');
+        Observer.Observe('stored-c', Row.Name);
         Observer.Finish();
     end;
 
@@ -427,10 +490,8 @@ codeunit 64304 "TPG LGK Tests"
         Initialize();
         List.OpenEdit();
         Observer.Observe('open', Log.Take());
-        List.GoToKey('C');
-        Observer.Observe('goto-c', Log.Take());
-        List.GoToKey('A');
-        Observer.Observe('goto-a', Log.Take());
+        Observer.Observe('goto-c', Format(List.GoToKey('C'), 0, 9) + Log.Take());
+        Observer.Observe('goto-a', Format(List.GoToKey('A'), 0, 9) + Log.Take());
         Row.Get('A');
         Row.Name := 'q';
         Row.Modify();
@@ -440,6 +501,10 @@ codeunit 64304 "TPG LGK Tests"
         if not TryClose(List) then
             Observer.ObserveError('close-error');
         Observer.Observe('close', Log.Take());
+        Row.Get('A');
+        Observer.Observe('stored-a', Row.Name);
+        Row.Get('C');
+        Observer.Observe('stored-c', Row.Name);
         Observer.Finish();
     end;
 
@@ -449,15 +514,14 @@ codeunit 64304 "TPG LGK Tests"
     var
         Observer: Codeunit "Probe Observer";
         Log: Codeunit "SH Trace";
+        Row: Record "TPG CAM Row";
         List: TestPage "TPG LGK PeekFilter";
     begin
         Initialize();
         List.OpenEdit();
         Observer.Observe('open', Log.Take());
-        List.GoToKey('C');
-        Observer.Observe('goto-c', Log.Take());
-        List.GoToKey('A');
-        Observer.Observe('goto-a', Log.Take());
+        Observer.Observe('goto-c', Format(List.GoToKey('C'), 0, 9) + Log.Take());
+        Observer.Observe('goto-a', Format(List.GoToKey('A'), 0, 9) + Log.Take());
         List.Peek.Invoke();
         Observer.Observe('action', Log.Take());
         List.Filter.SetFilter("No.", '<>B');
@@ -465,6 +529,10 @@ codeunit 64304 "TPG LGK Tests"
         if not TryClose(List) then
             Observer.ObserveError('close-error');
         Observer.Observe('close', Log.Take());
+        Row.Get('A');
+        Observer.Observe('stored-a', Row.Name);
+        Row.Get('C');
+        Observer.Observe('stored-c', Row.Name);
         Observer.Finish();
     end;
 
@@ -474,15 +542,14 @@ codeunit 64304 "TPG LGK Tests"
     var
         Observer: Codeunit "Probe Observer";
         Log: Codeunit "SH Trace";
+        Row: Record "TPG CAM Row";
         List: TestPage "TPG LGK PeekSort";
     begin
         Initialize();
         List.OpenEdit();
         Observer.Observe('open', Log.Take());
-        List.GoToKey('C');
-        Observer.Observe('goto-c', Log.Take());
-        List.GoToKey('A');
-        Observer.Observe('goto-a', Log.Take());
+        Observer.Observe('goto-c', Format(List.GoToKey('C'), 0, 9) + Log.Take());
+        Observer.Observe('goto-a', Format(List.GoToKey('A'), 0, 9) + Log.Take());
         List.Peek.Invoke();
         Observer.Observe('action', Log.Take());
         List.Filter.SetCurrentKey(Name);
@@ -490,6 +557,10 @@ codeunit 64304 "TPG LGK Tests"
         if not TryClose(List) then
             Observer.ObserveError('close-error');
         Observer.Observe('close', Log.Take());
+        Row.Get('A');
+        Observer.Observe('stored-a', Row.Name);
+        Row.Get('C');
+        Observer.Observe('stored-c', Row.Name);
         Observer.Finish();
     end;
 
@@ -499,15 +570,14 @@ codeunit 64304 "TPG LGK Tests"
     var
         Observer: Codeunit "Probe Observer";
         Log: Codeunit "SH Trace";
+        Row: Record "TPG CAM Row";
         List: TestPage "TPG LGK PeekDesc";
     begin
         Initialize();
         List.OpenEdit();
         Observer.Observe('open', Log.Take());
-        List.GoToKey('C');
-        Observer.Observe('goto-c', Log.Take());
-        List.GoToKey('A');
-        Observer.Observe('goto-a', Log.Take());
+        Observer.Observe('goto-c', Format(List.GoToKey('C'), 0, 9) + Log.Take());
+        Observer.Observe('goto-a', Format(List.GoToKey('A'), 0, 9) + Log.Take());
         List.Peek.Invoke();
         Observer.Observe('action', Log.Take());
         List.Filter.Ascending(false);
@@ -515,6 +585,10 @@ codeunit 64304 "TPG LGK Tests"
         if not TryClose(List) then
             Observer.ObserveError('close-error');
         Observer.Observe('close', Log.Take());
+        Row.Get('A');
+        Observer.Observe('stored-a', Row.Name);
+        Row.Get('C');
+        Observer.Observe('stored-c', Row.Name);
         Observer.Finish();
     end;
 
@@ -524,15 +598,14 @@ codeunit 64304 "TPG LGK Tests"
     var
         Observer: Codeunit "Probe Observer";
         Log: Codeunit "SH Trace";
+        Row: Record "TPG CAM Row";
         List: TestPage "TPG LGK PeekValue";
     begin
         Initialize();
         List.OpenEdit();
         Observer.Observe('open', Log.Take());
-        List.GoToKey('C');
-        Observer.Observe('goto-c', Log.Take());
-        List.GoToKey('A');
-        Observer.Observe('goto-a', Log.Take());
+        Observer.Observe('goto-c', Format(List.GoToKey('C'), 0, 9) + Log.Take());
+        Observer.Observe('goto-a', Format(List.GoToKey('A'), 0, 9) + Log.Take());
         List.Peek.Invoke();
         Observer.Observe('action', Log.Take());
         Observer.Observe('value', List.NameF.Value());
@@ -540,6 +613,10 @@ codeunit 64304 "TPG LGK Tests"
         if not TryClose(List) then
             Observer.ObserveError('close-error');
         Observer.Observe('close', Log.Take());
+        Row.Get('A');
+        Observer.Observe('stored-a', Row.Name);
+        Row.Get('C');
+        Observer.Observe('stored-c', Row.Name);
         Observer.Finish();
     end;
 
@@ -549,15 +626,14 @@ codeunit 64304 "TPG LGK Tests"
     var
         Observer: Codeunit "Probe Observer";
         Log: Codeunit "SH Trace";
+        Row: Record "TPG CAM Row";
         List: TestPage "TPG LGK PeekTwice";
     begin
         Initialize();
         List.OpenEdit();
         Observer.Observe('open', Log.Take());
-        List.GoToKey('C');
-        Observer.Observe('goto-c', Log.Take());
-        List.GoToKey('A');
-        Observer.Observe('goto-a', Log.Take());
+        Observer.Observe('goto-c', Format(List.GoToKey('C'), 0, 9) + Log.Take());
+        Observer.Observe('goto-a', Format(List.GoToKey('A'), 0, 9) + Log.Take());
         List.Peek.Invoke();
         Observer.Observe('action', Log.Take());
         List.Peek.Invoke();
@@ -565,6 +641,10 @@ codeunit 64304 "TPG LGK Tests"
         if not TryClose(List) then
             Observer.ObserveError('close-error');
         Observer.Observe('close', Log.Take());
+        Row.Get('A');
+        Observer.Observe('stored-a', Row.Name);
+        Row.Get('C');
+        Observer.Observe('stored-c', Row.Name);
         Observer.Finish();
     end;
 
@@ -574,24 +654,159 @@ codeunit 64304 "TPG LGK Tests"
     var
         Observer: Codeunit "Probe Observer";
         Log: Codeunit "SH Trace";
+        Row: Record "TPG CAM Row";
         List: TestPage "TPG LGK PeekGoToAway";
     begin
         Initialize();
         List.OpenEdit();
         Observer.Observe('open', Log.Take());
-        List.GoToKey('C');
-        Observer.Observe('goto-c', Log.Take());
-        List.GoToKey('A');
-        Observer.Observe('goto-a', Log.Take());
+        Observer.Observe('goto-c', Format(List.GoToKey('C'), 0, 9) + Log.Take());
+        Observer.Observe('goto-a', Format(List.GoToKey('A'), 0, 9) + Log.Take());
         List.Peek.Invoke();
         Observer.Observe('action', Log.Take());
-        List.GoToKey('C');
-        Observer.Observe('away', Log.Take());
-        List.GoToKey('A');
-        Observer.Observe('back', Log.Take());
+        Observer.Observe('away', Format(List.GoToKey('C'), 0, 9) + Log.Take());
+        Observer.Observe('back', Format(List.GoToKey('A'), 0, 9) + Log.Take());
         if not TryClose(List) then
             Observer.ObserveError('close-error');
         Observer.Observe('close', Log.Take());
+        Row.Get('A');
+        Observer.Observe('stored-a', Row.Name);
+        Row.Get('C');
+        Observer.Observe('stored-c', Row.Name);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure TestPageCloseAfterGoToKey_NoAction()
+    // CLAIM: the rows read at each step: open, GoToKey('C'), GoToKey('A'), nothing, Close
+    var
+        Observer: Codeunit "Probe Observer";
+        Log: Codeunit "SH Trace";
+        Row: Record "TPG CAM Row";
+        List: TestPage "TPG LGK NoAction";
+    begin
+        Initialize();
+        List.OpenEdit();
+        Observer.Observe('open', Log.Take());
+        Observer.Observe('goto-c', Format(List.GoToKey('C'), 0, 9) + Log.Take());
+        Observer.Observe('goto-a', Format(List.GoToKey('A'), 0, 9) + Log.Take());
+        if not TryClose(List) then
+            Observer.ObserveError('close-error');
+        Observer.Observe('close', Log.Take());
+        Row.Get('A');
+        Observer.Observe('stored-a', Row.Name);
+        Row.Get('C');
+        Observer.Observe('stored-c', Row.Name);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure TestPageCloseAfterGoToKey_PeekOnC()
+    // CLAIM: the rows read at each step: open, GoToKey('C'), GoToKey('A'), an action on row C before going back, Close
+    var
+        Observer: Codeunit "Probe Observer";
+        Log: Codeunit "SH Trace";
+        Row: Record "TPG CAM Row";
+        List: TestPage "TPG LGK PeekOnC";
+    begin
+        Initialize();
+        List.OpenEdit();
+        Observer.Observe('open', Log.Take());
+        Observer.Observe('goto-c', Format(List.GoToKey('C'), 0, 9) + Log.Take());
+        List.Peek.Invoke();
+        Observer.Observe('action-on-c', Log.Take());
+        Observer.Observe('goto-a', Format(List.GoToKey('A'), 0, 9) + Log.Take());
+        if not TryClose(List) then
+            Observer.ObserveError('close-error');
+        Observer.Observe('close', Log.Take());
+        Row.Get('A');
+        Observer.Observe('stored-a', Row.Name);
+        Row.Get('C');
+        Observer.Observe('stored-c', Row.Name);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure TestPageCloseAfterGoToKey_WriteOther()
+    // CLAIM: the rows read at each step: open, GoToKey('C'), GoToKey('A'), no action, a write of another row by the test, Close
+    var
+        Observer: Codeunit "Probe Observer";
+        Log: Codeunit "SH Trace";
+        Row: Record "TPG CAM Row";
+        List: TestPage "TPG LGK WriteOther";
+    begin
+        Initialize();
+        List.OpenEdit();
+        Observer.Observe('open', Log.Take());
+        Observer.Observe('goto-c', Format(List.GoToKey('C'), 0, 9) + Log.Take());
+        Observer.Observe('goto-a', Format(List.GoToKey('A'), 0, 9) + Log.Take());
+        Row.Get('C');
+        Row.Name := 'q';
+        Row.Modify();
+        Observer.Observe('write', Log.Take());
+        if not TryClose(List) then
+            Observer.ObserveError('close-error');
+        Observer.Observe('close', Log.Take());
+        Row.Get('A');
+        Observer.Observe('stored-a', Row.Name);
+        Row.Get('C');
+        Observer.Observe('stored-c', Row.Name);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure TestPageCloseAfterGoToKey_ModifyThenPeek()
+    // CLAIM: the rows read at each step: open, GoToKey('C'), GoToKey('A'), a writing action and then one that only logs, Close
+    var
+        Observer: Codeunit "Probe Observer";
+        Log: Codeunit "SH Trace";
+        Row: Record "TPG CAM Row";
+        List: TestPage "TPG LGK ModifyThenPeek";
+    begin
+        Initialize();
+        List.OpenEdit();
+        Observer.Observe('open', Log.Take());
+        Observer.Observe('goto-c', Format(List.GoToKey('C'), 0, 9) + Log.Take());
+        Observer.Observe('goto-a', Format(List.GoToKey('A'), 0, 9) + Log.Take());
+        List.ModifyOwn.Invoke();
+        Observer.Observe('action', Log.Take());
+        List.Peek.Invoke();
+        Observer.Observe('action2', Log.Take());
+        if not TryClose(List) then
+            Observer.ObserveError('close-error');
+        Observer.Observe('close', Log.Take());
+        Row.Get('A');
+        Observer.Observe('stored-a', Row.Name);
+        Row.Get('C');
+        Observer.Observe('stored-c', Row.Name);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure TestPageCloseAfterGoToKey_PeekSetValue()
+    // CLAIM: the rows read at each step: open, GoToKey('C'), GoToKey('A'), an action, then a value set by the test, Close
+    var
+        Observer: Codeunit "Probe Observer";
+        Log: Codeunit "SH Trace";
+        Row: Record "TPG CAM Row";
+        List: TestPage "TPG LGK PeekSetValue";
+    begin
+        Initialize();
+        List.OpenEdit();
+        Observer.Observe('open', Log.Take());
+        Observer.Observe('goto-c', Format(List.GoToKey('C'), 0, 9) + Log.Take());
+        Observer.Observe('goto-a', Format(List.GoToKey('A'), 0, 9) + Log.Take());
+        List.Peek.Invoke();
+        Observer.Observe('action', Log.Take());
+        List.NameF.SetValue('s');
+        Observer.Observe('after', Log.Take());
+        if not TryClose(List) then
+            Observer.ObserveError('close-error');
+        Observer.Observe('close', Log.Take());
+        Row.Get('A');
+        Observer.Observe('stored-a', Row.Name);
+        Row.Get('C');
+        Observer.Observe('stored-c', Row.Name);
         Observer.Finish();
     end;
 }

@@ -54,6 +54,7 @@ page 64304 "TPG LGK Peek"
                     Log.Add('E(' + Rec."No." + '.' + Rec.Name + ')');
                     Rec.Name := 'm';
                     Rec.Modify();
+                    Log.Add('done');
                 end;
             }
             action(ModifyOther)
@@ -68,6 +69,7 @@ page 64304 "TPG LGK Peek"
                     Row.Get('C');
                     Row.Name := 'm';
                     Row.Modify();
+                    Log.Add('done');
                 end;
             }
             action(AssignOnly)
@@ -78,6 +80,7 @@ page 64304 "TPG LGK Peek"
                 begin
                     Log.Add('E(' + Rec."No." + '.' + Rec.Name + ')');
                     Rec.Name := 'u';
+                    Log.Add('done');
                 end;
             }
             action(UpdateFalse)
@@ -88,6 +91,7 @@ page 64304 "TPG LGK Peek"
                 begin
                     Log.Add('E(' + Rec."No." + '.' + Rec.Name + ')');
                     CurrPage.Update(false);
+                    Log.Add('done');
                 end;
             }
         }
@@ -99,6 +103,11 @@ page 64304 "TPG LGK Peek"
     trigger OnAfterGetRecord()
     begin
         Log.Add('R(' + Rec."No." + '.' + Rec.Name + ')');
+    end;
+
+    trigger OnClosePage()
+    begin
+        Log.Add('closed');
     end;
 }
 
@@ -153,6 +162,7 @@ page 64305 "TPG LGK Fail"
                     Log.Add('E(' + Rec."No." + '.' + Rec.Name + ')');
                     Rec.Name := 'm';
                     Rec.Modify();
+                    Log.Add('done');
                 end;
             }
             action(ModifyOther)
@@ -167,6 +177,7 @@ page 64305 "TPG LGK Fail"
                     Row.Get('C');
                     Row.Name := 'm';
                     Row.Modify();
+                    Log.Add('done');
                 end;
             }
             action(AssignOnly)
@@ -177,6 +188,7 @@ page 64305 "TPG LGK Fail"
                 begin
                     Log.Add('E(' + Rec."No." + '.' + Rec.Name + ')');
                     Rec.Name := 'u';
+                    Log.Add('done');
                 end;
             }
             action(UpdateFalse)
@@ -187,6 +199,7 @@ page 64305 "TPG LGK Fail"
                 begin
                     Log.Add('E(' + Rec."No." + '.' + Rec.Name + ')');
                     CurrPage.Update(false);
+                    Log.Add('done');
                 end;
             }
         }
@@ -198,6 +211,11 @@ page 64305 "TPG LGK Fail"
     trigger OnAfterGetRecord()
     begin
         Log.Add('R(' + Rec."No." + '.' + Rec.Name + ')');
+    end;
+
+    trigger OnClosePage()
+    begin
+        Log.Add('closed');
     end;
 }
 
@@ -252,6 +270,7 @@ page 64306 "TPG LGK PeekFail"
                     Log.Add('E(' + Rec."No." + '.' + Rec.Name + ')');
                     Rec.Name := 'm';
                     Rec.Modify();
+                    Log.Add('done');
                 end;
             }
             action(ModifyOther)
@@ -266,6 +285,7 @@ page 64306 "TPG LGK PeekFail"
                     Row.Get('C');
                     Row.Name := 'm';
                     Row.Modify();
+                    Log.Add('done');
                 end;
             }
             action(AssignOnly)
@@ -276,6 +296,7 @@ page 64306 "TPG LGK PeekFail"
                 begin
                     Log.Add('E(' + Rec."No." + '.' + Rec.Name + ')');
                     Rec.Name := 'u';
+                    Log.Add('done');
                 end;
             }
             action(UpdateFalse)
@@ -286,6 +307,7 @@ page 64306 "TPG LGK PeekFail"
                 begin
                     Log.Add('E(' + Rec."No." + '.' + Rec.Name + ')');
                     CurrPage.Update(false);
+                    Log.Add('done');
                 end;
             }
         }
@@ -297,6 +319,11 @@ page 64306 "TPG LGK PeekFail"
     trigger OnAfterGetRecord()
     begin
         Log.Add('R(' + Rec."No." + '.' + Rec.Name + ')');
+    end;
+
+    trigger OnClosePage()
+    begin
+        Log.Add('closed');
     end;
 }
 
@@ -351,6 +378,7 @@ page 64307 "TPG LGK FailPeek"
                     Log.Add('E(' + Rec."No." + '.' + Rec.Name + ')');
                     Rec.Name := 'm';
                     Rec.Modify();
+                    Log.Add('done');
                 end;
             }
             action(ModifyOther)
@@ -365,6 +393,7 @@ page 64307 "TPG LGK FailPeek"
                     Row.Get('C');
                     Row.Name := 'm';
                     Row.Modify();
+                    Log.Add('done');
                 end;
             }
             action(AssignOnly)
@@ -375,6 +404,7 @@ page 64307 "TPG LGK FailPeek"
                 begin
                     Log.Add('E(' + Rec."No." + '.' + Rec.Name + ')');
                     Rec.Name := 'u';
+                    Log.Add('done');
                 end;
             }
             action(UpdateFalse)
@@ -385,6 +415,7 @@ page 64307 "TPG LGK FailPeek"
                 begin
                     Log.Add('E(' + Rec."No." + '.' + Rec.Name + ')');
                     CurrPage.Update(false);
+                    Log.Add('done');
                 end;
             }
         }
@@ -396,6 +427,11 @@ page 64307 "TPG LGK FailPeek"
     trigger OnAfterGetRecord()
     begin
         Log.Add('R(' + Rec."No." + '.' + Rec.Name + ')');
+    end;
+
+    trigger OnClosePage()
+    begin
+        Log.Add('closed');
     end;
 }
 
@@ -450,6 +486,7 @@ page 64308 "TPG LGK ModifyOwn"
                     Log.Add('E(' + Rec."No." + '.' + Rec.Name + ')');
                     Rec.Name := 'm';
                     Rec.Modify();
+                    Log.Add('done');
                 end;
             }
             action(ModifyOther)
@@ -464,6 +501,7 @@ page 64308 "TPG LGK ModifyOwn"
                     Row.Get('C');
                     Row.Name := 'm';
                     Row.Modify();
+                    Log.Add('done');
                 end;
             }
             action(AssignOnly)
@@ -474,6 +512,7 @@ page 64308 "TPG LGK ModifyOwn"
                 begin
                     Log.Add('E(' + Rec."No." + '.' + Rec.Name + ')');
                     Rec.Name := 'u';
+                    Log.Add('done');
                 end;
             }
             action(UpdateFalse)
@@ -484,6 +523,7 @@ page 64308 "TPG LGK ModifyOwn"
                 begin
                     Log.Add('E(' + Rec."No." + '.' + Rec.Name + ')');
                     CurrPage.Update(false);
+                    Log.Add('done');
                 end;
             }
         }
@@ -495,6 +535,11 @@ page 64308 "TPG LGK ModifyOwn"
     trigger OnAfterGetRecord()
     begin
         Log.Add('R(' + Rec."No." + '.' + Rec.Name + ')');
+    end;
+
+    trigger OnClosePage()
+    begin
+        Log.Add('closed');
     end;
 }
 
@@ -549,6 +594,7 @@ page 64309 "TPG LGK ModifyOther"
                     Log.Add('E(' + Rec."No." + '.' + Rec.Name + ')');
                     Rec.Name := 'm';
                     Rec.Modify();
+                    Log.Add('done');
                 end;
             }
             action(ModifyOther)
@@ -563,6 +609,7 @@ page 64309 "TPG LGK ModifyOther"
                     Row.Get('C');
                     Row.Name := 'm';
                     Row.Modify();
+                    Log.Add('done');
                 end;
             }
             action(AssignOnly)
@@ -573,6 +620,7 @@ page 64309 "TPG LGK ModifyOther"
                 begin
                     Log.Add('E(' + Rec."No." + '.' + Rec.Name + ')');
                     Rec.Name := 'u';
+                    Log.Add('done');
                 end;
             }
             action(UpdateFalse)
@@ -583,6 +631,7 @@ page 64309 "TPG LGK ModifyOther"
                 begin
                     Log.Add('E(' + Rec."No." + '.' + Rec.Name + ')');
                     CurrPage.Update(false);
+                    Log.Add('done');
                 end;
             }
         }
@@ -594,6 +643,11 @@ page 64309 "TPG LGK ModifyOther"
     trigger OnAfterGetRecord()
     begin
         Log.Add('R(' + Rec."No." + '.' + Rec.Name + ')');
+    end;
+
+    trigger OnClosePage()
+    begin
+        Log.Add('closed');
     end;
 }
 
@@ -648,6 +702,7 @@ page 64310 "TPG LGK AssignOnly"
                     Log.Add('E(' + Rec."No." + '.' + Rec.Name + ')');
                     Rec.Name := 'm';
                     Rec.Modify();
+                    Log.Add('done');
                 end;
             }
             action(ModifyOther)
@@ -662,6 +717,7 @@ page 64310 "TPG LGK AssignOnly"
                     Row.Get('C');
                     Row.Name := 'm';
                     Row.Modify();
+                    Log.Add('done');
                 end;
             }
             action(AssignOnly)
@@ -672,6 +728,7 @@ page 64310 "TPG LGK AssignOnly"
                 begin
                     Log.Add('E(' + Rec."No." + '.' + Rec.Name + ')');
                     Rec.Name := 'u';
+                    Log.Add('done');
                 end;
             }
             action(UpdateFalse)
@@ -682,6 +739,7 @@ page 64310 "TPG LGK AssignOnly"
                 begin
                     Log.Add('E(' + Rec."No." + '.' + Rec.Name + ')');
                     CurrPage.Update(false);
+                    Log.Add('done');
                 end;
             }
         }
@@ -693,6 +751,11 @@ page 64310 "TPG LGK AssignOnly"
     trigger OnAfterGetRecord()
     begin
         Log.Add('R(' + Rec."No." + '.' + Rec.Name + ')');
+    end;
+
+    trigger OnClosePage()
+    begin
+        Log.Add('closed');
     end;
 }
 
@@ -747,6 +810,7 @@ page 64311 "TPG LGK UpdateFalse"
                     Log.Add('E(' + Rec."No." + '.' + Rec.Name + ')');
                     Rec.Name := 'm';
                     Rec.Modify();
+                    Log.Add('done');
                 end;
             }
             action(ModifyOther)
@@ -761,6 +825,7 @@ page 64311 "TPG LGK UpdateFalse"
                     Row.Get('C');
                     Row.Name := 'm';
                     Row.Modify();
+                    Log.Add('done');
                 end;
             }
             action(AssignOnly)
@@ -771,6 +836,7 @@ page 64311 "TPG LGK UpdateFalse"
                 begin
                     Log.Add('E(' + Rec."No." + '.' + Rec.Name + ')');
                     Rec.Name := 'u';
+                    Log.Add('done');
                 end;
             }
             action(UpdateFalse)
@@ -781,6 +847,7 @@ page 64311 "TPG LGK UpdateFalse"
                 begin
                     Log.Add('E(' + Rec."No." + '.' + Rec.Name + ')');
                     CurrPage.Update(false);
+                    Log.Add('done');
                 end;
             }
         }
@@ -792,6 +859,11 @@ page 64311 "TPG LGK UpdateFalse"
     trigger OnAfterGetRecord()
     begin
         Log.Add('R(' + Rec."No." + '.' + Rec.Name + ')');
+    end;
+
+    trigger OnClosePage()
+    begin
+        Log.Add('closed');
     end;
 }
 
@@ -846,6 +918,7 @@ page 64312 "TPG LGK PeekWriteOwn"
                     Log.Add('E(' + Rec."No." + '.' + Rec.Name + ')');
                     Rec.Name := 'm';
                     Rec.Modify();
+                    Log.Add('done');
                 end;
             }
             action(ModifyOther)
@@ -860,6 +933,7 @@ page 64312 "TPG LGK PeekWriteOwn"
                     Row.Get('C');
                     Row.Name := 'm';
                     Row.Modify();
+                    Log.Add('done');
                 end;
             }
             action(AssignOnly)
@@ -870,6 +944,7 @@ page 64312 "TPG LGK PeekWriteOwn"
                 begin
                     Log.Add('E(' + Rec."No." + '.' + Rec.Name + ')');
                     Rec.Name := 'u';
+                    Log.Add('done');
                 end;
             }
             action(UpdateFalse)
@@ -880,6 +955,7 @@ page 64312 "TPG LGK PeekWriteOwn"
                 begin
                     Log.Add('E(' + Rec."No." + '.' + Rec.Name + ')');
                     CurrPage.Update(false);
+                    Log.Add('done');
                 end;
             }
         }
@@ -891,6 +967,11 @@ page 64312 "TPG LGK PeekWriteOwn"
     trigger OnAfterGetRecord()
     begin
         Log.Add('R(' + Rec."No." + '.' + Rec.Name + ')');
+    end;
+
+    trigger OnClosePage()
+    begin
+        Log.Add('closed');
     end;
 }
 
@@ -945,6 +1026,7 @@ page 64313 "TPG LGK PeekWriteOther"
                     Log.Add('E(' + Rec."No." + '.' + Rec.Name + ')');
                     Rec.Name := 'm';
                     Rec.Modify();
+                    Log.Add('done');
                 end;
             }
             action(ModifyOther)
@@ -959,6 +1041,7 @@ page 64313 "TPG LGK PeekWriteOther"
                     Row.Get('C');
                     Row.Name := 'm';
                     Row.Modify();
+                    Log.Add('done');
                 end;
             }
             action(AssignOnly)
@@ -969,6 +1052,7 @@ page 64313 "TPG LGK PeekWriteOther"
                 begin
                     Log.Add('E(' + Rec."No." + '.' + Rec.Name + ')');
                     Rec.Name := 'u';
+                    Log.Add('done');
                 end;
             }
             action(UpdateFalse)
@@ -979,6 +1063,7 @@ page 64313 "TPG LGK PeekWriteOther"
                 begin
                     Log.Add('E(' + Rec."No." + '.' + Rec.Name + ')');
                     CurrPage.Update(false);
+                    Log.Add('done');
                 end;
             }
         }
@@ -990,6 +1075,11 @@ page 64313 "TPG LGK PeekWriteOther"
     trigger OnAfterGetRecord()
     begin
         Log.Add('R(' + Rec."No." + '.' + Rec.Name + ')');
+    end;
+
+    trigger OnClosePage()
+    begin
+        Log.Add('closed');
     end;
 }
 
@@ -1044,6 +1134,7 @@ page 64314 "TPG LGK WriteOwn"
                     Log.Add('E(' + Rec."No." + '.' + Rec.Name + ')');
                     Rec.Name := 'm';
                     Rec.Modify();
+                    Log.Add('done');
                 end;
             }
             action(ModifyOther)
@@ -1058,6 +1149,7 @@ page 64314 "TPG LGK WriteOwn"
                     Row.Get('C');
                     Row.Name := 'm';
                     Row.Modify();
+                    Log.Add('done');
                 end;
             }
             action(AssignOnly)
@@ -1068,6 +1160,7 @@ page 64314 "TPG LGK WriteOwn"
                 begin
                     Log.Add('E(' + Rec."No." + '.' + Rec.Name + ')');
                     Rec.Name := 'u';
+                    Log.Add('done');
                 end;
             }
             action(UpdateFalse)
@@ -1078,6 +1171,7 @@ page 64314 "TPG LGK WriteOwn"
                 begin
                     Log.Add('E(' + Rec."No." + '.' + Rec.Name + ')');
                     CurrPage.Update(false);
+                    Log.Add('done');
                 end;
             }
         }
@@ -1089,6 +1183,11 @@ page 64314 "TPG LGK WriteOwn"
     trigger OnAfterGetRecord()
     begin
         Log.Add('R(' + Rec."No." + '.' + Rec.Name + ')');
+    end;
+
+    trigger OnClosePage()
+    begin
+        Log.Add('closed');
     end;
 }
 
@@ -1143,6 +1242,7 @@ page 64315 "TPG LGK WritePeek"
                     Log.Add('E(' + Rec."No." + '.' + Rec.Name + ')');
                     Rec.Name := 'm';
                     Rec.Modify();
+                    Log.Add('done');
                 end;
             }
             action(ModifyOther)
@@ -1157,6 +1257,7 @@ page 64315 "TPG LGK WritePeek"
                     Row.Get('C');
                     Row.Name := 'm';
                     Row.Modify();
+                    Log.Add('done');
                 end;
             }
             action(AssignOnly)
@@ -1167,6 +1268,7 @@ page 64315 "TPG LGK WritePeek"
                 begin
                     Log.Add('E(' + Rec."No." + '.' + Rec.Name + ')');
                     Rec.Name := 'u';
+                    Log.Add('done');
                 end;
             }
             action(UpdateFalse)
@@ -1177,6 +1279,7 @@ page 64315 "TPG LGK WritePeek"
                 begin
                     Log.Add('E(' + Rec."No." + '.' + Rec.Name + ')');
                     CurrPage.Update(false);
+                    Log.Add('done');
                 end;
             }
         }
@@ -1188,6 +1291,11 @@ page 64315 "TPG LGK WritePeek"
     trigger OnAfterGetRecord()
     begin
         Log.Add('R(' + Rec."No." + '.' + Rec.Name + ')');
+    end;
+
+    trigger OnClosePage()
+    begin
+        Log.Add('closed');
     end;
 }
 
@@ -1242,6 +1350,7 @@ page 64316 "TPG LGK PeekFilter"
                     Log.Add('E(' + Rec."No." + '.' + Rec.Name + ')');
                     Rec.Name := 'm';
                     Rec.Modify();
+                    Log.Add('done');
                 end;
             }
             action(ModifyOther)
@@ -1256,6 +1365,7 @@ page 64316 "TPG LGK PeekFilter"
                     Row.Get('C');
                     Row.Name := 'm';
                     Row.Modify();
+                    Log.Add('done');
                 end;
             }
             action(AssignOnly)
@@ -1266,6 +1376,7 @@ page 64316 "TPG LGK PeekFilter"
                 begin
                     Log.Add('E(' + Rec."No." + '.' + Rec.Name + ')');
                     Rec.Name := 'u';
+                    Log.Add('done');
                 end;
             }
             action(UpdateFalse)
@@ -1276,6 +1387,7 @@ page 64316 "TPG LGK PeekFilter"
                 begin
                     Log.Add('E(' + Rec."No." + '.' + Rec.Name + ')');
                     CurrPage.Update(false);
+                    Log.Add('done');
                 end;
             }
         }
@@ -1287,6 +1399,11 @@ page 64316 "TPG LGK PeekFilter"
     trigger OnAfterGetRecord()
     begin
         Log.Add('R(' + Rec."No." + '.' + Rec.Name + ')');
+    end;
+
+    trigger OnClosePage()
+    begin
+        Log.Add('closed');
     end;
 }
 
@@ -1341,6 +1458,7 @@ page 64317 "TPG LGK PeekSort"
                     Log.Add('E(' + Rec."No." + '.' + Rec.Name + ')');
                     Rec.Name := 'm';
                     Rec.Modify();
+                    Log.Add('done');
                 end;
             }
             action(ModifyOther)
@@ -1355,6 +1473,7 @@ page 64317 "TPG LGK PeekSort"
                     Row.Get('C');
                     Row.Name := 'm';
                     Row.Modify();
+                    Log.Add('done');
                 end;
             }
             action(AssignOnly)
@@ -1365,6 +1484,7 @@ page 64317 "TPG LGK PeekSort"
                 begin
                     Log.Add('E(' + Rec."No." + '.' + Rec.Name + ')');
                     Rec.Name := 'u';
+                    Log.Add('done');
                 end;
             }
             action(UpdateFalse)
@@ -1375,6 +1495,7 @@ page 64317 "TPG LGK PeekSort"
                 begin
                     Log.Add('E(' + Rec."No." + '.' + Rec.Name + ')');
                     CurrPage.Update(false);
+                    Log.Add('done');
                 end;
             }
         }
@@ -1386,6 +1507,11 @@ page 64317 "TPG LGK PeekSort"
     trigger OnAfterGetRecord()
     begin
         Log.Add('R(' + Rec."No." + '.' + Rec.Name + ')');
+    end;
+
+    trigger OnClosePage()
+    begin
+        Log.Add('closed');
     end;
 }
 
@@ -1440,6 +1566,7 @@ page 64318 "TPG LGK PeekDesc"
                     Log.Add('E(' + Rec."No." + '.' + Rec.Name + ')');
                     Rec.Name := 'm';
                     Rec.Modify();
+                    Log.Add('done');
                 end;
             }
             action(ModifyOther)
@@ -1454,6 +1581,7 @@ page 64318 "TPG LGK PeekDesc"
                     Row.Get('C');
                     Row.Name := 'm';
                     Row.Modify();
+                    Log.Add('done');
                 end;
             }
             action(AssignOnly)
@@ -1464,6 +1592,7 @@ page 64318 "TPG LGK PeekDesc"
                 begin
                     Log.Add('E(' + Rec."No." + '.' + Rec.Name + ')');
                     Rec.Name := 'u';
+                    Log.Add('done');
                 end;
             }
             action(UpdateFalse)
@@ -1474,6 +1603,7 @@ page 64318 "TPG LGK PeekDesc"
                 begin
                     Log.Add('E(' + Rec."No." + '.' + Rec.Name + ')');
                     CurrPage.Update(false);
+                    Log.Add('done');
                 end;
             }
         }
@@ -1485,6 +1615,11 @@ page 64318 "TPG LGK PeekDesc"
     trigger OnAfterGetRecord()
     begin
         Log.Add('R(' + Rec."No." + '.' + Rec.Name + ')');
+    end;
+
+    trigger OnClosePage()
+    begin
+        Log.Add('closed');
     end;
 }
 
@@ -1539,6 +1674,7 @@ page 64319 "TPG LGK PeekValue"
                     Log.Add('E(' + Rec."No." + '.' + Rec.Name + ')');
                     Rec.Name := 'm';
                     Rec.Modify();
+                    Log.Add('done');
                 end;
             }
             action(ModifyOther)
@@ -1553,6 +1689,7 @@ page 64319 "TPG LGK PeekValue"
                     Row.Get('C');
                     Row.Name := 'm';
                     Row.Modify();
+                    Log.Add('done');
                 end;
             }
             action(AssignOnly)
@@ -1563,6 +1700,7 @@ page 64319 "TPG LGK PeekValue"
                 begin
                     Log.Add('E(' + Rec."No." + '.' + Rec.Name + ')');
                     Rec.Name := 'u';
+                    Log.Add('done');
                 end;
             }
             action(UpdateFalse)
@@ -1573,6 +1711,7 @@ page 64319 "TPG LGK PeekValue"
                 begin
                     Log.Add('E(' + Rec."No." + '.' + Rec.Name + ')');
                     CurrPage.Update(false);
+                    Log.Add('done');
                 end;
             }
         }
@@ -1584,6 +1723,11 @@ page 64319 "TPG LGK PeekValue"
     trigger OnAfterGetRecord()
     begin
         Log.Add('R(' + Rec."No." + '.' + Rec.Name + ')');
+    end;
+
+    trigger OnClosePage()
+    begin
+        Log.Add('closed');
     end;
 }
 
@@ -1638,6 +1782,7 @@ page 64320 "TPG LGK PeekTwice"
                     Log.Add('E(' + Rec."No." + '.' + Rec.Name + ')');
                     Rec.Name := 'm';
                     Rec.Modify();
+                    Log.Add('done');
                 end;
             }
             action(ModifyOther)
@@ -1652,6 +1797,7 @@ page 64320 "TPG LGK PeekTwice"
                     Row.Get('C');
                     Row.Name := 'm';
                     Row.Modify();
+                    Log.Add('done');
                 end;
             }
             action(AssignOnly)
@@ -1662,6 +1808,7 @@ page 64320 "TPG LGK PeekTwice"
                 begin
                     Log.Add('E(' + Rec."No." + '.' + Rec.Name + ')');
                     Rec.Name := 'u';
+                    Log.Add('done');
                 end;
             }
             action(UpdateFalse)
@@ -1672,6 +1819,7 @@ page 64320 "TPG LGK PeekTwice"
                 begin
                     Log.Add('E(' + Rec."No." + '.' + Rec.Name + ')');
                     CurrPage.Update(false);
+                    Log.Add('done');
                 end;
             }
         }
@@ -1683,6 +1831,11 @@ page 64320 "TPG LGK PeekTwice"
     trigger OnAfterGetRecord()
     begin
         Log.Add('R(' + Rec."No." + '.' + Rec.Name + ')');
+    end;
+
+    trigger OnClosePage()
+    begin
+        Log.Add('closed');
     end;
 }
 
@@ -1737,6 +1890,7 @@ page 64321 "TPG LGK PeekGoToAway"
                     Log.Add('E(' + Rec."No." + '.' + Rec.Name + ')');
                     Rec.Name := 'm';
                     Rec.Modify();
+                    Log.Add('done');
                 end;
             }
             action(ModifyOther)
@@ -1751,6 +1905,7 @@ page 64321 "TPG LGK PeekGoToAway"
                     Row.Get('C');
                     Row.Name := 'm';
                     Row.Modify();
+                    Log.Add('done');
                 end;
             }
             action(AssignOnly)
@@ -1761,6 +1916,7 @@ page 64321 "TPG LGK PeekGoToAway"
                 begin
                     Log.Add('E(' + Rec."No." + '.' + Rec.Name + ')');
                     Rec.Name := 'u';
+                    Log.Add('done');
                 end;
             }
             action(UpdateFalse)
@@ -1771,6 +1927,7 @@ page 64321 "TPG LGK PeekGoToAway"
                 begin
                     Log.Add('E(' + Rec."No." + '.' + Rec.Name + ')');
                     CurrPage.Update(false);
+                    Log.Add('done');
                 end;
             }
         }
@@ -1782,5 +1939,550 @@ page 64321 "TPG LGK PeekGoToAway"
     trigger OnAfterGetRecord()
     begin
         Log.Add('R(' + Rec."No." + '.' + Rec.Name + ')');
+    end;
+
+    trigger OnClosePage()
+    begin
+        Log.Add('closed');
+    end;
+}
+
+page 64322 "TPG LGK NoAction"
+{
+    PageType = List;
+    SourceTable = "TPG CAM Row";
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Rows)
+            {
+                field(NoF; Rec."No.") { ApplicationArea = All; }
+                field(NameF; Rec.Name) { ApplicationArea = All; }
+            }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(Peek)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Log.Add('E(' + Rec."No." + '.' + Rec.Name + ')');
+                end;
+            }
+            action(Fail)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Log.Add('E(' + Rec."No." + '.' + Rec.Name + ')');
+                    Error('TPG LGK stop');
+                end;
+            }
+            action(ModifyOwn)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Log.Add('E(' + Rec."No." + '.' + Rec.Name + ')');
+                    Rec.Name := 'm';
+                    Rec.Modify();
+                    Log.Add('done');
+                end;
+            }
+            action(ModifyOther)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                var
+                    Row: Record "TPG CAM Row";
+                begin
+                    Log.Add('E(' + Rec."No." + '.' + Rec.Name + ')');
+                    Row.Get('C');
+                    Row.Name := 'm';
+                    Row.Modify();
+                    Log.Add('done');
+                end;
+            }
+            action(AssignOnly)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Log.Add('E(' + Rec."No." + '.' + Rec.Name + ')');
+                    Rec.Name := 'u';
+                    Log.Add('done');
+                end;
+            }
+            action(UpdateFalse)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Log.Add('E(' + Rec."No." + '.' + Rec.Name + ')');
+                    CurrPage.Update(false);
+                    Log.Add('done');
+                end;
+            }
+        }
+    }
+
+    var
+        Log: Codeunit "SH Trace";
+
+    trigger OnAfterGetRecord()
+    begin
+        Log.Add('R(' + Rec."No." + '.' + Rec.Name + ')');
+    end;
+
+    trigger OnClosePage()
+    begin
+        Log.Add('closed');
+    end;
+}
+
+page 64323 "TPG LGK PeekOnC"
+{
+    PageType = List;
+    SourceTable = "TPG CAM Row";
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Rows)
+            {
+                field(NoF; Rec."No.") { ApplicationArea = All; }
+                field(NameF; Rec.Name) { ApplicationArea = All; }
+            }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(Peek)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Log.Add('E(' + Rec."No." + '.' + Rec.Name + ')');
+                end;
+            }
+            action(Fail)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Log.Add('E(' + Rec."No." + '.' + Rec.Name + ')');
+                    Error('TPG LGK stop');
+                end;
+            }
+            action(ModifyOwn)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Log.Add('E(' + Rec."No." + '.' + Rec.Name + ')');
+                    Rec.Name := 'm';
+                    Rec.Modify();
+                    Log.Add('done');
+                end;
+            }
+            action(ModifyOther)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                var
+                    Row: Record "TPG CAM Row";
+                begin
+                    Log.Add('E(' + Rec."No." + '.' + Rec.Name + ')');
+                    Row.Get('C');
+                    Row.Name := 'm';
+                    Row.Modify();
+                    Log.Add('done');
+                end;
+            }
+            action(AssignOnly)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Log.Add('E(' + Rec."No." + '.' + Rec.Name + ')');
+                    Rec.Name := 'u';
+                    Log.Add('done');
+                end;
+            }
+            action(UpdateFalse)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Log.Add('E(' + Rec."No." + '.' + Rec.Name + ')');
+                    CurrPage.Update(false);
+                    Log.Add('done');
+                end;
+            }
+        }
+    }
+
+    var
+        Log: Codeunit "SH Trace";
+
+    trigger OnAfterGetRecord()
+    begin
+        Log.Add('R(' + Rec."No." + '.' + Rec.Name + ')');
+    end;
+
+    trigger OnClosePage()
+    begin
+        Log.Add('closed');
+    end;
+}
+
+page 64324 "TPG LGK WriteOther"
+{
+    PageType = List;
+    SourceTable = "TPG CAM Row";
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Rows)
+            {
+                field(NoF; Rec."No.") { ApplicationArea = All; }
+                field(NameF; Rec.Name) { ApplicationArea = All; }
+            }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(Peek)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Log.Add('E(' + Rec."No." + '.' + Rec.Name + ')');
+                end;
+            }
+            action(Fail)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Log.Add('E(' + Rec."No." + '.' + Rec.Name + ')');
+                    Error('TPG LGK stop');
+                end;
+            }
+            action(ModifyOwn)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Log.Add('E(' + Rec."No." + '.' + Rec.Name + ')');
+                    Rec.Name := 'm';
+                    Rec.Modify();
+                    Log.Add('done');
+                end;
+            }
+            action(ModifyOther)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                var
+                    Row: Record "TPG CAM Row";
+                begin
+                    Log.Add('E(' + Rec."No." + '.' + Rec.Name + ')');
+                    Row.Get('C');
+                    Row.Name := 'm';
+                    Row.Modify();
+                    Log.Add('done');
+                end;
+            }
+            action(AssignOnly)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Log.Add('E(' + Rec."No." + '.' + Rec.Name + ')');
+                    Rec.Name := 'u';
+                    Log.Add('done');
+                end;
+            }
+            action(UpdateFalse)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Log.Add('E(' + Rec."No." + '.' + Rec.Name + ')');
+                    CurrPage.Update(false);
+                    Log.Add('done');
+                end;
+            }
+        }
+    }
+
+    var
+        Log: Codeunit "SH Trace";
+
+    trigger OnAfterGetRecord()
+    begin
+        Log.Add('R(' + Rec."No." + '.' + Rec.Name + ')');
+    end;
+
+    trigger OnClosePage()
+    begin
+        Log.Add('closed');
+    end;
+}
+
+page 64325 "TPG LGK ModifyThenPeek"
+{
+    PageType = List;
+    SourceTable = "TPG CAM Row";
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Rows)
+            {
+                field(NoF; Rec."No.") { ApplicationArea = All; }
+                field(NameF; Rec.Name) { ApplicationArea = All; }
+            }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(Peek)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Log.Add('E(' + Rec."No." + '.' + Rec.Name + ')');
+                end;
+            }
+            action(Fail)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Log.Add('E(' + Rec."No." + '.' + Rec.Name + ')');
+                    Error('TPG LGK stop');
+                end;
+            }
+            action(ModifyOwn)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Log.Add('E(' + Rec."No." + '.' + Rec.Name + ')');
+                    Rec.Name := 'm';
+                    Rec.Modify();
+                    Log.Add('done');
+                end;
+            }
+            action(ModifyOther)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                var
+                    Row: Record "TPG CAM Row";
+                begin
+                    Log.Add('E(' + Rec."No." + '.' + Rec.Name + ')');
+                    Row.Get('C');
+                    Row.Name := 'm';
+                    Row.Modify();
+                    Log.Add('done');
+                end;
+            }
+            action(AssignOnly)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Log.Add('E(' + Rec."No." + '.' + Rec.Name + ')');
+                    Rec.Name := 'u';
+                    Log.Add('done');
+                end;
+            }
+            action(UpdateFalse)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Log.Add('E(' + Rec."No." + '.' + Rec.Name + ')');
+                    CurrPage.Update(false);
+                    Log.Add('done');
+                end;
+            }
+        }
+    }
+
+    var
+        Log: Codeunit "SH Trace";
+
+    trigger OnAfterGetRecord()
+    begin
+        Log.Add('R(' + Rec."No." + '.' + Rec.Name + ')');
+    end;
+
+    trigger OnClosePage()
+    begin
+        Log.Add('closed');
+    end;
+}
+
+page 64326 "TPG LGK PeekSetValue"
+{
+    PageType = List;
+    SourceTable = "TPG CAM Row";
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Rows)
+            {
+                field(NoF; Rec."No.") { ApplicationArea = All; }
+                field(NameF; Rec.Name) { ApplicationArea = All; }
+            }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(Peek)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Log.Add('E(' + Rec."No." + '.' + Rec.Name + ')');
+                end;
+            }
+            action(Fail)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Log.Add('E(' + Rec."No." + '.' + Rec.Name + ')');
+                    Error('TPG LGK stop');
+                end;
+            }
+            action(ModifyOwn)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Log.Add('E(' + Rec."No." + '.' + Rec.Name + ')');
+                    Rec.Name := 'm';
+                    Rec.Modify();
+                    Log.Add('done');
+                end;
+            }
+            action(ModifyOther)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                var
+                    Row: Record "TPG CAM Row";
+                begin
+                    Log.Add('E(' + Rec."No." + '.' + Rec.Name + ')');
+                    Row.Get('C');
+                    Row.Name := 'm';
+                    Row.Modify();
+                    Log.Add('done');
+                end;
+            }
+            action(AssignOnly)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Log.Add('E(' + Rec."No." + '.' + Rec.Name + ')');
+                    Rec.Name := 'u';
+                    Log.Add('done');
+                end;
+            }
+            action(UpdateFalse)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Log.Add('E(' + Rec."No." + '.' + Rec.Name + ')');
+                    CurrPage.Update(false);
+                    Log.Add('done');
+                end;
+            }
+        }
+    }
+
+    var
+        Log: Codeunit "SH Trace";
+
+    trigger OnAfterGetRecord()
+    begin
+        Log.Add('R(' + Rec."No." + '.' + Rec.Name + ')');
+    end;
+
+    trigger OnClosePage()
+    begin
+        Log.Add('closed');
     end;
 }
