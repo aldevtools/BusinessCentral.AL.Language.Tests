@@ -40,13 +40,13 @@ codeunit 62859 "TPG LGK Tests"
     end;
 
     [Test]
-    procedure TestPageCloseAfterGoToKey_Peek()
-    // CLAIM: the rows read at each step: open, GoToKey('C'), GoToKey('A'), an action that only logs, Close
+    procedure TestPageCloseAfterGoToKey_Peek_CloseReadsNoRow()
+    // CLAIM: the rows read at each step: open, GoToKey('C'), GoToKey('A'), an action that only logs, Close; Close reads no row
     var
         Observer: Codeunit "Probe Observer";
         Log: Codeunit "SH Trace";
         Row: Record "TPG CAM Row";
-        List: TestPage "TPG LGK Peek";
+        List: TestPage "TPG LGK List";
     begin
         Initialize();
         List.OpenEdit();
@@ -72,13 +72,13 @@ codeunit 62859 "TPG LGK Tests"
     end;
 
     [Test]
-    procedure TestPageCloseAfterGoToKey_Fail()
-    // CLAIM: the rows read at each step: open, GoToKey('C'), GoToKey('A'), an action that raises an error, Close
+    procedure TestPageCloseAfterGoToKey_Fail_CloseReadsNoRow()
+    // CLAIM: the rows read at each step: open, GoToKey('C'), GoToKey('A'), an action that raises an error, Close; Close reads no row
     var
         Observer: Codeunit "Probe Observer";
         Log: Codeunit "SH Trace";
         Row: Record "TPG CAM Row";
-        List: TestPage "TPG LGK Fail";
+        List: TestPage "TPG LGK List";
     begin
         Initialize();
         List.OpenEdit();
@@ -107,13 +107,13 @@ codeunit 62859 "TPG LGK Tests"
     end;
 
     [Test]
-    procedure TestPageCloseAfterGoToKey_PeekFail()
-    // CLAIM: the rows read at each step: open, GoToKey('C'), GoToKey('A'), a successful action and then a failing one, Close
+    procedure TestPageCloseAfterGoToKey_PeekFail_CloseReadsNoRow()
+    // CLAIM: the rows read at each step: open, GoToKey('C'), GoToKey('A'), a successful action and then a failing one, Close; Close reads no row
     var
         Observer: Codeunit "Probe Observer";
         Log: Codeunit "SH Trace";
         Row: Record "TPG CAM Row";
-        List: TestPage "TPG LGK PeekFail";
+        List: TestPage "TPG LGK List";
     begin
         Initialize();
         List.OpenEdit();
@@ -145,13 +145,13 @@ codeunit 62859 "TPG LGK Tests"
     end;
 
     [Test]
-    procedure TestPageCloseAfterGoToKey_FailPeek()
-    // CLAIM: the rows read at each step: open, GoToKey('C'), GoToKey('A'), a failing action and then a successful one, Close
+    procedure TestPageCloseAfterGoToKey_FailPeek_CloseReadsNoRow()
+    // CLAIM: the rows read at each step: open, GoToKey('C'), GoToKey('A'), a failing action and then a successful one, Close; Close reads no row
     var
         Observer: Codeunit "Probe Observer";
         Log: Codeunit "SH Trace";
         Row: Record "TPG CAM Row";
-        List: TestPage "TPG LGK FailPeek";
+        List: TestPage "TPG LGK List";
     begin
         Initialize();
         List.OpenEdit();
@@ -183,13 +183,13 @@ codeunit 62859 "TPG LGK Tests"
     end;
 
     [Test]
-    procedure TestPageCloseAfterGoToKey_ModifyOwn()
-    // CLAIM: the rows read at each step: open, GoToKey('C'), GoToKey('A'), an action that modifies the row it stands on, Close
+    procedure TestPageCloseAfterGoToKey_ModifyOwn_CloseReadsNoRow()
+    // CLAIM: the rows read at each step: open, GoToKey('C'), GoToKey('A'), an action that modifies the row it stands on, Close; Close reads no row
     var
         Observer: Codeunit "Probe Observer";
         Log: Codeunit "SH Trace";
         Row: Record "TPG CAM Row";
-        List: TestPage "TPG LGK ModifyOwn";
+        List: TestPage "TPG LGK List";
     begin
         Initialize();
         List.OpenEdit();
@@ -215,13 +215,13 @@ codeunit 62859 "TPG LGK Tests"
     end;
 
     [Test]
-    procedure TestPageCloseAfterGoToKey_ModifyOther()
-    // CLAIM: the rows read at each step: open, GoToKey('C'), GoToKey('A'), an action that modifies another row, Close
+    procedure TestPageCloseAfterGoToKey_ModifyOther_CloseReadsNoRow()
+    // CLAIM: the rows read at each step: open, GoToKey('C'), GoToKey('A'), an action that modifies another row, Close; Close reads no row
     var
         Observer: Codeunit "Probe Observer";
         Log: Codeunit "SH Trace";
         Row: Record "TPG CAM Row";
-        List: TestPage "TPG LGK ModifyOther";
+        List: TestPage "TPG LGK List";
     begin
         Initialize();
         List.OpenEdit();
@@ -247,13 +247,13 @@ codeunit 62859 "TPG LGK Tests"
     end;
 
     [Test]
-    procedure TestPageCloseAfterGoToKey_AssignOnly()
-    // CLAIM: the rows read at each step: open, GoToKey('C'), GoToKey('A'), an action that assigns a field of Rec without a write, Close
+    procedure TestPageCloseAfterGoToKey_AssignOnly_CloseReadsNoRow()
+    // CLAIM: the rows read at each step: open, GoToKey('C'), GoToKey('A'), an action that assigns a field of Rec without a write, Close; Close reads no row
     var
         Observer: Codeunit "Probe Observer";
         Log: Codeunit "SH Trace";
         Row: Record "TPG CAM Row";
-        List: TestPage "TPG LGK AssignOnly";
+        List: TestPage "TPG LGK List";
     begin
         Initialize();
         List.OpenEdit();
@@ -279,13 +279,13 @@ codeunit 62859 "TPG LGK Tests"
     end;
 
     [Test]
-    procedure TestPageCloseAfterGoToKey_UpdateFalse()
-    // CLAIM: the rows read at each step: open, GoToKey('C'), GoToKey('A'), an action that runs CurrPage.Update(false), Close
+    procedure TestPageCloseAfterGoToKey_UpdateFalse_CloseReadsNoRow()
+    // CLAIM: the rows read at each step: open, GoToKey('C'), GoToKey('A'), an action that runs CurrPage.Update(false), Close; Close reads no row
     var
         Observer: Codeunit "Probe Observer";
         Log: Codeunit "SH Trace";
         Row: Record "TPG CAM Row";
-        List: TestPage "TPG LGK UpdateFalse";
+        List: TestPage "TPG LGK List";
     begin
         Initialize();
         List.OpenEdit();
@@ -311,13 +311,13 @@ codeunit 62859 "TPG LGK Tests"
     end;
 
     [Test]
-    procedure TestPageCloseAfterGoToKey_PeekWriteOwn()
-    // CLAIM: the rows read at each step: open, GoToKey('C'), GoToKey('A'), an action, then a write of that row by the test, Close
+    procedure TestPageCloseAfterGoToKey_PeekWriteOwn_CloseReadsNoRow()
+    // CLAIM: the rows read at each step: open, GoToKey('C'), GoToKey('A'), an action, then a write of that row by the test, Close; Close reads no row
     var
         Observer: Codeunit "Probe Observer";
         Log: Codeunit "SH Trace";
         Row: Record "TPG CAM Row";
-        List: TestPage "TPG LGK PeekWriteOwn";
+        List: TestPage "TPG LGK List";
     begin
         Initialize();
         List.OpenEdit();
@@ -348,13 +348,13 @@ codeunit 62859 "TPG LGK Tests"
     end;
 
     [Test]
-    procedure TestPageCloseAfterGoToKey_PeekWriteOther()
-    // CLAIM: the rows read at each step: open, GoToKey('C'), GoToKey('A'), an action, then a write of another row by the test, Close
+    procedure TestPageCloseAfterGoToKey_PeekWriteOther_CloseReadsNoRow()
+    // CLAIM: the rows read at each step: open, GoToKey('C'), GoToKey('A'), an action, then a write of another row by the test, Close; Close reads no row
     var
         Observer: Codeunit "Probe Observer";
         Log: Codeunit "SH Trace";
         Row: Record "TPG CAM Row";
-        List: TestPage "TPG LGK PeekWriteOther";
+        List: TestPage "TPG LGK List";
     begin
         Initialize();
         List.OpenEdit();
@@ -385,13 +385,13 @@ codeunit 62859 "TPG LGK Tests"
     end;
 
     [Test]
-    procedure TestPageCloseAfterGoToKey_WriteOwn()
-    // CLAIM: the rows read at each step: open, GoToKey('C'), GoToKey('A'), no action, a write of that row by the test, Close
+    procedure TestPageCloseAfterGoToKey_WriteOwn_CloseReadsNoRow()
+    // CLAIM: the rows read at each step: open, GoToKey('C'), GoToKey('A'), no action, a write of that row by the test, Close; Close reads no row
     var
         Observer: Codeunit "Probe Observer";
         Log: Codeunit "SH Trace";
         Row: Record "TPG CAM Row";
-        List: TestPage "TPG LGK WriteOwn";
+        List: TestPage "TPG LGK List";
     begin
         Initialize();
         List.OpenEdit();
@@ -419,13 +419,13 @@ codeunit 62859 "TPG LGK Tests"
     end;
 
     [Test]
-    procedure TestPageCloseAfterGoToKey_WritePeek()
-    // CLAIM: the rows read at each step: open, GoToKey('C'), GoToKey('A'), a write of that row by the test, then an action, Close
+    procedure TestPageCloseAfterGoToKey_WritePeek_CloseReadsNoRow()
+    // CLAIM: the rows read at each step: open, GoToKey('C'), GoToKey('A'), a write of that row by the test, then an action, Close; Close reads no row
     var
         Observer: Codeunit "Probe Observer";
         Log: Codeunit "SH Trace";
         Row: Record "TPG CAM Row";
-        List: TestPage "TPG LGK WritePeek";
+        List: TestPage "TPG LGK List";
     begin
         Initialize();
         List.OpenEdit();
@@ -456,13 +456,13 @@ codeunit 62859 "TPG LGK Tests"
     end;
 
     [Test]
-    procedure TestPageCloseAfterGoToKey_PeekFilter()
-    // CLAIM: the rows read at each step: open, GoToKey('C'), GoToKey('A'), an action, then a filter of the test, Close
+    procedure TestPageCloseAfterGoToKey_PeekFilter_CloseReadsNewViewFirstRow()
+    // CLAIM: the rows read at each step: open, GoToKey('C'), GoToKey('A'), an action, then a filter of the test, Close; Close reads the first row of the new view once
     var
         Observer: Codeunit "Probe Observer";
         Log: Codeunit "SH Trace";
         Row: Record "TPG CAM Row";
-        List: TestPage "TPG LGK PeekFilter";
+        List: TestPage "TPG LGK List";
     begin
         Initialize();
         List.OpenEdit();
@@ -491,13 +491,13 @@ codeunit 62859 "TPG LGK Tests"
     end;
 
     [Test]
-    procedure TestPageCloseAfterGoToKey_PeekSort()
-    // CLAIM: the rows read at each step: open, GoToKey('C'), GoToKey('A'), an action, then a sort of the test on another key, Close
+    procedure TestPageCloseAfterGoToKey_PeekSort_CloseReadsNewViewFirstRow()
+    // CLAIM: the rows read at each step: open, GoToKey('C'), GoToKey('A'), an action, then a sort of the test on another key, Close; Close reads the first row of the new view once
     var
         Observer: Codeunit "Probe Observer";
         Log: Codeunit "SH Trace";
         Row: Record "TPG CAM Row";
-        List: TestPage "TPG LGK PeekSort";
+        List: TestPage "TPG LGK List";
     begin
         Initialize();
         List.OpenEdit();
@@ -526,13 +526,13 @@ codeunit 62859 "TPG LGK Tests"
     end;
 
     [Test]
-    procedure TestPageCloseAfterGoToKey_PeekDesc()
-    // CLAIM: the rows read at each step: open, GoToKey('C'), GoToKey('A'), an action, then a descending order set by the test, Close
+    procedure TestPageCloseAfterGoToKey_PeekDesc_CloseReadsNewViewFirstRow()
+    // CLAIM: the rows read at each step: open, GoToKey('C'), GoToKey('A'), an action, then a descending order set by the test, Close; Close reads the first row of the new view once
     var
         Observer: Codeunit "Probe Observer";
         Log: Codeunit "SH Trace";
         Row: Record "TPG CAM Row";
-        List: TestPage "TPG LGK PeekDesc";
+        List: TestPage "TPG LGK List";
     begin
         Initialize();
         List.OpenEdit();
@@ -561,13 +561,13 @@ codeunit 62859 "TPG LGK Tests"
     end;
 
     [Test]
-    procedure TestPageCloseAfterGoToKey_PeekValue()
-    // CLAIM: the rows read at each step: open, GoToKey('C'), GoToKey('A'), an action, then a field read, Close
+    procedure TestPageCloseAfterGoToKey_PeekValue_CloseReadsNoRow()
+    // CLAIM: the rows read at each step: open, GoToKey('C'), GoToKey('A'), an action, then a field read, Close; Close reads no row
     var
         Observer: Codeunit "Probe Observer";
         Log: Codeunit "SH Trace";
         Row: Record "TPG CAM Row";
-        List: TestPage "TPG LGK PeekValue";
+        List: TestPage "TPG LGK List";
     begin
         Initialize();
         List.OpenEdit();
@@ -597,13 +597,13 @@ codeunit 62859 "TPG LGK Tests"
     end;
 
     [Test]
-    procedure TestPageCloseAfterGoToKey_PeekTwice()
-    // CLAIM: the rows read at each step: open, GoToKey('C'), GoToKey('A'), two actions, Close
+    procedure TestPageCloseAfterGoToKey_PeekTwice_CloseReadsNoRow()
+    // CLAIM: the rows read at each step: open, GoToKey('C'), GoToKey('A'), two actions, Close; Close reads no row
     var
         Observer: Codeunit "Probe Observer";
         Log: Codeunit "SH Trace";
         Row: Record "TPG CAM Row";
-        List: TestPage "TPG LGK PeekTwice";
+        List: TestPage "TPG LGK List";
     begin
         Initialize();
         List.OpenEdit();
@@ -632,13 +632,13 @@ codeunit 62859 "TPG LGK Tests"
     end;
 
     [Test]
-    procedure TestPageCloseAfterGoToKey_PeekGoToAway()
-    // CLAIM: the rows read at each step: open, GoToKey('C'), GoToKey('A'), an action, then GoToKey away and back, Close
+    procedure TestPageCloseAfterGoToKey_PeekGoToAway_CloseReadsNoRow()
+    // CLAIM: the rows read at each step: open, GoToKey('C'), GoToKey('A'), an action, then GoToKey away and back, Close; Close reads no row
     var
         Observer: Codeunit "Probe Observer";
         Log: Codeunit "SH Trace";
         Row: Record "TPG CAM Row";
-        List: TestPage "TPG LGK PeekGoToAway";
+        List: TestPage "TPG LGK List";
     begin
         Initialize();
         List.OpenEdit();
@@ -668,13 +668,13 @@ codeunit 62859 "TPG LGK Tests"
     end;
 
     [Test]
-    procedure TestPageCloseAfterGoToKey_NoAction()
-    // CLAIM: the rows read at each step: open, GoToKey('C'), GoToKey('A'), nothing, Close
+    procedure TestPageCloseAfterGoToKey_NoAction_CloseReadsNoRow()
+    // CLAIM: the rows read at each step: open, GoToKey('C'), GoToKey('A'), nothing, Close; Close reads no row
     var
         Observer: Codeunit "Probe Observer";
         Log: Codeunit "SH Trace";
         Row: Record "TPG CAM Row";
-        List: TestPage "TPG LGK NoAction";
+        List: TestPage "TPG LGK List";
     begin
         Initialize();
         List.OpenEdit();
@@ -697,13 +697,13 @@ codeunit 62859 "TPG LGK Tests"
     end;
 
     [Test]
-    procedure TestPageCloseAfterGoToKey_PeekOnC()
-    // CLAIM: the rows read at each step: open, GoToKey('C'), GoToKey('A'), an action on row C before going back, Close
+    procedure TestPageCloseAfterGoToKey_PeekOnC_CloseReadsNoRow()
+    // CLAIM: the rows read at each step: open, GoToKey('C'), GoToKey('A'), an action on row C before going back, Close; Close reads no row
     var
         Observer: Codeunit "Probe Observer";
         Log: Codeunit "SH Trace";
         Row: Record "TPG CAM Row";
-        List: TestPage "TPG LGK PeekOnC";
+        List: TestPage "TPG LGK List";
     begin
         Initialize();
         List.OpenEdit();
@@ -729,13 +729,13 @@ codeunit 62859 "TPG LGK Tests"
     end;
 
     [Test]
-    procedure TestPageCloseAfterGoToKey_WriteOther()
-    // CLAIM: the rows read at each step: open, GoToKey('C'), GoToKey('A'), no action, a write of another row by the test, Close
+    procedure TestPageCloseAfterGoToKey_WriteOther_CloseReadsNoRow()
+    // CLAIM: the rows read at each step: open, GoToKey('C'), GoToKey('A'), no action, a write of another row by the test, Close; Close reads no row
     var
         Observer: Codeunit "Probe Observer";
         Log: Codeunit "SH Trace";
         Row: Record "TPG CAM Row";
-        List: TestPage "TPG LGK WriteOther";
+        List: TestPage "TPG LGK List";
     begin
         Initialize();
         List.OpenEdit();
@@ -763,13 +763,13 @@ codeunit 62859 "TPG LGK Tests"
     end;
 
     [Test]
-    procedure TestPageCloseAfterGoToKey_ModifyThenPeek()
-    // CLAIM: the rows read at each step: open, GoToKey('C'), GoToKey('A'), a writing action and then one that only logs, Close
+    procedure TestPageCloseAfterGoToKey_ModifyThenPeek_CloseReadsNoRow()
+    // CLAIM: the rows read at each step: open, GoToKey('C'), GoToKey('A'), a writing action and then one that only logs, Close; Close reads no row
     var
         Observer: Codeunit "Probe Observer";
         Log: Codeunit "SH Trace";
         Row: Record "TPG CAM Row";
-        List: TestPage "TPG LGK ModifyThenPeek";
+        List: TestPage "TPG LGK List";
     begin
         Initialize();
         List.OpenEdit();
@@ -798,13 +798,13 @@ codeunit 62859 "TPG LGK Tests"
     end;
 
     [Test]
-    procedure TestPageCloseAfterGoToKey_PeekSetValue()
-    // CLAIM: the rows read at each step: open, GoToKey('C'), GoToKey('A'), an action, then a value set by the test, Close
+    procedure TestPageCloseAfterGoToKey_PeekSetValue_CloseReadsNoRow()
+    // CLAIM: the rows read at each step: open, GoToKey('C'), GoToKey('A'), an action, then a value set by the test, Close; Close reads no row
     var
         Observer: Codeunit "Probe Observer";
         Log: Codeunit "SH Trace";
         Row: Record "TPG CAM Row";
-        List: TestPage "TPG LGK PeekSetValue";
+        List: TestPage "TPG LGK List";
     begin
         Initialize();
         List.OpenEdit();
