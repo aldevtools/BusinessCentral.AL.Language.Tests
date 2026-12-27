@@ -603,4 +603,86 @@ codeunit 63325 "REC FG1 BV Tests"
         Observer.Expect('Ref_SetRange', 'VERSION(1) SORTING(Field1) WHERE(Field2=1(1)) named:VERSION(1) SORTING(Id) WHERE(Flag=FILTER(true)) filter:Yes back:VERSION(1) SORTING(Field1) WHERE(Field2=1(1)) n=2 f=Yes ');
         Observer.Verify();
     end;
+
+    [Test]
+    procedure RangeForms()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Check(Observer, 'Rec_Ge_N', RecText('>=false'), 'VERSION(1) SORTING(Field1) WHERE(Field2=1(>=0)) named:VERSION(1) SORTING(Id) WHERE(Flag=FILTER(>=false)) filter:>=No filters:Flag: >=No back:VERSION(1) SORTING(Field1) WHERE(Field2=1(>=0)) n=5 f=>=No ');
+        Check(Observer, 'Ref_Ge_N', RefText('>=false'), 'VERSION(1) SORTING(Field1) WHERE(Field2=1(>=0)) named:VERSION(1) SORTING(Id) WHERE(Flag=FILTER(>=false)) filter:>=No filters:Flag: >=No back:VERSION(1) SORTING(Field1) WHERE(Field2=1(>=0)) n=5 f=>=No ');
+        Check(Observer, 'Rec_Ge_Y', RecText('>=true'), 'VERSION(1) SORTING(Field1) WHERE(Field2=1(>=1)) named:VERSION(1) SORTING(Id) WHERE(Flag=FILTER(>=true)) filter:>=Yes filters:Flag: >=Yes back:VERSION(1) SORTING(Field1) WHERE(Field2=1(>=1)) n=2 f=>=Yes ');
+        Check(Observer, 'Ref_Ge_Y', RefText('>=true'), 'VERSION(1) SORTING(Field1) WHERE(Field2=1(>=1)) named:VERSION(1) SORTING(Id) WHERE(Flag=FILTER(>=true)) filter:>=Yes filters:Flag: >=Yes back:VERSION(1) SORTING(Field1) WHERE(Field2=1(>=1)) n=2 f=>=Yes ');
+        Check(Observer, 'Rec_Lt_N', RecText('<false'), 'VERSION(1) SORTING(Field1) WHERE(Field2=1(<0)) named:VERSION(1) SORTING(Id) WHERE(Flag=FILTER(<false)) filter:<No filters:Flag: <No back:VERSION(1) SORTING(Field1) WHERE(Field2=1(<0)) n=0 f=<No ');
+        Check(Observer, 'Ref_Lt_N', RefText('<false'), 'VERSION(1) SORTING(Field1) WHERE(Field2=1(<0)) named:VERSION(1) SORTING(Id) WHERE(Flag=FILTER(<false)) filter:<No filters:Flag: <No back:VERSION(1) SORTING(Field1) WHERE(Field2=1(<0)) n=0 f=<No ');
+        Check(Observer, 'Rec_Lt_Y', RecText('<true'), 'VERSION(1) SORTING(Field1) WHERE(Field2=1(<1)) named:VERSION(1) SORTING(Id) WHERE(Flag=FILTER(<true)) filter:<Yes filters:Flag: <Yes back:VERSION(1) SORTING(Field1) WHERE(Field2=1(<1)) n=3 f=<Yes ');
+        Check(Observer, 'Ref_Lt_Y', RefText('<true'), 'VERSION(1) SORTING(Field1) WHERE(Field2=1(<1)) named:VERSION(1) SORTING(Id) WHERE(Flag=FILTER(<true)) filter:<Yes filters:Flag: <Yes back:VERSION(1) SORTING(Field1) WHERE(Field2=1(<1)) n=3 f=<Yes ');
+        Check(Observer, 'Rec_Le_N', RecText('<=false'), 'VERSION(1) SORTING(Field1) WHERE(Field2=1(<=0)) named:VERSION(1) SORTING(Id) WHERE(Flag=FILTER(<=false)) filter:<=No filters:Flag: <=No back:VERSION(1) SORTING(Field1) WHERE(Field2=1(<=0)) n=3 f=<=No ');
+        Check(Observer, 'Ref_Le_N', RefText('<=false'), 'VERSION(1) SORTING(Field1) WHERE(Field2=1(<=0)) named:VERSION(1) SORTING(Id) WHERE(Flag=FILTER(<=false)) filter:<=No filters:Flag: <=No back:VERSION(1) SORTING(Field1) WHERE(Field2=1(<=0)) n=3 f=<=No ');
+        Check(Observer, 'Rec_Le_Y', RecText('<=true'), 'VERSION(1) SORTING(Field1) WHERE(Field2=1(<=1)) named:VERSION(1) SORTING(Id) WHERE(Flag=FILTER(<=true)) filter:<=Yes filters:Flag: <=Yes back:VERSION(1) SORTING(Field1) WHERE(Field2=1(<=1)) n=5 f=<=Yes ');
+        Check(Observer, 'Ref_Le_Y', RefText('<=true'), 'VERSION(1) SORTING(Field1) WHERE(Field2=1(<=1)) named:VERSION(1) SORTING(Id) WHERE(Flag=FILTER(<=true)) filter:<=Yes filters:Flag: <=Yes back:VERSION(1) SORTING(Field1) WHERE(Field2=1(<=1)) n=5 f=<=Yes ');
+        Check(Observer, 'Rec_From_N', RecText('false..'), 'VERSION(1) SORTING(Field1) WHERE(Field2=1(0..)) named:VERSION(1) SORTING(Id) WHERE(Flag=FILTER(false..)) filter:No.. filters:Flag: No.. back:VERSION(1) SORTING(Field1) WHERE(Field2=1(0..)) n=5 f=No.. ');
+        Check(Observer, 'Ref_From_N', RefText('false..'), 'VERSION(1) SORTING(Field1) WHERE(Field2=1(0..)) named:VERSION(1) SORTING(Id) WHERE(Flag=FILTER(false..)) filter:No.. filters:Flag: No.. back:VERSION(1) SORTING(Field1) WHERE(Field2=1(0..)) n=5 f=No.. ');
+        Check(Observer, 'Rec_From_Y', RecText('true..'), 'VERSION(1) SORTING(Field1) WHERE(Field2=1(1..)) named:VERSION(1) SORTING(Id) WHERE(Flag=FILTER(true..)) filter:Yes.. filters:Flag: Yes.. back:VERSION(1) SORTING(Field1) WHERE(Field2=1(1..)) n=2 f=Yes.. ');
+        Check(Observer, 'Ref_From_Y', RefText('true..'), 'VERSION(1) SORTING(Field1) WHERE(Field2=1(1..)) named:VERSION(1) SORTING(Id) WHERE(Flag=FILTER(true..)) filter:Yes.. filters:Flag: Yes.. back:VERSION(1) SORTING(Field1) WHERE(Field2=1(1..)) n=2 f=Yes.. ');
+        Check(Observer, 'Rec_To_N', RecText('..false'), 'VERSION(1) SORTING(Field1) WHERE(Field2=1(..0)) named:VERSION(1) SORTING(Id) WHERE(Flag=FILTER(..false)) filter:..No filters:Flag: ..No back:VERSION(1) SORTING(Field1) WHERE(Field2=1(..0)) n=3 f=..No ');
+        Check(Observer, 'Ref_To_N', RefText('..false'), 'VERSION(1) SORTING(Field1) WHERE(Field2=1(..0)) named:VERSION(1) SORTING(Id) WHERE(Flag=FILTER(..false)) filter:..No filters:Flag: ..No back:VERSION(1) SORTING(Field1) WHERE(Field2=1(..0)) n=3 f=..No ');
+        Check(Observer, 'Rec_To_Y', RecText('..true'), 'VERSION(1) SORTING(Field1) WHERE(Field2=1(..1)) named:VERSION(1) SORTING(Id) WHERE(Flag=FILTER(..true)) filter:..Yes filters:Flag: ..Yes back:VERSION(1) SORTING(Field1) WHERE(Field2=1(..1)) n=5 f=..Yes ');
+        Check(Observer, 'Ref_To_Y', RefText('..true'), 'VERSION(1) SORTING(Field1) WHERE(Field2=1(..1)) named:VERSION(1) SORTING(Id) WHERE(Flag=FILTER(..true)) filter:..Yes filters:Flag: ..Yes back:VERSION(1) SORTING(Field1) WHERE(Field2=1(..1)) n=5 f=..Yes ');
+        Check(Observer, 'Rec_And_NY', RecText('<>false&<>true'), 'VERSION(1) SORTING(Field1) WHERE(Field2=1(<>0&<>1)) named:VERSION(1) SORTING(Id) WHERE(Flag=FILTER(<>false&<>true)) filter:<>No&<>Yes filters:Flag: <>No&<>Yes back:VERSION(1) SORTING(Field1) WHERE(Field2=1(<>0&<>1)) n=0 f=<>No&<>Yes ');
+        Check(Observer, 'Ref_And_NY', RefText('<>false&<>true'), 'VERSION(1) SORTING(Field1) WHERE(Field2=1(<>0&<>1)) named:VERSION(1) SORTING(Id) WHERE(Flag=FILTER(<>false&<>true)) filter:<>No&<>Yes filters:Flag: <>No&<>Yes back:VERSION(1) SORTING(Field1) WHERE(Field2=1(<>0&<>1)) n=0 f=<>No&<>Yes ');
+        Check(Observer, 'Rec_And_YN', RecText('<>true&<>false'), 'VERSION(1) SORTING(Field1) WHERE(Field2=1(<>1&<>0)) named:VERSION(1) SORTING(Id) WHERE(Flag=FILTER(<>true&<>false)) filter:<>Yes&<>No filters:Flag: <>Yes&<>No back:VERSION(1) SORTING(Field1) WHERE(Field2=1(<>1&<>0)) n=0 f=<>Yes&<>No ');
+        Check(Observer, 'Ref_And_YN', RefText('<>true&<>false'), 'VERSION(1) SORTING(Field1) WHERE(Field2=1(<>1&<>0)) named:VERSION(1) SORTING(Id) WHERE(Flag=FILTER(<>true&<>false)) filter:<>Yes&<>No filters:Flag: <>Yes&<>No back:VERSION(1) SORTING(Field1) WHERE(Field2=1(<>1&<>0)) n=0 f=<>Yes&<>No ');
+        Observer.Verify();
+    end;
+
+    local procedure RecText(Filter: Text): Text
+    var
+        S: Codeunit "REC FG1 R7 Set";
+        R: Record "REC FG1 G1 Row";
+        R2: Record "REC FG1 G1 Row";
+        Rr: RecordRef;
+        Rr2: RecordRef;
+        V: Text;
+    begin
+        S.Reset();
+        R.SetFilter(Flag, Filter);
+        V := R.GetView(false);
+        S.Add(V);
+        S.Add('named:' + R.GetView(true));
+        S.Add('filter:' + R.GetFilter(Flag));
+        S.Add('filters:' + R.GetFilters());
+        R2.SetView(V);
+        S.Add('back:' + R2.GetView(false) + ' n=' + Format(R2.Count()) + ' f=' + R2.GetFilter(Flag));
+        exit(S.Result());
+    end;
+
+    local procedure RefText(Filter: Text): Text
+    var
+        S: Codeunit "REC FG1 R7 Set";
+        R: Record "REC FG1 G1 Row";
+        R2: Record "REC FG1 G1 Row";
+        Rr: RecordRef;
+        Rr2: RecordRef;
+        V: Text;
+    begin
+        S.Reset();
+        Rr.Open(Database::"REC FG1 G1 Row");
+        Rr.Field(2).SetFilter(Filter);
+        V := Rr.GetView(false);
+        S.Add(V);
+        S.Add('named:' + Rr.GetView(true));
+        S.Add('filter:' + Rr.Field(2).GetFilter());
+        S.Add('filters:' + Rr.GetFilters());
+        Rr2.Open(Database::"REC FG1 G1 Row");
+        Rr2.SetView(V);
+        S.Add('back:' + Rr2.GetView(false) + ' n=' + Format(Rr2.Count()) + ' f=' + Rr2.Field(2).GetFilter());
+        exit(S.Result());
+    end;
+
+    local procedure Check(var Observer: Codeunit "Probe Observer"; CellName: Text; Got: Text; Want: Text)
+    begin
+        Observer.Observe(CellName, Got);
+        Observer.Expect(CellName, Want);
+    end;
 }
