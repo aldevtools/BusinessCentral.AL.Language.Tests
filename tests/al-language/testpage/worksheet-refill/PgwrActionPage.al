@@ -1,0 +1,120 @@
+// BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/properties/devenv-sourcetabletemporary-property
+// Scope: in-scope
+// Fixtures used: Probe Observer (69160), PGWR Row (94480) and PGWR Log (94486); own objects 94496 - 94497
+// local object: the page's triggers and actions are what the tests check
+// BC versions: 27.5, 28.5, 29.0
+// Probe: observed on the corpus CI matrix; every literal asserted is what the BC service tier produced.
+// Facts: a Worksheet over a temporary table with only OnAfterGetRecord (Insert/Modify/DeleteAllowed false) holds 2 or 3 rows and the
+//   test client stands on one of them. An action does nothing, does nothing but CurrPage.Update, moves Rec to the first row,
+//   rewrites the same rows, or (after a field read by AssertEquals, Caption or Visible) replaces them with two new rows.
+// Names: W_<action>_<open mode>_H<rows held>_S<row the client stands on>_<read before the action>.
+// Not measured: other row triggers, other page shapes, more than three rows.
+
+page 94496 "PGWR Actions"
+{
+    PageType = Worksheet;
+    SourceTable = "PGWR Row";
+    SourceTableTemporary = true;
+    InsertAllowed = false;
+    ModifyAllowed = false;
+    DeleteAllowed = false;
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Lines)
+            {
+                Editable = false;
+                field(RowKey; Rec."Key") { Caption = 'Key'; }
+            }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(Nothing)
+            {
+                trigger OnAction()
+                begin
+                    Log.Add('T');
+                    Log.Add('E');
+                end;
+            }
+            action(NothingUpd)
+            {
+                trigger OnAction()
+                begin
+                    Log.Add('T');
+                    CurrPage.Update(false);
+                    Log.Add('E');
+                end;
+            }
+            action(MoveFirst)
+            {
+                trigger OnAction()
+                begin
+                    Log.Add('T');
+                    if Rec.FindFirst() then;
+                    Log.Add('E');
+                end;
+            }
+            action(Keep)
+            {
+                trigger OnAction()
+                var
+                    I: Integer;
+                begin
+                    Log.Add('T');
+                    Rec.DeleteAll();
+                    for I := 1 to Log.RowsAtOpen() do begin
+                        Rec."Key" := I * 10;
+                        Rec.Insert();
+                    end;
+                    if Rec.FindFirst() then;
+                    CurrPage.Update(false);
+                    Log.Add('E');
+                end;
+            }
+            action(Fill)
+            {
+                trigger OnAction()
+                begin
+                    Log.Add('T');
+                    Rec.DeleteAll();
+                    Rec."Key" := 101;
+                    Rec.Insert();
+                    Rec."Key" := 102;
+                    Rec.Insert();
+                    if Rec.FindFirst() then;
+                    CurrPage.Update(false);
+                    Log.Add('E');
+                end;
+            }
+        }
+    }
+
+    trigger OnOpenPage()
+    var
+        I: Integer;
+    begin
+        Log.Add('O');
+        for I := 1 to Log.RowsAtOpen() do begin
+            Rec."Key" := I * 10;
+            Rec.Insert();
+        end;
+        if Rec.FindFirst() then;
+    end;
+
+    trigger OnAfterGetRecord()
+    begin
+        Log.Add('R' + Format(Rec."Key"));
+    end;
+
+    var
+        Log: Codeunit "PGWR Log";
+}
