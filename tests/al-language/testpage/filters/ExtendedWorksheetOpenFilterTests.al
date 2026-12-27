@@ -4,11 +4,14 @@
 //   ExtendedWorksheetBlankCellFixtures.al
 // Probe: what happens to a filter group 0 filter that a card part of a Worksheet over a temporary host table sets on its own
 //   record (al-runner issue 8230).
-// Rule measured: a filter that the part's OnOpenPage sets is visible in OnOpenPage and is gone at the part's first
-//   OnAfterGetCurrRecord of the open. This holds for a filter that no row passes, that another row passes or that the linked row
-//   passes, for SubPageLink field and const, a Provider and a temporary part table. Every later moment equals the same part
-//   without a filter. A filter that an action of the part sets after the open stays, with one measured exception:
-//   SetRange("Entry No.", 3) (the primary key, a row that the link does not select) set after the host has rows is removed.
+// Rule measured, first half (all cells of this file open a host that has no rows): a filter that the part's OnOpenPage sets is
+//   visible in OnOpenPage and is gone at the part's first OnAfterGetCurrRecord of the open. This holds for a filter that no row
+//   passes, that another row passes or that the linked row passes, for SubPageLink field and const, a Provider and a temporary
+//   part table. Every later moment equals the same part without a filter. A filter that an action of the part sets after the
+//   open stays, with one measured exception: SetRange("Entry No.", 3) (the primary key, a row that the link does not select)
+//   set after the host has rows is removed.
+// Second half, measured on BC 28.5 and not tested in this file: when the host opens with rows (stored in its OnOpenPage), the
+//   filter that the part's OnOpenPage sets stays. So the first half holds only for a host that opens empty.
 // Log: moment[trigger:Entry No.,Group No.,FInt,first letter of Note{filters};]. O = OnOpenPage, R = OnAfterGetRecord,
 //   C = OnAfterGetCurrRecord, D = the part's Dump action. Moments: o = open, f = the host action that adds three rows,
 //   2 / 3 = GoToKey(2) / GoToKey(3), t = First, n = Next, d = Dump, a / b / x / y = a part action that sets "Entry No." = 99 /

@@ -1256,7 +1256,7 @@ page 97248 "XA HXB H FB K S00"
         area(Content) { repeater(R) { field(IdF; Rec.Id) { } } }
         area(FactBoxes) { part(Info; "XA HXB K S00") { SubPageLink = "Group No." = field(Id); } }
     }
-    actions { area(Processing) { action(Fill) { trigger OnAction() begin Rec.AddRows(); CurrPage.Update(false); end; } } }
+    actions { area(Processing) { action(Fill) { ApplicationArea = All; trigger OnAction() begin Rec.AddRows(); CurrPage.Update(false); end; } } }
 }
 
 page 97249 "XA HXB H FB K VC"
@@ -1271,7 +1271,7 @@ page 97249 "XA HXB H FB K VC"
         area(Content) { repeater(R) { field(IdF; Rec.Id) { } } }
         area(FactBoxes) { part(Info; "XA HXB K VC") { SubPageLink = "Group No." = field(Id); } }
     }
-    actions { area(Processing) { action(Fill) { trigger OnAction() begin Rec.AddRows(); CurrPage.Update(false); end; } } }
+    actions { area(Processing) { action(Fill) { ApplicationArea = All; trigger OnAction() begin Rec.AddRows(); CurrPage.Update(false); end; } } }
 }
 
 page 97250 "XA HXB H FB K VR"
@@ -1286,7 +1286,7 @@ page 97250 "XA HXB H FB K VR"
         area(Content) { repeater(R) { field(IdF; Rec.Id) { } } }
         area(FactBoxes) { part(Info; "XA HXB K VR") { SubPageLink = "Group No." = field(Id); } }
     }
-    actions { area(Processing) { action(Fill) { trigger OnAction() begin Rec.AddRows(); CurrPage.Update(false); end; } } }
+    actions { area(Processing) { action(Fill) { ApplicationArea = All; trigger OnAction() begin Rec.AddRows(); CurrPage.Update(false); end; } } }
 }
 
 page 97251 "XA HXB H FB K LF"
@@ -1301,7 +1301,7 @@ page 97251 "XA HXB H FB K LF"
         area(Content) { repeater(R) { field(IdF; Rec.Id) { } } }
         area(FactBoxes) { part(Info; "XA HXB K LF") { SubPageLink = "Group No." = field(Id), FInt = field(Id), FCode = field(HCode), FOpt = field(HOpt), FBool = field(HBool); } }
     }
-    actions { area(Processing) { action(Fill) { trigger OnAction() begin Rec.AddRows(); CurrPage.Update(false); end; } } }
+    actions { area(Processing) { action(Fill) { ApplicationArea = All; trigger OnAction() begin Rec.AddRows(); CurrPage.Update(false); end; } } }
 }
 
 page 97252 "XA HXB H FB K LC"
@@ -1316,7 +1316,7 @@ page 97252 "XA HXB H FB K LC"
         area(Content) { repeater(R) { field(IdF; Rec.Id) { } } }
         area(FactBoxes) { part(Info; "XA HXB K LC") { SubPageLink = "Group No." = field(Id), FInt = const(7), FCode = const('K'), FOpt = const(B), FBool = const(true); } }
     }
-    actions { area(Processing) { action(Fill) { trigger OnAction() begin Rec.AddRows(); CurrPage.Update(false); end; } } }
+    actions { area(Processing) { action(Fill) { ApplicationArea = All; trigger OnAction() begin Rec.AddRows(); CurrPage.Update(false); end; } } }
 }
 
 page 97253 "XA HXB H FB K LR"
@@ -1331,7 +1331,7 @@ page 97253 "XA HXB H FB K LR"
         area(Content) { repeater(R) { field(IdF; Rec.Id) { } } }
         area(FactBoxes) { part(Info; "XA HXB K LR") { SubPageLink = "Group No." = field(Id), FInt = filter(1 .. 9), FCode = filter('K' | 'L'), FOpt = filter(A | B), FBool = filter(true | false); } }
     }
-    actions { area(Processing) { action(Fill) { trigger OnAction() begin Rec.AddRows(); CurrPage.Update(false); end; } } }
+    actions { area(Processing) { action(Fill) { ApplicationArea = All; trigger OnAction() begin Rec.AddRows(); CurrPage.Update(false); end; } } }
 }
 
 page 97254 "XA HXB H FB K PC"
@@ -1346,7 +1346,7 @@ page 97254 "XA HXB H FB K PC"
         area(Content) { repeater(R) { field(IdF; Rec.Id) { } } }
         area(FactBoxes) { part(Info; "XA HXB K PC") { SubPageLink = "Group No." = field(Id); SubPageView = where(FInt = const(7), FCode = const('K'), FOpt = const(B), FBool = const(true)); } }
     }
-    actions { area(Processing) { action(Fill) { trigger OnAction() begin Rec.AddRows(); CurrPage.Update(false); end; } } }
+    actions { area(Processing) { action(Fill) { ApplicationArea = All; trigger OnAction() begin Rec.AddRows(); CurrPage.Update(false); end; } } }
 }
 
 page 97255 "XA HXB H FB K VPS"
@@ -1361,7 +1361,7 @@ page 97255 "XA HXB H FB K VPS"
         area(Content) { repeater(R) { field(IdF; Rec.Id) { } } }
         area(FactBoxes) { part(Info; "XA HXB K VPS") { SubPageLink = "Group No." = field(Id); SubPageView = where(FInt = const(7), FCode = const('K'), FOpt = const(B), FBool = const(true)); } }
     }
-    actions { area(Processing) { action(Fill) { trigger OnAction() begin Rec.AddRows(); CurrPage.Update(false); end; } } }
+    actions { area(Processing) { action(Fill) { ApplicationArea = All; trigger OnAction() begin Rec.AddRows(); CurrPage.Update(false); end; } } }
 }
 
 page 97256 "XA HXB H FB K VPO"
@@ -1376,7 +1376,7 @@ page 97256 "XA HXB H FB K VPO"
         area(Content) { repeater(R) { field(IdF; Rec.Id) { } } }
         area(FactBoxes) { part(Info; "XA HXB K VPO") { SubPageLink = "Group No." = field(Id); SubPageView = where(FInt = const(5), FCode = const('V'), FOpt = const(A), FBool = const(false)); } }
     }
-    actions { area(Processing) { action(Fill) { trigger OnAction() begin Rec.AddRows(); CurrPage.Update(false); end; } } }
+    actions { area(Processing) { action(Fill) { ApplicationArea = All; trigger OnAction() begin Rec.AddRows(); CurrPage.Update(false); end; } } }
 }
 
 page 97257 "XA HXB H FB K CPO"
@@ -1391,7 +1391,7 @@ page 97257 "XA HXB H FB K CPO"
         area(Content) { repeater(R) { field(IdF; Rec.Id) { } } }
         area(FactBoxes) { part(Info; "XA HXB K CPO") { SubPageLink = "Group No." = field(Id), FInt = const(7), FCode = const('K'), FOpt = const(B), FBool = const(true); SubPageView = where(FInt = const(5), FCode = const('V'), FOpt = const(A), FBool = const(false)); } }
     }
-    actions { area(Processing) { action(Fill) { trigger OnAction() begin Rec.AddRows(); CurrPage.Update(false); end; } } }
+    actions { area(Processing) { action(Fill) { ApplicationArea = All; trigger OnAction() begin Rec.AddRows(); CurrPage.Update(false); end; } } }
 }
 
 page 97258 "XA HXB H FB K FP"
@@ -1406,7 +1406,7 @@ page 97258 "XA HXB H FB K FP"
         area(Content) { repeater(R) { field(IdF; Rec.Id) { } } }
         area(FactBoxes) { part(Info; "XA HXB K FP") { SubPageLink = "Group No." = field(Id), FInt = field(Id), FCode = field(HCode), FOpt = field(HOpt), FBool = field(HBool); SubPageView = where(FInt = const(2), FCode = const('H2'), FOpt = const(B), FBool = const(true)); } }
     }
-    actions { area(Processing) { action(Fill) { trigger OnAction() begin Rec.AddRows(); CurrPage.Update(false); end; } } }
+    actions { area(Processing) { action(Fill) { ApplicationArea = All; trigger OnAction() begin Rec.AddRows(); CurrPage.Update(false); end; } } }
 }
 
 page 97259 "XA HXB H FB K VCO"
@@ -1421,7 +1421,7 @@ page 97259 "XA HXB H FB K VCO"
         area(Content) { repeater(R) { field(IdF; Rec.Id) { } } }
         area(FactBoxes) { part(Info; "XA HXB K VCO") { SubPageLink = "Group No." = field(Id), FInt = const(5), FCode = const('V'), FOpt = const(A), FBool = const(false); } }
     }
-    actions { area(Processing) { action(Fill) { trigger OnAction() begin Rec.AddRows(); CurrPage.Update(false); end; } } }
+    actions { area(Processing) { action(Fill) { ApplicationArea = All; trigger OnAction() begin Rec.AddRows(); CurrPage.Update(false); end; } } }
 }
 
 page 97260 "XA HXB H FB K VLF"
@@ -1436,7 +1436,7 @@ page 97260 "XA HXB H FB K VLF"
         area(Content) { repeater(R) { field(IdF; Rec.Id) { } } }
         area(FactBoxes) { part(Info; "XA HXB K VLF") { SubPageLink = "Group No." = field(Id), FInt = field(Id), FCode = field(HCode), FOpt = field(HOpt), FBool = field(HBool); } }
     }
-    actions { area(Processing) { action(Fill) { trigger OnAction() begin Rec.AddRows(); CurrPage.Update(false); end; } } }
+    actions { area(Processing) { action(Fill) { ApplicationArea = All; trigger OnAction() begin Rec.AddRows(); CurrPage.Update(false); end; } } }
 }
 
 page 97261 "XA HXB H FB K VPX"
@@ -1451,7 +1451,7 @@ page 97261 "XA HXB H FB K VPX"
         area(Content) { repeater(R) { field(IdF; Rec.Id) { } } }
         area(FactBoxes) { part(Info; "XA HXB K VPX") { SubPageLink = "Group No." = field(Id); SubPageView = where(FOpt = const(B), FBool = const(true)); } }
     }
-    actions { area(Processing) { action(Fill) { trigger OnAction() begin Rec.AddRows(); CurrPage.Update(false); end; } } }
+    actions { area(Processing) { action(Fill) { ApplicationArea = All; trigger OnAction() begin Rec.AddRows(); CurrPage.Update(false); end; } } }
 }
 
 page 97262 "XA HXB H FB N S00"
@@ -1466,7 +1466,7 @@ page 97262 "XA HXB H FB N S00"
         area(Content) { repeater(R) { field(IdF; Rec.Id) { } } }
         area(FactBoxes) { part(Info; "XA HXB N S00") { SubPageLink = "Group No." = field(Id); } }
     }
-    actions { area(Processing) { action(Fill) { trigger OnAction() begin Rec.AddRows(); CurrPage.Update(false); end; } } }
+    actions { area(Processing) { action(Fill) { ApplicationArea = All; trigger OnAction() begin Rec.AddRows(); CurrPage.Update(false); end; } } }
 }
 
 page 97263 "XA HXB H FB N VC"
@@ -1481,7 +1481,7 @@ page 97263 "XA HXB H FB N VC"
         area(Content) { repeater(R) { field(IdF; Rec.Id) { } } }
         area(FactBoxes) { part(Info; "XA HXB N VC") { SubPageLink = "Group No." = field(Id); } }
     }
-    actions { area(Processing) { action(Fill) { trigger OnAction() begin Rec.AddRows(); CurrPage.Update(false); end; } } }
+    actions { area(Processing) { action(Fill) { ApplicationArea = All; trigger OnAction() begin Rec.AddRows(); CurrPage.Update(false); end; } } }
 }
 
 page 97264 "XA HXB H FB N VR"
@@ -1496,7 +1496,7 @@ page 97264 "XA HXB H FB N VR"
         area(Content) { repeater(R) { field(IdF; Rec.Id) { } } }
         area(FactBoxes) { part(Info; "XA HXB N VR") { SubPageLink = "Group No." = field(Id); } }
     }
-    actions { area(Processing) { action(Fill) { trigger OnAction() begin Rec.AddRows(); CurrPage.Update(false); end; } } }
+    actions { area(Processing) { action(Fill) { ApplicationArea = All; trigger OnAction() begin Rec.AddRows(); CurrPage.Update(false); end; } } }
 }
 
 page 97265 "XA HXB H FB N LF"
@@ -1511,7 +1511,7 @@ page 97265 "XA HXB H FB N LF"
         area(Content) { repeater(R) { field(IdF; Rec.Id) { } } }
         area(FactBoxes) { part(Info; "XA HXB N LF") { SubPageLink = "Group No." = field(Id), FInt = field(Id), FCode = field(HCode), FOpt = field(HOpt), FBool = field(HBool); } }
     }
-    actions { area(Processing) { action(Fill) { trigger OnAction() begin Rec.AddRows(); CurrPage.Update(false); end; } } }
+    actions { area(Processing) { action(Fill) { ApplicationArea = All; trigger OnAction() begin Rec.AddRows(); CurrPage.Update(false); end; } } }
 }
 
 page 97266 "XA HXB H FB N LC"
@@ -1526,7 +1526,7 @@ page 97266 "XA HXB H FB N LC"
         area(Content) { repeater(R) { field(IdF; Rec.Id) { } } }
         area(FactBoxes) { part(Info; "XA HXB N LC") { SubPageLink = "Group No." = field(Id), FInt = const(7), FCode = const('K'), FOpt = const(B), FBool = const(true); } }
     }
-    actions { area(Processing) { action(Fill) { trigger OnAction() begin Rec.AddRows(); CurrPage.Update(false); end; } } }
+    actions { area(Processing) { action(Fill) { ApplicationArea = All; trigger OnAction() begin Rec.AddRows(); CurrPage.Update(false); end; } } }
 }
 
 page 97267 "XA HXB H FB N LR"
@@ -1541,7 +1541,7 @@ page 97267 "XA HXB H FB N LR"
         area(Content) { repeater(R) { field(IdF; Rec.Id) { } } }
         area(FactBoxes) { part(Info; "XA HXB N LR") { SubPageLink = "Group No." = field(Id), FInt = filter(1 .. 9), FCode = filter('K' | 'L'), FOpt = filter(A | B), FBool = filter(true | false); } }
     }
-    actions { area(Processing) { action(Fill) { trigger OnAction() begin Rec.AddRows(); CurrPage.Update(false); end; } } }
+    actions { area(Processing) { action(Fill) { ApplicationArea = All; trigger OnAction() begin Rec.AddRows(); CurrPage.Update(false); end; } } }
 }
 
 page 97268 "XA HXB H FB N PC"
@@ -1556,7 +1556,7 @@ page 97268 "XA HXB H FB N PC"
         area(Content) { repeater(R) { field(IdF; Rec.Id) { } } }
         area(FactBoxes) { part(Info; "XA HXB N PC") { SubPageLink = "Group No." = field(Id); SubPageView = where(FInt = const(7), FCode = const('K'), FOpt = const(B), FBool = const(true)); } }
     }
-    actions { area(Processing) { action(Fill) { trigger OnAction() begin Rec.AddRows(); CurrPage.Update(false); end; } } }
+    actions { area(Processing) { action(Fill) { ApplicationArea = All; trigger OnAction() begin Rec.AddRows(); CurrPage.Update(false); end; } } }
 }
 
 page 97269 "XA HXB H FB N VPS"
@@ -1571,7 +1571,7 @@ page 97269 "XA HXB H FB N VPS"
         area(Content) { repeater(R) { field(IdF; Rec.Id) { } } }
         area(FactBoxes) { part(Info; "XA HXB N VPS") { SubPageLink = "Group No." = field(Id); SubPageView = where(FInt = const(7), FCode = const('K'), FOpt = const(B), FBool = const(true)); } }
     }
-    actions { area(Processing) { action(Fill) { trigger OnAction() begin Rec.AddRows(); CurrPage.Update(false); end; } } }
+    actions { area(Processing) { action(Fill) { ApplicationArea = All; trigger OnAction() begin Rec.AddRows(); CurrPage.Update(false); end; } } }
 }
 
 page 97270 "XA HXB H FB N VPO"
@@ -1586,7 +1586,7 @@ page 97270 "XA HXB H FB N VPO"
         area(Content) { repeater(R) { field(IdF; Rec.Id) { } } }
         area(FactBoxes) { part(Info; "XA HXB N VPO") { SubPageLink = "Group No." = field(Id); SubPageView = where(FInt = const(5), FCode = const('V'), FOpt = const(A), FBool = const(false)); } }
     }
-    actions { area(Processing) { action(Fill) { trigger OnAction() begin Rec.AddRows(); CurrPage.Update(false); end; } } }
+    actions { area(Processing) { action(Fill) { ApplicationArea = All; trigger OnAction() begin Rec.AddRows(); CurrPage.Update(false); end; } } }
 }
 
 page 97271 "XA HXB H FB N CPO"
@@ -1601,7 +1601,7 @@ page 97271 "XA HXB H FB N CPO"
         area(Content) { repeater(R) { field(IdF; Rec.Id) { } } }
         area(FactBoxes) { part(Info; "XA HXB N CPO") { SubPageLink = "Group No." = field(Id), FInt = const(7), FCode = const('K'), FOpt = const(B), FBool = const(true); SubPageView = where(FInt = const(5), FCode = const('V'), FOpt = const(A), FBool = const(false)); } }
     }
-    actions { area(Processing) { action(Fill) { trigger OnAction() begin Rec.AddRows(); CurrPage.Update(false); end; } } }
+    actions { area(Processing) { action(Fill) { ApplicationArea = All; trigger OnAction() begin Rec.AddRows(); CurrPage.Update(false); end; } } }
 }
 
 page 97272 "XA HXB H FB N FP"
@@ -1616,7 +1616,7 @@ page 97272 "XA HXB H FB N FP"
         area(Content) { repeater(R) { field(IdF; Rec.Id) { } } }
         area(FactBoxes) { part(Info; "XA HXB N FP") { SubPageLink = "Group No." = field(Id), FInt = field(Id), FCode = field(HCode), FOpt = field(HOpt), FBool = field(HBool); SubPageView = where(FInt = const(2), FCode = const('H2'), FOpt = const(B), FBool = const(true)); } }
     }
-    actions { area(Processing) { action(Fill) { trigger OnAction() begin Rec.AddRows(); CurrPage.Update(false); end; } } }
+    actions { area(Processing) { action(Fill) { ApplicationArea = All; trigger OnAction() begin Rec.AddRows(); CurrPage.Update(false); end; } } }
 }
 
 page 97273 "XA HXB H FB N VCO"
@@ -1631,7 +1631,7 @@ page 97273 "XA HXB H FB N VCO"
         area(Content) { repeater(R) { field(IdF; Rec.Id) { } } }
         area(FactBoxes) { part(Info; "XA HXB N VCO") { SubPageLink = "Group No." = field(Id), FInt = const(5), FCode = const('V'), FOpt = const(A), FBool = const(false); } }
     }
-    actions { area(Processing) { action(Fill) { trigger OnAction() begin Rec.AddRows(); CurrPage.Update(false); end; } } }
+    actions { area(Processing) { action(Fill) { ApplicationArea = All; trigger OnAction() begin Rec.AddRows(); CurrPage.Update(false); end; } } }
 }
 
 page 97274 "XA HXB H FB N VLF"
@@ -1646,7 +1646,7 @@ page 97274 "XA HXB H FB N VLF"
         area(Content) { repeater(R) { field(IdF; Rec.Id) { } } }
         area(FactBoxes) { part(Info; "XA HXB N VLF") { SubPageLink = "Group No." = field(Id), FInt = field(Id), FCode = field(HCode), FOpt = field(HOpt), FBool = field(HBool); } }
     }
-    actions { area(Processing) { action(Fill) { trigger OnAction() begin Rec.AddRows(); CurrPage.Update(false); end; } } }
+    actions { area(Processing) { action(Fill) { ApplicationArea = All; trigger OnAction() begin Rec.AddRows(); CurrPage.Update(false); end; } } }
 }
 
 page 97275 "XA HXB H FB N VPX"
@@ -1661,7 +1661,7 @@ page 97275 "XA HXB H FB N VPX"
         area(Content) { repeater(R) { field(IdF; Rec.Id) { } } }
         area(FactBoxes) { part(Info; "XA HXB N VPX") { SubPageLink = "Group No." = field(Id); SubPageView = where(FOpt = const(B), FBool = const(true)); } }
     }
-    actions { area(Processing) { action(Fill) { trigger OnAction() begin Rec.AddRows(); CurrPage.Update(false); end; } } }
+    actions { area(Processing) { action(Fill) { ApplicationArea = All; trigger OnAction() begin Rec.AddRows(); CurrPage.Update(false); end; } } }
 }
 
 page 97276 "XA HXB H FB A S00"
@@ -1676,7 +1676,7 @@ page 97276 "XA HXB H FB A S00"
         area(Content) { repeater(R) { field(IdF; Rec.Id) { } } }
         area(FactBoxes) { part(Info; "XA HXB A S00") { SubPageLink = "Group No." = field(Id); } }
     }
-    actions { area(Processing) { action(Fill) { trigger OnAction() begin Rec.AddRows(); CurrPage.Update(false); end; } } }
+    actions { area(Processing) { action(Fill) { ApplicationArea = All; trigger OnAction() begin Rec.AddRows(); CurrPage.Update(false); end; } } }
 }
 
 page 97277 "XA HXB H FB A VC"
@@ -1691,7 +1691,7 @@ page 97277 "XA HXB H FB A VC"
         area(Content) { repeater(R) { field(IdF; Rec.Id) { } } }
         area(FactBoxes) { part(Info; "XA HXB A VC") { SubPageLink = "Group No." = field(Id); } }
     }
-    actions { area(Processing) { action(Fill) { trigger OnAction() begin Rec.AddRows(); CurrPage.Update(false); end; } } }
+    actions { area(Processing) { action(Fill) { ApplicationArea = All; trigger OnAction() begin Rec.AddRows(); CurrPage.Update(false); end; } } }
 }
 
 page 97278 "XA HXB H FB A VR"
@@ -1706,7 +1706,7 @@ page 97278 "XA HXB H FB A VR"
         area(Content) { repeater(R) { field(IdF; Rec.Id) { } } }
         area(FactBoxes) { part(Info; "XA HXB A VR") { SubPageLink = "Group No." = field(Id); } }
     }
-    actions { area(Processing) { action(Fill) { trigger OnAction() begin Rec.AddRows(); CurrPage.Update(false); end; } } }
+    actions { area(Processing) { action(Fill) { ApplicationArea = All; trigger OnAction() begin Rec.AddRows(); CurrPage.Update(false); end; } } }
 }
 
 page 97279 "XA HXB H FB A LF"
@@ -1721,7 +1721,7 @@ page 97279 "XA HXB H FB A LF"
         area(Content) { repeater(R) { field(IdF; Rec.Id) { } } }
         area(FactBoxes) { part(Info; "XA HXB A LF") { SubPageLink = "Group No." = field(Id), FInt = field(Id), FCode = field(HCode), FOpt = field(HOpt), FBool = field(HBool); } }
     }
-    actions { area(Processing) { action(Fill) { trigger OnAction() begin Rec.AddRows(); CurrPage.Update(false); end; } } }
+    actions { area(Processing) { action(Fill) { ApplicationArea = All; trigger OnAction() begin Rec.AddRows(); CurrPage.Update(false); end; } } }
 }
 
 page 97280 "XA HXB H FB A LC"
@@ -1736,7 +1736,7 @@ page 97280 "XA HXB H FB A LC"
         area(Content) { repeater(R) { field(IdF; Rec.Id) { } } }
         area(FactBoxes) { part(Info; "XA HXB A LC") { SubPageLink = "Group No." = field(Id), FInt = const(7), FCode = const('K'), FOpt = const(B), FBool = const(true); } }
     }
-    actions { area(Processing) { action(Fill) { trigger OnAction() begin Rec.AddRows(); CurrPage.Update(false); end; } } }
+    actions { area(Processing) { action(Fill) { ApplicationArea = All; trigger OnAction() begin Rec.AddRows(); CurrPage.Update(false); end; } } }
 }
 
 page 97281 "XA HXB H FB A LR"
@@ -1751,7 +1751,7 @@ page 97281 "XA HXB H FB A LR"
         area(Content) { repeater(R) { field(IdF; Rec.Id) { } } }
         area(FactBoxes) { part(Info; "XA HXB A LR") { SubPageLink = "Group No." = field(Id), FInt = filter(1 .. 9), FCode = filter('K' | 'L'), FOpt = filter(A | B), FBool = filter(true | false); } }
     }
-    actions { area(Processing) { action(Fill) { trigger OnAction() begin Rec.AddRows(); CurrPage.Update(false); end; } } }
+    actions { area(Processing) { action(Fill) { ApplicationArea = All; trigger OnAction() begin Rec.AddRows(); CurrPage.Update(false); end; } } }
 }
 
 page 97282 "XA HXB H FB A PC"
@@ -1766,7 +1766,7 @@ page 97282 "XA HXB H FB A PC"
         area(Content) { repeater(R) { field(IdF; Rec.Id) { } } }
         area(FactBoxes) { part(Info; "XA HXB A PC") { SubPageLink = "Group No." = field(Id); SubPageView = where(FInt = const(7), FCode = const('K'), FOpt = const(B), FBool = const(true)); } }
     }
-    actions { area(Processing) { action(Fill) { trigger OnAction() begin Rec.AddRows(); CurrPage.Update(false); end; } } }
+    actions { area(Processing) { action(Fill) { ApplicationArea = All; trigger OnAction() begin Rec.AddRows(); CurrPage.Update(false); end; } } }
 }
 
 page 97283 "XA HXB H FB A VPS"
@@ -1781,7 +1781,7 @@ page 97283 "XA HXB H FB A VPS"
         area(Content) { repeater(R) { field(IdF; Rec.Id) { } } }
         area(FactBoxes) { part(Info; "XA HXB A VPS") { SubPageLink = "Group No." = field(Id); SubPageView = where(FInt = const(7), FCode = const('K'), FOpt = const(B), FBool = const(true)); } }
     }
-    actions { area(Processing) { action(Fill) { trigger OnAction() begin Rec.AddRows(); CurrPage.Update(false); end; } } }
+    actions { area(Processing) { action(Fill) { ApplicationArea = All; trigger OnAction() begin Rec.AddRows(); CurrPage.Update(false); end; } } }
 }
 
 page 97284 "XA HXB H FB A VPO"
@@ -1796,7 +1796,7 @@ page 97284 "XA HXB H FB A VPO"
         area(Content) { repeater(R) { field(IdF; Rec.Id) { } } }
         area(FactBoxes) { part(Info; "XA HXB A VPO") { SubPageLink = "Group No." = field(Id); SubPageView = where(FInt = const(5), FCode = const('V'), FOpt = const(A), FBool = const(false)); } }
     }
-    actions { area(Processing) { action(Fill) { trigger OnAction() begin Rec.AddRows(); CurrPage.Update(false); end; } } }
+    actions { area(Processing) { action(Fill) { ApplicationArea = All; trigger OnAction() begin Rec.AddRows(); CurrPage.Update(false); end; } } }
 }
 
 page 97285 "XA HXB H FB A CPO"
@@ -1811,7 +1811,7 @@ page 97285 "XA HXB H FB A CPO"
         area(Content) { repeater(R) { field(IdF; Rec.Id) { } } }
         area(FactBoxes) { part(Info; "XA HXB A CPO") { SubPageLink = "Group No." = field(Id), FInt = const(7), FCode = const('K'), FOpt = const(B), FBool = const(true); SubPageView = where(FInt = const(5), FCode = const('V'), FOpt = const(A), FBool = const(false)); } }
     }
-    actions { area(Processing) { action(Fill) { trigger OnAction() begin Rec.AddRows(); CurrPage.Update(false); end; } } }
+    actions { area(Processing) { action(Fill) { ApplicationArea = All; trigger OnAction() begin Rec.AddRows(); CurrPage.Update(false); end; } } }
 }
 
 page 97286 "XA HXB H FB A FP"
@@ -1826,7 +1826,7 @@ page 97286 "XA HXB H FB A FP"
         area(Content) { repeater(R) { field(IdF; Rec.Id) { } } }
         area(FactBoxes) { part(Info; "XA HXB A FP") { SubPageLink = "Group No." = field(Id), FInt = field(Id), FCode = field(HCode), FOpt = field(HOpt), FBool = field(HBool); SubPageView = where(FInt = const(2), FCode = const('H2'), FOpt = const(B), FBool = const(true)); } }
     }
-    actions { area(Processing) { action(Fill) { trigger OnAction() begin Rec.AddRows(); CurrPage.Update(false); end; } } }
+    actions { area(Processing) { action(Fill) { ApplicationArea = All; trigger OnAction() begin Rec.AddRows(); CurrPage.Update(false); end; } } }
 }
 
 page 97287 "XA HXB H FB A VCO"
@@ -1841,7 +1841,7 @@ page 97287 "XA HXB H FB A VCO"
         area(Content) { repeater(R) { field(IdF; Rec.Id) { } } }
         area(FactBoxes) { part(Info; "XA HXB A VCO") { SubPageLink = "Group No." = field(Id), FInt = const(5), FCode = const('V'), FOpt = const(A), FBool = const(false); } }
     }
-    actions { area(Processing) { action(Fill) { trigger OnAction() begin Rec.AddRows(); CurrPage.Update(false); end; } } }
+    actions { area(Processing) { action(Fill) { ApplicationArea = All; trigger OnAction() begin Rec.AddRows(); CurrPage.Update(false); end; } } }
 }
 
 page 97288 "XA HXB H FB A VLF"
@@ -1856,7 +1856,7 @@ page 97288 "XA HXB H FB A VLF"
         area(Content) { repeater(R) { field(IdF; Rec.Id) { } } }
         area(FactBoxes) { part(Info; "XA HXB A VLF") { SubPageLink = "Group No." = field(Id), FInt = field(Id), FCode = field(HCode), FOpt = field(HOpt), FBool = field(HBool); } }
     }
-    actions { area(Processing) { action(Fill) { trigger OnAction() begin Rec.AddRows(); CurrPage.Update(false); end; } } }
+    actions { area(Processing) { action(Fill) { ApplicationArea = All; trigger OnAction() begin Rec.AddRows(); CurrPage.Update(false); end; } } }
 }
 
 page 97289 "XA HXB H FB A VPX"
@@ -1871,7 +1871,7 @@ page 97289 "XA HXB H FB A VPX"
         area(Content) { repeater(R) { field(IdF; Rec.Id) { } } }
         area(FactBoxes) { part(Info; "XA HXB A VPX") { SubPageLink = "Group No." = field(Id); SubPageView = where(FOpt = const(B), FBool = const(true)); } }
     }
-    actions { area(Processing) { action(Fill) { trigger OnAction() begin Rec.AddRows(); CurrPage.Update(false); end; } } }
+    actions { area(Processing) { action(Fill) { ApplicationArea = All; trigger OnAction() begin Rec.AddRows(); CurrPage.Update(false); end; } } }
 }
 
 page 97290 "XA HXB H PROV K S00"
@@ -1890,7 +1890,7 @@ page 97290 "XA HXB H PROV K S00"
             part(Info; "XA HXB K S00") { Provider = Prov; SubPageLink = "Group No." = field(Id); }
         }
     }
-    actions { area(Processing) { action(Fill) { trigger OnAction() begin Rec.AddRows(); CurrPage.Update(false); end; } } }
+    actions { area(Processing) { action(Fill) { ApplicationArea = All; trigger OnAction() begin Rec.AddRows(); CurrPage.Update(false); end; } } }
 }
 
 page 97291 "XA HXB H PROV K VC"
@@ -1909,7 +1909,7 @@ page 97291 "XA HXB H PROV K VC"
             part(Info; "XA HXB K VC") { Provider = Prov; SubPageLink = "Group No." = field(Id); }
         }
     }
-    actions { area(Processing) { action(Fill) { trigger OnAction() begin Rec.AddRows(); CurrPage.Update(false); end; } } }
+    actions { area(Processing) { action(Fill) { ApplicationArea = All; trigger OnAction() begin Rec.AddRows(); CurrPage.Update(false); end; } } }
 }
 
 page 97292 "XA HXB H PROV K LF"
@@ -1928,7 +1928,7 @@ page 97292 "XA HXB H PROV K LF"
             part(Info; "XA HXB K LF") { Provider = Prov; SubPageLink = "Group No." = field(Id), FInt = field(Id), FCode = field(HCode), FOpt = field(HOpt), FBool = field(HBool); }
         }
     }
-    actions { area(Processing) { action(Fill) { trigger OnAction() begin Rec.AddRows(); CurrPage.Update(false); end; } } }
+    actions { area(Processing) { action(Fill) { ApplicationArea = All; trigger OnAction() begin Rec.AddRows(); CurrPage.Update(false); end; } } }
 }
 
 page 97293 "XA HXB H PROV K LC"
@@ -1947,7 +1947,7 @@ page 97293 "XA HXB H PROV K LC"
             part(Info; "XA HXB K LC") { Provider = Prov; SubPageLink = "Group No." = field(Id), FInt = const(7), FCode = const('K'), FOpt = const(B), FBool = const(true); }
         }
     }
-    actions { area(Processing) { action(Fill) { trigger OnAction() begin Rec.AddRows(); CurrPage.Update(false); end; } } }
+    actions { area(Processing) { action(Fill) { ApplicationArea = All; trigger OnAction() begin Rec.AddRows(); CurrPage.Update(false); end; } } }
 }
 
 page 97294 "XA HXB H PROV K PC"
@@ -1966,7 +1966,7 @@ page 97294 "XA HXB H PROV K PC"
             part(Info; "XA HXB K PC") { Provider = Prov; SubPageLink = "Group No." = field(Id); SubPageView = where(FInt = const(7), FCode = const('K'), FOpt = const(B), FBool = const(true)); }
         }
     }
-    actions { area(Processing) { action(Fill) { trigger OnAction() begin Rec.AddRows(); CurrPage.Update(false); end; } } }
+    actions { area(Processing) { action(Fill) { ApplicationArea = All; trigger OnAction() begin Rec.AddRows(); CurrPage.Update(false); end; } } }
 }
 
 page 97295 "XA HXB H TEMP K S00"
@@ -1981,7 +1981,7 @@ page 97295 "XA HXB H TEMP K S00"
         area(Content) { repeater(R) { field(IdF; Rec.Id) { } } }
         area(FactBoxes) { part(Info; "XA HXB T K S00") { SubPageLink = "Group No." = field(Id); } }
     }
-    actions { area(Processing) { action(Fill) { trigger OnAction() begin Rec.AddRows(); CurrPage.Update(false); end; } } }
+    actions { area(Processing) { action(Fill) { ApplicationArea = All; trigger OnAction() begin Rec.AddRows(); CurrPage.Update(false); end; } } }
 }
 
 page 97296 "XA HXB H TEMP K VC"
@@ -1996,7 +1996,7 @@ page 97296 "XA HXB H TEMP K VC"
         area(Content) { repeater(R) { field(IdF; Rec.Id) { } } }
         area(FactBoxes) { part(Info; "XA HXB T K VC") { SubPageLink = "Group No." = field(Id); } }
     }
-    actions { area(Processing) { action(Fill) { trigger OnAction() begin Rec.AddRows(); CurrPage.Update(false); end; } } }
+    actions { area(Processing) { action(Fill) { ApplicationArea = All; trigger OnAction() begin Rec.AddRows(); CurrPage.Update(false); end; } } }
 }
 
 page 97297 "XA HXB H TEMP K LF"
@@ -2011,7 +2011,7 @@ page 97297 "XA HXB H TEMP K LF"
         area(Content) { repeater(R) { field(IdF; Rec.Id) { } } }
         area(FactBoxes) { part(Info; "XA HXB T K LF") { SubPageLink = "Group No." = field(Id), FInt = field(Id), FCode = field(HCode), FOpt = field(HOpt), FBool = field(HBool); } }
     }
-    actions { area(Processing) { action(Fill) { trigger OnAction() begin Rec.AddRows(); CurrPage.Update(false); end; } } }
+    actions { area(Processing) { action(Fill) { ApplicationArea = All; trigger OnAction() begin Rec.AddRows(); CurrPage.Update(false); end; } } }
 }
 
 page 97298 "XA HXB H TEMP K LC"
@@ -2026,7 +2026,7 @@ page 97298 "XA HXB H TEMP K LC"
         area(Content) { repeater(R) { field(IdF; Rec.Id) { } } }
         area(FactBoxes) { part(Info; "XA HXB T K LC") { SubPageLink = "Group No." = field(Id), FInt = const(7), FCode = const('K'), FOpt = const(B), FBool = const(true); } }
     }
-    actions { area(Processing) { action(Fill) { trigger OnAction() begin Rec.AddRows(); CurrPage.Update(false); end; } } }
+    actions { area(Processing) { action(Fill) { ApplicationArea = All; trigger OnAction() begin Rec.AddRows(); CurrPage.Update(false); end; } } }
 }
 
 page 97299 "XA HXB H TEMP K PC"
@@ -2041,7 +2041,7 @@ page 97299 "XA HXB H TEMP K PC"
         area(Content) { repeater(R) { field(IdF; Rec.Id) { } } }
         area(FactBoxes) { part(Info; "XA HXB T K PC") { SubPageLink = "Group No." = field(Id); SubPageView = where(FInt = const(7), FCode = const('K'), FOpt = const(B), FBool = const(true)); } }
     }
-    actions { area(Processing) { action(Fill) { trigger OnAction() begin Rec.AddRows(); CurrPage.Update(false); end; } } }
+    actions { area(Processing) { action(Fill) { ApplicationArea = All; trigger OnAction() begin Rec.AddRows(); CurrPage.Update(false); end; } } }
 }
 
 page 97300 "XA HXB H CONT K VC"
@@ -2059,7 +2059,7 @@ page 97300 "XA HXB H CONT K VC"
             part(Info; "XA HXB K VC") { SubPageLink = "Group No." = field(Id); }
         }
     }
-    actions { area(Processing) { action(Fill) { trigger OnAction() begin Rec.AddRows(); CurrPage.Update(false); end; } } }
+    actions { area(Processing) { action(Fill) { ApplicationArea = All; trigger OnAction() begin Rec.AddRows(); CurrPage.Update(false); end; } } }
 }
 
 // Log of "XA HXB Group One Tests". Its setup touches table "XA HXB N" only.
@@ -2159,5 +2159,5 @@ page 97302 "XA HXB H FB A S00 SR1"
         area(Content) { repeater(R) { field(IdF; Rec.Id) { } } }
         area(FactBoxes) { part(Info; "XA HXB A S00 SR1") { SubPageLink = "Group No." = field(Id); } }
     }
-    actions { area(Processing) { action(Fill) { trigger OnAction() begin Rec.AddRows(); CurrPage.Update(false); end; } } }
+    actions { area(Processing) { action(Fill) { ApplicationArea = All; trigger OnAction() begin Rec.AddRows(); CurrPage.Update(false); end; } } }
 }

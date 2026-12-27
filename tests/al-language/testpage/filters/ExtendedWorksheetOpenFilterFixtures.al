@@ -125,7 +125,7 @@ table 93984 "XA HXG Row"
     end;
 }
 
-page 97600 "XA HXG Part"
+page 97330 "XA HXG Part"
 {
     ApplicationArea = All;
     PageType = CardPart;
@@ -167,7 +167,7 @@ page 97600 "XA HXG Part"
     end;
 }
 
-page 97601 "XA HXG Temp Part"
+page 97331 "XA HXG Temp Part"
 {
     ApplicationArea = All;
     PageType = CardPart;
@@ -200,7 +200,7 @@ page 97601 "XA HXG Temp Part"
     end;
 }
 
-page 97602 "XA HXG Prov Part"
+page 97332 "XA HXG Prov Part"
 {
     ApplicationArea = All;
     PageType = CardPart;
@@ -209,7 +209,7 @@ page 97602 "XA HXG Prov Part"
     layout { area(Content) { field(IdF; Rec.Id) { } } }
 }
 
-page 97603 "XA HXG Host Field"
+page 97333 "XA HXG Host Field"
 {
     ApplicationArea = All;
     PageType = Worksheet;
@@ -225,7 +225,7 @@ page 97603 "XA HXG Host Field"
     actions { area(Processing) { action(Fill) { trigger OnAction() begin Rec.AddRows(); CurrPage.Update(false); end; } } }
 }
 
-page 97604 "XA HXG Host Const"
+page 97334 "XA HXG Host Const"
 {
     ApplicationArea = All;
     PageType = Worksheet;
@@ -241,7 +241,7 @@ page 97604 "XA HXG Host Const"
     actions { area(Processing) { action(Fill) { trigger OnAction() begin Rec.AddRows(); CurrPage.Update(false); end; } } }
 }
 
-page 97605 "XA HXG Host Const Two"
+page 97335 "XA HXG Host Const Two"
 {
     ApplicationArea = All;
     PageType = Worksheet;
@@ -257,7 +257,7 @@ page 97605 "XA HXG Host Const Two"
     actions { area(Processing) { action(Fill) { trigger OnAction() begin Rec.AddRows(); CurrPage.Update(false); end; } } }
 }
 
-page 97606 "XA HXG Host Provider"
+page 97336 "XA HXG Host Provider"
 {
     ApplicationArea = All;
     PageType = Worksheet;
@@ -277,7 +277,7 @@ page 97606 "XA HXG Host Provider"
     actions { area(Processing) { action(Fill) { trigger OnAction() begin Rec.AddRows(); CurrPage.Update(false); end; } } }
 }
 
-page 97607 "XA HXG Host Temp"
+page 97337 "XA HXG Host Temp"
 {
     ApplicationArea = All;
     PageType = Worksheet;
