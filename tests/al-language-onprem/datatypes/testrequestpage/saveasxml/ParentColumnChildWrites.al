@@ -509,6 +509,96 @@ report 98574 "LT PCV Calls"
     end;
 }
 
+report 98575 "LT PCV Post No Rows"
+{
+    UsageCategory = None;
+
+    dataset
+    {
+        dataitem(P; Integer)
+        {
+            DataItemTableView = where(Number = filter(1 .. 2));
+            column(PNo; Number) { }
+            column(PTotal; Total) { }
+
+            dataitem(C; Integer)
+            {
+                column(CNo; Number) { }
+                column(CTotal; Total) { }
+
+                trigger OnPreDataItem()
+                begin
+                    SetFilter(Number, '1&2');
+                    Log.Add('preC');
+                end;
+
+                trigger OnPostDataItem()
+                begin
+                    Total += 10;
+                    Log.Add('postC');
+                end;
+            }
+
+            trigger OnAfterGetRecord()
+            begin
+                Total := Number * 100;
+                Log.Add('P' + Format(Number));
+            end;
+        }
+    }
+
+    var
+        Log: Codeunit "LT PCV Log";
+        Total: Integer;
+}
+
+report 98576 "LT PCV Calls Skip"
+{
+    UsageCategory = None;
+
+    dataset
+    {
+        dataitem(P; Integer)
+        {
+            DataItemTableView = where(Number = filter(1 .. 2));
+            column(PNo; Number) { }
+            column(PTotal; Value()) { }
+
+            dataitem(C; Integer)
+            {
+                DataItemTableView = where(Number = filter(1 .. 2));
+                column(CNo; Number) { }
+                column(CTotal; Total) { }
+
+                trigger OnAfterGetRecord()
+                begin
+                    Total += 10;
+                    Log.Add('C' + Format(Number));
+                    CurrReport.Skip();
+                end;
+            }
+
+            trigger OnAfterGetRecord()
+            begin
+                Total := Number * 100;
+                Log.Add('P' + Format(Number));
+            end;
+        }
+    }
+
+    var
+        Log: Codeunit "LT PCV Log";
+        Total: Integer;
+        Calls: Integer;
+
+    local procedure Value(): Integer
+    begin
+        Calls += 1;
+        Log.Add('f');
+        exit(Calls * 1000 + Total);
+    end;
+}
+
 codeunit 98578 "LT PCV Tests"
 {
     Subtype = Test;
@@ -718,6 +808,53 @@ codeunit 98578 "LT PCV Tests"
         Report.Run(Report::"LT PCV Calls");
         Note(Observer);
         Observer.Finish();
+    end;
+
+    [Test]
+    procedure K16C_ReportSaveAsXml_ColumnFunction()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Start();
+        Report.SaveAsXml(Report::"LT PCV Calls", DataFile);
+        Note(Observer);
+        Observer.Finish();
+    end;
+
+    [Test]
+    [HandlerFunctions('CallsSkipHandler')]
+    procedure K17B_ColumnFunction_AllChildRowsSkipped()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Start();
+        Report.Run(Report::"LT PCV Calls Skip");
+        Note(Observer);
+        Observer.Finish();
+    end;
+
+    [Test]
+    [HandlerFunctions('PostNoRowsHandler')]
+    procedure K18_PostDataItemOfEmptyChildWrites()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Start();
+        Report.Run(Report::"LT PCV Post No Rows");
+        Note(Observer);
+        Observer.Finish();
+    end;
+
+    [RequestPageHandler]
+    procedure CallsSkipHandler(var RP: TestRequestPage "LT PCV Calls Skip")
+    begin
+        RP.SaveAsXml(ParametersFile, DataFile);
+    end;
+
+    [RequestPageHandler]
+    procedure PostNoRowsHandler(var RP: TestRequestPage "LT PCV Post No Rows")
+    begin
+        RP.SaveAsXml(ParametersFile, DataFile);
     end;
 
     [RequestPageHandler]
