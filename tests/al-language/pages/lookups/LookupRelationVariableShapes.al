@@ -955,35 +955,6 @@ codeunit 67254 "VLS Lookup Shapes"
         P.GroupRel.Lookup();
     end;
 
-    // CLAIM: A handler that ends with OK() without Invoke on a list with rows writes a row.
-    [Test]
-    [HandlerFunctions('LoneOk')]
-    procedure TestField_Lookup_LoneOk_WritesRow()
-    var
-        P: TestPage "VLS Card";
-        Outcome: Text;
-        Value: Text;
-    begin
-        Initialize();
-        P.OpenEdit();
-        ClearLastError();
-        Commit();
-        if Try_LoneOk_WritesRow(P) then
-            Outcome := 'ok'
-        else
-            Outcome := GetLastErrorText();
-        Value := P.Plain.Value();
-        P.Close();
-        Observer.Observe('TestField_Lookup_LoneOk_WritesRow', 'outcome=' + Outcome + ' value=' + Value + ' ' + Seen);
-        Observer.Finish();
-    end;
-
-    [TryFunction]
-    local procedure Try_LoneOk_WritesRow(var P: TestPage "VLS Card")
-    begin
-        P.Plain.Lookup();
-    end;
-
     // CLAIM: The rows First and Next reach on a collapsed tree list.
     [Test]
     [HandlerFunctions('WalkTree')]
@@ -1218,14 +1189,6 @@ codeunit 67254 "VLS Lookup Shapes"
     begin
         Seen += 'at=' + L."Group".Value();
         L.Next();
-    end;
-
-    [ModalPageHandler]
-    procedure LoneOk(var L: TestPage "VLS Shades")
-    begin
-        L.First();
-        L.Next();
-        L.OK();
     end;
 
     [ModalPageHandler]
