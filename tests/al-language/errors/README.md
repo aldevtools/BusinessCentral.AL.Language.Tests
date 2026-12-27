@@ -8,6 +8,7 @@ Error, asserterror, ErrorInfo, collected errors, GetLastError*, TryFunction and 
 - `error-texts/`: the texts of runtime errors (14 AL files).
 - `../datatypes/errorinfo/addaction/`, `../datatypes/errorinfo/data-type/`, `../datatypes/errorinfo/errortype/`, `../datatypes/secrettext/data-type/`, `../datatypes/dialog/data-type/`, `../datatypes/notification/data-type/`, `../datatypes/notification/setdata/`, `../datatypes/errorinfo/dataclassification/`, `../datatypes/errorinfo/callstack/`, `../objects/table/system-fields/`: ErrorInfo and error notifications (13 AL files).
 - `../datatypes/system/getlasterrortext/`, `../datatypes/record/fielderror/`, `../datatypes/system/data-type/`, `../error-handling/tryfunction/`, `../datatypes/report/run/`, `../datatypes/record/findset/`, `../datatypes/errorinfo/callstack/`, `../datatypes/page/runmodal/`, `../datatypes/record/testfield/`, `../datatypes/record/insert/`, `../datatypes/page/data-type/`, `../datatypes/record/data-type/`, `../datatypes/codeunit/run/`, `../events/eventsubscriber/`: GetLastError* and call stacks (19 AL files).
+- `tryfunction/`: the result of a TryFunction declared in an extension object (1 AL file).
 
 A new topic gets a line here in the same pull request (standing rule 8 in CONTRIBUTING.md).
 
