@@ -2,7 +2,7 @@
 // local object: the part's SourceTableView, page type and triggers are under test.
 // BC versions: 27.5, 28.5, 29.0
 
-table 99230 "HNV Host"
+table 99961 "HNV Host"
 {
     DataClassification = SystemMetadata;
 
@@ -28,7 +28,7 @@ table 99230 "HNV Host"
     end;
 }
 
-table 99231 "HNV Line"
+table 99962 "HNV Line"
 {
     DataClassification = SystemMetadata;
 
@@ -47,7 +47,7 @@ table 99231 "HNV Line"
     }
 }
 
-table 99232 "HNV Side"
+table 99963 "HNV Side"
 {
     DataClassification = SystemMetadata;
 
@@ -64,7 +64,7 @@ table 99232 "HNV Side"
     }
 }
 
-page 99200 "HNV Lines"
+page 97926"HNV Lines"
 {
     PageType = ListPart;
     SourceTable = "HNV Line";
@@ -106,7 +106,7 @@ page 99200 "HNV Lines"
     end;
 }
 
-page 99201 "HNV Lines Const"
+page 97927"HNV Lines Const"
 {
     PageType = ListPart;
     SourceTable = "HNV Line";
@@ -149,7 +149,7 @@ page 99201 "HNV Lines Const"
     end;
 }
 
-page 99202 "HNV Lines Sort"
+page 97928"HNV Lines Sort"
 {
     PageType = ListPart;
     SourceTable = "HNV Line";
@@ -192,7 +192,7 @@ page 99202 "HNV Lines Sort"
     end;
 }
 
-page 99203 "HNV Lines Both"
+page 97929"HNV Lines Both"
 {
     PageType = ListPart;
     SourceTable = "HNV Line";
@@ -235,7 +235,7 @@ page 99203 "HNV Lines Both"
     end;
 }
 
-page 99204 "HNV Lines Full"
+page 97930"HNV Lines Full"
 {
     PageType = ListPart;
     SourceTable = "HNV Line";
@@ -288,7 +288,7 @@ page 99204 "HNV Lines Full"
     end;
 }
 
-page 99205 "HNV Side List"
+page 97931"HNV Side List"
 {
     PageType = ListPart;
     SourceTable = "HNV Side";
@@ -323,7 +323,7 @@ page 99205 "HNV Side List"
     end;
 }
 
-page 99206 "HNV Side Card"
+page 97932"HNV Side Card"
 {
     PageType = CardPart;
     SourceTable = "HNV Side";
@@ -355,7 +355,7 @@ page 99206 "HNV Side Card"
     end;
 }
 
-page 99207 "HNV Prov Card"
+page 97933"HNV Prov Card"
 {
     PageType = CardPart;
     SourceTable = "HNV Side";
@@ -387,7 +387,7 @@ page 99207 "HNV Prov Card"
     end;
 }
 
-page 99208 "HNV Hidden Card"
+page 97934"HNV Hidden Card"
 {
     PageType = CardPart;
     SourceTable = "HNV Side";

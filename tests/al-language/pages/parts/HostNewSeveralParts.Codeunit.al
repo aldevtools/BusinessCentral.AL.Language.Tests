@@ -37,7 +37,7 @@
 //   subscribers, a host SourceTableView, host OnInsertRecord that calls CurrPage.Update(false).
 // BC versions: 27.5, 28.5, 29.0
 
-codeunit 99260 "HNV Tests"
+codeunit 99956 "HNV Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;
