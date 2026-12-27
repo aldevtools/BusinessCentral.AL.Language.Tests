@@ -39,6 +39,29 @@ codeunit 80123 "NLA Log"
         RunTo: Integer;
         RunStep: Integer;
 
+    procedure XRow(Kind: Text; No: Code[20]; XNo: Code[20])
+    var
+        N: Integer;
+        X: Integer;
+        Rel: Text;
+    begin
+        Rel := XNo;
+        if (CopyStr(No, 1, 1) = 'K') and (StrLen(No) = 4) then begin
+            if XNo = No then
+                Rel := '=';
+            if (CopyStr(XNo, 1, 1) = 'K') and (StrLen(XNo) = 4) then begin
+                Evaluate(N, CopyStr(No, 2));
+                Evaluate(X, CopyStr(XNo, 2));
+                if X = N - 1 then
+                    Rel := '-1';
+                if X = N + 1 then
+                    Rel := '+1';
+            end;
+            Row(Kind + '[x' + Rel + ']', No, '');
+        end else
+            Add(Kind + '[x' + Rel + ']_' + No);
+    end;
+
     procedure Start()
     begin
         Entries := '';
@@ -55,7 +78,7 @@ codeunit 80123 "NLA Log"
     var
         Number: Integer;
     begin
-        if (CopyStr(No, 1, 1) <> 'K') or (Note <> '') then begin
+        if (CopyStr(No, 1, 1) <> 'K') or (StrLen(No) <> 4) or (Note <> '') then begin
             if Note <> '' then
                 Note := '/' + Note;
             Add(Kind + '_' + No + Note);
@@ -101,7 +124,7 @@ codeunit 80123 "NLA Log"
         Result := Format(NlaRow.Count());
         if NlaRow.FindSet() then
             repeat
-                if (CopyStr(NlaRow."No.", 1, 1) <> 'K') or (NlaRow.Note <> '') then
+                if (CopyStr(NlaRow."No.", 1, 1) <> 'K') or (StrLen(NlaRow."No.") <> 4) or (NlaRow.Note <> '') then
                     Result += StrSubstNo(';%1/%2/%3/%4', NlaRow."No.", NlaRow.Batch, NlaRow.Note, NlaRow.Kind);
             until NlaRow.Next() = 0;
     end;
