@@ -1,19 +1,17 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/properties/devenv-savevalues-property
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160); self-contained table 64310, enum 64310, reports 64310..64315, report extensions
-//                64310 and 64311; the platform table "Object Options" (rows of these reports only; every test deletes them first and
-//                commits)
+// Fixtures used: self-contained table 64310, enum 64310, reports 64310..64315, report extensions 64310 and 64311; the platform
+//                table "Object Options" (rows of these reports only; every test deletes them first and commits)
 // local object: the reports and extensions are under test (the text their request page saves), the table is their data item,
 //               the tests commit, so no shared fixture fits
-// Probe: a standalone app on local BC (BC on Linux, the CI setup); every literal below is what it produced there. Other builds are
-//        checked by the corpus CI matrix. Asked by al-runner issue 8815.
-// Facts (request page with SaveValues, the text of "Object Options"."Option Data" after a confirmed save):
-//  - It is one line of XML, UTF-8 without a byte order mark, equal to the text RunRequestPage returns for the same values:
-//    ReportParameters (name, id), Options (one Field per request page control, named by its source expression), DataItems (every
-//    data item with its view). A report without fields has no Options element, one without data items no DataItems element.
-//  - Run, RunModal, static RunModal and every SaveAs action of the handler write the same text. A second save keeps the values
-//    the handler did not change.
-//  - Writing other values into the text from AL changes what the next run shows.
+// Probe: every expected value below is what real BC produced in a standalone app (BC on Linux, the CI setup). Asked by
+//        al-runner issue 8815.
+// Facts ("Option Data" of the row a request page with SaveValues writes):
+//   - one XML line, UTF-8, no byte order mark, no trailing line feed, equal to the text RunRequestPage returns
+//   - Options lists the request page controls by source expression, hidden ones included; extension controls stand where the
+//     extension adds them; no Options element without controls, no DataItems element without data items
+//   - every data item is listed with its sorting, and with its filters when it has any
+//   - a value AL writes into the row is what the next run shows
 
 table 64310 "SRD Row"
 {
@@ -304,10 +302,431 @@ codeunit 64310 "SRD Option Data Tests"
     TestPermissions = Disabled;
 
     var
-        Observer: Codeunit "Probe Observer";
-        // 0 untouched, 1 filled, 2 characters XML has to escape, 3 negative and extreme, 4 blanked, 5 read what is shown.
+        Assert: Codeunit Assert;
+        // 0 untouched, 1 filled, 2 characters XML has to escape, 3 negative and extreme, 4 blanked, 5 read what is shown,
+        // 6 a Byte filled.
         Mode: Integer;
         Shown: Text;
+
+    [Test]
+    [HandlerFunctions('TypesHandler')]
+    procedure Types_Blank_OptionDataText()
+    begin
+        SaveTypesAndVerify(0, 877,
+            '<?xml version="1.0" standalone="yes"?><ReportParameters name="SRD Types" id="64310"><Options>' +
+            '<Field name="TextV" /><Field name="CodeV" /><Field name="IntV">0</Field><Field name="DecV">0</Field>' +
+            '<Field name="DateV" /><Field name="TimeV" /><Field name="DtV" /><Field name="BoolV">false</Field>' +
+            '<Field name="OptV">0</Field><Field name="EnumV">0</Field>' +
+            '<Field name="GuidV">{00000000-0000-0000-0000-000000000000}</Field><Field name="BigV">0</Field>' +
+            '<Field name="DurV">P0DT0H0M0.0S</Field><Field name="DfV" /><Field name="CharV">&#x0;</Field>' +
+            '<Field name="ByteV">&#x0;</Field><Field name="HiddenV" /><Field name="ExtText" /><Field name="ExtInt">0</Field>' +
+            '</Options><DataItems><DataItem name="RowA">VERSION(1) SORTING(Field1)</DataItem>' +
+            '<DataItem name="RowChild">VERSION(1) SORTING(Field1)</DataItem>' +
+            '<DataItem name="IntB">VERSION(1) SORTING(Field1)</DataItem></DataItems></ReportParameters>');
+    end;
+
+    [Test]
+    [HandlerFunctions('TypesHandler')]
+    procedure Types_Filled_OptionDataText()
+    begin
+        SaveTypesAndVerify(1, 1066,
+            '<?xml version="1.0" standalone="yes"?><ReportParameters name="SRD Types" id="64310"><Options>' +
+            '<Field name="TextV">hello</Field><Field name="CodeV">ABC</Field><Field name="IntV">1234567</Field>' +
+            '<Field name="DecV">1234567.25</Field><Field name="DateV">2026-03-05</Field><Field name="TimeV">13:45:07</Field>' +
+            '<Field name="DtV">2026-03-05T13:45:00Z</Field><Field name="BoolV">true</Field><Field name="OptV">1</Field>' +
+            '<Field name="EnumV">5</Field><Field name="GuidV">{0A1B2C3D-4E5F-6071-8293-A4B5C6D7E8F9}</Field>' +
+            '<Field name="BigV">9000000000</Field><Field name="DurV">P1DT1H1M1.0S</Field><Field name="DfV">1M+2D</Field>' +
+            '<Field name="CharV">x</Field><Field name="ByteV">&#x0;</Field><Field name="HiddenV" />' +
+            '<Field name="ExtText">ext</Field><Field name="ExtInt">7</Field></Options><DataItems>' +
+            '<DataItem name="RowA">VERSION(1) SORTING(Field1) WHERE(Field1=1(AB*),Field2=1(&gt;100))</DataItem>' +
+            '<DataItem name="RowChild">VERSION(1) SORTING(Field1) WHERE(Field3=1(''n&amp;&lt;m&gt;''))</DataItem>' +
+            '<DataItem name="IntB">VERSION(1) SORTING(Field1)</DataItem></DataItems></ReportParameters>');
+    end;
+
+    [Test]
+    [HandlerFunctions('TypesHandler')]
+    procedure Types_ByteFilled_OptionDataText()
+    begin
+        SaveTypesAndVerify(6, 873,
+            '<?xml version="1.0" standalone="yes"?><ReportParameters name="SRD Types" id="64310"><Options>' +
+            '<Field name="TextV" /><Field name="CodeV" /><Field name="IntV">0</Field><Field name="DecV">0</Field>' +
+            '<Field name="DateV" /><Field name="TimeV" /><Field name="DtV" /><Field name="BoolV">false</Field>' +
+            '<Field name="OptV">0</Field><Field name="EnumV">0</Field>' +
+            '<Field name="GuidV">{00000000-0000-0000-0000-000000000000}</Field><Field name="BigV">0</Field>' +
+            '<Field name="DurV">P0DT0H0M0.0S</Field><Field name="DfV" /><Field name="CharV">&#x0;</Field>' +
+            '<Field name="ByteV">A</Field><Field name="HiddenV" /><Field name="ExtText" /><Field name="ExtInt">0</Field>' +
+            '</Options><DataItems><DataItem name="RowA">VERSION(1) SORTING(Field1)</DataItem>' +
+            '<DataItem name="RowChild">VERSION(1) SORTING(Field1)</DataItem>' +
+            '<DataItem name="IntB">VERSION(1) SORTING(Field1)</DataItem></DataItems></ReportParameters>');
+    end;
+
+    [Test]
+    [HandlerFunctions('TypesHandler')]
+    procedure Types_Escaped_OptionDataText()
+    begin
+        SaveTypesAndVerify(2, 987,
+            '<?xml version="1.0" standalone="yes"?><ReportParameters name="SRD Types" id="64310"><Options>' +
+            '<Field name="TextV">  a&lt;b&gt;&amp;"c''d]]&gt; é€ 中  </Field><Field name="CodeV">A&amp;&lt;B&gt;</Field>' +
+            '<Field name="IntV">0</Field><Field name="DecV">0</Field><Field name="DateV" /><Field name="TimeV" />' +
+            '<Field name="DtV" /><Field name="BoolV">false</Field><Field name="OptV">0</Field><Field name="EnumV">0</Field>' +
+            '<Field name="GuidV">{00000000-0000-0000-0000-000000000000}</Field><Field name="BigV">0</Field>' +
+            '<Field name="DurV">P0DT0H0M0.0S</Field><Field name="DfV" /><Field name="CharV">&#x0;</Field>' +
+            '<Field name="ByteV">&#x0;</Field><Field name="HiddenV" /><Field name="ExtText"> </Field>' +
+            '<Field name="ExtInt">0</Field></Options><DataItems>' +
+            '<DataItem name="RowA">VERSION(1) SORTING(Field1) WHERE(Field1=1(''A&amp;B''|&lt;&gt;"))</DataItem>' +
+            '<DataItem name="RowChild">VERSION(1) SORTING(Field1)</DataItem>' +
+            '<DataItem name="IntB">VERSION(1) SORTING(Field1)</DataItem></DataItems></ReportParameters>');
+    end;
+
+    [Test]
+    [HandlerFunctions('TypesHandler')]
+    procedure Types_Extremes_OptionDataText()
+    begin
+        SaveTypesAndVerify(3, 945,
+            '<?xml version="1.0" standalone="yes"?><ReportParameters name="SRD Types" id="64310"><Options>' +
+            '<Field name="TextV" /><Field name="CodeV" /><Field name="IntV">-42</Field><Field name="DecV">0</Field>' +
+            '<Field name="DateV">2026-12-31</Field><Field name="TimeV">00:00:01</Field>' +
+            '<Field name="DtV">1999-12-31T23:59:00Z</Field><Field name="BoolV">false</Field><Field name="OptV">2</Field>' +
+            '<Field name="EnumV">0</Field><Field name="GuidV">{00000000-0000-0000-0000-000000000000}</Field>' +
+            '<Field name="BigV">-9000000000</Field><Field name="DurV">P0DT0H0M1.5S</Field><Field name="DfV" />' +
+            '<Field name="CharV">&#x0;</Field><Field name="ByteV">&#x0;</Field><Field name="HiddenV" />' +
+            '<Field name="ExtText" /><Field name="ExtInt">0</Field></Options><DataItems>' +
+            '<DataItem name="RowA">VERSION(1) SORTING(Field1)</DataItem>' +
+            '<DataItem name="RowChild">VERSION(1) SORTING(Field1)</DataItem>' +
+            '<DataItem name="IntB">VERSION(1) SORTING(Field1)</DataItem></DataItems></ReportParameters>');
+    end;
+
+    [Test]
+    [HandlerFunctions('TypesHandler')]
+    procedure Types_SecondSaveBlanks_OptionDataText()
+    var
+        Rep: Report "SRD Types";
+        Rep2: Report "SRD Types";
+        Rep3: Report "SRD Types";
+        Parameters: Text;
+    begin
+        ClearRows(Report::"SRD Types");
+        Mode := 1;
+        Rep.RunModal();
+        Mode := 4;
+        Parameters := Rep2.RunRequestPage();
+        Rep3.RunModal();
+        VerifySaved(Report::"SRD Types", Parameters, 967,
+            '<?xml version="1.0" standalone="yes"?><ReportParameters name="SRD Types" id="64310"><Options>' +
+            '<Field name="TextV" /><Field name="CodeV" /><Field name="IntV">1</Field><Field name="DecV">1234567.25</Field>' +
+            '<Field name="DateV">2026-03-05</Field><Field name="TimeV">13:45:07</Field>' +
+            '<Field name="DtV">2026-03-05T13:45:00Z</Field><Field name="BoolV">false</Field><Field name="OptV">1</Field>' +
+            '<Field name="EnumV">5</Field><Field name="GuidV">{0A1B2C3D-4E5F-6071-8293-A4B5C6D7E8F9}</Field>' +
+            '<Field name="BigV">9000000000</Field><Field name="DurV">P1DT1H1M1.0S</Field><Field name="DfV">1M+2D</Field>' +
+            '<Field name="CharV">x</Field><Field name="ByteV">&#x0;</Field><Field name="HiddenV" />' +
+            '<Field name="ExtText">ext</Field><Field name="ExtInt">7</Field></Options><DataItems>' +
+            '<DataItem name="RowA">VERSION(1) SORTING(Field1)</DataItem>' +
+            '<DataItem name="RowChild">VERSION(1) SORTING(Field1)</DataItem>' +
+            '<DataItem name="IntB">VERSION(1) SORTING(Field1)</DataItem></DataItems></ReportParameters>');
+    end;
+
+    [Test]
+    [HandlerFunctions('TypesHandler')]
+    procedure Types_SetTableView_OptionDataText()
+    var
+        Row: Record "SRD Row";
+        Rep: Report "SRD Types";
+        Rep2: Report "SRD Types";
+        Parameters: Text;
+    begin
+        ClearRows(Report::"SRD Types");
+        Mode := 0;
+        Row.SetCurrentKey(Amount);
+        Row.Ascending(false);
+        Row.SetRange(Code, 'X1', 'X9');
+        Row.SetFilter(Amount, '>%1', 1.5);
+        Rep.SetTableView(Row);
+        Parameters := Rep.RunRequestPage();
+        ClearRows(Report::"SRD Types");
+        Rep2.SetTableView(Row);
+        Rep2.RunModal();
+        VerifySaved(Report::"SRD Types", Parameters, 928,
+            '<?xml version="1.0" standalone="yes"?><ReportParameters name="SRD Types" id="64310"><Options>' +
+            '<Field name="TextV" /><Field name="CodeV" /><Field name="IntV">0</Field><Field name="DecV">0</Field>' +
+            '<Field name="DateV" /><Field name="TimeV" /><Field name="DtV" /><Field name="BoolV">false</Field>' +
+            '<Field name="OptV">0</Field><Field name="EnumV">0</Field>' +
+            '<Field name="GuidV">{00000000-0000-0000-0000-000000000000}</Field><Field name="BigV">0</Field>' +
+            '<Field name="DurV">P0DT0H0M0.0S</Field><Field name="DfV" /><Field name="CharV">&#x0;</Field>' +
+            '<Field name="ByteV">&#x0;</Field><Field name="HiddenV" /><Field name="ExtText" /><Field name="ExtInt">0</Field>' +
+            '</Options><DataItems>' +
+            '<DataItem name="RowA">VERSION(1) SORTING(Field2) ORDER(1) WHERE(Field1=1(X1..X9),Field2=1(&gt;1.5))</DataItem>' +
+            '<DataItem name="RowChild">VERSION(1) SORTING(Field1)</DataItem>' +
+            '<DataItem name="IntB">VERSION(1) SORTING(Field1)</DataItem></DataItems></ReportParameters>');
+    end;
+
+    [Test]
+    [HandlerFunctions('TypesHandler')]
+    procedure Types_StaticRunModal_OptionDataText()
+    var
+        Parameters: Text;
+    begin
+        ClearRows(Report::"SRD Types");
+        Mode := 1;
+        Parameters := Report.RunRequestPage(Report::"SRD Types");
+        ClearRows(Report::"SRD Types");
+        Report.RunModal(Report::"SRD Types");
+        VerifySaved(Report::"SRD Types", Parameters, 1066,
+            '<?xml version="1.0" standalone="yes"?><ReportParameters name="SRD Types" id="64310"><Options>' +
+            '<Field name="TextV">hello</Field><Field name="CodeV">ABC</Field><Field name="IntV">1234567</Field>' +
+            '<Field name="DecV">1234567.25</Field><Field name="DateV">2026-03-05</Field><Field name="TimeV">13:45:07</Field>' +
+            '<Field name="DtV">2026-03-05T13:45:00Z</Field><Field name="BoolV">true</Field><Field name="OptV">1</Field>' +
+            '<Field name="EnumV">5</Field><Field name="GuidV">{0A1B2C3D-4E5F-6071-8293-A4B5C6D7E8F9}</Field>' +
+            '<Field name="BigV">9000000000</Field><Field name="DurV">P1DT1H1M1.0S</Field><Field name="DfV">1M+2D</Field>' +
+            '<Field name="CharV">x</Field><Field name="ByteV">&#x0;</Field><Field name="HiddenV" />' +
+            '<Field name="ExtText">ext</Field><Field name="ExtInt">7</Field></Options><DataItems>' +
+            '<DataItem name="RowA">VERSION(1) SORTING(Field1) WHERE(Field1=1(AB*),Field2=1(&gt;100))</DataItem>' +
+            '<DataItem name="RowChild">VERSION(1) SORTING(Field1) WHERE(Field3=1(''n&amp;&lt;m&gt;''))</DataItem>' +
+            '<DataItem name="IntB">VERSION(1) SORTING(Field1)</DataItem></DataItems></ReportParameters>');
+    end;
+
+    [Test]
+    [HandlerFunctions('TypesHandler')]
+    procedure Types_VarRun_OptionDataText()
+    var
+        Rep: Report "SRD Types";
+        Rep2: Report "SRD Types";
+        Parameters: Text;
+    begin
+        ClearRows(Report::"SRD Types");
+        Mode := 1;
+        Parameters := Rep.RunRequestPage();
+        ClearRows(Report::"SRD Types");
+        Rep2.UseRequestPage(true);
+        Rep2.Run();
+        VerifySaved(Report::"SRD Types", Parameters, 1066,
+            '<?xml version="1.0" standalone="yes"?><ReportParameters name="SRD Types" id="64310"><Options>' +
+            '<Field name="TextV">hello</Field><Field name="CodeV">ABC</Field><Field name="IntV">1234567</Field>' +
+            '<Field name="DecV">1234567.25</Field><Field name="DateV">2026-03-05</Field><Field name="TimeV">13:45:07</Field>' +
+            '<Field name="DtV">2026-03-05T13:45:00Z</Field><Field name="BoolV">true</Field><Field name="OptV">1</Field>' +
+            '<Field name="EnumV">5</Field><Field name="GuidV">{0A1B2C3D-4E5F-6071-8293-A4B5C6D7E8F9}</Field>' +
+            '<Field name="BigV">9000000000</Field><Field name="DurV">P1DT1H1M1.0S</Field><Field name="DfV">1M+2D</Field>' +
+            '<Field name="CharV">x</Field><Field name="ByteV">&#x0;</Field><Field name="HiddenV" />' +
+            '<Field name="ExtText">ext</Field><Field name="ExtInt">7</Field></Options><DataItems>' +
+            '<DataItem name="RowA">VERSION(1) SORTING(Field1) WHERE(Field1=1(AB*),Field2=1(&gt;100))</DataItem>' +
+            '<DataItem name="RowChild">VERSION(1) SORTING(Field1) WHERE(Field3=1(''n&amp;&lt;m&gt;''))</DataItem>' +
+            '<DataItem name="IntB">VERSION(1) SORTING(Field1)</DataItem></DataItems></ReportParameters>');
+    end;
+
+    [Test]
+    [HandlerFunctions('ItemsHandler')]
+    procedure ItemsOnly_WithFilter_OptionDataText()
+    var
+        Rep: Report "SRD Items Only";
+        Rep2: Report "SRD Items Only";
+        Parameters: Text;
+    begin
+        ClearRows(Report::"SRD Items Only");
+        Mode := 1;
+        Parameters := Rep.RunRequestPage();
+        ClearRows(Report::"SRD Items Only");
+        Rep2.RunModal();
+        VerifySaved(Report::"SRD Items Only", Parameters, 296,
+            '<?xml version="1.0" standalone="yes"?><ReportParameters name="SRD Items Only" id="64311"><DataItems>' +
+            '<DataItem name="RowA">VERSION(1) SORTING(Field1) WHERE(Field1=1(AB*))</DataItem>' +
+            '<DataItem name="RowPlain">VERSION(1) SORTING(Field1) WHERE(Field2=1(1..5))</DataItem></DataItems></ReportParameters>');
+    end;
+
+    [Test]
+    [HandlerFunctions('ItemsHandler')]
+    procedure ItemsOnly_NoFilter_OptionDataText()
+    var
+        Rep: Report "SRD Items Only";
+        Rep2: Report "SRD Items Only";
+        Parameters: Text;
+    begin
+        ClearRows(Report::"SRD Items Only");
+        Mode := 0;
+        Parameters := Rep.RunRequestPage();
+        ClearRows(Report::"SRD Items Only");
+        Rep2.RunModal();
+        VerifySaved(Report::"SRD Items Only", Parameters, 253,
+            '<?xml version="1.0" standalone="yes"?><ReportParameters name="SRD Items Only" id="64311"><DataItems>' +
+            '<DataItem name="RowA">VERSION(1) SORTING(Field1)</DataItem>' +
+            '<DataItem name="RowPlain">VERSION(1) SORTING(Field1)</DataItem></DataItems></ReportParameters>');
+    end;
+
+    [Test]
+    [HandlerFunctions('FieldsHandler')]
+    procedure FieldsOnly_Filled_OptionDataText()
+    var
+        Rep: Report "SRD Fields Only";
+        Rep2: Report "SRD Fields Only";
+        Parameters: Text;
+    begin
+        ClearRows(Report::"SRD Fields Only");
+        Mode := 1;
+        Parameters := Rep.RunRequestPage();
+        ClearRows(Report::"SRD Fields Only");
+        Rep2.RunModal();
+        VerifySaved(Report::"SRD Fields Only", Parameters, 160,
+            '<?xml version="1.0" standalone="yes"?><ReportParameters name="SRD Fields Only" id="64312"><Options>' +
+            '<Field name="TextV">only</Field></Options></ReportParameters>');
+    end;
+
+    [Test]
+    [HandlerFunctions('FieldsHandler')]
+    procedure FieldsOnly_Blank_OptionDataText()
+    var
+        Rep: Report "SRD Fields Only";
+        Rep2: Report "SRD Fields Only";
+        Parameters: Text;
+    begin
+        ClearRows(Report::"SRD Fields Only");
+        Mode := 0;
+        Parameters := Rep.RunRequestPage();
+        ClearRows(Report::"SRD Fields Only");
+        Rep2.RunModal();
+        VerifySaved(Report::"SRD Fields Only", Parameters, 150,
+            '<?xml version="1.0" standalone="yes"?><ReportParameters name="SRD Fields Only" id="64312"><Options>' +
+            '<Field name="TextV" /></Options></ReportParameters>');
+    end;
+
+    [Test]
+    [HandlerFunctions('DatasetHandler')]
+    procedure Dataset_SaveAsXml_OptionDataText()
+    begin
+        SaveDatasetAndVerify(1, 239,
+            '<?xml version="1.0" standalone="yes"?><ReportParameters name="SRD Dataset" id="64313"><Options>' +
+            '<Field name="TextV">saveas</Field></Options><DataItems>' +
+            '<DataItem name="Row">VERSION(1) SORTING(Field1)</DataItem></DataItems></ReportParameters>');
+    end;
+
+    [Test]
+    [HandlerFunctions('DatasetHandler')]
+    procedure Dataset_SaveAsPdf_OptionDataText()
+    begin
+        SaveDatasetAndVerify(2, 239,
+            '<?xml version="1.0" standalone="yes"?><ReportParameters name="SRD Dataset" id="64313"><Options>' +
+            '<Field name="TextV">saveas</Field></Options><DataItems>' +
+            '<DataItem name="Row">VERSION(1) SORTING(Field1)</DataItem></DataItems></ReportParameters>');
+    end;
+
+    [Test]
+    [HandlerFunctions('DatasetHandler')]
+    procedure Dataset_SaveAsExcel_OptionDataText()
+    begin
+        SaveDatasetAndVerify(3, 239,
+            '<?xml version="1.0" standalone="yes"?><ReportParameters name="SRD Dataset" id="64313"><Options>' +
+            '<Field name="TextV">saveas</Field></Options><DataItems>' +
+            '<DataItem name="Row">VERSION(1) SORTING(Field1)</DataItem></DataItems></ReportParameters>');
+    end;
+
+    [Test]
+    [HandlerFunctions('DatasetHandler')]
+    procedure Dataset_SaveAsWord_OptionDataText()
+    begin
+        SaveDatasetAndVerify(4, 239,
+            '<?xml version="1.0" standalone="yes"?><ReportParameters name="SRD Dataset" id="64313"><Options>' +
+            '<Field name="TextV">saveas</Field></Options><DataItems>' +
+            '<DataItem name="Row">VERSION(1) SORTING(Field1)</DataItem></DataItems></ReportParameters>');
+    end;
+
+    [Test]
+    [HandlerFunctions('ExtBaseHandler')]
+    procedure ExtensionFieldAndItem_OptionDataText()
+    var
+        Rep: Report "SRD Ext Base";
+        Rep2: Report "SRD Ext Base";
+        Parameters: Text;
+    begin
+        ClearRows(Report::"SRD Ext Base");
+        Mode := 1;
+        Parameters := Rep.RunRequestPage();
+        ClearRows(Report::"SRD Ext Base");
+        Rep2.RunModal();
+        VerifySaved(Report::"SRD Ext Base", Parameters, 359,
+            '<?xml version="1.0" standalone="yes"?><ReportParameters name="SRD Ext Base" id="64314"><Options>' +
+            '<Field name="TextV">base</Field><Field name="ExtFirst">first</Field></Options><DataItems>' +
+            '<DataItem name="RowA">VERSION(1) SORTING(Field1) WHERE(Field1=1(AB*))</DataItem>' +
+            '<DataItem name="RowAdded">VERSION(1) SORTING(Field1)</DataItem></DataItems></ReportParameters>');
+    end;
+
+    [Test]
+    [HandlerFunctions('SourcesHandler')]
+    procedure ArrayAndRecordSources_OptionDataText()
+    var
+        Rep: Report "SRD Sources";
+        Rep2: Report "SRD Sources";
+        Parameters: Text;
+    begin
+        ClearRows(Report::"SRD Sources");
+        Mode := 1;
+        Parameters := Rep.RunRequestPage();
+        ClearRows(Report::"SRD Sources");
+        Rep2.RunModal();
+        VerifySaved(Report::"SRD Sources", Parameters, 268,
+            '<?xml version="1.0" standalone="yes"?><ReportParameters name="SRD Sources" id="64315"><Options>' +
+            '<Field name="ArrV[2]">second</Field><Field name="RowV.Note">note</Field>' +
+            '<Field name="RowV.Amount">12.5</Field><Field name="ShortV">abcde</Field></Options></ReportParameters>');
+    end;
+
+    [Test]
+    [HandlerFunctions('TypesHandler')]
+    procedure EditedText_NextRunShowsIt()
+    begin
+        SaveFilled();
+        EditRow(Report::"SRD Types", '>hello<', '>edited by AL<');
+        VerifyNextRun(
+            'CtlText=edited by AL;CtlInt=1234567;CtlBool=Yes;Code filter=AB*',
+            '<?xml version="1.0" standalone="yes"?><ReportParameters name="SRD Types" id="64310"><Options>' +
+            '<Field name="TextV">edited by AL</Field><Field name="CodeV">ABC</Field><Field name="IntV">1234567</Field>' +
+            '<Field name="DecV">1234567.25</Field><Field name="DateV">2026-03-05</Field><Field name="TimeV">13:45:07</Field>' +
+            '<Field name="DtV">2026-03-05T13:45:00Z</Field><Field name="BoolV">true</Field><Field name="OptV">1</Field>' +
+            '<Field name="EnumV">5</Field><Field name="GuidV">{0A1B2C3D-4E5F-6071-8293-A4B5C6D7E8F9}</Field>' +
+            '<Field name="BigV">9000000000</Field><Field name="DurV">P1DT1H1M1.0S</Field><Field name="DfV">1M+2D</Field>' +
+            '<Field name="CharV">x</Field><Field name="ByteV">&#x0;</Field><Field name="HiddenV" />' +
+            '<Field name="ExtText">ext</Field><Field name="ExtInt">7</Field></Options><DataItems>' +
+            '<DataItem name="RowA">VERSION(1) SORTING(Field1) WHERE(Field1=1(AB*),Field2=1(&gt;100))</DataItem>' +
+            '<DataItem name="RowChild">VERSION(1) SORTING(Field1) WHERE(Field3=1(''n&amp;&lt;m&gt;''))</DataItem>' +
+            '<DataItem name="IntB">VERSION(1) SORTING(Field1)</DataItem></DataItems></ReportParameters>');
+    end;
+
+    [Test]
+    [HandlerFunctions('TypesHandler')]
+    procedure EditedNumberBooleanFilter_NextRunShowsThem()
+    begin
+        SaveFilled();
+        EditRow(Report::"SRD Types", '>1234567<', '>77<');
+        EditRow(Report::"SRD Types", 'AB*', 'CD*');
+        EditRow(Report::"SRD Types", '"BoolV">true<', '"BoolV">false<');
+        VerifyNextRun(
+            'CtlText=hello;CtlInt=77;CtlBool=No;Code filter=CD*',
+            '<?xml version="1.0" standalone="yes"?><ReportParameters name="SRD Types" id="64310"><Options>' +
+            '<Field name="TextV">hello</Field><Field name="CodeV">ABC</Field><Field name="IntV">77</Field>' +
+            '<Field name="DecV">1234567.25</Field><Field name="DateV">2026-03-05</Field><Field name="TimeV">13:45:07</Field>' +
+            '<Field name="DtV">2026-03-05T13:45:00Z</Field><Field name="BoolV">false</Field><Field name="OptV">1</Field>' +
+            '<Field name="EnumV">5</Field><Field name="GuidV">{0A1B2C3D-4E5F-6071-8293-A4B5C6D7E8F9}</Field>' +
+            '<Field name="BigV">9000000000</Field><Field name="DurV">P1DT1H1M1.0S</Field><Field name="DfV">1M+2D</Field>' +
+            '<Field name="CharV">x</Field><Field name="ByteV">&#x0;</Field><Field name="HiddenV" />' +
+            '<Field name="ExtText">ext</Field><Field name="ExtInt">7</Field></Options><DataItems>' +
+            '<DataItem name="RowA">VERSION(1) SORTING(Field1) WHERE(Field1=1(CD*),Field2=1(&gt;100))</DataItem>' +
+            '<DataItem name="RowChild">VERSION(1) SORTING(Field1) WHERE(Field3=1(''n&amp;&lt;m&gt;''))</DataItem>' +
+            '<DataItem name="IntB">VERSION(1) SORTING(Field1)</DataItem></DataItems></ReportParameters>');
+    end;
+
+    [Test]
+    [HandlerFunctions('TypesHandler')]
+    procedure EditedIntegerNotANumber_NextRun()
+    var
+        Rep: Report "SRD Types";
+    begin
+        SaveFilled();
+        EditRow(Report::"SRD Types", '>1234567<', '>abc<');
+        Mode := 5;
+        Shown := '';
+        asserterror
+        begin
+            Rep.RunModal();
+            Error('ran, the page shows %1', Shown);
+        end;
+        Assert.AreEqual('NavType', GetLastErrorText(), 'error text of the run');
+        Assert.AreEqual('Argument', GetLastErrorCode(), 'error code of the run');
+    end;
 
     local procedure ClearRows(ReportId: Integer)
     var
@@ -342,8 +761,8 @@ codeunit 64310 "SRD Option Data Tests"
         exit(Result);
     end;
 
-    // The row as bytes: how many, and the first one (a byte order mark would be the first).
-    local procedure ObserveBytes(ReportId: Integer)
+    // The row as bytes: one row, its length, and a first byte that is the "<" of the XML declaration (no byte order mark).
+    local procedure VerifyBytes(ReportId: Integer; ExpectedBytes: Integer)
     var
         ObjectOptions: Record "Object Options";
         InStr: InStream;
@@ -351,12 +770,12 @@ codeunit 64310 "SRD Option Data Tests"
         First: Integer;
         Total: Integer;
     begin
-        Observer.Observe('rows', Format(RowCount(ReportId), 0, 9));
-        if not FindRow(ReportId, ObjectOptions) then
-            exit;
+        ObjectOptions.SetRange("Object Type", ObjectOptions."Object Type"::Report);
+        ObjectOptions.SetRange("Object ID", ReportId);
+        Assert.AreEqual(1, ObjectOptions.Count(), 'Object Options rows of the report');
+        Assert.IsTrue(ObjectOptions.FindFirst(), 'the row is found');
         ObjectOptions.CalcFields("Option Data");
-        if not ObjectOptions."Option Data".HasValue() then
-            exit;
+        Assert.IsTrue(ObjectOptions."Option Data".HasValue(), 'Option Data has a value');
         ObjectOptions."Option Data".CreateInStream(InStr);
         while not InStr.EOS() do begin
             InStr.Read(B);
@@ -364,52 +783,18 @@ codeunit 64310 "SRD Option Data Tests"
             if Total = 1 then
                 First := B;
         end;
-        Observer.Observe('bytes', Format(Total, 0, 9));
-        Observer.Observe('first byte', Format(First, 0, 9));
+        Assert.AreEqual(ExpectedBytes, Total, 'length of Option Data in bytes');
+        Assert.AreEqual(60, First, 'first byte of Option Data');
     end;
 
-    local procedure RowCount(ReportId: Integer): Integer
-    var
-        ObjectOptions: Record "Object Options";
-    begin
-        ObjectOptions.SetRange("Object Type", ObjectOptions."Object Type"::Report);
-        ObjectOptions.SetRange("Object ID", ReportId);
-        exit(ObjectOptions.Count());
-    end;
-
-    // The whole text, one observation per line (split at line feed) and per 150 characters of a line.
-    local procedure ObserveText(Prefix: Text; Value: Text)
-    var
-        Lines: List of [Text];
-        Line: Text;
-        Lf: Text[1];
-        LineNo: Integer;
-        Part: Integer;
-    begin
-        Lf[1] := 10;
-        Lines := Value.Split(Lf);
-        Observer.Observe(Prefix + ' lines', Format(Lines.Count(), 0, 9));
-        foreach Line in Lines do begin
-            LineNo += 1;
-            Part := 0;
-            repeat
-                Part += 1;
-                Observer.Observe(Prefix + ' ' + Format(LineNo, 0, 9) + '.' + Format(Part, 0, 9), CopyStr(Line, 1, 150));
-                Line := CopyStr(Line, 151);
-            until Line = '';
-        end;
-    end;
-
-    local procedure ObserveSaved(ReportId: Integer; Parameters: Text)
+    local procedure VerifySaved(ReportId: Integer; Parameters: Text; ExpectedBytes: Integer; ExpectedText: Text)
     var
         Data: Text;
     begin
         Data := RowText(ReportId);
-        ObserveBytes(ReportId);
-        Observer.Observe('equals RunRequestPage', Format(Data = Parameters, 0, 9));
-        ObserveText('text', Data);
-        if Data <> Parameters then
-            ObserveText('RunRequestPage', Parameters);
+        Assert.AreEqual(ExpectedText, Data, 'Option Data');
+        Assert.AreEqual(Data, Parameters, 'RunRequestPage returns the text of Option Data');
+        VerifyBytes(ReportId, ExpectedBytes);
     end;
 
     // Writes NewPart over OldPart in the saved text, as AL.
@@ -420,9 +805,8 @@ codeunit 64310 "SRD Option Data Tests"
         Data: Text;
     begin
         Data := RowText(ReportId);
-        Observer.Observe('edit finds ' + OldPart, Format(Data.Contains(OldPart), 0, 9));
-        if not FindRow(ReportId, ObjectOptions) then
-            exit;
+        Assert.IsTrue(Data.Contains(OldPart), 'the saved text has the part to edit: ' + OldPart);
+        Assert.IsTrue(FindRow(ReportId, ObjectOptions), 'the row is found');
         Clear(ObjectOptions."Option Data");
         ObjectOptions."Option Data".CreateOutStream(OutStr, TextEncoding::UTF8);
         OutStr.WriteText(Data.Replace(OldPart, NewPart));
@@ -430,7 +814,7 @@ codeunit 64310 "SRD Option Data Tests"
         Commit();
     end;
 
-    local procedure SaveTypes(HandlerMode: Integer)
+    local procedure SaveTypesAndVerify(HandlerMode: Integer; ExpectedBytes: Integer; ExpectedText: Text)
     var
         Rep: Report "SRD Types";
         Rep2: Report "SRD Types";
@@ -441,390 +825,10 @@ codeunit 64310 "SRD Option Data Tests"
         Parameters := Rep.RunRequestPage();
         ClearRows(Report::"SRD Types");
         Rep2.RunModal();
-        ObserveSaved(Report::"SRD Types", Parameters);
+        VerifySaved(Report::"SRD Types", Parameters, ExpectedBytes, ExpectedText);
     end;
 
-    [Test]
-    [HandlerFunctions('TypesHandler')]
-    procedure Types_Blank_OptionDataText()
-    begin
-        SaveTypes(0);
-        Observer.Expect('rows', '1');
-        Observer.Expect('bytes', '877');
-        Observer.Expect('first byte', '60');
-        Observer.Expect('equals RunRequestPage', 'true');
-        Observer.Expect('text lines', '1');
-        Observer.Expect('text 1.1', '<?xml version="1.0" standalone="yes"?><ReportParameters name="SRD Types" id="64310"><Options><Field name="TextV" /><Field name="CodeV" /><Field name="');
-        Observer.Expect('text 1.2', 'IntV">0</Field><Field name="DecV">0</Field><Field name="DateV" /><Field name="TimeV" /><Field name="DtV" /><Field name="BoolV">false</Field><Field nam');
-        Observer.Expect('text 1.3', 'e="OptV">0</Field><Field name="EnumV">0</Field><Field name="GuidV">{00000000-0000-0000-0000-000000000000}</Field><Field name="BigV">0</Field><Field na');
-        Observer.Expect('text 1.4', 'me="DurV">P0DT0H0M0.0S</Field><Field name="DfV" /><Field name="CharV">&#x0;</Field><Field name="ByteV">&#x0;</Field><Field name="HiddenV" /><Field nam');
-        Observer.Expect('text 1.5', 'e="ExtText" /><Field name="ExtInt">0</Field></Options><DataItems><DataItem name="RowA">VERSION(1) SORTING(Field1)</DataItem><DataItem name="RowChild">');
-        Observer.Expect('text 1.6', 'VERSION(1) SORTING(Field1)</DataItem><DataItem name="IntB">VERSION(1) SORTING(Field1)</DataItem></DataItems></ReportParameters>');
-        Observer.Verify();
-    end;
-
-    [Test]
-    [HandlerFunctions('TypesHandler')]
-    procedure Types_Filled_OptionDataText()
-    begin
-        SaveTypes(1);
-        Observer.Expect('rows', '1');
-        Observer.Expect('bytes', '1066');
-        Observer.Expect('first byte', '60');
-        Observer.Expect('equals RunRequestPage', 'true');
-        Observer.Expect('text lines', '1');
-        Observer.Expect('text 1.1', '<?xml version="1.0" standalone="yes"?><ReportParameters name="SRD Types" id="64310"><Options><Field name="TextV">hello</Field><Field name="CodeV">ABC<');
-        Observer.Expect('text 1.2', '/Field><Field name="IntV">1234567</Field><Field name="DecV">1234567.25</Field><Field name="DateV">2026-03-05</Field><Field name="TimeV">13:45:07</Fiel');
-        Observer.Expect('text 1.3', 'd><Field name="DtV">2026-03-05T13:45:00Z</Field><Field name="BoolV">true</Field><Field name="OptV">1</Field><Field name="EnumV">5</Field><Field name="');
-        Observer.Expect('text 1.4', 'GuidV">{0A1B2C3D-4E5F-6071-8293-A4B5C6D7E8F9}</Field><Field name="BigV">9000000000</Field><Field name="DurV">P1DT1H1M1.0S</Field><Field name="DfV">1M+');
-        Observer.Expect('text 1.5', '2D</Field><Field name="CharV">x</Field><Field name="ByteV">&#x0;</Field><Field name="HiddenV" /><Field name="ExtText">ext</Field><Field name="ExtInt">');
-        Observer.Expect('text 1.6', '7</Field></Options><DataItems><DataItem name="RowA">VERSION(1) SORTING(Field1) WHERE(Field1=1(AB*),Field2=1(&gt;100))</DataItem><DataItem name="RowChi');
-        Observer.Expect('text 1.7', 'ld">VERSION(1) SORTING(Field1) WHERE(Field3=1(''n&amp;&lt;m&gt;''))</DataItem><DataItem name="IntB">VERSION(1) SORTING(Field1)</DataItem></DataItems></R');
-        Observer.Expect('text 1.8', 'eportParameters>');
-        Observer.Verify();
-    end;
-
-    [Test]
-    [HandlerFunctions('TypesHandler')]
-    procedure Types_ByteFilled_OptionDataText()
-    begin
-        SaveTypes(6);
-        Observer.Expect('rows', '1');
-        Observer.Expect('bytes', '873');
-        Observer.Expect('first byte', '60');
-        Observer.Expect('equals RunRequestPage', 'true');
-        Observer.Expect('text lines', '1');
-        Observer.Expect('text 1.1', '<?xml version="1.0" standalone="yes"?><ReportParameters name="SRD Types" id="64310"><Options><Field name="TextV" /><Field name="CodeV" /><Field name="');
-        Observer.Expect('text 1.2', 'IntV">0</Field><Field name="DecV">0</Field><Field name="DateV" /><Field name="TimeV" /><Field name="DtV" /><Field name="BoolV">false</Field><Field nam');
-        Observer.Expect('text 1.3', 'e="OptV">0</Field><Field name="EnumV">0</Field><Field name="GuidV">{00000000-0000-0000-0000-000000000000}</Field><Field name="BigV">0</Field><Field na');
-        Observer.Expect('text 1.4', 'me="DurV">P0DT0H0M0.0S</Field><Field name="DfV" /><Field name="CharV">&#x0;</Field><Field name="ByteV">A</Field><Field name="HiddenV" /><Field name="E');
-        Observer.Expect('text 1.5', 'xtText" /><Field name="ExtInt">0</Field></Options><DataItems><DataItem name="RowA">VERSION(1) SORTING(Field1)</DataItem><DataItem name="RowChild">VERS');
-        Observer.Expect('text 1.6', 'ION(1) SORTING(Field1)</DataItem><DataItem name="IntB">VERSION(1) SORTING(Field1)</DataItem></DataItems></ReportParameters>');
-        Observer.Verify();
-    end;
-
-    [Test]
-    [HandlerFunctions('TypesHandler')]
-    procedure Types_Escaped_OptionDataText()
-    begin
-        SaveTypes(2);
-        Observer.Expect('rows', '1');
-        Observer.Expect('bytes', '987');
-        Observer.Expect('first byte', '60');
-        Observer.Expect('equals RunRequestPage', 'true');
-        Observer.Expect('text lines', '1');
-        Observer.Expect('text 1.1', '<?xml version="1.0" standalone="yes"?><ReportParameters name="SRD Types" id="64310"><Options><Field name="TextV">  a&lt;b&gt;&amp;"c''d]]&gt; é€ 中  </F');
-        Observer.Expect('text 1.2', 'ield><Field name="CodeV">A&amp;&lt;B&gt;</Field><Field name="IntV">0</Field><Field name="DecV">0</Field><Field name="DateV" /><Field name="TimeV" /><F');
-        Observer.Expect('text 1.3', 'ield name="DtV" /><Field name="BoolV">false</Field><Field name="OptV">0</Field><Field name="EnumV">0</Field><Field name="GuidV">{00000000-0000-0000-00');
-        Observer.Expect('text 1.4', '00-000000000000}</Field><Field name="BigV">0</Field><Field name="DurV">P0DT0H0M0.0S</Field><Field name="DfV" /><Field name="CharV">&#x0;</Field><Field');
-        Observer.Expect('text 1.5', ' name="ByteV">&#x0;</Field><Field name="HiddenV" /><Field name="ExtText"> </Field><Field name="ExtInt">0</Field></Options><DataItems><DataItem name="R');
-        Observer.Expect('text 1.6', 'owA">VERSION(1) SORTING(Field1) WHERE(Field1=1(''A&amp;B''|&lt;&gt;"))</DataItem><DataItem name="RowChild">VERSION(1) SORTING(Field1)</DataItem><DataIte');
-        Observer.Expect('text 1.7', 'm name="IntB">VERSION(1) SORTING(Field1)</DataItem></DataItems></ReportParameters>');
-        Observer.Verify();
-    end;
-
-    [Test]
-    [HandlerFunctions('TypesHandler')]
-    procedure Types_Extremes_OptionDataText()
-    begin
-        SaveTypes(3);
-        Observer.Expect('rows', '1');
-        Observer.Expect('bytes', '945');
-        Observer.Expect('first byte', '60');
-        Observer.Expect('equals RunRequestPage', 'true');
-        Observer.Expect('text lines', '1');
-        Observer.Expect('text 1.1', '<?xml version="1.0" standalone="yes"?><ReportParameters name="SRD Types" id="64310"><Options><Field name="TextV" /><Field name="CodeV" /><Field name="');
-        Observer.Expect('text 1.2', 'IntV">-42</Field><Field name="DecV">0</Field><Field name="DateV">2026-12-31</Field><Field name="TimeV">00:00:01</Field><Field name="DtV">1999-12-31T23');
-        Observer.Expect('text 1.3', ':59:00Z</Field><Field name="BoolV">false</Field><Field name="OptV">2</Field><Field name="EnumV">0</Field><Field name="GuidV">{00000000-0000-0000-0000-');
-        Observer.Expect('text 1.4', '000000000000}</Field><Field name="BigV">-9000000000</Field><Field name="DurV">P0DT0H0M1.5S</Field><Field name="DfV" /><Field name="CharV">&#x0;</Field');
-        Observer.Expect('text 1.5', '><Field name="ByteV">&#x0;</Field><Field name="HiddenV" /><Field name="ExtText" /><Field name="ExtInt">0</Field></Options><DataItems><DataItem name="R');
-        Observer.Expect('text 1.6', 'owA">VERSION(1) SORTING(Field1)</DataItem><DataItem name="RowChild">VERSION(1) SORTING(Field1)</DataItem><DataItem name="IntB">VERSION(1) SORTING(Fiel');
-        Observer.Expect('text 1.7', 'd1)</DataItem></DataItems></ReportParameters>');
-        Observer.Verify();
-    end;
-
-    [Test]
-    [HandlerFunctions('TypesHandler')]
-    procedure Types_SecondSaveBlanks_OptionDataText()
-    var
-        Rep: Report "SRD Types";
-        Rep2: Report "SRD Types";
-        Rep3: Report "SRD Types";
-        Parameters: Text;
-    begin
-        ClearRows(Report::"SRD Types");
-        Mode := 1;
-        Rep.RunModal();
-        Mode := 4;
-        Parameters := Rep2.RunRequestPage();
-        Rep3.RunModal();
-        ObserveSaved(Report::"SRD Types", Parameters);
-        Observer.Expect('rows', '1');
-        Observer.Expect('bytes', '967');
-        Observer.Expect('first byte', '60');
-        Observer.Expect('equals RunRequestPage', 'true');
-        Observer.Expect('text lines', '1');
-        Observer.Expect('text 1.1', '<?xml version="1.0" standalone="yes"?><ReportParameters name="SRD Types" id="64310"><Options><Field name="TextV" /><Field name="CodeV" /><Field name="');
-        Observer.Expect('text 1.2', 'IntV">1</Field><Field name="DecV">1234567.25</Field><Field name="DateV">2026-03-05</Field><Field name="TimeV">13:45:07</Field><Field name="DtV">2026-0');
-        Observer.Expect('text 1.3', '3-05T13:45:00Z</Field><Field name="BoolV">false</Field><Field name="OptV">1</Field><Field name="EnumV">5</Field><Field name="GuidV">{0A1B2C3D-4E5F-607');
-        Observer.Expect('text 1.4', '1-8293-A4B5C6D7E8F9}</Field><Field name="BigV">9000000000</Field><Field name="DurV">P1DT1H1M1.0S</Field><Field name="DfV">1M+2D</Field><Field name="Ch');
-        Observer.Expect('text 1.5', 'arV">x</Field><Field name="ByteV">&#x0;</Field><Field name="HiddenV" /><Field name="ExtText">ext</Field><Field name="ExtInt">7</Field></Options><DataI');
-        Observer.Expect('text 1.6', 'tems><DataItem name="RowA">VERSION(1) SORTING(Field1)</DataItem><DataItem name="RowChild">VERSION(1) SORTING(Field1)</DataItem><DataItem name="IntB">V');
-        Observer.Expect('text 1.7', 'ERSION(1) SORTING(Field1)</DataItem></DataItems></ReportParameters>');
-        Observer.Verify();
-    end;
-
-    [Test]
-    [HandlerFunctions('TypesHandler')]
-    procedure Types_SetTableView_OptionDataText()
-    var
-        Row: Record "SRD Row";
-        Rep: Report "SRD Types";
-        Rep2: Report "SRD Types";
-        Parameters: Text;
-    begin
-        ClearRows(Report::"SRD Types");
-        Mode := 0;
-        Row.SetCurrentKey(Amount);
-        Row.Ascending(false);
-        Row.SetRange(Code, 'X1', 'X9');
-        Row.SetFilter(Amount, '>%1', 1.5);
-        Rep.SetTableView(Row);
-        Parameters := Rep.RunRequestPage();
-        ClearRows(Report::"SRD Types");
-        Rep2.SetTableView(Row);
-        Rep2.RunModal();
-        ObserveSaved(Report::"SRD Types", Parameters);
-        Observer.Expect('rows', '1');
-        Observer.Expect('bytes', '928');
-        Observer.Expect('first byte', '60');
-        Observer.Expect('equals RunRequestPage', 'true');
-        Observer.Expect('text lines', '1');
-        Observer.Expect('text 1.1', '<?xml version="1.0" standalone="yes"?><ReportParameters name="SRD Types" id="64310"><Options><Field name="TextV" /><Field name="CodeV" /><Field name="');
-        Observer.Expect('text 1.2', 'IntV">0</Field><Field name="DecV">0</Field><Field name="DateV" /><Field name="TimeV" /><Field name="DtV" /><Field name="BoolV">false</Field><Field nam');
-        Observer.Expect('text 1.3', 'e="OptV">0</Field><Field name="EnumV">0</Field><Field name="GuidV">{00000000-0000-0000-0000-000000000000}</Field><Field name="BigV">0</Field><Field na');
-        Observer.Expect('text 1.4', 'me="DurV">P0DT0H0M0.0S</Field><Field name="DfV" /><Field name="CharV">&#x0;</Field><Field name="ByteV">&#x0;</Field><Field name="HiddenV" /><Field nam');
-        Observer.Expect('text 1.5', 'e="ExtText" /><Field name="ExtInt">0</Field></Options><DataItems><DataItem name="RowA">VERSION(1) SORTING(Field2) ORDER(1) WHERE(Field1=1(X1..X9),Fiel');
-        Observer.Expect('text 1.6', 'd2=1(&gt;1.5))</DataItem><DataItem name="RowChild">VERSION(1) SORTING(Field1)</DataItem><DataItem name="IntB">VERSION(1) SORTING(Field1)</DataItem></D');
-        Observer.Expect('text 1.7', 'ataItems></ReportParameters>');
-        Observer.Verify();
-    end;
-
-    [Test]
-    [HandlerFunctions('TypesHandler')]
-    procedure Types_StaticRunModal_OptionDataText()
-    var
-        Parameters: Text;
-    begin
-        ClearRows(Report::"SRD Types");
-        Mode := 1;
-        Parameters := Report.RunRequestPage(Report::"SRD Types");
-        ClearRows(Report::"SRD Types");
-        Report.RunModal(Report::"SRD Types");
-        ObserveSaved(Report::"SRD Types", Parameters);
-        Observer.Expect('rows', '1');
-        Observer.Expect('bytes', '1066');
-        Observer.Expect('first byte', '60');
-        Observer.Expect('equals RunRequestPage', 'true');
-        Observer.Expect('text lines', '1');
-        Observer.Expect('text 1.1', '<?xml version="1.0" standalone="yes"?><ReportParameters name="SRD Types" id="64310"><Options><Field name="TextV">hello</Field><Field name="CodeV">ABC<');
-        Observer.Expect('text 1.2', '/Field><Field name="IntV">1234567</Field><Field name="DecV">1234567.25</Field><Field name="DateV">2026-03-05</Field><Field name="TimeV">13:45:07</Fiel');
-        Observer.Expect('text 1.3', 'd><Field name="DtV">2026-03-05T13:45:00Z</Field><Field name="BoolV">true</Field><Field name="OptV">1</Field><Field name="EnumV">5</Field><Field name="');
-        Observer.Expect('text 1.4', 'GuidV">{0A1B2C3D-4E5F-6071-8293-A4B5C6D7E8F9}</Field><Field name="BigV">9000000000</Field><Field name="DurV">P1DT1H1M1.0S</Field><Field name="DfV">1M+');
-        Observer.Expect('text 1.5', '2D</Field><Field name="CharV">x</Field><Field name="ByteV">&#x0;</Field><Field name="HiddenV" /><Field name="ExtText">ext</Field><Field name="ExtInt">');
-        Observer.Expect('text 1.6', '7</Field></Options><DataItems><DataItem name="RowA">VERSION(1) SORTING(Field1) WHERE(Field1=1(AB*),Field2=1(&gt;100))</DataItem><DataItem name="RowChi');
-        Observer.Expect('text 1.7', 'ld">VERSION(1) SORTING(Field1) WHERE(Field3=1(''n&amp;&lt;m&gt;''))</DataItem><DataItem name="IntB">VERSION(1) SORTING(Field1)</DataItem></DataItems></R');
-        Observer.Expect('text 1.8', 'eportParameters>');
-        Observer.Verify();
-    end;
-
-    [Test]
-    [HandlerFunctions('TypesHandler')]
-    procedure Types_VarRun_OptionDataText()
-    var
-        Rep: Report "SRD Types";
-        Rep2: Report "SRD Types";
-        Parameters: Text;
-    begin
-        ClearRows(Report::"SRD Types");
-        Mode := 1;
-        Parameters := Rep.RunRequestPage();
-        ClearRows(Report::"SRD Types");
-        Rep2.UseRequestPage(true);
-        Rep2.Run();
-        ObserveSaved(Report::"SRD Types", Parameters);
-        Observer.Expect('rows', '1');
-        Observer.Expect('bytes', '1066');
-        Observer.Expect('first byte', '60');
-        Observer.Expect('equals RunRequestPage', 'true');
-        Observer.Expect('text lines', '1');
-        Observer.Expect('text 1.1', '<?xml version="1.0" standalone="yes"?><ReportParameters name="SRD Types" id="64310"><Options><Field name="TextV">hello</Field><Field name="CodeV">ABC<');
-        Observer.Expect('text 1.2', '/Field><Field name="IntV">1234567</Field><Field name="DecV">1234567.25</Field><Field name="DateV">2026-03-05</Field><Field name="TimeV">13:45:07</Fiel');
-        Observer.Expect('text 1.3', 'd><Field name="DtV">2026-03-05T13:45:00Z</Field><Field name="BoolV">true</Field><Field name="OptV">1</Field><Field name="EnumV">5</Field><Field name="');
-        Observer.Expect('text 1.4', 'GuidV">{0A1B2C3D-4E5F-6071-8293-A4B5C6D7E8F9}</Field><Field name="BigV">9000000000</Field><Field name="DurV">P1DT1H1M1.0S</Field><Field name="DfV">1M+');
-        Observer.Expect('text 1.5', '2D</Field><Field name="CharV">x</Field><Field name="ByteV">&#x0;</Field><Field name="HiddenV" /><Field name="ExtText">ext</Field><Field name="ExtInt">');
-        Observer.Expect('text 1.6', '7</Field></Options><DataItems><DataItem name="RowA">VERSION(1) SORTING(Field1) WHERE(Field1=1(AB*),Field2=1(&gt;100))</DataItem><DataItem name="RowChi');
-        Observer.Expect('text 1.7', 'ld">VERSION(1) SORTING(Field1) WHERE(Field3=1(''n&amp;&lt;m&gt;''))</DataItem><DataItem name="IntB">VERSION(1) SORTING(Field1)</DataItem></DataItems></R');
-        Observer.Expect('text 1.8', 'eportParameters>');
-        Observer.Verify();
-    end;
-
-    [Test]
-    [HandlerFunctions('ItemsHandler')]
-    procedure ItemsOnly_WithFilter_OptionDataText()
-    var
-        Rep: Report "SRD Items Only";
-        Rep2: Report "SRD Items Only";
-        Parameters: Text;
-    begin
-        ClearRows(Report::"SRD Items Only");
-        Mode := 1;
-        Parameters := Rep.RunRequestPage();
-        ClearRows(Report::"SRD Items Only");
-        Rep2.RunModal();
-        ObserveSaved(Report::"SRD Items Only", Parameters);
-        Observer.Expect('rows', '1');
-        Observer.Expect('bytes', '296');
-        Observer.Expect('first byte', '60');
-        Observer.Expect('equals RunRequestPage', 'true');
-        Observer.Expect('text lines', '1');
-        Observer.Expect('text 1.1', '<?xml version="1.0" standalone="yes"?><ReportParameters name="SRD Items Only" id="64311"><DataItems><DataItem name="RowA">VERSION(1) SORTING(Field1) W');
-        Observer.Expect('text 1.2', 'HERE(Field1=1(AB*))</DataItem><DataItem name="RowPlain">VERSION(1) SORTING(Field1) WHERE(Field2=1(1..5))</DataItem></DataItems></ReportParameters>');
-        Observer.Verify();
-    end;
-
-    [Test]
-    [HandlerFunctions('ItemsHandler')]
-    procedure ItemsOnly_NoFilter_OptionDataText()
-    var
-        Rep: Report "SRD Items Only";
-        Rep2: Report "SRD Items Only";
-        Parameters: Text;
-    begin
-        ClearRows(Report::"SRD Items Only");
-        Mode := 0;
-        Parameters := Rep.RunRequestPage();
-        ClearRows(Report::"SRD Items Only");
-        Rep2.RunModal();
-        ObserveSaved(Report::"SRD Items Only", Parameters);
-        Observer.Expect('rows', '1');
-        Observer.Expect('bytes', '253');
-        Observer.Expect('first byte', '60');
-        Observer.Expect('equals RunRequestPage', 'true');
-        Observer.Expect('text lines', '1');
-        Observer.Expect('text 1.1', '<?xml version="1.0" standalone="yes"?><ReportParameters name="SRD Items Only" id="64311"><DataItems><DataItem name="RowA">VERSION(1) SORTING(Field1)</');
-        Observer.Expect('text 1.2', 'DataItem><DataItem name="RowPlain">VERSION(1) SORTING(Field1)</DataItem></DataItems></ReportParameters>');
-        Observer.Verify();
-    end;
-
-    [Test]
-    [HandlerFunctions('FieldsHandler')]
-    procedure FieldsOnly_Filled_OptionDataText()
-    var
-        Rep: Report "SRD Fields Only";
-        Rep2: Report "SRD Fields Only";
-        Parameters: Text;
-    begin
-        ClearRows(Report::"SRD Fields Only");
-        Mode := 1;
-        Parameters := Rep.RunRequestPage();
-        ClearRows(Report::"SRD Fields Only");
-        Rep2.RunModal();
-        ObserveSaved(Report::"SRD Fields Only", Parameters);
-        Observer.Expect('rows', '1');
-        Observer.Expect('bytes', '160');
-        Observer.Expect('first byte', '60');
-        Observer.Expect('equals RunRequestPage', 'true');
-        Observer.Expect('text lines', '1');
-        Observer.Expect('text 1.1', '<?xml version="1.0" standalone="yes"?><ReportParameters name="SRD Fields Only" id="64312"><Options><Field name="TextV">only</Field></Options></ReportP');
-        Observer.Expect('text 1.2', 'arameters>');
-        Observer.Verify();
-    end;
-
-    [Test]
-    [HandlerFunctions('FieldsHandler')]
-    procedure FieldsOnly_Blank_OptionDataText()
-    var
-        Rep: Report "SRD Fields Only";
-        Rep2: Report "SRD Fields Only";
-        Parameters: Text;
-    begin
-        ClearRows(Report::"SRD Fields Only");
-        Mode := 0;
-        Parameters := Rep.RunRequestPage();
-        ClearRows(Report::"SRD Fields Only");
-        Rep2.RunModal();
-        ObserveSaved(Report::"SRD Fields Only", Parameters);
-        Observer.Expect('rows', '1');
-        Observer.Expect('bytes', '150');
-        Observer.Expect('first byte', '60');
-        Observer.Expect('equals RunRequestPage', 'true');
-        Observer.Expect('text lines', '1');
-        Observer.Expect('text 1.1', '<?xml version="1.0" standalone="yes"?><ReportParameters name="SRD Fields Only" id="64312"><Options><Field name="TextV" /></Options></ReportParameters>');
-        Observer.Verify();
-    end;
-
-    [Test]
-    [HandlerFunctions('DatasetHandler')]
-    procedure Dataset_SaveAsXml_OptionDataText()
-    begin
-        SaveDataset(1);
-        Observer.Expect('rows', '1');
-        Observer.Expect('bytes', '239');
-        Observer.Expect('first byte', '60');
-        Observer.Expect('equals RunRequestPage', 'true');
-        Observer.Expect('text lines', '1');
-        Observer.Expect('text 1.1', '<?xml version="1.0" standalone="yes"?><ReportParameters name="SRD Dataset" id="64313"><Options><Field name="TextV">saveas</Field></Options><DataItems>');
-        Observer.Expect('text 1.2', '<DataItem name="Row">VERSION(1) SORTING(Field1)</DataItem></DataItems></ReportParameters>');
-        Observer.Verify();
-    end;
-
-    [Test]
-    [HandlerFunctions('DatasetHandler')]
-    procedure Dataset_SaveAsPdf_OptionDataText()
-    begin
-        SaveDataset(2);
-        Observer.Expect('rows', '1');
-        Observer.Expect('bytes', '239');
-        Observer.Expect('first byte', '60');
-        Observer.Expect('equals RunRequestPage', 'true');
-        Observer.Expect('text lines', '1');
-        Observer.Expect('text 1.1', '<?xml version="1.0" standalone="yes"?><ReportParameters name="SRD Dataset" id="64313"><Options><Field name="TextV">saveas</Field></Options><DataItems>');
-        Observer.Expect('text 1.2', '<DataItem name="Row">VERSION(1) SORTING(Field1)</DataItem></DataItems></ReportParameters>');
-        Observer.Verify();
-    end;
-
-    [Test]
-    [HandlerFunctions('DatasetHandler')]
-    procedure Dataset_SaveAsExcel_OptionDataText()
-    begin
-        SaveDataset(3);
-        Observer.Expect('rows', '1');
-        Observer.Expect('bytes', '239');
-        Observer.Expect('first byte', '60');
-        Observer.Expect('equals RunRequestPage', 'true');
-        Observer.Expect('text lines', '1');
-        Observer.Expect('text 1.1', '<?xml version="1.0" standalone="yes"?><ReportParameters name="SRD Dataset" id="64313"><Options><Field name="TextV">saveas</Field></Options><DataItems>');
-        Observer.Expect('text 1.2', '<DataItem name="Row">VERSION(1) SORTING(Field1)</DataItem></DataItems></ReportParameters>');
-        Observer.Verify();
-    end;
-
-    [Test]
-    [HandlerFunctions('DatasetHandler')]
-    procedure Dataset_SaveAsWord_OptionDataText()
-    begin
-        SaveDataset(4);
-        Observer.Expect('rows', '1');
-        Observer.Expect('bytes', '239');
-        Observer.Expect('first byte', '60');
-        Observer.Expect('equals RunRequestPage', 'true');
-        Observer.Expect('text lines', '1');
-        Observer.Expect('text 1.1', '<?xml version="1.0" standalone="yes"?><ReportParameters name="SRD Dataset" id="64313"><Options><Field name="TextV">saveas</Field></Options><DataItems>');
-        Observer.Expect('text 1.2', '<DataItem name="Row">VERSION(1) SORTING(Field1)</DataItem></DataItems></ReportParameters>');
-        Observer.Verify();
-    end;
-
-    local procedure SaveDataset(Action: Integer)
+    local procedure SaveDatasetAndVerify(PageAction: Integer; ExpectedBytes: Integer; ExpectedText: Text)
     var
         Rep: Report "SRD Dataset";
         Rep2: Report "SRD Dataset";
@@ -834,69 +838,20 @@ codeunit 64310 "SRD Option Data Tests"
         Mode := 0;
         Parameters := Rep.RunRequestPage();
         ClearRows(Report::"SRD Dataset");
-        Mode := Action;
+        Mode := PageAction;
         Rep2.RunModal();
-        ObserveSaved(Report::"SRD Dataset", Parameters);
+        VerifySaved(Report::"SRD Dataset", Parameters, ExpectedBytes, ExpectedText);
     end;
 
-    [Test]
-    [HandlerFunctions('ExtBaseHandler')]
-    procedure ExtensionFieldAndItem_OptionDataText()
-    var
-        Rep: Report "SRD Ext Base";
-        Rep2: Report "SRD Ext Base";
-        Parameters: Text;
-    begin
-        ClearRows(Report::"SRD Ext Base");
-        Mode := 1;
-        Parameters := Rep.RunRequestPage();
-        ClearRows(Report::"SRD Ext Base");
-        Rep2.RunModal();
-        ObserveSaved(Report::"SRD Ext Base", Parameters);
-        Observer.Expect('rows', '1');
-        Observer.Expect('bytes', '359');
-        Observer.Expect('first byte', '60');
-        Observer.Expect('equals RunRequestPage', 'true');
-        Observer.Expect('text lines', '1');
-        Observer.Expect('text 1.1', '<?xml version="1.0" standalone="yes"?><ReportParameters name="SRD Ext Base" id="64314"><Options><Field name="TextV">base</Field><Field name="ExtFirst"');
-        Observer.Expect('text 1.2', '>first</Field></Options><DataItems><DataItem name="RowA">VERSION(1) SORTING(Field1) WHERE(Field1=1(AB*))</DataItem><DataItem name="RowAdded">VERSION(1');
-        Observer.Expect('text 1.3', ') SORTING(Field1)</DataItem></DataItems></ReportParameters>');
-        Observer.Verify();
-    end;
-
-    [Test]
-    [HandlerFunctions('SourcesHandler')]
-    procedure ArrayAndRecordSources_OptionDataText()
-    var
-        Rep: Report "SRD Sources";
-        Rep2: Report "SRD Sources";
-        Parameters: Text;
-    begin
-        ClearRows(Report::"SRD Sources");
-        Mode := 1;
-        Parameters := Rep.RunRequestPage();
-        ClearRows(Report::"SRD Sources");
-        Rep2.RunModal();
-        ObserveSaved(Report::"SRD Sources", Parameters);
-        Observer.Expect('rows', '1');
-        Observer.Expect('bytes', '268');
-        Observer.Expect('first byte', '60');
-        Observer.Expect('equals RunRequestPage', 'true');
-        Observer.Expect('text lines', '1');
-        Observer.Expect('text 1.1', '<?xml version="1.0" standalone="yes"?><ReportParameters name="SRD Sources" id="64315"><Options><Field name="ArrV[2]">second</Field><Field name="RowV.N');
-        Observer.Expect('text 1.2', 'ote">note</Field><Field name="RowV.Amount">12.5</Field><Field name="ShortV">abcde</Field></Options></ReportParameters>');
-        Observer.Verify();
-    end;
-
-    local procedure ReadEdited()
+    local procedure VerifyNextRun(ExpectedShown: Text; ExpectedText: Text)
     var
         Rep: Report "SRD Types";
     begin
         Mode := 5;
         Shown := '';
         Rep.RunModal();
-        Observer.Observe('shows', Shown);
-        ObserveText('saved again', RowText(Report::"SRD Types"));
+        Assert.AreEqual(ExpectedShown, Shown, 'values the request page shows');
+        Assert.AreEqual(ExpectedText, RowText(Report::"SRD Types"), 'Option Data saved again');
     end;
 
     local procedure SaveFilled()
@@ -906,74 +861,6 @@ codeunit 64310 "SRD Option Data Tests"
         ClearRows(Report::"SRD Types");
         Mode := 1;
         Rep.RunModal();
-    end;
-
-    [Test]
-    [HandlerFunctions('TypesHandler')]
-    procedure EditedText_NextRunShowsIt()
-    begin
-        SaveFilled();
-        EditRow(Report::"SRD Types", '>hello<', '>edited by AL<');
-        ReadEdited();
-        Observer.Expect('edit finds >hello<', 'true');
-        Observer.Expect('shows', 'CtlText=edited by AL;CtlInt=1234567;CtlBool=Yes;Code filter=AB*');
-        Observer.Expect('saved again lines', '1');
-        Observer.Expect('saved again 1.1', '<?xml version="1.0" standalone="yes"?><ReportParameters name="SRD Types" id="64310"><Options><Field name="TextV">edited by AL</Field><Field name="Code');
-        Observer.Expect('saved again 1.2', 'V">ABC</Field><Field name="IntV">1234567</Field><Field name="DecV">1234567.25</Field><Field name="DateV">2026-03-05</Field><Field name="TimeV">13:45:0');
-        Observer.Expect('saved again 1.3', '7</Field><Field name="DtV">2026-03-05T13:45:00Z</Field><Field name="BoolV">true</Field><Field name="OptV">1</Field><Field name="EnumV">5</Field><Field');
-        Observer.Expect('saved again 1.4', ' name="GuidV">{0A1B2C3D-4E5F-6071-8293-A4B5C6D7E8F9}</Field><Field name="BigV">9000000000</Field><Field name="DurV">P1DT1H1M1.0S</Field><Field name="D');
-        Observer.Expect('saved again 1.5', 'fV">1M+2D</Field><Field name="CharV">x</Field><Field name="ByteV">&#x0;</Field><Field name="HiddenV" /><Field name="ExtText">ext</Field><Field name="E');
-        Observer.Expect('saved again 1.6', 'xtInt">7</Field></Options><DataItems><DataItem name="RowA">VERSION(1) SORTING(Field1) WHERE(Field1=1(AB*),Field2=1(&gt;100))</DataItem><DataItem name=');
-        Observer.Expect('saved again 1.7', '"RowChild">VERSION(1) SORTING(Field1) WHERE(Field3=1(''n&amp;&lt;m&gt;''))</DataItem><DataItem name="IntB">VERSION(1) SORTING(Field1)</DataItem></DataIt');
-        Observer.Expect('saved again 1.8', 'ems></ReportParameters>');
-        Observer.Verify();
-    end;
-
-    [Test]
-    [HandlerFunctions('TypesHandler')]
-    procedure EditedNumberBooleanFilter_NextRunShowsThem()
-    begin
-        SaveFilled();
-        EditRow(Report::"SRD Types", '>1234567<', '>77<');
-        EditRow(Report::"SRD Types", 'AB*', 'CD*');
-        EditRow(Report::"SRD Types", '"BoolV">true<', '"BoolV">false<');
-        ReadEdited();
-        Observer.Expect('edit finds >1234567<', 'true');
-        Observer.Expect('edit finds AB*', 'true');
-        Observer.Expect('edit finds "BoolV">true<', 'true');
-        Observer.Expect('shows', 'CtlText=hello;CtlInt=77;CtlBool=No;Code filter=CD*');
-        Observer.Expect('saved again lines', '1');
-        Observer.Expect('saved again 1.1', '<?xml version="1.0" standalone="yes"?><ReportParameters name="SRD Types" id="64310"><Options><Field name="TextV">hello</Field><Field name="CodeV">ABC<');
-        Observer.Expect('saved again 1.2', '/Field><Field name="IntV">77</Field><Field name="DecV">1234567.25</Field><Field name="DateV">2026-03-05</Field><Field name="TimeV">13:45:07</Field><Fi');
-        Observer.Expect('saved again 1.3', 'eld name="DtV">2026-03-05T13:45:00Z</Field><Field name="BoolV">false</Field><Field name="OptV">1</Field><Field name="EnumV">5</Field><Field name="Guid');
-        Observer.Expect('saved again 1.4', 'V">{0A1B2C3D-4E5F-6071-8293-A4B5C6D7E8F9}</Field><Field name="BigV">9000000000</Field><Field name="DurV">P1DT1H1M1.0S</Field><Field name="DfV">1M+2D</');
-        Observer.Expect('saved again 1.5', 'Field><Field name="CharV">x</Field><Field name="ByteV">&#x0;</Field><Field name="HiddenV" /><Field name="ExtText">ext</Field><Field name="ExtInt">7</F');
-        Observer.Expect('saved again 1.6', 'ield></Options><DataItems><DataItem name="RowA">VERSION(1) SORTING(Field1) WHERE(Field1=1(CD*),Field2=1(&gt;100))</DataItem><DataItem name="RowChild">');
-        Observer.Expect('saved again 1.7', 'VERSION(1) SORTING(Field1) WHERE(Field3=1(''n&amp;&lt;m&gt;''))</DataItem><DataItem name="IntB">VERSION(1) SORTING(Field1)</DataItem></DataItems></Repor');
-        Observer.Expect('saved again 1.8', 'tParameters>');
-        Observer.Verify();
-    end;
-
-    [Test]
-    [HandlerFunctions('TypesHandler')]
-    procedure EditedIntegerNotANumber_NextRun()
-    var
-        Rep: Report "SRD Types";
-    begin
-        SaveFilled();
-        EditRow(Report::"SRD Types", '>1234567<', '>abc<');
-        Mode := 5;
-        Shown := '';
-        asserterror
-        begin
-            Rep.RunModal();
-            Error('ran, the page shows %1', Shown);
-        end;
-        Observer.ObserveError('run');
-        Observer.Expect('edit finds >1234567<', 'true');
-        Observer.Expect('run|text', 'NavType');
-        Observer.Expect('run|code', 'Argument');
-        Observer.Verify();
     end;
 
     [RequestPageHandler]
