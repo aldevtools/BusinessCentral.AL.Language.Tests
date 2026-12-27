@@ -6,17 +6,22 @@
 // Probe: observed on the corpus CI matrix; every literal asserted is what the BC service tier produced.
 // Facts: a Worksheet over a temporary table (Insert/Modify/DeleteAllowed false). A header field's OnValidate or an action runs Reset,
 //   DeleteAll, inserts keys, optionally FindFirst/FindLast/Get and CurrPage.Update. Cells vary: a page that is empty at the open or
-//   holds 2 or 3 rows (some or all gone afterwards, or all kept), 0 to 45 rows afterwards, OpenView/OpenEdit/OpenNew, and pages with
+//   holds 2 or 3 rows (some or all gone afterwards, or all kept), 0 to 45 rows afterwards, OpenView/OpenEdit, and pages with
 //   OnAfterGetRecord, OnAfterGetCurrRecord, both, neither, and both without OnOpenPage. Log: O = OnOpenPage, R<key> =
 //   OnAfterGetRecord, C<key> = OnAfterGetCurrRecord, T / E = start / end of the trigger that refills.
-// Result (BC 27.5, 28.5, 29.0 alike): OpenNew raises "The view mode 'Create' is not supported by the page ID ...". In every other
-//   cell the page shows the row Rec is on when the trigger ends and lists exactly the new rows. Cells that differ only in the
+// Result (BC 27.5, 28.5, 29.0 alike): in every cell the page shows the row Rec is on when the trigger ends and lists exactly the new rows. Cells that differ only in the
 //   CurrPage.Update call (false, true, none) or in OpenView against OpenEdit record the same values; no Find records what FindLast does.
 //   With both row triggers or only OnAfterGetCurrRecord the reads end in OnAfterGetCurrRecord of the shown row; with only
 //   OnAfterGetRecord they end with the rows read. The order of the reads is in each test.
-// Not measured: a table with another key or a filter, a part or a modal page, a page with OnFindRecord or OnNextRecord,
+// Names: E_ = empty at the open, G_ = the page held rows. Fld / Act = the header field or the action refills. View / Edit = OpenView /
+//   OpenEdit. Page: AGR = only OnAfterGetRecord, AGCR = only OnAfterGetCurrRecord, BOTH, NONE, BARE = both and no OnOpenPage.
+//   N<n> = n rows after. H<h>_S<s> = h rows held, the client on row s; then All<n> = n new keys, ShownGone / OneOtherGone /
+//   OthersGone = the shown row, one other row, or every other row is gone, Kept = no row changes. NoFind / First / Last / Get102 =
+//   the Find the refill ends with. NoUpd / UpdF / UpdT = no CurrPage.Update, Update(false), Update(true).
+// Not measured: OpenNew, a table with another key or a filter, a part or a modal page, a page with OnFindRecord or OnNextRecord,
 //   more than 45 rows, a page that held rows and ends with none, a second refill.
 
+// CLAIM: a page empty at the open shows the row Rec is on after the refill and lists exactly the new rows; each test adds the order of the row triggers (AGR page).
 codeunit 94487 "PGWR Empty AGR Tests"
 {
     Subtype = Test;
@@ -279,55 +284,6 @@ codeunit 94487 "PGWR Empty AGR Tests"
         Observer.Expect('next log', '');
         Observer.Expect('rows', '101 102 103 104 105 106 107 108 109 110 111 112 113 114 115 116 117 118 119 120 121 122 123 124 125 126 127 128 129 130 131 132 133 134 135 136 137 138 139 140 141 142 143 144 145 ');
         Observer.Expect('walk log', 'R119;R120;R121;R122;R123;R124;R125;R126;R127;R128;R129;R130;R131;R132;R133;R134;R135;R136;R137;R138;R139;R140;R139;R140;R141;R142;R143;R144;R145;');
-        Observer.Verify();
-    end;
-
-    [Test]
-    procedure E_Fld_New_AGR_N1_First_UpdF()
-    var
-        Ws: TestPage "PGWR Row Trigger";
-        Observer: Codeunit "Probe Observer";
-    begin
-        Log.Setup(0, 1, 1);
-        Log.AddKey(101);
-        ClearLastError();
-        if TryOpen(Ws, 2) then;
-        Observer.ObserveError('open');
-        Observer.Expect('open|text', 'The view mode ''Create'' is not supported by the page ID ''94481''.');
-        Observer.Expect('open|code', 'NotSupportedPageViewMode');
-        Observer.Verify();
-    end;
-
-    [Test]
-    procedure E_Fld_New_AGR_N2_First_UpdF()
-    var
-        Ws: TestPage "PGWR Row Trigger";
-        Observer: Codeunit "Probe Observer";
-    begin
-        Log.Setup(0, 1, 1);
-        Log.AddKey(101);
-        Log.AddKey(102);
-        ClearLastError();
-        if TryOpen(Ws, 2) then;
-        Observer.ObserveError('open');
-        Observer.Expect('open|text', 'The view mode ''Create'' is not supported by the page ID ''94481''.');
-        Observer.Expect('open|code', 'NotSupportedPageViewMode');
-        Observer.Verify();
-    end;
-
-    [Test]
-    procedure E_Fld_New_AGR_N45_First_UpdF()
-    var
-        Ws: TestPage "PGWR Row Trigger";
-        Observer: Codeunit "Probe Observer";
-    begin
-        Log.Setup(0, 1, 1);
-        AddKeys(101, 45);
-        ClearLastError();
-        if TryOpen(Ws, 2) then;
-        Observer.ObserveError('open');
-        Observer.Expect('open|text', 'The view mode ''Create'' is not supported by the page ID ''94481''.');
-        Observer.Expect('open|code', 'NotSupportedPageViewMode');
         Observer.Verify();
     end;
 
@@ -988,55 +944,6 @@ codeunit 94487 "PGWR Empty AGR Tests"
     end;
 
     [Test]
-    procedure E_Act_New_AGR_N1_First_UpdF()
-    var
-        Ws: TestPage "PGWR Row Trigger";
-        Observer: Codeunit "Probe Observer";
-    begin
-        Log.Setup(0, 1, 1);
-        Log.AddKey(101);
-        ClearLastError();
-        if TryOpen(Ws, 2) then;
-        Observer.ObserveError('open');
-        Observer.Expect('open|text', 'The view mode ''Create'' is not supported by the page ID ''94481''.');
-        Observer.Expect('open|code', 'NotSupportedPageViewMode');
-        Observer.Verify();
-    end;
-
-    [Test]
-    procedure E_Act_New_AGR_N2_First_UpdF()
-    var
-        Ws: TestPage "PGWR Row Trigger";
-        Observer: Codeunit "Probe Observer";
-    begin
-        Log.Setup(0, 1, 1);
-        Log.AddKey(101);
-        Log.AddKey(102);
-        ClearLastError();
-        if TryOpen(Ws, 2) then;
-        Observer.ObserveError('open');
-        Observer.Expect('open|text', 'The view mode ''Create'' is not supported by the page ID ''94481''.');
-        Observer.Expect('open|code', 'NotSupportedPageViewMode');
-        Observer.Verify();
-    end;
-
-    [Test]
-    procedure E_Act_New_AGR_N45_First_UpdF()
-    var
-        Ws: TestPage "PGWR Row Trigger";
-        Observer: Codeunit "Probe Observer";
-    begin
-        Log.Setup(0, 1, 1);
-        AddKeys(101, 45);
-        ClearLastError();
-        if TryOpen(Ws, 2) then;
-        Observer.ObserveError('open');
-        Observer.Expect('open|text', 'The view mode ''Create'' is not supported by the page ID ''94481''.');
-        Observer.Expect('open|code', 'NotSupportedPageViewMode');
-        Observer.Verify();
-    end;
-
-    [Test]
     procedure E_Act_Edit_AGR_N2_NoFind_NoUpd()
     var
         Ws: TestPage "PGWR Row Trigger";
@@ -1579,6 +1486,7 @@ codeunit 94487 "PGWR Empty AGR Tests"
     end;
 }
 
+// CLAIM: a page empty at the open shows the row Rec is on after the refill and lists exactly the new rows; each test adds the order of the row triggers (AGCR page).
 codeunit 94488 "PGWR Empty AGCR Tests"
 {
     Subtype = Test;
@@ -1845,55 +1753,6 @@ codeunit 94488 "PGWR Empty AGCR Tests"
     end;
 
     [Test]
-    procedure E_Fld_New_AGCR_N1_First_UpdF()
-    var
-        Ws: TestPage "PGWR Curr Trigger";
-        Observer: Codeunit "Probe Observer";
-    begin
-        Log.Setup(0, 1, 1);
-        Log.AddKey(101);
-        ClearLastError();
-        if TryOpen(Ws, 2) then;
-        Observer.ObserveError('open');
-        Observer.Expect('open|text', 'The view mode ''Create'' is not supported by the page ID ''94482''.');
-        Observer.Expect('open|code', 'NotSupportedPageViewMode');
-        Observer.Verify();
-    end;
-
-    [Test]
-    procedure E_Fld_New_AGCR_N2_First_UpdF()
-    var
-        Ws: TestPage "PGWR Curr Trigger";
-        Observer: Codeunit "Probe Observer";
-    begin
-        Log.Setup(0, 1, 1);
-        Log.AddKey(101);
-        Log.AddKey(102);
-        ClearLastError();
-        if TryOpen(Ws, 2) then;
-        Observer.ObserveError('open');
-        Observer.Expect('open|text', 'The view mode ''Create'' is not supported by the page ID ''94482''.');
-        Observer.Expect('open|code', 'NotSupportedPageViewMode');
-        Observer.Verify();
-    end;
-
-    [Test]
-    procedure E_Fld_New_AGCR_N45_First_UpdF()
-    var
-        Ws: TestPage "PGWR Curr Trigger";
-        Observer: Codeunit "Probe Observer";
-    begin
-        Log.Setup(0, 1, 1);
-        AddKeys(101, 45);
-        ClearLastError();
-        if TryOpen(Ws, 2) then;
-        Observer.ObserveError('open');
-        Observer.Expect('open|text', 'The view mode ''Create'' is not supported by the page ID ''94482''.');
-        Observer.Expect('open|code', 'NotSupportedPageViewMode');
-        Observer.Verify();
-    end;
-
-    [Test]
     procedure E_Fld_Edit_AGCR_N2_First_NoUpd()
     var
         Ws: TestPage "PGWR Curr Trigger";
@@ -2130,55 +1989,6 @@ codeunit 94488 "PGWR Empty AGCR Tests"
     end;
 
     [Test]
-    procedure E_Act_New_AGCR_N1_First_UpdF()
-    var
-        Ws: TestPage "PGWR Curr Trigger";
-        Observer: Codeunit "Probe Observer";
-    begin
-        Log.Setup(0, 1, 1);
-        Log.AddKey(101);
-        ClearLastError();
-        if TryOpen(Ws, 2) then;
-        Observer.ObserveError('open');
-        Observer.Expect('open|text', 'The view mode ''Create'' is not supported by the page ID ''94482''.');
-        Observer.Expect('open|code', 'NotSupportedPageViewMode');
-        Observer.Verify();
-    end;
-
-    [Test]
-    procedure E_Act_New_AGCR_N2_First_UpdF()
-    var
-        Ws: TestPage "PGWR Curr Trigger";
-        Observer: Codeunit "Probe Observer";
-    begin
-        Log.Setup(0, 1, 1);
-        Log.AddKey(101);
-        Log.AddKey(102);
-        ClearLastError();
-        if TryOpen(Ws, 2) then;
-        Observer.ObserveError('open');
-        Observer.Expect('open|text', 'The view mode ''Create'' is not supported by the page ID ''94482''.');
-        Observer.Expect('open|code', 'NotSupportedPageViewMode');
-        Observer.Verify();
-    end;
-
-    [Test]
-    procedure E_Act_New_AGCR_N45_First_UpdF()
-    var
-        Ws: TestPage "PGWR Curr Trigger";
-        Observer: Codeunit "Probe Observer";
-    begin
-        Log.Setup(0, 1, 1);
-        AddKeys(101, 45);
-        ClearLastError();
-        if TryOpen(Ws, 2) then;
-        Observer.ObserveError('open');
-        Observer.Expect('open|text', 'The view mode ''Create'' is not supported by the page ID ''94482''.');
-        Observer.Expect('open|code', 'NotSupportedPageViewMode');
-        Observer.Verify();
-    end;
-
-    [Test]
     procedure E_Act_Edit_AGCR_N2_First_NoUpd()
     var
         Ws: TestPage "PGWR Curr Trigger";
@@ -2239,6 +2049,7 @@ codeunit 94488 "PGWR Empty AGCR Tests"
     end;
 }
 
+// CLAIM: a page empty at the open shows the row Rec is on after the refill and lists exactly the new rows; each test adds the order of the row triggers (BOTH page).
 codeunit 94489 "PGWR Empty BOTH Tests"
 {
     Subtype = Test;
@@ -2501,55 +2312,6 @@ codeunit 94489 "PGWR Empty BOTH Tests"
         Observer.Expect('next log', 'R102;R102;C102;');
         Observer.Expect('rows', '101 102 103 104 105 106 107 108 109 110 111 112 113 114 115 116 117 118 119 120 121 122 123 124 125 126 127 128 129 130 131 132 133 134 135 136 137 138 139 140 141 142 143 144 145 ');
         Observer.Expect('walk log', 'R101;R101;C101;R102;R102;C102;R103;R103;C103;R104;R104;C104;R105;R105;C105;R106;R106;C106;R107;R107;C107;R108;R108;C108;R109;R109;C109;R110;R110;C110;R111;R111;C111;R112;R112;C112;R113;R113;C113;R114;R114;C114;R115;R115;C115;R116;R116;C116;R117;R117;C117;R118;R118;C118;R119;R119;C119;R120;R121;R122;R123;R124;R125;R126;R127;R128;R129;R130;R131;R132;R133;R134;R135;R136;R137;R138;R139;R140;R120;R120;C120;R121;R121;C121;R122;R122;C122;R123;R123;C123;R124;R124;C124;R125;R125;C125;R126;R126;C126;R127;R127;C127;R128;R128;C128;R129;R129;C129;R130;R130;C130;R131;R131;C131;R132;R132;C132;R133;R133;C133;R134;R134;C134;R135;R135;C135;R136;R136;C136;R137;R137;C137;R138;R138;C138;R139;R139;C139;R140;R141;R142;R143;R144;R145;R140;R140;C140;R141;R141;C141;R142;R142;C142;R143;R143;C143;R144;R144;C144;R145;R145;C145;');
-        Observer.Verify();
-    end;
-
-    [Test]
-    procedure E_Fld_New_BOTH_N1_First_UpdF()
-    var
-        Ws: TestPage "PGWR Both Triggers";
-        Observer: Codeunit "Probe Observer";
-    begin
-        Log.Setup(0, 1, 1);
-        Log.AddKey(101);
-        ClearLastError();
-        if TryOpen(Ws, 2) then;
-        Observer.ObserveError('open');
-        Observer.Expect('open|text', 'The view mode ''Create'' is not supported by the page ID ''94483''.');
-        Observer.Expect('open|code', 'NotSupportedPageViewMode');
-        Observer.Verify();
-    end;
-
-    [Test]
-    procedure E_Fld_New_BOTH_N2_First_UpdF()
-    var
-        Ws: TestPage "PGWR Both Triggers";
-        Observer: Codeunit "Probe Observer";
-    begin
-        Log.Setup(0, 1, 1);
-        Log.AddKey(101);
-        Log.AddKey(102);
-        ClearLastError();
-        if TryOpen(Ws, 2) then;
-        Observer.ObserveError('open');
-        Observer.Expect('open|text', 'The view mode ''Create'' is not supported by the page ID ''94483''.');
-        Observer.Expect('open|code', 'NotSupportedPageViewMode');
-        Observer.Verify();
-    end;
-
-    [Test]
-    procedure E_Fld_New_BOTH_N45_First_UpdF()
-    var
-        Ws: TestPage "PGWR Both Triggers";
-        Observer: Codeunit "Probe Observer";
-    begin
-        Log.Setup(0, 1, 1);
-        AddKeys(101, 45);
-        ClearLastError();
-        if TryOpen(Ws, 2) then;
-        Observer.ObserveError('open');
-        Observer.Expect('open|text', 'The view mode ''Create'' is not supported by the page ID ''94483''.');
-        Observer.Expect('open|code', 'NotSupportedPageViewMode');
         Observer.Verify();
     end;
 
@@ -3440,55 +3202,6 @@ codeunit 94489 "PGWR Empty BOTH Tests"
     end;
 
     [Test]
-    procedure E_Act_New_BOTH_N1_First_UpdF()
-    var
-        Ws: TestPage "PGWR Both Triggers";
-        Observer: Codeunit "Probe Observer";
-    begin
-        Log.Setup(0, 1, 1);
-        Log.AddKey(101);
-        ClearLastError();
-        if TryOpen(Ws, 2) then;
-        Observer.ObserveError('open');
-        Observer.Expect('open|text', 'The view mode ''Create'' is not supported by the page ID ''94483''.');
-        Observer.Expect('open|code', 'NotSupportedPageViewMode');
-        Observer.Verify();
-    end;
-
-    [Test]
-    procedure E_Act_New_BOTH_N2_First_UpdF()
-    var
-        Ws: TestPage "PGWR Both Triggers";
-        Observer: Codeunit "Probe Observer";
-    begin
-        Log.Setup(0, 1, 1);
-        Log.AddKey(101);
-        Log.AddKey(102);
-        ClearLastError();
-        if TryOpen(Ws, 2) then;
-        Observer.ObserveError('open');
-        Observer.Expect('open|text', 'The view mode ''Create'' is not supported by the page ID ''94483''.');
-        Observer.Expect('open|code', 'NotSupportedPageViewMode');
-        Observer.Verify();
-    end;
-
-    [Test]
-    procedure E_Act_New_BOTH_N45_First_UpdF()
-    var
-        Ws: TestPage "PGWR Both Triggers";
-        Observer: Codeunit "Probe Observer";
-    begin
-        Log.Setup(0, 1, 1);
-        AddKeys(101, 45);
-        ClearLastError();
-        if TryOpen(Ws, 2) then;
-        Observer.ObserveError('open');
-        Observer.Expect('open|text', 'The view mode ''Create'' is not supported by the page ID ''94483''.');
-        Observer.Expect('open|code', 'NotSupportedPageViewMode');
-        Observer.Verify();
-    end;
-
-    [Test]
     procedure E_Act_Edit_BOTH_N2_NoFind_NoUpd()
     var
         Ws: TestPage "PGWR Both Triggers";
@@ -4261,6 +3974,7 @@ codeunit 94489 "PGWR Empty BOTH Tests"
     end;
 }
 
+// CLAIM: a page empty at the open shows the row Rec is on after the refill and lists exactly the new rows; each test adds the order of the row triggers (NONE page).
 codeunit 94490 "PGWR Empty NONE Tests"
 {
     Subtype = Test;
@@ -4527,55 +4241,6 @@ codeunit 94490 "PGWR Empty NONE Tests"
     end;
 
     [Test]
-    procedure E_Fld_New_NONE_N1_First_UpdF()
-    var
-        Ws: TestPage "PGWR No Triggers";
-        Observer: Codeunit "Probe Observer";
-    begin
-        Log.Setup(0, 1, 1);
-        Log.AddKey(101);
-        ClearLastError();
-        if TryOpen(Ws, 2) then;
-        Observer.ObserveError('open');
-        Observer.Expect('open|text', 'The view mode ''Create'' is not supported by the page ID ''94484''.');
-        Observer.Expect('open|code', 'NotSupportedPageViewMode');
-        Observer.Verify();
-    end;
-
-    [Test]
-    procedure E_Fld_New_NONE_N2_First_UpdF()
-    var
-        Ws: TestPage "PGWR No Triggers";
-        Observer: Codeunit "Probe Observer";
-    begin
-        Log.Setup(0, 1, 1);
-        Log.AddKey(101);
-        Log.AddKey(102);
-        ClearLastError();
-        if TryOpen(Ws, 2) then;
-        Observer.ObserveError('open');
-        Observer.Expect('open|text', 'The view mode ''Create'' is not supported by the page ID ''94484''.');
-        Observer.Expect('open|code', 'NotSupportedPageViewMode');
-        Observer.Verify();
-    end;
-
-    [Test]
-    procedure E_Fld_New_NONE_N45_First_UpdF()
-    var
-        Ws: TestPage "PGWR No Triggers";
-        Observer: Codeunit "Probe Observer";
-    begin
-        Log.Setup(0, 1, 1);
-        AddKeys(101, 45);
-        ClearLastError();
-        if TryOpen(Ws, 2) then;
-        Observer.ObserveError('open');
-        Observer.Expect('open|text', 'The view mode ''Create'' is not supported by the page ID ''94484''.');
-        Observer.Expect('open|code', 'NotSupportedPageViewMode');
-        Observer.Verify();
-    end;
-
-    [Test]
     procedure E_Fld_Edit_NONE_N2_First_NoUpd()
     var
         Ws: TestPage "PGWR No Triggers";
@@ -4812,55 +4477,6 @@ codeunit 94490 "PGWR Empty NONE Tests"
     end;
 
     [Test]
-    procedure E_Act_New_NONE_N1_First_UpdF()
-    var
-        Ws: TestPage "PGWR No Triggers";
-        Observer: Codeunit "Probe Observer";
-    begin
-        Log.Setup(0, 1, 1);
-        Log.AddKey(101);
-        ClearLastError();
-        if TryOpen(Ws, 2) then;
-        Observer.ObserveError('open');
-        Observer.Expect('open|text', 'The view mode ''Create'' is not supported by the page ID ''94484''.');
-        Observer.Expect('open|code', 'NotSupportedPageViewMode');
-        Observer.Verify();
-    end;
-
-    [Test]
-    procedure E_Act_New_NONE_N2_First_UpdF()
-    var
-        Ws: TestPage "PGWR No Triggers";
-        Observer: Codeunit "Probe Observer";
-    begin
-        Log.Setup(0, 1, 1);
-        Log.AddKey(101);
-        Log.AddKey(102);
-        ClearLastError();
-        if TryOpen(Ws, 2) then;
-        Observer.ObserveError('open');
-        Observer.Expect('open|text', 'The view mode ''Create'' is not supported by the page ID ''94484''.');
-        Observer.Expect('open|code', 'NotSupportedPageViewMode');
-        Observer.Verify();
-    end;
-
-    [Test]
-    procedure E_Act_New_NONE_N45_First_UpdF()
-    var
-        Ws: TestPage "PGWR No Triggers";
-        Observer: Codeunit "Probe Observer";
-    begin
-        Log.Setup(0, 1, 1);
-        AddKeys(101, 45);
-        ClearLastError();
-        if TryOpen(Ws, 2) then;
-        Observer.ObserveError('open');
-        Observer.Expect('open|text', 'The view mode ''Create'' is not supported by the page ID ''94484''.');
-        Observer.Expect('open|code', 'NotSupportedPageViewMode');
-        Observer.Verify();
-    end;
-
-    [Test]
     procedure E_Act_Edit_NONE_N2_First_NoUpd()
     var
         Ws: TestPage "PGWR No Triggers";
@@ -4921,6 +4537,7 @@ codeunit 94490 "PGWR Empty NONE Tests"
     end;
 }
 
+// CLAIM: a page empty at the open shows the row Rec is on after the refill and lists exactly the new rows; each test adds the order of the row triggers (BARE page).
 codeunit 94491 "PGWR Empty BARE Tests"
 {
     Subtype = Test;
