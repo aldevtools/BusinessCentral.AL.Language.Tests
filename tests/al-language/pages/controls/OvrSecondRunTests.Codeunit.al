@@ -14,7 +14,7 @@ codeunit 60805 "OVR Second Run Tests"
     Subtype = Test;
 
     var
-        Assert: Codeunit "Library Assert";
+        Assert: Codeunit Assert;
         Ctl: Codeunit "OVR Ctl";
 
     local procedure Setup(Mode: Text; Writer: Text; Preset: Integer; Insert: Boolean)
