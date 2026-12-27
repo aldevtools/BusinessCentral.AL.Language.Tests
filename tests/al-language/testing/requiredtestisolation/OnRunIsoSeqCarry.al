@@ -7,7 +7,7 @@
 //   codeunit with RequiredTestIsolation = Disabled left. Per route three codeunits in id order: the setup (its OnRun sets the keys
 //   "PREG" and "PREH" and creates the sequence "OLD", seed 100), the writer (OnRun only, through "LT ISC Probe") and the reader.
 // Harness (see CarryClock.al in this folder): a codeunit without handlers and with TestPermissions = Disabled runs through the
-//   TestRunnerHub on BC 28 and later (89106-89108); the others run under "Test Runner - Isol. Codeunit" (130450, 89103-89105).
+//   TestRunnerHub on BC 28 and later (90846-90848); the others run under "Test Runner - Isol. Codeunit" (130450, 90843-90845).
 //   The two routes use their own keys and sequences.
 // BC behavior (the same on BC 27.5, 28.5 and 29.0; the hub cells BC 28.5 and 29.0):
 //   - Both routes: a key that OnRun set is there for the later codeunit (Module and Company scope), a present key that OnRun deleted
@@ -20,10 +20,10 @@
 // Not measured: which run's VALUE stays is not asserted (both runs of 130450 store the same text); database-scoped keys; a
 //   TestRunner with another TestIsolation.
 // The reader removes the keys and sequences; on 130450 that removal is rolled back with its test, so they stay under their own names.
-// Object ids 89101-89108.
+// Object ids 90841-90848.
 // BC versions: 27.5, 28.5, 29.0
 
-table 89101 "LT ISC Run"
+table 90841 "LT ISC Run"
 {
     DataClassification = SystemMetadata;
 
@@ -39,7 +39,7 @@ table 89101 "LT ISC Run"
 }
 
 // local object: the writes under test, shared by both routes; P is the route's prefix.
-codeunit 89102 "LT ISC Probe"
+codeunit 90842 "LT ISC Probe"
 {
     procedure Setup(P: Code[10])
     begin
@@ -113,7 +113,7 @@ codeunit 89102 "LT ISC Probe"
     end;
 }
 
-codeunit 89103 "LT ISC Run Setup"
+codeunit 90843 "LT ISC Run Setup"
 {
     Subtype = Test;
     RequiredTestIsolation = Disabled;
@@ -131,7 +131,7 @@ codeunit 89103 "LT ISC Run Setup"
     end;
 }
 
-codeunit 89104 "LT ISC Run Writer"
+codeunit 90844 "LT ISC Run Writer"
 {
     Subtype = Test;
     RequiredTestIsolation = Disabled;
@@ -150,7 +150,7 @@ codeunit 89104 "LT ISC Run Writer"
     end;
 }
 
-codeunit 89105 "LT ISC Run Reader"
+codeunit 90845 "LT ISC Run Reader"
 {
     Subtype = Test;
 
@@ -175,7 +175,7 @@ codeunit 89105 "LT ISC Run Reader"
 }
 
 #if BC28PLUS // BC 27 legs have no TestRunnerHub
-codeunit 89106 "LT ISC Hub Setup"
+codeunit 90846 "LT ISC Hub Setup"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -194,7 +194,7 @@ codeunit 89106 "LT ISC Hub Setup"
     end;
 }
 
-codeunit 89107 "LT ISC Hub Writer"
+codeunit 90847 "LT ISC Hub Writer"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -214,7 +214,7 @@ codeunit 89107 "LT ISC Hub Writer"
     end;
 }
 
-codeunit 89108 "LT ISC Hub Reader"
+codeunit 90848 "LT ISC Hub Reader"
 {
     Subtype = Test;
     TestPermissions = Disabled;

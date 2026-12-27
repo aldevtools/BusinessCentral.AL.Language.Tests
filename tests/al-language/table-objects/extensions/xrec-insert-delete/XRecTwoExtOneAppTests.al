@@ -9,7 +9,7 @@
 // Not measured: Modify and Rename triggers ("LT XPR Location Ext" has none), three or more extensions of one app, two in a dependency
 //   app, other tables.
 
-codeunit 89100 "LT XTW Tests"
+codeunit 90840 "LT XTW Tests"
 {
     Subtype = Test;
 

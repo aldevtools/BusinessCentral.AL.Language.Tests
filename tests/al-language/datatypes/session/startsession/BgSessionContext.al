@@ -13,11 +13,11 @@
 // Harness (see BgSessionRollback.al): StartSession in a test needs TestIsolation = Disabled, so the StartSession test is BC 28+.
 // The subscribers write only while the row "ON" of "LT ECX Arm" exists, which only these tests insert.
 // Not measured: a job queue or task scheduler session; a web service or API session; install and upgrade.
-// Object ids 89110-89117.
+// Object ids 90850-90857.
 // BC versions: 27.5, 28.5, 29.0
 
 // local object: rows written by another session.
-table 89110 "LT ECX Row"
+table 90850 "LT ECX Row"
 {
     DataClassification = SystemMetadata;
     fields
@@ -30,14 +30,14 @@ table 89110 "LT ECX Row"
     keys { key(PK; "Entry No.") { Clustered = true; } }
 }
 
-table 89111 "LT ECX Arm"
+table 90851 "LT ECX Arm"
 {
     DataClassification = SystemMetadata;
     fields { field(1; "Key"; Code[10]) { } }
     keys { key(PK; "Key") { Clustered = true; } }
 }
 
-codeunit 89112 "LT ECX Note"
+codeunit 90852 "LT ECX Note"
 {
     procedure Values(): Text
     begin
@@ -61,7 +61,7 @@ codeunit 89112 "LT ECX Note"
     end;
 }
 
-codeunit 89113 "LT ECX Subs"
+codeunit 90853 "LT ECX Subs"
 {
     [EventSubscriber(ObjectType::Codeunit, Codeunit::"Company Triggers", 'OnCompanyOpen', '', false, false)]
     local procedure Open()
@@ -88,7 +88,7 @@ codeunit 89113 "LT ECX Subs"
     end;
 }
 
-codeunit 89114 "LT ECX Target"
+codeunit 90854 "LT ECX Target"
 {
     trigger OnRun()
     var
@@ -98,7 +98,7 @@ codeunit 89114 "LT ECX Target"
     end;
 }
 
-codeunit 89117 "LT ECX Harness"
+codeunit 90857 "LT ECX Harness"
 {
     procedure Arm()
     var
@@ -132,7 +132,7 @@ codeunit 89117 "LT ECX Harness"
     end;
 }
 
-codeunit 89115 "LT ECX Tests"
+codeunit 90855 "LT ECX Tests"
 {
     Subtype = Test;
 
@@ -155,7 +155,7 @@ codeunit 89115 "LT ECX Tests"
 }
 
 #if BC28PLUS // BC 27 legs have no TestRunnerHub, and StartSession is refused under 130450 (BgSessionRollback.al)
-codeunit 89116 "LT ECX Started Tests"
+codeunit 90856 "LT ECX Started Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;
