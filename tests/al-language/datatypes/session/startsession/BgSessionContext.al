@@ -148,8 +148,8 @@ codeunit 90855 "LT ECX Tests"
         Codeunit.Run(Codeunit::"LT ECX Target");
         Harness.ObserveRows(SessionId(), Observer);
         Observer.Expect('direct', 'Normal|Normal|Web');
-        Observer.Expect('lines', '1');
         Observer.Expect('l1', 'OnRun = Normal|Normal|Web');
+        Observer.Expect('lines', '1');
         Observer.Verify();
     end;
 }
@@ -179,11 +179,11 @@ codeunit 90856 "LT ECX Started Tests"
         Harness.ObserveRows(Id, Observer);
         Observer.Expect('started', 'Yes');
         Observer.Expect('active', 'No');
-        Observer.Expect('lines', '4');
         Observer.Expect('l1', 'OnCompanyOpen = Normal|Normal|Background');
         Observer.Expect('l2', 'OnAfterLogin = Normal|Normal|Background');
         Observer.Expect('l3', 'OnCompanyOpenCompleted = Normal|Normal|Background');
         Observer.Expect('l4', 'OnRun = Normal|Normal|Background');
+        Observer.Expect('lines', '4');
         Observer.Verify();
     end;
 }
