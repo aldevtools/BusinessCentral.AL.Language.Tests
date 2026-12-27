@@ -20,6 +20,7 @@ table 93870 "PGWR Row"
     }
 }
 
+// singleinstance-shared-on-purpose: every test starts with Setup, which resets all of its state.
 codeunit 93876 "PGWR Log"
 {
     SingleInstance = true;
