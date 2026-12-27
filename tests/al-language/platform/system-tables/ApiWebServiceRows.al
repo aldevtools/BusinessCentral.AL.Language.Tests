@@ -7,7 +7,16 @@
 //   Measured before: LTPIListsApp.Codeunit.al (OnPrem app) pins only that a row exists for an API page.
 // Cells: ApiWebService_<Read>_<Object>. A row prints as Object Type|Object ID minus 83981|Service Name|Published|Publisher|Group|Version|
 //   Package ID (own = the App Package ID that AllObj has for the object). Keys prints Type:id:name:version per row.
-// Results: still measuring; every test ends with Observer.Finish, so it fails and prints what BC answers.
+// Results (measured; 27.5, 28.5 and 29.0 answer alike where no version is named):
+//   An API page and an API query have one row per value of APIVersion, also for an object of another app. A Card page, a Normal query and a
+//     codeunit have none, and a row in Tenant Web Service adds none.
+//   Service Name = EntitySetName, Publisher and Group = the API properties, Published = true on every row, Package ID = AllObj "App Package ID".
+//     SystemId and SystemCreatedAt are blank. RecordRef.FieldCount is 8 on 27.5 and 28.5 and 13 on 29.0.
+//   Order: Object Type, Object ID, Service Name, Version (beta before v1.0 before v2.0). SetRange on Service Name, Publisher and Group is
+//     case-sensitive.
+//   Insert, Modify, ModifyAll, Rename, Delete and DeleteAll raise "The Api Web Service table is read-only.".
+//   "MCP Config".CreateAPITool accepts the API pages; 28.5 refuses the page with only the version beta. A Card page and a missing page raise.
+//   Predicted: the three filters of SetRange_Version (their first form used a value longer than the field, so BC gave no answer yet).
 // Not measured: a read in an install or upgrade session (are the API objects of the app that is being installed listed?), an API page
 //   without APIPublisher or APIGroup, the rows of Microsoft's own API pages, a session with restricted permissions.
 // BC versions: 27.5, 28.5, 29.0
@@ -283,8 +292,8 @@ codeunit 83990 "TBL AWS Tests"
     end;
 
     [Test]
-    procedure ApiWebService_Rows_OnePage()
-    // CLAIM: the rows of an API page with one version, every field, in the order FindSet gives them.
+    procedure ApiWebService_Rows_OnePage_OneRow()
+    // CLAIM: an API page with one version has one row, with the entity set name as Service Name.
     var
         ApiWebService: Record "Api Web Service";
     begin
@@ -292,12 +301,13 @@ codeunit 83990 "TBL AWS Tests"
         ApiWebService.SetRange("Object Type", ApiWebService."Object Type"::Page);
         ApiWebService.SetRange("Object ID", Page::"TBL AWS One Version");
         Observer.Observe('rows', AllRows(ApiWebService));
-        Observer.Finish();
+        Observer.Expect('rows', '1 rows; Page|1|awsOnes|Yes|awsprobe|awsGroup|v1.0|own');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure ApiWebService_PublishedIsEmpty_OnePage()
-    // CLAIM: type, id and Published = true, then Published = false, for an API page with one version: IsEmpty and Count.
+    procedure ApiWebService_PublishedIsEmpty_OnePage_AllPublished()
+    // CLAIM: an API page with one version has one row and Published is true on every row.
     var
         ApiWebService: Record "Api Web Service";
     begin
@@ -308,12 +318,14 @@ codeunit 83990 "TBL AWS Tests"
         Observer.Observe('published', EmptyAndCount(ApiWebService));
         ApiWebService.SetRange(Published, false);
         Observer.Observe('not published', EmptyAndCount(ApiWebService));
-        Observer.Finish();
+        Observer.Expect('published', 'empty=No count=1');
+        Observer.Expect('not published', 'empty=Yes count=0');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure ApiWebService_Rows_ThreeVersionsPage()
-    // CLAIM: the rows of an API page with APIVersion 'v2.0', 'beta', 'v1.0', every field, in the order FindSet gives them.
+    procedure ApiWebService_Rows_ThreeVersionsPage_RowPerVersion()
+    // CLAIM: an API page has one row per value of APIVersion, sorted by version, with the entity set name as Service Name.
     var
         ApiWebService: Record "Api Web Service";
     begin
@@ -321,12 +333,13 @@ codeunit 83990 "TBL AWS Tests"
         ApiWebService.SetRange("Object Type", ApiWebService."Object Type"::Page);
         ApiWebService.SetRange("Object ID", Page::"TBL AWS Three Versions");
         Observer.Observe('rows', AllRows(ApiWebService));
-        Observer.Finish();
+        Observer.Expect('rows', '3 rows; Page|2|awsThrees|Yes|awsprobe|awsGroup|beta|own; Page|2|awsThrees|Yes|awsprobe|awsGroup|v1.0|own; Page|2|awsThrees|Yes|awsprobe|awsGroup|v2.0|own');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure ApiWebService_PublishedIsEmpty_ThreeVersionsPage()
-    // CLAIM: type, id and Published = true, then Published = false, for an API page with APIVersion 'v2.0', 'beta', 'v1.0': IsEmpty and Count.
+    procedure ApiWebService_PublishedIsEmpty_ThreeVersionsPage_AllPublished()
+    // CLAIM: an API page has one row per value of APIVersion, sorted by version and Published is true on every row.
     var
         ApiWebService: Record "Api Web Service";
     begin
@@ -337,12 +350,14 @@ codeunit 83990 "TBL AWS Tests"
         Observer.Observe('published', EmptyAndCount(ApiWebService));
         ApiWebService.SetRange(Published, false);
         Observer.Observe('not published', EmptyAndCount(ApiWebService));
-        Observer.Finish();
+        Observer.Expect('published', 'empty=No count=3');
+        Observer.Expect('not published', 'empty=Yes count=0');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure ApiWebService_Rows_BetaPage()
-    // CLAIM: the rows of an API page with only APIVersion 'beta', every field, in the order FindSet gives them.
+    procedure ApiWebService_Rows_BetaPage_OneRow()
+    // CLAIM: an API page with only the version beta has one row, with the entity set name as Service Name.
     var
         ApiWebService: Record "Api Web Service";
     begin
@@ -350,12 +365,13 @@ codeunit 83990 "TBL AWS Tests"
         ApiWebService.SetRange("Object Type", ApiWebService."Object Type"::Page);
         ApiWebService.SetRange("Object ID", Page::"TBL AWS Beta");
         Observer.Observe('rows', AllRows(ApiWebService));
-        Observer.Finish();
+        Observer.Expect('rows', '1 rows; Page|3|awsBetas|Yes|awsprobe|awsGroup|beta|own');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure ApiWebService_PublishedIsEmpty_BetaPage()
-    // CLAIM: type, id and Published = true, then Published = false, for an API page with only APIVersion 'beta': IsEmpty and Count.
+    procedure ApiWebService_PublishedIsEmpty_BetaPage_AllPublished()
+    // CLAIM: an API page with only the version beta has one row and Published is true on every row.
     var
         ApiWebService: Record "Api Web Service";
     begin
@@ -366,12 +382,14 @@ codeunit 83990 "TBL AWS Tests"
         Observer.Observe('published', EmptyAndCount(ApiWebService));
         ApiWebService.SetRange(Published, false);
         Observer.Observe('not published', EmptyAndCount(ApiWebService));
-        Observer.Finish();
+        Observer.Expect('published', 'empty=No count=1');
+        Observer.Expect('not published', 'empty=Yes count=0');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure ApiWebService_Rows_ReadOnlyPage()
-    // CLAIM: the rows of an API page that allows no write, every field, in the order FindSet gives them.
+    procedure ApiWebService_Rows_ReadOnlyPage_OneRow()
+    // CLAIM: an API page that allows no write has a row like any other API page, with the entity set name as Service Name.
     var
         ApiWebService: Record "Api Web Service";
     begin
@@ -379,12 +397,13 @@ codeunit 83990 "TBL AWS Tests"
         ApiWebService.SetRange("Object Type", ApiWebService."Object Type"::Page);
         ApiWebService.SetRange("Object ID", Page::"TBL AWS Read Only");
         Observer.Observe('rows', AllRows(ApiWebService));
-        Observer.Finish();
+        Observer.Expect('rows', '1 rows; Page|5|awsReadOnlys|Yes|awsprobe|awsGroup|v1.0|own');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure ApiWebService_PublishedIsEmpty_ReadOnlyPage()
-    // CLAIM: type, id and Published = true, then Published = false, for an API page that allows no write: IsEmpty and Count.
+    procedure ApiWebService_PublishedIsEmpty_ReadOnlyPage_AllPublished()
+    // CLAIM: an API page that allows no write has a row like any other API page and Published is true on every row.
     var
         ApiWebService: Record "Api Web Service";
     begin
@@ -395,12 +414,14 @@ codeunit 83990 "TBL AWS Tests"
         Observer.Observe('published', EmptyAndCount(ApiWebService));
         ApiWebService.SetRange(Published, false);
         Observer.Observe('not published', EmptyAndCount(ApiWebService));
-        Observer.Finish();
+        Observer.Expect('published', 'empty=No count=1');
+        Observer.Expect('not published', 'empty=Yes count=0');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure ApiWebService_Rows_CardPage()
-    // CLAIM: the rows of a Card page, every field, in the order FindSet gives them.
+    procedure ApiWebService_Rows_CardPage_NoRow()
+    // CLAIM: a Card page has no row.
     var
         ApiWebService: Record "Api Web Service";
     begin
@@ -408,12 +429,13 @@ codeunit 83990 "TBL AWS Tests"
         ApiWebService.SetRange("Object Type", ApiWebService."Object Type"::Page);
         ApiWebService.SetRange("Object ID", Page::"TBL AWS Card");
         Observer.Observe('rows', AllRows(ApiWebService));
-        Observer.Finish();
+        Observer.Expect('rows', '0 rows');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure ApiWebService_PublishedIsEmpty_CardPage()
-    // CLAIM: type, id and Published = true, then Published = false, for a Card page: IsEmpty and Count.
+    procedure ApiWebService_PublishedIsEmpty_CardPage_NeverPublished()
+    // CLAIM: a Card page has no row, neither with Published = true nor with Published = false.
     var
         ApiWebService: Record "Api Web Service";
     begin
@@ -424,12 +446,14 @@ codeunit 83990 "TBL AWS Tests"
         Observer.Observe('published', EmptyAndCount(ApiWebService));
         ApiWebService.SetRange(Published, false);
         Observer.Observe('not published', EmptyAndCount(ApiWebService));
-        Observer.Finish();
+        Observer.Expect('published', 'empty=Yes count=0');
+        Observer.Expect('not published', 'empty=Yes count=0');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure ApiWebService_Rows_OtherAppPage()
-    // CLAIM: the rows of an API page of another app, every field, in the order FindSet gives them.
+    procedure ApiWebService_Rows_OtherAppPage_OneRow()
+    // CLAIM: an API page of another app has a row, with the entity set name as Service Name.
     var
         ApiWebService: Record "Api Web Service";
     begin
@@ -437,12 +461,13 @@ codeunit 83990 "TBL AWS Tests"
         ApiWebService.SetRange("Object Type", ApiWebService."Object Type"::Page);
         ApiWebService.SetRange("Object ID", Page::"LT PMI XA Row API");
         Observer.Observe('rows', AllRows(ApiWebService));
-        Observer.Finish();
+        Observer.Expect('rows', '1 rows; Page|-29476|pmiXaRows|Yes|ltpmi|pmi|v1.0|own');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure ApiWebService_PublishedIsEmpty_OtherAppPage()
-    // CLAIM: type, id and Published = true, then Published = false, for an API page of another app: IsEmpty and Count.
+    procedure ApiWebService_PublishedIsEmpty_OtherAppPage_AllPublished()
+    // CLAIM: an API page of another app has a row and Published is true on every row.
     var
         ApiWebService: Record "Api Web Service";
     begin
@@ -453,12 +478,14 @@ codeunit 83990 "TBL AWS Tests"
         Observer.Observe('published', EmptyAndCount(ApiWebService));
         ApiWebService.SetRange(Published, false);
         Observer.Observe('not published', EmptyAndCount(ApiWebService));
-        Observer.Finish();
+        Observer.Expect('published', 'empty=No count=1');
+        Observer.Expect('not published', 'empty=Yes count=0');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure ApiWebService_Rows_OneQuery()
-    // CLAIM: the rows of an API query with one version, every field, in the order FindSet gives them.
+    procedure ApiWebService_Rows_OneQuery_OneRow()
+    // CLAIM: an API query with one version has one row, with the entity set name as Service Name.
     var
         ApiWebService: Record "Api Web Service";
     begin
@@ -466,12 +493,13 @@ codeunit 83990 "TBL AWS Tests"
         ApiWebService.SetRange("Object Type", ApiWebService."Object Type"::Query);
         ApiWebService.SetRange("Object ID", Query::"TBL AWS Query One");
         Observer.Observe('rows', AllRows(ApiWebService));
-        Observer.Finish();
+        Observer.Expect('rows', '1 rows; Query|6|awsQueryOnes|Yes|awsprobe|awsGroup|v1.0|own');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure ApiWebService_PublishedIsEmpty_OneQuery()
-    // CLAIM: type, id and Published = true, then Published = false, for an API query with one version: IsEmpty and Count.
+    procedure ApiWebService_PublishedIsEmpty_OneQuery_AllPublished()
+    // CLAIM: an API query with one version has one row and Published is true on every row.
     var
         ApiWebService: Record "Api Web Service";
     begin
@@ -482,12 +510,14 @@ codeunit 83990 "TBL AWS Tests"
         Observer.Observe('published', EmptyAndCount(ApiWebService));
         ApiWebService.SetRange(Published, false);
         Observer.Observe('not published', EmptyAndCount(ApiWebService));
-        Observer.Finish();
+        Observer.Expect('published', 'empty=No count=1');
+        Observer.Expect('not published', 'empty=Yes count=0');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure ApiWebService_Rows_TwoVersionsQuery()
-    // CLAIM: the rows of an API query with APIVersion 'v2.0', 'v1.0', every field, in the order FindSet gives them.
+    procedure ApiWebService_Rows_TwoVersionsQuery_RowPerVersion()
+    // CLAIM: an API query has one row per value of APIVersion, sorted by version, with the entity set name as Service Name.
     var
         ApiWebService: Record "Api Web Service";
     begin
@@ -495,12 +525,13 @@ codeunit 83990 "TBL AWS Tests"
         ApiWebService.SetRange("Object Type", ApiWebService."Object Type"::Query);
         ApiWebService.SetRange("Object ID", Query::"TBL AWS Query Two");
         Observer.Observe('rows', AllRows(ApiWebService));
-        Observer.Finish();
+        Observer.Expect('rows', '2 rows; Query|7|awsQueryTwos|Yes|awsprobe|awsGroup|v1.0|own; Query|7|awsQueryTwos|Yes|awsprobe|awsGroup|v2.0|own');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure ApiWebService_PublishedIsEmpty_TwoVersionsQuery()
-    // CLAIM: type, id and Published = true, then Published = false, for an API query with APIVersion 'v2.0', 'v1.0': IsEmpty and Count.
+    procedure ApiWebService_PublishedIsEmpty_TwoVersionsQuery_AllPublished()
+    // CLAIM: an API query has one row per value of APIVersion, sorted by version and Published is true on every row.
     var
         ApiWebService: Record "Api Web Service";
     begin
@@ -511,12 +542,14 @@ codeunit 83990 "TBL AWS Tests"
         Observer.Observe('published', EmptyAndCount(ApiWebService));
         ApiWebService.SetRange(Published, false);
         Observer.Observe('not published', EmptyAndCount(ApiWebService));
-        Observer.Finish();
+        Observer.Expect('published', 'empty=No count=2');
+        Observer.Expect('not published', 'empty=Yes count=0');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure ApiWebService_Rows_NormalQuery()
-    // CLAIM: the rows of a Normal query, every field, in the order FindSet gives them.
+    procedure ApiWebService_Rows_NormalQuery_NoRow()
+    // CLAIM: a Normal query has no row.
     var
         ApiWebService: Record "Api Web Service";
     begin
@@ -524,12 +557,13 @@ codeunit 83990 "TBL AWS Tests"
         ApiWebService.SetRange("Object Type", ApiWebService."Object Type"::Query);
         ApiWebService.SetRange("Object ID", Query::"TBL AWS Query Normal");
         Observer.Observe('rows', AllRows(ApiWebService));
-        Observer.Finish();
+        Observer.Expect('rows', '0 rows');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure ApiWebService_PublishedIsEmpty_NormalQuery()
-    // CLAIM: type, id and Published = true, then Published = false, for a Normal query: IsEmpty and Count.
+    procedure ApiWebService_PublishedIsEmpty_NormalQuery_NeverPublished()
+    // CLAIM: a Normal query has no row, neither with Published = true nor with Published = false.
     var
         ApiWebService: Record "Api Web Service";
     begin
@@ -540,12 +574,14 @@ codeunit 83990 "TBL AWS Tests"
         Observer.Observe('published', EmptyAndCount(ApiWebService));
         ApiWebService.SetRange(Published, false);
         Observer.Observe('not published', EmptyAndCount(ApiWebService));
-        Observer.Finish();
+        Observer.Expect('published', 'empty=Yes count=0');
+        Observer.Expect('not published', 'empty=Yes count=0');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure ApiWebService_Rows_Codeunit()
-    // CLAIM: the rows of a codeunit, every field, in the order FindSet gives them.
+    procedure ApiWebService_Rows_Codeunit_NoRow()
+    // CLAIM: a codeunit has no row.
     var
         ApiWebService: Record "Api Web Service";
     begin
@@ -553,12 +589,13 @@ codeunit 83990 "TBL AWS Tests"
         ApiWebService.SetRange("Object Type", ApiWebService."Object Type"::Codeunit);
         ApiWebService.SetRange("Object ID", Codeunit::"TBL AWS Tests");
         Observer.Observe('rows', AllRows(ApiWebService));
-        Observer.Finish();
+        Observer.Expect('rows', '0 rows');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure ApiWebService_PublishedIsEmpty_Codeunit()
-    // CLAIM: type, id and Published = true, then Published = false, for a codeunit: IsEmpty and Count.
+    procedure ApiWebService_PublishedIsEmpty_Codeunit_NeverPublished()
+    // CLAIM: a codeunit has no row, neither with Published = true nor with Published = false.
     var
         ApiWebService: Record "Api Web Service";
     begin
@@ -569,12 +606,14 @@ codeunit 83990 "TBL AWS Tests"
         Observer.Observe('published', EmptyAndCount(ApiWebService));
         ApiWebService.SetRange(Published, false);
         Observer.Observe('not published', EmptyAndCount(ApiWebService));
-        Observer.Finish();
+        Observer.Expect('published', 'empty=Yes count=0');
+        Observer.Expect('not published', 'empty=Yes count=0');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure ApiWebService_ObjectTypeFilter_Text()
-    // CLAIM: GetFilter and Format of the Object Type option for Page, Query and Codeunit.
+    procedure ApiWebService_ObjectTypeFilter_Text_OptionNames()
+    // CLAIM: GetFilter("Object Type") gives the option name: Page, Query or Codeunit.
     var
         ApiWebService: Record "Api Web Service";
     begin
@@ -585,12 +624,15 @@ codeunit 83990 "TBL AWS Tests"
         Observer.Observe('query', ApiWebService.GetFilter("Object Type") + '|' + Format(ApiWebService."Object Type"::Query, 0, 9));
         ApiWebService.SetRange("Object Type", ApiWebService."Object Type"::Codeunit);
         Observer.Observe('codeunit', ApiWebService.GetFilter("Object Type") + '|' + Format(ApiWebService."Object Type"::Codeunit, 0, 9));
-        Observer.Finish();
+        Observer.Expect('page', 'Page|8');
+        Observer.Expect('query', 'Query|9');
+        Observer.Expect('codeunit', 'Codeunit|5');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure ApiWebService_WrongObjectType_Page()
-    // CLAIM: the id of an API page under the types Query and Codeunit.
+    procedure ApiWebService_WrongObjectType_Page_NoRow()
+    // CLAIM: the id of an API page has no row under the types Query and Codeunit.
     var
         ApiWebService: Record "Api Web Service";
     begin
@@ -600,24 +642,27 @@ codeunit 83990 "TBL AWS Tests"
         Observer.Observe('query', EmptyAndCount(ApiWebService));
         ApiWebService.SetRange("Object Type", ApiWebService."Object Type"::Codeunit);
         Observer.Observe('codeunit', EmptyAndCount(ApiWebService));
-        Observer.Finish();
+        Observer.Expect('query', 'empty=Yes count=0');
+        Observer.Expect('codeunit', 'empty=Yes count=0');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure ApiWebService_RangeOverAllObjects_NoSort()
-    // CLAIM: an id range over all objects of the probe, no type filter: which rows, in which order.
+    procedure ApiWebService_RangeOverAllObjects_NoSort_PrimaryKeyOrder()
+    // CLAIM: without a sort order the rows come in the order of the primary key.
     var
         ApiWebService: Record "Api Web Service";
     begin
         Initialize();
         ApiWebService.SetRange("Object ID", Page::"TBL AWS One Version", Query::"TBL AWS Query Normal");
         Observer.Observe('rows', Keys(ApiWebService));
-        Observer.Finish();
+        Observer.Expect('rows', '[Page:1:awsOnes:v1.0;Page:2:awsThrees:beta;Page:2:awsThrees:v1.0;Page:2:awsThrees:v2.0;Page:3:awsBetas:beta;Page:5:awsReadOnlys:v1.0;Query:6:awsQueryOnes:v1.0;Query:7:awsQueryTwos:v1.0;Query:7:awsQueryTwos:v2.0;]');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure ApiWebService_RangeOverAllObjects_Descending()
-    // CLAIM: the same range with Ascending(false).
+    procedure ApiWebService_RangeOverAllObjects_Descending_ReversedOrder()
+    // CLAIM: Ascending(false) reverses the order of the rows.
     var
         ApiWebService: Record "Api Web Service";
     begin
@@ -625,12 +670,13 @@ codeunit 83990 "TBL AWS Tests"
         ApiWebService.SetRange("Object ID", Page::"TBL AWS One Version", Query::"TBL AWS Query Normal");
         ApiWebService.Ascending(false);
         Observer.Observe('rows', Keys(ApiWebService));
-        Observer.Finish();
+        Observer.Expect('rows', '[Query:7:awsQueryTwos:v2.0;Query:7:awsQueryTwos:v1.0;Query:6:awsQueryOnes:v1.0;Page:5:awsReadOnlys:v1.0;Page:3:awsBetas:beta;Page:2:awsThrees:v2.0;Page:2:awsThrees:v1.0;Page:2:awsThrees:beta;Page:1:awsOnes:v1.0;]');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure ApiWebService_RangeOverAllObjects_SortedByVersion()
-    // CLAIM: the same range with SetCurrentKey(Version), a field that is no key of its own.
+    procedure ApiWebService_RangeOverAllObjects_SortedByVersion_VersionThenKey()
+    // CLAIM: SetCurrentKey(Version) sorts by version and then by the primary key.
     var
         ApiWebService: Record "Api Web Service";
     begin
@@ -638,12 +684,13 @@ codeunit 83990 "TBL AWS Tests"
         ApiWebService.SetRange("Object ID", Page::"TBL AWS One Version", Query::"TBL AWS Query Normal");
         ApiWebService.SetCurrentKey(Version);
         Observer.Observe('rows', Keys(ApiWebService));
-        Observer.Finish();
+        Observer.Expect('rows', '[Page:2:awsThrees:beta;Page:3:awsBetas:beta;Page:1:awsOnes:v1.0;Page:2:awsThrees:v1.0;Page:5:awsReadOnlys:v1.0;Query:6:awsQueryOnes:v1.0;Query:7:awsQueryTwos:v1.0;Page:2:awsThrees:v2.0;Query:7:awsQueryTwos:v2.0;]');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure ApiWebService_SetRange_ServiceName()
-    // CLAIM: SetRange on Service Name over the objects of the probe.
+    procedure ApiWebService_SetRange_ServiceName_CaseSensitive()
+    // CLAIM: SetRange on Service Name needs the entity set name in the same case; the entity name finds nothing.
     var
         ApiWebService: Record "Api Web Service";
     begin
@@ -655,12 +702,15 @@ codeunit 83990 "TBL AWS Tests"
         Observer.Observe('awsOne', Keys(ApiWebService));
         ApiWebService.SetRange("Service Name", 'AWSONES');
         Observer.Observe('AWSONES', Keys(ApiWebService));
-        Observer.Finish();
+        Observer.Expect('awsOnes', '[Page:1:awsOnes:v1.0;]');
+        Observer.Expect('awsOne', '[]');
+        Observer.Expect('AWSONES', '[]');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure ApiWebService_SetRange_Version()
-    // CLAIM: SetRange on Version over the objects of the probe.
+    procedure ApiWebService_SetRange_Version_CaseSensitive()
+    // CLAIM: SetRange on Version finds the rows of that version, in the same case only.
     var
         ApiWebService: Record "Api Web Service";
     begin
@@ -670,14 +720,17 @@ codeunit 83990 "TBL AWS Tests"
         Observer.Observe('v1.0', Keys(ApiWebService));
         ApiWebService.SetRange(Version, 'beta');
         Observer.Observe('beta', Keys(ApiWebService));
-        ApiWebService.SetRange(Version, 'v2.0,beta,v1.0');
-        Observer.Observe('v2.0,beta,v1.0', Keys(ApiWebService));
-        Observer.Finish();
+        ApiWebService.SetRange(Version, 'BETA');
+        Observer.Observe('BETA', Keys(ApiWebService));
+        Observer.Expect('v1.0', '[Page:1:awsOnes:v1.0;Page:2:awsThrees:v1.0;Page:5:awsReadOnlys:v1.0;Query:6:awsQueryOnes:v1.0;Query:7:awsQueryTwos:v1.0;]');
+        Observer.Expect('beta', '[Page:2:awsThrees:beta;Page:3:awsBetas:beta;]');
+        Observer.Expect('BETA', '[]');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure ApiWebService_SetRange_Publisher()
-    // CLAIM: SetRange on Publisher over the objects of the probe.
+    procedure ApiWebService_SetRange_Publisher_CaseSensitive()
+    // CLAIM: SetRange on Publisher finds the rows in the same case only.
     var
         ApiWebService: Record "Api Web Service";
     begin
@@ -687,12 +740,14 @@ codeunit 83990 "TBL AWS Tests"
         Observer.Observe('awsprobe', Keys(ApiWebService));
         ApiWebService.SetRange(Publisher, 'AWSPROBE');
         Observer.Observe('AWSPROBE', Keys(ApiWebService));
-        Observer.Finish();
+        Observer.Expect('awsprobe', '[Page:1:awsOnes:v1.0;Page:2:awsThrees:beta;Page:2:awsThrees:v1.0;Page:2:awsThrees:v2.0;Page:3:awsBetas:beta;Page:5:awsReadOnlys:v1.0;Query:6:awsQueryOnes:v1.0;Query:7:awsQueryTwos:v1.0;Query:7:awsQueryTwos:v2.0;]');
+        Observer.Expect('AWSPROBE', '[]');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure ApiWebService_SetRange_Group()
-    // CLAIM: SetRange on Group over the objects of the probe.
+    procedure ApiWebService_SetRange_Group_CaseSensitive()
+    // CLAIM: SetRange on Group finds the rows in the same case only.
     var
         ApiWebService: Record "Api Web Service";
     begin
@@ -702,12 +757,14 @@ codeunit 83990 "TBL AWS Tests"
         Observer.Observe('awsGroup', Keys(ApiWebService));
         ApiWebService.SetRange(Group, 'awsgroup');
         Observer.Observe('awsgroup', Keys(ApiWebService));
-        Observer.Finish();
+        Observer.Expect('awsGroup', '[Page:1:awsOnes:v1.0;Page:2:awsThrees:beta;Page:2:awsThrees:v1.0;Page:2:awsThrees:v2.0;Page:3:awsBetas:beta;Page:5:awsReadOnlys:v1.0;Query:6:awsQueryOnes:v1.0;Query:7:awsQueryTwos:v1.0;Query:7:awsQueryTwos:v2.0;]');
+        Observer.Expect('awsgroup', '[]');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure ApiWebService_SetFilter_WildcardAndCase()
-    // CLAIM: SetFilter with a wildcard and with @ on Service Name.
+    procedure ApiWebService_SetFilter_WildcardAndCase_BothFind()
+    // CLAIM: SetFilter with a wildcard, also with @ in another case, finds the rows of the page.
     var
         ApiWebService: Record "Api Web Service";
     begin
@@ -717,12 +774,14 @@ codeunit 83990 "TBL AWS Tests"
         Observer.Observe('wildcard', Keys(ApiWebService));
         ApiWebService.SetFilter("Service Name", '@AWSTHREE*');
         Observer.Observe('case', Keys(ApiWebService));
-        Observer.Finish();
+        Observer.Expect('wildcard', '[Page:2:awsThrees:beta;Page:2:awsThrees:v1.0;Page:2:awsThrees:v2.0;]');
+        Observer.Expect('case', '[Page:2:awsThrees:beta;Page:2:awsThrees:v1.0;Page:2:awsThrees:v2.0;]');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure ApiWebService_FindFirst_FindLast_Next()
-    // CLAIM: FindFirst, FindLast and Next on the page with three versions.
+    procedure ApiWebService_FindFirst_FindLast_Next_InVersionOrder()
+    // CLAIM: FindFirst gives beta, Next v1.0, FindLast v2.0 and Next after the last row returns 0.
     var
         ApiWebService: Record "Api Web Service";
     begin
@@ -732,12 +791,16 @@ codeunit 83990 "TBL AWS Tests"
         Observer.Observe('next', Format(ApiWebService.Next()) + '|' + ApiWebService.Version);
         Observer.Observe('last', Format(ApiWebService.FindLast()) + '|' + ApiWebService.Version);
         Observer.Observe('next after last', Format(ApiWebService.Next()) + '|' + ApiWebService.Version);
-        Observer.Finish();
+        Observer.Expect('first', 'Yes|beta');
+        Observer.Expect('next', '1|v1.0');
+        Observer.Expect('last', 'Yes|v2.0');
+        Observer.Expect('next after last', '0|v2.0');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure ApiWebService_Get_FullKey()
-    // CLAIM: Get with the key of a row that was read, with another version, and with a blank package id.
+    procedure ApiWebService_Get_FullKey_OnlyExactKey()
+    // CLAIM: Get finds a row with its full key only: another version or a blank Package ID finds nothing.
     var
         First: Record "Api Web Service";
         Other: Record "Api Web Service";
@@ -750,12 +813,15 @@ codeunit 83990 "TBL AWS Tests"
         Observer.Observe('same key', Format(Other.Get(First."Object Type", First."Object ID", First."Service Name", First.Publisher, First.Group, First.Version, First."Package ID")));
         Observer.Observe('other version', Format(Other.Get(First."Object Type", First."Object ID", First."Service Name", First.Publisher, First.Group, 'v9.0', First."Package ID")));
         Observer.Observe('blank package', Format(Other.Get(First."Object Type", First."Object ID", First."Service Name", First.Publisher, First.Group, First.Version, EmptyGuid)));
-        Observer.Finish();
+        Observer.Expect('same key', 'Yes');
+        Observer.Expect('other version', 'No');
+        Observer.Expect('blank package', 'No');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure ApiWebService_PackageId_AgainstAllObj()
-    // CLAIM: the Package ID of a row against AllObj App Package ID of the same object, for the own app and for another app.
+    procedure ApiWebService_PackageId_AgainstAllObj_SameAsAllObj()
+    // CLAIM: Package ID is the App Package ID that AllObj has for the object, for the own app and for another app.
     var
         ApiWebService: Record "Api Web Service";
     begin
@@ -764,12 +830,14 @@ codeunit 83990 "TBL AWS Tests"
         Observer.Observe('own', PackageOf(ApiWebService));
         ApiWebService.SetRange("Object ID", Page::"LT PMI XA Row API");
         Observer.Observe('other app', PackageOf(ApiWebService));
-        Observer.Finish();
+        Observer.Expect('own', 'own');
+        Observer.Expect('other app', 'own');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure ApiWebService_SystemFields()
-    // CLAIM: SystemId and SystemCreatedAt of a row.
+    procedure ApiWebService_SystemFields_Blank()
+    // CLAIM: SystemId and SystemCreatedAt are blank on a row.
     var
         ApiWebService: Record "Api Web Service";
     begin
@@ -778,12 +846,15 @@ codeunit 83990 "TBL AWS Tests"
         Observer.Observe('find', Format(ApiWebService.FindFirst()));
         Observer.Observe('null id', Format(IsNullGuid(ApiWebService.SystemId)));
         Observer.Observe('created', Format(ApiWebService.SystemCreatedAt = 0DT));
-        Observer.Finish();
+        Observer.Expect('find', 'Yes');
+        Observer.Expect('null id', 'Yes');
+        Observer.Expect('created', 'Yes');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure ApiWebService_RecordRef_Read()
-    // CLAIM: the rows through RecordRef: Count, FieldCount and the values of the first row.
+    procedure ApiWebService_RecordRef_Read_SameRow()
+    // CLAIM: RecordRef reads the same row; FieldCount is 8 on BC 27 and 28 and 13 on BC 29.
     var
         RecRef: RecordRef;
     begin
@@ -794,12 +865,20 @@ codeunit 83990 "TBL AWS Tests"
         Observer.Observe('fields', Format(RecRef.FieldCount()));
         Observer.Observe('find', Format(RecRef.FindFirst()));
         Observer.Observe('values', Format(RecRef.Field(3).Value()) + '|' + Format(RecRef.Field(9).Value()) + '|' + Format(RecRef.Field(12).Value()) + '|' + Format(RecRef.Field(14).Value()) + '|' + Format(RecRef.Field(15).Value()) + '|' + Format(RecRef.Field(18).Value()));
-        Observer.Finish();
+        Observer.Expect('count', '1');
+#if BC29PLUS // FieldCount of the table is 13 on BC 29, 8 before
+        Observer.Expect('fields', '13');
+#else
+        Observer.Expect('fields', '8');
+#endif
+        Observer.Expect('find', 'Yes');
+        Observer.Expect('values', 'Page|awsOnes|Yes|awsprobe|awsGroup|v1.0');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure ApiWebService_Write_Insert()
-    // CLAIM: Insert of a row raises.
+    procedure ApiWebService_Write_Insert_RaisesReadOnly()
+    // CLAIM: Insert raises that the table is read-only.
     var
         ApiWebService: Record "Api Web Service";
     begin
@@ -810,12 +889,14 @@ codeunit 83990 "TBL AWS Tests"
         ApiWebService.Published := true;
         asserterror ApiWebService.Insert();
         Observer.ObserveError('error');
-        Observer.Finish();
+        Observer.Expect('error|text', 'The Api Web Service table is read-only.');
+        Observer.Expect('error|code', 'DB:Ok');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure ApiWebService_Write_Modify()
-    // CLAIM: Modify of a row that was read raises.
+    procedure ApiWebService_Write_Modify_RaisesReadOnly()
+    // CLAIM: Modify raises that the table is read-only.
     var
         ApiWebService: Record "Api Web Service";
     begin
@@ -825,12 +906,14 @@ codeunit 83990 "TBL AWS Tests"
         ApiWebService.Published := false;
         asserterror ApiWebService.Modify();
         Observer.ObserveError('error');
-        Observer.Finish();
+        Observer.Expect('error|text', 'The Api Web Service table is read-only.');
+        Observer.Expect('error|code', 'DB:Ok');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure ApiWebService_Write_Delete()
-    // CLAIM: Delete of a row that was read raises.
+    procedure ApiWebService_Write_Delete_RaisesReadOnly()
+    // CLAIM: Delete raises that the table is read-only.
     var
         ApiWebService: Record "Api Web Service";
     begin
@@ -839,12 +922,14 @@ codeunit 83990 "TBL AWS Tests"
         ApiWebService.FindFirst();
         asserterror ApiWebService.Delete();
         Observer.ObserveError('error');
-        Observer.Finish();
+        Observer.Expect('error|text', 'The Api Web Service table is read-only.');
+        Observer.Expect('error|code', 'DB:Ok');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure ApiWebService_Write_DeleteAll()
-    // CLAIM: DeleteAll over one row raises.
+    procedure ApiWebService_Write_DeleteAll_RaisesReadOnly()
+    // CLAIM: DeleteAll raises that the table is read-only.
     var
         ApiWebService: Record "Api Web Service";
     begin
@@ -852,12 +937,14 @@ codeunit 83990 "TBL AWS Tests"
         ApiWebService.SetRange("Object ID", Page::"TBL AWS One Version");
         asserterror ApiWebService.DeleteAll();
         Observer.ObserveError('error');
-        Observer.Finish();
+        Observer.Expect('error|text', 'The Api Web Service table is read-only.');
+        Observer.Expect('error|code', 'DB:Ok');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure ApiWebService_Write_ModifyAll()
-    // CLAIM: ModifyAll over one row raises.
+    procedure ApiWebService_Write_ModifyAll_RaisesReadOnly()
+    // CLAIM: ModifyAll raises that the table is read-only.
     var
         ApiWebService: Record "Api Web Service";
     begin
@@ -865,12 +952,14 @@ codeunit 83990 "TBL AWS Tests"
         ApiWebService.SetRange("Object ID", Page::"TBL AWS One Version");
         asserterror ApiWebService.ModifyAll(Published, false);
         Observer.ObserveError('error');
-        Observer.Finish();
+        Observer.Expect('error|text', 'The Api Web Service table is read-only.');
+        Observer.Expect('error|code', 'DB:Ok');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure ApiWebService_Write_Rename()
-    // CLAIM: Rename of a row that was read raises.
+    procedure ApiWebService_Write_Rename_RaisesReadOnly()
+    // CLAIM: Rename raises that the table is read-only.
     var
         ApiWebService: Record "Api Web Service";
     begin
@@ -879,12 +968,14 @@ codeunit 83990 "TBL AWS Tests"
         ApiWebService.FindFirst();
         asserterror ApiWebService.Rename(ApiWebService."Object Type", ApiWebService."Object ID", 'awsOther', ApiWebService.Publisher, ApiWebService.Group, ApiWebService.Version, ApiWebService."Package ID");
         Observer.ObserveError('error');
-        Observer.Finish();
+        Observer.Expect('error|text', 'The Api Web Service table is read-only.');
+        Observer.Expect('error|code', 'DB:Ok');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure ApiWebService_Temporary_InsertAndRead()
-    // CLAIM: a temporary record of the table holds only its own rows.
+    procedure ApiWebService_Temporary_InsertAndRead_OwnRowOnly()
+    // CLAIM: a temporary record holds only the row that the test inserted.
     var
         TempApiWebService: Record "Api Web Service" temporary;
     begin
@@ -896,12 +987,14 @@ codeunit 83990 "TBL AWS Tests"
         TempApiWebService.Insert();
         Observer.Observe('count', Format(TempApiWebService.Count()));
         Observer.Observe('rows', Keys(TempApiWebService));
-        Observer.Finish();
+        Observer.Expect('count', '1');
+        Observer.Expect('rows', '[Page:4:awsCards:;]');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure ApiWebService_TenantWebService_CardPage()
-    // CLAIM: a Card page published in Tenant Web Service by the test: the rows of that object before and after.
+    procedure ApiWebService_TenantWebService_CardPage_StillNoRow()
+    // CLAIM: a row in Tenant Web Service for a Card page adds no row.
     var
         ApiWebService: Record "Api Web Service";
         TenantWebService: Record "Tenant Web Service";
@@ -915,12 +1008,14 @@ codeunit 83990 "TBL AWS Tests"
         TenantWebService.Published := true;
         TenantWebService.Insert();
         Observer.Observe('after', Keys(ApiWebService));
-        Observer.Finish();
+        Observer.Expect('before', '[]');
+        Observer.Expect('after', '[]');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure ApiWebService_TenantWebService_OnePage()
-    // CLAIM: an API page published in Tenant Web Service by the test: the rows of that object before and after.
+    procedure ApiWebService_TenantWebService_OnePage_StillOneRow()
+    // CLAIM: a row in Tenant Web Service for an API page adds no second row.
     var
         ApiWebService: Record "Api Web Service";
         TenantWebService: Record "Tenant Web Service";
@@ -934,12 +1029,14 @@ codeunit 83990 "TBL AWS Tests"
         TenantWebService.Published := true;
         TenantWebService.Insert();
         Observer.Observe('after', Keys(ApiWebService));
-        Observer.Finish();
+        Observer.Expect('before', '[Page:1:awsOnes:v1.0;]');
+        Observer.Expect('after', '[Page:1:awsOnes:v1.0;]');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure ApiWebService_TenantWebService_NormalQuery()
-    // CLAIM: a Normal query published in Tenant Web Service by the test: the rows of that object before and after.
+    procedure ApiWebService_TenantWebService_NormalQuery_StillNoRow()
+    // CLAIM: a row in Tenant Web Service for a Normal query adds no row.
     var
         ApiWebService: Record "Api Web Service";
         TenantWebService: Record "Tenant Web Service";
@@ -953,12 +1050,14 @@ codeunit 83990 "TBL AWS Tests"
         TenantWebService.Published := true;
         TenantWebService.Insert();
         Observer.Observe('after', Keys(ApiWebService));
-        Observer.Finish();
+        Observer.Expect('before', '[]');
+        Observer.Expect('after', '[]');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure ApiWebService_TenantWebService_Codeunit()
-    // CLAIM: a codeunit published in Tenant Web Service by the test: the rows of that object before and after.
+    procedure ApiWebService_TenantWebService_Codeunit_StillNoRow()
+    // CLAIM: a row in Tenant Web Service for a codeunit adds no row.
     var
         ApiWebService: Record "Api Web Service";
         TenantWebService: Record "Tenant Web Service";
@@ -972,56 +1071,69 @@ codeunit 83990 "TBL AWS Tests"
         TenantWebService.Published := true;
         TenantWebService.Insert();
         Observer.Observe('after', Keys(ApiWebService));
-        Observer.Finish();
+        Observer.Expect('before', '[]');
+        Observer.Expect('after', '[]');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure ApiWebService_McpConfig_CreateAPITool_OnePage()
-    // CLAIM: "MCP Config".CreateAPITool with an API page with one version: accepted or the error.
+    procedure ApiWebService_McpConfig_CreateAPITool_OnePage_Accepted()
+    // CLAIM: "MCP Config".CreateAPITool accepts an API page.
     begin
         Initialize();
         asserterror CreateToolThenError(Page::"TBL AWS One Version");
         Observer.Observe('result', GetLastErrorText());
-        Observer.Finish();
+        Observer.Expect('result', 'accepted, tool id blank=No');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure ApiWebService_McpConfig_CreateAPITool_ThreeVersionsPage()
-    // CLAIM: "MCP Config".CreateAPITool with an API page with APIVersion 'v2.0', 'beta', 'v1.0': accepted or the error.
+    procedure ApiWebService_McpConfig_CreateAPITool_ThreeVersionsPage_Accepted()
+    // CLAIM: "MCP Config".CreateAPITool accepts an API page with three versions.
     begin
         Initialize();
         asserterror CreateToolThenError(Page::"TBL AWS Three Versions");
         Observer.Observe('result', GetLastErrorText());
-        Observer.Finish();
+        Observer.Expect('result', 'accepted, tool id blank=No');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure ApiWebService_McpConfig_CreateAPITool_BetaPage()
-    // CLAIM: "MCP Config".CreateAPITool with an API page with only APIVersion 'beta': accepted or the error.
+    procedure ApiWebService_McpConfig_CreateAPITool_BetaPage_RefusedOn28Only()
+    // CLAIM: "MCP Config".CreateAPITool refuses an API page with only the version beta on BC 28.5 and accepts it on 27.5 and 29.0.
     begin
         Initialize();
         asserterror CreateToolThenError(Page::"TBL AWS Beta");
         Observer.Observe('result', GetLastErrorText());
-        Observer.Finish();
+#if BC29PLUS // only the System Application of 28.5 refuses this page
+        Observer.Expect('result', 'accepted, tool id blank=No');
+#elif BC28PLUS
+        Observer.Expect('result', 'This API page is not available for MCP configuration.');
+#else
+        Observer.Expect('result', 'accepted, tool id blank=No');
+#endif
+        Observer.Verify();
     end;
 
     [Test]
-    procedure ApiWebService_McpConfig_CreateAPITool_CardPage()
-    // CLAIM: "MCP Config".CreateAPITool with a Card page: accepted or the error.
+    procedure ApiWebService_McpConfig_CreateAPITool_CardPage_Raises()
+    // CLAIM: "MCP Config".CreateAPITool raises an error for a Card page.
     begin
         Initialize();
         asserterror CreateToolThenError(Page::"TBL AWS Card");
         Observer.Observe('result', GetLastErrorText());
-        Observer.Finish();
+        Observer.Expect('result', 'Only API pages are supported.');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure ApiWebService_McpConfig_CreateAPITool_MissingPage()
-    // CLAIM: "MCP Config".CreateAPITool with the id of a page that does not exist: accepted or the error.
+    procedure ApiWebService_McpConfig_CreateAPITool_MissingPage_Raises()
+    // CLAIM: "MCP Config".CreateAPITool raises an error for a page that does not exist.
     begin
         Initialize();
         asserterror CreateToolThenError(83999);
         Observer.Observe('result', GetLastErrorText());
-        Observer.Finish();
+        Observer.Expect('result', 'Page not found.');
+        Observer.Verify();
     end;
 }
